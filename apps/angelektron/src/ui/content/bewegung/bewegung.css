@@ -1,0 +1,57 @@
+/* Bewegungsszenen (aus dem Bewegungslabor): Fläche, Knöpfe, Stellen */
+.ct-bewegung { width: 100%; margin: 6px 0; }
+.ct-bewegung.with-konten { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-start; justify-content: center; }
+.bw-main { flex: 1 1 340px; min-width: 0; max-width: 780px; margin: 0 auto; }
+.ct-bewegung.with-konten .bw-main { margin: 0; }
+.bw-konten { flex: 0 1 auto; margin: 0 auto; }
+.bw-stage { width: 100%; margin: 0 auto; }
+.bw-frame { position: relative; width: 100%; }
+.bw-canvas { display: block; width: 100%; height: 100%; border-radius: 10px 10px 0 0; border: 2px solid var(--line-strong); background: #efece3; touch-action: manipulation; box-sizing: border-box; }
+/* Antippflächen über den Plaketten der Stellen (unsichtbar, per Tastatur erreichbar) */
+.bw-pins { position: absolute; inset: 0; pointer-events: none; }
+.bw-pin { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.bw-pin:hover { box-shadow: 0 0 0 3px color-mix(in srgb, #ffd23f 70%, transparent); }
+.bw-pin:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; background: color-mix(in srgb, #ffd23f 35%, transparent); }
+/* Steuerung: schmale Leiste direkt unter dem Bild (ein Block mit ihm), nur Symbole; verdeckt keine Stelle */
+.bw-bar { display: flex; justify-content: center; gap: 6px; padding: 5px; border: 2px solid var(--line-strong); border-top: 0; border-radius: 0 0 10px 10px; background: var(--surface-2); }
+.bw-status { margin: 6px 0 4px; min-height: 2.6em; text-align: center; font-size: .95rem; color: var(--ink); }
+.bw-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 58px; height: 54px; padding: 2px 4px; border-radius: 14px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.bw-btn:hover { border-color: var(--accent); }
+.bw-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.bw-btn.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+/* kurze Unterschrift unter dem Symbol (Symbole allein sind für Kinder unklar) */
+.bw-cap { font-size: .68rem; font-weight: 650; line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
+.bw-bar { flex-wrap: wrap; }
+.bw-status.quiet { min-height: 1.4em; }
+/* eingeschalteter Schalter: gefüllt, dicker Rahmen und Ring (nicht nur zart getönt) */
+.bw-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.bw-range { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 4px; font-size: .95rem; }
+.bw-range input { width: min(100%, 320px); height: 32px; accent-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .bw-btn { transition: none; } }
+/* Standbild (noPlay): keine Leiste darunter, Bild rundum gerundet */
+.bw-canvas.still { border-radius: 10px; }
+
+/* Runde 9: Legende des Wärmebilds als Text unter dem Bild (im Canvas war sie auf dem Handy nur ~4 px groß), Schrift mindestens 12 px */
+.bw-legend { display: grid; gap: 3px; padding: 6px 10px 7px; border: 2px solid var(--line-strong); border-top: 0; background: #0d1236; color: #e8ecff; font-size: .8125rem; line-height: 1.2; }
+.bw-legend b { font-size: .8125rem; font-weight: 700; }
+.bw-legend-bar { display: block; height: 10px; border-radius: 5px; background: linear-gradient(to right, #2b3477, #5c1e96 25%, #be1e6e 50%, #f05028 70%, #ffaf14 85%, #fffad2); }
+.bw-legend-ends { display: flex; justify-content: space-between; font-size: .8125rem; font-weight: 600; }
+.bw-stage:has(.bw-legend) .bw-canvas { border-radius: 10px 10px 0 0; }
+/* Bedienleiste auf dem Handy: vier Knöpfe in einer Zeile, Platz darunter, damit sie beim Hinscrollen nicht an der Prüfen-Leiste klebt */
+.bw-btn { flex: 0 1 auto; min-width: 54px; padding: 2px 3px; }
+/* Alle Knöpfe immer in einer Zeile (vier, mit Wärmebild fünf): sie teilen sich die Breite und werden schmaler, nie ein Umbruch */
+.bw-bar { flex-wrap: nowrap; gap: 4px; padding: 5px 4px; }
+.bw-btn { flex: 1 1 0; min-width: 0; max-width: 84px; padding: 2px 0; }
+.bw-btn svg { flex: none; }
+.bw-cap { max-width: 100%; overflow: hidden; text-overflow: clip; }
+@media (max-width: 400px) { .bw-bar { gap: 3px; padding: 4px 3px; } .bw-btn { height: 50px; border-radius: 12px; } .bw-btn svg { width: 20px; height: 20px; } .bw-cap { font-size: .6rem; letter-spacing: -.03em; } }
+.bw-bar { scroll-margin-bottom: 24px; }
+.ct-bewegung { margin-bottom: 14px; scroll-margin-bottom: 24px; }
+
+/* Szene und Säulen nebeneinander (Aufgabe: zwei Inhalte in einer Reihe, Lösungsweg: Szene mit mitlaufenden Konten); schmal: untereinander */
+.ct-pair { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: flex-start; justify-content: center; }
+.ct-pair > .ct-bewegung { flex: 1 1 230px; width: auto; max-width: 640px; min-width: 0; margin: 0; }
+.ct-pair > .ct-konten { flex: 0 1 var(--kn-nat, auto); width: var(--kn-nat, auto); max-width: 100%; min-width: 0; margin: 0; }
+.ww-show .ct-bewegung.with-konten { flex-wrap: nowrap; gap: 8px 12px; }
+.ww-show .ct-bewegung.with-konten .bw-main { flex: 1 1 150px; }
+.ww-show .ct-bewegung.with-konten .bw-konten { flex: 0 1 150px; min-width: 110px; margin: 0; }

@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "title": "Prozentwerte im Alltag berechnen",
+  "description": "Aus Grundwert und Prozentsatz den Prozentwert berechnen.",
+  "vars": {
+    "ding": "pick(\"Fahrrad\", \"Rucksack\", \"Kopfhörer\", \"Skateboard\")",
+    "G": "level == 1 ? randint(2, 9) * 100 : level == 2 ? randint(12, 60) * 10 : randint(101, 499) * 2",
+    "p": "level == 1 ? pick(10, 20, 25, 50) : level == 2 ? pick(5, 15, 30, 40, 75) : pick(12, 16, 35, 64)",
+    "W": "G * p / 100"
+  },
+  "where": ["isint(W * 100)"],
+  "levels": {
+    "1": { "label": "einfache Prozentsätze, glatte Preise" },
+    "2": { "label": "Prozentsätze wie 15 % oder 75 %" },
+    "3": { "label": "krumme Prozentsätze" }
+  },
+  "task": {
+    "intro": [{ "t": "text", "parts": ["Ein {{ding}} kostet {{G}} €. Im Angebot gibt es {{p}} % Rabatt."] }],
+    "steps": [{
+      "instruction": "Wie viel Euro sparst du?",
+      "content": [{ "t": "text", "parts": ["Ersparnis: ", { "gap": "number", "answer": "{{W}}", "unit": "€", "decimal": true, "money": true, "mistakes": [{ "$if": "p != 50", "value": "{{G - W}}", "message": "Das ist der neue Preis – gefragt ist die Ersparnis." }] }] }],
+      "hint": "Rechne erst 1 % von {{G}} € aus: {{G}} € : 100.",
+      "explanation": "{{p}} % von {{G}} € = {{G}} € · {{p}} : 100 = {{fix(W, 2)}} €",
+      "worked": [
+        { "title": "1 %", "text": "1 % von {{G}} € sind {{fix(G/100, 2)}} €." },
+        { "title": "{{p}} %", "text": "{{p}} % sind {{p}}-mal so viel: {{fix(W, 2)}} €." }
+      ]
+    }]
+  }
+}

@@ -1,0 +1,210 @@
+/* Loben-Karten (Praise.tsx): Bild füllt die Karte, Text oben im Himmel auf Milchglas (Szene und Nutrotto bleiben frei), Schriftfarbe je Motiv */
+.praise-card {
+  position: relative; display: grid; align-items: start; min-height: 280px; max-width: 100%; border-radius: 16px; overflow: hidden;
+  background-image: var(--praise-img); background-size: cover; background-position: center 75%; background-color: var(--line);
+}
+.praise-card.big { min-height: 340px; }
+.praise-card.on-light { color: #1f2a27; }
+.praise-card.on-dark { color: #fffaf3; }
+.praise-over {
+  display: grid; gap: 8px; margin: 14px; padding: 14px 16px; border-radius: 14px;
+  backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1);
+}
+.on-light .praise-over { background: rgba(255, 252, 246, .62); border: 1px solid rgba(255, 255, 255, .7); }
+.on-dark .praise-over { background: rgba(20, 40, 32, .38); border: 1px solid rgba(255, 255, 255, .22); }
+.praise-nt { position: absolute; right: 14px; bottom: 6px; }
+.praise-kicker { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: .85rem; font-weight: 650; opacity: .85; }
+.on-light .praise-kicker svg { color: var(--accent-2, #d85a30); }
+.on-dark .praise-kicker svg { color: #ffc9b5; }
+.praise-message { margin: 0; font-size: 1.15rem; font-weight: 650; line-height: 1.4; text-wrap: pretty; }
+.praise-card.big .praise-message { font-size: 1.3rem; }
+.praise-reasons { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+@media (max-width: 480px) { .praise-card.with-nt .praise-over { margin-right: 14px; margin-bottom: 84px; } }
+.praise-dialog .dialog-body, .praise-dialog { max-width: min(520px, 100%); }
+.praise-list { display: grid; gap: 12px; }
+.praise-form { display: grid; gap: 14px; }
+.praise-pick { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.praise-pick legend { font-weight: 650; margin-bottom: 6px; }
+.praise-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; resize: vertical; background: var(--surface, #fff); color: inherit; }
+.praise-form .field { display: grid; gap: 6px; }
+.praise-form .check-row { display: flex; gap: 10px; align-items: flex-start; }
+.praise-form .check-row input { margin-top: 3px; }
+
+/* Kind: Umschlag-Karte auf der Startseite, Archiv, Danke */
+.praise-teaser { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; }
+.praise-envelope {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 14px; text-align: left; cursor: pointer;
+  border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent-strong); font: inherit;
+}
+.praise-envelope svg { flex: none; }
+/* „Neu für dich“: Zeilen unter „Hausaufgaben offen“ (Lob, Antworten auf Rückmeldungen) – Link-Text, kleine „neu“-Marke */
+.kid-news { margin-top: 6px; }
+.kid-news-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; cursor: pointer; text-align: left; }
+.kid-news .kid-notice { align-items: flex-start; flex-wrap: wrap; }
+.kid-news .kid-notice svg { margin-top: 3px; }
+.kid-news .kid-notice-text { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+.kid-news-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.kid-news .praise-new { flex: none; margin-left: 2px; padding: 1px 7px; font-size: .72rem; }
+.age-klein.kid-news li > svg:first-child { animation: praise-wiggle 2.6s ease-in-out 1s 2; transform-origin: 50% 60%; }
+.praise-envelope-text { display: grid; gap: 1px; }
+.praise-envelope-text small { color: var(--ink); opacity: .8; font-size: .85rem; }
+.praise-envelope:focus-visible, .praise-archive-open:focus-visible, .praise-archive-item:focus-visible, .praise-batch-kid:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.age-klein .praise-envelope { min-height: 64px; border-radius: 18px; font-size: 1.05rem; }
+.age-klein .praise-envelope svg { animation: praise-wiggle 2.6s ease-in-out 1s 2; transform-origin: 50% 60%; }
+.age-gross .praise-envelope { min-height: 44px; padding: 6px 12px; border-width: 1px; background: transparent; }
+.praise-archive-open { border: 0; background: none; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: underline; min-height: 44px; padding: 0 4px; cursor: pointer; }
+.praise-archive-link { margin-top: 12px; }
+.praise-thanked { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-strong); font-weight: 650; }
+.praise-archive-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.praise-archive-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; font: inherit; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink);
+}
+.praise-archive-day { flex: none; font-weight: 650; min-width: 4.5rem; }
+.praise-archive-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.praise-archive .dialog-body, .praise-archive { max-width: min(560px, 100%); }
+/* kleine Öffnen-Animation (Kl. 5–7) */
+.praise-card.open-anim { animation: praise-open .6s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 100%; }
+@keyframes praise-open { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes praise-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-10deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .praise-card.open-anim, .age-klein .praise-envelope svg { animation: none; } }
+
+/* Lehrkraft: Übersicht und Stapel-Dialog */
+.praise-overview-head { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.praise-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0 12px; }
+.praise-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.praise-kidfilter { display: inline-flex; align-items: center; gap: 8px; }
+.praise-kidfilter select { min-height: 36px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 0 8px; background: var(--surface); color: inherit; font: inherit; }
+.praise-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.praise-row { display: grid; grid-template-columns: minmax(8rem, 1.1fr) minmax(0, 2fr) 5.5rem minmax(9rem, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.praise-row-name { font-weight: 650; }
+.praise-row-reason { overflow-wrap: anywhere; display: grid; gap: 1px; }
+.praise-row-msg { color: var(--muted); font-size: .85rem; }
+.praise-legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0 0 8px; }
+.praise-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.praise-status { display: inline-flex; align-items: center; gap: 4px; font-size: .9rem; }
+.praise-status.thanked { color: var(--accent-strong); font-weight: 650; }
+.praise-status.opened { color: var(--good-strong); }
+.praise-status.unopened { color: var(--ink); }
+.praise-status.unopened.late { color: var(--muted); background: var(--surface-2); border-radius: 8px; padding: 2px 8px; }
+.praise-row-act { display: inline-flex; gap: 4px; justify-content: flex-end; }
+@media (max-width: 720px) {
+  .praise-row { grid-template-columns: 1fr auto; }
+  .praise-row-reason { grid-column: 1 / -1; order: 3; }
+  .praise-row-act { grid-column: 1 / -1; justify-content: flex-start; order: 5; }
+}
+.praise-batch .dialog-body, .praise-batch { max-width: min(900px, 100%); }
+.praise-batch-grid { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 16px; align-items: start; }
+.praise-batch-side { display: grid; gap: 6px; min-width: 0; }
+.praise-batch-explain { margin: 0; }
+/* Scroll-Schatten: oben/unten dunkelt es an, solange es weitergeht */
+.praise-scroll {
+  max-height: 60vh; overflow: auto; border-radius: 10px;
+  background:
+    linear-gradient(var(--surface) 30%, transparent) top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--surface) 70%) bottom / 100% 24px no-repeat local,
+    linear-gradient(rgba(var(--shadow-rgb), .18), transparent) top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, rgba(var(--shadow-rgb), .18)) bottom / 100% 10px no-repeat scroll;
+}
+.praise-batch-kids { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.praise-batch-kid {
+  position: relative; display: grid; gap: 1px; width: 100%; min-height: 48px; padding: 6px 28px 6px 10px; text-align: left; font: inherit; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink);
+}
+.praise-batch-kid.on { border-color: var(--accent); background: var(--accent-soft); }
+.praise-batch-kid.done { opacity: .7; }
+.praise-batch-name { font-weight: 650; }
+.praise-batch-check { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--accent-strong); }
+.praise-batch-title { margin: 0; font-size: 1.1rem; }
+.praise-snippets { display: flex; flex-wrap: wrap; gap: 6px; }
+.praise-reason { display: grid; gap: 1px; }
+.praise-snippets .chip.quiet { font-weight: 400; font-size: .85rem; border-color: var(--line); background: transparent; color: var(--muted); }
+.praise-snippets .chip.quiet:hover { color: var(--ink); border-color: var(--line-strong); }
+.praise-snippets .chip.quiet.on { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; font-weight: 650; }
+.praise-snippets .chip { height: auto; text-align: left; white-space: normal; padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 640px) { .praise-batch-grid { grid-template-columns: 1fr; } .praise-scroll { max-height: 28vh; } }
+
+/* Kindseite: „Bisher geschickt“ */
+.praise-sent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.praise-sent li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.praise-sent-day { min-width: 78px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.praise-sent-what { flex: 1 1 160px; min-width: 0; }
+
+/* Kind: „neu“-Marke am Umschlag und im Archiv, „Wofür:“ auf der Karte, deutlicherer Archiv-Link */
+.praise-new { flex: none; margin-left: auto; padding: 2px 10px; border-radius: 999px; background: var(--accent-strong, var(--accent)); color: #fff; font-size: .8rem; font-weight: 700; }
+.praise-why { margin: 0 0 -4px; font-size: .85rem; font-weight: 650; opacity: .85; }
+.praise-archive-open { color: var(--ink); font-weight: 650; font-size: .95rem; }
+
+/* ab Klasse 9: schlichte Karte ohne Illustration und Nutrotto */
+.praise-card.plain { min-height: 0; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.praise-card.plain.big { min-height: 0; }
+.praise-card.plain .praise-over { margin: 0; padding: 16px 18px; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.praise-card.plain .praise-kicker svg { color: var(--accent-strong, var(--accent)); }
+
+/* Lehrkraft: Zurückziehen als leiser Textlink, Datum bricht nicht um, Haken in der Farbe der App */
+.praise-quiet-link { border: 0; background: none; padding: 6px 4px; min-height: 32px; font: inherit; font-size: .88rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.praise-quiet-link:hover { color: var(--ink); }
+.praise-batch input[type="checkbox"], .praise-overview input[type="checkbox"] { accent-color: var(--accent); }
+.praise-pick legend small { display: block; font-weight: 400; }
+/* Archiv als Sammlung kleiner Karten (wie die große Karte, nur kleiner) */
+.praise-archive .dialog-body, .praise-archive { max-width: min(640px, 100%); }
+.praise-shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.praise-mini {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; width: 100%; min-height: 168px;
+  padding: 10px; border: 0; border-radius: 16px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--praise-img) center / cover no-repeat, linear-gradient(160deg, #fdf3dc, #e9f3ec);
+  box-shadow: 0 2px 10px rgb(0 0 0 / .10); transition: transform .15s ease, box-shadow .15s ease;
+}
+.praise-mini:hover, .praise-mini:focus-visible { transform: translateY(-2px) rotate(-.4deg); box-shadow: 0 6px 18px rgb(0 0 0 / .16); }
+.praise-mini:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .praise-mini, .praise-mini:hover { transition: none; transform: none; } }
+.praise-mini-top { display: flex; align-items: center; gap: 6px; }
+.praise-mini-day { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: rgb(255 255 255 / .85); color: var(--ink); }
+.praise-mini-heart { margin-left: auto; color: #d4441c; fill: #d4441c; filter: drop-shadow(0 1px 1px rgb(255 255 255 / .8)); }
+.praise-mini .praise-new { margin-left: auto; }
+.praise-mini-glass { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 12px; background: rgb(255 255 255 / .78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.praise-mini-text { font-size: .92rem; font-weight: 650; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.praise-mini-glass small { font-size: .78rem; color: var(--muted); }
+.praise-mini.on-dark .praise-mini-glass { background: rgb(20 30 40 / .62); color: #fff; }
+.praise-mini.on-dark .praise-mini-glass small { color: rgb(255 255 255 / .8); }
+/* ab Kl. 9: schlicht, ohne Bild */
+.praise-shelf.plain .praise-mini { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); min-height: 130px; }
+.praise-shelf.plain .praise-mini-glass { background: none; backdrop-filter: none; padding: 0; }
+.praise-shelf.plain .praise-mini-day { background: var(--surface-2); }
+/* Datumsspalte breit genug für „verschickt Mi 21.10.“ (sonst überlappt sie den Status) */
+.praise-row { grid-template-columns: minmax(8rem, 1.1fr) minmax(0, 2fr) minmax(10rem, 1fr) auto; }
+.praise-day-head { margin: 14px 0 2px; font-size: .9rem; font-weight: 700; color: var(--muted); }
+.praise-day:first-child .praise-day-head { margin-top: 0; }
+@media (max-width: 760px) { .praise-row { grid-template-columns: 1fr auto; } }
+/* Begrüßungszeile: Wochenzeile und Lob nebeneinander, umbrechend */
+.kid-hello-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.kid-hello-meta .week-line { margin: 0; }
+
+.praise-pill {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: .85rem; font-weight: 500; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px;
+}
+.praise-pill:hover { color: var(--ink); }
+.praise-pill:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+/* Archiv am Handy: Karten in voller Breite, Text nicht nach drei Zeilen abgeschnitten */
+.praise-archive .praise-mini-text { -webkit-line-clamp: 5; }
+@media (max-width: 480px) { .praise-archive .praise-shelf { grid-template-columns: 1fr; } }
+
+@media (pointer: coarse) { .praise-quiet-link { min-height: 44px; padding: 0 8px; } }
+
+/* Lob-Vorlagen der Lehrkraft */
+.praise-templates .dialog-body, .praise-templates { max-width: min(760px, 100%); }
+.praise-tpl-ground { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; margin: 0; display: grid; gap: 8px; }
+.praise-tpl-ground legend { font-weight: 650; padding: 0 6px; }
+.praise-tpl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.praise-tpl-list li { display: grid; gap: 2px; }
+.praise-tpl-row { display: flex; gap: 6px; align-items: flex-start; }
+.praise-tpl-row textarea { flex: 1; min-width: 0; }
+.praise-tpl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.praise-tpl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.praise-tpl-bad { color: var(--danger, #b3261e); }
+.praise-snippets-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+.praise-overview-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.praise-reason-list summary { cursor: pointer; font-size: .85rem; }
+.praise-reason-list ul { margin: 4px 0 0; padding-left: 18px; font-size: .88rem; }

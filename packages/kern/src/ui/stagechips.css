@@ -1,0 +1,24 @@
+/* Stufen ausgeschrieben: gefüllter Kreis mit Häkchen = sicher, leerer Kreis (Kontrast ≥ 3:1) = noch nicht */
+.kc-row { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.kc { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; font-size: .86rem; font-weight: 600; color: var(--muted); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--muted); white-space: nowrap; }
+.kc > i { width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; box-shadow: inset 0 0 0 2px var(--muted); }
+.kc.on { color: var(--good-strong, var(--lv-high)); background: var(--good-soft, var(--surface-2)); box-shadow: inset 0 0 0 1.5px var(--lv-high); }
+.kc.on > i { background: var(--lv-high); box-shadow: none; color: var(--surface); }
+.kc-row.small { gap: 4px; }
+.kc-row.small .kc { font-size: .8rem; padding: 2px 8px 2px 5px; gap: 4px; }
+.kc-row.small .kc > i { width: 14px; height: 14px; }
+.stage-legend { margin: 0 0 8px; font-size: .85rem; }
+/* Kreis als Rahmen in ganzen Pixeln (inset-Schatten sitzt bei Skalierung schief) */
+.kc > i { box-sizing: border-box; box-shadow: none; border: 2px solid var(--muted); }
+.kc.on > i { border-color: transparent; }
+/* Pille ebenfalls mit echtem Rahmen in ganzen Pixeln; Text und Kreis exakt mittig (line-height 1, gleiche Polsterung oben/unten) */
+.kc { box-sizing: border-box; box-shadow: none; border: 2px solid var(--muted); line-height: 1; min-height: 26px; padding: 0 10px 0 4px; }
+.kc.on { border-color: var(--lv-high); box-shadow: none; }
+.kc > i { display: inline-flex; align-items: center; justify-content: center; }
+.kc > i svg { display: block; }
+.kc-row.small .kc { min-height: 22px; padding: 0 8px 0 3px; }
+/* auffälliger: sichere Stufe = gefüllte grüne Pille mit weißer Schrift, übrige neutral grau mit leerem Kreis; ganze Pixel */
+.kc { border: 2px solid var(--muted); box-sizing: border-box; display: inline-flex; align-items: center; background: var(--surface-2); color: var(--muted); }
+.kc > i { box-sizing: border-box; border: 2px solid var(--muted); background: transparent; }
+.kc.on { background: #1f6f5a; border-color: #1f6f5a; color: #fff; font-weight: 700; }
+.kc.on > i { background: #fff; border-color: #fff; color: #1f6f5a; }

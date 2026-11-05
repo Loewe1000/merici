@@ -1,0 +1,148 @@
+/* „Mein Fortschritt“ der Kinder: Legende, Stufen-Chips, Kapitelliste, Wochensäulen */
+.ls-kid .ls-icon.offen { color: var(--muted); }
+.ls-kid h1, .ls-kid h2, .ls-kid b, .ls-kid .kb-title { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
+
+/* Legende: eine Zeile Stände, eine Zeile Stufen */
+.ls-kid-key { display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
+.ls-kid-key-row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ls-kid-key-row li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ls-kid-key-help { margin-left: auto; }
+.ls-kid-key-help .ls-glossary-i { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; margin: -10px 0; }
+
+
+/* Kapitelliste */
+.kchaps { display: flex; flex-direction: column; gap: 10px; }
+.kchap { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.kchap.open { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.kchap-head, .ksec-head { display: flex; align-items: flex-start; gap: 8px; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.kchap-head { padding: 12px 14px 12px 10px; min-height: 56px; border-radius: 14px; }
+.kchap-head > .ls-chev, .ksec-head > .ls-chev { flex: none; margin-top: 2px; transition: transform .15s; }
+.kchap.open > .kchap-head > .ls-chev, .ksec.open > .ksec-head > .ls-chev { transform: rotate(90deg); }
+.kchap-name { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
+.kchap-name > b { font-size: 1.05rem; line-height: 1.25; }
+.kchap-state { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: .92rem; color: var(--muted); }
+.kchap-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .85rem; }
+.kchap-tags em, .ksec-name em { font-style: normal; font-weight: 650; color: var(--hint); }
+.kcov { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; max-width: 320px; }
+.kcov > b { flex-basis: 0; min-width: 6px; }
+.kcov > b.sicher { background: var(--lv-high); }
+.kcov > b.weg { background: var(--lv-mid); }
+.kcov > b.hilfe { background: var(--lv-low); }
+.kcov > b.offen { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--muted); }
+
+.kchap-body { display: flex; flex-direction: column; padding: 0 10px 8px 10px; }
+.ksec { border-top: 1px solid var(--line); }
+.ksec-head { padding: 8px 4px; min-height: 48px; align-items: center; border-radius: 10px; }
+.ksec-head > .ls-mark { flex: none; }
+.ksec-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ksec-name > b { font-size: .98rem; }
+.ksec-name > small { color: var(--muted); font-size: .86rem; }
+.kb-list { list-style: none; margin: 0; padding: 0 0 8px 26px; display: flex; flex-direction: column; }
+.kb { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.kb:first-child { border-top: 0; }
+.kb-title { grid-column: 1 / -1; color: var(--ink); font-weight: 600; font-size: .98rem; text-decoration: none; min-height: 32px; display: flex; align-items: center; }
+@media (hover: hover) { .kb-title:hover { text-decoration: underline; } }
+.kb-state { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.kb-words { color: var(--muted); font-size: .88rem; }
+@media (min-width: 640px) {
+  .kb { grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.4fr); }
+  .kb-title { grid-column: auto; }
+  .kb-state { grid-column: auto; }
+}
+@media (max-width: 479px) {
+  .kb-title { min-height: 44px; }
+  .kchap-head { padding-left: 6px; }
+  .kb-list { padding-left: 14px; }
+}
+
+/* Wochensäulen mit Zahl darüber und Tag darunter */
+.ls-weeks.kid { height: 170px; }
+.ls-weeks.kid .ls-week-n { font-size: .85rem; font-weight: 700; color: var(--ink); }
+.ls-weeks.kid .ls-week-kw { font-size: .78rem; line-height: 1.2; white-space: normal; }
+@media (max-width: 479px) {
+  .ksec-head { flex-wrap: wrap; }
+  .ksec-name { flex-basis: calc(100% - 30px); }
+  .ksec-head > .ls-mark { flex-basis: 100%; padding-left: 26px; }
+}
+
+/* Runde 2: Hausaufgaben-Marke getrennt vom Stand, „Was ist das?“, zwei Spalten am Desktop */
+.kb-hw { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--muted); box-shadow: inset 0 0 0 1px var(--muted); }
+.ls-kid-what { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--accent-strong); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; }
+@media (max-width: 479px) { .ls-kid-what { min-height: 44px; } }
+.ls-kid-duo { display: contents; }
+@media (min-width: 1000px) { .ls-kid { max-width: 1040px; } }
+/* „Das hast du geschafft“ (2 × 2) und „So oft hast du geübt“ nebeneinander, gleich hoch */
+@media (min-width: 760px) {
+  .ls-kid-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .ls-kid-duo .ls-kid-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Lob-Karten hier kompakt: kleine Karten in einer Reihe, nicht breiter als nötig */
+.ls-kid .praise-shelf { grid-template-columns: repeat(auto-fill, minmax(150px, 210px)); gap: 10px; }
+.ls-kid .praise-mini { min-height: 118px; gap: 6px; padding: 8px; }
+.ls-kid .praise-mini-text { -webkit-line-clamp: 3; font-size: .86rem; }
+.ls-kid .praise-shelf.plain .praise-mini { min-height: 96px; }
+
+/* Runde 3: Zahlen an den Vergleichsbalken, laufende Woche als „bisher“, „Was ist das?“ bei Übungen */
+.ls-kid-compare { grid-template-columns: auto minmax(0, 1fr) auto; }
+.ls-kid-compare em { font-style: normal; font-weight: 650; color: var(--ink); white-space: nowrap; }
+.ls-weeks.kid .ls-week.now .ls-week-bar { opacity: 1; outline: 1.5px dashed var(--muted); outline-offset: 1px; background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--surface) 65%, transparent) 0 4px, transparent 4px 8px); }
+.ls-weeks.kid .ls-week.now .ls-week-bar i { opacity: .55; }
+.ls-weeks.kid .ls-week.now .ls-week-kw { font-style: normal; }
+.ls-weeks.kid .ls-week.now .ls-week-kw b { font-weight: 650; }
+.ls-kid-what.small { min-height: 32px; font-size: .84rem; margin-top: 0; }
+.kb-about { grid-column: 1 / -1; margin: 2px 0 4px; }
+@media (max-width: 479px) {
+  .ls-weeks.kid .ls-week.skip .ls-week-kw { visibility: hidden; }
+  .ls-weeks.kid .ls-week-kw { font-size: .72rem; }
+  .ls-weeks.kid .ls-week.now { flex: 1.8; }
+  .ls-kid-what.small { min-height: 44px; }
+}
+
+/* Säulenbeschriftung bricht um statt abgeschnitten zu werden */
+.ls-weeks.kid .ls-week-kw { white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; min-width: 0; font-size: .72rem; line-height: 1.2; text-align: center; }
+.ls-weeks.kid .ls-week.now .ls-week-kw { text-align: center; }
+
+/* Letzte Kind-Punkte: Legende lesbar, ⓘ je Übung, Ferienwochen schraffiert, Satz für Eltern */
+.ls-kid-info { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -4px 0; border: 0; border-radius: 50%; background: none; color: var(--accent-strong); cursor: pointer; }
+.ls-kid-info[aria-expanded="true"] { background: var(--surface-2); }
+@media (max-width: 479px) { .ls-kid-info { width: 44px; height: 44px; } }
+.ls-weeks.kid .ls-week.ferien:not(.now) .ls-week-bar { opacity: .5; background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--surface) 70%, transparent) 0 4px, transparent 4px 8px); }
+.ls-weeks.kid .ls-week.ferien .ls-week-kw { color: var(--fg, var(--ink)); }
+/* Säulen auf einer Grundlinie: Beschriftung immer gleich hoch (3 Zeilen), egal ob „Ferien“ dabei ist */
+.ls-weeks.kid { align-items: stretch; }
+.ls-weeks.kid .ls-week { justify-content: flex-end; }
+.ls-weeks.kid .ls-week-kw { flex: none; height: 4em; line-height: 1.25; display: block; overflow: hidden; }
+.ls-kid .praise-shelf > li { display: flex; }
+/* Ferienwochen: blasse Säule mit Palme statt Wort „Ferien“ (Palme nur, wenn die Säule hoch genug ist) */
+.ls-weeks.kid .ls-week.ferien .ls-week-bar { position: relative; opacity: 1; }
+.ls-weeks.kid .ls-week.ferien .ls-week-bar i { opacity: .45; }
+.ls-week-ferien { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); color: var(--accent-strong, var(--accent)); }
+/* nebeneinander: Säulen füllen die Höhe der Karte (so hoch wie „Das hast du geschafft“) */
+@media (min-width: 760px) {
+  .ls-kid-duo > .ls-kid-card { display: flex; flex-direction: column; }
+  .ls-kid-duo .ls-weeks.kid { flex: 1 1 auto; height: auto; min-height: 150px; }
+}
+/* kompaktere Zahlen in „Das hast du geschafft“ */
+.ls-kid-stats { gap: 8px; }
+.ls-kid-stats > div { padding: 8px 10px; border-radius: 10px; gap: 0; }
+.ls-kid-stats b { font-size: 1.2rem; font-weight: 750; line-height: 1.2; }
+.ls-kid-stats span { font-size: .82rem; line-height: 1.25; }
+.praise-mini-day { white-space: nowrap; }
+/* zweite Reihe: Lob-Karten neben „besser geworden“; allein (keine Karten) über die ganze Breite */
+@media (min-width: 760px) {
+  .ls-kid-duo > .ls-kid-card:only-child { grid-column: 1 / -1; }
+  .ls-kid-duo .praise-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Zahlen füllen die Karte neben den Säulen */
+  .ls-kid-duo .ls-kid-stats { flex: 1 1 auto; grid-auto-rows: 1fr; }
+  .ls-kid-duo .ls-kid-stats > div { justify-content: center; }
+  .ls-kid-duo .ls-kid-stats b { font-size: 1.45rem; }
+}
+/* „Hier bist du besser geworden“: kompakt je Übung; eine einzige Übung als Höhepunkt „3 → 5“ */
+.ls-kid-better-title { margin: 0; line-height: 1.3; }
+.ls-kid-better + .ls-kid-better { padding-top: 10px; }
+.ls-kid-better.solo { flex: 1 1 auto; justify-content: flex-start; gap: 10px; }
+.ls-kid-jump { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.ls-kid-jump b { font-size: 2.2rem; font-weight: 800; line-height: 1; color: color-mix(in srgb, var(--lv-mid) 80%, var(--ink)); }
+.ls-kid-jump b.now { color: var(--lv-high); }
+.ls-kid-arrow { font-size: 1.5rem; color: var(--muted); }
+.ls-kid-jump small { font-size: .9rem; color: var(--muted); }

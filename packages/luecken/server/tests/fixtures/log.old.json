@@ -1,0 +1,313 @@
+[
+ {
+  "task": {
+   "blockId": "plus",
+   "level": 1,
+   "key": "plus-key-1",
+   "steps": [
+    {
+     "instruction": "Rechne 7 + 3.",
+     "hint": "Tipp",
+     "explanation": "So geht's",
+     "content": [
+      {
+       "t": "text",
+       "parts": [
+        "7 + 3 = ",
+        {
+         "gap": "number",
+         "answer": 10,
+         "mistakes": [
+          {
+           "value": 12,
+           "message": "Zu viel.",
+           "tag": "aufgerundet"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "outcome": "second",
+  "steps": [
+   {
+    "hintOpened": true,
+    "solutionShown": false,
+    "checks": [
+     {
+      "inputs": [
+       {
+        "kind": "number",
+        "text": "12"
+       }
+      ],
+      "status": [
+       "error"
+      ],
+      "at": "2026-03-01T10:00:00.000Z",
+      "codes": [
+       "aufgerundet"
+      ],
+      "targeted": [
+       true
+      ]
+     },
+     {
+      "inputs": [
+       {
+        "kind": "number",
+        "text": "10"
+       }
+      ],
+      "status": [
+       "ok"
+      ],
+      "at": "2026-03-01T10:00:20.000Z"
+     }
+    ]
+   }
+  ],
+  "example": {
+   "at": "2026-03-01T09:59:00.000Z",
+   "steps": 1,
+   "total": 1
+  }
+ },
+ {
+  "task": {
+   "blockId": "plus",
+   "level": 2,
+   "key": "plus-key-2",
+   "context": "alltag: schulweg",
+   "seed": 4021,
+   "templateVersion": 3,
+   "intro": [
+    {
+     "t": "text",
+     "parts": [
+      "Zwei Schritte."
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "instruction": "Rechne 4 + 5.",
+     "hint": "Tipp",
+     "explanation": "So geht's",
+     "content": [
+      {
+       "t": "text",
+       "parts": [
+        "4 + 5 = ",
+        {
+         "gap": "number",
+         "answer": 9,
+         "mistakes": [
+          {
+           "value": 11,
+           "message": "Zu viel.",
+           "tag": "aufgerundet"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "instruction": "Rechne 2 + 6.",
+     "hint": "Tipp",
+     "explanation": "So geht's",
+     "content": [
+      {
+       "t": "text",
+       "parts": [
+        "2 + 6 = ",
+        {
+         "gap": "number",
+         "answer": 8,
+         "mistakes": [
+          {
+           "value": 10,
+           "message": "Zu viel.",
+           "tag": "aufgerundet"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "alt": {
+    "sub=ee": {
+     "steps": [
+      {
+       "instruction": "Rechne 4 + 5.",
+       "hint": "Tipp",
+       "explanation": "So geht's",
+       "content": [
+        {
+         "t": "text",
+         "parts": [
+          "4 + 5 = ",
+          {
+           "gap": "number",
+           "answer": 9,
+           "mistakes": [
+            {
+             "value": 11,
+             "message": "Zu viel.",
+             "tag": "aufgerundet"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "instruction": "Rechne 2 + 6.",
+       "hint": "Tipp",
+       "explanation": "So geht's",
+       "content": [
+        {
+         "t": "text",
+         "parts": [
+          "2 + 6 = ",
+          {
+           "gap": "number",
+           "answer": 8,
+           "mistakes": [
+            {
+             "value": 10,
+             "message": "Zu viel.",
+             "tag": "aufgerundet"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "sub=ae": {
+     "intro": [
+      {
+       "t": "text",
+       "parts": [
+        "Andere Fassung."
+       ]
+      }
+     ],
+     "steps": [
+      {
+       "instruction": "Rechne 4 + 5.",
+       "hint": "Tipp",
+       "explanation": "So geht's",
+       "content": [
+        {
+         "t": "text",
+         "parts": [
+          "4 + 5 = ",
+          {
+           "gap": "number",
+           "answer": 9,
+           "mistakes": [
+            {
+             "value": 11,
+             "message": "Zu viel.",
+             "tag": "aufgerundet"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "instruction": "Rechne 2 + 6.",
+       "hint": "Tipp",
+       "explanation": "So geht's",
+       "content": [
+        {
+         "t": "text",
+         "parts": [
+          "2 + 6 = ",
+          {
+           "gap": "number",
+           "answer": 8,
+           "mistakes": [
+            {
+             "value": 10,
+             "message": "Zu viel.",
+             "tag": "aufgerundet"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "verfahren": "sub=ae"
+  },
+  "outcome": "failed",
+  "steps": [
+   {
+    "hintOpened": false,
+    "solutionShown": false,
+    "checks": [
+     {
+      "inputs": [
+       {
+        "kind": "number",
+        "text": "9"
+       }
+      ],
+      "status": [
+       "ok"
+      ],
+      "at": "2026-03-01T10:01:00.000Z"
+     }
+    ]
+   },
+   {
+    "hintOpened": false,
+    "solutionShown": true,
+    "checks": [
+     {
+      "inputs": [
+       {
+        "kind": "number",
+        "text": "99"
+       }
+      ],
+      "status": [
+       "error"
+      ],
+      "at": "2026-03-01T10:01:30.000Z"
+     },
+     {
+      "inputs": [
+       {
+        "kind": "number",
+        "text": "77"
+       }
+      ],
+      "status": [
+       "error"
+      ],
+      "at": "2026-03-01T10:01:50.000Z"
+     }
+    ]
+   }
+  ]
+ }
+]

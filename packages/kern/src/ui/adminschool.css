@@ -1,0 +1,98 @@
+/* Verwaltung → Schulüberblick (AdminSchool.tsx): Kästen im Stil der Startseite (Panel), alles über Farb-Token (Dunkelmodus inklusive) */
+.sch { display: flex; flex-direction: column; gap: 16px; }
+.sch-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.sch-toolbar p { margin: 0; }
+.sch-view .pop-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 650; font-size: .92rem; }
+@media (hover: hover) { .sch-view .pop-button:hover { background: var(--surface-2); } }
+.sch-view-menu { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; min-width: 230px; }
+.sch-check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.sch-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+.sch-section { min-width: 0; }
+.sch-panel { margin: 0; }
+.sch-aside { display: inline-flex; align-items: center; gap: 2px; }
+.sch-hide { color: var(--muted); }
+.sch-sub { margin: 4px 0 8px; font-size: .95rem; }
+.sch-section .small-print { margin: 4px 0 0; }
+
+/* 1. Zahlen dieser Woche */
+.sch-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.sch-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); min-width: 0; }
+.sch-tile-label { color: var(--muted); font-size: var(--fs-label); font-weight: 650; }
+.sch-big { font-size: 2.1rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.sch-tile-of { color: var(--muted); font-size: .85rem; }
+.sch-tile-before { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.sch-tile-before svg { color: var(--good); }
+
+/* 2. Verlauf */
+.sch-cols { --sch-nums: 34px; display: flex; align-items: stretch; gap: 2px; height: 170px; padding-bottom: 16px; }
+.sch-col { position: relative; flex: 1 1 0; min-width: 3px; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; container-type: inline-size; padding: 0; border: 0; border-radius: 3px; background: var(--surface-2); cursor: pointer; font: inherit; }
+.sch-col.free { background: repeating-linear-gradient(135deg, var(--surface-2) 0 3px, var(--line-strong) 3px 4px); }
+.sch-col-bar { display: block; width: 100%; background: var(--accent); border-radius: 3px; }
+.sch-col.current .sch-col-bar { opacity: .75; }
+.sch-col.picked .sch-col-bar { background: var(--accent-strong); }
+.sch-col:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.sch-col-month { position: absolute; left: 0; top: calc(100% + 3px); color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.sch-caption { margin: 6px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.sch-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+.sch-legend .sch-swatch:not(:first-child) { margin-left: 10px; }
+.sch-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; vertical-align: -1px; }
+.sch-swatch.bar, .sch-swatch.morning, .sch-seg.morning { background: var(--accent); }
+.sch-swatch.afternoon, .sch-seg.afternoon { background: var(--chart); }
+.sch-swatch.evening, .sch-seg.evening { background: var(--lv-mid); }
+.sch-swatch.free, .sch-seg.free { background: var(--line-strong); }
+.sch-swatch.ferien { background: repeating-linear-gradient(135deg, var(--surface-2) 0 3px, var(--line-strong) 3px 4px); border: 1px solid var(--line); }
+.sch-swatch.bar { background: var(--accent); }
+.sch-times { margin-top: 14px; }
+.sch-stack { display: flex; height: 22px; border-radius: 7px; overflow: hidden; gap: 2px; background: var(--surface-2); }
+.sch-seg { min-width: 4px; }
+.sch-legend-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .9rem; }
+.sch-legend-list li { display: inline-flex; align-items: center; gap: 6px; }
+.sch-legend-list strong { font-variant-numeric: tabular-nums; }
+
+/* 3. Klassen: Tabelle scrollt seitlich im eigenen Kasten */
+.sch-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.sch-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sch-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: .92rem; }
+.sch-table th, .sch-table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.sch-table thead th { background: var(--surface-2); color: var(--muted); font-size: var(--fs-label); font-weight: 650; white-space: nowrap; }
+.sch-table tbody tr:last-child th, .sch-table tbody tr:last-child td { border-bottom: 0; }
+.sch-table tbody th { font-weight: 650; white-space: nowrap; }
+.sch-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.sch-active { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sch-active .meter { width: 56px; }
+.sch-quiet { display: block; color: var(--muted); font-size: .8rem; font-style: italic; }
+
+/* 4. Übungen */
+.sch-two { display: grid; gap: 20px; }
+@media (min-width: 900px) { .sch-two { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.sch-two > * { min-width: 0; }
+.sch-rank, .sch-tricky { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: rank; }
+.sch-rank li, .sch-tricky li { display: flex; flex-direction: column; gap: 3px; }
+.sch-rank-title { font-weight: 650; overflow-wrap: anywhere; }
+.sch-rank-num { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.sch-rank-bar { display: block; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.sch-rank-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.sch-tricky li { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--hint-soft); border: 1px solid var(--hint-line); }
+
+/* 5. Rekorde: warm und etwas festlich, nur mit den App-Farben */
+.sch-records.dash-panel, .sch-records .dash-panel { background: linear-gradient(135deg, var(--accent-soft), var(--hint-soft)); border-color: var(--hint-line); }
+.sch-fame { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 18px; padding: 6px 0 2px; }
+.sch-fame-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sch-fame-item strong { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.05; color: var(--accent-strong); font-variant-numeric: tabular-nums; }
+.sch-fame-item span { font-weight: 650; }
+.sch-fame-item small { color: var(--muted); font-size: .85rem; }
+/* Schild über der Säule beim Darüberfahren: sofort, ohne Browser-Tooltip-Verzögerung */
+.sch-col-tip { visibility: hidden; position: absolute; z-index: 2; top: 4px; left: 50%; transform: translateX(-50%); padding: 3px 8px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: .78rem; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow); }
+.sch-col-tip.start { left: 0; transform: none; }
+.sch-col-tip.end { left: auto; right: 0; transform: none; }
+@media (hover: hover) { .sch-col:hover .sch-col-tip { visibility: visible; } }
+.sch-col:focus-visible .sch-col-tip { visibility: visible; }
+@media (hover: hover) { .sch-col:hover .sch-col-bar { background: var(--accent-strong); } }
+/* Zahlen immer über der Säule (Aufgaben, Kinder); bei schmalen Säulen (viele Wochen) nur das Schild beim Darüberfahren */
+.sch-col-nums { display: flex; flex-direction: column; align-items: center; gap: 1px; padding-bottom: 3px; color: var(--muted); font-size: .7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sch-col-nums > span { display: inline-flex; align-items: center; gap: 2px; }
+.sch-col-nums svg { flex: none; opacity: .8; }
+.sch-col.picked .sch-col-nums, .sch-col:hover .sch-col-nums { color: var(--ink); }
+@container (max-width: 42px) { .sch-col-nums { visibility: hidden; } }
+@container (min-width: 43px) { .sch-col-tip { display: none; } }

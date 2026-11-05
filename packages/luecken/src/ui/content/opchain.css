@@ -1,0 +1,61 @@
+/* Rechenkette (t: "opchain", opchain.tsx): Vorwärts-Kette oben (grau), Rückwärts-Kette darunter (grün), gestrichelte Verbindungen.
+   Breit: Gitter mit 2n+1 Spalten (Kasten, Pfeil, Kasten …); schmal: senkrecht – vorwärts links, rückwärts rechts. */
+.ct-opchain { --oc-h: 2.9rem; --oc-node: 4rem; width: 100%; min-width: 0; }
+.oc-grid { display: grid; margin: 0 auto; }
+.oc-cell { min-width: 0; }
+
+/* Kästen */
+.oc-node { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: var(--oc-h); font-size: 1.3rem; color: var(--ink); }
+.oc-node.fwd, .oc-node.back:not(.is-field) { padding: 0 .6rem; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); }
+.oc-node.is-field { padding: 0; border: 0; background: none; }
+.oc-blank { display: block; width: 1.1rem; height: 2px; border-radius: 1px; background: var(--line-strong); }
+.ct-opchain .mm-math.inline { font-size: 1.3rem; }
+.oc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Pfeile */
+.oc-line { box-sizing: border-box; }
+.oc-line.fwd { color: var(--muted); }
+.oc-line.back { color: var(--draw-1); }
+.oc-shaft { position: relative; display: block; background: currentColor; }
+.oc-label { display: flex; align-items: center; justify-content: center; font-size: 1.3rem; color: var(--ink); }
+.oc-label.fwd { color: var(--muted); }
+.oc-label.back:not(.is-field) { color: var(--draw-1-text); }
+
+/* gestrichelte Verbindung zusammengehöriger Kästen */
+.oc-conn { border-left: 2px dashed var(--line-strong); }
+
+/* ---------- waagerecht ---------- */
+.oc-h { grid-template-columns: repeat(var(--oc-n), minmax(var(--oc-node), max-content) minmax(5rem, 1fr)) minmax(var(--oc-node), max-content); grid-template-rows: auto 1.5rem auto; }
+.oc-h .oc-cell { grid-column: var(--hc); grid-row: var(--hr); }
+.oc-h .oc-node { min-width: var(--oc-node); }
+.oc-h .oc-node.fwd { align-self: end; justify-self: center; }
+.oc-h .oc-node.back { align-self: start; justify-self: center; }
+.oc-h .oc-line { display: flex; align-items: center; height: var(--oc-h); padding: 0 .3rem; }
+.oc-h .oc-line.fwd { align-self: end; }
+.oc-h .oc-line.back { align-self: start; }
+.oc-h .oc-shaft { width: 100%; height: 2px; }
+.oc-h .oc-shaft::after { content: ""; position: absolute; right: -1px; top: 50%; transform: translateY(-50%); border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.oc-h .oc-line.back .oc-shaft { transform: scaleX(-1); }
+.oc-h .oc-label.fwd { align-self: end; margin-bottom: calc(var(--oc-h) / 2 + .4rem); }
+.oc-h .oc-label.back { align-self: start; margin-top: calc(var(--oc-h) / 2 + .4rem); }
+.oc-h .oc-conn { justify-self: center; align-self: stretch; width: 0; }
+
+/* ---------- senkrecht (Handy) ---------- */
+.oc-v { grid-template-columns: auto var(--oc-node) minmax(1rem, 1fr) var(--oc-node) auto; max-width: 30rem; }
+.oc-v .oc-cell { grid-column: var(--vc); grid-row: var(--vr); }
+.oc-v .oc-node { width: var(--oc-node); box-sizing: border-box; }
+.oc-v .oc-node.is-field { width: auto; min-width: var(--oc-node); justify-self: center; }
+.oc-v .oc-line { display: flex; justify-content: center; min-height: 3.6rem; padding: .3rem 0; }
+.oc-v .oc-shaft { width: 2px; align-self: stretch; }
+.oc-v .oc-shaft::after { content: ""; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); border-top: 10px solid currentColor; border-left: 6px solid transparent; border-right: 6px solid transparent; }
+.oc-v .oc-line.back .oc-shaft { transform: scaleY(-1); }
+.oc-v .oc-label.fwd { justify-self: end; margin-right: .6rem; }
+.oc-v .oc-label.back { justify-self: start; margin-left: .6rem; }
+.oc-v .oc-conn { align-self: center; border-left: 0; border-top: 2px dashed var(--line-strong); height: 0; }
+
+/* ---------- Kärtchen zum Wählen oder Ziehen ---------- */
+.oc-trays { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.oc-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.oc-tray-label { display: inline-flex; align-items: center; gap: .4rem; min-width: 9.5rem; font-size: .95rem; font-weight: 600; color: var(--muted); }
+.oc-tray-label .mm-math.inline { font-size: 1.15rem; color: var(--ink); }
+.oc-tray .gap-select.segments.tray { margin: 0; }

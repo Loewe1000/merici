@@ -1,0 +1,5 @@
+/* Serien-Editor: Zwischenkarte (Überschrift + Text in einer Zeile) */
+.ed-row.mark.series-mark { background: var(--surface-2); border: 1.5px dashed var(--line); }
+.ed-row.mark.series-mark.selected { border-style: solid; border-color: var(--accent); }
+.ed-row.mark.series-mark .ed-mark-head { font-size: 1.1rem; font-weight: 750; }
+.series-intro { margin-bottom: 4px; }

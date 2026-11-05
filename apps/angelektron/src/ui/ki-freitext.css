@@ -1,0 +1,149 @@
+/* KI-Freitext: Verwaltung, KI-Antworten, Schalter in der Klasse, Mitteilungen auf der Startseite der Kinder */
+.ki-lage { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; font-weight: 600; }
+.ki-lage > svg { flex: none; width: 18px; height: 18px; margin-top: 3px; }
+.ki-lage.an { background: var(--accent-soft); color: var(--accent-strong); }
+.ki-lage.aus { background: var(--accent-2-soft); color: var(--accent-2-strong); }
+.ki-limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 16px; }
+.ki-zaehler { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 0; }
+.ki-zaehler > div { padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.ki-zaehler dt { font-size: .85rem; color: var(--muted); }
+.ki-zaehler dd { margin: 4px 0 0; font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.ki-erklaerung, .ki-jekind { margin: 0 0 12px; max-width: 70ch; }
+.ki-hilfe { display: flex; flex-wrap: wrap; gap: 4px 32px; margin: 0; }
+.ki-hilfe p, .ki-hilfe ul { margin: 0; flex: 1 1 20rem; }
+.ki-hilfe ul { padding-left: 1.2rem; }
+.ki-wort { overflow-wrap: anywhere; }
+.ki-frage { margin: 0; }
+.ki-antwort .report-actions .button { min-height: 44px; }
+.ki-schalter { margin-bottom: 18px; }
+.ki-schalter p { margin: 0 0 10px; max-width: 70ch; }
+.ki-zaehler dd.ki-pause-text { font-size: .85rem; font-weight: 400; margin-top: 6px; }
+
+.ki-modelle { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.25rem; }
+.ki-modelle li { display: flex; align-items: center; gap: 0.25rem; }
+.ki-modelle li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* Verwaltung: Blöcke je Anbieter, auch auf schmalen Geräten (375 px) bedienbar */
+.ki-form { display: grid; gap: 14px; }
+.ki-block { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 12px; min-width: 0; }
+.ki-block > legend { padding: 0 6px; font-weight: 700; }
+.ki-block input { max-width: 100%; min-width: 0; }
+.ki-test { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ki-test p { margin: 0; flex: 1 1 100%; overflow-wrap: anywhere; }
+.ki-modellwahl input[type="search"], .ki-eigen input { width: 100%; }
+.ki-gratis { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.ki-treffer { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; }
+.ki-treffer li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.ki-treffer li:last-child { border-bottom: 0; }
+.ki-treffer-name { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.ki-marke { font-size: .8rem; font-weight: 650; padding: 2px 8px; border-radius: 999px; }
+.ki-marke.gratis { background: var(--accent-soft); color: var(--accent-strong); }
+.ki-marke.geld { background: var(--accent-2-soft); color: var(--accent-2-strong); }
+.ki-eigen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.ki-eigen input { flex: 1 1 14rem; }
+.ki-modelle .button, .ki-treffer .button, .ki-test .button, .ki-eigen .button { min-height: 44px; min-width: 44px; }
+@media (max-width: 480px) {
+  .ki-block { padding: 10px; }
+  .ki-modelle li { flex-wrap: wrap; }
+}
+
+/* Protokoll der KI-Aufrufe (Verwaltung) und Rohantwort im Verbindungstest, auch auf 375 px lesbar */
+.ki-protokoll-kopf { margin: 0 0 10px; }
+.ki-protokoll-kopf .button { min-height: 44px; }
+.ki-protokoll { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ki-prot { border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.ki-prot > details { padding: 8px 10px; }
+.ki-prot summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-height: 44px; align-content: center; }
+.ki-prot-marke { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); }
+.ki-prot-marke.offen { background: var(--accent-2-soft); color: var(--accent-2-strong); }
+.ki-prot-marke.fehler { background: var(--danger-soft, var(--accent-2-soft)); color: var(--danger, var(--accent-2-strong)); }
+.ki-prot-zeit { font-size: .85rem; color: var(--muted); }
+.ki-prot-geraet { font-weight: 650; overflow-wrap: anywhere; }
+.ki-prot-grund { flex: 1 1 100%; font-size: .9rem; overflow-wrap: anywhere; }
+.ki-prot-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px 14px; margin: 8px 0; }
+.ki-prot-details dt { font-size: .8rem; color: var(--muted); }
+.ki-prot-details dd { margin: 0; overflow-wrap: anywhere; }
+.ki-prot-roh-titel { margin: 6px 0 4px; font-weight: 650; }
+.ki-roh pre, .ki-prot-roh { margin: 4px 0 0; padding: 8px 10px; max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: .85rem; }
+.ki-roh { flex: 1 1 100%; min-width: 0; }
+.ki-roh summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+
+/* Verwaltung → KI: Übersicht über Werkstatt und Freitext, darunter die Einstellungen des gewählten Bereichs */
+.ki-seite { display: grid; gap: 12px; min-width: 0; }
+.ki-seite > .section-title { margin: 0; }
+.ki-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.ki-karte { display: grid; gap: 4px; align-content: start; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: inherit; font: inherit; cursor: pointer; min-width: 0; min-height: 44px; }
+.ki-karte.aktiv { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ki-karte-kopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ki-karte-kopf > svg { flex: none; }
+.ki-karte-zustand { margin-left: auto; font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.ki-karte-zustand.an { background: var(--accent-soft); color: var(--accent-strong); }
+.ki-karte-zustand.aus { background: var(--accent-2-soft); color: var(--accent-2-strong); }
+.ki-karte-zeile { font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
+.ki-nachpruefen { margin: 0; font-weight: 600; }
+.ki-bereich { justify-self: start; max-width: 100%; flex-wrap: wrap; }
+.ki-bereich button { display: inline-flex; align-items: center; gap: 6px; }
+.ki-bereich-text { margin: 0; max-width: 70ch; }
+
+/* Anweisungen an die KI */
+.ki-anw-wahl { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.5rem; }
+.ki-anweisung { width: 100%; min-height: 16rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; line-height: 1.45; resize: vertical; }
+
+/* Rückmeldungen → KI-Antworten: Gruppen je Frage, Einordnung, Sätze, Begründung, „Rückgängig“ (iPad zuerst, Ziele mindestens 44 px) */
+.ki-antworten { display: grid; gap: 12px; min-width: 0; }
+.ki-antworten .reports-filters { margin: 0; }
+.ki-antworten .seg button { min-height: 44px; }
+.ki-antworten .report-actions .button, .ki-saetze .report-actions .button { min-height: 44px; }
+.ki-antworten .ki-erklaerung { margin: 0; }
+.ki-antworten .report-item.done { opacity: 1; }
+.ki-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.ki-frage-gruppe { display: grid; gap: 8px; min-width: 0; }
+.ki-frage-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 8px 0 0; padding-bottom: 6px; border-bottom: 2px solid var(--line); font-size: 1rem; }
+.ki-frage-kopf > span:first-child { font-weight: 700; }
+.ki-jekind { display: grid; gap: 6px; margin: 0; }
+.ki-jekind p { margin: 0; }
+.ki-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ki-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: inherit; font: inherit; font-size: .9rem; cursor: pointer; text-align: left; }
+.ki-chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 650; }
+.ki-chip.static { min-height: 36px; cursor: default; padding: 4px 12px; }
+.ki-einordnung { display: grid; gap: 4px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); }
+.ki-meint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; }
+.ki-sicher, .ki-passt, .ki-urteil, .ki-stand { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; border: 1px solid var(--line); background: var(--surface); }
+.ki-sicher.ja, .ki-passt.ja, .ki-urteil.richtig { background: var(--good-soft); color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.ki-sicher.nein { background: var(--accent-2-soft); color: var(--accent-2-strong); border-color: color-mix(in srgb, var(--accent-2) 40%, transparent); }
+.ki-passt.nein, .ki-urteil.falsch { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+.ki-urteil.unklar { color: var(--muted); }
+.ki-stand { margin-left: auto; color: var(--muted); font-weight: 600; }
+.ki-stand.geprueft { background: var(--accent-soft); color: var(--accent-strong); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.ki-fakten { display: grid; gap: 4px 12px; margin: 0; }
+.ki-fakten > div { display: grid; grid-template-columns: minmax(9rem, 12rem) 1fr; gap: 2px 12px; align-items: baseline; }
+.ki-fakten dt { font-size: .85rem; color: var(--muted); }
+.ki-fakten dd { margin: 0; overflow-wrap: anywhere; }
+.ki-fakten-eng > div { grid-template-columns: minmax(7rem, 9rem) 1fr; }
+.ki-satz-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+.ki-satz-text { margin: 0; font-size: 1.05rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ki-satz.geprueft { border-left: 4px solid var(--accent); }
+.ki-warum { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); }
+.ki-warum .field { margin: 0; }
+.ki-warum input { width: 100%; min-height: 44px; }
+.ki-aktuell { margin: 0; }
+.ki-aendern { flex: 1 1 100%; margin: 0; color: var(--muted); }
+.ki-hinweis { margin: 0; color: var(--accent-2-strong, inherit); }
+.ki-merkmale { margin: 0; padding-left: 1.1rem; }
+.ki-offen-zahl { margin: 0; }
+.ki-undo-davor { font-weight: 400; opacity: .85; }
+.ki-vorschau { margin: 0; overflow-wrap: anywhere; }
+.ki-undo { box-sizing: border-box; width: 100%; max-width: 720px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--ink); color: var(--bg); }
+.ki-undo.fehler { background: var(--bad); color: var(--on-bad); }
+.ki-undo-text { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.ki-undo .button { min-height: 44px; min-width: 44px; }
+.ki-undo .button.ghost { color: inherit; }
+@media (max-width: 640px) {
+  .ki-fakten > div, .ki-fakten-eng > div { grid-template-columns: 1fr; }
+  .ki-stand { margin-left: 0; }
+}
+
+.ki-reichweite { margin: 0; max-width: 70ch; }
+.ki-filter .seg button.on { background: var(--ink); color: var(--bg); box-shadow: none; }
+.ki-filter .button.primary[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ki-chip.static { border-color: transparent; background: var(--surface-2, var(--surface)); }

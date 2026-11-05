@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "turtle-quadrat",
+  "title": "Das erste Quadrat",
+  "subtitle": "Strecken und Drehungen",
+  "description": "Die Schildkröte steht an einer Ecke des blassen Quadrats und schaut an einer Seite entlang. Zeichne das Quadrat mit Seitenlänge 80 nach: Gehe eine Seite, drehe dich um 90 Grad nach rechts und mache das für alle vier Seiten.",
+  "concept": "Befehlsfolge mit Strecken und Winkeln",
+  "difficulty": 1,
+  "blocks": ["forward", "turnRight"],
+  "starter": "forward(80)",
+  "solution": "forward(80)\nturn_right(90)\nforward(80)\nturn_right(90)\nforward(80)\nturn_right(90)\nforward(80)\nturn_right(90)",
+  "hint": "Das Quadrat ist erst geschlossen, wenn die Schildkröte wieder an ihrer Startecke steht.",
+  "tips": [
+    "Die Schildkröte dreht sich auf der Stelle. Sie zieht nur beim Gehen eine Linie.",
+    "Ein Quadrat hat vier gleich lange Seiten und vier rechte Winkel.",
+    "Gehe 80, drehe dich rechts um 90 und wiederhole das, bis das Quadrat geschlossen ist."
+  ],
+  "check": {
+    "prompt": "Die Schildkröte hat vier Seiten gezeichnet und sich viermal um 90 Grad gedreht. Wohin schaut sie jetzt?",
+    "answer": "In die Startrichtung, denn viermal 90 Grad sind eine volle Drehung.",
+    "distractors": [
+      "Entgegen der Startrichtung, weil sie sich mit jeder Ecke weiter vom Start entfernt.",
+      "Nach rechts von der Startrichtung, weil die letzte Drehung nach rechts ging."
+    ],
+    "explanation": "Vier Viertelkreise ergeben 360 Grad, also einmal ganz herum. Die Schildkröte schaut wieder in die Startrichtung.",
+    "misconception": "Nach mehreren Drehungen ist die Blickrichtung nicht vorhersehbar"
+  },
+  "optimaleSchritte": 8,
+  "welt": "turtle",
+  "runden": [
+    {
+      "name": "Startrunde",
+      "setup": {
+        "target": [
+          { "x1": 0, "y1": 0, "x2": 0, "y2": 80, "colour": "black" },
+          { "x1": 0, "y1": 80, "x2": 80, "y2": 80, "colour": "black" },
+          { "x1": 80, "y1": 80, "x2": 80, "y2": 0, "colour": "black" },
+          { "x1": 80, "y1": 0, "x2": 0, "y2": 0, "colour": "black" }
+        ]
+      }
+    }
+  ]
+}

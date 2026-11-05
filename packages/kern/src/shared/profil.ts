@@ -1,0 +1,82 @@
+// App-Profil: alles, was sich zwischen den Apps nur durch Name, Fach-Wortschatz und Schlüssel unterscheidet.
+// Diese Datei ist in allen Apps gleich; die Werte stehen je App in src/profil.app.ts (Browser und Server) und
+// server/profil.app.ts (nur Server: Cookies, Salze, Gruppenmuster). Plattformcode liest nur hieraus, nie aus Literalen.
+//
+// ACHTUNG – nie ändern, sobald die App Daten hat: Speicher-Präfixe (die Browser der Kinder behalten ihre Einstellungen),
+// Salze und Cookie-Namen (Pseudonyme, verschlüsselte KI-Schlüssel und Sitzungen hängen daran).
+
+export interface AppProfil {
+  /** Anzeigename: Titel, Logo-Text, Meldungen, Dateien („Merici-Mathe“) */
+  readonly name: string;
+  /** Name mit Bindestrich: MCP-Servername, Realm, Sicherungsdateien („merici-mathe“) */
+  readonly slug: string;
+  /** technischer Kurzname ohne Trenner: Datenbankdatei, OIDC-Client, Speicher-Präfix („mericimathe“) */
+  readonly key: string;
+  /** Fachwort: „Mathe“, „Physik“, „Informatik“ – für „Ich unterrichte hier …“, Brotkrume, Schaubild-Beispiele */
+  readonly fach: string;
+  /** Wort in „Aufgaben gerechnet“ / „Aufgaben gelöst“ (Zähler, Kacheln) */
+  readonly gerechnet: string;
+  /** Partizip für „keine Runde … hat“ (Schulüberblick: Klasse „ruhig“): „gerechnet“ / „geübt“ */
+  readonly geuebt: string;
+  /** Fachkürzel in IServ-Kursnamen (ea12ma1, ga13ph2, ea12if1, EP-ma1): „ma“ / „ph“ / „if“, siehe shared/kurs-namen.ts */
+  readonly kursCode: string;
+  /** Wort für „Unterricht am Di, Do“ und „Wochentage mit …“ */
+  readonly unterricht: string;
+  /** „Mathestunde“ / „Physikstunde“ / „Unterrichtsstunde“ – Termin = Tag dieser Stunde */
+  readonly stunde: string;
+  readonly stunden: string;
+  /** „Mathetag“ / „Physiktag“ / „Unterrichtstag“ (kein … der 5a) */
+  readonly tag: string;
+  /** „Mathe-Unterrichtstage“ / „Physik-Unterrichtstage“ / „Unterrichtstage“ */
+  readonly unterrichtstage: string;
+  /** Knopf und Dialog: „Ich unterrichte hier Mathe“ */
+  readonly claim: string;
+  /** „Übungen“ bzw. „Physik-Übungen“ (leerer Katalog) */
+  readonly uebungen: string;
+  /** Satz unter dem Logo auf der Anmeldeseite */
+  readonly loginLead: string;
+  /** Beispiele in Suchfeldern und Platzhaltern (nur Beispiele, keine Logik) */
+  readonly beispiele: {
+    /** Suche im Katalog, lang: „runden, Brüche kürzen, Quader“ */
+    readonly suche: string;
+    /** Suche, kurz: „runden, Zahlenstrahl“ */
+    readonly sucheKurz: string;
+    /** Suche, ein Wort: „runden“ */
+    readonly sucheEins: string;
+    /** Überschrift einer Serie: „Teil 2: Zahlenstrahl“ */
+    readonly serienTeil: string;
+    /** Name eines Ordners: „Brüche“ */
+    readonly ordner: string;
+  };
+  /**
+   * Beispiele der Aufgaben-Werkstatt (nur Apps mit Werkstatt). Fehlt der Eintrag, gilt das Mathe-Beispiel „Prozentwerte“.
+   * `vorlage` wählt die fertige Beispielübung („prozentwert“ oder „energie“, src/content/workshop/examples im Paket luecken).
+   */
+  readonly werkstatt?: {
+    readonly vorlage: "prozentwert" | "energie";
+    /** Name des Beispiels in der Startauswahl: „Prozentwerte“ → „Beispiel (Prozentwerte)“ */
+    readonly beispielName: string;
+    /** Titel der Beispielübung: „Prozentwerte im Alltag berechnen“ */
+    readonly titel: string;
+    /** Satz „Was wird geübt?“ der Beispielübung */
+    readonly beschreibung: string;
+    /** Suche in den Textkorrekturen: „Baumdiagramm oder Prozent“ */
+    readonly suche: string;
+  };
+  /** Browser-Speicher: Präfixe und die wenigen Schlüssel, die nicht dem Schema folgen */
+  readonly storage: {
+    /** Punkt-Schema: „mericimathe“ → „mericimathe.nav“ */
+    readonly dot: string;
+    /** Bindestrich-Schema (Einstellungen, Ereignisse): „mm“ → „mm-pad-layout“ */
+    readonly dash: string;
+    /** frühere Schreibweise des Punkt-Präfixes, deren Schlüssel beim Start übernommen werden (nur Merici: „mathemarks“) */
+    readonly legacyDot?: string;
+    /** Lernstand: zuletzt gewählter Reiter */
+    readonly lernstandSub: string;
+    /** Textschrift (lokal + noch nicht gesendet) */
+    readonly textFont: string;
+    readonly textFontDirty: string;
+  };
+}
+
+export { profil } from "@app/src/profil.app";

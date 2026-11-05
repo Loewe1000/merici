@@ -1,0 +1,40 @@
+/* Klassen-Übersicht (ClassOverview.tsx): links „Jetzt wichtig“, Termine und Kapitel untereinander, rechts schmal Woche
+   und „Gerade aktiv“ – so bleibt unter einem kurzen „Jetzt wichtig“ keine Lücke. Schmal alles untereinander. */
+.co { display: flex; flex-direction: column; gap: 16px; }
+.co-grid { display: grid; gap: 16px; align-items: start; }
+.co-grid > *, .co-side > * { min-width: 0; }
+.co-side { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 900px) {
+  .co-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    /* übriger Platz (rechte Spalte höher) geht in die letzte Zeile, nicht zwischen die Kästen links */
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "main side" "dates side" "chapter side";
+  }
+  .co-main { grid-area: main; }
+  .co-side { grid-area: side; }
+  .co-dates { grid-area: dates; }
+  .co-chapter { grid-area: chapter; }
+}
+.co .dash-panel { margin: 0; }
+.co-date-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.co-date-list li + li { border-top: 1px solid var(--line); }
+.co-date { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 4px; min-height: 44px; color: inherit; text-decoration: none; border-radius: 8px; }
+.co-date:hover { background: var(--surface-2); }
+.co-date-ico { color: var(--muted); }
+.co-date-main { display: flex; flex-direction: column; min-width: 0; }
+.co-date-main strong { overflow-wrap: anywhere; }
+.co-date-main small { color: var(--muted); }
+.co-date-done { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.co-date-done .meter { width: 90px; }
+.co-chapter-name { margin: 0 0 8px; }
+@media (max-width: 520px) {
+  .co-date { grid-template-columns: auto minmax(0, 1fr); }
+  .co-date-done { grid-column: 2; align-items: flex-start; }
+}
+/* „Seit Schuljahresbeginn“: eine schmale Zeile oben, Zahlen groß und gut sichtbar */
+.co-year { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; padding: 8px 16px; border-radius: var(--radius); background: var(--accent-soft); color: var(--ink); }
+.co-year-since { font-size: .78rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-strong); }
+.co-year-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+.co-year-item svg { color: var(--accent-strong); }
+.co-year-item b { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }

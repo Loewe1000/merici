@@ -1,0 +1,2658 @@
+/* Codierwerkstatt: Darstellungshilfsmittel (Schalterreihe, Winker, Braille, Morse, Farbmischer, Hex, Rechenfeld,
+   Zuordnen, Lückentext). Flächen, Text und Rahmen kommen aus den Tokens (src/ui/tokens.css). Die Farben der Geräte
+   stehen hier als Variablen (hell und dunkel), wie in musik.css. Zustände zeigen sich nie allein durch Farbe:
+   Form, Marke, Zahl oder Text stehen immer dabei. */
+.kd-comp {
+  /* Merici-Oberfläche kennt diese Maße nicht: hier festgelegt */
+  --font: inherit;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.4rem;
+  --fw: 400;
+  --fw-semi: 600;
+  --fw-bold: 700;
+  --lh: 1.45;
+  --lh-tight: 1.2;
+  --radius-pill: 999px;
+  --scene: var(--surface-2);
+  --kd-lampe-an: #ffd54a;
+  --kd-lampe-an-rand: #b07a00;
+  --kd-lampe-aus: #cfd6e2;
+  --kd-lampe-aus-rand: #8794ab;
+  --kd-schein: rgba(255, 200, 40, 0.55);
+  --kd-metall: #b8c1d1;
+  --kd-schalter-aus: #748199;
+  --kd-schalter-an: #27509b;
+  --kd-fahne-rot: #e53b2c;
+  --kd-fahne-gelb: #ffd21a;
+  --kd-braille-grund: #fbf3df;
+  --kd-braille-rand: #b9a678;
+  --kd-braille-punkt: #2b2218;
+  --kd-braille-flach: #c4b48c;
+  --kd-braille-nummer: #4a3714;
+  --kd-morse: #1f2c44;
+  --kd-umriss: #2b2218;
+  --kd-rot: #d6382b;
+  --kd-gruen: #1f9a4d;
+  --kd-blau: #2a5bd0;
+  --kd-ok: var(--good);
+  --kd-nochmal: var(--hint);
+  font-family: var(--font);
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kd-comp {
+    --kd-lampe-aus: #6d7b9a;
+    --kd-lampe-aus-rand: #6d7b9a;
+    --kd-schein: rgba(255, 210, 80, 0.4);
+    --kd-metall: #55627d;
+    --kd-schalter-aus: #7a88a6;
+    --kd-schalter-an: #7ea2e6;
+    --kd-braille-grund: #2a2c38;
+    --kd-braille-rand: #6a6678;
+    --kd-braille-punkt: #f4efe0;
+    --kd-braille-flach: #605c70;
+    --kd-braille-nummer: #f0e6d2;
+    --kd-morse: #e7ecf6;
+    --kd-umriss: #e8dcc8;
+  }
+}
+:root[data-theme="dark"] .kd-comp {
+  --kd-lampe-aus: #6d7b9a;
+  --kd-lampe-aus-rand: #6d7b9a;
+  --kd-schein: rgba(255, 210, 80, 0.4);
+  --kd-metall: #55627d;
+  --kd-schalter-aus: #7a88a6;
+  --kd-schalter-an: #7ea2e6;
+  --kd-braille-grund: #2a2c38;
+  --kd-braille-rand: #6a6678;
+  --kd-braille-punkt: #f4efe0;
+  --kd-braille-flach: #605c70;
+  --kd-braille-nummer: #f0e6d2;
+  --kd-morse: #e7ecf6;
+  --kd-umriss: #e8dcc8;
+}
+
+.kd-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+.kd-klein {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.kd-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Knöpfe ---------- */
+.kd-knopf,
+.kd-taste {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--fw-semi);
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.kd-knopf:hover:not(:disabled),
+.kd-taste:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.kd-knopf:disabled,
+.kd-taste:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.kd-knopf--leise {
+  border-style: dashed;
+}
+.kd-comp button:focus-visible,
+.kd-comp input:focus-visible,
+.kd-comp [role="button"]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ---------- Glühlampe und Schalterreihe ---------- */
+.kd-lampe {
+  width: 40px;
+  height: 54px;
+  display: block;
+  overflow: visible;
+}
+.kd-lampe--klein {
+  width: 26px;
+  height: 35px;
+}
+.kd-lampe__schein {
+  fill: var(--kd-schein);
+  opacity: 0;
+  transform-origin: 24px 24px;
+  transform: scale(0.6);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.kd-lampe__glas {
+  fill: var(--kd-lampe-aus);
+  stroke: var(--kd-lampe-aus-rand);
+  stroke-width: 2;
+  transition: fill 0.2s ease;
+}
+.kd-lampe__faden {
+  fill: none;
+  stroke: var(--kd-lampe-aus-rand);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kd-lampe__sockel {
+  fill: var(--kd-metall);
+  stroke: var(--kd-lampe-aus-rand);
+  stroke-width: 1.5;
+}
+.kd-lampe__gewinde {
+  stroke: var(--kd-lampe-aus-rand);
+  stroke-width: 1.5;
+  fill: none;
+}
+.kd-lampe[data-an="ja"] .kd-lampe__schein {
+  opacity: 1;
+  transform: scale(1.15);
+}
+.kd-lampe[data-an="ja"] .kd-lampe__glas {
+  fill: var(--kd-lampe-an);
+  stroke: var(--kd-lampe-an-rand);
+}
+.kd-lampe[data-an="ja"] .kd-lampe__faden {
+  stroke: var(--kd-lampe-an-rand);
+}
+
+.kd-schalter-reihe {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  container: kd-reihe / inline-size;
+}
+.kd-schalter-reihe__spalten {
+  display: grid;
+  grid-auto-flow: column;
+  gap: clamp(4px, 1.6vw, 14px);
+  padding: 14px clamp(8px, 2vw, 18px) 10px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  max-width: 100%;
+  overflow-x: auto;
+  justify-content: center;
+}
+.kd-schalter-spalte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  padding: 4px 2px;
+  border-radius: var(--radius-sm);
+}
+.kd-schalter-spalte[data-markiert="ja"] {
+  outline: 3px dashed var(--bad);
+  outline-offset: 2px;
+}
+.kd-schalter-spalte__wert {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-md);
+}
+.kd-schalter-spalte__bit {
+  font-size: var(--fs-md);
+  color: var(--muted);
+}
+.kd-schalter-spalte__bit[data-gross="ja"] {
+  width: 100%;
+  padding: 2px 0 4px;
+  border-radius: var(--radius-sm);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: clamp(1.6rem, 4.5vw, 2.3rem);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.kd-schalter-spalte__bit[data-gross="ja"][data-an="ja"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent-strong);
+}
+.kd-schalter {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--kd-schalter-aus);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.kd-schalter:disabled {
+  cursor: default;
+}
+.kd-schalter__knopf {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  height: 26px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  box-shadow: var(--shadow);
+  transition: bottom 0.2s ease, transform 0.2s ease;
+}
+.kd-schalter[data-an="ja"] {
+  background: var(--kd-schalter-an);
+}
+.kd-schalter[data-an="ja"] .kd-schalter__knopf {
+  bottom: calc(100% - 4px - 26px);
+}
+.kd-zielanzeige {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 8px 24px;
+  border-radius: var(--radius-md);
+  background: #12213a;
+  border: 3px solid var(--line-strong);
+  color: #7fe8a8;
+}
+.kd-zielanzeige__label {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b9c6e0;
+}
+.kd-zielanzeige__zahl {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: clamp(2.6rem, 7vw, 4rem);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: #ffe27a;
+}
+.kd-codeanzeige {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 28px;
+  border-radius: var(--radius-md);
+  background: #12213a;
+  border: 3px solid var(--line-strong);
+  color: #ffe27a;
+}
+.kd-codeanzeige__label {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b9c6e0;
+}
+.kd-codeanzeige__wert {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+.kd-schalter-reihe__anzeige {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  justify-content: center;
+}
+.kd-schalter-reihe__summe {
+  font-size: var(--fs-md);
+  color: var(--muted);
+}
+.kd-anzeige {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 6px 18px;
+  border-radius: var(--radius-md);
+  background: #12213a;
+  color: #7fe8a8;
+  border: 3px solid var(--line-strong);
+}
+.kd-anzeige__zahl {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 2rem;
+  font-weight: var(--fw-bold);
+  min-width: 3ch;
+  text-align: right;
+}
+.kd-anzeige__ziel {
+  font-size: var(--fs-sm);
+  color: #b9c6e0;
+}
+.kd-anzeige__ziel strong {
+  color: #ffe27a;
+}
+
+@container kd-reihe (max-width: 500px) {
+  .kd-schalter-reihe__spalten {
+    gap: 2px;
+    padding: 10px 6px 8px;
+  }
+  .kd-schalter-spalte {
+    min-width: 34px;
+    gap: 6px;
+  }
+  .kd-schalter {
+    width: 32px;
+    height: 56px;
+  }
+  .kd-schalter__knopf {
+    height: 22px;
+    left: 3px;
+    right: 3px;
+    bottom: 3px;
+  }
+  .kd-schalter[data-an="ja"] .kd-schalter__knopf {
+    bottom: calc(100% - 3px - 22px);
+  }
+  .kd-lampe {
+    width: 30px;
+    height: 40px;
+  }
+}
+
+/* ---------- Winker ---------- */
+.kd-winker {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.kd-winker--schlicht {
+  background: transparent;
+}
+.kd-winker__schatten {
+  fill: #000;
+  opacity: 0.12;
+}
+.kd-winker__koerper {
+  fill: #c9a56a;
+  stroke: var(--kd-umriss);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.kd-winker__bauch {
+  fill: #f2e3c2;
+}
+.kd-winker__auge {
+  fill: var(--kd-umriss);
+}
+.kd-winker__mund {
+  fill: none;
+  stroke: var(--kd-umriss);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.kd-winker__arm {
+  stroke: #b08a4f;
+  stroke-width: 18;
+  stroke-linecap: round;
+}
+.kd-winker__pfote {
+  fill: #f2e3c2;
+  stroke: var(--kd-umriss);
+  stroke-width: 3;
+}
+.kd-winker__stab {
+  stroke: var(--kd-umriss);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.kd-winker__fahne-gelb {
+  fill: var(--kd-fahne-gelb);
+  stroke: var(--kd-umriss);
+  stroke-width: 2;
+}
+.kd-winker__fahne-rot {
+  fill: var(--kd-fahne-rot);
+}
+.kd-arm {
+  transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.kd-fahne__rot {
+  fill: var(--kd-fahne-rot);
+}
+.kd-fahne__gelb {
+  fill: var(--kd-fahne-gelb);
+}
+.kd-winker__punkt {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 2;
+}
+.kd-winker__griff[data-aktiv="ja"] .kd-winker__punkt {
+  fill: var(--accent);
+  stroke: var(--accent-strong);
+}
+.kd-winker__griff {
+  cursor: pointer;
+}
+.kd-winker__griff:hover .kd-winker__punkt {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.kd-winker__trefferflaeche {
+  fill: transparent;
+}
+.kd-winker-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  min-height: 64px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--line-strong);
+  color: var(--muted);
+  font-weight: var(--fw-bold);
+}
+/* Figur und Steller: breit links | Figur | rechts, schmal (Handy) Figur oben, darunter beide Steller nebeneinander */
+.kd-winker-feld {
+  --wk: 44px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "ziel ziel"
+    "figur figur"
+    "links rechts";
+  gap: 8px 12px;
+  justify-items: center;
+  align-items: start;
+  width: 100%;
+}
+.kd-winker-feld__ziel {
+  grid-area: ziel;
+}
+.kd-winker-feld__figur {
+  grid-area: figur;
+  width: min(100%, 230px);
+}
+.kd-winker-feld__figur > .kd-winker {
+  width: 100%;
+}
+.kd-winker-feld > .kd-winker-steller[data-seite="links"] {
+  grid-area: links;
+}
+.kd-winker-feld > .kd-winker-steller[data-seite="rechts"] {
+  grid-area: rechts;
+}
+.kd-codeanzeige--zeile {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 18px;
+  border-width: 2px;
+}
+.kd-codeanzeige--zeile .kd-codeanzeige__wert {
+  font-size: 2rem;
+}
+/* Buchstaben in Schildern in normaler Schrift (in Festschrift sieht O wie 0 aus), Beschriftung und Buchstabe auf einer Grundlinie */
+.kd-codeanzeige--schrift .kd-codeanzeige__wert { font-family: inherit; letter-spacing: 0.04em; }
+.kd-codeanzeige--zeile.kd-codeanzeige--schrift { align-items: baseline; }
+.kd-codeanzeige--zeile.kd-codeanzeige--schrift .kd-codeanzeige__label,
+.kd-codeanzeige--zeile.kd-codeanzeige--schrift .kd-codeanzeige__wert { line-height: 1.2; }
+.kd-winker-steller {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  text-align: center;
+}
+.kd-winker-steller__titel {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  color: var(--ink);
+}
+.kd-winker-steller__unter {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.kd-winker-steller__uhr {
+  display: grid;
+  grid-template-columns: repeat(3, var(--wk));
+  grid-template-rows: repeat(3, var(--wk));
+  gap: 4px;
+  margin-top: 4px;
+}
+.kd-winker-steller__schulter {
+  grid-column: 2;
+  grid-row: 2;
+  place-self: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.kd-winker-steller__knopf {
+  appearance: none;
+  width: var(--wk);
+  height: var(--wk);
+  padding: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.kd-winker-steller__knopf:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.kd-winker-steller__knopf[data-aktiv="ja"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.kd-winker-steller__knopf:hover:not([data-aktiv="ja"]) {
+  background: var(--surface-2);
+}
+@container (max-width: 331px) {
+  .kd-winker-feld {
+    --wk: 40px;
+  }
+}
+@container (max-width: 307px) {
+  .kd-winker-feld {
+    --wk: 36px;
+    column-gap: 6px;
+  }
+}
+@container (min-width: 620px) {
+  .kd-winker-feld {
+    grid-template-columns: auto minmax(0, 260px) auto;
+    justify-content: center;
+    grid-template-areas:
+      ". ziel ."
+      "links figur rechts";
+    gap: 8px 20px;
+    align-items: center;
+  }
+  .kd-winker-feld__figur {
+    width: min(100%, 260px);
+  }
+}
+.kd-winker-folge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+}
+.kd-winker-folge > .kd-winker,
+.kd-winker-folge__zelle {
+  flex: 1 1 120px;
+  max-width: 170px;
+  min-width: 100px;
+}
+.kd-winker-folge__zelle {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.kd-winker-folge__zelle > .kd-winker {
+  width: 100%;
+}
+@container (max-width: 480px) {
+  .kd-winker-folge > .kd-winker,
+  .kd-winker-folge__zelle {
+    flex-basis: 88px;
+    min-width: 84px;
+    max-width: 32%;
+  }
+}
+.kd-winker-folge__nummer {
+  min-width: 1.6em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  text-align: center;
+}
+.kd-winker__griff .kd-winker__punkt {
+  opacity: 0.55;
+}
+.kd-winker__griff[data-aktiv="ja"] .kd-winker__punkt,
+.kd-winker__griff:hover .kd-winker__punkt,
+.kd-winker__griff:focus-visible .kd-winker__punkt {
+  opacity: 1;
+}
+
+/* ---------- Braille ---------- */
+.kd-braille {
+  display: block;
+}
+.kd-braille__zelle {
+  fill: var(--kd-braille-grund);
+  stroke: var(--kd-braille-rand);
+  stroke-width: 2;
+}
+.kd-braille__punkt[data-erhoeht="ja"] {
+  fill: var(--kd-braille-punkt);
+}
+.kd-braille__punkt[data-erhoeht="nein"] {
+  fill: var(--kd-braille-flach);
+}
+.kd-braille__nummer {
+  font-size: 12px;
+  font-weight: 800;
+  fill: var(--kd-braille-nummer);
+  paint-order: stroke;
+  stroke: var(--kd-braille-grund);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.kd-braille__nummer[data-erhoeht="ja"] {
+  fill: var(--kd-braille-grund);
+  stroke: var(--kd-braille-punkt);
+}
+.kd-braille__griff {
+  cursor: pointer;
+}
+.kd-braille__trefferflaeche {
+  fill: transparent;
+}
+.kd-braille-zeile {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Morse ---------- */
+.kd-morse {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 28px;
+}
+.kd-morse__buchstabe {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.kd-morse__buchstabe[data-markiert="ja"] {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+}
+.kd-morse__punkt {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--kd-morse);
+}
+.kd-morse__strich {
+  display: inline-block;
+  width: 24px;
+  height: 11px;
+  border-radius: 6px;
+  background: var(--kd-morse);
+}
+.kd-morse--klein {
+  gap: 10px 14px;
+  --m-bu: 18px;
+}
+.kd-morse--klein .kd-morse__punkt {
+  width: 8px;
+  height: 8px;
+}
+.kd-morse--klein .kd-morse__strich {
+  width: 17px;
+  height: 8px;
+  border-radius: 4px;
+}
+.kd-morse__wort {
+  width: 24px;
+}
+.kd-morse__spalte {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.kd-morse__kopf {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.kd-morse-eingabe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 460px;
+}
+.kd-morse-eingabe > .kd-morse {
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  min-height: 44px;
+}
+/* Alle vier Tasten in einer Reihe, auch auf 375 px: Sonst rutscht die zweite Reihe unter die Prüfleiste */
+.kd-morse-eingabe__tasten {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 0.8fr);
+  gap: 8px;
+}
+.kd-taste {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 56px;
+}
+.kd-morse-eingabe__tasten .kd-taste {
+  padding: 8px 6px;
+  font-size: 0.95rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.kd-taste--neu,
+.kd-taste--zurueck {
+  flex-direction: row;
+}
+.kd-morse-licht {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.kd-morse-licht__lampe {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid var(--kd-lampe-aus-rand);
+  background: var(--kd-lampe-aus);
+  transition: background 0.05s linear, box-shadow 0.05s linear;
+}
+.kd-morse-licht__lampe[data-an="ja"] {
+  background: var(--kd-lampe-an);
+  border-color: var(--kd-lampe-an-rand);
+  box-shadow: 0 0 22px 8px var(--kd-schein);
+}
+
+/* ---------- Tafeln ---------- */
+.kd-tafel {
+  display: grid;
+  gap: 6px;
+}
+.kd-tafel--winker {
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+}
+/* Offene Tafel beim Aufgabenlösen: auf dem Handy 4 Spalten (7 statt 9 Zeilen) */
+.kd-tafel--winker-klein {
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 4px;
+}
+.kd-tafel--winker-klein .kd-tafel__zelle {
+  padding: 2px 3px;
+  gap: 0;
+}
+.kd-tafel--braille {
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+}
+.kd-tafel--morse {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.kd-tafel--morse-kompakt {
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 4px;
+}
+.kd-tafel--morse-kompakt .kd-tafel__zelle {
+  padding: 3px 5px;
+  gap: 5px;
+}
+/* Handy: drei Spalten (9 statt 13 Zeilen), kleinere Zeichen, damit die Tafel die Aufgabe nicht weit nach unten schiebt */
+@media (max-width: 560px) {
+  .kd-tafel--morse-kompakt {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .kd-tafel--morse-kompakt .kd-tafel__zelle {
+    padding: 2px 5px;
+    gap: 5px;
+  }
+  .kd-tafel--morse-kompakt .kd-morse {
+    min-height: 18px;
+  }
+  .kd-tafel--morse-kompakt .kd-morse__buchstabe {
+    padding: 0;
+    gap: 2px;
+  }
+  .kd-tafel--morse-kompakt .kd-tafel__zelle { padding: 2px 8px 2px 6px; gap: 4px; }
+  .kd-tafel--morse-kompakt .kd-morse__punkt {
+    width: 6px;
+    height: 6px;
+  }
+  .kd-tafel--morse-kompakt .kd-morse__strich {
+    width: 12px;
+    height: 7px;
+    border-radius: 4px;
+  }
+}
+.kd-tafel-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.kd-tafel-block__titel {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  color: var(--muted);
+}
+.kd-tafel__zelle {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.kd-tafel__zelle--zeile {
+  flex-direction: row;
+  gap: 10px;
+  justify-content: flex-start;
+}
+.kd-tafel__zelle[data-markiert="ja"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.kd-tafel__name {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  min-width: 1.2em;
+}
+
+/* ---------- Farbe ---------- */
+.kd-farbfeld {
+  margin: 0;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+.kd-farbfeld__flaeche {
+  width: 112px;
+  height: 72px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--line-strong);
+}
+.kd-farbfeld--gross .kd-farbfeld__flaeche {
+  width: 160px;
+  height: 108px;
+}
+.kd-farbfeld__text {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-sm);
+  gap: 1px;
+}
+.kd-mischer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  align-items: flex-start;
+}
+.kd-mischer__flaechen {
+  display: flex;
+  gap: 16px;
+}
+.kd-mischer__regler {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 240px;
+}
+.kd-regler {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 6px 10px;
+  align-items: center;
+}
+.kd-regler__stell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.kd-regler__schieber {
+  grid-column: 1 / -1;
+}
+.kd-regler__knopf {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.kd-regler__knopf:hover {
+  background: var(--surface-2);
+}
+.kd-mischer__ziel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.kd-mischer__zahlenknopf {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.kd-mischer__zahlenknopf[aria-pressed="true"] {
+  background: var(--surface-2);
+}
+.kd-regler__name {
+  font-weight: var(--fw-semi);
+}
+.kd-regler__schieber {
+  width: 100%;
+  height: 28px;
+  accent-color: var(--kd-akzent, var(--accent));
+}
+.kd-regler[data-kanal="rot"] {
+  --kd-akzent: var(--kd-rot);
+}
+.kd-regler[data-kanal="gruen"] {
+  --kd-akzent: var(--kd-gruen);
+}
+.kd-regler[data-kanal="blau"] {
+  --kd-akzent: var(--kd-blau);
+}
+.kd-regler__zahl {
+  width: 64px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: right;
+}
+
+/* ---------- Hex ---------- */
+.kd-hex {
+  display: inline-flex;
+  gap: clamp(8px, 3vw, 22px);
+  flex-wrap: wrap;
+}
+.kd-hex__block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  padding: 10px clamp(6px, 2vw, 12px);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+}
+.kd-hex__block[data-markiert="ja"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.kd-hex__bits {
+  display: flex;
+  gap: clamp(3px, 1vw, 6px);
+}
+.kd-hex__bit {
+  appearance: none;
+  position: relative;
+  /* acht Knöpfe passen auch auf 375 px nebeneinander: schmaler, aber weiter 56 px hoch */
+  width: clamp(30px, 8.5vw, 46px);
+  height: 56px;
+  padding-top: 18px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.kd-hex__bit:disabled {
+  cursor: default;
+}
+.kd-hex__bit[data-an="ja"] {
+  background: var(--accent);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+}
+.kd-hex__gewicht {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  right: 0;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw);
+  opacity: 0.85;
+}
+.kd-hex__ziffer {
+  font-size: 2rem;
+  font-weight: var(--fw-bold);
+  line-height: 1;
+}
+.kd-hex__dezimal {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.kd-hextafel {
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.kd-hextafel th,
+.kd-hextafel td {
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  text-align: center;
+}
+
+/* ---------- Rechenfeld ---------- */
+.kd-rechenfeld {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  max-width: 100%;
+}
+.kd-rechenfeld__zeilen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+}
+.kd-zeile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: var(--radius-md);
+}
+.kd-zeile--neu {
+  animation: kd-zeile-ein 0.32s ease both;
+}
+@keyframes kd-zeile-ein {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.kd-zeile__knopf {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+button.kd-zeile__knopf {
+  cursor: pointer;
+  width: 100%;
+}
+button.kd-zeile__knopf:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.kd-zeile[data-gewaehlt="ja"] .kd-zeile__knopf {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.kd-zeile[data-aufloesung="fehler"] .kd-zeile__knopf {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+.kd-zeile[data-aufloesung="irrtum"] .kd-zeile__knopf {
+  border-color: var(--hint-line);
+  background: var(--hint-soft);
+}
+.kd-zeile[data-status="richtig"] .kd-zeile__knopf {
+  border-color: var(--good);
+}
+.kd-zeile[data-status="falsch"] .kd-zeile__knopf,
+.kd-zeile[data-status="folgefehler"] .kd-zeile__knopf {
+  border-color: var(--hint-line);
+  background: var(--hint-soft);
+}
+.kd-zahl {
+  min-width: 2.6ch;
+  text-align: right;
+  font-size: 1.25rem;
+  font-weight: var(--fw-semi);
+}
+.kd-op {
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+.kd-op--rest {
+  font-size: var(--fs-md);
+  margin-left: 4px;
+}
+.kd-feld {
+  width: 4ch;
+  min-width: 48px;
+  padding: 8px 6px;
+  border: 2px solid var(--muted);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  text-align: right;
+}
+.kd-rgb-eingabe {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.kd-rgb-eingabe__kanal {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: var(--fw-semi);
+}
+.kd-rgb-eingabe .kd-feld {
+  width: 100%;
+  min-width: 0;
+  max-width: 130px;
+  box-sizing: border-box;
+  text-align: left;
+}
+.kd-rgb-eingabe .kd-feld::placeholder {
+  font-size: 0.8rem;
+}
+@media (max-width: 400px) {
+  .kd-rgb-eingabe {
+    gap: 8px;
+  }
+  .kd-rgb-eingabe .kd-feld {
+    padding: 8px 6px;
+  }
+  .kd-regler {
+    grid-template-columns: 40px 1fr;
+    gap: 6px 6px;
+  }
+  .kd-regler__stell {
+    gap: 3px;
+  }
+  .kd-regler__knopf {
+    min-width: 34px;
+    padding: 0 4px;
+  }
+  .kd-regler__zahl {
+    width: 54px;
+    padding: 8px 6px;
+  }
+}
+.kd-feld--breit {
+  width: 11ch;
+  text-align: left;
+  letter-spacing: 0.08em;
+}
+.kd-status {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.kd-status--ok {
+  color: var(--on-accent);
+  background: var(--good);
+}
+.kd-status--nochmal {
+  color: var(--hint);
+}
+.kd-zeile__hinweis {
+  margin: 0 0 0 12px;
+  font-size: var(--fs-sm);
+  color: var(--hint);
+}
+.kd-zeile__probe {
+  margin: 0 0 0 12px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.kd-zeile__probe span {
+  font-weight: var(--fw-semi);
+}
+.kd-steller {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+.kd-steller__knopf {
+  appearance: none;
+  width: 26px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.kd-steller__knopf:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.kd-steller__knopf:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.kd-feld--steller {
+  width: auto;
+  min-width: 2.2ch;
+  padding: 6px 4px;
+  text-align: center;
+  background: var(--surface-2);
+}
+.kd-rechenfeld[data-steller="ja"] .kd-rechenfeld__kopf,
+.kd-rechenfeld[data-steller="ja"] .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  grid-template-columns: minmax(38px, 1.1fr) 8px minmax(30px, 0.8fr) 8px minmax(102px, 1.7fr) 38px minmax(38px, 1fr) 22px;
+  gap: 5px;
+}
+.kd-rechenfeld[data-steller="ja"] .kd-steller {
+  justify-self: stretch;
+}
+.kd-rechenfeld[data-steller="ja"] .kd-steller__knopf {
+  flex: none;
+}
+.kd-rechenfeld[data-steller="ja"] .kd-feld--steller {
+  flex: 1;
+  min-width: 0;
+}
+.kd-restkette {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kd-restkette__titel {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.kd-restkette__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.kd-restkette__rest {
+  position: relative;
+  min-width: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 2px solid var(--accent);
+  font-size: 1.4rem;
+  font-weight: var(--fw-bold);
+  text-align: center;
+  animation: kd-rest-ein 0.4s ease both;
+}
+.kd-restkette__rest + .kd-restkette__rest::before {
+  content: "→";
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1rem;
+  color: var(--muted);
+}
+.kd-restkette__liste {
+  gap: 20px;
+}
+@keyframes kd-rest-ein {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.kd-ergebnis {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: var(--fw-semi);
+}
+
+/* ---------- Zuordnen ---------- */
+.kd-zuordnung {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.kd-zuordnung__hilfe {
+  margin: 0;
+  text-wrap: balance;
+  font-size: var(--fs-md);
+  color: var(--ink);
+}
+.kd-zuordnung__hilfe-schmal { display: none; }
+@media (max-width: 560px) {
+  .kd-zuordnung__hilfe-breit { display: none; }
+  .kd-zuordnung__hilfe-schmal { display: inline; }
+}
+.kd-zuordnung__spalten {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 32px;
+}
+/* Farbkarten und Textkarten gleich hoch, in allen Breiten */
+.kd-zuordnung--farbe .kd-zuordnung__spalte .kd-karte { min-height: 96px; }
+/* Karten kompakter: Inhalt mittig, Farbfläche klein genug für etwa 100 bis 120 px Kartenhöhe */
+.kd-zuordnung .kd-karte { min-height: 64px; }
+.kd-zuordnung .kd-karte > :not(.kd-karte__marke):not(.kd-karte__haken) { margin-inline: auto; text-align: center; }
+.kd-zuordnung .kd-karte .kd-farbfeld { align-items: center; gap: 4px; }
+.kd-zuordnung .kd-karte .kd-farbfeld__flaeche,
+.kd-zuordnung .kd-karte .kd-farbfeld--gross .kd-farbfeld__flaeche { width: 96px; height: 56px; }
+.kd-zuordnung .kd-karte .kd-farbfeld__text { align-items: center; text-align: center; }
+.kd-zuordnung .kd-karte .kd-anzeige-text { text-align: center; }
+.kd-zuordnung__spalte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+.kd-zuordnung__spalte > li { display: flex; min-width: 0; }
+.kd-zuordnung .kd-karte { min-width: 0; }
+.kd-karte {
+  appearance: none;
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kd-karte:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  .kd-karte:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+}
+/* Der Fokusring ist ein eigener Außenring, damit er nicht wie eine Auswahl aussieht */
+.kd-karte:focus-visible,
+.kd-option:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.kd-karte[data-offen="ja"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.kd-karte[data-verbunden="ja"] {
+  border-style: solid;
+  background: var(--surface-2);
+}
+.kd-karte[data-stand="richtig"] {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+.kd-karte__marke {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px dashed var(--line-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  line-height: 1;
+  font-weight: var(--fw-bold);
+}
+.kd-karte[data-verbunden="ja"] .kd-karte__marke {
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* Dateitext einer Bilddatei (PBM): feste Breite, bleibt auf dem Handy in der Spalte */
+.kd-datei {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: var(--fw-semi);
+  line-height: 1.45;
+  letter-spacing: 0.08em;
+  text-align: left;
+  white-space: pre;
+}
+.kd-anzeige-text {
+  font-size: 1.2rem;
+  font-weight: var(--fw-semi);
+  white-space: pre-line;
+}
+
+/* ---------- Lückentext ---------- */
+.kd-luecken {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.kd-luecken__text {
+  margin: 0;
+  font-size: var(--fs-lg);
+  /* Zeilenhöhe etwa 1,9-fach; die Lücke ist nicht höher als die Zeile, ihre Tippfläche wächst über ::after */
+  line-height: 1.9;
+}
+.kd-luecke-mit-zeichen {
+  white-space: nowrap;
+}
+.kd-luecke {
+  appearance: none;
+  display: inline-block;
+  min-width: 4.5em;
+  margin: 0 4px;
+  padding: 0 10px;
+  border: none;
+  border-bottom: 3px solid var(--line-strong);
+  border-radius: 6px 6px 0 0;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.kd-luecke[data-aktiv="ja"] {
+  border-bottom-color: var(--accent);
+  background: var(--accent-soft);
+}
+.kd-luecke[data-stand="richtig"] {
+  border-bottom-color: var(--good);
+  background: var(--good-soft);
+}
+.kd-luecke[data-stand="nochmal"] {
+  border-bottom-color: var(--hint-line);
+  background: var(--hint-soft);
+}
+.kd-luecken__woerter {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+/* Gleichmäßige Reihen: Spaltenzahl kommt aus der Wörterzahl (Luecken.tsx), keine einzelne Karte allein in der letzten Reihe */
+@supports (display: grid) {
+  .kd-luecken__woerter[data-raster] { display: grid; grid-template-columns: repeat(var(--sp-klein, 4), max-content); justify-content: center; }
+  .kd-luecken__woerter[data-raster] > li { display: flex; justify-content: stretch; }
+  .kd-luecken__woerter[data-raster] > li > .kd-chip { flex: 1; }
+  @media (min-width: 640px) { .kd-luecken__woerter[data-raster] { grid-template-columns: repeat(var(--sp-gross, 8), max-content); } }
+}
+.kd-chip {
+  appearance: none;
+  padding: 8px 14px;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--fw-semi);
+  cursor: pointer;
+}
+.kd-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 560px) {
+  .kd-zuordnung__spalten {
+    grid-template-columns: 1fr;
+  }
+  /* Am Handy stehen die beiden Gruppen untereinander: eine Linie und Abstand trennen sie sichtbar */
+  .kd-zuordnung__spalte ~ .kd-zuordnung__spalte {
+    margin-top: 6px;
+    padding-top: 18px;
+    border-top: 3px dotted var(--line-strong);
+  }
+  .kd-regler {
+    grid-template-columns: 44px 1fr;
+  }
+  /* Ohne Spaltenüberschriften: kleine Überschrift je Gruppe (erst links tippen, dann rechts) und kräftigere Trennlinie.
+     Die Spalte ist ein Raster mit gleich hohen Zeilen, deshalb steht die Überschrift absolut über den Karten. */
+  .kd-zuordnung__spalten:not(:has(.kd-zuordnung__kopf)) > .kd-zuordnung__spalte { position: relative; padding-top: 28px; }
+  .kd-zuordnung__spalten:not(:has(.kd-zuordnung__kopf)) > .kd-zuordnung__spalte::before {
+    position: absolute; top: 0; left: 0;
+    font-weight: var(--fw-semi);
+    color: var(--muted);
+  }
+  .kd-zuordnung__spalten:not(:has(.kd-zuordnung__kopf)) > .kd-zuordnung__spalte:nth-of-type(1)::before { content: "Zuerst tippen"; }
+  .kd-zuordnung__spalten:not(:has(.kd-zuordnung__kopf)) > .kd-zuordnung__spalte:nth-of-type(2)::before { content: "Dazu passt"; top: 18px; }
+  .kd-zuordnung__spalten:not(:has(.kd-zuordnung__kopf)) > .kd-zuordnung__spalte ~ .kd-zuordnung__spalte { margin-top: 10px; padding-top: 46px; border-top: 2px solid var(--line-strong); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kd-comp *,
+  .kd-comp *::before {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------- Nachbesserungen aus der ersten Kritikrunde ---------- */
+/* Rechte Karten, die auf eine Wahl links warten, sehen normal aus (nicht grau und gestrichelt wie „gesperrt“) */
+.kd-karte[data-wartet="ja"] {
+  cursor: default;
+}
+.kd-karte__haken {
+  margin-left: auto;
+  color: var(--good);
+  flex: none;
+}
+.kd-schalter-reihe__abstand {
+  font-weight: var(--fw-semi);
+  color: var(--muted);
+}
+.kd-schalter-reihe__abstand[data-genau="ja"] {
+  color: var(--good);
+}
+.kd-schalter::after {
+  /* unsichtbare größere Trefferfläche: mindestens 44 px breit */
+  content: "";
+  position: absolute;
+  inset: -6px -6px;
+}
+.kd-rechenfeld__kopf {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 -4px;
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.kd-zeile__marke {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+}
+.kd-zeile__marke--fehler {
+  color: var(--good);
+}
+.kd-zeile__marke--irrtum {
+  color: var(--hint);
+}
+.kd-zeile__hinweis:empty {
+  display: none;
+}
+.kd-luecke {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kd-luecke[data-aktiv="ja"] {
+  outline: 2px solid var(--accent);
+  /* nach innen: ein Rand nach außen würde das Satzzeichen direkt hinter der Lücke verdecken */
+  outline-offset: -2px;
+}
+.kd-luecke__pfeil {
+  font-size: 0.7em;
+  color: var(--accent);
+}
+.kd-erklaerung__bild {
+  margin-top: 12px;
+}
+
+/* Lückenfeld: so hoch wie eine Zeile, die Tippfläche (≥ 44 px) kommt über ::after dazu */
+.kd-luecken__text .kd-luecke {
+  position: relative;
+  min-height: 0;
+  height: 1.55em;
+  vertical-align: middle;
+  box-sizing: border-box;
+  margin: 0 4px;
+}
+.kd-luecken__text .kd-luecke:not(:last-child) { margin-right: 0; }
+/* Tippfläche: ::after ist genau 46 px hoch, mittig auf der Lücke; die Zeilenhöhe (≥ 46 px) sorgt dafür, dass sich
+   Flächen benachbarter Zeilen nicht überdecken */
+.kd-luecken__text { line-height: max(1.9em, 44px); text-wrap: pretty; }
+.kd-luecken__text .kd-luecke::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+.kd-luecken__wort { white-space: nowrap; }
+.kd-luecke__zeichen { margin-left: 2px; }
+.kd-luecken__woerter .kd-chip { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Lösungsweg nach dem Lösen ---------- */
+.kd-loesung {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--good-soft);
+  border: 1px solid var(--good);
+}
+.kd-loesung__kopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+}
+.kd-loesung__kopf svg {
+  color: var(--good);
+  flex: none;
+}
+.kd-loesung__paare {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px 18px;
+}
+.kd-loesung__paare li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.kd-loesung__stellen {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: flex-start;
+}
+.kd-loesung__stellen-reihe {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(30px, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.kd-loesung__bits > span {
+  padding: 3px 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-weight: var(--fw-semi);
+  color: var(--muted);
+}
+.kd-loesung__bits > span[data-aktiv="ja"] {
+  background: var(--accent);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+  font-weight: var(--fw-bold);
+}
+.kd-loesung__formel {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semi);
+}
+.kd-loesung__satz {
+  margin: 0;
+  white-space: pre-line;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.kd-loesung__fazit {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.kd-loesung__fazit strong {
+  font-size: 1.15em;
+}
+.kd-loesung__wort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: flex-end;
+}
+.kd-loesung__wort figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.kd-loesung__wort figcaption {
+  font-weight: var(--fw-bold);
+}
+.kd-loesung__zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.kd-loesung__zeile[data-stand="falsch"] {
+  color: var(--hint);
+}
+.kd-loesung__zeile[data-stand="richtig"] {
+  color: var(--good);
+  font-weight: var(--fw-semi);
+}
+.kd-loesung__marke {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.kd-loesung__zeile[data-stand="falsch"] .kd-loesung__marke {
+  color: var(--hint);
+}
+.kd-loesung__zeile[data-stand="richtig"] .kd-loesung__marke {
+  color: var(--good);
+}
+.kd-loesung__restkette {
+  display: inline-flex;
+  gap: 20px;
+  align-items: center;
+}
+.kd-loesung__restkette > span {
+  position: relative;
+  min-width: 30px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  text-align: center;
+  font-weight: var(--fw-bold);
+}
+.kd-loesung__restkette > span + span::before {
+  content: "→";
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-weight: var(--fw-normal);
+}
+.kd-loesung__code {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  overflow-x: auto;
+}
+.kd-loesung__probe {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.kd-loesung__farbe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+}
+.kd-loesung__division {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kd-loesung__division li {
+  padding: 2px 0;
+}
+.kd-loesung__lueckentext {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh);
+}
+.kd-loesung__luecke {
+  color: var(--good);
+  border-bottom: 2px solid var(--good);
+}
+.kd-rgb-balken__skala {
+  display: grid;
+  grid-template-columns: 56px 1fr 44px;
+  gap: 10px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.kd-rgb-balken__enden {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---------- Nachbesserungen aus der zweiten Kritikrunde ---------- */
+/* Spaltenköpfe und Zeilen teilen sich dasselbe Raster: Die Köpfe stehen über ihren Zahlen. */
+.kd-rechenfeld__kopf,
+.kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  display: grid;
+  grid-template-columns: minmax(44px, 1.2fr) 12px minmax(34px, 1fr) 12px minmax(44px, 1.2fr) 34px minmax(44px, 1.2fr) 26px;
+  gap: 6px;
+  align-items: center;
+  width: min(100%, 440px);
+  box-sizing: border-box;
+}
+.kd-rechenfeld__kopf {
+  padding: 0 10px;
+  text-align: right;
+}
+.kd-rechenfeld__kopf > span {
+  /* Wort darf über die schmale Spalte nach links in Trennspalte und Lücke ragen, statt abgeschnitten zu werden */
+  justify-self: end;
+  white-space: nowrap;
+}
+.kd-zeile__knopf > .kd-zahl,
+.kd-zeile__knopf > .kd-feld {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: right;
+}
+.kd-zeile__marke {
+  grid-column: 1 / -1;
+  margin-left: 0;
+}
+.kd-zeile__knopf--ergebnis {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 440px);
+  box-sizing: border-box;
+}
+.kd-zahl--breit {
+  min-width: 8ch;
+  text-align: left;
+  letter-spacing: 0.1em;
+}
+.kd-zeile[data-aufloesung="fehler"] .kd-zeile__knopf {
+  border-color: var(--hint-line);
+  background: var(--hint-soft);
+}
+.kd-zeile__marke--fehler {
+  color: var(--hint);
+}
+.kd-restkette__zeile {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+}
+.kd-luecke {
+  min-height: 44px;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+.kd-zeile__knopf--ergebnis > .kd-zahl {
+  width: auto;
+  text-align: left;
+}
+
+/* ---------- Fehler in einer Folge ---------- */
+.kd-sequenz {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kd-sequenz__token {
+  appearance: none;
+  min-width: 48px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 1.3rem;
+  font-weight: var(--fw-semi);
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.kd-sequenz__token:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.kd-sequenz__token[data-gewaehlt="ja"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.kd-sequenz__token[data-fehler="ja"] {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+.kd-sequenz__kopf {
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: var(--fw-semi);
+  color: var(--muted);
+}
+.kd-sequenz__token .kd-morse {
+  min-height: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.kd-sequenz__marke {
+  font-family: var(--font);
+  font-size: 0.62rem;
+  font-weight: var(--fw-semi);
+  color: var(--good);
+  white-space: nowrap;
+}
+
+/* ---------- Stellenwert- und Viererblocktabelle ---------- */
+.kd-stellen {
+  border-collapse: collapse;
+  font-size: var(--fs-md);
+  width: min(100%, 420px);
+}
+.kd-stellen th,
+.kd-stellen td {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: center;
+}
+.kd-stellen thead th {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  font-weight: var(--fw-semi);
+}
+.kd-stellen tbody th {
+  font-weight: var(--fw-bold);
+}
+.kd-stellen .kd-feld {
+  width: 7ch;
+  min-width: 64px;
+  margin: 0 auto;
+}
+.kd-stellen .kd-feld--bits {
+  width: 9ch;
+  letter-spacing: 0.14em;
+}
+.kd-stellen__gewichte {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.kd-stellen__wert {
+  display: block;
+  min-height: 1.4em;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.kd-farben-rechen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+.kd-farben-rechen h4 {
+  margin: 0 0 6px;
+  font-size: var(--fs-sm);
+}
+
+/* Schalterreihe nur zum Lesen (Bitreihe in Lese-Aufgaben): kein Schalterkörper, damit niemand darauf tippt */
+.kd-schalter-reihe--anzeige .kd-schalter-spalte {
+  gap: 4px;
+}
+.kd-schalter-reihe--anzeige .kd-schalter-spalte__bit {
+  margin-top: 2px;
+}
+/* Die Reihe ist ein inline-size-Container ohne eigene Breite; ohne volle Breite schrumpft der Block auf eine Spalte */
+.kd-bitreihe-block {
+  width: 100%;
+}
+.kd-bitreihe-block + .kd-bitreihe-block {
+  margin-top: 10px;
+}
+.kd-bitreihe-block__label {
+  margin: 0 0 4px;
+  font-weight: var(--fw-bold);
+}
+
+/* Stellenwerttabelle quer: Stellenwerte, Binärzahl, Beitrag je Stelle als Antippfeld (0 oder der Stellenwert) */
+.kd-stellen--quer {
+  table-layout: fixed;
+  width: min(100%, 460px);
+}
+.kd-stellen--quer th,
+.kd-stellen--quer td {
+  padding: 4px 2px;
+}
+.kd-stellen__kopfspalte {
+  width: 68px;
+}
+.kd-stellen--quer th {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+  color: var(--muted);
+  text-align: left;
+  padding-left: 6px;
+  hyphens: manual;
+}
+.kd-stellen__gewicht {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.kd-stellen__zahl td {
+  font-size: 1.5rem;
+  font-weight: var(--fw-bold);
+}
+.kd-stellen__knopf {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.kd-stellen__knopf[data-leer="ja"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+.kd-stellen__knopf[data-lang="ja"] {
+  font-size: var(--fs-xs);
+  letter-spacing: -0.03em;
+}
+.kd-stellen__knopf:disabled {
+  cursor: default;
+}
+
+/* Zeichenleiste (Mehrzeichen-Einstellen): ein Knopf je Zeichen, aktuelles hervorgehoben, gesetzte mit Haken-Rand */
+.kd-zeichenleiste {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+}
+.kd-zeichenleiste__stand {
+  margin: 0;
+  color: var(--muted);
+}
+.kd-zeichenleiste__reihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.kd-zeichenleiste__knopf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 2px 8px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.kd-zeichenleiste__knopf:disabled {
+  cursor: default;
+}
+.kd-zeichenleiste__knopf[data-gesetzt="ja"] {
+  background: var(--surface-2);
+  border-color: var(--kd-gruen);
+}
+.kd-zeichenleiste__knopf[data-aktuell="ja"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.kd-zeichenleiste__knopf[data-ok="nein"] {
+  border-color: var(--bad, #c0392b);
+  border-style: dashed;
+}
+.kd-zeichenleiste__knopf:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.kd-zeichenleiste__nr {
+  line-height: 1;
+}
+.kd-zeichenleiste__name {
+  font-size: 1.3rem;
+  font-weight: var(--fw-bold);
+  line-height: 1.1;
+}
+
+/* Hex nach dezimal: Stellenwert, Ziffer, Wert, Beitrag. Vier schmale Spalten, auch auf dem Handy ohne Seitwärts-Scrollen */
+.kd-stellen--hex { width: 100%; max-width: 420px; }
+.kd-stellen--hex th,
+.kd-stellen--hex td { padding: 6px 4px; }
+.kd-stellen--hex .kd-feld { width: 100%; min-width: 0; max-width: 84px; padding: 8px 4px; text-align: center; }
+.kd-stellen--hex .kd-stellen__ziffer { font-size: 1.4rem; font-weight: var(--fw-bold); }
+@media (max-width: 420px) { .kd-stellen--hex thead th { font-size: var(--fs-xs); } }
+
+/* Morse-Satz funken: Wortgrenze-Taste und „Nächstes Zeichen“ nebeneinander, die Zeichenleiste bricht auf dem Handy um */
+.kd-morse-eingabe__tasten--grenze {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.kd-taste--grenze[aria-pressed="true"] {
+  border-color: var(--kd-gruen);
+  background: var(--surface-2);
+}
+.kd-morse-satz {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  align-items: center;
+}
+
+/* Zeichenleiste: Zahl im aktiven Chip lesbar, Leerzeichen-Chip gut erkennbar */
+.kd-zeichenleiste__knopf { min-width: 56px; min-height: 60px; }
+.kd-zeichenleiste__knopf[data-aktuell="ja"] .kd-zeichenleiste__nr { color: var(--on-accent); opacity: 0.9; font-weight: var(--fw-bold); }
+.kd-zeichenleiste__nr { font-size: var(--fs-sm); }
+.kd-zeichenleiste__name { display: block; height: 1.5rem; line-height: 1.5rem; }
+.kd-zeichenleiste__name[data-leer="ja"] { font-size: 1.5rem; position: relative; top: -0.3em; }
+/* Braille: einstellbare Zelle zentriert, Kasten „PUNKTE“ ohne Umbruch */
+.kd-braille--stellbar { margin: 10px auto 0; }
+/* Code über der Folge (Fehler finden): zwischen den Reihen deutlicher Abstand, damit die Zahl über dem Zeichen bleibt */
+@media (max-width: 480px) { .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte) { row-gap: 28px; } }
+/* Morse mit Ziffer darüber (zerrissene Tafel): gleich breite Felder, am Handy 2+2 */
+.kd-morse__wortgruppe:has(.kd-morse__spalte) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: center; width: 100%; column-gap: 12px; row-gap: 20px; }
+@media (max-width: 480px) { .kd-morse__wortgruppe:has(.kd-morse__spalte) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Bergzeichen: Figuren in Bühne und Tafel größer, Antwortknöpfe gleich hoch */
+.kd-winker-folge[data-n="2"] > .kd-winker-folge__zelle { max-width: 260px; }
+.kd-auswahl > li > .kd-option { flex: 1; }
+/* Zellbilder in Zuordnungskarten größer */
+.kd-karte .kd-braille { width: 52px; height: auto; }
+@media (min-width: 560px) { .kd-karte .kd-braille { width: 64px; } }
+/* Einstellzelle: auf iPad größer, am Beamer deutlich größer (die Bühne ist dort breit und die Zelle das Hauptstück) */
+.kd-braille--stellbar { width: min(100%, 160px); height: auto; }
+@media (min-width: 1600px) { .kd-braille--stellbar { width: min(100%, 200px); } }
+.kd-codeanzeige__wert { white-space: nowrap; }
+@media (max-width: 480px) { .kd-codeanzeige__wert { white-space: normal; } }
+/* Morse-Knöpfe einzeilig und lesbar */
+.kd-morse-eingabe__tasten .kd-taste { white-space: nowrap; font-size: 1rem; }
+.kd-morse-eingabe { max-width: 560px; width: 100%; }
+@media (max-width: 480px) {
+  .kd-morse-eingabe__tasten { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.6fr); gap: 8px; }
+  .kd-morse-eingabe__tasten .kd-taste--neu { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; }
+  .kd-morse-eingabe__tasten .kd-taste--zurueck { grid-column: 3; grid-row: 1; }
+  .kd-morse-eingabe__tasten--grenze { grid-template-columns: minmax(0, 1fr); }
+  .kd-morse-eingabe__tasten--grenze .kd-taste--neu, .kd-morse-eingabe__tasten--grenze .kd-taste--grenze { grid-column: 1; grid-row: auto; }
+}
+.kd-taste:disabled { opacity: 0.6; }
+.kd-taste--zurueck { font-size: 1.4rem !important; }
+
+/* Morsefolgen: Umbruch nur zwischen Buchstaben und an Wortgrenzen, Wortgrenze als Strich sichtbar, Zeichen größer */
+/* Drei Abstufungen: im Buchstaben eng (--m-in), zwischen Buchstaben deutlich (--m-bu), zwischen Wörtern sehr groß (--m-wo, eigene Zeile) */
+.kd-morse { --m-in: 6px; --m-bu: 26px; --m-wo: 56px; }
+.kd-morse__wortgruppe { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 14px var(--m-bu); }
+.kd-morse__wort { width: 4px; height: 28px; border-radius: 2px; background: var(--line-strong); margin: 0 10px; }
+.kd-morse__wortgruppe > .kd-morse__wort { margin-left: 6px; }
+.kd-morse { gap: 14px var(--m-bu); }
+.kd-morse__punkt { width: 14px; height: 14px; }
+.kd-morse__strich { width: 30px; height: 14px; border-radius: 7px; }
+.kd-morse__buchstabe { gap: var(--m-in); padding: 3px 4px; }
+.kd-aufgabe__buehne .kd-morse:not(.kd-morse--klein) { justify-content: center; max-width: 100%; }
+.kd-aufgabe__buehne .kd-morse:not(.kd-morse--klein) .kd-morse__punkt { width: 18px; height: 18px; }
+.kd-aufgabe__buehne .kd-morse:not(.kd-morse--klein) .kd-morse__strich { width: 40px; height: 18px; border-radius: 9px; }
+@media (max-width: 480px) {
+  .kd-aufgabe__buehne .kd-morse:not(.kd-morse--klein) .kd-morse__punkt { width: 14px; height: 14px; }
+  .kd-aufgabe__buehne .kd-morse:not(.kd-morse--klein) .kd-morse__strich { width: 30px; height: 14px; }
+  .kd-morse { --m-in: 5px; --m-bu: 18px; --m-wo: 42px; }
+}
+
+/* Winker: Figuren in Tafel, Optionen und Steller größer */
+.kd-tafel--winker { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.kd-tafel--winker-klein { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+/* Winkertafel A bis Z: auf iPad und Beamer 6 (offen: 7) feste Spalten, die Figur füllt die Kachel */
+.kd-tafel--winker .kd-winker { width: 100%; height: auto; max-width: 210px; }
+@media (min-width: 560px) {
+  .kd-tafel--winker { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .kd-tafel--winker .kd-tafel__zelle { padding: 6px 4px; }
+  .kd-tafel--winker-klein { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+}
+.kd-winker-folge > .kd-winker, .kd-winker-folge__zelle { flex-basis: 130px; max-width: 200px; }
+.kd-option .kd-winker-folge > .kd-winker, .kd-option .kd-winker-folge__zelle { flex-basis: 96px; min-width: 90px; max-width: 150px; }
+@container (min-width: 332px) { .kd-winker-feld { --wk: 48px; } }
+@container (min-width: 620px) {
+  .kd-winker-feld { --wk: 56px; }
+  .kd-winker-feld__figur { width: min(100%, 320px); }
+  .kd-winker-feld { grid-template-columns: auto minmax(0, 320px) auto; }
+}
+/* Braille: Optionen ohne Zellumbruch, Folgen gleichmäßig */
+.kd-option .kd-braille-zeile, .kd-braille-zeile { flex-wrap: nowrap; justify-content: center; }
+
+/* Mehrere Wörter: je Wort eine Zeile */
+.kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) > .kd-morse__wortgruppe { flex: 0 0 100%; justify-content: center; }
+
+/* Bitgruppen als nicht trennbare Blöcke, zentriert */
+.kd-gruppen { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; text-align: center; }
+.kd-gruppen__label { flex: 0 0 100%; }
+.kd-gruppen__block { white-space: nowrap; padding: 4px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); }
+/* Morse in Optionen: gleich hoch, nie abgeschnitten */
+.kd-option .kd-morse { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+@media (max-width: 480px) {
+  .kd-option .kd-morse__punkt { width: 11px; height: 11px; }
+  .kd-option .kd-morse__strich { width: 21px; height: 11px; }
+  .kd-option .kd-morse__buchstabe { gap: 4px; padding: 3px 0; }
+  .kd-option .kd-morse { --m-in: 4px; --m-bu: 16px; --m-wo: 30px; }
+}
+.kd-auswahl .kd-option { justify-content: center; align-items: center; text-align: center; text-wrap: balance; }
+
+/* Fehler in einer Folge: größere Karten, Null mit Strich (O sieht nicht wie 0 aus) */
+.kd-sequenz { justify-content: center; gap: 12px; }
+.kd-sequenz__token { min-width: 64px; min-height: 72px; font-size: 1.9rem; font-variant-numeric: slashed-zero; }
+.kd-sequenz__oben { min-width: 64px; padding: 6px 10px; font-size: 1.15rem; font-variant-numeric: slashed-zero; }
+.kd-auswahl:has(.kd-braille-zeile) { grid-template-columns: 1fr; }
+.kd-auswahl:has(.kd-braille-zeile) > li:last-child:nth-child(odd) { width: 100%; }
+@media (min-width: 560px) { .kd-auswahl:has(.kd-braille-zeile) > li:last-child:nth-child(odd) { width: calc((100% - 12px) / 2); } }
+@media (min-width: 560px) { .kd-auswahl:has(.kd-braille-zeile) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kd-aufgabe__buehne .kd-morse__wortgruppe { justify-content: center; }
+.kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) { row-gap: 18px; }
+.kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) .kd-morse__wortgruppe > .kd-morse__wort { display: none; }
+/* Mehrere Wörter: je Wort eine Zeile, die Zeilenlücke zeigt die Wortgrenze (kein Strich am Zeilenanfang) */
+.kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) { row-gap: var(--m-wo); }
+.kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) > .kd-morse__wortgruppe > .kd-morse__wort:first-child { display: none; }
+/* Morse auf Zuordnungskarten: Wort bleibt in einer Zeile (Umbruch nur zwischen Buchstaben), ein Strich bricht nie allein um */
+.kd-karte .kd-morse { --m-in: 4px; --m-bu: 20px; --m-wo: 36px; gap: 8px var(--m-bu); }
+.kd-karte .kd-morse__wortgruppe { gap: 8px var(--m-bu); flex-wrap: nowrap; }
+/* Morsefolge in Karten: darf zwischen den Buchstaben umbrechen, ragt nie über die Karte */
+.kd-zuordnung .kd-karte .kd-morse { flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; }
+.kd-zuordnung .kd-karte .kd-morse__wortgruppe { flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; }
+.kd-karte .kd-morse__buchstabe { flex-wrap: nowrap; gap: 4px; padding: 3px 0; }
+@media (max-width: 480px) {
+  .kd-karte .kd-morse { --m-in: 3px; --m-bu: 14px; --m-wo: 28px; }
+  .kd-karte .kd-morse__punkt { width: 10px; height: 10px; }
+  .kd-karte .kd-morse__strich { width: 22px; height: 10px; border-radius: 5px; }
+}
+/* Morse-Eingabe: volle Breite der Karte wie die Tafel; leerer Balken mit Platzhalter */
+.kd-morse-eingabe { max-width: none; }
+.kd-morse--leer { color: var(--muted); font-size: var(--fs-md); justify-content: flex-start; }
+.kd-morse-eingabe > .kd-morse { min-height: 56px; align-items: center; }
+/* Morse-Gruppenkarten (Fehler finden): 1,5-fach, Buchstabe in der normalen Schrift (kein O wie 0) */
+.kd-sequenz__token:has(.kd-morse) { min-width: 96px; min-height: 100px; padding: 8px 14px; gap: 8px; }
+.kd-sequenz__token:has(.kd-morse) .kd-sequenz__kopf { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1.6rem; font-weight: var(--fw-bold); color: var(--ink); line-height: 1; font-variant-numeric: normal; }
+.kd-sequenz__token .kd-morse--klein .kd-morse__punkt { width: 12px; height: 12px; }
+.kd-sequenz__token .kd-morse--klein .kd-morse__strich { width: 26px; height: 12px; border-radius: 6px; }
+.kd-sequenz__token .kd-morse--klein .kd-morse__buchstabe { gap: 4px; padding: 0; flex-wrap: nowrap; }
+@media (max-width: 480px) {
+  .kd-sequenz__token:has(.kd-morse) { min-width: 72px; min-height: 88px; padding: 6px 8px; }
+  .kd-sequenz__token .kd-morse--klein .kd-morse__strich { width: 22px; }
+}
+/* Morse-Optionen am Handy: eine Option je Zeile, die Gruppen eines Worts laufen nebeneinander */
+@media (max-width: 480px) {
+  .kd-auswahl:has(.kd-option .kd-morse) { grid-template-columns: 1fr; }
+  .kd-auswahl:has(.kd-option .kd-morse) > li:last-child:nth-child(odd) { width: 100%; }
+  .kd-option .kd-morse { gap: 6px 14px; }
+}
+/* Winkerfolge in der Bühne: Raster mit gleich breiten Zellen, alle Figuren gleich groß (6 = 3+3, 8 = 4+4) */
+.kd-winker-folge[data-n] { display: grid; grid-template-columns: repeat(var(--sp, 4), minmax(0, 1fr)); gap: 12px 8px; justify-items: center; align-items: end; }
+.kd-winker-folge[data-n] > .kd-winker-folge__zelle { flex: none; min-width: 0; width: 100%; max-width: 200px; }
+.kd-winker-folge[data-n="1"] { --sp: 1; }
+.kd-winker-folge[data-n="2"] { --sp: 2; }
+.kd-winker-folge[data-n="3"] { --sp: 3; }
+.kd-winker-folge[data-n="4"] { --sp: 4; }
+.kd-winker-folge[data-n="5"] { --sp: 5; }
+.kd-winker-folge[data-n="6"] { --sp: 3; }
+.kd-winker-folge[data-n="7"], .kd-winker-folge[data-n="8"] { --sp: 4; }
+.kd-winker-folge[data-n="9"], .kd-winker-folge[data-n="10"] { --sp: 5; }
+.kd-winker-folge[data-n="1"] > .kd-winker-folge__zelle { max-width: 260px; }
+@media (max-width: 480px) {
+  .kd-winker-folge[data-n="5"], .kd-winker-folge[data-n="9"] { --sp: 3; }
+  .kd-winker-folge[data-n="10"] { --sp: 4; }
+}
+/* Winker-Steller: Figur 1,5-fach. Mittlere Breite (iPad): Figur oben, beide Steller darunter; breit: Steller links und rechts */
+@container (min-width: 620px) and (max-width: 899px) {
+  .kd-winker-feld {
+    --wk: 52px;
+    grid-template-columns: auto minmax(0, 300px) auto;
+    justify-content: center;
+    grid-template-areas: ". ziel ." "links figur rechts";
+    gap: 10px 16px;
+    align-items: center;
+  }
+  .kd-winker-feld__figur { width: min(100%, 300px); }
+}
+@container (min-width: 900px) {
+  .kd-winker-feld { grid-template-columns: auto minmax(0, 480px) auto; gap: 8px 28px; }
+  .kd-winker-feld__figur { width: min(100%, 480px); }
+}
+/* Figur wählen: der Reiz-Buchstabe groß, die Figuren in den Optionen größer */
+.kd-aufgabe:has(.kd-option .kd-winker-folge) .kd-aufgabe__buehne .kd-anzeige-text { font-size: 3rem; font-weight: var(--fw-bold); line-height: 1.1; }
+.kd-option .kd-winker-folge > .kd-winker, .kd-option .kd-winker-folge__zelle { flex-basis: 150px; min-width: 120px; max-width: 220px; }
+@media (max-width: 480px) {
+  .kd-option .kd-winker-folge > .kd-winker, .kd-option .kd-winker-folge__zelle { flex-basis: 110px; min-width: 100px; }
+}
+/* Winkerfiguren in Folgen (Fehler finden): größer, am Handy gleichmäßige Reihen (2+2 statt 3+1) */
+.kd-sequenz__token:has(.kd-winker) { padding: 8px 12px; gap: 6px; }
+.kd-sequenz__token:has(.kd-winker) .kd-winker { width: 130px; max-width: 100%; height: auto; }
+.kd-sequenz__token:has(.kd-winker) .kd-sequenz__kopf { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1.4rem; font-weight: var(--fw-bold); color: var(--ink); line-height: 1; }
+@media (max-width: 480px) {
+  .kd-sequenz:has(.kd-winker) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kd-sequenz:has(.kd-winker):has(li:nth-child(3):last-child),
+  .kd-sequenz:has(.kd-winker):has(li:nth-child(5):last-child),
+  .kd-sequenz:has(.kd-winker):has(li:nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kd-sequenz:has(.kd-winker) .kd-sequenz__token { width: 100%; min-width: 0; padding: 6px 4px; }
+  .kd-sequenz:has(.kd-winker) .kd-sequenz__token .kd-winker { width: 100%; max-width: 130px; }
+}
+/* Winkerfolgen auf iPad und Beamer: gleichmäßige Reihen (7 in einer Reihe, 9 als 3×3), Fehlersuche bis 6 Figuren in einer Reihe */
+@media (min-width: 560px) {
+  .kd-winker-folge[data-n="6"] { --sp: 6; }
+  .kd-winker-folge[data-n="7"] { --sp: 7; }
+  .kd-winker-folge[data-n="9"] { --sp: 3; }
+  .kd-sequenz:has(.kd-winker):not(:has(li:nth-child(7))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+  .kd-sequenz:has(.kd-winker) .kd-sequenz__token { width: 100%; min-width: 0; }
+  .kd-sequenz:has(.kd-winker) .kd-sequenz__token .kd-winker { width: 100%; max-width: 170px; height: auto; }
+}
+/* Winkerfiguren in den Antwortkarten am Handy etwa 1,4-fach (die Zeichnung füllt ihre Fläche nur zum Teil) */
+@media (max-width: 480px) {
+  .kd-option .kd-winker-folge .kd-winker { transform: scale(1.4); margin-block: 10px; }
+}
+/* Gegebenes Wort in der Bühne (Morse und Braille): groß, auch am Beamer */
+.kd-aufgabe:has(.kd-option .kd-morse, .kd-option .kd-braille-zeile, .kd-morse-eingabe) .kd-aufgabe__buehne .kd-anzeige-text {
+  font-size: 2.25rem; font-weight: var(--fw-bold); line-height: 1.15; letter-spacing: 0.06em; overflow-wrap: anywhere; text-align: center;
+}
+/* Morse-Antworten: eine Option je Zeile, auch am Beamer (lange Folgen brechen sonst je Karte anders um) */
+.kd-auswahl:has(.kd-option .kd-morse) { grid-template-columns: 1fr; }
+/* Einstellbare Braille-Zelle: unbelegte Punkte deutlich sichtbar (Rand, kräftigere Zahl) */
+.kd-braille--stellbar .kd-braille__punkt[data-erhoeht="nein"] { fill: var(--kd-braille-grund); stroke: var(--kd-braille-nummer); stroke-width: 2; }
+.kd-braille--stellbar .kd-braille__nummer[data-erhoeht="nein"] { fill: var(--kd-braille-nummer); stroke: none; font-size: 13px; }
+/* Zeichenleiste: Ziffer im Chip gut lesbar */
+.kd-zeichenleiste__knopf .kd-zeichenleiste__nr { font-size: 1rem; font-weight: var(--fw-bold); line-height: 1; }
+/* Gegebene Braille-Zellen (Fehler finden): deutlich größer als die Tafelzellen */
+.kd-sequenz__token:has(.kd-braille) { padding: 8px 12px; min-height: 0; }
+@media (max-width: 480px) { .kd-sequenz__token:has(.kd-braille) { padding: 6px 8px; min-width: 0; } }
+/* Folge mit Code über den Gliedern (Verfahren-Fehler): am Handy 3 je Reihe (5 = 3+2, 6 = 3+3), 4 in einer Reihe */
+@media (max-width: 480px) {
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; justify-items: center; }
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte):has(li:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte) .kd-sequenz__token, .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte) .kd-sequenz__oben { min-width: 0; width: 100%; }
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte) .kd-sequenz__spalte { width: 100%; max-width: 92px; }
+}
+.kd-gruppen--gross { gap: 10px 14px; }
+.kd-gruppen--gross .kd-gruppen__block { font-size: 1.9rem; font-weight: var(--fw-bold); padding: 6px 16px; letter-spacing: 0.04em; }
+@media (max-width: 480px) { .kd-gruppen--gross .kd-gruppen__block { font-size: 1.5rem; padding: 4px 12px; } }
+/* Zahlencode: der Strich zwischen den Kacheln gehört zum Code und bleibt hinter der Kachel */
+.kd-gruppen__paar { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.kd-gruppen__strich { font-weight: var(--fw-bold); font-size: 1.9rem; color: var(--ink); line-height: 1; }
+.kd-ziffern-gross { display: block; text-align: center; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 2.2rem; font-weight: var(--fw-bold); letter-spacing: 0.12em; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .kd-ziffern-gross { font-size: 1.8rem; letter-spacing: 0.04em; } }
+.kd-ziffern-gross__label { display: block; font-family: inherit; font-size: var(--fs-md); font-weight: var(--fw-semi); letter-spacing: normal; color: var(--muted); margin-bottom: 2px; }
+@media (max-width: 480px) { .kd-gruppen__strich { font-size: 1.5rem; } .kd-gruppen__paar { gap: 4px; } }
+
+/* Runde 3: Zuordnen am Handy niedriger. Farbkarten: Farbfläche neben dem Text; Winkerkarten: kleinere Figur; Textkarten gleich hoch */
+@media (max-width: 560px) {
+  .kd-zuordnung--farbe .kd-zuordnung__spalte .kd-karte { min-height: 72px; }
+  .kd-zuordnung .kd-karte .kd-farbfeld { flex-direction: row; justify-content: center; gap: 12px; }
+  .kd-zuordnung .kd-karte .kd-farbfeld__flaeche,
+  .kd-zuordnung .kd-karte .kd-farbfeld--gross .kd-farbfeld__flaeche { width: 64px; height: 40px; }
+  .kd-zuordnung .kd-karte .kd-winker { width: 120px; height: auto; max-height: 90px; }
+}
+/* Spaltenüberschriften beim Zuordnen (nur wo gesetzt); auf dem Handy stehen die Spalten untereinander, dort entfallen sie */
+.kd-zuordnung__kopf { margin: 0 0 -8px; font-weight: var(--fw-semi); color: var(--muted); text-align: center; }
+@media (max-width: 560px) {
+  /* Handy: jede Überschrift steht über ihrer Gruppe (Kopf, Gruppe, Kopf, Gruppe) */
+  .kd-zuordnung__spalten > .kd-zuordnung__kopf { margin: 0 0 -4px; text-align: left; }
+  .kd-zuordnung__spalten > .kd-zuordnung__kopf:nth-child(1) { order: 1; }
+  .kd-zuordnung__spalten > .kd-zuordnung__kopf:nth-child(2) { order: 3; margin-top: 6px; }
+  .kd-zuordnung__spalten > .kd-zuordnung__spalte:nth-of-type(1) { order: 2; }
+  .kd-zuordnung__spalten > .kd-zuordnung__spalte:nth-of-type(2) { order: 4; margin-top: 0; padding-top: 0; border-top: 0; }
+  .kd-zuordnung__spalten:has(.kd-zuordnung__kopf) { row-gap: 10px; }
+  .kd-zuordnung__spalten > .kd-zuordnung__kopf:nth-child(2) { padding-top: 14px; border-top: 3px dotted var(--line-strong); }
+}
+/* Hinweistexte ohne Waise in der letzten Zeile */
+.kd-klein, .kd-hilfetext, .kd-aufgabe__auftrag { text-wrap: pretty; }
+
+/* Zahlenzeilen („Nummern: 84 73 ...“) gleichmäßig umbrechen: nie eine einzelne Zahl allein */
+.kd-anzeige-text { text-wrap: balance; }
+.kd-aufgabe__buehne .kd-anzeige-text { text-align: center; max-width: 100%; }
+
+/* Morse mit Kopf (zerrissene Tafel, „Gegeben“): gleich breite Spalten, Folge mittig in der Spalte, nichts am Rand */
+.kd-aufgabe__buehne .kd-morse:has(.kd-morse__spalte) { width: 100%; }
+.kd-morse__wortgruppe:has(.kd-morse__spalte) { padding: 0 8px; box-sizing: border-box; }
+.kd-morse__spalte { min-width: 0; align-items: center; }
+.kd-aufgabe__buehne .kd-morse:has(.kd-morse__spalte) .kd-morse__buchstabe { gap: 4px; padding: 3px 0; flex-wrap: nowrap; justify-content: center; }
+.kd-aufgabe__buehne .kd-morse:has(.kd-morse__spalte) .kd-morse__punkt { width: 16px; height: 16px; }
+.kd-aufgabe__buehne .kd-morse:has(.kd-morse__spalte) .kd-morse__strich { width: 30px; height: 16px; border-radius: 8px; }
+@media (min-width: 1400px) {
+  .kd-aufgabe__buehne .kd-morse:has(.kd-morse__spalte) .kd-morse__punkt { width: 20px; height: 20px; }
+  .kd-aufgabe__buehne .kd-morse:has(.kd-morse__spalte) .kd-morse__strich { width: 42px; height: 20px; border-radius: 10px; }
+}
+@media (max-width: 480px) {
+  .kd-aufgabe__buehne .kd-morse:has(.kd-morse__spalte) .kd-morse__punkt { width: 12px; height: 12px; }
+  .kd-aufgabe__buehne .kd-morse:has(.kd-morse__spalte) .kd-morse__strich { width: 22px; height: 12px; border-radius: 6px; }
+}
+
+/* Mehrere Wörter: kleiner Trenner statt Riesenabstand, Wörter brechen nicht in sich um (Handy: kleinere Zeichen) */
+.kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) { row-gap: 10px; }
+.kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) > .kd-morse__wortgruppe { gap: 8px var(--m-bu); }
+.kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) > .kd-morse__wortgruppe + .kd-morse__wortgruppe { padding-top: 14px; background: linear-gradient(var(--line-strong), var(--line-strong)) top center / 56px 3px no-repeat; }
+@media (max-width: 480px) {
+  .kd-aufgabe__buehne .kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe):not(.kd-morse--klein) { --m-bu: 8px; --m-in: 2px; }
+  .kd-aufgabe__buehne .kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe):not(.kd-morse--klein) .kd-morse__punkt { width: 8px; height: 8px; }
+  .kd-aufgabe__buehne .kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe):not(.kd-morse--klein) .kd-morse__strich { width: 15px; height: 8px; border-radius: 4px; }
+  .kd-aufgabe__buehne .kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) .kd-morse__buchstabe { padding: 3px 0; }
+  .kd-aufgabe__buehne .kd-morse:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe) > .kd-morse__wortgruppe { flex-wrap: nowrap; }
+}
+
+/* Zuordnungskarten mit Morse: Handy ohne Umbruch und gleich hoch, iPad und breit größere Zeichen */
+.kd-karte .kd-morse { justify-content: center; }
+@media (max-width: 480px) {
+  .kd-karte .kd-morse { --m-bu: 12px; --m-in: 3px; }
+  .kd-karte .kd-morse__punkt { width: 9px; height: 9px; }
+  .kd-karte .kd-morse__strich { width: 17px; height: 9px; border-radius: 5px; }
+}
+@media (min-width: 640px) {
+  .kd-karte .kd-morse { --m-bu: 26px; --m-in: 5px; }
+  .kd-karte .kd-morse__punkt { width: 14px; height: 14px; }
+  .kd-karte .kd-morse__strich { width: 28px; height: 14px; border-radius: 7px; }
+}
+
+/* iPad und breit: Morsefolge in „Gegeben“ und die Morse-Tafel größer */
+@media (min-width: 640px) {
+  .kd-aufgabe__buehne .kd-morse:not(.kd-morse--klein):not(:has(.kd-morse__spalte)):not(:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe)) { --m-bu: 32px; }
+  .kd-aufgabe__buehne .kd-morse:not(.kd-morse--klein):not(:has(.kd-morse__spalte)):not(:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe)) .kd-morse__punkt { width: 22px; height: 22px; }
+  .kd-aufgabe__buehne .kd-morse:not(.kd-morse--klein):not(:has(.kd-morse__spalte)):not(:has(.kd-morse__wortgruppe + .kd-morse__wortgruppe)) .kd-morse__strich { width: 48px; height: 22px; border-radius: 11px; }
+  .kd-tafel--morse-kompakt { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+  .kd-tafel--morse-kompakt .kd-tafel__zelle { padding: 5px 8px; font-size: 1.05rem; }
+  .kd-tafel--morse-kompakt .kd-morse__punkt { width: 11px; height: 11px; }
+  .kd-tafel--morse-kompakt .kd-morse__strich { width: 22px; height: 11px; border-radius: 6px; }
+}
+
+/* Morse-Kacheln in Folgen (Lesefehler): alle gleich breit, auf dem Handy mit kleineren Zeichen */
+.kd-sequenz__token:has(.kd-morse) { min-width: 120px; }
+@media (max-width: 480px) {
+  .kd-sequenz__token:has(.kd-morse) { min-width: 96px; }
+  .kd-sequenz__token .kd-morse__punkt { width: 9px; height: 9px; }
+  .kd-sequenz__token .kd-morse__strich { width: 17px; height: 9px; border-radius: 5px; }
+  .kd-sequenz__token .kd-morse { --m-in: 3px; }
+}
+
+/* Zeichenleiste am Handy: gleichmäßige Reihen (8 = 4+4, 6 = 3+3, 10 = 5+5) */
+@media (max-width: 480px) {
+  .kd-zeichenleiste__reihe[data-n="6"], .kd-zeichenleiste__reihe[data-n="8"], .kd-zeichenleiste__reihe[data-n="10"], .kd-zeichenleiste__reihe[data-n="12"] { display: grid; width: 100%; max-width: 340px; }
+  .kd-zeichenleiste__reihe[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kd-zeichenleiste__reihe[data-n="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kd-zeichenleiste__reihe[data-n="10"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kd-zeichenleiste__reihe[data-n="12"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kd-zeichenleiste__reihe[data-n="6"] .kd-zeichenleiste__knopf, .kd-zeichenleiste__reihe[data-n="8"] .kd-zeichenleiste__knopf, .kd-zeichenleiste__reihe[data-n="10"] .kd-zeichenleiste__knopf, .kd-zeichenleiste__reihe[data-n="12"] .kd-zeichenleiste__knopf { min-width: 0; }
+  /* Alle anderen Längen: Reiter nie unter 44 px; 9 = 5+4 und 7 = 4+3 zentriert, 3 und 5 in einer Reihe */
+  .kd-zeichenleiste__reihe .kd-zeichenleiste__knopf { flex: 0 0 auto; min-width: 48px; }
+  .kd-zeichenleiste__reihe[data-n="7"], .kd-zeichenleiste__reihe[data-n="9"] { width: 100%; max-width: 340px; }
+  .kd-zeichenleiste__reihe[data-n="9"] .kd-zeichenleiste__knopf { flex: 0 0 calc((100% - 32px) / 5); }
+  .kd-zeichenleiste__reihe[data-n="7"] .kd-zeichenleiste__knopf { flex: 0 0 calc((100% - 24px) / 4); }
+}
+
+/* Braille-Folgen mit Kacheln (Fehler finden): am Handy bis 5 Zellen in einer Reihe, sonst 3 je Reihe */
+@media (max-width: 480px) {
+  .kd-sequenz:has(.kd-braille) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; width: 100%; }
+  .kd-sequenz:has(.kd-braille):has(li:nth-child(6)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kd-sequenz:has(.kd-braille) .kd-sequenz__token { width: 100%; min-width: 0; padding: 6px 2px; }
+  .kd-sequenz:has(.kd-braille) .kd-braille { width: 100%; max-width: 64px; height: auto; }
+}
+/* Braille: Zellen in „Gegeben“ auf iPad und breit größer */
+@media (min-width: 640px) {
+  .kd-aufgabe__buehne .kd-braille-zeile .kd-braille { width: 74px; max-width: none; height: auto; }
+}
+/* Braille-Fehler finden: das gegebene Wort über den Zellen groß */
+.kd-aufgabe:has(.kd-sequenz .kd-braille) .kd-aufgabe__buehne .kd-anzeige-text { font-size: 2rem; font-weight: var(--fw-bold); line-height: 1.15; letter-spacing: 0.06em; }
+/* Lückentext mit Braille-Zelle in „Gegeben“: die Zelle ist das Hauptstück, auf iPad und breit deutlich größer */
+@media (min-width: 640px) { .kd-aufgabe:has(.kd-luecken) .kd-aufgabe__buehne .kd-braille { width: 130px; max-width: none; height: auto; } }
+@media (min-width: 1400px) { .kd-aufgabe:has(.kd-luecken) .kd-aufgabe__buehne .kd-braille { width: 170px; } }
+/* Braille-Tafel: 26 Buchstaben als 13 + 13 */
+@media (min-width: 900px) {
+  .kd-tafel--braille { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+}
+@media (min-width: 640px) {
+  .kd-auswahl .kd-braille-zeile .kd-braille { width: 66px; max-width: none; height: auto; }
+}
+
+/* Winkertafel (offen beim Lösen): iPad 6 Spalten mit großen Figuren, breit 7, Figur füllt die Kachel */
+.kd-tafel--winker-klein .kd-winker { width: 100%; height: auto; max-width: 160px; }
+@media (min-width: 560px) and (max-width: 1399px) {
+  .kd-tafel--winker-klein { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .kd-tafel--winker-klein .kd-tafel__zelle { padding: 4px; }
+}
+.kd-winker-steller__unter { font-size: 0.95rem; color: var(--ink); opacity: 0.8; }
+.kd-winker-steller__titel { font-size: 1rem; }
+
+/* Winker-Figuren in Kacheln (Fehler finden, Bergzeichen): auf iPad und breit größer */
+@media (min-width: 640px) {
+  .kd-sequenz__token:has(.kd-winker) { min-width: 132px; padding: 8px 10px; }
+  .kd-sequenz__token .kd-winker { width: 112px; height: auto; max-width: none; }
+}
+
+/* Fehler finden mit Code über der Kachel: 5 Kacheln stehen am Handy in einer Reihe */
+@media (max-width: 480px) {
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte):has(li:nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 6px; }
+}
+/* Bitgruppen (Dreifach gesendet) am Beamer größer */
+@media (min-width: 1400px) {
+  .kd-gruppen:not(.kd-gruppen--gross) .kd-gruppen__block { font-size: 1.9rem; padding: 6px 18px; }
+  .kd-gruppen:not(.kd-gruppen--gross) { gap: 12px 16px; }
+}

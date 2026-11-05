@@ -1,0 +1,67 @@
+// Die Seite eines Levels: holt Kartei und Stand, startet den Runner und zeigt TaskScreen. Eigenes Vollbild (ohne Kopfzeile
+// der Schüler-Shell), der Weg zurück führt in die Kapitelübersicht.
+import { lazy, Suspense } from "react";
+import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
+import { href, navigate } from "@app/src/ui/router";
+import { ToastProvider } from "./ds";
+import { applySubmit, useCourseData } from "./courseStore";
+import { cardIdOfTask, chapterLabel, worldMeta, isPflicht, nextLevelAfter, positionOf } from "./model";
+import { useCourseRunner } from "./useCourseRunner";
+import "./course.css";
+
+const TaskScreen = lazy(() => import("./TaskScreen"));
+
+export default function LevelPage({ userId, taskId }: { userId: string; taskId: string }) {
+  // Stand nur beim ersten Öffnen holen; nach jeder Abgabe ergänzt ihn die Antwort des Servers.
+  const { catalog, standing, error, reload } = useCourseData(userId, { refresh: false });
+  const summary = catalog?.tasks.find((item) => item.id === taskId);
+  if (error && (!catalog || !standing)) return <Frame><ErrorBox message={error} onRetry={reload} /></Frame>;
+  if (!catalog || !standing) return <Frame><Loading /></Frame>;
+  if (!summary) return <Missing text="Dieses Level gibt es nicht." />;
+  return <LevelRunner key={taskId} userId={userId} taskId={taskId} />;
+}
+
+function Frame({ children }: { children: React.ReactNode }) {
+  return <div className="ui-root"><main className="ui-page ui-page--narrow" id="main">{children}</main></div>;
+}
+
+function Missing({ text }: { text: string }) {
+  return <Frame><div className="ui-notice ui-notice--info"><span>{text}</span></div><p><a className="ui-button ui-button--secondary" href={href.kurse()}>Zu den Kursen</a></p></Frame>;
+}
+
+function LevelRunner({ userId, taskId }: { userId: string; taskId: string }) {
+  const { catalog, standing } = useCourseData(userId, { refresh: false });
+  const summary = catalog!.tasks.find((item) => item.id === taskId)!;
+  const runner = useCourseRunner({ taskId, version: summary.version, userId, onResult: applySubmit });
+  const world = cardIdOfTask(catalog!, summary);
+  const position = positionOf(catalog!, summary);
+  const back = () => navigate(summary.chapterId ? href.kurseKapitel(world, summary.chapterId) : href.kurse());
+  const next = nextLevelAfter(catalog!, summary, standing!);
+  const chapterTasks = catalog!.tasks.filter((item) => item.chapterId === summary.chapterId && isPflicht(item));
+  const done = new Set(standing!.progress.filter((row) => row.completed).map((row) => row.taskId));
+  const chapterDone = chapterTasks.length > 0 && chapterTasks.every((item) => done.has(item.id));
+
+  if (runner.phase.kind === "locked") return <Missing text={runner.phase.message} />;
+  if (runner.phase.kind === "error") return <Frame><ErrorBox message={runner.phase.message} onRetry={runner.reload} /></Frame>;
+  if (!runner.screen) return <Frame><Loading text="Level lädt …" /></Frame>;
+  return (
+    <div className="ui-root">
+      <ToastProvider>
+        <Suspense fallback={<Frame><Loading text="Level lädt …" /></Frame>}>
+          <TaskScreen
+            {...runner.screen}
+            pflicht={isPflicht(summary)}
+            position={{ number: Math.max(1, position.number), total: Math.max(1, position.total) }}
+            chapterTitle={chapterLabel(position.chapter)}
+            worldName={worldMeta(world).title.replace(/^Nutrottos\s+/, "")}
+            hasNext={!!next}
+            chapterDone={chapterDone}
+            onNext={() => navigate(next ? href.kursLevel(next.id) : href.kurseKapitel(world, summary.chapterId ?? ""))}
+            onBack={back}
+            backLabel="Kapitelübersicht"
+          />
+        </Suspense>
+      </ToastProvider>
+    </div>
+  );
+}

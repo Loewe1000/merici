@@ -1,0 +1,1117 @@
+/* Musikwerkstatt: Nutrottos Murmel-Spieluhr. Oben die Bühne (3D: Programmwalze, Murmeln, Klangstäbe, musik3d.ts),
+   darunter das Arbeitsblatt (die abgewickelte Notenrolle, SVG). Farben der Rolle stehen hier als Variablen (hell und
+   dunkel); Flächen, Text und Rahmen kommen aus den Tokens (src/ui/tokens.css). Farbe je Tonhöhe: c d e f g a h (c2 wie c1);
+   die Farbe ist nie allein: Zeile, Name und Zahl stehen immer dabei. */
+.musik-view {
+  --musik-wand-1: #fff4e8;
+  --musik-wand-2: #f9e6ee;
+  --musik-wand-3: #ebe6f9;
+  --musik-holz-1: #e2c096;
+  --musik-holz-2: #cba075;
+  --musik-holz-text: #3b2412;
+  --musik-papier: #fffaf0;
+  --musik-zeile-a: #fffaf0;
+  --musik-zeile-b: #faf1de;
+  --musik-zeile-c: #f3e5c8;
+  --musik-linie: #e9dbbc;
+  --musik-takt: #b59a73;
+  --musik-lineal: #efe0c3;
+  --musik-lineal-text: #5e4328;
+  --musik-messing: #f3dd9d;
+  --musik-messing-rand: #b8944a;
+  --musik-kamm: #d8b86a;
+  --musik-ziel-trommel: #b8aaca;
+  --musik-trommel: #7a6a9a;
+  --musik-fest: #c9c3d6;
+  --musik-fest-rand: #7d7890;
+  --musik-note-text: #2b1d17;
+  --musik-leuchten: #ffc233;
+  --musik-leuchten-rand: #8a5200;
+  --musik-falsch: #1f2c44;
+  --musik-lauflicht: rgba(255, 190, 60, 0.28);
+  --musik-strich: #d9582b;
+  --musik-floete-streifen: rgba(255, 255, 255, 0.6);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px 12px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--musik-wand-1), var(--musik-wand-2) 55%, var(--musik-wand-3));
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+:root[data-theme="dark"] .musik-view {
+  --musik-wand-1: #2c2238;
+  --musik-wand-2: #251d33;
+  --musik-wand-3: #1f1b2e;
+  --musik-holz-1: #7d5c43;
+  --musik-holz-2: #624632;
+  --musik-holz-text: #fdf0e0;
+  --musik-papier: #2c2338;
+  --musik-zeile-a: #2c2338;
+  --musik-zeile-b: #31283f;
+  --musik-zeile-c: #3a2f49;
+  --musik-linie: #43365a;
+  --musik-takt: #8a7aa0;
+  --musik-lineal: #3b3049;
+  --musik-lineal-text: #e3d6f0;
+  --musik-messing: #e9cf86;
+  --musik-messing-rand: #8e7233;
+  --musik-kamm: #8c7240;
+  --musik-ziel-trommel: #9a8cb4;
+  --musik-trommel: #9a72f0;
+  --musik-fest: #8d87a0;
+  --musik-fest-rand: #cfc8e0;
+  --musik-leuchten: #ffd36a;
+  --musik-leuchten-rand: #fff0c2;
+  --musik-falsch: #f4f6fb;
+  --musik-lauflicht: rgba(255, 211, 106, 0.2);
+  --musik-strich: #ffb86b;
+  --musik-floete-streifen: rgba(0, 0, 0, 0.35);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-view {
+  --musik-wand-1: #2c2238;
+  --musik-wand-2: #251d33;
+  --musik-wand-3: #1f1b2e;
+  --musik-holz-1: #7d5c43;
+  --musik-holz-2: #624632;
+  --musik-holz-text: #fdf0e0;
+  --musik-papier: #2c2338;
+  --musik-zeile-a: #2c2338;
+  --musik-zeile-b: #31283f;
+  --musik-zeile-c: #3a2f49;
+  --musik-linie: #43365a;
+  --musik-takt: #8a7aa0;
+  --musik-lineal: #3b3049;
+  --musik-lineal-text: #e3d6f0;
+  --musik-messing: #e9cf86;
+  --musik-messing-rand: #8e7233;
+  --musik-kamm: #8c7240;
+  --musik-ziel-trommel: #9a8cb4;
+  --musik-trommel: #9a72f0;
+  --musik-fest: #8d87a0;
+  --musik-fest-rand: #cfc8e0;
+  --musik-leuchten: #ffd36a;
+  --musik-leuchten-rand: #fff0c2;
+  --musik-falsch: #f4f6fb;
+  --musik-lauflicht: rgba(255, 211, 106, 0.2);
+  --musik-strich: #ffb86b;
+  --musik-floete-streifen: rgba(0, 0, 0, 0.35);
+}
+}
+
+/* Farbe je Tonhöhe: --p Füllung, --pd Rand, --pg Rand der Geister-Note */
+.musik-view .t0 { --p: #e8795a; --pd: #a8442a; --pg: #a8442a; }
+.musik-view .t1 { --p: #f2a93b; --pd: #a8680a; --pg: #a8680a; }
+.musik-view .t2 { --p: #f2dc5d; --pd: #9c8a14; --pg: #9c8a14; }
+.musik-view .t3 { --p: #6ec3ee; --pd: #1f78a8; --pg: #1f78a8; }
+.musik-view .t4 { --p: #46b99a; --pd: #1b7a63; --pg: #1b7a63; }
+.musik-view .t5 { --p: #5a86d6; --pd: #2a52a8; --pg: #2a52a8; }
+.musik-view .t6 { --p: #c98ab8; --pd: #8b4a78; --pg: #8b4a78; }
+.musik-view .td { --p: var(--musik-trommel); --pd: var(--musik-trommel); --pg: var(--musik-trommel); }
+:root[data-theme="dark"] .musik-view .t0 { --pg: #e8795a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-view .t0 { --pg: #e8795a; }
+}
+:root[data-theme="dark"] .musik-view .t1 { --pg: #f2a93b; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-view .t1 { --pg: #f2a93b; }
+}
+:root[data-theme="dark"] .musik-view .t2 { --pg: #f2dc5d; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-view .t2 { --pg: #f2dc5d; }
+}
+:root[data-theme="dark"] .musik-view .t3 { --pg: #6ec3ee; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-view .t3 { --pg: #6ec3ee; }
+}
+:root[data-theme="dark"] .musik-view .t4 { --pg: #46b99a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-view .t4 { --pg: #46b99a; }
+}
+:root[data-theme="dark"] .musik-view .t5 { --pg: #5a86d6; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-view .t5 { --pg: #5a86d6; }
+}
+:root[data-theme="dark"] .musik-view .t6 { --pg: #c98ab8; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-view .t6 { --pg: #c98ab8; }
+}
+
+/* ---- Kopfzeile: Ziel und Bedienung ---- */
+.musik-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.musik-ziel-box {
+  display: flex;
+  flex: 1 1 280px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-width: 0;
+}
+
+.musik-ziel-kicker {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.musik-ziel-name {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-tight);
+}
+
+.musik-fortschritt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.musik-balken {
+  flex: none;
+  width: 110px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--muted) 28%, transparent);
+}
+.musik-balken i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e8795a, #f2a93b, #f2dc5d, #6ec3ee, #46b99a);
+  transition: width 0.25s;
+}
+.musik-balken-text {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+}
+.musik-zahl {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.musik-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.musik-gruppe,
+.musik-lautsprecher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.musik-lautsprecher {
+  gap: 4px;
+  padding: 3px 12px 3px 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+.musik-ton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.musik-ton.is-on {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.musik-ton:not(.is-on) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.musik-ton:focus-visible,
+.musik-scroll:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.musik-pegel {
+  display: inline-flex;
+  align-items: center;
+}
+.musik-pegel input {
+  width: 44px;
+  accent-color: var(--accent);
+}
+.musik-dim {
+  color: var(--muted);
+  opacity: 0.55;
+}
+.musik-text .musik-dim {
+  opacity: 1;
+}
+
+/* ---- Bühne: 3D-Maschine mit Nutrotto an der Kurbel ---- */
+.musik-maschine {
+  position: relative;
+  flex: 2 1 0;
+  min-height: 150px;
+  max-height: 380px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 80, 40, 0.18),
+    0 6px 20px rgba(110, 70, 40, 0.16);
+}
+.musik-maschine.is-leer {
+  display: none;
+}
+.musik-3d {
+  position: absolute;
+  inset: 0;
+}
+.musik-3d canvas {
+  border-radius: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+
+/* ---- Arbeitsblatt: Holzrahmen, Kamm (Tasten) und abgewickelte Notenrolle ---- */
+.musik-blatt {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--musik-holz-1), var(--musik-holz-2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 18px rgba(110, 70, 40, 0.2);
+}
+.musik-rollen {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--musik-papier);
+  box-shadow:
+    inset 0 2px 6px rgba(70, 40, 15, 0.32),
+    0 0 0 1px rgba(70, 40, 15, 0.25);
+}
+.musik-kamm {
+  flex: none;
+  display: block;
+  font-family: var(--font);
+}
+.musik-kamm-grund {
+  fill: var(--musik-kamm);
+}
+.musik-kamm-kopf {
+  fill: rgba(0, 0, 0, 0.12);
+}
+.musik-kamm-titel {
+  fill: #3d2a10;
+  font-size: 12px;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .musik-kamm-titel {
+  fill: #fdf0d8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-kamm-titel {
+  fill: #fdf0d8;
+}
+}
+.musik-kamm-steg {
+  fill: rgba(0, 0, 0, 0.22);
+}
+.musik-scroll {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.musik-roll {
+  display: block;
+  font-family: var(--font);
+}
+.musik-papier {
+  fill: var(--musik-papier);
+}
+.musik-zeile-a {
+  fill: var(--musik-zeile-a);
+}
+.musik-zeile-b {
+  fill: var(--musik-zeile-b);
+}
+.musik-zeile-c {
+  fill: var(--musik-zeile-c);
+}
+.musik-lineal {
+  fill: var(--musik-lineal);
+}
+.musik-zeile {
+  stroke: var(--musik-linie);
+  stroke-width: 1;
+}
+.musik-spurrand {
+  stroke: var(--musik-takt);
+  stroke-width: 1;
+}
+.musik-schlagstrich {
+  stroke: var(--musik-linie);
+  stroke-width: 1;
+}
+.musik-taktstrich {
+  stroke: var(--musik-takt);
+  stroke-width: 2;
+}
+.musik-takt-nr {
+  fill: var(--musik-lineal-text);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.musik-schlag-nr {
+  fill: var(--musik-lineal-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.musik-schlag-nr.is-eins {
+  font-weight: 800;
+  opacity: 1;
+}
+.musik-schlag-nr.is-lit {
+  fill: var(--musik-leuchten-text, #2b1b00);
+  font-weight: 800;
+  opacity: 1;
+}
+.musik-schlag-licht {
+  fill: var(--musik-leuchten);
+  stroke: var(--musik-leuchten-rand);
+  stroke-width: 1.2;
+}
+.musik-lauflicht {
+  fill: var(--musik-lauflicht);
+}
+.musik-fehlband {
+  fill: color-mix(in srgb, var(--musik-falsch) 14%, transparent);
+  stroke: var(--musik-falsch);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+/* Vorlage: Geister-Noten in der Farbe der Tonhöhe */
+.musik-ziel,
+.musik-ziel-trommel {
+  fill: color-mix(in srgb, var(--p, var(--musik-ziel-trommel)) 32%, transparent);
+  stroke: var(--pg, var(--musik-takt));
+  stroke-width: 2.4;
+  stroke-dasharray: 5 3;
+}
+.musik-ziel-trommel {
+  fill: color-mix(in srgb, var(--musik-ziel-trommel) 25%, transparent);
+  stroke: var(--musik-ziel-trommel);
+}
+.musik-ziel.is-fest {
+  stroke-dasharray: none;
+}
+.musik-ziel.is-lit,
+.musik-ziel-trommel.is-lit {
+  fill: var(--musik-leuchten);
+  stroke: var(--musik-leuchten-rand);
+  stroke-dasharray: none;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 5px var(--musik-leuchten));
+}
+.musik-floete-streifen {
+  stroke: var(--musik-floete-streifen);
+}
+
+/* Gespielt: farbige Stifte mit Metallkopf */
+.musik-ton-note {
+  fill: var(--p);
+  stroke: var(--pd);
+  stroke-width: 1.6;
+}
+.musik-ton-note.is-fest {
+  fill: var(--musik-fest);
+  stroke: var(--musik-fest-rand);
+}
+.musik-trommel {
+  fill: var(--musik-trommel);
+  stroke: rgba(0, 0, 0, 0.25);
+  stroke-width: 1;
+}
+.musik-trommel.is-fest {
+  opacity: 0.7;
+}
+.musik-ton-note.is-lit,
+.musik-trommel.is-lit {
+  fill: var(--musik-leuchten);
+  stroke: var(--musik-leuchten-rand);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 5px var(--musik-leuchten));
+}
+.musik-ton-note.is-falsch,
+.musik-trommel.is-falsch {
+  stroke: var(--musik-falsch);
+  stroke-width: 2.2;
+}
+/* Markierter Chip: Schrift mit hellem Rand, damit die Markierung sie nie überdeckt */
+.musik-note-text.is-falsch-text {
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.musik-glanz-flaeche {
+  pointer-events: none;
+}
+.musik-metallstift {
+  stroke: rgba(60, 45, 20, 0.45);
+  stroke-width: 0.8;
+}
+.musik-falsch-streifen {
+  stroke: var(--musik-falsch);
+  opacity: 0.3;
+}
+.musik-falsch-marke {
+  fill: var(--musik-falsch);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.musik-falsch-stiel {
+  stroke: var(--musik-falsch);
+  stroke-width: 2.5;
+}
+.musik-falsch-zeichen {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .musik-trommel {
+  fill: #e6dcfa;
+  stroke: #ffffff;
+  stroke-width: 2.6;
+  stroke-dasharray: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-trommel {
+  fill: #e6dcfa;
+  stroke: #ffffff;
+  stroke-width: 2.6;
+  stroke-dasharray: none;
+}
+}
+:root[data-theme="dark"] .musik-trommel.is-lit {
+  fill: var(--musik-leuchten);
+  stroke: var(--musik-leuchten-rand);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-trommel.is-lit {
+  fill: var(--musik-leuchten);
+  stroke: var(--musik-leuchten-rand);
+}
+}
+:root[data-theme="dark"] .musik-trommel.is-falsch {
+  stroke: var(--musik-falsch);
+  stroke-width: 3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-trommel.is-falsch {
+  stroke: var(--musik-falsch);
+  stroke-width: 3;
+}
+}
+:root[data-theme="dark"] .musik-falsch-zeichen {
+  fill: #1a1424;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-falsch-zeichen {
+  fill: #1a1424;
+}
+}
+.musik-note-text {
+  fill: var(--musik-note-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.musik-ton-note.is-lit ~ .musik-note-text {
+  fill: #2b1b00;
+}
+.musik-strich {
+  stroke: var(--musik-strich);
+  stroke-width: 2.5;
+}
+.musik-strich-kopf {
+  fill: var(--musik-strich);
+}
+
+/* Kamm: Messing-Zungen mit Zahl, Name und Farbpunkt */
+.musik-taste {
+  cursor: pointer;
+  outline: none;
+}
+.musik-taste-flaeche {
+  fill: var(--musik-messing);
+  stroke: var(--musik-messing-rand);
+  stroke-width: 1;
+}
+.musik-taste-flaeche.is-trommel {
+  cursor: default;
+}
+.musik-taste:hover .musik-taste-flaeche {
+  fill: #fbeab5;
+}
+.musik-taste:focus-visible .musik-taste-flaeche {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+:root[data-theme="dark"] .musik-taste:focus-visible .musik-taste-flaeche {
+  stroke: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-taste:focus-visible .musik-taste-flaeche {
+  stroke: #fff;
+}
+}
+.musik-taste.is-lit .musik-taste-flaeche {
+  fill: var(--musik-leuchten);
+  stroke: var(--musik-leuchten-rand);
+}
+.musik-taste-punkt {
+  fill: var(--p);
+  stroke: var(--pd);
+  stroke-width: 1.3;
+}
+.musik-taste-text {
+  fill: #3d2a10;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.musik-taste-zahl {
+  font-weight: 800;
+}
+.musik-trommel-symbol {
+  fill: #5d4a80;
+}
+.musik-trommel-symbol .musik-trommel-fell {
+  fill: #f7eddc;
+  stroke: #5d4a80;
+  stroke-width: 1.4;
+}
+
+.musik-blatt-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 14px;
+  padding: 0 4px;
+  color: var(--musik-holz-text);
+  font-size: var(--fs-xs);
+}
+.musik-blatt-fuss .musik-gruppe {
+  flex: none;
+}
+.musik-blatt-fuss .musik-legende,
+.musik-blatt-fuss .musik-hinweis-falsch {
+  color: var(--musik-holz-text);
+  font-weight: var(--fw-bold);
+}
+/* Schild am Holzrahmen: nur, was in dieser Aufgabe gilt */
+.musik-schild {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding: 0 4px;
+  color: var(--musik-holz-text);
+  font-size: var(--fs-xs);
+}
+.musik-schild strong {
+  font-weight: var(--fw-bold);
+}
+.musik-schild .musik-dim {
+  color: var(--musik-holz-text);
+  opacity: 0.4;
+}
+
+/* ---- Notenkarte ---- */
+.musik-card {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  flex: none;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+}
+.musik-card li {
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 38px;
+  padding: 3px 8px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-weight: var(--fw-bold);
+  line-height: 1.2;
+}
+.musik-card small {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw);
+  color: var(--muted);
+}
+.musik-card .is-done {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.musik-card .is-next {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ---- Fuß: Legende (nur, was gilt), zuletzt gespielt, Hinweis ---- */
+.musik-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+}
+.musik-legende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.musik-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.musik-leg i {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 22px;
+  height: 11px;
+  border-radius: 6px;
+}
+.musik-leg-ziel {
+  border: 1.6px dashed var(--musik-takt);
+  background: color-mix(in srgb, var(--musik-takt) 18%, transparent);
+}
+.musik-leg-ton {
+  border: 1.6px solid #555;
+  background: linear-gradient(90deg, #e8795a, #f2a93b, #f2dc5d, #6ec3ee, #46b99a, #5a86d6);
+}
+.musik-leg i.musik-leg-ring {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+.musik-leg i.musik-leg-punkt {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.6px solid rgba(0, 0, 0, 0.45);
+  background: var(--musik-trommel);
+}
+.musik-leg-floete {
+  border: 1.6px solid #1f7f78;
+  background: repeating-linear-gradient(-45deg, #55bcb4 0 3px, #d8f1ee 3px 5px);
+}
+.musik-leg-falsch {
+  width: 15px !important;
+  height: 15px !important;
+  border-radius: 50% !important;
+  background: var(--musik-falsch);
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+}
+.musik-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.musik-hinweis-falsch {
+  margin: 0;
+  color: var(--hint);
+  font-weight: var(--fw-semi);
+}
+.musik-text summary {
+  cursor: pointer;
+  font-weight: var(--fw-semi);
+}
+.musik-text-body h4 {
+  margin: 8px 0 2px;
+  font-size: var(--fs-sm);
+}
+.musik-text-body ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.musik-text-body p {
+  margin: 8px 0 0;
+}
+
+@media (max-width: 560px) {
+  .musik-view {
+    padding: 6px 8px 8px;
+    gap: 4px;
+  }
+  .musik-mehr {
+    display: none;
+  }
+  .musik-pegel {
+    display: none;
+  }
+  .musik-lautsprecher {
+    padding: 3px;
+  }
+  .musik-hud {
+    gap: 6px;
+  }
+  .musik-ziel-name {
+    font-size: var(--fs-md);
+  }
+  .musik-controls {
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 6px;
+  }
+  .musik-gruppe {
+    gap: 6px;
+  }
+  .musik-controls .ui-button {
+    padding: 0 8px;
+    gap: 5px;
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+  }
+  .musik-ton {
+    margin-left: auto;
+    padding: 0 10px;
+    gap: 5px;
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+  }
+  /* Auf dem Handy: Ziel und Ton, dann die Rolle, die Notenkarte und die Bühne. */
+  .musik-blatt {
+    order: 2;
+    flex: none;
+  }
+  .musik-card {
+    order: 3;
+  }
+  .musik-maschine {
+    order: 5;
+    flex: 1 1 220px;
+    min-height: 210px;
+  }
+  .musik-text {
+    order: 7;
+  }
+  .musik-legende .musik-leg-tippe {
+    display: none;
+  }
+}
+
+.musik-blatt-fuss .musik-leg-ziel {
+  border-color: var(--musik-holz-text);
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Dunkel: Ziel mit kräftiger heller Kontur und deutlicher Füllung (mindestens 3:1 gegen den Rollengrund) */
+:root[data-theme="dark"] .musik-ziel {
+  fill: color-mix(in srgb, color-mix(in srgb, var(--p) 70%, #ffffff) 30%, transparent);
+  stroke: #ffffff;
+  stroke-width: 3.4;
+  stroke-dasharray: 6 3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-ziel {
+  fill: color-mix(in srgb, color-mix(in srgb, var(--p) 70%, #ffffff) 30%, transparent);
+  stroke: #ffffff;
+  stroke-width: 3.4;
+  stroke-dasharray: 6 3;
+}
+}
+:root[data-theme="dark"] .musik-ziel-trommel {
+  fill: color-mix(in srgb, #d9ccf2 14%, transparent);
+  stroke: #e6dcf8;
+  stroke-width: 2.8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-ziel-trommel {
+  fill: color-mix(in srgb, #d9ccf2 14%, transparent);
+  stroke: #e6dcf8;
+  stroke-width: 2.8;
+}
+}
+
+/* Kurzer Fehlersatz direkt unter der Rolle, nur auf schmalen Bildschirmen (Handy, Tablet hoch): der Hinweis liegt im ersten Bild. */
+.musik-kurz {
+  display: none;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--musik-holz-text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+  line-height: 1.3;
+}
+@media (max-width: 999px) {
+  .musik-kurz {
+    display: block;
+  }
+}
+
+/* Zuordnung Zahl und Ton unter der Rolle: „0 c1 · 1 d1 · 2 e1 …“ */
+.musik-zuordnung {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--musik-holz-text);
+  font-size: var(--fs-xs);
+}
+@media (min-width: 1000px) {
+  .musik-zuordnung {
+    font-size: 16px;
+    font-weight: 600;
+    color: #2b1d17;
+    padding: 6px 4px 4px;
+  }
+}
+.musik-view { scroll-margin-top: 64px; }
+.musik-zuordnung strong {
+  font-weight: var(--fw-bold);
+}
+/* Dunkel: das „!“ der Legende ist dunkel auf hellem Kreis (nicht weiß auf weiß) */
+:root[data-theme="dark"] .musik-leg-falsch {
+  color: #1a1424;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-leg-falsch {
+  color: #1a1424;
+}
+}
+
+/* Handy: Töne-Spalte und Takt-Beschriftung mindestens 13 px */
+@media (max-width: 560px) {
+  .musik-taste-text {
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .musik-takt-nr {
+    font-size: 13.5px;
+  }
+  .musik-schlag-nr {
+    font-size: 13px;
+    opacity: 1;
+  }
+}
+
+/* „Zur Fehlerstelle“: Knopf in der Kurzmeldung (Handy und Tablet hochkant); der Editor liegt dort unter der Bühne. */
+.musik-zur-stelle {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.musik-zur-stelle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Trommelnamen passen in die Pille (auch „kleine“/„große“ auf dem Handy) */
+.musik-taste-text.musik-trommel-name,
+.musik-view .musik-trommel-name {
+  font-size: 13px !important;
+  letter-spacing: -0.2px;
+}
+/* Dunkel: Ziel-Trommeln und Ziel-Legende mit mindestens 3:1 */
+:root[data-theme="dark"] .musik-ziel-trommel {
+  fill: color-mix(in srgb, #f3ecff 16%, transparent);
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-ziel-trommel {
+  fill: color-mix(in srgb, #f3ecff 16%, transparent);
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+}
+:root[data-theme="dark"] .musik-leg-ziel,
+:root[data-theme="dark"] .musik-blatt-fuss .musik-leg-ziel {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-leg-ziel,
+:root:not([data-theme="light"]) .musik-blatt-fuss .musik-leg-ziel {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.45);
+}
+}
+
+/* Kurzaufgabe oben (nur Handy) und Hinweis „Programm ↓“ (nur Tablet hochkant) */
+.musik-aufgabe,
+.musik-programm {
+  display: none;
+}
+@media (max-width: 560px) {
+  .musik-aufgabe {
+    display: block;
+    order: 0;
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--fs-sm);
+    line-height: 1.3;
+  }
+  /* Der Titel steht in der Aufgabenkarte darunter; hier nur der Kernsatz (sonst steht er zweimal da). */
+  .musik-aufgabe strong {
+    display: none;
+  }
+  .musik-aufgabe {
+    font-size: var(--fs-md);
+  }
+  /* „Noten in Worten“ steht vor der Bühne: Die Erfolgsleiste am unteren Rand deckt es so nicht zu. */
+  .musik-text {
+    order: 4;
+  }
+}
+@media (min-width: 561px) and (max-width: 999px) {
+  .musik-programm {
+    display: block;
+    align-self: center;
+    padding: 4px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--accent-strong);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semi);
+    cursor: pointer;
+  }
+}
+/* Die Zähler-Pille der Bühne liegt über der 3D-Fläche: ohne Unschärfe (der Filter wurde über der animierten Fläche leer gezeichnet). */
+.st-stage--musik .world-stats,
+.st-stage--musik .world-action {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--surface);
+}
+
+/* Hell: Ziel-Kästchen und -Kreise etwas kräftiger */
+:root:not([data-theme="dark"]) .musik-ziel {
+  fill: color-mix(in srgb, var(--p) 82%, transparent);
+  stroke-width: 3.8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="dark"]) .musik-ziel {
+  fill: color-mix(in srgb, var(--p) 82%, transparent);
+  stroke-width: 3.8;
+}
+}
+:root:not([data-theme="dark"]) .musik-ziel-trommel {
+  fill: color-mix(in srgb, #7a6a9a 16%, transparent);
+  stroke: #4a3a70;
+  stroke-width: 3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="dark"]) .musik-ziel-trommel {
+  fill: color-mix(in srgb, #7a6a9a 16%, transparent);
+  stroke: #4a3a70;
+  stroke-width: 3;
+}
+}
+
+/* Schmale Bildschirme: schlanke Ziel-Konturen, damit zwischen Chip und Ziel-Kasten Luft bleibt */
+@media (max-width: 560px) {
+  :root:root:root .musik-ziel {
+    stroke-width: 2;
+  }
+}
+/* Dunkel: gespielte Trommelpunkte in der Farbe der Legende, Ziel-Ringe kräftiger */
+:root[data-theme="dark"] .musik-trommel {
+  fill: var(--musik-trommel);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-trommel {
+  fill: var(--musik-trommel);
+}
+}
+:root[data-theme="dark"] .musik-ziel-trommel {
+  stroke-width: 3.4;
+  fill: color-mix(in srgb, #f3ecff 24%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-ziel-trommel {
+  stroke-width: 3.4;
+  fill: color-mix(in srgb, #f3ecff 24%, transparent);
+}
+}
+:root[data-theme="dark"] .musik-leg i.musik-leg-punkt {
+  border-color: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .musik-leg i.musik-leg-punkt {
+  border-color: #ffffff;
+}
+}
+
+/* Handy: Ziel-Kästen klar als „leer“ erkennbar (heller Innenraum, kräftige Strichelung), Spiel-Chips gefüllt */
+@media (max-width: 560px) {
+  :root:root:root .musik-ziel {
+    stroke-width: 2.6;
+    stroke-dasharray: 4 3;
+    fill: color-mix(in srgb, var(--p) 24%, transparent);
+  }
+  :root:root[data-theme="dark"] .musik-ziel {
+    fill: color-mix(in srgb, color-mix(in srgb, var(--p) 70%, #ffffff) 30%, transparent);
+  }
+}
+@media (max-width: 560px) and (prefers-color-scheme: dark) {
+  :root:root:not([data-theme="light"]) .musik-ziel {
+    fill: color-mix(in srgb, color-mix(in srgb, var(--p) 70%, #ffffff) 30%, transparent);
+  }
+}

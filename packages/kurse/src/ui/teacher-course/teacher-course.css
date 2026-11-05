@@ -1,0 +1,322 @@
+/* Lehrkraft-Seite „Aufgaben › Kurse“ und Level-Hausaufgaben in der Klasse */
+.tc-intro { margin: 0 0 12px; }
+.tc-hint {
+  display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-md);
+  background: var(--accent-soft); color: var(--accent-strong); font-size: var(--fs-meta); font-weight: 600;
+}
+.tc-hint svg { flex: none; margin-top: 2px; }
+
+.tc-area { margin: 0 0 24px; }
+.tc-area-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 1.05rem; margin: 4px 0 10px; color: var(--ink); }
+.tc-area-kurz { font-size: var(--fs-meta); font-weight: 500; }
+
+.tc-worlds, .tc-chapters { list-style: none; margin: 0; padding: 0; }
+.tc-worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.tc-world, .tc-chapter, .tc-world-head {
+  position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+}
+.tc-world-img { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; background: var(--surface-2); }
+.tc-world-img.small { aspect-ratio: auto; height: 140px; max-height: 140px; }
+.tc-chapters-title { margin: 6px 0 2px; }
+.tc-world-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 0 16px; min-width: 0; }
+.tc-world .tc-actions { padding: 0 12px 12px; margin-top: auto; }
+.tc-world-head { margin-bottom: 14px; }
+.tc-world-head .tc-world-body { padding-bottom: 14px; }
+.tc-title { margin: 0; font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.tc-title.big { font-size: 1.5rem; }
+.tc-open { font: inherit; font-weight: 700; color: var(--ink); text-align: left; min-height: 44px; padding: 0; display: inline-flex; align-items: center; }
+/* die ganze Karte öffnet die Welt */
+.tc-open::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+.tc-world:has(.tc-open:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tc-open:focus-visible { outline: none; }
+@media (hover: hover) { .tc-world:hover { border-color: var(--accent); } }
+.tc-world .tc-actions, .tc-world .tc-tags { position: relative; z-index: 1; }
+.tc-desc { margin: 0; font-size: var(--fs-meta); }
+.tc-meta { margin: 0; font-size: var(--fs-meta); color: var(--muted); font-weight: 600; }
+
+.tc-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 2px; }
+.tc-tags:empty { display: none; }
+.tc-stand {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.2;
+}
+.tc-stand.all { background: var(--good-soft); color: var(--good-strong); }
+.tc-stand.some { background: var(--hint-soft); color: var(--hint); border: 1px solid var(--hint-line); }
+.tc-stand.none { background: transparent; color: var(--muted); border: 1px dashed var(--line-strong); }
+.tag.kuer { background: var(--kuer-soft); color: var(--kuer); border: 1px solid var(--kuer-line); }
+
+.tc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.tc-chapter > .tc-actions { padding: 0 12px; }
+
+.tc-chapters { display: flex; flex-direction: column; gap: 12px; }
+.tc-chapter { padding: 14px 0 6px; overflow: visible; }
+.tc-ch-head { display: flex; gap: 14px; padding: 0 16px; min-width: 0; align-items: flex-start; }
+.tc-num { width: 48px; height: 48px; font-size: 1.4rem; }
+.tc-ch-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; flex: 1; }
+.tc-toggle { align-self: flex-start; min-height: 44px; margin: 0 8px 4px; padding: 0 8px; gap: 4px; display: inline-flex; align-items: center; }
+.tc-chev { transition: transform .15s ease; }
+.tc-chev.open { transform: rotate(180deg); }
+.tc-levels { padding: 0 12px 12px; }
+.tc-levels-tools { display: flex; justify-content: flex-end; }
+.tc-level-list { background: var(--bg); }
+
+.tc-level { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 2px 12px 2px 4px; border-top: 1px solid var(--line); }
+.tc-level:first-child { border-top: 0; }
+.tc-level.on { background: var(--accent-soft); }
+.tc-level-label { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; cursor: pointer; }
+.tc-check { width: 22px; height: 22px; margin: 0 0 0 10px; flex: none; accent-color: var(--accent); }
+.tc-check:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tc-level-num { flex: none; min-width: 1.6em; color: var(--muted); font-weight: 700; font-size: var(--fs-meta); }
+.tc-level-title { overflow-wrap: anywhere; font-weight: 600; }
+.tc-level .tc-tags { justify-content: flex-end; margin: 0; }
+@media (max-width: 599px) {
+  .tc-level { grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+  .tc-level .tc-tags { justify-content: flex-start; padding-left: 46px; }
+  .tc-ch-head { gap: 10px; }
+  .tc-num { width: 40px; height: 40px; font-size: 1.2rem; }
+  .tc-actions .button { flex: 1 1 auto; }
+}
+
+/* Dialog Hausaufgabe */
+.tc-hw-dialog .vt-settings, .due-dialog .vt-settings { min-width: 0; }
+.tc-hw-levels { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; width: 100%; }
+.tc-hw-list { list-style: none; margin: 0; padding: 0; width: 100%; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.tc-hw-list li { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 12px; border-top: 1px solid var(--line); min-height: 44px; }
+.tc-hw-list li:first-child { border-top: 0; }
+.tc-hw-name { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.tc-hw-note { resize: vertical; width: 100%; font-family: inherit; }
+
+/* Level-Hausaufgaben in der Klasse */
+.tc-hw-section { margin-bottom: 18px; }
+.tc-hw { border-top: 1px solid var(--line); }
+.tc-hw:first-child { border-top: 0; }
+.tc-hw-head { display: flex; align-items: flex-start; gap: 4px; padding: 4px 8px 4px 4px; }
+.tc-hw-toggle { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 8px; min-height: 56px; padding: 10px 8px; text-align: left; color: var(--ink); border-radius: var(--radius-sm); }
+.tc-hw-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; }
+.tc-chev-right { flex: none; margin-top: 2px; color: var(--muted); transition: transform .15s ease; }
+.tc-chev-right.open { transform: rotate(90deg); }
+.tc-hw-main { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.tc-hw-title { font-size: 1.02rem; font-weight: 650; overflow-wrap: anywhere; line-height: 1.3; }
+.tc-hw-state { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; background: var(--surface-2); color: var(--ink); }
+.tc-hw-state.ontime { background: var(--good-soft); color: var(--good-strong); }
+.tc-hw-state.late { background: var(--hint-soft); color: var(--hint); }
+.tc-hw-state.missed { background: var(--bad-soft); color: var(--bad); }
+.tc-hw-state.started { background: var(--accent-soft); color: var(--accent-strong); }
+.tc-hw-state.open { background: transparent; color: var(--muted); border: 1px dashed var(--line-strong); }
+.tc-hw-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px 24px; padding: 0 16px 14px 40px; }
+.tc-hw-sub { margin: 0 0 4px; font-size: var(--fs-label); font-weight: 700; color: var(--muted); }
+.tc-hw-tasks { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 2px; }
+.tc-hw-tasks li { overflow-wrap: anywhere; }
+.tc-hw-tasks li .small-print { display: block; }
+.tc-hw-kids { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; overflow-wrap: anywhere; }
+@media (max-width: 599px) { .tc-hw-body { padding-left: 16px; } }
+
+.tc-world-body.no-img { padding-top: 14px; }
+
+/* Thema (Physik), Ausprobieren/Spielen, Jahrgangs-Filter */
+.tc-thema { margin: 0; font-size: var(--fs-meta); }
+.tc-grade-filter { margin: 0 0 14px; }
+.tc-level .tc-try { margin-left: 4px; }
+
+/* ---- Übersicht und Kursseite (Runde Übersichtlichkeit): Karte öffnet den Kurs, je Ebene ein sichtbarer Knopf „Freigeben“, Rest im Menü „Mehr“ ---- */
+.tc-world { gap: 0; }
+.tc-world-img { aspect-ratio: 16 / 9; }
+.tc-world-img.leer { display: block; background: linear-gradient(135deg, var(--surface-2), var(--accent-soft)); }
+.tc-world-img[hidden] { display: none; }
+.tc-world .tc-world-body { padding: 12px 16px 4px; gap: 4px; }
+.tc-world-foot { margin-top: auto; padding: 8px 12px 12px; position: relative; z-index: 1; }
+.tc-world-foot .tc-actions { padding: 0; justify-content: flex-end; }
+.tc-world .tc-meta { font-weight: 500; }
+.tc-try.icon-only { width: 44px; padding: 0; justify-content: center; }
+.tc-more .pop-button, .tc-more > button { min-width: 44px; min-height: 40px; }
+.tc-actions .tc-more { display: inline-flex; }
+
+/* Kursseite: Kopf mit Bild links */
+.tc-world-head { flex-direction: row; align-items: stretch; gap: 0; }
+.tc-world-head .tc-world-img.small { width: min(30%, 240px); height: auto; max-height: none; aspect-ratio: 16 / 10; flex: none; }
+.tc-world-head .tc-world-body { padding: 16px 18px; gap: 6px; justify-content: center; flex: 1; }
+.tc-world-head .tc-actions { margin-top: 6px; }
+@media (max-width: 599px) {
+  .tc-world-head { flex-direction: column; }
+  .tc-world-head .tc-world-img.small { width: 100%; }
+}
+
+/* Kapitel als kompakte Liste in einer Karte */
+.tc-chapters { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.tc-chapters .tc-chapter { border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: 0; gap: 0; }
+.tc-chapters .tc-chapter:first-child { border-top: 0; }
+.tc-ch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 12px 6px 6px; }
+.tc-ch-toggle { flex: 1 1 280px; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 8px; text-align: left; color: var(--ink); border-radius: var(--radius-sm); cursor: pointer; }
+.tc-ch-toggle:hover { background: var(--surface-2); }
+.tc-ch-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; }
+.tc-ch-toggle .tc-num { width: 40px; height: 40px; font-size: 1.15rem; flex: none; }
+.tc-ch-toggle .tc-ch-text { gap: 2px; }
+.tc-ch-title { font-weight: 700; font-size: 1.02rem; line-height: 1.3; overflow-wrap: anywhere; }
+.tc-ch-toggle .tc-chev { flex: none; margin-left: auto; color: var(--muted); }
+.tc-ch-row > .tc-tags { margin: 0; }
+.tc-ch-row > .tc-actions { margin-left: auto; padding: 0; }
+.tc-ch-desc { padding: 0 16px 8px 66px; }
+.tc-chapter.open { background: var(--bg); }
+.tc-levels { padding: 0 12px 12px 58px; }
+.tc-levels-tools { justify-content: space-between; align-items: center; gap: 12px; min-height: 36px; }
+.tc-level-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+@media (max-width: 599px) { .tc-levels, .tc-ch-desc { padding-left: 12px; } }
+.tc-intro { max-width: 75ch; line-height: 1.5; color: var(--ink-2, var(--ink)); }
+.tc-page .tc-meta, .tc-page .tc-levels-tools .small-print { font-size: .9rem; }
+.tc-ch-mehr { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 2px; color: var(--accent-strong, var(--accent)); font-weight: 700; font-size: .9rem; }
+.tc-ch-mehr .tc-chev { margin-left: 0; color: inherit; }
+.tc-more .pop-button { min-width: 44px; min-height: 44px; }
+.tc-check { width: 24px; height: 24px; }
+@media (hover: hover) { .tc-world:hover .tc-title { text-decoration: underline; text-underline-offset: 3px; } }
+.tc-hint.leise { background: transparent; color: var(--muted); font-weight: 500; padding: 0; }
+.tc-chapters-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 6px 0 2px; }
+.tc-chapters-kopf .tc-chapters-title { margin: 0; }
+.tc-chapters-kopf .link-button { min-height: 44px; }
+.tc-page.with-bar { padding-bottom: calc(220px + var(--safe-bottom, 0px)); }
+.tc-chapters-hilfe { margin: 2px 0 0; }
+.tc-levels-tools { justify-content: flex-end; }
+/* Kurskarte: alle Knöpfe in einer Zeile (Ausprobieren als Symbol, Freigeben, Hausaufgabe; „…“ nur, wenn es etwas zurückzunehmen gibt) */
+.tc-world-foot .tc-actions { flex-wrap: nowrap; justify-content: flex-start; }
+.tc-world-foot .tc-actions .button { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.tc-world-foot .tc-actions .tc-more { margin-left: auto; }
+
+/* ---- Runde Kritik Kursseiten ---- */
+/* Aktionen: gleich gebaute Knöpfe, nie in eine zweite Zeile, Symbole behalten ihre Größe */
+.tc-actions { flex-wrap: nowrap; gap: 6px; }
+.tc-actions .button { flex: 0 0 auto; white-space: nowrap; min-height: 44px; }
+.tc-actions .button svg { flex: none; }
+.tc-actions .button.icon-only, .tc-try.icon-only, .tc-level-go.icon-only { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+.tc-act { gap: 6px; }
+/* Kursliste: Titel zwei Zeilen hoch, Stand unten: Zahlenzeile, Pille und Knöpfe sitzen in jeder Karte gleich */
+.tc-world .tc-world-body { flex: 1; }
+.tc-world .tc-title { min-height: 2.7em; display: flex; align-items: flex-start; }
+.tc-world .tc-open { align-items: flex-start; min-height: 44px; }
+.tc-world .tc-world-body > .tc-tags { margin-top: auto; padding-top: 6px; }
+.tc-world-foot .tc-actions { flex-wrap: nowrap; justify-content: flex-start; }
+.tc-world-foot .tc-actions .button { flex: 0 0 auto; min-width: 0; }
+.tc-world-foot .tc-actions .button.icon-only { min-width: 44px; }
+.tc-world-head .tc-actions { margin-top: 8px; }
+/* Kurskopf: ein Kopf, keine zweite Pfadzeile */
+.tc-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 0 0 4px -6px; padding: 0 8px; font-weight: 700; }
+/* Kapitelzeile: Titel (umbrechend) links, Aktionen fest rechts, immer eine Zeile */
+.tc-ch-row { flex-wrap: nowrap; align-items: center; gap: 8px; }
+.tc-ch-toggle { flex: 1 1 0; min-width: 0; }
+.tc-ch-row > .tc-actions { margin-left: 0; flex: none; }
+.tc-ch-text .tc-tags { margin-top: 2px; }
+.tc-ch-toggle .tc-chev { margin-left: auto; }
+.tc-ch-toggle:hover { background: var(--surface-2); }
+/* Level-Zeile: Auswahl und Titel, Stand, Abspielen rechts */
+.tc-level { grid-template-columns: minmax(0, 1fr) auto auto; min-height: 48px; }
+.tc-level .tc-try { margin-left: 0; }
+.tc-level-go { align-self: center; }
+/* Lesbarkeit der Hilfszeilen */
+.tc-page .tc-meta, .tc-page .tc-levels-tools .small-print, .tc-chapters-hilfe, .tc-desc { font-size: .9rem; }
+.tc-meta { color: var(--ink-2, var(--muted)); }
+.tc-chapters-hilfe { margin: 2px 0 0; color: var(--ink-2, var(--muted)); }
+.tc-stand, .tc-hw-state { font-size: .8rem; }
+.tc-page .small-print, .due-dialog .small-print { font-size: .9rem; }
+/* Hausaufgabe-Dialog: Titel und Hinweis eingeklappt */
+.tc-hw-mehr { display: flex; flex-direction: column; gap: 10px; }
+.tc-hw-mehr > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 650; }
+.tc-hw-mehr[open] > summary { margin-bottom: 4px; }
+.tc-hw-mehr .vt-row { margin-bottom: 10px; }
+/* Hintergrund hinter den Dialogen deutlicher abgedunkelt */
+.tc-page dialog::backdrop { background: rgba(20, 14, 10, .55); backdrop-filter: blur(2px); }
+/* Fokusring des Kapitelknopfs: weich */
+.tc-ch-toggle:focus-visible { outline: 2px solid color-mix(in srgb, var(--focus) 70%, transparent); outline-offset: -2px; }
+
+@media (max-width: 599px) {
+  .tc-world-img { aspect-ratio: 21 / 9; max-height: 150px; }
+  .tc-world-foot { padding: 8px 10px 10px; }
+  .tc-actions .button { flex: 0 0 auto; }
+  /* Kapitelzeilen: nur Symbole, Titel darf umbrechen */
+  .tc-ch-row { padding: 4px 6px 4px 2px; gap: 4px; }
+  .tc-ch-row .tc-act .tc-act-text { display: none; }
+  .tc-ch-row .tc-act { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+  .tc-ch-toggle { gap: 8px; padding-right: 2px; }
+  .tc-ch-toggle .tc-chev { width: 20px; }
+  /* Kurskopf: Texte der Zweitknöpfe nur als Symbol */
+  .tc-world-head .tc-act:not(.primary) .tc-act-text { display: none; }
+  .tc-world-head .tc-act:not(.primary) { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+  /* Level: Titel links umbrechend, Abspielen fest rechts, Stand darunter */
+  .tc-level { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label go" "tags go"; padding-bottom: 6px; }
+  .tc-level-label { grid-area: label; }
+  .tc-level .tc-tags { grid-area: tags; justify-content: flex-start; padding-left: 46px; }
+  .tc-level-go { grid-area: go; }
+  .tc-level .tc-tags:empty { display: none; }
+  .tc-levels, .tc-ch-desc { padding-left: 12px; }
+}
+/* Kurskarte: Textknöpfe ohne Symbol, damit Ausprobieren, Freigeben, Hausaufgabe und Zurücknehmen in einer Zeile bleiben */
+.tc-world-foot .tc-act:not(.icon-only) > svg { display: none; }
+.tc-world-foot .tc-actions { gap: 6px; }
+.tc-world-foot .tc-actions .button:not(.icon-only) { padding: 0 12px; }
+.tc-hw-mehr > summary { list-style: none; color: var(--accent-strong, var(--accent)); }
+.tc-hw-mehr > summary::-webkit-details-marker { display: none; }
+.tc-hw-mehr > summary::after { content: ""; width: 8px; height: 8px; margin: -4px 0 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s ease; }
+.tc-hw-mehr[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.tc-hw-mehr > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+@media (max-width: 599px) { .tc-world-head .tc-world-img.small { aspect-ratio: 21 / 9; height: auto; max-height: 150px; } }
+
+/* ---- Runde 2 Kritik Kursseiten ---- */
+/* Erklärung und Demo-Hinweis in einer Zeile (bricht erst bei Bedarf um) */
+.tc-intro-zeile { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin: 0 0 12px; }
+.tc-intro-zeile .tc-intro { margin: 0; }
+.tc-intro-zeile .tc-hint.leise { margin: 0; font-size: .9rem; }
+.tc-intro-zeile .tc-hint.leise svg { margin-top: 3px; }
+/* Ausprobieren: beschrifteter Knopf auf dem Kursbild (Kursliste) */
+.tc-world-bild { position: relative; display: block; }
+.tc-world-bild .tc-try-bild { position: absolute; right: 10px; bottom: 10px; z-index: 1; width: auto; padding: 0 14px; gap: 6px; background: var(--surface); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.tc-actions .button.tc-try { width: auto; min-width: 0; padding: 0 14px; }
+/* Level-Zeile: Zeile 52 px, Knopf 44 px mit Luft */
+.tc-level { min-height: 52px; padding-top: 4px; padding-bottom: 4px; }
+.tc-level .tc-level-go { width: auto; min-width: 0; padding: 0 14px; }
+/* Zurücknehmen: Text nur, wo Platz ist (Kurskopf, Handy unter dem Kapitel) */
+.tc-undo-text { display: none; }
+.tc-world-head .tc-actions .tc-undo.icon-only, .tc-ch-act-phone .tc-actions .tc-undo.icon-only { width: auto; min-width: 0; padding: 0 14px; }
+.tc-world-head .tc-undo-text, .tc-ch-act-phone .tc-undo-text { display: inline; }
+/* Kapitelaktionen mit Text über den Leveln nur auf dem Handy */
+.tc-ch-act-phone { display: none; }
+/* Auswahlleiste: gleich gewichtete, gleich aussehende Knöpfe, Leiste nie breiter als nötig */
+.tc-page .as-bar { width: min(760px, calc(100vw - 24px)); }
+.tc-page .as-bar-actions { flex-wrap: nowrap; gap: 8px; }
+.tc-page .as-bar-actions .button { flex: 1 1 0; min-height: 44px; justify-content: center; white-space: nowrap; }
+.tc-page .as-bar-actions .button.primary { flex: 1 1 0; }
+@media (max-width: 860px) {
+  .tc-page .as-bar { width: min(760px, calc(100vw - 24px)); }
+  .tc-page .as-bar-actions { flex: 1 1 100%; }
+}
+@media (max-width: 599px) {
+  .tc-page .as-bar-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .tc-page .as-bar-actions .button.primary { grid-column: 1 / -1; }
+  .tc-page .as-bar-actions .button.primary + .button:last-child { grid-column: 1 / -1; }
+  .tc-page .as-bar-actions .button svg { display: none; }
+  .tc-page .as-bar-actions .button.primary svg { display: inline; }
+  /* Kapitelzeile: keine Symbolknöpfe; die Aktionen stehen mit Text im aufgeklappten Kapitel */
+  .tc-ch-row > .tc-actions { display: none; }
+  .tc-ch-act-phone { display: block; padding: 0 0 8px; }
+  .tc-ch-act-phone .tc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tc-ch-act-phone .tc-act { justify-content: center; }
+  .tc-ch-act-phone .tc-act:not(.tc-undo) > svg { display: none; }
+  .tc-ch-act-phone .tc-act .tc-act-text { display: inline; }
+  .tc-ch-act-phone .tc-actions .tc-undo.icon-only { grid-column: 1 / -1; }
+  /* Kurskopf: Knöpfe im festen Raster mit Text */
+  .tc-world-head .tc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .tc-world-head .tc-actions .button { width: auto; justify-content: center; }
+  .tc-world-head .tc-act:not(.primary) .tc-act-text { display: inline; }
+  .tc-world-head .tc-act:not(.primary) { width: auto; min-width: 0; padding: 0 12px; }
+  .tc-world-head .tc-act:not(.tc-undo):not(.tc-try) > svg { display: none; }
+  .tc-world-head .tc-actions .tc-try { order: 3; grid-column: 1 / -1; }
+  .tc-world-head .tc-actions .tc-undo { order: 4; grid-column: 1 / -1; }
+  /* Level: Ausprobieren bleibt Symbol (mit Hinweistext) */
+  .tc-level .tc-level-go .tc-act-text { display: none; }
+  .tc-level .tc-level-go { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+}
+
+.tc-intro-zeile .tc-intro { max-width: none; }
+/* Kurskopf: „Alle Kurse“ rechts neben dem Titel (keine eigene Zeile über der Karte) */
+.tc-title-zeile { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 16px; width: 100%; }
+.tc-title-zeile .tc-title { flex: 1 1 260px; padding-top: 2px; }
+.tc-title-zeile .tc-back { margin: -8px -8px 0 0; flex: none; }
+.tc-world-head { margin-top: 4px; }
+@media (max-width: 599px) { .tc-title-zeile .tc-back { order: -1; margin: -8px 0 -4px -8px; } }
+.tc-chapters-kopf .link-button { white-space: nowrap; flex: none; }

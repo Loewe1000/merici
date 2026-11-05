@@ -1,0 +1,65 @@
+// Kurse als Aktivität, Kern (packages/kern/server/activity-registry.ts): hängt Kurs-Abgaben, hängende Kinder, Live-Ansicht,
+// Schulzahlen, Lob und Routen in die Kern-Verwaltung ein. Fachunabhängig: Die Kind-Routen (Programmier-Engine bei Nutrotto,
+// im Browser geprüfte Level bei Physik) und das Lob „Kapitel geschafft“ gibt die App an `registerCourseActivity` mit.
+import type { Hono } from "hono";
+import { registerActivity } from "@schule/kern/server/activity-registry.ts";
+import { all, type Db } from "@app/server/db.ts";
+import type { Config } from "@app/server/config.ts";
+import { courseTeacherRoutes } from "./course-teacher.ts";
+import { TASK_BY_ID } from "./course-teacher-catalog.ts";
+import { courseAttempts, courseStuck, solvedLevels } from "./course-teacher-stand.ts";
+
+export interface CourseActivityOptions {
+  /** Routen der Kinder (Pfad + Hono-App), vor den Routen der Lehrkraft eingehängt */
+  kidRoutes?: (deps: { db: Db; config: Config; secret: string }) => { path: string; app: Hono<any> }[];
+  /** Lob „Kapitel geschafft“; ohne Angabe (oder `false`) gibt es keins */
+  praise?: false | ((db: Db, studentId: string, now: Date, done?: ReadonlySet<string>) => unknown | null);
+}
+
+export function registerCourseActivity(options: CourseActivityOptions = {}): void {
+  const praise = options.praise || undefined;
+  registerActivity({
+    id: "kurse",
+    routes: ({ db, config, secret }) => [
+      ...(options.kidRoutes?.({ db, config, secret } as { db: Db; config: Config; secret: string }) ?? []),
+      { path: "/api", app: courseTeacherRoutes({ db, config } as { db: Db; config: Config }) },
+    ],
+    // Kurs-Level (Abgaben) gehören mit in die Liste; die Oberfläche öffnet dafür das Programm des Kindes
+    recent: (db, scope, since, limit) => courseAttempts(db as Db, scope, since, limit).map((row) => ({
+      at: row.at, studentId: row.userId, studentName: row.name, classId: row.classId, className: row.className, kind: "level",
+      title: TASK_BY_ID.get(row.taskId)?.title ?? row.taskId, blockId: null, worksheetId: null, score: row.status === "success" ? 100 : 0, tasks: 1,
+      assignmentId: null, taskId: row.taskId, levelStatus: row.status,
+    })),
+    // Kurs-Abgaben zählen als aktiv
+    activeUsersSql: "SELECT user_id FROM course_attempts WHERE created_at >= ?",
+    days: (db, scope, since) => ({
+      touches: courseAttempts(db as Db, scope, since, 2000).map((row) => ({ userId: row.userId, at: row.at })),
+      solved: solvedLevels(db as Db, scope, since).map((row) => ({ at: row.at })),
+    }),
+    dashboardExtra: (db, scope, now, level) => {
+      const stuck = courseStuck(db as Db, scope, now);
+      if (level === "class") return { courseStuck: stuck.items };
+      return stuck.total > 0 ? { courseStuck: stuck.items, courseStuckTotal: stuck.total } : {};
+    },
+    live: {
+      // ein Entwurf, der gerade gesichert wurde, heißt „übt gerade“ (der Editor sichert beim Arbeiten laufend)
+      working: (db, scope, since) => all<{ user_id: string; task_id: string; updated_at: string }>(
+        db as Db,
+        `${scope.sql} SELECT d.user_id, d.task_id, d.updated_at FROM course_drafts d WHERE d.user_id IN (SELECT user_id FROM st) AND d.updated_at >= ? ORDER BY d.updated_at DESC`,
+        ...scope.params, since,
+      ).flatMap((row) => { const task = TASK_BY_ID.get(row.task_id); return task ? [{ userId: row.user_id, at: row.updated_at, title: `Kurs: ${task.title}` }] : []; }),
+      online: (db, scope, since) => all<{ user_id: string; task_id: string; created_at: string }>(
+        db as Db,
+        `${scope.sql} SELECT a.user_id, a.task_id, a.created_at FROM course_attempts a WHERE a.user_id IN (SELECT user_id FROM st) AND a.created_at >= ? ORDER BY a.created_at DESC`,
+        ...scope.params, since,
+      ).flatMap((row) => { const task = TASK_BY_ID.get(row.task_id); return task ? [{ userId: row.user_id, at: row.created_at, title: `Kurs: ${task.title}` }] : []; }),
+    },
+    // gelöste Level (Schule, ohne Namen; Stand der aktuellen Fassung eines Levels)
+    solvedSince: (db, since) => all<{ task_id: string; version: number; completed_at: string }>(
+      db as Db,
+      "SELECT p.task_id, p.version, p.completed_at FROM course_progress p JOIN users u ON u.id = p.user_id AND u.role = 'student' WHERE p.completed_at IS NOT NULL AND p.completed_at >= ?",
+      since,
+    ).filter((row) => row.version === (TASK_BY_ID.get(row.task_id)?.version ?? 1)).map((row) => row.completed_at),
+    ...(praise ? { praise: (db: unknown, studentId: string, now: Date, done?: ReadonlySet<string>) => praise(db as Db, studentId, now, done) } : {}),
+  });
+}

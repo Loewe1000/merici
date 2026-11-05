@@ -1,0 +1,35 @@
+// Hilfsmittel für Jahrgang 12 (Kapitel 1 bis 3): Stufen mit Naturkonstanten und krummen Zahlen sind „WTR“, alles andere ohne Hilfsmittel.
+// Wird in tools-table.ts eingemischt. Keine Inhalts-Importe.
+import type { ToolEntry } from "@schule/luecken/src/content/tools";
+
+export const PHY12_TOOLS: Record<string, ToolEntry> = {
+  "elfeld-coulomb-rechnen": { 1: "wtr" },
+  "elfeld-coulomb-regression": { 2: "wtr", 3: "wtr" },
+  "elfeld-punktladung-feld": { 1: "wtr", 2: "wtr", 3: "wtr" },
+  "elfeld-spannung-definition": { 2: "wtr" },
+  "elfeld-energiebilanz": { 1: "wtr", 2: "wtr", 3: "wtr" },
+  "elfeld-e-u-d": { 3: "wtr" },
+  "kond-plattenkondensator": { 1: "wtr" },
+  "kond-exponentiell": { 2: "wtr", 3: "wtr" },
+  "kond-rc-abhaengigkeit": { 3: "wtr" },
+  "kond-ladung-flaeche": { 3: "wtr" },
+  "kond-energie": { 1: "wtr", 3: "wtr" },
+  "ladtr-laengsfeld": { 1: "wtr", 2: "wtr", 3: "wtr" },
+  "ladtr-querfeld-bahn": { 3: "wtr" },
+  "ladtr-oszillograf-ablenkung": { 2: "wtr", 3: "wtr" },
+  "magf-leiterkraft": { 3: "wtr" },
+  "magf-lorentz": { 2: "wtr" },
+  "magf-kreisbahn": { 2: "wtr", 3: "wtr" },
+  "magf-teilchen-transfer": { 2: "wtr", 3: "wtr" },
+  "hall-anwenden": { 1: "wtr", 2: "wtr" },
+  "magf-spule-formel": { 2: "wtr", 3: "wtr" },
+  "magf-hallsonde-messreihe": { 2: "wtr", 3: "wtr" },
+  "ladtr-spez-ladung": { 2: "wtr", 3: "wtr" },
+  "ind-fluss": { 2: "wtr", 3: "wtr" },
+  "ind-gesetz-linear": { 2: "wtr", 3: "wtr" },
+  "ind-gesetz-differenziell": { 2: "wtr" },
+  "ind-generator": { 2: "wtr" },
+  "ind-effektivwert": { 1: "wtr", 2: "wtr", 3: "wtr" },
+  "ind-induktivitaet": { 2: "wtr" },
+  "ind-spule-energie": { 1: "wtr" },
+};

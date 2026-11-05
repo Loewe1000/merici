@@ -1,0 +1,37 @@
+/* Block „Kurse“ der Klassen-Übersicht (ClassCoursePanel.tsx) */
+.ccp { display: flex; flex-direction: column; gap: 10px; }
+.ccp-line { margin: 0 0 8px; overflow-wrap: anywhere; }
+.ccp-kids { display: flex; flex-direction: column; gap: 4px; max-width: 520px; }
+.ccp-bar { display: flex; gap: 2px; height: 12px; border-radius: 4px; overflow: hidden; }
+.ccp-bar > b { flex-basis: 0; min-width: 4px; }
+.ccp-bar > b.done { background: var(--lv-high); }
+.ccp-bar > b.started { background: var(--lv-mid); }
+.ccp-bar > b.stuck { background: var(--lv-low); }
+.ccp-bar > b.none { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ccp-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ccp-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.ccp-legend > span b { color: var(--ink); }
+.ccp-legend > span.zero { opacity: .7; }
+.ccp-week { margin: 0; }
+.ccp-sub { margin: 4px 0 2px; font-size: .85rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.ccp-list { list-style: none; margin: 0; padding: 0; }
+.ccp-list li + li { border-top: 1px solid var(--line); }
+.ccp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 4px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ccp-row:hover { background: var(--surface-2); }
+.ccp-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ccp-ico { color: var(--muted); }
+.ccp-row-main { min-width: 0; overflow-wrap: anywhere; }
+.ccp-row small { color: var(--muted); white-space: nowrap; }
+@media (max-width: 520px) { .ccp-row { grid-template-columns: auto minmax(0, 1fr); } .ccp-row small { grid-column: 2; } }
+
+/* Startseite „Zuletzt geübt“: Level-Abgabe statt Notenring (Haken = geschafft, Punkt = Versuch) */
+.dash-lvl { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; color: var(--muted); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.dash-lvl.ok { color: var(--ink); background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* „Hängen gerade“: Zeile ist ein Link; Name, Level, Versuche in drei Zeilen */
+a.ccp-row { text-decoration: none; }
+.ccp-row-main { display: flex; flex-direction: column; gap: 1px; }
+.ccp-where { color: var(--ink); }
+.ccp-row-main small { white-space: normal; }
+.ccp-kids-title { margin: 0 0 2px; font-size: .9rem; color: var(--ink); }
+.ccp-sub-note { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }

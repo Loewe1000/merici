@@ -1,0 +1,35 @@
+// Weiche des Kurs-Pakets (packages/kurse/src/ui/teacher-course): Katalog der Lehrkraft-Seite und Blockansicht.
+// Physik: die Simulations-Kurse aus src/sim/kurse.ts (dieselbe Quelle wie der Server-Katalog, server/course-catalog.app.ts).
+// Gruppe = Jahrgang des Aufgaben-Katalogs („Klasse 12/13“, Kurse in Jahrgang 12 und 13 zusammen); Thema = Name des Kapitels im Aufgaben-Katalog.
+// Kurs = Welt; Beschreibung und Lernziele fehlen mit Absicht (sie sind für Kinder geschrieben, mit Formeln). Bild: Aufnahme der Simulation (public/kurse, scripts/kurs-vorschaubilder.sh); alle Level Pflicht und spielbar, keine Programme.
+import type { ComponentType } from "react";
+import type { TeacherCatalog } from "@schule/kurse/src/ui/teacher-course/tree";
+import { bookGradeOf, gradeLabel } from "@schule/kern/src/shared/grades";
+import { books } from "../content";
+import { KURSE } from "../sim/kurse";
+
+export const teacherCatalog = {
+  async load(): Promise<TeacherCatalog> {
+    const catalog: TeacherCatalog = { groups: [], worlds: [], chapters: [], tasks: [], labelGroups: true };
+    const themaName = (id: string | undefined) => (id ? books.flatMap((book) => book.chapters).find((chapter) => chapter.id === id)?.title : undefined);
+    for (const kurs of KURSE) {
+      if (!kurs.kapitel.length) continue; // „Kommt bald“: noch nichts freizugeben
+      const grade = bookGradeOf(kurs.jahrgang) ?? kurs.jahrgang;
+      const group = `jg${grade}`;
+      if (!catalog.groups.some((item) => item.id === group)) catalog.groups.push({ id: group, label: `Jahrgang ${gradeLabel(grade)}`, grade });
+      catalog.worlds.push({ id: kurs.id, title: kurs.titel, group, thema: themaName(kurs.thema), image: `/kurse/${kurs.id}.webp` });
+      for (const kapitel of kurs.kapitel) {
+        catalog.chapters.push({ id: kapitel.id, title: kapitel.titel, world: kurs.id });
+        for (const level of kapitel.level) catalog.tasks.push({ id: level.id, title: level.titel, chapterId: kapitel.id, course: kurs.id, pflicht: true, playable: true });
+      }
+    }
+    catalog.groups.sort((a, b) => (a.grade ?? 0) - (b.grade ?? 0));
+    return catalog;
+  },
+};
+
+/** Keine Blockansicht: Level werden im Browser geprüft, es gibt keine Programme der Kinder */
+export const BlockPreview: ComponentType<{ workspace?: unknown; program?: unknown }> | null = null;
+
+/** Keine Pflichtfolge: Die Lehrkraft steuert nur über Freigaben; die Oberfläche nennt deshalb weder „Pflicht“ noch die Reihenfolge */
+export const COURSE_SEQUENCE = false;

@@ -1,0 +1,28 @@
+/* Aufgabentexte: Schrift-Einstellung (html[data-textfont]) und Häkchen/Kreuz im Text */
+.rt-mark { vertical-align: -.12em; }
+.rt-mark.ok { color: var(--good); }
+.rt-mark.bad { color: var(--bad); }
+
+/* ---------- Schrift der Aufgabentexte: OpenDyslexic (html[data-textfont="dyslexic"]) ----------
+   OpenDyslexic: SIL Open Font License 1.1 (© Abbie Gonzalez), Latin-Teilmenge aus dem npm-Paket @fontsource/opendyslexic, selbst gehostet
+   (Lizenz: src/assets/fonts/OpenDyslexic-OFL.txt). Die Dateien laden erst, wenn die Schrift benutzt wird (@font-face ist träge).
+   Wirkt im Aufgaben-Player auf den Lesebereich (.player-main: Aufgabentext, Anweisung, Lösungsweg, Rückmeldekarten), nicht auf Kopfzeile,
+   Tastenfeld und Eingabefelder. OpenDyslexic ist breit und hoch: etwas mehr Zeilenhöhe, Umbruch bleibt überall erlaubt. */
+@font-face { font-family: "MM OpenDyslexic"; font-weight: 400; font-style: normal; font-display: swap; src: url("../../assets/fonts/OpenDyslexic-Regular.woff2") format("woff2"); }
+@font-face { font-family: "MM OpenDyslexic"; font-weight: 700; font-style: normal; font-display: swap; src: url("../../assets/fonts/OpenDyslexic-Bold.woff2") format("woff2"); }
+@font-face { font-family: "MM OpenDyslexic"; font-weight: 400; font-style: italic; font-display: swap; src: url("../../assets/fonts/OpenDyslexic-Italic.woff2") format("woff2"); }
+:root[data-textfont="dyslexic"] .player-main { font-family: "MM OpenDyslexic", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+:root[data-textfont="dyslexic"] .player-main .step-instruction { font-size: 1.15rem; line-height: 1.45; text-wrap: wrap; }
+:root[data-textfont="dyslexic"] .player-main .fb-card { line-height: 1.6; }
+
+/* ---------- Schrift der Aufgabentexte: Lexend (html[data-textfont="lexend"]) ----------
+   Lexend: SIL Open Font License 1.1 (© The Lexend Project Authors), Latin-Teilmenge aus dem npm-Paket @fontsource/lexend 5.3.0,
+   selbst gehostet (Lizenz: src/assets/fonts/Lexend-OFL.txt). Kein Kursivschnitt – Kursives zeigt der Browser schräg gestellt.
+   Wirkt wie OpenDyslexic auf den Lesebereich des Aufgaben-Players; Lexend ist nur wenig breiter als die Standardschrift. */
+@font-face { font-family: "MM Lexend"; font-weight: 400; font-style: normal; font-display: swap; src: url("../../assets/fonts/Lexend-Regular.woff2") format("woff2"); }
+@font-face { font-family: "MM Lexend"; font-weight: 700; font-style: normal; font-display: swap; src: url("../../assets/fonts/Lexend-Bold.woff2") format("woff2"); }
+:root[data-textfont="lexend"] .player-main { font-family: "MM Lexend", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+
+:root[data-textfont="dyslexic"] .player-main :is(input, textarea) { font-family: inherit; }
+:root[data-textfont="dyslexic"] .player-main :is(p, h1, h2, button) { line-height: 1.6; }
+:root[data-textfont="lexend"] .player-main :is(p, h1, h2) { line-height: 1.6; }

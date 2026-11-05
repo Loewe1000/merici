@@ -1,0 +1,56 @@
+{
+  "name": "mericimathe",
+  "private": true,
+  "license": "MIT",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,green \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:web": "vite",
+    "dev:server": "tsx watch --env-file-if-exists=.env server/index.ts",
+    "build": "npm run lint:ui && tsc --noEmit && tsc --noEmit -p server && vite build && node ../../packages/kern/scripts/precompress.mjs dist",
+    "lint:ui": "node ../../packages/kern/scripts/check-no-native-select.mjs",
+    "start": "NODE_ENV=production tsx --env-file-if-exists=.env server/index.ts",
+    "test:content": "tsx src/content/selftest.ts",
+    "test:order": "tsx --test src/content/order.test.ts",
+    "test:logic": "tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test ../../packages/luecken/src/logic/*.test.ts",
+    "test:frames": "tsx scripts/frame-play.mts",
+    "test:roundtrip": "tsx ../../packages/luecken/src/roundtrip.selftest.ts",
+    "test:server": "tsx --test server/tests/*.test.ts",
+    "test:kern": "tsx --test ../../packages/kern/server/tests/mit-app/*.test.ts",
+    "test:luecken": "tsx --test ../../packages/luecken/server/tests/mit-app/*.test.ts",
+    "test": "npm run lint:ui && npm run test:content && npm run test:order && npm run test:logic && npm run test:server && npm run test:kern && npm run test:luecken",
+    "check": "npm run lint:ui && tsc --noEmit -p . && tsc --noEmit -p server && npm run test:server && npm run test:kern && npm run test:luecken && npm run test:content && npm run test:order && npm run test:logic && vite build"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.1",
+    "@modelcontextprotocol/sdk": "^1.30.1",
+    "@schule/kern": "*",
+    "@schule/luecken": "*",
+    "hono": "^4.13.8",
+    "lucide-react": "^0.468.0",
+    "mathlive": "0.111.1",
+    "openid-client": "^6.8.8",
+    "qrcode-generator": "^1.5.2",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "temml": "^0.13.5",
+    "tex2typst": "^0.6.2",
+    "three": "0.186.1",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "0.186.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "concurrently": "^10.0.5",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.0",
+    "vite": "^8.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

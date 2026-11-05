@@ -1,0 +1,140 @@
+// Einstieg: npm run dev:server (Entwicklung) bzw. npm start (Produktion, liefert auch dist/ aus).
+
+import { serve } from "@hono/node-server";
+import { config } from "./config.ts";
+import { compactLogs } from "@schule/luecken/server/log-pack.ts";
+import { openDatabase, purgeOldLogs, resolveSecret } from "./db.ts";
+import { purgePausedRounds } from "./paused.ts";
+import { purgeOldAnonymousReports } from "./reports.ts";
+import { seedDemoData } from "./demo.ts";
+import type { DemoLogger, DemoMistakes } from "./demo-logs.ts";
+import { cleanupExpired } from "./sessions.ts";
+import { cleanupMcp } from "@schule/kern/server/mcp/access.ts";
+import { createApp } from "./app.ts";
+import { classComputeOf } from "@schule/kern/server/class-compute.ts";
+import { loadBlockCatalog, loadBuiltinSheets, loadTaskFactory, type BlockCatalog, type TaskFactory } from "./blocks.ts";
+import type { PracticeSheet } from "../src/shared/api-types.ts";
+import { profil } from "@schule/kern/src/shared/profil.ts";
+
+const db = openDatabase(config.databasePath);
+const secret = resolveSecret(db, config.sessionSecret);
+if (!config.sessionSecret) {
+  console.warn("[server] SESSION_SECRET ist nicht gesetzt. Ein zufälliges Geheimnis wurde in der Datenbank abgelegt.");
+}
+
+let catalog: BlockCatalog;
+try {
+  catalog = await loadBlockCatalog();
+} catch (error) {
+  console.error(`[server] Die Inhalte (src/content) konnten nicht geladen werden: ${(error as Error).message}`);
+  process.exit(1);
+}
+let builtinSheets: PracticeSheet[] = [];
+try {
+  builtinSheets = await loadBuiltinSheets();
+} catch (error) {
+  console.warn(`[server] Eingebaute Übungsseiten nicht geladen: ${(error as Error).message}`);
+}
+// Aufgaben erzeugen für Blätter, die der Server zusammenstellt (POST /api/assign) – fehlt es, gehen nur diese Arten nicht.
+let makeTask: TaskFactory | undefined;
+try {
+  makeTask = await loadTaskFactory();
+} catch (error) {
+  console.warn(`[server] Aufgaben-Generatoren nicht geladen: ${(error as Error).message}`);
+}
+{
+  const blocks = [...catalog.values()];
+  const ready = blocks.filter((b) => b.ready).length;
+  console.log(`[server] Katalog: ${blocks.length} Blöcke, davon ${ready} mit Aufgaben (übbar/zuweisbar); ${builtinSheets.length} eingebaute Übungsseite(n).`);
+}
+
+if (config.demoMode) {
+  let makeLog: DemoLogger | undefined;
+  let makeMistakes: DemoMistakes | undefined;
+  try {
+    const demoLogs = await import("./demo-logs.ts");
+    makeLog = demoLogs.createDemoLogger();
+    makeMistakes = demoLogs.createDemoMistakes();
+  } catch (error) {
+    console.warn(`[demo] Demo-Protokolle nicht verfügbar: ${(error as Error).message}`);
+  }
+  let seeded: ReturnType<typeof seedDemoData> = false;
+  try {
+    seeded = seedDemoData(db, catalog, makeLog, builtinSheets, makeMistakes);
+  } catch (error) {
+    // z. B. ein Generator wirft gerade – dann ohne Protokolle
+    console.warn(`[demo] Demo-Protokolle fehlgeschlagen (${(error as Error).message}). Demo-Daten ohne Protokolle.`);
+    seeded = seedDemoData(db, catalog, undefined, builtinSheets);
+  }
+  if (seeded) console.log(`[demo] Beispieldaten ${seeded === "reseeded" ? "neu erzeugt" : "angelegt"}: Klasse 5a mit Frau Demo und zehn Schüler:innen.`);
+}
+
+function housekeeping() {
+  // Statistiken für den Abfrageplaner aktuell halten (stündlich; analysiert nur, was sich stark verändert hat)
+  try { db.exec("PRAGMA optimize"); } catch (error) { console.warn("[server] PRAGMA optimize fehlgeschlagen:", (error as Error).message); }
+  cleanupExpired(db);
+  cleanupMcp(db);
+  // pausierte Runden verfallen nach 14 Tagen
+  purgePausedRounds(db);
+  // erledigte Meldungen ohne Anmeldung nach 90 Tagen
+  purgeOldAnonymousReports(db);
+  // ATTEMPT_LOG_DAYS=0: keine Protokolle speichern → auch vorhandene löschen
+  const purged = purgeOldLogs(db, config.attemptLogDays);
+  if (purged) console.log(`[server] ${purged} Lösungsprotokoll(e) älter als ${config.attemptLogDays} Tage gelöscht.`);
+}
+housekeeping();
+const cleanupTimer = setInterval(housekeeping, 60 * 60 * 1000);
+cleanupTimer.unref();
+// Lösungsprotokolle älter als 120 Tage verdichten (gzip, luecken/server/log-pack.ts): gedrosselt in Portionen (20 ms Rechenzeit,
+// dann 250 ms Pause), nach dem Start und danach alle 6 Stunden; die Ansichten lesen sie unverändert weiter
+const compactOldLogs = () => {
+  let more = false;
+  try { more = compactLogs(db, { budgetMs: 20 }); } catch (error) { console.error("[protokolle] Verdichten fehlgeschlagen:", error); }
+  setTimeout(compactOldLogs, more ? 250 : 6 * 60 * 60 * 1000).unref();
+};
+setTimeout(compactOldLogs, 60_000).unref();
+
+const app = createApp({ db, config, secret, catalog, builtinSheets, makeTask });
+// nach dem Start: Klassen mit Runden der letzten Tage im Hintergrund vorrechnen (gedrosselt; nur mit Worker)
+classComputeOf(db)?.warmStart();
+
+const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
+  console.log(`[server] ${profil.name}-Server läuft auf http://localhost:${info.port} (${config.isProduction ? "Produktion" : "Entwicklung"})`);
+  console.log(`[server] Datenbank: ${config.databasePath}`);
+  console.log(`[server] Öffentliche Adresse (PUBLIC_URL): ${config.publicUrl}`);
+  if (config.sso.enabled) {
+    console.log(`[sso] IServ-SSO aktiv. Issuer: ${config.sso.issuer}, Client-ID: ${config.sso.clientId ? config.sso.clientId.slice(0, 4) + "…" : "fehlt"} (gekürzt)`);
+    console.log(`[sso] Im IServ-Client als Redirect-URI eintragen: ${config.sso.redirectUri}`);
+    console.log(`[sso] Scopes: ${config.sso.scopes}${config.sso.pkce ? " (mit PKCE)" : " (ohne PKCE)"}`);
+  } else {
+    console.log("[sso] IServ-SSO nicht aktiv (ISERV_URL, OIDC_CLIENT_ID und OIDC_CLIENT_SECRET setzen).");
+    console.log(`[sso] Redirect-URI wäre: ${config.sso.redirectUri}`);
+  }
+  console.log(`[demo] Demo-Anmeldung ${config.demoMode ? "AN" : "aus"}.`);
+  console.log(`[mcp] MCP-Server ${config.mcpEnabled ? `AN: ${config.publicUrl}/mcp (nur mit Rolle „MCP“ und Schlüssel)` : "aus (MCP_ENABLED=true zum Einschalten)"}.`);
+  if (config.isProduction && !config.cookieSecure) {
+    console.warn("[server] Achtung: Cookies ohne Secure-Flag. In Produktion bitte HTTPS verwenden (PUBLIC_URL=https://…).");
+  }
+  if (config.isProduction && config.demoMode && config.sso.enabled) {
+    console.warn("[demo] Achtung: Demo-Anmeldung ist neben IServ-SSO aktiv. Jede:r kann sich als Demo-Lehrkraft anmelden.");
+  }
+});
+
+server.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code === "EADDRINUSE") {
+    console.error(`[server] Port ${config.port} ist schon belegt. Läuft ${profil.name} bereits in einem anderen Terminal?`);
+    console.error(`[server] Anderen Prozess beenden (lsof -i :${config.port}) oder einen anderen Port wählen: PORT=8788 npm run dev`);
+  } else {
+    console.error("[server] Server konnte nicht starten:", error.message);
+  }
+  db.close();
+  process.exit(1);
+});
+
+function shutdown() {
+  server.close();
+  db.close();
+  process.exit(0);
+}
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

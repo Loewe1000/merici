@@ -1,0 +1,131 @@
+/* Lernspiele (SpielBereich, NimBrett, SchiffeBrett); Farben aus den Variablen der App */
+.spiel-bereich { display: flex; flex-direction: column; gap: 18px; margin-top: 8px; }
+.spiel-wahl { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.spiel-wahl legend { font-weight: 700; margin-bottom: 8px; }
+.spiel-karte { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; }
+.spiel-karte input { position: absolute; opacity: 0; pointer-events: none; }
+.spiel-karte.gewaehlt { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.spiel-karte span { color: var(--muted); font-size: .92rem; }
+.spiel-karte:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.spiel-sterne { color: var(--star); margin-left: 8px; letter-spacing: 1px; }
+.spiel-modi { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.spiel-modus { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.spiel-modus h2 { margin: 0; font-size: 1.15rem; }
+.spiel-stufen { display: flex; flex-wrap: wrap; gap: 8px; }
+.spiel-offen { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.spiel-offen li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
+.spiel-code { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spiel-code input { width: 5.5em; font-size: 1.2rem; letter-spacing: .2em; padding: 6px 8px; margin-left: 6px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.spiel-warten { align-items: center; text-align: center; padding: 24px 16px; }
+.spiel-code-gross { font-size: 3rem; font-weight: 800; letter-spacing: .25em; margin: 0; color: var(--accent-strong); }
+.spiel-kopf { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; }
+.spiel-status { font-size: 1.08rem; font-weight: 600; margin: 0; min-height: 1.5em; }
+.spiel-status.gut { color: var(--good-strong); }
+.spiel-status.schlecht { color: var(--muted); }
+.spiel-meldung { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--hint-soft); border: 1px solid var(--hint-line); color: var(--ink); }
+.spiel-ende { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); }
+.spiel-ende p { margin: 0; }
+.spiel-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Nim */
+.spiel-zahlenstrahl { overflow-x: auto; }
+.spiel-zahlenstrahl svg { width: 100%; min-width: 560px; height: auto; display: block; touch-action: manipulation; }
+.spiel-zahlenstrahl .strahl { stroke: var(--ink); stroke-width: 2; }
+.spiel-zahlenstrahl .strich { stroke: var(--ink); stroke-width: 1.5; }
+.spiel-zahlenstrahl .ziel-strich { stroke: var(--accent-strong); stroke-width: 3; }
+.spiel-zahlenstrahl .zahl { font-size: 15px; fill: var(--ink); }
+.spiel-zahlenstrahl .zahl.ziel { font-weight: 800; fill: var(--accent-strong); }
+.spiel-zahlenstrahl .ziel-fahne { font-size: 13px; font-weight: 700; fill: var(--accent-strong); }
+.spiel-zahlenstrahl .treffer { fill: transparent; }
+.spiel-zahlenstrahl .stelle.frei { cursor: pointer; }
+.spiel-zahlenstrahl .stelle.frei:hover .treffer { fill: var(--accent-soft); }
+.spiel-zahlenstrahl .figur { transition: transform .35s ease; }
+.spiel-zahlenstrahl .figur circle, .spiel-zahlenstrahl .figur path { fill: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .spiel-zahlenstrahl .figur { transition: none; } }
+.spiel-verlauf { margin: 0; padding-left: 1.6em; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.spiel-verlauf li span { display: inline-block; min-width: 5.5em; color: var(--muted); }
+.spiel-verlauf li.ich span { color: var(--accent-strong); font-weight: 600; }
+
+/* Schiffe: Meer als Wasserfläche, eigene Flotte blau, Gegner rot */
+.spiel-schiffe { --meer-wasser: color-mix(in srgb, #3d95dc 17%, var(--surface)); --meer-linie: color-mix(in srgb, #3d95dc 36%, var(--surface)); --meer-blau: #2f6fb3; --meer-rot: #c23b3b; display: flex; flex-direction: column; gap: 12px; }
+.schiffe-banner { padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.schiffe-banner.dran { border-color: var(--accent); background: var(--accent-soft); }
+.schiffe-banner.achtung { border-color: var(--hint-line); background: var(--hint-soft); }
+.schiffe-banner.gut { border-color: var(--good-strong); background: color-mix(in srgb, var(--good-strong) 12%, var(--surface)); }
+.spiel-meere { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; align-items: start; max-width: 940px; }
+.spiel-spalte { display: flex; flex-direction: column; gap: 12px; }
+.spiel-meer { margin: 0; width: 100%; max-width: 460px; padding: 10px 10px 6px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 6px 18px rgb(0 0 0 / .05); }
+.spiel-meer.meer-blau { border-top: 4px solid var(--meer-blau); }
+.spiel-meer.meer-rot { border-top: 4px solid var(--meer-rot); }
+.spiel-meer.suchen { border-color: var(--hint-line); box-shadow: 0 0 0 3px var(--hint-soft); }
+.spiel-meer figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; margin: 0 4px 6px; }
+.flotten-leiste { display: inline-flex; align-items: center; gap: 6px; font-size: 1.05rem; }
+.flotten-leiste img { height: auto; display: block; transition: filter .3s, opacity .3s; }
+.flotten-leiste img.weg { filter: grayscale(1); opacity: .35; }
+.spiel-meer svg { width: 100%; height: auto; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.spiel-meer.bearbeiten svg { touch-action: none; }
+.spiel-meer .wasser { fill: var(--meer-wasser); }
+.spiel-meer .gitter { stroke: var(--meer-linie); stroke-width: 1; }
+.spiel-meer .gitterpunkt { fill: var(--meer-linie); }
+.spiel-meer .achse { stroke: var(--ink); stroke-width: 1.8; }
+.spiel-meer .achsen-pfeil { fill: var(--ink); }
+.spiel-meer .achsen-name { font-size: 14px; font-style: italic; font-weight: 700; fill: var(--ink); }
+.spiel-meer .achsen-zahl text { font-size: 11px; fill: var(--muted); paint-order: stroke; stroke: var(--meer-wasser); stroke-width: 3px; }
+.spiel-meer .schiff image { filter: drop-shadow(0 2px 2px rgb(0 0 0 / .25)); }
+.spiel-meer.bearbeiten .schiff { cursor: grab; }
+.spiel-meer .schiff.versenkt image { filter: saturate(.45) brightness(.7); opacity: .85; }
+.spiel-meer .schiff-rahmen { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 6 4; }
+.spiel-meer .schiff.konflikt .schiff-rahmen { stroke: var(--bad); stroke-dasharray: none; }
+.spiel-meer .treffer .glut { fill: #f59e0b; opacity: .9; }
+.spiel-meer .treffer .kern { fill: #dc2626; }
+.spiel-meer .treffer.versenkt .glut { fill: #57534e; }
+.spiel-meer .treffer.versenkt .kern { fill: #1c1917; }
+.spiel-meer .daneben circle { fill: none; stroke: var(--muted); stroke-width: 1.6; opacity: .8; }
+.spiel-meer .daneben .tropfen { fill: var(--muted); stroke: none; }
+.spiel-meer .zuletzt { fill: none; stroke: var(--ink); stroke-width: 2; opacity: 0; animation: schuss-puls 1.2s ease-out 2; }
+@keyframes schuss-puls { 0% { opacity: .9; r: 6; } 100% { opacity: 0; r: 18; } }
+@media (prefers-reduced-motion: reduce) { .spiel-meer .zuletzt { animation: none; opacity: .6; } }
+.spiel-meer .markiert { fill: none; stroke: var(--hint); stroke-width: 3; stroke-dasharray: 4 3; }
+.spiel-meer .tippfeld { fill: transparent; cursor: pointer; }
+@media (hover: hover) { .spiel-meer .tippfeld:hover { stroke: var(--accent); stroke-width: 2; } }
+.spiel-schuss { margin: 0; color: var(--muted); padding-left: 4px; }
+.spiel-schuss.treffer strong { color: var(--bad); }
+.spiel-kopfzeilen { min-height: 4.6em; display: flex; flex-direction: column; gap: 4px; }
+.spiel-zielen { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.spiel-zielen.aus { opacity: .55; }
+.spiel-koord { display: flex; align-items: center; gap: 6px; font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.koord-feld { min-width: 2.4em; padding: 4px 8px; font: inherit; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--meer-wasser); color: var(--ink); }
+.koord-feld.aktiv { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--surface); }
+.spiel-tasten { display: flex; flex-wrap: wrap; gap: 6px; }
+.spiel-tasten .button { min-width: 48px; min-height: 48px; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.spiel-tasten .button.sonder { background: var(--accent-soft); }
+.spiel-zielen .schiessen { min-width: 9em; min-height: 48px; font-size: 1.15rem; }
+/* Aufstellen */
+.aufstellen-schritte { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.aufstellen-steuer { display: grid; grid-template-columns: repeat(3, auto); grid-template-areas: ". o ." "l d r" ". u ."; gap: 6px; justify-content: start; }
+.aufstellen-steuer .button { min-width: 48px; min-height: 44px; }
+.aufstellen-steuer .button:nth-child(1) { grid-area: o; }
+.aufstellen-steuer .button:nth-child(2) { grid-area: l; }
+.aufstellen-steuer .button:nth-child(3) { grid-area: d; }
+.aufstellen-steuer .button:nth-child(4) { grid-area: r; }
+.aufstellen-steuer .button:nth-child(5) { grid-area: u; }
+.aufstellen-pruefung { margin: 0; padding: 8px 12px; border-radius: 10px; font-weight: 600; }
+.aufstellen-pruefung.ok { background: color-mix(in srgb, var(--good-strong) 12%, var(--surface)); color: var(--good-strong); }
+.aufstellen-pruefung.fehler { background: var(--hint-soft); border: 1px solid var(--hint-line); }
+/* schmal (eine Spalte): beim Suchen steht das eigene Meer oben, Meldungen darunter verschieben es nicht */
+@media (max-width: 700px) { .spiel-meere.suchen-modus > .spiel-meer { order: -1; } }
+/* Vorschau auf Karten */
+.spiel-vorschau { --meer-wasser: color-mix(in srgb, #3d95dc 17%, var(--surface)); --meer-linie: color-mix(in srgb, #3d95dc 36%, var(--surface)); display: block; width: 100%; height: 150px; }
+.spiel-vorschau .wasser { fill: var(--meer-wasser); }
+.spiel-vorschau .gitter { stroke: var(--meer-linie); stroke-width: 1; }
+.spiel-vorschau .achse { stroke: var(--ink); stroke-width: 1.6; }
+.spiel-vorschau image { filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .25)); }
+.spiel-vorschau .v-treffer { fill: #f59e0b; }
+.spiel-vorschau .v-kern { fill: #dc2626; }
+.spiel-vorschau .v-daneben { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.spiel-vorschau .ziel { stroke: var(--accent-strong); stroke-width: 3; }
+.spiel-vorschau .zahl { font-size: 13px; fill: var(--ink); }
+.spiel-vorschau .zahl.ziel, .spiel-vorschau .fahne { font-weight: 800; fill: var(--accent-strong); stroke: none; font-size: 13px; }
+.spiel-vorschau .figur { fill: var(--accent); }
+.spiel-vorschau .sprung { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
+.bc-card .spiel-vorschau { background: var(--surface-2); border-radius: 14px; padding: 8px; box-sizing: border-box; }

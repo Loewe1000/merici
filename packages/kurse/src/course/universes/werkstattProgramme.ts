@@ -1,0 +1,80 @@
+import { py } from "./programmText.ts";
+
+/** Starter und Musterlösungen der Programm-Aufgaben in der Werkstatt. */
+export const WERKSTATT_PROGRAMME = {
+  "hx2-programm-hex": {
+    starter: py("zahl = target_value()"),
+    loesung: py(
+      "zahl = target_value()",
+      'ziffern = "0123456789ABCDEF"',
+      "links = (zahl - zahl % 16) / 16",
+      "rechts = zahl % 16",
+      "gib_aus(text_part(ziffern, links, links + 1) + text_part(ziffern, rechts, rechts + 1))",
+    ),
+  },
+  "ck1-programm-codebuch": {
+    starter: py(
+      "klar_abc = klar_buchstaben()",
+      "code_abc = code_buchstaben()",
+      "codetext = code()",
+      'wort = ""',
+      "# Gehe jedes Zeichen von codetext durch",
+      "# Suche es in code_abc und merke dir die Stelle k",
+      "# Hänge den Buchstaben aus klar_abc an Stelle k an wort an",
+      "gib_aus(wort)",
+    ),
+    loesung: py(
+      "klar_abc = klar_buchstaben()",
+      "code_abc = code_buchstaben()",
+      "codetext = code()",
+      'wort = ""',
+      "for i in range(length(codetext)):",
+      "    # Das Code-Zeichen an Stelle i",
+      "    zeichen = text_part(codetext, i, i + 1)",
+      "    # Suche es im Code-Alphabet: k ist seine Stelle",
+      "    for k in range(length(code_abc)):",
+      "        if text_part(code_abc, k, k + 1) == zeichen:",
+      "            # An Stelle k im Klar-Alphabet steht der Klartext-Buchstabe",
+      "            wort = wort + text_part(klar_abc, k, k + 1)",
+      "gib_aus(wort)",
+    ),
+  },
+  "ck2-programm-verdoppeln": {
+    starter: py("codetext = code()", 'ergebnis = ""', "# Gehe jede Ziffer von codetext durch und halbiere sie", "gib_aus(ergebnis)"),
+    loesung: py(
+      "codetext = code()",
+      'ziffern = "0123456789"',
+      'ergebnis = ""',
+      "for i in range(length(codetext)):",
+      "    # Die Code-Ziffer an Stelle i als Zahl",
+      "    ziffer = number(text_part(codetext, i, i + 1))",
+      "    halb = ziffer / 2",
+      "    # Eine Zahl kann man nicht an einen Text hängen. Hole die Ziffer als Zeichen aus dem Text",
+      "    ergebnis = ergebnis + text_part(ziffern, halb, halb + 1)",
+      "gib_aus(ergebnis)",
+    ),
+  },
+  "ck2-programm-alphabetnummer": {
+    starter: py(
+      "klar_abc = klar_buchstaben()",
+      "codetext = code()",
+      'wort = ""',
+      "# Der Code besteht aus Päckchen mit zwei Ziffern",
+      "# Hole das Päckchen i mit text_part und mache eine Zahl n daraus",
+      "# Der Buchstabe mit Nummer n steht im Klar-Alphabet an Stelle n - 1",
+      "gib_aus(wort)",
+    ),
+    loesung: py(
+      "klar_abc = klar_buchstaben()",
+      "codetext = code()",
+      'wort = ""',
+      "for i in range(length(codetext) / 2):",
+      "    # Das Päckchen mit zwei Ziffern",
+      "    paeckchen = text_part(codetext, 2 * i, 2 * i + 2)",
+      "    n = number(paeckchen)",
+      "    # Der Buchstabe mit Nummer n steht an Stelle n - 1",
+      "    wort = wort + text_part(klar_abc, n - 1, n)",
+      "gib_aus(wort)",
+    ),
+  },
+} as const;

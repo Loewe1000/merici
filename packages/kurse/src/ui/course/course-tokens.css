@@ -1,0 +1,14 @@
+/* Kurse: Zusatz-Tokens der Nutrotto-Oberfläche, die styles.css nicht kennt (Farben stehen schon dort).
+   Die Kurs-Ansicht (Level, Editoren, Welt) benutzt sie über die Bausteine in ds/. */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-dialog: 22px; --radius-pill: 999px;
+  --shadow-pop: 0 12px 40px rgba(20, 30, 60, .18);
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  --page-max-narrow: 760px;
+  --fs-xs: .8125rem; --fs-sm: .875rem; --fs-md: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; --fs-hero: 2.25rem;
+  --fw: 400; --fw-semi: 600; --fw-bold: 700; --lh: 1.45; --lh-tight: 1.2;
+  --scrim: rgba(15, 25, 50, .45);
+}
+:root[data-theme="dark"] { --shadow-pop: 0 12px 40px rgba(0, 0, 0, .5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --shadow-pop: 0 12px 40px rgba(0, 0, 0, .5); } }

@@ -1,0 +1,108 @@
+/* Farbthema von angelektron (Palette, Dunkelmodus, Logo-Form): gehört zum App-Profil. Eingebunden von styles.css. */
+:root {
+  --bg: #f8f5f2;
+  --surface: #ffffff;
+  --surface-2: #f2ece6;
+  --ink: #2d211c;
+  --muted: #6f5f57;
+  --line: #e6dcd4;
+  --line-strong: #cdbfb4;
+  --brand: #d2691e;
+  --accent: #b8541a;
+  --accent-strong: #8f3f12;
+  --accent-soft: #fbe9e1;
+  --on-accent: #ffffff;
+  /* gemeisterte Stufe im Lernstand: leicht Sand · mittel Grün · schwer Dunkelgrün */
+  /* Lernstand: Stufen-Punkte (unter 50 % · 50–79 % · ab 80 %/gemeistert) – deutlich verschieden hell */
+  --lv-low: #d85a30; --lv-mid: #e2b448; --lv-high: #1f8a5b; --lv-ring: #9aa8a3;
+  --good: #1f8a5b;
+  --good-soft: #e3f5eb;
+  --good-strong: #17683f;
+  --bad: #c62828;
+  --bad-soft: #fdeceb;
+  --on-bad: #ffffff;
+  /* zweite Akzentfarbe: Koralle (sparsam: Nummern, Fortschritt, gemeistert, mittel/schwer) */
+  --accent-2: #4a6680;
+  --accent-2-strong: #344b60;
+  --accent-2-soft: #e6ecf2;
+  --hint: #8a5a00;
+  --hint-soft: #fff6dc;
+  --hint-line: #efd48a;
+  --star: #f0b400;
+  --chart: #6a8fb5;
+  --focus: #8f3f12;
+  /* Stufenwahl: Farbe der leichten Stufe */
+  --lv1: var(--accent-2); --lv1-strong: var(--accent-2-strong); --lv1-soft: var(--accent-2-soft);
+  --logo-radius: 22%;
+  --logo-bg: linear-gradient(135deg, #e8762e, #b2401c);
+  --logo-radius-large: 22%;
+  --shadow-rgb: 45, 33, 28;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1a1411;
+    --surface: #241c18;
+    --surface-2: #2e241f;
+    --ink: #f1e9e4;
+    --muted: #b9a79d;
+    --line: #3a2e28;
+    --line-strong: #5a4a41;
+    --brand: #e07a3a;
+    --accent: #f0904f;
+    --accent-strong: #f7b88c;
+    --accent-soft: #3d2414;
+    --on-accent: #2a1307;
+    --lv-low: #f0997b; --lv-mid: #b98f2c; --lv-high: #6fdca4; --lv-ring: #6b7b76;
+    --good: #52cc8f;
+    --good-soft: #143424;
+    --good-strong: #6fdca4;
+    --bad: #ff8a80;
+    --bad-soft: #3d1614;
+    --on-bad: #2a0d0b;
+    --accent-2: #9db8d4;
+    --accent-2-strong: #c8d9ea;
+    --accent-2-soft: #1f2a35;
+    --hint: #f2cb63;
+    --hint-soft: #30280f;
+    --hint-line: #6b5518;
+    --star: #f5c400;
+    --chart: #7fa3cc;
+    --focus: #f7b88c;
+    --shadow: none;
+  }
+}
+/* manueller Dunkelmodus (data-theme an <html>): dieselben Werte wie oben */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a1411;
+  --surface: #241c18;
+  --surface-2: #2e241f;
+  --ink: #f1e9e4;
+  --muted: #b9a79d;
+  --line: #3a2e28;
+  --line-strong: #5a4a41;
+  --brand: #e07a3a;
+  --accent: #f0904f;
+  --accent-strong: #f7b88c;
+  --accent-soft: #3d2414;
+  --on-accent: #2a1307;
+  --lv-low: #f0997b; --lv-mid: #b98f2c; --lv-high: #6fdca4; --lv-ring: #6b7b76;
+  --good: #52cc8f;
+  --good-soft: #143424;
+  --good-strong: #6fdca4;
+  --bad: #ff8a80;
+  --bad-soft: #3d1614;
+  --on-bad: #2a0d0b;
+  --accent-2: #9db8d4;
+  --accent-2-strong: #c8d9ea;
+  --accent-2-soft: #1f2a35;
+  --hint: #f2cb63;
+  --hint-soft: #30280f;
+  --hint-line: #6b5518;
+  --star: #f5c400;
+  --chart: #7fa3cc;
+  --focus: #f7b88c;
+  --shadow: none;
+}

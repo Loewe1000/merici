@@ -1,0 +1,7 @@
+/* Karten mit „Üben“-Knopf (Buchseite): Knöpfe rechts, auf dem Handy volle Breite */
+.kid-card-go { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+@media (max-width: 599px) {
+  .kid-card-go { margin-left: 0; width: 100%; }
+  .kid-card-go > a.button { flex: 1 1 auto; }
+}
+.vt-examples-row .muted { font-weight: 400; }

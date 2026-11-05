@@ -1,0 +1,54 @@
+# Drittanbieter-Hinweise / Third-party notices
+
+Merici bringt alle Schriften lokal mit und lädt zur Laufzeit nichts von fremden Servern nach. Dieses Dokument nennt die
+mitgelieferten Schriften und die wichtigsten Bibliotheken mit ihren Lizenzen. Die vollständige Liste aller Pakete steht in
+`package-lock.json`; die Lizenztexte liegen in den jeweiligen Paketen unter `node_modules/`.
+
+**English:** Merici ships all fonts locally. The tables below list the bundled fonts and the main libraries with their licenses.
+
+## Schriften
+
+| Schrift | Verwendung | Lizenz | Ort |
+|---|---|---|---|
+| [Lexend](https://www.lexend.com/) | Oberfläche (Standardschrift) | SIL Open Font License 1.1 | `apps/*/src/assets/fonts/Lexend-*.woff2` |
+| [OpenDyslexic](https://opendyslexic.org/) | wählbare Lesehilfe | SIL Open Font License 1.1 | `apps/*/src/assets/fonts/OpenDyslexic-*.woff2` |
+| [STIX Two Math](https://github.com/stipub/stixfonts) | Formelsatz (Mathe, Physik) | SIL Open Font License 1.1 | `apps/merici`, `apps/angelektron`: `src/assets/fonts/STIXTwoMath-Regular.woff2` |
+| [Fira Math](https://github.com/firamath/firamath) | Formelsatz (Alternative) | SIL Open Font License 1.1 | `apps/merici`, `apps/angelektron`: `src/assets/fonts/FiraMath-Regular.woff2` |
+| [Source Sans 3](https://github.com/adobe-fonts/source-sans) | PDF-Ausgabe (Typst) | SIL Open Font License 1.1 | `apps/*/server/typst/fonts/SourceSans3-VariableFont_wght.ttf` |
+| [New Computer Modern Sans Math](https://ctan.org/pkg/newcomputermodern) | Formelsatz (Alternative) | GUST Font License (LPPL-nah) | `apps/merici`, `apps/angelektron`: `src/assets/fonts/NewCMSansMath-Regular.woff2` |
+
+Die SIL Open Font License 1.1 erlaubt die freie Nutzung, Weitergabe und Einbettung der Schriften, solange die Schriften
+nicht für sich allein verkauft werden und die Lizenz mitgeliefert wird: <https://openfontlicense.org>.
+Die GUST Font License entspricht im Kern der LaTeX Project Public License: <https://www.gust.org.pl/projects/e-foundry/licenses>.
+Die Schriften stehen NICHT unter der MIT-Lizenz oder CC BY-SA 4.0 dieses Projekts.
+
+## Programme
+
+| Programm | Verwendung | Lizenz |
+|---|---|---|
+| [Typst](https://typst.app/) | PDF-Ausgabe (Gesprächsbögen, Klassenberichte; im Docker-Image eingebunden, nicht im Repository) | Apache-2.0 |
+| [Node.js](https://nodejs.org/) | Laufzeit des Servers (SQLite über `node:sqlite`) | MIT |
+
+## Wichtigste npm-Bibliotheken
+
+| Paket | Lizenz | Verwendung |
+|---|---|---|
+| react, react-dom | MIT | Oberfläche |
+| hono, @hono/node-server | MIT | Server und API |
+| openid-client | MIT | Anmeldung über OpenID Connect |
+| @modelcontextprotocol/sdk | MIT | MCP-Zugang für KI-Werkzeuge (optional) |
+| zod | MIT | Prüfung von Daten |
+| lucide-react | ISC | Symbole |
+| mathlive | MIT | Eingabe von Formeln |
+| temml | MIT | Darstellung von Formeln (MathML) |
+| tex2typst | Apache-2.0 | Umwandlung von Formeln für die PDF-Ausgabe |
+| three | MIT | 3D-Darstellungen (Körper, Simulationen) |
+| qrcode-generator | MIT | QR-Codes für Links |
+| blockly, @blockly/keyboard-navigation | Apache-2.0 | Blockprogrammierung (Nutrotto) |
+| @codemirror/* , @lezer/highlight | MIT | Code-Editor (Nutrotto) |
+| acorn | MIT | Analyse von JavaScript (Nutrotto) |
+| vite, @vitejs/plugin-react | MIT | Entwicklung und Build |
+| typescript | Apache-2.0 | Typprüfung |
+| tsx, concurrently | MIT | Entwicklungswerkzeuge |
+
+Sollte ein Eintrag fehlen oder falsch sein, bitte als Issue melden.

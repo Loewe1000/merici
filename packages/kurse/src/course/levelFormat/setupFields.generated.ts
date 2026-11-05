@@ -1,0 +1,752 @@
+// ERZEUGT von scripts/gen-level-schema.ts (npm run levels:schema), nicht von Hand ändern.
+// Die Felder des `setup` je Welt, aus den Setup-Interfaces der Welten.
+export interface SetupFeld {
+  pflicht: boolean;
+  /** Grundform des Werts; null bei gemischten Typen */
+  form: "array" | "string" | "number" | "boolean" | "object" | null;
+  /** Typ aus dem Quelltext */
+  typ: string;
+  /** Erlaubte Werte, wenn der Typ eine Auswahl fester Texte ist */
+  werte?: string[];
+  /** Beschreibung aus dem Quelltext (Kommentar am Feld) */
+  doku: string;
+}
+export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
+  "lager": {
+    "answer": {
+      "pflicht": false,
+      "form": "string",
+      "werte": [
+        "max",
+        "position",
+        "found",
+        "moves",
+        "brackets",
+        "inorder",
+        "preorder",
+        "prepost",
+        "height",
+        "tree",
+        "trace",
+        "inventory",
+        "report",
+        "count",
+        "minpos",
+        "contains",
+        "linearLooks",
+        "sortedFlag",
+        "binarySteps",
+        "lowerBound",
+        "lastPosition",
+        "firstPosition",
+        "bubbleEnds",
+        "pairs",
+        "inversions",
+        "swapCompare",
+        "popOrder",
+        "stackMax",
+        "sum",
+        "hanoiMoves",
+        "hanoiLog",
+        "rootInfo",
+        "treeMin",
+        "towerHeight",
+        "leaves",
+        "visited",
+        "armValue",
+        "pairReverse",
+        "reverseRow",
+        "gaps",
+        "firstGap"
+      ],
+      "typ": "LagerAnswer",
+      "doku": "The program must write the expected values of this property."
+    },
+    "arm": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": ""
+    },
+    "armEnd": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "The arm must end over this slot."
+    },
+    "auxSlots": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Number of slots of the second row behind the shelf."
+    },
+    "belt": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "LagerBelt",
+      "doku": ""
+    },
+    "countLooks": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Show the look counter even without a limit."
+    },
+    "crates": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "number[]",
+      "doku": ""
+    },
+    "emptyHand": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "The arm must not hold a crate at the end (default true)."
+    },
+    "expectOutput": {
+      "pflicht": false,
+      "form": "string",
+      "werte": [
+        "max"
+      ],
+      "typ": "\"max\"",
+      "doku": "The program must write this property of the row."
+    },
+    "inputs": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": "read() values of the round."
+    },
+    "maxHandling": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Upper bound for grab/drop/swap operations."
+    },
+    "maxLast": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "The largest crate must stand in the last occupied slot."
+    },
+    "maxLooks": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "At most this many different looks."
+    },
+    "maxTravel": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "At most this many arm moves."
+    },
+    "noBiggerOnSmaller": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Hanoi rule: a crate may not be put on a smaller one."
+    },
+    "random": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ min: number; max: number; values: [number, number]; empty?: number | undefined; kind?: LagerRandomKind | undefined; }",
+      "doku": "Random rounds: number of crates and value range."
+    },
+    "showInput": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "Status line label for a list in inputs[0], e.g. „Soll-Reihenfolge“."
+    },
+    "sorted": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Final row must be ascending (ignoring empty slots)."
+    },
+    "stable": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Equal numbers must keep their original order (ascending marks)."
+    },
+    "stackContents": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Record<string, number[]>",
+      "doku": "Stack contents at the end, order ignored."
+    },
+    "stackCrates": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Record<string, number[]>",
+      "doku": "Start content of stacks, bottom to top."
+    },
+    "stackMax": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Highest stack (default 8)."
+    },
+    "stacks": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[]",
+      "doku": "Slot indices that are stacks."
+    },
+    "swapNeighbourOnly": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Swapping is only allowed with the direct neighbour of the held crate's origin."
+    },
+    "tags": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[]",
+      "doku": "Mark of each crate (colour); equal numbers stay distinguishable."
+    },
+    "target": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[]",
+      "doku": "Exact final arrangement."
+    },
+    "targetBelt": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[]",
+      "doku": "Belt queue at the end, front first."
+    },
+    "targetStacks": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Record<string, number[]>",
+      "doku": "Exact stack contents at the end, bottom to top."
+    },
+    "tower": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "LagerTower",
+      "doku": ""
+    }
+  },
+  "rakete": {
+    "field": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "string[]",
+      "doku": ""
+    },
+    "funk": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "FunkSetup",
+      "doku": "Funkraum-Runde: statt des Korridors kommt ein Funkspruch an (Feld bleibt leer)."
+    },
+    "inputs": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": "Eingaben für „nächste Eingabe“; im Funkraum aus dem Funkspruch berechnet."
+    },
+    "lane": {
+      "pflicht": true,
+      "form": "number",
+      "typ": "number",
+      "doku": "Startspur der Rakete (ab 0 von links)."
+    },
+    "maxQueries": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Record<string, number>",
+      "doku": "Weltziel: höchstens so viele Abfragen je Sensor (z. B. `{ stationLane: 1 }`). Gezählt wird pro Zustand nur einmal: Mehrfachauswertungen der Engine im selben Zustand (gleiche Reihe) kosten nichts, eine Abfrage in jeder Reihe schon."
+    },
+    "random": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "RaketeRandom",
+      "doku": "Zufallsrunde: erzeugt Feld (und ggf. Start/Station) neu."
+    },
+    "report": {
+      "pflicht": false,
+      "form": "string",
+      "werte": [
+        "steers"
+      ],
+      "typ": "\"steers\"",
+      "doku": "Weltziel „Funkbericht“: Am Ende muss die Zahl der Lenkmanöver (nach links oder rechts) gesendet werden, die das Programm tatsächlich geflogen ist."
+    },
+    "stars": {
+      "pflicht": false,
+      "form": null,
+      "typ": "number | \"all\"",
+      "doku": "Mindestens so viele Sterne einsammeln, oder alle."
+    },
+    "station": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Spur der Station in der obersten Reihe; ohne Angabe zählt jede Spur."
+    }
+  },
+  "turtle": {
+    "colour": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "Anfangsfarbe des Stiftes (Standard: schwarz)."
+    },
+    "colours": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Die Stiftfarben gehören zur Aufgabe und werden geprüft."
+    },
+    "fence": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Zaun als Quadrat ±fence. Fehlt er, gilt die Zeichenfläche (±200)."
+    },
+    "inputs": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": "Eingaben für „nächste Eingabe“ in dieser Runde; die Zielfigur gehört zu ihnen (z. B. Seitenlänge oder Liste)."
+    },
+    "mirrorOk": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Die Aufgabe legt die Drehrichtung nicht fest: Auch die Spiegelfigur (links und rechts vertauscht) gilt als richtig."
+    },
+    "random": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ x: [number, number]; y: [number, number]; headings?: number[] | undefined; }",
+      "doku": "Zufällige Runden: Startposition (und Richtung), die Zielfigur wandert mit."
+    },
+    "start": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "TurtlePose",
+      "doku": "Startposition und -richtung (Standard: Mitte, nach oben)."
+    },
+    "target": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "TurtleSeg[]",
+      "doku": "Zielfigur im Koordinatensystem der Schildkröte: Start = (0, 0), Blick nach oben, x nach rechts."
+    }
+  },
+  "pixel": {
+    "barColours": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": ""
+    },
+    "bars": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[]",
+      "doku": "Heights (or lengths) of the bars of the rule bars."
+    },
+    "colour": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "Colour for the rules marked, checker, towers and squares (default black)."
+    },
+    "colour2": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "Second colour of checker2, rings and doubleFrame."
+    },
+    "fill": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "The whole canvas is painted in this colour at the start (for tasks that erase)."
+    },
+    "height": {
+      "pflicht": true,
+      "form": "number",
+      "typ": "number",
+      "doku": ""
+    },
+    "horizontal": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": ""
+    },
+    "image": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Painted fields at the start; one string per row: \".\" empty, # black, r red, b blue, y yellow, g green."
+    },
+    "inputs": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": "read() inputs of the round; for listTowers inputs[0] is the list of heights."
+    },
+    "marked": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "One string per row; \"#\" marks a field as \"to paint\"."
+    },
+    "numbers": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "One string per row; a digit is the number on the field, \".\" means none."
+    },
+    "output": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": "The values the program must write, in this order."
+    },
+    "palette": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "For the rule numbers: palette[n] is the colour of number n."
+    },
+    "picture": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Target picture of the rule picture, same letters as `image`."
+    },
+    "random": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "PixelRandom",
+      "doku": ""
+    },
+    "rule": {
+      "pflicht": true,
+      "form": "string",
+      "werte": [
+        "marked",
+        "checker",
+        "numbers",
+        "towers",
+        "squares",
+        "listTowers",
+        "stairs",
+        "full",
+        "topRow",
+        "frame",
+        "colStripes",
+        "rowStripes",
+        "diagonal",
+        "cross",
+        "mod3",
+        "lShape",
+        "checker2",
+        "rings",
+        "doubleFrame",
+        "picture",
+        "bars"
+      ],
+      "typ": "PixelRule",
+      "doku": "How the target picture follows from marks and numbers."
+    },
+    "start": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ col: number; row: number; }",
+      "doku": "Start field, default top left."
+    },
+    "width": {
+      "pflicht": true,
+      "form": "number",
+      "typ": "number",
+      "doku": ""
+    }
+  },
+  "musik": {
+    "beatsPerBar": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Schläge im Takt (Standard 4)."
+    },
+    "card": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "Notenkarte für „nächste Note der Karte spielen“, im selben Notentext."
+    },
+    "checkInstrument": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": ""
+    },
+    "checkVolume": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Die Prüfung vergleicht auch die Lautstärke und das Instrument jedes Tons."
+    },
+    "given": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "Noten, die schon auf der Rolle liegen; die Spieluhr steht danach. Gehören zur Vorlage (davor)."
+    },
+    "inputs": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": "Werte für „nächste Eingabe“ (bei „Neue Welt“ vom Zufall gesetzt)."
+    },
+    "instrument": {
+      "pflicht": false,
+      "form": "string",
+      "werte": [
+        "spieluhr",
+        "floete"
+      ],
+      "typ": "MusikInstrument",
+      "doku": "Instrument zu Beginn (Standard Spieluhr) und Lautstärke (Standard 3)."
+    },
+    "melody": {
+      "pflicht": true,
+      "form": "string",
+      "typ": "string",
+      "doku": "Die Melodie, die das Programm spielen soll, als Notentext. Zeichen durch Leerzeichen getrennt: `<Ton>[:<Dauer>][@<Lautstärke>][~f]`; Ton als Zahl 0 bis 14 oder Name (c1 bis h1, c2 bis h2, c3; „c“ ohne Ziffer ist c1), `r` Pause, `T` große Trommel, `t` kleine Trommel; `|` Taktstrich (wird geprüft); `~f` Flöte. Beispiel: \"0:1 1:1 2:1 3:1 | 4:2 4:2\"."
+    },
+    "name": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "Name der Melodie, wird über der Rolle gezeigt."
+    },
+    "output": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": "Werte, die das Programm ausgeben muss."
+    },
+    "random": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "MusikRandom",
+      "doku": ""
+    },
+    "tempo": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Schläge pro Minute beim Abspielen (Standard 100)."
+    },
+    "volume": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": ""
+    }
+  },
+  "kodier": {
+    "random": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ kind: \"ziel\"; von: number; bis: number; }",
+      "doku": "Zufallsrunde: neue Zielzahl in diesem Bereich"
+    },
+    "start": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Zahl, die schon eingestellt ist (Standard 0)"
+    },
+    "stellen": {
+      "pflicht": true,
+      "form": "number",
+      "typ": "number",
+      "doku": "Anzahl der Schalter, 1 bis 8"
+    },
+    "ziel": {
+      "pflicht": true,
+      "form": "number",
+      "typ": "number",
+      "doku": "Die Zahl, die die Anzeige am Ende zeigen soll"
+    }
+  },
+  "archiv": {
+    "allowed": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "GatedClause[]",
+      "doku": "Engine-unabhängige Prüfung vor der Ausführung: Klauseln, die in dieser Aufgabe (noch) nicht vorkommen sollen, werden mit freundlicher Meldung abgelehnt. `allowed` sperrt alles Übrige, `forbidden` nennt Klauseln einzeln; beides darf kombiniert werden."
+    },
+    "forbidden": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "GatedClause[]",
+      "doku": ""
+    },
+    "intro": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Einstieg: nur eine kleine Tabelle `tiere` (4 Spalten, 8 Zeilen) statt der ganzen Datenbank."
+    },
+    "ordered": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Compare row order too (default: only when the reference has ORDER BY)."
+    },
+    "random": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Random rounds: a new seed per round."
+    },
+    "reference": {
+      "pflicht": true,
+      "form": "string",
+      "typ": "string",
+      "doku": "Reference query; its result on the round's database is the goal."
+    },
+    "seed": {
+      "pflicht": true,
+      "form": "number",
+      "typ": "number",
+      "doku": "Seed of the generated data set (Naturstation: tiere, gehege, pfleger, dienste, fuetterungen, patenschaften)."
+    }
+  },
+  "automat": {
+    "alphabet": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Input symbols, single characters."
+    },
+    "complete": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "DEA: every state needs exactly one arrow for every symbol (no stuck runs allowed)."
+    },
+    "exhaustive": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Check all words up to this length (default for Keller: as long as it stays below ~20000 words)."
+    },
+    "given": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "AutomatonDef",
+      "doku": "Given automaton for analysis and repair tasks; it is also the starter in the editor."
+    },
+    "grammar": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "GrammarSetup",
+      "doku": "Grammar task: the document is a grammar, not an automaton."
+    },
+    "kind": {
+      "pflicht": true,
+      "form": "string",
+      "werte": [
+        "dea",
+        "mealy",
+        "keller"
+      ],
+      "typ": "AutomatonKind",
+      "doku": ""
+    },
+    "language": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ name: LanguageName; }",
+      "doku": "Named language as the oracle instead of (or besides) a reference automaton."
+    },
+    "machine": {
+      "pflicht": true,
+      "form": "object",
+      "typ": "{ name: string; context: string; }",
+      "doku": "The machine: `name` picks the picture (z. B. „drehkreuz“), `context` is one line of story."
+    },
+    "machineLabels": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Record<string, string>",
+      "doku": "Meaning of symbols and outputs in plain words, e.g. { m: \"Münze\" }."
+    },
+    "maxStates": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "At most this many states."
+    },
+    "mode": {
+      "pflicht": true,
+      "form": "string",
+      "werte": [
+        "graph",
+        "program"
+      ],
+      "typ": "\"graph\" | \"program\"",
+      "doku": ""
+    },
+    "outputs": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Mealy: possible outputs (tokens; the output word joins them with \",\")."
+    },
+    "probe": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Fixed extra words: simulated and shown, but not part of the goal."
+    },
+    "random": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ count: number; maxLength: number; minLength?: number | undefined; extra?: boolean | undefined; }",
+      "doku": "Random words per round, drawn by `vary`; `extra` words only show but do not count."
+    },
+    "reference": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "AutomatonDef",
+      "doku": "Reference automaton: DEA and Mealy are compared completely with it."
+    },
+    "stackAlphabet": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Keller: stack symbols besides the start symbol."
+    },
+    "startStack": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "Keller: symbol at the bottom of the stack (default \"#\")."
+    },
+    "words": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Deterministic test words (program mode: `words[0]` is the tape)."
+    }
+  }
+};

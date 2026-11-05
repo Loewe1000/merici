@@ -1,0 +1,17 @@
+/* Der Texteditor (CodeMirror) im Kurs und in Übungen mit Programmierfeld. */
+.text-editor { height: 100%; background: var(--surface); overflow: hidden; }
+.code-editor .cm-editor { height: 100%; color: var(--ink); }
+.code-editor .cm-scroller { overflow: auto; font: 15px / 26px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.code-editor .cm-content { padding: 22px 0; caret-color: var(--accent); }
+.code-editor .cm-line { padding: 0 18px 0 10px; }
+.code-editor .cm-gutters { border: 0; background: transparent; color: var(--muted); font-size: var(--fs-sm); }
+.code-editor .cm-lineNumbers .cm-gutterElement { min-width: 43px; padding: 0 10px 0 12px; }
+.code-editor .cm-activeLine, .code-editor .cm-activeLineGutter { background: var(--surface-2); }
+.code-editor .cm-executing-line { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+.code-editor .cm-error-line { background: var(--bad-soft); box-shadow: inset 5px 0 var(--bad), inset 0 0 0 1px var(--bad); font-weight: 600; }
+.code-editor .cm-focused { outline: none; }
+.code-editor .cm-selectionBackground, .code-editor .cm-focused .cm-selectionBackground { background: var(--accent-soft); }
+.cm-tooltip.cm-tooltip-autocomplete { border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-pop); overflow: hidden; font: var(--fs-sm) / 1.6 var(--font); max-width: calc(100vw - 24px); }
+.cm-tooltip-autocomplete > ul > li { padding: 4px 9px; }
+.cm-tooltip-autocomplete > ul > li[aria-selected="true"] { color: var(--ink); background: var(--accent-soft); }
+.cm-completionDetail { color: var(--muted); font-style: normal; font-size: var(--fs-xs); padding-left: 8px; }

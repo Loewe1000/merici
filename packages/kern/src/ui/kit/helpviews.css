@@ -1,0 +1,73 @@
+/* Hilfe-Leiste (nur Darstellung): Reiter direkt unter den Feldern, darunter eine Box mit Zeiger auf den gewählten Reiter */
+.help-bar { display: flex; flex-direction: column; min-width: 0; --nx: 40px; }
+.help-tabs { display: flex; flex-wrap: wrap; gap: 2px; align-self: flex-start; max-width: 100%; padding: 3px; border-radius: 13px; background: var(--surface-2); border: 1px solid var(--line); }
+.help-tab { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.help-tab:hover { color: var(--ink); }
+.help-tab.on { background: var(--surface); color: var(--accent-strong); box-shadow: 0 1px 3px rgba(var(--shadow-rgb), .12); }
+.help-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.help-tab .ht-short { display: none; }
+.help-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.help-panel:focus-visible { outline: none; }
+
+/* Farbton nach Reiter: Fehler/Eingabe koralle, Tipp ocker, Lösung grün */
+.help-bar { --tone: var(--accent-2); --tone-strong: var(--accent-2-strong); --tone-soft: var(--accent-2-soft); --tone-line: color-mix(in srgb, var(--accent-2) 45%, var(--surface)); }
+.help-bar[data-tone="hint"] { --tone: var(--hint); --tone-strong: var(--hint); --tone-soft: var(--hint-soft); --tone-line: var(--hint-line); }
+.help-bar[data-tone="ok"] { --tone: var(--accent); --tone-strong: var(--accent-strong); --tone-soft: var(--accent-soft); --tone-line: color-mix(in srgb, var(--accent) 45%, var(--surface)); }
+
+/* gemeinsame Box: alle Inhalte gleich gesetzt, ohne eigene Rahmen, Kopfzeilen und Symbole (der Reiter nennt den Inhalt schon) */
+.help-bar .help-panel { padding: 14px 16px; font-size: 1.05rem; line-height: 1.45; transition: background-color .18s, border-color .18s; }
+.help-bar .help-panel-in { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.help-bar .fb-card { scroll-margin-bottom: 32px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 10px; }
+.help-bar .fb-card::before { display: none; }
+.help-bar .fb-st { display: none; }
+.help-bar .fb-msg { font-size: 1.05rem; font-weight: 650; }
+.help-bar .fb-next { padding: 0; background: transparent; gap: 0; }
+.help-bar .fb-next-ic { display: none; }
+.help-bar .fb-next-txt { font-size: 1.05rem; line-height: 1.45; }
+.help-bar .fb-next-label { color: var(--tone-strong); }
+.help-bar .fb-actions { justify-content: flex-start; margin-left: -10px; }
+.help-bar .note-line, .help-bar .note-line.hint { color: var(--ink); padding: 0; background: transparent; font-size: 1.05rem; line-height: 1.45; gap: 0; }
+.help-bar .note-line > svg { display: none; }
+.help-bar .worked { padding: 0; background: transparent; gap: 0; }
+.help-bar .worked-head { display: none; }
+.help-bar .worked-lines { font-size: 1.05rem; }
+.help-bar .ww { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+/* „So geht’s“ als Tabelle füllt die Box bis zum Rand (eigene Zeilenabstände), sonst gäbe es doppelte Ränder. Beschnitten wird nur die Tabelle (Ecken), nicht die Box – sonst wäre die Zeigerspitze über dem Rand abgeschnitten. */
+.help-bar .help-panel:has(> .help-panel-in > .ww) { padding: 0; }
+.help-bar .help-panel-in > .ww { border-radius: 10.5px; overflow: hidden; }
+.help-bar .ww-h { padding: 0 0 8px; background: transparent; border: 0; justify-content: flex-end; }
+.help-bar .ww-h > svg, .help-bar .ww-h > span:first-of-type { display: none; }
+.help-bar .ww-h:not(:has(.ww-all)) { display: none; }
+.help-bar .fullway-list { margin: 0; }
+.help-bar .fullway-chain { background: var(--surface-2); }
+
+/* A2 Leiste mit Zeiger: eine Box in der Farbe des Reiters, eine Spitze zeigt auf ihn */
+.hb-a2 { gap: 10px; --panel-bg: var(--tone-soft); }
+.hb-a2:has(.help-panel-in > .ww) { --panel-bg: var(--surface); }
+.hb-a2 .help-tab.on { color: var(--tone-strong); }
+.hb-a2 .help-panel { position: relative; background: var(--panel-bg); border: 1.5px solid var(--tone-line); border-radius: 12px; }
+.hb-a2 .help-panel::before { content: ""; position: absolute; top: -9px; left: calc(var(--nx) - 8px); width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px 0 0 0; background: var(--panel-bg); border-left: 1.5px solid var(--tone-line); border-top: 1.5px solid var(--tone-line); transition: left .18s, background-color .18s, border-color .18s; }
+.hb-a2 .fb-parts { border-top-color: var(--tone-line); }
+.hb-a2 .fb-rule { background: var(--surface); }
+
+/* Rückmeldung zu einer Eingabe, die das Kind seitdem geändert hat: abgeblendet, damit sie nicht wie ein Urteil über die neue Eingabe wirkt */
+.fb-card.fb-stale { opacity: .6; }
+.fb-card.fb-stale .fb-msg { font-weight: 550; }
+
+@media (max-width: 520px) {
+  .help-bar .help-tabs { align-self: stretch; }
+  /* vier Reiter („1. Versuch“, „2. Versuch“, „Lösungsweg“, „Lösung“) in eine Zeile; wird es doch zu eng, lässt sich die Leiste wischen statt zu quetschen */
+  .help-bar .help-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .help-bar .help-tabs::-webkit-scrollbar { display: none; }
+  .help-bar .help-tab { flex: 1 0 auto; min-width: 0; padding: 0 8px; font-size: .875rem; letter-spacing: -.005em; }
+  .help-tab .ht-long { display: none; }
+  .help-tab .ht-short { display: inline; }
+  /* vier Reiter: etwas enger und kleiner, damit „Lösung“ nicht hinter dem Rand verschwindet (Zeile bleibt wischbar, falls es doch nicht reicht) */
+  .help-bar .help-tabs:has(> .help-tab:nth-child(4)) { gap: 1px; padding: 3px 2px; }
+  .help-bar .help-tabs:has(> .help-tab:nth-child(4)) .help-tab { flex: 1 1 auto; padding: 0 5px; font-size: .8125rem; letter-spacing: -.01em; }
+  .help-bar .help-panel { padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-bar .help-panel, .hb-a2 .help-panel::before { transition: none; }
+  .help-bar .help-panel-in { animation: none; }
+}

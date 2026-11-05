@@ -1,0 +1,91 @@
+/* Greifarm-Lager: Ergänzungen für die 2D-Ersatzansicht (Stapel, Band, Hilfsregal, Turm). */
+.lager-2d {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.lager-2d .lager-fallback {
+  flex-wrap: wrap;
+}
+.lager-pile {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+}
+.lager-pile.is-belt {
+  flex-direction: column;
+  max-height: 200px;
+  overflow: hidden;
+}
+.lager-belt-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  padding: 4px 3px;
+  border-radius: 6px;
+  background: #4b5568;
+}
+.lager-crate {
+  position: relative;
+}
+.lager-tag {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #e4572e;
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-style: normal;
+  line-height: 16px;
+  text-align: center;
+}
+.lager-tag[data-tag="2"] { background: #2a9d8f; }
+.lager-tag[data-tag="3"] { background: #e9c46a; color: #24334d; }
+.lager-tag[data-tag="4"] { background: #6a4c93; }
+.lager-tag[data-tag="5"] { background: #3a86ff; }
+.lager-tag[data-tag="6"] { background: #f4a261; color: #24334d; }
+.lager-row-name {
+  text-align: center;
+  color: var(--muted);
+}
+.lager-tower {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #f1f3f7;
+}
+.lager-tower-row {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+}
+.lager-node {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px dashed #b4bdcc;
+  color: #fffaf0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.lager-node.is-full {
+  border-style: solid;
+  border-color: #27509b;
+}
+.lager-node.is-arm {
+  box-shadow: 0 0 0 3px #f1c45f;
+}

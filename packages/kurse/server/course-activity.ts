@@ -1,0 +1,12 @@
+// Kurse als Aktivität für Nutrotto (Programmierkurse): Kern in course-activity-core.ts, dazu die Routen der Programmier-Engine
+// (course.ts) und das Lob „Kapitel geschafft“.
+import type { Db } from "@app/server/db.ts";
+import type { Config } from "@app/server/config.ts";
+import { registerCourseActivity } from "./course-activity-core.ts";
+import { courseRoutes } from "./course.ts";
+import { chapterPraise } from "./course-praise.ts";
+
+registerCourseActivity({
+  kidRoutes: ({ db, config, secret }) => [{ path: "/api/course", app: courseRoutes({ db, config, secret } as { db: Db; config: Config; secret: string }) }],
+  praise: chapterPraise,
+});

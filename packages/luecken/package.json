@@ -1,0 +1,25 @@
+{
+  "name": "@schule/luecken",
+  "private": true,
+  "license": "MIT",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Lückenaufgaben (Merici-Mathe, Angelektron) als Aufgabenart „luecken“ des gemeinsamen Kerns: Adapter zwischen Aufgabenmodell der Apps und Kern-Modell, Lesen alter und neuer Protokolle",
+  "scripts": {
+    "test": "tsx --test server/tests/*.test.ts"
+  },
+  "dependencies": {
+    "@schule/kern": "*",
+    "hono": "^4.13.8",
+    "lucide-react": "^0.468.0",
+    "mathlive": "0.111.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "temml": "^0.13.5",
+    "tex2typst": "^0.6.2",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

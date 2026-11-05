@@ -1,0 +1,33 @@
+/* Bildreihe (figrow): so viele Bilder je Zeile wie passen (höchstens --figrow-cols), am Handy zwei */
+.ct-figrow { display: grid; grid-template-columns: repeat(var(--figrow-cols, 4), minmax(0, 1fr)); gap: 10px; margin: 4px 0; max-width: 760px; }
+@media (max-width: 560px) { .ct-figrow { grid-template-columns: repeat(min(var(--figrow-phone-cols, 2), var(--figrow-cols, 4)), minmax(0, 1fr)); } }
+/* jedes Bild belegt zwei Rasterzeilen (Bild, Name) als Subgrid: Bilder einer Zeile gleich hoch und mittig, Namen auf einer Linie */
+.figrow-item { margin: 0; min-width: 0; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 4px; justify-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.figrow-pic { width: 100%; min-width: 0; align-self: center; display: flex; align-items: center; justify-content: center; }
+.figrow-label { align-self: start; }
+.figrow-pic > .ct { margin: 0; width: 100%; }
+.figrow-pic .ct-coord, .figrow-pic .ct-figure, .ct-table-fig .ct-coord, .ct-table-fig .ct-figure { width: 100%; max-width: 240px; min-width: 0; margin: 0 auto; }
+.figrow-pic .coord-stage, .ct-table-fig .coord-stage { width: 100%; max-width: 100% !important; }
+.figrow-pic .ct-svg, .ct-table-fig .ct-svg { width: 100% !important; max-width: 100% !important; height: auto !important; max-height: none !important; }
+.figrow-label { font-size: .92rem; font-weight: 650; text-align: center; overflow-wrap: anywhere; white-space: pre-line; }
+
+/* Bildspalte einer Tabelle (table.figs): kleine Zeichnung je Zeile, am Handy schmaler */
+.ct-table td.ct-fig-cell { width: 124px; min-width: 84px; padding: 4px 6px; vertical-align: middle; }
+.ct-table-fig { width: 116px; display: flex; justify-content: center; align-items: center; }
+/* in der kleinen Zelle keine Lupe (verdeckte das Bild) */
+.ct-table-fig .zoom-btn { display: none; }
+/* ohne Lupe auch kein Platz dafür (sonst sitzt das Bild unten in der Zelle); Linien trotz starker Verkleinerung gut sichtbar */
+.ct-table-fig .zoom-host { padding-top: 0; }
+.ct-table-fig .ct-svg .fig-poly { vector-effect: non-scaling-stroke; stroke-width: 1.6px; }
+.ct-table-fig > .ct { margin: 0; width: 100%; }
+.ct-table-fig .ct-object { max-width: 100% !important; }
+@media (max-width: 560px) { .ct-table td.ct-fig-cell { width: 62px; min-width: 56px; padding: 3px 4px; } .ct-table-fig { width: 56px; } }
+
+/* Gegenstandsbild: weißer Bildgrund verschmilzt mit der Karte (multiply), im Dunkelmodus gedämpfter Bildgrund (--card) */
+.ct-object { margin: 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ct-object-pic { width: 100%; aspect-ratio: 1; border-radius: 10px; background: var(--card); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.ct-object-pic img { width: 92%; height: 92%; object-fit: contain; mix-blend-mode: multiply; display: block; }
+.ct-object-missing { padding: 8px; font-size: .9rem; color: #33413f; text-align: center; }
+.ct-object figcaption { font-size: .92rem; font-weight: 650; text-align: center; }
+/* mit Bildspalte am Handy: lange Spaltenköpfe („Symmetrieachsen“) trennen statt seitlich zu scrollen */
+@media (max-width: 560px) { .ct-table:has(.ct-fig-cell) th { -webkit-hyphens: auto; hyphens: auto; } }

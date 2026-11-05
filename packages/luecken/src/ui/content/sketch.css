@@ -1,0 +1,76 @@
+/* Sachskizze (t:"sketch"): Linien, Flächen, Schraffur, Maßpfeile, Piktogramme, Beschriftungen – Farben aus den App-Variablen */
+
+.ct-sketch { overflow: visible; }
+/* breite Skizzen werden auf dem Handy etwas breiter angelegt und dann auf die Breite verkleinert (sketchAvail) */
+.ct-svg.sketch { height: auto; }
+
+/* Linien */
+/* Farben als Zeichenrollen (content.css): Standard Tinte; g1 blau, g2 orange, g3 violett, aux grau kurz gestrichelt, water Wasser */
+.ct-svg.sketch .sk-line { fill: none; stroke: var(--dc, var(--ink)); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: var(--dc-geo-dash, none); }
+.ct-svg.sketch .sk-line.thick { stroke-width: 3.8; }
+.ct-svg.sketch .sk-line:is(.aux, .muted) { stroke-width: 2.2; }
+.ct-svg.sketch .sk-line.dashed { stroke-dasharray: 7 6; }
+.ct-svg.sketch .sk-glass { stroke-linejoin: round; }
+.ct-svg.sketch .sk-tick { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
+.ct-svg.sketch .sk-rung { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+.ct-svg.sketch .sk-axis { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
+.ct-svg.sketch .sk-groundhatch { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+
+/* Maßpfeile */
+.ct-svg.sketch .sk-dim { fill: none; stroke: var(--dc, var(--ink)); stroke-width: 1.8; stroke-linecap: round; }
+.ct-svg.sketch .sk-dim.dashed { stroke-dasharray: 5 4; }
+.ct-svg.sketch .sk-ext { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.ct-svg.sketch .sk-arrow { fill: var(--dc, var(--ink)); stroke: none; }
+
+/* Punkte */
+.ct-svg.sketch .sk-dot { fill: var(--dc, var(--ink)); stroke: none; }
+.ct-svg.sketch .sk-dot.hollow { fill: var(--surface); stroke: var(--ink); stroke-width: 2.4; }
+
+/* Winkel */
+/* Winkel: Standard Graph 1 (blau); rechter Winkel Tinte */
+.ct-svg.sketch .sk-angle-fill { fill: var(--dc-tint, color-mix(in srgb, var(--draw-1) 18%, transparent)); stroke: none; }
+.ct-svg.sketch .sk-angle-arc { fill: none; stroke: var(--dc, var(--draw-1)); stroke-width: 2.2; }
+.ct-svg.sketch .sk-right { fill: none; stroke: var(--dc, var(--ink)); stroke-width: 2.2; stroke-linejoin: miter; }
+
+/* Flächen und Schraffur */
+.ct-svg.sketch .sk-fill { stroke: none; fill: var(--dc-tint, color-mix(in srgb, var(--draw-1) 16%, transparent)); }
+.ct-svg.sketch .sk-fill.ink { fill: color-mix(in srgb, var(--ink) 9%, transparent); }
+.ct-svg.sketch .sk-hatch-area { stroke: none; }
+.ct-svg.sketch .sk-pattern line { stroke-width: 1.6; stroke: var(--dc, var(--ink)); }
+.ct-svg.sketch .sk-surface { stroke: var(--chart); stroke-width: 2.8; stroke-linecap: round; }
+/* Gefäß mit Schichten (vessel.layers): Flächen deckender als die leichte Füllung, Trennlinie in Tinte */
+.ct-svg.sketch .sk-fill.sk-layer { fill: var(--dc-fill, var(--draw-1-fill)); }
+.ct-svg.sketch .sk-layer-top { stroke: var(--ink); stroke-width: 1.6; }
+.ct-svg.sketch .sk-window { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+
+/* Piktogramme */
+.ct-svg.sketch .sk-ic { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ct-svg.sketch .sk-ic.bold { stroke-width: 3; }
+.ct-svg.sketch .sk-ic.soft { fill: var(--surface-2); }
+.ct-svg.sketch .sk-ic.ink { fill: var(--ink); }
+/* Piktogramm-Töne: accent → Blau, coral → Orange (Laub, Sonne, Ball …), keine Grün/Rot-Wertungsfarben */
+.ct-svg.sketch .sk-ic.accent { fill: color-mix(in srgb, var(--draw-1) 50%, var(--surface)); }
+.ct-svg.sketch .sk-ic.coral { fill: color-mix(in srgb, var(--draw-2) 55%, var(--surface)); }
+.ct-svg.sketch .sk-ic.water { fill: color-mix(in srgb, var(--chart) 55%, var(--surface)); }
+.ct-svg.sketch .sk-ic.muted { fill: color-mix(in srgb, var(--draw-aux) 50%, var(--surface)); }
+/* Baumkrone: gedämpftes Laubgrün (Gegenstand, weit weg vom Rückmelde-Grün) */
+.ct-svg.sketch .sk-ic.leaf { fill: color-mix(in srgb, #8a9a4a 55%, var(--surface)); }
+.ct-svg.sketch .sk-icon:is(.g1, .accent) .sk-ic { stroke: var(--draw-1); }
+.ct-svg.sketch .sk-icon:is(.g2, .coral) .sk-ic { stroke: var(--draw-2); }
+.ct-svg.sketch .sk-icon.g3 .sk-ic { stroke: var(--draw-3); }
+.ct-svg.sketch .sk-icon:is(.aux, .muted) .sk-ic { stroke: var(--draw-aux); }
+/* Verkehrsschild: echte Schildfarben (rot-weiß), in beiden Modi gleich – das Schild ist ein Gegenstand, keine Rückmeldung */
+.ct-svg.sketch .sk-sign-text { fill: #1b1b1b; stroke: none; font-weight: 800; }
+.ct-svg.sketch .sk-ic.signred { fill: #fff; stroke: #c8102e; stroke-width: 4.5; }
+.ct-svg.sketch .sk-ic.signink { fill: #1b1b1b; stroke: #1b1b1b; stroke-width: 1; }
+
+/* Beschriftungen */
+.ct-svg.sketch .sk-label { font-size: 16px; font-weight: 650; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.ct-svg.sketch .sk-label-bg { fill: var(--surface); stroke: none; }
+/* Namen kursiv: .mm-name (mathName.tsx) */
+.ct-svg.sketch .sk-label.bold { font-weight: 800; }
+.ct-svg.sketch .sk-label.angle { font-size: 16px; }
+
+/* Bild (SketchItem "pic"): weiße Karte mit feinem Rand, auch im dunklen Modus */
+.ct-svg.sketch .sk-pic-card { fill: #fff; stroke: #aeb9b4; stroke-width: 1.2; }
+.ct-svg.sketch .sk-pic image { pointer-events: none; }

@@ -1,0 +1,346 @@
+{
+ "offen": {
+  "v1": {
+   "player": {
+    "current": {
+     "index": 2,
+     "task": {
+      "key": "plus-key-1"
+     }
+    },
+    "record": {
+     "outcomes": [
+      "first",
+      "second"
+     ]
+    },
+    "stepIdx": 1,
+    "runs": [
+     {
+      "errors": 1
+     },
+     {
+      "errors": 0
+     }
+    ]
+   },
+   "logs": [
+    {
+     "task": {
+      "key": "plus-key-0"
+     }
+    }
+   ],
+   "session": {
+    "order": [
+     "plus",
+     "plus"
+    ]
+   }
+  },
+  "v2": {
+   "player": {
+    "current": {
+     "index": 2,
+     "task": {
+      "key": "plus-key-1"
+     }
+    },
+    "record": {
+     "outcomes": [
+      "first",
+      "second"
+     ]
+    },
+    "v": 2,
+    "view": {
+     "pos": {
+      "step": 1,
+      "tries": 1
+     }
+    }
+   },
+   "logs": [
+    {
+     "task": {
+      "key": "plus-key-0"
+     }
+    }
+   ],
+   "session": {
+    "order": [
+     "plus",
+     "plus"
+    ]
+   }
+  },
+  "pos": {
+   "index": 2,
+   "phase": 0,
+   "key": "plus-key-1",
+   "step": 1,
+   "tries": 1
+  }
+ },
+ "ergebnis": {
+  "v1": {
+   "player": {
+    "current": {
+     "index": 2,
+     "task": {
+      "key": "plus-key-1"
+     }
+    },
+    "record": {
+     "outcomes": [
+      "first",
+      "second"
+     ]
+    },
+    "recorded": "2:plus-key-1",
+    "stepIdx": 1,
+    "runs": [
+     {
+      "errors": 1
+     },
+     {
+      "errors": 0
+     }
+    ]
+   },
+   "logs": [
+    {
+     "task": {
+      "key": "plus-key-0"
+     }
+    }
+   ],
+   "session": {
+    "order": [
+     "plus",
+     "plus"
+    ]
+   }
+  },
+  "v2": {
+   "player": {
+    "current": {
+     "index": 2,
+     "task": {
+      "key": "plus-key-1"
+     }
+    },
+    "record": {
+     "outcomes": [
+      "first",
+      "second"
+     ]
+    },
+    "v": 2,
+    "result": {
+     "outcome": "second"
+    },
+    "view": {
+     "pos": {
+      "step": 1,
+      "tries": 1
+     }
+    }
+   },
+   "logs": [
+    {
+     "task": {
+      "key": "plus-key-0"
+     }
+    }
+   ],
+   "session": {
+    "order": [
+     "plus",
+     "plus"
+    ]
+   }
+  },
+  "pos": {
+   "index": 2,
+   "phase": 1,
+   "key": "plus-key-1",
+   "step": 1,
+   "tries": 1
+  }
+ },
+ "zwilling": {
+  "v1": {
+   "player": {
+    "current": {
+     "index": 2,
+     "task": {
+      "key": "plus-key-1"
+     },
+     "twin": true
+    },
+    "record": {
+     "outcomes": [
+      "first",
+      "second"
+     ]
+    },
+    "stepIdx": 1,
+    "runs": [
+     {
+      "errors": 1
+     },
+     {
+      "errors": 0
+     }
+    ]
+   },
+   "logs": [
+    {
+     "task": {
+      "key": "plus-key-0"
+     }
+    }
+   ],
+   "session": {
+    "order": [
+     "plus",
+     "plus"
+    ]
+   }
+  },
+  "v2": {
+   "player": {
+    "current": {
+     "index": 2,
+     "task": {
+      "key": "plus-key-1"
+     },
+     "twin": true
+    },
+    "record": {
+     "outcomes": [
+      "first",
+      "second"
+     ]
+    },
+    "v": 2,
+    "view": {
+     "pos": {
+      "step": 1,
+      "tries": 1
+     }
+    }
+   },
+   "logs": [
+    {
+     "task": {
+      "key": "plus-key-0"
+     }
+    }
+   ],
+   "session": {
+    "order": [
+     "plus",
+     "plus"
+    ]
+   }
+  },
+  "pos": {
+   "index": 2,
+   "phase": 2,
+   "key": "plus-key-1",
+   "step": 1,
+   "tries": 1
+  }
+ },
+ "zwilling-ergebnis": {
+  "v1": {
+   "player": {
+    "current": {
+     "index": 2,
+     "task": {
+      "key": "plus-key-1"
+     },
+     "twin": true
+    },
+    "record": {
+     "outcomes": [
+      "first",
+      "second"
+     ]
+    },
+    "recorded": "2:plus-key-1",
+    "stepIdx": 1,
+    "runs": [
+     {
+      "errors": 1
+     },
+     {
+      "errors": 0
+     }
+    ]
+   },
+   "logs": [
+    {
+     "task": {
+      "key": "plus-key-0"
+     }
+    }
+   ],
+   "session": {
+    "order": [
+     "plus",
+     "plus"
+    ]
+   }
+  },
+  "v2": {
+   "player": {
+    "current": {
+     "index": 2,
+     "task": {
+      "key": "plus-key-1"
+     },
+     "twin": true
+    },
+    "record": {
+     "outcomes": [
+      "first",
+      "second"
+     ]
+    },
+    "v": 2,
+    "result": {
+     "outcome": "second"
+    },
+    "view": {
+     "pos": {
+      "step": 1,
+      "tries": 1
+     }
+    }
+   },
+   "logs": [
+    {
+     "task": {
+      "key": "plus-key-0"
+     }
+    }
+   ],
+   "session": {
+    "order": [
+     "plus",
+     "plus"
+    ]
+   }
+  },
+  "pos": {
+   "index": 2,
+   "phase": 3,
+   "key": "plus-key-1",
+   "step": 1,
+   "tries": 1
+  }
+ }
+}

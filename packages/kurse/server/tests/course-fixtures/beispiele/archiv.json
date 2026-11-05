@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "db-erste-abfrage",
+  "title": "Alle Tiere",
+  "description": "Ziel: Zeige alle Tiere. Die Tierärztin ist neu in der Naturstation und will wissen, welche Tiere im Archiv stehen. Die Tabelle tiere hat für jedes Tier eine Zeile und für jede Eigenschaft eine Spalte: id, name, art, geburtsjahr.",
+  "concept": "SELECT * FROM",
+  "difficulty": 1,
+  "version": 2,
+  "sprache": "sql",
+  "blocks": ["runQuery"],
+  "starter": "SELECT * FROM ...",
+  "solution": "SELECT * FROM tiere",
+  "hint": "FROM nennt die Tabelle, SELECT die Spalten.",
+  "tips": [
+    "Eine Abfrage beginnt mit SELECT. Danach nennst du die Spalten, die du sehen willst.",
+    "Der Stern * steht für alle Spalten.",
+    "Hinter FROM steht der Name der Tabelle. Welche Tabelle enthält die Tiere?"
+  ],
+  "check": {
+    "prompt": "Was bedeutet der Stern in SELECT * FROM tiere?",
+    "answer": "Alle Spalten der Tabelle werden ausgegeben.",
+    "distractors": [
+      "Es wird nur die erste Spalte ausgegeben.",
+      "Es werden alle Tabellen der Datenbank abgefragt."
+    ],
+    "explanation": "FROM wählt die Tabelle, SELECT die Spalten. Der Stern ist die Kurzform für alle Spalten.",
+    "misconception": "Der Stern steht für alle Tabellen"
+  },
+  "requirements": { "extraRounds": 2 },
+  "optimaleSchritte": 1,
+  "welt": "archiv",
+  "runden": [
+    {
+      "name": "Startrunde",
+      "setup": {
+        "seed": 101,
+        "reference": "SELECT * FROM tiere",
+        "random": true,
+        "intro": true,
+        "forbidden": ["JOIN", "GROUP BY", "HAVING"]
+      }
+    },
+    {
+      "name": "Runde 2",
+      "setup": {
+        "seed": 3,
+        "reference": "SELECT * FROM tiere",
+        "random": true,
+        "intro": true,
+        "forbidden": ["JOIN", "GROUP BY", "HAVING"]
+      }
+    },
+    {
+      "name": "Runde 3",
+      "setup": {
+        "seed": 17,
+        "reference": "SELECT * FROM tiere",
+        "random": true,
+        "intro": true,
+        "forbidden": ["JOIN", "GROUP BY", "HAVING"]
+      }
+    }
+  ]
+}

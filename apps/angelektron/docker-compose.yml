@@ -1,0 +1,24 @@
+# Auf dem Server liegt dieses File unter REMOTE_DIR/app/apps/angelektron/; REMOTE_DIR/.env und REMOTE_DIR/data/ (neben app/)
+# bleiben bei jedem Deploy erhalten. Aufruf aus REMOTE_DIR/app:
+#   docker compose -p angelektron -f apps/angelektron/docker-compose.yml --env-file ../.env up -d --build
+services:
+  angelektron:
+    build:
+      context: ../..
+      dockerfile: apps/angelektron/Dockerfile
+      args:
+        VITE_START_URL: ${START_URL:-/}
+    image: angelektron:latest
+    container_name: angelektron
+    restart: unless-stopped
+    # Als Besitzer des data/-Ordners laufen (Synology: admin = 1024, users = 100; in ../.env setzen)
+    user: "${ANGELEKTRON_UID:-1000}:${ANGELEKTRON_GID:-1000}"
+    env_file: ../../../.env
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /data/angelektron.sqlite
+    volumes:
+      - ../../../data:/data
+    ports:
+      # nur lokal erreichbar – nach außen über den DSM-Reverse-Proxy mit HTTPS
+      - "127.0.0.1:${ANGELEKTRON_PORT:-8787}:8787"

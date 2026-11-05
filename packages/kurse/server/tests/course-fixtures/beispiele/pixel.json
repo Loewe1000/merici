@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "id": "pixel-erster-strich",
+  "title": "Der erste Strich",
+  "subtitle": "Befehle laufen der Reihe nach ab",
+  "description": "Die markierten Felder bilden einen Strich aus vier Feldern. Der Roboter steht auf dem Anfang des Strichs. Male den Strich schwarz. Der Roboter malt nur das Feld, auf dem er gerade steht.",
+  "concept": "Sequenz: Befehle laufen nacheinander ab",
+  "difficulty": 1,
+  "version": 2,
+  "blocks": ["goRight", "paint"],
+  "maxBloecke": 8,
+  "starter": "paint(\"black\")",
+  "solution": "paint(\"black\")\ngo_right()\npaint(\"black\")\ngo_right()\npaint(\"black\")\ngo_right()\npaint(\"black\")",
+  "hint": "Welcher Befehl kommt nach dem Malen, damit der Roboter auf das nächste Feld des Strichs kommt?",
+  "tips": [
+    "Der Roboter malt nur sein eigenes Feld. Für ein weiteres Feld muss er zuerst fahren.",
+    "Das Muster heißt: malen, ein Feld fahren, malen, ein Feld fahren, und so weiter.",
+    "Vier Felder bedeuten vier Mal malen, dazwischen drei Mal fahren. Das letzte Feld braucht keine Fahrt mehr."
+  ],
+  "check": {
+    "prompt": "Der Strich hat vier Felder. Wie oft fährt der Roboter, wenn er jedes Feld einmal malt?",
+    "answer": "Drei Mal, denn zwischen vier Feldern liegen drei Schritte.",
+    "distractors": [
+      "Vier Mal, denn jedes Feld braucht vorher eine Fahrt hin zu ihm.",
+      "Fünf Mal, denn zum Schluss fährt er noch einen Schritt weiter."
+    ],
+    "explanation": "Der Roboter steht schon auf dem ersten Feld und malt es sofort. Danach fährt er zum zweiten, dritten und vierten Feld: drei Fahrten.",
+    "misconception": "Für n Felder braucht man immer n Fahrten"
+  },
+  "optimaleSchritte": 7,
+  "welt": "pixel",
+  "runden": [
+    {
+      "name": "Startrunde",
+      "setup": {
+        "width": 7,
+        "height": 3,
+        "start": { "col": 1, "row": 1 },
+        "rule": "marked",
+        "colour": "black",
+        "marked": [".......", ".####..", "......."]
+      }
+    }
+  ]
+}

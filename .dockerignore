@@ -1,0 +1,21 @@
+# Build-Kontext = Monorepo-Wurzel (docker build -f apps/<app>/Dockerfile .)
+.git
+**/node_modules
+**/dist
+**/data
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/.DS_Store
+**/.claude
+**/docs
+docs
+**/*.log
+**/tmp
+**/Didaktik
+**/Jahrgang-*
+**/scratch*
+**/run-checks*.sh

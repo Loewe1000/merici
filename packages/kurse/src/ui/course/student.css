@@ -1,0 +1,430 @@
+/* Schüleransicht (DESIGN §3). Nur Tokens aus src/ui/tokens.css, keine Hex-Farben. Klassen tragen das Präfix "st-";
+   die Klassen der Welt-Komponenten (world-*, io-*, camera-reset) und der Editoren (blockly*, cm-*) bleiben,
+   werden hier aber mit Tokens gestaltet. */
+
+/* ---------- Gemeinsames ---------- */
+.st-app { min-height: 100dvh; }
+.st-boot { display: grid; place-content: center; justify-items: center; gap: var(--sp-4); min-height: 100dvh; text-align: center; padding: var(--sp-5); }
+.st-stack { display: flex; flex-direction: column; gap: var(--sp-3); }
+.st-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.st-plain { display: flex; flex-direction: column; gap: var(--sp-1); }
+.st-link { font-weight: var(--fw-semi); color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+.st-fold > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: var(--fw-semi); color: var(--accent-strong); }
+.st-fold[open] > summary { margin-bottom: var(--sp-1); }
+.st-callout { padding: var(--sp-3) var(--sp-4); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--ink); }
+.st-noticebar { padding-top: 0; padding-bottom: 0; gap: 0; }
+.st-noticebar .ui-notice { justify-content: space-between; }
+.st-help dt { font-weight: var(--fw-semi); }
+.st-help > div { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-2) 0; }
+.st-help dt { flex: 0 0 64px; }
+.st-help dd { margin: 0; color: var(--muted); }
+.st-demo { padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.st-ok { color: var(--good); }
+.st-dialog pre, .ui-dialog pre { margin: var(--sp-2) 0 0; padding: var(--sp-3); overflow: auto; border-radius: var(--radius-sm); background: var(--surface-2); font: var(--fs-sm) / 1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.st-choices { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.st-choices > legend { padding: 0; margin-bottom: var(--sp-2); font-weight: var(--fw-semi); }
+.st-choice { display: flex; align-items: flex-start; gap: var(--sp-3); min-height: 48px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.st-choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.st-choice input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.st-choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.st-new { display: inline-block; margin-right: var(--sp-2); padding: 1px 8px; border-radius: var(--radius-pill); background: var(--warn-soft); color: var(--warn); font-size: var(--fs-xs); font-weight: var(--fw-semi); }
+.st-thread { display: flex; flex-direction: column; gap: var(--sp-2); }
+.st-msg { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3); border-radius: var(--radius-sm); background: var(--surface-2); }
+.st-msg.is-own { background: var(--accent-soft); }
+.st-feedback { color: var(--ink); }
+
+/* ---------- Levelvorschau (Prototyp, ?vorschau=kacheln|panel) ---------- */
+.st-thumb { display: block; position: relative; margin-left: auto; width: 56px; height: 34px; overflow: hidden; border-radius: 6px; background: var(--scene); border: 1px solid var(--line); }
+.st-thumb.is-large { width: 100%; height: 150px; margin: 0; border-radius: var(--radius-sm); }
+.st-thumb__svg, .st-thumb > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.st-thumb__tile.is-path { fill: var(--good-soft); }
+.st-thumb__tile.is-water { fill: var(--brand-light); }
+.st-thumb__tile.is-rock { fill: var(--line-strong); }
+.st-thumb__tile.is-ice { fill: #cfe8f6; }
+.st-thumb__nutria { font-weight: 700; fill: var(--ink, #1f2937); }
+.st-thumb__nutria.is-baby { fill: #7a5a42; }
+.st-thumb__nutria.is-nest { fill: #b8963f; }
+.st-thumb__nutria.is-burrow { fill: #3a2c22; }
+.st-thumb__nutria.is-turnip { fill: #8a1c5a; }
+.st-thumb__nutria.is-gate { fill: #6b675f; }
+.st-thumb__carrot { fill: var(--warn); }
+.st-thumb__goal { fill: var(--good); }
+.st-thumb__start { fill: var(--accent); }
+.st-thumb__shelf { stroke: var(--line-strong); stroke-width: 1.5; }
+.st-thumb__crate { fill: var(--accent); opacity: .85; }
+.st-tile.is-locked .st-thumb { opacity: .55; }
+.st-peek { position: fixed; z-index: 30; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-pop); pointer-events: none; }
+.st-peek__body { display: flex; flex-direction: column; gap: 2px; }
+.st-peek__kind { color: var(--muted); font-size: var(--fs-xs); }
+.st-peek__title { font-size: var(--fs-md); }
+.st-peek__text { color: var(--muted); font-size: var(--fs-sm); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+
+/* ---------- Aufgabenansicht ---------- */
+.st-task { display: flex; flex-direction: column; min-height: 100dvh; background: var(--bg); }
+.st-taskbar {
+  position: sticky; top: 0; z-index: 95; display: flex; align-items: center; gap: var(--sp-2); min-height: 56px; flex: none;
+  padding: var(--safe-top) max(var(--sp-3), var(--safe-right)) 0 max(var(--sp-2), var(--safe-left)); background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.st-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px 0 6px; border-radius: var(--radius-sm); font-weight: var(--fw-semi); color: var(--ink); }
+@media (hover: hover) { .st-back:hover { background: var(--surface-2); } }
+.st-taskbar__where { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.st-taskbar__chapter { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-semi); }
+.st-taskbar__where .ui-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-save { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: var(--fs-sm); color: var(--muted); }
+.st-save.saved { color: var(--good); }
+@media (max-width: 799px) {
+  .st-taskbar { flex-wrap: wrap; }
+  /* Der Titel schrumpft (mit …), statt das Menü in eine zweite Zeile zu schieben. */
+  .st-taskbar__where { flex: 1 1 0; }
+}
+.st-notice { margin: var(--sp-2) var(--sp-3) 0; }
+.st-task__grid { display: flex; flex-direction: column; gap: var(--sp-3); flex: 1; padding: var(--sp-3) max(var(--sp-3), var(--safe-right)) calc(96px + var(--safe-bottom)) max(var(--sp-3), var(--safe-left)); }
+.st-task__left, .st-task__right { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.st-stage { position: relative; flex: none; height: clamp(240px, 38dvh, 380px); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--scene); }
+.world-stage { position: absolute; inset: 0; overflow: hidden; background: var(--scene); }
+/* Musikwerkstatt: Bühne und Notenrolle brauchen mehr Höhe als die übrigen Welten (einspaltig: eine hohe Bühne, die Seite scrollt;
+   zweispaltig: die Aufgabenkarte darunter gibt Platz ab). */
+.st-stage--musik { height: clamp(560px, 86dvh, 820px); }
+@media (min-width: 561px) and (max-width: 999px) { .st-stage--musik { height: clamp(560px, 80dvh, 760px); } }
+/* Mit dem Erfolgsbanner (fest am unteren Rand) bleibt unten Platz, damit er die Welt beim Scrollen nicht verdeckt. */
+@media (max-width: 999px) {
+  .st-task:has(.st-dock--done) .st-task__grid { padding-bottom: calc(190px + var(--safe-bottom)); }
+  /* Musik: kompakter Banner in einer Zeile, damit er den Sockel der Bühne nicht verdeckt. */
+  .st-task:has(.st-stage--musik) .st-dock--done { flex-wrap: nowrap; align-items: center; padding-top: var(--sp-2); padding-bottom: calc(var(--sp-2) + var(--safe-bottom)); }
+  .st-task:has(.st-stage--musik) .st-dock--done .st-dock__done { flex: 1 1 0; }
+  .st-task:has(.st-stage--musik) .st-dock--done .ui-meta { display: none; }
+  .st-task:has(.st-stage--musik) .st-dock--done > .ui-button { min-height: 48px; padding: 0 16px; font-size: var(--fs-md); }
+  .st-task:has(.st-stage--musik):has(.st-dock--done) .st-task__grid { padding-bottom: calc(132px + var(--safe-bottom)); }
+}
+.world-focus-area { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; pointer-events: none; min-width: 0; min-height: 0; }
+/* Weltleiste: links der Stand (nur Anzeige), rechts die Aktionen (nur Knöpfe). */
+.world-stats {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; width: fit-content; max-width: calc(100% - 108px); padding: 7px 4px; pointer-events: auto;
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); font-size: var(--fs-sm); font-variant-numeric: tabular-nums;
+}
+.world-stat { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 12px; white-space: nowrap; }
+.world-stat + .world-stat { border-left: 1px solid var(--line); }
+.world-stat > svg { align-self: center; color: var(--accent-strong); }
+.world-stat__label { color: var(--muted); }
+.world-stat strong { font-weight: var(--fw-semi); }
+.world-actions { position: absolute; top: 10px; right: 10px; display: flex; gap: var(--sp-2); pointer-events: auto; }
+.world-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 40px; height: 40px; padding: 0;
+  border: 1px solid var(--line); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-semi); cursor: pointer;
+}
+.world-action--wide { width: auto; padding: 0 14px; }
+@media (hover: hover) { .world-action:not(:disabled):hover { background: var(--accent-soft); } }
+.world-action:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.world-action:disabled { opacity: .5; cursor: default; }
+/* Die Kamera der Garten-Welt (World.tsx) rückt unter die Aktionen. */
+.st-stage:has(.world-actions) .world-camera { top: calc(var(--focus-top, 0px) + 58px); }
+@media (max-width: 599px) {
+  .world-stat { padding: 0 10px; }
+  .world-stat + .world-stat { border-left: 0; }
+  .world-action--wide { width: 40px; padding: 0; }
+  .new-world-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+/* ---------- Eingabe / Ausgabe / Variablen (IoPanel), unter der Welt ---------- */
+.io-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--sp-2); font-size: var(--fs-sm); color: var(--ink); }
+.io-box { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.io-box--in { border-top: 3px solid var(--accent); }
+.io-box--out { border-top: 3px solid var(--good); }
+.io-box--vars { border-top: 3px solid var(--line-strong); }
+.io-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semi); line-height: var(--lh-tight); }
+.io-count { color: var(--muted); font-size: var(--fs-xs); font-weight: var(--fw); font-variant-numeric: tabular-nums; }
+.io-hint { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
+.io-cells { display: flex; flex-wrap: wrap; gap: var(--sp-2); max-height: 150px; margin: 0; padding: 2px; overflow: auto; list-style: none; }
+.io-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 48px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); text-align: center; }
+.io-cell__value { font-size: var(--fs-md); font-weight: var(--fw-semi); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.io-cell__tag { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+.io-cell.is-next { border: 2px solid var(--accent); background: var(--accent-soft); padding: 5px 9px; }
+.io-cell.is-next .io-cell__tag { color: var(--accent-strong); font-weight: var(--fw-semi); }
+.io-cell.is-read { background: var(--surface-2); border-style: dashed; }
+.io-cell.is-read .io-cell__value { color: var(--muted); font-weight: var(--fw); }
+.io-cell--list { align-items: flex-start; }
+.io-items { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.io-item { min-width: 36px; padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font-size: var(--fs-md); font-weight: var(--fw-semi); text-align: center; font-variant-numeric: tabular-nums; }
+.io-item--empty { color: var(--muted); font-weight: var(--fw); font-size: var(--fs-sm); }
+.io-cell.is-read .io-item { color: var(--muted); font-weight: var(--fw); }
+.io-lines { max-height: 150px; min-height: 2.6em; margin: 0; padding: 4px; overflow: auto; list-style: none; border-radius: var(--radius-sm); background: var(--surface-2); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--fs-sm); }
+.io-lines:empty::before { content: "Noch nichts ausgegeben."; padding: 3px 6px; color: var(--muted); font-family: var(--font); font-size: var(--fs-xs); }
+.io-lines li { display: flex; gap: var(--sp-2); padding: 3px 6px; border-radius: 6px; }
+.io-lines li.is-latest { background: var(--good-soft); color: var(--good-strong); font-weight: var(--fw-bold); }
+.io-lines__no { flex: none; min-width: 1.6em; color: var(--muted); text-align: right; user-select: none; }
+.io-lines li.is-latest .io-lines__no { color: var(--good-strong); }
+.io-lines__text { overflow-wrap: anywhere; }
+.io-vars { display: flex; flex-wrap: wrap; gap: var(--sp-2); max-height: 150px; margin: 0; padding: 2px; overflow: auto; }
+.io-vars > div { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; max-width: 100%; padding: 6px 12px 7px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); }
+.io-vars dt { color: var(--muted); font-size: var(--fs-xs); font-weight: var(--fw-semi); white-space: nowrap; }
+.io-vars dd { margin: 0; font-size: var(--fs-lg, 1.25rem); font-weight: var(--fw-bold); line-height: 1.15; text-align: center; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.io-vars dd.is-changed { animation: io-var-changed 0.9s ease-out; border-radius: 6px; }
+@keyframes io-var-changed { from { background: var(--accent-soft); color: var(--accent-strong); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .io-vars dd.is-changed { animation: none; } }
+.world-canvas, .world-canvas canvas { width: 100%; height: 100%; }
+.world-canvas canvas { display: block; outline: none; }
+.world-fallback { position: absolute; top: var(--focus-top, 80px); left: var(--focus-left, 16px); width: var(--focus-width, 50vw); height: var(--focus-height, 60vh); }
+.camera-reset {
+  position: absolute; top: calc(var(--focus-top, 80px) + 10px); left: calc(var(--focus-left, 16px) + var(--focus-width, 50vw) - 52px);
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); font-size: 20px; cursor: pointer;
+}
+.platform-loading { display: flex; min-height: 120px; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: var(--muted); }
+
+.st-below { display: flex; flex-direction: column; gap: var(--sp-3); }
+.st-taskcard { display: flex; flex-direction: column; gap: var(--sp-2); }
+.st-taskcard__top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); }
+.st-taskcard__text { color: var(--ink); line-height: 1.5; }
+.st-taskcard__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-1); }
+
+/* Rückmeldung: genau EIN Kartenplatz */
+.st-slot:empty { display: none; }
+.st-slot { display: flex; flex-direction: column; gap: var(--sp-2); }
+.st-fb { scroll-margin-bottom: calc(110px + var(--safe-bottom)); display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--hint-line); border-radius: var(--radius-md); background: var(--hint-soft); color: var(--ink); }
+.st-fb__head { display: flex; align-items: center; gap: var(--sp-2); font-weight: var(--fw-bold); color: var(--hint); }
+.st-fb__msg { font-size: var(--fs-md); line-height: 1.5; }
+.st-fb__next { display: flex; align-items: flex-start; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--hint-line); }
+.st-fb__next > svg { flex: none; margin-top: 2px; color: var(--hint); }
+.st-fb__next > div { display: flex; flex-direction: column; }
+.st-fb__label { font-size: var(--fs-xs); font-weight: var(--fw-semi); text-transform: uppercase; letter-spacing: .06em; color: var(--hint); }
+.st-fb__why > summary { display: inline-flex; align-items: center; min-height: 36px; cursor: pointer; font-weight: var(--fw-semi); color: var(--accent-strong); }
+.st-fb__why > p { margin-top: var(--sp-1); color: var(--ink); }
+.st-fb__also { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px dashed var(--line); color: var(--ink); }
+.st-fb__offer { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--hint-line); }
+.st-tip { background: var(--accent-soft); border-color: var(--line-strong); }
+.st-tip .st-fb__head { color: var(--accent-strong); }
+.st-offer { background: var(--surface); border-color: var(--line); }
+.st-offer .st-fb__head { color: var(--ink); }
+.st-checking { color: var(--muted); padding: var(--sp-2) 0; }
+
+/* Dock: Start / Schritt; nach dem Erfolg die Leiste „Geschafft“ */
+.st-dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3) max(var(--sp-3), var(--safe-right)) calc(var(--sp-3) + var(--safe-bottom)) max(var(--sp-3), var(--safe-left));
+  background: var(--surface); border-top: 1px solid var(--line);
+}
+.st-dock > .ui-button { flex: 1 1 0; }
+.st-dock--done { background: var(--good-soft); border-top-color: var(--good); }
+.st-dock__done { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; color: var(--good-strong); }
+.st-dock__title { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-lg); font-weight: var(--fw-bold); }
+.st-dock--done > .ui-button { flex: 0 0 auto; }
+.st-dock--done .ui-meta { color: var(--ink); }
+.st-dock__vergleich { margin-top: var(--sp-1); }
+@media (max-width: 999px) {
+  .st-dock--done { flex-wrap: wrap; }
+  .st-dock__done { flex-basis: 100%; }
+  .st-dock--done > .ui-button--ghost, .st-dock--done > .ui-button--secondary { margin-left: auto; }
+}
+
+/* Editor */
+.st-editor { display: flex; flex-direction: column; min-height: 0; height: max(380px, 62dvh); overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.st-editor__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex: none; min-height: 52px; padding: 0 var(--sp-2); border-bottom: 1px solid var(--line); }
+.st-etabs { display: flex; gap: var(--sp-1); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.st-etabs button { flex: none; min-height: 40px; padding: 0 14px; border-radius: var(--radius-sm); color: var(--muted); font-weight: var(--fw-semi); white-space: nowrap; }
+.st-etabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+.st-etabs button:disabled { opacity: .55; cursor: default; }
+@media (hover: hover) { .st-etabs button:not([aria-selected="true"]):not(:disabled):hover { background: var(--surface-2); } }
+.st-editor__meta { display: flex; align-items: center; gap: var(--sp-1); flex: none; }
+.block-count { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.st-editor__hint { flex: none; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); }
+.editor-body { flex: 1; min-height: 0; overflow: hidden; }
+.block-editor { width: 100%; height: 100%; }
+.editor-disabled { pointer-events: none; opacity: .85; }
+.blocklyToolbox { font-family: var(--font) !important; min-width: 93px; }
+.blocklyToolboxCategoryLabel { font-family: var(--font) !important; font-size: var(--fs-sm) !important; }
+.blocklyToolboxCategory { height: 40px !important; line-height: 24px !important; margin: 2px 0 !important; padding: 8px 5px !important; }
+.blocklyToolboxCategoryIcon { display: none !important; }
+.blocklyToolboxSelected { border-radius: 4px; }
+.blocklyText { font-family: var(--font) !important; }
+
+/* ---------- breit: zwei Spalten, die Seite scrollt nicht ---------- */
+@media (min-width: 1000px) {
+  .st-task { height: 100dvh; min-height: 0; overflow: hidden; }
+  .st-task__grid { display: grid; grid-template-columns: minmax(0, 1fr) var(--sp-4) minmax(420px, 46%); gap: 0; min-height: 0; padding: var(--sp-3) var(--sp-4) var(--sp-4); }
+  .st-task__left, .st-task__right { min-height: 0; }
+  .st-task__left { gap: 0; }
+  .st-task__grid[data-split-x] { grid-template-columns: calc((100% - var(--sp-4)) * var(--st-sx)) var(--sp-4) minmax(0, 1fr); }
+  .st-task__left[data-split-y] .st-stage { flex: 0 0 calc((100% - var(--sp-3)) * var(--st-sy)); min-height: 0; }
+  .st-task__left[data-split-y] .st-below { flex: 1 1 0; max-height: none; min-height: 0; }
+  /* Die Aufgabenkarte reicht immer bis zum unteren Rand; nur ihr Inhalt steht oben. */
+  .st-task__left[data-split-y] .st-below > .st-taskcard { flex: 1 0 auto; }
+  .st-stage { flex: 1 1 auto; height: auto; min-height: 260px; }
+
+  /* Die Aufgabenkarte steht in voller Höhe (kein inneres Scrollen); die Bühne gibt Platz ab. */
+  /* Musik: Die linke Spalte scrollt als Ganzes (Welt oben, Aufgabenkarte darunter in voller Höhe, kein Scrollen in der Karte). */
+  .st-task__left:has(.st-stage--musik) { overflow-y: auto; scrollbar-gutter: stable; }
+  .st-task__left:has(.st-stage--musik) .st-stage--musik { flex: none; height: max(600px, 74dvh); min-height: 0; }
+  @media (max-width: 999px) { .st-task__left:has(.st-stage--musik) .st-stage--musik { height: max(560px, 68dvh); } }
+  .st-task__left:has(.st-stage--musik)::after { content: ""; position: sticky; bottom: 0; flex: none; height: 28px; margin-top: -28px; background: linear-gradient(transparent, var(--bg) 85%); pointer-events: none; }
+  .st-task__left:has(.st-stage--musik) .st-below { max-height: none; overflow: visible; flex: none; padding-top: var(--sp-3); }
+  .st-below { flex: none; max-height: 52%; overflow-y: auto; }
+  .st-editor { flex: 1 1 auto; height: auto; }
+  .st-task__right > .st-slot { flex: none; max-height: 45%; overflow-y: auto; }
+  .st-dock { position: static; z-index: auto; padding: 0; background: transparent; border: 0; justify-content: flex-end; }
+  .st-dock > .ui-button { flex: 0 0 auto; min-width: 140px; }
+  .st-dock--done { padding: var(--sp-2) var(--sp-3); border: 1px solid var(--good); border-radius: var(--radius-md); background: var(--good-soft); }
+}
+
+/* ---------- Kapitelende ---------- */
+.st-end { align-items: center; justify-content: center; gap: var(--sp-4); min-height: 100dvh; padding-top: var(--sp-6); text-align: center; }
+.st-end__number { color: var(--accent); font-variant-numeric: tabular-nums; }
+.st-end__title { max-width: 520px; font-size: var(--fs-xl); }
+.st-end__card { display: flex; align-items: center; gap: var(--sp-3); text-align: left; color: var(--good-strong); background: var(--good-soft); border-color: var(--good); }
+.st-end .ui-button { width: 100%; max-width: 440px; }
+.st-end__links { justify-content: center; }
+.st-end__skip { display: flex; justify-content: center; width: 100%; }
+.st-end__warn { max-width: 440px; padding: var(--sp-3); border: 1px solid var(--warn, var(--line-strong)); border-radius: var(--radius-md); background: var(--warn-soft, var(--surface-2)); text-align: left; }
+.st-end__warn p { margin: 0 0 var(--sp-2); }
+.st-end .st-end__skip .ui-button, .st-end .st-end__warn .ui-button { width: auto; }
+
+/* ---------- Ziehleisten (nur im breiten Layout) ---------- */
+.st-splitter { display: flex; position: relative; align-items: center; justify-content: center; flex: none; touch-action: none; border-radius: var(--radius-sm); outline-offset: -2px; }
+.st-splitter--col { cursor: col-resize; }
+.st-splitter--row { cursor: row-resize; height: var(--sp-3); }
+.st-splitter__grip { display: block; border-radius: 999px; background: var(--line); transition: background .15s; }
+.st-splitter--col .st-splitter__grip { width: 3px; height: 40px; }
+.st-splitter--row .st-splitter__grip { height: 3px; width: 40px; }
+.st-splitter:hover .st-splitter__grip, .st-splitter:focus-visible .st-splitter__grip, body.st-dragging .st-splitter__grip { background: var(--accent); }
+.st-splitter:focus-visible { outline: 3px solid var(--focus); }
+body.st-dragging { user-select: none; -webkit-user-select: none; }
+body.st-dragging.is-col { cursor: col-resize; }
+body.st-dragging.is-row { cursor: row-resize; }
+@media (max-width: 999px) { .st-splitter { display: none !important; } }
+
+/* ---------- Anwenden, Bereiche, Knobelaufgaben ---------- */
+/* Freies Üben: Bereiche */
+@media (prefers-reduced-motion: reduce) { .st-wcard__loop > canvas { transition: none; } }
+
+/* Kapitelende und Abschluss: Auswahlkarten „Wie willst du das anwenden?“ */
+
+/* Brückensatz: auf der Weltseite und in der Aufgabe */
+.st-bridge { margin: 0; padding: var(--sp-3) var(--sp-4); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--ink); line-height: var(--lh); text-wrap: pretty; }
+.st-bridge--task { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3); }
+.st-bridge--task p { flex: 1; margin: 0; font-size: var(--fs-sm); }
+
+/* Knobelaufgabe */
+.st-knobel__note { margin-left: var(--sp-2); color: var(--muted); font-weight: var(--fw); }
+.st-end { max-width: 1000px; }
+.st-hw-welten { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+
+
+/* Schmal: Die Tabs (Blöcke, Python, JavaScript) und der Blockzähler passen nebeneinander, nichts wird abgeschnitten. */
+@media (max-width: 520px) {
+  .st-etabs { gap: 0; }
+  .st-etabs button { padding: 0 8px; font-size: var(--fs-sm); }
+  .st-editor__head { gap: var(--sp-1); padding: 0 var(--sp-1); }
+}
+
+/* Schmal: Die Kategorienspalte des Editors ist schmaler (Namen brechen um), der Arbeitsbereich bekommt mehr Platz. */
+@media (max-width: 520px) {
+  .blocklyToolbox { min-width: 0 !important; width: 104px !important; }
+  .blocklyToolboxCategoryLabel { font-size: 12px !important; line-height: 1.15; white-space: normal; overflow-wrap: break-word; hyphens: none; }
+  .blocklyToolboxCategory { height: auto !important; min-height: 40px; padding: 6px 4px !important; }
+}
+
+@media (max-width: 520px) {
+  .st-taskbar { gap: 2px; }
+  .st-back { padding: 0 8px 0 4px; }
+}
+
+/* Speicherstatus: drei Zustände in derselben Pille (gleiche Höhe, Rundung, Schrift), nur Symbol und Farbe wechseln. */
+.st-save { gap: 5px; min-height: 28px; padding: 0 10px; border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: var(--fw-semi); white-space: nowrap; background: var(--surface-2); color: var(--muted); }
+.st-save > svg { stroke-width: 2.6; }
+.st-save.saved { background: var(--good-soft); color: var(--good-strong); }
+.st-save.is-pending { background: var(--accent-soft); color: var(--accent-strong); }
+.st-save.is-unsaved, .st-save.is-warn { background: var(--warn-soft); color: var(--warn); }
+@media (max-width: 520px) {
+  .st-save { padding: 0 8px; gap: 4px; }
+}
+/* Titel bleibt ganz; die Zeile darunter („Aufgabe 1 von 3 · nach Kapitel 1“) kürzt sich mit …, die Aufgabennummer steht vorn. */
+.st-taskbar__chapter { flex: none; }
+/* Sehr schmal: Der Zurück-Knopf zeigt nur den Pfeil (Name bleibt im aria-label), damit Titel und Speicherstatus Platz haben. */
+@media (max-width: 430px) {
+  .st-back > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .st-back { padding: 0 6px; min-width: 44px; justify-content: center; }
+}
+
+/* Lange Titel (Garten: „Einstieg und Ausführen“) brechen schmal in eine zweite Zeile um, statt abgeschnitten zu werden. */
+@media (max-width: 520px) {
+  .st-taskbar__chapter { flex: none; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2; }
+}
+@media (max-width: 520px) { .st-taskbar { padding-top: calc(var(--safe-top) + 4px); padding-bottom: 4px; } }
+
+/* Brückenhinweis: eine Zeile Vorschau, „Mehr“ klappt den ganzen Text auf. */
+.st-bridge__eine { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (min-width: 561px) { .st-bridge__eine { -webkit-line-clamp: 4; } }
+.st-bridge__mehr { flex: none; align-self: center; padding: 4px 6px; border: 0; background: none; color: var(--accent-strong); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semi); text-decoration: underline; cursor: pointer; }
+/* Sehr schmal (Handy): Der Untertitel bleibt ganz („Aufgabe 1 von 3“), das Kapitel steht in der Aufgabenkarte; so wird nichts mitten im Wort abgeschnitten. */
+@media (max-width: 430px) { .st-taskbar__kapitel { display: none; } }
+
+/* Dunkel: „Nochmal“ (Sekundärknopf in der Erfolgsleiste) mit deutlichem Rand und heller Schrift */
+:root[data-theme="dark"] .st-dock--done > .ui-button--secondary { border-color: var(--ink); color: var(--ink); }
+
+
+/* Verständnisfrage nach dem Erfolg */
+.st-concept__options { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-2); }
+.st-concept__option { min-height: 44px; padding: 8px 14px; text-align: left; border: 2px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.st-concept__option:hover:not(:disabled) { border-color: var(--accent); }
+.st-concept__option.is-chosen { border-color: var(--accent); background: var(--accent-soft); }
+.st-concept__option.is-right { border-color: var(--good); background: var(--good-soft); }
+.st-concept__option.is-wrong { border-color: var(--warn); background: var(--warn-soft); }
+.st-concept__result { margin: var(--sp-2) 0 0; font-weight: var(--fw-semi); }
+.st-concept__result.is-right { color: var(--good-strong); }
+.st-concept__result.is-wrong { color: var(--warn); }
+
+/* Blockly blendet Teile mit dem SVG-Attribut display="none" aus; die Grundregel „svg { display: block }“ der Oberfläche würde es überstimmen. */
+.blocklyWidgetDiv svg[display="none"], .blocklyDropDownDiv svg[display="none"], .blocklySvg svg[display="none"], .blocklyToolbox svg[display="none"] { display: none !important; }
+svg.blocklyScrollbarVertical[display="none"], svg.blocklyScrollbarHorizontal[display="none"] { display: none !important; }
+/* Die Bildlaufleisten der Palette (Flyout) bleiben sonst auch bei geschlossener Palette als dicke Linien mitten im Arbeitsbereich stehen. */
+.injectionDiv:has(> .blocklyToolboxFlyout[style*="display: none"]) > .blocklyFlyoutScrollbar { display: none; }
+
+/* ---------- Handy (bis 700 px): zwei Ansichten, „Aufgabe & Welt“ und „Programm“ ---------- */
+.st-panelswitch { flex: none; position: sticky; top: calc(56px + var(--safe-top)); z-index: 94; padding: 0 max(var(--sp-3), var(--safe-left)); background: var(--bg); }
+@media (max-width: 700px) {
+  .st-panelswitch .ui-tabs > * { flex: 1 1 0; justify-content: center; }
+  /* Programm-Ansicht: Welt und Aufgabe sind ausgeblendet, der Editor füllt den Rest bis zur Leiste mit Start/Einzelschritt. */
+  .st-task[data-panel="programm"] .st-task__left { display: none; }
+  .st-task[data-panel="welt"] .st-editor { display: none; }
+  .st-task[data-panel="programm"] { height: 100dvh; min-height: 0; overflow: hidden; }
+  .st-task[data-panel="programm"] .st-task__grid { min-height: 0; padding-bottom: calc(88px + var(--safe-bottom)); }
+  .st-task[data-panel="programm"] .st-task__right { flex: 1 1 auto; min-height: 0; }
+  .st-task[data-panel="programm"] .st-editor { flex: 1 1 auto; height: auto; min-height: 0; }
+  .st-task[data-panel="programm"]:has(.st-dock--done) .st-task__grid { padding-bottom: calc(150px + var(--safe-bottom)); }
+}
+
+/* Handy: Aufgabentext läuft nicht unter das feste Start-Dock; Programm-Ansicht zeigt den Aufgabentitel kompakt. */
+@media (max-width: 700px) {
+  .st-task__grid { padding-bottom: calc(128px + var(--safe-bottom)); }
+  .st-task[data-panel="programm"] .st-task__grid { padding-bottom: calc(96px + var(--safe-bottom)); }
+}
+.st-taskbar__world { font-weight: var(--fw-regular, 400); color: var(--muted); }
+.st-compact { flex: none; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.st-compact__row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.st-compact__title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-compact__toggle { flex: none; min-height: 36px; padding: 0 8px; border: 0; background: none; color: var(--accent-strong); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semi); text-decoration: underline; cursor: pointer; }
+.st-compact__goal { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.st-compact__text { margin-top: var(--sp-2); max-height: 38dvh; overflow-y: auto; font-size: var(--fs-sm); }
+.st-editor__hint { margin: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); background: var(--accent-soft); color: var(--accent-strong); font-size: var(--fs-sm); font-weight: var(--fw-semi); }
+
+/* Blockly: Zoom-, Zentrier- und Papierkorb-Symbole kontrastreicher (Standard: sehr blass, Deckkraft 0,4). */
+.blocklyZoom > image, .blocklyZoom > svg > image, .blocklyTrash, .blocklyTrash > image, .blocklyTrash > svg > image {
+  opacity: 0.95 !important;
+  filter: brightness(0.35) contrast(1.4);
+}
+:root[data-theme="dark"] .blocklyZoom > image, :root[data-theme="dark"] .blocklyZoom > svg > image, :root[data-theme="dark"] .blocklyTrash, :root[data-theme="dark"] .blocklyTrash > image {
+  filter: brightness(2.2);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .blocklyZoom > image, :root:not([data-theme="light"]) .blocklyZoom > svg > image, :root:not([data-theme="light"]) .blocklyTrash, :root:not([data-theme="light"]) .blocklyTrash > image { filter: brightness(2.2); }
+}
+
+.world-stats__note { margin: 4px 0 0; padding: 0 var(--sp-2); font-size: var(--fs-xs); color: var(--muted); }
+
+.st-etabs__info { flex: none; display: inline-grid; place-items: center; min-width: 36px; min-height: 40px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.st-editor__hint--top { border-top: 0; }
+.st-drawer-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 2px solid var(--accent); border-radius: var(--radius-pill); background: var(--surface); color: var(--accent-strong); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semi); cursor: pointer; }
+.st-drawer-toggle[aria-expanded="true"] { background: var(--accent-soft); }
+.st-etabs-wrap { display: flex; align-items: center; min-width: 0; }
+.st-drawerbar { flex: none; display: flex; align-items: center; gap: var(--sp-2); padding: 4px var(--sp-2); border-bottom: 1px solid var(--line); }
+.st-drawerbar__text { font-size: var(--fs-xs); color: var(--muted); }

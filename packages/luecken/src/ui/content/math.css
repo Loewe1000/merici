@@ -1,0 +1,193 @@
+/* Formeln (MathView): natives MathML aus Temml, Schrift STIX Two Math (selbst gehostet, OFL, mit OpenType-MATH-Tabelle).
+   Die vollständige Datei ist nötig – Auszüge ohne MATH-Tabelle setzen Brüche und Klammern falsch.
+   Pfad über die Weiche @app (Wurzel der jeweiligen App): Die Schriftdateien liegen je App in src/assets/fonts. Ein relativer Pfad von hier aus
+   (../../assets/fonts) zeigte nach dem Umzug ins Paket ins Leere: Vite ließ ihn unaufgelöst, der Browser bekam die index.html statt der Schrift. */
+@font-face {
+  font-family: "MM Math";
+  src: url("@app/src/assets/fonts/STIXTwoMath-Regular.woff2") format("woff2");
+  font-display: block;
+}
+/* Formelschrift nach Wahl (Kontomenü „Tastenfeld & Formeln“, html[data-mathfont]): Fira Math (Standard, OFL) bzw.
+   New Computer Modern Sans Math (GUST-Lizenz). STIX Two bleibt Rückfall, solange die Schrift lädt. */
+@font-face {
+  font-family: "MM Math Fira";
+  src: url("@app/src/assets/fonts/FiraMath-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "MM Math NCM Sans";
+  src: url("@app/src/assets/fonts/NewCMSansMath-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* aktuelle Formelschrift als Variable: Felder, Auswahl-Kästchen und Knöpfe mit Formeln setzen dieselbe Schrift wie die Formel */
+:root { --mm-font: "MM Math Fira", "MM Math", "STIX Two Math", math; }
+:root[data-mathfont="ncm"] { --mm-font: "MM Math NCM Sans", "MM Math", "STIX Two Math", math; }
+/* Schriftskala der Formelschrift: B = --mm-math-size (Formel in der Aufgabe). Alles Weitere ist ein Vielfaches von B und passt so zur Formel daneben:
+   Eingabefelder ≈ B (Zahl im Feld wirkt wie in der Formel), Bruch-Felder .9 B, Exponent-Felder .72 B (wie Hochgestelltes), Auswahl-Optionen .9 B,
+   Tasten .9 B (kompakte Leisten/Karten .8 B), Tasten-Sonderzeichen relativ dazu. Im Lösungsweg ist B kleiner (.ww-math, .worked-calc). */
+:root { --mm-math-size: 1.55rem; --mm-field-scale: 1; --mm-frac-scale: .9; --mm-exp-scale: .72; --mm-opt-scale: .9; --mm-key-scale: .9; --mm-key-scale-s: .8; --mm-key-size: calc(var(--mm-math-size) * var(--mm-key-scale)); --mm-key-size-s: calc(var(--mm-math-size) * var(--mm-key-scale-s)); }
+.ww-math, .worked-calc { --mm-math-size: 1.35rem; }
+
+math {
+  font-family: var(--mm-font);
+  font-style: normal;
+  font-weight: normal;
+  line-height: normal;
+  text-indent: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: "dtls" off;
+}
+math * { border-color: currentColor; }
+
+/* aus Temml-Local.css (nur, was die Autorensprache braucht): Spaltenausrichtung für aligned (Chromium kennt columnalign nicht) */
+/* Safari/Firefox: nur text-align: right/left – die -webkit-Varianten zerlegen in Safari die Zeichen der Zelle.
+   Chromium richtet die Zellen nur mit -webkit-right/-left aus; die Klasse mm-blink setzt MathView (navigator.userAgentData). */
+math .tml-right { text-align: right; }
+math .tml-left { text-align: left; }
+.mm-blink math .tml-right { text-align: -webkit-right; }
+.mm-blink math .tml-left { text-align: -webkit-left; }
+/* Steht in der Zelle nur eine mrow, füllt sie die Zelle (block math) – dann richtet erst die schmale mrow aus */
+.mm-blink math .tml-right > mrow:only-child { width: fit-content; margin-left: auto; }
+.mm-blink math .tml-left > mrow:only-child { width: fit-content; margin-right: auto; }
+math mtable.tml-jot > mtr > mtd { padding-top: .42ex; padding-bottom: .42ex; }
+mfrac > :nth-child(2), msqrt, mover > :first-child { math-shift: compact; }
+/* Vektorpfeil mit Index (v⃗₁): der Pfeil ist breiter als der Buchstabe und schob den Index weit nach rechts.
+   Negativer Seitenrand verkleinert den Platz des Pfeils auf die Buchstabenbreite, der Index sitzt am Buchstaben. */
+math msub > mover:first-child > .tml-vec { margin-inline: -0.2em; }
+
+/* Formel als Baustein: mittig (oder links), groß; Fließtext-Formeln etwas größer als der Text (STIX wirkt kleiner) */
+.ct-math { min-width: 0; }
+/* Text vor der Formel (Wörter nie in Mathe-Schrift): eine Zeile, bei Platzmangel darüber */
+.ct-lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .15rem .6rem; }
+.ct-lead-text { font-size: 1.05rem; color: var(--ink); }
+.ct-lead > .mm-math { flex: 0 1 auto; max-width: 100%; }
+.mm-math { display: block; text-align: center; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.mm-math.left { text-align: left; }
+/* Bögen („über Kreuz“): SVG hinter der Formel, Farben wie die Rollen Grün und Koralle */
+.mm-math.has-arcs { position: relative; overflow: visible; }
+.mm-math.has-arcs > .mm-formula { position: relative; z-index: 1; }
+.mm-arcs { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+.mm-arc path { stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.mm-arc.t1 path { stroke: var(--draw-1); }
+.mm-arc.t2 path { stroke: var(--draw-2); stroke-dasharray: var(--dash-2); }
+.mm-math > .mm-formula { display: inline-block; font-size: var(--mm-math-size); line-height: 1.2; color: var(--ink); }
+.mm-math.inline { display: inline; overflow: visible; padding: 0; }
+.mm-math.inline > .mm-formula { display: inline; font-size: 1.12em; line-height: 1; }
+/* im Lösungsweg darf die Formel-Spalte schrumpfen (sonst schneidet die Zelle die Kette ab) */
+.ww-rp .ww-math { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+
+/* Rechenbefehl hinter dem Strich: leiser */
+math .mm-cmd { color: var(--muted); }
+/* Zeilennummer „(1)“ in Rechnungen und Umformungsketten: Akzentfarbe Koralle (hell und dunkel über die Tokens) */
+math .mm-lbl { color: var(--accent-2-strong); font-size: .8em; font-weight: 600; }
+/* Fehlerstelle im Lösungsweg und markierte Stelle nach dem 2. Fehlversuch: Koralle hinterlegt UND unterstrichen (nicht nur Farbe) */
+math .mm-err, math .mm-hit {
+  color: var(--accent-2-strong); background: var(--accent-2-soft); border-bottom: 3px solid var(--accent-2);
+  border-radius: 4px; padding: 0 .12em;
+}
+@media (prefers-color-scheme: dark) {
+  math .mm-err, math .mm-hit { color: #ffd2c2; background: #4a2418; }
+}
+
+/* Lückenfelder in der Formel: normales App-Feld (HTML in <mn>), Größen in rem */
+.mm-slot { display: inline-block; font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; line-height: 1; vertical-align: middle; margin: .1rem .12rem; }
+.mm-slot .gap-wrap { vertical-align: middle; }
+.mm-slot .gap-number { font-size: calc(var(--mm-math-size) * var(--mm-field-scale)); min-height: 2.9rem; margin: 0; }
+.mm-slot .gap-number.v-frac { font-size: calc(var(--mm-math-size) * var(--mm-frac-scale)); min-height: 2.6rem; }
+.mm-slot .gap-number.v-exp { font-size: calc(var(--mm-math-size) * var(--mm-exp-scale)); min-height: 2.3rem; }
+.mm-slot .term-var { font-family: var(--mm-font); }
+/* Formeln in Eingabefeldern nie fett (auch fertig/gelöst): normales Gewicht, dieselbe Formelschrift wie die Formel */
+.mm-slot .gap-number, .gap-number.gap-term { font-family: var(--mm-font); font-weight: 400; }
+.mm-slot .gap-number .gap-own, .gap-number.gap-term .gap-own { font-weight: 400; }
+.gap-term .term-var, .gap-term .term-fn, .gap-term .term-const { font-family: var(--mm-font); }
+
+/* Auswahl-Lücke (Rechenbefehl): Kästchen in der Formel, Knöpfe darunter */
+.mm-slot .gap-select.in-math { min-height: 2.9rem; min-width: 3.4rem; justify-content: center; font-size: calc(var(--mm-math-size) * var(--mm-opt-scale)); font-weight: 400; font-family: var(--mm-font); color: var(--ink); margin: 0; }
+.mm-slot .gap-select.in-math.is-open { border-style: dashed; color: var(--muted); }
+.mm-slot .gap-select.in-math.is-open .mm-plain { color: var(--ink); }
+.mm-slot .gap-select.in-math.is-error { border: 3px solid var(--bad); background: var(--bad-soft); }
+.mm-slot .gap-select.in-math.is-remark { border: 3px solid var(--hint); background: var(--hint-soft); }
+.mm-trays { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.mm-math.left .mm-trays { justify-content: flex-start; }
+.gap-select.segments.tray { border-style: solid; border-width: 2px; }
+.gap-select.segments.tray .gap-seg { font-family: var(--mm-font); font-weight: 400; font-size: calc(var(--mm-math-size) * var(--mm-opt-scale)); min-width: 64px; }
+
+/* Rechenbefehl/Term als Anzeige in Mathe-Schrift */
+.mm-plain { font-family: var(--mm-font); font-weight: 400; white-space: nowrap; font-variant-numeric: lining-nums; }
+.mm-plain i { font-style: normal; }
+.mm-missing { color: var(--bad); }
+
+/* Editor: Formeln in Freitexten der Lehrkraft (Typst-Syntax zwischen $…$) */
+.ed-formula-hint { display: block; margin-top: 4px; font-size: .82rem; color: var(--muted); font-weight: 400; }
+.ed-formula-hint code { font-size: .95em; background: var(--surface-2); border-radius: 4px; padding: 0 4px; }
+.ed-formula-hint.bad { color: var(--accent-2-strong); }
+.ed-formula-hint.ok .mm-math.inline > .mm-formula { font-size: 1.05em; }
+
+/* Überstrich/Unterstrich (\overline, \underline → <menclose>): Chromium kennt menclose-notation nicht – als Rand nachbauen */
+.mm-blink math menclose.tml-overline { padding: .1em 0 0; border-top: .065em solid; }
+.mm-blink math menclose.tml-underline { padding: 0 0 .1em; border-bottom: .065em solid; }
+
+/* \cancel (Kürzen): als <mrow class="mm-cancel"> (math.ts) mit rotem Diagonalstrich – in allen Browsern gleich */
+math .mm-cancel { padding: 0 .1em; background: linear-gradient(to top right, transparent calc(50% - .07em), var(--bad) calc(50% - .07em), var(--bad) calc(50% + .07em), transparent calc(50% + .07em)); }
+
+/* Bruch direkt vor einer Variablen („1/6 y“): kleiner Abstand, sonst klebt der Buchstabe am Bruchstrich */
+math mfrac + mi, math mfrac + mrow > mi:first-child { padding-left: .12em; }
+
+/* Vektorpfeil über einem Namen im Klartext (Auswahl-Kästchen in Formeln): Pfeil per Maske in Textfarbe über allen Buchstaben */
+.mm-plain .mm-vec { position: relative; display: inline-block; padding-top: .28em; }
+.mm-plain .mm-vec::before {
+  content: ""; position: absolute; left: .05em; right: -.05em; top: 0; height: .36em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 8' preserveAspectRatio='none'%3E%3Cpath d='M0 4H18M14 1L18.5 4L14 7' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 8' preserveAspectRatio='none'%3E%3Cpath d='M0 4H18M14 1L18.5 4L14 7' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+/* Lage-Zeichen ∥ ⊥ im Fließtext (RichText): Mathe-Schrift statt Systemschrift-Ersatz */
+.rt-sym { font-family: "MM Math", "STIX Two Math", serif; font-style: normal; }
+
+/* Auswahl-Optionen unter der Formel lassen sich ins Kästchen in der Formel ziehen (TrayButtons in gaps.tsx) */
+.gap-seg.draggable { cursor: grab; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gap-seg.draggable.lifted { opacity: .35; }
+.mm-slot .gap-select.in-math.drop-ready { border-style: dashed; border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+.mm-slot .gap-select.in-math.drop-over { border-style: solid; background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); }
+.match-chip.in-math-ghost { font-family: var(--mm-font); font-weight: 400; font-size: calc(var(--mm-math-size) * var(--mm-opt-scale)); min-height: 44px; }
+
+/* Gestapelter Bruch im Term-Feld (TermText mit stack): Zähler über dem Strich, Nenner darunter; leere Seite als gestrichelter Platzhalter */
+/* Zähler und Nenner gleich breit (stretch): der Bruchstrich reicht immer über den längeren der beiden */
+.term-frac { display: inline-flex; flex-direction: column; align-items: stretch; vertical-align: middle; margin: 0 .2em; line-height: 1.2; }
+.tf-num, .tf-den { display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 .25em; min-width: 1.1em; min-height: 1.25em; white-space: pre; }
+/* Linienstärke wie der Bruchstrich der Mathe-Schrift, nie dünner als 1,5 px (sonst oft nur 1 Bildpunkt) */
+.tf-num { border-bottom: max(1.5px, .075em) solid currentColor; padding-bottom: .12em; }
+.tf-den { padding-top: .12em; }
+/* Wurzel-Vorlage √( … ): Wurzelzeichen, der Strich liegt über dem ganzen Radikanden (auch beim leeren Platzhalter) */
+.term-root { display: inline-flex; align-items: stretch; vertical-align: baseline; margin: 0 .08em; }
+.tr-sign { display: block; width: .55em; flex: none; overflow: visible; }
+.tr-sign path { fill: none; stroke: currentColor; stroke-width: max(1.5px, .075em); vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.tr-rad { display: inline-block; border-top: max(1.5px, .075em) solid currentColor; padding: .08em .12em 0 .06em; min-width: .6em; white-space: pre; }
+/* Cursor vor der Wurzel: Cursor und Wurzelzeichen nebeneinander (das SVG ist ein Block und rutschte sonst unter den Cursor) */
+.term-root > span:first-child { display: flex; align-items: stretch; }
+.term-root > span:first-child > .caret { align-self: flex-end; margin-right: 1px; }
+.tr-slot { display: inline-block; width: .7em; height: .85em; border: 2px dashed var(--line-strong); border-radius: 3px; vertical-align: -.1em; }
+.tf-den:has(.term-root) { padding-top: .32em; }
+.tf-num:has(.term-root) { padding-top: .2em; }
+.gap-number.gap-term:has(.term-root) { padding-top: .35em; padding-bottom: .3em; }
+.tf-slot { display: inline-block; width: .9em; height: 1em; border: 2px dashed var(--line-strong); border-radius: 3px; }
+/* Das Feld wächst mit dem Bruch (Zähler + Strich + Nenner mit Luft, Mindesthöhe nur für den leeren Zustand); der Bruchstrich liegt auf der Mathe-Achse (Feld mittig zur Zeile) */
+.gap-number.gap-term:has(.term-frac) { padding: .3em .5em; min-height: 0; height: auto; align-items: center; }
+/* Bruch-Taste im Tastenfeld: kleines Bruch-Symbol (Zähler-Kästchen, Strich, Nenner-Kästchen) */
+.pk-frac { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.pk-frac i { display: block; width: 15px; height: 11px; border: 2px dashed currentColor; border-radius: 2px; }
+.pk-frac b { display: block; width: 26px; height: 2.5px; background: currentColor; border-radius: 2px; }
+.gap-number.gap-term .gap-text { white-space: nowrap; }
+
+/* Optionen der Rechenbefehl-Auswahl direkt unter der Kettenzeile: Platzhalterzeile in der Formel, die Optionen stehen darin (unten am Platz, so breit wie die Formel) */
+.mm-tray-host { display: inline-block; position: relative; width: 0; height: 0; vertical-align: baseline; }
+.mm-trays.between { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: var(--mm-tray-w, 100%); margin: 0; padding: 6px 0 4px; font-size: 1rem; line-height: 1.2; }
+.mm-math.left .mm-trays.between { justify-content: center; }
+
+/* Tasten der Tastenfelder (Ziffern, Rechenzeichen, Variablen, Sondertasten): Formelschrift wie die Aufgabe, Strichstärke 400 (Variablen als kursive Formelbuchstaben, siehe mathItalic) */
+.pad-key { font-family: var(--mm-font); font-weight: 400; }
+.tpad .pad-key.op, .tpad .pad-key.var { font-weight: 400; }
+.term-pad .pk-fn, .term-pad .pk-pow, .tpad .pk-fn { font-family: var(--mm-font); font-weight: 400; }

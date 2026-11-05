@@ -1,0 +1,28 @@
+// Registriert alle Ansichten der Übungsarten (einmal importieren, z. B. in main.tsx) und die Anschlüsse des Rahmens im Kern.
+import { createElement } from "react";
+import { registerFrame } from "@schule/kern/src/ui/player/slots";
+import { getBlockDef, LEVEL_LABELS } from "../../content";
+import { TeacherText } from "../content/TeacherText";
+import { RichText } from "../content/richText";
+import { LevelSeg, RunStrip } from "../kid";
+import { ReportDialog, reportDraft, type ReportDraft } from "../ReportDialog";
+import "./Kodier";
+
+registerFrame({
+  Text: ({ text }) => createElement(RichText, { text }),
+  TeacherText: ({ text }) => createElement(TeacherText, { text }),
+  LevelSeg: ({ levels, value, onChange }) => createElement(LevelSeg, { levels: [...levels], value, onChange }),
+  RunStrip: ({ outcomes, size }) => createElement(RunStrip, { outcomes, size }),
+  levelLabel: (level) => LEVEL_LABELS[level],
+  blockLevels: (blockId) => getBlockDef(blockId)?.levels,
+  report: {
+    Dialog: ReportDialog as React.ComponentType<{ draft: ReportDraft; onClose: () => void }>,
+    draft: ({ task, result, draft, hintShown, title, taskNumber, taskCount }) => reportDraft({
+      task, log: result ? result.log : draft,
+      state: result ? (result.outcome === "failed" ? "solution" : "done") : "edit",
+      hintShown, title, taskNumber, taskCount,
+    }),
+  },
+});
+
+export { ExerciseBody, getExerciseView, registerExerciseView, type ExerciseMistake, type ExerciseMode, type ExerciseView, type ExerciseViewProps } from "./registry";

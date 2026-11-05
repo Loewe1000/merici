@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "lager-zahl-melden",
+  "title": "Die Zahl ablesen",
+  "subtitle": "Ein Sensor liefert, die Ausgabe meldet",
+  "description": "Über dem Arm steht eine Kiste mit einer Zahl. Lies die Zahl mit dem Sensor „Zahl unter dem Arm“ ab und melde sie mit „gib … aus“. Die Regale und ihre Zahlen sind in jeder Runde anders.",
+  "concept": "Sensor und Ausgabe",
+  "difficulty": 2,
+  "blocks": ["crateValue", "write"],
+  "solution": "write(crate_value())",
+  "hint": "Ein Sensor liefert einen Wert. Du kannst ihn überall einsetzen, wo eine Zahl gebraucht wird.",
+  "tips": [
+    "Der Sensor „Zahl unter dem Arm“ verändert nichts im Regal, er liest nur.",
+    "„gib … aus“ hat ein Feld für den Wert, der gemeldet werden soll.",
+    "Setze den Sensor in dieses Feld."
+  ],
+  "check": {
+    "prompt": "Was passiert mit der Kiste, wenn du ihre Zahl mit dem Sensor ablesen lässt?",
+    "answer": "Nichts: Die Kiste bleibt liegen, du bekommst nur ihre Zahl.",
+    "distractors": [
+      "Der Arm hebt die Kiste hoch und hält sie fest.",
+      "Die Kiste wird vom Platz entfernt, ihre Zahl wird gemeldet."
+    ],
+    "explanation": "Ein Sensor schaut nur nach und liefert einen Wert. Verändern können nur Befehle wie Greifen und Absetzen.",
+    "misconception": "Ablesen und Greifen sind dasselbe"
+  },
+  "optimaleSchritte": 0,
+  "welt": "lager",
+  "runden": [
+    { "name": "Drei Kisten", "setup": { "crates": [7, 3, 5], "answer": "armValue" } },
+    { "name": "Nur eine Kiste", "setup": { "crates": [31], "answer": "armValue" } },
+    { "name": "Gleiche Zahlen nebeneinander", "setup": { "crates": [12, 12, 4, 9], "answer": "armValue" } }
+  ],
+  "zufall": {
+    "generator": "lager.zufall",
+    "parameter": { "anzahl": [2, 6], "werte": [1, 40], "leer": 0, "art": "zeile" }
+  }
+}

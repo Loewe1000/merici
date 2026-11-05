@@ -1,0 +1,290 @@
+/* Aufgaben-Werkstatt: Übersicht, Editor, Vorschau, Prüfbericht */
+
+.ws-page { gap: 18px; }
+
+/* Chips */
+.ws-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.ws-chip.st-published, .ws-chip.test-ok { background: var(--good-soft); color: var(--good-strong); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+.ws-chip.st-submitted { background: var(--hint-soft); color: var(--hint); border-color: var(--hint-line); }
+.ws-chip.st-archived { background: var(--surface-2); color: var(--muted); }
+.ws-chip.test-bad { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+.ws-chip.st-draft { background: var(--accent-soft); color: var(--accent-strong); border-color: transparent; }
+.ws-dirty { color: var(--accent-2-strong); font-weight: 700; }
+
+/* Übersicht */
+.ws-section-title { font-size: var(--fs-h2); font-weight: 750; margin: 6px 0 8px; }
+.ws-section-count { font-weight: 500; font-size: .9rem; }
+.ws-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ws-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); color: inherit; text-decoration: none; box-shadow: var(--shadow); }
+.ws-row:hover { border-color: var(--accent); }
+.ws-row-main { display: flex; flex-direction: column; min-width: 0; }
+.ws-row-title { overflow-wrap: anywhere; }
+.ws-row-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; }
+.ws-comments { display: inline-flex; align-items: center; gap: 3px; }
+.ws-row-go { color: var(--muted); }
+.ws-empty { padding: 4px 2px; }
+@media (max-width: 760px) {
+  .ws-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ws-row-meta { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+}
+
+/* Neue Übung */
+.ws-starts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.ws-start { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 2px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+.ws-start.on { border-color: var(--accent); background: var(--accent-soft); }
+.ws-builtin { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ws-check { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-weight: 400; }
+.ws-check input { margin-top: 4px; }
+.ws-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ws-picker .field { margin-bottom: 0; }
+@media (max-width: 760px) { .ws-picker { grid-template-columns: 1fr; } }
+
+/* Editor-Rahmen */
+.ws-editor .page-actions { flex-wrap: wrap; }
+.ws-note { min-height: 44px; width: min(260px, 40vw); padding: 0 12px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; }
+.ws-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.ws-tools { display: flex; gap: 2px; }
+.ws-undo { display: inline-flex; gap: 2px; }
+.ws-notation { display: flex; align-items: center; gap: 8px; }
+.ws-flow-hint { flex-basis: 100%; margin: 0; text-align: right; font-size: 0.9rem; color: var(--bad, #b3402a); }
+.ws-flow { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.ws-notice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ws-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ws-left, .ws-right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ws-right { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow: auto; padding-right: 2px; }
+@media (max-width: 1000px) {
+  .ws-grid { grid-template-columns: 1fr; }
+  .ws-right { position: static; max-height: none; overflow: visible; }
+  .ws-flow { margin-left: 0; }
+}
+.ws-fieldset { border: none; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.ws-fieldset:disabled { opacity: .85; }
+.ws-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+.ws-card-title { font-size: var(--fs-h2); font-weight: 750; margin: 0 0 10px; }
+.ws-card .field:last-child { margin-bottom: 0; }
+.ws-level-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ws-level-list li { display: flex; align-items: center; gap: 10px; }
+.ws-level-list input { flex: 1; min-width: 0; }
+.ws-level-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .85rem; background: var(--accent-soft); color: var(--accent-strong); }
+.ws-level-no.lv1 { background: var(--good-soft); }
+.ws-level-no.lv2 { background: var(--hint-soft); color: var(--hint); }
+.ws-level-no.lv3 { background: var(--accent-2-soft); color: var(--accent-2-strong); }
+.ws-level-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ws-ai { display: flex; flex-direction: column; gap: 8px; }
+
+/* Vorschau */
+.ws-preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.ws-preview-bar .ws-card-title { margin: 0; flex: 1 1 auto; }
+.ws-preview-actions { display: flex; gap: 8px; }
+.ws-task { padding: 4px 0 8px; }
+.ws-preview-foot { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ws-gen-error { align-items: flex-start; justify-content: flex-start; flex-wrap: nowrap; }
+.ws-gen-error svg { flex: none; color: var(--bad); margin-top: 2px; }
+.ws-gen-text { margin: 4px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; overflow-wrap: anywhere; }
+.ws-sub { font-size: .8rem; font-weight: 700; text-transform: none; color: var(--muted); margin: 14px 0 6px; }
+.ws-var-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.ws-var-list > div { display: inline-flex; gap: 6px; padding: 3px 10px; border-radius: 8px; background: var(--surface-2); font-size: .85rem; max-width: 100%; }
+.ws-var-list dt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: var(--accent-strong); }
+.ws-var-list dd { margin: 0; overflow-wrap: anywhere; }
+.ws-var-list dt::after { content: " ="; font-weight: 400; color: var(--muted); }
+
+/* Prüfbericht */
+.ws-report-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
+.ws-report-head .ws-card-title { margin: 0; margin-right: auto; }
+.ws-variety { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-variety li { display: grid; grid-template-columns: 70px 90px minmax(0, 1fr); align-items: center; gap: 10px; }
+.ws-variety-name { font-weight: 650; font-size: .9rem; }
+.ws-variety-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.ws-variety-bar i { display: block; height: 100%; border-radius: 4px; }
+.ws-variety-bar.good i { background: var(--good); }
+.ws-variety-bar.ok i { background: var(--lv-mid); }
+.ws-variety-bar.low i { background: var(--accent-2); }
+.ws-issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-issue { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; }
+button.ws-issue { cursor: pointer; }
+button.ws-issue:hover { border-color: var(--accent); background: var(--accent-soft); }
+.ws-issues .error .ws-issue { border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+.ws-issue-icon { flex: none; margin-top: 2px; }
+.ws-issue-icon.err { color: var(--bad); }
+.ws-issue-icon.warn { color: var(--hint); }
+.ws-issue-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; overflow-wrap: anywhere; font-size: .92rem; }
+.ws-issue-where { font-size: .8rem; color: var(--muted); }
+
+/* JSON */
+.ws-json { display: flex; flex-direction: column; gap: 8px; }
+.ws-json-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ws-json-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ws-json-state { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.ws-json-state.ok { color: var(--good-strong); }
+.ws-json-state.bad { color: var(--bad); }
+.ws-code { display: flex; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); overflow: hidden; height: min(70vh, 640px); }
+.ws-code-gutter, .ws-code-area { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; line-height: 1.5; padding: 10px 0; }
+.ws-code-gutter { flex: none; min-width: 3.2em; padding-left: 8px; padding-right: 8px; text-align: right; color: var(--muted); background: var(--surface-2); overflow: hidden; user-select: none; white-space: pre; }
+.ws-code-area { flex: 1; min-width: 0; border: none; outline: none; resize: none; padding-left: 12px; padding-right: 12px; background: transparent; color: var(--ink); white-space: pre; overflow: auto; tab-size: 2; }
+.ws-code:focus-within { border-color: var(--focus); }
+.ws-json-problems { margin: 0; padding: 8px 12px 8px 28px; background: var(--bad-soft); border-radius: 10px; font-size: .9rem; }
+
+/* Versionen und Kommentare */
+.ws-version-list, .ws-comment-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ws-version-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.ws-version-list li.on { border-color: var(--accent); background: var(--accent-soft); }
+.ws-version-main { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.ws-version-note { flex-basis: 100%; }
+.ws-version-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ws-comment-list li { padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.ws-comment-list p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ws-comments-tab { display: flex; flex-direction: column; gap: 12px; }
+
+/* Fehler am Feld, Warnung, Einstieg */
+.ws-field-error { display: block; margin-top: 4px; color: var(--bad); font-size: .9rem; font-weight: 600; }
+input[aria-invalid="true"] { border-color: var(--bad); }
+.notice-warn { background: var(--accent-2-soft); border: 2px solid color-mix(in srgb, var(--accent-2) 40%, transparent); }
+.ws-builtin-warn { margin-top: 10px; justify-content: flex-start; flex-wrap: nowrap; align-items: flex-start; }
+.ws-builtin-warn svg { flex: none; color: var(--accent-2-strong); margin-top: 2px; }
+.ws-check-note { display: block; font-weight: 400; margin-top: 2px; }
+.ws-similar { margin-top: 4px; }
+.ws-start-steps { text-align: left; margin: 4px auto 14px; padding-left: 22px; max-width: 520px; display: flex; flex-direction: column; gap: 6px; }
+.ws-start-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.ws-row.closed { cursor: default; }
+.ws-row.closed:hover { border-color: var(--line); }
+
+/* Anleitung */
+.ws-guide { display: flex; flex-direction: column; gap: 16px; }
+.ws-guide h3 { font-size: 1.05rem; font-weight: 750; margin: 0 0 4px; }
+.ws-guide p { margin: 0 0 8px; }
+.ws-guide ul { margin: 0 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.ws-guide code, .ws-guide-code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: .9em; }
+.ws-guide-flow { width: 100%; max-width: 560px; height: auto; }
+.ws-flow-box { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 2; }
+.ws-flow-box.last { fill: var(--good-soft); stroke: var(--good); }
+.ws-flow-text { fill: var(--ink); font: 700 15px/1 inherit; font-family: inherit; }
+.ws-flow-arrow { fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ws-guide-pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 12px; background: var(--surface-2); border-radius: var(--radius-md); margin-bottom: 8px; }
+.ws-guide-pair p { margin: 2px 0 0; }
+.ws-guide-code { display: block; padding: 8px 10px; }
+.ws-guide-shown { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.ws-guide-arrow { font-size: 1.4rem; color: var(--muted); }
+.ws-guide-table { border-collapse: collapse; }
+.ws-guide-table th, .ws-guide-table td { border: 1px solid var(--line); padding: 6px 12px; text-align: left; }
+@media (max-width: 640px) { .ws-guide-pair { grid-template-columns: 1fr; } .ws-guide-arrow { transform: rotate(90deg); justify-self: center; } }
+.ws-guide-link { white-space: nowrap; }
+
+/* Prüfbericht: Fundstellen */
+.ws-issues + .ws-variety { margin-top: 14px; }
+.ws-issue-wheres { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.ws-where { font: inherit; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
+button.ws-where { cursor: pointer; color: var(--ink); }
+button.ws-where:hover { border-color: var(--accent); background: var(--accent-soft); }
+.ws-where.plain { border-style: dashed; }
+.ws-json-outdated { margin: 8px 0; }
+.ws-report-state { margin-left: 6px; }
+
+/* Rahmen: Hilfe zur Stufe, Hilfsmittel je Stufe, Meldungen */
+.ws-tier-box { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; flex: 1 1 320px; }
+.ws-tier-help { margin: 0; font-size: .92rem; color: var(--muted); }
+.ws-level-list li { flex-wrap: wrap; }
+.ws-tool-seg { flex: none; }
+.ws-level-tool-label { font-size: .8rem; color: var(--muted); }
+.ws-conflict-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ws-usage { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 2px; }
+
+/* Meldungen: neue hervorheben, Bezug zur Aufgabe, Kinder-Freitext als Zitat */
+.ws-reports-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 0; }
+.ws-comment-list li.is-new { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.ws-report-ref { font-size: .92rem; }
+.ws-report-text { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid var(--line-strong); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.ws-report-text p { margin: 2px 0 0; font-style: italic; }
+.ws-json-keys { margin: 4px 0 0; }
+
+/* Anleitung: Schritt-für-Schritt-Beispiel, kleine Bilder, Begriffe */
+.ws-guide-steps { list-style: none; counter-reset: gstep; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.ws-guide-steps > li { counter-increment: gstep; position: relative; padding: 0 0 0 40px; }
+.ws-guide-steps > li::before { content: counter(gstep); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 750; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
+.ws-guide h4 { font-size: 1rem; font-weight: 750; margin: 0 0 3px; }
+.ws-guide-pic { width: 100%; max-width: 560px; height: auto; display: block; margin: 6px 0 8px; }
+.ws-pic-box { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.5; }
+.ws-pic-box.shown { fill: var(--surface); }
+.ws-pic-field { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+.ws-pic-gap { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.ws-pic-line { stroke: var(--ink); stroke-width: 2; }
+.ws-pic-text, .ws-pic-big, .ws-pic-mono, .ws-pic-note { fill: var(--ink); font-family: inherit; }
+.ws-pic-text { font-size: 15px; }
+.ws-pic-big { font-size: 24px; font-weight: 600; }
+.ws-pic-mono { font-size: 15px; font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ws-pic-note { font-size: 12.5px; fill: var(--muted); }
+.ws-guide-terms { margin: 6px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.ws-guide-terms dt { font-weight: 700; }
+.ws-guide-terms dd { margin: 0; }
+
+/* Handy: Stufenbeschreibung in voller Breite, Hilfsmittel-Schalter in der zweiten Zeile */
+@media (max-width: 600px) {
+  .ws-level-list li { gap: 6px 10px; }
+  .ws-level-list li input { flex: 1 1 0; min-width: 0; }
+  .ws-level-list li .ws-tool-seg { flex: 1 1 100%; order: 3; }
+  .ws-level-list li .ws-tool-seg button { flex: 1; }
+}
+
+/* Schwebender Knopf „Vorschau“ / „Bearbeiten“ – nur dort, wo die Vorschau unter dem Editor steht */
+.ws-preview-fab { display: none; }
+@media (max-width: 1000px) {
+  .ws-preview-fab.is-hidden { display: none; }
+  .ws-preview-fab { display: inline-flex; position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; box-shadow: 0 6px 20px rgba(var(--shadow-rgb), .3); }
+}
+
+/* Vorschau zeigt den letzten funktionierenden Stand, solange die Eingabe unfertig ist */
+.ws-stale { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
+.ws-preview .is-stale { opacity: .72; }
+
+/* Handy: kompakter Kopf – Bearbeitungsstufe, Werkzeuge und Formeln in einer Zeile, Erklärung zur Stufe entfällt */
+.ws-more .button, .ws-more > button { min-height: 44px; }
+@media (max-width: 700px) {
+  /* Notiz, Rückgängig/Wiederholen und Speichern in einer Zeile */
+  .ws-editor .page-actions { flex-wrap: nowrap; gap: 6px; align-items: center; }
+  .ws-note { flex: 1 1 0; min-width: 0; width: auto; font-size: .85rem; padding: 0 10px; }
+  .ws-undo .icon-button { min-width: 40px; }
+  .ws-editor .page-actions > .button { padding-left: 12px; padding-right: 12px; flex: none; }
+  .ws-toolbar { gap: 8px 10px; padding: 8px 10px; }
+  .ws-tier-box { flex: 0 1 auto; }
+  .ws-tier-help { display: none; }
+  .ws-tools { margin-left: auto; }
+  .ws-flow { gap: 6px; }
+  .ws-flow .button { padding-left: 12px; padding-right: 12px; }
+}
+/* der schwebende Vorschau-Knopf darf die letzten Felder nicht überdecken */
+@media (max-width: 1000px) {
+  .ws-editor { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+
+/* Handy: Chips und Notiz hinter „Details“, damit der Inhalt früh beginnt */
+.ws-meta-details { display: contents; }
+.ws-details-btn { display: none; }
+@media (max-width: 700px) {
+  .ws-editor .page-meta > .ws-meta-details { display: none; }
+  .ws-editor .page-meta > .ws-meta-details.is-open { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; width: 100%; }
+  .ws-details-btn { display: inline-flex; min-height: 32px; align-items: center; padding: 0 4px; background: none; border: 0; font: inherit; font-size: var(--fs-meta); font-weight: 600; color: var(--accent-strong); text-decoration: underline; cursor: pointer; }
+  .ws-editor .page-actions { flex-wrap: wrap; }
+  .ws-editor .page-actions .ws-note { display: none; }
+  .ws-editor .page-actions .ws-note.is-open { display: block; flex: 1 0 100%; order: -1; }
+  .ws-editor .page-actions > .ws-undo { margin-left: auto; }
+  .ws-editor .page-head { margin-top: 0; }
+  .ws-editor .crumbs { display: none; }
+  .ws-editor .page-actions { margin-top: 4px; }
+  .ws-flow .button { padding-left: 8px; padding-right: 8px; font-size: .85rem; gap: 4px; }
+  .ws-flow .button svg { display: none; }
+  .ws-more .pop-button { padding-left: 4px; padding-right: 4px; }
+  .ws-more .pop-button svg { display: inline; }
+  .ws-more .pop-button { font-size: 0; }
+  .ws-editor .page-meta { order: 6; }
+  .ws-editor .ws-flow .button { min-height: 40px; }
+  .ws-editor .page-title { font-size: 1.25rem; }
+}
+@media (max-width: 1000px) {
+  /* Platz unter dem Editor, damit der schwebende Knopf keinen Hinweistext verdeckt */
+  .ws-grid { padding-bottom: 72px; }
+}
+/* Ersatz für einen Teil, der sich mit einer kaputten Fassung nicht zeichnen lässt (Safe.tsx) */
+.ws-safe { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; }
+.ws-safe p, .ws-form-problems ul { margin: 0; }
+.ws-form-problems { display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 10px; align-items: flex-start; margin: 0 0 12px; }
+.ws-form-problems > div { flex: 1 1 auto; min-width: 0; }
+.ws-form-problems ul { padding-left: 18px; margin-top: 4px; font-size: .9rem; }

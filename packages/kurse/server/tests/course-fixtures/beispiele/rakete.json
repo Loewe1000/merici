@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "rakete-erster-flug",
+  "title": "Erster Flug",
+  "subtitle": "Ein Befehl, eine Reihe",
+  "description": "Die Rakete steht am Start, die Station wartet oben im Feld. Mit „Geradeaus fliegen“ steigt die Rakete genau eine Reihe auf. Bring sie mit einer Folge solcher Befehle bis zur Station und sammle den Stern auf dem Weg ein.",
+  "concept": "Befehlsfolge: ein Befehl, eine Reihe",
+  "difficulty": 1,
+  "version": 2,
+  "blocks": ["fly"],
+  "solution": "fly()\nfly()\nfly()\nfly()\nfly()\nfly()",
+  "hint": "Zähle im Bild die Reihen zwischen der Rakete und der Station.",
+  "tips": [
+    "Jeder Befehl bringt die Rakete genau eine Reihe höher, auch wenn sie ihre Spur nicht ändert.",
+    "Die Station liegt in der Spur der Rakete. Du brauchst also nur einen einzigen Befehl, aber mehrmals.",
+    "Sechs Reihen liegen zwischen Start und Station. Wie viele Befehle brauchst du, wenn jeder eine Reihe aufsteigt?"
+  ],
+  "check": {
+    "prompt": "Du setzt den Befehl „Geradeaus fliegen“ ein einziges Mal ein. Was passiert?",
+    "answer": "Die Rakete steigt eine Reihe auf und bleibt in ihrer Spur.",
+    "distractors": [
+      "Die Rakete fliegt in ihrer Spur durch bis zur Station.",
+      "Die Rakete wartet auf den nächsten Befehl und bleibt stehen."
+    ],
+    "explanation": "Jeder Flugbefehl ist genau ein Schritt: eine Reihe höher. Für eine längere Strecke braucht es mehrere Befehle hintereinander.",
+    "misconception": "Ein Befehl fliegt die ganze Strecke"
+  },
+  "optimaleSchritte": 6,
+  "welt": "rakete",
+  "runden": [
+    {
+      "name": "Startrunde",
+      "setup": { "field": ["...", "..#", "...", ".*.", "...", "...", "..."], "lane": 1, "station": 1, "stars": "all" }
+    }
+  ]
+}

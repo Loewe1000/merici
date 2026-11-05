@@ -1,0 +1,185 @@
+/* Tastenfeld für Terme (TermPad): Kompakt-Block und Zwei Ebenen, dazu die schwebende Karte (FloatingPad) und die Wahl „Tastenfeld“.
+   Gruppen: Ziffern neutral, Rechenzeichen/Klammern grün (Text), Variablen Koralle, Sondertasten grün getönt, Löschen grau. */
+
+.tpad {
+  --tk: 46px; --tg: 5px;
+  width: 100%; max-width: 640px; display: flex; gap: 12px; align-items: stretch; justify-content: center;
+}
+@media (min-width: 600px) and (orientation: portrait) { .tpad { --tk: 56px; --tg: 7px; } }
+@media (max-width: 599px) and (min-height: 800px) { .tpad { --tk: 50px; } }
+@media (orientation: landscape) and (max-height: 500px) { .tpad { --tk: 40px; --tg: 5px; gap: 8px; } }
+
+.tpad .pad-key { min-height: 0; height: 100%; padding: 0; min-width: 0; border-radius: 12px; font-size: var(--mm-key-size); border-bottom-width: 4px; }
+.tpad .pad-key.op { color: var(--accent-strong); font-weight: 400; }
+.tpad .pad-key.var {
+  font-style: normal; font-size: calc(var(--mm-key-size) * 1.2);
+  color: var(--accent-2-strong); background: var(--accent-2-soft); border-color: transparent; border-bottom-color: var(--accent-2);
+}
+.tpad .pad-key.op:not(.var):not(.pk-fn) { font-size: calc(var(--mm-key-size) * 1.05); }
+.tpad .pad-key[aria-label="mal"], .tpad .pad-key[aria-label="geteilt durch"] { font-size: calc(var(--mm-key-size) * 1.4); line-height: 1; }
+/* Sondertasten (²  xⁿ  √  /  =  sin  cos  π) */
+.tpad .pad-key.sp { background: var(--accent-soft); border-color: transparent; border-bottom-color: var(--accent); }
+.tpad .pad-key.pk-fn { font-size: calc(var(--mm-key-size) * .8); }
+.tpad .pad-key.pk-fn.pk-pi { font-size: calc(var(--mm-key-size) * 1.05); }
+.tpad .pad-key.pk-pow { font-size: calc(var(--mm-key-size) * 1.15); }
+.tpad .pad-key:active:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
+.tpad .pad-key-back { background: var(--surface-2); color: var(--muted); }
+/* Cursor-Tasten ‹ ›: ruhig grau wie Löschen, gehören zum Bearbeiten, nicht zum Rechnen */
+.pad-key.pk-caret { background: var(--surface-2); color: var(--ink); display: grid; place-items: center; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.tpad .pad-go { min-height: 0; height: 100%; width: 100%; padding: 0 6px; font-size: 1.15rem; border-radius: 12px; border-bottom-width: 4px; }
+
+/* Kompakt-Block: 4 Reihen */
+.tp-grp { display: grid; gap: var(--tg); grid-template-rows: repeat(4, var(--tk)); min-width: 0; }
+.tp-digits { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 3 1 0; }
+.tp-ops { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 2 1 0; }
+.tp-side { grid-auto-flow: column; grid-template-columns: repeat(var(--c4, 1), minmax(0, 1fr)); flex: var(--c4, 1) 1 0; }
+.tp-go { grid-column: 1 / -1; display: grid; min-width: 0; }
+.tp-c4 .tp-side .tp-caret-l { grid-row: 4; grid-column: -3; }
+.tp-c4 .tp-side .tp-caret-r { grid-row: 4; grid-column: -2; }
+
+/* Querformat breit (Leiste unten, siehe styles.css): zwei flache Reihen statt vier, damit nichts überlappt und die Aufgabe Platz behält */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 501px) {
+  .tpad:not(.in-card) { --tk: 46px; --tg: 5px; max-width: 900px; gap: 14px; }
+  .tpad:not(.in-card) .tp-grp { grid-template-rows: repeat(2, var(--tk)); }
+  .tpad:not(.in-card) .tp-digits { grid-template-columns: repeat(6, minmax(0, 1fr)); flex: 6 1 0; }
+  .tpad:not(.in-card) .tp-digits .pad-key { order: var(--lo); }
+  .tpad:not(.in-card) .tp-ops { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.9fr); flex: 4.9 1 0; }
+  .tpad:not(.in-card) .tp-go { grid-column: 4; grid-row: 1 / span 2; }
+  /* Strichrechnung oben, Punktrechnung unten, Klammern rechts daneben: + − ( / · : ) */
+  .tpad:not(.in-card) .tp-ops:not(.np-ops) > :nth-child(1) { order: 1; }
+  .tpad:not(.in-card) .tp-ops:not(.np-ops) > :nth-child(2) { order: 2; }
+  .tpad:not(.in-card) .tp-ops:not(.np-ops) > :nth-child(5) { order: 3; }
+  .tpad:not(.in-card) .tp-ops:not(.np-ops) > :nth-child(3) { order: 4; }
+  .tpad:not(.in-card) .tp-ops:not(.np-ops) > :nth-child(4) { order: 5; }
+  .tpad:not(.in-card) .tp-ops:not(.np-ops) > :nth-child(6) { order: 6; }
+  .tpad:not(.in-card) .tp-side { grid-template-columns: repeat(var(--c2, 1), minmax(0, 1fr)); flex: var(--c2, 1) 1 0; }
+  .tpad.tp-c4:not(.in-card) .tp-side .tp-caret-l, .tpad.tp-c4:not(.in-card) .tp-side .tp-caret-r { grid-row: auto; grid-column: auto; }
+  .tpad.tp-c2:not(.in-card) .tp-side .tp-caret-l { grid-row: 2; grid-column: -3; }
+  .tpad.tp-c2:not(.in-card) .tp-side .tp-caret-r { grid-row: 2; grid-column: -2; }
+}
+
+/* Zwei Ebenen */
+.tp-layers { flex-direction: column; }
+.tp-lgrid { display: grid; gap: var(--tg); grid-template-rows: repeat(4, var(--tk)); width: 100%; }
+.tp-cell { display: grid; min-width: 0; }
+.tp-lgrid > .tp-go { min-width: 0; }
+.tpad .tp-toggle { font-size: .85rem; letter-spacing: -.02em; font-weight: 400; color: var(--accent-strong); background: var(--accent-soft); border-color: transparent; border-bottom-color: var(--accent); white-space: nowrap; }
+.tpad .tp-toggle[aria-pressed="true"] { font-family: inherit; font-size: 1.15rem; }
+
+/* Karte am Feld: kleinere Tasten, keine Breitformat-Sonderregeln */
+.tpad.in-card { --tk: 42px; --tg: 4px; gap: 8px; max-width: none; }
+.tpad.in-card .pad-key { font-size: var(--mm-key-size-s); }
+.tpad.in-card .pad-key.var { font-size: calc(var(--mm-key-size-s) * 1.2); }
+.tpad.in-card .pad-key.pk-fn { font-size: calc(var(--mm-key-size-s) * .75); }
+
+/* z-index über dem „Ausprobieren“-Fenster (.tryout-layer, 100): sonst läge die Karte dahinter und wäre unsichtbar */
+.pad-float {
+  position: fixed; z-index: 110; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px;
+  padding: 4px 10px 10px; background: var(--surface); border: 2px solid var(--line-strong); border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(10, 30, 25, .28); touch-action: manipulation;
+}
+.pad-float-bar { display: flex; align-items: center; height: 32px; color: var(--muted); }
+.pad-float-grip { flex: 1; display: grid; place-items: center; height: 32px; cursor: grab; touch-action: none; border-radius: 8px; }
+.pad-float-grip:active { cursor: grabbing; }
+.pad-float-mini { width: 40px; height: 32px; border: 0; background: transparent; color: inherit; display: grid; place-items: center; border-radius: 8px; }
+.pad-float-pill {
+  position: fixed; z-index: 110; display: inline-flex; gap: 6px; align-items: center; min-height: 44px; padding: 0 16px;
+  border-radius: 99px; border: 2px solid var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; box-shadow: 0 4px 14px rgba(10, 30, 25, .2);
+}
+.pad-float .pad-paste-row { margin-top: 4px; }
+/* kein leerer Streifen unten, wenn die Leiste nur das (leere) Rückmeldungsfeld enthielte */
+.player.pad-floating .player-dock:has(> .dock-bar:has(> .dock-status:empty):not(:has(> button, > .dock-suggest, > .dock-choice))) { display: none; }
+/* Platz unter der Aufgabe, damit sich die Lücke über die Karte schieben lässt */
+.player.pad-floating .player-main { padding-bottom: 320px; }
+
+/* Ziffern in der Karte (Zahlenlücken) */
+.np-card .tp-grp.np-ops { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 2 1 0; }
+.np-card .tp-go { grid-column: 1 / -1; }
+.np-card .pad-key-next { background: var(--surface-2); color: var(--ink); }
+
+/* Kleiner Knopf am Tastenfeld: Anordnung ändern */
+.pad-layout-open {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 8px;
+  border: 0; background: transparent; color: var(--muted); font-size: .85rem; font-weight: 600;
+}
+.pad-layout-open:hover { color: var(--accent-strong); background: var(--surface-2); }
+.pad-layout-row { display: flex; justify-content: flex-end; width: 100%; max-width: 640px; margin: -4px 0 -2px; }
+
+/* Dialog „Tastenfeld“ */
+.padset-dialog { border: 0; padding: 0; border-radius: 18px; width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--ink); box-shadow: 0 20px 60px rgba(10, 30, 25, .35); }
+.padset-dialog::backdrop { background: rgba(10, 25, 20, .45); }
+.padset { padding: 18px 20px 20px; display: grid; gap: 14px; overflow-y: auto; max-height: calc(100dvh - 24px); }
+.padset-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.padset-head h2 { margin: 0; font-size: 1.25rem; }
+.padset-head p { margin: 4px 0 0; color: var(--muted); font-size: .95rem; }
+/* Reiter im Dialog „Einstellungen“ */
+.padset-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.padset-tab { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; border-radius: 999px; padding: 7px 14px; min-height: 40px; cursor: pointer; }
+.padset-tab.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.padset-tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.padset-panel { display: grid; gap: 14px; }
+.padset-lead { margin: 0; color: var(--muted); font-size: .95rem; }
+.padset-options { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.padset-options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) { .padset-options, .padset-options.two { grid-template-columns: 1fr; } }
+.padset-sub { font-size: 1.02rem; margin: 18px 0 8px; }
+.padset-font { display: block; min-height: 56px; }
+.padset-font .mm-math > .mm-formula { font-size: 1.25rem; }
+/* spezifischer als :root[data-mathfont] math – jede Vorschau zeigt immer ihre eigene Schrift */
+.padset-opt .padset-font.font-fira math { font-family: "MM Math Fira", "MM Math", math; }
+.padset-opt .padset-font.font-ncm math { font-family: "MM Math NCM Sans", "MM Math", math; }
+.padset-opt {
+  position: relative; display: grid; gap: 8px; text-align: left; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
+}
+.padset-opt:hover { border-color: var(--line-strong); }
+.padset-opt[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.padset-opt strong { font-size: 1.02rem; display: flex; align-items: center; gap: 6px; }
+.padset-opt .padset-check { margin-left: auto; color: var(--accent-strong); }
+.padset-opt span.padset-text { color: var(--muted); font-size: .9rem; line-height: 1.35; }
+.padset-preview { width: 100%; height: auto; display: block; border-radius: 10px; background: var(--surface-2); }
+.padset-preview .pv-screen { fill: var(--surface); stroke: var(--line-strong); }
+.padset-preview .pv-line { fill: var(--line-strong); }
+.padset-preview .pv-gap { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.padset-preview .pv-key { fill: var(--surface); stroke: var(--line-strong); }
+.padset-preview .pv-op { fill: var(--accent-soft); stroke: var(--accent); }
+.padset-preview .pv-var { fill: var(--accent-2-soft); stroke: var(--accent-2); }
+.padset-preview .pv-go { fill: var(--accent); stroke: var(--accent); }
+.padset-preview .pv-card { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.padset-actions { display: flex; justify-content: flex-end; }
+
+/* Ziffernblock (NumberPad) in der Leiste unten (Querformat ab 900 px, siehe styles.css): zwei Reihen statt aller Ziffern in einer Reihe.
+   Reihe 1: 1 … 6, Reihe 2: 7 8 9 0 , ⌫ (ohne Komma/bei Einzelziffern: die 0 über zwei Spalten); − (Vorzeichen) und → (nächstes Feld) in Spalte 7,
+   „Einfügen“ und „Prüfen“ spaltenweise dahinter über beide Reihen. Platzierung nur mit festen Reihen, die Spalten füllt das Raster von links her. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 501px) {
+  .player .player-dock > .number-pad:not(.term-pad) {
+    order: 1; display: grid; grid-auto-flow: column dense; grid-template-areas: none; grid-template-rows: repeat(2, auto);
+    grid-template-columns: repeat(6, 56px); grid-auto-columns: 56px; gap: 6px; width: auto; max-width: none; flex: 0 1 auto;
+  }
+  .player .player-dock > .number-pad:not(.term-pad) .pad-key { grid-area: auto; min-height: 48px; max-height: 56px; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-1 { grid-row: 1; grid-column: 1; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-2 { grid-row: 1; grid-column: 2; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-3 { grid-row: 1; grid-column: 3; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-4 { grid-row: 1; grid-column: 4; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-5 { grid-row: 1; grid-column: 5; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-6 { grid-row: 1; grid-column: 6; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-7 { grid-row: 2; grid-column: 1; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-8 { grid-row: 2; grid-column: 2; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-9 { grid-row: 2; grid-column: 3; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-0 { grid-row: 2; grid-column: 4; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-comma { grid-row: 2; grid-column: 5; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-back { grid-row: 2; grid-column: 6; margin: 0; }
+  /* ohne Komma-Taste (ganze Zahlen, Einzelziffern): die 0 füllt den freien Platz */
+  .player .player-dock > .number-pad:not(.term-pad) .pad-spacer + .pk-0,
+  .player .player-dock > .number-pad.compact .pk-0 { grid-column: 4 / span 2; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-minus { grid-row: 1; grid-column: auto; }
+  .player .player-dock > .number-pad:not(.term-pad) .pk-next { grid-row: 2; grid-column: auto; }
+  .player .player-dock > .number-pad:not(.term-pad) .pad-key-paste { grid-row: 1 / span 2; grid-column: auto; order: 1; padding: 0; }
+  .player .player-dock > .number-pad:not(.term-pad) .pad-go { grid-row: 1 / span 2; grid-column: auto / span 3; order: 2; margin: 0; height: auto; min-height: 0; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 501px) and (max-height: 620px) {
+  .player .player-dock > .number-pad:not(.term-pad) .pad-key { min-height: 42px; }
+}
+/* Vorschau der Textschrift im Einstellungsdialog: zeigt immer ihre eigene Schrift */
+.padset-textfont { display: block; min-height: 56px; font-size: 1.15rem; line-height: 1.5; }
+.padset-textfont.tf-dyslexic { font-family: "MM OpenDyslexic", sans-serif; font-size: 1rem; }
+.padset-textfont.tf-lexend { font-family: "MM Lexend", sans-serif; }

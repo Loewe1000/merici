@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "lager-erste-umlagerung",
+  "title": "Die erste Umlagerung",
+  "subtitle": "Greifen, fahren, absetzen",
+  "description": "Die Kiste ganz links soll auf den letzten Platz rechts. Greife sie, fahre den Arm hinüber und setze sie dort ab. Am Ende ist der Greifer leer.",
+  "concept": "Befehlsfolge mit Zustand",
+  "difficulty": 1,
+  "version": 2,
+  "blocks": ["armRight", "grab", "drop", "repeat"],
+  "starter": "grab()",
+  "solution": "grab()\nfor _ in range(3):\n    arm_right()\ndrop()",
+  "hint": "Der Arm trägt die Kiste mit, solange er sie hält.",
+  "tips": [
+    "Ein Befehl wirkt immer auf den Platz direkt unter dem Arm.",
+    "Zähle die Plätze: Von Platz 0 bis Platz 3 sind es drei Fahrten. Eine Wiederholung erspart dir gleiche Befehle.",
+    "Die Kiste muss im Greifer sein, bevor der Arm losfährt, und sie darf erst am Ziel wieder los."
+  ],
+  "check": {
+    "prompt": "Was gilt direkt nach „Kiste greifen“?",
+    "answer": "Die Kiste ist im Greifer, der Platz darunter ist leer.",
+    "distractors": [
+      "Die Kiste ist im Greifer und liegt zugleich noch auf dem Platz.",
+      "Die Kiste bleibt liegen, der Greifer merkt sich nur ihre Zahl."
+    ],
+    "explanation": "Greifen verschiebt die Kiste vom Platz in den Greifer, es kopiert sie nicht. Erst „Kiste absetzen“ legt sie auf einem leeren Platz wieder ab.",
+    "misconception": "Greifen kopiert die Kiste, sie liegt danach noch auf dem Platz"
+  },
+  "optimaleSchritte": 5,
+  "welt": "lager",
+  "runden": [{ "name": "Startrunde", "setup": { "crates": [7, 0, 0, 0], "target": [0, 0, 0, 7] } }]
+}

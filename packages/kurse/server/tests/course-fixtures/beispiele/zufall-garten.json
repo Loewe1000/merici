@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "mein-weg-zur-fahne",
+  "title": "Mein Weg zur Fahne",
+  "description": "Nutrotto soll zur Fahne laufen. Wie lang der Weg ist, weißt du vorher nicht: Jede Runde ist anders. Laufe immer weiter, bis du die Fahne erreichst.",
+  "concept": "Solange-Schleife",
+  "difficulty": 2,
+  "welt": "garten",
+  "blocks": ["move", "while"],
+  "solution": "while not at_goal():\n    move()",
+  "tips": [
+    "Woran erkennst du, dass Nutrotto da ist?",
+    "Eine Schleife kann so lange laufen, bis etwas passiert.",
+    "Die Schleife prüft vor jedem Schritt, ob Nutrotto schon an der Fahne steht."
+  ],
+  "runden": [
+    {
+      "name": "Kurzer Weg",
+      "karte": [
+        "~~~~~~",
+        "~>..F~",
+        "~~~~~~"
+      ]
+    }
+  ],
+  "zufall": { "generator": "garten.gerade", "parameter": { "laenge": [3, 9] } }
+}

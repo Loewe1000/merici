@@ -1,0 +1,58 @@
+/* Wochenziel (WeekGoal.tsx) */
+.wg-card { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface, #fff); max-width: 560px; }
+.wg-card.reached { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.wg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wg-title { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
+.wg-title svg { color: var(--accent); }
+.wg-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wg-day { display: grid; justify-items: center; gap: 3px; font-size: .78rem; color: var(--muted); }
+.wg-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line-strong, var(--line)); color: #fff; }
+.wg-day.done .wg-dot { background: var(--accent); border-color: var(--accent); }
+.wg-day.free .wg-dot { border-color: transparent; background: none; color: var(--muted); }
+.wg-day.free.done .wg-dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wg-free-dash { width: 14px; height: 3px; border-radius: 2px; background: var(--muted); }
+.wg-day.today .wg-wd { color: var(--ink); font-weight: 700; }
+.wg-day.today:not(.done) .wg-dot { border-color: var(--accent-2, #d85a30); }
+.wg-line { margin: 0; font-weight: 600; }
+.wg-total { margin: 0; font-size: .85rem; }
+.wg-pick { display: grid; gap: 10px; padding: 4px; }
+.wg-seg { display: flex; gap: 6px; }
+.wg-seg button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface, #fff); font: inherit; font-weight: 650; cursor: pointer; color: inherit; }
+.wg-seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wg-card .nt-bubble { margin-bottom: 10px; }
+@media (prefers-reduced-motion: no-preference) { .wg-day.done .wg-dot { transition: background .3s; } }
+
+/* Kopf der Startseite: Begrüßung mit kleinem Nutrotto, Wochenziel als schmale Karte; ab 760 px nebeneinander */
+.kid-hello { display: grid; gap: 10px; align-items: start; }
+.kid-hello-left { display: grid; gap: 6px; align-content: start; }
+.kid-hello-head { display: flex; align-items: center; gap: 12px; }
+.kid-hello-nt { flex: none; width: 52px; height: 52px; }
+.kid-hello-text { display: grid; gap: 2px; min-width: 0; }
+.kid-hello-left .hello { margin: 0; font-size: 1.7rem; line-height: 1.15; }
+.kid-hello-said { margin: 0; color: var(--muted); font-size: .98rem; line-height: 1.3; }
+.kid-hello-left .week-line { margin: 0; font-size: .92rem; }
+@media (min-width: 760px) {
+  .kid-hello.with-goal { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 16px; }
+  .kid-hello-nt { width: 64px; height: 64px; }
+  .kid-hello-left .hello { font-size: 2.3rem; }
+}
+.kid-hello .wg-card { max-width: none; }
+
+/* schmale Wochenziel-Karte am Handy: Titel in einer Zeile, kleinere Tagespunkte */
+@media (max-width: 759px) {
+  .kid-hello .wg-card { gap: 6px; padding: 8px 12px 10px; border-radius: 14px; }
+  .kid-hello .wg-title { font-size: .95rem; }
+  .kid-hello .wg-dot { width: 26px; height: 26px; }
+  .kid-hello .wg-days { gap: 4px; }
+  .kid-hello .wg-total { display: none; }
+}
+.wg-day.today .wg-wd { color: var(--accent-2-strong, var(--ink)); }
+.wg-wd { display: grid; justify-items: center; line-height: 1.15; }
+.wg-today { font-size: .66rem; font-weight: 600; color: var(--accent-2-strong, var(--ink)); }
+/* Begrüßung links: zwei ruhige Fakten unter „Hallo …“ */
+.hello-facts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: .95rem; }
+.hello-facts li { display: flex; align-items: center; gap: 8px; }
+.hello-facts svg { flex: none; color: var(--accent); }
+@media (min-width: 760px) { .kid-hello-left { gap: 10px; } }
+/* Kopf der Karte: Zahnrad ragt nicht nach oben (kein zusätzlicher Innenabstand oben) */
+.wg-head .wg-gear { min-width: 44px; min-height: 44px; margin: -12px -8px -12px 0; }

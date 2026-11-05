@@ -1,0 +1,6 @@
+/* Kurs-Ansicht (Level, Editoren, Welt): wird nur mit dem Kurs-Chunk geladen. */
+@import "./course-tokens.css";
+@import "./ds/base.css";
+@import "./ds/components.css";
+@import "./student.css";
+@import "./world-camera.css";

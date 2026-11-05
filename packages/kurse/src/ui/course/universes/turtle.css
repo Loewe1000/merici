@@ -1,0 +1,15 @@
+/* Zeichenschildkröte: Papier mit Canvas */
+.turtle-stage {
+  position: relative;
+  border-radius: 14px;
+  background: #fbfaf5;
+  overflow: hidden;
+  min-width: 0;
+}
+.turtle-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}

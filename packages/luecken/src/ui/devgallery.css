@@ -1,0 +1,16 @@
+/* Entwickler-Galerie (#/dev/galerie): alle neuen Darstellungen als Karten im Raster */
+.dev-gallery { max-width: 1400px; }
+.dg-head { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-block: 10px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.dg-head h1 { margin: 0; font-size: 1.5rem; }
+.dg-nav { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: .92rem; }
+.dg-nav small { color: var(--muted); }
+.dg-sol { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; font-weight: 600; }
+.dg-section { display: grid; gap: 12px; scroll-margin-top: 90px; }
+.dg-section h2 { margin: 18px 0 0; }
+.dg-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.dg-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.dg-card h3 { margin: 0; font-size: .95rem; color: var(--muted); display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.dg-card h3 .tool-chip { margin-left: 0; flex: none; }
+.dg-nav-label { font-weight: 700; color: var(--muted); }
+.dg-num { display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 4px; border-radius: 6px; background: var(--line); color: var(--ink); text-align: center; }
+.dg-error { color: var(--bad); margin: 0; }

@@ -1,0 +1,45 @@
+/* Trennlinie (Teiler) und Akkordeon/Reiter. Griffe mindestens 44 px groß, damit sie auf dem iPad mit dem Finger gehen. */
+.teiler { position: relative; flex: none; display: flex; align-items: center; justify-content: center; background: var(--surface-2, #eef1f5); touch-action: none; user-select: none; -webkit-user-select: none; z-index: 2; }
+.teiler-senkrecht { width: 12px; cursor: col-resize; }
+.teiler-waagrecht { height: 12px; cursor: row-resize; }
+/* unsichtbar breitere Zugfläche, damit der Finger trifft */
+.teiler::before { content: ""; position: absolute; inset: 0; }
+.teiler-senkrecht::before { inset: 0 -16px; }
+.teiler-waagrecht::before { inset: -16px 0; }
+.teiler-griff { display: block; border-radius: 3px; background: var(--line-strong, #9aa6b4); }
+.teiler-senkrecht .teiler-griff { width: 4px; height: 44px; }
+.teiler-waagrecht .teiler-griff { height: 4px; width: 44px; }
+.teiler:hover .teiler-griff, .teiler:focus-visible .teiler-griff { background: var(--accent, #2a6df4); }
+.teiler:focus-visible { outline: 3px solid var(--focus, #2a6df4); outline-offset: -3px; }
+html.teiler-zieht, html.teiler-zieht * { cursor: inherit; user-select: none; -webkit-user-select: none; }
+html.teiler-zieht canvas { pointer-events: none; }
+
+/* Akkordeon */
+.akkordeon { display: flex; flex-direction: column; }
+.akk-abschnitt { border-bottom: 2px solid var(--line, #d8dde6); }
+.akk-kopf { margin: 0; font-size: 1rem; position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.akk-kopf button {
+  width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 6px 14px; border: 0; background: transparent; color: var(--ink);
+  font: inherit; font-weight: 700; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.akk-kopf button:hover { background: var(--surface-2, #eef1f5); }
+.akk-kopf button:focus-visible { outline: 3px solid var(--focus, #2a6df4); outline-offset: -3px; }
+.akk-pfeil { flex: none; transition: transform .15s ease; transform: rotate(-90deg); color: var(--muted); }
+.akk-abschnitt.offen .akk-pfeil { transform: none; }
+.akk-titel { flex: 1; min-width: 0; }
+.akk-zusatz { flex: none; color: var(--muted); font-weight: 600; font-size: .88rem; }
+.akk-inhalt { padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .akk-pfeil { transition: none; } }
+
+/* Reiter */
+.reiter { display: flex; flex-direction: column; min-height: 0; }
+.reiter-leiste { display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto; border-bottom: 2px solid var(--line, #d8dde6); flex: none; }
+.reiter-knopf {
+  flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; touch-action: manipulation;
+}
+.reiter-knopf.aktiv { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.reiter-knopf:focus-visible { outline: 3px solid var(--focus, #2a6df4); outline-offset: 2px; }
+.reiter-zusatz { font-weight: 600; font-size: .85rem; opacity: .85; }
+.reiter-inhalt { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+.akk-inhalt > * { min-width: 0; max-width: 100%; }

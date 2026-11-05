@@ -1,0 +1,57 @@
+/* Verfahrenswahl (MethodChooser.tsx): Bildkärtchen, erste Frage im Player, Zeile „Rechenweg: … · ändern“ */
+
+.mc-options { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+@media (max-width: 520px) { .mc-options { gap: 8px; } }
+
+.mc-opt {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 12px; text-align: left; min-width: 0;
+  border: 2px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit;
+}
+.mc-opt:hover { border-color: var(--line-strong); }
+.mc-opt:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mc-opt[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.mc-opt strong { font-size: 1.02rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.mc-opt .mc-check { margin-left: auto; color: var(--accent-strong); }
+.mc-opt .mc-text { color: var(--muted); font-size: .9rem; line-height: 1.35; }
+
+/* Bild: das echte Rechenschema, verkleinert und nicht bedienbar */
+.mc-picture {
+  display: flex; align-items: center; justify-content: center; min-height: 132px; padding: 8px; border-radius: var(--radius-sm); background: var(--surface-2);
+  pointer-events: none; overflow: hidden;
+}
+/* feste Breite, damit das Rechengitter immer gleich groß gezeichnet wird; MethodPicture verkleinert per zoom, bis es passt */
+.mc-picture-inner { display: block; flex: none; width: 600px; }
+.mc-placeholder { display: grid; gap: 4px; place-items: center; color: var(--muted); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.mc-placeholder small { font-size: .8rem; }
+
+/* erste Frage im Player (Karte über der Aufgabe) */
+.mc-question .mc-card { width: min(640px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; gap: 12px; padding: 28px 22px 20px; border-top-color: var(--accent); }
+.mc-head { font-size: 1.5rem; margin: 0; }
+.mc-lead { margin: 0; color: var(--muted); }
+.mc-default { margin-top: 2px; }
+@media (max-width: 520px) {
+  .mc-question { padding: 12px; }
+  .mc-question .mc-card { padding: 20px 14px 14px; }
+  .mc-head { font-size: 1.3rem; }
+  .mc-picture { min-height: 96px; padding: 6px; }
+  .mc-opt { padding: 8px; }
+  .mc-opt .mc-text { font-size: .85rem; }
+  .mc-opt strong { font-size: .95rem; }
+  /* Division: das Schema ist breit (Quotient in der Kopfzeile) – untereinander, damit die Ziffern lesbar bleiben */
+  .mc-options.op-div { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Dialog „Rechenwege“ */
+.mc-dialog .mc-section + .mc-section { margin-top: 4px; }
+
+/* dezente Zeile unter der Aufgabe */
+.mc-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--muted); }
+.mc-switch svg { flex: none; }
+.mc-switch .link-button { color: var(--muted); text-decoration: underline; }
+.mc-switch .link-button:hover { color: var(--ink); }
+.mc-later { color: var(--ink); }
+
+/* Lehrkraft-Vorschau (TaskPreview): „Ansicht als …“ */
+.preview-methods { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0 0; }
+.preview-method { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.preview-method .segmented button { min-height: 40px; padding: 0 12px; }

@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "title": "Energie eines Geräts berechnen",
+  "description": "Aus Leistung und Betriebszeit die aufgenommene Energie berechnen.",
+  "vars": {
+    "geraet": "pick(\"Wasserkocher\", \"Föhn\", \"Toaster\", \"Heizlüfter\")",
+    "P": "level == 1 ? pick(100, 200, 500, 1000) : level == 2 ? pick(60, 150, 250, 800, 1200) : randint(3, 40) * 50",
+    "t": "level == 1 ? pick(2, 3, 4, 5) : level == 2 ? pick(2, 4, 6, 8) : randint(2, 12)",
+    "W": "P * t"
+  },
+  "levels": {
+    "1": { "label": "runde Leistungen, wenige Stunden" },
+    "2": { "label": "Leistungen wie 150 W oder 1 200 W" },
+    "3": { "label": "krumme Leistungen, viele Stunden" }
+  },
+  "task": {
+    "intro": [{ "t": "text", "parts": ["Ein {{geraet}} hat eine Leistung von {{P}} W und läuft {{t}} Stunden."] }],
+    "steps": [{
+      "instruction": "Wie viel Energie nimmt das Gerät auf?",
+      "content": [{ "t": "text", "parts": ["Energie: ", { "gap": "number", "answer": "{{W}}", "unit": "Wh", "mistakes": [{ "$if": "P + t != P * t", "value": "{{P + t}}", "message": "Du hast die Leistung und die Zeit addiert. Die Energie ist Leistung mal Zeit." }] }] }],
+      "hint": "Die Leistung sagt, wie viel Energie jede Stunde fließt. Multipliziere mit der Zahl der Stunden.",
+      "explanation": "Energie = Leistung · Zeit = {{P}} W · {{t}} h = {{W}} Wh",
+      "worked": [
+        { "title": "Eine Stunde", "text": "In einer Stunde nimmt das Gerät {{P}} Wh auf." },
+        { "title": "{{t}} Stunden", "text": "In {{t}} Stunden ist es {{t}}-mal so viel: {{W}} Wh." }
+      ]
+    }]
+  }
+}

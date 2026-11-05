@@ -1,0 +1,108 @@
+/* Codebuch, Datenkarte der Programmaufgaben und Code über der Folge (Unbekannte Kodierungen). */
+.kd-codebuch { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: 100%; }
+.kd-codebuch__scroll { overflow-x: auto; max-width: 100%; }
+.kd-codebuch__tabelle { border-collapse: separate; border-spacing: 4px; }
+.kd-codebuch__titel { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-semi); color: var(--muted); }
+.kd-codebuch__tabelle th { text-align: left; padding-right: 8px; font-size: var(--fs-sm); font-weight: var(--fw-semi); color: var(--muted); white-space: nowrap; }
+.kd-codebuch__tabelle td { min-width: 34px; padding: 6px 4px; text-align: center; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); font-size: 1.15rem; font-weight: var(--fw-semi); }
+.kd-codebuch__tabelle + .kd-codebuch__tabelle { margin-top: 6px; }
+@media (max-width: 420px) { .kd-codebuch__tabelle td { min-width: 28px; font-size: 1.05rem; } }
+.kd-codebuch__tabelle td.kd-codebuch__code { background: var(--accent-soft); border-color: var(--accent); }
+.kd-codebuch__botschaft { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.kd-codebuch__label { font-size: var(--fs-sm); font-weight: var(--fw-semi); color: var(--muted); }
+.kd-codebuch__zeichen { font-size: 1.7rem; letter-spacing: 0.25em; overflow-wrap: anywhere; }
+
+/* Daten der Runde (Format P, Codierwerkstatt) */
+.kd-daten { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); min-width: 0; }
+.kd-daten__kopf { margin: 0; font-weight: var(--fw-semi); }
+.kd-daten__zeile { margin: 0; display: flex; flex-direction: column; gap: 0; min-width: 0; overflow-x: auto; }
+.kd-daten__label { font-size: var(--fs-sm); color: var(--muted); }
+.kd-daten__folge { font-size: 0.95rem; letter-spacing: 0.2em; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.kd-daten__folge--code { font-size: 1.3rem; }
+/* Alphabete in Monospace: Klar- und Code-Alphabet brechen gleich um, die Buchstaben stehen untereinander */
+.kd-daten__folge { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.kd-daten__folge--code { font-family: inherit; }
+.kd-daten__paar { display: inline-block; margin-right: 0.6em; letter-spacing: 0.1em; }
+.kd-daten__botschaft { margin: 4px 0 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--good-soft); border: 1px solid var(--good); }
+
+/* Code-Zeichen über den Gliedern einer Folge (Fehler finden) */
+.kd-sequenz__spalte { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.kd-sequenz__oben { min-width: 48px; text-align: center; padding: 2px 6px; border-radius: var(--radius-sm); background: var(--accent-soft); border: 1px solid var(--accent); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: var(--fw-semi); }
+.kd-sequenz__zeilenlabel { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--muted); }
+
+/* Lösungsweg: Zeichen für Zeichen */
+.kd-codeweg { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.kd-codeweg__tabelle { border-collapse: separate; border-spacing: 4px; }
+.kd-codeweg__tabelle th { text-align: left; padding-right: 8px; font-size: var(--fs-sm); font-weight: var(--fw-semi); color: var(--muted); white-space: nowrap; }
+.kd-codeweg__tabelle td { min-width: 34px; padding: 6px 4px; text-align: center; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); font-size: 1.1rem; font-weight: var(--fw-semi); }
+.kd-codeweg__tabelle td[data-fehler="ja"] { border-color: var(--good); background: var(--good-soft); }
+.kd-codeweg__scroll { overflow-x: auto; max-width: 100%; }
+.kd-codeweg__pfeil { color: var(--muted); }
+
+/* Zeichen-Tafeln (Morse-Ziffern, Braille-Zahlen, ASCII) */
+.kd-zeichentafel { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
+.kd-zeichentafel .kd-codebuch__tabelle td { vertical-align: middle; }
+.kd-zeichentafel .kd-codebuch__code { font-size: 1rem; }
+.kd-zeichentafel__leer { color: var(--muted); }
+.kd-zeichentafel__zahlzeichen { margin: 0; display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); }
+.kd-zeichentafel__zahlzeichen > .kd-braille { flex: none; width: 52px; height: auto; }
+.kd-zeichentafel--braille .kd-codebuch__tabelle td { padding: 4px 3px; }
+
+/* Zeichenraster: Kärtchen mit Zeichen oben und Bild darunter, brechen um statt abzuschneiden */
+.kd-zeichenraster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.kd-zeichenraster__karte { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); min-width: 0; }
+.kd-zeichenraster__oben { font-size: 1.25rem; font-weight: var(--fw-bold); text-align: center; overflow-wrap: anywhere; }
+.kd-zeichenraster__unten { display: flex; justify-content: center; min-width: 0; max-width: 100%; }
+.kd-zeichenraster__unten .kd-morse { flex-wrap: nowrap; justify-content: center; }
+/* Morse in der Tafelkachel: fünf Striche passen immer in die Kachel (124 px) */
+.kd-zeichenraster__unten .kd-morse { gap: 0; min-height: 0; }
+.kd-zeichenraster__unten .kd-morse__buchstabe { gap: 3px; padding: 2px 0; }
+.kd-zeichenraster__unten .kd-morse__punkt { width: 11px; height: 11px; }
+.kd-zeichenraster__unten .kd-morse__strich { width: 19px; height: 11px; border-radius: 6px; }
+
+/* ASCII-Tafeln: mittig, größere Kästchen mit Abstand; auf dem Handy schmaler, damit nichts abgeschnitten wird */
+.kd-zeichentafel--ascii { align-items: center; }
+.kd-zeichentafel--ascii .kd-codebuch__tabelle th { min-width: 4.6em; }
+.kd-zeichentafel--ascii .kd-codebuch__scroll { overflow-x: visible; }
+.kd-zeichentafel--ascii .kd-codebuch__tabelle { border-spacing: 6px; }
+.kd-zeichentafel--ascii .kd-codebuch__tabelle td { min-width: 48px; height: 48px; padding: 6px 4px; font-size: 1.25rem; }
+.kd-zeichentafel--ascii .kd-codebuch__tabelle th { padding-right: 14px; }
+.kd-zeichentafel--ascii { padding: 4px 0; gap: 14px; }
+@media (max-width: 480px) {
+  .kd-zeichentafel--ascii .kd-codebuch__tabelle { border-spacing: 5px; }
+  .kd-zeichentafel--ascii .kd-codebuch__tabelle td { min-width: 38px; height: 44px; padding: 4px 2px; font-size: 0.95rem; }
+  .kd-zeichentafel--ascii .kd-codebuch__tabelle th { font-size: var(--fs-xs); padding-right: 4px; }
+}
+
+/* Raster: die letzte Reihe soll voll sein (10 = 5+5, 8 = 4+4, 6 = 3+3, 9 = 3+3+3) */
+@media (min-width: 640px) {
+  .kd-zeichenraster[data-n="10"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kd-zeichenraster[data-n="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kd-zeichenraster[data-n="6"], .kd-zeichenraster[data-n="9"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Tafel mit Figuren (Bergzeichen): Figuren groß, Beschriftung klein */
+.kd-zeichentafel--figuren .kd-zeichenraster__oben { font-size: 1rem; }
+.kd-zeichentafel--figuren .kd-zeichenraster__unten .kd-winker { width: 100%; max-width: 230px; height: auto; }
+
+/* Codebuch: alle Beschriftungen (Codebuch, Code, Klartext, Der Code) an einer linken Kante, Titel dicht an der Tabelle */
+.kd-codebuch__tabelle th { min-width: 5.5em; box-sizing: content-box; }
+.kd-codebuch__titel { padding-left: 4px; margin-bottom: -6px; }
+.kd-codebuch__botschaft { padding-left: 4px; }
+.kd-codebuch__botschaft .kd-codebuch__label { min-width: calc(5.5em + 8px); }
+@media (max-width: 480px) {
+  .kd-zeichentafel--ascii .kd-codebuch__tabelle th { min-width: 0; }
+  .kd-zeichentafel--ascii .kd-codebuch__tabelle td { font-size: 0.9rem; padding: 4px 1px; }
+}
+
+/* Codebuch-Bühne: „Codebuch“ als Kopf über beiden Zeilen, kleine Lücke zum „Der Code“, Kacheln am Beamer größer */
+.kd-codebuch__titel { font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--ink); margin-bottom: -4px; }
+.kd-codebuch__botschaft { margin-top: -6px; }
+@media (min-width: 1600px) {
+  .kd-codebuch:not(.kd-zeichentafel) .kd-codebuch__tabelle td { min-width: 45px; padding: 8px 4px; }
+}
+
+/* Alphabete der Programmaufgaben: größer, in Blöcken zu je 5 */
+.kd-daten__folge:not(.kd-daten__folge--code) { font-size: 1.2rem; letter-spacing: 0.1em; line-height: 1.6; }
+.kd-daten__block { display: inline-block; margin-right: 0.8em; white-space: nowrap; }
+@media (max-width: 480px) { .kd-daten__folge:not(.kd-daten__folge--code) { font-size: 1.1rem; } }

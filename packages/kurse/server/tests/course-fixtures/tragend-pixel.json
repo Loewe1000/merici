@@ -1,0 +1,985 @@
+{
+ "pixel-markierte-felder": {
+  "tragend": [
+   "if"
+  ],
+  "engine": {
+   "types": [
+    "if"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     ".rr.rr.",
+     "rrrrrrr",
+     "rrrrrrr",
+     ".rrrrr.",
+     "..rrr..",
+     "...r..."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     ".xx.xx.",
+     "xxxxxxx",
+     "xxxxxxx",
+     ".xxxxx.",
+     "..xxx..",
+     "...x..."
+    ]
+   }
+  ],
+  "sol": "for _ in range(42):\n    if feld_markiert():\n        malen(\"red\")\n    zum_naechsten_feld()\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "Herz fest ausgeschrieben (ohne „wenn“)",
+    "src": "nach_rechts()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nnach_unten()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_unten()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_unten()\nnach_links()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_links()\nmalen(\"red\")\nnach_links()\nnach_unten()\nnach_rechts()\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nmalen(\"red\")\nnach_rechts()\nnach_rechts()\nnach_unten()\nnach_links()\nnach_links()\nnach_links()\nmalen(\"red\")\nnach_links()\nnach_links()\nnach_links()\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-sonne-himmel": {
+  "tragend": [
+   "if"
+  ],
+  "engine": {
+   "types": [
+    "if"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "bbyyybb",
+     "byyyyyb",
+     "yyyyyyy",
+     "yyyyyyy",
+     "yyyyyyy",
+     "byyyyyb",
+     "bbyyybb"
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "..xxx..",
+     ".xxxxx.",
+     "xxxxxxx",
+     "xxxxxxx",
+     "xxxxxxx",
+     ".xxxxx.",
+     "..xxx.."
+    ]
+   }
+  ],
+  "sol": "for _ in range(49):\n    if feld_markiert():\n        malen(\"yellow\")\n    else:\n        malen(\"blue\")\n    zum_naechsten_feld()\n",
+  "two": "for _ in range(49):\n    malen(\"blue\")\n    if feld_markiert():\n        malen(\"yellow\")\n    zum_naechsten_feld()\n",
+  "ablehnen": [
+   {
+    "label": "Sonne und Himmel fest ausgeschrieben",
+    "src": "malen(\"blue\")\nnach_rechts()\nmalen(\"blue\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"blue\")\nnach_rechts()\nmalen(\"blue\")\nnach_unten()\nmalen(\"blue\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"blue\")\nnach_unten()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_unten()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_unten()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_unten()\nmalen(\"blue\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"yellow\")\nnach_links()\nmalen(\"blue\")\nnach_unten()\nmalen(\"blue\")\nnach_rechts()\nmalen(\"blue\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"yellow\")\nnach_rechts()\nmalen(\"blue\")\nnach_rechts()\nmalen(\"blue\")\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-markierter-streifen": {
+  "tragend": [
+   "while"
+  ],
+  "engine": {
+   "types": [
+    "while"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "rrrrrr....",
+     "..........",
+     ".........."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "xxxxxx....",
+     "..........",
+     ".........."
+    ]
+   },
+   {
+    "target": [
+     "rrr.......",
+     "..........",
+     ".........."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "xxx.......",
+     "..........",
+     ".........."
+    ]
+   },
+   {
+    "target": [
+     "rrrrrrrr..",
+     "..........",
+     ".........."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "xxxxxxxx..",
+     "..........",
+     ".........."
+    ]
+   }
+  ],
+  "sol": "while feld_markiert():\n    malen(\"red\")\n    nach_rechts()\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "wiederhole 9, Fahren im „wenn“",
+    "src": "for _ in range(9):\n    if feld_markiert():\n        malen(\"red\")\n        nach_rechts()\n"
+   },
+   {
+    "label": "wiederhole 9 plus Schein-solange",
+    "src": "for _ in range(9):\n    if feld_markiert():\n        malen(\"red\")\n        nach_rechts()\nwhile feld_markiert():\n    malen(\"red\")\n"
+   },
+   {
+    "label": "solange nur einmal durchlaufen (für 1 Feld), Rest mit wiederhole",
+    "src": "for _ in range(9):\n    if feld_markiert():\n        malen(\"red\")\n        nach_rechts()\nwhile spalte() > 100:\n    nach_links()\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-regentropfen": {
+  "tragend": [
+   "while"
+  ],
+  "engine": {
+   "types": [
+    "while"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "..b..",
+     "..b..",
+     "..b..",
+     "..b..",
+     "..b..",
+     "..#..",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "start": [
+     2,
+     0
+    ],
+    "marks": [
+     "..x..",
+     "..x..",
+     "..x..",
+     "..x..",
+     "..x..",
+     ".....",
+     ".....",
+     ".....",
+     "....."
+    ]
+   },
+   {
+    "target": [
+     "..b..",
+     "..b..",
+     "..#..",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."
+    ],
+    "start": [
+     2,
+     0
+    ],
+    "marks": [
+     "..x..",
+     "..x..",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."
+    ]
+   },
+   {
+    "target": [
+     "..b..",
+     "..b..",
+     "..b..",
+     "..b..",
+     "..b..",
+     "..b..",
+     "..b..",
+     "..#..",
+     "....."
+    ],
+    "start": [
+     2,
+     0
+    ],
+    "marks": [
+     "..x..",
+     "..x..",
+     "..x..",
+     "..x..",
+     "..x..",
+     "..x..",
+     "..x..",
+     ".....",
+     "....."
+    ]
+   }
+  ],
+  "sol": "while feld_markiert():\n    malen(\"blue\")\n    nach_unten()\nmalen(\"black\")\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "wiederhole 9, Fahren im „wenn“",
+    "src": "for _ in range(9):\n    if feld_markiert():\n        malen(\"blue\")\n        nach_unten()\nmalen(\"black\")\n"
+   },
+   {
+    "label": "wiederhole 9 plus Schein-solange",
+    "src": "for _ in range(9):\n    if feld_markiert():\n        malen(\"blue\")\n        nach_unten()\nmalen(\"black\")\nwhile feld_markiert():\n    malen(\"blue\")\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-markierter-weg": {
+  "tragend": [
+   "while"
+  ],
+  "engine": {
+   "types": [
+    "while"
+   ],
+   "commands": {
+    "while": 2
+   }
+  },
+  "rounds": [
+   {
+    "target": [
+     "gggggg...",
+     ".....g...",
+     ".....g...",
+     ".....g...",
+     ".........",
+     ".........",
+     "........."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "xxxxxx...",
+     ".....x...",
+     ".....x...",
+     ".....x...",
+     ".........",
+     ".........",
+     "........."
+    ]
+   },
+   {
+    "target": [
+     "ggg......",
+     "..g......",
+     "..g......",
+     "..g......",
+     "..g......",
+     ".........",
+     "........."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "xxx......",
+     "..x......",
+     "..x......",
+     "..x......",
+     "..x......",
+     ".........",
+     "........."
+    ]
+   },
+   {
+    "target": [
+     "ggggggg..",
+     "......g..",
+     "......g..",
+     ".........",
+     ".........",
+     ".........",
+     "........."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "xxxxxxx..",
+     "......x..",
+     "......x..",
+     ".........",
+     ".........",
+     ".........",
+     "........."
+    ]
+   }
+  ],
+  "sol": "while feld_markiert():\n    malen(\"green\")\n    nach_rechts()\nnach_links()\nwhile feld_markiert():\n    malen(\"green\")\n    nach_unten()\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "beide Strecken wiederhole 9 plus zwei Schein-solange",
+    "src": "for _ in range(9):\n    if feld_markiert():\n        malen(\"green\")\n        nach_rechts()\nnach_links()\nfor _ in range(9):\n    if feld_markiert():\n        malen(\"green\")\n        nach_unten()\nwhile feld_markiert():\n    malen(\"green\")\nwhile feld_markiert():\n    malen(\"green\")\n"
+   },
+   {
+    "label": "beide Strecken wiederhole 9, ein Schein-solange",
+    "src": "for _ in range(9):\n    if feld_markiert():\n        malen(\"green\")\n        nach_rechts()\nnach_links()\nfor _ in range(9):\n    if feld_markiert():\n        malen(\"green\")\n        nach_unten()\nwhile feld_markiert():\n    malen(\"green\")\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-leinwand-fuellen": {
+  "tragend": [
+   "while"
+  ],
+  "engine": {
+   "types": [
+    "while"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "yyyy",
+     "yyyy",
+     "yyyy"
+    ],
+    "start": [
+     0,
+     0
+    ]
+   },
+   {
+    "target": [
+     "yyy",
+     "yyy",
+     "yyy",
+     "yyy"
+    ],
+    "start": [
+     0,
+     0
+    ]
+   },
+   {
+    "target": [
+     "y"
+    ],
+    "start": [
+     0,
+     0
+    ]
+   },
+   {
+    "target": [
+     "yyyyyyy",
+     "yyyyyyy",
+     "yyyyyyy",
+     "yyyyyyy",
+     "yyyyyyy"
+    ],
+    "start": [
+     0,
+     0
+    ]
+   }
+  ],
+  "sol": "while unten_weiter():\n    while rechts_weiter():\n        malen(\"yellow\")\n        zum_naechsten_feld()\n    malen(\"yellow\")\n    zum_naechsten_feld()\nwhile rechts_weiter():\n    malen(\"yellow\")\n    zum_naechsten_feld()\nmalen(\"yellow\")\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "wiederhole 35 mit „zum nächsten Feld“",
+    "src": "for _ in range(35):\n    malen(\"yellow\")\n    zum_naechsten_feld()\n"
+   },
+   {
+    "label": "Schein-solange um die Schleife",
+    "src": "malen(\"yellow\")\nwhile rechts_weiter():\n    for _ in range(35):\n        malen(\"yellow\")\n        zum_naechsten_feld()\n"
+   },
+   {
+    "label": "wiederhole 35 plus Schein-solange",
+    "src": "for _ in range(35):\n    malen(\"yellow\")\n    zum_naechsten_feld()\nwhile rechts_weiter():\n    malen(\"yellow\")\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-balken-zahlen": {
+  "tragend": [
+   "variable"
+  ],
+  "engine": {
+   "types": [
+    "set"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "bbb...",
+     "b.....",
+     "bbbb..",
+     "bb...."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "numbers": [
+     "3.....",
+     "1.....",
+     "4.....",
+     "2....."
+    ]
+   },
+   {
+    "target": [
+     "bb.....",
+     "bbbbb..",
+     "b......"
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "numbers": [
+     "2......",
+     "5......",
+     "1......"
+    ]
+   },
+   {
+    "target": [
+     "bbbb..",
+     "bbbb..",
+     "bb....",
+     "bbb...",
+     "b....."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "numbers": [
+     "4.....",
+     "4.....",
+     "2.....",
+     "3.....",
+     "1....."
+    ]
+   }
+  ],
+  "sol": "for _ in range(leinwand_hoehe()):\n    laenge = zahl_auf_feld()\n    for _ in range(laenge):\n        malen(\"blue\")\n        nach_rechts()\n    for _ in range(laenge):\n        nach_links()\n    if unten_weiter():\n        nach_unten()\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "Rückfahrt mit „Spalte“ statt Variable",
+    "src": "for _ in range(leinwand_hoehe()):\n    for _ in range(zahl_auf_feld()):\n        malen(\"blue\")\n        nach_rechts()\n    for _ in range(spalte()):\n        nach_links()\n    if unten_weiter():\n        nach_unten()\n"
+   },
+   {
+    "label": "Variable gesetzt, aber nie gelesen",
+    "src": "for _ in range(leinwand_hoehe()):\n    laenge = 0\n    for _ in range(zahl_auf_feld()):\n        malen(\"blue\")\n        nach_rechts()\n    for _ in range(spalte()):\n        nach_links()\n    if unten_weiter():\n        nach_unten()\n"
+   }
+  ],
+  "zulaessig": [
+   {
+    "label": "Variable als Name der Zahl, Rückfahrt mit „Spalte“ (zulässig: Variable trägt)",
+    "src": "for _ in range(leinwand_hoehe()):\n    laenge = zahl_auf_feld()\n    for _ in range(laenge):\n        malen(\"blue\")\n        nach_rechts()\n    for _ in range(spalte()):\n        nach_links()\n    if unten_weiter():\n        nach_unten()\n"
+   }
+  ]
+ },
+ "pixel-treppe": {
+  "tragend": [
+   "change"
+  ],
+  "engine": {},
+  "rounds": [
+   {
+    "target": [
+     "r.....",
+     "bb....",
+     "rrr...",
+     "bbbb..",
+     "rrrrr."
+    ],
+    "start": [
+     0,
+     0
+    ]
+   },
+   {
+    "target": [
+     "r....",
+     "bb...",
+     "rrr..",
+     "bbbb."
+    ],
+    "start": [
+     0,
+     0
+    ]
+   },
+   {
+    "target": [
+     "r......",
+     "bb.....",
+     "rrr....",
+     "bbbb...",
+     "rrrrr..",
+     "bbbbbb."
+    ],
+    "start": [
+     0,
+     0
+    ]
+   }
+  ],
+  "sol": "laenge = 1\nfor _ in range(leinwand_hoehe()):\n    for _ in range(laenge):\n        if zeile() % 2 == 0:\n            malen(\"red\")\n        else:\n            malen(\"blue\")\n        nach_rechts()\n    for _ in range(laenge):\n        nach_links()\n    if unten_weiter():\n        nach_unten()\n    laenge = laenge + 1\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "Länge aus „Zeile“",
+    "src": "for _ in range(leinwand_hoehe()):\n    for _ in range(zeile() + 1):\n        if zeile() % 2 == 0:\n            malen(\"red\")\n        else:\n            malen(\"blue\")\n        nach_rechts()\n    for _ in range(zeile() + 1):\n        nach_links()\n    if unten_weiter():\n        nach_unten()\n"
+   },
+   {
+    "label": "Änderung vor der Nutzung überschrieben",
+    "src": "laenge = 1\nfor _ in range(leinwand_hoehe()):\n    laenge = laenge + 1\n    laenge = zeile() + 1\n    for _ in range(laenge):\n        if zeile() % 2 == 0:\n            malen(\"red\")\n        else:\n            malen(\"blue\")\n        nach_rechts()\n    for _ in range(laenge):\n        nach_links()\n    if unten_weiter():\n        nach_unten()\n"
+   },
+   {
+    "label": "Schein-Änderung (laenge wird erhöht, aber nie benutzt)",
+    "src": "laenge = 1\nfor _ in range(leinwand_hoehe()):\n    for _ in range(zeile() + 1):\n        if zeile() % 2 == 0:\n            malen(\"red\")\n        else:\n            malen(\"blue\")\n        nach_rechts()\n    for _ in range(zeile() + 1):\n        nach_links()\n    if unten_weiter():\n        nach_unten()\n    laenge = laenge + 1\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-wachsende-abstaende": {
+  "tragend": [
+   "for"
+  ],
+  "engine": {
+   "types": [
+    "for"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "##.#..#...#",
+     "..........."
+    ],
+    "start": [
+     0,
+     0
+    ]
+   }
+  ],
+  "sol": "malen(\"black\")\nfor i in range(1, 5):\n    for _ in range(i):\n        nach_rechts()\n    malen(\"black\")\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "eigene Zählvariable, wiederhole",
+    "src": "schritt = 1\nmalen(\"black\")\nfor _ in range(4):\n    for _ in range(schritt):\n        nach_rechts()\n    malen(\"black\")\n    schritt = schritt + 1\n"
+   },
+   {
+    "label": "für-Block mit ungenutztem i, eigene Variable",
+    "src": "schritt = 1\nmalen(\"black\")\nfor i in range(1, 5):\n    for _ in range(schritt):\n        nach_rechts()\n    malen(\"black\")\n    schritt = schritt + 1\n"
+   },
+   {
+    "label": "für-Block mit nur einem Durchlauf, Rest ausgeschrieben",
+    "src": "malen(\"black\")\nfor i in range(1, 2):\n    for _ in range(i):\n        nach_rechts()\n    malen(\"black\")\nfor _ in range(2):\n    nach_rechts()\nmalen(\"black\")\nfor _ in range(3):\n    nach_rechts()\nmalen(\"black\")\nfor _ in range(4):\n    nach_rechts()\nmalen(\"black\")\n"
+   },
+   {
+    "label": "für-Block, i nur zum Schein gelesen",
+    "src": "schritt = 1\nmalen(\"black\")\nfor i in range(1, 5):\n    z = i\n    for _ in range(schritt):\n        nach_rechts()\n    malen(\"black\")\n    schritt = schritt + 1\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-zeile-lesen": {
+  "tragend": [
+   "for"
+  ],
+  "engine": {
+   "types": [
+    "for"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "#.##.#.."
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "image": [
+     "#.##.#.."
+    ],
+    "output": [
+     0,
+     2,
+     3,
+     5
+    ]
+   },
+   {
+    "target": [
+     "..#.#.##"
+    ],
+    "start": [
+     2,
+     0
+    ],
+    "image": [
+     "..#.#.##"
+    ],
+    "output": [
+     0,
+     2,
+     4,
+     5
+    ]
+   },
+   {
+    "target": [
+     "..#..#.#."
+    ],
+    "start": [
+     3,
+     0
+    ],
+    "image": [
+     "..#..#.#."
+    ],
+    "output": [
+     2,
+     4
+    ]
+   }
+  ],
+  "sol": "for i in range(leinwand_breite() - spalte()):\n    if feld_farbe() == \"black\":\n        ausgeben(i)\n    if rechts_weiter():\n        nach_rechts()\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "eigene Zählung mit Variable",
+    "src": "n = 0\nfor _ in range(leinwand_breite() - spalte()):\n    if feld_farbe() == \"black\":\n        ausgeben(n)\n    n = n + 1\n    if rechts_weiter():\n        nach_rechts()\n"
+   },
+   {
+    "label": "für-Block mit ungenutztem i, eigene Variable",
+    "src": "n = 0\nfor i in range(leinwand_breite() - spalte()):\n    if feld_farbe() == \"black\":\n        ausgeben(n)\n    n = n + 1\n    if rechts_weiter():\n        nach_rechts()\n"
+   },
+   {
+    "label": "Start merken, „Spalte“ abziehen",
+    "src": "start = spalte()\nfor _ in range(leinwand_breite() - spalte()):\n    if feld_farbe() == \"black\":\n        ausgeben(spalte() - start)\n    if rechts_weiter():\n        nach_rechts()\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-streifenband": {
+  "tragend": [
+   "for"
+  ],
+  "engine": {
+   "types": [
+    "for"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "byybbbyyyy..",
+     "............"
+    ],
+    "start": [
+     0,
+     0
+    ]
+   }
+  ],
+  "sol": "for i in range(1, 5):\n    for _ in range(i):\n        if i % 2 == 1:\n            malen(\"blue\")\n        else:\n            malen(\"yellow\")\n        nach_rechts()\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "eigene Zählvariable",
+    "src": "i = 1\nfor _ in range(4):\n    for _ in range(i):\n        if i % 2 == 1:\n            malen(\"blue\")\n        else:\n            malen(\"yellow\")\n        nach_rechts()\n    i = i + 1\n"
+   },
+   {
+    "label": "für-Block mit ungenutztem k",
+    "src": "i = 1\nfor k in range(4):\n    for _ in range(i):\n        if i % 2 == 1:\n            malen(\"blue\")\n        else:\n            malen(\"yellow\")\n        nach_rechts()\n    i = i + 1\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-tannenbaum": {
+  "tragend": [
+   "for"
+  ],
+  "engine": {
+   "types": [
+    "for"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "....g....",
+     "...ggg...",
+     "..ggggg..",
+     ".ggggggg.",
+     "....#....",
+     "....#....",
+     "........."
+    ],
+    "start": [
+     4,
+     0
+    ]
+   }
+  ],
+  "sol": "for i in range(4):\n    for _ in range(2 * i + 1):\n        malen(\"green\")\n        nach_rechts()\n    for _ in range(2 * i + 2):\n        nach_links()\n    nach_unten()\nfor _ in range(4):\n    nach_rechts()\nfor _ in range(2):\n    malen(\"black\")\n    nach_unten()\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "eigene Variable „breite“",
+    "src": "breite = 1\nfor _ in range(4):\n    for _ in range(breite):\n        malen(\"green\")\n        nach_rechts()\n    for _ in range(breite + 1):\n        nach_links()\n    nach_unten()\n    breite = breite + 2\nfor _ in range(4):\n    nach_rechts()\nfor _ in range(2):\n    malen(\"black\")\n    nach_unten()\n"
+   },
+   {
+    "label": "für-Block mit ungenutztem i, Variable „breite“",
+    "src": "breite = 1\nfor i in range(4):\n    for _ in range(breite):\n        malen(\"green\")\n        nach_rechts()\n    for _ in range(breite + 1):\n        nach_links()\n    nach_unten()\n    breite = breite + 2\nfor _ in range(4):\n    nach_rechts()\nfor _ in range(2):\n    malen(\"black\")\n    nach_unten()\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-spirale": {
+  "tragend": [
+   "for"
+  ],
+  "engine": {
+   "types": [
+    "for"
+   ]
+  },
+  "rounds": [
+   {
+    "target": [
+     "...........",
+     ".g.........",
+     ".g.........",
+     ".g.ggggggg.",
+     ".g.g.....g.",
+     ".g.g.ggg.g.",
+     ".g.g...g.g.",
+     ".g.ggggg.g.",
+     ".g.......g.",
+     ".ggggggggg.",
+     "..........."
+    ],
+    "start": [
+     5,
+     5
+    ]
+   }
+  ],
+  "sol": "laenge = 2\nfor k in range(8):\n    for _ in range(laenge):\n        malen(\"green\")\n        if k % 4 == 0:\n            nach_rechts()\n        if k % 4 == 1:\n            nach_unten()\n        if k % 4 == 2:\n            nach_links()\n        if k % 4 == 3:\n            nach_oben()\n    if k % 2 == 1:\n        laenge = laenge + 2\nmalen(\"green\")\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "eigene Zählvariable k",
+    "src": "k = 0\nlaenge = 2\nfor _ in range(8):\n    for _ in range(laenge):\n        malen(\"green\")\n        if k % 4 == 0:\n            nach_rechts()\n        if k % 4 == 1:\n            nach_unten()\n        if k % 4 == 2:\n            nach_links()\n        if k % 4 == 3:\n            nach_oben()\n    if k % 2 == 1:\n        laenge = laenge + 2\n    k = k + 1\nmalen(\"green\")\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-wachsende-stadt": {
+  "tragend": [
+   "return"
+  ],
+  "engine": {
+   "types": [
+    "define",
+    "return"
+   ],
+   "parameter": true
+  },
+  "rounds": [
+   {
+    "target": [
+     ".........",
+     "......b..",
+     "......b..",
+     "....b.b..",
+     "....b.b..",
+     "..b.b.b..",
+     "..b.b.b..",
+     "b.b.b.b..",
+     "b.b.b.b..",
+     "b.b.b.b.."
+    ],
+    "start": [
+     0,
+     9
+    ]
+   }
+  ],
+  "sol": "def turmhoehe(n):\n    return 2 * n + 1\n\ndef turm(hoehe):\n    for _ in range(hoehe):\n        malen(\"blue\")\n        nach_oben()\n    for _ in range(hoehe):\n        nach_unten()\n\nfor i in range(1, 5):\n    turm(turmhoehe(i))\n    nach_rechts()\n    nach_rechts()\n",
+  "two": null,
+  "ablehnen": [
+   {
+    "label": "ohne Rückgabe: Höhe direkt berechnet",
+    "src": "def turm(hoehe):\n    for _ in range(hoehe):\n        malen(\"blue\")\n        nach_oben()\n    for _ in range(hoehe):\n        nach_unten()\n\nfor i in range(1, 5):\n    turm(2 * i + 1)\n    nach_rechts()\n    nach_rechts()\n"
+   },
+   {
+    "label": "Schein-Funktion mit „gib zurück“, nie in die Rechnung eingebunden",
+    "src": "def egal(n):\n    return n\n\ndef turm(hoehe):\n    for _ in range(hoehe):\n        malen(\"blue\")\n        nach_oben()\n    for _ in range(hoehe):\n        nach_unten()\n\nfor i in range(1, 5):\n    turm(2 * i + 1)\n    nach_rechts()\n    nach_rechts()\negal(1)\n"
+   }
+  ],
+  "zulaessig": []
+ },
+ "pixel-zickzack-spur": {
+  "tragend": [
+   "while"
+  ],
+  "engine": {
+   "types": [
+    "while"
+   ],
+   "commands": {
+    "while": 2
+   }
+  },
+  "rounds": [
+   {
+    "target": [
+     "gggg........",
+     "...g........",
+     "...ggg......",
+     ".....g......",
+     ".....g......",
+     "............",
+     "............",
+     "............",
+     "............"
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "xxxx........",
+     "...x........",
+     "...xxx......",
+     ".....x......",
+     ".....x......",
+     "............",
+     "............",
+     "............",
+     "............"
+    ]
+   },
+   {
+    "target": [
+     "ggg.........",
+     "..g.........",
+     "..g.........",
+     "..gggg......",
+     ".....g......",
+     ".....g......",
+     "............",
+     "............",
+     "............"
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "xxx.........",
+     "..x.........",
+     "..x.........",
+     "..xxxx......",
+     ".....x......",
+     ".....x......",
+     "............",
+     "............",
+     "............"
+    ]
+   },
+   {
+    "target": [
+     "ggggg.......",
+     "....ggg.....",
+     "......g.....",
+     "......g.....",
+     "......g.....",
+     "............",
+     "............",
+     "............",
+     "............"
+    ],
+    "start": [
+     0,
+     0
+    ],
+    "marks": [
+     "xxxxx.......",
+     "....xxx.....",
+     "......x.....",
+     "......x.....",
+     "......x.....",
+     "............",
+     "............",
+     "............",
+     "............"
+    ]
+   }
+  ],
+  "sol": "for _ in range(2):\n    while feld_markiert():\n        malen(\"green\")\n        nach_rechts()\n    nach_links()\n    while feld_markiert():\n        malen(\"green\")\n        nach_unten()\n    nach_oben()\n",
+  "two": null,
+  "ablehnen": [],
+  "zulaessig": []
+ }
+}

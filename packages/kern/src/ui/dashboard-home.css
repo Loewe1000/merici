@@ -1,0 +1,91 @@
+/* Startseite der Lehrkraft: Ferienhinweis, „Seit deiner letzten Stunde“, Zuwachs, Hinweis ohne offene Aufgabe */
+.dash-holiday { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: .92rem; }
+.dash-since { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; color: var(--text); font-size: .88rem; }
+.dash-since > span { display: inline-flex; align-items: center; gap: 4px; }
+.dash-when { font-size: .8rem; font-weight: 700; color: var(--muted); margin-right: 2px; }
+.dash-since .dash-when { display: block; margin-bottom: 1px; }
+.dash-count { margin: -4px 0 4px; }
+.dash-key { display: block; padding-top: 4px; }
+.dash-break { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--hint-soft); border: 1px solid var(--hint-line); color: var(--ink); font-size: .9rem; }
+.dash-break p svg { color: var(--hint); }
+.dash-break p { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 6px; }
+.dash-break p svg { flex: none; margin-top: 3px; }
+.dash-break ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dash-break li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.dash-break-what { min-width: 0; overflow-wrap: break-word; }
+.dash-bar-label { display: block; font-size: .78rem; margin-top: 4px; }
+.dash-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.dash-break li a:not(.button) { font-weight: 650; }
+.dash-break .button { min-height: 32px; }
+@media (max-width: 899px) {
+  .dash-grid .dash-now { order: 1; } .dash-grid .dash-classes { order: 2; } .dash-grid .dash-recent { order: 3; } .dash-grid .dash-assignments { order: 4; }
+}
+@media (max-width: 640px) { .dash-break .button { min-height: 44px; width: 100%; } .dash-break li { flex-direction: column; align-items: stretch; } }
+.dash-trend { color: var(--lv-high, #1c6b3c); font-weight: 650; }
+/* eingeklappte Abschnitte (Handy) mit sichtbarem Pfeil */
+.dash-fold > summary { list-style: none; gap: 8px; }
+.dash-fold > summary::-webkit-details-marker { display: none; }
+.dash-fold > summary::before { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; }
+.dash-fold[open] > summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .dash-fold > summary::before { transition: none; } }
+/* Klassenkarte kompakt: Kopf mit Stunde rechts, Kapitel einzeilig, eine Zeile „Seit …“ */
+.dash-class-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dash-next { white-space: nowrap; }
+.dash-chapter { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* „Zuletzt geübt“ in der schmalen rechten Spalte: Ring links, Name · Zeit, Übung (max. zwei Zeilen), leise Zusatzzeile */
+.dash-recent .dash-rrow { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; width: 100%; padding: 8px 4px; text-align: left; }
+.dash-recent .dash-rrow .grade-badge { margin-top: 2px; min-width: 0; width: auto; }
+.dash-rmain { display: grid; gap: 1px; min-width: 0; }
+.dash-rtop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dash-rtop strong { font-size: .92rem; }
+.dash-rtime { flex: none; font-size: .78rem; color: var(--muted); }
+.dash-rtitle { font-size: .86rem; line-height: 1.3; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* „Zuletzt geübt“: Name → Seite der Schüler:in, Übung/Ring → Protokoll (eigene Klickziele statt einer Zeile als Knopf) */
+.dash-rbadge, button.dash-rtitle { appearance: none; background: none; border: 0; padding: 0; margin: 0; font: inherit; text-align: left; cursor: pointer; }
+button.dash-rtitle { font-size: .86rem; line-height: 1.3; color: var(--ink); }
+button.dash-rtitle:hover, .dash-rname:hover strong { text-decoration: underline; }
+.dash-rname { color: var(--ink); text-decoration: none; min-width: 0; }
+.dash-rbadge { border-radius: 50%; }
+.dash-rbadge:focus-visible, button.dash-rtitle:focus-visible, .dash-rname:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dash-rmeta { font-size: .76rem; color: var(--muted); }
+
+/* Meine Klassen: Karten-Raster in der breiten Spalte */
+.dash-class-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: start; }
+.dash-class-grid > li { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.dash-class-card { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); text-decoration: none; min-height: 44px; }
+@media (hover: hover) { .dash-class-card:hover { background: var(--surface-2); border-color: var(--accent); } }
+.dash-class-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dash-class-card .dash-main { gap: 8px; }
+.dash-class-card .dash-class-name { font-size: 1.3rem; line-height: 1.2; }
+.dash-class-card .dash-next { font-size: .85rem; }
+.dash-class-card .dash-stand { margin-top: 4px; gap: 6px; }
+.dash-class-card .dash-chapter { font-size: .92rem; color: var(--ink); }
+.dash-class-card .dash-since { margin-top: 2px; font-size: .9rem; }
+.dash-class-card .dash-flags { margin-top: 0; }
+.dash-class-grid .niveau-hint { margin: 0 4px; }
+.dash-hw-none { margin: 0; padding: 0 4px; font-size: .9rem; }
+.dash-class-grid:has(> li:only-child) { grid-template-columns: 1fr; }
+/* „Diese Woche“: Säulen = Kinder je Tag (Akzent hell), dunkler Anteil = Kinder mit 3+ Übungstagen; frei = schraffiert */
+.dash-week .week-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: -2px 0 8px; color: var(--muted); font-size: .85rem; }
+.week-stat { display: inline-flex; align-items: baseline; gap: 5px; }
+.week-stat svg { align-self: center; color: var(--accent); }
+.week-stat strong { font-size: 1.35rem; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.week-chart { display: block; width: 100%; height: auto; }
+.week-track { fill: var(--surface-2); }
+.week-track.free { fill: url(#week-hatch); }
+.week-bar { fill: var(--accent); }
+.week-free-bg { fill: var(--surface-2); }
+.week-free-line { fill: var(--line-strong); opacity: .55; }
+.week-wd { fill: var(--muted); font-size: 8.5px; font-family: inherit; }
+.week-num { fill: var(--ink); font-size: 8px; font-weight: 700; font-family: inherit; font-variant-numeric: tabular-nums; }
+.week-num.in { fill: var(--on-accent, #fff); }
+.week-day.today .week-wd { fill: var(--ink); font-weight: 700; }
+@media (max-width: 899px) { .dash-grid .dash-week { order: 3; } }
+/* Klassenkarte: „geübt“ und „neu sicher“ als Kennzahlen hinter der Zählung, durch Strich getrennt */
+.dash-since-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding-left: 10px; border-left: 1px solid var(--line-strong); font-size: .8rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dash-since-chips > span { display: inline-flex; align-items: center; gap: 3px; }
+.dash-since-chips svg { color: var(--accent); }
+.dash-since { margin-top: 6px; }
+.dash-class-card .ls-kidbar-nums { flex-wrap: wrap; row-gap: 2px; align-items: center; }
+.dash-since .dash-since-chips { padding-left: 0; border-left: 0; }
+.dash-week .week-nav { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }

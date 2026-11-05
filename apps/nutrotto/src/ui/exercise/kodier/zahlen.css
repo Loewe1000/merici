@@ -1,0 +1,1274 @@
+/* Zahlen-Geräte (Binär, Hex, Farbe): Schalterreihe, Lampenkette, Rechenfeld, Stellentabellen, Hex-Blöcke, Farbregler.
+   Wird nach kodier.css geladen und überschreibt dort nur die Darstellung (Größen, Ausrichtung, Abstände). */
+
+/* ---------- Schalterreihe und Lampenkette ---------- */
+.kd-lampe {
+  width: 46px;
+  height: 62px;
+}
+.kd-schalter-reihe__spalten {
+  gap: clamp(6px, 1.6vw, 16px);
+}
+.kd-schalter-spalte {
+  min-width: 52px;
+  gap: 10px;
+}
+.kd-schalter-spalte__wert {
+  font-size: var(--fs-lg, 1.1rem);
+  line-height: 1;
+}
+.kd-schalter {
+  width: 52px;
+  height: 80px;
+  border-radius: 26px;
+}
+.kd-schalter__knopf {
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  height: 32px;
+  border-radius: 18px;
+}
+.kd-schalter[data-an="ja"] .kd-schalter__knopf {
+  bottom: calc(100% - 5px - 32px);
+}
+.kd-schalter-spalte__bit {
+  font-size: 1.25rem;
+}
+.kd-schalter-spalte__bit[data-gross="ja"] {
+  min-width: 44px;
+  box-sizing: border-box;
+  font-size: clamp(1.8rem, 4.5vw, 2.4rem);
+}
+@container kd-reihe (max-width: 560px) {
+  .kd-schalter-reihe__spalten {
+    gap: 3px;
+    padding: 10px 6px 8px;
+  }
+  .kd-schalter-spalte {
+    min-width: 36px;
+    gap: 6px;
+  }
+  .kd-schalter-spalte__wert {
+    font-size: var(--fs-sm);
+  }
+  .kd-schalter-spalte__bit[data-gross="ja"] {
+    min-width: 0;
+    font-size: 1.5rem;
+  }
+  .kd-schalter {
+    width: 36px;
+    height: 60px;
+  }
+  .kd-schalter__knopf {
+    height: 24px;
+    left: 3px;
+    right: 3px;
+    bottom: 3px;
+  }
+  .kd-schalter[data-an="ja"] .kd-schalter__knopf {
+    bottom: calc(100% - 3px - 24px);
+  }
+  .kd-lampe {
+    width: 32px;
+    height: 43px;
+  }
+}
+/* Die unsichtbare Trefferfläche reicht auf 44 px */
+.kd-schalter::after {
+  inset: -4px -6px;
+}
+
+/* Vorher und Nachher: beide Ketten rechtsbündig, gleiche Stellen stehen untereinander */
+.kd-bitreihe-paar {
+  container: kd-reihe / inline-size;
+  width: 100%;
+}
+.kd-bitreihe-paar__innen {
+  /* gemeinsamer Block, so breit wie die längste Kette (--kd-n Stellen), mittig; darin stehen beide rechtsbündig */
+  width: min(100%, calc(var(--kd-n, 8) * 52px + (var(--kd-n, 8) - 1) * clamp(6px, 1.6vw, 16px) + 2 * clamp(8px, 2vw, 18px) + 2px));
+  margin-inline: auto;
+}
+@container kd-reihe (max-width: 560px) {
+  .kd-bitreihe-paar__innen {
+    width: min(100%, calc(var(--kd-n, 8) * 36px + (var(--kd-n, 8) - 1) * 3px + 14px));
+  }
+}
+.kd-bitreihe-paar .kd-schalter-reihe {
+  container-type: normal;
+}
+.kd-bitreihe-block--paar .kd-bitreihe-block__label {
+  text-align: right;
+}
+.kd-ergebnis--schalter {
+  align-items: center;
+}
+.kd-bitreihe-block--paar .kd-schalter-reihe {
+  align-items: flex-end;
+}
+.kd-bitreihe-block--paar .kd-schalter-reihe__spalten {
+  justify-content: flex-end;
+}
+
+/* Nur vier Schalter (eine Hex-Ziffer): auch im schmalen Container breit genug zum Tippen */
+@container kd-reihe (max-width: 560px) {
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) {
+    gap: 10px;
+    padding: 12px 14px 10px;
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-schalter-spalte {
+    min-width: 48px;
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-schalter {
+    width: 48px;
+    height: 72px;
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-schalter__knopf {
+    left: 4px;
+    right: 4px;
+    bottom: 4px;
+    height: 28px;
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-schalter[data-an="ja"] .kd-schalter__knopf {
+    bottom: calc(100% - 4px - 28px);
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-lampe {
+    width: 40px;
+    height: 54px;
+  }
+}
+
+/* Dunkle Anzeige (Zielmuster, Hex-Byte, Wort): bleibt in der Bühne, größer, mittig */
+.kd-codeanzeige {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 14px clamp(16px, 4vw, 32px);
+}
+.kd-codeanzeige__wert {
+  font-size: clamp(2.6rem, 6.5vw, 4rem);
+  letter-spacing: 0.05em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Rechenfeld ---------- */
+.kd-rechenfeld {
+  align-items: center;
+  width: 100%;
+  gap: 14px;
+}
+.kd-rechenfeld__zeilen {
+  width: min(100%, 620px);
+  gap: 10px;
+}
+.kd-rechenfeld__kopf,
+.kd-rechenfeld .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 28px;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) auto minmax(0, 1fr) 30px;
+  gap: 6px;
+  width: min(100%, 620px);
+}
+/* Mit Spaltenköpfen steht das Wort „Rest“ nicht noch einmal vor dem Feld */
+.kd-rechenfeld[data-kopf="ja"] .kd-op--rest {
+  display: none;
+}
+.kd-rechenfeld[data-kopf="ja"] .kd-rechenfeld__kopf,
+.kd-rechenfeld[data-kopf="ja"] .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) minmax(0, 1fr);
+}
+.kd-rechenfeld[data-kopf="ja"][data-steller="ja"] .kd-rechenfeld__kopf,
+.kd-rechenfeld[data-kopf="ja"][data-steller="ja"] .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 36px minmax(148px, 2.4fr) minmax(0, 1fr);
+  gap: 6px;
+}
+.kd-rechenfeld__kopf {
+  padding: 0 10px;
+  margin: 0;
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.kd-rechenfeld__kopf > span {
+  justify-self: center;
+  white-space: nowrap;
+}
+.kd-rechenfeld .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  padding: 8px 10px;
+}
+.kd-zeile__knopf > .kd-op {
+  justify-self: center;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.kd-zeile__knopf > .kd-op--rest {
+  justify-self: end;
+  font-size: var(--fs-md);
+  margin: 0;
+}
+.kd-zeile__knopf > .kd-zahl {
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: var(--fw-semi);
+}
+.kd-zeile__knopf > .kd-feld {
+  min-height: 52px;
+  text-align: center;
+  font-size: 1.5rem;
+  padding: 6px 4px;
+}
+.kd-rechenfeld .kd-zeile__hinweis,
+.kd-rechenfeld .kd-zeile__probe {
+  margin-left: 0;
+  text-align: center;
+}
+.kd-zeile__knopf--ergebnis {
+  width: min(100%, 620px);
+  justify-content: center;
+}
+.kd-zeile__knopf--ergebnis > .kd-zahl {
+  font-size: 1.6rem;
+  text-align: center;
+}
+.kd-rechenfeld .kd-ergebnis {
+  align-items: center;
+}
+.kd-steller {
+  gap: 6px;
+}
+.kd-steller__knopf {
+  width: 44px;
+  height: 52px;
+}
+.kd-rechenfeld[data-steller="ja"] .kd-steller__knopf {
+  width: 48px;
+  min-width: 44px;
+  height: 52px;
+}
+.kd-rechenfeld[data-steller="ja"] .kd-feld--steller {
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+/* Drei Farbkanäle: untereinander, jede Rechnung in ihrer Kartenbreite */
+.kd-farben-rechen {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 18px;
+}
+.kd-farben-rechen > div {
+  width: min(100%, 620px);
+}
+.kd-farben-rechen h4 {
+  margin: 0 0 8px;
+  padding-inline: 10px;
+  font-size: var(--fs-md);
+  text-align: left;
+}
+.kd-farben-rechen .kd-rechenfeld__kopf {
+  font-size: var(--fs-sm);
+}
+/* Anzeige (Fehler finden): keine leere Statusspalte, damit die Zeile in der Mitte des Kastens steht */
+.kd-rechenfeld[data-modus="anzeige"] .kd-rechenfeld__kopf,
+.kd-rechenfeld[data-modus="anzeige"] .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 0.7fr) 26px minmax(0, 1fr) auto minmax(0, 1fr);
+  padding-inline: 14px;
+}
+.kd-rechenfeld[data-modus="anzeige"][data-kopf="ja"] .kd-rechenfeld__kopf,
+.kd-rechenfeld[data-modus="anzeige"][data-kopf="ja"] .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 0.7fr) 26px minmax(0, 1fr) minmax(0, 1fr);
+}
+.kd-rechenfeld[data-modus="anzeige"] .kd-rechenfeld__kopf > span:last-child {
+  display: none;
+}
+.kd-rechenfeld[data-modus="anzeige"]:not([data-kopf="ja"]) .kd-zeile__knopf > .kd-op--rest {
+  justify-self: end;
+  padding-right: 8px;
+  color: var(--ink-2, var(--ink));
+  font-size: var(--fs-md);
+}
+/* Eingabe: Divisor schmal, damit "=" und Felder nah beieinander stehen */
+.kd-rechenfeld[data-kopf="ja"]:not([data-steller="ja"]):not([data-modus="anzeige"]) .kd-rechenfeld__kopf,
+.kd-rechenfeld[data-kopf="ja"]:not([data-steller="ja"]):not([data-modus="anzeige"]) .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 0.55fr) 22px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px;
+}
+
+/* Köpfe und Werte stehen mittig in ihrer Spalte, die Köpfe also genau über den Werten */
+.kd-rechenfeld .kd-zeile__knopf > .kd-zahl,
+.kd-rechenfeld .kd-rechenfeld__kopf > span {
+  justify-self: center;
+  text-align: center;
+}
+.kd-rechenfeld .kd-steller__knopf:disabled {
+  opacity: 0.6;
+}
+.kd-rechenfeld .kd-steller__knopf svg {
+  stroke-width: 3;
+  width: 18px;
+  height: 18px;
+}
+.kd-rechenfeld[data-kopf="ja"] .kd-zeile__knopf > .kd-feld {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+@media (max-width: 440px) {
+  .kd-rechenfeld__kopf,
+  .kd-rechenfeld .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis),
+  .kd-rechenfeld[data-kopf="ja"] .kd-rechenfeld__kopf,
+  .kd-rechenfeld[data-kopf="ja"] .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    gap: 4px;
+  }
+  .kd-rechenfeld[data-kopf="ja"] .kd-rechenfeld__kopf,
+  .kd-rechenfeld[data-kopf="ja"] .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .kd-rechenfeld[data-kopf="ja"][data-steller="ja"] .kd-rechenfeld__kopf,
+  .kd-rechenfeld[data-kopf="ja"][data-steller="ja"] .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    grid-template-columns: 46px 8px 34px 20px minmax(0, 1fr) 44px;
+    gap: 2px;
+    padding-inline: 8px;
+  }
+  .kd-rechenfeld[data-kopf="ja"][data-steller="ja"] .kd-rechenfeld__kopf {
+    padding: 0 10px;
+    font-size: 0.68rem;
+  }
+  .kd-rechenfeld[data-steller="ja"] .kd-steller {
+    gap: 2px;
+  }
+  .kd-rechenfeld[data-steller="ja"] .kd-steller__knopf {
+    width: 44px;
+    min-width: 44px;
+  }
+  .kd-rechenfeld[data-steller="ja"] .kd-zeile__knopf > .kd-zahl {
+    font-size: 1.2rem;
+  }
+  .kd-rechenfeld[data-steller="ja"] .kd-feld--steller {
+    min-width: 20px;
+    flex: 1;
+  }
+  .kd-rechenfeld .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    padding: 8px 6px;
+  }
+  .kd-rechenfeld__kopf {
+    padding: 0 6px;
+    font-size: var(--fs-sm);
+    overflow: visible;
+  }
+  .kd-farben-rechen h4 {
+    padding-inline: 6px;
+  }
+  .kd-zeile__knopf > .kd-zahl,
+  .kd-zeile__knopf > .kd-feld {
+    font-size: 1.3rem;
+  }
+  .kd-zeile__knopf > .kd-op {
+    font-size: 1.3rem;
+  }
+  .kd-steller__knopf {
+    width: 40px;
+  }
+}
+
+/* ---------- Stellentabellen ---------- */
+.kd-stellen-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+.kd-stellen-block .kd-ergebnis {
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-md);
+}
+.kd-stellen-block .kd-ergebnis .kd-feld {
+  width: 88px;
+  min-height: 52px;
+  text-align: center;
+  font-size: 1.5rem;
+}
+/* Binär quer: volle Breite, mittig */
+.kd-stellen--quer {
+  width: min(100%, 760px);
+}
+.kd-stellen__kopfspalte {
+  width: clamp(68px, 12%, 104px);
+}
+.kd-stellen--quer th {
+  font-size: var(--fs-sm);
+}
+.kd-stellen--quer .kd-stellen__gewicht {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semi);
+  color: var(--ink);
+}
+.kd-stellen--quer .kd-stellen__zahl td {
+  font-size: 1.9rem;
+}
+.kd-stellen__knopf {
+  min-height: 52px;
+  min-width: 36px;
+  font-size: var(--fs-md);
+}
+@media (max-width: 480px) {
+  /* Handy: Der Zeilenkopf steht als kleine Legende über seiner Zeile, so überlappt nichts */
+  .kd-stellen--quer,
+  .kd-stellen--quer tbody {
+    display: block;
+    width: 100%;
+  }
+  .kd-stellen--quer colgroup {
+    display: none;
+  }
+  .kd-stellen--quer tr {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .kd-stellen--quer th[scope="row"] {
+    flex: 0 0 100%;
+    width: auto;
+    text-align: left;
+    font-size: var(--fs-xs);
+    padding: 6px 4px 0;
+    border: 0;
+  }
+  .kd-stellen--quer td {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .kd-stellen--quer th {
+    font-size: 0.7rem;
+    padding-left: 4px;
+  }
+  .kd-stellen--quer .kd-stellen__gewicht {
+    font-size: var(--fs-xs);
+  }
+  .kd-stellen--quer .kd-stellen__zahl td {
+    font-size: 1.5rem;
+  }
+  .kd-stellen__knopf {
+    min-width: 0;
+    font-size: var(--fs-sm);
+  }
+}
+/* Hex lesen: breiter, Felder und Summenfeld gleich groß */
+.kd-stellen--hex {
+  width: min(100%, 640px);
+  max-width: 640px;
+}
+.kd-stellen--hex th,
+.kd-stellen--hex td {
+  padding: 8px 4px;
+}
+.kd-stellen--hex .kd-feld {
+  width: 88px;
+  max-width: 100%;
+  min-height: 52px;
+  font-size: 1.4rem;
+}
+.kd-stellen--hex thead th {
+  height: 3.2em;
+  vertical-align: middle;
+  font-size: var(--fs-sm);
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+.kd-stellen--hex .kd-stellen__ziffer {
+  font-size: 1.8rem;
+}
+@media (max-width: 480px) {
+  .kd-stellen--hex thead th {
+    font-size: var(--fs-xs);
+  }
+  .kd-stellen--hex .kd-feld {
+    width: 72px;
+  }
+  .kd-stellen-block .kd-ergebnis .kd-feld {
+    width: 72px;
+  }
+}
+/* Viererblöcke: vier Zellen zu je --kd-zelle, Stellenwerte und Ziffern stehen genau übereinander */
+.kd-stellen:not(.kd-stellen--quer):not(.kd-stellen--hex) {
+  --kd-zelle: 3.5rem;
+  width: min(100%, 640px);
+  margin-inline: auto;
+}
+.kd-stellen:not(.kd-stellen--quer):not(.kd-stellen--hex) th[scope="col"] {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .kd-stellen:not(.kd-stellen--quer):not(.kd-stellen--hex) {
+    --kd-zelle: 2.6rem;
+  }
+  .kd-stellen:not(.kd-stellen--quer):not(.kd-stellen--hex) th[scope="row"] {
+    width: 16%;
+  }
+}
+.kd-stellen:not(.kd-stellen--quer):not(.kd-stellen--hex) th[scope="row"] {
+  width: 22%;
+  font-size: 1.8rem;
+}
+.kd-stellen:not(.kd-stellen--quer):not(.kd-stellen--hex) td {
+  padding: 8px;
+}
+.kd-stellen .kd-feld--bits {
+  /* vier Zellen; jede Ziffer steht in der Mitte ihrer Zelle, unter dem Stellenwert */
+  box-sizing: border-box;
+  width: calc(var(--kd-zelle) * 4 + 16px);
+  min-height: 60px;
+  font-size: 1.6rem;
+  text-align: left;
+  letter-spacing: calc(var(--kd-zelle) - 1ch);
+  text-indent: calc((var(--kd-zelle) - 1ch) / 2);
+  padding: 6px 6px 6px 6px;
+  margin: 0 auto;
+}
+.kd-stellen__gewichte {
+  margin-bottom: 6px;
+  font-size: var(--fs-sm);
+}
+.kd-stellen__ziffern {
+  display: flex;
+  width: calc(var(--kd-zelle) * 4);
+  margin: 2px auto 4px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 1.6rem;
+  color: var(--muted);
+  font-weight: var(--fw-semi);
+}
+.kd-stellen__ziffern > span {
+  flex: 0 0 var(--kd-zelle);
+  text-align: center;
+}
+.kd-stellen__wert {
+  font-size: var(--fs-md);
+  min-height: 1.6em;
+}
+
+/* ---------- Hex-Blöcke (Byte mit Schaltern) ---------- */
+.kd-hex {
+  justify-content: center;
+  width: 100%;
+  gap: clamp(10px, 3vw, 26px);
+}
+.kd-hex__block {
+  padding: 12px clamp(8px, 2vw, 16px);
+  gap: 8px;
+}
+.kd-hex__bits {
+  gap: 6px;
+}
+.kd-hex__bit {
+  width: 48px;
+  height: 66px;
+  padding-top: 22px;
+  font-size: 1.5rem;
+}
+.kd-hex__gewicht {
+  top: 4px;
+  font-size: var(--fs-sm);
+}
+.kd-hex__ziffer {
+  font-size: 2.4rem;
+}
+.kd-hex__dezimal {
+  font-size: var(--fs-md);
+}
+
+/* ---------- Farbe ---------- */
+.kd-farbfeld {
+  align-items: center;
+}
+.kd-farbfeld__flaeche {
+  width: clamp(110px, 30vw, 160px);
+  height: clamp(76px, 20vw, 108px);
+  /* ein weißes Feld bleibt auch auf weißer Karte sichtbar */
+  border: 3px solid var(--muted);
+  box-shadow: 0 0 0 1px var(--surface);
+  box-sizing: border-box;
+}
+.kd-farbfeld--gross .kd-farbfeld__flaeche {
+  width: clamp(150px, 52vw, 240px);
+  height: clamp(104px, 36vw, 160px);
+}
+.kd-mischer .kd-farbfeld--gross .kd-farbfeld__flaeche {
+  width: clamp(120px, 36vw, 240px);
+  height: clamp(84px, 24vw, 160px);
+}
+.kd-farbfeld__text {
+  align-items: center;
+  text-align: center;
+  font-size: var(--fs-md);
+  gap: 2px;
+}
+/* Mischer immer einspaltig: erst die Flächen, darunter die Regler */
+.kd-mischer {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 12px;
+  width: 100%;
+}
+.kd-mischer__flaechen {
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 16px 28px;
+}
+.kd-mischer__ziel {
+  align-items: center;
+}
+.kd-mischer__regler {
+  flex: none;
+  width: min(100%, 560px);
+  min-width: 0;
+  gap: 18px;
+}
+.kd-regler {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.kd-regler__name {
+  font-size: var(--fs-lg, 1.1rem);
+}
+.kd-regler__stell {
+  width: 100%;
+  gap: 6px;
+}
+.kd-regler__knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 44px;
+  min-width: 44px;
+  min-height: 48px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semi);
+}
+.kd-regler__zahl {
+  flex: 1.5 1 64px;
+  width: auto;
+  min-width: 60px;
+  min-height: 48px;
+  box-sizing: border-box;
+  font-size: 1.25rem;
+  text-align: center;
+}
+@media (max-width: 400px) {
+  .kd-regler {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kd-regler__stell {
+    gap: 4px;
+  }
+  .kd-regler__knopf {
+    min-width: 44px;
+    padding: 0 4px;
+  }
+  .kd-regler__zahl {
+    width: auto;
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 560px) {
+  .kd-regler {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Regler: großer Griff (mindestens 28 px), farbige Spur */
+.kd-regler__schieber {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 48px;
+  background: transparent;
+  cursor: pointer;
+}
+.kd-regler__schieber::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line-strong);
+}
+.kd-regler__schieber::-moz-range-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line-strong);
+}
+.kd-regler__schieber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  margin-top: -17px;
+  border-radius: 50%;
+  border: 4px solid var(--surface);
+  background: var(--kd-akzent, var(--accent));
+  box-shadow: 0 0 0 2px var(--kd-akzent, var(--accent)), var(--shadow);
+}
+.kd-regler__schieber::-moz-range-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 4px solid var(--surface);
+  background: var(--kd-akzent, var(--accent));
+  box-shadow: 0 0 0 2px var(--kd-akzent, var(--accent));
+}
+.kd-mischer__zahlenknopf {
+  min-height: 48px;
+  padding: 6px 16px;
+  font-size: var(--fs-md);
+}
+
+/* RGB-Felder (Hex als RGB): größer, mittig */
+.kd-rgb-eingabe .kd-feld {
+  max-width: none;
+  box-sizing: border-box;
+  height: 60px;
+  min-height: 60px;
+  padding-block: 0;
+  line-height: normal;
+  font-size: 1.6rem;
+  text-align: center;
+}
+.kd-rgb-eingabe__kanal {
+  align-items: stretch;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Rechenschritte finden (Hex nach dezimal): eine Spalte, gleich breite Kacheln ---------- */
+.kd-sequenz--rechnung {
+  flex-direction: column;
+  align-items: stretch;
+  width: min(100%, 520px);
+  gap: 12px;
+}
+.kd-sequenz--rechnung > li {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.kd-sequenz--rechnung .kd-sequenz__token {
+  width: 100%;
+  min-height: 60px;
+  box-sizing: border-box;
+  font-size: 1.5rem;
+  white-space: nowrap;
+}
+.kd-sequenz--rechnung .kd-sequenz__oben {
+  align-self: center;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Fehlerliste (Muster-Raster) ---------- */
+.kd-pixelraster-liste,
+.kd-pixelraster__liste {
+  justify-content: center;
+}
+
+/* ---------- Zahl in der Bühne groß (Gegeben: 183) ---------- */
+.kd-buehne-zahl {
+  display: block;
+  text-align: center;
+  font-size: clamp(3rem, 8vw, 4rem);
+  font-weight: var(--fw-bold);
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.kd-buehne-zahl .kd-anzeige-text {
+  font-size: inherit;
+  font-weight: inherit;
+  /* keine gesperrten Ziffern: „129“ darf nicht wie „1 2 9“ aussehen */
+  letter-spacing: normal;
+  font-variant-numeric: proportional-nums;
+}
+/* Fehler suchen im Hex-Byte: Zeilen sehen antippbar aus */
+.kd-sequenz--rechnung .kd-sequenz__token {
+  box-shadow: 0 3px 0 var(--line-strong);
+}
+.kd-sequenz--rechnung .kd-sequenz__token:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--line-strong);
+}
+.kd-sequenz--rechnung .kd-sequenz__oben {
+  margin-top: 4px;
+}
+
+/* Farbnamen als Chips, mittig */
+.kd-anzeige-namen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-weight: var(--fw-regular, 400);
+}
+.kd-anzeige-namen__vor {
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+.kd-anzeige-namen__chip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semi);
+  color: var(--ink);
+}
+
+/* Runde 3: Rechenzeichen und „Ergebnis“ gut lesbar */
+.kd-rechenfeld .kd-zeile__knopf > .kd-op {
+  color: var(--ink);
+}
+.kd-rechenfeld .kd-zeile__knopf--ergebnis > .kd-op {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semi);
+}
+/* Eingabe: Die Rechnung steht genau in der Mitte der Zeile (links und rechts gleich viel Rand).
+   Das Status-Zeichen hat keine eigene Spalte, es sitzt im Rand rechts (am Handy als Marke an der Ecke). */
+.kd-rechenfeld .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+  position: relative;
+}
+.kd-rechenfeld .kd-rechenfeld__kopf > span:last-child {
+  display: none;
+}
+.kd-rechenfeld .kd-zeile__knopf .kd-status {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+@media (min-width: 441px) {
+  .kd-rechenfeld:not([data-modus="anzeige"]) .kd-rechenfeld__kopf,
+  .kd-rechenfeld:not([data-modus="anzeige"]) .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    padding-inline: 44px;
+  }
+}
+.kd-rechenfeld .kd-status:not(:has(svg)) {
+  display: none;
+}
+@media (max-width: 440px) {
+  .kd-rechenfeld .kd-zeile__knopf .kd-status {
+    top: -8px;
+    right: -4px;
+    transform: none;
+    width: 20px;
+    height: 20px;
+    background: var(--surface);
+  }
+  .kd-rechenfeld .kd-zeile__knopf .kd-status--ok {
+    background: var(--good);
+  }
+  .kd-rechenfeld .kd-zeile__knopf .kd-status svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+/* Viererblöcke Runde 3: Feld und Stellenwerte haben dieselbe Monospace-Schrift, Größe und Zellbreite (in ch), so stehen 8 4 2 1 genau über den Ziffern */
+.kd-stellen:not(.kd-stellen--quer):not(.kd-stellen--hex) {
+  --kd-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --kd-bitgroesse: clamp(1.6rem, 4vw, 2rem);
+  --kd-zelle: 1.9ch;
+}
+.kd-stellen .kd-feld--bits {
+  box-sizing: border-box;
+  font-family: var(--kd-mono);
+  font-size: var(--kd-bitgroesse);
+  font-weight: var(--fw-semi);
+  font-variant-numeric: normal;
+  font-feature-settings: normal;
+  letter-spacing: 0.9ch;
+  text-indent: 0;
+  text-align: left;
+  padding: 6px calc(8px - 0.45ch) 6px calc(8px + 0.45ch);
+  width: calc(4 * 1.9ch + 16px + 8px);
+  min-width: 0;
+  max-width: 100%;
+}
+.kd-stellen .kd-stellen__ziffern {
+  font-family: var(--kd-mono);
+  font-size: var(--kd-bitgroesse);
+  font-weight: var(--fw-semi);
+  letter-spacing: 0;
+  width: calc(4 * 1.9ch);
+}
+.kd-stellen .kd-stellen__ziffern > span {
+  flex: 0 0 1.9ch;
+}
+
+/* Runde 3: „Ziel“ steht über der Zahl */
+.kd-zielanzeige {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 32px 10px;
+}
+
+/* Runde 3: Stellenwerttabelle breiter, „Stellenwert“ in einer Zeile */
+@media (min-width: 481px) {
+  .kd-stellen--quer {
+    width: min(100%, 900px);
+  }
+  .kd-stellen__kopfspalte {
+    width: clamp(120px, 15%, 150px);
+  }
+  .kd-stellen--quer th[scope="row"] {
+    white-space: nowrap;
+  }
+}
+.kd-stellen--hex thead th {
+  hyphens: manual;
+  white-space: nowrap;
+}
+
+/* Runde 3: Fehlerliste (Muster mit Zahl darüber): am Handy letzte Reihe mittig, Ziffern mit Luft */
+@media (max-width: 480px) {
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte):not(:has(li:nth-child(4):last-child)) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 10px;
+  }
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte):not(:has(li:nth-child(4):last-child)) > li {
+    flex: 0 0 calc((100% - 20px) / 3);
+    max-width: calc((100% - 20px) / 3);
+  }
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte) .kd-sequenz__spalte {
+    max-width: none;
+  }
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte) .kd-sequenz__token {
+    padding-inline: 10px;
+    font-size: 1.55rem;
+  }
+}
+@media (min-width: 1200px) {
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte) .kd-sequenz__token {
+    min-width: 120px;
+    min-height: 88px;
+    font-size: 2.3rem;
+  }
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte) .kd-sequenz__oben {
+    min-width: 120px;
+    font-size: 1.4rem;
+  }
+}
+
+/* Platzhalter genau mittig: solange er steht, hat das Feld selbst die Platzhalter-Schrift (sonst sitzt er auf der Grundlinie der großen Ziffern, etwa 6 px zu tief) */
+.kd-rgb-eingabe .kd-feld:placeholder-shown {
+  font-size: 0.9rem;
+}
+.kd-rgb-eingabe .kd-feld::placeholder {
+  font-size: inherit;
+}
+
+/* Runde 3: Hex-Byte-Geräte am großen Bildschirm größer */
+@media (min-width: 1000px) {
+  .kd-hex {
+    gap: 40px;
+  }
+  .kd-hex__block {
+    padding: 18px 24px;
+    gap: 12px;
+  }
+  .kd-hex__bits {
+    gap: 10px;
+  }
+  .kd-hex__bit {
+    width: 68px;
+    height: 92px;
+    padding-top: 28px;
+    font-size: 2.1rem;
+  }
+  .kd-hex__gewicht {
+    top: 6px;
+    font-size: var(--fs-md);
+  }
+  .kd-hex__dezimal {
+    font-size: var(--fs-lg, 1.1rem);
+  }
+}
+
+/* Runde 3: Vier-Schalter-Gerät (eine Hex-Ziffer) am iPad und großen Bildschirm größer */
+@media (min-width: 700px) {
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) {
+    gap: 22px;
+    padding: 18px 28px 16px;
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-schalter-spalte {
+    min-width: 68px;
+    gap: 14px;
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-schalter-spalte__wert {
+    font-size: 1.5rem;
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-schalter {
+    width: 68px;
+    height: 104px;
+    border-radius: 34px;
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-schalter__knopf {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    height: 42px;
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-schalter[data-an="ja"] .kd-schalter__knopf {
+    bottom: calc(100% - 6px - 42px);
+  }
+  .kd-schalter-reihe__spalten:not(.kd-bitreihe-paar *):has(> .kd-schalter-spalte:nth-child(4):last-child) .kd-lampe {
+    width: 56px;
+    height: 76px;
+  }
+}
+
+/* Runde 3: „Deine Farbe“ mit Werten größer */
+.kd-farbfeld__text {
+  font-size: var(--fs-lg, 1.1rem);
+  gap: 4px;
+}
+.kd-farbfeld__text > :first-child {
+  font-size: 1.3rem;
+}
+.kd-farbfeld__text .kd-num,
+.kd-farbfeld__text > :not(:first-child) {
+  font-size: 1.25rem;
+}
+
+/* Zuordnen mit Farbkarten am Handy: Farbfeld steht in fester Spalte links (neben der Marke), der Name danach linksbündig */
+@media (max-width: 560px) {
+  .kd-zuordnung.kd-zuordnung--farbe .kd-karte > .kd-farbfeld {
+    justify-content: flex-start;
+    margin-inline: 0 auto;
+  }
+  .kd-zuordnung.kd-zuordnung--farbe .kd-karte > .kd-farbfeld .kd-farbfeld__flaeche {
+    flex: none;
+  }
+  .kd-zuordnung.kd-zuordnung--farbe .kd-karte .kd-farbfeld__text {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+/* RGB-Tripel brechen nicht um; am Handy etwas kleiner, damit „223, 173, 198“ in die Karte passt */
+.kd-option .kd-farbfeld__text .kd-num {
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  .kd-option .kd-farbfeld__text .kd-num {
+    font-size: 1.05rem;
+  }
+}
+
+/* „Deine Farbe“ mit Werten: kräftig und groß (die Regeln weiter oben waren zu schwach) */
+.kd-mischer .kd-farbfeld__text {
+  color: var(--ink);
+}
+.kd-mischer .kd-farbfeld__text > strong {
+  font-size: 1.5rem;
+}
+.kd-mischer .kd-farbfeld__text .kd-num {
+  font-size: 1.4rem;
+  font-weight: var(--fw-semi);
+  color: var(--ink);
+}
+
+/* Farbnamen: „Namen:“ steht in eigener Zeile über den Chips */
+.kd-anzeige-namen__vor {
+  flex: 0 0 100%;
+  text-align: center;
+}
+
+/* Hex-Stellentabelle am Handy: Rand wie die übrigen Inhalte, nicht bis an den Kartenrand */
+@media (max-width: 480px) {
+  .kd-stellen--hex {
+    width: calc(100% - 24px);
+    margin-inline: auto;
+  }
+  .kd-stellen--hex .kd-feld {
+    width: 100%;
+    max-width: 72px;
+  }
+}
+
+/* „:“ und „=“ kräftig und groß, damit sie neben den Zahlen nicht verblassen */
+.kd-rechenfeld .kd-zeile__knopf > .kd-op:not(.kd-op--rest) {
+  font-size: 1.9rem;
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+}
+
+/* „Alle Lücken leeren“ nur so breit wie sein Inhalt */
+.kd-luecken > .kd-knopf--leise {
+  align-self: flex-start;
+  width: auto;
+}
+
+/* Fehlerliste mit acht Mustern: 4 + 4 statt 7 + 1 */
+@media (min-width: 481px) {
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte):has(> li:nth-child(8):last-child) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 150px));
+    justify-content: center;
+    gap: 14px 16px;
+  }
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte):has(> li:nth-child(8):last-child) .kd-sequenz__token,
+  .kd-sequenz:not(.kd-sequenz--rechnung):has(.kd-sequenz__spalte):has(> li:nth-child(8):last-child) .kd-sequenz__oben {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* Stellenwerttabelle quer: Zeilenköpfe mit Luft zum ersten Wert (nicht am Handy, dort stehen sie als Legende darüber) */
+@media (min-width: 481px) {
+  .kd-stellen--quer th[scope="row"] {
+    padding: 4px 18px 4px 10px;
+    text-align: left;
+  }
+  .kd-stellen__kopfspalte {
+    width: 16%;
+  }
+}
+
+/* Große Zahl mit Wort („11 Meldungen“) am Handy in einer Zeile */
+@media (max-width: 480px) {
+  .kd-buehne-zahl {
+    font-size: 2rem;
+    white-space: nowrap;
+  }
+}
+
+/* Dezimalzahl-Feld unter dem Schalter-Gerät: breiter, besonders am Beamer */
+.kd-ergebnis--schalter .kd-feld {
+  width: 120px;
+  min-height: 56px;
+  text-align: center;
+  font-size: 1.6rem;
+}
+@media (min-width: 1500px) {
+  .kd-ergebnis--schalter .kd-feld {
+    width: 160px;
+    min-height: 64px;
+    font-size: 2rem;
+  }
+}
+
+/* Runde 5: Rechenfeld. Feste Spalten, in der Zeile zentriert (links = rechts), „=“ und „:“ mit Luft zu den Nachbarn,
+   −/+ mindestens 44 px, „Dividend“ und „Divisor“ auseinander. Kopf und Zeilen teilen sich dieselben Spalten. */
+.kd-rechenfeld .kd-steller__knopf {
+  min-width: 44px;
+  min-height: 44px;
+}
+.kd-rechenfeld .kd-zeile__knopf--ergebnis > .kd-op:not(.kd-op--rest) {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semi);
+}
+.kd-rechenfeld .kd-zeile__knopf--ergebnis > .kd-zahl {
+  font-size: 1.9rem;
+  font-weight: var(--fw-bold);
+}
+.kd-rechenfeld[data-modus="anzeige"] .kd-zeile__knopf > .kd-op--rest {
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+@media (min-width: 441px) {
+  .kd-rechenfeld[data-kopf="ja"]:not([data-steller="ja"]):not([data-modus="anzeige"]) .kd-rechenfeld__kopf,
+  .kd-rechenfeld[data-kopf="ja"]:not([data-steller="ja"]):not([data-modus="anzeige"]) .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    grid-template-columns: 76px 30px 60px 30px 76px 76px;
+    gap: 8px;
+    justify-content: center;
+  }
+  .kd-rechenfeld[data-kopf="ja"][data-steller="ja"]:not([data-modus="anzeige"]) .kd-rechenfeld__kopf,
+  .kd-rechenfeld[data-kopf="ja"][data-steller="ja"]:not([data-modus="anzeige"]) .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    grid-template-columns: 76px 30px 60px 30px 164px 76px;
+    gap: 8px;
+    justify-content: center;
+  }
+}
+@media (max-width: 440px) {
+  .kd-rechenfeld .kd-zeile__knopf > .kd-op:not(.kd-op--rest) {
+    font-size: 1.6rem;
+  }
+  .kd-rechenfeld[data-kopf="ja"]:not([data-steller="ja"]):not([data-modus="anzeige"]) .kd-rechenfeld__kopf,
+  .kd-rechenfeld[data-kopf="ja"]:not([data-steller="ja"]):not([data-modus="anzeige"]) .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    grid-template-columns: minmax(0, 1fr) 26px minmax(0, 0.8fr) 26px minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .kd-rechenfeld[data-kopf="ja"][data-steller="ja"]:not([data-modus="anzeige"]) .kd-rechenfeld__kopf,
+  .kd-rechenfeld[data-kopf="ja"][data-steller="ja"]:not([data-modus="anzeige"]) .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    grid-template-columns: 44px 14px 30px 28px 124px 44px;
+    gap: 5px;
+    justify-content: center;
+  }
+  .kd-rechenfeld[data-steller="ja"] .kd-steller {
+    gap: 4px;
+  }
+  .kd-rechenfeld[data-modus="anzeige"]:not([data-kopf="ja"]) .kd-rechenfeld__kopf,
+  .kd-rechenfeld[data-modus="anzeige"]:not([data-kopf="ja"]) .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 0.8fr) 28px minmax(0, 0.8fr) auto minmax(0, 0.8fr);
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .kd-rechenfeld[data-modus="anzeige"][data-kopf="ja"] .kd-rechenfeld__kopf,
+  .kd-rechenfeld[data-modus="anzeige"][data-kopf="ja"] .kd-zeile__knopf:not(.kd-zeile__knopf--ergebnis) {
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 0.8fr) 28px minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px;
+    padding-inline: 10px;
+  }
+}
+
+/* Runde 5: Antwortkarten am Handy: lange Wörter („Schwarzweißbild,“) passen mit Innenabstand in die Karte */
+@media (max-width: 440px) {
+  .kd-auswahl .kd-option .kd-anzeige-text {
+    font-size: min(var(--fs-md), 3.9vw);
+  }
+}
+
+/* Runde 5: Hex lesen: vier gleich breite Spalten, am Handy ohne schmale Beitragsspalte */
+.kd-stellen--hex {
+  table-layout: fixed;
+}
+.kd-stellen--hex thead th {
+  white-space: normal;
+  overflow-wrap: normal;
+  hyphens: manual;
+  padding-inline: 2px;
+}
+.kd-stellen--hex .kd-feld {
+  width: min(88px, 100%);
+}
+
+/* Runde 5: Das Zielfeld steht unter der Mitte der Lampenreihe, Summe links und Abstand rechts davon */
+@media (min-width: 600px) {
+  .kd-schalter-reihe__anzeige {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px 24px;
+    justify-content: stretch;
+  }
+  .kd-schalter-reihe__anzeige > .kd-schalter-reihe__summe {
+    grid-column: 1;
+    justify-self: end;
+    text-align: right;
+  }
+  .kd-schalter-reihe__anzeige > .kd-anzeige {
+    grid-column: 2;
+    margin-left: 0;
+  }
+  .kd-schalter-reihe__anzeige > .kd-schalter-reihe__abstand {
+    grid-column: 3;
+    justify-self: start;
+  }
+}
+
+/* Runde 5: Zahl-Plakette und Kachel darunter (Fehlerliste, Folgen mit Zahl darüber) mit 8 px Abstand */
+.kd-sequenz .kd-sequenz__spalte {
+  gap: 8px;
+}

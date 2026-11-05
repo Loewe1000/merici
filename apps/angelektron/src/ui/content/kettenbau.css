@@ -1,0 +1,169 @@
+/* Energiekette bauen (t: "kettenbau", kettenbau.tsx). Farben der Energiearten und Chips kommen aus flow.css (.ct-flow, .fl-opt, .fl-tray).
+   Senkrechte Kette: Anfang, Plätze mit Pfeilen dazwischen, Ziel; darunter der Kartenvorrat. Wandler einfacher Rand, Speicher Doppelrand. */
+
+.ct-kb { position: relative; max-width: 900px; margin: 4px auto; container: kb / inline-size; }
+.kb-cols { max-width: 460px; margin: 0 auto; }
+.kb-chain { position: relative; display: flex; flex-direction: column; align-items: stretch; }
+
+/* ---------- Anfang und Ziel ---------- */
+.kb-cap { display: flex; align-items: baseline; gap: .7rem; min-height: 46px; padding: .4rem .85rem; border: 2px solid var(--line-strong); border-radius: 14px; background: var(--surface-2); }
+.kb-cap-label { flex: none; min-width: 3.6rem; font-size: .78rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.kb-cap-text { font-weight: 650; font-size: 1.02rem; line-height: 1.25; }
+
+/* ---------- Pfeile ---------- */
+.kb-arrow { position: relative; display: flex; align-items: center; min-height: 3.1rem; padding-left: 4.2rem; }
+.kb-shaft { position: absolute; left: 1.9rem; top: 0; bottom: 0; width: 3px; background: var(--ink); }
+.kb-shaft::after { content: ""; position: absolute; left: -.55rem; bottom: -1px; border-left: .55rem solid transparent; border-right: .55rem solid transparent; border-top: .75rem solid var(--ink); margin-left: 1.5px; }
+.kb-alabel { display: inline-flex; align-items: center; min-width: 0; }
+.kb-arrow.is-error .kb-shaft { background: var(--bad); }
+.kb-arrow.is-error .kb-shaft::after { border-top-color: var(--bad); }
+
+.kb-chip {
+  display: inline-flex; align-items: center; gap: .4rem; box-sizing: border-box; min-height: 2.5rem; padding: .2rem .7rem; border: 2px solid var(--en-color, var(--line-strong)); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font-weight: 650; font-size: .98rem; line-height: 1.15;
+}
+.kb-chip .fl-ico { width: 1.35rem; height: 1.35rem; }
+.kb-chip.fixed { background: color-mix(in srgb, var(--en-color, var(--accent)) 12%, var(--surface)); }
+.kb-chip.vacant { min-width: 2.8rem; justify-content: center; border-style: dashed; border-color: var(--line-strong); color: var(--muted); font-weight: 800; }
+
+/* beschriftbarer Pfeil (ab Stufe 2): antippen, dann Energieart antippen oder darauf ziehen */
+.kb-slot { position: relative; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+.kb-slot.filled { touch-action: none; -webkit-user-select: none; user-select: none; }
+.kb-slot::before { content: ""; position: absolute; inset: -.5rem -.5rem; }
+.kb-slot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.kb-slot.is-open .kb-chip, .kb-slot.can-drop .kb-chip { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.kb-slot.can-drop:not(.filled) .kb-chip { border-style: dashed; }
+.kb-slot.drop-over .kb-chip { border-style: solid; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+.kb-slot.is-error .kb-chip { border-color: var(--bad); background: var(--bad-soft); }
+.ct-kb.is-ok .kb-chip:not(.vacant), .ct-kb.is-solution .kb-chip:not(.vacant) { border-color: var(--good); background: var(--good-soft); }
+
+/* ---------- Plätze ---------- */
+.kb-place {
+  position: relative; box-sizing: border-box; display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 68px; padding: .4rem .8rem;
+  border: 2px dashed var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+div.kb-place { cursor: default; }
+.kb-place.filled { border: 2px solid var(--ink); }
+button.kb-place.filled { touch-action: none; }
+.kb-place.fest { background: var(--surface-2); cursor: default; }
+.kb-place.storage.filled { outline: 2px solid var(--ink); outline-offset: 3px; }
+.kb-place:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.kb-place.is-open { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.kb-place.can-drop { border-style: dashed; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.kb-place.drop-over { border-style: solid; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+.kb-place[data-drop]::before { content: ""; position: absolute; inset: -.5rem -.3rem; }
+.kb-place.is-error { border-color: var(--bad); background: var(--bad-soft); }
+.kb-place.storage.filled.is-error { outline-color: var(--bad); }
+.ct-kb.is-ok .kb-place.filled:not(.fest), .ct-kb.is-solution .kb-place.filled:not(.fest) { border-color: var(--good); background: var(--good-soft); }
+.ct-kb.is-ok .kb-place.storage.filled, .ct-kb.is-solution .kb-place.storage.filled { outline-color: var(--good); }
+.kb-q { color: var(--muted); font-weight: 700; }
+
+/* Speicher auf zwei Plätzen: gemeinsamer Doppelrand, dazwischen der Pfeil mit der gespeicherten Energieart */
+.kb-pair { display: flex; flex-direction: column; align-items: stretch; margin: 3px; border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--surface); }
+.kb-pair.filled { border: 2px solid var(--ink); outline: 2px solid var(--ink); outline-offset: 3px; }
+.kb-pair.doppel:not(.filled) { outline: 2px dashed var(--line-strong); outline-offset: 3px; }
+.kb-pair .kb-place { border: 0; outline: 0 !important; background: transparent; border-radius: 10px; box-shadow: none; }
+.kb-pair .kb-place.is-error, .kb-pair .kb-place.is-open, .kb-pair .kb-place.drop-over { background: transparent; }
+.kb-pair .kb-arrow { min-height: 2.8rem; }
+.kb-pair .kb-place { min-height: 60px; }
+.kb-pair.is-error { border-color: var(--bad); background: var(--bad-soft); }
+.kb-pair.filled.is-error { outline-color: var(--bad); }
+.ct-kb.is-ok .kb-pair.filled, .ct-kb.is-solution .kb-pair.filled { border-color: var(--good); outline-color: var(--good); background: var(--good-soft); }
+
+/* ---------- Karten ---------- */
+.ct-kb .fl-pic svg, .ct-kb .fl-pic.raster img { height: 2.9rem; max-width: 4.2rem; }
+.ct-kb .fl-pic { flex: none; }
+.kb-ctext { display: flex; flex-direction: column; min-width: 0; gap: .1rem; }
+.kb-cname { font-weight: 800; font-size: 1.02rem; line-height: 1.15; overflow-wrap: break-word; hyphens: manual; }
+.kb-csub { color: var(--muted); font-size: .84rem; line-height: 1.15; }
+.kb-io { display: block; color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.kb-io > span { display: block; }
+.kb-en { color: var(--ink); }
+.kb-en .fl-ico { display: inline-block; width: 1.05rem; height: 1.05rem; margin-right: .2rem; vertical-align: -.2em; }
+
+/* Vorrat: eine Reihe zum Wischen (bleibt am unteren Rand sichtbar); Stufe 1 zeigt „nimmt … auf, gibt … ab“ und steht darum als Liste */
+.kb-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin: 0; padding: 0; }
+.kb-cards .kb-card { min-width: 0; }
+.kb-cards.list { grid-template-columns: minmax(0, 1fr); }
+.kb-card {
+  position: relative; box-sizing: border-box; display: flex; align-items: center; gap: .55rem; min-height: 58px; margin: 3px; padding: .35rem .6rem; border: 2px solid var(--ink); border-radius: 10px;
+  background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.kb-card:hover { background: var(--accent-soft); }
+.kb-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.kb-card.storage { outline: 2px solid var(--ink); outline-offset: 3px; }
+.kb-card.selected { outline: 3px solid var(--accent); outline-offset: 2px; background: var(--accent-soft); }
+.kb-card.is-dragged { opacity: .4; }
+.kb-card .fl-pic { display: flex; align-items: center; justify-content: center; width: 2.4rem; padding: .1rem; }
+.kb-legend { margin: 0 0 .5rem; color: var(--muted); font-size: .92rem; line-height: 1.35; text-align: center; }
+.kb-card .fl-pic svg, .kb-card .fl-pic.raster img { height: 2.2rem; max-width: 2.5rem; }
+
+/* Vorrat und Chips liegen als Liste unter der Kette (nichts angeheftet, nichts verdeckt Plätze) */
+.kb-tray { margin-top: .6rem; padding: .5rem .6rem .6rem; }
+.kb-tray .fl-tray-title { margin-bottom: .4rem; font-size: .95rem; }
+.kb-tray { background: var(--surface-2); }
+.kb-chips .fl-opts { flex-wrap: wrap; gap: .4rem; }
+.kb-chips .fl-opt { flex: none; min-height: 46px; }
+.kb-chips .fl-opt { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.kb-chips .fl-opt.selected::after { content: none; }
+.kb-chips .fl-opt.selected { outline: 3px solid var(--accent); outline-offset: 2px; }
+.kb-chips .fl-opt.is-dragged { opacity: .4; }
+
+/* ---------- Rückmeldung ---------- */
+.kb-note { margin: .6rem 0 0; text-align: center; }
+.kb-notes { display: flex; flex-direction: column; gap: .4rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+.kb-notes li { padding: .45rem .7rem; border-left: 4px solid var(--bad); border-radius: 6px; background: var(--bad-soft); font-size: 1rem; line-height: 1.35; }
+.kb-tip { margin: .5rem 0 0; padding: .45rem .7rem; border-left: 4px solid var(--accent); border-radius: 6px; background: var(--accent-soft); font-size: 1rem; line-height: 1.35; }
+
+/* ---------- Vorführung und Ghost ---------- */
+.kb-demo-card { position: absolute; z-index: 6; margin: 0; pointer-events: none; box-shadow: 0 8px 20px rgba(0, 0, 0, .25); animation: kb-slide 2.8s ease-in-out 1 both; }
+@keyframes kb-slide {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { transform: translate(0, 0); opacity: 1; }
+  30% { transform: translate(0, 0); opacity: 1; }
+  72% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
+  92% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}
+.kb-demo-text { margin: 0 0 .6rem; padding: .45rem .7rem; border-radius: 10px; background: var(--accent-soft); font-weight: 650; text-align: center; }
+.ct-flow.kb-ghost { position: fixed; left: 0; top: 0; width: auto; z-index: 3000; pointer-events: none; }
+.kb-ghost .kb-card.ghost { position: absolute; left: 0; top: 0; translate: -50% -135%; margin: 0; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); background: var(--surface); }
+.kb-ghost .fl-opt.ghost { position: absolute; left: 0; top: 0; translate: -50% -135%; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); background: var(--surface); }
+
+@media (max-width: 480px) {
+  .kb-arrow { padding-left: 3.6rem; }
+  .kb-shaft { left: 1.5rem; }
+  .kb-card { padding: .3rem .45rem; gap: .4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kb-demo-card { display: none; }
+}
+.kb-place .fl-pic { display: flex; align-items: center; justify-content: center; width: 3.4rem; }
+
+/* Platz oder Doppelplatz, der die gehaltene Karte annimmt: deutlich getönt */
+.kb-place.can-drop { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.kb-pair:has(.kb-place.can-drop) { border-style: dashed; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); box-shadow: 0 0 0 3px var(--accent-soft); }
+.kb-pair:has(.kb-place.drop-over) { border-color: var(--accent); background: var(--accent-soft); }
+/* Karte passt nicht auf den Platz: kurz schütteln */
+.kb-place.shake, .kb-pair:has(.kb-place.shake) { animation: kb-shake .45s ease-in-out 1; }
+.kb-pair .kb-place.shake { animation: none; }
+@keyframes kb-shake { 0%, 100% { translate: 0 0; } 20% { translate: -6px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 3px 0; } }
+@media (prefers-reduced-motion: reduce) { .kb-place.shake, .kb-pair:has(.kb-place.shake) { animation: none; outline: 3px solid var(--bad); } }
+
+/* Kartenliste in zwei Spalten: Bild über dem Namen, damit der Name ganz auf die Karte passt (Stufe 1 mit „nimmt … auf“ bleibt einspaltig) */
+.kb-cards:not(.list) .kb-card { flex-direction: column; justify-content: center; gap: .2rem; padding: .35rem .3rem; text-align: center; }
+.kb-cards:not(.list) .kb-ctext { align-items: center; max-width: 100%; }
+.kb-cards:not(.list) .kb-cname { font-size: .95rem; overflow-wrap: break-word; }
+.kb-cards:not(.list) .kb-card .fl-pic { width: auto; }
+
+/* Breit (Container ab 560 px): links die Kette (schmal), rechts daneben Karten untereinander und darunter die Energiearten; die rechte Spalte bleibt beim Scrollen oben stehen.
+   Schmal: alles untereinander wie bisher. */
+@container kb (min-width: 560px) {
+  .kb-cols:has(> .kb-right) { max-width: none; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.2rem; align-items: start; justify-content: center; }
+  .kb-right { position: sticky; top: .5rem; display: flex; flex-direction: column; gap: .6rem; max-width: 380px; }
+  .kb-right .kb-tray { margin-top: 0; }
+  .kb-right .kb-cards, .kb-right .kb-cards.list { grid-template-columns: minmax(0, 1fr); }
+  .kb-right .kb-cards:not(.list) .kb-card { flex-direction: row; justify-content: flex-start; text-align: left; gap: .55rem; padding: .35rem .6rem; }
+  .kb-right .kb-cards:not(.list) .kb-ctext { align-items: stretch; }
+}

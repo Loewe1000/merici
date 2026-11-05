@@ -1,0 +1,4 @@
+/* Level-Hausaufgaben auf der Startseite der Kinder (StudentCourseHomework.tsx) – Zeilen wie die übrigen Hausaufgaben */
+.sch-row .refresh-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.sch-row .assignment-note { display: block; align-self: stretch; }
+.sch-row .sch-go { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; font-weight: 700; }

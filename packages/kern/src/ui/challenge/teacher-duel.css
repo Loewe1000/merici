@@ -1,0 +1,38 @@
+/* Klasse gegen Klasse (Lehrkraft): Einladungen, Dialog, Detailseite. Präfix td-. */
+.td-invites { display: flex; flex-direction: column; gap: 10px; }
+.td-invite-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.td-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 18px; border: 2px solid var(--hint-line); border-radius: 16px; background: var(--hint-soft); }
+.td-invite-text { display: flex; flex-direction: column; gap: 2px; min-width: 14rem; }
+.td-invite-text strong { font-size: 1.15rem; }
+.td-invite-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.td-invite-actions .button { min-height: 48px; }
+.tch-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.td-mini-name { min-width: 3rem; font-weight: 650; font-size: .9rem; }
+
+.td-group { margin-top: 10px; }
+.td-group-title { display: block; margin-bottom: 4px; color: var(--muted); font-size: .9rem; }
+.td-opponents { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.td-opponent { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 12px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); cursor: pointer; flex-wrap: wrap; }
+.td-opponent.on { border-color: var(--accent); background: var(--accent-soft); }
+.td-opponent input { width: 20px; height: 20px; accent-color: var(--accent); }
+.td-opponent-name { font-weight: 700; }
+.td-opponent-teacher { flex: 1; min-width: 4rem; font-size: .9rem; }
+.td-tag { padding: 2px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .8rem; font-weight: 650; white-space: nowrap; }
+.td-tag.own { background: var(--good-soft); color: var(--good-strong); border-color: transparent; }
+
+.td-bar-row { grid-template-columns: minmax(140px, 14rem) 1fr 7rem; }
+.td-bar-row .tch-bar-who { flex-direction: column; align-items: flex-start; gap: 0; }
+.td-teacher { font-size: .85rem; }
+.td-wait-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.td-wait { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-height: 48px; }
+.td-wait .td-tag { margin-left: auto; }
+.td-curve { width: 100%; max-width: 760px; height: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.td-axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.td-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 650; }
+.td-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
+@media (max-width: 720px) {
+  .td-bar-row { grid-template-columns: 1fr auto; }
+  .td-bar-row .tch-bar-track { grid-column: 1 / -1; grid-row: 2; }
+}
+.tch-section { display: flex; flex-direction: column; gap: 10px; }
+.tch-count-note { align-self: center; margin-left: 4px; }

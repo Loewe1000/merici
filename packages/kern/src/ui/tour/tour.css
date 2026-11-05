@@ -1,0 +1,111 @@
+/* Einstieg (Tour) für Schüler:innen – Tour-Seiten mit Nachbauten, die Aufgabe ist der echte Player in der Sandbox.
+   Grün für alles Gute und Bedienbare, Koralle sparsam (Termin „bis morgen“ im Nachbau). */
+.tour-layer {
+  position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; outline: none;
+  background: rgba(10, 20, 18, .5); animation: tour-in .16s ease-out;
+}
+@keyframes tour-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tour-layer { animation: none; } }
+.tour-panel {
+  width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); display: flex; flex-direction: column;
+  background: var(--bg); border-radius: 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, .28); overflow: hidden;
+}
+.tour-panel.play { width: min(1100px, calc(100vw - 32px)); height: calc(100dvh - 32px); }
+@media (max-width: 719px), (pointer: coarse) and (max-width: 1023px) {
+  .tour-layer { place-items: stretch; }
+  .tour-panel, .tour-panel.play { width: 100vw; max-height: none; height: 100dvh; border-radius: 0; box-shadow: none; padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+}
+.tour-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 18px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+.tour-dots { display: flex; align-items: center; gap: 8px; list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-width: 0; }
+.tour-dots li { display: block; }
+.tour-dots button { display: block; width: 10px; height: 10px; padding: 0; border: none; border-radius: 50%; background: var(--line-strong); }
+.tour-dots .past button { background: var(--accent); opacity: .55; }
+.tour-dots .now button { width: 26px; border-radius: 6px; background: var(--accent); opacity: 1; }
+.tour-count { color: var(--muted); font-size: .85rem; font-weight: 700; white-space: nowrap; }
+.tour-dots { margin-right: 4px; }
+@media (max-width: 479px) { .tour-count { display: none; } }
+.tour-skip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: none; background: none;
+  color: var(--muted); font: inherit; font-weight: 650; border-radius: 12px; cursor: pointer;
+}
+@media (hover: hover) { .tour-skip:hover { color: var(--ink); background: var(--surface-2); } }
+
+.tour-body { flex: 1 1 auto; overflow-y: auto; padding: 22px clamp(16px, 4vw, 32px) 12px; display: flex; flex-direction: column; gap: 16px; }
+.tour-title { display: flex; align-items: center; gap: 12px; }
+.tour-title h2 { font-size: clamp(1.4rem, 4.5vw, 1.8rem); outline: none; }
+.tour-ic { flex: none; width: 46px; height: 46px; display: inline-grid; place-items: center; border-radius: 14px; background: var(--accent-soft); color: var(--accent-strong); }
+.tour-lead { font-size: 1.1rem; line-height: 1.5; max-width: 60ch; }
+.tour-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 1.05rem; }
+.tour-points li { display: flex; align-items: center; gap: 10px; }
+.tour-points svg { flex: none; color: var(--good); }
+.tour-grade { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; font-weight: 650; }
+
+
+.tour-mock { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.tour-mock figcaption { color: var(--muted); font-size: .78rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }
+.tour-mock-body { padding: 14px; border: 1px dashed var(--line-strong); border-radius: 18px; background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; pointer-events: none; user-select: none; }
+.tour-mock-h2 { font-size: 1.05rem; display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.tour-mock .kid-card h3 { font-size: 1.1rem; }
+
+.tour-try { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.tour-try-label { font-weight: 650; }
+.tour-level { align-items: stretch; }
+.tour-note { color: var(--muted); font-size: .95rem; line-height: 1.45; max-width: 60ch; }
+
+.tour-end { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0; text-align: center; }
+.tour-end h3 { font-size: 1.6rem; }
+.tour-end .end-boxes { align-items: center; }
+.tour-end-n { color: var(--good); font-size: 1.4em; }
+.tour-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 22px; font-weight: 650; }
+.tour-legend li { display: inline-flex; align-items: center; gap: 8px; }
+
+.tour-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.tour-menu .tour-pop { position: static; width: min(300px, 100%); display: flex; flex-direction: column; }
+
+.tour-foot { flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 12px clamp(16px, 4vw, 32px) 16px; background: var(--bg); border-top: 1px solid var(--line); }
+.tour-foot .button { min-width: 120px; }
+.tour-panel.play .tour-foot { padding-top: 6px; padding-bottom: 8px; }
+.tour-panel.play .tour-foot .button { min-width: 0; min-height: 44px; padding: 0 14px; font-size: .95rem; white-space: nowrap; }
+
+/* Aufgabenschritt: kurzer Hinweis, darunter der echte Player im Rahmen */
+.tour-play { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tour-coach { flex: none; padding: 10px clamp(14px, 3vw, 24px); background: var(--accent-soft); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.tour-coach h2 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--accent-strong); outline: none; }
+.tour-coach p { font-size: .95rem; line-height: 1.4; }
+.tour-coach svg { vertical-align: -2px; }
+@media (max-width: 559px) { .tour-coach { padding-top: 6px; padding-bottom: 8px; } .tour-coach p { font-size: .86rem; line-height: 1.35; } }
+.tour-frame { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.tour-frame .player { position: absolute; inset: 0; z-index: auto; height: auto; padding: 0; }
+.tour-frame .player-top { grid-template-columns: auto minmax(0, 1fr) auto; }
+@media (max-width: 599px) { .tour-frame .tryout-head { display: none; } }
+
+/* Angebot beim ersten Anmelden */
+.tour-offer {
+  width: min(440px, calc(100vw - 32px)); padding: 26px 24px 20px; border: none; border-radius: 22px; background: var(--surface);
+  color: var(--ink); box-shadow: 0 20px 60px rgba(0, 0, 0, .3); text-align: center;
+}
+.tour-offer[open] { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.tour-offer::backdrop { background: rgba(10, 20, 18, .5); }
+.tour-offer h2 { font-size: 1.5rem; }
+.tour-offer p { line-height: 1.5; }
+.tour-offer-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+
+/* Handy: etwas weniger Luft, damit Text und Nachbau ohne viel Scrollen passen */
+@media (max-width: 559px) {
+  .tour-body { padding-top: 16px; gap: 12px; }
+  .tour-lead { font-size: 1.02rem; line-height: 1.45; }
+  .tour-mock-body { padding: 10px; gap: 8px; }
+}
+
+/* niedrige Fenster (Handy quer): mehr Platz für den Inhalt, kompakter Kopf, Fuß und Titel */
+@media (max-height: 520px) {
+  .tour-panel { max-height: calc(100dvh - 8px); }
+  .tour-head { padding-top: 2px; padding-bottom: 2px; }
+  .tour-skip { min-height: 36px; }
+  .tour-body { padding-top: 10px; gap: 8px; }
+  .tour-ic { width: 36px; height: 36px; border-radius: 11px; }
+  .tour-title h2 { font-size: 1.3rem; }
+  .tour-lead { font-size: .98rem; line-height: 1.4; }
+  .tour-foot { padding-top: 6px; padding-bottom: 8px; }
+  .tour-foot .button { min-height: 40px; }
+}

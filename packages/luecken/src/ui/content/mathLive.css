@@ -1,0 +1,30 @@
+/* MathLive-Term-Feld (mathLive.tsx): Feld ohne eigenen Rahmen im Lücken-Kasten, eigene Tastatur und Menü aus */
+.ml-host { display: inline-block; width: 100%; vertical-align: middle; }
+/* das MathLive-Feld füllt den ganzen Kasten (auch leer), damit Tippen überall den Cursor setzt */
+.gap-live .gap-value { flex: 1; min-width: 0; }
+.ml-host math-field {
+  display: block;
+  width: 100%;
+  min-height: 1.4em;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  /* KaTeX-Schrift wirkt bei gleicher Größe kleiner als die Formeln ringsum (Fira Math) */
+  font-size: 1.15em;
+  outline: none;
+  --caret-color: var(--accent);
+  --selection-background-color: var(--accent-soft);
+  --contains-highlight-background-color: transparent;
+  --placeholder-color: var(--line-strong);
+  --placeholder-opacity: 1;
+}
+.ml-host math-field:focus-within { outline: none; }
+.ml-host math-field::part(virtual-keyboard-toggle),
+.ml-host math-field::part(menu-toggle) { display: none; }
+.ml-host math-field::part(container) { padding: 0; }
+.ml-host math-field::part(content) { padding: 0; }
+.ml-static { display: inline-block; vertical-align: middle; font-size: 1.15em; font-weight: 400; }
+.ml-strike { position: relative; }
+.ml-strike::after { content: ""; position: absolute; left: -.1em; right: -.1em; top: 50%; border-top: max(1.5px, .07em) solid currentColor; pointer-events: none; }

@@ -1,0 +1,65 @@
+/* Kopfband des Spielers (Player.tsx): Fortschritt als kleine Balken statt Punkte (Punkte gehören den Stufen),
+   Zeile „Hausaufgabe · Aufgabe 1 von 6“, beschriftetes Stufenmenü, abweichendes Hilfsmittel als Wort */
+.player-top .progress-dots { gap: 4px; flex-wrap: nowrap; }
+.player-top .progress-dots .dot { width: 18px; height: 6px; border-radius: 3px; border: 0; }
+/* aktuelle Aufgabe in Teal, Fehlschlag in Koralle (Koralle = „Schwer“ und Fehler, nie die laufende Aufgabe) */
+.player-top .progress-dots .dot.current { width: 26px; height: 8px; border: 0; background: var(--accent); }
+.player-top .progress-dots .dot.failed { background: var(--accent-2); border: 0; }
+.player-top .progress-dots .dot.twin { width: 8px; height: 6px; }
+.player-top .progress-dots .dot.twin.current { width: 8px; height: 8px; border: 0; }
+@media (max-width: 599px) {
+  .player-top .progress-dots .dot { width: 14px; }
+  .player-top .progress-dots .dot.current { width: 20px; }
+}
+.player-top .progress-text { font-size: .8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.level-pop .level-cap { font-weight: 500; color: var(--muted); font-size: .82rem; }
+.level-pop.changed .level-cap { color: inherit; }
+/* „Prüfen“ ohne Eingabe: sichtbar deaktiviert (grau mit lesbarem Text „Trag zuerst etwas ein“), nicht blass */
+.button.primary.check-button:disabled, .button.primary.pad-go:disabled { opacity: 1; background: var(--surface-2, #e8ecea); color: var(--ink); font-weight: 650; border-color: var(--line-strong); box-shadow: none; }
+
+/* Kopfzeile: „Hausaufgabe · Aufgabe 1 von 6“ – am Handy in zwei Zeilen, damit sie nicht unter × und Stufenmenü läuft */
+.player-top .player-progress { min-width: 0; max-width: 100%; }
+.player-top .progress-text { display: inline-flex; flex-wrap: wrap; justify-content: center; column-gap: 0; text-align: center; line-height: 1.2; }
+@media (max-width: 599px) {
+  .player-top .progress-text { flex-direction: column; align-items: center; font-size: .75rem; }
+  .player-top .progress-text .sep { display: none; }
+}
+/* „Trag zuerst etwas ein“: antippbar, sieht gedämpft aus (nicht disabled) */
+.button.primary.check-button[aria-disabled="true"], .button.primary.pad-go[aria-disabled="true"],
+.button.primary.check-button[aria-disabled="true"]:hover, .button.primary.pad-go[aria-disabled="true"]:hover,
+.button.primary.check-button[aria-disabled="true"]:active, .button.primary.pad-go[aria-disabled="true"]:active { opacity: 1; background: var(--surface-2, #e8ecea); color: var(--ink); font-weight: 650; border-color: var(--line-strong); box-shadow: none; cursor: pointer; }
+@keyframes nudge-field { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { box-shadow: 0 0 0 4px var(--accent-2, #d85a30); } }
+.step-box.current .is-active.nudge { animation: nudge-field 1.3s ease; }
+/* Ziffernblock: Hauptknopf darf umbrechen statt überzulaufen */
+.button.pad-go { white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: normal; hyphens: manual; padding-inline: 8px; }
+.button.pad-go[aria-disabled="true"] { font-size: .95rem; }
+/* „So geht’s“: Beispiel vor dem Lösen (Knopf im Kopfband; am Handy mit Beschriftung) */
+.example-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--hint-line); background: var(--hint-soft); color: var(--hint); font: inherit; font-weight: 700; font-size: .92rem; cursor: pointer; white-space: nowrap; }
+.example-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .example-button:hover { border-color: var(--hint); } }
+@media (max-width: 599px) { .example-button { padding: 0 10px; font-size: .86rem; } }
+
+/* Kopfband ohne Überlappung bei jeder Breite: Mitte (Punkte, Fortschritt, Titel) darf schrumpfen und kürzt mit …,
+   die rechte Gruppe (Hilfsmittel, So geht’s, Stufe) bleibt in einer Zeile;  */
+.player > .player-top { grid-template-columns: auto minmax(0, 1fr) auto; }
+.player-top .player-progress { min-width: 0; max-width: 100%; overflow: hidden; }
+.player-top .progress-dots { max-width: 100%; }
+.player-top .progress-title { max-width: 100%; }
+.player-top .progress-text { max-width: 100%; }
+.player-top .player-top-end { flex-wrap: nowrap; flex: none; gap: 6px; }
+@media (max-width: 599px) {
+  .player-top .player-top-end { gap: 4px; }
+  .example-button .example-cap { font-size: .8rem; }
+  .example-button { padding: 0 8px; gap: 4px; min-height: 44px; }
+}
+/* schmale Fenster: × und rechte Gruppe oben, Fortschritt und Titel in einer eigenen Zeile darunter (nichts wird abgeschnitten) */
+@media (max-width: 559px) {
+  .player-top:has(> .player-progress) { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "quit end" "prog prog"; row-gap: 6px; padding-bottom: 8px; }
+  .player-top:has(> .player-progress) > .quit-button { grid-area: quit; }
+  .player-top:has(> .player-progress) > .player-top-end { grid-area: end; }
+  .player-top:has(> .player-progress) > .player-progress { grid-area: prog; align-items: center; overflow: visible; }
+  /* lange Übungsnamen auf zwei Zeilen umbrechen statt mit „…“ zu kürzen */
+  .player-top .progress-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-align: center; }
+  .player-top .progress-text { flex-direction: row; flex-wrap: wrap; justify-content: center; font-size: .75rem; }
+  .player-top .progress-text .sep { display: inline; }
+}

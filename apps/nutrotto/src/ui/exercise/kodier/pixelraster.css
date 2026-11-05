@@ -1,0 +1,442 @@
+/* Pixelwand (Bildkodierung): Raster, Pinsel, Bit-Strom, Zeileneingabe. Die Bildfarben sind Inhalt und gelten in hellem und
+   dunklem Schema gleich (weiß bleibt Papier-weiß mit Rand). Zustände zeigen sich nie allein durch Farbe: Bei zwei Bit stehen
+   die Ziffern im Pixel, falsche Zeilen tragen ein ✗ und einen Rahmen. */
+.kd-px {
+  --kd-px-0: #ffffff;
+  --kd-px-1: #bcc2cf;
+  --kd-px-2: #6b7285;
+  --kd-px-3: #14161d;
+  --kd-px-rand: #8a93a6;
+  --kd-px-text-hell: #14161d;
+  --kd-px-text-dunkel: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.kd-px__feld {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 100%;
+}
+.kd-px__zeile {
+  display: flex;
+  align-items: stretch;
+  border-radius: 2px;
+}
+.kd-px__zeile[data-falsch="ja"] {
+  outline: 2px solid var(--bad);
+  outline-offset: 1px;
+}
+.kd-px__nummer {
+  flex: none;
+  width: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.kd-px__zeile[data-falsch="ja"] .kd-px__nummer {
+  color: var(--bad);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-md);
+}
+
+/* Die Zelle: quadratisch, dünner Rahmen (die Gitterlinien machen Zeilen und Spalten zählbar). */
+.kd-px__gitter {
+  display: flex;
+}
+.kd-px__zelle {
+  --z: min(var(--px-z), var(--px-schmal));
+  box-sizing: border-box;
+  width: var(--z);
+  height: var(--z);
+  min-width: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--kd-px-rand);
+  margin-right: -1px;
+  margin-bottom: -1px;
+  border-radius: 0;
+  background: var(--kd-px-0);
+  color: var(--kd-px-text-hell);
+  font: inherit;
+  font-size: max(calc(var(--z) * 0.36), 11px);
+  overflow: hidden;
+  line-height: 1;
+}
+.kd-px__zelle[data-stufe="0"] { background: var(--kd-px-0); color: var(--kd-px-text-hell); }
+.kd-px__zelle[data-stufe="1"] { background: var(--kd-px-1); color: var(--kd-px-text-hell); }
+.kd-px__zelle[data-stufe="2"] { background: var(--kd-px-2); color: var(--kd-px-text-dunkel); }
+.kd-px__zelle[data-stufe="3"] { background: var(--kd-px-3); color: var(--kd-px-text-dunkel); }
+button.kd-px__zelle {
+  cursor: pointer;
+  appearance: none;
+  touch-action: manipulation;
+}
+button.kd-px__zelle:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+button.kd-px__zelle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* Bedienbares Raster auf iPad und Beamer größer (bis 64 px je Zelle), auf dem Handy bleibt es bei 44 px und passt in die Karte */
+@media (min-width: 700px) {
+  .kd-px[data-bedienbar="ja"] .kd-px__gitter > .kd-px__zelle {
+    --z: min(max(44px, min(72px, calc(600px / var(--px-n)))), var(--px-schmal));
+  }
+}
+
+/* Anzeigeraster mit Ziffern im Pixel (zwei Bit): auf iPad und Beamer 64 bis 80 px, damit man die Ziffern gut liest */
+@media (min-width: 700px) {
+  .kd-px[data-ziffern="ja"]:not([data-bedienbar="ja"]) .kd-px__zelle:not(.kd-px-pinsel__farbe) {
+    --z: min(max(64px, min(80px, calc(560px / var(--px-n)))), var(--px-schmal));
+  }
+  .kd-px-loesung .kd-px[data-ziffern="ja"] .kd-px__zelle:not(.kd-px-pinsel__farbe) { --z: min(var(--px-z), var(--px-schmal)); }
+}
+
+/* Pinselleiste (zwei Bit) */
+.kd-px-pinsel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 440px);
+}
+.kd-px-pinsel__knopf {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px;
+  min-width: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+.kd-px-pinsel__knopf[data-gewaehlt="ja"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.kd-px-pinsel__farbe {
+  --z: 26px;
+  margin: 0;
+}
+.kd-px-pinsel__code {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-md);
+}
+.kd-px-pinsel__name {
+  font-size: clamp(0.6rem, 2.6vw, 0.82rem);
+  color: var(--muted);
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* Bit-Strom: lange Folge in Schreibmaschinenschrift, bricht an jeder Stelle um */
+.kd-px-strom {
+  margin: 0;
+  max-width: 100%;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  word-break: break-all;
+  text-wrap: balance;
+  text-align: center;
+  color: var(--ink);
+}
+/* Eine Bildzeile (oder ein Zweierblock-Paar) bleibt beisammen: umbrochen wird nur zwischen den Gruppen */
+.kd-px-strom__zeile {
+  display: block;
+}
+.kd-px-strom[data-zeilen] .kd-px-strom__block {
+  white-space: nowrap;
+}
+.kd-px-strom__block[data-gruppe="ja"] {
+  display: inline-block;
+  white-space: nowrap;
+  margin-right: 0.5em;
+}
+@media (min-width: 700px) {
+  .kd-px-strom { font-size: 1.5rem; }
+}
+.kd-px-strom [data-aktiv="ja"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: var(--fw-bold);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* Eingabe: ein Feld je Zeile */
+.kd-px-zeilen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  align-self: center;
+  margin-inline: auto;
+}
+.kd-px-zeilen__zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kd-px-zeilen__name {
+  flex: none;
+  width: 4.6em;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semi);
+  color: var(--ink);
+}
+.kd-px-zeilen__feld {
+  flex: 0 1 auto;
+  width: calc(var(--px-ziffern, 8) * 1.2ch + 40px);
+  min-width: 0;
+  min-height: 44px;
+  letter-spacing: 0.1em;
+}
+.kd-px-zeilen__zaehler {
+  flex: none;
+  min-width: 4.4em;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Lösungsweg und Anzeige in Karten */
+.kd-px-loesung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+.kd-px-loesung__zeilen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.kd-px-karte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+}
+.kd-px-karte__name {
+  font-weight: var(--fw-semi);
+  font-size: var(--fs-sm);
+}
+.kd-px-breite {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+}
+
+/* Breite des Bildes in der Anzeige: nie umbrechen */
+.kd-codeanzeige__wert {
+  white-space: nowrap;
+}
+
+/* Antwortkarten mit Bildern oder Dateitext: alle gleich groß, Inhalt in der Mitte; auf dem Handy untereinander, damit die Bilder groß bleiben */
+.kd-auswahl {
+  grid-auto-rows: 1fr;
+}
+.kd-auswahl > li {
+  display: flex;
+}
+.kd-auswahl .kd-option {
+  height: 100%;
+}
+.kd-auswahl:has(.kd-px-karte) .kd-option {
+  align-items: stretch;
+  justify-content: center;
+}
+/* Bild in der Mitte des freien Platzes, die Beschriftung unten auf einer Linie in allen Karten */
+.kd-auswahl:has(.kd-px-karte) .kd-px-karte {
+  align-self: stretch;
+  width: 100%;
+  min-height: 100%;
+}
+.kd-px-karte > .kd-px {
+  flex: 1;
+  justify-content: center;
+}
+@media (max-width: 520px) {
+  .kd-auswahl:has(.kd-px-karte) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kd-auswahl:has(.kd-px-karte) > li:last-child:nth-child(odd) { width: 100%; }
+}
+
+/* Dateikasten (PBM) größer, damit man Ziffern zählen kann */
+.kd-datei {
+  font-size: min(1.5rem, 5.4vw);
+  padding: 14px 22px;
+  line-height: 1.5;
+}
+@media (min-width: 900px) {
+  .kd-datei { font-size: 2rem; padding: 20px 36px; }
+}
+
+/* Maße eines Bildes: Rahmen im Seitenverhältnis, Breite oben, Höhe an der Seite */
+.kd-bildmasse {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+.kd-bildmasse__mitte {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kd-bildmasse__rahmen {
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: repeating-linear-gradient(0deg, transparent 0 11px, var(--line) 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, var(--line) 11px 12px), var(--surface);
+}
+.kd-bildmasse__seite {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  line-height: 1.5;
+}
+/* Gleich breite Leerstelle links, damit „Breite“ genau über der Rahmenmitte steht */
+.kd-bildmasse__mitte::before {
+  content: "";
+  flex: none;
+  width: 1.5em;
+}
+
+/* Hex-Farbcode der Bühne in Festschrift */
+.kd-anzeige-hex {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.kd-anzeige-hex__label {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  color: var(--muted);
+}
+.kd-anzeige-hex__wert {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: clamp(1.8rem, 8vw, 2.8rem);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+/* Die drei Lampen des RGB-Modells */
+.kd-anzeige-lampen {
+  display: flex;
+  gap: 28px;
+  justify-content: center;
+}
+.kd-anzeige-lampen__lampe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--fw-semi);
+}
+.kd-anzeige-lampen__kreis {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid var(--line-strong);
+  background: var(--kd-rot);
+}
+.kd-anzeige-lampen__kreis[data-kanal="gruen"] { background: var(--kd-gruen); }
+.kd-anzeige-lampen__kreis[data-kanal="blau"] { background: var(--kd-blau); }
+
+/* Kleine Breitenanzeige über dem Raster: das Bild bleibt die Hauptsache */
+.kd-codeanzeige[data-klein="ja"] {
+  padding: 8px 20px;
+  gap: 2px;
+}
+.kd-codeanzeige[data-klein="ja"] .kd-codeanzeige__wert {
+  font-size: clamp(1.4rem, 4.5vw, 2rem);
+}
+
+/* Zeilenkacheln mit Kopf „Zeile n“ (Bild-Fehlersuche): die Ziffern halten Abstand zum Rand */
+.kd-sequenz__token:has(> .kd-sequenz__kopf):has(> span.kd-num) {
+  padding-inline: 16px;
+}
+@media (min-width: 700px) {
+  .kd-sequenz__token:has(> .kd-sequenz__kopf):has(> span.kd-num) {
+    padding: 12px 24px;
+  }
+}
+
+/* Zeilenkacheln „Zeile n“: alle gleich breit (nach der längsten Zeile), drei je Reihe, auf dem Handy eine Spalte mit Abstand zum Raster */
+.kd-sequenz[data-zeilen="ja"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  gap: 12px;
+}
+.kd-sequenz[data-zeilen="ja"] > li { display: flex; }
+/* Runde 5: Die letzte, unvollständige Reihe steht mittig (6 Spalten, jede Kachel belegt 2) */
+@media (min-width: 521px) {
+  .kd-sequenz[data-zeilen="ja"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .kd-sequenz[data-zeilen="ja"] > li { grid-column: span 2; }
+  .kd-sequenz[data-zeilen="ja"] > li:last-child:nth-child(3n + 1) { grid-column: 3 / span 2; }
+  .kd-sequenz[data-zeilen="ja"] > li:nth-last-child(2):nth-child(3n + 1) { grid-column: 2 / span 2; }
+  .kd-sequenz[data-zeilen="ja"] > li:last-child:nth-child(3n + 2) { grid-column: 4 / span 2; }
+}
+.kd-sequenz[data-zeilen="ja"] .kd-sequenz__token { width: 100%; }
+@media (max-width: 520px) {
+  .kd-sequenz[data-zeilen="ja"] { grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
+}
+
+/* Beamer: Anzeigeraster, Bildmaße und Dateikasten größer (die Bedienraster haben ihre eigene Regel) */
+@media (min-width: 1500px) {
+  .kd-px:not([data-bedienbar="ja"]):not([data-ziffern="ja"]) .kd-px__zelle {
+    --z: min(max(var(--px-z), min(52px, calc(420px / var(--px-n)))), var(--px-schmal));
+  }
+  .kd-bildmasse {
+    --bm-s: 1.5;
+  }
+  .kd-datei {
+    font-size: 2.4rem;
+    padding: 24px 44px;
+  }
+}
+/* Karten mit Rasterbild: oben und unten gleich viel Luft */
+.kd-auswahl:has(.kd-px-karte) .kd-option {
+  padding-block: 18px;
+}
+
+/* Raster und die Zeilenkarten darunter: 24 px Abstand (10 px kommen schon von der Bühne) */
+.kd-px + .kd-sequenz {
+  margin-top: 14px;
+}

@@ -1,0 +1,1034 @@
+// Navigation: Jahrgang → Kapitel → Abschnitte → Blöcke (Übungen) → Block-Seite; Startseite der Kinder.
+// Kinder sehen ihren Stand in Wörtern („Sicher bis mittel“, „Zuletzt 5 von 6 auf mittel“), nie in Prozent
+// (KINDER-SPEC §2.1–2.3); Lehrkräfte behalten Ringe und Prozente.
+import { ExamCards } from "./exam/ExamCards";
+import { KidTeamCards } from "@schule/kern/src/ui/challenge/KidTeamCard";
+import { KidDuelCards } from "@schule/kern/src/ui/challenge/KidDuelCard";
+import { KidHello } from "@schule/kern/src/ui/WeekGoal";
+import { PraiseTeaser } from "@schule/kern/src/ui/PraiseTeaser";
+import { useEffect, useState, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { BookOpen, Calendar, Pause, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Compass, ListChecks, ListOrdered, Repeat, Shuffle, TrendingUp } from "lucide-react";
+import { books, EMPTY_BOOK, isWorkshopBlock, getBlockDef, isReady, LEVEL_LABELS, locateBlock, toolFor, toolSet, type BlockInfo, type Book, type Chapter, type Level, type Section } from "../content";
+import {
+  CHILD_COUNTS, entryDone, entryRules, planRows,
+  type BlockHistory, type BlockProgress, type ClassSeries, type ClassSheet, type HistoryRun, type ProgressSummary, type StudentAssignment, type StudentGroup, type StudentGroupPart, type User,
+} from "../shared/api-types";
+import { api } from "../api";
+import { aufgaben, Breadcrumb, daysUntil, ErrorBox, firstName, formatClassName, Loading, todayIso } from "@schule/kern/src/ui/common";
+import { isFreeDay } from "@schule/kern/src/shared/schoolcalendar";
+import { reloadWorkshopBlocks, useWorkshopFailed, useWorkshopPending, withdrawnTitle } from "@schule/luecken/src/ui/workshopLoader";
+import { WorkshopLoading } from "@schule/luecken/src/ui/WorkshopLoading";
+import { useUnavailableSeries } from "./seriesAvail";
+import { groupTitle } from "@schule/kern/src/ui/groupTitle";
+import { shortDue } from "@schule/kern/src/shared/schedule";
+import { kidStandLine, type LsStatus } from "../shared/lernstand";
+import { bookGradeOf, gradeLabel } from "@schule/kern/src/shared/grades";
+import { ToolBadge, ToolChip } from "@schule/luecken/src/ui/ToolBadge";
+import { chapterForTool, ToolFilter, useToolFilter } from "@schule/luecken/src/ui/toolFilter";
+import { chapterFor, EaBadge, KidEaTag, NiveauSeg, useVisibleNiveau, eaSection } from "@schule/kern/src/ui/niveau";
+import { href } from "./router";
+import { useEntryState } from "@schule/kern/src/ui/returnTo";
+import { LevelChoice, preselectLevel } from "./LevelChoice";
+import { ExampleOpener } from "@schule/luecken/src/ui/ExampleSheet";
+import { TaskPreview } from "./TaskPreview";
+import { ReviewBadge, useReviewState } from "@schule/luecken/src/ui/review/badges";
+import { SuggestButton } from "./SuggestDialog";
+import { TeacherText } from "./content/TeacherText";
+import { RichText } from "./content/richText";
+import { Meter } from "@schule/kern/src/ui/layout";
+import { agoText, ChapterMeter, CountSeg, History, LevelSeg, runText, StandLine, sureTop } from "./kid";
+import { assignmentStart, DEFAULT_START_COUNT, isUpperGrade, myGaps, partStart, recommendedLevel, startCount, suggestedLevel, type MyGap } from "@schule/kern/src/ui/starts";
+import "@schule/kern/src/ui/home.css";
+import { expiresInDays, NewRoundLink, ResumeButton, usePausedList, type PausedSummary } from "./pause";
+import { profil } from "@schule/kern/src/shared/profil";
+import { spielZuBlock } from "@schule/kern/src/spiele";
+import { SpielBereich } from "@schule/kern/src/ui/spiele/SpielBereich";
+
+export type Role = "student" | "teacher";
+
+/** alle Kapitel aller Bücher (Kapitel-IDs sind buchübergreifend eindeutig zu halten) */
+export const allChapters: Chapter[] = books.flatMap((item) => item.chapters);
+export const DEFAULT_COUNT = 6;
+
+export const chapterById = (id: string): Chapter | undefined => allChapters.find((chapter) => chapter.id === id);
+export const readyBlocks = (section: Section) => section.blocks.filter((block) => isReady(block.id));
+/** Abschnitte, die für den Kapitelfortschritt zählen (ohne „Knobeln und Spielen“) */
+export const countedSections = (chapter: Chapter) => chapter.sections.filter((section) => !section.knobeln);
+export const chapterReadyCount = (chapter: Chapter) => countedSections(chapter).reduce((sum, section) => sum + readyBlocks(section).length, 0);
+/** Titel der Übung; zurückgezogene Werkstatt-Übungen (Editoren laden sie) heißen „… (zurückgezogen)“ */
+export const blockTitle = (id: string) => {
+  const located = locateBlock(id)?.block.title;
+  if (located) return located;
+  const gone = withdrawnTitle(id);
+  // der Titel aus dem Katalog trägt „(zurückgezogen)“ schon – nicht doppelt anhängen
+  return gone ? (gone.endsWith("(zurückgezogen)") ? gone : `${gone} (zurückgezogen)`) : id;
+};
+export const progressFor = (progress: readonly BlockProgress[] | null, id: string) => progress?.find((item) => item.blockId === id);
+export const blockLevels = (id: string): Level[] => getBlockDef(id)?.levels ?? [1, 2, 3];
+
+/** „Kapitel 1 · 1.3 Runden“ */
+export function blockPlace(id: string): string {
+  const location = locateBlock(id);
+  if (!location) return "";
+  return `Kapitel ${location.chapter.number} · ${sectionLabel(location.section)}`;
+}
+
+export const sectionLabel = (section: Section) => (section.number ? `${section.number} ${section.title}` : section.title);
+
+/** Kapitel-Fortschritt eines Kindes: geübte und gemeisterte Übungen (Client aggregiert, kein Server nötig) */
+function tally(blocks: readonly BlockInfo[], progress: readonly BlockProgress[] | null) {
+  const ready = blocks.filter((block) => isReady(block.id));
+  let practiced = 0, mastered = 0;
+  for (const block of ready) {
+    const own = progressFor(progress, block.id);
+    if (own && own.attempts > 0) practiced++;
+    // „sicher“ wie überall (Server: sureBlocks) – dieselbe Zahl wie in „Mein Fortschritt“
+    if (own?.sure) mastered++;
+  }
+  return { practiced, mastered, total: ready.length };
+}
+
+// ---------------------------------------------------------------------------
+// Startseite Schüler:in
+
+type Todo = { kind: "single"; item: StudentAssignment; due: string | null } | { kind: "group"; item: StudentGroup; due: string | null };
+
+/** Begrüßung: zwei ruhige Fakten links neben dem Wochenziel – offene Hausaufgaben (mit nächstem Termin) und Runden dieser Woche */
+function HelloFacts({ open, due, rounds }: { open: number; due: string | null; rounds: number }) {
+  return (
+    <ul className="hello-facts">
+      <li><ClipboardCheck size={18} aria-hidden="true" />{open === 0 ? "Keine Hausaufgabe offen" : <>{open === 1 ? "1 Hausaufgabe offen" : `${open} Hausaufgaben offen`}{due && <span className="muted"> · {open === 1 ? "" : "nächste "}<span className="nowrap">{dueLabel(due)}</span></span>}</>}</li>
+      <li><TrendingUp size={18} aria-hidden="true" />{rounds === 0 ? "Diese Woche noch keine Runde" : `Diese Woche ${rounds} ${rounds === 1 ? "Runde" : "Runden"} geübt`}</li>
+    </ul>
+  );
+}
+
+/** „bis heute“ · „bis morgen“ · „bis Fr 23.10.“ · „war bis Mi 14.10.“ */
+const dueLabel = (due: string): string => {
+  const days = daysUntil(due);
+  return days === 0 ? "bis heute" : days === 1 ? "bis morgen" : days < 0 ? "war bis " + shortDue(due) : "bis " + shortDue(due);
+};
+
+/** Termin als kleine Marke: heute/morgen fällig in Koralle, sonst neutral */
+function DueTag({ due }: { due: string | null }) {
+  if (!due) return null;
+  const days = daysUntil(due);
+  const soon = days >= 0 && days <= 1;
+  return (
+    <span className={"tag " + (soon ? "due-soon" : "hw")}>
+      <Calendar size={13} strokeWidth={2.4} aria-hidden="true" />
+      {dueLabel(due)}
+    </span>
+  );
+}
+
+/** Notiz der Lehrkraft: „Frau Demo schreibt: …“ (kein Befehlston, eine Stimme mit Namen) */
+function TeacherNote({ note, teacherName }: { note: string; teacherName?: string }) {
+  return <p className="assignment-note"><b>{teacherName ?? "Deine Lehrkraft"} schreibt:</b> <TeacherText text={note} /></p>;
+}
+
+const REFRESH_KEY = (userId: string) => `${profil.storage.dot}.refresh.hidden.${userId}`;
+const REFRESH_DAYS = 21;
+const REFRESH_HIDE_DAYS = 7;
+/** so viele Einträge zeigt „Als Nächstes“, der Rest steht hinter „weitere zeigen“ */
+const NEXT_SHOWN = 4;
+
+/** Übungen, die schon als offene Hausaufgabe dastehen – „Mal wieder dran?“ schlägt sie nicht noch einmal vor */
+function homeworkBlockIds(open: readonly Todo[]): Set<string> {
+  const ids = new Set<string>();
+  for (const todo of open) {
+    const parts = todo.kind === "group" ? todo.item.parts.filter((part) => !part.done) : [todo.item];
+    for (const part of parts) {
+      if (part.blockId) ids.add(part.blockId);
+      for (const id of part.mix ?? []) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+/** Ein Vorschlag unter „Als Nächstes“ bzw. „Meine Lücken“ (schlichte Zeile) – oder, ohne offene Hausaufgabe, als Hauptkarte */
+interface Entry {
+  key: string;
+  icon: LucideIcon;
+  /** kleine graue Zeile über dem Titel */
+  kicker: string;
+  title: ReactNode;
+  sub?: ReactNode;
+  /** Übung dahinter – damit dieselbe Übung nirgends doppelt steht */
+  blockId?: string | null;
+  /** null: gerade nicht startbar (z. B. Übung zurückgezogen) */
+  action: { label: string; href: string } | { resume: PausedSummary } | null;
+  /** Übersichtsseite dahinter (Trainingsplan): Titel verlinkt, auf der Karte zusätzlich „Plan ansehen“ */
+  overview?: { href: string; label: string };
+}
+
+/** Schlichte Zeile: ganze Zeile antippbar, rechts „Üben ›“ als Text (kein großer Knopf) */
+function EntryRow({ entry }: { entry: Entry }) {
+  const Icon = entry.icon;
+  const action = entry.action;
+  const body = (
+    <>
+      <Icon size={20} aria-hidden="true" className="refresh-ic" />
+      <span className="refresh-text">
+        <span className="refresh-kicker">{entry.kicker}</span>
+        <span className={"refresh-title" + (action ? "" : " muted")}>{entry.title}</span>
+        {entry.sub && <span className="muted small-print">{entry.sub}</span>}
+      </span>
+    </>
+  );
+  if (!action) return <div className="refresh-row started-row" aria-disabled="true">{body}</div>;
+  // mit Übersicht (Trainingsplan): Titel führt zur Übersicht, „Üben ›“ rechts in die nächste Zeile – zwei Ziele, keine ganze Zeile als Link
+  if (entry.overview) {
+    const linked = (
+      <>
+        <Icon size={20} aria-hidden="true" className="refresh-ic" />
+        <span className="refresh-text">
+          <span className="refresh-kicker">{entry.kicker}</span>
+          <a className="refresh-title kid-card-link entry-overview" href={entry.overview.href} title={entry.overview.label}>{entry.title}</a>
+          {entry.sub && <span className="muted small-print">{entry.sub}</span>}
+        </span>
+      </>
+    );
+    return "resume" in action
+      ? <div className="refresh-row started-row">{linked}<ResumeButton paused={action.resume} className="refresh-go" short /></div>
+      : <div className="refresh-row started-row">{linked}<a className="refresh-go" href={action.href}>{action.label} <ChevronRight size={18} aria-hidden="true" /></a></div>;
+  }
+  if ("resume" in action) return <div className="refresh-row started-row">{body}<ResumeButton paused={action.resume} className="refresh-go" short /></div>;
+  return <a className="refresh-row" href={action.href}>{body}<span className="refresh-go">{action.label} <ChevronRight size={18} aria-hidden="true" /></span></a>;
+}
+
+/** Hauptkarte „Dein nächster Schritt“ aus einem Vorschlag (wenn es keine offene Hausaufgabe gibt) */
+function EntryCard({ entry }: { entry: Entry }) {
+  const Icon = entry.icon;
+  const action = entry.action;
+  return (
+    <article className="kid-card open-card">
+      <p className="kid-kicker"><Icon size={15} aria-hidden="true" /> {entry.kicker}</p>
+      <h3>{entry.overview ? <a className="kid-card-link" href={entry.overview.href}>{entry.title}</a> : entry.title}</h3>
+      {entry.sub && <p className="kid-meta">{entry.sub}</p>}
+      {action && (
+        <div className="kid-card-foot">
+          {entry.overview && <a className="button lg secondary" href={entry.overview.href}>{entry.overview.label}</a>}
+          {"resume" in action
+            ? <ResumeButton paused={action.resume} className="button lg primary" />
+            : <a className="button lg primary" href={action.href}>{action.label} <ChevronRight size={20} aria-hidden="true" /></a>}
+        </div>
+      )}
+    </article>
+  );
+}
+
+/** am Handy ist „Frei üben“ eingeklappt (die Seite wird sonst sehr lang) */
+const narrowScreen = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 759px)").matches;
+
+/**
+ * Startseite: oben EINE Hauptkarte „Dein nächster Schritt“ (die zuerst fällige Hausaufgabe, sonst der erste Vorschlag) mit dem
+ * großen Knopf. Darunter schlichte Zeilen: die übrigen Hausaufgaben (mit Erledigtem), „Als Nächstes“ (angefangene Runden,
+ * Pläne, Serien, „Mal wieder dran?“; höchstens 4, der Rest hinter „weitere zeigen“) und „Frei üben“ (am Handy eingeklappt).
+ * Ab Klasse 11 steht „Meine Lücken“ (noch schwierig und auf dem Weg, höchstens 3) gleich dahinter. Dieselbe Übung steht nur
+ * einmal da – mit dem sinnvollsten Zusammenhang (Hausaufgabe vor Angefangen vor Plan vor Wiederholen).
+ */
+export function StudentHome({ user, assignments, groups, progress, summary, sheets = [], series = [], error, onRetry }: {
+  user: User;
+  assignments: StudentAssignment[] | null;
+  /** Hausaufgaben aus mehreren Teilen (Kapitel, Auswahl, Übungsplan) */
+  groups: StudentGroup[] | null;
+  progress: BlockProgress[] | null;
+  /** Wochenzeile und letzte Runde je Übung */
+  summary?: ProgressSummary | null;
+  /** für die Klasse freigegebene Übungspläne und Kapitel – freiwillig, ohne Termin */
+  sheets?: ClassSheet[];
+  /** für die Klasse freigegebene Aufgabenserien */
+  series?: ClassSeries[];
+  error: string | null;
+  onRetry: () => void;
+}) {
+  // Hausaufgaben mit einer Übung, die es gerade nicht gibt (zurückgezogen), blenden wir aus – sie ließen sich nie erledigen
+  // (Aufgabenserien, deren Übungen alle zurückgezogen sind, ebenso)
+  const goneSeries = useUnavailableSeries([...(assignments ?? []).filter((item) => item.kind === "worksheet" && item.worksheetId).map((item) => item.worksheetId!), ...series.map((item) => item.worksheet.id)]);
+  const singles = (assignments ?? []).filter((item) => !item.groupId && (item.done || assignmentReady(item)) && !(item.worksheetId && goneSeries.has(item.worksheetId) && !item.done));
+  const todos: Todo[] = [
+    ...singles.map((item): Todo => ({ kind: "single", item, due: item.dueDate })),
+    ...(groups ?? []).map((item): Todo => ({ kind: "group", item, due: item.dueDate })),
+  ];
+  const sortedOpen = todos.filter((todo) => !todo.item.done).sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
+  // „Dein nächster Schritt“: die erste offene Hausaufgabe (nach Termin), sonst der erste Vorschlag – dieselbe Regel wie „Mein Fortschritt“
+  const dueNow = sortedOpen[0];
+  const open = sortedOpen;
+  const done = todos.filter((todo) => todo.item.done);
+  const [showDone, setShowDone] = useEntryState("home.showDone", false);
+  const [showAllNext, setShowAllNext] = useEntryState("home.nextAll", false);
+  const [freeOpen, setFreeOpen] = useEntryState("home.freeOpen", !narrowScreen());
+  /** pausierte Runden („Weiter bei Aufgabe 4 von 6“) */
+  const paused = usePausedList(user);
+  const loading = (assignments === null || groups === null) && !error;
+  // Pläne, deren Übungen alle zurückgezogen wurden, blenden wir aus (sonst „Üben“ in eine Sackgasse) – solange der
+  // frische Werkstatt-Stand aussteht, bleiben sie stehen
+  const pendingWorkshop = useWorkshopPending();
+  const playablePlan = (sheet: ClassSheet["sheet"]) => pendingWorkshop || sheet.id.startsWith("frei:") || planRows(sheet.sections, isReady).length > 0;
+  const practice = [
+    ...sheets.filter((item) => playablePlan(item.sheet)).map((item) => ({ key: "s" + item.classId + item.sheet.id, at: item.sharedAt, className: item.className, sheet: item, series: undefined as ClassSeries | undefined })),
+    ...series.filter((item) => !goneSeries.has(item.worksheet.id)).map((item) => ({ key: "w" + item.classId + item.worksheet.id, at: item.sharedAt, className: item.className, sheet: undefined as ClassSheet | undefined, series: item })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const multiClass = new Set([...sheets, ...series].map((item) => item.classId)).size > 1 || user.classIds.length > 1;
+  const shownDone = showDone || done.length <= 3 ? done : done.slice(0, 3);
+
+  // --- „nirgends doppelt“: wer eine Übung zuerst beansprucht, behält sie ---
+  const hwOpenBlocks = homeworkBlockIds(open);
+  const claimed = new Set(hwOpenBlocks);
+  // angefangene freie Runden (nicht aus Hausaufgabe/Plan); ist die Übung schon eine offene Hausaufgabe, gilt die Hausaufgabe
+  // Übungen erledigter Hausaufgaben: eine angefangene freie Runde derselben Übung wird zur Zeile der Hausaufgabe (nicht noch einmal „Angefangen“)
+  const doneBlocks = new Set(done.flatMap((todo) => (todo.kind === "single" && todo.item.blockId ? [todo.item.blockId] : [])));
+  const freeRounds = [...paused.values()].filter((item) => item.source.startsWith("block:") && !hwOpenBlocks.has(item.source.slice("block:".length)));
+  const doneResume = new Map(freeRounds.filter((item) => doneBlocks.has(item.source.slice("block:".length))).map((item) => [item.source.slice("block:".length), item]));
+  // Übung einer erledigten Hausaufgabe nicht noch einmal als Vorschlag (sie hat ihr „Nochmal“ in der Hausaufgaben-Liste)
+  for (const id of doneBlocks) claimed.add(id);
+  const started = freeRounds.filter((item) => !doneResume.has(item.source.slice("block:".length))).slice(0, 3);
+  for (const item of started) claimed.add(item.source.slice("block:".length));
+  const upper = isUpperGrade(user.grades);
+  // Oberstufe: „Meine Lücken“ – diese Übungen stehen nur dort
+  const gaps = upper ? myGaps(progress, { ready: isReady, exclude: claimed, max: 3 }) : [];
+  for (const gap of gaps) claimed.add(gap.blockId);
+  const entries: Entry[] = [];
+  for (const item of started) entries.push(startedEntry(item));
+  for (const entry of practice) {
+    const className = multiClass ? formatClassName(entry.className) : null;
+    if (entry.series) entries.push(seriesEntry(entry.series, className, paused.get("series:" + entry.series.worksheet.id)));
+    else {
+      const plan = planEntry(entry.sheet!, progress, className, paused, claimed);
+      if (plan.blockId) claimed.add(plan.blockId);
+      entries.push(plan);
+    }
+  }
+  const refresh = useRefresh(user, progress, claimed);
+  for (const item of refresh.items) entries.push(refreshEntry(item, progress, refresh.holiday));
+  // Hauptkarte: die erste offene Hausaufgabe, sonst der erste startbare Vorschlag
+  const suggestion = dueNow ? undefined : entries.find((entry) => entry.action);
+  // nichts fällig und kein Vorschlag: dann doch die erste offene Hausaufgabe
+  const mainTodo = dueNow ?? (suggestion ? undefined : open[0]);
+  const mainEntry = suggestion;
+  const nextEntries = entries.filter((entry) => entry !== mainEntry);
+  const shownNext = showAllNext ? nextEntries : nextEntries.slice(0, NEXT_SHOWN);
+  const restOpen = open.filter((todo) => todo !== mainTodo);
+  return (
+    <main className="page kid-page">
+      <KidHello
+        name={firstName(user.name)}
+        goal={summary?.weekGoal}
+        weekLine={<HelloFacts open={open.length} due={open[0]?.due ?? null} rounds={summary?.week?.rounds ?? 0} />}
+        // Lob: nur eine neue Karte als Umschlag (alle Karten in „Mein Fortschritt“)
+        praise={<PraiseTeaser grades={user.grades} />}
+      />
+      {error && <ErrorBox message={error} onRetry={onRetry} />}
+      {/* Tests der Klasse (offen: mit Startcode beginnen; nach Freigabe: Ergebnis) */}
+      <ExamCards />
+      {/* Challenges der Klasse: „Mein Team“ (nur Team-Summen) */}
+      <KidTeamCards />
+      {/* Klasse gegen Klasse (nur Klassenwerte) */}
+      <KidDuelCards />
+
+      {(mainTodo || mainEntry) && (
+        <section className="section" aria-labelledby="main-heading">
+          <h2 id="main-heading" className="kid-h2">Dein nächster Schritt</h2>
+          {mainTodo
+            ? (mainTodo.kind === "single"
+              ? <AssignmentCard assignment={mainTodo.item} progress={progress} main paused={paused.get("hw:" + mainTodo.item.id)} />
+              : <GroupCard group={mainTodo.item} progress={progress} main paused={paused} />)
+            : <EntryCard entry={mainEntry!} />}
+        </section>
+      )}
+
+      {gaps.length > 0 && (
+        <section className="section" aria-labelledby="gaps-heading">
+          <h2 id="gaps-heading" className="kid-h2">Meine Lücken</h2>
+          <div className="assignment-list next-list">
+            {gaps.map((gap) => <EntryRow key={gap.blockId} entry={gapEntry(gap, progress)} />)}
+          </div>
+        </section>
+      )}
+
+      {/* ohne offene Hausaufgabe kein Abschnitt „Hausaufgaben“ – auch nicht die erledigten (Wunsch Lehrkraft 26.10.) */}
+      {(loading || open.length > 0) && <section className="section" aria-labelledby="teacher-heading">
+        <h2 id="teacher-heading" className="kid-h2">Hausaufgaben {open.length > 0 && <span className="tag hw">{mainTodo ? (restOpen.length > 0 ? `${restOpen.length} weitere zu tun` : null) : `${open.length} zu tun`}</span>}</h2>
+        {loading && <Loading />}
+        {restOpen.length > 0 && (
+          <div className="assignment-list next-list">
+            {restOpen.map((todo) => <EntryRow key={todo.item.id} entry={homeworkEntry(todo, progress, paused)} />)}
+          </div>
+        )}
+        {done.length > 0 && (
+          <ul className="done-list" aria-label="Erledigt">
+            {shownDone.map((todo) => {
+              // erledigt, aber eine Wiederholungsrunde ist angefangen (Hausaufgabe selbst oder freie Runde derselben Übung)
+              const blockId = todo.kind === "single" ? todo.item.blockId : null;
+              const pausedHere = todo.kind === "group"
+                ? todo.item.parts.map((part) => paused.get("hw:" + part.assignmentId)).find(Boolean)
+                : paused.get("hw:" + todo.item.id) ?? (blockId ? doneResume.get(blockId) : undefined);
+              return (
+                <li key={todo.item.id}>
+                  <CircleCheck size={22} className="done-check" aria-hidden="true" />
+                  <span className="done-text">
+                    <span className="done-title">{todo.kind === "group" ? groupTitle(todo.item) : assignmentTitle(todo.item)}</span>
+                    <span className="done-sub">{pausedHere ? "erledigt · eine Runde ist noch offen" : "erledigt"}</span>
+                  </span>
+                  {pausedHere && <ResumeButton paused={pausedHere} className="done-go" short />}
+                  {todo.kind === "group"
+                    ? <a className="done-go" href={href.group(todo.item.id)}>Wiederholen <ChevronRight size={18} aria-hidden="true" /></a>
+                    : assignmentReady(todo.item) && !pausedHere && <a className="done-go" href={assignmentStart(todo.item, progress)}>Wiederholen <ChevronRight size={18} aria-hidden="true" /></a>}
+                </li>
+              );
+            })}
+            {done.length > 3 && !showDone && (
+              <li className="done-more">
+                <button type="button" className="link-button muted" onClick={() => setShowDone(true)}>{done.length - 3} weitere erledigt <ChevronDown size={18} aria-hidden="true" /></button>
+              </li>
+            )}
+          </ul>
+        )}
+      </section>}
+
+      {nextEntries.length > 0 && (
+        <section className="section" aria-labelledby="next-heading">
+          <h2 id="next-heading" className="kid-h2">Als Nächstes</h2>
+          <div className="assignment-list next-list">
+            {shownNext.map((entry) => <EntryRow key={entry.key} entry={entry} />)}
+          </div>
+          {nextEntries.length > NEXT_SHOWN && !showAllNext && (
+            <button type="button" className="link-button muted next-more" onClick={() => setShowAllNext(true)}>{nextEntries.length - NEXT_SHOWN} weitere zeigen <ChevronDown size={18} aria-hidden="true" /></button>
+          )}
+          {shownNext.some((entry) => entry.key.startsWith("r")) && (
+            <button type="button" className="link-button muted next-more" onClick={refresh.hide}>Vorschläge zum Wiederholen eine Woche ausblenden</button>
+          )}
+        </section>
+      )}
+
+      <section className="section free-section" aria-labelledby="book-heading">
+        <h2 id="book-heading" className="kid-h2">
+          <button type="button" className="free-toggle" aria-expanded={freeOpen} aria-controls="free-body" onClick={() => setFreeOpen(!freeOpen)}>
+            Frei üben <ChevronDown size={22} className={"free-chevron" + (freeOpen ? " open" : "")} aria-hidden="true" />
+          </button>
+        </h2>
+        {freeOpen && (
+          <div id="free-body">
+            <p className="stage-legend muted">✓ an einer Stufe = da bist du sicher</p>
+            <MixLine progress={progress} grades={user.grades ?? []} />
+            <ChapterGrid role="student" grades={user.grades} progress={progress} />
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+const unavailableText = (item: PausedSummary) =>
+  `Diese Übung ist gerade nicht verfügbar. ${item.expiresAt ? `Deine angefangene Runde bleibt bis ${shortDue(item.expiresAt.slice(0, 10))} gespeichert, danach verfällt sie.` : "Deine angefangene Runde bleibt gespeichert, bis sie wieder freigegeben ist."}`;
+
+/** Eine angefangene freie Runde (pausiert) – sonst steckt sie unsichtbar im Kapitel */
+function startedEntry(item: PausedSummary): Entry {
+  const blockId = item.source.slice("block:".length);
+  // Übung inzwischen zurückgezogen: nicht stillschweigend verschwinden, sondern ausgegraut mit Hinweis
+  if (!isReady(blockId)) return { key: "p" + item.source, icon: Repeat, kicker: "Angefangen", title: item.title, sub: unavailableText(item), blockId, action: null };
+  const days = expiresInDays(item);
+  return {
+    key: "p" + item.source, icon: Repeat, kicker: "Angefangen", title: item.title, blockId,
+    sub: `${item.done} von ${item.count} fertig${days !== null ? ` · ${days <= 1 ? "läuft morgen ab" : `noch ${days} Tage`}` : ""}`,
+    action: { resume: item },
+  };
+}
+
+function seriesEntry(item: ClassSeries, className: string | null, resume: PausedSummary | undefined): Entry {
+  return {
+    key: "w" + item.classId + item.worksheet.id, icon: ListOrdered, kicker: ["Aufgabenserie", className].filter(Boolean).join(" · "), title: item.worksheet.title,
+    sub: aufgaben(item.worksheet.count), action: resume ? { resume } : { label: "Üben", href: href.series(item.worksheet.id) },
+  };
+}
+
+/** Freigegebener Plan bzw. Kapitel als Zeile: Fortschritt und die nächste Zeile – steckt deren Übung schon anderswo, nur „Ansehen“ */
+function planEntry(item: ClassSheet, progress: BlockProgress[] | null, className: string | null, paused: Map<string, PausedSummary>, claimed: ReadonlySet<string>): Entry {
+  const chapterPage = item.sheet.id.startsWith("frei:");
+  const state = planState(item.sheet, progress);
+  // pausierte Runde einer Zeile dieses Plans (Übung/gemischt bzw. Serie aus dem Plan)
+  const resume = [...paused.values()].find((entry) => entry.source.startsWith(`plan:${item.sheet.id}:`) || (entry.source.startsWith("series:") && entry.source.endsWith(":" + item.sheet.id)));
+  const kicker = [chapterPage ? "Kapitel" : item.teacherName ? `Plan von ${item.teacherName}` : "Übungsplan", className].filter(Boolean).join(" · ");
+  const counted = state.total > 1 || (state.total === 1 && planRows(item.sheet.sections).length > 1);
+  const dupe = !!state.next?.blockId && claimed.has(state.next.blockId);
+  const sub = [
+    counted ? `${state.done} von ${state.total} erledigt` : null,
+    resume ? `Angefangen: ${resume.title}` : state.next && !dupe ? (chapterPage ? state.next.title : `Als Nächstes: ${state.next.title}`) : !state.next && state.total > 0 ? "alles erledigt" : !state.next ? "Gerade gibt es hier nichts zu üben" : null,
+  ].filter(Boolean).join(" · ");
+  const action: Entry["action"] = resume ? { resume } : state.next ? { label: "Üben", href: state.next.href } : { label: "Ansehen", href: href.classSheet(item.sheet.id) };
+  // „Ansehen“ führt schon zur Übersicht – sonst die Übersicht zusätzlich verlinken
+  const overview = action && "href" in action && action.href === href.classSheet(item.sheet.id) ? undefined : { href: href.classSheet(item.sheet.id), label: chapterPage ? "Kapitel ansehen" : "Plan ansehen" };
+  return { key: "s" + item.classId + item.sheet.id, icon: chapterPage ? BookOpen : ListChecks, kicker, title: item.sheet.title, sub: sub || undefined, blockId: dupe ? null : state.next?.blockId ?? null, action, overview };
+}
+
+function refreshEntry(item: BlockProgress, progress: BlockProgress[] | null, holiday: boolean): Entry {
+  // empfohlene nächste Stufe: die niedrigste noch nicht sichere
+  const level = recommendedLevel(item.blockId, progressFor(progress, item.blockId));
+  return {
+    key: "r" + item.blockId, icon: Repeat, kicker: holiday ? "Lust auf eine kurze Runde?" : "Mal wieder dran?", blockId: item.blockId,
+    title: <><RichText text={blockTitle(item.blockId)} /><HomeTool blockId={item.blockId} level={level} /></>,
+    sub: `zuletzt ${agoText(item.lastPracticed)} · 3 Aufgaben`, action: { label: "Üben", href: href.practice(item.blockId, level, 3) },
+  };
+}
+
+/** Oberstufe: eine Übung aus „Meine Lücken“ */
+function gapEntry(gap: MyGap, progress: BlockProgress[] | null): Entry {
+  const level = recommendedLevel(gap.blockId, progressFor(progress, gap.blockId));
+  return {
+    key: "g" + gap.blockId, icon: Repeat, kicker: gap.status === "difficult" ? "Noch schwierig" : "Auf dem Weg", blockId: gap.blockId,
+    title: <><RichText text={blockTitle(gap.blockId)} /><HomeTool blockId={gap.blockId} level={level} /></>,
+    sub: `${gap.lastPracticed ? `zuletzt ${agoText(gap.lastPracticed)} · ` : ""}3 Aufgaben`, action: { label: "Üben", href: href.practice(gap.blockId, level, 3) },
+  };
+}
+
+/** Weitere offene Hausaufgabe als schlichte Zeile (Stufe: vorgeschlagene, im Spieler änderbar) */
+function homeworkEntry(todo: Todo, progress: BlockProgress[] | null, paused: Map<string, PausedSummary>): Entry {
+  const due = todo.due ? dueLabel(todo.due) : "";
+  if (todo.kind === "group") {
+    const group = todo.item;
+    const done = group.parts.filter((part) => part.done).length;
+    const resumePart = group.parts.find((part) => paused.has("hw:" + part.assignmentId));
+    const resume = resumePart ? paused.get("hw:" + resumePart.assignmentId) : undefined;
+    const next = resumePart ?? group.parts.find((part) => !part.done);
+    return {
+      key: "h" + group.id, icon: ListChecks, kicker: `Hausaufgabe · ${group.parts.length} ${group.parts.length === 1 ? "Teil" : "Teile"}`, title: groupTitle(group),
+      sub: [due, `${done} von ${group.parts.length} erledigt`].filter(Boolean).join(" · "),
+      action: resume ? { resume } : next ? { label: "Üben", href: partStart(next, progress) } : { label: "Ansehen", href: href.group(group.id) },
+    };
+  }
+  const assignment = todo.item;
+  const resume = paused.get("hw:" + assignment.id);
+  return {
+    key: "h" + assignment.id, icon: ListChecks, kicker: assignment.kind === "worksheet" ? "Aufgabenserie" : assignment.mix?.length ? "Hausaufgabe · gemischt" : assignment.blockId ? blockPlace(assignment.blockId) : "Hausaufgabe",
+    title: assignmentTitle(assignment), sub: due || undefined, blockId: assignment.blockId,
+    action: resume ? { resume } : assignmentReady(assignment) ? { label: "Üben", href: assignmentStart(assignment, progress) } : null,
+  };
+}
+
+/**
+ * „Mal wieder dran?“: sichere Übungen (Lernstand-Regel, vom Server: sure), seit 21 Tagen nicht geübt – höchstens 2; nie eine
+ * Übung, die schon als offene Hausaufgabe dasteht. Eine Woche ausblendbar.
+ */
+function useRefresh(user: User, progress: BlockProgress[] | null, exclude: ReadonlySet<string>) {
+  const [hiddenAt, setHiddenAt] = useState<number>(() => { try { return Number(localStorage.getItem(REFRESH_KEY(user.id)) ?? 0); } catch { return 0; } });
+  // in den Ferien (und an Feiertagen) kein „Mal wieder dran?“, sondern ein freundliches Angebot
+  const holiday = isFreeDay(todayIso());
+  const hide = () => {
+    const now = Date.now();
+    setHiddenAt(now);
+    try { localStorage.setItem(REFRESH_KEY(user.id), String(now)); } catch { /* nur für jetzt */ }
+  };
+  if (!progress || Date.now() - hiddenAt < REFRESH_HIDE_DAYS * 86_400_000) return { items: [] as BlockProgress[], hide, holiday };
+  const limit = Date.now() - REFRESH_DAYS * 86_400_000;
+  const items = progress
+    .filter((item) => isReady(item.blockId) && !exclude.has(item.blockId) && item.lastPracticed && new Date(item.lastPracticed).getTime() <= limit && !!item.sure)
+    .sort((a, b) => (b.lastPracticed ?? "").localeCompare(a.lastPracticed ?? ""))
+    .slice(0, 2);
+  return { items, hide, holiday };
+}
+
+/** Hilfsmittel auf der Startseite: nur abweichende (Taschenrechner, Formelsammlung) als kleine Marke; „ohne Hilfsmittel“ zeigen wir nicht */
+function HomeTool({ blockId, level }: { blockId: string; level?: Level }) {
+  const tools = level ? [toolFor(blockId, level)] : toolSet(blockId, blockLevels(blockId));
+  const shown = tools.filter((tool) => tool !== "none");
+  if (!shown.length) return null;
+  return <>{shown.map((tool) => <ToolChip key={tool} tool={tool} />)}</>;
+}
+
+/**
+ * Oberstufe (Klasse 11+): „Gemischt üben“ – eine Runde aus den bereits geübten Übungen, beginnend bei den schwächsten
+ * (zuerst „noch schwierig“/„auf dem Weg“, dann die ohne sicheren Stand). Startet die Übung mit dem schwächsten Stand.
+ */
+function MixLine({ progress, grades }: { progress: BlockProgress[] | null; grades: number[] }) {
+  if (!grades.length || Math.min(...grades) < 11 || !progress) return null;
+  const weak = progress
+    .filter((item) => item.attempts > 0 && isReady(item.blockId) && !item.sure)
+    .sort((a, b) => sureTop(a) - sureTop(b) || a.bestScore - b.bestScore)[0];
+  if (!weak) return null;
+  return (
+    <a className="refresh-row mix-row" href={href.practice(weak.blockId, recommendedLevel(weak.blockId, weak), 6)}>
+      <Shuffle size={20} aria-hidden="true" className="refresh-ic" />
+      <span className="refresh-text">
+        <span className="refresh-title">Gemischt üben</span>
+        <span className="muted small-print">Zuerst, was noch nicht sicher sitzt: <RichText text={blockTitle(weak.blockId)} /></span>
+      </span>
+      <span className="refresh-go">Üben <ChevronRight size={18} aria-hidden="true" /></span>
+    </a>
+  );
+}
+
+/** Freigegebener Plan: geschaffte Zeilen (Stand vom Server) und die nächste offene Zeile (direkt startbar) */
+function planState(sheet: ClassSheet["sheet"], progress: readonly BlockProgress[] | null): { done: number; total: number; next: { title: string; href: string; blockId?: string | null } | null } {
+  const rows = planRows(sheet.sections, isReady);
+  let next: { title: string; href: string; blockId?: string | null } | null = null;
+  let done = 0;
+  for (const row of rows) {
+    const stat = sheet.entryProgress?.[row.key];
+    const rules = entryRules(sheet, row.item);
+    const finished = !!stat && (row.item.worksheetId ? stat.rounds > 0 : entryDone(rules, stat.rounds, stat.tasks));
+    if (finished) { done++; continue; }
+    if (next) continue;
+    if (row.item.worksheetId) { next = { title: row.item.worksheetTitle ?? row.item.text, href: href.series(row.item.worksheetId, sheet.id) }; continue; }
+    const ids = row.item.blockIds.filter(isReady);
+    const single = row.blockId ?? (ids.length === 1 ? ids[0] : null);
+    const level = suggestedLevel(single, rules.startLevel, rules.levelBy, progress);
+    const n = startCount(rules.countBy, rules.count, stat?.tasks ?? 0);
+    next = { title: row.blockId ? blockTitle(row.blockId) : row.item.text, href: href.classSheetEntry(sheet.id, { s: row.s, i: row.i, n, blockId: row.blockId, level }), blockId: single };
+  }
+  return { done, total: rows.length, next };
+}
+
+/** Titel eines Teils einer Hausaufgabe (Eintrag im Plan, sonst Übung bzw. Serie) */
+export function partTitle(group: Pick<StudentGroup, "content">, part: StudentGroupPart): string {
+  const item = part.entry ? group.content.sections[part.entry[0]]?.items[part.entry[1]] : undefined;
+  if (part.worksheetId) return item?.worksheetTitle ?? item?.text ?? "Aufgabenserie";
+  if (part.mix?.length) return item?.text ?? "gemischte Aufgaben";
+  return part.blockId ? blockTitle(part.blockId) : item?.text ?? "Übung";
+}
+
+/** Hausaufgabe aus mehreren Teilen (Kapitel, Auswahl, Übungsplan) als eine Karte; „Weiter“ startet den nächsten Teil */
+function GroupCard({ group, progress, main, paused }: { group: StudentGroup; progress: BlockProgress[] | null; main: boolean; paused: Map<string, PausedSummary> }) {
+  const done = group.parts.filter((part) => part.done).length;
+  const total = group.parts.length;
+  // eine pausierte Runde geht vor (an derselben Stelle weiter), sonst der nächste offene Teil
+  const resumePart = group.parts.find((part) => paused.has("hw:" + part.assignmentId));
+  const resume = resumePart ? paused.get("hw:" + resumePart.assignmentId) : undefined;
+  const next = resumePart ?? group.parts.find((part) => !part.done);
+  return (
+    <article className="kid-card open-card">
+      <div className="kid-card-top">
+        <p className="kid-kicker"><ListChecks size={15} aria-hidden="true" /> Hausaufgabe · {total} {total === 1 ? "Teil" : "Teile"}</p>
+        <DueTag due={group.dueDate} />
+      </div>
+      <h3><a className="kid-card-link" href={href.group(group.id)}>{groupTitle(group)}</a></h3>
+      {group.note && <TeacherNote note={group.note} teacherName={group.teacherName} />}
+      <p className="kid-progress"><Meter value={done} total={total} /> <span>{done} von {total} erledigt</span></p>
+      <div className="kid-card-foot">
+        {next && <span className="kid-meta">Nächster Teil: <b>{partTitle(group, next)}</b></span>}
+        {resume
+          ? <ResumeButton paused={resume} className={"button lg " + (main ? "primary" : "secondary")} />
+          : next && <a className={"button lg " + (main ? "primary" : "secondary")} href={partStart(next, progress)}>Üben <ChevronRight size={20} aria-hidden="true" /></a>}
+      </div>
+    </article>
+  );
+}
+
+/** Stand-Satz einer Übung für Kinder: „sicher bis mittel“ · „leicht sicher – als Nächstes mittel“ · „noch nicht geübt“ (eine Funktion: kidStandLine) */
+function standSentence(own: BlockProgress | undefined, levels: readonly Level[]): string {
+  const status: LsStatus = !own || own.attempts === 0 ? "offen" : own.sure ? "sicher" : own.gap ? "hilfe" : "weg";
+  const sureLevels = levels.filter((level) => level <= sureTop(own));
+  // alle Stufen sicher: ein ruhiger Satz statt „bis schwer kannst du es schon“
+  if (status === "sicher" && levels.length > 1 && sureLevels.length === levels.length) return "Alle Stufen hast du schon sicher";
+  return kidStandLine(status, sureLevels, levels);
+}
+
+/** Titel einer Zuweisung (Block oder Aufgabenserie) */
+export const assignmentTitle = (assignment: Pick<StudentAssignment, "kind" | "blockId" | "title">) =>
+  assignment.title || (assignment.blockId ? blockTitle(assignment.blockId) : "Aufgabenserie");
+const assignmentReady = (assignment: StudentAssignment) => assignment.kind === "worksheet" || (!!assignment.blockId && isReady(assignment.blockId));
+
+/**
+ * Eine Hausaufgabe: Stufe (Segment, vorgewählt: zuletzt geübt bzw. Startstufe) und ggf. Anzahl direkt auf der Karte,
+ * „Üben“ startet sofort. Vorgewählt ist immer die Stufe der Lehrkraft (auch wenn eine Notiz etwas anderes sagt). Fest vorgegebene Stufe: nur das Wort.
+ */
+function AssignmentCard({ assignment, progress, main, paused }: { assignment: StudentAssignment; progress: BlockProgress[] | null; main: boolean; paused?: PausedSummary }) {
+  const ready = assignmentReady(assignment);
+  const single = assignment.kind === "block" && !assignment.mix?.length ? assignment.blockId : null;
+  const own = single ? progressFor(progress, single) : undefined;
+  const levels: Level[] = single ? blockLevels(single) : [1, 2, 3];
+  const fixed = assignment.levelBy === "fixed";
+  const [level, setLevel] = useState<Level>(() => (assignment.kind === "worksheet" ? assignment.level : suggestedLevel(single, assignment.level, assignment.levelBy, progress)));
+  const [count, setCount] = useState<number>(DEFAULT_START_COUNT);
+  const solved = assignment.solved ?? 0;
+  const place = assignment.kind === "worksheet" ? "Aufgabenserie" : assignment.mix?.length ? "Hausaufgabe · gemischt" : assignment.blockId ? blockPlace(assignment.blockId) : "";
+  const countLabel = assignment.countBy === "child" ? null : aufgaben(assignment.count);
+  // Was fehlt noch bis „erledigt“ – kindgerecht (der Stand aus freiem Üben zählt hier nicht)
+  const rest = assignment.count - solved;
+  const todo = assignment.countBy === "min" && solved > 0 ? `noch ${rest} ${rest === 1 ? "Aufgabe" : "Aufgaben"} bis erledigt` : "eine Runde, dann erledigt";
+  const go = assignmentStart(assignment, progress, { level, count });
+  return (
+    <article className="kid-card open-card">
+      <div className="kid-card-top">
+        <p className="kid-kicker">{place}</p>
+        <DueTag due={assignment.dueDate} />
+      </div>
+      <h3>{assignmentTitle(assignment)}<KidEaTag blockId={single} />{single && <HomeTool blockId={single} />}</h3>
+      <p className="kid-meta-row">
+        <span className="kid-todo">{[countLabel, own?.sure ? "Eine Runde zum Auffrischen reicht" : todo].filter(Boolean).join(" · ")}</span>
+        {single && !(own?.sure && levels.length <= 1) && <span className="kid-stand-line">{standSentence(own, levels)}</span>}
+      </p>
+      {assignment.note && <TeacherNote note={assignment.note} teacherName={assignment.teacherName} />}
+      {!ready
+        ? <p className="muted">Diese Übung gibt es noch nicht.</p>
+        : paused ? (
+          <div className="kid-card-foot">
+            <ResumeButton paused={paused} className={"button lg " + (main ? "primary" : "secondary")} />
+          </div>
+        ) : (
+          <div className="kid-card-foot">
+            <span className="kid-choices">
+              {assignment.kind !== "worksheet" && (fixed
+                ? <span className="kid-fixed">Stufe {LEVEL_LABELS[level]} <span className="kid-fixed-note">(von {assignment.teacherName ?? "deiner Lehrkraft"})</span></span>
+                : (
+                  <span className="kid-level-pick">
+                    <LevelSeg levels={levels} value={level} onChange={setLevel} mastered={sureTop(own)} label="Wie schwer?" />
+                    {!(assignment.note && /leicht|mittel|schwer/i.test(assignment.note)) && <span className="kid-why">{assignment.teacherName ? `${assignment.teacherName} empfiehlt` : "Empfohlen:"} {LEVEL_LABELS[suggestedLevel(single, assignment.level, assignment.levelBy, progress)]}</span>}
+                  </span>
+                ))}
+              {assignment.countBy === "child" && <CountSeg counts={CHILD_COUNTS} value={count} onChange={setCount} />}
+            </span>
+            <span className="kid-card-go">
+              {single && assignment.examples !== false && <ExampleOpener blockId={single} level={level} variant="button" />}
+              <a className={"button lg " + (main ? "primary" : "secondary")} href={go}>Üben <ChevronRight size={20} aria-hidden="true" /></a>
+            </span>
+          </div>
+        )}
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Kapitel-Kacheln
+
+const BOOK_TAB_KEY = `${profil.storage.dot}.book`;
+const bookReady = (book: Book) => book.chapters.some((chapter) => chapterReadyCount(chapter) > 0);
+const bookLabel = (book: Book) => (book.grade ? `Klasse ${gradeLabel(book.grade)}` : book.title);
+
+/** Kapitel-Kacheln; bei mehreren Büchern Umschalter „Klasse 5 · 6 · 7“, vorgewählt nach dem eigenen Jahrgang */
+export function ChapterGrid({ role, grades = [], progress = null }: { role: Role; grades?: number[]; progress?: BlockProgress[] | null }) {
+  // Jahrgänge ohne fertige Übung (im Aufbau) sehen auch Lehrkräfte nicht – sonst nur „kommt noch“-Kacheln
+  const shown = books.filter(bookReady);
+  // Vorwahl: der eigene Jahrgang. Eine eigene Wahl des Kindes bleibt nur, solange sich der eigene Jahrgang nicht ändert
+  // (gespeichert als „eigenerJahrgang|gewählt“ – so überlebt kein Rest einer früheren Wahl eines anderen Kindes am selben Gerät).
+  const ownBook = [...grades].sort((a, b) => b - a).map((grade) => shown.find((book) => book.grade === bookGradeOf(grade))).find(Boolean);
+  const ownId = role === "student" ? ownBook?.id ?? "" : "";
+  const [bookId, setBookId] = useState<string>(() => {
+    let stored: string | null = null;
+    try { stored = localStorage.getItem(BOOK_TAB_KEY); } catch { /* ohne Speicher */ }
+    const [storedOwn, chosen] = stored?.includes("|") ? stored.split("|") : [role === "student" ? null : "", stored];
+    if (chosen && storedOwn === ownId && shown.some((book) => book.id === chosen)) return chosen;
+    return (ownBook ?? shown[0] ?? books[0] ?? EMPTY_BOOK).id;
+  });
+  if (shown.length <= 1) return <BookChapters book={shown[0] ?? books[0] ?? EMPTY_BOOK} role={role} progress={progress} />;
+  const book = shown.find((item) => item.id === bookId) ?? shown[0];
+  const choose = (id: string) => {
+    setBookId(id);
+    try { localStorage.setItem(BOOK_TAB_KEY, `${ownId}|${id}`); } catch { /* ohne Speicher */ }
+  };
+  return (
+    <div className="book-list">
+      <div className="seg book-tabs" role="tablist" aria-label="Jahrgang">
+        {shown.map((item) => (
+          <button key={item.id} type="button" role="tab" aria-selected={item.id === book.id} className={item.id === book.id ? "on" : ""} onClick={() => choose(item.id)} title={item.id === ownId ? `${item.title}, deine Klasse` : item.title}>
+            {bookLabel(item)}{item.id === ownId && <span className="book-own" aria-label="deine Klasse" />}
+          </button>
+        ))}
+      </div>
+      <BookChapters book={book} role={role} progress={progress} />
+    </div>
+  );
+}
+
+function BookChapters({ book, role, progress }: { book: Book; role: Role; progress: BlockProgress[] | null }) {
+  const niveau = useVisibleNiveau(role);
+  // Jahrgang 12/13: eA-Kapitel für gA-Kinder gar nicht (auch kein „kommt noch“); Lehrkräfte mit Filter „gA“ ebenso
+  const [tool] = useToolFilter();
+  const toolOn = role === "teacher" && tool !== "all";
+  const chapters = book.chapters.map((chapter) => chapterFor(chapter, niveau)).map((chapter) => (toolOn ? chapterForTool(chapter, tool) : chapter)).filter((chapter) => (niveau !== "gA" && !toolOn) || chapter.sections.length > 0);
+  const hasEaContent = book.grade === 12 && book.chapters.some((chapter) => chapter.level === "eA" || chapter.sections.some((section) => section.level === "eA" || section.blocks.some((block) => block.level === "eA")));
+  return (
+    <>
+    {role === "teacher" && <div className="niveau-bar">{hasEaContent && <><NiveauSeg /><span className="muted">Kursniveau: gA blendet Übungen nur für den Leistungskurs aus.</span></>}<ToolFilter /></div>}
+    {chapters.length === 0 && <p className="calm-note">Noch keine Übungen. Sobald es {profil.uebungen} gibt, erscheinen sie hier.</p>}
+    <div className="chapter-grid">
+      {chapters.map((chapter) => {
+        const ready = chapterReadyCount(chapter);
+        const eaAll = chapter.level === "eA";
+        const eaPart = !eaAll && chapter.sections.some((section) => section.level === "eA" || section.blocks.some((block) => block.level === "eA"));
+        const sum = role === "student" ? tally(countedSections(chapter).flatMap((section) => section.blocks), progress) : null;
+        const content = (
+          <>
+            <span className="chapter-number" aria-hidden="true">{chapter.number}</span>
+            <span className="chapter-text">
+              <span className="chapter-title"><RichText text={chapter.title} />{eaAll && <EaBadge />}{eaPart && <EaBadge part />}</span>
+              {sum && ready
+                ? <ChapterMeter practiced={sum.practiced} mastered={sum.mastered} total={sum.total} always />
+                : <span className="chapter-sub">{ready ? `${ready} ${ready === 1 ? "Übung" : "Übungen"}` : "kommt noch"}</span>}
+            </span>
+            {(ready > 0 || role === "teacher") && <ChevronRight className="chapter-chevron" size={22} aria-hidden="true" />}
+          </>
+        );
+        return ready > 0 || role === "teacher"
+          ? <a key={chapter.id} className={"chapter-tile" + (ready ? "" : " muted-tile")} href={href.chapter(chapter.id)} aria-label={`Kapitel ${chapter.number}: ${chapter.title}`}>{content}</a>
+          : <div key={chapter.id} className="chapter-tile muted-tile" aria-label={`Kapitel ${chapter.number}: ${chapter.title}, kommt noch`}>{content}</div>;
+      })}
+    </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Kapitel-Seite: Abschnitte als Akkordeon (Kinder: zuletzt geübter Abschnitt offen, Zustand je Kapitel gemerkt)
+
+const OPEN_KEY = (chapterId: string) => `${profil.storage.dot}.kapitel.${chapterId}`;
+
+export function ChapterPage({ chapterId, role, progress, summary }: { chapterId: string; role: Role; progress: BlockProgress[] | null; summary?: ProgressSummary | null }) {
+  const niveau = useVisibleNiveau(role);
+  const source = chapterById(chapterId);
+  // gA: eA-Abschnitte und -Übungen gar nicht zeigen (auch nicht als „kommt noch“)
+  const [tool] = useToolFilter();
+  const chapter = source ? (role === "teacher" ? chapterForTool(chapterFor(source, niveau), tool) : chapterFor(source, niveau)) : undefined;
+  const paused = usePausedList(role === "student" ? { role } : null);
+  const sections = !chapter ? [] : role === "teacher" ? chapter.sections : chapter.sections.filter((section) => readyBlocks(section).length > 0);
+  const [open, setOpen] = useState<string[] | null>(() => {
+    if (!chapter || role === "teacher") return null;
+    try { const stored = JSON.parse(localStorage.getItem(OPEN_KEY(chapter.id)) ?? "null"); if (Array.isArray(stored)) return stored.filter((item): item is string => typeof item === "string"); } catch { /* ohne Speicher */ }
+    return null;
+  });
+  if (!chapter || (niveau === "gA" && role === "student" && chapter.sections.length === 0)) return <main className="page narrow"><Breadcrumb items={[{ label: profil.fach, href: href.home() }]} /><p className="calm-note">{chapter ? "Dieses Kapitel gehört nicht zu deinem Kurs." : "Dieses Kapitel gibt es nicht."}</p></main>;
+  const hidden = chapter.sections.length - sections.length;
+  // Vorgabe: der Abschnitt mit der zuletzt geübten Übung, sonst der erste
+  const latest = role === "student" ? sections.map((section) => ({
+    id: section.id,
+    at: readyBlocks(section).map((block) => progressFor(progress, block.id)?.lastPracticed ?? "").sort().at(-1) ?? "",
+  })).sort((a, b) => b.at.localeCompare(a.at))[0] : undefined;
+  const openIds = open ?? (latest?.at ? [latest.id] : sections[0] ? [sections[0].id] : []);
+  const toggle = (id: string, isOpen: boolean) => {
+    const next = isOpen ? [...new Set([...openIds, id])] : openIds.filter((item) => item !== id);
+    setOpen(next);
+    try { localStorage.setItem(OPEN_KEY(chapter.id), JSON.stringify(next)); } catch { /* ohne Speicher */ }
+  };
+  const sum = role === "student" ? tally(countedSections(chapter).flatMap((section) => section.blocks), progress) : null;
+  return (
+    <main className={"page" + (role === "student" ? " kid-page" : "")}>
+      <Breadcrumb items={[{ label: profil.fach, href: role === "teacher" ? href.tryout() : href.home() }, { label: `Kapitel ${chapter.number}` }]} />
+      <header className="chapter-head">
+        <span className="chapter-number large" aria-hidden="true">{chapter.number}</span>
+        <span className="chapter-head-text">
+          <h1><RichText text={chapter.title} />{chapter.level === "eA" && <EaBadge />}</h1>
+          {sum && <ChapterMeter practiced={sum.practiced} mastered={sum.mastered} total={sum.total} idle={`${sum.total} Übungen · noch nicht geübt`} />}
+        </span>
+      </header>
+      {role === "teacher" && <div className="niveau-bar"><ToolFilter /></div>}
+      {sections.length === 0 && <p className="calm-note">{role === "teacher" && tool !== "all" ? "Keine Übung mit diesem Hilfsmittel in diesem Kapitel." : "Hier kommen bald Übungen."}</p>}
+      <div className="section-list">
+        {sections.map((section) => (
+          <SectionItem
+            key={section.id}
+            chapter={chapter}
+            section={section}
+            role={role}
+            progress={progress}
+            summary={summary}
+            open={role === "teacher" ? readyBlocks(section).length > 0 : openIds.includes(section.id)}
+            onToggle={role === "teacher" ? undefined : (isOpen) => toggle(section.id, isOpen)}
+            paused={paused}
+          />
+        ))}
+      </div>
+      {hidden > 0 && role === "student" && <p className="muted small-print">Weitere Abschnitte kommen noch.</p>}
+      {role === "teacher" && (
+        <div className="suggest-line">
+          <SuggestButton className="link-button muted" label="Fehlt ein Aufgabentyp? Vorschlagen" preset={{ grade: books.find((book) => book.chapters.some((item) => item.id === chapter.id))?.grade ?? null, chapterId: chapter.id }} />
+        </div>
+      )}
+    </main>
+  );
+}
+
+function SectionItem({ chapter, section, role, progress, summary, open, onToggle, paused }: { chapter: Chapter; section: Section; role: Role; progress: BlockProgress[] | null; summary?: ProgressSummary | null; open: boolean; onToggle?: (open: boolean) => void; paused?: Map<string, PausedSummary> }) {
+  const blocks = role === "teacher" ? section.blocks : readyBlocks(section);
+  const ready = readyBlocks(section).length;
+  const sum = role === "student" ? tally(section.blocks, progress) : null;
+  return (
+    <details className="section-item" open={open || blocks.some((block) => paused?.has("block:" + block.id)) || undefined} onToggle={(event) => onToggle?.((event.currentTarget as HTMLDetailsElement).open)}>
+      <summary>
+        <span className="section-number">{section.number || <Compass size={20} aria-label="Extra" />}</span>
+        <span className="section-title">
+          {section.number ? section.title : section.title.replace(/^Streifzug:\s*/, "")}
+          {section.optional && <span className="badge">Extra</span>}
+          {eaSection(chapter, section) && chapter.level !== "eA" && <EaBadge />}
+        </span>
+        <span className="section-count">
+          {sum ? (sum.practiced ? `${sum.practiced} geübt` : `${ready} ${ready === 1 ? "Übung" : "Übungen"}`) : ready ? `${ready} ${ready === 1 ? "Übung" : "Übungen"}` : "kommt noch"}
+        </span>
+      </summary>
+      <ul className="block-list">
+        {blocks.map((block) => <BlockRow key={block.id} block={block} ea={block.level === "eA" && !eaSection(chapter, section)} role={role} progress={progressFor(progress, block.id)} last={summary?.last.find((item) => item.blockId === block.id) ?? null} paused={paused?.get("block:" + block.id)} />)}
+      </ul>
+    </details>
+  );
+}
+
+function BlockRow({ block, ea = false, role, progress, last, paused }: { block: BlockInfo; /** einzelne eA-Übung in einem gemeinsamen Abschnitt */ ea?: boolean; role: Role; progress: BlockProgress | undefined; last: HistoryRun | null; paused?: PausedSummary }) {
+  const ready = isReady(block.id);
+  if (!ready) {
+    return (
+      <li className="block-row disabled">
+        <span className="block-row-main">
+          <span className="block-row-title"><RichText text={block.title} />{ea && <EaBadge />}</span>
+          <span className="block-stand untouched small">noch keine Aufgaben</span>
+        </span>
+      </li>
+    );
+  }
+  if (role === "student") {
+    // ganze Zeile tippbar → Übungsseite; rechts nur der Stand
+    return (
+      <li className={"block-row kid-row" + (paused ? " has-resume" : "")}>
+        <a className="block-row-main" href={href.block(block.id)}>
+          <span className="block-row-title"><RichText text={block.title} />{ea && <EaBadge />}<ToolBadge blockId={block.id} /></span>
+          {paused && (!progress || progress.attempts === 0)
+            ? <span className="block-stand small">angefangen, {paused.done} von {paused.count} fertig</span>
+            : <StandLine progress={progress} levels={blockLevels(block.id)} last={last} />}
+        </a>
+        {paused
+          ? <ResumeButton paused={paused} className="button primary small block-row-go" short />
+          : <ChevronRight size={20} aria-hidden="true" className="kid-row-chevron" />}
+      </li>
+    );
+  }
+  return (
+    <li className="block-row">
+      <a className="block-row-main" href={href.block(block.id)}>
+        <span className="block-row-title"><RichText text={block.title} />{ea && <EaBadge />}<ToolBadge blockId={block.id} /><ReviewBadge blockId={block.id} levels={blockLevels(block.id)} /></span>
+        <span className="block-stand small muted"><span><RichText text={block.description} /></span></span>
+      </a>
+      <a className="button primary small block-row-go" href={href.practice(block.id)} aria-label={`${block.title}${isWorkshopBlock(block.id) ? " (Werkstatt)" : ""} üben, Stufe wählen`}>Üben</a>
+    </li>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Block-Seite (Übungsseite)
+
+/** Stand-Karte: gemeistert · zuletzt · letzte Runden (gleiche Stufe) · „Darauf achten“ (Fehler in ≥ 2 der letzten 3 Runden) */
+function StandCard({ own, history, levels }: { own: BlockProgress | undefined; history: BlockHistory | null; /** Stufen der Übung (nur eine: keine Stufenwörter) */ levels: readonly Level[] }) {
+  if (!own || own.attempts === 0) return null;
+  const latest = history?.runs[0];
+  const same = latest ? history!.runs.filter((run) => run.level === latest.level).slice(0, 5) : [];
+  const watch = (history?.mistakes ?? []).filter((item) => item.rounds >= 2).slice(0, 2);
+  if (!latest && watch.length === 0) return null;
+  return (
+    <div className="stand-card kid-stand-card">
+      <dl className="stand-rows">
+        {latest && <div><dt>Zuletzt</dt><dd>{runText(latest, levels)}</dd></div>}
+        {same.length >= 2 && <div><dt>Letzte Runden</dt><dd className="stand-history"><History runs={[...same].reverse()} label={levels.length > 1 ? `deine letzten Runden auf ${LEVEL_LABELS[latest!.level]}` : "deine letzten Runden"} />{levels.length > 1 && <span className="muted small-print">auf {LEVEL_LABELS[latest!.level]}</span>}</dd></div>}
+      </dl>
+      {watch.length > 0 && (
+        <div className="stand-watch">
+          <p className="watch-head">Darauf achten</p>
+          {watch.map((item) => (
+            <p key={item.code} className="watch-item"><span className="fb-tag">{item.tag}</span>{item.rule && <span> {item.rule}</span>}</p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function BlockPage({ blockId, role, progress }: { blockId: string; role: Role; progress: BlockProgress[] | null }) {
+  /** vom Kind gewählte Stufe (bis dahin: Vorauswahl aus dem Stand) */
+  const [picked, setLevel] = useState<Level | null>(null);
+  const [count, setCount] = useState<number>(DEFAULT_COUNT);
+  const [history, setHistory] = useState<BlockHistory | null>(null);
+  const paused = usePausedList(role === "student" ? { role } : null).get("block:" + blockId);
+  const niveau = useVisibleNiveau(role);
+  const own = progressFor(progress, blockId);
+  useEffect(() => {
+    if (role !== "student" || !own || own.attempts === 0) return;
+    api.blockHistory(blockId, 20).then(setHistory).catch(() => setHistory(null));
+  }, [role, blockId, own?.attempts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reviewer = useReviewState();
+  const pending = useWorkshopPending();
+  const failed = useWorkshopFailed();
+  const location = locateBlock(blockId);
+  // Werkstatt-Übung, die der Server noch nicht geliefert hat: „Lädt …“ statt „gibt es nicht“
+  if (!location && pending) return <div className="center-screen"><WorkshopLoading /></div>;
+  // Laden gescheitert (Server nicht erreichbar): nicht „gibt es nicht“ behaupten; der Neuversuch läuft auch von selbst
+  if (!location && failed) return <main className="page narrow"><Breadcrumb items={[{ label: profil.fach, href: href.home() }]} /><ErrorBox message="Die Übung konnte nicht geladen werden." onRetry={() => void reloadWorkshopBlocks()} /></main>;
+  if (!location) return <main className="page narrow"><Breadcrumb items={[{ label: profil.fach, href: href.home() }]} /><p className="calm-note">Diese Übung ist gerade nicht verfügbar.</p></main>;
+  const { book, chapter, section, block } = location;
+  const spiel = spielZuBlock(blockId);
+  if (spiel) {
+    return (
+      <main className={"page" + (role === "student" ? " kid-page" : "")}>
+        <Breadcrumb items={[
+          { label: profil.fach, href: role === "teacher" ? href.tryout() : href.home() },
+          { label: `Kapitel ${chapter.number}`, href: href.chapter(chapter.id) },
+          { label: sectionLabel(section), href: href.chapter(chapter.id) },
+        ]} />
+        <h1 className="block-title"><RichText text={block.title} /></h1>
+        <p className="block-description"><RichText text={block.description} /></p>
+        <SpielBereich spiel={spiel} angemeldet />
+      </main>
+    );
+  }
+  if (role === "student" && location.eaOnly && niveau === "gA") return <main className="page narrow kid-page"><Breadcrumb items={[{ label: profil.fach, href: href.home() }]} /><p className="calm-note">Diese Übung gehört nicht zu deinem Kurs.</p></main>;
+  const ready = isReady(blockId);
+  const levels = blockLevels(blockId);
+  // Vorschlag: die niedrigste noch nicht sichere Stufe (Lernstand-Regel); ganz neu: die leichteste
+  const level = picked ?? (role === "student" ? recommendedLevel(blockId, own) : preselectLevel(blockId, own));
+  return (
+    <main className={"page narrow" + (role === "student" ? " kid-page" : "")}>
+      <Breadcrumb items={[
+        { label: profil.fach, href: role === "teacher" ? href.tryout() : href.home() },
+        { label: `Kapitel ${chapter.number}`, href: href.chapter(chapter.id) },
+        { label: sectionLabel(section), href: href.chapter(chapter.id) },
+      ]} />
+      <h1 className="block-title"><RichText text={block.title} />{location.eaOnly && <EaBadge />}<ToolBadge blockId={blockId} />{role === "teacher" && <ReviewBadge blockId={blockId} levels={levels} />}</h1>
+      <p className="block-description"><RichText text={block.description} /></p>
+      {role === "student" && <StandCard own={own} history={history} levels={levels} />}
+      {ready ? (
+        <>
+          {paused && (
+            <div className="paused-box">
+              <p className="paused-line"><Pause size={18} aria-hidden="true" /> Angefangen: {paused.done} von {paused.count} fertig</p>
+              <ResumeButton paused={paused} className="button primary big practice-button" />
+            </div>
+          )}
+          <LevelChoice blockId={blockId} value={level} onChange={setLevel} mastered={sureTop(own) as Level | 0} label={paused ? "Neue Runde: wie schwer?" : "Wie schwer?"} />
+          {role === "student" && <div className="example-row"><ExampleOpener blockId={blockId} level={level} /></div>}
+          {role === "student" ? (
+            <div className={"start-row" + (paused ? "" : " sticky-start")}>
+              <span className="start-count"><span className="start-count-label">Wie viele Aufgaben?</span><CountSeg counts={CHILD_COUNTS} value={count} onChange={setCount} /></span>
+              {paused
+                ? <NewRoundLink paused={paused} href={href.practice(blockId, level, count)} />
+                : <a className="button primary big practice-button" href={href.practice(blockId, level, count)}>Üben <ChevronRight size={22} aria-hidden="true" /></a>}
+            </div>
+          ) : (
+            <div className="topic-start">
+              <a className="button primary big practice-button" href={href.practice(blockId, level)}>Üben</a>
+              <p className="muted small-print">{DEFAULT_COUNT} Aufgaben auf Stufe {LEVEL_LABELS[level]}. Bei guten oder schlechten Ergebnissen fragt die App, ob schwerer oder leichter geübt werden soll.</p>
+            </div>
+          )}
+          {role === "teacher" && (
+            <section className="section" aria-labelledby="preview-heading">
+              <h2 id="preview-heading" className="preview-heading">Beispielaufgaben{reviewer.admin && <a className="button secondary small review-open" href={href.teacherReview(blockId, level)}><ClipboardCheck size={16} aria-hidden="true" /> Aufgaben prüfen</a>}</h2>
+              <div className="preview-card"><TaskPreview key={level} blockId={blockId} initialLevel={level} showHeader={false} /></div>
+            </section>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="calm-note">Für diese Übung gibt es noch keine Aufgaben.</p>
+          <section className="section">
+            <h2>Stufen</h2>
+            <ul className="level-info">
+              {levels.filter((item) => block.levels[item]).map((item) => (
+                <li key={item}><strong>{LEVEL_LABELS[item]}:</strong> <RichText text={block.levels[item]} /></li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+      {role === "teacher" && (
+        <div className="suggest-line">
+          <SuggestButton className="link-button muted" label="Fehlt ein Aufgabentyp? Vorschlagen" preset={{ grade: book.grade ?? null, chapterId: chapter.id, sectionId: section.id }} fromBlockId={blockId} />
+        </div>
+      )}
+    </main>
+  );
+}

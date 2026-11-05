@@ -1,0 +1,117 @@
+/* Laborplatz: ganzer Bildschirm, nichts scrollt außer den Bereichen innen. Ziele mindestens 44 px. */
+html.labor-offen, html.labor-offen body { overflow: hidden; overscroll-behavior: none; }
+.labor {
+  position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: row; background: var(--bg, #f4f6f9); color: var(--ink);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.labor[data-form="hoch"] { flex-direction: column; }
+/* sehr breite Bildschirme: der Laborplatz bleibt höchstens 2000 px breit und steht mittig */
+@media (min-width: 2100px) { .labor { padding-inline: calc((100vw - 2000px) / 2); } }
+
+.labor-haupt { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #05080e; }
+.labor-buehne { position: relative; flex: 1 1 0; min-height: 0; display: flex; }
+.labor-buehne > * { flex: 1; min-width: 0; min-height: 0; }
+.labor-anzeige { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; background: var(--surface); padding: 10px 12px; }
+.labor-anzeige.allein { flex: 1 1 0; }
+.labor-anzeige-weg {
+  position: sticky; top: 0; float: right; z-index: 3; width: 44px; height: 44px; margin: -4px -4px 0 6px; display: grid; place-items: center; border-radius: 50%;
+  border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.labor-anzeige-zu {
+  flex: none; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-top: 2px solid var(--line-strong);
+  background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer;
+}
+.labor-anzeige-weg:focus-visible, .labor-anzeige-zu:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+
+.labor-nav { position: absolute; top: 8px; left: 8px; z-index: 4; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 16px); pointer-events: none; }
+.labor-nav > * { pointer-events: auto; }
+
+.labor-seite { overflow-x: hidden; position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
+.labor[data-form="quer"] .labor-seite { min-width: 360px; max-width: 560px; }
+.labor[data-form="quer"] .labor-haupt { min-width: 45%; }
+.labor-abschnitte { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.labor-antwort { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; background: var(--surface-2, #eef1f5); display: flex; flex-direction: column; gap: 12px; }
+.labor-abschnitte .reiter { min-height: 100%; }
+.labor-abschnitte .reiter-leiste { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+
+/* Einklappen der Bedienspalte (Knopf im Griff der Trennlinie) */
+.labor-einklappen {
+  position: absolute; z-index: 3; width: 32px; height: 44px; display: grid; place-items: center; border-radius: 10px; padding: 0;
+  border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation;
+}
+/* Knopf neben dem Griff (nicht im Trenner selbst): mittig unter dem Griff, weg von den Knopfleisten der Bühne oben und unten */
+.labor-trenner { position: relative; flex: none; display: flex; }
+.labor-trenner.senkrecht > .teiler { height: 100%; }
+.labor-trenner.waagrecht { flex-direction: column; }
+.labor-trenner.waagrecht > .teiler { width: 100%; }
+.labor-trenner.senkrecht .labor-einklappen, .labor-rand.senkrecht .labor-einklappen { top: calc(50% + 34px); left: 50%; transform: translateX(-50%); width: 44px; height: 44px; }
+.labor-trenner.waagrecht .labor-einklappen, .labor-rand.waagrecht .labor-einklappen { left: 70px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; }
+.labor-rand.senkrecht .labor-einklappen { left: auto; right: 4px; transform: none; }
+/* eingeklappt im Hochformat: eigene Leiste unten, der Knopf liegt ganz darin (nichts auf der Bühne wird verdeckt) */
+.labor-rand.waagrecht { height: 52px; display: flex; align-items: center; justify-content: center; border-top: 2px solid var(--line-strong); }
+.labor-rand.waagrecht .labor-einklappen { position: static; transform: none; width: auto; height: 44px; padding: 0 16px; }
+.labor-einklappen:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.labor-rand { position: relative; flex: none; background: var(--surface-2, #eef1f5); z-index: 5; }
+.labor-rand.senkrecht { width: 12px; }
+.labor-rand.waagrecht { height: 12px; }
+
+/* Schublade (Handy quer) */
+.labor[data-form="schublade"] .labor-seite {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(420px, 88vw); z-index: 6; border-left: 2px solid var(--line-strong);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: -8px 0 24px rgba(0, 0, 0, .25);
+}
+/* Lasche am rechten Rand, mittig: weg von den Knopfleisten oben und den Kameraknöpfen unten */
+.labor-schublade-auf {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 5; min-height: 48px; padding: 0 12px 0 14px; border-radius: 22px 0 0 22px;
+  display: inline-flex; align-items: center; gap: 6px; border: 2px solid #f2f6fb; background: #f2f6fb; color: #0d1420; font: inherit; font-weight: 700; cursor: pointer;
+}
+.labor-schublade-zu { position: absolute; top: 6px; right: 6px; z-index: 3; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
+.labor[data-form="schublade"] .reiter-leiste { padding-right: 56px; }
+
+/* Hinweis nur auf Handys im Hochformat */
+.labor-hinweis { display: none; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .labor-hinweis { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 0 0 12px; line-height: 1.25; background: var(--accent-2-soft, #e6f0ff); font-weight: 600; font-size: .85rem; flex: none; }
+  .labor-hinweis span { flex: 1; }
+  .labor-hinweis button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+}
+.labor-buehne[hidden], .labor-seite[hidden] { display: none; }
+/* Knöpfe, die über der dunklen Bühne schweben (Navigation, Vollbild) */
+.labor-chip {
+  min-height: 44px; min-width: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 22px; cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, .55); background: rgba(14, 20, 30, .78); color: #f2f6fb; font: inherit; font-weight: 700; font-size: .95rem; text-decoration: none; touch-action: manipulation;
+}
+.labor-chip:hover { border-color: #fff; }
+.labor-chip:focus-visible { outline: 3px solid var(--focus, #2a6df4); outline-offset: 2px; }
+span.labor-chip { cursor: default; }
+/* ohne Bühne liegt die Navigation über der Anzeige: oben Platz lassen */
+.labor-anzeige.allein { padding-top: 64px; }
+.labor-antwort.nach-inhalt { flex: 0 1 auto; max-height: 50%; }
+.labor[data-form="hoch"] .labor-antwort.nach-inhalt { max-height: 45%; }
+/* Schatten an der Kante, wenn ein Bereich innen weiterscrollt (oben und unten) */
+.labor-abschnitte, .labor-antwort, .labor-anzeige {
+  background-image: linear-gradient(var(--sb, var(--surface)) 30%, transparent), linear-gradient(transparent, var(--sb, var(--surface)) 70%),
+    radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, .18), transparent), radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, .18), transparent);
+  background-position: top, bottom, top, bottom; background-repeat: no-repeat; background-size: 100% 28px, 100% 28px, 100% 10px, 100% 10px;
+  background-attachment: local, local, scroll, scroll; background-color: var(--sb, var(--surface));
+}
+.labor-antwort { --sb: var(--surface-2, #eef1f5); }
+/* Knopf der Bedienspalte: rund, oben rechts auf dem Hauptbereich (Runde Aufräumen) */
+.labor .labor-einklappen {
+  position: absolute; top: 8px; right: 8px; left: auto; bottom: auto; transform: none; z-index: 5; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 15, 24, .86); color: #dfe6ee; cursor: pointer;
+}
+.labor .labor-einklappen.zu { background: #f2f6fb; color: #0d1420; border-color: #f2f6fb; }
+.labor .labor-einklappen:focus-visible { outline: 3px solid var(--focus, #2a6df4); outline-offset: 2px; }
+.labor-nav { right: 60px; max-width: none; }
+/* Sonnet-Runde 1: Antwortbereich nach Inhalt höchstens 38 % (Regler bleiben sichtbar); Navigation ohne Bühne als eine Leiste; Knopf der Bedienspalte auch auf heller Fläche sichtbar */
+.labor[data-form="quer"] .labor-antwort.nach-inhalt { max-height: 38%; }
+.labor-nav { left: 8px; right: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 2px; gap: 0; border-radius: 22px; background: rgba(10, 15, 24, .86); border: 1px solid rgba(255, 255, 255, .22); }
+.labor-nav .labor-chip { min-height: 40px; border: 0; background: transparent; }
+.labor-nav .labor-chip + .labor-chip { box-shadow: -1px 0 0 rgba(255, 255, 255, .22); border-radius: 0 20px 20px 0; }
+.labor .labor-einklappen.zu { border-color: var(--line-strong, #9aa6b4); }
+.labor[data-form="schublade"] .labor-antwort.nach-inhalt { max-height: 42%; }
+/* Schublade (Handy quer): eigene Kopfzeile mit Schließen, die Reiter darunter werden nicht verdeckt */
+.labor-schublade-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px 2px 14px; border-bottom: 1px solid var(--line, #d8dde6); font-weight: 700; flex: none; }
+.labor-schublade-kopf .labor-schublade-zu { position: static; width: 44px; height: 44px; border: 0; background: transparent; }
+.labor[data-form="schublade"] .reiter-leiste { padding-right: 10px; }

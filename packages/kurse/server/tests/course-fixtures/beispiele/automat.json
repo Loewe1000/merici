@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "id": "auto-drehkreuz",
+  "title": "Das Drehkreuz im Freibad",
+  "description": "Das Drehkreuz am Eingang des Freibads kennt zwei Zustände: gesperrt und frei. Eine Münze (m) gibt es frei, ein Durchgang (d) sperrt es wieder. Ein Wort wie „mdm“ ist eine Folge solcher Ereignisse. Ergänze die fehlenden Pfeile, sodass von jedem Zustand für m und d genau einer ausgeht. Das Wort wird akzeptiert, wenn das Drehkreuz am Ende frei ist.",
+  "concept": "Zustände und Übergänge",
+  "difficulty": 1,
+  "sprache": "automat",
+  "blocks": ["runAutomaton"],
+  "starter": "{\"kind\":\"dea\",\"states\":[{\"id\":\"gesperrt\",\"name\":\"gesperrt\",\"x\":250,\"y\":300},{\"id\":\"frei\",\"name\":\"frei\",\"x\":700,\"y\":300,\"accepting\":true}],\"start\":\"gesperrt\",\"transitions\":[{\"from\":\"gesperrt\",\"read\":\"m\",\"to\":\"frei\"}]}",
+  "solution": "{\"kind\":\"dea\",\"states\":[{\"id\":\"gesperrt\",\"name\":\"gesperrt\",\"x\":250,\"y\":300},{\"id\":\"frei\",\"name\":\"frei\",\"x\":700,\"y\":300,\"accepting\":true}],\"start\":\"gesperrt\",\"transitions\":[{\"from\":\"gesperrt\",\"read\":\"m\",\"to\":\"frei\"},{\"from\":\"gesperrt\",\"read\":\"d\",\"to\":\"gesperrt\"},{\"from\":\"frei\",\"read\":\"m\",\"to\":\"frei\"},{\"from\":\"frei\",\"read\":\"d\",\"to\":\"gesperrt\"}]}",
+  "hint": "Prüfe für jeden Zustand: Gibt es für m und für d einen Pfeil?",
+  "tips": [
+    "Spiele ein Wort von Hand durch: Starte im Startzustand und folge für jedes Zeichen dem passenden Pfeil.",
+    "Wirft jemand eine Münze ein, obwohl das Drehkreuz schon frei ist, ändert sich nichts. Der Pfeil führt in denselben Zustand zurück.",
+    "Drei Pfeile fehlen noch: gesperrt –d→ gesperrt, frei –m→ frei und frei –d→ gesperrt."
+  ],
+  "check": {
+    "prompt": "Das Wort „md“ führt das Drehkreuz kurz in den Zustand frei. Wird es akzeptiert?",
+    "answer": "Nein, denn es steht nach dem letzten Zeichen wieder in gesperrt.",
+    "distractors": [
+      "Ja, denn es war unterwegs einmal im Endzustand frei.",
+      "Ja, denn jedes Wort, das mit einer Münze beginnt, wird akzeptiert."
+    ],
+    "explanation": "Entscheidend ist nur der Zustand nach dem letzten Zeichen. Zwischenstationen im Endzustand zählen nicht.",
+    "misconception": "Ein Endzustand unterwegs genügt"
+  },
+  "optimaleSchritte": 1,
+  "welt": "automat",
+  "runden": [
+    {
+      "name": "Startrunde",
+      "setup": {
+        "machine": { "name": "drehkreuz", "context": "Drehkreuz am Eingang des Freibads" },
+        "kind": "dea",
+        "alphabet": ["m", "d"],
+        "reference": {
+          "kind": "dea",
+          "states": [
+            { "id": "gesperrt", "name": "gesperrt", "x": 250, "y": 300 },
+            { "id": "frei", "name": "frei", "x": 700, "y": 300, "accepting": true }
+          ],
+          "start": "gesperrt",
+          "transitions": [
+            { "from": "gesperrt", "read": "m", "to": "frei" },
+            { "from": "gesperrt", "read": "d", "to": "gesperrt" },
+            { "from": "frei", "read": "m", "to": "frei" },
+            { "from": "frei", "read": "d", "to": "gesperrt" }
+          ]
+        },
+        "machineLabels": { "m": "Münze einwerfen", "d": "durchgehen" },
+        "mode": "graph",
+        "words": ["", "m", "d", "md", "dm", "mm", "mdd", "mdm"],
+        "random": { "count": 4, "maxLength": 6 }
+      }
+    },
+    {
+      "name": "Runde 2",
+      "setup": {
+        "machine": { "name": "drehkreuz", "context": "Drehkreuz am Eingang des Freibads" },
+        "kind": "dea",
+        "alphabet": ["m", "d"],
+        "reference": {
+          "kind": "dea",
+          "states": [
+            { "id": "gesperrt", "name": "gesperrt", "x": 250, "y": 300 },
+            { "id": "frei", "name": "frei", "x": 700, "y": 300, "accepting": true }
+          ],
+          "start": "gesperrt",
+          "transitions": [
+            { "from": "gesperrt", "read": "m", "to": "frei" },
+            { "from": "gesperrt", "read": "d", "to": "gesperrt" },
+            { "from": "frei", "read": "m", "to": "frei" },
+            { "from": "frei", "read": "d", "to": "gesperrt" }
+          ]
+        },
+        "machineLabels": { "m": "Münze einwerfen", "d": "durchgehen" },
+        "mode": "graph",
+        "words": ["mmd", "dd", "dmd", "mdmd", "mmm", "mdmdmdmdmdmd", "mmmmmmmmmmmm"]
+      }
+    }
+  ]
+}

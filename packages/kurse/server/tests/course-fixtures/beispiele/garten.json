@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "id": "um-die-kurve",
+  "title": "Immer der Nase nach",
+  "subtitle": "Gehen und drehen",
+  "description": "Folge dem Weg zur Fahne. Gehe bis zur Ecke, drehe dort nach links und gehe weiter.",
+  "concept": "Richtung und Reihenfolge",
+  "difficulty": 1,
+  "blocks": ["move", "left"],
+  "solution": "move()\nmove()\nmove()\nleft()\nmove()\nmove()\nmove()",
+  "hint": "Dreimal vorwärts, nach links drehen, dreimal vorwärts.",
+  "tips": [
+    "Achte auf Nutrottos Blickrichtung an der Ecke.",
+    "Von wo aus gesehen ist links gemeint: von Nutrotto oder vom Bildschirm?",
+    "Gehe bis zur Ecke, drehe links und plane den zweiten geraden Abschnitt."
+  ],
+  "check": {
+    "prompt": "Was bedeutet links, wenn Nutrotto nach rechts schaut?",
+    "answer": "{Er} dreht sich nach oben auf der Karte.",
+    "distractors": ["{Er} geht nach links auf dem Bildschirm.", "{Er} dreht sich zur Fahne hin."],
+    "explanation": "Drehungen sind relativ zur Figur, nicht zur Ansicht.",
+    "misconception": "Links ist eine feste Bildschirmrichtung"
+  },
+  "optimaleSchritte": 7,
+  "welt": "garten",
+  "runden": [
+    {
+      "name": "Originalwelt",
+      "karte": [
+        "~~~~~~~",
+        "~~~~F~~",
+        "~~~~.~~",
+        "~~~~.~~",
+        "~>...~~",
+        "~~~~~~~",
+        "~~~~~~~"
+      ]
+    }
+  ]
+}

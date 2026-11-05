@@ -1,0 +1,43 @@
+# @schule/kurse: Kurse mit Levels
+
+**English:** Course engine and editors (block-based and text-based programming, SQL, browser-checked simulation courses) as an
+"activity" of the platform, used by the computer-science and physics apps. Status: work in progress.
+
+Programmierkurse (und im Browser geprüfte Kurse) als Aktivität der Plattform. Der Code ist unverändert aus `apps/nutrotto` hierher gezogen
+(gleiche Ordnernamen: `src/course`, `src/ui/course`, `src/ui/teacher-course`, `src/shared/course-*.ts`, `server/course*.ts`, `server/content-audit`, `server/tests/course-*`).
+Die App erreicht alles mit `@schule/kurse/...`; das Paket erreicht Hubs der App (Datenbank, Config, API, Router, Typen) über die Weiche `@app/...`.
+
+## Anmeldung am Kern
+
+Der fachunabhängige Teil steht in `server/course-activity-core.ts` (`registerCourseActivity({ kidRoutes?, praise? })`). Nutrottos `server/course-activity.ts` gibt die
+Programmier-Routen (`/api/course`) und das Lob „Kapitel geschafft“ dazu; Physik (`apps/angelektron/server/activities.app.ts`) die Routen für im Browser geprüfte Kurse
+(`server/course-client-progress.ts`, `/api/simkurs/progress`) und `praise: false`. Tabellen für Apps ohne eigene Kurs-Migration: `courseSchemaSql` in `server/course-schema.ts`.
+
+`server/course-activity.ts` ruft `registerActivity` (Kern: `server/activity-registry.ts`) auf: Routen (`/api/course`, Freigaben/Hausaufgaben/Lernstand der Lehrkraft),
+Kurs-Abgaben in „Zuletzt geübt“, aktive Kinder, Wochentage, gelöste Level, hängende Kinder, Live-Ansicht, Schulzahlen und das Lob „Kapitel geschafft“.
+`src/ui/course-activity.ts` meldet die Oberfläche an (`registerActivityUi`, heute: Kopfzeile des Lob-Anlasses).
+Die App hängt beides über ihre Weichen `server/activities.app.ts` und `src/ui/activities.app.ts` ein.
+
+## Katalog der App
+
+Die Server-Dateien des Pakets kennen keine Level direkt. Sie lesen Level, Kapitel, Welten, Pflicht-Level und die optionale Pflichtfolge aus `catalog`
+der Weiche `@app/server/course-catalog.app.ts` (Schnittstelle `CourseCatalog` in `server/course-catalog.ts`). Nutrotto reicht seine Task-/Chapter-Objekte unverändert durch.
+`server/course.ts` (Programmier-Engine) und `demo-courses.ts` bleiben Nutrotto-spezifisch.
+
+## Lehrkraft-Oberfläche der App
+
+`src/ui/teacher-course` kennt keine App. Was fachlich ist, liefert die UI-Weiche `@app/src/ui/course-catalog.app.ts`: `teacherCatalog.load()` gibt den neutralen
+`TeacherCatalog` (Gruppen, Welten mit Titel/Bild, Kapitel, Level mit Pflicht/spielbar; Typen in `teacher-course/tree.ts`), `BlockPreview` die Blockansicht für Entwürfe
+(`null` ohne Programme, dann zeigt `CourseCellDialog` keinen Programm-Abschnitt). Nutrotto lädt `GET /api/course?summary=1` und ordnet nach Bereichen; Physik baut den
+Katalog aus `src/sim/kurse.ts` (eine Gruppe ohne Überschrift, keine Bilder). Die App verdrahtet Router (`teacherCourses`, `lernstand(…, "kurse", welt)`, `kursLevel`),
+Reiter „Kurse“ unter Aufgaben, Lernstand-Unterreiter, `ClassCoursePanel`, Hausaufgaben-Abschnitt und die hängenden Kinder im Dashboard.
+MCP: `server/course-mcp.ts` (`registerCourseMcpTools`: `kurse_stand`, `kurse_freigaben`) wird von beiden Apps in ihrem MCP-Server aufgerufen.
+
+## Tests und Prüfungen
+
+In `apps/nutrotto`: `npm run test:kurse` (alle `server/tests/course-*.test.ts` dieses Pakets, laufen mit den Hubs der App), `npm run audit:content` (Level-Inhaltsaudit),
+`npm run levels:schema` (erzeugt `src/course/levelFormat/setupFields.generated.ts` hier, Schema und Doku in der App).
+
+## Abhängigkeiten
+
+`three` steht auf 0.180 (wie in Nutrotto) und liegt deshalb in `packages/kurse/node_modules`; Luecken nutzt 0.186.

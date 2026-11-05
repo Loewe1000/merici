@@ -1,0 +1,107 @@
+/* Startseite der Kinder (Book.tsx StudentHome, kid.tsx, PlanView.tsx): Stufenwahl, Als-Nächstes-Liste, Überschriften */
+
+/* Kleine graue Zeilen statt Großbuchstaben-Kicker */
+.kid-kicker.kid-kicker, .pe-next.pe-next, .refresh-kicker.refresh-kicker { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: .85rem; color: var(--muted); }
+.kid-kicker.kid-kicker { white-space: normal; }
+.pe-next.pe-next { color: var(--accent-strong); }
+.refresh-kicker { display: block; }
+
+/* Titel nie mitten im Wort trennen */
+.kid-page .kid-card h3, .kid-page .chapter-title, .kid-page .done-title, .kid-page .refresh-title, .kid-page .block-row-title, .kid-page .section-title, .kid-page .pe-title {
+  overflow-wrap: normal; word-break: normal; hyphens: manual; -webkit-hyphens: manual;
+}
+.kid-page .chapter-text, .kid-page .done-text, .kid-page .refresh-text { min-width: 0; }
+
+/* Stufenwahl: die gewählte Stufe deutlich gefüllt, „sicher“ als kleiner Haken daneben */
+.kid-seg.kid-seg button { border: 2px solid transparent; }
+.kid-seg.kid-seg button.on { background: var(--accent-strong, var(--accent)); border-color: var(--accent-strong, var(--accent)); color: #fff; font-weight: 750; box-shadow: none; }
+.kid-seg.kid-seg button .kid-seg-done { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--good-soft, #e3f2e8); color: var(--good-strong, var(--good)); }
+.kid-seg.kid-seg button.on .kid-seg-done { background: #fff; color: var(--accent-strong, var(--accent)); }
+
+.kid-fixed-note { color: var(--muted); font-weight: 500; font-size: .85rem; margin-left: 4px; }
+
+/* Als Nächstes */
+.next-list { gap: 10px; }
+.next-more { margin-top: 6px; min-height: 44px; }
+.refresh-row.started-row { cursor: default; }
+.mix-row { margin-bottom: 12px; }
+
+/* eigene Klasse bei „Frei üben“: kleiner Punkt am Chip */
+.book-own { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+
+/* Handy: Hausaufgaben-Karten etwas enger, damit der Start-Knopf früher im Bild steht */
+@media (max-width: 759px) {
+  .kid-page .section { margin-top: 14px; }
+}
+
+/* Notiz der Lehrkraft: „Frau Demo schreibt: …“ – ruhige Zeile mit Name, kein Befehlston */
+.kid-page .assignment-note { font-style: normal; color: var(--ink); margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: .95rem; }
+.kid-page .assignment-note b { color: var(--muted); font-weight: 650; margin-right: 4px; }
+
+/* Begründung der vorgewählten Stufe unter dem Stufenwähler */
+.kid-level-pick { display: grid; gap: 4px; min-width: 0; }
+.kid-why { color: var(--muted); font-size: .85rem; }
+
+/* Frei üben: Überschrift als Knopf zum Auf- und Zuklappen (am Handy zunächst zu) */
+.free-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: inherit; cursor: pointer; }
+.free-chevron { transition: transform .2s; }
+.free-chevron.open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .free-chevron { transition: none; } }
+
+/* Zeilen in „Als Nächstes“ und „Hausaufgaben“: schlicht, Aktion als Text rechts */
+.next-list .refresh-row { min-height: 56px; }
+.refresh-go.resume-button { text-decoration: none; }
+
+/* „Weiter ›“ mit kleiner Unterzeile „1 von 3 fertig“ */
+.resume-text { display: inline-grid; justify-items: center; line-height: 1.15; }
+.resume-sub { font-size: .8rem; font-weight: 500; opacity: .9; }
+
+/* Handy: oben dichter, damit der erste „Üben“-Knopf über dem Falz (390 × 844) liegt */
+@media (max-width: 759px) {
+  .kid-page.kid-page { gap: 6px; }
+  .kid-page.kid-page > .section { margin-top: 8px; }
+  .kid-page.kid-page > .section + .section { margin-top: 18px; }
+  .kid-page .praise-teaser { margin-bottom: 0; }
+  .kid-hello.with-goal .kid-hello-left .hello-facts:not(.kid-news) { display: none; }
+  .kid-page .open-card .kid-meta-row { gap: 2px 10px; font-size: .88rem; line-height: 1.3; }
+  .kid-page .open-card .assignment-note { padding: 6px 10px; font-size: .9rem; }
+  .kid-stand-line { color: var(--ink); }
+}
+
+/* Startseite: klar getrennte Abschnitte (Dein nächster Schritt · Hausaufgaben · Als Nächstes …) */
+@media (min-width: 760px) { .kid-page > .section + .section { margin-top: 16px; } }
+
+/* Datum in der Begrüßung bricht nicht mitten ab */
+.nowrap { white-space: nowrap; }
+/* Stand-Satz der Hausaufgabe auf eigener Zeile, getrennt von „6 Aufgaben · eine Runde“ */
+.kid-meta-row .kid-stand-line { flex-basis: 100%; }
+
+/* Erledigte Hausaufgaben: Titel volle Breite, „Wiederholen“ rutscht darunter statt den Titel zu quetschen */
+@media (max-width: 599px) {
+  .kid-page .done-list li .done-text { flex: 1 1 12rem; }
+}
+.kid-page .done-more .link-button { min-height: 44px; }
+
+/* Klassen-Leiste („Klasse 5 · 6 · 7 · 12/13“) am Handy in einer Zeile, seitlich wischbar */
+@media (max-width: 599px) {
+  .kid-page .book-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .kid-page .book-tabs::-webkit-scrollbar { display: none; }
+  .kid-page .book-tabs button { flex: none; padding-inline: 14px; white-space: nowrap; }
+}
+
+/* Übungsseite am Handy: feste Start-Leiste niedriger, mit Kante – deckt weniger von den Stufenkarten ab */
+@media (max-width: 599px) {
+  .start-row.sticky-start { gap: 8px; padding: 8px 0 calc(8px + var(--safe-bottom)); box-shadow: 0 -10px 12px -10px rgb(0 0 0 / .18); }
+}
+
+/* Rückmeldungen (Kind): „Feedback zur App“ in normaler Breite */
+.kid-page .ticket-actions .button { flex: 0 1 auto; }
+/* Plan in „Als Nächstes“: Titel führt zur Übersicht (unterstrichen, damit man es sieht), „Üben ›“ rechts */
+.refresh-row .entry-overview { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.refresh-row a.refresh-go { text-decoration: none; }
+
+/* schmale Bildschirme: das Stufen-Segment bleibt innerhalb der Karte (Knöpfe schrumpfen statt über den Rand zu ragen) */
+@media (max-width: 480px) {
+  .kid-card .kid-choices, .kid-card .kid-choices .seg { min-width: 0; max-width: 100%; }
+  .kid-card .kid-choices .seg button { min-width: 0; padding-left: 8px; padding-right: 8px; gap: 3px; }
+}

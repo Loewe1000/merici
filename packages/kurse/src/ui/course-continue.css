@@ -1,0 +1,7 @@
+/* Weiter im Kurs (Startseite) */
+.course-continue { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 16px; border-radius: var(--radius); background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; }
+@media (hover: hover) { a.course-continue:hover { border-color: var(--accent); } }
+a.course-continue:active { border-color: var(--accent); }
+.course-continue__text { display: flex; flex-direction: column; min-width: 0; }
+.course-continue__title { font-weight: 700; overflow-wrap: anywhere; }
+.course-continue__sub { color: var(--muted); font-size: .9rem; }

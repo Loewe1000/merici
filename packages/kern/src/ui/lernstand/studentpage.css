@@ -1,0 +1,102 @@
+/* Seite eines Kindes (Lehrkraft) und Rundenliste: ruhigere Kacheln, „Fürs Gespräch“, kürzere Handy-Ansicht, größere Stufenkästchen.
+   Eigene Datei, damit lernstand.css unberührt bleibt. */
+
+/* Kopf: Gesprächsbogen als Hauptknopf, Lob sekundär; „Kind 4 von 10“ neben den Pfeilen */
+.ls-talk-main { min-height: 40px; }
+.ls-kidhead .ls-step { display: inline-flex; align-items: center; gap: 6px; }
+.ls-step-pos { font-size: .8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.ls-kidhead-actions .button.ghost { color: var(--accent-strong, var(--ink)); }
+
+/* Fürs Gespräch */
+.ls-fortalk { border-color: var(--accent); }
+.ls-talk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ls-talk-list li { display: grid; grid-template-columns: 24px 8.5rem minmax(0, 1fr); gap: 2px 10px; align-items: start; }
+.ls-talk-ic { color: var(--muted); display: inline-grid; place-items: center; padding-top: 2px; }
+.ls-talk-label { font-size: .85rem; font-weight: 700; color: var(--muted); padding-top: 3px; }
+.ls-talk-body { font-size: 1rem; overflow-wrap: break-word; }
+.ls-talk-rule { display: block; font-size: .85rem; color: var(--muted); margin-top: 2px; }
+@media (max-width: 520px) {
+  .ls-talk-list li { grid-template-columns: 24px minmax(0, 1fr); }
+  .ls-talk-label { grid-column: 2; padding-top: 0; }
+  .ls-talk-body { grid-column: 2; }
+}
+
+/* Kacheln: eine Hauptzahl groß, Erklärung klein */
+.ls-tiles-calm .ls-tile-big { font-size: 1.9rem; line-height: 1.1; font-weight: 800; }
+.ls-tiles-calm .ls-tile-sub { font-size: .82rem; }
+@media (max-width: 767px) {
+  .ls-tiles-calm { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ls-tiles-calm .ls-tile { padding: 10px 14px; }
+  .ls-tiles-calm .ls-tile-big { font-size: 1.5rem; }
+}
+.ls-weekgoal { display: flex; align-items: center; gap: 6px; margin: 8px 2px 0; font-size: .86rem; color: var(--muted); }
+
+/* Das fällt auf: ruhiger, Erklärung per Symbolknopf */
+.ls-notices-calm .ls-fa-kind { font-size: .78rem; font-weight: 600; }
+.ls-notices-calm .ls-fa-text { font-size: .98rem; }
+.ls-fa-toggle { width: 36px; height: 36px; color: var(--muted); }
+@media (max-width: 767px) { .ls-fa-toggle { width: 44px; height: 44px; } }
+.ls-fa-toggle .flip { transform: rotate(180deg); }
+
+/* Handy: Seite kürzer */
+.ls-blist[hidden] { display: none; }
+.ls-ksec-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.ls-ksec-toggle .ls-chev.open { transform: rotate(90deg); }
+@media (max-width: 700px) {
+  .ls-weekcard .ls-weeks { height: 84px; }
+  .ls-weekcard .ls-legend { display: none; }
+}
+.ls-hist-lv { font-size: .7rem; text-transform: none; }
+
+/* Runden: Stufenkästchen größer, Legende als Liste */
+.run-part-icons .outcome { width: 26px; height: 26px; border-radius: 7px; }
+.run-legend-box { margin: 0 0 10px; }
+.run-legend-hints { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: .97rem; color: var(--muted); }
+.run-legend-hints li { display: inline-flex; align-items: center; gap: 5px; }
+.run-filter { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 0 8px; font-size: .92rem; cursor: pointer; }
+.run-filter input { width: 18px; height: 18px; }
+@media (max-width: 767px) { .run-filter { min-height: 44px; } }
+
+/* Runde 3 – Kindseite */
+.ls-talk-count { font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.ls-talk-action { grid-column: 3; justify-self: start; margin-top: 2px; }
+@media (max-width: 520px) { .ls-talk-action { grid-column: 2; } }
+.ls-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 767px) { .ls-tiles-calm.ls-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ls-tiles-two .ls-tile-sub { font-size: .78rem; } }
+@media (max-width: 520px) { .ls-tiles-two { grid-template-columns: minmax(0, 1fr); } }
+.ls-weeks-older { margin: 6px 0 0; font-size: .86rem; }
+.ls-top-flag { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; font-weight: 700; color: var(--fg, var(--ink)); }
+.ls-chip.top { font-weight: 700; }
+
+/* Runden-Legende: größere Kästchen, kurze Liste */
+.run-key { list-style: none; padding: 0; margin: 0 0 6px; display: grid; gap: 6px; font-size: 1rem; }
+.run-key li { display: flex; align-items: center; gap: 8px; }
+.run-key .outcome { width: 26px; height: 26px; border-radius: 7px; flex: none; }
+.run-key-example { display: inline-flex; gap: 3px; vertical-align: middle; margin: 0 4px; }
+.run-key-example .outcome { width: 22px; height: 22px; border-radius: 6px; }
+.run-legend-hints { font-size: .97rem; }
+.ls-stage > small { font-size: .7rem; }
+
+/* Unterreiter der Kindseite als Segment-Umschalter (nicht wie die Klassen-Reiter) */
+.ls-kidtabs .ls-segment { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-2); border-bottom: 0; box-shadow: none; }
+.ls-kidtabs .ls-segment > a, .ls-kidtabs .ls-segment > button { border-radius: 9px; border: 0; border-bottom: 0; padding: 6px 14px; min-height: 36px; box-shadow: none; }
+.ls-kidtabs .ls-segment [aria-current="page"], .ls-kidtabs .ls-segment [aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.18); border-bottom: 0; }
+@media (max-width: 640px) { .ls-kidtabs .ls-segment > a, .ls-kidtabs .ls-segment > button { min-height: 44px; } }
+
+/* Handy: Hausaufgaben-Zeitstrahl – Datum über dem Titel, damit der Titel Platz hat */
+@media (max-width: 640px) {
+  .ls-hw-tl { grid-template-columns: 26px minmax(0, 1fr) auto; row-gap: 0; }
+  .ls-hw-tl::before { left: 12px; }
+  .ls-hw-tl-dot { grid-column: 1; grid-row: 1 / span 2; }
+  .ls-hw-tl-date { grid-column: 2; grid-row: 1; text-align: left; }
+  .ls-hw-tl-title { grid-column: 2; grid-row: 2; }
+  .ls-hw-tl .ls-pill { grid-column: 3; grid-row: 1 / span 2; }
+}
+.ls-kidhead-nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.ls-kidhead-nav .ls-back.button { margin-bottom: 0; }
+/* Kind verlässt die Klasse (LeaveClass.tsx): „…“-Knopf an der Kind-Seite, Liste der Herausgenommenen in den Einstellungen */
+.ls-kidhead-actions .ls-more .button.icon-only { padding-inline: 8px; }
+.removed-list { display: grid; gap: 4px; margin-top: 8px; }
+.removed-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.removed-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ls-card-ic { vertical-align: -3px; color: var(--accent-strong); margin-right: 2px; }

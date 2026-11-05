@@ -1,0 +1,26 @@
+{
+  "name": "schulplattform",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "description": "Gemeinsames Repo für Merici-Mathe, Angelektron und Nutrotto (Plan: docs/GEMEINSAMER-KERN.md)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:kern": "npm run test --workspace packages/kern",
+    "check:merici": "npm run check --workspace apps/merici",
+    "check:angelektron": "npm run check --workspace apps/angelektron",
+    "check:nutrotto": "npm run check --workspace apps/nutrotto",
+    "check:alle": "node scripts/check-alle.mjs",
+    "check:betroffen": "node scripts/check-alle.mjs --betroffen",
+    "check:alle:seriell": "npm run check:kern && npm run check:merici && npm run check:angelektron && npm run check:nutrotto",
+    "dev:merici": "npm run dev --workspace apps/merici",
+    "dev:angelektron": "npm run dev --workspace apps/angelektron",
+    "dev:nutrotto": "npm run dev --workspace apps/nutrotto"
+  }
+}

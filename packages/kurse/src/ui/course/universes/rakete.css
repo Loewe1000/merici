@@ -1,0 +1,160 @@
+/* Raketenflug: Zeichenfläche füllt den Rahmen, die Ansicht skaliert selbst. */
+.rakete-view {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #05041a;
+}
+.rakete-view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 3D-Ansicht: Zeichenfläche füllt den Rahmen. */
+.rakete3d-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Funkraum, Ersatzansicht ohne WebGL: Eingang und Ausgang als Leuchtschrift. */
+.rakete-funk2d {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: #0d0b24;
+  color: #f1f3f7;
+  overflow: auto;
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+}
+.rakete-funk2d h4 {
+  margin: 0 0 6px;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #96b3df;
+}
+.rakete-funk2d section {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #16213f;
+  border: 1px solid rgba(150, 179, 223, 0.3);
+}
+.rakete-funk2d p {
+  margin: 0 0 4px;
+  display: flex;
+  flex-direction: column;
+}
+.rakete-funk2d small {
+  font-size: var(--fs-xs);
+  color: #8fa3d6;
+}
+.rakete-funk2d span {
+  font: 800 clamp(18px, 5vw, 26px) / 1.25 "DM Sans Variable", system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+  color: #dbe7ff;
+}
+.rakete-funk2d .is-read span {
+  color: #ffcf4d;
+}
+.rakete-funk2d .is-sent span {
+  color: #ffd26a;
+  text-shadow: 0 0 8px rgba(255, 157, 61, 0.55);
+}
+
+/* Funkraum in 3D: Hinweise als Leiste oben, darunter die Zeichenfläche (verdecken nichts). */
+.rakete-funk3d {
+  display: flex;
+  flex-direction: column;
+}
+.rakete-funk3d .rakete3d-canvas {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
+}
+.rakete-funk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px 6px;
+  font: 700 12px/1.2 "DM Sans Variable", system-ui, sans-serif;
+}
+.rakete-funk-bar span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(20, 18, 46, 0.78);
+  color: #f1f3f7;
+  border: 1px solid rgba(150, 179, 223, 0.35);
+}
+.rakete-funk-bar .is-goal {
+  color: #ffd66b;
+  border-color: rgba(255, 214, 107, 0.6);
+}
+
+/* Raketenflug in 3D: Leiste mit Hinweisen und Schalter über der Zeichenfläche (verdeckt nichts). */
+.rakete-flug3d {
+  display: flex;
+  flex-direction: column;
+}
+.rakete-flug3d .rakete3d-canvas {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
+}
+.rakete2d-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.rakete-flug-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  font: 700 12px/1.2 "DM Sans Variable", system-ui, sans-serif;
+}
+.rakete-flug-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rakete-flug-chips span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(20, 18, 46, 0.78);
+  color: #f1f3f7;
+  border: 1px solid rgba(150, 179, 223, 0.35);
+}
+.rakete-flug-chips .is-goal {
+  color: #ffd66b;
+  border-color: rgba(255, 214, 107, 0.6);
+}
+.rakete3d-overview {
+  flex: none;
+  padding: 3px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(150, 179, 223, 0.5);
+  background: rgba(20, 18, 46, 0.82);
+  color: #f1f3f7;
+  font: inherit;
+  cursor: pointer;
+}
+.rakete3d-overview:hover {
+  border-color: #ffd66b;
+}
+.rakete3d-overview:focus-visible {
+  outline: 2px solid #ffd66b;
+  outline-offset: 2px;
+}
+.rakete3d-overview[aria-pressed="true"] {
+  color: #ffd66b;
+  border-color: rgba(255, 214, 107, 0.7);
+}

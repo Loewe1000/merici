@@ -1,0 +1,22 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+.claude/settings.local.json
+tmp/
+*.tsbuildinfo
+# lokale Einstellungen der Entwicklungswerkzeuge in den Apps (enthalten Rechnerpfade)
+apps/*/.claude/
+# lokale Deploy-Einstellungen (Vorlage: deploy.example.env)
+deploy.local.env
+# Datenbanken, Sicherungen und Tabellen-Exporte
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+*.csv
+backup/

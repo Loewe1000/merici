@@ -1,0 +1,55 @@
+/* „So geht’s – ein Beispiel“ (ExampleSheet): Fenster mit Beispielaufgabe und Schritt für Schritt aufgedeckter Musterlösung */
+.example-dialog .dialog-body { display: block; overflow-y: auto; padding-bottom: 12px; }
+.example-dialog .dialog-subtitle { color: var(--muted); }
+.example-dialog .dialog-actions .button.big { min-width: 180px; }
+.ex-body { max-width: 860px; margin: 0 auto; display: grid; gap: 14px; padding-top: 4px; }
+.ex-badge { display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--hint-soft); color: var(--hint); font-weight: 600; border: 1px solid var(--hint-line); }
+.ex-badge svg { color: var(--hint); }
+.ex-step { display: grid; gap: 10px; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
+.ex-step .step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.ex-instruction { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
+.ex-intro { padding: 4px 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ex-step { animation: ex-in .2s ease-out; }
+  .ex-step .ww-row:last-of-type { animation: ex-in .2s ease-out; }
+}
+@keyframes ex-in { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 599px) {
+  .example-dialog .dialog-actions { flex-wrap: nowrap; }
+  .example-dialog .dialog-actions .button { min-height: 48px; }
+  .ex-step { padding: 10px 8px; }
+}
+.vt-examples-row .muted { font-weight: 400; }
+
+/* Marke „Beispiel angesehen“ in den Runden der Lehrkraft (RunLog): kleine Glühbirne an der Aufgabe */
+.run-icon-wrap { position: relative; display: inline-flex; }
+.run-example { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--hint-soft); color: var(--hint); border: 1px solid var(--hint-line); }
+.run-icon-wrap > .run-example { position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; }
+.review-example { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--hint); font-weight: 600; }
+
+/* „Erst ein Beispiel ansehen“ (Stufenwahl, Hausaufgaben-Karte): kleiner Zweitknopf */
+.example-opener { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--hint-line); background: var(--hint-soft); color: var(--hint); font: inherit; font-weight: 650; font-size: .9rem; cursor: pointer; justify-self: start; }
+.example-opener:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .example-opener:hover { border-color: var(--hint); } }
+@media (max-width: 599px) { .example-opener { min-height: 44px; } }
+.example-row { display: flex; margin: 4px 0 8px; }
+
+/* Breite Bildschirme: je Schritt Darstellung links (läuft beim Scrollen mit), Lösungsweg rechts */
+.ex-pair { display: grid; gap: 10px; min-width: 0; }
+.ex-pair-show, .ex-pair-way { min-width: 0; }
+@media (min-width: 1000px) {
+  .ex-body { max-width: 1240px; }
+  .ex-pair:not(.stacked) { grid-template-columns: minmax(0, 1fr) minmax(340px, 1fr); align-items: start; gap: 20px; }
+  .ex-pair:not(.stacked) > .ex-pair-show { position: sticky; top: 0; overflow-x: hidden; }
+}
+
+/* Hausaufgaben-Karte: „Beispiel“ als ruhiger Zweitknopf neben „Üben“ (gleiche Höhe) */
+.kid-card-go { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.example-btn { color: var(--hint); }
+.example-btn svg { color: var(--hint); }
+@media (max-width: 599px) {
+  .kid-card-go { margin-left: 0; width: 100%; }
+  .kid-card-go > a.button { flex: 1 1 auto; }
+}
+/* Beispiel-Fenster: Titel steht im Kopf, die Überschrift „Lösungsweg“ je Schritt entfällt */
+.ex-step .ww-h:not(:has(.ww-all)) { display: none; }

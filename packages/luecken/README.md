@@ -1,0 +1,76 @@
+# @schule/luecken: Lückenaufgaben-Player
+
+**English:** Fill-in-the-gap exercise player used by the maths and physics apps: content model, answer checking, input pads,
+renderers and the task workshop. Status: work in progress.
+
+Lückenaufgaben (Mathe-App, Physik-App) als Aufgabenart „luecken“: Adapter zum Aufgabenmodell des Kerns (`src/adapter.ts`, `src/exercise.ts`),
+Lesen alter und neuer Protokolle (`server/log-compat.ts`) und der Aufgaben-Player (`src/ui`, `src/parts`, `src/hooks`, `src/logic`).
+Dateien der Apps (Inhalte, Tastenfelder, Renderer) erreicht das Paket über die Weiche `@app/...` (siehe README des Kerns).
+
+## Inhaltsmodell, Werkstatt, Eingaben (Schritt 3)
+
+Seit Schritt 3 liegt alles, was in Merici und Angelektron gleich ist und zur Lücken-Aufgabe oder zur Werkstatt gehört, hier: `src/content` (Bausteine des Inhaltsmodells, Werkstatt-Format `workshop/`),
+`src/ui/content` (Darstellungen: Formeln, Zeichnungen, Lücken), `src/ui/workshop`, `src/ui/review`, `src/ui/inputlab`, Tastenfelder (`NumberPad`, `TermPad`, `FloatingPad`), `server/workshop*.ts`,
+`reviews`, `textfix`, `fehler*`. Was je App anders ist (Katalog `blocks/`, `types.ts`, `index.ts`, `ContentView`, Knoten-Registrierung, Server-Hubs) bleibt in der App und wird über `@app/...` erreicht.
+Tests, die die Hubs der App brauchen, liegen in `server/tests/mit-app/` und laufen mit `npm run test:luecken` in Merici und Angelektron.
+Generatoren (`scripts/gen-common-words.ts`, `gen-builtin-templates.ts`) schreiben in dieses Paket.
+
+## Player (Schritt 2B)
+
+Die Apps importieren alles aus `@schule/luecken/src/ui/Player` (Sammelexport).
+
+| Ordner | Inhalt |
+| --- | --- |
+| `src/ui/PracticeRound.tsx`, `LueckenExerciseView.tsx` | eine Runde: der Rahmen des Kerns (Kopf, Punkte, Weiter, Pause, Dialoge) mit der Lücken-Ansicht der Aufgabe |
+| `src/ui/RoundEnd.tsx`, `PracticeSession.tsx`, `round.ts` | Rundenende, Sitzung eines Kindes (Stufe, Speichern, Pause), Typen (`RoundSource`, `RoundRecord`, `PlayerSnapshot` v1 …) |
+| `src/parts/` | `StepList`, `StepHelp`, `AttemptCards`, `PadArea` (Tastenfelder im Bereich unten, `<aside class="player-dock">` gehört dem Rahmen) |
+| `src/hooks/` | `useRound` (setzt zusammen) · `useRoundState` · `useNumberKeys` · `useTermKeys` · `useGapFocus` · `useStepRunner` · `useStepScroll` · `useHardwareKeys` |
+| `src/logic/` | reine Funktionen: `padPlan`, `cardDetail`, `inputEmpty`, `tafel` (digitHole, leadingEmpty, reorderGuard), `stepRun`/`stepReducer`, `evaluateStep`, `collectMistakes`, `rows`, `chain` … mit Tests (`npm run test:logic` in der App) |
+| `src/registry.ts` | `registerLuecken({ nodes, pads, headerBadges, variants })` |
+
+Teile und Hooks bekommen den Stand als Tasche (`Round = ReturnType<typeof useRound>`).
+Reihenfolge der Hooks und Effekte ist unverändert und wichtig (React-Reihenfolge, `useGapFocus` vor `useStepRunner` vor `useStepScroll` vor `useHardwareKeys`).
+
+## Fach anmelden: `apps/<app>/src/ui/luecken.app.tsx`
+
+Der Player lädt diese Datei selbst (Weiche). Sie ruft `registerLuecken` (und `registerKit` für die Bausteine des Kerns) einmal auf:
+
+```ts
+registerLuecken({
+  pads: { NumberPad, NumberCardPad, TermPad, IntervalPad, FloatingPad, PadLayoutButton }, // Tastenfelder (Pflicht für PadArea)
+  headerBadges: [ToolHeaderBadge],                 // kleine Marken im Kopfband neben der Stufe
+  variants: { Question, Switch, useMethods },      // Rechenweg-Wahl (nur Mathe); useMethods = Hook mit Wahl, „noch nie gefragt“, Rechenarten
+  fitSkip: [".konten"],                            // Zeichnungen, die autoFit nicht verkleinert (CSS-Auswahl; Physik)
+  nodes: {
+    inputEmpty, pointish, emptyHint, hitPrefix,    // Eingabearten, die nur ein Fach kennt (Physik: Energiekonten, Kästchen; „Deine Säulen“)
+    chain: { letters, isEval, keys },              // Umformungs-/Termwert-Kette (Mathe)
+  },
+});
+```
+
+Fachwissen steht nur hier und in den Dateien der Apps, nicht im Paket: Mathe = `variants`, `chain`; Physik = `fitSkip`, `nodes.inputEmpty/pointish/emptyHint/hitPrefix`
+(Angelektron). Die Darstellungen eigener Inhaltsknoten (Physik: `flow`, `konten`, `kaestchen`, `bewegung`) liegen in `apps/<app>/src/ui/content/nodeViews.app.tsx`
+(Weiche neben `ContentView.tsx`, weil `ContentView` auch außerhalb des Players läuft, z. B. im Skript `svg-export`). `src/ui/autoFit.ts` und `src/ui/worked.tsx` (Lösungsweg)
+sind seit Schritt 2D im Paket.
+
+Alles Optionale fehlt = der Player verhält sich wie ohne diese Sache.
+
+## Kern-Rahmen (Schritte 2C, 2D)
+
+Der Rahmen des Kerns (`packages/kern/src/ui/player`) spielt Runden und zeigt Rückschau, Vorschau, Werkstatt-Vorschau und ReviewScreen.
+**Der frühere Lücken-Player (`LueckenView`, Schalter `kern.player` / `?kernplayer`) wurde am 2026-11-01 entfernt.** Es gibt keinen Rückfall mehr.
+Die Apps rufen `PracticeRound` aus `ui/Player` auf (`src/ui/PracticeRound.tsx`).
+
+| Datei | Inhalt |
+| --- | --- |
+| `src/ui/PracticeRound.tsx` | Rahmen mit den Eigenschaften der Apps; `kernSource` (Altform → Kern-Aufgaben), `taskLogOf` (Protokoll des Rahmens → Altform), Umwandlung des Pausen-Stands |
+| `src/ui/LueckenExerciseView.tsx` | Ansicht der Übungsart „luecken“: im Spielen eingebettet (`host`), sonst lesend (`ReadOnlyLuecken`) |
+| `src/hooks/embed.ts`, `useEmbedBridge.tsx` | Anbindung an den Rahmen: `useRoundState` bekommt `embed` (Aufgabe, gesicherter Stand, Rahmen); Dock (`host.setDock`), Zustand (`onViewState`), Entwurf, „Aufgabe melden“ |
+| `src/ui/snapshotCompat.ts` | Pausen-Stand v1 → v2 (`toV2`, `upgradeSnapshot`), `LueckenViewState` (`view.state`) |
+| `src/ui/TaskBody.tsx`, `ReadOnlyLuecken.tsx` | Rückschau/Vorschau über `ExerciseBody` (RunLog, TaskPreview, Werkstatt-Vorschau, ReviewScreen, DevGallery, TaskSnippet, assign/Preview, TextFixes) |
+| `src/frameSlots.tsx` | Anschlüsse des Rahmens an die App (Texte, Stufenwahl, „Aufgabe melden“) und Anmeldung der Ansicht |
+| `src/framePlay.harness.tsx` | gespielte Runden im Rahmen in jsdom (`npm run test:frames` in der App): Ergebnis je Spielweise (richtig, erst falsch, zweimal falsch, ähnliche Aufgabe), Protokoll und Rundenergebnis, Pausen-Stände v2, Fortsetzen aus v2 und aus einem v1-Stand (`src/testkit/snapshotV1.ts`), Rückschau/Vorschau |
+
+Pausen-Stand v2 (`PlayerSnapshot` im Kern): wie Nutrottos v2, dazu `current.twin`, `marks.twins`, `record.twins/fixedSteps` und `view: { state, pos: { step, tries } }`.
+`view.state` = `LueckenViewState` `{ stepIdx, runs, hintLevel, steps?, example?, verfahren? }` (`steps` nur solange die Aufgabe offen ist, danach in `result.log.steps`).
+Geschrieben wird nur v2. Alte v1-Stände (so schrieb sie der frühere Player) werden weiter gelesen und setzen den Rahmen beim Fortsetzen fort (Client `upgradeSnapshot`, Server `pausePosOf` für v1 und v2; die Golden-Fixtures des Servers bleiben). Gespeicherte Protokolle (TaskLog) bleiben in der Altform.

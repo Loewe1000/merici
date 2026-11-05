@@ -1,0 +1,120 @@
+/* Lampen-Labor (Farbkodierung): drei Scheinwerfer und die Lichtkreise. Die Lichtfarben sind Inhalt und gelten in hellem und
+   dunklem Schema gleich (schwarzer Grund, reine Lichtfarben, Bildschirmmischung). Der Zustand zeigt sich nie allein durch
+   Farbe: Jeder Schalter trägt den Namen der Lampe und das Wort an oder aus, die Mischung trägt ihren Namen als Text. */
+.kd-lampen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+}
+.kd-lampen__buehne {
+  position: relative;
+  width: min(100%, 460px);
+  max-width: 100%;
+  aspect-ratio: 6 / 5;
+  background: #000;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--line-strong);
+  isolation: isolate;
+  overflow: hidden;
+}
+.kd-lampen__kreis {
+  position: absolute;
+  width: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 2px dashed #7a8294;
+  mix-blend-mode: screen;
+}
+.kd-lampen__kreis[data-kanal="rot"] {
+  left: 6%;
+  top: 2%;
+  --kreis: #ff0000;
+}
+.kd-lampen__kreis[data-kanal="gruen"] {
+  left: 44%;
+  top: 2%;
+  --kreis: #00ff00;
+}
+.kd-lampen__kreis[data-kanal="blau"] {
+  left: 25%;
+  top: 38%;
+  --kreis: #0000ff;
+}
+.kd-lampen__kreis[data-an="ja"] {
+  background: var(--kreis);
+  border-style: solid;
+  border-color: var(--kreis);
+}
+.kd-lampen__name {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--ink);
+  text-align: center;
+}
+.kd-lampen__schalter {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+}
+.kd-lampen__knopf {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.kd-lampen__knopf:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.kd-lampen__knopf:disabled {
+  cursor: default;
+}
+.kd-lampen__knopf[data-an="ja"] {
+  border-color: var(--ink);
+  font-weight: var(--fw-bold);
+}
+.kd-lampen__punkt {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 3px solid var(--kd-rot);
+  background: transparent;
+}
+.kd-lampen__knopf[data-kanal="gruen"] .kd-lampen__punkt {
+  border-color: var(--kd-gruen);
+}
+.kd-lampen__knopf[data-kanal="blau"] .kd-lampen__punkt {
+  border-color: var(--kd-blau);
+}
+.kd-lampen__knopf[data-an="ja"] .kd-lampen__punkt {
+  background: var(--kd-rot);
+}
+.kd-lampen__knopf[data-an="ja"][data-kanal="gruen"] .kd-lampen__punkt {
+  background: var(--kd-gruen);
+}
+.kd-lampen__knopf[data-an="ja"][data-kanal="blau"] .kd-lampen__punkt {
+  background: var(--kd-blau);
+}
+.kd-lampen__kanal {
+  font-size: var(--fs-lg, 1.1rem);
+}
+.kd-lampen__zustand {
+  font-size: var(--fs-sm);
+}
+

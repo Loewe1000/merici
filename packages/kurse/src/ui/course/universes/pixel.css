@@ -1,0 +1,179 @@
+/* Malroboter: Leinwand mit Zielbild-Vorschau. */
+.pixel-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+.pixel-head {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.pixel-goal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.pixel-goal figcaption {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: #27509b;
+}
+.pixel-preview {
+  display: block;
+  height: 64px;
+  max-width: 140px;
+  border-radius: 6px;
+  border: 1px solid #96b3df;
+  background: #fff;
+}
+.pixel-legend {
+  font-size: 0.82rem;
+  color: var(--muted, #5a6579);
+  min-width: 0;
+}
+.pixel-legend p {
+  margin: 0;
+}
+.pixel-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pixel-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.pixel-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(39, 80, 155, 0.35);
+}
+.pixel-canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 14px;
+  background: #f1f3f7;
+}
+.pixel-grid {
+  stroke: #cdd4e2;
+  stroke-width: 1;
+}
+.pixel-axis {
+  font-size: var(--fs-xs);
+  fill: #7a859b;
+  font-weight: 600;
+}
+.pixel-number {
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.pixel-aim {
+  fill: none;
+  stroke: #27509b;
+  stroke-width: 2.4;
+  stroke-dasharray: 5 3;
+}
+@media (max-width: 520px) {
+  .pixel-preview {
+    height: 52px;
+  }
+}
+
+/* 3D-Ansicht: Kopfzeile mit Zielbild, darunter der Canvas. */
+.pixel3d-view {
+  flex: 1;
+}
+.pixel3d-canvas {
+  flex: 1;
+  min-height: 160px;
+  min-width: 0;
+}
+.pixel3d-canvas canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Nutrotto/Nutrina am Rand der 2D-Leinwand: dezente Reaktionen; bei reduzierter Bewegung nur gehaltene Haltung */
+.pixel-figur .pixel-figur-head {
+  transform-box: view-box;
+  transform-origin: 46px 80px;
+}
+.pixel-figur-nicken .pixel-figur-head {
+  animation: pixel-figur-nick 0.9s ease-in-out 1;
+}
+.pixel-figur-schief .pixel-figur-head {
+  animation: pixel-figur-tilt 1.1s ease-in-out 1;
+}
+.pixel-figur-applaus .pixel-figur-eyes {
+  display: none;
+}
+.pixel-figur-applaus .pixel-figur-head {
+  transform: translateY(-2px);
+}
+.pixel-figur-applaus .pixel-figur-arm-clap {
+  animation: pixel-figur-clap 0.29s ease-in-out infinite alternate;
+}
+@keyframes pixel-figur-nick {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(26deg) translateY(3px); }
+  45% { transform: rotate(0); }
+  70% { transform: rotate(18deg) translateY(2px); }
+}
+@keyframes pixel-figur-tilt {
+  0% { transform: rotate(0); }
+  25%, 70% { transform: rotate(-20deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes pixel-figur-clap {
+  from { transform: translateX(-2.5px); }
+  to { transform: translateX(2.5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-figur-nicken .pixel-figur-head {
+    animation: none;
+    transform: rotate(18deg) translateY(2px);
+  }
+  .pixel-figur-schief .pixel-figur-head {
+    animation: none;
+    transform: rotate(-20deg);
+  }
+  .pixel-figur-applaus .pixel-figur-arm-clap {
+    animation: none;
+  }
+}
+.pixel-figur-schief .pixel-figur-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(0.55);
+}
+.pixel-figur-nicken .pixel-figur-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pixel-figur-nick-eyes 0.9s ease-in-out 1;
+}
+@keyframes pixel-figur-nick-eyes {
+  0%, 45%, 100% { transform: scaleY(1); }
+  15%, 20%, 65%, 70% { transform: scaleY(0.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-figur-nicken .pixel-figur-eyes {
+    animation: none;
+    transform: scaleY(0.2);
+  }
+}

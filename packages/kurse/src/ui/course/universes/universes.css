@@ -1,0 +1,63 @@
+/* Shared frame for all non-garden worlds; it covers the visible stage area. */
+.universe-frame {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  /* Top padding follows the status bar (set in UniverseView); the feedback
+     bar may overlay the bottom like in the garden. */
+  padding: 58px 10px 10px;
+  min-width: 0;
+  min-height: 0;
+}
+.universe-frame > * {
+  flex: 1;
+  min-height: 0;
+}
+.universe-canvas,
+.universe-canvas canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.universe-canvas canvas {
+  border-radius: 14px;
+  outline: none;
+}
+.universe-missing {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.lager-fallback {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+}
+.lager-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 54px;
+  min-height: 160px;
+  border-bottom: 4px solid #c9ced8;
+}
+.lager-slot.is-arm {
+  background: linear-gradient(#96b3df33, transparent);
+}
+.lager-held {
+  margin-bottom: auto;
+  font-weight: 700;
+  color: var(--accent);
+}
+.lager-crate {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  border-radius: 4px;
+  color: #fffaf0;
+  font-weight: 700;
+}

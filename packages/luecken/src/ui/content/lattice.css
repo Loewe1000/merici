@@ -1,0 +1,46 @@
+/* ---------- Gittermethode (Knoten "lattice", lattice.tsx) ---------- */
+/* Maße kommen aus lattice.tsx: --lat-s = Kästchen (≥ 58 px), --lat-t = Dreiecksfeld (≥ 32 px). */
+
+.ct-lattice-wrap { display: block; }
+.ct-lattice {
+  position: relative; margin: 0 auto; flex: none;
+  background: var(--surface); border-radius: 8px; font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.lat-lines { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: visible; }
+.lat-rule { stroke: var(--ink); stroke-width: 1.5; stroke-linecap: square; }
+.lat-diag { stroke: var(--draw-aux); stroke-width: 1.25; stroke-linecap: round; }
+
+.lat-grid { position: relative; z-index: 1; display: grid; box-sizing: border-box; width: 100%; height: 100%; }
+.lat-corner { display: block; }
+
+/* Faktoren: a oben, b rechts (Ecke oben rechts leer) */
+.lat-factor { display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; line-height: 1; }
+
+/* Kästchen: Zehner im Dreieck oben links, Einer unten rechts (Diagonale zeichnet das SVG) */
+.lat-box { position: relative; }
+.lat-field { display: flex; align-items: center; justify-content: center; font-weight: 650; line-height: 1; }
+.lat-tri { position: absolute; width: var(--lat-t); height: var(--lat-t); font-size: calc(var(--lat-t) * .66); }
+.lat-tens { left: 2px; top: 2px; }
+.lat-ones { right: 2px; bottom: 2px; }
+
+/* Ergebnisziffern links und unten am Ende der Diagonalen */
+.lat-res { display: flex; align-items: center; justify-content: center; }
+.lat-digit { width: 36px; height: 36px; font-size: 22px; }
+
+/* Überträge: klein im Streifen zwischen Gitter und Ergebnis, im Band ihrer Diagonale */
+.lat-carry { position: relative; }
+.lat-small { position: absolute; left: 2px; width: 30px; height: 30px; font-size: 17px; color: var(--muted); }
+.lat-carry.lat-bottom .lat-small { top: 2px; }
+.lat-carry.lat-left .lat-small { top: 50%; transform: translateY(-50%); }
+
+/* Lücken: ganzes Feld als Trefferfläche, Ziffer so groß wie gedruckt */
+.lat-field.has-gap .gap-wrap { display: flex; width: 100%; height: 100%; }
+.lat-field .gap-number.v-cell { font-size: inherit; border-width: 2px; border-radius: 6px; }
+.lat-small .gap-number.v-cell { border-width: 1.5px; border-radius: 5px; }
+
+/* ✗/✓ an den Ergebnisziffern nach außen (links: obere linke Ecke, unten: untere rechte Ecke) – nicht über die Überträge */
+.lat-res.lat-left .gap-flag { right: auto; left: -6px; }
+.lat-res.lat-bottom .gap-flag { top: auto; bottom: -6px; }
+
+/* Trefferfläche: unsichtbar etwas größer als das Kästchen (Handy: mindestens etwa 38 px zum Antippen) */
+.lat-small .gap-number.v-cell::after, .lat-tri .gap-number.v-cell::after { content: ""; position: absolute; inset: -4px; }

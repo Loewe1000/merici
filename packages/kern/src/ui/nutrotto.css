@@ -1,0 +1,45 @@
+/* Nutrotto (Nutrotto.tsx): Farben als Tokens, ruhige Bewegung, still bei prefers-reduced-motion */
+.nutrotto {
+  --nt-fur: #8b6a4e;
+  --nt-dark: #6b4f3a;
+  --nt-belly: #d6bb9c;
+  --nt-muzzle: #e4cdb3;
+  --nt-eye: #2b1f17;
+  --nt-teeth: #fffdf8;
+  --nt-tooth-line: #b89a80;
+  --nt-cheek: #e8907a;
+  flex: none;
+  overflow: visible;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .nutrotto { --nt-fur: #9c7a5c; --nt-dark: #7a5c45; --nt-belly: #d9c0a2; --nt-muzzle: #e6d1b8; }
+}
+:root[data-theme="dark"] .nutrotto { --nt-fur: #9c7a5c; --nt-dark: #7a5c45; --nt-belly: #d9c0a2; --nt-muzzle: #e6d1b8; }
+
+.nutrotto .nt-body, .nutrotto .nt-tail, .nutrotto .nt-eyes, .nutrotto .nt-paw, .nutrotto .nt-whiskers, .nutrotto .nt-head { transform-box: fill-box; }
+.nutrotto .nt-body { transform-origin: 50% 100%; animation: nt-breathe 3.8s ease-in-out infinite; }
+.nutrotto .nt-tail { transform-origin: 0% 100%; animation: nt-tail 3.2s ease-in-out infinite; }
+.nutrotto .nt-eyes { transform-origin: 50% 50%; animation: nt-blink 5.5s infinite; }
+.nutrotto .nt-whiskers { transform-origin: 50% 50%; animation: nt-whisk 4.4s ease-in-out infinite; }
+.nutrotto.nt-happy .nt-head { transform-origin: 50% 90%; animation: nt-nod 2.6s ease-in-out 2; }
+.nutrotto.nt-wave .nt-paw { transform-origin: 0% 100%; animation: nt-wave 0.9s ease-in-out 4; }
+
+@keyframes nt-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
+@keyframes nt-tail { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes nt-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes nt-whisk { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(2deg); } 90% { transform: rotate(-1deg); } }
+@keyframes nt-nod { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-4deg); } 60% { transform: rotate(3deg); } }
+@keyframes nt-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(16deg); } }
+
+.nutrotto.nt-still *, .nutrotto.nt-still { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .nutrotto, .nutrotto * { animation: none !important; } }
+
+.nt-says { display: flex; align-items: flex-end; gap: 10px; }
+.nt-bubble {
+  position: relative; margin: 0 0 18px; padding: 10px 14px; border-radius: 14px; background: var(--surface, var(--card, #fff)); color: var(--ink, inherit);
+  border: 1px solid var(--line); font-weight: 600; line-height: 1.35; max-width: 32ch; text-wrap: pretty;
+}
+.nt-bubble::before {
+  content: ""; position: absolute; left: -7px; bottom: 12px; width: 12px; height: 12px; background: inherit;
+  border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg);
+}

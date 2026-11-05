@@ -1,0 +1,49 @@
+// Aktivitäten-Registry (Server): weitere Arten zu üben (heute: die Programmierkurse von Nutrotto) hängen sich hier ein,
+// statt dass Kern-Dateien sie kennen. Dieses Modul hält nur die Liste; die Abfragen für die Kern-Dateien stehen in
+// activities.ts. Merici und Angelektron melden nichts an, für sie liefern alle Abfragen "nichts".
+// Siehe docs/AKTIVITAETEN.md.
+import type { Hono } from "hono";
+
+/** Rahmen einer Abfrage (Klasse oder alle Klassen einer Lehrkraft), siehe dashboard.ts `Scope` */
+export interface ActivityScope { sql: string; params: string[] }
+
+/** Zeile in „Zuletzt geübt“ der Lehrkraft-Startseite (Form wie DashboardActivity der App, plus Felder der Aktivität) */
+export type ActivityRecentRow = { at: string; kind: string } & Record<string, unknown>;
+
+/** Kind und Zeitpunkt einer Abgabe */
+export interface ActivityTouch { userId: string; at: string }
+
+/** Zeile für die Live-Ansicht „übt gerade“ / „online“ */
+export interface ActivityLiveRow { userId: string; at: string; title: string }
+
+export interface Activity {
+  id: string;
+  /** Routen unter einem Pfad (z. B. "/api/course"); werden vor den Kern-Routen eingehängt, in der Reihenfolge der Anmeldung */
+  routes?: (deps: { db: unknown; config: unknown; secret: unknown }) => { path: string; app: Hono<any> }[];
+  /** Abgaben für „Zuletzt geübt“ (seit `since`, neueste zuerst) */
+  recent?: (db: unknown, scope: ActivityScope, since: string, limit: number) => ActivityRecentRow[];
+  /** SELECT user_id FROM … WHERE <Zeitspalte> >= ? (genau ein Platzhalter): Kinder, die damit als „aktiv“ zählen */
+  activeUsersSql?: string;
+  /** Abgaben und gelöste Einheiten im Rahmen seit `since` (Wochenansicht: Kinder je Tag, gelöste Einheiten je Tag) */
+  days?: (db: unknown, scope: ActivityScope, since: string) => { touches: ActivityTouch[]; solved: { at: string }[] };
+  /** zusätzliche Felder der Lehrkraft-Startseite (`scope: "teacher"`) bzw. der Klassenseite (`"class"`), z. B. hängende Kinder */
+  dashboardExtra?: (db: unknown, scope: ActivityScope, now: Date, level: "teacher" | "class") => Record<string, unknown>;
+  /** Live-Ansicht: arbeitet gerade (Entwurf frisch gesichert) bzw. eben abgegeben (online); neueste zuerst */
+  live?: {
+    working?: (db: unknown, scope: ActivityScope, since: string) => ActivityLiveRow[];
+    online?: (db: unknown, scope: ActivityScope, since: string) => ActivityLiveRow[];
+  };
+  /** Schulüberblick: zeitpunkte gelöster Einheiten von Schüler:innen seit `since` (ISO), nur aktuelle Fassungen */
+  solvedSince?: (db: unknown, since: string) => string[];
+  /** Lob-Anlass für ein Kind (oder null); `done` = schon gelobte IDs der letzten 14 Tage */
+  praise?: (db: unknown, studentId: string, now: Date, done?: ReadonlySet<string>) => unknown | null;
+}
+
+const registry: Activity[] = [];
+
+export function registerActivity(activity: Activity): void {
+  const at = registry.findIndex((a) => a.id === activity.id);
+  if (at >= 0) registry[at] = activity; else registry.push(activity);
+}
+
+export const activities = (): readonly Activity[] => registry;
