@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { AppConfig, Role, User } from "@app/src/shared/api-types";
 import { api, apiRequest, errorMessage, ISERV_LOGIN_URL } from "@app/src/api";
 import { ErrorBox, Loading, Logo } from "./common";
+import { MericiZeile } from "./MericiMark";
 import { profil } from "../shared/profil";
 import { AnmeldeKnoepfe } from "./AnmeldeKnoepfe";
 import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingLoginCode } from "./loginCodeFragment";
@@ -114,6 +115,7 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
         )}
         {error && <ErrorBox message={error} />}
         {import.meta.env.DEV && <a className="dev-link" href="#/dev">Entwickler-Vorschau der Eingaben</a>}
+        <MericiZeile />
       </div>
     </main>
   );

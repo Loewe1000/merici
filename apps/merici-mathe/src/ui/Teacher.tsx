@@ -5,10 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import {
   Award, CalendarDays, Check, Eye, Hammer, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers,
   ListChecks, ListOrdered, LogOut, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
-  TriangleAlert, Upload, Users, LayoutGrid, Download, ClipboardList, Trophy, Mail, BookOpen, KeyRound } from "lucide-react";
+  TriangleAlert, Upload, Users, Download, ClipboardList, Trophy, Mail, BookOpen, KeyRound } from "lucide-react";
 import { MailSettingsDialog } from "@schule/kern/src/ui/MailSettings";
 import { LoginCodesDialog } from "@schule/kern/src/ui/LoginCodes";
 import { START_URL } from "@schule/kern/src/shared/start";
+import { MericiMark } from "@schule/kern/src/ui/MericiMark";
 import { exportUrls } from "@schule/kern/src/ui/lernstand/api";
 import { LEVEL_LABELS, locateBlock } from "../content";
 import { hasLevels } from "./LevelChoice";
@@ -190,7 +191,7 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
               )}
               <MenuItem icon={<Mail size={18} />} label="E-Mail-Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
               <hr className="menu-sep" />
-              <MenuItem icon={<LayoutGrid size={18} />} label="Fach wechseln" href={START_URL} onClick={close} />
+              <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={START_URL} onClick={close} />
               <MenuItem icon={<LogOut size={18} />} label="Abmelden" onClick={() => { close(); onLogout(); }} />
               <BuildStamp />
             </>
