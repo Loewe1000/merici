@@ -1,0 +1,26 @@
+# Demo-Instanz von Merici Mathe (eigene Daten, Zugang nur mit Einladungscodes), z. B. auf einer Synology.
+# Liegt auf dem Server unter REMOTE_DIR/app/apps/merici-mathe/; REMOTE_DIR/.env und REMOTE_DIR/data/ bleiben bei jedem Deploy.
+# Aufruf aus REMOTE_DIR/app (macht scripts/deploy-demo.sh):
+#   docker compose -p merici-demo -f apps/merici-mathe/docker-compose.demo.yml --env-file ../.env up -d --build
+# In ../.env mindestens: PUBLIC_URL, SESSION_SECRET, EINLADUNGEN=true, DEMO_MODE=false (siehe scripts/deploy-demo.sh).
+services:
+  merici-demo:
+    build:
+      context: ../..
+      dockerfile: apps/merici-mathe/Dockerfile
+      args:
+        VITE_START_URL: ${START_URL:-/}
+    image: merici-demo:latest
+    container_name: merici-demo
+    restart: unless-stopped
+    # Als Besitzer des data/-Ordners laufen (Synology: admin = 1024, users = 100; in ../.env setzen)
+    user: "${DEMO_UID:-1000}:${DEMO_GID:-1000}"
+    env_file: ../../../.env
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /data/merici-demo.sqlite
+    volumes:
+      - ../../../data:/data
+    ports:
+      # nur lokal erreichbar, nach außen über den Reverse-Proxy mit HTTPS
+      - "127.0.0.1:${DEMO_PORT:-8790}:8787"
