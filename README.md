@@ -1,4 +1,31 @@
-# Merici: Lernplattform zum Üben im eigenen Tempo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/merici-logo-hell.svg">
+    <img src="branding/merici-logo.svg" alt="Merici" width="380">
+  </picture>
+</p>
+
+<p align="center"><strong>Lernplattform zum Üben im eigenen Tempo</strong><br>
+Aufgaben in drei Stufen, Rückmeldung zum gemachten Fehler, Lernstand ohne Ranglisten. Selbst betreibbar, Open Source.</p>
+
+<p align="center">
+  <a href="https://github.com/Loewe1000/merici/actions/workflows/check.yml"><img alt="Prüfung" src="https://github.com/Loewe1000/merici/actions/workflows/check.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/Code-MIT-3da88b"></a>
+  <a href="LICENSE-CONTENT.md"><img alt="Inhalte: CC BY-SA 4.0" src="https://img.shields.io/badge/Inhalte-CC_BY--SA_4.0-e8762e"></a>
+  <img alt="Status: Work in Progress" src="https://img.shields.io/badge/Status-Work_in_Progress-27509b">
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center" width="200"><a href="apps/merici-mathe/README.md"><img src="apps/merici-mathe/public/icon.svg" width="56" alt=""><br><strong>Merici Mathe</strong></a><br>Klasse 5 bis 13</td>
+    <td align="center" width="200"><a href="apps/merici-physik/README.md"><img src="apps/merici-physik/public/icon.svg" width="56" alt=""><br><strong>Merici Physik</strong></a><br>mit Simulationen</td>
+    <td align="center" width="200"><a href="apps/merici-informatik/README.md"><img src="apps/merici-informatik/public/icon.svg" width="56" alt=""><br><strong>Merici Informatik</strong></a><br>Kodieren und Programmieren mit Nutrotto</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/uebung-fehlerkarte.webp" width="820" alt="Mathe-Übung mit Fehlerkarte: Auf die falsche Eingabe folgt eine Erklärung, die zum gemachten Fehler passt">
+</p>
 
 **English:** Merici is an open-source learning platform for practising at your own pace. Pupils work on generated exercises in
 three levels and get immediate, targeted feedback on typical mistakes. Teachers see the learning status of a class without
@@ -14,6 +41,13 @@ miteinander verglichen werden.
 
 **Status: Work in Progress.** Vieles funktioniert und wird im Unterricht erprobt, vieles ist noch im Aufbau. Inhalte und
 Programmierschnittstellen ändern sich noch.
+
+## Warum „Merici“?
+
+Der Name erinnert an Angela Merici (1474 bis 1540). Sie setzte sich in Brescia für Menschen in Not ein und gründete 1535 die
+Gemeinschaft der Ursulinen, die sich besonders der Bildung von Mädchen widmete. Damals war das alles andere als
+selbstverständlich. Ihr Gedanke, jedem Menschen zuzutrauen, mit guter Begleitung selbst weiterzukommen, passt zu dieser
+Plattform: üben im eigenen Tempo, mit Hilfe genau dort, wo man gerade hängt.
 
 ## Ziele
 
@@ -60,7 +94,8 @@ Kapiteln, Abschnitten und Blöcken und ersetzt kein Schulbuch und keinen Lehrpla
 - **Lob:** Lehrkräfte können Kindern gezielt Rückmeldungen und Lob schicken.
 - **Anmeldung über die Schule:** Single Sign-on über OpenID Connect (IServ, Microsoft, Google, Keycloak, Moodle), in der
   Verwaltung einzurichten und zu testen; Klassen kommen aus den Gruppen ([Anleitung](packages/kern/docs/ANMELDUNG.md)).
-  In der Entwicklung ohne Anbieter läuft die App im Demo-Modus.
+  Dazu ein lokaler Admin-Zugang für die Einrichtung und als Notfallzugang, und Anmeldecodes für Kinder als QR-Karten zum
+  Ausdrucken. In der Entwicklung ohne Anbieter läuft die App im Demo-Modus.
 - **Demo-Modus:** Start mit Beispielklasse und Anmeldung als Schüler:in oder Lehrkraft, ohne Einrichtung.
 - **Aufgaben-Werkstatt:** Lehrkräfte schreiben eigene Übungen als Vorlage, testen und geben sie frei.
 - **MCP-Zugang (optional):** Zugriff auf Lernstände und Verteilen für KI-Werkzeuge, nur für freigeschaltete Lehrkräfte.
@@ -69,31 +104,48 @@ Kapiteln, Abschnitten und Blöcken und ersetzt kein Schulbuch und keinen Lehrpla
 
 Alle Bilder zeigen Beispieldaten mit ausgedachten Namen.
 
-![Mathe-Übung mit Fehlerkarte: Auf die falsche Eingabe folgt eine Erklärung, die zum gemachten Fehler passt](docs/screenshots/uebung-fehlerkarte.webp)
-*Gezielte Rückmeldung: Die Fehlerkarte nennt den typischen Fehler und gibt einen Hinweis, wie es weitergeht.*
+### Für Kinder
 
-![Startseite eines Kindes mit Team-Challenge, Klasse gegen Klasse und „Dein nächster Schritt“](docs/screenshots/kind-startseite.webp)
-*Startseite eines Kindes: Team-Challenge, Klasse gegen Klasse und der nächste Schritt mit Stufenwahl.*
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/kind-startseite.webp" alt="Startseite eines Kindes mit Team-Challenge, Klasse gegen Klasse und „Dein nächster Schritt“"><br><sub>Startseite mit „Dein nächster Schritt“, Team-Challenge und Klasse gegen Klasse</sub></td>
+    <td width="50%" valign="top"><img src="docs/screenshots/ipad-haeufigkeitstabelle.webp" alt="Hausaufgabe auf dem iPad: Strichliste in eine Häufigkeitstabelle übertragen, mit Zifferntastatur"><br><sub>Auf dem iPad: Eingaben direkt in der Tabelle, eigene Zifferntastatur</sub></td>
+  </tr>
+</table>
 
-![Lernstand-Raster einer Klasse mit vier Ständen je Kind und Übung](docs/screenshots/lernstand-raster.webp)
-*Lernstand-Raster der Lehrkraft: je Kind und Übung sicher, auf dem Weg, noch schwierig oder noch nicht geübt.*
+### Für Lehrkräfte
 
-![Dialog „Übungen verteilen“ mit Termin, Klasse und Vorschau für die Kinder](docs/screenshots/aufgaben-verteilen.webp)
-*Aufgaben verteilen: Termin, Empfänger und eine Vorschau, wie es die Kinder sehen.*
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/klasse-uebersicht.webp" alt="Klassenübersicht mit „Jetzt wichtig“, Wochenverlauf und „Gerade aktiv“"><br><sub>Klassenübersicht: „Jetzt wichtig“ sagt, was zu tun ist</sub></td>
+    <td width="50%" valign="top"><img src="docs/screenshots/lernstand-raster.webp" alt="Lernstand-Raster einer Klasse mit vier Ständen je Kind und Übung"><br><sub>Lernstand je Kind und Übung in vier Ständen, ohne Rangliste</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/aufgaben-verteilen.webp" alt="Dialog „Übungen verteilen“ mit Termin, Klasse und Vorschau für die Kinder"><br><sub>Übungen als Hausaufgabe oder zum freien Üben verteilen</sub></td>
+    <td width="50%" valign="top"><img src="docs/screenshots/klasse-uebersicht-dunkel.webp" alt="Klassenübersicht im dunklen Modus"><br><sub>Auch im dunklen Modus</sub></td>
+  </tr>
+</table>
 
-![Physik-Simulation zum Doppelspalt und Gitter mit Aufgabe und Messwerten](docs/screenshots/physik-simulation.webp)
-*Physik: Simulation mit Aufgabe, Messwerten und Zeigerkette (Doppelspalt und Gitter).*
+### Physik und Informatik
 
-![Informatik-Level mit Nutrotto im Garten, Blockeditor und Aufgabentext](docs/screenshots/informatik-level.webp)
-*Informatik: Level in Nutrottos Garten mit Blöcken, Python und JavaScript.*
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/physik-simulation.webp" alt="Physik-Simulation zum Doppelspalt und Gitter mit Aufgabe und Messwerten"><br><sub>Physik: interaktive Simulationen mit Messwerten</sub></td>
+    <td width="50%" valign="top"><img src="docs/screenshots/physik-energiekette.webp" alt="Physik-Übung: Energiekette aus Karten legen"><br><sub>Physik: Energieketten legen</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/screenshots/informatik-level.webp" alt="Informatik-Level mit Nutrotto im Garten, Blockeditor und Aufgabentext"><br><sub>Informatik: Nutrotto mit Blöcken programmieren</sub></td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 ## Schnellstart (lokal)
 
-Voraussetzung: Node.js 22.12 oder neuer.
+Voraussetzung: Node.js 22.15 oder neuer.
 
 ```sh
-git clone <adresse-dieses-repositorys> schulplattform
-cd schulplattform
+git clone https://github.com/Loewe1000/merici.git
+cd merici
 npm install
 npm run dev:mathe         # Mathe: Oberfläche http://localhost:5173, API-Server Port 8787
 ```
@@ -113,8 +165,10 @@ Prüfungen: `npm run check:mathe`, `npm run check:physik`, `npm run check:inform
 
 Jede App läuft als ein Docker-Container (Node-Server, der API und Oberfläche ausliefert; die Datenbank liegt im Volume `/data`).
 
-1. Konfiguration: `apps/<app>/.env.example` nach `.env` kopieren und anpassen (öffentliche Adresse, Schulname, IServ-Client,
-   Lehrkraft-Rollen). Die `.env` gehört nicht ins Repository. Im echten Betrieb `DEMO_MODE=false` setzen.
+1. Konfiguration: `apps/<app>/.env.example` nach `.env` kopieren und anpassen (öffentliche Adresse, Schulname, Lehrkraft-Rollen).
+   Die `.env` gehört nicht ins Repository. Die Anmeldung (IServ, Moodle, Microsoft, Google, Keycloak oder ein anderer
+   OpenID-Connect-Anbieter) richtest du nach dem ersten Start in der Verwaltung ein; den Link zur Einrichtung schreibt der Server
+   beim ersten Start ins Protokoll. Ohne Anbieter gibt es in Produktion keine Demo-Anmeldung, außer mit `DEMO_MODE=true`.
 2. Bauen und starten: aus dem Wurzelordner des Repositorys, zum Beispiel für Mathe
 
    ```sh
@@ -128,7 +182,7 @@ Jede App läuft als ein Docker-Container (Node-Server, der API und Oberfläche a
    `SKIP_CHECK=1`). Die Datei `deploy.local.env` wird nicht eingecheckt.
 4. Sicherung: die Datenbank ist eine SQLite-Datei, `server/backup.ts` sichert sie im laufenden Betrieb.
 
-Anleitungen: [Anmeldung und Datenschutz](packages/kern/docs/ANMELDUNG.md), [Deploy mit Docker](apps/merici-mathe/docs/DEPLOY-SYNOLOGY.md).
+Anleitungen: [Anmeldung und Datenschutz](packages/kern/docs/ANMELDUNG.md), [Betrieb mit Docker](apps/merici-mathe/docs/DEPLOY-SYNOLOGY.md), [E-Mail-Benachrichtigungen](packages/kern/docs/EMAIL.md).
 
 ## Erweiterbar auf weitere Fächer
 
