@@ -1,8 +1,7 @@
 /* Merici · Werbeseite. Reines JavaScript, keine Bibliotheken, nichts wird gespeichert oder gesendet. */
 
 // Ziel des Knopfs „Demo-Zugang anfragen“. Solange leer, zeigt der Knopf einen Hinweis im Abschnitt „Selbst ausprobieren“.
-// Beispiel später: "mailto:adresse@beispiel.de?subject=Merici%20Demo-Zugang"
-const DEMO_ANFRAGE_LINK = "";
+const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Zugang&body=Hallo%2C%0A%0Aich%20m%C3%B6chte%20Merici%20Mathe%20ausprobieren.%0A%0ASchule%20und%20F%C3%A4cher%3A%20%0A";
 
 (() => {
   "use strict";
