@@ -1,0 +1,70 @@
+/* Freimaurer-Code: Zeichen und Tafel. Linien und Punkte in der Tintenfarbe (hell und dunkel über die Tokens), Schrift der Tafel
+   mindestens so groß wie Fließtext. Aufbau: Freimaurer.tsx. */
+.kd-fm {
+  margin: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.kd-fm__folge {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 6px;
+  max-width: 100%;
+}
+.kd-fm__glyphe {
+  display: block;
+  flex: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.kd-fm[data-klein] .kd-fm__folge { gap: 6px 4px; }
+.kd-fm__luecke { display: block; width: 22px; height: 1px; }
+.kd-fm[data-klein] .kd-fm__luecke { width: 14px; }
+.kd-fm__linie,
+.kd-fmt__linie {
+  stroke: var(--ink);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kd-fm__punkt { fill: var(--ink); }
+.kd-fm__unter { color: var(--muted); font-size: var(--fs-sm); }
+
+.kd-fmt { margin: 0; max-width: 100%; }
+.kd-fmt__reihe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 16px;
+}
+.kd-fmt__gruppe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 130px;
+  min-width: 100px;
+  max-width: 150px;
+}
+.kd-fmt__bild {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm, 8px);
+}
+.kd-fmt__linie { stroke-width: 2.6; }
+.kd-fmt__buchstabe {
+  fill: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+  font-family: inherit;
+}
+.kd-fmt__name { color: var(--muted); font-size: var(--fs-sm); }

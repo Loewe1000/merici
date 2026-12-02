@@ -1,0 +1,13 @@
+/* Verwaltung der Rückmeldungen (Merici Informatik): geöffnete Tipps und Vergleich Damals und heute bei Kodier-Aufgaben */
+.report-tipps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.report-tipps li { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--hint-soft); border: 1px solid var(--hint-line); color: var(--ink); font-size: 1.15rem; line-height: 1.45; }
+.report-tipps li strong { font-size: .9rem; color: var(--hint); }
+.report-focus-note--small { font-size: .9rem; color: var(--muted); }
+
+.report-compare__spalte { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.report-compare__feld { margin: 0; font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; }
+.report-compare__feld ol { margin: 4px 0 0; padding-left: 1.3em; }
+.report-compare__kopf { margin: 0 0 4px; font-size: .9rem; font-weight: 700; color: var(--muted); }
+span.report-compare__kopf { margin-right: 6px; }
+.cmp .report-tipps li { font-size: 1rem; }
+.cmp .report-tipps li[data-offen="ja"] { border-color: var(--accent); }

@@ -9,10 +9,10 @@ Dateien der Apps (Inhalte, Tastenfelder, Renderer) erreicht das Paket über die 
 
 ## Inhaltsmodell, Werkstatt, Eingaben (Schritt 3)
 
-Seit Schritt 3 liegt alles, was in Merici und Angelektron gleich ist und zur Lücken-Aufgabe oder zur Werkstatt gehört, hier: `src/content` (Bausteine des Inhaltsmodells, Werkstatt-Format `workshop/`),
+Seit Schritt 3 liegt alles, was in Merici Mathe und Merici Physik gleich ist und zur Lücken-Aufgabe oder zur Werkstatt gehört, hier: `src/content` (Bausteine des Inhaltsmodells, Werkstatt-Format `workshop/`),
 `src/ui/content` (Darstellungen: Formeln, Zeichnungen, Lücken), `src/ui/workshop`, `src/ui/review`, `src/ui/inputlab`, Tastenfelder (`NumberPad`, `TermPad`, `FloatingPad`), `server/workshop*.ts`,
 `reviews`, `textfix`, `fehler*`. Was je App anders ist (Katalog `blocks/`, `types.ts`, `index.ts`, `ContentView`, Knoten-Registrierung, Server-Hubs) bleibt in der App und wird über `@app/...` erreicht.
-Tests, die die Hubs der App brauchen, liegen in `server/tests/mit-app/` und laufen mit `npm run test:luecken` in Merici und Angelektron.
+Tests, die die Hubs der App brauchen, liegen in `server/tests/mit-app/` und laufen mit `npm run test:luecken` in Merici Mathe und Merici Physik.
 Generatoren (`scripts/gen-common-words.ts`, `gen-builtin-templates.ts`) schreiben in dieses Paket.
 
 ## Player (Schritt 2B)
@@ -49,7 +49,7 @@ registerLuecken({
 ```
 
 Fachwissen steht nur hier und in den Dateien der Apps, nicht im Paket: Mathe = `variants`, `chain`; Physik = `fitSkip`, `nodes.inputEmpty/pointish/emptyHint/hitPrefix`
-(Angelektron). Die Darstellungen eigener Inhaltsknoten (Physik: `flow`, `konten`, `kaestchen`, `bewegung`) liegen in `apps/<app>/src/ui/content/nodeViews.app.tsx`
+(Merici Physik). Die Darstellungen eigener Inhaltsknoten (Physik: `flow`, `konten`, `kaestchen`, `bewegung`) liegen in `apps/<app>/src/ui/content/nodeViews.app.tsx`
 (Weiche neben `ContentView.tsx`, weil `ContentView` auch außerhalb des Players läuft, z. B. im Skript `svg-export`). `src/ui/autoFit.ts` und `src/ui/worked.tsx` (Lösungsweg)
 sind seit Schritt 2D im Paket.
 
@@ -71,6 +71,6 @@ Die Apps rufen `PracticeRound` aus `ui/Player` auf (`src/ui/PracticeRound.tsx`).
 | `src/frameSlots.tsx` | Anschlüsse des Rahmens an die App (Texte, Stufenwahl, „Aufgabe melden“) und Anmeldung der Ansicht |
 | `src/framePlay.harness.tsx` | gespielte Runden im Rahmen in jsdom (`npm run test:frames` in der App): Ergebnis je Spielweise (richtig, erst falsch, zweimal falsch, ähnliche Aufgabe), Protokoll und Rundenergebnis, Pausen-Stände v2, Fortsetzen aus v2 und aus einem v1-Stand (`src/testkit/snapshotV1.ts`), Rückschau/Vorschau |
 
-Pausen-Stand v2 (`PlayerSnapshot` im Kern): wie Nutrottos v2, dazu `current.twin`, `marks.twins`, `record.twins/fixedSteps` und `view: { state, pos: { step, tries } }`.
+Pausen-Stand v2 (`PlayerSnapshot` im Kern): wie v2 von Merici Informatik, dazu `current.twin`, `marks.twins`, `record.twins/fixedSteps` und `view: { state, pos: { step, tries } }`.
 `view.state` = `LueckenViewState` `{ stepIdx, runs, hintLevel, steps?, example?, verfahren? }` (`steps` nur solange die Aufgabe offen ist, danach in `result.log.steps`).
 Geschrieben wird nur v2. Alte v1-Stände (so schrieb sie der frühere Player) werden weiter gelesen und setzen den Rahmen beim Fortsetzen fort (Client `upgradeSnapshot`, Server `pausePosOf` für v1 und v2; die Golden-Fixtures des Servers bleiben). Gespeicherte Protokolle (TaskLog) bleiben in der Altform.

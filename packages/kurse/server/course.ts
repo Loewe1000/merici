@@ -10,7 +10,7 @@ import type { AppEnv } from "@app/server/api.ts";
 import type { Config } from "@app/server/config.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
-import { COURSE_CHAPTERS, COURSE_TASKS as TASKS, courseAccess, courseIdOf, progressRows, type CourseAccess } from "./course-access.ts";
+import { COURSE_CHAPTERS, COURSE_TASKS as TASKS, courseAccess, courseIdOf, draftTaskIds, progressRows, seesCourseDrafts, type CourseAccess } from "./course-access.ts";
 import type { CourseTaskSummary } from "../src/shared/course-types.ts";
 import { BEREICHE, VERTIEFEN_THEMEN, bereichVon, vertiefenThemaVon } from "../src/course/areas.ts";
 import {
@@ -394,11 +394,18 @@ export function courseRoutes({ db, config, secret }: { db: Db; config: Config; s
 
   // --- Katalog ---
   app.get("/", (c) => {
-    requireUser(c);
+    const user = requireUser(c);
     const summary = c.req.query("summary") === "1";
+    // Entwürfe (Kurse, Kurskapitel): für Admins mit Liste `draftTaskIds` (Abzeichen), für alle anderen gar nicht da
+    const drafts = draftTaskIds(db);
+    const sees = seesCourseDrafts(config, user);
+    const tasks = sees || drafts.size === 0 ? TASKS : TASKS.filter((task) => !drafts.has(task.id));
+    const withTasks = new Set(tasks.map((task) => task.chapterId));
+    const chapters = sees || drafts.size === 0 ? COURSE_CHAPTERS : COURSE_CHAPTERS.filter((chapter) => withTasks.has(chapter.id));
     return send(c, {
-      chapters: COURSE_CHAPTERS,
-      tasks: summary ? TASKS.map(taskSummary) : TASKS.map(publicTask),
+      chapters,
+      tasks: summary ? tasks.map(taskSummary) : tasks.map(publicTask),
+      ...(sees && drafts.size > 0 ? { draftTaskIds: [...drafts] } : {}),
       areas: BEREICHE,
       themen: VERTIEFEN_THEMEN,
     });

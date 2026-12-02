@@ -8,15 +8,23 @@ import { AlertCircle, ArrowLeft, BookOpen, Check, ChevronRight, ListChecks, List
 import type { ClassInfo, ClassUse } from "@app/src/shared/api-types";
 import { formatClassName } from "../common";
 import { href } from "@app/src/ui/router";
-import { Crumbs, HomeworkTag, Pop, Tabs } from "../layout";
+import { Crumbs, HomeworkTag, Pop, Tabs, type Crumb } from "../layout";
 import type { SaveStatus } from "./autosave";
+import { ListSkeleton } from "../Skeleton";
+
+/** Platzhalter, bis der Entwurf geladen ist: sofort sichtbar (die vorige Seite bleibt nicht stehen) */
+export function EditorSkeleton({ label }: { label: string }) {
+  return <main className="page ed-page"><ListSkeleton title={label} rows={6} /></main>;
+}
 
 export type EditorTab = "catalog" | "compose";
 
 export function EditorFrame({
   kind, title, suggestion, onTitle, backHref, menu, onSave, onDistribute, save, onRetry, canDistribute, error,
-  catalog, compose, composeLabel, narrow, tab, onTab, status, listLabel, distributeLabel,
+  catalog, compose, composeLabel, narrow, tab, onTab, status, listLabel, distributeLabel, crumbs,
 }: {
+  /** aus einer Klasse geöffnet: Brotkrume in die Klasse („Klassen › 5a › Verteilt“) statt „Aufgaben › Trainingspläne“ */
+  crumbs?: readonly Crumb[];
   /** andere Bezeichnung der Liste in der Krume (z. B. „Tests“) */
   listLabel?: string;
   /** andere Beschriftung des Hauptknopfs (z. B. „Test anlegen …“) */
@@ -86,7 +94,7 @@ export function EditorFrame({
   return (
     <main className={"page ed-page" + (narrow ? " narrow-cols" : "")}>
       <div className="ed-sticky" ref={headRef}>
-        <Crumbs items={[{ label: "Aufgaben", href: href.teacherAssign() }, { label: listName, href: backHref }]} />
+        <Crumbs items={crumbs ?? [{ label: "Aufgaben", href: href.teacherAssign() }, { label: listName, href: backHref }]} />
         <header className="ed-head">
           <a className="icon-button ed-back" href={backHref} aria-label="Zurück"><ArrowLeft size={22} /></a>
           <div className="ed-title">

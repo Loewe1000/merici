@@ -15,6 +15,12 @@ export interface AkkordeonAbschnitt {
   inhalt: ReactNode;
   /** zu Beginn offen (ohne gespeicherte Wahl) */
   offen?: boolean;
+  /** bleibt unter der Kopfzeile sichtbar, solange der Abschnitt zugeklappt ist (z. B. Titel und Denkfrage einer zugeklappten Aufgabe) */
+  vorschau?: ReactNode;
+  /** Hochformat (Laborplatz): zu Beginn zugeklappt, damit die Bedienung Platz hat (die Vorschau bleibt sichtbar) */
+  hochZu?: boolean;
+  /** Hochformat (und Tablet quer, wenn das Level die Anzeige braucht): steht ganz vorn */
+  hochVorn?: boolean;
 }
 
 const lies = (schluessel: string | undefined): string[] | null => {
@@ -53,6 +59,9 @@ export function Akkordeon({ abschnitte, art = "akkordeon", schluessel, className
     if (!zeigenNr || !zeigenId) return;
     setReiter(zeigenId);
     setOffen((alt) => (alt.includes(zeigenId) ? alt : [...alt, zeigenId]));
+    // als Akkordeon: den Abschnitt ins Bild holen (nach dem Aufklappen)
+    const t = window.setTimeout(() => wurzel.current?.querySelector<HTMLElement>(`[data-abschnitt="${zeigenId}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60);
+    return () => window.clearTimeout(t);
   }, [zeigenNr, zeigenId]);
   const merke = (v: string[]) => { setOffen(v); if (schluessel) try { localStorage.setItem(schluessel, JSON.stringify(v)); } catch { /* privates Fenster */ } };
 
@@ -90,7 +99,7 @@ export function Akkordeon({ abschnitte, art = "akkordeon", schluessel, className
       {abschnitte.map((a) => {
         const auf = offen.includes(a.id);
         return (
-          <section key={a.id} data-abschnitt={a.id} className={"akk-abschnitt" + (auf ? " offen" : "")}>
+          <section key={a.id} data-abschnitt={a.id} className={"akk-abschnitt" + (auf ? " offen" : "") + (a.hochVorn ? " akk-vorn" : "")}>
             <h2 className="akk-kopf">
               <button
                 type="button" id={`${basis}-k-${a.id}`} aria-expanded={auf} aria-controls={`${basis}-i-${a.id}`}
@@ -101,6 +110,7 @@ export function Akkordeon({ abschnitte, art = "akkordeon", schluessel, className
                 {a.zusatz != null && <span className="akk-zusatz">{a.zusatz}</span>}
               </button>
             </h2>
+            {!auf && a.vorschau != null && <div className="akk-vorschau">{a.vorschau}</div>}
             <div className="akk-inhalt" id={`${basis}-i-${a.id}`} role="region" aria-labelledby={`${basis}-k-${a.id}`} hidden={!auf}>{a.inhalt}</div>
           </section>
         );

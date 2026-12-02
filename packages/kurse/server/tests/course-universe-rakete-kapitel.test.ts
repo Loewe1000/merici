@@ -31,6 +31,7 @@ import {
   raketeTasks,
 } from "../../src/course/universes/raketeTasks.ts";
 import { stelleOperation } from "../../src/course/universes/raketeTasksGemeinsam.ts";
+import { raketeSicherTasks } from "../../src/course/universes/raketeTasksSicher.ts";
 import { gradedRound } from "../../src/course/worldRounds.ts";
 import { instantiateWorld } from "../../src/course/worldVariants.ts";
 
@@ -41,6 +42,7 @@ const CHAPTERS: [string, Task[]][] = [
   ["welt-rakete-ausweichen", raketeAusweichenTasks],
   ["welt-rakete-funk", raketeFunkTasks],
   ["welt-rakete-krypto", raketeKryptoTasks],
+  ["welt-rakete-sicher", raketeSicherTasks],
 ];
 const byId = (id: string): Task => raketeTasks.find((task) => task.id === id)!;
 const seedOf = (i: number) => i * 7919 + 13;
@@ -102,6 +104,7 @@ const CORE_COUNT: Record<string, number> = {
   "welt-rakete-ausweichen": 8,
   "welt-rakete-funk": 10,
   "welt-rakete-krypto": 7,
+  "welt-rakete-sicher": 12,
 };
 test("jedes Kapitel der Rakete: Pflicht, dann Kür (Übertragung, Herausforderung); Flug, Ausweichen und Krypto haben zehn Aufgaben", () => {
   for (const [id, group] of CHAPTERS) {
@@ -109,7 +112,7 @@ test("jedes Kapitel der Rakete: Pflicht, dann Kür (Übertragung, Herausforderun
     assert.equal(chapter.universe, "rakete", id);
     assert.equal(
       group.length,
-      id === "welt-rakete-funk" ? 13 : 10,
+      id === "welt-rakete-funk" ? 13 : id === "welt-rakete-sicher" ? 14 : 10,
       id,
     );
     assert.equal(
@@ -120,7 +123,7 @@ test("jedes Kapitel der Rakete: Pflicht, dann Kür (Übertragung, Herausforderun
     const kuer = group.filter((t) => t.role !== "core");
     assert.deepEqual(
       kuer.map((t) => t.role),
-      id === "welt-rakete-ausweichen"
+      id === "welt-rakete-ausweichen" || id === "welt-rakete-sicher"
         ? ["transfer", "challenge"]
         : ["transfer", "transfer", "challenge"],
       `${id}: Kür am Ende, Übertragungen vor der Herausforderung`,
@@ -131,7 +134,7 @@ test("jedes Kapitel der Rakete: Pflicht, dann Kür (Übertragung, Herausforderun
       assert.ok(getTask(task.id), `${task.id} ist im Katalog`);
     }
   }
-  assert.equal(raketeTasks.length, 43);
+  assert.equal(raketeTasks.length, 57); // 43 + 14 aus „Sparsam und sicher funken“
   assert.deepEqual(
     raketeTasks.map((t) => t.id),
     CHAPTERS.flatMap(([, group]) => group.map((t) => t.id)),
@@ -537,7 +540,8 @@ const MUTANTS: Record<string, string[]> = {
 };
 
 test("jede Aufgabe hat Mutanten, und sie scheitern in allen Seeds", () => {
-  for (const task of raketeTasks) {
+  // Die Level aus „Sparsam und sicher funken“ haben ihre Mutanten in course-universe-rakete-sicher.test.ts.
+  for (const task of raketeTasks.filter((t) => t.chapterId !== "welt-rakete-sicher")) {
     const programs = MUTANTS[task.id];
     assert.ok(programs?.length, `${task.id}: keine Mutanten`);
     for (const source of programs) {

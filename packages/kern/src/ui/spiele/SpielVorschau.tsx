@@ -3,11 +3,18 @@ import blau2 from "./bilder/schiff-blau-2.webp";
 import blau3 from "./bilder/schiff-blau-3.webp";
 import rot2 from "./bilder/schiff-rot-2.webp";
 import "./spiele.css";
+import { SOLO_SPIELE } from "../../spiele";
+import { VORSCHAUEN } from "./registry";
 
 const Z = 26;
 
 export function SpielVorschau({ spiel }: { spiel: string }) {
-  return spiel === "nim-zahlenstrahl" ? <NimVorschau /> : <SchiffeVorschau />;
+  const Eigene = VORSCHAUEN[spiel];
+  if (Eigene) return <Eigene />;
+  if (spiel === "nim-zahlenstrahl") return <NimVorschau />;
+  if (spiel === "schiffe-koordinaten") return <SchiffeVorschau />;
+  const info = SOLO_SPIELE[spiel];
+  return <p className="spiel-vorschau-text">{info?.kurz ?? ""}</p>;
 }
 
 function SchiffeVorschau() {

@@ -1,4 +1,4 @@
-// Adapter: Lückenaufgaben (Task/Step/Content der Apps Merici und Angelektron) als Aufgabenart „luecken“ des Kern-Modells
+// Adapter: Lückenaufgaben (Task/Step/Content der Apps Merici Mathe und Merici Physik) als Aufgabenart „luecken“ des Kern-Modells
 // (packages/kern/src/content/exercise.ts). Dieses Modul kennt die Inhaltstypen der Apps nicht (generisch über Content/Step);
 // die App-Anbindung (buildTask, Fingerabdruck, Anzeige-Schritt) steht in exercise.ts.
 //
@@ -25,6 +25,8 @@ export interface LueckenData<C = unknown, S = unknown> {
   verfahren?: string;
   /** nur Werkstatt-Übungen: Version der Vorlage, aus der die Aufgabe entstand */
   templateVersion?: number;
+  /** eingebaute Übungen: Zustand des Zufallsgenerators vor dem Erzeugen (Vorher und jetzt bei Meldungen) */
+  rngState?: number;
 }
 
 /** Aufgabe in der Form der Apps (Task in src/content/types.ts) */
@@ -37,6 +39,7 @@ export interface LegacyTask<C = unknown, S = unknown> {
   context?: string;
   seed?: number;
   templateVersion?: number;
+  rngState?: number;
   alt?: Record<string, LueckenVariant<C, S>>;
   verfahren?: string;
 }
@@ -53,13 +56,14 @@ export type LueckenTask<C = unknown, S = unknown> = CoreTask<LueckenData<C, S>>;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Nutzlast aus einer Aufgabe der Apps (ohne Kopie; nur vorhandene Felder, damit die Rückumwandlung exakt ist) */
-export function dataOf<C, S>(task: Pick<LegacyTask<C, S>, "intro" | "steps" | "alt" | "verfahren" | "templateVersion">): LueckenData<C, S> {
+export function dataOf<C, S>(task: Pick<LegacyTask<C, S>, "intro" | "steps" | "alt" | "verfahren" | "templateVersion" | "rngState">): LueckenData<C, S> {
   return {
     ...(task.intro ? { intro: task.intro } : {}),
     steps: task.steps,
     ...(task.alt ? { alt: task.alt } : {}),
     ...(task.verfahren !== undefined ? { verfahren: task.verfahren } : {}),
     ...(task.templateVersion !== undefined ? { templateVersion: task.templateVersion } : {}),
+    ...(task.rngState !== undefined ? { rngState: task.rngState } : {}),
   };
 }
 
@@ -88,6 +92,7 @@ export function fromCore<C, S>(task: LueckenTask<C, S>): LegacyTask<C, S> {
     ...(task.context !== undefined ? { context: task.context } : {}),
     ...(task.seed ? { seed: task.seed } : {}),
     ...(data.templateVersion !== undefined ? { templateVersion: data.templateVersion } : {}),
+    ...(data.rngState !== undefined ? { rngState: data.rngState } : {}),
     ...(data.alt ? { alt: data.alt } : {}),
     ...(data.verfahren !== undefined ? { verfahren: data.verfahren } : {}),
   };

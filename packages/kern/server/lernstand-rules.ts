@@ -6,7 +6,7 @@ import { isSchoolDay } from "../src/shared/schoolcalendar.ts";
 import type { Level } from "@app/src/content/types.ts";
 import type { RoundMistake } from "@app/src/content/progress.ts";
 import type { ClassTrio, ClassTrioLevel, LsStatus, Trio } from "@app/src/shared/lernstand.ts";
-import { levelStatus, levelStatusIn, okCount, SURE_RULES, strongLastRound, type LsItem } from "@app/src/shared/sure.ts";
+import { levelStatus, levelStatusIn, okCount, SURE_RULES, strongLastRound, type LsItem } from "../src/shared/sure.ts";
 
 // „sicher“ je Stufe: eine Funktion für Server und Client (src/shared/sure.ts)
 export { levelStatus, levelStatusIn, strongLastRound };

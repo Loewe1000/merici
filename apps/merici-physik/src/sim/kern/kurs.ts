@@ -1,0 +1,482 @@
+// Kurs-Schnittstelle (Plan Teil A): Ein Level ist ein JSON-Dokument. Dieser Teil ist nur das Datenformat und die Prüffunktion,
+// noch ohne Oberfläche (die steht in src/sim/kursui). Zieltypen: „zustand“ (Bedingungen auf den Zustand der Simulation), „ergebnis“ (eingegebene Zahl,
+// z. B. eine Naturkonstante, mit Toleranz), „messreihe“ (mindestens n verschiedene Messwerte in einem Bereich), „vorhersage“ (vor dem Versuch wählen,
+// danach begründen), „kontrollreihe“ (Messreihe, bei der bestimmte Größen konstant bleiben müssen) und „fehlersuche“ (Aufbau ist falsch eingestellt, Fehler beheben und benennen).
+// Ein Kurs ist eine Folge von Kapiteln mit Leveln (KursDef, wie die Kapitel bei Merici Informatik); jedes Level hat Lernziel, drei Tipps und eine Verständnisfrage.
+// Jedes Level hat eine Musterlösung; freigegeben werden darf es nur, wenn die Musterlösung das Ziel erreicht (pruefeMusterloesung).
+import { zeileGueltig } from "./messtabelle";
+import { auswerten } from "./messtabelle";
+import type { Messtabelle, SimDef, SimZustand } from "./typen";
+
+/** Bedingung auf eine Kennzahl der Simulation: Zahl mit Toleranz oder genauer Wert (Text, Schalter) */
+export type Bedingung =
+  | { groesse: string; wert: number; tol: number; beschreibung: string }
+  | { groesse: string; ist: string | boolean; beschreibung: string }
+  /** Zahl mindestens so groß (z. B. Treffer ≥ 1000) */
+  | { groesse: string; mindest: number; beschreibung: string };
+
+/** Frage mit Antworten zur Auswahl (Vorhersage, Begründung, Ursache, Verständnisfrage) */
+export interface Auswahl {
+  frage: string;
+  optionen: string[];
+  /** Index der richtigen Antwort */
+  richtig: number;
+  /** Erklärung, die nach dem Beantworten erscheint */
+  erklaerung?: string;
+}
+
+export type Ziel =
+  | { typ: "zustand"; bedingungen: Bedingung[] }
+  | { typ: "ergebnis"; groesse: string; wert: number; relTol: number; einheit: string; /** Eingabe in anderer Einheit als SI (λ in nm statt m): Anzeigeeinheit und Faktor (Anzeige = SI × faktor) */ anzeige?: { einheit: string; faktor: number }; /** Auswertung (id aus SimDef.auswertungen), aus der die Musterlösung rechnet */ auswertung: string; /** Mindestzahl der Messwerte, die die Aufgabe verlangt (Hinweis und Auswertung in der Tabelle) */ mindest?: number }
+  /** mindestens n verschiedene Messwerte der Spalte `spalte` (Wert in SI) zwischen von und bis in der Messtabelle */
+  | { typ: "messreihe"; spalte: string; von: number; bis: number; n: number; beschreibung: string }
+  /** wie „messreihe“ (Spalte `spalte` variiert, n verschiedene Werte zwischen von und bis), aber die Größen in `konstant` (Spalten-ids) und `konstantEinstellung` (Regler-ids, aus Zeile.einstellung)
+   *  müssen in den gezählten Zeilen gleich bleiben (Toleranz `tol`, relativ, Standard 0,5 %). `gueltigBei`: Regler-id → Sollwert, den die Einstellung der Zeile haben muss (z. B. Widerstand 0). Gezählt wird die größte Gruppe gleicher Zeilen */
+  | { typ: "kontrollreihe"; spalte: string; von: number; bis: number; n: number; beschreibung: string; konstant: string[]; konstantEinstellung?: string[]; gueltigBei?: Record<string, number>; tol?: number }
+  /** Erst wählen (vorhersage), dann ausprobieren (optional `versuch` muss erreicht sein), dann begründen. Gewertet wird die Begründung; eine falsche Vorhersage ist erlaubt */
+  | { typ: "vorhersage"; vorhersage: Auswahl; begruendung: Auswahl; versuch?: Bedingung[] }
+  /** Der Aufbau (setup.start) ist falsch eingestellt: Zustand muss die Bedingungen erfüllen und die Ursache richtig benannt sein */
+  | { typ: "fehlersuche"; bedingungen: Bedingung[]; ursache: Auswahl };
+
+export interface LevelSetup {
+  /** Startzustand (nur die genannten Größen, der Rest kommt aus dem Standard der Simulation) */
+  start?: Partial<SimZustand>;
+  /** Regler, die das Kind nicht ändern kann */
+  gesperrt?: string[];
+  /** Schema (Feldlinien, Pfeile) beim Start an */
+  schema?: boolean;
+  /** sichtbare Messgeräte und Werkzeuge ("tabelle", "spulendaten") */
+  werkzeuge?: string[];
+  /** Auswertungen (Ids aus SimDef.auswertungen), die das Level anbietet; ohne Angabe alle */
+  auswertungen?: string[];
+  /** Die Auswertung zeigt nur Steigung (und Achsenabschnitt), nicht das fertige Ergebnis: Das Kind rechnet selbst weiter */
+  ergebnisVerbergen?: boolean;
+}
+
+export interface KursLevel {
+  id: string;
+  titel: string;
+  sim: string;
+  /** Aufgabentext für das Kind (Du-Form) */
+  aufgabe: string;
+  setup: LevelSetup;
+  ziel: Ziel;
+  /** drei Tipps, vom Allgemeinen zum Konkreten */
+  tipps: [string, string, string];
+  /** Lernziel in einem Satz (Du-Form: „Du erkennst, dass …“) */
+  lernziel?: string;
+  /** Welche Karten der Anzeige (Ids der Panel-Karten, z. B. „in-u“) das Level braucht: Nur sie sind beim Start an, die übrigen bleiben per Chip einschaltbar.
+   *  Gesetzt heißt auch: Das Level braucht die Anzeige, auf dem iPad bekommt sie etwa die Hälfte der Höhe. Leer = braucht keine Anzeige (die Bühne bekommt den Platz). Ohne Angabe sind alle Karten an. */
+  anzeigen?: string[];
+  /** Überlegung vor dem Messen und danach (freier Text, wird nicht geprüft) */
+  fragen?: { vorher?: string; nachher?: string };
+  /** Verständnisfrage nach dem geschafften Level (wie `check` bei Merici Informatik); wird nicht gewertet, aber gespeichert */
+  verstaendnis?: Auswahl;
+  /** Geräteparameter, die je Kind gewürfelt werden (Name → Bereich); folgt mit der Kurs-Oberfläche */
+  zufall?: Record<string, [number, number]>;
+  /** Hinweis für die Lehrkraft */
+  kriterien?: string;
+  /** Eindeutigkeitstest im Selbsttest: Das Ziel darf von keinem einzelnen freien Regler allein erreicht werden, außer von den Reglern der Musterlösung.
+   *  Standard: bei „fehlersuche“ an, bei „zustand“ aus (mehrere Wege sind dort erlaubt); hier umschaltbar */
+  eindeutig?: boolean;
+  /** Lösung, mit der die Prüfung getestet wird */
+  musterloesung: {
+    zustand?: Partial<SimZustand>;
+    /** Zustände der Messreihe (Ziele „ergebnis“ und „messreihe“) */
+    messreihe?: Partial<SimZustand>[];
+    /** gewählte Antworten (Ziel „vorhersage“) */
+    vorhersage?: { wahl: number; begruendung: number };
+    /** Index der benannten Ursache (Ziel „fehlersuche“) */
+    ursache?: number;
+  };
+}
+
+/** Baustein einer Erklärseite, von oben nach unten */
+export type ErklaerBlock =
+  /** Fließtext (RichText mit $…$) */
+  | { typ: "text"; text: string }
+  /** Abbildung oder kleines Widget: `bild` ist eine id im Register src/sim/erklaer/register.ts (ohne three.js) */
+  | { typ: "bild"; bild: string; unterschrift?: string }
+  /** abgesetzte Formel (TeX) mit kurzer Erklärung darunter */
+  | { typ: "formel"; tex: string; text?: string }
+  /** Merkkasten */
+  | { typ: "merke"; text: string };
+
+/** Erklär-Level: eine ruhige Lese-Seite mit kurzer Abschlussfrage statt Simulation und Aufgabe. Zählt wie ein Level (Haken, Lehrkraft-Stand), steht dort aber als „Erklären“ */
+export interface ErklaerLevel {
+  art: "erklaeren";
+  id: string;
+  titel: string;
+  lernziel?: string;
+  bloecke: ErklaerBlock[];
+  /** 1 bis 2 Abschlussfragen; alle richtig = geschafft */
+  fragen: Auswahl[];
+  /** Hinweis für die Lehrkraft */
+  kriterien?: string;
+}
+
+/** Ein Schritt im Kapitel: Simulations-Level oder Erklär-Level */
+export type KursSchritt = KursLevel | ErklaerLevel;
+export const istErklaer = (l: KursSchritt): l is ErklaerLevel => (l as ErklaerLevel).art === "erklaeren";
+
+export interface KursKapitel {
+  id: string;
+  titel: string;
+  /** Lernziel des Kapitels in einem Satz */
+  lernziel: string;
+  level: KursSchritt[];
+}
+
+/** Inhalt eines Kurses: geordnete Kapitel mit Leveln. Der Titel steht im Register (src/sim/kurse.ts), der Inhalt in <sim>/kurs.ts als `KURS` */
+export interface KursDef {
+  beschreibung?: string;
+  kapitel: KursKapitel[];
+}
+
+/** Was das Kind eingegeben oder gewählt hat; welche Felder gelten, hängt vom Zieltyp ab */
+export interface Eingabe {
+  zustand?: Partial<SimZustand>;
+  ergebnis?: number;
+  tabelle?: Messtabelle;
+  /** Vorhersage (Index) */
+  wahl?: number;
+  /** Begründung (Index) */
+  begruendung?: number;
+  /** Ursache (Index) */
+  ursache?: number;
+}
+
+export interface Pruefung {
+  ok: boolean;
+  meldung: string;
+  teile: { text: string; ok: boolean }[];
+}
+
+const de = (v: number) => String(Number(v.toPrecision(4))).replace(".", ",");
+
+/** Startzustand eines Levels (Standard der Simulation, überlagert mit setup.start) */
+export const levelStart = (def: SimDef, level: KursLevel): SimZustand => def.normalisiere({ ...def.start, ...level.setup.start });
+
+/** Gesperrte Regler müssen unverändert sein; liefert die Meldung, falls nicht */
+function gesperrtVerstellt(level: KursLevel, def: SimDef, z: SimZustand): Pruefung | null {
+  const start = levelStart(def, level);
+  for (const id of level.setup.gesperrt ?? []) {
+    if (z[id] !== start[id]) {
+      // Anzeigename des Reglers (wie auf dem Bildschirm), nicht die Kennung
+      const name = def.regler.find((r) => r.id === id)?.name ?? id;
+      return { ok: false, meldung: "Du hast einen gesperrten Regler verstellt. Setze ihn zurück.", teile: [{ text: `Der Regler „${name}“ ist gesperrt`, ok: false }] };
+    }
+  }
+  return null;
+}
+
+function bedingungen(def: SimDef, z: SimZustand, liste: Bedingung[]): Pruefung["teile"] {
+  const kenn = def.kennzahlen(z);
+  return liste.map((b) => {
+    const ist = kenn[b.groesse];
+    const ok = "ist" in b ? ist === b.ist : "mindest" in b ? typeof ist === "number" && ist >= b.mindest : typeof ist === "number" && Math.abs(ist - b.wert) <= b.tol;
+    return { text: b.beschreibung, ok };
+  });
+}
+
+const fertig = (teile: Pruefung["teile"], gut = "Geschafft."): Pruefung => {
+  const ok = teile.every((t) => t.ok);
+  return { ok, meldung: ok ? gut : "Noch nicht: " + teile.filter((t) => !t.ok).map((t) => t.text).join("; ") + ".", teile };
+};
+
+/** Zustand gegen die Bedingungen des Levels prüfen; gesperrte Regler müssen unverändert sein */
+export function pruefeZustand(level: KursLevel, def: SimDef, zustand: Partial<SimZustand>): Pruefung {
+  if (level.ziel.typ !== "zustand") return { ok: false, meldung: "Dieses Level verlangt ein Ergebnis, keinen Zustand.", teile: [] };
+  const z = def.normalisiere(zustand);
+  return gesperrtVerstellt(level, def, z) ?? fertig(bedingungen(def, z, level.ziel.bedingungen));
+}
+
+/** Eingegebene Zahl (in der Einheit des Ziels) gegen das Ergebnis des Levels prüfen */
+export function pruefeErgebnis(level: KursLevel, wert: number): Pruefung {
+  const z = level.ziel;
+  if (z.typ !== "ergebnis") return { ok: false, meldung: "Dieses Level verlangt einen Zustand, kein Ergebnis.", teile: [] };
+  if (!Number.isFinite(wert)) return { ok: false, meldung: "Gib eine Zahl ein.", teile: [] };
+  const abw = Math.abs(wert - z.wert) / Math.abs(z.wert);
+  const ok = abw <= z.relTol;
+  // Weicht der Wert etwa um eine Zehnerpotenz ab (mH statt H, nm statt m), ist es meist die Einheit: Das sagt der Hinweis, ohne die Lösung zu verraten
+  const lg = Math.log10(Math.abs(wert / z.wert));
+  const potenz = Math.round(lg);
+  const einheitsFehler = !ok && Number.isFinite(lg) && wert * z.wert > 0 && Math.abs(potenz) >= 1 && Math.abs(lg - potenz) < 0.1;
+  const faktor = Math.abs(potenz) <= 3 ? String(10 ** Math.abs(potenz)) : `10^${Math.abs(potenz)}`;
+  const einheitMeldung = einheitsFehler ? `Prüfe die Einheit: Dein Wert ist ungefähr um den Faktor ${faktor} ${potenz > 0 ? "zu groß" : "zu klein"}. Gefragt ist die Einheit am Eingabefeld${(z.anzeige?.einheit ?? z.einheit) ? ` (${z.anzeige?.einheit ?? z.einheit})` : ""}.` : null;
+  return { ok, meldung: ok ? "Das passt innerhalb der Toleranz." : einheitMeldung ?? `Dein Ergebnis ist noch zu ${wert > z.wert ? "groß" : "klein"} (mehr als ${de(z.relTol * 100)} % daneben). Prüfe deine Messwerte und die Rechnung.`, teile: [{ text: `${z.groesse} auf ${de(z.relTol * 100)} % genau`, ok }] };
+}
+
+/** Anzahl verschiedener Messwerte der Spalte im Bereich (gleiche Werte auf 4 Stellen zählen einmal) */
+export function messwerteImBereich(ziel: Extract<Ziel, { typ: "messreihe" }>, tabelle: Messtabelle): number {
+  const gesehen = new Set<string>();
+  // Zeilen, die noch auf eine Ablesung warten, zählen nicht
+  for (const zeile of tabelle.zeilen.filter((z) => zeileGueltig(z))) {
+    const v = zeile.werte[ziel.spalte];
+    if (typeof v === "number" && v >= ziel.von && v <= ziel.bis) gesehen.add(v.toPrecision(4));
+  }
+  return gesehen.size;
+}
+
+type ZeileMitEinstellung = Messtabelle["zeilen"][number] & { einstellung?: Record<string, number | boolean> };
+const einstellungVon = (z: Messtabelle["zeilen"][number]) => (z as ZeileMitEinstellung).einstellung;
+const gleichWert = (a: number | boolean, b: number | boolean, tol: number) =>
+  typeof a === "boolean" || typeof b === "boolean" ? a === b : a === b || Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b));
+
+export interface KontrollStand {
+  /** verschiedene Werte der variierten Größe in der größten Gruppe (das zählt für das Ziel) */
+  n: number;
+  /** Zeilen im Bereich mit gültiger Einstellung (alle Gruppen) */
+  imBereich: number;
+  /** Zeilen im Bereich, deren Einstellung nicht zu `gueltigBei` passt */
+  ungueltig: number;
+  /** Ids der konstant zu haltenden Größen, die in den Zeilen im Bereich nicht überall gleich waren */
+  gewechselt: string[];
+}
+
+/** Größte Gruppe von Zeilen mit gleichen `konstant`-Größen; zählt dort die verschiedenen Werte der variierten Spalte */
+export function kontrollStand(ziel: Extract<Ziel, { typ: "kontrollreihe" }>, tabelle: Messtabelle): KontrollStand {
+  const tol = ziel.tol ?? 0.005;
+  const ids = [...ziel.konstant.map((id) => ({ id, ein: false })), ...(ziel.konstantEinstellung ?? []).map((id) => ({ id, ein: true }))];
+  const lies = (z: Messtabelle["zeilen"][number], g: { id: string; ein: boolean }): number | boolean | undefined => g.ein ? einstellungVon(z)?.[g.id] : z.werte[g.id];
+  const bereich = tabelle.zeilen.filter((z) => zeileGueltig(z)).filter((z) => typeof z.werte[ziel.spalte] === "number" && z.werte[ziel.spalte]! >= ziel.von && z.werte[ziel.spalte]! <= ziel.bis);
+  const gueltigBei = Object.entries(ziel.gueltigBei ?? {});
+  const passt = (z: Messtabelle["zeilen"][number]) => gueltigBei.every(([id, soll]) => { const v = einstellungVon(z)?.[id]; return typeof v === "number" && gleichWert(v, soll, tol) || v === soll; });
+  const gueltig = bereich.filter(passt);
+  // Zeilen, bei denen eine konstant zu haltende Größe fehlt (Einstellung nicht gespeichert), können keiner Gruppe angehören
+  const lesbar = gueltig.filter((z) => ids.every((g) => lies(z, g) !== undefined));
+  let beste: Messtabelle["zeilen"] = [];
+  let besteN = 0;
+  for (const ref of lesbar) {
+    const gruppe = lesbar.filter((z) => ids.every((g) => gleichWert(lies(ref, g)!, lies(z, g)!, tol)));
+    const werte = new Set(gruppe.map((z) => z.werte[ziel.spalte]!.toPrecision(4)));
+    if (werte.size > besteN) { besteN = werte.size; beste = gruppe; }
+  }
+  const ref = beste[0];
+  const gewechselt = ref ? ids.filter((g) => gueltig.some((z) => { const v = lies(z, g); return v === undefined || !gleichWert(lies(ref, g)!, v, tol); })).map((g) => g.id) : [];
+  return { n: besteN, imBereich: gueltig.length, ungueltig: bereich.length - gueltig.length, gewechselt };
+}
+
+/** Anzahl der Messwerte, die für das Ziel zählen (messreihe: alle im Bereich, kontrollreihe: die größte Gruppe mit gleichen konstanten Größen) */
+export const messwerteFuerZiel = (ziel: Extract<Ziel, { typ: "messreihe" | "kontrollreihe" }>, tabelle: Messtabelle): number =>
+  ziel.typ === "messreihe" ? messwerteImBereich(ziel, tabelle) : kontrollStand(ziel, tabelle).n;
+
+/** Anzeigename einer Größe in der Meldung: Formelzeichen der Spalte oder des Reglers, sonst die id */
+const groessenName = (def: SimDef, id: string) => def.spalten.find((s) => s.id === id)?.symbol ?? def.regler.find((r) => r.id === id)?.symbol ?? def.regler.find((r) => r.id === id)?.name ?? id;
+const aufzaehlung = (xs: string[]) => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " und " + xs.at(-1);
+
+export function pruefeKontrollreihe(level: KursLevel, def: SimDef, tabelle: Messtabelle): Pruefung {
+  const z = level.ziel;
+  if (z.typ !== "kontrollreihe") return { ok: false, meldung: "Dieses Level verlangt keine Kontrollreihe.", teile: [] };
+  const st = kontrollStand(z, tabelle);
+  const ok = st.n >= z.n;
+  const zaehl = { text: `${z.beschreibung} (${st.n < z.n ? `${st.n} von ${z.n}` : `${st.n} Messwerte, ${z.n} nötig`})`, ok };
+  if (ok) return { ok, meldung: "Die Messreihe reicht, und du hast die Bedingungen konstant gehalten.", teile: [zaehl] };
+  const teile = [zaehl];
+  let meldung = `Bisher ${st.n} von ${z.n} Messwerten: ${z.beschreibung}.`;
+  const namen = aufzaehlung(st.gewechselt.map((id) => groessenName(def, id)));
+  if (st.gewechselt.length) {
+    meldung = `Du hast zwischendurch ${namen} verändert. Von deinen ${st.imBereich} Zeilen haben nur ${st.n} Messwerte dieselbe Einstellung, du brauchst ${z.n}. Dann weißt du nicht, welche Größe die Wirkung verursacht hat.`;
+    teile.push({ text: `${namen} konstant halten`, ok: false });
+  } else if (st.ungueltig > 0) {
+    const sollNamen = aufzaehlung(Object.keys(z.gueltigBei ?? {}).map((id) => groessenName(def, id)));
+    meldung = `${st.ungueltig === 1 ? "Eine Zeile gilt" : `${st.ungueltig} Zeilen gelten`} nicht: Bei dieser Messung war ${sollNamen} nicht so eingestellt, dass die Reihe aussagekräftig ist. Prüfe die Einstellung und miss neu.`;
+    teile.push({ text: `${sollNamen} passend einstellen`, ok: false });
+  }
+  return { ok, meldung, teile };
+}
+
+export function pruefeMessreihe(level: KursLevel, tabelle: Messtabelle): Pruefung {
+  const z = level.ziel;
+  if (z.typ !== "messreihe") return { ok: false, meldung: "Dieses Level verlangt keine Messreihe.", teile: [] };
+  const n = messwerteImBereich(z, tabelle);
+  const ok = n >= z.n;
+  return { ok, meldung: ok ? "Die Messreihe reicht." : `Bisher ${n} von ${z.n} Messwerten: ${z.beschreibung}.`, teile: [{ text: `${z.beschreibung} (${n < z.n ? `${n} von ${z.n}` : `${n} Messwerte, ${z.n} nötig`})`, ok }] };
+}
+
+const gueltig = (a: Auswahl, i: number | undefined): i is number => typeof i === "number" && Number.isInteger(i) && i >= 0 && i < a.optionen.length;
+
+export function pruefeVorhersage(level: KursLevel, def: SimDef, e: Eingabe): Pruefung {
+  const z = level.ziel;
+  if (z.typ !== "vorhersage") return { ok: false, meldung: "Dieses Level verlangt keine Vorhersage.", teile: [] };
+  if (!gueltig(z.vorhersage, e.wahl)) return { ok: false, meldung: "Wähle zuerst, was du erwartest.", teile: [{ text: "Vorhersage gewählt", ok: false }] };
+  const zs = def.normalisiere(e.zustand ?? {});
+  const verstellt = gesperrtVerstellt(level, def, zs);
+  if (verstellt) return verstellt;
+  const teile: Pruefung["teile"] = [{ text: "Vorhersage gewählt", ok: true }];
+  if (z.versuch) teile.push(...bedingungen(def, zs, z.versuch));
+  teile.push({ text: "Begründung stimmt", ok: gueltig(z.begruendung, e.begruendung) && e.begruendung === z.begruendung.richtig });
+  const p = fertig(teile);
+  if (!p.ok && teile.at(-1)!.ok === false && teile.slice(0, -1).every((t) => t.ok)) p.meldung = "Noch nicht: Die Begründung passt nicht zu dem, was die Simulation zeigt. Probiere es aus und lies die Antworten noch einmal.";
+  if (p.ok) p.meldung = e.wahl === z.vorhersage.richtig ? "Richtig vorhergesagt und richtig begründet." : "Deine Vorhersage war anders. Das ist normal, du hast es ausprobiert und richtig begründet.";
+  return p;
+}
+
+export function pruefeFehlersuche(level: KursLevel, def: SimDef, e: Eingabe): Pruefung {
+  const z = level.ziel;
+  if (z.typ !== "fehlersuche") return { ok: false, meldung: "Dieses Level ist keine Fehlersuche.", teile: [] };
+  const zs = def.normalisiere(e.zustand ?? {});
+  const verstellt = gesperrtVerstellt(level, def, zs);
+  if (verstellt) return verstellt;
+  const teile = bedingungen(def, zs, z.bedingungen);
+  teile.push({ text: "Ursache richtig benannt", ok: gueltig(z.ursache, e.ursache) && e.ursache === z.ursache.richtig });
+  return fertig(teile);
+}
+
+export function pruefeLevel(level: KursLevel, def: SimDef, eingabe: Eingabe): Pruefung {
+  switch (level.ziel.typ) {
+    case "zustand": return pruefeZustand(level, def, eingabe.zustand ?? {});
+    case "ergebnis": return pruefeErgebnis(level, eingabe.ergebnis ?? NaN);
+    case "messreihe": return pruefeMessreihe(level, eingabe.tabelle ?? { zeilen: [] });
+    case "kontrollreihe": return pruefeKontrollreihe(level, def, eingabe.tabelle ?? { zeilen: [] });
+    case "vorhersage": return pruefeVorhersage(level, def, eingabe);
+    case "fehlersuche": return pruefeFehlersuche(level, def, eingabe);
+  }
+}
+
+/** Tabelle aus den Zuständen der Musterlösung (Messreihe) */
+function musterTabelle(level: KursLevel, def: SimDef): Messtabelle | { fehler: string } {
+  const tab: Messtabelle = { zeilen: [] };
+  for (const teil of level.musterloesung.messreihe ?? []) {
+    // Simulationen mit Uhr lesen den Zeitpunkt der Messung aus teil.t
+    const m = def.messen(def.normalisiere({ ...levelStart(def, level), ...teil }), typeof teil.t === "number" ? teil.t : undefined);
+    if (!m.ok) return { fehler: `Messung nicht möglich: ${m.grund}` };
+    // Kontrollreihe: wie in der Oberfläche den ganzen Zustand der Zeile mitspeichern
+    const zeile: ZeileMitEinstellung = { werte: m.werte };
+    if (level.ziel.typ === "kontrollreihe") zeile.einstellung = { ...def.normalisiere({ ...levelStart(def, level), ...teil }) };
+    tab.zeilen.push(zeile);
+  }
+  return tab;
+}
+
+/** Ergebnis, das die Musterlösung (Messreihe des Levels) in der Auswertung des Ziels liefert */
+export function musterErgebnis(level: KursLevel, def: SimDef): number | { fehler: string } {
+  if (level.ziel.typ !== "ergebnis") return { fehler: "kein Ergebnis-Level" };
+  const aus = def.auswertungen.find((a) => a.id === (level.ziel as { auswertung: string }).auswertung);
+  if (!aus) return { fehler: `Auswertung ${(level.ziel as { auswertung: string }).auswertung} fehlt` };
+  const tab = musterTabelle(level, def);
+  if ("fehler" in tab) return tab;
+  const lauf = auswerten(aus, tab);
+  return "fehler" in lauf.ergebnis ? { fehler: lauf.ergebnis.fehler } : lauf.ergebnis.wert;
+}
+
+/** Hinweise (keine Fehler) zu einem Auswahl-Block: richtige Antwort mehr als 1,5-mal so lang wie der längste Ablenker (verrät die Lösung) */
+export function auswahlHinweise(a: Auswahl | undefined, name: string): string[] {
+  if (!a || a.optionen.length < 2 || !Number.isInteger(a.richtig) || a.richtig < 0 || a.richtig >= a.optionen.length) return [];
+  const richtig = a.optionen[a.richtig]!.length;
+  const ablenker = Math.max(...a.optionen.filter((_, i) => i !== a.richtig).map((o) => o.length));
+  return richtig > 1.5 * ablenker ? [`${name}: richtige Antwort (${richtig} Zeichen) mehr als 1,5-mal so lang wie der längste Ablenker (${ablenker})`] : [];
+}
+
+/** Hinweise zu allen Auswahlfragen eines Levels (leer = nichts aufgefallen) */
+export function levelHinweise(level: KursLevel): string[] {
+  const z = level.ziel;
+  return [
+    ...auswahlHinweise(level.verstaendnis, "Verständnisfrage"),
+    ...(z.typ === "vorhersage" ? [...auswahlHinweise(z.vorhersage, "Vorhersage"), ...auswahlHinweise(z.begruendung, "Begründung")] : []),
+    ...(z.typ === "fehlersuche" ? auswahlHinweise(z.ursache, "Ursache") : []),
+  ];
+}
+
+/** Formfehler eines Auswahl-Blocks (leer = in Ordnung) */
+export function auswahlFehler(a: Auswahl | undefined, name: string): string[] {
+  if (!a) return [];
+  const f: string[] = [];
+  if (!a.frage.trim()) f.push(`${name}: Frage fehlt`);
+  if (a.optionen.length < 2 || a.optionen.some((o) => !o.trim())) f.push(`${name}: mindestens zwei Antworten, keine leer`);
+  if (!Number.isInteger(a.richtig) || a.richtig < 0 || a.richtig >= a.optionen.length) f.push(`${name}: richtige Antwort liegt nicht in der Liste`);
+  return f;
+}
+
+/** Aufbau des Levels prüfen (alle Zieltypen): Auswahlfragen wohlgeformt, Messspalte vorhanden. Leere Liste = in Ordnung */
+export function levelFehler(level: KursLevel, def: SimDef): string[] {
+  const f: string[] = [];
+  const z = level.ziel;
+  f.push(...auswahlFehler(level.verstaendnis, "Verständnisfrage"));
+  if (z.typ === "vorhersage") f.push(...auswahlFehler(z.vorhersage, "Vorhersage"), ...auswahlFehler(z.begruendung, "Begründung"));
+  if (z.typ === "fehlersuche") f.push(...auswahlFehler(z.ursache, "Ursache"));
+  if (z.typ === "messreihe" || z.typ === "kontrollreihe") {
+    if (!def.spalten.some((s) => s.id === z.spalte)) f.push(`Messspalte ${z.spalte} gibt es nicht`);
+    if (!(z.von < z.bis) || z.n < 2) f.push("Messreihe: Bereich oder Anzahl unsinnig");
+  }
+  if (z.typ === "kontrollreihe") {
+    for (const id of z.konstant) if (!def.spalten.some((s) => s.id === id)) f.push(`Kontrollreihe: konstante Spalte ${id} gibt es nicht`);
+    if (z.konstant.includes(z.spalte)) f.push("Kontrollreihe: die variierte Spalte kann nicht konstant sein");
+    for (const id of [...(z.konstantEinstellung ?? []), ...Object.keys(z.gueltigBei ?? {})]) if (!def.regler.some((r) => r.id === id)) f.push(`Kontrollreihe: Regler ${id} gibt es nicht`);
+    if (!z.konstant.length && !z.konstantEinstellung?.length) f.push("Kontrollreihe: nichts als konstant angegeben");
+  }
+  return f;
+}
+
+/** Musterlösung des Levels gegen sein Ziel prüfen (Freigabe-Bedingung), für alle Zieltypen */
+export function pruefeMusterloesung(level: KursLevel, def: SimDef): Pruefung {
+  const m = level.musterloesung;
+  const start = { ...levelStart(def, level), ...m.zustand };
+  const z = level.ziel;
+  const form = levelFehler(level, def);
+  if (form.length) return { ok: false, meldung: form.join("; "), teile: [] };
+  switch (z.typ) {
+    case "zustand": return pruefeZustand(level, def, start);
+    case "ergebnis": {
+      const w = musterErgebnis(level, def);
+      return typeof w === "number" ? pruefeErgebnis(level, w) : { ok: false, meldung: w.fehler, teile: [] };
+    }
+    case "messreihe": {
+      const tab = musterTabelle(level, def);
+      return "fehler" in tab ? { ok: false, meldung: tab.fehler, teile: [] } : pruefeMessreihe(level, tab);
+    }
+    case "kontrollreihe": {
+      const tab = musterTabelle(level, def);
+      return "fehler" in tab ? { ok: false, meldung: tab.fehler, teile: [] } : pruefeKontrollreihe(level, def, tab);
+    }
+    case "vorhersage": {
+      if (!m.vorhersage) return { ok: false, meldung: "Musterlösung ohne Vorhersage und Begründung.", teile: [] };
+      if (m.vorhersage.wahl !== z.vorhersage.richtig) return { ok: false, meldung: "Die Musterlösung wählt nicht die richtige Vorhersage.", teile: [] };
+      return pruefeVorhersage(level, def, { zustand: start, wahl: m.vorhersage.wahl, begruendung: m.vorhersage.begruendung });
+    }
+    case "fehlersuche": {
+      if (m.ursache === undefined) return { ok: false, meldung: "Musterlösung ohne Ursache.", teile: [] };
+      return pruefeFehlersuche(level, def, { zustand: start, ursache: m.ursache });
+    }
+  }
+}
+
+/** Werte, die ein Regler im Eindeutigkeitstest durchläuft: Schalter beide Stellungen, Wahl alle Optionen, Regler linear und (bei Minimum über 0) logarithmisch gerastert */
+function reglerRaster(r: SimDef["regler"][number]): (number | boolean)[] {
+  if (r.art === "schalter") return [false, true];
+  if (r.art === "wahl") return (r.optionen ?? []).map((o) => o.wert);
+  if (typeof r.min !== "number" || typeof r.max !== "number" || !(r.min < r.max)) return [];
+  const werte: number[] = [];
+  const N = 48;
+  for (let i = 0; i <= N; i++) {
+    werte.push(r.min + ((r.max - r.min) * i) / N);
+    if (r.min > 0) werte.push(r.min * (r.max / r.min) ** (i / N));
+  }
+  return werte;
+}
+
+/** Eindeutigkeitstest (Fehlersuche und Zustand): Jeder freie (nicht gesperrte) Regler wird einzeln über ein Raster seiner Werte vom Level-Start aus geändert.
+ *  Liefert die Regler, die das Ziel allein erreichen, obwohl die Musterlösung sie nicht ändert oder noch andere Regler ändert (= anderer Weg). Leer = eindeutig. */
+export function anderePfade(level: KursLevel, def: SimDef): string[] {
+  const z = level.ziel;
+  if (z.typ !== "zustand" && z.typ !== "fehlersuche") return [];
+  const start = levelStart(def, level);
+  const muster = def.normalisiere({ ...start, ...level.musterloesung.zustand });
+  // Regler, die die Musterlösung gegenüber dem Start ändert
+  const geaendert = Object.keys(muster).filter((id) => !gleichWert(muster[id]!, start[id]!, 1e-9));
+  const gesperrt = new Set(level.setup.gesperrt ?? []);
+  const treffer: string[] = [];
+  for (const r of def.regler) {
+    if (gesperrt.has(r.id) || (geaendert.length === 1 && geaendert[0] === r.id) || (geaendert.length === 0)) continue;
+    for (const v of reglerRaster(r)) {
+      const probe = def.normalisiere({ ...start, [r.id]: v });
+      if (probe[r.id] === start[r.id]) continue;
+      const p = z.typ === "zustand" ? pruefeZustand(level, def, probe) : pruefeFehlersuche(level, def, { zustand: probe, ursache: level.musterloesung.ursache });
+      if (p.ok) { treffer.push(r.id); break; }
+    }
+  }
+  return treffer;
+}
+
+/** Soll das Level eindeutig lösbar sein? Standard: Fehlersuche ja, Zustand nein (dort sind mehrere Wege erlaubt) */
+export const sollEindeutigSein = (level: KursLevel): boolean => level.eindeutig ?? level.ziel.typ === "fehlersuche";

@@ -35,6 +35,8 @@ export interface RoundSummary {
   parts?: { label: string; outcomes: Outcome[] }[];
   /** Punkte in Prozent (nur intern/Lehrkraft) */
   score: number;
+  /** Satz zum Ziel am Ende einer Runde „bis ich sicher bin“ (nur Merici): sure = Ziel erreicht, near = noch nicht ganz, below = unten geblieben */
+  closing?: { kind: "sure" | "near" | "below"; text: string };
 }
 
 /** Zusammenfassung aus dem, was die Runde ergeben hat */
@@ -95,7 +97,7 @@ export interface RoundActions {
 
 export type NextStep = { label: string; run: () => void; href?: string; tag?: string };
 
-export function nextStep(summary: RoundSummary, actions: RoundActions, homework: HomeworkNext | null | undefined, noRepeat = false): NextStep {
+export function nextStep(summary: RoundSummary, actions: RoundActions, homework: HomeworkNext | null | undefined, noRepeat = false, againLabel = "Noch eine Runde"): NextStep {
   // Übung zurückgezogen: nichts zu wiederholen
   if (noRepeat) return { label: actions.doneLabel ?? "Fertig", run: actions.onDone };
   if (homework) {
@@ -113,10 +115,12 @@ export function nextStep(summary: RoundSummary, actions: RoundActions, homework:
     if (ratio <= 1 / 3 && level > min) return { label: "Leichter weiter üben", run: () => actions.onLevel!((level - 1) as Level) };
   }
   if (ratio <= 1 / 3 && actions.onHintRound && (!levels || !level || level === levels[0])) return { label: "Mit Tipp noch 3 Aufgaben", run: actions.onHintRound };
-  return { label: "Noch eine Runde", run: actions.onAgain };
+  return { label: againLabel, run: actions.onAgain };
 }
 
-export function RoundEnd({ summary, previous, homework, children, noRepeat = false, ...actions }: RoundActions & {
+export function RoundEnd({ summary, previous, homework, children, noRepeat = false, againLabel = "Noch eine Runde", ...actions }: RoundActions & {
+  /** Text des Wiederholen-Knopfs (z. B. „Noch eine Runde fürs Team“) */
+  againLabel?: string;
   /** Übung zurückgezogen: weder „Noch eine Runde“ noch „Andere Stufe“ */
   noRepeat?: boolean;
   summary: RoundSummary;
@@ -151,8 +155,8 @@ export function RoundEnd({ summary, previous, homework, children, noRepeat = fal
   const noticed = hints[0]?.kind === "fixed" ? [] : merged.filter((item) => item.fixed > 0).slice(0, 3);
   const twinsSolved = summary.twins.filter((outcome) => outcome !== "failed").length;
   const waiting = homework === null;
-  const step = waiting ? null : nextStep(summary, actions, homework, noRepeat);
-  const showAgain = !noRepeat && step && step.label !== "Noch eine Runde" && step.label !== "Weiter mit der Hausaufgabe";
+  const step = waiting ? null : nextStep(summary, actions, homework, noRepeat, againLabel);
+  const showAgain = !noRepeat && step && step.label !== againLabel && step.label !== "Weiter mit der Hausaufgabe";
   // Lernverhalten benennen (selbst verbessert, schwerer gewagt, aufgefrischt, drangeblieben) – nur ein Satz, mit Nutrotto bis Kl. 10
   const mascot = showNutrotto();
   return (
@@ -177,9 +181,14 @@ export function RoundEnd({ summary, previous, homework, children, noRepeat = fal
           : <div className="end-habit plain">{hints.slice(0, 1).map((h) => <p key={h.kind} className="end-line"><Sprout size={18} aria-hidden="true" /> {h.text}</p>)}</div>)}
 
         <div className="end-boxes">
+          {summary.closing && (
+            <p className={"end-box closing " + summary.closing.kind} role="status">
+              {summary.closing.kind === "sure" ? <Star size={20} aria-hidden="true" /> : <TrendingUp size={20} aria-hidden="true" />} {summary.closing.text}
+            </p>
+          )}
           {summary.newSure !== 0
-            ? <p className="end-box star"><Star size={20} aria-hidden="true" /> Stufe {LEVEL_LABELS[summary.newSure as Level]} neu sicher</p>
-            : praise && <p className="end-box star"><Star size={20} aria-hidden="true" /> {summary.solved} von {summary.total} richtig, stark!</p>}
+            ? !(summary.closing?.kind === "sure") && <p className="end-box star"><Star size={20} aria-hidden="true" /> Stufe {LEVEL_LABELS[summary.newSure as Level]} neu sicher</p>
+            : praise && !summary.closing && <p className="end-box star"><Star size={20} aria-hidden="true" /> {summary.solved} von {summary.total} richtig, stark!</p>}
           {best && <p className="end-box star"><Star size={20} aria-hidden="true" /> So viele wie noch nie: {summary.solved} von {summary.total}{level ? ` auf ${LEVEL_LABELS[level]}` : ""}</p>}
           {oneLevel && level && previous && previous.length > 0 && (
             last ? (
@@ -214,7 +223,7 @@ export function RoundEnd({ summary, previous, homework, children, noRepeat = fal
             ? <button type="button" className="button primary big end-main" onClick={step.run}>{step.label} <ChevronRight size={22} aria-hidden="true" /></button>
             : <span className="end-main-wait" aria-hidden="true" />}
           <div className="end-links">
-            {showAgain && <button type="button" className="link-button" onClick={actions.onAgain}>Noch eine Runde</button>}
+            {showAgain && <button type="button" className="link-button" onClick={actions.onAgain}>{againLabel}</button>}
             {!noRepeat && actions.onChoose && <button type="button" className="link-button" onClick={actions.onChoose}>Andere Stufe</button>}
             {step?.run !== actions.onDone && <button type="button" className="link-button" onClick={actions.onDone}>{actions.doneLabel ?? "Fertig"}</button>}
           </div>

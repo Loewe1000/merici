@@ -1,5 +1,9 @@
-import Blockly from "./blockly";
+import Blockly, { setGermanBlocklyLocale } from "./blockly";
 import { KeyboardNavigation } from "@blockly/keyboard-navigation";
+
+// Das Tastatur-Plugin lädt das volle Paket „blockly“ und damit die englischen Texte (msg/en), nach unserer
+// deutschen Einstellung. Deshalb danach noch einmal Deutsch setzen, sonst heißt das Kontextmenü „Duplicate“.
+setGermanBlocklyLocale();
 
 // Both the teacher preview and editor may be the first injected workspace.
 // Register keyboard styles before either injection, once per Blockly instance.

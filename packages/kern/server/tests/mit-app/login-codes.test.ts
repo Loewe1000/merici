@@ -1,0 +1,275 @@
+// Anmeldecodes (kern/server/login-codes.ts): Erzeugen, Einlösen, Ablauf, Einmaligkeit, fremde Klasse, Zurückziehen,
+// Drosselung, feste kurze Sitzung ohne Lehrkraft-Rechte.
+//   npx tsx --test ../../packages/kern/server/tests/mit-app/login-codes.test.ts   (in einer App; läuft in allen dreien)
+
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { createApp } from "@app/server/app.ts";
+import { buildCatalog } from "@app/server/blocks.ts";
+import { config, DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "@app/server/config.ts";
+import { get, openDatabase, run, type Db } from "@app/server/db.ts";
+import { provisionUser, type ProvisioningOptions } from "@app/server/provisioning.ts";
+import { SESSION_COOKIE } from "@app/server/sessions.ts";
+import { CODE_ALPHABET, FAILS_PER_IP, MAX_VALID_DAYS, codeExpiry, longCodeExpiry, normalizeCode, redeemLoginCode, resetLoginCodeThrottle } from "../../login-codes.ts";
+import type { LoginCodeClass, LoginCodeCreated } from "../../../src/shared/login-code-types.ts";
+
+const options: ProvisioningOptions = {
+  teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "s",
+};
+const block = (id: string) => ({ id, title: `Übung ${id}`, coverage: "taught", levels: { 1: "x", 2: "y", 3: "z" } });
+const catalog = buildCatalog({ grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{ number: "1.1", title: "Daten", blocks: ["a"].map(block) }] }] }, () => ({ levels: [1, 2, 3] as (1 | 2 | 3)[] }));
+
+function sessionFor(db: Db, userId: string): string {
+  const id = crypto.randomBytes(32).toString("base64url");
+  const now = new Date().toISOString();
+  run(db, "INSERT INTO sessions (id_hash, user_id, created_at, expires_at, renewed_at) VALUES (?, ?, ?, ?, ?)", crypto.createHash("sha256").update(id).digest("hex"), userId, now, "2999-01-01T00:00:00.000Z", now);
+  return `${SESSION_COOKIE}=${id}`;
+}
+
+/** Lehrkraft t betreut 5a, t2 betreut 6a; Kinder kid, kid2 (5a) und kid6 (6a) */
+function world() {
+  const db = openDatabase(":memory:");
+  const app = createApp({ db, config: { ...config, demoMode: false, logRequests: false, adminAccounts: ["admin"] }, secret: "geheim", catalog });
+  const g5a = { "1": { id: 1, uuid: "u5a", act: "klasse.5a", name: "Klasse 5a" } };
+  const g6a = { "2": { id: 2, uuid: "u6a", act: "klasse.6a", name: "Klasse 6a" } };
+  const mk = (sub: string, name: string, teacher: boolean, groups: object) =>
+    provisionUser(db, { sub, name, preferred_username: sub, ...(teacher ? { roles: ["Lehrer"] } : {}), groups }, options).user.id;
+  const ids = {
+    t: mk("t", "Lena Lehrer", true, g5a), t2: mk("t2", "Tom Zweit", true, g6a),
+    kid: mk("kid", "Anna Eins", false, g5a), kid2: mk("kid2", "Ben Zwei", false, g5a), kid6: mk("kid6", "Cem Drei", false, g6a),
+  };
+  const cls = (name: string) => get<{ id: string }>(db, "SELECT id FROM classes WHERE name = ?", `Klasse ${name}`)!.id;
+  const k = { a: cls("5a"), c: cls("6a") };
+  run(db, "UPDATE classes SET owner_id = ? WHERE id = ?", ids.t, k.a);
+  run(db, "UPDATE classes SET owner_id = ? WHERE id = ?", ids.t2, k.c);
+  const cookie = { t: sessionFor(db, ids.t), t2: sessionFor(db, ids.t2), kid: sessionFor(db, ids.kid) };
+  const json = (method: string, path: string, body: unknown, headers: Record<string, string> = {}) =>
+    app.request(path, { method, headers: { "Content-Type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const create = (who: string, classId: string, studentIds: string[], until?: string) => json("POST", `/api/login-codes/classes/${classId}`, { studentIds, until }, { Cookie: who });
+  const redeem = (code: string, ip = "10.0.0.1") => json("POST", "/api/login-code", { code }, { "X-Forwarded-For": ip });
+  return { db, app, ids, k, cookie, json, create, redeem };
+}
+
+beforeEach(() => resetLoginCodeThrottle());
+
+test("Lehrkraft erzeugt Codes, in der Datenbank steht nur ein Hash", async () => {
+  const w = world();
+  const res = await w.create(w.cookie.t, w.k.a, [w.ids.kid, w.ids.kid2]);
+  assert.equal(res.status, 201);
+  const body = await res.json() as LoginCodeCreated;
+  assert.equal(body.codes.length, 2);
+  assert.deepEqual(body.codes.map((c) => c.name).sort(), ["Anna Eins", "Ben Zwei"]);
+  for (const { code } of body.codes) {
+    assert.match(code, new RegExp(`^[${CODE_ALPHABET}]{4}-[${CODE_ALPHABET}]{4}$`));
+    assert.doesNotMatch(code, /[01258OQILZSBGUV]/);
+    const plain = code.replace("-", "");
+    const rows = w.db.prepare("SELECT * FROM login_codes").all() as Record<string, unknown>[];
+    assert.ok(rows.every((row) => !Object.values(row).some((v) => typeof v === "string" && (v.includes(plain) || v.includes(code)))), "Code im Klartext gespeichert");
+  }
+  const list = await (await w.app.request(`/api/login-codes/classes/${w.k.a}`, { headers: { Cookie: w.cookie.t } })).json() as LoginCodeClass;
+  assert.deepEqual(list.students.map((s) => s.name), ["Anna Eins", "Ben Zwei"]);
+  assert.equal(list.open.length, 2);
+  assert.ok(!JSON.stringify(list).includes(body.codes[0]!.code), "Liste verrät den Code");
+});
+
+test("Einlösen: feste Sitzung von 12 Stunden, Kinderkonto, keine Lehrkraft-Rechte; nur einmal", async () => {
+  const w = world();
+  const { codes } = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated;
+  const typed = ` ${codes[0]!.code.toLowerCase().replace("-", " ")} `; // klein und mit Leerzeichen getippt
+  const ok = await w.redeem(typed);
+  assert.equal(ok.status, 200);
+  const setCookie = ok.headers.get("set-cookie") ?? "";
+  const sid = new RegExp(`${SESSION_COOKIE}=([^;]+)`).exec(setCookie)?.[1];
+  assert.ok(sid, "kein Sitzungs-Cookie");
+  assert.match(setCookie, /Max-Age=43200/);
+  assert.match(setCookie, /HttpOnly/i);
+  const me = await (await w.app.request("/api/me", { headers: { Cookie: `${SESSION_COOKIE}=${sid}` } })).json() as { id: string; role: string; isAdmin?: boolean };
+  assert.equal(me.id, w.ids.kid);
+  assert.equal(me.role, "student");
+  assert.equal(me.isAdmin, undefined);
+  const row = get<{ sliding: number; created_at: string; expires_at: string }>(w.db, "SELECT sliding, created_at, expires_at FROM sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT 1", w.ids.kid)!;
+  assert.equal(row.sliding, 0);
+  assert.equal(Date.parse(row.expires_at) - Date.parse(row.created_at), 12 * 60 * 60 * 1000);
+  // Lehrkraft-Routen bleiben zu
+  assert.equal((await w.create(`${SESSION_COOKIE}=${sid}`, w.k.a, [w.ids.kid2])).status, 403);
+  // zweites Mal: geht nicht
+  assert.equal((await w.redeem(codes[0]!.code)).status, 400);
+});
+
+test("feste Sitzung wird nicht verlängert", async () => {
+  const w = world();
+  const { codes } = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated;
+  const sid = new RegExp(`${SESSION_COOKIE}=([^;]+)`).exec((await w.redeem(codes[0]!.code)).headers.get("set-cookie") ?? "")![1];
+  const before = get<{ expires_at: string }>(w.db, "SELECT expires_at FROM sessions WHERE sliding = 0")!.expires_at;
+  run(w.db, "UPDATE sessions SET renewed_at = ? WHERE sliding = 0", new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString());
+  const res = await w.app.request("/api/me", { headers: { Cookie: `${SESSION_COOKIE}=${sid}` } });
+  assert.equal(res.status, 200);
+  assert.equal(get<{ expires_at: string }>(w.db, "SELECT expires_at FROM sessions WHERE sliding = 0")!.expires_at, before);
+});
+
+test("abgelaufene und zurückgezogene Codes gelten nicht; neuer Code ersetzt den alten", async () => {
+  const w = world();
+  const first = (await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated).codes[0]!.code;
+  const second = (await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated).codes[0]!.code;
+  assert.equal((await w.redeem(first)).status, 400, "alter Code gilt noch");
+  // Ablauf
+  const later = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  assert.equal(redeemLoginCode(w.db, "geheim", normalizeCode(second)!, later), null);
+  // Zurückziehen
+  const open = (await (await w.app.request(`/api/login-codes/classes/${w.k.a}`, { headers: { Cookie: w.cookie.t } })).json() as LoginCodeClass).open;
+  assert.equal(open.length, 1);
+  const rv = await w.json("POST", `/api/login-codes/classes/${w.k.a}/revoke`, { ids: [open[0]!.id] }, { Cookie: w.cookie.t });
+  assert.deepEqual(await rv.json(), { revoked: 1 });
+  assert.equal((await w.redeem(second)).status, 400);
+  // abgelaufen über die Datenbank
+  const third = (await (await w.create(w.cookie.t, w.k.a, [w.ids.kid2])).json() as LoginCodeCreated).codes[0]!.code;
+  run(w.db, "UPDATE login_codes SET expires_at = ? WHERE used_at IS NULL AND revoked_at IS NULL", new Date(Date.now() - 1000).toISOString());
+  assert.equal((await w.redeem(third)).status, 400);
+});
+
+test("alle offenen Codes der Klasse zurückziehen", async () => {
+  const w = world();
+  const { codes } = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid, w.ids.kid2])).json() as LoginCodeCreated;
+  const rv = await w.json("POST", `/api/login-codes/classes/${w.k.a}/revoke`, {}, { Cookie: w.cookie.t });
+  assert.deepEqual(await rv.json(), { revoked: 2 });
+  for (const { code } of codes) assert.equal((await w.redeem(code)).status, 400);
+});
+
+test("fremde Klasse, fremde Kinder, Lehrkräfte und nur Einsicht: keine Codes", async () => {
+  const w = world();
+  // Klasse einer anderen Lehrkraft
+  assert.equal((await w.create(w.cookie.t, w.k.c, [w.ids.kid6])).status, 404);
+  assert.equal((await w.app.request(`/api/login-codes/classes/${w.k.c}`, { headers: { Cookie: w.cookie.t } })).status, 404);
+  // Kind einer anderen Klasse in der eigenen Klasse anfragen
+  assert.equal((await w.create(w.cookie.t, w.k.a, [w.ids.kid6])).status, 400);
+  // Lehrkraft-Konto als „Kind“
+  assert.equal((await w.create(w.cookie.t, w.k.a, [w.ids.t])).status, 400);
+  // geteilt nur zur Einsicht: nein; mit Bearbeiten: ja
+  run(w.db, "INSERT INTO class_shares (class_id, teacher_id, access, granted_by, created_at) VALUES (?, ?, 'view', ?, ?)", w.k.a, w.ids.t2, w.ids.t, new Date().toISOString());
+  assert.equal((await w.create(w.cookie.t2, w.k.a, [w.ids.kid])).status, 403);
+  run(w.db, "UPDATE class_shares SET access = 'edit' WHERE class_id = ? AND teacher_id = ?", w.k.a, w.ids.t2);
+  assert.equal((await w.create(w.cookie.t2, w.k.a, [w.ids.kid])).status, 201);
+  // Kind darf keine Codes erzeugen, ohne Anmeldung auch nicht
+  assert.equal((await w.create(w.cookie.kid, w.k.a, [w.ids.kid2])).status, 403);
+  assert.equal((await w.json("POST", `/api/login-codes/classes/${w.k.a}`, { studentIds: [w.ids.kid] })).status, 401);
+  assert.equal(get<{ n: number }>(w.db, "SELECT COUNT(*) AS n FROM login_codes")!.n, 1);
+});
+
+test("Kind nicht mehr in der Klasse: Code gilt nicht", async () => {
+  const w = world();
+  const { codes } = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated;
+  run(w.db, "DELETE FROM memberships WHERE class_id = ? AND user_id = ?", w.k.a, w.ids.kid);
+  assert.equal((await w.redeem(codes[0]!.code)).status, 400);
+});
+
+test("Drosselung: nach zu vielen Fehlversuchen von einer Adresse ist erst mal Schluss", async () => {
+  const w = world();
+  const { codes } = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated;
+  for (let i = 0; i < FAILS_PER_IP; i++) {
+    const res = await w.redeem("XXXX-XXXX", "10.0.0.9");
+    assert.equal(res.status, 400);
+  }
+  // jetzt auch der richtige Code nicht mehr (von dieser Adresse)
+  const blocked = await w.redeem(codes[0]!.code, "10.0.0.9");
+  assert.equal(blocked.status, 429);
+  assert.match((await blocked.json() as { error: string }).error, /warte/);
+  // andere Adresse: geht; der Code war also nicht verbraucht
+  assert.equal((await w.redeem(codes[0]!.code, "10.0.0.10")).status, 200);
+  // Unsinn zählt auch als Fehlversuch, richtige Codes nicht
+  resetLoginCodeThrottle();
+  for (let i = 0; i < FAILS_PER_IP - 1; i++) await w.redeem("x", "10.0.0.11");
+  const again = (await (await w.create(w.cookie.t, w.k.a, [w.ids.kid2])).json() as LoginCodeCreated).codes[0]!.code;
+  assert.equal((await w.redeem(again, "10.0.0.11")).status, 200);
+});
+
+test("Code nicht in der URL: GET und Query werden nicht eingelöst", async () => {
+  const w = world();
+  const { codes } = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated;
+  const res = await w.app.request(`/api/login-code?code=${codes[0]!.code}`);
+  assert.notEqual(res.status, 200);
+  assert.equal((await w.redeem(codes[0]!.code)).status, 200);
+});
+
+test("Ablauf: heute 23:59 Uhr Berlin, mindestens zwei Stunden", () => {
+  // Winterzeit (UTC+1)
+  assert.equal(codeExpiry(new Date("2026-11-12T08:00:00.000Z")).toISOString(), "2026-11-12T22:59:59.000Z");
+  // Sommerzeit (UTC+2)
+  assert.equal(codeExpiry(new Date("2026-07-01T08:00:00.000Z")).toISOString(), "2026-07-01T21:59:59.000Z");
+  // spät am Abend: zwei Stunden
+  assert.equal(codeExpiry(new Date("2026-11-12T22:30:00.000Z")).toISOString(), "2026-11-13T00:30:00.000Z");
+  // kurz nach Mitternacht Berlin (noch voriger Tag in UTC)
+  assert.equal(codeExpiry(new Date("2026-11-12T23:30:00.000Z")).toISOString(), "2026-11-13T22:59:59.000Z");
+});
+
+test("normalizeCode: nur gültige Zeichen und Länge", () => {
+  assert.equal(normalizeCode("acde-fh34"), "ACDEFH34");
+  assert.equal(normalizeCode("AC DE FH 34"), "ACDEFH34");
+  assert.equal(normalizeCode("ACDE-FH3"), null);
+  assert.equal(normalizeCode("ACDE-FH30"), null);
+  assert.equal(normalizeCode("ACDE-FH3S"), null);
+  assert.equal(normalizeCode(12345678), null);
+});
+
+/** Datum „JJJJ-MM-TT“ in n Tagen (Berlin) */
+const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+
+test("Dauercode: 12 Zeichen, gilt immer wieder bis zum Ablaufdatum", async () => {
+  const w = world();
+  const res = await w.create(w.cookie.t, w.k.a, [w.ids.kid], inDays(7));
+  assert.equal(res.status, 201);
+  const body = await res.json() as LoginCodeCreated;
+  assert.equal(body.reusable, true);
+  const code = body.codes[0]!.code;
+  assert.match(code, new RegExp(`^[${CODE_ALPHABET}]{4}-[${CODE_ALPHABET}]{4}-[${CODE_ALPHABET}]{4}$`));
+  for (let i = 0; i < 3; i++) assert.equal((await w.redeem(code)).status, 200, `Anmeldung ${i + 1}`);
+  const open = (await (await w.app.request(`/api/login-codes/classes/${w.k.a}`, { headers: { Cookie: w.cookie.t } })).json() as LoginCodeClass).open;
+  assert.equal(open.length, 1);
+  assert.equal(open[0]!.reusable, true);
+  assert.ok(open[0]!.lastUsedAt, "letzte Benutzung fehlt");
+  // Sitzung bleibt kurz und fest
+  assert.equal(get<{ n: number }>(w.db, "SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND sliding = 0", w.ids.kid)!.n >= 1, true);
+  // nach dem Ablaufdatum nicht mehr
+  assert.equal(redeemLoginCode(w.db, "geheim", normalizeCode(code)!, new Date(Date.now() + 9 * 86_400_000)), null);
+});
+
+test("Dauercode verloren: neuer Code ersetzt ihn; ein Tagescode lässt ihn stehen", async () => {
+  const w = world();
+  const long1 = (await (await w.create(w.cookie.t, w.k.a, [w.ids.kid], inDays(30))).json() as LoginCodeCreated).codes[0]!.code;
+  // Karte vergessen: Tagescode, Dauercode gilt weiter
+  const day = (await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated).codes[0]!.code;
+  assert.equal((await w.redeem(day)).status, 200);
+  assert.equal((await w.redeem(long1)).status, 200);
+  // Karte verloren: neuer Dauercode, der alte gilt nicht mehr
+  const long2 = (await (await w.create(w.cookie.t, w.k.a, [w.ids.kid], inDays(30))).json() as LoginCodeCreated).codes[0]!.code;
+  assert.equal((await w.redeem(long1)).status, 400);
+  assert.equal((await w.redeem(long2)).status, 200);
+  // Zurückziehen wirkt auch auf Dauercodes; Kind raus aus der Klasse ebenso
+  const long3 = (await (await w.create(w.cookie.t, w.k.a, [w.ids.kid2], inDays(30))).json() as LoginCodeCreated).codes[0]!.code;
+  const rv = await w.json("POST", `/api/login-codes/classes/${w.k.a}/revoke`, {}, { Cookie: w.cookie.t });
+  assert.deepEqual(await rv.json(), { revoked: 2 });
+  assert.equal((await w.redeem(long2)).status, 400);
+  assert.equal((await w.redeem(long3)).status, 400);
+  const long4 = (await (await w.create(w.cookie.t, w.k.a, [w.ids.kid], inDays(30))).json() as LoginCodeCreated).codes[0]!.code;
+  run(w.db, "DELETE FROM memberships WHERE class_id = ? AND user_id = ?", w.k.a, w.ids.kid);
+  assert.equal((await w.redeem(long4)).status, 400);
+});
+
+test("Dauercode: Ablaufdatum frühestens morgen, höchstens MAX_VALID_DAYS Tage, sonst Fehler", async () => {
+  const w = world();
+  assert.equal((await w.create(w.cookie.t, w.k.a, [w.ids.kid], inDays(0))).status, 400);
+  assert.equal((await w.create(w.cookie.t, w.k.a, [w.ids.kid], inDays(MAX_VALID_DAYS + 2))).status, 400);
+  assert.equal((await w.create(w.cookie.t, w.k.a, [w.ids.kid], "2027-02-30")).status, 400);
+  assert.equal((await w.create(w.cookie.t, w.k.a, [w.ids.kid], "morgen")).status, 400);
+  assert.equal((await w.create(w.cookie.t, w.k.a, [w.ids.kid], inDays(1))).status, 201);
+  // Tagesende in Berlin, Sommer- und Winterzeit
+  const now = new Date("2026-11-23T10:00:00.000Z");
+  assert.equal(longCodeExpiry("2027-07-31", now).toISOString(), "2027-07-31T21:59:59.000Z");
+  assert.equal(longCodeExpiry("2026-12-01", now).toISOString(), "2026-12-01T22:59:59.000Z");
+  assert.throws(() => longCodeExpiry("2026-11-23", now), /nach heute/);
+});
+
+test("normalizeCode: Dauercode mit 12 Zeichen", () => {
+  assert.equal(normalizeCode("acde-fh34-kmnp"), "ACDEFH34KMNP");
+  assert.equal(normalizeCode("ACDE-FH34-KMN"), null);
+});

@@ -50,7 +50,7 @@ export function classList(classIds: readonly string[], classes: readonly ClassIn
   return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} und ${names.at(-1)}`;
 }
 
-/** „Kapitel 1 ist Hausaufgabe für 5a bis Do 1.10.“, „„Runden“ ist für 5a zum Üben freigegeben.“ */
+/** „Kapitel 1 ist Hausaufgabe für 5a bis Do 1.10.“, „„Runden“ ist für 5a freiwillig.“ */
 export function resultMessage(request: DistributeRequest, result: DistributeResult, label: string, classes: readonly ClassInfo[]): string {
   const text = baseResultMessage(request, result, label, classes);
   return result.notice ? `${text} ${result.notice}` : text;
@@ -61,8 +61,8 @@ function baseResultMessage(request: DistributeRequest, result: DistributeResult,
   // „2 Übungen sind …“, „„Runden“ ist …“
   const is = /^\d+ Übungen\b/.test(label) ? "sind" : "ist";
   if (request.mode === "release") {
-    if (result.released === 0) return `${label} ${is} für ${who} schon zum Üben freigegeben.`;
-    return `${label} ${is} für ${who} zum Üben freigegeben.`;
+    if (result.released === 0) return `${label} ${is} für ${who} schon freiwillig.`;
+    return `${label} ${is} für ${who} freiwillig.`;
   }
   const perClass = request.dueDates && request.classIds.length > 1 && request.classIds.some((id) => (request.dueDates?.[id] ?? request.dueDate) !== request.dueDate);
   if (perClass) {

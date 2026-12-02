@@ -3,6 +3,7 @@
 // (das alte Kärtchen geht zurück). Gespeichert wird unverändert { kind: "match", pairs } – die Prüfung bleibt gleich.
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { chipBox, dropZiel } from "@schule/kern/src/shared/dropZiel";
 import { GripVertical, X } from "lucide-react";
 import type { Content, GapInput } from "@app/src/content";
 import { ErrorFlag, useGap } from "./gaps";
@@ -16,7 +17,6 @@ type MatchNode = Extract<Content, { t: "match" }>;
 
 /** Ziehen: Maus/Stift sofort nach wenigen Pixeln, Finger erst nach kurzem Halten (damit Wischen weiter scrollt) */
 const MOUSE_SLOP = 5;
-const TOUCH_HOLD_MS = 170;
 const TOUCH_SLOP = 9;
 
 interface Drag {
@@ -101,13 +101,15 @@ export function MatchView({ node, renderCard, renderLeft }: { node: MatchNode; r
   };
 
   // ---- Ziehen -------------------------------------------------------------
-  const slotAt = (x: number, y: number): number | "away" => {
+  // Ziel: das Feld unter dem Finger oder unter dem gezogenen Kärtchen (gemeinsame Regel, siehe dropZiel)
+  const slotAt = (d: Drag, x: number, y: number): number | "away" => {
     const slack = 10;
-    for (let i = 0; i < node.left.length; i++) {
+    const zones = node.left.flatMap((_, i) => {
       const r = slotRefs.current[i]?.getBoundingClientRect();
-      if (r && x >= r.left - slack && x <= r.right + slack && y >= r.top - slack / 2 && y <= r.bottom + slack / 2) return i;
-    }
-    return "away";
+      return r ? [{ key: i, box: r, hit: { left: r.left - slack, right: r.right + slack, top: r.top - slack / 2, bottom: r.bottom + slack / 2 } }] : [];
+    });
+    // Schwelle die Hälfte: die Felder liegen dicht, eine falsche Ablage verdrängt ein anderes Kärtchen, und „daneben“ (Feld leeren) bleibt erreichbar
+    return dropZiel(zones, x, y, chipBox(x, y, d), 0.5) ?? "away";
   };
   const setDragState = (d: Drag | null) => { dragRef.current = d; setDrag(d); };
   const stopHold = () => { if (holdRef.current !== null) { window.clearTimeout(holdRef.current); holdRef.current = null; } };
@@ -137,7 +139,7 @@ export function MatchView({ node, renderCard, renderLeft }: { node: MatchNode; r
       const dy = d.y < edge ? -Math.min(16, (edge - d.y) / 4 + 2) : d.y > window.innerHeight - edge ? Math.min(16, (d.y - (window.innerHeight - edge)) / 4 + 2) : 0;
       if (dy) {
         window.scrollBy(0, dy);
-        const next = { ...d, over: slotAt(d.x, d.y) };
+        const next = { ...d, over: slotAt(d, d.x, d.y) };
         dragRef.current = next; setDrag(next);
       }
       scrollRaf.current = requestAnimationFrame(step);
@@ -146,7 +148,7 @@ export function MatchView({ node, renderCard, renderLeft }: { node: MatchNode; r
   };
 
   const activate = (d: Drag, x: number, y: number) => {
-    const next: Drag = { ...d, active: true, x, y, over: slotAt(x, y) };
+    const next: Drag = { ...d, active: true, x, y, over: slotAt(d, x, y) };
     setDragState(next);
     setArmed(null); setSelected(null);
     autoScroll();
@@ -167,12 +169,12 @@ export function MatchView({ node, renderCard, renderLeft }: { node: MatchNode; r
     if (!d || e.pointerId !== d.id) return;
     if (!d.active) {
       const moved = Math.hypot(e.clientX - d.sx, e.clientY - d.sy);
-      if (d.touch) { if (moved > TOUCH_SLOP) finish(false); return; } // Finger bewegt sich vor dem Halten: das ist Scrollen
-      if (moved > MOUSE_SLOP) activate(d, e.clientX, e.clientY);
+      // Finger wie Maus: sofort ziehen, sobald er sich bewegt (Kärtchen haben touch-action: none, die Seite scrollt daneben)
+      if (moved > (d.touch ? TOUCH_SLOP : MOUSE_SLOP)) activate(d, e.clientX, e.clientY);
       return;
     }
     e.preventDefault();
-    const next = { ...d, x: e.clientX, y: e.clientY, over: slotAt(e.clientX, e.clientY) };
+    const next = { ...d, x: e.clientX, y: e.clientY, over: slotAt(d, e.clientX, e.clientY) };
     dragRef.current = next; setDrag(next);
   }
   function onUp(e: PointerEvent) { const d = dragRef.current; if (d && e.pointerId === d.id) finish(true); }
@@ -187,7 +189,6 @@ export function MatchView({ node, renderCard, renderLeft }: { node: MatchNode; r
     window.addEventListener("pointermove", hooks.move, { passive: false });
     window.addEventListener("pointerup", hooks.up);
     window.addEventListener("pointercancel", hooks.cancel);
-    if (touch) holdRef.current = window.setTimeout(() => { holdRef.current = null; const cur = dragRef.current; if (cur && !cur.active) activate(cur, cur.x, cur.y); }, TOUCH_HOLD_MS);
   };
 
   // Beim Ziehen mit dem Finger darf die Seite nicht mitscrollen (nicht-passiver Listener nötig)
@@ -223,7 +224,7 @@ export function MatchView({ node, renderCard, renderLeft }: { node: MatchNode; r
 
   return (
     <div className={"ct-match" + (cards ? " has-cards" : "")} ref={rootRef} data-keep-enter>
-      {editable && <p className="ct-note">Ziehe die Kärtchen auf die Felder oder tippe erst ein Kärtchen und dann ein Feld an. Ein Feld leerst du mit dem ×.</p>}
+      {editable && <p className="ct-note">Ziehe die Kärtchen auf die Felder. Antippen geht auch.</p>}
       <div className={"match-rows" + (dragging ? " is-dragging" : "")} role="list">
         {node.left.map((left, index) => {
           const own = pairs[index];

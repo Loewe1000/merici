@@ -5,6 +5,7 @@
 // ON DELETE CASCADE; Meldungen des Kindes bleiben ohne Person).
 import { all, get, nowIso, run, transaction, type Db } from "@app/server/db.ts";
 import { HttpError } from "./errors.ts";
+import { beforeLeavingClass } from "./challenge/leave.ts";
 
 export interface RemovedStudent { id: string; name: string; removedAt: string }
 
@@ -14,6 +15,7 @@ export function removeFromClass(db: Db, classId: string, studentId: string, byUs
   transaction(db, () => {
     const member = get<{ role: string }>(db, "SELECT role FROM memberships WHERE class_id = ? AND user_id = ?", classId, studentId);
     if (!member || member.role !== "student") throw new HttpError(404, NOT_IN_CLASS);
+    beforeLeavingClass(db, classId, studentId);   // Challenges: abgeschlossene Tage festschreiben, Kind fällt heraus
     run(db, "DELETE FROM memberships WHERE class_id = ? AND user_id = ?", classId, studentId);
     run(db, "INSERT OR REPLACE INTO class_removals (class_id, user_id, removed_by, removed_at) VALUES (?, ?, ?, ?)", classId, studentId, byUserId, nowIso());
   });

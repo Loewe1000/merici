@@ -1,0 +1,122 @@
+/* Magnet-Szenen ohne Lücke (magnetszene.tsx): Abstandsversuch, Kompassrose, Karte, Kompass, Nagel streichen. Ziele mindestens 44 px, iPad hoch und quer. */
+.ct-magnetszene { --mg-n: #d43d3d; --mg-s: #2c9a55; margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+.ms-szene { width: 100%; max-width: 640px; height: auto; border-radius: 12px; background: color-mix(in srgb, var(--accent-2) 8%, var(--surface)); }
+.ms-szene.rose { max-width: 300px; }
+.ms-szene.kompass { max-width: 380px; }
+.ms-szene.streichen { max-width: 520px; }
+.ms-szene.karte { max-width: 620px; background: color-mix(in srgb, #7bbf6a 18%, var(--surface)); }
+.ms-tisch { fill: color-mix(in srgb, #b4651f 22%, var(--surface)); }
+.ms-boden { stroke: var(--line-strong); stroke-width: 3; }
+.ms-name { fill: var(--ink); font-size: 14px; font-weight: 700; text-anchor: middle; }
+.ms-halter { stroke: var(--muted); stroke-width: 3; stroke-linecap: round; }
+.ms-griff { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.ms-bogen { fill: none; stroke: #8e97a3; stroke-width: 14; stroke-linecap: butt; }
+.ms-pol.n, .ms-stabpol.n { fill: var(--mg-n); }
+.ms-pol.s, .ms-stabpol.s { fill: var(--mg-s); }
+.ms-klammer rect { fill: none; stroke: #6b7280; stroke-width: 1.9; }
+.ms-klammer.haengt rect { stroke: #3d4651; }
+.ms-treffer { fill: transparent; }
+.ms-magnet.aktiv { cursor: grab; }
+.ms-magnet.aktiv:active { cursor: grabbing; }
+.ms-mass { stroke: var(--muted); stroke-width: 2; }
+.ms-masszahl { fill: var(--muted); font-size: 15px; font-weight: 700; }
+.ms-anzeige { margin: 0; font-weight: 700; font-size: 1.05rem; text-align: center; }
+.ms-regler { display: flex; flex-direction: column; gap: 4px; align-items: stretch; width: 100%; max-width: 560px; }
+.ms-zeile { display: flex; align-items: center; gap: 10px; }
+.ms-zeile input[type="range"] { flex: 1 1 auto; min-width: 0; min-height: 44px; accent-color: var(--accent); touch-action: pan-y; }
+.ms-knopf { min-height: 48px; min-width: 76px; padding: 8px 14px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ms-knopf:disabled { opacity: .45; cursor: default; }
+.ms-knopf:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ms-enden { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; padding: 0 86px; }
+/* Rose und Kompass */
+.ms-ring { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.ms-strich { stroke: var(--muted); stroke-width: 2; }
+.ms-strich.haupt { stroke: var(--ink); stroke-width: 2.5; }
+.ms-himmel { fill: var(--ink); font-size: 18px; font-weight: 800; text-anchor: middle; }
+.ms-himmel.nord { fill: var(--mg-n); font-size: 22px; }
+.ms-himmel.achtel { font-size: 13px; fill: var(--muted); }
+.ms-pfeil { stroke: var(--accent-strong); stroke-width: 6; stroke-linecap: round; }
+.ms-pfeilspitze { fill: var(--accent-strong); }
+.ms-mitte { fill: var(--ink); }
+.ms-gehaeuse { fill: #8e97a3; stroke: #5d6671; stroke-width: 3; }
+.ms-scheibe { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.ms-nadel-n { fill: var(--mg-n); stroke: var(--ink); stroke-width: 1; }
+.ms-nadel-s { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.ms-titel { fill: var(--ink); font-size: 18px; font-weight: 800; text-anchor: middle; }
+.ms-ding { fill: color-mix(in srgb, var(--accent) 10%, var(--surface)); stroke: var(--line-strong); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ms-dingname { fill: var(--ink); font-size: 14px; font-weight: 700; text-anchor: middle; }
+/* Karte */
+.ms-land { fill: none; }
+.ms-gitter { stroke: color-mix(in srgb, var(--ink) 18%, transparent); stroke-width: 1.2; }
+.ms-ort { stroke: var(--ink); stroke-width: 2; }
+.ms-ort.o0 { fill: #5fa8d3; } .ms-ort.o1 { fill: #e8c55a; } .ms-ort.o2 { fill: #b98ad4; } .ms-ort.o3 { fill: #e8896b; } .ms-ort.o4 { fill: #6dc4a4; }
+.ms-ortname { fill: var(--ink); font-size: 13px; font-weight: 700; text-anchor: middle; }
+.ms-stand { fill: var(--accent); stroke: var(--ink); stroke-width: 2; }
+.ms-standtext { fill: #fff; font-size: 12px; font-weight: 800; text-anchor: middle; }
+.ms-marke { fill: var(--surface); stroke: var(--accent-strong); stroke-width: 3; }
+.ms-markentext { fill: var(--ink); font-size: 17px; font-weight: 800; text-anchor: middle; }
+.ms-weg { stroke: var(--accent-strong); stroke-width: 5; stroke-dasharray: 10 7; stroke-linecap: round; stroke-linejoin: round; }
+.ms-wegspitze { fill: var(--accent-strong); }
+.ms-rosebg { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+/* Nagel streichen */
+.ms-nagel, .ms-nagelkopf { fill: #8e97a3; stroke: #5d6671; stroke-width: 2; }
+.ms-stab { fill: #c9ced6; stroke: var(--ink); stroke-width: 2; }
+.ms-stabpol { stroke: var(--ink); stroke-width: 2; }
+.ms-poltext { fill: #fff; font-size: 18px; font-weight: 800; text-anchor: middle; }
+.ms-streichpfeil { stroke: var(--accent-strong); stroke-width: 5; stroke-linecap: round; }
+.ms-marker { fill: var(--accent-strong); }
+/* Magnet ausprobieren, Aufbau „durch“, Kompass beschriftet */
+.ms-szene.probe { max-width: 640px; }
+.ms-szene.durch { max-width: 360px; }
+.ms-szene.aufbau { max-width: 540px; }
+.ms-dingname.klein { font-size: 12px; font-weight: 600; }
+.ms-probemagnet { transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.ms-probeding { transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.ms-probe-ding { cursor: pointer; outline: none; }
+.ms-probe-ding:focus-visible .ms-treffer { stroke: var(--accent); stroke-width: 3; }
+.ms-probe-ding.aktiv .ms-dingname { fill: var(--accent-strong); }
+.ms-ergebnis { font-size: 12px; font-weight: 800; text-anchor: middle; }
+.ms-ergebnis.ja { fill: var(--mg-s); }
+.ms-ergebnis.nein { fill: var(--muted); }
+.ms-linie { stroke: var(--ink); stroke-width: 1.6; }
+.ms-punkt { fill: var(--accent-strong); stroke: var(--surface); stroke-width: 1.5; }
+.ms-beschr { fill: var(--ink); font-size: 14px; font-weight: 800; }
+.ms-himmel.klein { font-size: 15px; }
+.ms-glanz { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 5; stroke-linecap: round; }
+.ms-marke-dreieck { fill: var(--accent-strong); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .ms-probemagnet, .ms-probeding { transition: none; } }
+
+/* ---- Abstandsversuch: Einzelmagnet nicht auf 640 px strecken (die Zeichnung ist 300 breit und fast so hoch) ---- */
+.ms-szene.abstand.einzel { max-width: 300px; }
+.ms-szene.abstand.einzel:not(.regler) { max-width: 260px; }
+.ms-szene.abstand.zwei { max-width: 640px; }
+
+/* ---- Kartenwahl mit Magnetbildern (Versuch A/B/C, Kompass-Karten, Nägel): breite Karten, zentriert, Schrift mindestens etwa 16 px ----
+   Ursache der schmalen Karten: formats.css (.ct-choice.cards) hält jede Karte bei 150 px. Hier nur für Karten mit Magnetbildern. */
+.ct-choice.cards:has(.ms-szene) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); justify-items: center; }
+.ct-choice.cards:has(.ct-magnete) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); justify-items: center; }
+.ct-choice.cards:has(.ms-szene) > *, .ct-choice.cards:has(.ct-magnete) > * { width: 100%; }
+.ct-choice.cards .choice-card .ms-szene { display: block; margin-inline: auto; }
+.ct-choice.cards .ms-szene.streichen .ms-name { font-size: 22px; }
+.ct-choice.cards .ms-szene.streichen .ms-poltext { font-size: 24px; }
+.ct-choice.cards .ms-szene.kompass .ms-himmel { font-size: 21px; }
+.ct-choice.cards .ms-szene.kompass .ms-himmel.nord { font-size: 25px; }
+.ct-choice.cards .ms-szene.kompass .ms-dingname { font-size: 16px; }
+.ct-choice.cards .ms-szene.kompass .ms-titel { font-size: 22px; }
+/* Elementarmagnete im Nagel passen in die Karte: Spalten schrumpfen mit der Karte, nichts wird von der Nagelspitze abgeschnitten */
+.ct-choice.cards .mg-nagel-form { width: 100%; box-sizing: border-box; padding-left: 10px; }
+.ct-choice.cards .mg-elementar { grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: 5px; }
+.ct-choice.cards .mg-stab.klein { min-width: 0; }
+.ct-choice.cards .mg-stab.klein .mg-pol { width: auto; flex: 1 1 0; min-width: 0; font-size: .85rem; }
+
+/* ---- Magnete zum Drehen und Beschriften: größer, mit sichtbaren Nummern, Schloss statt Punkt, Beschriftung Kopf und Spitze ---- */
+.ct-magnete.mg-gross .mg-pol { height: max(52px, calc(var(--mg-pol) * .8)); font-size: clamp(1.3rem, calc(var(--mg-pol) * .42), 2.3rem); }
+.ct-magnete.mg-gross .mg-reihe { margin-bottom: 30px; }
+.ct-magnete.mg-gross .mg-reihe.bruch .mg-kante { height: max(52px, calc(var(--mg-pol) * .8)); }
+.ct-magnete.mg-gross .mg-abstand { min-height: max(56px, calc(var(--mg-pol) * .8)); }
+.mg-einheit { position: relative; display: inline-flex; }
+.mg-nr { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; font-weight: 800; font-size: 1rem; color: var(--ink); white-space: nowrap; }
+.mg-polnamen { position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; display: flex; font-weight: 800; font-size: 1rem; color: var(--ink); }
+.mg-polnamen span { flex: 1 1 0; text-align: center; }
+.mg-nagel.mg-schloss { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-left: -15px; top: 4px; color: #fff; }
+.ct-magnete .mg-stab.paar-falsch { box-shadow: 0 0 0 4px var(--bad); }

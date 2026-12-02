@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import { Hono, type Context } from "hono";
 import type {
   WorkshopBlockDetail, WorkshopBlockSummary, WorkshopComment, WorkshopPublished, WorkshopPublishedBundle, WorkshopSection, WorkshopStatus,
-  WorkshopBlockReport, WorkshopConflict, ReportContext, WorkshopTestReport, WorkshopUsage, WorkshopVersionInfo,
+  WorkshopBlockReport, WorkshopConflict, ReportContext, ReportVerdict, WorkshopTestReport, WorkshopUsage, WorkshopVersionInfo,
 } from "@app/src/shared/api-types.ts";
 import type { AppEnv } from "@app/server/api.ts";
 import { buildCatalog, type BlockCatalog, type CatalogBlock } from "@app/server/blocks.ts";
@@ -17,6 +17,7 @@ import type { Level } from "@app/src/content/types.ts";
 import type { Config } from "@app/server/config.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
+import { applyDrafts, readPublished } from "@schule/kern/server/entwurf.ts";
 import { hasRight } from "@app/server/rights.ts";
 import { runTemplateTest, type TestPriority } from "./workshop-test-runner.ts";
 import { rateLimit } from "./workshop-safety.ts";
@@ -221,6 +222,8 @@ export async function refreshCatalog(catalog: BlockCatalog, db?: Db) {
   const c = await loadContent();
   const fresh = buildCatalog(c.books, c.getBlockDef, c.isWorkshopManaged, c.isWorkshopSection) as Map<string, CatalogBlock>;
   if (db) addWithdrawn(db, c, fresh);
+  // Entwürfe (Kapitel/Übungen mit `entwurf` im Code, noch nicht veröffentlicht) bleiben gesperrt; ohne db sind alle zu
+  applyDrafts(fresh, c.books, db ? readPublished(db) : undefined);
   const target = catalog as Map<string, ReturnType<typeof buildCatalog> extends ReadonlyMap<string, infer V> ? V : never>;
   target.clear();
   for (const [key, value] of fresh) target.set(key, value);
@@ -846,14 +849,14 @@ export async function blockReports(d: WorkshopDeps, user: UserRow | null, id: st
   const row = loadBlock(d, u, id);
   if (!mayReadReports(d, u, row)) throw new HttpError(403, "Meldungen zu einer Übung sehen die Autor:in und die Aufgaben-Moderation.");
   const filter = opts.pseudonymize || !isMod(d, u) ? makeNameFilter(d.db) : null;
-  const rows = all<{ id: string; created_at: string; category: string; level: number | null; step_index: number | null; comment: string; status: string; context_json: string | null }>(
-    d.db, "SELECT id, created_at, category, level, step_index, comment, status, context_json FROM reports WHERE block_id = ? AND kind = 'report' ORDER BY created_at DESC LIMIT 200", id,
+  const rows = all<{ id: string; created_at: string; category: string; level: number | null; step_index: number | null; comment: string; verdict: ReportVerdict | null; status: string; context_json: string | null }>(
+    d.db, "SELECT id, created_at, category, level, step_index, comment, verdict, status, context_json FROM reports WHERE block_id = ? AND kind = 'report' ORDER BY created_at DESC LIMIT 200", id,
   );
   const seenAt = get<{ seen_at: string }>(d.db, "SELECT seen_at FROM workshop_report_seen WHERE user_id = ? AND block_id = ?", u.id, id)?.seen_at ?? "";
   const out: WorkshopBlockReport[] = [];
   for (const r of rows) {
     out.push({
-      id: r.id, createdAt: r.created_at, category: r.category, level: r.level, comment: filter ? filter(r.comment) : r.comment, status: r.status,
+      id: r.id, createdAt: r.created_at, category: r.category, level: r.level, comment: filter && r.comment ? filter(r.comment) : r.comment, verdict: r.verdict ?? null, status: r.status,
       foreignText: true, isNew: r.created_at > seenAt, ...(await reportReference(d, id, r, filter)),
     });
   }

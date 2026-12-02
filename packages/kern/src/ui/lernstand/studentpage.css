@@ -6,19 +6,40 @@
 .ls-kidhead .ls-step { display: inline-flex; align-items: center; gap: 6px; }
 .ls-step-pos { font-size: .8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .ls-kidhead-actions .button.ghost { color: var(--accent-strong, var(--ink)); }
+/* festes Raster: Zurück/Blättern und Name links, Knöpfe immer rechts; Hinweis-Chip und Metadaten in eigener Zeile darunter.
+   So stehen die Knöpfe beim Blättern immer an derselben Stelle, egal wie lang Name oder Hinweis sind. */
+.ls-kidhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; }
+.ls-kidhead-main { display: contents; }
+.ls-kidhead-nav { grid-column: 1 / -1; grid-row: 1; }
+.ls-kidhead-name { grid-column: 1; grid-row: 2; min-width: 0; }
+.ls-kidhead-actions { grid-column: 2; grid-row: 2; justify-content: flex-end; flex-wrap: nowrap; }
+.ls-kidhead-meta { grid-column: 1 / -1; grid-row: 3; }
+@media (max-width: 760px) {
+  .ls-kidhead { grid-template-columns: minmax(0, 1fr); }
+  .ls-kidhead-actions { grid-column: 1; grid-row: 3; justify-content: flex-start; flex-wrap: wrap; }
+  .ls-kidhead-meta { grid-row: 4; }
+}
 
-/* Fürs Gespräch */
+/* Fürs Gespräch: je Zeile Beschriftung | Übung mit Kapitel und Stand (bzw. Text) | Aktion */
 .ls-fortalk { border-color: var(--accent); }
-.ls-talk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.ls-talk-list li { display: grid; grid-template-columns: 24px 8.5rem minmax(0, 1fr); gap: 2px 10px; align-items: start; }
-.ls-talk-ic { color: var(--muted); display: inline-grid; place-items: center; padding-top: 2px; }
-.ls-talk-label { font-size: .85rem; font-weight: 700; color: var(--muted); padding-top: 3px; }
-.ls-talk-body { font-size: 1rem; overflow-wrap: break-word; }
+.ls-talk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.ls-talk-list li { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr) auto; gap: 2px 14px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.ls-talk-list li:first-child { border-top: 0; padding-top: 2px; }
+.ls-talk-label { display: flex; align-items: flex-start; gap: 8px; font-size: .85rem; font-weight: 700; color: var(--muted); padding-top: 3px; }
+.ls-talk-ic { color: var(--muted); display: inline-grid; place-items: center; flex: none; }
+.ls-talk-body { display: flex; flex-direction: column; gap: 2px; font-size: 1rem; overflow-wrap: break-word; min-width: 0; }
+.ls-talk-ref { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ls-talk-text { font-size: .94rem; }
 .ls-talk-rule { display: block; font-size: .85rem; color: var(--muted); margin-top: 2px; }
-@media (max-width: 520px) {
-  .ls-talk-list li { grid-template-columns: 24px minmax(0, 1fr); }
-  .ls-talk-label { grid-column: 2; padding-top: 0; }
-  .ls-talk-body { grid-column: 2; }
+.ls-talk-hint { font-size: .85rem; color: var(--muted); }
+.ls-talk-more { grid-column: 2 / -1; display: grid; gap: 2px; padding: 6px 0 0; }
+.ls-talk-teaser { margin: 6px 2px 0; font-size: .9rem; }
+.ls-talk-teaser a { font-weight: 650; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; min-height: 32px; }
+@media (max-width: 700px) {
+  .ls-talk-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ls-talk-label { grid-column: 1 / -1; padding-top: 0; }
+  .ls-talk-body { grid-column: 1; }
+  .ls-talk-more { grid-column: 1 / -1; }
 }
 
 /* Kacheln: eine Hauptzahl groß, Erklärung klein */
@@ -29,7 +50,6 @@
   .ls-tiles-calm .ls-tile { padding: 10px 14px; }
   .ls-tiles-calm .ls-tile-big { font-size: 1.5rem; }
 }
-.ls-weekgoal { display: flex; align-items: center; gap: 6px; margin: 8px 2px 0; font-size: .86rem; color: var(--muted); }
 
 /* Das fällt auf: ruhiger, Erklärung per Symbolknopf */
 .ls-notices-calm .ls-fa-kind { font-size: .78rem; font-weight: 600; }
@@ -53,17 +73,11 @@
 .run-legend-box { margin: 0 0 10px; }
 .run-legend-hints { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: .97rem; color: var(--muted); }
 .run-legend-hints li { display: inline-flex; align-items: center; gap: 5px; }
-.run-filter { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 0 8px; font-size: .92rem; cursor: pointer; }
-.run-filter input { width: 18px; height: 18px; }
-@media (max-width: 767px) { .run-filter { min-height: 44px; } }
 
 /* Runde 3 – Kindseite */
 .ls-talk-count { font-size: .85rem; color: var(--muted); white-space: nowrap; }
-.ls-talk-action { grid-column: 3; justify-self: start; margin-top: 2px; }
-@media (max-width: 520px) { .ls-talk-action { grid-column: 2; } }
-.ls-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 767px) { .ls-tiles-calm.ls-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ls-tiles-two .ls-tile-sub { font-size: .78rem; } }
-@media (max-width: 520px) { .ls-tiles-two { grid-template-columns: minmax(0, 1fr); } }
+.ls-talk-action { grid-column: 3; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-top: 0; }
+@media (max-width: 700px) { .ls-talk-action { grid-column: 2; grid-row: 2; justify-content: flex-end; } }
 .ls-weeks-older { margin: 6px 0 0; font-size: .86rem; }
 .ls-top-flag { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; font-weight: 700; color: var(--fg, var(--ink)); }
 .ls-chip.top { font-weight: 700; }
@@ -94,9 +108,105 @@
 }
 .ls-kidhead-nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
 .ls-kidhead-nav .ls-back.button { margin-bottom: 0; }
+/* Blättern optisch vom Zurück-Knopf getrennt („Schüler:in 5 von 10“ gehört nicht zum Kapitel daneben) */
+.ls-kidhead-nav .ls-step { padding-left: 12px; border-left: 1px solid var(--line); }
 /* Kind verlässt die Klasse (LeaveClass.tsx): „…“-Knopf an der Kind-Seite, Liste der Herausgenommenen in den Einstellungen */
 .ls-kidhead-actions .ls-more .button.icon-only { padding-inline: 8px; }
 .removed-list { display: grid; gap: 4px; margin-top: 8px; }
 .removed-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .removed-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .ls-card-ic { vertical-align: -3px; color: var(--accent-strong); margin-right: 2px; }
+
+/* Kennzahlenstreifen: drei Kacheln, jede mit Bezug in der Grundzeile */
+.ls-tiles-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ls-tiles-three.few { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 899px) { .ls-tiles-calm.ls-tiles-three, .ls-tiles-calm.ls-tiles-three.few { grid-template-columns: minmax(0, 1fr); } }
+.ls-cov-key { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .78rem; color: var(--muted); }
+.ls-cov-key span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Segment der Seite */
+.ls-kidtabs { margin: 12px 0; }
+.ls-kidseg { max-width: 100%; }
+.ls-range-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.ls-range-label { font-size: .85rem; color: var(--muted); }
+
+/* Kapitelliste der Lehrkraft: Name | Balken mit „x von y sicher“ | Stand */
+.ls-klist:not(.kid) .ls-kchap-head { grid-template-columns: minmax(0, 1fr) auto auto; }
+/* Umbruch nach der Breite der Liste, nicht des Fensters: steht die Karte schmal in einem breiten Fenster, brach der Kapitelname
+   sonst Silbe für Silbe um (Meldung Lehrkraft 18.11.2026). Schmal: Name über die ganze Breite, darunter Balken und Stand. */
+.ls-klist:not(.kid) { container-type: inline-size; container-name: klist; }
+@container klist (max-width: 639px) {
+  .ls-klist:not(.kid) .ls-kchap-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "trio status"; row-gap: 2px; }
+  .ls-klist:not(.kid) .ls-kchap-head > .ls-kchap-toggle { grid-area: name; }
+  .ls-klist:not(.kid) .ls-kchap-head > .ls-tri-btn, .ls-klist:not(.kid) .ls-kchap-head > .ls-cov-btn { grid-area: trio; justify-self: start; margin-left: 30px; }
+  .ls-klist:not(.kid) .ls-kchap-head > .ls-status { grid-area: status; padding-left: 0; justify-self: end; }
+}
+/* Übungszeilen: Titel und Stufen nebeneinander, der Stand darunter */
+@container klist (max-width: 639px) {
+  .ls-klist:not(.kid) .ls-brow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .ls-klist:not(.kid) .ls-brow .ls-mark { grid-column: 1 / -1; }
+}
+.ls-later a { margin-left: 6px; font-weight: 650; }
+
+/* Hausaufgaben, Runden und Fehler */
+.ls-hw-none { margin: 0 0 8px; font-size: 1rem; }
+.ls-hints-line { margin: 0 0 4px; }
+.run-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 18px; margin: 0 0 10px; }
+.run-filter-group { display: grid; gap: 2px; min-width: 0; }
+.run-filter-label { font-size: .78rem; color: var(--muted); }
+.run-chip-label { display: inline-flex; align-items: center; gap: 6px; }
+.run-tag { margin-left: 6px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); font-weight: 600; }
+
+/* Kennzahlen mit Bezug: „5 von 12 Übungen sicher“ (Zahl groß, Einheit klein), Bezug (Kapitel, Zeitraum) immer sichtbar */
+.ls-tiles-three .ls-tile-big small { font-size: .95rem; font-weight: 650; color: var(--ink); }
+.ls-tile-label small { font-size: .78rem; color: var(--muted); margin-left: 2px; }
+.ls-tile-label small::before { content: "· "; }
+
+/* Kacheln der Kindseite (Variante B): Kopf | Titel | Zahl | graue Fußzone mit Balken. Die Zeilen liegen in allen Kacheln auf einer Linie
+   (Unterraster; ohne Unterraster schiebt margin-top:auto die Zahl nach unten). Zeichen mit Zahl wie auf der Klassenkarte (KidBar). */
+.ls-tiles-three .ls-tile-big { font-size: 1.75rem; line-height: 1.1; display: inline-flex; align-items: center; gap: 8px; }
+.lt { gap: 6px; min-width: 0; }
+.lt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; min-width: 0; }
+.lt-head .ls-tile-label { flex: 0 0 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
+.lt-head:not(:has(.range-select)) .ls-tile-label { flex: 1 1 auto; white-space: normal; flex-wrap: wrap; }
+.lt-head .ls-why { flex: none; margin: -4px -12px -4px 0; }
+.lt-info { width: 44px; height: 44px; }
+.lt-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--surface-2); color: var(--ink); font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lt-mid { min-width: 0; padding-top: 2px; }
+.lt-mid .chl-title { margin: -10px 0; }
+.lt-num { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: auto; padding-top: 4px; min-width: 0; }
+.lt-check { display: inline-flex; color: var(--muted); }
+.lt-check .ls-icon.sicher { color: var(--muted); opacity: .55; }
+.lt-check.done .ls-icon.sicher { color: var(--lv-high); opacity: 1; }
+.lt-aside { font-size: .95rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lt-range-text { font-size: .9rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.lt-head .range-select, .lt-head .mm-select-button { min-height: 44px; }
+.lt-head .range-select { flex: 0 1 auto; min-width: 0; max-width: 100%; margin: -4px 0; }
+.lt-foot { display: grid; gap: 8px; align-content: center; margin: 6px -16px -14px; padding: 14px 16px 14px; border-top: 1px solid var(--line); border-radius: 0 0 calc(var(--radius-md, 14px) - 1px) calc(var(--radius-md, 14px) - 1px); background: var(--surface-2); min-width: 0; }
+.lt-foot .ls-kidbar, .lt-foot .ls-kidbar.labelled { max-width: none; width: 100%; }
+.lt-foot .ls-kidbar.lg .ls-kidbar-bar { height: 20px; border-radius: 6px; }
+.ls-kidbar.labelled .ls-kidbar-nums { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px 14px; font-size: .84rem; font-weight: 600; }
+.ls-kidbar.labelled .ls-kidbar-nums > span { white-space: nowrap; }
+.lt-foot .ls-kidbar.labelled { gap: 8px; }
+.lt-foot .ls-kidbar-nums { font-size: 1rem; font-weight: 700; gap: 4px 16px; flex-wrap: wrap; }
+.lt-foot .ls-kidbar-nums > span { gap: 5px; }
+.lt-foot .ls-kidbar-nums > span.zero { color: var(--muted); font-weight: 600; }
+.lt-foot .ls-kidbar-nums > span.zero .ls-icon { opacity: .5; }
+.lt-goal-line { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; font-size: .95rem; color: var(--muted); min-width: 0; }
+.lt-goal-line b { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.lt-goal-line .reached { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-weight: 650; }
+.lt-goal-line .reached svg { color: var(--lv-high); }
+.lt-streak { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.lt-streak svg { color: var(--accent); }
+.lt-legend { display: grid; gap: 4px; }
+.lt-legend > span { display: inline-flex; align-items: center; gap: 8px; }
+@media (min-width: 900px) {
+  @supports (grid-template-rows: subgrid) {
+    .ls-tiles-three { grid-template-rows: auto auto 1fr auto; }
+    .ls-tiles-three > .lt { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 6px; align-content: stretch; }
+    .ls-tiles-three > .lt > .lt-num { margin-top: 0; align-self: end; }
+  }
+}
+@media (max-width: 767px) {
+  .ls-tiles-calm .lt-foot { margin: 6px -14px -10px; padding: 12px 14px; }
+}

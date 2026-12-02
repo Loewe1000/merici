@@ -1,0 +1,37 @@
+/* Einheitentastatur (einheitenTastatur.tsx): unten angedockt, volle Breite, 4 bis 5 Reihen zu je 44 px (iPad quer etwa 250 px) */
+.ek-pad {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000;
+  box-sizing: border-box; width: 100%; max-width: 100vw;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-2); border-top: 2px solid var(--line-strong); box-shadow: 0 -6px 18px rgba(0, 0, 0, .14);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+}
+.ek-row { display: flex; gap: 4px; width: 100%; max-width: 980px; margin: 0 auto; }
+.ek-key {
+  flex: 1 1 0; min-width: 0; height: 44px; min-height: 44px; padding: 0 2px; box-sizing: border-box;
+  font: inherit; font-size: 1.12rem; line-height: 1; color: var(--ink); background: var(--surface);
+  border: 2px solid var(--line-strong); border-radius: 9px; cursor: pointer; touch-action: manipulation; white-space: nowrap; overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.ek-key.is-fn { background: var(--surface-2); font-size: 1rem; }
+.ek-key.hat-lang { position: relative; }
+.ek-key.hat-lang::after { content: ""; position: absolute; top: 3px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--line-strong); }
+.ek-key:hover { border-color: var(--accent); }
+.ek-key:active { background: var(--accent-soft, var(--surface-2)); border-color: var(--accent); }
+.ek-key.is-an { background: var(--accent); color: var(--on-accent, #fff); border-color: var(--accent); }
+.ek-key:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.ek-lang {
+  position: fixed; z-index: 3001; display: flex; gap: 4px; padding: 6px; box-sizing: border-box;
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+}
+.ek-alt { flex: 0 0 48px; width: 48px; height: 48px; font-size: 1.35rem; }
+@media (max-width: 600px) {
+  .ek-pad { gap: 3px; padding: 4px 3px calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .ek-row { gap: 3px; }
+  .ek-key { padding: 0; font-size: 1rem; border-width: 1.5px; border-radius: 7px; }
+  .ek-key.is-fn { font-size: .88rem; }
+}
+/* Seitenende bekommt unten Platz für die Tastatur, damit das Feld darüber sichtbar bleibt */
+html.ek-offen body { padding-bottom: calc(var(--ek-hoehe, 260px) + 16px); }
+@media (prefers-reduced-motion: reduce) { .ek-pad, .ek-lang { transition: none; } }

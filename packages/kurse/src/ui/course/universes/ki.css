@@ -1,0 +1,322 @@
+/* KI-Labor: Streudiagramm, Datentabelle, Perzeptron-Schema. Farben der App (Tokens) plus Klassenfarben. */
+.ki-view {
+  --ki-c0: #1c7ed6;
+  --ki-c1: #e8590c;
+  --ki-c2: #2f9e44;
+  --ki-plot-bg: #fbfcfe;
+  --ki-plot-frame: #aeb6c4;
+  --ki-grid: #e4e8ef;
+  --ki-line: #7048e8;
+  --ki-wrong: #c92a2a;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  container: ki / inline-size;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .ki-view {
+  --ki-c0: #4dabf7;
+  --ki-c1: #ff922b;
+  --ki-c2: #69db7e;
+  --ki-plot-bg: #1d2230;
+  --ki-plot-frame: #55607a;
+  --ki-grid: #2b3245;
+  --ki-line: #b197fc;
+  --ki-wrong: #ff8787;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ki-view {
+    --ki-c0: #4dabf7;
+    --ki-c1: #ff922b;
+    --ki-c2: #69db7e;
+    --ki-plot-bg: #1d2230;
+    --ki-plot-frame: #55607a;
+    --ki-grid: #2b3245;
+    --ki-line: #b197fc;
+    --ki-wrong: #ff8787;
+  }
+}
+
+/* Die Schrift wächst mit der Bühne (iPad bis Beamer). */
+.ki-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1em 1.5em;
+  min-width: 0;
+  font-size: clamp(0.9375rem, 0.55rem + 0.85cqw, 1.625rem);
+}
+.ki-main {
+  flex: 2 1 22em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+.ki-side {
+  flex: 1 1 15em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+}
+.ki-view h3 {
+  margin: 0;
+  font-size: 1em;
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+}
+.ki-view h3 small {
+  font-size: 0.85em;
+  font-weight: var(--fw);
+  color: var(--muted);
+}
+
+/* Streudiagramm */
+.ki-plot,
+.ki-neuron,
+.ki-bars {
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--ki-plot-bg);
+}
+.ki-frame {
+  fill: none;
+  stroke: var(--ki-plot-frame);
+  stroke-width: 1.5;
+}
+.ki-grid {
+  stroke: var(--ki-grid);
+  stroke-width: 1;
+}
+.ki-tick {
+  fill: var(--muted);
+  font-size: 13px;
+}
+.ki-axis {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: var(--fw-semi);
+}
+.ki-band {
+  fill: var(--muted);
+  font-size: 12px;
+  font-weight: var(--fw-semi);
+  letter-spacing: 0.04em;
+}
+.ki-mark {
+  stroke: var(--ki-plot-bg);
+  stroke-width: 1.5;
+}
+.ki-mark.c0 {
+  fill: var(--ki-c0);
+}
+.ki-mark.c1 {
+  fill: var(--ki-c1);
+}
+.ki-mark.c2 {
+  fill: var(--ki-c2);
+}
+.ki-mark.plain {
+  fill: var(--accent-strong);
+}
+.ki-mark.is-test {
+  fill-opacity: 0.85;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.ki-mark.is-open {
+  fill: var(--ki-plot-bg);
+  fill-opacity: 1;
+  stroke: var(--muted);
+  stroke-dasharray: 3 2;
+}
+.ki-q {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: var(--fw-bold);
+}
+.ki-num {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ki-num.is-test {
+  fill: var(--ink);
+}
+.ki-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+.ki-wrong {
+  fill: var(--ki-wrong);
+  font-size: 18px;
+  font-weight: var(--fw-bold);
+}
+.ki-line {
+  stroke: var(--ki-line);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.ki-line.is-old {
+  stroke-width: 2;
+  opacity: 0.28;
+}
+.ki-shade {
+  fill: var(--ki-c1);
+  opacity: 0.1;
+}
+.ki-legend text {
+  fill: var(--ink);
+  font-size: 13px;
+}
+
+/* Säulendiagramm der Ausgabe */
+.ki-bar {
+  fill: var(--accent);
+}
+.ki-bar-num {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: var(--fw-bold);
+}
+.ki-bar-label {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.ki-base {
+  stroke: var(--ki-plot-frame);
+  stroke-width: 1.5;
+}
+
+/* Perzeptron-Schema */
+.ki-wire {
+  stroke: var(--ki-plot-frame);
+  stroke-width: 2.5;
+  marker-end: none;
+}
+.ki-wire.is-bias {
+  stroke-dasharray: 5 4;
+}
+.ki-node {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.ki-node.is-sum {
+  fill: var(--accent-soft);
+}
+.ki-step {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.ki-node-t {
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: var(--fw-bold);
+}
+.ki-node-v {
+  fill: var(--ink);
+  font-size: 14px;
+}
+.ki-weight {
+  fill: var(--accent-strong);
+  font-size: 15px;
+  font-weight: var(--fw-semi);
+}
+
+/* Tabellen */
+.ki-caption {
+  margin: 0 0 0.25em;
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: var(--fw-semi);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ki-sheet {
+  min-width: 0;
+}
+.ki-scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.ki-scroll.is-tall {
+  max-height: 20em;
+}
+.ki-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 1em;
+}
+.ki-table th,
+.ki-table td {
+  padding: 0.3em 0.7em;
+  text-align: left;
+  white-space: nowrap;
+  line-height: var(--lh-tight);
+  border-bottom: 1px solid var(--line);
+}
+.ki-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 0.875em;
+  font-weight: var(--fw-bold);
+  border-bottom: 2px solid var(--line-strong);
+}
+.ki-table th small {
+  font-weight: var(--fw);
+  color: var(--muted);
+}
+.ki-table td.is-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ki-table td.is-off {
+  color: var(--muted);
+}
+.ki-table tr.is-hit td {
+  background: var(--accent-soft);
+  font-weight: var(--fw-semi);
+}
+.ki-cls {
+  font-weight: var(--fw-semi);
+}
+.ki-cls.c0 {
+  color: var(--ki-c0);
+}
+.ki-cls.c1 {
+  color: var(--ki-c1);
+}
+.ki-cls.c2 {
+  color: var(--ki-c2);
+}
+
+@container ki (max-width: 36rem) {
+  .ki-inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ki-mark,
+  .ki-ring,
+  .ki-line {
+    transition: opacity 0.25s;
+  }
+}

@@ -28,7 +28,8 @@ export function hintPicture(step: Step, gaps: readonly AnyGap[]): Content[] | nu
 
 /**
  * Inhalt der Fehlerkarte zu einer falschen Lücke (null = kein Fehler). Was schon dasteht, wird nicht wiederholt
- * (why = message, rule steckt im why, next = rule). Unbekannter Fehler: „Deine 10 stimmt noch nicht.“ + Tipp als nächster Schritt.
+ * (why = message, rule steckt im why, next = rule). Unbekannter Fehler: nur „Deine 10 stimmt noch nicht.“ – der Tipp S1
+ * wird hier nie als „So kommst du weiter“ wiederholt.
  */
 export function cardDetail(step: Step, gaps: readonly AnyGap[], inputs: readonly GapInput[], verdicts: readonly GapVerdict[], index: number): CardDetail | null {
   const gap = gaps[index];
@@ -40,14 +41,13 @@ export function cardDetail(step: Step, gaps: readonly AnyGap[], inputs: readonly
   // passt. Ausnahme: eine führende 0 – dafür liefert der Inhalt eine eigene Regel („keine 0 davor“).
   const leadingZero = input?.kind === "number" && input.text.trim() === "0";
   if ("gap" in gap && gap.gap === "number" && gap.blank && !gap.blankMistake?.open && !(leadingZero && verdict.message)) {
-    return { message: "In dieser Spalte stimmt etwas nicht.", next: step.hint || undefined, own };
+    return { message: "In dieser Spalte stimmt etwas nicht.", own };
   }
   // Zahl/Term: „Deine 10 …“, Auswahl: „Deine Wahl „größer“ …“, Sortieren/Zuordnen: „Deine Reihenfolge …“ (nicht „Deine größer“)
   const prefix = hitPrefix(gap, input);
   const message = verdict.message || (prefix ? `${prefix} stimmt noch nicht.` : own ? `Deine ${own} stimmt noch nicht.` : "Das stimmt noch nicht.");
-  // „So kommst du weiter“ steht immer da: der gezielte nächste Handgriff, sonst der Tipp des Schritts
-  const nextText = verdict.next ?? step.hint;
-  const next = nextText && !repeats(nextText, message) ? nextText : undefined;
+  // „So kommst du weiter“: nur ein eigener nächster Handgriff, nie der Tipp des Schritts – S1 und S3 bleiben getrennt
+  const next = verdict.next && !repeats(verdict.next, message, step.hint) ? verdict.next : undefined;
   // „Warum?“ nur mit Neuem (nicht dasselbe wie Satz, „So kommst du weiter“ oder Tipp)
   const why = verdict.why && !repeats(verdict.why, message, next, step.hint) ? verdict.why : undefined;
   const rule = verdict.rule && !repeats(verdict.rule, message, why, next, step.hint) ? verdict.rule : undefined;

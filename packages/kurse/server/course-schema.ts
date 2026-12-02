@@ -1,6 +1,17 @@
-// Kurse: Tabellen für Apps, die erst später Kurse bekommen (Physik: Simulations-Kurse, im Browser geprüft). Stand wie Nutrottos
-// Schema V2/V3 (apps/nutrotto/server/db.ts), aber ohne course_world_rounds (nur die Programmier-Engine würfelt Welten) und mit
-// 'sim' in der Sprache der Entwürfe. Nutrottos eigene Migrationen bleiben unverändert. `IF NOT EXISTS`: mehrfach ausführbar.
+// Kurse: Tabellen für Apps, die erst später Kurse bekommen (Physik: Simulations-Kurse, im Browser geprüft). Stand wie in Merici Informatik
+// Schema V2/V3 (apps/merici-informatik/server/db.ts), aber ohne course_world_rounds (nur die Programmier-Engine würfelt Welten) und mit
+// 'sim' in der Sprache der Entwürfe. Die eigenen Migrationen von Merici Informatik bleiben unverändert. `IF NOT EXISTS`: mehrfach ausführbar.
+// Freies Experimentieren (Labor) je Kurs und Klasse: eine Zeile = für die ganze Klasse freigeschaltet (nur Apps mit labCourses im Katalog).
+// Eigene Konstante, weil die Tabelle auch auf bestehenden Datenbanken nachgerüstet wird (ensureCourseLabsTable).
+const courseLabsSql = `-- Freies Experimentieren (Labor) je Kurs und Klasse
+  CREATE TABLE IF NOT EXISTS course_labs (
+    class_id   TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+    course_id  TEXT NOT NULL,
+    created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (class_id, course_id)
+  );`;
+
 export const courseSchemaSql = `
   -- letzter Stand je Kind und Level (nur die aktuelle Fassung des Levels)
   CREATE TABLE IF NOT EXISTS course_drafts (
@@ -65,6 +76,8 @@ export const courseSchemaSql = `
   );
   CREATE UNIQUE INDEX IF NOT EXISTS course_releases_unique ON course_releases(class_id, scope, target_id, ifnull(student_id, ''));
 
+  ${courseLabsSql}
+
   -- Kurs-Level als Hausaufgabe (Erledigt = Level gelöst in course_progress)
   CREATE TABLE IF NOT EXISTS course_homework (
     id            TEXT PRIMARY KEY,
@@ -97,7 +110,7 @@ export function ensureCourseProgressAnswerColumn(db: { prepare(sql: string): { a
   if (cols.length && !cols.includes("concept_answer")) db.exec("ALTER TABLE course_progress ADD COLUMN concept_answer INTEGER CHECK (concept_answer BETWEEN 0 AND 9)");
 }
 
-/** Hat diese Datenbank die Spalte? (Nutrottos course_progress hat sie nicht; die Lehrkraft-Abfragen fragen deshalb vorher.) */
+/** Hat diese Datenbank die Spalte? (course_progress von Merici Informatik hat sie nicht; die Lehrkraft-Abfragen fragen deshalb vorher.) */
 const answerColumn = new WeakMap<object, boolean>();
 export function hasProgressAnswerColumn(db: { prepare(sql: string): { all(): unknown[] } }): boolean {
   let known = answerColumn.get(db);
@@ -106,4 +119,15 @@ export function hasProgressAnswerColumn(db: { prepare(sql: string): { all(): unk
     answerColumn.set(db, known);
   }
   return known;
+}
+
+/**
+ * Tabelle course_labs auf bestehenden Datenbanken nachrüsten (courseSchemaSql läuft nur bei der Migration 44). Idempotent
+ * (`IF NOT EXISTS`) und je Datenbank-Objekt nur einmal ausgeführt; wird vor jedem Lesen/Schreiben von course_labs aufgerufen.
+ */
+const labsEnsured = new WeakSet<object>();
+export function ensureCourseLabsTable(db: { exec(sql: string): void }): void {
+  if (labsEnsured.has(db)) return;
+  db.exec(courseLabsSql);
+  labsEnsured.add(db);
 }

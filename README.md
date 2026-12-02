@@ -37,9 +37,9 @@ Das Repository ist ein npm-Workspace aus gemeinsamen Paketen und Fach-Apps. Jede
 | [`packages/kern`](packages/kern/README.md) | Plattform: Server (Hono, SQLite, Anmeldung, Klassen, Rechte, Verteilen, Lernstand, Lob, Challenges) und Oberfläche (Shell, Player-Rahmen, Verwaltung) |
 | [`packages/luecken`](packages/luecken/README.md) | Lückenaufgaben-Player: Inhaltsmodell, Prüfung, Tastenfelder, Darstellungen, Aufgaben-Werkstatt |
 | [`packages/kurse`](packages/kurse/README.md) | Kurse mit Levels (Programmieren, im Browser geprüfte Simulationen) |
-| [`apps/merici`](apps/merici/README.md) | Fach Mathematik, Klassen 5 bis 13 (rund 2 300 Übungsblöcke, unterschiedlich weit ausgebaut) |
-| [`apps/angelektron`](apps/angelektron/README.md) | Fach Physik mit interaktiven Simulationen |
-| [`apps/nutrotto`](apps/nutrotto/README.md) | Fach Informatik: Kodierungen und Programmierkurse |
+| [`apps/merici-mathe`](apps/merici-mathe/README.md) | Fach Mathematik, Klassen 5 bis 13 (rund 2 300 Übungsblöcke, unterschiedlich weit ausgebaut) |
+| [`apps/merici-physik`](apps/merici-physik/README.md) | Fach Physik mit interaktiven Simulationen |
+| [`apps/merici-informatik`](apps/merici-informatik/README.md) | Fach Informatik: Kodierungen und Programmierkurse |
 | [`docs`](docs/GEMEINSAMER-KERN.md) | Architektur der gemeinsamen Plattform |
 | [`scripts`](scripts) | Hilfsskripte (Deploy-Einstellungen, Prüfläufe) |
 
@@ -53,37 +53,60 @@ Kapiteln, Abschnitten und Blöcken und ersetzt kein Schulbuch und keinen Lehrpla
 - **Hausaufgaben, Pläne und Serien:** Lehrkräfte verteilen Übungen mit Frist an Klassen oder einzelne Kinder und stellen
   Aufgabenserien und Trainingspläne zusammen. Öffentliche Übungsseiten und Übungsblätter funktionieren ohne Konto.
 - **Tests:** Testmodus für kurze Tests und Ersatzleistungen ohne Note: keine Rückmeldung während des Tests, Auswertung für die
-  Lehrkraft ([Beschreibung](apps/merici/docs/TEST-MODUS.md)).
+  Lehrkraft ([Beschreibung](apps/merici-mathe/docs/TEST-MODUS.md)).
 - **Challenges:** Teams in der Klasse und „Klasse gegen Klasse“, freiwillig und ohne Bloßstellung einzelner Kinder
   ([Beschreibung](packages/kern/docs/CHALLENGES.md)).
 - **Lernstand:** Ansichten je Klasse, Kapitel und Kind mit vier Ständen (sicher, auf dem Weg, noch schwierig, noch nicht geübt).
 - **Lob:** Lehrkräfte können Kindern gezielt Rückmeldungen und Lob schicken.
-- **IServ-Anmeldung (optional):** Single Sign-on über OpenID Connect, Klassen kommen aus den IServ-Gruppen
-  ([Anleitung](apps/merici/docs/ISERV-SSO.md)). Ohne IServ läuft die App im Demo-Modus.
+- **Anmeldung über die Schule:** Single Sign-on über OpenID Connect (IServ, Microsoft, Google, Keycloak, Moodle), in der
+  Verwaltung einzurichten und zu testen; Klassen kommen aus den Gruppen ([Anleitung](packages/kern/docs/ANMELDUNG.md)).
+  In der Entwicklung ohne Anbieter läuft die App im Demo-Modus.
 - **Demo-Modus:** Start mit Beispielklasse und Anmeldung als Schüler:in oder Lehrkraft, ohne Einrichtung.
 - **Aufgaben-Werkstatt:** Lehrkräfte schreiben eigene Übungen als Vorlage, testen und geben sie frei.
 - **MCP-Zugang (optional):** Zugriff auf Lernstände und Verteilen für KI-Werkzeuge, nur für freigeschaltete Lehrkräfte.
+
+## So sieht es aus
+
+Alle Bilder zeigen Beispieldaten mit ausgedachten Namen.
+
+![Mathe-Übung mit Fehlerkarte: Auf die falsche Eingabe folgt eine Erklärung, die zum gemachten Fehler passt](docs/screenshots/uebung-fehlerkarte.webp)
+*Gezielte Rückmeldung: Die Fehlerkarte nennt den typischen Fehler und gibt einen Hinweis, wie es weitergeht.*
+
+![Startseite eines Kindes mit Team-Challenge, Klasse gegen Klasse und „Dein nächster Schritt“](docs/screenshots/kind-startseite.webp)
+*Startseite eines Kindes: Team-Challenge, Klasse gegen Klasse und der nächste Schritt mit Stufenwahl.*
+
+![Lernstand-Raster einer Klasse mit vier Ständen je Kind und Übung](docs/screenshots/lernstand-raster.webp)
+*Lernstand-Raster der Lehrkraft: je Kind und Übung sicher, auf dem Weg, noch schwierig oder noch nicht geübt.*
+
+![Dialog „Übungen verteilen“ mit Termin, Klasse und Vorschau für die Kinder](docs/screenshots/aufgaben-verteilen.webp)
+*Aufgaben verteilen: Termin, Empfänger und eine Vorschau, wie es die Kinder sehen.*
+
+![Physik-Simulation zum Doppelspalt und Gitter mit Aufgabe und Messwerten](docs/screenshots/physik-simulation.webp)
+*Physik: Simulation mit Aufgabe, Messwerten und Zeigerkette (Doppelspalt und Gitter).*
+
+![Informatik-Level mit Nutrotto im Garten, Blockeditor und Aufgabentext](docs/screenshots/informatik-level.webp)
+*Informatik: Level in Nutrottos Garten mit Blöcken, Python und JavaScript.*
 
 ## Schnellstart (lokal)
 
 Voraussetzung: Node.js 22.12 oder neuer.
 
 ```sh
-git clone <adresse-dieses-repositorys> merici
-cd merici
+git clone <adresse-dieses-repositorys> schulplattform
+cd schulplattform
 npm install
-npm run dev:merici        # Mathe: Oberfläche http://localhost:5173, API-Server Port 8787
+npm run dev:mathe         # Mathe: Oberfläche http://localhost:5173, API-Server Port 8787
 ```
 
 Ohne `.env` startet der Server im **Demo-Modus**. Auf der Anmeldeseite stehen „als Schüler:in“ und „als Lehrkraft“ zum
 Ausprobieren, mit der Beispielklasse 5a.
 
-Die anderen Apps starten genauso: `npm run dev:angelektron` (Physik) und `npm run dev:nutrotto` (Informatik). Alle drei
+Die anderen Apps starten genauso: `npm run dev:physik` (Physik) und `npm run dev:informatik` (Informatik). Alle drei
 benutzen standardmäßig Port 8787 für den Server; Vite weicht für die Oberfläche selbst auf einen freien Port aus. Sollen
-mehrere Apps zugleich laufen, bekommt jeder Server einen eigenen Port, zum Beispiel `PORT=8788 npm run dev:angelektron`
+mehrere Apps zugleich laufen, bekommt jeder Server einen eigenen Port, zum Beispiel `PORT=8788 npm run dev:physik`
 (Vite leitet dann an diesen Port weiter).
 
-Prüfungen: `npm run check:merici`, `npm run check:angelektron`, `npm run check:nutrotto`. Einzelheiten stehen in
+Prüfungen: `npm run check:mathe`, `npm run check:physik`, `npm run check:informatik`. Einzelheiten stehen in
 [CONTRIBUTING.md](CONTRIBUTING.md) und in den READMEs der Apps.
 
 ## Selbst betreiben
@@ -95,16 +118,17 @@ Jede App läuft als ein Docker-Container (Node-Server, der API und Oberfläche a
 2. Bauen und starten: aus dem Wurzelordner des Repositorys, zum Beispiel für Mathe
 
    ```sh
-   docker compose -p mericimathe -f apps/merici/docker-compose.yml --env-file ../.env up -d --build
+   docker compose -p mericimathe -f apps/merici-mathe/docker-compose.yml --env-file ../.env up -d --build
    ```
 
    Die Compose-Datei erwartet `.env` und den Ordner `data/` eine Ebene über dem Checkout (siehe Kommentar am Dateianfang).
    Der Container ist nur lokal erreichbar (`127.0.0.1:8787`); davor gehört ein Reverse-Proxy mit HTTPS.
 3. Für Deploy-Skripte per SSH: `deploy.example.env` nach `deploy.local.env` kopieren und ausfüllen
-   (`apps/<app>/scripts/deploy-schulserver.sh`). Die Datei `deploy.local.env` wird nicht eingecheckt.
+   (`apps/<app>/scripts/deploy-schulserver.sh`, alle Apps auf einmal: `scripts/deploy-alle.sh`; Schalter `ALLOW_DIRTY=1`,
+   `SKIP_CHECK=1`). Die Datei `deploy.local.env` wird nicht eingecheckt.
 4. Sicherung: die Datenbank ist eine SQLite-Datei, `server/backup.ts` sichert sie im laufenden Betrieb.
 
-Anleitungen: [IServ-Anmeldung und Datenschutz](apps/merici/docs/ISERV-SSO.md), [Deploy mit Docker](apps/merici/docs/DEPLOY-SYNOLOGY.md).
+Anleitungen: [Anmeldung und Datenschutz](packages/kern/docs/ANMELDUNG.md), [Deploy mit Docker](apps/merici-mathe/docs/DEPLOY-SYNOLOGY.md).
 
 ## Erweiterbar auf weitere Fächer
 
@@ -118,7 +142,7 @@ Die drei Apps sind dieselbe Plattform mit je einem Fach. Ein weiteres Fach entst
    Lösungsweg und Fehlerhinweisen erzeugt. Aufgabenarten wie Lückenaufgaben kommen aus `packages/luecken`, andere Arten
    (zum Beispiel Programmierkurse) lassen sich als eigene Aufgabenart mit eigener Ansicht anmelden.
 
-Am einfachsten startet man mit `apps/nutrotto` oder `apps/angelektron` als Vorlage.
+Am einfachsten startet man mit `apps/merici-informatik` oder `apps/merici-physik` als Vorlage.
 
 ## Mitarbeit erwünscht
 

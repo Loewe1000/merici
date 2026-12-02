@@ -26,13 +26,15 @@ function loadHomework(): Promise<HomeworkItem[]> {
 }
 
 /** Die Level-Hausaufgaben des Kindes (null = lädt oder nicht erreichbar; Kurse sind freiwillig) */
-export function useCourseHomework(): HomeworkItem[] | null {
-  const [list, setList] = useState<HomeworkItem[] | null>(null);
+/** Level-Hausaufgaben; enabled = false (Kindersicht der Lehrkraft): leer, ohne Abruf */
+export function useCourseHomework(enabled = true): HomeworkItem[] | null {
+  const [list, setList] = useState<HomeworkItem[] | null>(enabled ? null : []);
   useEffect(() => {
+    if (!enabled) { setList([]); return; }
     let live = true;
     loadHomework().then((items) => { if (live) setList(items); }).catch(() => { /* ohne Antwort bleibt der Bereich weg */ });
     return () => { live = false; };
-  }, []);
+  }, [enabled]);
   return list;
 }
 

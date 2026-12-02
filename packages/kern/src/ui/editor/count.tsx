@@ -1,4 +1,4 @@
-// Anzahl-Regel („Kind wählt 3 · 6 · 10“ / „Ich gebe vor N“ / „Mindestens N“) – gemeinsam für den Plan-Editor und den
+// Anzahl-Regel („Kind wählt 3 · 5 · 10“ / „Ich gebe vor N“ / „Mindestens N“) – gemeinsam für den Plan-Editor und den
 // Verteilen-Dialog (Hausaufgabe aus Übungen), damit beide gleich aussehen und gleich zählen.
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
@@ -10,7 +10,7 @@ type CountRule = Pick<EntryRules, "countBy" | "count">;
 
 const COUNT_TEXT: Record<SheetCountBy, string> = { child: "Kind wählt", teacher: "Ich gebe vor", min: "Mindestens" };
 
-/** Anzahl kurz: „3·6·10“, „6“, „≥ 6“ */
+/** Anzahl kurz: „3·5·10“, „6“, „≥ 6“ */
 export function CountBadge({ rules }: { rules: CountRule }) {
   if (rules.countBy === "child") return <span className="ed-count-badge">{CHILD_COUNTS.map((n) => <i key={n}>{n}</i>)}</span>;
   return <span className="ed-count-badge"><i>{rules.countBy === "min" ? `≥${rules.count}` : rules.count}</i></span>;
@@ -19,7 +19,7 @@ export function CountBadge({ rules }: { rules: CountRule }) {
 export const countLine = (rules: CountRule) =>
   rules.countBy === "child" ? `Kind wählt ${CHILD_COUNTS.slice(0, -1).join(", ")} oder ${CHILD_COUNTS.at(-1)}` : rules.countBy === "min" ? `mindestens ${rules.count} Aufgaben` : `${rules.count} Aufgaben`;
 
-/** Anzahl in Klartext: „Kind wählt 3, 6 oder 10 Aufgaben“, „6 Aufgaben“, „mindestens 6 Aufgaben“ */
+/** Anzahl in Klartext: „Kind wählt 3, 5 oder 10 Aufgaben“, „6 Aufgaben“, „mindestens 6 Aufgaben“ */
 export const countPlainText = (rules: CountRule) =>
   rules.countBy === "child"
     ? `Kind wählt ${CHILD_COUNTS.slice(0, -1).join(", ")} oder ${CHILD_COUNTS.at(-1)} Aufgaben`

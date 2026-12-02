@@ -8,6 +8,8 @@ export interface RosterEntry {
   name: string;
   account: string | null;
   email: string | null;
+  /** Klasse aus der Spalte „Klasse“ (nur beim Schul-Import der Admins genutzt; null ohne Spalte oder leer) */
+  className?: string | null;
 }
 
 export const MAX_ROSTER_ROWS = 500;
@@ -25,6 +27,7 @@ const HEADERS = {
   full: ["name", "vollername", "anzeigename", "displayname", "schueler", "schuelerin", "schuelerinnen", "person", "fullname"],
   account: ["account", "accountname", "benutzername", "benutzer", "username", "login", "loginname", "kennung", "iservaccount", "nutzername", "user"],
   email: ["email", "emailadresse", "mail", "mailadresse", "iservemail"],
+  className: ["klasse", "klassen", "klassenname", "lerngruppe", "class", "classname", "gruppe", "kurs"],
 } as const;
 
 type Field = keyof typeof HEADERS;
@@ -91,11 +94,13 @@ export function parseRoster(text: string): RosterEntry[] {
     let name: string;
     let account: string | null;
     let email: string | null;
+    let entryClass: string | null = null;
     if (hasHeader) {
       const at = (field: Field) => (columns[field] !== undefined ? cells[columns[field]!]?.trim() ?? "" : "");
       name = at("full") || [at("first"), at("last")].filter(Boolean).join(" ");
       account = at("account").toLowerCase() || null;
       email = at("email").toLowerCase() || null;
+      entryClass = at("className").replace(/\s+/g, " ").slice(0, 60) || null;
       if (account && looksLikeEmail(account) && !email) { email = account; account = null; }
     } else {
       // Ohne Kopfzeile: E-Mail und Accountnamen erkennen, der Rest ergibt den Namen.
@@ -107,16 +112,35 @@ export function parseRoster(text: string): RosterEntry[] {
     name = name.replace(/\s+/g, " ").trim().slice(0, 80);
     if (!name && account) name = account;
     if (!name) continue;
-    entries.push({ name, account, email });
+    entries.push({ name, account, email, ...(columns.className !== undefined ? { className: entryClass } : {}) });
   }
   return entries;
 }
 
 /** Fügt die Einträge der Klasse hinzu. Gibt die Zahl neu hinzugefügter Mitgliedschaften zurück. */
 export function importRoster(db: Db, classId: string, entries: RosterEntry[], secret: string): number {
-  return transaction(db, () => {
+  return transaction(db, () => addRosterEntries(db, classId, entries, secret).added);
+}
+
+export interface RosterAddResult {
+  /** neu hinzugefügte Mitgliedschaften */
+  added: number;
+  /** neu angelegte Kinderkonten */
+  createdUsers: number;
+  /** schon in der Klasse */
+  alreadyMembers: number;
+  /** Lehrkräfte (werden per CSV nie in Klassen aufgenommen) */
+  skippedTeachers: string[];
+}
+
+/** Wie importRoster, aber ohne eigene Transaktion (der Aufrufer hält sie) und mit Zählern für die Vorschau */
+export function addRosterEntries(db: Db, classId: string, entries: RosterEntry[], secret: string): RosterAddResult {
+  {
     const now = nowIso();
     let added = 0;
+    let createdUsers = 0;
+    let alreadyMembers = 0;
+    const skippedTeachers: string[] = [];
     const classMembers = all<{ id: string; name: string }>(
       db,
       "SELECT u.id, u.name FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.class_id = ?",
@@ -128,7 +152,7 @@ export function importRoster(db: Db, classId: string, entries: RosterEntry[], se
         (entry.account ? get<{ id: string; role: string }>(db, "SELECT id, role FROM users WHERE account = ? AND origin <> 'demo' ORDER BY has_logged_in DESC LIMIT 1", entry.account) : undefined) ??
         (emailHash ? get<{ id: string; role: string }>(db, "SELECT id, role FROM users WHERE email_hash = ? LIMIT 1", emailHash) : undefined);
       // Lehrkräfte werden per CSV nicht in Klassen aufgenommen (sonst könnte man Kolleg:innen Zugriff geben).
-      if (user?.role === "teacher") continue;
+      if (user?.role === "teacher") { skippedTeachers.push(entry.name); continue; }
       // Ohne Account/E-Mail: gleichnamige Person in dieser Klasse nicht doppelt anlegen.
       if (!user && !entry.account && !emailHash) {
         user = classMembers.find((m) => m.name.toLowerCase() === entry.name.toLowerCase());
@@ -142,6 +166,7 @@ export function importRoster(db: Db, classId: string, entries: RosterEntry[], se
           user.id, entry.account, entry.account ? null : emailHash, entry.name, now,
         );
         classMembers.push({ id: user.id, name: entry.name });
+        createdUsers++;
       }
       const result = run(
         db,
@@ -149,7 +174,8 @@ export function importRoster(db: Db, classId: string, entries: RosterEntry[], se
         classId, user.id, now,
       );
       if (Number(result.changes) > 0) added++;
+      else alreadyMembers++;
     }
-    return added;
-  });
+    return { added, createdUsers, alreadyMembers, skippedTeachers };
+  }
 }

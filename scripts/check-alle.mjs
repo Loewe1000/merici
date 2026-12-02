@@ -3,10 +3,10 @@
 // Am Ende eine Übersicht mit Dauer je Teil; Exit-Code ungleich 0, sobald ein Teil fehlschlägt.
 // Aufruf: npm run check:alle (seriell wie früher: npm run check:alle:seriell)
 // --betroffen (npm run check:betroffen): nur Apps, deren Ordner sich gegenüber origin/main geändert hat (Commits und
-// Arbeitsstand, Markdown zählt nicht). Liegt eine Änderung außerhalb von apps/<app>/ (packages, Wurzel, Skripte), läuft alles.
+// Arbeitsstand, Markdown zählt nicht). Liegt eine Änderung außerhalb von apps/merici-<fach>/ (packages, Wurzel, Skripte), läuft alles.
 import { execFileSync, spawn } from "node:child_process";
 
-const APPS = ["merici", "angelektron", "nutrotto"];
+const APPS = ["mathe", "physik", "informatik"];
 let TEILE = [["kern", ["run", "check:kern"]], ...APPS.map((a) => [a, ["run", `check:${a}`]])];
 
 if (process.argv.includes("--betroffen")) {
@@ -14,7 +14,7 @@ if (process.argv.includes("--betroffen")) {
   const basis = git("merge-base", "HEAD", "origin/main")[0];
   const dateien = [...new Set([...git("diff", "--name-only", basis), ...git("ls-files", "--others", "--exclude-standard")])]
     .filter((d) => !d.endsWith(".md") && !d.startsWith(".claude/"));
-  const app = (d) => APPS.find((a) => d.startsWith(`apps/${a}/`));
+  const app = (d) => APPS.find((a) => d.startsWith(`apps/merici-${a}/`));
   const ausserhalb = dateien.filter((d) => !app(d));
   if (ausserhalb.length) {
     console.log(`Änderungen außerhalb der Apps (${ausserhalb.slice(0, 3).join(", ")}${ausserhalb.length > 3 ? ", …" : ""}): alles wird geprüft.`);

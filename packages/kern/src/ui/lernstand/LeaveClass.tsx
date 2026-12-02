@@ -50,7 +50,7 @@ export function LeaveClassMenu({ classId, className, studentId, name, canEdit, o
         {(closeMenu) => (
           <>
             {canEdit && <MenuItem icon={<UserMinus size={18} />} label="Aus der Klasse nehmen …" onClick={() => { closeMenu(); setDialog("remove"); }} />}
-            {admin && <MenuItem icon={<Trash2 size={18} />} label="Kind und alle Daten löschen …" danger onClick={() => { closeMenu(); setDialog("delete"); }} />}
+            {admin && <MenuItem icon={<Trash2 size={18} />} label="Schüler:in und alle Daten löschen …" danger onClick={() => { closeMenu(); setDialog("delete"); }} />}
           </>
         )}
       </Pop>
@@ -63,7 +63,7 @@ export function LeaveClassMenu({ classId, className, studentId, name, canEdit, o
             <button type="button" className="button primary" disabled={busy} onClick={() => void remove()}>{busy ? "Wird entfernt …" : "Aus der Klasse nehmen"}</button>
           </>}
         >
-          <p>{name} steht danach nicht mehr in der Klasse {className}. Ergebnisse, Lob und Rückmeldungen bleiben beim Kind. Kommt es in eine andere Klasse, ist alles noch da.</p>
+          <p>{name} steht danach nicht mehr in der Klasse {className}. Ergebnisse, Lob und Rückmeldungen bleiben erhalten, auch in einer anderen Klasse.</p>
           <p className="muted">Auch über IServ kommt es nicht automatisch zurück. Wieder aufnehmen kannst du es unter „Einstellungen“ der Klasse.</p>
           {error && <ErrorBox message={error} />}
         </Dialog>
@@ -78,7 +78,7 @@ export function LeaveClassMenu({ classId, className, studentId, name, canEdit, o
           </>}
         >
           <p>Das Konto von {name} wird mit <strong>allen Daten</strong> gelöscht: Ergebnisse, Hausaufgaben-Stand, Lob-Karten, Einstellungen. Das gilt für alle Klassen. Das lässt sich nicht rückgängig machen.</p>
-          <p className="muted">Meldet sich das Kind später wieder über IServ an, beginnt es mit einem leeren Konto.</p>
+          <p className="muted">Meldet sich die Schüler:in später wieder über IServ an, beginnt sie mit einem leeren Konto.</p>
           <label className="field">
             <span>Zur Bestätigung den Namen eintippen: <strong>{name}</strong></span>
             <input type="text" value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" />

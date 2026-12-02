@@ -1,0 +1,8 @@
+# Schulplattform-Sicherung (Skript: /srv/schulplattform-backup.sh, Anleitung: docs/SICHERUNG.md im Repo schulplattform)
+# Auf dem Server: /etc/cron.d/schulplattform-backup
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+# stündlich: Kopie nur auf dem Server (48 Stunden)
+15 * * * * root /srv/schulplattform-backup.sh --lokal >> /var/log/schulplattform-backup.log 2>&1
+# nächtlich: verschlüsselt ins IServ (WebDAV)
+30 3 * * * root /srv/schulplattform-backup.sh >> /var/log/schulplattform-backup.log 2>&1

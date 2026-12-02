@@ -5,9 +5,10 @@
 //
 // Bausteine: changedFiles (geänderte Dateien, ohne reine Kommentar-Änderungen), importGraph (Import-Graph mit Halt an Knoten),
 // sourceFiles, repoRoot. changeScope (unten) ordnet damit Themen-Dateien (Mathe, Physik) Übungen zu. Informatik hat statt Themen-Dateien
-// Übungs-ids im Code und baut ihre Zuordnung aus denselben Bausteinen (apps/nutrotto/src/content/selftest-config.ts).
+// Übungs-ids im Code und baut ihre Zuordnung aus denselben Bausteinen (apps/merici-informatik/src/content/selftest-config.ts).
 //
 // Vergleichsbasis: origin/main (merge-base, also auch noch nicht gepushte Commits) plus Arbeitsstand und ungetrackte Dateien.
+// Die Umgebungsvariable SELFTEST_BASIS (Commit oder Ref) ersetzt origin/main, z. B. in der automatischen Prüfung (.github/workflows/check.yml).
 // Grundlage ist der Import-Graph über die App (src/) und packages/*/src (relative Importe, @schule/…, @app/…).
 //
 //   · Änderungen nur an Kommentaren oder Leerzeilen zählen nicht.
@@ -34,7 +35,7 @@ export interface ChangeScope {
 }
 
 export interface ScopeOptions {
-  /** Ordner der App (absolut), z. B. …/apps/merici */
+  /** Ordner der App (absolut), z. B. …/apps/merici-mathe */
   appDir: string;
   /** Repo-Wurzel (absolut); Standard: git rev-parse (nicht nötig, wenn `files` vorgegeben ist und `root` fehlt, dann zwei Ebenen über packages/kern) */
   root?: string;
@@ -120,7 +121,7 @@ export function changeScope(opts: ScopeOptions): ChangeScope {
 export function describeScope(scope: ChangeScope, opts: { item: string; items?: string[]; unitLabels?: Record<string, string> }): string[] {
   const base = (f: string) => f.split("/").pop()!;
   const names = (list: string[]) => [...new Set(list.map(base))].join(", ");
-  const lines = [`Schnell-Modus (Vergleich mit origin/main plus Arbeitsstand): ${scope.files.length} geänderte Datei(en)${scope.files.length ? ": " + names(scope.files) : ""}`];
+  const lines = [`Schnell-Modus (Vergleich mit ${process.env.SELFTEST_BASIS || "origin/main"} plus Arbeitsstand): ${scope.files.length} geänderte Datei(en)${scope.files.length ? ": " + names(scope.files) : ""}`];
   if (!scope.files.length) return lines;
   if ("all" in scope.blocks) { lines.push(`  ${scope.blocks.all}: voller Lauf.`); return lines; }
   const ids = opts.items ?? [...scope.blocks];
@@ -141,7 +142,7 @@ export function repoRoot(appDir: string, root?: string, offline = false): string
 
 /**
  * Geänderte Dateien (relativ zur Repo-Wurzel) gegenüber origin/main (merge-base, also auch noch nicht gepushte Commits) plus
- * Arbeitsstand und ungetrackte Dateien; ohne origin/main nur gegenüber HEAD. Es zählen .ts/.tsx/.json unter src/ der App
+ * Arbeitsstand und ungetrackte Dateien; ohne origin/main nur gegenüber HEAD. SELFTEST_BASIS (Commit oder Ref) ersetzt origin/main. Es zählen .ts/.tsx/.json unter src/ der App
  * (app relativ zur Wurzel), unter packages/<paket>/src/ und unter extraRoots; reine Kommentar-Änderungen zählen nicht.
  */
 export function changedFiles(root: string, app: string, extraRoots: string[] = []): string[] {
@@ -150,7 +151,8 @@ export function changedFiles(root: string, app: string, extraRoots: string[] = [
   const relevant = (f: string) => /\.(ts|tsx|json)$/.test(f) && (roots.some((r) => f.startsWith(r)) || /^packages\/[^/]+\/src\//.test(f));
   const untracked = new Set(git(["ls-files", "-o", "--exclude-standard"]));
   let basis = "HEAD";
-  try { basis = git(["merge-base", "HEAD", "origin/main"])[0] ?? "HEAD"; } catch { /* kein origin/main: nur Arbeitsstand */ }
+  const ziel = process.env.SELFTEST_BASIS || "origin/main";
+  try { basis = git(["merge-base", "HEAD", ziel])[0] ?? "HEAD"; } catch { /* keine Basis: nur Arbeitsstand */ }
   return [...new Set([...git(["diff", "--name-only", basis]), ...untracked])].filter(relevant).filter((f) => untracked.has(f) || !commentOnly(root, f, basis));
 }
 

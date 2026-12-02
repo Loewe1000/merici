@@ -1,0 +1,27 @@
+/* Stäbe-Baukasten (Kl. 7, Kap. 4). Farben nur aus den App-Variablen. */
+.sb { display: flex; flex-direction: column; gap: 12px; }
+.sb-kasten { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sb-wahl { position: relative; min-height: 56px; border: 2px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: var(--ink); display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 12px; text-align: left; cursor: pointer; font: inherit; }
+.sb-wahl.an { border-color: var(--accent); background: var(--accent-soft); }
+.sb-wahl:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sb-balken { display: block; height: 10px; border-radius: 5px; background: var(--accent-2); }
+.sb-wahl.an .sb-balken { background: var(--accent); }
+.sb-laenge { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sb-buehne { min-height: 200px; border: 1.5px dashed var(--line-strong); border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--surface); }
+.sb-bild { width: 100%; max-width: 640px; height: auto; display: block; }
+.sb-flaeche { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.sb-stab { stroke-width: 10; stroke-linecap: round; }
+.sb-stab.s1 { stroke: var(--accent-2); }
+.sb-stab.s2 { stroke: var(--chart); }
+.sb-stab.s3 { stroke: var(--accent); }
+.sb-zahl { font-size: 18px; font-weight: 700; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.sb-luecke { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 5; }
+.sb-luecke-text { font-size: 16px; font-weight: 700; fill: var(--bad); text-anchor: middle; }
+.sb-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.sb-karte { min-height: 100px; border: 1.5px dashed var(--line-strong); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; background: var(--surface); }
+.sb-karte.da { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
+.sb-mini { width: 96px; height: 80px; }
+.sb-mini-form { fill: color-mix(in srgb, var(--accent) 30%, transparent); stroke: var(--accent-strong); stroke-width: 3; stroke-linejoin: round; }
+.sb-karte-text { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.sb-fehlt { font-size: 1.8rem; font-weight: 700; color: var(--line-strong); }
+.sb-leer { color: var(--muted); }

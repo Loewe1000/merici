@@ -1,0 +1,115 @@
+/* Test (Lehrkraft): Anlegen im Dialog, Steuerseite (Beamer), Nachkorrektur. Gedacht für iPad und großen Bildschirm. */
+
+/* Anlegen (im Dialog „Aufgaben verteilen“) */
+.te-toggles { display: flex; flex-direction: column; gap: 2px; }
+.te-toggle .muted { font-weight: 400; }
+.te-time { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.te-minutes { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.te-num { width: 4.5rem; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; text-align: center; }
+.te-num.wide { width: 5.5rem; font-size: 1.15rem; font-weight: 700; }
+.te-num.bad { border-color: var(--bad); }
+.te-num:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.te-points summary { display: flex; align-items: flex-start; padding: 10px 0; gap: 6px; min-height: 44px; cursor: pointer; font-weight: 650; }
+.te-points[open] .fold-chevron { transform: rotate(90deg); }
+.te-point-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; }
+.te-point-list label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.te-setup .te-note { margin: 0; font-size: .88rem; }
+
+/* Seiten */
+.te-page { gap: 18px; }
+.te-big-button { min-height: 52px; font-size: 1.05rem; }
+.te-state-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 700; font-size: .92rem; }
+.te-state-tag.open { background: var(--accent-soft); color: var(--accent-strong); border-color: transparent; }
+.te-state-tag.released { background: var(--good-soft); color: var(--good-strong); border-color: transparent; }
+
+/* Steuerseite: Zustand und Startcode (Beamer) */
+.te-status { padding: 22px 24px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface); }
+.te-status.open { border-color: var(--accent); background: var(--accent-soft); }
+.te-status-main { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.te-status p { margin: 0; font-size: 1.05rem; }
+.te-status .te-lead { font-size: 1.3rem; font-weight: 650; }
+.te-code-label { font-size: .95rem !important; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-top: 6px !important; }
+.te-code { font-size: clamp(4.5rem, 16vw, 11rem) !important; line-height: 1; font-weight: 800; letter-spacing: .14em; font-variant-numeric: tabular-nums; color: var(--accent-strong); user-select: all; }
+.te-settings { font-size: .9rem !important; }
+
+.te-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin: 0 0 8px; font-size: 1.05rem; }
+.te-counts strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.te-counts .muted { display: inline-flex; align-items: center; gap: 5px; font-size: .85rem; }
+.te-kids .te-kid { display: grid; grid-template-columns: 24px minmax(120px, 1.4fr) minmax(110px, 1fr) minmax(140px, 1.2fr) auto; align-items: center; gap: 12px; min-height: 56px; font-size: 1.05rem; }
+.te-kid.none { color: var(--muted); }
+.te-kid.writing svg { color: var(--accent-strong); }
+.te-kid.submitted svg { color: var(--good-strong); }
+.te-kid-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.te-kid-state { font-weight: 600; }
+.te-kid-action { justify-self: end; }
+@media (max-width: 720px) {
+  .te-kids .te-kid { grid-template-columns: 24px 1fr auto; }
+  .te-kid-done { grid-column: 2; }
+  .te-kid-action { grid-column: 3; grid-row: 1 / span 2; }
+}
+@media (min-width: 1400px) {
+  .te-kids .te-kid { font-size: 1.2rem; min-height: 64px; }
+}
+
+/* Nachkorrektur */
+.te-review .page-actions, .te-review .ls-kidhead-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.te-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.te-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.te-table th, .te-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.te-table thead th { font-size: .82rem; font-weight: 700; color: var(--muted); }
+.te-table tbody th { font-weight: 650; }
+.te-table .num { text-align: right; }
+.te-table tr:last-child > * { border-bottom: 0; }
+.te-table tr.none { color: var(--muted); }
+.te-table td.changed .te-cell { font-weight: 800; color: var(--accent-strong); text-decoration: underline dotted; text-underline-offset: 3px; }
+.te-cell { min-width: 44px; min-height: 44px; border-radius: 8px; font: inherit; color: inherit; cursor: pointer; }
+.te-cell:hover { background: var(--surface-2); }
+.te-ok { color: var(--good-strong); vertical-align: middle; }
+
+.te-task { display: flex; flex-direction: column; gap: 20px; }
+.te-bundles, .te-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.te-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
+.te-bundle { border-color: var(--accent); background: var(--accent-soft); }
+.te-kidcard.reviewed { border-color: var(--good); }
+.te-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0; }
+.te-name { font-size: 1.1rem; }
+.te-score { font-size: 1.1rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.te-names { font-weight: 500; }
+.te-answer { padding: 8px 0; }
+.te-empty { margin: 0; }
+.te-auto { margin: 0; font-size: .9rem; }
+.te-flags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .92rem; }
+.te-flags li { display: flex; align-items: flex-start; gap: 6px; }
+.te-flags svg { flex: none; margin-top: 3px; color: var(--ink); }
+.te-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.te-reviewed { margin-left: auto; }
+.te-edit { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.te-edit-points { display: flex; align-items: center; gap: 8px; }
+.te-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.te-edit-hint { margin: 0; font-size: .85rem; }
+.te-note { width: 100%; }
+
+.te-warn { padding: 10px 14px; border-radius: 12px; background: var(--hint-soft); color: var(--hint); font-size: .95rem; }
+.te-warn p { margin: 0; }
+.te-warn p + p { margin-top: 4px; }
+
+/* Antwort im Test (TeacherExamAnswer): Fehlerart kurz, Erklärung aufklappbar */
+.te-mistakes { margin: 0; font-size: .92rem; }
+.te-why { font-size: .9rem; }
+.te-why summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 650; color: var(--accent-strong); }
+.te-why-item p { margin: 0 0 6px; }
+.te-names { display: inline; }
+
+/* Editor im Test-Modus */
+.te-settings-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; margin: 0; padding: 6px 12px 6px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+.te-settings-bar legend { padding: 0 6px; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.te-opt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.te-opt input { width: 20px; height: 20px; accent-color: var(--accent-strong); }
+.te-opt-time { display: inline-flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.te-num.small { width: 3.4rem; min-height: 40px; padding: 0 6px; }
+.te-pts { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: .85rem; }
+.te-hints { display: flex; flex-direction: column; gap: 1px; font-size: .84rem; color: var(--muted); }
+.te-hints span::before { content: "Hinweis: "; font-weight: 650; }
+.te-sum { font-weight: 700; font-variant-numeric: tabular-nums; }
+.te-sum-line { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; color: var(--ink); }
+.te-sum-line .muted { font-size: .9rem; }

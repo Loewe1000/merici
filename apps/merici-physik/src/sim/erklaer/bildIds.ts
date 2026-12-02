@@ -1,0 +1,15 @@
+// Ids der Bilder und Widgets für Erklär-Level (Block „bild“): nur Daten, ohne React und ohne Oberfläche, damit Selbsttest und Server sie lesen können.
+// Jeder Kurs pflegt seine Ids in <kurs>/erklaer.ids.ts und die Komponenten in <kurs>/erklaer.register.ts; hier und in register.ts wird nur gesammelt.
+import { BEUGUNG_BILD_IDS } from "../beugung/erklaer.ids";
+import { FADENSTRAHL_BILD_IDS } from "../fadenstrahl/erklaer.ids";
+import { INTERFERENZ_BILD_IDS } from "../interferenz/erklaer.ids";
+import { SCHWINGKREIS_BILD_IDS } from "../schwingkreis/erklaer.ids";
+import { RC_BILD_IDS } from "../rc/erklaer.ids";
+import { KONDENSATOR_BILD_IDS } from "../kondensator/erklaer.ids";
+import { INDUKTION_BILD_IDS } from "../induktion/erklaer.ids";
+
+export const ERKLAER_BILD_IDS = [...BEUGUNG_BILD_IDS, ...FADENSTRAHL_BILD_IDS, ...INTERFERENZ_BILD_IDS, ...SCHWINGKREIS_BILD_IDS, ...RC_BILD_IDS, ...KONDENSATOR_BILD_IDS, ...INDUKTION_BILD_IDS] as const;
+
+export type ErklaerBildId = (typeof ERKLAER_BILD_IDS)[number];
+
+export const hatErklaerBild = (id: string): id is ErklaerBildId => (ERKLAER_BILD_IDS as readonly string[]).includes(id);

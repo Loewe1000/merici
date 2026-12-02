@@ -34,7 +34,7 @@ export function subscribeCommandLanguage(listener: () => void) {
 
 /** Die gemerkte Wahl eines Kontos (je Gerät und Konto), wie andere Voreinstellungen im Browser. */
 const storageKey = (userId: string | undefined) =>
-  `nutrotto:${userId ?? "guest"}:commandLanguage`;
+  `nutrotto:${userId ?? "guest"}:commandLanguage`; // Speicher-Schlüssel: alter Name aus Kompatibilität
 export function readCommandLanguage(
   userId: string | undefined,
   storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage,
@@ -72,7 +72,10 @@ export type NameWorld =
   | "kodier"
   | "werkstatt"
   | "archiv"
-  | "automat";
+  | "automat"
+  | "haus"
+  | "netz"
+  | "ki";
 
 /** [englischer camelCase-Name, deutscher camelCase-Name]; Python leitet beide mit snake_case ab. */
 const TABLE: Record<NameWorld, [string, string][]> = {
@@ -228,6 +231,72 @@ const TABLE: Record<NameWorld, [string, string][]> = {
     ["emit", "ausgabe"],
     ["symbol", "zeichen"],
     ["hasSymbol", "bandHatZeichen"],
+  ],
+  haus: [
+    ["lampOn", "lampeAn"],
+    ["lampOff", "lampeAus"],
+    ["heaterOn", "heizungAn"],
+    ["heaterOff", "heizungAus"],
+    ["windowOpen", "fensterAuf"],
+    ["windowClose", "fensterZu"],
+    ["alarmOn", "alarmAn"],
+    ["alarmOff", "alarmAus"],
+    ["showValue", "zeige"],
+    ["displayText", "zeigeText"],
+    ["nextTick", "warte"],
+    ["temperature", "temperatur"],
+    ["brightness", "helligkeit"],
+    ["motion", "bewegung"],
+    ["doorOpen", "tuerOffen"],
+    ["raining", "regen"],
+    ["hour", "uhrzeit"],
+    ["dayRunning", "tagLaeuft"],
+  ],
+  netz: [
+    ["routePacket", "weiterleiten"],
+    ["floodPacket", "anAlleWeiterleiten"],
+    ["dropPacket", "verwerfen"],
+    ["nextPacket", "naechstesPaket"],
+    ["sendPacket", "paketSenden"],
+    ["askAgain", "nachfordern"],
+    ["ackPacket", "bestaetigen"],
+    ["askDns", "dnsFragen"],
+    ["askServer", "anfragen"],
+    ["cacheStore", "imCacheMerken"],
+    ["replyWith", "antworten"],
+    ["packetWaiting", "paketDa"],
+    ["packetTarget", "ziel"],
+    ["packetFrom", "absender"],
+    ["packetNo", "nummer"],
+    ["packetData", "inhalt"],
+    ["netPart", "netzanteil"],
+    ["hostPart", "geraeteteil"],
+    ["routeCount", "routenAnzahl"],
+    ["routeNet", "netzDerRoute"],
+    ["inPort", "eingang"],
+    ["dnsResult", "dnsAntwort"],
+    ["serverResult", "antwort"],
+    ["cacheHas", "imCache"],
+    ["cacheGet", "ausCache"],
+    ["requestWaiting", "anfrageDa"],
+    ["requested", "gefragt"],
+    ["hasEntry", "gespeichert"],
+    ["entryOf", "nachschlagen"],
+    ["packetTotal", "paketeGesamt"],
+    ["clockHour", "stunde"],
+    ["clockTime", "paketZeit"],
+    ["isEncrypted", "verschluesselt"],
+  ],
+  ki: [
+    ["rowCount", "anzahlDaten"],
+    ["feature", "merkmal"],
+    ["classOf", "klasse"],
+    ["testRowCount", "anzahlTest"],
+    ["testFeature", "testMerkmal"],
+    ["testClassOf", "testKlasse"],
+    ["assignClass", "ordneZu"],
+    ["markRow", "markiere"],
+    ["showLine", "zeigeGerade"],
   ],
 };
 

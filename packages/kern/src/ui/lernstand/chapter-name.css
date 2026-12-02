@@ -1,0 +1,12 @@
+/* Kapitelname (ChapterName.tsx): Jahrgang klein und gedämpft, Kapitelzahl grün und fett; wie Text, darf umbrechen */
+.chn-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.chn-grade { margin-right: .15em; font-size: .78em; font-weight: 600; color: var(--muted); white-space: nowrap; }
+/* Jahrgang hinter dem Titel (nur wenn er vom Jahrgang der Klasse abweicht): kleines graues Schild */
+.chn-grade.chn-grade-after { display: inline-block; margin: 0 0 0 .3em; padding: 0 .55em; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); font-size: .72em; font-weight: 700; line-height: 1.6; vertical-align: .08em; }
+.chn-num { font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; margin-right: .1em; }
+.chn-end { white-space: nowrap; }
+/* Zwischenüberschrift je Jahrgang in der Kapitelliste */
+.ls-cgrade { padding: 14px 12px 4px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.chn-chev { margin-left: 4px; }
+.chn-compact { font-size: .84rem; color: var(--muted); }
+.chn-compact .chn-num { font-size: .95em; }

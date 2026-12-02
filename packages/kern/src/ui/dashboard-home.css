@@ -18,7 +18,7 @@
 .dash-break li a:not(.button) { font-weight: 650; }
 .dash-break .button { min-height: 32px; }
 @media (max-width: 899px) {
-  .dash-grid .dash-now { order: 1; } .dash-grid .dash-classes { order: 2; } .dash-grid .dash-recent { order: 3; } .dash-grid .dash-assignments { order: 4; }
+  .dash-grid .dash-now { order: 1; } .dash-grid .dash-classes { order: 2; } .dash-grid .dash-recent { order: 3; } .dash-grid .dash-dates { order: 4; }
 }
 @media (max-width: 640px) { .dash-break .button { min-height: 44px; width: 100%; } .dash-break li { flex-direction: column; align-items: stretch; } }
 .dash-trend { color: var(--lv-high, #1c6b3c); font-weight: 650; }
@@ -50,18 +50,38 @@ button.dash-rtitle:hover, .dash-rname:hover strong { text-decoration: underline;
 .dash-rmeta { font-size: .76rem; color: var(--muted); }
 
 /* Meine Klassen: Karten-Raster in der breiten Spalte */
-.dash-class-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: start; }
+/* auto-fit: wenige Klassen füllen die Breite (Beamer), unter 420 px Kartenbreite einspaltig (iPad 1366 quer: eine Karte je Zeile) */
+.dash-class-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .dash-class-grid > li { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.dash-class-card { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); text-decoration: none; min-height: 44px; }
-@media (hover: hover) { .dash-class-card:hover { background: var(--surface-2); border-color: var(--accent); } }
-.dash-class-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.dash-class-card .dash-main { gap: 8px; }
+/* zwei Zonen: oben Klasse und Kapitel (weiß), unten Stand (graue Fußzone) */
+.dash-class-card { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); text-decoration: none; min-height: 44px; }
+@media (hover: hover) { .dash-class-card:hover { border-color: var(--accent); } }
+/* Hauptlink (Klassenname) deckt die ganze Karte ab; Warnzahlen liegen als eigene Links darüber */
+.dash-class-link { color: inherit; text-decoration: none; }
+.dash-class-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.dash-class-link:focus-visible { outline: none; }
+.dash-class-card:has(.dash-class-link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dash-flag-link { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px; color: inherit; text-decoration: none; }
+.dash-flag-link::after { content: "›"; margin-left: 2px; }
+@media (hover: hover) { .dash-flag-link:hover { background: var(--surface); text-decoration: underline; } }
+.dash-flag-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+/* Warnzahl ohne eigene Liste (Informatik: häufige Fehler) als Text, gleich ausgerichtet wie die Links */
+.dash-flag-text { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; }
+/* Elemente mit Tooltip liegen über der Fläche des Hauptlinks, sonst zeigt die Maus ihren title nicht;
+   ein Klick darauf öffnet trotzdem die Klasse (Klick auf die Karte, Dashboard.tsx) */
+.dash-class-card .dash-next, .dash-class-card .badge, .dash-class-card .ls-kidbar-bar b, .dash-class-card .ls-kidbar-nums > span, .dash-flag-text { position: relative; z-index: 1; }
+.dash-class-card { cursor: pointer; }
+.dash-class-card .dash-top { display: grid; gap: 6px; min-width: 0; padding: 14px 16px 12px; }
 .dash-class-card .dash-class-name { font-size: 1.3rem; line-height: 1.2; }
 .dash-class-card .dash-next { font-size: .85rem; }
-.dash-class-card .dash-stand { margin-top: 4px; gap: 6px; }
-.dash-class-card .dash-chapter { font-size: .92rem; color: var(--ink); }
+.dash-class-card .dash-chapter-none { color: var(--muted); font-size: .92rem; }
+.dash-class-card .dash-zone { display: grid; gap: 8px; min-width: 0; padding: 12px 16px; border-top: 1px solid var(--line); border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px); background: var(--surface-2); }
+/* Zeile unten: „Seit Do 5.11. geübt: 5 von 30“ links, Warnhinweise rechts (je 44 px hoch, 8 px Abstand; umbrechen auf dem Handy) */
+.dash-class-card .dash-zone-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.dash-class-card .dash-flags { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 8px; margin: -6px -12px; margin-left: auto; font-size: .9rem; font-weight: 650; color: var(--ink); }
+.dash-class-card .dash-flags .dash-flag-link, .dash-class-card .dash-flags .dash-flag-link.warn { color: var(--ink); font-weight: 650; }
+.dash-class-card .dash-flags svg { color: var(--hint); }
 .dash-class-card .dash-since { margin-top: 2px; font-size: .9rem; }
-.dash-class-card .dash-flags { margin-top: 0; }
 .dash-class-grid .niveau-hint { margin: 0 4px; }
 .dash-hw-none { margin: 0; padding: 0 4px; font-size: .9rem; }
 .dash-class-grid:has(> li:only-child) { grid-template-columns: 1fr; }
@@ -80,6 +100,20 @@ button.dash-rtitle:hover, .dash-rname:hover strong { text-decoration: underline;
 .week-num { fill: var(--ink); font-size: 8px; font-weight: 700; font-family: inherit; font-variant-numeric: tabular-nums; }
 .week-num.in { fill: var(--on-accent, #fff); }
 .week-day.today .week-wd { fill: var(--ink); font-weight: 700; }
+/* Säule antippen: „An diesem Tag geübt“ */
+.week-day.tap { cursor: pointer; outline: none; }
+.week-day.tap:hover .week-track, .week-day.tap.on .week-track { fill: var(--accent-soft, var(--line)); }
+.week-day.tap:focus-visible .week-track { stroke: var(--accent); stroke-width: 1.5; }
+.week-daylist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.week-daylist li { border-bottom: 1px solid var(--line); padding: 6px 0; }
+.week-daylist li:last-child { border-bottom: 0; }
+.week-daylist a { display: flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; text-decoration: none; }
+.week-daylist a:hover .week-daylist-name { text-decoration: underline; }
+.week-daylist-name { font-weight: 600; flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.week-daylist-class { color: var(--muted); font-weight: 400; }
+.week-daylist-count { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.week-daylist-chev { color: var(--muted); flex: none; }
+.week-daylist-titles { margin: 0 0 2px; color: var(--muted); font-size: .85rem; line-height: 1.35; }
 @media (max-width: 899px) { .dash-grid .dash-week { order: 3; } }
 /* Klassenkarte: „geübt“ und „neu sicher“ als Kennzahlen hinter der Zählung, durch Strich getrennt */
 .dash-since-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding-left: 10px; border-left: 1px solid var(--line-strong); font-size: .8rem; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -89,3 +123,15 @@ button.dash-rtitle:hover, .dash-rname:hover strong { text-decoration: underline;
 .dash-class-card .ls-kidbar-nums { flex-wrap: wrap; row-gap: 2px; align-items: center; }
 .dash-since .dash-since-chips { padding-left: 0; border-left: 0; }
 .dash-week .week-nav { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+/* Klassenkarte (UI-Plan P4): Zahlen mit Wort statt nur Symbol */
+/* beschriftete Zählung (Klassenkarte und „Kapitel im Blick“ im Überblick): Zeilen umbrechen nur zwischen den Angaben */
+.ls-kidbar.labelled .ls-kidbar-nums { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px 14px; font-size: .84rem; font-weight: 600; }
+.ls-kidbar.labelled .ls-kidbar-nums > span { white-space: nowrap; }
+.ls-kidbar.labelled { max-width: 440px; }
+.dash-class-card .ls-kidbar.labelled { max-width: none; }
+.dash-class-card .dash-practiced { position: relative; z-index: 1; font-size: .9rem; color: var(--ink); }
+/* Platzhalter-Karte (Dashboard: SkClasses) in der Höhe der fertigen Karte */
+.dash-class-sk { cursor: default; }
+.dash-class-sk .dash-top, .dash-class-sk .dash-zone { gap: 10px; }
+@media (hover: hover) { .dash-class-sk:hover { background: var(--surface); border-color: var(--line); } }
+.dash-class-sk { cursor: default; }

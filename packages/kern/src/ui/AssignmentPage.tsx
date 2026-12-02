@@ -1,7 +1,7 @@
 // Seite einer einzelnen Hausaufgabe bzw. Freigabe (eine Übung) im Reiter „Aufgaben“ der Klasse: oben die Bilanz
-// (erledigt / angefangen / nur frei geübt / nicht begonnen) und der Stand der Klasse in dieser Übung, darunter die Kinder
+// (erledigt / angefangen / nur selbst gewählt / nicht begonnen) und der Stand der Klasse in dieser Übung, darunter die Kinder
 // in zwei Gruppen – „Noch offen“ zuerst, dann „Erledigt“ – mit Fortschritt, Stand (Symbol + Stufenpunkte) und den
-// Runden zum Aufklappen. Ersetzt den früheren Dialog „Stand: …“.
+// Runden zum Aufklappen, darunter (je nach App) „Häufige Fehler in dieser Hausaufgabe“. Ersetzt den früheren Dialog „Stand: …“.
 import { useEffect, useState, type ReactNode } from "react";
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Copy, Eye, Hourglass, UserRound, UserX } from "lucide-react";
 import { LEVEL_LABELS } from "@app/src/content";
@@ -11,11 +11,13 @@ import { shortNames } from "../shared/names";
 import type { BlockStand } from "@app/src/shared/lernstand";
 import { aufgaben, Dialog } from "./common";
 import { href } from "@app/src/ui/router";
+import { BackLink } from "./layout";
+import { CLASS_TAB_LABEL } from "./classBack";
 import { OutcomeLegend, prefetchRuns, StudentRuns } from "@app/src/ui/RunLog";
-import { lernstandApi } from "@app/src/ui/lernstand/api";
+import { lernstandApi } from "./lernstand/api";
 import { useRangePreset, wdm } from "./lernstand/parts";
-import { KidBar, StageDots, StatusKey, StatusMark } from "@app/src/ui/lernstand/Status";
-import "@app/src/ui/lernstand/lernstand.css";
+import { KidBar, StageDots, StatusKey, StatusMark } from "./lernstand/Status";
+import "./lernstand/lernstand.css";
 import "./task.css";
 
 type Item = ClassProgress["assignments"][number];
@@ -30,11 +32,11 @@ const dueText = (due: string | null) => {
 };
 
 /** Kopf einer Detailseite im Reiter „Aufgaben“ (auch für Plan- und Serienübersicht) */
-export function TaskHead({ classId, kicker, title, meta, actions }: { classId: string; kicker: ReactNode; title: string; meta?: ReactNode; actions?: ReactNode }) {
+export function TaskHead({ classId, kicker, title, meta, actions, back }: { classId: string; kicker: ReactNode; title: string; meta?: ReactNode; actions?: ReactNode; /** anderer Rückweg als die Liste (z. B. Nachkorrektur → Test) */ back?: { href: string; label: string } }) {
   return (
     <div className="ls-kidhead task-head">
       <div className="ls-kidhead-main">
-        <a className="ls-back" href={href.teacherClass(classId, "aufgaben")}><ChevronLeft size={16} aria-hidden="true" /> Alle Aufgaben</a>
+        <BackLink href={back?.href ?? href.teacherClass(classId, "aufgaben")} label={back?.label ?? CLASS_TAB_LABEL.aufgaben} />
         <span className="task-kicker">{kicker}</span>
         <h2 className="ls-kidhead-name">{title}</h2>
         {meta && <p className="ls-kidhead-meta">{meta}</p>}
@@ -54,7 +56,8 @@ function HwHead() {
   );
 }
 
-export function AssignmentPage({ classId, item, students, progress }: { classId: string; item: Item; students: StudentInfo[]; progress: ClassProgress["progress"] }) {
+export function AssignmentPage({ classId, item, students, progress, errors }: { classId: string; item: Item; students: StudentInfo[]; progress: ClassProgress["progress"];
+  /** „Häufige Fehler in dieser Hausaufgabe“ (nur Apps mit gespeicherten Eingaben; steht unter „Noch offen“) */ errors?: ReactNode }) {
   const [preset] = useRangePreset();
   const [stand, setStand] = useState<BlockStand | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -89,7 +92,7 @@ export function AssignmentPage({ classId, item, students, progress }: { classId:
     const label: Record<State, ReactNode> = {
       done: <><Check size={14} strokeWidth={3} aria-hidden="true" /> erledigt</>,
       started: paused && !item.tasksBy?.[kid.id] ? <>angefangen {wdm(new Date(paused.since).toLocaleDateString("sv-SE"))}</> : <>{tasks} von {item.countBy === "min" ? "mindestens " : ""}{aufgaben(need)}</>,
-      free: <span title="Nur frei geübt (zählt nicht als Hausaufgabe)">nur frei geübt</span>,
+      free: <span>nur selbst gewählt</span>,
       none: <>noch nicht begonnen</>,
     };
     return (
@@ -100,7 +103,7 @@ export function AssignmentPage({ classId, item, students, progress }: { classId:
           <span className="hw-progress" aria-hidden="true">{st !== "done" && st !== "none" && st !== "free" && <span className="ls-hw-bar"><i style={{ width: `${Math.min(100, (tasks / Math.max(1, need)) * 100)}%` }} /></span>}</span>
           <span className="hw-stand">{ls ? <><StatusMark status={ls.status} /> {ls.status !== "offen" && stand && <StageDots levels={stand.levels} sure={ls.sure} compact />}</> : null}</span>
         </button>
-        <a className="hw-kidlink" href={href.teacherStudent(classId, kid.id)} aria-label={`${kid.name}: Seite der Schüler:in ansehen`}><UserRound size={14} aria-hidden="true" /> Schüler:in ansehen ›</a>
+        <a className="hw-kidlink" href={href.teacherStudent(classId, kid.id, "kapitel", "alle", { from: { kind: "aufgabe", id: item.id } })} aria-label={`${kid.name}: Seite der Schüler:in ansehen`}><UserRound size={14} aria-hidden="true" /> Schüler:in ansehen ›</a>
       </li>
     );
   };
@@ -147,7 +150,7 @@ export function AssignmentPage({ classId, item, students, progress }: { classId:
             {item.note && <span className="task-note">„{item.note}“</span>}
           </>
         )}
-        actions={item.blockId ? <a className="button secondary small" href={href.block(item.blockId)}><Eye size={17} aria-hidden="true" /> Übung ansehen ›</a> : undefined}
+        actions={item.blockId ? <a className="button secondary small" href={href.block(item.blockId, href.teacherHomework(classId, item.id))}><Eye size={17} aria-hidden="true" /> Übung ansehen ›</a> : undefined}
       />
 
       <div className="ls-two task-sum">
@@ -157,14 +160,13 @@ export function AssignmentPage({ classId, item, students, progress }: { classId:
           <ul className="ls-hw-counts-big">
             <li className="ok"><Check size={16} aria-hidden="true" /><b>{done}</b> erledigt</li>
             <li className="late"><Hourglass size={16} aria-hidden="true" /><b>{count("started")}</b> angefangen</li>
-            <li title="Nur frei geübt (zählt nicht als Hausaufgabe)"><BookOpen size={16} aria-hidden="true" /><b>{count("free")}</b> nur frei geübt</li>
+            <li><BookOpen size={16} aria-hidden="true" /><b>{count("free")}</b> nur selbst gewählt</li>
             <li className="missed"><UserX size={16} aria-hidden="true" /><b>{count("none")}</b> nicht begonnen</li>
           </ul>
         </section>
         <section className="ls-card">
           <h2 className="ls-card-title">{item.recipients ? (item.recipients.length === 1 ? "Stand der Schüler:in" : `Stand der ${item.recipients.length} Schüler:innen`) : "Stand in dieser Übung"}</h2>
           {stand ? <KidBar kids={stand.kids} /> : <p className="muted">–</p>}
-          <p className="muted small-print">Stand heute.</p>
         </section>
       </div>
 
@@ -176,8 +178,9 @@ export function AssignmentPage({ classId, item, students, progress }: { classId:
             <StatusKey />
           </div>
         </div>
-        {openKids.length ? <><HwHead /><ul className="hw-list">{openKids.map(row)}</ul>{count("free") > 0 && <p className="muted small-print">nur frei geübt: zählt nicht als Hausaufgabe</p>}</> : <p className="muted">Alle haben die Aufgabe erledigt.</p>}
+        {openKids.length ? <><HwHead /><ul className="hw-list">{openKids.map(row)}</ul>{count("free") > 0 && <p className="muted small-print">nur selbst gewählt: zählt nicht als Hausaufgabe</p>}</> : <p className="muted">Alle haben die Aufgabe erledigt.</p>}
       </section>
+      {errors}
       {doneKids.length > 0 && (
         <section className="ls-card">
           <details className="hw-done" open={doneKids.length <= 12}>

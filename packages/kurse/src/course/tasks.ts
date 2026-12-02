@@ -22,6 +22,9 @@ import { ANWENDEN_ARCHIV_IDS } from "./universes/anwendenArchiv.ts";
 import { archivTasks } from "./universes/archivTasks.ts";
 import { kodierTasks } from "./universes/kodierTasks.ts";
 import { automatTasks } from "./universes/automatTasks.ts";
+import { hausTasks } from "./universes/hausTasks.ts";
+import { netzTasks } from "./universes/netzTasks.ts";
+import { kiTasks } from "./universes/kiTasks.ts";
 import { lagerTasks } from "./universes/lagerTasks.ts";
 import { pixelTasks } from "./universes/pixelTasks.ts";
 import { musikTasks } from "./universes/musikTasks.ts";
@@ -2208,6 +2211,9 @@ introduceGradually(
     kodierTasks,
     archivTasks,
     automatTasks,
+    hausTasks,
+    netzTasks,
+    kiTasks,
   ];
   for (const world of worlds) {
     const order = [...new Set(world.map((task) => task.chapterId))];
@@ -2228,6 +2234,9 @@ tasks.push(
   ...kodierTasks,
   ...archivTasks,
   ...automatTasks,
+  ...hausTasks,
+  ...netzTasks,
+  ...kiTasks,
 );
 // Vertiefen „Im Dunkeln“ (Garten-Level mit nur Nutrottos Sicht): eigenes Kapitel nach allen anderen Aufgaben.
 tasks.push(...dunkelTasks());

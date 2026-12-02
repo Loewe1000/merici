@@ -1,0 +1,31 @@
+/* Ziel „sicher“ und Runde „bis ich sicher bin“ (für alle Apps gleich): Anzahl-Auswahl mit dem Knopf ohne Zahl, Punkteleiste,
+   Satz am Ende der Runde. Geladen von GoalBar.tsx, CountSegOpen.tsx und dem Rundenende im Paket luecken. */
+/* Anzahl-Auswahl: der Knopf „bis ich sicher bin“ ohne Zahl bekommt mehr Breite und bricht nicht um */
+.kid-seg.count button.count-open { padding-inline: 14px; white-space: nowrap; }
+@media (max-width: 460px) { .start-count { flex-wrap: wrap; } }
+
+/* Punkteleiste zum Ziel „sicher“ (Zielstufe, letzte 5 Aufgaben): unter der Stufenwahl und, knapp, über der Aufgabe einer Runde „bis ich sicher bin“ */
+.goal-bar { --gold: #b08a3e; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; background: var(--hint-soft); border: 2px solid var(--hint-line); color: var(--ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .goal-bar { --gold: #e2b448; } }
+:root[data-theme="dark"] .goal-bar { --gold: #e2b448; }
+.goal-bar.sure { --gold: var(--good); background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 45%, var(--surface)); }
+.goal-dots { display: inline-flex; flex-wrap: wrap; gap: 6px; flex: none; max-width: 60%; }
+.goal-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; font-size: .85rem; color: var(--muted); line-height: 1.3; }
+.goal-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.goal-legend .goal-dot { width: 12px; height: 12px; }
+.goal-dot { box-sizing: border-box; display: block; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--gold); background: var(--surface); }
+.goal-dot.ok { background: var(--gold); }
+/* nicht ohne Lösungsweg: schräg gestreift, klar anders als leer und als voll */
+.goal-dot.miss { border-color: var(--muted); background: repeating-linear-gradient(45deg, var(--surface) 0 3px, var(--line) 3px 6px); }
+.goal-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.goal-main { font-weight: 700; line-height: 1.3; }
+.goal-sub { font-size: .9rem; color: var(--muted); line-height: 1.3; }
+.goal-bar.compact { padding: 8px 14px; gap: 10px; border-radius: 0; border-width: 0 0 2px; }
+.goal-bar.compact .goal-dot { width: 14px; height: 14px; }
+.goal-bar.compact .goal-main { font-size: .95rem; }
+.level-choice + .goal-bar { margin-top: 14px; }
+.round-above { flex: none; }
+@media (max-width: 599px) { .goal-bar:not(.compact) { align-items: flex-start; flex-direction: column; gap: 8px; } }
+.end-box.closing { font-weight: 700; }
+.end-box.closing.sure { background: var(--good-soft); border-color: transparent; }
+.end-box.closing svg { flex: none; color: var(--good); }

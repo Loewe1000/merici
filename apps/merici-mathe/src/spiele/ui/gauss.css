@@ -1,0 +1,23 @@
+/* Gauß-Werkstatt (Gauss.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.gw { display: flex; flex-direction: column; gap: 12px; }
+.gw-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.gw-links { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.gw-steuer { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.gw-schema { border-collapse: separate; border-spacing: 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 6px 10px; width: 100%; max-width: 440px; }
+.gw-schema th { font-weight: 700; color: var(--muted); padding: 4px 10px; text-align: center; font-size: 1.05rem; }
+.gw-schema tbody th { font-size: 1.2rem; color: var(--accent-strong); text-align: left; }
+.gw-schema td { text-align: right; padding: 8px 12px; min-width: 2.6em; }
+.gw-schema td.null { color: var(--muted); }
+.gw-schema .gw-strich { width: 0; padding: 0; border-left: 2px solid var(--ink); min-width: 0; }
+.gw-schema tr.markiert td { background: var(--accent-soft); }
+.gw-zeile-z { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.gw-label, .gw-mal { font-size: 1.15rem; font-weight: 600; }
+.gw-zeilen, .gw-zaehler { display: inline-flex; gap: 6px; align-items: center; }
+.gw-knopf { min-width: 48px; min-height: 48px; padding: 0 10px; justify-content: center; font-weight: 700; font-size: 1.15rem; }
+.gw-zeile.an { background: var(--accent); color: var(--on-accent); border-color: var(--accent-strong); }
+.gw-wert { min-width: 2.4em; text-align: center; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gw-vorschau { margin: 0; min-height: 2.2em; padding: 6px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 1.15rem; font-variant-numeric: tabular-nums; display: flex; align-items: center; }
+.gw-arten { display: flex; flex-direction: column; gap: 10px; }
+.gw-art { justify-content: flex-start; font-size: 1.1rem; }
+.gw-loesung label { font-size: 1.3rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.gw-loesung input { width: 4.5em; text-align: center; }

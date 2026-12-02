@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createRng } from "@schule/kern/src/content/rng";
 import { generateTask } from "@app/src/content/blocks/registry";
 import { blockDefs } from "@app/src/content/blocks/index";
-import { collectGaps, checkStep, emptyInput, solutionInput, type GapInput, type GapVerdict, type Task } from "@app/src/content";
+import { collectGaps, checkStep, emptyInput, solutionInput, type GapInput, type GapVerdict, type Step, type Task } from "@app/src/content";
 import { collectMistakes } from "./collectMistakes";
 import { inputEmpty } from "./inputEmpty";
 import { firstFieldOf, padPlan } from "./padPlan";
@@ -14,6 +14,7 @@ import { newRun, taskOutcome, withoutWrongInputs, type StepRun } from "./stepRun
 import { withInput, withText } from "./stepReducer";
 import { digitHole, leadingEmpty, reorderGuard } from "./tafel";
 import { codeOf, pickCardGap, cardGroup, cardDetail } from "./cardDetail";
+import { hintChoice } from "./hintChoice";
 import { isOpenVerdict, okResult, settleResolve } from "./resolve";
 import { lueckenResolve, registerLuecken, type ResolveJob, type ResolveOutcome } from "../registry";
 
@@ -148,6 +149,37 @@ test("Fehlerkarte: falsche Antwort liefert Karte, Gruppe enthält die Kartenlüc
   assert.ok(cards > 0);
   assert.equal(codeOf(undefined), null);
   assert.equal(codeOf({ status: "ok" } as GapVerdict), null);
+});
+
+test("Fehlerkarte: der Tipp wird nie als 'So kommst du weiter' wiederholt", () => {
+  const step = {
+    instruction: "Rechne 4 + 6.",
+    content: [{ t: "text", parts: ["4 + 6 = ", { gap: "number", answer: 10, mistakes: [{ value: 8, message: "Zähle noch einmal." }] }] }],
+    hint: "Zähle zuerst 4 und 6 zusammen.",
+    explanation: "4 + 6 = 10.",
+  } as unknown as Step;
+  const inputs: GapInput[] = [{ kind: "number", text: "8" }];
+  const gaps = collectGaps(step);
+  const card = cardDetail(step, gaps, inputs, checkStep(step, inputs), 0);
+  assert.equal(card?.message, "Zähle noch einmal.");
+  assert.equal(card?.next, undefined);
+  const withNext = {
+    ...step,
+    content: [{ t: "text", parts: ["4 + 6 = ", { gap: "number", answer: 10, mistakes: [{ value: 8, message: "Zähle noch einmal.", next: "Schreibe die Einer untereinander." }] }] }],
+  } as unknown as Step;
+  assert.equal(cardDetail(withNext, collectGaps(withNext), inputs, checkStep(withNext, inputs), 0)?.next, "Schreibe die Einer untereinander.");
+});
+
+test("Tipp Stufe 1: nach dem 1. Fehler hintRetry, gleiche Eingabe zeigt S2", () => {
+  const step = { instruction: "Rechne 4 + 6.", content: [], hint: "Zähle zuerst die Einer.", hintRetry: "4 + 6 sind 4 Einer und 6 Einer. Wie viele sind das zusammen?", explanation: "10." } as unknown as Step;
+  assert.equal(hintChoice(step, { errors: 0, sameAgain: false, level: 0, hasPicture: false }).text, step.hint);
+  const afterError = hintChoice(step, { errors: 1, sameAgain: false, level: 1, hasPicture: false });
+  assert.equal(afterError.text, step.hintRetry);
+  assert.equal(afterError.retry, true);
+  assert.equal(hintChoice(step, { errors: 1, sameAgain: true, level: 1, hasPicture: true }).level, 2);
+  assert.equal(hintChoice(step, { errors: 1, sameAgain: true, level: 1, hasPicture: false }).text, step.hintRetry);
+  const without = { ...step, hintRetry: undefined } as unknown as Step;
+  assert.equal(hintChoice(without, { errors: 1, sameAgain: true, level: 1, hasPicture: false }).text, step.hint);
 });
 
 test("collectMistakes: je Schritt jede Fehlerart einmal, 'selbst verbessert' nur bei 2. Versuch", () => {

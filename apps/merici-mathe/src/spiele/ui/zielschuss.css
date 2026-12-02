@@ -1,0 +1,49 @@
+/* Baustein „Zielschuss“ (Zahlenstrahl und Winkel). Farben nur aus den Variablen der App (hell und dunkel). */
+.zsch { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 820px; }
+.zsch-brett { width: 100%; }
+.zsch-brett.winkel { max-width: min(520px, 46vh); margin: 0 auto; }
+.zsch.winkel { max-width: 1100px; }
+.zsch-spiel { display: flex; flex-direction: column; gap: 12px; }
+.zsch-seite { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 900px) {
+  .zsch-spiel.winkel { flex-direction: row; align-items: flex-start; }
+  .zsch-spiel.winkel .zsch-brett { flex: 0 0 min(520px, 46vh); margin: 0; }
+  .zsch-spiel.winkel .zsch-seite { flex: 1; min-width: 0; }
+}
+.zsch-text .bruch, .zsch-ziel .bruch { font-size: 17px; }
+.zsch-text .bruchstrich { stroke: var(--ink); stroke-width: 2; }
+.zsch-ziel .bruchstrich { stroke: var(--good-strong, var(--ink)); stroke-width: 2.5; }
+.zsch-svg { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: crosshair; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.zsch-svg.winkel { touch-action: pan-y; }
+.zsch-svg:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Strahl */
+.zsch-achse { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.zsch-strich { stroke: var(--line-strong); stroke-width: 2; }
+.zsch-marke { stroke: var(--ink); stroke-width: 3; }
+.zsch-text { fill: var(--ink); font-size: 19px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.zsch-text.klein { font-size: 20px; font-weight: 700; fill: var(--muted); }
+.zsch-abstand line { stroke: var(--muted); stroke-width: 2.5; }
+.zsch-marker line { stroke: var(--accent-strong); stroke-width: 4; stroke-linecap: round; }
+.zsch-marker circle { fill: var(--accent); stroke: var(--surface); stroke-width: 3; }
+.zsch-marker circle.punkt { fill: var(--on-accent); stroke: none; }
+.zsch-ziel line { stroke: var(--good); stroke-width: 5; stroke-linecap: round; }
+.zsch-ziel text { fill: var(--good-strong, var(--ink)); font-size: 22px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; }
+
+/* Winkel */
+.zsch-schenkel { stroke-width: 6; stroke-linecap: round; }
+.zsch-schenkel.fest { stroke: var(--ink); }
+.zsch-schenkel.beweglich { stroke: var(--accent-strong); }
+.zsch-sektor { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.zsch-zielbogen { fill: none; stroke: var(--good); stroke-width: 3; stroke-dasharray: 8 6; }
+.zsch-zielschenkel { stroke: var(--good); stroke-width: 5; stroke-dasharray: 10 8; }
+.zsch-hilfslinie line { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 8; }
+.zsch-hilfslinie text { fill: var(--muted); font-size: 18px; }
+.zsch-scheitel { fill: var(--ink); }
+
+/* Knöpfe und Rückmeldung */
+.zsch-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.zsch-knopf { min-height: 48px; min-width: 84px; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .zsch-knopf { min-width: 72px; }
+}

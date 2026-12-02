@@ -35,3 +35,6 @@
 
 /* Schülerliste und Raster: Punkt hinter dem Namen, Zeile darunter */
 .ls-kname .live-dot, .ls-live-name .live-dot { margin: 0 -1px 0 4px; }
+
+/* Punkt mit Zahl (LiveCount) */
+.live-count { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }

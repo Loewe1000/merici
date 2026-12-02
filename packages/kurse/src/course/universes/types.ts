@@ -16,7 +16,10 @@ export type UniverseId =
   | "kodier"
   | "werkstatt"
   | "archiv"
-  | "automat";
+  | "automat"
+  | "haus"
+  | "netz"
+  | "ki";
 
 export interface UniverseParam {
   /** Short German label shown in tooltips. */

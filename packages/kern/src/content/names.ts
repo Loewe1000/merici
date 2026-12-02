@@ -20,7 +20,7 @@ const GROUPS: Record<NameGroup, { used: string[]; reserve: string[] }> = {
     used: [
       "Lea", "Mia", "Emma", "Hanna", "Mila", "Ida", "Lina", "Aylin", "Sophie", "Nele", "Frieda", "Zoe", "Ella", "Greta",
       "Karla", "Maja", "Mira", "Leni", "Paula", "Lotta", "Samira", "Frida", "Marla", "Lena", "Anna", "Jana", "Fiona",
-      "Bea", "Dana", "Ina", "Nicole", "Peggy", "Mona",
+      "Bea", "Dana", "Ina", "Nicole", "Peggy", "Mona", "Carla", "Eva", "Cara", "Clara", "Dina",
     ],
     reserve: ["Wanda", "Selma", "Esra", "Ronja", "Thea", "Malin", "Juna", "Elif", "Liv", "Nora", "Yara", "Enya", "Merle", "Tilda", "Svea", "Alma"],
   },
@@ -29,13 +29,13 @@ const GROUPS: Record<NameGroup, { used: string[]; reserve: string[] }> = {
     used: [
       "Tim", "Ole", "Finn", "Jonas", "Paul", "Noah", "Ben", "Milan", "Can", "Luca", "Mats", "Luis", "Karl", "Emil", "Elias",
       "Jonte", "Tom", "Leon", "Levi", "Yusuf", "Anton", "Theo", "Hamza", "Karim", "Ali", "Carl", "Felix", "Sven", "Lars",
-      "Jannik", "Moritz",
+      "Jannik", "Moritz", "Faruk",
     ],
     reserve: ["Ruben", "Arne", "Bruno", "Kilian", "Malte", "Ivo", "Oskar", "Piet", "Rafael", "Emre", "Jakob", "Hannes", "Bastian", "Till", "Vincent", "Lasse"],
   },
   // Kinder, ohne Pronomen verwendet bzw. für beide üblich
   u: {
-    used: ["Janne", "Deniz", "Sam"],
+    used: ["Janne", "Deniz", "Sam", "Dilan"],
     reserve: ["Kim", "Robin", "Toni", "Sascha", "Charlie", "Eike", "Luan", "Noel"],
   },
   // Erwachsene (Tante …, Patentante …)
@@ -52,7 +52,7 @@ const GROUPS: Record<NameGroup, { used: string[]; reserve: string[] }> = {
   surname: {
     used: [
       "Kaya", "Schulz", "Meyer", "Weber", "Schmidt", "Novak", "Nowak", "Lorenz", "Müller", "Becker", "Krüger",
-      "Brandt", "Yilmaz", "Hoffmann", "Berger", "Petersen", "Larsen", "Nilsen", "Dubois", "Rossi", "Kowalski", "Brunner", "Nolte", "Öztürk", "Özdemir", "Schöller",
+      "Brandt", "Yilmaz", "Hoffmann", "Berger", "Petersen", "Larsen", "Nilsen", "Dubois", "Rossi", "Kowalski", "Brunner", "Nolte", "Öztürk", "Özdemir", "Schöller", "Nguyen", "Fischer", "Wagner",
     ],
     reserve: ["Lindner", "Albers", "Hansen", "Vogt", "Kramer", "Seidel", "Winkler", "Ahrens", "Brinkmann", "Janssen"],
   },

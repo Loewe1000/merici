@@ -2,7 +2,7 @@
 // Zeilen = Kinder (Kurznamen, Namensspalte klebt links), Spalten = Level je Kapitel (Kopfzeile klebt oben, Kapitel einklappbar).
 // Eine Zelle = Stand als Symbol (nie nur Farbe) + winzige Zahlen: Abgaben, Verständnisfrage ✓/✗, höchste Tippstufe.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronRight, Info, Lightbulb, Rocket, Users } from "lucide-react";
+import { BookOpen, ChevronRight, Info, Lightbulb, Rocket, Users } from "lucide-react";
 import { shortNames } from "@schule/kern/src/shared/names";
 import type { CourseCell, CourseMatrix } from "../../shared/course-teacher";
 import { errorMessage } from "@app/src/api";
@@ -15,7 +15,7 @@ import { courseTeacherApi } from "./api";
 import { CourseCellDialog } from "./CourseCellDialog";
 import { StuckTip } from "./StuckTip";
 import { COURSE_STATE_LABEL, CourseStateIcon, CourseStateMark, type CourseCellState } from "./CourseStateMark";
-import "@app/src/ui/lernstand/lernstand.css";
+import "@schule/kern/src/ui/lernstand/lernstand.css";
 import "./course-lernstand.css";
 
 const worldHint = (w: { solved: number; stuck: number }) => `${w.solved} geschafft${w.stuck ? ` · ${w.stuck} hängt` : ""}`;
@@ -54,8 +54,8 @@ function cellLabel(name: string, title: string, state: CourseCellState, cell: Co
 }
 
 /** Übergabe von der Klassenübersicht: dieses Kind × Level gleich im Einzelfenster öffnen */
-export const OPEN_CELL_KEY = "nutrotto.cl.openCell";
-const DETAILS_KEY = "nutrotto.cl.details";
+export const OPEN_CELL_KEY = "nutrotto.cl.openCell"; // Speicher-Schlüssel: alter Name aus Kompatibilität
+const DETAILS_KEY = "nutrotto.cl.details"; // Speicher-Schlüssel: alter Name aus Kompatibilität
 /** Zellen-Details (Abgaben, Tippstufe, Verständnisfrage) an/aus; merkt sich die Wahl im Browser (nur Komfort). */
 function useDetails(): [boolean, (on: boolean) => void] {
   const [on, setOn] = useState(() => {
@@ -232,9 +232,9 @@ export function CourseLernstand({ classId, world, canEdit }: { classId: string; 
                 <tr>
                   <th className="cl-name cl-kind" scope="col">Schüler:in</th>
                   {chapters.map((c) => (c.isOpen ? c.ch.tasks.map((t, i) => (
-                    <th key={t.id} scope="col" className={"cl-lv" + (i === 0 ? " first" : "") + (t.pflicht ? "" : " kuer")} title={`${t.pflicht ? "" : "Kür (freiwillig) · "}Level ${i + 1}: ${t.title}${t.knobel ? " · Knobelaufgabe" : ""}`}>
-                      <span aria-hidden="true" className={t.pflicht ? undefined : "cl-kuer-word"}>{t.pflicht ? i + 1 : "Kür"}</span>
-                      <span className="visually-hidden">Level {i + 1}: {t.title}{t.pflicht ? "" : " (Kür)"}</span>
+                    <th key={t.id} scope="col" className={"cl-lv" + (i === 0 ? " first" : "") + (t.pflicht ? "" : " kuer") + (t.kind === "erklaeren" ? " cl-erklaeren" : "")} title={`${t.pflicht ? "" : "Kür (freiwillig) · "}${t.kind === "erklaeren" ? "Erklären · " : ""}Level ${i + 1}: ${t.title}${t.knobel ? " · Knobelaufgabe" : ""}`}>
+                      <span aria-hidden="true" className={t.pflicht ? undefined : "cl-kuer-word"}>{t.pflicht ? i + 1 : "Kür"}{t.kind === "erklaeren" && <BookOpen size={11} className="cl-erkl-icon" />}</span>
+                      <span className="visually-hidden">{t.kind === "erklaeren" ? "Erklären · " : ""}Level {i + 1}: {t.title}{t.pflicht ? "" : " (Kür)"}</span>
                     </th>
                   )) : (
                     <th key={c.key} scope="col" className="cl-lv first cl-lv-fold" title={`Kapitel ${c.ch.number} · ${c.ch.title}: geschafft von ${c.ch.tasks.length} Leveln`}>

@@ -55,3 +55,10 @@ export function shortenBy(kids: readonly NamedKid[]): (fullName: string) => stri
   for (const kid of kids) if (!byName.has(kid.name)) byName.set(kid.name, map.get(kid.id) ?? kid.name);
   return (fullName) => byName.get(fullName) ?? shortNames([{ id: "x", name: fullName }]).get("x") ?? fullName;
 }
+
+/** Lehrkraft für andere Lehrkräfte: „Maria Schulz“ → „M. Schulz“, „Anna von Berg“ → „A. von Berg“ (ein Wort bleibt ganz) */
+export function teacherShortName(name: string): string {
+  const words = name.normalize("NFC").trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return words[0] ?? "";
+  return `${Array.from(words[0]!)[0]!.toLocaleUpperCase("de")}. ${words.slice(1).join(" ")}`;
+}

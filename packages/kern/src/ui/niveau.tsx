@@ -5,6 +5,7 @@
 import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
 import { inNiveau, isEaOnly, locateBlock, type BlockInfo, type Book, type Chapter, type Niveau, type Section } from "@app/src/content";
 import { profil } from "@schule/kern/src/shared/profil";
+import { Segment } from "./controls";
 
 export type NiveauFilter = "all" | "gA" | "eA";
 
@@ -75,13 +76,19 @@ export function EaBadge({ part = false }: { part?: boolean }) {
 /** Segment „Alle · gA · eA“ für den Katalog der Lehrkraft */
 export function NiveauSeg({ className = "" }: { className?: string }) {
   const [filter, setFilter] = useNiveauFilter();
-  const options: [NiveauFilter, string, string][] = [["all", "Alle", "Alle Übungen"], ["gA", "gA", "Nur Übungen für beide Kurse (Grundkurs)"], ["eA", "eA", "Alles für den Leistungskurs (gemeinsame und eA-Übungen)"]];
   return (
-    <div className={"seg small niveau-seg " + className} role="radiogroup" aria-label="Kursniveau">
-      {options.map(([value, label, title]) => (
-        <button key={value} type="button" role="radio" aria-checked={filter === value} className={filter === value ? "on" : ""} title={title} onClick={() => setFilter(value)}>{label}</button>
-      ))}
-    </div>
+    <Segment<NiveauFilter>
+      size="sm"
+      className={"niveau-seg " + className}
+      aria-label="Kursniveau"
+      value={filter}
+      onChange={setFilter}
+      options={[
+        { value: "all", label: "Alle", title: "Alle Übungen" },
+        { value: "gA", label: "gA", title: "Nur Übungen für beide Kurse (Grundkurs)" },
+        { value: "eA", label: "eA", title: "Alles für den Leistungskurs (gemeinsame und eA-Übungen)" },
+      ]}
+    />
   );
 }
 

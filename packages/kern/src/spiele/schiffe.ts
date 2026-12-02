@@ -92,7 +92,8 @@ const versenktesSchiff = (flotte: Pt[][], schuesse: Schuss[], x: number, y: numb
 export const schiffe: SpielDef<SchiffeStand, SchiffeZug> = {
   id: "schiffe-koordinaten",
   titel: "Schiffe versenken mit vier Quadranten",
-  varianten: Object.entries(VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz })),
+  tippNachNiederlage: "Nach einem Treffer lohnt es sich, in der Nähe weiterzusuchen.",
+  varianten: Object.entries(VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: "Wer zuerst alle Schiffe des Gegners versenkt, gewinnt.", anleitung: "Zieh die Schiffe an ihren Platz oder tippe sie und einen freien Punkt an, nochmal antippen dreht. Schieße mit x, y und „Feuer!“. Die App schießt zurück, tippe ihren Punkt auf deinem Meer an." })),
   start(variante, _rnd, beginnt) {
     const id = VARIANTEN[variante] ? variante : "klein";
     const v = VARIANTEN[id];

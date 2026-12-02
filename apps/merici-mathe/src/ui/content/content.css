@@ -1,0 +1,1361 @@
+/* Aufgabeninhalt (Format v2): Text mit Lücken, Tabellen, Tafeln, Diagramme, Zahlenstrahl, Auswahl.
+   Farben aus den CSS-Variablen der Oberfläche (styles.css). */
+
+.ct { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.ct-text { font-size: 1.35rem; line-height: 2.1; margin: 0; overflow-wrap: anywhere; }
+.ct-text strong { font-weight: 750; }
+/* Text ohne Eingabefelder: normaler Zeilenabstand (Brüche im Text vergrößern die Zeile von selbst) */
+.ct-text.ct-plain { line-height: 1.4; text-wrap: pretty; }
+.ct-image { margin: 0; width: 100%; }
+.ct-image img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
+.ct-image figcaption { font-size: .9rem; color: var(--muted); margin-top: 4px; }
+/* Ausrichtung und freigestellte Bilder (ohne Rahmen und Grund) */
+.ct-image.align-center { margin-inline: auto; text-align: center; }
+.ct-image.align-right { margin-left: auto; text-align: right; }
+.ct-image.no-frame img { border: 0; background: transparent; border-radius: 0; }
+.ct-image-missing { padding: 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: .95rem; }
+.ct-note { color: var(--muted); font-size: .95rem; margin: 0 0 8px; }
+.ct-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px; }
+
+/* ---------- Lücken ---------- */
+
+.gap-wrap { display: inline-flex; align-items: baseline; gap: 6px; vertical-align: baseline; white-space: nowrap; }
+/* langer Einheitstext („cm pro Gewichtsstück“) + Rundungsvorgabe am Handy: Vorgabe in die nächste Zeile statt abgeschnitten */
+.gap-wrap:has(> .gap-round) { display: inline; white-space: normal; }
+.gap-wrap:has(> .gap-round) .gap-unit, .gap-wrap:has(> .gap-round) > .gap-round { margin-left: 6px; white-space: nowrap; }
+.gap-fu { white-space: nowrap; }
+/* „text-wrap: pretty“ (p) schiebt sonst Feld und Einheit vom Text weg in die nächste Zeile, nur damit die Vorgabe nicht allein steht */
+p.ct-text:has(.gap-round) { text-wrap: wrap; }
+/* Rechenzeichen vor einem Feld bricht mit dem Feld um („lhs“ / „= rhs“) */
+.gap-glue { white-space: nowrap; }
+/* Feld mit folgendem Satzzeichen („☐.“) */
+.punct-glue { white-space: nowrap; }
+.gap-glue > span:first-child { white-space: pre; }
+.gap-number, .gap-select { position: relative; }
+.gap-number {
+  display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px;
+  min-height: 48px; min-width: 3ch; padding: 2px 10px; margin: 2px 0;
+  border: 3px solid var(--line-strong); border-radius: 12px; background: var(--surface);
+  font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1;
+  vertical-align: middle; color: var(--ink);
+  -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+/* Leere Felder (oder nur Cursor) haben keine Textgrundlinie – .gap-wrap richtet nach Grundlinie aus, sonst rutschen sie nach unten */
+.gap-number > .gap-value::before { content: "\200b"; }
+.gap-number.is-editable { cursor: pointer; border-style: dashed; }
+.gap-number.is-active { border: 3px solid var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); background: var(--surface); }
+.gap-number.is-error { border: 3px solid var(--bad); background: var(--bad-soft); }
+.gap-number.is-remark { border: 3px solid var(--hint); background: var(--hint-soft); }
+.gap-number.is-active.is-error { box-shadow: 0 0 0 4px var(--bad-soft); }
+.gap-number.is-ok { border: 3px solid var(--good); background: var(--good-soft); }
+.gap-number.is-solution { border: 3px solid var(--good); background: var(--good-soft); }
+.gap-number:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.gap-number.is-active:focus-visible { outline: none; }
+.ct-pv td .gap-wrap { display: flex; width: 100%; }
+.gap-number.compact { min-width: 0; width: 100%; min-height: 52px; padding: 2px 4px; justify-content: center; font-size: calc(var(--mm-math-size) * var(--mm-field-scale)); margin: 0; }
+.gap-value { display: inline-flex; align-items: center; }
+.gap-own { color: var(--bad); font-weight: 600; font-size: .75em; text-decoration-thickness: 2px; }
+.gap-number.is-solution { flex-wrap: wrap; justify-content: center; column-gap: 6px; row-gap: 0; }
+.gap-number.compact.is-solution { flex-direction: column; line-height: 1; }
+.gap-number.compact.is-solution .gap-own { font-size: .6em; }
+.gap-unit { font-size: 1.2rem; color: var(--ink); }
+.caret { display: inline-block; width: 3px; height: 1.05em; margin-left: 2px; background: var(--accent); border-radius: 2px; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+/* Cursor zwischen zwei Zeichen: ohne Breite (nichts verrutscht beim Bewegen); Auswahl (Ziehen, Doppeltipp) hinterlegt */
+.caret.mid { margin: 0 -1.5px; position: relative; z-index: 1; }
+.gap-text { display: inline; white-space: pre-wrap; }
+.ci-sel { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+/* waagerecht ziehen = auswählen, senkrecht scrollt die Seite */
+.gap-number.is-editable { touch-action: pan-y; }
+
+.gap-select { display: inline-flex; align-items: center; vertical-align: middle; margin: 2px 0; }
+.gap-select.segments { flex-wrap: wrap; max-width: 100%; white-space: normal; gap: 4px; padding: 3px; border-radius: 14px; border: 3px dashed var(--line-strong); background: var(--surface); }
+.gap-seg {
+  min-width: 48px; min-height: 44px; padding: 0 10px; border-radius: 10px; border: 2px solid transparent;
+  background: var(--surface-2); font-size: 1.3rem; font-weight: 700; color: var(--ink);
+}
+.gap-seg.selected { background: var(--accent); color: var(--on-accent); }
+/* Aufklapp-Auswahl (Select.tsx, size="gap"): gestrichelt wie die anderen offenen Lücken */
+.gap-select.menu .mm-select-button { min-height: 48px; padding: 4px 8px 4px 12px; font-size: 1.15rem; font-weight: 650; border: 3px dashed var(--line-strong); }
+.gap-select.menu .mm-select-value { white-space: normal; }
+.gap-select.menu .mm-select-button[aria-expanded="true"] { border-style: solid; border-color: var(--accent); }
+.gap-select.is-error.segments, .gap-select.is-error.menu .mm-select-button { border: 3px solid var(--bad); background: var(--bad-soft); }
+.gap-select.is-ok.segments, .gap-select.is-ok.menu .mm-select-button { border: 3px solid var(--good); background: var(--good-soft); }
+.gap-select.is-static { min-height: 44px; padding: 2px 12px; border-radius: 12px; border: 3px solid var(--line-strong); font-size: 1.3rem; font-weight: 700; gap: 6px; background: var(--surface); }
+.gap-select.is-static.is-ok, .gap-select.is-static.is-solution { border-color: var(--good); background: var(--good-soft); }
+/* gewählte Option mit kursivem Namen („mit k wachsen“): als Fließtext, sonst schluckt inline-flex die Leerzeichen um den Namen */
+.gap-select.is-static .gap-value, .gap-select.is-static .gap-own { display: inline-block; }
+/* lange Antwort (ganzer Satzteil) im Lösungszustand: in der Breite der Karte umbrechen statt über den Rand laufen */
+.gap-select.is-static { max-width: 100%; }
+.gap-select.is-static .gap-value, .gap-select.is-static .gap-own { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: break-word; line-height: 1.3; }
+
+/* ---------- Tabelle ---------- */
+
+.ct-table {
+  margin: 0 auto; border-collapse: separate; border-spacing: 0; min-width: min(100%, 320px);
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden;
+  font-size: 1.15rem; font-variant-numeric: tabular-nums;
+}
+.ct-table th, .ct-table td { padding: 8px 14px; text-align: left; border-bottom: 1.5px solid var(--line); vertical-align: middle; }
+/* Plan/Raster (table.even): Spalten gleich breit, auch eine leere Spalte; am Handy automatisch, leere Spalten aber nicht schmal */
+.ct-table.even { width: 100%; table-layout: fixed; }
+.ct-table.even thead th:first-child { width: 2.8em; }
+@media (max-width: 560px) { .ct-table.even { table-layout: auto; } .ct-table.even td { min-width: 3.2em; } }
+.ct-table th + th, .ct-table td + td, .ct-table th + td { border-left: 1.5px solid var(--line); }
+.ct-table tr:last-child td, .ct-table tr:last-child th { border-bottom: 0; }
+.ct-table thead th { font-size: .95rem; font-weight: 700; color: var(--muted); background: var(--surface-2); }
+.ct-table tbody th { font-weight: 650; }
+/* gesucht/Treffer: gelb wie Textmarker, Kontur Tinte gestrichelt */
+.ct-table .ct-mark { background: var(--draw-mark); outline: 2px dashed var(--ink); outline-offset: -4px; }
+.ct-table th.num, .ct-table td.num { text-align: center; }
+.ct-table .gap-number { font-size: 1.2rem; min-height: 46px; }
+
+/* Dreisatz-Tabelle mit gebogenen Rechenpfeilen außen (table.arrows): Stufe 1 blau, Stufe 2 orange, dann abwechselnd */
+.at-grid { --at-lane: 26px; display: grid; width: max-content; max-width: 100%; margin: 0 auto; font-size: 1.15rem; font-variant-numeric: tabular-nums; padding: 2px 0; }
+.at-row { display: contents; }
+.at-frame { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; z-index: 0; }
+.at-headbg { background: var(--surface-2); border-radius: 11px 11px 0 0; margin: 1.5px 1.5px 0; z-index: 0; }
+/* Wert für 1 (bzw. Zwischenwert): dezent getönt */
+.at-unitbg { background: color-mix(in srgb, var(--draw-1-fill) 55%, var(--surface)); margin: 0 1.5px; z-index: 0; }
+.at-unitbg.last { border-radius: 0 0 11px 11px; margin-bottom: 1.5px; }
+.at-cell { position: relative; z-index: 1; padding: 8px 14px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-height: 44px; }
+.at-cell.num { justify-content: center; text-align: center; }
+.at-cell.sep { border-left: 1.5px solid var(--line); }
+.at-cell.line { border-bottom: 1.5px solid var(--line); }
+.at-th { font-size: .95rem; font-weight: 700; color: var(--muted); border-bottom: 1.5px solid var(--line); min-height: 0; }
+.at-cell.result { font-weight: 800; }
+.at-cell .gap-number { font-size: 1.2rem; min-height: 46px; }
+.at-arc { position: relative; z-index: 1; min-height: 44px; }
+/* ankommender Bogen endet knapp über der Zeilenmitte (Spitze „->“ zur Zelle), der nächste beginnt knapp darunter –
+   so überdeckt der Anfang des nächsten Bogens die Spitze nicht */
+.at-arc-half { position: absolute; left: 0; width: 100%; height: calc(50% - 4px); overflow: visible; fill: none; stroke-width: 2.2; stroke-linecap: round; }
+.at-arc-half.bottom { top: calc(50% + 4px); }
+.at-arc-half.top { top: 0; }
+.at-arc-half.through { top: 0; height: 100%; }
+/* freie Zwischenzeile (Dreisatz mit selbst gewähltem Zwischenwert): gestrichelt umrandet; leer gelassen (direkt gerechnet) blass */
+.at-unitbg.free { border: 1.5px dashed color-mix(in srgb, var(--draw-1) 55%, var(--line)); margin: 0 3px; border-radius: 6px; }
+.at-cell.skip, .at-lbl.skip { opacity: .45; }
+/* gelöst ohne Zwischenzeile: die leeren Felder der Zwischenzeile verschwinden, der Pfeil führt direkt von oben nach unten */
+.at-grid.done .at-cell.skip > *, .at-grid.done .at-lbl.skip > * { visibility: hidden; }
+/* freie Kette am Handy: Rechenzeichen über der Zahl, schmalere Felder – die Tabelle passt ohne Wischen */
+@media (max-width: 600px) {
+  .at-grid.chain .at-lbl.l .at-lbl-in:has(.gap-select):has(.gap-number) { flex-direction: column; align-items: flex-end; gap: 3px; }
+}
+@media (max-width: 400px) {
+  .at-grid.chain .at-cell .gap-number { min-width: 4.4ch !important; }
+  .at-grid.chain .at-lbl .gap-seg { min-width: 30px; padding: 0 2px; }
+}
+.at-arc.r .at-arc-half, .at-arc.r .at-head { transform: scaleX(-1); }
+.at-head { position: absolute; right: 1px; top: calc(50% - 4px); width: 11px; height: 11px; margin-top: -5.5px; }
+.at-arc.r .at-head { right: auto; left: 1px; }
+.at-arc-half.tone-1 { stroke: var(--draw-1); }
+.at-arc-half.tone-2 { stroke: var(--draw-2); }
+.at-head.tone-1 { fill: var(--draw-1); }
+.at-head.tone-2 { fill: var(--draw-2); }
+/* Beschriftung auf Höhe der Zeilengrenze (um eine halbe Zeile nach oben) neben dem Bogen */
+.at-lbl { position: relative; z-index: 2; display: flex; align-items: center; transform: translateY(-50%); font-weight: 800; white-space: nowrap; font-size: 1.15rem; }
+.at-lbl.l { justify-content: flex-end; padding-right: 2px; }
+.at-lbl.r { justify-content: flex-start; padding-left: 2px; }
+.at-lbl-in { display: inline-flex; align-items: center; gap: 4px; }
+.at-lbl.tone-1 { color: var(--draw-1-text); }
+.at-lbl.tone-2 { color: var(--draw-2-text); }
+.at-lbl .gap-number { font-size: 1.1rem; }
+.at-op { font-size: 1.6em; line-height: 1; font-weight: 800; }
+.at-note { font-size: .78em; font-weight: 700; line-height: 1.15; }
+.at-lbl .gap-select.segments { flex-wrap: nowrap; flex-shrink: 0; max-width: none; }
+@media (max-width: 600px) {
+  .at-grid { --at-lane: 20px; font-size: .95rem; }
+  .at-cell { padding: 6px 8px; min-height: 40px; }
+  .at-th { font-size: .82rem; }
+  /* Beschriftung darf umbrechen (z. B. „gleiche Zahl“ unter die Auswahl), damit die Tabelle ohne Wischen passt */
+  .at-lbl { font-size: 1rem; white-space: normal; }
+  .at-lbl-in { flex-wrap: wrap; row-gap: 2px; }
+  .at-lbl.l .at-lbl-in { justify-content: flex-end; text-align: right; flex-wrap: nowrap; }
+  /* reine Beschriftung („· 6“) nie umbrechen – nur Eingaben dürfen in zwei Zeilen */
+  .at-lbl-in:not(:has(.gap-select, .gap-number)) { flex-wrap: nowrap; }
+  .at-lbl .gap-seg { min-width: 40px; padding: 0 6px; }
+  .at-arc { min-height: 40px; }
+  /* Zeilen mit Auswahl-Beschriftung etwas höher: die Beschriftungen benachbarter Stufen überlappen nicht */
+  .at-grid:has(.at-lbl .gap-select.segments) .at-cell:not(.at-th) { min-height: 74px; }
+}
+@media (max-width: 400px) {
+  .at-grid { --at-lane: 16px; }
+  .at-lbl.l { padding-right: 0; }
+  .at-lbl.r { padding-left: 0; }
+  .at-cell { padding: 5px 5px; }
+  .at-lbl .gap-seg { min-width: 36px; padding: 0 4px; }
+  .at-lbl .gap-select.segments { padding: 2px; gap: 3px; }
+}
+
+/* Rechenmauer (table mit wall): Steine im Versatz, jeder mittig über seinen zwei Trägern */
+.ct-wall { display: grid; width: max-content; margin: 0 auto; gap: 0; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.ct-wall-brick {
+  display: flex; align-items: center; justify-content: center; min-height: 64px; min-width: 5.2em; padding: 8px 10px;
+  background: var(--surface); border: 1.5px solid var(--ink); margin: 0 0 -1.5px -1.5px; text-align: center;
+}
+@media (max-width: 480px) {
+  /* drei Steine mit gemischter Zahl (Ganze + Bruch) müssen nebeneinander aufs Handy passen */
+  .ct-wall-brick { min-width: 0; min-height: 56px; padding: 4px 3px; }
+  .ct-wall-brick .gap-number { min-width: 34px !important; }
+}
+
+/* ---------- Stellenwerttafel / Einheitentafel ---------- */
+
+.ct-pv { margin: 0 auto; border-collapse: collapse; table-layout: fixed; background: var(--surface); font-variant-numeric: tabular-nums; }
+.ct-pv th, .ct-pv td { min-width: 44px; width: 54px; text-align: center; border: 1.5px solid var(--line); position: relative; }
+.ct-pv th { padding: 8px 4px; font-size: .9rem; font-weight: 700; }
+.ct-pv td { height: 60px; font-size: 1.6rem; font-weight: 700; padding: 3px; }
+.ct-pv .pv-g0 { background: color-mix(in srgb, var(--draw-1) 9%, var(--surface)); }
+.ct-pv .pv-g1 { background: var(--surface); }
+.ct-pv .pv-edge { border-left: 3px solid var(--ink); }
+.ct-pv.units .pv-edge { border-left: 3px solid var(--ink); }
+.ct-pv td.pv-comma::after {
+  content: ","; position: absolute; right: -8px; top: 8px; z-index: 2; pointer-events: none;
+  font-size: 2.3rem; font-weight: 900; color: var(--ink); line-height: 1;
+  text-shadow: 0 0 2px var(--surface), 0 0 4px var(--surface);
+}
+.ct-pv th.pv-comma, .ct-pv td.pv-comma { border-right: 3px solid var(--ink); }
+@media (max-width: 420px) {
+  .ct-pv th, .ct-pv td { min-width: 32px; width: 36px; }
+  .ct-pv th { font-size: .72rem; padding: 6px 1px; }
+  .ct-pv .gap-number.compact { font-size: 1.25rem; }
+}
+
+/* ---------- Strichliste ---------- */
+
+.ct-tally { margin: 0 auto; border-collapse: separate; border-spacing: 0; min-width: min(100%, 320px); max-width: 100%; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ct-tally caption { font-weight: 700; padding: 0 0 8px; }
+.ct-tally th, .ct-tally td { padding: 6px 14px; border-bottom: 1.5px solid var(--line); text-align: left; vertical-align: middle; }
+.ct-tally td { border-left: 1.5px solid var(--line); min-width: 180px; }
+.ct-tally thead th { font-size: .9rem; color: var(--muted); background: var(--surface-2); }
+.ct-tally tr:last-child th, .ct-tally tr:last-child td { border-bottom: 0; }
+.tally-marks { display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 2px; max-width: 100%; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
+.tally-marks svg { display: block; flex: none; }
+.tally-marks.solution { stroke: var(--good); }
+.tally-marks.own { stroke: var(--bad); opacity: .75; stroke-dasharray: var(--dash-bad); }
+.tally-marks.preview { stroke: var(--muted); }
+.tally-edit { display: flex; align-items: center; gap: 10px; }
+.tally-marks-wrap {
+  /* Breite wie mit Platzhalter „Tippe hier für einen Strich“, damit die Spalte beim letzten Strich nicht schrumpft */
+  flex: 1; min-width: 12rem; min-height: 48px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px;
+  border-radius: 10px; border: 2px dashed var(--line-strong); padding: 2px 6px; background: var(--surface); color: inherit; text-align: left; cursor: pointer;
+}
+div.tally-marks-wrap { cursor: default; border-style: solid; }
+.tally-row.is-error .stepper-btn { border-color: var(--bad); }
+.tally-empty { color: var(--muted); font-size: .85rem; }
+.tally-row.is-error .tally-marks-wrap { border: 2px solid var(--bad); background: var(--bad-soft); }
+.tally-row.is-ok .tally-marks-wrap, .tally-row.is-solution .tally-marks-wrap { border: 2px solid var(--good); background: var(--good-soft); cursor: default; }
+
+.stepper { display: inline-flex; gap: 6px; }
+.stepper-btn {
+  display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 12px;
+  border: 2px solid var(--line-strong); border-bottom-width: 4px; background: var(--surface); color: var(--ink);
+}
+.stepper-btn:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 2px; background: var(--accent-soft); }
+.stepper-btn:disabled { opacity: .4; }
+
+/* ---------- SVG allgemein ---------- */
+
+.ct-svg { display: block; width: 100%; max-width: 680px; height: auto; margin: 0 auto; overflow: visible; font-family: inherit; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
+.ct-svg text { font-size: 17px; fill: var(--ink); }
+.ct-svg .svg-title { font-weight: 700; }
+.ct-svg .svg-muted { font-size: 15px; fill: var(--muted); }
+.ct-svg .svg-tick { font-size: 16px; }
+.ct-svg .svg-label.small { font-size: 15px; }
+.svg-axis { stroke: var(--ink); stroke-width: 2; }
+.svg-grid { stroke: var(--line-strong); stroke-width: 1.2; }
+
+/* Zeichenrollen (Farbkonzept B, Tokens in styles.css): die Klasse am Element oder an seiner Gruppe setzt
+   --dc (Strich), --dc-fill (Fläche, deckend), --dc-tint (Fläche, durchscheinend), --dc-text (Schrift),
+   --dc-dash (Strichart für Graphen: g2 lang gestrichelt, g3 Strich-Punkt, aux kurz gestrichelt),
+   --dc-geo-dash (Strichart in Figuren/Skizzen/3D: nur Hilfslinien gestrichelt).
+   Alte Namen: accent = g1, coral = g2, muted = aux; blue = g1, gold = mark (3D); water = Wasser (--chart).
+   An der Grenze jeder Zeichnung zurückgesetzt, damit Klassen der Umgebung (.muted, .mark …) nicht hineinwirken. */
+.ct-svg { --dc: initial; --dc-fill: initial; --dc-tint: initial; --dc-text: initial; --dc-dash: initial; --dc-geo-dash: initial; }
+.ct-svg :is(.g1, .accent, .blue, .bp.green) { --dc: var(--draw-1); --dc-fill: var(--draw-1-fill); --dc-tint: color-mix(in srgb, var(--draw-1) 20%, transparent); --dc-text: var(--draw-1-text); --dc-dash: none; --dc-geo-dash: none; }
+.ct-svg :is(.g2, .coral) { --dc: var(--draw-2); --dc-fill: var(--draw-2-fill); --dc-tint: color-mix(in srgb, var(--draw-2) 22%, transparent); --dc-text: var(--draw-2-text); --dc-dash: var(--dash-2); --dc-geo-dash: none; }
+.ct-svg :is(.g3, .violet) { --dc: var(--draw-3); --dc-fill: var(--draw-3-fill); --dc-tint: color-mix(in srgb, var(--draw-3) 20%, transparent); --dc-text: var(--draw-3-text); --dc-dash: var(--dash-3); --dc-geo-dash: none; }
+.ct-svg :is(.aux, .muted) { --dc: var(--draw-aux); --dc-fill: var(--draw-aux-fill); --dc-tint: color-mix(in srgb, var(--draw-aux) 22%, transparent); --dc-text: var(--muted); --dc-dash: var(--dash-aux); --dc-geo-dash: var(--dash-aux); }
+.ct-svg .ink { --dc: var(--ink); --dc-fill: color-mix(in srgb, var(--ink) 12%, var(--surface)); --dc-tint: color-mix(in srgb, var(--ink) 10%, transparent); --dc-text: var(--ink); --dc-dash: none; --dc-geo-dash: none; }
+.ct-svg :is(.mark, .gold) { --dc: var(--ink); --dc-fill: var(--draw-mark); --dc-tint: var(--draw-mark); --dc-text: var(--ink); --dc-dash: var(--dash-mark); --dc-geo-dash: var(--dash-mark); }
+.ct-svg .water { --dc: var(--chart); --dc-fill: color-mix(in srgb, var(--chart) 30%, var(--surface)); --dc-tint: color-mix(in srgb, var(--chart) 30%, transparent); --dc-text: var(--ink); --dc-dash: none; --dc-geo-dash: none; }
+
+/* ---------- Säulen ---------- */
+
+.ct-bars { width: 100%; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+/* Ziehen: senkrechte Säulen fangen alle Gesten, waagrechte Balken lassen senkrechtes Scrollen zu */
+.ct-bars .ct-svg.is-editable.vertical { touch-action: none; }
+.ct-bars .ct-svg.is-editable.horizontal { touch-action: pan-y; }
+/* feste Säulen Graph-1-Blau; gezogene Säulen sind Eingabe des Kindes: Tinte (heller Grund, dunkler Rand), nicht grün –
+   erst nach dem Prüfen richtig grün bzw. falsch rot gepunktet */
+.bar { fill: var(--draw-1); }
+.bar.gap { fill: color-mix(in srgb, var(--ink) 22%, var(--surface)); stroke: var(--ink); stroke-width: 2; }
+.bar.gap.is-error { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2.6; stroke-dasharray: var(--dash-bad); stroke-linecap: round; }
+.bar.gap.is-ok { fill: var(--good); stroke: var(--good); }
+.bar.gap.is-own-wrong { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2.6; stroke-dasharray: var(--dash-bad); stroke-linecap: round; opacity: .8; }
+/* Lösung: richtige Höhe als grüne gestrichelte Kontur – ohne Zahl */
+.bar-solution { fill: color-mix(in srgb, var(--good) 16%, transparent); stroke: var(--good); stroke-width: 3; stroke-dasharray: var(--dash-sol); }
+.bar-slot { fill: color-mix(in srgb, var(--ink) 4%, transparent); stroke: var(--line-strong); stroke-dasharray: 5 5; }
+.bar-slot.is-dragging { fill: color-mix(in srgb, var(--ink) 8%, transparent); stroke: var(--focus); }
+/* gesuchte Säule: gelb hinterlegt wie mit Textmarker, Kontur Tinte gestrichelt */
+.bar-mark { fill: var(--draw-mark); stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: var(--dash-mark); }
+.bar-hit { fill: transparent; cursor: ns-resize; outline: none; }
+.ct-svg.horizontal .bar-hit { cursor: ew-resize; }
+.bar-hit:focus-visible { stroke: var(--focus); stroke-width: 3; }
+.bar-handle rect { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.bar-handle line { stroke: var(--ink); stroke-width: 2; }
+.bar-handle.is-dragging rect { stroke: var(--focus); fill: var(--surface); stroke-width: 3; }
+
+/* ---------- Zahlenstrahl ---------- */
+
+.ct-numberline, .ct-map { width: 100%; max-width: 680px; margin: 0 auto; }
+.nl-stage { position: relative; width: 100%; }
+.nl-gap { position: absolute; transform: translateX(-50%); }
+.nl-gap .gap-number { font-size: 1.15rem; min-height: 44px; }
+.nl-line { stroke: var(--ink); stroke-width: 2.4; }
+.nl-arrow { fill: var(--ink); }
+.nl-tick { stroke: var(--ink); stroke-width: 1.6; }
+.nl-tick.medium { stroke-width: 2; }
+.nl-tick.label { stroke-width: 2.6; }
+.ct-svg .nl-label { font-weight: 600; }
+.nl-range-bar { stroke: var(--dc, var(--draw-1)); stroke-width: 7; stroke-linecap: butt; opacity: .7; }
+.nl-range-end { fill: var(--dc, var(--draw-1)); stroke: var(--dc, var(--draw-1)); stroke-width: 2.4; }
+.nl-range-end.open { fill: var(--surface); }
+.ct-svg .nl-range-label { font-size: 15px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+/* Punkte auf dem Strahl: gegeben = Tinte (Standard), mit Farbe als Rolle */
+.nl-dot circle { fill: var(--dc, var(--ink)); stroke: var(--surface); stroke-width: 2; }
+.nl-row-line { stroke: var(--line-strong); stroke-width: 1.6; }
+.nl-row circle { fill: var(--dc, var(--draw-1)); stroke: var(--surface); stroke-width: 1.5; }
+.ct-svg .nl-row-label { font-size: 14px; font-weight: 700; fill: var(--muted); }
+/* Hilfslinie: grau, kurz gestrichelt */
+.nl-dashed { stroke: var(--draw-aux); stroke-width: 1.8; stroke-dasharray: var(--dash-aux); }
+/* feste Marken (Buchstaben über dem Strahl): gegeben = Tinte, Schrift in Hintergrundfarbe */
+.nl-mark-stem { stroke: var(--ink); stroke-width: 2.2; }
+.nl-mark-head, .nl-mark-dot { fill: var(--ink); }
+.ct-svg .nl-mark-text { fill: var(--surface); font-weight: 800; font-size: 15px; }
+.nl-touch { touch-action: none; border-radius: 12px; }
+.nl-touch.is-editable { cursor: pointer; }
+.nl-touch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.nl-hit { fill: transparent; }
+/* gesetzte Nadel = Eingabe des Kindes: Tinte; nach dem Prüfen grün bzw. rot mit gepunktetem Rand */
+.nl-pin > path { fill: var(--ink); stroke: var(--surface); stroke-width: 2; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .18)); }
+.nl-pin-hole { fill: var(--surface); }
+.nl-pin.is-ok > path { fill: var(--good); }
+.nl-pin.is-error > path, .nl-pin.is-own-wrong > path { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2.4; stroke-dasharray: var(--dash-bad); stroke-linecap: round; }
+.nl-pin.is-own-wrong { opacity: .85; }
+
+/* ---------- Karte ---------- */
+
+/* Karte als „Papier“ mit eigenen Tönen (hell und dunkel); Strecke in Graph-2-Orange (nicht Rot = „falsch“) */
+.ct-map, .ct-svg.map, .map-bg { --map-paper: #eef5e9; --map-water: #bcd9ec; --map-forest: #cfe4c3; --map-road: #ffffff; --map-ink: #1d2b2f; --map-muted: #5d6b6f; --map-route: var(--draw-2); --map-route-text: var(--draw-2-text); --map-chip: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.ct-map, .ct-svg.map, .map-bg) { --map-paper: #1f2b23; --map-water: #2f5470; --map-forest: #2c4430; --map-road: #3b4842; --map-ink: #e7eeeb; --map-muted: #a0b1ab; --map-chip: #1a2320; }
+}
+:root[data-theme="dark"] :is(.ct-map, .ct-svg.map, .map-bg) { --map-paper: #1f2b23; --map-water: #2f5470; --map-forest: #2c4430; --map-road: #3b4842; --map-ink: #e7eeeb; --map-muted: #a0b1ab; --map-chip: #1a2320; }
+.map-bg { fill: var(--map-paper); stroke: var(--line); stroke-width: 1.5; }
+.map-river { fill: none; stroke: var(--map-water); stroke-width: 14; stroke-linecap: round; }
+.map-forest circle { fill: var(--map-forest); }
+.map-road { fill: none; stroke: var(--map-road); stroke-width: 8; opacity: .9; }
+.ct-svg .map-north { font-size: 14px; font-weight: 800; fill: var(--map-muted); }
+.map-north-arrow { fill: var(--map-muted); }
+.map-route { stroke: var(--map-route); stroke-width: 3.5; stroke-dasharray: 10 6; stroke-linecap: round; }
+.map-place { fill: var(--map-chip); stroke: var(--map-ink); stroke-width: 3; }
+.ct-svg .map-name { font-weight: 700; fill: var(--map-ink); paint-order: stroke; stroke: var(--map-paper); stroke-width: 5px; stroke-linejoin: round; }
+.map-pill { fill: var(--map-chip); stroke: var(--map-route); stroke-width: 2; }
+.ct-svg .map-length { font-weight: 800; fill: var(--map-route-text); }
+.map-scale { fill: var(--map-chip); stroke: var(--map-ink); stroke-width: 1.5; }
+.ct-svg .map-scale-text { font-size: 15px; font-weight: 700; fill: var(--map-ink); }
+/* Landschaft (mapScene.tsx) – nur die Kartentöne von oben */
+.map-water { fill: var(--map-water); }
+.map-island { fill: var(--map-paper); }
+.map-pier { stroke: var(--map-road); stroke-width: 5; stroke-linecap: round; }
+.map-hill { fill: var(--map-forest); fill-opacity: .55; stroke: var(--map-muted); stroke-opacity: .35; stroke-width: 1.2; }
+.map-rail { fill: none; stroke: var(--map-muted); stroke-width: 5; opacity: .75; }
+.map-rail-ties { fill: none; stroke: var(--map-paper); stroke-width: 2.5; stroke-dasharray: 7 7; }
+.map-streets { fill: var(--map-road); }
+.map-block { fill: var(--map-muted); fill-opacity: .16; }
+.map-park { fill: var(--map-forest); }
+.map-runway { fill: var(--map-muted); fill-opacity: .5; }
+.map-runway-mark { stroke: var(--map-paper); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.map-wave { fill: none; stroke: var(--map-road); stroke-width: 2; stroke-linecap: round; opacity: .85; }
+
+/* ---------- Auswahl ---------- */
+
+/* einspaltig: Spalte nie breiter als die Karte; eine zu breite Formel scrollt im Knopf statt über den Kartenrand */
+.ct-choice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 600px) { .ct-choice { grid-template-columns: 1fr 1fr; } }
+.ct-choice.long { grid-template-columns: minmax(0, 1fr); }
+.ct-choice:not(.cards) .choice-button { min-width: 0; }
+.ct-choice:not(.cards) .choice-text:has(.mm-math) { overflow-x: auto; overflow-y: hidden; }
+.choice-button {
+  display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 16px;
+  background: var(--surface); border: 3px solid var(--line); border-radius: 16px;
+  font-size: 1.25rem; font-weight: 650; text-align: left; color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.ct-choice.long .choice-button { font-size: 1.1rem; font-weight: 600; }
+.choice-button:active:not(:disabled) { transform: scale(.98); }
+.choice-button:disabled { cursor: default; }
+.choice-key { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); color: var(--muted); font-size: .85rem; font-weight: 700; }
+.choice-key.square { border-radius: 8px; border: 2px solid var(--line-strong); background: var(--surface); }
+.choice-text { flex: 1; min-width: 0; overflow-wrap: break-word; -webkit-hyphens: manual; hyphens: manual; line-height: 1.3; }
+.choice-button.selected { border-color: var(--accent); background: var(--accent-soft); }
+.choice-button.selected .choice-key { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ct-choice.is-error .choice-button.selected { border-color: var(--bad); background: var(--bad-soft); }
+.choice-button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.choice-button.correct { border-color: var(--good); background: var(--good-soft); }
+.choice-button.correct .choice-key { background: var(--good); color: var(--surface); }
+.choice-check { color: var(--good); flex: none; }
+
+/* ---------- Sortieren & Zuordnen ---------- */
+
+.ct-sort, .ct-match { display: flex; flex-direction: column; gap: 12px; }
+.ct-sort-target {
+  list-style: none; margin: 0; padding: 12px; display: flex; flex-wrap: wrap; gap: 10px 14px;
+  border: 2px dashed var(--line-strong); border-radius: 16px; background: var(--surface);
+}
+.ct-sort-target.is-ok { border: 2px solid var(--good); background: var(--good-soft); }
+.ct-sort-target.is-error { border: 2px solid var(--bad); background: var(--bad-soft); }
+.ct-sort-slot { display: flex; align-items: center; gap: 6px; }
+.ct-sort-number { font-weight: 700; color: var(--muted); min-width: 1.4em; text-align: right; }
+.ct-sort-empty { display: block; width: 100px; height: 56px; border-radius: 12px; background: var(--surface-2); border: 2px dashed var(--line); }
+.ct-card {
+  min-height: 56px; min-width: 96px; padding: 0 16px; border-radius: 12px;
+  border: 2px solid var(--line-strong); border-bottom-width: 4px; background: var(--surface); color: var(--ink);
+  font-size: 1.2rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.ct-card:active:not(:disabled) { transform: scale(.96); }
+/* gelegte Karte = Eingabe des Kindes: neutral (Tinte), nicht grün */
+.ct-card.placed { border-color: var(--ink); background: var(--surface-2); }
+.ct-card:disabled { cursor: default; }
+.ct-card.ghost { visibility: hidden; }
+.ct-card.used { opacity: .45; border-style: dashed; }
+.ct-card-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+
+/* ---------- Bruch und Potenz im Text ---------- */
+
+.frac, .mixed, .pow { white-space: nowrap; }
+.frac {
+  display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;
+  margin: 0 .12em; line-height: 1.15; font-size: max(20px, .95em); font-variant-numeric: tabular-nums;
+}
+.frac-num, .frac-den { display: flex; justify-content: center; padding: 0 .15em; }
+.frac-bar { align-self: stretch; height: 0; border-top: 2.5px solid currentColor; border-radius: 2px; margin: 2px 0; }
+.mixed { display: inline-flex; align-items: center; vertical-align: middle; gap: .08em; }
+.mixed-whole { font-size: max(20px, 1em); display: inline-flex; align-items: center; }
+.pow-exp { font-size: .7em; line-height: 0; margin-left: .06em; vertical-align: .75em; }
+.pow-exp:has(.gap-number) { font-size: 1rem; vertical-align: 1.1em; margin-left: 2px; }
+
+/* Lücken im Bruch / in der Potenz: kleine Felder, Trefferfläche ≥ 44 px */
+.gap-number.v-frac {
+  min-height: 44px; min-width: 44px; padding: 0 6px; margin: 1px 0; justify-content: center;
+  font-size: max(20px, 1em); border-radius: 10px;
+}
+.gap-number.v-exp {
+  position: relative; min-height: 34px; min-width: 34px; padding: 0 4px; margin: 0; justify-content: center;
+  font-size: 1.05rem; border-width: 2.5px; border-radius: 8px;
+}
+.gap-number.v-exp::after { content: ""; position: absolute; inset: -6px; }
+.frac .gap-wrap { vertical-align: middle; }
+.pow-base .gap-wrap { vertical-align: middle; }
+.gap-number.v-frac.is-solution, .gap-number.v-exp.is-solution { flex-direction: column; line-height: 1; gap: 0; padding: 2px 6px; }
+
+/* ---------- Zeichnung (figure) ---------- */
+
+.ct-figure, .ct-gridpaper, .ct-coord { width: 100%; max-width: 560px; margin: 0 auto; }
+.ct-svg.fig .fig-grid line { stroke: var(--draw-grid); stroke-width: 1; }
+/* Figur: gegeben = Tinte; Farbe als Rolle (g1 blau, g2 orange, g3 violett, aux grau kurz gestrichelt) */
+.fig-line { stroke: var(--dc, var(--ink)); stroke-width: 2.6; stroke-linecap: round; fill: none; stroke-dasharray: var(--dc-geo-dash, none); }
+.fig-line:is(.aux, .muted) { stroke-width: 2; }
+.fig-line.dashed { stroke-dasharray: 7 6; }
+.fig-poly { fill: none; stroke: var(--dc, var(--ink)); stroke-width: 2.6; stroke-linejoin: round; stroke-dasharray: var(--dc-geo-dash, none); }
+.fig-poly.filled { fill: var(--dc-tint, color-mix(in srgb, var(--draw-1) 16%, transparent)); }
+.fig-cross { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+.fig-right path { fill: none; stroke: var(--ink); stroke-width: 2; }
+.fig-right circle { fill: var(--ink); }
+.ct-svg .fig-label { font-size: 18px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+/* Namen in Beschriftungen (A, f′, P₁, x, α): kursiv in der Formelschrift wie im Text, nicht fett (mathName.tsx) */
+.mm-name { font-family: var(--mm-font); font-style: normal; font-weight: 400; font-size: 1.08em; }
+.ct-svg .fig-label.side, .ct-svg .fig-label.edge { font-weight: 650; font-size: 17px; }
+/* Namen (Punkte, Seiten, Winkel …) kursiv in der Formelschrift: .mm-name (mathName.tsx), nicht über die Klasse */
+.ct-svg .fig-label.net { stroke: none; font-size: 20px; }
+.fig-cuboid .face { stroke: none; }
+.fig-cuboid .face.front { fill: color-mix(in srgb, var(--draw-1) 14%, transparent); }
+.fig-cuboid .face.top { fill: color-mix(in srgb, var(--draw-1) 8%, transparent); }
+.fig-cuboid .face.side { fill: color-mix(in srgb, var(--draw-1) 24%, transparent); }
+.fig-edge { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+.fig-edge.hidden { stroke: var(--muted); stroke-width: 1.8; stroke-dasharray: 6 5; }
+.fig-cubes polygon { stroke: #24343a; stroke-width: 1.6; stroke-linejoin: round; }
+.cube-top { fill: #dfe9f4; }
+.cube-front { fill: #9db7d3; }
+.cube-right { fill: #6d8fb3; }
+.fig-net rect { fill: color-mix(in srgb, var(--draw-1) 10%, var(--surface)); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fig-cubes polygon { stroke: #0c1412; }
+  .cube-top { fill: #b8cde3; }
+  .cube-front { fill: #7d9dc0; }
+  .cube-right { fill: #54769b; }
+}
+
+/* ---------- Kästchenpapier (färben) ---------- */
+
+.ct-gridpaper { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ct-gridpaper .ct-scroll { display: flex; justify-content: center; padding: 7px; }
+.ct-svg.gridpaper { border-radius: 8px; }
+.ct-gridpaper.is-editable .ct-svg.gridpaper { touch-action: none; cursor: pointer; }
+.ct-svg.gridpaper:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.gc { fill: var(--surface); stroke: color-mix(in srgb, var(--draw-1) 40%, var(--line)); stroke-width: 1.2; }
+.gc.locked { fill: var(--surface-2); stroke: var(--line); }
+/* gegeben gefärbt = Graph 1 (Fläche); selbst gefärbt = Eingabe des Kindes (Tinte, grau), erst nach dem Prüfen grün */
+/* kräftig gefärbt, Linien darin hell: Rand der Färbung und einzelne Kästchen bleiben gut zu sehen (auch am Beamer) */
+.gc.given { fill: color-mix(in srgb, var(--draw-1) 85%, var(--ink)); stroke: color-mix(in srgb, var(--surface) 65%, var(--draw-1)); }
+.gc.on { fill: color-mix(in srgb, var(--ink) 48%, var(--surface)); }
+.gc.on.ok, .gc.sol { fill: var(--good); }
+.gc.own-wrong { fill: color-mix(in srgb, var(--bad) 35%, var(--surface)); }
+.gc-cross { stroke: var(--bad); stroke-width: 2.5; stroke-linecap: round; }
+.gc-poly { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; pointer-events: none; }
+.ct-svg .gc-label { font-weight: 800; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; pointer-events: none; }
+.gc-cursor { fill: none; stroke: var(--focus); stroke-width: 3; pointer-events: none; }
+.ct-gridpaper.is-error .ct-svg.gridpaper { outline: 3px solid var(--bad); outline-offset: 3px; }
+.ct-gridpaper.is-ok .ct-svg.gridpaper, .ct-gridpaper.is-solution .ct-svg.gridpaper { outline: 3px solid var(--good); outline-offset: 3px; }
+.ct-caption { color: var(--muted); font-size: 1rem; text-align: center; }
+
+/* ---------- Koordinatensystem ---------- */
+
+.ct-coord { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ct-svg.coord { border-radius: 10px; }
+.ct-svg.coord.is-editable { touch-action: none; cursor: crosshair; }
+.ct-svg.coord:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.coord-hit { fill: transparent; }
+.coord-grid line { stroke: var(--draw-grid); stroke-width: 1; }
+.coord-axis { stroke: var(--ink); stroke-width: 2.2; }
+.coord-arrow { fill: var(--ink); }
+.coord-tick { stroke: var(--ink); stroke-width: 1.6; }
+.ct-svg .coord-num { font-size: 15px; font-weight: 600; }
+.ct-svg .coord-axis-name { font-size: 17px; font-weight: 700; }
+.coord-poly { fill: var(--dc-tint, color-mix(in srgb, var(--draw-1) 12%, transparent)); stroke: var(--dc, var(--draw-1)); stroke-width: 2.6; stroke-linejoin: round; stroke-dasharray: var(--dc-geo-dash, none); }
+.coord-poly.nofill { fill: none; }
+.coord-poly:is(.fill-accent, .fill-g1) { fill: color-mix(in srgb, var(--draw-1) 22%, transparent); }
+.coord-poly:is(.fill-coral, .fill-g2) { fill: color-mix(in srgb, var(--draw-2) 22%, transparent); stroke: var(--dc, var(--draw-2)); }
+.coord-poly.fill-g3 { fill: color-mix(in srgb, var(--draw-3) 20%, transparent); stroke: var(--dc, var(--draw-3)); }
+.coord-poly:is(.fill-muted, .fill-aux) { fill: color-mix(in srgb, var(--draw-aux) 22%, transparent); stroke: var(--dc, var(--draw-aux)); }
+.coord-poly.fill-ink { fill: color-mix(in srgb, var(--ink) 12%, transparent); stroke: var(--dc, var(--ink)); }
+.coord-poly.fill-mark { fill: var(--draw-mark); stroke: var(--dc, var(--ink)); }
+.coord-poly-hatch { stroke: none; pointer-events: none; }
+/* Flächenname mit Hof: liegt er auf Achsenzahlen oder Linien, bleibt er lesbar und streicht nichts durch */
+.ct-svg .coord-poly-label { font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+/* Flächen zwischen Graph und Achse: oberhalb Graph 1 (blau) mit „/“, unterhalb Graph 2 (orange) mit „\“ (auch ohne Farbe unterscheidbar);
+   mit Farbe als Rolle */
+.coord-area .coord-area-fill { fill: var(--dc-tint, color-mix(in srgb, var(--draw-1) 20%, transparent)); stroke: var(--dc, var(--draw-1)); stroke-width: 1.2; stroke-linejoin: round; }
+.coord-area.neg .coord-area-fill { fill: color-mix(in srgb, var(--draw-2) 22%, transparent); stroke: var(--draw-2); }
+.coord-area-hatch { stroke: none; pointer-events: none; }
+.ct-svg .coord-area-label { font-size: 16px; font-weight: 800; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.coord-cross { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
+.ct-svg .coord-label { font-size: 18px; font-weight: 800; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+/* gesetzter Punkt = Eingabe des Kindes: Tinte, kräftiger; Fokusring (Marke) nur am gewählten Punkt; nach dem Prüfen grün/rot */
+.coord-placed .coord-cross.placed { stroke: var(--ink); stroke-width: 3.4; }
+.ct-svg .coord-placed .coord-label.placed { fill: var(--ink); }
+.coord-halo { fill: color-mix(in srgb, var(--focus) 12%, transparent); stroke: var(--focus); stroke-width: 2; opacity: .9; }
+.coord-placed.is-ok .coord-cross.placed { stroke: var(--good); }
+.ct-svg .coord-placed.is-ok .coord-label.placed { fill: var(--good); }
+.coord-placed.is-error .coord-cross.placed, .coord-placed.is-own-wrong .coord-cross.placed { stroke: var(--bad); }
+.ct-svg .coord-placed.is-error .coord-label.placed, .ct-svg .coord-placed.is-own-wrong .coord-label.placed { fill: var(--bad); }
+.coord-placed.is-own-wrong { opacity: .8; }
+.coord-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.coord-chips-label { color: var(--muted); font-weight: 650; }
+.coord-chip {
+  min-width: 52px; min-height: 48px; padding: 0 14px; border-radius: 999px;
+  border: 2.5px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  font-size: 1.25rem; font-weight: 800; font-style: italic;
+}
+.coord-chip.placed { border-style: solid; border-color: var(--ink); }
+.coord-chip.selected { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.coord-chip.is-error:not(.selected) { border-color: var(--bad); background: var(--bad-soft); }
+.coord-note { margin: 0; }
+.place-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; }
+.place-remove { min-height: 36px; padding: 0 12px; border: 1.5px solid var(--line, currentColor); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+.place-remove:hover { border-color: var(--bad); background: var(--bad-soft); }
+
+/* ---------- Schriftliches Rechnen ---------- */
+
+.ct-column-wrap { display: flex; justify-content: center; }
+.ct-column {
+  --cell: 48px;
+  --karo: color-mix(in srgb, var(--draw-grid) 80%, var(--muted));
+  display: grid; grid-auto-rows: var(--cell); margin: 0 auto; padding: 4px;
+  background-color: var(--surface);
+  background-image: linear-gradient(to right, var(--karo) 1px, transparent 1px), linear-gradient(to bottom, var(--karo) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell); background-position: 4px 4px;
+  border-radius: 8px; font-variant-numeric: tabular-nums;
+}
+.col-cell {
+  display: flex; align-items: center; justify-content: center; position: relative;
+  font-size: calc(var(--cell) * .58); font-weight: 650; line-height: 1; color: var(--ink);
+}
+.col-cell.op { font-weight: 700; color: var(--ink); }
+.col-cell.sign { font-weight: 700; }
+.col-cell.ruled::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1.5px; height: 3px; background: var(--ink); border-radius: 2px; z-index: 1; pointer-events: none; }
+/* Übertragszeile: klein, unten links im Kästchen (wie im Heft) */
+.col-cell.carry { align-items: flex-end; justify-content: flex-start; padding: 0 0 3px 3px; font-size: calc(var(--cell) * .38); font-weight: 650; color: var(--muted); }
+/* Entbündeln: Notizzeilen über dem Minuenden – verringerte Ziffer mittig über der durchgestrichenen, kleine „10“ links
+   über der Ziffer, die sie bekommt (wie im Heft) */
+.col-cell.note { justify-content: center; padding: 0 0 2px; }
+.col-cell.note-ten { justify-content: flex-start; padding: 0 0 2px 2px; font-size: calc(var(--cell) * .32); letter-spacing: -.02em; }
+.col-cell.note .gap-number.v-carry { justify-content: center; padding: 0 0 2px; }
+.col-cell.note-ten .gap-number.v-carry { justify-content: flex-start; padding: 0 0 2px 3px; }
+/* zwei Notizzeilen, die untere in dieser Spalte frei: verringerte Ziffer eine Zeile tiefer, direkt über die durchgestrichene */
+.col-cell.note.drop { transform: translateY(var(--cell)); z-index: 1; }
+/* Durchgestrichene Ziffer: gedämpft, ein schräger Strich von links unten nach rechts oben */
+.col-cell.struck .col-digit { position: relative; color: var(--muted); }
+.col-cell.struck .col-digit::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 1.25em; height: max(2px, calc(var(--cell) * .05));
+  background: var(--ink); opacity: .7; border-radius: 1px; transform: translate(-50%, -50%) rotate(-58deg); pointer-events: none;
+}
+.col-cell.has-gap { padding: 2px; }
+/* Durchstreichen auch über einer Lücke (Schemata vermeiden das, die Anzeige zeigt es trotzdem richtig) */
+.col-cell.struck.has-gap { position: relative; }
+.col-cell.struck.has-gap::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--cell) * .62); height: max(2px, calc(var(--cell) * .05));
+  background: var(--ink); opacity: .55; border-radius: 1px; transform: translate(-50%, -50%) rotate(-58deg); pointer-events: none; z-index: 1;
+}
+/* Aufbau-Gitter beim Entbündeln: Ziffer des Minuenden antippbar (stempelt die kleine „10“), „10“ als Stempel links über der Ziffer */
+.stamp-mark { display: flex; align-items: flex-end; justify-content: flex-start; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: var(--ink); line-height: 1; }
+button.stamp-mark { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.stamp-mark .stamp-text { padding-bottom: 2px; font-weight: 700; }
+.stamp-text.struck-own { text-decoration: line-through; color: var(--muted); }
+.col-cell.stampable { padding: 2px; }
+.col-digit-btn {
+  appearance: none; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent;
+  font: inherit; color: inherit; display: flex; align-items: center; justify-content: center; position: relative;
+  box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .col-digit-btn:hover { background: var(--accent-soft); } }
+.col-digit-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: -2px; }
+.col-cell.stamped .col-digit-btn { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+.col-cell.carry.has-gap { padding: 2px; align-items: stretch; }
+.col-cell.has-gap .gap-wrap { display: flex; width: 100%; height: 100%; }
+.gap-number.v-cell {
+  position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; margin: 0; justify-content: center;
+  font-size: calc(var(--cell) * .55); border-width: 2.5px; border-radius: 8px;
+}
+/* Übertrag-Lücke: ganzes Kästchen als Trefferfläche, Ziffer klein unten links */
+.gap-number.v-carry {
+  position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0 0 2px 5px; margin: 0;
+  justify-content: flex-start; align-items: flex-end;
+  font-size: calc(var(--cell) * .38); border-width: 2px; border-radius: 6px; color: var(--muted);
+}
+.gap-number.v-cell.is-solution, .gap-number.v-carry.is-solution { flex-direction: column; line-height: .95; gap: 0; }
+.gap-number.v-cell.is-solution .gap-own, .gap-number.v-carry.is-solution .gap-own { font-size: .55em; }
+.gap-number.v-cell .caret, .gap-number.v-carry .caret { position: absolute; right: 5px; bottom: 6px; height: 1em; }
+
+/* ---------- Periodenstrich (aus „0,1̅6̅“) ---------- */
+
+.period {
+  text-decoration-line: overline; text-decoration-thickness: max(1.5px, .075em); text-decoration-skip-ink: none;
+  text-decoration-color: currentColor;
+}
+
+/* ---------- Fehler-Markierung zusätzlich zur Farbe ---------- */
+
+/* Rückmeldung nie nur über Farbe: ✗ auf Rot, ✓ auf Grün (Symbol in Hintergrundfarbe) */
+.gap-flag {
+  position: absolute; top: -8px; right: -8px; z-index: 3; display: grid; place-items: center;
+  width: 18px; height: 18px; border-radius: 50%; background: var(--bad); color: var(--on-bad);
+  box-shadow: 0 0 0 2px var(--surface); pointer-events: none;
+}
+.gap-flag.ok { background: var(--good); color: var(--surface); }
+.gap-flag svg { display: block; }
+.gap-flag.corner { top: -10px; right: -10px; }
+/* schriftliche Rechnungen: Abzeichen etwas kleiner und weiter außen, damit die Ziffer in der Ecke frei bleibt */
+.col-cell .gap-flag, .lat-field .gap-flag { width: 16px; height: 16px; top: -9px; right: -9px; }
+.col-cell .gap-flag svg, .lat-field .gap-flag svg { width: 11px; height: 11px; }
+.ct-sort-wrap, .tally-edit, .ct-gridpaper { position: relative; }
+.choice-wrong { color: var(--bad); flex: none; }
+.gap-number.v-exp .gap-flag { width: 14px; height: 14px; top: -6px; right: -6px; }
+.gap-number.v-exp .gap-flag svg { width: 9px; height: 9px; }
+
+/* ✓/✗ in Zeichnungen (svgFlag.tsx) */
+.svg-flag circle { fill: var(--bad); stroke: var(--surface); stroke-width: 2; }
+.svg-flag path { fill: none; stroke: var(--on-bad); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.svg-flag.ok circle { fill: var(--good); }
+.svg-flag.ok path { stroke: var(--surface); }
+
+/* Häkchen/Kreuze aus Lösungswegen als Icons */
+.rt-mark { display: inline-block; vertical-align: -0.12em; margin: 0 .05em; }
+.rt-mark.ok { color: var(--good); }
+.rt-mark.bad { color: var(--bad); }
+
+/* ---------- Zeichnung: Kreis, Bogen, Winkel, Markierungen, Farben ---------- */
+
+.fig-circle { fill: none; stroke: var(--dc, var(--ink)); stroke-width: 2.6; stroke-dasharray: var(--dc-geo-dash, none); }
+.fig-circle.filled { fill: var(--dc-tint, color-mix(in srgb, var(--draw-1) 12%, transparent)); }
+.fig-circle:is(.aux, .muted) { stroke-width: 2; }
+.fig-circle.dashed { stroke-dasharray: 7 6; }
+.fig-mark { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* Winkelmarke: Standard Graph 1 (blau), mit Farbe als Rolle */
+.fig-angle-fill { fill: var(--dc-tint, color-mix(in srgb, var(--draw-1) 18%, transparent)); stroke: none; }
+.fig-angle-arc { fill: none; stroke: var(--dc, var(--draw-1)); stroke-width: 2.2; }
+.ct-svg .fig-label.angle { font-size: 17px; }
+
+/* Werkzeug-Leiste über einer Zeichnung */
+.fig-tools { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+.tool-toggle {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px;
+  border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-weight: 650;
+}
+.tool-toggle.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.ct-svg.fig.is-interactive { touch-action: none; }
+
+/* Geodreieck */
+.geo { cursor: grab; outline: none; }
+.geo:focus-visible .geo-body { stroke: var(--focus); stroke-width: 3; }
+.geo-body { fill: color-mix(in srgb, var(--surface) 55%, transparent); stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 1.6; stroke-linejoin: round; }
+.geo-scale { fill: none; stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
+.geo-scale.thin { stroke-width: .8; }
+.geo-arc { fill: none; stroke: var(--ink); stroke-width: 1; pointer-events: none; }
+.geo-zero { fill: none; stroke: var(--accent-2); stroke-width: 1.6; pointer-events: none; }
+.ct-svg .geo-num { font-size: 11px; font-weight: 650; fill: var(--ink); pointer-events: none; }
+.ct-svg .geo-deg { font-size: 10px; font-weight: 650; fill: var(--ink); pointer-events: none; }
+.ct-svg .geo-deg.inner { fill: var(--accent-2-strong); font-size: 9px; }
+.geo-knob { cursor: alias; }
+.geo-knob circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.geo-knob path { fill: none; stroke: var(--accent-strong); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+@media (prefers-color-scheme: dark) { .ct-svg .geo-deg.inner { fill: var(--accent-2); } }
+
+/* Winkel zeichnen */
+.angle-hit { fill: transparent; cursor: crosshair; outline: none; }
+.angle-hit:focus-visible { stroke: var(--focus); stroke-width: 3; }
+.angle-leg { stroke: var(--ink); stroke-width: 2.8; stroke-linecap: round; pointer-events: none; }
+/* Winkel zeichnen: freier Schenkel = Eingabe des Kindes (Tinte, Griff als Ring) */
+.angle-leg.free { stroke: var(--ink); }
+.angle-leg.solution { stroke: var(--good); stroke-dasharray: var(--dash-sol); }
+.angle-wedge { fill: color-mix(in srgb, var(--ink) 10%, transparent); stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+.angle-wedge.solution { fill: none; stroke: var(--good); stroke-dasharray: var(--dash-sol); }
+.angle-knob { fill: var(--surface); stroke: var(--ink); stroke-width: 3; pointer-events: none; }
+.angle-vertex { fill: var(--ink); pointer-events: none; }
+.angle-draw.is-ok .angle-leg.free { stroke: var(--good); }
+.angle-draw.is-ok .angle-wedge { stroke: var(--good); fill: var(--good-soft); }
+.angle-draw.is-error .angle-leg.free, .angle-draw.is-own-wrong .angle-leg.free { stroke: var(--bad); stroke-dasharray: var(--dash-bad); }
+.angle-draw.is-error .angle-wedge, .angle-draw.is-own-wrong .angle-wedge { stroke: var(--bad); fill: color-mix(in srgb, var(--bad) 10%, transparent); }
+.angle-draw.is-own-wrong .angle-leg.free { opacity: .85; }
+.angle-draw text { pointer-events: none; }
+
+/* Koordinatensystem: Graphen, lange Achsennamen */
+/* Graphen und Linien: Graph 1 blau durchgezogen, Graph 2 orange lang gestrichelt, Graph 3 violett Strich-Punkt, Hilfslinie grau kurz gestrichelt */
+.coord-line polyline { fill: none; stroke: var(--dc, var(--draw-1)); stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: var(--dc-dash, none); }
+.coord-line:is(.aux, .muted) polyline { stroke-width: 2; }
+.coord-line circle { fill: var(--dc, var(--draw-1)); }
+.coord-line.dashed polyline { stroke-dasharray: 8 6; }
+.coord-line.solid polyline { stroke-dasharray: none; }
+.coord-line.g3 polyline { stroke-linecap: butt; }
+.ct-svg .coord-line-label { font-size: 16px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+/* Buchstabe am Linienende in der Farbe seiner Linie – so ist klar, welcher Graph B und welcher C ist, auch wenn sie am selben Punkt enden */
+.ct-svg .coord-line .coord-line-label { fill: var(--dc, var(--draw-1)); }
+.ct-svg .coord-axis-name.long { font-style: normal; font-size: 15px; font-weight: 650; }
+.place-link { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
+.place-link.is-ok { stroke: var(--good); }
+.place-link.solution { stroke: var(--good); stroke-dasharray: var(--dash-sol); }
+
+/* Kästchenpapier: Linien, Punkte, Drehzentrum */
+.gc-line { stroke: var(--dc, var(--ink)); stroke-width: 2.6; stroke-linecap: round; pointer-events: none; stroke-dasharray: var(--dc-geo-dash, none); }
+.gc-line.dashed { stroke-dasharray: 9 6; }
+.ct-svg .gc-label.line { font-size: 17px; }
+.gc-point { pointer-events: none; }
+.gc-center { fill: var(--surface); stroke: var(--ink); stroke-width: 2.4; }
+.gc-center-dot { fill: var(--ink); }
+.ct-gridpaper.is-editable .ct-svg.gridpaper { touch-action: none; }
+
+/* Termlücke */
+.gap-number.gap-term { justify-content: flex-start; font-variant-numeric: normal; white-space: nowrap; }
+.term-var { font-family: var(--mm-font); font-style: normal; font-weight: 400; font-size: 1em; padding: 0 .04em; }
+.place-link.is-own-wrong { stroke: var(--bad); stroke-dasharray: var(--dash-bad); opacity: .8; }
+.ct-svg.fig { overflow: hidden; }
+.gap-term .gap-value { display: inline-block; white-space: pre; }
+.gap-term .gap-value .caret { vertical-align: -0.15em; }
+
+/* ---------- Kreis-/Streifendiagramm, Uhr, Glücksrad, Waage ---------- */
+
+.ct-diagram { position: relative; width: 100%; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.dg-title { font-weight: 700; font-size: 1.05rem; text-align: center; }
+.dg-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 28px; width: 100%; }
+.dg-chart { position: relative; width: 100%; display: flex; justify-content: center; }
+.dg-row .dg-chart { width: auto; }
+.ct-diagram.strip .dg-chart { width: 100%; }
+.dg-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; font-size: 1.05rem; }
+.dg-row .dg-legend { flex-direction: column; align-items: flex-start; }
+.dg-legend li { display: flex; align-items: center; gap: 8px; }
+.dg-swatch { width: 20px; height: 20px; border-radius: 5px; flex: none; border: 1.5px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+/* Teilfarben: cat1…cat6 = Kategorien (Standard-Reihenfolge, Tokens in styles.css); benannte Farben nur, wenn der Text die Farbe nennt.
+   „grün“ als Türkis (weit weg von „richtig“). Hell und dunkel gleich, damit die dunkle Schrift darauf immer lesbar bleibt
+   (Ausnahme cat3 Blau und cat6 dunkel: helle Schrift, --cat-N-on). */
+:root {
+  --pc-green: #3b9fb0; --pc-coral: #e98a66; --pc-blue: #7ea2c8; --pc-yellow: #eccb6a; --pc-purple: #a792cf; --pc-gray: #b4bebb; --pc-white: #ffffff;
+  --on-part: #1d2b2f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --pc-gray: #9aa6a2; --pc-white: #e8eeec; }
+}
+:root[data-theme="dark"] { --pc-gray: #9aa6a2; --pc-white: #e8eeec; }
+.pc-cat1 { fill: var(--cat-1); background: var(--cat-1); }
+.pc-cat2 { fill: var(--cat-2); background: var(--cat-2); }
+.pc-cat3 { fill: var(--cat-3); background: var(--cat-3); }
+.pc-cat4 { fill: var(--cat-4); background: var(--cat-4); }
+.pc-cat5 { fill: var(--cat-5); background: var(--cat-5); }
+.pc-cat6 { fill: var(--cat-6); background: var(--cat-6); }
+.pc-green { fill: var(--pc-green); background: var(--pc-green); }
+.pc-coral { fill: var(--pc-coral); background: var(--pc-coral); }
+.pc-blue { fill: var(--pc-blue); background: var(--pc-blue); }
+.pc-yellow { fill: var(--pc-yellow); background: var(--pc-yellow); }
+.pc-purple { fill: var(--pc-purple); background: var(--pc-purple); }
+.pc-gray { fill: var(--pc-gray); background: var(--pc-gray); }
+.pc-white { fill: var(--pc-white); background: var(--pc-white); }
+/* schwarz (Kugeln „schwarz“ im Text): dunkel in beiden Modi, Beschriftung darauf hell */
+.pc-black { fill: #2f3433; background: #2f3433; }
+.ct-svg .pc-black ~ .ch-ball-label { fill: #ffffff; }
+/* dunkel: Schwarz bleibt tief dunkel; Kugeln bekommen einen hellen Rand (statt grau-glasig), der Glanzpunkt wird schwächer */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pc-black { fill: #141817; background: #141817; } :root:not([data-theme="light"]) .ch-ball.pc-black { stroke: #c8d0ce; stroke-width: 1.6; } :root:not([data-theme="light"]) .ch-ball.pc-black + .ch-shine { opacity: 0.35; } }
+:root[data-theme="dark"] .pc-black { fill: #141817; background: #141817; }
+:root[data-theme="dark"] .ch-ball.pc-black { stroke: #c8d0ce; stroke-width: 1.6; }
+:root[data-theme="dark"] .ch-ball.pc-black + .ch-shine { opacity: 0.35; }
+.dg-sector { stroke: none; }
+.dg-rim { fill: none; stroke: var(--ink); stroke-width: 2.2; pointer-events: none; }
+.dg-bound { stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+.ct-svg .dg-sector-label, .ct-svg .dg-strip-label { font-size: 15px; font-weight: 700; fill: var(--on-part); pointer-events: none; }
+/* Schrift auf Teilfarbe: hell auf Blau (cat3) bzw. dunklem Grau (cat6 im Dunkelmodus) */
+.ct-svg .on-cat3 { fill: var(--cat-3-on); } .ct-svg .on-cat6 { fill: var(--cat-6-on); }
+.dg-scale { stroke: var(--ink); stroke-width: 1.4; }
+.ct-svg .dg-scale-num { font-size: 13px; fill: var(--muted); }
+.dg-scale.long { stroke-width: 1.8; }
+.dg-live-out line { stroke: var(--ink); stroke-width: 1.4; pointer-events: none; }
+.ct-svg .dg-live-out text { font-size: 15px; font-weight: 700; fill: var(--ink); pointer-events: none; }
+/* Griffe an den Grenzen = Eingabe des Kindes: Ring in Tinte; gewählt mit Fokusring (Marke) */
+.dg-handle { fill: var(--surface); stroke: var(--ink); stroke-width: 3; pointer-events: none; }
+.dg-handle.selected { fill: var(--ink); stroke: var(--focus); }
+.dg-strip-handle rect { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; pointer-events: none; }
+.dg-strip-handle line { stroke: var(--ink); stroke-width: 1.6; pointer-events: none; }
+.dg-strip-handle.selected rect { fill: var(--surface-2); stroke: var(--focus); stroke-width: 3; }
+.dg-solution { stroke: var(--good); stroke-width: 3; stroke-dasharray: var(--dash-sol); pointer-events: none; }
+.ct-diagram.is-editable .dg-pie, .ct-diagram.is-editable .dg-strip { touch-action: none; cursor: grab; }
+.ct-diagram .ct-svg:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.ct-diagram.is-error .dg-rim { stroke: var(--bad); stroke-width: 3.5; }
+.ct-diagram.is-ok .dg-rim { stroke: var(--good); stroke-width: 3.5; }
+.clock-face { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.clock-tick { stroke: var(--muted); stroke-width: 1.2; }
+.clock-tick.hour { stroke: var(--ink); stroke-width: 2.4; }
+.ct-svg .clock-num { font-size: 17px; font-weight: 650; }
+.clock-hand { stroke: var(--ink); stroke-linecap: round; }
+.clock-hand.hour { stroke-width: 6; }
+.clock-hand.minute { stroke-width: 3.5; stroke: var(--draw-1); }
+.clock-pin { fill: var(--ink); }
+.wheel-field { stroke: var(--ink); stroke-width: 1.4; }
+.ct-svg .wheel-label { font-size: 20px; font-weight: 750; fill: var(--on-part); }
+.ct-svg .wheel-label.wheel-angle { font-size: 15px; font-weight: 600; }
+.ct-svg .wheel-label .wheel-tag { font-size: 14px; font-weight: 650; }
+.wheel-hub { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.wheel-pointer { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.bal-stand { fill: var(--muted); }
+.bal-beam { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.bal-pivot { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.bal-needle { fill: var(--ink); }
+.bal-string { stroke: var(--muted); stroke-width: 1.6; }
+.bal-pan { fill: var(--line-strong); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+/* Waage: Unbekannte x = Kasten in Graph-2-Orange, Gewichte grau; Schrift dunkel auf den (in beiden Modi hellen) Flächen */
+.bal-box { fill: var(--cat-1); stroke: var(--ink); stroke-width: 2; }
+.ct-svg .bal-box-label { font-size: 16px; font-weight: 750; font-style: italic; font-family: "Times New Roman", Georgia, serif; fill: var(--on-part); }
+.bal-weight { fill: var(--pc-gray); stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+.ct-svg .bal-weight-label { font-weight: 750; fill: var(--on-part); }
+/* Rechenpfeile: 1. Pfeil Graph 1 (blau, durchgezogen), 2. Graph 2 (orange, lang gestrichelt) … */
+.nl-arrow-arc { fill: none; stroke: var(--dc, var(--draw-1)); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: var(--dc-dash, none); }
+.nl-arrow-tip { fill: var(--dc, var(--draw-1)); }
+.ct-svg .nl-arrow-label { font-size: 16px; font-weight: 750; fill: var(--dc-text, var(--draw-1-text)); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+
+/* ---------- Kreuzzahlrätsel ---------- */
+.ct-cross { display: flex; flex-direction: column; align-items: center; gap: 14px; container-type: inline-size; }
+/* Zellgröße aus der Kartenbreite (column.tsx: --cell bis 50 px, mindestens 32 px); was dann noch zu breit ist, scrollt – „safe“, damit links nichts unerreichbar abgeschnitten wird */
+.cross-scroll { display: flex; justify-content: safe center; }
+.cross-grid { --cell: 50px; display: grid; grid-auto-rows: var(--cell); gap: 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.cross-cell { position: relative; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); padding: 3px; font-size: calc(var(--cell) * .48); font-weight: 700; }
+.cross-cell.black { background: var(--ink); }
+.cross-cell .gap-wrap { display: flex; width: 100%; height: 100%; }
+.cross-num { position: absolute; top: 1px; left: 3px; font-size: .68rem; font-weight: 700; color: var(--muted); z-index: 2; pointer-events: none; }
+.cross-given { color: var(--ink); }
+.gap-number.cross-cycle { width: 100%; height: 100%; justify-content: center; font-size: calc(var(--cell) * .46); cursor: pointer; }
+.cross-clues { display: flex; flex-wrap: wrap; gap: 10px 36px; justify-content: center; font-size: 1.1rem; }
+.cross-clues ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.fig-poly.filled:is(.fill-accent, .fill-g1) { fill: color-mix(in srgb, var(--draw-1) 22%, transparent); }
+.fig-poly.filled:is(.fill-coral, .fill-g2) { fill: color-mix(in srgb, var(--draw-2) 22%, transparent); }
+.fig-poly.filled.fill-g3 { fill: color-mix(in srgb, var(--draw-3) 20%, transparent); }
+.fig-poly.filled:is(.fill-muted, .fill-aux) { fill: color-mix(in srgb, var(--draw-aux) 20%, transparent); }
+.fig-poly.filled.fill-ink { fill: color-mix(in srgb, var(--ink) 12%, transparent); }
+.fig-poly.filled.fill-mark { fill: var(--draw-mark); }
+.fig-hatch { stroke: none; }
+pattern.hatch-ink line { stroke: var(--ink); stroke-width: 1.4; }
+pattern:is(.hatch-accent, .hatch-g1) line { stroke: var(--draw-1); stroke-width: 1.8; }
+pattern:is(.hatch-coral, .hatch-g2) line { stroke: var(--draw-2); stroke-width: 1.8; }
+pattern.hatch-g3 line { stroke: var(--draw-3); stroke-width: 1.6; }
+pattern:is(.hatch-muted, .hatch-aux) line { stroke: var(--draw-aux); stroke-width: 1.4; }
+pattern.hatch-mark line { stroke: var(--ink); stroke-width: 1.2; }
+.gap-number.is-free.is-editable:not(.is-active) { border-style: dotted; border-color: color-mix(in srgb, var(--muted) 65%, var(--surface)); }
+.nl-line.thin { stroke-width: 1.6; }
+.ct-svg .nl-unit { font-weight: 650; }
+
+/* ---------- Zirkel (Kreise zeichnen), Kreise im Koordinatensystem ---------- */
+/* Zirkelkreis = Eingabe des Kindes: Tinte mit Griff; Lösung grün gestrichelt, falsch rot gepunktet */
+.compass-circle { fill: none; stroke: var(--ink); stroke-width: 2.6; pointer-events: none; }
+.compass-circle.solution { stroke: var(--good); stroke-dasharray: var(--dash-sol); }
+.compass-center { fill: var(--ink); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
+.compass-arm { stroke: var(--draw-aux); stroke-width: 1.4; stroke-dasharray: var(--dash-aux); opacity: .85; pointer-events: none; }
+.compass-knob { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; pointer-events: none; }
+.compass.is-ok .compass-circle { stroke: var(--good); } .compass.is-ok .compass-center { fill: var(--good); }
+.compass.is-error .compass-circle, .compass.is-own-wrong .compass-circle { stroke: var(--bad); stroke-dasharray: var(--dash-bad); stroke-linecap: round; }
+.compass.is-error .compass-center, .compass.is-own-wrong .compass-center { fill: var(--bad); }
+.compass.is-own-wrong { opacity: .85; }
+.coord-chip.wide { width: auto; min-width: 48px; padding: 0 14px; font-style: normal; }
+.coord-circle { fill: none; stroke: var(--dc, var(--ink)); stroke-width: 2.4; stroke-dasharray: var(--dc-dash, none); }
+.coord-circle.dashed { stroke-dasharray: 8 6; }
+.ct-svg.coord.is-editable, .ct-svg.fig.is-interactive { touch-action: none; }
+.dg-guide { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 4 5; opacity: .55; pointer-events: none; }
+.geo-body.rim-only { pointer-events: none; }
+.geo-rim { fill: none; stroke: transparent; stroke-width: 30; stroke-linejoin: round; pointer-events: stroke; cursor: grab; }
+.geo-corner { fill: transparent; cursor: alias; }
+.fig-tools { gap: 8px; }
+.angle-leg.start { stroke: var(--muted); stroke-dasharray: 6 6; opacity: .8; }
+.angle-knob.start { fill: var(--surface); stroke: var(--muted); stroke-width: 3; }
+
+/* ---------- Lösungsweg (worked) und „Warum?“ ---------- */
+.note-line.why > svg { color: var(--accent-2); }
+.worked { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
+.worked-head { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--ink); }
+.worked-head svg { color: var(--accent); }
+.worked-lines { margin: 0; padding: 0 0 0 1.6em; display: flex; flex-direction: column; gap: 8px; font-size: 1.05rem; line-height: 1.45; }
+.worked-lines li::marker { color: var(--accent-strong); font-weight: 700; }
+.worked-text { overflow-wrap: anywhere; }
+.worked-show { margin: 8px 0 2px; }
+.worked-show .ct { gap: 10px; }
+.worked-show .ct-text { font-size: 1.15rem; line-height: 1.7; }
+.step-box.past .worked-lines { font-size: .95rem; }
+.why-toggle { color: var(--accent-2-strong); }
+@media (prefers-color-scheme: dark) { .why-toggle { color: var(--accent-2); } }
+.review-feedback { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); border-left: 3px solid var(--accent-2); font-size: 1rem; color: var(--ink); } .review-feedback p { margin: 4px 0; } .review-worked { margin-top: 10px; }
+
+/* ---------- Fehlerkarte am Feld (1. Fehlversuch): weiß, Koralle-Linie links, „So kommst du weiter“ immer sichtbar ---------- */
+.fb-card {
+  container-type: inline-size; --cx: 40px; --coral-line: color-mix(in srgb, var(--accent-2) 38%, var(--surface));
+  position: relative; margin-top: 6px; border-radius: 14px; background: var(--surface);
+  border: 1px solid var(--line); border-left: 4px solid var(--accent-2); box-shadow: var(--shadow);
+  scroll-margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 12px 16px;
+}
+.fb-card::before {
+  content: ""; position: absolute; top: -8px; left: calc(var(--cx) - 8px); width: 14px; height: 14px; transform: rotate(45deg);
+  border-radius: 3px 0 0 0; background: var(--surface); border-left: 1px solid var(--line); border-top: 1px solid var(--line);
+}
+.fb-card.no-arrow::before { display: none; }
+/* Anmerkung am Feld (Stimmt, aber …; Schreibweise): klein, mit Spitze zum Feld, gelb bzw. grün */
+.field-note {
+  --cx: 24px; position: relative; display: flex; align-items: flex-start; gap: 8px; width: fit-content; max-width: 100%; box-sizing: border-box;
+  margin-top: 10px; padding: 8px 12px; border-radius: 12px; font-size: 1rem; font-weight: 600; line-height: 1.35;
+  background: var(--hint-soft); border: 1.5px solid color-mix(in srgb, var(--hint) 55%, transparent); color: var(--ink);
+  scroll-margin-bottom: 16px; animation: field-note-in .18s ease-out;
+}
+.field-note::before {
+  content: ""; position: absolute; top: -7px; left: calc(var(--cx) - 6px); width: 11px; height: 11px; transform: rotate(45deg);
+  border-radius: 2px 0 0 0; background: inherit; border-left: inherit; border-top: inherit;
+}
+.field-note.no-arrow::before { display: none; }
+.field-note.tone-ok { background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 50%, transparent); }
+.field-note-ic { flex: none; margin-top: 2px; color: var(--hint); }
+.field-note.tone-ok .field-note-ic { color: var(--good); }
+.field-note-text { min-width: 0; overflow-wrap: anywhere; }
+.field-note-why { min-height: 0; padding: 0 0 0 4px; margin: 0; font-size: .95rem; }
+@keyframes field-note-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .field-note { animation: none; } }
+/* frühere Zeilen (Stimmt, aber noch nicht fertig → neue Zeile darunter): stehen wie richtig gelöst, etwas leiser */
+.ct-lines { display: flex; flex-direction: column; gap: 2px; }
+.ct-lines .ct-text { opacity: .82; margin-block: 0; }
+.ct-lines .gap-number { min-width: 0 !important; min-height: 40px; padding: 0 10px; font-size: 1.15rem; }
+.ct-lines .gap-number.is-ok { border-width: 2px; }
+.fb-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fb-st { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; color: var(--accent-2-strong); }
+.fb-msg { font-size: 1.1rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.fb-more { font-size: .88rem; color: var(--muted); margin-top: 2px; }
+.fb-next { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.fb-next-ic { flex: none; color: var(--accent-strong); margin-top: 2px; }
+.fb-next-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 1.02rem; line-height: 1.4; overflow-wrap: anywhere; }
+.fb-next-label { font-size: .78rem; font-weight: 700; color: var(--accent-strong); }
+.fb-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 10px; }
+.fb-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: none; background: none; color: var(--accent-strong); font: inherit; font-weight: 700; cursor: pointer; border-radius: 10px; }
+.fb-why {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer;
+}
+.fb-why svg { transition: transform .15s; }
+.fb-why[aria-expanded="true"] svg { transform: rotate(180deg); }
+.fb-parts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 1rem; overflow-wrap: anywhere; }
+.fb-parts p { margin: 0; }
+.fb-ybox { display: inline-block; min-width: 40px; text-align: center; padding: 1px 10px; border: 2px solid var(--line-strong); background: var(--surface); border-radius: 9px; font-size: 1.05rem; font-weight: 700; }
+.fb-ybox.bad { border-color: var(--accent-2); }
+.fb-tag { display: inline-block; font-size: .8rem; font-weight: 700; color: var(--accent-2-strong); background: var(--accent-2-soft); border-radius: 20px; padding: 3px 12px; }
+.fb-rule { align-self: stretch; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--surface)); border-radius: 10px; padding: 8px 12px; }
+.fb-pic { overflow-x: auto; }
+.fb-pic .ct { gap: 10px; align-items: flex-start; }
+@media (prefers-color-scheme: dark) { .fb-st, .fb-tag { color: var(--accent-2); } .fb-next-label, .fb-next-ic, .fb-link { color: var(--accent); } }
+
+/* Versuche über dem Lösungsweg: „1. Versuch [4][0][1] Spalte verrutscht“ */
+.tries { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); }
+.try-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .95rem; }
+.try-label { font-weight: 700; color: var(--muted); min-width: 5.5em; }
+.try-boxes { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.try-note { color: var(--accent-2-strong); font-weight: 650; }
+@media (prefers-color-scheme: dark) { .try-note { color: var(--accent-2); } }
+
+/* ---------- Lösungsweg als Tabelle „Was ich mache | Rechnung / Bild“ ---------- */
+.ww { container-type: inline-size; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); scroll-margin-bottom: 16px; }
+.ww-h { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 1.1rem; font-weight: 700; }
+.ww-h svg { color: var(--accent); flex: none; }
+.ww-cols, .ww-row, .ww-res { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+.ww-cols { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+.ww-cols > div { padding: 7px 18px; }
+.ww-row { border-bottom: 1px solid var(--line); }
+.ww-row > div { padding: 12px 18px; min-width: 0; }
+.ww-rt { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.ww-rt p { margin: 0; font-size: 1rem; line-height: 1.4; }
+.ww-tl { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; line-height: 1.25; }
+.ww-num { width: 26px; height: 26px; border-radius: 7px; flex: none; display: grid; place-items: center; font-size: .8rem; font-weight: 800; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.ww-rp { border-left: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.ww-row.no-pic { grid-template-columns: minmax(0, 1fr); }
+.ww-calc { display: flex; flex-direction: column; gap: 3px; font-size: 1.2rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ww-calc, .worked-calc { min-width: 0; max-width: 100%; }
+/* gestapelte Brüche untereinander berühren sich sonst fast */
+.ww-calc:has(mfrac) { gap: 22px; }
+/* Rechenzeile: was trotz Umbruch zu breit ist (lange Klammer, Bruch), scrollt in der Zeile statt abgeschnitten zu werden */
+.ww-calc > div, .worked-calc > span { min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+/* Rechenkette (formulaText.tsx): einzeilig, solange sie passt; sonst („brk“) jeder Abschnitt „= …“ in eigener Zeile,
+   untereinander leicht eingerückt; ein zu breiter Abschnitt bricht vor „+“/„−“ (tiefer eingerückt), eine zu breite
+   Gruppe erst vor „·“/„:“ (noch tiefer) */
+/* letztes Formelstück mit folgendem Satzzeichen („x = 1:“) */
+.rt-tail { white-space: nowrap; }
+.rt-chain { display: inline-flex; flex-wrap: nowrap; align-items: baseline; max-width: 100%; white-space: nowrap; text-indent: 0; }
+.rt-chain > .rt-fseg { flex: none; }
+.rt-chain.brk { display: block; white-space: normal; }
+.rt-chain.brk > .rt-fseg { display: block; padding-left: 2em; text-indent: -2em; }
+.rt-chain.brk > .rt-fseg + .rt-fseg { text-indent: -1em; }
+.rt-chain.brk .rt-fgroup { display: inline-block; max-width: 100%; padding-left: 1.2em; text-indent: -1.2em; }
+.ww-show { min-width: 0; max-width: 100%; overflow-x: auto; }
+.ww-show .ct { gap: 10px; }
+.ww-show .ct-text { font-size: 1.1rem; line-height: 1.6; }
+.ww-row.err .ww-rt { background: var(--accent-2-soft); box-shadow: inset 4px 0 0 var(--accent-2); }
+.ww-row.err .ww-num { background: var(--accent-2); border-color: var(--accent-2); color: var(--surface); }
+.ww-you { margin-top: 4px; font-size: .95rem; font-weight: 700; color: var(--accent-2-strong); }
+.ww-res { background: var(--accent-soft); }
+.ww-res > div { padding: 12px 18px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ww-res-l { font-weight: 700; color: var(--accent-strong); }
+.ww-res-v { font-size: 1.3rem; font-weight: 700; border-left: 1px solid color-mix(in srgb, var(--accent) 30%, var(--surface)); flex-wrap: wrap; column-gap: 18px; overflow-wrap: anywhere; }
+.ww-ans { color: var(--accent-strong); }
+.ww-loose { list-style: none; margin: 0; padding: 10px 18px 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); }
+.ww-loose li { display: flex; flex-direction: column; gap: 2px; }
+.ww-loose .ww-you { margin: 0; }
+.ww-loose-why { font-size: .95rem; color: var(--muted); }
+.way-wrap { display: flex; flex-direction: column; gap: 6px; }
+.way-wrap .ww-loose { border-top: 0; padding: 0 4px; }
+.worked .ww-loose { padding: 6px 0 0; }
+.worked-lines li.is-hit::marker { color: var(--accent-2); }
+.worked-calc { display: flex; flex-direction: column; font-weight: 600; margin-top: 2px; }
+@media (prefers-color-scheme: dark) {
+  .ww-you { color: var(--accent-2); }
+}
+.step-box.past .ww { font-size: .95rem; }
+
+/* schmal (Hochformat Handy, schmale Spalte): Tabelle stapelt sich, Karte einspaltig */
+@media (max-width: 700px) {
+  .fb-part { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ww-cols { display: none; }
+  .ww-row, .ww-res { grid-template-columns: minmax(0, 1fr); }
+  .ww-rp { border-left: 0; border-top: 1px dashed var(--line); }
+  .ww-res-v { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--accent) 30%, var(--surface)); }
+}
+@media (max-width: 520px) {
+  .fb-head { flex-wrap: wrap; align-items: flex-start; padding: 10px 10px 10px 12px; }
+  .fb-txt { flex: 1 1 calc(100% - 40px); }
+  .fb-why { margin-left: 36px; }
+  .fb-part { padding: 10px 12px; }
+  .ww-row > div, .ww-res > div, .ww-h, .ww-cols > div { padding-left: 12px; padding-right: 12px; }
+}
+@container (max-width: 620px) {
+  .fb-part { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ww-cols { display: none; }
+  .ww-row, .ww-res { grid-template-columns: minmax(0, 1fr); }
+  .ww-rp { border-left: 0; border-top: 1px dashed var(--line); }
+  .ww-res-v { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--accent) 30%, var(--surface)); }
+}
+.review-fb + .review-fb { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); } .review-fb-tag { color: var(--accent-2-strong); font-weight: 650; }
+.ww-calc strong { color: var(--accent-strong); }
+.fb-pic .ct-pv, .ww-show .ct-pv { margin: 0; }
+
+/* Lösungsweg: eingeklappte Zeilen (nur Titel), Umschalter, mehrzeiliges Ergebnis */
+.ww-h .ww-all { margin-left: auto; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--accent-strong); font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer; }
+.ww-row.ww-mini { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 18px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+.ww-row.ww-mini .ww-num { opacity: .8; }
+.ww-res-v { flex-direction: column; align-items: flex-start !important; gap: 2px !important; }
+/* gestapelte Brüche untereinander: etwas Luft, sonst stoßen Nenner und nächster Zähler zusammen */
+.ww-res-line:has(.rt-frac, mfrac) + .ww-res-line, .ww-res-line + .ww-res-line:has(.rt-frac, mfrac) { margin-top: 10px; }
+.ww-res-line { display: block; }
+/* Label-Spalte der Fehlerkarte: „So kommst du weiter“ in einer Zeile */
+.fb-part { grid-template-columns: 218px minmax(0, 1fr); }
+.fb-pl { letter-spacing: .05em; white-space: nowrap; }
+@media (max-width: 700px) { .fb-part { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 620px) { .fb-part { grid-template-columns: minmax(0, 1fr); } }
+/* Querformat: aufgeklappte Karte scrollt in sich, die Aufgabe bleibt sichtbar */
+@media (orientation: landscape) and (max-height: 900px) {
+  .fb-card.open .fb-parts { max-height: max(200px, calc(100dvh - 430px)); overflow-y: auto; overscroll-behavior: contain; }
+}
+/* angezeigtes Feld der Fehlerkarte zusätzlich zum roten Rahmen hervorheben */
+.fb-card.fb-remark { border-left-color: var(--hint); }
+.fb-card.fb-remark .fb-st { color: var(--hint); }
+.fb-target { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-2) 40%, transparent) !important; border-radius: 12px; }
+/* durchgestrichene eigene Wahl bei Zeichen (<, >) gut lesbar */
+.gap-select .gap-own { font-size: 1em; margin-right: 6px; }
+/* Auswahl: gewählt = neutral (dunkel), nicht grün – grün heißt „richtig“ */
+.choice-button.selected { border-color: var(--ink); background: var(--surface-2); }
+.choice-button.selected .choice-key { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.gap-seg.selected { background: var(--ink); color: var(--surface); }
+.ct-choice.is-error.multi .choice-button.selected { border-color: var(--ink); background: var(--surface-2); }
+.choice-button.correct { border-color: var(--good); background: var(--good-soft); }
+.choice-button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.choice-button.correct .choice-key { background: var(--good); color: var(--surface); border-color: var(--good); }
+.fb-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 1.15rem; font-weight: 600; } .fb-ybox.other { border-color: var(--line-strong); background: var(--surface); font-weight: 600; }
+
+/* Pfeilspitzen (Vektoren) */
+.fig-arrow { fill: var(--dc, var(--ink)); stroke: none; }
+.coord-line .coord-arrowhead { fill: var(--dc, var(--draw-1)); stroke: none; }
+
+/* Räumliches Koordinatensystem (coord3) */
+.ct-coord3 { width: 100%; display: flex; justify-content: center; }
+.ct-svg.coord3 { margin: 0 auto; }
+.c3-axis { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.c3-axis-arrow { fill: var(--ink); }
+.c3-tick { stroke: var(--ink); stroke-width: 1.5; }
+.c3-grid { stroke: var(--line-strong); stroke-width: 0.9; opacity: .8; }
+.c3-guide { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 5 5; }
+/* Ebenen, Geraden, Vektoren: Standard Graph 1 (blau), sonst Rolle; gestrichelt heißt im Raum „verdeckt“, darum keine automatische Strichart */
+.c3-plane { fill: color-mix(in srgb, var(--dc, var(--draw-1)) 16%, transparent); stroke: var(--dc, var(--draw-1)); stroke-width: 1.8; stroke-linejoin: round; }
+.c3-plane:is(.mark, .gold) { fill: color-mix(in srgb, var(--draw-mark) 70%, transparent); }
+.c3-plane.dashed { stroke-dasharray: 7 5; }
+.c3-line line { stroke: var(--dc, var(--draw-1)); stroke-width: 2.6; stroke-linecap: round; }
+.c3-line .c3-arrowhead { fill: var(--dc, var(--draw-1)); }
+.c3-line.dashed line { stroke-dasharray: 7 6; }
+/* hinter einem durchscheinenden Ebenenstück (Schulbuch): gestrichelt und blasser; Gitter und Hilfslinien bleiben */
+.c3-line.hid line, .c3-axis.hid { stroke-dasharray: 6 5; stroke-linecap: butt; }
+.c3-line.hid, .c3-axis.hid, .c3-axis-arrow.hid { opacity: .5; }
+.c3-dot { fill: var(--dc, var(--ink)); }
+.c3-dot.hollow { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.ct-svg .c3-label { font-size: 17px; font-weight: 800; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.ct-svg .c3-label.point { fill: var(--dc-text, var(--ink)); }
+.ct-svg .c3-label.line { font-weight: 700; fill: var(--dc-text, var(--draw-1-text)); }
+.ct-svg .c3-label.plane { font-weight: 700; fill: var(--dc-text, var(--draw-1-text)); }
+.ct-svg .c3-num { font-size: 13px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.ct-svg .c3-axisname { font-size: 17px; font-weight: 700; }
+.ct-svg .c3-sub { font-size: 12px; font-style: normal; }
+
+/* 3D-Baustein (solid3d, coord3 mit Körpern): SVG-Fassung und drehbare Ansicht, siehe solid3.tsx */
+.ct-s3 { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.s3-stage { position: relative; max-width: 100%; }
+.ct-svg.s3 { margin: 0 auto; }
+.s3-stage.is-3d > svg { visibility: hidden; }
+.s3-gl { position: absolute; left: 0; top: 0; pointer-events: none; }
+.s3-gl .s3-canvas { position: absolute; left: 0; top: 0; display: block; touch-action: pan-y; cursor: grab; pointer-events: auto; border-radius: 8px; }
+.s3-gl .s3-canvas:active { cursor: grabbing; }
+.s3-gl .s3-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.s3-gl-labels { position: absolute; left: 0; top: 0; overflow: hidden; pointer-events: none; }
+.s3-gl-label { position: absolute; left: 0; top: 0; font-size: 15px; font-weight: 700; line-height: 1; white-space: nowrap; color: var(--ink); text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 2px var(--surface); will-change: transform; }
+.s3-gl-label:is(.g1, .accent, .blue) { color: var(--draw-1-text); } .s3-gl-label:is(.g2, .coral) { color: var(--draw-2-text); } .s3-gl-label:is(.g3, .violet) { color: var(--draw-3-text); }
+.s3-gl-label:is(.aux, .muted) { color: var(--muted); } .s3-gl-label:is(.mark, .gold, .ink) { color: var(--ink); }
+.s3-gl-label.num { font-size: 13px; font-weight: 500; color: var(--muted); }
+
+.s3-gl-label sub { font-size: 0.7em; vertical-align: -0.25em; }
+.s3-vec { position: relative; display: inline-block; font-style: italic; }
+.s3-vec-arrow { position: absolute; left: -0.05em; right: -0.2em; top: -0.42em; height: 0.42em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 8' preserveAspectRatio='none'%3E%3Cpath d='M0 3.3h15V0.6L20 4l-5 3.4V4.7H0z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 8' preserveAspectRatio='none'%3E%3Cpath d='M0 3.3h15V0.6L20 4l-5 3.4V4.7H0z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.s3-fill { stroke: none; }
+.s3-fill { fill: var(--dc, var(--ink)); }
+.s3-fill:is(.mark, .gold) { fill: var(--draw-mark); }
+.s3-k { fill: none; stroke: var(--dc, var(--ink)); stroke-linecap: round; stroke-linejoin: round; }
+.s3-k.w0 { stroke-width: 1.2; } .s3-k.w1 { stroke-width: 1.9; } .s3-k.w2 { stroke-width: 2.6; }
+.s3-k.dashed { stroke-dasharray: 7 5; }
+.s3-k.hid { stroke-dasharray: 5 4; opacity: .6; }
+.s3-arrow.hid { opacity: .5; }
+.s3-arrow { stroke: none; fill: var(--dc, var(--ink)); }
+.s3-dot { fill: var(--dc, var(--ink)); }
+.s3-dot.hollow { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.ct-svg .s3-label { font-size: 15px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.ct-svg .s3-label { fill: var(--dc-text, var(--ink)); }
+.ct-svg .s3-label.num { font-size: 13px; font-weight: 500; fill: var(--muted); stroke-width: 3px; }
+
+.s3-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; }
+.s3-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem; cursor: pointer; }
+.s3-btn:disabled { opacity: .5; cursor: default; }
+.s3-btn:focus-visible, .s3-range input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.s3-range { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: .88rem; color: var(--muted); }
+.s3-range input { width: min(180px, 42vw); accent-color: var(--accent); }
+
+/* abgeschlossene Auswahl: nur die richtige Antwort als Chip (siehe ChoiceView, GapState.compact) */
+.ct-choice-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; animation: choice-chip-in .22s ease-out; }
+.choice-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border-radius: 99px; border: 2px solid var(--good); background: var(--good-soft); font-weight: 600; max-width: 100%; }
+.choice-chip.correct svg { color: var(--good); flex: none; }
+.choice-chip.wrong { border-color: var(--bad); background: var(--bad-soft); font-weight: 500; }
+.choice-chip-text { min-width: 0; overflow-wrap: anywhere; }
+.choice-more { margin-left: auto; }
+@keyframes choice-chip-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ct-choice-chips { animation: none; } }
+
+/* Reiterleiste der Hilfe (Tipp · Eingabe/Versuche · So geht’s), Klasse .attempt-switch */
+.attempt-switch { align-self: flex-start; max-width: 100%; margin-top: 4px; }
+.attempt-switch button { min-height: 40px; padding: 0 12px; }
+@media (max-width: 420px) { .attempt-switch { align-self: stretch; } .attempt-switch button { flex: 1; padding: 0 6px; font-size: .85rem; } }
+.ct-line { min-width: 0; }
+
+/* Skizze vergrößern (zoom.tsx): Lupe in der Ecke, Vollbild-Ansicht */
+/* Lupe in einem eigenen schmalen Streifen über der Skizze, damit sie keine Beschriftung verdeckt */
+.zoom-host { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; padding-top: 32px; }
+.zoom-host.zoom-beside { padding-top: 0; }
+/* Karte misst ihre Breite selbst (zeichnet in Pixeln): in der Lupen-Hülle die volle Breite geben, sonst wird sie verkleinert
+   und Längenschild/Maßstab werden winzig (z. B. im Lösungsweg) */
+.zoom-host:has(> .ct-map) { width: 100%; }
+/* im Lösungsweg: die Bildspalte ganz für die Karte (sonst schrumpft die Einpassung sie auf die Breite ihrer Startgröße) */
+.ww-show:has(.ct-map) { flex: 1 1 100%; }
+.ww-show .ct:has(> .zoom-host > .ct-map) { width: 100%; }
+/* Karte zeichnet in der gemessenen Breite; bis dahin auf die Breite passen statt überzustehen (sonst verkleinert die Einpassung alles) */
+.ct-map > svg.ct-svg { width: 100%; height: auto; }
+.zoom-btn { position: absolute; top: 0; right: 0; z-index: 3; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--surface) 78%, transparent); color: var(--muted); opacity: .75; cursor: pointer; }
+.zoom-btn:active { opacity: 1; background: var(--surface-2); }
+.zoom-btn:focus-visible { opacity: 1; outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) { .zoom-btn:hover { opacity: 1; color: var(--ink); } }
+.zoom-dialog { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--surface); color: var(--ink); overflow: hidden; }
+.zoom-dialog[open] { display: flex; flex-direction: column; }
+.zoom-dialog::backdrop { background: rgba(0, 0, 0, .5); }
+.zoom-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); flex: none; }
+.zoom-hint { flex: 1; min-width: 0; font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zoom-tool { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
+.zoom-tool:disabled { opacity: .35; cursor: default; }
+.zoom-tool:not(:disabled):active { background: var(--surface-2); }
+.zoom-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.zoom-stage { flex: 1; min-height: 0; padding: 12px; touch-action: none; overflow: hidden; display: flex; cursor: grab; -webkit-user-select: none; user-select: none; }
+.zoom-stage:active { cursor: grabbing; }
+.zoom-stage3 { flex: 1; min-height: 0; padding: 12px; overflow: auto; display: flex; align-items: center; justify-content: center; }
+.zoom-stage3 > .ct-s3 { max-width: 100%; }
+.zoom-stage > .zoom-svg { flex: 1; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; overflow: visible; pointer-events: none; }
+@media (max-width: 520px) { .zoom-hint { font-size: .75rem; } }
+
+/* Wischhinweis bei breiten Tabellen (ScrollX.tsx): Schatten-Rand + „wischen →“ */
+.ct-scroll-wrap { position: relative; width: 100%; }
+.ct-scroll-wrap::before, .ct-scroll-wrap::after { content: ""; position: absolute; top: 0; bottom: 0; width: 22px; pointer-events: none; opacity: 0; transition: opacity .2s; z-index: 2; }
+.ct-scroll-wrap::before { left: 0; background: linear-gradient(to right, rgba(0,0,0,.22), transparent); }
+.ct-scroll-wrap::after { right: 0; background: linear-gradient(to left, rgba(0,0,0,.22), transparent); }
+.ct-scroll-wrap.more-left::before, .ct-scroll-wrap.more-right::after { opacity: 1; }
+.ct-swipe-hint { display: block; position: relative; z-index: 3; width: fit-content; margin: 6px 0 0 auto; padding: 2px 9px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: .78rem; font-weight: 700; pointer-events: none; }
+.ct-scroll-wrap.has-hint::before, .ct-scroll-wrap.has-hint::after { bottom: 30px; }
+/* Handy: Tabellen möglichst ohne Wischen – enger und etwas kleiner (Wischhinweis bleibt nur, wenn es trotzdem nicht passt) */
+@media (max-width: 600px) {
+  .ct-table th, .ct-table td, .player-main .ct-table th, .player-main .ct-table td { padding: 6px 6px; font-size: .9rem; }
+  .ct-table thead th { font-size: .85rem; }
+  .ct-table:has(.gap-number) th, .ct-table:has(.gap-number) td { padding: 6px 8px; }
+}
+@media (max-width: 400px) {
+  .ct-table th, .ct-table td, .player-main .ct-table th, .player-main .ct-table td { padding: 5px 4px; font-size: .84rem; }
+}
+@media (max-width: 400px) {
+  .player-main .ct-table:not(:has(.gap-number, input, [contenteditable])) th, .player-main .ct-table:not(:has(.gap-number, input, [contenteditable])) td, .ct-table:not(:has(.gap-number, input, [contenteditable])) th, .ct-table:not(:has(.gap-number, input, [contenteditable])) td { padding: 4px 3px; font-size: .8rem; }
+}
+/* Strichliste am Handy: ohne Wischen – Feld schrumpft, Knöpfe bleiben 44 px */
+@media (max-width: 600px) {
+  .ct-tally th, .ct-tally td { padding: 6px 6px; }
+  .ct-tally td { min-width: 0; }
+  .tally-edit { gap: 6px; }
+  .tally-edit .tally-marks-wrap { min-width: 0; width: auto; flex: 1 1 110px; }
+  .tally-edit .stepper { gap: 4px; flex: none; }
+  .tally-edit .stepper-btn { width: 44px; min-width: 44px; }
+}
+
+/* ---------- Anteilmodell (share.tsx) ---------- */
+.ct-diagram.share { gap: 8px; }
+.sh-bg { fill: var(--surface); }
+.sh-rim { fill: none; stroke: var(--ink); stroke-width: 2.2; pointer-events: none; }
+.sh-div { stroke: var(--ink); stroke-width: 1.2; opacity: .7; pointer-events: none; }
+.sh-seg-edge { stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+.sh-open { fill: color-mix(in srgb, var(--ink) 12%, var(--surface)); stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 6 4; }
+.sh-band { opacity: .62; }
+.sh-end { stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
+.sh-brace { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sh-flow { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+.sh-arrow { fill: var(--muted); }
+.sh-person { fill: var(--cat-2); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.sh-frac { stroke: currentColor; stroke-width: 1.4; }
+.ct-svg .sh-text { font-size: 15px; font-weight: 700; fill: var(--on-part); pointer-events: none; }
+.ct-svg .sh-text .sh-frac, .sh-text .sh-frac { stroke: var(--on-part); }
+/* Text im offenen (ungefärbten) Teil, z. B. "?": Textfarbe, sonst im Dunkelmodus unsichtbar */
+.ct-svg .sh-text.open { fill: var(--ink); }
+.ct-svg .sh-text.open .sh-frac { stroke: var(--ink); }
+/* Bruch im Teil: Zähler/Nenner sind eigene <text> (sonst greift .ct-svg text = Textfarbe, im Dunkelmodus blass auf Gelb) */
+.ct-svg .sh-text text { fill: var(--on-part); }
+.ct-svg .sh-text.open text { fill: var(--ink); }
+.sh-tick { stroke: var(--muted); stroke-width: 1.4; }
+.sh-open-fill { fill: color-mix(in srgb, var(--ink) 12%, var(--surface)); }
+.ct-svg .sh-name, .ct-svg .sh-brace-label { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.ct-svg .sh-brace-label { font-size: 16px; font-weight: 700; }
+.sh-name .sh-frac, .sh-brace-label .sh-frac { stroke: var(--ink); }
+.ct-svg .sh-whole-label { font-size: 16px; font-weight: 700; fill: var(--ink); }
+.sh-whole-label .sh-frac { stroke: var(--ink); }
+.ct-svg .sh-person-name { font-size: 15px; font-weight: 600; }
+/* Anteilmodell mit Bild (look, z. B. Pizza): Teile halbdurchsichtig, Schnitte hell mit dunklem Rand */
+.ct-svg .sh-on-look { opacity: .66; }
+.ct-svg .sh-tint { mix-blend-mode: color; }
+.ct-svg .sh-wash { opacity: .72; }
+svg.dg-swatch.on-look { display: block; overflow: hidden; box-sizing: border-box; }
+.sh-chip { fill: var(--surface); stroke: var(--ink); stroke-width: 1; stroke-opacity: .45; }
+.sh-person-c .sh-person { fill: inherit; }
+/* Schnitte in der Lasagne: in hell und dunkel dunkel (auf dem hellen Käse) */
+.ct-svg .sh-on-dish { stroke: var(--on-part); opacity: .9; }
+.ct-svg .sh-div.on-look { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 1px rgb(0 0 0 / .6)); }
+/* Hinweis zur Genauigkeit hinter dem letzten Feld: eigene Zeile, klein und leise */
+.ct-aside { display: block; margin-top: 2px; font-size: .84rem; line-height: 1.35; color: var(--muted); }
+.ct-aside::first-letter { text-transform: uppercase; }
+/* Hinweis „Skizze, nicht maßstäblich“ direkt unter der Zeichnung: klein, grau, dicht an der Figur */
+.ct-text.ct-scale-note { font-size: .95rem; color: var(--muted); line-height: 1.3; margin-top: -6px; }
+
+/* Division im Aufbau-Gitter: Sicherheitsnetz „＋ nächste Zeile“ unter dem wachsenden Gitter */
+.col-more {
+  appearance: none; display: inline-flex; align-items: center; align-self: flex-start; justify-self: start; width: fit-content; min-height: 44px; margin: 6px 0 0; padding: 0 14px; border: 1.5px dashed var(--line-strong);
+  border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-size: .92rem; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .col-more:hover { background: var(--accent-soft); color: var(--ink); } }
+.col-more:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Schrift der Aufgabentexte: OpenDyslexic (Einstellung „Tastenfeld & Formeln“, html[data-textfont="dyslexic"]) ----------
+   OpenDyslexic: SIL Open Font License 1.1 (© Abbie Gonzalez), Latin-Teilmenge aus dem npm-Paket @fontsource/opendyslexic, selbst gehostet
+   (Lizenz: src/assets/fonts/OpenDyslexic-OFL.txt). Die Dateien laden erst, wenn die Schrift benutzt wird (@font-face ist träge).
+   Wirkt im Aufgaben-Player auf den Lesebereich (.player-main: Aufgabentext, Anweisung, Lösungsweg, Rückmeldekarten), nicht auf Kopfzeile,
+   Tastenfeld, Formeln (math: --mm-font) und Eingabefelder. OpenDyslexic ist breit und hoch: etwas mehr Zeilenhöhe, Umbruch bleibt überall erlaubt. */
+@font-face { font-family: "MM OpenDyslexic"; font-weight: 400; font-style: normal; font-display: swap; src: url("../../assets/fonts/OpenDyslexic-Regular.woff2") format("woff2"); }
+@font-face { font-family: "MM OpenDyslexic"; font-weight: 700; font-style: normal; font-display: swap; src: url("../../assets/fonts/OpenDyslexic-Bold.woff2") format("woff2"); }
+@font-face { font-family: "MM OpenDyslexic"; font-weight: 400; font-style: italic; font-display: swap; src: url("../../assets/fonts/OpenDyslexic-Italic.woff2") format("woff2"); }
+:root[data-textfont="dyslexic"] .player-main { font-family: "MM OpenDyslexic", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+:root[data-textfont="dyslexic"] .player-main :is(input, textarea, math-field, .ml-host) { font-family: var(--mm-font); }
+:root[data-textfont="dyslexic"] .player-main .ct-text { font-size: 1.2rem; line-height: 2.1; letter-spacing: .01em; }
+:root[data-textfont="dyslexic"] .player-main .ct-text.ct-plain { line-height: 1.6; }
+:root[data-textfont="dyslexic"] .player-main .step-instruction { font-size: 1.15rem; line-height: 1.45; text-wrap: wrap; }
+:root[data-textfont="dyslexic"] .player-main .step-box.past .step-instruction { font-size: 1rem; }
+:root[data-textfont="dyslexic"] .player-main .worked-lines { font-size: .95rem; line-height: 1.65; }
+:root[data-textfont="dyslexic"] .player-main .worked-show .ct-text { font-size: 1.02rem; line-height: 1.9; }
+:root[data-textfont="dyslexic"] .player-main .fb-card { line-height: 1.6; }
+
+/* ---------- Schrift der Aufgabentexte: Lexend (html[data-textfont="lexend"]) ----------
+   Lexend: SIL Open Font License 1.1 (© The Lexend Project Authors), Latin-Teilmenge aus dem npm-Paket @fontsource/lexend 5.3.0,
+   selbst gehostet (Lizenz: src/assets/fonts/Lexend-OFL.txt). Kein Kursivschnitt – Kursives zeigt der Browser schräg gestellt.
+   Wirkt wie OpenDyslexic auf den Lesebereich des Aufgaben-Players; Lexend ist nur wenig breiter als die Standardschrift. */
+@font-face { font-family: "MM Lexend"; font-weight: 400; font-style: normal; font-display: swap; src: url("../../assets/fonts/Lexend-Regular.woff2") format("woff2"); }
+@font-face { font-family: "MM Lexend"; font-weight: 700; font-style: normal; font-display: swap; src: url("../../assets/fonts/Lexend-Bold.woff2") format("woff2"); }
+:root[data-textfont="lexend"] .player-main { font-family: "MM Lexend", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+:root[data-textfont="lexend"] .player-main :is(input, textarea, math-field, .ml-host) { font-family: var(--mm-font); }
+:root[data-textfont="lexend"] .player-main .ct-text { line-height: 1.95; }
+:root[data-textfont="lexend"] .player-main .worked-lines { line-height: 1.6; }

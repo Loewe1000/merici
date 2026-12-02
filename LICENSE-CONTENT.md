@@ -21,7 +21,7 @@ die Lizenz genannt, auf Änderungen hingewiesen und das Ergebnis unter derselben
 
 - **Quellcode** (TypeScript, TSX, CSS, Skripte, Konfiguration): MIT, siehe [LICENSE](LICENSE). Das gilt auch für Code, der
   Aufgaben erzeugt (Generatoren, Prüflogik); nur die darin enthaltenen Lerntexte und Kataloge sind Inhalt im Sinn dieser Datei.
-- **Bildschirmfotos** der Simulationen und Spielwelten (`apps/angelektron/public/kurse/`, `apps/nutrotto/public/welten/`): MIT wie der Code.
+- **Bildschirmfotos** der Simulationen und Spielwelten (`apps/merici-physik/public/kurse/`, `apps/merici-informatik/public/welten/`): MIT wie der Code.
 - **Schriften**: jeweils eigene Lizenz, siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - **Drittanbieter-Bibliotheken** (`node_modules`): jeweils eigene Lizenz, siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - **Namen und Marken Dritter** (zum Beispiel IServ, Docker, Synology) gehören ihren Inhabern und werden nur zur Beschreibung der

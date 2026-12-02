@@ -1,11 +1,13 @@
 // Laborplatz: Vollbild-Player für Versuche (Simulationen). Füllt immer den ganzen Bildschirm, die Seite scrollt nicht.
 //   • quer (iPad quer, Computer): Hauptbereich (Bühne, darunter Anzeige) links, Bedienspalte rechts (Akkordeon, unten Antwort)
-//   • hoch (iPad hoch, Handy hoch): Hauptbereich oben, darunter Bedienung als Reiter, Antwort ganz unten
+//   • hoch (iPad hoch, Handy hoch): drei Bänder: oben die Bühne, in der Mitte die Anzeige, unten die Bedienung (Einstellungen zuerst, ohne Reiter) mit der Antwort ganz unten.
+//     Braucht das Level die Anzeige (anzeigeBraucht), sind es etwa 35 % / 35 % / 30 %; ohne Anzeige bekommt die Bühne den Platz.
 //   • schublade (Handy quer, wenig Höhe): Hauptbereich über den ganzen Bildschirm, Bedienung fährt von rechts herein
 // Alle Trennlinien lassen sich ziehen; das Gerät merkt sich die Stellungen. Fachneutral: was auf Bühne und in den Abschnitten steht, liefert die App.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronUp, EyeOff, Maximize, Minimize, PanelBottomClose, PanelBottomOpen, PanelRightClose, PanelRightOpen, SlidersHorizontal, X } from "lucide-react";
 import { Akkordeon, type AkkordeonAbschnitt } from "./Akkordeon";
+import { AufgabenKopf, type AufgabenKopfInhalt } from "./AufgabenKopf";
 import { Teiler, useTeilung } from "./Teiler";
 import "./teilung.css";
 import "./laborplatz.css";
@@ -46,8 +48,15 @@ export interface LaborplatzProps {
   anzeige?: ReactNode;
   /** Name der Anzeige für den Knopf zum Ein- und Ausblenden */
   anzeigeName?: string;
+  /** Das Level braucht die Anzeige zum Lösen (Diagramm ablesen): Auf Tablets teilen sich Bühne und Anzeige die Höhe etwa je zur Hälfte (Startwert, das Kind kann ziehen).
+   *  false: Das Level braucht keine Anzeige, sie startet eingeklappt und die Bühne bekommt den Platz. Ohne Angabe: wie bisher. */
+  anzeigeBraucht?: boolean;
   /** schwebt oben links über dem Hauptbereich (z. B. „‹ Kurs“, Level) */
   navigation?: ReactNode;
+  /** Kompakter Aufgaben-Kopf, immer sichtbar: quer oben in der Bedienspalte, hoch direkt über dem Antwortbereich. Der volle Text klappt auf; „schliessen“ klappt ihn einmal zu. */
+  kopf?: AufgabenKopfInhalt;
+  /** Anzeige ist klein (nur Text, kein Diagramm): Sie bekommt nur ihre Höhe, die Bühne den Rest */
+  anzeigeKlein?: boolean;
   /** Abschnitte der Bedienspalte */
   abschnitte: AkkordeonAbschnitt[];
   /** Antwortbereich unten in der Bedienspalte (immer sichtbar) */
@@ -56,6 +65,10 @@ export interface LaborplatzProps {
   schliessen?: { id: string; nr: number };
   /** Abschnitt von außen öffnen bzw. als Reiter wählen (z. B. „Messen“, wenn eine Ablesung wartet) */
   zeigen?: { id: string; nr: number };
+  /** Der Antwortbereich braucht viel Platz (Vorhersage mit Antworten zur Auswahl): Er wächst bis zu drei Vierteln der Bedienspalte, im Hochformat bekommt die Bedienung mehr Höhe */
+  antwortGross?: boolean;
+  /** Schwebt unten rechts über dem Hauptbereich (z. B. „Messwert übernehmen“ ohne Bühne) */
+  schwebend?: ReactNode;
   /** Hinweis für Handys im Hochformat (einmal, wegklickbar) */
   handyHinweis?: string;
   /** Die Bühne zeigt Navigation und Vollbild selbst (in ihrer Knopfleiste) */
@@ -66,19 +79,30 @@ export interface LaborplatzProps {
   seitenName?: string;
 }
 
-export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeName = "Anzeige", navigation, navigationAufBuehne = false, abschnitte, schliessen, zeigen, antwort, handyHinweis, schluessel = "labor", seitenName = "Bedienung" }: LaborplatzProps) {
+export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeName = "Anzeige", anzeigeBraucht, anzeigeKlein = false, navigation, navigationAufBuehne = false, kopf, abschnitte, schliessen, zeigen, antwort, antwortGross = false, schwebend, handyHinweis, schluessel = "labor", seitenName = "Bedienung" }: LaborplatzProps) {
   const form = useForm();
   const hoch = form === "hoch";
   const [seite, setSeite] = useTeilung(`${schluessel}.seite`, 0.64);
-  // Handy hoch: der Bühne etwas weniger geben, damit Reiter und Antwort Platz haben
-  // mit Anzeigen (Diagramme) unter der Bühne braucht der obere Bereich mehr Höhe, sonst bleiben Bühne oder Diagramm zu flach
-  const obenStandard = typeof window !== "undefined" && window.innerWidth < 600 ? 0.42 : anzeige ? 0.62 : 0.5;
-  const [oben, setOben] = useTeilung(`${schluessel}.oben${anzeige ? ".anzeige" : ""}`, obenStandard);
+  // Startwerte der Teiler. Hochformat (drei Bänder): Braucht das Level die Anzeige, oben 68 % (Bühne 50 % davon = 34 %, Anzeige 34 %), unten 32 % für Regler und Antwort;
+  // ohne Anzeige bekommt die Bühne den Platz. Handy: etwas mehr für die Bedienung. Das Kind kann ziehen, der gezogene Wert bleibt (Schlüssel je Fall).
+  const handy = typeof window !== "undefined" && window.innerWidth < 600;
+  const tablet = typeof window !== "undefined" && (window.innerWidth < 1300 || (!!window.matchMedia && window.matchMedia("(pointer: coarse)").matches));
+  const touch = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  const braucht = !!anzeige && anzeigeBraucht === true;
+  // Hochformat mit Anzeige: Bühne etwa 30 %, Anzeige etwa 35 %, der Rest für Aufgabe, Regler und Prüfen (Handy: die Bühne mindestens 240 px)
+  // ohne Bühne (die Anzeige ist die ganze Fläche): oben weniger, damit die Regler Platz haben
+  const obenNormal = braucht ? (handy ? 0.58 : buehne && !buehneVerborgen ? 0.65 : 0.56) : handy ? (anzeigeKlein ? 0.42 : anzeige ? 0.5 : 0.52) : anzeige ? 0.62 : 0.68;
+  // Vorhersage mit Antworten (antwortGross): die Optionen sollen ohne Innenscrollen passen, darum etwas weniger für den Hauptbereich
+  const obenStandard = antwortGross ? Math.min(obenNormal, handy ? 0.46 : 0.56) : obenNormal;
+  const [oben, setOben] = useTeilung(`${schluessel}.oben${anzeige ? ".anzeige" : ""}${braucht ? ".braucht" : ""}${braucht && !(buehne && !buehneVerborgen) ? ".allein" : ""}${antwortGross ? ".vorh" : ""}`, obenStandard);
   const [antwortAnteil, setAntwort, antwortGezogen] = useTeilung(`${schluessel}.antwort`, 0.42);
-  // im Hochformat bekommt die Bühne über den Anzeigen mehr Höhe (sonst bleibt sie zu flach)
-  const [buehnenAnteil, setBuehne] = useTeilung(`${schluessel}.anzeige${hoch ? ".hoch2" : ""}`, hoch ? 0.54 : 0.56);
+  // Bühne über der Anzeige: Braucht das Level die Anzeige und ist es ein Tablet, etwa 50/50
+  const buehnenStandard = braucht ? (hoch ? (handy ? 0.52 : 0.46) : tablet ? 0.5 : 0.56) : hoch ? 0.54 : 0.56;
+  const [buehnenAnteil, setBuehne, buehnenGezogen] = useTeilung(`${schluessel}.anzeige${hoch ? ".hoch2" : ""}${braucht ? ".braucht" : ""}`, buehnenStandard);
   const [seiteZu, setSeiteZu] = useMerker(`${schluessel}.seiteZu`, false);
-  const [anzeigeZu, setAnzeigeZu] = useMerker(`${schluessel}.anzeigeZu`, false);
+  const [anzeigeZu, setAnzeigeZu] = useMerker(`${schluessel}.anzeigeZu`, anzeigeBraucht === false);
+  // Handy: Eine kleine Anzeige (nur Text), die das Level nicht braucht, startet eingeklappt (mehr Platz für Regler); ein Tipp darauf zeigt sie
+  const [kleinZu, setKleinZu] = useState(true);
   const [hinweisWeg, setHinweisWeg] = useMerker(`${schluessel}.handyHinweisWeg`, false);
   const [schublade, setSchublade] = useState(false);
   const wurzel = useRef<HTMLDivElement>(null);
@@ -105,14 +129,23 @@ export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeNa
   const setAnteil = hoch ? setOben : setSeite;
   const zeigeSeite = form === "schublade" ? schublade : !seiteZu;
 
+  // Hochformat: ohne Reiter, die Einstellungen stehen vorn, Abschnitte mit „hochZu“ beginnen zu (ihre Vorschau bleibt sichtbar)
+  // Auf Touch-Geräten (und auf kleinen Fenstern, wenn das Level die Anzeige braucht) steht „vorn“ auch im Querformat zuerst: Die Regler sollen ohne Blättern erreichbar sein, die Aufgabe folgt
+  const vorn = hoch || touch || (braucht && tablet);
+  const abschnitteFuerForm = vorn
+    ? [...abschnitte.filter((a) => a.hochVorn), ...abschnitte.filter((a) => !a.hochVorn)].map((a) => (hoch && a.hochZu ? { ...a, offen: false } : a))
+    : abschnitte;
   const mitBuehne = !!buehne && !buehneVerborgen;
+  const anzeigeZuWirksam = anzeigeZu || (anzeigeKlein && handy && !braucht && kleinZu);
+  // Kleine Anzeige (nur Text): bis zum ersten Ziehen so hoch wie ihr Inhalt, die Bühne bekommt den Rest
+  const anzeigeNachInhalt = anzeigeKlein && !braucht && !buehnenGezogen;
   const anzeigeTeil = anzeige && (
     mitBuehne
-      ? (anzeigeZu
-        ? <button type="button" className="labor-anzeige-zu" onClick={() => setAnzeigeZu(false)}><ChevronUp size={18} aria-hidden="true" /> {anzeigeName} einblenden</button>
+      ? (anzeigeZuWirksam
+        ? <button type="button" className="labor-anzeige-zu" onClick={() => { setAnzeigeZu(false); setKleinZu(false); }}><ChevronUp size={18} aria-hidden="true" /> {anzeigeName} einblenden</button>
         : <>
-          <Teiler richtung="waagrecht" wert={buehnenAnteil} standard={hoch ? 0.54 : 0.56} min={0.25} max={0.85} onWert={setBuehne} name={`Höhe der Bühne über der ${anzeigeName}`} />
-          <div className="labor-anzeige" style={{ flexGrow: 1 - buehnenAnteil }}>
+          <Teiler richtung="waagrecht" wert={buehnenAnteil} standard={buehnenStandard} min={0.25} max={0.85} onWert={setBuehne} name={`Höhe der Bühne über der ${anzeigeName}`} />
+          <div className={"labor-anzeige" + (anzeigeNachInhalt ? " nach-inhalt" : "")} style={anzeigeNachInhalt ? undefined : { flexGrow: 1 - buehnenAnteil }}>
             <button type="button" className="labor-anzeige-weg" onClick={() => setAnzeigeZu(true)} aria-label={`${anzeigeName} ausblenden`} title={`${anzeigeName} ausblenden`}><EyeOff size={18} aria-hidden="true" /></button>
             {anzeige}
           </div>
@@ -134,12 +167,13 @@ export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeNa
   );
 
   return (
-    <div className="labor" ref={wurzel} data-form={form} data-seite={zeigeSeite ? "offen" : "zu"}>
+    <div className="labor" ref={wurzel} data-form={form} data-seite={zeigeSeite ? "offen" : "zu"} data-vorn={vorn ? "" : undefined}>
       <div className="labor-haupt" style={zeigeSeite && form !== "schublade" ? { flexGrow: anteil } : undefined}>
-        {buehne && <div className="labor-buehne" hidden={buehneVerborgen} style={anzeige && !anzeigeZu ? { flexGrow: buehnenAnteil } : undefined}>{buehne}</div>}
+        {buehne && <div className="labor-buehne" hidden={buehneVerborgen} style={anzeige && !anzeigeZuWirksam && !anzeigeNachInhalt ? { flexGrow: buehnenAnteil } : undefined}>{buehne}</div>}
         {anzeigeTeil}
         {!(navigationAufBuehne && mitBuehne) && <div className="labor-nav">{navigation}<VollbildKnopf /></div>}
         {umschalter}
+        {schwebend && <div className="labor-schwebend">{schwebend}</div>}
         {form === "schublade" && !schublade && (
           <button type="button" className="labor-schublade-auf" onClick={() => setSchublade(true)}><SlidersHorizontal size={18} aria-hidden="true" /> {seitenName}</button>
         )}
@@ -161,14 +195,16 @@ export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeNa
               <button type="button" onClick={() => setHinweisWeg(true)} aria-label="Hinweis schließen"><X size={18} aria-hidden="true" /></button>
             </p>
           )}
+          {kopf && !hoch && <AufgabenKopf kopf={kopf} startOffen schliessenNr={schliessen?.nr} />}
           <div className="labor-abschnitte" style={antwort && antwortGezogen ? { flexGrow: 1 - antwortAnteil } : undefined}>
-            <Akkordeon abschnitte={abschnitte} art={hoch || form === "schublade" ? "reiter" : "akkordeon"} schliessen={schliessen} zeigen={zeigen} />
+            <Akkordeon key={form === "schublade" ? "reiter" : hoch ? "hoch" : "quer"} abschnitte={abschnitteFuerForm} art={form === "schublade" ? "reiter" : "akkordeon"} schliessen={kopf ? undefined : schliessen} zeigen={zeigen} />
           </div>
+          {kopf && hoch && <AufgabenKopf kopf={kopf} startOffen={false} schliessenNr={schliessen?.nr} />}
           {antwort && (
             <>
               <Teiler richtung="waagrecht" vomEnde wert={antwortAnteil} standard={0.42} min={0.24} max={0.6} onWert={setAntwort} name="Höhe des Antwortbereichs" />
               {/* bis zum ersten Ziehen so hoch wie ihr Inhalt (höchstens die Hälfte), danach nach der Trennlinie */}
-              <div className={"labor-antwort" + (antwortGezogen ? "" : " nach-inhalt")} style={antwortGezogen ? { flexGrow: antwortAnteil } : undefined}>{antwort}</div>
+              <div className={"labor-antwort" + (antwortGezogen ? "" : " nach-inhalt") + (antwortGross ? " gross" : "")} style={antwortGezogen ? { flexGrow: antwortAnteil } : undefined}>{antwort}</div>
             </>
           )}
         </aside>

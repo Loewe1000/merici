@@ -1,0 +1,16 @@
+/* Mal-Tausend (MalBrett.tsx): große Zahl, Balken, Faktorknöpfe, Entdeckung. Farben nur aus den Variablen der App. */
+.mt { display: flex; flex-direction: column; gap: 14px; }
+.mt-zahl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.mt-zahl strong { font-size: 2.8rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent-strong); }
+.mt-zahl span { color: var(--muted); }
+.mt-balken { position: relative; height: 22px; border-radius: 99px; border: 1.5px solid var(--line-strong); background: var(--surface); overflow: hidden; }
+.mt-balken i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 99px; transition: width .35s ease; }
+.mt-ziel { position: absolute; right: 10px; top: 0; line-height: 19px; font-size: .85rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mt-knoepfe { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 10px; }
+.mt-knoepfe button { min-height: 60px; border-radius: 14px; font-size: 1.5rem; font-weight: 700; border: 2px solid var(--accent-strong); background: var(--accent); color: var(--on-accent); cursor: pointer; touch-action: manipulation; font-variant-numeric: tabular-nums; }
+.mt-knoepfe button:disabled { opacity: .45; cursor: default; }
+.mt-knoepfe button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mt-entdeckung { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.mt-entdeckung h3 { margin: 0; font-size: 1.1rem; }
+.mt-entdeckung p { margin: 0; line-height: 1.45; }
+.mt-skala { margin: -8px 0 0; font-size: .9rem; color: var(--muted); }

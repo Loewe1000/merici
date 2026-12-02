@@ -1,0 +1,60 @@
+/* Einheitliche Bedienmuster (controls.tsx). Grundform des Segments (.seg) steht in styles.css jeder App. */
+
+/* ---- Segment ---- */
+.seg { max-width: 100%; }
+.seg button { cursor: pointer; }
+.seg button:not(.on):not(:disabled):hover { color: var(--ink); }
+.seg.seg-wide { display: flex; width: 100%; }
+.seg.seg-wide button { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.2; padding-top: 6px; padding-bottom: 6px; text-align: center; }
+.seg.seg-off { opacity: .6; }
+.seg button svg { vertical-align: -3px; margin-right: 4px; }
+
+/* ---- Toggle (Schalter) ---- */
+.tgl { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--ink); }
+.tgl input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.tgl-track { position: relative; flex: none; width: 44px; height: 26px; border-radius: 999px; background: var(--line-strong); transition: background .15s; }
+.tgl-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(var(--shadow-rgb), .25); transition: transform .15s; }
+.tgl.on .tgl-track { background: var(--accent-strong); }
+.tgl.on .tgl-knob { transform: translateX(18px); }
+.tgl input:focus-visible + .tgl-track { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tgl.off { opacity: .5; cursor: default; }
+.tgl-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.tgl-hint { font-weight: 500; font-size: .82rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .tgl-track, .tgl-knob { transition: none; } }
+
+/* ---- FilterChips: eine Zeile über der Liste ---- */
+.fchips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
+.fchips-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.fchips-after { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.fchip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 600; font-size: .9rem; white-space: nowrap; cursor: pointer;
+}
+.fchip:not(.on):not(:disabled):hover { background: var(--surface-2); }
+.fchip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.fchip:disabled { opacity: .45; cursor: default; }
+.fchip-n { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: .8rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.fchip.on .fchip-n { background: var(--surface); color: var(--accent-strong); }
+
+/* ---- CheckChips: mehrere aus kurzer Liste ---- */
+.cchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cchip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 12px;
+  border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 600; font-size: .92rem; text-align: left; cursor: pointer;
+}
+.cchip.two { min-height: 52px; }
+.cchip:not(.on):not(:disabled):hover { background: var(--surface-2); }
+.cchip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.cchip:disabled { opacity: .45; cursor: default; }
+.cchip-box { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line-strong); background: var(--surface); }
+.cchip.on .cchip-box { border-color: var(--accent-strong); background: var(--accent-strong); color: #fff; }
+.cchip-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.cchip-sub { font-weight: 500; font-size: .78rem; color: var(--muted); }
+.cchip.on .cchip-sub { color: var(--accent-strong); }
+
+/* ---- Zeitraum ---- */
+.range-select { flex: none; }
+/* feste Breite für den längsten Wert („Seit Schuljahresbeginn (1.8.)“): Knopf und Nachbarn springen beim Wechsel nicht (am Handy kurze Werte) */
+@media (min-width: 640px) {
+  .range-select:not(.wide) .mm-select-button { min-width: 18.9em; }
+}

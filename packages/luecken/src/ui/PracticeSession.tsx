@@ -1,6 +1,8 @@
 // Übungs-Sitzung eines Kindes (Stufe, Aufgabenfolge, Speichern, Pausieren/Fortsetzen) und gespeichertes Rundenende.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, ChevronRight } from "lucide-react";
+import { RoundTeamResult } from "@schule/kern/src/ui/challenge/RoundTeamResult";
+import { prefetchBlockCounts } from "@schule/kern/src/ui/challenge/blockCounts";
 import { useWorkshopHold } from "./workshopLoader";
 import { BlockSession, type BlockSessionSnapshot, LEVEL_LABELS, type Level, getBlockDef, roundMastery, runScore } from "@app/src/content";
 import { type BlockProgress, CHILD_COUNTS, type HistoryRun, type RoundStand, type SessionResult, type TaskLog, type User } from "@app/src/shared/api-types";
@@ -10,6 +12,7 @@ import { ConfirmDialog, aufgaben } from "@schule/kern/src/ui/common";
 import { RichText } from "@app/src/ui/content/richText";
 import { LevelChoice, preselectLevel } from "@app/src/ui/LevelChoice";
 import { CountSeg, sureTop } from "@app/src/ui/kid";
+import { CountSegOpen, type OpenCount } from "@schule/kern/src/ui/CountSegOpen";
 import { type HomeworkNext, homeworkAfterRound } from "@schule/kern/src/ui/starts";
 import { PauseGate, type PausedRound, type Pauser, pauseSource } from "@app/src/ui/pause";
 import { ExampleOpener } from "./ExampleSheet";
@@ -48,8 +51,36 @@ export function writeRecent(userId: string, blockId: string, keys: string[]) {
   }
 }
 
+/**
+ * Rundenart mit offenem Ende („bis ich sicher bin“, nur Merici): die Runde läuft, bis ein Ziel erreicht ist. Die App gibt sie
+ * über `openRound` mit; ohne sie verhält sich alles wie bisher. Die Regel (wann „fertig“) steckt in der Sitzung der App
+ * (BlockSession: openEnd/finished), hier stehen nur Anbieten, Anlegen, Leiste und der Satz am Ende.
+ */
+export interface OpenRound {
+  /** Beschriftung des Knopfes neben den Anzahlen */
+  label: string;
+  /** anbieten? (z. B. nicht, wenn das Ziel schon erreicht ist) */
+  offered: (blockId: string, progress: BlockProgress | null) => boolean;
+  /** Sitzung dieser Art anlegen */
+  create: (args: { block: NonNullable<ReturnType<typeof getBlockDef>>; startLevel: Level; state: BlockProgress | null; recentKeys: string[] }) => BlockSession;
+  /** Pausierte Runde dieser Art fortsetzen (mit dem aktuellen Stand, damit sie wie der Server rechnet); fehlt = BlockSession.restore */
+  restore?: (block: NonNullable<ReturnType<typeof getBlockDef>>, snap: Parameters<typeof BlockSession.restore>[1], recentKeys: string[], progress: BlockProgress | null) => BlockSession;
+  /** Leiste (unter der Stufenwahl bzw. über der Aufgabe, dann mit session); wird nach jeder Aufgabe neu gezeichnet */
+  bar: (args: { blockId: string; progress: BlockProgress | null; session: BlockSession | null; /** über der Aufgabe: knapp */ compact: boolean }) => ReactNode;
+  /** Satz am Ende der Runde (null = keiner) */
+  ending: (session: BlockSession) => RoundSummary["closing"] | null;
+  /** Stand lokal fortschreiben, wenn der Server-Stand fehlt (nicht gespeichert) */
+  advance?: (before: BlockProgress | null, session: BlockSession, next: BlockProgress) => BlockProgress;
+}
+
+/** Läuft die Sitzung als Runde mit offenem Ende (nur Merici-Sitzungen kennen das; sonst nie)? */
+const isOpen = (session: BlockSession): boolean => !!(session as RoundSource).openEnd;
+
+/** Zahl aus einer alten Adresse (z. B. /6) für die Startseite auf die nächste Auswahl der Kinder runden (startet die Adresse sofort mit Stufe, bleibt die Zahl: 6 läuft mit 6) */
+export const snapCount = (count: number): number => (CHILD_COUNTS as readonly number[]).reduce((best, item) => (Math.abs(item - count) < Math.abs(best - count) ? item : best), CHILD_COUNTS[0] as number);
+
 /** Startseite einer Übung: Stufe (und ggf. Anzahl) wählen, dann „Los geht’s“ */
-export function LevelStart({ blockId, title, place, note, count, value, mastered, backHref, backLabel = "Zurück", onChange, onStart, onCount, examples = false }: {
+export function LevelStart({ blockId, title, place, note, count, value, mastered, backHref, backLabel = "Zurück", onChange, onStart, onCount, examples = false, open, levelExtra }: {
   blockId: string;
   title: string;
   place?: string;
@@ -61,11 +92,17 @@ export function LevelStart({ blockId, title, place, note, count, value, mastered
   backLabel?: string;
   onChange: (level: Level) => void;
   onStart: () => void;
-  /** Anzahl frei wählbar (3 · 6 · 10) */
+  /** Anzahl frei wählbar (CHILD_COUNTS) */
   onCount?: (count: number) => void;
   /** Zweitknopf „Erst ein Beispiel ansehen“ (Beispiele erlaubt) */
   examples?: boolean;
+  /** weiterer Knopf in der Anzahl-Auswahl („bis ich sicher bin“); nur zusammen mit onCount */
+  open?: OpenCount;
+  /** unter der Stufenwahl (Punkteleiste des Ziels) */
+  levelExtra?: ReactNode;
 }) {
+  // „Zählt für dein Team“ schon vor dem Start holen, damit das Band im Player sofort da ist
+  useEffect(() => { prefetchBlockCounts([blockId]); }, [blockId]);
   return (
     <main className="page narrow level-start">
       <a className="back-link" href={backHref}><ArrowLeft size={22} aria-hidden="true" /> {backLabel}</a>
@@ -73,9 +110,12 @@ export function LevelStart({ blockId, title, place, note, count, value, mastered
       <h1 className="block-title"><RichText text={title} /></h1>
       {note && <p className="assignment-note"><b>Deine Lehrkraft schreibt:</b> {note}</p>}
       <LevelChoice blockId={blockId} value={value} onChange={onChange} mastered={mastered} label="Wie schwer?" />
+      {levelExtra}
       {examples && <div className="example-row"><ExampleOpener blockId={blockId} level={value} /></div>}
       <div className="start-row">
-        {onCount ? <span className="start-count"><span className="start-count-label">Wie viele?</span><CountSeg counts={CHILD_COUNTS} value={count} onChange={onCount} /></span> : <span className="muted">{aufgaben(count)}</span>}
+        {onCount
+          ? <span className="start-count"><span className="start-count-label">Wie viele?</span>{open ? <CountSegOpen counts={CHILD_COUNTS} value={count} onChange={onCount} open={open} /> : <CountSeg counts={CHILD_COUNTS} value={count} onChange={onCount} />}</span>
+          : <span className="muted">{aufgaben(count)}</span>}
         <button type="button" className="button primary big practice-button" onClick={onStart}>Üben <ChevronRight size={22} aria-hidden="true" /></button>
       </div>
     </main>
@@ -150,7 +190,7 @@ export function roundPause<S>({ pauser, resume, round, kind, title, count, done,
   };
 }
 
-export function PracticeSessionBody({ user, blockId, title, place, note, level, preselect, count: initialCount, countChoice = false, assignmentId, sheetId, entryKey, mixEntry, progress, exitHref, onSaved, onRoundDone, levelLocked = false, noRepeat = false, examples = true, resume, pauser }: {
+export function PracticeSessionBody({ user, blockId, title, place, note, level, preselect, count: initialCount, countChoice = false, openRound, untilSure = false, assignmentId, sheetId, entryKey, mixEntry, progress, exitHref, onSaved, onRoundDone, levelLocked = false, noRepeat = false, examples = true, resume, pauser }: {
   /** pausierte Runde, an der es weitergeht (null = neu) */
   resume: PausedRound<BlockSessionSnapshot> | null;
   /** Sichern (null = nicht pausierbar: Lehrkraft) */
@@ -166,8 +206,12 @@ export function PracticeSessionBody({ user, blockId, title, place, note, level, 
   /** Vorauswahl bei der Stufenwahl (Zuweisung: Startstufe der Lehrkraft); sonst zuletzt geübte bzw. leicht */
   preselect?: Level | null;
   count: number;
-  /** freies Üben: Anzahl auf der Startseite wählbar (3 · 6 · 10) */
+  /** freies Üben: Anzahl auf der Startseite wählbar (CHILD_COUNTS) */
   countChoice?: boolean;
+  /** freies Üben: zusätzlich die Rundenart „bis ich sicher bin“ (nur Merici) – nur mit countChoice, nie bei Hausaufgaben mit festen Anzahlen */
+  openRound?: OpenRound;
+  /** die Runde startet als „bis ich sicher bin“ (Adresse …/sicher), sofern angeboten */
+  untilSure?: boolean;
   assignmentId?: string | null;
   /** geübt über eine für die Klasse freigegebene Übungsseite (freiwillig, kein To-do) */
   sheetId?: string | null;
@@ -193,41 +237,49 @@ export function PracticeSessionBody({ user, blockId, title, place, note, level, 
   /** Stand vor der laufenden Runde (für „Nochmal“, „gemeistert“ und die Häkchen bei der Stufenwahl) */
   const [before, setBefore] = useState<BlockProgress | null>(progress);
   const [saved, setSaved] = useState<BlockProgress | null>(null);
-  const [count, setCount] = useState(initialCount);
+  const [count, setCount] = useState(() => (countChoice && level === undefined ? snapCount(initialCount) : initialCount));
   const [autoHint, setAutoHint] = useState(() => !!resume?.state.autoHint);
-  const create = (state: BlockProgress | null, startLevel: Level, n: number) => new BlockSession({ block, count: n, startLevel, state, recentKeys: readRecent(user.id, blockId) });
+  /** gewählte Rundenart „bis ich sicher bin“ (Startseite) bzw. laufende Runde dieser Art */
+  const [until, setUntil] = useState(() => !!openRound && countChoice && (untilSure || !!(resume?.state.session as { until?: unknown } | undefined)?.until));
+  const create = (state: BlockProgress | null, startLevel: Level, n: number, open = until) => (open && openRound?.offered(blockId, state)
+    ? openRound.create({ block, startLevel, state, recentKeys: readRecent(user.id, blockId) })
+    : new BlockSession({ block, count: n, startLevel, state, recentKeys: readRecent(user.id, blockId) }));
   const [chosen, setChosen] = useState<Level>(() => level ?? preselectLevel(blockId, progress, preselect));
   const [session, setSession] = useState<BlockSession | null>(() => (resume
-    ? BlockSession.restore(block, resume.state.session, readRecent(user.id, blockId))
+    ? (openRound?.restore ? openRound.restore(block, resume.state.session, readRecent(user.id, blockId), progress) : BlockSession.restore(block, resume.state.session, readRecent(user.id, blockId)))
     : level ? create(progress, level, initialCount) : null));
   const logRef = useRef<TaskLog[]>(resume?.state.logs ?? []);
   const [round, setRound] = useState(0);
   const [record, setRecord] = useState<RoundRecord | null>(null);
 
   /** Stand nach der Runde: vom Server, sonst lokal berechnet (Lehrkraft, nicht gespeichert) */
-  const afterRound = (current: BlockSession): BlockProgress => saved ?? {
-    ...current.currentState,
-    sureLevel: Math.max(before?.sureLevel ?? 0, sureTopOf(sessionLsItems(current.items, block, 1), block.levels)) as Level | 0,
-    mastered: Math.max(before?.mastered ?? 0, roundMastery(current.items, block)) as Level | 0,
-    bestScore: Math.max(before?.bestScore ?? 0, runScore(current.items)),
-    sessions: (before?.sessions ?? 0) + 1,
+  const afterRound = (current: BlockSession): BlockProgress => {
+    if (saved) return saved;
+    const local: BlockProgress = {
+      ...current.currentState,
+      sureLevel: Math.max(before?.sureLevel ?? 0, sureTopOf(sessionLsItems(current.items, block, 1), block.levels)) as Level | 0,
+      mastered: Math.max(before?.mastered ?? 0, roundMastery(current.items, block)) as Level | 0,
+      bestScore: Math.max(before?.bestScore ?? 0, runScore(current.items)),
+      sessions: (before?.sessions ?? 0) + 1,
+    };
+    return openRound?.advance ? openRound.advance(before, current, local) : local;
   };
 
-  const start = (state: BlockProgress | null, startLevel: Level, n = count, hint = false) => {
+  const start = (state: BlockProgress | null, startLevel: Level, n = count, hint = false, open = until) => {
     logRef.current = [];
     setCount(n);
     setAutoHint(hint);
-    setSession(create(state, startLevel, n));
+    setSession(create(state, startLevel, n, open));
     setRecord(null);
     setRound((value) => value + 1);
   };
 
-  const restart = (startLevel: Level, n = initialCount, hint = false) => {
+  const restart = (startLevel: Level, n = initialCount, hint = false, open = until) => {
     if (!session) return;
     const next = afterRound(session);
     setBefore(next);
     setSaved(null);
-    start(next, startLevel, n, hint);
+    start(next, startLevel, n, hint, open);
   };
 
   const choose = () => {
@@ -254,7 +306,9 @@ export function PracticeSessionBody({ user, blockId, title, place, note, level, 
         mastered={sureTop(before) as Level | 0}
         backHref={exitHref}
         onChange={setChosen}
-        onCount={countChoice ? setCount : undefined}
+        onCount={countChoice ? (n) => { setCount(n); setUntil(false); } : undefined}
+        open={countChoice && openRound?.offered(blockId, before) ? { label: openRound.label, on: until, onPick: () => setUntil(true) } : undefined}
+        levelExtra={openRound ? openRound.bar({ blockId, progress: before, session: null, compact: false }) : undefined}
         examples={examples}
         onStart={() => start(before, chosen, count)}
       />
@@ -271,6 +325,7 @@ export function PracticeSessionBody({ user, blockId, title, place, note, level, 
         autoHint={autoHint}
         levelLocked={levelLocked}
         examples={examples}
+        aboveTask={openRound && isOpen(session) ? () => openRound.bar({ blockId, progress: before, session, compact: true }) : undefined}
         onQuit={leave}
         onLog={(entry) => { logRef.current = [...logRef.current, entry]; }}
         onFinish={(result) => { pauser?.finished(); writeRecent(user.id, blockId, session.askedKeys()); onRoundDone?.(session.items.length); setRecord(result); }}
@@ -294,14 +349,18 @@ export function PracticeSessionBody({ user, blockId, title, place, note, level, 
         log: logRef.current.length === session.items.length ? [...logRef.current] : undefined,
         ...(record.mistakes.length ? { mistakes: record.mistakes.slice(0, 5) } : {}),
       }}
-      summary={summarize(session, before, record, title)}
+      summary={(() => {
+        const base = summarize(session, before, record, title);
+        const closing = openRound && isOpen(session) ? openRound.ending(session) : null;
+        return closing ? { ...base, closing } : base;
+      })()}
       historyOf={blockId}
       blockId={blockId}
       onSaved={(item) => { setSaved(item); onSaved?.(item); }}
       onAgain={() => restart(last)}
       onChoose={levelLocked ? undefined : choose}
       onLevel={levelLocked ? undefined : (next) => restart(next)}
-      onHintRound={() => restart(last, 3, true)}
+      onHintRound={() => restart(last, 3, true, false)}
       onDone={leave}
       noRepeat={noRepeat}
     />
@@ -327,6 +386,9 @@ export function SavedRoundEnd({ user, result, summary, historyOf, blockId, onSav
   /** Stand der Übungen nach dem Speichern (Lernstand-Regel, vom Server) – daraus „Stufe neu sicher“ */
   const [stand, setStand] = useState<RoundStand[] | null>(null);
   const [homework, setHomework] = useState<HomeworkNext | null | undefined>(isStudent && result.assignmentId ? null : undefined);
+  /** Beitrag fürs Team bzw. die Klasse angezeigt (RoundTeamResult): Wiederholen-Knopf spricht dann vom Team */
+  const [teamKind, setTeamKind] = useState<"team" | "duel" | null>(null);
+  const roundBlockIds = [...new Set([...(result.mix ?? []), ...(result.blockId ? [result.blockId] : []), ...result.items.map((item) => item.blockId).filter((id): id is string => !!id)])];
   const keyRef = useRef(Math.random().toString(36).slice(2) + Date.now().toString(36));
   const startedRef = useRef(false);
   const retriesRef = useRef(0);
@@ -412,7 +474,9 @@ export function SavedRoundEnd({ user, result, summary, historyOf, blockId, onSav
         onHintRound={guard(actions.onHintRound)}
         doneLabel={actions.doneLabel}
         noRepeat={noRepeat || (isStudent && (save.status === "withdrawn" || save.status === "elsewhere"))}
+        againLabel={teamKind === "team" ? "Noch eine Runde fürs Team" : teamKind === "duel" ? "Noch eine Runde für deine Klasse" : undefined}
       >
+        {isStudent && save.status === "saved" && <RoundTeamResult blockIds={roundBlockIds} onKind={setTeamKind} />}
         {!isStudent && <p className="save-note">Du bist als Lehrkraft angemeldet. Dieses Ergebnis wird nicht gespeichert.</p>}
         {isStudent && homework?.next?.skipped && <p className="save-note" role="status">{homework.next.skipped}</p>}
         {isStudent && save.status === "withdrawn" && (

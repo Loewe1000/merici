@@ -62,12 +62,19 @@ test("v2 → v1 → v2 ist verlustfrei", () => {
   for (const task of tasks) for (const v1 of cases(task)) { const v2 = toV2(v1); assert.deepEqual(toV2(toV1(v2)), v2, task.blockId); }
 });
 
+/** Felder mit undefined fallen beim Speichern als JSON weg, das ist kein Verlust (z. B. Zeilen ohne Rechenzeichen in schriftlichen Verfahren) */
+function withoutUndefined(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutUndefined);
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined).map(([key, item]) => [key, withoutUndefined(item)]));
+  return value;
+}
+
 test("v2 ist JSON-tauglich und trägt Stelle und Zustand der Ansicht", () => {
   for (const task of tasks.slice(0, 10)) {
     const v1 = snap(task, { stepIdx: 1, errors: 2 });
     const v2 = toV2(v1);
     assert.equal(v2.v, 2);
-    assert.deepEqual(JSON.parse(JSON.stringify(v2)), v2);
+    assert.deepEqual(JSON.parse(JSON.stringify(v2)), withoutUndefined(v2));
     assert.equal(v2.view?.pos.step, v1.stepIdx);
     assert.equal(v2.view?.pos.tries, 2);
     assert.equal(v2.current.task.kind, "luecken");

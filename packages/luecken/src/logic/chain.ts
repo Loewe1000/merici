@@ -8,4 +8,7 @@ export const chainLetters = (node: EqChain): string[] => lueckenNodes().chain?.l
 
 export const chainIsEval = (node: EqChain | null | undefined): boolean => !!node && !!lueckenNodes().chain?.isEval(node);
 
-export const chainKeys = (node: EqChain): { powers: boolean; roots: boolean } => lueckenNodes().chain?.keys(node) ?? { powers: false, roots: false };
+export const chainKeys = (node: EqChain): { powers: boolean; roots: boolean; fraction: boolean; square: boolean } => {
+  const keys = lueckenNodes().chain?.keys(node);
+  return { powers: keys?.powers ?? false, roots: keys?.roots ?? false, fraction: keys?.fraction ?? true, square: keys?.square ?? true };
+};

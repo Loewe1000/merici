@@ -50,18 +50,31 @@ function lastText(iso: string, now = Date.now()): string {
   return days === 1 ? "zuletzt gestern" : `zuletzt vor ${days} Tagen`;
 }
 
-export function ClassCoursePanel({ classId, students, canEdit }: { classId: string; students: readonly StudentInfo[]; canEdit: boolean }) {
-  const [data, setData] = useState<ClassCourseOverview | null>(null);
+/** Daten des Blocks (Klassen-Überblick lädt sie einmal für „Jetzt wichtig“ und diesen Block); null = (noch) keine */
+export function useClassCourseOverview(classId: string, enabled = true): { data: ClassCourseOverview | null; settled: boolean } {
+  const [state, setState] = useState<{ data: ClassCourseOverview | null; settled: boolean }>({ data: null, settled: !enabled });
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
-    setData(null);
-    courseTeacherApi.overview(classId).then((o) => { if (alive) setData(o); }).catch(() => { /* ohne Block */ });
+    setState({ data: null, settled: false });
+    courseTeacherApi.overview(classId).then((o) => { if (alive) setState({ data: o, settled: true }); }).catch(() => { if (alive) setState({ data: null, settled: true }); /* ohne Block */ });
     return () => { alive = false; };
-  }, [classId]);
+  }, [classId, enabled]);
+  return state;
+}
+
+export function ClassCoursePanel({ classId, students, canEdit, data: given, showStuck = true }: { classId: string; students: readonly StudentInfo[]; canEdit: boolean;
+  /** schon geladene Daten (sonst lädt der Block selbst) */
+  data?: ClassCourseOverview | null;
+  /** „Hängen gerade“ zeigen (im Klassen-Überblick nein: die Kinder stehen dort in „Jetzt wichtig“) */
+  showStuck?: boolean }) {
+  const own = useClassCourseOverview(classId, given === undefined);
+  const data = given === undefined ? own.data : given;
   const short = useMemo(() => shortNames(students.map((s) => ({ id: s.id, name: s.name }))), [students]);
 
-  if (!data || (!data.current && data.stuck.length === 0 && data.weekLevels <= 0)) return null;
-  const { current, stuck, weekLevels } = data;
+  if (!data || (!data.current && (!showStuck || data.stuck.length === 0) && data.weekLevels <= 0)) return null;
+  const { current, weekLevels } = data;
+  const stuck = showStuck ? data.stuck : [];
   return (
     <Panel
       title="Kurse"

@@ -57,7 +57,7 @@ export function useNumberKeys(s: ReturnType<typeof useRoundState>) {
         const following = gap.free && nav?.next !== undefined ? nav.next
           : gap.free && !plan.hop.has(index) ? undefined
           : gap.free ? padGaps.find(open) ?? padGaps.slice(position + 1).find((item) => !(gaps[item] as NumberGap).free)
-          : padGaps.slice(position + 1).find((item) => !(gaps[item] as NumberGap).free);
+          : padGaps.slice(position + 1).find((item) => !(gaps[item] as NumberGap).free || plan.stop.has(item));
         if (position >= 0 && following !== undefined) { revealActive.current = true; setActive(following); }
       }
     } else {

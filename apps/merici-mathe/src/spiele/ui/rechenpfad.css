@@ -1,0 +1,28 @@
+/* Rechenpfad (Rechenpfad.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.rp { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 680px; }
+.rp-brett { display: flex; flex-direction: column; gap: 12px; }
+.rp-zahlen { display: flex; flex-wrap: wrap; gap: 10px; }
+.rp-chip { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 16px; border-radius: 999px; border: 2px solid var(--line-strong); background: var(--surface); font-size: 1.05rem; }
+.rp-chip b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.rp-chip.rp-start { border-color: var(--accent); }
+.rp-chip.rp-ziel { border-color: var(--good); background: var(--good-soft, var(--accent-soft)); color: var(--good-strong, var(--ink)); }
+
+.rp-gitter { display: grid; gap: 8px; }
+.rp-feld { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; padding: 10px 6px; font: inherit; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 14px; cursor: pointer; touch-action: manipulation; }
+.rp-feld:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.rp-feld:disabled { cursor: default; opacity: .8; }
+.rp-feld.naechste { border-style: dashed; border-color: var(--accent); }
+.rp-feld.drauf { background: var(--accent-soft); border-color: var(--accent); border-style: solid; }
+.rp-feld.letzte { box-shadow: 0 0 0 3px var(--accent); }
+.rp-rechnung { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-zwischen { font-size: 1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rp-nr { position: absolute; top: 4px; right: 6px; min-width: 22px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .8rem; font-weight: 700; text-align: center; }
+.rp-ecke { position: absolute; top: 4px; left: 8px; font-size: .75rem; color: var(--muted); }
+
+.rp-kette { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; min-height: 48px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.rp-schritt { display: inline-flex; align-items: center; gap: 4px; }
+.rp-glied { padding: 2px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); font-weight: 600; white-space: nowrap; }
+.rp-pfeil { color: var(--muted); }
+.rp-term { font-size: 1.25rem; font-weight: 600; line-height: 1.5; }
+
+@media (max-width: 480px) { .rp-rechnung { font-size: 1.05rem; white-space: normal; text-align: center; } .rp-feld { min-height: 64px; } }

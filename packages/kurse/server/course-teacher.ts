@@ -9,7 +9,7 @@ import type { Db } from "@app/server/db.ts";
 import { readJson } from "@schule/kern/server/errors.ts";
 import { requireClassAccess } from "@app/server/access.ts";
 import { requireTeacher } from "./course-teacher-catalog.ts";
-import { applyRelease, classReleases } from "./course-teacher-release.ts";
+import { applyRelease, classReleases, setLab } from "./course-teacher-release.ts";
 import { courseHomeworkRoutes } from "./course-teacher-homework.ts";
 import { courseStandRoutes } from "./course-teacher-stand.ts";
 
@@ -36,6 +36,16 @@ export function courseTeacherRoutes({ db, config }: { db: Db; config: Config }) 
   app.post("/classes/:id/course/releases/revoke", async (c) => {
     const user = requireTeacher(c);
     return c.json(applyRelease(db, user, c.req.param("id"), await readJson(c), "revoke"));
+  });
+
+  // Freies Experimentieren (Labor) eines Kurses für die Klasse an/aus (nur Kurse, die der Katalog als Labor-Kurs meldet)
+  app.post("/classes/:id/course/labs", async (c) => {
+    const user = requireTeacher(c);
+    return c.json(setLab(db, user, c.req.param("id"), await readJson(c), true), 201);
+  });
+  app.post("/classes/:id/course/labs/revoke", async (c) => {
+    const user = requireTeacher(c);
+    return c.json(setLab(db, user, c.req.param("id"), await readJson(c), false));
   });
 
   courseHomeworkRoutes(app, { db, config });

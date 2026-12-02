@@ -1,0 +1,3 @@
+/* Kugelbahn-Prognose (KugelbahnPrognose.tsx): Eingabezeile in der Knopfleiste. */
+.kb-form label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.kb-form input { width: 10em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; text-align: center; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }

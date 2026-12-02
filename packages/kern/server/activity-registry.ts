@@ -1,6 +1,6 @@
-// Aktivitäten-Registry (Server): weitere Arten zu üben (heute: die Programmierkurse von Nutrotto) hängen sich hier ein,
+// Aktivitäten-Registry (Server): weitere Arten zu üben (heute: die Programmierkurse von Merici Informatik) hängen sich hier ein,
 // statt dass Kern-Dateien sie kennen. Dieses Modul hält nur die Liste; die Abfragen für die Kern-Dateien stehen in
-// activities.ts. Merici und Angelektron melden nichts an, für sie liefern alle Abfragen "nichts".
+// activities.ts. Merici Mathe und Merici Physik melden nichts an, für sie liefern alle Abfragen "nichts".
 // Siehe docs/AKTIVITAETEN.md.
 import type { Hono } from "hono";
 

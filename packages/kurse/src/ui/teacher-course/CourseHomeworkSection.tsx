@@ -139,7 +139,7 @@ export function CourseHomeworkSection({ classId, students, canEdit, onChanged }:
             </span>
           </button>
           {canEdit && (
-            <Pop label={`${hw.title}: mehr`} className="row-more" button={<MoreHorizontal size={20} />}>
+            <Pop label={`${hw.title}: weitere Aktionen`} className="row-more" button={<MoreHorizontal size={20} />}>
               {(close) => (
                 <>
                   <MenuItem icon={<CalendarDays size={18} />} label="Termin ändern …" onClick={() => { close(); setDueEdit(hw); }} />

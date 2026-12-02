@@ -212,7 +212,8 @@ export function Select<V extends SelectValue>({
     box.style.left = `${Math.round(left)}px`;
     box.style.top = `${Math.round(top)}px`;
   }, []);
-  useEffect(() => {
+  // vor dem Zeichnen: die Liste steht im selben Bild wie der geöffnete Knopf (sonst träfe ein schneller Tipp kurz das Darunterliegende)
+  useLayoutEffect(() => {
     if (!open) { setHost(null); return; }
     // im offenen modalen Dialog bleiben (sonst läge die Liste unter der obersten Ebene)
     setHost((wrap.current?.closest("dialog[open]") as HTMLElement | null) ?? document.body);

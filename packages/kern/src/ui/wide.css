@@ -1,0 +1,60 @@
+/* Breite Lehrkraft-Seiten (Tabellen, Raster, Übersichten) für große Bildschirme und Beamer.
+   Gilt nur für Seiten mit der Klasse „page--wide“ unter .shell.teacher. Bis 1399 px (iPad quer 1366 px) bleibt
+   alles wie bisher; Kinderansichten und Textseiten (schmal, Editoren, Einstellungen) bleiben unberührt.
+   Wird in jeder App nach styles.css geladen. */
+
+:root {
+  /* Breite der breiten Seiten UND ihrer Kopfzeile (damit beide fluchten); Standard = normale Seitenbreite */
+  --page-max-table: var(--page-max, 1200px);
+}
+@media (min-width: 1400px) { :root { --page-max-table: 1500px; } }
+@media (min-width: 1800px) { :root { --page-max-table: 1800px; } }
+@media (min-width: 2400px) { :root { --page-max-table: 2200px; } }
+
+.shell.teacher .page.page--wide { max-width: var(--page-max-table); }
+/* Alle Lehrkraft-Seiten sind breit (Detailseiten, Tests, Editoren, Kurse, Rückmeldungen …); nur ausdrücklich schmale
+   Seiten (.narrow, z. B. Formulare) bleiben schmal. Die Kopfzeile ist überall gleich breit und springt beim Seitenwechsel nicht. */
+.shell.teacher .page:is(.teacher-page, .ed-page, .tc-page, .tf-page):not(.narrow) { max-width: var(--page-max-table); }
+.shell.teacher .teacher-bar { max-width: var(--page-max-table); }
+
+/* Fließtext bleibt lesbar kurz, auch wenn die Seite breit ist (Tabellen und Raster nicht) */
+.shell.teacher .page :is(p, .calm-note, .notice) { max-width: 72ch; }
+.shell.teacher .page :is(.empty-state, .tch-empty) p { margin-inline: auto; }
+
+/* Klasse gegen Klasse: Verlaufskurve wächst mit */
+@media (min-width: 1400px) { .shell.teacher .td-curve { max-width: 1100px; } }
+
+/* Beamer: Schrift in Lehrkraft-Ansichten etwas größer */
+@media (min-width: 1800px) { html[data-role="teacher"] { font-size: 17px; } }
+
+/* Mehrspaltige Übersichten auf breiten Bildschirmen (Klassen-Übersicht, Dashboard) */
+@media (min-width: 1600px) {
+  .page--wide .co-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr) minmax(280px, 340px);
+    grid-template-rows: auto;
+    grid-template-areas: "main dates side";
+  }
+}
+@media (min-width: 1800px) {
+  .page--wide .dash-grid { grid-template-columns: minmax(0, 3fr) minmax(340px, 1fr); }
+}
+
+/* Lernstand-Raster: größere Zellen und Spaltenköpfe (Werte lesen die lernstand.css, task.css, course-lernstand.css) */
+@media (min-width: 1800px) {
+  :root {
+    --ls-cell: 50px; --ls-cell-sec: 78px; --ls-colname-h: 200px; --ls-colname-fs: .85rem; --ls-meter: 64px;
+    --ls-name-w: 170px; --ls-cell-cl: 58px; --ls-fold-cl: 72px;
+  }
+}
+
+/* Gesprächsblatt: A4-Vorschau darf auf breiten Seiten bis 1100 px wachsen */
+@media (min-width: 1800px) {
+  .ls-viewer-stage.full .ls-page { width: min(1100px, 100%); }
+  .ls-talk-layout { grid-template-columns: minmax(0, 1fr) 400px; }
+}
+
+/* Verwaltung (Schule): Tabellen und Diagramme etwas großzügiger */
+@media (min-width: 1800px) {
+  .page--wide .sch-table th, .page--wide .sch-table td { padding: 11px 16px; }
+  .page--wide .sch-cols { height: 220px; }
+}

@@ -2,7 +2,7 @@
 // Nur Kinder dieser Klassen; jede Abfrage beginnt bei den eigenen Klassen (CTE tc).
 
 import {
-  GOOD_SCORE, type ClassHighlights, type DashboardActivity, type DashboardAssignment, type DashboardAttention, type DashboardGroup, type DashboardStudent, type DashboardWeek, type TeacherDashboard,
+  GOOD_SCORE, type ClassHighlights, type DashboardActivity, type DashboardAssignment, type DashboardAttention, type DashboardDay, type DashboardGroup, type DashboardStudent, type DashboardWeek, type TeacherDashboard,
 } from "@app/src/shared/api-types.ts";
 import { seriesBlockIds, withdrawnShare, type BlockCatalog } from "@app/server/blocks.ts";
 import { all, type AssignmentRow, type Db, type UserRow } from "@app/server/db.ts";
@@ -43,10 +43,15 @@ const TC = `WITH acc AS (${ACCESSIBLE_CLASSES_SQL}),
 const ONE_CLASS = `WITH tc AS (SELECT ? AS class_id),
   st AS (SELECT m.class_id, m.user_id FROM memberships m JOIN tc ON tc.class_id = m.class_id WHERE m.role = 'student')`;
 
+/** Alle Klassen der Schule (Schulüberblick, nur Admins; Zugriff vorher geprüft). Keine Parameter. */
+const ALL_CLASSES = `WITH tc AS (SELECT id AS class_id FROM classes),
+  st AS (SELECT m.class_id, m.user_id FROM memberships m JOIN tc ON tc.class_id = m.class_id WHERE m.role = 'student')`;
+
 /** Klassen, auf die sich eine Abfrage bezieht: CTE-Kopf (tc, st) und seine Parameter */
 export interface Scope { sql: string; params: string[] }
 export const teacherScope = (teacherId: string): Scope => ({ sql: TC, params: [teacherId, teacherId, teacherId] });
 export const classScope = (classId: string): Scope => ({ sql: ONE_CLASS, params: [classId] });
+export const schoolScope: Scope = { sql: ALL_CLASSES, params: [] };
 
 /** Klasse eines Kindes für die Anzeige: bevorzugt die der Zuweisung, sonst die alphabetisch erste eigene. */
 const STUDENT_CLASS = `(SELECT c2.id FROM st s2 JOIN classes c2 ON c2.id = s2.class_id WHERE s2.user_id = %USER% ORDER BY c2.name COLLATE NOCASE LIMIT 1)`;
@@ -69,9 +74,13 @@ export function cachedSummary<T>(db: object, key: string, compute: () => T, nowM
   return value;
 }
 
-/** Zeitraum für „Am meisten geübt“: heute, diese Woche (ab Montag), diesen Monat, insgesamt */
-export type ActivePeriod = "today" | "week" | "month" | "all";
-export const ACTIVE_PERIODS: readonly ActivePeriod[] = ["today", "week", "month", "all"];
+/**
+ * Zeitraum für „Am meisten geübt“: heute, diese Woche (ab Montag), diesen Monat, insgesamt; dazu die Stufen des
+ * gemeinsamen Zeitraums der Oberfläche (RangeSelect): letzte 4 Wochen („4w“, heute und 27 Tage davor) und seit
+ * Schuljahresbeginn („jahr“, 1. August)
+ */
+export type ActivePeriod = "today" | "week" | "month" | "all" | "4w" | "jahr";
+export const ACTIVE_PERIODS: readonly ActivePeriod[] = ["today", "week", "month", "all", "4w", "jahr"];
 
 /** Beginn des Zeitraums als ISO-Zeitpunkt (Mitternacht Ortszeit), null = ohne Grenze */
 export function periodStart(now: Date, period: ActivePeriod): string | null {
@@ -80,6 +89,8 @@ export function periodStart(now: Date, period: ActivePeriod): string | null {
   start.setHours(0, 0, 0, 0);
   if (period === "week") start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
   if (period === "month") start.setDate(1);
+  if (period === "4w") start.setDate(start.getDate() - 27);
+  if (period === "jahr") { start.setFullYear(start.getMonth() >= 7 ? start.getFullYear() : start.getFullYear() - 1, 7, 1); }
   return start.toISOString();
 }
 
@@ -269,7 +280,7 @@ export function buildDashboard(db: Db, teacher: UserRow, catalog: BlockCatalog, 
       if (g.partCount === 0 && g.withdrawnParts) continue;
       groups.push({
         id: g.id, classId: klass.id, className: klass.name, kind: g.kind, title: autoGroupTitle(g, catalog), dueDate: g.dueDate, doneCount: g.doneBy.length,
-        studentCount: g.recipients ? g.recipients.length : studentIds.size, partCount: g.partCount, ...(g.withdrawnBlocks ? { withdrawnBlocks: g.withdrawnBlocks } : {}), ...(g.recipients ? { recipients: g.recipients } : {}),
+        studentCount: g.recipients ? g.recipients.length : studentIds.size, partCount: g.partCount, ...(g.kind === "plan" && g.sheetId ? { sheetId: g.sheetId } : {}), ...(g.withdrawnBlocks ? { withdrawnBlocks: g.withdrawnBlocks } : {}), ...(g.recipients ? { recipients: g.recipients } : {}),
       });
     }
   }
@@ -330,6 +341,59 @@ export function weekActivity(db: Db, scope: Scope, now: Date, weeksBack = 0): Da
     total,
     regular: [...daysOf.keys()].filter(isRegular).length,
   };
+}
+
+/** höchstens so viele Titel je Kind in „An diesem Tag geübt“ */
+const DAY_TITLES = 4;
+
+/**
+ * Antippbare Säule in „Diese Woche“: wer am Kalendertag `date` (YYYY-MM-DD, Zeitzone des Servers) geübt hat, mit Aufgaben,
+ * Runden und den geübten Übungen; Kurs-Abgaben zählen mit. Meiste Aufgaben zuerst, dann nach Name.
+ */
+export function dayActivity(db: Db, scope: Scope, date: string, blockTitle: (id: string) => string | undefined): DashboardDay {
+  // großzügig laden (Zeitzone), dann genau nach Kalendertag filtern
+  const from = new Date(new Date(date + "T00:00:00Z").getTime() - DAY).toISOString();
+  const to = new Date(new Date(date + "T00:00:00Z").getTime() + 2 * DAY).toISOString();
+  const rows = all<{ user_id: string; name: string; created_at: string; kind: string; block_id: string | null; title: string | null; ws_title: string | null; total: number; class_id: string; class_name: string }>(
+    db,
+    `${scope.sql}
+     SELECT x.*, c.name AS class_name FROM (
+       SELECT r.user_id, u.name, r.created_at, r.kind, r.block_id, r.title, w.title AS ws_title, r.total,
+         ${STUDENT_CLASS.replace("%USER%", "r.user_id")} AS class_id
+       FROM results r JOIN users u ON u.id = r.user_id LEFT JOIN worksheets w ON w.id = r.worksheet_id
+       WHERE r.user_id IN (SELECT user_id FROM st) AND r.created_at >= ? AND r.created_at < ?
+     ) x JOIN classes c ON c.id = x.class_id
+     ORDER BY x.created_at`,
+    ...scope.params, from, to,
+  );
+  interface Acc { studentId: string; name: string; classId: string; className: string; tasks: number; rounds: number; levels: number; titles: string[]; first: string; last: string }
+  const byKid = new Map<string, Acc>();
+  const touch = (id: string, name: string, classId: string, className: string, at: string): Acc => {
+    const acc = byKid.get(id) ?? { studentId: id, name, classId, className, tasks: 0, rounds: 0, levels: 0, titles: [], first: at, last: at };
+    if (at < acc.first) acc.first = at;
+    if (at > acc.last) acc.last = at;
+    byKid.set(id, acc);
+    return acc;
+  };
+  const addTitle = (acc: Acc, title: string) => { if (!acc.titles.includes(title)) acc.titles.push(title); };
+  for (const row of rows) {
+    if (localDate(new Date(row.created_at)) !== date) continue;
+    const acc = touch(row.user_id, row.name, row.class_id, row.class_name, row.created_at);
+    acc.tasks += Number(row.total);
+    acc.rounds += 1;
+    addTitle(acc, row.kind === "worksheet" ? (row.ws_title ?? row.title ?? DELETED_WORKSHEET_TITLE) : (row.block_id && blockTitle(row.block_id)) || row.title || "Übung");
+  }
+  // weitere Aktivitäten (Kurs-Abgaben) mit Titel
+  for (const row of activityRecent(db, scope, from, 2000) as unknown as DashboardActivity[]) {
+    if (row.at >= to || localDate(new Date(row.at)) !== date) continue;
+    const acc = touch(row.studentId, row.studentName, row.classId, row.className, row.at);
+    acc.levels += 1;
+    addTitle(acc, row.title);
+  }
+  const students = [...byKid.values()]
+    .sort((a, b) => b.tasks + b.levels - (a.tasks + a.levels) || a.name.localeCompare(b.name, "de"))
+    .map(({ levels, titles, ...rest }) => ({ ...rest, ...(levels > 0 ? { levels } : {}), titles: titles.slice(0, DAY_TITLES), moreTitles: Math.max(0, titles.length - DAY_TITLES) }));
+  return { date, schoolDay: isSchoolDay(date), students };
 }
 
 /** Aktivste Kinder: meiste Aufgaben seit `since` (null = insgesamt), höchstens 5 */

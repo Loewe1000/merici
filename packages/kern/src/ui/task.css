@@ -58,7 +58,7 @@
 .ov-grid .ov-g-sumhead { vertical-align: bottom; text-align: left; padding: 0 10px 8px !important; font-size: .78rem; }
 .ov-grid .ov-g-sum { text-align: left; padding: 4px 10px !important; white-space: nowrap; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .ov-grid tbody .ov-g-sum .ov-all { color: var(--accent-strong); font-weight: 700; }
-.ov-grid .ov-g-sum .ov-meter { width: 52px; margin: 4px 0 0; }
+.ov-grid .ov-g-sum .ov-meter { width: var(--ls-meter, 52px); margin: 4px 0 0; }
 .ov-grid .ov-g-secstack { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 0 4px; }
 .ov-grid .ov-g-secstack .ls-g-pips { padding: 4px 0 0; }
 .ov-grid tbody tr.ov-without .ls-g-name { color: var(--muted); }
@@ -79,3 +79,17 @@
 .ov-grid .ls-g-colname b { margin-right: 2px; }
 .ov-plan-key .ov-o { min-width: 12px; }
 .ov-grid .ls-g-foot .ov-g-sum { padding-top: 6px !important; }
+
+/* Kopf der Detailseite (Hausaufgabe, Plan, Serie, Test): oben der Rückweg-Knopf, darunter Art, Titel und Meta links, Knöpfe rechts.
+   Fest als Raster, unabhängig davon, ob studentpage.css (Seite einer Schüler:in) schon geladen ist. */
+.ls-kidhead.task-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 20px; }
+.ls-kidhead.task-head .ls-kidhead-main { display: contents; }
+.ls-kidhead.task-head .ls-back.button { grid-column: 1 / -1; grid-row: 1; justify-self: start; margin-bottom: 6px; }
+.ls-kidhead.task-head .task-kicker { grid-column: 1; grid-row: 2; }
+.ls-kidhead.task-head .ls-kidhead-name { grid-column: 1; grid-row: 3; min-width: 0; }
+.ls-kidhead.task-head .ls-kidhead-meta { grid-column: 1; grid-row: 4; }
+.ls-kidhead.task-head .ls-kidhead-actions { grid-column: 2; grid-row: 2 / span 3; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .ls-kidhead.task-head { grid-template-columns: minmax(0, 1fr); }
+  .ls-kidhead.task-head .ls-kidhead-actions { grid-column: 1; grid-row: 5; justify-content: flex-start; margin-top: 8px; }
+}

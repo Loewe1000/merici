@@ -63,7 +63,22 @@ export type FunkKind =
   | "vigenere"
   | "vigenereDecrypt"
   | "known"
-  | "crackFull";
+  | "crackFull"
+  // Kapitel „Sparsam und sicher funken“: Kodieren statt Verschlüsseln.
+  | "rleEncode"
+  | "rleDecode"
+  | "parityAppend"
+  | "parityCheck"
+  | "hammingEncode"
+  | "hammingSyndrome"
+  | "hammingFix"
+  | "hammingMessage"
+  | "huffCount"
+  | "huffDecode"
+  | "huffSaved"
+  | "huffTree"
+  | "huffLengths"
+  | "eanCheck";
 export interface FunkSetup {
   kind: FunkKind;
   /** Klartext (Großbuchstaben ohne Umlaute); bei „position“ das Rufzeichen. */
@@ -166,7 +181,7 @@ export const rakete: Universe<RaketeState, RaketeSetup> = {
   id: "rakete",
   title: "Raketenflug",
   tagline:
-    "Die Rakete steigt von allein – du lenkst sie durchs Asteroidenfeld zur Station.",
+    "Die Rakete steigt von allein. Du lenkst sie durchs Asteroidenfeld zur Station.",
   colour: "#5b4fc4",
   commands: [
     {
@@ -680,8 +695,41 @@ function attemptRound(
 // Funkraum: Funksprüche, Verfahren und erwartete Antworten.
 // ---------------------------------------------------------------------------
 
+/** Bildzeilen für die Lauflängenkodierung: viele lange Läufe, dazu einzelne Pixel (Läufe höchstens 9 lang). */
+const RLE_ROWS = [
+  "WWWWBBW",
+  "BBWWWWWW",
+  "WWWBBBWWWB",
+  "WWBWWWWWWB",
+  "BWWWWBBBBB",
+  "WWWWWWBBWW",
+  "BBBBWWBBBB",
+  "WWWBWWW",
+  "WWWWWWWWBW",
+];
+
+/** Codetabelle der Station für Huffman: häufige Buchstaben bekommen kurze Codes, kein Code ist Anfang eines anderen. */
+export const HUFFMAN_CODES: Record<string, string> = {
+  E: "0",
+  N: "10",
+  A: "110",
+  T: "111",
+};
+
+/** Wörter aus E, N, A und T (in manchen, etwa TANNE, ist E nicht das häufigste Zeichen); die vier Zähler sind nie alle gleich. */
+const HUFFMAN_WORDS = [
+  "ENTE",
+  "TANNE",
+  "TANTE",
+  "NETTE",
+  "ANTENNE",
+  "TENNE",
+  "NENNE",
+  "ANTENNEN",
+];
+
 /** Funksprüche je Aufgabe. Großbuchstaben ohne Umlaute; Länge passt zum Schrittlimit. */
-export const FUNK_POOL: Record<FunkKind, string[]> = {
+export const FUNK_POOL = {
   // Wird zweimal zurückgesendet: Länge und Wortwahl dürfen beliebig sein.
   // Erstes Zeichen: möglichst viele verschiedene Anfangsbuchstaben.
   first: [
@@ -997,7 +1045,16 @@ export const FUNK_POOL: Record<FunkKind, string[]> = {
     "BESEN",
     "LESEN",
   ],
-};
+  // Bildzeilen aus W (weiß) und B (schwarz); jeder Lauf hat höchstens 9 Pixel.
+  rleEncode: [...RLE_ROWS],
+  rleDecode: [...RLE_ROWS],
+  // Wörter aus E, N, A und T: Sie lassen sich mit der Codetabelle von `HUFFMAN_CODES` senden.
+  huffCount: [...HUFFMAN_WORDS],
+  huffDecode: [...HUFFMAN_WORDS],
+  huffSaved: [...HUFFMAN_WORDS],
+  // Bit- und Ziffernarten (parity…, hamming…, eanCheck) haben keinen Textpool: `funkRound` würfelt
+  // ihre Bitfolgen und Ziffern jedes Mal neu. Deshalb fehlen ihre Schlüssel hier mit Absicht.
+} as Record<FunkKind, string[]>;
 
 /** Schlüsselwörter für Vigenère (kurz, ohne Wiederholungen von Buchstaben im Pool). */
 export const VIGENERE_KEYS = ["MOND", "SOL", "ERDE", "VEGA", "LUNA", "ZEUS"];
@@ -1047,6 +1104,141 @@ export function mostFrequent(text: string): string | undefined {
 
 const VOWELS = "AEIOU";
 
+// ---------------------------------------------------------------------------
+// Kodieren statt Verschlüsseln: Lauflänge, Parität, Hamming, Huffman, Prüfziffer.
+// ---------------------------------------------------------------------------
+
+/** Lauflängenkodierung: aus „WWWWBBW“ wird „4W2B1W“ (Zahl vor dem Zeichen). */
+export function rleEncode(text: string): string {
+  let code = "";
+  for (let start = 0; start < text.length; ) {
+    let end = start;
+    while (end < text.length && text[end] === text[start]) end++;
+    code += `${end - start}${text[start]}`;
+    start = end;
+  }
+  return code;
+}
+
+/** Zahl der Einsen in einer Bitfolge aus „0“ und „1“. */
+export const countOnes = (bits: string): number =>
+  [...bits].filter((char) => char === "1").length;
+
+/** Paritätsbit bei gerader Parität: macht die Zahl der Einsen im ganzen Wort gerade. */
+export const parityBit = (bits: string): string => String(countOnes(bits) % 2);
+
+/** Kippt das Bit an Stelle `index` (ab 0) einer Bitfolge. */
+export const flipBit = (bits: string, index: number): string =>
+  bits.slice(0, index) + (bits[index] === "1" ? "0" : "1") + bits.slice(index + 1);
+
+/**
+ * Hamming(7,4) mit gerader Parität. Positionen 1 bis 7: p1 p2 d1 p4 d2 d3 d4. Das Paritätsbit p1 prüft
+ * die Positionen 1, 3, 5, 7, p2 die Positionen 2, 3, 6, 7 und p4 die Positionen 4, 5, 6, 7.
+ */
+export function hammingEncode(data: string): string {
+  const [d1, d2, d3, d4] = [...data].map(Number);
+  return `${(d1 + d2 + d4) % 2}${(d1 + d3 + d4) % 2}${d1}${(d2 + d3 + d4) % 2}${d2}${d3}${d4}`;
+}
+
+/** Fehlerstelle (Syndrom): c1 + 2·c2 + 4·c4. 0 heißt: kein Fehler, sonst die Position des gekippten Bits. */
+export function hammingSyndrome(word: string): number {
+  const b = [...word].map(Number);
+  const c1 = (b[0] + b[2] + b[4] + b[6]) % 2;
+  const c2 = (b[1] + b[2] + b[5] + b[6]) % 2;
+  const c4 = (b[3] + b[4] + b[5] + b[6]) % 2;
+  return c1 + 2 * c2 + 4 * c4;
+}
+
+/** Das empfangene Wort mit zurückgekipptem Fehler. */
+export function hammingCorrect(word: string): string {
+  const position = hammingSyndrome(word);
+  return position === 0 ? word : flipBit(word, position - 1);
+}
+
+/** Die Datenbits d1 bis d4 (Positionen 3, 5, 6, 7) eines Codeworts. */
+export const hammingData = (word: string): string =>
+  word[2] + word[4] + word[5] + word[6];
+
+/** Vier Datenbits je Buchstabe A bis P (0000 bis 1111). */
+export const hammingLetterBits = (letter: string): string =>
+  ALPHABET.indexOf(letter).toString(2).padStart(4, "0");
+
+/** Eine Nachricht aus 7-Bit-Blöcken: jeden Block korrigieren, aus den vier Datenbits einen Buchstaben A bis P machen. */
+export function hammingDecodeBlocks(text: string): string {
+  let word = "";
+  for (let start = 0; start + 7 <= text.length; start += 7)
+    word +=
+      ALPHABET[
+        parseInt(hammingData(hammingCorrect(text.slice(start, start + 7))), 2)
+      ];
+  return word;
+}
+
+/** Wörter aus den Buchstaben A bis P für die Hamming-Nachricht (drei Buchstaben, also drei Blöcke). */
+const HAMMING_WORDS = ["BAD", "EIN", "DIE", "HOF", "FAN", "GAB", "BEI", "NAH"];
+
+/** Die Bitfolge eines Wortes mit der Codetabelle der Station. */
+export const huffmanEncode = (text: string): string =>
+  [...text].map((char) => HUFFMAN_CODES[char]).join("");
+
+/** Gesamtlänge in Bit bei Huffman: Beim Verbinden der zwei kleinsten Häufigkeiten kommt je Schritt deren Summe dazu. */
+export function huffmanCost(weights: number[]): number {
+  const rest = [...weights];
+  let total = 0;
+  while (rest.length > 1) {
+    rest.sort((a, b) => a - b);
+    const merged = rest[0] + rest[1];
+    total += merged;
+    rest.splice(0, 2, merged);
+  }
+  return total;
+}
+
+/**
+ * Codelänge je Buchstabe im Huffman-Baum: die Zahl der Zusammenfassungen, an denen der Buchstabe beteiligt ist.
+ * Bei gleichen Häufigkeiten gilt die weiter vorn stehende zuerst; ein neuer Knoten steht hinten an.
+ */
+export function huffmanLengths(weights: number[]): number[] {
+  const lengths = weights.map(() => 0);
+  const open = weights.map((weight, i) => ({ weight, letters: [i] }));
+  const takeSmallest = () => {
+    let best = 0;
+    open.forEach((node, i) => {
+      if (node.weight < open[best].weight) best = i;
+    });
+    return open.splice(best, 1)[0];
+  };
+  while (open.length > 1) {
+    const a = takeSmallest();
+    const b = takeSmallest();
+    const letters = [...a.letters, ...b.letters];
+    for (const letter of letters) lengths[letter] += 1;
+    open.push({ weight: a.weight + b.weight, letters });
+  }
+  return lengths;
+}
+
+/** Reihenfolge der Zähler beim Zählen der Häufigkeiten. */
+export const HUFFMAN_LETTERS = ["E", "N", "A", "T"];
+
+/** Prüfziffer (EAN-13): Die Summe aus Ziffern mal 1 und 3 im Wechsel (von links) geht durch 10 auf. */
+export function eanValid(code: string): boolean {
+  let sum = 0;
+  [...code].forEach((char, i) => {
+    sum += Number(char) * (i % 2 === 0 ? 1 : 3);
+  });
+  return sum % 10 === 0;
+}
+
+/** Hängt an zwölf Ziffern die passende Prüfziffer an. */
+export function eanComplete(first12: string): string {
+  let sum = 0;
+  [...first12].forEach((char, i) => {
+    sum += Number(char) * (i % 2 === 0 ? 1 : 3);
+  });
+  return first12 + String((10 - (sum % 10)) % 10);
+}
+
 /** Werte, die read() nacheinander liefert. */
 export function funkInputs(funk: FunkSetup): Value[] {
   const key = funk.key ?? 0;
@@ -1073,6 +1265,13 @@ export function funkInputs(funk: FunkSetup): Value[] {
       return [word, vigenereShift(funk.message, word)];
     case "known":
       return [funk.message, caesarShift(funk.message, key)];
+    case "rleDecode":
+      return [rleEncode(funk.message)];
+    case "huffDecode":
+      return [huffmanEncode(funk.message)];
+    case "huffTree":
+    case "huffLengths":
+      return [...funk.message].map(Number);
     default:
       return [funk.message];
   }
@@ -1123,6 +1322,33 @@ export function funkExpected(funk: FunkSetup): Value[] {
       return [26 ** text.length];
     case "vigenere":
       return [vigenereShift(text, funk.word ?? "A")];
+    case "rleEncode":
+      return [rleEncode(text)];
+    case "rleDecode":
+    case "huffDecode":
+      return [text];
+    case "parityAppend":
+      return [text + parityBit(text)];
+    case "parityCheck":
+      return [countOnes(text) % 2 === 0 ? "OK" : "FEHLER"];
+    case "hammingEncode":
+      return [hammingEncode(text)];
+    case "hammingSyndrome":
+      return [hammingSyndrome(text)];
+    case "hammingFix":
+      return [hammingCorrect(text)];
+    case "hammingMessage":
+      return [hammingDecodeBlocks(text)];
+    case "huffCount":
+      return HUFFMAN_LETTERS.map((letter) => text.split(letter).length - 1);
+    case "huffSaved":
+      return [8 * text.length - huffmanEncode(text).length];
+    case "huffTree":
+      return [huffmanCost([...text].map(Number))];
+    case "huffLengths":
+      return huffmanLengths([...text].map(Number));
+    case "eanCheck":
+      return [eanValid(text) ? "JA" : "NEIN"];
   }
 }
 
@@ -1158,8 +1384,12 @@ function searchLetter(message: string, random: () => number): string {
   return pick(repeated.length ? repeated : letters, random);
 }
 
+const randomBits = (count: number, random: () => number): string =>
+  Array.from({ length: count }, () => (random() < 0.5 ? "0" : "1")).join("");
+
 function funkRound(kind: FunkKind, random: () => number): RaketeSetup {
-  const message = pick(FUNK_POOL[kind], random);
+  // Bit- und Ziffernarten haben keinen Textpool; ihre Runden entstehen unten aus `random`.
+  const message = (FUNK_POOL[kind] ? pick(FUNK_POOL[kind], random) : "");
   // Beim vollständigen Angriff meist Schlüssel ab 22: Dann landet das E hinter dem Z und „% 26“ ist nötig.
   // Beim Schlüssel-Finden gleichmäßig, damit die Welten verschiedene Schlüssel verlangen; den Umbruch prüfen die festen Fälle.
   const crackKey = () =>
@@ -1194,6 +1424,66 @@ function funkRound(kind: FunkKind, random: () => number): RaketeSetup {
         true,
         pick(VIGENERE_KEYS, random),
       );
+    case "parityAppend":
+      return funkSetup(kind, randomBits(7, random));
+    case "parityCheck": {
+      const body = randomBits(7, random);
+      const word = body + parityBit(body);
+      return funkSetup(
+        kind,
+        random() < 0.5 ? flipBit(word, Math.floor(random() * 8)) : word,
+      );
+    }
+    case "hammingEncode":
+      return funkSetup(kind, randomBits(4, random));
+    case "hammingSyndrome":
+    case "hammingFix": {
+      const word = hammingEncode(randomBits(4, random));
+      return funkSetup(
+        kind,
+        random() < 0.15 ? word : flipBit(word, Math.floor(random() * 7)),
+      );
+    }
+    case "hammingMessage": {
+      const letters = pick(HAMMING_WORDS, random);
+      const blocks = [...letters].map((letter) =>
+        hammingEncode(hammingLetterBits(letter)),
+      );
+      // Meist hat jeder Block ein gekipptes Bit, mindestens einer aber sicher.
+      const flipped = blocks.map(() => random() < 0.7);
+      if (!flipped.some(Boolean)) flipped[Math.floor(random() * blocks.length)] = true;
+      return funkSetup(
+        kind,
+        blocks
+          .map((block, i) =>
+            flipped[i] ? flipBit(block, Math.floor(random() * 7)) : block,
+          )
+          .join(""),
+      );
+    }
+    case "huffTree":
+      // Vier Häufigkeiten von 1 bis 9 (E, N, A, T), nicht sortiert.
+      return funkSetup(
+        kind,
+        Array.from({ length: 4 }, () => 1 + Math.floor(random() * 9)).join(""),
+      );
+    case "huffLengths": {
+      // Vier verschiedene Häufigkeiten von 1 bis 9, nicht sortiert: So ist die Antwort ohne Gleichstand eindeutig.
+      const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      const chosen: number[] = [];
+      while (chosen.length < 4)
+        chosen.push(digits.splice(Math.floor(random() * digits.length), 1)[0]);
+      return funkSetup(kind, chosen.join(""));
+    }
+    case "eanCheck": {
+      const code = eanComplete(
+        Array.from({ length: 12 }, () => Math.floor(random() * 10)).join(""),
+      );
+      if (random() < 0.5) return funkSetup(kind, code);
+      const at = Math.floor(random() * 13);
+      const digit = (Number(code[at]) + 1 + Math.floor(random() * 9)) % 10;
+      return funkSetup(kind, code.slice(0, at) + digit + code.slice(at + 1));
+    }
     default:
       return funkSetup(kind, message);
   }
@@ -1218,6 +1508,10 @@ function countHint(funk: FunkSetup, wanted: number, given: number): string {
       return `Erwartet sind zwei Antworten: erst das erste, dann das letzte Zeichen. Gesendet wurden ${given}.`;
     case "echo":
       return `Erwartet ist der Funkspruch zweimal hintereinander, gesendet wurde er ${given}-mal.`;
+    case "huffCount":
+      return `Erwartet sind vier Zahlen: erst die Zahl der E, dann der N, der A und der T. Gesendet wurden ${given}.`;
+    case "huffLengths":
+      return `Erwartet sind vier Zahlen: erst die Codelänge von E, dann von N, A und T. Gesendet wurden ${given}.`;
     case "brute":
       return `Erwartet sind 25 Texte, einer pro Schlüssel von 1 bis 25 (in dieser Reihenfolge). Gesendet wurden ${given}.`;
     default:
@@ -1445,5 +1739,131 @@ function funkGoal(funk: FunkSetup, output: Value[]): string[] {
           "Der Funkspruch wurde unverändert zurückgesendet. Er soll geknackt und entschlüsselt werden.",
         ];
       return [textHint(first, text)];
+    case "rleEncode": {
+      if (typeof first !== "string") return ["Die Antwort muss ein Text sein."];
+      if (first === text)
+        return [
+          "Die Bildzeile wurde unverändert zurückgesendet. Sie soll als Läufe codiert werden: Zahl und Zeichen.",
+        ];
+      if (first === rleEncode(text).replace(/(\d)([A-Z])/g, "$2$1"))
+        return [
+          "Zuerst steht die Länge des Laufs, dann das Zeichen: 4W, nicht W4.",
+        ];
+      return [textHint(first, wanted[0] as string)];
+    }
+    case "rleDecode":
+      if (typeof first !== "string") return ["Die Antwort muss ein Text sein."];
+      if (first === funkInputs(funk)[0])
+        return [
+          "Der Code wurde unverändert zurückgesendet. Er soll wieder zur Bildzeile werden.",
+        ];
+      return [textHint(first, text)];
+    case "parityAppend": {
+      if (typeof first !== "string") return ["Die Antwort muss ein Text sein."];
+      if (first === text)
+        return [
+          "Das Wort wurde ohne Paritätsbit zurückgesendet. Hänge ein Bit an, das die Zahl der Einsen gerade macht.",
+        ];
+      if (first.length === text.length + 1 && first.startsWith(text))
+        return [
+          "Das Paritätsbit stimmt nicht. Bei gerader Parität muss die Zahl der Einsen im ganzen Wort gerade sein, auch mit dem neuen Bit.",
+        ];
+      return [textHint(first, wanted[0] as string)];
+    }
+    case "parityCheck":
+      if (first !== "OK" && first !== "FEHLER")
+        return ["Die Antwort muss genau OK oder FEHLER lauten, in Großbuchstaben."];
+      return [
+        "Das Urteil stimmt nicht. Zähle die Einsen im ganzen Wort noch einmal: Eine gerade Zahl heißt OK.",
+      ];
+    case "hammingEncode": {
+      if (typeof first !== "string") return ["Die Antwort muss ein Text sein."];
+      if (first.length === 7 && hammingData(first) !== text)
+        return [
+          "Die Datenbits stehen an den Positionen 3, 5, 6 und 7, die Paritätsbits an 1, 2 und 4.",
+        ];
+      return [textHint(first, wanted[0] as string)];
+    }
+    case "hammingSyndrome":
+      if (typeof first !== "number")
+        return ["Die Antwort muss eine Zahl sein."];
+      return [
+        `Die Fehlerstelle stimmt nicht (gesendet: ${first}). Rechne c1 + 2 · c2 + 4 · c4. Das Ergebnis ist die Position des gekippten Bits, ab 1 gezählt, und 0 heißt: kein Fehler.`,
+      ];
+    case "hammingFix": {
+      if (typeof first !== "string") return ["Die Antwort muss ein Text sein."];
+      if (first === text)
+        return [
+          "Das empfangene Wort wurde unverändert zurückgesendet, es enthält aber ein gekipptes Bit.",
+        ];
+      if (wanted[0] === text)
+        return [
+          "Das empfangene Wort ist fehlerfrei. Dann darf kein Bit gekippt werden.",
+        ];
+      const at = hammingSyndrome(text);
+      if (first === flipBit(text, at) || (at > 1 && first === flipBit(text, at - 2)))
+        return [
+          "Das Bit an der falschen Stelle wurde gekippt. Die Position zählt ab 1, das erste Zeichen ist also Position 1.",
+        ];
+      return [textHint(first, wanted[0] as string)];
+    }
+    case "hammingMessage":
+      if (typeof first !== "string") return ["Die Antwort muss ein Text sein."];
+      return [
+        first.length !== (wanted[0] as string).length
+          ? `Die Nachricht hat ${text.length / 7} Blöcke zu je 7 Bits, aus jedem Block wird ein Buchstabe. Gesendet wurden ${first.length} Buchstaben.`
+          : `${textHint(first, wanted[0] as string)} Prüfe, ob der Block vor dem Decodieren korrigiert wurde. Die Buchstaben gehen von A (0000) bis P (1111).`,
+      ];
+    case "huffCount": {
+      const bad = output.findIndex((value, i) => value !== wanted[i]);
+      if (typeof output[bad] !== "number")
+        return ["Die Antworten müssen Zahlen sein."];
+      return [
+        `Die Zahl für ${HUFFMAN_LETTERS[bad]} stimmt nicht (gesendet: ${output[bad]}). Zähle, wie oft ${HUFFMAN_LETTERS[bad]} im Funkspruch steht.`,
+      ];
+    }
+    case "huffDecode":
+      if (typeof first !== "string") return ["Die Antwort muss ein Text sein."];
+      if (first === funkInputs(funk)[0])
+        return [
+          "Der Bitstrom wurde unverändert zurückgesendet. Lies ihn Bit für Bit und mache aus jedem Code den Buchstaben.",
+        ];
+      return [textHint(first, text)];
+    case "huffSaved":
+      if (typeof first !== "number")
+        return ["Die Antwort muss eine Zahl sein."];
+      if (first === huffmanEncode(text).length)
+        return [
+          "Das sind die Bits mit Huffman. Gesucht ist, wie viele Bits du gegenüber 8 Bit pro Zeichen sparst.",
+        ];
+      if (first === 8 * text.length)
+        return [
+          "Das sind die Bits mit fester Länge von 8 Bit pro Zeichen. Gesucht ist die Ersparnis gegenüber Huffman.",
+        ];
+      return [
+        `Die Ersparnis stimmt nicht (gesendet: ${first}). Zähle die Bits mit Huffman (E 1, N 2, A 3, T 3) und ziehe sie von 8 mal der Zeichenzahl ab.`,
+      ];
+    case "huffTree":
+      if (typeof first !== "number")
+        return ["Die Antwort muss eine Zahl sein."];
+      return [
+        first === [...text].reduce((sum, digit) => sum + Number(digit), 0)
+          ? "Das ist nur die Summe der vier Häufigkeiten. Gesucht ist die Gesamtlänge in Bit, also die Summe aller Zusammenfassungen, auch der neuen Knoten."
+          : `Die Gesamtlänge stimmt nicht (gesendet: ${first}). Fasse jedes Mal die zwei kleinsten Häufigkeiten zusammen, auch die neuen Knoten zählen mit, und addiere alle Summen.`,
+      ];
+    case "huffLengths": {
+      const bad = output.findIndex((value, i) => value !== wanted[i]);
+      if (typeof output[bad] !== "number")
+        return ["Die Antworten müssen Zahlen sein."];
+      return [
+        `Die Codelänge für ${HUFFMAN_LETTERS[bad]} stimmt nicht (gesendet: ${output[bad]}). Zähle, an wie vielen Zusammenfassungen ${HUFFMAN_LETTERS[bad]} beteiligt ist, auch über neue Knoten. Bei gleichen Häufigkeiten kommt der weiter vorn stehende Eintrag zuerst dran.`,
+      ];
+    }
+    case "eanCheck":
+      if (first !== "JA" && first !== "NEIN")
+        return ["Die Antwort muss genau JA oder NEIN lauten, in Großbuchstaben."];
+      return [
+        "Das Urteil stimmt nicht. Rechne die Summe noch einmal: Ziffern von links mit 1 und 3 im Wechsel malnehmen, alles addieren. Gültig ist die Nummer, wenn die Summe durch 10 teilbar ist.",
+      ];
   }
 }

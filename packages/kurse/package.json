@@ -4,7 +4,7 @@
   "license": "MIT",
   "version": "0.1.0",
   "type": "module",
-  "description": "Programmierkurse (Nutrotto) als Aktivität der Schulplattform: Engine, Welten, Editoren, Kurs-API, Freigaben und Hausaufgaben, Kurs-Lernstand. Meldet sich über registerActivity im Kern an",
+  "description": "Programmierkurse (Merici Informatik) als Aktivität der Schulplattform: Engine, Welten, Editoren, Kurs-API, Freigaben und Hausaufgaben, Kurs-Lernstand. Meldet sich über registerActivity im Kern an",
   "dependencies": {
     "@blockly/keyboard-navigation": "^3.0.5",
     "@codemirror/autocomplete": "^6.20.4",

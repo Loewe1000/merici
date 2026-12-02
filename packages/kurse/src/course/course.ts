@@ -196,6 +196,15 @@ const worldChapters: Omit<Chapter, "number">[] = [
     ],
   },
   {
+    id: "welt-rakete-sicher",
+    stufe: "EP",
+    universe: "rakete",
+    title: "Sparsam und sicher funken",
+    description:
+      "Funkzeit ist knapp und Störungen kippen Bits: Lauflänge und Huffman sparen Zeichen, Paritätsbit und Hamming-Code finden und reparieren Fehler.",
+    concepts: ["Lauflängenkodierung", "Huffman-Kodierung", "Paritätsbit", "Hamming-Code", "Prüfziffer"],
+  },
+  {
     id: "welt-turtle",
     stufe: "Jg. 9",
     universe: "turtle",
@@ -264,7 +273,7 @@ const worldChapters: Omit<Chapter, "number">[] = [
     universe: "pixel",
     title: "Bilder codieren",
     description:
-      "Ein Bild besteht aus Zahlen: Schwarz-Weiß-Bits, Lauflängenkodierung und Farbcodes ver- und entschlüsseln.",
+      "Ein Bild besteht aus Zahlen: Schwarz-Weiß-Bits, Lauflängenkodierung und Farbcodes codieren und decodieren.",
     concepts: ["Codierung", "Binärcode", "Lauflänge", "Kompression"],
   },
   {
@@ -392,6 +401,96 @@ const worldChapters: Omit<Chapter, "number">[] = [
     description:
       "Ein Kellerspeicher erweitert den Automaten: Grammatiken, Ableitungen, Klammern und aⁿbⁿ.",
     concepts: ["Kellerautomat", "Grammatik", "Ableitung", "kontextfrei"],
+  },
+  {
+    id: "welt-haus",
+    stufe: "Jg. 9",
+    universe: "haus",
+    title: "Eingabe, Verarbeitung, Ausgabe",
+    description:
+      "Das Smarthaus misst mit Sensoren und schaltet mit Aktoren. Lampe, Heizung und Fenster per Programm steuern und dabei das EVA-Prinzip erkennen.",
+    concepts: ["Sensor", "Aktor", "EVA-Prinzip", "Messwert", "Befehl"],
+  },
+  {
+    id: "welt-haus-regeln",
+    stufe: "Jg. 9",
+    universe: "haus",
+    title: "Regeln mit Schwellenwerten",
+    description:
+      "Licht, wenn es dunkel ist, Lüften, wenn es warm ist: Steuerregeln mit Schwellenwerten, Verzweigungen, UND und ODER, Tag für Tag in einer Schleife.",
+    concepts: ["Schwellenwert", "Verzweigung", "UND/ODER", "Steuerschleife"],
+  },
+  {
+    id: "welt-haus-merken",
+    stufe: "Jg. 9/10",
+    universe: "haus",
+    title: "Messen, zählen, merken",
+    description:
+      "Das Haus merkt sich etwas: Besucher zählen, Höchstwerte finden, Mittelwerte bilden und die Heizung mit zwei Schwellen ruhig regeln.",
+    concepts: ["Variable", "Zähler", "Mittelwert", "Zustand", "Hysterese"],
+  },
+  {
+    id: "welt-netz",
+    stufe: "Jg. 10",
+    universe: "netz",
+    title: "Pakete und Adressen",
+    description:
+      "Nachrichten reisen als Pakete mit Absender und Ziel. Als Router entscheidest du anhand der IP-Adresse, über welchen Anschluss ein Paket weiterläuft.",
+    concepts: ["Paket", "IP-Adresse", "Netzanteil", "Router", "Switch"],
+  },
+  {
+    id: "welt-netz-dienste",
+    stufe: "Jg. 10",
+    universe: "netz",
+    title: "Namen, Server und Dienste",
+    description:
+      "Der Browser fragt den DNS-Server nach der Adresse, dann den Webserver nach der Seite: Client und Server, Anfrage und Antwort, Zwischenspeicher.",
+    concepts: ["DNS", "Client", "Server", "Anfrage", "Antwort"],
+  },
+  {
+    id: "welt-netz-transport",
+    stufe: "Jg. 10",
+    universe: "netz",
+    title: "Zerlegen, ankommen, nachfordern",
+    description:
+      "Lange Nachrichten werden in nummerierte Pakete zerlegt. Sie kommen durcheinander oder gar nicht an: sortieren, Lücken finden, fehlende Pakete nachfordern.",
+    concepts: ["Paketnummer", "Reihenfolge", "Verlust", "Bestätigung"],
+  },
+  {
+    id: "welt-netz-spuren",
+    stufe: "Jg. 10",
+    universe: "netz",
+    title: "Was das Netz verrät",
+    description:
+      "Auch ohne Inhalt verraten Absender, Ziel und Uhrzeit viel. Aus Verbindungsdaten Profile erkennen und sehen, was Verschlüsselung schützt und was nicht.",
+    concepts: ["Metadaten", "Profil", "Verschlüsselung", "Datenschutz"],
+  },
+  {
+    id: "welt-ki-daten",
+    stufe: "QP",
+    universe: "ki",
+    title: "Daten auswerten",
+    description:
+      "Eine Messreihe wird zur Erkenntnis: filtern, zählen, Mittelwert, Minimum und Maximum, Häufigkeiten. So bereitest du Daten für ein Diagramm vor.",
+    concepts: ["Datensatz", "Merkmal", "Filter", "Mittelwert", "Häufigkeit"],
+  },
+  {
+    id: "welt-ki-regeln",
+    stufe: "QP",
+    universe: "ki",
+    title: "Klassifizieren mit Regeln",
+    description:
+      "Ein Programm ordnet Datensätze Klassen zu: Schwellenwert, Entscheidungsbaum und nächster Nachbar. Mit Testdaten misst du, wie gut die Regel ist.",
+    concepts: ["Klassifikation", "Entscheidungsbaum", "Trainingsdaten", "Testdaten", "Genauigkeit"],
+  },
+  {
+    id: "welt-ki-perzeptron",
+    stufe: "QP",
+    universe: "ki",
+    title: "Das Perzeptron",
+    description:
+      "Ein künstliches Neuron gewichtet Eingaben, summiert und entscheidet. Mit der Lernregel passt es seine Gewichte selbst an, und an XOR stößt es an seine Grenze.",
+    concepts: ["Gewicht", "Schwellenwert", "Aktivierung", "Lernregel", "Grenzen"],
   },
 ];
 chapters.push(

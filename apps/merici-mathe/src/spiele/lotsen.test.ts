@@ -1,0 +1,41 @@
+// Logik-Test Lotsen-Spiel: jede Stufe liefert über 200 Startwerte lösbare, eindeutige Runden ohne entartete Fälle.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { abstandZiel, aufZiel, lotsenRunde, pruefeLot, type LStufe } from "./lotsen";
+import { betrag, minus, plus, skalar, type V3 } from "./raum";
+import { zufall } from "./zufall";
+
+for (const stufe of [1, 2, 3] as LStufe[]) {
+  test(`Lotsen Stufe ${stufe}: 200 Startwerte, lösbar und eindeutig`, () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = lotsenRunde(stufe, zufall(seed));
+      const zl = r.ziele[r.naechstes];
+      assert.ok(aufZiel(zl, zl.fuss), "Fußpunkt liegt auf dem Ziel");
+      // Lot: S − F steht senkrecht auf dem Ziel
+      const w = minus(r.start, zl.fuss);
+      if (zl.art === "gerade") assert.ok(skalar(w, zl.u) === 0);
+      else assert.ok(betrag(w) > 0);
+      assert.ok(abstandZiel(zl, r.start) >= 1, "Abstand mindestens 1");
+      // Eingabe des Fußpunkts: richtig
+      const wahl = r.wahl ? r.naechstes : null;
+      assert.equal(pruefeLot(r, zl.fuss, wahl).art, "ok");
+      // anderer Punkt auf dem Ziel: länger, nie ok
+      const seit: V3 = zl.art === "ebene" ? ([zl.n[1], -zl.n[0], 0].every((x) => x === 0) ? [0, zl.n[2], -zl.n[1]] : [zl.n[1], -zl.n[0], 0]) as V3 : zl.u;
+      const f2 = plus(zl.fuss, seit) as V3;
+      const p = pruefeLot(r, f2, wahl);
+      assert.equal(p.art, "laenger");
+      if (p.art === "laenger") assert.ok(p.zusatz > 0.1 && !p.text.includes("kürzeste Weg ist"));
+      // ein Punkt neben dem Ziel
+      assert.equal(pruefeLot(r, r.start, wahl).art === "daneben", true);
+      if (r.wahl) {
+        const falsch = 1 - r.naechstes;
+        assert.equal(pruefeLot(r, zl.fuss, falsch).art, "wahl");
+        assert.equal(pruefeLot(r, zl.fuss, null).art, "wahl");
+        const a = abstandZiel(r.ziele[0], r.start), b = abstandZiel(r.ziele[1], r.start);
+        assert.ok(Math.abs(a - b) >= 1.5);
+      }
+      // Koordinaten bleiben handlich
+      assert.ok(r.start.every((x) => Math.abs(x) <= 12));
+    }
+  });
+}

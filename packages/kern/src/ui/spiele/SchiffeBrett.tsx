@@ -3,10 +3,11 @@
 // antippen und dann einen Punkt antippen, nochmal antippen dreht es. Geschossen wird mit Koordinaten über ein kleines
 // Tastenfeld (mit Minus); den Schuss des Gegners sucht das Kind danach selbst auf dem eigenen Meer. Beides ist der
 // Lerninhalt: Koordinaten in vier Quadranten schreiben und lesen.
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { flotteFehler, punktText, zufallsFlotte, type Pt, type SchiffeStand, type SchiffeZug, type Schuss } from "../../spiele/schiffe";
 import { anderer } from "../../spiele/types";
 import type { Partie } from "./partie";
+import { tippen } from "./tippen";
 import blau2 from "./bilder/schiff-blau-2.webp";
 import blau3 from "./bilder/schiff-blau-3.webp";
 import rot2 from "./bilder/schiff-rot-2.webp";
@@ -60,29 +61,25 @@ export function SchiffeBrett({ partie }: { partie: Partie<SchiffeStand, SchiffeZ
   // vom Gegner sehen wir nur versenkte Schiffe (am Ende alle)
   const gegnerSchiffe = (gegnerFlotte ?? []).map((pts) => ({ pts, versenkt: pts.every((p) => stand.schuesse[sitz].some((t) => t.treffer && t.x === p[0] && t.y === p[1])) }));
 
-  const status = sieger !== null
-    ? (sieger === sitz ? "Gewonnen! Du hast alle Schiffe versenkt." : `${gross(gegner)} hat alle deine Schiffe versenkt.`)
-    : !gegnerBereit ? `Warte, bis ${gegner} die Flotte aufgestellt hat …`
-      : suchen ? `${gross(gegner)} schießt auf ${punktText(suchen.x, suchen.y)}. Tippe den Punkt auf deinem Meer an.`
-        : amZug === sitz ? "Du bist dran. Wohin schießt du?" : `${gross(gegner)} zielt …`;
-  const ton = sieger !== null ? (sieger === sitz ? " gut" : " schlecht") : suchen ? " achtung" : amZug === sitz && gegnerBereit ? " dran" : "";
+  const schussText = letzter && sieger === null && (suchen || amZug !== sitz)
+    ? `Dein Schuss auf ${punktText(letzter.x, letzter.y)}: ${letzter.versenkt ? "versenkt!" : letzter.treffer ? "Treffer!" : "daneben."} ` : "";
+  const status: { art: string; text: string } = sieger !== null
+    ? (sieger === sitz ? { art: "gut", text: "Gewonnen! Du hast alle Schiffe versenkt." } : { art: "info", text: `${gross(gegner)} hat alle deine Schiffe versenkt.` })
+    : meldung ? { art: "falsch", text: meldung }
+      : !gegnerBereit ? { art: "info", text: `Warte, bis ${gegner} die Flotte aufgestellt hat …` }
+        : suchen ? { art: "dran", text: `${schussText}${gross(gegner)} schießt auf ${punktText(suchen.x, suchen.y)}. Tippe den Punkt an.` }
+          : amZug === sitz ? { art: "dran", text: `${schussText}Du bist dran. Wohin schießt du?` } : { art: "info", text: `${schussText}${gross(gegner)} zielt …` };
 
   return (
     <div className="spiel-schiffe">
-      {/* feste Höhe: kommt eine Zeile dazu, springt das Meer nicht weg (sonst geht ein Tipp daneben) */}
-      <div className="spiel-kopfzeilen">
-        <p className={"spiel-status schiffe-banner" + ton} aria-live="polite">{status}</p>
-        {letzter && sieger === null && (suchen || amZug !== sitz) && (
-          <p className={"spiel-schuss" + (letzter.treffer ? " treffer" : "")}>Dein Schuss auf {punktText(letzter.x, letzter.y)}: <strong>{letzter.versenkt ? "versenkt!" : letzter.treffer ? "Treffer!" : "daneben."}</strong></p>
-        )}
-      </div>
+      <p className={"spiel-status " + status.art} role="status" aria-live="polite">{status.text}</p>
       <div className={"spiel-meere" + (suchen ? " suchen-modus" : "")}>
         <div className="spiel-spalte">
           <Meer g={stand.g} farbe="rot" titel={gegner === "die App" ? "Meer der App" : `Meer von ${gegner}`}
             kopf={<FlottenLeiste farbe="rot" laengen={stand.laengen} versenkt={gegnerSchiffe.filter((s) => s.versenkt).map((s) => s.pts.length)} />}
             schiffe={gegnerSchiffe} schuesse={stand.schuesse[sitz]} />
-          {sieger === null && gegnerBereit && !suchen && (
-            <div className={"spiel-zielen" + (ichDran ? "" : " aus")}>
+          {sieger === null && gegnerBereit && (
+            <div className={"spiel-zielen" + (ichDran && !suchen ? "" : " aus")}>
               <div className="spiel-koord" role="group" aria-label="Koordinaten für den Schuss">
                 <span>(</span>
                 <button type="button" className={"koord-feld" + (feld === "x" ? " aktiv" : "")} onClick={() => setFeld("x")} aria-label={`x-Koordinate ${x || "leer"}`}>{anzeige(x) || "x"}</button>
@@ -91,16 +88,16 @@ export function SchiffeBrett({ partie }: { partie: Partie<SchiffeStand, SchiffeZ
                 <span>)</span>
               </div>
               <Tasten g={stand.g} onTaste={(t) => {
+                setMeldung(null);
                 const set = feld === "x" ? setX : setY;
                 const wert = feld === "x" ? x : y;
                 if (t === "⌫") set(wert.slice(0, -1));
                 else if (t === "−") set(wert.startsWith("-") ? wert.slice(1) : "-" + wert);
                 else { set((wert.startsWith("-") ? "-" : "") + t); if (feld === "x") setFeld("y"); }
               }} />
-              <button type="button" className="button primary schiessen" disabled={!ichDran} onClick={() => void schiessen()}>Feuer!</button>
+              <button type="button" className="button primary schiessen" disabled={!ichDran || !!suchen} onClick={() => void schiessen()}>Feuer!</button>
             </div>
           )}
-          {meldung && <p className="spiel-meldung" role="alert">{meldung}</p>}
         </div>
         <Meer g={stand.g} farbe="blau" titel="Dein Meer"
           kopf={<FlottenLeiste farbe="blau" laengen={stand.laengen} versenkt={meine.filter((_, i) => eigeneVersenkt[i]).map((s) => s.length)} />}
@@ -120,12 +117,14 @@ function Aufstellen({ stand, onFertig }: { stand: SchiffeStand; onFertig: (schif
   const [sendet, setSendet] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const freiTipp = useRef<{ p: Pt; x: number; y: number } | null>(null);
+  const [geaendert, setGeaendert] = useState(false);
   const zug = useRef<{ i: number; start: Pt; original: Pt[]; bewegt: boolean; warSchonGewaehlt: boolean } | null>(null);
   const g = stand.g;
   const fehler = flotteFehler(stand, flotte);
   const konflikte = useMemo(() => konfliktSchiffe(flotte), [flotte]);
 
-  const setze = (i: number, schiff: Pt[]) => setFlotte((f) => f.map((s, k) => (k === i ? einpassen(schiff, g) : s)));
+  const setze = (i: number, schiff: Pt[]) => { setMeldung(null); setGeaendert(true); setFlotte((f) => f.map((s, k) => (k === i ? einpassen(schiff, g) : s))); };
   const drehen = (i: number) => setze(i, gedreht(flotte[i], stand.schraeg));
   const schieben = (i: number, dx: number, dy: number) => setze(i, flotte[i].map((p) => [p[0] + dx, p[1] + dy] as Pt));
 
@@ -135,7 +134,7 @@ function Aufstellen({ stand, onFertig }: { stand: SchiffeStand; onFertig: (schif
     const i = flotte.findIndex((s) => s.some((q) => q[0] === p[0] && q[1] === p[1]));
     if (i < 0) {
       // freier Punkt: gewähltes Schiff mit der Mitte dorthin setzen
-      if (wahl !== null) { const m = flotte[wahl][mitte(flotte[wahl])]; schieben(wahl, p[0] - m[0], p[1] - m[1]); }
+      freiTipp.current = { p, x: e.clientX, y: e.clientY };
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -151,7 +150,10 @@ function Aufstellen({ stand, onFertig }: { stand: SchiffeStand; onFertig: (schif
     z.bewegt = true;
     setze(z.i, z.original.map((q) => [q[0] + dx, q[1] + dy] as Pt));
   };
-  const hoch = () => {
+  const hoch = (e?: ReactPointerEvent<SVGSVGElement>) => {
+    const f = freiTipp.current;
+    freiTipp.current = null;
+    if (f && e && wahl !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) <= 12) { const m = flotte[wahl][mitte(flotte[wahl])]; schieben(wahl, f.p[0] - m[0], f.p[1] - m[1]); }
     const z = zug.current;
     zug.current = null;
     if (z && !z.bewegt && z.warSchonGewaehlt) drehen(z.i);
@@ -166,18 +168,13 @@ function Aufstellen({ stand, onFertig }: { stand: SchiffeStand; onFertig: (schif
 
   return (
     <div className="spiel-schiffe spiel-aufstellen">
-      <p className="spiel-status schiffe-banner dran">Stell deine Flotte auf.</p>
+      <p className={"spiel-status " + (meldung || fehler ? "falsch" : geaendert ? "gut" : "info")} role="status" aria-live="polite">{meldung ?? fehler ?? (geaendert ? "Alles passt. Starte mit „Flotte fertig“." : "Stell deine Flotte auf oder starte mit „Flotte fertig“.")}</p>
       <div className="spiel-meere">
         <Meer g={g} farbe="blau" titel="Dein Meer" svgRef={svgRef}
           kopf={<FlottenLeiste farbe="blau" laengen={stand.laengen} versenkt={[]} />}
           schiffe={flotte.map((pts, i) => ({ pts, gewaehlt: wahl === i, konflikt: konflikte.has(i) }))} schuesse={[]}
-          zeiger={{ onPointerDown: runter, onPointerMove: ziehen, onPointerUp: hoch, onPointerCancel: hoch }} />
+          zeiger={{ onPointerDown: runter, onPointerMove: ziehen, onPointerUp: hoch, onPointerCancel: () => hoch() }} />
         <div className="spiel-spalte aufstellen-hilfe">
-          <ol className="aufstellen-schritte">
-            <li>Zieh ein Schiff an seinen Platz. Oder tippe es an und dann einen freien Punkt.</li>
-            <li>Tippst du ein gewähltes Schiff nochmal an, dreht es sich{stand.schraeg ? ", auch schräg" : ""}.</li>
-            <li>Schiffe dürfen sich nicht berühren, auch nicht an den Ecken.</li>
-          </ol>
           <div className="aufstellen-steuer" aria-label="Gewähltes Schiff bewegen">
             <button type="button" className="button" disabled={wahl === null} onClick={() => wahl !== null && schieben(wahl, 0, 1)} aria-label="nach oben">↑</button>
             <button type="button" className="button" disabled={wahl === null} onClick={() => wahl !== null && schieben(wahl, -1, 0)} aria-label="nach links">←</button>
@@ -185,12 +182,10 @@ function Aufstellen({ stand, onFertig }: { stand: SchiffeStand; onFertig: (schif
             <button type="button" className="button" disabled={wahl === null} onClick={() => wahl !== null && schieben(wahl, 1, 0)} aria-label="nach rechts">→</button>
             <button type="button" className="button" disabled={wahl === null} onClick={() => wahl !== null && schieben(wahl, 0, -1)} aria-label="nach unten">↓</button>
           </div>
-          <p className={"aufstellen-pruefung" + (fehler ? " fehler" : " ok")} aria-live="polite">{fehler ?? "Alles passt. Deine Flotte ist bereit."}</p>
           <div className="spiel-knoepfe">
             <button type="button" className="button" onClick={() => { setFlotte(zufallsFlotte(stand, Math.random)); setWahl(null); }}>Zufällig verteilen</button>
-            <button type="button" className="button primary" disabled={sendet || !!fehler} onClick={() => void fertig()}>So spielen</button>
+            <button type="button" className="button primary" disabled={sendet || !!fehler} onClick={() => void fertig()}>Flotte fertig</button>
           </div>
-          {meldung && <p className="spiel-meldung" role="alert">{meldung}</p>}
         </div>
       </div>
     </div>
@@ -272,7 +267,7 @@ function Meer({ g, titel, farbe, kopf, schiffe, schuesse, onTippen, markiert, sv
   const letzter = schuesse[schuesse.length - 1];
   const gesunken = new Set(schiffe.filter((s) => s.versenkt).flatMap((s) => s.pts.map((p) => p.join("|"))));
   return (
-    <figure className={`spiel-meer meer-${farbe}` + (onTippen ? " suchen" : "") + (zeiger ? " bearbeiten" : "")}>
+    <figure className={`spiel-meer meer-${farbe}` + (onTippen ? " suchen" : "") + (zeiger ? " bearbeiten" : "")} style={{ "--meer-min": `${(n + 2) * 46}px` } as CSSProperties}>
       <figcaption><span className="meer-titel">{titel}</span>{kopf}</figcaption>
       <svg ref={svgRef} viewBox={`0 0 ${groesse} ${groesse}`} role="img" aria-label={titel} {...zeiger}>
         <rect x={px(-g) - ZELLE / 2} y={py(g) - ZELLE / 2} width={(n + 1) * ZELLE} height={(n + 1) * ZELLE} rx={12} className="wasser" />
@@ -301,7 +296,7 @@ function Meer({ g, titel, farbe, kopf, schiffe, schuesse, onTippen, markiert, sv
         {letzter && <circle key={schuesse.length} cx={px(letzter.x)} cy={py(letzter.y)} r={14} className="zuletzt" />}
         {markiert && <circle cx={px(markiert[0])} cy={py(markiert[1])} r={13} className="markiert" />}
         {onTippen && punkte.map((p) => (
-          <rect key={p.join()} x={px(p[0]) - ZELLE / 2} y={py(p[1]) - ZELLE / 2} width={ZELLE} height={ZELLE} className="tippfeld" onClick={() => onTippen(p)} />
+          <rect key={p.join()} x={px(p[0]) - ZELLE / 2} y={py(p[1]) - ZELLE / 2} width={ZELLE} height={ZELLE} className="tippfeld" {...tippen(() => onTippen(p))} />
         ))}
       </svg>
     </figure>

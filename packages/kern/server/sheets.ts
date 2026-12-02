@@ -10,7 +10,7 @@ import { HttpError } from "./errors.ts";
 import { readyBlock, seriesBlockIds, withdrawnBlock, type BlockCatalog } from "@app/server/blocks.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { ACCESSIBLE_CLASSES_SQL, requireAssignAccess } from "@app/server/access.ts";
-import { parseReleaseSheetId, releaseSheetForStudent, releaseSheetsForStudent } from "@app/server/releases.ts";
+import { parseReleaseSheetId, releaseSheetsForClass, releaseSheetForStudent, releaseSheetsForStudent } from "@app/server/releases.ts";
 import { studentEntryProgress } from "@app/server/overview.ts";
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -533,6 +533,32 @@ export function studentPlanView(db: Db, catalog: BlockCatalog, builtinSheets: re
   if (parseReleaseSheetId(sheetId)) return releaseSheetForStudent(db, catalog, studentId, sheetId);
   const found = sheetSharedWithStudent(db, sheetId, studentId) ? findSheet(db, builtinSheets, sheetId) : undefined;
   return found ? withSeries(db, publicView(found.sheet, catalog, true), true, catalog) : undefined;
+}
+
+/**
+ * Übungspläne und Kapitel „Zum Üben“ EINER Klasse für die Kindersicht der Lehrkraft (class-preview.ts): wie GET /api/my-sheets,
+ * aber ohne Stand (kein entryProgress) und ohne Kind. Freigaben und Umrechnung sind dieselben (publicView, withSeries).
+ */
+export function classSheets(db: Db, catalog: BlockCatalog, builtinSheets: readonly PracticeSheet[], classId: string): ClassSheet[] {
+  const rows = all<{ sheet_id: string; class_id: string; class_name: string; created_at: string; teacher_name: string | null }>(
+    db,
+    `SELECT sc.sheet_id, sc.class_id, c.name AS class_name, sc.created_at, u.name AS teacher_name
+     FROM sheet_classes sc
+     JOIN classes c ON c.id = sc.class_id
+     LEFT JOIN users u ON u.id = sc.teacher_id
+     WHERE sc.class_id = ?
+     ORDER BY sc.created_at DESC, sc.sheet_id`,
+    classId,
+  );
+  const out: ClassSheet[] = [];
+  for (const row of rows) {
+    const found = findSheet(db, builtinSheets, row.sheet_id);
+    if (!found) continue; // z. B. eingebaute Seite, die es nicht mehr gibt
+    out.push({ sheet: withSeries(db, publicView(found.sheet, catalog, true), true, catalog), classId: row.class_id, className: row.class_name, sharedAt: row.created_at, ...(row.teacher_name ? { teacherName: row.teacher_name } : {}) });
+  }
+  out.push(...releaseSheetsForClass(db, catalog, classId));
+  out.sort((a, b) => b.sharedAt.localeCompare(a.sharedAt));
+  return out;
 }
 
 /**

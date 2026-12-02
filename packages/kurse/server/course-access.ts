@@ -9,7 +9,11 @@
 import type { Config } from "@app/server/config.ts";
 import { all, get, type Db, type UserRow } from "@app/server/db.ts";
 import { catalog } from "@app/server/course-catalog.app.ts";
-import type { CourseLevel, CourseProgressRow } from "./course-catalog.ts";
+import { ensureCourseLabsTable } from "./course-schema.ts";
+import { isAdmin } from "@app/server/sessions.ts";
+import { readPublished } from "@schule/kern/server/entwurf.ts";
+import { isDraftCourseLevel, type CourseDraftFlags } from "@schule/kern/src/shared/entwurf.ts";
+import type { CourseCatalog, CourseLevel, CourseProgressRow } from "./course-catalog.ts";
 
 export type CourseTask = (typeof COURSE_TASKS)[number];
 export type ReleaseScope = "course" | "chapter" | "task";
@@ -29,6 +33,32 @@ export const courseIdOf = (task: Pick<CourseLevel, "chapterId" | "universe">): s
 export const COURSE_TASKS = catalog.levels.filter((task) => !HIDDEN_COURSES.has(courseIdOf(task)));
 export const TASK_IDS: ReadonlySet<string> = new Set(COURSE_TASKS.map((task) => task.id));
 
+/** Kurse mit freiem Labor laut Katalog der App (leer, wenn der Katalog keine meldet, z. B. Merici Informatik). */
+export const labCourseIds = (): ReadonlySet<string> => (catalog as Partial<Pick<CourseCatalog, "labCourses">>).labCourses ?? new Set<string>();
+
+// ---------------------------------------------------------------------------
+// Entwürfe: Kurse und Kurskapitel, die der Katalog der App als Entwurf nennt (`entwurf`), sind bis zum Veröffentlichen
+// (Tabelle content_published, Arten „course“ und „courseChapter“) für Kinder und Lehrkräfte ohne Admin-Recht nicht da:
+// nicht sichtbar, nicht freigebbar, auch nicht bei „alles offen“. Admins sehen und testen sie (mit Abzeichen „Entwurf“).
+
+/** Entwurfsmarken aus dem Katalog der App (fehlt: keine Kurs-Entwürfe) */
+export const courseDraftFlags = (): CourseDraftFlags | undefined => (catalog as { entwurf?: CourseDraftFlags }).entwurf;
+
+/** Level, die gerade Entwurf sind (Kurs oder Kurskapitel noch nicht veröffentlicht) */
+export function draftTaskIds(db: Db): Set<string> {
+  const flags = courseDraftFlags();
+  if (!flags?.courses?.size && !flags?.chapters?.size) return new Set();
+  const published = readPublished(db);
+  return new Set(COURSE_TASKS.filter((task) => isDraftCourseLevel(flags, { courseId: courseIdOf(task), chapterId: task.chapterId }, published)).map((task) => task.id));
+}
+
+/** Darf das Konto Kurs-Entwürfe sehen und testen? Nur Admins (Lehrkraft mit Admin-Recht; im Demo-Modus die Demo-Lehrkraft). */
+export function seesCourseDrafts(config: object, user: Pick<UserRow, "id" | "role" | "origin"> & { account?: string | null }): boolean {
+  if (user.role !== "teacher") return false;
+  const options = config as { adminAccounts?: readonly string[]; demoMode?: boolean };
+  return isAdmin(user as UserRow, { adminAccounts: options.adminAccounts ?? [], demoMode: options.demoMode === true });
+}
+
 export interface CourseAccess {
   /** `all`: Lehrkraft/Demo (alles offen, ohne Pflichtfolge); `released`: Freigaben + Pflichtfolge. */
   mode: "all" | "released";
@@ -42,8 +72,12 @@ export interface CourseAccess {
   visibleChapterIds: string[];
   /** Kurse (Welten) mit mindestens einem freigegebenen Level. */
   visibleCourseIds: string[];
+  /** Kurse, in denen das freie Experimentieren (Labor) offen ist: Lehrkraft/Demo/Voreinstellung „offen“ alle Labor-Kurse, sonst die Freischaltung der Klasse (course_labs) für sichtbare Kurse. */
+  openLabCourseIds: string[];
   /** Für gesperrte Level: warum. */
   locked: Record<string, "not_released" | "sequence">;
+  /** Nur für Admins: Level, die noch Entwurf sind (sichtbar mit Abzeichen „Entwurf“; für alle anderen fehlen sie ganz). */
+  draftTaskIds?: string[];
 }
 
 export function coursesOpenByDefault(db: Db, config: Pick<Config, "coursesOpenByDefault">): boolean {
@@ -75,8 +109,23 @@ export function releasedTasks(db: Db, userId: string): CourseTask[] {
 
 /** Level, die ein Konto sehen darf (freigegeben, ohne Pflichtfolge): Lehrkraft und Demo alles, sonst Voreinstellung „offen“ oder die Freigaben der Klassen. */
 export function releasedTaskIdsFor(db: Db, config: Pick<Config, "coursesOpenByDefault" | "demoMode">, user: Pick<UserRow, "id" | "role" | "origin">): Set<string> {
-  if (user.role === "teacher" || config.demoMode || user.origin === "demo" || coursesOpenByDefault(db, config)) return new Set(COURSE_TASKS.map((task) => task.id));
-  return new Set(releasedTasks(db, user.id).map((task) => task.id));
+  const drafts = seesCourseDrafts(config, user) ? new Set<string>() : draftTaskIds(db);
+  const tasks = user.role === "teacher" || config.demoMode || user.origin === "demo" || coursesOpenByDefault(db, config) ? COURSE_TASKS : releasedTasks(db, user.id);
+  return new Set(tasks.filter((task) => !drafts.has(task.id)).map((task) => task.id));
+}
+
+/** Kurse mit freiem Labor, die dem Kind offen stehen: Freischaltung einer seiner Klassen (course_labs) und Kurs sichtbar. */
+export function labCoursesOf(db: Db, userId: string, visibleCourseIds: readonly string[]): string[] {
+  const lab = labCourseIds();
+  if (lab.size === 0) return [];
+  ensureCourseLabsTable(db);
+  const rows = all<{ course_id: string }>(
+    db,
+    `SELECT DISTINCT l.course_id FROM course_labs l JOIN memberships m ON m.class_id = l.class_id AND m.user_id = ? AND m.role = 'student'`,
+    userId,
+  );
+  const visible = new Set(visibleCourseIds);
+  return rows.map((row) => row.course_id).filter((id) => lab.has(id) && visible.has(id));
 }
 
 export function courseAccess(db: Db, config: Pick<Config, "coursesOpenByDefault" | "demoMode">, user: Pick<UserRow, "id" | "role" | "origin">): CourseAccess {
@@ -86,28 +135,35 @@ export function courseAccess(db: Db, config: Pick<Config, "coursesOpenByDefault"
     visibleChapterIds: [...new Set(released.map((task) => task.chapterId).filter((id): id is string => Boolean(id)))],
     visibleCourseIds: [...new Set(released.map(courseIdOf))],
   });
+  const allDrafts = draftTaskIds(db);
+  const seesDrafts = seesCourseDrafts(config, user);
+  // Entwürfe: für Admins mit Abzeichen, für alle anderen gar nicht da
+  const available = seesDrafts || allDrafts.size === 0 ? COURSE_TASKS : COURSE_TASKS.filter((task) => !allDrafts.has(task.id));
+  const draftInfo = seesDrafts && allDrafts.size > 0 ? { draftTaskIds: [...allDrafts] } : {};
   if (everything) {
-    return { mode: "all", openBy: everything, releasedTaskIds: ids(COURSE_TASKS), unlockedTaskIds: ids(COURSE_TASKS), ...summary(COURSE_TASKS), locked: {} };
+    return { mode: "all", openBy: everything, releasedTaskIds: ids(available), unlockedTaskIds: ids(available), ...summary(available), openLabCourseIds: [...labCourseIds()], locked: {}, ...draftInfo };
   }
   const openByDefault = coursesOpenByDefault(db, config);
-  const released = openByDefault ? [...COURSE_TASKS] : releasedTasks(db, user.id);
+  const released = (openByDefault ? [...COURSE_TASKS] : releasedTasks(db, user.id)).filter((task) => !allDrafts.has(task.id));
   const progress = progressRows(db, user.id);
   const context = { studentId: user.id };
   const releasedIds = new Set(ids(released));
   const locked: CourseAccess["locked"] = {};
   const unlocked: string[] = [];
-  for (const task of COURSE_TASKS) {
+  for (const task of available) {
     if (!releasedIds.has(task.id)) locked[task.id] = "not_released";
     // Die Pflichtfolge gilt nur unter den freigegebenen Leveln.
     else if (!catalog.unlocked || catalog.unlocked(task.id, progress, context, released)) unlocked.push(task.id);
     else locked[task.id] = "sequence";
   }
+  const visible = summary(released);
   return {
     mode: "released",
     ...(openByDefault ? { openBy: "default" as const } : {}),
     releasedTaskIds: ids(released),
     unlockedTaskIds: unlocked,
-    ...summary(released),
+    ...visible,
+    openLabCourseIds: openByDefault ? [...labCourseIds()] : labCoursesOf(db, user.id, visible.visibleCourseIds),
     locked,
   };
 }

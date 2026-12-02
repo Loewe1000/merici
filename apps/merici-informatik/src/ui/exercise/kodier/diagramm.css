@@ -1,0 +1,61 @@
+/* Diagramm (Säulen, Linie, Kreis) der Codierwerkstatt. Farben aus den Tokens; die Kreisstücke tragen ihren Namen direkt
+   daneben, die Farbe allein sagt also nie etwas. Schrift groß genug für iPad und Beamer. */
+.kd-dg {
+  --kd-dg-1: #2b6cb0;
+  --kd-dg-2: #c05621;
+  --kd-dg-3: #2f855a;
+  --kd-dg-4: #8e44ad;
+  --kd-dg-5: #b7791f;
+  --kd-dg-6: #4a5568;
+  margin: 0;
+  /* Die Zeichenfläche misst diese Breite (DiagrammAnzeige.tsx) und zeichnet 1:1: Schrift bleibt so groß wie Fließtext */
+  width: min(100%, 640px);
+  max-width: 100%;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kd-dg {
+    --kd-dg-1: #7fb4f5;
+    --kd-dg-2: #f0a070;
+    --kd-dg-3: #7fdca8;
+    --kd-dg-4: #d2a8ff;
+    --kd-dg-5: #e6c26a;
+    --kd-dg-6: #a8b4c8;
+  }
+}
+:root[data-theme="dark"] .kd-dg {
+  --kd-dg-1: #7fb4f5;
+  --kd-dg-2: #f0a070;
+  --kd-dg-3: #7fdca8;
+  --kd-dg-4: #d2a8ff;
+  --kd-dg-5: #e6c26a;
+  --kd-dg-6: #a8b4c8;
+}
+.kd-dg__bild {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm, 8px);
+}
+.kd-dg__gitter { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 4; }
+.kd-dg__basis { stroke: var(--ink); stroke-width: 2; }
+.kd-dg__zahl { fill: var(--muted); font-size: 15px; }
+.kd-dg__achse { fill: var(--muted); font-size: 15px; font-weight: 600; }
+.kd-dg__rubrik { fill: var(--ink); font-size: 16px; }
+.kd-dg__wert { fill: var(--ink); font-size: 16px; font-weight: 700; }
+.kd-dg__saeule { fill: var(--kd-dg-1); stroke: var(--ink); stroke-width: 1.5; }
+.kd-dg__linie { stroke: var(--kd-dg-1); stroke-width: 3.5; }
+.kd-dg__punkt { fill: var(--surface); stroke: var(--kd-dg-1); stroke-width: 3; }
+.kd-dg__stueck { stroke: var(--surface); stroke-width: 2; }
+.kd-dg__stueck[data-farbe="0"] { fill: var(--kd-dg-1); }
+.kd-dg__stueck[data-farbe="1"] { fill: var(--kd-dg-2); }
+.kd-dg__stueck[data-farbe="2"] { fill: var(--kd-dg-3); }
+.kd-dg__stueck[data-farbe="3"] { fill: var(--kd-dg-4); }
+.kd-dg__stueck[data-farbe="4"] { fill: var(--kd-dg-5); }
+.kd-dg__stueck[data-farbe="5"] { fill: var(--kd-dg-6); }
+.kd-dg__unter {
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}

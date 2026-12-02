@@ -1,0 +1,34 @@
+/* Dreiecks-Landnahme (Kl. 8, Kap. 2). Ich = grün (--accent), Gegner = Koralle (--accent-2). */
+.ln { display: flex; flex-direction: column; gap: 12px; }
+.ln-punkte { display: flex; flex-wrap: wrap; gap: 10px; }
+.ln-punkte div { flex: 1 1 130px; display: flex; flex-direction: column; padding: 8px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
+.ln-punkte div.ich { border-color: var(--accent); background: var(--accent-soft); }
+.ln-punkte div.andere { border-color: var(--accent-2); background: var(--accent-2-soft); border-style: dashed; }
+.ln-punkte span { color: var(--muted); font-size: .92rem; }
+.ln-punkte strong { font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ln-gitter { width: 100%; max-width: min(640px, 70vh); }
+.ln-gitter svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
+.ln-gitter .linie { stroke: var(--line); stroke-width: 1; }
+.ln-gitter .achse { font-size: 14px; fill: var(--muted); text-anchor: middle; }
+.ln-gitter .leer { fill: var(--line-strong); }
+.ln-gitter .gewaehlt { fill: var(--accent); stroke: var(--accent-strong); stroke-width: 2; }
+.ln-gitter .treffer { fill: transparent; }
+.ln-gitter .stelle.frei { cursor: pointer; }
+.ln-gitter .stelle:focus-visible .treffer { stroke: var(--focus); stroke-width: 3; }
+.ln-gitter .land { stroke-width: 2.5; stroke-linejoin: round; }
+.ln-gitter .land.ich { fill: color-mix(in srgb, var(--accent) 30%, transparent); stroke: var(--accent-strong); }
+.ln-gitter .land.andere { fill: color-mix(in srgb, var(--accent-2) 30%, transparent); stroke: var(--accent-2-strong); }
+.ln-gitter .vorschau { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-width: 3; stroke-dasharray: 8 6; stroke-linejoin: round; pointer-events: none; }
+.ln-gitter .vorschau.falsch { stroke: var(--bad); fill: color-mix(in srgb, var(--bad) 10%, transparent); }
+.ln-gitter .flaeche { font-size: 17px; font-weight: 700; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; pointer-events: none; }
+.ln-eingabe { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.ln-eingabe input { width: 12em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.ln-letzter { padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); display: grid; gap: 2px; }
+.ln-letzter p { margin: 0; line-height: 1.45; }
+.ln-letzter .gross { font-size: 1.1rem; font-weight: 700; }
+.ln-vorschau .linie { stroke: var(--line-strong); stroke-width: 1; }
+.ln-vorschau .land { stroke-width: 2.5; stroke-linejoin: round; }
+.ln-vorschau .land.ich { fill: color-mix(in srgb, var(--accent) 30%, transparent); stroke: var(--accent-strong); }
+.ln-vorschau .land.andere { fill: color-mix(in srgb, var(--accent-2) 30%, transparent); stroke: var(--accent-2-strong); }
+.ln-vorschau text { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+.ln-gitter .land.andere { stroke-dasharray: 8 5; }

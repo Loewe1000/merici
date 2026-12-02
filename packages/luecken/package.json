@@ -4,7 +4,7 @@
   "license": "MIT",
   "version": "0.1.0",
   "type": "module",
-  "description": "Lückenaufgaben (Merici-Mathe, Angelektron) als Aufgabenart „luecken“ des gemeinsamen Kerns: Adapter zwischen Aufgabenmodell der Apps und Kern-Modell, Lesen alter und neuer Protokolle",
+  "description": "Lückenaufgaben (Merici Mathe, Merici Physik) als Aufgabenart „luecken“ des gemeinsamen Kerns: Adapter zwischen Aufgabenmodell der Apps und Kern-Modell, Lesen alter und neuer Protokolle",
   "scripts": {
     "test": "tsx --test server/tests/*.test.ts"
   },

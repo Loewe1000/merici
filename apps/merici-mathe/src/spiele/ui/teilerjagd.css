@@ -1,0 +1,28 @@
+/* Teilerjagd: Zahlentafel mit Besitzern. Ich = Grün (--accent), Gegner = Koralle (--accent-2) mit gestricheltem Rand. */
+.tj { display: flex; flex-direction: column; gap: 14px; }
+.tj-punkte { display: flex; flex-wrap: wrap; gap: 10px; }
+.tj-punkte div { flex: 1 1 140px; display: flex; flex-direction: column; padding: 8px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
+.tj-punkte div.ich { border-color: var(--accent); background: var(--accent-soft); }
+.tj-punkte div.andere { border-color: var(--accent-2); background: var(--accent-2-soft); border-style: dashed; }
+.tj-punkte span { color: var(--muted); font-size: .92rem; }
+.tj-punkte strong { font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tj-tafel { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+.tj-tafel button { width: 100%; min-height: 56px; border-radius: 14px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
+.tj-tafel button.gewaehlt { background: var(--accent); border-color: var(--accent-strong); color: var(--on-accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tj-tafel button.ich { background: var(--accent-soft); border-color: var(--accent); color: var(--muted); }
+.tj-tafel button.andere { background: var(--accent-2-soft); border-color: var(--accent-2); border-style: dashed; color: var(--muted); }
+.tj-tafel button.weg { cursor: default; }
+.tj-tafel button.frisch { color: var(--ink); font-weight: 800; }
+.tj-tafel button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tj-nehmen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.tj-nehmen button { min-height: 52px; min-width: 160px; font-size: 1.1rem; }
+.tj-verlauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
+.tj-verlauf li { padding: 6px 10px; border-left: 4px solid var(--line-strong); background: var(--surface); border-radius: 4px 10px 10px 4px; }
+.tj-verlauf li.ich { border-left-color: var(--accent); }
+.tj-verlauf li.andere { border-left-color: var(--accent-2); }
+.tj-verlauf b { font-weight: 700; }
+.tj-verlauf span { display: block; color: var(--muted); }
+.tj-vorschau .kachel { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.tj-vorschau .kachel.ich { fill: var(--accent-soft); stroke: var(--accent); }
+.tj-vorschau .kachel.andere { fill: var(--accent-2-soft); stroke: var(--accent-2); stroke-dasharray: 4 3; }
+.tj-vorschau text { fill: var(--ink); font-size: 15px; font-weight: 600; text-anchor: middle; }

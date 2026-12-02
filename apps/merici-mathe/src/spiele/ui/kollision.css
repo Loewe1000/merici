@@ -1,0 +1,27 @@
+/* Kollisionskurs (Kollisionskurs.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.kk { display: flex; flex-direction: column; gap: 12px; }
+.kk-formeln { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px; border-radius: 12px; background: var(--surface-2); overflow-x: auto; font-size: 1.1rem; }
+.kk-ansichten { display: flex; flex-wrap: wrap; gap: 12px; }
+.kk-fig { margin: 0; flex: 1 1 280px; min-width: 0; max-width: 420px; }
+.kk-fig figcaption { font-size: 0.95rem; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+.kk-svg { width: 100%; height: auto; display: block; }
+.kk-feld { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.kk-gitter { stroke: var(--line); stroke-width: 1; }
+.kk-tick { fill: var(--muted); font-size: 12px; }
+.kk-weg { fill: none; stroke-width: 4; stroke-linecap: round; }
+.kk-weg.lang { stroke-width: 1.5; stroke-dasharray: 5 5; opacity: 0.7; }
+.kk-weg.k1, .kk-start.k1, .kk-drohne.k1 { stroke: var(--accent-2); }
+.kk-weg.k2, .kk-start.k2, .kk-drohne.k2 { stroke: var(--chart); }
+.kk-start { fill: var(--surface); stroke-width: 3; }
+.kk-drohne { stroke-width: 3; }
+.kk-drohne.k1 { fill: var(--accent-2-soft); }
+.kk-drohne.k2 { fill: var(--surface-2); }
+.kk-nr { font-size: 12px; font-weight: 800; fill: var(--ink); pointer-events: none; }
+.kk-stern { fill: var(--star); stroke: var(--ink); stroke-width: 1.5; }
+.kk-steuer { display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
+.kk-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.kk-name { font-size: 1.4rem; font-weight: 700; font-style: italic; }
+.kk-knopf { min-width: 52px; min-height: 52px; padding: 0; justify-content: center; }
+.kk-wert { min-width: 3em; text-align: center; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; padding: 6px 10px; border-radius: 12px; background: var(--accent-soft); }
+.kk-zeit { display: flex; align-items: center; gap: 12px; font-size: 1.05rem; }
+.kk-zeit input[type="range"] { flex: 1; min-height: 44px; accent-color: var(--accent); }

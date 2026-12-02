@@ -1,4 +1,4 @@
-// Anbindung der Lücken-Übungen der App (Merici, Angelektron) an das Kern-Modell. Liegt im Paket, weil die Datei in beiden
+// Anbindung der Lücken-Übungen der App (Merici Mathe, Merici Physik) an das Kern-Modell. Liegt im Paket, weil die Datei in beiden
 // Apps gleich ist; die App-eigenen Teile kommen über die Weiche `@app/…` (Ordner der jeweiligen App).
 //
 //   getExerciseDef(id)  – Kern-Übung zur ID, aus derselben Live-Quelle wie getBlockDef (Werkstatt-Übungen ersetzen eingebaute)

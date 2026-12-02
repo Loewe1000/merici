@@ -4,8 +4,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { coverageShort, KID_STATUS_LABEL, STATUS_LABEL, type LsClassTasks, type LsCoverage, type LsStatus, type Trio } from "@app/src/shared/lernstand";
-import { StatusIcon, StatusMark } from "@app/src/ui/lernstand/Status";
-import "@app/src/ui/lernstand/lernstand.css";
+import { KidBar, StatusIcon, StatusMark } from "./Status";
+import "./lernstand.css";
+import "./leicht.css";
 import { profil } from "../../shared/profil";
 
 export type Tone = "low" | "mid" | "high" | "none";
@@ -174,19 +175,22 @@ export function StatusTag({ status, kid = false, short = false, partial = false 
 const COVERAGE_ORDER: LsStatus[] = ["sicher", "weg", "hilfe", "offen"];
 
 /** Klartext (aria-label): „18 von 30 Übungen geübt: 12 sicher, 5 auf dem Weg, 1 noch schwierig, 12 noch nicht geübt“ */
-export function coverageWords(c: LsCoverage, kid = false): string {
+export function coverageWords(c: LsCoverage, kid = false, leichtWords = ""): string {
   const names = kid ? KID_STATUS_LABEL : STATUS_LABEL;
-  const parts = COVERAGE_ORDER.filter((st) => c[st] > 0).map((st) => `${c[st]} ${names[st]}`);
+  // Zusatz „davon …“ (leichtWords, vom Aufrufer gebaut) steht in Klammern direkt hinter „auf dem Weg“, nie als eigene Gruppe
+  const parts = COVERAGE_ORDER.filter((st) => c[st] > 0).map((st) => `${c[st]} ${names[st]}${st === "weg" && leichtWords ? ` (${leichtWords})` : ""}`);
   return `${c.practiced} von ${c.total} ${c.total === 1 ? "Übung" : "Übungen"} geübt${parts.length ? ": " + parts.join(", ") : ""}`;
 }
 
 /** Balken ohne Knopf; Länge = Anteil der verteilten Übungen (voll = alle): sicher · auf dem Weg · noch schwierig, der Rest grau = noch nicht geübt */
-export function CoverageBar({ coverage, size = "md" }: { coverage: LsCoverage; size?: "sm" | "md" | "lg" }) {
+export function CoverageBar({ coverage, size = "md", leicht = 0 }: { coverage: LsCoverage; size?: "sm" | "md" | "lg"; /** davon „auf dem Weg“ mit „auf leicht geschafft“: gleiche Farbe, dunkles unteres Drittel (Teilmenge von weg) */ leicht?: number }) {
   const total = Math.max(1, coverage.total);
   return (
     <span className={"ls-cov " + size} aria-hidden="true">
       {COVERAGE_ORDER.filter((st) => st !== "offen" && coverage[st] > 0).map((st) => (
-        <b key={st} className={STATUS_TONE[st]} style={{ flexGrow: coverage[st], flexBasis: 0, minWidth: 3 }} />
+        <b key={st} className={STATUS_TONE[st] + (st === "weg" && leicht > 0 ? " has-leicht" : "")} style={{ flexGrow: coverage[st], flexBasis: 0, minWidth: 3 }}>
+          {st === "weg" && leicht > 0 && <i className="ls-cov-leicht" style={{ width: `${Math.min(100, (leicht / Math.max(1, coverage.weg)) * 100)}%` }} />}
+        </b>
       ))}
       {coverage.offen > 0 && <b className="none" style={{ flexGrow: coverage.offen, flexBasis: 0 }} />}
       {coverage.practiced === 0 && coverage.offen === 0 && total > 0 && <b className="none" style={{ flexGrow: 1 }} />}
@@ -195,33 +199,22 @@ export function CoverageBar({ coverage, size = "md" }: { coverage: LsCoverage; s
 }
 
 /**
- * Tooltip eines Kapitel-Balkens, in zwei klar getrennten Teilen: „Übungen“ (wie viele geübt, je Stand mit Symbol) und –
- * nur für Lehrkräfte – „Menge“ (Aufgaben im Zeitraum, daneben die Klasse in Worten). Keine Prozentzahlen je Stufe: die
- * rechnen nach einer anderen Regel als „sicher“ und haben verwirrt.
+ * Tooltip eines Kapitel-Balkens: Titel, eine Zeile Stand (geübt, sicher), eine Zeile Menge im Zeitraum (nur Lehrkraft)
+ * bzw. der Hinweis zu „sicher im Geübten“. Keine Prozentzahlen je Stufe, die haben verwirrt.
  */
-export function coverageTip(c: LsCoverage, _trio: Trio | null, title: string, kid: boolean, partial: boolean, tasks?: number, cls?: LsClassTasks): TipContent {
+export function coverageTip(c: LsCoverage, _trio: Trio | null, title: string, kid: boolean, partial: boolean, tasks?: number, cls?: LsClassTasks, leichtWords = ""): TipContent {
   const names = kid ? KID_STATUS_LABEL : STATUS_LABEL;
   const showTasks = !kid && tasks !== undefined;
   return {
     title,
     compact: true,
-    extra: (
-      <span className="ls-tip-parts">
-        <span className="ls-tip-h">Übungen</span>
-        <span className="ls-tip-row">{c.practiced} von {c.total} {kid ? "" : "verteilten "}geübt</span>
-        {COVERAGE_ORDER.filter((st) => c[st] > 0).map((st) => (
-          <span key={st} className="ls-tip-row"><StatusIcon status={st} size={14} /><b className="ls-tip-n">{c[st]}</b> {names[st]}</span>
-        ))}
-        {showTasks && (
-          <>
-            <span className="ls-tip-h">Menge im Zeitraum</span>
-            <span className="ls-tip-row"><b className="ls-tip-n">{tasks}</b> {tasks === 1 ? "Aufgabe" : "Aufgaben"} bearbeitet</span>
-            {cls && cls.max > 0 && <span className="ls-tip-row ls-tip-muted">Klassenmitte {cls.median} · höchstens {cls.max}</span>}
-          </>
-        )}
-      </span>
-    ),
-    note: partial ? "Sicher im Geübten: für „sicher“ muss mindestens die Hälfte der verteilten Übungen geübt sein." : undefined,
+    rows: [
+      { text: `${c.practiced} von ${c.total} ${kid ? "" : "verteilten "}${c.total === 1 ? "Übung" : "Übungen"} geübt, ${c.sicher} ${names.sicher}.` },
+      ...(leichtWords ? [{ text: `${c.weg} ${names.weg}, ${leichtWords}.` }] : []),
+      ...(partial
+        ? [{ text: "Bis mindestens die Hälfte der verteilten Übungen geübt ist, bleibt der Stand „auf dem Weg“." }]
+        : showTasks ? [{ text: `${tasks} ${tasks === 1 ? "Aufgabe" : "Aufgaben"} im Zeitraum${cls && cls.max > 0 ? `, Klassenmitte ${String(cls.median).replace(".", ",")}` : ""}.` }] : []),
+    ],
   };
 }
 
@@ -230,7 +223,7 @@ export function coverageTip(c: LsCoverage, _trio: Trio | null, title: string, ki
  * (grau = noch nicht geübt). Lehrkraft (tasks gegeben): daneben „10/12 Übungen · 48 Aufgaben“ als Zahl (showText aus = nur
  * Balken, die Zahlen stehen im Tooltip). Kinder ohne Klassenvergleich.
  */
-export function CoverageButton({ coverage, trio, title, kid = false, partial = false, size = "md", tabIndex, showText = true, tasks, classTasks }: {
+export function CoverageButton({ coverage, trio, title, kid = false, partial = false, size = "md", tabIndex, showText = true, hideCount = false, tasks, classTasks, unit = false, leicht = 0, leichtWords = "" }: {
   coverage: LsCoverage;
   trio?: Trio | null;
   title: string;
@@ -239,18 +232,25 @@ export function CoverageButton({ coverage, trio, title, kid = false, partial = f
   size?: "sm" | "md" | "lg";
   tabIndex?: number;
   showText?: boolean;
+  /** Lehrkraft: Zahl der Aufgaben nicht neben dem Balken zeigen (steht schon an anderer Stelle; Tooltip und Vorlesetext behalten sie) */
+  hideCount?: boolean;
   /** Lehrkraft: bearbeitete Aufgaben */
   tasks?: number;
   classTasks?: LsClassTasks;
+  /** Lehrkraft: „5 von 12 Übungen sicher“ statt „5 von 12 sicher“ (Schülerseite: das Wovon steht sichtbar da) */
+  unit?: boolean;
+  /** davon „auf dem Weg“ auf leicht geschafft (Teilmenge von weg, nur Anzeige) und der fertige Text dazu („davon 2 auf leicht geschafft“) */
+  leicht?: number;
+  leichtWords?: string;
 }) {
   const amount = !kid && tasks !== undefined;
-  const label = `${title}: ${coverageWords(coverage, kid)}${amount ? `, ${tasks} Aufgaben${classTasks && classTasks.max > 0 ? `, Klasse Median ${classTasks.median}, höchstens ${classTasks.max}` : ""}` : ""}${partial ? ", sicher im Geübten" : ""}`;
+  const label = `${title}: ${coverageWords(coverage, kid, leichtWords)}${amount ? `, ${tasks} Aufgaben${classTasks && classTasks.max > 0 ? `, Klassenmitte ${String(classTasks.median).replace(".", ",")}, höchstens ${classTasks.max}` : ""}` : ""}${partial ? ", sicher im Geübten" : ""}`;
   return (
-    <TipButton tip={coverageTip(coverage, trio ?? null, title, kid, partial, tasks, classTasks)} label={label} className="ls-cov-btn" tabIndex={tabIndex}>
-      <CoverageBar coverage={coverage} size={size} />
+    <TipButton tip={coverageTip(coverage, trio ?? null, title, kid, partial, tasks, classTasks, leichtWords)} label={label} className="ls-cov-btn" tabIndex={tabIndex}>
+      <CoverageBar coverage={coverage} size={size} leicht={leicht} />
       {showText && (coverage.practiced
         ? (amount
-          ? <span className="ls-cov-text two"><b>{coverage.sicher} von {coverage.total} sicher</b><small>{tasks} Aufgaben</small></span>
+          ? <span className={"ls-cov-text" + (hideCount ? "" : " two")}><b>{coverage.sicher} von {coverage.total}{unit ? ` ${coverage.total === 1 ? "Übung" : "Übungen"}` : ""} sicher</b>{!hideCount && <small>{tasks} Aufgaben</small>}</span>
           : <span className="ls-cov-text">{coverageShort(coverage)}</span>)
         : <span className="ls-cov-text">noch nichts geübt</span>)}
     </TipButton>
@@ -264,5 +264,30 @@ export function CoverageKey({ kid = false }: { kid?: boolean }) {
     <span className="ls-legend">
       {COVERAGE_ORDER.map((st) => <span key={st}><i className={"ls-sw " + STATUS_TONE[st]} aria-hidden="true" />{names[st]}</span>)}
     </span>
+  );
+}
+
+/**
+ * Kennzahl „5 von 12“ (Übungen sicher) mit dem Balken der Klassenkarte (KidBar, hier gezählt in Übungen): Zahl groß, das Wort „Übung(en) sicher“
+ * steht nur im Vorlesetext. Darunter in der grauen Fußzone der Balken über die ganze Breite und je Stand Zeichen mit Zahl, die Wörter
+ * (sicher, auf dem Weg …) stehen im Tooltip und Vorlesetext. `aside`: kleine Zusatzangabe neben der Zahl („dazu 3 selbst gewählt“).
+ */
+export function CoverageFigure({ coverage, title, aside }: { coverage: LsCoverage; title: string; aside?: ReactNode }) {
+  const unit = coverage.total === 1 ? "Übung" : "Übungen";
+  const complete = coverage.total > 0 && coverage.sicher === coverage.total;
+  return (
+    <>
+      <span className="lt-num">
+        <span className="ls-tile-big">
+          <span className={"lt-check" + (complete ? " done" : "")} aria-hidden="true"><StatusIcon status="sicher" size={22} /></span>
+          <span aria-hidden="true">{coverage.sicher} von {coverage.total}</span>
+          <span className="visually-hidden">{title}: {coverage.sicher} von {coverage.total} {unit} sicher</span>
+        </span>
+        {aside}
+      </span>
+      <span className="lt-foot">
+        <KidBar kids={coverage} size="lg" labelled sure={false} what={`${title}, ${coverage.total} ${unit}`} />
+      </span>
+    </>
   );
 }

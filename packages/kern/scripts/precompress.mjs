@@ -10,6 +10,8 @@ import zlib from "node:zlib";
 const root = path.resolve(process.argv[2] ?? "dist");
 const TEXT = new Set([".html", ".js", ".mjs", ".css", ".svg", ".json", ".webmanifest", ".txt", ".xml", ".wasm"]);
 const MIN = 1024;
+// Brotli-Stufe 10 statt 11: beim 20-MB-Bundle von Mathe halb so lange (9 s statt 20 s lokal), nur 2 % größer (4,50 statt 4,42 MB)
+const QUALITY = 10;
 
 function* walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -30,7 +32,7 @@ for (const file of walk(root)) {
   if (!TEXT.has(ext)) continue;
   const data = fs.readFileSync(file);
   if (data.length < MIN) continue;
-  const brotli = zlib.brotliCompressSync(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: data.length } });
+  const brotli = zlib.brotliCompressSync(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: QUALITY, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: data.length } });
   const gzip = zlib.gzipSync(data, { level: 9 });
   // veraltete Fassungen einer früheren Kompression entfernen
   for (const suffix of [".br", ".gz"]) fs.rmSync(file + suffix, { force: true });

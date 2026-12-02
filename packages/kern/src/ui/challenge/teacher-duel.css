@@ -20,19 +20,99 @@
 .td-tag { padding: 2px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .8rem; font-weight: 650; white-space: nowrap; }
 .td-tag.own { background: var(--good-soft); color: var(--good-strong); border-color: transparent; }
 
-.td-bar-row { grid-template-columns: minmax(140px, 14rem) 1fr 7rem; }
+.td-bar-row { grid-template-columns: 2.2rem minmax(140px, 14rem) 1fr minmax(7rem, auto); }
 .td-bar-row .tch-bar-who { flex-direction: column; align-items: flex-start; gap: 0; }
 .td-teacher { font-size: .85rem; }
 .td-wait-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .td-wait { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-height: 48px; }
 .td-wait .td-tag { margin-left: auto; }
+.td-wait .td-tag + .td-class-button { margin-left: 0; }
+.td-gone { opacity: .6; }
+.td-gone strong { text-decoration: line-through; }
+.td-class-button { min-height: 44px; padding: 6px 14px; }
 .td-curve { width: 100%; max-width: 760px; height: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.td-axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.td-axis { fill: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .td-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 650; }
 .td-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
 @media (max-width: 720px) {
-  .td-bar-row { grid-template-columns: 1fr auto; }
+  .td-bar-row { grid-template-columns: auto 1fr auto; }
   .td-bar-row .tch-bar-track { grid-column: 1 / -1; grid-row: 2; }
 }
 .tch-section { display: flex; flex-direction: column; gap: 10px; }
 .tch-count-note { align-self: center; margin-left: 4px; }
+
+/* Verlauf mit Seitenkarte (heute dazu, Zählregeln): nebeneinander, sobald Platz ist; die Kurve füllt ihre Spalte */
+.td-history { display: grid; gap: 18px 28px; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
+@media (min-width: 1000px) { .td-history { grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); align-items: start; } }
+.td-history-chart { min-width: 0; }
+.td-history .td-curve { max-width: none; }
+.td-side { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+
+/* Anzeigetafel über den Balken: führende Klasse groß, Zeitangabe rechts */
+.td-board { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 0 0 16px; padding: 14px 18px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); }
+.td-board-text { display: flex; flex-direction: column; gap: 2px; margin: 0; min-width: 0; }
+.td-board-big { display: inline-flex; align-items: center; gap: 10px; font-size: 1.8rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.td-board-big svg { color: var(--accent-strong); flex: none; }
+.td-board-sub { font-size: 1.1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (min-width: 1400px) { .td-board-big { font-size: 2.4rem; } .td-board-sub { font-size: 1.35rem; } }
+
+/* Balkenzeile: Rangziffer, Abstand, Zuwachs heute */
+.td-rank { font-size: 1.5rem; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.td-bar-row.won .td-rank { color: var(--ink); }
+.td-points { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.td-behind { white-space: nowrap; font-size: .5em; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.td-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.td-gain-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.td-gain-chip.hot { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+@media (min-width: 1400px) { .td-rank { font-size: 2rem; } .td-gain-chip { font-size: 1rem; } }
+
+/* Seitenkarte: stärkste Klasse heute hervorgehoben, Rest ruhig */
+.td-side-list li { padding: 6px 10px; border-radius: 10px; }
+.td-side-list li.hot { background: var(--accent-soft); color: var(--accent-strong); }
+.td-side-list li.hot .td-side-value { color: var(--accent-strong); }
+.td-side-list li:not(.hot) .td-side-value { font-weight: 700; }
+
+/* „So wird gezählt“: eigene Karte mit Überschrift, je Regel eine Zeile mit Icon links */
+.td-side-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.td-rules-title { margin-top: 14px; }
+.td-rules { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.td-rules-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: .92rem; line-height: 1.35; }
+.td-rules-list li { display: grid; grid-template-columns: 22px 1fr; align-items: start; gap: 10px; }
+.td-rule-icon { display: flex; align-items: center; justify-content: center; height: 1.25em; color: var(--accent-strong); }
+
+/* Verlauf: Endwert am letzten Punkt */
+.td-end-label { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.td-side-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.td-side-list li { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; }
+.td-side-name { font-weight: 700; }
+.td-side-value { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; }
+.td-side-unit { margin: 0 0 8px; font-size: .85rem; }
+
+/* Platzhalter beim Laden: so hoch wie eine Gegnergruppe mit einer Klasse (kleinste Liste), damit der Dialog nicht springt */
+.td-wait.td-wait-loading { display: block; margin-top: 10px; min-height: 73px; }
+
+/* Verlauf als Karte (Kurve + Legende); linke Karte und die beiden rechten Karten enden genau gleich hoch */
+@media (min-width: 1000px) { .td-history { align-items: stretch; } }
+.td-history-chart { display: flex; flex-direction: column; gap: 8px; }
+.td-history-chart > .group-title, .td-side-col > .group-title { margin: 0; }
+.td-side-col > .td-rules-title { margin-top: 14px; }
+.td-chart-card { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.td-chart-card .td-curve { border: 0; border-radius: 0; background: none; }
+.td-chart-card .td-legend { margin: auto 0 0; }
+.td-side-col > .td-rules { flex: 1; }
+
+/* „x üben gerade“: gesamt neben der Restzeit, je Klasse unter dem Namen */
+.td-board-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.td-practicing { margin-top: 4px; font-size: .9rem; }
+@media (max-width: 639px) { .td-board-side { align-items: flex-start; } }
+@media (min-width: 1400px) { .td-practicing { font-size: 1rem; } }
+
+/* Tageswertung: heute groß, Tagessiege klein daneben */
+.td-today { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.td-crown { flex: none; color: #c9a30a; }
+.td-wins { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 1rem; font-weight: 800; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.td-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; font-size: .9rem; }
+.td-key svg { flex: none; }
+.td-days-head { display: flex; align-items: center; gap: 8px; }
+.td-days-head .group-title { margin: 0; }
+@media (min-width: 1400px) { .td-wins { font-size: 1.15rem; min-height: 34px; } .td-key { font-size: 1rem; } }

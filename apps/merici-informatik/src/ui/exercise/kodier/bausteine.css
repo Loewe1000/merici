@@ -1,0 +1,575 @@
+/* Bausteine der Codierwerkstatt für alle Informatik-Themen: Info-Kasten (Erarbeitung), Programmtext, Struktogramm,
+   Tabelle, Graph, Reihenfolge, Tabelle ausfüllen, Mehrfachauswahl. Farben kommen aus den Tokens (theme.css), die
+   Einfärbung des Programmtexts aus eigenen Variablen (hell und dunkel). Zustände zeigen sich nie allein durch Farbe:
+   Rahmen, Zeichen oder Text stehen immer dabei. Schrift und Tippflächen sind für iPad und Beamer großzügig. */
+.kd-comp {
+  --kd-code-kw: #7a2e9e;
+  --kd-code-str: #17603b;
+  --kd-code-num: #a84c1b;
+  --kd-code-komm: #55657f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kd-comp {
+    --kd-code-kw: #d2a8ff;
+    --kd-code-str: #7fe0b0;
+    --kd-code-num: #f0997b;
+    --kd-code-komm: #a3b0c6;
+  }
+}
+:root[data-theme="dark"] .kd-comp {
+  --kd-code-kw: #d2a8ff;
+  --kd-code-str: #7fe0b0;
+  --kd-code-num: #f0997b;
+  --kd-code-komm: #a3b0c6;
+}
+
+/* ---------- Info-Kasten (Erarbeitung) ---------- */
+.kd-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--accent);
+  border-left-width: 6px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.kd-info p {
+  margin: 0;
+  line-height: var(--lh);
+}
+.kd-info__titel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+.kd-info__anzeige {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+  overflow-x: auto;
+}
+
+/* ---------- Programmtext ---------- */
+.kd-code {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0;
+  padding: 8px 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  text-align: left;
+  counter-reset: kd-zeile var(--kd-vor, 0);
+}
+.kd-code__pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+}
+.kd-code__zeile {
+  display: block;
+  min-height: 1.6em;
+  padding-right: 16px;
+  border-left: 4px solid transparent;
+}
+.kd-code--nummern .kd-code__zeile {
+  padding-left: 0;
+}
+.kd-code--nummern .kd-code__zeile::before {
+  counter-increment: kd-zeile;
+  content: counter(kd-zeile);
+  display: inline-block;
+  box-sizing: border-box;
+  width: 3em;
+  padding-right: 1em;
+  text-align: right;
+  color: var(--muted);
+}
+.kd-code:not(.kd-code--nummern) .kd-code__zeile {
+  padding-left: 12px;
+}
+.kd-code--einzeilig {
+  padding: 4px 0;
+  font-size: 1rem;
+}
+.kd-code__zeile[data-markiert="ja"] {
+  border-left-color: var(--hint);
+  background: var(--hint-soft);
+  font-weight: 700;
+}
+.kd-code__kw { color: var(--kd-code-kw); font-weight: 700; }
+.kd-code__str { color: var(--kd-code-str); }
+.kd-code__num { color: var(--kd-code-num); }
+.kd-code__komm { color: var(--kd-code-komm); font-style: italic; }
+
+/* ---------- Tabelle (Anzeige und Eingabe) ---------- */
+.kd-tab-rahmen {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.kd-tab {
+  border-collapse: collapse;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+.kd-tab caption {
+  caption-side: bottom;
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.kd-tab th,
+.kd-tab td {
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  text-align: left;
+  vertical-align: middle;
+}
+.kd-tab th {
+  background: var(--surface-2);
+  font-weight: 650;
+}
+.kd-tab td[data-hervor="ja"] {
+  background: var(--hint-soft);
+  box-shadow: inset 0 0 0 3px var(--hint);
+  font-weight: 700;
+}
+.kd-tab__eingabe {
+  box-sizing: border-box;
+  width: 7.5rem;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 2px solid var(--muted);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  text-align: center;
+}
+.kd-tab td[data-eingabe="ja"] {
+  position: relative;
+  padding: 6px;
+  background: var(--surface-2);
+}
+.kd-tab td[data-stand="falsch"] { background: var(--bad-soft); }
+.kd-tab td[data-stand="falsch"] .kd-tab__eingabe { border-color: var(--bad); }
+.kd-tab td[data-stand="richtig"] { background: var(--good-soft); }
+.kd-tab td[data-stand="richtig"] .kd-tab__eingabe { border-color: var(--good); }
+.kd-tab__zeichen {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.kd-tab td[data-stand="falsch"] .kd-tab__zeichen { color: var(--bad); }
+.kd-tab td[data-stand="richtig"] .kd-tab__zeichen { color: var(--good); }
+
+/* ---------- Struktogramm (Nassi-Shneiderman) ---------- */
+.kd-nsd-rahmen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  max-width: 100%;
+}
+.kd-nsd {
+  box-sizing: border-box;
+  width: min(100%, 540px);
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.05rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.kd-nsd-rahmen figcaption {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.kd-nsd__anw {
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+}
+.kd-nsd__aufruf {
+  background:
+    linear-gradient(var(--ink), var(--ink)) 7px 0 / 2px 100% no-repeat,
+    linear-gradient(var(--ink), var(--ink)) calc(100% - 7px) 0 / 2px 100% no-repeat;
+  font-weight: 600;
+}
+.kd-nsd__folge > * + * {
+  border-top: 2px solid var(--ink);
+}
+.kd-nsd__leer {
+  min-height: 38px;
+}
+.kd-nsd__wennkopf {
+  position: relative;
+  min-height: 68px;
+  padding: 8px 12px 26px;
+}
+.kd-nsd__dreieck {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kd-nsd__dreieck polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.kd-nsd__bedingung {
+  position: relative;
+  display: block;
+  max-width: 62%;
+  margin: 0 auto;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.kd-nsd__ja,
+.kd-nsd__nein {
+  position: absolute;
+  bottom: 4px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.kd-nsd__ja { left: 10px; }
+.kd-nsd__nein { right: 10px; }
+.kd-nsd__zweige {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-top: 2px solid var(--ink);
+}
+.kd-nsd__zweig + .kd-nsd__zweig {
+  border-left: 2px solid var(--ink);
+}
+.kd-nsd__schleife {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+}
+.kd-nsd__schleifenkopf {
+  grid-column: 1 / -1;
+  padding: 9px 12px;
+  font-weight: 650;
+  text-align: left;
+  border-bottom: 2px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+.kd-nsd__balken {
+  grid-column: 1;
+  border-right: 2px solid var(--ink);
+}
+.kd-nsd__rumpf {
+  grid-column: 2;
+  min-width: 0;
+}
+.kd-nsd__schleife[data-pruefung="hinten"] .kd-nsd__schleifenkopf {
+  grid-row: 2;
+  border-bottom: none;
+  border-top: 2px solid var(--ink);
+}
+.kd-nsd__schleife[data-pruefung="hinten"] .kd-nsd__balken,
+.kd-nsd__schleife[data-pruefung="hinten"] .kd-nsd__rumpf {
+  grid-row: 1;
+}
+
+/* ---------- Graph (Netzwerk, Automat, Baum) ---------- */
+.kd-graph-rahmen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.kd-graph {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.kd-graph-rahmen figcaption {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.kd-graph__linie {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.kd-graph__linie[data-hervor="ja"] {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.kd-graph__pfeil {
+  fill: var(--ink);
+}
+.kd-graph__form {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.kd-graph__form--ring {
+  fill: none;
+}
+.kd-graph__form[data-hervor="ja"] {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.kd-graph__linie[data-aus="ja"] {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  opacity: 0.6;
+}
+.kd-graph__form[data-aus="ja"] {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-dasharray: 6 5;
+  opacity: 0.75;
+}
+.kd-graph__text[data-aus="ja"] {
+  fill: var(--muted);
+}
+.kd-graph__kreuz {
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.kd-graph__text {
+  fill: var(--ink);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 650;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.kd-graph__kantentext {
+  fill: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+/* ---------- Reihenfolge ---------- */
+.kd-reihe-feld {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.kd-reihe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kd-reihe__marke {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+}
+.kd-reihe__karte {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 58px;
+  padding: 6px 8px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+}
+.kd-reihe__karte[data-gewaehlt="ja"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.kd-reihe__karte[data-zieht="ja"] {
+  z-index: 2;
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px rgba(25, 40, 75, 0.3);
+  opacity: 0.95;
+}
+.kd-reihe__karte[data-ziel="ja"] {
+  border-style: dashed;
+  border-color: var(--accent);
+}
+.kd-reihe__karte[data-stand="richtig"] {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+.kd-reihe__karte[data-stand="falsch"] {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+.kd-reihe__nr {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+}
+.kd-reihe__inhalt {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kd-reihe__inhalt:disabled {
+  cursor: default;
+}
+.kd-reihe__inhalt .kd-anzeige-text {
+  font-size: 1.1rem;
+}
+.kd-reihe__knoepfe {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.kd-reihe__knopf {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.kd-reihe__knopf:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.kd-reihe__griff {
+  touch-action: none;
+  cursor: grab;
+}
+.kd-reihe__zeichen {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  color: var(--bad);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+@media (max-width: 420px) {
+  .kd-reihe__knopf { width: 40px; }
+}
+
+/* ---------- Mehrfachauswahl ---------- */
+.kd-mehr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kd-mehr .kd-option {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.kd-mehr__kasten {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--on-accent);
+}
+.kd-mehr .kd-option[aria-checked="true"] .kd-mehr__kasten {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.kd-mehr .kd-option[data-stand="richtig"] .kd-mehr__kasten {
+  border-color: var(--good);
+  background: var(--good);
+}
+.kd-mehr .kd-option[data-stand="falsch"] .kd-mehr__kasten {
+  border-color: var(--bad);
+}
+@media (max-width: 480px) {
+  .kd-mehr { grid-template-columns: 1fr; }
+}
+
+/* ---------- Lösungsweg zu den neuen Formaten ---------- */
+.kd-loesung__liste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kd-loesung__liste li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kd-loesung__liste li > svg {
+  flex: none;
+  color: var(--good);
+}
+.kd-loesung__reihe {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.6em;
+}

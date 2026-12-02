@@ -36,7 +36,7 @@ export interface ServerDraft {
 }
 
 const MODES: readonly string[] = ["blocks", "python", "javascript", "sql", "automaton"];
-const storeKey = (userId: string) => `nutrotto:course:${userId}:drafts`;
+const storeKey = (userId: string) => `nutrotto:course:${userId}:drafts`; // Speicher-Schlüssel: alter Name aus Kompatibilität
 
 type Store = Pick<Storage, "getItem" | "setItem">;
 
@@ -227,7 +227,7 @@ export class DraftSaver {
 // ---------------------------------------------------------------- Abgaben, die auf Netz warten
 
 export interface PendingSubmit { key: string; taskId: string; body: Record<string, unknown>; at: string }
-const pendingKey = (userId: string) => `nutrotto:course:${userId}:pending`;
+const pendingKey = (userId: string) => `nutrotto:course:${userId}:pending`; // Speicher-Schlüssel: alter Name aus Kompatibilität
 
 export function readPending(storage: Store | undefined, userId: string): PendingSubmit[] {
   try {

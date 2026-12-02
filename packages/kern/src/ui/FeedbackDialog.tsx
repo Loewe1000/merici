@@ -138,7 +138,7 @@ export function FeedbackDialog({ role, onClose }: { role: Role; onClose: () => v
                 <span className="report-count muted small-print" aria-live="off">{length} / {FEEDBACK_MAX}</span>
               </label>
               <p id="feedback-hint" className="muted small-print feedback-hint">
-                {student ? "Schreib bitte keine Namen oder Passwörter hinein." : "Bitte keine personenbezogenen Daten von Kindern."}
+                {student ? "Schreib bitte keine Namen oder Passwörter hinein." : "Bitte keine personenbezogenen Daten von Schüler:innen."}
                 {" "}Mitgeschickt werden automatisch: die Seite, auf der du gerade bist, die Fenstergröße und dein Browser.
               </p>
               {problem && <p className="report-problem" role="alert">{problem}</p>}

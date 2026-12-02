@@ -13,7 +13,7 @@ export function Hint({ children, onClose }: { children: ReactNode; onClose?: () 
   );
 }
 
-const HINT_KEY = "nutrotto.hint.";
+const HINT_KEY = "nutrotto.hint."; // Speicher-Schlüssel: alter Name aus Kompatibilität
 
 /** Einmal-Hinweis: bleibt weg, wenn er einmal geschlossen wurde (je ID, nur in diesem Browser). */
 export function useDismissable(id: string): [shown: boolean, dismiss: () => void] {

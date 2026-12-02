@@ -1,0 +1,15 @@
+/* Bruch-Labyrinth (BruchLabyrinth.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.bruchlab { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 640px; }
+.bruchlab-gitter { display: grid; gap: 8px; width: 100%; }
+.bruchlab-gitter.g3 { grid-template-columns: repeat(3, 1fr); }
+.bruchlab-gitter.g4 { grid-template-columns: repeat(4, 1fr); }
+.bruchlab-feld { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 84px; padding: 6px; font: inherit; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.bruchlab-feld:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.bruchlab-feld.start, .bruchlab-feld.ziel { background: var(--accent-soft); border-color: var(--accent); }
+.bruchlab-kopf { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-strong); }
+.bruchlab-zahl { font-size: 1.5rem; }
+.bruchlab-feld.weg { background: var(--accent-soft); border-color: var(--accent-strong); }
+.bruchlab-feld.hier { box-shadow: 0 0 0 3px var(--star); }
+.bruchlab-op { line-height: 1.2; text-align: center; }
+.bruchlab-schritt { position: absolute; top: 4px; left: 6px; min-width: 22px; height: 22px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .8rem; line-height: 22px; text-align: center; }
+@media (max-width: 480px) { .bruchlab-feld { min-height: 68px; font-size: 1.25rem; } .bruchlab-zahl { font-size: 1.25rem; } }

@@ -63,7 +63,7 @@ export function subscribeFigur(listener: () => void) {
 export const figurName = (figur: Figur = current): string => FIGUR_DATEN[figur].name;
 
 /** Die gemerkte Wahl eines Kontos (je Gerät und Konto), wie die Befehlssprache. */
-const storageKey = (userId: string | undefined) => `nutrotto:${userId ?? "guest"}:figur`;
+const storageKey = (userId: string | undefined) => `nutrotto:${userId ?? "guest"}:figur`; // Speicher-Schlüssel: alter Name aus Kompatibilität
 export function readFigur(
   userId: string | undefined,
   storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage,

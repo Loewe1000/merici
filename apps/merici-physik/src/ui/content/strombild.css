@@ -1,0 +1,151 @@
+/* Strombilder (strombild.tsx): Leitfähigkeitstester, Modell, Schalter und Taster, Schmelzsicherung, Quellen, Typenschild. Ziele mindestens 44 px. */
+
+.ct-strom { margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+.ct-strom .pb-caption { margin: 0; text-align: center; }
+.ct-strom .pb-caption:empty { display: none; }
+.sb-svg { width: 100%; max-width: 440px; height: auto; display: block; touch-action: manipulation; }
+.sb-svg.klein { max-width: 230px; }
+.sb-svg.quelle { max-width: 150px; }
+.sb-svg.schild { max-width: 330px; }
+.sb-svg text { font-family: inherit; fill: var(--ink); }
+.sb-label, .sb-pol, .sb-geraet, .sb-wert, .sb-titel { text-anchor: middle; }
+
+/* gemeinsame Teile */
+.sb-draht { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sb-draht.strom { stroke: #e0a526; }
+.sb-batterie { fill: #3a3a3f; stroke: var(--ink); stroke-width: 2; }
+.sb-pol { font-size: 15px; font-weight: 800; fill: #fff !important; }
+.sb-pol.plus { fill: #ffb4a8 !important; }
+.sb-pol.hell { fill: #cfd4da !important; }
+.sb-pol.dunkel { fill: #444 !important; }
+.sb-klemme { fill: #3b4350; stroke: var(--ink); stroke-width: 1.5; }
+.sb-glas { fill: #cfcac1; stroke: #6f6a63; stroke-width: 2; }
+.sb-glas.an { fill: #ffd43b; stroke: #c99700; }
+.sb-glas.schwach { fill: #f0e3a0; stroke: #b5a35a; }
+.sb-faden { stroke: #6f6a63; stroke-width: 2; fill: none; stroke-linecap: round; }
+.sb-schein { fill: #ffe066; }
+.sb-label { font-size: 13px; font-weight: 700; }
+.sb-label.hell { font-weight: 600; fill: var(--muted) !important; }
+.sb-label.klein { font-size: 9.5px; font-weight: 600; fill: var(--muted) !important; }
+/* Bauteilbild (Quelle, Verbraucher, Schalter, Leitung): Namen auf dem iPad gut lesbar */
+.sb-svg.bauteile .sb-label.klein.farbig { font-size: 15px; font-weight: 700; fill: color-mix(in srgb, var(--lc) 72%, #000) !important; }
+.sb-draht.leitung { stroke: #3aa66b; }
+.sb-svg:has(.sb-sperre) .sb-pol.plus, .sb-svg:has(.farbig) .sb-pol.plus { fill: #fff !important; }
+/* Legende unter dem Bauteilbild: nur Farbpunkt und Name, kein Kärtchen-Rahmen (sonst wirkt sie wie ziehbare Kärtchen) */
+.sb-bild:has(.sb-sperre) .sb-chip { background: transparent; border-color: transparent; }
+.sb-bild:has(.sb-sperre) .sb-chip.an { border-color: var(--line-strong); }
+.sb-label.warn { fill: var(--bad) !important; }
+.sb-stoff { transition: opacity .15s; }
+
+.sb-status { margin: 0; min-height: 2.6em; text-align: center; font-weight: 600; max-width: 34em; }
+.sb-status.match-sr { position: absolute; }
+
+/* Stoffe zum Auswählen */
+.sb-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 560px; }
+.sb-chip {
+  min-height: 44px; padding: 8px 14px; border-radius: 22px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation;
+}
+.sb-chip:hover { border-color: var(--accent); }
+.sb-chip.an { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.sb-chip:focus-visible, .sb-knopf:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.sb-knoepfe { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.sb-knopf {
+  min-height: 48px; padding: 10px 20px; border-radius: 12px; border: 2px solid var(--accent); background: var(--surface); color: var(--accent-strong);
+  font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.sb-knopf:hover { background: var(--accent-soft); }
+.sb-knopf.gross { min-width: 170px; min-height: 56px; font-size: 1.05rem; }
+.sb-knopf.an { background: var(--accent); color: #fff; }
+.sb-knopf:disabled { opacity: .5; cursor: default; }
+
+/* Modell: Straße, Rohr, Sperre */
+.sb-strasse { stroke: #6b7078; stroke-width: 24; }
+.sb-mittellinie { stroke: #f4f1e8; stroke-width: 2; stroke-dasharray: 9 9; }
+.sb-rohr { stroke: #8a929c; stroke-width: 18; }
+.sb-wasserband { stroke: #7cc4ea; stroke-width: 10; opacity: .55; }
+.sb-tropfen { fill: #2e8fd0; }
+.sb-pfeil { fill: none; stroke: #f4f1e8; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.sb-kasten { fill: #e8ecf1; stroke: var(--ink); stroke-width: 2; }
+.sb-kasten.warn { fill: #f2a531; }
+.sb-kasten.rund { fill: #dbe6ee; }
+.sb-streifen { stroke: #3a3a3a; stroke-width: 4; stroke-linecap: butt; }
+.sb-streifen.weiss { stroke: #fff; stroke-width: 3; }
+.sb-schub { fill: none; stroke: #1f2a37; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sb-pumpe { fill: #cfe3f1; stroke: var(--ink); stroke-width: 2; }
+.sb-speiche { stroke: #4a5568; stroke-width: 3.5; stroke-linecap: round; }
+.sb-nabe { fill: #4a5568; }
+.sb-bar { fill: #d94b4b; stroke: var(--ink); stroke-width: 1.5; }
+.sb-bar.auf { fill: #3aa66b; }
+.sb-pfosten { fill: #4a5568; stroke: var(--ink); stroke-width: 1.5; }
+.sb-sperre { cursor: pointer; }
+.sb-sperre:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sb-sperre:hover .sb-bar { filter: brightness(1.1); }
+
+/* Schalter und Taster */
+.sb-paar { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; width: 100%; }
+.sb-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sb-hebel { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; fill: none; }
+.sb-hebel.an { stroke: #c99700; }
+.sb-hebel.duenn { stroke-width: 3; }
+.sb-druck { fill: #d94b4b; stroke: var(--ink); stroke-width: 1.5; }
+
+/* Schmelzsicherung */
+.sb-leiste { fill: #e8e6df; stroke: var(--ink); stroke-width: 2; }
+.sb-dose { fill: #2b2b2b; }
+.sb-geraet { font-size: 10px; font-weight: 800; fill: var(--muted) !important; }
+.sb-geraet.an { fill: #1d2430 !important; }
+.sb-glasrohr { fill: color-mix(in srgb, #cfe6f3 55%, transparent); stroke: var(--ink); stroke-width: 2; }
+.sb-kappe { fill: #b9bec4; stroke: var(--ink); stroke-width: 1.5; }
+.sb-regler { display: flex; flex-direction: column; align-items: center; gap: 4px; width: min(100%, 360px); }
+.sb-regler input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); touch-action: manipulation; }
+.sb-regler label { font-weight: 600; }
+
+/* Quelle und Typenschild */
+.sb-quelle, .sb-schild { margin: 0; align-items: center; }
+.sb-quelle figcaption, .sb-schild figcaption { font-size: .85rem; font-weight: 600; text-align: center; }
+/* .ct-svg (max-width 100%) übertrifft .sb-svg.schild: Typenschild und Quelle bleiben klein, sonst füllt das Schild die Höhe und schiebt die Quellenkarten unter die Falz */
+.ct-strom .sb-svg.schild { max-width: 340px; }
+.ct-strom .sb-svg.quelle { max-width: 150px; }
+/* Stromkreis aus Bauteilen: breite Zeichnung (viewBox 480), Statuszeile eine Zeile hoch */
+.ct-strom .sb-svg.bauteile { max-width: 560px; }
+.sb-bild .sb-status { min-height: 1.5em; max-width: 40em; }
+.ct-strom.sb-bild { margin-bottom: 0; }
+.sb-quelle figcaption { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; }
+.sb-wert { font-size: 17px; font-weight: 800; fill: #fff !important; }
+.sb-wert.klein { font-size: 14px; fill: #fff !important; }
+.sb-quelle .sb-svg g:has(.sb-wert) .sb-wert { paint-order: stroke; stroke: rgba(0, 0, 0, .55); stroke-width: 3px; }
+.sb-platte { fill: #d7dbe0; stroke: #8b929a; stroke-width: 3; }
+.sb-niete { fill: #9aa1a9; stroke: #6b727a; stroke-width: 1; }
+.sb-titel { font-size: 15px; font-weight: 800; fill: #1d2430 !important; }
+.sb-trenn { stroke: #8b929a; stroke-width: 1.5; }
+.sb-zeile { font-size: 14px; fill: #1d2430 !important; text-anchor: start; }
+.sb-zeile.fett { font-weight: 800; text-anchor: end; }
+
+@media (prefers-reduced-motion: reduce) { .sb-stoff { transition: none; } }
+@media (max-width: 440px) { .sb-chip { padding: 8px 12px; font-size: .92rem; } .sb-label { font-size: 12px; } }
+
+/* Foto-Aufbau, Klingel-Bildfolge, Bauteile, Wirkungs-Versuche (strombild-neu.tsx) */
+.sb-foto { margin: 8px 0; align-items: center; }
+.sb-svg.foto { max-width: 320px; border-radius: 12px; border: 2px solid var(--line-strong); }
+.sb-foto figcaption { text-align: center; }
+.sb-foto figcaption:empty { display: none; }
+.sb-svg.kl { max-width: 400px; }
+.sb-pillen { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.sb-pille {
+  min-width: 44px; min-height: 44px; border-radius: 22px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation;
+}
+.sb-pille:hover { border-color: var(--accent); }
+.sb-pille.an { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sb-pille:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.sb-punkt { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; border: 1.5px solid var(--ink); }
+.sb-sperre:focus-visible rect { stroke: var(--focus); stroke-width: 3; }
+
+/* Elektromagnet (elektromagnet.tsx): Szene nicht höher als nötig, Regler bleiben ohne Scrollen erreichbar; Klammern fallen und springen */
+.ct-elektromagnet svg.em-szene.ct-svg { max-width: 520px; }
+.ct-elektromagnet .em-anzeige { min-height: 1.6em; }
+.ct-elektromagnet .em-klammer { transition: transform .55s cubic-bezier(.55, 0, .95, .6); }
+.ct-elektromagnet .em-klammer.haengt { transition-timing-function: cubic-bezier(.2, .7, .3, 1); transition-duration: .3s; }
+@media (prefers-reduced-motion: reduce) { .ct-elektromagnet .em-klammer { transition: none; } }

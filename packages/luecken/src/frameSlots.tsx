@@ -1,4 +1,4 @@
-// Anschlüsse des Rahmens im Kern (kern/ui/player) an die Lücken-Apps (Merici, Angelektron): Texte, Stufenwahl, Marken, „Aufgabe melden“,
+// Anschlüsse des Rahmens im Kern (kern/ui/player) an die Lücken-Apps (Merici Mathe, Merici Physik): Texte, Stufenwahl, Marken, „Aufgabe melden“,
 // und die Ansicht der Übungsart „luecken“. Wird mit dem Player geladen.
 import { registerExerciseView } from "@schule/kern/src/ui/player/registry";
 import { registerFrame } from "@schule/kern/src/ui/player/slots";
@@ -24,6 +24,7 @@ registerFrame({
   RunStrip: ({ outcomes, size }) => <RunStrip outcomes={outcomes} size={size} />,
   levelLabel: (level) => LEVEL_LABELS[level],
   blockLevels: (blockId) => getBlockDef(blockId)?.levels,
+  stepCount: (task) => fromCore(task as never).steps.length,
   TitleSuffix: ({ task }) => <KidEaTag blockId={task.blockId} />,
   useWatchBlocks: () => { useWorkshopVersion(); useWorkshopHold(); },
   report: {

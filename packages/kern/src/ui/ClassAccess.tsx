@@ -11,9 +11,10 @@ import { Empty, MenuItem, PageHead, Pop } from "./layout";
 import { lessonDaysText } from "../shared/schedule";
 import { AdminClassesSection } from "./AdminAccess";
 import { Select } from "./Select";
+import { Segment } from "./controls";
 import { profil } from "../shared/profil";
 
-const ACCESS_OPTIONS = [{ value: "view", label: "nur Einsicht" }, { value: "edit", label: "Einsicht + Aufgaben" }] as const;
+const ACCESS_OPTIONS = [{ value: "view", label: "Nur Einsicht" }, { value: "edit", label: "Einsicht + Aufgaben" }] as const;
 
 export const ACCESS_LABEL: Record<ClassAccess, string> = {
   owner: "du betreust diese Klasse",
@@ -87,7 +88,7 @@ export function ClassesPage({ classes, error, admin, onRetry, onNewClass, onChan
       : null;
 
   return (
-    <main className="page teacher-page">
+    <main className="page teacher-page page--wide">
       <PageHead title="Klassen" meta={meta} actions={action} />
       {error && <ErrorBox message={error} onRetry={onRetry} />}
       {actionError && <ErrorBox message={actionError} />}
@@ -115,7 +116,7 @@ export function ClassesPage({ classes, error, admin, onRetry, onNewClass, onChan
                       {item.source === "manual" && <span>von Hand angelegt</span>}
                     </span>
                   </a>
-                  <Pop label={`${formatClassName(item.name)}: mehr`} className="class-card-more" button={<MoreHorizontal size={20} />}>
+                  <Pop label={`${formatClassName(item.name)}: weitere Aktionen`} className="class-card-more" button={<MoreHorizontal size={20} />}>
                     {(close) => (
                       <>
                         <MenuItem icon={<EyeOff size={18} />} label="Aus meiner Liste ausblenden" onClick={() => { close(); void setHidden(item, true); }} />
@@ -154,7 +155,7 @@ export function ClassesPage({ classes, error, admin, onRetry, onNewClass, onChan
         </details>
       )}
 
-      {admin && classes && <AdminClassesSection ownIds={new Set(classes.map((item) => item.id))} />}
+      {admin && classes && <AdminClassesSection ownIds={new Set(mine.map((item) => item.id))} />}
 
       {hidden.length > 0 && (
         <details className="section fold">
@@ -309,8 +310,7 @@ export function SharingDialog({ item, onClose, onChanged }: { item: ClassInfo; o
                 {data.shares.map((entry) => (
                   <li key={entry.teacherId}>
                     <span className="share-name">{entry.name}</span>
-                    <label className="visually-hidden" htmlFor={"share-" + entry.teacherId}>Recht für {entry.name}</label>
-                    <Select<"view" | "edit"> size="sm" id={"share-" + entry.teacherId} value={entry.access} disabled={busy} onChange={(value) => void share(entry.teacherId, value)} options={ACCESS_OPTIONS} />
+                    <Segment<"view" | "edit"> size="sm" aria-label={`Recht für ${entry.name}`} value={entry.access} disabled={busy} onChange={(value) => void share(entry.teacherId, value)} options={ACCESS_OPTIONS} />
                     <button type="button" className="button ghost small danger-text" disabled={busy} onClick={() => void share(entry.teacherId, null)}><X size={16} aria-hidden="true" /> nicht mehr teilen</button>
                   </li>
                 ))}
@@ -326,7 +326,7 @@ export function SharingDialog({ item, onClose, onChanged }: { item: ClassInfo; o
                 <span className="visually-hidden">Lehrkraft suchen</span>
                 <input type="search" value={query} placeholder="Name suchen" onChange={(event) => setQuery(event.target.value)} />
               </label>
-              <Select<"view" | "edit"> size="sm" value={addAccess} onChange={setAddAccess} aria-label="Recht" options={ACCESS_OPTIONS} />
+              <Segment<"view" | "edit"> size="sm" value={addAccess} onChange={setAddAccess} aria-label="Recht" options={ACCESS_OPTIONS} />
             </div>
             {matches.length > 0 && (
               <ul className="list share-candidates">

@@ -1,6 +1,7 @@
 // Tests: Kurs-API (/api/course) – Katalog ohne Lösungen, Welt-Token, Abgabe mit Prüfung auf dem Server, Fortschritt,
 // Entwürfe, Zugang. npx tsx --test server/tests/course-api.test.ts
 
+import { publishCourseDrafts } from "./course-entwurf-helfer.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -30,6 +31,8 @@ function sessionFor(db: Db, userId: string): string {
 
 function world(overrides: Partial<typeof config> = {}) {
   const db = openDatabase(":memory:");
+  // Kurs-Entwürfe der App gelten hier als veröffentlicht (die Sperre prüft apps/merici-informatik/server/tests/entwurf.test.ts)
+  publishCourseDrafts(db);
   const app = createApp({ db, config: { ...config, demoMode: false, logRequests: false, coursesOpenByDefault: true, ...overrides }, secret: "s", catalog });
   const mk = (sub: string, name: string, teacher: boolean) => provisionUser(db, { sub, name, ...(teacher ? { roles: ["Lehrer"] } : {}), groups: g5a }, options).user.id;
   const ids = { teacher: mk("t", "Frau Lehrer", true), s1: mk("s1", "Kind Eins", false), s2: mk("s2", "Kind Zwei", false) };

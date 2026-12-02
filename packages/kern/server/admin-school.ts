@@ -5,25 +5,28 @@
 // Ansicht (welche Abschnitte ausgeblendet sind): je Admin in app_settings, Schlüssel „admin-school-hidden:<Nutzer>“.
 
 import { Hono, type Context } from "hono";
-import { SCHOOL_SECTIONS, type ClassYearStats, type SchoolClassRow, type SchoolOverview, type SchoolPractice, type SchoolSection, type SchoolTricky, type SchoolView, type SchoolWeekBar } from "../src/shared/admin-school.ts";
+import { SCHOOL_SECTIONS, type ClassYearStats, type SchoolDayBar, type SchoolClassRow, type SchoolHourBar, type SchoolLive, type SchoolOverview, type SchoolPractice, type SchoolSection, type SchoolTricky, type SchoolView, type SchoolWeekBar } from "../src/shared/admin-school.ts";
 import type { PracticeSheet } from "@app/src/shared/api-types.ts";
 import { homeworkTally } from "@app/src/shared/lernstand.ts";
-import { ferienAt, isSchoolDay } from "@schule/kern/src/shared/schoolcalendar.ts";
+import { feiertageNds, ferienAt, isSchoolDay } from "@schule/kern/src/shared/schoolcalendar.ts";
 import type { AppEnv } from "@app/server/api.ts";
 import type { BlockCatalog } from "@app/server/blocks.ts";
 import type { Config } from "@app/server/config.ts";
-import { cachedSummary, localDate } from "./dashboard.ts";
+import { cachedSummary, localDate, schoolScope } from "./dashboard.ts";
+import { liveActivity, type LiveOptions } from "./live.ts";
 import { all, get, run, type Db } from "@app/server/db.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
 import { addDays, classCtx, homeworkEntries, kidBlockStatus, mondayOf, schoolYearStart, startIso, type Ctx } from "@app/server/lernstand.ts";
 import { isAdmin } from "@app/server/sessions.ts";
-import { activitySolvedSince } from "@schule/kern/server/activities.ts";
+import { activityDays, activitySolvedSince } from "@schule/kern/server/activities.ts";
 
 /** „Vielleicht hakelig“: so viele Aufgaben und so viele Kinder mindestens im Schuljahr */
 const TRICKY_MIN_TASKS = 50;
 const TRICKY_MIN_KIDS = 5;
 /** Klasse „ruhig“ ab so vielen Kalendertagen ohne Runde */
 const QUIET_DAYS = 14;
+/** Tagesübersicht: so viele Wochen (die laufende eingeschlossen) */
+const DAY_WEEKS = 5;
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86_400_000);
 
@@ -85,6 +88,9 @@ export function buildSchoolOverview(db: Db, catalog: BlockCatalog, builtinSheets
   let yearTasks = 0, yearRounds = 0;
   const times = { morning: 0, afternoon: 0, evening: 0, free: 0 };
   const byWeek = new Map<string, { tasks: number; kids: Set<string> }>();
+  // Tage: die laufende Woche und die vier davor
+  const daysFrom = addDays(weekFrom, -7 * (DAY_WEEKS - 1));
+  const byDay = new Map<string, { tasks: number; kids: Set<string> }>();
   const byBlock = new Map<string, { tasks: number; first: number; kids: Set<string> }>();
   const loggedIn = new Set<string>();
   const seen = new Set<string>();
@@ -136,6 +142,12 @@ export function buildSchoolOverview(db: Db, catalog: BlockCatalog, builtinSheets
         week.tasks += round.tasks;
         week.kids.add(kid.id);
         byWeek.set(monday, week);
+        if (round.day >= daysFrom && round.day <= today) {
+          const day = byDay.get(round.day) ?? { tasks: 0, kids: new Set<string>() };
+          day.tasks += round.tasks;
+          day.kids.add(kid.id);
+          byDay.set(round.day, day);
+        }
         if (monday === weekFrom) { tasks.now += round.tasks; rounds.now++; kidsWeek.now.add(kid.id); }
         else if (monday === lastWeekFrom) { tasks.before += round.tasks; rounds.before++; kidsWeek.before.add(kid.id); }
         // Tageszeit: Schultage nach Uhrzeit, alles andere (Wochenende, Ferien, Feiertage) für sich
@@ -180,10 +192,13 @@ export function buildSchoolOverview(db: Db, catalog: BlockCatalog, builtinSheets
   // Gelöste Einheiten weiterer Aktivitäten (Kurs-Level): je Woche, ohne Namen (null = keine solche Aktivität, dann keine Felder)
   const solvedAt = activitySolvedSince(db, startIso(yearFrom));
   const levelsByWeek = new Map<string, number>();
+  const levelsByDay = new Map<string, number>();
   const levels = pair();
   for (const at of solvedAt ?? []) {
     const monday = mondayOf(localDate(new Date(at)));
     levelsByWeek.set(monday, (levelsByWeek.get(monday) ?? 0) + 1);
+    const day = localDate(new Date(at));
+    levelsByDay.set(day, (levelsByDay.get(day) ?? 0) + 1);
     if (monday === weekFrom) levels.now++;
     else if (monday === lastWeekFrom) levels.before++;
   }
@@ -200,6 +215,15 @@ export function buildSchoolOverview(db: Db, catalog: BlockCatalog, builtinSheets
       ferien: free ? days.map((d) => ferienAt(d)?.[2]).find(Boolean) ?? "frei" : null,
       current: monday === weekFrom,
     });
+  }
+
+  // Verlauf je Tag (laufende Woche und die vier davor, bis heute)
+  const days: SchoolDayBar[] = [];
+  for (let date = daysFrom; date <= today; date = addDays(date, 1)) {
+    const day = byDay.get(date);
+    const weekday = new Date(date + "T12:00:00Z").getUTCDay();
+    const free = isSchoolDay(date) ? null : weekday === 0 || weekday === 6 ? "Wochenende" : ferienAt(date)?.[2] ?? (feiertageNds(Number(date.slice(0, 4))).has(date) ? "Feiertag" : "frei");
+    days.push({ date, tasks: day?.tasks ?? 0, kids: day?.kids.size ?? 0, ...(solvedAt ? { levels: levelsByDay.get(date) ?? 0 } : {}), free, current: date === today });
   }
 
   // Übungen: ohne Werkstatt
@@ -219,7 +243,7 @@ export function buildSchoolOverview(db: Db, catalog: BlockCatalog, builtinSheets
   return {
     today, weekFrom, lastWeekFrom, yearFrom,
     zahlen: { tasks, rounds, activeKids, kidsTotal: Math.max(loggedIn.size, yearKids.size), activeTeachers, teachersTotal: teachers.filter((t) => t.has_logged_in === 1).length, newSure, ...(solvedAt ? { levels } : {}) },
-    verlauf: { weeks, times },
+    verlauf: { weeks, days, times },
     klassen: rows,
     inhalte: { popular, tricky },
     rekorde: {
@@ -230,6 +254,63 @@ export function buildSchoolOverview(db: Db, catalog: BlockCatalog, builtinSheets
   };
 }
 
+const HOUR_MS = 3_600_000;
+const berlinHour = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", hourCycle: "h23" });
+const berlinDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/**
+ * „Gerade jetzt“: wie viele Schüler:innen gerade üben (dieselbe Berechnung wie „Gerade aktiv“ der Lehrkräfte, nur über alle
+ * Klassen) und je Stunde der letzten 24 Stunden, wie viele verschiedene Kinder geübt haben (fertige Runden aus results, offene aus paused_rounds, Kurs-Abgaben
+ * wie in „Diese Woche“). Stunden sind volle Stunden in Ortszeit Europe/Berlin. Nur Zahlen, nie Namen.
+ */
+export function buildSchoolLive(db: Db, catalog: BlockCatalog, now = new Date(), options: LiveOptions = {}): SchoolLive {
+  const live = liveActivity(db, schoolScope, catalog, now, options);
+  const byClass = new Map<string, { practicing: number; online: number }>();
+  let practicing = 0, online = 0;
+  for (const s of live.students) {
+    const entry = byClass.get(s.classId) ?? { practicing: 0, online: 0 };
+    if (s.state === "uebt") { entry.practicing++; practicing++; } else { entry.online++; online++; }
+    byClass.set(s.classId, entry);
+  }
+
+  const current = Math.floor(now.getTime() / HOUR_MS) * HOUR_MS;
+  const first = current - 23 * HOUR_MS;
+  const since = new Date(first).toISOString();
+  const bars: (SchoolHourBar & { ids: Set<string> })[] = Array.from({ length: 24 }, (_, i) => {
+    const at = new Date(first + i * HOUR_MS);
+    return { from: at.toISOString(), date: berlinDay.format(at), hour: Number(berlinHour.format(at)), tasks: 0, kids: 0, current: i === 23, ids: new Set<string>() };
+  });
+  const bucket = (iso: string) => bars[Math.floor((Date.parse(iso) - first) / HOUR_MS)];
+  for (const row of all<{ user_id: string; created_at: string; total: number }>(
+    db, `${schoolScope.sql} SELECT r.user_id, r.created_at, r.total FROM results r WHERE r.user_id IN (SELECT user_id FROM st) AND r.created_at >= ?`, ...schoolScope.params, since,
+  )) {
+    const bar = bucket(row.created_at);
+    if (!bar) continue; // in der Zukunft (Uhren)
+    bar.ids.add(row.user_id);
+    bar.tasks += Number(row.total);
+  }
+  // offene Runden (noch nicht fertig, also nicht in results): geprüfte Aufgaben und das Kind zählen in der Stunde der letzten Sicherung
+  for (const row of all<{ user_id: string; updated_at: string; done: number }>(
+    db, `${schoolScope.sql} SELECT p.user_id, p.updated_at, p.done FROM paused_rounds p WHERE p.user_id IN (SELECT user_id FROM st) AND p.finished_at IS NULL AND p.updated_at >= ?`, ...schoolScope.params, since,
+  )) {
+    const bar = bucket(row.updated_at);
+    if (!bar) continue;
+    bar.ids.add(row.user_id);
+    bar.tasks += Number(row.done);
+  }
+  // wer oben „übt gerade“ zählt, ist in der laufenden Stunde dabei (auch Kurs-Entwürfe und Demo-Kinder ohne gesicherte Runde)
+  for (const s of live.students) if (s.state === "uebt") bars[23].ids.add(s.studentId);
+  const more = activityDays(db, schoolScope, since);
+  for (const row of more.touches) bucket(row.at)?.ids.add(row.userId);
+  for (const row of more.solved) { const bar = bucket(row.at); if (bar) bar.levels = (bar.levels ?? 0) + 1; }
+
+  return {
+    at: live.at, minutes: live.minutes, today: berlinDay.format(now), practicing, online,
+    classes: [...byClass].map(([classId, n]) => ({ classId, ...n })),
+    hours: bars.map(({ ids, ...bar }) => ({ ...bar, kids: ids.size })),
+  };
+}
+
 /** Nur Admins: /api/admin/schule */
 export function adminSchoolRoutes({ db, config, catalog, builtinSheets }: { db: Db; config: Config; catalog: BlockCatalog; builtinSheets: readonly PracticeSheet[] }) {
   const app = new Hono<AppEnv>();
@@ -237,6 +318,11 @@ export function adminSchoolRoutes({ db, config, catalog, builtinSheets }: { db: 
     requireSchoolAdmin(c, config);
     // 60 s zwischengespeichert: die Zusammenfassung rechnet alle Klassen durch
     return c.json(cachedSummary<SchoolOverview>(db, `schule|${localDate(new Date())}`, () => buildSchoolOverview(db, catalog, builtinSheets)));
+  });
+  // „Gerade jetzt“: nicht zwischengespeichert (sonst wäre „gerade“ bis zu 60 s alt); die Oberfläche fragt höchstens alle 45 s
+  app.get("/live", (c) => {
+    requireSchoolAdmin(c, config);
+    return c.json(buildSchoolLive(db, catalog, new Date(), { demo: config.demoMode }));
   });
   app.get("/ansicht", (c) => c.json(schoolView(db, requireSchoolAdmin(c, config).id)));
   app.put("/ansicht", async (c) => {

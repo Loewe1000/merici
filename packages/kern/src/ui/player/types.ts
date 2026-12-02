@@ -7,7 +7,8 @@ import type { ExerciseOutcome, Level, Task } from "../../content/exercise";
 export type Outcome = ExerciseOutcome;
 export type { Level, Task };
 export type Adjustment = "easier" | "harder" | null;
-export type LevelSuggestion = { direction: "harder" | "easier"; level: Level } | null;
+/** text = eigene Frage und Knöpfe (z. B. „Weiter auf mittel?“ in der Runde „bis ich sicher bin“); die Quelle drosselt solche Fragen selbst */
+export type LevelSuggestion = { direction: "harder" | "easier"; level: Level; text?: { question: string; yes: string; no: string } } | null;
 
 /** Fehlerart einer Runde (Zusammenfassung ohne Eingaben): Code, Stichwort, Regel, wie oft, davon selbst verbessert */
 export interface RoundMistake {
@@ -45,6 +46,10 @@ export interface RoundSource {
   twin?(level: Level, blockId: string): Task | null;
   /** Aufgaben dieser Runde bisher (Schlüssel) – das „So geht’s“-Beispiel nimmt keine davon; fehlt = kein Beispiel (feste Listen) */
   askedKeys?(): string[];
+  /** Runde ohne feste Länge (Ende, wenn ein Ziel erreicht ist, höchstens `count`): kein „von N“, keine Punkte je Aufgabe */
+  readonly openEnd?: boolean;
+  /** nur bei openEnd: die Runde ist nach der letzten eingetragenen Aufgabe zu Ende (Ziel erreicht oder Obergrenze) */
+  readonly finished?: boolean;
 }
 
 export class FixedTaskSource implements RoundSource {

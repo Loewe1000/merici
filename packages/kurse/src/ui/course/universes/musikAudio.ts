@@ -12,12 +12,12 @@
  */
 import { pitchHz, type MusikInstrument, type MusikLane } from "../../../course/universes/musik";
 
-const KEY = "nutrotto:musik:ton";
+const KEY = "nutrotto:musik:ton"; // Speicher-Schlüssel: alter Name aus Kompatibilität
 /** Höchste Gesamtlautstärke vor dem Ausgang. */
 export const MASTER = 0.3;
 /** Regler „leise · mittel · laut“ vor dem Ausgang (Anteil an `MASTER`). */
 export const PEGEL = [0.35, 0.65, 1];
-const PEGEL_KEY = "nutrotto:musik:pegel";
+const PEGEL_KEY = "nutrotto:musik:pegel"; // Speicher-Schlüssel: alter Name aus Kompatibilität
 /** Lautstärkestufen 1 bis 5, Anteil an der Höchstlautstärke. */
 export const STUFEN = [0.18, 0.32, 0.5, 0.72, 1];
 

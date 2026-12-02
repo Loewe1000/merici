@@ -1,0 +1,40 @@
+/* Kennwert-Schmiede (KennwertSchmiede.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.ks { display: flex; flex-direction: column; gap: 12px; }
+.ks-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.ks-links { flex: 1 1 400px; min-width: 0; max-width: 680px; display: flex; flex-direction: column; gap: 10px; }
+.ks-brett { max-width: 680px; }
+.ks-svg { border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
+.ks-flaeche { fill: transparent; cursor: pointer; }
+.ks-achse { stroke: var(--ink); stroke-width: 2; }
+.ks-tick { stroke: var(--ink); stroke-width: 1.5; }
+.ks-ticktext { fill: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.ks-treff { fill: transparent; }
+.ks-punkt { cursor: pointer; }
+.ks-kreis { fill: var(--accent-soft); stroke: var(--accent-strong); stroke-width: 2.5; }
+.ks-punkt.gewaehlt .ks-kreis { fill: var(--accent); stroke: var(--ink); stroke-width: 3.5; }
+.ks-punkt.geaendert .ks-kreis { stroke-dasharray: 5 3; }
+.ks-buchstabe { font-size: 15px; font-weight: 700; fill: var(--ink); pointer-events: none; }
+.ks-punkt.gewaehlt .ks-buchstabe { fill: var(--surface); }
+.ks-mittel { fill: var(--accent-2); stroke: var(--ink); stroke-width: 1.2; }
+.ks-median { fill: var(--star); stroke: var(--ink); stroke-width: 1.2; }
+.ks-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ks-chip { min-height: 48px; min-width: 64px; justify-content: center; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.ks-chip.gewaehlt { background: var(--accent-soft); border-color: var(--accent-strong); outline: 2px solid var(--accent-strong); }
+.ks-schieben { display: flex; flex-wrap: wrap; gap: 8px; }
+.ks-knopf { min-width: 60px; min-height: 52px; font-size: 1.25rem; font-weight: 700; justify-content: center; }
+.ks-tafel { flex: 1 1 300px; min-width: 0; max-width: 440px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 6px 10px; }
+.ks-zeile { display: grid; grid-template-columns: 1.5fr 0.7fr 0.7fr 1.2fr; gap: 8px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); font-size: 1.05rem; }
+.ks-zeile:last-of-type { border-bottom: 0; }
+.ks-kopf { min-height: 32px; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.ks-zahl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ks-zeile.ok { color: var(--good-strong, var(--ink)); }
+.ks-zeile.ok .ks-zahl { font-weight: 800; }
+.ks-zeile.schlecht { color: var(--bad, #d64545); }
+.ks-st { font-size: 0.9rem; color: var(--muted); display: flex; align-items: center; }
+.ks-zeile.ok .ks-st { color: var(--good-strong, var(--ink)); }
+.ks-legende { margin: 6px 0 2px; font-size: 0.9rem; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ks-sym { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--ink); }
+.ks-sym.mittel { background: var(--accent-2); clip-path: polygon(50% 0, 100% 100%, 0 100%); border: 0; }
+.ks-sym.median { background: var(--star); transform: rotate(45deg) scale(0.75); margin-left: 8px; }
+.ks-frage { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 2px solid var(--accent-strong); border-radius: 14px; background: var(--accent-soft); }
+.ks-option { min-height: 56px; justify-content: flex-start; text-align: left; font-size: 1.05rem; white-space: normal; }

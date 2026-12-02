@@ -1,0 +1,242 @@
+// Seiten der Simulations-Kurse für Kinder: #/kurs (Liste), #/kurs/<id> (Übersicht mit Kapiteln und Leveln), #/kurs/<id>/<level> (Level).
+import { lazy, Suspense, useState } from "react";
+import { ArrowRight, BookOpen, Check, FlaskConical, Lock } from "lucide-react";
+import { Loading } from "@schule/kern/src/ui/common";
+import { leaveToPlan } from "@schule/kern/src/ui/returnTo";
+import { RichText } from "../../ui/content/richText";
+import { istErklaer } from "../kern/kurs";
+import { kursEintrag, kurseDesJahrgangs, type KursEintrag } from "../kurse";
+import { useKursJahrgang } from "../../ui/jahrgang";
+import { kapitelFortschritt, naechstesOffenes } from "./fortschritt";
+import { fortschrittSpeicher } from "./speicher";
+import type { KursZugang } from "./api";
+import { filterJahrgang, laborOffen, LABOR_GESPERRT_TEXT, kursSichtbar, levelFreigegeben, levelOffen, offeneKapitel, sichtbareKapitel, sperrText, GESPERRT_TEXT } from "./freigabe";
+import { useKurse } from "./useKurse";
+import { KursBild } from "./KursBild";
+import "./kursui.css";
+
+/** Nummer jedes Levels im ganzen Kurs (über alle Kapitel gezählt, auch bei Leveln, die für das Kind gerade ausgeblendet sind) */
+export const levelNummern = (kurs: KursEintrag): Map<string, number> => new Map(kurs.kapitel.flatMap((k) => k.level).map((l, i) => [l.id, i + 1] as const));
+
+const LevelAnsicht = lazy(() => import("./LevelAnsicht").then((m) => ({ default: m.LevelAnsicht })));
+const ErklaerAnsicht = lazy(() => import("./ErklaerAnsicht").then((m) => ({ default: m.ErklaerAnsicht })));
+const KursLabor = lazy(() => import("./KursLabor").then((m) => ({ default: m.KursLabor })));
+
+/** `grades`: Klassenstufen des Kindes; Kursliste nur für den gewählten Jahrgang. null (Lehrkraft, Gast): alle Kurse */
+/** Lehrkraft kam über „Ausprobieren“ von ihrer Kursseite (packages/kurse TeacherCourses, Schlüssel KURS_HERKUNFT): dorthin führt „Kurse“ */
+const lehrkraftHerkunft = (): string | null => { try { const h = sessionStorage.getItem("kurse.herkunft"); return h && h.startsWith("#/") ? h : null; } catch { return null; } };
+
+/** Pfad oben: „Kurse“ führt Kinder zur Kursliste, Lehrkräfte zurück auf ihre Kursseite (im Verlauf zurück, mit Scrollstelle und geöffnetem Kurs) */
+function KurseLink({ lehrkraft }: { lehrkraft: boolean }) {
+  const herkunft = lehrkraft ? lehrkraftHerkunft() : null;
+  if (!herkunft) return <a href="#/kurs">Kurse</a>;
+  return <a href={herkunft} onClick={(e) => { e.preventDefault(); leaveToPlan(herkunft); }}>Kurse</a>;
+}
+
+/** Lehrkraft in der Kinderansicht: sagt, dass dies die Vorschau ist, und führt zurück zu den eigenen Kursen */
+function VorschauHinweis() {
+  const herkunft = lehrkraftHerkunft() ?? "#/lehrkraft/kurse";
+  return (
+    <div className="kurs-vorschau" role="note">
+      <span>Vorschau: So sehen die Kinder diesen Kurs. Alle Level sind für dich offen.</span>
+      <a className="kurs-vorschau-ende" href={herkunft} onClick={(e) => { e.preventDefault(); leaveToPlan(herkunft); }}>Vorschau beenden</a>
+    </div>
+  );
+}
+
+export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { kurs?: string; level?: string; grades?: readonly number[] | null; /** angemeldete Lehrkraft (Vorschau) */ lehrkraft?: boolean }) {
+  const { laedt, zugang } = useKurse();
+  const jahrgang = useKursJahrgang(grades);
+  if (laedt) {
+    // Titel sofort zeigen (der Kurs ist aus der Adresse bekannt), damit beim Wechsel in die Vorschau nicht eine leere Seite steht
+    const frueh = kurs ? kursEintrag(kurs) : null;
+    return <main className="page kurs-seite">{frueh && !level && <header className="kurs-kopf"><h1>{frueh.titel}</h1></header>}<Loading /></main>;
+  }
+  if (!kurs) return <Kursliste zugang={zugang} jahrgang={jahrgang} />;
+  const eintrag = kursEintrag(kurs);
+  if (!eintrag) {
+    return (
+      <main className="page narrow">
+        <h1>Kurs nicht gefunden</h1>
+        <p><a href="#/kurs">Zur Kursliste</a></p>
+      </main>
+    );
+  }
+  if (!kursSichtbar(zugang, eintrag)) {
+    return (
+      <main className="page narrow">
+        <h1>{eintrag.titel}</h1>
+        <p className="kurs-leer">{GESPERRT_TEXT}</p>
+        <p><a href="#/kurs">Zur Kursliste</a></p>
+      </main>
+    );
+  }
+  if (!level) return <Uebersicht kurs={eintrag} zugang={zugang} lehrkraft={lehrkraft} />;
+  if (level === "labor") {
+    if (!laborOffen(zugang, eintrag.id) && !lehrkraft) {
+      return (
+        <main className="page narrow">
+          <h1>Freies Experimentieren</h1>
+          <p className="kurs-leer">{LABOR_GESPERRT_TEXT}</p>
+          <p><a href={`#/kurs/${eintrag.id}`}>Zurück zum Kurs</a></p>
+        </main>
+      );
+    }
+    return <Suspense fallback={<Loading />}><KursLabor kurs={eintrag} vorschau={lehrkraft} /></Suspense>;
+  }
+  const kapitel = eintrag.kapitel.find((k) => k.level.some((l) => l.id === level));
+  const lev = kapitel?.level.find((l) => l.id === level);
+  if (!kapitel || !lev || !levelFreigegeben(zugang, lev.id)) {
+    return (
+      <main className="page narrow">
+        <h1>{kapitel && lev ? lev.titel : "Level nicht gefunden"}</h1>
+        {kapitel && lev && <p className="kurs-leer">{GESPERRT_TEXT}</p>}
+        <p><a href={`#/kurs/${eintrag.id}`}>Zurück zum Kurs</a></p>
+      </main>
+    );
+  }
+  if (!levelOffen(zugang, lev.id)) {
+    return (
+      <main className="page narrow">
+        <h1>{lev.titel}</h1>
+        <p className="kurs-leer">{sperrText(zugang, lev.id)}</p>
+        <p><a href={`#/kurs/${eintrag.id}`}>Zurück zum Kurs</a></p>
+      </main>
+    );
+  }
+  // „Nächstes Level“ nur unter den Leveln, die jetzt offen sind
+  const fuerLevel: KursEintrag = { ...eintrag, kapitel: offeneKapitel(zugang, eintrag) };
+  if (istErklaer(lev)) return <Suspense fallback={<Loading />}><ErklaerAnsicht key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
+  return <Suspense fallback={<Loading />}><LevelAnsicht key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
+}
+
+function Kursliste({ zugang, jahrgang }: { zugang: KursZugang | null; jahrgang: number | null }) {
+  const speicher = fortschrittSpeicher();
+  const kurse = kurseDesJahrgangs(filterJahrgang(zugang, jahrgang)).filter((k) => kursSichtbar(zugang, k) && sichtbareKapitel(zugang, k).length + (k.kapitel.length === 0 ? 1 : 0) > 0);
+  if (kurse.length === 0) {
+    return (
+      <main className="page kurs-seite">
+        <header className="kurs-kopf"><h1>Simulations-Kurse</h1></header>
+        <p className="kurs-leer">Deine Lehrkraft hat noch keinen Kurs für dich freigegeben. Sobald es so weit ist, findest du ihn hier.</p>
+        <p><a href="#/">Zurück zur Startseite</a></p>
+      </main>
+    );
+  }
+  return (
+    <main className="page kurs-seite">
+      <header className="kurs-kopf">
+        <h1>Simulations-Kurse</h1>
+        <p>Experimentiere an virtuellen Versuchen und löse die Aufgaben Schritt für Schritt.</p>
+      </header>
+      <ul className="kurs-liste">
+        {kurse.map((k) => {
+          const level = sichtbareKapitel(zugang, k).flatMap((c) => c.level);
+          const stand = speicher.lesen(k.id);
+          const geschafft = level.filter((l) => stand[l.id]?.geschafft).length;
+          const leer = level.length === 0;
+          return (
+            <li key={k.id}>
+              <a className={"kurs-karte" + (leer ? " leer" : "")} href={`#/kurs/${k.id}`} aria-disabled={leer || undefined}>
+                <KursBild id={k.id} className="kurs-karte-bild" />
+                <span className="kurs-karte-titel">{k.titel}</span>
+                <span className="kurs-karte-meta">{leer ? "Kommt bald" : `${geschafft} von ${level.length} Leveln geschafft${k.platzhalter ? " (Kurs wächst noch)" : ""}`}</span>
+                {!leer && <progress max={level.length} value={geschafft} aria-label="Fortschritt im Kurs" />}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <p><a href="#/">Zurück zur Startseite</a></p>
+    </main>
+  );
+}
+
+/** Einleitung des Kurses: auf dem Handy auf zwei Zeilen gekürzt, „Mehr“ klappt sie auf (der Knopf „Los geht’s“ bleibt oben) */
+function KursBeschreibung({ text }: { text: string }) {
+  const [auf, setAuf] = useState(false);
+  return (
+    <div className="kurs-beschreibung-box">
+      <p className={"kurs-beschreibung" + (auf ? "" : " klemmt")}><RichText text={text} /></p>
+      <button type="button" className="link-button kurs-mehr" aria-expanded={auf} onClick={() => setAuf(!auf)}>{auf ? "Weniger" : "Mehr"}</button>
+    </div>
+  );
+}
+
+function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: KursZugang | null; lehrkraft: boolean }) {
+  const stand = fortschrittSpeicher().lesen(kurs.id);
+  const kapitelListe = sichtbareKapitel(zugang, kurs);
+  const weiter = naechstesOffenes(offeneKapitel(zugang, kurs), stand);
+  const nummern = levelNummern(kurs);
+  const alleLevel = kapitelListe.flatMap((k) => k.level);
+  const gesamt = alleLevel.length;
+  const geschafftGesamt = alleLevel.filter((l) => stand[l.id]?.geschafft).length;
+  return (
+    <main className="page kurs-seite">
+      <nav className="breadcrumb" aria-label="Pfad"><KurseLink lehrkraft={lehrkraft} /><span className="crumb-sep" aria-hidden="true">›</span><span aria-current="page">{kurs.titel}</span></nav>
+      {lehrkraft && <VorschauHinweis />}
+      <header className="kurs-kopf kurs-kopf-bild">
+        <KursBild id={kurs.id} className="kurs-kopf-vorschau" />
+        <h1>{kurs.titel}</h1>
+        {kurs.beschreibung && <KursBeschreibung text={kurs.beschreibung} />}
+        {gesamt > 0 && (
+          <div className="kurs-gesamt">
+            <progress max={gesamt} value={geschafftGesamt} aria-label="Fortschritt im ganzen Kurs" />
+            <span>{geschafftGesamt} von {gesamt} Level geschafft</span>
+          </div>
+        )}
+        {(weiter || laborOffen(zugang, kurs.id) || lehrkraft) && (
+          <div className="kurs-aktionen">
+            {weiter && <a className="button primary" href={`#/kurs/${kurs.id}/${weiter.levelId}`}>{Object.keys(stand).length ? "Weiter üben" : "Los geht’s"} <ArrowRight size={20} aria-hidden="true" /></a>}
+            {(laborOffen(zugang, kurs.id) || lehrkraft) && (
+              <a className="button secondary" href={`#/kurs/${kurs.id}/labor`}><FlaskConical size={18} aria-hidden="true" /> Frei experimentieren</a>
+            )}
+            {lehrkraft && <span className="kurs-aktionen-hinweis">Kinder: erst nach Freischaltung</span>}
+          </div>
+        )}
+        {!weiter && kapitelListe.length > 0 && <p className="kurs-schon"><Check size={18} aria-hidden="true" /> {kapitelListe.flatMap((k) => k.level).every((l) => stand[l.id]?.geschafft) ? "Du hast den ganzen Kurs geschafft." : "Mach weiter, sobald die nächsten Level offen sind."}</p>}
+      </header>
+      {kapitelListe.length === 0 && <p className="kurs-leer">Dieser Kurs kommt bald.</p>}
+      {kapitelListe.map((k) => {
+        const f = kapitelFortschritt(k, stand);
+        return (
+          <section key={k.id} className="kurs-kapitel" aria-labelledby={`kap-${k.id}`}>
+            <div className="kurs-kapitel-kopf">
+              <h2 id={`kap-${k.id}`}>{k.titel}</h2>
+              <span className="kurs-zaehler">{f.geschafft} von {f.gesamt}</span>
+            </div>
+            <ol className="kurs-levels">
+              {k.level.map((l, i) => {
+                const s = stand[l.id];
+                const naechstes = weiter?.levelId === l.id;
+                if (!levelOffen(zugang, l.id)) {
+                  return (
+                    <li key={l.id}>
+                      <div className="kurs-level-kachel gesperrt" aria-disabled="true">
+                        <span className="kurs-level-nr" aria-hidden="true"><Lock size={18} /></span>
+                        <span className="kurs-level-text">
+                          <span className="kurs-level-titel">{l.titel}</span>
+                          <span className="kurs-level-sperre">{sperrText(zugang, l.id)}</span>
+                        </span>
+                      </div>
+                    </li>
+                  );
+                }
+                return (
+                  <li key={l.id}>
+                    <a className={"kurs-level-kachel" + (istErklaer(l) ? " erklaeren" : "") + (s?.geschafft ? " fertig" : "") + (naechstes ? " naechstes" : "")} href={`#/kurs/${kurs.id}/${l.id}`}>
+                      <span className="kurs-level-nr" aria-hidden="true">{s?.geschafft ? <Check size={20} /> : nummern.get(l.id) ?? i + 1}</span>
+                      <span className="kurs-level-text">
+                        <span className="kurs-level-titel">{l.titel}{s?.geschafft && <span className="visually-hidden"> (geschafft)</span>}{istErklaer(l) && <><BookOpen size={16} aria-hidden="true" className="kurs-art-icon" /><span className="visually-hidden"> (Erklär-Level)</span></>}</span>
+                      </span>
+                      {naechstes && <span className="kurs-weiter" aria-hidden="true">Weiter <ArrowRight size={16} /></span>}
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
+    </main>
+  );
+}

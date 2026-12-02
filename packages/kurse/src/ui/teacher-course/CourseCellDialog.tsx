@@ -58,10 +58,11 @@ function Source({ text }: { text: string }) {
   ) : <p className="cld-soft">Kein Programmtext.</p>;
 }
 
-const ATTEMPT_STATUS: Record<CourseAttemptDetail["status"], { text: string; icon: ReactNode }> = {
-  success: { text: "geschafft", icon: <Check size={14} aria-hidden="true" /> },
-  fail: { text: "nicht geschafft", icon: <XCircle size={14} aria-hidden="true" /> },
-  error: { text: "Fehler im Programm", icon: <AlertTriangle size={14} aria-hidden="true" /> },
+// Symbol als Komponente (nicht als fertiges Element): kein JSX beim Laden des Moduls, so laden auch Node-Tests die Datei
+const ATTEMPT_STATUS: Record<CourseAttemptDetail["status"], { text: string; Icon: typeof Check }> = {
+  success: { text: "geschafft", Icon: Check },
+  fail: { text: "nicht geschafft", Icon: XCircle },
+  error: { text: "Fehler im Programm", Icon: AlertTriangle },
 };
 
 function Attempt({ attempt }: { attempt: CourseAttemptDetail }) {
@@ -70,7 +71,7 @@ function Attempt({ attempt }: { attempt: CourseAttemptDetail }) {
     <li className={"cld-attempt " + attempt.status}>
       <div className="cld-attempt-head">
         <time dateTime={attempt.createdAt} title={dateTime.format(new Date(attempt.createdAt))}>{relative(attempt.createdAt)} <small>· {dateTime.format(new Date(attempt.createdAt))}</small></time>
-        <span className={"cld-badge " + attempt.status}>{status.icon} {status.text}</span>
+        <span className={"cld-badge " + attempt.status}><status.Icon size={14} aria-hidden="true" /> {status.text}</span>
         {attempt.total > 0 && <span className="cld-pill" title="Prüfungen bestanden">{attempt.passed}/{attempt.total} Prüfungen</span>}
         {attempt.hintLevel >= 1 && <span className="cld-pill" title="höchste benutzte Tippstufe"><Lightbulb size={12} aria-hidden="true" /> Tipp {attempt.hintLevel}</span>}
         {attempt.worldSeed !== null && <span className="cld-pill" title="Welt-Seed: bestimmt die Startwelt dieses Versuchs">Seed {attempt.worldSeed}</span>}

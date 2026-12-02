@@ -1,6 +1,6 @@
 // Kurse, deren Level im Browser geprüft werden (Physik: Simulations-Kurse): Kind-Routen für den Fortschritt auf dem Server.
 // Der Server prüft das Level nicht selbst; er speichert, was der Browser meldet, begrenzt die Werte und lässt nur freigegebene
-// Level zu (course-access.ts). Antwort von GET gleicht dem Kurs-Stand von Nutrotto (CourseStanding), damit die Lehrkraft-Seite
+// Level zu (course-access.ts). Antwort von GET gleicht dem Kurs-Stand von Merici Informatik (CourseStanding), damit die Lehrkraft-Seite
 // und die Stand-Auswertung dieselben Tabellen lesen. Pro „Prüfen“ entsteht eine leichte Zeile in course_attempts
 // (language 'sim'), damit „zuletzt aktiv“ und „hängt“ funktionieren.
 //
@@ -19,7 +19,7 @@ export const MAX_HINTS = 3;
 /** höchstens so viele neue Zeilen in course_attempts je Meldung (der Zähler attempts bleibt genau) */
 export const MAX_ATTEMPT_ROWS_PER_PUT = 5;
 
-/** Stand eines Levels, Form wie `CourseProgressEntry` bei Nutrotto (bestSteps gibt es hier nicht) */
+/** Stand eines Levels, Form wie `CourseProgressEntry` bei Merici Informatik (bestSteps gibt es hier nicht) */
 export interface ClientCourseProgress {
   taskId: string;
   version: number;

@@ -2,7 +2,7 @@
 // Termin, als To-do) oder unter „Zum Üben“ (freigegeben). Nur Anzeige, hängt allein an Auswahl und Einstellungen.
 import { BookOpen, ChevronRight, ListChecks, ListOrdered } from "lucide-react";
 import { locateBlock } from "@app/src/content";
-import type { DistributeRequest } from "@app/src/shared/api-types";
+import { CHILD_COUNTS, type DistributeRequest } from "@app/src/shared/api-types";
 import { lessonDueText } from "../common";
 import { blockPlace, blockTitle } from "@app/src/ui/Book";
 import { plural } from "@app/src/ui/assign/catalog";
@@ -70,14 +70,14 @@ export function KidsPreview({ what, request, atLesson, allGone = false }: { what
       <>
         <span className="kids-heading">Zum Üben</span>
         {rows}
-        <span className="kids-hint">Freiwillig, ohne Termin. Gilt, bis du die Freigabe zurücknimmst.</span>
+        <span className="kids-hint">Freiwillig, ohne Termin. Gilt, bis du „Nicht mehr anbieten“ wählst.</span>
       </>
     );
   } else {
     const due = lessonDueText(request.dueDate ?? null, atLesson);
     const tail = due ? ` · ${due}` : "";
     const count = request.count ?? 6;
-    const tasks = request.countBy === "child" ? "3, 6 oder 10 Aufgaben" : request.countBy === "min" ? `mind. ${count === 1 ? "1 Aufgabe" : `${count} Aufgaben`}` : count === 1 ? "1 Aufgabe" : `${count} Aufgaben`;
+    const tasks = request.countBy === "child" ? `${CHILD_COUNTS.slice(0, -1).join(", ")} oder ${CHILD_COUNTS.at(-1)} Aufgaben` : request.countBy === "min" ? `mind. ${count === 1 ? "1 Aufgabe" : `${count} Aufgaben`}` : count === 1 ? "1 Aufgabe" : `${count} Aufgaben`;
     const doneRule = request.countBy === "child" ? "wenn eine Runde mit der selbst gewählten Anzahl geschafft ist"
       : request.countBy === "min" ? `sobald mindestens ${count} Aufgaben geschafft sind (mehr ist erlaubt)`
       : "wenn eine Runde mit dieser Anzahl geschafft ist";

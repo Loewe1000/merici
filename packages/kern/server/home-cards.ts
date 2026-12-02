@@ -17,15 +17,26 @@ export interface HomeCardDeps {
   exams?: (user: UserRow) => unknown[];
   /** gibt es für dieses Kind einen geplanten oder laufenden Test? Dann fragt der Client alle 15 s statt alle 60 s */
   examsSoon?: (user: UserRow) => boolean;
+  /** Demo-Modus: Demo-Kinder zählen bei „übt gerade“ mit */
+  demo?: boolean;
 }
 
-export function homeCardRoutes({ db, catalog, exams, examsSoon }: HomeCardDeps) {
+export function homeCardRoutes({ db, catalog, exams, examsSoon, demo = false }: HomeCardDeps) {
   const app = new Hono<AppEnv>();
   app.get("/home-cards", (c) => {
     const user = c.get("user");
     if (!user) throw new HttpError(401, "Du bist nicht angemeldet. Bitte melde dich an.");
     if (user.role !== "student") throw new HttpError(403, "Das ist für Schüler:innen.");
-    const body: HomeCards = { challenges: studentChallenges(db, catalog, user), duels: studentDuels(db, catalog, user), exams: exams ? exams(user) : [], refreshMs: examsSoon?.(user) ? HOME_CARDS_FAST_MS : HOME_CARDS_SLOW_MS };
+    // Jeder Teil für sich: ein Fehler in einem Teil (z. B. Challenges) darf die anderen Karten (Tests!) nicht mitreißen
+    const part = <T,>(name: string, fallback: T, read: () => T): T => {
+      try { return read(); } catch (error) { console.error(`[home-cards] ${name} fehlgeschlagen (Kind ${user.id}):`, error); return fallback; }
+    };
+    const body: HomeCards = {
+      challenges: part("challenges", [], () => studentChallenges(db, catalog, user, demo)),
+      duels: part("duels", [], () => studentDuels(db, catalog, user, demo)),
+      exams: part("exams", [], () => (exams ? exams(user) : [])),
+      refreshMs: part("examsSoon", false, () => examsSoon?.(user) ?? false) ? HOME_CARDS_FAST_MS : HOME_CARDS_SLOW_MS,
+    };
     return c.json(body);
   });
   return app;

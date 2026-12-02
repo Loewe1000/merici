@@ -1,0 +1,19 @@
+/* Winkel-Detektiv (WinkelDetektiv.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.wd { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 720px; }
+.wd-zaehler { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wd-zaehler.ueber { color: var(--bad); font-weight: 700; }
+.wd-skizze { width: 100%; max-width: 520px; height: auto; align-self: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.wd-strecke { stroke: var(--ink); stroke-width: var(--wd-sw); stroke-linecap: round; }
+.wd-sektor { fill: var(--line); stroke: var(--muted); stroke-width: calc(var(--wd-sw) * .6); opacity: .7; }
+.wd-sektor.gesucht { fill: var(--accent-soft); stroke: var(--accent-strong); opacity: 1; }
+.wd-marke { stroke: var(--ink); stroke-width: calc(var(--wd-sw) * .9); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.wd-text { font-size: var(--wd-fs); font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: calc(var(--wd-sw) * 1.6); }
+.wd-text.gesucht { fill: var(--accent-strong); font-size: calc(var(--wd-fs) * 1.25); }
+.wd-hinweise { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.wd-karte { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--hint-soft); border: 1px solid var(--hint-line); line-height: 1.4; }
+.wd-saetze { display: flex; flex-direction: column; gap: 8px; }
+.wd-satz { min-height: 52px; padding: 8px 14px; text-align: left; font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.wd-satz:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wd .sm-eingabe label { font-size: 1.3rem; font-weight: 700; }
+.wd-form { display: flex; flex-direction: column; gap: 12px; }
+.wd-zaehler strong { color: var(--ink); }

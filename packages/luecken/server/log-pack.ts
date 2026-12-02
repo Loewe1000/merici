@@ -32,7 +32,7 @@ export const COMPACT_AFTER_DAYS = 120;
 export function compactLogs(db: Db, options: { days?: number; budgetMs?: number; batch?: number; now?: Date } = {}): boolean {
   const started = Date.now();
   const cutoff = new Date((options.now ?? new Date()).getTime() - (options.days ?? COMPACT_AFTER_DAYS) * 86_400_000).toISOString();
-  // ohne Fehlerauswertung (Tabelle input_errors fehlt, z. B. Nutrotto) gibt es nichts abzuwarten
+  // ohne Fehlerauswertung (Tabelle input_errors fehlt, z. B. Merici Informatik) gibt es nichts abzuwarten
   const indexed = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'input_errors'").get();
   const upto = indexed ? Number(getMeta(db, "input_errors_upto") ?? "0") || 0 : Number.MAX_SAFE_INTEGER;
   const batch = options.batch ?? 20;

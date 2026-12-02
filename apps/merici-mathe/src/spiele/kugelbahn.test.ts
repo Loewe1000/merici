@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { seedRnd as zufall, verteilung, rundungsToleranz } from "./zufallslabor";
+import { alleWege, bahnFolge, rechnung, bahnHinweis, bahnOk, bahnRunde, ereignisP, erwartet, type BahnStufe } from "./kugelbahn";
+
+const STUFEN: BahnStufe[] = [1, 2, 3];
+
+test("Kugelbahn: Verteilung stimmt mit der Summe über alle Wege überein", () => {
+  for (let seed = 1; seed <= 200; seed++) for (const s of STUFEN) {
+    const r = bahnRunde(s, zufall(seed));
+    const v = verteilung({ art: "bahn", reihen: r.reihen });
+    const summe = v.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(summe - 1) < 1e-9);
+    const wege = alleWege(r.reihen);
+    for (let k = 0; k < v.length; k++) {
+      const aus = wege.filter((w) => w.fach === k).reduce((a, w) => a + w.p, 0);
+      assert.ok(Math.abs(aus - v[k]) < 1e-9);
+    }
+  }
+});
+
+test("Kugelbahn: erwartete Anzahl ist ganz, Prognose wird angenommen, sie ist nicht entartet", () => {
+  for (const s of STUFEN) for (let seed = 1; seed <= 200; seed++) {
+    const r = bahnRunde(s, zufall(seed * 13));
+    const e = r.n * r.p;
+    assert.ok(Math.abs(e - Math.round(e)) < 1e-9, `n·P nicht ganz: Stufe ${s}, ${r.reihen}, ${r.faecher}`);
+    assert.ok(bahnOk(r, erwartet(r)));
+    assert.ok(r.p > 0.04 && r.p < 0.96, "Ereignis zu unwahrscheinlich oder zu sicher");
+    assert.ok(Math.abs(ereignisP(r.reihen, r.faecher) - r.p) < 1e-12);
+  }
+});
+
+test("Kugelbahn: wer richtig rechnet (auch gerundet), schafft jede Runde; typische Fehler werden meist abgelehnt", () => {
+  for (const s of STUFEN) {
+    let rechner = 0, gerundet = 0, gleich = 0, einWeg = 0, mehrere = 0;
+    const N = 600;
+    for (let seed = 1; seed <= N; seed++) {
+      const r = bahnRunde(s, zufall(seed * 31));
+      if (bahnOk(r, erwartet(r))) rechner++;
+      if (bahnOk(r, Math.round(r.n * (Math.round(r.p * 100) / 100)))) gerundet++;
+      const R = r.reihen.length;
+      if (bahnOk(r, Math.round((r.n / (R + 1)) * r.faecher.length))) gleich++;
+      const wege = alleWege(r.reihen).filter((w) => r.faecher.includes(w.fach));
+      if (wege.length > 1) {
+        mehrere++;
+        if (bahnOk(r, Math.round(r.n * Math.max(...wege.map((w) => w.p))))) einWeg++;
+      }
+    }
+    assert.equal(rechner, N);
+    assert.ok(gerundet / N >= 0.99, `Stufe ${s}: gerundete Prozentwerte nur ${gerundet / N}`);
+    assert.ok(gleich / N <= 0.1, `Stufe ${s}: „alle Fächer gleich“ zu oft richtig (${gleich / N})`);
+    assert.ok(einWeg / mehrere <= 0.1, `Stufe ${s}: „nur ein Weg“ zu oft richtig (${einWeg / mehrere})`);
+  }
+});
+
+test("Kugelbahn: Toleranz ist klein gegenüber n und Hinweise nennen die Lösung nicht", () => {
+  for (const s of STUFEN) for (let seed = 1; seed <= 100; seed++) {
+    const r = bahnRunde(s, zufall(seed));
+    assert.ok(rundungsToleranz(r.n) <= 2);
+    const h = bahnHinweis(r, 1);
+    const e = erwartet(r);
+    if (e > 12 && e !== r.n) assert.ok(!new RegExp(`(^|\\D)${e}(\\D|$)`).test(h.text), h.text);
+  }
+});
+
+test("Kugelbahn: Folge ohne Wiederholung, Rechnung stimmt, Schwankung der Antwort um 3 wird abgelehnt", () => {
+  for (const s of STUFEN) for (let seed = 1; seed <= 100; seed++) {
+    const f = bahnFolge(s, zufall(seed));
+    assert.equal(f.length, 5);
+    assert.equal(new Set(f.map((r) => JSON.stringify([r.reihen, r.faecher, r.n]))).size, 5);
+    for (const r of f) {
+      assert.ok(rechnung(r).endsWith(`= ${erwartet(r)}`));
+      assert.ok(!bahnOk(r, erwartet(r) + 3 + rundungsToleranz(r.n)));
+    }
+  }
+});

@@ -1,5 +1,5 @@
 // Abfragen der Aktivitäten-Registry für Kern-Dateien (dashboard, live, admin-school, praise, app). Siehe activity-registry.ts.
-// Der Import der App-Weiche meldet die Aktivitäten der App an (Nutrotto: Kurse); in Merici und Angelektron ist sie leer.
+// Der Import der App-Weiche meldet die Aktivitäten der App an (Merici Informatik: Kurse); in Merici Mathe und Merici Physik ist sie leer.
 import "@app/server/activities.app.ts";
 import { activities, type ActivityLiveRow, type ActivityRecentRow, type ActivityScope } from "./activity-registry.ts";
 

@@ -14,7 +14,7 @@ import { hasProgressAnswerColumn } from "./course-schema.ts";
 import { requireClassAccess } from "@app/server/access.ts";
 import { COURSE_TASKS, courseIdOf, coursesOpenByDefault, releasedTaskIdsFor } from "./course-access.ts";
 import { catalog } from "@app/server/course-catalog.app.ts";
-import { CHAPTER_BY_ID, TASK_BY_ID, WORLDS, WORLD_BY_ID, WORLD_OF_TASK, requireMemberKid, requireTeacher } from "./course-teacher-catalog.ts";
+import { CHAPTER_BY_ID, TASK_BY_ID, WORLDS, WORLD_BY_ID, WORLD_OF_TASK, liveWorlds, requireMemberKid, requireTeacher } from "./course-teacher-catalog.ts";
 import { listReleases } from "./course-teacher-release.ts";
 import { isRecent, isStuck, levelState, STUCK_RECENT_DAYS, type LevelState } from "../src/shared/course-stand.ts";
 import {
@@ -136,14 +136,16 @@ export function courseMatrix(db: Db, config: Config, classId: string, wantedWorl
   const kids = classKids(db, classId);
   const kidIds = kids.map((kid) => kid.id);
   const worldId = pickWorld(db, kidIds, wantedWorld, now);
-  const world = WORLD_BY_ID.get(worldId)!;
+  // Entwürfe (Kurse, Kurskapitel vor dem Veröffentlichen) gibt es in der Übersicht noch nicht
+  const live = liveWorlds(db);
+  const world = live.find((item) => item.id === worldId) ?? live[0] ?? WORLD_BY_ID.get(worldId)!;
   const stands = loadStands(db, kidIds);
   const chapters: CourseMatrixChapter[] = world.chapterIds.map((chapterId, index) => {
     const chapter = CHAPTER_BY_ID.get(chapterId)!;
     return {
       id: chapter.id, title: chapter.title, number: index + 1,
       tasks: world.taskIds.map((id) => TASK_BY_ID.get(id)!).filter((task) => task.chapterId === chapterId).map((task) => ({
-        id: task.id, title: task.title, pflicht: catalog.isPflicht(task), knobel: !!task.knobel, version: task.version ?? 1, hasCheck: !!task.check,
+        id: task.id, title: task.title, pflicht: catalog.isPflicht(task), knobel: !!task.knobel, ...((task as { kind?: "erklaeren" }).kind ? { kind: "erklaeren" as const } : {}), version: task.version ?? 1, hasCheck: !!task.check,
       })),
     };
   });
@@ -174,8 +176,8 @@ export function courseMatrix(db: Db, config: Config, classId: string, wantedWorl
     }
   }
   return {
-    world: worldId, title: world.title, openByDefault: coursesOpenByDefault(db, config), chapters, students,
-    worlds: WORLDS.map((w) => ({ id: w.id, title: w.title, solved: totals.get(w.id)?.solved ?? 0, stuck: totals.get(w.id)?.stuck ?? 0 })),
+    world: world.id, title: world.title, openByDefault: coursesOpenByDefault(db, config), chapters, students,
+    worlds: live.map((w) => ({ id: w.id, title: w.title, solved: totals.get(w.id)?.solved ?? 0, stuck: totals.get(w.id)?.stuck ?? 0 })),
   };
 }
 
@@ -315,7 +317,7 @@ export function classCourseOverview(db: Db, config: Config, classId: string, now
   const { classWide, byStudent } = releasedByRows(COURSE_TASKS.map((task) => ({ id: task.id, chapterId: task.chapterId, course: courseIdOf(task) })), listReleases(db, classId));
   const released = new Set([...classWide, ...[...byStudent.values()].flatMap((set) => [...set])]);
   const open = coursesOpenByDefault(db, config);
-  const releasedWorlds = WORLDS.filter((world) => open || world.taskIds.some((id) => released.has(id))).map((world) => ({ id: world.id, title: catalog.worldTitle(world.id) }));
+  const releasedWorlds = liveWorlds(db).filter((world) => open || world.taskIds.some((id) => released.has(id))).map((world) => ({ id: world.id, title: catalog.worldTitle(world.id) }));
   return {
     current,
     stuck: courseStuck(db, scope, now).items,

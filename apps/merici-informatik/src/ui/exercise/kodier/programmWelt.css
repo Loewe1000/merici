@@ -1,0 +1,232 @@
+/* Anzeige „programm“: Blöcke oder Python neben der Welt von oben. Farben kommen aus den Tokens (theme.css); Fläche,
+   Weg, Wasser und Fels haben eigene Variablen für hell und dunkel. Bedeutungen tragen Form und Zeichen, nicht allein Farbe.
+   Große Zeichnung und große Zahlen für iPad und Beamer. */
+.kd-pw,
+.kd-pw__welt {
+  --pw-weg: #efe6c8;
+  --pw-gitter: #b9a878;
+  --pw-wasser: #8fc3ea;
+  --pw-welle: #2c6aa0;
+  --pw-eis: #dff1fb;
+  --pw-fels: #8d949f;
+  --pw-fels-rand: #4d535d;
+  --pw-nutria: #8a5a33;
+  --pw-nutria-rand: #3f2812;
+  --pw-karotte: #ee7a1c;
+  --pw-laub: #2f8f3a;
+  --pw-fahne: #d6382b;
+  --pw-mast: #3a2a1a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kd-pw,
+  :root:not([data-theme="light"]) .kd-pw__welt {
+    --pw-weg: #4a4535;
+    --pw-gitter: #7c7556;
+    --pw-wasser: #2c5d86;
+    --pw-welle: #9fd0f2;
+    --pw-eis: #3b5666;
+    --pw-fels: #8a919c;
+    --pw-fels-rand: #d3d8e0;
+    --pw-nutria: #b88455;
+    --pw-nutria-rand: #f0dcc4;
+    --pw-karotte: #ff9a3d;
+    --pw-laub: #6fd078;
+    --pw-fahne: #ff6b5c;
+    --pw-mast: #e6dcc9;
+  }
+}
+:root[data-theme="dark"] .kd-pw,
+:root[data-theme="dark"] .kd-pw__welt {
+  --pw-weg: #4a4535;
+  --pw-gitter: #7c7556;
+  --pw-wasser: #2c5d86;
+  --pw-welle: #9fd0f2;
+  --pw-eis: #3b5666;
+  --pw-fels: #8a919c;
+  --pw-fels-rand: #d3d8e0;
+  --pw-nutria: #b88455;
+  --pw-nutria-rand: #f0dcc4;
+  --pw-karotte: #ff9a3d;
+  --pw-laub: #6fd078;
+  --pw-fahne: #ff6b5c;
+  --pw-mast: #e6dcc9;
+}
+
+.kd-pw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px 24px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+}
+.kd-pw__programm {
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 480px;
+}
+.kd-pw:not([data-mit-welt]) .kd-pw__programm {
+  flex-basis: 320px;
+}
+.kd-pw__bloecke {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+  /* nur ansehen: keine Eingabe, kein Verschieben */
+  pointer-events: none;
+}
+/* Der Kopf der Blockansicht (Vergrößern, Alle zeigen) ist hier nicht nötig: Das Programm passt von selbst in den Rahmen. */
+.kd-pw__bloecke .block-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.kd-pw__bloecke .block-preview-tools {
+  display: none;
+}
+.kd-pw__bloecke .block-preview-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+/* keine Bildlaufleisten: Das Programm ist ganz zu sehen und nicht zum Verschieben da */
+.kd-pw__bloecke .blocklyScrollbarVertical,
+.kd-pw__bloecke .blocklyScrollbarHorizontal {
+  display: none;
+}
+.kd-pw__bloecke .block-preview-error {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--warn);
+}
+.kd-pw__unterschrift {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* ---------- Welt von oben ---------- */
+.kd-pw__welt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 300px;
+  min-width: 0;
+  margin: 0;
+}
+.kd-pw__svg {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+.kd-pw__nummer {
+  fill: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.kd-pw__feld {
+  fill: var(--pw-weg);
+  stroke: var(--pw-gitter);
+  stroke-width: 1.2;
+}
+.kd-pw__feld--wasser {
+  fill: var(--pw-wasser);
+}
+.kd-pw__feld--eis {
+  fill: var(--pw-eis);
+}
+.kd-pw__welle,
+.kd-pw__eisriss {
+  fill: none;
+  stroke: var(--pw-welle);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.kd-pw__fels {
+  fill: var(--pw-fels);
+  stroke: var(--pw-fels-rand);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.kd-pw__koerper,
+.kd-pw__kopf,
+.kd-pw__ohr {
+  fill: var(--pw-nutria);
+  stroke: var(--pw-nutria-rand);
+  stroke-width: 1.6;
+}
+.kd-pw__auge,
+.kd-pw__nase {
+  fill: var(--pw-nutria-rand);
+}
+.kd-pw__pfeil {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.kd-pw__karotte {
+  fill: var(--pw-karotte);
+  stroke: var(--pw-nutria-rand);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.kd-pw__laub {
+  fill: var(--pw-laub);
+  stroke: var(--pw-nutria-rand);
+  stroke-width: 1;
+}
+.kd-pw__mast {
+  stroke: var(--pw-mast);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.kd-pw__tuch {
+  fill: var(--pw-fahne);
+  stroke: var(--pw-mast);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.kd-pw__sockel {
+  fill: var(--pw-mast);
+}
+.kd-pw__legende {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh);
+}
+.kd-pw__zeichen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* in einer Auswahlfläche (Antwort als Programm) ist alles etwas enger */
+.kd-option .kd-pw {
+  gap: 8px;
+}
+.kd-option .kd-pw__programm {
+  flex-basis: 240px;
+  text-align: left;
+}
+@media (max-width: 560px) {
+  .kd-pw__programm {
+    max-width: none;
+  }
+}

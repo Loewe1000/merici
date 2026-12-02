@@ -39,6 +39,21 @@ button.venn-label { cursor: pointer; }
 .venn-legend { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; }
 .venn-legend-dot { flex: none; width: 18px; height: 18px; border-radius: 6px; border: 2px dashed var(--accent-2); background: var(--accent-2-soft); }
 
+/* Sortierkörbe: gleichrangige Körbe nebeneinander, schmal untereinander */
+.venn-bins { display: grid; grid-template-columns: repeat(var(--bins, 2), minmax(0, 1fr)); gap: 10px; }
+.venn-region.is-bin { min-height: 92px; border-radius: 18px; }
+/* lange Kategorienamen („thermische Energie“) umbrechen statt aus der Kachel zu laufen */
+.venn-region.is-bin .venn-label { align-self: stretch; text-align: center; justify-content: center; line-height: 1.2; padding: 6px 10px; border-radius: 14px; overflow-wrap: break-word; -webkit-hyphens: manual; hyphens: manual; font-size: clamp(.95rem, 2.1vw, 1.1rem); }
+.venn-region.is-bin .venn-chips { flex: 1; min-height: 44px; align-content: flex-start; }
+/* leerer Korb: Kategoriename senkrecht in der Mitte statt oben mit leerer unterer Hälfte */
+.venn-region.is-bin:not(:has(.venn-chip)) { justify-content: center; min-height: 80px; }
+.venn-region.is-bin:not(:has(.venn-chip)) .venn-chips { flex: 0 0 auto; min-height: 0; }
+/* vier Körbe auf dem iPad (ab 760 px): lange Einzelwörter („Strahlungsenergie“) in einer Zeile, etwas kleiner, ohne Trennstelle */
+@media (min-width: 760px) { .venn-bins[style*="--bins: 4"] .venn-region.is-bin { padding-inline: 6px; } .venn-bins[style*="--bins: 4"] .venn-region.is-bin .venn-label { hyphens: none; -webkit-hyphens: none; overflow-wrap: normal; font-size: .9375rem; letter-spacing: -.01em; padding: 6px 2px; } }
+.venn-bins[style*="--bins: 5"], .venn-bins[style*="--bins: 6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 620px) { .venn-bins[style*="--bins: 3"], .venn-bins[style*="--bins: 4"], .venn-bins[style*="--bins: 5"], .venn-bins[style*="--bins: 6"] { grid-template-columns: minmax(0, 1fr); } .venn-region.is-bin { min-height: 96px; } }
+@media (max-width: 380px) { .venn-bins { grid-template-columns: minmax(0, 1fr); } .venn-region.is-bin { min-height: 96px; } }
+
 @media (max-width: 440px) {
   .venn-region { padding: 6px 7px 8px; border-radius: 22px; border-width: 2px; }
   .venn-chip { min-width: 46px; padding: 0 8px; font-size: 1rem; }

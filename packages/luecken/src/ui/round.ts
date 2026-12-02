@@ -14,6 +14,10 @@ export interface RoundSource {
   twin?(level: Level, blockId: string): Task | null;
   /** Aufgaben dieser Runde bisher (Schlüssel) – das „So geht’s“-Beispiel nimmt keine davon; fehlt = kein Beispiel (feste Listen) */
   askedKeys?(): string[];
+  /** Runde ohne feste Länge (Ende, wenn ein Ziel erreicht ist, höchstens `count`); nur Merici */
+  readonly openEnd?: boolean;
+  /** nur bei openEnd: Runde nach der letzten eingetragenen Aufgabe zu Ende */
+  readonly finished?: boolean;
 }
 
 export class FixedTaskSource implements RoundSource {

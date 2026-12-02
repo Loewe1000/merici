@@ -19,6 +19,9 @@ export interface PadPlan {
   hop: ReadonlySet<number>;
   /** Division im Aufbau-Gitter: Notizfelder einer Zeile – nach einer Ziffer geht es ins Feld rechts daneben, Löschen im leeren Feld ins Feld links */
   rowNav: ReadonlyMap<number, RowNav>;
+  /** Notizfelder, die das Schema ausdrücklich in die Eingabereihenfolge (column.entry) aufnimmt: dort hält der Cursor an
+   *  (z. B. die heruntergeholte Ziffer bei der geführten Division), statt sie wie freiwillige Überträge zu überspringen */
+  stop: ReadonlySet<number>;
 }
 
 /** Nachbarn eines Notizfelds: next/prev = nach einer Ziffer bzw. beim Löschen im leeren Feld, left/right = Pfeiltasten (fehlen sie, gelten next/prev) */
@@ -42,6 +45,7 @@ export function padPlan(step: Step, gaps: AnyGap[]): PadPlan {
   const digitCells = new Set<number>();
   const groupOf = new Map<number, number[]>();
   const hop = new Set<number>();
+  const stop = new Set<number>();
   const rowNav = new Map<number, RowNav>();
   for (const node of step.content) {
     if (node.t === "tally") for (const row of node.rows) if (typeof row.count === "object") tally.add(row.count);
@@ -65,6 +69,11 @@ export function padPlan(step: Step, gaps: AnyGap[]): PadPlan {
     if (node.t === "column") {
       const indices = columnGapOrder(node).map((gap) => indexOf.get(gap)).filter((index): index is number => index !== undefined);
       for (const index of indices) { groupOf.set(index, indices); digitCells.add(index); if (node.build && (gaps[index] as NumberGap).free) hop.add(index); }
+      for (const [r, c] of node.entry ?? []) {
+        const cell = node.rows[r]?.cells[c];
+        const index = cell && typeof cell === "object" && cell.free ? indexOf.get(cell) : undefined;
+        if (index !== undefined) stop.add(index);
+      }
       // Division im Aufbau-Gitter: nebeneinanderliegende Notizfelder einer Zeile (die Zahl schreibt man von links nach rechts)
       // Multiplikation im Aufbau-Gitter: Teilprodukt-Notizen schreibt man von rechts nach links; nach einer Merkzahl geht es ins Feld darunter
       if (node.build && node.follow === "mul") node.rows.forEach((row, r) => {
@@ -122,5 +131,5 @@ export function padPlan(step: Step, gaps: AnyGap[]): PadPlan {
     for (const item of groupOf.get(index) ?? [index]) if (!seen.has(item)) { seen.add(item); order.push(item); }
   });
   const compact = order.length > 0 && order.every((index) => (gaps[index] as NumberGap | TermGap).gap === "number") && order.every((index) => digitCells.has(index) || (tableCells.has(index) && !(gaps[index] as NumberGap).decimal && !(gaps[index] as NumberGap).signed));
-  return { order, digitCells, compact, hop, rowNav };
+  return { order, digitCells, compact, hop, rowNav, stop };
 }

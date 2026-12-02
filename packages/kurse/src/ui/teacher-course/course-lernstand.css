@@ -1,5 +1,5 @@
 /* Lernstand › Kurse (CourseLernstand.tsx) und Einzelfenster (CourseCellDialog.tsx). Technik der Kopfzeile wie im Raster (lernstand.css). */
-.cl { --cl-name: 136px; --cl-cell: 46px; --cl-fold: 58px; display: flex; flex-direction: column; gap: 14px; transition: opacity .15s; }
+.cl { --cl-name: var(--ls-name-w, 136px); --cl-cell: var(--ls-cell-cl, 46px); --cl-fold: var(--ls-fold-cl, 58px); display: flex; flex-direction: column; gap: 14px; transition: opacity .15s; }
 .cl.refreshing { opacity: .6; }
 .cl-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .cl-world-select { min-width: 240px; max-width: 100%; }
@@ -148,3 +148,7 @@
 /* Kür-Spaltenkopf: das Wort „Kür“ klein und senkrecht statt wiederholtem „K“ */
 .cl-kuer-word { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); font-size: .68rem; letter-spacing: .02em; line-height: 1; padding: 2px 0; }
 .cl-ico { display: inline-flex; vertical-align: middle; }
+
+/* Erklär-Level (Lese-Level mit Abschlussfrage): kleines Buch über der Nummer, Nummer kursiv */
+.cl-lv.cl-erklaeren > span[aria-hidden] { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; font-style: italic; }
+.cl-lv.cl-erklaeren .cl-erkl-icon { opacity: .75; }

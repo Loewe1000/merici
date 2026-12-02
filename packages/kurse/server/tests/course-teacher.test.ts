@@ -2,6 +2,7 @@
 // Leveln mit Ständen, Lernstand „Kurse“ (gelöst/begonnen/hängt), Einzelansicht, Zugriffsrechte, Lob „Kapitel geschafft“,
 // Übersicht/Dashboard und MCP. npx tsx --test server/tests/course-teacher.test.ts
 
+import { publishCourseDrafts } from "./course-entwurf-helfer.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -39,6 +40,8 @@ const dayOf = (daysFromToday: number) => new Date(Date.now() + daysFromToday * 8
 
 function world(overrides: Partial<typeof config> = {}) {
   const db = openDatabase(":memory:");
+  // Kurs-Entwürfe der App gelten hier als veröffentlicht (die Sperre prüft apps/merici-informatik/server/tests/entwurf.test.ts)
+  publishCourseDrafts(db);
   const cfg = { ...config, demoMode: false, logRequests: false, mcpEnabled: true, adminAccounts: ["chef.admin"] as readonly string[], ...overrides };
   const app = createApp({ db, config: cfg, secret: "geheim", catalog });
   const g5a = { "1": { id: 1, uuid: "grp-5a", act: "klasse.5a", name: "Klasse 5a" } };

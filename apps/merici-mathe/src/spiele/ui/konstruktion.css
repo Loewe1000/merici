@@ -1,0 +1,21 @@
+/* Konstruktions-Werkstatt (Kl. 7, Kap. 5). Farben nur aus den App-Variablen. Präfix kwerk- (keine kurzen globalen Klassen). */
+.kwerk-spiel, .kwerk { display: flex; flex-direction: column; gap: 10px; }
+.kwerk-werkzeuge { display: flex; flex-wrap: wrap; gap: 6px; }
+.kwerk-wz { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+.kwerk-wz.eigen { border-style: dashed; }
+.kwerk-wz.an { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+.kwerk-wz:disabled { opacity: .6; cursor: default; }
+.kwerk-feld { width: 100%; max-width: 760px; }
+.kwerk-svg { width: 100%; height: auto; display: block; touch-action: manipulation; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.kwerk-papier { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
+.kwerk-linie { fill: none; stroke-linecap: round; }
+.kwerk-gegeben { stroke: var(--ink); stroke-width: 3; }
+.kwerk-eigen { stroke: var(--accent); stroke-width: 2.2; }
+.kwerk-linie.gewaehlt { stroke: var(--accent-2); stroke-width: 4.5; }
+.kwerk-schnitt { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.kwerk-punkt { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.kwerk-punkt.gegeben { fill: var(--ink); }
+.kwerk-punkt.ende { fill: var(--ink); stroke: none; }
+.kwerk-wahl { fill: color-mix(in srgb, var(--accent-2) 25%, transparent); stroke: var(--accent-2); stroke-width: 2.5; }
+.kwerk-name { font-size: 20px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; font-style: italic; }
+.kwerk-name.klein { font-size: 18px; text-anchor: middle; }

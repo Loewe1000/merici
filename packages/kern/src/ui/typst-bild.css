@@ -1,0 +1,5 @@
+/* Abbildung aus Typst (TypstBild.tsx): natürliche Breite, höchstens so breit wie der Behälter, mittig */
+.typst-bild-box { width: min(100%, var(--typst-breite, 100%)); margin-inline: auto; line-height: 0; }
+.typst-bild-box > svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* gemeinsame Buchstaben einer Abbildung mit Stufen: unsichtbar, nur als Ziel der <use>-Verweise */
+.typst-glyphen-box, .typst-glyphen-box > svg { position: absolute; width: 0; height: 0; overflow: hidden; }

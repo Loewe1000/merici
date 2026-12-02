@@ -1,5 +1,5 @@
 // Anschlüsse des Aufgaben-Rahmens an die App: Texte, Stufenwahl, Marken, „Aufgabe melden“. Der Kern kennt keine App-Oberfläche;
-// jede App meldet ihre Bausteine einmal an (Nutrotto: ui/exercise/index.ts, Merici und Angelektron: packages/luecken/src/frameSlots.ts).
+// jede App meldet ihre Bausteine einmal an (Merici Informatik: ui/exercise/index.ts, Merici Mathe und Merici Physik: packages/luecken/src/frameSlots.ts).
 import type { ComponentType } from "react";
 import type { Level, Outcome, Task } from "./types";
 
@@ -32,6 +32,8 @@ export interface FrameSlots {
   blockLevels(blockId: string): readonly Level[] | undefined;
   /** zusätzlich hinter dem Titel (Mathe: Niveau-Marke) */
   TitleSuffix?: ComponentType<{ task: Task }>;
+  /** Zahl der Schritte einer Aufgabe („Schritt 1 von 2“); fehlt oder 1 = ein Schritt (Punkteflug der Challenge: „Mehr Schritte, mehr Punkte“) */
+  stepCount?(task: Task): number;
   /** wird in jedem Rahmen aufgerufen (Hooks erlaubt): z. B. auf Änderungen der Übungen hören und sie während der Runde festhalten */
   useWatchBlocks?: () => void;
   /** „Aufgabe melden“: Dialog und Momentaufnahme; fehlt = kein Knopf */

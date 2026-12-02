@@ -748,5 +748,338 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "string[]",
       "doku": "Deterministic test words (program mode: `words[0]` is the tape)."
     }
+  },
+  "haus": {
+    "anfang": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Partial<Aktoren>",
+      "doku": "So stehen die Aktoren zu Beginn (Standard: Lampe, Heizung, Alarm aus, Fenster zu, Anzeige leer)"
+    },
+    "regel": {
+      "pflicht": true,
+      "form": "object",
+      "typ": "HausRegel",
+      "doku": ""
+    },
+    "takte": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "Messwerte[]",
+      "doku": "Die Messwerte je Takt"
+    },
+    "zufall": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "HausZufall",
+      "doku": "Mit Zufall bekommt jede Runde einen neuen Verlauf der Messwerte"
+    }
+  },
+  "netz": {
+    "anfragen": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": ""
+    },
+    "art": {
+      "pflicht": true,
+      "form": "string",
+      "werte": [
+        "switch",
+        "router",
+        "lernen",
+        "ausgabe",
+        "client",
+        "server",
+        "senden",
+        "empfangen",
+        "protokoll"
+      ],
+      "typ": "NetzArt",
+      "doku": ""
+    },
+    "bestaetigen": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": ""
+    },
+    "dienst": {
+      "pflicht": false,
+      "form": "string",
+      "werte": [
+        "web",
+        "dns"
+      ],
+      "typ": "\"web\" | \"dns\"",
+      "doku": ""
+    },
+    "dnsMax": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": ""
+    },
+    "erwartet": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": "Erwartete Ausgabe (write)."
+    },
+    "gesamt": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": ""
+    },
+    "groesse": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": ""
+    },
+    "inhaltSpalte": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": ""
+    },
+    "inputs": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": "Eingaben für read() (auch für feste Runden)."
+    },
+    "nachricht": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": ""
+    },
+    "pakete": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "NetzPaket[]",
+      "doku": "Pakete in der Reihenfolge ihres Eintreffens (auch Protokoll und Empfang)."
+    },
+    "ports": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "NetzPort[]",
+      "doku": ""
+    },
+    "server": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "NetzServer[]",
+      "doku": ""
+    },
+    "serverMax": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": ""
+    },
+    "sperre": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": ""
+    },
+    "tabelle": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "NetzSeite[]",
+      "doku": ""
+    },
+    "unbekannt": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": ""
+    },
+    "verloren": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[]",
+      "doku": ""
+    },
+    "ziele": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "{ ip: string; name: string; }[]",
+      "doku": "Zieladressen mit Namen (nur Anzeige)."
+    },
+    "zufall": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "NetzZufall",
+      "doku": "Beschreibung der Zufallsrunde (`vary` erzeugt daraus eine neue Runde)."
+    }
+  },
+  "ki": {
+    "answer": {
+      "pflicht": false,
+      "form": "string",
+      "werte": [
+        "sum",
+        "countFirst",
+        "mean",
+        "extremes",
+        "countAbove",
+        "classCounts",
+        "classMeans",
+        "bins",
+        "outliers",
+        "sorted",
+        "accRule",
+        "accNN",
+        "recall",
+        "weightedSum",
+        "step",
+        "perceptronAll",
+        "errorCount",
+        "updateStep",
+        "epoch",
+        "epochs",
+        "epochsWeights",
+        "trainEpochs",
+        "xorTrain",
+        "bestLine"
+      ],
+      "typ": "KiAnswer",
+      "doku": ""
+    },
+    "bins": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ start: number; width: number; count: number; }",
+      "doku": ""
+    },
+    "classes": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[]",
+      "doku": ""
+    },
+    "classify": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ minAccuracy: number; }",
+      "doku": "Anteil der Testobjekte, der richtig zugeordnet sein muss."
+    },
+    "dev": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Abstand vom Mittelwert, ab dem ein Wert als Ausreißer zählt."
+    },
+    "expectLines": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Die Gerade wird genau so oft gezeigt, wie Epochen nötig sind."
+    },
+    "feature": {
+      "pflicht": false,
+      "form": "string",
+      "typ": "string",
+      "doku": "Hauptmerkmal des Levels."
+    },
+    "inputs": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "Value[]",
+      "doku": ""
+    },
+    "labels": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Beschriftung der Ausgaben (eine je erwarteter Zahl)."
+    },
+    "lr": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": ""
+    },
+    "markRule": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "KiCond[]",
+      "doku": "Diese Zeilen müssen markiert sein (alle Bedingungen zugleich)."
+    },
+    "neuron": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Perzeptron-Schema statt Streudiagramm zeigen."
+    },
+    "random": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "KiRandom",
+      "doku": ""
+    },
+    "rows": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "number[][]",
+      "doku": ""
+    },
+    "rule": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ feature: string; t: number; }",
+      "doku": "Feste Regel „Merkmal > Grenze ist Klasse 1“ (Genauigkeit messen)."
+    },
+    "separate": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Die gezeigte Gerade muss alle Datensätze richtig trennen."
+    },
+    "showTestClasses": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "`test_class_of(i)` ist erlaubt (zum Messen der Genauigkeit)."
+    },
+    "test": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[][]",
+      "doku": ""
+    },
+    "testClasses": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[]",
+      "doku": ""
+    },
+    "theme": {
+      "pflicht": true,
+      "form": "string",
+      "werte": [
+        "obst",
+        "tage",
+        "wetter",
+        "pinguin",
+        "blumen",
+        "messung",
+        "logik",
+        "punkte"
+      ],
+      "typ": "KiThemeId",
+      "doku": ""
+    },
+    "w0": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[]",
+      "doku": ""
+    }
   }
 };

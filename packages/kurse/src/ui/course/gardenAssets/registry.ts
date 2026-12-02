@@ -61,7 +61,7 @@ export const ASSETS = {
 
 export type AssetId = keyof typeof ASSETS;
 export const ASSET_IDS = Object.keys(ASSETS) as AssetId[];
-export const STORAGE_KEY = "nutrotto:garden-assets";
+export const STORAGE_KEY = "nutrotto:garden-assets"; // Speicher-Schlüssel: alter Name aus Kompatibilität
 
 export type Choice = Partial<Record<AssetId | "all", VariantId>>;
 

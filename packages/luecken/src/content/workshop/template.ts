@@ -64,7 +64,7 @@ export class TemplateError extends Error {
 const costly = (message: string) => Object.assign(new TemplateError(message), { costly: true });
 
 const FIELD_NAMES: Record<string, string> = {
-  instruction: "Arbeitsauftrag", hint: "Tipp", explanation: "Kurze Lösung", answer: "Antwort", message: "Rückmeldung", text: "Text",
+  instruction: "Arbeitsauftrag", hint: "Tipp", hintRetry: "Zweiter Tipp", explanation: "Kurze Lösung", answer: "Antwort", message: "Rückmeldung", text: "Text",
   tex: "Formel", math: "Formel", value: "Fehlerwert", title: "Titel", options: "Optionen", why: "Was ist passiert", next: "So kommst du weiter",
   rule: "Regel", label: "Beschriftung", caption: "Bildunterschrift", alt: "Bildbeschreibung", unit: "Einheit", $if: "Bedingung ($if)", $each: "Wiederholung ($each)",
 };
@@ -114,7 +114,7 @@ function asText(value: Value, tex: boolean): string {
 }
 
 // Textfelder (und Listen von Texten): ein einzelner Platzhalter bleibt Text, auch wenn er eine Zahl liefert
-const TEXT_FIELDS = new Set(["instruction", "hint", "explanation", "text", "title", "message", "why", "rule", "next", "short", "tag", "label", "caption", "alt", "groupMessage", "description", "parts", "options", "items", "left", "right", "labels", "calc", "direction", "head", "rows", "columns", "unit", "context", "dxLabel", "dyLabel", "root", "endHead", "corner", "sumLabel", "xLabel", "yLabel", "scaleLabel", "graphLabel", "boxLabel", "roundLabel", "angleLabel", "blankMessage", "hintHigh", "hintLow"]);
+const TEXT_FIELDS = new Set(["instruction", "hint", "hintRetry", "explanation", "text", "title", "message", "why", "rule", "next", "short", "tag", "label", "caption", "alt", "groupMessage", "description", "parts", "options", "items", "left", "right", "labels", "calc", "direction", "head", "rows", "columns", "unit", "context", "dxLabel", "dyLabel", "root", "endHead", "corner", "sumLabel", "xLabel", "yLabel", "scaleLabel", "graphLabel", "boxLabel", "roundLabel", "angleLabel", "blankMessage", "hintHigh", "hintLow"]);
 const CARD_LISTS = new Set(["items", "options", "left", "right", "labels", "rowHeads", "colHeads"]);
 /** Felder, die nur in bestimmten Darstellungen Text sind (anderswo Zahlen oder Listen): Vierfeldertafel-Zellen und -Köpfe, Äste und Pfadenden im Baum */
 function fieldKey(obj: Record<string, unknown>, k: string): string {

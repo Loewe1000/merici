@@ -1,0 +1,36 @@
+/* Algenblüte (Algenbluete.tsx): Karten für die Maßnahmen, Wochenreihe, Diagramm. Farben nur aus den Variablen der App. */
+.algen { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 820px; }
+.algen .zuviel { color: var(--bad); }
+.algen-werkzeuge { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.algen-karte { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; min-height: 64px; border-radius: 14px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; font: inherit; }
+.algen-karte.aktiv { border-color: var(--accent-strong); background: var(--accent-soft); }
+.algen-karte:disabled { opacity: .6; cursor: default; }
+.algen-karte:focus-visible, .algen-woche:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.algen-kopf { display: flex; align-items: center; gap: 8px; }
+.algen-sym { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--ink); color: var(--surface); font-size: .95rem; }
+.algen-karte.sperre .algen-sym { background: var(--accent-strong); color: var(--on-accent); }
+.algen-karte.segel .algen-sym { background: var(--star); color: var(--ink); }
+.algen-preis { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.algen-wirkungen { margin: 0; padding-left: 1.2em; line-height: 1.45; }
+.algen-wochen { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.algen-woche { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; min-width: 0; padding: 4px 0; border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; font: inherit; }
+.algen-woche .algen-nr { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.algen-woche .algen-mark { font-size: 1.25rem; font-weight: 800; }
+.algen-woche.filter { background: var(--surface-2); border-color: var(--ink); }
+.algen-woche.sperre { background: var(--accent-soft); border-color: var(--accent-strong); }
+.algen-woche.segel { background: var(--hint-soft); border-color: var(--star); }
+.algen-woche:disabled { cursor: default; }
+@media (max-width: 600px) { .algen-wochen { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.algen-svg { width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.algen-feld { fill: var(--surface); stroke: none; }
+.algen-gitter { stroke: var(--line); stroke-width: 1; }
+.algen-tick { fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.algen-schwelle { stroke: var(--good); stroke-width: 2.5; stroke-dasharray: 8 5; }
+.algen-hoechst { stroke: var(--bad); stroke-width: 2.5; stroke-dasharray: 3 4; }
+.algen-beschr { fill: var(--good-strong); font-size: 13px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.algen-beschr.hoch { fill: var(--bad); }
+.algen-kurve { fill: none; stroke: var(--accent-strong); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.algen-kurve.live { stroke-dasharray: 8 6; stroke-width: 3; }
+.algen-kurve.alt { stroke: var(--muted); stroke-width: 2.5; opacity: .5; }
+.algen-punkt { fill: var(--accent-strong); }
+.algen-fuss { margin: 0; color: var(--muted); font-size: .95rem; }

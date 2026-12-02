@@ -1,0 +1,294 @@
+/* Rahmen der Aufgaben der Codierwerkstatt (docs/KODIERWELT_UI.md). Nur Tokens und die Variablen aus kodier.css. */
+.kd-aufgabe {
+  /* Karte, Rahmen und Titel kommen von .step-box (wie in Mathe); hier nur Breite und Raster */
+  flex: none;
+  max-width: 1040px;
+  width: 100%;
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+.kd-aufgabe__koerper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.kd-aufgabe__buehne {
+  grid-area: buehne;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 14px;
+  background: var(--scene);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.kd-aufgabe__auftragsteil {
+  grid-area: auftrag;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.kd-aufgabe__antwort {
+  grid-area: antwort;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+/* Ohne Bühne oder untereinander: Auftrag, Bühne, Antwort in einer Spalte */
+.kd-aufgabe__koerper {
+  grid-template-areas: "auftrag" "buehne" "antwort";
+}
+.kd-aufgabe__koerper:not(:has(.kd-aufgabe__buehne)) {
+  grid-template-areas: "auftrag" "antwort";
+}
+.kd-aufgabe__titel {
+  margin: 0;
+  /* Wörter des Titels werden nie getrennt (Mathe darf überall umbrechen) */
+  hyphens: none;
+  -webkit-hyphens: none;
+  overflow-wrap: normal;
+}
+.kd-aufgabe__auftrag {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh);
+  max-width: none;
+  text-wrap: pretty;
+}
+@container (min-width: 700px) {
+  .kd-aufgabe__koerper[data-buehne="ja"][data-anordnung="nebeneinander"] {
+    grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "buehne auftrag" "buehne antwort";
+    column-gap: 18px;
+  }
+}
+
+/* Großer Bildschirm / Beamer: die ganze Karte vergrößern (Schrift, Geräte, Tippflächen gemeinsam) */
+@media (min-width: 1600px) {
+  .kd-aufgabe {
+    zoom: 1.25;
+  }
+  /* Der Seitenrahmen (sonst 880 px) darf die vergrößerte Karte aufnehmen: 1040 px · 1,25 */
+  .player-main:has(> .kd-aufgabe) {
+    max-width: 1340px;
+  }
+  /* Kleine Kopfzeile außerhalb der Karte („Aufgabe 1 von 6“, „Aufgabe melden“) am Beamer etwas größer */
+  .player-main:has(> .kd-aufgabe) > .task-foot { font-size: 1.2rem; }
+  .player-main:has(> .kd-aufgabe) > .task-foot .report-button { font-size: inherit; }
+  /* Die Leiste unten (Rückmeldung, Prüfen) wächst mit der Karte */
+  .player:has(.kd-aufgabe) .player-dock { zoom: 1.25; }
+  .player:has(.kd-aufgabe) .player-progress { font-size: 1.2rem; }
+  .player:has(.kd-aufgabe) .progress-title { font-size: 1rem; }
+}
+
+.kd-erklaerung {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--good-soft);
+  border: 1px solid var(--good);
+  line-height: var(--lh);
+}
+
+/* Rückmeldung in der Leiste unten des Rahmens (dock-status wie in Mathe): Zeilenumbrüche der Generatoren bleiben erhalten */
+.kd-status .dock-text { white-space: pre-line; }
+/* Schmale Leiste (Spalte): die Rückmeldung nimmt die ganze Breite, nicht nur die Breite des Zeichens */
+.kd-status { width: 100%; box-sizing: border-box; }
+
+/* Antwortfelder der Formate T und S */
+.kd-eingabe {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: var(--fw-semi);
+}
+.kd-eingabe .kd-feld {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  text-align: left;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* Der Platzhalter ist ein Hinweis, keine Eingabe: normale Schrift, nicht gesperrt, nicht in Versalien */
+.kd-eingabe .kd-feld::placeholder {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-md);
+  color: var(--muted);
+}
+.kd-auswahl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+/* Ungerade Optionszahl: die letzte Option so breit wie die anderen, mittig */
+.kd-auswahl > li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 12px) / 2); }
+.kd-option {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  min-height: 44px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .kd-option:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+}
+.kd-option[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.kd-option[data-stand="richtig"] {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+/* Falsch gewählte Antwort nach einer Prüfung: Rahmen in Rot und ein ✗ (die richtige bleibt grün) */
+.kd-option[data-stand="falsch"] {
+  position: relative;
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  box-shadow: none;
+}
+.kd-option[data-stand="falsch"]::after {
+  content: "✗";
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  color: var(--bad);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.kd-option:disabled {
+  cursor: default;
+}
+.kd-option .kd-anzeige-text {
+  font-size: var(--fs-md);
+}
+.kd-rgb-balken {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 360px);
+}
+.kd-rgb-balken__zeile {
+  display: grid;
+  grid-template-columns: 56px 1fr 44px;
+  gap: 10px;
+  align-items: center;
+  font-weight: var(--fw-semi);
+}
+.kd-rgb-balken__spur {
+  height: 18px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+}
+.kd-rgb-balken__fuell {
+  height: 100%;
+  background: var(--kd-farbe);
+  transition: width 0.3s ease;
+}
+.kd-rgb-balken__zeile[data-kanal="rot"] {
+  --kd-farbe: var(--kd-rot);
+}
+.kd-rgb-balken__zeile[data-kanal="gruen"] {
+  --kd-farbe: var(--kd-gruen);
+}
+.kd-rgb-balken__zeile[data-kanal="blau"] {
+  --kd-farbe: var(--kd-blau);
+}
+.kd-tafel-auf {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.kd-tafel-auf > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: var(--fw-semi);
+}
+.kd-tafel-auf > div {
+  padding: 4px 14px 14px;
+}
+
+.kd-rueckschau {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  line-height: var(--lh);
+}
+
+/* Das Bühnenlabel steht direkt über dem Inhalt (zentriert wie dieser), nicht oben links in der Ecke */
+.kd-aufgabe__buehne { gap: 10px; }
+.kd-aufgabe__buehnelabel { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semi); color: var(--muted); text-align: center; }
+
+/* Zeilenumbrüche in Texten der Generatoren (z. B. eine Rechnung nach dem Doppelpunkt in eigener Zeile) bleiben erhalten */
+.kd-aufgabe__auftrag,
+.help-bar .note-line.hint,
+.kd-erklaerung {
+  white-space: pre-line;
+}
+
+/* Regel oder Verfahren zum Auftrag: eigener Kasten mit nummerierten Schritten statt Fließtext */
+.kd-regel {
+  max-width: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.kd-regel__titel {
+  margin: 0 0 4px;
+  font-weight: 650;
+}
+.kd-regel__einzel {
+  margin: 0;
+  line-height: var(--lh);
+}
+.kd-regel__schritte {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: var(--lh);
+}
+
+/* Der Lösungsweg steht im Feld der Hilfe-Leiste: Das Feld ist schon der Kasten, darum hier kein zweiter Rahmen */
+.help-bar .help-panel-in > .kd-loesung,
+.help-bar .help-panel-in > .kd-erklaerung {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Programme (Format P) haben kein „Prüfen“ im Rahmen: Ohne Rückmeldung und ohne Knopf bleibt der Bereich unten ganz weg */
+.player-dock:not(:has(button)):has(> .dock-bar > .kd-status:empty) { display: none; }

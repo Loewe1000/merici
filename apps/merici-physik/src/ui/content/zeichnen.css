@@ -1,0 +1,142 @@
+/* Zeichenformate der Physik: Kraftpfeile, Zeiger, Feldlinien, Dreifinger-Regel (pfeilBrett.tsx, kraftpfeile.tsx, zeiger.tsx, feldlinien.tsx, dreifinger.tsx) */
+
+.ct-kraft, .ct-zeiger, .ct-feld, .ct-dreifinger { margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.pb-brett { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ct-svg.pb-svg { width: 100%; height: auto; touch-action: none; border-radius: 8px; }
+.ct-svg.pb-svg:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.ct-svg.pb-svg.editierbar { cursor: crosshair; }
+.ct-svg.pb-svg.is-error .pb-flaeche { stroke: var(--bad); stroke-width: 3; }
+.pb-flaeche { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.pb-gitter { stroke: var(--draw-grid); stroke-width: 1; }
+.pb-achse { stroke: var(--muted); stroke-width: 1.6; }
+.pb-svg .pb-pfeil line { stroke-width: 4; stroke-linecap: round; }
+.pb-svg .pb-pfeil .pb-spitze { stroke: none; }
+.pb-svg .pb-pfeil.f1 line { stroke: var(--draw-1); } .pb-svg .pb-pfeil.f1 .pb-spitze { fill: var(--draw-1); }
+.pb-svg .pb-pfeil.f2 line { stroke: var(--draw-2); } .pb-svg .pb-pfeil.f2 .pb-spitze { fill: var(--draw-2); }
+.pb-svg .pb-pfeil.f3 line { stroke: var(--draw-3); } .pb-svg .pb-pfeil.f3 .pb-spitze { fill: var(--draw-3); }
+.pb-svg .pb-pfeil.fg line { stroke: var(--draw-aux); stroke-width: 3; stroke-dasharray: var(--dash-aux); } .pb-svg .pb-pfeil.fg .pb-spitze { fill: var(--draw-aux); }
+.pb-svg .pb-pfeil.gestrichelt line { stroke-dasharray: 9 6; }
+.pb-svg .pb-pfeil.eigen line { stroke: var(--draw-2); stroke-width: 4.5; }
+.pb-svg .pb-pfeil.eigen .pb-spitze { fill: var(--draw-2); }
+.pb-svg .pb-pfeil.loesung line { stroke: var(--good); stroke-width: 4; stroke-dasharray: var(--dash-sol, 6 4); }
+.pb-svg .pb-pfeil.loesung .pb-spitze { fill: var(--good); }
+.pb-svg.is-error .pb-pfeil.eigen line { stroke: var(--bad); } .pb-svg.is-error .pb-pfeil.eigen .pb-spitze { fill: var(--bad); }
+.pb-start { fill: var(--surface); stroke: var(--draw-2); stroke-width: 3; }
+.pb-start-name { fill: var(--draw-2); font-style: italic; font-weight: 600; pointer-events: none; }
+.pb-griff { fill: none; stroke: var(--draw-2); stroke-width: 2; stroke-dasharray: 3 3; }
+.pb-eigen.aktiv .pb-griff { stroke-width: 2.6; }
+.pb-anker { fill: var(--ink); opacity: .75; }
+.pb-anker.tippbar { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; opacity: 1; }
+.pb-bahn { fill: none; stroke: var(--draw-aux); stroke-width: 2; stroke-dasharray: var(--dash-aux); }
+.pb-name text, .pb-name tspan { fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.pb-name-pfeil { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pb-koerper { fill: color-mix(in srgb, var(--draw-1) 14%, var(--surface)); stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; }
+.pb-ebene { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; }
+.pb-boden { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2.6; }
+.pb-hilfe { stroke: var(--draw-aux); stroke-width: 2.4; stroke-dasharray: var(--dash-aux); fill: none; }
+.pb-kreis { fill: none; stroke: var(--line-strong); stroke-width: 2; }
+.pb-skala { stroke: var(--muted); stroke-width: 2; }
+.ct-svg.pb-svg .pb-skala-text { font-size: 15px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.ct-svg.pb-svg .pb-koerpertext { font-size: 16px; fill: var(--ink); }
+.pb-leiste { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pb-chip { min-width: 44px; min-height: 44px; padding: 6px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--surface-2); border: 2px solid var(--line-strong); border-radius: 999px; cursor: pointer; touch-action: manipulation; }
+.pb-chip:hover:not(:disabled) { border-color: var(--accent); }
+.pb-chip.gewaehlt { border-color: var(--accent); background: var(--accent-soft, var(--surface-2)); font-weight: 700; }
+.pb-chip.fertig:not(.gewaehlt) { border-color: var(--draw-2); }
+.pb-chip:disabled { opacity: .45; cursor: default; }
+.pb-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pb-masstab { margin: 0; font-size: 1rem; color: var(--muted); text-align: center; }
+.pb-masstab .unit-math { color: var(--ink); }
+.pb-caption { margin: 0; font-size: 1rem; color: var(--muted); text-align: center; }
+.ct-kraft .gap-flag.corner, .ct-zeiger .gap-flag.corner, .ct-feld .gap-flag.corner, .ct-dreifinger .gap-flag.corner { position: static; flex: none; }
+.ct-kraft.is-ok .pb-flaeche, .ct-zeiger.is-ok .pb-flaeche { stroke: var(--good); stroke-width: 3; }
+.ct-kraft.is-error .pb-flaeche, .ct-zeiger.is-error .pb-flaeche { stroke: var(--bad); stroke-width: 3; }
+
+/* Paare kennzeichnen (kraftpfeile, modus waehlen): Pfeile antippen */
+.pb-wahl { cursor: pointer; }
+.pb-wahl .pb-treffer { fill: transparent; stroke: transparent; stroke-width: 34; stroke-linecap: round; }
+.pb-wahl.gewaehlt .pb-pfeil line { stroke-width: 6; }
+.pb-wahl .pb-hof { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; opacity: 0; }
+.pb-wahl.gewaehlt .pb-hof { opacity: .28; }
+.pb-wahl:focus-visible .pb-hof { opacity: .5; }
+
+/* Zeiger: Intensität */
+.ze-hinweis { margin: 0; font-size: 1rem; color: var(--muted); text-align: center; }
+
+/* Feldlinien */
+.ct-svg.fl-svg { width: 100%; height: auto; max-width: 560px; }
+.fl-linie { fill: none; stroke: var(--draw-1); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.fl-pfeilspitze { fill: var(--draw-1); }
+.fl-flaeche { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.fl-magnet-n { fill: #d0312d; stroke: var(--ink); stroke-width: 2.4; }
+.fl-magnet-s { fill: #2f7a4f; stroke: var(--ink); stroke-width: 2.4; }
+.fl-platte { stroke: var(--ink); stroke-width: 2.4; }
+.fl-platte.plus { fill: #d0312d; } .fl-platte.minus { fill: #1f5fbf; }
+.fl-erde { fill: color-mix(in srgb, var(--draw-1) 18%, var(--surface)); stroke: var(--ink); stroke-width: 2.6; }
+.fl-draht { fill: none; stroke: var(--ink); stroke-width: 3; }
+.fl-spule { fill: color-mix(in srgb, var(--draw-aux) 22%, var(--surface)); stroke: var(--ink); stroke-width: 2.4; }
+.fl-wicklung { stroke: var(--ink); stroke-width: 2.6; fill: none; }
+.fl-strom { fill: var(--draw-2); }
+.fl-leiter { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2.6; }
+.fl-ladung { stroke: var(--ink); stroke-width: 2.4; }
+.fl-ladung.plus { fill: #d0312d; } .fl-ladung.minus { fill: #1f5fbf; }
+.ct-svg.fl-svg .fl-text { font-size: 20px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+.ct-svg.fl-svg .fl-text.dunkel { fill: var(--ink); }
+.fl-marke .fl-marke-kreis { fill: var(--surface); stroke: var(--draw-2); stroke-width: 3; }
+.fl-marke.gesetzt .fl-marke-kreis { fill: color-mix(in srgb, var(--draw-2) 22%, var(--surface)); }
+.fl-marke { cursor: pointer; }
+.fl-marke .fl-treffer { fill: transparent; }
+.fl-marke:focus-visible .fl-marke-kreis { stroke-width: 5; }
+.ct-svg.fl-svg .fl-marke-text { font-size: 22px; font-weight: 700; fill: var(--draw-2-text); text-anchor: middle; dominant-baseline: central; }
+.fl-marke .fl-marke-pfeil { fill: var(--draw-2); }
+.fl-marke.is-error .fl-marke-kreis { stroke: var(--bad); }
+.fl-nadel { cursor: pointer; }
+.fl-nadel .fl-nadel-n { fill: #d0312d; stroke: var(--ink); stroke-width: 1.6; }
+.fl-nadel .fl-nadel-s { fill: #f4f4f4; stroke: var(--ink); stroke-width: 1.6; }
+.fl-nadel .fl-nadel-ring { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
+.fl-nadel.gewaehlt .fl-nadel-ring { stroke: var(--accent); stroke-width: 4; }
+.fl-nadel .fl-treffer { fill: transparent; }
+.fl-nadel.is-loesung .fl-nadel-ring { stroke: var(--good); stroke-dasharray: 6 4; }
+.ct-svg.fl-svg .fl-nadel-nr { font-size: 15px; font-weight: 700; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.fl-bilder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; width: 100%; max-width: 760px; }
+.fl-bild { padding: 6px; background: var(--surface-2); border: 3px solid var(--line-strong); border-radius: 12px; cursor: pointer; font: inherit; color: var(--ink); touch-action: manipulation; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; }
+.fl-bild:hover { border-color: var(--accent); }
+.fl-bild.gewaehlt { border-color: var(--accent); background: var(--accent-soft, var(--surface-2)); }
+.fl-bild:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fl-bild .ct-svg { width: 100%; max-width: 100%; }
+.fl-bild-nr { font-weight: 700; }
+.fl-bilder.is-ok .fl-bild.gewaehlt { border-color: var(--good); background: var(--good-soft); }
+.fl-bilder.is-error .fl-bild.gewaehlt { border-color: var(--bad); background: var(--bad-soft); }
+.fl-bilder.is-solution .fl-bild.richtig { border-color: var(--good); border-style: dashed; }
+.fl-knoepfe { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+/* Dreifinger-Regel */
+.df-karte { width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 12px; }
+.df-zeile { display: grid; grid-template-columns: minmax(7.5em, 10em) 1fr; align-items: center; gap: 10px 14px; padding: 8px 10px; background: var(--surface-2); border-radius: 12px; border: 2px solid var(--line); }
+.df-zeile.gesucht { border-color: var(--accent); background: var(--surface); }
+.df-name { display: flex; flex-direction: column; gap: 2px; font-weight: 700; }
+.df-name small { font-weight: 400; color: var(--muted); font-size: .9rem; }
+.df-gegeben { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+.df-zeichen { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; font-size: 2rem; line-height: 1; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font-weight: 700; }
+.df-wahl { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 6px; }
+.df-taste { min-width: 44px; min-height: 52px; padding: 4px; font: inherit; font-size: 1.8rem; line-height: 1; color: var(--ink); background: var(--surface-2); border: 2px solid var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.df-taste small { font-size: .72rem; line-height: 1; color: var(--muted); }
+.df-taste:hover { border-color: var(--accent); }
+.df-taste.gewaehlt { border-color: var(--accent); background: var(--accent-soft, var(--surface-2)); }
+.df-taste:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.df-zeile.is-ok .df-taste.gewaehlt { border-color: var(--good); background: var(--good-soft); }
+.df-zeile.is-error .df-taste.gewaehlt { border-color: var(--bad); background: var(--bad-soft); }
+.df-zeile.is-solution .df-taste.richtig { border-color: var(--good); border-style: dashed; }
+.ct-svg.df-rose { width: 100%; max-width: 340px; height: auto; }
+.df-rose .df-achse { stroke: var(--line-strong); stroke-width: 1.6; }
+.df-rose .df-pfeil.v line { stroke: var(--draw-1); } .df-rose .df-pfeil.v .pb-spitze { fill: var(--draw-1); }
+.df-rose .df-pfeil.b line { stroke: #b2332e; } .df-rose .df-pfeil.b .pb-spitze { fill: #b2332e; }
+.df-rose .df-pfeil.f line { stroke: #2a8a4f; } .df-rose .df-pfeil.f .pb-spitze { fill: #2a8a4f; }
+.df-rose .df-pfeil line { stroke-width: 5; stroke-linecap: round; } .df-rose .df-pfeil .pb-spitze { stroke: none; }
+.df-rose .df-punkt { fill: var(--surface); stroke-width: 4; }
+.df-rose .df-punkt.v { stroke: var(--draw-1); } .df-rose .df-punkt.b { stroke: #b2332e; } .df-rose .df-punkt.f { stroke: #2a8a4f; }
+.ct-svg.df-rose .df-text { font-size: 20px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.df-rose .df-text.v .pb-name text, .df-rose .df-text.v .pb-name tspan { fill: var(--draw-1-text); } .df-rose .df-text.b .pb-name text, .df-rose .df-text.b .pb-name tspan { fill: #b2332e; } .df-rose .df-text.f .pb-name text, .df-rose .df-text.f .pb-name tspan { fill: #2a8a4f; }
+.df-rose .df-text.v .pb-name-pfeil { stroke: var(--draw-1-text); } .df-rose .df-text.b .pb-name-pfeil { stroke: #b2332e; } .df-rose .df-text.f .pb-name-pfeil { stroke: #2a8a4f; }
+.ct-svg.df-rose .df-rose-ecke { font-size: 14px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+@media (max-width: 420px) { .df-zeile { grid-template-columns: 1fr; } .df-taste { font-size: 1.5rem; } }

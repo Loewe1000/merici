@@ -8,9 +8,10 @@ import type { Config } from "@app/server/config.ts";
 import { all, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { requireAssignAccess } from "@app/server/access.ts";
-import { COURSE_TASKS, CHAPTER_IDS, COURSE_IDS, TASK_IDS, coursesOpenByDefault, courseIdOf, type ReleaseScope } from "./course-access.ts";
+import { COURSE_TASKS, labCourseIds, CHAPTER_IDS, COURSE_IDS, TASK_IDS, coursesOpenByDefault, courseIdOf, draftTaskIds, type ReleaseScope } from "./course-access.ts";
+import { ensureCourseLabsTable } from "./course-schema.ts";
 import { CHAPTERS_OF_COURSE, MAX_RELEASE_KIDS, MAX_RELEASE_TARGETS, TASKS_OF_CHAPTER, requireMemberKid, tasksOfTarget } from "./course-teacher-catalog.ts";
-import { releasedByRows, type ClassCourseReleases, type CourseReleaseRow, type ReleaseResult } from "../src/shared/course-teacher.ts";
+import { releasedByRows, type ClassCourseReleases, type CourseReleaseRow, type LabResult, type ReleaseResult } from "../src/shared/course-teacher.ts";
 
 function parseRequest(db: Db, classId: string, raw: Record<string, unknown>): { scope: ReleaseScope; targetIds: string[]; studentIds: string[] | null } {
   const scope = raw.scope;
@@ -21,6 +22,14 @@ function parseRequest(db: Db, classId: string, raw: Record<string, unknown>): { 
   const known = scope === "course" ? new Set(COURSE_IDS) : scope === "chapter" ? CHAPTER_IDS : TASK_IDS;
   const targetIds = [...new Set(raw.targetIds as string[])];
   for (const id of targetIds) if (!known.has(id)) throw new HttpError(400, `Unbekannt: „${id.slice(0, 80)}“.`);
+  // Entwürfe (Kurs oder Kurskapitel noch nicht veröffentlicht) lassen sich nicht freigeben, auch nicht von Admins
+  const drafts = draftTaskIds(db);
+  if (drafts.size > 0) for (const id of targetIds) {
+    const tasks = tasksOfTarget(scope, id);
+    if (scope === "course" ? tasks.length > 0 && tasks.every((task) => drafts.has(task)) : tasks.some((task) => drafts.has(task))) {
+      throw new HttpError(409, "Das ist noch ein Entwurf. Freigeben geht erst nach dem Veröffentlichen.", { code: "draft" });
+    }
+  }
   let studentIds: string[] | null = null;
   if (raw.studentIds !== undefined && raw.studentIds !== null) {
     if (!Array.isArray(raw.studentIds) || !raw.studentIds.every((id) => typeof id === "string")) throw new HttpError(400, "studentIds muss eine Liste von Kindern sein.");
@@ -45,7 +54,32 @@ export function listReleases(db: Db, classId: string): CourseReleaseRow[] {
 
 export function classReleases(db: Db, config: Pick<Config, "coursesOpenByDefault" | "demoMode">, classId: string): ClassCourseReleases {
   const students = all<{ id: string; name: string }>(db, `SELECT u.id, u.name FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.class_id = ? AND m.role = 'student' ORDER BY u.name COLLATE NOCASE`, classId);
-  return { openByDefault: coursesOpenByDefault(db, config), demo: config.demoMode, releases: listReleases(db, classId), students };
+  return { openByDefault: coursesOpenByDefault(db, config), demo: config.demoMode, releases: listReleases(db, classId), students, ...(labCourseIds().size > 0 ? labInfo(db, classId) : {}) };
+}
+
+// ---------------------------------------------------------------------------
+// Freies Experimentieren (Labor): je Kurs für die ganze Klasse
+
+/** Labor-Kurse des Katalogs und die davon für die Klasse freigeschalteten (`labs`). Ohne labCourses im Katalog: leer. */
+export function labInfo(db: Db, classId: string): { labCourses: string[]; labs: string[] } {
+  const available = labCourseIds();
+  if (available.size === 0) return { labCourses: [], labs: [] };
+  ensureCourseLabsTable(db);
+  const on = all<{ course_id: string }>(db, "SELECT course_id FROM course_labs WHERE class_id = ? ORDER BY course_id", classId).map((row) => row.course_id);
+  return { labCourses: COURSE_IDS.filter((id) => available.has(id)), labs: on.filter((id) => available.has(id)) };
+}
+
+/** Labor eines Kurses für die Klasse an- oder ausschalten (Bearbeiten-Recht wie beim Freigeben). Gibt den neuen Stand zurück. */
+export function setLab(db: Db, user: UserRow, classId: string, raw: Record<string, unknown>, on: boolean): LabResult {
+  const courseId = raw.courseId;
+  if (typeof courseId !== "string" || !(labCourseIds().has(courseId) && COURSE_IDS.includes(courseId))) throw new HttpError(400, "Für diesen Kurs gibt es kein freies Experimentieren.");
+  ensureCourseLabsTable(db);
+  transaction(db, () => {
+    requireAssignAccess(db, classId, user);
+    if (on) run(db, "INSERT OR IGNORE INTO course_labs (class_id, course_id, created_by, created_at) VALUES (?, ?, ?, ?)", classId, courseId, user.id, nowIso());
+    else run(db, "DELETE FROM course_labs WHERE class_id = ? AND course_id = ?", classId, courseId);
+  });
+  return labInfo(db, classId);
 }
 
 const insertRow = (db: Db, classId: string, userId: string, scope: ReleaseScope, targetId: string, studentId: string | null, at: string) =>

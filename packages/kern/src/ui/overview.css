@@ -1,20 +1,37 @@
-/* Klassen-Übersicht (ClassOverview.tsx): links „Jetzt wichtig“, Termine und Kapitel untereinander, rechts schmal Woche
-   und „Gerade aktiv“ – so bleibt unter einem kurzen „Jetzt wichtig“ keine Lücke. Schmal alles untereinander. */
+/* Klassen-Übersicht (ClassOverview.tsx): links „Jetzt wichtig“ und Termine untereinander, rechts schmal Woche, „Kapitel im
+   Blick“ und „Gerade aktiv“, so steht das Kapitel auch auf dem iPad oben im Bild. Schmal alles untereinander. */
 .co { display: flex; flex-direction: column; gap: 16px; }
 .co-grid { display: grid; gap: 16px; align-items: start; }
 .co-grid > *, .co-side > * { min-width: 0; }
 .co-side { display: flex; flex-direction: column; gap: 16px; }
+/* links unter „Jetzt wichtig“ die Karte „Challenge läuft“ (nur wenn eine läuft) */
+.co-main { display: flex; flex-direction: column; gap: 16px; }
+/* eine Zeile je Challenge: Art und Teams/Gegner · Zeitraum · wer vorn liegt; schmal bricht die Zeile um */
+.co-ch-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.co-ch-list > li + li { border-top: 1px solid var(--line); }
+.co-ch-row { display: grid; grid-template-columns: minmax(0, 1fr) 8.5em minmax(0, 14em) 18px; align-items: center; gap: 4px 14px; min-height: 48px; padding: 6px 2px; color: inherit; text-decoration: none; }
+.co-ch-row:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+@media (hover: hover) { .co-ch-row:hover strong { color: var(--accent-strong); } }
+.co-ch-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.co-ch-main strong { overflow-wrap: anywhere; }
+.co-ch-dates { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.co-ch-lead { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.co-ch-go { color: var(--muted); }
+@media (max-width: 560px) {
+  .co-ch-row { grid-template-columns: minmax(0, 1fr) 18px; }
+  .co-ch-dates, .co-ch-lead { grid-column: 1; }
+  .co-ch-go { grid-row: 1 / span 3; grid-column: 2; }
+}
 @media (min-width: 900px) {
   .co-grid {
     grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
     /* übriger Platz (rechte Spalte höher) geht in die letzte Zeile, nicht zwischen die Kästen links */
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas: "main side" "dates side" "chapter side";
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "main side" "dates side";
   }
   .co-main { grid-area: main; }
   .co-side { grid-area: side; }
   .co-dates { grid-area: dates; }
-  .co-chapter { grid-area: chapter; }
 }
 .co .dash-panel { margin: 0; }
 .co-date-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -27,7 +44,11 @@
 .co-date-main small { color: var(--muted); }
 .co-date-done { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: .85rem; color: var(--muted); white-space: nowrap; }
 .co-date-done .meter { width: 90px; }
-.co-chapter-name { margin: 0 0 8px; }
+.co-chapter-name { margin: 0 0 2px; }
+/* Kapitelname führt zum Raster: als Link erkennbar (Akzentfarbe, ›) */
+.co-chapter-name a { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; color: var(--accent-strong, var(--accent)); text-decoration: none; }
+.co-chapter-name a svg { flex: none; }
+@media (hover: hover) { .co-chapter-name a:hover { text-decoration: underline; } }
 @media (max-width: 520px) {
   .co-date { grid-template-columns: auto minmax(0, 1fr); }
   .co-date-done { grid-column: 2; align-items: flex-start; }
@@ -38,3 +59,6 @@
 .co-year-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
 .co-year-item svg { color: var(--accent-strong); }
 .co-year-item b { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Kopfsatz des Überblicks (ClassNow.tsx: ClassLead): „8 von 10 haben seit deiner letzten Stunde geübt.“ */
+.co-lead { margin: 0; font-size: 1.05rem; line-height: 1.4; min-height: 1.4em; }
+.co-dates-more { align-self: flex-start; margin-top: 4px; }

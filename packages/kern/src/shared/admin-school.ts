@@ -2,12 +2,12 @@
 // der Klassentabelle. Rechenweg: server/admin-school.ts.
 
 /** Abschnitte der Seite (stabile Kennungen; der Admin kann sie einzeln ausblenden) */
-export const SCHOOL_SECTIONS = ["zahlen", "verlauf", "klassen", "inhalte", "rekorde"] as const;
+export const SCHOOL_SECTIONS = ["jetzt", "zahlen", "klassen", "inhalte", "rekorde"] as const;
 export type SchoolSection = (typeof SCHOOL_SECTIONS)[number];
 
 export const SCHOOL_SECTION_LABEL: Record<SchoolSection, string> = {
+  jetzt: "Aktivität",
   zahlen: "Diese Woche",
-  verlauf: "Verlauf im Schuljahr",
   klassen: "Klassen",
   inhalte: "Übungen",
   rekorde: "Seit Schuljahresbeginn",
@@ -25,6 +25,19 @@ export interface SchoolWeekBar {
   levels?: number;
   /** Name der Ferien, wenn die ganze Schulwoche (Mo–Fr) frei ist */
   ferien: string | null;
+  current: boolean;
+}
+
+/** Ein Tag der letzten Wochen (Ortszeit), ohne Namen */
+export interface SchoolDayBar {
+  /** JJJJ-MM-TT */
+  date: string;
+  tasks: number;
+  kids: number;
+  levels?: number;
+  /** kein Schultag: „Wochenende“, Name der Ferien oder „Feiertag“; null = Schultag */
+  free: string | null;
+  /** heute */
   current: boolean;
 }
 
@@ -72,6 +85,8 @@ export interface SchoolOverview {
   };
   verlauf: {
     weeks: SchoolWeekBar[];
+    /** Tage der laufenden und der vier Wochen davor (Montag bis heute) */
+    days: SchoolDayBar[];
     /** Aufgaben im Schuljahr nach Tageszeit */
     times: { morning: number; afternoon: number; evening: number; free: number };
   };
@@ -101,4 +116,38 @@ export interface ClassYearStats {
   /** Kind × Übung sicher geworden */
   sure: number;
   homework: { due: number; onTime: number };
+}
+
+/** Eine Stunde der letzten 24 Stunden (Ortszeit Europe/Berlin), ohne Namen */
+export interface SchoolHourBar {
+  /** Beginn der Stunde (ISO-Zeitpunkt) */
+  from: string;
+  /** Kalendertag dieser Stunde (JJJJ-MM-TT, Ortszeit) */
+  date: string;
+  /** volle Stunde, 0 bis 23 (Ortszeit) */
+  hour: number;
+  tasks: number;
+  /** verschiedene Schüler:innen, die in dieser Stunde geübt haben */
+  kids: number;
+  /** in Kursen gelöste Level (nur wenn es welche gab) */
+  levels?: number;
+  /** die laufende Stunde */
+  current: boolean;
+}
+
+/** „Letzte Aktivität“ (GET /api/admin/schule/live): nur Zahlen. Dieselbe Regel wie „Gerade aktiv“ der Lehrkräfte (server/live.ts). */
+export interface SchoolLive {
+  at: string;
+  /** so viele Minuten zählt eine Sicherung bzw. fertige Runde noch als „gerade“ */
+  minutes: number;
+  /** heute (JJJJ-MM-TT, Ortszeit) */
+  today: string;
+  /** Schüler:innen, die gerade üben (laufende Runde), ganze Schule, jede:r einmal */
+  practicing: number;
+  /** eben fertig (online), ohne die, die gerade üben */
+  online: number;
+  /** nur Klassen, in denen gerade jemand übt oder eben fertig wurde */
+  classes: { classId: string; practicing: number; online: number }[];
+  /** 24 Stunden bis zur laufenden, älteste zuerst */
+  hours: SchoolHourBar[];
 }

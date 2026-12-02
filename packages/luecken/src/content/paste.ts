@@ -1,4 +1,6 @@
-// Einfügen aus der Zwischenablage (z. B. Ergebnisse aus GeoGebra) – nur in Feldern bzw. Schritten mit `paste`.
+// Einfügen aus der Zwischenablage: eine einzelne Zahl (z. B. vom Taschenrechner) in jedes Zahlenfeld außer Ziffernkästchen
+// (schriftliches Rechnen, Stellenwerttafel, Kreuzzahl) und Notizfeldern; ganze Gleichungen und Punkte (GeoGebra) nur in Feldern
+// bzw. Schritten mit `paste` (Werkzeug-Ergebnis, dort gilt auch die eigene Bewertung „genauer erlaubt“, siehe check.ts).
 // Liest einzelne Zahlen (Punkt oder Komma, −/-, 1.2E-3) und ganze Gleichungen wie „f(x) = 1.23x + 4.56“,
 // „y = -0.5x + 2“, „0.5 · 1.2^x“, „a = 1.23“. Was nicht eindeutig lesbar ist, ergibt null (dann wird nichts eingetragen).
 
@@ -106,18 +108,24 @@ export function tableToGeoGebra(head: readonly (readonly unknown[])[] | undefine
   return pairs.length >= 2 ? `{${pairs.map(([x, y]) => `(${x}, ${y})`).join(", ")}}` : null;
 }
 
-/** darf in dieses Feld eingefügt werden? */
-export const pasteAllowed = (step: Pick<Step, "paste">, gap: AnyGap | undefined): gap is NumberGap =>
+/** Werkzeug-Feld (paste am Feld oder Schritt): ganze Gleichungen nach Rolle verteilen */
+export const pasteTool = (step: Pick<Step, "paste">, gap: AnyGap | undefined): gap is NumberGap =>
   !!gap && "gap" in gap && gap.gap === "number" && (!!gap.paste || !!step.paste);
+
+/** Darf eine einzelne Zahl in dieses Feld eingefügt werden? Jedes Zahlenfeld, außer Notizfeldern und Ziffernkästchen (digitCells aus padPlan) */
+export function pasteAllowed(step: Pick<Step, "paste">, gap: AnyGap | undefined, index?: number, digitCells?: ReadonlySet<number>): gap is NumberGap {
+  if (!gap || !("gap" in gap) || gap.gap !== "number") return false;
+  return !!gap.paste || !!step.paste || (!gap.free && !(index !== undefined && digitCells?.has(index)));
+}
 
 /**
  * Einzutragende Eingaben: Einzelzahl → aktives Feld; Gleichung → die Felder mit passender role (sonst der Reihe nach,
  * wenn genau so viele Einfüge-Felder wie Werte da sind). null = nichts eintragen.
  */
-export function pasteInputs(step: Pick<Step, "paste">, gaps: readonly AnyGap[], active: number | null, pasted: Pasted): { index: number; input: GapInput }[] | null {
-  const fields = gaps.map((gap, index) => ({ gap, index })).filter(({ gap }) => pasteAllowed(step, gap)) as { gap: NumberGap; index: number }[];
+export function pasteInputs(step: Pick<Step, "paste">, gaps: readonly AnyGap[], active: number | null, pasted: Pasted, digitCells?: ReadonlySet<number>): { index: number; input: GapInput }[] | null {
+  const fields = gaps.map((gap, index) => ({ gap, index })).filter(({ gap }) => pasteTool(step, gap)) as { gap: NumberGap; index: number }[];
   if (pasted.kind === "number") {
-    if (active === null || !pasteAllowed(step, gaps[active])) return null;
+    if (active === null || !pasteAllowed(step, gaps[active], active, digitCells)) return null;
     return [{ index: active, input: { kind: "number", text: pasted.value } }];
   }
   const byRole = pasted.values.map(({ role, value }) => ({ field: fields.find(({ gap }) => gap.role === role), value }));

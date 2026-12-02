@@ -12,10 +12,10 @@ mitgelieferten Schriften und die wichtigsten Bibliotheken mit ihren Lizenzen. Di
 |---|---|---|---|
 | [Lexend](https://www.lexend.com/) | Oberfläche (Standardschrift) | SIL Open Font License 1.1 | `apps/*/src/assets/fonts/Lexend-*.woff2` |
 | [OpenDyslexic](https://opendyslexic.org/) | wählbare Lesehilfe | SIL Open Font License 1.1 | `apps/*/src/assets/fonts/OpenDyslexic-*.woff2` |
-| [STIX Two Math](https://github.com/stipub/stixfonts) | Formelsatz (Mathe, Physik) | SIL Open Font License 1.1 | `apps/merici`, `apps/angelektron`: `src/assets/fonts/STIXTwoMath-Regular.woff2` |
-| [Fira Math](https://github.com/firamath/firamath) | Formelsatz (Alternative) | SIL Open Font License 1.1 | `apps/merici`, `apps/angelektron`: `src/assets/fonts/FiraMath-Regular.woff2` |
+| [STIX Two Math](https://github.com/stipub/stixfonts) | Formelsatz (Mathe, Physik) | SIL Open Font License 1.1 | `apps/merici-mathe`, `apps/merici-physik`: `src/assets/fonts/STIXTwoMath-Regular.woff2` |
+| [Fira Math](https://github.com/firamath/firamath) | Formelsatz (Alternative) | SIL Open Font License 1.1 | `apps/merici-mathe`, `apps/merici-physik`: `src/assets/fonts/FiraMath-Regular.woff2` |
 | [Source Sans 3](https://github.com/adobe-fonts/source-sans) | PDF-Ausgabe (Typst) | SIL Open Font License 1.1 | `apps/*/server/typst/fonts/SourceSans3-VariableFont_wght.ttf` |
-| [New Computer Modern Sans Math](https://ctan.org/pkg/newcomputermodern) | Formelsatz (Alternative) | GUST Font License (LPPL-nah) | `apps/merici`, `apps/angelektron`: `src/assets/fonts/NewCMSansMath-Regular.woff2` |
+| [New Computer Modern Sans Math](https://ctan.org/pkg/newcomputermodern) | Formelsatz (Alternative) | GUST Font License (LPPL-nah) | `apps/merici-mathe`, `apps/merici-physik`: `src/assets/fonts/NewCMSansMath-Regular.woff2` |
 
 Die SIL Open Font License 1.1 erlaubt die freie Nutzung, Weitergabe und Einbettung der Schriften, solange die Schriften
 nicht für sich allein verkauft werden und die Lizenz mitgeliefert wird: <https://openfontlicense.org>.
@@ -36,6 +36,7 @@ Die Schriften stehen NICHT unter der MIT-Lizenz oder CC BY-SA 4.0 dieses Projekt
 | react, react-dom | MIT | Oberfläche |
 | hono, @hono/node-server | MIT | Server und API |
 | openid-client | MIT | Anmeldung über OpenID Connect |
+| nodemailer | MIT-0 | Versand der E-Mail-Benachrichtigungen (SMTP) |
 | @modelcontextprotocol/sdk | MIT | MCP-Zugang für KI-Werkzeuge (optional) |
 | zod | MIT | Prüfung von Daten |
 | lucide-react | ISC | Symbole |
@@ -44,9 +45,9 @@ Die Schriften stehen NICHT unter der MIT-Lizenz oder CC BY-SA 4.0 dieses Projekt
 | tex2typst | Apache-2.0 | Umwandlung von Formeln für die PDF-Ausgabe |
 | three | MIT | 3D-Darstellungen (Körper, Simulationen) |
 | qrcode-generator | MIT | QR-Codes für Links |
-| blockly, @blockly/keyboard-navigation | Apache-2.0 | Blockprogrammierung (Nutrotto) |
-| @codemirror/* , @lezer/highlight | MIT | Code-Editor (Nutrotto) |
-| acorn | MIT | Analyse von JavaScript (Nutrotto) |
+| blockly, @blockly/keyboard-navigation | Apache-2.0 | Blockprogrammierung (Merici Informatik) |
+| @codemirror/* , @lezer/highlight | MIT | Code-Editor (Merici Informatik) |
+| acorn | MIT | Analyse von JavaScript (Merici Informatik) |
 | vite, @vitejs/plugin-react | MIT | Entwicklung und Build |
 | typescript | Apache-2.0 | Typprüfung |
 | tsx, concurrently | MIT | Entwicklungswerkzeuge |

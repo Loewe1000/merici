@@ -1,0 +1,25 @@
+/* Kapitelzeile (ChapterLine.tsx): Titel groß, Grund-Zeichen rechts; Tippflächen 44 px */
+.chl { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.chl-title {
+  position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; display: block; min-height: 44px; padding: 10px 0; margin: -10px 0;
+  font-size: 1.1rem; font-weight: 650; line-height: 1.3; color: var(--accent-strong, var(--accent)); text-decoration: none; overflow-wrap: break-word;
+}
+@media (hover: hover) { .chl-title:hover { text-decoration: underline; } }
+.chl-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+/* Grund-Zeichen: runde Fläche 28 px in 44 px Tippfläche */
+.cf-mark-wrap { position: relative; z-index: 1; flex: none; }
+/* offen: über allem, was später im Dokument steht und selbst z-index 1 hat (Zählbalken der Klassenkarte) */
+.cf-mark-wrap.open { z-index: 5; }
+.chl > .cf-mark-wrap { margin: -10px -10px -10px auto; }
+.cf-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cf-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.cf-mark-dot { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 28px; height: 28px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-strong, var(--accent)); }
+.cf-mark-dot.has-date { padding: 0 9px 0 7px; }
+.cf-mark-dot.homework { background: var(--hint-soft, var(--accent-soft)); color: var(--hint, var(--accent-strong)); }
+.cf-mark-date { font-size: .84rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .cf-mark:hover .cf-mark-dot { box-shadow: 0 0 0 2px var(--line-strong); } }
+.cf-mark-note {
+  position: absolute; top: calc(100% - 4px); right: 0; z-index: 6; width: max-content; max-width: min(260px, 72vw); padding: 8px 12px;
+  border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow, 0 4px 14px rgb(0 0 0 / .15));
+  font-size: .9rem; font-weight: 500; line-height: 1.4; text-align: left; cursor: default;
+}

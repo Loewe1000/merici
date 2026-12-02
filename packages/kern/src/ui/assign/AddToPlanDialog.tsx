@@ -1,6 +1,7 @@
 // „Zu Trainingsplan hinzufügen“ aus der Sammelleiste: neuer oder bestehender eigener Plan. Öffnet den Plan-Editor mit
 // den Übungen als Einträgen (je Katalog-Abschnitt eine Überschrift) – gespeichert wird erst dort.
 import { useEffect, useState } from "react";
+import { Segment } from "../controls";
 import { ListChecks, Plus } from "lucide-react";
 import type { PracticeSheet, SheetSection } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
@@ -27,10 +28,7 @@ export function AddToPlanDialog({ blockIds, label, onClose }: { blockIds: string
     <Dialog title="Zu Trainingsplan hinzufügen" onClose={onClose}>
       <p className="muted small-print">{label} · {plural(entries, "Eintrag", "Einträge")}. Du siehst den Plan danach und speicherst ihn dort.</p>
       {choosable && (
-        <div className="segmented" role="radiogroup" aria-label="Einträge im Plan">
-          <button type="button" role="radio" aria-checked={grouping === "each"} className={grouping === "each" ? "selected" : ""} onClick={() => setGrouping("each")}>Ein Eintrag je Übung</button>
-          <button type="button" role="radio" aria-checked={grouping === "mixed"} className={grouping === "mixed" ? "selected" : ""} onClick={() => setGrouping("mixed")}>Ein gemischter Eintrag je Abschnitt</button>
-        </div>
+        <Segment wide aria-label="Einträge im Plan" value={grouping} onChange={setGrouping} options={[{ value: "each", label: "Ein Eintrag je Übung" }, { value: "mixed", label: "Ein gemischter Eintrag je Abschnitt" }]} />
       )}
       <div className="pick-plans">
         <button type="button" className="pick-plan new" onClick={() => openNewPlan({ title: defaultTitle(blockIds), sections })}>

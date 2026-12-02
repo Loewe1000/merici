@@ -31,11 +31,22 @@ const trust = (context: { command: string; class?: string; attributes?: Record<s
   return false;
 };
 
+/** Einheiten mit Schrägstrich als Bruch setzen (\mathsf{m/s} → Bruch m über s). Physik schaltet das beim Start ein: Schüler sollen
+ *  Einheiten nie mit Querstrich schreiben (Lehrkraft 18.11.2026). Nur Darstellung, Fingerabdrücke bleiben. */
+let einheitenAlsBruch = false;
+export function setEinheitenAlsBruch(an: boolean): void { einheitenAlsBruch = an; }
+export const istEinheitenAlsBruch = () => einheitenAlsBruch;
+/** ein Einheitenzeichen: Buchstaben (auch µ, Ω, °), optional mit Hochzahl */
+const EINHEIT_TEX = String.raw`[A-Za-zµμΩ°]{1,4}(?:\^\{?[0-9]\}?|[²³])?`;
+const MATHSF_SLASH = new RegExp(String.raw`\\mathsf\{(${EINHEIT_TEX})\s*/\s*(${EINHEIT_TEX})\}`, "g");
+export const einheitenBruchTex = (tex: string) => tex.replace(MATHSF_SLASH, (_m, a: string, b: string) => `\\mathsf{\\tfrac{${a}}{${b}}}`);
+
 /**
  * TeX → MathML-String. display = Brüche und Ketten in voller Größe (\displaystyle), aber als Inline-MathML gesetzt:
  * So bestimmt der umgebende Block die Ausrichtung (mittig/links) und die Breite lässt sich messen.
  */
 export function renderMath(tex: string, { display = true, throwOnError = false }: { display?: boolean; throwOnError?: boolean } = {}): string {
+  if (einheitenAlsBruch) tex = einheitenBruchTex(tex);
   // \vec{v}_1: Der Pfeil ist als Akzent breiter als der Buchstabe und schob den Index je nach Browser/Schrift weit nach rechts
   // (msub über mover). Mit dem Index unter dem Pfeil (\vec{v_1}) sitzt er überall dicht am Buchstaben.
   tex = tex.replace(/\\vec\{([A-Za-z])\}_(\{[^{}]*\}|[A-Za-z0-9])/g, (_m, base: string, sub: string) => `\\vec{${base}_${sub.startsWith("{") ? sub : `{${sub}}`}}`);
@@ -249,7 +260,7 @@ export function plainToTex(text: string): string {
     if (space) { i += space[0].length; continue; }
     const num = rest.match(/^\d+(?:[  ]\d{3})*(?:,\d+)?/);
     if (num) {
-      const body = num[0].replace(/[  ]/g, "\\,").replace(",", "{,}");
+      const body = num[0].replace(",", "{,}").replace(/[  ]/g, "\\,");
       const frac = text.slice(i + num[0].length).match(/^\/(\d+)/);
       if (frac && !num[0].includes(",")) {
         out += `\\frac{${body}}{${frac[1]}}`;

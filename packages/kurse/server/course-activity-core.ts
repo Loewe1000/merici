@@ -1,5 +1,5 @@
 // Kurse als Aktivität, Kern (packages/kern/server/activity-registry.ts): hängt Kurs-Abgaben, hängende Kinder, Live-Ansicht,
-// Schulzahlen, Lob und Routen in die Kern-Verwaltung ein. Fachunabhängig: Die Kind-Routen (Programmier-Engine bei Nutrotto,
+// Schulzahlen, Lob und Routen in die Kern-Verwaltung ein. Fachunabhängig: Die Kind-Routen (Programmier-Engine bei Merici Informatik,
 // im Browser geprüfte Level bei Physik) und das Lob „Kapitel geschafft“ gibt die App an `registerCourseActivity` mit.
 import type { Hono } from "hono";
 import { registerActivity } from "@schule/kern/server/activity-registry.ts";

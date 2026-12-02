@@ -15,7 +15,7 @@ export type CameraPrefs = { mode: CameraChoice; pip: "auto" | "on" | "off" };
  */
 export type CameraView = { mode: CameraMode; pip: boolean };
 
-export const CAMERA_STORAGE_KEY = "nutrotto:world-camera";
+export const CAMERA_STORAGE_KEY = "nutrotto:world-camera"; // Speicher-Schlüssel: alter Name aus Kompatibilität
 export const DEFAULT_CAMERA: CameraPrefs = { mode: "auto", pip: "auto" };
 
 export const CAMERA_MODE_LABEL: Record<CameraChoice, string> = {

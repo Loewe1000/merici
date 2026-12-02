@@ -1,0 +1,111 @@
+/* Geladene Körper (ladung.tsx): Luftballon, Stäbe, Folie, Wolltuch, Papierschnipsel, Haare, Kamm, Kugel mit Plus- und Elektronenzeichen.
+   Körper sind Gegenstände und bleiben in beiden Farbschemata gleich; Zeichen: rot = positiv (+), blau = Elektron (−), grau = neutral.
+   Ziele mindestens 44 px, iPad hoch und quer. */
+
+.ct-ladung {
+  --ld-plus: #bf3a30; --ld-minus: #2a62b8; --ld-null: #6c7480; --ld-rand: #3d4350;
+  margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%;
+}
+.ct-ladung .gap-flag.corner { position: static; flex: none; }
+
+.ld-szene { width: 100%; max-width: 560px; height: auto; border-radius: 12px; background: color-mix(in srgb, var(--accent-2) 6%, var(--surface)); border: 1px solid var(--line); box-sizing: border-box; }
+.ld-szene.aktiv { touch-action: none; }
+.ct-ladung.is-ok .ld-szene { box-shadow: 0 0 0 3px var(--good); }
+.ct-ladung.is-error .ld-szene { box-shadow: 0 0 0 3px var(--bad); }
+
+/* Körper */
+.ld-form { fill: var(--ld-fill, #ddd); stroke: var(--ld-rand); stroke-width: 2.5; stroke-linejoin: round; }
+.ld-glanz { fill: none; stroke: #fff; stroke-opacity: .55; stroke-width: 4; stroke-linecap: round; }
+.ld-franse { stroke: #a8946e; stroke-width: 3; stroke-linecap: round; }
+.ld-ballon { --ld-fill: #f2a9a2; } .ld-kunststoffstab { --ld-fill: #d9d2c5; } /* neutral: Blau steht für Elektronen und legt sonst „negativ“ nahe */ .ld-glasstab { --ld-fill: #d2eee6; }
+.ld-folie { --ld-fill: #e3e6ea; } .ld-wolltuch { --ld-fill: #ead8b6; } .ld-papier { --ld-fill: #fbfaf5; }
+.ld-haare { --ld-fill: #d8b48e; } .ld-kamm { --ld-fill: #9fd1ae; } .ld-kugel { --ld-fill: #e6e0f3; }
+.ct-svg .ld-name { fill: var(--ink); font-size: 16px; font-weight: 700; text-anchor: middle; }
+.ct-svg .ld-hinweis { fill: var(--muted); font-size: 15px; font-weight: 600; text-anchor: middle; }
+
+/* Zeichen */
+.ld-plus circle { fill: var(--ld-plus); } .ld-minus circle { fill: var(--ld-minus); } .ld-null circle { fill: var(--ld-null); }
+.ct-svg .ld-plus text, .ct-svg .ld-minus text, .ct-svg .ld-null text { fill: #fff; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+.ld-loch { fill: none; stroke: var(--ld-minus); stroke-width: 1.8; stroke-dasharray: 3 3; }
+
+/* Aufhängung und Pendeln */
+.ld-balken { fill: var(--line-strong); }
+.ld-faden { stroke: var(--muted); stroke-width: 2; }
+.ld-pendel { transition: transform 1s cubic-bezier(.3, 1.35, .5, 1); }
+
+/* Reiben */
+.ld-tisch { stroke: var(--line-strong); stroke-width: 3; stroke-linecap: round; }
+.ld-halt { transition: transform .6s ease; }
+.ld-schnipsel { transition: transform .6s ease; }
+.ld-schnipsel rect { fill: #fff; stroke: var(--ld-rand); stroke-width: 2; }
+.ld-schnipsel line { stroke: var(--line-strong); stroke-width: 1.5; stroke-linecap: round; }
+.ld-mover { transition: transform .35s ease; outline: none; cursor: grab; }
+.ld-mover.zieht { transition: none; cursor: grabbing; }
+.ld-mover:focus-visible .ld-treffer { stroke: var(--focus); stroke-width: 3; }
+.ld-treffer { fill: transparent; }
+.ld-flug { animation: ld-flug .7s ease-in-out forwards; }
+@keyframes ld-flug {
+  0% { transform: translate(0, 0) scale(1.15); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+}
+
+/* Bedienung unter dem Bild */
+/* sichtbare Knöpfe mittig; „Neu beginnen“ steht rechts daneben (schmal: eigene Zeile darunter), sein Platz bleibt immer reserviert */
+.ld-knoepfe { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.ld-knoepfe-mitte { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ld-knoepfe > .ld-knopf { grid-column: 3; justify-self: end; }
+@media (max-width: 760px) {
+  .ld-knoepfe { grid-template-columns: 1fr; }
+  .ld-knoepfe-mitte, .ld-knoepfe > .ld-knopf { grid-column: 1; justify-self: center; }
+}
+.ld-knopf, .ld-taste {
+  box-sizing: border-box; min-height: 48px; padding: 8px 14px; font: inherit; font-weight: 600; color: var(--ink); background: var(--surface);
+  border: 2px solid var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation;
+}
+.ld-knopf:disabled, .ld-taste:disabled { cursor: default; opacity: .75; }
+.ld-knopf.haupt { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+.ld-knopf.gewaehlt, .ld-taste.gewaehlt { border-color: var(--accent); background: var(--accent-soft); font-weight: 800; color: var(--ink); }
+.ld-knopf:focus-visible, .ld-taste:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ld-taste.is-error { border-color: var(--bad); background: var(--bad-soft); }
+.ld-stand { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 1rem; min-height: 1.5em; }
+.ld-stand.is-error { color: var(--ink); }
+.ld-zaehler b { font-variant-numeric: tabular-nums; }
+.ld-status { color: var(--muted); }
+
+.ld-wahl, .ld-richtung { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 560px; }
+.ld-richtung { align-items: center; text-align: center; }
+.ld-wahl-zeile { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; border-radius: 12px; }
+.ld-wahl-zeile.is-error { background: var(--bad-soft); }
+.ld-wahl-name { font-weight: 700; }
+.ld-tasten { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.ld-wahl-zeile .ld-tasten .ld-taste { flex: 1 1 8.5em; justify-content: center; }
+.ld-wahl.kompakt { max-width: 680px; }
+.ld-wahl.kompakt .ld-wahl-zeile { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.ld-wahl.kompakt .ld-wahl-name { flex: 0 0 8.5em; } /* lange Namen („Folienstreifen“) schieben die Knöpfe sonst aus der Flucht */
+.ld-wahl.kompakt .ld-tasten { flex: 1 1 24em; }
+.ld-wahl-zeile.fest { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.ld-fest { color: var(--muted); }
+.ld-taste { display: inline-flex; align-items: center; gap: 8px; }
+.ld-taste-zeichen { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 800; line-height: 1; }
+.ld-taste-zeichen.z1 { background: var(--ld-plus); } .ld-taste-zeichen.z2 { background: var(--ld-minus); } .ld-taste-zeichen.z3 { background: var(--ld-null); }
+
+.ld-legende { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .95rem; color: var(--muted); }
+.ld-legende svg { flex: none; }
+
+/* Kräfte zwischen geladenen Kugeln (kraftpfeile.tsx): Zeichen in den Kugeln und Pfeilnamen größer */
+.kr-ladung .ct-svg.pb-svg .pb-koerpertext { font-size: 34px; font-weight: 800; }
+.kr-ladung .ct-svg.pb-svg .pb-pfeil line { stroke-width: 5.5; }
+.kr-ladung .ct-svg.pb-svg .pb-wahl.gewaehlt .pb-pfeil line { stroke-width: 7.5; }
+.kr-ladung .ct-svg.pb-svg .pb-name { transform-box: fill-box; transform-origin: center; transform: scale(1.8); }
+
+/* Beobachtungen */
+.ld-beob { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 6px; width: 100%; max-width: 680px; }
+.ld-beob li { display: flex; align-items: center; gap: 12px; padding: 6px 4px; min-height: 44px; }
+.ld-pfeile { font-weight: 800; font-size: 1.2rem; letter-spacing: .08em; color: var(--accent-2-strong); }
+/* abstoßen in derselben Farbe wie anziehen: Rot ist die Fehlerfarbe, die Pfeilrichtung sagt den Unterschied */
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-pendel, .ld-halt, .ld-schnipsel, .ld-mover { transition: none; }
+  .ld-flug { animation: none; opacity: 0; }
+}

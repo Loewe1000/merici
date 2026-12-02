@@ -1,4 +1,4 @@
-// Teamwahl (teamMode self, Zustand forming): Teams als Karten mit Bild, Name und Mitgliedern. Ein Tipp tritt bei bzw. wechselt.
+// Teamwahl (teamMode self, Zustand forming; laufend nur für Kinder ohne Team): Teams als Karten mit Bild, Name und Mitgliedern. Ein Tipp tritt bei bzw. wechselt.
 import { useState } from "react";
 import { Check } from "lucide-react";
 import type { StudentChallengeView } from "../../shared/challenge-types";

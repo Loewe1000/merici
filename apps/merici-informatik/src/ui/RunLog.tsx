@@ -1,0 +1,265 @@
+// Lehrkraft: Runden eines Kindes in einer Übung – je Aufgabe das Ergebnis und die Aufgabe genau so, wie das Kind sie
+// gesehen hat (Ansicht der Übungsart im Modus „review“ mit dem gespeicherten Protokoll), bei Fehlern der Ansicht als Text.
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, Check, RotateCcw, SeparatorVertical } from "lucide-react";
+import { multiLevel } from "@schule/kern/src/ui/levelWord";
+import { getBlockDef, LEVEL_LABELS, locateBlock, type Level, type Outcome } from "../content";
+import { hasLevels } from "./LevelChoice";
+import type { RunDetail, TaskLog } from "../shared/api-types";
+import { api, errorMessage } from "../api";
+import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
+import { FilterChips, Toggle } from "@schule/kern/src/ui/controls";
+import { BrokenNode, ErrorBoundary, objectKey } from "@schule/kern/src/ui/ErrorBoundary";
+import { ExerciseBody } from "./exercise/registry";
+import { GlossaryLink } from "@schule/kern/src/ui/lernstand/Status";
+import { dayLabel } from "../shared/lernstand";
+import "@schule/kern/src/ui/lernstand/studentpage.css";
+import "./cardgo.css";
+
+// ✓ voll = sofort richtig · ↺ hell = selbst verbessert (2. Versuch) · Buch grau = nicht gelöst (kein „falsch“)
+const OUTCOME: Record<Outcome, { text: string; short: string }> = {
+  first: { text: "im 1. Versuch richtig", short: "sofort richtig" },
+  second: { text: "im 2. Versuch richtig", short: "selbst verbessert" },
+  failed: { text: "nicht gelöst", short: "nicht gelöst" },
+};
+
+function OutcomeIcon({ outcome, big = false }: { outcome: Outcome; big?: boolean }) {
+  const size = big ? 20 : 17;
+  return (
+    <span className={"outcome o-" + outcome + (big ? " big" : "")} aria-hidden="true">
+      {outcome === "failed" ? <BookOpen size={size - 1} strokeWidth={2.4} /> : outcome === "second" ? <RotateCcw size={size - 1} strokeWidth={2.8} /> : <Check size={size} strokeWidth={3} />}
+    </span>
+  );
+}
+
+/** Was ein Kästchen heißt (Zeichen + Erklärung in Worten) */
+const KEY_TEXT: Record<Outcome, string> = {
+  first: "sofort richtig",
+  second: "selbst verbessert",
+  failed: "nicht gelöst",
+};
+
+/** Legende über einer Rundenliste: die drei Kästchen als kurze Liste, darunter, wie man die Liste liest. Je Seite nur einmal zeigen. */
+export function OutcomeLegend() {
+  // eine ruhige Zeile: drei Zeichen + Stufenwechsel; alles Weitere im Glossar
+  return (
+    <p className="run-legend run-key run-key-line">
+      {(["first", "second", "failed"] as Outcome[]).map((o) => <span key={o}><OutcomeIcon outcome={o} /> {KEY_TEXT[o]}</span>)}
+      <span><SeparatorVertical size={13} aria-hidden="true" /> Stufenwechsel</span>
+      <GlossaryLink />
+    </p>
+  );
+}
+
+
+const dateTime = (iso: string) => `${dayLabel(iso)} ${new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
+
+type RunsTarget = { blockId: string } | { worksheetId: string } | { planId: string; entry: string };
+const RUNS_CACHE = new Map<string, RunDetail[]>();
+const runsKey = (classId: string, studentId: string, target: RunsTarget) => `${classId}|${studentId}|${JSON.stringify(target)}`;
+async function fetchRuns(classId: string, studentId: string, target: RunsTarget): Promise<RunDetail[]> {
+  const runs = await api.studentRuns(classId, studentId, target);
+  RUNS_CACHE.set(runsKey(classId, studentId, target), runs);
+  if (RUNS_CACHE.size > 200) RUNS_CACHE.delete(RUNS_CACHE.keys().next().value!);
+  return runs;
+}
+/** Runden schon laden (z. B. die Nachbarkinder im Popup), damit das Blättern nicht springt */
+export function prefetchRuns(classId: string, studentId: string, target: RunsTarget) {
+  if (!RUNS_CACHE.has(runsKey(classId, studentId, target))) void fetchRuns(classId, studentId, target).catch(() => { /* nur Vorrat */ });
+}
+
+/** Runden eines Kindes: in einer Übung, einer Aufgabenserie oder einer Zeile eines Trainingsplans (plan) */
+export function StudentRuns({ classId, studentId, blockId, worksheetId, plan, showTitle = false, legend = true, assignmentId, initialLimit, since }: {
+  /** nur die letzten n Runden, dazu „Alle zeigen“ und der Filter „nur Runden mit Fehlern“ (Seite des Kindes) */
+  initialLimit?: number;
+  /** nur Runden ab diesem Tag (JJJJ-MM-TT, Zeitraum der Seite des Kindes) */
+  since?: string;
+  /** Seite einer Hausaufgabe: oben nur ihre Runden, die übrigen dieser Übung eingeklappt darunter */
+  assignmentId?: string;
+  classId: string;
+  studentId: string;
+  /** Legende über der Liste (aus, wenn die Seite sie schon einmal zeigt – z. B. mehrere Kinder untereinander) */
+  legend?: boolean;
+  /** Übung bzw. Serie je Runde nennen (Liste über alle Übungen) */
+  showTitle?: boolean;
+  blockId?: string;
+  worksheetId?: string;
+  plan?: { planId: string; entry: string };
+}) {
+  const target = plan ?? (worksheetId ? { worksheetId } : { blockId: blockId ?? "" });
+  const key = runsKey(classId, studentId, target);
+  // zwischengespeichert: beim Blättern sofort da; sonst bleiben die alten Runden stehen, bis die neuen geladen sind
+  const [runs, setRuns] = useState<RunDetail[] | null>(() => RUNS_CACHE.get(key) ?? null);
+  const [error, setError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [onlyMistakes, setOnlyMistakes] = useState(false);
+  /** Filter der Seite des Kindes: Ergebnis (Runde enthält so eine Aufgabe) und Ereignis, beide zusammen */
+  const [outcomeFilter, setOutcomeFilter] = useState<"alle" | Outcome>("alle");
+  const [eventFilter, setEventFilter] = useState<"alle" | "stufe">("alle");
+  const latest = useRef("");
+  const load = async () => {
+    latest.current = key;
+    setError(null);
+    const cached = RUNS_CACHE.get(key);
+    if (cached) setRuns(cached);
+    try {
+      const next = await fetchRuns(classId, studentId, target);
+      if (latest.current === key) setRuns(next);
+    } catch (err) { if (latest.current === key) setError(errorMessage(err)); }
+  };
+  useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classId, studentId, blockId, worksheetId, plan?.planId, plan?.entry]);
+
+  if (error) return <ErrorBox message={error} onRetry={() => void load()} />;
+  if (!runs) return <Loading />;
+  if (runs.length === 0) return <p className="calm-note">{plan ? "Noch keine Runden in dieser Zeile." : initialLimit !== undefined ? "Noch keine Runden." : "Noch keine Runden in dieser Übung."}</p>;
+  return (
+    <>
+      {legend && initialLimit === undefined && <OutcomeLegend />}
+      {assignmentId ? (() => {
+        const own = runs.filter((run) => run.assignmentId === assignmentId);
+        const rest = runs.filter((run) => run.assignmentId !== assignmentId);
+        return (
+          <>
+            {own.length
+              ? <ul className="run-list">{own.map((run) => <RunItem key={run.id} run={run} showTitle={showTitle} plain />)}</ul>
+              : <p className="calm-note">Noch keine Runde über diese Hausaufgabe.{rest.length > 0 && " Der Lernstand stammt aus freiem Üben."}</p>}
+            {rest.length > 0 && (
+              <details className="run-more" open={own.length === 0}>
+                <summary>Weitere Runden in dieser Übung ({rest.length}): selbst gewählt oder aus anderen Aufgaben</summary>
+                <ul className="run-list">{rest.map((run) => <RunItem key={run.id} run={run} showTitle={showTitle} other />)}</ul>
+              </details>
+            )}
+          </>
+        );
+      })() : (() => {
+        const withMistakes = (run: RunDetail) => run.items.some((item) => item.outcome !== "first");
+        const levelChange = (run: RunDetail) => new Set(run.items.map((item) => item.level)).size > 1;
+        const inRange = since ? runs.filter((run) => new Date(run.createdAt) >= new Date(`${since}T00:00:00`)) : runs;
+        const filtered = initialLimit !== undefined;
+        const pool = inRange
+          .filter((run) => !filtered || !onlyMistakes || withMistakes(run))
+          .filter((run) => !filtered || outcomeFilter === "alle" || run.items.some((item) => item.outcome === outcomeFilter))
+          .filter((run) => !filtered || eventFilter === "alle" || levelChange(run));
+        const shown = initialLimit && !showAll ? pool.slice(0, initialLimit) : pool;
+        const outcomeCount = (outcome: Outcome) => inRange.filter((run) => run.items.some((item) => item.outcome === outcome)).length;
+        const chipLabel = (outcome: Outcome) => <span className="run-chip-label"><OutcomeIcon outcome={outcome} /> {OUTCOME[outcome].short}</span>;
+        return (
+          <>
+            {filtered && (
+              <div className="run-filters">
+                <div className="run-filter-group">
+                  <span className="run-filter-label">Ergebnis</span>
+                  <FilterChips<"alle" | Outcome> aria-label="Ergebnis" value={outcomeFilter} onChange={setOutcomeFilter} options={[
+                    { value: "alle", label: "Alle", count: inRange.length },
+                    ...(["first", "second", "failed"] as Outcome[]).map((outcome) => ({ value: outcome, label: chipLabel(outcome), count: outcomeCount(outcome), disabled: outcomeCount(outcome) === 0 })),
+                  ]} />
+                </div>
+                <div className="run-filter-group">
+                  <span className="run-filter-label">Ereignis</span>
+                  <FilterChips<"alle" | "stufe"> aria-label="Ereignis" value={eventFilter} onChange={setEventFilter} options={[
+                    { value: "alle", label: "Alle", count: inRange.length },
+                    { value: "stufe", label: <span className="run-chip-label"><SeparatorVertical size={13} aria-hidden="true" /> Stufenwechsel</span>, count: inRange.filter(levelChange).length, disabled: !inRange.some(levelChange) },
+                  ]} />
+                </div>
+                <Toggle checked={onlyMistakes} onChange={setOnlyMistakes} label="Nur Runden mit Fehlern" />
+                <GlossaryLink />
+              </div>
+            )}
+            {pool.length === 0 ? <p className="calm-note">{inRange.length === 0 ? "Keine Runden im gewählten Zeitraum." : "Keine Runden mit dieser Auswahl."}</p> : <ul className="run-list">{shown.map((run) => <RunItem key={run.id} run={run} showTitle={showTitle} />)}</ul>}
+            {initialLimit !== undefined && pool.length > initialLimit && (
+              <button type="button" className="button ghost small" onClick={() => setShowAll(!showAll)}>{showAll ? `Nur die letzten ${initialLimit} zeigen` : `Alle ${pool.length} Runden zeigen`}</button>
+            )}
+          </>
+        );
+      })()}
+    </>
+  );
+}
+
+/** „Stufe mittel“ bzw. „Aufgaben: leicht 3, mittel 3“ (je Stufe die Anzahl, in der Reihenfolge der Runde) */
+function levelSummary(parts: readonly { level: Level; items: readonly unknown[] }[]): string {
+  const order: Level[] = [];
+  const count = new Map<Level, number>();
+  for (const part of parts) { if (!count.has(part.level)) order.push(part.level); count.set(part.level, (count.get(part.level) ?? 0) + part.items.length); }
+  return order.length === 1 ? `Stufe ${LEVEL_LABELS[order[0]]}` : `Aufgaben: ${order.map((l) => `${LEVEL_LABELS[l]} ${count.get(l)}`).join(", ")}`;
+}
+
+function RunItem({ run, showTitle = false, other = false, plain = false }: { run: RunDetail; showTitle?: boolean; /** Liste „weitere Runden“: Herkunft nennen */ other?: boolean; /** ohne Herkunftsmarke (Runden der gerade gezeigten Aufgabe) */ plain?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const solved = run.items.filter((item) => item.outcome !== "failed").length;
+  // Abschnitte gleicher Stufe in Reihenfolge (das Kind kann unterwegs wechseln): „leicht 2 · mittel 2 · schwer 2“
+  const parts: { level: Level; items: typeof run.items }[] = [];
+  for (const item of run.items) {
+    const last = parts.at(-1);
+    if (last && last.level === item.level) last.items.push(item); else parts.push({ level: item.level, items: [item] });
+  }
+  if (!parts.length) parts.push({ level: run.level, items: [] });
+  const mixed = run.items.some((item) => item.blockId);
+  // Eine Stufe (Codierwerkstatt): keine Stufenwörter in Runde und Kästchen
+  const staged = mixed || multiLevel(run.blockId);
+  return (
+    <li className="run">
+      <details onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
+        <summary className="run-head">
+          <span className="run-when">
+            {showTitle && run.title ? <><b className="run-title">{mixed ? "Gemischte Runde" : run.title}</b> <span className="run-date">{dateTime(run.createdAt)}</span></> : <>{dateTime(run.createdAt)}{run.kind === "worksheet" && run.title ? ` · ${run.title}` : ""}{!showTitle && mixed ? " · gemischt" : ""}</>}
+          </span>
+          <span className="run-meta">
+            <b className="run-solved">{solved} von {run.items.length}</b> gelöst
+            {staged && <span className="run-levels">{levelSummary(parts)}</span>}
+            {other
+              ? <span className="badge">{run.assignmentId ? "andere Aufgabe" : "selbst gewählt"}</span>
+              : !plain && run.assignmentId && <span className="badge">verteilt</span>}
+          </span>
+          <span className="run-outcomes" aria-label={run.items.map((item, index) => `Aufgabe ${index + 1}: ${OUTCOME[item.outcome].text}${staged ? `, Stufe ${LEVEL_LABELS[item.level]}` : ""}`).join(", ")}>
+            {parts.map((part, index) => (
+              <span key={index} className={"run-part" + (parts.length > 1 ? " switch" : "")} title={staged ? `Stufe ${LEVEL_LABELS[part.level]}` : undefined}>
+                {/* nur bei Stufenwechsel in der Runde: Stufenname über dem ersten Kästchen der Stufe, davor ein dünner Trenner */}
+                {staged && parts.length > 1 && <small className="run-part-lv" aria-hidden="true">{LEVEL_LABELS[part.level]}</small>}
+                <span className="run-part-icons">{part.items.map((item, i) => <OutcomeIcon key={i} outcome={item.outcome} />)}</span>
+              </span>
+            ))}
+          </span>
+        </summary>
+        {open && (
+          <div className="run-body">
+            {run.mistakes && run.mistakes.length > 0 && (
+              <p className="review-tags">
+                <span className="muted small-print">Fehlerarten:</span>
+                {run.mistakes.map((item) => <span key={item.code} className="review-tag">{item.tag} · {item.n}×{item.fixed ? ` (${item.fixed}× selbst verbessert)` : ""}</span>)}
+              </p>
+            )}
+            {!run.log || run.log.length === 0
+              ? <p className="calm-note">Für diese Runde gibt es kein Protokoll.</p>
+              : run.log.map((entry, index) => <TaskReview key={index} number={index + 1} entry={entry} showBlock={run.kind === "worksheet" || run.items.some((item) => item.blockId)} />)}
+          </div>
+        )}
+      </details>
+    </li>
+  );
+}
+
+function TaskReview({ number, entry, showBlock = false }: { number: number; entry: TaskLog; showBlock?: boolean }) {
+  const outcome = OUTCOME[entry.outcome];
+  return (
+    <section className="review-task">
+      <header className="review-task-head">
+        <OutcomeIcon outcome={entry.outcome} big />
+        <h4>Aufgabe {number}</h4>
+        <span className="muted">{outcome.text}{hasLevels(entry.task.blockId) ? ` · Stufe ${LEVEL_LABELS[entry.task.level]}` : ""}{showBlock ? ` · ${locateBlock(entry.task.blockId)?.block.title ?? entry.task.blockId}` : ""}</span>
+      </header>
+      <ErrorBoundary where="runlog-aufgabe" resetKey={objectKey(entry)} fallback={() => <TaskText entry={entry} />}>
+        <ExerciseBody task={entry.task} mode="review" log={entry.log} onResult={() => {}} />
+      </ErrorBoundary>
+    </section>
+  );
+}
+
+/** Rückfall, wenn die Ansicht der Übungsart die Aufgabe nicht zeigen kann: Textfassung der Übung */
+function TaskText({ entry }: { entry: TaskLog }) {
+  let text = "";
+  try { text = getBlockDef(entry.task.blockId)?.summarize?.(entry.task, entry.log) ?? ""; } catch { /* kaputte Daten */ }
+  if (!text) return <BrokenNode />;
+  return <p className="review-text">{text}</p>;
+}

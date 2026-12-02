@@ -7,6 +7,7 @@ import type { WorkshopBlockReport, WorkshopComment, WorkshopVersionInfo } from "
 import { api, errorMessage } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { CATEGORY_LABEL } from "@app/src/ui/ReportDialog";
+import { VERDICT_LABEL } from "@schule/kern/src/shared/reports";
 import { whenText } from "./util";
 import { TestChip } from "./chips";
 
@@ -244,6 +245,7 @@ export function ReportsTab({ blockId, onRead }: { blockId: string; /** nach „a
           <li key={report.id} className={report.isNew ? "is-new" : ""}>
             <div className="small-print muted">
               <strong>{CATEGORY_LABEL[report.category as keyof typeof CATEGORY_LABEL] ?? report.category}</strong>
+              {report.verdict ? <> · <strong>{VERDICT_LABEL[report.verdict] ?? report.verdict}</strong></> : null}
               {report.level ? ` · Stufe ${report.level}` : ""}{report.step ? ` · Schritt ${report.step}` : ""}{report.version ? ` · Version ${report.version}` : ""} · {whenText(report.createdAt)}
               {report.isNew ? <span className="ws-chip st-draft ws-report-state">neu</span> : report.status !== "neu" ? <span className="ws-chip ws-report-state">{report.status}</span> : null}
             </div>
@@ -259,7 +261,7 @@ export function ReportsTab({ blockId, onRead }: { blockId: string; /** nach „a
                   <p>{report.comment}</p>
                 </blockquote>
               )
-              : <p className="muted">(ohne Text)</p>}
+              : !report.verdict && <p className="muted">(ohne Text)</p>}
           </li>
         ))}
       </ul>

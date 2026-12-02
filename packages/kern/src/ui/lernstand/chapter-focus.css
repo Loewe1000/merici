@@ -1,0 +1,70 @@
+/* „Kapitel im Blick“ (ChapterFocus.tsx): Grund-Zeichen, „Ändern“, Auswahl, „Auch aktiv“ */
+.cf-why { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 8px; font-size: .92rem; color: var(--muted); }
+/* Ändern: Knopf mit Rahmen, 44 px hoch */
+.cf-edit { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--accent-strong, var(--accent)); font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; }
+@media (hover: hover) { .cf-edit:hover { background: var(--surface-2); border-color: var(--accent); } }
+.cf-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cf-change {
+  min-height: 44px; padding: 0 2px; margin: -12px 0; border: 0; background: none; cursor: pointer;
+  color: var(--accent-strong, var(--accent)); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;
+}
+.cf-options { display: grid; gap: 2px; }
+.cf-opt { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 6px; border-radius: 8px; cursor: pointer; }
+@media (hover: hover) { .cf-opt:hover { background: var(--surface-2); } }
+.cf-opt input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.cf-opt span { display: grid; gap: 2px; }
+.cf-grade { margin: 10px 6px 2px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cf-opt span.cf-chapter { display: flex; align-items: baseline; gap: 10px; }
+.cf-num { flex: none; min-width: 1.6em; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+.cf-opt small { color: var(--muted); font-size: .88rem; }
+/* Auch aktiv: je ein Chip, mindestens 44 px hoch, 8 px Abstand */
+.cf-also { display: grid; gap: 4px; font-size: .88rem; color: var(--muted); }
+.cf-also-label { font-weight: 600; }
+.cf-chips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cf-chip { display: flex; align-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: var(--ink); font-size: .95rem; font-weight: 600; line-height: 1.3; text-decoration: none; overflow-wrap: break-word; min-width: 0; }
+a.cf-chip .chn { min-width: 0; }
+@media (hover: hover) { a.cf-chip:hover { border-color: var(--accent); background: var(--surface-2); } }
+a.cf-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Karte „Kapitel im Blick“ (Klassen-Überblick): oben Titel mit Zeichen, graue Fußzone mit Zählung, Auch aktiv und Knöpfen */
+.co-chapter > .cfc-top { padding-top: 2px; }
+.co-chapter > .cfc-foot { display: grid; gap: 12px; margin: 0 -20px -18px; padding: 14px 20px 16px; border-top: 1px solid var(--line); border-radius: 0 0 calc(var(--radius-md, 14px) - 1px) calc(var(--radius-md, 14px) - 1px); background: var(--surface-2); }
+.cfc-foot .ls-kidbar, .cfc-foot .ls-kidbar.labelled { max-width: none; width: 100%; }
+.cfc-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cfc-all { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: auto; padding: 0 4px 0 8px; color: var(--accent-strong, var(--accent)); font-size: .92rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+@media (hover: hover) { .cfc-all:hover { text-decoration: underline; } }
+.cfc-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+/* Kapitelliste: Hinweis am Kapitel im Blick */
+.cf-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong, var(--accent)); font-size: .78rem; font-weight: 700; vertical-align: 1px; white-space: nowrap; }
+/* Lernstand (Raster, Schüler:innen): Grundzeile und „Stand heute“ in einer Zeile direkt unter der Kapitelwahl (Card sub) */
+.ls-card-titlebox { display: grid; gap: 2px; min-width: 0; }
+.cf-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: .92rem; color: var(--muted); }
+.cf-row > .cf-why { margin: 0; }
+/* Kopf der Kapitelseite und der Schülerliste (ChapterStep.tsx): ‹ Kapitel › mit Position, darüber Zurück, darunter der Grund */
+.cs-head { display: grid; gap: 4px; min-width: 0; }
+.cs-back { display: flex; }
+.cs-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.cs-nav { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.cs-title { margin: 0; min-width: 0; font-size: 1.25rem; line-height: 1.25; overflow-wrap: anywhere; }
+h3.cs-title { font-size: 1.1rem; }
+.cs-arrow.icon-button { flex: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface); }
+.cs-arrow.icon-button.disabled { opacity: .35; }
+.cs-pos { flex: none; min-width: 3.6em; text-align: center; font-variant-numeric: tabular-nums; font-size: .82rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.cs-reason > .cf-why, .cs-reason > .cf-row { margin: 0; }
+/* Kopf der Schülerliste (ChapterScope.tsx): Kapitel bzw. „Alle Kapitel“ links, Wahl „Ein Kapitel | Alle Kapitel“ rechts; schmal untereinander */
+.csc { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+.csc-main { flex: 1 1 320px; min-width: 0; }
+.csc > .seg { flex: none; }
+@media (max-width: 479px) { .co-chapter > .cfc-foot { margin: 0 -12px -14px; padding: 12px; } }
+/* Statuszeile unter dem Kapitelkopf (ChapterStatus): Status = gefüllte Plakette ohne Rahmen, Weg = Knopf mit Rahmen */
+.cf-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 44px; }
+.cf-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent; font-size: .95rem; font-weight: 600; line-height: 1.25; }
+.cf-pill.focus { background: var(--accent-soft); color: var(--accent-strong, var(--accent)); }
+.cf-pill.hw { background: var(--hint-soft, var(--surface-2)); color: var(--hint, var(--ink)); border-color: var(--hint-line, var(--line)); }
+.cf-status-edit.cf-edit { min-height: 36px; padding: 0 12px; }
+.cf-go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; padding: 0 10px 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; min-width: 0; }
+.cf-go-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent-strong, var(--accent)); font-weight: 700; }
+@media (hover: hover) { .cf-go:hover { border-color: var(--accent); background: var(--surface-2); } }
+.cf-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cs-reason > .cf-status { margin: 0; }
+.cf-go-label { white-space: nowrap; }
+@media (max-width: 479px) { .cf-go-name { display: none; } }

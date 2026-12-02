@@ -11,8 +11,7 @@ import { StudentRuns } from "@app/src/ui/RunLog";
 import { href } from "@app/src/ui/router";
 import { useEntryState } from "./returnTo";
 import { Pop } from "./layout";
-import { Select } from "./Select";
-import { profil } from "../shared/profil";
+import { RangeSelect, useRange, type Range } from "./controls";
 
 /** „Braucht Aufmerksamkeit“: höchstens so viele Zeilen, dann „Alle zeigen“ */
 const ATTENTION_FIRST = 5;
@@ -34,27 +33,16 @@ export function Panel({ title, count, countUnit, children, className = "", foot,
 const manyClasses = (list: readonly { classId: string }[]) => new Set(list.map((item) => item.classId)).size > 1;
 
 // ---------------------------------------------------------------------------
-// Zeitraum für „Am meisten geübt“ (Übersicht und Klassenseite teilen sich den gemerkten Wert)
+// Zeitraum für „Am meisten geübt“: derselbe Baustein und derselbe gemerkte Wert wie im Lernstand (controls.tsx)
 
-export type ActivePeriod = "today" | "week" | "month" | "all";
-const PERIOD_KEY = `${profil.storage.dot}.dashboard.aktiv`;
-const ACTIVE_PERIODS: { value: ActivePeriod; label: string; empty: string }[] = [
-  { value: "today", label: "heute", empty: "Heute wurde noch nicht geübt." },
-  { value: "week", label: "diese Woche", empty: "Diese Woche wurde noch nicht geübt." },
-  { value: "month", label: "diesen Monat", empty: "Diesen Monat wurde noch nicht geübt." },
-  { value: "all", label: "insgesamt", empty: "Es wurde noch nicht geübt." },
-];
-
-export function useActivePeriod(): [ActivePeriod, (value: ActivePeriod) => void] {
-  const [period, setPeriod] = useState<ActivePeriod>(() => {
-    try { const saved = localStorage.getItem(PERIOD_KEY); return ACTIVE_PERIODS.some((item) => item.value === saved) ? (saved as ActivePeriod) : "week"; } catch { return "week"; }
-  });
-  const choose = (value: ActivePeriod) => {
-    setPeriod(value);
-    try { localStorage.setItem(PERIOD_KEY, value); } catch { /* ohne Speicher: nur für diese Sitzung */ }
-  };
-  return [period, choose];
-}
+export type ActivePeriod = "today" | "week" | "month" | "all" | "4w" | "jahr";
+/** Zeitraum der Oberfläche → Zeitraum des Servers (?aktiv=) */
+export const periodOf = (range: Range): ActivePeriod => (range === "woche" ? "week" : range);
+const ACTIVE_EMPTY: Record<Range, string> = {
+  woche: "Diese Woche wurde noch nicht geübt.",
+  "4w": "In den letzten 4 Wochen wurde nicht geübt.",
+  jahr: "Seit Schuljahresbeginn wurde noch nicht geübt.",
+};
 
 // ---------------------------------------------------------------------------
 // Protokoll eines Kindes zu einem Block bzw. Blatt
@@ -74,7 +62,7 @@ export function RunsDialog({ runs, onClose }: { runs: RunsTarget; onClose: () =>
 
 /** % überall dasselbe Maß: Punkte der Runde */
 const POINTS_TEXT = "% = Punkte (1. Versuch 2, 2. Versuch 1)";
-const WHERE_TEXT: Record<NonNullable<DashboardAttention["bestWhere"]>, string> = { homework: "(in der Hausaufgabe)", plan: "(im Trainingsplan)", free: "(frei geübt)" };
+const WHERE_TEXT: Record<NonNullable<DashboardAttention["bestWhere"]>, string> = { homework: "(in der Hausaufgabe)", plan: "(im Trainingsplan)", free: "(selbst gewählt)" };
 const notStartedText = (item: DashboardAttention) => `${item.started ? `Hausaufgabe angefangen, ${item.started.done} von ${item.started.count} fertig` : "Hausaufgabe noch nicht begonnen"}${item.dueDate ? " · " + (dueText(item.dueDate) ?? "") : ""}`;
 
 const attentionRuns = (item: DashboardAttention): RunsTarget =>
@@ -116,7 +104,7 @@ export function AttentionPanel({ items, total, onOpen, className = "", empty = "
     <Panel
       title="Braucht Aufmerksamkeit"
       count={total ?? items.length}
-      countUnit={["Kind", "Kinder"]}
+      countUnit={["Schüler:in", "Schüler:innen"]}
       className={"dash-attention " + className}
       aside={
         <Pop label="Erklärung zu „Braucht Aufmerksamkeit“" className="legend-pop dash-info" button={<Info size={18} aria-hidden="true" />}>
@@ -142,7 +130,7 @@ export function AttentionPanel({ items, total, onOpen, className = "", empty = "
                   <button type="button" className="dash-row" aria-expanded={open} onClick={() => setOpenGroup(open ? null : row.key)}>
                     <AlertCircle size={20} aria-hidden="true" className="dash-icon" />
                     <span className="dash-main">
-                      <span className="dash-line"><strong>{groupSize} Kinder</strong>{classSuffix(first)}</span>
+                      <span className="dash-line"><strong>{groupSize} Schüler:innen</strong>{classSuffix(first)}</span>
                       <span className="dash-sub">{first.title} · {notStartedText(first)}</span>
                       <span className="dash-sub dash-names">{row.items.map((item) => short(item)).join(", ")}{rest > 0 ? ` und ${rest} weitere` : ""}</span>
                     </span>
@@ -173,8 +161,8 @@ export function AttentionPanel({ items, total, onOpen, className = "", empty = "
       )}
       {total !== undefined && total > rows.reduce((n, row) => n + Math.max(row.items[0].groupTotal ?? 0, row.items.length), 0) && (
         <p className="muted dash-more">
-          Weitere {total - rows.reduce((n, row) => n + Math.max(row.items[0].groupTotal ?? 0, row.items.length), 0)} Kinder sind hier nicht aufgelistet.
-          {!showClass && items[0] && <> <a href={href.teacherClass(items[0].classId)}>Zur Klasse</a> für alle Kinder.</>}
+          Weitere {total - rows.reduce((n, row) => n + Math.max(row.items[0].groupTotal ?? 0, row.items.length), 0)} Schüler:innen sind hier nicht aufgelistet.
+          {!showClass && items[0] && <> <a href={href.teacherClass(items[0].classId)}>Zur Klasse</a> für alle Schüler:innen.</>}
         </p>
       )}
       {!all && rows.length > ATTENTION_FIRST && <div className="dash-foot"><button type="button" className="button ghost small" onClick={() => setAll(true)}>Alle zeigen</button></div>}
@@ -187,8 +175,8 @@ export function AttentionPanel({ items, total, onOpen, className = "", empty = "
 
 export function MostActivePanel({ items, period, onPeriod, className = "" }: {
   items: readonly DashboardStudent[];
-  period: ActivePeriod;
-  onPeriod: (value: ActivePeriod) => void;
+  period: Range;
+  onPeriod: (value: Range) => void;
   className?: string;
 }) {
   const showClass = manyClasses(items);
@@ -198,10 +186,10 @@ export function MostActivePanel({ items, period, onPeriod, className = "" }: {
       title="Am meisten geübt"
       className={"dash-active " + className}
       aside={
-        <Select<ActivePeriod> size="sm" className="dash-period" aria-label="Zeitraum" value={period} onChange={onPeriod} options={ACTIVE_PERIODS.map((item) => ({ value: item.value, label: item.label }))} />
+        <RangeSelect className="dash-period" value={period} onChange={onPeriod} />
       }
     >
-      {items.length === 0 ? <p className="muted">{ACTIVE_PERIODS.find((item) => item.value === period)!.empty}</p> : (
+      {items.length === 0 ? <p className="muted">{ACTIVE_EMPTY[period]}</p> : (
         <table className="dash-table">
           <thead>
             <tr>
@@ -229,21 +217,23 @@ export function MostActivePanel({ items, period, onPeriod, className = "" }: {
 // Klassenseite: beide Karten nur für diese Klasse
 
 export function ClassHighlightsPanels({ classId }: { classId: string }) {
-  const [period, setPeriod] = useActivePeriod();
+  const [period, setPeriod] = useRange();
   const [data, setData] = useState<ClassHighlights | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [runs, setRuns] = useState<RunsTarget | null>(null);
-  const load = async (active: ActivePeriod) => {
+  const load = async (active: Range) => {
     setError(null);
-    try { setData(await api.classHighlights(classId, active)); } catch (err) { setError(errorMessage(err)); }
+    try { setData(await api.classHighlights(classId, periodOf(active))); } catch (err) { setError(errorMessage(err)); }
   };
-  useEffect(() => { setData(null); void load(period); }, [classId]);
+  // folgt dem gemerkten Zeitraum, auch wenn er an anderer Stelle geändert wird
+  useEffect(() => { setData(null); }, [classId]);
+  useEffect(() => { void load(period); }, [classId, period]);
   if (error) return <ErrorBox message={error} onRetry={() => void load(period)} />;
   if (!data) return null;
   return (
     <div className="dash-pair">
       <AttentionPanel items={data.attention} total={data.attentionTotal} onOpen={setRuns} />
-      <MostActivePanel items={data.mostActive} period={period} onPeriod={(value) => { setPeriod(value); void load(value); }} />
+      <MostActivePanel items={data.mostActive} period={period} onPeriod={setPeriod} />
       {runs && <RunsDialog runs={runs} onClose={() => setRuns(null)} />}
     </div>
   );

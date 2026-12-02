@@ -10,6 +10,7 @@ import { Hono, type Context } from "hono";
 import type {
   ClassGroupSummary, GroupKind, GroupPart, HomeworkGroup, StudentGroup, StudentGroupPart,
 } from "@app/src/shared/api-types.ts";
+import type { PreviewGroup } from "../src/shared/class-preview.ts";
 import type { Level } from "@app/src/content/types.ts";
 import type { AppEnv } from "@app/server/api.ts";
 import { HttpError } from "./errors.ts";
@@ -131,6 +132,56 @@ function toGroup(row: GroupRow, parts: AssignmentRow[]): HomeworkGroup {
 const partRows = (db: Db, groupId: string) =>
   all<AssignmentRow>(db, "SELECT * FROM assignments WHERE group_id = ? ORDER BY rowid", groupId);
 
+interface PartStat { rounds: number; best: number | null; tasks: number | null }
+
+/**
+ * Hausaufgaben-Zeile als Kinderansicht (geteilte Umrechnung für Kind und Kindersicht). `statOf` liefert den Stand eines Kindes;
+ * ohne Stand (Vorschau) sind alle Teile offen, `bestScore` null und `solved` fehlt.
+ */
+function studentGroupOf(
+  db: Db,
+  row: GroupRow & { lesson_days: string | null; teacher_name: string | null },
+  statOf: (assignmentId: string) => PartStat | undefined,
+  seriesOf: (worksheetId: string | null | undefined) => string[] | null | undefined,
+  catalog?: BlockCatalog,
+): StudentGroup {
+  const group = toGroup(row, partRows(db, row.id));
+  // Teile mit einer zurückgezogenen Übung bekommt das Kind nicht zu sehen (sie ließen sich nie erledigen)
+  // (eine gemischte Runde bleibt, solange noch eine ihrer Übungen da ist)
+  const available = group.parts.filter((part) => !partGone(catalog, part.blockId, part.mix, seriesOf(part.worksheetId)));
+  const parts: StudentGroupPart[] = available.map((part) => {
+    const stat = statOf(part.assignmentId);
+    const rounds = Number(stat?.rounds ?? 0);
+    const tasks = Number(stat?.tasks ?? 0);
+    const out: StudentGroupPart = { ...part, done: partDone(part, rounds, tasks), bestScore: stat?.best === null || stat?.best === undefined ? null : Number(stat.best) };
+    // Serie mit zurückgezogenen Übungen: so viele Aufgaben, wie das Kind wirklich bekommt
+    const series = seriesOf(part.worksheetId);
+    if (series && catalog) { const playable = series.filter((id) => !catalog.get(id)?.withdrawn).length; if (playable < series.length) out.count = playable; }
+    if (rounds > 0) out.solved = tasks;
+    return out;
+  });
+  // weggefallene Teile: ihre Zeile im Plan-Inhalt nur noch als Platzhalter (kein Text, kein Serientitel – wie in der Plan-Ansicht)
+  const goneEntries = group.parts.filter((part) => !available.includes(part) && part.entry).map((part) => part.entry!);
+  if (goneEntries.length) {
+    group.content = { ...group.content, sections: group.content.sections.map((section, si) => ({
+      ...section,
+      items: section.items.map((item, ii) => (goneEntries.some(([gs, gi]) => gs === si && gi === ii) ? { text: "", blockIds: [], unavailable: true } : item)),
+    })) };
+  }
+  // Serien im Plan-Inhalt: Aufgabenzahl wie das Kind sie bekommt (der Schnappschuss stammt vom Verteilen)
+  if (catalog) {
+    group.content = { ...group.content, sections: group.content.sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) => {
+        const series = item.worksheetId ? seriesOf(item.worksheetId) : undefined;
+        return series ? { ...item, worksheetCount: series.filter((id) => !catalog.get(id)?.withdrawn).length } : item;
+      }),
+    })) };
+  }
+  const numbers = group.parts.flatMap((part, index) => (available.includes(part) ? [index + 1] : []));
+  return { ...group, parts, ...(row.teacher_name ? { teacherName: row.teacher_name } : {}), ...(available.length < group.parts.length ? { partNumbers: numbers } : {}), done: parts.length > 0 && parts.every((part) => part.done), ...(parseLessonDays(row.lesson_days).length ? { atLesson: true } : {}) };
+}
+
 /** Hausaufgaben eines Kindes (alle Klassen) mit Stand je Teil */
 export function studentGroups(db: Db, studentId: string, groupId?: string, catalog?: BlockCatalog): StudentGroup[] {
   const rows = all<GroupRow & { lesson_days: string | null; teacher_name: string | null }>(
@@ -145,48 +196,35 @@ export function studentGroups(db: Db, studentId: string, groupId?: string, catal
   );
   const seriesOf = seriesLookup(db);
   return rows.map((row) => {
-    const stats = new Map(all<{ assignment_id: string; rounds: number; best: number | null; tasks: number | null }>(
+    const stats = new Map<string, PartStat>(all<PartStat & { assignment_id: string }>(
       db,
       `SELECT r.assignment_id, COUNT(*) AS rounds, MAX(r.score) AS best, SUM(r.total) AS tasks FROM results r
        JOIN assignments a ON a.id = r.assignment_id WHERE a.group_id = ? AND r.user_id = ? GROUP BY r.assignment_id`,
       row.id, studentId,
     ).map((s) => [s.assignment_id, s]));
-    const group = toGroup(row, partRows(db, row.id));
-    // Teile mit einer zurückgezogenen Werkstatt-Übung bekommt das Kind nicht zu sehen (sie ließen sich nie erledigen)
-    // (eine gemischte Runde bleibt, solange noch eine ihrer Übungen da ist)
-    const available = group.parts.filter((part) => !partGone(catalog, part.blockId, part.mix, seriesOf(part.worksheetId)));
-    const parts: StudentGroupPart[] = available.map((part) => {
-      const stat = stats.get(part.assignmentId);
-      const rounds = Number(stat?.rounds ?? 0);
-      const tasks = Number(stat?.tasks ?? 0);
-      const out: StudentGroupPart = { ...part, done: partDone(part, rounds, tasks), bestScore: stat?.best === null || stat?.best === undefined ? null : Number(stat.best) };
-      // Serie mit zurückgezogenen Übungen: so viele Aufgaben, wie das Kind wirklich bekommt
-      const series = seriesOf(part.worksheetId);
-      if (series && catalog) { const playable = series.filter((id) => !catalog.get(id)?.withdrawn).length; if (playable < series.length) out.count = playable; }
-      if (rounds > 0) out.solved = tasks;
-      return out;
-    });
-    // weggefallene Teile: ihre Zeile im Plan-Inhalt nur noch als Platzhalter (kein Text, kein Serientitel – wie in der Plan-Ansicht)
-    const goneEntries = group.parts.filter((part) => !available.includes(part) && part.entry).map((part) => part.entry!);
-    if (goneEntries.length) {
-      group.content = { ...group.content, sections: group.content.sections.map((section, si) => ({
-        ...section,
-        items: section.items.map((item, ii) => (goneEntries.some(([gs, gi]) => gs === si && gi === ii) ? { text: "", blockIds: [], unavailable: true } : item)),
-      })) };
-    }
-    // Serien im Plan-Inhalt: Aufgabenzahl wie das Kind sie bekommt (der Schnappschuss stammt vom Verteilen)
-    if (catalog) {
-      group.content = { ...group.content, sections: group.content.sections.map((section) => ({
-        ...section,
-        items: section.items.map((item) => {
-          const series = item.worksheetId ? seriesOf(item.worksheetId) : undefined;
-          return series ? { ...item, worksheetCount: series.filter((id) => !catalog.get(id)?.withdrawn).length } : item;
-        }),
-      })) };
-    }
-    const numbers = group.parts.flatMap((part, index) => (available.includes(part) ? [index + 1] : []));
-    return { ...group, parts, ...(row.teacher_name ? { teacherName: row.teacher_name } : {}), ...(available.length < group.parts.length ? { partNumbers: numbers } : {}), done: parts.length > 0 && parts.every((part) => part.done), ...(parseLessonDays(row.lesson_days).length ? { atLesson: true } : {}) };
+    return studentGroupOf(db, row, (id) => stats.get(id), seriesOf, catalog);
   }).filter((group) => group.parts.length > 0 || !catalog);
+}
+
+/**
+ * Hausaufgaben aus mehreren Teilen EINER Klasse ohne Stand eines Kindes (Kindersicht der Lehrkraft, class-preview.ts):
+ * alles offen (done false), Teil-Hausaufgaben mit Kennzeichen `partial`.
+ */
+export function classGroups(db: Db, classId: string, catalog?: BlockCatalog): PreviewGroup[] {
+  const rows = all<GroupRow & { lesson_days: string | null; teacher_name: string | null }>(
+    db,
+    `SELECT g.*, cl.lesson_days, tu.name AS teacher_name FROM assignment_groups g
+     JOIN classes cl ON cl.id = g.class_id
+     LEFT JOIN users tu ON tu.id = g.created_by
+     WHERE g.class_id = ?
+     ORDER BY g.created_at DESC`,
+    classId,
+  );
+  const seriesOf = seriesLookup(db);
+  return rows.map((row) => ({
+    ...studentGroupOf(db, row, () => undefined, seriesOf, catalog),
+    ...(row.audience === "students" ? { partial: true as const } : {}),
+  })).filter((group) => group.parts.length > 0 || !catalog);
 }
 
 /** Übungen der Aufgabenserie eines Teils (je Aufruf zwischengespeichert); null = Serie gelöscht, undefined = kein Serien-Teil */

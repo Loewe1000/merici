@@ -12,11 +12,11 @@ import "./praise.css";
 
 type Done = "geschickt" | "uebersprungen";
 
-/** „3 Lob fällig · 4 weitere mit Anlass · 3 ohne Anlass · 2 kürzlich gelobt · 1 nicht angemeldet“ (Summe = Klasse) */
+/** „Lob passt bei 3 · 4 weitere mit Anlass · 3 ohne Anlass · 2 kürzlich gelobt · 1 nicht angemeldet“ (Summe = Klasse) */
 function subtitleOf(queue: PraiseQueue, withReason: number, sentCount: number): string {
   const c = queue.counts;
   const parts = c
-    ? [`${c.due} Lob fällig`, c.withReason ? `${c.withReason} weitere mit Anlass` : "", c.noReason ? `${c.noReason} ohne Anlass` : "", c.praisedRecent ? `${c.praisedRecent} kürzlich gelobt` : "", c.notLoggedIn ? `${c.notLoggedIn} nicht angemeldet` : ""]
+    ? [`Lob passt bei ${c.due}`, c.withReason ? `${c.withReason} weitere mit Anlass` : "", c.noReason ? `${c.noReason} ohne Anlass` : "", c.praisedRecent ? `${c.praisedRecent} kürzlich gelobt` : "", c.notLoggedIn ? `${c.notLoggedIn} nicht angemeldet` : ""]
     : [`${withReason} mit neuem Anlass`, queue.kids.length > withReason ? `${queue.kids.length - withReason} ohne Anlass` : ""];
   return [...parts, sentCount ? `${sentCount} geschickt` : ""].filter(Boolean).join(" · ");
 }
@@ -131,7 +131,7 @@ export function PraiseBatchDialog({ classId, startWith, onClose, onSent }: { cla
       {queue && queue.kids.length > 0 && (
         <div className="praise-batch-grid">
           <div className="praise-batch-side">
-            <p className="praise-batch-explain small-print muted">„Lob fällig“ zuerst{praisedRecent.length ? ` · in den letzten 4 Wochen gelobt: ${praisedRecent.slice(0, 4).join(", ")}${praisedRecent.length > 4 ? ` +${praisedRecent.length - 4}` : ""}` : ""}</p>
+            <p className="praise-batch-explain small-print muted">„Lob passt“ zuerst{praisedRecent.length ? ` · in den letzten 4 Wochen gelobt: ${praisedRecent.slice(0, 4).join(", ")}${praisedRecent.length > 4 ? ` +${praisedRecent.length - 4}` : ""}` : ""}</p>
             <div className="praise-scroll">
           <ul className="praise-batch-kids" aria-label="Schüler:innen">
             {queue.kids.map((k) => {
@@ -142,7 +142,7 @@ export function PraiseBatchDialog({ classId, startWith, onClose, onSent }: { cla
                     <span className="praise-batch-name" title={k.name}>{short.byId.get(k.studentId) ?? k.name}</span>
                     <small className="muted">
                       {state === "geschickt" ? "geschickt" : state === "uebersprungen" ? "ohne Lob"
-                        : k.special ? "besonderer Anlass" : k.due ? "Lob fällig" : k.reasons.length ? `${k.reasons.length} ${k.reasons.length === 1 ? "Anlass" : "Anlässe"}` : "kein neuer Anlass"}
+                        : k.special ? "besonderer Anlass" : k.due ? "Lob passt" : k.reasons.length ? `${k.reasons.length} ${k.reasons.length === 1 ? "Anlass" : "Anlässe"}` : "kein neuer Anlass"}
                       {!state && k.longAgo && k.lastPraisedAt === null ? " · noch nie gelobt" : !state && k.longAgo ? ` · zuletzt gelobt ${dayText(k.lastPraisedAt!)}` : ""}
                     </small>
                     {state === "geschickt" && <Check size={16} aria-hidden="true" className="praise-batch-check" />}

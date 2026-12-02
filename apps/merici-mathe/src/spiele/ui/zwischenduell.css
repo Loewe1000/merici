@@ -1,0 +1,33 @@
+/* Zwischen-Duell (ZwischenBrett.tsx): Zahlenstrahl mit Lücke und Bruchkacheln. Farben nur aus den Variablen der App.
+   Ich = Grün (--accent), Gegner = Koralle (--accent-2); zusätzlich unterscheidet der Rand (durchgezogen/gestrichelt). */
+.zd { display: flex; flex-direction: column; gap: 14px; }
+.zd-strahl { width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.zd-strahl .achse { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.zd-strahl .luecke { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.zd-strahl .grenze { stroke: var(--accent-strong); stroke-width: 3; }
+.zd-strahl .rand { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.zd-strahl .ich { fill: var(--accent); stroke: var(--accent-strong); stroke-width: 2.5; }
+.zd-strahl .andere { fill: var(--accent-2-soft); stroke: var(--accent-2); stroke-width: 2.5; stroke-dasharray: 4 3; }
+.zd-strahl .beschr { fill: var(--ink); font-size: 16px; font-weight: 700; }
+.zd-strahl .beschr.klein { font-size: 13px; font-weight: 600; fill: var(--muted); }
+.zd-bruch { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.zd-bruch i { font-style: normal; padding: 0 4px; }
+.zd-bruch i:first-child { border-bottom: 2px solid currentColor; }
+.zd-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+.zd-kacheln button { min-height: 58px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 1.15rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.zd-kacheln button.ich { background: var(--accent-soft); border-color: var(--accent); }
+.zd-kacheln button.andere { background: var(--accent-2-soft); border-color: var(--accent-2); border-style: dashed; }
+.zd-kacheln button:disabled { cursor: default; }
+.zd-kacheln button:disabled:not(.ich):not(.andere) { opacity: .6; }
+.zd-kacheln button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.zd-entdeckung { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.zd-entdeckung h3 { margin: 0; font-size: 1.1rem; }
+.zd-entdeckung p { margin: 0; line-height: 1.45; }
+.zd-antworten { display: flex; flex-wrap: wrap; gap: 8px; }
+.zd-antworten button { min-width: 110px; min-height: 52px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font-size: 1.1rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.zd-antworten button.richtig { background: var(--good-soft); border-color: var(--good); color: var(--good-strong); }
+.zd-antworten button.falsch { background: var(--bad-soft); border-color: var(--bad); }
+.zd-optionen { display: flex; flex-direction: column; gap: 8px; }
+.zd-optionen button { text-align: left; min-height: 52px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; }
+.zd-optionen button.richtig { background: var(--good-soft); border-color: var(--good); color: var(--good-strong); }
+.zd-optionen button.falsch { background: var(--bad-soft); border-color: var(--bad); }

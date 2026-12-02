@@ -1,0 +1,120 @@
+/* Probearbeit der Kinder (docs/PROBEARBEIT-PLAN.md). Farben nur über die Tokens der App (hell und dunkel). */
+.probe-page { padding-bottom: 120px; }
+.probe-page .hello { margin-bottom: 4px; }
+.probe-lead { margin: 0 0 14px; color: var(--muted); }
+.probe-stack { display: flex; flex-direction: column; gap: 14px; }
+.probe-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.probe-card h2 { margin: 0; font-size: 1.15rem; }
+.probe-card p { margin: 0; }
+.probe-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--hint-soft); color: var(--hint); font-weight: 600; overflow-wrap: anywhere; }
+.probe-note.info { background: var(--surface-2); color: var(--muted); font-weight: 500; }
+.probe-seg { display: flex; width: 100%; flex-wrap: wrap; }
+.probe-seg button { flex: 1 1 0; }
+
+/* Karte auf der Startseite */
+.probe-home { margin-top: 18px; }
+.probe-home-resume { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
+.probe-home-resume span { min-width: 0; overflow-wrap: anywhere; }
+.probe-home-resume small { display: block; color: var(--muted); }
+
+/* Liste */
+.probe-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); }
+.probe-row:first-of-type { border-top: 0; }
+.probe-row-main { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; min-height: 44px; justify-content: center; }
+.probe-row-title { font-weight: 700; overflow-wrap: anywhere; }
+.probe-row-sub { color: var(--muted); font-size: .92rem; }
+.probe-row-edit { flex: 1 1 100%; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.probe-row-edit input { flex: 1 1 200px; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; }
+.probe-row-edit input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.probe-row-confirm { flex: 1 1 100%; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--bad-soft); }
+.probe-row-confirm p { flex: 1 1 220px; }
+.probe-menu { display: flex; flex-direction: column; min-width: 180px; padding: 4px; }
+.probe-menu button { min-height: 48px; padding: 0 14px; border: 0; background: none; text-align: left; color: var(--ink); font: inherit; font-weight: 600; border-radius: 10px; cursor: pointer; }
+.probe-menu button:hover { background: var(--surface-2); }
+
+/* Zusammenstellen */
+.probe-search { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; }
+.probe-search:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.probe-list { display: flex; flex-direction: column; gap: 8px; }
+.probe-chap { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.probe-chap-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; padding: 0; }
+.probe-chap-main:focus-visible, .probe-boxbtn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.probe-boxbtn { padding: 0; cursor: pointer; background: var(--surface); }
+.probe-boxbtn.on, .probe-boxbtn.part { background: var(--accent); }
+.probe-plan { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.probe-plan-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.probe-plan-name small { display: block; font-weight: 400; color: var(--muted); }
+.probe-chap-count { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.probe-box { flex: none; width: 28px; height: 28px; position: relative; border-radius: 8px; border: 2px solid var(--line-strong); display: grid; place-items: center; color: var(--on-accent); }
+.probe-box.round { border-radius: 50%; }
+.probe-box.on, .probe-box.part { background: var(--accent); border-color: var(--accent); }
+.probe-subs { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 8px 18px; }
+.probe-sub { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 12px; border-radius: 10px; border: 0; background: var(--surface-2); color: var(--ink); font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.probe-plan:focus-visible, .probe-sub:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.probe-plan.on { border-color: var(--accent); background: var(--accent-soft); }
+.probe-label { margin: 6px 0 0; color: var(--muted); font-weight: 600; }
+.probe-more summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.probe-more-body { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
+.probe-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.probe-foot-in { max-width: 980px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.probe-foot-end { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.button.probe-off, .button.probe-off:hover { background: var(--line-strong); color: var(--surface); cursor: default; }
+.button.probe-sub-btn { flex-direction: column; gap: 0; line-height: 1.2; }
+.button.probe-sub-btn small { font-weight: 400; font-size: .8rem; }
+
+/* Bearbeiten */
+.probe-run-main { display: flex; flex-direction: column; gap: 12px; }
+.probe-later { display: flex; flex-direction: column; align-items: flex-start; margin-right: auto; }
+.probe-later small { color: var(--muted); max-width: 190px; line-height: 1.25; }
+.probe-nav-item { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.probe-nav-item svg { flex: none; }
+.probe-overview { display: flex; flex-direction: column; gap: 14px; padding: 16px; max-width: 760px; margin: 0 auto; width: 100%; }
+.probe-overview h1 { margin: 0; }
+.probe-overview-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.probe-overview-bar .exam-nav-item.open { border-style: dashed; border-color: var(--accent-2); color: var(--accent-2-strong); }
+.probe-overview-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Auswertung */
+.probe-score { flex-direction: row; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.probe-score-big { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.probe-score-text { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.probe-topics { display: flex; flex-direction: column; }
+.probe-topic { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.probe-topic:first-child { border-top: 0; }
+.probe-good { color: var(--good-strong); font-weight: 600; }
+.probe-grow { color: var(--accent-2-strong); font-weight: 600; }
+.probe-task { border-top: 1px solid var(--line); }
+.probe-task:first-child { border-top: 0; }
+.probe-task-head { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 6px 0; }
+.probe-task-head .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.probe-task-head:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.probe-lead-gap { height: 1px; }
+
+@media (max-width: 700px) {
+  .probe-foot .button { flex: 1 1 auto; }
+  .probe-subs { padding-left: 8px; }
+  .probe-later small { display: none; }
+}
+
+/* Tippflächen mindestens 44 px, „Mehr einstellen“ mit Chevron */
+.probe-boxbtn::after { content: ""; position: absolute; inset: -8px; }
+.probe-row .icon-button { min-width: 44px; min-height: 44px; }
+.probe-more summary { list-style: none; gap: 6px; }
+.probe-more summary::-webkit-details-marker { display: none; }
+.probe-more[open] .probe-more-chev { transform: rotate(90deg); }
+.probe-row-chev { vertical-align: -3px; color: var(--muted); }
+.probe-task-more { display: inline-flex; align-items: center; gap: 4px; }
+.probe-end-links, .probe-narrow { display: none; }
+.probe-end-links { gap: 18px; flex-wrap: wrap; margin: 4px 0 0; }
+
+@media (max-width: 700px) {
+  .probe-wide { display: none !important; }
+  .probe-narrow { display: inline-flex; }
+  .probe-end-links { display: flex; }
+  .probe-foot .probe-sub-btn small { display: none; }
+  .probe-foot .probe-foot-in { justify-content: stretch; }
+  .probe-foot .probe-foot-end { width: 100%; }
+  .probe-foot .probe-foot-end .button { width: 100%; }
+  .player.probe-run .dock-bar.exam-bar { flex-direction: row; flex-wrap: nowrap; gap: 8px; }
+  .player.probe-run .dock-bar.exam-bar .check-button { flex: 1 1 0; min-width: 0; }
+}

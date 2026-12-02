@@ -1,4 +1,4 @@
-// Neutrales Übungsmodell der Plattform (keine Fachinhalte). Gemeinsam für Merici, Angelektron und Nutrotto.
+// Neutrales Übungsmodell der Plattform (keine Fachinhalte). Gemeinsam für Merici Mathe, Merici Physik und Merici Informatik.
 //
 // Eine Übung (ExerciseDef, historisch „Block“ = BlockDef) erzeugt aus Stufe und Zufallsstart eine Aufgabe (Task).
 // Die Aufgabe trägt ihre Nutzlast `data` (JSON-tauglich, Art bestimmt `kind`); wie sie angezeigt und geprüft wird,

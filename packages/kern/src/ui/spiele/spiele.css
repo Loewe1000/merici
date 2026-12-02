@@ -1,31 +1,66 @@
 /* Lernspiele (SpielBereich, NimBrett, SchiffeBrett); Farben aus den Variablen der App */
-.spiel-bereich { display: flex; flex-direction: column; gap: 18px; margin-top: 8px; }
+/* Startseite (Einzel- und Zugspiele gleich): Karten, eine ruhige Zeile, ein großer „Los geht’s“ */
+.spiel-bereich { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
 .spiel-wahl { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-.spiel-wahl legend { font-weight: 700; margin-bottom: 8px; }
-.spiel-karte { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; }
+.spiel-wahl legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.spiel-karte { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; }
 .spiel-karte input { position: absolute; opacity: 0; pointer-events: none; }
 .spiel-karte.gewaehlt { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .spiel-karte span { color: var(--muted); font-size: .92rem; }
 .spiel-karte:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .spiel-sterne { color: var(--star); margin-left: 8px; letter-spacing: 1px; }
-.spiel-modi { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.spiel-modus { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
-.spiel-modus h2 { margin: 0; font-size: 1.15rem; }
-.spiel-stufen { display: flex; flex-wrap: wrap; gap: 8px; }
+.spiel-wahl.klein { grid-template-columns: repeat(auto-fit, minmax(140px, max-content)); }
+.spiel-wahl.klein .spiel-karte { justify-content: center; }
+.spiel-tipp { align-self: flex-start; max-width: 100%; }
+.spiel-tipp > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 650; cursor: pointer; list-style: none; }
+.spiel-tipp > summary::-webkit-details-marker { display: none; }
+.spiel-tipp[open] > summary { background: var(--hint-soft); border-color: var(--hint-line); }
+.spiel-tipp > p { margin: 8px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--hint-soft); line-height: 1.45; }
+.spiel-ziel { margin: 0; color: var(--muted); line-height: 1.4; }
+.spiel-los { display: flex; }
+.spiel-los .button.big { min-height: 56px; min-width: 12em; }
+.spiel-modus { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+.spiel-modus h2 { margin: 0; font-size: 1.05rem; }
+.spiel-modus .button { min-height: 44px; }
 .spiel-offen { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .spiel-offen li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
 .spiel-code { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.spiel-code input { width: 5.5em; font-size: 1.2rem; letter-spacing: .2em; padding: 6px 8px; margin-left: 6px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); }
-.spiel-warten { align-items: center; text-align: center; padding: 24px 16px; }
+.spiel-code input { width: 5.5em; min-height: 44px; box-sizing: border-box; font-size: 1.2rem; letter-spacing: .2em; padding: 6px 8px; margin-left: 6px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.spiel-warten { align-items: center; text-align: center; gap: 12px; max-width: 480px; width: 100%; box-sizing: border-box; margin: 8px auto 0; padding: 24px 16px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+.spiel-warten p { margin: 0; }
+.spiel-warten .button { min-height: 44px; }
 .spiel-code-gross { font-size: 3rem; font-weight: 800; letter-spacing: .25em; margin: 0; color: var(--accent-strong); }
-.spiel-kopf { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; }
-.spiel-status { font-size: 1.08rem; font-weight: 600; margin: 0; min-height: 1.5em; }
-.spiel-status.gut { color: var(--good-strong); }
-.spiel-status.schlecht { color: var(--muted); }
+/* Rahmen eines laufenden Spiels (SpielRahmen): eine Kopfzeile, aufklappbare Anleitung; die Beschreibung der Übung verschwindet im Spiel */
+.spiel-seite:has(.spiel-laeuft) .block-description { display: none; }
+.spiel-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 48px; padding: 4px 0 8px; border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
+.spiel-zurueck, .spiel-hilfe { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid transparent; background: none; color: var(--accent-strong, var(--accent)); font: inherit; font-weight: 650; cursor: pointer; }
+.spiel-zurueck { padding-left: 4px; }
+.spiel-zurueck:hover, .spiel-hilfe:hover, .spiel-hilfe.offen { background: var(--accent-soft); }
+.spiel-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 700; font-size: .92rem; }
+.spiel-kopf-rechts { margin-left: auto; display: inline-flex; align-items: center; gap: 14px; }
+.spiel-kopf-rechts:empty { display: none; }
+.spiel-anleitung { padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); line-height: 1.45; }
+.spiel-anleitung p { margin: 0; }
+.spiel-anleitung p + p { margin-top: 4px; font-size: .92rem; }
+@media (max-width: 560px) { .spiel-kopf-rechts { margin-left: 0; width: 100%; justify-content: space-between; } }
+/* Statuszeile der Zugspiel-Bretter: gleiche Optik wie die Rückmeldezeile der Einzelspiele (.sm-meldung) */
+.spiel-status { margin: 0; min-height: 2.9em; padding: 8px 12px; border-radius: 12px; font-size: 1.05rem; line-height: 1.4; border: 1px solid transparent; }
+.spiel-status.dran { font-weight: 600; padding-left: 2px; }
+.spiel-status.info { color: var(--muted); padding-left: 2px; }
+.spiel-status.gut { background: var(--good-soft, var(--accent-soft)); border-color: color-mix(in srgb, var(--good) 35%, transparent); color: var(--good-strong, var(--ink)); font-weight: 600; }
+.spiel-status.gut::before { content: "✓ "; font-weight: 800; }
+.spiel-status.falsch { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+.spiel-status.falsch::before { content: "✗ "; font-weight: 800; color: var(--bad); }
 .spiel-meldung { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--hint-soft); border: 1px solid var(--hint-line); color: var(--ink); }
 .spiel-ende { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); }
 .spiel-ende p { margin: 0; }
 .spiel-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
+.spiel-knoepfe .button { min-height: 44px; }
+
+/* Rückmeldung zu einer Frage in der Entdeckung (kein Statuszeilen-Kasten) */
+.spiel-antwort { margin: 0; line-height: 1.45; }
+.spiel-antwort.ja { font-weight: 600; color: var(--good-strong, var(--ink)); }
+.spiel-antwort.nein { font-weight: 600; }
 
 /* Nim */
 .spiel-zahlenstrahl { overflow-x: auto; }
@@ -48,13 +83,9 @@
 
 /* Schiffe: Meer als Wasserfläche, eigene Flotte blau, Gegner rot */
 .spiel-schiffe { --meer-wasser: color-mix(in srgb, #3d95dc 17%, var(--surface)); --meer-linie: color-mix(in srgb, #3d95dc 36%, var(--surface)); --meer-blau: #2f6fb3; --meer-rot: #c23b3b; display: flex; flex-direction: column; gap: 12px; }
-.schiffe-banner { padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
-.schiffe-banner.dran { border-color: var(--accent); background: var(--accent-soft); }
-.schiffe-banner.achtung { border-color: var(--hint-line); background: var(--hint-soft); }
-.schiffe-banner.gut { border-color: var(--good-strong); background: color-mix(in srgb, var(--good-strong) 12%, var(--surface)); }
-.spiel-meere { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; align-items: start; max-width: 940px; }
+.spiel-meere { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; align-items: start; max-width: 1120px; }
 .spiel-spalte { display: flex; flex-direction: column; gap: 12px; }
-.spiel-meer { margin: 0; width: 100%; max-width: 460px; padding: 10px 10px 6px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 6px 18px rgb(0 0 0 / .05); }
+.spiel-meer { margin: 0; width: 100%; max-width: max(460px, var(--meer-min, 0px)); padding: 10px 10px 6px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 6px 18px rgb(0 0 0 / .05); }
 .spiel-meer.meer-blau { border-top: 4px solid var(--meer-blau); }
 .spiel-meer.meer-rot { border-top: 4px solid var(--meer-rot); }
 .spiel-meer.suchen { border-color: var(--hint-line); box-shadow: 0 0 0 3px var(--hint-soft); }
@@ -88,9 +119,6 @@
 .spiel-meer .markiert { fill: none; stroke: var(--hint); stroke-width: 3; stroke-dasharray: 4 3; }
 .spiel-meer .tippfeld { fill: transparent; cursor: pointer; }
 @media (hover: hover) { .spiel-meer .tippfeld:hover { stroke: var(--accent); stroke-width: 2; } }
-.spiel-schuss { margin: 0; color: var(--muted); padding-left: 4px; }
-.spiel-schuss.treffer strong { color: var(--bad); }
-.spiel-kopfzeilen { min-height: 4.6em; display: flex; flex-direction: column; gap: 4px; }
 .spiel-zielen { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .spiel-zielen.aus { opacity: .55; }
 .spiel-koord { display: flex; align-items: center; gap: 6px; font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -101,7 +129,6 @@
 .spiel-tasten .button.sonder { background: var(--accent-soft); }
 .spiel-zielen .schiessen { min-width: 9em; min-height: 48px; font-size: 1.15rem; }
 /* Aufstellen */
-.aufstellen-schritte { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
 .aufstellen-steuer { display: grid; grid-template-columns: repeat(3, auto); grid-template-areas: ". o ." "l d r" ". u ."; gap: 6px; justify-content: start; }
 .aufstellen-steuer .button { min-width: 48px; min-height: 44px; }
 .aufstellen-steuer .button:nth-child(1) { grid-area: o; }
@@ -109,9 +136,6 @@
 .aufstellen-steuer .button:nth-child(3) { grid-area: d; }
 .aufstellen-steuer .button:nth-child(4) { grid-area: r; }
 .aufstellen-steuer .button:nth-child(5) { grid-area: u; }
-.aufstellen-pruefung { margin: 0; padding: 8px 12px; border-radius: 10px; font-weight: 600; }
-.aufstellen-pruefung.ok { background: color-mix(in srgb, var(--good-strong) 12%, var(--surface)); color: var(--good-strong); }
-.aufstellen-pruefung.fehler { background: var(--hint-soft); border: 1px solid var(--hint-line); }
 /* schmal (eine Spalte): beim Suchen steht das eigene Meer oben, Meldungen darunter verschieben es nicht */
 @media (max-width: 700px) { .spiel-meere.suchen-modus > .spiel-meer { order: -1; } }
 /* Vorschau auf Karten */
@@ -129,3 +153,13 @@
 .spiel-vorschau .figur { fill: var(--accent); }
 .spiel-vorschau .sprung { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
 .bc-card .spiel-vorschau { background: var(--surface-2); border-radius: 14px; padding: 8px; box-sizing: border-box; }
+
+/* Einzelspiele (SoloBereich) */
+.solo-feld { display: flex; flex-direction: column; gap: 14px; }
+.solo-feld.vorbei { pointer-events: none; }
+.spiel-ende.geschafft { background: var(--good-soft, var(--accent-soft)); }
+.spiel-vorschau-text { margin: 0; color: var(--muted); font-size: .92rem; }
+
+/* Zu zweit: Störung oder „hat das Spiel verlassen“ ersetzt die Statuszeile des Bretts */
+.spiel-raum { display: flex; flex-direction: column; gap: 12px; }
+.spiel-gestoert .spiel-status:not(.spiel-raum-meldung) { display: none; }

@@ -1,0 +1,25 @@
+/* Spiel „Funkpeilung“. Farben nur aus den Variablen der App (hell und dunkel). */
+.fp { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 820px; }
+.fp-karte { width: 100%; height: auto; display: block; }
+.fp-meer { fill: var(--accent-soft); stroke: var(--line); stroke-width: 1; }
+.fp-grundlinie { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 8 6; }
+.fp-masz { fill: var(--muted); font-size: 16px; }
+.fp-strahl { stroke: var(--accent-strong); stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
+.fp-strahl.ganz { stroke-dasharray: none; stroke-width: 2; opacity: .6; }
+.fp-winkel { fill: var(--ink); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--accent-soft); stroke-width: 4px; }
+.fp-turm polygon { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.fp-turm text { fill: var(--ink); font-size: 20px; font-weight: 800; }
+.fp-nebel circle { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; opacity: .96; }
+.fp-nebel text { fill: var(--muted); font-size: 30px; font-weight: 800; }
+.fp-weg { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 4 5; }
+.fp-boot path { fill: var(--accent-2, var(--accent)); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.fp-boot line { stroke: var(--ink); stroke-width: 2; }
+.fp-boot polygon { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.fp-boot.ok path { fill: var(--good); }
+.fp-schiff circle { fill: none; stroke: var(--good-strong, var(--good)); stroke-width: 3; }
+.fp-schiff polygon { fill: var(--bad, #d64545); }
+.fp-schiff line { stroke: var(--ink); stroke-width: 2; }
+.fp-nord line { stroke: var(--ink); stroke-width: 2; }
+.fp-nord polygon { fill: var(--ink); }
+.fp-nord text { fill: var(--ink); font-size: 15px; font-weight: 800; }
+.fp-form input { width: 12em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }

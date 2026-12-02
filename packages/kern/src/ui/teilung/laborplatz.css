@@ -115,3 +115,51 @@ span.labor-chip { cursor: default; }
 .labor-schublade-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px 2px 14px; border-bottom: 1px solid var(--line, #d8dde6); font-weight: 700; flex: none; }
 .labor-schublade-kopf .labor-schublade-zu { position: static; width: 44px; height: 44px; border: 0; background: transparent; }
 .labor[data-form="schublade"] .reiter-leiste { padding-right: 10px; }
+
+/* Die Bedienspalte als Container: Reglerzeilen entscheiden nach ihrer Breite, ob Plus und Minus Platz haben */
+.labor-seite { container-type: inline-size; container-name: seite; }
+
+/* ---------- Aufgaben-Kopf (immer sichtbar) und Anzeige nach Inhalt ---------- */
+.labor-kopf { flex: none; padding: 0 8px 8px 14px; background: var(--surface); border-bottom: 2px solid var(--line, #d8dde6); }
+.labor-kopf-titel { margin: 0; font-size: 1rem; }
+.labor-kopf-titel button {
+  width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: var(--ink);
+  font: inherit; font-weight: 800; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.labor-kopf-titel button:focus-visible { outline: 3px solid var(--focus, #2a6df4); outline-offset: -3px; border-radius: 8px; }
+.lk-text { flex: 0 1 auto; min-width: 0; overflow: hidden; line-height: 1.25; padding: 4px 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.lk-mehr { margin-left: auto; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; font-size: .82rem; font-weight: 700; color: var(--accent-2, var(--accent, #2a6df4)); }
+.lk-wort { display: none; }
+@container seite (min-width: 460px) { .lk-wort { display: inline; } }
+.lk-pfeil { padding: 0; }
+.lk-pfeil { transition: transform .15s ease; }
+.labor-kopf.offen .lk-pfeil { transform: rotate(180deg); }
+.labor-kopf-frage { display: flex; flex-direction: column; gap: 6px; padding-right: 6px; font-size: .92rem; line-height: 1.35; }
+.labor-kopf-frage p { margin: 0; }
+.labor-kopf-frage .kurs-frage { padding: 6px 10px; }
+.labor-kopf-inhalt { margin-top: 8px; padding-right: 6px; max-height: min(24vh, 210px); overflow-y: auto; overscroll-behavior: contain; line-height: 1.45; }
+.labor-kopf-inhalt[hidden] { display: none; }
+.labor[data-form="hoch"] .labor-kopf { border-top: 2px solid var(--line, #d8dde6); border-bottom: 0; padding-bottom: 6px; }
+.labor[data-form="hoch"] .labor-kopf-inhalt { max-height: min(24vh, 220px); }
+@media (prefers-reduced-motion: reduce) { .lk-pfeil { transition: none; } }
+/* kleine Anzeige: so hoch wie der Inhalt (höchstens die Hälfte), bis das Kind die Trennlinie zieht */
+.labor-anzeige.nach-inhalt { flex: 0 1 auto; max-height: 50%; min-height: 96px; }
+/* Hochformat auf dem Handy: die Bühne bleibt mindestens 240 px hoch */
+.labor[data-form="hoch"] .labor-buehne { min-height: min(240px, 34%); }
+@media (max-width: 600px) { .labor[data-form="hoch"] .labor-buehne { min-height: 240px; } }
+/* Handy hoch: Die Frage zum Nachdenken klappt mit dem Aufgabentext auf (Titel bleibt sichtbar), damit Anzeige und Regler Platz haben; der Pfeil ist ein deutlicher Knopf */
+@media (max-width: 600px) {
+  .labor[data-form="hoch"] .labor-kopf:not(.offen) .labor-kopf-frage { display: none; }
+  .labor[data-form="hoch"] .lk-mehr { border: 2px solid var(--line-strong, #9aa6b4); border-radius: 50%; width: 40px; min-width: 40px; height: 40px; margin: 2px 0; }
+}
+
+/* ---------- Rollout Runde 2 ---------- */
+/* Vorhersage mit Antworten: Der Antwortbereich wächst, bis alle Optionen ohne Innenscrollen passen (Quer bis drei Viertel, Hochformat bis fast zwei Drittel der Bedienspalte) */
+.labor-antwort.nach-inhalt.gross, .labor[data-form="quer"] .labor-antwort.nach-inhalt.gross, .labor[data-form="schublade"] .labor-antwort.nach-inhalt.gross { max-height: 78%; flex-shrink: 0; }
+.labor[data-form="hoch"] .labor-antwort.nach-inhalt.gross { max-height: 74%; }
+/* Hochformat: die Einstellungen stehen zugeklappt mit ihrer Kopfzeile da, solange sie nicht offen sind (z. B. vor dem Festlegen der Vorhersage) */
+.labor[data-form="hoch"] .akk-vorn:not(.offen) > .akk-kopf { position: sticky; width: auto; height: auto; overflow: visible; clip-path: none; }
+/* schwebender Knopf unten rechts auf dem Hauptbereich (z. B. „Messwert übernehmen“ ohne Bühne) */
+.labor-schwebend { position: absolute; right: 12px; bottom: 12px; z-index: 4; max-width: calc(100% - 24px); pointer-events: none; }
+.labor-schwebend > * { pointer-events: auto; }
+.labor-anzeige.allein { padding-bottom: 76px; }

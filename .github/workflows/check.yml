@@ -1,0 +1,105 @@
+# Automatische Prüfung bei Pull Requests und Pushes auf main (vorbereitet, noch nicht aktiv geschaltet).
+# Je App ein Job (Matrix, parallel) plus ein Job für den Kern. Gleiche Prüfungen wie npm run check:alle, nur der Selbsttest
+# der Übungen läuft im Schnell-Modus (--changed) gegen den Basis-Commit (SELFTEST_BASIS, siehe packages/kern/scripts/selftest-scope.ts).
+# Keine Geheimnisse nötig. Typst ist nicht installiert: die Tests zum Gesprächsbogen-PDF werden dann übersprungen.
+name: Prüfung
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefung-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_COLOR: "0"
+
+jobs:
+  kern:
+    name: Kern (packages/kern)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # 22.15 oder neuer: die Tests laden Stylesheets und Bilder über module.registerHooks (erst ab Node 22.15)
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run check:kern
+
+  app:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [merici-mathe, merici-physik, merici-informatik]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # ganze Historie: der Selbsttest vergleicht mit dem Basis-Commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: npm ci
+        run: npm ci
+        working-directory: .
+
+      - name: Oberfläche (lint:ui)
+        run: npm run lint:ui
+      - name: Typen Client
+        run: npx tsc --noEmit -p .
+      - name: Typen Server
+        run: npx tsc --noEmit -p server
+      - name: test:server
+        run: npm run test:server
+      - name: test:kern
+        run: npm run test:kern
+      - name: test:luecken
+        if: matrix.app != 'merici-informatik'
+        run: npm run test:luecken
+      - name: test:kurse
+        if: matrix.app == 'merici-informatik'
+        run: npm run test:kurse
+      - name: test:logic
+        if: matrix.app != 'merici-informatik'
+        run: npm run test:logic
+      - name: test:order
+        if: matrix.app == 'merici-mathe'
+        run: npm run test:order
+      - name: audit:content
+        if: matrix.app == 'merici-informatik'
+        run: npm run audit:content
+
+      - name: Basis-Commit für den Selbsttest
+        id: basis
+        working-directory: .
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          basis="${PR_BASE:-$PUSH_BEFORE}"
+          # neuer Zweig oder erster Push: kein Vorgänger, dann gegen den Eltern-Commit
+          if [ -z "$basis" ] || [ "$basis" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$basis^{commit}" 2>/dev/null; then
+            basis="$(git rev-parse HEAD~1)"
+          fi
+          echo "sha=$basis" >> "$GITHUB_OUTPUT"
+      - name: Selbsttest der Übungen (nur geändert)
+        env:
+          SELFTEST_BASIS: ${{ steps.basis.outputs.sha }}
+        run: npx tsx src/content/selftest.ts --changed
+
+      - name: Bauen (vite build)
+        run: npx vite build

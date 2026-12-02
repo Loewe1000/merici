@@ -1,0 +1,35 @@
+/* Schatzkarte-Rallye (Kl. 7, Kap. 5). Farben nur aus den App-Variablen. */
+.schatzk-spiel, .schatzk { display: flex; flex-direction: column; gap: 12px; }
+.schatzk-karte { width: 100%; max-width: 640px; }
+.schatzk-svg { width: 100%; height: auto; display: block; touch-action: manipulation; cursor: crosshair; }
+.schatzk-feld { fill: color-mix(in srgb, var(--hint-soft) 70%, var(--surface)); stroke: var(--line-strong); stroke-width: 2; }
+.schatzk-gitter { stroke: var(--line); stroke-width: 1; }
+.schatzk-ort { fill: none; stroke-width: 4; stroke-linecap: round; }
+.schatzk-f0 { stroke: var(--accent); }
+.schatzk-f1 { stroke: var(--accent-2); }
+.schatzk-f2 { stroke: var(--chart); }
+.schatzk-falsch { stroke: var(--muted); stroke-dasharray: 8 6; }
+.schatzk-weg { stroke: var(--hint); stroke-width: 8; stroke-opacity: .55; }
+.schatzk-kreuzung { fill: var(--hint); }
+.schatzk-weg-text { font-size: 15px; font-weight: 700; fill: var(--hint); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.schatzk-name { font-size: 14px; font-weight: 700; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.schatzk-baum { fill: var(--good); stroke: var(--good-strong); stroke-width: 2; }
+.schatzk-stamm { fill: var(--accent-2-strong); }
+.schatzk-brunnen { fill: var(--line-strong); stroke: var(--ink); stroke-width: 2; }
+.schatzk-wasser { fill: var(--chart); }
+.schatzk-haus { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2; }
+.schatzk-dach { fill: var(--accent-2); stroke: var(--accent-2-strong); stroke-width: 2; }
+.schatzk-kreuz { stroke: var(--bad); stroke-width: 4; stroke-linecap: round; }
+.schatzk-schatz { color: var(--star); fill: color-mix(in srgb, var(--star) 40%, transparent); }
+.schatzk-hinweise { display: grid; gap: 8px; }
+.schatzk-hinweis { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--surface); }
+.schatzk-hinweis.aktuell { border-color: var(--accent); background: var(--accent-soft); }
+.schatzk-hinweis.spaeter { opacity: .55; }
+.schatzk-hinweis.erledigt { border-left-width: 8px; border-left-style: solid; }
+.schatzk-hinweis.erledigt.schatzk-f0 { border-left-color: var(--accent); }
+.schatzk-hinweis.erledigt.schatzk-f1 { border-left-color: var(--accent-2); }
+.schatzk-hinweis.erledigt.schatzk-f2 { border-left-color: var(--chart); }
+.schatzk-hinweis-text { margin: 0 0 6px; line-height: 1.4; }
+.schatzk-optionen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.schatzk-option { min-height: 52px; text-align: left; white-space: normal; }
+.schatzk-hinweis:not(.aktuell) .schatzk-hinweis-text { margin-bottom: 0; }

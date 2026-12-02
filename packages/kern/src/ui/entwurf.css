@@ -1,0 +1,41 @@
+/* Entwürfe: Leiste auf Kapitel- und Übungsseite, Abschnitt „Entwürfe“ in der Prüfung */
+.entwurf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--hint-soft); border: 2px solid var(--hint-line); }
+.entwurf-bar-text { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; }
+.entwurf-bar-text svg { flex: none; color: var(--muted); }
+.entwurf-stand { color: var(--muted); }
+.entwurf-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.entwurf-badge { margin-left: 8px; }
+
+.entwurf-list { margin: 0 0 24px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.entwurf-list-head { margin: 0 0 4px; font-size: 1.1rem; }
+.entwurf-rows { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 4px; }
+.entwurf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); }
+.entwurf-row.done { opacity: .85; }
+.entwurf-row-main { display: grid; gap: 2px; flex: 1 1 240px; min-width: 0; }
+.entwurf-row .badge { margin-left: 0; }
+
+/* Gruppen (Kapitel bzw. Kurs), zugeklappt */
+.entwurf-gruppen { display: grid; gap: 6px; margin-top: 12px; }
+.entwurf-gruppe { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.entwurf-gruppe > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 44px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.entwurf-gruppe > summary::-webkit-details-marker { display: none; }
+.entwurf-gruppe > summary::before { content: "›"; display: inline-block; width: 1em; font-weight: 700; color: var(--muted); transition: transform .15s; }
+.entwurf-gruppe[open] > summary::before { transform: rotate(90deg); }
+.entwurf-gruppe-titel { font-weight: 700; }
+.entwurf-gruppe.done .entwurf-gruppe-titel { color: var(--muted); }
+.entwurf-gruppe[open] { padding-bottom: 8px; }
+.entwurf-gruppe-aktion, .entwurf-gruppe .entwurf-rows { margin-left: 12px; margin-right: 12px; }
+.entwurf-gruppe-aktion { display: flex; justify-content: flex-end; }
+.entwurf-ober { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.entwurf-ober > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 44px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.entwurf-ober > summary::-webkit-details-marker { display: none; }
+.entwurf-ober > summary::before { content: "›"; display: inline-block; width: 1em; font-weight: 700; color: var(--muted); transition: transform .15s; }
+.entwurf-ober[open] > summary::before { transform: rotate(90deg); }
+.entwurf-ober > .entwurf-gruppen { margin: 0 10px 10px; }
+.entwurf-ober.done .entwurf-gruppe-titel { color: var(--muted); }
+
+/* Unterkapitel innerhalb einer Gruppe: Überschrift mit Nummer, Zahl der Entwürfe und (bei mehreren) „Alle veröffentlichen“ */
+.entwurf-abschnitt { margin: 10px 12px 0; }
+.entwurf-abschnitt-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 4px 2px; border-bottom: 1px solid var(--line); }
+.entwurf-abschnitt-titel { margin: 0; flex: 1 1 200px; min-width: 0; font-size: 0.98rem; font-weight: 700; }
+.entwurf-gruppe .entwurf-abschnitt .entwurf-rows { margin-left: 0; margin-right: 0; }

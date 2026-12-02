@@ -88,12 +88,25 @@ export function PraiseCardView({ card, big = false, plain = plainCards(), mascot
   );
 }
 
+/** Eigene Lob-Karten laden (null = noch nicht da; bei einem Fehler leer), damit die Seite sie zusammen mit ihren übrigen Daten zeigen kann */
+/** Lob-Karten des angemeldeten Kindes; enabled = false (Vorschau der Lehrkraft): leer, ohne Abruf */
+export function useMyPraise(enabled = true): PraiseCard[] | null {
+  const [cards, setCards] = useState<PraiseCard[] | null>(enabled ? null : []);
+  useEffect(() => {
+    if (!enabled) { setCards([]); return; }
+    let alive = true;
+    praiseApi.mine().then((list) => { if (alive) setCards(list); }).catch(() => { if (alive) setCards([]); });
+    return () => { alive = false; };
+  }, [enabled]);
+  return cards;
+}
+
 /** Kind: frühere Karten (Mein Fortschritt) – die neuesten sechs, dazu der Link ins Archiv */
-export function PraiseList({ wrap = (list) => list }: { wrap?: (list: ReactNode) => ReactNode }) {
-  const [cards, setCards] = useState<PraiseCard[] | null>(null);
+export function PraiseList({ wrap = (list) => list, preload }: { wrap?: (list: ReactNode) => ReactNode; /** schon geladene Karten (die Seite wartet damit auf alles zugleich, nichts rutscht nach); ohne: lädt selbst */ preload?: PraiseCard[] }) {
+  const [cards, setCards] = useState<PraiseCard[] | null>(preload ?? null);
   const [archive, setArchive] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => { praiseApi.mine().then(setCards).catch(() => setCards([])); }, []);
+  useEffect(() => { if (preload === undefined) praiseApi.mine().then(setCards).catch(() => setCards([])); }, [preload]);
   // ohne Karten gibt es den Abschnitt gar nicht
   if (!cards?.length) return null;
   const change = (next: PraiseCard) => setCards((list) => list?.map((c) => (c.id === next.id ? next : c)) ?? list);
@@ -189,7 +202,7 @@ export function PraiseDialog({ classId, studentId, name, onClose }: { classId: s
         <div className="praise-form">
           {info.reasons.length > 0 ? (
             <fieldset className="praise-pick">
-              <legend>Anlass (aus „Loben“)</legend>
+              <legend>Anlass (aus „Lob passt“)</legend>
               {info.reasons.map((r) => (
                 <label key={r.blockId} className="check-row">
                   <input type="checkbox" checked={picked.has(r.blockId)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(r.blockId); else n.delete(r.blockId); return n; })} />
@@ -197,7 +210,7 @@ export function PraiseDialog({ classId, studentId, name, onClose }: { classId: s
                 </label>
               ))}
             </fieldset>
-          ) : <p className="muted">Gerade gibt es keinen Anlass aus „Loben“. Ein persönlicher Satz geht immer.</p>}
+          ) : <p className="muted">Gerade gibt es keinen Anlass aus „Lob passt“. Ein persönlicher Satz geht immer.</p>}
           <label className="field">
             <span className="praise-snippets-head">
               <span>Satz auf der Karte (du kannst ihn ändern)</span>

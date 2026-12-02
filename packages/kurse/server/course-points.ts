@@ -5,6 +5,7 @@
 // - Ein Kurs-Level zählt einmal je Kind, nämlich beim ersten Lösen der aktuellen Fassung (course_progress.completed_at). Es gibt
 //   COURSE_LEVEL_POINTS Punkte (src/shared/course-points.ts), so viel wie eine Übungsrunde aus 3 Aufgaben der Stufe 2. Versuche, Hilfen und
 //   Verständnisfragen ändern nichts: gezählt wird nur das Ergebnis, nie die Mühe.
+// - Ausnahme: Lese-Level (kind === "erklaeren") bringen keine Level-Punkte; Punkte gibt es nur fürs Lösen, nicht fürs Lesen.
 // - Der Deckel je Kind, Übung und Tag wirkt hier nicht (jedes Level zählt nur einmal); Zeitfenster und Tagesziel gelten wie sonst.
 // - „Sicher“ im Kurs: Anteil der Pflicht-Level eines Kapitels, die das Kind gelöst hat (aktuelle Fassung); hat ein Kapitel keine
 //   Pflicht-Level, zählen alle Level.
@@ -30,7 +31,7 @@ export const courseLevelSource: PointSource = {
       ...userIds, lowerIso, upperIso,
     )
       // nur Level der Kurse (nicht die Codierwerkstatt) in ihrer aktuellen Fassung
-      .filter((row) => TASK_BY_ID.has(row.task_id) && row.version === versionOf(row.task_id))
+      .filter((row) => TASK_BY_ID.has(row.task_id) && (TASK_BY_ID.get(row.task_id) as { kind?: string }).kind !== "erklaeren" && row.version === versionOf(row.task_id))
       .map((row) => ({ userId: row.user_id, at: row.completed_at, units: [{ key: `kurs:${row.task_id}`, points: COURSE_LEVEL_POINTS, tasks: COURSE_LEVEL_TASKS }] }));
   },
 };

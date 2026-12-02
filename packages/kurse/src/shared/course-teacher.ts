@@ -19,7 +19,14 @@ export interface ClassCourseReleases {
   demo: boolean;
   releases: CourseReleaseRow[];
   students: { id: string; name: string }[];
+  /** Kurse mit „Freiem Experimentieren“ (Labor); fehlt/leer: die App kennt keins (alter Server) */
+  labCourses?: string[];
+  /** davon für diese Klasse freigeschaltet */
+  labs?: string[];
 }
+
+/** Antwort beim Ein-/Ausschalten des Labors (POST …/course/labs bzw. …/labs/revoke, Body { courseId }) */
+export interface LabResult { labCourses: string[]; labs: string[] }
 
 /** Freigeben (POST …/course/releases) bzw. zurücknehmen (POST …/course/releases/revoke) */
 export interface ReleaseRequest {
@@ -67,7 +74,7 @@ export interface CourseCell {
   lastAt: string | null;
 }
 
-export interface CourseMatrixTask { id: string; title: string; pflicht: boolean; knobel: boolean; version: number; hasCheck: boolean }
+export interface CourseMatrixTask { id: string; title: string; pflicht: boolean; knobel: boolean; /** „erklaeren“: Lese-Level mit Abschlussfrage */ kind?: "erklaeren"; version: number; hasCheck: boolean }
 export interface CourseMatrixChapter { id: string; title: string; number: number; tasks: CourseMatrixTask[] }
 export interface CourseMatrixStudent {
   id: string;

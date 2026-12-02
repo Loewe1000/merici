@@ -1,0 +1,37 @@
+// App-Profil von Merici Informatik (Typ und Zugriff: src/shared/profil.ts). Browser und Server lesen daraus.
+import type { AppProfil } from "@schule/kern/src/shared/profil";
+
+export const profil: AppProfil = {
+  name: "Merici Informatik",
+  // slug, key und storage: alter Name aus Kompatibilität (MCP-Name, Datenbankdatei, OIDC-Client, Speicher-Präfixe im Browser)
+  slug: "nutrotto",
+  key: "nutrotto",
+  fach: "Informatik",
+  gerechnet: "gelöst",
+  // Wörter für „Aufgabe klappte / klappte nicht“ in den Texten zum Ziel „sicher“ (Kern: shared/goal.ts); Standard wäre „ohne Lösungsweg“
+  geklappt: { ok: "nicht gescheitert", miss: "gescheitert", gut: "geschaffte" },
+  geuebt: "geübt",
+  kursCode: "if",
+  unterricht: "Unterricht",
+  stunde: "Unterrichtsstunde",
+  stunden: "Unterrichtsstunden",
+  tag: "Unterrichtstag",
+  unterrichtstage: "Unterrichtstage",
+  claim: "Ich unterrichte hier Informatik",
+  uebungen: "Übungen",
+  mailFarben: { kraeftig: "#1d3d78", hell: "#e7edf8" },
+  loginLead: "Programmieren lernen in deinem Tempo.",
+  beispiele: {
+    suche: "Schleife, Morse, Binär",
+    sucheKurz: "Schleife, Morse",
+    sucheEins: "Schleife",
+    serienTeil: "Teil 2: Zusatzaufgaben",
+    ordner: "Schleifen",
+  },
+  storage: {
+    dot: "nutrotto",
+    dash: "mm",
+    textFont: "nutrotto.textFont",
+    textFontDirty: "nutrotto.textFont.dirty",
+  },
+};

@@ -1,6 +1,6 @@
 // Anschlüsse des UI-Kits an die Darstellung eines Fachs: Texte mit Formeln, Aufgabenbilder, gesetzte Terme.
 // Ohne Anmeldung zeigen die Bausteine einfachen Text (so kann auch ein Fach ohne Formeln sie nutzen);
-// Merici und Angelektron melden ihre Renderer in src/ui/luecken.app.tsx an.
+// Merici Mathe und Merici Physik melden ihre Renderer in src/ui/luecken.app.tsx an.
 import type { ComponentType, ReactNode } from "react";
 
 export interface KitSlots {

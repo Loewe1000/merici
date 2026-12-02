@@ -51,7 +51,7 @@ export function AdminClassesSection({ ownIds }: { ownIds: ReadonlySet<string> })
                     <Users size={18} aria-hidden="true" className="row-icon muted" />
                     <a className="row-main" href={href.teacherClass(item.id)}>
                       <strong className="row-title">{formatClassName(item.name)}</strong>
-                      <span className="row-meta">{item.grade ? `Jahrgang ${item.grade} · ` : ""}{item.ownerName ? `Lehrkraft: ${item.ownerName}` : "noch nicht übernommen"} · {item.studentCount} Schüler:innen</span>
+                      <span className="row-meta">{item.grade ? `Jahrgang ${item.grade} · ` : ""}{item.ownerName ? `Lehrkraft: ${item.ownerName}` : "noch nicht übernommen"} · {item.studentCount} Schüler:innen{item.hidden ? " · bei dir ausgeblendet" : ""}</span>
                     </a>
                   </li>
                 ))}

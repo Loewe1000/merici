@@ -14,6 +14,7 @@ import { alignChunks, caretAt, caretFromPoint, collapsed, selEnd, selStart, word
 import { matchClose, matchOpen } from "./termEdit";
 import { MathField, mathFieldAt, TermMath } from "./mathLive";
 import { Select } from "@schule/kern/src/ui/Select";
+import { chipBox, dropZiel } from "@schule/kern/src/shared/dropZiel";
 import "./match.css";
 
 export type { GapMark, GapState, StepMode };
@@ -491,7 +492,6 @@ export function MathPlain({ text }: { text: string }) {
 
 /** Ziehen: Maus/Stift sofort nach wenigen Pixeln, Finger erst nach kurzem Halten (damit Wischen weiter scrollt) – wie beim Zuordnen (match.tsx) */
 const DRAG_MOUSE_SLOP = 5;
-const DRAG_TOUCH_HOLD_MS = 170;
 const DRAG_TOUCH_SLOP = 9;
 
 /**
@@ -500,12 +500,18 @@ const DRAG_TOUCH_SLOP = 9;
  */
 function TrayButtons({ gap, view, shown, chosen }: { gap: SelectGap; view: GapView<Extract<GapInput, { kind: "select" }>>; shown: (option: string) => ReactNode; chosen: number | null }) {
   const [drag, setDrag] = useState<{ option: number; x: number; y: number; ox: number; oy: number; w: number } | null>(null);
-  const state = useRef<{ option: number; id: number; sx: number; sy: number; touch: boolean; active: boolean; ox: number; oy: number; w: number; hold: number | null; h: { move: (e: PointerEvent) => void; up: (e: PointerEvent) => void; cancel: (e: PointerEvent) => void; block: (e: TouchEvent) => void } } | null>(null);
+  const state = useRef<{ option: number; id: number; sx: number; sy: number; touch: boolean; active: boolean; ox: number; oy: number; w: number; height: number; hold: number | null; h: { move: (e: PointerEvent) => void; up: (e: PointerEvent) => void; cancel: (e: PointerEvent) => void; block: (e: TouchEvent) => void } } | null>(null);
   const suppress = useRef(false);
   const latest = useRef({ view });
   latest.current = { view };
   const target = () => document.querySelector<HTMLElement>(`.gap-select.in-math.is-open[data-gap="${latest.current.view.index}"]`);
-  const over = (x: number, y: number) => { const r = target()?.getBoundingClientRect(); const k = 14; return !!r && x >= r.left - k && x <= r.right + k && y >= r.top - k && y <= r.bottom + k; };
+  // Treffer: Finger am Kästchen (mit Spielraum) oder die gezogene Option liegt darauf (siehe dropZiel)
+  const over = (d: { ox: number; oy: number; w: number; height: number }, x: number, y: number) => {
+    const r = target()?.getBoundingClientRect();
+    if (!r) return false;
+    const k = 14;
+    return dropZiel([{ key: true, box: r, hit: { left: r.left - k, right: r.right + k, top: r.top - k, bottom: r.bottom + k } }], x, y, chipBox(x, y, { ...d, h: d.height })) !== null;
+  };
   const mark = (on: boolean, hot: boolean) => { const el = target(); if (!el) return; el.classList.toggle("drop-ready", on); el.classList.toggle("drop-over", on && hot); };
   const stop = () => {
     const d = state.current;
@@ -522,7 +528,7 @@ function TrayButtons({ gap, view, shown, chosen }: { gap: SelectGap; view: GapVi
   };
   function activate(d: NonNullable<typeof state.current>, x: number, y: number) {
     d.active = true;
-    mark(true, over(x, y));
+    mark(true, over(d, x, y));
     setDrag({ option: d.option, x, y, ox: d.ox, oy: d.oy, w: d.w });
   }
   function move(e: PointerEvent) {
@@ -530,12 +536,12 @@ function TrayButtons({ gap, view, shown, chosen }: { gap: SelectGap; view: GapVi
     if (!d || e.pointerId !== d.id) return;
     if (!d.active) {
       const moved = Math.hypot(e.clientX - d.sx, e.clientY - d.sy);
-      if (d.touch) { if (moved > DRAG_TOUCH_SLOP) stop(); return; }
-      if (moved > DRAG_MOUSE_SLOP) activate(d, e.clientX, e.clientY);
+      // Finger wie Maus: sofort ziehen, sobald er sich bewegt (touch-action: none am Kärtchen)
+      if (moved > (d.touch ? DRAG_TOUCH_SLOP : DRAG_MOUSE_SLOP)) activate(d, e.clientX, e.clientY);
       return;
     }
     e.preventDefault();
-    mark(true, over(e.clientX, e.clientY));
+    mark(true, over(d, e.clientX, e.clientY));
     setDrag({ option: d.option, x: e.clientX, y: e.clientY, ox: d.ox, oy: d.oy, w: d.w });
   }
   function up(e: PointerEvent) {
@@ -544,7 +550,7 @@ function TrayButtons({ gap, view, shown, chosen }: { gap: SelectGap; view: GapVi
     if (d.active) {
       suppress.current = true;
       window.setTimeout(() => { suppress.current = false; }, 0);
-      if (over(e.clientX, e.clientY)) latest.current.view.set({ kind: "select", index: d.option });
+      if (over(d, e.clientX, e.clientY)) latest.current.view.set({ kind: "select", index: d.option });
     }
     stop();
   }
@@ -554,13 +560,12 @@ function TrayButtons({ gap, view, shown, chosen }: { gap: SelectGap; view: GapVi
     if ((e.pointerType === "mouse" && e.button !== 0) || state.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const touch = e.pointerType === "touch";
-    const d = { option, id: e.pointerId, sx: e.clientX, sy: e.clientY, touch, active: false, ox: e.clientX - rect.left, oy: e.clientY - rect.top, w: rect.width, hold: null as number | null, h: { move, up, cancel, block: (ev: TouchEvent) => { if (state.current?.active && ev.cancelable) ev.preventDefault(); } } };
+    const d = { option, id: e.pointerId, sx: e.clientX, sy: e.clientY, touch, active: false, ox: e.clientX - rect.left, oy: e.clientY - rect.top, w: rect.width, height: rect.height, hold: null as number | null, h: { move, up, cancel, block: (ev: TouchEvent) => { if (state.current?.active && ev.cancelable) ev.preventDefault(); } } };
     state.current = d;
     window.addEventListener("pointermove", d.h.move, { passive: false });
     window.addEventListener("pointerup", d.h.up);
     window.addEventListener("pointercancel", d.h.cancel);
     window.addEventListener("touchmove", d.h.block, { passive: false });
-    if (touch) d.hold = window.setTimeout(() => { d.hold = null; if (state.current === d && !d.active) activate(d, d.sx, d.sy); }, DRAG_TOUCH_HOLD_MS);
   };
   return (
     <>

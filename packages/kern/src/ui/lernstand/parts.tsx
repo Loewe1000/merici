@@ -1,12 +1,12 @@
 // Gemeinsame Bausteine des Lernstands: Zeitraum, „Das fällt auf“-Icons, Mini-Wochensäulen, Export-Menü, Download.
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowUp, CalendarDays, Check, ChevronDown, Clock, Download, FileSpreadsheet, FileText, Flag, Lightbulb, Lock, MessageCircleQuestion, Sheet, TriangleAlert, UserX } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Clock, Download, FileSpreadsheet, FileText, Flag, Lightbulb, Lock, MessageCircleQuestion, Sheet, TriangleAlert, UserX } from "lucide-react";
 import { api, ApiError, OFFLINE_MESSAGE } from "@app/src/api";
 import { dayLabel, NOTICE_LABEL, type Notice, type NoticeKind, type RangePreset, type WeekBar } from "@app/src/shared/lernstand";
 import { Pop } from "../layout";
 import { href } from "@app/src/ui/router";
 import { TipButton } from "./Trio";
-import { Select } from "../Select";
+import { RangeSelect as CoreRangeSelect, RANGE_WORDS, useRange, Segment, Toggle } from "../controls";
 import { profil } from "../../shared/profil";
 
 // ---------------------------------------------------------------------------
@@ -22,52 +22,22 @@ export const dm = (value: string | null | undefined) => {
 export const wdm = (day: string) => dayLabel(day);
 
 // ---------------------------------------------------------------------------
-// Zeitraum
+// Zeitraum: Baustein und gemerkter Wert in controls.tsx (derselbe für Lernstand, Klassen-Überblick und „Am meisten geübt“)
 
-const RANGE_KEY = `${profil.storage.dot}.lernstand.zeitraum`;
-export const RANGE_LABEL: Record<RangePreset, string> = { jahr: "seit Schuljahresbeginn", "4w": "letzte 4 Wochen", frei: "Zeitraum" };
+export const RANGE_LABEL: Record<RangePreset, string> = { ...RANGE_WORDS, frei: "Zeitraum" };
 
 export function useRangePreset(): [RangePreset, (value: RangePreset) => void] {
-  const [preset, setPreset] = useState<RangePreset>(() => {
-    try { return localStorage.getItem(RANGE_KEY) === "4w" ? "4w" : "jahr"; } catch { return "jahr"; }
-  });
-  return [preset, (value) => {
-    setPreset(value);
-    try { localStorage.setItem(RANGE_KEY, value); } catch { /* nur für jetzt */ }
-  }];
+  const [range, setRange] = useRange();
+  return [range, (value) => { if (value !== "frei") setRange(value); }];
 }
 
-/** Kleine Zeile an Karten: „Stand heute“ (hängt nicht vom Zeitraum ab) bzw. der gewählte Zeitraum */
-export const SCOPE_NOW = "Stand heute";
-export const scopeRange = (preset: RangePreset) => `Zeitraum: ${RANGE_LABEL[preset]}`;
 
-export function RangeSelect({ preset, from, onChange }: { preset: RangePreset; from?: string; onChange: (value: RangePreset) => void }) {
-  // am Handy kürzer („seit 1.8.“), damit der Knopf nicht abgeschnitten wird
-  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches);
-  useEffect(() => {
-    const query = window.matchMedia?.("(max-width: 639px)");
-    if (!query) return;
-    const on = () => setNarrow(query.matches);
-    query.addEventListener("change", on);
-    return () => query.removeEventListener("change", on);
-  }, []);
-  // Beginn des Schuljahrs immer selbst bestimmen (1. August, wie server/lernstand.ts schoolYearStart) – `from` ist der
-  // Beginn des GEWÄHLTEN Zeitraums und wäre bei „4 Wochen“ das Datum vor 4 Wochen
-  const yearFrom = preset === "jahr" && from ? from : (() => { const t = new Date(); const y = t.getMonth() >= 7 ? t.getFullYear() : t.getFullYear() - 1; return `${y}-08-01`; })();
-  return (
-    <Select<RangePreset>
-      size="sm"
-      className="ls-select"
-      aria-label="Zeitraum"
-      icon={<CalendarDays size={18} />}
-      value={preset}
-      onChange={onChange}
-      options={[
-        { value: "jahr", label: narrow ? `seit ${dm(yearFrom)}` : `${RANGE_LABEL.jahr} (${dm(yearFrom)})` },
-        { value: "4w", label: narrow ? "4 Wochen" : RANGE_LABEL["4w"] },
-      ]}
-    />
-  );
+/**
+ * Zeitraum des Lernstands; `from` = Beginn des Zeitraums der zuletzt geladenen Daten, `fromPreset` deren Zeitraum.
+ * Das Datum gilt nur als Schuljahresbeginn, wenn die geladenen Daten schon „seit Schuljahresbeginn“ sind (sonst 1. August).
+ */
+export function RangeSelect({ preset, from, fromPreset, onChange, className }: { preset: RangePreset; from?: string; fromPreset?: RangePreset; onChange: (value: RangePreset) => void; className?: string }) {
+  return <CoreRangeSelect className={"ls-select" + (className ? " " + className : "")} value={preset === "frei" ? "jahr" : preset} onChange={onChange} yearFrom={preset === "jahr" && fromPreset === "jahr" ? from : undefined} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -203,7 +173,7 @@ export function ExportMenu({ onPdf, pdfUrl, xlsxUrl, xlsxText, pdfText, csvText,
       {(close) => (
         <div className="ls-export-pop">
           {!seen && <p className="ls-export-first"><Lock size={14} aria-hidden="true" /> Die Datei enthält personenbezogene Daten. Nur auf dienstlichen Geräten bzw. in der Schul-Cloud speichern, nach Gebrauch löschen.</p>}
-          {csvOptions && <label className="ls-check ls-export-pseudo"><input type="checkbox" checked={pseudo} onChange={(event) => setPseudo(event.target.checked)} /> Namen durch Nummern ersetzen</label>}
+          {csvOptions && <Toggle className="ls-export-pseudo" checked={pseudo} onChange={setPseudo} label="Namen durch Nummern ersetzen" />}
           <button type="button" className="ls-export-item" disabled={busy} onClick={() => { remember(); if (pdfUrl) void download(pdfUrl({ pseudo })); else { close(); onPdf?.(); } }}>
             <FileText size={20} aria-hidden="true" />
             <span><b>Als PDF</b><span>{pdfText}</span></span>
@@ -220,11 +190,8 @@ export function ExportMenu({ onPdf, pdfUrl, xlsxUrl, xlsxText, pdfText, csvText,
           </button>
           {csvOptions && (
             <div className="ls-export-opts">
-              <span className="ls-mini-seg" role="radiogroup" aria-label="Zeilen der CSV">
-                <span className="muted">CSV-Zeilen:</span>
-                <button type="button" role="radio" aria-checked={level === "chapter"} onClick={() => setLevel("chapter")}>je Kapitel</button>
-                <button type="button" role="radio" aria-checked={level === "block"} onClick={() => setLevel("block")}>je Übung</button>
-              </span>
+              <span className="muted" id="ls-csv-rows">CSV-Zeilen</span>
+              <Segment size="sm" aria-labelledby="ls-csv-rows" value={level} onChange={setLevel} options={[{ value: "chapter", label: "je Kapitel" }, { value: "block", label: "je Übung" }]} />
             </div>
           )}
           {message && <p className={"ls-export-msg" + (message.ok ? " ok" : " bad")} role="status">{message.ok ? <Check size={16} aria-hidden="true" /> : <TriangleAlert size={16} aria-hidden="true" />} {message.text}</p>}
@@ -235,17 +202,17 @@ export function ExportMenu({ onPdf, pdfUrl, xlsxUrl, xlsxText, pdfText, csvText,
   );
 }
 
-/** Karte mit Kopfzeile (Titel links, Zusatz rechts) */
-export function Card({ title, aside, children, className = "", titleAside, scope }: { title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; titleAside?: ReactNode; /** kleine graue Zeile unter der Kopfzeile: „Stand heute“ oder der Zeitraum */ scope?: ReactNode }) {
+/** Karte mit Kopfzeile (Titel links, Zusatz rechts); keine graue Zeile „Stand heute“ bzw. Zeitraum darunter (UI-Plan P7): das steht im (i) bzw. im Glossar */
+export function Card({ title, aside, children, className = "", titleAside, sub }: { title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; titleAside?: ReactNode; /** Zeile direkt unter dem Titel (links, vor dem Zusatz), z. B. Grund des Kapitels im Blick */ sub?: ReactNode }) {
+  const heading = title && <h2 className="ls-card-title">{title}{titleAside}</h2>;
   return (
     <section className={"ls-card " + className}>
       {(title || aside) && (
         <div className="ls-card-head">
-          {title && <h2 className="ls-card-title">{title}{titleAside}</h2>}
+          {heading && (sub ? <div className="ls-card-titlebox">{heading}{sub}</div> : heading)}
           {aside && <div className="ls-card-aside">{aside}</div>}
         </div>
       )}
-      {scope && <p className="ls-scope">{scope}</p>}
       {children}
     </section>
   );

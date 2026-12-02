@@ -30,7 +30,7 @@
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; min-width: 64px; padding: 0 14px;
   border-radius: 12px; border: 2px solid var(--line-strong); border-bottom-width: 4px; background: var(--surface); color: var(--ink);
   font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; cursor: grab;
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
   transition: transform .14s ease, opacity .14s ease, border-color .14s ease, background-color .14s ease, box-shadow .14s ease;
 }
 .match-chip:active { cursor: grabbing; }

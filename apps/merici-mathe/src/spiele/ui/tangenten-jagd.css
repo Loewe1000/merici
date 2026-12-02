@@ -1,0 +1,27 @@
+/* Tangenten-Jagd (TangentenJagd.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.tjagd { display: flex; flex-direction: column; gap: 12px; }
+.tj-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.tj-plot { flex: 1 1 380px; min-width: 0; max-width: 640px; }
+.tj-steuer { flex: 1 1 280px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+.tj-term { font-size: 1.4rem; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); min-height: 3.2rem; display: flex; align-items: center; }
+.tj-stell { display: flex; align-items: center; gap: 8px; }
+.tj-knopf { min-width: 56px; min-height: 56px; padding: 0; justify-content: center; }
+.tj-zahl { width: 6em; min-height: 56px; font-size: 1.4rem; text-align: center; font-variant-numeric: tabular-nums; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.tj-tabelle { border-collapse: collapse; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.tj-tabelle th, .tj-tabelle td { border: 1.5px solid var(--line-strong); padding: 8px 16px; text-align: right; }
+.tj-tabelle th { background: var(--accent-soft); font-weight: 700; text-align: left; }
+
+.tj-svg { width: 100%; height: auto; max-height: 74vh; display: block; }
+.tj-feld { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.tj-gitter { stroke: var(--line); stroke-width: 1; }
+.tj-achse { stroke: var(--ink); stroke-width: 1.6; }
+.tj-tick { fill: var(--muted); font-size: 13px; }
+.tj-kurve { fill: none; stroke: var(--chart); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.tj-gerade { stroke-linecap: round; fill: none; }
+.tj-gerade.vorschau { stroke: var(--accent-strong); stroke-width: 3; stroke-dasharray: 8 6; }
+.tj-gerade.treffer { stroke: var(--star); stroke-width: 4; }
+.tj-gerade.daneben { stroke: var(--bad, #d64545); stroke-width: 3.5; }
+.tj-punkt { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.tj-ziel.aktuell .tj-punkt { fill: var(--accent-2); }
+.tj-ziel.erledigt .tj-punkt { fill: var(--star); }
+.tj-name { fill: var(--ink); font-size: 16px; font-weight: 800; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }

@@ -1,0 +1,696 @@
+// 3D-Szene der Induktion (three.js), vier Aufbauten, je nach Versuch umgeschaltet: (0) Leiterschleife wird zwischen Polschuhen in ein begrenztes Feld gezogen,
+// (1) lange Feldspule mit Induktionsspule, (2) Spule dreht sich zwischen zwei Magneten (Generator), (3) Thomson-Ring auf dem Eisenkern.
+// Die Bewegung kommt aus den geschlossenen Funktionen von physik.ts, abgelesen an der Uhr der Simulation (opts.uhr): Szene und Diagramme laufen im Gleichschritt.
+// Immer sichtbar: Pole mit N und S, Feldtönung und Feldpfeile (mehr Pfeile und kräftigere Tönung bei größerem B), Spulenringe passend zur Windungszahl,
+// Beschriftungen der Bauteile. Schema: Fläche im Feld, Geschwindigkeit, Normalenvektor der Spule, Ringstrom und Kraft. Koordinaten in m: y nach oben.
+// Aussehen nach dem Plan 3D-REALISMUS (Bausatz): Umgebungslicht mit Reflexion, Grundplatten mit Füßen und Kontaktschatten, schwarze Spulenkörper mit
+// Kupferlackdraht, Rechteckspulen aus verrundeten Drahtwindungen, Buchsen und Kabel (nur Realansicht, Gruppe `detail`).
+// Speicher: Jeder Versuch wird erst beim Umschalten gebaut und beim Verlassen vollständig entsorgt (Geometrien, eigene Materialien, Beschriftungen).
+import {
+  BackSide, BufferAttribute, ConeGeometry, Curve, CylinderGeometry, DirectionalLight, DoubleSide, Group, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
+  PlaneGeometry, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, BoxGeometry, type Sprite,
+} from "three";
+import { baueBuehne, entsorgeMaterial, type Pose } from "../ui/buehne";
+import { beschriftung, type TextTeil } from "../ui/beschriftung";
+import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
+import { bausatzVon, buchse, drehkoerper, fasenQuader, grundplatte, kabel, kontaktschatten, spule, stecker } from "../ui/bausatz";
+import { hemisphaerenlicht, materialSatz, umgebung, type IsolierFarbe } from "../ui/material";
+import { rechteckspule, verbinde } from "../ui/rechteckspule";
+import { MU0 } from "../kern/schaltung";
+import { K, eintauchlaenge, feldSpule, normalisiere, omega, ringHoehe, stromFeld, vorderkante, type InduktionZustand } from "./physik";
+
+const POSEN: Record<number, Record<string, Pose>> = {
+  // schmal: Abstandsfaktor im Handy-Hochformat (Breite unter 500 px), der Aufbau füllt dort sonst nur ein Drittel der Höhe
+  0: { aufbau: { az: 28, el: 30, dist: 0.5, ziel: [0.06, -0.005, 0], schmal: 0.85 }, draufsicht: { az: 0, el: 84, dist: 0.4, ziel: [0.07, 0, 0], schmal: 0.85 }, schema: { az: 20, el: 40, dist: 0.56, ziel: [0.06, -0.005, 0], schmal: 0.85 } },
+  1: { aufbau: { az: 30, el: 22, dist: 0.6, ziel: [0, 0, 0], schmal: 0.92 }, draufsicht: { az: 0, el: 62, dist: 0.6, ziel: [0, 0, 0.01], schmal: 0.92 }, schema: { az: 40, el: 35, dist: 0.62, ziel: [0, 0, 0], schmal: 0.92 } },
+  2: { aufbau: { az: 35, el: 24, dist: 0.5, ziel: [0, 0.032, 0], schmal: 0.9 }, draufsicht: { az: 0, el: 85, dist: 0.42, ziel: [0, 0, 0.01], schmal: 0.9 }, schema: { az: 25, el: 40, dist: 0.58, ziel: [0, 0.05, 0], schmal: 0.9 } },
+  3: { aufbau: { az: 30, el: 18, dist: 0.45, ziel: [0, 0.108, 0], schmal: 0.78 }, draufsicht: { az: 0, el: 5, dist: 0.4, ziel: [0, 0.12, 0], schmal: 0.78 }, schema: { az: 30, el: 20, dist: 0.47, ziel: [0, 0.122, 0], schmal: 0.78 } },
+};
+const FARBEN = { real: { bg: 0x0b1018, text: 0xffffff }, schema: { bg: 0xf1f4f8, text: 0x1c2733 } };
+const UP = new Vector3(0, 1, 0);
+const Z = new Vector3(0, 0, 1);
+/** Farbe einer Beschriftung auf dunklem Grund (Realansicht), wenn sie im Schema die dunklere Farbe hat */
+const AUF_DUNKEL: Record<number, number> = { 0x1c2733: 0xffffff, 0x2563eb: 0x86b4ff, 0xd23b2f: 0xff8f86, 0x138a5c: 0x52d9a0, 0xd97706: 0xffb752 };
+const FELD_SCHEMA = 0x2563eb, FELD_REAL = 0x86b4ff;
+const klemme = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** Zahl der gezeichneten Spulenringe der Induktionsspule (Versuch 1) und der Generatorspule (Versuch 2) je Windungszahl: mehr Windungen, mehr Ringe */
+const ringeInduktion = (n: number) => (n <= 100 ? 3 : n <= 200 ? 5 : n <= 500 ? 8 : 12);
+const ringeGenerator = (n: number) => 2 * (1 + Math.round(Math.log2(n / 50)));
+const versuchNr = (v: number) => (v === 4 ? 0 : v);
+
+/** Eigene Dinge eines Aufbaus, die beim Verlassen freigegeben werden (Materialien mit eigenem Zustand und Beschriftungen) */
+interface Register { mats: Material[]; etiketten: Sprite[] }
+/** Ein Versuch: Gruppe der Szene, nur im Schema sichtbare Teile, reine Dekoration (nur Realansicht) und die Hooks zum Zeichnen und Umstellen */
+interface Aufbau {
+  gruppe: Group;
+  schema: Group;
+  detail: Object3D[];
+  reg: Register;
+  zeichne(t: number): void;
+  ansicht(draufsicht: boolean): void;
+  /** Zustand im selben Versuch geändert (alt = vorheriger Zustand) */
+  aenderung(alt: InduktionZustand): void;
+  farbe(schemaAn: boolean): void;
+  /** Aufräumen über die Standardfreigabe hinaus */
+  weg?(): void;
+}
+
+/** Schraubenlinie um die x-Achse (Drahtmitte der Feldspule): von x0 bis x1, `windungen` volle Umläufe mit Radius r */
+class Schraube extends Curve<Vector3> {
+  constructor(private readonly r: number, private readonly x0: number, private readonly x1: number, private readonly windungen: number) { super(); }
+  getPoint(t: number, ziel = new Vector3()): Vector3 {
+    const w = t * this.windungen * 2 * Math.PI;
+    return ziel.set(this.x0 + t * (this.x1 - this.x0), this.r * Math.cos(w), this.r * Math.sin(w));
+  }
+}
+
+/** Pfeil: Schaft und Spitze, mit Lage und Richtung setzbar (wenige Pfeile, nur im Schema) */
+class Pfeil {
+  readonly gruppe = new Group();
+  private readonly schaft: Mesh;
+  private readonly spitze: Mesh;
+  constructor(farbe: number, dicke: number, eigen: <T extends Material>(m: T) => T) {
+    const m = eigen(new MeshBasicMaterial({ color: farbe }));
+    this.schaft = new Mesh(new CylinderGeometry(dicke, dicke, 1, 8), m);
+    this.spitze = new Mesh(new ConeGeometry(dicke * 3, dicke * 8, 10), m);
+    this.gruppe.add(this.schaft, this.spitze);
+  }
+  faerbe(farbe: number) { ((this.schaft.material) as MeshBasicMaterial).color.setHex(farbe); }
+  setze(von: Vector3, richtung: Vector3, laenge: number) {
+    const l = Math.max(1e-4, laenge);
+    this.gruppe.position.copy(von);
+    this.gruppe.quaternion.setFromUnitVectors(UP, richtung.clone().normalize());
+    this.schaft.scale.y = l; this.schaft.position.y = l / 2;
+    this.spitze.position.y = l + (this.spitze.geometry as ConeGeometry).parameters.height / 2;
+  }
+}
+
+/** Feldpfeile als zwei InstancedMesh (Schäfte, Spitzen): zwei Draw Calls für alle Pfeile, die Zahl der sichtbaren folgt B */
+class FeldPfeile {
+  readonly schaft: InstancedMesh;
+  readonly spitze: InstancedMesh;
+  private readonly mat: MeshBasicMaterial;
+  constructor(readonly max: number, farbe: number, dicke: number, eigen: <T extends Material>(m: T) => T) {
+    // halb durchsichtig: dichte Feldpfeile verdecken dahinter liegende Teile nicht
+    this.mat = eigen(new MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0.6, depthWrite: false }));
+    this.schaft = new InstancedMesh(new CylinderGeometry(dicke, dicke, 1, 6).translate(0, 0.5, 0), this.mat, max);
+    this.spitze = new InstancedMesh(new ConeGeometry(dicke * 3, dicke * 8, 8).translate(0, dicke * 4, 0), this.mat, max);
+    this.schaft.frustumCulled = false; this.spitze.frustumCulled = false;
+    this.schaft.count = 0; this.spitze.count = 0;
+  }
+  setze(i: number, von: Vector3, richtung: Vector3, laenge: number) {
+    const d = richtung.clone().normalize(), q = new Quaternion().setFromUnitVectors(UP, d);
+    this.schaft.setMatrixAt(i, new Matrix4().compose(von, q, new Vector3(1, laenge, 1)));
+    this.spitze.setMatrixAt(i, new Matrix4().compose(von.clone().addScaledVector(d, laenge), q, new Vector3(1, 1, 1)));
+    this.schaft.instanceMatrix.needsUpdate = true; this.spitze.instanceMatrix.needsUpdate = true;
+  }
+  zeige(n: number) { this.schaft.count = n; this.spitze.count = n; }
+  faerbe(farbe: number) { this.mat.color.setHex(farbe); }
+}
+
+export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
+  let z: InduktionZustand = normalisiere(opts.zustand);
+  let modus: Modus = opts.modus;
+  // Handy-Hochformat: Versuch 0 etwas nach rechts im Bild, damit die Beschriftung der Schleife links vom Feld nicht abgeschnitten wird
+  const schmalBild = host.clientWidth < 500;
+  const posenFuer = (nr: number): Record<string, Pose> => {
+    const p = POSEN[nr]!;
+    if (nr !== 0 || !schmalBild) return p;
+    return Object.fromEntries(Object.entries(p).map(([k, v]) => [k, { ...v, ziel: [v.ziel[0] - (k === "draufsicht" ? 0.04 : 0.025), v.ziel[1], v.ziel[2]] as const }]));
+  };
+  const poseTabelle: Record<string, Pose> = { ...posenFuer(versuchNr(z.versuch)) };
+  let ansichtId = opts.ansicht;
+  const B = baueBuehne(host, { label: opts.label, poses: poseTabelle, start: ansichtId, zoom: [0.2, 1.5], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
+  const { scene } = B;
+  B.hintergrund(FARBEN[modus].bg);
+  const umg = umgebung(B, { schemaStaerke: 0.7 });
+  scene.add(hemisphaerenlicht());
+  const sonne = new DirectionalLight(0xffffff, 1.0);
+  sonne.position.set(0.5, 1, 0.8);
+  scene.add(sonne);
+  const uhr = opts.uhr;
+  const bs = bausatzVon(B);
+  const ms = materialSatz(bs);
+
+  // Eigene Dinge des gerade gebauten Aufbaus: Materialien und Beschriftungen werden beim Verlassen freigegeben.
+  // Geteiltes (Materialsatz, bs.material, bs.geometrie) gehört dem Bausatz und lebt, bis die Bühne entsorgt wird.
+  let reg: Register = { mats: [], etiketten: [] };
+  const eigen = <T extends Material>(m: T): T => { reg.mats.push(m); return m; };
+  const einheit = new BoxGeometry(1, 1, 1);
+  /** Quader mit Fase (geteilte Geometrie je Maß) */
+  const fq = (b: number, h: number, t: number, fase: number, mat: Material, x = 0, y = 0, zz = 0): Mesh => {
+    const m = new Mesh(bs.geometrie(`fq:${b}:${h}:${t}:${fase}`, () => fasenQuader(b, h, t, fase)), mat);
+    m.position.set(x, y, zz);
+    return m;
+  };
+  const zyl = (r: number, h: number, mat: Material, x: number, y: number, zz: number, seg = 14): Mesh => {
+    const m = new Mesh(bs.geometrie(`zyl:${r}:${h}:${seg}`, () => new CylinderGeometry(r, r, h, bs.seg(seg, Math.round(seg * 0.6)), 1)), mat);
+    m.position.set(x, y, zz);
+    return m;
+  };
+  /** Grundplatte eines Aufbaus: eigenes Material, in der Realansicht dunkles Blech, im Schema hellgrau (nicht tiefschwarz auf hellem Grund) */
+  const plattenMat = (): MeshStandardMaterial => { const m = eigen(ms.blech(0x23262d).clone()); return m; };
+  const plattenFarbe = (m: MeshStandardMaterial, schemaAn: boolean, real = 0x23262d) => { m.color.setHex(schemaAn ? 0xd5dbe3 : real); };
+  const lack = (farbe: number) => bs.material(`lack:${farbe}`, () => new MeshStandardMaterial({ color: farbe, roughness: 0.42, metalness: 0.1 }));
+
+  // Beschriftungen: im Schema dunkel, in der Realansicht hell; `fest` (Pol-Buchstaben) bleiben weiß
+  const etiketten: { s: Sprite; schema: number; real: number }[] = [];
+  function beschr(teile: TextTeil[], h: number, farbe = 0x1c2733, fest = false): Sprite {
+    const s = beschriftung(teile, h);
+    etiketten.push({ s, schema: farbe, real: fest ? farbe : AUF_DUNKEL[farbe] ?? 0xffffff });
+    reg.etiketten.push(s);
+    s.material.color.setHex(modus === "real" ? etiketten[etiketten.length - 1]!.real : farbe);
+    return s;
+  }
+  function entferne(s: Sprite | null) {
+    if (!s) return;
+    const i = etiketten.findIndex((e) => e.s === s);
+    if (i >= 0) etiketten.splice(i, 1);
+    const j = reg.etiketten.indexOf(s);
+    if (j >= 0) reg.etiketten.splice(j, 1);
+    s.parent?.remove(s);
+    s.material.map?.dispose();
+    s.material.dispose();
+  }
+  const mitN = (text: string, n: number): TextTeil[] => [{ text: `${text}, ` }, { text: "N", kursiv: true }, { text: ` = ${n}` }];
+  /** Grafikspeicher einer Gruppe freigeben, ohne die Dinge zu zerstören, die später wieder gebraucht werden (die Geometrien bleiben im Bausatz und laden sich bei Bedarf neu) */
+  const gpuFrei = (o: Object3D) => o.traverse((c) => {
+    const m = c as Mesh;
+    if (m.isMesh && m.geometry !== einheit) m.geometry.dispose();
+    if ((m as unknown as InstancedMesh).isInstancedMesh) (m as unknown as InstancedMesh).dispose();
+  });
+
+  /** Leitung: Stecker in einer Buchse (von = Lage des Kabelendes am Stecker, dir = Richtung der Buchsenmündung), Kabel mit Durchhang nach hinten oder zur Seite aus dem Bild */
+  const leitung = (ziel: Object3D, von: Vector3, dir: Vector3, via: Vector3[], nach: Vector3, farbe: IsolierFarbe, vorlauf = 0.03) => {
+    const p = stecker(bs, farbe);
+    p.position.copy(von);
+    p.quaternion.setFromUnitVectors(Z, dir.clone().negate());
+    ziel.add(p, kabel(bs, von, nach, farbe, { via: [von.clone().addScaledVector(dir, vorlauf), ...via], stecker: false, durchhang: 0.008 }));
+  };
+  /** Lage des Steckerkabelendes vor einer Buchse, deren Mündung bei `mund` liegt und nach `dir` zeigt */
+  const steckerEnde = (mund: Vector3, dir: Vector3) => mund.clone().addScaledVector(dir, 0.0289);
+  /** Kontaktschatten unter einem Gerät: Mitte (x, z), Boden auf Höhe y */
+  const schatten = (breite: number, tiefe: number, x: number, y: number, zz: number): Group => {
+    const g = new Group();
+    g.add(kontaktschatten(bs, breite, tiefe, 0.7));
+    g.position.set(x, y, zz);
+    return g;
+  };
+
+  // =================== Versuch 0: Leiterschleife im Feld ===================
+  const baue0 = (): Aufbau => {
+    const g0 = new Group();
+    const detail: Object3D[] = [];
+    const poleBreite = 0.1, poleDick = 0.03, poleY = 0.075;
+    // der obere Pol wird in der Draufsicht durchsichtig, damit die Schleife im Feld zu sehen ist
+    const nordOben = eigen(new MeshStandardMaterial({ color: 0xd23b2f, roughness: 0.42, metalness: 0.1 }));
+    const sued = lack(0x2563eb);
+    const eisen = ms.alu;
+    // Pole auf Joch (Rückwand reicht bis auf die Platte), Fuß unter dem unteren Pol
+    g0.add(
+      fq(K.feldLaenge, poleDick, poleBreite, 0.002, nordOben, K.feldLaenge / 2, poleY), fq(K.feldLaenge, poleDick, poleBreite, 0.002, sued, K.feldLaenge / 2, -poleY),
+      fq(K.feldLaenge, 0.19, 0.012, 0.002, eisen, K.feldLaenge / 2, -0.005, -0.056), fq(K.feldLaenge, 0.01, poleBreite, 0.002, eisen, K.feldLaenge / 2, -0.095),
+    );
+    const pm0 = plattenMat();
+    const platte = grundplatte(bs, 0.5, 0.14, { material: pm0 });
+    const boden = -0.1 - platte.oberseite;
+    platte.gruppe.position.set(0.08, boden, 0);
+    g0.add(platte.gruppe);
+    const sch = schatten(0.5, 0.14, 0.08, boden, 0);
+    g0.add(sch); detail.push(sch);
+    const poleN0 = beschr([{ text: "N" }], 0.02, 0xffffff, true), poleS0 = beschr([{ text: "S" }], 0.02, 0xffffff, true);
+    poleN0.position.set(K.feldLaenge - 0.018, poleY, poleBreite / 2 + 0.004); poleS0.position.set(K.feldLaenge - 0.018, -poleY, poleBreite / 2 + 0.004);
+    const polDruf = beschr([{ text: "oben N, unten S" }], 0.016);
+    polDruf.position.set(K.feldLaenge / 2, 0, 0.075);
+    g0.add(poleN0, poleS0, polDruf);
+    const feldText0 = beschr([{ text: "B", kursiv: true }, { text: ": Feld von N nach S" }], 0.014, 0x2563eb);
+    feldText0.position.set(K.feldLaenge / 2, 0.118, 0);
+    g0.add(feldText0);
+    // Feldbereich: Tönung und Pfeile wachsen mit B
+    const feldMat0 = eigen(new MeshBasicMaterial({ color: FELD_SCHEMA, transparent: true, opacity: 0.1, depthWrite: false }));
+    const feldBox0 = new Mesh(einheit, feldMat0);
+    // etwas kleiner als der Raum zwischen den Polen: deckungsgleiche Flächen mit den Polen würden flackern (Z-Kampf)
+    feldBox0.scale.set(K.feldLaenge - 0.003, 2 * (poleY - poleDick / 2) - 0.003, poleBreite - 0.003); feldBox0.position.set(K.feldLaenge / 2, 0, 0);
+    g0.add(feldBox0);
+    const feldPfeile0 = new FeldPfeile(40, FELD_SCHEMA, 0.0014, eigen);
+    // regelmäßiges Raster gleich langer Pfeile (nx Spalten in Bewegungsrichtung, nz Reihen quer): ein homogenes Feld, bei größerem B dichter
+    const rasterPfeile0 = (f: number) => {
+      const nx = Math.round(3 + 5 * f), nz = Math.round(2 + 2 * f);
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        feldPfeile0.setze(j * nx + i, new Vector3(0.012 + (i + 0.5) * (0.096 / nx), poleY - poleDick / 2, -0.034 + (j + 0.5) * (0.068 / nz)), new Vector3(0, -1, 0), 0.105);
+      }
+      feldPfeile0.zeige(nx * nz);
+    };
+    g0.add(feldPfeile0.schaft, feldPfeile0.spitze);
+    const schleife = new Group();
+    const rahmen = new Group();
+    schleife.add(rahmen);
+    // Haltestab der Schleife (ein Stab, in der Hand oder am Schlitten geführt)
+    const stab = new Mesh(bs.geometrie("ind0:stab", () => new CylinderGeometry(0.0032, 0.0032, 0.12, 10).rotateZ(Math.PI / 2)), ms.kunststoffGrau);
+    stab.position.set(-K.a / 2 - 0.06, 0, 0);
+    schleife.add(stab);
+    let etSchleife: Sprite | null = null;
+    let spuleR: ReturnType<typeof rechteckspule> | null = null;
+    const baueRahmen = () => {
+      if (spuleR) { rahmen.remove(spuleR.mesh); spuleR.geometrie.dispose(); }
+      spuleR = rechteckspule(bs, { breite: K.a, tiefe: K.b, windungen: z.N, abstand: 0.0032, draht: 0.0015, ecke: 0.007 });
+      rahmen.add(spuleR.mesh);
+      entferne(etSchleife);
+      etSchleife = beschr(mitN("Schleife", z.N), 0.0125);
+      setzeEtSchleife();
+      g0.add(etSchleife);
+    };
+    // fest vor dem Feld (läuft nicht mit): nie über Pol, Pol-„N“ oder Haltestab; im Aufbau über dem Haltestab am Start, von oben hinter der Schleife auf der Platte
+    const setzeEtSchleife = () => { if (etSchleife) { const d = ansichtId === "draufsicht"; etSchleife.position.set(d ? -0.042 : -0.07, d ? 0 : 0.034, d ? -0.047 : 0); } };
+    g0.add(schleife);
+    const flaeche = new Mesh(new PlaneGeometry(1, 1), eigen(new MeshBasicMaterial({ color: 0x138a5c, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false })));
+    flaeche.rotation.x = -Math.PI / 2;
+    flaeche.position.y = 0.003;
+    g0.add(flaeche);
+    const schema0 = new Group();
+    const vPfeil = new Pfeil(0xd23b2f, 0.0025, eigen);
+    schema0.add(vPfeil.gruppe);
+    const bV = beschr([{ text: "v", kursiv: true }], 0.03, 0xd23b2f), bA = beschr([{ text: "A", kursiv: true }], 0.03, 0x138a5c);
+    schema0.add(bV, bA);
+    g0.add(schema0);
+
+    let dr = false;
+    const aktualisiereFeld = () => {
+      const b = z.magnet === 1 ? 0.5 : z.B;
+      rasterPfeile0(klemme(b / K.bMax, 0, 1));
+      // von oben kräftigere Tönung, sonst wird die blaue Fläche auf der Platte schlammig
+      feldMat0.opacity = (0.04 + (0.2 * b) / K.bMax) * (dr ? 1.5 : 1);
+    };
+    baueRahmen(); aktualisiereFeld();
+    return {
+      gruppe: g0, schema: schema0, detail, reg,
+      zeichne(t) {
+        const xf = vorderkante(z, t);
+        schleife.position.set(xf - K.a / 2, 0, 0);
+        const s = eintauchlaenge(z, t);
+        flaeche.visible = s > 1e-4;
+        if (flaeche.visible) {
+          const xA = Math.max(0, xf - K.a), xB = Math.min(K.feldLaenge, xf);
+          flaeche.scale.set(xB - xA, K.b, 1); flaeche.position.x = (xA + xB) / 2;
+          bA.position.set((xA + xB) / 2, 0.012, K.b / 2 + 0.04);
+        }
+        bA.visible = flaeche.visible;
+        vPfeil.setze(new Vector3(xf + 0.012, 0.02, 0), new Vector3(1, 0, 0), 0.05);
+        bV.position.set(xf + 0.075, 0.03, 0);
+      },
+      ansicht(d) {
+        dr = d; aktualisiereFeld(); setzeEtSchleife();
+        nordOben.transparent = d; nordOben.opacity = d ? 0.07 : 1; nordOben.depthWrite = !d; nordOben.needsUpdate = true;
+        plattenFarbe(pm0, modus === "schema", d ? 0x121418 : 0x23262d);
+        // von oben liegen N und S übereinander: ein gemeinsamer Hinweis statt zwei Buchstaben, und der Feldtext rückt hinter die Pole
+        poleN0.visible = !d; poleS0.visible = !d; polDruf.visible = d;
+        feldText0.position.set(K.feldLaenge / 2, d ? -0.09 : -0.158, d ? -0.092 : 0.06);
+      },
+      aenderung(alt) {
+        if (alt.N !== z.N) baueRahmen();
+        if (alt.B !== z.B || alt.magnet !== z.magnet) aktualisiereFeld();
+      },
+      farbe(schemaAn) {
+        const fc = schemaAn ? FELD_SCHEMA : FELD_REAL;
+        feldPfeile0.faerbe(fc); feldMat0.color.setHex(fc);
+        plattenFarbe(pm0, schemaAn, dr ? 0x121418 : 0x23262d);
+      },
+    };
+  };
+
+  // =================== Versuch 1: Feldspule und Induktionsspule ===================
+  const baue1 = (): Aufbau => {
+    const g1 = new Group();
+    const detail: Object3D[] = [];
+    const L = 0.3, rF = 0.0455, ft = 0.005;
+    const pm1 = plattenMat();
+    const platte = grundplatte(bs, 0.4, 0.14, { material: pm1 });
+    const plattenTop = -0.062;
+    const bodenY = plattenTop - platte.oberseite;
+    platte.gruppe.position.set(0, bodenY, 0);
+    g1.add(platte.gruppe);
+    const sch = schatten(0.4, 0.14, 0, bodenY, 0);
+    g1.add(sch); detail.push(sch);
+    // Feldspule: schwarzer Spulenkörper (rauchfarbenes Rohr, durch das die Induktionsspule zu sehen bleibt) mit Endflanschen,
+    // darauf Kupferlackdraht als Schraubenlinie, Windungsabstand etwa 1,2 Drahtdicken (echte Röhre statt Streifentextur: kein Moiré)
+    const flansche = new Mesh(bs.geometrie(`ind1:flansche:${bs.seg(64, 40)}`, () => {
+      const a = drehkoerper([[0.041, -ft / 2], [0.053, -ft / 2], [0.053, ft / 2], [0.041, ft / 2], [0.041, -ft / 2]], bs.seg(64, 40)).rotateZ(-Math.PI / 2);
+      const b = a.clone();
+      a.translate(-L / 2 + ft / 2, 0, 0); b.translate(L / 2 - ft / 2, 0, 0);
+      return verbinde([a, b]);
+    }), ms.kunststoffSchwarz);
+    // Sichtfenster: in der Mitte (|x| < 0,04) trägt das Rohr keinen Draht, dort sieht man die Induktionsspule; ein Draht auf der Rückseite verbindet die beiden Hälften
+    const rDraht = 0.0018, fenster = 0.04, windH = 24, x0 = L / 2 - ft - rDraht;
+    const rohr = new Mesh(bs.geometrie(`ind1:rohr:${bs.seg(64, 40)}`, () => new CylinderGeometry(rF - rDraht - 0.0001, rF - rDraht - 0.0001, L - 0.002, bs.seg(64, 40), 1, true).rotateZ(-Math.PI / 2)),
+      bs.material("ind1:rohr", () => new MeshStandardMaterial({ color: 0x0c0d10, metalness: 0, roughness: 0.5, transparent: true, opacity: 0.42, depthWrite: false })));
+    // Kupferlack, dunkler und weniger glänzend (sonst wirkt die Wicklung wie Gummi); die Helligkeit schwankt je Windung leicht über Vertexfarben
+    const feldMat = bs.material("ind1:feldspule3", () => new MeshStandardMaterial({ color: 0xb8651f, vertexColors: true, metalness: 0.6, roughness: 0.45, emissive: 0xff7a1a, emissiveIntensity: 0 }));
+    const radialF = bs.seg(8, 6), umlauf = bs.seg(20, 12);
+    const draht = new Group();
+    for (const sg of [-1, 1]) {
+      const geo = bs.geometrie(`ind1:draht2:${sg}:${umlauf}`, () => {
+        const g = new TubeGeometry(new Schraube(rF, sg * x0, sg * fenster, windH), windH * umlauf, rDraht, radialF, false);
+        // je Windung ein fester Helligkeitsfaktor von 0,92 bis 1,08 (Ring i der Röhre gehört zur Windung ⌊i / umlauf⌋)
+        const n = g.getAttribute("position").count, farbe = new Float32Array(n * 3);
+        for (let v = 0; v < n; v++) {
+          const w = Math.floor(Math.floor(v / (radialF + 1)) / umlauf);
+          const r = Math.abs(Math.sin((w + 1) * 12.9898 + sg * 78.233) * 43758.5453) % 1;
+          const f = 0.92 + 0.16 * r;
+          farbe[3 * v] = f; farbe[3 * v + 1] = f; farbe[3 * v + 2] = f;
+        }
+        g.setAttribute("color", new BufferAttribute(farbe, 3));
+        return g;
+      });
+      draht.add(new Mesh(geo, feldMat));
+    }
+    const bruecke = new Mesh(bs.geometrie("ind1:bruecke2", () => {
+      const g = new CylinderGeometry(rDraht, rDraht, 2 * fenster + 0.002, 8).rotateZ(-Math.PI / 2).translate(0, 0, -rF);
+      g.setAttribute("color", new BufferAttribute(new Float32Array(g.getAttribute("position").count * 3).fill(1), 3));
+      return g;
+    }), feldMat);
+    draht.add(bruecke);
+    g1.add(flansche, rohr, draht);
+    // Sattel links, Klemmblock rechts mit zwei Buchsen; Stativfuß mit Haltestab für die Induktionsspule links außen
+    const sattelY = plattenTop + 0.008;
+    g1.add(fq(0.02, 0.016, 0.07, 0.002, ms.kunststoffSchwarz, -0.14, sattelY), fq(0.032, 0.016, 0.07, 0.002, ms.kunststoffSchwarz, 0.138, sattelY));
+    const bx = 0.154;
+    const dirX = new Vector3(1, 0, 0);
+    ([[0.014, "rot", 1], [-0.014, "schwarz", -1]] as [number, IsolierFarbe, number][]).forEach(([zz, f, vor]) => {
+      const bu = buchse(bs, f);
+      bu.rotation.y = Math.PI / 2; bu.position.set(bx, sattelY, zz);
+      detail.push(bu); g1.add(bu);
+      const mund = new Vector3(bx + 0.0066, sattelY, zz);
+      const lg = new Group();
+      // kurzer Vorlauf, dann am Plattenrand entlang nach vorn (rot) bzw. hinten (schwarz); das Kabel endet auf der Platte, läuft nicht aus dem Bild
+      leitung(lg, steckerEnde(mund, dirX), dirX, [new Vector3(0.196, sattelY - 0.004, zz + vor * 0.02), new Vector3(0.194, plattenTop + 0.005, vor * 0.045)], new Vector3(0.19, plattenTop + 0.003, vor * 0.064), f, 0.006);
+      g1.add(lg); detail.push(lg);
+    });
+    const post = fq(0.016, 0.07, 0.016, 0.002, ms.kunststoffSchwarz, -0.175, plattenTop + 0.035);
+    const stab = new Mesh(bs.geometrie("ind1:stab", () => new CylinderGeometry(0.003, 0.003, 0.175, 10).rotateZ(Math.PI / 2)), ms.kunststoffGrau);
+    stab.position.set(-0.0875, 0, 0);
+    g1.add(post, stab);
+    const innen = new Group();
+    g1.add(innen);
+    let etInnen: Sprite | null = null;
+    let innenS: ReturnType<typeof spule> | null = null;
+    // Beschriftung der Induktionsspule: im Aufbau über dem Spulenkörper der Feldspule (nie auf dem Orange), von oben hinter der Feldspule
+    const setzeEtInnen = () => { if (etInnen) { const d = ansichtId === "draufsicht"; etInnen.position.set(d ? 0.04 : 0.075, d ? 0.03 : 0.1, d ? -0.082 : 0); } };
+    const baueInnen = () => {
+      if (innenS) { innen.remove(innenS.gruppe); gpuFrei(innenS.gruppe); }
+      const n = ringeInduktion(z.Ni);
+      // Die Zahl der sichtbaren Drahtreihen ist die Zahl der Ringe: breite = n × Drahtabstand
+      innenS = spule(bs, { radius: 0.0235, breite: n * 0.0042, tiefe: 0.009, draht: 0.0042, band: false, anschluss: false });
+      innenS.gruppe.rotation.y = Math.PI / 2;
+      innen.add(innenS.gruppe);
+      entferne(etInnen);
+      etInnen = beschr(mitN("Induktionsspule", z.Ni), 0.015, 0x138a5c);
+      setzeEtInnen();
+      g1.add(etInnen);
+    };
+    const etFeldSpule = beschr([{ text: "Feldspule" }], 0.015);
+    etFeldSpule.position.set(-0.115, 0.09, 0);
+    g1.add(etFeldSpule);
+    const schema1 = new Group();
+    const feldPfeile1: Pfeil[] = [];
+    for (let k = 0; k < 6; k++) { const p = new Pfeil(0x2563eb, 0.002, eigen); schema1.add(p.gruppe); feldPfeile1.push(p); }
+    const bB1 = beschr([{ text: "B", kursiv: true }], 0.035, 0x2563eb); bB1.position.set(0.175, 0, 0); schema1.add(bB1);
+    g1.add(schema1);
+    baueInnen();
+    return {
+      gruppe: g1, schema: schema1, detail, reg,
+      zeichne(t) {
+        const I = stromFeld(z, t);
+        feldMat.emissiveIntensity = Math.min(0.6, I / 4);
+        const bmax = (MU0 * K.nS * 4) / K.lS;
+        const f = 0.1 + 0.9 * Math.min(1, feldSpule(z, t) / bmax);
+        feldPfeile1.forEach((p, k) => p.setze(new Vector3(-0.125 + k * 0.05 - 0.02 * f, 0, 0), new Vector3(1, 0, 0), 0.04 * f));
+      },
+      ansicht(d) {
+        // Feldspule von oben: beide Beschriftungen rücken hinter die Spule (im Bild nach oben), frei von Windungen und voneinander
+        etFeldSpule.position.set(-0.1, d ? 0.03 : 0.09, d ? -0.075 : 0);
+        setzeEtInnen();
+      },
+      aenderung(alt) { if (alt.Ni !== z.Ni) baueInnen(); },
+      farbe(schemaAn) { plattenFarbe(pm1, schemaAn); },
+      weg() { feldMat.emissiveIntensity = 0; },
+    };
+  };
+
+  // =================== Versuch 2: Generator ===================
+  const baue2 = (): Aufbau => {
+    const g2 = new Group();
+    const detail: Object3D[] = [];
+    const nord = lack(0xd23b2f), sued = lack(0x2563eb), eisen = ms.alu;
+    const pm2 = plattenMat();
+    const platte = grundplatte(bs, 0.36, 0.18, { material: pm2 });
+    const plattenTop = -0.074;
+    const boden = plattenTop - platte.oberseite;
+    platte.gruppe.position.set(0, boden, 0);
+    g2.add(platte.gruppe);
+    const sch = schatten(0.36, 0.18, 0, boden, 0);
+    g2.add(sch); detail.push(sch);
+    // Magnete auf Sockeln, Joch aus Stahl bis auf die Platte
+    const jochH = 0.05 - plattenTop, jochY = (0.05 + plattenTop) / 2;
+    g2.add(
+      fq(0.05, 0.1, 0.1, 0.002, nord, -0.1, 0), fq(0.05, 0.1, 0.1, 0.002, sued, 0.1, 0),
+      fq(0.05, -plattenTop - 0.05, 0.1, 0.002, eisen, -0.1, (-0.05 + plattenTop) / 2), fq(0.05, -plattenTop - 0.05, 0.1, 0.002, eisen, 0.1, (-0.05 + plattenTop) / 2),
+      fq(0.012, jochH, 0.1, 0.002, eisen, -0.131, jochY), fq(0.012, jochH, 0.1, 0.002, eisen, 0.131, jochY), fq(0.274, jochH, 0.012, 0.002, eisen, 0, jochY, -0.056),
+    );
+    const poleN2 = beschr([{ text: "N" }], 0.026, 0xffffff, true), poleS2 = beschr([{ text: "S" }], 0.026, 0xffffff, true);
+    poleN2.position.set(-0.1, 0, 0.056); poleS2.position.set(0.1, 0, 0.056);
+    g2.add(poleN2, poleS2);
+    // nur die Rückseiten der Tönung: sie liegen hinter den Magnetflächen, der N-Pol bleibt deckend rot (kein Schleier über der Innenfläche)
+    const feldMat2 = eigen(new MeshBasicMaterial({ color: FELD_SCHEMA, transparent: true, opacity: 0.1, depthWrite: false, side: BackSide }));
+    const feldBox2 = new Mesh(einheit, feldMat2);
+    // etwas kleiner als der Raum zwischen den Polen: deckungsgleiche Flächen mit den Polblöcken flackerten als rotes Quadrat (Z-Kampf)
+    feldBox2.scale.set(0.146, 0.098, 0.098); g2.add(feldBox2);
+    const feldPfeile2 = new FeldPfeile(25, FELD_SCHEMA, 0.0014, eigen);
+    for (let k = 0; k < 25; k++) {
+      const idx = (k * 7) % 25, i = idx % 5, j = Math.floor(idx / 5);
+      feldPfeile2.setze(k, new Vector3(-0.075, (i - 2) * 0.02, (j - 2) * 0.02), new Vector3(1, 0, 0), 0.13);
+    }
+    g2.add(feldPfeile2.schaft, feldPfeile2.spitze);
+    const feldText2 = beschr([{ text: "B", kursiv: true }, { text: ": Feld von N nach S" }], 0.014, 0x2563eb);
+    feldText2.position.set(-0.04, -0.116, 0.07); // unter dem N-Sockel, links der Mitte: frei von Feldpfeilen, Magneten, S-Pol und anderen Beschriftungen
+    g2.add(feldText2);
+    // Lagerung: unten ein Lagerblock auf der Platte, oben ein Arm vom Joch mit Lagerring; Schleifringe auf der Achse, Bürsten am Arm
+    const lagerH = 0.031;
+    g2.add(fq(0.026, lagerH, 0.026, 0.002, ms.kunststoffSchwarz, 0, plattenTop + lagerH / 2));
+    g2.add(fq(0.022, 0.014, 0.062, 0.002, ms.kunststoffSchwarz, 0, 0.056, -0.025), zyl(0.0102, 0.014, ms.kunststoffSchwarz, 0, 0.056, 0));
+    // Bürstenhalter am Arm: Pfosten mit zwei dünnen Bürsten, die auf den Schleifringen liegen
+    g2.add(fq(0.007, 0.04, 0.0096, 0.001, ms.kunststoffSchwarz, 0.018, 0.0765, 0), fq(0.01, 0.003, 0.007, 0.0005, ms.alu, 0.0127, 0.0775, 0), fq(0.01, 0.003, 0.007, 0.0005, ms.alu, 0.0127, 0.0885, 0));
+    const dreh = new Group();
+    const spulenRahmen = new Group();
+    dreh.add(spulenRahmen);
+    const achse = new Mesh(bs.geometrie("ind2:achse", () => new CylinderGeometry(0.0036, 0.0036, 0.155, 10)), ms.alu);
+    achse.position.y = 0.0175;
+    dreh.add(achse);
+    for (const y of [0.0775, 0.0885]) dreh.add(zyl(0.0078, 0.005, ms.messing, 0, y, 0, 16));
+    let etSpule: Sprite | null = null;
+    // Von oben läge die Beschriftung über der Achse mitten auf der Spule: dann rückt sie hinter die Spule (im Bild nach oben)
+    const etSpuleSetzen = () => { if (etSpule) etSpule.position.set(ansichtId === "draufsicht" ? 0 : -0.06, ansichtId === "draufsicht" ? 0.03 : 0.098, ansichtId === "draufsicht" ? -0.08 : 0); };
+    let spuleR: ReturnType<typeof rechteckspule> | null = null;
+    const baueSpule = () => {
+      if (spuleR) { spulenRahmen.remove(spuleR.mesh); spuleR.geometrie.dispose(); }
+      // Windungsebene yz (Seiten 0,04 m in y und 0,06 m in z), die Windungen liegen in Richtung x nebeneinander
+      spuleR = rechteckspule(bs, { breite: 0.04, tiefe: 0.06, windungen: ringeGenerator(z.Ng), abstand: 0.0035, draht: 0.0015, ecke: 0.006 });
+      spuleR.mesh.rotation.z = Math.PI / 2;
+      spuleR.mesh.scale.setScalar(1.2); // Drehspule gut sichtbar: 20 % größer als die Rohmaße
+      spulenRahmen.add(spuleR.mesh);
+      entferne(etSpule);
+      etSpule = beschr(mitN("Drehspule", z.Ng), 0.014);
+      etSpuleSetzen();
+      g2.add(etSpule);
+    };
+    g2.add(dreh);
+    // Anschlüsse in der Platte (rechte Stirnseite), Kabel auf den Boden nach hinten
+    const px = 0.18, py = boden + 0.012;
+    const dirX = new Vector3(1, 0, 0);
+    ([[-0.026, "rot", 1], [-0.064, "schwarz", -1]] as [number, IsolierFarbe, number][]).forEach(([zz, f, vor]) => {
+      const bu = buchse(bs, f);
+      bu.rotation.y = Math.PI / 2; bu.position.set(px, py, zz);
+      detail.push(bu); g2.add(bu);
+      const lg = new Group();
+      leitung(lg, steckerEnde(new Vector3(px + 0.0066, py, zz), dirX), dirX, [new Vector3(px + 0.07, py - 0.004, zz + vor * 0.012), new Vector3(px + 0.09, boden + 0.003, -0.1 + vor * 0.01)], new Vector3(px + 0.07 + vor * 0.01, boden + 0.003, -0.22), f);
+      g2.add(lg); detail.push(lg);
+    });
+    const schema2 = new Group();
+    const nPfeil = new Pfeil(0x138a5c, 0.0028, eigen);
+    schema2.add(nPfeil.gruppe);
+    const bN = beschr([{ text: "n", kursiv: true }], 0.03, 0x138a5c);
+    schema2.add(bN);
+    g2.add(schema2);
+    const aktualisiereFeld = () => {
+      const b = z.magnet === 1 ? 0.5 : z.B;
+      feldPfeile2.zeige(klemme(Math.round((25 * b) / K.bMax), 3, 25));
+      feldMat2.opacity = 0.04 + (0.2 * b) / K.bMax;
+    };
+    baueSpule(); aktualisiereFeld();
+    return {
+      gruppe: g2, schema: schema2, detail, reg,
+      zeichne(t) {
+        const th = omega(z) * t;
+        dreh.rotation.y = th;
+        nPfeil.setze(new Vector3(0, 0, 0), new Vector3(Math.cos(th), 0, -Math.sin(th)), 0.07);
+        bN.position.set(Math.cos(th) * 0.095, 0.0, -Math.sin(th) * 0.095);
+      },
+      ansicht() { etSpuleSetzen(); },
+      aenderung(alt) {
+        if (alt.Ng !== z.Ng) baueSpule();
+        if (alt.B !== z.B || alt.magnet !== z.magnet) aktualisiereFeld();
+      },
+      farbe(schemaAn) {
+        const fc = schemaAn ? FELD_SCHEMA : FELD_REAL;
+        feldPfeile2.faerbe(fc); feldMat2.color.setHex(fc);
+        plattenFarbe(pm2, schemaAn);
+      },
+    };
+  };
+
+  // =================== Versuch 3: Thomson-Ring ===================
+  const baue3 = (): Aufbau => {
+    const g3 = new Group();
+    const detail: Object3D[] = [];
+    const pm3 = plattenMat();
+    const PLATTE3 = 0x3a3d44;
+    const platte = grundplatte(bs, 0.16, 0.16, { hoehe: 0.015, material: pm3 });
+    const top = platte.oberseite;
+    g3.add(platte.gruppe);
+    const sch = schatten(0.16, 0.16, 0, 0, 0);
+    g3.add(sch); detail.push(sch);
+    // Spule mit schwarzem Körper und Kupferlackdraht, Achse senkrecht; der Anschlussblock zeigt nach vorn rechts (zur Kamera)
+    const phi = -60;
+    const sp = spule(bs, { radius: 0.0235, breite: 0.078, tiefe: 0.012, draht: 0.0024, band: true, anschlussWinkel: phi });
+    sp.gruppe.position.y = 0.066;
+    sp.gruppe.rotation.x = -Math.PI / 2;
+    g3.add(sp.gruppe);
+    detail.push(sp.detail);
+    // breite Wickelflansche oben und unten wie bei den anderen Spulen (Spulenkörper reicht von y = 0,025 bis 0,107)
+    g3.add(zyl(0.0385, 0.004, ms.kunststoffSchwarz, 0, top + 0.002, 0, 32), zyl(0.0385, 0.004, ms.kunststoffSchwarz, 0, 0.109, 0, 32));
+    // Eisenkern: kurzer, dunkler gebürsteter Stahl (der Ring springt bei kleiner Spannung gerade vom Kern, bei großer weit darüber)
+    const stahl = bs.material("ind3:stahl2", () => { const m = ms.alu.clone(); m.color.setHex(0x6b7078); m.metalness = 0.45; m.roughness = 0.5; return m; });
+    const kern3 = new Mesh(bs.geometrie("ind3:kern", () => new CylinderGeometry(0.0145, 0.0145, 0.19, 24)), stahl);
+    kern3.position.y = top + 0.095;
+    // Lampe mit Fassung, Glaskolben leuchtet bei eingeschalteter Spule
+    const lampe = new Mesh(new SphereGeometry(0.012, 16, 12), eigen(new MeshStandardMaterial({ color: 0x555555, emissive: 0xffc83d, emissiveIntensity: 0, roughness: 0.2 })));
+    lampe.position.set(0.055, top + 0.02, -0.045);
+    g3.add(kern3, lampe, zyl(0.0085, 0.012, ms.messing, 0.055, top + 0.006, -0.045, 16));
+    const ringMat = bs.material("ind3:ring", () => new MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.85, roughness: 0.28 }));
+    const ringZu = new Mesh(bs.geometrie("ind3:ringzu", () => new TorusGeometry(0.025, 0.0055, 12, 36)), ringMat);
+    // der aufgeschnittene Ring: Lücke deutlich, zur Kamera (rechts vorn) gedreht
+    const ringAuf = new Mesh(bs.geometrie("ind3:ringauf", () => new TorusGeometry(0.025, 0.0055, 12, 36, Math.PI * 2 - 0.8)), ringMat);
+    for (const r of [ringZu, ringAuf]) { r.rotation.x = Math.PI / 2; }
+    ringAuf.rotation.z = 1.45;
+    const ringHalter = new Group();
+    ringHalter.add(ringZu, ringAuf);
+    const etRingZu = beschr([{ text: "Ring" }], 0.016), etRingAuf = beschr([{ text: "Ring" }], 0.016);
+    etRingZu.position.set(-0.055, 0.012, 0); etRingAuf.position.set(-0.055, 0.012, 0);
+    ringHalter.add(etRingZu, etRingAuf);
+    const yRuhe = 0.111 + 0.0055 + 0.001;
+    g3.add(ringHalter);
+    // Kabel an den Buchsen des Anschlussblocks, seitlich nach rechts hinten
+    g3.updateMatrixWorld(true);
+    const nl = new Vector3(Math.cos((phi * Math.PI) / 180), Math.sin((phi * Math.PI) / 180), 0).transformDirection(sp.gruppe.matrixWorld);
+    sp.buchsenPunkte.forEach((p, i) => {
+      const mund = p.clone().applyMatrix4(sp.gruppe.matrixWorld);
+      const f: IsolierFarbe = i === 0 ? "rot" : "schwarz";
+      const lg = new Group();
+      const v = i === 0 ? 1 : -1;
+      // kurzer Vorlauf, dann über die Platte nach rechts; das Kabel endet am Rand der Grundplatte (x = 0,08)
+      leitung(lg, steckerEnde(mund, nl), nl, [new Vector3(0.05 + v * 0.004, top + 0.012, 0.058 + v * 0.008), new Vector3(0.07, top + 0.005, 0.05 + v * 0.014)], new Vector3(0.078, top + 0.003, 0.046 + v * 0.016), f, 0.012);
+      g3.add(lg); detail.push(lg);
+    });
+    const etSpule3 = beschr([{ text: "Spule" }], 0.016), etKern3 = beschr([{ text: "Eisenkern" }], 0.016);
+    etSpule3.position.set(-0.066, 0.066, 0); etKern3.position.set(-0.082, 0.2, 0);
+    g3.add(etSpule3, etKern3);
+    const schema3 = new Group();
+    const kraft3 = new Pfeil(0x138a5c, 0.0028, eigen);
+    const feld3: Pfeil[] = [];
+    for (const y of [0.118, 0.148, 0.178]) { const p = new Pfeil(0x2563eb, 0.0016, eigen); p.setze(new Vector3(0.016, y, 0), new Vector3(0, 1, 0), 0.03); schema3.add(p.gruppe); feld3.push(p); }
+    const stromPfeile: Pfeil[] = [];
+    for (let k = 0; k < 4; k++) { const p = new Pfeil(0xd97706, 0.0022, eigen); schema3.add(p.gruppe); stromPfeile.push(p); }
+    const bF = beschr([{ text: "F", kursiv: true }], 0.03, 0x138a5c), bBr = beschr([{ text: "B", kursiv: true }], 0.03, 0x2563eb), bI = beschr([{ text: "I", kursiv: true }, { text: "Ring", tief: true }], 0.03, 0xd97706);
+    schema3.add(kraft3.gruppe, bF, bBr, bI);
+    g3.add(schema3);
+    // Kupfer glüht bei eingeschalteter Spule (der Materialsatz gehört dieser Bühne, es gibt nur diesen Versuch gleichzeitig)
+    ms.kupfer.emissive.setHex(0xff7a1a);
+    return {
+      gruppe: g3, schema: schema3, detail, reg,
+      zeichne(t) {
+        const h = ringHoehe(z, t);
+        ringHalter.position.y = yRuhe + h;
+        ringZu.visible = z.ring === 0; ringAuf.visible = z.ring === 1;
+        etRingZu.visible = z.ring === 0; etRingAuf.visible = z.ring === 1;
+        const an = z.an;
+        (lampe.material as MeshStandardMaterial).emissiveIntensity = an ? 1 : 0;
+        ms.kupfer.emissiveIntensity = an ? 0.5 : 0;
+        kraft3.gruppe.visible = an && z.ring === 0 && h > 0.001;
+        kraft3.setze(new Vector3(0.0, yRuhe + h + 0.02, 0), new Vector3(0, 1, 0), 0.08);
+        bF.position.set(-0.03, yRuhe + h + 0.075, 0);
+        bBr.position.set(0.04, 0.185, 0);
+        bI.position.set(0.045, yRuhe + h + 0.02, 0.0);
+        const zeigeStrom = an && z.ring === 0 && t < 1.2;
+        stromPfeile.forEach((p, k) => {
+          p.gruppe.visible = zeigeStrom;
+          const w = (k * Math.PI) / 2;
+          const pos = new Vector3(Math.cos(w) * 0.025, yRuhe + h, -Math.sin(w) * 0.025);
+          const tang = new Vector3(Math.sin(w), 0, Math.cos(w));
+          p.setze(pos.addScaledVector(tang, -0.011), tang, 0.014);
+        });
+      },
+      ansicht() { /* keine ansichtsabhängigen Teile */ },
+      aenderung() { /* Zustand wirkt nur im Zeichnen */ },
+      farbe(schemaAn) { plattenFarbe(pm3, schemaAn, PLATTE3); },
+      weg() { ms.kupfer.emissiveIntensity = 0; },
+    };
+  };
+
+  // =================== Aktualisieren ===================
+  const BAUER = [baue0, baue1, baue2, baue3];
+  let aktiv!: Aufbau;
+  /** Alten Aufbau aus der Szene nehmen und alles freigeben, was nur ihm gehörte */
+  const entsorgeAufbau = (a: Aufbau) => {
+    a.weg?.();
+    scene.remove(a.gruppe);
+    a.gruppe.traverse((c) => { const s = c as Sprite; if (s.isSprite) { s.material.map?.dispose(); s.material.dispose(); } });
+    for (const s of a.reg.etiketten) { const i = etiketten.findIndex((e) => e.s === s); if (i >= 0) etiketten.splice(i, 1); }
+    gpuFrei(a.gruppe);
+    for (const m of a.reg.mats) entsorgeMaterial(m);
+  };
+  const ansichtAnwenden = () => aktiv.ansicht(ansichtId === "draufsicht");
+  const hell = () => {
+    const schemaAn = modus === "schema";
+    umg.setSchema(schemaAn);
+    aktiv.schema.visible = schemaAn;
+    for (const d of aktiv.detail) d.visible = !schemaAn;
+    for (const e of etiketten) e.s.material.color.setHex(schemaAn ? e.schema : e.real);
+    aktiv.farbe(schemaAn);
+  };
+  const setzeVersuch = () => {
+    const nr = versuchNr(z.versuch);
+    if (aktiv) entsorgeAufbau(aktiv);
+    reg = { mats: [], etiketten: [] };
+    aktiv = BAUER[nr]!();
+    scene.add(aktiv.gruppe);
+    Object.assign(poseTabelle, posenFuer(nr));
+    B.setAnsicht(ansichtId);
+    ansichtAnwenden();
+    hell();
+  };
+
+  B.beiZeichnen(() => aktiv.zeichne(uhr.t));
+  setzeVersuch();
+
+  return {
+    setZustand(neu) {
+      const alt = z;
+      z = normalisiere(neu);
+      if (alt.versuch !== z.versuch) setzeVersuch();
+      else { aktiv.aenderung(alt); hell(); }
+    },
+    setModus(m) { modus = m; B.hintergrund(FARBEN[m].bg); hell(); },
+    setAnsicht(id) { ansichtId = id; B.setAnsicht(id); ansichtAnwenden(); },
+    zuruecksetzen() { B.zuruecksetzen(); },
+    dispose() { B.dispose(); },
+  };
+};

@@ -12,13 +12,13 @@ import { all, get, newId, nowIso, run, type Db, type UserRow } from "@app/server
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
 import { addDays, cachedClassCtx, chapterBlocks, classChapters, classCtx, diligenceDetail, FLEISS_ID, itemsOf, kidBlockStatus, praiseOf, praiseSince, startIso, type Ctx } from "@app/server/lernstand.ts";
 import { praiseTemplates, praiseTemplateSet, savePraiseTemplates } from "@schule/kern/server/praise-templates.ts";
-import { RULES } from "@schule/kern/server/lernstand-rules.ts";
+import { RULES, schoolDaysBetween } from "@schule/kern/server/lernstand-rules.ts";
 import { cachedJsonAsync, classTag } from "@schule/kern/server/cache.ts";
 import { classComputeOf, createClassCompute } from "@schule/kern/server/class-compute.ts";
 import { weekGoal } from "@schule/kern/server/weekgoal.ts";
 import { activityPraise } from "@schule/kern/server/activities.ts";
 import type { PracticeSheet } from "@app/src/shared/api-types.ts";
-import { composePraise, praiseFirstName, PRAISE_GROUND_IDS, PRAISE_QUIET_DAYS, PRAISE_MOTIFS, type PraiseCard, type PraiseInfo, type PraiseMotif, type PraiseOverviewRow, type PraiseQueue, type PraiseReason } from "@app/src/shared/praise.ts";
+import { composePraise, praiseFirstName, PRAISE_GROUND_IDS, PRAISE_QUIET_DAYS, PRAISE_MOTIFS, type PraiseCard, type PraiseInfo, type PraiseMotif, type PraiseOverviewRow, type PraiseQueue, type PraiseReason, type PraiseScope } from "@app/src/shared/praise.ts";
 
 export const MAX_PRAISE_MESSAGE = 280;
 /** je Lehrkraft und Kind höchstens so viele Karten am Tag (versehentliches Mehrfach-Senden) */
@@ -78,13 +78,14 @@ function reasonLabels(r: PraiseReason): string[] {
   if (r.kind === "sicher") return each("jetzt sicher");
   if (r.kind === "besser") return each("besser");
   if (r.kind === "dran") return each(SPECIAL_LABELS.dran);
-  if (r.kind === "kapitelsicher") return each(SPECIAL_LABELS.kapitelsicher);
+  if (r.kind === "kapitelsicher") return (r.titles ?? [r.title]).map((t, i) => `${t} (${scopeLabel(r.scopes?.[i])})`);
   // Kurs-Kapitel (nur Informatik)
   if ((r.kind as string) === "kapitel") return each(SPECIAL_LABELS.kapitel);
   if (r.kind === "tage" || r.kind === "aufgaben") return [`${r.title} (viel geübt)`];
   return [`${r.title} (${r.kind === "trend" ? "Trend" : "Wochenziel"})`];
 }
-const SPECIAL_LABELS = { dran: "drangeblieben", kapitelsicher: "Kapitel sicher", kapitel: "Kapitel geschafft" } as const;
+const SPECIAL_LABELS = { dran: "drangeblieben", kapitelsicher: "Kapitel sicher", abschnittsicher: "Unterkapitel sicher", verteiltsicher: "alle verteilten sicher", kapitel: "Kapitel geschafft" } as const;
+const scopeLabel = (scope: PraiseScope | undefined) => scope === "abschnitt" ? SPECIAL_LABELS.abschnittsicher : scope === "verteilt" ? SPECIAL_LABELS.verteiltsicher : SPECIAL_LABELS.kapitelsicher;
 const isSpecialLabel = (label: string) => Object.values(SPECIAL_LABELS).some((s) => label.endsWith(` (${s})`));
 
 /**
@@ -139,8 +140,18 @@ const praiseStrength = (reasons: readonly PraiseReason[]) => reasons.reduce((n, 
 export interface PraiseDueKid { studentId: string; name: string; reasons: PraiseReason[]; special: boolean; lastPraisedAt: string | null }
 
 /**
+ * „Lange nicht geübt“ (dieselbe Regel wie kennzahlen().followUp in server/lernstand.ts): nie angemeldet, noch nie geübt oder länger
+ * als RULES.pauseSchoolDays Schultage keine Runde. Wer dort steht, steht nicht in „Lob passt“ (UI-Plan P4: niemand in beiden Listen).
+ */
+export function longAway(ctx: Ctx, kid: { id: string; hasLoggedIn?: boolean }): boolean {
+  if (!kid.hasLoggedIn) return true;
+  const last = ctx.data.get(kid.id)?.rounds.at(-1)?.day ?? null;
+  return !last || schoolDaysBetween(last, ctx.today) > RULES.pauseSchoolDays;
+}
+
+/**
  * „Lob fällig“: EINE Regel für Startseite, Kennzahl, Kinderliste und Reihenfolge in „Lob schicken“.
- * Angemeldet, ein Anlass, der in den letzten 14 Tagen noch nicht gelobt wurde, und
+ * Angemeldet, nicht „lange nicht geübt“ (longAway), ein Anlass, der in den letzten 14 Tagen noch nicht gelobt wurde, und
  * - ein besonderer Anlass (immer), oder
  * - keine Karte in den letzten 28 Tagen und unter den stärksten Anlässen der Klasse: höchstens ein Fünftel der Klasse je Woche,
  *   abzüglich der Kinder, die seit Montag schon eine Karte bekamen.
@@ -151,7 +162,7 @@ export function praiseDue(db: Db, ctx: Ctx, now = new Date()): PraiseDueKid[] {
   const quiet = quietSince(now);
   const week = praisedThisWeek(db, ctx.classId!, now).size;
   const slots = Math.max(1, Math.round(PRAISE_WEEK_SHARE * ctx.students.length)) - week;
-  const kids = ctx.students.filter((s) => s.hasLoggedIn).map((s) => ({ studentId: s.id, name: s.name, reasons: praiseGrounds(db, ctx, s.id, done.get(s.id)), lastPraisedAt: last.get(s.id) ?? null }));
+  const kids = ctx.students.filter((s) => s.hasLoggedIn && !longAway(ctx, s)).map((s) => ({ studentId: s.id, name: s.name, reasons: praiseGrounds(db, ctx, s.id, done.get(s.id)), lastPraisedAt: last.get(s.id) ?? null }));
   const special = kids.filter((k) => k.reasons.some(isSpecialReason)).map((k) => ({ ...k, special: true }));
   const normal = kids
     .filter((k) => k.reasons.length > 0 && !k.reasons.some(isSpecialReason) && !(k.lastPraisedAt && k.lastPraisedAt >= quiet))
@@ -195,13 +206,28 @@ export function gritOf(ctx: Ctx, kidId: string, blockId: string): boolean {
   return first.filter((i) => i.ok).length / first.length < PRAISE_GRIT_FIRST_SHARE;
 }
 
-const chapterCache = new WeakMap<Ctx, { key: string; title: string; ids: string[] }[]>();
-/** Kapitel mit mindestens 2 verteilten Übungen (für „Kapitel sicher“) */
+const chapterCache = new WeakMap<Ctx, { key: string; title: string; ids: string[]; scope: PraiseScope }[]>();
+/**
+ * Kapitel mit mindestens 2 verteilten Übungen (für „Kapitel sicher“). scope sagt, was „sicher“ dann wirklich umfasst:
+ * alles Übbare des Kapitels verteilt = kapitel, sonst ein ganz verteiltes Unterkapitel = abschnitt, sonst nur das Verteilte = verteilt.
+ */
 function sureChapterDefs(ctx: Ctx) {
   let list = chapterCache.get(ctx);
   if (!list) {
+    const given = new Set(ctx.distributed);
+    // knobeln und eaOnly gibt es nicht in jeder App; eaOnly wie visibleIn: im gA-Kurs ausgeblendet
+    const niveau = (ctx as { niveau?: string | null }).niveau;
+    const practicable = [...ctx.catalog.values()].filter((b) => { const x = b as { ready?: boolean; knobeln?: boolean; eaOnly?: boolean }; return x.ready !== false && !x.knobeln && !(x.eaOnly && niveau === "gA"); });
     list = classChapters(ctx, null)
-      .map((ch) => ({ key: ch.key, title: ch.title, ids: chapterBlocks(ch).map((b) => b.id).filter((id) => ctx.distributed.includes(id)) }))
+      .map((ch) => {
+        const ids = chapterBlocks(ch).map((b) => b.id).filter((id) => given.has(id));
+        const inChapter = practicable.filter((b) => { const grade = (b as { grade?: number }).grade; return b.chapter === ch.number && (grade === undefined || ch.key === `${grade}-${b.chapter}`); });
+        const sections = ch.sections.filter((s) => s.blocks.some((b) => given.has(b.id)));
+        const only = sections.length === 1 ? sections[0]! : null;
+        const wholeSection = !!only && inChapter.filter((b) => b.section === only.number).every((b) => given.has(b.id));
+        const scope: PraiseScope = inChapter.every((b) => given.has(b.id)) ? "kapitel" : wholeSection ? "abschnitt" : "verteilt";
+        return { key: ch.key, title: scope === "abschnitt" ? only!.title : ch.title, ids, scope };
+      })
       .filter((ch) => ch.ids.length >= 2);
     chapterCache.set(ctx, list);
   }
@@ -209,14 +235,21 @@ function sureChapterDefs(ctx: Ctx) {
 }
 
 /** Kapitel sicher: alle verteilten Übungen eines Kapitels heute sicher, am Anfang des Zeitfensters noch nicht (Lernstand-Regel wie praiseOf) */
-export function chaptersSure(ctx: Ctx, kidId: string): { id: string; title: string }[] {
+export function chaptersSure(ctx: Ctx, kidId: string): { id: string; title: string; scope: PraiseScope }[] {
   const tomorrow = startIso(addDays(ctx.today, 1));
   const since = startIso(praiseSince(ctx));
   const sure = (id: string, until: string) => kidBlockStatus(ctx, kidId, id, null, until) === "sicher";
   return sureChapterDefs(ctx)
     .filter((ch) => ch.ids.every((id) => sure(id, tomorrow)) && !ch.ids.every((id) => sure(id, since)))
-    .map((ch) => ({ id: `${PRAISE_GROUND_IDS.kapitelsicher}:${ch.key}`, title: ch.title }));
+    .map((ch) => ({ id: `${PRAISE_GROUND_IDS.kapitelsicher}:${ch.key}`, title: ch.title, scope: ch.scope }));
 }
+
+/** Titel des Anlasses „Kapitel sicher“: sagt, ob es das ganze Kapitel, ein Unterkapitel oder nur das Verteilte ist */
+const chapterReasonTitle = (chapters: readonly { title: string; scope: PraiseScope }[]) => {
+  const one = chapters.length === 1 ? chapters[0]! : null;
+  if (one) return one.scope === "abschnitt" ? `Unterkapitel „${one.title}“ sicher` : one.scope === "verteilt" ? `Alle verteilten Übungen in „${one.title}“ sicher` : `Kapitel „${one.title}“ sicher`;
+  return chapters.every((c) => c.scope === "kapitel") ? `${chapters.length} Kapitel sicher` : `${chapters.length} Themen sicher`;
+};
 
 const sammel = (kind: "sicher" | "dran", list: readonly { blockId: string; title: string }[]): PraiseReason => ({
   blockId: PRAISE_GROUND_IDS[kind], kind, count: list.length, ids: list.map((p) => p.blockId), titles: list.map((p) => p.title),
@@ -235,8 +268,8 @@ export function praiseGrounds(db: Db, ctx: Ctx, studentId: string, done?: Readon
   const chapters = chaptersSure(ctx, studentId).filter((c) => !done?.has(c.id));
   if (chapters.length) {
     out.push({
-      blockId: PRAISE_GROUND_IDS.kapitelsicher, kind: "kapitelsicher", count: chapters.length, ids: chapters.map((c) => c.id), titles: chapters.map((c) => c.title),
-      title: chapters.length === 1 ? `Kapitel „${chapters[0]!.title}“ sicher` : `${chapters.length} Kapitel sicher`,
+      blockId: PRAISE_GROUND_IDS.kapitelsicher, kind: "kapitelsicher", count: chapters.length, ids: chapters.map((c) => c.id), titles: chapters.map((c) => c.title), scopes: chapters.map((c) => c.scope),
+      title: chapterReasonTitle(chapters),
     });
   }
   const grit = fresh.filter((p) => gritOf(ctx, studentId, p.blockId));

@@ -6,7 +6,8 @@ import { CHILD_COUNTS, type BlockProgress, type LevelBy, type SheetCountBy, type
 import { api } from "@app/src/api";
 import { href } from "@app/src/ui/router";
 
-export const DEFAULT_START_COUNT = 6;
+/** Vorauswahl der Anzahl bei „Kind wählt“: 6, wenn die App 6 anbietet, sonst die mittlere Auswahl (Merici: 3 · 5 · 10 → 5) */
+export const DEFAULT_START_COUNT: number = (CHILD_COUNTS as readonly number[]).includes(6) ? 6 : CHILD_COUNTS[Math.floor(CHILD_COUNTS.length / 2)];
 
 /**
  * Stufe, mit der eine Hausaufgabe bzw. ein Planeintrag startet: immer die vorgegebene der Lehrkraft (auch wenn eine
@@ -27,9 +28,10 @@ export function recommendedLevel(blockId: string, progress: BlockProgress | null
   return levels.find((level) => level > top) ?? levels[levels.length - 1] ?? 1;
 }
 
-/** Anzahl einer Runde: vorgegeben, „mindestens“ (Rest, wenigstens 3) oder vom Kind gewählt (Standard 6) */
+/** Anzahl einer Runde: vorgegeben, „mindestens“ (Rest, wenigstens 3) oder vom Kind gewählt (Standard DEFAULT_START_COUNT) */
 export function startCount(countBy: SheetCountBy | undefined, count: number, solved = 0, chosen?: number): number {
-  if (countBy === "child") return chosen && (CHILD_COUNTS as readonly number[]).includes(chosen) ? chosen : DEFAULT_START_COUNT;
+  // Alte Einträge und Adressen mit Anzahl 6 (früher 3 · 6 · 10) bleiben gültig und laufen mit 6; die Auswahl bietet nur CHILD_COUNTS an
+  if (countBy === "child") return chosen && Number.isInteger(chosen) && chosen >= 1 && chosen <= 30 ? chosen : DEFAULT_START_COUNT;
   if (countBy === "min") return Math.max(3, count - solved);
   return count;
 }

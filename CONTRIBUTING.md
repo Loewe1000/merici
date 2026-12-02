@@ -24,13 +24,13 @@ Bitte keine Namen von Kindern und keine Zugangsdaten in Issues schreiben.
   nur was im Abschnitt vorkommt, nichts aus späteren Kapiteln vorwegnehmen.
 - **Aufgaben-Fingerabdruck (`taskKey`):** Jede Aufgabe hat einen Schlüssel, aus dem der Lernstand erkennt, welche Aufgabe gemeint ist.
   Änderungen an der **Darstellung** dürfen ihn nie ändern. Eine bewusste **Inhaltsänderung** darf ihn ändern; dann muss der
-  Schnappschuss aktualisiert werden (Mathe: `npx tsx scripts/dump-tasks.ts --keys-digest` in `apps/merici`).
+  Schnappschuss aktualisiert werden (Mathe: `npx tsx scripts/dump-tasks.ts --keys-digest` in `apps/merici-mathe`).
 - Gemeinsames gehört in ein Paket (`packages/kern`, `packages/luecken`, `packages/kurse`), nicht als Kopie in eine App.
   Fachliches meldet die App über ihre Weichen `*.app.ts` an, siehe [packages/kern/README.md](packages/kern/README.md).
 
 ## Prüfungen vor einem Pull Request
 
-Im Ordner der betroffenen App (`apps/merici`, `apps/angelektron` oder `apps/nutrotto`):
+Im Ordner der betroffenen App (`apps/merici-mathe`, `apps/merici-physik` oder `apps/merici-informatik`):
 
 ```sh
 npx tsc --noEmit -p .          # Typen der Oberfläche
@@ -42,7 +42,7 @@ npx tsx src/content/selftest.ts --changed    # Selbsttest der geänderten Aufgab
 - `--changed` prüft nur Aufgaben, deren Code sich gegenüber `origin/main` geändert hat (auch über Importe). Mit Block-IDs statt
   `--changed` lassen sich einzelne Blöcke prüfen. Der volle Selbsttest (`npm run test:content`) dauert lange.
 - Änderungen im Kern gelten für alle Apps: zusätzlich `npm run check:kern` und die Typprüfung jeder App.
-- `npm run check:<app>` führt alle Prüfungen einer App aus (Nutrotto: `npm run test:content` und `npm run audit:content` statt
+- `npm run check:<app>` führt alle Prüfungen einer App aus (Informatik: `npm run test:content` und `npm run audit:content` statt
   `--changed`).
 - Aufgaben mit `npx tsx scripts/dump-tasks.ts <block-id>` als Text ausgeben und lesen, so wie eine Lehrkraft es tun würde.
 

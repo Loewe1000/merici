@@ -14,15 +14,15 @@ import { type ClassInfo, type ItemOverview, type OverviewCell, type OverviewColu
 import { api, errorMessage } from "@app/src/api";
 import { Dialog, ErrorBox, formatClassName, Loading, aufgaben, planGoneNote, todayIso } from "./common";
 import { shortNames } from "../shared/names";
-import { href } from "@app/src/ui/router";
+import { href, type StudentFrom } from "@app/src/ui/router";
 import { StudentRuns } from "@app/src/ui/RunLog";
-import { StageDots, StatusKey, StatusMark } from "@app/src/ui/lernstand/Status";
-import { BlockStandDialog, GridScroll } from "@app/src/ui/lernstand/LernstandTab";
+import { StageDots, StatusKey, StatusMark } from "./lernstand/Status";
+import { BlockStandDialog, GridScroll } from "./lernstand/LernstandTab";
 import { useEntryState } from "./returnTo";
 import { accessError } from "./ClassAccess";
 import { HomeworkTag, MenuItem, Pop } from "./layout";
 import { useRangePreset, wdm } from "./lernstand/parts";
-import "@app/src/ui/lernstand/lernstand.css";
+import "./lernstand/lernstand.css";
 import "./task.css";
 import { countLine, countPlainText } from "./editor/count";
 import { assignService } from "./assign/service";
@@ -39,7 +39,7 @@ function StandMark({ stand }: { stand: StandOf | undefined }) {
   return <span className="ov-stand"><StatusMark status={stand.status} />{stand.status !== "offen" && stand.levels.length > 0 && <StageDots levels={stand.levels} sure={stand.sure} compact />}</span>;
 }
 
-/** Anzahl in Klartext: „Kind wählt 3, 6 oder 10“, „6 Aufgaben“, „mindestens 8 Aufgaben“, „gemischt: …“, „Serie: 8 Aufgaben“ */
+/** Anzahl in Klartext: „Kind wählt 3, 5 oder 10“, „6 Aufgaben“, „mindestens 8 Aufgaben“, „gemischt: …“, „Serie: 8 Aufgaben“ */
 function columnMeta(column: OverviewColumn): string {
   if (column.kind === "series") return `Serie: ${aufgaben(column.count ?? 0)}`;
   if (column.kind === "task") return column.level ? LEVEL_LABELS[column.level] : "";
@@ -98,8 +98,6 @@ export function ItemOverviewPage({ classId, kind, id, classes }: { classId: stri
   const listName = plan ? "Trainingsplan" : "Aufgabenserie";
   const info = classes?.find((item) => item.id === classId) ?? data?.classInfo ?? null;
   const className = info ? formatClassName(info.name) : "Klasse";
-  const crumbs = [{ label: "Klassen", href: href.teacherClasses() }, { label: className, href: href.teacherClass(classId) }, { label: "Aufgaben", href: href.teacherClass(classId, "aufgaben") }];
-  void crumbs;
   if (error) return <div className="ls-embedded task-page"><TaskHead classId={classId} kicker={listName} title="…" /><ErrorBox message={error} onRetry={load} /></div>;
   if (!data) return <div className="ls-embedded task-page"><TaskHead classId={classId} kicker={listName} title="…" /><Loading /></div>;
 
@@ -115,7 +113,8 @@ export function ItemOverviewPage({ classId, kind, id, classes }: { classId: stri
   const startedList = students.filter((student) => cells[student.id] && Object.keys(cells[student.id]).length > 0);
   const never = students.filter((student) => !student.hasLoggedIn);
   const canEdit = assignable.some((item) => item.id === classId);
-  const editHref = plan ? href.teacherSheet(data.id) : href.teacherWorksheet(data.id);
+  // „Bearbeiten“: Editor mit Rückweg in diese Seite der Klasse
+  const editHref = plan ? href.teacherSheet(data.id, href.teacherPlanOverview(classId, data.id)) : href.teacherWorksheet(data.id, href.teacherSeriesOverview(classId, data.id));
   const goneColumns = plan ? 0 : columns.filter((column) => column.withdrawn).length;
   const count = plan ? `${columns.length} ${columns.length === 1 ? "Eintrag" : "Einträge"}${columns.length === 0 ? " (Übungen zurückgezogen)" : ""}` : `${columns.length} ${columns.length === 1 ? "Aufgabe" : "Aufgaben"}${goneColumns ? ` (${goneColumns} zurückgezogen)` : ""}`;
   /** noch nicht fertig (Plan: nicht alles geschafft; Serie: noch nicht bearbeitet) */
@@ -124,7 +123,7 @@ export function ItemOverviewPage({ classId, kind, id, classes }: { classId: stri
   async function revoke() {
     try {
       await assignService.revokeItem(classId, plan ? { sheetId: data!.id } : { worksheetId: data!.id });
-      setNotice(`„${data!.title}“ ist für ${className} nicht mehr zum Üben freigegeben.`);
+      setNotice(`„${data!.title}“ wird ${className} nicht mehr freiwillig angeboten.`);
       load();
     } catch (err) { setError(errorMessage(err)); }
   }
@@ -137,7 +136,7 @@ export function ItemOverviewPage({ classId, kind, id, classes }: { classId: stri
     <div className="ls-embedded task-page ov-page">
       <TaskHead
         classId={classId}
-        kicker={<>{listName}{data.released && <span className="task-kicker-sub">· freigegeben zum Üben</span>}{data.homework && <HomeworkTag due={data.homework.due} open={data.homework.open} />}</>}
+        kicker={<>{listName}{data.released && <span className="task-kicker-sub">· freiwillig</span>}{data.homework && <HomeworkTag due={data.homework.due} open={data.homework.open} />}</>}
         title={data.title}
         meta={<span>{count}</span>}
         actions={(
@@ -147,7 +146,7 @@ export function ItemOverviewPage({ classId, kind, id, classes }: { classId: stri
                 {(close) => (
                   <>
                     <MenuItem icon={<Send size={18} />} label="Verteilen …" onClick={() => { close(); openDistribute(); }} />
-                    {data.released && <MenuItem icon={<Undo2 size={18} />} label="Freigabe zurücknehmen" onClick={() => { close(); void revoke(); }} />}
+                    {data.released && <MenuItem icon={<Undo2 size={18} />} label="Nicht mehr anbieten" onClick={() => { close(); void revoke(); }} />}
                   </>
                 )}
               </Pop>
@@ -334,7 +333,7 @@ function PlanGrid({ classId, data, students, without, onCell }: {
           <tbody>
             {students.map((student) => (
               <tr key={student.id} className={student.hasLoggedIn ? "" : "never"}>
-                <NameCell classId={classId} student={student} short={short.get(student.id)} />
+                <NameCell classId={classId} from={{ kind: "plan", id: data.id }} student={student} short={short.get(student.id)} />
                 {sumCell(student)}
                 {cols.map((c) => {
                   if (c.kind === "entry") return entryCell(student, c.column, c.first);
@@ -355,7 +354,7 @@ function PlanGrid({ classId, data, students, without, onCell }: {
             ))}
             {without.map((student) => (
               <tr key={student.id} className="never ov-without">
-                <NameCell classId={classId} student={student} short={short.get(student.id)} without />
+                <NameCell classId={classId} from={{ kind: "plan", id: data.id }} student={student} short={short.get(student.id)} without />
                 <td className="ls-g-cell ov-g-sum"><span className="muted">·</span></td>
                 {cols.map((c) => <td key={c.kind === "sec" ? "sec-" + c.group.start : c.column.key} className={"ls-g-cell" + (c.kind === "sec" || c.first ? " first" : "")}><span className="muted" aria-hidden="true">·</span></td>)}
               </tr>
@@ -363,8 +362,8 @@ function PlanGrid({ classId, data, students, without, onCell }: {
           </tbody>
           <tfoot className="ls-g-foot">
             <tr>
-              <th scope="row" className="ls-g-name" title="Schüler:innen, die den Eintrag erledigt haben">Erledigt</th>
-              <td className="ls-g-sum ov-g-sum" title={`${allDone} von ${students.length} haben alles erledigt`}>{allDone}/{students.length}</td>
+              <th scope="row" className="ls-g-name">Erledigt</th>
+              <td className="ls-g-sum ov-g-sum">{allDone}/{students.length}</td>
               {cols.map((c) => {
                 const list = c.kind === "sec" ? c.group.columns : [c.column];
                 const n = c.kind === "sec"
@@ -408,11 +407,11 @@ function OutcomeSign({ outcome }: { outcome: OverviewCell["outcome"] | "none" })
 }
 
 /** Namensspalte im Raster: Link zur Kindseite, darunter klein „noch nie angemeldet“ bzw. „ohne diese Hausaufgabe“ */
-function NameCell({ classId, student, short, without = false }: { classId: string; student: StudentInfo; /** Kurzname der Klasse („Lea K.“); voller Name im title */ short?: string; without?: boolean }) {
+function NameCell({ classId, student, short, from, without = false }: { classId: string; student: StudentInfo; /** Rückweg der Schülerseite („‹ Trainingsplan“) */ from: StudentFrom; /** Kurzname der Klasse („Lea K.“); voller Name im title */ short?: string; without?: boolean }) {
   if (without) return <th scope="row" className="ls-g-name" title={student.name}>{short ?? student.name}<small>ohne diese Hausaufgabe</small></th>;
   return (
     <th scope="row" className="ls-g-name">
-      <a href={href.teacherStudent(classId, student.id)} title={student.name}>{short ?? student.name}</a>
+      <a href={href.teacherStudent(classId, student.id, "kapitel", "alle", { from })} title={student.name}>{short ?? student.name}</a>
       {!student.hasLoggedIn && <small>noch nie angemeldet</small>}
     </th>
   );
@@ -492,7 +491,7 @@ function SeriesGrid({ classId, data, students, without, onCell }: {
           <tbody>
             {students.map((student) => (
               <tr key={student.id} className={student.hasLoggedIn ? "" : "never"}>
-                <NameCell classId={classId} student={student} short={short.get(student.id)} />
+                <NameCell classId={classId} from={{ kind: "serie", id: data.id }} student={student} short={short.get(student.id)} />
                 {sumCell(student)}
                 {columns.map((column, index) => {
                   const cell = cellOf(student.id, column.key);
@@ -509,7 +508,7 @@ function SeriesGrid({ classId, data, students, without, onCell }: {
             ))}
             {without.map((student) => (
               <tr key={student.id} className="never ov-without">
-                <NameCell classId={classId} student={student} short={short.get(student.id)} without />
+                <NameCell classId={classId} from={{ kind: "serie", id: data.id }} student={student} short={short.get(student.id)} without />
                 <td className="ls-g-cell ov-g-sum"><span className="muted">·</span></td>
                 {columns.map((column, index) => <td key={column.key} className={"ls-g-cell" + (firstOf(index) ? " first" : "")}><span className="muted" aria-hidden="true">·</span></td>)}
               </tr>
@@ -517,8 +516,8 @@ function SeriesGrid({ classId, data, students, without, onCell }: {
           </tbody>
           <tfoot className="ls-g-foot">
             <tr>
-              <th scope="row" className="ls-g-name" title="Schüler:innen, die die Aufgabe in der letzten Runde im 1. oder 2. Versuch gelöst haben">Gelöst</th>
-              <td className="ls-g-sum ov-g-sum" title={`${worked} von ${students.length} haben die Serie bearbeitet`}>{worked}/{students.length}</td>
+              <th scope="row" className="ls-g-name">Gelöst</th>
+              <td className="ls-g-sum ov-g-sum">{worked}/{students.length}</td>
               {columns.map((column, index) => {
                 const n = students.filter((student) => cellOf(student.id, column.key)?.done).length;
                 const failed = students.filter((student) => { const cell = cellOf(student.id, column.key); return cell && !cell.done; }).length;

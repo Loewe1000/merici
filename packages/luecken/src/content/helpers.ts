@@ -59,6 +59,8 @@ export interface RightTriangleSpec {
   altitude?: { h?: string; p?: string; q?: string };
   /** Quadrate über den Seiten (Satz des Pythagoras), mit Beschriftung */
   squares?: { a?: string; b?: string; c?: string };
+  /** Welches Quadrat koralle gefärbt wird (Standard: das Quadrat über c) */
+  seek?: "a" | "b" | "c";
   /** Farbe einer hervorgehobenen Seite */
   highlight?: { side: "a" | "b" | "c"; color?: DrawColor };
 }
@@ -110,7 +112,7 @@ export function rightTriangle(spec: RightTriangleSpec): Extract<Content, { t: "f
   if (squares) {
     for (const key of ["a", "b", "c"] as const) {
       const pts = squares[key].map(map);
-      items.push({ k: "polygon", points: pts, fill: key === "c" ? "coral" : true, label: spec.squares?.[key] });
+      items.push({ k: "polygon", points: pts, fill: key === (spec.seek ?? "c") ? "coral" : true, label: spec.squares?.[key] });
     }
   }
   items.push({ k: "polygon", points: [a, b, c], sideLabels: [sides.c ?? null, sides.a ?? null, sides.b ?? null] });

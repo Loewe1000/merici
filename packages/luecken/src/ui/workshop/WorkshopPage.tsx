@@ -105,7 +105,7 @@ function WorkshopList({ user }: { user: User }) {
   const reportBlocks = (items ?? []).filter((item) => item.newReports).length;
 
   return (
-    <main className="page teacher-page ws-page">
+    <main className="page teacher-page ws-page page--wide">
       <PageHead
         title="Werkstatt"
         meta="Eigene Übungen bauen, prüfen und für alle freigeben, ohne Programmieren."

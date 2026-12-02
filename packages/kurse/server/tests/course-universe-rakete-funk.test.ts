@@ -113,7 +113,7 @@ test("das Funk-Kapitel hat dreizehn, das Krypto-Kapitel zehn Aufgaben in der Rei
   // Flug- und Funkaufgaben bleiben getrennt, der Katalog enthält alle vier Kapitel.
   assert.equal(raketeFlugTasks.length, 10);
   assert.equal(raketeAusweichenTasks.length, 10);
-  assert.equal(raketeTasks.length, 43);
+  assert.equal(raketeTasks.length, 57); // 43 + 14 aus „Sparsam und sicher funken“
   assert.equal(new Set(tasks.map((task) => task.id)).size, tasks.length);
 });
 

@@ -1,4 +1,10 @@
-// Anmeldung über IServ (OpenID Connect, Authorization Code Flow + PKCE + state/nonce, vertraulicher Client).
+// Anmeldung per OpenID Connect (Authorization Code Flow + PKCE + state/nonce, vertraulicher Client), für jeden Anbieter:
+//   /auth/iserv/…     Anbieter aus der .env (unverändert: gleiche Redirect-URI, gleiche users.sub), ohne .env ein in die
+//                     Datenbank übernommener IServ-Anbieter; gibt es keinen von beiden, führt /auth/iserv/login zum ersten
+//                     eingeschalteten Anbieter (die Anmeldeseite kennt nur diese eine Adresse als Standard)
+//   /auth/sso/:id/…   Anbieter aus der Datenbank (Verwaltung → „Anmeldung“, kern/server/sso-providers.ts)
+// Je Anbieter: GET login, GET callback, GET test (Testanmeldung nur für Admins: legt niemanden an, zeigt die Claims in der
+// Verwaltung, hält sie nur kurz im Speicher).
 //
 // IServ-Endpunkte (doku.iserv.de/manage/system/sso/):
 //   Authorization  /iserv/auth/auth
@@ -11,36 +17,47 @@ import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import * as client from "openid-client";
 import type { Config } from "@app/server/config.ts";
-import { get, run, newId, nowIso, type Db } from "@app/server/db.ts";
+import { get, run, newId, nowIso, type Db, type UserRow } from "@app/server/db.ts";
 import { provisionUser, type ProvisioningOptions } from "@app/server/provisioning.ts";
-import { createSession, type SessionOptions } from "@app/server/sessions.ts";
+import { createSession, isAdmin, loadSession, type SessionOptions } from "@app/server/sessions.ts";
 import { serverProfil } from "./profil.ts";
+import { rememberAddress } from "./mail/prefs.ts";
+import { ensureSsoSchema } from "./sso-schema.ts";
+import { audit, authState, iservRouteProvider, ssoRouteProvider, type RuntimeProvider } from "./sso-providers.ts";
+import { prepareClaims, provisioningFor, rememberIdentity, testResultFor } from "./sso-provision.ts";
+import type { SsoTestResult } from "../src/shared/sso-types.ts";
 
 const FLOW_COOKIE = serverProfil.cookies.oidc;
 const FLOW_MAX_AGE_S = 10 * 60;
-
-type SsoConfig = Config["sso"];
+/** Rücksprung nach einer Testanmeldung: Verwaltung → „Anmeldung“ */
+export const TEST_RETURN = "/#/lehrkraft/verwaltung/anmeldung";
 
 function isInsecure(url: string): boolean {
   return url.startsWith("http://");
 }
 
-let configPromise: Promise<client.Configuration> | null = null;
+// --- Discovery-Zwischenspeicher: je Anbieter und Stand (updated_at); beim Speichern geleert (clearDiscovery) ---
 
-async function loadConfiguration(sso: SsoConfig, isProduction: boolean): Promise<client.Configuration> {
-  const issuer = new URL(sso.issuer!);
+const discoveryCache = new Map<string, Promise<client.Configuration>>();
+
+async function loadConfiguration(provider: RuntimeProvider, isProduction: boolean): Promise<client.Configuration> {
+  const issuer = new URL(provider.issuer);
   const insecure = isInsecure(issuer.href);
-  if (insecure && isProduction) throw new Error("OIDC_ISSUER/ISERV_URL muss in Produktion https:// verwenden.");
-  const auth = client.ClientSecretPost(sso.clientSecret!);
+  if (insecure && isProduction) {
+    throw new Error(provider.source === "env" ? "OIDC_ISSUER/ISERV_URL muss in Produktion https:// verwenden." : "Der Issuer muss in Produktion https:// verwenden.");
+  }
+  if (!provider.clientSecret) throw new Error("Client-Geheimnis fehlt oder lässt sich nicht entschlüsseln.");
+  const auth = client.ClientSecretPost(provider.clientSecret);
   try {
-    return await client.discovery(issuer, sso.clientId!, undefined, auth, {
+    return await client.discovery(issuer, provider.clientId, undefined, auth, {
       execute: insecure ? [client.allowInsecureRequests] : [],
       timeout: 10,
     });
   } catch (error) {
+    if (provider.kind !== "iserv") throw error;
     // Fallback: bekannte IServ-Pfade, falls das Discovery-Dokument nicht erreichbar/abweichend ist.
     console.warn(`[sso] Discovery unter ${issuer.origin}/.well-known/openid-configuration fehlgeschlagen (${(error as Error).message}). Verwende die bekannten IServ-Endpunkte.`);
-    const base = sso.iservUrl ? new URL(sso.iservUrl).origin : issuer.origin;
+    const base = provider.iservUrl ? new URL(provider.iservUrl).origin : issuer.origin;
     const configuration = new client.Configuration(
       {
         issuer: issuer.href.replace(/\/$/, ""),
@@ -49,7 +66,7 @@ async function loadConfiguration(sso: SsoConfig, isProduction: boolean): Promise
         userinfo_endpoint: `${base}/iserv/auth/userinfo`,
         jwks_uri: `${base}/iserv/auth/public/jwk`,
       },
-      sso.clientId!,
+      provider.clientId,
       undefined,
       auth,
     );
@@ -58,15 +75,52 @@ async function loadConfiguration(sso: SsoConfig, isProduction: boolean): Promise
   }
 }
 
-function getConfiguration(sso: SsoConfig, isProduction: boolean): Promise<client.Configuration> {
-  if (!configPromise) {
-    configPromise = loadConfiguration(sso, isProduction).catch((error) => {
-      configPromise = null; // beim nächsten Versuch erneut laden
+function getConfiguration(provider: RuntimeProvider, isProduction: boolean): Promise<client.Configuration> {
+  let entry = discoveryCache.get(provider.cacheKey);
+  if (!entry) {
+    entry = loadConfiguration(provider, isProduction).catch((error) => {
+      discoveryCache.delete(provider.cacheKey); // beim nächsten Versuch erneut laden
       throw error;
     });
+    discoveryCache.set(provider.cacheKey, entry);
   }
-  return configPromise;
+  return entry;
 }
+
+/** Zwischengespeicherte Discovery eines Anbieters (alle Stände) verwerfen; ohne ID: alle */
+export function clearDiscovery(providerId?: string) {
+  for (const key of [...discoveryCache.keys()]) if (providerId === undefined || key.startsWith(`${providerId}|`)) discoveryCache.delete(key);
+}
+
+/** Für Tests: Schlüssel im Zwischenspeicher */
+export const discoveryCacheKeys = () => [...discoveryCache.keys()];
+
+/** Für Tests: zwischengespeicherte Discovery verwerfen. */
+export function resetOidcCache() {
+  clearDiscovery();
+}
+
+// --- Ergebnisse der Testanmeldung: nur im Speicher, je Admin das letzte, 10 Minuten ---
+
+const testResults = new Map<string, { result: SsoTestResult; expires: number }>();
+
+export function readTestResult(actorId: string): SsoTestResult | null {
+  const entry = testResults.get(actorId);
+  if (!entry) return null;
+  if (entry.expires < Date.now()) { testResults.delete(actorId); return null; }
+  return entry.result;
+}
+
+export function clearTestResult(actorId: string) {
+  testResults.delete(actorId);
+}
+
+function storeTestResult(actorId: string, result: SsoTestResult) {
+  for (const [key, entry] of testResults) if (entry.expires < Date.now()) testResults.delete(key);
+  testResults.set(actorId, { result, expires: Date.now() + FLOW_MAX_AGE_S * 1000 });
+}
+
+// --- Ablauf ---
 
 interface FlowRow {
   id: string;
@@ -74,6 +128,9 @@ interface FlowRow {
   nonce: string;
   code_verifier: string | null;
   created_at: string;
+  provider_id: string | null;
+  purpose: string | null;
+  actor_id: string | null;
 }
 
 export interface OidcDeps {
@@ -81,111 +138,205 @@ export interface OidcDeps {
   config: Config;
   provisioning: ProvisioningOptions;
   session: SessionOptions;
+  /** Server-Geheimnis (entschlüsselt die Client-Geheimnisse der Anbieter aus der Datenbank) */
+  secret?: string;
+  /** angemeldete Admin-Person dieser Anfrage oder null (für die Testanmeldung); Standard: Sitzung + isAdmin */
+  currentAdmin?: (c: Context) => UserRow | null;
+}
+
+function adminOf(c: Context, deps: OidcDeps): UserRow | null {
+  if (deps.currentAdmin) return deps.currentAdmin(c);
+  const user = loadSession(deps.db, c, deps.session);
+  return user && user.role === "teacher" && isAdmin(user, deps.config) ? user : null;
 }
 
 function fail(c: Context, reason: string) {
   return c.redirect(`/?anmeldung=${encodeURIComponent(reason)}`, 302);
 }
 
+const canLogin = (provider: RuntimeProvider) => provider.enabled && !!provider.clientSecret;
+
+async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, purpose: "login" | "test", actorId: string | null) {
+  let configuration: client.Configuration;
+  try {
+    configuration = await getConfiguration(provider, deps.config.isProduction);
+  } catch (error) {
+    console.error(`[sso] Anbieter ${provider.id} nicht erreichbar: ${(error as Error).message}`);
+    if (purpose === "test" && actorId) return testFailed(c, deps, provider, actorId, `Anbieter nicht erreichbar: ${(error as Error).message}`);
+    return fail(c, "iserv-nicht-erreichbar");
+  }
+
+  const state = client.randomState();
+  const nonce = client.randomNonce();
+  const codeVerifier = provider.pkce ? client.randomPKCECodeVerifier() : null;
+  const flowId = newId();
+  run(
+    deps.db,
+    "INSERT INTO oidc_flows (id, state, nonce, code_verifier, created_at, provider_id, purpose, actor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    flowId, state, nonce, codeVerifier, nowIso(), provider.id, purpose, actorId,
+  );
+
+  const params: Record<string, string> = {
+    redirect_uri: provider.redirectUri,
+    scope: provider.scopes,
+    state,
+    nonce,
+  };
+  if (codeVerifier) {
+    params.code_challenge = await client.calculatePKCECodeChallenge(codeVerifier);
+    params.code_challenge_method = "S256";
+  }
+  // Testanmeldung: Konto frei wählen lassen, wo der Anbieter das kann
+  if (purpose === "test" && provider.kind === "oidc") params.prompt = "select_account";
+  setCookie(c, FLOW_COOKIE, flowId, {
+    httpOnly: true,
+    sameSite: "Lax",
+    secure: deps.session.secure,
+    path: provider.basePath,
+    maxAge: FLOW_MAX_AGE_S,
+  });
+  return c.redirect(client.buildAuthorizationUrl(configuration, params).href, 302);
+}
+
+function testFailed(c: Context, deps: OidcDeps, provider: RuntimeProvider, actorId: string, error: string) {
+  storeTestResult(actorId, {
+    providerId: provider.id, providerLabel: provider.label, at: nowIso(), error,
+    claims: {}, groups: null, roles: null, preview: { role: "student", classes: [], admin: false, name: "", warnings: [] },
+  });
+  audit(deps.db, actorId, "provider.test-failed", provider.id);
+  return c.redirect(TEST_RETURN, 302);
+}
+
+async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider) {
+  const { db, config, session } = deps;
+  const flowId = getCookie(c, FLOW_COOKIE);
+  deleteCookie(c, FLOW_COOKIE, { path: provider.basePath, secure: session.secure });
+  const flow = flowId ? get<FlowRow>(db, "SELECT * FROM oidc_flows WHERE id = ?", flowId) : undefined;
+  if (flow) run(db, "DELETE FROM oidc_flows WHERE id = ?", flow.id);
+  const isTest = flow?.purpose === "test";
+  // Testanmeldung: nur die Admin-Person, die sie gestartet hat
+  const admin = isTest ? adminOf(c, deps) : null;
+  if (isTest && (!admin || admin.id !== flow!.actor_id)) return fail(c, "abgelaufen");
+
+  const query = new URL(c.req.url).search;
+  const errorParam = c.req.query("error");
+  if (errorParam) {
+    console.warn(`[sso] Anbieter ${provider.id} meldet: ${errorParam}`);
+    if (isTest) return testFailed(c, deps, provider, admin!.id, `Der Anbieter meldet „${errorParam}“.`);
+    return fail(c, errorParam === "access_denied" ? "abgebrochen" : "fehler");
+  }
+  // Flows von vor dem Umbau (ohne provider_id) gehören zum .env-Anbieter
+  const flowProvider = flow?.provider_id ?? (provider.source === "env" ? provider.id : null);
+  if (!flow || flowProvider !== provider.id || Date.parse(flow.created_at) < Date.now() - FLOW_MAX_AGE_S * 1000) {
+    return fail(c, "abgelaufen");
+  }
+  if (!isTest && !canLogin(provider)) return fail(c, "sso-aus");
+
+  try {
+    const configuration = await getConfiguration(provider, config.isProduction);
+    // Die redirect_uri für den Token-Request wird aus dieser URL abgeleitet – deshalb PUBLIC_URL verwenden,
+    // nicht die (evtl. per Reverse-Proxy umgeschriebene) interne Adresse.
+    const currentUrl = new URL(provider.redirectUri + query);
+    const tokens = await client.authorizationCodeGrant(configuration, currentUrl, {
+      expectedState: flow.state,
+      expectedNonce: flow.nonce,
+      pkceCodeVerifier: flow.code_verifier ?? undefined,
+      idTokenExpected: true,
+    });
+    const idClaims = tokens.claims();
+    if (!idClaims) throw new Error("Kein ID-Token erhalten");
+
+    let userinfo: Record<string, unknown> = {};
+    try {
+      userinfo = await client.fetchUserInfo(configuration, tokens.access_token, idClaims.sub);
+    } catch (error) {
+      console.warn(`[sso] UserInfo-Abruf fehlgeschlagen, verwende nur ID-Token-Claims: ${(error as Error).message}`);
+    }
+    const claims: Record<string, unknown> = { ...idClaims, ...userinfo };
+
+    if (isTest) {
+      const { nonce: _n, at_hash: _a, c_hash: _c, ...shown } = claims;
+      storeTestResult(admin!.id, { providerId: provider.id, providerLabel: provider.label, at: nowIso(), ...testResultFor(provider, shown, deps.provisioning, config.adminAccounts) });
+      audit(db, admin!.id, "provider.test", provider.id);
+      console.log(`[sso] Testanmeldung über ${provider.id} (nichts angelegt)`);
+      return c.redirect(TEST_RETURN, 302);
+    }
+
+    const prepared = prepareClaims(provider, claims);
+    const result = provisionUser(db, prepared, provisioningFor(provider, deps.provisioning));
+    for (const warning of result.warnings) console.warn(`[sso] ${warning}`);
+    rememberIdentity(db, provider, String(idClaims.sub), result.user.id, prepared);
+    // Adresse für E-Mail-Benachrichtigungen (Claim „email“): Lehrkräfte immer, Kinder nur mit eingeschalteter Benachrichtigung
+    try { rememberAddress(db, result.user, claims.email); }
+    catch (error) { console.warn(`[mail] Adresse nicht gespeichert: ${(error as Error).message}`); }
+    console.log(
+      `[sso] Anmeldung${provider.source === "env" ? "" : ` (${provider.id.slice(0, 8)})`}: ${result.user.role === "teacher" ? "Lehrkraft" : "Schüler:in"} ${result.user.id.slice(0, 8)}…, ` +
+        `${result.classIds.length} Klasse(n)${result.linkedImport ? ", mit CSV-Import verknüpft" : ""}`,
+    );
+    createSession(db, c, result.user.id, session);
+    return c.redirect("/", 302);
+  } catch (error) {
+    const e = error as Error & { code?: string; error?: string; error_description?: string };
+    console.error(`[sso] Anmeldung fehlgeschlagen: ${e.code ?? ""} ${e.error ?? ""} ${e.error_description ?? ""} ${e.message}`.replace(/\s+/g, " ").trim());
+    if (isTest) return testFailed(c, deps, provider, admin!.id, `Anmeldung fehlgeschlagen: ${e.error_description ?? e.error ?? e.message}`);
+    return fail(c, "fehler");
+  }
+}
+
+function startTest(c: Context, deps: OidcDeps, provider: RuntimeProvider | null) {
+  const admin = adminOf(c, deps);
+  if (!admin) return c.json({ error: "Die Testanmeldung dürfen nur Admins starten." }, 403);
+  if (!provider) return c.json({ error: "Diesen Anbieter gibt es nicht." }, 404);
+  if (!provider.clientSecret) return testFailed(c, deps, provider, admin.id, "Das Client-Geheimnis fehlt oder lässt sich nicht entschlüsseln. Bitte neu eintragen.");
+  return startFlow(c, deps, provider, "test", admin.id);
+}
+
+/** /auth/iserv: .env-Anbieter (unverändert), sonst übernommener IServ-Anbieter, sonst Weiterleitung zum ersten Anbieter */
 export function oidcRoutes(deps: OidcDeps) {
-  const { db, config, provisioning, session } = deps;
-  const sso = config.sso;
+  const { db, config } = deps;
+  ensureSsoSchema(db);
   const app = new Hono();
+  const provider = () => iservRouteProvider(db, config, deps.secret ?? "");
 
   app.get("/login", async (c) => {
-    if (!sso.enabled) return c.json({ error: "Die Anmeldung über IServ ist auf diesem Server nicht eingerichtet." }, 404);
-    let configuration: client.Configuration;
-    try {
-      configuration = await getConfiguration(sso, config.isProduction);
-    } catch (error) {
-      console.error(`[sso] IServ nicht erreichbar: ${(error as Error).message}`);
-      return fail(c, "iserv-nicht-erreichbar");
-    }
-
-    const state = client.randomState();
-    const nonce = client.randomNonce();
-    const codeVerifier = sso.pkce ? client.randomPKCECodeVerifier() : null;
-    const flowId = newId();
-    run(db, "INSERT INTO oidc_flows (id, state, nonce, code_verifier, created_at) VALUES (?, ?, ?, ?, ?)", flowId, state, nonce, codeVerifier, nowIso());
-
-    const params: Record<string, string> = {
-      redirect_uri: sso.redirectUri,
-      scope: sso.scopes,
-      state,
-      nonce,
-    };
-    if (codeVerifier) {
-      params.code_challenge = await client.calculatePKCECodeChallenge(codeVerifier);
-      params.code_challenge_method = "S256";
-    }
-    setCookie(c, FLOW_COOKIE, flowId, {
-      httpOnly: true,
-      sameSite: "Lax",
-      secure: session.secure,
-      path: "/auth/iserv",
-      maxAge: FLOW_MAX_AGE_S,
-    });
-    return c.redirect(client.buildAuthorizationUrl(configuration, params).href, 302);
+    const p = provider();
+    if (p && canLogin(p)) return startFlow(c, deps, p, "login", null);
+    const first = authState(db, config).buttons[0];
+    if (first && first.href !== "/auth/iserv/login") return c.redirect(first.href, 302);
+    return c.json({ error: "Die Anmeldung über IServ ist auf diesem Server nicht eingerichtet." }, 404);
   });
 
+  app.get("/test", (c) => startTest(c, deps, provider()));
+
   app.get("/callback", async (c) => {
-    if (!sso.enabled) return fail(c, "sso-aus");
-    const flowId = getCookie(c, FLOW_COOKIE);
-    deleteCookie(c, FLOW_COOKIE, { path: "/auth/iserv", secure: session.secure });
-    const flow = flowId ? get<FlowRow>(db, "SELECT * FROM oidc_flows WHERE id = ?", flowId) : undefined;
-    if (flow) run(db, "DELETE FROM oidc_flows WHERE id = ?", flow.id);
-
-    const query = new URL(c.req.url).search;
-    const errorParam = c.req.query("error");
-    if (errorParam) {
-      console.warn(`[sso] IServ meldet: ${errorParam} ${c.req.query("error_description") ?? ""}`.trim());
-      return fail(c, errorParam === "access_denied" ? "abgebrochen" : "fehler");
-    }
-    if (!flow || Date.parse(flow.created_at) < Date.now() - FLOW_MAX_AGE_S * 1000) {
-      return fail(c, "abgelaufen");
-    }
-
-    try {
-      const configuration = await getConfiguration(sso, config.isProduction);
-      // Die redirect_uri für den Token-Request wird aus dieser URL abgeleitet – deshalb PUBLIC_URL verwenden,
-      // nicht die (evtl. per Reverse-Proxy umgeschriebene) interne Adresse.
-      const currentUrl = new URL(sso.redirectUri + query);
-      const tokens = await client.authorizationCodeGrant(configuration, currentUrl, {
-        expectedState: flow.state,
-        expectedNonce: flow.nonce,
-        pkceCodeVerifier: flow.code_verifier ?? undefined,
-        idTokenExpected: true,
-      });
-      const idClaims = tokens.claims();
-      if (!idClaims) throw new Error("Kein ID-Token erhalten");
-
-      let userinfo: Record<string, unknown> = {};
-      try {
-        userinfo = await client.fetchUserInfo(configuration, tokens.access_token, idClaims.sub);
-      } catch (error) {
-        console.warn(`[sso] UserInfo-Abruf fehlgeschlagen, verwende nur ID-Token-Claims: ${(error as Error).message}`);
-      }
-      const claims: Record<string, unknown> = { ...idClaims, ...userinfo };
-
-      const result = provisionUser(db, claims, provisioning);
-      for (const warning of result.warnings) console.warn(`[sso] ${warning}`);
-      console.log(
-        `[sso] Anmeldung: ${result.user.role === "teacher" ? "Lehrkraft" : "Schüler:in"} ${result.user.id.slice(0, 8)}…, ` +
-          `${result.classIds.length} Klasse(n)${result.linkedImport ? ", mit CSV-Import verknüpft" : ""}`,
-      );
-      createSession(db, c, result.user.id, session);
-      return c.redirect("/", 302);
-    } catch (error) {
-      const e = error as Error & { code?: string; error?: string; error_description?: string };
-      console.error(`[sso] Anmeldung fehlgeschlagen: ${e.code ?? ""} ${e.error ?? ""} ${e.error_description ?? ""} ${e.message}`.replace(/\s+/g, " ").trim());
-      return fail(c, "fehler");
-    }
+    const p = provider();
+    if (!p) return fail(c, "sso-aus");
+    return finishFlow(c, deps, p);
   });
 
   return app;
 }
 
-/** Für Tests: zwischengespeicherte Discovery verwerfen. */
-export function resetOidcCache() {
-  configPromise = null;
+/** /auth/sso/:id: Anbieter aus der Datenbank */
+export function ssoRoutes(deps: OidcDeps) {
+  const { db, config } = deps;
+  ensureSsoSchema(db);
+  const app = new Hono();
+  const provider = (id: string) => ssoRouteProvider(db, config, deps.secret ?? "", id);
+
+  app.get("/:id/login", async (c) => {
+    const p = provider(c.req.param("id"));
+    if (!p || !canLogin(p)) return c.json({ error: "Diese Anmeldung ist auf diesem Server nicht eingerichtet." }, 404);
+    return startFlow(c, deps, p, "login", null);
+  });
+
+  app.get("/:id/test", (c) => startTest(c, deps, provider(c.req.param("id"))));
+
+  app.get("/:id/callback", async (c) => {
+    const p = provider(c.req.param("id"));
+    if (!p) return fail(c, "sso-aus");
+    return finishFlow(c, deps, p);
+  });
+
+  return app;
 }

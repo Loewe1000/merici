@@ -1,0 +1,81 @@
+/* Energieflussbild mit Bandbreiten (sankey.tsx) und Typenschild (typenschild.tsx). Ziele mindestens 44 px, iPad hoch und quer, hell und dunkel. */
+
+.ct-sankey {
+  --en-bewegung: #267894; --en-hoehe: #5c69a3; --en-spann: #78609f; --en-strahlung: #ad7020; --en-thermisch: #b24e42;
+  --en-elektrisch: #9a741b; --en-chemisch: #5b7d38; --en-schall: #a24f80; --en-kern: #5f6b73; --en-none: #7d8a90;
+  margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ct-sankey {
+    --en-bewegung: #5cb8d6; --en-hoehe: #9aa6ea; --en-spann: #b3a2dc; --en-strahlung: #e8a95a; --en-thermisch: #f08f80;
+    --en-elektrisch: #e6bb55; --en-chemisch: #9fcb70; --en-schall: #e08ab9; --en-kern: #b2bac2; --en-none: #98a5ab;
+  }
+}
+:root[data-theme="dark"] .ct-sankey {
+  --en-bewegung: #5cb8d6; --en-hoehe: #9aa6ea; --en-spann: #b3a2dc; --en-strahlung: #e8a95a; --en-thermisch: #f08f80;
+  --en-elektrisch: #e6bb55; --en-chemisch: #9fcb70; --en-schall: #e08ab9; --en-kern: #b2bac2; --en-none: #98a5ab;
+}
+.ct-sankey .en-bewegung { --en-color: var(--en-bewegung); } .ct-sankey .en-hoehe { --en-color: var(--en-hoehe); }
+.ct-sankey .en-spann { --en-color: var(--en-spann); } .ct-sankey .en-strahlung { --en-color: var(--en-strahlung); }
+.ct-sankey .en-thermisch { --en-color: var(--en-thermisch); } .ct-sankey .en-elektrisch { --en-color: var(--en-elektrisch); }
+.ct-sankey .en-chemisch { --en-color: var(--en-chemisch); } .ct-sankey .en-schall { --en-color: var(--en-schall); }
+.ct-sankey .en-kern { --en-color: var(--en-kern); } .ct-sankey .en-none { --en-color: var(--en-none); }
+.ct-sankey .gap-flag.corner { position: static; flex: none; }
+
+.sk-titel { margin: 0; font-weight: 800; text-align: center; }
+.sk-szene { width: 100%; max-width: 680px; height: auto; border-radius: 12px; background: color-mix(in srgb, var(--accent-2) 6%, var(--surface)); border: 1px solid var(--line); box-sizing: border-box; }
+.ct-sankey.kompakt .sk-szene { max-width: 380px; }
+.ct-svg .sk-text { fill: var(--ink); font-size: 16px; font-weight: 500; text-anchor: start; }
+.ct-svg .sk-text.ende { text-anchor: end; }
+.ct-svg .sk-text .fett, .ct-svg .sk-text.fett { font-weight: 700; }
+.ct-svg .sk-text .norm { font-weight: 500; fill: var(--muted); }
+.ct-svg .sk-text .frage { font-weight: 800; fill: var(--accent-strong); }
+.sk-eingang { fill: color-mix(in srgb, var(--en-color) 70%, var(--surface)); stroke: var(--en-color); stroke-width: 2; }
+.sk-band { fill: color-mix(in srgb, var(--en-color) 42%, transparent); stroke: var(--en-color); stroke-width: 1.5; stroke-linejoin: round; transition: fill .15s; }
+.sk-band.umgebung { fill: color-mix(in srgb, var(--en-color) 34%, transparent); stroke-dasharray: 7 5; }
+.sk-treffer { fill: transparent; }
+.sk-band-g.aktiv { cursor: pointer; }
+.sk-band-g.aktiv:hover .sk-band { fill: color-mix(in srgb, var(--en-color) 62%, transparent); }
+.sk-band-g:focus-visible { outline: none; }
+.sk-band-g:focus-visible .sk-treffer { stroke: var(--focus); stroke-width: 3; }
+.sk-band-g.gewaehlt .sk-band { fill: color-mix(in srgb, var(--en-color) 70%, transparent); stroke-width: 3.5; }
+.sk-rahmen { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+.ct-sankey.is-ok .sk-band-g.gewaehlt .sk-rahmen { fill: var(--good-soft); stroke: var(--good); }
+.sk-band-g.gewaehlt.is-error .sk-rahmen { fill: var(--bad-soft); stroke: var(--bad); }
+.sk-band-g.gesucht .sk-band { stroke-width: 3; stroke-dasharray: 3 4; }
+.ct-sankey.is-ok .sk-szene { box-shadow: 0 0 0 3px var(--good); }
+.ct-sankey.is-error .sk-szene { box-shadow: 0 0 0 3px var(--bad); }
+.ct-sankey.is-solution .sk-band-g.gewaehlt .sk-rahmen { stroke-dasharray: 6 4; stroke: var(--good); fill: var(--good-soft); }
+
+.sk-zahlzeile { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.sk-zahllabel { font-weight: 700; min-height: 48px; display: inline-flex; align-items: center; }
+.sk-zahl { box-sizing: border-box; width: 7em; min-height: 48px; padding: 8px 12px; font: inherit; font-size: 1.2rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 12px; }
+.sk-zahl:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-color: var(--accent); }
+.sk-zahl:read-only { cursor: default; }
+.sk-einheit { font-weight: 700; font-size: 1.1rem; }
+.ct-sankey.is-ok .sk-zahl { border-color: var(--good); background: var(--good-soft); }
+.ct-sankey.is-error .sk-zahl { border-color: var(--bad); background: var(--bad-soft); }
+.ct-sankey.is-solution .sk-zahl { border-style: dashed; border-color: var(--good); }
+
+/* Typenschild: wie ein echtes Schild, Platte bleibt in beiden Farbschemata hell (ein Gegenstand, keine Oberfläche) */
+.ct-typenschild { margin: 8px 0; display: flex; flex-direction: column; gap: 8px; align-items: center; width: 100%; }
+.tn-schild { width: 100%; max-width: 420px; height: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+.ct-svg .tn-hersteller { fill: #1f2a36; font-size: 19px; font-weight: 800; letter-spacing: .09em; text-anchor: start; }
+.ct-svg .tn-modell { fill: #33404e; font-size: 16px; font-weight: 600; text-anchor: end; font-variant-numeric: tabular-nums; }
+.ct-svg .tn-geraet { fill: #1f2a36; font-size: 17px; font-weight: 600; text-anchor: start; }
+.ct-svg .tn-wort { fill: #44505e; font-size: 14px; font-weight: 600; text-anchor: start; letter-spacing: .04em; }
+.ct-svg .tn-leistung { fill: #111a24; font-size: 36px; font-weight: 800; text-anchor: end; }
+.ct-svg .tn-zeile { fill: #2b3643; font-size: 15px; font-weight: 500; text-anchor: start; }
+.ct-svg .tn-wert { fill: #111a24; font-size: 15px; font-weight: 700; text-anchor: end; }
+.ct-svg .tn-ce { fill: #1f2a36; font-size: 20px; font-weight: 800; text-anchor: middle; }
+.tn-linie { stroke: #5f6c7a; stroke-width: 1.5; fill: none; }
+.tn-linie.fein { stroke-width: 1; opacity: .6; }
+.tn-zeichen { fill: none; stroke: #1f2a36; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.tn-niete { fill: #9aa3ad; stroke: #5f6c7a; stroke-width: 1; }
+
+/* Bildkarten mit Energieflussbild: zwei Karten nebeneinander (Handy: eine je Zeile), damit die Beschriftung lesbar bleibt */
+.ct-choice.cards:has(.ct-sankey), .ct-choice.cards:has(> :nth-child(4):last-child):has(.ct-sankey) { grid-template-columns: repeat(2, minmax(0, 380px)); justify-content: center; }
+.ct-choice.cards .choice-card .ct-sankey.kompakt .sk-szene { max-width: 100%; }
+@media (max-width: 640px) {
+  .ct-choice.cards:has(.ct-sankey), .ct-choice.cards:has(> :nth-child(4):last-child):has(.ct-sankey) { grid-template-columns: minmax(0, 380px); }
+}

@@ -74,16 +74,25 @@ export const duelSchemaSql = `
 `;
 
 /**
- * Spalten für „Klasse gegen Klasse“ nachrüsten (rein additiv, idempotent, läuft bei jedem Öffnen der Datenbank): beim Start
- * festgehaltene Kinderliste je Klasse (`kids_json`) und der Stand der Themen-Übungen je Kind (`baseline_json`).
- * Duelle aus der Zeit davor haben NULL und werten wie bisher.
+ * Spalten nachrüsten (rein additiv, idempotent, läuft bei jedem Öffnen der Datenbank, ohne neue Schema-Version):
+ * - `duel_classes.baseline_json`: Stand der Themen-Übungen je Kind („zuerst sicher“); neue Kinder bekommen ihren Eintrag beim ersten Abruf.
+ * - `duel_classes.kids_json`: nur noch von älteren Duellen gelesen (Kinder beim Start zählen ab dem Start mit); neue Duelle schreiben es nicht mehr.
+ * - `challenges.frozen_json` und `duels.frozen_json`: festgeschriebene Tage bzw. Endstand (Austritt, Beitritt und Bearbeiten ändern nur heute und später).
+ * - `duel_classes.added_at`: Zeitpunkt, zu dem eine Klasse einem schon laufenden Duell hinzugefügt wurde (sonst leer); bis zu ihrer Zustimmung zählt sie nicht mit und verschiebt den Start nicht.
+ * - `duels.edited_json`: wer die Klasse gegen Klasse zuletzt geändert hat (`{ by, at }`).
  */
 export function ensureDuelFreezeColumns(db: { exec(sql: string): unknown; prepare(sql: string): { all(): unknown[] } }): void {
-  const cols = (db.prepare("PRAGMA table_info(duel_classes)").all() as { name: string }[]).map((c) => c.name);
-  if (!cols.length) return;
-  if (!cols.includes("kids_json")) db.exec("ALTER TABLE duel_classes ADD COLUMN kids_json TEXT");
-  if (!cols.includes("baseline_json")) db.exec("ALTER TABLE duel_classes ADD COLUMN baseline_json TEXT");
+  const columns = (table: string) => (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+  const add = (table: string, column: string, type: string) => {
+    const cols = columns(table);
+    if (cols.length && !cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  };
+  add("duel_classes", "kids_json", "TEXT");
+  add("duel_classes", "baseline_json", "TEXT");
+  add("duel_classes", "added_at", "TEXT");
+  add("duels", "frozen_json", "TEXT");
+  add("duels", "edited_json", "TEXT");
+  add("challenges", "frozen_json", "TEXT");
   // „Zufällig, ausgewogen“: team_mode erlaubt nur random/self, deshalb steht „ausgewogen“ als random + balanced = 1
-  const prefs = (db.prepare("PRAGMA table_info(class_challenge_prefs)").all() as { name: string }[]).map((c) => c.name);
-  if (prefs.length && !prefs.includes("balanced")) db.exec("ALTER TABLE class_challenge_prefs ADD COLUMN balanced INTEGER");
+  add("class_challenge_prefs", "balanced", "INTEGER");
 }

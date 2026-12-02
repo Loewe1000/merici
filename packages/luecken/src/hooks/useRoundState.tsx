@@ -237,11 +237,11 @@ export function useRoundState({ source, autoHint = false, examples = false, embe
 
   const pasteRef = useRef<((text: string) => void) | null>(null);
   const pasteEnabledRef = useRef(false);
-  /** Einfügen aus der Zwischenablage (nur Felder/Schritte mit paste): Zahl ins aktive Feld, Gleichung nach Rolle verteilt */
+  /** Einfügen aus der Zwischenablage: Zahl ins aktive Zahlenfeld (nicht in Ziffernkästchen), Gleichung nach Rolle verteilt (Werkzeug-Felder) */
   const pasteHere = (clip: string) => {
     if (!editing) return;
     const pasted = parsePasted(clip);
-    const updates = pasted ? pasteInputs(step, gaps, active, pasted) : null;
+    const updates = pasted ? pasteInputs(step, gaps, active, pasted, plan.digitCells) : null;
     if (!updates) { updateRun((item) => ({ ...item, feedback: { tone: "info", text: "Das konnte ich nicht lesen." } })); return; }
     updateRun((item) => {
       const inputs = [...item.inputs];
@@ -251,7 +251,7 @@ export function useRoundState({ source, autoHint = false, examples = false, embe
     });
   };
   pasteRef.current = pasteHere;
-  const canPaste = editing && gaps.some((gap) => pasteAllowed(step, gap));
+  const canPaste = editing && gaps.some((gap, index) => pasteAllowed(step, gap, index, plan.digitCells));
   pasteEnabledRef.current = canPaste;
   const pasteKey = canPaste && typeof window !== "undefined" && window.isSecureContext && !!navigator.clipboard?.readText
     ? (

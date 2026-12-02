@@ -1,4 +1,4 @@
-// Lernspiele zu zweit an zwei Tablets und Bestwerte (Plan: apps/merici/docs/plan-knobeln/UEBERSICHT.md).
+// Lernspiele zu zweit an zwei Tablets und Bestwerte (Plan: apps/merici-mathe/docs/plan-knobeln/UEBERSICHT.md).
 //   POST /api/spiele/raeume              Raum anlegen {spiel, variante} → Raum (mit vierstelligem Code)
 //   GET  /api/spiele/raeume/offen?spiel= offene Räume von Kindern aus gemeinsamen Klassen (zum Beitreten ohne Code)
 //   POST /api/spiele/raeume/beitreten    {code} → Raum
@@ -11,7 +11,7 @@
 // Spielen in Ordnung). Ergebnisse stehen in game_results. Mitspielen darf nur, wer mit dem Gastgeber eine Klasse teilt.
 import { Hono, type Context } from "hono";
 import { all, get, newId, nowIso, run, type Db, type UserRow } from "@app/server/db.ts";
-import { SPIELE } from "../src/spiele/index.ts";
+import { SPIELE, spielBekannt, variantenVon } from "../src/spiele/index.ts";
 import type { GegnerStufe, Sitz } from "../src/spiele/types.ts";
 import { HttpError } from "./errors.ts";
 
@@ -195,17 +195,17 @@ export function spieleRouten(deps: { db: Db }): { path: string; app: Hono<Env> }
   app.post("/ergebnis", async (c) => {
     const user = requireUser(c);
     const body = await c.req.json<{ spiel?: string; variante?: string; stufe?: number; gewonnen?: boolean }>().catch(() => ({} as Record<string, never>));
-    const def = SPIELE[body.spiel ?? ""];
-    if (!def || !def.varianten.some((v) => v.id === body.variante)) throw new HttpError(400, "Unbekanntes Spiel.");
+    const spiel = body.spiel ?? "";
+    if (!spielBekannt(spiel) || !variantenVon(spiel).includes(body.variante ?? "")) throw new HttpError(400, "Unbekanntes Spiel.");
     const stufe = [1, 2, 3].includes(Number(body.stufe)) ? (Number(body.stufe) as GegnerStufe) : 1;
-    run(db, "INSERT INTO game_results (id, user_id, game, variant, mode, level, won, created_at) VALUES (?, ?, ?, ?, 'app', ?, ?, ?)", newId(), user.id, def.id, body.variante!, stufe, body.gewonnen ? 1 : 0, nowIso());
-    return c.json(bestwerte(user.id, def.id));
+    run(db, "INSERT INTO game_results (id, user_id, game, variant, mode, level, won, created_at) VALUES (?, ?, ?, ?, 'app', ?, ?, ?)", newId(), user.id, spiel, body.variante!, stufe, body.gewonnen ? 1 : 0, nowIso());
+    return c.json(bestwerte(user.id, spiel));
   });
 
   app.get("/bestwerte", (c) => {
     const user = requireUser(c);
     const spiel = c.req.query("spiel") ?? "";
-    if (!SPIELE[spiel]) throw new HttpError(400, "Unbekanntes Spiel.");
+    if (!spielBekannt(spiel)) throw new HttpError(400, "Unbekanntes Spiel.");
     return c.json(bestwerte(user.id, spiel));
   });
 

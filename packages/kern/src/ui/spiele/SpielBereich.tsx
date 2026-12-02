@@ -2,12 +2,14 @@
 // an zwei Tablets (Spiel eröffnen → vierstelliger Code, oder einem offenen Spiel aus der Klasse beitreten).
 // Sterne: höchste Stufe, auf der das Kind gegen die App gewonnen hat (je Variante). Keine Ranglisten.
 import { useCallback, useEffect, useState } from "react";
+import { Lightbulb } from "lucide-react";
 import { SPIELE } from "../../spiele";
 import type { GegnerStufe, Sitz } from "../../spiele/types";
-import type { NimStand, NimZug } from "../../spiele/nim";
-import type { SchiffeStand, SchiffeZug } from "../../spiele/schiffe";
 import { NimBrett } from "./NimBrett";
 import { SchiffeBrett } from "./SchiffeBrett";
+import { BRETTER, registriereSpielUi, SOLO_UI } from "./registry";
+import { SoloBereich } from "./SoloBereich";
+import { SpielRahmen } from "./SpielRahmen";
 import { useAppPartie, useRaumPartie, type Partie } from "./partie";
 import { spieleApi, type Bestwerte, type OffenerRaum, type RaumSicht } from "./spiele-api";
 import "./spiele.css";
@@ -24,7 +26,15 @@ const STUFEN: { stufe: GegnerStufe; name: string; kurz: string }[] = [
   { stufe: 3, name: "Stufe 3", kurz: "Die App spielt so gut sie kann." },
 ];
 
+registriereSpielUi("nim-zahlenstrahl", { brett: NimBrett as never });
+registriereSpielUi("schiffe-koordinaten", { brett: SchiffeBrett as never });
+
 export function SpielBereich({ spiel, angemeldet }: { spiel: string; angemeldet: boolean }) {
+  if (SOLO_UI[spiel] || !SPIELE[spiel]) return <SoloBereich spiel={spiel} angemeldet={angemeldet} />;
+  return <ZugSpielBereich spiel={spiel} angemeldet={angemeldet} />;
+}
+
+function ZugSpielBereich({ spiel, angemeldet }: { spiel: string; angemeldet: boolean }) {
   const def = SPIELE[spiel];
   const [variante, setVariante] = useState(def.varianten[0].id);
   const [ansicht, setAnsicht] = useState<Ansicht>({ art: "wahl" });
@@ -41,25 +51,26 @@ export function SpielBereich({ spiel, angemeldet }: { spiel: string; angemeldet:
 
   if (ansicht.art === "app") {
     return (
-      <section className="spiel-bereich">
-        <SpielKopf titel={def.varianten.find((v) => v.id === variante)?.titel ?? ""} unter={`Gegen die App, Stufe ${ansicht.stufe}`} onZurueck={() => setAnsicht({ art: "wahl" })} />
+      <SpielRahmen spiel={`${spiel}:${variante}`} zurueck="Spiele" onZurueck={() => setAnsicht({ art: "wahl" })}
+        chip={`Gegen die App · Stufe ${ansicht.stufe}`} anleitung={<VarianteAnleitung v={def.varianten.find((v) => v.id === variante)} />}>
         <AppPartie key={ansicht.runde} spiel={spiel} variante={variante} stufe={ansicht.stufe} beginnt={ansicht.beginnt} onEnde={ende}
-          nochmal={() => setAnsicht({ ...ansicht, runde: ansicht.runde + 1 })} />
-      </section>
+          nochmal={() => setAnsicht({ ...ansicht, runde: ansicht.runde + 1 })}
+          naechste={ansicht.stufe < 3 ? () => { const s = (ansicht.stufe + 1) as GegnerStufe; setStufe(s); setAnsicht({ ...ansicht, stufe: s, runde: 1 }); } : undefined} />
+      </SpielRahmen>
     );
   }
   if (ansicht.art === "warten") return <Warten raum={ansicht.raum} onLos={(raum) => setAnsicht({ art: "zwei", raum })} onAbbrechen={() => { void spieleApi.verlassen(ansicht.raum.id).catch(() => undefined); setAnsicht({ art: "wahl" }); }} />;
   if (ansicht.art === "zwei") {
     return (
-      <section className="spiel-bereich">
-        <SpielKopf titel={def.varianten.find((v) => v.id === ansicht.raum.variante)?.titel ?? ""} unter={`Zu zweit mit ${ansicht.raum.gegner ?? "…"}`} onZurueck={() => { void spieleApi.verlassen(ansicht.raum.id).catch(() => undefined); setAnsicht({ art: "wahl" }); }} />
+      <SpielRahmen spiel={`${spiel}:${ansicht.raum.variante}`} zurueck="Spiele" onZurueck={() => { void spieleApi.verlassen(ansicht.raum.id).catch(() => undefined); setAnsicht({ art: "wahl" }); }}
+        chip="Zu zweit" anleitung={<VarianteAnleitung v={def.varianten.find((v) => v.id === ansicht.raum.variante)} />}>
         <RaumPartie raum={ansicht.raum} />
-      </section>
+      </SpielRahmen>
     );
   }
 
   return (
-    <section className="spiel-bereich">
+    <section className="spiel-bereich spiel-start">
       <fieldset className="spiel-wahl">
         <legend>Welches Spiel?</legend>
         {def.varianten.map((v) => (
@@ -70,51 +81,54 @@ export function SpielBereich({ spiel, angemeldet }: { spiel: string; angemeldet:
           </label>
         ))}
       </fieldset>
-      <div className="spiel-modi">
-        <div className="spiel-modus">
-          <h2>Gegen die App</h2>
-          <div className="spiel-stufen" role="radiogroup" aria-label="Stufe">
-            {STUFEN.map((s) => (
-              <button key={s.stufe} type="button" role="radio" aria-checked={stufe === s.stufe} className={"button" + (stufe === s.stufe ? " primary" : "")} onClick={() => setStufe(s.stufe)} title={s.kurz}>{s.name}</button>
-            ))}
-          </div>
-          <p className="muted small-print">{STUFEN[stufe - 1].kurz} Gewinnst du, bekommst du {stufe === 1 ? "einen Stern" : `${stufe} Sterne`}.</p>
-          <div className="spiel-stufen" role="radiogroup" aria-label="Wer fängt an?">
-            <button type="button" role="radio" aria-checked={beginnt === 0} className={"button" + (beginnt === 0 ? " primary" : "")} onClick={() => setBeginnt(0)}>Ich fange an</button>
-            <button type="button" role="radio" aria-checked={beginnt === 1} className={"button" + (beginnt === 1 ? " primary" : "")} onClick={() => setBeginnt(1)}>Die App fängt an</button>
-          </div>
-          <button type="button" className="button primary big" onClick={() => setAnsicht({ art: "app", stufe, beginnt, runde: 1 })}>Los geht’s</button>
-        </div>
-        {angemeldet && <ZuZweit spiel={spiel} variante={variante} onRaum={(raum) => setAnsicht(raum.gegner ? { art: "zwei", raum } : { art: "warten", raum })} />}
-      </div>
+      <fieldset className="spiel-wahl">
+        <legend>Welche Stufe?</legend>
+        {STUFEN.map((s) => (
+          <label key={s.stufe} className={"spiel-karte" + (stufe === s.stufe ? " gewaehlt" : "")}>
+            <input type="radio" name="stufe" checked={stufe === s.stufe} onChange={() => setStufe(s.stufe)} />
+            <strong>{s.name}</strong>
+            <span>{s.kurz}</span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="spiel-wahl klein">
+        <legend>Wer fängt an?</legend>
+        {([[0, "Ich fange an"], [1, "Die App fängt an"]] as const).map(([sitz, text]) => (
+          <label key={sitz} className={"spiel-karte" + (beginnt === sitz ? " gewaehlt" : "")}>
+            <input type="radio" name="beginnt" checked={beginnt === sitz} onChange={() => setBeginnt(sitz)} />
+            <strong>{text}</strong>
+          </label>
+        ))}
+      </fieldset>
+      <p className="spiel-ziel">{(() => { const z = def.varianten.find((v) => v.id === variante)?.ziel; return z ? z + " " : ""; })()}Gewinnst du auf Stufe {stufe}, bekommst du {stufe === 1 ? "einen Stern" : `${stufe} Sterne`}.</p>
+      <div className="spiel-los"><button type="button" className="button primary big" onClick={() => setAnsicht({ art: "app", stufe, beginnt, runde: 1 })}>Los geht’s</button></div>
+      {angemeldet && <ZuZweit spiel={spiel} variante={variante} onRaum={(raum) => setAnsicht(raum.gegner ? { art: "zwei", raum } : { art: "warten", raum })} />}
     </section>
   );
 }
 
-function SpielKopf({ titel, unter, onZurueck }: { titel: string; unter: string; onZurueck: () => void }) {
-  return (
-    <div className="spiel-kopf">
-      <button type="button" className="link-button" onClick={onZurueck}>← Spiel wählen</button>
-      <div><strong>{titel}</strong> <span className="muted">· {unter}</span></div>
-    </div>
-  );
+/** „So geht’s“ eines Zugspiels: Satz der Variante und, wenn vorhanden, die Bedienung */
+function VarianteAnleitung({ v }: { v?: { kurz: string; anleitung?: string; ziel?: string } }) {
+  return <>{v && <p>{v.kurz}</p>}{v?.anleitung && <p>{v.anleitung}</p>}{v?.ziel && <p>{v.ziel}</p>}</>;
 }
 
 function Brett({ spiel, partie }: { spiel: string; partie: Partie<unknown, unknown> }) {
-  if (spiel === "nim-zahlenstrahl") return <NimBrett partie={partie as Partie<NimStand, NimZug>} />;
-  return <SchiffeBrett partie={partie as Partie<SchiffeStand, SchiffeZug>} />;
+  const B = BRETTER[spiel];
+  return B ? <B partie={partie} /> : <p className="calm-note">Dieses Spiel gibt es gerade nicht.</p>;
 }
 
-function AppPartie({ spiel, variante, stufe, beginnt, onEnde, nochmal }: { spiel: string; variante: string; stufe: GegnerStufe; beginnt: Sitz; onEnde: (g: boolean) => void; nochmal: () => void }) {
+function AppPartie({ spiel, variante, stufe, beginnt, onEnde, nochmal, naechste }: { spiel: string; variante: string; stufe: GegnerStufe; beginnt: Sitz; onEnde: (g: boolean) => void; nochmal: () => void; naechste?: () => void }) {
   const partie = useAppPartie<unknown, unknown>(spiel, variante, stufe, beginnt, onEnde);
   return (
     <>
       <Brett spiel={spiel} partie={partie} />
       {partie.sieger !== null && (
-        <div className="spiel-ende">
-          {partie.sieger === 0 ? <p>Stark! {stufe < 3 ? "Probier als Nächstes die nächste Stufe." : "Du hast die stärkste Stufe geschlagen."}</p>
-            : <p>Diesmal hat die App gewonnen. {spiel === "nim-zahlenstrahl" ? "Tipp: Schau dir an, auf welchen Zahlen die App gern landet." : "Tipp: Nach einem Treffer lohnt es sich, daneben weiterzusuchen."}</p>}
-          <button type="button" className="button primary" onClick={nochmal}>Nochmal</button>
+        <div className={"spiel-ende" + (partie.sieger === 0 ? " geschafft" : "")}>
+          {partie.sieger === 0
+            ? <p><strong>Stufe {stufe} geschafft!</strong> <span className="spiel-sterne" aria-label={`${stufe} von 3 Sternen`}>{"★".repeat(stufe)}{"☆".repeat(3 - stufe)}</span> {stufe < 3 ? "Traust du dich an die nächste Stufe?" : "Das war die schwerste Stufe."}</p>
+            : <p>Diesmal hat die App gewonnen.</p>}
+          {partie.sieger !== 0 && SPIELE[spiel]?.tippNachNiederlage && <details className="spiel-tipp"><summary><Lightbulb size={18} aria-hidden="true" /> Tipp</summary><p>{SPIELE[spiel]?.tippNachNiederlage}</p></details>}
+          <div className="spiel-knoepfe">{partie.sieger === 0 && naechste && <button type="button" className="button primary" onClick={naechste}>Stufe {stufe + 1}</button>}<button type="button" className={"button" + (partie.sieger === 0 && naechste ? "" : " primary")} onClick={nochmal}>Nochmal</button></div>
         </div>
       )}
     </>
@@ -123,12 +137,13 @@ function AppPartie({ spiel, variante, stufe, beginnt, onEnde, nochmal }: { spiel
 
 function RaumPartie({ raum }: { raum: RaumSicht }) {
   const partie = useRaumPartie<unknown, unknown>(raum);
+  const meldung = partie.stoerung ?? (partie.verlassen && partie.sieger === null ? `${partie.gegner} hat das Spiel verlassen.` : null);
+  // Störung oder „verlassen“ ersetzt die Statuszeile des Bretts (immer genau eine Statuszeile, spiele.css: .spiel-gestoert)
   return (
-    <>
-      {partie.stoerung && <p className="spiel-meldung" role="alert">{partie.stoerung}</p>}
-      {partie.verlassen && partie.sieger === null && <p className="spiel-meldung">{partie.gegner} hat das Spiel verlassen.</p>}
+    <div className={"spiel-raum" + (meldung ? " spiel-gestoert" : "")}>
+      {meldung && <p className={"spiel-status spiel-raum-meldung " + (partie.stoerung ? "falsch" : "info")} role="status">{meldung}</p>}
       <Brett spiel={raum.spiel} partie={partie} />
-    </>
+    </div>
   );
 }
 
@@ -151,7 +166,7 @@ function ZuZweit({ spiel, variante, onRaum }: { spiel: string; variante: string;
   return (
     <div className="spiel-modus">
       <h2>Zu zweit</h2>
-      <p className="muted small-print">Jede und jeder an einem eigenen Tablet. Eröffne ein Spiel oder tritt einem bei.</p>
+      <p className="spiel-ziel">Jede und jeder an einem eigenen Tablet. Eröffne ein Spiel oder tritt einem bei.</p>
       <button type="button" className="button primary" onClick={async () => { setFehler(null); try { onRaum(await spieleApi.neu(spiel, variante)); } catch (error) { setFehler((error as Error).message); } }}>Spiel eröffnen</button>
       {offen.length > 0 && (
         <ul className="spiel-offen">
@@ -191,9 +206,9 @@ function Warten({ raum, onLos, onAbbrechen }: { raum: RaumSicht; onLos: (r: Raum
   }, [raum.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="spiel-bereich spiel-warten">
-      <p>Dein Spiel ist offen. Sag deinem Gegenüber diesen Code:</p>
+      <p><strong>Dein Spiel ist offen.</strong> Sag deinem Gegenüber diesen Code:</p>
       <p className="spiel-code-gross" aria-label={`Code ${raum.code.split("").join(" ")}`}>{raum.code}</p>
-      <p className="muted">Kinder aus deiner Klasse sehen das Spiel auch so in ihrer Liste. Warte auf Mitspieler …</p>
+      <p className="spiel-ziel">Deine Klasse sieht das Spiel auch in ihrer Liste. Wir warten auf Mitspieler …</p>
       <button type="button" className="button" onClick={onAbbrechen}>Abbrechen</button>
     </section>
   );

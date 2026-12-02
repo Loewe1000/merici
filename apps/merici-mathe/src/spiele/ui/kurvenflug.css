@@ -1,0 +1,52 @@
+/* Kurvenflug (Kurvenflug.tsx): Koordinatensystem, Regler, Feuern-Knopf. Farben nur aus den Variablen der App (hell und dunkel). */
+.kf { display: flex; flex-direction: column; gap: 12px; }
+.kf-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.kf-plot { flex: 1 1 380px; min-width: 0; max-width: 640px; }
+.kf-steuer { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.kf-term { font-size: 1.5rem; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); overflow-x: auto; min-height: 3.2rem; display: flex; align-items: center; }
+
+.kf-svg { max-height: 74vh; }
+.kf-feld { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.kf-gitter { stroke: var(--line); stroke-width: 1; }
+.kf-achse { stroke: var(--ink); stroke-width: 1.6; }
+.kf-tick { fill: var(--muted); font-size: 17px; }
+.kf-zieltext { fill: var(--ink); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.kf-wandtext { fill: var(--bad); font-size: 16px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+
+.kf-form { fill: var(--surface); fill-opacity: 0.55; stroke: var(--ink); stroke-width: 2.5; }
+.kf-kern { fill: var(--ink); }
+.kf-ziel.treffer .kf-form { fill: var(--star); fill-opacity: 1; stroke: var(--ink); animation: kf-leuchten 0.6s 0.9s both; }
+.kf-ziel.treffer .kf-kern { fill: var(--ink); }
+.kf-ziel.daneben .kf-form { stroke: var(--bad); }
+
+.kf-wand { fill: var(--bad); fill-opacity: 0.85; stroke: var(--bad); }
+.kf-wand.getroffen { animation: kf-blinken 0.5s 0.9s 2 both; }
+
+.kf-bahn { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.kf-bahn.live { stroke: var(--chart); stroke-width: 3; stroke-dasharray: 7 6; }
+.kf-bahn.alt { stroke: var(--muted); stroke-width: 2.5; }
+.kf-bahn.flug { stroke: var(--accent-strong); stroke-width: 4.5; stroke-dasharray: 1; stroke-dashoffset: 0; animation: kf-flug 0.9s ease-out both; }
+@keyframes kf-flug { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes kf-leuchten { 0% { filter: none; } 40% { filter: drop-shadow(0 0 7px var(--star)); } 100% { filter: drop-shadow(0 0 3px var(--star)); } }
+@keyframes kf-blinken { 50% { fill-opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  .kf-bahn.flug, .kf-ziel.treffer .kf-form, .kf-wand.getroffen { animation: none; }
+}
+
+.kf-regler { display: grid; grid-template-columns: 2.2rem 1fr; gap: 2px 8px; align-items: center; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
+.kf-regler.gesperrt { background: transparent; border-style: dashed; color: var(--muted); }
+.kf-name { font-size: 1.5rem; font-style: italic; font-weight: 700; font-family: "Times New Roman", serif; grid-row: span 2; text-align: center; }
+.kf-beschr { font-size: 0.92rem; color: var(--muted); }
+.kf-stell { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kf-fest { display: inline-flex; align-items: center; gap: 6px; font-size: 1.15rem; font-weight: 600; }
+.kf-knopf { min-width: 48px; min-height: 48px; padding: 0; justify-content: center; font-size: 1.3rem; font-weight: 700; }
+.kf-zahl { width: 5.2em; min-height: 48px; font-size: 1.35rem; text-align: center; font-variant-numeric: tabular-nums; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+
+@media (max-width: 900px) { .kf-plot { flex-basis: 100%; } }
+/* iPad hoch: Zeichnung höchstens 46 % der Höhe, Regler zweispaltig, damit je Schuss nicht gescrollt werden muss */
+@media (max-width: 900px) {
+  .kf-svg { max-height: 46vh; }
+  .kf-steuer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kf-steuer > .kf-term { grid-column: 1 / -1; }
+  .kf-regler { grid-template-columns: 1.6rem 1fr; padding: 4px 8px; }
+}

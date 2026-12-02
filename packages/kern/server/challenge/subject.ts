@@ -4,15 +4,17 @@
 import type { Db } from "@app/server/db.ts";
 import type { BlockCatalog } from "@app/server/blocks.ts";
 import type { DuelTopic } from "../../src/shared/duel-types.ts";
+import { stepFactor } from "../../src/shared/step-weight.ts";
 import { HttpError } from "../errors.ts";
 import { berlinDay } from "../weekgoal.ts";
 
 /**
  * Eine zählende Einheit innerhalb einer Runde: `key` ist die Übung (bzw. das Level), für die der Deckel je Kind und Tag gilt.
  * `points` = Wert in der Zählart „Punkte“ (volles Gewicht), `tasks` = Wert in der Zählart „Aufgaben“ (Standard 1),
- * `half` = nur halb gewertet (richtig im zweiten Versuch).
+ * `half` = nur halb gewertet (richtig im zweiten Versuch), `steps` = Zahl der Schritte der Aufgabe („Schritt 1 von 2“; fehlt = 1),
+ * wirkt nur mit CountRule.weightSteps und nur in der Zählart Punkte (`stepFactor`).
  */
-export interface PointUnit { key: string; points: number; tasks?: number; half?: boolean }
+export interface PointUnit { key: string; points: number; tasks?: number; half?: boolean; steps?: number }
 
 /** Eine Runde (Abgabe) eines Kindes mit ihren zählenden Einheiten. Leere Runden darf eine Quelle weglassen. */
 export interface PointRound { userId: string; at: string; units: PointUnit[] }
@@ -51,7 +53,7 @@ export interface ChallengeSubject {
 // Zählregel (fachunabhängig)
 
 const berlinHourFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", hourCycle: "h23" });
-const berlinHour = (date: Date) => Number(berlinHourFormat.format(date));
+export const berlinHour = (date: Date) => Number(berlinHourFormat.format(date));
 
 /** Eine gezählte Runde mit ihren Punkten */
 export interface RoundPoints<R> { round: R; day: string; points: number }
@@ -62,12 +64,20 @@ export interface CountRule {
   unit?: "points" | "tasks";
   /** Höchstmenge je Kind und Tag über alle Übungen */
   capPerKidDay?: number;
+  /** „Mehr Schritte, mehr Punkte“ (nur Zählart Punkte): Punkte einer Einheit mal `stepFactor(steps)`; fehlt oder false = jede Aufgabe 1× */
+  weightSteps?: boolean;
   /** nur Einheiten dieser Übungen zählen */
   keep?: (key: string) => boolean;
 }
 
-/** Wert einer Einheit in der gewählten Zählart (zweiter Versuch zählt halb) */
-export const unitValue = (unit: PointUnit, mode: "points" | "tasks" = "points"): number => (mode === "tasks" ? unit.tasks ?? 1 : unit.points) * (unit.half ? 0.5 : 1);
+export { stepFactor };
+
+/**
+ * Wert einer Einheit in der gewählten Zählart (zweiter Versuch zählt halb). Mit `weightSteps` zählt in der Zählart Punkte
+ * die Schrittzahl mit (stepFactor); die Zählart Aufgaben bleibt unverändert.
+ */
+export const unitValue = (unit: PointUnit, mode: "points" | "tasks" = "points", weightSteps = false): number =>
+  (mode === "tasks" ? unit.tasks ?? 1 : unit.points * (weightSteps ? stepFactor(unit.steps) : 1)) * (unit.half ? 0.5 : 1);
 
 /**
  * Gemeinsame Punkteregel (Challenges und Klasse gegen Klasse, packages/kern/docs/CHALLENGES.md): je Kind, Übung und Tag
@@ -94,7 +104,7 @@ export function countPoints<R extends { userId: string; at: string; units: reado
       const key = `${round.userId}|${unit.key}|${day}`;
       const so = used.get(key) ?? 0;
       if (so >= rule.capPerBlock) continue;
-      let value = unitValue(unit, rule.unit);
+      let value = unitValue(unit, rule.unit, rule.weightSteps === true);
       if (rule.capPerKidDay !== undefined) {
         const left = rule.capPerKidDay - (daily.get(dayKey) ?? 0);
         if (left <= 0) continue;

@@ -1,0 +1,36 @@
+/* Mathe-Einzelspiele: gemeinsames Gerüst (runden.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.sm-kopf { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.sm-runde { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sm-herzen { display: inline-flex; gap: 3px; }
+.sm-meldung { margin: 0; min-height: 2.6em; padding: 8px 12px; border-radius: 12px; font-size: 1.05rem; line-height: 1.4; display: flex; align-items: flex-start; gap: 8px; border: 1px solid transparent; }
+.sm-meldung-ic { flex: none; margin-top: 2px; }
+.sm-meldung.gut { background: var(--good-soft, var(--accent-soft)); border-color: color-mix(in srgb, var(--good) 35%, transparent); color: var(--good-strong, var(--ink)); font-weight: 600; }
+.sm-meldung.falsch { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+.sm-meldung.falsch .sm-meldung-ic { color: var(--bad); }
+.sm-meldung.info { color: var(--muted); padding-left: 2px; }
+.sm-herzen .voll { color: var(--bad, #d64545); fill: currentColor; }
+.sm-herzen .leer { color: var(--line-strong); }
+.sm-aufgabe { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
+.sm-eingabe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sm-eingabe input { width: 8em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.sm-knopf { min-height: 48px; min-width: 48px; }
+.sm-brett { width: 100%; max-width: 760px; }
+.sm-brett svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
+
+/* Auftragskarte und Knopfleiste (runden.tsx: Auftrag, Knopfleiste) */
+.sm-auftrag { display: flex; align-items: flex-start; gap: 10px 16px; padding: 12px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.sm-auftrag-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sm-auftrag-satz { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.4; text-wrap: pretty; }
+.sm-auftrag-angaben { color: var(--ink); line-height: 1.45; }
+.sm-kennzahl { flex: none; font-size: .92rem; color: var(--muted); white-space: nowrap; padding-top: 3px; font-variant-numeric: tabular-nums; }
+.sm-kennzahl strong { color: var(--ink); font-size: 1.05rem; }
+.sm-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sm-leiste > .button { min-height: 44px; }
+.sm-leiste > .button.primary:last-child { margin-left: auto; }
+@media (max-width: 480px) { .sm-auftrag { flex-direction: column; } }
+.sm-tipp { align-self: flex-start; max-width: 100%; }
+.sm-tipp > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 650; cursor: pointer; list-style: none; }
+.sm-tipp > summary::-webkit-details-marker { display: none; }
+.sm-tipp[open] > summary { background: var(--hint-soft); border-color: var(--hint-line); }
+.sm-tipp-text { margin-top: 8px; padding: 10px 14px; border-radius: 14px; background: var(--hint-soft); line-height: 1.45; }
+.sm-tipp-text > :first-child { margin-top: 0; } .sm-tipp-text > :last-child { margin-bottom: 0; }

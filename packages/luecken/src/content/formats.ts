@@ -1031,6 +1031,13 @@ function checkCurveRaw(gap: CurveGap, input: GapInput): GapVerdict {
     const maxWorse = gap.fitTo.maxWorse ?? 0.05 * (wy1 - wy0);
     if (fitError(gap, f) <= bestFitError(gap) + maxWorse + 1e-9) return { status: "ok" };
   }
+  // Skizze einer Parabel durch zwei Nullstellen: Öffnung und Nullstellen zählen, die Streckung nicht
+  if (gap.kind === "parabola" && gap.zeros) {
+    const zt = gap.tolerance ?? 0.05;
+    if (Math.sign(own.a) !== Math.sign((want as { a: number }).a)) return { status: "error", message: "Nach oben oder nach unten geöffnet?", code: "parabel.oeffnung", tag: "Öffnung" };
+    if (gap.zeros.every((z) => Math.abs(f(z)) <= zt + 1e-9)) return { status: "ok" };
+    return { status: "error", message: "Die Parabel muss durch beide Nullstellen gehen.", code: "parabel.nullstellen", tag: "Nullstellen", next: "Setz den Scheitel mittig zwischen die Nullstellen. Zieh P dann auf eine der Nullstellen." };
+  }
   if (gap.kind === "line" && gap.tangent) {
     const { at: P, tol = 0.3, slopeTol = 0.15 } = gap.tangent;
     const wantM = (want as { m: number }).m;

@@ -22,8 +22,7 @@
 .tch-goal { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); border-radius: 1px; }
 
 /* Dialog und Einstellung */
-.dialog.tch-dialog { width: min(980px, calc(100vw - 32px)); }
-.tch-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: start; }
+.dialog.tch-dialog { width: min(760px, calc(100vw - 32px)); }
 .tch-rows { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .tch-line { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
 .tch-line:first-child, .tch-note + .tch-line { border-top: none; }
@@ -34,16 +33,15 @@
 .tch-cap { color: var(--muted); font-size: .85rem; font-weight: 650; }
 .tch-single { max-width: 22rem; }
 .tch-form .tch-sub input[type="date"] { min-height: 44px; }
-.tch-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
-.tch-prev-label { color: var(--muted); font-size: .85rem; font-weight: 650; }
-.tch-prev-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); }
-.tch-prev-title { font-size: 1.05rem; }
-.tch-prev-big { font-size: 1.05rem; font-weight: 700; color: var(--accent-strong); overflow-wrap: anywhere; }
-.tch-prev-line { font-size: .92rem; }
-.tch-prev-list { list-style: none; margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--muted); }
 .tch-pair.wide { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
-.tt-summary { display: flex; align-items: center; gap: 10px; min-height: 48px; }
-.tt-summary-text { flex: 1; min-width: 0; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* lead: beide Felder so breit wie ihre Segmente (ohne Umbruch der Beschriftungen), Rest verteilt; passt es nicht, rutscht das zweite darunter */
+.tch-pair.lead { display: flex; flex-wrap: wrap; }
+.tch-pair.lead > .tch-sub { flex: 1 1 auto; }
+.tch-pair.lead .tch-hint { contain: inline-size; }
+.tch-pair.lead .seg.seg-wide button { flex: 1 1 auto; white-space: nowrap; }
+.tt-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.tt-line > .tt-open { grid-column: 2; grid-row: 1 / span 2; }
+.tt-summary-text { min-width: 0; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tt-summary-text.muted { font-weight: 500; }
 .tt-open { min-height: 44px; white-space: nowrap; }
 .tt-list, .tt-sections { list-style: none; margin: 0; padding: 0; }
@@ -61,10 +59,6 @@ button.tt-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset
 .tt-count { flex: none; font-size: .85rem; white-space: nowrap; }
 .tt-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); padding: 4px 8px 6px 44px; border-top: 1px solid var(--line); }
 .tt-sections .tt-name { font-weight: 500; }
-@media (max-width: 1000px) {
-  .tch-layout { grid-template-columns: 1fr; }
-  .tch-preview { position: static; }
-}
 @media (max-width: 760px) {
   .tch-line { grid-template-columns: 1fr; }
   .tch-label { padding-top: 0; margin-bottom: 6px; }
@@ -83,6 +77,7 @@ button.tt-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset
 .tch-opts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 14px; }
 .tch-opts { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .tch-prefs { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.tch-prefs-teams { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
 .tch-fold { margin-top: 4px; }
 .tch-fold summary { display: flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; font-weight: 650; }
 .tch-fold[open] .fold-chevron { transform: rotate(90deg); }
@@ -90,18 +85,21 @@ button.tt-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset
 /* Detailseite (Beamer) */
 .tch-big-button { min-height: 52px; font-size: 1.05rem; }
 .tch-detail .page-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.tch-locked { align-self: center; color: var(--muted); font-size: .95rem; }
 .tch-lead { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 1.15rem; }
 .tch-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .tch-picked { font-weight: 650; }
 .tch-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.tch-bar-row { display: grid; grid-template-columns: minmax(180px, 16rem) 1fr 4.5rem 4rem; align-items: center; gap: 8px 16px; }
+.tch-bar-row { display: grid; grid-template-columns: minmax(180px, 16rem) 1fr 6.5rem 4rem; align-items: center; gap: 8px 16px; }
 .tch-bar-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .tch-bar-name { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
 .tch-bar-track { position: relative; height: 44px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
 .tch-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 11px; background: var(--tc); min-width: 6px; transition: width .6s ease; }
 .tch-bar-goal { position: absolute; top: -8px; bottom: -8px; width: 3px; background: var(--ink); border-radius: 2px; }
 .tch-bar-goal span { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .8rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
-.tch-bar-points { font-size: 2rem; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; color: var(--tc); }
+.tch-bar-points { font-size: 2rem; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; color: var(--tc); white-space: nowrap; }
+/* Ziel kleiner hinter der Punktzahl („12 / 60“ bleibt auf einer Zeile) */
+.tch-bar-points small { font-size: .5em; font-weight: 700; color: var(--muted); }
 .tch-bar-wins, .tch-wins { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
 .tch-bar-row.won .tch-bar-name { text-decoration: underline; text-decoration-color: var(--tc); text-decoration-thickness: 3px; }
 .tch-today { padding-top: 22px; }
@@ -114,6 +112,7 @@ button.tt-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset
   .tch-bar-track { height: 56px; }
   .tch-bar-name { font-size: 1.4rem; }
   .tch-bar-points { font-size: 2.6rem; }
+  .tch-bar-row { grid-template-columns: minmax(180px, 16rem) 1fr 8rem 4rem; }
 }
 
 .tch-days { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -138,3 +137,84 @@ button.tch-kid:focus-visible { outline: 3px solid var(--focus); outline-offset: 
   .tch-kid.static { min-height: 44px; font-size: 1.15rem; }
   .tch-team-name { font-size: 1.4rem; }
 }
+
+/* Gesperrte Felder im Dialog „Bearbeiten“: sichtbar, aber ausgegraut (der Grund steht darunter) */
+.tch-locked { opacity: .55; }
+.tch-locked input { cursor: not-allowed; }
+.tch-locked-text { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-weight: 650; overflow-wrap: anywhere; }
+
+/* Detailseite Challenge: Kopf „Heute“, Balkenzeilen, Gesamtstand, Tageskärtchen (neue Klassen tcx-, Duell bleibt unberührt) */
+.tcx-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
+.tcx-lead { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; min-width: 0; }
+.tcx-lead svg { flex: none; color: var(--accent-strong); }
+.tcx-row { display: grid; grid-template-columns: minmax(180px, 16rem) 1fr 7rem; align-items: center; gap: 8px 16px; padding: 8px 12px; border: 2px solid transparent; border-radius: 16px; }
+.tcx-row.won { border-color: var(--tc); border-left-width: 6px; background: var(--surface); box-shadow: 0 0 0 1px var(--tc); }
+.tcx-trophy { flex: none; color: var(--accent-strong); }
+.tcx-mid { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tcx-sub { font-size: .95rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tcx-done { display: inline-flex; align-items: center; gap: 4px; color: var(--good); font-weight: 700; }
+.tcx-total { padding-top: 6px; }
+.tcx-total-lead { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.15rem; font-weight: 650; }
+.tcx-total-lead svg { flex: none; color: var(--accent-strong); }
+.tcx-total.ended .tcx-total-lead { font-size: 1.6rem; font-weight: 800; }
+.tcx-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tcx-rank-item { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-left: 6px solid var(--tc); border-radius: 12px; background: var(--surface); }
+.tcx-rank-item.top { border-color: var(--tc); background: var(--accent-soft); }
+.tcx-rank-name { font-weight: 700; overflow-wrap: anywhere; }
+.tcx-rank-wins { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tcx-rank-item.top .tcx-rank-wins { color: var(--accent-strong); }
+.tcx-total.ended .tcx-rank-item { min-height: 56px; font-size: 1.2rem; }
+.tcx-total.ended .tcx-rank-item.sole { border-width: 2px 2px 2px 8px; }
+.tcx-day { border-left: 5px solid var(--tc, var(--line)); }
+@media (max-width: 720px) {
+  .tcx-row { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 6px; }
+  .tcx-mid { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (min-width: 1400px) {
+  .tcx-row { grid-template-columns: minmax(180px, 16rem) 1fr 9rem; }
+  .tcx-lead, .tcx-total-lead { font-size: 1.4rem; }
+  .tcx-sub { font-size: 1.1rem; }
+  .tcx-total.ended .tcx-total-lead { font-size: 2rem; }
+}
+
+/* „x üben gerade“: gesamt neben der Restzeit, je Team hinter „noch n bis zum Ziel“ */
+.tcx-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; }
+.tcx-subline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.tcx-practicing { font-size: .95rem; }
+@media (min-width: 1400px) { .tcx-practicing { font-size: 1.1rem; } }
+
+/* Geheime Phase (Lehrkraft): Hinweiszeile mit Knöpfen, verdeckte Balken mit Schloss */
+.tch-secret { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.tch-secret > svg { flex: none; color: var(--accent-strong); }
+.tch-secret-text { flex: 1 1 18rem; margin: 0; min-width: 0; font-size: 1.05rem; }
+.tch-secret-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tcx-covered .tch-bar-track { position: relative; opacity: .7; }
+.tcx-lock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted); }
+.tcx-secret-word { color: var(--muted); font-size: 1rem; font-weight: 600; }
+.tch-row-secret { display: inline-flex; align-items: center; gap: 6px; }
+@media (min-width: 1400px) { .tch-secret-text { font-size: 1.3rem; } }
+.tch-secret-form { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 8px; }
+
+/* Wertung („Ziel zählt mit“) und Team des Tages (Stern in der Akzentfarbe, ohne Glanz) */
+.tcx-tod { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-size: .9rem; font-weight: 650; white-space: nowrap; }
+.tcx-tod svg { flex: none; }
+.tcx-total-rule { margin: -4px 0 10px; font-size: .95rem; }
+.tcx-rank-unit { font-weight: 600; }
+.tcx-day-goals { display: flex; flex-wrap: wrap; gap: 6px; color: var(--good); }
+.tcx-day-goal { display: inline-flex; align-items: center; gap: 2px; }
+@media (min-width: 1400px) { .tcx-tod { font-size: 1.05rem; } .tcx-total-rule { font-size: 1.1rem; } }
+.tch-score-form { display: flex; flex-direction: column; gap: 10px; }
+
+/* „Alle zusammen“: Gesamtziel im Dialog und Zusammenfassung in der Liste */
+.tch-together-days { display: inline-flex; align-items: center; gap: 10px; }
+.tch-together-live { font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tch-row-together { display: flex; flex-direction: column; gap: 6px; }
+.tch-row-together .tg-track { height: 16px; }
+.tch-together-lead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; }
+.tch-together-lead svg { color: var(--good); flex: none; }
+.tch-together-done { padding: 14px 16px; border-radius: 14px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 6px; }
+.tch-together-done p { margin: 0; }
+
+/* Höchstmenge je Kind und Tag (CapSetting) */
+.tch-cap { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.tch-cap-field { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding-left: 4px; }

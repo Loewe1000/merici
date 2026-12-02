@@ -34,6 +34,7 @@ const UNITS: Record<string, { u: Unit; prefix: boolean }> = {
   "°C": { u: { f: 1, d: D(0, 0, 0, 0, 1) }, prefix: false },
   mol: { u: { f: 1, d: D(0, 0, 0, 0, 0, 1) }, prefix: true },
   cd: { u: { f: 1, d: D(0, 0, 0, 0, 0, 0, 1) }, prefix: false },
+  lx: { u: { f: 1, d: D(-2, 0, 0, 0, 0, 0, 1) }, prefix: true },
   N: { u: { f: 1, d: D(1, 1, -2) }, prefix: true },
   J: { u: { f: 1, d: D(2, 1, -2) }, prefix: true },
   W: { u: { f: 1, d: D(2, 1, -3) }, prefix: true },

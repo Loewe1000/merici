@@ -1,0 +1,3 @@
+/* Versionsvermerk unten im Kontomenü (BuildStamp.tsx): klein und gedämpft, nicht antippbar */
+.build-stamp { display: block; padding: 6px 10px 2px; color: var(--muted); font-size: .74rem; line-height: 1.3; }
+.build-stamp code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; }

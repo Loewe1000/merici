@@ -1,0 +1,23 @@
+/* Skeleton-Bausteine (Skeleton.tsx): graue Flächen in Form des Inhalts, sanftes Pulsieren; Farben aus den Theme-Variablen (hell und dunkel) */
+.sk { display: block; max-width: 100%; border-radius: 8px; background: var(--surface-2); animation: sk-pulse 1.6s ease-in-out infinite; }
+.sk.round { border-radius: 999px; }
+.sk-lines { display: flex; flex-direction: column; gap: 10px; }
+.sk-row { display: flex; align-items: center; gap: 12px; }
+.sk-row > .sk-lines { flex: 1 1 auto; min-width: 0; }
+.sk-panel .sk-body { display: flex; flex-direction: column; gap: 14px; }
+.sk-year { display: flex; align-items: center; gap: 22px; padding: 8px 16px; min-height: 48px; border-radius: var(--radius); background: var(--accent-soft); }
+.sk-year .sk { background: var(--surface); opacity: .8; }
+@keyframes sk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+/* Erscheint etwas, dann sanft einblenden (nur Deckkraft, nichts rutscht) */
+.sk-reveal { animation: sk-in .28s ease-out both; }
+@keyframes sk-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; }
+  .sk-reveal { animation: none; }
+}
+/* Reiter „Verteilt“ (GroupListSkeleton): Abstände wie .task-group und Listenzeilen */
+.sk-groups { display: flex; flex-direction: column; gap: 24px; }
+.sk-group { display: flex; flex-direction: column; gap: 12px; }
+.sk-group-rows { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.sk-group-row { display: block; padding: 14px 16px; min-height: 64px; }
+.sk-group-row + .sk-group-row { border-top: 1px solid var(--line); }

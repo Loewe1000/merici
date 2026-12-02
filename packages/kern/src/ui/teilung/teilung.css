@@ -43,3 +43,5 @@ html.teiler-zieht canvas { pointer-events: none; }
 .reiter-zusatz { font-weight: 600; font-size: .85rem; opacity: .85; }
 .reiter-inhalt { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
 .akk-inhalt > * { min-width: 0; max-width: 100%; }
+/* Vorschau eines zugeklappten Abschnitts (Titel und Denkfrage der Aufgabe) */
+.akk-vorschau { padding: 0 14px 12px 42px; display: flex; flex-direction: column; gap: 8px; }

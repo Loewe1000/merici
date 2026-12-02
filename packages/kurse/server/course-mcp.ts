@@ -8,7 +8,7 @@ import type { Db, UserRow } from "@app/server/db.ts";
 import { requireClassAccess } from "@app/server/access.ts";
 import { courseMatrix } from "./course-teacher-stand.ts";
 import { classReleases } from "./course-teacher-release.ts";
-import { WORLDS, TASK_BY_ID } from "./course-teacher-catalog.ts";
+import { liveWorlds, TASK_BY_ID } from "./course-teacher-catalog.ts";
 import { COURSE_TASKS, courseIdOf } from "./course-access.ts";
 import { catalog } from "@app/server/course-catalog.app.ts";
 import type { CourseCatalog } from "./course-catalog.ts";
@@ -40,7 +40,7 @@ export interface CourseMcpDeps {
   weltBeispiele: string;
 }
 
-/** Jahrgang und Thema einer Welt, wenn die App sie kennt (Nutrotto: nichts, die Ausgabe bleibt gleich) */
+/** Jahrgang und Thema einer Welt, wenn die App sie kennt (Merici Informatik: nichts, die Ausgabe bleibt gleich) */
 const meta = (worldId: string): { jahrgang?: number; thema?: string; thema_titel?: string } => {
   const m = (catalog as Partial<Pick<CourseCatalog, "worldMeta">>).worldMeta?.(worldId);
   return m ? { ...(m.jahrgang !== undefined ? { jahrgang: m.jahrgang } : {}), ...(m.thema ? { thema: m.thema } : {}), ...(m.themaTitel ? { thema_titel: m.themaTitel } : {}) } : {};
@@ -88,7 +88,7 @@ export function registerCourseMcpTools({ tool, db, config, user, classRef, pseud
     const info = classReleases(db, config, klasse);
     const rows = info.releases;
     const { classWide } = releasedByRows(COURSE_TASKS.map((task) => ({ id: task.id, chapterId: task.chapterId, course: courseIdOf(task) })), rows);
-    const worlds = WORLDS.map((world) => {
+    const worlds = liveWorlds(db).map((world) => {
       const freed = world.taskIds.filter((id) => classWide.has(id)).length;
       return { id: world.id, titel: world.title, ...meta(world.id), stand: info.openByDefault || freed === world.taskIds.length ? "ganz" : freed ? "teilweise" : "nicht", level_frei: info.openByDefault ? world.taskIds.length : freed, level_gesamt: world.taskIds.length };
     });

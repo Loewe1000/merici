@@ -130,7 +130,7 @@ export function useDistribute({ classes, onChanged, backTo }: {
       undos.push(result.undo);
     }
     setDialog(null);
-    showToast({ text: `Freigabe für ${classList(classIds, classes)} zurückgenommen: ${what.label}${what.label.endsWith(".") ? "" : "."}`, undo: mergeUndo(undos) });
+    showToast({ text: `Nicht mehr freiwillig für ${classList(classIds, classes)}: ${what.label}${what.label.endsWith(".") ? "" : "."}`, undo: mergeUndo(undos) });
     onDone?.();
     onChanged?.();
   }

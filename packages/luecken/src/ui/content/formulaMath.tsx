@@ -10,6 +10,9 @@ import "./unitMath.css";
 export interface FormulaKey { label: string; aria: string; insert?: string; command?: string; /** Beschriftung als LaTeX (gesetzt, z. B. Formelzeichen kursiv); label bleibt der Ersatztext */ labelLatex?: string }
 
 /** Standardtasten für Rechenzeichen: Bruch, Hochzahl, Wurzel, Malpunkt, Klammern, Löschen */
+/** Ziffern für Faktoren wie 2 in √(2·q·U/m): auf dem Tablet erscheint im Formelfeld keine Systemtastatur */
+export const FORMULA_DIGIT_KEYS: FormulaKey[] = [..."1234567890"].map((d) => ({ label: d, insert: d, aria: `Ziffer ${d}` }));
+
 export const FORMULA_OPERATOR_KEYS: FormulaKey[] = [
   { label: "Bruch", insert: "\\frac{#@}{#?}", aria: "Bruch" },
   { label: "x²", insert: "^2", aria: "hoch 2" },

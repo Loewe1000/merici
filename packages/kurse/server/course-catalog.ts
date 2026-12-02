@@ -1,7 +1,7 @@
-// Kurse: Schnittstelle zum Katalog einer App. Das Paket kennt weder Nutrottos Level noch Physik-Kurse, sondern liest alles,
+// Kurse: Schnittstelle zum Katalog einer App. Das Paket kennt weder die Level von Merici Informatik noch Physik-Kurse, sondern liest alles,
 // was es über Level, Kapitel und Welten wissen muss, aus dem Anbieter der App (Weiche `@app/server/course-catalog.app.ts`,
 // dort wird `catalog` exportiert). Die Paketdateien gehen nur über diese Schnittstelle; die Objekte selbst reicht der Anbieter
-// unverändert durch (Nutrotto: die Task- und Chapter-Objekte), damit ihre Fingerabdrücke und JSON-Formen gleich bleiben.
+// unverändert durch (Merici Informatik: die Task- und Chapter-Objekte), damit ihre Fingerabdrücke und JSON-Formen gleich bleiben.
 
 /** Was das Paket von einem Level braucht. */
 export interface CourseLevel {
@@ -19,7 +19,9 @@ export interface CourseLevel {
   check?: { prompt: string; options: { id: string; label: string }[]; correct: string };
   /** Freiwillige Knobelaufgabe. */
   knobel?: boolean;
-  /** Ersatz für die Kurs-ID, wenn das Kapitel keinen Kurs bestimmt (Nutrotto: Welt der Aufgabe, sonst „garten“). */
+  /** Art des Levels: „erklaeren“ = Lese-Level mit kurzer Abschlussfrage (Lehrkraft-Stand markiert es); ohne: normales Level. */
+  kind?: "erklaeren";
+  /** Ersatz für die Kurs-ID, wenn das Kapitel keinen Kurs bestimmt (Merici Informatik: Welt der Aufgabe, sonst „garten“). */
   universe?: string;
 }
 
@@ -43,6 +45,13 @@ export interface CourseCatalog<L extends CourseLevel = CourseLevel, C extends Co
   chapters: readonly C[];
   /** Kurs-IDs, die keine Kurse sind (nirgends gelistet, nicht freigebbar). */
   hiddenCourses: ReadonlySet<string>;
+  /**
+   * Optional: Entwürfe. Diese Kurse (Kurs-IDs) und Kurskapitel sind bis zum Veröffentlichen (Verwaltung → Entwürfe, nur Admins,
+   * ohne Deploy) für Kinder und Lehrkräfte ohne Admin-Recht nicht da. Siehe course-access.ts.
+   */
+  entwurf?: { courses?: ReadonlySet<string>; chapters?: ReadonlySet<string> };
+  /** Optional: Kurse mit „Freiem Experimentieren“ (Labor); die Lehrkraft schaltet es je Klasse frei (Tabelle course_labs). Ohne: keine Labor-Freigabe. */
+  labCourses?: ReadonlySet<string>;
   /** Kurs-ID eines Kapitels: darauf beziehen sich Freigaben vom Typ „course“. */
   courseOfChapter(chapter: C): string;
   /** Welt (Karte der Lehrkraft-Seite) eines Kapitels und ihr Titel. */

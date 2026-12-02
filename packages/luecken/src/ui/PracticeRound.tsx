@@ -31,6 +31,9 @@ export function kernSource(source: RoundSource): KernSource {
     ...(source.setLevel ? { setLevel: (level) => source.setLevel!(level) } : {}),
     ...(source.twin ? { twin: (level, blockId) => { const twin = source.twin!(level, blockId); return twin ? (toCore(twin) as never) : null; } } : {}),
     ...(source.askedKeys ? { askedKeys: () => source.askedKeys!() } : {}),
+    // Getter (nicht kopieren): Stand der Quelle wird bei jedem Zugriff gelesen
+    get openEnd() { return !!source.openEnd; },
+    get finished() { return !!source.finished; },
   };
 }
 

@@ -23,7 +23,7 @@ export interface LueckenNodes {
   chain?: {
     letters(node: EqChain): string[];
     isEval(node: EqChain): boolean;
-    keys(node: EqChain): { powers: boolean; roots: boolean };
+    keys(node: EqChain): { powers: boolean; roots: boolean; /** Bruch-Taste (Standard: ja) */ fraction?: boolean; /** Quadrat-Taste ² (Standard: ja) */ square?: boolean };
   };
 }
 
@@ -55,7 +55,7 @@ export interface ResolveOutcome { inputs: GapInput[]; hint?: string }
 export interface ResolveJob { busy: string; run(): Promise<ResolveOutcome> }
 
 /**
- * Haken vor dem Prüfen eines Schritts (optional, Merici und Nutrotto setzen ihn nicht). Gibt es nichts aufzulösen: null.
+ * Haken vor dem Prüfen eines Schritts (optional, Merici Mathe und Merici Informatik setzen ihn nicht). Gibt es nichts aufzulösen: null.
  * Sonst entweder ein sofortiges Ergebnis oder ein asynchroner Auftrag; der Player sperrt währenddessen den Knopf,
  * verwirft die Antwort, wenn das Kind die Eingabe oder den Schritt inzwischen geändert hat, und prüft danach wie sonst (synchron).
  */

@@ -1,0 +1,362 @@
+/* Energieflussdiagramm (t: "flow", flow.tsx). Alle Maße in em des Diagramms (.fl-diagram), damit es sich als Ganzes verkleinern lässt.
+   Aussehen wie im Arbeitsblatt: schwarz umrandete Kästchen mit fettem Namen, Energieart über dem Pfeil, gestrichelte Pfeile
+   „an die Umgebung“ unter dem nächsten Hauptpfeil, die nach unten abknicken. Farben der Energiearten nach der Energiemaschine. */
+
+.ct-flow {
+  --aw: 8.6em; --pk: 1.2em; --pk-env: .95em;
+  --en-bewegung: #267894; --en-hoehe: #5c69a3; --en-spann: #78609f; --en-strahlung: #ad7020; --en-thermisch: #b24e42;
+  --en-elektrisch: #9a741b; --en-chemisch: #5b7d38; --en-schall: #a24f80; --en-kern: #5f6b73; --en-none: #8a9894;
+  width: 100%; min-width: 0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ct-flow {
+    --en-bewegung: #5cb8d6; --en-hoehe: #9aa6ea; --en-spann: #b3a2dc; --en-strahlung: #e8a95a; --en-thermisch: #f08f80;
+    --en-elektrisch: #e6bb55; --en-chemisch: #9fcb70; --en-schall: #e08ab9; --en-kern: #b2bac2; --en-none: #8a9894;
+  }
+}
+:root[data-theme="dark"] .ct-flow {
+  --en-bewegung: #5cb8d6; --en-hoehe: #9aa6ea; --en-spann: #b3a2dc; --en-strahlung: #e8a95a; --en-thermisch: #f08f80;
+  --en-elektrisch: #e6bb55; --en-chemisch: #9fcb70; --en-schall: #e08ab9; --en-kern: #b2bac2; --en-none: #8a9894;
+}
+.ct-flow .en-bewegung { --en-color: var(--en-bewegung); } .ct-flow .en-hoehe { --en-color: var(--en-hoehe); }
+.ct-flow .en-spann { --en-color: var(--en-spann); } .ct-flow .en-strahlung { --en-color: var(--en-strahlung); }
+.ct-flow .en-thermisch { --en-color: var(--en-thermisch); } .ct-flow .en-elektrisch { --en-color: var(--en-elektrisch); }
+.ct-flow .en-chemisch { --en-color: var(--en-chemisch); } .ct-flow .en-schall { --en-color: var(--en-schall); }
+.ct-flow .en-kern { --en-color: var(--en-kern); } .ct-flow .en-none { --en-color: var(--en-none); }
+
+.fl-diagram {
+  /* Höhe: oben Platz für die Beschriftung über dem Pfeil, unten für die Pfeile an die Umgebung */
+  --fl-env-h: calc(var(--fl-env-rows, 0) * var(--fl-row, 1.5em) + min(var(--fl-env-rows, 0), 1) * 2.1em);
+  box-sizing: content-box; display: flex; align-items: center; width: max-content; margin: 0 auto;
+  /* oben Platz für die Beschriftung über dem Pfeil: mit Mindestschrift 12 px braucht eine zweizeilige Beschriftung mit Symbol etwa 70 px über dem Pfeil */
+  padding: max(3.2em, calc(72px - var(--fl-box-h, 3.6em) / 2)) .7em calc(.6em + var(--fl-env-h)) .7em;
+  font-size: calc(1rem * var(--fl-scale, 1)); line-height: 1.2; color: var(--ink);
+}
+
+/* ---------- Kästchen ---------- */
+.fl-boxwrap { position: relative; flex: none; }
+.fl-box {
+  position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em;
+  min-width: 5.8em; max-width: 11em; min-height: var(--fl-box-h, 3.6em); padding: .5em .7em;
+  border: 2px solid var(--ink); border-radius: 4px; background: var(--surface); text-align: center;
+}
+.fl-box.storage { outline: 2px solid var(--ink); outline-offset: 3px; }
+.fl-name { font-weight: 800; font-size: 1.05em; line-height: 1.15; overflow-wrap: break-word; }
+.fl-sub { font-size: .8em; color: var(--muted); line-height: 1.15; }
+.fl-q { font-weight: 800; color: var(--muted); }
+.fl-pic { display: block; padding: 0; border: 0; border-radius: 0; background: transparent; }
+/* dunkler Modus: die Zeichnungen haben dunkle Tinte und brauchen eine schlichte helle Fläche */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fl-pic { padding: .2em; border-radius: .5em; background: #fffdf6; } }
+:root[data-theme="dark"] .fl-pic { padding: .2em; border-radius: .5em; background: #fffdf6; }
+.fl-pic svg { display: block; width: auto; height: 3.8em; max-width: 6.2em; }
+
+/* ---------- Pfeile ---------- */
+.fl-arrow { position: relative; flex: none; width: var(--aw); height: 0; align-self: center; }
+.fl-shaft { position: absolute; left: 0; right: calc(.85em - 1px); top: -1.5px; height: 3px; background: var(--ink); }
+.fl-shaft::after { content: ""; position: absolute; right: calc(1px - .85em); top: 50%; transform: translateY(-50%); border-left: .85em solid var(--ink); border-top: .42em solid transparent; border-bottom: .42em solid transparent; }
+.fl-label { position: absolute; left: .45em; right: .5em; bottom: .65em; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; font-size: .88em; line-height: 1.2; }
+/* Ein Pfeil ist immer mindestens so breit wie sein Etikett (sonst ragt es unter die Kästchen, z. B. mit der Mindestschrift auf dem Handy):
+   das Etikett steht im Fluss mit Höhe 0 und wächst nach oben, die Breite des Pfeils richtet sich nach ihm (höchstens 11em, dann Umbruch). */
+.fl-arrow:not(.fan) { width: max-content; min-width: var(--aw); max-width: 11em; }
+.fl-arrow:not(.fan) > .fl-label { position: relative; left: auto; right: auto; bottom: auto; height: 0; padding: 0 .9em 0 .45em; transform: translateY(-.65em); }
+.fl-en { display: inline-flex; align-items: center; justify-content: center; gap: .3em; flex-wrap: wrap; }
+.fl-ico { flex: none; width: 1.5em; height: 1.5em; color: var(--en-color, currentColor); }
+
+/* mehrere Ausgänge am Ende: untereinander, ein senkrechter Sammelstrich am Kästchen */
+.fl-fan { position: relative; flex: none; width: var(--aw); align-self: center; }
+.fl-fan::before { content: ""; position: absolute; left: -1px; top: 3.15em; width: 2px; height: calc((var(--cnt, 2) - 1) * 4em); background: var(--ink); }
+.fl-arrow.fan { width: 100%; height: 4em; align-self: auto; }
+.fl-arrow.fan .fl-shaft { top: 3.15em; }
+.fl-arrow.fan .fl-label { top: 0; bottom: auto; height: 2.9em; }
+.fl-arrow.fan .fl-packets { top: calc(3.15em - var(--pk) / 2); }
+
+/* ---------- Lücken im Diagramm ---------- */
+.fl-slot {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .3em; box-sizing: border-box; min-width: 2.6em; min-height: 2.4em; padding: .15em .55em;
+  border: 2px dashed var(--line-strong); border-radius: .7em; background: var(--surface); color: var(--ink); font: inherit; font-size: 1em; line-height: 1.2; text-align: center; cursor: pointer;
+  -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+span.fl-slot { cursor: default; }
+.fl-slot.filled { border-style: solid; border-color: var(--ink); }
+.fl-slot.is-open, .fl-slot:focus-visible { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+.fl-slot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fl-slot.is-error { border: 2px solid var(--bad); background: var(--bad-soft); }
+.fl-slot.is-ok, .fl-slot.is-solution { border: 2px solid var(--good); background: var(--good-soft); }
+.fl-slot.box { width: 100%; flex-direction: column; border-radius: 4px; border-width: 0; background: none; min-height: 2.6em; padding: .4em .55em; }
+.fl-slot.box.is-error, .fl-slot.box.is-ok, .fl-slot.box.is-solution { border-width: 0; box-shadow: inset 0 0 0 2px currentColor; }
+.fl-slot.box:not(.filled) { border: 2px dashed var(--line-strong); }
+.fl-slot.box.is-error { color: var(--bad); background: var(--bad-soft); }
+.fl-slot.box.is-ok, .fl-slot.box.is-solution { color: var(--good-strong); background: var(--good-soft); }
+.fl-slot.box .fl-name { color: var(--ink); }
+.fl-own { display: block; font-size: .7em; line-height: 1.1; opacity: .75; max-width: 100%; }
+.fl-slot:has(.fl-own):not(.box) { flex-direction: column; gap: .05em; }
+
+/* ---------- Pfeile an die Umgebung ---------- */
+.fl-env { position: absolute; left: 50%; top: 100%; width: 0; height: 0; }
+/* gestrichelt: dicke, deutlich getrennte Striche (Hauptpfeile sind durchgezogen) */
+.fl-trunk { position: absolute; left: -1.5px; top: 0; height: calc(1em + var(--k, 0) * var(--fl-row, 1.5em) + 3px); border-left: 3px dashed var(--ink); }
+.fl-branch {
+  position: absolute; left: -1.5px; top: calc(1em + var(--k) * var(--fl-row, 1.5em)); box-sizing: border-box; width: var(--len); height: calc((var(--n) - var(--k)) * var(--fl-row, 1.5em) + .4em);
+  border-top: 3px dashed var(--ink); border-right: 3px dashed var(--ink);
+}
+.fl-branch::after { content: ""; position: absolute; right: calc(-.4em - 1.5px); bottom: -.55em; border-top: .6em solid var(--ink); border-left: .4em solid transparent; border-right: .4em solid transparent; }
+.fl-env-label { position: absolute; left: .4em; top: .15em; padding: 0 .2em; margin-left: -.2em; font-size: .86em; line-height: 1.2; white-space: nowrap; color: var(--ink); background: var(--lbl-bg, var(--surface)); z-index: 1; }
+.fl-env-slot {
+  position: absolute; left: calc(50% - .6em); top: 100%; width: max-content; min-width: 9.6em; max-width: 16em; height: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: .6em;
+  display: flex; flex-direction: column; align-items: stretch;
+}
+span.fl-env-slot { cursor: default; }
+.fl-env-slot .fl-env { left: .6em; top: 0; }
+.fl-env-slot:not(.filled) .fl-env-label { color: var(--muted); font-weight: 800; }
+.fl-env-slot.is-open .fl-envbox-list, .fl-env-slot:focus-visible .fl-envbox-list { box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 2px var(--accent); border-color: var(--accent); }
+.fl-env-slot:focus-visible { outline: none; }
+.fl-env-slot:focus-visible .fl-envbox-list { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fl-env-slot { --lbl-bg: var(--surface); }
+.fl-env-slot.is-error { --lbl-bg: var(--bad-soft); }
+.fl-env-slot.is-ok, .fl-env-slot.is-solution { --lbl-bg: var(--good-soft); }
+.fl-env-slot.is-error .fl-envbox-list { background: var(--bad-soft); border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+.fl-env-slot.is-ok .fl-envbox-list, .fl-env-slot.is-solution .fl-envbox-list { background: var(--good-soft); border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+
+/* ---------- Fehlersuche: Glieder antippen ---------- */
+.fl-pick { position: absolute; inset: 0; z-index: 3; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; touch-action: manipulation; }
+.fl-pick.arrow { inset: -3.4em 0 -.9em 0; border-radius: .6em; }
+.fl-arrow:not(.fan) > .fl-pick.arrow { top: calc(-1 * var(--lbl-h, 2.4em) - 1.05em); }
+/* Umgebungspfeile eines Kästchens: je Pfeil eine eigene Zeile (mind. 44 px hoch bei Normalgröße), keine Überlappung */
+.fl-diagram.picking { --fl-row: max(3.3em, 46px); }
+.fl-pick.env { inset: auto; left: -.2em; top: -.35em; width: max(calc(var(--len) + .4em), 7em, 44px); height: max(calc(var(--fl-row) - .1em), 44px); border-radius: .6em; }
+.fl-pick:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.fl-pick:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fl-pick.selected { outline: 3px solid var(--accent); outline-offset: 1px; background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.fl-pick.is-wrong { outline: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.fl-pick.is-wrong::after { content: "✗"; position: absolute; top: -.7em; right: -.4em; display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--bad); color: var(--on-bad); font-size: .85em; font-weight: 800; }
+.fl-pick.is-own { outline: 3px dashed var(--muted); background: none; }
+/* nach einer Prüfung mit Fehlern: richtig angetippte Glieder grün, zu Unrecht angetippte mit ✗ */
+.fl-pick.is-found { outline: 3px solid var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.fl-pick.is-miss { outline: 3px dashed var(--bad); background: none; }
+.fl-pick.is-miss::after { content: "✗"; position: absolute; top: -.7em; right: -.4em; display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--bad); color: var(--on-bad); font-size: .85em; font-weight: 800; }
+
+/* ---------- Auswahlleiste unter dem Diagramm ---------- */
+.fl-tray { margin-top: .6rem; padding: .7rem .8rem .8rem; border: 2px solid var(--line-strong); border-radius: 14px; background: var(--surface-2); }
+.fl-tray-title { display: block; margin-bottom: .55rem; font-weight: 700; font-size: .98rem; }
+.fl-tray-title small { font-weight: 500; color: var(--muted); font-size: .85em; margin-left: .3rem; }
+.fl-opts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.fl-opt {
+  position: relative; display: inline-flex; align-items: center; gap: .45rem; min-height: 48px; padding: .3rem .85rem; border: 2px solid var(--en-color, var(--line-strong)); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 1.02rem; font-weight: 650; line-height: 1.15; cursor: pointer; touch-action: manipulation;
+}
+.fl-opt .fl-ico { width: 1.4rem; height: 1.4rem; }
+.fl-opt:hover { background: color-mix(in srgb, var(--en-color, var(--accent)) 10%, var(--surface)); }
+.fl-opt:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fl-opt.selected { background: color-mix(in srgb, var(--en-color, var(--accent)) 24%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--en-color, var(--accent)) 55%, transparent); }
+.fl-opt.selected::after { content: "✓"; font-weight: 800; margin-left: .15rem; }
+.fl-opt.none { border-style: dashed; }
+.fl-opt.is-used:not(.selected) { opacity: .5; }
+.fl-opt.box { flex-direction: column; gap: .25rem; min-width: 7rem; padding: .5rem .7rem; border-radius: 14px; border-color: var(--line-strong); text-align: center; }
+.fl-opt.box.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--accent-soft); }
+.fl-opt.box .fl-pic svg { height: 3.6rem; max-width: 6.4rem; }
+.fl-opt.box.selected::after { position: absolute; top: .2rem; right: .45rem; }
+
+/* ---------- Pakete (Animation) ---------- */
+.fl-packets { position: absolute; left: 0; right: 0; top: calc(var(--pk) / -2); height: var(--pk); pointer-events: none; }
+/* Weg über die ganze Pfeillänge, egal wie lang der Pfeil ist: left in Prozent der Pfeilbreite statt fester Verschiebung */
+.fl-packets i {
+  position: absolute; left: 0; top: 0; width: var(--pk); height: var(--pk); border-radius: 50%; background: var(--en-color); border: 2px solid var(--surface); box-sizing: border-box;
+  box-shadow: 0 0 0 1px var(--ink);
+  animation: fl-run 2.4s linear infinite; animation-delay: calc(var(--k) * -.8s);
+}
+@keyframes fl-run {
+  0% { left: 0; opacity: 0; }
+  8%, 92% { opacity: 1; }
+  100% { left: calc(100% - var(--pk)); opacity: 0; }
+}
+/* Ein Paket läuft den Stamm hinunter, am waagerechten Stück entlang und den Knick hinab, mit gleichbleibender Geschwindigkeit über den ganzen Weg:
+   --p (0 bis 1) ist der Fortschritt, aus den drei Teillängen (Stamm, waagerecht, Knick) werden die Verschiebungen berechnet. */
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+.fl-env-pk {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none;
+  --d1: calc(1em + var(--k) * var(--fl-row, 1.5em)); --d2: calc(var(--len) - 3px); --d3: calc((var(--n) - var(--k)) * var(--fl-row, 1.5em) + .4em);
+}
+.fl-env-pk i {
+  --s: calc(var(--p) * (var(--d1) + var(--d2) + var(--d3)));
+  position: absolute; left: calc(1.5px - var(--pk-env) / 2); top: calc(-1.5px - var(--pk-env) / 2 - var(--d1)); width: var(--pk-env); height: var(--pk-env); border-radius: 50%;
+  background: var(--en-color); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--ink); box-sizing: border-box; opacity: 0;
+  transform: translate(clamp(0px, var(--s) - var(--d1), var(--d2)), calc(clamp(0px, var(--s), var(--d1)) + clamp(0px, var(--s) - var(--d1) - var(--d2), var(--d3))));
+  animation: fl-env-run 4.2s linear infinite; animation-delay: calc(var(--k) * -1.4s);
+}
+.fl-env-pk i.b { animation-delay: calc(var(--k) * -1.4s - 2.1s); }
+@keyframes fl-env-run { 0% { --p: 0; opacity: 0; } 4% { opacity: 1; } 94% { opacity: 1; } 100% { --p: 1; opacity: 0; } }
+
+/* Bewegung reduziert: die Pakete stehen still auf den Hauptpfeilen, an den gestrichelten Pfeilen gibt es keine */
+@media (prefers-reduced-motion: reduce) {
+  .fl-packets i { animation: none; opacity: 1; left: calc(15% + var(--k) * 28%); }
+  .fl-env-pk { display: none; }
+}
+
+@media (max-width: 480px) {
+  .ct-flow { --aw: 8em; }
+  .fl-tray { padding: .6rem; }
+  .fl-opt { min-height: 46px; padding: .25rem .7rem; font-size: 1rem; }
+}
+
+/* ---------- Wortspeicher und Ziehen ---------- */
+.fl-store { display: flex; flex-direction: column; gap: .55rem; }
+.fl-store .fl-tray-title { margin: 0; }
+.fl-store .fl-opt { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.fl-store .fl-opt.is-dragged { opacity: .4; }
+.fl-store .fl-opt.selected::after { content: none; }
+.fl-store .fl-opt.box { min-width: 6.4rem; }
+.fl-store .fl-opt.selected { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* gefüllte Lücken lassen sich herausziehen: der Finger scrollt dort nicht */
+.fl-slot.filled:not(.is-ok):not(.is-solution), .fl-env-slot { touch-action: none; }
+/* Lücke wartet auf ein Wort: Ziele leuchten, solange ein Wort gezogen oder angetippt ist */
+.ct-flow.is-dragging { cursor: grabbing; }
+.fl-slot.can-drop { border-style: dashed; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.fl-env-slot.can-drop .fl-envbox-list { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 2px var(--accent); }
+.fl-slot.drop-over { border-style: solid; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+.fl-env-slot.drop-over .fl-envbox-list { border-style: solid; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 0 0 2px var(--accent); }
+/* größere Trefffläche: knapp neben die Lücke zu treffen reicht */
+.fl-slot[data-fl-drop]::before { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(calc(100% + .8em), 48px); height: max(calc(100% + 1.2em), 48px); }
+/* Chip unter dem Finger (liegt im body, daher eigene Farbvariablen über .ct-flow) */
+.ct-flow.fl-ghost { position: fixed; left: 0; top: 0; width: auto; z-index: 3000; pointer-events: none; }
+.fl-ghost .fl-opt.ghost { position: absolute; left: 0; top: 0; translate: -50% -135%; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); background: var(--surface); }
+.fl-ghost .fl-opt.ghost.box { padding: .4rem .6rem; }
+
+/* Fehlersuche: richtig gefundenes Glied */
+.fl-pick.is-found { outline-width: 4px; background: color-mix(in srgb, var(--good) 22%, transparent); }
+.fl-pick.is-found::after { content: "✓ gefunden"; position: absolute; top: -.8em; right: -.3em; padding: .1em .55em; border-radius: 999px; background: var(--good); color: var(--surface); font-size: .78em; font-weight: 800; white-space: nowrap; }
+.fl-pick.is-found.box::after { top: -1.1em; }
+.fl-pick.is-found.env::after, .fl-pick.is-miss.env::after, .fl-pick.is-wrong.env::after { top: auto; bottom: .2em; right: .3em; }
+
+.fl-pic.raster { padding: 0; overflow: hidden; background: transparent; }
+.fl-pic.raster img { display: block; width: auto; height: 3.8em; max-width: 6.2em; object-fit: contain; }
+.fl-opt.box .fl-pic.raster img { height: 3.6rem; max-width: 6.4rem; }
+.fl-store .fl-tray-title small { display: block; margin: .15rem 0 0; line-height: 1.3; min-height: 2.6em; }
+
+/* Fehlersuche: dezente Platzhalterstelle unter Kästchen ohne Umgebungspfeil (hier könnte einer fehlen: das Kästchen antippen) */
+
+/* Beschriftungen nicht am Rand abschneiden: umbrechen statt kappen, Lücke nie breiter als der Platz */
+.fl-label { left: -.25em; right: -.25em; font-size: .84em; }
+.fl-label.has-slot { left: -.25em; right: -.25em; }
+.fl-slot { max-width: 100%; }
+/* Lücke im Beschriftungsbereich eines Pfeils schrumpft nie unter ihren Inhalt (sonst läuft „Strahlungs-energie“ unten aus dem Rahmen) */
+.fl-label .fl-slot { flex: none; max-width: none; }
+/* Ein Pfeil mit Lücke wird so breit wie die Lücke mit ihrem längsten Wort („Bewegungs-energie“), nie schmaler */
+.fl-arrow:not(.fan):has(.fl-label .fl-slot) { max-width: 16em; }
+/* Bild links, Name rechts (auch zweizeilig): so bleibt die Lücke so hoch wie der Platz am Pfeil */
+.fl-label .fl-slot .fl-en { flex-wrap: nowrap; }
+.fl-label .fl-slot .fl-en > span:last-child { min-width: min-content; text-align: left; }
+.fl-slot .fl-en, .fl-label .fl-en { max-width: 100%; }
+/* nur an Wortgrenzen (und am weichen Trennstrich vor „-energie“) umbrechen, nie mitten im Wort */
+.fl-label .fl-en > span:last-child, .fl-slot .fl-en > span:last-child { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+/* Kästchen mit Lücke haben immer dieselbe Breite, damit das Diagramm beim Ablegen nicht springt */
+.fl-box:has(.fl-slot.box) { min-width: 9.6em; }
+/* Wortspeicher: kein Textmarkieren, Geräte als kompakte Chips, „keine“ abgesetzt am Ende */
+.fl-store .fl-opts { gap: .4rem; }
+.fl-store .fl-opts:has(.fl-opt.box) { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); }
+.fl-store .fl-opts .fl-opt.box { justify-content: flex-start; min-width: 0; }
+.fl-store .fl-opts .fl-opt.box > span:last-child { min-width: 0; overflow-wrap: normal; line-height: 1.1; }
+.fl-store, .fl-store * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.fl-store .fl-opt.box { flex-direction: row; min-width: 0; min-height: 44px; font-size: .88rem; padding: .1rem .4rem .1rem .2rem; border-radius: 999px; gap: .25rem; text-align: left; }
+.fl-store .fl-opt.box .fl-pic.raster img { height: 1.8rem; max-width: 1.9rem; }
+.fl-store .fl-opt.box .fl-pic svg { height: 1.8rem; max-width: 1.9rem; }
+.fl-store .fl-opt.box .fl-pic.raster { border-radius: 50%; }
+.fl-store .fl-opt.none { margin-left: auto; border-style: dashed; background: var(--surface-2); color: var(--muted); }
+
+/* Beschriftung über dem Pfeil liegt über den Energiepaketen; Kästchennamen brechen nicht mitten im Wort */
+.fl-label { z-index: 1; bottom: .8em; }
+.fl-packets { z-index: 2; }
+.fl-env-pk { z-index: 2; }
+.fl-name { overflow-wrap: normal; hyphens: manual; }
+.fl-box { max-width: 12.5em; }
+
+/* Wischhinweis: immer sichtbar, solange das Diagramm breiter ist als der Platz (der gemeinsame Hinweis verschwindet nach dem ersten Wischen) */
+.ct-flow .ct-swipe-hint { display: none; }
+.fl-swipe { display: block; width: fit-content; margin: 4px 0 0 auto; padding: 2px 9px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: .78rem; font-weight: 700; pointer-events: none; }
+
+/* Umgebungs-Lücke mit mehreren möglichen Energiearten: sichtbare „+“-Fläche */
+.fl-env-plus { position: absolute; left: .15em; bottom: .1em; display: grid; place-items: center; width: 1.5em; height: 1.5em; border: 2px dashed var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--muted); font-size: .9em; font-weight: 800; line-height: 1; pointer-events: none; }
+
+/* Wortspeicher: Energiearten und Geräte in zwei Gruppen mit kleiner Überschrift */
+.fl-group { display: block; margin: .2rem 0 -.15rem; font-size: .76rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+
+/* Wort passt nicht in die getippte Lücke: Lücke schüttelt kurz, darunter steht eine kurze Meldung */
+.fl-slot.is-nope, .fl-env-slot.is-nope { animation: fl-nope .45s ease-in-out 1; border-color: var(--bad); }
+@keyframes fl-nope { 0%, 100% { translate: 0 0; } 20% { translate: -.4em 0; } 40% { translate: .4em 0; } 60% { translate: -.3em 0; } 80% { translate: .3em 0; } }
+@media (prefers-reduced-motion: reduce) { .fl-slot.is-nope, .fl-env-slot.is-nope { animation: none; } }
+.fl-notice { margin: .35rem 0 0; min-height: 1.4em; font-size: .92rem; font-weight: 700; color: var(--bad); opacity: 0; transition: opacity .15s; }
+.fl-notice.on { opacity: 1; }
+
+/* Runde 5: Mindestschrift 12 px auch im verkleinerten Diagramm (lieber wischen als zu klein lesen), Wörter in Umgebungs-Lücken einzeln antippbar,
+   Sprechblase an der Lücke, in die ein Wort nicht passte */
+.fl-label, .fl-label.has-slot { font-size: max(.84em, 12px); }
+.fl-env-label { font-size: max(.86em, 12px); }
+.fl-sub { font-size: max(.8em, 12px); }
+.fl-env-label[data-env-word] { cursor: pointer; }
+.fl-env-label[data-env-word]::after { content: ""; position: absolute; left: -.6em; right: -.9em; top: 50%; translate: 0 -50%; height: max(calc(var(--fl-row, 1.5em) - .1em), 44px); }
+/* Umgebungs-Lücke mit Wörtern: je Wort eine Zeile von mindestens 44 px, ein Tipp auf das Wort (oder sein ×) nimmt genau dieses heraus */
+.fl-diagram.has-env-slot { --fl-row: max(2.4em, 42px); }
+.fl-env-x { margin-left: .35em; font-weight: 800; color: var(--muted); }
+.fl-bubble {
+  position: fixed; z-index: 3500; max-width: 14rem; padding: .3rem .65rem; border-radius: .6rem; background: var(--bad); color: var(--on-bad); font-size: .85rem; font-weight: 700; line-height: 1.2;
+  white-space: nowrap; pointer-events: none; transform: translate(-50%, calc(-100% - 10px)); box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+}
+.fl-bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; translate: -50% 0; border-top: 6px solid var(--bad); border-left: 6px solid transparent; border-right: 6px solid transparent; }
+.fl-bubble.below { transform: translate(-50%, 10px); }
+.fl-bubble.below::after { bottom: auto; top: -6px; border-top: 0; border-bottom: 6px solid var(--bad); }
+/* Wortspeicher: lange Gerätenamen („Windkraftanlage“) brechen in der engen Spalte um, statt am Rand abgeschnitten zu werden */
+.fl-store .fl-opts .fl-opt.box > span:last-child { hyphens: auto; overflow-wrap: anywhere; }
+
+/* Runde 7: Wischkante im Diagramm deutlicher (breiterer, dunklerer Schatten dort, wo noch etwas verborgen ist) */
+.ct-flow .ct-scroll-wrap::before, .ct-flow .ct-scroll-wrap::after { width: 34px; }
+.ct-flow .ct-scroll-wrap::before { background: linear-gradient(to right, rgba(var(--shadow-rgb, 0,0,0), .42), transparent); }
+.ct-flow .ct-scroll-wrap::after { background: linear-gradient(to left, rgba(var(--shadow-rgb, 0,0,0), .42), transparent); }
+/* verkleinerte Diagramme (unter 72 %): kürzere Pfeile, Namen in den Kästchen mindestens 12 px, damit eine Kette mit drei Kästchen ohne Wischen passt */
+.fl-diagram[data-small] { --aw: 7.2em; }
+.fl-diagram[data-small] .fl-name { font-size: max(1.05em, 12px); }
+.fl-diagram[data-small] .fl-box { min-width: max(5.8em, 64px); padding: .4em .5em; }
+
+/* Runde 7: Umgebungs-Kasten unter dem Kästchen. Ein gestrichelter Pfeil führt vom Kästchen in den Kasten, die Wörter stehen als Zeilen darin
+   (mind. 42 px hoch, Mindestschrift 12 px). Keine Linie läuft durch ein Wort oder einen Kasten; der Platz darunter ist im Diagramm reserviert. */
+.fl-envbox-stem { position: absolute; left: .6em; top: 0; bottom: .45em; margin-left: -1.5px; border-left: 3px dashed var(--ink); pointer-events: none; }
+.fl-envbox-stem::after { content: ""; position: absolute; left: -.45em; bottom: -.1em; border-top: .6em solid var(--ink); border-left: .4em solid transparent; border-right: .4em solid transparent; margin-left: -1.5px; }
+.fl-envbox-list { display: flex; flex-direction: column; align-self: stretch; margin: 0 0 .45em 1.3em; padding: .2em .45em; border: 2px dashed var(--line-strong); border-radius: .6em; background: var(--surface); }
+.fl-envbox-word { display: flex; align-items: center; gap: .4em; min-height: var(--fl-row, 2.4em); white-space: nowrap; font-size: max(.86em, 12px); line-height: 1.2; color: var(--ink); }
+.fl-envbox-word + .fl-envbox-word { border-top: 1px solid var(--line); }
+.fl-envbox-word .fl-ico { width: 1.25em; height: 1.25em; }
+.fl-envbox-word[data-env-word] { cursor: pointer; }
+.fl-env-slot:not(.filled) .fl-envbox-word { color: var(--muted); font-weight: 800; justify-content: center; }
+.fl-env-slot .fl-env-plus { left: auto; right: .35em; bottom: .3em; }
+
+/* Zeilenhöhe der Umgebungsbeschriftungen: mit Mindestschrift 12 px nie enger als 20 px (sonst überlappen zwei Wörter) */
+.fl-diagram { --fl-row: max(1.5em, 20px); }
+/* .gap-select (content.css) setzt position: relative und gewann gegen die Regel oben: der Kasten lag im Fluss und schob das Kästchen aus der Mitte */
+.fl-boxwrap > .fl-env-slot { position: absolute; }
+
+/* Runde 9 (Handy): Steht nach dem Prüfen eine Rückmeldung, rückt sie direkt unter das Diagramm, der Wortspeicher kommt danach.
+   So sind Hinweis und falsche Lücke zusammen im Bild (der Wortspeicher ist 350 px hoch und schob die Karte aus dem Blickfeld). */
+@media (max-width: 599px) {
+  .step-box:has(.fl-store):has(.fb-card) { display: flex; flex-direction: column; }
+  .step-box:has(.fl-store):has(.fb-card) .ct,
+  .step-box:has(.fl-store):has(.fb-card) .ct-flow { display: contents; }
+  .step-box:has(.fl-store):has(.fb-card) .help-bar { order: 1; }
+  .step-box:has(.fl-store):has(.fb-card) .fl-store { order: 2; margin-top: .9rem; }
+}
+
+/* Runde 9: ✓/✗-Abzeichen sitzt außen an der Ecke der Lücke und deckt die Beschriftung („Strahlungs-energie“) nicht mehr zu */
+.fl-slot > .gap-flag { top: -12px; right: -12px; }
+.fl-slot.box > .gap-flag { top: -10px; right: -10px; }
+
+/* Runde 9: × und + in der Umgebungs-Lücke sind sichtbar mindestens 28 bis 32 px groß (die ganze Zeile bleibt als Trefferfläche ≥ 42 px); das + steht unter den Wörtern */
+.fl-env-x { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin: 0 0 0 auto; border-radius: 50%; font-size: 18px; line-height: 1; background: var(--surface-2); color: var(--ink); box-sizing: border-box; }
+.fl-env-label .fl-env-x { display: inline-grid; margin: 0 0 0 .35em; }
+.fl-envbox-word { gap: .4em; }
+.fl-env-slot .fl-env-plus { position: relative; left: auto; right: auto; bottom: auto; width: 32px; height: 32px; margin: .1em 0 0 1.5em; font-size: 22px; align-self: flex-start; }
+.fl-diagram.has-env-slot { padding-bottom: calc(.6em + var(--fl-env-h) + 36px); }
+
+/* Lücke am Pfeil: sichtbar mindestens 44 px groß (Antippen auf dem iPad) */
+.fl-label .fl-slot { min-width: max(2.6em, 44px); min-height: max(2.4em, 44px); }
+/* „keine“ im Wortspeicher: ein richtiger Knopf, kein leeres gestricheltes Feld */
+.fl-store .fl-opt.none { border-style: solid; background: var(--surface); color: var(--ink); }
+
+/* Akku und andere Speicher: Symbol auch im verkleinerten Diagramm gut erkennbar */
+.fl-box.storage .fl-pic svg, .fl-box.storage .fl-pic.raster img { height: max(3.8em, 36px); }

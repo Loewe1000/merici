@@ -1,0 +1,67 @@
+/* Schatten-Szene und Mondphasen-Bild: Größen, Dunkelmodus, Lampenfarben, Finsternis-Schatten.
+   Ergänzt kleinformate.css (Grundstile von sch- und mo-); die Regeln hier sind absichtlich spezifischer (.ct-schatten, .ct-mond, .choice-card),
+   damit sie gegen `.player-main .ct-svg` (styles.css) und die Kartenregeln (formats.css) gewinnen. */
+
+/* ---- Schatten ---------------------------------------------------------- */
+.ct-schatten {
+  --sch-schatten: #2d2a33; --sch-schatten-deckung: .55; --sch-schatten-linie: transparent;
+  --sch-auf-schirm: #2d2a33; --sch-schirm: var(--surface); --sch-licht-deckung: .22;
+  --sch-b: #3d8de0; --sch-b-hell: #8ec5ff; --sch-b-dunkel: #2a6db5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ct-schatten {
+    --sch-schatten: #05060d; --sch-schatten-deckung: .8; --sch-schatten-linie: #c9cff0;
+    --sch-auf-schirm: #05060d; --sch-schirm: #e9e6ef; --sch-licht-deckung: .3;
+  }
+}
+:root[data-theme="dark"] .ct-schatten {
+  --sch-schatten: #05060d; --sch-schatten-deckung: .8; --sch-schatten-linie: #c9cff0;
+  --sch-auf-schirm: #05060d; --sch-schirm: #e9e6ef; --sch-licht-deckung: .3;
+}
+.ct-schatten .sch-schatten { fill: var(--sch-schatten); opacity: var(--sch-schatten-deckung); stroke: var(--sch-schatten-linie); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.ct-schatten .sch-schatten.halb { opacity: calc(var(--sch-schatten-deckung) * .55); }
+.ct-schatten .sch-auf-schirm { fill: var(--sch-auf-schirm); }
+.ct-schatten .sch-schirm { fill: var(--sch-schirm); }
+.ct-schatten .sch-licht { opacity: var(--sch-licht-deckung); }
+
+/* Szene etwa so hoch wie breit mal 0,6 (statt 470 px hoch): Schirmfuß, Antwort und Prüfen bleiben auf dem iPad zugleich sichtbar */
+.ct-schatten .sch-szene.ct-svg { width: 100%; max-width: 560px; max-height: 330px; }
+/* Anzeige über der Szene, damit sie nicht unter der Prüfen-Leiste verschwindet */
+.ct-schatten .sch-anzeige { order: -1; margin: 0; font-size: 1.1rem; }
+
+/* Lampe B in derselben Farbe wie ihre Strahlen (A gelb und orange, B blau), mit Buchstaben in der Birne */
+.ct-schatten .sch-lampe.zwei .sch-glanz { fill: var(--sch-b-hell); }
+.ct-schatten .sch-lampe.zwei .sch-birne { fill: var(--sch-b); stroke: var(--sch-b-dunkel); }
+.ct-svg .sch-buchstabe { fill: #1b1500; font-size: 15px; font-weight: 800; text-anchor: middle; pointer-events: none; }
+.ct-svg .sch-lampe.zwei .sch-buchstabe { fill: #fff; }
+
+/* ---- Mond -------------------------------------------------------------- */
+/* Draufsicht höchstens 300 px hoch, daneben die Ansicht von der Erde; beides zugleich im Bild, ohne Scrollen */
+.ct-mond .mo-szene.ct-svg { flex: 1 1 300px; width: 100%; max-width: 520px; max-height: 300px; }
+.ct-mond .mo-erde { flex: 0 1 190px; }
+.ct-mond .mo-himmel { max-width: 190px; }
+/* Bildkarten (Phasenbild als Karte) und Zielbild größer als 110 px */
+.ct-mond.phase .mo-himmel.klein { max-width: 160px; }
+.choice-card .ct-mond.phase .mo-himmel.klein, .match-card .ct-mond.phase .mo-himmel.klein { max-width: min(100%, 200px); }
+
+/* Mond im Erdschatten (Mondfinsternis): dunkle, rötliche Scheibe */
+.mo-dunkel.finster { fill: #7a3b2e; }
+.mo-erdschatten, .mo-mondschatten { fill: #05081a; opacity: .8; stroke: #c9cff0; stroke-width: 1.5; stroke-dasharray: 5 4; }
+
+/* Skalenzahlen am Schirm für Beamer und iPad besser lesbar */
+.ct-svg .sch-tick-text { font-size: 16px; }
+
+/* Aufgabe mit Zielbild („so siehst du den Mond von der Erde aus wie auf dem Bild“): Zielbild und Live-Ansicht untereinander rechts neben der Draufsicht,
+   damit Zielbild, Bahn und Live-Bild zugleich sichtbar sind. Auf schmalen Bildschirmen bleibt alles untereinander. */
+@media (min-width: 700px) {
+  .ct:has(> .ct-mond.phase + .ct-mond) { display: grid; grid-template-columns: minmax(0, 1fr) 170px; grid-template-areas: "hinweis hinweis" "bahn ziel" "bahn live"; gap: 6px 14px; align-items: center; justify-items: center; }
+  .ct:has(> .ct-mond.phase + .ct-mond) > .ct-mond:not(.phase), .ct:has(> .ct-mond.phase + .ct-mond) .mo-ansichten { display: contents; }
+  .ct:has(> .ct-mond.phase + .ct-mond) .pb-caption { grid-area: hinweis; margin: 0; }
+  .ct:has(> .ct-mond.phase + .ct-mond) .gap-flag { grid-column: 1 / -1; }
+  .ct:has(> .ct-mond.phase + .ct-mond) .mo-szene.ct-svg { grid-area: bahn; margin: 0; }
+  .ct:has(> .ct-mond.phase + .ct-mond) > .ct-mond.phase { grid-area: ziel; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; }
+  .ct:has(> .ct-mond.phase + .ct-mond) > .ct-mond.phase::after { content: "So soll es aussehen"; font-size: .95rem; color: var(--muted); text-align: center; }
+  .ct:has(> .ct-mond.phase + .ct-mond) .mo-himmel.klein { max-width: 130px; }
+  .ct:has(> .ct-mond.phase + .ct-mond) .mo-erde { grid-area: live; flex: none; gap: 2px; }
+  .ct:has(> .ct-mond.phase + .ct-mond) .mo-erde .mo-himmel { max-width: 130px; }
+}

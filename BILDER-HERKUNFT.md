@@ -10,10 +10,10 @@ checks found no real persons, logos or brands.
 
 | Ordner | Inhalt | Verwendung |
 |---|---|---|
-| `apps/merici/public/massstab/` | Tiere, Gegenstände und Gebäude für Maßstabsaufgaben | Mathe, Aufgaben zu Maßstab und Größen |
-| `apps/merici/public/gegenstand/` | Alltagsgegenstände als Körper (Dose, Zelt, Würfel, Pyramide, …) | Mathe, Geometrie |
-| `apps/merici/public/anteil/` | Speisen und Beet als Bruchteilsbilder | Mathe, Bruchrechnung |
-| `apps/angelektron/public/bilder/` | Alltagsgeräte und Fahrzeuge | Physik, Energieaufgaben |
+| `apps/merici-mathe/public/massstab/` | Tiere, Gegenstände und Gebäude für Maßstabsaufgaben | Mathe, Aufgaben zu Maßstab und Größen |
+| `apps/merici-mathe/public/gegenstand/` | Alltagsgegenstände als Körper (Dose, Zelt, Würfel, Pyramide, …) | Mathe, Geometrie |
+| `apps/merici-mathe/public/anteil/` | Speisen und Beet als Bruchteilsbilder | Mathe, Bruchrechnung |
+| `apps/merici-physik/public/bilder/` | Alltagsgeräte und Fahrzeuge | Physik, Energieaufgaben |
 | `*/public/lob/` | Hintergrundbilder für das Lob | alle Apps |
 | `packages/kern/src/ui/spiele/bilder/` | Schiffe für das Spiel „Schiffe versenken“ | alle Apps |
 
@@ -21,7 +21,7 @@ Die Ordner `massstab/`, `gegenstand/`, `anteil/` und `lob/` liegen in mehreren A
 
 ## Nicht KI-erzeugt
 
-Die Titelbilder der Physik-Kurse (`apps/angelektron/public/kurse/`) und der Welten (`apps/nutrotto/public/welten/`) sind Bildschirmfotos
+Die Titelbilder der Physik-Kurse (`apps/merici-physik/public/kurse/`) und der Welten (`apps/merici-informatik/public/welten/`) sind Bildschirmfotos
 der in dieser App enthaltenen Simulationen und Spielwelten. Sie stehen wie der Code unter der MIT-Lizenz.
 
 Die App-Symbole (`icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) und alle Zeichnungen, die zur Laufzeit

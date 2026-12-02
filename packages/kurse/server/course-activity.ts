@@ -1,4 +1,4 @@
-// Kurse als Aktivität für Nutrotto (Programmierkurse): Kern in course-activity-core.ts, dazu die Routen der Programmier-Engine
+// Kurse als Aktivität für Merici Informatik (Programmierkurse): Kern in course-activity-core.ts, dazu die Routen der Programmier-Engine
 // (course.ts) und das Lob „Kapitel geschafft“.
 import type { Db } from "@app/server/db.ts";
 import type { Config } from "@app/server/config.ts";

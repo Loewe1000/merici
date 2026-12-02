@@ -1,0 +1,24 @@
+/* Kennwert-Jäger (KennwertJaeger.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.kj { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 640px; }
+.kj-ziele { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.kj-ziel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 12px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
+.kj-ziel.gut { border-color: var(--good); background: var(--good-soft, var(--accent-soft)); }
+.kj-ziel.schlecht { border-color: var(--bad); background: var(--bad-soft); }
+.kj-lampe { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--line); color: var(--on-accent); flex: none; }
+.kj-ziel.gut .kj-lampe { background: var(--good); }
+.kj-ziel.schlecht .kj-lampe { background: var(--bad); color: var(--on-bad); }
+.kj-name { font-weight: 700; }
+.kj-wert { margin-left: auto; font-variant-numeric: tabular-nums; }
+.kj-feld { --h: 220px; display: flex; flex-direction: column; gap: 6px; }
+.kj-reihe { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; }
+.kj-reihe.spuren { position: relative; height: var(--h); }
+.kj-knopf { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 10px; cursor: pointer; touch-action: manipulation; }
+.kj-knopf:disabled { opacity: .4; cursor: default; }
+.kj-knopf:focus-visible, .kj-spur:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.kj-spur { position: relative; display: flex; align-items: flex-end; height: 100%; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 8px; overflow: hidden; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.kj-saeule { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; transition: height .12s ease; min-height: 0; }
+.kj-zahl { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+.kj-linie { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; border-top: 2px dashed var(--star); }
+.kj-linie.jetzt { border-top: 2px solid var(--ink); opacity: .55; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 480px) { .kj-feld { --h: 190px; } .kj-ziel .kj-wert { margin-left: 0; } }

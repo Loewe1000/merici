@@ -2,7 +2,7 @@
  * Zeitlupe für die Durchsicht von Animationen: ?zeitlupe=0.1 (ohne Wert 0.1), ?zeitlupe=1 schaltet sie ab.
  * Wird beim Start gelesen (die App räumt die URL später auf) und gilt für diesen Tab weiter.
  */
-const KEY = "nutrotto:zeitlupe";
+const KEY = "nutrotto:zeitlupe"; // Speicher-Schlüssel: alter Name aus Kompatibilität
 
 function read(): number {
   if (typeof window === "undefined") return 1;

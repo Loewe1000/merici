@@ -13,8 +13,8 @@ import { openPlanEditorNew, openPlanEditorWith } from "@app/src/ui/editor/PlanEd
 import { PageHead } from "./layout";
 
 /** Editor für einen neuen Plan öffnen, optional vorbefüllt */
-export function openNewPlan(template?: { title: string; sections: SheetSection[] }) {
-  openPlanEditorNew(template);
+export function openNewPlan(template?: { title: string; sections: SheetSection[] }, /** aus einer Klasse: Rückweg dorthin */ back?: string) {
+  openPlanEditorNew(template, back);
 }
 
 /** Bestehenden Plan mit zusätzlichen Einträgen öffnen (gespeichert wird im Editor) */

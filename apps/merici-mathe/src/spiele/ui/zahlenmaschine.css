@@ -1,0 +1,19 @@
+/* Die Zahlenmaschine (Zahlenmaschine.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.zm { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 760px; }
+.zm-kette { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 4px; padding: 14px; border: 1.5px solid var(--line-strong); border-radius: 16px; background: var(--surface); }
+.zm-glied { display: inline-flex; align-items: center; gap: 4px; }
+.zm-pfeil { color: var(--muted); flex: none; }
+.zm-zahl { display: inline-flex; flex-direction: column; align-items: center; min-width: 88px; padding: 8px 12px; border-radius: 12px; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--accent-soft); border: 2px solid var(--accent); }
+.zm-zahl.ziel { background: var(--good-soft, var(--accent-soft)); border-color: var(--good, var(--accent)); }
+.zm-etikett { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.zm-platz { min-width: 84px; min-height: 64px; padding: 6px 12px; font: inherit; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--surface); border: 2px dashed var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.zm-platz.luecke { border-color: var(--accent); color: var(--accent-strong); }
+.zm-platz.belegt { border-style: solid; border-color: var(--accent-strong); background: var(--accent-soft); color: var(--ink); }
+.zm-platz.fest { border-style: solid; border-color: var(--line-strong); background: var(--bg); cursor: default; }
+.zm-platz:focus-visible, .zm-baustein:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.zm-vorrat { display: flex; flex-wrap: wrap; gap: 10px; }
+.zm-baustein { min-width: 84px; min-height: 56px; padding: 6px 14px; font: inherit; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.zm-baustein:active:not(:disabled) { transform: scale(.96); }
+@media (max-width: 480px) { .zm-platz { min-width: 72px; } .zm-zahl { min-width: 72px; font-size: 1.2rem; } }
+
+.zm-eingabe { width: 6.5em; min-height: 44px; font: inherit; font-size: 1.3rem; font-weight: 700; text-align: center; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 10px; }

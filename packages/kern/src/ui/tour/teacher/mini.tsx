@@ -4,14 +4,14 @@ import type { CSSProperties, ReactNode } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import { Abs } from "./stage";
 
-export type NavName = "Übersicht" | "Klassen" | "Aufgaben";
+export type NavName = "Start" | "Klassen" | "Aufgaben";
 /** Mitten der Bereichs-Links und des Avatars (Bühnenkoordinaten) – für den Zeiger */
-export const NAV_POS: Record<NavName, [number, number]> = { "Übersicht": [76, 17], "Klassen": [141, 17], "Aufgaben": [204, 17] };
+export const NAV_POS: Record<NavName, [number, number]> = { "Start": [76, 17], "Klassen": [141, 17], "Aufgaben": [204, 17] };
 export const AVATAR_POS: [number, number] = [537, 17];
 export const TOP = 34;
 
-const NAV_LEFT: Record<NavName, number> = { "Übersicht": 46, "Klassen": 112, "Aufgaben": 170 };
-const NAV_W: Record<NavName, number> = { "Übersicht": 62, "Klassen": 58, "Aufgaben": 66 };
+const NAV_LEFT: Record<NavName, number> = { "Start": 46, "Klassen": 112, "Aufgaben": 170 };
+const NAV_W: Record<NavName, number> = { "Start": 62, "Klassen": 58, "Aufgaben": 66 };
 
 /** Fenster mit Kopfzeile der Lehrkraft */
 export function Win({ nav, menu = false, children }: { nav: NavName | null; menu?: boolean; children?: ReactNode }) {

@@ -29,6 +29,8 @@ export interface CourseCatalog {
   tasks: CourseTaskSummary[];
   areas: BereichInfo[];
   themen: { id: string; label: string }[];
+  /** nur für Admins: Level, die noch Entwurf sind (Abzeichen „Entwurf“; für alle anderen fehlen sie im Katalog) */
+  draftTaskIds?: string[];
 }
 
 export interface CourseProgressEntry {
@@ -50,6 +52,8 @@ export interface CourseAccessView {
   visibleChapterIds: string[];
   visibleCourseIds: string[];
   locked: Record<string, "not_released" | "sequence">;
+  /** nur für Admins: Level, die noch Entwurf sind (für alle anderen fehlen sie ganz) */
+  draftTaskIds?: string[];
 }
 
 export interface CourseStanding {

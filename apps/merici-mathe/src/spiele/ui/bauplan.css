@@ -1,0 +1,23 @@
+/* Bauplan-Baumeister (Bauplan.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.bb { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 720px; }
+.bb-brett { display: flex; flex-direction: column; gap: 12px; }
+
+.bb-flaeche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.bb-titel { margin: 0 0 6px; font-size: 1rem; }
+.bb-gitter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 360px; }
+.bb-feld { aspect-ratio: 1; min-height: 56px; font: inherit; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.bb-feld.belegt { color: var(--ink); background: var(--accent-soft); border-color: var(--accent); }
+.bb-feld:active:not(:disabled) { transform: scale(.96); }
+.bb-feld:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.bb-feld:disabled { cursor: default; opacity: .8; }
+.sm-leiste .button { display: inline-flex; align-items: center; gap: 6px; }
+
+.bb-schraeg { width: 100%; max-width: 360px; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.bb-boden { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
+.bb-oben { fill: color-mix(in srgb, var(--accent) 30%, var(--surface)); stroke: var(--ink); stroke-opacity: .55; stroke-width: 1; stroke-linejoin: round; }
+.bb-links { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); stroke: var(--ink); stroke-opacity: .55; stroke-width: 1; stroke-linejoin: round; }
+.bb-rechts { fill: color-mix(in srgb, var(--accent) 78%, var(--surface)); stroke: var(--ink); stroke-opacity: .55; stroke-width: 1; stroke-linejoin: round; }
+.bb-leer { fill: var(--muted); font-size: 14px; text-anchor: middle; }
+@media (max-width: 560px) { .bb-flaeche { grid-template-columns: minmax(0, 1fr); } }
+
+.sm-leiste .button[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-soft); }

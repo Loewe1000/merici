@@ -1,0 +1,45 @@
+/* Verwaltung → „Anmeldung“ (AdminAnmeldung.tsx) und Anmeldeknöpfe (AnmeldeKnoepfe.tsx); nur Farb-Token (Dunkelmodus inklusive) */
+.sso-page { display: flex; flex-direction: column; gap: 20px; }
+.sso-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.sso-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.sso-card-title { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 1.05rem; }
+.sso-card-title .badge { margin-left: 0; }
+.sso-card p { margin: 0; }
+.sso-actions { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.sso-copy { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.sso-copy code { padding: 4px 8px; border-radius: 6px; background: var(--surface-2); overflow-wrap: anywhere; font-size: .9rem; }
+.sso-check { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sso-check li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.sso-check li.ok svg { color: var(--good); }
+.sso-check li.bad svg, .sso-check li.bad strong { color: var(--bad); }
+.sso-problem { color: var(--bad); margin: 0; }
+.sso-form { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.sso-form-title { margin: 0; font-size: 1.05rem; }
+.sso-mapping { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.sso-mapping > legend { padding: 0 6px; }
+.sso-mapping .field { margin-bottom: 4px; }
+.sso-more > summary { cursor: pointer; font-weight: 650; min-height: 44px; display: flex; align-items: center; }
+.sso-more[open] > summary { margin-bottom: 8px; }
+.sso-templates { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.sso-template { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; height: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+@media (hover: hover) { .sso-template:hover { background: var(--surface-2); } }
+.sso-template:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.sso-test { padding: 14px 16px; border: 2px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface); }
+.sso-test-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sso-test-head .section-title { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.sso-preview { font-size: 1.05rem; }
+.sso-sub { margin: 12px 0 6px; font-size: 1rem; }
+.sso-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sso-groups li { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.sso-group-name { overflow-wrap: anywhere; min-width: 0; }
+.sso-group-marks { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.sso-mark { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
+.sso-mark.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); font-weight: 650; }
+.sso-mark:disabled { opacity: .45; cursor: default; }
+.sso-mark:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.sso-claims { max-height: 320px; overflow: auto; padding: 10px; border-radius: 6px; background: var(--surface-2); font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sso-audit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+
+/* Anmeldeseite: mehrere Knöpfe untereinander */
+.sso-buttons { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.sso-setup { margin: 0; }

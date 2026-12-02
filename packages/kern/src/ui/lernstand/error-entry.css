@@ -1,0 +1,16 @@
+/* Häufige Fehler als aufklappbare Einträge (ErrorEntry.tsx): Lernstand › Häufige Fehler, Hausaufgabenseite, Übungs-Ebene */
+.lse-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lse-item { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.lse-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+.lse-flag { flex: none; color: var(--accent-2-strong); }
+.lse-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lse-main small { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.lse-count { flex: none; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lse-body { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.lse-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* schmal: die Zahl der Kinder bleibt sichtbar, in einer eigenen Zeile unter dem Titel */
+@media (max-width: 640px) { .lse-head { flex-wrap: wrap; row-gap: 2px; } .lse-count { order: 1; flex: 1 0 100%; margin-left: 25px; color: var(--ink); font-weight: 600; } }
+@media (hover: hover) { .lse-head:hover { background: var(--surface-2); } }
+/* Hausaufgabenseite: Fehler auf einer anderen, selbst gewählten Stufe abgesetzt unter der verteilten Stufe (HomeworkErrors.tsx) */
+.hw-errors-other { margin: 16px 0 0; }
+.hw-errors-more { margin-top: 8px; }

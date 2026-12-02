@@ -3,7 +3,7 @@ import type { Context } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import { get, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
-import { COURSE_CHAPTERS, COURSE_TASKS, TASK_IDS, courseIdOf, type ReleaseScope } from "./course-access.ts";
+import { COURSE_CHAPTERS, COURSE_TASKS, TASK_IDS, courseIdOf, draftTaskIds, type ReleaseScope } from "./course-access.ts";
 import { catalog } from "@app/server/course-catalog.app.ts";
 
 export const MAX_RELEASE_TARGETS = 60;
@@ -31,6 +31,19 @@ export const WORLDS: readonly WorldInfo[] = (() => {
   }
   return [...worlds.values()];
 })();
+/**
+ * Welten ohne die Level, die gerade Entwurf sind (Kurse und Kurskapitel vor dem Veröffentlichen); Welten ganz im Entwurf fehlen.
+ * Für Übersichten der Lehrkraft, MCP und Freigabe: Entwürfe gibt es dort noch nicht.
+ */
+export function liveWorlds(db: Db): WorldInfo[] {
+  const drafts = draftTaskIds(db);
+  if (drafts.size === 0) return [...WORLDS];
+  return WORLDS.map((world) => {
+    const taskIds = world.taskIds.filter((id) => !drafts.has(id));
+    const chapters = new Set(taskIds.map((id) => TASK_BY_ID.get(id)?.chapterId));
+    return { ...world, taskIds, chapterIds: world.chapterIds.filter((id) => chapters.has(id)) };
+  }).filter((world) => world.taskIds.length > 0);
+}
 export const WORLD_BY_ID: ReadonlyMap<string, WorldInfo> = new Map(WORLDS.map((world) => [world.id, world]));
 export const WORLD_OF_TASK: ReadonlyMap<string, string> = new Map(WORLDS.flatMap((world) => world.taskIds.map((id) => [id, world.id] as const)));
 export const TASK_BY_ID = new Map(COURSE_TASKS.map((task) => [task.id, task]));

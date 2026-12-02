@@ -1,0 +1,29 @@
+/* Extremwert-Werkstatt (ExtremwertWerkstatt.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.dd { display: flex; flex-direction: column; gap: 12px; max-width: 860px; }
+.dd-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.dd-bild { flex: 1 1 260px; max-width: 340px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+.dd-svg { width: 100%; height: auto; display: block; }
+.dd-koerper { fill: var(--accent-soft); stroke: var(--accent-strong); stroke-width: 2.5; }
+.dd-wand { fill: var(--line-strong); }
+.dd-wandtext { fill: var(--ink); font-size: 11px; font-weight: 700; }
+.dd-achse { stroke: var(--ink); stroke-width: 1.6; }
+.dd-mass { fill: var(--ink); font-size: 14px; font-weight: 700; font-style: italic; }
+.dd-steuer { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.dd-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.dd-karte { min-height: 64px; font-size: 1.15rem; justify-content: center; overflow-x: auto; }
+.dd-ziel { padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 1.25rem; overflow-x: auto; }
+.dd-aufdeckung { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; padding: 10px 14px; border-radius: 14px; background: var(--good-soft, var(--accent-soft)); }
+.dd-text { flex: 1 1 280px; min-width: 0; font-size: 1.1rem; }
+.dd-text p { margin: 6px 0 0; }
+.dd-probe { display: block; margin-top: 10px; }
+.dd-regler { display: block; width: 100%; min-height: 44px; accent-color: var(--accent-strong); }
+.dd-flaeche { font-variant-numeric: tabular-nums; }
+.dd-verlauf { width: 100%; max-width: 360px; height: auto; flex: 1 1 280px; }
+.dd-feld { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.2; }
+.dd-sperre { fill: var(--bad, #d64545); fill-opacity: 0.18; }
+.dd-kurve { fill: none; stroke: var(--chart); stroke-width: 3; }
+.dd-min-linie { stroke: var(--muted); stroke-dasharray: 4 4; }
+.dd-min { fill: var(--star); stroke: var(--ink); stroke-width: 2; }
+.dd-dein { fill: var(--accent-2); stroke: var(--ink); stroke-width: 1.5; }
+.dd-tick { fill: var(--muted); font-size: 12px; }
+

@@ -795,6 +795,20 @@ const FUNK_TITLES: Record<FunkKind, string> = {
   vigenereDecrypt: "Vigenère entschlüsseln",
   known: "Bekannter Klartext",
   crackFull: "Funkspruch knacken",
+  rleEncode: "Lauflänge codieren",
+  rleDecode: "Lauflänge decodieren",
+  parityAppend: "Paritätsbit anhängen",
+  parityCheck: "Parität prüfen",
+  hammingEncode: "Hamming codieren",
+  hammingSyndrome: "Fehlerstelle finden",
+  hammingFix: "Bit korrigieren",
+  hammingMessage: "Nachricht aus Blöcken",
+  huffCount: "Häufigkeiten zählen",
+  huffDecode: "Huffman decodieren",
+  huffSaved: "Bits sparen",
+  huffTree: "Huffman-Baum bauen",
+  huffLengths: "Codelängen bestimmen",
+  eanCheck: "Prüfziffer prüfen",
 };
 
 /** Aufgaben, deren erste Eingabe ein Caesar-Schlüssel ist (die Scheibe dreht sich darauf). */

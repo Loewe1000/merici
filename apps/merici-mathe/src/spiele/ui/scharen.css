@@ -1,0 +1,38 @@
+/* Scharen-Detektiv (Scharen.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.sd { display: flex; flex-direction: column; gap: 12px; }
+.sd-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.sd-plot { flex: 1 1 360px; min-width: 0; max-width: 560px; }
+.sd-steuer { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.sd-svg { max-height: 68vh; }
+.sd-feld { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.sd-gitter { stroke: var(--line); stroke-width: 1; }
+.sd-achse { stroke: var(--ink); stroke-width: 1.6; }
+.sd-tick { fill: var(--muted); font-size: 13px; }
+.sd-ziel { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.sd-ziel.k0 { stroke: var(--accent-2); }
+.sd-ziel.k1 { stroke: var(--chart); }
+.sd-ziel.k2 { stroke: var(--accent); }
+.sd-suche { fill: none; stroke: var(--ink); stroke-width: 3; stroke-dasharray: 8 6; stroke-linecap: round; }
+.sd-name.k0 { fill: var(--accent-2-strong); }
+.sd-name.k1 { fill: var(--ink); }
+.sd-name.k2 { fill: var(--accent-strong); }
+.sd-name { font-size: 16px; font-weight: 800; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.sd-extrem { fill: var(--star); stroke: var(--ink); stroke-width: 2; }
+.sd-t { display: flex; align-items: center; gap: 10px; }
+.sd-knopf { min-width: 56px; min-height: 56px; padding: 0; justify-content: center; }
+.sd-wert { min-width: 4.8em; text-align: center; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); }
+.sd-zuordnen { display: flex; flex-direction: column; gap: 8px; }
+.sd-zu { min-height: 52px; font-size: 1.15rem; justify-content: flex-start; border-left-width: 8px; }
+.sd-zu.k0 { border-left-color: var(--accent-2); }
+.sd-zu.k1 { border-left-color: var(--chart); }
+.sd-zu.k2 { border-left-color: var(--accent); }
+.sd-zu.fertig { background: var(--good-soft); color: var(--good-strong); font-weight: 700; }
+.sd-orte { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sd-optin { min-height: 52px; font-size: 1.25rem; justify-content: center; }
+.sd-rechnen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1.5px solid var(--line); border-left-width: 8px; border-radius: 12px; background: var(--surface); }
+.sd-rechnen.k0 { border-left-color: var(--accent-2); }
+.sd-rechnen.k1 { border-left-color: var(--chart); }
+.sd-rechnen.k2 { border-left-color: var(--accent); }
+.sd-pkt { flex-basis: 100%; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sd-rechnen label { font-size: 1.2rem; font-weight: 700; }
+.sd-rechnen input { width: 5em; min-height: 48px; font-size: 1.2rem; text-align: center; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }

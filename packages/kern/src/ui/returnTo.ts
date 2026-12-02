@@ -8,6 +8,8 @@
 // der Verlauf sauber und Browser-Zurück führt an dieselbe Stelle. Ohne bekannten Ursprung (direkt geöffnet, anderer
 // Tab): das bisherige Ziel, ersetzt statt angehängt. Es werden nur interne Adressen (#/…) aus dem eigenen Verlauf
 // angesteuert – keine offenen Umleitungen.
+// zuerst: Anmeldecode aus dem QR-Link (#code=…) aus der Adresse nehmen, bevor der Verlauf sie sich merkt
+import "./loginCodeFragment";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { navigate, parseHash, type Route } from "@app/src/ui/router";
 import { profil } from "../shared/profil";
@@ -59,6 +61,8 @@ export function internalHash(value: string | null | undefined): string | null {
   return trimmed === "#" ? "#/" : trimmed;
 }
 
+/** Adresse ohne Abfrage („#/a/b?x=1“ → „#/a/b“) */
+const pathOf = (hash: string) => hash.split("?")[0];
 const currentHash = () => internalHash(window.location.hash || "#/") ?? "#/";
 
 function stampState(pos: number) {
@@ -99,8 +103,9 @@ function sync(): "same" | "push" | "traverse" {
     const moved = known.pos !== cur;
     cur = known.pos;
     if (g.stack[cur] !== hash) {
-      // ersetzt (navigate replace / replaceState behalten den Stempel): andere Seite an derselben Stelle
-      if (g.stack[cur] !== undefined) forget(cur, cur);
+      // ersetzt (navigate replace / replaceState behalten den Stempel): andere Seite an derselben Stelle.
+      // Nur die Abfrage geändert (z. B. Filter „?zeigen=lange“ der Schülerliste): dieselbe Seite, Sortierung und Scrollstelle bleiben
+      if (g.stack[cur] !== undefined && pathOf(g.stack[cur]) !== pathOf(hash)) forget(cur, cur);
       g.stack[cur] = hash;
       saveSoon();
       return moved ? "traverse" : "same";

@@ -22,7 +22,7 @@ export function PraiseTeaser({ grades }: { grades?: readonly number[] | null }) 
   const [cards, setCards] = useState<PraiseCard[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [answers, setAnswers] = useState<MyReport[]>([]);
-  // Mitteilungen der App (Weiche mitteilungen.app): z. B. nachgeprüfte Freitext-Antworten; Merici und Nutrotto haben keine
+  // Mitteilungen der App (Weiche mitteilungen.app): z. B. nachgeprüfte Freitext-Antworten; Merici Mathe und Merici Informatik haben keine
   const notices = useMitteilungen();
   useEffect(() => {
     let alive = true;

@@ -1,0 +1,28 @@
+/* Zaunbauer (Zaunbauer.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.zb { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 640px; }
+.zb-brett { display: flex; flex-direction: column; gap: 12px; }
+.zb-live { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.zb-box { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface); font-variant-numeric: tabular-nums; }
+.zb-box b { font-size: 1.3rem; }
+.zb-name { font-size: .85rem; color: var(--muted); text-align: center; }
+.zb-ergebnis.flaeche { border-color: var(--good); background: var(--good-soft, var(--accent-soft)); }
+.zb-ergebnis.zaun { border-color: var(--accent-2); background: var(--accent-2-soft); }
+
+.zb-svg { width: 100%; max-width: 480px; height: auto; display: block; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.zb-gitter { stroke: var(--line); stroke-width: .04; }
+.zb-flaeche { fill: var(--accent-soft); }
+.zb-zaun { fill: none; stroke: var(--accent-2); stroke-width: .22; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: .5 .28; }
+.zb-wand { fill: var(--line-strong); stroke: var(--ink); stroke-width: .06; }
+.zb-etikett { fill: var(--muted); font-size: .8px; text-anchor: middle; }
+.zb-mass { fill: var(--ink); font-size: .95px; font-weight: 700; text-anchor: middle; }
+.zb-mass.zb-rechts { text-anchor: start; }
+
+.zb-regler { display: flex; align-items: center; gap: 10px; }
+.zb-regler input[type="range"] { flex: 1 1 auto; min-height: 44px; accent-color: var(--accent); }
+.zb-liste { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.zb-liste li { display: inline-flex; gap: 8px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.zb-liste li.aktuell { border-color: var(--accent); background: var(--accent-soft); }
+.zb-eintrag { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.zb-eintrag label { display: flex; flex-direction: column; gap: 4px; font-size: .95rem; color: var(--muted); }
+.zb-eintrag input { width: 8em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+@media (max-width: 480px) { .zb-live { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

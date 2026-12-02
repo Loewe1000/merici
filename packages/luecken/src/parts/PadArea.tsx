@@ -52,7 +52,7 @@ export function PadArea({ r }: { r: PadRound }) {
         })()}
         {showPad && !folded && activeChain && chainInput && (() => {
           const pad = (
-            <TermPad vars={chainLetters(activeChain)} fraction equation={chainInput.field === "line" && !chainIsEval(activeChain)} powers={chainIsEval(activeChain) ? chainKeys(activeChain).powers : false} roots={chainIsEval(activeChain) ? chainKeys(activeChain).roots : false} layout={floating ? "block" : dockLayout} card={floating} onKey={pressTermKey} action={padAction} />
+            <TermPad vars={chainLetters(activeChain)} fraction={chainIsEval(activeChain) ? chainKeys(activeChain).fraction : true} square={chainIsEval(activeChain) ? chainKeys(activeChain).square : true} equation={chainInput.field === "line" && !chainIsEval(activeChain)} powers={chainIsEval(activeChain) ? chainKeys(activeChain).powers : false} roots={chainIsEval(activeChain) ? chainKeys(activeChain).roots : false} layout={floating ? "block" : dockLayout} card={floating} onKey={pressTermKey} action={padAction} />
           );
           return floating ? <FloatingPad anchor={floatAnchor} anchorKey={stepIdx + ":" + active + ":" + chainInput.field} settings={offerLayoutButton ? <PadLayoutButton /> : undefined}>{pad}</FloatingPad> : pad;
         })()}

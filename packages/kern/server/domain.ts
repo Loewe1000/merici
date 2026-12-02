@@ -46,6 +46,20 @@ export function optionsJson(part: PartOptions): string | null {
  * Ist ein Teil (Zuweisung) ganz zurückgezogen? Gemischter Teil (options.mix): erst, wenn ALLE seine Übungen zurückgezogen sind –
  * block_id ist dort nur die erste Übung. Eine Regel für Pausen, Dashboard, Klassenseite und Gruppen.
  */
+/** Übungen (blockId) der Aufgaben einer Serie aus ihrem data_json (kaputt/leer → []) */
+export function seriesBlockIds(dataJson: string | null | undefined): string[] {
+  if (!dataJson) return [];
+  try {
+    const items = (JSON.parse(dataJson) as { items?: { blockId?: unknown }[] }).items ?? [];
+    return items.map((item) => item.blockId).filter((id): id is string => typeof id === "string");
+  } catch { return []; }
+}
+
+/** Wie viele dieser Übungen sind zurückgezogene Übungen? (alle zurückgezogen = die Kinder sehen nichts davon) */
+export function withdrawnShare(blockIds: readonly string[], catalog: ReadonlyMap<string, { withdrawn?: boolean }>): { total: number; withdrawn: number } {
+  return { total: blockIds.length, withdrawn: blockIds.filter((id) => catalog.get(id)?.withdrawn).length };
+}
+
 export function partWithdrawn(withdrawn: (blockId: string) => boolean, blockId: string | null | undefined, optionsJson: string | null | undefined): boolean {
   const mix = parseOptions(optionsJson).mix;
   if (mix && mix.length > 1) return mix.every(withdrawn);

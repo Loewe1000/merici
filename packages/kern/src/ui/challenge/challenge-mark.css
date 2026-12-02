@@ -1,0 +1,17 @@
+/* Symbol in Übungslisten (ChallengeMark.tsx), animiert (bei „Bewegung reduzieren“ ruhig): brennende Flamme in Teamfarbe = Team-Challenge,
+   brennende Schwerter = Klasse gegen Klasse. Kein Platzverlust:
+   Kapitelübersicht: rechte Spalte vor dem Pfeil, senkrecht mittig in der Zeile (dort ist ohnehin Luft), alle Symbole untereinander bündig.
+   Trainingsplan: direkt hinter dem Titel (rechts stehen dort Anzahl und Knopf). */
+.challenge-mark { display: inline-flex; align-items: center; gap: 2px; line-height: 0; }
+.challenge-mark .cm-icon { display: inline-flex; line-height: 0; }
+.challenge-mark .cm-icon img { display: block; width: 22px; height: 22px; }
+
+.block-row:has(.challenge-mark) { position: relative; }
+.block-row-title > .challenge-mark { display: contents; }
+/* feste Spalten: Schwerter ganz rechts vor dem Pfeil, Flamme links daneben (nur wenn die Liste auch Schwerter hat, sonst ganz rechts) */
+.block-row-title > .challenge-mark .cm-icon { position: absolute; top: 50%; transform: translateY(-50%); right: var(--cm-right, 40px); }
+:where(ul, ol):has(.cm-duel) .block-row-title > .challenge-mark .cm-team { right: calc(var(--cm-right, 40px) + 26px); }
+.block-row-main:has(.challenge-mark) { padding-right: 96px; }
+.block-row.has-resume { --cm-right: 132px; }
+
+.pe-title > .challenge-mark { margin-left: 8px; vertical-align: -5px; }

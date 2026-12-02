@@ -43,7 +43,8 @@ export function overviewRest(env: JobEnv, classId: string, r: LsRange) {
   return {
     students: ctx.students.length,
     practicedLastWeek: ls.kennzahlen.practiced,
-    chapter: current ? { number: current.number, title: current.title, kids: current.kids } : null,
+    chapter: current && ls.focus ? { key: current.key, ...("grade" in current && typeof current.grade === "number" ? { grade: current.grade } : {}), number: current.number, title: current.title, kids: current.kids, reason: ls.focus.reason, ...(ls.focus.reason === "homework" ? { due: ls.focus.due ?? null } : {}) } : null,
+    alsoActive: ls.alsoActive,
     // Namen der betroffenen Kinder („Ben A., Jonas F. +2“ auf der Startseite)
     problems: problems.map((p) => ({ ...p, names: problemKids(ctx, p.blockId, r).map((id) => ctx.students.find((kid) => kid.id === id)?.name ?? "").filter(Boolean) })),
     followUp: ls.kennzahlen.followUp, praise: praiseCandidates(db, ctx),

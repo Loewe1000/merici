@@ -7,6 +7,7 @@ import { PRAISE_UNOPENED_DAYS, type PraiseOverviewRow, type PraiseQueue } from "
 import { ErrorBox, Loading } from "./common";
 import { dayText, praiseApi } from "./Praise";
 import { Select } from "./Select";
+import { FilterChips } from "./controls";
 import { useClassShortNames } from "./kidNames";
 import { PraiseBatchDialog } from "./PraiseBatchDialog";
 import { PraiseTemplatesDialog } from "./PraiseTemplates";
@@ -41,7 +42,9 @@ export function PraiseOverview({ classId, canEdit, studentId }: { classId: strin
   useEffect(load, [load]);
   useEffect(() => setKid(studentId ?? ""), [studentId]);
   const kids = useMemo(() => [...new Map((rows ?? []).map((r) => [r.studentId, r.studentName])).entries()].sort((a, b) => a[1].localeCompare(b[1], "de")), [rows]);
-  const shown = (rows ?? []).filter((r) => (!kid || r.studentId === kid) && (filter === "alle" || (filter === "woche" ? new Date(r.createdAt).getTime() >= mondayMs() : !r.openedAt)));
+  const matches = (r: PraiseOverviewRow, f: typeof filter) => f === "alle" || (f === "woche" ? new Date(r.createdAt).getTime() >= mondayMs() : !r.openedAt);
+  const byKid = (rows ?? []).filter((r) => !kid || r.studentId === kid);
+  const shown = byKid.filter((r) => matches(r, filter));
   // nach Tag gruppiert (neueste zuerst, wie vom Server geliefert)
   const groups = shown.reduce<[string, PraiseOverviewRow[]][]>((acc, r) => { const day = dayText(r.createdAt); const last = acc[acc.length - 1]; if (last?.[0] === day) last[1].push(r); else acc.push([day, [r]]); return acc; }, []);
   const withdraw = async (id: string) => {
@@ -56,18 +59,18 @@ export function PraiseOverview({ classId, canEdit, studentId }: { classId: strin
           {canEdit && <button type="button" className="button primary" onClick={() => setBatch(true)}><Award size={18} aria-hidden="true" /> Lob schicken …</button>}
         </span>
       </div>
-      {queue?.weekEmpty && <p className="calm-note">Diese Woche noch niemanden gelobt.{queue.kids.some((k) => k.reasons.length) ? " Ein paar Schüler:innen haben einen Anlass." : ""}</p>}
+      {queue?.weekEmpty && <p className="calm-note">Diese Woche noch niemanden gelobt.{(() => { const n = queue.kids.filter((k) => k.due).length; return n ? ` Lob passt bei ${n} ${n === 1 ? "Schüler:in" : "Schüler:innen"}.` : ""; })()}</p>}
       {error && <ErrorBox message={error} onRetry={load} />}
       {!rows && !error && <Loading />}
       {rows && (
         <>
-          <div className="praise-filters">
-            <div className="praise-chips" role="group" aria-label="Filter">
-              {([["alle", "Alle"], ["woche", "Diese Woche"], ["ungeoeffnet", "Noch nicht geöffnet"]] as const).map(([id, label]) => (
-                <button key={id} type="button" className={"chip small" + (filter === id ? " on" : "")} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
-              ))}
-            </div>
-            {kids.length > 1 && (
+          <FilterChips
+            className="praise-filters"
+            aria-label="Lob filtern"
+            value={filter}
+            onChange={setFilter}
+            options={([["alle", "Alle"], ["woche", "Diese Woche"], ["ungeoeffnet", "Noch nicht geöffnet"]] as const).map(([id, label]) => ({ value: id, label, count: byKid.filter((r) => matches(r, id)).length }))}
+            after={kids.length > 1 ? (
               <Select
                 size="sm"
                 aria-label="Schüler:in"
@@ -75,8 +78,8 @@ export function PraiseOverview({ classId, canEdit, studentId }: { classId: strin
                 onChange={setKid}
                 options={[{ value: "", label: "Alle Schüler:innen" }, ...kids.map(([id, name]) => ({ value: id, label: name }))]}
               />
-            )}
-          </div>
+            ) : undefined}
+          />
           {shown.length === 0 ? <p className="muted">{rows.length ? "Kein Lob in dieser Auswahl." : "Noch kein Lob geschickt."}</p> : (
             <div className="praise-days">
               {groups.map(([day, list]) => (

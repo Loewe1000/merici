@@ -1,0 +1,34 @@
+/* Wer sagt 20? Zahlenreihe, Zählknöpfe und die Entdeckung nach dem Spiel. Farben nur aus den Variablen der App.
+   Ich = Grün (--accent), Gegner = Koralle (--accent-2); zusätzlich unterscheidet der Rand (durchgezogen/gestrichelt). */
+.zs { display: flex; flex-direction: column; gap: 14px; }
+.zs-zahl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.zs-zahl strong { font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent-strong); }
+.zs-zahl span { color: var(--muted); }
+.zs-reihe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+.zs-reihe button { width: 100%; min-height: 48px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
+.zs-reihe button.start { color: var(--muted); }
+.zs-reihe button.ziel { border-color: var(--accent-strong); border-width: 2.5px; font-weight: 800; }
+.zs-reihe button.ich { background: var(--accent-soft); border-color: var(--accent); }
+.zs-reihe button.andere { background: var(--accent-2-soft); border-color: var(--accent-2); border-style: dashed; }
+.zs-reihe button.jetzt { background: var(--accent); border-color: var(--accent-strong); color: var(--on-accent); }
+.zs-reihe button.naechste { border-style: dotted; border-color: var(--accent-strong); border-width: 2.5px; }
+.zs-reihe button.gewinn { outline: 3px solid var(--star); outline-offset: 1px; }
+.zs-reihe button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.zs-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.zs-knoepfe button { min-width: 72px; min-height: 56px; border-radius: 14px; font-size: 1.4rem; font-weight: 700; border: 2px solid var(--accent-strong); background: var(--accent); color: var(--on-accent); cursor: pointer; touch-action: manipulation; }
+.zs-knoepfe button:disabled { opacity: .45; cursor: default; }
+.zs-knoepfe button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.zs-entdeckung { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.zs-entdeckung h3 { margin: 0; font-size: 1.1rem; }
+.zs-entdeckung p { margin: 0; line-height: 1.45; }
+.zs-antworten { display: flex; flex-wrap: wrap; gap: 8px; }
+.zs-antworten button { min-width: 56px; min-height: 52px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font-size: 1.2rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.zs-antworten button.richtig { background: var(--good-soft); border-color: var(--good); color: var(--good-strong); }
+.zs-antworten button.falsch { background: var(--bad-soft); border-color: var(--bad); }
+.zs-antworten button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.zs-rechnungen { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.zs-vorschau .kachel { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.zs-vorschau .kachel.ich { fill: var(--accent-soft); stroke: var(--accent); }
+.zs-vorschau .kachel.andere { fill: var(--accent-2-soft); stroke: var(--accent-2); stroke-dasharray: 4 3; }
+.zs-vorschau .kachel.gewinn { stroke: var(--star); stroke-width: 3; }
+.zs-vorschau text { fill: var(--ink); font-size: 15px; font-weight: 600; text-anchor: middle; }

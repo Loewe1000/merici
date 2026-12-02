@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "version": "0.0.0",
-  "description": "Gemeinsames Repo für Merici-Mathe, Angelektron und Nutrotto (Plan: docs/GEMEINSAMER-KERN.md)",
+  "description": "Gemeinsames Repo für Merici Mathe, Merici Physik und Merici Informatik (Plan: docs/GEMEINSAMER-KERN.md)",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -13,14 +13,14 @@
   },
   "scripts": {
     "check:kern": "npm run test --workspace packages/kern",
-    "check:merici": "npm run check --workspace apps/merici",
-    "check:angelektron": "npm run check --workspace apps/angelektron",
-    "check:nutrotto": "npm run check --workspace apps/nutrotto",
+    "check:mathe": "npm run check --workspace apps/merici-mathe",
+    "check:physik": "npm run check --workspace apps/merici-physik",
+    "check:informatik": "npm run check --workspace apps/merici-informatik",
     "check:alle": "node scripts/check-alle.mjs",
     "check:betroffen": "node scripts/check-alle.mjs --betroffen",
-    "check:alle:seriell": "npm run check:kern && npm run check:merici && npm run check:angelektron && npm run check:nutrotto",
-    "dev:merici": "npm run dev --workspace apps/merici",
-    "dev:angelektron": "npm run dev --workspace apps/angelektron",
-    "dev:nutrotto": "npm run dev --workspace apps/nutrotto"
+    "check:alle:seriell": "npm run check:kern && npm run check:mathe && npm run check:physik && npm run check:informatik",
+    "dev:mathe": "npm run dev --workspace apps/merici-mathe",
+    "dev:physik": "npm run dev --workspace apps/merici-physik",
+    "dev:informatik": "npm run dev --workspace apps/merici-informatik"
   }
 }

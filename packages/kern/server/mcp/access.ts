@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import { MCP_SCOPES, type McpScope, type McpTokenInfo } from "@app/src/shared/api-types.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "../errors.ts";
+import { SSO_ADMIN_SQL } from "../sso-admins.ts";
 
 export const MCP_ROLE = "mcp";
 /** Präfix der Schlüssel (erkennbar in Konfigurationsdateien) */
@@ -110,7 +111,8 @@ export function authenticate(db: Db, header: string | undefined): McpAuth | null
   );
   // Vergleich in konstanter Zeit (die Suche lief über den Hash, das hier ist nur die zweite Absicherung)
   if (!row || row.role !== "teacher" || !crypto.timingSafeEqual(Buffer.from(row.token_hash), Buffer.from(hash))) return null;
-  const user = get<UserRow>(db, "SELECT * FROM users WHERE id = ?", row.user_id);
+  // admin_role: Rolle „admin“ (lokales Admin-Konto), sso_admin: Admin-Gruppe eines Anbieters; für isAdmin, wie beim Laden der Sitzung
+  const user = get<UserRow>(db, `SELECT u.*, EXISTS (SELECT 1 FROM user_roles ar WHERE ar.user_id = u.id AND ar.role = 'admin') AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin FROM users u WHERE u.id = ?`, row.user_id);
   if (!user) return null;
   const now = Date.now();
   if (!row.last_used_at || now - Date.parse(row.last_used_at) > 60_000) run(db, "UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?", new Date(now).toISOString(), row.id);

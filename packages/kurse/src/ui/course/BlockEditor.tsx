@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import Blockly, { KeyboardNavigation } from "../../course/blocklyBrowser";
+import { zielAuchNachBlock } from "./blocklyDropZiel";
 import type * as BlocklyTypes from "blockly/core";
 import { type Instruction, type Program, type Task } from "../../course/engine";
 import {
@@ -414,6 +415,7 @@ const BlockEditor = forwardRef<
       sounds: false,
     });
     workspace.current = ws;
+    zielAuchNachBlock(ws);
     // Die kleinen Symbole der Arbeitsfläche bekommen Namen (Hinweis beim Darüberfahren, Vorlesen).
     labelWorkspaceControls(ws.getParentSvg());
     // Wechselt das Thema (hell/dunkel), folgt die Arbeitsfläche.

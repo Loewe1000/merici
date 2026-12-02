@@ -3,8 +3,10 @@
 // Gespeichert wird unverändert { kind: "match", pairs } mit pairs[Kärtchen] = Bereich – Prüfung und Lösung wie beim Zuordnen.
 // Die Bereiche liegen als Kästen ineinander; jedes Kärtchen steht im Kästchen-Streifen „seines“ Bereichs, mehrere Kärtchen
 // brechen um (nie übereinander). Nicht eingeordnete Kärtchen liegen in der Ablage unter dem Diagramm.
+// Sortierkörbe (layout:"bins") nutzen dieselbe Bedienung: gleichrangige Körbe nebeneinander (schmal untereinander) statt ineinander.
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { chipBox, dropZiel, type DropZone } from "@schule/kern/src/shared/dropZiel";
 import type { Content, GapInput } from "@app/src/content";
 import { ErrorFlag, useGap } from "./gaps";
 import { RichText } from "@app/src/ui/content/richText";
@@ -15,7 +17,6 @@ type MatchInput = Extract<GapInput, { kind: "match" }>;
 type MatchNode = Extract<Content, { t: "match" }>;
 
 const MOUSE_SLOP = 5;
-const TOUCH_HOLD_MS = 170;
 const TOUCH_SLOP = 9;
 
 interface Drag {
@@ -34,14 +35,20 @@ export function texPlain(text: string): string {
   return t.replace(/\\pi/g, "π").replace(/\\ldots/g, "…").replace(/\{,\}/g, ",").replace(/\\[a-z]+/gi, "").replace(/[{}]/g, "").replace(/-/g, "−");
 }
 
-export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card: Content) => ReactNode }) {
+export function NestedMatchView({ node, asBins }: { node: MatchNode; renderCard?: (card: Content) => ReactNode; /** als Sortierkörbe zeigen, auch ohne layout "bins" (Zuordnen, bei dem ein Kärtchen mehrfach gebraucht wird) */ asBins?: boolean }) {
   const view = useGap(node, { kind: "match", pairs: node.left.map(() => null) } as MatchInput);
   const R = node.right.length;
+  const bins = asBins || node.layout === "bins";
+  const where = bins ? "Kategorie" : "Bereich";
+  const imWhere = bins ? "in der Kategorie" : "im Bereich";
+  const einenWhere = bins ? "eine Kategorie" : "einen Bereich";
   const editable = view.editable;
   const solution = view.mode === "solution";
   const own = view.input.pairs;
   /** angezeigte Lage: im Lösungsweg die richtige, sonst die eigene */
   const shown: (number | null)[] = solution ? node.answer : own;
+  /** Kategorienamen in Körben nur an der Wortfuge trennen („Strahlungs-energie“), nie mitten im Wort */
+  const fuge = (t: string) => t.replace(/([a-zäöüß])(energie|stärke|quelle)\b/g, "$1\u00AD$2");
   const label = (r: number) => node.rightLabels?.[r] ?? texPlain(node.right[r]);
   const plain = (i: number) => texPlain(node.left[i]);
 
@@ -69,7 +76,7 @@ export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card:
     if (cur[chip] === region) { setArmed(null); return; }
     const next = [...cur]; next[chip] = region;
     commit(next); setArmed(null);
-    setSaid(`${plain(chip)} liegt jetzt im Bereich ${label(region)}.`);
+    setSaid(`${plain(chip)} liegt jetzt ${imWhere} ${label(region)}.`);
   };
   const unplace = (chip: number) => {
     if (!editable || ownRef.current[chip] === null) { setArmed(null); return; }
@@ -82,26 +89,23 @@ export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card:
   const tapChip = (chip: number) => {
     if (suppressClick.current || !editable) return;
     setArmed(armed === chip ? null : chip);
-    setSaid(armed === chip ? "Auswahl aufgehoben." : `${plain(chip)} gewählt. Wähle jetzt einen Bereich.`);
+    setSaid(armed === chip ? "Auswahl aufgehoben." : `${plain(chip)} gewählt. Wähle jetzt ${einenWhere}.`);
   };
   const tapRegion = (region: number) => {
     if (suppressClick.current || !editable) return;
     if (armed !== null) place(armed, region);
-    else setSaid(`Bereich ${label(region)}. Wähle zuerst ein Kärtchen.`);
+    else setSaid(`${where} ${label(region)}. Wähle zuerst ein Kärtchen.`);
   };
   const tapPool = () => { if (!suppressClick.current && editable && armed !== null) unplace(armed); };
 
   // ---- Ziehen -------------------------------------------------------------
-  const targetAt = (x: number, y: number): number | "pool" | "away" => {
-    let best: number | null = null, bestArea = Infinity;
-    regionRefs.current.forEach((el, r) => {
-      const b = el?.getBoundingClientRect();
-      if (b && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom && b.width * b.height < bestArea) { best = r; bestArea = b.width * b.height; }
-    });
-    if (best !== null) return best;
+  // Ziel: Bereich oder Vorrat unter dem Finger oder unter dem gezogenen Kärtchen; bei ineinanderliegenden Bereichen der innere (siehe dropZiel)
+  const targetAt = (d: Drag, x: number, y: number): number | "pool" | "away" => {
+    const zones: DropZone<number | "pool">[] = [];
+    regionRefs.current.forEach((el, r) => { const box = el?.getBoundingClientRect(); if (box) zones.push({ key: r, box }); });
     const p = poolRef.current?.getBoundingClientRect();
-    if (p && x >= p.left - 8 && x <= p.right + 8 && y >= p.top - 8 && y <= p.bottom + 8) return "pool";
-    return "away";
+    if (p) zones.push({ key: "pool", box: p, hit: { left: p.left - 8, right: p.right + 8, top: p.top - 8, bottom: p.bottom + 8 } });
+    return dropZiel(zones, x, y, chipBox(x, y, d)) ?? "away";
   };
   const setDragState = (d: Drag | null) => { dragRef.current = d; setDrag(d); };
   const stopHold = () => { if (holdRef.current !== null) { window.clearTimeout(holdRef.current); holdRef.current = null; } };
@@ -128,13 +132,13 @@ export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card:
       if (!d?.active) return;
       const edge = 70;
       const dy = d.y < edge ? -Math.min(16, (edge - d.y) / 4 + 2) : d.y > window.innerHeight - edge ? Math.min(16, (d.y - (window.innerHeight - edge)) / 4 + 2) : 0;
-      if (dy) { window.scrollBy(0, dy); const next = { ...d, over: targetAt(d.x, d.y) }; dragRef.current = next; setDrag(next); }
+      if (dy) { window.scrollBy(0, dy); const next = { ...d, over: targetAt(d, d.x, d.y) }; dragRef.current = next; setDrag(next); }
       scrollRaf.current = requestAnimationFrame(step);
     };
     scrollRaf.current = requestAnimationFrame(step);
   };
   const activate = (d: Drag, x: number, y: number) => {
-    setDragState({ ...d, active: true, x, y, over: targetAt(x, y) });
+    setDragState({ ...d, active: true, x, y, over: targetAt(d, x, y) });
     setArmed(null);
     autoScroll();
   };
@@ -153,12 +157,12 @@ export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card:
     if (!d || e.pointerId !== d.id) return;
     if (!d.active) {
       const moved = Math.hypot(e.clientX - d.sx, e.clientY - d.sy);
-      if (d.touch) { if (moved > TOUCH_SLOP) finish(false); return; }
-      if (moved > MOUSE_SLOP) activate(d, e.clientX, e.clientY);
+      // Finger wie Maus: sofort ziehen, sobald er sich bewegt (Kärtchen haben touch-action: none, die Seite scrollt daneben)
+      if (moved > (d.touch ? TOUCH_SLOP : MOUSE_SLOP)) activate(d, e.clientX, e.clientY);
       return;
     }
     e.preventDefault();
-    const next = { ...d, x: e.clientX, y: e.clientY, over: targetAt(e.clientX, e.clientY) };
+    const next = { ...d, x: e.clientX, y: e.clientY, over: targetAt(d, e.clientX, e.clientY) };
     dragRef.current = next; setDrag(next);
   }
   function onUp(e: PointerEvent) { const d = dragRef.current; if (d && e.pointerId === d.id) finish(true); }
@@ -173,7 +177,6 @@ export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card:
     window.addEventListener("pointermove", hooks.move, { passive: false });
     window.addEventListener("pointerup", hooks.up);
     window.addEventListener("pointercancel", hooks.cancel);
-    if (touch) holdRef.current = window.setTimeout(() => { holdRef.current = null; const cur = dragRef.current; if (cur && !cur.active) activate(cur, cur.x, cur.y); }, TOUCH_HOLD_MS);
   };
 
   useEffect(() => {
@@ -219,7 +222,7 @@ export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card:
     if (flagged(i)) cls.push("is-bad");
     if (confirmed(i)) cls.push("is-good");
     if (wasWrong(i)) cls.push("was-wrong");
-    const state = region === null ? "noch nicht eingeordnet" : `im Bereich ${label(region)}`;
+    const state = region === null ? "noch nicht eingeordnet" : `${imWhere} ${label(region)}`;
     const inner = <RichText text={node.left[i]} fractions />;
     if (!editable) {
       return (
@@ -230,7 +233,7 @@ export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card:
     }
     return (
       <button key={i} type="button" className={cls.join(" ")} data-venn-chip={i} aria-pressed={armed === i}
-        aria-label={`${plain(i)}, ${state}. ${armed === i ? "Gewählt." : "Eingabetaste wählt das Kärtchen, danach einen Bereich."}`}
+        aria-label={`${plain(i)}, ${state}. ${armed === i ? "Gewählt." : `Eingabetaste wählt das Kärtchen, danach ${einenWhere}.`}`}
         onPointerDown={(e) => begin(e, i)} onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => { e.stopPropagation(); tapChip(i); }} onKeyDown={onKeyChip}>
         {inner}<ErrorFlag show={flagged(i)} className="corner" />
@@ -241,20 +244,21 @@ export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card:
   const cardsOf = (r: number) => node.left.map((_, i) => i).filter((i) => shown[i] === r);
   const region = (r: number): ReactNode => {
     const cls = ["venn-region"];
-    if (r === 0) cls.push("is-inner");
+    if (r === 0 || bins) cls.push("is-inner");
+    if (bins) cls.push("is-bin");
     if (dragging?.over === r) cls.push("over");
     if (editable && armed !== null) cls.push("can-drop");
     const here = cardsOf(r);
     return (
-      <div key={r} className={cls.join(" ")} data-region={r} style={{ ["--rank" as string]: R - 1 - r }} ref={(el) => { regionRefs.current[r] = el; }}
-        role="group" aria-label={`Bereich ${label(r)}, ${here.length} ${here.length === 1 ? "Kärtchen" : "Kärtchen"}`}
+      <div key={r} className={cls.join(" ")} data-region={r} style={{ ["--rank" as string]: bins ? 1 : R - 1 - r }} ref={(el) => { regionRefs.current[r] = el; }}
+        role="group" aria-label={`${where} ${label(r)}, ${here.length} Kärtchen`}
         onClick={(e) => { e.stopPropagation(); tapRegion(r); }}>
         {editable
           ? <button type="button" className="venn-label" data-venn-label onClick={(e) => { e.stopPropagation(); tapRegion(r); }} onKeyDown={(e) => onKeyLabel(e, r)}
-              aria-label={`Bereich ${label(r)}, ${here.length} Kärtchen.${armed !== null ? ` Eingabetaste legt ${plain(armed)} hier ab.` : " Wähle zuerst ein Kärtchen."}`}><RichText text={node.right[r]} /></button>
-          : <span className="venn-label static"><RichText text={node.right[r]} /></span>}
+              aria-label={`${where} ${label(r)}, ${here.length} Kärtchen.${armed !== null ? ` Eingabetaste legt ${plain(armed)} hier ab.` : " Wähle zuerst ein Kärtchen."}`}><RichText text={bins ? fuge(node.right[r]) : node.right[r]} /></button>
+          : <span className="venn-label static"><RichText text={bins ? fuge(node.right[r]) : node.right[r]} /></span>}
         <div className="venn-chips" role="list">{here.map((i) => chipEl(i, r))}</div>
-        {r > 0 && region(r - 1)}
+        {!bins && r > 0 && region(r - 1)}
       </div>
     );
   };
@@ -267,12 +271,14 @@ export function NestedMatchView({ node }: { node: MatchNode; renderCard?: (card:
   const notes = !solution && view.mark === "error" ? (node.mistakes ?? []).filter(hit).slice(1) : [];
 
   return (
-    <div className={"ct-match ct-venn" + (dragging ? " is-dragging" : "")} ref={rootRef} data-keep-enter>
-      {editable && <p className="ct-note">Ziehe jedes Kärtchen in den kleinsten Bereich, in dem es liegt, oder tippe erst das Kärtchen und dann den Bereich an.</p>}
-      <div className="venn-diagram">{region(R - 1)}</div>
+    <div className={"ct-match ct-venn" + (bins ? " ct-bins" : "") + (dragging ? " is-dragging" : "")} ref={rootRef} data-keep-enter>
+      {editable && <p className="ct-note">{bins ? "Ziehe jedes Kärtchen in seine Kategorie. Antippen geht auch." : "Ziehe jedes Kärtchen in den kleinsten passenden Bereich. Antippen geht auch."}</p>}
+      {bins
+        ? <div className="venn-bins" style={{ ["--bins" as string]: R }}>{node.right.map((_, r) => region(r))}</div>
+        : <div className="venn-diagram">{region(R - 1)}</div>}
       {(editable || pool.length > 0) && (
         <div className={"venn-pool" + (poolAway ? " away" : "")} ref={poolRef} data-venn-pool role="group" aria-label="Kärtchen zum Einordnen" onClick={tapPool}>
-          {pool.length > 0 ? pool.map((i) => chipEl(i, null)) : <span className="venn-pool-empty">{armed !== null ? "Hier antippen, um das Kärtchen zurückzulegen." : "Alle Kärtchen liegen im Diagramm."}</span>}
+          {pool.length > 0 ? pool.map((i) => chipEl(i, null)) : <span className="venn-pool-empty">{armed !== null ? "Hier antippen, um das Kärtchen zurückzulegen." : bins ? "Alle Kärtchen sind einsortiert." : "Alle Kärtchen liegen im Diagramm."}</span>}
         </div>
       )}
       {anyWrongInSolution && <p className="ct-note venn-legend"><span className="venn-legend-dot" aria-hidden="true" /> Orange umrandet: Diese Kärtchen hattest du anders eingeordnet.</p>}

@@ -1,0 +1,23 @@
+/* Spiel „Potenz-Duell“. Farben nur aus den Variablen der App (hell und dunkel). */
+.pd { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 820px; }
+.pd-tisch { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.pd-platz { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pd-etikett { font-size: .85rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.pd-karte { display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--ink); border: 2px solid var(--line-strong); border-radius: 14px; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.pd-karte.gross { width: 150px; min-height: 104px; font-size: 1.7rem; }
+.pd-platz.app .pd-karte.gross { border-color: var(--accent-strong); background: var(--accent-soft); }
+.pd-karte.gross.leer { border-style: dashed; color: var(--muted); }
+.pd-karte.gross.gewonnen { border-color: var(--good); background: var(--good-soft); }
+.pd-karte.gross.verloren { border-color: var(--bad); background: var(--bad-soft); }
+.pd-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pd-reihe .pd-etikett { width: 44px; }
+.pd-karte.klein { min-width: 62px; min-height: 44px; font-size: .95rem; padding: 2px 8px; border-width: 1.5px; }
+.pd-karte.klein.weg { opacity: .35; text-decoration: line-through; }
+.pd-karte.hand { min-width: 84px; min-height: 64px; padding: 4px 10px; font-size: 1.2rem; cursor: pointer; }
+.pd-karte.hand:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.pd-karte.hand:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pd-karte.hand:disabled { opacity: .35; cursor: default; }
+@media (max-width: 520px) { .pd-karte.gross { width: 130px; } .pd-karte.hand { min-width: 72px; } }
+.pd-karte.hand { position: relative; }
+.pd-karte.hand.geordnet:disabled { opacity: .6; border-color: var(--good); background: var(--good-soft); }
+.pd-nr { position: absolute; top: -8px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: var(--on-accent); font-size: .8rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }

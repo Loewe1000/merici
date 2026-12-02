@@ -8,11 +8,12 @@ import { FeedbackCard } from "@schule/kern/src/ui/kit/FeedbackCard";
 import { TwoStepHint } from "@schule/kern/src/ui/kit/TwoStepHint";
 import { type Round } from "../hooks/useRound";
 import { cardDetail, cardGroup, codeOf, pickCardGap, sameFaultCount } from "../logic/cardDetail";
+import { hintChoice } from "../logic/hintChoice";
 import { inputEmpty } from "../logic/inputEmpty";
 import { padPlan } from "../logic/padPlan";
 
 export function attemptCards(r: Round) {
-  const { task, stepIdx, runs, step, run, gaps, padGaps, hintLevel, stepRefs, cardRef, stepLog, updateRun, updateRunAt, openHint, picture, cardKept, remarkKept } = r;
+  const { task, stepIdx, runs, step, run, gaps, padGaps, hintLevel, unchanged, stepRefs, cardRef, stepLog, updateRun, updateRunAt, openHint, picture, cardKept, remarkKept } = r;
   function attemptInfo(index: number, view: number) {
     const item = task.steps[index];
     const itemRun = runs[index];
@@ -120,12 +121,12 @@ export function attemptCards(r: Round) {
       />
     );
   };
-  /** Tipp (Satz, auf Wunsch mit Bild) */
-  const hintBody = (): ReactNode => remarkKept ? (
-    <TwoStepHint level={0} text={<RichText text={run.feedback?.next ?? ""} formulas />} />
-  ) : (
-    <TwoStepHint level={hintLevel} text={<RichText text={step.hint} formulas />} picture={picture ? <ContentView content={picture} /> : null} onMore={() => openHint(2)} />
-  );
+  /** Tipp (Satz, auf Wunsch mit Bild): nach dem 1. Fehler hintRetry, bei gleicher Eingabe S2 */
+  const hintBody = (): ReactNode => {
+    if (remarkKept) return <TwoStepHint level={0} text={<RichText text={run.feedback?.next ?? ""} formulas />} />;
+    const choice = hintChoice(step, { errors: run.errors, sameAgain: unchanged, level: hintLevel, hasPicture: !!picture });
+    return <TwoStepHint level={choice.level} text={<RichText text={choice.text} formulas />} picture={picture ? <ContentView content={picture} /> : null} onMore={() => openHint(2)} />;
+  };
   return { attemptInfo, attemptCardNode, failedCardNode, remarkNode, hintBody };
 }
 

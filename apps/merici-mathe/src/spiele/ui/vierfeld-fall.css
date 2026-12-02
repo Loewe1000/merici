@@ -1,0 +1,18 @@
+/* Spiel „Kommissar Vierfeld“. Farben nur aus den Variablen der App (hell und dunkel). */
+.vf { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 820px; }
+.vf-karten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.vf-karte { background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; line-height: 1.4; box-shadow: 0 1px 0 var(--line); }
+.vf-nr { display: block; font-size: .8rem; font-weight: 700; color: var(--accent-strong); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+.vf-tafelrahmen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.vf-tafel { border-collapse: separate; border-spacing: 6px; }
+.vf-tafel th { font-weight: 600; font-size: .95rem; padding: 4px 8px; text-align: center; }
+.vf-tafel th[scope="row"] { text-align: right; }
+.vf-tafel td { text-align: center; min-width: 74px; font-variant-numeric: tabular-nums; font-size: 1.2rem; color: var(--muted); }
+.vf-tafel .summe, .vf-tafel tr.summe td { background: var(--surface-2); border-radius: 8px; }
+.vf-tafel td.gesamt.ok { color: var(--good-strong, var(--ink)); font-weight: 700; }
+.vf-feld { width: 74px; min-height: 52px; font-size: 1.3rem; text-align: center; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
+.vf-feld.ok { border-color: var(--good); background: var(--good-soft); }
+.vf-taeter { display: flex; flex-direction: column; gap: 10px; }
+.vf-zeuge { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--hint-soft); border: 1px solid var(--hint-line); font-weight: 600; }
+.vf-gruppe { flex: 1 1 220px; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

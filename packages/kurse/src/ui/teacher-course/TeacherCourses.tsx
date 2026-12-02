@@ -17,6 +17,8 @@ import { assignableClasses } from "@schule/kern/src/ui/assign/useDistribute";
 import { courseTeacherApi } from "./api";
 import { COURSE_SEQUENCE, teacherCatalog } from "@app/src/ui/course-catalog.app";
 import { coverage, courseTree, type Coverage, type TeacherCatalog, type TreeChapter, type TreeWorld } from "./tree";
+import { LaborSchalter } from "./LaborSchalter";
+import { EntwurfBadge, EntwurfLeiste } from "@schule/kern/src/ui/EntwurfUi";
 import { CourseReleaseDialog, type ReleaseTarget } from "./CourseReleaseDialog";
 import { CourseHomeworkDialog, type HomeworkLevel, type HomeworkSource } from "./CourseHomeworkDialog";
 import "./teacher-course.css";
@@ -87,6 +89,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   }, []);
   useEffect(loadCatalog, [loadCatalog]);
   const tree = useMemo(() => (catalog ? courseTree(catalog) : null), [catalog]);
+  const draftIds = useMemo(() => new Set(catalog?.draftTaskIds ?? []), [catalog]);
 
   const [relData, setRelData] = useState<{ classId: string; data: ClassCourseReleases } | null>(null);
   const [relError, setRelError] = useState<string | null>(null);
@@ -181,6 +184,8 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   const allOf = (ids: readonly string[]) => ids.map((id) => levelInfo.get(id)).filter((level): level is HomeworkLevel => !!level);
   /** Freigeben, Hausaufgabe und (nur wenn etwas frei ist) Zurücknehmen: alle sichtbar, kein Menü. Gleich gebaute Knöpfe; Zurücknehmen auf Karte und Kapitelzeile nur als Symbol mit Hinweistext, im Kurskopf und unter dem aufgeklappten Kapitel mit Text */
   const actions = (label: string, req: ReleaseTarget["request"], ids: readonly string[], source: () => HomeworkSource, releaseText = "Freigeben …", lead?: ReactNode, primary = false) => {
+    // Entwurf (nur Admins sehen ihn): Freigeben geht erst nach dem Veröffentlichen
+    if (draftIds.size > 0 && ids.length > 0 && ids.every((id) => draftIds.has(id))) return <span className="muted small-print tc-draft-note">{lead}Freigeben nach dem Veröffentlichen</span>;
     const kannFreigeben = !state || covOf(ids) !== "all";
     const zurueck = anyFree(ids);
     /** Im Dialog steht der Umfang dabei: „Kapitel 1: Strahl und Kreisbahn (4 Level)“ */
@@ -249,7 +254,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
           <button type="button" className="tc-ch-toggle plain-button" aria-expanded={open} aria-controls={listId} aria-label={`${label}, ${levelsText(chapter.taskIds.length)}: Level ${open ? "ausblenden" : "anzeigen"}`} onClick={() => toggleChapter(chapter.chapter.id)}>
             <span className="chapter-number tc-num" aria-hidden="true">{chapter.number}</span>
             <span className="tc-ch-text">
-              <span className="tc-ch-title"><span className="visually-hidden">Kapitel {chapter.number}: </span>{chapter.chapter.title}</span>
+              <span className="tc-ch-title"><span className="visually-hidden">Kapitel {chapter.number}: </span>{chapter.chapter.title}{chapter.draft && <EntwurfBadge />}</span>
               <span className="tc-meta">{levelsText(chapter.taskIds.length)}{countsText(chapter.taskIds.length, chapter.pflicht)}{chosen > 0 && ` · ${chosen} gewählt`}</span>
               {standTags(chapter.taskIds, chapterStand(chapter))}
             </span>
@@ -291,7 +296,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
         {tryLink(item, "bild")}
       </div>
       <div className="tc-world-body">
-        <h3 className="tc-title"><button type="button" className="tc-open plain-button" onClick={() => openWorld(item.id)}>{item.title}</button></h3>
+        <h3 className="tc-title"><button type="button" className="tc-open plain-button" onClick={() => openWorld(item.id)}>{item.title}</button>{item.draft && <EntwurfBadge />}</h3>
         {item.tagline && <p className="muted tc-desc">{item.tagline}</p>}
         <p className="tc-meta">{item.thema ? `${item.thema} · ` : ""}{chaptersText(item.chapters.length)} · {levelsText(item.taskIds.length)}{countsText(item.taskIds.length, item.pflicht)}</p>
         {standTags(item.taskIds, worldStand(item), item.playable, true)}
@@ -312,15 +317,23 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
           {world.image && <img className="tc-world-img small" src={world.image} alt="" loading="lazy" onError={(e) => { e.currentTarget.hidden = true; }} />}
           <div className="tc-world-body">
             <div className="tc-title-zeile">
-              <h2 id="tc-world-h" className="tc-title big">{world.title}</h2>
+              <h2 id="tc-world-h" className="tc-title big">{world.title}{world.draft && <EntwurfBadge />}</h2>
               <button type="button" className="link-button tc-back" onClick={() => openWorld(null)}><ChevronLeft size={20} aria-hidden="true" /> Alle Kurse</button>
             </div>
             {world.tagline && <p className="muted tc-desc">{world.tagline}</p>}
             <p className="tc-meta">{world.thema ? `${world.thema} · ` : ""}{chaptersText(world.chapters.length)} · {levelsText(world.taskIds.length)}{countsText(world.taskIds.length, world.pflicht)}</p>
             {standTags(world.taskIds, worldStand(world), world.playable, true)}
             {actions(world.title, world.release, world.taskIds, () => ({ all: allOf(world.taskIds), suggestion: world.title, pflichtFirst: true }), "Kurs freigeben …", tryLink(world, "kopf"), true)}
+            {classId && rel?.labCourses?.includes(world.id) && (
+              <p className="tc-labor"><LaborSchalter classId={classId} courseId={world.id} courseTitle={world.title} on={!!rel.labs?.includes(world.id)} openForAll={!!(rel.openByDefault || rel.demo)}
+                onChanged={(result, message) => { setRelData((old) => (old && old.classId === classId ? { classId, data: { ...old.data, labCourses: result.labCourses, labs: result.labs } } : old)); setNotice(message); }}
+                onError={setRelError} /></p>
+            )}
           </div>
         </section>
+        {world.draft
+          ? <EntwurfLeiste ziel={{ kind: "course", id: world.id }} />
+          : world.chapters.filter((chapter) => chapter.draft).map((chapter) => <EntwurfLeiste key={chapter.chapter.id} ziel={{ kind: "courseChapter", id: chapter.chapter.id }} />)}
         <div className="tc-chapters-kopf">
           <div>
             <h2 className="group-title tc-chapters-title">Kapitel</h2>
@@ -422,7 +435,8 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
     <main className={"page teacher-page assign-page tc-page" + (selectedIds.length ? " with-bar" : "")}>
       <PageHead
         crumbs={presetClass ? [{ label: "Klassen", href: href.teacherClasses() }, { label: formatClassName(presetClass.name), href: href.teacherClass(presetClass.id) }] : undefined}
-        title="Aufgaben"
+        // aus der Klasse heraus: „Klassen › 5a“ über „Verteilen“, die oberste Leiste markiert „Klassen“
+        title={presetClass ? "Verteilen" : "Aufgaben"}
         actions={presetControl || pickControl || undefined}
         tabs={<AssignTabs current="courses" preset={classId} />}
       />

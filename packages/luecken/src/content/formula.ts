@@ -230,6 +230,8 @@ function tokenize(text: string, mode: "calc" | "text"): Tok[] {
       continue;
     }
     if (ch === "," || ch === ";") { push("comma", ch, ch === "," ? ",\\;" : ";\\;"); continue; }
+    // „p %“ (Prozentsatz): mit Leerzeichen hinter einer Größe bleibt ein schmaler Abstand, sonst stünde „p%“ da
+    if (ch === "%" && sp && p?.k === "var") { push("misc", ch, "\\,\\%"); continue; }
     if (MISC[ch]) { push("misc", ch, MISC[ch]); continue; }
     push("sep", ch, "");
   }

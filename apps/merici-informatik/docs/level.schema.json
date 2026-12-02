@@ -1,0 +1,3594 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "number",
+          "const": 1,
+          "description": "Version des Formats, immer 1"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+          "description": "Eindeutiger Name des Levels, z. B. \"gartenweg-mit-bruecke\""
+        },
+        "title": {
+          "type": "string",
+          "description": "Titel als Handlung, z. B. \"Brücken bauen\""
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Untertitel (Konzept in einem Satz); ohne Angabe gilt `concept`"
+        },
+        "description": {
+          "type": "string",
+          "description": "Aufgabentext für die Kinder (60 bis 400 Zeichen): Was ist das Ziel, was gilt?"
+        },
+        "concept": {
+          "type": "string",
+          "description": "Das Lernziel in wenigen Worten, z. B. \"Schleife mit Zähler\""
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "1 sehr leicht bis 5 sehr schwer"
+        },
+        "rolle": {
+          "description": "Kern-Level, Transfer oder Herausforderung (Standard: kern)",
+          "type": "string",
+          "enum": [
+            "kern",
+            "transfer",
+            "herausforderung"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Inhaltsversion; bei inhaltlicher Änderung erhöhen"
+        },
+        "basedOn": {
+          "description": "Von welchem Level dieses abgeleitet ist",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Id des Levels, von dem dieses eine Kopie ist"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Version des Originals bei der Kopie"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "sprache": {
+          "description": "Sprache von `starter` und `solution`: python (Standard), sql (nur Archiv) oder automat (Automat als JSON)",
+          "type": "string",
+          "enum": [
+            "python",
+            "sql",
+            "automat"
+          ]
+        },
+        "blocks": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Vorrat: die Befehle, Sensoren und Sprachbausteine, die angeboten werden (Namen wie move, left, repeat, if, while, set, math, grab …)"
+        },
+        "ablenker": {
+          "description": "Bausteine aus `blocks`, die bewusst überflüssig sind (höchstens zwei)",
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "maxBloecke": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Höchstzahl der Blöcke im Programm"
+        },
+        "schrittgrenze": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 60000,
+          "description": "Programmschritte bis zum Abbruch (Standard 1000 im Garten, 3000 sonst)"
+        },
+        "starter": {
+          "type": "string",
+          "description": "Vorgegebener Anfang des Programms (in `sprache`); leer lassen für ein leeres Feld"
+        },
+        "solution": {
+          "type": "string",
+          "description": "Die Musterlösung (in `sprache`); sie muss jede Runde lösen"
+        },
+        "hint": {
+          "type": "string",
+          "description": "Kurzer Hinweis, der beim ersten Steckenbleiben hilft"
+        },
+        "tips": {
+          "minItems": 3,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Ein Tipp"
+          },
+          "description": "Drei Tipps, vom Allgemeinen zum Konkreten; keiner darf die Lösung verraten"
+        },
+        "check": {
+          "type": "object",
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "description": "Die Frage zum Verständnis"
+            },
+            "answer": {
+              "type": "string",
+              "description": "Die richtige Antwort"
+            },
+            "distractors": {
+              "minItems": 1,
+              "maxItems": 3,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Eine falsche, aber verlockende Antwort"
+              },
+              "description": "Falsche Antworten"
+            },
+            "explanation": {
+              "type": "string",
+              "description": "Warum die richtige Antwort stimmt"
+            },
+            "misconception": {
+              "type": "string",
+              "description": "Die Fehlvorstellung hinter den falschen Antworten"
+            }
+          },
+          "required": [
+            "prompt",
+            "answer",
+            "distractors",
+            "explanation",
+            "misconception"
+          ],
+          "additionalProperties": false,
+          "description": "Die Verständnisfrage am Ende (drei Antworten, die richtige wechselt die Stelle)"
+        },
+        "requirements": {
+          "type": "object",
+          "properties": {
+            "types": {
+              "description": "Bausteine, die das Programm benutzen muss (z. B. \"while\", \"if\")",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "maxBlocks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Höchstzahl der Blöcke"
+            },
+            "maxActions": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Höchstzahl der ausgeführten Aktionen"
+            },
+            "commands": {
+              "description": "Genaue Zahl bestimmter Befehle, z. B. {\"move\": 2}",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "editLimit": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Höchstzahl der Änderungen am Starter-Plan"
+            },
+            "minFunctions": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Mindestzahl eigener Funktionen"
+            },
+            "parameter": {
+              "description": "Eine eigene Funktion braucht einen Parameter",
+              "type": "boolean"
+            },
+            "nested": {
+              "description": "Verschachtelte Schleifen oder Bedingungen sind Pflicht",
+              "type": "boolean"
+            },
+            "recursive": {
+              "description": "Eine Funktion muss sich selbst aufrufen",
+              "type": "boolean"
+            },
+            "tragend": {
+              "description": "Diese Bausteine müssen die Arbeit tragen, nicht nur vorkommen: Ohne sie löst das Programm die Aufgabe nicht, Schleifen laufen mindestens zweimal, eine Zählvariable wird gebraucht (\"while\", \"for\", \"if\", \"change\", \"variable\", \"return\")",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "while",
+                  "for",
+                  "if",
+                  "change",
+                  "variable",
+                  "return"
+                ]
+              }
+            },
+            "extraRounds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "Zahl versteckter Zufallsrunden, die zusätzlich geprüft werden"
+            },
+            "authoredCases": {
+              "description": "Auch die selbst geschriebenen Runden zählen als Testfälle",
+              "type": "boolean"
+            },
+            "outputAfterCollection": {
+              "description": "Ausgabe erst nach dem Sammeln",
+              "type": "boolean"
+            },
+            "inputFlow": {
+              "description": "Die Eingaben müssen wirklich verarbeitet werden",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Zusätzliche Auflagen an das Programm (nicht an die Welt)"
+        },
+        "kriterien": {
+          "description": "Bewertungsraster für Lehrkräfte: woran man ein gutes Programm erkennt (nicht für Kinder)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "optimaleSchritte": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Länge der Musterlösung in Aktionen (wird sonst gemessen)"
+        },
+        "zufall": {
+          "$ref": "#/$defs/zufall"
+        },
+        "welt": {
+          "type": "string",
+          "const": "garten",
+          "description": "Die Welt des Levels"
+        },
+        "nurSicht": {
+          "description": "Im Dunkeln: Die Kinder sehen nur Nutrottos Sicht (Ich-Perspektive), keine Übersicht und keine Karte als Text, bis das Level geschafft ist. Das Programm muss auf die Welt reagieren, darum braucht das Level mehrere Runden, die alle geprüft werden (`zufall` oder `requirements.authoredCases`)",
+          "type": "boolean"
+        },
+        "runden": {
+          "minItems": 1,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Sprechender Name der Runde (erscheint, wenn sie scheitert)"
+              },
+              "karte": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Die Karte, eine Zeile je Eintrag, alle gleich lang. Zeichen: ~ Wasser, . Land, # Fels, ^ > v < Start mit Blickrichtung, F Fahne, k Karotte, f Fahne mit Karotte, = Schilfstelle (Wasserfeld mit Brückenplatz), i Eis, 1 bis 9 Jungtier mit Nummer, N Nest, A bis E Bau-Eingänge (je zwei), r s t Riegelrüben mit Steintor R S T (auf Land) oder X Y Z (über Wasser)"
+              },
+              "hoehen": {
+                "description": "Höhenstufen der Felder (optional): gleich viele Zeilen und Spalten wie `karte`, je Feld eine Ziffer 0 bis 3 (eine Stufe ist ein halbes Feld hoch). Hinunter geht es mit einem Hüpfer über genau eine Stufe, hinauf nur durch einen Bau oder über die Rampe eines Steintors, das genau eine Stufe unter der Wand steht. Fehlt die Liste, ist alles Höhe 0",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ziel": {
+                "description": "Fahne an einem Feld, das sich nicht in der Karte zeichnen lässt (z. B. Fahne am Start). Ersetzt F und f der Karte",
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Spalte, links = 0"
+                  },
+                  "z": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Zeile, oben = 0"
+                  }
+                },
+                "required": [
+                  "x",
+                  "z"
+                ],
+                "additionalProperties": false
+              },
+              "karotten": {
+                "description": "Karotten, wenn sich ihre Lage nicht in der Karte zeichnen lässt. Ersetzt k und f der Karte",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Spalte, links = 0"
+                    },
+                    "z": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Zeile, oben = 0"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "z"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Ein Feld der Gartenkarte"
+                }
+              },
+              "bruecken": {
+                "description": "Schilfstellen: Wasserfelder, auf denen eine Brücke gebaut werden darf. Ersetzt = der Karte",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Spalte, links = 0"
+                    },
+                    "z": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Zeile, oben = 0"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "z"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Ein Feld der Gartenkarte"
+                }
+              },
+              "baue": {
+                "description": "Öffnungsrichtung der Bau-Eingänge: Pflicht für jeden Buchstaben A bis E, der in der Karte steht",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Buchstabe des Baus in der Karte, A bis E"
+                    },
+                    "oeffnungen": {
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "N",
+                          "O",
+                          "S",
+                          "W"
+                        ]
+                      },
+                      "description": "Richtung, in die sich die beiden Eingänge öffnen: N oben, O rechts, S unten, W links. Der erste Eintrag gehört zum Eingang, der in der Karte zuerst kommt (Zeile für Zeile, links vor rechts), der zweite zum anderen. Wer an einem Eingang herauskommt, schaut in dessen Richtung"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "oeffnungen"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "schalter": {
+                "description": "Schalter mit ihren Toren",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Eindeutiger Name des Schalters, z. B. \"tor-1\""
+                    },
+                    "position": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Spalte, links = 0"
+                        },
+                        "z": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Zeile, oben = 0"
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "z"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Feld des Schalters"
+                    },
+                    "tore": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Spalte, links = 0"
+                          },
+                          "z": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Zeile, oben = 0"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "z"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Ein Feld der Gartenkarte"
+                      },
+                      "description": "Felder der Tore, die der Schalter öffnet"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "position",
+                    "tore"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "stationen": {
+                "description": "Stationen (Leuchtfeuer, Beete, Abholung, Lieferung)",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Eindeutiger Name der Station"
+                    },
+                    "position": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Spalte, links = 0"
+                        },
+                        "z": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Zeile, oben = 0"
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "z"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Feld der Station"
+                    },
+                    "art": {
+                      "type": "string",
+                      "enum": [
+                        "beacon",
+                        "garden",
+                        "pickup",
+                        "delivery"
+                      ],
+                      "description": "beacon = Leuchtfeuer, garden = Beet, pickup = Abholung, delivery = Lieferung"
+                    },
+                    "menge": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Menge, die abgeholt oder geliefert wird"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "position",
+                    "art"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "eingaben": {
+                "description": "Werte, die „nächste Eingabe“ nacheinander liefert",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              },
+              "startwerte": {
+                "description": "Variablen, die zu Beginn schon gesetzt sind",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              },
+              "erwartet": {
+                "description": "Siegbedingung dieser Runde. Ohne Angabe: auf der Fahne stehen und alle Karotten sammeln, wenn es welche gibt",
+                "type": "object",
+                "properties": {
+                  "position": {
+                    "description": "Wo Nutrotto am Ende stehen muss: ein Feld, \"start\" oder false (egal)",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Spalte, links = 0"
+                          },
+                          "z": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Zeile, oben = 0"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "z"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Ein Feld der Gartenkarte"
+                      },
+                      {
+                        "type": "string",
+                        "const": "start"
+                      },
+                      {
+                        "type": "boolean",
+                        "const": false
+                      }
+                    ]
+                  },
+                  "direction": {
+                    "description": "Blickrichtung am Ende: 0 oben, 1 rechts, 2 unten, 3 links",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "collected": {
+                    "description": "Zahl der Karotten, die eingesammelt sein müssen, oder \"all\"",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "string",
+                        "const": "all"
+                      }
+                    ]
+                  },
+                  "collectedPoints": {
+                    "description": "Felder, deren Karotten eingesammelt sein müssen",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Spalte, links = 0"
+                        },
+                        "z": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Zeile, oben = 0"
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "z"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Ein Feld der Gartenkarte"
+                    }
+                  },
+                  "variables": {
+                    "description": "Variablen mit den Werten, die sie am Ende haben müssen",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "output": {
+                    "description": "Ausgaben („gib … aus“), die das Programm in dieser Reihenfolge machen muss",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "visited": {
+                    "description": "Felder, über die Nutrotto gelaufen sein muss",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Spalte, links = 0"
+                        },
+                        "z": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Zeile, oben = 0"
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "z"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Ein Feld der Gartenkarte"
+                    }
+                  },
+                  "built": {
+                    "description": "Felder mit gebauten Brücken oder \"all\"",
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Spalte, links = 0"
+                            },
+                            "z": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Zeile, oben = 0"
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "z"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Ein Feld der Gartenkarte"
+                        }
+                      },
+                      {
+                        "type": "string",
+                        "const": "all"
+                      }
+                    ]
+                  },
+                  "activated": {
+                    "description": "Schalter (Ids), die betätigt sein müssen, oder \"all\"",
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "string",
+                        "const": "all"
+                      }
+                    ]
+                  },
+                  "serviced": {
+                    "description": "Stationen (Ids), die bedient sein müssen, oder \"all\"",
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "string",
+                        "const": "all"
+                      }
+                    ]
+                  },
+                  "cargo": {
+                    "description": "Ladung, die Nutrotto am Ende trägt",
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "babiesInNest": {
+                    "description": "Jungtiere, die am Ende im Nest sitzen müssen: eine Zahl oder \"all\"",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "string",
+                        "const": "all"
+                      }
+                    ]
+                  },
+                  "nestOrder": {
+                    "description": "\"ascending\": die Jungtiere müssen in aufsteigender Nummer ins Nest gekommen sein",
+                    "type": "string",
+                    "const": "ascending"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "musterloesung": {
+                "type": "string",
+                "description": "Eigene Musterlösung nur dieser Runde (Python), wenn der Weg von der Karte abhängt"
+              }
+            },
+            "required": [
+              "name",
+              "karte"
+            ],
+            "additionalProperties": false,
+            "description": "Eine Welt des Gartens"
+          },
+          "description": "Die Welten des Levels. Alle werden geprüft; die erste sieht das Kind zuerst"
+        }
+      },
+      "required": [
+        "format",
+        "id",
+        "title",
+        "description",
+        "concept",
+        "difficulty",
+        "blocks",
+        "solution",
+        "tips",
+        "welt",
+        "runden"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "number",
+          "const": 1,
+          "description": "Version des Formats, immer 1"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+          "description": "Eindeutiger Name des Levels, z. B. \"gartenweg-mit-bruecke\""
+        },
+        "title": {
+          "type": "string",
+          "description": "Titel als Handlung, z. B. \"Brücken bauen\""
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Untertitel (Konzept in einem Satz); ohne Angabe gilt `concept`"
+        },
+        "description": {
+          "type": "string",
+          "description": "Aufgabentext für die Kinder (60 bis 400 Zeichen): Was ist das Ziel, was gilt?"
+        },
+        "concept": {
+          "type": "string",
+          "description": "Das Lernziel in wenigen Worten, z. B. \"Schleife mit Zähler\""
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "1 sehr leicht bis 5 sehr schwer"
+        },
+        "rolle": {
+          "description": "Kern-Level, Transfer oder Herausforderung (Standard: kern)",
+          "type": "string",
+          "enum": [
+            "kern",
+            "transfer",
+            "herausforderung"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Inhaltsversion; bei inhaltlicher Änderung erhöhen"
+        },
+        "basedOn": {
+          "description": "Von welchem Level dieses abgeleitet ist",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Id des Levels, von dem dieses eine Kopie ist"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Version des Originals bei der Kopie"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "sprache": {
+          "description": "Sprache von `starter` und `solution`: python (Standard), sql (nur Archiv) oder automat (Automat als JSON)",
+          "type": "string",
+          "enum": [
+            "python",
+            "sql",
+            "automat"
+          ]
+        },
+        "blocks": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Vorrat: die Befehle, Sensoren und Sprachbausteine, die angeboten werden (Namen wie move, left, repeat, if, while, set, math, grab …)"
+        },
+        "ablenker": {
+          "description": "Bausteine aus `blocks`, die bewusst überflüssig sind (höchstens zwei)",
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "maxBloecke": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Höchstzahl der Blöcke im Programm"
+        },
+        "schrittgrenze": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 60000,
+          "description": "Programmschritte bis zum Abbruch (Standard 1000 im Garten, 3000 sonst)"
+        },
+        "starter": {
+          "type": "string",
+          "description": "Vorgegebener Anfang des Programms (in `sprache`); leer lassen für ein leeres Feld"
+        },
+        "solution": {
+          "type": "string",
+          "description": "Die Musterlösung (in `sprache`); sie muss jede Runde lösen"
+        },
+        "hint": {
+          "type": "string",
+          "description": "Kurzer Hinweis, der beim ersten Steckenbleiben hilft"
+        },
+        "tips": {
+          "minItems": 3,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Ein Tipp"
+          },
+          "description": "Drei Tipps, vom Allgemeinen zum Konkreten; keiner darf die Lösung verraten"
+        },
+        "check": {
+          "type": "object",
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "description": "Die Frage zum Verständnis"
+            },
+            "answer": {
+              "type": "string",
+              "description": "Die richtige Antwort"
+            },
+            "distractors": {
+              "minItems": 1,
+              "maxItems": 3,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Eine falsche, aber verlockende Antwort"
+              },
+              "description": "Falsche Antworten"
+            },
+            "explanation": {
+              "type": "string",
+              "description": "Warum die richtige Antwort stimmt"
+            },
+            "misconception": {
+              "type": "string",
+              "description": "Die Fehlvorstellung hinter den falschen Antworten"
+            }
+          },
+          "required": [
+            "prompt",
+            "answer",
+            "distractors",
+            "explanation",
+            "misconception"
+          ],
+          "additionalProperties": false,
+          "description": "Die Verständnisfrage am Ende (drei Antworten, die richtige wechselt die Stelle)"
+        },
+        "requirements": {
+          "type": "object",
+          "properties": {
+            "types": {
+              "description": "Bausteine, die das Programm benutzen muss (z. B. \"while\", \"if\")",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "maxBlocks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Höchstzahl der Blöcke"
+            },
+            "maxActions": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Höchstzahl der ausgeführten Aktionen"
+            },
+            "commands": {
+              "description": "Genaue Zahl bestimmter Befehle, z. B. {\"move\": 2}",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "editLimit": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Höchstzahl der Änderungen am Starter-Plan"
+            },
+            "minFunctions": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Mindestzahl eigener Funktionen"
+            },
+            "parameter": {
+              "description": "Eine eigene Funktion braucht einen Parameter",
+              "type": "boolean"
+            },
+            "nested": {
+              "description": "Verschachtelte Schleifen oder Bedingungen sind Pflicht",
+              "type": "boolean"
+            },
+            "recursive": {
+              "description": "Eine Funktion muss sich selbst aufrufen",
+              "type": "boolean"
+            },
+            "tragend": {
+              "description": "Diese Bausteine müssen die Arbeit tragen, nicht nur vorkommen: Ohne sie löst das Programm die Aufgabe nicht, Schleifen laufen mindestens zweimal, eine Zählvariable wird gebraucht (\"while\", \"for\", \"if\", \"change\", \"variable\", \"return\")",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "while",
+                  "for",
+                  "if",
+                  "change",
+                  "variable",
+                  "return"
+                ]
+              }
+            },
+            "extraRounds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "Zahl versteckter Zufallsrunden, die zusätzlich geprüft werden"
+            },
+            "authoredCases": {
+              "description": "Auch die selbst geschriebenen Runden zählen als Testfälle",
+              "type": "boolean"
+            },
+            "outputAfterCollection": {
+              "description": "Ausgabe erst nach dem Sammeln",
+              "type": "boolean"
+            },
+            "inputFlow": {
+              "description": "Die Eingaben müssen wirklich verarbeitet werden",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Zusätzliche Auflagen an das Programm (nicht an die Welt)"
+        },
+        "kriterien": {
+          "description": "Bewertungsraster für Lehrkräfte: woran man ein gutes Programm erkennt (nicht für Kinder)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "optimaleSchritte": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Länge der Musterlösung in Aktionen (wird sonst gemessen)"
+        },
+        "zufall": {
+          "$ref": "#/$defs/zufall"
+        },
+        "welt": {
+          "type": "string",
+          "enum": [
+            "lager",
+            "rakete",
+            "turtle",
+            "pixel",
+            "musik",
+            "kodier",
+            "archiv",
+            "automat",
+            "haus",
+            "netz",
+            "ki"
+          ],
+          "description": "Die Welt des Levels"
+        },
+        "erwartet": {
+          "description": "Zusätzliche Siegbedingung über Variablen und Ausgaben (selten; die Welt hat ihre eigenen Ziele im `setup`)",
+          "type": "object",
+          "properties": {
+            "position": {
+              "description": "Wo Nutrotto am Ende stehen muss: ein Feld, \"start\" oder false (egal)",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Spalte, links = 0"
+                    },
+                    "z": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Zeile, oben = 0"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "z"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Ein Feld der Gartenkarte"
+                },
+                {
+                  "type": "string",
+                  "const": "start"
+                },
+                {
+                  "type": "boolean",
+                  "const": false
+                }
+              ]
+            },
+            "direction": {
+              "description": "Blickrichtung am Ende: 0 oben, 1 rechts, 2 unten, 3 links",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "collected": {
+              "description": "Zahl der Karotten, die eingesammelt sein müssen, oder \"all\"",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "const": "all"
+                }
+              ]
+            },
+            "collectedPoints": {
+              "description": "Felder, deren Karotten eingesammelt sein müssen",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Spalte, links = 0"
+                  },
+                  "z": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Zeile, oben = 0"
+                  }
+                },
+                "required": [
+                  "x",
+                  "z"
+                ],
+                "additionalProperties": false,
+                "description": "Ein Feld der Gartenkarte"
+              }
+            },
+            "variables": {
+              "description": "Variablen mit den Werten, die sie am Ende haben müssen",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "output": {
+              "description": "Ausgaben („gib … aus“), die das Programm in dieser Reihenfolge machen muss",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "visited": {
+              "description": "Felder, über die Nutrotto gelaufen sein muss",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Spalte, links = 0"
+                  },
+                  "z": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Zeile, oben = 0"
+                  }
+                },
+                "required": [
+                  "x",
+                  "z"
+                ],
+                "additionalProperties": false,
+                "description": "Ein Feld der Gartenkarte"
+              }
+            },
+            "built": {
+              "description": "Felder mit gebauten Brücken oder \"all\"",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Spalte, links = 0"
+                      },
+                      "z": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Zeile, oben = 0"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "z"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Ein Feld der Gartenkarte"
+                  }
+                },
+                {
+                  "type": "string",
+                  "const": "all"
+                }
+              ]
+            },
+            "activated": {
+              "description": "Schalter (Ids), die betätigt sein müssen, oder \"all\"",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string",
+                  "const": "all"
+                }
+              ]
+            },
+            "serviced": {
+              "description": "Stationen (Ids), die bedient sein müssen, oder \"all\"",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string",
+                  "const": "all"
+                }
+              ]
+            },
+            "cargo": {
+              "description": "Ladung, die Nutrotto am Ende trägt",
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "babiesInNest": {
+              "description": "Jungtiere, die am Ende im Nest sitzen müssen: eine Zahl oder \"all\"",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "const": "all"
+                }
+              ]
+            },
+            "nestOrder": {
+              "description": "\"ascending\": die Jungtiere müssen in aufsteigender Nummer ins Nest gekommen sein",
+              "type": "string",
+              "const": "ascending"
+            }
+          },
+          "additionalProperties": false
+        },
+        "eingaben": {
+          "description": "Werte, die „nächste Eingabe“ nacheinander liefert (für alle Runden)",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "runden": {
+          "minItems": 1,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Sprechender Name der Runde"
+              },
+              "setup": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {},
+                "description": "Die Welt dieser Runde. Die Felder hängen von der Welt ab (siehe Abschnitt der Welt in docs/LEVELFORMAT.md und level.schema.json)"
+              },
+              "zufall": {
+                "description": "Zufall nur für diese Runde; null = die Runde bleibt fest, auch wenn das Level `zufall` hat",
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/zufall"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "setup"
+            ],
+            "additionalProperties": false,
+            "description": "Eine Runde einer Welt außerhalb des Gartens"
+          },
+          "description": "Die Runden des Levels. Alle werden geprüft; die erste sieht das Kind zuerst"
+        }
+      },
+      "required": [
+        "format",
+        "id",
+        "title",
+        "description",
+        "concept",
+        "difficulty",
+        "blocks",
+        "solution",
+        "tips",
+        "welt",
+        "runden"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "lager"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "answer": {
+                          "type": "string",
+                          "enum": [
+                            "max",
+                            "position",
+                            "found",
+                            "moves",
+                            "brackets",
+                            "inorder",
+                            "preorder",
+                            "prepost",
+                            "height",
+                            "tree",
+                            "trace",
+                            "inventory",
+                            "report",
+                            "count",
+                            "minpos",
+                            "contains",
+                            "linearLooks",
+                            "sortedFlag",
+                            "binarySteps",
+                            "lowerBound",
+                            "lastPosition",
+                            "firstPosition",
+                            "bubbleEnds",
+                            "pairs",
+                            "inversions",
+                            "swapCompare",
+                            "popOrder",
+                            "stackMax",
+                            "sum",
+                            "hanoiMoves",
+                            "hanoiLog",
+                            "rootInfo",
+                            "treeMin",
+                            "towerHeight",
+                            "leaves",
+                            "visited",
+                            "armValue",
+                            "pairReverse",
+                            "reverseRow",
+                            "gaps",
+                            "firstGap"
+                          ],
+                          "description": "The program must write the expected values of this property. [Typ: LagerAnswer]"
+                        },
+                        "arm": {
+                          "type": "number",
+                          "description": "[Typ: number]"
+                        },
+                        "armEnd": {
+                          "type": "number",
+                          "description": "The arm must end over this slot. [Typ: number]"
+                        },
+                        "auxSlots": {
+                          "type": "number",
+                          "description": "Number of slots of the second row behind the shelf. [Typ: number]"
+                        },
+                        "belt": {
+                          "type": "object",
+                          "description": "[Typ: LagerBelt]"
+                        },
+                        "countLooks": {
+                          "type": "boolean",
+                          "description": "Show the look counter even without a limit. [Typ: boolean]"
+                        },
+                        "crates": {
+                          "type": "array",
+                          "description": "[Typ: number[]]"
+                        },
+                        "emptyHand": {
+                          "type": "boolean",
+                          "description": "The arm must not hold a crate at the end (default true). [Typ: boolean]"
+                        },
+                        "expectOutput": {
+                          "type": "string",
+                          "enum": [
+                            "max"
+                          ],
+                          "description": "The program must write this property of the row. [Typ: \"max\"]"
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "description": "read() values of the round. [Typ: Value[]]"
+                        },
+                        "maxHandling": {
+                          "type": "number",
+                          "description": "Upper bound for grab/drop/swap operations. [Typ: number]"
+                        },
+                        "maxLast": {
+                          "type": "boolean",
+                          "description": "The largest crate must stand in the last occupied slot. [Typ: boolean]"
+                        },
+                        "maxLooks": {
+                          "type": "number",
+                          "description": "At most this many different looks. [Typ: number]"
+                        },
+                        "maxTravel": {
+                          "type": "number",
+                          "description": "At most this many arm moves. [Typ: number]"
+                        },
+                        "noBiggerOnSmaller": {
+                          "type": "boolean",
+                          "description": "Hanoi rule: a crate may not be put on a smaller one. [Typ: boolean]"
+                        },
+                        "random": {
+                          "type": "object",
+                          "description": "Random rounds: number of crates and value range. [Typ: { min: number; max: number; values: [number, number]; empty?: number | undefined; kind?: LagerRandomKind | undefined; }]"
+                        },
+                        "showInput": {
+                          "type": "string",
+                          "description": "Status line label for a list in inputs[0], e.g. „Soll-Reihenfolge“. [Typ: string]"
+                        },
+                        "sorted": {
+                          "type": "boolean",
+                          "description": "Final row must be ascending (ignoring empty slots). [Typ: boolean]"
+                        },
+                        "stable": {
+                          "type": "boolean",
+                          "description": "Equal numbers must keep their original order (ascending marks). [Typ: boolean]"
+                        },
+                        "stackContents": {
+                          "type": "object",
+                          "description": "Stack contents at the end, order ignored. [Typ: Record<string, number[]>]"
+                        },
+                        "stackCrates": {
+                          "type": "object",
+                          "description": "Start content of stacks, bottom to top. [Typ: Record<string, number[]>]"
+                        },
+                        "stackMax": {
+                          "type": "number",
+                          "description": "Highest stack (default 8). [Typ: number]"
+                        },
+                        "stacks": {
+                          "type": "array",
+                          "description": "Slot indices that are stacks. [Typ: number[]]"
+                        },
+                        "swapNeighbourOnly": {
+                          "type": "boolean",
+                          "description": "Swapping is only allowed with the direct neighbour of the held crate's origin. [Typ: boolean]"
+                        },
+                        "tags": {
+                          "type": "array",
+                          "description": "Mark of each crate (colour); equal numbers stay distinguishable. [Typ: number[]]"
+                        },
+                        "target": {
+                          "type": "array",
+                          "description": "Exact final arrangement. [Typ: number[]]"
+                        },
+                        "targetBelt": {
+                          "type": "array",
+                          "description": "Belt queue at the end, front first. [Typ: number[]]"
+                        },
+                        "targetStacks": {
+                          "type": "object",
+                          "description": "Exact stack contents at the end, bottom to top. [Typ: Record<string, number[]>]"
+                        },
+                        "tower": {
+                          "type": "object",
+                          "description": "[Typ: LagerTower]"
+                        }
+                      },
+                      "required": [
+                        "crates"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "rakete"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "array",
+                          "description": "[Typ: string[]]"
+                        },
+                        "funk": {
+                          "type": "object",
+                          "description": "Funkraum-Runde: statt des Korridors kommt ein Funkspruch an (Feld bleibt leer). [Typ: FunkSetup]"
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "description": "Eingaben für „nächste Eingabe“; im Funkraum aus dem Funkspruch berechnet. [Typ: Value[]]"
+                        },
+                        "lane": {
+                          "type": "number",
+                          "description": "Startspur der Rakete (ab 0 von links). [Typ: number]"
+                        },
+                        "maxQueries": {
+                          "type": "object",
+                          "description": "Weltziel: höchstens so viele Abfragen je Sensor (z. B. `{ stationLane: 1 }`). Gezählt wird pro Zustand nur einmal: Mehrfachauswertungen der Engine im selben Zustand (gleiche Reihe) kosten nichts, eine Abfrage in jeder Reihe schon. [Typ: Record<string, number>]"
+                        },
+                        "random": {
+                          "type": "object",
+                          "description": "Zufallsrunde: erzeugt Feld (und ggf. Start/Station) neu. [Typ: RaketeRandom]"
+                        },
+                        "report": {
+                          "type": "string",
+                          "enum": [
+                            "steers"
+                          ],
+                          "description": "Weltziel „Funkbericht“: Am Ende muss die Zahl der Lenkmanöver (nach links oder rechts) gesendet werden, die das Programm tatsächlich geflogen ist. [Typ: \"steers\"]"
+                        },
+                        "stars": {
+                          "description": "Mindestens so viele Sterne einsammeln, oder alle. [Typ: number | \"all\"]"
+                        },
+                        "station": {
+                          "type": "number",
+                          "description": "Spur der Station in der obersten Reihe; ohne Angabe zählt jede Spur. [Typ: number]"
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "lane"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "turtle"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "colour": {
+                          "type": "string",
+                          "description": "Anfangsfarbe des Stiftes (Standard: schwarz). [Typ: string]"
+                        },
+                        "colours": {
+                          "type": "boolean",
+                          "description": "Die Stiftfarben gehören zur Aufgabe und werden geprüft. [Typ: boolean]"
+                        },
+                        "fence": {
+                          "type": "number",
+                          "description": "Zaun als Quadrat ±fence. Fehlt er, gilt die Zeichenfläche (±200). [Typ: number]"
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "description": "Eingaben für „nächste Eingabe“ in dieser Runde; die Zielfigur gehört zu ihnen (z. B. Seitenlänge oder Liste). [Typ: Value[]]"
+                        },
+                        "mirrorOk": {
+                          "type": "boolean",
+                          "description": "Die Aufgabe legt die Drehrichtung nicht fest: Auch die Spiegelfigur (links und rechts vertauscht) gilt als richtig. [Typ: boolean]"
+                        },
+                        "random": {
+                          "type": "object",
+                          "description": "Zufällige Runden: Startposition (und Richtung), die Zielfigur wandert mit. [Typ: { x: [number, number]; y: [number, number]; headings?: number[] | undefined; }]"
+                        },
+                        "start": {
+                          "type": "object",
+                          "description": "Startposition und -richtung (Standard: Mitte, nach oben). [Typ: TurtlePose]"
+                        },
+                        "target": {
+                          "type": "array",
+                          "description": "Zielfigur im Koordinatensystem der Schildkröte: Start = (0, 0), Blick nach oben, x nach rechts. [Typ: TurtleSeg[]]"
+                        }
+                      },
+                      "required": [
+                        "target"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "pixel"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "barColours": {
+                          "type": "array",
+                          "description": "[Typ: string[]]"
+                        },
+                        "bars": {
+                          "type": "array",
+                          "description": "Heights (or lengths) of the bars of the rule bars. [Typ: number[]]"
+                        },
+                        "colour": {
+                          "type": "string",
+                          "description": "Colour for the rules marked, checker, towers and squares (default black). [Typ: string]"
+                        },
+                        "colour2": {
+                          "type": "string",
+                          "description": "Second colour of checker2, rings and doubleFrame. [Typ: string]"
+                        },
+                        "fill": {
+                          "type": "string",
+                          "description": "The whole canvas is painted in this colour at the start (for tasks that erase). [Typ: string]"
+                        },
+                        "height": {
+                          "type": "number",
+                          "description": "[Typ: number]"
+                        },
+                        "horizontal": {
+                          "type": "boolean",
+                          "description": "[Typ: boolean]"
+                        },
+                        "image": {
+                          "type": "array",
+                          "description": "Painted fields at the start; one string per row: \".\" empty, # black, r red, b blue, y yellow, g green. [Typ: string[]]"
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "description": "read() inputs of the round; for listTowers inputs[0] is the list of heights. [Typ: Value[]]"
+                        },
+                        "marked": {
+                          "type": "array",
+                          "description": "One string per row; \"#\" marks a field as \"to paint\". [Typ: string[]]"
+                        },
+                        "numbers": {
+                          "type": "array",
+                          "description": "One string per row; a digit is the number on the field, \".\" means none. [Typ: string[]]"
+                        },
+                        "output": {
+                          "type": "array",
+                          "description": "The values the program must write, in this order. [Typ: Value[]]"
+                        },
+                        "palette": {
+                          "type": "array",
+                          "description": "For the rule numbers: palette[n] is the colour of number n. [Typ: string[]]"
+                        },
+                        "picture": {
+                          "type": "array",
+                          "description": "Target picture of the rule picture, same letters as `image`. [Typ: string[]]"
+                        },
+                        "random": {
+                          "type": "object",
+                          "description": "[Typ: PixelRandom]"
+                        },
+                        "rule": {
+                          "type": "string",
+                          "enum": [
+                            "marked",
+                            "checker",
+                            "numbers",
+                            "towers",
+                            "squares",
+                            "listTowers",
+                            "stairs",
+                            "full",
+                            "topRow",
+                            "frame",
+                            "colStripes",
+                            "rowStripes",
+                            "diagonal",
+                            "cross",
+                            "mod3",
+                            "lShape",
+                            "checker2",
+                            "rings",
+                            "doubleFrame",
+                            "picture",
+                            "bars"
+                          ],
+                          "description": "How the target picture follows from marks and numbers. [Typ: PixelRule]"
+                        },
+                        "start": {
+                          "type": "object",
+                          "description": "Start field, default top left. [Typ: { col: number; row: number; }]"
+                        },
+                        "width": {
+                          "type": "number",
+                          "description": "[Typ: number]"
+                        }
+                      },
+                      "required": [
+                        "height",
+                        "rule",
+                        "width"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "musik"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "beatsPerBar": {
+                          "type": "number",
+                          "description": "Schläge im Takt (Standard 4). [Typ: number]"
+                        },
+                        "card": {
+                          "type": "string",
+                          "description": "Notenkarte für „nächste Note der Karte spielen“, im selben Notentext. [Typ: string]"
+                        },
+                        "checkInstrument": {
+                          "type": "boolean",
+                          "description": "[Typ: boolean]"
+                        },
+                        "checkVolume": {
+                          "type": "boolean",
+                          "description": "Die Prüfung vergleicht auch die Lautstärke und das Instrument jedes Tons. [Typ: boolean]"
+                        },
+                        "given": {
+                          "type": "string",
+                          "description": "Noten, die schon auf der Rolle liegen; die Spieluhr steht danach. Gehören zur Vorlage (davor). [Typ: string]"
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "description": "Werte für „nächste Eingabe“ (bei „Neue Welt“ vom Zufall gesetzt). [Typ: Value[]]"
+                        },
+                        "instrument": {
+                          "type": "string",
+                          "enum": [
+                            "spieluhr",
+                            "floete"
+                          ],
+                          "description": "Instrument zu Beginn (Standard Spieluhr) und Lautstärke (Standard 3). [Typ: MusikInstrument]"
+                        },
+                        "melody": {
+                          "type": "string",
+                          "description": "Die Melodie, die das Programm spielen soll, als Notentext. Zeichen durch Leerzeichen getrennt: `<Ton>[:<Dauer>][@<Lautstärke>][~f]`; Ton als Zahl 0 bis 14 oder Name (c1 bis h1, c2 bis h2, c3; „c“ ohne Ziffer ist c1), `r` Pause, `T` große Trommel, `t` kleine Trommel; `|` Taktstrich (wird geprüft); `~f` Flöte. Beispiel: \"0:1 1:1 2:1 3:1 | 4:2 4:2\". [Typ: string]"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Name der Melodie, wird über der Rolle gezeigt. [Typ: string]"
+                        },
+                        "output": {
+                          "type": "array",
+                          "description": "Werte, die das Programm ausgeben muss. [Typ: Value[]]"
+                        },
+                        "random": {
+                          "type": "object",
+                          "description": "[Typ: MusikRandom]"
+                        },
+                        "tempo": {
+                          "type": "number",
+                          "description": "Schläge pro Minute beim Abspielen (Standard 100). [Typ: number]"
+                        },
+                        "volume": {
+                          "type": "number",
+                          "description": "[Typ: number]"
+                        }
+                      },
+                      "required": [
+                        "melody"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "kodier"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "random": {
+                          "type": "object",
+                          "description": "Zufallsrunde: neue Zielzahl in diesem Bereich [Typ: { kind: \"ziel\"; von: number; bis: number; }]"
+                        },
+                        "start": {
+                          "type": "number",
+                          "description": "Zahl, die schon eingestellt ist (Standard 0) [Typ: number]"
+                        },
+                        "stellen": {
+                          "type": "number",
+                          "description": "Anzahl der Schalter, 1 bis 8 [Typ: number]"
+                        },
+                        "ziel": {
+                          "type": "number",
+                          "description": "Die Zahl, die die Anzeige am Ende zeigen soll [Typ: number]"
+                        }
+                      },
+                      "required": [
+                        "stellen",
+                        "ziel"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "archiv"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "allowed": {
+                          "type": "array",
+                          "description": "Engine-unabhängige Prüfung vor der Ausführung: Klauseln, die in dieser Aufgabe (noch) nicht vorkommen sollen, werden mit freundlicher Meldung abgelehnt. `allowed` sperrt alles Übrige, `forbidden` nennt Klauseln einzeln; beides darf kombiniert werden. [Typ: GatedClause[]]"
+                        },
+                        "forbidden": {
+                          "type": "array",
+                          "description": "[Typ: GatedClause[]]"
+                        },
+                        "intro": {
+                          "type": "boolean",
+                          "description": "Einstieg: nur eine kleine Tabelle `tiere` (4 Spalten, 8 Zeilen) statt der ganzen Datenbank. [Typ: boolean]"
+                        },
+                        "ordered": {
+                          "type": "boolean",
+                          "description": "Compare row order too (default: only when the reference has ORDER BY). [Typ: boolean]"
+                        },
+                        "random": {
+                          "type": "boolean",
+                          "description": "Random rounds: a new seed per round. [Typ: boolean]"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "description": "Reference query; its result on the round's database is the goal. [Typ: string]"
+                        },
+                        "seed": {
+                          "type": "number",
+                          "description": "Seed of the generated data set (Naturstation: tiere, gehege, pfleger, dienste, fuetterungen, patenschaften). [Typ: number]"
+                        },
+                        "database": {
+                          "type": "object",
+                          "properties": {
+                            "tables": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Tabellenname, z. B. \"tiere\""
+                                  },
+                                  "columns": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "Spaltennamen"
+                                  },
+                                  "rows": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": [
+                                          "number",
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "description": "Zeilen; jede Zeile hat so viele Werte wie Spalten (Zahl, Text oder null)"
+                                  },
+                                  "primaryKey": {
+                                    "type": "string",
+                                    "description": "Spalte des Primärschlüssels"
+                                  },
+                                  "foreignKeys": {
+                                    "description": "Fremdschlüssel (werden den Kindern angezeigt)",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "column": {
+                                          "type": "string",
+                                          "description": "Spalte dieser Tabelle"
+                                        },
+                                        "references": {
+                                          "type": "object",
+                                          "properties": {
+                                            "table": {
+                                              "type": "string"
+                                            },
+                                            "column": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "table",
+                                            "column"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "column",
+                                        "references"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "columns",
+                                  "rows"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "tables"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Eigene Datenbank für eine Archiv-Runde (noch nicht spielbar)"
+                        }
+                      },
+                      "required": [
+                        "reference",
+                        "seed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "automat"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "alphabet": {
+                          "type": "array",
+                          "description": "Input symbols, single characters. [Typ: string[]]"
+                        },
+                        "complete": {
+                          "type": "boolean",
+                          "description": "DEA: every state needs exactly one arrow for every symbol (no stuck runs allowed). [Typ: boolean]"
+                        },
+                        "exhaustive": {
+                          "type": "number",
+                          "description": "Check all words up to this length (default for Keller: as long as it stays below ~20000 words). [Typ: number]"
+                        },
+                        "given": {
+                          "type": "object",
+                          "description": "Given automaton for analysis and repair tasks; it is also the starter in the editor. [Typ: AutomatonDef]"
+                        },
+                        "grammar": {
+                          "type": "object",
+                          "description": "Grammar task: the document is a grammar, not an automaton. [Typ: GrammarSetup]"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "dea",
+                            "mealy",
+                            "keller"
+                          ],
+                          "description": "[Typ: AutomatonKind]"
+                        },
+                        "language": {
+                          "type": "object",
+                          "description": "Named language as the oracle instead of (or besides) a reference automaton. [Typ: { name: LanguageName; }]"
+                        },
+                        "machine": {
+                          "type": "object",
+                          "description": "The machine: `name` picks the picture (z. B. „drehkreuz“), `context` is one line of story. [Typ: { name: string; context: string; }]"
+                        },
+                        "machineLabels": {
+                          "type": "object",
+                          "description": "Meaning of symbols and outputs in plain words, e.g. { m: \"Münze\" }. [Typ: Record<string, string>]"
+                        },
+                        "maxStates": {
+                          "type": "number",
+                          "description": "At most this many states. [Typ: number]"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "graph",
+                            "program"
+                          ],
+                          "description": "[Typ: \"graph\" | \"program\"]"
+                        },
+                        "outputs": {
+                          "type": "array",
+                          "description": "Mealy: possible outputs (tokens; the output word joins them with \",\"). [Typ: string[]]"
+                        },
+                        "probe": {
+                          "type": "array",
+                          "description": "Fixed extra words: simulated and shown, but not part of the goal. [Typ: string[]]"
+                        },
+                        "random": {
+                          "type": "object",
+                          "description": "Random words per round, drawn by `vary`; `extra` words only show but do not count. [Typ: { count: number; maxLength: number; minLength?: number | undefined; extra?: boolean | undefined; }]"
+                        },
+                        "reference": {
+                          "type": "object",
+                          "description": "Reference automaton: DEA and Mealy are compared completely with it. [Typ: AutomatonDef]"
+                        },
+                        "stackAlphabet": {
+                          "type": "array",
+                          "description": "Keller: stack symbols besides the start symbol. [Typ: string[]]"
+                        },
+                        "startStack": {
+                          "type": "string",
+                          "description": "Keller: symbol at the bottom of the stack (default \"#\"). [Typ: string]"
+                        },
+                        "words": {
+                          "type": "array",
+                          "description": "Deterministic test words (program mode: `words[0]` is the tape). [Typ: string[]]"
+                        }
+                      },
+                      "required": [
+                        "alphabet",
+                        "kind",
+                        "machine",
+                        "mode",
+                        "words"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "haus"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "anfang": {
+                          "type": "object",
+                          "description": "So stehen die Aktoren zu Beginn (Standard: Lampe, Heizung, Alarm aus, Fenster zu, Anzeige leer) [Typ: Partial<Aktoren>]"
+                        },
+                        "regel": {
+                          "type": "object",
+                          "description": "[Typ: HausRegel]"
+                        },
+                        "takte": {
+                          "type": "array",
+                          "description": "Die Messwerte je Takt [Typ: Messwerte[]]"
+                        },
+                        "zufall": {
+                          "type": "object",
+                          "description": "Mit Zufall bekommt jede Runde einen neuen Verlauf der Messwerte [Typ: HausZufall]"
+                        }
+                      },
+                      "required": [
+                        "regel",
+                        "takte"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "netz"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "anfragen": {
+                          "type": "array",
+                          "description": "[Typ: string[]]"
+                        },
+                        "art": {
+                          "type": "string",
+                          "enum": [
+                            "switch",
+                            "router",
+                            "lernen",
+                            "ausgabe",
+                            "client",
+                            "server",
+                            "senden",
+                            "empfangen",
+                            "protokoll"
+                          ],
+                          "description": "[Typ: NetzArt]"
+                        },
+                        "bestaetigen": {
+                          "type": "boolean",
+                          "description": "[Typ: boolean]"
+                        },
+                        "dienst": {
+                          "type": "string",
+                          "enum": [
+                            "web",
+                            "dns"
+                          ],
+                          "description": "[Typ: \"web\" | \"dns\"]"
+                        },
+                        "dnsMax": {
+                          "type": "number",
+                          "description": "[Typ: number]"
+                        },
+                        "erwartet": {
+                          "type": "array",
+                          "description": "Erwartete Ausgabe (write). [Typ: Value[]]"
+                        },
+                        "gesamt": {
+                          "type": "number",
+                          "description": "[Typ: number]"
+                        },
+                        "groesse": {
+                          "type": "number",
+                          "description": "[Typ: number]"
+                        },
+                        "inhaltSpalte": {
+                          "type": "boolean",
+                          "description": "[Typ: boolean]"
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "description": "Eingaben für read() (auch für feste Runden). [Typ: Value[]]"
+                        },
+                        "nachricht": {
+                          "type": "string",
+                          "description": "[Typ: string]"
+                        },
+                        "pakete": {
+                          "type": "array",
+                          "description": "Pakete in der Reihenfolge ihres Eintreffens (auch Protokoll und Empfang). [Typ: NetzPaket[]]"
+                        },
+                        "ports": {
+                          "type": "array",
+                          "description": "[Typ: NetzPort[]]"
+                        },
+                        "server": {
+                          "type": "array",
+                          "description": "[Typ: NetzServer[]]"
+                        },
+                        "serverMax": {
+                          "type": "number",
+                          "description": "[Typ: number]"
+                        },
+                        "sperre": {
+                          "type": "array",
+                          "description": "[Typ: string[]]"
+                        },
+                        "tabelle": {
+                          "type": "array",
+                          "description": "[Typ: NetzSeite[]]"
+                        },
+                        "unbekannt": {
+                          "type": "string",
+                          "description": "[Typ: string]"
+                        },
+                        "verloren": {
+                          "type": "array",
+                          "description": "[Typ: number[]]"
+                        },
+                        "ziele": {
+                          "type": "array",
+                          "description": "Zieladressen mit Namen (nur Anzeige). [Typ: { ip: string; name: string; }[]]"
+                        },
+                        "zufall": {
+                          "type": "object",
+                          "description": "Beschreibung der Zufallsrunde (`vary` erzeugt daraus eine neue Runde). [Typ: NetzZufall]"
+                        }
+                      },
+                      "required": [
+                        "art"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "ki"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "answer": {
+                          "type": "string",
+                          "enum": [
+                            "sum",
+                            "countFirst",
+                            "mean",
+                            "extremes",
+                            "countAbove",
+                            "classCounts",
+                            "classMeans",
+                            "bins",
+                            "outliers",
+                            "sorted",
+                            "accRule",
+                            "accNN",
+                            "recall",
+                            "weightedSum",
+                            "step",
+                            "perceptronAll",
+                            "errorCount",
+                            "updateStep",
+                            "epoch",
+                            "epochs",
+                            "epochsWeights",
+                            "trainEpochs",
+                            "xorTrain",
+                            "bestLine"
+                          ],
+                          "description": "[Typ: KiAnswer]"
+                        },
+                        "bins": {
+                          "type": "object",
+                          "description": "[Typ: { start: number; width: number; count: number; }]"
+                        },
+                        "classes": {
+                          "type": "array",
+                          "description": "[Typ: number[]]"
+                        },
+                        "classify": {
+                          "type": "object",
+                          "description": "Anteil der Testobjekte, der richtig zugeordnet sein muss. [Typ: { minAccuracy: number; }]"
+                        },
+                        "dev": {
+                          "type": "number",
+                          "description": "Abstand vom Mittelwert, ab dem ein Wert als Ausreißer zählt. [Typ: number]"
+                        },
+                        "expectLines": {
+                          "type": "boolean",
+                          "description": "Die Gerade wird genau so oft gezeigt, wie Epochen nötig sind. [Typ: boolean]"
+                        },
+                        "feature": {
+                          "type": "string",
+                          "description": "Hauptmerkmal des Levels. [Typ: string]"
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "description": "[Typ: Value[]]"
+                        },
+                        "labels": {
+                          "type": "array",
+                          "description": "Beschriftung der Ausgaben (eine je erwarteter Zahl). [Typ: string[]]"
+                        },
+                        "lr": {
+                          "type": "number",
+                          "description": "[Typ: number]"
+                        },
+                        "markRule": {
+                          "type": "array",
+                          "description": "Diese Zeilen müssen markiert sein (alle Bedingungen zugleich). [Typ: KiCond[]]"
+                        },
+                        "neuron": {
+                          "type": "boolean",
+                          "description": "Perzeptron-Schema statt Streudiagramm zeigen. [Typ: boolean]"
+                        },
+                        "random": {
+                          "type": "object",
+                          "description": "[Typ: KiRandom]"
+                        },
+                        "rows": {
+                          "type": "array",
+                          "description": "[Typ: number[][]]"
+                        },
+                        "rule": {
+                          "type": "object",
+                          "description": "Feste Regel „Merkmal > Grenze ist Klasse 1“ (Genauigkeit messen). [Typ: { feature: string; t: number; }]"
+                        },
+                        "separate": {
+                          "type": "boolean",
+                          "description": "Die gezeigte Gerade muss alle Datensätze richtig trennen. [Typ: boolean]"
+                        },
+                        "showTestClasses": {
+                          "type": "boolean",
+                          "description": "`test_class_of(i)` ist erlaubt (zum Messen der Genauigkeit). [Typ: boolean]"
+                        },
+                        "test": {
+                          "type": "array",
+                          "description": "[Typ: number[][]]"
+                        },
+                        "testClasses": {
+                          "type": "array",
+                          "description": "[Typ: number[]]"
+                        },
+                        "theme": {
+                          "type": "string",
+                          "enum": [
+                            "obst",
+                            "tage",
+                            "wetter",
+                            "pinguin",
+                            "blumen",
+                            "messung",
+                            "logik",
+                            "punkte"
+                          ],
+                          "description": "[Typ: KiThemeId]"
+                        },
+                        "w0": {
+                          "type": "array",
+                          "description": "[Typ: number[]]"
+                        }
+                      },
+                      "required": [
+                        "rows",
+                        "theme"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      ]
+    },
+    "zufall": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "garten.vorbild",
+              "description": "Zufallswelt wie in einem eingebauten Level: Die Welten wechseln wie in dem gewählten eingebauten Level (Weglängen, Abbiegungen, Karotten, Stationen). Die Musterlösung der jeweiligen Welt kommt mit."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "Eingebautes Level",
+                  "enum": [
+                    "auftrag-erster-buchstabe",
+                    "auftragsliste",
+                    "bis-zum-ziel",
+                    "ein-plan-drei-welten",
+                    "expedition-schleusentor",
+                    "expedition-wechselweg",
+                    "gartenmodul",
+                    "giessauftrag-lesen",
+                    "jede-zweite-laterne",
+                    "labyrinth-regel",
+                    "lampen-mit-nummern",
+                    "lieferbudget-eingabe",
+                    "lieferkosten-vergleichen",
+                    "namensschild-lesen",
+                    "pakete-gerade-pruefen",
+                    "post-ohne-feste-laenge",
+                    "restbedarf",
+                    "ruebe-ueber-wasser",
+                    "schilf-oder-tor",
+                    "zwei-angebote-vergleichen",
+                    "zwei-entscheidungen"
+                  ],
+                  "default": "auftrag-erster-buchstabe"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "garten.gerade",
+              "description": "Gerader Weg mit zufälliger Länge: Ein gerader Weg zur Fahne; Länge und Karotten am Weg wechseln. Die Musterlösung des Levels muss jede Länge lösen (z. B. mit einer Schleife)."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "laenge": {
+                  "description": "Länge des Wegs in Schritten",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 14
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    3,
+                    8
+                  ]
+                },
+                "karotten": {
+                  "description": "Anteil der Schritte mit Karotte (0 = keine Karotten)",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "garten.ecken",
+              "description": "Weg mit zufälligen Ecken: Ein Weg aus geraden Stücken und Abbiegungen; Zahl und Länge der Stücke und die Drehrichtung wechseln."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "stuecke": {
+                  "description": "Zahl der geraden Stücke",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 6
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    2,
+                    3
+                  ]
+                },
+                "laenge": {
+                  "description": "Länge eines Stücks",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    2,
+                    5
+                  ]
+                },
+                "drehung": {
+                  "description": "Abbiegen",
+                  "enum": [
+                    "gemischt",
+                    "L",
+                    "R"
+                  ],
+                  "default": "gemischt"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "lager.zufall",
+              "description": "Zufällige Kisten im Lager: Bei jedem Start stehen andere Kisten im Regal: Zahl der Kisten, Werte und freie Plätze wechseln. Das Ziel (sortiert, Zielreihe, Antwort …) gibt das `setup` vor und muss für jede Reihe gelten."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "anzahl": {
+                  "description": "Zahl der Kisten (von … bis …)",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    3,
+                    6
+                  ]
+                },
+                "werte": {
+                  "description": "Werte der Kisten (kleinster und größter Wert)",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 999
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    1,
+                    9
+                  ]
+                },
+                "leer": {
+                  "description": "Freie Plätze am Ende",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 0
+                },
+                "art": {
+                  "description": "Art der Runde (Für Sonderformen mit eigener Aufstellung)",
+                  "enum": [
+                    "zeile",
+                    "selectionDup",
+                    "search",
+                    "sortedSearch",
+                    "reverse",
+                    "parity",
+                    "band",
+                    "rangier",
+                    "brackets",
+                    "insertRow",
+                    "tags",
+                    "nearlySorted",
+                    "insertion",
+                    "mergesort",
+                    "quicksort",
+                    "selection",
+                    "tree",
+                    "treeSearch",
+                    "insertTree",
+                    "chain",
+                    "inventory",
+                    "reports",
+                    "flip",
+                    "sortedLinear",
+                    "sortedCheck",
+                    "searchDup",
+                    "sortedDup",
+                    "beltRotate",
+                    "beltReverse",
+                    "stackMax",
+                    "flipRec",
+                    "firstGap"
+                  ],
+                  "default": "zeile"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "rakete.treiben",
+              "description": "Asteroiden in der eigenen Spur: Asteroiden liegen in der Spur der Rakete; ausgewichen wird immer nach rechts. Höhe und Zahl der Ausweichmanöver wechseln."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "breite": {
+                  "description": "Zahl der Spuren",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9,
+                  "default": 5
+                },
+                "hoehe": {
+                  "description": "Zahl der Reihen",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30,
+                  "default": 6
+                },
+                "dichte": {
+                  "description": "Anteil der Asteroiden (0 = keine, 1 = voll)",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.3
+                },
+                "maxHoehe": {
+                  "description": "Größte Zahl der Reihen (Wenn gesetzt, wird die Höhe zwischen „Reihen“ und diesem Wert gewürfelt); optional",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40,
+                  "default": 8
+                },
+                "minAusweichen": {
+                  "description": "Mindestzahl Ausweichmanöver; optional",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 2
+                },
+                "ausweichChance": {
+                  "description": "Wahrscheinlichkeit eines Asteroiden in der Spur; optional",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.3
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "rakete.streuung",
+              "description": "Verstreute Asteroiden: Asteroiden liegen verstreut, die Rakete startet in der Mitte und muss mehrmals nach links und rechts ausweichen."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "breite": {
+                  "description": "Zahl der Spuren",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9,
+                  "default": 5
+                },
+                "reihen": {
+                  "description": "Zahl der Reihen (von … bis …)",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    6,
+                    9
+                  ]
+                },
+                "dichte": {
+                  "description": "Anteil der Asteroiden (0 = keine, 1 = voll)",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.3
+                },
+                "minAusweichen": {
+                  "description": "Mindestzahl Ausweichmanöver; optional",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 3
+                },
+                "minLinks": {
+                  "description": "Mindestzahl Ausweichmanöver nach links; optional",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "rakete.rueckkehr",
+              "description": "Ausweichen und zurück in die Stationsspur: Einzelne Asteroiden in der Stationsspur; danach muss die Rakete in die Stationsspur zurück."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "breite": {
+                  "description": "Zahl der Spuren",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9,
+                  "default": 5
+                },
+                "stationsspur": {
+                  "description": "Spur der Station (von links, ab 0)",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8,
+                  "default": 2
+                },
+                "reihen": {
+                  "description": "Zahl der Reihen",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    6,
+                    9
+                  ]
+                },
+                "dichte": {
+                  "description": "Anteil der Asteroiden (0 = keine, 1 = voll)",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.3
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "rakete.frei",
+              "description": "Freies Feld, Station in anderer Spur: Keine Asteroiden; die Station liegt bei jedem Start in einer anderen Spur."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "breite": {
+                  "description": "Zahl der Spuren",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9,
+                  "default": 5
+                },
+                "reihen": {
+                  "description": "Zahl der Reihen",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    5,
+                    8
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "rakete.funkfeld",
+              "description": "Zufällige Stationsspur mit Asteroiden: Die Stationsspur wechselt und Asteroiden sind verstreut; es gibt immer einen Weg."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "breite": {
+                  "description": "Zahl der Spuren",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9,
+                  "default": 5
+                },
+                "reihen": {
+                  "description": "Zahl der Reihen",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    6,
+                    9
+                  ]
+                },
+                "dichte": {
+                  "description": "Anteil der Asteroiden (0 = keine, 1 = voll)",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.3
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "rakete.attrappen",
+              "description": "Feste Route mit Attrappen: Die Route ist fest (F geradeaus, L links, R rechts); abseits davon liegen zufällige Asteroiden."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "route": {
+                  "description": "Route (Buchstaben F, L, R, z. B. FFRFFLFF)",
+                  "type": "string",
+                  "pattern": "^[FLR]+$",
+                  "default": "FFRFFLFF"
+                },
+                "dichte": {
+                  "description": "Anteil der Asteroiden (0 = keine, 1 = voll)",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.3
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "rakete.funkspruch",
+              "description": "Zufälliger Funkspruch: Der Funkspruch (und ein Schlüssel) kommt bei jedem Start neu aus dem Pool der Welt."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "turtle.start",
+              "description": "Zufälliger Startpunkt der Schildkröte: Start (und Blickrichtung) wechseln; die Zielfigur wandert mit."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "description": "Start waagerecht (von … bis …)",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -400,
+                    "maximum": 400
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    -50,
+                    50
+                  ]
+                },
+                "y": {
+                  "description": "Start senkrecht (von … bis …)",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -400,
+                    "maximum": 400
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    -50,
+                    50
+                  ]
+                },
+                "richtungen": {
+                  "description": "Mögliche Blickrichtungen (in Grad, 0 = nach oben)",
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      0,
+                      90,
+                      180,
+                      270
+                    ]
+                  },
+                  "default": [
+                    0
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "pixel.groesse",
+              "description": "Zufällige Größe der Leinwand: Breite und Höhe der Leinwand wechseln."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "breite": {
+                  "description": "Breite in Feldern",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    3,
+                    6
+                  ]
+                },
+                "hoehe": {
+                  "description": "Höhe in Feldern",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    3,
+                    6
+                  ]
+                },
+                "quadratisch": {
+                  "description": "Quadratisch",
+                  "type": "boolean",
+                  "default": false
+                },
+                "ungerade": {
+                  "description": "Ungerade Höhe",
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "pixel.tuerme",
+              "description": "Zufällige Türme: Türme zufälliger Höhe stehen auf der Leinwand."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "breite": {
+                  "description": "Breite in Feldern",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    3,
+                    6
+                  ]
+                },
+                "hoehe": {
+                  "description": "Höhe in Feldern",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    3,
+                    6
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "pixel.listentuerme",
+              "description": "Zufällige Türme aus einer Liste: Die Turmhöhen kommen als Liste über „nächste Eingabe“."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "breite": {
+                  "description": "Breite in Feldern",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    3,
+                    6
+                  ]
+                },
+                "hoehe": {
+                  "description": "Höhe in Feldern",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    3,
+                    6
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "pixel.daten",
+              "description": "Zufällige Daten (Balken, Bits, Bilder): Bei jedem Start entstehen neue Daten der gewählten Art."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "art": {
+                  "description": "Art der Daten",
+                  "enum": [
+                    "barOne",
+                    "barTwo",
+                    "barPair",
+                    "barScaled",
+                    "barHoriz",
+                    "barMax",
+                    "barSum",
+                    "barCount",
+                    "barSort",
+                    "rowBits",
+                    "imageBits",
+                    "readRow",
+                    "readImage",
+                    "rowNumbers",
+                    "numbersToImage",
+                    "runsDecode",
+                    "runsEncode",
+                    "colourCodes",
+                    "compress"
+                  ],
+                  "default": "barOne"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "musik.karte",
+              "description": "Zufällige Notenkarte: Bei jedem Start liegt eine neue Notenkarte als Eingabe bereit. Die Melodie, die gespielt werden soll, und die erwartete Ausgabe passen sich der Karte an."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "form": {
+                  "description": "Form der Eingabe",
+                  "enum": [
+                    "folge",
+                    "ende",
+                    "liste"
+                  ],
+                  "default": "folge"
+                },
+                "ziel": {
+                  "description": "Was das Programm tun soll",
+                  "enum": [
+                    "spielen",
+                    "krebs",
+                    "hoechster",
+                    "transponieren"
+                  ],
+                  "default": "spielen"
+                },
+                "anzahl": {
+                  "description": "Zahl der Töne (von … bis …)",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 14
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    3,
+                    7
+                  ]
+                },
+                "tonhoehe": {
+                  "description": "Tonhöhen (Zahlen von … bis …; 0 ist c, 7 das hohe c)",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 14
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    0,
+                    7
+                  ]
+                },
+                "verschiebung": {
+                  "description": "Verschiebung (nur beim Höherspielen); optional",
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 6
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "default": [
+                    1,
+                    3
+                  ]
+                },
+                "zaehlen": {
+                  "description": "Anzahl der Töne ausgeben",
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "archiv.zufall",
+              "description": "Neue Daten bei jedem Start: Die Tabellen der Naturstation werden bei jedem Start neu erzeugt. Die Musterabfrage (`reference`) bestimmt, was gesucht ist; ihr Ergebnis wird auf den neuen Daten berechnet."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "automat.woerter",
+              "description": "Zufällige Testwörter: Zu den festen Testwörtern kommen bei jedem Start zufällige dazu."
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {
+                "anzahl": {
+                  "description": "Zahl der zufälligen Wörter",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40,
+                  "default": 4
+                },
+                "minLaenge": {
+                  "description": "Kürzeste Länge",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 40,
+                  "default": 0
+                },
+                "maxLaenge": {
+                  "description": "Längste Länge",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40,
+                  "default": 6
+                },
+                "extra": {
+                  "description": "Nur zum Ansehen (Die Wörter werden gezeigt, zählen aber nicht fürs Bestehen)",
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "generator": {
+              "const": "runden.auswahl",
+              "description": "Bei jedem Start eine der Runden zufällig wählen"
+            },
+            "parameter": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generator"
+          ]
+        }
+      ]
+    }
+  },
+  "title": "Nutrotto-Level (format 1)",
+  "description": "Ein Level für Nutrotto. Beschreibung für Menschen: docs/LEVELFORMAT.md"
+}

@@ -1,15 +1,13 @@
-/* Einheiten als Formel (unitMath.tsx): Einheitenfeld mit Rahmen wie die übrigen Eingabefelder, Einheitentastatur darunter */
+/* Einheiten als Formel (unitMath.tsx): Feld mit Rahmen wie die übrigen Eingabefelder */
 .unit-field { display: inline-flex; flex-direction: column; gap: 8px; min-width: 0; }
 .unit-host { box-sizing: border-box; width: auto; min-width: 6.5em; min-height: 48px; padding: 4px 10px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); display: inline-flex; align-items: center; }
 .unit-host:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; border-color: var(--accent); }
 .unit-host.is-readonly { cursor: default; }
 .unit-plain { display: inline-block; min-width: 2em; }
 .unit-math { font-size: 1.05em; }
-.unit-pad { display: flex; flex-wrap: wrap; gap: 6px; max-width: 30rem; }
-.unit-key { min-width: 44px; min-height: 44px; padding: 4px 10px; font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface-2); border: 2px solid var(--line-strong); border-radius: 10px; cursor: pointer; touch-action: manipulation; }
-.unit-key:hover { border-color: var(--accent); }
-.unit-key:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .unit-host math-field { flex: 1; min-width: 4.5em; }
 /* Feld behält seine Breite, die Einheitentastatur steht darunter */
 .unit-field { align-items: flex-start; }
 .formula-host { min-width: 12em; }
+/* Feld für die ganze Größe (groesseFeld.tsx): breiter als das reine Einheitenfeld */
+.gf-host { min-width: 11em; }

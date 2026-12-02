@@ -1,7 +1,7 @@
 // Stand eines Kindes in einem Kurs-Level als Symbol + Wort – nie Farbe allein. Benutzt von der Matrix und vom Einzelfenster.
 import { Lock } from "lucide-react";
 import type { LevelState } from "../../shared/course-stand";
-import { StatusIcon } from "@app/src/ui/lernstand/Status";
+import { StatusIcon } from "@schule/kern/src/ui/lernstand/Status";
 import type { LsStatus } from "@app/src/shared/lernstand";
 
 export type CourseCellState = LevelState | "locked";

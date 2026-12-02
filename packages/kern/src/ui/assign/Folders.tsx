@@ -201,7 +201,7 @@ export function FolderNav({ kind, folders, view, counts, onMove, ...actions }: N
                 onDropId={(id) => onMove(id, folder.id)}
                 toggle={hasChildren ? { open, onToggle: () => toggle(folder.id) } : null}
                 menu={(onOpenChange) => (
-                  <Pop label={`Ordner ${folder.name}: mehr`} className="row-more folder-more" onOpenChange={onOpenChange} button={<MoreHorizontal size={18} />}>
+                  <Pop label={`Ordner ${folder.name}: weitere Aktionen`} className="row-more folder-more" onOpenChange={onOpenChange} button={<MoreHorizontal size={18} />}>
                     {(close) => folderMenu(folder, level, actions, close)}
                   </Pop>
                 )}

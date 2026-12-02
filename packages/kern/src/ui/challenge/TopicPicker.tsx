@@ -9,7 +9,7 @@ import { Select } from "../Select";
 import { challengeUi } from "@app/src/ui/challenge.app";
 import type { ScoreTopic } from "../../shared/challenge-types";
 import type { DuelTopicOption } from "./subject";
-import { FormLine, Pair, Sub } from "./FormLine";
+import { FormLine } from "./FormLine";
 
 interface Group { chapter: DuelTopicOption; sections: DuelTopicOption[] }
 type Tri = "none" | "some" | "all";
@@ -115,7 +115,12 @@ function TopicTree({ bookLabel, groups, selected, setSelected, onClose }: {
   );
 }
 
-export function TopicPicker({ value, onChange, classGrade, onlyGrade, required = false }: {
+/** Buch (Schlüssel der App) eines Themas: Jahrgang bzw. Bereich */
+const bookOf = (topic: ScoreTopic | undefined) => (topic ? topic.book ?? (topic.grade !== undefined ? String(topic.grade) : undefined) : undefined);
+
+export function TopicPicker({ value, onChange, classGrade, onlyGrade, required = false, initial }: {
+  /** schon gewählte Themen beim Bearbeiten (Buch und Auswahl werden daraus vorbelegt) */
+  initial?: ScoreTopic[];
   value: ScoreTopic[];
   onChange(topics: ScoreTopic[]): void;
   /** Jahrgang der Klasse (Vorschlag für das Buch) */
@@ -126,16 +131,31 @@ export function TopicPicker({ value, onChange, classGrade, onlyGrade, required =
 }) {
   const topics = challengeUi.duelTopics;
   const books = useMemo(() => (topics?.books ?? []).filter((book) => onlyGrade == null || !topics?.gradeOfBook || topics.gradeOfBook(book.value) === onlyGrade), [topics, onlyGrade]);
-  const [book, setBook] = useState(() => topics?.defaultBook(classGrade) ?? books[0]?.value ?? "");
+  const initialBook = bookOf(initial?.[0]);
+  const [book, setBook] = useState(() => initialBook ?? topics?.defaultBook(classGrade) ?? books[0]?.value ?? "");
   const options = useMemo(() => topics?.topicsOf(book) ?? [], [topics, book]);
   const groups = useMemo(() => groupsOf(options), [options]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [treeOpen, setTreeOpen] = useState(false);
   // das Buch muss unter den angebotenen sein
   useEffect(() => { if (books.length && !books.some((entry) => entry.value === book)) setBook(books[0]!.value); }, [books, book]);
-  useEffect(() => { const fit = topics?.defaultBook(classGrade); if (fit && books.some((entry) => entry.value === fit)) setBook(fit); }, [classGrade]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (initialBook) return; const fit = topics?.defaultBook(classGrade); if (fit && books.some((entry) => entry.value === fit)) setBook(fit); }, [classGrade]); // eslint-disable-line react-hooks/exhaustive-deps
   // Auswahl zurücksetzen, wenn sich das Buch ändert; bei Pflicht gleich das erste Kapitel
-  useEffect(() => { setSelected(required && groups[0] ? new Set(leavesOf(groups[0]).map((leaf) => leaf.value)) : new Set()); }, [groups, required]);
+  useEffect(() => {
+    if (initial?.length && book === initialBook) {
+      // Vorbelegung: ganzes Kapitel (Eintrag ohne Abschnitt) wählt alle seine Blätter, sonst den einen Abschnitt
+      const picked = new Set<string>();
+      for (const topic of initial) {
+        const group = groups.find((entry) => entry.chapter.topic.chapter === topic.chapter);
+        if (!group) continue;
+        if (!topic.section) leavesOf(group).forEach((leaf) => picked.add(leaf.value));
+        else group.sections.filter((entry) => entry.topic.section === topic.section).forEach((entry) => picked.add(entry.value));
+      }
+      setSelected(picked);
+      return;
+    }
+    setSelected(required && groups[0] ? new Set(leavesOf(groups[0]).map((leaf) => leaf.value)) : new Set());
+  }, [groups, required]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ergebnis: ganz gewähltes Kapitel = ein Eintrag ohne section, sonst die gewählten Abschnitte
   useEffect(() => {
     const result: ScoreTopic[] = [];
@@ -149,18 +169,12 @@ export function TopicPicker({ value, onChange, classGrade, onlyGrade, required =
   if (!topics || books.length === 0) return required ? <p className="muted">Zu diesem Jahrgang gibt es kein Thema.</p> : null;
   const bookLabel = books.find((entry) => entry.value === book)?.label ?? "";
   return (
-    <FormLine label="Aufgaben">
-      <Pair wide>
-        <Sub caption="Buch">
-          <Select wide aria-label="Buch" value={book} onChange={setBook} options={books} />
-        </Sub>
-        <Sub caption="Thema">
-          <div className="tt-summary">
-            <span className={"tt-summary-text" + (value.length ? "" : " muted")}>{topicsSummary(value, required ? "Nichts gewählt" : allTopicsText())}</span>
-            <button type="button" className="button secondary tt-open" onClick={() => setTreeOpen(true)}>Auswählen …</button>
-          </div>
-        </Sub>
-      </Pair>
+    <FormLine label="Thema">
+      <div className="tt-line">
+        <Select wide aria-label="Buch" value={book} onChange={setBook} options={books} />
+        <span className={"tt-summary-text" + (value.length ? "" : " muted")}>{topicsSummary(value, required ? "Nichts gewählt" : allTopicsText())}</span>
+        <button type="button" className="button secondary tt-open" onClick={() => setTreeOpen(true)}>Auswählen …</button>
+      </div>
       {treeOpen && <TopicTree bookLabel={bookLabel} groups={groups} selected={selected} setSelected={setSelected} onClose={() => setTreeOpen(false)} />}
     </FormLine>
   );

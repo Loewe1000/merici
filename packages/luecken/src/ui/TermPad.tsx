@@ -147,10 +147,10 @@ interface KeyDef { value: string; label: string; aria: string; cls: string }
 const sideKey = (value: string, aria: string, cls: string, label = value): KeyDef => ({ value, label, aria, cls });
 
 /** Sondertasten der Aufgabe nach Häufigkeit: = ² xⁿ √ / sin cos π eˣ ln (alle Tasten, die die Aufgabe braucht) */
-function specialKeys(o: { powers: boolean; roots: boolean; fraction: boolean; equation: boolean; trig: boolean; pi: boolean; exp: boolean; ln: boolean }): KeyDef[] {
+function specialKeys(o: { square: boolean; powers: boolean; roots: boolean; fraction: boolean; equation: boolean; trig: boolean; pi: boolean; exp: boolean; ln: boolean }): KeyDef[] {
   const list: KeyDef[] = [];
   if (o.equation) list.push(sideKey("=", "ist gleich", "op"));
-  list.push(sideKey("²", "Quadrat", "op"));
+  if (o.square) list.push(sideKey("²", "Quadrat", "op"));
   if (o.powers) list.push(sideKey("^", "Hochzahl", "op pk-pow", "xⁿ"));
   if (o.roots) list.push(sideKey("√", "Wurzel", "op pk-rootkey"));
   if (o.fraction) list.push(sideKey("/", "Bruch", "op"));
@@ -200,9 +200,11 @@ const PARENS: KeyDef[] = [sideKey("(", "Klammer auf", "op"), sideKey(")", "Klamm
 const LAYER_STORE = `${profil.storage.dash}-pad-layer`;
 let layerMemory: "A" | "B" = (() => { try { return localStorage.getItem(LAYER_STORE) === "B" ? "B" : "A"; } catch { return "A"; } })();
 
-export function TermPad({ vars, fraction = false, equation = false, powers = false, roots = false, trig = false, pi = false, exp = false, ln = false, disabled = false, layout = "block", card = false, onKey, action }: {
+export function TermPad({ vars, fraction = false, square = true, equation = false, powers = false, roots = false, trig = false, pi = false, exp = false, ln = false, disabled = false, layout = "block", card = false, onKey, action }: {
   vars: readonly string[];
   fraction?: boolean;
+  /** Quadrat-Taste „²“ (Standard: ja) */
+  square?: boolean;
   /** Exponenten-Taste „xⁿ“ */
   powers?: boolean;
   /** Wurzel-Taste „√“ */
@@ -228,7 +230,7 @@ export function TermPad({ vars, fraction = false, equation = false, powers = fal
 }) {
   const wide = useMediaQuery(INTRO_SIDE_QUERY);
   const letters: KeyDef[] = vars.slice(0, 4).map((v) => sideKey(v, "Variable " + v, "var", mathItalic(v)));
-  const specials = specialKeys({ powers, roots, fraction, equation, trig, pi, exp, ln });
+  const specials = specialKeys({ square, powers, roots, fraction, equation, trig, pi, exp, ln });
   const [layer, setLayerState] = useState<"A" | "B">(layerMemory);
   const setLayer = (next: "A" | "B") => { layerMemory = next; try { localStorage.setItem(LAYER_STORE, next); } catch { /* egal */ } setLayerState(next); };
 

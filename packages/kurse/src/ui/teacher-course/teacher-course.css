@@ -320,3 +320,5 @@
 .tc-world-head { margin-top: 4px; }
 @media (max-width: 599px) { .tc-title-zeile .tc-back { order: -1; margin: -8px 0 -4px -8px; } }
 .tc-chapters-kopf .link-button { white-space: nowrap; flex: none; }
+
+.tc-labor { margin: var(--sp-2, .5rem) 0 0; }

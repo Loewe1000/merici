@@ -33,6 +33,7 @@ function readTexts(task: Task): { field: string; text: string }[] {
   task.steps.forEach((step, s) => {
     add(`Schritt ${s + 1} Anweisung`, step.instruction);
     add(`Schritt ${s + 1} Tipp`, step.hint);
+    add(`Schritt ${s + 1} Zweiter Tipp`, step.hintRetry);
     add(`Schritt ${s + 1} Erklärung`, step.explanation);
     for (const text of contentTexts(step.content)) add(`Schritt ${s + 1} Text`, text);
     for (const line of step.worked ?? []) { add(`Schritt ${s + 1} Lösungsweg`, line.text); add(`Schritt ${s + 1} Lösungsweg`, line.title); for (const calc of line.calc ?? []) add(`Schritt ${s + 1} Lösungsweg`, calc); }

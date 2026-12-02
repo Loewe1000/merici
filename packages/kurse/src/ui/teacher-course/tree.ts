@@ -5,15 +5,20 @@
 import type { ReleaseScope } from "../../shared/course-teacher";
 import { worldReleaseTargets } from "../../shared/course-worlds";
 
-/** Gruppe, in der die Welten der Übersicht stehen (Nutrotto: die Bereiche; Physik: nur eine, ohne Überschrift) */
+/** Gruppe, in der die Welten der Übersicht stehen (Informatik: die Bereiche; Physik: nur eine, ohne Überschrift) */
 export interface CatalogGroup { id: string; label: string; kurz?: string; /** Jahrgang des Katalogs (Physik: Gruppe = Jahrgang); mit Klasse zuerst/vorgewählt */ grade?: number }
 export interface CatalogWorld { id: string; title: string; tagline?: string; image?: string; group: string; /** Thema: Name des zugehörigen Kapitels im Aufgaben-Katalog (Physik) */ thema?: string }
 export interface CatalogChapter { id: string; title: string; description?: string; world: string }
 export interface CatalogTask { id: string; title: string; chapterId?: string; /** Freigabe-Kurs des Levels */ course: string; pflicht: boolean; playable: boolean }
-export interface TeacherCatalog { groups: CatalogGroup[]; worlds: CatalogWorld[]; chapters: CatalogChapter[]; tasks: CatalogTask[]; /** Überschrift über jeder Gruppe auch bei nur einer Gruppe (Physik: „Klasse 12/13“) */ labelGroups?: boolean }
+export interface TeacherCatalog {
+  groups: CatalogGroup[]; worlds: CatalogWorld[]; chapters: CatalogChapter[]; tasks: CatalogTask[];
+  /** Überschrift über jeder Gruppe auch bei nur einer Gruppe (Physik: „Klasse 12/13“) */ labelGroups?: boolean;
+  /** nur für Admins: Level, die noch Entwurf sind (Kurse und Kurskapitel vor dem Veröffentlichen) */
+  draftTaskIds?: readonly string[];
+}
 
 export interface TreeLevel { task: CatalogTask; /** Nummer im Kapitel (1-basiert) */ number: number; pflicht: boolean }
-export interface TreeChapter { chapter: CatalogChapter; /** Nummer in der Welt (1-basiert) */ number: number; levels: TreeLevel[]; taskIds: string[]; pflicht: number }
+export interface TreeChapter { chapter: CatalogChapter; /** Nummer in der Welt (1-basiert) */ number: number; levels: TreeLevel[]; taskIds: string[]; pflicht: number; /** alle Level noch Entwurf (nur Admins sehen das) */ draft?: boolean }
 export interface TreeWorld {
   id: string;
   title: string;
@@ -28,9 +33,13 @@ export interface TreeWorld {
   release: { scope: Exclude<ReleaseScope, "task">; targetIds: string[] };
   /** alle Level lassen sich schon spielen (sonst „bald spielbar“) */
   playable: boolean;
+  /** alle Level noch Entwurf (nur Admins sehen das) */
+  draft?: boolean;
 }
 
 export function courseTree(catalog: TeacherCatalog): TreeWorld[] {
+  const drafts = new Set(catalog.draftTaskIds ?? []);
+  const allDraft = (ids: readonly string[]) => drafts.size > 0 && ids.length > 0 && ids.every((id) => drafts.has(id));
   const byChapter = new Map<string, CatalogTask[]>();
   for (const task of catalog.tasks) if (task.chapterId) byChapter.set(task.chapterId, [...(byChapter.get(task.chapterId) ?? []), task]);
   // Kurs (Freigabe-Einheit) je Kapitel und Kapitel je Kurs – aus den Leveln
@@ -58,6 +67,7 @@ export function courseTree(catalog: TeacherCatalog): TreeWorld[] {
         chapter, number: index + 1, taskIds: tasks.map((task) => task.id),
         levels: tasks.map((task, i) => ({ task, number: i + 1, pflicht: task.pflicht })),
         pflicht: tasks.filter((task) => task.pflicht).length,
+        ...(allDraft(tasks.map((task) => task.id)) ? { draft: true } : {}),
       };
     });
     const info = worldInfo.get(id);
@@ -66,6 +76,7 @@ export function courseTree(catalog: TeacherCatalog): TreeWorld[] {
       chapters, taskIds: chapters.flatMap((chapter) => chapter.taskIds), pflicht: chapters.reduce((sum, chapter) => sum + chapter.pflicht, 0),
       release: worldReleaseTargets({ chapterIds: list.map((chapter) => chapter.id) }, (chapterId) => courseOf.get(chapterId) ?? id, (course) => chaptersOfCourse.get(course) ?? []),
       playable: chapters.every((chapter) => chapter.levels.every((level) => level.task.playable)),
+      ...(allDraft(chapters.flatMap((chapter) => chapter.taskIds)) ? { draft: true } : {}),
     };
   });
 }

@@ -16,6 +16,8 @@
 .kid-seg.kid-seg button { border: 2px solid transparent; }
 .kid-seg.kid-seg button.on { background: var(--accent-strong, var(--accent)); border-color: var(--accent-strong, var(--accent)); color: #fff; font-weight: 750; box-shadow: none; }
 .kid-seg.kid-seg button .kid-seg-done { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--good-soft, #e3f2e8); color: var(--good-strong, var(--good)); }
+/* auf leicht geschafft: wie „auf dem Weg“ (gelb) mit dunklem unterem Drittel, kein Häkchen */
+.kid-seg.kid-seg button .kid-seg-done.part { background: linear-gradient(to bottom, #f0d27c 0 64%, #6b4a05 64% 100%); box-shadow: inset 0 0 0 1.5px #9a6d0e; }
 .kid-seg.kid-seg button.on .kid-seg-done { background: #fff; color: var(--accent-strong, var(--accent)); }
 
 .kid-fixed-note { color: var(--muted); font-weight: 500; font-size: .85rem; margin-left: 4px; }
@@ -58,7 +60,7 @@
 
 /* Handy: oben dichter, damit der erste „Üben“-Knopf über dem Falz (390 × 844) liegt */
 @media (max-width: 759px) {
-  .kid-page.kid-page { gap: 6px; }
+  .kid-page.kid-page { row-gap: 14px; column-gap: 6px; }
   .kid-page.kid-page > .section { margin-top: 8px; }
   .kid-page.kid-page > .section + .section { margin-top: 18px; }
   .kid-page .praise-teaser { margin-bottom: 0; }
@@ -105,3 +107,80 @@
   .kid-card .kid-choices, .kid-card .kid-choices .seg { min-width: 0; max-width: 100%; }
   .kid-card .kid-choices .seg button { min-width: 0; padding-left: 8px; padding-right: 8px; gap: 3px; }
 }
+
+/* Kindersicht einer Klasse (ClassPreview): feste Leiste über der Beispiel-Startseite, ruhig und gut sichtbar (iPad, Beamer) */
+.preview-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,.06)); }
+.preview-bar-text { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.preview-bar-note { color: var(--muted); font-size: .9rem; }
+.preview-niveau { flex: none; }
+.preview-hint { margin: 0 0 14px; }
+
+/* Vorschau: die Kindseite in ruhiger Breite unter der festen Leiste (kein zweites <main>) */
+.preview-shell { max-width: 880px; margin: 0 auto; padding: 12px 16px 24px; }
+@media (max-width: 759px) { .preview-shell { padding: 8px 12px 20px; } }
+
+/* Vorschau: Umschalter Startseite / Mein Fortschritt (Links im Segment wie Knöpfe) */
+.preview-tabs, .preview-view { flex: none; }
+.preview-tabs a, .preview-view a { min-height: 44px; padding: 0 14px; border-radius: 10px; display: inline-flex; align-items: center; color: var(--muted); font-weight: 650; font-size: .92rem; text-decoration: none; white-space: nowrap; }
+.preview-tabs a.on, .preview-view a.on { background: var(--surface); color: var(--accent-strong); box-shadow: 0 1px 3px rgba(var(--shadow-rgb), .12); }
+.preview-view a { min-height: 36px; padding: 0 10px; font-size: .85rem; }
+
+/* Startseite: „Heute fällig“ oben */
+.overview-due { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 12px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.overview-due > svg { grid-row: 1 / span 2; color: var(--accent-strong, var(--accent)); }
+.overview-due-title { min-width: 0; font-weight: 700; color: inherit; text-decoration: none; }
+.overview-due-title:active { text-decoration: underline; }
+.overview-due-sub { color: var(--muted); font-size: .85rem; }
+.overview-due .tag { grid-column: 2; justify-self: start; }
+.overview-go { grid-column: 3; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-weight: 650; text-decoration: none; }
+/* Mehr Farbe: Grün und Koralle, ruhig und nur als Akzent. Grün folgt der App (--good); Koralle ist überall dieselbe. */
+.kid-page, .preview-shell, .tour-mock {
+  --kid-green: var(--good);
+  --kid-green-strong: var(--good-strong, var(--good));
+  --kid-green-soft: var(--good-soft);
+  --kid-coral: #d85a30;
+  --kid-coral-strong: #b4483a;
+  --kid-coral-soft: #faece7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kid-page, :root:not([data-theme="light"]) .preview-shell, :root:not([data-theme="light"]) .tour-mock {
+    --kid-coral: #f0997b;
+    --kid-coral-strong: #ffb499;
+    --kid-coral-soft: #3a241b;
+  }
+}
+:root[data-theme="dark"] .kid-page, :root[data-theme="dark"] .preview-shell, :root[data-theme="dark"] .tour-mock {
+  --kid-coral: #f0997b;
+  --kid-coral-strong: #ffb499;
+  --kid-coral-soft: #3a241b;
+}
+.kid-page .overview-due { border-left: 4px solid var(--kid-coral); background: linear-gradient(100deg, color-mix(in srgb, var(--kid-coral-soft) 70%, var(--surface)), var(--surface-2) 65%); }
+.kid-page .overview-due > svg { color: var(--kid-coral); }
+.kid-page .tag.hw { background: var(--kid-coral-soft); color: var(--kid-coral); }
+
+/* Startseite als Kacheln */
+.tile-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) {
+  .tile-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .kid-tile.kid-tile-free:last-child { grid-column: 1 / -1; }
+}
+.kid-tile { display: grid; align-content: start; gap: 6px; padding: 14px 16px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); min-width: 0; }
+.kid-tile.tone-coral { background: color-mix(in srgb, var(--kid-coral-soft) 55%, var(--surface)); border-color: color-mix(in srgb, var(--kid-coral) 24%, var(--line)); }
+.kid-tile.tone-green { background: color-mix(in srgb, var(--kid-green) 7%, var(--surface)); border-color: color-mix(in srgb, var(--kid-green) 24%, var(--line)); }
+.kid-tile-head { display: flex; align-items: center; gap: 9px; min-height: 44px; color: inherit; text-decoration: none; font-weight: 750; font-size: 1.02rem; }
+.kid-tile-head:active { text-decoration: underline; }
+.kid-tile-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex: none; background: color-mix(in srgb, var(--kid-green) 14%, var(--surface)); color: var(--kid-green-strong); }
+.kid-tile.tone-coral .kid-tile-icon { background: color-mix(in srgb, var(--kid-coral) 16%, var(--surface)); color: var(--kid-coral); }
+.kid-tile-count { margin-left: auto; display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: 999px; font-size: .85rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.tone-coral .kid-tile-count { color: var(--kid-coral); border-color: color-mix(in srgb, var(--kid-coral) 30%, var(--line)); }
+.tone-green .kid-tile-count { color: var(--kid-green-strong); border-color: color-mix(in srgb, var(--kid-green) 30%, var(--line)); }
+.kid-tile-items { list-style: none; margin: 0; padding: 0; display: grid; }
+.kid-tile-items li + li, .kid-tile-items > .kid-tile-item + .kid-tile-item { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.kid-tile-items a, .kid-tile-items .kid-tile-item { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 0; color: inherit; text-decoration: none; }
+.kid-tile-items a > svg, .kid-tile-items .kid-tile-item > svg { flex: none; color: var(--muted); }
+.kid-tile-item-text { display: grid; gap: 1px; min-width: 0; }
+.kid-tile-item-title { font-size: .92rem; font-weight: 650; line-height: 1.25; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.kid-tile-item-sub { font-size: .8rem; color: var(--muted); line-height: 1.25; }
+.kid-tile-empty { margin: 2px 0 6px; font-size: .9rem; }
+.kid-tile-all { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; margin-top: 2px; color: var(--muted); font-size: .85rem; font-weight: 600; text-decoration: none; }
+@media (hover: hover) { .kid-tile-all:hover { color: var(--ink); } }

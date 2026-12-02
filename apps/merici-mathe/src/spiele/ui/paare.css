@@ -1,0 +1,45 @@
+/* Paare finden (Memory): Karten, Graph, Bruchbild, Waage. Farben nur aus den Variablen der App (hell und dunkel). */
+.pa { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 920px; }
+.pa-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--pa-min, 140px), 1fr)); gap: 10px; }
+
+.pa-karte { display: grid; position: relative; aspect-ratio: 1.2 / 1; min-height: 104px; padding: 0; border-radius: 14px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pa-karte:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pa-nr { position: absolute; top: 3px; left: 7px; z-index: 1; font-size: 0.78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.pa-rueck, .pa-vorn { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; }
+.pa-rueck { background: repeating-linear-gradient(45deg, var(--accent-soft) 0 10px, var(--surface-2) 10px 20px); color: var(--accent-strong); font-size: 2.2rem; font-weight: 800; }
+.pa-vorn { visibility: hidden; padding: 6px; }
+.pa-karte.offen .pa-rueck { visibility: hidden; }
+.pa-karte.offen .pa-vorn { visibility: visible; animation: pa-auf 0.26s ease-out; }
+.pa-karte.gefunden { border-color: var(--good); background: var(--good-soft); cursor: default; }
+.pa-karte.fehl { border-color: var(--bad); background: var(--bad-soft); }
+.pa-karte.zeigen { border-style: dashed; cursor: default; }
+@keyframes pa-auf { from { transform: scaleX(0.15); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .pa-karte.offen .pa-vorn { animation: none; } }
+
+.pa-text { font-size: 1rem; line-height: 1.35; text-align: center; hyphens: none; -webkit-hyphens: none; overflow-wrap: anywhere; }
+.pa-text.kurz { font-size: 1.55rem; font-weight: 600; }
+.pa-tab { border-collapse: collapse; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
+.pa-tab th, .pa-tab td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
+.pa-tab th { background: var(--surface-2); font-style: italic; }
+.pa-svg { display: block; width: 100%; height: auto; max-height: 100%; }
+
+.pa-raster { stroke: var(--line); stroke-width: 0.7; }
+.pa-achse { stroke: var(--ink); stroke-width: 1.2; }
+.pa-tick { fill: var(--muted); font-size: 13px; }
+.pa-achsname { fill: var(--ink); font-size: 14px; font-style: italic; }
+.pa-kurve { stroke: var(--accent-2); stroke-width: 2.2; stroke-linecap: round; }
+.pa-punkt { fill: var(--accent-2); stroke: var(--surface); stroke-width: 1; }
+.pa-teil { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.pa-teil.voll { fill: var(--accent); }
+
+.pw-balken { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.pw-saeule { stroke: var(--ink); stroke-width: 5; }
+.pw-fuss { fill: var(--ink); }
+.pw-gelenk { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.pw-seil { stroke: var(--muted); stroke-width: 1.2; }
+.pw-platte { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.pw-sack { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.pw-x { fill: var(--accent-strong); font-size: 21px; font-style: italic; font-weight: 700; font-family: Georgia, "Times New Roman", serif; }
+.pw-gew { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2; }
+.pw-zahl { fill: var(--ink); font-size: 19px; font-weight: 700; }
+.pw-buendel { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 4 3; }

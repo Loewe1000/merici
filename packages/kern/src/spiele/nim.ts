@@ -36,7 +36,8 @@ export function verlustFelder(ziel: number, start: number, schritte: number[]): 
 export const nim: SpielDef<NimStand, NimZug> = {
   id: "nim-zahlenstrahl",
   titel: "Nim auf dem Zahlenstrahl",
-  varianten: Object.entries(VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz })),
+  tippNachNiederlage: "Schau dir an, auf welchen Zahlen die App gern landet.",
+  varianten: Object.entries(VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer genau die ${v.ziel} erreicht, gewinnt.`, anleitung: "Tippe die Stelle auf dem Zahlenstrahl an, zu der du ziehen willst. Du darfst nur nach rechts ziehen. Wer genau das Ziel erreicht, gewinnt." })),
   start(variante, _rnd, beginnt) {
     const v = VARIANTEN[variante] ?? VARIANTEN.minus15;
     return { variante: VARIANTEN[variante] ? variante : "minus15", start: v.start, ziel: v.ziel, schritte: v.schritte, pos: v.start, amZug: beginnt, verlauf: [], sieger: null };

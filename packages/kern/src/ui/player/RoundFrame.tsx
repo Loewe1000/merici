@@ -12,6 +12,7 @@ import { TwinOffer } from "../kit/TwinOffer";
 import "../playerhead.css";
 import { createDockStore, useDockLayout, useDockSpec, type DockStore } from "./dockStore";
 import { ExerciseBody } from "./registry";
+import { PlayerChallenge } from "../challenge/PlayerChallenge";
 import { frameSlots } from "./slots";
 import {
   partLetter,
@@ -31,6 +32,8 @@ export interface RoundFrameProps {
   pause?: RoundPause;
   /** eigener Inhalt des Kopfbands statt Punkte und Stufen-Chip („Ausprobieren“: Titel, Stufe, Neue Aufgabe) */
   top?: ReactNode;
+  /** Streifen über der Aufgabe (z. B. Punkteleiste „Ziel sicher“); wird bei jedem Rendern des Rahmens neu aufgerufen, also nach jeder Aufgabe */
+  aboveTask?: () => ReactNode;
   /** Hauptknopf nach der letzten Aufgabe (sonst „Ergebnis ansehen“) */
   endLabel?: string;
   /** × bzw. Esc schließen ohne Rückfrage, solange in der laufenden Aufgabe nichts getan ist bzw. sie fertig ist */
@@ -129,13 +132,13 @@ function Dock({ store, task, result, suggestion, canTwin, nextLabel, primaryRef,
   if (asking && suggestion) {
     action = (
       <div className="dock-suggest" role="group" aria-label="Stufe wechseln?">
-        <p className="suggest-question">{SUGGESTION_TEXT[suggestion.direction].question}</p>
+        <p className="suggest-question">{(suggestion.text ?? SUGGESTION_TEXT[suggestion.direction]).question}</p>
         <div className="suggest-actions">
           <button type="button" className="button secondary suggest-yes" onClick={onAccept} data-keep-enter>
-            {SUGGESTION_TEXT[suggestion.direction].yes}
+            {(suggestion.text ?? SUGGESTION_TEXT[suggestion.direction]).yes}
           </button>
           <button ref={keepRef} type="button" className="button primary suggest-no" onClick={onProceed}>
-            {SUGGESTION_TEXT[suggestion.direction].no}
+            {(suggestion.text ?? SUGGESTION_TEXT[suggestion.direction]).no}
           </button>
         </div>
       </div>
@@ -165,7 +168,7 @@ function Dock({ store, task, result, suggestion, canTwin, nextLabel, primaryRef,
   );
 }
 
-function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, cards, parts, autoHint = false, levelLocked = false, top, endLabel, quietQuit = false, pause, noReport = false, examples = false, cardKeys = false }: RoundFrameProps) {
+function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, cards, parts, autoHint = false, levelLocked = false, top, aboveTask, endLabel, quietQuit = false, pause, noReport = false, examples = false, cardKeys = false }: RoundFrameProps) {
   const slots = frameSlots();
   slots.useWatchBlocks?.();
   /** fortgesetzte Runde: Stand beim Pausieren (nur beim ersten Rendern gelesen) */
@@ -215,7 +218,8 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
       : { outcomes: [], levels: [], twins: [], mistakes: new Map(), fixedSteps: 0 };
   }
   const logRef = useRef<{ key: string; log?: unknown }>(resumed ? { key: resumed.log.key, log: resumed.log.log ?? resumed.result?.log } : { key: "" });
-  const isLastTask = current.index >= source.count - 1;
+  // Runde ohne feste Länge: letzte Aufgabe ist die, nach der die Quelle fertig meldet (Ziel erreicht oder Obergrenze)
+  const isLastTask = current.index >= source.count - 1 || (!!source.openEnd && !!source.finished);
   const touched = !!resumed || current.index > 0 || !!current.twin || result !== null || acted || checked || marks.outcomes.length > 0;
   const canTwin = !current.twin && !!source.twin && recordRef.current.twins.length < 2 && result?.outcome === "failed";
 
@@ -242,9 +246,13 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
       if (outcome === "failed") record.fixedSteps += extra?.fixedSteps ?? 0;
       setMarks((value) => ({ ...value, outcomes: [...value.outcomes, outcome] }));
       const proposal = source.record(outcome);
-      if (proposal && source.setLevel && !suggested.current[proposal.direction]) {
-        if (proposal.direction === "harder") { suggested.current.harder = true; setSuggestion(proposal); }
-        else pendingEasier.current = proposal;
+      if (proposal && source.setLevel) {
+        // eigene Frage der Quelle (z. B. „Weiter auf mittel?“): die Quelle sorgt selbst dafür, dass sie nicht zu oft kommt
+        if (proposal.text) setSuggestion(proposal);
+        else if (!suggested.current[proposal.direction]) {
+          if (proposal.direction === "harder") { suggested.current.harder = true; setSuggestion(proposal); }
+          else pendingEasier.current = proposal;
+        }
       }
     }
     setResult({ outcome, log });
@@ -417,6 +425,7 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
     return index === current.index ? " current" : "";
   };
   const shownLevel = pendingLevel ?? task.level;
+  const openEnd = !!source.openEnd;
   // Übungen mit nur einer Stufe zeigen keine Stufenwahl
   const hasLevel = (!!source.setLevel || levelLocked) && (blockLevels?.length ?? 3) > 1;
   const primaryLabel = isLastTask ? endLabel ?? "Ergebnis ansehen" : "Nächste Aufgabe";
@@ -471,9 +480,9 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
           <X size={26} aria-hidden="true" />
         </button>
         {top ?? (<>
-        <div className="player-progress" title={`Aufgabe ${current.index - dotFrom + 1} von ${dotCount}`} aria-label={`Aufgabe ${current.index - dotFrom + 1} von ${dotCount}${part ? `, Teil ${partLetter(partIndex)}` : ""}`}>
+        <div className="player-progress" title={openEnd ? `Aufgabe ${current.index + 1}, höchstens ${source.count}` : `Aufgabe ${current.index - dotFrom + 1} von ${dotCount}`} aria-label={openEnd ? `Aufgabe ${current.index + 1}, höchstens ${source.count}` : `Aufgabe ${current.index - dotFrom + 1} von ${dotCount}${part ? `, Teil ${partLetter(partIndex)}` : ""}`}>
           <div className="progress-dots" aria-hidden="true">
-            {Array.from({ length: dotCount }, (_, offset) => {
+            {!openEnd && Array.from({ length: dotCount }, (_, offset) => {
               const index = dotFrom + offset;
               const twinDone = marks.twins[index] as Outcome | undefined;
               const twin = twinDone ?? (current.twin && current.index === index ? "open" : undefined);
@@ -485,7 +494,7 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
               );
             })}
           </div>
-          <span className="progress-text">{[context, part ? `Teil ${partLetter(partIndex)}` : null, `Aufgabe ${current.index - dotFrom + 1} von ${dotCount}`].filter(Boolean).map((text, index) => <span key={index}>{index > 0 && <span className="sep"> · </span>}{text}</span>)}</span>
+          <span className="progress-text">{[context, part ? `Teil ${partLetter(partIndex)}` : null, openEnd ? `Aufgabe ${current.index + 1} · höchstens ${source.count}` : `Aufgabe ${current.index - dotFrom + 1} von ${dotCount}`].filter(Boolean).map((text, index) => <span key={index}>{index > 0 && <span className="sep"> · </span>}{text}</span>)}</span>
           <span className="progress-title" title={current.twin ? "Ähnliche Aufgabe (zählt nicht)" : title}>{current.twin ? "Ähnliche Aufgabe (zählt nicht)" : <slots.Text text={title} />}{slots.TitleSuffix && <slots.TitleSuffix task={task} />}</span>
         </div>
         <div className="player-top-end">
@@ -508,6 +517,10 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
         </div>
         </>)}
       </header>
+
+      {aboveTask && <div className="round-above">{aboveTask()}</div>}
+      {/* angemeldete Kinder (Runde pausierbar): zählt diese Übung gerade für eine Challenge? Ähnliche Aufgaben zählen nie */}
+      {pause && <PlayerChallenge blockId={task.blockId} twin={!!current.twin} done={result && !alreadyDone && !current.twin ? { key: taskKey, outcome: result.outcome, level: task.level, steps: slots.stepCount?.(task) ?? 1 } : null} />}
 
       <div className="player-body">
         <main className="player-main">

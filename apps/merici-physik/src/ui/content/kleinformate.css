@@ -1,0 +1,352 @@
+/* Formate für Klasse 5: Magnete (magnete.tsx) und Schatten-Szene (schatten.tsx) und Mondphasen (mond.tsx). Ziele mindestens 44 px, iPad hoch und quer. */
+
+.ct-magnete, .ct-schatten, .ct-mond { margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+.ct-magnete .gap-flag.corner, .ct-schatten .gap-flag.corner, .ct-mond .gap-flag.corner { position: static; flex: none; }
+
+/* ---- Magnete ---------------------------------------------------------- */
+.ct-magnete { --mg-n: #d43d3d; --mg-s: #2c9a55; --mg-pol: clamp(42px, 10vw, 66px); }
+.mg-reihe { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; max-width: 100%; }
+.mg-platz { display: inline-flex; align-items: center; }
+.mg-abstand { display: inline-flex; align-items: center; justify-content: center; width: clamp(44px, 12vw, 96px); min-height: 56px; }
+.mg-reihe.bruch .mg-kante { width: 10px; height: 54px; background: repeating-linear-gradient(170deg, transparent 0 5px, var(--line-strong) 5px 7px); }
+.mg-stab {
+  position: relative; display: inline-flex; padding: 0; border: 3px solid var(--ink); border-radius: 8px; overflow: hidden; background: none;
+  font: inherit; color: inherit; box-shadow: 0 2px 0 rgba(var(--shadow-rgb), .18); touch-action: manipulation;
+}
+button.mg-stab { cursor: pointer; }
+button.mg-stab:not(:disabled):hover { box-shadow: 0 0 0 3px var(--accent-soft), 0 2px 0 rgba(var(--shadow-rgb), .18); }
+button.mg-stab:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+button.mg-stab.gedreht, button.mg-stab:not(.gedreht):not(.fest) { animation: mg-dreh .28s ease-out; }
+button.mg-stab.fest { cursor: default; }
+.mg-nagel { position: absolute; left: 50%; top: 3px; width: 12px; height: 12px; margin: 0 0 0 -6px; border-radius: 50%; background: var(--ink); border: 2px solid var(--surface); }
+.mg-pol {
+  display: inline-flex; align-items: center; justify-content: center; width: var(--mg-pol); height: 54px; border: 0; padding: 0;
+  font: inherit; font-size: 1.5rem; font-weight: 800; color: #fff; line-height: 1;
+}
+.mg-pol.n { background: var(--mg-n); }
+.mg-pol.s { background: var(--mg-s); }
+.mg-pol.grau { background: var(--surface-2); color: var(--muted); }
+.mg-pol + .mg-pol { border-left: 2px solid rgba(0, 0, 0, .25); }
+button.mg-pol { cursor: pointer; touch-action: manipulation; }
+button.mg-pol.grau { background: var(--surface); color: var(--accent-strong); box-shadow: inset 0 0 0 2px var(--accent); }
+button.mg-pol:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; }
+.mg-pol.is-error { box-shadow: inset 0 0 0 4px var(--bad); }
+.mg-stab.klein .mg-pol { width: 24px; height: 30px; font-size: .9rem; }
+.mg-stab.klein { border-width: 2px; border-radius: 6px; min-width: 52px; }
+button.mg-stab.klein { min-height: 44px; }
+button.mg-stab.klein .mg-pol { height: 40px; }
+@keyframes mg-dreh { from { transform: rotateY(90deg); } to { transform: none; } }
+
+.mg-wirkung { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: var(--accent-2-strong); }
+.mg-wirkung .mg-pfeile { font-size: 1.4rem; font-weight: 800; letter-spacing: .08em; line-height: 1; }
+.mg-wirkung small { font-size: .72rem; line-height: 1.1; text-align: center; color: var(--muted); }
+.mg-wirkung.ab { color: var(--bad); }
+
+@media (max-width: 440px) {
+  .ct-magnete { --mg-pol: 36px; }
+  .mg-abstand { width: 34px; }
+  .mg-pol { font-size: 1.25rem; }
+  .mg-wirkung .mg-pfeile { font-size: 1.1rem; }
+  .mg-wirkung small { font-size: .62rem; }
+}
+
+/* Eisennagel mit Elementarmagneten */
+.mg-nagel-form {
+  position: relative; padding: 12px 46px 12px 14px; background: color-mix(in srgb, var(--line-strong) 45%, var(--surface));
+  border-radius: 10px 0 0 10px; clip-path: polygon(0 0, calc(100% - 40px) 0, 100% 50%, calc(100% - 40px) 100%, 0 100%); max-width: 100%;
+}
+.mg-elementar { display: grid; grid-template-columns: repeat(var(--cols, 6), auto); gap: 6px; }
+@media (max-width: 420px) { .mg-elementar { grid-template-columns: repeat(4, auto); } }
+
+.mg-wahl { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 520px; }
+.mg-wahl-zeile { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 12px; }
+.mg-wahl-zeile.is-error { background: var(--bad-soft); }
+.mg-wahl-name { font-weight: 700; }
+.mg-wahl-taste {
+  min-height: 46px; padding: 0 12px; font: inherit; font-size: .98rem; color: var(--ink); background: var(--surface-2);
+  border: 2px solid var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation;
+}
+.mg-wahl-taste.gewaehlt { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.mg-wahl-taste:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 480px) { .mg-wahl-zeile { grid-template-columns: 1fr 1fr; } .mg-wahl-name { grid-column: 1 / -1; } }
+
+/* ---- Schatten-Szene --------------------------------------------------- */
+.sch-szene { width: 100%; max-width: 720px; height: auto; border-radius: 12px; background: color-mix(in srgb, var(--accent-2) 10%, var(--surface)); }
+.sch-szene.aktiv { touch-action: none; cursor: pointer; }
+.sch-licht { fill: #ffd84d; opacity: .22; }
+.sch-licht.zwei { fill: #8ec5ff; }
+.sch-schatten { fill: #2d2a33; opacity: .55; }
+.sch-schatten.halb { opacity: .3; }
+.sch-strahl { stroke: #e0a400; stroke-width: 2; stroke-dasharray: 6 5; }
+.sch-strahl.zwei { stroke: #3d8de0; }
+.sch-boden { stroke: var(--line-strong); stroke-width: 3; }
+.sch-schirm { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
+.sch-tick { stroke: var(--muted); stroke-width: 1.5; }
+.ct-svg .sch-tick-text { fill: var(--muted); font-size: 13px; }
+.sch-auf-schirm { fill: #2d2a33; opacity: .85; }
+.sch-auf-schirm.halb { opacity: .4; }
+.sch-koerper { fill: #8a5a2b; stroke: #5b3a1a; stroke-width: 2; }
+.sch-staender { stroke: var(--muted); stroke-width: 3; }
+.ct-svg .sch-text { fill: var(--ink); font-size: 16px; text-anchor: middle; }
+.sch-bahn { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
+.sch-glanz { fill: #ffd84d; opacity: .45; }
+.sch-birne { fill: #ffcc1a; stroke: #b88a00; stroke-width: 2; }
+.sch-lampe.ziehbar { cursor: grab; }
+.sch-lampe.zieht { cursor: grabbing; }
+.sch-lampe.ziehbar .sch-glanz { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 4; }
+.sch-griff { fill: var(--accent-strong); font-size: 16px; text-anchor: middle; font-weight: 800; }
+.sch-dein { fill: var(--accent); opacity: .35; }
+.sch-marke line { stroke: var(--accent-strong); stroke-width: 4; stroke-linecap: round; }
+.sch-marke circle { fill: var(--accent); stroke: var(--surface); stroke-width: 3; }
+.sch-marke.is-error line { stroke: var(--bad); }
+.sch-marke.is-error circle { fill: var(--bad); }
+.sch-anzeige { margin: 0; font-weight: 700; font-size: 1.05rem; }
+.sch-leeren { align-self: center; }
+.ct-schatten.is-ok .sch-szene { box-shadow: 0 0 0 3px var(--good); }
+.ct-schatten.is-error .sch-szene { box-shadow: 0 0 0 3px var(--bad); }
+
+@media (prefers-reduced-motion: reduce) { button.mg-stab { animation: none !important; } }
+
+/* ---- Lampenrätsel ----------------------------------------------------- */
+.ct-lampen { margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+.lp-brett {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; max-width: 100%;
+  background: linear-gradient(180deg, #c9a173, #b38657); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .15), 0 2px 6px rgba(var(--shadow-rgb), .2);
+}
+.lp-batterie { display: flex; flex-direction: column; justify-content: space-between; align-items: center; width: 34px; height: 64px; padding: 4px 0; border-radius: 6px; background: #3a3a3f; color: #fff; font-weight: 800; flex: none; }
+.lp-batterie .lp-pol:first-child { color: #ffb4a8; }
+.lp-reihe { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lp-lampe {
+  display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 64px; min-height: 44px; padding: 4px 4px 6px;
+  border: 2px solid transparent; border-radius: 14px; background: rgba(255, 255, 255, .18); color: #2d211c; font: inherit; cursor: pointer; touch-action: manipulation;
+}
+.lp-lampe:hover { border-color: rgba(255, 255, 255, .6); }
+.lp-lampe:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.lp-lampe.weg { background: rgba(0, 0, 0, .08); }
+.lp-birne { width: 60px; height: 84px; overflow: visible; }
+.lp-schein { fill: #ffe066; opacity: .55; }
+.lp-glas { fill: #b9b3aa; stroke: #6f6a63; stroke-width: 2; }
+.lp-glas.an { fill: #ffd43b; stroke: #c99700; }
+.lp-faden { fill: none; stroke: #7a6f63; stroke-width: 1.6; }
+.lp-gewinde { fill: #a7a29b; stroke: #6d6861; stroke-width: 1.5; }
+.lp-fassung { fill: #3a3a3f; }
+.lp-name { font-weight: 800; font-size: 1.05rem; line-height: 1.1; }
+.lp-lampe small { font-size: .72rem; line-height: 1; color: #3d2d22; }
+.lp-plan { width: 100%; max-width: 420px; height: auto; }
+.lp-draht { stroke: var(--ink); stroke-width: 3; fill: none; stroke-linejoin: round; }
+.lp-symbol { stroke: var(--ink); stroke-width: 3; fill: var(--surface); }
+.lp-symbol.dick { stroke-width: 6; }
+.lp-punkt { fill: var(--ink); }
+.ct-svg .lp-plan-name { fill: var(--ink); font-size: 18px; font-style: italic; text-anchor: middle; }
+@media (max-width: 440px) { .lp-brett { padding: 10px; gap: 8px; } .lp-lampe { min-width: 54px; } .lp-birne { width: 48px; height: 68px; } }
+
+/* Schaltplan-Kärtchen des Lampenrätsels: höchstens zwei nebeneinander, damit Namen und Knoten lesbar bleiben */
+.ct-choice.cards:has(.lp-plan) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.ct-choice.cards .lp-plan { max-width: 100%; }
+
+/* ---- Mondphasen ---------------------------------------------------------- */
+.mo-ansichten { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; width: 100%; }
+.mo-szene { flex: 1 1 320px; width: 100%; max-width: 560px; height: auto; border-radius: 12px; background: #141b34; }
+.mo-szene.aktiv { touch-action: none; cursor: pointer; }
+.mo-sonne { fill: #ffcc1a; stroke: #e09b00; stroke-width: 3; }
+.mo-sonnenstrahl { stroke: #ffcc1a; stroke-width: 4; stroke-linecap: round; }
+.mo-licht { stroke: #ffd84d; stroke-width: 3; opacity: .85; }
+.mo-lichtspitze { fill: #ffd84d; opacity: .85; }
+.mo-bahn { fill: none; stroke: #8b97c4; stroke-width: 2; stroke-dasharray: 3 7; stroke-linecap: round; }
+.mo-erde-nacht { fill: #1f3b73; }
+.mo-erde-tag { fill: #4aa3e8; }
+.mo-erde-rand { fill: none; stroke: #9fc9f0; stroke-width: 2; }
+.ct-svg .mo-text { fill: #e9edff; font-size: 18px; text-anchor: middle; font-weight: 600; }
+.ct-svg .mo-text.klein { font-size: 16px; }
+.mo-marke { fill: #8b97c4; }
+.mo-dunkel { fill: #3a4468; }
+.mo-hell { fill: #f7f1cf; }
+.mo-rand { fill: none; stroke: #c9cff0; stroke-width: 1.5; }
+.mo-treffer { fill: transparent; }
+.mo-geist { fill: none; stroke: #8b97c4; stroke-width: 2; stroke-dasharray: 4 4; }
+.mo-stellung { cursor: pointer; outline: none; }
+.mo-stellung:hover .mo-geist { stroke: #f7f1cf; }
+.mo-stellung:focus-visible .mo-treffer { stroke: #ffd84d; stroke-width: 3; }
+.mo-fass { fill: none; stroke: #ffd84d; stroke-width: 3; }
+.mo-mond.zieht .mo-fass { stroke-dasharray: 5 4; }
+.mo-mond.is-error .mo-fass { stroke: var(--bad); }
+.mo-mond { cursor: grab; }
+.mo-erde { margin: 0; flex: 0 1 190px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.mo-erde figcaption { font-size: .95rem; color: var(--muted); }
+.mo-himmel { width: 100%; max-width: 170px; height: auto; display: block; }
+.mo-himmel.klein { max-width: 120px; }
+.mo-nacht { fill: #141b34; stroke: #3a4468; stroke-width: 2; }
+.mo-stern { fill: #e9edff; opacity: .8; }
+.mo-frage { fill: #8b97c4; font-size: 56px; font-weight: 800; text-anchor: middle; }
+.mo-name { margin: 0; font-weight: 700; font-size: 1.05rem; }
+.ct-mond.phase { margin: 0; }
+.ct-mond.is-ok .mo-szene { box-shadow: 0 0 0 3px var(--good); }
+.ct-mond.is-error .mo-szene { box-shadow: 0 0 0 3px var(--bad); }
+
+/* Optikbank (Klasse 5): Gegenstand, Linse oder Lochblende, Schirm, Regler */
+.ct-optikbank { margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+.ct-optikbank .gap-flag.corner { position: static; flex: none; }
+.ob-szene { width: 100%; max-width: 760px; height: auto; border-radius: 12px; background: color-mix(in srgb, var(--accent-2) 8%, var(--surface)); }
+.ob-szene.aktiv { touch-action: none; cursor: pointer; }
+.ob-achse { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 6; }
+.ob-schirm { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
+.ob-linse { fill: color-mix(in srgb, #5aa9ff 35%, transparent); stroke: #2f7fd1; stroke-width: 2.5; }
+.ob-brenn { stroke: var(--accent-strong); stroke-width: 3; stroke-linecap: round; }
+.ob-wand { fill: var(--line-strong); }
+.ob-strahl { stroke: #e0a400; stroke-width: 1.6; opacity: .85; }
+.ob-strahl.virtuell { stroke-dasharray: 5 5; opacity: .6; }
+.ob-kerze { fill: #f3e9d2; stroke: #8a6d3b; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.ob-docht { stroke: #4a3b2a; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.ob-flamme { fill: #ffb21a; stroke: #e07b00; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.ob-pfeil { fill: var(--accent-strong); stroke: var(--accent-strong); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ob-bild.virtuell { opacity: .45; }
+.ob-bild.virtuell * { stroke-dasharray: 3px 2px; }
+.ct-svg .ob-text { fill: var(--ink); font-size: 16px; text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.ct-svg .ob-text.ende { text-anchor: end; }
+.ct-svg .ob-text.start { text-anchor: start; }
+.ob-griff { fill: var(--accent-strong); font-size: 15px; font-weight: 800; text-anchor: middle; cursor: grab; }
+.ob-griff.zieht { cursor: grabbing; }
+.ob-anzeige { margin: 0; font-weight: 700; font-size: 1.05rem; text-align: center; min-height: 1.5em; }
+.ob-reglerzeile { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: center; width: 100%; max-width: 760px; }
+.ob-regler { display: grid; grid-template-columns: auto 1fr; align-items: end; column-gap: 16px; flex: 1 1 220px; min-width: 200px; }
+.ob-regler .ob-enden { margin-bottom: 1px; }
+.ob-regler input[type="range"] { grid-column: 1 / -1; }
+.ob-name { font-weight: 700; }
+.ob-enden { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; }
+.ob-regler input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); touch-action: pan-y; }
+.ct-optikbank.is-ok .ob-szene { box-shadow: 0 0 0 3px var(--good); }
+.ct-optikbank.is-error .ob-szene { box-shadow: 0 0 0 3px var(--bad); }
+
+/* Elektromagnet (Klasse 5): Spule, Eisenkern, Batterien, Schalter, Büroklammern, Regler */
+.ct-elektromagnet { margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+.ct-elektromagnet .gap-flag.corner { position: static; flex: none; }
+.em-szene { width: 100%; max-width: 640px; height: auto; border-radius: 12px; background: color-mix(in srgb, var(--accent-2) 8%, var(--surface)); }
+.em-boden { stroke: var(--line-strong); stroke-width: 3; }
+.em-draht { fill: none; stroke: #b4651f; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.em-strom { fill: none; stroke: #ffd84d; stroke-width: 2.5; stroke-dasharray: 3 14; stroke-linecap: round; animation: em-fluss 1.2s linear infinite; }
+@keyframes em-fluss { to { stroke-dashoffset: -34; } }
+.em-batterie { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.em-pol { fill: var(--ink); }
+.em-plus { fill: var(--ink); font-size: 18px; font-weight: 800; text-anchor: middle; }
+.em-spule { fill: color-mix(in srgb, #b4651f 12%, var(--surface)); stroke: #b4651f; stroke-width: 2; }
+.em-kern { fill: #8e97a3; stroke: #5d6671; stroke-width: 2; }
+.em-luft { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 5; }
+.em-wicklung { stroke: #b4651f; stroke-width: 3.4; stroke-linecap: round; }
+.em-feld { fill: none; stroke: var(--accent-strong); stroke-width: 2; stroke-dasharray: 6 6; }
+.em-hebel { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; transition: all .15s; }
+.em-kontakt { fill: var(--ink); }
+.em-treffer { fill: transparent; }
+.em-schalter.aktiv, .em-kernknopf.aktiv { cursor: pointer; }
+.em-schalter.aktiv:hover .em-treffer, .em-kernknopf.aktiv:hover .em-treffer { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.em-schalter:focus-visible, .em-kernknopf:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.em-klammer rect { fill: none; stroke: #6b7280; stroke-width: 1.8; }
+.em-klammer.haengt rect { stroke: #3d4651; }
+.ct-svg .em-text { fill: var(--ink); font-size: 16px; text-anchor: middle; }
+.ct-svg .em-text.links { text-anchor: end; }
+.em-anzeige { margin: 0; font-weight: 700; font-size: 1.05rem; text-align: center; }
+.em-reglerzeile { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: center; align-items: flex-end; width: 100%; max-width: 640px; }
+.em-regler { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; min-width: 200px; }
+.em-name { font-weight: 700; }
+.em-enden { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; }
+.em-regler input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); touch-action: pan-y; }
+.em-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; flex: 1 1 100%; }
+.em-knopf { min-height: 48px; min-width: 150px; padding: 8px 16px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.em-knopf.an { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.em-knopf:disabled { opacity: .6; cursor: default; }
+.em-zaehler { display: flex; align-items: center; gap: 16px; }
+.em-plusminus { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 1.8rem; font-weight: 800; cursor: pointer; }
+.em-plusminus:disabled { opacity: .4; cursor: default; }
+.em-zahl { min-width: 7em; text-align: center; font-size: 1.6rem; font-weight: 800; }
+.em-zahl-text { font-size: 1rem; font-weight: 700; }
+.ct-elektromagnet.is-ok .em-szene { box-shadow: 0 0 0 3px var(--good); }
+.ct-elektromagnet.is-error .em-szene { box-shadow: 0 0 0 3px var(--bad); }
+@media (prefers-reduced-motion: reduce) { .em-strom { animation: none; } .em-hebel { transition: none; } }
+
+/* ---- Optik-Bilder (optikbild.tsx): Auge, Fotoapparat, Lochkamera, Prisma ------------------------------------------------ */
+.ct-optikbild { --obd-weiss: #fff6c8; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; align-items: center; width: 100%; }
+.obd-szene { width: 100%; max-width: 640px; height: auto; border-radius: 12px; background: color-mix(in srgb, var(--accent-2) 8%, var(--surface)); }
+.obd-haut { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.obd-netz { fill: none; stroke: #d9534f; stroke-width: 7; stroke-linecap: round; }
+.obd-nerv { fill: none; stroke: #e0b04a; stroke-width: 9; stroke-linecap: round; }
+.obd-horn { fill: color-mix(in srgb, #5aa9ff 22%, transparent); stroke: #2f7fd1; stroke-width: 3; }
+.obd-linse { fill: color-mix(in srgb, #5aa9ff 35%, transparent); stroke: #2f7fd1; stroke-width: 2.5; }
+.obd-iris { stroke: #8a5a2b; stroke-width: 9; stroke-linecap: round; }
+.obd-strahl { fill: none; stroke: #e0a400; stroke-width: 2; opacity: .9; }
+.obd-fleck { fill: #ffd84d; }
+.obd-gehaeuse { fill: color-mix(in srgb, var(--ink) 14%, var(--surface)); stroke: var(--ink); stroke-width: 3; }
+.obd-tubus { fill: color-mix(in srgb, var(--ink) 24%, var(--surface)); stroke: var(--ink); stroke-width: 3; }
+.obd-lamelle { stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
+.obd-sensor { fill: #d9534f; stroke: var(--ink); stroke-width: 1.5; }
+.obd-wand { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.obd-wand.durch { stroke: color-mix(in srgb, #5aa9ff 55%, transparent); stroke-dasharray: 3 8; }
+.obd-papier { stroke: #8f7a52; stroke-width: 5; stroke-dasharray: 2 5; background: var(--surface); }
+.obd-hell { fill: #ffe98a; opacity: .45; }
+.obd-fremd { stroke: #e0a400; stroke-width: 2; stroke-dasharray: 4 6; }
+.obd-kerze { fill: #f3e9d2; stroke: #b59a6a; stroke-width: 1.5; }
+.obd-flamme { fill: #ffb21a; stroke: #e07b00; stroke-width: 1; }
+.obd-prisma { fill: color-mix(in srgb, #5aa9ff 22%, transparent); stroke: #2f7fd1; stroke-width: 3; stroke-linejoin: round; }
+/* weißes Licht: weiß mit dunklem Rand (auf hellem Grund sonst unsichtbar, nie gelb) */
+.obd-weiss { stroke: #fff; stroke-width: 5; stroke-linecap: round; fill: none; filter: drop-shadow(0 0 1px #3d4452) drop-shadow(0 0 1px #3d4452); }
+.obd-gruen { stroke-width: 5; stroke-linecap: round; fill: none; }
+.obd-farbstrahl { stroke-width: 3; stroke-linecap: round; }
+.obd-schirm { stroke: var(--line-strong); stroke-width: 8; stroke-linecap: round; }
+.obd-weissfleck { fill: #fff; stroke: #3d4452; stroke-width: 3; }
+.obd-marke line { stroke: var(--ink); stroke-width: 1.8; }
+.obd-marke circle { fill: var(--surface); stroke: var(--ink); stroke-width: 2.2; }
+.obd-marke circle.punkt { fill: var(--ink); }
+.obd-marke text { fill: var(--ink); font-size: 22px; font-weight: 800; text-anchor: middle; }
+.obd-regler { display: flex; flex-direction: column; gap: 2px; width: 100%; max-width: 420px; }
+.obd-regler input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); touch-action: pan-y; }
+@media (prefers-reduced-motion: reduce) { .obd-szene * { transition: none; } }
+
+/* ---- Optik-Bilder, weitere Szenen (optikbild-szenen.tsx): Spiegel, Streuung, Strohhalm, Regenbogen ------------------------ */
+.ct-svg .obd-text { fill: var(--ink); font-size: 21px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.ct-svg .obd-text.klein { font-size: 19px; font-weight: 600; text-anchor: start; }
+.obd-spiegel { stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
+.obd-spiegel.kurz { stroke-width: 5; }
+.obd-hatch { stroke: var(--ink); stroke-width: 2; opacity: .55; }
+.obd-lot { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 7 6; opacity: .75; }
+.obd-lichtstrahl { stroke: #e0a400; stroke-width: 4.5; stroke-linecap: round; }
+.obd-lichtstrahl.duenn { stroke-width: 3; }
+.obd-lichtstrahl.zurueck { stroke: #d9534f; }
+.obd-spitze { fill: #e0a400; }
+.obd-spitze.zurueck { fill: #d9534f; }
+.obd-spitze.weiss { fill: #fff; stroke: #3d4452; stroke-width: 1px; }
+.obd-auftreff { fill: var(--ink); }
+.obd-wm { fill: color-mix(in srgb, #5aa9ff 14%, transparent); stroke: color-mix(in srgb, #2f7fd1 55%, transparent); stroke-width: 1.5; }
+.obd-skala { stroke: #2f7fd1; stroke-width: 1.4; }
+.obd-skala.gross { stroke-width: 2.2; }
+.obd-skalatext { fill: var(--ink); font-size: 20px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.obd-griff { fill: transparent; cursor: grab; }
+.obd-griff:active { cursor: grabbing; }
+.obd-ziel .r1 { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.obd-ziel .r2 { fill: #d9534f; stroke: var(--ink); stroke-width: 1.5; }
+.obd-ziel .r3 { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.obd-ziel.treffer .r1 { fill: color-mix(in srgb, var(--good) 35%, var(--surface)); stroke: var(--good); stroke-width: 4; }
+.obd-ziel.treffer .r2 { fill: var(--good); }
+.obd-treffer { margin: 0; min-height: 1.4em; font-weight: 800; color: var(--muted); text-align: center; }
+.obd-treffer.ja { color: var(--good); }
+.obd-boden { fill: color-mix(in srgb, var(--ink) 16%, var(--surface)); }
+.obd-basis { stroke: var(--ink); stroke-width: 2; }
+.obd-glas { fill: color-mix(in srgb, #5aa9ff 8%, transparent); stroke: #2f7fd1; stroke-width: 4; stroke-linejoin: round; }
+.obd-wasser { fill: color-mix(in srgb, #5aa9ff 30%, transparent); }
+.obd-oberflaeche { stroke: #2f7fd1; stroke-width: 3; }
+.obd-oberflaeche.duenn { stroke-width: 1.5; stroke-dasharray: 4 4; }
+.obd-halm { fill: none; stroke: #d9534f; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.obd-halm.wahr { stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 3; stroke-dasharray: 6 7; }
+.obd-zeiger { stroke: var(--ink); stroke-width: 1.8; }
+.obd-zeiger.gestrichelt { stroke-dasharray: 5 5; }
+.obd-tropfen { fill: color-mix(in srgb, #5aa9ff 22%, transparent); stroke: #2f7fd1; stroke-width: 3.5; }
+.obd-weiss.innen { stroke-width: 4; }
+.obd-regen { stroke: #5aa9ff; stroke-width: 3; stroke-linecap: round; opacity: .75; }
+.obd-bogen { fill: none; stroke-width: 11; opacity: .92; }
+.obd-sonne { fill: #ffd84d; stroke: #f2a900; stroke-width: 3; }
+.obd-sonnenstrahl { stroke: #f2c200; stroke-width: 3; stroke-dasharray: 9 7; stroke-linecap: round; }
+.obd-person circle, .obd-person line { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; fill: none; }
+.obd-person circle { fill: var(--surface); }
+.obd-marke.name rect { fill: var(--surface); stroke: var(--ink); stroke-width: 2.2; }
+.obd-marke.name text { font-size: 21px; }
+
+/* ---- Strahlengang (strahlengang.tsx): Hinweiszeile unter dem Raster, feste Höhe, damit das Bild beim Setzen nicht springt ------------------ */
+.ct-strahl .st-hinweis { margin: 0; font-size: 1rem; line-height: 1.4; color: var(--muted); text-align: center; min-height: 2.8em; max-width: 760px; }
+.ct-strahl .st-zaehler { white-space: nowrap; }

@@ -148,7 +148,7 @@ math mfrac + mi, math mfrac + mrow > mi:first-child { padding-left: .12em; }
 .rt-sym { font-family: "MM Math", "STIX Two Math", serif; font-style: normal; }
 
 /* Auswahl-Optionen unter der Formel lassen sich ins Kästchen in der Formel ziehen (TrayButtons in gaps.tsx) */
-.gap-seg.draggable { cursor: grab; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gap-seg.draggable { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .gap-seg.draggable.lifted { opacity: .35; }
 .mm-slot .gap-select.in-math.drop-ready { border-style: dashed; border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
 .mm-slot .gap-select.in-math.drop-over { border-style: solid; background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); }

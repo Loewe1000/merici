@@ -38,9 +38,9 @@ export function errorScope(ctx: Ctx): ClassErrorScope {
   };
 }
 
-/** Übungen zu ?kapitel=&abschnitt=&uebung= (null = alle) */
+/** Übungen zu ?kapitel=&abschnitt=&uebung= (null = alle); „uebung“ auch als Liste „a,b“ (Warnzahl der Klassenkarte) */
 export function errorBlockIds(ctx: Ctx, filter: { chapter?: string | null; section?: string | null; blockId?: string | null }): string[] | null {
-  if (filter.blockId) return ctx.catalog.has(filter.blockId) ? [filter.blockId] : [];
+  if (filter.blockId) return [...new Set(filter.blockId.split(",").map((id) => id.trim()).filter((id) => ctx.catalog.has(id)))];
   if (!filter.chapter && !filter.section) return null;
   const ids: string[] = [];
   for (const chapter of classChapters(ctx, null)) {
@@ -53,15 +53,19 @@ export function errorBlockIds(ctx: Ctx, filter: { chapter?: string | null; secti
   return ids;
 }
 
-export function classErrors(ctx: Ctx, catalog: BlockCatalog, range: LsRange, blockIds: string[] | null, example?: ClassErrorExample): ClassErrorList {
+/** only: nur diese Schüler:innen der Klasse (Hausaufgabe an einzelne; „Häufige Fehler in dieser Hausaufgabe“);
+ *  assignmentId: nur Runden dieser Hausaufgabe (results.assignment_id). Damit zählen weder selbst gewählte Stufen noch
+ *  Runden vom Verteiltag vor dem Verteilen zur Hausaufgabe. */
+export function classErrors(ctx: Ctx, catalog: BlockCatalog, range: LsRange, blockIds: string[] | null, example?: ClassErrorExample, only?: readonly string[], assignmentId?: string): ClassErrorList {
   const db: Db = ctx.db;
   const pending = syncInputErrors(db);
-  const students = new Map(ctx.students.map((s) => [s.id, s.name]));
+  const kidList = only ? ctx.students.filter((s) => only.includes(s.id)) : ctx.students;
+  const students = new Map(kidList.map((s) => [s.id, s.name]));
   const scope = errorScope(ctx);
   const out = (groups: ClassErrorGroup[], events: number, kids: number): ClassErrorList => ({
-    range, groups, events, kidsWithErrors: kids, students: ctx.students.length, scope, ...(pending ? { pending: true } : {}),
+    range, groups, events, kidsWithErrors: kids, students: kidList.length, scope, ...(pending ? { pending: true } : {}),
   });
-  if (!ctx.students.length || (blockIds && !blockIds.length)) return out([], 0, 0);
+  if (!kidList.length || (blockIds && !blockIds.length)) return out([], 0, 0);
 
   const rows = all<Row>(
     db,
@@ -70,16 +74,18 @@ export function classErrors(ctx: Ctx, catalog: BlockCatalog, range: LsRange, blo
      FROM input_errors e JOIN results r ON r.id = e.result_id
      WHERE r.user_id IN (SELECT value FROM json_each(?))
        ${blockIds ? "AND e.block_id IN (SELECT value FROM json_each(?))" : ""}
+       ${assignmentId ? "AND r.assignment_id = ?" : ""}
        AND e.at >= ? AND e.at < ?
      GROUP BY e.block_id, e.level, e.step_idx, e.gap_idx, e.input_key, e.code, e.caught, r.user_id`,
     JSON.stringify([...students.keys()]),
     ...(blockIds ? [JSON.stringify(blockIds)] : []),
+    ...(assignmentId ? [assignmentId] : []),
     startIso(range.from), startIso(addDays(range.to, 1)),
   );
 
   // Regel und Stichwort je Übung und Fehlerart aus den Runden der Klasse
   const info = new Map<string, { tag: string; rule: string | null }>();
-  for (const kid of ctx.students) {
+  for (const kid of kidList) {
     for (const round of roundsOf(ctx, kid.id, range)) {
       for (const m of round.mistakes) {
         const key = `${round.blockId ?? ""}|${m.code}`;
@@ -128,7 +134,7 @@ export function classErrors(ctx: Ctx, catalog: BlockCatalog, range: LsRange, blo
     }
     return {
       id: crypto.createHash("sha1").update(key).digest("hex").slice(0, 16),
-      blockId: acc.block, blockTitle: b.title, place: `Kapitel ${b.section || b.chapter} ${b.sectionTitle}`.trim(),
+      blockId: acc.block, blockTitle: b.title, place: (b.section ? `${b.section} ${b.sectionTitle}` : `Kapitel ${b.chapter} ${b.sectionTitle}`).trim(),
       level: acc.level, code: acc.code || null, tag, rule: known?.rule ?? null, count: acc.count,
       kids: [...acc.kids].map(([id, count]) => ({ id, name: students.get(id) ?? "?", count })).sort((x, y) => x.name.localeCompare(y.name, "de")),
       lastAt: acc.lastAt, example: ex, caught: acc.caught,

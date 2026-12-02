@@ -4,7 +4,7 @@
 // noch einmal zu probieren und mit „Passt es jetzt?“ (Ja/Nein, freiwilliger Text) zu antworten – die Antwort steht im Verlauf.
 // Berechtigungen (wer darf antworten) prüft reports.ts; hier steht nur die Datenhaltung und die Regeln für den Stand.
 
-import { MESSAGE_MAX, REPORTER_STATUSES, type MyReport, type MyReportList, type ReportMessage, type ReporterStatus } from "@app/src/shared/api-types.ts";
+import { MESSAGE_MAX, REPORTER_STATUSES, type MyReport, type MyReportList, type ReportContext, type ReportMessage, type ReporterStatus } from "@app/src/shared/api-types.ts";
 import type { Level } from "@app/src/content/types.ts";
 import { all, get, newId, nowIso, run, type Db, type ReportRow, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "./errors.ts";
@@ -74,6 +74,16 @@ function setReporterStatus(db: Db, row: ReportRow, status: ReporterStatus, now: 
 }
 
 /**
+ * Einmalig beim Start: Meldungen, die der Admin schon erledigt hat, bevor das auch für die Lehrkräfte galt, sind dort noch als
+ * offene Frage gezählt. Über einen Merker in meta statt einer neuen Schema-Version (reine Datenkorrektur, keine Strukturänderung).
+ */
+export function closeAdminDoneForTeachersOnce(db: Db): void {
+  if (get(db, "SELECT 1 AS x FROM meta WHERE key = 'reports_admin_done_for_teachers'")) return;
+  run(db, "UPDATE reports SET teacher_status = 'erledigt' WHERE kind = 'report' AND status IN ('erledigt', 'umgesetzt') AND teacher_status <> 'erledigt'");
+  run(db, "INSERT INTO meta (key, value) VALUES ('reports_admin_done_for_teachers', '1')");
+}
+
+/**
  * Wenn die internen Stände sich ändern (Lehrkraft: gesehen/erledigt, Admin: erledigt/geplant/…), zieht der Stand der Person
  * nach – ohne dass jemand doppelt klicken muss. `row` ist der Stand VOR der Änderung; interne Werte sind die NEUEN.
  */
@@ -81,6 +91,8 @@ export function syncReporterFromInternal(db: Db, row: ReportRow, internal: { tea
   if (!row.user_id) return;
   const value = internal.teacher ?? internal.admin;
   if (value === undefined) return;
+  // Admin erledigt: für die Lehrkräfte der Klasse nicht mehr offen (sie können die Meldung weiter selbst wieder öffnen)
+  if (row.kind === "report" && (internal.admin === "erledigt" || internal.admin === "umgesetzt")) run(db, "UPDATE reports SET teacher_status = 'erledigt' WHERE id = ? AND teacher_status <> 'erledigt'", row.id);
   const current = row.reporter_status;
   let next: ReporterStatus = current;
   if (value === "erledigt" || value === "umgesetzt") next = "erledigt";
@@ -98,7 +110,8 @@ function internalFor(row: ReportRow, status: ReporterStatus, by: "teacher" | "ad
     return { teacher_status: closed ? "erledigt" : status === "in_bearbeitung" ? "gesehen" : "neu" };
   }
   if (row.kind === "suggestion") return { status: status === "erledigt" ? "umgesetzt" : status === "nicht_geaendert" ? "abgelehnt" : status === "in_bearbeitung" ? "geplant" : "neu" };
-  if (closed) return { status: "erledigt" };
+  // Hat der Admin die Meldung erledigt, ist sie auch für die Lehrkräfte der Klasse nicht mehr offen
+  if (closed) return { status: "erledigt", ...(row.kind === "report" ? { teacher_status: "erledigt" } : {}) };
   return CLOSED_INTERNAL.includes(row.status) ? { status: "neu" } : {};
 }
 
@@ -142,6 +155,11 @@ export function myUnreadCount(db: Db, user: UserRow): number {
   return Number(get<{ n: number }>(db, `SELECT COUNT(*) AS n FROM reports WHERE user_id = ? AND ${unreadSql}`, user.id)?.n ?? 0);
 }
 
+/** Gespeicherte Momentaufnahme der eigenen Meldung (kaputtes JSON = keine) */
+function ownContext(json: string | null): ReportContext | null {
+  try { const parsed: unknown = json ? JSON.parse(json) : null; return parsed && typeof parsed === "object" ? (parsed as ReportContext) : null; } catch { return null; }
+}
+
 /** Die eigenen Rückmeldungen (nur eigene; ohne interne Notizen und ohne internen Stand) mit Verlauf */
 export function listMine(db: Db, user: UserRow, blockTitle: (id: string) => string | undefined): MyReportList {
   const rows = all<ReportRow>(db, "SELECT * FROM reports WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 200", user.id);
@@ -151,6 +169,7 @@ export function listMine(db: Db, user: UserRow, blockTitle: (id: string) => stri
     kind: row.kind,
     category: row.category,
     comment: row.comment,
+    verdict: row.verdict ?? null,
     createdAt: row.created_at,
     blockId: row.block_id,
     blockTitle: row.block_id ? blockTitle(row.block_id) ?? null : null,
@@ -159,6 +178,9 @@ export function listMine(db: Db, user: UserRow, blockTitle: (id: string) => stri
     updatedAt: row.reporter_updated_at,
     unread: !!row.reporter_updated_at && (!row.reporter_seen_at || row.reporter_updated_at > row.reporter_seen_at),
     retestPending: row.retest_pending === 1 && row.reporter_status === "erledigt",
+    taskKey: row.kind === "report" ? row.task_key : null,
+    stepIndex: row.kind === "report" ? row.step_index : null,
+    context: row.kind === "report" ? ownContext(row.context_json) : null,
     messages: messages.get(row.id) ?? [],
   }));
   return { reports, unread: reports.filter((item) => item.unread).length };

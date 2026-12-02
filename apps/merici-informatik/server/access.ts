@@ -1,0 +1,206 @@
+// Wer darf welche Klassendaten sehen? – EINE zentrale Stelle.
+//
+// IServ-Klassengruppen enthalten alle Lehrkräfte der Klasse (auch anderer Fächer). Die Mitgliedschaft allein gibt
+// deshalb KEINEN Datenzugriff. Zugriff haben nur:
+//   owner        – betreut die Klasse (übernommen per „Ich unterrichte hier …“, mit der ersten Zuweisung oder
+//                  als Ersteller einer manuellen Klasse)
+//   shared-edit  – vom Owner freigegeben: Einsicht + Aufgaben stellen
+//   shared-view  – vom Owner freigegeben: nur Einsicht
+// Alle anderen: "none" (sehen die Klasse höchstens in ihrer Liste, aber keine Namen, Ergebnisse oder Zuweisungen).
+//
+// Admins (ADMIN_ACCOUNTS, siehe sessions.ts/isAdmin; user.admin wird beim Laden der Sitzung bzw. des MCP-Schlüssels
+// gesetzt) haben in JEDER Klasse „admin“: lesen und bearbeiten wie eine Lehrkraft mit Bearbeitungsrecht, aber nicht die
+// Owner-Dinge (Freigaben verwalten, Betreuung abgeben/übertragen, Klasse löschen). Es gibt kein Zugriffsprotokoll.
+
+import type { ClassAccess, ClassInfo } from "../src/shared/api-types.ts";
+import { all, get, type ClassRow, type Db, type UserRow } from "./db.ts";
+import { HttpError } from "@schule/kern/server/errors.ts";
+import { parseLessonDays } from "@schule/kern/src/shared/schedule.ts";
+import { profil } from "@schule/kern/src/shared/profil.ts";
+
+export const OTHER_TEACHER = "Diese Klasse wird von einer anderen Lehrkraft betreut.";
+const NOT_FOUND = "Diese Klasse gibt es nicht.";
+
+/**
+ * SQL-Baustein: Klassen, auf die die Lehrkraft Datenzugriff hat (Parameter: userId, userId).
+ * Liefert Zeilen (class_id, access).
+ */
+export const ACCESSIBLE_CLASSES_SQL = `
+  SELECT id AS class_id, 'owner' AS access FROM classes WHERE owner_id = ?
+  UNION ALL
+  SELECT class_id, 'shared-' || access AS access FROM class_shares WHERE teacher_id = ?`;
+
+interface AccessRow {
+  exists_: number;
+  owner_id: string | null;
+  share: "view" | "edit" | null;
+  member: number;
+}
+
+export interface ClassAccessInfo {
+  exists: boolean;
+  access: ClassAccess;
+  ownerId: string | null;
+  /** IServ-/manuelle Mitgliedschaft als Lehrkraft (ohne Datenzugriff) */
+  member: boolean;
+}
+
+/** Wer fragt? Die Lehrkraft (mit Admin-Kennzeichen) oder nur ihre ID (dann kein Admin-Zugriff). */
+export type Who = UserRow | string;
+
+export function classAccess(db: Db, classId: string, who: Who): ClassAccessInfo {
+  const userId = typeof who === "string" ? who : who.id;
+  const admin = typeof who !== "string" && who.admin === true && who.role === "teacher";
+  const row = get<AccessRow>(
+    db,
+    `SELECT 1 AS exists_, c.owner_id,
+       (SELECT access FROM class_shares s WHERE s.class_id = c.id AND s.teacher_id = ?) AS share,
+       EXISTS (SELECT 1 FROM memberships m WHERE m.class_id = c.id AND m.user_id = ? AND m.role = 'teacher') AS member
+     FROM classes c WHERE c.id = ?`,
+    userId, userId, classId,
+  );
+  if (!row) return { exists: false, access: "none", ownerId: null, member: false };
+  const access: ClassAccess = row.owner_id === userId ? "owner" : row.share === "edit" ? "shared-edit" : row.share === "view" ? "shared-view" : admin ? "admin" : "none";
+  return { exists: true, access, ownerId: row.owner_id, member: row.member === 1 };
+}
+
+/** Darf diese Zugriffsart Aufgaben stellen und Klassendaten ändern? (Owner, geteilt mit Bearbeiten, Admin) */
+export const canEditAccess = (access: ClassAccess): boolean => access === "owner" || access === "shared-edit" || access === "admin";
+
+/**
+ * Darf die Lehrkraft diese Zuweisung/Gruppe/Freigabe löschen bzw. ändern? Owner und Admin immer, geteilt mit Bearbeiten
+ * nur, was sie selbst gestellt hat.
+ */
+export const mayChangeOwn = (access: ClassAccess, createdBy: string | null, userId: string): boolean =>
+  access === "owner" || access === "admin" || (access === "shared-edit" && createdBy === userId);
+
+export type AccessNeed = "view" | "edit" | "owner";
+
+/**
+ * Zentrale Zugriffsprüfung für alle Klassen-Endpunkte (Lehrkräfte).
+ * - Klasse unbekannt oder für die Lehrkraft gar nicht sichtbar (weder Mitglied noch Zugriff) → 404
+ * - sichtbar, aber zu wenig Rechte → 403
+ */
+export function requireClassAccess(db: Db, classId: string, user: UserRow, need: AccessNeed): ClassAccessInfo {
+  const info = classAccess(db, classId, user);
+  if (info.access === "admin" && need !== "owner") return info;
+  if (!info.exists || (info.access === "none" && !info.member)) throw new HttpError(404, NOT_FOUND);
+  const ok =
+    need === "owner" ? info.access === "owner"
+    : need === "edit" ? info.access === "owner" || info.access === "shared-edit"
+    : info.access !== "none";
+  if (ok) return info;
+  if (need === "owner") throw new HttpError(403, "Das darf nur die Lehrkraft, die die Klasse betreut.");
+  if (info.ownerId) throw new HttpError(403, OTHER_TEACHER);
+  throw new HttpError(403, `Du hast noch keinen Zugriff auf diese Klasse. Übernimm sie zuerst mit „${profil.claim}“.`);
+}
+
+/**
+ * Prüft das Recht, Aufgaben zu stellen. Hat die Klasse noch keinen Owner und ist die Lehrkraft Mitglied, wird sie
+ * Owner – im selben Schritt und nur, wenn owner_id noch NULL ist (gleichzeitige Zuweisungen: die erste gewinnt).
+ * Muss innerhalb einer Transaktion aufgerufen werden, damit Übernahme und Zuweisung zusammen gelingen.
+ */
+export function requireAssignAccess(db: Db, classId: string, user: UserRow): ClassAccessInfo {
+  const info = classAccess(db, classId, user);
+  if (info.access === "owner" || info.access === "shared-edit") return info;
+  if (info.access === "admin" && !(info.ownerId === null && info.member)) return info;
+  if (info.exists && (info.access === "none" || info.access === "admin") && info.ownerId === null && info.member) {
+    const claimed = db.prepare("UPDATE classes SET owner_id = ? WHERE id = ? AND owner_id IS NULL").run(user.id, classId);
+    if (Number(claimed.changes) === 1) return { ...info, access: "owner", ownerId: user.id };
+    throw new HttpError(403, OTHER_TEACHER); // jemand war schneller
+  }
+  return requireClassAccess(db, classId, user, "edit");
+}
+
+// ---------------------------------------------------------------------------
+// ClassInfo mit Zugriffsangaben
+
+type ClassListRow = ClassRow & {
+  owner_id: string | null;
+  owner_name: string | null;
+  student_count: number;
+  share: "view" | "edit" | null;
+  member: number;
+  hidden: number;
+};
+
+/** Wirksamer Jahrgang: von Hand eingestellt (grade_override) vor automatisch (grade, aus dem IServ-Gruppennamen) */
+export const effectiveGrade = (row: Pick<ClassRow, "grade" | "grade_override">): number | null => row.grade_override ?? row.grade ?? null;
+
+/** SQL-Ausdruck für den wirksamen Jahrgang (Tabellen-Alias c) – zum Sortieren/Filtern */
+export const EFFECTIVE_GRADE_SQL = "COALESCE(c.grade_override, c.grade)";
+
+/** Kursniveau als Klassen-Eigenschaft gibt es in Merici Informatik nicht (Kurse sind eigene Bereiche); null = alles sichtbar */
+export const effectiveLevel = (_row: Pick<ClassRow, "grade" | "grade_override">): null => null;
+
+function toInfo(row: ClassListRow, user: UserRow): ClassInfo {
+  if (user.role !== "teacher") {
+    return {
+      id: row.id, name: row.name, grade: effectiveGrade(row), source: row.source, studentCount: Number(row.student_count),
+      access: "none", ownerName: null, canAssign: false,
+    };
+  }
+  const access: ClassAccess = row.owner_id === user.id ? "owner" : row.share === "edit" ? "shared-edit" : row.share === "view" ? "shared-view" : "none";
+  // Admin: in Klassen ohne eigenen Zugriff „adminAccess“ – die Klasse bleibt in der eigenen Liste, wo sie war (access „none“)
+  const adminAccess = access === "none" && user.admin === true;
+  const canAssign = access === "owner" || access === "shared-edit" || adminAccess || (access === "none" && row.owner_id === null && row.member === 1);
+  return {
+    id: row.id,
+    name: row.name,
+    grade: effectiveGrade(row),
+    source: row.source,
+    studentCount: access === "none" && !adminAccess ? 0 : Number(row.student_count),
+    access,
+    ownerName: row.owner_name,
+    canAssign,
+    hidden: row.hidden === 1,
+    canDelete: access === "owner" && row.source === "manual",
+    ...(adminAccess ? { adminAccess: true } : {}),
+    // Unterrichtstage nur mit Zugriff bzw. Recht zum Aufgabenstellen (die IServ-Gruppe allein zeigt nichts)
+    ...(access !== "none" || canAssign ? { lessonDays: parseLessonDays(row.lesson_days) } : {}),
+    // Jahrgang automatisch (aus dem Namen) bzw. von Hand – wie die Unterrichtstage nur für Lehrkräfte mit Zugriff
+    ...(access !== "none" || canAssign ? { gradeAuto: row.grade ?? null, gradeOverride: row.grade_override ?? null } : {}),
+  };
+}
+
+const CLASS_LIST_SELECT = `
+  SELECT c.*, o.name AS owner_name,
+    (SELECT COUNT(*) FROM memberships s WHERE s.class_id = c.id AND s.role = 'student') AS student_count,
+    (SELECT access FROM class_shares sh WHERE sh.class_id = c.id AND sh.teacher_id = ?) AS share,
+    EXISTS (SELECT 1 FROM memberships m WHERE m.class_id = c.id AND m.user_id = ? AND m.role = 'teacher') AS member,
+    EXISTS (SELECT 1 FROM class_hidden h WHERE h.class_id = c.id AND h.teacher_id = ?) AS hidden
+  FROM classes c LEFT JOIN users o ON o.id = c.owner_id`;
+
+export function classInfoFor(db: Db, classId: string, user: UserRow): ClassInfo {
+  const row = get<ClassListRow>(db, `${CLASS_LIST_SELECT} WHERE c.id = ?`, user.id, user.id, user.id, classId);
+  if (!row) throw new HttpError(404, NOT_FOUND);
+  return toInfo(row, user);
+}
+
+/** Lehrkraft: alle Klassen mit Mitgliedschaft, Owner-Rolle oder Freigabe. Schüler:in: eigene Klassen. */
+export function listClassesFor(db: Db, user: UserRow): ClassInfo[] {
+  const rows = all<ClassListRow>(
+    db,
+    `${CLASS_LIST_SELECT}
+     WHERE c.id IN (
+       SELECT class_id FROM memberships WHERE user_id = ?
+       UNION SELECT id FROM classes WHERE owner_id = ?
+       UNION SELECT class_id FROM class_shares WHERE teacher_id = ?
+     )
+     ORDER BY ${EFFECTIVE_GRADE_SQL} IS NULL, ${EFFECTIVE_GRADE_SQL}, c.name COLLATE NOCASE`,
+    user.id, user.id, user.id, user.id, user.id, user.id,
+  );
+  return rows.map((row) => toInfo(row, user));
+}
+
+/** Admin: ALLE Klassen der Schule (Jahrgang, Name), mit Lehrkraft (ownerName). Andere: 404. Das Auflisten wird nicht protokolliert. */
+export function listAllClassesForAdmin(db: Db, user: UserRow): ClassInfo[] {
+  if (!user.admin || user.role !== "teacher") throw new HttpError(404, "Nicht gefunden.");
+  const rows = all<ClassListRow>(
+    db,
+    `${CLASS_LIST_SELECT}
+     ORDER BY ${EFFECTIVE_GRADE_SQL} IS NULL, ${EFFECTIVE_GRADE_SQL}, c.name COLLATE NOCASE`,
+    user.id, user.id, user.id,
+  );
+  return rows.map((row) => toInfo(row, user));
+}

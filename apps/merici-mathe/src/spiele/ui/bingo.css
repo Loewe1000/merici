@@ -1,0 +1,26 @@
+/* Bingo-Karte: groß genug für iPad und Beamer, nur Farben der App (hell und dunkel). Aufbau: Bingo.tsx */
+.bingo { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 720px; margin-inline: auto; }
+.bingo .sm-auftrag-satz { font-size: 1.35rem; }
+.bingo-karte { display: grid; gap: 10px; width: 100%; }
+.bingo-karte.g3 { grid-template-columns: repeat(3, 1fr); }
+.bingo-karte.g4 { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.bingo-feld { position: relative; display: flex; align-items: center; justify-content: center; min-height: 92px; padding: 8px 6px; font: inherit; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.bingo-karte.g4 .bingo-feld { min-height: 76px; font-size: 1.25rem; }
+.bingo-feld:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.bingo-feld.markiert { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.bingo-feld.falsch { background: var(--bad-soft); border-color: var(--bad); }
+.bingo-feld.reihe { background: var(--accent); border-color: var(--accent-strong); color: var(--on-accent); box-shadow: 0 0 0 3px var(--star); }
+.bingo-feld[aria-disabled="true"] { cursor: default; }
+.bingo-wert { max-width: 100%; overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
+.bingo-haken, .bingo-kreuz { position: absolute; top: 6px; right: 6px; }
+.bingo-kreuz { color: var(--bad); }
+@media (max-width: 480px) {
+  .bingo-feld { min-height: 76px; font-size: 1.25rem; }
+  .bingo-karte.g4 .bingo-feld { min-height: 64px; font-size: 1.05rem; }
+}
+@media (min-width: 1000px) {
+  .bingo { max-width: 960px; }
+  .bingo .sm-auftrag-satz { font-size: 1.6rem; }
+  .bingo-feld { min-height: 110px; font-size: 1.75rem; }
+  .bingo-karte.g4 .bingo-feld { min-height: 90px; font-size: 1.5rem; }
+}

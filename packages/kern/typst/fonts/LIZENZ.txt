@@ -1,0 +1,6 @@
+Fira Sans (Regular, Italic, Medium) und Fira Math (Regular)
+Fira Sans: Copyright 2012-2018 The Mozilla Foundation, Telefonica S.A., Carrois Corporate GbR und bBox Type GmbH.
+Fira Math: Copyright 2018-2019 Xiangdong Zeng, mit Glyphen aus Fira Sans und Fira Mono.
+Lizenz: SIL Open Font License, Version 1.1 (https://openfontlicense.org)
+Verwendet für die Abbildungen der Erklär-Level (typst/bild.typ). Die Schrift steckt in den erzeugten SVGs nur als Umrisse,
+im Browser wird keine Schriftdatei geladen.

@@ -22,7 +22,7 @@ const walk = (dir) => {
 walk(join(root, "src"));
 walk(join(kernRoot, "src"));
 walk(join(kernRoot, "..", "luecken", "src")); // seit Kern Schritt 3 liegen dort Darstellung, Werkstatt und Eingaben der Lücken-Aufgaben
-walk(join(kernRoot, "..", "kurse", "src")); // Kurs-Oberfläche (Nutrotto)
+walk(join(kernRoot, "..", "kurse", "src")); // Kurs-Oberfläche (Merici Informatik)
 if (hits.length) {
   console.error("Native Auswahlfelder (<select>) gefunden – bitte <Select> aus src/ui/Select.tsx verwenden:\n" + hits.join("\n"));
   process.exit(1);

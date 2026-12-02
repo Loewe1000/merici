@@ -5,18 +5,21 @@
 //   danach „Passt es jetzt?“ (Ja/Nein, freiwilliger Text) – die Antwort steht im Verlauf für Lehrkraft/Admin.
 // - StaffThread: Verlauf und Antwortfeld für Lehrkräfte (Fragen der Kinder) und Admins (Verwaltung → Meldungen/Feedback/Vorschläge).
 // Interne Notizen und interner Stand kommen hier nie vor.
-import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, Lightbulb, MessageCircle, MessageSquare, Play, Send, ThumbsDown, ThumbsUp } from "lucide-react";
+import { BEGRIFF } from "../shared/begriffe";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronDown, ChevronLeft, Lightbulb, MessageCircle, MessageSquare, Play, Search, Send, ThumbsDown, ThumbsUp } from "lucide-react";
 import { createRng, generateTask, getBlockDef, LEVEL_LABELS, type Level, type Task } from "@app/src/content";
 import {
-  MESSAGE_MAX, REPORTER_STATUS_LABEL, REPORTER_STATUSES, type FeedbackCategory, type MyReport, type Report, type ReportCategory, type ReportKind, type ReportMessage, type ReporterStatus, type User,
+  MESSAGE_MAX, REPORTER_STATUS_LABEL, REPORTER_STATUSES, type FeedbackCategory, type MyReport, type Report, type ReportKind, type ReportMessage, type ReporterStatus, type User,
 } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
 import { shortDue } from "../shared/schedule";
 import { ErrorBox, Loading } from "./common";
 import { FEEDBACK_LABEL, FeedbackDialog } from "./FeedbackDialog";
 import { Empty, PageHead } from "./layout";
-import { CATEGORY_LABEL } from "@app/src/ui/ReportDialog";
+import { ReportCompareToggle, ReportFocusBlock } from "./reports/ReportCard";
+import { reportWhat } from "./reports/labels";
+import { useWide } from "./reports/ReportsList";
 import { SuggestDialog } from "@app/src/ui/SuggestDialog";
 import { TryoutDialog } from "@app/src/ui/Tryout";
 import { Select } from "./Select";
@@ -81,10 +84,19 @@ function Bubbles({ messages, mine }: { messages: readonly ReportMessage[]; /** S
 // Lehrkraft / Admin
 
 /** Verlauf und Antwortfeld unter einer Meldung. mode „teacher“: /reports/class/…, „admin“: /reports/… */
-export function StaffThread({ report, mode, onChanged }: { report: Report; mode: "teacher" | "admin"; onChanged: (report: Report) => void }) {
+export function StaffThread({ report, mode, onChanged, open: controlled, onOpenChange }: {
+  report: Report;
+  mode: "teacher" | "admin";
+  onChanged: (report: Report) => void;
+  /** Auf- und Zuklappen von außen (Knopf „Antworten“ in der Aktionszeile): dann gibt es hier keinen eigenen Knopf */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const messages = report.messages ?? [];
   const last = messages.at(-1);
-  const [open, setOpen] = useState(last?.side === "reporter");
+  const [own, setOwn] = useState(last?.side === "reporter");
+  const open = controlled ?? own;
+  const setOpen = (value: boolean) => { if (controlled === undefined) setOwn(value); onOpenChange?.(value); };
   const [text, setText] = useState("");
   const [status, setStatus] = useState<ReporterStatus>(report.reporterStatus ?? "neu");
   const [busy, setBusy] = useState(false);
@@ -96,6 +108,7 @@ export function StaffThread({ report, mode, onChanged }: { report: Report; mode:
     return <p className="muted small-print ticket-none">Ohne Anmeldung gemeldet. Eine Antwort ist nicht möglich.</p>;
   }
   const retestable = report.kind === "report" && !!report.blockId;
+  if (controlled !== undefined && !open) return null;
 
   async function send() {
     const body = { ...(text.trim() ? { text: text.trim() } : {}), ...(status !== current ? { status } : {}) };
@@ -115,16 +128,18 @@ export function StaffThread({ report, mode, onChanged }: { report: Report; mode:
         <span className="small-print muted">Die meldende Person sieht:</span>
         <StatusPill status={current} />
         {report.retestPending && <span className="muted small-print">· wartet auf „Passt es jetzt?“</span>}
-        <button type="button" className="button secondary small ticket-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <MessageCircle size={18} aria-hidden="true" /> {messages.length ? `Verlauf (${messages.length})` : "Antworten"}
-          <ChevronDown size={16} aria-hidden="true" className={open ? "flip" : ""} />
-        </button>
+        {controlled === undefined && (
+          <button type="button" className="button secondary small ticket-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <MessageCircle size={18} aria-hidden="true" /> {messages.length ? `Verlauf (${messages.length})` : "Antworten"}
+            <ChevronDown size={16} aria-hidden="true" className={open ? "flip" : ""} />
+          </button>
+        )}
       </div>
       {open && (
         <div className="ticket-staff-body">
           <Bubbles messages={messages} mine={false} />
           <label className="field">
-            <span className="small-print">Antwort an die Person (sie liest sie unter „Meine Rückmeldungen“; keine internen Notizen)</span>
+            <span className="small-print">Antwort an die Person (keine internen Notizen)</span>
             <textarea value={text} maxLength={MESSAGE_MAX} rows={3} onChange={(event) => setText(event.target.value)} placeholder="Kurz und freundlich …" />
           </label>
           <div className="ticket-send">
@@ -160,9 +175,9 @@ function titleOf(item: MyReport): string {
 }
 
 function kindLabel(item: MyReport, kid: boolean): string {
-  // Kinder: die Meldekategorie („Eingabe“, „Tipp“ …) sagt ihnen wenig
-  if (kid && item.kind === "report") return "Aufgabe gemeldet";
-  return item.kind === "report" ? "Aufgabe · " + (CATEGORY_LABEL[item.category as ReportCategory] ?? "gemeldet") : item.kind === "suggestion" ? "Vorschlag" : "App-Feedback";
+  // Aufgaben-Meldung: Bereich und Urteil wie gemeldet („Tipp · hilft mir nicht“); ältere Meldungen ohne Urteil: nur der Bereich
+  if (item.kind === "report") return kid ? reportWhat(item.category, item.verdict) : "Aufgabe · " + reportWhat(item.category, item.verdict);
+  return item.kind === "suggestion" ? "Vorschlag" : "App-Feedback";
 }
 
 type KindFilter = "all" | ReportKind;
@@ -177,7 +192,6 @@ const KIND_FILTERS: readonly { id: KindFilter; label: string }[] = [
 export function MyFeedbackPage({ user }: { user: User }) {
   const [items, setItems] = useState<MyReport[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<KindFilter>("all");
   const [dialog, setDialog] = useState<"feedback" | "suggest" | null>(null);
   const load = useCallback(async () => {
     setError(null);
@@ -186,52 +200,172 @@ export function MyFeedbackPage({ user }: { user: User }) {
   useEffect(() => { void load(); }, [load]);
   const kid = user.role === "student";
   const closeDialog = () => { setDialog(null); void load(); notify(); };
-  const present = KIND_FILTERS.filter((entry) => entry.id !== "all" && items?.some((item) => item.kind === entry.id));
-  const active = present.some((entry) => entry.id === filter) ? filter : "all";
-  const shown = items ? (active === "all" ? items : items.filter((item) => item.kind === active)) : [];
   const actions = (
     <div className="ticket-actions">
       <button type="button" className="button primary" onClick={() => setDialog("feedback")}><MessageSquare size={18} aria-hidden="true" /> Feedback zur App</button>
       {!kid && <button type="button" className="button secondary" onClick={() => setDialog("suggest")}><Lightbulb size={18} aria-hidden="true" /> Aufgabentyp vorschlagen</button>}
     </div>
   );
-  const body = (
+  // Aufbau wie das Postfach der Verwaltung (links nach Stand gruppiert, rechts der Eintrag), für Kinder und Lehrkräfte
+  const content = (
     <>
-      {actions}
-      <p className="muted small-print ticket-hint">
-        {kid ? "Hier siehst du, was aus deinen Meldungen geworden ist, und was deine Lehrkraft dazu geschrieben hat." : "Hier siehst du, was aus deinen Rückmeldungen und Vorschlägen geworden ist."}
-        {" "}Etwas an einer einzelnen Aufgabe? Das meldest du direkt in der Aufgabe über „Aufgabe melden“.
-      </p>
       {error && <ErrorBox message={error} onRetry={() => void load()} />}
       {!items && !error && <Loading />}
       {items && items.length === 0 && (
-        <Empty icon={<MessageSquare size={28} />} title="Noch nichts geschickt." text={kid ? "Schreib uns, was nicht stimmt oder was dir fehlt. Antworten stehen danach hier." : "Schreib uns, was nicht stimmt oder was dir fehlt, oder schlag einen neuen Aufgabentyp vor. Antworten stehen danach hier."} />
+        <Empty icon={<MessageSquare size={28} />} title="Noch nichts geschickt." text={kid ? "Schreib uns, was nicht stimmt oder was dir fehlt. Antworten stehen danach hier." : "Schreib uns, was nicht stimmt, was dir fehlt oder welchen Aufgabentyp du dir wünschst. Antworten stehen danach hier."} />
       )}
-      {items && items.length > 0 && (
-        <>
-          {present.length > 1 && (
-            <div className="ticket-filters" role="group" aria-label="Art der Rückmeldung">
-              {[KIND_FILTERS[0], ...present].map((entry) => (
-                <button key={entry.id} type="button" className={"chip" + (active === entry.id ? " on" : "")} aria-pressed={active === entry.id} onClick={() => setFilter(entry.id)}>{entry.label}</button>
-              ))}
-            </div>
-          )}
-          <ul className="report-list ticket-list">
-            {shown.map((item) => <MyItem key={item.id} item={item} kid={kid} onList={(list) => setItems(list)} />)}
-          </ul>
-        </>
-      )}
+      {items && items.length > 0 && <MyPostfach items={items} kid={kid} onList={setItems} />}
       {dialog === "feedback" && <FeedbackDialog role={user.role} onClose={closeDialog} />}
       {dialog === "suggest" && <SuggestDialog onClose={closeDialog} />}
     </>
   );
-  return kid
-    ? <main className="page kid-page"><h1 className="ticket-title">Meine Rückmeldungen</h1>{body}</main>
-    : <main className="page teacher-page"><PageHead title="Meine Rückmeldungen" />{body}</main>;
+  if (kid) {
+    return (
+      <main className="page kid-page my-feedback-kid">
+        <div className="my-kid-head">
+          <h1 className="ticket-title">Meine Rückmeldungen</h1>
+          {actions}
+        </div>
+        <p className="muted small-print ticket-hint">Hier siehst du, was aus deinen Meldungen geworden ist, und was deine Lehrkraft dazu geschrieben hat. Etwas an einer einzelnen Aufgabe meldest du direkt in der Aufgabe über „Aufgabe melden“.</p>
+        {content}
+      </main>
+    );
+  }
+  return (
+    <main className="page teacher-page">
+      <PageHead title={BEGRIFF.meineNachrichten} actions={actions} />
+      <p className="muted small-print ticket-hint">Was aus deinem Feedback, deinen Vorschlägen und Aufgaben-Meldungen geworden ist. Etwas an einer einzelnen Aufgabe meldest du direkt in der Aufgabe über „Aufgabe melden“.</p>
+      {content}
+    </main>
+  );
 }
 
-function MyItem({ item, kid, onList }: { item: MyReport; kid: boolean; onList: (list: MyReport[]) => void }) {
-  const [open, setOpen] = useState(item.unread || item.retestPending);
+type MyGroup = "fuer-dich" | "offen" | "fertig";
+const MY_GROUPS: readonly { id: MyGroup; title: string; text: string }[] = [
+  { id: "fuer-dich", title: "Für dich", text: "Neue Antwort oder du sollst noch einmal testen." },
+  { id: "offen", title: "Offen", text: "Angekommen oder in Bearbeitung." },
+  { id: "fertig", title: "Abgeschlossen", text: "Erledigt oder nicht geändert." },
+];
+const myGroupOf = (item: MyReport): MyGroup =>
+  item.unread || item.retestPending ? "fuer-dich" : item.status === "neu" || item.status === "in_bearbeitung" ? "offen" : "fertig";
+const myActivity = (item: MyReport) => Date.parse(item.messages.at(-1)?.createdAt ?? item.createdAt) || 0;
+
+/** Eigene Einträge (Kind oder Lehrkraft): Liste und Detail nebeneinander (schmal: erst die Liste, dann der Eintrag mit Zurück) */
+function MyPostfach({ items, kid, onList }: { items: MyReport[]; kid: boolean; onList: (list: MyReport[]) => void }) {
+  const wide = useWide();
+  const [query, setQuery] = useState("");
+  const [art, setArt] = useState<KindFilter>("all");
+  const [folded, setFolded] = useState<ReadonlySet<MyGroup>>(() => new Set<MyGroup>(["fertig"]));
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const present = KIND_FILTERS.filter((entry) => entry.id !== "all" && items.some((item) => item.kind === entry.id));
+  const searching = query.trim() !== "" || art !== "all";
+  const groups = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const map = new Map<MyGroup, MyReport[]>(MY_GROUPS.map((group) => [group.id, []]));
+    for (const item of items) {
+      if (art !== "all" && item.kind !== art) continue;
+      if (needle && ![titleOf(item), kindLabel(item, kid), item.comment, ...item.messages.map((m) => m.text ?? "")].join(" ").toLowerCase().includes(needle)) continue;
+      map.get(myGroupOf(item))!.push(item);
+    }
+    for (const list of map.values()) list.sort((a, b) => myActivity(b) - myActivity(a));
+    return map;
+  }, [items, query, art]);
+  const shut = (group: MyGroup) => !searching && folded.has(group);
+  const visible = MY_GROUPS.flatMap((group) => (shut(group.id) ? [] : groups.get(group.id) ?? []));
+  const selected = items.find((item) => item.id === selectedId) ?? null;
+  useEffect(() => { if (wide && !selected && visible.length > 0) setSelectedId(visible[0].id); }, [wide, selected, visible]);
+  const toggle = (group: MyGroup) => setFolded((prev) => { const next = new Set(prev); if (next.has(group)) next.delete(group); else next.add(group); return next; });
+  const open = (id: string) => { if (!wide) window.scrollTo(0, 0); setSelectedId(id); };
+
+  return (
+    <div className="pf my-pf" data-view={selected && !wide ? "detail" : "list"}>
+      {(wide || !selected) && (
+        <section className="listpane" aria-label="Meine Einträge">
+          <div className="filters">
+            <div className="searchrow">
+              <label className="searchbox">
+                <Search size={18} aria-hidden="true" />
+                <input type="search" value={query} placeholder="Suchen" aria-label="Eigene Einträge durchsuchen" onChange={(event) => setQuery(event.target.value)} />
+              </label>
+              {present.length > 1 && (
+                <span className="pf-filter">
+                  <Select<KindFilter> aria-label="Art" highlight={art !== "all"} value={art} onChange={setArt}
+                    options={[KIND_FILTERS[0], ...present].map((entry) => ({ value: entry.id, label: entry.id === "all" ? "Alle Arten" : entry.label }))} />
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="rows">
+            {searching && visible.length === 0 && <p className="pf-empty">Nichts für diese Suche.</p>}
+            <p className="sortnote">Sortiert nach letzter Aktivität</p>
+            {MY_GROUPS.map((group) => {
+              const list = groups.get(group.id) ?? [];
+              if (list.length === 0) return null;
+              const closed = shut(group.id);
+              return (
+                <section key={group.id} className={"group g-" + group.id} aria-label={group.title}>
+                  <button type="button" className="ghead fold" aria-expanded={!closed} onClick={() => toggle(group.id)} disabled={searching}>
+                    <span className="gt">{group.title}</span><span className="count">{list.length}</span>
+                    <span className="gx">{group.text}</span>
+                    <ChevronDown size={18} aria-hidden="true" className={closed ? "" : "flip"} />
+                  </button>
+                  {!closed && (
+                    <ul>
+                      {list.map((item) => (
+                        <li key={item.id}>
+                          <button type="button" className="pf-row" aria-current={item.id === selectedId ? "true" : undefined} onClick={() => open(item.id)}>
+                            <span className="l1"><span className="ttl">{titleOf(item)}</span><span className="when">{stampDay(item.createdAt)}</span></span>
+                            <span className="l2">{kindLabel(item, kid)}</span>
+                            <span className="l3">
+                              {item.unread && <span className="pf-tag chg">Neue Antwort</span>}
+                              {item.retestPending && <span className="pf-tag chg">Bitte testen</span>}
+                              <StatusPill status={item.status} kid={kid} />
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {(wide || !!selected) && (
+        <section className="detailpane" aria-label="Auswahl">
+          {selected ? (
+            <article className="detail" aria-label={titleOf(selected)}>
+              <div className="backbar">
+                <button type="button" className="ghost" onClick={() => setSelectedId(null)}><ChevronLeft size={20} aria-hidden="true" /> Alle Einträge</button>
+              </div>
+              <header className="dhead">
+                <div className="tt">
+                  <h2>{titleOf(selected)}</h2>
+                  <p className="dmeta">{kindLabel(selected, kid)} · geschickt {stamp(selected.createdAt)}</p>
+                </div>
+                <StatusPill status={selected.status} kid={kid} />
+              </header>
+              <div className="sec ticket-body my-pf-body"><MyItemBody key={selected.id} item={selected} kid={kid} onList={onList} /></div>
+            </article>
+          ) : <div className="pf-empty">Wähle links einen Eintrag.</div>}
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** Die eigene Meldung als Report (für die Weichen der App): nur eigene Angaben aus der Momentaufnahme */
+function asReport(item: MyReport, kid: boolean): Report {
+  return {
+    id: item.id, kind: item.kind, createdAt: item.createdAt, status: "neu", adminNote: null, category: item.category, comment: item.comment, verdict: item.verdict,
+    blockId: item.blockId, blockTitle: item.blockTitle, level: item.level, taskKey: item.taskKey, stepIndex: item.stepIndex, role: kid ? "student" : "teacher",
+    className: null, userName: null, context: item.context, suggestion: null, feedback: null,
+  };
+}
+
+/** Inhalt einer eigenen Meldung: Text, Aufgabe, Verlauf, „Passt es jetzt?“, Antwortfeld. Sichtbar = gelesen. */
+function MyItemBody({ item, kid, onList }: { item: MyReport; kid: boolean; onList: (list: MyReport[]) => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -239,11 +373,13 @@ function MyItem({ item, kid, onList }: { item: MyReport; kid: boolean; onList: (
   const [tried, setTried] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [asking, setAsking] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const shell = useMemo(() => asReport(item, kid), [item, kid]);
+  const hasTask = item.kind === "report" && !!item.context?.task;
 
-  // Aufklappen = gelesen
   useEffect(() => {
-    if (open && item.unread) void api.markReportSeen(item.id).then(notify).catch(() => undefined);
-  }, [open, item.unread, item.id]);
+    if (item.unread) void api.markReportSeen(item.id).then(notify).catch(() => undefined);
+  }, [item.unread, item.id]);
 
   async function run(call: () => Promise<{ reports: MyReport[] }>, done?: () => void) {
     setBusy(true);
@@ -262,25 +398,13 @@ function MyItem({ item, kid, onList }: { item: MyReport; kid: boolean; onList: (
   }
 
   return (
-    <li className={"report-item ticket" + (item.unread ? " unread" : "")}>
-      <button type="button" className="ticket-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="ticket-head-main">
-          <span className="report-cat">{kindLabel(item, kid)}</span>
-          <strong className="report-title">{titleOf(item)}</strong>
-        </span>
-        <span className="ticket-head-side">
-          {item.unread && <span className="ticket-new">Neue Antwort</span>}
-          <StatusPill status={item.status} kid={kid} />
-          <span className="muted small-print">{stampDay(item.createdAt)}</span>
-          <ChevronDown size={18} aria-hidden="true" className={open ? "flip" : ""} />
-        </span>
-      </button>
-      {open && (
-        <div className="ticket-body">
-          <blockquote className="report-comment">{item.comment}</blockquote>
+    <>
+          {item.comment.trim() && <blockquote className="report-comment">{item.comment}</blockquote>}
+          {hasTask && !comparing && <ReportFocusBlock report={shell} />}
           {item.messages.length === 0 && item.status === "neu" && <p className="muted small-print">Deine Meldung ist angekommen. Sobald jemand antwortet oder sie bearbeitet, steht es hier.</p>}
           <Bubbles messages={item.messages} mine />
           {item.status === "nicht_geaendert" && item.messages.length === 0 && <p className="muted small-print">Es wurde nichts geändert.</p>}
+          {hasTask && item.status === "erledigt" && !item.retestPending && <ReportCompareToggle report={shell} onOpenChange={setComparing} />}
 
           {item.retestPending && (
             <div className="ticket-retest" role="group" aria-label="Noch einmal testen">
@@ -292,6 +416,7 @@ function MyItem({ item, kid, onList }: { item: MyReport; kid: boolean; onList: (
                   {!asking && <button type="button" className="button secondary" onClick={() => setAsking(true)}>Ohne Probieren antworten</button>}
                 </div>
               )}
+              {hasTask && <ReportCompareToggle report={shell} onOpenChange={setComparing} />}
               {(tried || asking || !item.blockId) && (
                 <div className="ticket-confirm-form">
                   <p><strong>Passt es jetzt?</strong></p>
@@ -320,9 +445,7 @@ function MyItem({ item, kid, onList }: { item: MyReport; kid: boolean; onList: (
             </div>
           )}
           {error && <p className="report-problem" role="alert">{error}</p>}
-        </div>
-      )}
-      {trying && <TryoutDialog task={trying} onClose={() => { setTrying(null); setTried(true); setAsking(true); }} />}
-    </li>
+          {trying && <TryoutDialog task={trying} onClose={() => { setTrying(null); setTried(true); setAsking(true); }} />}
+    </>
   );
 }

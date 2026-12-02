@@ -28,11 +28,36 @@ export function reportClientError(error: unknown, where: string) {
   }
 }
 
+/** Nach einem Deploy gibt es die nachgeladenen Teile (z. B. Werkstatt) des alten Stands nicht mehr: ein vorher geöffneter
+ *  Tab bekommt dann „Failed to fetch dynamically imported module“ (Safari: „Importing a module script failed“). */
+export function isStaleChunkError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i.test(message);
+}
+
+const reloadKey = "schule:chunk-reload";
+/** Lädt die Seite einmal neu, damit der neue Stand kommt; höchstens einmal je Minute (sonst Schleife, wenn die Datei wirklich fehlt). */
+export function reloadForNewVersion(): boolean {
+  try {
+    const last = Number(sessionStorage.getItem(reloadKey) ?? 0);
+    if (Date.now() - last < 60_000) return false;
+    sessionStorage.setItem(reloadKey, String(Date.now()));
+  } catch {
+    return false;
+  }
+  location.reload();
+  return true;
+}
+
 let installed = false;
 /** Globale Fehler (außerhalb von React-Darstellung) ebenfalls melden. */
 export function installGlobalErrorReporting() {
   if (installed) return;
   installed = true;
+  // Vite meldet fehlgeschlagenes Nachladen eigens; dann neu laden statt Fehlerseite
+  window.addEventListener("vite:preloadError", (event) => {
+    if (reloadForNewVersion()) event.preventDefault();
+  });
   window.addEventListener("error", (event) => {
     // harmloser Browser-Hinweis (Größe ändert sich während einer ResizeObserver-Runde, z. B. beim Einpassen der Aufgabe) – kein Fehler
     if (!event.error && String(event.message).startsWith("ResizeObserver loop")) return;
@@ -61,6 +86,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean; key?: str
   }
 
   componentDidCatch(error: unknown) {
+    if (isStaleChunkError(error) && reloadForNewVersion()) return;
     reportClientError(error, this.props.where);
   }
 

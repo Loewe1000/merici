@@ -132,7 +132,7 @@ export function classWorkbook(d: ClassExport): XSheet[] {
   });
   groupRow.push({ v: "Hausaufgaben", s: "head" }, head(""), head(""), head(""), head(""));
   merges.push(`${colName(hwCol)}4:${colName(hwCol + 3)}4`);
-  const colRow: XCell[] = [head("Kind"), head("zuletzt geübt"), ...kaps.flatMap(() => ["Stand", "sicher", "geübt", "verteilt", "Aufgaben"].map(head)), ...["pünktlich", "später", "versäumt", "laufen"].map(head), head("Das fällt auf")];
+  const colRow: XCell[] = [head("Schüler:in"), head("zuletzt geübt"), ...kaps.flatMap(() => ["Stand", "sicher", "geübt", "verteilt", "Aufgaben"].map(head)), ...["pünktlich", "später", "versäumt", "laufen"].map(head), head("Das fällt auf")];
   const kidRows: XCell[][] = d.kinder.map((k) => [
     { v: k.name, s: "bold" }, { v: k.nieAngemeldet ? "noch nie angemeldet" : k.zuletzt ?? "–", s: "muted" },
     ...k.kapitel.flatMap((c) => (c.geuebt === 0
@@ -152,7 +152,7 @@ export function classWorkbook(d: ClassExport): XSheet[] {
     merges,
   };
 
-  // 2 Raster je Kapitel
+  // 2 Tabelle je Kapitel (Schüler:innen × Übungen)
   const grids: XSheet[] = d.raster.map((r) => {
     const secRow: XCell[] = [head(""), head("")];
     const secMerges: string[] = [];
@@ -165,7 +165,7 @@ export function classWorkbook(d: ClassExport): XSheet[] {
       if (j > i) secMerges.push(`${colName(2 + i)}4:${colName(2 + j)}4`);
       i = j + 1;
     }
-    const titleRow: XCell[] = [head("Kind"), head("Stand im Kapitel"), ...r.uebungen.map((u) => ({ v: u.titel, s: "headRot" as XStyle }))];
+    const titleRow: XCell[] = [head("Schüler:in"), head("Stand im Kapitel"), ...r.uebungen.map((u) => ({ v: u.titel, s: "headRot" as XStyle }))];
     const rows: XCell[][] = r.kinder.map((k) => [
       { v: k.name, s: "bold" }, { v: `${SYMBOL[k.stand]} ${d.woerter[k.stand]}`, s: STAND_STYLE[k.stand] },
       ...k.zellen.map((z) => ({ v: z.s === "offen" ? SYMBOL.offen : `${SYMBOL[z.s]}${z.sicher.length ? "  " + z.sicher.map((l) => LETTER[l]).join(" ") : ""}`, s: CELL_STYLE[z.s] })),
@@ -173,11 +173,11 @@ export function classWorkbook(d: ClassExport): XSheet[] {
     const sum: XCell[] = [{ v: "sicher / geübt", s: "bold" }, { v: "", s: "muted" }, ...r.uebungen.map((u) => ({ v: `${u.kinder.sicher} / ${u.kinder.sicher + u.kinder.weg + u.kinder.hilfe}`, s: "num" as XStyle }))];
     const hard: XCell[] = [{ v: "noch schwierig", s: "warn" }, { v: "", s: "muted" }, ...r.uebungen.map((u) => ({ v: u.kinder.hilfe || "", s: (u.kinder.hilfe ? "warn" : "num") as XStyle }))];
     return {
-      name: `Raster ${r.nummer}`,
+      name: `Kapitel ${r.nummer}`,
       widths: [18, 18, ...r.uebungen.map(() => 7.5)],
       rows: [
-        ...kopf(`Raster · ${r.nummer} ${r.titel}`).slice(0, 2),
-        [{ v: "✓ sicher · ◐ auf dem Weg · ! noch schwierig · ○ noch nicht geübt · Buchstaben = Stufen, auf denen das Kind sicher ist (l leicht, m mittel, s schwer)", s: "muted" }],
+        ...kopf(`Kapitel ${r.nummer} · ${r.titel}`).slice(0, 2),
+        [{ v: "✓ sicher · ◐ auf dem Weg · ! noch schwierig · ○ noch nicht geübt · Buchstaben = Stufen, auf denen die Schüler:in sicher ist (l leicht, m mittel, s schwer)", s: "muted" }],
         secRow, titleRow, ...rows, [], sum, hard,
       ],
       heights: { 4: 150 },
@@ -186,15 +186,15 @@ export function classWorkbook(d: ClassExport): XSheet[] {
     };
   });
 
-  // 3 Kapitel: Kinder je Stand
+  // 3 Alle Kapitel: Schüler:innen je Stand
   const chapterRows: XCell[][] = d.kapitel.flatMap((k) => [
     [{ v: `${k.nummer} · ${k.titel}`, s: "section" }, { v: k.kinder.sicher, s: "num" }, { v: k.kinder.weg, s: "num" }, { v: k.kinder.hilfe, s: k.kinder.hilfe ? "warn" : "num" }, { v: k.kinder.offen, s: "num" }, { v: k.verteilt, s: "num" }] as XCell[],
     ...k.abschnitte.map((a) => [{ v: `   ${a.nummer} ${a.titel}`, s: "normal" }, { v: a.kinder.sicher, s: "num" }, { v: a.kinder.weg, s: "num" }, { v: a.kinder.hilfe, s: a.kinder.hilfe ? "warn" : "num" }, { v: a.kinder.offen, s: "num" }, ""] as XCell[]),
   ]);
   const chapters: XSheet = {
-    name: "Kapitel",
+    name: "Alle Kapitel",
     widths: [48, 12, 12, 14, 16, 16],
-    rows: [...kopf("Kapitel: Kinder je Stand"), [head("Kapitel · Abschnitt"), { v: "✓ sicher", s: "sicher" }, { v: "◐ auf dem Weg", s: "weg" }, { v: "! noch schwierig", s: "hilfe" }, { v: "○ noch nicht geübt", s: "offen" }, head("Übungen verteilt")], ...chapterRows],
+    rows: [...kopf("Alle Kapitel: Schüler:innen je Stand"), [head("Kapitel · Abschnitt"), { v: "✓ sicher", s: "sicher" }, { v: "◐ auf dem Weg", s: "weg" }, { v: "! noch schwierig", s: "hilfe" }, { v: "○ noch nicht geübt", s: "offen" }, head("Übungen verteilt")], ...chapterRows],
     freeze: { rows: 4, cols: 1 },
   };
 
@@ -205,12 +205,12 @@ export function classWorkbook(d: ClassExport): XSheet[] {
     widths: [22, 60, 14],
     rows: [
       ...kopf("Jetzt wichtig"),
-      [head("Art"), head("Was"), head("Kinder")],
+      [head("Art"), head("Was"), head("Schüler:innen")],
       ...w.probleme.map((p) => [{ v: "Häufiger Fehler", s: "warn" }, `${p.titel} (${p.ort}): ${p.warum}`, { v: p.kinder, s: "num" }] as XCell[]),
-      ...w.nachfragen.map((n) => [{ v: "Nachfragen", s: "bold" }, `${n.name}: ${n.text}`, ""] as XCell[]),
-      ...w.loben.map((n) => [{ v: "Loben", s: "bold" }, `${n.name}: ${n.was}`, ""] as XCell[]),
+      ...w.nachfragen.map((n) => [{ v: "Lange nicht geübt", s: "bold" }, `${n.name}: ${n.text}`, ""] as XCell[]),
+      ...w.loben.map((n) => [{ v: "Lob passt", s: "bold" }, `${n.name}: ${n.was}`, ""] as XCell[]),
       [],
-      [{ v: `Letzte Woche (KW ${w.kw}) haben ${w.geuebt} von ${w.schueler} Kindern geübt.`, s: "muted" }],
+      [{ v: `Letzte Woche (KW ${w.kw}) haben ${w.geuebt} von ${w.schueler} Schüler:innen geübt.`, s: "muted" }],
     ],
     freeze: { rows: 4, cols: 0 },
   };
@@ -227,7 +227,7 @@ export function classWorkbook(d: ClassExport): XSheet[] {
       [{ v: "○ noch nicht geübt", s: "offen" }, "Keine Aufgabe dieser Übung."],
       [],
       [{ v: "Stand im Kapitel", s: "bold" }, "Sicher, wenn mindestens die Hälfte der verteilten Übungen geübt ist, davon mindestens 2/3 sicher und keine „noch schwierig“."],
-      [{ v: "l m s", s: "bold" }, "Im Raster: Stufen leicht, mittel, schwer, auf denen das Kind sicher ist."],
+      [{ v: "l m s", s: "bold" }, "In der Tabelle je Kapitel: Stufen leicht, mittel, schwer, auf denen die Schüler:in sicher ist."],
       [{ v: "Aufgaben", s: "bold" }, "Bearbeitete Aufgaben im gewählten Zeitraum. Der Stand selbst ist der Stand heute."],
       [{ v: "Hausaufgaben", s: "bold" }, "pünktlich = bis zum Termin erledigt; später = nach dem Termin; versäumt = Termin vorbei, nicht erledigt; laufen = Termin noch offen."],
       [],

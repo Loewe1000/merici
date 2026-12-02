@@ -1,0 +1,33 @@
+/* Stausee-Manager (Stausee.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.se { display: flex; flex-direction: column; gap: 10px; }
+.se-legende { display: flex; flex-wrap: wrap; gap: 16px; font-size: 1rem; font-weight: 600; }
+.se-zu-l::before, .se-ab-l::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+.se-zu-l::before { background: var(--chart); }
+.se-ab-l::before { background: var(--accent); }
+.se-saeulen { display: grid; grid-template-columns: 34px repeat(8, minmax(0, 1fr)); gap: 4px; align-items: end; max-width: 760px; }
+.se-achse { position: relative; height: 190px; font-size: 0.8rem; color: var(--muted); align-self: start; }
+.se-achse span { position: absolute; right: 2px; transform: translateY(50%); }
+.se-spalte { display: flex; flex-direction: column; gap: 4px; align-items: stretch; min-width: 0; }
+.se-balken { position: relative; height: 190px; display: flex; align-items: flex-end; justify-content: center; gap: 3px; border-bottom: 2px solid var(--ink); background: var(--surface); border-left: 1px solid var(--line); }
+.se-zu, .se-ab { position: relative; width: 40%; border-radius: 4px 4px 0 0; min-height: 2px; }
+.se-zu { background: var(--chart); }
+.se-ab { background: var(--accent); }
+.se-zu span, .se-ab span { position: absolute; left: 50%; top: -1.3em; transform: translateX(-50%); font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.se-grenze { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--bad); z-index: 1; }
+.se-minmarke { position: absolute; left: 0; right: 0; border-top: 2px dotted var(--hint); z-index: 1; }
+.se-minmarke.turbine { border-top-color: var(--accent-2); }
+.se-stell { display: flex; flex-direction: column; gap: 4px; }
+.se-knopf { min-height: 44px; min-width: 0; width: 100%; padding: 0; justify-content: center; }
+.se-zeit { text-align: center; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.se-pegel { width: 100%; max-width: 760px; height: auto; display: block; }
+.se-band { fill: var(--good-soft); }
+.se-bandlinie { stroke: var(--good); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.se-tick { fill: var(--muted); font-size: 13px; }
+.se-linie { fill: none; stroke: var(--accent-strong); stroke-width: 3.5; stroke-linejoin: round; }
+.se-punkt { fill: var(--accent-strong); stroke: var(--surface); stroke-width: 2; }
+.se-punkt.raus { fill: var(--bad); }
+.se-prog { font-size: 1.05rem; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.se-prog input { width: 6em; min-height: 48px; font-size: 1.2rem; text-align: center; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.se-max-l::before { content: ""; display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: 3px; }
+.se-max-l::before { border-top: 2px dashed var(--bad); }
+.se-minmarke span { position: absolute; right: 2px; bottom: 1px; font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }

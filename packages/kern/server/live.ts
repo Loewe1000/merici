@@ -13,7 +13,7 @@ import type { LiveActivity, LiveStudent } from "@app/src/shared/api-types.ts";
 import type { Level } from "@app/src/content/types.ts";
 import { all, get, type Db } from "@app/server/db.ts";
 import type { BlockCatalog } from "@app/server/blocks.ts";
-import type { Scope } from "./dashboard.ts";
+import { classScope, type Scope } from "./dashboard.ts";
 import { DELETED_WORKSHEET_TITLE } from "@schule/kern/server/domain.ts";
 import { sourceWithdrawn } from "@app/server/paused.ts";
 import { activityLive } from "@schule/kern/server/activities.ts";
@@ -135,9 +135,46 @@ export function liveActivity(db: Db, scope: Scope, catalog: BlockCatalog | undef
   return { at: now.toISOString(), minutes: LIVE_MINUTES, students };
 }
 
+/** Übung der aktuellen Aufgabe einer laufenden Runde: aus dem gesicherten Zustand (auch bei Hausaufgaben, Plänen, Serien), sonst aus der Quelle */
+export function blockOfRound(source: string, stateJson: string): string | null {
+  try {
+    const state = JSON.parse(stateJson) as { player?: { current?: { task?: { blockId?: unknown } } }; session?: { current?: { task?: { blockId?: unknown } } } };
+    const id = state.player?.current?.task?.blockId ?? state.session?.current?.task?.blockId;
+    if (typeof id === "string" && id) return id;
+  } catch { /* unten: aus der Quelle */ }
+  return source.startsWith("block:") ? source.slice(6) : null;
+}
+
+/**
+ * Wer aus dieser Klasse übt gerade (IDs, nur für Zählungen: Challenge-Seiten und Kinderkarten zeigen nie, wer es ist). Dieselbe Regel
+ * wie „Gerade aktiv“; eben fertig („online“) zählt nicht mit. `keep`: nur wer gerade an einer Übung sitzt, die dafür zählt (dieselbe
+ * Regel wie die Punkte); Kurs-Entwürfe haben keine Übung und fallen dann weg.
+ */
+export function practicingNow(db: Db, classId: string, catalog: BlockCatalog | undefined, now = new Date(), options: LiveOptions & { keep?: ((key: string) => boolean) | null } = {}): Set<string> {
+  const active = new Set(liveActivity(db, classScope(classId), catalog, now, options).students.filter((s) => s.state === "uebt").map((s) => s.studentId));
+  const keep = options.keep;
+  if (!keep || !active.size) return active;
+  const since = new Date(now.getTime() - WINDOW_MS).toISOString();
+  const ids = [...active];
+  const newest = new Map<string, { source: string; state_json: string }>();
+  for (const row of all<{ user_id: string; source: string; state_json: string }>(
+    db,
+    `SELECT user_id, source, state_json FROM paused_rounds WHERE finished_at IS NULL AND updated_at >= ? AND user_id IN (${ids.map(() => "?").join(", ")}) ORDER BY updated_at DESC`,
+    since, ...ids,
+  )) if (!newest.has(row.user_id)) newest.set(row.user_id, row);
+  return new Set(ids.filter((id) => {
+    const round = newest.get(id);
+    // Demo-Kinder „üben“ ohne gesicherte Runde
+    if (!round) return !!options.demo;
+    const block = blockOfRound(round.source, round.state_json);
+    return block !== null && keep(block);
+  }));
+}
+
 /** Demo-Kinder, die im Demo-Modus „gerade üben“ (fortlaufend: alle 70 s eine Aufgabe weiter) bzw. eben fertig sind */
 const DEMO_LIVE: { name: string; state: "uebt" | "online"; count: number; level: Level; offset: number }[] = [
   { name: "Lina K.", state: "uebt", count: 10, level: 2, offset: 0 },
+  { name: "Nele W.", state: "uebt", count: 4, level: 1, offset: 1 },
   { name: "Emil S.", state: "uebt", count: 6, level: 1, offset: 3 },
   { name: "Mats B.", state: "online", count: 0, level: 3, offset: 0 },
 ];

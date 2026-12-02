@@ -2,11 +2,19 @@
 // Hinweiszeilen, leere Zustände, Marken (frei / HA bis … / bald fällig / vorbei) und das Aufklapp-Menü am Knopf.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, Fragment } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, ClipboardCheck, Clock, Info, LockOpen, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardCheck, Clock, Info, LockOpen, X } from "lucide-react";
 import { shortDue } from "../shared/schedule";
 import { daysUntil } from "./common";
 import { TourHelp } from "./tour/teacher/help";
 import { profil } from "../shared/profil";
+
+// ---------------------------------------------------------------------------
+// Rückweg
+
+/** Ein Rückweg-Element für alle Seiten der Lehrkraft („‹ Verteilt“, „‹ Alle Kapitel“, „‹ Fragen“): umrandeter Knopf, Ziel nach dem Ort benannt */
+export function BackLink({ href, label, className = "" }: { href: string; label: ReactNode; className?: string }) {
+  return <a className={"button secondary ls-back" + (className ? " " + className : "")} href={href}><ChevronLeft size={18} aria-hidden="true" /> {label}</a>;
+}
 
 // ---------------------------------------------------------------------------
 // Seitenkopf
@@ -163,9 +171,9 @@ export function Empty({ icon, title, text, children, drop = false }: { icon?: Re
   );
 }
 
-/** Marke „frei“ (zum Üben freigegeben) */
+/** Marke „freiwillig“ (ohne Termin angeboten) */
 export function FreeTag({ prefix }: { prefix?: string }) {
-  return <span className="tag free"><LockOpen size={12} strokeWidth={2.4} aria-hidden="true" />{prefix ? `${prefix} frei` : "frei"}</span>;
+  return <span className="tag free"><LockOpen size={12} strokeWidth={2.4} aria-hidden="true" />{prefix ? `${prefix} freiwillig` : "freiwillig"}</span>;
 }
 
 /**

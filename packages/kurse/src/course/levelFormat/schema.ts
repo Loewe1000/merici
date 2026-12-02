@@ -18,6 +18,9 @@ export const WELTEN = [
   "kodier",
   "archiv",
   "automat",
+  "haus",
+  "netz",
+  "ki",
 ] as const;
 export type Welt = (typeof WELTEN)[number];
 export const FREMDWELTEN = WELTEN.filter((welt) => welt !== "garten") as Exclude<
@@ -371,7 +374,8 @@ const gemeinsam = {
   maxBloecke: ganz("Höchstzahl der Blöcke im Programm").min(1).optional(),
   schrittgrenze: ganz("Programmschritte bis zum Abbruch (Standard 1000 im Garten, 3000 sonst)")
     .min(10)
-    .max(20000)
+    // 60000: Training des Perzeptrons im KI-Labor (mehrere Epochen über alle Datensätze)
+    .max(60000)
     .optional(),
   starter: text("Vorgegebener Anfang des Programms (in `sprache`); leer lassen für ein leeres Feld").optional(),
   solution: text("Die Musterlösung (in `sprache`); sie muss jede Runde lösen"),
@@ -410,7 +414,7 @@ export const GartenLevelSchema = z.strictObject({
 export const WeltLevelSchema = z.strictObject({
   ...gemeinsam,
   welt: z
-    .enum(["lager", "rakete", "turtle", "pixel", "musik", "kodier", "archiv", "automat"])
+    .enum(["lager", "rakete", "turtle", "pixel", "musik", "kodier", "archiv", "automat", "haus", "netz", "ki"])
     .describe("Die Welt des Levels"),
   erwartet: ZielSchema.optional().describe(
     "Zusätzliche Siegbedingung über Variablen und Ausgaben (selten; die Welt hat ihre eigenen Ziele im `setup`)",

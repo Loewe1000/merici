@@ -1,0 +1,19 @@
+/* Faktor-Falle (FaktorFalle.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
+.fkf { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.fkf-schloss { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; background: var(--accent-soft); border: 2px solid var(--accent-strong); font-size: 1.7rem; overflow-x: auto; }
+.fkf-schloss.offen { background: var(--good-soft, var(--accent-soft)); border-color: var(--good, var(--accent-strong)); }
+.fkf-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 1.4rem; }
+.fkf-gleich { white-space: nowrap; }
+.fkf-platz { position: relative; min-width: 92px; min-height: 60px; padding: 4px 12px; border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 1.4rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.fkf-platz.voll { border-style: solid; border-color: var(--accent-strong); }
+.fkf-platz:disabled { cursor: default; opacity: 1; }
+.fkf-leer { color: var(--muted); font-size: 1rem; }
+.fkf-weg { position: absolute; top: 4px; right: 4px; color: var(--muted); }
+.fkf-leiste { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line); }
+.fkf-karte { min-width: 84px; min-height: 56px; font-size: 1.3rem; justify-content: center; }
+.fkf-rechner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; }
+.fkf-rechner-titel { font-weight: 700; }
+.fkf-x { display: inline-flex; align-items: center; gap: 4px; font-size: 1.3rem; }
+.fkf-x input { width: 5em; min-height: 48px; font-size: 1.25rem; text-align: center; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.fkf-rechne { min-height: 48px; }
+.fkf-ergebnis { font-size: 1.2rem; min-height: 1.6em; }

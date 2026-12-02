@@ -1,0 +1,10 @@
+/* „davon auf leicht geschafft“: Abstufung INNERHALB von „auf dem Weg“ (kein fünfter Stand). Gleiche helle Farbe wie „auf dem Weg“,
+   dazu ein dunkles unteres Drittel (wie die unterste Stufe der Stufen-Glyphe), nie halb in der Farbe von „sicher“. */
+:root { --ls-leicht-dk: rgba(52, 36, 0, .55); }
+.ls-cov > b.has-leicht, .kcov > b.has-leicht { position: relative; overflow: hidden; }
+.ls-cov-leicht { position: absolute; left: 0; bottom: 0; height: 34%; background: var(--ls-leicht-dk); display: block; }
+.ls-icon .ls-leicht { fill: color-mix(in srgb, currentColor 55%, #2a1c00); }
+.ls-mark-leicht { font-size: .78rem; font-weight: 600; color: var(--muted); }
+.ls-key-davon { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.ls-kstand-leicht, .ls-kid-leicht { display: block; font-size: .78rem; font-weight: 600; color: var(--muted); line-height: 1.25; }
+.ls-kid-leicht { font-size: .84rem; margin-top: 2px; }

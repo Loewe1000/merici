@@ -1,0 +1,26 @@
+/* Piratenkarte (Kl. 8, Kap. 5). Farben nur aus den App-Variablen. */
+.pk-spiel, .pk { display: flex; flex-direction: column; gap: 12px; }
+.pk-karte { width: 100%; max-width: 600px; }
+.pk-svg { width: 100%; height: auto; display: block; touch-action: manipulation; cursor: crosshair; }
+.pk-feld { fill: color-mix(in srgb, var(--hint-soft) 70%, var(--surface)); stroke: var(--line-strong); stroke-width: 2; }
+.pk-gitter { stroke: var(--line); stroke-width: 1; }
+.pk-achse-linie { stroke: var(--ink); stroke-width: 2; }
+.pk-achse { font-size: 14px; fill: var(--muted); text-anchor: middle; }
+.pk-linie { fill: none; stroke-width: 4; stroke-linecap: round; }
+.pk-linie.pk-f0 { stroke: var(--accent); }
+.pk-linie.pk-f1 { stroke: var(--accent-2); }
+.pk-kreuz { stroke: var(--bad); stroke-width: 4; stroke-linecap: round; }
+.pk-schatz { color: var(--star); fill: color-mix(in srgb, var(--star) 40%, transparent); }
+.pk-hinweise { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+.pk-hinweis { border: 1.5px solid var(--line); border-left-width: 8px; border-radius: 14px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pk-hinweis.pk-f0 { border-left-color: var(--accent); }
+.pk-hinweis.pk-f1 { border-left-color: var(--accent-2); }
+.pk-text { margin: 0; line-height: 1.5; font-size: 1.1rem; }
+.pk-graben { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pk-graben > .sm-leiste { flex: 1 1 auto; justify-content: flex-end; }
+.pk-graben label { display: inline-flex; align-items: center; gap: 6px; font-size: 1.2rem; }
+.pk-graben input { width: 4.5em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.pk-linie.pk-gestrichelt { stroke-dasharray: 14 10; }
+.pk-tabelle { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.pk-tabelle label { display: inline-flex; align-items: center; gap: 6px; font-size: 1.1rem; }
+.pk-tabelle input { width: 4em; min-height: 44px; font-size: 1.2rem; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); }

@@ -1,0 +1,45 @@
+/* Gemeinsame Bausteine der Challenge-Seiten (challengeLive.tsx). Präfix cl-. */
+
+/* Zeitangabe: „Noch 3 Tage“ groß, Zeitfenster klein darunter */
+.cl-time { display: inline-flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--line); }
+.cl-time-big { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cl-time-small { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cl-time.cl-counting { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.cl-time.cl-counting .cl-time-small { color: var(--accent-strong); font-weight: 700; }
+.cl-time.cl-over { opacity: .75; }
+@media (min-width: 1400px) { .cl-time-big { font-size: 1.3rem; } .cl-time-small { font-size: 1rem; } }
+
+/* Zahl, die steigt: kurz größer und in der Akzentfarbe hinterlegt */
+.cl-num { display: inline-block; font-variant-numeric: tabular-nums; border-radius: 8px; }
+.cl-num.cl-bump { animation: cl-bump 1.2s ease; }
+@keyframes cl-bump {
+  0% { transform: scale(1); background: transparent; }
+  20% { transform: scale(1.12); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  100% { transform: scale(1); background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .cl-num.cl-bump { animation: none; } }
+
+/* „x üben gerade“: Punkt in der Akzentfarbe (Grün bleibt der Rückmeldung vorbehalten) */
+.cl-practicing { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--accent-strong, var(--accent)); font-variant-numeric: tabular-nums; }
+.cl-practicing .live-dot, .cl-practicing .live-dot.uebt::after { background: var(--accent); }
+.cl-practicing-big { font-size: 1.1rem; }
+@media (min-width: 1400px) { .cl-practicing-big { font-size: 1.3rem; } }
+
+/* Seite der Schüler:in: zählt Üben gerade? (StudentChallengeStatus) */
+.cl-kidstates { list-style: none; display: grid; gap: 8px; margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.cl-kidstate { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 32px; }
+.cl-kidstate-title { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--ink); font-weight: 700; text-decoration: none; }
+@media (hover: hover) { .cl-kidstate-title:hover { text-decoration: underline; } }
+.cl-kidstate-text { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.cl-kidstate-text.on { color: var(--accent-strong, var(--accent)); font-weight: 600; }
+.cl-kidstate-text svg { flex: none; }
+.cl-kidstate-topic { flex-basis: 100%; color: var(--muted); }
+
+/* Endspurt: ruhige Zeile in der Lagekarte, nur die Zeit in der Akzentfarbe */
+.cl-spurt { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.05rem; line-height: 1.3; color: var(--ink); }
+.cl-spurt svg { flex: none; color: var(--muted); }
+.cl-spurt-time { color: var(--accent-strong, var(--accent)); font-variant-numeric: tabular-nums; }
+
+/* Knappes Rennen: ruhige Zeile, keine Box */
+.cl-close { margin: 0 0 10px; font-size: 1.05rem; line-height: 1.3; color: var(--muted); }
+@media (min-width: 1400px) { .cl-spurt, .cl-close { font-size: 1.3rem; } }

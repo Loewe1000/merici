@@ -1,5 +1,5 @@
 // Zustand und Abläufe einer Runde des Lücken-Players: setzt die Runden-Hooks zusammen und gibt alles, was die Ansicht braucht, in einer Tasche zurück.
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { type GapInput, type Step, solutionInput } from "@app/src/content";
 import { useFloatingPad } from "../ui/FloatingPad";
 import { usePadLayout, usePadOffer } from "../ui/padPrefs";
@@ -67,6 +67,11 @@ export function useRound(props: PracticeRoundProps) {
   // Anmerkungen („Stimmt, aber …“) stehen am Feld, nicht unten in der Leiste
   const dockFeedback = feedback && !(feedback.tone === "remark" && feedback.at !== undefined && feedback.at >= 0) ? feedback : null;
   const picture = useMemo(() => hintPicture(step, gaps), [step, gaps]);
+  // Nach dem 1. Fehler zeigt der Tipp-Reiter hintRetry; das protokolliert die Lehrkraft-Ansicht.
+  useEffect(() => {
+    if (editing && run.errors === 1 && hintLevel >= 1 && step.hintRetry?.trim() && step.hintRetry.trim() !== step.hint.trim()) stepLog(stepIdx).hintRetryShown = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, run.errors, hintLevel, stepIdx, taskKey, step.hint, step.hintRetry]);
   /** Die Rückmeldung zum Fehlversuch bleibt bis zur nächsten Prüfung lesbar, auch wenn das Kind das Feld ändert */
   const cardKept = editing && !!run.failed && run.cardGap != null;
   

@@ -63,6 +63,9 @@ const WELT_BEREICH: Record<string, Bereich> = {
   lager: "vertiefen",
   archiv: "vertiefen",
   automat: "vertiefen",
+  haus: "vertiefen",
+  netz: "vertiefen",
+  ki: "vertiefen",
   kodier: "vertiefen",
   werkstatt: "vertiefen",
 };
@@ -72,6 +75,7 @@ const KAPITEL_AUSNAHMEN: Record<string, Bereich> = {
   "welt-turtle-fraktale": "vertiefen",
   "welt-rakete-funk": "vertiefen",
   "welt-rakete-krypto": "vertiefen",
+  "welt-rakete-sicher": "vertiefen",
   // Im Dunkeln: Garten-Level, in denen man nur Nutrottos Sicht sieht (gardenNutria/dunkel.ts)
   "welt-garten-dunkel": "vertiefen",
 };
@@ -122,6 +126,9 @@ export const VERTIEFEN_THEMEN = [
   { id: "lager", label: "Greifarm-Lager" },
   { id: "archiv", label: "Datenarchiv" },
   { id: "automat", label: "Automatenwerkstatt" },
+  { id: "haus", label: "Smarthaus" },
+  { id: "netz", label: "Netzwerkzentrale" },
+  { id: "ki", label: "KI-Labor" },
   { id: "kodier", label: "Codierwerkstatt" },
   { id: "fraktale", label: "Fraktale" },
   { id: "funk", label: "Funk und Geheimschrift" },
@@ -134,6 +141,7 @@ const THEMA_NACH_KAPITEL: Record<string, VertiefenThema> = {
   "welt-turtle-fraktale": "fraktale",
   "welt-rakete-funk": "funk",
   "welt-rakete-krypto": "funk",
+  "welt-rakete-sicher": "funk",
   "welt-garten-dunkel": "dunkel",
 };
 

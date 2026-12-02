@@ -1,0 +1,77 @@
+/* Erklär-Level: ruhige Lese-Seite. Textbreite höchstens 46 rem, Abbildungen höchstens etwa 22 rem hoch, alle Ziele mindestens 44 px (iPad hoch und quer). */
+.kurs-erklaer { max-width: 1100px; gap: 14px; }
+.kurs-erklaer *, .erkl-seite * { min-width: 0; }
+
+/* Navigation: Kurs zurück, Nummer, Vorschau */
+.erkl-nav { width: 100%; max-width: 46rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.erkl-chip {
+  min-height: 44px; min-width: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 22px;
+  border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: .95rem; text-decoration: none; touch-action: manipulation;
+}
+a.erkl-chip:hover { border-color: var(--accent); }
+a.erkl-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+span.erkl-chip { cursor: default; }
+.erkl-vorschau { background: var(--accent-soft); }
+
+/* Seite */
+.erkl-seite { width: 100%; max-width: 46rem; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; line-height: 1.5; font-size: 1rem; }
+.erkl-kopf { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.erkl-kopf h1 { margin: 0; font-size: 1.7rem; line-height: 1.2; overflow-wrap: anywhere; }
+.erkl-art { margin: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 650; font-size: .95rem; }
+.erkl-kopf .kurs-schon-schild { margin-left: 0; }
+
+/* Text */
+.erkl-text { display: flex; flex-direction: column; gap: 8px; }
+.erkl-text p, .erkl-text ol { margin: 0; }
+.erkl-text ol, .erkl-merke ol { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 6px; }
+
+/* Abbildung oder Widget in einer Karte */
+.erkl-bild { margin: 0; padding: 10px 14px 10px; border: 2px solid var(--line-strong); border-radius: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+.erkl-bild figcaption { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+.erkl-laedt { margin: 0; color: var(--muted); }
+.erkl-bild .sp-svg { max-width: 100%; margin-inline: auto; }
+/* Schrift in den Zeichnungen: alle 18 Einheiten. Bei 22 rem Bildbreite sind das für die schmalen Bilder (440 Einheiten) etwa 14 px, für die breiten (640 Einheiten, Röhre, Welle) etwa 10 px, dort auf dem iPad (38 rem) etwa 17 px. */
+.erkl-widget .sp-svg:not(.erkl-svg) { max-width: 30rem; }
+.erkl-widget .sp-svg:not(.erkl-svg) text { font-size: 18px; }
+/* Bild oben in voller Breite (Typst-Abbildungen brauchen die Breite für lesbare Schrift), Regler und Status darunter */
+.erkl-bedienung { display: flex; flex-direction: column; gap: 8px; }
+.erkl-widget { display: flex; flex-direction: column; gap: 8px; }
+.erkl-widget .sim-lupe { max-width: 100%; }
+.erkl-widget .sim-lupe svg { max-height: 14rem; }
+.erkl-zeile { margin: 0; line-height: 1.5; }
+.erkl-knoepfe { margin: 0; }
+.erkl-regler { display: flex; flex-direction: column; gap: 2px; }
+.erkl-regler-label { font-weight: 600; line-height: 1.35; }
+.erkl-regler-wert { font-variant-numeric: tabular-nums; }
+.erkl-rechnung { font-size: .92em; display: flex; flex-direction: column; gap: 0; padding: 4px 12px; border-radius: 10px; background: var(--surface-2); overflow-x: auto; }
+.erkl-werte { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.erkl-werte .sp-bez { display: block; color: var(--muted); font-size: .9rem; margin-bottom: 2px; }
+.erkl-status { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); line-height: 1.45; font-weight: 600; }
+.erkl-status.ja { background: var(--good-soft); color: var(--good-strong); }
+.erkl-status p { margin: 0; }
+/* feste Mindesthöhe (vier Zeilen), damit die Seite beim Ziehen am Regler nicht springt */
+.erkl-status-fest { min-height: calc(4 * 1.45em + 16px); }
+.erkl-status-nonius { min-height: calc(3 * 1.45em + 16px); display: flex; flex-direction: column; gap: 2px; }
+
+/* Formel */
+.erkl-formel { display: flex; flex-direction: column; gap: 2px; padding: 6px 14px 8px; border-left: 4px solid var(--accent-2); border-radius: 4px 12px 12px 4px; background: var(--accent-2-soft); }
+.erkl-formel-tex { overflow-x: auto; font-size: 1.1em; padding: 0; }
+.erkl-formel p { margin: 0; font-size: .96rem; line-height: 1.45; }
+
+/* Merkkasten */
+.erkl-merke { padding: 10px 16px 12px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); display: flex; flex-direction: column; gap: 6px; }
+.erkl-merke p { margin: 0; }
+.erkl-merke-kopf { font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: .85rem; color: var(--accent-strong); }
+
+/* Abschlussfrage */
+.erkl-pruefen { margin-top: 4px; padding-top: 14px; border-top: 2px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.erkl-pruefen h2 { margin: 0; font-size: 1.25rem; }
+.erkl-frage { display: flex; flex-direction: column; gap: 8px; }
+.erkl-erklaerung { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: .96rem; line-height: 1.5; }
+.erkl-pruefen .kurs-rueck:empty { display: none; }
+.erkl-weiter { scroll-margin-top: 8px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--good); background: var(--good-soft); }
+
+@media (max-width: 600px) {
+  .erkl-seite { font-size: 1rem; gap: 14px; }
+  .erkl-kopf h1 { font-size: 1.45rem; }
+}

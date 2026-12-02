@@ -72,7 +72,10 @@ export function useHardwareKeys(s: ReturnType<typeof useRoundState> & ReturnType
       if (word.buffer.length) { event.preventDefault(); return; }
     }
     if (activeChain && chainInput) {
-      const termKey = termKeyFromKeyboard(key, chainLetters(activeChain), true, chainInput.field === "line" && !chainIsEval(activeChain), chainIsEval(activeChain) ? chainKeys(activeChain).powers : false);
+      const chainKeySet = chainIsEval(activeChain) ? chainKeys(activeChain) : null;
+      const rawKey = termKeyFromKeyboard(key, chainLetters(activeChain), chainKeySet ? chainKeySet.fraction : true, chainInput.field === "line" && !chainIsEval(activeChain), chainKeySet ? chainKeySet.powers : false);
+      // Ketten ohne Bruch und Quadrat (nur natürliche Zahlen): „²“ und „^“ gibt es dort nicht
+      const termKey = chainKeySet && !chainKeySet.square && (rawKey === "²" || rawKey === "^") && !chainKeySet.powers ? null : rawKey;
       if (termKey !== null) { event.preventDefault(); pressTermKey(termKey); return; }
     }
     if (activeWork) {
@@ -140,12 +143,12 @@ export function useHardwareKeys(s: ReturnType<typeof useRoundState> & ReturnType
       document.removeEventListener("pointercancel", onCancel, true);
     };
   }, []);
-  // Strg/Cmd+V (Hardware-Tastatur): nur, wenn der Schritt Einfügen erlaubt
+  // Strg/Cmd+V (Hardware-Tastatur): nur, wenn der Schritt Einfügen erlaubt (eigene Felder wie das Größenfeld fügen selbst ein)
   useEffect(() => {
     const listener = (event: ClipboardEvent) => {
       const text = event.clipboardData?.getData("text/plain");
       if (!text || !pasteRef.current || !pasteEnabledRef.current) return;
-      if ((event.target as HTMLElement | null)?.closest?.("input, textarea, [contenteditable=true]")) return;
+      if ((event.target as HTMLElement | null)?.closest?.("input, textarea, math-field, [contenteditable=true]")) return;
       event.preventDefault();
       pasteRef.current(text);
     };

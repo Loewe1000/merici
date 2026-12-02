@@ -1,0 +1,118 @@
+/* Stromkreis im Elektronenmodell (elektronenkreis.tsx): Batterie, Schalter, Lampe, Elektronen als Punkte, Energiepakete, Richtungspfeile.
+   Elektronen blau, Energie golden, technische Stromrichtung rot, Leitungen und Schrift folgen dem Farbschema. Ziele mindestens 44 px, iPad hoch und quer. */
+
+.ct-elektronenkreis {
+  --ek-e: #2a62b8; --ek-e-rand: #174a96; --ek-energie: #e0a21a; --ek-energie-rand: #9a6a00; --ek-tech: #bf3a30; --ek-gluh: #ffd84d;
+  --en-bewegung: #267894; --en-strahlung: #ad7020; --en-thermisch: #b24e42;
+  margin: 8px 0; display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ct-elektronenkreis { --ek-e: #6ea2ee; --ek-e-rand: #a9c8f5; --ek-tech: #ff8a7d; --en-bewegung: #5cb8d6; --en-strahlung: #e8a95a; --en-thermisch: #f08f80; }
+}
+:root[data-theme="dark"] .ct-elektronenkreis { --ek-e: #6ea2ee; --ek-e-rand: #a9c8f5; --ek-tech: #ff8a7d; --en-bewegung: #5cb8d6; --en-strahlung: #e8a95a; --en-thermisch: #f08f80; }
+.ct-elektronenkreis .gap-flag.corner { position: static; flex: none; }
+
+.ek-szene { width: 100%; max-width: 640px; height: auto; border-radius: 12px; background: color-mix(in srgb, var(--accent-2) 6%, var(--surface)); border: 1px solid var(--line); box-sizing: border-box; }
+.ct-elektronenkreis.is-ok .ek-szene { box-shadow: 0 0 0 3px var(--good); }
+.ct-elektronenkreis.is-error .ek-szene { box-shadow: 0 0 0 3px var(--bad); }
+
+/* Leitungen und Bauteile */
+/* Deckkraft an der Gruppe, nicht an jedem Stück: sonst werden überlappende runde Enden als dunkle Punkte sichtbar */
+.ek-draht { opacity: .78; }
+.ek-draht path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ek-knoten { fill: var(--ink); }
+.ek-gehaeuse { fill: var(--surface); stroke: var(--ink); stroke-width: 3.5; }
+.ek-gehaeuse.lampe-an { fill: var(--ek-gluh); }
+.ek-gehaeuse.led-an { fill: #ff7a5c; }
+.ek-glut { fill: var(--ek-gluh); opacity: .35; }
+.ek-glut.led { fill: #ff7a5c; }
+.ek-faden { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.ek-strahl { stroke: var(--ek-gluh); stroke-width: 4; stroke-linecap: round; }
+.ek-lichtpfeil { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ek-diode { fill: var(--ink); } .ek-diode-balken { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.ct-svg .ek-m { fill: var(--ink); font-size: 24px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+.ct-svg .ek-a { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.ek-rotor line { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.ek-dreh { fill: none; stroke: var(--en-bewegung); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ct-svg .ek-text { fill: var(--ink); font-size: 17px; font-weight: 600; text-anchor: middle; }
+.ct-svg .ek-text.anfang { text-anchor: start; }
+
+/* Batterie */
+.ek-batt { fill: #3b4252; stroke: var(--ink); stroke-width: 2.5; }
+.ek-batt-plus { fill: #c43a30; } .ek-batt-minus { fill: #2a62b8; }
+.ct-svg .ek-pol { fill: #fff; font-size: 30px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+
+/* Schalter */
+.ek-kontakt { fill: var(--ink); }
+.ek-hebel { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; transition: none; }
+.ek-sch-treffer { fill: transparent; }
+.ek-schalter.frei { cursor: pointer; outline: none; }
+.ek-schalter.frei .ek-hebel { stroke: var(--accent); }
+.ek-schalter.frei .ek-kontakt { fill: var(--accent); }
+.ek-schalter.frei:focus-visible .ek-sch-treffer { stroke: var(--focus); stroke-width: 3; }
+
+/* Elektronen und Energiepakete */
+.ek-e { fill: var(--ek-e); stroke: var(--ek-e-rand); stroke-width: 1.5; }
+.ek-e-minus { fill: #fff; }
+.ek-paket { fill: var(--ek-energie); stroke: var(--ek-energie-rand); stroke-width: 1.8; }
+.ek-bahn { fill: none; stroke: var(--ek-energie); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; opacity: .55; }
+.ek-abgabe line { stroke: var(--en-color); stroke-width: 6; stroke-linecap: round; }
+.ek-abgabe polygon { fill: var(--en-color); }
+.ek-abgabe.en-strahlung { --en-color: var(--en-strahlung); } .ek-abgabe.en-thermisch { --en-color: var(--en-thermisch); } .ek-abgabe.en-bewegung { --en-color: var(--en-bewegung); }
+
+/* Pfeile an den Leitungen */
+.ek-pfeil-hinter { stroke: var(--surface); stroke-width: 9; stroke-linecap: round; }
+.ek-pfeil-hinter-k { fill: var(--surface); stroke: var(--surface); stroke-width: 5; stroke-linejoin: round; }
+.ek-pfeil-linie { stroke: var(--ek-c); stroke-width: 5; stroke-linecap: round; }
+.ek-pfeil-kopf { fill: var(--ek-c); }
+.ek-pfeil.elektronen { --ek-c: var(--ek-e); } .ek-pfeil.technisch { --ek-c: var(--ek-tech); } .ek-pfeil.energie { --ek-c: var(--ek-energie-rand); }
+
+/* markierte Stellen */
+.ek-stelle { cursor: pointer; outline: none; }
+.ek-stelle-treffer { fill: transparent; }
+.ek-ring { fill: var(--surface); fill-opacity: .9; stroke: var(--accent); stroke-width: 2.5; stroke-opacity: .75; pointer-events: none; }
+.ek-ring.leer { fill-opacity: 0; }
+.ek-ring.is-error { stroke: var(--bad); stroke-opacity: .9; stroke-width: 3; }
+.ek-ring.ok { stroke: var(--good); stroke-opacity: .9; }
+.ek-stelle:hover .ek-stelle-treffer { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ek-stelle:focus-visible .ek-stelle-treffer { stroke: var(--focus); stroke-width: 3; }
+.ek-stelle .ek-pfeil-hinter, .ek-stelle .ek-pfeil-hinter-k { stroke: none; display: none; }
+
+/* Bedienung */
+.ek-bedienung { display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; width: 100%; max-width: 640px; } /* Knopf mittig, Tempo-Regler darunter (Platz reserviert) */
+.ek-knopf {
+  box-sizing: border-box; min-height: 48px; padding: 8px 16px; font: inherit; font-weight: 600; color: var(--ink); background: var(--surface);
+  border: 2px solid var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation;
+}
+.ek-knopf.haupt { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+.ek-knopf.gewaehlt { border-color: var(--accent); background: var(--accent-soft); font-weight: 800; color: var(--ink); }
+.ek-knopf:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ek-wahl { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; justify-content: center; }
+.ek-tempo { display: inline-flex; align-items: center; gap: 10px; font-size: .95rem; color: var(--muted); }
+.ek-tempo input { width: 150px; min-height: 44px; accent-color: var(--accent); touch-action: manipulation; }
+.ek-legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; font-size: .95rem; }
+.ek-legende li { display: inline-flex; align-items: center; gap: 6px; }
+.ek-legende svg .ek-e { fill: var(--ek-e); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ek-hebel { transition: none; }
+}
+
+/* Bildkarten (still): Leitung und Elektronen kräftiger, weil die Karte nur halb so breit gezeichnet wird */
+.ek-szene.still .ek-draht path { stroke-width: 7; }
+.ek-szene.still .ek-gehaeuse { stroke-width: 5; }
+.ek-szene.still .ek-hebel { stroke-width: 6; }
+.ek-szene.still .ek-e { stroke-width: 2; }
+
+/* Regler, der erst nach dem Schließen des Schalters etwas tut: Platz bleibt reserviert, damit nichts springt */
+.ct-elektronenkreis .verborgen { visibility: hidden; }
+.ek-knopf svg { flex: none; vertical-align: -2px; margin-right: 6px; }
+.ek-knopf svg .ek-e { fill: var(--ek-e); stroke: var(--ek-e-rand); stroke-width: 1.5; }
+.ek-knopf { display: inline-flex; align-items: center; }
+.ct-elektronenkreis .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* breit: Tempo-Regler rechts neben dem mittigen Schalter-Knopf statt in einer reservierten Zeile darunter (spart eine Leerzeile) */
+@media (min-width: 700px) {
+  .ek-bedienung:has(> .ek-tempo) { position: relative; flex-direction: row; min-height: 52px; }
+  .ek-bedienung > .ek-tempo { position: absolute; left: calc(50% + 105px); top: 50%; transform: translateY(-50%); }
+}

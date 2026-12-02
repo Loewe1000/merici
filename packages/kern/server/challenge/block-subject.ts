@@ -1,5 +1,5 @@
-// Challenges und Klasse gegen Klasse: Bausteine für Fächer, deren Übungen aus Blöcken bestehen (Merici, Angelektron,
-// Nutrotto-Codierwerkstatt). Punktequelle: Runden aus `results`; Thema: Kapitel oder Abschnitt eines Buchs, Stand: „sicher“ des Lernstands.
+// Challenges und Klasse gegen Klasse: Bausteine für Fächer, deren Übungen aus Blöcken bestehen (Merici Mathe, Merici Physik,
+// Merici Informatik: Codierwerkstatt). Punktequelle: Runden aus `results`; Thema: Kapitel oder Abschnitt eines Buchs, Stand: „sicher“ des Lernstands.
 import { unpackLog } from "@schule/luecken/server/log-pack.ts";
 import type { Db } from "@app/server/db.ts";
 import type { BlockCatalog, CatalogBlock } from "@app/server/blocks.ts";
@@ -10,7 +10,7 @@ import { HttpError } from "../errors.ts";
 import type { MasterySubject, PointRound, PointSource, PointUnit } from "./subject.ts";
 
 interface ResultRow { user_id: string; block_id: string | null; level: number; created_at: string; items_json: string | null; log_json: string | null }
-interface StoredItem { level?: unknown; outcome?: unknown; blockId?: unknown; twin?: unknown }
+interface StoredItem { level?: unknown; outcome?: unknown; blockId?: unknown; twin?: unknown; steps?: unknown }
 
 /** Mindestzeit je Aufgabe (Sekunden), gemessen an den Zeitstempeln der Prüfungen im Protokoll */
 export const MIN_TASK_SECONDS = 3;
@@ -49,9 +49,25 @@ export function plausibleTasks(logJson: string | null, taskCount: number, create
 }
 
 /**
+ * Schrittzahl je Aufgabe aus dem Lösungsprotokoll (task.steps der Aufgabe); nur für Runden, deren Aufgaben `steps` nicht mitbringen
+ * (alte Geräte). null = kein brauchbares Protokoll (dann 1 Schritt).
+ */
+function logStepCounts(logJson: string | null, taskCount: number): (number | null)[] | null {
+  if (!logJson) return null;
+  let log: unknown;
+  try { log = JSON.parse(logJson); } catch { return null; }
+  if (!Array.isArray(log) || log.length !== taskCount) return null;
+  return log.map((task: { task?: { steps?: unknown } } | null) => (Array.isArray(task?.task?.steps) ? task!.task!.steps.length : null));
+}
+
+/** Schrittzahl einer Aufgabe, nur wenn mehr als einer (1 und Unsinn bleiben weg); höchstens 10 */
+const stepsField = (n: unknown): { steps?: number } => (typeof n === "number" && Number.isInteger(n) && n >= 2 ? { steps: Math.min(n, 10) } : {});
+
+/**
  * Punkte je Runde nach packages/kern/docs/CHALLENGES.md: Aufgaben mit Ergebnis first (voll) oder second (halb), keine
  * Zwillingsaufgaben; Wert = Stufe (1 bis 3) bzw. 1 Aufgabe. Übung = block_id der Runde bzw. blockId der Aufgabe (Übungsblätter).
- * Unplausible Aufgaben und Runden (siehe `plausibleTasks`) zählen nicht.
+ * Unplausible Aufgaben und Runden (siehe `plausibleTasks`) zählen nicht. Die Schrittzahl der Aufgabe (`steps` im gespeicherten Ergebnis,
+ * sonst aus dem Protokoll, sonst 1) steht in der Einheit; ob sie zählt, entscheidet die Zählregel (weightSteps).
  */
 export const resultsSource: PointSource = {
   id: "results",
@@ -71,11 +87,14 @@ export const resultsSource: PointSource = {
       const plausible = plausibleTasks(unpackLog(row.log_json), items.length, row.created_at);
       if (!plausible) continue;
       const units: PointUnit[] = [];
+      // Protokoll nur lesen, wenn eine zählende Aufgabe die Schrittzahl nicht mitbringt (Runden alter Geräte)
+      const needLog = items.some((item) => item && item.twin !== true && (item.outcome === "first" || item.outcome === "second") && item.steps === undefined);
+      const logSteps = needLog ? logStepCounts(unpackLog(row.log_json), items.length) : null;
       items.forEach((item, index) => {
         if (!item || item.twin === true || (item.outcome !== "first" && item.outcome !== "second") || !plausible[index]) return;
         const key = (typeof item.blockId === "string" ? item.blockId : null) ?? row.block_id ?? "";
         const level = item.level === 1 || item.level === 2 || item.level === 3 ? item.level : row.level;
-        units.push({ key, points: level, ...(item.outcome === "second" ? { half: true } : {}) });
+        units.push({ key, points: level, ...stepsField(item.steps ?? logSteps?.[index]), ...(item.outcome === "second" ? { half: true } : {}) });
       });
       if (units.length) out.push({ userId: row.user_id, at: row.created_at, units });
     }

@@ -3,14 +3,16 @@
 // die Wahl liegt je Admin auf dem Server und gilt damit auch am Beamer-Laptop. Rechenwege: server/admin-school.ts.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ArrowUp, ClipboardList, EyeOff, SlidersHorizontal, User } from "lucide-react";
-import { SCHOOL_SECTIONS, SCHOOL_SECTION_LABEL, type SchoolOverview, type SchoolSection, type SchoolWeekBar } from "../shared/admin-school";
+import { SCHOOL_SECTIONS, SCHOOL_SECTION_LABEL, type SchoolDayBar, type SchoolHourBar, type SchoolLive, type SchoolOverview, type SchoolSection, type SchoolWeekBar } from "../shared/admin-school";
 import { dayLabel } from "@app/src/shared/lernstand";
 import { api, errorMessage } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { Empty, Meter, Pop } from "@schule/kern/src/ui/layout";
 import { Panel } from "@schule/kern/src/ui/DashboardPanels";
-import { InfoTip } from "@app/src/ui/lernstand/LernstandTab";
+import { InfoTip } from "./lernstand/LernstandTab";
 import "@schule/kern/src/ui/adminschool.css";
+import { Segment, Toggle } from "./controls";
+import { LiveCount, useLivePoll } from "./live";
 import { profil } from "@schule/kern/src/shared/profil";
 
 const num = (n: number) => n.toLocaleString("de-DE");
@@ -50,6 +52,8 @@ export function AdminSchool() {
     void api.saveSchoolView(next).catch((err) => { setHidden(before); setSaveError(errorMessage(err)); });
   };
   const isHidden = (id: SchoolSection) => hidden.includes(id);
+  // „Letzte Aktivität“ und die Spalte „Jetzt“ der Klassentabelle teilen sich einen Abruf, im selben Takt wie die Startseite (live.tsx)
+  const live = useLivePoll(api.schoolLive, "schule", !isHidden("jetzt") || !isHidden("klassen"));
   const toggle = (id: SchoolSection) => change(isHidden(id) ? hidden.filter((h) => h !== id) : SCHOOL_SECTIONS.filter((s) => s === id || hidden.includes(s)));
 
   if (!data) return error ? <ErrorBox message={error} onRetry={() => void load()} /> : <Loading />;
@@ -58,16 +62,13 @@ export function AdminSchool() {
   return (
     <div className="sch">
       <div className="sch-toolbar">
-        <p className="muted small-print">Zahlen der ganzen Schule, ohne Namen von Kindern.</p>
+        <p className="muted small-print">Zahlen der ganzen Schule, ohne Namen von Schüler:innen.</p>
         <Pop label="Ansicht anpassen" className="sch-view" button={<><SlidersHorizontal size={16} aria-hidden="true" /> Ansicht anpassen …</>}>
           {() => (
             <div className="sch-view-menu">
               <strong>Das soll zu sehen sein</strong>
               {SCHOOL_SECTIONS.map((id) => (
-                <label key={id} className="sch-check">
-                  <input type="checkbox" checked={!isHidden(id)} onChange={() => toggle(id)} />
-                  <span>{SCHOOL_SECTION_LABEL[id]}</span>
-                </label>
+                <Toggle key={id} className="sch-check" checked={!isHidden(id)} onChange={() => toggle(id)} label={SCHOOL_SECTION_LABEL[id]} />
               ))}
               <button type="button" className="button ghost small" disabled={!hidden.length} onClick={() => change([])}>Alles zeigen</button>
             </div>
@@ -76,9 +77,9 @@ export function AdminSchool() {
       </div>
       {saveError && <ErrorBox message={saveError} />}
       {shown.length === 0 && <Empty icon={<EyeOff size={28} />} title="Alle Abschnitte sind ausgeblendet" text="Mit „Ansicht anpassen …“ holst du sie zurück."><button type="button" className="button" onClick={() => change([])}>Alles zeigen</button></Empty>}
+      {!isHidden("jetzt") && <Activity data={data} live={live} hide={hide("jetzt")} />}
       {!isHidden("zahlen") && <Numbers data={data} hide={hide("zahlen")} />}
-      {!isHidden("verlauf") && <Course data={data} hide={hide("verlauf")} />}
-      {!isHidden("klassen") && <Classes data={data} hide={hide("klassen")} />}
+      {!isHidden("klassen") && <Classes data={data} live={live} hide={hide("klassen")} />}
       {!isHidden("inhalte") && <Content data={data} hide={hide("inhalte")} />}
       {!isHidden("rekorde") && <Records data={data} hide={hide("rekorde")} />}
     </div>
@@ -90,13 +91,53 @@ function HideButton({ onClick }: { onClick: () => void }) {
 }
 
 /** Abschnitt mit stabiler Kennung (id/data-section), Erklärung und „ausblenden“ */
-function Section({ id, title, info, hide, className = "", children }: { id: SchoolSection; title: string; info: string[]; hide: ReactNode; className?: string; children: ReactNode }) {
+function Section({ id, title, info, hide, extra, className = "", children }: { id: SchoolSection; title: string; info: string[]; hide: ReactNode; /** rechts in der Kopfzeile vor dem Info-Knopf (Letzte Aktivität: „3 üben gerade“) */ extra?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <div id={`schule-${id}`} data-section={id} className="sch-section">
-      <Panel title={title} className={"sch-panel " + className} aside={<span className="sch-aside"><InfoTip title={title} text={info} />{hide}</span>}>
+      <Panel title={title} className={"sch-panel " + className} aside={<span className="sch-aside">{extra}<InfoTip title={title} text={info} />{hide}</span>}>
         {children}
       </Panel>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 0. Aktivität: EINE Karte zum Umschalten (letzte 24 Stunden, Tage der letzten Wochen, Wochen des Schuljahrs); Kopfzeile rechts
+// „● 3 üben gerade“ in allen drei Ansichten. Die Wahl merkt sich das Gerät (nur eine Bequemlichkeit: ohne Speicher „24 Stunden“).
+
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+
+type ActivityView = "stunden" | "tage" | "wochen";
+const ACTIVITY_VIEWS: readonly { value: ActivityView; label: string }[] = [
+  { value: "stunden", label: "24 Stunden" },
+  { value: "tage", label: "5 Wochen" },
+  { value: "wochen", label: "Schuljahr" },
+];
+const VIEW_KEY = `${profil.storage.dot}.schule.aktivitaet`;
+function readView(): ActivityView {
+  try { const v = localStorage.getItem(VIEW_KEY); return v === "tage" || v === "wochen" ? v : "stunden"; } catch { return "stunden"; }
+}
+
+function Activity({ data, live, hide }: { data: SchoolOverview; live: SchoolLive | null; hide: ReactNode }) {
+  const [view, setView] = useState<ActivityView>(readView);
+  const pick = (next: ActivityView) => { setView(next); try { localStorage.setItem(VIEW_KEY, next); } catch { /* nur für jetzt */ } };
+  const extra = live && (
+    <span className="sch-now-live" title={`${num(live.online)} eben fertig · von ${num(data.zahlen.kidsTotal)} angemeldeten Schüler:innen · Stand ${clock(live.at)} Uhr`}>
+      <span className={"live-dot " + (live.practicing ? "uebt" : "online")} aria-hidden="true" />
+      <strong>{num(live.practicing)}</strong> {live.practicing === 1 ? "übt" : "üben"} gerade
+      {live.online > 0 && <span className="muted"> · {num(live.online)} eben fertig</span>}
+    </span>
+  );
+  return (
+    <Section id="jetzt" title={SCHOOL_SECTION_LABEL.jetzt} hide={hide} extra={extra} info={[
+      live ? `Üben gerade: eine Runde läuft und wurde in den letzten ${live.minutes} Minuten gesichert. Eben fertig: Runde in dieser Zeit abgeschlossen.` : "Üben gerade: eine Runde läuft und wurde in den letzten Minuten gesichert.",
+      "24 Stunden: je volle Stunde in Ortszeit, lädt sich alle 45 Sekunden neu. 5 Wochen: je Tag, Wochenenden und Ferien schraffiert. Schuljahr: je Woche (Montag bis Sonntag).",
+    ]}>
+      <Segment<ActivityView> size="sm" className="sch-switch" aria-label="Zeitraum der Säulen" value={view} options={ACTIVITY_VIEWS} onChange={pick} />
+      {view === "stunden" && (!live ? <Loading /> : <HourChart hours={live.hours} today={live.today} kidsTotal={data.zahlen.kidsTotal} />)}
+      {view === "tage" && <DayChart days={data.verlauf.days} live={live} kidsTotal={data.zahlen.kidsTotal} />}
+      {view === "wochen" && <><WeekChart weeks={data.verlauf.weeks} kidsTotal={data.zahlen.kidsTotal} /><TimeSplit times={data.verlauf.times} /></>}
+    </Section>
   );
 }
 
@@ -121,18 +162,14 @@ function Numbers({ data, hide }: { data: SchoolOverview; hide: ReactNode }) {
   const z = data.zahlen;
   return (
     <Section id="zahlen" title="Diese Woche" hide={hide} info={[
-      `Montag ${dm(data.weekFrom)} bis heute. Darunter steht die ganze Vorwoche (Montag bis Sonntag) zum Vergleich; der Pfeil erscheint, sobald diese Woche schon höher liegt.`,
-      `Aufgaben und Runden: alles, was Kinder ${profil.gerechnet} haben.`,
-      ...(z.levels ? ["Level in Kursen: gelöste Programmier-Level der Kurse (nicht Übungsaufgaben)."] : []),
-      "Aktive Kinder: mindestens eine Runde, gemessen an den Kindern, die sich schon angemeldet haben.",
-      "Aktive Lehrkräfte: haben Hausaufgaben gestellt, Lob geschickt oder sich angemeldet (bei der Vorwoche zählt nur die letzte Anmeldung).",
-      "Neu sicher: Übungen, die ein Kind in dieser Woche nach der Lernstand-Regel sicher geschafft hat, über alle Kinder summiert.",
+      `Montag ${dm(data.weekFrom)} bis heute, darunter die Vorwoche zum Vergleich.`,
+      "Aktiv: mindestens eine Runde. Neu sicher: je Schüler:in und Übung einmal gezählt.",
     ]}>
       <div className="sch-tiles">
         <Tile label={`Aufgaben ${profil.gerechnet}`} now={z.tasks.now} before={z.tasks.before} />
         {z.levels && <Tile label="Level in Kursen gelöst" now={z.levels.now} before={z.levels.before} />}
         <Tile label="Runden" now={z.rounds.now} before={z.rounds.before} />
-        <Tile label="Aktive Kinder" now={z.activeKids.now} before={z.activeKids.before} of={`von ${num(z.kidsTotal)} angemeldeten`} />
+        <Tile label="Aktive Schüler:innen" now={z.activeKids.now} before={z.activeKids.before} of={`von ${num(z.kidsTotal)} angemeldeten`} />
         <Tile label="Aktive Lehrkräfte" now={z.activeTeachers.now} before={z.activeTeachers.before} of={`von ${num(z.teachersTotal)}`} />
         <Tile label="Übungen neu sicher" now={z.newSure.now} before={z.newSure.before} />
       </div>
@@ -145,42 +182,135 @@ function Numbers({ data, hide }: { data: SchoolOverview; hide: ReactNode }) {
 
 const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 
-/** Säulen je Woche (HTML statt SVG: wächst mit der Breite, Beschriftung bleibt gleich groß) */
-function WeekChart({ weeks }: { weeks: SchoolWeekBar[] }) {
-  // gewählte Woche (Antippen/Tastatur) für die Zeile unter dem Diagramm. Darüberfahren zeigt nur das Schild über der
+/** Eine Säule des Diagramms (Woche oder Stunde) */
+interface Col {
+  key: string;
+  tasks: number;
+  kids: number;
+  levels?: number;
+  /** schraffiert (Ferien) */
+  free?: boolean;
+  /** läuft noch */
+  current?: boolean;
+  /** Beschriftung unter der Säule */
+  axis?: string;
+  /** ganzer Satz für die Zeile unter dem Diagramm und den Vorleser */
+  caption: string;
+  /** Zusatz im Schild über der Säule */
+  note?: string;
+  /** erste Säule einer Woche (Tagesansicht: etwas Abstand davor) */
+  weekStart?: boolean;
+  /** Name der Ferien oben in der schraffierten Fläche (nur an der ersten Säule einer Folge), `span` = Säulen der Folge */
+  holiday?: { name: string; span: number };
+}
+
+const kidsText = (n: number) => `${num(n)} ${n === 1 ? "Schüler:in" : "Schüler:innen"}`;
+/** „18 von 240 Schüler:innen“: nur im Satz unter dem Diagramm, nicht im Schild über der Säule */
+const kidsOf = (n: number, total: number) => `${num(n)} von ${num(total)} ${total === 1 ? "Schüler:in" : "Schüler:innen"}`;
+const addDays = (iso: string, n: number) => new Date(Date.parse(iso + "T12:00:00Z") + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Säulen (HTML statt SVG: wächst mit der Breite, Beschriftung bleibt gleich groß); Wochen und Stunden teilen sich Form und Stil */
+function Columns({ cols, label, legend }: { cols: Col[]; label: string; legend: ReactNode }) {
+  // gewählte Säule (Antippen/Tastatur) für die Zeile unter dem Diagramm. Darüberfahren zeigt nur das Schild über der
   // Säule – reines CSS (:hover), ohne React-Zustand: in Safari löste jede Änderung am Seitenbaum ein spürbares Neuberechnen
   // der Stilregeln aus (viele :has()-Regeln), das Diagramm wirkte träge
   const [picked, setPicked] = useState<string | null>(null);
-  const max = Math.max(1, ...weeks.map((w) => w.tasks));
-  const sel = weeks.find((w) => w.from === picked) ?? weeks[weeks.length - 1];
-  const caption = (w: SchoolWeekBar) => `Woche ab ${dayLabel(w.from)}${w.current ? " (läuft)" : ""}: ${w.ferien ? "Ferien: " : ""}${num(w.tasks)} Aufgaben · ${num(w.kids)} ${w.kids === 1 ? "Kind" : "Kinder"}${w.levels ? ` · ${num(w.levels)} Level` : ""}`;
+  const max = Math.max(1, ...cols.map((w) => w.tasks));
+  const sel = cols.find((w) => w.key === picked) ?? cols[cols.length - 1];
   return (
     <div className="sch-chart">
-      <div className="sch-cols" role="group" aria-label="Aufgaben pro Woche seit Schuljahresbeginn">
-        {weeks.map((w, i) => {
-          const month = Number(w.from.slice(5, 7));
-          const newMonth = i === 0 || Number(weeks[i - 1].from.slice(5, 7)) !== month;
-          return (
-            <button key={w.from} type="button" className={"sch-col" + (w.ferien ? " free" : "") + (w.current ? " current" : "") + (w.from === sel.from ? " picked" : "")}
-              onClick={() => setPicked(w.from)} onFocus={() => setPicked(w.from)} aria-label={caption(w)}>
-              {w.tasks > 0 && (
-                <span className="sch-col-nums" aria-hidden="true">
-                  <span><ClipboardList size={12} />{num(w.tasks)}</span>
-                  <span><User size={12} />{num(w.kids)}</span>
-                </span>
-              )}
-              <span className="sch-col-bar" style={{ height: w.tasks ? `max(2px, calc((100% - var(--sch-nums)) * ${(w.tasks / max).toFixed(4)}))` : 0 }} />
-              <span className={"sch-col-tip" + (i < 2 ? " start" : i > weeks.length - 3 ? " end" : "")} aria-hidden="true">
-                <b>{num(w.tasks)}</b> Aufgaben · {num(w.kids)} {w.kids === 1 ? "Kind" : "Kinder"}{w.levels ? ` · ${num(w.levels)} Level` : ""}{w.ferien ? " · Ferien" : ""}
+      <div className="sch-cols" role="group" aria-label={label}>
+        {cols.map((w, i) => (
+          <button key={w.key} type="button" className={"sch-col" + (w.free ? " free" : "") + (w.current ? " current" : "") + (w.weekStart && i > 0 ? " week-start" : "") + (w.key === sel.key ? " picked" : "")}
+            onClick={() => setPicked(w.key)} onFocus={() => setPicked(w.key)} aria-label={w.caption}>
+            {w.tasks > 0 && (
+              <span className="sch-col-nums" aria-hidden="true">
+                <span><ClipboardList size={12} />{num(w.tasks)}</span>
+                <span><User size={12} />{num(w.kids)}</span>
               </span>
-              {newMonth && <span className="sch-col-month" aria-hidden="true">{MONTHS[month - 1]}</span>}
-            </button>
-          );
-        })}
+            )}
+            <span className="sch-col-bar" style={{ height: w.tasks ? `max(2px, calc((100% - var(--sch-nums)) * ${(w.tasks / max).toFixed(4)}))` : 0 }} />
+            <span className={"sch-col-tip" + (i < 2 ? " start" : i > cols.length - 3 ? " end" : "")} aria-hidden="true">
+              <b>{num(w.tasks)}</b> Aufgaben · {kidsText(w.kids)}{w.levels ? ` · ${num(w.levels)} Level` : ""}{w.note ? ` · ${w.note}` : ""}
+            </span>
+            {w.holiday && <span className="sch-col-holiday" aria-hidden="true" style={{ width: `calc(${w.holiday.span} * 100% + ${(w.holiday.span - 1) * 2}px)` }}>{w.holiday.name}</span>}
+            {w.axis && <span className={"sch-col-month" + (w.current ? " now" : i > cols.length - 7 ? " near-end" : "") + (i < 2 ? " start" : i > cols.length - 3 ? " end" : "")} aria-hidden="true">{w.axis.startsWith("Mo ") ? <><span className="sch-wd">Mo </span>{w.axis.slice(3)}</> : w.axis}</span>}
+          </button>
+        ))}
       </div>
-      <p className="sch-caption" aria-live="polite">{caption(sel)}</p>
-      <p className="sch-legend"><ClipboardList size={14} aria-hidden="true" /> Aufgaben <User size={14} aria-hidden="true" /> Kinder, die geübt haben <span className="sch-swatch bar" /> Aufgaben pro Woche <span className="sch-swatch ferien" /> Ferien (ganze Schulwoche frei)</p>
+      <p className="sch-caption" aria-live="polite">{sel.caption}</p>
+      <p className="sch-legend">{legend}</p>
     </div>
+  );
+}
+
+function WeekChart({ weeks, kidsTotal }: { weeks: SchoolWeekBar[]; kidsTotal: number }) {
+  const cols: Col[] = weeks.map((w, i) => {
+    const month = Number(w.from.slice(5, 7));
+    const newMonth = i === 0 || Number(weeks[i - 1].from.slice(5, 7)) !== month;
+    return {
+      key: w.from, tasks: w.tasks, kids: w.kids, levels: w.levels, free: !!w.ferien, current: w.current, ...(newMonth ? { axis: MONTHS[month - 1] } : {}), ...(w.ferien ? { note: "Ferien" } : {}),
+      caption: `Woche ab ${dayLabel(w.from)}${w.current ? " (läuft)" : ""}: ${w.ferien ? "Ferien: " : ""}${num(w.tasks)} Aufgaben · ${kidsOf(w.kids, kidsTotal)}${w.levels ? ` · ${num(w.levels)} Level` : ""}${i > 0 ? ` · Vorwoche: ${num(weeks[i - 1].tasks)}` : ""}`,
+    };
+  });
+  return (
+    <Columns cols={cols} label="Aufgaben pro Woche seit Schuljahresbeginn" legend={<>
+      <span className="sch-leg"><ClipboardList size={14} aria-hidden="true" /> Aufgaben</span> <span className="sch-leg"><User size={14} aria-hidden="true" /> Schüler:innen, die geübt haben</span> <span className="sch-leg"><span className="sch-swatch bar" /> Aufgaben pro Woche</span> <span className="sch-leg"><span className="sch-swatch ferien" /> Ferien (ganze Schulwoche frei)</span>
+    </>} />
+  );
+}
+
+const WEEKDAY = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+
+/** Säulen je Tag (laufende Woche und die vier davor): Montag beschriftet und mit etwas Abstand, freie Tage schraffiert.
+ *  Heute zählt mit den laufenden Runden (live), damit die Zahl zu „3 üben gerade“ passt. */
+function DayChart({ days, live, kidsTotal }: { days: SchoolDayBar[]; live: SchoolLive | null; kidsTotal: number }) {
+  const holidayName = (d: SchoolDayBar) => (d.free && d.free !== "Wochenende" && d.free !== "Feiertag" ? d.free : null);
+  const cols: Col[] = days.map((d, i) => {
+    const weekday = new Date(d.date + "T12:00:00Z").getUTCDay();
+    let tasks = d.tasks;
+    let kids = d.kids;
+    if (live && d.date === live.today) {
+      const hoursToday = live.hours.filter((h) => h.date === live.today);
+      tasks = hoursToday.reduce((sum, h) => sum + h.tasks, 0);
+      kids = Math.max(d.kids, ...hoursToday.map((h) => h.kids), live.practicing);
+    }
+    const before = days.find((x) => x.date === addDays(d.date, -7));
+    // Ferienname einmal pro Folge: an der ersten Säule; ein Wochenende mitten in den Ferien unterbricht die Folge nicht
+    const name = holidayName(d);
+    let holiday: Col["holiday"];
+    if (name) {
+      let prev = i - 1;
+      while (prev >= 0 && days[prev].free === "Wochenende") prev--;
+      if (prev < 0 || holidayName(days[prev]) !== name) {
+        let last = i;
+        for (let k = i + 1; k < days.length; k++) { if (holidayName(days[k]) === name) last = k; else if (days[k].free !== "Wochenende") break; }
+        holiday = { name, span: last - i + 1 };
+      }
+    }
+    return {
+      key: d.date, tasks, kids, levels: d.levels, free: !!d.free, current: d.current, weekStart: weekday === 1, ...(holiday ? { holiday } : {}),
+      ...(d.current ? { axis: "heute" } : weekday === 1 ? { axis: `Mo ${dm(d.date)}` } : {}), ...(d.free ? { note: d.free } : {}),
+      caption: `${WEEKDAY[weekday]} ${dm(d.date)}${d.current ? " (heute, läuft)" : ""}: ${d.free ? d.free + ", " : ""}${num(tasks)} Aufgaben · ${kidsOf(kids, kidsTotal)}${d.levels ? ` · ${num(d.levels)} Level` : ""}${before ? ` · Vorwoche: ${num(before.tasks)}` : ""}`,
+    };
+  });
+  return (
+    <Columns cols={cols} label="Aufgaben pro Tag in den letzten fünf Wochen" legend={<>
+      <span className="sch-leg"><ClipboardList size={14} aria-hidden="true" /> Aufgaben</span> <span className="sch-leg"><User size={14} aria-hidden="true" /> Schüler:innen, die an dem Tag geübt haben</span> <span className="sch-leg"><span className="sch-swatch bar" /> Aufgaben pro Tag</span> <span className="sch-leg"><span className="sch-swatch ferien" /> Wochenende, Ferien, Feiertag</span>
+    </>} />
+  );
+}
+
+/** Säulen je Stunde der letzten 24 Stunden (Ortszeit): Aufgaben als Höhe, verschiedene Schüler:innen als Zahl */
+function HourChart({ hours, today, kidsTotal }: { hours: SchoolHourBar[]; today: string; kidsTotal: number }) {
+  const cols: Col[] = hours.map((h) => ({
+    key: h.from, tasks: h.tasks, kids: h.kids, levels: h.levels, current: h.current, ...(h.hour === 0 ? { axis: `${WEEKDAY[new Date(h.date + "T12:00:00Z").getUTCDay()]} ${dm(h.date)}` } : h.hour % 6 === 0 ? { axis: `${h.hour} Uhr` } : {}),
+    caption: `${h.date === today ? "Heute" : "Gestern"} ${h.hour} bis ${h.hour + 1} Uhr${h.current ? " (läuft)" : ""}: ${num(h.tasks)} Aufgaben · ${kidsOf(h.kids, kidsTotal)}${h.levels ? ` · ${num(h.levels)} Level` : ""}`,
+  }));
+  return (
+    <Columns cols={cols} label="Aufgaben pro Stunde in den letzten 24 Stunden" legend={<>
+      <span className="sch-leg"><ClipboardList size={14} aria-hidden="true" /> Aufgaben</span> <span className="sch-leg"><User size={14} aria-hidden="true" /> Schüler:innen, die in der Stunde geübt haben</span> <span className="sch-leg"><span className="sch-swatch bar" /> Aufgaben pro Stunde</span>
+    </>} />
   );
 }
 
@@ -209,35 +339,21 @@ function TimeSplit({ times }: { times: SchoolOverview["verlauf"]["times"] }) {
   );
 }
 
-function Course({ data, hide }: { data: SchoolOverview; hide: ReactNode }) {
-  return (
-    <Section id="verlauf" title="Verlauf im Schuljahr" hide={hide} info={[
-      "Aufgaben pro Woche seit Schuljahresbeginn (Montag bis Sonntag). Antippen oder darüberfahren zeigt auch, wie viele Kinder geübt haben.",
-      "Schraffiert: Wochen, in denen alle Schultage Ferien oder Feiertage sind.",
-      "Wann wird geübt? Anteil aller Aufgaben im Schuljahr nach Uhrzeit der Runde.",
-    ]}>
-      <WeekChart weeks={data.verlauf.weeks} />
-      <TimeSplit times={data.verlauf.times} />
-    </Section>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // 3. Klassen
 
-function Classes({ data, hide }: { data: SchoolOverview; hide: ReactNode }) {
+function Classes({ data, live, hide }: { data: SchoolOverview; live: SchoolLive | null; hide: ReactNode }) {
+  const nowByClass = new Map((live?.classes ?? []).map((c) => [c.classId, c]));
   return (
     <Section id="klassen" title="Klassen" hide={hide} info={[
-      "Eine Zeile je Klasse mit Kindern, nach Klassenname sortiert, keine Rangfolge.",
-      "Aktiv: Kinder mit mindestens einer Runde seit Montag. Aufgaben pro Kind: alle Aufgaben dieser Woche geteilt durch die Zahl der Kinder der Klasse.",
-      "Offene Hausaufgaben: Hausaufgaben der Klasse mit Termin heute oder später.",
-      `„Ruhig“ steht, wenn die Klasse seit mindestens 14 Tagen keine Runde ${profil.geuebt} hat (Ferien zählen mit).`,
+      "Jetzt: wie viele Schüler:innen der Klasse gerade üben. Aktiv: mindestens eine Runde seit Montag. Aufgaben pro Schüler:in: nur diese Woche.",
+      `„Ruhig“: seit 14 Tagen keine Runde ${profil.geuebt}, Ferien zählen mit.`,
     ]}>
-      {data.klassen.length === 0 ? <p className="muted">Es gibt noch keine Klassen mit Kindern.</p> : (
+      {data.klassen.length === 0 ? <p className="muted">Es gibt noch keine Klassen mit Schüler:innen.</p> : (
         <div className="sch-scroll" tabIndex={0} role="region" aria-label="Tabelle der Klassen, seitlich scrollbar">
           <table className="sch-table">
             <thead>
-              <tr><th scope="col">Klasse</th><th scope="col">Lehrkraft</th><th scope="col" className="num">Kinder</th><th scope="col">Aktiv diese Woche</th><th scope="col" className="num">Aufgaben pro Kind</th><th scope="col" className="num">Offene Hausaufgaben</th><th scope="col">Zuletzt aktiv</th></tr>
+              <tr><th scope="col">Klasse</th><th scope="col">Lehrkraft</th><th scope="col" className="num">Schüler:innen</th><th scope="col">Jetzt</th><th scope="col">Aktiv diese Woche</th><th scope="col" className="num">Aufgaben pro Schüler:in</th><th scope="col" className="num">Offene Hausaufgaben</th><th scope="col">Zuletzt aktiv</th></tr>
             </thead>
             <tbody>
               {data.klassen.map((k) => (
@@ -245,6 +361,7 @@ function Classes({ data, hide }: { data: SchoolOverview; hide: ReactNode }) {
                   <th scope="row">{k.name}</th>
                   <td>{k.teacher ?? <span className="muted">–</span>}</td>
                   <td className="num">{num(k.students)}</td>
+                  <td>{(() => { const n = nowByClass.get(k.classId)?.practicing ?? 0; return n > 0 ? <LiveCount state="uebt" count={n} text={n === 1 ? "1 Schüler:in übt gerade" : `${n} Schüler:innen üben gerade`} /> : <span className="muted">–</span>; })()}</td>
                   <td><span className="sch-active"><Meter value={k.active} total={k.students} /><span>{k.active} von {k.students}</span></span></td>
                   <td className="num">{k.tasksPerKid.toLocaleString("de-DE", { maximumFractionDigits: 1 })}</td>
                   <td className="num">{k.openHomework || <span className="muted">–</span>}</td>
@@ -271,9 +388,8 @@ function Content({ data, hide }: { data: SchoolOverview; hide: ReactNode }) {
   const top = Math.max(1, ...popular.map((p) => p.tasks));
   return (
     <Section id="inhalte" title="Übungen" hide={hide} info={[
-      "Meistgeübt: die zehn Übungen mit den meisten Aufgaben seit Schuljahresbeginn, dazu die Zahl der Kinder.",
-      "Vielleicht hakelig: Übungen mit besonders vielen Aufgaben, die nicht im ersten Versuch gelöst wurden (mindestens 50 Aufgaben von mindestens 5 Kindern). Das ist nur ein Hinweis, dass Aufgaben missverständlich sein könnten, kein Urteil über Kinder oder Klassen.",
-      "Übungen aus der Werkstatt sind nicht dabei.",
+      "Meistgeübt: die zehn Übungen mit den meisten Aufgaben seit Schuljahresbeginn. Werkstatt-Übungen sind nicht dabei.",
+      "Vielleicht hakelig: oft nicht im ersten Versuch gelöst. Ab 50 Aufgaben von 5 Schüler:innen, höchster Anteil zuerst.",
     ]}>
       <div className="sch-two">
         <div>
@@ -284,7 +400,7 @@ function Content({ data, hide }: { data: SchoolOverview; hide: ReactNode }) {
                 <li key={p.blockId}>
                   <span className="sch-rank-title">{p.title}</span>
                   <span className="sch-rank-bar" aria-hidden="true"><span style={{ width: Math.max(3, Math.round((p.tasks / top) * 100)) + "%" }} /></span>
-                  <span className="sch-rank-num">{num(p.tasks)} Aufgaben · {num(p.kids)} {p.kids === 1 ? "Kind" : "Kinder"}</span>
+                  <span className="sch-rank-num">{num(p.tasks)} Aufgaben · {num(p.kids)} {p.kids === 1 ? "Schüler:in" : "Schüler:innen"}</span>
                 </li>
               ))}
             </ol>
@@ -292,17 +408,16 @@ function Content({ data, hide }: { data: SchoolOverview; hide: ReactNode }) {
         </div>
         <div>
           <h3 className="sch-sub">Vielleicht hakelig</h3>
-          {tricky.length === 0 ? <p className="muted">Zur Zeit fällt keine Übung auf (es braucht mindestens 50 Aufgaben von 5 Kindern).</p> : (
+          {tricky.length === 0 ? <p className="muted">Zur Zeit fällt keine Übung auf (es braucht mindestens 50 Aufgaben von 5 Schüler:innen).</p> : (
             <>
               <ul className="sch-tricky">
                 {tricky.map((t) => (
                   <li key={t.blockId}>
                     <span className="sch-rank-title">{t.title}</span>
-                    <span className="sch-rank-num">{t.share} % nicht im ersten Versuch · {num(t.tasks)} Aufgaben, {num(t.kids)} Kinder</span>
+                    <span className="sch-rank-num">{t.share} % nicht im ersten Versuch · {num(t.tasks)} Aufgaben, {num(t.kids)} Schüler:innen</span>
                   </li>
                 ))}
               </ul>
-              <p className="muted small-print">Ein Hinweis, dass die Aufgaben vielleicht missverständlich sind, oder einfach schwer.</p>
             </>
           )}
         </div>
@@ -318,16 +433,14 @@ function Records({ data, hide }: { data: SchoolOverview; hide: ReactNode }) {
   const r = data.rekorde;
   return (
     <Section id="rekorde" title={`Seit Schuljahresbeginn (${dm(data.yearFrom)})`} className="sch-records" hide={hide} info={[
-      "Alles seit dem 1. August, über die ganze Schule.",
-      ...(r.levels ? ["Level gelöst: gelöste Programmier-Level der Kurse (nicht Übungsaufgaben)."] : []),
-      "Hausaufgaben pünktlich: Anteil der fälligen Hausaufgaben (je Kind), die bis zum Termin erledigt waren.",
-      "Lob-Karten: verschickte Karten, davon von den Kindern geöffnet.",
+      "Über die ganze Schule, jedes Kind nur einmal gezählt.",
+      "Hausaufgaben pünktlich: Anteil der fälligen Hausaufgaben, die bis zum Termin erledigt waren.",
     ]}>
       <div className="sch-fame">
         <Fame value={num(r.tasks)} label={`Aufgaben ${profil.gerechnet}`} />
         {r.levels ? <Fame value={num(r.levels)} label="Level gelöst" sub="in Kursen" /> : null}
         <Fame value={num(r.rounds)} label="Runden geübt" />
-        <Fame value={num(r.kids)} label="Kinder haben geübt" />
+        <Fame value={num(r.kids)} label="Schüler:innen haben geübt" />
         <Fame value={num(r.praiseSent)} label="Lob-Karten verschickt" sub={r.praiseSent ? `davon ${num(r.praiseOpened)} geöffnet` : undefined} />
         {r.homeworkDue > 0 && <Fame value={`${percent(r.homeworkOnTime, r.homeworkDue)} %`} label="Hausaufgaben pünktlich" sub={`${num(r.homeworkOnTime)} von ${num(r.homeworkDue)} fälligen`} />}
       </div>

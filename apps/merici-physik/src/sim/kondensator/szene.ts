@@ -1,0 +1,554 @@
+// 3D-Szene des Plattenkondensators (three.js): zwei Metallplatten auf Isolierfüßen, Dielektrikum zum Einschieben, Probekugel am Faden (schwingt zum
+// Ausschlag, tan α = q·E/(m·g)). Schema: Ladungen auf den Platten, Feldlinien von Plus nach Minus, Äquipotenzialflächen mit Spannungswerten, Kraftpfeil, Abstand d.
+// Die Zeichnung ist nicht maßstäblich: Abstand und Plattengröße sind so gewählt, dass die Probekugel zwischen den Platten sichtbar bleibt.
+// Koordinaten in Szeneneinheiten (≈ m): Plattennormale ist x (linke Platte positiv), y nach oben, Blick der Ansicht „Seitenblick“ von +z.
+// Aussehen nach dem Plan 3D-REALISMUS (Bausatz): polierte Aluplatten mit abgerundeter Kante auf Isolierfüßen aus Acrylglas, Messingbuchsen mit Kabeln nach hinten,
+// Dielektrikum als Plexiglasplatte mit Kantenglanz und Isoliergriff, Probekugel metallisiert an dünnem Seidenfaden, Stativ mit Muffen und Isolierstab, Grundplatte
+// mit Kontaktschatten. Dekoration hängt in der Gruppe `detail` (nur Realansicht); Gradbogen, Faden, Schema (Ladungen, Feldlinien, Potenzialflächen) bleiben wie sie waren.
+import {
+  BoxGeometry, BufferGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group, InstancedMesh, Line,
+  LineBasicMaterial, LineSegments, RingGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, CatmullRomCurve3, TubeGeometry, type Sprite,
+} from "three";
+import { baueBuehne, type Pose } from "../ui/buehne";
+import { beschriftung, type TextTeil } from "../ui/beschriftung";
+import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
+import { bausatzVon, buchse, fasenQuader, grundplatte, kontaktschatten, muffe, stecker } from "../ui/bausatz";
+import { glasMaterial, glasStil } from "../ui/glas";
+import { hemisphaerenlicht, isolierfarbe, materialSatz, umgebung } from "../ui/material";
+import { K, feldstaerke, kraftProbe, normalisiere, spannung, type KondZustand } from "./physik";
+
+const POSEN: Record<string, Pose> = {
+  // Der Azimut bleibt klein: Aus schrägem Blick verdeckt die vordere Platte die Probekugel im Spalt
+  aufbau: { az: 10, el: 16, dist: 1.12, ziel: [-0.02, 0.02, 0], schmal: 1.02 },
+  // Seitenansicht (beim Ablesen am Gradbogen „Gradbogen“): von vorn, nah genug, dass Teilung und Zahlen des Gradbogens zu erkennen sind
+  messblick: { az: 0, el: 0, dist: 0.5, ziel: [0.01, 0.035, 0], schmal: 0.65 },
+  schema: { az: 10, el: 12, dist: 1.45, ziel: [0, 0.14, 0], schmal: 0.8 },
+};
+const FARBEN = { real: { bg: 0x0b1018, text: 0xffffff }, schema: { bg: 0xf1f4f8, text: 0x1c2733 } };
+const MAX_LADUNG = 64;
+const RASTER = 8;
+
+const seite = (A: number) => 0.3 * Math.sqrt(A / 0.025);
+/** Sichtbarer Plattenabstand (nicht maßstäblich): so weit, dass die Probekugel auch bei 69° Ausschlag und der Gradbogen mit seinen Zahlen zwischen den Platten bleiben */
+const abstandVis = (d: number) => 0.21 + d * 1000 * 0.005;
+/** Länge des Fadens; die Kugel hängt in der Mitte der Platten (Aufhängepunkt auf Höhe `FADEN`) */
+const FADEN = 0.06;
+const deZahl = (v: number) => String(Math.round(v)).replace("-", "−");
+
+// ---- Gradbogen (Messhilfe): Viertelkreis hinter dem Faden, Null senkrecht unter dem Aufhängepunkt, Ausschlag nach +x. Teilung 1°, lange Striche alle 5° und 10°, Zahlen alle 10°.
+// Die Skala (Rand mit Teilstrichen nach innen) sitzt bei `rand` knapp innerhalb der Kugelbahn (Kugel: Abstand FADEN vom Aufhängepunkt, Radius 0,011): Der Faden kreuzt die Skala vor der Kugel.
+// Die Zahlen stehen außerhalb der Kugelbahn (Radius `zahlR`), mit dünnen Leitstrichen alle 10° von der Skala bis zum äußeren Bogen `aussen`; 0° und 90° sind lange, kräftige Striche.
+// Striche, Rand und Ziffern (Sieben-Segment-Schrift, doppelt gezogen) sind Linien-Geometrie, die Ziffern also keine Schilder: Der Schalter „Beschriftung“ blendet sie nicht aus.
+const GRAD = { rand: 0.0485, aussen: 0.0735, platte: 0.0925, zahlR: 0.0825, zifferH: 0.0098, zifferB: 0.0045, zifferLuecke: 0.0015, z: -0.0125 };
+/** Länge der senkrechten Bezugslinie (Lot) vom Aufhängepunkt nach unten; darunter läuft der lange Nullstrich der Skala */
+const LOT = 0.045;
+/** Segmente a bis g einer Ziffer (oben, oben rechts, unten rechts, unten, unten links, oben links, Mitte) */
+const SEGMENTE = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abfgcd"];
+
+/** Linien des Gradbogens als Paare von Endpunkten (x, y, z), relativ zum Aufhängepunkt: `fest` Skala und Ziffern (dunkel), `leit` Leitstriche und äußerer Bogen (heller) */
+function gradbogenLinien(): { fest: Float32BufferAttribute; leit: Float32BufferAttribute } {
+  const v: number[] = [], w: number[] = [];
+  const strich = (x1: number, y1: number, x2: number, y2: number, ziel = v) => ziel.push(x1, y1, 0, x2, y2, 0);
+  /** doppelt gezogen (leicht versetzt): wirkt etwa doppelt so dick wie eine Linie */
+  const dick = (x1: number, y1: number, x2: number, y2: number) => { strich(x1, y1, x2, y2); strich(x1 + 0.00028, y1 + 0.00022, x2 + 0.00028, y2 + 0.00022); };
+  const punkt = (r: number, grad: number): [number, number] => [r * Math.sin((grad * Math.PI) / 180), -r * Math.cos((grad * Math.PI) / 180)];
+  // Rand der Skala und die Teilstriche nach innen
+  for (let g = 0; g < 90; g++) { const [a, b] = punkt(GRAD.rand, g), [c, d] = punkt(GRAD.rand, g + 1); strich(a, b, c, d); }
+  for (let g = 0; g <= 90; g++) {
+    const l = g % 10 === 0 ? 0.0085 : g % 5 === 0 ? 0.006 : 0.004;
+    const [a, b] = punkt(GRAD.rand, g), [c, d] = punkt(GRAD.rand - l, g);
+    if (g % 10 === 0) dick(a, b, c, d); else strich(a, b, c, d);
+  }
+  // äußerer Bogen und Leitstriche alle 10° (außerhalb der Kugelbahn, hinter der Kugel)
+  for (let g = 0; g < 90; g += 2) { const [a, b] = punkt(GRAD.aussen, g), [c, d] = punkt(GRAD.aussen, g + 2); strich(a, b, c, d, w); }
+  for (let g = 10; g < 90; g += 10) { const [a, b] = punkt(GRAD.rand, g), [c, d] = punkt(GRAD.aussen, g); strich(a, b, c, d, w); }
+  // Ziffern alle 10°, aufrecht, um den Punkt auf dem Radius `zahlR` zentriert
+  const { zifferH: h, zifferB: zw, zifferLuecke: lu } = GRAD;
+  const seg: Record<string, [number, number, number, number]> = {
+    a: [0, h, zw, h], b: [zw, h, zw, h / 2], c: [zw, h / 2, zw, 0], d: [0, 0, zw, 0], e: [0, h / 2, 0, 0], f: [0, h, 0, h / 2], g: [0, h / 2, zw, h / 2],
+  };
+  for (let g = 0; g <= 90; g += 10) {
+    const ziffern = String(g).split("").map(Number);
+    const breite = ziffern.length * zw + (ziffern.length - 1) * lu;
+    // die Null bleibt auf der Platte (nach rechts verschoben)
+    const [px, cy] = punkt(GRAD.zahlR, g);
+    const cx = Math.max(px, breite / 2 + 0.002);
+    ziffern.forEach((zf, i) => {
+      const x0 = cx - breite / 2 + i * (zw + lu), y0 = cy - h / 2;
+      for (const k of SEGMENTE[zf]!) { const [a, b, c, d] = seg[k]!; dick(x0 + a, y0 + b, x0 + c, y0 + d); }
+    });
+  }
+  return { fest: new Float32BufferAttribute(v, 3), leit: new Float32BufferAttribute(w, 3) };
+}
+
+export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
+  const B = baueBuehne(host, { label: opts.label, poses: POSEN, start: opts.ansicht, zoom: [0.3, 1.6], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
+  const { scene } = B;
+  let z: KondZustand = normalisiere(opts.zustand);
+  let modus: Modus = opts.modus;
+  B.hintergrund(FARBEN[modus].bg);
+  const bs = bausatzVon(B);
+  const ms = materialSatz(bs);
+  const umg = umgebung(B, { staerke: 1.05, schemaStaerke: 0.7 });
+  scene.add(hemisphaerenlicht({ staerke: 0.7 }));
+  const sonne = new DirectionalLight(0xffffff, 1.0);
+  sonne.position.set(0.6, 1, 0.9);
+  scene.add(sonne);
+
+  const einheit = new BoxGeometry(1, 1, 1);
+  // Reine Dekoration (Füße, Grundplatte, Stativ, Buchsen, Kabel, Griff): nur in der Realansicht
+  const detail = new Group();
+  scene.add(detail);
+
+  // ---- Platten: poliertes Aluminium mit abgerundeter Kante (Geometrie je Seitenlänge neu), Kantenlinien nur im Schema
+  const platteMat = bs.material("kond-platte", () => new MeshStandardMaterial({ color: 0xffffff, metalness: 0.7, roughness: 0.26 }));
+  const platteL = new Mesh(new BufferGeometry(), platteMat), platteR = new Mesh(new BufferGeometry(), platteMat);
+  scene.add(platteL, platteR);
+  const kantenGeo = new EdgesGeometry(einheit);
+  const kantenMat = new LineBasicMaterial({ color: 0xe8eef6 });
+  const kantenL = new LineSegments(kantenGeo, kantenMat), kantenR = new LineSegments(kantenGeo, kantenMat);
+  platteL.add(kantenL); platteR.add(kantenR);
+  const slabKantenMat = new LineBasicMaterial({ color: 0xe8d27a });
+  let plattenGeo: BufferGeometry | null = null;
+  let plattenS = -1;
+
+  // ---- Isolierfüße (Acrylglas), Manschette, Stift und Messingbuchse je Platte, Grundplatte, Stativ, Isolierstab
+  // Höhen von unten: Flansch (auf der Grundplatte), Acrylstab, Klemmblock; die Plattenunterkante liegt genau auf der Oberkante des Klemmblocks (= Oberkante des Fußes)
+  const FUSS_H = 0.05, FLANSCH_H = 0.008, DICK = 0.008, KLEMME_H = 0.014, BACKE_H = 0.012;
+  const acryl = bs.material("kond-acryl", () => new MeshStandardMaterial({ color: 0xdde6f0, metalness: 0, roughness: 0.18, transparent: true, opacity: 0.55, depthWrite: false }));
+  const stab = ms.kunststoffGrau;
+  const fussGeo = bs.geometrie("kond-fuss", () => new CylinderGeometry(0.012, 0.012, FUSS_H - KLEMME_H, bs.seg(18, 10)));
+  const klemmeGeo = bs.geometrie("kond-klemme", () => fasenQuader(0.02, KLEMME_H, 1, 0.0015));
+  const backeGeo = bs.geometrie("kond-backe", () => fasenQuader(0.003, BACKE_H, 1, 0.0007));
+  const knaufGeo = bs.geometrie("kond-klemmknauf", () => new CylinderGeometry(0.0048, 0.0048, 0.007, 12).rotateZ(Math.PI / 2));
+  const flanschGeo = bs.geometrie("kond-flansch", () => new CylinderGeometry(0.03, 0.032, FLANSCH_H, bs.seg(22, 12)));
+  const stiftGeo = bs.geometrie("kond-stift", () => new CylinderGeometry(0.0045, 0.0045, 0.012, 10));
+  const plattenTeil = (farbe: "rot" | "blau") => {
+    const gr = new Group();
+    // zwei Isolierfüße je Platte (vorn und hinten, symmetrisch zur Plattenmitte), darüber eine Klemmleiste über die ganze Plattenbreite
+    const fuss = new Mesh(fussGeo, acryl), fuss2 = new Mesh(fussGeo, acryl), klemme = new Mesh(klemmeGeo, ms.alu), flansch = new Mesh(flanschGeo, ms.kunststoffSchwarz), flansch2 = new Mesh(flanschGeo, ms.kunststoffSchwarz), stift = new Mesh(stiftGeo, ms.alu);
+    // Nut der Klemme: zwei Backen links und rechts der Platte, Rändelknauf außen
+    const backeA = new Mesh(backeGeo, ms.alu), backeB = new Mesh(backeGeo, ms.alu), knauf = new Mesh(knaufGeo, ms.kunststoffSchwarz);
+    backeA.position.x = -(DICK / 2 + 0.002); backeB.position.x = DICK / 2 + 0.002;
+    knauf.position.x = (farbe === "rot" ? -1 : 1) * 0.0135;
+    const bu = buchse(bs, farbe);
+    bu.rotation.x = -Math.PI / 2; // Mündung nach oben
+    fuss.renderOrder = 2;
+    gr.add(fuss, fuss2, klemme, backeA, backeB, knauf, flansch, flansch2, stift, bu);
+    return { gr, fuss, fuss2, klemme, backeA, backeB, knauf, flansch, flansch2, stift, bu };
+  };
+  const teilL = plattenTeil("rot"), teilR = plattenTeil("blau");
+  detail.add(teilL.gr, teilR.gr);
+  const BODEN = { b: 0.68, t: 0.2 };
+  const gp = grundplatte(bs, BODEN.b, BODEN.t, { material: ms.blech(0x3a4049) });
+  const schatten = kontaktschatten(bs, BODEN.b, BODEN.t, 0.8);
+  detail.add(gp.gruppe, schatten);
+  // Stativ links neben den Platten: Stange auf rundem Fuß, Muffe, Querstab, zweite Muffe über der Mitte, daran der Isolierstab
+  const stangeGeo = bs.geometrie("kond-stange", () => new CylinderGeometry(0.0045, 0.0045, 1, bs.seg(12, 8)).translate(0, 0.5, 0));
+  const armGeo = bs.geometrie("kond-arm", () => new CylinderGeometry(0.0035, 0.0035, 1, bs.seg(10, 8)).rotateZ(-Math.PI / 2).translate(0.5, 0, 0));
+  const stabGeo = bs.geometrie("kond-isolierstab", () => new CylinderGeometry(0.0032, 0.0032, 1, 10).translate(0, 0.5, 0));
+  const stativFussGeo = bs.geometrie("kond-stativfuss", () => new CylinderGeometry(0.03, 0.033, 0.012, bs.seg(22, 12)).translate(0, 0.006, 0));
+  const stativFuss = new Mesh(stativFussGeo, ms.kunststoffSchwarz), stativFuss2 = new Mesh(stativFussGeo, ms.kunststoffSchwarz);
+  const stange = new Mesh(stangeGeo, ms.alu), stange2 = new Mesh(stangeGeo, ms.alu), arm = new Mesh(armGeo, ms.alu), isolierstab = new Mesh(stabGeo, stab);
+  const muffeA = muffe(bs), muffeB = muffe(bs), muffeC = muffe(bs);
+  muffeC.rotation.y = Math.PI; // Klemmschraube der rechten Stange zeigt nach hinten
+  // Isoliergriff am Dielektrikum: Stiel mit Knauf, sitzt auf der oberen Kante vorn
+  const griffStielGeo = bs.geometrie("kond-griffstiel", () => new CylinderGeometry(0.0038, 0.0038, 0.045, 10).translate(0, 0.0225, 0));
+  const griffKnaufGeo = bs.geometrie("kond-griffknauf", () => new SphereGeometry(0.0085, 14, 10).translate(0, 0.053, 0));
+  const griff = new Group();
+  griff.add(new Mesh(griffStielGeo, stab), new Mesh(griffKnaufGeo, stab));
+  const kabelGruppe = new Group();
+  let kabelKey = "";
+  detail.add(stativFuss, stativFuss2, stange, stange2, arm, isolierstab, muffeA, muffeB, muffeC, griff, kabelGruppe);
+
+  // ---- Dielektrikum: Plexiglas mit Fresnel-Rand (Kantenglanz), Geometrie mit Fase je Maß neu
+  const glasMat = glasMaterial(bs, "kond-plexi");
+  let slabGeo: BufferGeometry | null = null;
+  let slabKey = "";
+  const slab = new Mesh(new BufferGeometry(), glasMat);
+  const slabKanten = new LineSegments(kantenGeo, slabKantenMat);
+  slab.add(slabKanten);
+  slab.renderOrder = 4;
+  scene.add(slab);
+
+  // ---- Probekugel am Faden: metallisiert (Graphit/Silber), im Schema rot. Faden dünn und hell, Isolierstab grau und dick (nicht zu verwechseln)
+  const kugelMat = new MeshStandardMaterial({ color: 0xd23b2f, roughness: 0.4 });
+  const kugel = new Mesh(new SphereGeometry(0.011, 24, 16), kugelMat);
+  const fadenMat = new MeshStandardMaterial({ color: 0xffc83d, emissive: 0x6b4a00, roughness: 0.5 });
+  const faden = new Mesh(new CylinderGeometry(0.0024, 0.0024, 1, 8), fadenMat);
+  const gestellMat = new MeshStandardMaterial({ color: 0x3a424c, metalness: 0.2, roughness: 0.7 });
+  const aufMatSchema = new MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.4 });
+  const aufhaenger = new Mesh(new SphereGeometry(0.006, 12, 10), aufMatSchema);
+  scene.add(kugel, faden, aufhaenger);
+  // Gradbogen: Platte (Viertelkreis, hinter dem Faden), Teilung und Ziffern als eine Linien-Geometrie, kleiner Halter zum Gestell
+  const gradPlatteMat = new MeshStandardMaterial({ color: 0xb9c6d4, roughness: 0.55, metalness: 0.05, side: DoubleSide });
+  const gradLinienMat = new LineBasicMaterial({ color: 0x14202c });
+  const gradLeitMat = new LineBasicMaterial({ color: 0x6d7d8e });
+  const gradLinienGeo = new BufferGeometry(), gradLeitGeo = new BufferGeometry();
+  const gradLin = gradbogenLinien();
+  gradLinienGeo.setAttribute("position", gradLin.fest);
+  gradLeitGeo.setAttribute("position", gradLin.leit);
+  const gradPlatte = new Mesh(new CircleGeometry(GRAD.platte, 40, -Math.PI / 2, Math.PI / 2 + 0.2), gradPlatteMat);
+  const gradLinien = new LineSegments(gradLinienGeo, gradLinienMat);
+  gradLinien.position.z = 0.0004;
+  const gradLeit = new LineSegments(gradLeitGeo, gradLeitMat);
+  gradLeit.position.z = 0.0004;
+  // Langer Nullstrich (senkrecht unter dem Aufhängepunkt) und langer 90°-Strich (waagerecht): kräftige Streifen vom Aufhängepunkt bis zum äußeren Bogen
+  const langGeo = new PlaneGeometry(1, 1);
+  const langMat = new MeshBasicMaterial({ color: 0x14202c, side: DoubleSide });
+  const lang0 = new Mesh(langGeo, langMat), lang90 = new Mesh(langGeo, langMat);
+  lang0.scale.set(0.0011, GRAD.aussen + 0.002, 1); lang0.position.set(0, -(GRAD.aussen + 0.002) / 2, 0.0006);
+  lang90.scale.set(GRAD.aussen + 0.002, 0.0011, 1); lang90.position.set((GRAD.aussen + 0.002) / 2, 0, 0.0006);
+  const gradHalter = new Mesh(new CylinderGeometry(0.0022, 0.0022, 0.0125 - 0.006, 10), gestellMat);
+  gradHalter.rotation.x = Math.PI / 2;
+  gradHalter.position.set(0, 0, -(0.006 + 0.0125) / 2);
+  const grad = new Group();
+  grad.add(gradPlatte, gradLinien, gradLeit, lang0, lang90, gradHalter);
+  grad.position.set(0, FADEN, GRAD.z);
+  scene.add(grad);
+  // Winkel α: senkrechte Bezugslinie, Bogen vom Lot zum Faden, Beschriftung
+  const WB_R = 0.0335; // Radius des Winkelbogens α (innerhalb der Teilstriche)
+  const lotMat = new MeshBasicMaterial({ color: 0x9aa4b2 });
+  const lot = new Mesh(new CylinderGeometry(0.0009, 0.0009, 1, 6), lotMat);
+  const bogenMat = new MeshBasicMaterial({ color: 0x38bdf8, side: DoubleSide });
+  const bogen = new Mesh(new RingGeometry(WB_R - 0.0016, WB_R + 0.0016, 24, 1, 0, 0.1), bogenMat);
+  const alphaBeschr = beschr([{ text: "α", kursiv: true }], 0.024, 0x38bdf8);
+  scene.add(lot, bogen, alphaBeschr);
+  let bogenWinkel = 0;
+  let theta = 0, omega = 0;
+
+  // ---- Schema: Ladungen
+  const schema = new Group();
+  scene.add(schema);
+  const kugelGeo = new SphereGeometry(0.0085, 10, 8);
+  const plusMesh = new InstancedMesh(kugelGeo, new MeshBasicMaterial({ color: 0xd23b2f }), MAX_LADUNG);
+  const minusMesh = new InstancedMesh(kugelGeo, new MeshBasicMaterial({ color: 0x2563eb }), MAX_LADUNG);
+  schema.add(plusMesh, minusMesh);
+  // Rasterpunkte von der Mitte nach außen: wächst die Ladung, füllen sich die Platten gleichmäßig
+  const raster: [number, number][] = [];
+  for (let i = 0; i < RASTER; i++) for (let j = 0; j < RASTER; j++) raster.push([(i - (RASTER - 1) / 2) / RASTER, (j - (RASTER - 1) / 2) / RASTER]);
+  raster.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]) || a[0] - b[0]);
+  const mat4 = new Matrix4();
+
+  // ---- Schema: Feldlinien mit Pfeilen
+  const linienMat = new LineBasicMaterial({ color: 0xe0a21b, transparent: true });
+  const feldLinien = new Group();
+  const feldPfeile = new Group();
+  const FL: [number, number][] = [];
+  for (const a of [-0.375, -0.125, 0.125, 0.375]) for (const b of [-0.375, -0.125, 0.125, 0.375]) FL.push([a, b]);
+  const linGeo = new BufferGeometry();
+  linGeo.setAttribute("position", new Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0], 3));
+  const kegelGeo = new ConeGeometry(0.007, 0.022, 10);
+  const kegelMat = new MeshBasicMaterial({ color: 0xe0a21b, transparent: true });
+  for (let k = 0; k < FL.length; k++) {
+    feldLinien.add(new Line(linGeo, linienMat));
+    const kegel = new Mesh(kegelGeo, kegelMat);
+    kegel.rotation.z = -Math.PI / 2;
+    feldPfeile.add(kegel);
+  }
+  schema.add(feldLinien, feldPfeile);
+
+  // ---- Schema: Äquipotenzialflächen
+  const ebenen = [1, 2, 3].map((k) => {
+    const m = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: new Color(0xe06060).lerp(new Color(0x6080e0), k / 4), transparent: true, opacity: 0.1, side: DoubleSide, depthWrite: false }));
+    m.rotation.y = Math.PI / 2;
+    m.renderOrder = 3;
+    schema.add(m);
+    return m;
+  });
+  let ebenenText: Sprite[] = [];
+  let leitLinien: Mesh[] = [];
+  const leitMat = new MeshBasicMaterial({ color: 0x1c2733, transparent: true, opacity: 0.45 });
+
+  // ---- Schema: Kraftpfeil an der Kugel und Maßpfeil für d
+  const kraftSchaft = new Mesh(new CylinderGeometry(0.0026, 0.0026, 1, 8), new MeshBasicMaterial({ color: 0x138a5c }));
+  kraftSchaft.rotation.z = -Math.PI / 2;
+  kraftSchaft.scale.set(1, 0.001, 1);
+  kraftSchaft.visible = false;
+  const kraftSpitze = new Mesh(new ConeGeometry(0.008, 0.02, 10), new MeshBasicMaterial({ color: 0x138a5c }));
+  kraftSpitze.rotation.z = -Math.PI / 2;
+  kraftSpitze.visible = false;
+  const kraftBeschr = beschr([{ text: "F", kursiv: true }], 0.03, 0x138a5c);
+  kraftBeschr.visible = false;
+  const dLinie = new Mesh(new CylinderGeometry(0.0018, 0.0018, 1, 6), new MeshBasicMaterial({ color: 0x1c2733 }));
+  dLinie.rotation.z = Math.PI / 2;
+  const dBeschr = beschr([{ text: "d", kursiv: true }], 0.032, 0x1c2733);
+  const dEnde1 = new Mesh(new CylinderGeometry(0.0018, 0.0018, 0.03, 6), new MeshBasicMaterial({ color: 0x1c2733 }));
+  const dEnde2 = new Mesh(new CylinderGeometry(0.0018, 0.0018, 0.03, 6), new MeshBasicMaterial({ color: 0x1c2733 }));
+  const plusMinus = [beschr([{ text: "+" }], 0.05, 0xd23b2f), beschr([{ text: "−" }], 0.05, 0x60a5fa)];
+  schema.add(kraftSchaft, kraftSpitze, kraftBeschr, dLinie, dBeschr, dEnde1, dEnde2);
+  scene.add(...plusMinus);
+
+  function beschr(teile: TextTeil[], h: number, farbe: number, mess = false): Sprite {
+    const s = beschriftung(teile, h, { mess });
+    s.material.color.setHex(farbe);
+    return s;
+  }
+
+  /** Plexiglas: Farbe nach ε_r, in der Realansicht klar mit hellem Rand, im Schema kräftiger getönt */
+  const glasFarbe = () => {
+    const farbe = z.eps === 2.3 ? 0xe8d27a : z.eps === 3.4 ? 0xc79be0 : 0x9fd8e8;
+    glasStil(glasMat, modus === "real" ? { deckkraft: 0.2, rand: 0.55, farbe } : { deckkraft: 0.32, rand: 0.2, farbe });
+  };
+  let fadenDicke = 1;
+
+  /** Mit Probekugel sind die Platten leicht durchsichtig: Die Kugel bleibt auch bei großem Ausschlag nahe einer Platte zu sehen; im Schema sieht man so auch die Ladungen der hinteren Platte */
+  const plattenStil = () => {
+    const durch = z.probe || modus === "schema";
+    const dichte = durch ? (modus === "schema" ? 0.8 : 0.85) : 1;
+    if (platteMat.transparent !== durch) { platteMat.transparent = durch; platteMat.needsUpdate = true; }
+    platteMat.opacity = dichte;
+  };
+
+  /** Höhe der Tischfläche unter dem Gerät (Oberseite der Grundplatte) bei Plattenseite s */
+  const bodenHoehe = (s: number) => -s / 2 - FUSS_H - FLANSCH_H;
+  /** Tiefe (z) der Grundplatte bei Plattenseite s: mindestens 0,2, sonst Platte plus Rand für die Kabel hinten */
+  const grundTiefe = (s: number) => Math.max(BODEN.t, s + 0.14);
+  /** Lage der Buchsen auf der Plattenoberkante: hinten (z negativ), von vorn gut zu sehen, Kabel gehen nach hinten ab */
+  const zBu = (s: number) => -s * 0.32;
+  const STIFT_H = 0.012;
+
+  /** Kabel von den Buchsen nach hinten, hinter der Platte nach unten zur Grundplatte und über deren hinteren Rand; nur neu, wenn sich Plattenseite oder Abstand ändern.
+   *  Die Kurve ist glatt (Stützpunkte dicht, Tangenten stetig), steigt höchstens 0,075 über die Plattenoberkante (unter dem Querstab) und liegt ganz hinter den Platten (z kleiner als −s/2). */
+  const kabelNeu = (s: number, g: number, xL: number, xR: number) => {
+    const key = `${s.toFixed(4)}:${g.toFixed(4)}:${bs.leicht}`;
+    if (key === kabelKey) return;
+    kabelKey = key;
+    for (const k of [...kabelGruppe.children]) { kabelGruppe.remove(k); ((k as Group).children[0] as Mesh).geometry.dispose(); }
+    if (bs.leicht) return;
+    const oben = s / 2, zb = zBu(s), zh = -(s / 2 + 0.035), rand = -grundTiefe(s) / 2;
+    const yb = bodenHoehe(s) + 0.002;
+    for (const [x, farbe, aussen] of [[xL, "rot", -1], [xR, "blau", 1]] as const) {
+      const von = new Vector3(x, oben + STIFT_H + 0.0066 + 0.0289, zb);
+      const xa = x + aussen * 0.045;
+      // Stützpunkte: senkrecht aus dem Stecker, im Bogen nach hinten und etwas nach außen, hinter der Platte senkrecht nach unten, auf der Grundplatte nach hinten bis zum Rand
+      const pkt: Vector3[] = [
+        von,
+        new Vector3(x, oben + 0.058, zb),
+        new Vector3(x + aussen * 0.004, oben + 0.07, zb - 0.02),
+        new Vector3(x + aussen * 0.014, oben + 0.07, zb - 0.045),
+        new Vector3(x + aussen * 0.03, oben + 0.058, (zb + zh) / 2 - 0.02),
+        new Vector3(xa, oben + 0.03, zh + 0.012),
+        new Vector3(xa, oben, zh),
+      ];
+      // hinter der Platte senkrecht herab
+      const hoehe = oben - yb;
+      for (const f of [0.2, 0.4, 0.6, 0.8]) pkt.push(new Vector3(xa, oben - hoehe * f, zh));
+      pkt.push(new Vector3(xa, yb + 0.012, zh - 0.004), new Vector3(xa, yb + 0.004, zh - 0.02), new Vector3(xa, yb + 0.0015, zh - 0.05), new Vector3(xa, yb, (zh + rand) / 2), new Vector3(xa, yb - 0.002, rand + 0.004), new Vector3(xa, yb - 0.02, rand - 0.012));
+      const kurve = new CatmullRomCurve3(pkt, false, "centripetal");
+      const gr = new Group();
+      gr.add(new Mesh(new TubeGeometry(kurve, 96, 0.0015, 6, false), ms.isolierung(isolierfarbe(farbe))));
+      const st = stecker(bs, farbe);
+      st.position.copy(von); st.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), kurve.getTangent(0).negate());
+      gr.add(st);
+      kabelGruppe.add(gr);
+    }
+  };
+
+  const aufbau = () => {
+    const s = seite(z.A), g = abstandVis(z.d), dick = DICK;
+    const xL = -(g / 2 + dick / 2), xR = g / 2 + dick / 2;
+    if (s !== plattenS) {
+      plattenS = s;
+      const alt = plattenGeo;
+      plattenGeo = fasenQuader(dick, s, s, 0.0015);
+      platteL.geometry = platteR.geometry = plattenGeo;
+      alt?.dispose();
+    }
+    platteL.position.set(xL, 0, 0); platteR.position.set(xR, 0, 0);
+    kantenL.scale.set(dick, s, s); kantenR.scale.set(dick, s, s);
+    // Zwei Isolierfüße je Platte (z = ±0,27·s, symmetrisch zur Plattenmitte): Flansch auf der Grundplatte, Acrylstab, darüber die Klemmleiste mit Nut. Die Plattenunterkante (-s/2) liegt genau auf der Klemmleiste;
+    // Stift und Buchse sitzen oben hinten (Kabel laufen nach hinten)
+    for (const [t, x] of [[teilL, xL], [teilR, xR]] as const) {
+      t.gr.position.set(x, 0, 0);
+      const zf = s * 0.27;
+      t.flansch.position.set(0, -s / 2 - FUSS_H - FLANSCH_H / 2, zf); t.flansch2.position.set(0, -s / 2 - FUSS_H - FLANSCH_H / 2, -zf);
+      t.fuss.position.set(0, -s / 2 - KLEMME_H - (FUSS_H - KLEMME_H) / 2, zf); t.fuss2.position.set(0, -s / 2 - KLEMME_H - (FUSS_H - KLEMME_H) / 2, -zf);
+      t.klemme.position.y = -s / 2 - KLEMME_H / 2; t.klemme.scale.z = s * 0.98;
+      t.backeA.position.y = t.backeB.position.y = -s / 2 + BACKE_H / 2; t.backeA.scale.z = t.backeB.scale.z = s * 0.98;
+      t.knauf.position.set(t.knauf.position.x, -s / 2 - KLEMME_H / 2, zf);
+      t.stift.position.set(0, s / 2 + STIFT_H / 2 - 0.001, zBu(s));
+      t.bu.position.set(0, s / 2 + STIFT_H, zBu(s));
+    }
+    const boden = bodenHoehe(s);
+    // Die Grundplatte ist tiefer als die Platten (Kabel laufen hinten herunter); bei großen Platten wächst sie mit
+    const tz = grundTiefe(s);
+    gp.gruppe.scale.z = tz / BODEN.t;
+    schatten.scale.z = tz * 1.3;
+    gp.gruppe.position.y = boden - gp.oberseite;
+    schatten.position.y = gp.gruppe.position.y + 0.0004;
+    // Stativ: je eine Stange auf rundem Fuß links und rechts außen, dazwischen der Querstab über dem oberen Rand; in der Mitte der Isolierstab mit dem Aufhängepunkt unten
+    const y0 = FADEN;
+    const xS = xL - 0.1, yA = s / 2 + 0.105;
+    for (const [fuss, st, x] of [[stativFuss, stange, xS], [stativFuss2, stange2, -xS]] as const) {
+      fuss.position.set(x, boden, 0);
+      st.position.set(x, boden + 0.01, 0); st.scale.y = yA + 0.014 - (boden + 0.01);
+    }
+    muffeA.position.set(xS, yA, 0);
+    muffeB.position.set(0, yA, 0);
+    muffeC.position.set(-xS, yA, 0);
+    arm.position.set(xS, yA, 0); arm.scale.x = -2 * xS;
+    isolierstab.position.set(0, y0, 0); isolierstab.scale.y = yA - y0;
+    plattenStil();
+    // Dielektrikum
+    // Das Dielektrikum füllt den Spalt und wird von vorn (+z) eingeschoben: Es deckt den Anteil `einschub` der Plattenfläche, bei 0 % ist es nicht im Bild
+    const breite = z.einschub * s;
+    slab.visible = z.eps !== 1 && z.einschub > 0.001;
+    const sb = Math.max(0.001, g - 0.001), st = Math.max(0.001, breite);
+    const sk = `${sb.toFixed(5)}:${s.toFixed(4)}:${st.toFixed(5)}`;
+    if (sk !== slabKey) {
+      slabKey = sk;
+      const alt = slabGeo;
+      slabGeo = fasenQuader(sb, s, st, 0.0012);
+      slab.geometry = slabGeo;
+      alt?.dispose();
+    }
+    slabKanten.scale.set(sb, s, st);
+    slab.position.set(0, 0, s / 2 - breite / 2);
+    griff.visible = slab.visible;
+    griff.position.set(0, s / 2, s / 2 - 0.02);
+    glasFarbe();
+    kabelNeu(s, g, xL, xR);
+    kugel.visible = faden.visible = aufhaenger.visible = grad.visible = z.probe;
+    for (const m of [stativFuss, stativFuss2, stange, stange2, arm, isolierstab, muffeA, muffeB, muffeC]) m.visible = z.probe;
+    aufhaenger.position.set(0, y0, 0);
+    // Schema
+    const n = Math.max(6, Math.min(MAX_LADUNG, Math.round(6 + 12 * Math.log10(1 + z.Q * 1e9))));
+    plusMesh.count = minusMesh.count = n;
+    for (let k = 0; k < n; k++) {
+      const [a, b] = raster[k]!;
+      mat4.makeTranslation(-g / 2 + 0.002, a * s * 0.9, b * s * 0.9); plusMesh.setMatrixAt(k, mat4);
+      mat4.makeTranslation(g / 2 - 0.002, a * s * 0.9, b * s * 0.9); minusMesh.setMatrixAt(k, mat4);
+    }
+    plusMesh.instanceMatrix.needsUpdate = minusMesh.instanceMatrix.needsUpdate = true;
+    const E = feldstaerke(z);
+    linienMat.opacity = kegelMat.opacity = 0.4 + 0.6 * Math.min(1, E / 2e5);
+    FL.forEach(([a, b], k) => {
+      const l = feldLinien.children[k]!, p = feldPfeile.children[k]!;
+      l.position.set(0, a * s, b * s); l.scale.set(g - 0.004, 1, 1);
+      p.position.set(0, a * s, b * s);
+    });
+    const U = spannung(z);
+    ebenen.forEach((m, k) => { m.position.x = -g / 2 + ((k + 1) * g) / 4; m.scale.set(s * 0.92, s * 0.92, 1); });
+    for (const t of ebenenText) { schema.remove(t); t.material.map?.dispose(); t.material.dispose(); }
+    for (const l of leitLinien) schema.remove(l);
+    leitLinien = [];
+    // Potenzialwerte über den Platten: treppenförmig (links die höchste Stufe), Text rechts vom Strich zur Fläche: kein Strich läuft durch einen Text
+    ebenenText = [1, 2, 3].map((k) => {
+      const x = -g / 2 + (k * g) / 4, hoeh = s / 2 + 0.055 + (3 - k) * 0.04;
+      const t = beschr([{ text: "φ", kursiv: true }, { text: ` = ${deZahl(U * (1 - k / 4))} V` }], 0.024, 0x1c2733, true);
+      t.position.set(x + t.scale.x / 2 + 0.004, hoeh + 0.012, s * 0.3);
+      schema.add(t);
+      const strich = new Mesh(new CylinderGeometry(0.0012, 0.0012, hoeh - s * 0.46, 6), leitMat);
+      strich.position.set(x, (hoeh + s * 0.46) / 2 - 0.004, s * 0.3);
+      schema.add(strich);
+      leitLinien.push(strich);
+      return t;
+    });
+    // Anschlüsse: + an der linken (roten), − an der rechten (blauen) Klemme
+    plusMinus[0]!.position.set(xL - 0.035, s / 2 + 0.0175, zBu(s)); plusMinus[1]!.position.set(xR + 0.035, s / 2 + 0.0175, zBu(s));
+    // Maßlinie für d: genau unter dem Spalt (von Plattenfläche zu Plattenfläche), mit Endstrichen
+    const yd = -s / 2 - 0.065;
+    dLinie.scale.set(1, g, 1); dLinie.position.set(0, yd, s * 0.3);
+    dEnde1.position.set(-g / 2, yd, s * 0.3); dEnde2.position.set(g / 2, yd, s * 0.3);
+    dBeschr.position.set(0, yd - 0.035, s * 0.3);
+    hell();
+  };
+
+  /** Farbe der Beschriftungen je nach Hintergrund */
+  const hell = () => {
+    const c = FARBEN[modus].text;
+    for (const t of ebenenText) t.material.color.setHex(c);
+    dBeschr.material.color.setHex(c);
+    for (const m of [dLinie, dEnde1, dEnde2]) (m.material as MeshBasicMaterial).color.setHex(c);
+    leitMat.color.setHex(c);
+    plusMinus[1]!.material.color.setHex(modus === "schema" ? 0x2563eb : 0x60a5fa);
+    schema.visible = modus === "schema";
+    // Schema: Kugel und Kraftpfeil immer vor den Ladungen der Platten (nie von ihnen überdeckt); der Stativ liegt nur in der Realansicht (Gruppe detail)
+    const vorn = modus === "schema";
+    detail.visible = !vorn;
+    plattenStil();
+    umg.setSchema(vorn);
+    kantenL.visible = kantenR.visible = vorn;
+    slabKanten.visible = vorn;
+    // Kugel: Schema rot, Realansicht metallisiert (Graphit); Faden im Schema kräftig, in der Realansicht dünner; Aufhängung: Messingöse statt weißer Kugel
+    kugelMat.color.setHex(vorn ? 0xd23b2f : 0x7a828e); kugelMat.metalness = vorn ? 0 : 0.9; kugelMat.roughness = vorn ? 0.4 : 0.24;
+    fadenDicke = vorn ? 1 : 0.8;
+    aufhaenger.material = vorn ? aufMatSchema : ms.messing;
+    aufhaenger.scale.setScalar(vorn ? 1 : 0.6);
+    glasFarbe();
+    for (const m of [kugel, kraftSchaft, kraftSpitze]) { (m.material as MeshBasicMaterial).depthTest = !vorn; (m.material as MeshBasicMaterial).needsUpdate = true; m.renderOrder = vorn ? 10 : 0; }
+    kraftBeschr.renderOrder = 11;
+    // Ohne Probeladung gibt es keinen Kraftpfeil und kein „F“ (die Sichtbarkeit wird hier gesetzt, nicht erst beim Zeichnen)
+    kraftSchaft.visible = kraftSpitze.visible = kraftBeschr.visible = z.probe && vorn;
+    // Farben für Platten- und Dielektrikumkanten, Bezugslinie und Winkel je nach Hintergrund
+    kantenMat.color.setHex(vorn ? 0x5b6572 : 0xe8eef6);
+    slabKantenMat.color.setHex(vorn ? 0x8a7a30 : 0xf3e7a8);
+    bogenMat.color.setHex(vorn ? 0x0b6fa8 : 0x38bdf8);
+    alphaBeschr.material.color.setHex(vorn ? 0x0b6fa8 : 0x38bdf8);
+    lotMat.color.setHex(vorn ? 0x6b7685 : 0x9aa4b2);
+    // Gradbogen: im Schema hell (weiß), in der Realansicht grauer Kunststoff; Striche immer dunkel
+    gradPlatteMat.color.setHex(vorn ? 0xffffff : 0xb9c6d4);
+    winkelZeigen(theta);
+  };
+
+  /** Bezugslinie (Lot), Winkelbogen und α nur mit Probeladung und sichtbarem Ausschlag */
+  function winkelZeigen(th: number) {
+    const an = z.probe && Math.abs(th) > 0.03;
+    lot.visible = z.probe;
+    bogen.visible = alphaBeschr.visible = an;
+    if (!an) return;
+    if (Math.abs(th - bogenWinkel) > 0.002) {
+      bogenWinkel = th;
+      bogen.geometry.dispose();
+      bogen.geometry = new RingGeometry(WB_R - 0.0016, WB_R + 0.0016, Math.max(6, Math.ceil(Math.abs(th) * 14)), 1, -Math.PI / 2 + Math.min(0, th), Math.abs(th));
+    }
+    bogen.position.set(0, FADEN, 0.005);
+    // „α“ neben dem Lot, nicht auf dem Faden, nicht auf der Kugel und nicht auf der Skala
+    // links vom Lot auf Höhe des Bogens (rechts vom Lot liegt der Gradbogen mit seinen Strichen)
+    alphaBeschr.position.set(-Math.sign(th) * 0.0125, FADEN - WB_R, 0.006);
+  }
+
+  // ---- Physik des Fadens: festes dt, gedämpftes Pendel um den Ausschlag
+  let ziel = 0;
+  const l = () => FADEN;
+  B.beiSchritt((dt) => {
+    const tan = kraftProbe(z) / (K.mProbe * K.g);
+    ziel = tan;
+    const len = l();
+    const a = -(K.g / len) * (Math.sin(theta) - tan * Math.cos(theta)) - 8 * omega;
+    omega += a * dt; theta += omega * dt;
+    const g = abstandVis(z.d), grenze = Math.asin(Math.min(0.99, (g / 2 - 0.013) / len));
+    if (Math.abs(theta) > grenze) { theta = Math.sign(theta) * grenze; omega = 0; }
+  });
+  B.beiZeichnen(() => {
+    // Ohne Probeladung bleibt alles Zubehör (Kraftpfeil, Winkel) unsichtbar: Die Sichtbarkeit setzt hell()
+    if (!z.probe) return;
+    const len = l(), y0 = FADEN;
+    const kx = Math.sin(theta) * len, ky = y0 - Math.cos(theta) * len;
+    kugel.position.set(kx, ky, 0);
+    // Zylinder vom Aufhängepunkt zur Kugel: Achse y, um z gedreht
+    faden.position.set(kx / 2, (y0 + ky) / 2, 0); faden.scale.set(fadenDicke, len, fadenDicke); faden.rotation.z = theta;
+    lot.scale.set(1, LOT, 1); lot.position.set(0, y0 - LOT / 2, 0.004);
+    winkelZeigen(theta);
+    // Kraftpfeil in Schema
+    const F = kraftProbe(z);
+    // Länge wächst mit F, bleibt aber im Spalt (der Pfeil endet vor der rechten Platte)
+    const platz = Math.max(0.02, abstandVis(z.d) / 2 - 0.012 - kx - 0.014 - 0.016);
+    const laenge = Math.min(platz, 0.02 + 0.1 * Math.min(1, F / 3e-3));
+    kraftSchaft.scale.set(1, laenge, 1);
+    kraftSchaft.position.set(kx + 0.014 + laenge / 2, ky, 0);
+    kraftSpitze.position.set(kx + 0.014 + laenge + 0.008, ky, 0);
+    kraftBeschr.position.set(kx + 0.014 + laenge / 2, ky + 0.032, 0);
+    void ziel;
+  });
+
+  aufbau();
+  return {
+    setZustand(neu) { z = normalisiere(neu); aufbau(); },
+    setModus(m) { modus = m; B.hintergrund(FARBEN[m].bg); hell(); },
+    setAnsicht(id) { B.setAnsicht(id); },
+    zuruecksetzen() { B.zuruecksetzen(); },
+    dispose() { for (const t of [...ebenenText, ...plusMinus, dBeschr, kraftBeschr, alphaBeschr]) { t.material.map?.dispose(); t.material.dispose(); } fadenMat.dispose(); gestellMat.dispose(); gradPlatteMat.dispose(); gradLinienMat.dispose(); gradLinienGeo.dispose(); gradLeitMat.dispose(); gradLeitGeo.dispose(); langGeo.dispose(); langMat.dispose(); gradPlatte.geometry.dispose(); gradHalter.geometry.dispose(); lotMat.dispose(); bogenMat.dispose(); bogen.geometry.dispose(); kantenGeo.dispose(); kantenMat.dispose(); slabKantenMat.dispose(); plattenGeo?.dispose(); slabGeo?.dispose(); for (const k of kabelGruppe.children) ((k as Group).children[0] as Mesh).geometry.dispose(); kugelMat.dispose(); aufMatSchema.dispose(); B.dispose(); },
+  };
+};

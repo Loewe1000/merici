@@ -6,7 +6,7 @@
 // Salze und Cookie-Namen (Pseudonyme, verschlüsselte KI-Schlüssel und Sitzungen hängen daran).
 
 export interface AppProfil {
-  /** Anzeigename: Titel, Logo-Text, Meldungen, Dateien („Merici-Mathe“) */
+  /** Anzeigename: Titel, Logo-Text, Meldungen, Dateien („Merici Mathe“) */
   readonly name: string;
   /** Name mit Bindestrich: MCP-Servername, Realm, Sicherungsdateien („merici-mathe“) */
   readonly slug: string;
@@ -14,6 +14,11 @@ export interface AppProfil {
   readonly key: string;
   /** Fachwort: „Mathe“, „Physik“, „Informatik“ – für „Ich unterrichte hier …“, Brotkrume, Schaubild-Beispiele */
   readonly fach: string;
+  /**
+   * Wörter der Regel „sicher“ für eine Aufgabe, die klappte (ok) bzw. nicht klappte (miss): Punkteleiste, Legende, Hinweise.
+   * Fehlt der Eintrag: „ohne Lösungsweg“ / „mit Lösungsweg“ (Mathe, Physik). Informatik: „nicht gescheitert“ / „gescheitert“.
+   */
+  readonly geklappt?: { readonly ok: string; readonly miss: string; readonly gut?: string };
   /** Wort in „Aufgaben gerechnet“ / „Aufgaben gelöst“ (Zähler, Kacheln) */
   readonly gerechnet: string;
   /** Partizip für „keine Runde … hat“ (Schulüberblick: Klasse „ruhig“): „gerechnet“ / „geübt“ */
@@ -33,6 +38,8 @@ export interface AppProfil {
   readonly claim: string;
   /** „Übungen“ bzw. „Physik-Übungen“ (leerer Katalog) */
   readonly uebungen: string;
+  /** Farben der E-Mails: kräftig (Kopf, Knopf; weißer Text muss gut lesbar sein) und hell (Kästen), wie --accent-strong und --accent-soft */
+  readonly mailFarben: { readonly kraeftig: string; readonly hell: string };
   /** Satz unter dem Logo auf der Anmeldeseite */
   readonly loginLead: string;
   /** Beispiele in Suchfeldern und Platzhaltern (nur Beispiele, keine Logik) */
@@ -71,8 +78,6 @@ export interface AppProfil {
     readonly dash: string;
     /** frühere Schreibweise des Punkt-Präfixes, deren Schlüssel beim Start übernommen werden (nur Merici: „mathemarks“) */
     readonly legacyDot?: string;
-    /** Lernstand: zuletzt gewählter Reiter */
-    readonly lernstandSub: string;
     /** Textschrift (lokal + noch nicht gesendet) */
     readonly textFont: string;
     readonly textFontDirty: string;
