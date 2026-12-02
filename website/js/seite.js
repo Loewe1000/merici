@@ -95,18 +95,27 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
         { loesung: oben, label: `Zehner nach ${n}` },
       ],
       tipp: `Bis zu welcher Stelle von ${n} bleiben die Ziffern stehen?`,
-      fehler(i, v) {
-        if (i === 0) {
-          if (v === oben) return { key: "vertauscht", kurz: "Andersherum: Links vom Zeichen < steht die kleinere Zahl.", warum: `Das Zeichen < bedeutet „ist kleiner als“. Links gehört also der Zehner hin, der kleiner ist als ${n}, rechts der größere.`, weiter: `Welcher Zehner liegt direkt unter ${n}? Der gehört nach links.` };
-          if (hunderter(v)) return fehlerHunderter;
-          if (v === unten % 100) return fehlerVorne;
-          if (v === unten - 10) return { key: "klein", kurz: `Zu klein. Gesucht ist der Zehner direkt vor ${n}.`, warum: `Zwischen deiner Zahl und ${n} liegt noch ein weiterer Zehner. Gesucht ist der nächste Zehner unterhalb von ${n}.`, weiter: `Zähle in 10er-Schritten bis kurz vor ${n}. Der letzte Zehner davor ist gesucht.` };
-        } else {
-          if (v === unten) return { key: "vertauscht", kurz: "Andersherum: Rechts vom Zeichen < steht die größere Zahl.", warum: `Das Zeichen < bedeutet „ist kleiner als“. Rechts gehört also der Zehner hin, der größer ist als ${n}.`, weiter: `Welcher Zehner liegt direkt über ${n}? Der gehört nach rechts.` };
-          if (hunderter(v)) return fehlerHunderter;
-          if (v === oben % 100) return fehlerVorne;
+      beispiel: `${h1} und ${h2}`,
+      fehler(i, v, alle) {
+        const ziel = i === 0 ? unten : oben;
+        const seite = i === 0 ? "Links" : "Rechts";
+        const t1 = Math.floor(n / 1000) * 1000;
+        if (v === n) return { key: "selbst", kurz: `Das ist ${n} selbst. Gesucht ist ein Zehner.`, warum: `Zehner enden auf 0. ${n} endet auf ${n % 10}, ist also selbst kein Zehner. Gesucht sind die beiden Zehner, zwischen denen ${n} liegt.`, weiter: `Mach aus der Einerziffer eine 0. Das ist der Zehner davor.`, bild: bildZ };
+        if (hunderter(v)) return fehlerHunderter;
+        if (v === t1 || v === t1 + 1000) return { key: "tausender", kurz: "Das ist ein Tausender. Gesucht ist ein Zehner.", warum: `Du hast an der Tausenderstelle abgeschnitten, drei Stellen zu weit links. Die Zehner-Nachbarn liegen ganz nah an ${n}.`, weiter: fehlerHunderter.weiter, bild: bildZ };
+        if (v % 10 !== 0) return { key: "keinzehner", kurz: "Das ist kein Zehner. Zehner enden auf 0.", warum: `Zehner sind die Zahlen 10, 20, 30, …, sie enden immer auf 0. Deine Zahl endet auf ${v % 10}.`, weiter: `Lass die Ziffern von ${n} bis zur Zehnerstelle stehen und mach die Einerstelle zu 0.`, bild: bildZ };
+        if (v < 1000 && (v === unten % 100 || v === oben % 100 || v === unten % 1000 || v === oben % 1000)) return fehlerVorne;
+        if (i === 0 && v === oben) return { key: "vertauscht", kurz: "Andersherum: Links vom Zeichen < steht die kleinere Zahl.", warum: `Das Zeichen < bedeutet „ist kleiner als“. Links gehört also der Zehner hin, der kleiner ist als ${n}, rechts der größere.`, weiter: `Welcher Zehner liegt direkt unter ${n}? Der gehört nach links.` };
+        if (i === 1 && v === unten) {
+          if (alle && alle[0] === unten) return { key: "gleich", kurz: "Zweimal derselbe Zehner. Rechts fehlt der Zehner nach " + n + ".", warum: `Links steht schon der Zehner vor ${n}. Rechts gehört der nächste Zehner hin, der größer ist als ${n}.`, weiter: `Zähle vom linken Zehner 10 weiter.` };
+          return { key: "vertauscht", kurz: "Andersherum: Rechts vom Zeichen < steht die größere Zahl.", warum: `Das Zeichen < bedeutet „ist kleiner als“. Rechts gehört also der Zehner hin, der größer ist als ${n}.`, weiter: `Welcher Zehner liegt direkt über ${n}? Der gehört nach rechts.` };
         }
-        return null;
+        if (v === ziel - 10 || v === ziel + 10) {
+          const klein = v < ziel;
+          return { key: "nachbar", kurz: `${klein ? "Zu klein" : "Zu groß"}. Gesucht ist der Zehner direkt ${i === 0 ? "vor" : "nach"} ${n}.`, warum: `Zwischen deiner Zahl und ${n} liegt noch ein weiterer Zehner. Gesucht ist der Zehner, der ${n} am nächsten liegt.`, weiter: `Zähle in 10er-Schritten bis ${i === 0 ? "kurz vor" : "kurz nach"} ${n}.` };
+        }
+        if ((i === 0 && v > n) || (i === 1 && v < n)) return { key: "seite", kurz: `${seite} muss eine Zahl ${i === 0 ? "kleiner" : "größer"} als ${n} stehen.`, warum: `Das Zeichen < bedeutet „ist kleiner als“. Deine Zahl ${v} ist ${v > n ? "größer" : "kleiner"} als ${n}, passt also nicht auf diese Seite.`, weiter: `Such den Zehner, der direkt ${i === 0 ? "unter" : "über"} ${n} liegt.`, bild: bildZ };
+        return { key: "weit", kurz: `Das ist ein Zehner, aber zu weit weg von ${n}.`, warum: `Die Nachbar-Zehner liegen höchstens 10 von ${n} entfernt. Zwischen ${v} und ${n} liegen noch viele andere Zehner.`, weiter: `Lass die Ziffern von ${n} bis zur Zehnerstelle stehen. Das ist der Zehner davor.`, bild: bildZ };
       },
       weg: () => [
         el("li", { html: "<b>Zehner erkennen.</b> Zehner sind Zahlen, die auf eine Null enden: 10, 20, 30, …" }),
@@ -145,6 +154,7 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
       ueber: "Zahlen auf eine vorgegebene Stelle runden",
       frage: `Runde auf ${S}.`,
       felder: [{ text: `${zahl(n)} ≈` }, { loesung: loes, breit: true, label: `${zahl(n)} gerundet auf ${S}` }],
+      beispiel: `${zahl(zuKlein)} (auf ${STELLEN[k - 1]} statt auf ${S} gerundet)`,
       tipp: `Welche Ziffer steht in ${zahl(n)} direkt rechts neben der ${S}stelle?` + (stufe === 2 ? " Wird daraus auf- oder abgerundet?" : ""),
       fehler(_i, v) {
         if (v === n) return { key: "nicht", kurz: "Das ist noch die Ausgangszahl. Sie ist nicht gerundet.", warum: `Du hast die Zahl abgeschrieben. Rechts von der ${S}stelle stehen noch die alten Ziffern.`, weiter: `Entscheide zuerst: auf- oder abrunden? Danach werden alle Stellen rechts der ${S}stelle 0.` };
@@ -156,7 +166,20 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
         if (v === loes / p) return { key: "nullen", kurz: "Die Nullen am Ende gehören dazu.", warum: `Beim Runden bleibt die Zahl ungefähr gleich groß. Die Stellen rechts von der ${S}stelle fallen nicht weg, sie werden zu Nullen.`, weiter: `Deine Zahl muss so viele Stellen haben wie ${zahl(n)}.` };
         for (let j = 1; j < k; j++) if (v * 10 ** j === loes) return { key: "nullen", kurz: "Da fehlen Nullen am Ende.", warum: `Zähle die Stellen: Deine Zahl ist kürzer als ${zahl(n)}. Beim Runden auf ${S} werden alle Stellen rechts von der ${S}stelle zu 0, keine fällt weg.`, weiter: `Deine Zahl muss so viele Stellen haben wie ${zahl(n)}.` };
         for (let j = 1; j < 4; j++) if (v === loes * 10 ** j) return { key: "nullen", kurz: "Da sind zu viele Nullen am Ende.", warum: `Zähle die Stellen: Deine Zahl hat mehr Stellen als ${zahl(n)}. Beim Runden auf ${S} kommt keine Stelle dazu.`, weiter: `Deine Zahl muss so viele Stellen haben wie ${zahl(n)}.` };
-        return null;
+        // an einer anderen Stelle gerundet oder abgeschnitten
+        for (let m = 1; m <= k + 1; m++) {
+          if (m === k) continue;
+          const q = 10 ** m;
+          if (v === rund(q) || v === Math.floor(n / q) * q || v === Math.ceil(n / q) * q) {
+            const S2 = STELLEN[m];
+            return { key: "stelle", kurz: `Das ist auf ${S2} gerundet. Gesucht ist auf ${S}.`, warum: `Du hast die ${S2}stelle als Rundungsstelle genommen, ${Math.abs(m - k) === 1 ? "eine Stelle" : `${Math.abs(m - k)} Stellen`} zu weit ${m < k ? "rechts" : "links"}.`, weiter: `Zähle in der Tafel von rechts ab: Einer, Zehner, … bis zur ${S}stelle. Das ist die Rundungsstelle.`, bild: () => tafel(n, k) };
+          }
+        }
+        const lenV = String(v).length, lenN = String(n).length;
+        if (lenV < lenN) return { key: "nullen", kurz: "Da fehlen Stellen.", warum: `Deine Zahl ist kürzer als ${zahl(n)}. Beim Runden bleibt die Zahl ungefähr gleich groß, keine Stelle fällt weg.`, weiter: `Deine Zahl muss so viele Stellen haben wie ${zahl(n)}.` };
+        if (lenV > lenN + 1) return { key: "nullen", kurz: "Da sind zu viele Stellen.", warum: `Deine Zahl ist viel größer als ${zahl(n)}. Beim Runden bleibt die Zahl ungefähr gleich groß.`, weiter: `Deine Zahl muss so viele Stellen haben wie ${zahl(n)}.` };
+        if (v % p !== 0) return { key: "rest", kurz: `Eine gerundete Zahl endet hier auf ${String(p).length - 1} Nullen.`, warum: `Beim Runden auf ${S} werden alle Stellen rechts von der ${S}stelle zu 0. Bei deiner Zahl steht dort noch etwas anderes.`, weiter: `Entscheide auf- oder abrunden und mach dann alle Stellen rechts der ${S}stelle zu 0.`, bild: () => tafel(n, k) };
+        return { key: "weit", kurz: `Das ist ein glatter ${S}, aber nicht der nächste zu ${zahl(n)}.`, warum: `Gerundet wird auf den ${S}, der ${zahl(n)} am nächsten liegt. Das ist entweder ${zahl(unten)} oder ${zahl(unten + p)}.`, weiter: `Schau auf die Ziffer rechts neben der ${S}stelle: Sie entscheidet zwischen ${zahl(unten)} und ${zahl(unten + p)}.`, bild: () => tafel(n, k - 1) };
       },
       weg: () => [
         el("li", { html: `<b>Rundungsstelle finden.</b> Gerundet wird auf ${S}. An der ${S}stelle steht eine ${zif}.` }, tafel(n, k)),
@@ -178,6 +201,7 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
     const pruefen = document.getElementById("probe-pruefen");
     const stufenKnoepfe = [...probe.querySelectorAll(".stufen [data-stufe]")];
     const balken = [...probe.querySelectorAll(".probe__fortschritt span")];
+    const hinweis = document.getElementById("probe-hinweis");
 
     let aufgabe, eingaben, versuch, fertig, serie = 0, zaehler = 0, aktiv = null;
 
@@ -195,6 +219,7 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
       versuch = 0;
       fertig = false;
       ueber.textContent = aufgabe.ueber;
+      if (hinweis) hinweis.textContent = `Probier es aus: Mach ruhig einen typischen Fehler, zum Beispiel ${aufgabe.beispiel}.`;
       frage.textContent = aufgabe.frage;
       form.replaceChildren();
       eingaben = [];
@@ -271,12 +296,12 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
       }
 
       const idx = falsch.indexOf(true);
-      const f = aufgabe.fehler(idx, werte[idx]);
+      const f = aufgabe.fehler(idx, werte[idx], werte);
       versuch++;
 
       if (versuch === 1) {
         if (f) {
-          const andere = eingaben.map((e, i) => (i !== idx && falsch[i] ? aufgabe.fehler(i, werte[i]) : null)).filter(Boolean);
+          const andere = eingaben.map((e, i) => (i !== idx && falsch[i] ? aufgabe.fehler(i, werte[i], werte) : null)).filter(Boolean);
           const kinder = [el("p", { class: "rk__titel" }, f.kurz)];
           if (andere.some((a) => a.key === f.key)) kinder.push(el("p", { class: "rk__neben" }, "Derselbe Fehler steckt auch noch an anderer Stelle."));
           kinder.push(el("p", { class: "rk__label" }, "So kommst du weiter"), el("p", {}, f.weiter));
@@ -301,7 +326,9 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
       pruefen.disabled = true;
       eingaben.forEach((e) => { e.inp.value = zahl(e.f.loesung); e.hülle.classList.remove("falsch"); e.hülle.classList.add("richtig"); });
       const s = aufgabe.stufe;
-      const kinder = [el("p", { class: "rk__titel" }, "So geht es richtig"), el("ol", { class: "weg" }, ...aufgabe.weg())];
+      const kinder = [];
+      if (f) kinder.push(el("p", { class: "rk__neben" }, "Noch nicht richtig: " + f.kurz));
+      kinder.push(el("p", { class: "rk__titel" }, "So geht es richtig"), el("ol", { class: "weg" }, ...aufgabe.weg()));
       if (s > 0) {
         kinder.push(weiterKnoepfe("Die Aufgabe hat nicht geklappt. Leichter?", [knopf("Ja, leichter", () => naechste(s - 1), true)], knopf("Auf dieser Stufe bleiben", () => naechste(s))));
       } else {
