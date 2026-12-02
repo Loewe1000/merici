@@ -58,7 +58,7 @@ test("Feedback: Migration auf Schema 23 erhält alte Zeilen unverändert und erl
   db.close();
 
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "47");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
   assert.deepEqual(all(db, `SELECT ${V22} FROM reports ORDER BY id`), before);
   assert.deepEqual(all<{ name: string }>(db, "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'reports' AND name LIKE 'reports_%' ORDER BY name").map((row) => row.name), ["reports_status", "reports_user"]);
   run(db, "INSERT INTO reports (id, created_at, role, kind, category, comment) VALUES ('f1', 'now', 'teacher', 'feedback', 'idea', 'abc')");

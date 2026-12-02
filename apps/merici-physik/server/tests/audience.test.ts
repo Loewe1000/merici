@@ -83,7 +83,7 @@ test("Migration 21 → 22: audience-Spalten und homework_recipients; bestehende 
   assert.ok(!(db.prepare("PRAGMA table_info(assignments)").all() as { name: string }[]).some((c) => c.name === "audience"));
   db.close();
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "47");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
   assert.equal(get<{ audience: string }>(db, "SELECT audience FROM assignments WHERE id = 'x'")!.audience, "class");
   assert.ok(get(db, "SELECT 1 FROM sqlite_master WHERE name = 'homework_recipients'"));
   assert.throws(() => db.exec("INSERT INTO homework_recipients (assignment_id, group_id, user_id, created_at) VALUES (NULL, NULL, 'u', 'x')"), "genau eins von assignment_id/group_id");

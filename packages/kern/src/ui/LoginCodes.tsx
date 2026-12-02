@@ -117,12 +117,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
     }
   }
 
-  function print() {
-    document.body.classList.add("lc-printing");
-    const done = () => { document.body.classList.remove("lc-printing"); window.removeEventListener("afterprint", done); };
-    window.addEventListener("afterprint", done);
-    window.print();
-  }
+  const print = printCards;
 
   const students = data?.students ?? [];
   const allPicked = students.length > 0 && students.every((s) => picked.has(s.id));
@@ -275,8 +270,16 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
   );
 }
 
+/** Nur die Karten (.lc-print-sheet) drucken; auch für Einladungskarten (AdminInvitations.tsx) */
+export function printCards() {
+  document.body.classList.add("lc-printing");
+  const done = () => { document.body.classList.remove("lc-printing"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+}
+
 /** Karten je A4-Seite (2 Spalten × 5 Zeilen) */
-const CARDS_PER_PAGE = 10;
+export const CARDS_PER_PAGE = 10;
 
 /** Druckansicht: A4-Seiten mit je 2×5 Karten zum Ausschneiden (am Bildschirm unsichtbar) */
 function PrintSheet({ created, className }: { created: LoginCodeCreated; className: string }) {
@@ -320,8 +323,8 @@ function PrintSheet({ created, className }: { created: LoginCodeCreated; classNa
   );
 }
 
-/** QR-Code der Karte (SVG mit weißer Ruhezone, ca. 3 cm im Druck) */
-function QrCard({ url }: { url: string }) {
+/** QR-Code der Karte (SVG mit weißer Ruhezone, ca. 3 cm im Druck); auch für Einladungskarten (AdminInvitations.tsx) */
+export function QrCard({ url }: { url: string }) {
   const { size, path } = useMemo(() => qrShape(url), [url]);
   return (
     <svg className="lc-slip-qr" viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges">

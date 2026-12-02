@@ -55,3 +55,8 @@ export function loginCodeUrl(base: string, code: string): string {
   const clean = base.replace(/[?#].*$/, "");
   return `${clean}#code=${encodeURIComponent(code)}`;
 }
+
+/** Link für eine Einladungskarte (kern/src/ui/AdminInvitations.tsx): wie loginCodeUrl, aber #einladung=… */
+export function invitationUrl(base: string, code: string): string {
+  return loginCodeUrl(base, code).replace(/#code=/, "#einladung=");
+}

@@ -246,6 +246,7 @@ export function apiRoutes(deps: ApiDeps) {
       schoolName: schoolNameOf(db, config.schoolName),
       manualClasses: auth.manualClasses,
       mcp: config.mcpEnabled,
+      ...(config.invitations ? { invitations: true } : {}),
       publicUrl: config.publicUrl,
       // ohne Anbieter: Link zur Einrichtung bzw. (schon eingerichtet) zum lokalen Admin-Zugang (kern/server/local-admin.ts)
       ...(auth.setupUrl ? { setupUrl: setupLinkOf(db, config) } : {}),

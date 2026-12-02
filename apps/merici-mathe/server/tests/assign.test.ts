@@ -252,7 +252,7 @@ test("Migration 10: class_releases kommt dazu, bestehende Daten bleiben", () => 
   const before = all(db, "SELECT * FROM memberships");
   db.close();
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   assert.ok(get(db, "SELECT name FROM sqlite_master WHERE name = 'class_releases'"));
   assert.deepEqual(all(db, "SELECT * FROM memberships"), before);
   db.close();
@@ -489,7 +489,7 @@ test("Migration 11: Gruppen und Serien-Freigaben kommen dazu, Zuweisungen bleibe
   const before = all(db, "SELECT * FROM assignments");
   db.close();
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   assert.ok(get(db, "SELECT name FROM sqlite_master WHERE name = 'assignment_groups'"));
   assert.ok(get(db, "SELECT name FROM sqlite_master WHERE name = 'worksheet_releases'"));
   assert.deepEqual(all(db, "SELECT * FROM assignments").map((row) => {

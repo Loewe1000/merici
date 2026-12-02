@@ -317,7 +317,7 @@ test("Ende: automatisch nach endsOn (mastery hält den Sieger fest), Kinder sehe
 
 test("Migration 45: Tabellen vorhanden, Version 45", () => {
   const db = openDatabase(":memory:");
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   for (const table of ["duels", "duel_classes"]) assert.ok(get(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", table), table);
 });
 

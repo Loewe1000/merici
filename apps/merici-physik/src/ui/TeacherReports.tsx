@@ -3,7 +3,7 @@
 // Admins (ADMIN_ACCOUNTS bzw. Demo-Lehrkraft); „Prüfung“ auch mit dem Recht „Aufgaben prüfen“, „MCP-Zugang“ mit der Rolle „MCP“.
 // Rollen werden nur im Reiter „Rollen“ vergeben; Prüfung und MCP-Zugang zeigen sie nur an.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Bot, CalendarDays, ChartColumn, ChevronRight, ClipboardCheck, Flag, KeyRound, LifeBuoy, Lightbulb, MessageSquare, SearchX, Sparkles, UsersRound, FileUp, LogIn } from "lucide-react";
+import { Bot, CalendarDays, ChartColumn, ChevronRight, ClipboardCheck, Flag, KeyRound, LifeBuoy, Lightbulb, MessageSquare, SearchX, Sparkles, UsersRound, FileUp, LogIn, Ticket } from "lucide-react";
 import type { Level } from "../content";
 import type { User } from "../shared/api-types";
 import { api } from "../api";
@@ -16,6 +16,7 @@ import { AdminAnmeldung } from "@schule/kern/src/ui/AdminAnmeldung";
 import { AdminRoster } from "@schule/kern/src/ui/AdminRoster";
 import { AdminSchool } from "@schule/kern/src/ui/AdminSchool";
 import { LocalAdminSettingsPage } from "@schule/kern/src/ui/LocalAdminSettings";
+import { AdminInvitations } from "@schule/kern/src/ui/AdminInvitations";
 import { AdminReviews } from "@schule/luecken/src/ui/review/AdminReviews";
 import { ReviewScreen } from "@schule/luecken/src/ui/review/ReviewScreen";
 import { KiAntworten } from "./KiFreitext";
@@ -43,6 +44,7 @@ const TAB_INFO: Record<AdminPageTab, { label: string; icon: ReactNode; text: str
   rollen: { label: "Rollen", icon: <UsersRound size={18} aria-hidden="true" />, text: "Vergeben, wer Übungen prüfen, schreiben, freigeben oder Claude Code nutzen darf" },
   mcp: { label: "MCP-Zugang", icon: <KeyRound size={18} aria-hidden="true" />, text: "Eigene Schlüssel für Claude Code" },
   notfall: { label: "Notfallzugang", icon: <LifeBuoy size={18} aria-hidden="true" />, text: "Anmeldung mit lokalem Admin-Konto, Passwort, Protokoll" },
+  einladungen: { label: "Einladungen", icon: <Ticket size={18} aria-hidden="true" />, text: "Persönliche Einladungscodes für Lehrkräfte und Kinder erzeugen und zurückziehen" },
   ferien: { label: "Ferien", icon: <CalendarDays size={18} aria-hidden="true" />, text: "Niedersächsische Schulferien. Sie bestimmen die Schultage" },
   anmeldung: { label: "Anmeldung", icon: <LogIn size={18} aria-hidden="true" />, text: "Anmeldeanbieter wie IServ, Microsoft oder Google einrichten und testen" },
   ki: { label: "KI", icon: <Sparkles size={18} aria-hidden="true" />, text: "Alle KI-Einstellungen auf einer Seite: Werkstatt (Chat, Bilder) und Freitext der Kinder" },
@@ -55,13 +57,13 @@ const AREAS: { title: string; tabs: AdminPageTab[] }[] = [
   { title: "Überblick", tabs: ["schule"] },
   { title: "Postfach", tabs: ["meldungen", "vorschlaege", "feedback", "kiantworten"] },
   { title: "Aufgabenqualität", tabs: ["pruefung", "fehler"] },
-  { title: "Zugänge", tabs: ["benutzer", "rollen", "mcp", "ki", "anmeldung", "notfall"] },
+  { title: "Zugänge", tabs: ["benutzer", "rollen", "mcp", "ki", "anmeldung", "notfall", "einladungen"] },
   { title: "Schulkalender", tabs: ["ferien"] },
 ];
 
 /** Seite „Verwaltung“: Startseite mit den Bereichen Postfach · Aufgabenqualität · Zugänge (Admins alles; andere
  * Lehrkräfte nur „Prüfung“ mit dem Recht „Aufgaben prüfen“ und/oder „MCP-Zugang“ mit der Rolle „MCP“) */
-export function AdminPage({ user, tab, review = null }: { user: User; tab: AdminTab; review?: { blockId: string; level: Level } | null }) {
+export function AdminPage({ user, tab, review = null, invitations = false }: { user: User; tab: AdminTab; review?: { blockId: string; level: Level } | null; invitations?: boolean }) {
   const admin = !!user.isAdmin;
   const [counts, setCounts] = useState({ newCount: 0, newSuggestions: 0, newFeedback: 0 });
   const [kiOffen, setKiOffen] = useState(0);
@@ -75,7 +77,7 @@ export function AdminPage({ user, tab, review = null }: { user: User; tab: Admin
     return () => window.removeEventListener(REPORTS_CHANGED, refreshCounts);
   }, [refreshCounts]);
   const canReview = !!user.rights?.includes("review");
-  const allowed = (item: AdminPageTab) => admin || item === "kiantworten" || (item === "pruefung" && canReview) || (item === "mcp" && !!user.mcp);
+  const allowed = (item: AdminPageTab) => item === "einladungen" ? admin && invitations : admin || item === "kiantworten" || (item === "pruefung" && canReview) || (item === "mcp" && !!user.mcp);
   const own = AREAS.flatMap((area) => area.tabs).filter(allowed);
   // nur ein Bereich erlaubt → keine Startseite, gleich dorthin
   const shown: AdminTab = tab !== "start" && allowed(tab) ? tab : own.length > 1 ? "start" : own[0] ?? "mcp";
@@ -129,7 +131,7 @@ export function AdminPage({ user, tab, review = null }: { user: User; tab: Admin
           />
         ) : undefined}
       />
-      {shown === "schule" ? <AdminSchool /> : shown === "rollen" ? <RolesPage selfId={user.id} /> : shown === "ferien" ? <AdminFerien /> : shown === "anmeldung" ? <AdminAnmeldung /> : shown === "notfall" ? <LocalAdminSettingsPage /> : shown === "benutzer" ? <AdminRoster /> : shown === "ki" ? <KiSeite /> : shown === "kifreitext" ? <KiSeite start="freitext" /> : shown === "kiantworten" ? <KiAntworten onChanged={() => window.dispatchEvent(new Event(REPORTS_CHANGED))} /> : shown === "mcp" ? <McpPage user={user} /> : shown === "fehler" ? <AdminErrors /> : shown === "pruefung" ? (review ? <ReviewScreen key={review.blockId + ":" + review.level} blockId={review.blockId} level={review.level} admin={admin} /> : <AdminReviews admin={admin} selfId={user.id} />) : <ReportsList key={shown} kind={shown === "vorschlaege" ? "suggestion" : shown === "feedback" ? "feedback" : "report"} />}
+      {shown === "schule" ? <AdminSchool /> : shown === "rollen" ? <RolesPage selfId={user.id} /> : shown === "ferien" ? <AdminFerien /> : shown === "anmeldung" ? <AdminAnmeldung /> : shown === "notfall" ? <LocalAdminSettingsPage /> : shown === "einladungen" ? <AdminInvitations /> : shown === "benutzer" ? <AdminRoster /> : shown === "ki" ? <KiSeite /> : shown === "kifreitext" ? <KiSeite start="freitext" /> : shown === "kiantworten" ? <KiAntworten onChanged={() => window.dispatchEvent(new Event(REPORTS_CHANGED))} /> : shown === "mcp" ? <McpPage user={user} /> : shown === "fehler" ? <AdminErrors /> : shown === "pruefung" ? (review ? <ReviewScreen key={review.blockId + ":" + review.level} blockId={review.blockId} level={review.level} admin={admin} /> : <AdminReviews admin={admin} selfId={user.id} />) : <ReportsList key={shown} kind={shown === "vorschlaege" ? "suggestion" : shown === "feedback" ? "feedback" : "report"} />}
     </main>
   );
 }

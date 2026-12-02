@@ -64,7 +64,9 @@ export function normalizeCode(input: unknown): string | null {
 /** in Vierergruppen: „ACDE-FH34“, „ACDE-FH34-KMNP“ */
 export const formatCode = (code: string) => code.match(/.{1,4}/g)!.join("-");
 
-const hashCode = (secret: string, code: string) => crypto.createHmac("sha256", secret).update(`login-code|${code}`).digest("hex");
+/** HMAC-SHA256 eines Codes; purpose trennt die Arten (Einladungscodes: „invitation“, kern/server/invitations.ts) */
+export const codeHash = (secret: string, code: string, purpose = "login-code") => crypto.createHmac("sha256", secret).update(`${purpose}|${code}`).digest("hex");
+const hashCode = (secret: string, code: string) => codeHash(secret, code);
 
 const berlinParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
@@ -104,7 +106,8 @@ export function longCodeExpiry(until: unknown, now: Date): Date {
 }
 
 // ---------------------------------------------------------------------------
-// Drosselung (nur im Speicher; Adressen werden nie gespeichert)
+// Drosselung (nur im Speicher; Adressen werden nie gespeichert). Gilt auch für Einladungscodes (kern/server/invitations.ts):
+// Fehlversuche beider Arten zählen zusammen.
 
 const fails = new Map<string, number[]>();
 
@@ -114,11 +117,11 @@ function recent(key: string, now: number): number[] {
   return list;
 }
 
-function throttled(ip: string, now: number): boolean {
+export function throttled(ip: string, now: number): boolean {
   return recent("ip:" + ip, now).length >= FAILS_PER_IP || recent("alle", now).length >= FAILS_TOTAL;
 }
 
-function noteFail(ip: string, now: number) {
+export function noteFail(ip: string, now: number) {
   for (const key of ["ip:" + ip, "alle"]) fails.set(key, [...recent(key, now), now]);
   if (fails.size > 5000) for (const key of [...fails.keys()]) recent(key, now);
 }

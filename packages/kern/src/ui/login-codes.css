@@ -74,6 +74,12 @@
 .login-code-input::placeholder { color: var(--muted); opacity: .45; font-weight: 500; }
 .login-code-actions { display: flex; gap: 10px; }
 .login-code-actions .button { flex: 1; min-height: 56px; font-size: 1.1rem; }
+.login-invite-main { width: 100%; min-height: 56px; font-size: 1.1rem; }
+.login-invite-name {
+  width: 100%; box-sizing: border-box; min-height: 52px; padding: 8px 14px; border-radius: 14px;
+  border: 2px solid var(--line-strong, #c9cfdb); background: var(--surface, #fff); color: var(--ink); font-size: 1.2rem;
+}
+.login-invite-name:focus { outline: 3px solid var(--accent, #2f5bd3); outline-offset: 1px; border-color: transparent; }
 .login-code-qr { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #eef6ee); border: 1px solid var(--line); line-height: 1.4; }
 
 /* Einstieg in den Klassen-Einstellungen (Zeile „Schüler:innen“) */

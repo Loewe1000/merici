@@ -220,7 +220,7 @@ test("Ticket: Schema 30 ist additiv, bestehende erledigte Meldungen bleiben erle
   run(db, "INSERT INTO reports (id, created_at, role, kind, category, comment, status) VALUES ('r2', ?, 'student', 'report', 'task', 'neu', 'neu')", new Date().toISOString());
   db.close();
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   const rows = all<{ id: string; reporter_status: string; retest_pending: number; reporter_updated_at: string | null }>(db, "SELECT id, reporter_status, retest_pending, reporter_updated_at FROM reports ORDER BY id");
   assert.deepEqual(rows.map((r) => [r.id, r.reporter_status, r.retest_pending, r.reporter_updated_at]), [["r1", "erledigt", 0, null], ["r2", "neu", 0, null]]);
   assert.ok(get(db, "SELECT name FROM sqlite_master WHERE name = 'report_messages'"));

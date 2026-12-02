@@ -246,7 +246,7 @@ test("Migration: alte Themen-Daten weg, Konten/Klassen/CSV bleiben", () => {
   db.close();
 
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "47");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
   assert.ok(all(db, "PRAGMA table_info(results)").some((c) => (c as { name: string }).name === "log_json"));
   assert.equal(get(db, "SELECT name FROM sqlite_master WHERE name = 'skill_states'"), undefined);
   assert.equal(get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM assignments")!.n, 0, "alte Themen-Zuweisungen verworfen");
@@ -1000,7 +1000,7 @@ test("Migration 6 → 7/8 mit echten Daten: Owner aus ältester Zuweisung, manue
   const before = snap(db);
   db.close();
   db = openDatabase(file); // → aktuelles Schema (7 bis 12)
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "47");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
   assert.deepEqual(snap(db), before, "alle Daten unverändert");
   const owner = (id: string) => get<{ owner_id: string | null }>(db, "SELECT owner_id FROM classes WHERE id = ?", id)!.owner_id;
   assert.equal(owner(k5a), b.user.id, "Ersteller der ältesten Zuweisung");

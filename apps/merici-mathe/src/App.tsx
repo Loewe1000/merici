@@ -224,7 +224,7 @@ export default function App() {
   }
   return user.role === "student"
     ? <KidNiveauProvider niveau={user.niveau}><FreiRegelProvider regel={user.freiUeben} knobeln={user.knobelFrei}><ExamGate user={user}><StudentApp user={user} route={route} onLogout={() => void logout()} /></ExamGate></FreiRegelProvider></KidNiveauProvider>
-    : <TeacherApp user={user} route={route} manualClasses={config?.manualClasses ?? false} onLogout={() => void logout()} />;
+    : <TeacherApp user={user} route={route} manualClasses={config?.manualClasses ?? false} invitations={!!config?.invitations} onLogout={() => void logout()} />;
 }
 
 function NotFound({ backHref }: { backHref: string }) {
@@ -553,7 +553,7 @@ function useClassNameGuard(classId: string | null | undefined) {
   useEffect(() => () => setNameGuard(null), []);
 }
 
-function TeacherApp({ user, route, manualClasses, onLogout }: { user: User; route: Route; manualClasses: boolean; onLogout: () => void }) {
+function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { user: User; route: Route; manualClasses: boolean; invitations: boolean; onLogout: () => void }) {
   const { classes, error, reload, setClasses } = useClasses();
   const [newClass, setNewClass] = useState(false);
   /** Einstieg der Lehrkraft: Basis-Tour beim ersten Anmelden (Startseite), alle Touren per Ereignis */
@@ -716,7 +716,7 @@ function TeacherApp({ user, route, manualClasses, onLogout }: { user: User; rout
         : <NotFound backHref={href.home()} />;
       break;
     case "teacherAdmin":
-      content = user.isAdmin || user.mcp || user.rights?.includes("review") ? <AdminPage key={route.tab} user={user} tab={route.tab} review={route.review ?? null} /> : <NotFound backHref={href.home()} />;
+      content = user.isAdmin || user.mcp || user.rights?.includes("review") ? <AdminPage key={route.tab} user={user} tab={route.tab} review={route.review ?? null} invitations={invitations} /> : <NotFound backHref={href.home()} />;
       break;
     default:
       content = <NotFound backHref={href.home()} />;

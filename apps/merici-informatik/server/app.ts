@@ -19,6 +19,7 @@ import { mailApiRoutes, mailPublicRoutes } from "@schule/kern/server/mail/routes
 import { mailLive } from "@schule/kern/server/mail/index.ts";
 import { loginCodeRoutes } from "@schule/kern/server/login-codes.ts";
 import { localAdminRoutes } from "@schule/kern/server/local-admin.ts";
+import { invitationRoutes } from "@schule/kern/server/invitations.ts";
 import { registerSsoAdminCheck } from "@schule/kern/server/sso-admins.ts";
 import { profil } from "@schule/kern/src/shared/profil.ts";
 import type { ProvisioningOptions } from "./provisioning.ts";
@@ -107,6 +108,8 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   app.route("/api/mail", mailApiRoutes({ db, live: mailLive, adminAccounts: config.adminAccounts })); // E-Mail-Benachrichtigungen: Einstellungen (kern/server/mail)
   app.route("/api", loginCodeRoutes({ db, secret, session, trustProxyHops: config.trustProxyHops })); // Anmeldecodes für Kinder ohne IServ-Zugang (kern/server/login-codes.ts)
   app.route("/api", localAdminRoutes({ db, config, session })); // Einrichtung, lokaler Admin-Zugang, Notfallzugang (kern/server/local-admin.ts)
+  // Einladungscodes nur mit EINLADUNGEN=true (kern/server/invitations.ts); diese App legt für eingeladene Lehrkräfte keine Beispielklasse an
+  if (config.invitations) app.route("/api", invitationRoutes({ db, secret, session, config }));
   app.route("/api", apiRoutes({ db, config, session, secret, catalog, builtinSheets, makeTask, prints }));
 
   // --- MCP (Claude Code u. a.; Bearer-Schlüssel statt Cookie, daher ohne CSRF-Prüfung und Sitzung) ---

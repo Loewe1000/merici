@@ -16,12 +16,13 @@ import { ensureMailSchema } from "@schule/kern/server/mail/schema.ts";
 import { ensureLoginCodeSchema } from "@schule/kern/server/login-codes-schema.ts";
 import { ensureLocalAdminSchema, migrateUsersForLocalAdmin } from "@schule/kern/server/local-admin-schema.ts";
 import { ensureSsoSchema } from "@schule/kern/server/sso-schema.ts";
+import { invitationSchemaSql } from "@schule/kern/server/invitations-schema.ts";
 import { ensureClassFreePracticeColumn } from "@schule/kern/server/class-free-practice-schema.ts";
 import { migrateLegacyMistakeCodes } from "@schule/luecken/server/legacy-codes.ts";
 
 export type Db = DatabaseSync;
 
-const SCHEMA_VERSION = 48;
+const SCHEMA_VERSION = 49;
 
 /** `targetVersion` nur für Tests (z. B. eine Datenbank im Stand von Schema 5 erzeugen). */
 export function openDatabase(file: string, options: { targetVersion?: number } = {}): Db {
@@ -1261,6 +1262,9 @@ function migrate(db: Db, target: number) {
   // SQLite kann CHECK nicht ändern: beide Tabellen werden einmal neu angelegt (Fremdschlüssel aus, danach foreign_key_check,
   // Zeilenzahl gleich; Ablauf in packages/kern/server/local-admin-schema.ts).
   if (current < 48 && target >= 48) migrateUsersForLocalAdmin(db, "Migration 48");
+
+  // Version 49: Einladungen (packages/kern/server/invitations.ts; Tabelle: invitationSchemaSql im Kern). Rein additiv.
+  if (current < 49 && target >= 49) db.exec(invitationSchemaSql);
 
   setMeta(db, "schema_version", String(Math.min(target, SCHEMA_VERSION)));
 }

@@ -18,6 +18,10 @@ const ACTION_LABEL: Record<string, string> = {
   "local-login-enabled": "Lokale Anmeldung eingeschaltet",
   "local-login-disabled": "Lokale Anmeldung ausgeschaltet",
   "local-login-enabled-cli": "Lokale Anmeldung auf dem Server eingeschaltet",
+  "invitation-created": "Einladungscodes erzeugt",
+  "invitation-revoked": "Einladungscodes zurückgezogen",
+  "invitation-account-created": "Konto per Einladung angelegt",
+  "invitation-login": "Anmeldung mit Einladungscode",
 };
 
 const when = (iso: string) => new Date(iso).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });

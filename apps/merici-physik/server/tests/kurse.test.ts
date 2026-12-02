@@ -93,7 +93,7 @@ test("Migration 43 → 44: leere und bestehende Datenbank bekommen die Kurs-Tabe
   alt.close();
   // mit dem Code von heute öffnen: auf 44, Person bleibt, zweites Öffnen ändert nichts
   const neu = openDatabase(file);
-  assert.equal(get<{ value: string }>(neu, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "47");
+  assert.equal(get<{ value: string }>(neu, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
   assert.deepEqual(tables(neu), alle);
   assert.equal(get<{ n: number }>(neu, "SELECT COUNT(*) AS n FROM users WHERE id = ?", user)!.n, 1);
   neu.close();

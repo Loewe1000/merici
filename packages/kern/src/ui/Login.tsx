@@ -5,9 +5,10 @@ import { ErrorBox, Loading, Logo } from "./common";
 import { MericiZeile } from "./MericiMark";
 import { profil } from "../shared/profil";
 import { AnmeldeKnoepfe } from "./AnmeldeKnoepfe";
-import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingLoginCode } from "./loginCodeFragment";
+import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingCodeKind, pendingLoginCode, type CodeKind } from "./loginCodeFragment";
+import type { InvitationRedeemed, InvitationRole } from "../shared/invitation-types";
 import "./login-codes.css";
-const codeComplete = (code: string) => [8, 12].includes(code.replace(/-/g, "").length);
+const codeComplete = (code: string, kind: CodeKind) => (kind === "invite" ? [12] : [8, 12]).includes(code.replace(/-/g, "").length);
 
 export function LoginScreen({ config, configError, notice, onRetryConfig, onLogin }: {
   config: AppConfig | null;
@@ -19,13 +20,28 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
 }) {
   const [busy, setBusy] = useState<Role | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Code aus dem QR-Link der Anmeldekarte (#code=…, schon aus der Adresse entfernt): Feld ausfüllen, Absenden bleibt beim Kind
+  // Code aus dem QR-Link der Anmelde- oder Einladungskarte (#code=… / #einladung=…, schon aus der Adresse entfernt):
+  // Feld ausfüllen, Absenden bleibt bei der Person
   const [fromQr, setFromQr] = useState(() => pendingLoginCode());
-  const [codeOpen, setCodeOpen] = useState(fromQr !== null);
+  // Eingabe offen: Anmeldecode (Lehrkraft) oder Einladungscode (Admin, nur mit EINLADUNGEN=true)
+  const [codeKind, setCodeKind] = useState<CodeKind | null>(() => (fromQr !== null ? pendingCodeKind() : null));
   const [code, setCode] = useState(fromQr ?? "");
   const [codeBusy, setCodeBusy] = useState(false);
+  // Einladung, erstes Einlösen: Name fehlt noch
+  const [nameFor, setNameFor] = useState<InvitationRole | null>(null);
+  const [name, setName] = useState("");
   // QR-Link bei schon offener Anmeldeseite
-  useEffect(() => onLoginCodeLink((next) => { setFromQr(next); setCode(next); setCodeOpen(true); setError(null); }), []);
+  useEffect(() => onLoginCodeLink((next, kind) => { setFromQr(next); setCode(next); setCodeKind(kind); setNameFor(null); setError(null); }), []);
+
+  function closeCode() {
+    clearPendingLoginCode();
+    setFromQr(null);
+    setCodeKind(null);
+    setCode("");
+    setNameFor(null);
+    setName("");
+    setError(null);
+  }
 
   async function submitCode(event: FormEvent) {
     event.preventDefault();
@@ -33,7 +49,12 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
     setError(null);
     try {
       // Code nur im Körper der Anfrage, nie in der Adresse
-      await apiRequest<{ ok: true }>("POST", "/api/login-code", { code });
+      if (codeKind === "invite") {
+        const answer = await apiRequest<InvitationRedeemed>("POST", "/api/invitation", nameFor ? { code, name } : { code });
+        if ("needName" in answer) { setNameFor(answer.role); return; }
+      } else {
+        await apiRequest<{ ok: true }>("POST", "/api/login-code", { code });
+      }
       const user = await api.me();
       if (user) { clearPendingLoginCode(); onLogin(user); }
       else setError("Die Anmeldung hat nicht geklappt. Bitte versuch es nochmal.");
@@ -56,6 +77,9 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
     }
   }
 
+  const invite = codeKind === "invite";
+  const ready = codeKind !== null && codeComplete(code, codeKind) && (!nameFor || name.trim().length > 0);
+
   return (
     <main className="login">
       <div className="login-card">
@@ -67,36 +91,63 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
         {!config && !configError && <Loading />}
         {configError && <ErrorBox message={configError} onRetry={onRetryConfig} />}
 
-        {/* ein Knopf je Anmeldeanbieter, ohne Anbieter der Hinweis mit Link zur Einrichtung (AnmeldeKnoepfe.tsx) */}
-        {config && !codeOpen && (
+        {/* ein Knopf je Anmeldeanbieter, ohne Anbieter der Hinweis mit Link zur Einrichtung (AnmeldeKnoepfe.tsx);
+            mit Einladungen ohne Anbieter (schon eingerichtet) steht statt des Hinweises nur „Mit Einladungscode anmelden“ */}
+        {config && codeKind === null && !(config.invitations && !config.sso.enabled && !config.demo && config.setupUrl !== "/einrichtung") && (
           <AnmeldeKnoepfe sso={config.sso} setupUrl={config.setupUrl} demo={config.demo} fallbackHref={ISERV_LOGIN_URL} />
         )}
-        {config && !codeOpen && (
-          <button type="button" className="link-button login-code-link" onClick={() => { setCodeOpen(true); setError(null); }}>
+        {config?.invitations && codeKind === null && (
+          <button type="button" className={"login-code-link " + (config.sso.enabled || config.demo ? "link-button" : "button primary login-invite-main")} onClick={() => { setCodeKind("invite"); setError(null); }}>
+            Mit Einladungscode anmelden
+          </button>
+        )}
+        {config && codeKind === null && (
+          <button type="button" className="link-button login-code-link" onClick={() => { setCodeKind("code"); setError(null); }}>
             Mit Anmeldecode anmelden
           </button>
         )}
-        {config && codeOpen && (
+        {config && codeKind !== null && (
           <form className="login-code" onSubmit={(event) => void submitCode(event)}>
-            <label htmlFor="login-code-input">Anmeldecode von deiner Lehrkraft</label>
-            {fromQr && code === fromQr && <p className="login-code-qr" role="status">Der Code von deiner Karte ist schon eingetragen. Tippe auf „Anmelden“.</p>}
+            <label htmlFor="login-code-input">{invite ? "Dein Einladungscode" : "Anmeldecode von deiner Lehrkraft"}</label>
+            {fromQr && code === fromQr && !nameFor && <p className="login-code-qr" role="status">Der Code von deiner Karte ist schon eingetragen. Tippe auf „Anmelden“.</p>}
             <input
               id="login-code-input"
               className="login-code-input"
               value={code}
-              onChange={(event) => setCode(formatCodeInput(event.target.value))}
-              placeholder="ACDE-FH34"
+              onChange={(event) => { setCode(formatCodeInput(event.target.value)); setNameFor(null); }}
+              placeholder={invite ? "ACDE-FH34-KMNP" : "ACDE-FH34"}
               autoComplete="off"
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
               enterKeyHint="go"
               maxLength={14}
+              readOnly={nameFor !== null}
               autoFocus={!fromQr}
             />
+            {nameFor && (
+              <>
+                <p className="login-code-qr" role="status">
+                  {nameFor === "teacher"
+                    ? "Willkommen! Du meldest dich zum ersten Mal mit diesem Code an. Wie sollen dich Kinder und Kolleg:innen in der App sehen?"
+                    : "Willkommen! Du meldest dich zum ersten Mal mit diesem Code an. Wie heißt du?"}
+                </p>
+                <label htmlFor="login-invite-name">{nameFor === "teacher" ? "Dein Anzeigename, z. B. „Frau Muster“" : "Dein Vorname"}</label>
+                <input
+                  id="login-invite-name"
+                  className="login-invite-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  maxLength={80}
+                  autoComplete={nameFor === "teacher" ? "name" : "given-name"}
+                  enterKeyHint="go"
+                  autoFocus
+                />
+              </>
+            )}
             <div className="login-code-actions">
-              <button type="button" className="button ghost" disabled={codeBusy} onClick={() => { clearPendingLoginCode(); setFromQr(null); setCodeOpen(false); setCode(""); setError(null); }}>Zurück</button>
-              <button type="submit" className="button primary" autoFocus={!!fromQr} disabled={codeBusy || !codeComplete(code)}>{codeBusy ? "Einen Moment …" : "Anmelden"}</button>
+              <button type="button" className="button ghost" disabled={codeBusy} onClick={closeCode}>Zurück</button>
+              <button type="submit" className="button primary" autoFocus={!!fromQr && !nameFor} disabled={codeBusy || !ready}>{codeBusy ? "Einen Moment …" : "Anmelden"}</button>
             </div>
           </form>
         )}

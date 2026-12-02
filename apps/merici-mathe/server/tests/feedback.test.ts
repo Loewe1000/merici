@@ -61,7 +61,7 @@ test("Migration 16: mistakes_json und mastered_at kommen dazu (NULL), Runden und
   const before = [plain(all(db, "SELECT * FROM results")), plain(all(db, "SELECT * FROM block_states"))];
   db.close();
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   assert.ok(cols("results").includes("mistakes_json") && cols("block_states").includes("mastered_at"));
   const strip = (rows: unknown[], key: string) => rows.map((row) => { const copy = { ...(row as Record<string, unknown>) }; assert.equal(copy[key], null); delete copy[key]; return copy; });
   assert.deepEqual(strip(all(db, "SELECT * FROM results"), "mistakes_json"), before[0]);
@@ -69,7 +69,7 @@ test("Migration 16: mistakes_json und mastered_at kommen dazu (NULL), Runden und
   db.close();
   // zweimal öffnen ändert nichts
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   db.close();
 });
 

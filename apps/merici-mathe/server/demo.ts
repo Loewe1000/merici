@@ -4,6 +4,11 @@
 //
 // Die Demo-Daten tragen die Markierung origin/source = 'demo'. Ändert sich DEMO_VERSION oder die Liste der
 // fertigen Blöcke, werden sie beim Start gelöscht und neu angelegt – echte (IServ-/CSV-)Daten bleiben unberührt.
+//
+// Dieselben Beispieldaten bekommt eine eingeladene Lehrkraft beim ersten Einlösen ihres Einladungscodes
+// (kern/server/invitations.ts, EINLADUNGEN=true): createInvitedTeacherSeeder legt für sie eine eigene Beispielklasse mit
+// denselben zehn Kindern, Hausaufgaben, Fragen, Lob-Karten und Übungsrunden an (Kennungen mit eigenem Präfix,
+// origin 'local', source 'manual', ohne die 5b). Der Demo-Modus selbst bleibt dabei unverändert.
 
 import crypto from "node:crypto";
 import type { Level } from "../src/content/types.ts";
@@ -14,6 +19,7 @@ import type { DemoLogger, DemoMistakes } from "./demo-logs.ts";
 import type { PracticeSheet, TaskLog } from "../src/shared/api-types.ts";
 import type { CalcMethodPrefs } from "@schule/luecken/src/content/methods.ts";
 import { insertSheet } from "@schule/kern/server/sheets.ts";
+import type { InvitedTeacherSeeder } from "@schule/kern/server/invitations.ts";
 
 export const DEMO_TEACHER_ID = "demo-teacher";
 export const DEMO_STUDENT_ID = "demo-student-1";
@@ -90,8 +96,62 @@ function deleteDemoData(db: Db) {
 
 export const DEMO_SHEET_SLUG = "demo-wiederholung-runden";
 
-/** 5b (Frau Demo ist in der IServ-Gruppe, betreut sie aber nicht), zwei Fragen aus der 5a, zwei Lob-Karten. */
-function seedDemoExtras(db: Db, problemBlock: CatalogBlock, homeworkBlock: CatalogBlock) {
+/**
+ * Für wen die Beispieldaten entstehen. Feste Kennungen entstehen aus dem Präfix: „demo“ ergibt wie bisher demo-class-5a
+ * (classId), demo-student-1, demo-assignment-1, demo-report-1 usw.
+ */
+interface SeedTarget {
+  prefix: string;
+  classId: string;
+  className: string;
+  teacherId: string;
+  teacherName: string;
+  /** Lehrkraft neu anlegen (Demo-Modus); sonst gibt es sie schon (eingeladene Lehrkraft) */
+  newTeacher: boolean;
+  /** users.origin der Kinder (und der neuen Lehrkraft) */
+  origin: "demo" | "local";
+  /** classes.source und memberships.source */
+  source: "demo" | "manual";
+  sheetSlug: string;
+  /** zweite Klasse 5b (nur Demo-Modus) */
+  otherClass: boolean;
+}
+
+/** 5b (nur Demo-Modus), zwei Fragen aus der Klasse, zwei Lob-Karten. */
+function seedDemoExtras(db: Db, t: SeedTarget, problemBlock: CatalogBlock, homeworkBlock: CatalogBlock) {
+  const student = (n: number) => `${t.prefix}-student-${n}`;
+  if (t.otherClass) seedOtherClass(db);
+
+  // Fragen der Kinder: Jonas (neu, noch nicht gelesen) und Lina (beantwortet, die Antwort ist für sie neu)
+  const report = (id: string, studentId: string, block: CatalogBlock, category: string, comment: string, at: string, state: string, taskNumber: number) =>
+    run(
+      db,
+      "INSERT INTO reports (id, created_at, user_id, role, class_id, block_id, level, kind, category, comment, context_json, status) VALUES (?, ?, ?, 'student', ?, ?, 1, 'report', ?, ?, ?, 'neu')",
+      id, at, studentId, t.classId, block.id, category, comment,
+      JSON.stringify({ state, source: "block", title: block.title, taskNumber, taskCount: 6, route: `#/ueben/${block.id}/1` }),
+    );
+  report(`${t.prefix}-report-1`, student(5), problemBlock, "task", "Ich weiß nicht, welche Säule gemeint ist.", daysAgo(1, 15), "wrong", 3);
+  report(`${t.prefix}-report-2`, student(1), homeworkBlock, "hint", "Der Tipp sagt nicht, wo ich anfangen soll.", daysAgo(5, 16), "edit", 2);
+  run(db, "UPDATE reports SET teacher_status = 'erledigt', reporter_status = 'erledigt', reporter_updated_at = ? WHERE id = ?", daysAgo(4, 9), `${t.prefix}-report-2`);
+  run(
+    db,
+    "INSERT INTO report_messages (id, report_id, created_at, side, kind, author_id, author_name, text) VALUES (?, ?, ?, 'staff', 'reply', ?, ?, ?)",
+    `${t.prefix}-report-2-a`, `${t.prefix}-report-2`, daysAgo(4, 9), t.teacherId, t.teacherName, "Danke, Lina! Schau zuerst auf die Ziffer rechts neben der Rundungsstelle.",
+  );
+
+  // Lob-Karten: Emil hat sich bedankt, Lina hat ihre Karte geöffnet
+  const card = (id: string, studentId: string, message: string, motif: string, at: string, thanked: boolean) =>
+    run(
+      db,
+      "INSERT INTO praise_cards (id, class_id, student_id, teacher_id, reasons_json, message, motif, created_at, seen_at, opened_at, thanked_at) VALUES (?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, ?)",
+      id, t.classId, studentId, t.teacherId, message, motif, at, at, at, thanked ? at : null,
+    );
+  card(`${t.prefix}-praise-1`, student(3), "Du bist drangeblieben, und jetzt klappt das Runden auf mittel sicher. Stark!", "wiese", daysAgo(9, 13), true);
+  card(`${t.prefix}-praise-2`, student(1), "Du übst regelmäßig, das zahlt sich aus. Weiter so, Lina!", "sterne", daysAgo(6, 12), false);
+}
+
+/** 5b: Frau Demo ist in der IServ-Gruppe, betreut sie aber nicht (nur Demo-Modus) */
+function seedOtherClass(db: Db) {
   const created = daysAgo(DEMO_DAYS + 3);
   run(db, "INSERT INTO classes (id, name, grade, source, created_at) VALUES ('demo-class-5b', '5b', 5, 'demo', ?)", created);
   run(db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) VALUES ('demo-class-5b', ?, 'teacher', 'demo', ?)", DEMO_TEACHER_ID, created);
@@ -99,40 +159,13 @@ function seedDemoExtras(db: Db, problemBlock: CatalogBlock, homeworkBlock: Catal
     run(db, "INSERT INTO users (id, name, role, origin, has_logged_in, created_at) VALUES (?, ?, 'student', 'demo', 1, ?)", `demo-5b-${i + 1}`, name, created);
     run(db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) VALUES ('demo-class-5b', ?, 'student', 'demo', ?)", `demo-5b-${i + 1}`, created);
   });
-
-  // Fragen der Kinder: Jonas (neu, noch nicht gelesen) und Lina (beantwortet, die Antwort ist für sie neu)
-  const report = (id: string, student: string, block: CatalogBlock, category: string, comment: string, at: string, state: string, taskNumber: number) =>
-    run(
-      db,
-      "INSERT INTO reports (id, created_at, user_id, role, class_id, block_id, level, kind, category, comment, context_json, status) VALUES (?, ?, ?, 'student', ?, ?, 1, 'report', ?, ?, ?, 'neu')",
-      id, at, student, DEMO_CLASS_ID, block.id, category, comment,
-      JSON.stringify({ state, source: "block", title: block.title, taskNumber, taskCount: 6, route: `#/ueben/${block.id}/1` }),
-    );
-  report("demo-report-1", "demo-student-5", problemBlock, "task", "Ich weiß nicht, welche Säule gemeint ist.", daysAgo(1, 15), "wrong", 3);
-  report("demo-report-2", DEMO_STUDENT_ID, homeworkBlock, "hint", "Der Tipp sagt nicht, wo ich anfangen soll.", daysAgo(5, 16), "edit", 2);
-  run(db, "UPDATE reports SET teacher_status = 'erledigt', reporter_status = 'erledigt', reporter_updated_at = ? WHERE id = 'demo-report-2'", daysAgo(4, 9));
-  run(
-    db,
-    "INSERT INTO report_messages (id, report_id, created_at, side, kind, author_id, author_name, text) VALUES ('demo-report-2-a', 'demo-report-2', ?, 'staff', 'reply', ?, 'Frau Demo', ?)",
-    daysAgo(4, 9), DEMO_TEACHER_ID, "Danke, Lina! Schau zuerst auf die Ziffer rechts neben der Rundungsstelle.",
-  );
-
-  // Lob-Karten: Emil hat sich bedankt, Lina hat ihre Karte geöffnet
-  const card = (id: string, student: string, message: string, motif: string, at: string, thanked: boolean) =>
-    run(
-      db,
-      "INSERT INTO praise_cards (id, class_id, student_id, teacher_id, reasons_json, message, motif, created_at, seen_at, opened_at, thanked_at) VALUES (?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, ?)",
-      id, DEMO_CLASS_ID, student, DEMO_TEACHER_ID, message, motif, at, at, at, thanked ? at : null,
-    );
-  card("demo-praise-1", "demo-student-3", "Du bist drangeblieben, und jetzt klappt das Runden auf mittel sicher. Stark!", "wiese", daysAgo(9, 13), true);
-  card("demo-praise-2", DEMO_STUDENT_ID, "Du übst regelmäßig, das zahlt sich aus. Weiter so, Lina!", "sterne", daysAgo(6, 12), false);
 }
 
 /**
- * Veröffentlichte Beispiel-Übungsseite der Demo-Lehrkraft (2–3 fertige Blöcke zum Runden, je „mindestens 8“, dazu alles
- * gemischt), der 5a freigegeben. Liefert Plan-ID und Übungen der Einzel-Zeilen (für Runden über den Plan).
+ * Veröffentlichte Beispiel-Übungsseite der Lehrkraft (2–3 fertige Blöcke zum Runden, je „mindestens 8“, dazu alles
+ * gemischt), der Klasse freigegeben. Liefert Plan-ID und Übungen der Einzel-Zeilen (für Runden über den Plan).
  */
-function seedDemoSheet(db: Db, catalog: BlockCatalog, builtinSheets: readonly PracticeSheet[], at: string): { id: string; blocks: CatalogBlock[] } | null {
+function seedDemoSheet(db: Db, t: SeedTarget, catalog: BlockCatalog, builtinSheets: readonly PracticeSheet[], at: string): { id: string; blocks: CatalogBlock[] } | null {
   const ready = [...catalog.values()].filter((b) => b.ready && !b.workshop).sort((a, b) => a.order - b.order);
   const runden = ready.filter((b) => b.id.startsWith("runden-"));
   const picked = (runden.length >= 2 ? runden : ready).slice(0, 3);
@@ -140,9 +173,9 @@ function seedDemoSheet(db: Db, catalog: BlockCatalog, builtinSheets: readonly Pr
   try {
     const id = insertSheet(
       db,
-      DEMO_TEACHER_ID,
+      t.teacherId,
       {
-        slug: DEMO_SHEET_SLUG,
+        slug: t.sheetSlug,
         title: "Wiederholung Runden",
         subtitle: "Beispiel-Trainingsplan (Demo)",
         intro: "Übe hier ohne Konto, wähle leicht, mittel oder schwer. Es wird nichts gespeichert.",
@@ -159,7 +192,7 @@ function seedDemoSheet(db: Db, catalog: BlockCatalog, builtinSheets: readonly Pr
       builtinSheets,
       at,
     );
-    run(db, "INSERT INTO sheet_classes (sheet_id, class_id, teacher_id, created_at) VALUES (?, ?, ?, ?)", id, DEMO_CLASS_ID, DEMO_TEACHER_ID, at);
+    run(db, "INSERT INTO sheet_classes (sheet_id, class_id, teacher_id, created_at) VALUES (?, ?, ?, ?)", id, t.classId, t.teacherId, at);
     return { id, blocks: picked };
   } catch {
     // Adresse schon von einer echten Lehrkraft vergeben – Demo-Seite dann weglassen.
@@ -200,37 +233,82 @@ export function seedDemoData(
   const hasDemoRows = Boolean(db.prepare("SELECT 1 FROM users WHERE origin = 'demo' LIMIT 1").get());
   if (previous === fingerprint && hasDemoRows) return false;
 
-  const blocks = demoBlocks(catalog);
   transaction(db, () => {
     if (hasDemoRows) deleteDemoData(db);
+    seedClassData(db, DEMO_TARGET, catalog, makeLog, builtinSheets, makeMistakes);
+    setMeta(db, "demo_seeded", new Date().toISOString());
+    setMeta(db, "demo_version", fingerprint);
+  });
+  return hasDemoRows ? "reseeded" : "seeded";
+}
+
+const DEMO_TARGET: SeedTarget = {
+  prefix: "demo", classId: DEMO_CLASS_ID, className: "5a", teacherId: DEMO_TEACHER_ID, teacherName: "Frau Demo", newTeacher: true,
+  origin: "demo", source: "demo", sheetSlug: DEMO_SHEET_SLUG, otherClass: true,
+};
+
+/** Name der Beispielklasse einer eingeladenen Lehrkraft */
+export const INVITED_CLASS_NAME = "5a (Beispiel)";
+
+/**
+ * Beispielklasse für eine eingeladene Lehrkraft (kern/server/invitations.ts): dieselben Kinder, Hausaufgaben und
+ * Übungsrunden wie im Demo-Modus, aber mit eigenen Kennungen (Präfix „inv-…“), origin 'local' und source 'manual',
+ * ohne die 5b. Läuft in der Transaktion des Einlösens (deshalb hier keine eigene).
+ */
+export function createInvitedTeacherSeeder(
+  catalog: BlockCatalog,
+  builtinSheets: readonly PracticeSheet[] = [],
+  makeLog?: DemoLogger,
+  makeMistakes?: DemoMistakes,
+): InvitedTeacherSeeder {
+  return (db, teacher) => {
+    const prefix = `inv-${crypto.randomBytes(6).toString("hex")}`;
+    seedClassData(db, {
+      prefix, classId: `${prefix}-class-5a`, className: INVITED_CLASS_NAME, teacherId: teacher.id, teacherName: teacher.name, newTeacher: false,
+      origin: "local", source: "manual", sheetSlug: `${DEMO_SHEET_SLUG}-${prefix.slice(4)}`, otherClass: false,
+    }, catalog, makeLog, builtinSheets, makeMistakes);
+    return { classId: `${prefix}-class-5a` };
+  };
+}
+
+/** Klasse, Lehrkraft (falls neu), Kinder, Übungsseite, Hausaufgaben und Runden; ohne eigene Transaktion */
+function seedClassData(
+  db: Db,
+  t: SeedTarget,
+  catalog: BlockCatalog,
+  makeLog?: DemoLogger,
+  builtinSheets: readonly PracticeSheet[] = [],
+  makeMistakes?: DemoMistakes,
+): void {
+  const blocks = demoBlocks(catalog);
+  const studentIdOf = (index: number) => `${t.prefix}-student-${index + 1}`;
+  {
     const created = daysAgo(DEMO_DAYS + 3);
-    run(db, "INSERT INTO classes (id, name, grade, source, created_at) VALUES (?, '5a', 5, 'demo', ?)", DEMO_CLASS_ID, created);
-    run(
-      db,
-      "INSERT INTO users (id, name, role, origin, has_logged_in, created_at) VALUES (?, 'Frau Demo', 'teacher', 'demo', 1, ?)",
-      DEMO_TEACHER_ID, created,
-    );
-    run(db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) VALUES (?, ?, 'teacher', 'demo', ?)", DEMO_CLASS_ID, DEMO_TEACHER_ID, created);
-    run(db, "UPDATE classes SET owner_id = ? WHERE id = ?", DEMO_TEACHER_ID, DEMO_CLASS_ID); // Frau Demo betreut die 5a
+    run(db, "INSERT INTO classes (id, name, grade, source, created_at) VALUES (?, ?, 5, ?, ?)", t.classId, t.className, t.source, created);
+    if (t.newTeacher) {
+      run(
+        db,
+        "INSERT INTO users (id, name, role, origin, has_logged_in, created_at) VALUES (?, ?, 'teacher', ?, 1, ?)",
+        t.teacherId, t.teacherName, t.origin, created,
+      );
+    }
+    run(db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) VALUES (?, ?, 'teacher', ?, ?)", t.classId, t.teacherId, t.source, created);
+    run(db, "UPDATE classes SET owner_id = ? WHERE id = ?", t.teacherId, t.classId); // die Lehrkraft betreut die Klasse
 
     STUDENTS.forEach((student, index) => {
-      const id = `demo-student-${index + 1}`;
+      const id = studentIdOf(index);
       // Ein Kind hat sich „noch nie angemeldet“ – so sieht die Lehrkraft auch diesen Zustand.
       const loggedIn = student.loggedIn === false ? 0 : 1;
-      run(db, "INSERT INTO users (id, name, role, origin, has_logged_in, created_at) VALUES (?, ?, 'student', 'demo', ?, ?)", id, student.name, loggedIn, created);
-      run(db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) VALUES (?, ?, 'student', 'demo', ?)", DEMO_CLASS_ID, id, created);
+      run(db, "INSERT INTO users (id, name, role, origin, has_logged_in, created_at) VALUES (?, ?, 'student', ?, ?, ?)", id, student.name, t.origin, loggedIn, created);
+      run(db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) VALUES (?, ?, 'student', ?, ?)", t.classId, id, t.source, created);
       // Verfahrenswahl (Demo-Kind 1 hat noch nicht gewählt: so sieht man beim Anmelden die Frage)
       if (student.methods) run(db, "INSERT INTO user_prefs (user_id, calc_methods, updated_at) VALUES (?, ?, ?)", id, JSON.stringify(student.methods), created);
     });
 
-    const sheet = seedDemoSheet(db, catalog, builtinSheets, created);
+    const sheet = seedDemoSheet(db, t, catalog, builtinSheets, created);
 
-    if (blocks.length === 0) {
-      // Noch keine fertigen Blöcke: nur Klasse und Personen.
-      setMeta(db, "demo_seeded", new Date().toISOString());
-      setMeta(db, "demo_version", fingerprint);
-      return;
-    }
+    // Noch keine fertigen Blöcke: nur Klasse und Personen.
+    if (blocks.length === 0) return;
 
     // Zuweisungen: „runden-stelle“, falls fertig, sonst der erste Block; dazu zwei weitere aus anderen Abschnitten.
     const first = blocks.find((b) => b.id === "runden-stelle") ?? blocks[0];
@@ -249,7 +327,7 @@ export function seedDemoData(
       { due: null, note: null, created: daysAgo(1), count: 6 },
     ];
     const assignments = chosen.map((block, i) => ({
-      id: `demo-assignment-${i + 1}`,
+      id: `${t.prefix}-assignment-${i + 1}`,
       block,
       level: clampLevel(i === 1 ? 2 : 1, block.levels),
       ...assignmentSpecs[i],
@@ -258,7 +336,7 @@ export function seedDemoData(
       run(
         db,
         "INSERT INTO assignments (id, class_id, block_id, level, count, due_date, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        a.id, DEMO_CLASS_ID, a.block.id, a.level, a.count, a.due, a.note, DEMO_TEACHER_ID, a.created,
+        a.id, t.classId, a.block.id, a.level, a.count, a.due, a.note, t.teacherId, a.created,
       );
     }
 
@@ -271,28 +349,28 @@ export function seedDemoData(
     }
     const past = pastBlocks.map((block, i) => {
       const createdDays = 45 - i * 7;
-      return { id: `demo-assignment-${4 + i}`, block, level: clampLevel(i % 3 === 2 ? 2 : 1, block.levels), due: dateInDays(-(createdDays - 5)), note: null, created: daysAgo(createdDays, 8), count: 6, createdDays };
+      return { id: `${t.prefix}-assignment-${4 + i}`, block, level: clampLevel(i % 3 === 2 ? 2 : 1, block.levels), due: dateInDays(-(createdDays - 5)), note: null, created: daysAgo(createdDays, 8), count: 6, createdDays };
     });
     for (const a of past) {
       run(
         db,
         "INSERT INTO assignments (id, class_id, block_id, level, count, due_date, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        a.id, DEMO_CLASS_ID, a.block.id, a.level, a.count, a.due, a.note, DEMO_TEACHER_ID, a.created,
+        a.id, t.classId, a.block.id, a.level, a.count, a.due, a.note, t.teacherId, a.created,
       );
     }
 
     // Hausaufgabe an einzelne Kinder (Teilverteilung): eine weitere Übung für vier Kinder – nur mit großem Katalog
     // (Tests mit kleinem Katalog behalten ihre Zuweisungen). Lina (Demo-Schüler:in) ist dabei, Mats nicht.
     const kidsBlock = pastBlocks.length >= 6 ? blocks.find((b) => !chosen.some((c) => c.id === b.id) && !pastBlocks.some((p) => p.id === b.id)) : undefined;
-    const kidsHomework = kidsBlock ? { id: "demo-assignment-kids", block: kidsBlock, level: clampLevel(1, kidsBlock.levels), count: 6, kids: [0, 2, 4, 9] } : null;
+    const kidsHomework = kidsBlock ? { id: `${t.prefix}-assignment-kids`, block: kidsBlock, level: clampLevel(1, kidsBlock.levels), count: 6, kids: [0, 2, 4, 9] } : null;
     if (kidsHomework) {
       run(
         db,
         "INSERT INTO assignments (id, class_id, block_id, level, count, due_date, note, created_by, created_at, audience) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'students')",
-        kidsHomework.id, DEMO_CLASS_ID, kidsHomework.block.id, kidsHomework.level, kidsHomework.count, dateInDays(5), practiceNote(kidsHomework.block, 1), DEMO_TEACHER_ID, daysAgo(2),
+        kidsHomework.id, t.classId, kidsHomework.block.id, kidsHomework.level, kidsHomework.count, dateInDays(5), practiceNote(kidsHomework.block, 1), t.teacherId, daysAgo(2),
       );
       for (const s of kidsHomework.kids) {
-        run(db, "INSERT INTO homework_recipients (assignment_id, user_id, added_by, created_at) VALUES (?, ?, ?, ?)", kidsHomework.id, `demo-student-${s + 1}`, DEMO_TEACHER_ID, daysAgo(2));
+        run(db, "INSERT INTO homework_recipients (assignment_id, user_id, added_by, created_at) VALUES (?, ?, ?, ?)", kidsHomework.id, studentIdOf(s), t.teacherId, daysAgo(2));
       }
     }
 
@@ -340,7 +418,7 @@ export function seedDemoData(
     // eine echte Problemstelle: eine neu freigegebene Übung, bei der ein Teil der Klasse immer denselben Fehler macht
     const problemBlock = blocks.find((b) => !practice.includes(b) && b.levels.includes(1));
     if (problemBlock) {
-      run(db, "INSERT OR IGNORE INTO class_releases (class_id, block_id, teacher_id, created_at) VALUES (?, ?, ?, ?)", DEMO_CLASS_ID, problemBlock.id, DEMO_TEACHER_ID, daysAgo(4));
+      run(db, "INSERT OR IGNORE INTO class_releases (class_id, block_id, teacher_id, created_at) VALUES (?, ?, ?, ?)", t.classId, problemBlock.id, t.teacherId, daysAgo(4));
       for (const s of [0, 1, 3, 4, 5, 8]) {
         const weak = [3, 4, 5, 8].includes(s);
         for (const day of [3, 2, 1]) rounds.push({ student: s, block: problemBlock, startLevel: 1, count: 6, assignmentId: null, at: daysAgo(day, 11 + s), fixedLevel: 1, ability: weak ? 0.2 : 0.9, habit: weak ? 0.97 : 0.2 });
@@ -354,7 +432,7 @@ export function seedDemoData(
         for (let k = 0; k < lines; k++) {
           const block = sheet.blocks[k];
           const times = random() < 0.5 ? 2 : 1;
-          for (let t = 0; t < times; t++) rounds.push({ student: s, block, startLevel: 1, count: 4 + Math.floor(random() * 3), assignmentId: null, at: daysAgo(2 + k + t, 16 + s % 4), sheetId: sheet.id });
+          for (let n = 0; n < times; n++) rounds.push({ student: s, block, startLevel: 1, count: 4 + Math.floor(random() * 3), assignmentId: null, at: daysAgo(2 + k + n, 16 + s % 4), sheetId: sheet.id });
         }
       }
     }
@@ -366,7 +444,7 @@ export function seedDemoData(
     const states = new Map<string, StoredBlockState>(); // `${student}|${block}` → Stand
     const logRandom = rng(99); // eigener Zufall, damit Protokolle die Simulation nicht verändern
     for (const round of rounds) {
-      const studentId = `demo-student-${round.student + 1}`;
+      const studentId = studentIdOf(round.student);
       const key = `${studentId}|${round.block.id}`;
       const profile = STUDENTS[round.student];
       const daysBack = (Date.now() - Date.parse(round.at)) / 86_400_000;
@@ -429,10 +507,6 @@ export function seedDemoData(
 
     // Was im Alltag dazukommt (nur mit großem Katalog, Tests mit kleinem Katalog bleiben unverändert):
     // eine weitere Klasse aus IServ zum Übernehmen, Fragen der Kinder (eine neu, eine beantwortet) und Lob-Karten.
-    if (problemBlock && pastBlocks.length >= 6) seedDemoExtras(db, problemBlock, assignments[0]?.block ?? problemBlock);
-
-    setMeta(db, "demo_seeded", new Date().toISOString());
-    setMeta(db, "demo_version", fingerprint);
-  });
-  return hasDemoRows ? "reseeded" : "seeded";
+    if (problemBlock && pastBlocks.length >= 6) seedDemoExtras(db, t, problemBlock, assignments[0]?.block ?? problemBlock);
+  }
 }

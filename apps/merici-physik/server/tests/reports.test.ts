@@ -75,14 +75,14 @@ test("Rückmeldungen: Migration auf Schema 9 ist additiv", () => {
   const before = { users: all(db, "SELECT * FROM users"), classes: all(db, "SELECT * FROM classes"), memberships: all(db, "SELECT * FROM memberships") };
   db.close();
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "47");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
   assert.ok(get(db, "SELECT name FROM sqlite_master WHERE name = 'reports'"));
   // Schema 15 ergänzt classes.lesson_days, Schema 17 classes.grade_override (beide NULL) – sonst unverändert
   const classesAfter = all<Record<string, unknown>>(db, "SELECT * FROM classes").map(({ lesson_days, grade_override, level, level_override, ...rest }) => { assert.equal(lesson_days, null); assert.equal(grade_override, null); assert.equal(level, null); assert.equal(level_override, null); return rest; });
   assert.deepEqual({ users: all(db, "SELECT * FROM users"), classes: classesAfter, memberships: all(db, "SELECT * FROM memberships") }, { ...before, classes: before.classes.map((row) => ({ ...(row as object) })) });
   db.close();
   db = openDatabase(file); // erneutes Öffnen ändert nichts
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "47");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
   db.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
