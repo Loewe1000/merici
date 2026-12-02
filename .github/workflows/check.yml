@@ -1,4 +1,4 @@
-# Automatische Prüfung bei Pull Requests und Pushes auf main (vorbereitet, noch nicht aktiv geschaltet).
+# Automatische Prüfung bei Pull Requests und Pushes auf main. Der nächtliche Deploy (nacht-deploy.yml) wartet auf sie.
 # Je App ein Job (Matrix, parallel) plus ein Job für den Kern. Gleiche Prüfungen wie npm run check:alle, nur der Selbsttest
 # der Übungen läuft im Schnell-Modus (--changed) gegen den Basis-Commit (SELFTEST_BASIS, siehe packages/kern/scripts/selftest-scope.ts).
 # Keine Geheimnisse nötig. Typst ist nicht installiert: die Tests zum Gesprächsbogen-PDF werden dann übersprungen.
@@ -18,6 +18,8 @@ concurrency:
 
 env:
   FORCE_COLOR: "0"
+  # tsc braucht für Mathe mehr als die voreingestellten etwa 2 GB (sonst „heap out of memory“); der Runner hat 16 GB
+  NODE_OPTIONS: --max-old-space-size=6144
 
 jobs:
   kern:
