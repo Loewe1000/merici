@@ -6,7 +6,8 @@ import { compactLogs } from "@schule/luecken/server/log-pack.ts";
 import { openDatabase, purgeOldLogs, resolveSecret } from "./db.ts";
 import { purgePausedRounds } from "./paused.ts";
 import { purgeOldAnonymousReports } from "./reports.ts";
-import { seedDemoData } from "./demo.ts";
+import { createInvitedTeacherSeeder, seedDemoData } from "./demo.ts";
+import type { InvitedTeacherSeeder } from "@schule/kern/server/invitations.ts";
 import { syncInputErrors } from "@schule/luecken/server/fehler.ts";
 import type { DemoLogger, DemoMistakes } from "./demo-logs.ts";
 import { cleanupExpired } from "./sessions.ts";
@@ -129,7 +130,23 @@ const compactOldLogs = () => {
 };
 setTimeout(compactOldLogs, 60_000).unref();
 
-const app = createApp({ db, config, secret, catalog, builtinSheets, makeTask, prints });
+// Einladungen (EINLADUNGEN=true): Beispielklasse eingeladener Lehrkräfte mit Lösungsprotokollen und Fehlerarten wie im
+// Demo-Modus; wirft ein Generator, fehlt nur das Protokoll dieser Runde (das Einlösen läuft in einer Transaktion)
+let seedInvitedTeacher: InvitedTeacherSeeder | undefined;
+if (config.invitations) {
+  try {
+    const demoLogs = await import("./demo-logs.ts");
+    const log = demoLogs.createDemoLogger();
+    const mistakes = demoLogs.createDemoMistakes();
+    const safeLog: DemoLogger = (...args) => { try { return log(...args); } catch { return null; } };
+    const safeMistakes: DemoMistakes = (...args) => { try { return mistakes(...args); } catch { return []; } };
+    seedInvitedTeacher = createInvitedTeacherSeeder(catalog, builtinSheets, safeLog, safeMistakes);
+  } catch (error) {
+    console.warn(`[einladung] Lösungsprotokolle für Beispielklassen nicht verfügbar: ${(error as Error).message}`);
+  }
+}
+
+const app = createApp({ db, config, secret, catalog, builtinSheets, makeTask, prints, seedInvitedTeacher });
 // nach dem Start: Klassen mit Runden der letzten Tage im Hintergrund vorrechnen (gedrosselt; nur mit Worker)
 classComputeOf(db)?.warmStart();
 // E-Mail-Benachrichtigungen: Warteschlange, Duelle, Antworten, Tagesübersichten (ohne SMTP_HOST nur Probelauf; kern/server/mail)
@@ -151,6 +168,7 @@ const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
   if (dbButtons) console.log(`[sso] ${dbButtons} Anmeldeanbieter aus der Verwaltung eingeschaltet.`);
   if (auth.setupNeeded) console.warn(`[sso] Noch keine Anmeldung eingerichtet. Die Anmeldeseite verweist auf ${config.publicUrl}${setupLinkOf(db, config) ?? "/verwaltung/anmelden (ausgeschaltet, LOCAL_ADMIN=force)"}.`);
   console.log(`[demo] Demo-Anmeldung ${auth.demo ? "AN" : "aus"}.`);
+  console.log(`[einladung] Einladungscodes ${config.invitations ? "AN (Verwaltung › Einladungen)" : "aus (EINLADUNGEN=true zum Einschalten)"}.`);
   console.log(`[mcp] MCP-Server ${config.mcpEnabled ? `AN: ${config.publicUrl}/mcp (nur mit Rolle „MCP“ und Schlüssel)` : "aus (MCP_ENABLED=true zum Einschalten)"}.`);
   if (config.isProduction && !config.cookieSecure) {
     console.warn("[server] Achtung: Cookies ohne Secure-Flag. In Produktion bitte HTTPS verwenden (PUBLIC_URL=https://…).");

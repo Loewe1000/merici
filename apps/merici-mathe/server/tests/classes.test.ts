@@ -154,7 +154,7 @@ test("Migration 15: classes.lesson_days kommt dazu (NULL), bestehende Klassen bl
   const before = db.prepare("SELECT * FROM classes").all();
   db.close();
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   assert.ok(cols().includes("lesson_days"));
   assert.deepEqual(db.prepare("SELECT * FROM classes").all().map((row) => ({ ...row })), before.map((row) => ({ ...row, lesson_days: null, grade_override: null, level: null, level_override: null })));
   db.close();
@@ -247,7 +247,7 @@ test("Migration 17: classes.grade_override kommt dazu (NULL), bestehende Klassen
   const before = db.prepare("SELECT * FROM classes").all();
   db.close();
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   assert.ok(cols().includes("grade_override"));
   assert.deepEqual(db.prepare("SELECT * FROM classes").all().map((row) => ({ ...row })), before.map((row) => ({ ...row, grade_override: null, level: null, level_override: null })));
   db.close();

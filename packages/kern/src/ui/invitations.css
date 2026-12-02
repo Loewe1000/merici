@@ -1,0 +1,15 @@
+/* Verwaltung → Einladungen (AdminInvitations.tsx); Karten und Code-Tabelle kommen aus login-codes.css */
+
+.inv-form { max-width: 560px; }
+.inv-form .lc-validity { margin-top: 0; margin-bottom: 12px; }
+.inv-date { margin-left: 0; }
+.inv-count input { max-width: 120px; }
+.inv-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.inv-row { flex-wrap: wrap; gap: 4px 12px; }
+.inv-inactive .row-title { color: var(--muted); }
+.inv-status {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  vertical-align: 1px; background: var(--surface-2, #f4f6fa); border: 1px solid var(--line); color: var(--muted);
+}
+.inv-status-offen { color: var(--ink); }
+.inv-status-eingeloest { color: var(--ink); border-color: var(--accent, #2f5bd3); }

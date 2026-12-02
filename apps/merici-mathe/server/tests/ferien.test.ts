@@ -52,7 +52,7 @@ const mockApi = (body: unknown, status = 200) => {
 
 test("Migration: Startbestand aus den eingebauten Ferien, Schema 40", () => {
   const { db } = world();
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   const rows = all<{ from_date: string; source: string; name: string }>(db, "SELECT from_date, source, name FROM school_holidays ORDER BY from_date");
   assert.equal(rows.length, FERIEN_NDS.length);
   assert.ok(rows.every((row) => row.source === "builtin"));

@@ -456,7 +456,7 @@ test("Klasseneinstellung aus: Anlegen verboten, my-challenges leer, Beitritt ges
 
 test("Migration 44: Tabellen vorhanden, Version 45", () => {
   const db = openDatabase(":memory:");
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   for (const table of ["class_challenge_prefs", "challenges", "challenge_teams", "challenge_members"]) {
     assert.ok(get(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", table), table);
   }

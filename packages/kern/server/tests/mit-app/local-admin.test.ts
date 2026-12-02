@@ -244,9 +244,13 @@ test("Migration einer alten Datenbank: users und user_roles umgebaut, Daten und 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "local-admin-"));
   try {
     const latest = Number(get<{ value: string }>(openDatabase(":memory:"), "SELECT value FROM meta WHERE key = 'schema_version'")!.value);
+    // Stufe vor dem Umbau (danach kamen weitere Stufen dazu, z. B. Einladungen)
+    const withLocal = (version: number) => get<{ sql: string }>(openDatabase(":memory:", { targetVersion: version }), "SELECT sql FROM sqlite_master WHERE name = 'users'")!.sql.includes("'local'");
+    let previous = latest - 1;
+    while (withLocal(previous)) previous--;
     const file = path.join(dir, "alt.sqlite");
-    const old = openDatabase(file, { targetVersion: latest - 1 });
-    assert.equal(get<{ value: string }>(old, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, String(latest - 1));
+    const old = openDatabase(file, { targetVersion: previous });
+    assert.equal(get<{ value: string }>(old, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, String(previous));
     assert.ok(!get<{ sql: string }>(old, "SELECT sql FROM sqlite_master WHERE name = 'users'")!.sql.includes("'local'"));
     const t = teacher(old, "Lena Lehrer", "lena");
     const kid = newId();

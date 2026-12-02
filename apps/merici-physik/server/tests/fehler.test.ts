@@ -85,7 +85,7 @@ test("Fehler-Auswertung: nur Admins (403 für Lehrkräfte und Kinder, 401 ohne A
   assert.equal((await w.req("s1", "GET", "/api/admin/errors")).status, 403);
   assert.equal((await w.req(null, "GET", "/api/admin/errors")).status, 401);
   assert.equal((await w.req("admin", "GET", "/api/admin/errors")).status, 200);
-  assert.equal(get<{ value: string }>(w.db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "47");
+  assert.equal(get<{ value: string }>(w.db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
 });
 
 test("Fehler-Auswertung: gruppiert gleiche Eingaben, erkennt „nicht abgefangen“, auch in alten Protokollen ohne codes", async () => {

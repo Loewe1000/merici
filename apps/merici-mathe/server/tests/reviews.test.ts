@@ -72,7 +72,7 @@ const okAll = async (w: ReturnType<typeof world>, blockId: string, level: Level)
 
 test("Prüfung: Schema 34, ohne Recht nur Admins (403 für Lehrkräfte ohne Recht und Kinder, 401 ohne Anmeldung)", async () => {
   const w = world();
-  assert.equal(get<{ value: string }>(w.db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(w.db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   for (const who of ["teacher", "t2", "s1"] as const) {
     assert.equal((await w.req(who, "GET", "/api/admin/reviews")).status, 403);
     assert.equal((await w.req(who, "GET", "/api/admin/reviews/plus/1")).status, 403);
@@ -403,7 +403,7 @@ test("Migration 33 → 34: teacher_rights kommt dazu, Prüfdaten und Konten blei
   db.close();
 
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   assert.deepEqual(all(db, "SELECT * FROM task_reviews"), before);
   assert.equal(get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM task_review_log")!.n, 1);
   assert.equal(get<{ name: string }>(db, "SELECT name FROM users WHERE id = 'u1'")!.name, "Frau Prüf");

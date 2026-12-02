@@ -113,7 +113,7 @@ test("Migration 14: entry_key kommt dazu, Runden bleiben", () => {
   assert.equal((db.prepare("PRAGMA table_info(results)").all() as { name: string }[]).some((c) => c.name === "entry_key"), false);
   db.close();
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
   assert.deepEqual(all(db, "SELECT id, user_id, block_id, sheet_id, score FROM results"), before);
   assert.equal(get<{ entry_key: string | null }>(db, "SELECT entry_key FROM results")!.entry_key, null);
   db.close();

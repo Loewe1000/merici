@@ -70,7 +70,7 @@ test("Migration 35: frische Datenbank und Upgrade von Schema 34 haben alle Werks
   const has = (db: Db) => all<{ name: string }>(db, "SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name);
   const fresh = openDatabase(":memory:");
   for (const t of tables) assert.ok(has(fresh).includes(t), t);
-  assert.equal(get<{ value: string }>(fresh, "SELECT value FROM meta WHERE key = 'schema_version'")?.value, "47");
+  assert.equal(get<{ value: string }>(fresh, "SELECT value FROM meta WHERE key = 'schema_version'")?.value, "48");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-physik-v34-"));
   const file = path.join(dir, "prod.sqlite");
   let db = openDatabase(file, { targetVersion: 34 });

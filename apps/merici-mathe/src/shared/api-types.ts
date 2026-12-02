@@ -204,6 +204,8 @@ export interface AppConfig {
   setupUrl?: string;
   /** MCP-Zugang (/mcp) eingeschaltet (MCP_ENABLED) */
   mcp?: boolean;
+  /** Einladungscodes eingeschaltet (EINLADUNGEN=true): Anmeldeseite zeigt „Mit Einladungscode anmelden“, Verwaltung den Reiter „Einladungen“ */
+  invitations?: boolean;
 }
 
 /**

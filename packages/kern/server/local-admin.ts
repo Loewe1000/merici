@@ -111,7 +111,8 @@ export function checkNewPassword(input: unknown): string {
   return input;
 }
 
-function cleanName(input: unknown, what: string, max: number, required: boolean): string {
+/** Name o. Ä. aus einer Eingabe: Leerzeichen zusammengefasst; what z. B. „einen Namen“ für die Fehlermeldung */
+export function cleanName(input: unknown, what: string, max: number, required: boolean): string {
   const value = typeof input === "string" ? input.trim().replace(/\s+/g, " ") : "";
   if (required && !value) throw new HttpError(400, `Bitte ${what} eingeben.`);
   if (value.length > max) throw new HttpError(400, `${what[0]!.toUpperCase()}${what.slice(1)} ist zu lang.`);

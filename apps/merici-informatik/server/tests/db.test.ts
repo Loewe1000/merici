@@ -9,7 +9,7 @@ import { get, getMeta, migrate, openDatabase, run, SCHEMA_VERSION, setMeta, all 
 
 test("frische Datenbank steht auf Schema 7 und enthält die Tabellen der Plattform", () => {
   const db = openDatabase(":memory:");
-  assert.equal(SCHEMA_VERSION, 7);
+  assert.equal(SCHEMA_VERSION, 8);
   assert.equal(getMeta(db, "schema_version"), String(SCHEMA_VERSION));
   const tables = new Set(all<{ name: string }>(db, "SELECT name FROM sqlite_master WHERE type = 'table'").map((row) => row.name));
   for (const name of ["users", "classes", "memberships", "local_logins", "auth_audit", "assignments", "results", "block_states", "user_roles", "paused_rounds", "school_holidays", "mcp_tokens", "course_drafts", "course_attempts", "course_progress", "course_world_rounds", "course_releases", "course_homework", "course_homework_recipients", "challenges", "challenge_teams", "challenge_members", "class_challenge_prefs", "duels", "duel_classes", "teacher_rights", "task_reviews", "task_review_samples", "task_review_log"]) {

@@ -16,6 +16,7 @@ import { ensureMailSchema } from "@schule/kern/server/mail/schema.ts";
 import { ensureLoginCodeSchema } from "@schule/kern/server/login-codes-schema.ts";
 import { ensureLocalAdminSchema, migrateUsersForLocalAdmin } from "@schule/kern/server/local-admin-schema.ts";
 import { ensureSsoSchema } from "@schule/kern/server/sso-schema.ts";
+import { invitationSchemaSql } from "@schule/kern/server/invitations-schema.ts";
 
 export type Db = DatabaseSync;
 
@@ -40,6 +41,8 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 6, up: createSchemaV6 },
   // lokales Admin-Konto (packages/kern/server/local-admin.ts): users.origin bekommt 'local', user_roles.role 'admin'
   { version: 7, up: (db) => migrateUsersForLocalAdmin(db, "Migration 7"), ownTransaction: true },
+  // Einladungen (packages/kern/server/invitations.ts; Tabelle: invitationSchemaSql im Kern)
+  { version: 8, up: (db) => db.exec(invitationSchemaSql) },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

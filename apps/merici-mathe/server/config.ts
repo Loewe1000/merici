@@ -117,6 +117,8 @@ export const config = {
   attemptLogDays: Math.max(0, Number(str("ATTEMPT_LOG_DAYS") ?? 365) || 0),
   /** MCP-Server unter /mcp (Claude Code u. a.; Zugang nur mit Rolle „MCP“ und Schlüssel, siehe docs/MCP.md) */
   mcpEnabled: bool("MCP_ENABLED", false),
+  /** Einladungen (packages/kern/server/invitations.ts): Admin vergibt persönliche Einladungscodes für Lehrkräfte und Kinder */
+  invitations: bool("EINLADUNGEN", false),
 } as const;
 
 /**

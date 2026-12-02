@@ -27,7 +27,7 @@ test("Migration auf Schema 33: Meldungen, Nachrichten und Indizes bleiben erhalt
   db.close();
 
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")?.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")?.value, "49");
   // Schema 46 ergänzt reports.verdict (bei allen alten Meldungen NULL), sonst bleibt jede Zeile gleich
   const plain = (rows: unknown[]) => JSON.parse(JSON.stringify(rows));
   assert.deepEqual(plain(all(db, "SELECT * FROM reports ORDER BY id")), plain((before as object[]).map((r) => ({ ...r, verdict: null }))));
@@ -56,7 +56,7 @@ test("Migration auf Schema 46: reports.verdict (Urteil des Baukastens) ist nulla
   db.close();
 
   db = openDatabase(file);
-  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")?.value, "48");
+  assert.equal(get<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")?.value, "49");
   const old = get<{ comment: string; verdict: string | null; category: string }>(db, "SELECT * FROM reports WHERE id = 'alt'")!;
   assert.deepEqual([old.comment, old.verdict, old.category], ["Tipp passt nicht", null, "hint"]);
   // jedes Urteil aus dem Kern ist erlaubt, comment darf leer sein (bleibt aber NOT NULL)
