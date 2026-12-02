@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1748 512" role="img" aria-label="Merici">
   <title>Merici</title>
   <g>
-  <rect width="512" height="512" rx="112" fill="#fdf8ee"/>
+  <rect width="512" height="512" rx="112" fill="#f8edd3"/>
   <g fill="none" stroke-width="76" stroke-linecap="round" stroke-linejoin="round">
     <path d="M124 404V148" stroke="#3da88b"/>
     <path d="M124 148L256 300L388 148" stroke="#e8762e"/>
