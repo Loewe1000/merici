@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merici · Üben im eigenen Tempo. Frei und kostenlos für Schulen.</title>
+  <meta name="description" content="Merici ist eine freie Lernplattform für Mathe, Physik und Informatik. Üben im eigenen Tempo, in drei Stufen, mit Rückmeldung genau zum gemachten Fehler. Kostenlos, quelloffen, selbst betreibbar, ohne Ranglisten von Kindern.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fdf8ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121b25" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="bilder/merici-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="bilder/apple-touch-icon.png">
+  <link rel="preload" href="fonts/Lexend-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Lexend-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt springen</a>
+
+<header class="kopf">
+  <div class="kopf__innen">
+    <a class="kopf__logo" href="#" aria-label="Merici, zum Anfang der Seite">
+      <picture>
+        <source srcset="bilder/merici-logo-hell.svg" media="(prefers-color-scheme: dark)">
+        <img src="bilder/merici-logo.svg" alt="Merici" width="137" height="40">
+      </picture>
+    </a>
+    <nav class="kopf__nav" aria-label="Hauptnavigation">
+      <a href="#idee">Idee</a>
+      <a href="#funktionen">Funktionen</a>
+      <a href="#faecher">Fächer</a>
+      <a href="#datenschutz">Datenschutz</a>
+      <a href="#mitmachen">Mitmachen</a>
+    </nav>
+    <a class="knopf knopf--klein knopf--voll" href="#probe">Ausprobieren</a>
+  </div>
+</header>
+
+<main id="inhalt">
+
+<!-- ============ Kopf / Hero ============ -->
+<section class="held" aria-labelledby="held-titel">
+  <div class="striche" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
+  <div class="held__innen">
+    <div class="held__text">
+      <p class="stempel"><span class="stempel__punkt" aria-hidden="true"></span>Frei, kostenlos, quelloffen</p>
+      <h1 id="held-titel">Nicht nur „falsch“.<br><span class="hl">Sondern warum.</span></h1>
+      <p class="held__lead">Merici ist eine Lernplattform für Mathe, Physik und Informatik. Kinder üben im eigenen Tempo, wählen ihre Stufe selbst und bekommen Rückmeldung genau zu dem Fehler, den sie gemacht haben.</p>
+      <p class="held__lead held__lead--klein">Läuft im Browser und auf dem iPad, auf dem Server der Schule. Ohne Ranglisten von Kindern, ohne Werbung.</p>
+      <div class="held__knoepfe">
+        <a class="knopf knopf--voll js-demo" href="#demo">Demo-Zugang anfragen</a>
+        <a class="knopf knopf--rand" href="https://github.com/Loewe1000/merici">Code auf GitHub</a>
+      </div>
+    </div>
+
+    <!-- Nachgebaute Aufgabe -->
+    <div class="probe" id="probe" aria-labelledby="probe-titel">
+      <div class="probe__leiste">
+        <div class="probe__fortschritt" aria-hidden="true"><span class="an"></span><span></span><span></span><span></span><span></span></div>
+        <div class="stufen" role="radiogroup" aria-label="Stufe der Aufgabe">
+          <button type="button" role="radio" aria-checked="true" data-stufe="0">leicht</button>
+          <button type="button" role="radio" aria-checked="false" data-stufe="1">mittel</button>
+          <button type="button" role="radio" aria-checked="false" data-stufe="2">schwer</button>
+        </div>
+      </div>
+      <p class="probe__hinweis">Probier es aus: Trag 2600 und 2700 ein und prüfe.</p>
+      <div class="probe__karte" id="probe-karte">
+        <p class="probe__ueber" id="probe-ueber">Zahlen auf eine vorgegebene Stelle runden</p>
+        <h2 class="probe__frage" id="probe-titel">Zwischen welchen Zehnern liegt 2682?</h2>
+        <form class="probe__zeile" id="probe-form" autocomplete="off" novalidate>
+          <!-- wird per Skript gefüllt; ohne Skript bleibt dieser Hinweis -->
+          <p class="probe__ohne-js">Für die Probeaufgabe braucht es JavaScript. Die Screenshots weiter unten zeigen dieselbe Aufgabe.</p>
+        </form>
+        <div class="probe__rueck" id="probe-rueck" aria-live="polite"></div>
+      </div>
+      <div class="probe__tasten" id="probe-tasten">
+        <div class="tasten__ziffern" aria-hidden="true">
+          <button type="button" tabindex="-1" data-taste="1">1</button><button type="button" tabindex="-1" data-taste="2">2</button><button type="button" tabindex="-1" data-taste="3">3</button><button type="button" tabindex="-1" data-taste="4">4</button><button type="button" tabindex="-1" data-taste="5">5</button>
+          <button type="button" tabindex="-1" data-taste="6">6</button><button type="button" tabindex="-1" data-taste="7">7</button><button type="button" tabindex="-1" data-taste="8">8</button><button type="button" tabindex="-1" data-taste="9">9</button><button type="button" tabindex="-1" data-taste="0">0</button>
+        </div>
+        <button type="button" tabindex="-1" class="tasten__weg" data-taste="weg" aria-hidden="true">⌫</button>
+        <button type="button" class="tasten__pruefen" id="probe-pruefen">Prüfen</button>
+      </div>
+      <p class="probe__fuss">Nachbau zum Ausprobieren. Es wird nichts gespeichert.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Werte ============ -->
+<section class="werte" aria-labelledby="werte-titel">
+  <h2 id="werte-titel" class="unsichtbar">Wofür Merici steht</h2>
+  <ul class="werte__liste">
+    <li class="wert wert--gruen">
+      <svg aria-hidden="true" viewBox="0 0 48 48"><path d="M24 5 8 11v12c0 10 7 17 16 20 9-3 16-10 16-20V11L24 5Z"/><path d="m17 24 5 5 9-10"/></svg>
+      <h3>Daten bleiben an der Schule</h3>
+      <p>Merici läuft auf einem Server der Schule oder des Schulträgers. Die Daten liegen in einer einzigen Datei bei euch.</p>
+    </li>
+    <li class="wert wert--orange">
+      <svg aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M17 25a7 7 0 0 0 14 0M18 18h.01M30 18h.01"/></svg>
+      <h3>Frei und kostenlos</h3>
+      <p>Code unter MIT, Inhalte unter CC BY-SA 4.0. Keine Lizenzgebühr, keine Werbung, kein Abo. Code und Inhalte bleiben frei, auch wenn sich das Projekt einmal ändert.</p>
+    </li>
+    <li class="wert wert--blau">
+      <svg aria-hidden="true" viewBox="0 0 48 48"><path d="M6 40V18l18-10 18 10v22"/><path d="M18 40V28h12v12"/></svg>
+      <h3>Aus dem Unterricht, für den Unterricht</h3>
+      <p>Merici wird im Unterricht erprobt. Hinweise von Lehrkräften auf typische Fehler fließen in die Rückmeldungen ein.</p>
+    </li>
+    <li class="wert wert--gelb">
+      <svg aria-hidden="true" viewBox="0 0 48 48"><circle cx="16" cy="17" r="6"/><circle cx="32" cy="17" r="6"/><path d="M5 38c1-7 5-11 11-11s10 4 11 11M21 38c1-7 5-11 11-11s10 4 11 11"/></svg>
+      <h3>Niemand wird bloßgestellt</h3>
+      <p>Keine Ranglisten von Kindern, kein Zeitdruck. Auch bei Team-Challenges sieht man nur, was ein Team geschafft hat, nie wer wie viel.</p>
+    </li>
+  </ul>
+</section>
+
+<!-- ============ Idee ============ -->
+<section class="abschnitt" id="idee" aria-labelledby="idee-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Die Idee</p>
+    <h2 id="idee-titel">Üben, wie man es sich im Unterricht wünscht</h2>
+    <p class="abschnitt__lead">Jede Übung in Merici übt genau eine Kompetenz, an immer neuen Beispielen. Dahinter stehen vier einfache Grundsätze.</p>
+  </div>
+
+  <ol class="schritte">
+    <li class="schritt">
+      <span class="schritt__nr" aria-hidden="true">1</span>
+      <h3>Im eigenen Tempo, immer neue Aufgaben</h3>
+      <p>Zahlen und Sachkontexte werden bei jeder Aufgabe neu erzeugt. Wer eine Übung wiederholt, übt an neuen Beispielen und lernt keine Lösungen auswendig.</p>
+      <div class="wuerfel" data-wuerfel>
+        <p class="wuerfel__titel">Dieselbe Übung, neue Zahlen</p>
+        <ul data-wuerfel-liste aria-live="polite">
+          <li>Zwischen welchen Zehnern liegt 2682?</li>
+          <li>Zwischen welchen Zehnern liegt 2748?</li>
+          <li>Zwischen welchen Zehnern liegt 5137?</li>
+        </ul>
+        <button type="button">Neue Aufgaben erzeugen</button>
+      </div>
+    </li>
+    <li class="schritt">
+      <span class="schritt__nr" aria-hidden="true">2</span>
+      <h3>Drei Stufen, das Kind wählt</h3>
+      <p>Jede Übung gibt es leicht, mittel und schwer. Nach zwei Treffern in Folge im ersten Versuch fragt die App „schwerer?“, nach einer nicht gelösten Aufgabe „leichter?“. Von selbst stellt sie nie um.</p>
+      <div class="stufenbsp" data-stufenbsp>
+        <div class="stufenbsp__knoepfe" role="tablist" aria-label="Beispiel je Stufe">
+          <button type="button" role="tab" id="sb-0" aria-selected="true" aria-controls="sb-feld">leicht</button>
+          <button type="button" role="tab" id="sb-1" aria-selected="false" aria-controls="sb-feld" tabindex="-1">mittel</button>
+          <button type="button" role="tab" id="sb-2" aria-selected="false" aria-controls="sb-feld" tabindex="-1">schwer</button>
+        </div>
+        <div class="stufenbsp__feld" id="sb-feld" role="tabpanel" aria-labelledby="sb-0" aria-live="polite">
+          <p class="stufenbsp__frage">Zwischen welchen Zehnern liegt 2748?</p>
+          <p class="stufenbsp__rechnung"><span class="luecke">2740</span> &lt; 2748 &lt; <span class="luecke">2750</span></p>
+        </div>
+        <p class="stufenbsp__fuss">Beispiele aus dem Aufgaben-Generator einer Übung zum Runden.</p>
+      </div>
+    </li>
+    <li class="schritt">
+      <span class="schritt__nr" aria-hidden="true">3</span>
+      <h3>Rückmeldung zum gemachten Fehler</h3>
+      <p>Typische Fehler werden erkannt und benannt, mit „So kommst du weiter“ und einer Erklärung unter „Warum?“. Nach dem ersten Fehler kommt ein Tipp, nach dem zweiten die Lösung mit Lösungsweg. Ein Komma zu viel am Ende kostet keinen Versuch.</p>
+      <figure class="minikarte" aria-label="Beispiel einer Fehlerkarte">
+        <p class="minikarte__titel">Das ist ein Hunderter. Gesucht ist ein Zehner.</p>
+        <p class="minikarte__weiter"><b>So kommst du weiter</b><br>Schau in der Tafel auf die Zehnerstelle. Bis dorthin bleiben die Ziffern von 2682 stehen.</p>
+      </figure>
+    </li>
+    <li class="schritt">
+      <span class="schritt__nr" aria-hidden="true">4</span>
+      <h3>Lernstand ohne Rangliste</h3>
+      <p>Vier Stände je Kind und Übung, immer mit Symbol und Wort. Kein Vergleich von Kindern, kein Zeitdruck. Was lange nicht geübt wurde, trägt „auffrischen?“.</p>
+      <ul class="staende" aria-label="Die vier Stände">
+        <li><span class="stand stand--sicher" aria-hidden="true">✓</span>sicher</li>
+        <li><span class="stand stand--weg" aria-hidden="true">◐</span>auf dem Weg</li>
+        <li><span class="stand stand--schwer" aria-hidden="true">!</span>noch schwierig</li>
+        <li><span class="stand stand--nicht" aria-hidden="true">○</span>noch nicht geübt</li>
+      </ul>
+    </li>
+  </ol>
+</section>
+
+<!-- ============ Funktionen ============ -->
+<section class="abschnitt abschnitt--flaeche" id="funktionen" aria-labelledby="fkt-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Funktionen</p>
+    <h2 id="fkt-titel">Was du im Unterricht damit machen kannst</h2>
+    <p class="abschnitt__lead">Alle drei Fächer teilen denselben Kern: Klassen, Hausaufgaben, Lernstand, Lob und Challenges funktionieren überall gleich.</p>
+  </div>
+
+  <ul class="funktionen">
+    <li><h3>Hausaufgaben und freies Üben</h3><p>Übungen mit Startstufe und Frist an Klassen oder einzelne Kinder verteilen. Aufgabenserien und Trainingspläne zusammenstellen.</p></li>
+    <li><h3>Sehen, wo es hakt</h3><p>Die Klassenübersicht sagt unter „Jetzt wichtig“, was zu tun ist. Ein Tipp auf das Lernstand-Raster zeigt den Verlauf eines Kindes mit jeder Übungsrunde.</p></li>
+    <li><h3>Übungsseiten zur Klassenarbeit</h3><p>Öffentliche Checklisten mit „Ich kann …“, Link und QR-Code. Geübt wird ohne Konto, gespeichert wird nichts.</p></li>
+    <li><h3>Kurze Tests</h3><p>Auch als Ersatzleistung: ohne Rückmeldung während des Tests, danach eine Auswertung für dich. Die Note gibst du selbst.</p></li>
+    <li><h3>Challenges und Lob</h3><p>Teams in der Klasse und „Klasse gegen Klasse“, freiwillig. Gewertet werden Teams und Klassen, nie einzelne Kinder. Lob gezielt an einzelne Kinder schicken.</p></li>
+    <li><h3>Eigene Übungen</h3><p>In der Aufgaben-Werkstatt eigene Übungen als Vorlage schreiben, auch mit KI-Hilfe, testen und freigeben. Das braucht etwas Einarbeitung.</p></li>
+  </ul>
+
+  <div class="galerie" data-galerie>
+    <div class="galerie__filter" role="group" aria-label="Screenshots filtern">
+      <button type="button" aria-pressed="true" data-filter="alle">Alle</button>
+      <button type="button" aria-pressed="false" data-filter="kind">So sieht es das Kind</button>
+      <button type="button" aria-pressed="false" data-filter="lehrkraft">So sieht es die Lehrkraft</button>
+      <button type="button" aria-pressed="false" data-filter="fach">Physik</button>
+    </div>
+    <ul class="galerie__raster">
+      <li data-gruppe="kind">
+        <button type="button" class="bild" style="--fokus: 10% 0" data-gross="bilder/gross/uebung-fehlerkarte.webp" data-text="Mathe-Übung mit Fehlerkarte: Das Kind tippt 2600 statt 2680. Merici erkennt den Fehler und sagt, wie es weitergeht.">
+          <span class="bild__rahmen"><img src="bilder/klein/uebung-fehlerkarte.webp" width="760" height="528" loading="lazy" alt="Mathe-Übung: Gefragt sind die Nachbarzehner von 2682, das Kind tippt 2600 und 2700. Die Fehlerkarte sagt „Das ist ein Hunderter. Gesucht ist ein Zehner.“"></span>
+          <span class="bild__text">Fehlerkarte mit „So kommst du weiter“</span>
+        </button>
+      </li>
+      <li data-gruppe="kind">
+        <button type="button" class="bild" data-gross="bilder/gross/kind-startseite.webp" data-text="Startseite eines Kindes: „Dein nächster Schritt“, Team-Challenge und Klasse gegen Klasse.">
+          <span class="bild__rahmen"><img src="bilder/klein/kind-startseite.webp" width="760" height="837" loading="lazy" alt="Startseite eines Kindes mit zwei Team-Challenges, Klasse gegen Klasse und „Dein nächster Schritt“"></span>
+          <span class="bild__text">Startseite des Kindes mit „Dein nächster Schritt“</span>
+        </button>
+      </li>
+      <li data-gruppe="lehrkraft">
+        <button type="button" class="bild bild--zoom" style="--fokus: 0 40%" data-gross="bilder/gross/klasse-uebersicht.webp" data-gross-dunkel="bilder/gross/klasse-uebersicht-dunkel.webp" data-text="Klassenübersicht der Lehrkraft mit „Jetzt wichtig“, Wochenverlauf und „Gerade aktiv“.">
+          <span class="bild__rahmen"><picture>
+            <source srcset="bilder/klein/klasse-uebersicht-dunkel.webp" media="(prefers-color-scheme: dark)">
+            <img src="bilder/klein/klasse-uebersicht.webp" width="760" height="475" loading="lazy" alt="Klassenübersicht mit „Jetzt wichtig“, Wochenverlauf und „Gerade aktiv“">
+          </picture></span>
+          <span class="bild__text">Klassenübersicht: „Jetzt wichtig“ und die Woche</span>
+        </button>
+      </li>
+      <li data-gruppe="lehrkraft">
+        <button type="button" class="bild bild--zoom" style="--fokus: 0 60%" data-gross="bilder/gross/lernstand-raster.webp" data-text="Lernstand-Raster: vier Stände je Kind und Übung. Ein Tipp auf eine Zelle zeigt den Verlauf.">
+          <span class="bild__rahmen"><img src="bilder/klein/lernstand-raster.webp" width="760" height="475" loading="lazy" alt="Lernstand-Raster einer Klasse mit vier Ständen je Kind und Übung"></span>
+          <span class="bild__text">Lernstand-Raster in vier Ständen</span>
+        </button>
+      </li>
+      <li data-gruppe="lehrkraft">
+        <button type="button" class="bild bild--zoom" style="--fokus: 30% 10%" data-gross="bilder/gross/aufgaben-verteilen.webp" data-text="Übungen verteilen: freiwillig oder als Hausaufgabe, mit Frist und Startstufe. Rechts die Vorschau, wie die Schüler:innen es sehen.">
+          <span class="bild__rahmen"><img src="bilder/klein/aufgaben-verteilen.webp" width="760" height="475" loading="lazy" alt="Dialog „13 Übungen verteilen“ mit Auswahl Hausaufgabe oder freies Üben, Frist und Vorschau für die Schüler:innen"></span>
+          <span class="bild__text">Übungen verteilen, mit Vorschau für die Kinder</span>
+        </button>
+      </li>
+      <li data-gruppe="fach">
+        <button type="button" class="bild" style="--fokus: 0 8%" data-gross="bilder/gross/physik-energiekette.webp" data-text="Merici Physik: Energiekette bauen. Karten antippen und auf den passenden Platz legen.">
+          <span class="bild__rahmen"><img src="bilder/klein/physik-energiekette.webp" width="760" height="528" loading="lazy" alt="Physik-Aufgabe „Baue die Energiekette“: Karten wie Glocke, Herdplatte und Lautsprecher werden zwischen Anfang und Ziel gelegt"></span>
+          <span class="bild__text">Physik: Energiekette bauen</span>
+        </button>
+      </li>
+    </ul>
+    <p class="galerie__fuss">Alle Bilder zeigen Beispieldaten mit ausgedachten Namen. Antippen für die Großansicht.</p>
+  </div>
+</section>
+
+<!-- ============ Fächer ============ -->
+<section class="abschnitt" id="faecher" aria-labelledby="faecher-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Drei Fächer, eine Plattform</p>
+    <h2 id="faecher-titel">Mathe, Physik und Informatik</h2>
+    <p class="abschnitt__lead">Merici ist noch im Aufbau. Vieles funktioniert schon und wird im Unterricht erprobt, vieles wächst noch. Hier steht ehrlich, wie weit jedes Fach ist.</p>
+  </div>
+
+  <div class="faecher">
+    <article class="fach fach--mathe">
+      <div class="fach__kopf">
+        <img src="bilder/icon-mathe.svg" width="56" height="56" alt="">
+        <div><h3>Merici Mathe</h3><p class="fach__unter">Klasse 5 bis 13</p></div>
+      </div>
+      <button type="button" class="bild bild--fach" data-gross="bilder/gross/ipad-haeufigkeitstabelle.webp" data-text="Merici Mathe auf dem iPad: Strichliste in eine Häufigkeitstabelle übertragen.">
+        <span class="bild__rahmen"><img src="bilder/klein/ipad-haeufigkeitstabelle.webp" width="760" height="570" loading="lazy" alt="Mathe-Aufgabe auf dem iPad: Strichliste in eine Häufigkeitstabelle übertragen"></span>
+      </button>
+      <p>Rund 2 300 Übungen mit Aufgaben-Generator. Eingaben direkt im Satz, in der Tabelle, im schriftlichen Rechenschema, am Zahlenstrahl oder im Koordinatensystem.</p>
+      <p class="fach__stand"><b>Stand:</b> Klasse 5 bis 7 am weitesten, Klasse 8 bis 12 wachsen (Sek I und Oberstufe, Kurse auf grundlegendem und erhöhtem Niveau), Klasse 13 geplant. Eigene Gliederung nach einem Kerncurriculum, ersetzt kein Schulbuch.</p>
+    </article>
+    <article class="fach fach--physik">
+      <div class="fach__kopf">
+        <img src="bilder/icon-physik.svg" width="56" height="56" alt="">
+        <div><h3>Merici Physik</h3><p class="fach__unter">Übungen und Simulationen</p></div>
+      </div>
+      <button type="button" class="bild bild--fach" data-gross="bilder/gross/physik-simulation.webp" data-text="Merici Physik: Simulation zu Doppelspalt und Gitter, mit Aufgabe und Messwerten.">
+        <span class="bild__rahmen"><img src="bilder/klein/physik-simulation.webp" width="760" height="475" loading="lazy" alt="Physik-Simulation zum Doppelspalt und Gitter mit Aufgabe und Messwerten"></span>
+      </button>
+      <p>Interaktive Simulationen zum Messen, Ablesen und Ausprobieren, vom Fadenstrahlrohr bis zum Potenzialtopf. Dazu Übungen wie Energieketten legen.</p>
+      <p class="fach__stand"><b>Stand:</b> Energie (Jahrgang 7) weitgehend ausgebaut, Jahrgang 11 und 12 im Aufbau, elf Simulationen.</p>
+    </article>
+    <article class="fach fach--informatik">
+      <div class="fach__kopf">
+        <img src="bilder/icon-informatik.svg" width="56" height="56" alt="">
+        <div><h3>Merici Informatik</h3><p class="fach__unter">Kodieren und Programmieren</p></div>
+      </div>
+      <button type="button" class="bild bild--fach" data-gross="bilder/gross/informatik-level.webp" data-text="Merici Informatik: Level in Nutrottos Garten, mit Blockeditor.">
+        <span class="bild__rahmen"><img src="bilder/klein/informatik-level.webp" width="760" height="528" loading="lazy" alt="Informatik-Level mit Nutrotto im Garten, Blockeditor und Aufgabentext"></span>
+      </button>
+      <p>Kodierungen von Binär bis Braille. Programmierkurse mit Nutrotto in Welten, mit Blöcken oder in JavaScript, Python und SQL.</p>
+      <p class="fach__stand"><b>Stand:</b> Kodierungs-Übungen und mehrere Welten spielbar, weitere entstehen.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ Datenschutz und Betrieb ============ -->
+<section class="abschnitt abschnitt--dunkel" id="datenschutz" aria-labelledby="ds-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Datenschutz und Betrieb</p>
+    <h2 id="ds-titel">Läuft bei euch. Nicht in fremder Cloud.</h2>
+    <p class="abschnitt__lead">Merici gibt es nicht als Cloud-Abo. Es läuft auf einem Server der Schule oder des Schulträgers, betreut zum Beispiel von der Schul-IT.</p>
+  </div>
+  <div class="ds">
+    <div class="ds__spalte">
+      <h3>Gespeichert wird nur, was nötig ist</h3>
+      <ul class="haken">
+        <li>Name, Rolle, Klassen, Zuweisungen, Übungsrunden und Lernstand.</li>
+        <li>Keine Passwörter. Keine Freitexte in Lösungsprotokollen.</li>
+        <li>Lösungsprotokolle sehen nur Lehrkräfte der Klasse. Sie werden nach einem Jahr gelöscht, einstellbar oder ganz abschaltbar.</li>
+        <li>Öffentliche Übungsseiten speichern nichts über die Übenden.</li>
+        <li>Meldungen zu Aufgaben („Ergibt keinen Sinn?“) dürfen kurzen Freitext enthalten. Lesen können sie nur Admins.</li>
+        <li>Noch offen: Einzelne Personen lassen sich nicht in der Oberfläche löschen. Am Schuljahresende kann die Datenbank neu beginnen.</li>
+      </ul>
+    </div>
+    <div class="ds__spalte">
+      <h3>Anmeldung über das Schulkonto</h3>
+      <ul class="haken">
+        <li>Single Sign-on über OpenID Connect: IServ, Microsoft, Google, Keycloak oder Moodle.</li>
+        <li>Mit IServ, Microsoft oder Keycloak kommen Klassen aus den Gruppen. Bei Google und Moodle legst du Klassen von Hand an, eine Klassenliste lässt sich auch importieren.</li>
+        <li>Kinder können sich auch mit QR-Anmeldekarten anmelden.</li>
+        <li>Bei Microsoft und Google braucht die Schule einen Vertrag zur Auftragsverarbeitung mit dem Anbieter.</li>
+      </ul>
+    </div>
+    <div class="ds__spalte">
+      <h3>So kommt Merici an deine Schule</h3>
+      <ol class="zahlen">
+        <li>Die Schul-IT startet einen Docker-Container je Fach auf einem Server mit HTTPS. Die Datenbank ist eine SQLite-Datei.</li>
+        <li>Sie richtet in der Verwaltung die Anmeldung ein und testet sie.</li>
+        <li>Die Datenschutzbeauftragten nehmen Merici ins Verzeichnis der Verarbeitungstätigkeiten auf.</li>
+      </ol>
+      <p class="ds__klein">Ein gehostetes Angebot für Schulen gibt es nicht. Keine nachgeladenen Schriften, Skripte oder Dienste.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Warum Merici ============ -->
+<section class="abschnitt abschnitt--name" aria-labelledby="name-titel">
+  <div class="name">
+    <p class="dachzeile">Warum „Merici“?</p>
+    <h2 id="name-titel">Jedem zutrauen, selbst weiterzukommen</h2>
+    <p>Der Name erinnert an Angela Merici (1474 bis 1540). Sie gründete 1535 die Gemeinschaft der Ursulinen, die sich besonders der Bildung von Mädchen widmete, damals alles andere als selbstverständlich.</p>
+    <p class="name__kern">Ihr Gedanke, jedem Menschen zuzutrauen, mit guter Begleitung selbst weiterzukommen, ist auch der Gedanke dieser Plattform.</p>
+  </div>
+</section>
+
+<!-- ============ Mitmachen ============ -->
+<section class="abschnitt" id="mitmachen" aria-labelledby="mit-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Mitmachen</p>
+    <h2 id="mit-titel">Merici wird besser mit deiner Erfahrung</h2>
+    <p class="abschnitt__lead">Am wertvollsten ist die Erfahrung aus dem Unterricht: Welche Fehler machen Kinder wirklich? Welche Rückmeldung ist unklar? Was fehlt? Programmieren musst du dafür nicht.</p>
+  </div>
+
+  <ul class="mit">
+    <li class="mit__karte mit__karte--gruen">
+      <h3>Aufgaben-Ideen</h3>
+      <p>Eine Übung fehlt im Katalog? Ein typischer Fehler wird nicht erkannt? Schreib es in ein Issue, ein Beispiel genügt. Dafür brauchst du ein kostenloses GitHub-Konto.</p>
+      <a class="pfeil" href="https://github.com/Loewe1000/merici/issues">Idee einbringen</a>
+    </li>
+    <li class="mit__karte mit__karte--orange">
+      <h3>Fehler melden</h3>
+      <p>Welche Aufgabe, welche Eingabe, was hat die App gesagt, was wäre besser gewesen? Bitte keine Namen von Kindern hineinschreiben.</p>
+      <a class="pfeil" href="https://github.com/Loewe1000/merici/issues">Fehler melden</a>
+    </li>
+    <li class="mit__karte mit__karte--blau">
+      <h3>Pull Requests</h3>
+      <p>TypeScript, React, Hono und SQLite. Gute Einstiege: eine Rückmeldung verbessern, einen Generator ausbauen, ein neues Fach anlegen.</p>
+      <a class="pfeil" href="https://github.com/Loewe1000/merici/blob/main/CONTRIBUTING.md">Zur Anleitung</a>
+    </li>
+  </ul>
+
+  <div class="demo" id="demo">
+    <div class="demo__text">
+      <h3>Selbst ausprobieren</h3>
+      <p>Eine Demo entsteht unter <b>merici-demo.mathemensch.de</b>, mit Beispielklasse und Zugang als Schüler:in oder Lehrkraft. Den Einladungscode bekommst du per E-Mail auf Anfrage. Bis dahin zeigen dir die Probeaufgabe oben und die Bilder, wie Merici arbeitet.</p>
+      <div class="demo__knoepfe">
+        <a class="knopf knopf--voll js-demo" href="#demo">Demo-Zugang anfragen</a>
+      </div>
+      <p class="demo__hinweis" id="demo-hinweis" role="status" hidden>Die Demo ist noch in Vorbereitung. Die Adresse für Anfragen steht hier, sobald sie bereit ist.</p>
+    </div>
+    <details class="demo__lokal">
+      <summary>Für Technikinteressierte: Merici auf dem eigenen Rechner starten</summary>
+      <p class="demo__lokal-titel">Mit Node.js 22 oder neuer:</p>
+<pre><code>git clone https://github.com/Loewe1000/merici.git
+cd merici
+npm install
+npm run dev:mathe</code></pre>
+      <p class="demo__lokal-fuss">Dann im Browser <code>localhost:5173</code> öffnen und „als Schüler:in“ oder „als Lehrkraft“ wählen.</p>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer class="fuss">
+  <div class="fuss__innen">
+    <div class="fuss__marke">
+      <img src="bilder/merici-icon.svg" width="40" height="40" alt="">
+      <p><b>Merici</b><br>Üben im eigenen Tempo, mit Rückmeldung genau zum gemachten Fehler.</p>
+    </div>
+    <ul class="fuss__lizenzen">
+      <li>Quellcode: <a href="https://github.com/Loewe1000/merici/blob/main/LICENSE">MIT</a></li>
+      <li>Inhalte, Rückmeldetexte, Bilder: <a href="https://github.com/Loewe1000/merici/blob/main/LICENSE-CONTENT.md">CC BY-SA 4.0</a></li>
+      <li>Schrift Lexend: SIL Open Font License (<a href="fonts/Lexend-OFL.txt">Lizenz</a>)</li>
+      <li><a href="https://github.com/Loewe1000/merici">Merici auf GitHub</a></li>
+    </ul>
+    <p class="fuss__klein">Diese Seite setzt keine Cookies, lädt nichts von fremden Servern und zählt keine Besuche.</p>
+  </div>
+</footer>
+
+<dialog class="gross" id="gross" aria-labelledby="gross-text">
+  <figure>
+    <img id="gross-bild" src="" alt="">
+    <figcaption id="gross-text"></figcaption>
+  </figure>
+  <button type="button" class="gross__zu" id="gross-zu" aria-label="Großansicht schließen">×</button>
+  <button type="button" class="gross__nav gross__nav--zurueck" id="gross-zurueck" aria-label="Vorheriges Bild">‹</button>
+  <button type="button" class="gross__nav gross__nav--vor" id="gross-vor" aria-label="Nächstes Bild">›</button>
+</dialog>
+
+<script src="js/seite.js" defer></script>
+</body>
+</html>
