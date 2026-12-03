@@ -153,7 +153,6 @@ export function KidTeamCard({ view, onChange, compact = false, readOnly = false 
             {ahead && <KidSecret text={ahead} quiet compact={compact} />}
             {race && <KidRaceHint hint={race} compact={compact} />}
             <PracticingNow count={view.practicingNow} who="aus deinem Team" className="kid-practicing" />
-            <KidCountHint fold rule={rule} count={view.count} compact={compact} />
           </>
         )}
 
@@ -179,8 +178,10 @@ export function KidTeamCard({ view, onChange, compact = false, readOnly = false 
     </>
   );
   return (
-    <article className={`kid-card${challenge.state === "ended" ? " ended" : ""}${compact ? " compact" : ""}$${iWonEnd ? " won" : ""}`}>
+    <article className={`kid-card${challenge.state === "ended" ? " ended" : ""}${compact ? " compact" : ""}${iWonEnd ? " won" : ""}`}>
       <button type="button" className="kid-card-open" onClick={() => setOpen(true)} aria-haspopup="dialog">{head}</button>
+      {/* außerhalb des Kartenknopfs: der Hinweis hat einen eigenen Info-Knopf (kein Knopf im Knopf) */}
+      {challenge.state === "running" && <KidCountHint fold rule={rule} count={view.count} compact={compact} />}
       {open && <KidTeamSheet view={view} onChange={onChange} onClose={() => setOpen(false)} />}
     </article>
   );

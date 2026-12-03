@@ -23,6 +23,9 @@
 
 /* Dialog und Einstellung */
 .dialog.tch-dialog { width: min(760px, calc(100vw - 32px)); }
+/* Die Fußleiste (Abbrechen/Anlegen) klebt unten im scrollenden Inhalt. Chrome und Safari halten dabei den Innenabstand des
+   Inhalts frei, durch diesen Streifen unter der Leiste lief der Inhalt sichtbar weiter. Ohne Innenabstand schließt sie bündig ab. */
+.tch-dialog .dialog-body { padding-bottom: 0; }
 .tch-rows { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .tch-line { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
 .tch-line:first-child, .tch-note + .tch-line { border-top: none; }
