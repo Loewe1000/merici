@@ -95,13 +95,17 @@ export function SankeyView({ node }: { node: SankeyContent }) {
       {zahl && (
         <div className="sk-zahlzeile">
           <label className="sk-zahllabel" htmlFor={`${id}-zahl`}>{v >= 0 ? `„${bild.baender[v]!.name}“:` : "Zahl:"}</label>
+          {/* Feld, Einheit und ✓/✗ bleiben zusammen in einer Zeile; bei Enge bricht die Beschriftung um oder das Feld wird schmaler */}
+          <span className="sk-zahlfeld">
           <input {...FELD} id={`${id}-zahl`} className="sk-zahl" inputMode="decimal" maxLength={12} placeholder={editierbar ? "Zahl" : undefined}
             aria-label={`Zahl für das Band ${v >= 0 ? bild.baender[v]!.name : ""}${einheit}`} value={input.zahl} readOnly={!editierbar}
             onChange={(e) => { if (!editierbar) return; view.activate(); view.set({ kind: "sankey", wahl: [], zahl: e.target.value }); }} onKeyDown={enter} />
           {bild.einheit && <span className="sk-einheit">{bild.einheit}</span>}
+          {hatLuecke && <ErrorFlag show={fehler} ok={okFlag(view)} className="corner" />}
+          </span>
         </div>
       )}
-      {hatLuecke && <ErrorFlag show={fehler} ok={okFlag(view)} className="corner" />}
+      {hatLuecke && !zahl && <ErrorFlag show={fehler} ok={okFlag(view)} className="corner" />}
     </div>
   );
 }
