@@ -478,7 +478,6 @@
 .ls-never-card { gap: 6px; }
 .ls-never-h { display: flex; align-items: center; gap: 6px; font-size: .95rem; font-weight: 750; }
 .ls-never-card p { font-size: .88rem; }
-.ls-print-frame { position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; visibility: hidden; }
 @media (max-width: 1023px) {
   .ls-talk-side { order: -1; }
   .ls-talk-opts > summary { pointer-events: auto; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }

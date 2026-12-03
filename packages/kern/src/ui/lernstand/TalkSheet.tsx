@@ -104,6 +104,10 @@ function TalkSheetEditor({ classId, profile }: { classId: string; profile: Stude
   async function print() {
     setBusy(true);
     setAction(null);
+    // PDF in einem neuen Tab öffnen, dort drucken. Der Tab muss schon beim Klick aufgehen (sonst Popup-Sperre);
+    // Drucken über einen unsichtbaren Rahmen ergibt in Safari leere Seiten. Ohne Tab: herunterladen.
+    const win = window.open("", "_blank");
+    if (win) win.document.title = "Gesprächsbogen wird erstellt …";
     try {
       const response = await fetch(pdfUrl, { credentials: "same-origin" });
       if (!response.ok) {
@@ -111,17 +115,15 @@ function TalkSheetEditor({ classId, profile }: { classId: string; profile: Stude
         try { const data = (await response.json()) as { error?: string }; if (data.error) message = data.error; } catch { /* kein JSON */ }
         throw new Error(message);
       }
-      const blobUrl = URL.createObjectURL(await response.blob());
-      // PDF in einem unsichtbaren Rahmen drucken; blockiert der Browser das, in einem neuen Tab öffnen
-      const frame = document.createElement("iframe");
-      frame.className = "ls-print-frame";
-      frame.src = blobUrl;
-      frame.onload = () => {
-        try { frame.contentWindow?.focus(); frame.contentWindow?.print(); } catch { window.open(blobUrl, "_blank"); }
-        window.setTimeout(() => { frame.remove(); URL.revokeObjectURL(blobUrl); }, 60_000);
-      };
-      document.body.append(frame);
+      const blobUrl = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: "application/pdf" }));
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10 * 60_000);
+      if (win && !win.closed) {
+        win.location.href = blobUrl;
+      } else {
+        await downloadFile(pdfUrl);
+      }
     } catch (err) {
+      win?.close();
       setAction({ ok: false, text: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusy(false);
