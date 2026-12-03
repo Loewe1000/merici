@@ -481,6 +481,7 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 /* Datenschutz, dunkler Abschnitt */
 .abschnitt--dunkel { background: var(--dunkel-grund); color: var(--dunkel-text); position: relative; overflow: hidden; }
 .ds__klein { font-size: .88rem; color: var(--dunkel-leise); margin-top: .8rem; }
+.abschnitt--dunkel a { color: var(--gelb); }
 .zahlen { margin: 0; padding-left: 1.3rem; }
 .zahlen li { margin-bottom: .65rem; color: var(--dunkel-leise); font-size: .97rem; }
 .zahlen li::marker { color: var(--gelb); font-weight: 700; }

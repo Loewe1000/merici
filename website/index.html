@@ -295,37 +295,30 @@
   <div class="abschnitt__kopf">
     <p class="dachzeile">Datenschutz und Betrieb</p>
     <h2 id="ds-titel">Läuft bei euch. Nicht in fremder Cloud.</h2>
-    <p class="abschnitt__lead">Merici gibt es nicht als Cloud-Abo. Es läuft auf einem Server der Schule oder des Schulträgers, betreut zum Beispiel von der Schul-IT.</p>
+    <p class="abschnitt__lead">Kein Cloud-Abo: Merici läuft auf einem Server der Schule oder des Schulträgers.</p>
   </div>
   <div class="ds">
     <div class="ds__spalte">
-      <h3>Gespeichert wird nur, was nötig ist</h3>
+      <h3>Nur das Nötige</h3>
       <ul class="haken">
-        <li>Name, Rolle, Klassen, Zuweisungen, Übungsrunden und Lernstand.</li>
-        <li>Keine Passwörter. Keine Freitexte in Lösungsprotokollen.</li>
-        <li>Lösungsprotokolle sehen nur Lehrkräfte der Klasse. Sie werden nach einem Jahr gelöscht, einstellbar oder ganz abschaltbar.</li>
-        <li>Öffentliche Übungsseiten speichern nichts über die Übenden.</li>
-        <li>Meldungen zu Aufgaben („Ergibt keinen Sinn?“) dürfen kurzen Freitext enthalten. Lesen können sie nur Admins.</li>
-        <li>Noch offen: Einzelne Personen lassen sich nicht in der Oberfläche löschen. Am Schuljahresende kann die Datenbank neu beginnen.</li>
+        <li>Name, Klassen, Übungsrunden und Lernstand. Keine Passwörter.</li>
+        <li>Lösungsprotokolle sehen nur Lehrkräfte der Klasse, nach einem Jahr werden sie gelöscht.</li>
       </ul>
     </div>
     <div class="ds__spalte">
-      <h3>Anmeldung über das Schulkonto</h3>
+      <h3>Mit dem Schulkonto</h3>
       <ul class="haken">
-        <li>Single Sign-on über OpenID Connect: IServ, Microsoft, Google, Keycloak oder Moodle.</li>
-        <li>Mit IServ, Microsoft oder Keycloak kommen Klassen aus den Gruppen. Bei Google und Moodle legst du Klassen von Hand an, eine Klassenliste lässt sich auch importieren.</li>
-        <li>Kinder können sich auch mit QR-Anmeldekarten anmelden.</li>
-        <li>Bei Microsoft und Google braucht die Schule einen Vertrag zur Auftragsverarbeitung mit dem Anbieter.</li>
+        <li>Anmeldung über IServ, Microsoft, Google, Keycloak oder Moodle.</li>
+        <li>Kinder auch per QR-Anmeldekarte.</li>
       </ul>
     </div>
     <div class="ds__spalte">
-      <h3>So kommt Merici an deine Schule</h3>
-      <ol class="zahlen">
-        <li>Die Schul-IT startet einen Docker-Container je Fach auf einem Server mit HTTPS. Die Datenbank ist eine SQLite-Datei.</li>
-        <li>Sie richtet in der Verwaltung die Anmeldung ein und testet sie.</li>
-        <li>Die Datenschutzbeauftragten nehmen Merici ins Verzeichnis der Verarbeitungstätigkeiten auf.</li>
-      </ol>
-      <p class="ds__klein">Ein gehostetes Angebot für Schulen gibt es nicht. Keine nachgeladenen Schriften, Skripte oder Dienste.</p>
+      <h3>Schnell eingerichtet</h3>
+      <ul class="haken">
+        <li>Ein Docker-Container je Fach, die Daten in einer einzigen Datei.</li>
+        <li>Keine nachgeladenen Schriften, Skripte oder Dienste.</li>
+      </ul>
+      <p class="ds__klein">Alle Details für Schul-IT und Datenschutz: <a href="https://github.com/Loewe1000/merici#selbst-betreiben">Selbst betreiben</a></p>
     </div>
   </div>
 </section>
