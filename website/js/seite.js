@@ -410,29 +410,41 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
     wuerfel.querySelector("button").addEventListener("click", neueZahlen);
   }
 
-  /* ---------- Rundgang: Sprungleiste markiert das aktuelle Kapitel ---------- */
+  /* ---------- Rundgang: Reiter, immer nur ein Kapitel sichtbar (ohne JS stehen alle untereinander) ---------- */
   const sprung = document.querySelector(".sprungleiste");
-  if (sprung && "IntersectionObserver" in window) {
+  if (sprung) {
     const links = [...sprung.querySelectorAll('a[href^="#"]')];
     const kapitel = links.map((a) => document.getElementById(a.hash.slice(1))).filter(Boolean);
-    const sichtbar = new Set();
-    const markiere = () => {
-      // das oberste Kapitel, das gerade im Lesebereich liegt
-      const aktiv = kapitel.find((k) => sichtbar.has(k));
+    const rundgang = sprung.closest(".rundgang");
+    rundgang?.classList.add("rundgang--reiter");
+    sprung.querySelector("ol")?.setAttribute("role", "tablist");
+    const zeige = (id, scrollen) => {
       links.forEach((a) => {
-        if (aktiv && a.hash === "#" + aktiv.id) {
-          a.setAttribute("aria-current", "true");
+        const an = a.hash === "#" + id;
+        a.setAttribute("role", "tab");
+        a.setAttribute("aria-selected", String(an));
+        if (an) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+        if (an) {
           const ol = a.closest("ol");
-          // aktiven Knopf in der waagrecht scrollbaren Leiste sichtbar halten (nur die Leiste scrollt)
+          // aktiven Reiter in der waagrecht scrollbaren Leiste sichtbar halten (nur die Leiste scrollt)
           if (ol && ol.scrollWidth > ol.clientWidth) ol.scrollTo({ left: a.offsetLeft - ol.offsetLeft - 16, behavior: "smooth" });
-        } else a.removeAttribute("aria-current");
+        }
       });
+      kapitel.forEach((k) => { k.hidden = k.id !== id; k.setAttribute("role", "tabpanel"); });
+      // nach dem Umschalten an den Anfang des Kapitels, falls man weiter unten war
+      if (scrollen && sprung.getBoundingClientRect().top <= parseFloat(getComputedStyle(sprung).top) + 1) {
+        const ziel = kapitel.find((k) => k.id === id);
+        ziel?.scrollIntoView({ block: "start" });
+      }
     };
-    const beob = new IntersectionObserver((eintraege) => {
-      eintraege.forEach((e) => (e.isIntersecting ? sichtbar.add(e.target) : sichtbar.delete(e.target)));
-      markiere();
-    }, { rootMargin: "-35% 0px -55% 0px" });
-    kapitel.forEach((k) => beob.observe(k));
+    links.forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault();
+      zeige(a.hash.slice(1), true);
+      history.replaceState(null, "", a.hash);
+    }));
+    const start = kapitel.find((k) => "#" + k.id === location.hash);
+    zeige((start || kapitel[0]).id, false);
+    if (start) requestAnimationFrame(() => rundgang?.scrollIntoView({ block: "start" }));
   }
 
   /* ---------- Großansicht ---------- */
