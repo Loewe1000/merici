@@ -61,6 +61,7 @@ The user interface and the documentation are in German.
 </table>
 
 Alle drei teilen denselben Kern: Klassen, Hausaufgaben, Lernstand, Lob und Challenges funktionieren überall gleich.
+Weitere Fächer sind ausdrücklich willkommen, siehe [Gemeinsam statt teuer](#gemeinsam-statt-teuer).
 
 ## Was Merici anders macht
 
@@ -93,6 +94,45 @@ npm run dev:mathe         # Oberfläche http://localhost:5173, API-Server Port 8
 
 Ohne Einrichtung startet der **Demo-Modus**: Auf der Anmeldeseite „als Schüler:in“ oder „als Lehrkraft“ wählen, mit der
 Beispielklasse 5a. Physik und Informatik starten mit `npm run dev:physik` und `npm run dev:informatik`.
+
+**Online-Demo:** Merici Mathe läuft zum Ausprobieren unter [merici-demo.mathemensch.de](https://merici-demo.mathemensch.de),
+mit eigener Beispielklasse. Den Einladungscode gibt es auf Anfrage per Mail an kontakt@mathemensch.de oder als
+Nachricht an [@mathemenschen auf Instagram](https://www.instagram.com/mathemenschen/).
+
+## Gemeinsam statt teuer
+
+Für Lernsoftware und Material zahlen Schulen und Lehrkräfte oft viel Geld, Jahr für Jahr. Merici geht den anderen Weg:
+frei, kostenlos und offen, für alle Schulen. Das klappt, wenn viele ein kleines Stück beitragen. Jede Idee und jede
+Rückmeldung aus dem Unterricht macht Merici für alle besser.
+
+**Weitere Fächer? Sehr gern.** Der Kern ist nicht an ein Fach gebunden: Klassen, Hausaufgaben, Lernstand, Rückmeldung und
+Challenges funktionieren überall gleich. Deutsch, Englisch, Chemie, Biologie oder Erdkunde wären technisch kein Problem.
+Selbst konzentriere ich mich erst einmal auf Mathe, Physik und Informatik. Wer Lust auf sein Fach hat: Lass es uns
+zusammen angehen.
+
+**Dezentral betrieben, gemeinsam gepflegt.** Jede Schule betreibt Merici auf ihrem eigenen Server, die Daten bleiben vor
+Ort. Aufgaben und Verbesserungen pflegen wir gemeinsam in diesem Repository. Das Ziel: Neue Übungen und bessere
+Rückmeldungen kommen als Update zu allen Schulen, einfach einzuspielen oder ganz automatisch. Daran arbeiten wir noch,
+und genau dafür braucht es viele Köpfe.
+
+**So kannst du helfen**
+
+- **Einfach schreiben:** Eine Idee, ein Wunsch, etwas, das dir wichtig ist? Eine Nachricht an
+  [@mathemenschen auf Instagram](https://www.instagram.com/mathemenschen/) oder eine Mail an kontakt@mathemensch.de genügt.
+  Ein Satz reicht, kein Konto und keine Vorkenntnisse nötig.
+- **Im Unterricht ausprobieren:** Lass eine Klasse mit Merici üben (Demo-Zugang anfragen) und erzähl, was gut lief und wo
+  es hakt.
+- **Typische Fehler beschreiben:** Welche Fehler machen Kinder bei einem Thema wirklich, und wie würdest du sie erklären?
+  Daraus werden Rückmeldungen, die genau zum Fehler passen.
+- **Fehler melden:** Welche Aufgabe, welche Eingabe, was hat die App gesagt, was wäre besser gewesen? Per Nachricht oder als
+  [Issue](https://github.com/Loewe1000/merici/issues). Bitte keine Namen von Kindern hineinschreiben.
+- **Ein Fach anstoßen:** Sammle mit uns, welche Übungen in deinem Fach am meisten helfen würden. Die ersten Aufgaben bauen wir
+  gemeinsam.
+- **Mitprogrammieren:** Eine Rückmeldung verbessern, einen Generator ausbauen, ein neues Fach anlegen oder beim Update-Weg
+  für Schulen helfen. Wie das geht, steht unter [Für Entwickler:innen](#für-entwicklerinnen) und in
+  [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Weitersagen:** Erzähl im Kollegium oder in der Fachgruppe von Merici. Jede Schule, die mitmacht, macht Merici für alle
+  besser.
 
 ## Für Lehrkräfte
 
@@ -132,9 +172,8 @@ der Schul-IT ([Selbst betreiben](#selbst-betreiben)). Das Wichtigste für die En
 - **Inhalte:** Die Mathematik ist am Kerncurriculum Niedersachsen orientiert, in eigener Gliederung. Merici ersetzt kein
   Schulbuch und keinen Lehrplan.
 
-**Mitmachen ohne Programmieren.** Gerade die Erfahrung aus dem Unterricht ist am wertvollsten: Welche Fehler machen Kinder
-wirklich? Welche Rückmeldung ist unklar? Was fehlt im Katalog? Ein [Issue](https://github.com/Loewe1000/merici/issues) mit
-einem Beispiel genügt. Bitte keine Namen von Kindern hineinschreiben.
+**Mitmachen ohne Programmieren:** Gerade die Erfahrung aus dem Unterricht ist am wertvollsten. Wie du helfen kannst, steht
+unter [Gemeinsam statt teuer](#gemeinsam-statt-teuer).
 
 ## Für Entwickler:innen
 

@@ -528,6 +528,15 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .mit__karte--gruen { --farbe: var(--gruen); }
 .mit__karte--orange { --farbe: var(--orange); }
 .mit__karte--blau { --farbe: var(--blau); }
+.mit__karte { border-top: 4px solid var(--farbe); }
+.mit__kanaele { margin-top: auto; font-weight: 700; line-height: 2; }
+.mit__titel { font-size: 1.35rem; margin: 0 auto 1rem; }
+.mit__weitersagen { color: var(--leise); margin: -1rem auto 2.5rem; }
+.vision { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin-bottom: 2.5rem; }
+@media (max-width: 900px) { .vision { grid-template-columns: 1fr; } }
+.vision__punkt { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund); padding: 1.4rem 1.5rem; }
+.vision__punkt h3 { margin-top: 0; }
+.vision__punkt p { color: var(--leise); margin-bottom: 0; }
 .pfeil { margin-top: auto; font-weight: 700; display: inline-flex; align-items: center; gap: .4em; min-height: 44px; }
 .pfeil::after { content: "→"; transition: transform .15s; }
 .pfeil:hover::after { transform: translateX(4px); }
