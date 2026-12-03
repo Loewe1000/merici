@@ -295,33 +295,36 @@ function printSheet() {
   window.print();
 }
 
-/** Karten als PDF holen und drucken (unsichtbarer Rahmen, sonst neuer Tab); fehlt Typst auf dem Server, Browser-Druck */
-async function printCards(cards: CardText[]) {
+/**
+ * Karten als PDF holen und in einem neuen Tab öffnen (dort drucken oder speichern). Der Tab wird schon beim Klick geöffnet,
+ * sonst blockiert Safari ihn nach dem Warten als Popup; Drucken über einen unsichtbaren Rahmen ergibt in Safari leere Seiten.
+ * Ist kein Tab da, wird die Datei heruntergeladen. Fehlt Typst auf dem Server, druckt der Browser die Karten selbst.
+ */
+async function printCards(cards: CardText[], win: Window | null) {
   const response = await fetch("/api/login-codes/cards.pdf", {
     method: "POST", credentials: "same-origin",
     headers: { Accept: "application/pdf", "Content-Type": "application/json", ...userHeaders() },
     body: JSON.stringify({ cards: cards.map(({ key: _key, ...card }) => card) }),
   });
-  if (response.status === 503) {
+  if (!response.ok) {
     let message = "";
     try { message = ((await response.json()) as { error?: string }).error ?? ""; } catch { /* kein JSON */ }
-    if (/Typst/.test(message)) return printSheet();
-    throw new Error(message || "Die Karten konnten gerade nicht erzeugt werden. Bitte gleich noch einmal.");
+    win?.close();
+    if (response.status === 503 && /Typst/.test(message)) return printSheet();
+    throw new Error(message || `Die Karten konnten nicht erzeugt werden (Fehler ${response.status}).`);
   }
-  if (!response.ok) {
-    let message = `Drucken ist fehlgeschlagen (Fehler ${response.status}).`;
-    try { const data = (await response.json()) as { error?: string }; if (data.error) message = data.error; } catch { /* kein JSON */ }
-    throw new Error(message);
+  const blobUrl = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: "application/pdf" }));
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10 * 60_000);
+  if (win && !win.closed) {
+    win.location.href = blobUrl;
+    return;
   }
-  const blobUrl = URL.createObjectURL(await response.blob());
-  const frame = document.createElement("iframe");
-  frame.className = "lc-print-frame";
-  frame.src = blobUrl;
-  frame.onload = () => {
-    try { frame.contentWindow?.focus(); frame.contentWindow?.print(); } catch { window.open(blobUrl, "_blank"); }
-    window.setTimeout(() => { frame.remove(); URL.revokeObjectURL(blobUrl); }, 60_000);
-  };
-  document.body.append(frame);
+  const link = document.createElement("a");
+  link.href = blobUrl;
+  link.download = "karten.pdf";
+  document.body.append(link);
+  link.click();
+  link.remove();
 }
 
 /** Knopf „Karten drucken“ samt Druckansicht für den Notfall (am Bildschirm unsichtbar) und Fehlermeldung */
@@ -331,7 +334,10 @@ export function PrintCardsButton({ cards }: { cards: CardText[] }) {
   async function run() {
     setBusy(true);
     setError(null);
-    try { await printCards(cards); } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+    // Tab sofort beim Klick öffnen (Popup-Sperre), das PDF kommt nach
+    const win = window.open("", "_blank");
+    if (win) win.document.title = "Karten werden erstellt …";
+    try { await printCards(cards, win); } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
   }
   return (
     <>

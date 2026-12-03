@@ -87,6 +87,5 @@
 /* Einstieg in den Klassen-Einstellungen (Zeile „Schüler:innen“) */
 .lc-entry { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin: 6px 0 2px; }
 
-/* PDF-Druck der Karten (LoginCodes.tsx, PrintCardsButton): unsichtbarer Rahmen; Fehler unter den Knöpfen */
-.lc-print-frame { position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; visibility: hidden; }
+/* PDF-Druck der Karten (LoginCodes.tsx, PrintCardsButton): Fehler unter den Knöpfen */
 .lc-print-error { flex-basis: 100%; }
