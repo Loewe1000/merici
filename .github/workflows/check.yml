@@ -55,6 +55,12 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+      # Informatik vergleicht ihren Python-Auswerter mit python3. Fehlertexte ändern sich zwischen Python-Versionen
+      # (3.14: „division by zero“ statt „integer division or modulo by zero“), daher feste Version wie in der App.
+      - uses: actions/setup-python@v5
+        if: matrix.app == 'merici-informatik'
+        with:
+          python-version: "3.13"
       - name: npm ci
         run: npm ci
         working-directory: .

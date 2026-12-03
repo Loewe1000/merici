@@ -268,6 +268,8 @@ const MAX_PROVIDER_BYTES = 25 * 1024 * 1024;
 async function callProvider(url: string, key: string, body: unknown, timeoutMs: number, what: string, signal?: AbortSignal): Promise<unknown> {
   if (signal?.aborted) throw new RequestAborted();
   const target = await checkTarget(url);
+  // Abbruch während der Adressprüfung: der Listener unten käme zu spät
+  if (signal?.aborted) throw new RequestAborted();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onAbort = () => controller.abort();
@@ -324,6 +326,8 @@ type ToolCallAcc = { id: string; name: string; args: string };
 async function callProviderStream(url: string, key: string, body: Record<string, unknown>, what: string, signal: AbortSignal | undefined, onEvent: (event: ChatStreamEvent) => void): Promise<ChatCompletion> {
   if (signal?.aborted) throw new RequestAborted();
   const target = await checkTarget(url);
+  // Abbruch während der Adressprüfung: der Listener unten käme zu spät
+  if (signal?.aborted) throw new RequestAborted();
   const controller = new AbortController();
   let idle: ReturnType<typeof setTimeout> | undefined;
   const resetIdle = () => { clearTimeout(idle); idle = setTimeout(() => controller.abort(), STREAM_IDLE_MS); };
