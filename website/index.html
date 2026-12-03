@@ -69,7 +69,7 @@
         <h2 class="probe__frage" id="probe-titel">Zwischen welchen Zehnern liegt 2682?</h2>
         <form class="probe__zeile" id="probe-form" autocomplete="off" novalidate>
           <!-- wird per Skript gefüllt; ohne Skript bleibt dieser Hinweis -->
-          <p class="probe__ohne-js">Für die Probeaufgabe braucht es JavaScript. Die Screenshots weiter unten zeigen dieselbe Aufgabe.</p>
+          <p class="probe__ohne-js">Für die Probeaufgabe braucht es JavaScript. Im Rundgang weiter unten siehst du Bilder aus der App.</p>
         </form>
         <div class="probe__rueck" id="probe-rueck" aria-live="polite"></div>
       </div>
@@ -176,73 +176,387 @@
   </ol>
 </section>
 
-<!-- ============ Funktionen ============ -->
-<section class="abschnitt abschnitt--flaeche" id="funktionen" aria-labelledby="fkt-titel">
+<!-- ============ Funktionen: Rundgang in Kapiteln ============ -->
+<section class="abschnitt abschnitt--flaeche rundgang" id="funktionen" aria-labelledby="fkt-titel">
   <div class="abschnitt__kopf">
-    <p class="dachzeile">Funktionen</p>
+    <p class="dachzeile">Rundgang</p>
     <h2 id="fkt-titel">Was du im Unterricht damit machen kannst</h2>
-    <p class="abschnitt__lead">Alle drei Fächer teilen denselben Kern: Klassen, Hausaufgaben, Lernstand, Lob und Challenges funktionieren überall gleich.</p>
+    <p class="abschnitt__lead">Sechs Kapitel, erst aus Sicht des Kindes, dann aus deiner. Zu jeder Funktion steht, was sie tut, warum sie so gebaut ist und was sie dir im Unterricht bringt.</p>
+    <p class="rundgang__hinweis">Alle Bilder stammen aus einer Demo mit ausgedachten Namen. Antippen öffnet die Großansicht.</p>
   </div>
 
-  <ul class="funktionen">
-    <li><h3>Hausaufgaben und freies Üben</h3><p>Übungen mit Startstufe und Frist an Klassen oder einzelne Kinder verteilen. Aufgabenserien und Trainingspläne zusammenstellen.</p></li>
-    <li><h3>Sehen, wo es hakt</h3><p>Die Klassenübersicht sagt unter „Jetzt wichtig“, was zu tun ist. Ein Tipp auf das Lernstand-Raster zeigt den Verlauf eines Kindes mit jeder Übungsrunde.</p></li>
-    <li><h3>Übungsseiten zur Klassenarbeit</h3><p>Öffentliche Checklisten mit „Ich kann …“, Link und QR-Code. Geübt wird ohne Konto, gespeichert wird nichts.</p></li>
-    <li><h3>Kurze Tests</h3><p>Auch als Ersatzleistung: ohne Rückmeldung während des Tests, danach eine Auswertung für dich. Die Note gibst du selbst.</p></li>
-    <li><h3>Challenges und Lob</h3><p>Teams in der Klasse und „Klasse gegen Klasse“, freiwillig. Gewertet werden Teams und Klassen, nie einzelne Kinder. Lob gezielt an einzelne Kinder schicken.</p></li>
-    <li><h3>Eigene Übungen</h3><p>In der Aufgaben-Werkstatt eigene Übungen als Vorlage schreiben, auch mit KI-Hilfe, testen und freigeben. Das braucht etwas Einarbeitung.</p></li>
-  </ul>
+  <nav class="sprungleiste" aria-label="Kapitel des Rundgangs">
+    <ol>
+      <li><a href="#k-kind"><span class="sprungleiste__nr" aria-hidden="true">1</span>Üben</a></li>
+      <li><a href="#k-lehrkraft"><span class="sprungleiste__nr" aria-hidden="true">2</span>Überblick</a></li>
+      <li><a href="#k-planen"><span class="sprungleiste__nr" aria-hidden="true">3</span>Planen</a></li>
+      <li><a href="#k-tests"><span class="sprungleiste__nr" aria-hidden="true">4</span>Tests</a></li>
+      <li><a href="#k-motivation"><span class="sprungleiste__nr" aria-hidden="true">5</span>Motivation</a></li>
+      <li><a href="#k-werkstatt"><span class="sprungleiste__nr" aria-hidden="true">6</span>Eigene Übungen</a></li>
+    </ol>
+  </nav>
 
-  <div class="galerie" data-galerie>
-    <div class="galerie__filter" role="group" aria-label="Screenshots filtern">
-      <button type="button" aria-pressed="true" data-filter="alle">Alle</button>
-      <button type="button" aria-pressed="false" data-filter="kind">So sieht es das Kind</button>
-      <button type="button" aria-pressed="false" data-filter="lehrkraft">So sieht es die Lehrkraft</button>
-      <button type="button" aria-pressed="false" data-filter="fach">Physik</button>
+  <!-- Kapitel 1 -->
+  <article class="kapitel kapitel--gruen" id="k-kind" aria-labelledby="k-kind-titel">
+    <header class="kapitel__kopf">
+      <span class="kapitel__nr" aria-hidden="true">1</span>
+      <div>
+        <p class="kapitel__dach">Kapitel 1 · Das Kind</p>
+        <h3 id="k-kind-titel">Üben aus Sicht des Kindes</h3>
+        <p class="kapitel__lead">Von der Startseite über die Fehlerkarte bis zum Lösungsweg: So erlebt ein Kind eine Übungsrunde.</p>
+      </div>
+    </header>
+    <div class="kapitel__inhalt">
+      <div class="kapitel__bilder">
+        <button type="button" class="bild bild--gross" data-gross="bilder/gross/kind-startseite.webp" data-text="Startseite eines Kindes: Wochenziel in Tagen, Hausaufgaben mit Termin, „Zum Üben“, „Frei üben“ und „Probearbeit“.">
+          <span class="bild__rahmen"><img src="bilder/klein/kind-startseite.webp" srcset="bilder/klein/kind-startseite.webp 800w, bilder/gross/kind-startseite.webp 1600w" sizes="(min-width: 1000px) 620px, 92vw" width="800" height="441" loading="lazy" alt="Startseite eines Kindes in Merici Mathe: Begrüßung „Hallo Lina!“, Wochenziel mit abgehakten Tagen, Karten für Hausaufgaben, Zum Üben, Frei üben und Probearbeit."></span>
+          <span class="bild__text">Startseite mit Wochenziel und Hausaufgaben</span>
+        </button>
+        <button type="button" class="bild bild--fokus-unten" data-gross="bilder/gross/kind-fehlerkarte.webp" data-text="Fehlerkarte zu einem Säulendiagramm: Sie nennt den Fehler, sagt unter „So kommst du weiter“, was zu tun ist, und erklärt unter „Warum?“ die Ursache.">
+          <span class="bild__rahmen"><img src="bilder/klein/kind-fehlerkarte.webp" srcset="bilder/klein/kind-fehlerkarte.webp 800w, bilder/gross/kind-fehlerkarte.webp 1096w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="1168" loading="lazy" alt="Rückmeldung zu einem Fehler im Säulendiagramm: Die Karte nennt den Fehler (Wert aus der falschen Zeile), sagt unter „So kommst du weiter“, was zu tun ist, und erklärt unter „Warum?“ die Ursache „Zeile verrutscht?“."></span>
+          <span class="bild__text">Fehlerkarte nach dem ersten Fehler</span>
+        </button>
+        <button type="button" class="bild" data-gross="bilder/gross/kind-loesungsweg.webp" data-text="Nach dem zweiten Fehler: Lösungsweg in Schritten mit dem richtigen Diagramm, danach „Nächste Aufgabe“ oder „Ähnliche probieren“.">
+          <span class="bild__rahmen"><img src="bilder/klein/kind-loesungsweg.webp" srcset="bilder/klein/kind-loesungsweg.webp 800w, bilder/gross/kind-loesungsweg.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="705" loading="lazy" alt="Lösungsweg zu einem Säulendiagramm: Schritt 1 „Achse“, Schritt 2 „Fertiges Diagramm“ mit dem richtigen Diagramm, unten die Knöpfe „Nächste Aufgabe“ und „Ähnliche probieren“."></span>
+          <span class="bild__text">Lösungsweg nach dem zweiten Fehler</span>
+        </button>
+      </div>
+      <div class="kapitel__funktionen">
+        <section class="funktion" aria-labelledby="f-start">
+          <h4 id="f-start">Startseite mit Wochenziel</h4>
+          <dl>
+            <dt>Was</dt><dd>Das Kind sieht seine Hausaufgaben mit Termin, die Übungen „Zum Üben“, freies Üben und ein Wochenziel in Tagen.</dd>
+            <dt>Warum so</dt><dd>Das Ziel zählt Übungstage, nicht Punkte, und es gibt keinen Vergleich mit anderen Kindern.</dd>
+            <dt>Was es bringt</dt><dd>Regelmäßiges Üben wird sichtbar, egal wie schnell ein Kind rechnet.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-stufe">
+          <h4 id="f-stufe">Stufe selbst wählen</h4>
+          <dl>
+            <dt>Was</dt><dd>Vor jeder Übung wählt das Kind leicht, mittel oder schwer. Es sieht, wie viele richtige Aufgaben bis „sicher“ noch fehlen.</dd>
+            <dt>Warum so</dt><dd>Nach zwei Treffern fragt die App „schwerer?“, nach einer nicht gelösten Aufgabe „leichter?“. Von selbst stellt sie nie um.</dd>
+            <dt>Was es bringt</dt><dd>Kinder lernen, ihr Können einzuschätzen, und behalten die Entscheidung.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-fehler">
+          <h4 id="f-fehler">Fehlerkarte und Tipp</h4>
+          <dl>
+            <dt>Was</dt><dd>Nach dem ersten Fehler nennt eine Karte den Fehler und sagt, wie es weitergeht. „Warum?“ erklärt die Ursache. Ein Tipp hilft, ohne die Lösung zu verraten.</dd>
+            <dt>Warum so</dt><dd>„Falsch“ allein hilft nicht weiter. Wer weiß, welcher Fehler passiert ist, kann ihn selbst verbessern.</dd>
+            <dt>Was es bringt</dt><dd>Das Kind kann den Fehler im zweiten Versuch selbst beheben, und du musst nicht jeden Fehler einzeln erklären.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-weg">
+          <h4 id="f-weg">Lösungsweg</h4>
+          <dl>
+            <dt>Was</dt><dd>Nach dem zweiten Fehler zeigt Merici die Lösung mit einem Lösungsweg in Schritten. Danach geht es mit „Nächste Aufgabe“ oder „Ähnliche probieren“ weiter.</dd>
+            <dt>Warum so</dt><dd>Nach zwei Versuchen soll niemand festsitzen. Der Weg zeigt, wie man hinkommt, nicht nur das Ergebnis.</dd>
+            <dt>Was es bringt</dt><dd>Der Frust bleibt klein, und mit „Ähnliche probieren“ übt das Kind gleich das Gezeigte.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-fortschritt">
+          <h4 id="f-fortschritt">Rundenende und Fortschritt</h4>
+          <dl>
+            <dt>Was</dt><dd>Das Rundenende zeigt, was sofort, selbst verbessert oder mit Lösungsweg gelöst wurde. „Mein Fortschritt“ nennt den nächsten Schritt und zeigt die Lob-Karten.</dd>
+            <dt>Warum so</dt><dd>Einen Fehler selbst zu verbessern wird ausdrücklich gelobt, denn genau so lernt man.</dd>
+            <dt>Was es bringt</dt><dd>Das Kind weiß immer, was als Nächstes dran ist, ohne nachzufragen.</dd>
+          </dl>
+        </section>
+      </div>
     </div>
-    <ul class="galerie__raster">
-      <li data-gruppe="kind">
-        <button type="button" class="bild" style="--fokus: 10% 0" data-gross="bilder/gross/uebung-fehlerkarte.webp" data-text="Mathe-Übung mit Fehlerkarte: Das Kind tippt 2600 statt 2680. Merici erkennt den Fehler und sagt, wie es weitergeht.">
-          <span class="bild__rahmen"><img src="bilder/klein/uebung-fehlerkarte.webp" width="760" height="528" loading="lazy" alt="Mathe-Übung: Gefragt sind die Nachbarzehner von 2682, das Kind tippt 2600 und 2700. Die Fehlerkarte sagt „Das ist ein Hunderter. Gesucht ist ein Zehner.“"></span>
-          <span class="bild__text">Fehlerkarte mit „So kommst du weiter“</span>
-        </button>
-      </li>
-      <li data-gruppe="kind">
-        <button type="button" class="bild" data-gross="bilder/gross/kind-startseite.webp" data-text="Startseite eines Kindes: „Dein nächster Schritt“, Team-Challenge und Klasse gegen Klasse.">
-          <span class="bild__rahmen"><img src="bilder/klein/kind-startseite.webp" width="760" height="837" loading="lazy" alt="Startseite eines Kindes mit zwei Team-Challenges, Klasse gegen Klasse und „Dein nächster Schritt“"></span>
-          <span class="bild__text">Startseite des Kindes mit „Dein nächster Schritt“</span>
-        </button>
-      </li>
-      <li data-gruppe="lehrkraft">
-        <button type="button" class="bild bild--zoom" style="--fokus: 0 40%" data-gross="bilder/gross/klasse-uebersicht.webp" data-gross-dunkel="bilder/gross/klasse-uebersicht-dunkel.webp" data-text="Klassenübersicht der Lehrkraft mit „Jetzt wichtig“, Wochenverlauf und „Gerade aktiv“.">
+  </article>
+
+  <!-- Kapitel 2 -->
+  <article class="kapitel kapitel--blau kapitel--rechts" id="k-lehrkraft" aria-labelledby="k-lehrkraft-titel">
+    <header class="kapitel__kopf">
+      <span class="kapitel__nr" aria-hidden="true">2</span>
+      <div>
+        <p class="kapitel__dach">Kapitel 2 · Du</p>
+        <h3 id="k-lehrkraft-titel">Was du als Lehrkraft siehst</h3>
+        <p class="kapitel__lead">Erst das Wichtigste, dann bei Bedarf bis zur einzelnen Eingabe eines Kindes.</p>
+      </div>
+    </header>
+    <div class="kapitel__inhalt">
+      <div class="kapitel__bilder">
+        <button type="button" class="bild bild--gross" data-gross="bilder/gross/lehrkraft-start.webp" data-gross-dunkel="bilder/gross/dunkel-lehrkraft-start.webp" data-text="Startseite der Lehrkraft: „Jetzt wichtig“ mit offener Frage, häufigem Fehler, „Lange nicht geübt“ und „Lob passt“, rechts die Woche und „Zuletzt aktiv“.">
           <span class="bild__rahmen"><picture>
-            <source srcset="bilder/klein/klasse-uebersicht-dunkel.webp" media="(prefers-color-scheme: dark)">
-            <img src="bilder/klein/klasse-uebersicht.webp" width="760" height="475" loading="lazy" alt="Klassenübersicht mit „Jetzt wichtig“, Wochenverlauf und „Gerade aktiv“">
+            <source srcset="bilder/klein/dunkel-lehrkraft-start.webp 800w, bilder/gross/dunkel-lehrkraft-start.webp 1600w" sizes="(min-width: 1000px) 620px, 92vw" media="(prefers-color-scheme: dark)">
+            <img src="bilder/klein/lehrkraft-start.webp" srcset="bilder/klein/lehrkraft-start.webp 800w, bilder/gross/lehrkraft-start.webp 1600w" sizes="(min-width: 1000px) 620px, 92vw" width="800" height="556" loading="lazy" alt="Startseite der Lehrkraft: Liste „Jetzt wichtig“ mit vier Punkten und passenden Knöpfen, rechts ein Wochendiagramm, wie viele Kinder an welchem Tag geübt haben, und eine Liste der zuletzt aktiven Kinder.">
           </picture></span>
-          <span class="bild__text">Klassenübersicht: „Jetzt wichtig“ und die Woche</span>
+          <span class="bild__text">Startseite mit „Jetzt wichtig“</span>
         </button>
-      </li>
-      <li data-gruppe="lehrkraft">
-        <button type="button" class="bild bild--zoom" style="--fokus: 0 60%" data-gross="bilder/gross/lernstand-raster.webp" data-text="Lernstand-Raster: vier Stände je Kind und Übung. Ein Tipp auf eine Zelle zeigt den Verlauf.">
-          <span class="bild__rahmen"><img src="bilder/klein/lernstand-raster.webp" width="760" height="475" loading="lazy" alt="Lernstand-Raster einer Klasse mit vier Ständen je Kind und Übung"></span>
-          <span class="bild__text">Lernstand-Raster in vier Ständen</span>
+        <button type="button" class="bild" data-gross="bilder/gross/lehrkraft-lernstand-raster.webp" data-gross-dunkel="bilder/gross/dunkel-lernstand-raster.webp" data-text="Lernstand-Raster eines Kapitels: je Kind und Übung ein Symbol für sicher, auf dem Weg, noch schwierig oder noch nicht geübt, darunter Punkte für leicht, mittel und schwer.">
+          <span class="bild__rahmen"><picture>
+            <source srcset="bilder/klein/dunkel-lernstand-raster.webp 800w, bilder/gross/dunkel-lernstand-raster.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" media="(prefers-color-scheme: dark)">
+            <img src="bilder/klein/lehrkraft-lernstand-raster.webp" srcset="bilder/klein/lehrkraft-lernstand-raster.webp 800w, bilder/gross/lehrkraft-lernstand-raster.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="615" loading="lazy" alt="Raster des Lernstands: Für jedes Kind und jede Übung ein Symbol für sicher, auf dem Weg, noch schwierig oder noch nicht geübt; ein Feld bei Jonas F. ist als „noch schwierig“ markiert.">
+          </picture></span>
+          <span class="bild__text">Lernstand-Raster</span>
         </button>
-      </li>
-      <li data-gruppe="lehrkraft">
-        <button type="button" class="bild bild--zoom" style="--fokus: 30% 10%" data-gross="bilder/gross/aufgaben-verteilen.webp" data-text="Übungen verteilen: freiwillig oder als Hausaufgabe, mit Frist und Startstufe. Rechts die Vorschau, wie die Schüler:innen es sehen.">
-          <span class="bild__rahmen"><img src="bilder/klein/aufgaben-verteilen.webp" width="760" height="475" loading="lazy" alt="Dialog „13 Übungen verteilen“ mit Auswahl Hausaufgabe oder freies Üben, Frist und Vorschau für die Schüler:innen"></span>
-          <span class="bild__text">Übungen verteilen, mit Vorschau für die Kinder</span>
+        <button type="button" class="bild" data-gross="bilder/gross/lehrkraft-loesungsprotokoll.webp" data-text="Lösungsprotokoll einer Runde: je Aufgabe die Eingabe des Kindes, ob sie richtig war, und die Rückmeldung, die das Kind gesehen hat.">
+          <span class="bild__rahmen"><img src="bilder/klein/lehrkraft-loesungsprotokoll.webp" srcset="bilder/klein/lehrkraft-loesungsprotokoll.webp 800w, bilder/gross/lehrkraft-loesungsprotokoll.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="590" loading="lazy" alt="Lösungsprotokoll einer Runde: Für jede Aufgabe die Eingabe des Kindes, ob sie richtig war und welche Rückmeldung angezeigt wurde."></span>
+          <span class="bild__text">Lösungsprotokoll einer Runde</span>
         </button>
-      </li>
-      <li data-gruppe="fach">
-        <button type="button" class="bild" style="--fokus: 0 8%" data-gross="bilder/gross/physik-energiekette.webp" data-text="Merici Physik: Energiekette bauen. Karten antippen und auf den passenden Platz legen.">
-          <span class="bild__rahmen"><img src="bilder/klein/physik-energiekette.webp" width="760" height="528" loading="lazy" alt="Physik-Aufgabe „Baue die Energiekette“: Karten wie Glocke, Herdplatte und Lautsprecher werden zwischen Anfang und Ziel gelegt"></span>
-          <span class="bild__text">Physik: Energiekette bauen</span>
+      </div>
+      <div class="kapitel__funktionen">
+        <section class="funktion" aria-labelledby="f-jetzt">
+          <h4 id="f-jetzt">„Jetzt wichtig“</h4>
+          <dl>
+            <dt>Was</dt><dd>Deine Startseite sammelt offene Fragen, fällige Hausaufgaben, häufige Fehler, wer lange nicht geübt hat und bei wem Lob passt. Jede Zeile hat einen passenden Knopf.</dd>
+            <dt>Warum so</dt><dd>Statt Tabellen zu durchsuchen, siehst du zuerst, wo du etwas tun kannst, höchstens fünf Zeilen in fester Reihenfolge.</dd>
+            <dt>Was es bringt</dt><dd>Vor der Stunde reicht ein Blick, um zu wissen, worum du dich kümmern solltest.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-raster">
+          <h4 id="f-raster">Lernstand-Raster</h4>
+          <dl>
+            <dt>Was</dt><dd>Für jedes Kind und jede Übung eines Kapitels steht ein Symbol: sicher, auf dem Weg, noch schwierig oder noch nicht geübt, dazu die geschafften Stufen.</dd>
+            <dt>Warum so</dt><dd>Vier Stände mit Symbol und Wort statt Prozentzahlen. Kinder werden nicht miteinander verglichen.</dd>
+            <dt>Was es bringt</dt><dd>Du erkennst auf einen Blick, wer bei welcher Übung Hilfe braucht.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-kind">
+          <h4 id="f-kind">Seite eines Kindes</h4>
+          <dl>
+            <dt>Was</dt><dd>Übungstage, Fortschritt im Kapitel und Aufgaben je Woche, getrennt nach Hausaufgabe und selbst gewählt. Dazu Gesprächsbogen, Export und „Lob schicken“.</dd>
+            <dt>Warum so</dt><dd>Die Trennung zeigt dir, wer auch freiwillig übt.</dd>
+            <dt>Was es bringt</dt><dd>Fürs Elterngespräch hast du belegte Zahlen statt Bauchgefühl.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-protokoll">
+          <h4 id="f-protokoll">Runden und Lösungsprotokoll</h4>
+          <dl>
+            <dt>Was</dt><dd>Jede Übungsrunde steht mit Datum, Ergebnis und einem Symbol je Aufgabe da. Aufgeklappt siehst du die Eingaben des Kindes und die Rückmeldung, die es bekommen hat.</dd>
+            <dt>Warum so</dt><dd>Gespeichert werden nur Zahlen und Auswahlen, keine Freitexte. Nach einem Jahr werden die Protokolle gelöscht.</dd>
+            <dt>Was es bringt</dt><dd>Du siehst, wie ein Fehler zustande kam, und setzt im Gespräch genau dort an.</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </article>
+
+  <!-- Kapitel 3 -->
+  <article class="kapitel kapitel--orange" id="k-planen" aria-labelledby="k-planen-titel">
+    <header class="kapitel__kopf">
+      <span class="kapitel__nr" aria-hidden="true">3</span>
+      <div>
+        <p class="kapitel__dach">Kapitel 3 · Planen</p>
+        <h3 id="k-planen-titel">Planen und verteilen</h3>
+        <p class="kapitel__lead">Einzelne Übungen als Hausaufgabe, Serien in fester Reihenfolge oder ein Trainingsplan zur Klassenarbeit.</p>
+      </div>
+    </header>
+    <div class="kapitel__inhalt">
+      <div class="kapitel__bilder">
+        <button type="button" class="bild bild--gross" data-gross="bilder/gross/planen-verteilen.webp" data-text="Drei Übungen als Hausaufgabe an die 5a verteilen: Frist, Mindestzahl an Aufgaben und rechts die Karte, wie die Kinder sie sehen.">
+          <span class="bild__rahmen"><img src="bilder/klein/planen-verteilen.webp" srcset="bilder/klein/planen-verteilen.webp 800w, bilder/gross/planen-verteilen.webp 1600w" sizes="(min-width: 1000px) 620px, 92vw" width="800" height="556" loading="lazy" alt="Dialog zum Verteilen von drei Übungen als Hausaufgabe an die 5a, mit Frist, Anzahl der Aufgaben und einer Vorschau der Karte, die die Kinder sehen."></span>
+          <span class="bild__text">Hausaufgabe verteilen, mit Vorschau für die Kinder</span>
         </button>
-      </li>
-    </ul>
-    <p class="galerie__fuss">Alle Bilder zeigen Beispieldaten mit ausgedachten Namen. Antippen für die Großansicht.</p>
-  </div>
+        <button type="button" class="bild" data-gross="bilder/gross/planen-trainingsplan-editor.webp" data-text="Trainingsplan „Wiederholung Runden“: links der Katalog, rechts die Einträge in zwei Abschnitten, oben die Vorgabe für Anzahl und Stufe.">
+          <span class="bild__rahmen"><img src="bilder/klein/planen-trainingsplan-editor.webp" srcset="bilder/klein/planen-trainingsplan-editor.webp 800w, bilder/gross/planen-trainingsplan-editor.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="556" loading="lazy" alt="Editor eines Trainingsplans: links der Katalog, rechts die Einträge des Plans in zwei Abschnitten und die Einstellung „mindestens 8 Aufgaben, Kind wählt die Stufe“."></span>
+          <span class="bild__text">Trainingsplan zusammenstellen</span>
+        </button>
+        <button type="button" class="bild" data-gross="bilder/gross/planen-trainingsplan-kinderseite.webp" data-text="Öffentliche Übungsseite des Trainingsplans, ohne Anmeldung geöffnet: „Als Nächstes“, Stufenwahl je Eintrag und „Es wird nichts gespeichert“.">
+          <span class="bild__rahmen"><img src="bilder/klein/planen-trainingsplan-kinderseite.webp" srcset="bilder/klein/planen-trainingsplan-kinderseite.webp 800w, bilder/gross/planen-trainingsplan-kinderseite.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="556" loading="lazy" alt="Übungsseite zum Trainingsplan „Wiederholung Runden“, ohne Anmeldung geöffnet: Übungen mit Stufenwahl und Knopf „Üben“, die erste ist als nächster Schritt hervorgehoben."></span>
+          <span class="bild__text">Übungsseite ohne Anmeldung</span>
+        </button>
+      </div>
+      <div class="kapitel__funktionen">
+        <section class="funktion" aria-labelledby="f-hausaufgabe">
+          <h4 id="f-hausaufgabe">Hausaufgabe mit Frist</h4>
+          <dl>
+            <dt>Was</dt><dd>Du verteilst Übungen freiwillig oder als Hausaufgabe, an die ganze Klasse oder an einzelne Kinder. Die Frist wählst du direkt, etwa „nächster Schultag“ oder ein Datum.</dd>
+            <dt>Warum so</dt><dd>Erledigt ist, wer die Mindestzahl an Aufgaben geschafft hat, mehr ist erlaubt. Eine Vorschau zeigt dir die Karte, wie die Kinder sie sehen.</dd>
+            <dt>Was es bringt</dt><dd>Du siehst später, wer fertig ist, ohne Hefte einzusammeln.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-serie">
+          <h4 id="f-serie">Aufgabenserien</h4>
+          <dl>
+            <dt>Was</dt><dd>Eine Serie bündelt mehrere Übungen in fester Reihenfolge. Du legst fest, ob die Stufe fest ist oder das Kind wählt, jeweils mit Startstufe.</dd>
+            <dt>Warum so</dt><dd>Jedes Kind bekommt neue Zahlen. Abschreiben lohnt sich nicht.</dd>
+            <dt>Was es bringt</dt><dd>Eine Serie baust du einmal und verteilst sie an mehrere Klassen.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-plan">
+          <h4 id="f-plan">Trainingspläne</h4>
+          <dl>
+            <dt>Was</dt><dd>Ein Trainingsplan ist eine Liste mit Abschnitten und Übungen, etwa zur Wiederholung vor der Klassenarbeit. Anzahl und Stufe gibst du vor oder lässt das Kind wählen.</dd>
+            <dt>Warum so</dt><dd>Die Kinder sehen „Als Nächstes“ und wie viel sie erledigt haben. So arbeiten sie die Liste selbstständig ab.</dd>
+            <dt>Was es bringt</dt><dd>Die Wiederholung läuft von allein, und du hast Zeit für einzelne Kinder.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-oeffentlich">
+          <h4 id="f-oeffentlich">Übungsseite zur Klassenarbeit</h4>
+          <dl>
+            <dt>Was</dt><dd>Einen Trainingsplan kannst du öffentlich teilen, als Link oder als QR-Code zum Projizieren. Der QR-Code entsteht ohne fremde Dienste.</dd>
+            <dt>Warum so</dt><dd>Geübt wird ohne Konto, und es wird nichts gespeichert. So fallen keine Daten an.</dd>
+            <dt>Was es bringt</dt><dd>Kinder können auch zu Hause auf jedem Gerät üben, ohne Anmeldung.</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </article>
+
+  <!-- Kapitel 4 -->
+  <article class="kapitel kapitel--blau kapitel--rechts" id="k-tests" aria-labelledby="k-tests-titel">
+    <header class="kapitel__kopf">
+      <span class="kapitel__nr" aria-hidden="true">4</span>
+      <div>
+        <p class="kapitel__dach">Kapitel 4 · Tests</p>
+        <h3 id="k-tests-titel">Kurze Tests ohne Note</h3>
+        <p class="kapitel__lead">Für kleine Tests und Ersatzleistungen. Die Note gibst du selbst.</p>
+      </div>
+    </header>
+    <div class="kapitel__inhalt">
+      <div class="kapitel__bilder">
+        <button type="button" class="bild bild--gross" data-gross="bilder/gross/test-gleiche-antworten.webp" data-text="Nachkorrektur einer Aufgabe: Drei Kinder haben dieselbe falsche Antwort gegeben. Merici fasst sie zusammen, nennt die Fehlerart „abgerundet“ und setzt die Punkte für alle drei auf einmal.">
+          <span class="bild__rahmen"><img src="bilder/klein/test-gleiche-antworten.webp" srcset="bilder/klein/test-gleiche-antworten.webp 800w, bilder/gross/test-gleiche-antworten.webp 1600w" sizes="(min-width: 1000px) 620px, 92vw" width="800" height="441" loading="lazy" alt="Nachkorrektur einer Aufgabe: Drei Kinder haben dieselbe falsche Antwort 8000 gegeben, die App fasst sie zusammen und nennt die Fehlerart „abgerundet“; ein Knopf setzt die Punkte für alle drei auf einmal."></span>
+          <span class="bild__text">Nachkorrektur: gleiche Antworten gebündelt</span>
+        </button>
+        <button type="button" class="bild" data-gross="bilder/gross/test-anlegen.webp" data-text="Test anlegen: Aufgaben aus dem Katalog, Punkte je Aufgabe und Einstellungen wie „Eigene Werte je Kind“ und „Springen erlauben“.">
+          <span class="bild__rahmen"><img src="bilder/klein/test-anlegen.webp" srcset="bilder/klein/test-anlegen.webp 800w, bilder/gross/test-anlegen.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="556" loading="lazy" alt="Editor für einen Test: links der Katalog, rechts sechs Aufgaben mit Punktzahl und oben Einstellungen wie „Eigene Werte je Kind“ und „Springen erlauben“."></span>
+          <span class="bild__text">Test anlegen</span>
+        </button>
+        <button type="button" class="bild" data-gross="bilder/gross/test-steuerung.webp" data-text="Steuerung eines laufenden Tests: wie die Kinder starten und wie viele gerade schreiben, abgegeben haben oder noch nicht gestartet sind.">
+          <span class="bild__rahmen"><img src="bilder/klein/test-steuerung.webp" srcset="bilder/klein/test-steuerung.webp 800w, bilder/gross/test-steuerung.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="556" loading="lazy" alt="Steuerung eines laufenden Tests: Hinweis, wie die Kinder starten, und Zähler, wie viele gerade schreiben, abgegeben haben oder noch nicht gestartet sind."></span>
+          <span class="bild__text">Laufenden Test steuern</span>
+        </button>
+      </div>
+      <div class="kapitel__funktionen">
+        <section class="funktion" aria-labelledby="f-test-anlegen">
+          <h4 id="f-test-anlegen">Test anlegen</h4>
+          <dl>
+            <dt>Was</dt><dd>Du stellst Aufgaben aus dem Katalog zusammen und vergibst Punkte. Wählbar sind eigene Werte je Kind, Springen, Startcode und Bearbeitungszeit.</dd>
+            <dt>Warum so</dt><dd>Mit eigenen Werten bekommt jedes Kind Aufgaben derselben Form, aber mit anderen Zahlen.</dd>
+            <dt>Was es bringt</dt><dd>Abschreiben beim Nachbarn hilft nicht, und du musst keine Gruppen A und B vorbereiten.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-test-kind">
+          <h4 id="f-test-kind">Das Kind schreibt</h4>
+          <dl>
+            <dt>Was</dt><dd>Das Kind sieht die Aufgaben nacheinander, springt über eine Leiste, wenn du es erlaubst, und gibt am Ende ab. Solange der Test läuft, ist alles andere in Merici gesperrt.</dd>
+            <dt>Warum so</dt><dd>Während des Tests gibt es kein Richtig oder Falsch, keine Tipps und keinen Lösungsweg. Der Test zeigt, was das Kind allein kann.</dd>
+            <dt>Was es bringt</dt><dd>Lädt die Seite neu oder fällt das Netz aus, geht es mit den gespeicherten Antworten weiter.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-test-steuern">
+          <h4 id="f-test-steuern">Steuerung</h4>
+          <dl>
+            <dt>Was</dt><dd>Du startest und beendest den Test selbst und siehst, wie viele gerade schreiben, abgegeben haben oder noch nicht gestartet sind.</dd>
+            <dt>Warum so</dt><dd>Du entscheidest, wann es losgeht und wann Schluss ist. Mit Bearbeitungszeit gibt Merici am Ende von selbst ab.</dd>
+            <dt>Was es bringt</dt><dd>Zum Nachschreiben setzt du den Versuch eines Kindes zurück oder legst einen neuen Test an.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-test-korrektur">
+          <h4 id="f-test-korrektur">Nachkorrektur</h4>
+          <dl>
+            <dt>Was</dt><dd>Merici wertet jeden Schritt aus und schlägt Punkte vor. Gleiche falsche Antworten und gleiche Fehlerarten stehen gebündelt, ein Knopf setzt die Punkte für alle.</dd>
+            <dt>Warum so</dt><dd>Derselbe Fehler soll bei allen Kindern gleich zählen, und du siehst ihn nur einmal an.</dd>
+            <dt>Was es bringt</dt><dd>Die Korrektur geht schneller und bleibt fair. Danach gibst du die Ergebnisse frei oder lädst sie als CSV herunter.</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </article>
+
+  <!-- Kapitel 5 -->
+  <article class="kapitel kapitel--gelb" id="k-motivation" aria-labelledby="k-motivation-titel">
+    <header class="kapitel__kopf">
+      <span class="kapitel__nr" aria-hidden="true">5</span>
+      <div>
+        <p class="kapitel__dach">Kapitel 5 · Motivation</p>
+        <h3 id="k-motivation-titel">Motivation ohne Bloßstellung</h3>
+        <p class="kapitel__lead">Gemeinsam üben spornt an. Sichtbar sind dabei nur Teams und Klassen, nie einzelne Kinder.</p>
+      </div>
+    </header>
+    <div class="kapitel__inhalt">
+      <div class="kapitel__bilder">
+        <button type="button" class="bild bild--gross" data-gross="bilder/gross/challenge-stand.webp" data-text="Stand einer Team-Challenge, gedacht für den Beamer: Balken je Team mit Ziellinie für heute und wie viele gerade üben.">
+          <span class="bild__rahmen"><img src="bilder/klein/challenge-stand.webp" srcset="bilder/klein/challenge-stand.webp 800w, bilder/gross/challenge-stand.webp 1600w" sizes="(min-width: 1000px) 620px, 92vw" width="800" height="451" loading="lazy" alt="Stand einer Klassen-Challenge: drei Teams mit Balken für die heutigen Punkte und einer Ziellinie je Team, dazu die Zahl der Kinder, die gerade üben."></span>
+          <span class="bild__text">Team-Challenge am Beamer</span>
+        </button>
+        <button type="button" class="bild" data-gross="bilder/gross/kind-rundenergebnis-team.webp" data-text="Rundenende beim Kind: „4 von 5 geschafft“, ein Lob für den selbst verbesserten Fehler und die Punkte für das eigene Team.">
+          <span class="bild__rahmen"><img src="bilder/klein/kind-rundenergebnis-team.webp" srcset="bilder/klein/kind-rundenergebnis-team.webp 800w, bilder/gross/kind-rundenergebnis-team.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="556" loading="lazy" alt="Ergebnis einer Übungsrunde: „4 von 5 geschafft“, darunter ein Lob für den selbst verbesserten Fehler und eine Karte mit den Punkten für das eigene Team und dem Fortschritt zum Tagesziel, Knopf „Noch eine Runde fürs Team“."></span>
+          <span class="bild__text">Punkte fürs eigene Team</span>
+        </button>
+        <button type="button" class="bild" data-gross="bilder/gross/lob-schicken.webp" data-text="Lob schicken: Merici schlägt Kinder mit Anlass vor und formuliert einen Satz für die Lob-Karte, den du ändern kannst.">
+          <span class="bild__rahmen"><img src="bilder/klein/lob-schicken.webp" srcset="bilder/klein/lob-schicken.webp 800w, bilder/gross/lob-schicken.webp 1600w" sizes="(min-width: 1000px) 300px, 46vw" width="800" height="556" loading="lazy" alt="Dialog zum Loben: Die App schlägt Kinder mit Anlass vor, zeigt den Anlass und formuliert einen Satz für die Lob-Karte, den die Lehrkraft ändern kann."></span>
+          <span class="bild__text">Lob-Karten schicken</span>
+        </button>
+      </div>
+      <div class="kapitel__funktionen">
+        <section class="funktion" aria-labelledby="f-challenge">
+          <h4 id="f-challenge">Team-Challenges</h4>
+          <dl>
+            <dt>Was</dt><dd>Die Klasse übt in 2 bis 6 Teams wie „Die lachenden Zahlenhunde“. Sie sammeln Punkte für richtige Aufgaben, gegeneinander oder alle zusammen.</dd>
+            <dt>Warum so</dt><dd>Sichtbar ist nur, was ein Team geschafft hat, nie, wer wie viel beigetragen hat. Das gilt auch für dich.</dd>
+            <dt>Was es bringt</dt><dd>Jede richtige Aufgabe zählt fürs Team, auch die eines Kindes, das sonst nie vorne liegt.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-fair">
+          <h4 id="f-fair">Faire Regeln</h4>
+          <dl>
+            <dt>Was</dt><dd>Merici mischt die Teams ausgewogen, jedes hat mindestens drei Kinder. Das Tagesziel richtet sich nach der Teamgröße, und je Kind und Tag zählt nur eine Höchstmenge.</dd>
+            <dt>Warum so</dt><dd>Ein einzelnes Kind soll den Tag nicht allein holen. Punkte zählen nur in einem Zeitfenster, Standard 7 bis 20 Uhr.</dd>
+            <dt>Was es bringt</dt><dd>Es gewinnt das Team, in dem viele mitmachen.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-duell">
+          <h4 id="f-duell">Klasse gegen Klasse</h4>
+          <dl>
+            <dt>Was</dt><dd>Zwei bis vier Klassen treten an, als „Wer übt mehr“ oder „Wer ist zuerst sicher“ in einem gemeinsamen Thema. Andere Lehrkräfte stimmen der Einladung zu.</dd>
+            <dt>Warum so</dt><dd>Gerechnet wird je Kind und ab dem Start, damit Klassengröße und Vorwissen nicht entscheiden.</dd>
+            <dt>Was es bringt</dt><dd>Parallelklassen üben auf ein gemeinsames Ziel hin. Zu sehen sind nur Klassenwerte.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-lob">
+          <h4 id="f-lob">Lob-Karten</h4>
+          <dl>
+            <dt>Was</dt><dd>Merici schlägt Kinder vor, bei denen Lob passt, etwa weil sie drangeblieben sind oder ein Kapitel sicher können. Den vorgeschlagenen Satz kannst du ändern.</dd>
+            <dt>Warum so</dt><dd>Gelobt werden Fleiß und Fortschritt, kein Platz in einer Rangliste. Das Kind findet die Karte unter „Meine Lob-Karten“.</dd>
+            <dt>Was es bringt</dt><dd>Auch stille Kinder bekommen Anerkennung, und du verlierst niemanden aus dem Blick.</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </article>
+
+  <!-- Kapitel 6 -->
+  <article class="kapitel kapitel--gruen kapitel--rechts" id="k-werkstatt" aria-labelledby="k-werkstatt-titel">
+    <header class="kapitel__kopf">
+      <span class="kapitel__nr" aria-hidden="true">6</span>
+      <div>
+        <p class="kapitel__dach">Kapitel 6 · Werkstatt</p>
+        <h3 id="k-werkstatt-titel">Eigene Übungen bauen</h3>
+        <p class="kapitel__lead">In der Aufgaben-Werkstatt, für Lehrkräfte mit dem Recht <span class="ohne-umbruch">„Aufgaben-Autor:in“</span>. Das braucht etwas Einarbeitung.</p>
+      </div>
+    </header>
+    <div class="kapitel__inhalt">
+      <div class="kapitel__bilder">
+        <button type="button" class="bild bild--gross" data-gross="bilder/gross/werkstatt-editor.webp" data-text="Aufgaben-Werkstatt: links Titel, Lernziel und drei Stufen einer eigenen Übung, rechts die Vorschau mit Zufallswerten.">
+          <span class="bild__rahmen"><img src="bilder/klein/werkstatt-editor.webp" srcset="bilder/klein/werkstatt-editor.webp 800w, bilder/gross/werkstatt-editor.webp 1600w" sizes="(min-width: 1000px) 620px, 92vw" width="800" height="556" loading="lazy" alt="Aufgaben-Werkstatt: links das Formular einer eigenen Übung mit Titel, Lernziel und drei Stufen, rechts die Vorschau der Aufgabe „Ein Skateboard kostet 700 €. Im Angebot gibt es 50 % Rabatt.“"></span>
+          <span class="bild__text">Eigene Übung mit Vorschau</span>
+        </button>
+      </div>
+      <div class="kapitel__funktionen">
+        <section class="funktion" aria-labelledby="f-werkstatt">
+          <h4 id="f-werkstatt">Übung anlegen</h4>
+          <dl>
+            <dt>Was</dt><dd>Du beginnst leer oder mit einem Beispiel, trägst Titel, Lernziel und drei Stufen ein und siehst rechts sofort die Vorschau mit Zufallswerten.</dd>
+            <dt>Warum so</dt><dd>Drei Modi wachsen mit: „Einfach“ ändert nur Texte, „Mittel“ auch Felder und Zufallszahlen, „Experte“ auch Tipps, Fehler und Lösungswege.</dd>
+            <dt>Was es bringt</dt><dd>Du passt Übungen an deinen Unterricht an, ohne zu programmieren.</dd>
+          </dl>
+        </section>
+        <section class="funktion" aria-labelledby="f-einreichen">
+          <h4 id="f-einreichen">Testen, einreichen, freigeben</h4>
+          <dl>
+            <dt>Was</dt><dd>„Testen“ prüft die Übung, dann reichst du sie ein. Die Aufgaben-Moderation prüft sie und gibt sie für alle Schüler:innen frei.</dd>
+            <dt>Warum so</dt><dd>Kinder sehen nur geprüfte Übungen. Ein KI-Assistent kann helfen, wenn er auf eurem Server eingerichtet ist, übernommen wird aber nur, was du bestätigst.</dd>
+            <dt>Was es bringt</dt><dd>Eine gute Übung aus deinem Unterricht steht danach allen Klassen auf eurem Server zur Verfügung.</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </article>
 </section>
 
 <!-- ============ Fächer ============ -->
@@ -259,8 +573,8 @@
         <img src="bilder/icon-mathe.svg" width="56" height="56" alt="">
         <div><h3>Merici Mathe</h3><p class="fach__unter">Klasse 5 bis 13</p></div>
       </div>
-      <button type="button" class="bild bild--fach" data-gross="bilder/gross/ipad-haeufigkeitstabelle.webp" data-text="Merici Mathe auf dem iPad: Strichliste in eine Häufigkeitstabelle übertragen.">
-        <span class="bild__rahmen"><img src="bilder/klein/ipad-haeufigkeitstabelle.webp" width="760" height="570" loading="lazy" alt="Mathe-Aufgabe auf dem iPad: Strichliste in eine Häufigkeitstabelle übertragen"></span>
+      <button type="button" class="bild bild--fach" data-gross="bilder/gross/kind-uebung-parabeln.webp" data-text="Merici Mathe auf dem iPad: zwei verschobene Parabeln im Koordinatensystem einstellen.">
+        <span class="bild__rahmen"><img src="bilder/klein/kind-uebung-parabeln.webp" srcset="bilder/klein/kind-uebung-parabeln.webp 800w, bilder/gross/kind-uebung-parabeln.webp 1600w" sizes="(min-width: 980px) 360px, 92vw" width="800" height="556" loading="lazy" alt="Mathe-Übung auf dem iPad: Im Koordinatensystem sind zwei nach unten geöffnete Parabeln p(x) = −x² − 1 und q(x) = −x² − 2 eingestellt, unten steht „Richtig.“ und der Knopf „Nächste Aufgabe“."></span>
       </button>
       <p>Rund 2 300 Übungen mit Aufgaben-Generator. Eingaben direkt im Satz, in der Tabelle, im schriftlichen Rechenschema, am Zahlenstrahl oder im Koordinatensystem.</p>
       <p class="fach__stand"><b>Stand:</b> Klasse 5 bis 7 am weitesten, Klasse 8 bis 12 wachsen (Sek I und Oberstufe, Kurse auf grundlegendem und erhöhtem Niveau), Klasse 13 geplant. Eigene Gliederung nach einem Kerncurriculum, ersetzt kein Schulbuch.</p>
@@ -270,8 +584,8 @@
         <img src="bilder/icon-physik.svg" width="56" height="56" alt="">
         <div><h3>Merici Physik</h3><p class="fach__unter">Übungen und Simulationen</p></div>
       </div>
-      <button type="button" class="bild bild--fach" data-gross="bilder/gross/physik-simulation.webp" data-text="Merici Physik: Simulation zu Doppelspalt und Gitter, mit Aufgabe und Messwerten.">
-        <span class="bild__rahmen"><img src="bilder/klein/physik-simulation.webp" width="760" height="475" loading="lazy" alt="Physik-Simulation zum Doppelspalt und Gitter mit Aufgabe und Messwerten"></span>
+      <button type="button" class="bild bild--fach" data-gross="bilder/gross/physik-energiefluss.webp" data-text="Merici Physik: Energieflussbild eines Hauses lesen und die fehlende Prozentzahl eintragen.">
+        <span class="bild__rahmen"><img src="bilder/klein/physik-energiefluss.webp" srcset="bilder/klein/physik-energiefluss.webp 800w, bilder/gross/physik-energiefluss.webp 1600w" sizes="(min-width: 980px) 360px, 92vw" width="800" height="556" loading="lazy" alt="Physik-Übung: Ein Energieflussdiagramm eines Hauses mit unterschiedlich breiten Bändern, ein Band ohne Wert, darunter ein Eingabefeld für die fehlende Prozentzahl."></span>
       </button>
       <p>Interaktive Simulationen zum Messen, Ablesen und Ausprobieren, vom Fadenstrahlrohr bis zum Potenzialtopf. Dazu Übungen wie Energieketten legen.</p>
       <p class="fach__stand"><b>Stand:</b> Energie (Jahrgang 7) weitgehend ausgebaut, Jahrgang 11 und 12 im Aufbau, elf Simulationen.</p>
@@ -281,8 +595,8 @@
         <img src="bilder/icon-informatik.svg" width="56" height="56" alt="">
         <div><h3>Merici Informatik</h3><p class="fach__unter">Kodieren und Programmieren</p></div>
       </div>
-      <button type="button" class="bild bild--fach" data-gross="bilder/gross/informatik-level.webp" data-text="Merici Informatik: Level in Nutrottos Garten, mit Blockeditor.">
-        <span class="bild__rahmen"><img src="bilder/klein/informatik-level.webp" width="760" height="528" loading="lazy" alt="Informatik-Level mit Nutrotto im Garten, Blockeditor und Aufgabentext"></span>
+      <button type="button" class="bild bild--fach" data-gross="bilder/gross/informatik-nutrotto-level.webp" data-text="Merici Informatik: Level „Jungtiere ins Nest“ in Nutrottos Garten, programmiert in Python mit einer Schleife.">
+        <span class="bild__rahmen"><img src="bilder/klein/informatik-nutrotto-level.webp" srcset="bilder/klein/informatik-nutrotto-level.webp 800w, bilder/gross/informatik-nutrotto-level.webp 1600w" sizes="(min-width: 980px) 360px, 92vw" width="800" height="556" loading="lazy" alt="Informatik-Level: links eine Gartenwelt mit dem Maskottchen Nutrotto und drei Jungtieren auf dem Weg, rechts ein kurzes Python-Programm mit einer Schleife, unten die Knöpfe Pause und Einzelschritt."></span>
       </button>
       <p>Kodierungen von Binär bis Braille. Programmierkurse mit Nutrotto in Welten, mit Blöcken oder in JavaScript, Python und SQL.</p>
       <p class="fach__stand"><b>Stand:</b> Kodierungs-Übungen und mehrere Welten spielbar, weitere entstehen.</p>

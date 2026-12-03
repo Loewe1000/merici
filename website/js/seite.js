@@ -410,15 +410,29 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
     wuerfel.querySelector("button").addEventListener("click", neueZahlen);
   }
 
-  /* ---------- Galerie: Filter ---------- */
-  const galerie = document.querySelector("[data-galerie]");
-  if (galerie) {
-    const filter = [...galerie.querySelectorAll("[data-filter]")];
-    filter.forEach((b) => b.addEventListener("click", () => {
-      filter.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      const f = b.dataset.filter;
-      galerie.querySelectorAll(".galerie__raster li").forEach((li) => { li.hidden = f !== "alle" && li.dataset.gruppe !== f; });
-    }));
+  /* ---------- Rundgang: Sprungleiste markiert das aktuelle Kapitel ---------- */
+  const sprung = document.querySelector(".sprungleiste");
+  if (sprung && "IntersectionObserver" in window) {
+    const links = [...sprung.querySelectorAll('a[href^="#"]')];
+    const kapitel = links.map((a) => document.getElementById(a.hash.slice(1))).filter(Boolean);
+    const sichtbar = new Set();
+    const markiere = () => {
+      // das oberste Kapitel, das gerade im Lesebereich liegt
+      const aktiv = kapitel.find((k) => sichtbar.has(k));
+      links.forEach((a) => {
+        if (aktiv && a.hash === "#" + aktiv.id) {
+          a.setAttribute("aria-current", "true");
+          const ol = a.closest("ol");
+          // aktiven Knopf in der waagrecht scrollbaren Leiste sichtbar halten (nur die Leiste scrollt)
+          if (ol && ol.scrollWidth > ol.clientWidth) ol.scrollTo({ left: a.offsetLeft - ol.offsetLeft - 16, behavior: "smooth" });
+        } else a.removeAttribute("aria-current");
+      });
+    };
+    const beob = new IntersectionObserver((eintraege) => {
+      eintraege.forEach((e) => (e.isIntersecting ? sichtbar.add(e.target) : sichtbar.delete(e.target)));
+      markiere();
+    }, { rootMargin: "-35% 0px -55% 0px" });
+    kapitel.forEach((k) => beob.observe(k));
   }
 
   /* ---------- Großansicht ---------- */
@@ -431,7 +445,8 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
     let pos = 0;
     let ausloeser = null;
 
-    const sichtbare = () => [...document.querySelectorAll("button.bild")].filter((b) => !b.closest("[hidden]"));
+    // Blättern innerhalb eines Kapitels bzw. der Fächer, sonst über alle Bilder
+    const sichtbare = (b) => [...(b.closest(".kapitel, .faecher") || document).querySelectorAll("button.bild")].filter((x) => !x.closest("[hidden]"));
     const zeige = (i) => {
       pos = (i + liste.length) % liste.length;
       const b = liste[pos];
@@ -441,7 +456,8 @@ const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Z
       text.textContent = b.dataset.text || "";
     };
     document.querySelectorAll("button.bild").forEach((b) => b.addEventListener("click", () => {
-      liste = sichtbare();
+      liste = sichtbare(b);
+      ["gross-vor", "gross-zurueck"].forEach((id) => { document.getElementById(id).hidden = liste.length < 2; });
       ausloeser = b;
       zeige(liste.indexOf(b));
       dlg.showModal();

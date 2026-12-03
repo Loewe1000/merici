@@ -7,8 +7,8 @@ ohne Build-Schritt, ohne Cookies und ohne Inhalte von fremden Servern.
 |---|---|
 | `index.html` | die Seite |
 | `css/stil.css` | Gestaltung, hell und dunkel (`prefers-color-scheme`) |
-| `js/seite.js` | Probeaufgabe, Stufen-Beispiel, Galerie mit Großansicht |
-| `bilder/` | Logo und App-Symbole (aus `branding/` und `apps/*/public/icon.svg`), Screenshots aus `docs/screenshots/` in zwei Größen (`gross/`, `klein/`) |
+| `js/seite.js` | Probeaufgabe, Stufen-Beispiel, Sprungleiste des Rundgangs, Großansicht der Bilder |
+| `bilder/` | Logo und App-Symbole (aus `branding/` und `apps/*/public/icon.svg`), Screenshots in zwei Größen (`gross/` höchstens 1600 px, `klein/` 800 px breit, gleiche Dateinamen; `dunkel-…` sind die Varianten für den dunklen Modus) |
 | `fonts/` | Lexend (SIL Open Font License, Lizenztext liegt bei) |
 
 ## Demo-Knopf
@@ -41,12 +41,14 @@ Der Server muss `.woff2`, `.webp` und `.svg` mit passendem Typ ausliefern; das t
 
 ## Bilder aktualisieren
 
-Die Screenshots sind Kopien aus `docs/screenshots/`. Nach einer Änderung dort neu verkleinern:
+Die Screenshots stammen aus einer lokalen Demo (iPad quer, 1180 × 820 CSS-Pixel, Faktor 2, ausgedachte Namen). Neue Aufnahmen
+in beiden Größen ablegen, gleicher Dateiname:
 
 ```sh
-cd docs/screenshots
-for f in *.webp; do
-  magick "$f" -resize '1440x1440>' -quality 82 ../../website/bilder/gross/$f
-  magick "$f" -resize '760x>' -quality 78 ../../website/bilder/klein/$f
-done
+magick roh.png -resize '1600x1600>' -quality 82 website/bilder/gross/name.webp
+magick roh.png -resize '800x>' -quality 78 website/bilder/klein/name.webp
 ```
+
+Im Rundgang (`#funktionen`) hat jedes Kapitel ein großes Bild (`bild--gross`, volles Seitenverhältnis) und bis zu zwei
+kleine (Ausschnitt 4 : 3, `bild--fokus-unten` zeigt den unteren Teil). `width`/`height` im HTML auf die Maße des
+kleinen Bildes setzen, `srcset` nennt beide Größen.
