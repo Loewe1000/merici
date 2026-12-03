@@ -32,8 +32,10 @@
 @media print {
   @page { size: A4 portrait; margin: 10mm; }
   body.lc-printing > *:not(.lc-print-sheet) { display: none !important; }
-  body.lc-printing { background: #fff !important; margin: 0 !important; padding: 0 !important; }
-  body.lc-printing .lc-print-sheet { display: block; color: #000; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  /* min-height 0: sonst zählt die Bildschirmhöhe (100dvh) mit und Safari hängt eine leere Seite an */
+  html:has(body.lc-printing), body.lc-printing { background: #fff !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; overflow: visible !important; }
+  /* waagrecht mittig, auch wenn im Druckdialog ein größeres Papier (z. B. A3) eingestellt ist */
+  body.lc-printing .lc-print-sheet { display: block; width: 190mm; margin: 0 auto; color: #000; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   .lc-page {
     display: grid; grid-template-columns: 94.8mm 94.8mm; grid-auto-rows: 54.8mm; width: 190mm;
     break-after: page; page-break-after: always; break-inside: avoid;

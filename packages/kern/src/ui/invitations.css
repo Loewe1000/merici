@@ -5,7 +5,8 @@
 .inv-date { margin-left: 0; }
 .inv-count input { max-width: 120px; }
 .inv-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-.inv-row { flex-wrap: wrap; gap: 4px 12px; }
+.inv-row { grid-template-columns: minmax(0, 1fr) auto; } /* ohne Symbol: sonst landet der Text in der 24-px-Symbolspalte */
+.inv-row .lc-confirm { grid-column: 1 / -1; justify-self: end; flex-wrap: wrap; }
 .inv-inactive .row-title { color: var(--muted); }
 .inv-status {
   display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: .8rem; font-weight: 600;
