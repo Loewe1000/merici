@@ -260,6 +260,17 @@ export function refinedFigure(n: number, k: number, m: number, W = 10, H = 2.4):
   return fig(W + 1, H + 1, rectCells(0.5, 0.5, W, H, n, k, shaded));
 }
 
+/**
+ * Wie refinedFigure, aber die übrigen Zellen der ersten m Spalten sind schraffiert: So bleibt der ganze Anteil m/n sichtbar,
+ * voll gefärbt ist nur der Anteil eines Kindes (Rückmeldung 03.12.2026: „zu wenig Felder markiert“). Zählt für den
+ * Fingerabdruck wie refinedFigure (keyAs).
+ */
+export function refinedShareFigure(n: number, k: number, m: number, W = 10, H = 2.4): Content {
+  const items = rectCells(0.5, 0.5, W, H, n, k, range(0, m - 1)).map((item, idx) =>
+    item.k === "polygon" && idx % n < m && Math.floor(idx / n) > 0 ? { ...item, hatch: true } : item);
+  return { ...fig(W + 1, H + 1, items), keyAs: [refinedFigure(n, k, m, W, H)] };
+}
+
 /** k Ganze nebeneinander als Streifen mit je n Teilen; die ersten `first` Teile gefärbt */
 export function rowOfWholes(k: number, n: number, first: number): Content {
   const w = Math.round(Math.min(6, 24 / k) * 10) / 10;

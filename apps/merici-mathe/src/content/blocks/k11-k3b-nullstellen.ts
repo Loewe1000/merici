@@ -407,20 +407,27 @@ k11NullstellenBlocks.push(blk("nullst-substitution", (level, rng) => {
 
 // nullst-verfahren-waehlen ---------------------------------------------------------
 
-type Method = 0 | 1 | 2 | 3;
-const METHODS = ["Satz vom Nullprodukt", "Ausklammern", "Substitution", "p-q-Formel"];
+// 4 = Umstellen und Wurzel ziehen: richtig bei x² − c = 0 (kein Glied mit x). Vorher war dort die p-q-Formel verlangt
+// (Rückmeldung Q-Phase, 03.12.2026: „Äquivalenzumformungen reichen aus“).
+type Method = 0 | 1 | 2 | 3 | 4;
+const METHODS = ["Satz vom Nullprodukt", "Ausklammern", "Substitution", "p-q-Formel", "Umstellen und Wurzel ziehen"];
+const PQ_UMSTAENDLICH = "Das geht, ist aber umständlich. Ohne Glied mit x stellst du nach x² um und ziehst die Wurzel.";
 const WRONG_START: Record<Method, Record<Method, string>> = {
-  0: { 0: "", 1: "Der Term steht schon als Produkt von Klammern. Was gilt für ein Produkt, das 0 ist?", 2: "Ein Produkt muss nicht substituiert werden: Setze die Faktoren gleich 0.", 3: "Der Term ist schon ein Produkt: Setze die Faktoren einzeln gleich 0." },
-  1: { 0: "Der Term ist (noch) kein Produkt. Was steckt in jedem Glied?", 1: "", 2: "Substitution brauchst du bei x⁴ und x², hier kommen andere Hochzahlen vor.", 3: "Der Term hat kein Absolutglied. Was kannst du ausklammern?" },
-  2: { 0: "Der Term ist kein Produkt, sondern eine Summe.", 1: "Der Term hat ein Absolutglied: Ausklammern von x geht nicht.", 2: "", 3: "Hier steht x⁴, nicht x². Ersetze erst x² durch einen neuen Buchstaben." },
-  3: { 0: "Der Term ist kein Produkt, sondern eine Summe.", 1: "Der Term hat ein Absolutglied: Ausklammern von x geht nicht.", 2: "Hier kommt nur x² vor. Eine Substitution ist nicht nötig.", 3: "" },
+  0: { 0: "", 1: "Der Term steht schon als Produkt von Klammern. Was gilt für ein Produkt, das 0 ist?", 2: "Ein Produkt muss nicht substituiert werden: Setze die Faktoren gleich 0.", 3: "Der Term ist schon ein Produkt: Setze die Faktoren einzeln gleich 0.", 4: "Der Term ist schon ein Produkt: Setze zuerst die Faktoren einzeln gleich 0." },
+  1: { 0: "Der Term ist (noch) kein Produkt. Was steckt in jedem Glied?", 1: "", 2: "Substitution brauchst du bei x⁴ und x², hier kommen andere Hochzahlen vor.", 3: "Der Term hat kein Absolutglied. Was kannst du ausklammern?", 4: "In jedem Glied steckt x. Klammere zuerst aus, dann bleibt ein einfacherer Rest." },
+  2: { 0: "Der Term ist kein Produkt, sondern eine Summe.", 1: "Der Term hat ein Absolutglied: Ausklammern von x geht nicht.", 2: "", 3: "Hier steht x⁴, nicht x². Ersetze erst x² durch einen neuen Buchstaben.", 4: "Hier stehen x⁴ und x². Umstellen allein reicht nicht, ersetze erst x² durch einen neuen Buchstaben." },
+  3: { 0: "Der Term ist kein Produkt, sondern eine Summe.", 1: "Der Term hat ein Absolutglied: Ausklammern von x geht nicht.", 2: "Hier kommt nur x² vor. Eine Substitution ist nicht nötig.", 3: "", 4: "Der Term hat ein Glied mit x. Dann kannst du nicht einfach nach x² umstellen." },
+  4: { 0: "Der Term ist kein Produkt, sondern eine Summe.", 1: "Der Term hat ein Absolutglied: Ausklammern von x geht nicht.", 2: "Hier kommt nur x² vor. Eine Substitution ist nicht nötig.", 3: PQ_UMSTAENDLICH, 4: "" },
 };
 const wrongRest = (m: Method, rest: Method, txt: string): string => ({
   0: `${txt} ist kein Produkt, sondern eine Summe.`,
   1: `${txt} hat ein Absolutglied: Ausklammern geht hier nicht.`,
-  2: rest === 3 ? `In ${txt} kommt kein x⁴ vor: Eine Substitution ist nicht nötig.` : "Substitution kennst du schon: Sie ist hier nicht mehr der nächste Schritt.",
-  3: `In ${txt} steht x⁴ statt x²: Die p-q-Formel passt erst nach einer Substitution.`,
+  2: rest !== 2 ? `In ${txt} kommt kein x⁴ vor: Eine Substitution ist nicht nötig.` : "Substitution kennst du schon: Sie ist hier nicht mehr der nächste Schritt.",
+  3: rest === 4 ? `${PQ_UMSTAENDLICH} In ${txt} fehlt das Glied mit x.` : `In ${txt} steht x⁴ statt x²: Die p-q-Formel passt erst nach einer Substitution.`,
+  4: rest === 2 ? `In ${txt} stehen x⁴ und x². Ersetze erst x² durch einen neuen Buchstaben.` : `In ${txt} gibt es ein Glied mit x. Dann reicht Umstellen nicht.`,
 } as Record<Method, string>)[m];
+/** x² − r² = 0 durch Umstellen und Wurzelziehen */
+const sqCalc = (r: number, v = "x"): string[] => [`${v}² = ${fmt(r * r)}`, `${v} = ${fmt(Math.abs(r))} oder ${v} = −${fmt(Math.abs(r))}`];
 
 interface VTerm { restText?: string; tex: string; text: string; roots: number[]; start: Method; rest?: Method; calc: string[] }
 const pqCalc = (r: number, s: number, v = "x"): string[] => {
@@ -467,7 +474,8 @@ function vTerm(rng: Rng, kind: Method, level: number): VTerm {
   }
   const [r, s] = distinctInts(rng, 2, -6, 6, [0]);
   const p = fromRoots([r, s]);
-  return { tex: `${polyTex(p)} = 0`, text: `${polyText(p)} = 0`, roots: [r, s], start: 3, calc: pqCalc(r, s) };
+  const sym = r === -s;
+  return { tex: `${polyTex(p)} = 0`, text: `${polyText(p)} = 0`, roots: [r, s], start: sym ? 4 : 3, calc: sym ? sqCalc(r) : pqCalc(r, s) };
 }
 
 function vChain(rng: Rng): VTerm {
@@ -483,20 +491,20 @@ function vChain(rng: Rng): VTerm {
     const [r, s] = distinctInts(rng, 2, -6, 6, [0]);
     const a = pick(rng, [1, 1, 2, -1]);
     const p = scale(mul([0, 1], fromRoots([r, s])), a);
-    return { tex: `${polyTex(p)} = 0`, text: `${polyText(p)} = 0`, roots: [0, r, s], start: 1, rest: 3, restText: `${polyText(fromRoots([r, s]))} = 0`,
-      calc: [`${a === 1 ? "" : a === -1 ? "−" : a}x(${polyText(fromRoots([r, s]))}) = 0`, "x = 0 oder die Klammer = 0", ...pqCalc(r, s)] };
+    return { tex: `${polyTex(p)} = 0`, text: `${polyText(p)} = 0`, roots: [0, r, s], start: 1, rest: r === -s ? 4 : 3, restText: `${polyText(fromRoots([r, s]))} = 0`,
+      calc: [`${a === 1 ? "" : a === -1 ? "−" : a}x(${polyText(fromRoots([r, s]))}) = 0`, "x = 0 oder die Klammer = 0", ...(r === -s ? sqCalc(r) : pqCalc(r, s))] };
   }
   const [r, s] = distinctInts(rng, 2, -6, 6, [0]);
   const d = retry(() => { const v = nz(rng, -5, 5); return v !== r && v !== s ? v : null; });
   const q = fromRoots([r, s]);
-  return { tex: `(${polyTex(q)})${factoredTex([d])} = 0`, text: `(${polyText(q)})${lf(d)} = 0`, roots: [r, s, d], start: 0, rest: 3, restText: `${polyText(q)} = 0`,
-    calc: [`${polyText(q)} = 0 oder ${lf(d)} = 0`, `x = ${fmt(d)} oder die erste Klammer = 0`, ...pqCalc(r, s)] };
+  return { tex: `(${polyTex(q)})${factoredTex([d])} = 0`, text: `(${polyText(q)})${lf(d)} = 0`, roots: [r, s, d], start: 0, rest: r === -s ? 4 : 3, restText: `${polyText(q)} = 0`,
+    calc: [`${polyText(q)} = 0 oder ${lf(d)} = 0`, `x = ${fmt(d)} oder die erste Klammer = 0`, ...(r === -s ? sqCalc(r) : pqCalc(r, s))] };
 }
 
 k11NullstellenBlocks.push(blk("nullst-verfahren-waehlen", (level, rng) => {
   const t = level === 3 ? vChain(rng) : vTerm(rng, pick(rng, [0, 1, 2, 3] as Method[]), level);
   const roots = [...new Set(t.roots.map(r6))];
-  const order = shuffle(rng, [0, 1, 2, 3] as Method[]);
+  const order = shuffle(rng, [0, 1, 2, 3, 4] as Method[]);
   const methodChoice = (right: Method, wrongMsg: (m: Method) => string) => ({
     t: "choice" as const, options: order.map((m) => METHODS[m]), answer: [order.indexOf(right)],
     mistakes: order.map((m, i) => ({ m, i })).filter(({ m }) => m !== right).map(({ m, i }) => ({ option: i, message: wrongMsg(m), why: "Ein Lösungsverfahren passt nur zu einer bestimmten Form des Terms. Die Form des Terms entscheidet, womit du startest.", next: "Schau dir den Term an: Ist er ein Produkt? Hat er ein Absolutglied? Welche Hochzahlen kommen vor?", row: 0, short: `${METHODS[m]} passt hier nicht.` })),
@@ -519,8 +527,12 @@ k11NullstellenBlocks.push(blk("nullst-verfahren-waehlen", (level, rng) => {
           ? `Was klammert du in ${t.text} zuerst aus?`
           : t.start === 2
             ? `Was setzt du in ${t.text} für x² ein?`
-            : `Welche Zahlen sind in ${t.text} p und q für die p-q-Formel?`, `L = {${roots.map(fmt).join("; ")}}`, solveWorked),
-    hintRetry: t.start === 3
+            : t.start === 4
+              ? `Bringe in ${t.text} die Zahl auf die andere Seite. Welche Zahlen ergeben quadriert diesen Wert?`
+              : `Welche Zahlen sind in ${t.text} p und q für die p-q-Formel?`, `L = {${roots.map(fmt).join("; ")}}`, solveWorked),
+    hintRetry: t.start === 4
+      ? `Beginne so: ${t.calc[0]}. Ziehe dann die Wurzel und denke an beide Vorzeichen.`
+      : t.start === 3
       ? `Lies p = ${fmt(-(t.roots[0] + t.roots[1]))} und q = ${fmt(t.roots[0] * t.roots[1])} ab und setze beides in die p-q-Formel ein.`
       : t.start === 2
         ? `Beginne so: ${t.calc[0]}. Löse diese Gleichung zuerst in z.`

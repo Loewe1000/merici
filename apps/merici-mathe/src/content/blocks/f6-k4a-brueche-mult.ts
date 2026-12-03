@@ -9,7 +9,7 @@ import {
   shuffle, sortContent, step, text,
 } from "./util-k7a";
 import {
-  add, areaModel, cancelWay, cmp, crossCancel, fracVal, type Fr, fracIn, ft, inv, isInt, kehrGap, KIDS, mixedFr, MSG, mul, OPS, red, refinedFigure, resGap, resUnit,
+  add, areaModel, cancelWay, cmp, crossCancel, fracVal, type Fr, fracIn, ft, inv, isInt, kehrGap, KIDS, mixedFr, MSG, mul, OPS, red, refinedShareFigure, resGap, resUnit,
   partsFigure, rowOfWholes, rulerFigure, same, show, stripFigure, sub, toImproperGap, UNITS, val, vt, wholesFigure, type Wrong,
 } from "./util-f6-k4a";
 import { completeF6Blocks } from "./util-f6-explain";
@@ -186,6 +186,23 @@ function vervWrong(k: number, m: number, n: number): Wrong[] {
     { fr: [m, n * k], msg: "Beim Vervielfachen wird der Zähler multipliziert, nicht der Nenner." },
     { fr: [k + m, n], msg: "Multipliziere den Zähler, statt zu addieren." },
   ];
+}
+
+/** Ganzzahliges Ergebnis (Sachaufgabe): Bruch-Fehler fallen dort weg, deshalb eigene Zahl-Fehler (Rückmeldung 03.12.2026: Eingabe „500“ bei 6 · 1/2 kg) */
+const SMALL_UNIT: Record<string, [number, string]> = { kg: [1000, "g"], l: [1000, "ml"], h: [60, "min"], m: [100, "cm"] };
+function vervIntWrong(k: number, m: number, n: number, unit: string): Wrong[] {
+  const per = `${fs(m, n)}${unit === "Pizzen" ? " Pizza" : ` ${unit}`}`;
+  const out: Wrong[] = [
+    { fr: [k * m, 1], msg: `Du hast nur ${k} · ${m} gerechnet. Jede Portion ist aber ${per}, teile also noch durch ${n}.` },
+    { fr: [k, 1], msg: `${k} ist die Anzahl der Portionen. Jede Portion ist ${per}.` },
+  ];
+  const small = SMALL_UNIT[unit];
+  if (small && (small[0] * m) % n === 0) {
+    const one = (small[0] * m) / n;
+    out.push({ fr: [one, 1], msg: `${one} ${small[1]} sind eine Portion. Gesucht ist alles zusammen, und zwar in ${unit}.` });
+    if (((small[0] * m * k) / n) % 1 === 0) out.push({ fr: [(small[0] * m * k) / n, 1], msg: `Das ist das Ergebnis in ${small[1]}. Gib es in ${unit} an.` });
+  }
+  return out;
 }
 
 function multNat(level: Level, rng: Rng): Draft {
@@ -493,7 +510,7 @@ function vervCtxTask(rng: Rng, integer: boolean): Draft {
       intro: [text(...parts)],
       steps: [{ ...step(
         q,
-        [text(...resUnit(P, unitSp, vervWrong(k, f[0], f[1])))],
+        [text(...resUnit(P, unitSp, [...vervWrong(k, f[0], f[1]), ...(isInt(P) ? vervIntWrong(k, f[0], f[1], c.unit) : [])]))],
         `Wie viel sind ${k} Portionen zu je ${fs(...f)} ${c.unit === "Pizzen" ? "Pizza" : c.unit}?`,
         `${k} · ${fs(...f)} ${c.unit} = ${fs(...P)} ${c.unit} = ${vt(P)} ${c.unit}`,
       ), hintRetry: isInt(P)
@@ -665,7 +682,7 @@ function divNatBild(level: Level, rng: Rng): Draft {
         steps: [
           { ...step(
             "Jedes Stück wird weiter zerlegt. In wie viele gleich große Teile ist das Blech jetzt eingeteilt?",
-            [stripFigure(n, m), refinedFigure(n, k, m), text(num(n * k, { mistakes: [mistake(n, "Zähle die kleinen Teile im zweiten Bild."), mistake(n + k, "Jedes Stück wird in " + k + " Teile zerlegt. Multipliziere.")] }), " Teile")],
+            [stripFigure(n, m), refinedShareFigure(n, k, m), keyless(text("Voll gefärbt ist der Anteil von einem Kind, schraffiert der Anteil der anderen. Zusammen sind es ", F(m, n), ".")), text(num(n * k, { mistakes: [mistake(n, "Zähle die kleinen Teile im zweiten Bild."), mistake(n + k, "Jedes Stück wird in " + k + " Teile zerlegt. Multipliziere.")] }), " Teile")],
             `Aus ${n} Stücken werden je ${k} kleine Teile. Wie viele kleine Teile sind das?`,
             `${n} · ${k} = ${n * k}`,
           ) },
