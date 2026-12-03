@@ -26,7 +26,7 @@
 
 .lc-once { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #f4f6fa); border: 1px solid var(--line); line-height: 1.45; }
 
-/* Druck: nur die Karten. A4 hoch, je Seite 2 Spalten × 5 Zeilen à 95 × 55 mm, gestrichelte Schnittkanten,
+/* Browser-Druck (nur Notlösung, wenn auf dem Server Typst fehlt; sonst PDF aus kern/typst/codekarten.typ): nur die Karten. A4 hoch, je Seite 2 Spalten × 5 Zeilen à 95 × 55 mm, gestrichelte Schnittkanten,
    QR-Code 30 mm (Ruhezone im SVG), nur Schwarz auf Weiß */
 .lc-print-sheet { display: none; }
 @media print {
@@ -86,3 +86,7 @@
 
 /* Einstieg in den Klassen-Einstellungen (Zeile „Schüler:innen“) */
 .lc-entry { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin: 6px 0 2px; }
+
+/* PDF-Druck der Karten (LoginCodes.tsx, PrintCardsButton): unsichtbarer Rahmen; Fehler unter den Knöpfen */
+.lc-print-frame { position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; visibility: hidden; }
+.lc-print-error { flex-basis: 100%; }

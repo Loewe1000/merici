@@ -5,6 +5,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { createApp } from "@app/server/app.ts";
 import { buildCatalog } from "@app/server/blocks.ts";
 import { config, DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "@app/server/config.ts";
@@ -272,4 +273,28 @@ test("Dauercode: Ablaufdatum frühestens morgen, höchstens MAX_VALID_DAYS Tage,
 test("normalizeCode: Dauercode mit 12 Zeichen", () => {
   assert.equal(normalizeCode("acde-fh34-kmnp"), "ACDEFH34KMNP");
   assert.equal(normalizeCode("ACDE-FH34-KMN"), null);
+});
+
+const hasTypst = (() => { try { execFileSync(process.env.TYPST_BIN || "typst", ["--version"], { stdio: "ignore" }); return true; } catch { return false; } })();
+const card = (code: string) => ({ name: "Anna Eins", zeile: "Klasse 5a", hinweis: "QR-Code scannen.", code, gueltig: "Gilt einmal.", url: `https://mathe.example.de/#code=${code}` });
+
+test("Karten als PDF: nur Lehrkräfte, Eingaben geprüft", async () => {
+  const w = world();
+  const pdf = (body: unknown, who?: string) => w.json("POST", "/api/login-codes/cards.pdf", body, who ? { Cookie: who } : {});
+  assert.equal((await pdf({ cards: [card("ACDE-FH34")] })).status, 401);
+  assert.equal((await pdf({ cards: [card("ACDE-FH34")] }, w.cookie.kid)).status, 403);
+  assert.equal((await pdf({ cards: [] }, w.cookie.t)).status, 400);
+  assert.equal((await pdf({ cards: [{ ...card("ACDE-FH34"), url: "javascript:alert(1)" }] }, w.cookie.t)).status, 400);
+  assert.equal((await pdf({ cards: [card("#import")] }, w.cookie.t)).status, 400);
+  assert.equal((await pdf({ cards: Array.from({ length: 61 }, () => card("ACDE-FH34")) }, w.cookie.t)).status, 400);
+});
+
+test("Karten als PDF: 11 Karten ergeben zwei A4-Seiten", { skip: hasTypst ? false : "typst nicht installiert" }, async () => {
+  const w = world();
+  const res = await w.json("POST", "/api/login-codes/cards.pdf", { cards: Array.from({ length: 11 }, () => ({ ...card("ACDE-FH34-KMNP"), name: "#set page(width: 1cm) [x]" })) }, { Cookie: w.cookie.t });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "application/pdf");
+  const text = Buffer.from(await res.arrayBuffer()).toString("latin1");
+  assert.equal((text.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length, 2);
+  assert.match(text, /\/MediaBox\s*\[\s*0 0 595\.27/);
 });

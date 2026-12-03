@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { KeyRound, Printer, X } from "lucide-react";
-import { apiRequest, errorMessage } from "@app/src/api";
+import { apiRequest, errorMessage, userHeaders } from "@app/src/api";
 import type { LoginCodeClass, LoginCodeCreated, LoginCodeOpen } from "../shared/login-code-types";
 import { appBaseUrl, loginCodeUrl, qrShape } from "./qr-svg";
 import "./login-codes.css";
@@ -117,7 +117,8 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
     }
   }
 
-  const print = printCards;
+  const appBase = useAppBase();
+  const cards = useMemo(() => (created ? loginCards(created, className, appBase) : []), [created, className, appBase]);
 
   const students = data?.students ?? [];
   const allPicked = students.length > 0 && students.every((s) => picked.has(s.id));
@@ -259,61 +260,109 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
             </>
           ) : (
             <>
-              <button type="button" className="button secondary" onClick={print}><Printer size={18} aria-hidden="true" /> Karten drucken</button>
+              <PrintCardsButton cards={cards} />
               <button type="button" className="button primary" onClick={onClose}>Fertig</button>
             </>
           )}
         </footer>
       </div>
-      {created && createPortal(<PrintSheet created={created} className={className} />, document.body)}
     </dialog>
   );
 }
 
-/** Nur die Karten (.lc-print-sheet) drucken; auch für Einladungskarten (AdminInvitations.tsx) */
-export function printCards() {
-  document.body.classList.add("lc-printing");
-  const done = () => { document.body.classList.remove("lc-printing"); window.removeEventListener("afterprint", done); };
-  window.addEventListener("afterprint", done);
-  window.print();
-}
+/** Texte einer Karte (Anmelde- oder Einladungscode); Druck als PDF vom Server (kern/server/code-cards.ts) */
+export interface CardText { key: string; name: string; zeile: string; hinweis: string; code: string; gueltig: string; url: string }
 
 /** Karten je A4-Seite (2 Spalten × 5 Zeilen) */
 export const CARDS_PER_PAGE = 10;
 
-/** Druckansicht: A4-Seiten mit je 2×5 Karten zum Ausschneiden (am Bildschirm unsichtbar) */
-function PrintSheet({ created, className }: { created: LoginCodeCreated; className: string }) {
-  // Adresse aus PUBLIC_URL (GET /api/config), solange die noch lädt bzw. ohne Angabe die Adresse im Browser
+/** Adresse der App für die QR-Codes: PUBLIC_URL (GET /api/config), solange die noch lädt bzw. ohne Angabe die im Browser */
+export function useAppBase(): string {
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     apiRequest<{ publicUrl?: string }>("GET", "/api/config").then((config) => { if (alive) setPublicUrl(config.publicUrl ?? null); }, () => undefined);
     return () => { alive = false; };
   }, []);
-  const base = appBaseUrl(window.location, publicUrl);
-  const classLabel = /^klasse\b/i.test(className.trim()) ? className : `Klasse ${className}`;
-  const pages: LoginCodeCreated["codes"][] = [];
-  for (let i = 0; i < created.codes.length; i += CARDS_PER_PAGE) pages.push(created.codes.slice(i, i + CARDS_PER_PAGE));
-  const valid = created.reusable
-    ? `Gilt immer wieder bis ${longDate(created.expiresAt)}. Gut aufbewahren und niemandem zeigen.`
-    : `Gilt einmal, bis ${validText(created.expiresAt)}.`;
+  return appBaseUrl(window.location, publicUrl);
+}
+
+/** Notlösung ohne Typst auf dem Server: nur die Karten (.lc-print-sheet) über den Browser drucken */
+function printSheet() {
+  document.body.classList.add("lc-printing");
+  const done = () => { document.body.classList.remove("lc-printing"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+}
+
+/** Karten als PDF holen und drucken (unsichtbarer Rahmen, sonst neuer Tab); fehlt Typst auf dem Server, Browser-Druck */
+async function printCards(cards: CardText[]) {
+  const response = await fetch("/api/login-codes/cards.pdf", {
+    method: "POST", credentials: "same-origin",
+    headers: { Accept: "application/pdf", "Content-Type": "application/json", ...userHeaders() },
+    body: JSON.stringify({ cards: cards.map(({ key: _key, ...card }) => card) }),
+  });
+  if (response.status === 503) {
+    let message = "";
+    try { message = ((await response.json()) as { error?: string }).error ?? ""; } catch { /* kein JSON */ }
+    if (/Typst/.test(message)) return printSheet();
+    throw new Error(message || "Die Karten konnten gerade nicht erzeugt werden. Bitte gleich noch einmal.");
+  }
+  if (!response.ok) {
+    let message = `Drucken ist fehlgeschlagen (Fehler ${response.status}).`;
+    try { const data = (await response.json()) as { error?: string }; if (data.error) message = data.error; } catch { /* kein JSON */ }
+    throw new Error(message);
+  }
+  const blobUrl = URL.createObjectURL(await response.blob());
+  const frame = document.createElement("iframe");
+  frame.className = "lc-print-frame";
+  frame.src = blobUrl;
+  frame.onload = () => {
+    try { frame.contentWindow?.focus(); frame.contentWindow?.print(); } catch { window.open(blobUrl, "_blank"); }
+    window.setTimeout(() => { frame.remove(); URL.revokeObjectURL(blobUrl); }, 60_000);
+  };
+  document.body.append(frame);
+}
+
+/** Knopf „Karten drucken“ samt Druckansicht für den Notfall (am Bildschirm unsichtbar) und Fehlermeldung */
+export function PrintCardsButton({ cards }: { cards: CardText[] }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function run() {
+    setBusy(true);
+    setError(null);
+    try { await printCards(cards); } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+  }
+  return (
+    <>
+      <button type="button" className="button secondary" disabled={busy} onClick={() => void run()}>
+        <Printer size={18} aria-hidden="true" /> {busy ? "Einen Moment …" : "Karten drucken"}
+      </button>
+      {error && <span className="report-problem lc-print-error" role="alert">{error}</span>}
+      {createPortal(<CardSheet cards={cards} />, document.body)}
+    </>
+  );
+}
+
+/** Druckansicht für den Browser-Druck: A4-Seiten mit je 2×5 Karten zum Ausschneiden */
+function CardSheet({ cards }: { cards: CardText[] }) {
+  const pages: CardText[][] = [];
+  for (let i = 0; i < cards.length; i += CARDS_PER_PAGE) pages.push(cards.slice(i, i + CARDS_PER_PAGE));
   return (
     <div className="lc-print-sheet" aria-hidden="true">
       {pages.map((page, index) => (
         <div key={index} className="lc-page">
           {page.map((c) => (
-            <div key={c.studentId} className="lc-slip">
+            <div key={c.key} className="lc-slip">
               <div className="lc-slip-text">
                 <div className="lc-slip-name">{c.name}</div>
-                <div className="lc-slip-class">{classLabel}</div>
-                <div className="lc-slip-hint">
-                  QR-Code mit dem iPad scannen und auf „Anmelden“ tippen. Oder auf der Anmeldeseite „Mit Anmeldecode anmelden“ wählen und den Code eingeben.
-                </div>
+                <div className="lc-slip-class">{c.zeile}</div>
+                <div className="lc-slip-hint">{c.hinweis}</div>
               </div>
-              <QrCard url={loginCodeUrl(base, c.code)} />
+              <QrCard url={c.url} />
               <div className="lc-slip-foot">
                 <div className="lc-slip-code">{c.code}</div>
-                <div className="lc-slip-valid">{valid}</div>
+                <div className="lc-slip-valid">{c.gueltig}</div>
               </div>
             </div>
           ))}
@@ -321,6 +370,16 @@ function PrintSheet({ created, className }: { created: LoginCodeCreated; classNa
       ))}
     </div>
   );
+}
+
+/** Kartentexte für Anmeldecodes */
+function loginCards(created: LoginCodeCreated, className: string, base: string): CardText[] {
+  const zeile = /^klasse\b/i.test(className.trim()) ? className : `Klasse ${className}`;
+  const gueltig = created.reusable
+    ? `Gilt immer wieder bis ${longDate(created.expiresAt)}. Gut aufbewahren und niemandem zeigen.`
+    : `Gilt einmal, bis ${validText(created.expiresAt)}.`;
+  const hinweis = "QR-Code mit dem iPad scannen und auf „Anmelden“ tippen. Oder auf der Anmeldeseite „Mit Anmeldecode anmelden“ wählen und den Code eingeben.";
+  return created.codes.map((c) => ({ key: c.studentId, name: c.name, zeile, hinweis, code: c.code, gueltig, url: loginCodeUrl(base, c.code) }));
 }
 
 /** QR-Code der Karte (SVG mit weißer Ruhezone, ca. 3 cm im Druck); auch für Einladungskarten (AdminInvitations.tsx) */

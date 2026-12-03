@@ -26,6 +26,7 @@ import { requireClassAccess } from "@app/server/access.ts";
 import { createSession, destroySession, type SessionOptions } from "@app/server/sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { clientIp } from "./reports.ts";
+import { parseCards, renderCodeCards } from "./code-cards.ts";
 import type { LoginCodeClass, LoginCodeCreated } from "../src/shared/login-code-types.ts";
 
 export const CODE_ALPHABET = "34679ACDEFHJKMNPRTWXY";
@@ -283,6 +284,13 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops }: { db: D
     const ids = body.ids;
     if (ids !== undefined && (!Array.isArray(ids) || ids.some((id) => typeof id !== "string"))) throw new HttpError(400, "ids muss eine Liste sein.");
     return c.json({ revoked: revokeLoginCodes(db, classId, ids as string[] | undefined) });
+  });
+
+  // Karten zum Ausdrucken (Anmelde- und Einladungscodes, kern/server/code-cards.ts): der Browser schickt die fertigen Texte
+  app.post("/login-codes/cards.pdf", async (c) => {
+    requireTeacher(c);
+    const pdf = await renderCodeCards(parseCards(await readJson(c)));
+    return c.body(new Uint8Array(pdf), 200, { "Content-Type": "application/pdf", "Content-Disposition": 'inline; filename="karten.pdf"' });
   });
 
   app.post("/login-code", async (c) => {

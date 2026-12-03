@@ -3,13 +3,12 @@
 // Karten mit QR-Code drucken (gleiche Karten wie die Anmeldecodes, LoginCodes.tsx; der QR-Code öffnet die Anmeldeseite mit
 // eingetragenem Einladungscode, #einladung=…). Liste mit Status, Zurückziehen. Server: kern/server/invitations.ts.
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { createPortal } from "react-dom";
-import { Printer, Ticket } from "lucide-react";
+import { Ticket } from "lucide-react";
 import { apiRequest, errorMessage } from "@app/src/api";
 import { ErrorBox, Loading } from "./common";
 import { Select } from "./Select";
-import { CARDS_PER_PAGE, QrCard, printCards } from "./LoginCodes";
-import { appBaseUrl, invitationUrl } from "./qr-svg";
+import { PrintCardsButton, useAppBase, type CardText } from "./LoginCodes";
+import { invitationUrl } from "./qr-svg";
 import type { InvitationCreated, InvitationEntry, InvitationList, InvitationRole, InvitationStatus } from "../shared/invitation-types";
 import "./login-codes.css";
 import "./invitations.css";
@@ -138,6 +137,8 @@ function CreateForm({ data, onCreated }: { data: InvitationList; onCreated: (cre
 }
 
 function CreatedCodes({ created, onDone }: { created: InvitationCreated; onDone: () => void }) {
+  const base = useAppBase();
+  const cards = useMemo(() => invitationCards(created, base), [created, base]);
   return (
     <section className="section" aria-labelledby="inv-created">
       <h2 id="inv-created" className="section-title">{created.codes.length === 1 ? "Neuer Einladungscode" : `${created.codes.length} neue Einladungscodes`}</h2>
@@ -159,10 +160,9 @@ function CreatedCodes({ created, onDone }: { created: InvitationCreated; onDone:
         </tbody>
       </table>
       <div className="inv-actions">
-        <button type="button" className="button secondary" onClick={printCards}><Printer size={18} aria-hidden="true" /> Karten drucken</button>
+        <PrintCardsButton cards={cards} />
         <button type="button" className="button primary" onClick={onDone}>Fertig</button>
       </div>
-      {createPortal(<PrintSheet created={created} />, document.body)}
     </section>
   );
 }
@@ -226,41 +226,10 @@ function InvitationTable({ entries, onChanged }: { entries: InvitationEntry[]; o
   );
 }
 
-/** Druckansicht: A4-Seiten mit je 2×5 Karten (Gestaltung aus login-codes.css, am Bildschirm unsichtbar) */
-function PrintSheet({ created }: { created: InvitationCreated }) {
-  const [publicUrl, setPublicUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    apiRequest<{ publicUrl?: string }>("GET", "/api/config").then((config) => { if (alive) setPublicUrl(config.publicUrl ?? null); }, () => undefined);
-    return () => { alive = false; };
-  }, []);
-  const base = appBaseUrl(window.location, publicUrl);
-  const pages: InvitationCreated["codes"][] = [];
-  for (let i = 0; i < created.codes.length; i += CARDS_PER_PAGE) pages.push(created.codes.slice(i, i + CARDS_PER_PAGE));
-  const sub = created.role === "teacher" ? "Einladung für Lehrkräfte" : `Klasse ${created.className ?? ""}`;
-  const valid = `Gilt bis ${longDate(created.expiresAt)}. Nur für dich, gut aufbewahren und niemandem zeigen.`;
-  return (
-    <div className="lc-print-sheet" aria-hidden="true">
-      {pages.map((page, index) => (
-        <div key={index} className="lc-page">
-          {page.map((c) => (
-            <div key={c.id} className="lc-slip">
-              <div className="lc-slip-text">
-                <div className="lc-slip-name">{c.name ?? created.label}</div>
-                <div className="lc-slip-class">{sub}</div>
-                <div className="lc-slip-hint">
-                  QR-Code scannen und auf „Anmelden“ tippen. Oder auf der Anmeldeseite „Mit Einladungscode anmelden“ wählen und den Code eingeben.
-                </div>
-              </div>
-              <QrCard url={invitationUrl(base, c.code)} />
-              <div className="lc-slip-foot">
-                <div className="lc-slip-code">{c.code}</div>
-                <div className="lc-slip-valid">{valid}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
+/** Kartentexte für Einladungscodes (Druck: PrintCardsButton in LoginCodes.tsx) */
+function invitationCards(created: InvitationCreated, base: string): CardText[] {
+  const zeile = created.role === "teacher" ? "Einladung für Lehrkräfte" : `Klasse ${created.className ?? ""}`;
+  const gueltig = `Gilt bis ${longDate(created.expiresAt)}. Nur für dich, gut aufbewahren und niemandem zeigen.`;
+  const hinweis = "QR-Code scannen und auf „Anmelden“ tippen. Oder auf der Anmeldeseite „Mit Einladungscode anmelden“ wählen und den Code eingeben.";
+  return created.codes.map((c) => ({ key: c.id, name: c.name ?? created.label, zeile, hinweis, code: c.code, gueltig, url: invitationUrl(base, c.code) }));
 }

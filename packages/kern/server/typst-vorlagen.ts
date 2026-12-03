@@ -1,4 +1,4 @@
-// Gemeinsame Typst-Vorlagen der Apps (packages/kern/typst): der Gesprächsbogen steht einmal hier, nicht je App. Die App sucht ihre
+// Gemeinsame Typst-Vorlagen der Apps (packages/kern/typst): der Gesprächsbogen (und die Codekarten, code-cards.ts) steht einmal hier, nicht je App. Die App sucht ihre
 // Vorlage zuerst in server/typst/ (eigene oder ältere Vorlagen, z. B. gespraechsbogen.typ) und dann hier (templatePath in
 // server/export.ts). Schriften bleiben je App (server/typst/fonts). Das Docker-Image enthält packages/ vollständig.
 import fs from "node:fs";
