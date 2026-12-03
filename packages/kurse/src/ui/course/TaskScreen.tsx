@@ -212,7 +212,7 @@ function TaskBar(props: TaskScreenProps) {
         <span
           className={`save-status st-save${shown === "Gespeichert" ? " saved" : ""}${warn ? " is-warn" : ""}${pending ? " is-pending" : ""}${unsaved ? " is-unsaved" : ""}`}
           role="status"
-          title={unsaved ? "Noch nicht gespeichert – wird beim Start gespeichert" : shown}
+          title={unsaved ? "Noch nicht gespeichert, wird beim Start gespeichert" : shown}
           aria-label={unsaved ? "Noch nicht gespeichert, wird beim Start gespeichert" : shown}
         >
           {shown === "Gespeichert" ? (
@@ -665,7 +665,7 @@ function Dock(props: TaskScreenProps) {
   );
 }
 
-const LANG_INFO = "Du kannst auch in Python oder JavaScript schreiben – das ist freiwillig.";
+const LANG_INFO = "Du kannst auch in Python oder JavaScript schreiben. Das ist freiwillig.";
 
 function EditorPanel(props: TaskScreenProps) {
   const {

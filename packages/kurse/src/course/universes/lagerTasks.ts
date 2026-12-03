@@ -769,7 +769,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
         "Der Durchlauf sucht zuerst die größte Zahl und trägt sie dann ganz nach rechts.",
       ],
       explanation:
-        "Die größte Zahl gewinnt jeden Vergleich und „blubbert“ dadurch Schritt für Schritt bis ans Ende – daher der Name Bubblesort.",
+        "Die größte Zahl gewinnt jeden Vergleich und „blubbert“ dadurch Schritt für Schritt bis ans Ende, daher der Name Bubblesort.",
       misconception: "Ein Durchlauf sortiert bereits die ganze Liste",
     },
     requirements: { types: ["repeat", "if"] },
@@ -1866,7 +1866,7 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
         "1, denn ein Durchlauf, der alle Nachbarn vergleicht, sortiert schon alles.",
       ],
       explanation:
-        "Nach k Durchläufen stehen die k größten Kisten rechts. Nach n − 1 Durchläufen bleibt nur noch die kleinste übrig – vorne.",
+        "Nach k Durchläufen stehen die k größten Kisten rechts. Nach n − 1 Durchläufen bleibt nur noch die kleinste übrig, und die steht vorne.",
       misconception: "Man braucht so viele Durchläufe wie Kisten",
     },
     requirements: { types: ["define", "repeat", "if"] },

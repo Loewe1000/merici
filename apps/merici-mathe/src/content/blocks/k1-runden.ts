@@ -85,14 +85,14 @@ function roundLines(c: RoundCase): WorkedLine[] {
     L("Rundungsstelle finden", `Gerundet wird auf **${place}**. An der ${place}stelle steht eine ${c.r}.`, null, placeArrow(c)),
     L("Ziffer rechts daneben", `Sie entscheidet: An der ${right}stelle steht eine **${c.d}**.`, null, placeArrow(c, true)),
     c.isUp
-      ? L("Auf oder ab?", `${c.d} ist 5 oder größer – also **aufrunden**. Die ${place}ziffer wird um 1 größer.`,
+      ? L("Auf oder ab?", `${c.d} ist 5 oder größer, also **aufrunden**. Die ${place}ziffer wird um 1 größer.`,
         [`${c.d} ≥ 5 → aufrunden`, c.carry ? `${c.r} + 1 = 10` : `${c.r} + 1 = ${c.r + 1}`])
-      : L("Auf oder ab?", `${c.d} ist kleiner als 5 – also **abrunden**. Die ${place}ziffer bleibt.`, [`${c.d} < 5 → abrunden`, `${c.r} bleibt ${c.r}`]),
+      : L("Auf oder ab?", `${c.d} ist kleiner als 5, also **abrunden**. Die ${place}ziffer bleibt.`, [`${c.d} < 5 → abrunden`, `${c.r} bleibt ${c.r}`]),
   ];
   if (c.carry) {
     const k = nineRun(c.n, c.exp);
     const head = Math.floor(c.n / c.unit);
-    const chain = k > 1 ? " Links daneben steht wieder eine 9 – die 1 wandert weiter." : "";
+    const chain = k > 1 ? " Links daneben steht wieder eine 9, die 1 wandert weiter." : "";
     lines.push(L("Übertrag", `In eine Stelle passt nur eine Ziffer: 0 schreiben, 1 an die Stelle links weitergeben.${chain}`,
       ["9 + 1 = 10 → 0 schreiben, 1 weiter", `vorne: ${fmt(head)} + 1 = ${fmt(head + 1)}`]));
   }
@@ -115,36 +115,36 @@ function roundMistakes(c: RoundCase, off = 0): Mistake[] {
   const k = nineRun(n, exp);
   const findPlace = { rule: "Die Rundungsstelle ist die Stelle, auf die gerundet wird. Nur rechts von ihr werden Nullen.",
     next: `Zähle in der Tafel von rechts ab: Einer, Zehner, … bis zur ${place}stelle. Das ist die Rundungsstelle.`, nextShow: [placeArrow(c)], row: R.place };
-  const digits = { rule: "Beim Runden fallen keine Stellen weg und es kommen keine dazu – rechts werden sie zu 0.",
+  const digits = { rule: "Beim Runden fallen keine Stellen weg und es kommen keine dazu, rechts werden sie zu 0.",
     next: `Deine Zahl muss so viele Stellen haben wie ${fmt(n)}.`, nextShow: [roundPattern(c)], row: R.rest };
   const list: (Mistake | false)[] = [
-    mk(n, "Das ist noch die Ausgangszahl – sie ist nicht gerundet.",
-      `Du hast die Zahl abgeschrieben – rechts von der ${place}stelle stehen noch die alten Ziffern.`,
+    mk(n, "Das ist noch die Ausgangszahl, sie ist nicht gerundet.",
+      `Du hast die Zahl abgeschrieben, rechts von der ${place}stelle stehen noch die alten Ziffern.`,
       { tag: "nicht gerundet", rule: RULE_ZERO, next: `Entscheide zuerst: auf- oder abrunden? Danach werden alle Stellen rechts der ${place}stelle 0.`,
         nextShow: [roundPattern(c)], row: R.rest, short: `Erst entscheiden (${c.d} ${isUp ? "≥" : "<"} 5 → ${dirWord(isUp)}), dann rechts alles 0.` }),
-    exp >= 2 && mk(chain, "Runde direkt von der Ausgangszahl aus – nicht schrittweise.",
+    exp >= 2 && mk(chain, "Runde direkt von der Ausgangszahl aus, nicht schrittweise.",
       `Du hast erst auf ${PLACE_NAME[1]} gerundet und dann dieses Ergebnis weiter. Dabei kann eine Ziffer durch das erste Aufrunden größer werden und dann falsch entscheiden.`,
       { tag: "schrittweise gerundet", rule: "Es zählt nur die Ziffer, die in der Ausgangszahl rechts neben der Rundungsstelle steht.",
         next: `Schau in ${fmt(n)} selbst auf die Ziffer rechts neben der ${place}stelle.`, nextShow: [placeArrow(c, true)], row: R.digit,
-        short: `Es zählt die ${c.d} aus ${fmt(n)} – kein Zwischenergebnis.` }),
+        short: `Es zählt die ${c.d} aus ${fmt(n)}, kein Zwischenergebnis.` }),
     mk(isUp ? down : up, `Schau noch einmal auf die Ziffer rechts neben der ${place}stelle.`,
       exp === 1
-        ? `Ob auf- oder abgerundet wird, entscheidet nur die Ziffer direkt rechts neben der ${place}stelle – nicht die ${place}ziffer selbst.`
-        : `Ob auf- oder abgerundet wird, entscheidet nur die Ziffer direkt rechts neben der ${place}stelle – nicht die ${place}ziffer und nicht die letzte Ziffer.`,
+        ? `Ob auf- oder abgerundet wird, entscheidet nur die Ziffer direkt rechts neben der ${place}stelle, nicht die ${place}ziffer selbst.`
+        : `Ob auf- oder abgerundet wird, entscheidet nur die Ziffer direkt rechts neben der ${place}stelle, nicht die ${place}ziffer und nicht die letzte Ziffer.`,
       { tag: isUp ? "abgerundet" : "aufgerundet", rule: RULE_DIR, next: `Such diese Ziffer in ${fmt(n)} und prüfe noch einmal.`,
         nextShow: [placeArrow(c, true)], row: R.digit,
-        short: c.d === c.r ? `Hier entscheidet die ${c.d} an der ${right}stelle.` : `Hier entscheidet die ${c.d} – nicht die ${c.r}.` }),
+        short: c.d === c.r ? `Hier entscheidet die ${c.d} an der ${right}stelle.` : `Hier entscheidet die ${c.d}, nicht die ${c.r}.` }),
     c.carry && mk(Math.floor(n / (unit * 10)) * unit * 10, "Übertrag vergessen: Aus 9 + 1 wird 10.",
-      `An der ${place}stelle steht eine 9. Wird sie um 1 größer, ergibt das 10: Dort steht dann 0, und die 1 wandert als Übertrag an die Stelle links – genau wie beim schriftlichen Addieren.`,
+      `An der ${place}stelle steht eine 9. Wird sie um 1 größer, ergibt das 10: Dort steht dann 0, und die 1 wandert als Übertrag an die Stelle links, genau wie beim schriftlichen Addieren.`,
       { tag: "Übertrag vergessen", rule: "9 + 1 = 10: 0 schreiben, 1 an die Stelle links weitergeben.",
-        next: "Gib die 1 an die Stelle links neben der Rundungsstelle weiter.", row: R.carry, short: "Aus der 9 wird 10 – die 1 wandert nach links." }),
+        next: "Gib die 1 an die Stelle links neben der Rundungsstelle weiter.", row: R.carry, short: "Aus der 9 wird 10, die 1 wandert nach links." }),
     c.carry && k > 1 && mk(Math.floor(n / (unit * 100)) * unit * 100, "Der Übertrag muss weiterwandern.",
       "Links neben der 9 steht noch eine 9. Bekommt sie den Übertrag, wird auch sie zu 10: wieder 0 schreiben und die 1 noch eine Stelle weiter nach links geben.",
       { tag: "Übertrag bleibt stehen", rule: "9 + 1 = 10: 0 schreiben, 1 an die Stelle links weitergeben.",
         next: "Prüfe die Stelle, die den Übertrag bekommt: Steht dort wieder eine 9, wandert die 1 weiter.", row: R.carry,
-        short: "Auch die nächste 9 wird zu 10 – die 1 wandert weiter." }),
+        short: "Auch die nächste 9 wird zu 10, die 1 wandert weiter." }),
     c.carry && mk(Number(`${Math.floor(n / (unit * 10))}10${"0".repeat(exp)}`), "In eine Stelle passt nur eine Ziffer.",
-      `Aus 9 + 1 wird 10 – aber du kannst nicht „10“ in die ${place}stelle schreiben.`,
+      `Aus 9 + 1 wird 10, aber du kannst nicht „10“ in die ${place}stelle schreiben.`,
       { tag: "10 eingetragen", rule: "In jede Stelle passt nur eine Ziffer: 0 schreiben, 1 an die Stelle links weitergeben.",
         next: `Schreib an die ${place}stelle nur die 0. Wohin gehört die 1?`, row: R.carry, short: "Nur die 0 bleibt stehen, die 1 wandert nach links." }),
     isUp
@@ -153,23 +153,23 @@ function roundMistakes(c: RoundCase, off = 0): Mistake[] {
         { tag: "Rest nicht 0", rule: RULE_ZERO, next: `Die ${place}ziffer hast du schon bedacht. Jetzt noch: Was passiert mit den Stellen rechts davon?`,
           nextShow: [roundPattern(c)], row: R.rest, short: "Die Stellen rechts davon werden 0." })
       : mk(down - unit, `Abrunden heißt nicht, die ${place}ziffer kleiner zu machen.`,
-        `Beim Abrunden bleibt die ${place}ziffer so, wie sie ist – nur die Stellen rechts davon werden 0. Du hast die ${place}ziffer zusätzlich verkleinert und landest damit zu weit weg von ${fmt(n)}.`,
+        `Beim Abrunden bleibt die ${place}ziffer so, wie sie ist, nur die Stellen rechts davon werden 0. Du hast die ${place}ziffer zusätzlich verkleinert und landest damit zu weit weg von ${fmt(n)}.`,
         { tag: "zu weit abgerundet", rule: "Beim Abrunden bleibt die Ziffer an der Rundungsstelle stehen.",
           next: `Lass die ${place}ziffer, wie sie ist, und mach nur die Stellen rechts davon zu 0.`, row: R.dir, short: `Beim Abrunden bleibt die ${c.r} stehen.` }),
-    exp >= 2 && mk(roundTo(n, unit / 10), `Das ist auf ${right} gerundet – gesucht ist auf ${place}.`,
-      `Du hast die ${right}stelle als Rundungsstelle genommen – eine Stelle zu weit rechts.`,
+    exp >= 2 && mk(roundTo(n, unit / 10), `Das ist auf ${right} gerundet, gesucht ist auf ${place}.`,
+      `Du hast die ${right}stelle als Rundungsstelle genommen, eine Stelle zu weit rechts.`,
       { tag: `auf ${right} gerundet`, ...findPlace, short: `Das ist auf ${right} gerundet.` }),
-    mk(roundTo(n, unit * 10), `Das ist auf ${left} gerundet – gesucht ist auf ${place}.`,
-      `Du hast an der ${left}stelle gerundet, eine Stelle zu weit links. Die ${place}ziffer bleibt beim Runden stehen oder wird um 1 größer – nur die Stellen rechts von ihr werden 0.`,
+    mk(roundTo(n, unit * 10), `Das ist auf ${left} gerundet, gesucht ist auf ${place}.`,
+      `Du hast an der ${left}stelle gerundet, eine Stelle zu weit links. Die ${place}ziffer bleibt beim Runden stehen oder wird um 1 größer, nur die Stellen rechts von ihr werden 0.`,
       { tag: `auf ${left} gerundet`, ...findPlace, short: `Das ist auf ${left} gerundet.` }),
     mk(Math.round(n / unit), "Die Nullen am Ende gehören dazu.",
-      `Beim Runden bleibt die Zahl ungefähr gleich groß. Die Stellen rechts von der ${place}stelle fallen nicht weg – sie werden zu Nullen.`,
+      `Beim Runden bleibt die Zahl ungefähr gleich groß. Die Stellen rechts von der ${place}stelle fallen nicht weg, sie werden zu Nullen.`,
       { tag: "Nullen fehlen", ...digits, short: "Die Nullen am Ende fehlen." }),
     mk(c.rounded / 10, "Da fehlen Nullen am Ende.",
-      `Zähle die Stellen: Deine Zahl ist kürzer als ${fmt(n)}. Beim Runden auf ${place} werden alle Stellen rechts von der ${place}stelle zu 0 – keine fällt weg.`,
+      `Zähle die Stellen: Deine Zahl ist kürzer als ${fmt(n)}. Beim Runden auf ${place} werden alle Stellen rechts von der ${place}stelle zu 0, keine fällt weg.`,
       { tag: "Null fehlt", ...digits, short: "Da fehlt eine Stelle." }),
     mk(c.rounded * 10, "Da sind zu viele Nullen am Ende.",
-      `Zähle die Stellen: Deine Zahl hat mehr Stellen als ${fmt(n)}. Beim Runden auf ${place} werden nur die Stellen rechts von der ${place}stelle zu 0 – es kommt keine Stelle dazu.`,
+      `Zähle die Stellen: Deine Zahl hat mehr Stellen als ${fmt(n)}. Beim Runden auf ${place} werden nur die Stellen rechts von der ${place}stelle zu 0, es kommt keine Stelle dazu.`,
       { tag: "Null zu viel", ...digits, short: "Da ist eine Null zu viel." }),
   ];
   return list.filter((item): item is Mistake => !!item);
@@ -193,10 +193,10 @@ function neighborMistakes(c: RoundCase, off = 0): { down: Mistake[]; up: Mistake
       short: `Das ist ein ${smaller}, kein ${place}.` });
   const tooRough = (value: number, row: number) => mk(value, `Das ist ein ${bigger}. Gesucht ist ein ${place}.`,
     `Du hast schon an der ${bigger}stelle abgeschnitten, also eine Stelle zu weit links. Die ${place}-Nachbarn liegen viel näher an ${fmt(n)}: Die Ziffern bis zur ${place}stelle bleiben stehen.`,
-    { tag: `${bigger} statt ${place}`, rule: keep, next: `Schau in der Tafel auf die ${place}stelle – bis dorthin bleiben die Ziffern von ${fmt(n)} stehen.`,
-      nextShow: [placeArrow(c)], row, short: `Das ist ein ${bigger} – zu weit weg.` });
+    { tag: `${bigger} statt ${place}`, rule: keep, next: `Schau in der Tafel auf die ${place}stelle, bis dorthin bleiben die Ziffern von ${fmt(n)} stehen.`,
+      nextShow: [placeArrow(c)], row, short: `Das ist ein ${bigger}, zu weit weg.` });
   const onlyDigit = (value: number, row: number) => mk(value, `Die Ziffern links von der ${place}stelle gehören auch dazu.`, onlyDigitWhy,
-    { tag: "vorne abgeschnitten", rule: keep, next: `Lies ${fmt(n)} von links bis zur ${place}stelle ab – alle diese Ziffern bleiben.`,
+    { tag: "vorne abgeschnitten", rule: keep, next: `Lies ${fmt(n)} von links bis zur ${place}stelle ab, alle diese Ziffern bleiben.`,
       nextShow: [placeArrow(c)], row, short: "Die Ziffern davor gehören auch dazu." });
   return {
     down: [
@@ -207,7 +207,7 @@ function neighborMistakes(c: RoundCase, off = 0): { down: Mistake[]; up: Mistake
       tooRough(Math.floor(n / big) * big, R.down),
       tooFine(Math.floor(n / (unit / 10)) * (unit / 10), R.what),
       onlyDigit(digitOnly, R.down),
-      mk(down - unit, `Zu klein – gesucht ist der ${place} direkt vor ${fmt(n)}.`,
+      mk(down - unit, `Zu klein, gesucht ist der ${place} direkt vor ${fmt(n)}.`,
         `Zwischen deiner Zahl und ${fmt(n)} liegt noch ein weiterer ${place}. Gesucht ist der nächste ${place} unterhalb von ${fmt(n)}.`,
         { tag: "zu klein", rule: keep, next: `Zähle in ${fmt(unit)}er-Schritten bis kurz vor ${fmt(n)}. Der letzte ${place} davor ist gesucht.`,
           row: R.down, short: `Dazwischen liegt noch ein ${place}.` }),
@@ -220,7 +220,7 @@ function neighborMistakes(c: RoundCase, off = 0): { down: Mistake[]; up: Mistake
       tooRough((Math.floor(n / big) + 1) * big, R.up),
       tooFine((Math.floor(n / (unit / 10)) + 1) * (unit / 10), R.what),
       onlyDigit(digitOnly + unit, R.up),
-      mk(up + unit, `Zu groß – gesucht ist der ${place} direkt nach ${fmt(n)}.`,
+      mk(up + unit, `Zu groß, gesucht ist der ${place} direkt nach ${fmt(n)}.`,
         `Zwischen ${fmt(n)} und deiner Zahl liegt noch ein weiterer ${place}. Gesucht ist der nächste ${place} oberhalb von ${fmt(n)}.`,
         { tag: "zu groß", rule: `Die Nachbar-${place} liegen genau ${fmt(unit)} auseinander.`, next: `Geh vom ${place} links genau **einen** ${fmt(unit)}er-Schritt weiter.`,
           row: R.up, short: `Dazwischen liegt noch ein ${place}.` }),
@@ -243,7 +243,7 @@ function midLine(c: RoundCase): WorkedLine {
   const mid = c.down + c.unit / 2;
   const rel = c.n > mid ? `${fmt(c.n)} > ${fmt(mid)}` : c.n < mid ? `${fmt(c.n)} < ${fmt(mid)}` : `${fmt(c.n)} = ${fmt(mid)}`;
   return L("Mitte finden", c.n === mid
-    ? `Die Mitte zwischen ${fmt(c.down)} und ${fmt(c.up)} ist ${fmt(mid)}. ${fmt(c.n)} liegt genau darauf – dann entscheidet die Regel.`
+    ? `Die Mitte zwischen ${fmt(c.down)} und ${fmt(c.up)} ist ${fmt(mid)}. ${fmt(c.n)} liegt genau darauf, dann entscheidet die Regel.`
     : `Die Mitte zwischen ${fmt(c.down)} und ${fmt(c.up)} ist ${fmt(mid)}. ${fmt(c.n)} liegt ${c.n > mid ? "rechts" : "links"} davon.`,
   [rel, c.n === mid ? "genau in der Mitte" : `→ näher an ${fmt(c.rounded)}`]);
 }
@@ -350,30 +350,30 @@ function rundenZahlenstrahl(level: Level, rng: Rng): Draft {
   const midShow = level === 3 ? {} : { dashed: [mid] };
   const marked: Content = { t: "numberline", line: spec, ...midShow, marks: [{ value: n, label: fmt(n) }] };
   const markedMid: Content = { t: "numberline", line: spec, dashed: [mid], marks: [{ value: n, label: fmt(n) }] };
-  const countWhy = `Der Strich bei ${fmt(lower)} ist der Start – erst der nächste Strich ist Schritt 1.${tick > 1 ? ` Ein Schritt ist hier ${fmt(tick)}.` : ""} Überlege, um wie viel die Zahl größer ist als ${fmt(lower)}${tick > 1 ? `, und teile das durch ${fmt(tick)}` : ""} – so viele Schritte gehst du nach rechts.`;
+  const countWhy = `Der Strich bei ${fmt(lower)} ist der Start, erst der nächste Strich ist Schritt 1.${tick > 1 ? ` Ein Schritt ist hier ${fmt(tick)}.` : ""} Überlege, um wie viel die Zahl größer ist als ${fmt(lower)}${tick > 1 ? `, und teile das durch ${fmt(tick)}` : ""}, so viele Schritte gehst du nach rechts.`;
   const onLine = (v: number) => v >= lower && v <= upper && v !== n;
   const startLine: Content = { t: "numberline", line: spec, ...midShow, marks: [{ value: lower, label: "Start" }] };
   const strich = (m: number) => `${m === 1 ? "einen" : m} ${m === 1 ? "Strich" : "Striche"}`;
   const miscount = (off: number, message: string) => mk(n + off * tick, message, countWhy, {
-    tag: "verzählt", rule: "Der Startstrich zählt nicht mit – erst der nächste Strich ist Schritt 1.",
-    next: `Starte bei ${fmt(lower)} und zähle die Striche nach rechts mit${tick > 1 ? ` – jeder Strich ist ${fmt(tick)}` : ""}.`, nextShow: [startLine], row: 2,
+    tag: "verzählt", rule: "Der Startstrich zählt nicht mit, erst der nächste Strich ist Schritt 1.",
+    next: `Starte bei ${fmt(lower)} und zähle die Striche nach rechts mit${tick > 1 ? `, jeder Strich ist ${fmt(tick)}` : ""}.`, nextShow: [startLine], row: 2,
     short: `Du bist ${strich(Math.abs(off))} zu weit ${off > 0 ? "rechts" : "links"}.`,
   });
   const point = {
     gap: "point" as const, answer: n, tolerance: 0,
     mistakes: fill(n, [
-      miscount(1, "Knapp daneben – zähle die Schritte noch einmal."),
-      miscount(-1, "Knapp daneben – zähle die Schritte noch einmal."),
+      miscount(1, "Knapp daneben, zähle die Schritte noch einmal."),
+      miscount(-1, "Knapp daneben, zähle die Schritte noch einmal."),
       mk(lower + upper - n, "Du hast vom falschen Ende aus gezählt.",
         `Die Zahlen werden am Zahlenstrahl nach rechts größer. Du bist von ${fmt(upper)} aus nach links gegangen. Starte links bei ${fmt(lower)} und gehe nach rechts.`,
         { tag: "vom falschen Ende", rule: "Am Zahlenstrahl werden die Zahlen nach rechts größer.", next: `Starte links bei ${fmt(lower)} und zähle nach rechts.`,
-          nextShow: [startLine], row: 2, short: `Von ${fmt(lower)} aus nach rechts zählen – nicht von ${fmt(upper)} nach links.` }),
+          nextShow: [startLine], row: 2, short: `Von ${fmt(lower)} aus nach rechts zählen, nicht von ${fmt(upper)} nach links.` }),
     ].filter((item) => onLine(item.value)), [
       digitAt(n, exp) !== digitAt(n, exp - 1) && mk(lower + digitAt(n, exp) * tick, "Du hast mit der falschen Ziffer gezählt.",
         `Die ${place}ziffer steckt schon in ${fmt(lower)}. Wie viele Schritte du von ${fmt(lower)} aus gehst, sagt dir die Ziffer rechts daneben, die ${right}ziffer.`,
         { tag: "falsche Ziffer", rule: `Von ${fmt(lower)} aus zählt die ${right}ziffer die Schritte.`, next: `Schau in der Zahl auf die ${right}ziffer.`,
           row: 2, short: `Die Schritte zählt die ${digitAt(n, exp - 1)}, nicht die ${digitAt(n, exp)}.` }),
-      ...[2, -2].map((off) => miscount(off, "Daneben – zähle die Schritte noch einmal.")),
+      ...[2, -2].map((off) => miscount(off, "Daneben, zähle die Schritte noch einmal.")),
     ].filter((item): item is Mistake => !!item && onLine(item.value)), 3),
   };
   const line: Content = { t: "numberline", line: spec, ...midShow, point };
@@ -411,9 +411,9 @@ function rundenZahlenstrahl(level: Level, rng: Rng): Draft {
       : `${fmt(n)} liegt ${rounded === upper ? "rechts" : "links"} von der Mitte ${fmt(mid)}, also näher an ${fmt(rounded)}.`,
     [
       L("Nachbarn und Mitte", `Die Nachbar-${place} sind ${fmt(lower)} und ${fmt(upper)}. Die gestrichelte Linie ist die Mitte.`, `(${fmt(lower)} + ${fmt(upper)}) : 2 = ${fmt(mid)}`),
-      L("Lage prüfen", n === mid ? `${fmt(n)} liegt genau auf der Mitte – beide Nachbarn sind gleich weit weg.`
+      L("Lage prüfen", n === mid ? `${fmt(n)} liegt genau auf der Mitte, beide Nachbarn sind gleich weit weg.`
         : `${fmt(n)} liegt ${rounded === upper ? "rechts" : "links"} von der Mitte, also näher an ${fmt(rounded)}.`, rel, markedMid),
-      L("Regel prüfen", n === mid ? `Rechts neben der ${place}stelle steht eine 5 – bei 5 wird **aufgerundet**.`
+      L("Regel prüfen", n === mid ? `Rechts neben der ${place}stelle steht eine 5, bei 5 wird **aufgerundet**.`
         : `Die Regel sagt dasselbe: Rechts neben der ${place}stelle steht eine ${d}.`, `${d} ${d >= 5 ? "≥" : "<"} 5 → ${dirWord(rounded === upper)}`),
     ],
   );
@@ -468,11 +468,11 @@ function mehrereStellen(level: Level, rng: Rng): Draft {
     let chain = n;
     for (let e = 1; e <= exp; e++) chain = roundTo(chain, 10 ** e);
     return numW(correct, [
-      mk(chain, "Runde immer von der Ausgangszahl aus – nicht vom Ergebnis davor.",
-        `Du hast schrittweise gerundet: erst auf Zehner, dann dieses Ergebnis weiter. Dabei kann durch das Aufrunden davor aus einer 4 eine 5 werden – und dann rundest du plötzlich auf.`,
+      mk(chain, "Runde immer von der Ausgangszahl aus, nicht vom Ergebnis davor.",
+        `Du hast schrittweise gerundet: erst auf Zehner, dann dieses Ergebnis weiter. Dabei kann durch das Aufrunden davor aus einer 4 eine 5 werden, und dann rundest du plötzlich auf.`,
         { tag: "schrittweise gerundet", rule: "Es zählt nur die Ziffer, die in der Ausgangszahl rechts neben der Rundungsstelle steht.",
           next: `Runde direkt von ${fmt(n)} aus: Schau dort auf die Ziffer rechts neben der ${ROUND_PLACE[exp]}stelle.`, nextShow: [placeArrow(c, true)],
-          short: `Es zählt die ${c.d} aus ${fmt(n)} – nicht das Ergebnis davor.` }),
+          short: `Es zählt die ${c.d} aus ${fmt(n)}, nicht das Ergebnis davor.` }),
       ...roundMistakes(c),
     ].map((item) => ({ ...item, row })));
   };
@@ -483,7 +483,7 @@ function mehrereStellen(level: Level, rng: Rng): Draft {
     for (const e of exps) {
       const c = roundCase(n, e);
       lines.push(L(numbers.length > 1 ? `${fmt(n)} auf ${ROUND_PLACE[e]}` : `Auf ${ROUND_PLACE[e]}`,
-        `Rechts neben der ${ROUND_PLACE[e]}stelle steht eine ${c.d}.${c.carry ? ` Die ${ROUND_PLACE[e]}ziffer 9 wird zu 10 – Übertrag nach links.` : ""}`,
+        `Rechts neben der ${ROUND_PLACE[e]}stelle steht eine ${c.d}.${c.carry ? ` Die ${ROUND_PLACE[e]}ziffer 9 wird zu 10, Übertrag nach links.` : ""}`,
         [`${c.d} ${c.isUp ? "≥" : "<"} 5 → ${dirWord(c.isUp)}`, `${fmt(n)} ≈ ${fmt(c.rounded)}`]));
     }
   }
@@ -518,8 +518,8 @@ const ROUGH_CONTEXTS: { text: (r: string, place: string) => string; min: number;
   { text: (r, p) => `Beim Konzert im Stadtpark waren etwa ${r} Gäste (auf ${p} gerundet).`, min: 500, max: 30_000 },
 ];
 
-const RULE_LO = "Bei 5 rechts neben der Rundungsstelle wird aufgerundet – die Mitte gehört schon zum größeren Nachbarn.";
-const RULE_HI = "Die Mitte wird schon aufgerundet – die größte Zahl liegt direkt davor.";
+const RULE_LO = "Bei 5 rechts neben der Rundungsstelle wird aufgerundet, die Mitte gehört schon zum größeren Nachbarn.";
+const RULE_HI = "Die Mitte wird schon aufgerundet, die größte Zahl liegt direkt davor.";
 
 /** Zahlenstrahl von target − unit bis target + unit; die Grenzen (Mitten) gestrichelt */
 function rangeLine(target: number, unit: number, marks: { value: number; label: string }[] = []): Content {
@@ -548,7 +548,7 @@ function rueckwaerts(level: Level, rng: Rng): Draft {
       const dd = digitAt(v, exp - 1);
       return {
         message: `${option} wird zu ${fmt(r)} gerundet, nicht zu ${fmt(target)}.`,
-        why: `Runde ${option} auf ${place}: Rechts neben der ${place}stelle steht eine ${dd}, also wird ${dd >= 5 ? "aufgerundet" : "abgerundet"} – das ergibt ${fmt(r)}.`,
+        why: `Runde ${option} auf ${place}: Rechts neben der ${place}stelle steht eine ${dd}, also wird ${dd >= 5 ? "aufgerundet" : "abgerundet"}, das ergibt ${fmt(r)}.`,
         tag: v < target ? "zu klein" : "zu groß",
         rule: `Zu ${fmt(target)} gehören die Zahlen, die näher an ${fmt(target)} liegen als an ${fmt(target - unit)} und an ${fmt(target + unit)}.`,
         next: "Runde jede Antwort selbst: Welche Ziffer steht rechts neben der Rundungsstelle?", nextShow: [rangeLine(target, unit)],
@@ -561,7 +561,7 @@ function rueckwaerts(level: Level, rng: Rng): Draft {
         `Welche Zahl ergibt auf ${ROUND_PLACE[exp]} gerundet ${fmt(target)}?`,
         [node],
         `Vergleiche jede Antwort mit ${fmt(target)}. Liegt sie näher an ${fmt(target)} als an den Nachbarn ${fmt(target - unit)} und ${fmt(target + unit)}?`,
-        `Zu ${fmt(target)} werden alle Zahlen von ${fmt(lo)} bis ${fmt(hi)} gerundet – also ${fmt(correct)}.`,
+        `Zu ${fmt(target)} werden alle Zahlen von ${fmt(lo)} bis ${fmt(hi)} gerundet, also ${fmt(correct)}.`,
         [
           L("Nachbarn", `Zu ${fmt(target)} wird jede Zahl gerundet, die näher an ${fmt(target)} liegt als an den Nachbar-${place}n.`, `${fmt(target - unit)} | ${fmt(target)} | ${fmt(target + unit)}`),
           L("Grenzen", `Die Grenzen sind die gestrichelten Mitten. Die untere Mitte wird schon zu ${fmt(target)} aufgerundet, die obere schon zum nächsten ${place}.`,
@@ -592,7 +592,7 @@ function rueckwaerts(level: Level, rng: Rng): Draft {
         `Prüfe mit der Rundungsregel: Welche Ziffer steht in ${fmt(lo - 1)} rechts neben der ${place}stelle? Gesucht ist die erste Zahl, die schon aufgerundet wird.`,
         { tag: "eins zu klein", rule: RULE_LO, next: "Prüfe die Zahl direkt nach deiner mit der Rundungsregel.", row: 1, short: "Die Zahl wird noch abgerundet." }),
       mk(lo + 1, "Es gibt noch eine kleinere Zahl, die aufgerundet wird.",
-        "Deine Zahl wird zwar aufgerundet – aber die Zahl direkt davor auch schon. Die Mitte selbst gehört nämlich dazu.",
+        "Deine Zahl wird zwar aufgerundet, aber die Zahl direkt davor auch schon. Die Mitte selbst gehört nämlich dazu.",
         { tag: "Mitte vergessen", rule: RULE_LO, next: "Prüfe die Zahl direkt vor deiner mit der Rundungsregel.", row: 1, short: `Auch ${fmt(lo)} wird schon aufgerundet.` }),
       mk(target, "Es gibt noch kleinere Zahlen, die aufgerundet werden.",
         `${fmt(target)} ergibt gerundet natürlich ${fmt(target)}. Aber auch etwas kleinere Zahlen werden zu ${fmt(target)} aufgerundet.`,
@@ -606,7 +606,7 @@ function rueckwaerts(level: Level, rng: Rng): Draft {
     level === 3 && ctx ? "   höchstens " : "   größte Zahl: ",
     numW(hi, [
       mk(hi + 1, `${fmt(hi + 1)} wird schon zu ${fmt(next)} gerundet.`,
-        `Bei ${fmt(hi + 1)} steht rechts neben der ${place}stelle eine 5 – bei 5 wird aufgerundet.`,
+        `Bei ${fmt(hi + 1)} steht rechts neben der ${place}stelle eine 5, bei 5 wird aufgerundet.`,
         { tag: "Mitte mitgezählt", rule: RULE_HI, next: "Gesucht ist die größte Zahl, die noch abgerundet wird. Prüfe die Zahl direkt vor deiner.",
           row: 2, short: "Die Mitte wird schon aufgerundet." }),
       mk(next - 1, `${fmt(next - 1)} wird zu ${fmt(next)} gerundet.`,
@@ -619,11 +619,11 @@ function rueckwaerts(level: Level, rng: Rng): Draft {
           row: 2, short: "Auch größere Zahlen werden abgerundet." }),
       mk(next, `${fmt(next)} ist schon der nächste ${place}.`,
         `${fmt(next)} ist selbst rund und bleibt beim Runden ${fmt(next)}.`,
-        { tag: `Nachbar-${place}`, rule: RULE_HI, next: `Such die Mitte zwischen ${fmt(target)} und ${fmt(next)} – gehört sie noch dazu?`, nextShow: [rangeLine(target, unit)],
+        { tag: `Nachbar-${place}`, rule: RULE_HI, next: `Such die Mitte zwischen ${fmt(target)} und ${fmt(next)}, gehört sie noch dazu?`, nextShow: [rangeLine(target, unit)],
           row: 2, short: `Das ist schon der nächste ${place}.` }),
       exp >= 2 && mk(hi + 1 - unit / 10, "Auch Zahlen zwischen den Strichen gehören dazu.",
         "Dein Wert liegt auf einem Strich, aber zwischen ihm und der nächsten Mitte liegen noch ganze Zahlen.",
-        { tag: "nur Striche", rule: RULE_HI, next: "Gesucht ist die allerletzte ganze Zahl vor der Mitte – nicht nur ein Strich.",
+        { tag: "nur Striche", rule: RULE_HI, next: "Gesucht ist die allerletzte ganze Zahl vor der Mitte, nicht nur ein Strich.",
           row: 2, short: "Die Zahl muss nicht auf einem Strich liegen." }),
     ]),
   );
@@ -693,7 +693,7 @@ function stelleErkennen(level: Level, rng: Rng): Draft {
         message: `${fmt(n)} auf ${ROUND_PLACE[e]} gerundet ist ${fmt(x)}, nicht ${fmt(r)}.`,
         why: `Runde ${fmt(n)} probeweise auf ${ROUND_PLACE[e]}: Rechts neben der ${ROUND_PLACE[e]}stelle steht eine ${dd} → ${dirWord(dd >= 5)} → ${fmt(x)}. Das ist nicht ${fmt(r)}.`,
         tag: "falsche Stelle", rule: "Probe: Runde die Zahl auf die Stelle und vergleiche mit dem Ergebnis.",
-        next: `Probiere die anderen Stellen genauso aus – bei welcher kommt ${fmt(r)} heraus?`, row: level === 3 ? 0 : 1,
+        next: `Probiere die anderen Stellen genauso aus, bei welcher kommt ${fmt(r)} heraus?`, row: level === 3 ? 0 : 1,
         short: `Auf ${ROUND_PLACE[e]} kommt ${fmt(x)} heraus.`,
       };
     };
@@ -719,7 +719,7 @@ function stelleErkennen(level: Level, rng: Rng): Draft {
     if (matching.length < 2) continue;
     const node = withChoice(multiChoice(rng, matching.map((e) => ROUND_PLACE[e]), options), (option) => hintFor(exps[options.indexOf(option)]), (option) => ({
       message: "Es passt noch eine weitere Stelle.",
-      why: "Du hast nicht alle Stellen probiert – manchmal ergibt das Runden auf verschiedene Stellen dieselbe Zahl.",
+      why: "Du hast nicht alle Stellen probiert, manchmal ergibt das Runden auf verschiedene Stellen dieselbe Zahl.",
       tag: "Stelle vergessen", rule: "Runden auf verschiedene Stellen kann dieselbe Zahl ergeben.",
       next: `Runde ${fmt(n)} probeweise auf jede Stelle und vergleiche jedes Mal mit ${fmt(r)}.`,
       row: matching.indexOf(exps[options.indexOf(option)]) > 0 ? 1 + matching.indexOf(exps[options.indexOf(option)]) : 1,
@@ -734,7 +734,7 @@ function stelleErkennen(level: Level, rng: Rng): Draft {
         exps.map((e) => `${ROUND_PLACE[e]}: ${fmt(roundTo(n, 10 ** e))}`).join(" · ") + ` → ${list}`,
         [
           L("Probe", `Runde ${fmt(n)} probeweise auf jede Stelle und vergleiche mit ${fmt(r)}.`, null, table),
-          L("Vergleichen", `Bei **${list}** kommt jedes Mal ${fmt(r)} heraus – alle diese Stellen sind richtig.`),
+          L("Vergleichen", `Bei **${list}** kommt jedes Mal ${fmt(r)} heraus, alle diese Stellen sind richtig.`),
           ...matching.slice(1).map((e) => L(`Auch auf ${ROUND_PLACE[e]}`, `Rechts neben der ${ROUND_PLACE[e]}stelle steht in ${fmt(n)} eine ${digitAt(n, e - 1)}.`,
             [`${digitAt(n, e - 1)} ${digitAt(n, e - 1) >= 5 ? "≥" : "<"} 5 → ${dirWord(digitAt(n, e - 1) >= 5)}`, `wieder ${fmt(r)}`])),
         ],
@@ -815,9 +815,9 @@ function fehlerFinden(level: Level, rng: Rng): Draft {
   const explain = {
     "falsche Richtung": `Die Ziffer hinter der ${wPlace}stelle ist ${digitAt(w.n, w.exp - 1)} → ${digitAt(w.n, w.exp - 1) >= 5 ? "aufrunden" : "abrunden"}.`,
     "schrittweise gerundet": `Es wurde schrittweise gerundet. Entscheidend ist nur die Ziffer direkt hinter der ${wPlace}stelle: ${digitAt(w.n, w.exp - 1)} → abrunden.`,
-    "Übertrag vergessen": `Aus der 9 wird beim Aufrunden 10 – die 1 wandert als Übertrag zur nächsten Stelle.`,
+    "Übertrag vergessen": `Aus der 9 wird beim Aufrunden 10, die 1 wandert als Übertrag zur nächsten Stelle.`,
     "falsche Ziffer": `Entscheidend ist die Ziffer direkt hinter der ${wPlace}stelle: ${digitAt(w.n, w.exp - 1)} → ${digitAt(w.n, w.exp - 1) >= 5 ? "aufrunden" : "abrunden"}.`,
-    "falsche Stelle": `Gefragt war das Runden auf ${wPlace} – das Ergebnis ist aber auf ${ROUND_PLACE[w.exp - 1]} gerundet.`,
+    "falsche Stelle": `Gefragt war das Runden auf ${wPlace}, das Ergebnis ist aber auf ${ROUND_PLACE[w.exp - 1]} gerundet.`,
     "10 eingetragen": "In eine Stelle passt nur eine Ziffer: aus 9 + 1 wird 0, und die 1 wandert als Übertrag zur nächsten Stelle.",
   }[why] ?? "";
   const wc = roundCase(w.n, w.exp);
@@ -828,17 +828,17 @@ function fehlerFinden(level: Level, rng: Rng): Draft {
       short: `Hier entscheidet die ${wc.d}.` },
     "schrittweise gerundet": { why: `${wrongName} hat schrittweise gerundet: erst auf Zehner, dann das Ergebnis weiter. Dabei kann eine Ziffer durch das erste Aufrunden größer werden.`,
       tag: "schrittweise gerundet", rule: "Es zählt nur die Ziffer, die in der Ausgangszahl rechts neben der Rundungsstelle steht.",
-      next: `Runde direkt von ${fmt(w.n)} aus – nur die Ziffer, die dort rechts neben der ${wPlace}stelle steht, zählt.`, nextShow: [placeArrow(wc, true)], row: WR.digit,
+      next: `Runde direkt von ${fmt(w.n)} aus, nur die Ziffer, die dort rechts neben der ${wPlace}stelle steht, zählt.`, nextShow: [placeArrow(wc, true)], row: WR.digit,
       short: `Es zählt die ${wc.d} aus ${fmt(w.n)}.` },
     "Übertrag vergessen": { why: `${wrongName} hat den Übertrag vergessen. An der ${wPlace}stelle steht eine 9; beim Aufrunden wird daraus 10.`,
       tag: "Übertrag vergessen", rule: "9 + 1 = 10: 0 schreiben, 1 an die Stelle links weitergeben.",
       next: "Schreib an die Rundungsstelle 0 und gib die 1 an die Stelle links daneben weiter.", row: WR.carry,
-      short: "Aus der 9 wird 10 – die 1 wandert nach links." },
+      short: "Aus der 9 wird 10, die 1 wandert nach links." },
   };
   shownDetail["falsche Ziffer"] = { why: `${wrongName} hat auf die ${wPlace}ziffer ${wc.r} geschaut statt auf die Ziffer dahinter.`,
     tag: "falsche Ziffer", rule: RULE_DIR, next: `Such die Ziffer rechts neben der ${wPlace}stelle in ${fmt(w.n)}.`, nextShow: [placeArrow(wc, true)], row: WR.digit,
-    short: `Hier entscheidet die ${wc.d} – nicht die ${wc.r}.` };
-  shownDetail["falsche Stelle"] = { why: `${wrongName} hat auf ${ROUND_PLACE[w.exp - 1]} gerundet – gefragt war ${wPlace}.`,
+    short: `Hier entscheidet die ${wc.d}, nicht die ${wc.r}.` };
+  shownDetail["falsche Stelle"] = { why: `${wrongName} hat auf ${ROUND_PLACE[w.exp - 1]} gerundet, gefragt war ${wPlace}.`,
     tag: `auf ${ROUND_PLACE[w.exp - 1]} gerundet`, rule: "Die Rundungsstelle ist die Stelle, auf die gerundet wird. Nur rechts von ihr werden Nullen.",
     next: `Zähle in der Tafel von rechts ab bis zur ${wPlace}stelle.`, nextShow: [placeArrow(wc)], row: WR.place,
     short: `Das ist auf ${ROUND_PLACE[w.exp - 1]} gerundet.` };
@@ -853,8 +853,8 @@ function fehlerFinden(level: Level, rng: Rng): Draft {
     const c = roundCase(st.n, st.exp);
     return {
       message: `${names[index]} hat richtig gerundet.`,
-      why: `Runde selbst: ${fmt(st.n)} auf ${ROUND_PLACE[st.exp]} – rechts neben der ${ROUND_PLACE[st.exp]}stelle steht eine ${c.d}, also ${dirWord(c.isUp)}. Das ergibt genau das Ergebnis von ${names[index]}.`,
-      tag: "richtig gerundet", rule: RULE_DIR, next: "Prüfe die anderen Kinder genauso: selbst runden und vergleichen.", row: index,
+      why: `Runde selbst: ${fmt(st.n)} auf ${ROUND_PLACE[st.exp]}, rechts neben der ${ROUND_PLACE[st.exp]}stelle steht eine ${c.d}, also ${dirWord(c.isUp)}. Das ergibt genau das Ergebnis von ${names[index]}.`,
+      tag: "richtige Rundung angekreuzt", rule: RULE_DIR, next: "Prüfe die anderen Kinder genauso: selbst runden und vergleichen.", row: index,
       short: `${names[index]} hat richtig gerundet.`,
     };
   });
@@ -868,7 +868,7 @@ function fehlerFinden(level: Level, rng: Rng): Draft {
     [
       ...statements.map((st, i) => {
         const c = roundCase(st.n, st.exp);
-        return L(names[i], `${fmt(st.n)} auf ${ROUND_PLACE[st.exp]}: Rechts daneben steht eine ${c.d}.${st === w ? ` ${names[i]} hat aber ${fmt(st.shown)} – **falsch**.` : " Stimmt."}`,
+        return L(names[i], `${fmt(st.n)} auf ${ROUND_PLACE[st.exp]}: Rechts daneben steht eine ${c.d}.${st === w ? ` ${names[i]} hat aber ${fmt(st.shown)}, **falsch**.` : " Stimmt."}`,
           [`${c.d} ${c.isUp ? "≥" : "<"} 5 → ${dirWord(c.isUp)}`, st === w ? `${fmt(st.shown)} passt nicht` : `${fmt(st.n)} ≈ ${fmt(st.correct)}`]);
       }),
       L("Fehler gefunden", `**${wrongName}** hat einen Fehler gemacht. ${explain}`),

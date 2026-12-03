@@ -13,18 +13,18 @@ export interface WorldMeta { title: string; tagline: string; image: string }
 
 const META: Record<string, WorldMeta> = {
   garten: { title: "Nutrottos Garten", tagline: "Der Hauptkurs: vom ersten Befehl bis zu Listen.", image: "garten" },
-  rakete: { title: "Raketenflug", tagline: "Die Rakete steigt von allein – du lenkst sie durchs Asteroidenfeld zur Station.", image: "rakete" },
-  turtle: { title: "Zeichenschildkröte", tagline: "Eine Schildkröte zieht mit dem Stift Linien – Figuren aus Strecken und Winkeln.", image: "turtle" },
+  rakete: { title: "Raketenflug", tagline: "Die Rakete steigt von allein, du lenkst sie durchs Asteroidenfeld zur Station.", image: "rakete" },
+  turtle: { title: "Zeichenschildkröte", tagline: "Eine Schildkröte zieht mit dem Stift Linien: Figuren aus Strecken und Winkeln.", image: "turtle" },
   pixel: { title: "Malroboter", tagline: "Ein Roboter malt Muster und Diagramme auf eine Leinwand aus Feldern.", image: "pixel" },
   musik: { title: "Musikwerkstatt", tagline: "Nutrottos Spieluhr: Setze Töne und Trommelschläge auf die Notenrolle und spiele eine Melodie.", image: "musik" },
-  lager: { title: "Greifarm-Lager", tagline: "Ein Greifarm sortiert nummerierte Kisten – Listenalgorithmen zum Anfassen.", image: "lager" },
+  lager: { title: "Greifarm-Lager", tagline: "Ein Greifarm sortiert nummerierte Kisten: Listenalgorithmen zum Anfassen.", image: "lager" },
   archiv: { title: "Datenarchiv", tagline: "Frage das Archiv einer Naturstation mit SQL ab: filtern, sortieren, zählen, verknüpfen.", image: "archiv" },
   automat: { title: "Automatenwerkstatt", tagline: "Baue Automaten für Drehkreuz, Codeschloss, Ampel und Getränkeautomat.", image: "automat" },
   haus: { title: "Smarthaus", tagline: "Sensoren messen, Aktoren schalten: Programmiere die Steuerung eines Hauses.", image: "haus" },
   netz: { title: "Netzwerkzentrale", tagline: "Pakete, Adressen und Router: Bring Nachrichten sicher durchs Netz.", image: "netz" },
   ki: { title: "KI-Labor", tagline: "Daten auswerten, Regeln finden und ein Perzeptron trainieren.", image: "ki" },
   fraktale: { title: "Fraktale", tagline: "Figuren, die aus sich selbst entstehen: Rekursion mit der Schildkröte.", image: "turtle" },
-  funk: { title: "Funk und Geheimschrift", tagline: "Funksprüche auswerten, Texte verschlüsseln und wieder entschlüsseln.", image: "rakete" },
+  funk: { title: "Funk und Codes", tagline: "Funksprüche auswerten, Texte codieren und wieder decodieren.", image: "rakete" },
   dunkel: { title: "Im Dunkeln", tagline: "Nur Nutrottos Sicht: Programme mit Sensoren, die in jeder Welt zum Ziel kommen.", image: "garten" },
 };
 export const worldMeta = (id: string): WorldMeta => META[id] ?? { title: id, tagline: "", image: "garten" };

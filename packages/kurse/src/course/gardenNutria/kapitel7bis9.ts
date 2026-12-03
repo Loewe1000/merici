@@ -1129,7 +1129,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "schrittbudget",
       "title": "Nicht weiter als erlaubt",
-      "description": "Gehe von links nach rechts, bis vor Nutrotto ein Wasserfeld liegt oder das Budget verbraucht ist – je nachdem, was zuerst eintritt. Zu Beginn steht in „budget“ eine Zahl von 3 bis 5; der Weg ist 2, 4 oder 6 Felder lang. Zähle in „schritte“, wie oft Nutrotto vorwärtsgeht. Eine Fahne gibt es nicht; am Ende steht Nutrotto vor dem Wasserfeld oder hat das Budget genau aufgebraucht.",
+      "description": "Gehe von links nach rechts, bis vor Nutrotto ein Wasserfeld liegt oder das Budget verbraucht ist, je nachdem, was zuerst eintritt. Zu Beginn steht in „budget“ eine Zahl von 3 bis 5; der Weg ist 2, 4 oder 6 Felder lang. Zähle in „schritte“, wie oft Nutrotto vorwärtsgeht. Eine Fahne gibt es nicht; am Ende steht Nutrotto vor dem Wasserfeld oder hat das Budget genau aufgebraucht.",
       "concept": "Zwei Bedingungen in einer Wiederholung: Der Weg und das Budget müssen beide noch frei sein.",
       "difficulty": 3,
       "blocks": [

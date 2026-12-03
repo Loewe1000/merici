@@ -741,7 +741,7 @@ export default function AutomatView({
                       {showPassed
                         ? "Richtige ausblenden"
                         : failing.length || neutral.length
-                          ? `${good.length} weitere richtig – zeigen`
+                          ? `${good.length} weitere richtig: zeigen`
                           : `Alle ${good.length} zeigen`}
                     </button>
                   )}

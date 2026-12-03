@@ -15,7 +15,7 @@ import { examApi } from "../../api-exam";
 import type { ExamAttempt, ExamFlag, ExamItem } from "../../shared/exam-types";
 import { href } from "../router";
 import { mistakeNames, TeacherExamAnswer } from "./TeacherExamAnswer";
-import { fmtPoints, STATE_LABEL, useExamOverview } from "./TeacherExamData";
+import { fmtPoints, punkteText, STATE_LABEL, useExamOverview } from "./TeacherExamData";
 import "./teacher-exam.css";
 
 /** Punkte, die zählen: Entscheidung der Lehrkraft vor der automatischen Wertung */
@@ -211,7 +211,7 @@ function TaskReview({ examId, index, item, attempts, students, names, onAttempt 
                   <span className="te-score">{fmtPoints(effective(attempt, index))} <span className="muted">von {fmtPoints(item.points)}</span></span>
                 </div>
                 <AnswerBody attempt={attempt} index={index} />
-                <p className="muted te-auto">Automatisch: {fmtPoints(auto?.points ?? 0)} Punkte{override ? `. Geändert auf ${fmtPoints(override.points)}.` : "."}{override?.note ? ` Begründung: ${override.note}` : ""}</p>
+                <p className="muted te-auto">Automatisch: {punkteText(auto?.points ?? 0)}{override ? `. Geändert auf ${fmtPoints(override.points)}.` : "."}{override?.note ? ` Begründung: ${override.note}` : ""}</p>
                 {flags.length > 0 && (
                   <ul className="te-flags">
                     {flags.map((flag, number) => <li key={number}><TriangleAlert size={15} aria-hidden="true" /> {flagText(flag, multi)}</li>)}
@@ -333,7 +333,7 @@ export function TeacherExamReview({ classId, examId }: { classId: string; examId
                     ? <>
                       {exam.items.map((_, number) => (
                         <td key={number} className={"num" + (attempt.overrides[number] ? " changed" : "")}>
-                          <button type="button" className="plain-button te-cell" onClick={() => setTab(String(number))} aria-label={`${student.name}, Aufgabe ${number + 1}: ${fmtPoints(effective(attempt, number))} Punkte`}>{fmtPoints(effective(attempt, number))}</button>
+                          <button type="button" className="plain-button te-cell" onClick={() => setTab(String(number))} aria-label={`${student.name}, Aufgabe ${number + 1}: ${punkteText(effective(attempt, number))}`}>{fmtPoints(effective(attempt, number))}</button>
                         </td>
                       ))}
                       <td className="num"><strong>{fmtPoints(attempt.points)}</strong> <span className="muted">/ {fmtPoints(attempt.maxPoints)}</span></td>

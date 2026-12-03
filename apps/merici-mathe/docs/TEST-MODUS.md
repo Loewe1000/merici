@@ -14,9 +14,9 @@ Gedacht ist der Test für kleine Tests und Ersatzleistungen ohne Note.
 
 ### 1. Anlegen
 
-- **Wo:** „Aufgaben verteilen“, Ziel ist eine Aufgabenserie, WIE ist „Als Test“. Ergebnis: `POST /api/exams` mit Zustand `planned`.
-- **Momentaufnahme:** Die Aufgaben der Serie werden kopiert. Spätere Änderungen an der Serie ändern den Test nicht.
-- **Punkte:** Standard ist die Anzahl der Schritte einer Aufgabe. Die Lehrkraft kann das je Aufgabe ändern (im Dialog).
+- **Wo:** Seite „Verteilen“, Reiter „Tests“. Dort entsteht der Test im Editor (Aufgaben, Punkte, Einstellungen). Danach „Verteilen“ an genau eine Klasse. Ergebnis: `POST /api/exams` mit Zustand `planned`.
+- **Momentaufnahme:** Beim Verteilen werden die Aufgaben des Tests kopiert. Spätere Änderungen im Editor ändern den verteilten Test nicht.
+- **Punkte:** Standard ist die Anzahl der Schritte einer Aufgabe. Die Lehrkraft kann das je Aufgabe im Editor ändern.
 - **Einstellungen:**
   - eigene Werte je Kind bei gleicher Form (Standard an)
   - Springen zwischen den Aufgaben (Standard an)

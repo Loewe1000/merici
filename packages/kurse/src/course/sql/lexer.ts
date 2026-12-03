@@ -44,8 +44,8 @@ export function lex(sql: string): Token[] {
         if (i >= sql.length)
           throw new SqlError(
             c === "'"
-              ? "Der Text ab dieser Stelle ist nicht geschlossen – es fehlt ein einfaches Anführungszeichen (')."
-              : "Der Name in Anführungszeichen ist nicht geschlossen – es fehlt ein \".",
+              ? "Der Text ab dieser Stelle ist nicht geschlossen, es fehlt ein einfaches Anführungszeichen (')."
+              : "Der Name in Anführungszeichen ist nicht geschlossen, es fehlt ein \".",
             start,
           );
         if (sql[i] === c) {

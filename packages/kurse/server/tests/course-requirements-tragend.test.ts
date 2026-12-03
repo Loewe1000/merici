@@ -106,7 +106,7 @@ test("tragend verlangt das Merkmal auch ohne gleichlautenden types-Eintrag", () 
 
 test("Meldungen sind kindgerecht und je Merkmal verschieden", () => {
   const einmal = run(nurTragend("pixel-wachsende-abstaende"), DATA["pixel-wachsende-abstaende"].ablehnen[2].src);
-  assert.deepEqual(einmal.requirements, ["Dein „für“-Block läuft nur einmal – lass ihn wirklich mehrmals arbeiten."]);
+  assert.deepEqual(einmal.requirements, ["Dein „für“-Block läuft nur einmal. Lass ihn wirklich mehrmals arbeiten."]);
   const nie = run(nurTragend("pixel-markierter-streifen"), DATA["pixel-markierter-streifen"].ablehnen[1].src);
   assert.match(nie.requirements[0], /„solange“-Schleife, die die Arbeit trägt/);
   const ohneWenn = run(nurTragend("pixel-markierte-felder"), DATA["pixel-markierte-felder"].ablehnen[0].src);

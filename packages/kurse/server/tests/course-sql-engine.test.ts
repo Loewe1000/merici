@@ -12,7 +12,7 @@ test("sql: friendly errors with positions", () => {
   fail("SELECT name, gewcht FROM tiere", /Die Spalte „gewcht“ gibt es nicht\. Meintest du „gewicht“\?/);
   fail("SELECT name FROM tiere JOIN pfleger ON 1 = 1", /„name“ ist mehrdeutig: tiere\.name oder pfleger\.name/);
   fail("SELECT * FROM tiere WHERE", /Hinter WHERE fehlt eine Bedingung\./);
-  fail("SELECT * FROM tiere WHERE COUNT(*) > 1", /nicht in WHERE – nutze HAVING/);
+  fail("SELECT * FROM tiere WHERE COUNT(*) > 1", /nicht in WHERE. Nutze HAVING/);
   fail("SELECT * FROM tier", /Meintest du „tiere“/);
   fail("SELECT * FROM tiere WHERE art = \"Uhu\"", /einfachen Anführungszeichen/);
   fail("SELECT * FROM tiere WHERE art = 'Uhu", /nicht geschlossen/);

@@ -863,8 +863,8 @@ function saeulenZeichnen(level: Level, rng: Rng): Draft {
       "Zeichne das Säulendiagramm: Ziehe jede Säule auf die richtige Höhe.",
       [{ t: "bars", orientation: "vertical", title: data.survey.title, labels: data.labels, values: data.values.map((v, i) => barW(v, max, snap, drawMistakes(data.labels, data.values, i, axisStep, snap), { snap })), axisStep, max, unit: data.survey.unit }],
       axisStep === 1
-        ? `Zähle bei „${data.labels[0]}“ die Linien von 0 nach oben.`
-        : `Bei „${data.labels[0]}“: Zähle die Linien von 0 nach oben.${data.values.some((v) => v % axisStep) ? " Liegt der Wert zwischen zwei Linien, nimm die Mitte." : ""}`,
+        ? `Zähle bei jeder Säule die Linien von 0 nach oben, zum Beispiel bei „${data.labels[0]}“.`
+        : `Zähle bei jeder Säule die Linien von 0 nach oben, zum Beispiel bei „${data.labels[0]}“.${data.values.some((v) => v % axisStep) ? " Liegt der Wert zwischen zwei Linien, nimm die Mitte." : ""}`,
       data.labels.map((label, i) => `${label}: ${data.values[i]}`).join(" · "),
       [
         L("Achse", axisStep === 1 ? "Jede Linie der Achse steht für 1." : `Jede Linie der Achse steht für ${axisStep}.${data.values.some((v) => v % axisStep) ? " Ein Wert, der nicht auf einer Linie liegt, kommt genau in die Mitte zwischen zwei Linien." : ""}`),
@@ -872,8 +872,8 @@ function saeulenZeichnen(level: Level, rng: Rng): Draft {
         L("Kontrolle", `Die höchste Säule: ${whichOf(data.labels, data.values, Math.max(...data.values))}. Die niedrigste: ${whichOf(data.labels, data.values, Math.min(...data.values))}.`),
       ],
     ), hintRetry: data.values[0] % axisStep === 0
-      ? `Bei „${data.labels[0]}“ steht ${data.values[0]} in der Tabelle. Bei ${axisStep} pro Linie sind das ${data.values[0] / axisStep} ${data.values[0] === axisStep ? "Linie" : "Linien"} nach oben.`
-      : `Bei „${data.labels[0]}“ steht ${data.values[0]} in der Tabelle, das liegt zwischen ${data.values[0] - axisStep / 2} und ${data.values[0] + axisStep / 2}. Setze die Säule genau in die Mitte zwischen diesen beiden Linien.` }],
+      ? `So geht es bei jeder Säule, zum Beispiel bei „${data.labels[0]}“: Dort steht ${data.values[0]} in der Tabelle. Bei ${axisStep} pro Linie sind das ${data.values[0] / axisStep} ${data.values[0] === axisStep ? "Linie" : "Linien"} nach oben.`
+      : `So geht es bei jeder Säule, zum Beispiel bei „${data.labels[0]}“: Dort steht ${data.values[0]} in der Tabelle, das liegt zwischen ${data.values[0] - axisStep / 2} und ${data.values[0] + axisStep / 2}. Setze die Säule genau in die Mitte zwischen diesen beiden Linien.` }],
   };
 }
 

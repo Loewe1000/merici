@@ -153,7 +153,7 @@ function bind(e: Expr, cx: Cx): B {
       if (!cx.allowAgg) {
         const where =
           cx.clause === "WHERE"
-            ? `Ein Aggregat wie ${e.name} gehört nicht in WHERE – nutze HAVING.`
+            ? `Ein Aggregat wie ${e.name} gehört nicht in WHERE. Nutze HAVING.`
             : cx.clause === "ON"
               ? `Ein Aggregat wie ${e.name} gehört nicht in ON. Verbinde zuerst die Tabellen; gerechnet wird danach in SELECT.`
               : `Ein Aggregat wie ${e.name} kann nicht in ${cx.clause} stehen. Gruppiert wird nach Spalten; gezählt oder gerechnet wird danach in SELECT.`;
@@ -885,7 +885,7 @@ export function execute(
           loose.add(s.col.name);
     }
     if (loose.size)
-      hint = ` Hinweis: ${[...loose].map((n) => `„${n}“`).join(", ")} steht weder in GROUP BY noch in einem Aggregat – SQLite nimmt irgendeinen Wert aus der Gruppe, das Ergebnis kann zufällig wirken.`;
+      hint = ` Hinweis: ${[...loose].map((n) => `„${n}“`).join(", ")} steht weder in GROUP BY noch in einem Aggregat. SQLite nimmt irgendeinen Wert aus der Gruppe, das Ergebnis kann zufällig wirken.`;
   } else {
     units = rows.map((r) => {
       const env: Env = { row: r.v };

@@ -402,7 +402,7 @@ export function useCourseRunner({ taskId, version, userId, onResult }: RunnerArg
   const prepare = (): boolean => {
     if (!task || phase.kind !== "ready") return false;
     if (worldLoading) {
-      setNotice(task.variableWorld ? "Lade zuerst eine Welt mit „Neue Welt“." : "Die Welt lädt noch – einen Moment.");
+      setNotice(task.variableWorld ? "Lade zuerst eine Welt mit „Neue Welt“." : "Die Welt lädt noch, einen Moment.");
       return false;
     }
     if (execution.current) return true;

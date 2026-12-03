@@ -578,7 +578,7 @@ const funkTasks = worldTasks("rakete", "welt-rakete-funk", [
     tips: [
       "Die obere Zeile hat aufgerundet die Hälfte der Zeichen: Bei 5 Zeichen sind es 3, bei 6 sind es 3.",
       "Mit „Länge von …“ und (n + n % 2) / 2 rundest du die Hälfte auf. Das Zeichen an Stelle i gehört nach oben, das Zeichen an Stelle haelfte + i darunter.",
-      "Gehe i von 0 bis haelfte − 1: erst das Zeichen an Stelle i anhängen, dann – falls haelfte + i noch im Text liegt – das darunter. Die Zeichen holst du mit „in … von … bis vor …“.",
+      "Gehe i von 0 bis haelfte − 1: erst das Zeichen an Stelle i anhängen, dann, falls haelfte + i noch im Text liegt, das darunter. Die Zeichen holst du mit „in … von … bis vor …“.",
     ],
     check: {
       prompt: "Warum muss man bei ungerader Länge besonders aufpassen?",

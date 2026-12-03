@@ -185,7 +185,7 @@ class Parser {
         );
       if (tok.upper === "SELECT")
         this.fail(
-          "Es ist nur eine Anweisung erlaubt – dieses zweite SELECT ist zu viel.",
+          "Es ist nur eine Anweisung erlaubt, dieses zweite SELECT ist zu viel.",
         );
       const place = CLAUSE_ORDER.find(
         (c) =>
@@ -212,7 +212,7 @@ class Parser {
     for (;;) {
       if (!items.length && (this.tok.kind === "eof" || this.isKw("FROM")))
         this.fail(
-          "Hinter SELECT fehlt, was ausgegeben werden soll – z. B. * oder ein Spaltenname.",
+          "Hinter SELECT fehlt, was ausgegeben werden soll, z. B. * oder ein Spaltenname.",
         );
       if (items.length && (this.isKw("FROM") || this.tok.kind === "eof"))
         this.fail(
@@ -263,7 +263,7 @@ class Parser {
       const alias = items[items.length - 1].alias;
       this.fail(
         alias
-          ? `Hinter den Spalten fehlt FROM. „${alias}“ wird als neuer Name der letzten Spalte gelesen – gemeint war vielleicht FROM ${alias}.`
+          ? `Hinter den Spalten fehlt FROM. „${alias}“ wird als neuer Name der letzten Spalte gelesen, gemeint war vielleicht FROM ${alias}.`
           : "Hinter den Spalten fehlt FROM und der Name der Tabelle, z. B. FROM tiere.",
         this.tok,
       );
@@ -355,7 +355,7 @@ class Parser {
     }
     const expr = this.expr(
       first
-        ? "Hinter SELECT fehlt, was ausgegeben werden soll – z. B. * oder ein Spaltenname."
+        ? "Hinter SELECT fehlt, was ausgegeben werden soll, z. B. * oder ein Spaltenname."
         : "Hinter dem Komma fehlt eine Spalte.",
     );
     const text = this.sql.slice(start.pos, this.prevEnd);
@@ -693,7 +693,7 @@ class Parser {
       const inner = this.expr("In der Klammer fehlt ein Ausdruck.");
       if (!this.acceptOp(")"))
         this.fail(
-          "Diese Klammer wird nicht geschlossen – es fehlt ein „)“.",
+          "Diese Klammer wird nicht geschlossen, es fehlt ein „)“.",
           tok,
         );
       return inner;
@@ -778,7 +778,7 @@ class Parser {
     if (this.isOp("*")) {
       if (name !== "COUNT")
         this.fail(
-          `${name}(*) gibt es nicht – nur COUNT(*). Nenne bei ${name} eine Spalte.`,
+          `${name}(*) gibt es nicht, nur COUNT(*). Nenne bei ${name} eine Spalte.`,
         );
       this.next();
       star = true;

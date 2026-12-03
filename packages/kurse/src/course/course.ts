@@ -309,7 +309,7 @@ const worldChapters: Omit<Chapter, "number">[] = [
     universe: "archiv",
     title: "Abfragen auf einer Tabelle",
     description:
-      "Tiere, Gehege und Pfleger liegen in Tabellen (Relationen) aus Datensätzen und Attributen. Auswählen, filtern, sortieren und nach Mustern suchen – Verbünde und Gruppen kommen später.",
+      "Tiere, Gehege und Pfleger liegen in Tabellen (Relationen) aus Datensätzen und Attributen. Auswählen, filtern, sortieren und nach Mustern suchen. Verbünde und Gruppen kommen später.",
     concepts: [
       "Relation",
       "Attribut",

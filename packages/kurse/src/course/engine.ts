@@ -1392,7 +1392,7 @@ const OBJECT_NAMES = {
   switch: "ein Schalter",
 } as const;
 export function objectBlockMessage(kind: keyof typeof OBJECT_NAMES): string {
-  return `Auf diesem Feld steht ${OBJECT_NAMES[kind]}. Nutrotto kann nicht darauf laufen – stell dich davor und benutze sie.`;
+  return `Auf diesem Feld steht ${OBJECT_NAMES[kind]}. Nutrotto kann nicht darauf laufen. Stell dich davor und benutze sie.`;
 }
 /** Jungtier auf dem Boden an diesem Feld (nicht auf dem Rücken, nicht im Nest). */
 export function babyOnGround(task: Task, state: WorldState, point: Point) {
@@ -1479,13 +1479,13 @@ export type Passage =
   | { ok: true; kind: StepKind }
   | { ok: false; code: "too_deep" | "height_wall" | "ramp_side"; message: string };
 export const TOO_DEEP_MESSAGE =
-  "Zu tief – da springt Nutrotto nicht hinunter.";
+  "Zu tief, da springt Nutrotto nicht hinunter.";
 export const HEIGHT_WALL_MESSAGE =
   "Die Kante ist zu hoch. Nach oben geht es nur durch einen Bau oder über eine Rampe.";
 export const RAMP_SIDE_MESSAGE =
-  "Auf die Rampe kommt Nutrotto nur von vorne – von der Seite ist sie zu schräg.";
+  "Auf die Rampe kommt Nutrotto nur von vorne, von der Seite ist sie zu schräg.";
 export const RAMP_SIDE_LEAVE_MESSAGE =
-  "Von der Rampe geht Nutrotto nur nach vorne oder hinten weg – zur Seite ist sie zu schräg.";
+  "Von der Rampe geht Nutrotto nur nach vorne oder hinten weg, zur Seite ist sie zu schräg.";
 /**
  * Höhenregel eines Schrittes zwischen Nachbarfeldern (docs/HOEHEN_KONZEPT.md): gleich hoch = Gehen, genau eine Stufe
  * tiefer = Hüpfer, zwei oder mehr tiefer = zu tief, höher = Wand. Das gekippte Rampenfeld eines gefressenen Steintors
@@ -3163,7 +3163,7 @@ function* execution(
           if (baby) {
             if ((state.back ?? []).length >= BACK_CAPACITY)
               fail(
-                "Auf deinem Rücken ist kein Platz mehr – bring erst welche ins Nest.",
+                "Auf deinem Rücken ist kein Platz mehr. Bring erst welche ins Nest.",
                 "back_full",
                 node,
               );
@@ -3174,7 +3174,7 @@ function* execution(
             const overWater = task.world[turnip.gate.z]?.[turnip.gate.x] === "~";
             state.message = overWater
               ? "Nutrotto frisst die Riegelrübe. Die Ranke reißt und das Steintor kippt als Brücke über das Wasser."
-              : "Nutrotto frisst die Riegelrübe. Die Ranke reißt und das Steintor kippt um – der Weg ist frei.";
+              : "Nutrotto frisst die Riegelrübe. Die Ranke reißt und das Steintor kippt um, der Weg ist frei.";
           } else {
             if (!carrotAt(task, state, ahead))
               fail(
@@ -3224,7 +3224,7 @@ function* execution(
               task.world[point.z]?.[point.x] === "~" &&
                 !standingGate(task, state, point) &&
                 !fallenGate(task, state, point)
-                ? "Hier wächst kein Schilf – du kannst hier keine Brücke bauen."
+                ? "Hier wächst kein Schilf, du kannst hier keine Brücke bauen."
                 : "Hier kann keine Brücke gebaut werden. Stelle Nutrotto direkt vor eine markierte Wasserstelle.",
               "bridge_site",
               node,
@@ -4001,8 +4001,8 @@ const TRAGEND_MELDUNG: Record<TragendMerkmal, string> = {
     "Die Aufgabe verlangt „gib zurück“, und der zurückgegebene Wert muss in der Rechnung gebraucht werden.",
 };
 const TRAGEND_EINMAL: Partial<Record<TragendMerkmal, string>> = {
-  while: "Dein „solange“ läuft nur einmal – lass es wirklich arbeiten.",
-  for: "Dein „für“-Block läuft nur einmal – lass ihn wirklich mehrmals arbeiten.",
+  while: "Dein „solange“ läuft nur einmal. Lass es wirklich arbeiten.",
+  for: "Dein „für“-Block läuft nur einmal. Lass ihn wirklich mehrmals arbeiten.",
 };
 /** Liest der Ausdruck (oder die Bedingung) die Variable? */
 function readsVariable(value: unknown, name: string): boolean {

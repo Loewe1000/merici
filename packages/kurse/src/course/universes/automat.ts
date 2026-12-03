@@ -596,7 +596,7 @@ export const automat: Universe<AutomatState, AutomatSetup> = {
   id: "automat",
   title: "Automatenwerkstatt",
   tagline:
-    "Baue Automaten für Drehkreuz, Codeschloss, Ampel und Getränkeautomat – vom Zustandsgraphen bis zum Programm.",
+    "Baue Automaten für Drehkreuz, Codeschloss, Ampel und Getränkeautomat: vom Zustandsgraphen bis zum Programm.",
   colour: "#c06a2b",
   commands: [
     {

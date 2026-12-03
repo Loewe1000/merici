@@ -347,7 +347,7 @@ export const turtle: Universe<TurtleState, TurtleSetup> = {
   id: "turtle",
   title: "Zeichenschildkröte",
   tagline:
-    "Eine Schildkröte zieht mit dem Stift Linien – Figuren aus Strecken und Winkeln.",
+    "Eine Schildkröte zieht mit dem Stift Linien: Figuren aus Strecken und Winkeln.",
   colour: "#0f8a8a",
   commands: [
     {
@@ -479,7 +479,7 @@ export const turtle: Universe<TurtleState, TurtleSetup> = {
       if (state.pen && steps !== 0) {
         if (state.lines.length >= MAX_LINES)
           throw new UniverseError(
-            `Du hast schon ${MAX_LINES} Linien gezeichnet. Das ist zu viel – prüfe, wie oft dein Programm zeichnet (Zahl der Durchläufe oder Tiefe).`,
+            `Du hast schon ${MAX_LINES} Linien gezeichnet. Das ist zu viel. Prüfe, wie oft dein Programm zeichnet (Zahl der Durchläufe oder Tiefe).`,
             "too_many_lines",
           );
         state.lines.push({
@@ -553,7 +553,7 @@ export const turtle: Universe<TurtleState, TurtleSetup> = {
       return [
         state.pen
           ? "Es ist noch nichts gezeichnet. Die Schildkröte muss sich mit „gehe“ bewegen."
-          : "Es ist noch nichts gezeichnet. Der Stift ist oben – senke ihn mit „Stift senken“.",
+          : "Es ist noch nichts gezeichnet. Der Stift ist oben. Senke ihn mit „Stift senken“.",
       ];
     const missing = result.wanted.length - result.matched,
       extra = result.drawn.length - result.matched;

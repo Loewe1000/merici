@@ -354,7 +354,7 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
         "Weil eine Solange-Schleife schneller läuft als eine feste Wiederholung.",
       ],
       explanation:
-        "Eine Schleife mit Bedingung hört auf, wenn das Ziel erreicht ist – egal, wie lang der Weg war. Das ist die Stärke von „solange“.",
+        "Eine Schleife mit Bedingung hört auf, wenn das Ziel erreicht ist, egal, wie lang der Weg war. Das ist die Stärke von „solange“.",
       misconception: "Man muss die Zahl der Durchläufe immer vorher wissen",
     },
     requirements: {

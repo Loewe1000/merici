@@ -543,7 +543,7 @@ export const lager: Universe<LagerState, LagerSetup> = {
   id: "lager",
   title: "Greifarm-Lager",
   tagline:
-    "Ein Greifarm sortiert nummerierte Kisten – Listenalgorithmen zum Anfassen.",
+    "Ein Greifarm sortiert nummerierte Kisten: Listenalgorithmen zum Anfassen.",
   colour: "#b7791f",
   commands: [
     {

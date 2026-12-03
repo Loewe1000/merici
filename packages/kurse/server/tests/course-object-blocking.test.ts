@@ -26,7 +26,7 @@ test("mit objectsBlock sperrt eine Station ihr Feld: nur benutzen, nicht betrete
   const result = runProgram(task, [move()]);
   assert.equal(result.status, "error");
   assert.equal(result.error?.code, "object_blocked");
-  assert.match(result.message, /Laterne.*nicht darauf laufen.*stell dich davor/);
+  assert.match(result.message, /Laterne.*nicht darauf laufen.*Stell dich davor/);
   // Benutzen von davor geht weiterhin.
   const used = runProgram(task, [interact()]);
   assert.deepEqual(used.serviced, [task.stations![0].id]);

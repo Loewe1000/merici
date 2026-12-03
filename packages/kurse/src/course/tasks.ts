@@ -1175,7 +1175,7 @@ export const tasks: Task[] = [
     slot: 4,
     concept: "Zwei Grenzen gleichzeitig beachten",
     description:
-      "Gehe bis zum Ufer oder bis dein Startwert budget verbraucht ist – je nachdem, was zuerst eintritt. Zähle die Schritte in schritte. Nutze Solange mit beiden Bedingungen; die Fahne ist hier unerheblich.",
+      "Gehe bis zum Ufer oder bis dein Startwert budget verbraucht ist, je nachdem, was zuerst eintritt. Zähle die Schritte in schritte. Nutze Solange mit beiden Bedingungen; die Fahne ist hier unerheblich.",
     cases: [
       [2, 5],
       [4, 4],

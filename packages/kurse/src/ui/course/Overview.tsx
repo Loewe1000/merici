@@ -53,7 +53,7 @@ export function CoursesPage({ userId }: { userId: string }) {
     <main className="page" id="main">
       <header className="course-head">
         <h1 className="page-title">Kurse</h1>
-        <p className="muted">Programmieren in Nutrottos Welten – Schritt für Schritt.</p>
+        <p className="muted">Programmieren in Nutrottos Welten, Schritt für Schritt.</p>
         <p className="level-legend muted"><span className="tag level-mark pflicht">Pflicht</span> brauchst du zum Weitermachen, <span className="tag level-mark kuer">Kür</span> ist freiwillig.</p>
       </header>
       {error && <ErrorBox message={error} onRetry={reload} />}

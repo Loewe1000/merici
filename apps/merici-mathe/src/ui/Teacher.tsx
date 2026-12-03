@@ -18,7 +18,7 @@ import { AccessBadge, accessError, DeleteClassDialog, NoAccessPage, SharingDialo
 import { api, errorMessage } from "../api";
 import { examApi } from "../api-exam";
 import type { Exam } from "../shared/exam-types";
-import { STATE_LABEL } from "./exam/TeacherExamData";
+import { punkteText, STATE_LABEL } from "./exam/TeacherExamData";
 import "./exam/teacher-exam.css";
 import { CLASSES_CHANGED, ConfirmDialog, daysUntil, Dialog, ErrorBox, formatClassName, Loading, Logo, aufgaben, planGoneNote, todayIso } from "@schule/kern/src/ui/common";
 import { shortNames } from "@schule/kern/src/shared/names";
@@ -750,7 +750,7 @@ function ClassTasks({ classId, data, classInfo, canEdit, onReload }: {
         <div className="row-main">
           <span className="row-kicker"><b>Test</b></span>
           <a className="row-title row-link" href={href.teacherExam(classId, exam.id)}>{exam.title}</a>
-          <span className="row-meta">{aufgaben(exam.items.length)} · {String(Math.round(points * 100) / 100).replace(".", ",")} Punkte</span>
+          <span className="row-meta">{aufgaben(exam.items.length)} · {punkteText(points)}</span>
           <span className="row-tags"><span className={"te-state-tag " + exam.state}>{STATE_LABEL[exam.state]}</span></span>
         </div>
         <div className="row-status" />

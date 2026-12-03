@@ -17,7 +17,7 @@ import { CHILD_COUNTS, type ClassInfo, type ClassUse, type DistributeMode, type 
 import { Dialog, ErrorBox, formatClassName, notifyClassesChanged, todayIso } from "@schule/kern/src/ui/common";
 import { api, errorMessage } from "../../api";
 import { examApi } from "../../api-exam";
-import { fmt, settingsText } from "../exam/TeacherTestEditor";
+import { settingsText } from "../exam/TeacherTestEditor";
 import { DEFAULT_EXAM_SETTINGS, type ExamSettings } from "../../shared/exam-types";
 import { SCHOOL_WEEKDAYS, WEEKDAY_SHORT } from "@schule/kern/src/shared/schedule";
 import { CountPicker } from "@schule/kern/src/ui/editor/count";
@@ -32,6 +32,7 @@ import { KidPicker, kidsText, OverlapLine } from "@schule/kern/src/ui/assign/Kid
 import { useWorkshopVersion, withdrawnTitle } from "@schule/luecken/src/ui/workshopLoader";
 import { profil } from "@schule/kern/src/shared/profil";
 import { href, navigate } from "../router";
+import { punkteText } from "../exam/TeacherExamData";
 
 /** Was verteilt wird (label = Überschrift, z. B. „Kapitel 1 · Natürliche Zahlen“, „„Runden““, „3 Übungen“) */
 export type DistributeWhat =
@@ -511,7 +512,7 @@ export function AssignDialog({ what, classes: classesProp, classIds: preselected
               <span className="vt-label">Test</span>
               {testSheet ? (
                 <p className="te-sum-line">
-                  <strong>{plural(testSheet.count, "Aufgabe", "Aufgaben")} · {fmt(testSheet.points.reduce((sum, p) => sum + p, 0))} Punkte</strong>
+                  <strong>{plural(testSheet.count, "Aufgabe", "Aufgaben")} · {punkteText(testSheet.points.reduce((sum, p) => sum + p, 0))}</strong>
                   <span className="muted">{settingsText(testSheet.settings)}</span>
                   {what.type === "series" && <a href={href.teacherWorksheet(what.id)}>Bearbeiten</a>}
                 </p>

@@ -42,7 +42,7 @@ export const BEREICHE: readonly BereichInfo[] = [
     label: "Vertiefen",
     kurz: "Eigene Themen für alle, die mehr wissen wollen.",
     beschreibung:
-      "Themenwelten wie Greifarm-Lager, Datenarchiv, Automatenwerkstatt, Fraktale und Funk mit Geheimschrift. Jede Welt hat ihren eigenen Weg.",
+      "Themenwelten wie Greifarm-Lager, Datenarchiv, Automatenwerkstatt, Fraktale und Funk mit Codes. Jede Welt hat ihren eigenen Weg.",
   },
 ] as const;
 
@@ -131,7 +131,7 @@ export const VERTIEFEN_THEMEN = [
   { id: "ki", label: "KI-Labor" },
   { id: "kodier", label: "Codierwerkstatt" },
   { id: "fraktale", label: "Fraktale" },
-  { id: "funk", label: "Funk und Geheimschrift" },
+  { id: "funk", label: "Funk und Codes" },
   { id: "dunkel", label: "Im Dunkeln" },
 ] as const;
 export type VertiefenThema = (typeof VERTIEFEN_THEMEN)[number]["id"];

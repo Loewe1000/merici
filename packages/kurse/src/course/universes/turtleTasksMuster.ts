@@ -142,11 +142,11 @@ export const turtleMusterTasks = worldTasks("turtle", "welt-turtle-muster", [
     available: [...drawing, "penColor", "repeat"],
     solution:
       'pen_color("red")\nfor _ in range(8):\n    for _ in range(4):\n        forward(50)\n        turn_right(90)\n    turn_right(45)\n',
-    hint: "Ein Quadrat zeichnen, dann um 45 Grad weiterdrehen – das achtmal.",
+    hint: "Ein Quadrat zeichnen, dann um 45 Grad weiterdrehen, das achtmal.",
     tips: [
       "Die innere Schleife zeichnet ein Quadrat, die äußere wiederholt es. Die Farbe stellst du einmal am Anfang mit dem Block „Stiftfarbe“ ein.",
       "Zwischen zwei Quadraten dreht sich die Schildkröte zusätzlich, damit das nächste anders liegt als das vorige.",
-      "Acht Quadrate mal 45 Grad sind 360 Grad – dann schließt sich die Blume.",
+      "Acht Quadrate mal 45 Grad sind 360 Grad, dann schließt sich die Blume.",
     ],
     check: {
       prompt: "Wo steht die Drehung um 45 Grad und warum?",

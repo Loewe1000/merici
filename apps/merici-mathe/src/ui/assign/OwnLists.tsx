@@ -25,6 +25,7 @@ import { PlanPreview, SeriesPreview } from "./Preview";
 import { isUntitled } from "@schule/kern/src/ui/editor/autosave";
 import { DeleteFolderDialog, dragProps, FolderCrumbs, FolderNameDialog, FolderNav, FolderPicker, folderTree, MoveDialog, MoveFolderDialog, useFolders, type FolderKind, type FoldersApi, type FolderView } from "@schule/kern/src/ui/assign/Folders";
 import { profil } from "@schule/kern/src/shared/profil";
+import { punkteText } from "../exam/TeacherExamData";
 
 type Open = (what: DistributeWhat) => void;
 
@@ -536,7 +537,7 @@ export function TestList({ classes, onOpen, editBack }: { classes: readonly Clas
           id={sheet.id}
           icon={<ClipboardList size={20} aria-hidden="true" className="row-icon series" />}
           title={sheet.title}
-          meta={`${plural(sheet.items.length, "Aufgabe", "Aufgaben")}${sheet.withdrawn ? ` (${sheet.withdrawn} zurückgezogen)` : ""} · ${String(Math.round(points * 100) / 100).replace(".", ",")} Punkte${sheet.exam ? " · " + settingsText(sheet.exam.settings) : ""}`}
+          meta={`${plural(sheet.items.length, "Aufgabe", "Aufgaben")}${sheet.withdrawn ? ` (${sheet.withdrawn} zurückgezogen)` : ""} · ${punkteText(points)}${sheet.exam ? " · " + settingsText(sheet.exam.settings) : ""}`}
           folder={folder}
           editHref={href.teacherWorksheet(sheet.id, editBack)}
           editLabel="bearbeiten"

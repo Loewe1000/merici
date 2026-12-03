@@ -13,7 +13,7 @@ import { errorMessage } from "../../api";
 import { examApi } from "../../api-exam";
 import type { ExamSettings } from "../../shared/exam-types";
 import { href } from "../router";
-import { answeredCount, fmtPoints, kidState, STATE_LABEL, useExamOverview, type KidState } from "./TeacherExamData";
+import { answeredCount, punkteText, kidState, STATE_LABEL, useExamOverview, type KidState } from "./TeacherExamData";
 import "./teacher-exam.css";
 
 const POLL_MS = 5000;
@@ -93,7 +93,7 @@ export function TeacherExam({ classId, examId }: { classId: string; examId: stri
         kicker="Test"
         title={exam.title}
         actions={action}
-        meta={<><span>{exam.items.length} {exam.items.length === 1 ? "Aufgabe" : "Aufgaben"}</span><span>{fmtPoints(maxPoints)} Punkte</span></>}
+        meta={<><span>{exam.items.length} {exam.items.length === 1 ? "Aufgabe" : "Aufgaben"}</span><span>{punkteText(maxPoints)}</span></>}
       />
       {(error || actionError) && <ErrorBox message={(actionError ?? error)!} onRetry={() => { clearError(); setActionError(null); void reload(); }} />}
 

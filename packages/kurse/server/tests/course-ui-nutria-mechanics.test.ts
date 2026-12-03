@@ -140,7 +140,7 @@ test("sammeln: Jungtiere kommen auf den Rücken, höchstens drei", () => {
   assert.equal(full.error?.code, "back_full");
   assert.equal(
     full.message,
-    "Auf deinem Rücken ist kein Platz mehr – bring erst welche ins Nest.",
+    "Auf deinem Rücken ist kein Platz mehr. Bring erst welche ins Nest.",
   );
   assert.deepEqual(full.back, [1, 2, 3], "der Fehler ändert nichts");
   assert.equal(at(full), "5,1");
@@ -345,7 +345,7 @@ test("Schilfstellen: gebaut wird nur auf markiertem Wasser, sonst klare Meldung"
   assert.equal(nope.error?.code, "bridge_site");
   assert.equal(
     nope.message,
-    "Hier wächst kein Schilf – du kannst hier keine Brücke bauen.",
+    "Hier wächst kein Schilf, du kannst hier keine Brücke bauen.",
   );
   assert.equal(nope.built?.length, 0, "ändert nichts");
   const land = runProgram(task, [build]);
@@ -753,7 +753,7 @@ test("Höhen: zwei oder mehr Stufen tiefer ist zu tief, das Programm stoppt", ()
   const task = hworld(["~~~~~", "~>..~", "~~~~~"], ["00000", "03020", "00000"]);
   const result = runProgram(task, [move]);
   assert.equal(result.status, "error");
-  assert.equal(result.message, "Zu tief – da springt Nutrotto nicht hinunter.");
+  assert.equal(result.message, "Zu tief, da springt Nutrotto nicht hinunter.");
   assert.equal(result.error?.code, "too_deep");
   assert.equal(at(result), "1,1", "Nutrotto bleibt stehen");
   // Drei Stufen: ebenso.
@@ -834,7 +834,7 @@ test("Höhen: das Steintor ist geschlossen, bis die Rübe gefressen ist, und kip
 /** Rampe (3, 2): Fuß (3, 3), oben (3, 1). Die Rübe liegt auf (2, 3), Nutrotto startet auf (1, 3) und schaut nach rechts. */
 const eatRamp: Program = [move, collect];
 const toFoot: Program = [...eatRamp, move, left];
-const rampSideMessage = "Auf die Rampe kommt Nutrotto nur von vorne – von der Seite ist sie zu schräg.";
+const rampSideMessage = "Auf die Rampe kommt Nutrotto nur von vorne, von der Seite ist sie zu schräg.";
 
 test("Rampe: das gekippte Torfeld betritt man nur vom Fuß her oder von oben, von der Seite verweigert Nutrotto und bleibt stehen", () => {
   const task = rampWorld();

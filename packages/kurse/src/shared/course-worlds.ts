@@ -18,7 +18,7 @@ export const WORLD_TITLES: Record<string, string> = {
   netz: "Netzwerkzentrale",
   ki: "KI-Labor",
   fraktale: "Fraktale",
-  funk: "Funk und Geheimschrift",
+  funk: "Funk und Codes",
   dunkel: "Im Dunkeln",
 };
 export const worldTitle = (id: string): string => WORLD_TITLES[id] ?? id;

@@ -13,6 +13,8 @@ export const STATE_LABEL: Record<ExamState, string> = {
 
 /** „1,5“ statt „1.5“ */
 export const fmtPoints = (value: number) => String(Math.round(value * 100) / 100).replace(".", ",");
+/** „1 Punkt“, sonst „2 Punkte“, „0,5 Punkte“ */
+export const punkteText = (value: number) => `${fmtPoints(value)} ${Math.round(value * 100) === 100 ? "Punkt" : "Punkte"}`;
 
 /** Aufgaben, in denen das Kind mindestens ein Feld ausgefüllt hat */
 export const answeredCount = (attempt: ExamAttempt) => attempt.answers.filter((answer) => !!answer && answer.steps.some(Boolean)).length;

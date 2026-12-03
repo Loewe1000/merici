@@ -22,8 +22,10 @@ export function findSection(sectionId: string | null | undefined): SectionPlace 
   return null;
 }
 
-export const sectionName = (section: Section) => (section.number ? `${section.number} ${section.title}` : section.title);
-export const chapterName = (chapter: Chapter) => (chapter.number ? `${chapter.number} ${chapter.title}` : chapter.title);
+/** Katalogtitel enthalten teils „ – “ („Natürliche Zahlen – große Zahlen“): Anzeige mit Komma wie im Lernstand */
+const titleText = (title: string) => title.replace(/\s[–—]\s/g, ", ");
+export const sectionName = (section: Section) => (section.number ? `${section.number} ${titleText(section.title)}` : titleText(section.title));
+export const chapterName = (chapter: Chapter) => (chapter.number ? `${chapter.number} ${titleText(chapter.title)}` : titleText(chapter.title));
 export const bookName = (book: Book) => (book.grade ? `Klasse ${book.grade === 12 ? "12/13" : book.grade}` : book.title);
 
 /** „Klasse 6 · Kapitel 3 Prozente · 3.2 Prozentwert“ */
