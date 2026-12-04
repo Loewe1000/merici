@@ -33,7 +33,7 @@ function DevicePush({ settings, onSettings }: { settings: MailSettings & { push:
     setNote({ text: result.settings.kinds.some((k) => k.push) ? "Mitteilungen sind auf diesem Gerät eingeschaltet." : "Eingeschaltet. Wähle unten, wofür du Mitteilungen bekommen möchtest." });
   });
   const disable = () => run(async () => { const next = await disablePush(); if (next) onSettings(next); setState(await pushState()); });
-  const probe = () => run(async () => { const error = await testPush(); setNote(error ? { text: error, error: true } : { text: "Probe gesendet. Sie sollte gleich erscheinen." }); });
+  const probe = () => run(async () => { const error = await testPush(); setNote(error ? { text: error, error: true } : { text: "Test-Mitteilung gesendet. Sie sollte gleich erscheinen." }); });
 
   return (
     <section className="mail-push" style={{ display: "grid", gap: 8, padding: "12px 14px", border: "1px solid var(--line)", borderRadius: 12 }}>
@@ -47,7 +47,7 @@ function DevicePush({ settings, onSettings }: { settings: MailSettings & { push:
       {(state === "on" || state === "off") && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {state === "off" && <button type="button" className="button primary" disabled={busy} onClick={() => void enable()}>Mitteilungen erlauben</button>}
-          {state === "on" && <button type="button" className="button secondary" disabled={busy} onClick={() => void probe()}>Probe senden</button>}
+          {state === "on" && <button type="button" className="button secondary" disabled={busy} onClick={() => void probe()}>Test-Mitteilung senden</button>}
           {state === "on" && <button type="button" className="link-button" disabled={busy} onClick={() => void disable()}>Auf diesem Gerät ausschalten</button>}
         </div>
       )}

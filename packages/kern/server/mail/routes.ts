@@ -108,7 +108,7 @@ export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; liv
     if (typeof body.endpoint === "string") removeDevice(db, user.id, body.endpoint);
     return c.json(settingsOf(user));
   });
-  // Probe-Mitteilung an dieses Gerät, sofort (ohne Warteschlange und Ruhezeit)
+  // Test-Mitteilung an dieses Gerät, sofort (ohne Warteschlange und Ruhezeit)
   app.post("/geraet/probe", async (c) => {
     const user = requireUser(c);
     const keys = pushKeys();
@@ -116,7 +116,7 @@ export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; liv
     const body = await readJson(c);
     if (typeof body.endpoint !== "string" || !hasDevice(db, user.id, body.endpoint)) throw new HttpError(404, "Dieses Gerät ist nicht angemeldet.");
     const device = get<{ endpoint: string; p256dh: string; auth: string }>(db, "SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ? AND endpoint = ?", user.id, body.endpoint)!;
-    const result = await sendPush(device, { title: "Probe", body: "So sehen Mitteilungen aus. Es klappt!", url: "/", tag: "probe" }, keys, 600);
+    const result = await sendPush(device, { title: "Mitteilungen sind an", body: "Hier erscheinen ab jetzt Hinweise von Merici.", url: "/", tag: "probe" }, keys, 600);
     if (!result.ok) {
       if (result.gone) removeDevice(db, user.id, body.endpoint);
       throw new HttpError(503, result.gone ? "Das Gerät ist beim Push-Dienst nicht mehr bekannt. Bitte Mitteilungen neu erlauben." : `Der Push-Dienst hat die Mitteilung nicht angenommen (${result.status}${result.message ? `, ${result.message.slice(0, 80)}` : ""}).`);
