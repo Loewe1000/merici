@@ -78,7 +78,7 @@ COPY --from=build /repo/apps/merici-informatik/dist /repo/apps/merici-informatik
 COPY apps/merici-informatik/package.json apps/merici-informatik/tsconfig.json /repo/apps/merici-informatik/
 COPY apps/merici-informatik/server /repo/apps/merici-informatik/server
 COPY apps/merici-informatik/src /repo/apps/merici-informatik/src
-COPY apps/merici-alle/verteiler.mjs ./
+COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs ./
 COPY apps/merici-alle/start ./start
 RUN mkdir -p /data && chown node:node /data
 USER node

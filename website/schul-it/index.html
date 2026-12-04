@@ -180,7 +180,9 @@ docker compose -p merici \
         <p>Solange es keinen Admin gibt, schreibt jedes Fach einen Einrichtungslink ins Protokoll:</p>
 <div class="it-code"><pre><code>docker logs merici 2&gt;&amp;1 | grep einrichtung</code></pre></div>
         <p>Die Links <code>…/mathe/einrichtung#token=…</code> usw. im Browser öffnen. Der Assistent legt ein lokales Admin-Konto und den Schulnamen an. Später meldet ihr euch damit unter <code>/mathe/verwaltung/anmelden</code> an, entsprechend für Physik und Informatik.</p>
-        <p class="it-klein">Nach einem Neustart gilt nur der Link aus dem aktuellen Protokoll. Nach der Einrichtung ist der Assistent dauerhaft aus. Passwort vergessen: <code>npm run admin:reset-password -- &lt;anmeldename&gt;</code>.</p>
+        <p class="it-klein">Nach einem Neustart gilt nur der Link aus dem aktuellen Protokoll. Nach der Einrichtung ist der Assistent dauerhaft aus. Nehmt für jedes Fach einen eigenen Anmeldenamen (z. B. <code>mathe-admin</code>, <code>physik-admin</code>): Alle Fächer liegen unter einer Adresse, für den Passwortmanager ist das eine Website. Passwort vergessen:</p>
+<div class="it-code"><pre><code>docker exec -it merici node fach.mjs mathe admin-reset-password &lt;anmeldename&gt;</code></pre></div>
+        <p class="it-klein">Das Skript setzt ein neues Passwort und zeigt es einmal an. Statt <code>mathe</code> geht auch <code>physik</code> oder <code>informatik</code>.</p>
       </li>
 
       <li class="it-schritt">

@@ -46,6 +46,19 @@ merici.meine-schule.de {
 Beim ersten Start schreibt jedes Fach einen Einrichtungslink ins Protokoll (`docker logs merici`), z. B.
 `[mathe] [einrichtung] … https://merici.meine-schule.de/mathe/einrichtung#token=…`.
 
+Für jedes Fach einen eigenen Anmeldenamen wählen (z. B. `mathe-admin`, `physik-admin`). Alle Fächer liegen unter einer
+Adresse, für den Passwortmanager ist das eine Website.
+
+### Skripte für ein Fach
+
+`fach.mjs` startet ein Skript aus `packages/kern/scripts` mit der Umgebung eines Fachs (seine Datenbank, seine Adresse,
+die `FACH__`-Variablen), genau wie der Verteiler den Fach-Server startet:
+
+```bash
+docker exec -it merici node fach.mjs mathe admin-reset-password <anmeldename>   # Passwort vergessen
+docker exec merici node fach.mjs informatik vapid-keys                          # feste Schlüssel für Mitteilungen
+```
+
 ### Anmeldung mit dem Schulkonto
 
 Ein OpenID-Connect-Client reicht. Im IServ (oder beim anderen Anbieter) alle drei Redirect-URIs eintragen:

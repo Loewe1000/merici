@@ -8,6 +8,8 @@
 //   npm run admin:reset-password -- <anmeldename> [--name "Vor Nachname"] [--stdin]
 // auf dem Schulserver im Container (Werte aus der .env des Containers):
 //   docker exec -it mericimathe ../../node_modules/.bin/tsx ../../packages/kern/scripts/admin-reset-password.ts <anmeldename>
+// im gemeinsamen Container (apps/merici-alle) mit Fach, damit Datenbank und Adresse stimmen:
+//   docker exec -it merici node fach.mjs mathe admin-reset-password <anmeldename>
 // Ohne --stdin erzeugt das Skript ein zufälliges Passwort und zeigt es einmal an; mit --stdin liest es die erste Zeile
 // der Standardeingabe (z. B. aus einem Passwortmanager).
 import crypto from "node:crypto";

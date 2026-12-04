@@ -16,17 +16,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { ALLE, fachUmgebung } from "./faecher.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HIER, "../..");
 const START = path.join(HIER, "start");
-
-/** Fach → Ordner, Datenbankdatei (alte Namen aus Kompatibilität, wie in den einzelnen Containern) und interner Port */
-const ALLE = {
-  mathe: { app: "merici-mathe", db: "mericimathe.sqlite", port: 8801 },
-  physik: { app: "merici-physik", db: "angelektron.sqlite", port: 8802 },
-  informatik: { app: "merici-informatik", db: "nutrotto.sqlite", port: 8803 },
-};
 
 const env = process.env;
 const faecher = (env.FAECHER ?? "mathe,physik,informatik").split(",").map((f) => f.trim().toLowerCase()).filter(Boolean);
@@ -45,24 +39,7 @@ if (!env.PUBLIC_URL) console.warn(`[verteiler] PUBLIC_URL ist nicht gesetzt, neh
 const kinder = new Map();
 let endet = false;
 
-function umgebungFuer(fach) {
-  const { db, port: innen } = ALLE[fach];
-  const eigene = {};
-  const praefix = fach.toUpperCase() + "__";
-  for (const [k, v] of Object.entries(env)) if (k.startsWith(praefix)) eigene[k.slice(praefix.length)] = v;
-  const fremd = Object.keys(ALLE).map((f) => f.toUpperCase() + "__");
-  const geteilt = Object.fromEntries(Object.entries(env).filter(([k]) => !fremd.some((p) => k.startsWith(p))));
-  return {
-    ...geteilt,
-    NODE_ENV: env.NODE_ENV ?? "production",
-    DATABASE_PATH: path.join(datenOrdner, db),
-    ...eigene,
-    // fest: der Verteiler spricht die Fach-Server intern an
-    PORT: String(innen),
-    PUBLIC_URL: `${publicUrl}/${fach}`,
-    TRUST_PROXY_HOPS: String(hops + 1),
-  };
-}
+const umgebungFuer = (fach) => fachUmgebung(fach, env, { publicUrl, hops, datenOrdner });
 
 function starte(fach) {
   const ordner = path.join(REPO, "apps", ALLE[fach].app);
