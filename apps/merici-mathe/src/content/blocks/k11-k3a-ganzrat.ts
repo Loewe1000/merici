@@ -1304,12 +1304,12 @@ function symTable(level: Level, items: SymTerm[]): Draft {
 
 // symm-nachweis-rechnerisch ------------------------------------------------------
 
-interface NachTask { fTex: string; fText: string; fmx: string; truth: Sym; fmxTex: string; simplify?: string; fmxText?: string }
+interface NachTask { fTex: string; fText: string; fmx: string; truth: Sym; fmxTex: string; simplify?: string; fmxText?: string; fExp?: string }
 
 function nachweisTask(level: Level, rng: Rng): NachTask {
   const asTask = (p: Poly, shown?: string): NachTask => {
     const truth = symOf(p);
-    return { fTex: shown ?? pT(p), fText: polyText(p), fmx: pI(negX(p)), truth, fmxTex: pT(negX(p)), fmxText: polyText(negX(p)) };
+    return { fTex: shown ?? pT(p), fText: polyText(p), fExp: polyText(p), fmx: pI(negX(p)), truth, fmxTex: pT(negX(p)), fmxText: polyText(negX(p)) };
   };
   if (level === 1) {
     const kind = pick(rng, ["achse", "achse", "ursprung"]);
@@ -1323,16 +1323,20 @@ function nachweisTask(level: Level, rng: Rng): NachTask {
     if (kind === "achse") return asTask(randPoly(rng, 4, -4, 4, 0.2).map((c, i) => (i % 2 === 0 ? c : 0)));
     return asTask(retry(() => { const p = randPoly(rng, pick(rng, [3, 3, 4]), -4, 4, 0.1); return symOf(p) === "keine" && p.filter((v) => v).length >= 2 ? p : null; }));
   }
-  const k = pick(rng, [1, 2, 3, 4, 5]);
-  const r = randInt(rng, 0, 7);
-  if (r === 0) { const p = mul([0, 1], [-1, 0, 1]); return { ...asTask(p), fTex: "(x^{2}-1)\\cdot x", fText: "(x² − 1) · x" }; }
-  if (r === 1) { const p: Poly = [0, 1, 0, -3, 0, 1]; return asTask(pick(rng, [p, [0, 2, 0, -1, 0, 1], [0, -1, 0, 4, 0, 1]] as Poly[])); }
-  if (r === 2) return { fTex: `\\frac{x}{x^{2}+${k}}`, fText: `x/(x² + ${k})`, fmx: `−x/(x²+${k})`, fmxTex: `\\frac{-x}{x^{2}+${k}}`, truth: "ursprung", simplify: `(−x)² = x²: Das Quadrat im Nenner wird positiv, das Minus bleibt im Zähler.` };
-  if (r === 3) return { fTex: `\\frac{x^{4}+${k}}{x^{2}}`, fText: `(x⁴ + ${k})/x²`, fmx: `(x⁴+${k})/x²`, fmxTex: `\\frac{x^{4}+${k}}{x^{2}}`, truth: "achse", simplify: `(−x)⁴ = x⁴ und (−x)² = x²: Zähler und Nenner bleiben unverändert.` };
-  if (r === 4) return { fTex: `\\frac{1}{x+${k}}`, fText: `1/(x + ${k})`, fmx: `1/(${k}−x)`, fmxTex: `\\frac{1}{${k}-x}`, truth: "keine", simplify: `Im Nenner wird aus (−x) + ${k} die Summe ${k} − x.` };
-  if (r === 5) return { fTex: `\\frac{x^{2}}{x^{2}+${k}}`, fText: `x²/(x² + ${k})`, fmx: `x²/(x²+${k})`, fmxTex: `\\frac{x^{2}}{x^{2}+${k}}`, truth: "achse", simplify: `(−x)² = x²: Zähler und Nenner bleiben unverändert.` };
-  if (r === 6) return { fTex: `\\frac{x^{3}}{x^{2}+${k}}`, fText: `x³/(x² + ${k})`, fmx: `−x³/(x²+${k})`, fmxTex: `\\frac{-x^{3}}{x^{2}+${k}}`, truth: "ursprung", simplify: `(−x)³ = −x³ und (−x)² = x²: Nur der Zähler wechselt das Vorzeichen.` };
-  return { fTex: `\\frac{x+${k}}{x}`, fText: `(x + ${k})/x`, fmx: `(−x+${k})/(−x)`, fmxTex: `\\frac{-x+${k}}{-x}`, truth: "keine", simplify: `Aus (−x + ${k})/(−x) wird (${k} − x)/(−x) = (x − ${k})/x.` };
+  // Stufe 3 nur ganzrational (Rückmeldung 04.12.2026: Brüche gehören nicht ins Kapitel „Ganzrationale Funktionen“):
+  // Produktform, hohe Hochzahlen und Fallen (ungerade Hochzahlen mit Absolutglied)
+  const a = randInt(rng, 1, 5);
+  const r = randInt(rng, 0, 6);
+  const sg = (v: number) => (v < 0 ? `+ ${-v}` : `− ${v}`);
+  const sgT = (v: number) => (v < 0 ? `+${-v}` : `-${v}`);
+  if (r === 0) { const p = mul([0, 1], [-a, 0, 1]); return { ...asTask(p), fTex: `x\\cdot (x^{2}${sgT(a)})`, fText: `x · (x² ${sg(a)})`, simplify: `(−x)² = x², der Faktor (−x) behält sein Minus: ${"−"}x · (x² ${sg(a)}). Ausmultipliziert: ${polyText(negX(p))}.` }; }
+  if (r === 1) { const p = mul([0, 0, 1], [-a, 0, 1]); return { ...asTask(p), fTex: `x^{2}\\cdot (x^{2}${sgT(a)})`, fText: `x² · (x² ${sg(a)})`, simplify: `(−x)² = x² in beiden Faktoren: Der Term bleibt x² · (x² ${sg(a)}). Ausmultipliziert: ${polyText(p)}.` }; }
+  if (r === 2) { const p = mul([0, 1], [-a, 1]); return { ...asTask(p), fTex: `x\\cdot (x${sgT(a)})`, fText: `x · (x ${sg(a)})`, simplify: `(−x) · ((−x) ${sg(a)}) = −x · (−x ${sg(a)}). Ausmultipliziert: ${polyText(negX(p))}.` }; }
+  if (r === 3) { const p = mul([0, 0, 1], [a, 1]); return { ...asTask(p), fTex: `x^{2}\\cdot (x+${a})`, fText: `x² · (x + ${a})`, simplify: `(−x)² = x², aus (−x) + ${a} wird ${a} − x: x² · (${a} − x). Ausmultipliziert: ${polyText(negX(p))}.` }; }
+  if (r === 4) return asTask(pick(rng, [[0, 1, 0, -3, 0, 1], [0, 2, 0, -1, 0, 1], [0, -1, 0, 4, 0, 1], [1, 0, -2, 0, 0, 0, 1]] as Poly[]));
+  if (r === 5) { const p: Poly = [pick(rng, [-3, -2, -1, 1, 2, 3]), pick(rng, [-3, -2, 1, 2, 4]), 0, pick(rng, [1, 1, -1, 2])]; return { ...asTask(p), simplify: `Nur ungerade Hochzahlen wechseln das Vorzeichen, die Zahl ohne x bleibt: ${polyText(negX(p))}.` }; }
+  const p = mul([-a, 0, 1], [-a, 0, 1]);
+  return { ...asTask(p), fTex: `(x^{2}${sgT(a)})^{2}`, fText: `(x² ${sg(a)})²`, simplify: `(−x)² = x²: Die Klammer bleibt gleich, also auch ihr Quadrat. Ausmultipliziert: ${polyText(p)}.` };
 }
 
 function symmNachweis(level: Level, rng: Rng): Draft {
@@ -1353,7 +1357,7 @@ function symmNachweis(level: Level, rng: Rng): Draft {
       ...(polyOnly && topExp > 0 ? { hintRetry: `Die Hochzahl ${topExp} ist ${topExp % 2 === 0 ? "gerade" : "ungerade"}: Aus (−x)${topSup} wird ${topExp % 2 === 0 ? "x" : "−x"}${topSup}. Ersetze die übrigen x genauso in Klammern.` } : {}),
     },
     step(`Vergleiche ${name}(−x) mit ${name}(x).`, [text(`Es gilt `, sel(cmpOpts, cmpIdx, cmpMs), ".")], `Vergleiche dein Ergebnis aus Schritt 1 mit ${name}(x) = ${t.fText}. Sind die Terme gleich oder ist jeder Summand umgekehrt?`, `${cmpOpts[cmpIdx]}.`, [
-      wl("Beide Terme nebeneinander", `Schreibe ${name}(−x) aus dem ersten Schritt und ${name}(x) untereinander und vergleiche Summand für Summand.`, undefined, [`${name}(−x) = ${t.fmxText ?? t.fmx.replace(/-/g, "−")}`, `${name}(x) = ${t.fText}`]),
+      wl("Beide Terme nebeneinander", `Schreibe ${name}(−x) aus dem ersten Schritt und ${name}(x) untereinander und vergleiche Summand für Summand.`, undefined, [`${name}(−x) = ${t.fmxText ?? t.fmx.replace(/-/g, "−")}`, `${name}(x) = ${t.fText}${t.fExp && t.fExp !== t.fText ? ` = ${t.fExp}` : ""}`]),
       wl("Prüfen", t.truth === "achse"
         ? `Die beiden Terme sind gleich: Jedes Vorzeichen stimmt überein. Also gilt ${name}(−x) = ${name}(x).`
         : t.truth === "ursprung"

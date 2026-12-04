@@ -28,6 +28,7 @@ import type { SessionOptions } from "./sessions.ts";
 import type { BlockCatalog, TaskFactory } from "./blocks.ts";
 import type { PracticeSheet } from "../src/shared/api-types.ts";
 import { mcpHandler } from "@schule/kern/server/mcp/http.ts";
+import { pwaRoutes } from "@schule/kern/server/pwa.ts";
 import { loadFerien } from "@schule/kern/server/ferien.ts";
 import { activityRoutes } from "@schule/kern/server/activities.ts";
 import { createFingerprinter, type Fingerprinter } from "@schule/luecken/server/reviews.ts";
@@ -136,6 +137,9 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   // --- Abmelden aus E-Mails (signierter Link, ohne Anmeldung; kern/server/mail/routes.ts) ---
   app.route("/mail", mailPublicRoutes({ db, secret, appName: profil.name, publicUrl: config.publicUrl }));
   app.all("/auth/*", (c) => c.json({ error: "Unbekannte Adresse." }, 404));
+
+  // Web-App: Hintergrunddienst für Mitteilungen (gemeinsam im Kern)
+  app.route("/", pwaRoutes());
 
   // --- Oberfläche (nur Produktion; in der Entwicklung liefert Vite aus) ---
   if (config.isProduction) {

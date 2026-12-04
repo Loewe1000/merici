@@ -1,5 +1,5 @@
 // Auswertung der Probearbeit (Bildschirm 6): x von y richtig mit Positivem, ein klarer nächster Schritt, Themen, alle Aufgaben
-// zum Aufklappen (deine Antwort und Lösungsweg), „Noch eine Runde“.
+// zum Aufklappen (deine Antwort, darunter bei falschen Schritten der Lösungsweg), „Noch eine Runde“.
 import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
@@ -135,7 +135,7 @@ function Result({ test, run, before }: { test: ProbeTest; run: ProbeRunData; bef
                         : untouched[index] ? <span className="muted">nicht bearbeitet</span> : <span className="probe-grow">noch nicht richtig</span>}
                       <span className="muted probe-task-more">{flags[index] ? "Ansehen" : "So geht's"} {open ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}</span>
                     </button>
-                    {open && <ExamResultTask task={item.task} answer={answer} initialView={flags[index] ? "own" : "solution"} solutionLabel="So geht's" />}
+                    {open && <ExamResultTask task={item.task} answer={answer} withWay />}
                   </div>
                 );
               })}

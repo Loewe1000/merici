@@ -13,6 +13,7 @@ import "@schule/kern/src/ui/wide.css";
 import "@schule/kern/src/ui/reports.css";
 import { profil } from "@schule/kern/src/shared/profil";
 import { localAdminPage } from "@schule/kern/src/ui/localAdminPages";
+import { registerServiceWorker } from "@schule/kern/src/pwa";
 
 installGlobalErrorReporting();
 const removeScrollFocus = installScrollFocus();
@@ -81,4 +82,6 @@ void loadPublishedContent();
 watchPublishedContent();
 // Schulferien aus der Datenbank (Admins pflegen sie): kurz abwarten, damit die erste Anzeige schon stimmt; sonst gelten die eingebauten
 const ferienLoaded = api.ferienCalendar().then((list) => { if (Array.isArray(list) && list.length) setFerien(list); }).catch(() => undefined);
+// Web-App: Hintergrunddienst aus dem Kern (Mitteilungen)
+registerServiceWorker();
 void Promise.race([ferienLoaded, new Promise((resolve) => window.setTimeout(resolve, 1200))]).then(render);

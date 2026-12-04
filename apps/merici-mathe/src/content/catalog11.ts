@@ -1250,12 +1250,12 @@ export const klasse11: Book = {
             {
               "id": "symm-nachweis-rechnerisch",
               "title": "Symmetrie rechnerisch durch f(−x) nachweisen",
-              "description": "f(−x) bilden, vereinfachen und mit f(x) bzw. −f(x) vergleichen; auch bei Brüchen.",
+              "description": "f(−x) bilden, vereinfachen und mit f(x) bzw. −f(x) vergleichen; auch in Produktform.",
               "coverage": "new",
               "levels": {
                 "1": "x⁴ − 3x² + 1",
                 "2": "x³ − 2x, x³ + x² (keine Symmetrie)",
-                "3": "(x² − 1)·x, x⁵ − 3x³ + x, x/(x² + 1), (x⁴ + 1)/x²"
+                "3": "x · (x² − 4), (x² − 3)², x² · (x + 2), x⁵ − 3x³ + x, x³ + 2x − 1 (Absolutglied)"
               },
               "typeHint": "mehrschrittig: Term-Feld für f(−x), Auswahl des Vergleichs, Auswahl der Symmetrie",
               "digital": "gut"

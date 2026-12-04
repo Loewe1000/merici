@@ -14,6 +14,7 @@ import "@schule/kern/src/ui/reports.css";
 import { profil } from "@schule/kern/src/shared/profil";
 import { localAdminPage } from "@schule/kern/src/ui/localAdminPages";
 import { setEinheitenAlsBruch } from "@schule/luecken/src/content/math";
+import { registerServiceWorker } from "@schule/kern/src/pwa";
 // Physik: Einheiten mit Schrägstrich (m/s, km/h) immer als Bruch setzen
 setEinheitenAlsBruch(true);
 
@@ -84,4 +85,6 @@ void loadPublishedContent();
 watchPublishedContent();
 // Schulferien aus der Datenbank (Admins pflegen sie): kurz abwarten, damit die erste Anzeige schon stimmt; sonst gelten die eingebauten
 const ferienLoaded = api.ferienCalendar().then((list) => { if (Array.isArray(list) && list.length) setFerien(list); }).catch(() => undefined);
+// Web-App: Hintergrunddienst aus dem Kern (Mitteilungen)
+registerServiceWorker();
 void Promise.race([ferienLoaded, new Promise((resolve) => window.setTimeout(resolve, 1200))]).then(render);

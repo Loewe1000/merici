@@ -88,6 +88,8 @@
 .exam-result-head .exam-result-more { margin-left: auto; color: var(--accent-strong); font-weight: 600; }
 .exam-result-task { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 .exam-result-step { gap: 8px; }
+.exam-result-way { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+.exam-result-way-head { margin: 0 0 4px; font-weight: 600; color: var(--muted); font-size: .9rem; }
 .exam-result-step .step-instruction { flex: none; font-size: 1.05rem; margin: 0; }
 .exam-seg { display: inline-flex; align-self: flex-start; border: 2px solid var(--line-strong); border-radius: 14px; overflow: hidden; }
 .exam-seg button { min-height: 44px; padding: 0 16px; border: 0; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
