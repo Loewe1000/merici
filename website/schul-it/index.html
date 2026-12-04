@@ -69,12 +69,12 @@
     <li class="it-karte it-karte--orange">
       <span class="it-karte__nr" aria-hidden="true">2</span>
       <h3>Docker</h3>
-      <p>Jedes Fach läuft in einem eigenen Docker-Container. Alle Daten eines Fachs liegen in einer einzigen Datei.</p>
+      <p>Ein Docker-Container für Mathe, Physik und Informatik. Die Daten jedes Fachs liegen in einer einzigen Datei.</p>
     </li>
     <li class="it-karte it-karte--blau">
       <span class="it-karte__nr" aria-hidden="true">3</span>
       <h3>Eine eigene Adresse</h3>
-      <p>Zum Beispiel <b>mathe.eure-schule.de</b>, verschlüsselt mit HTTPS. Die Kinder öffnen sie im Browser oder auf dem iPad.</p>
+      <p>Zum Beispiel <b>merici.eure-schule.de</b>, verschlüsselt mit HTTPS. Dort wählen die Kinder ihr Fach, im Browser oder auf dem iPad.</p>
     </li>
     <li class="it-karte it-karte--gelb">
       <span class="it-karte__nr" aria-hidden="true">4</span>
@@ -105,7 +105,7 @@
   <div class="abschnitt__kopf">
     <p class="dachzeile">Für Admins</p>
     <h2 id="admin-titel">Merici in Betrieb nehmen</h2>
-    <p class="abschnitt__lead">Jede App ist ein Docker-Container. Ein Node-Server liefert API und Oberfläche aus, die Datenbank ist eine SQLite-Datei im Volume <code>/data</code>. Die Beispiele zeigen Mathe.</p>
+    <p class="abschnitt__lead">Ein Container für alle Fächer, unter einer Adresse: <code>/mathe/</code>, <code>/physik/</code>, <code>/informatik/</code>, auf <code>/</code> die Fachauswahl. Jedes Fach hat einen eigenen Node-Server und eine eigene SQLite-Datei im Volume <code>/data</code>.</p>
   </div>
 
   <div class="it-text">
@@ -114,7 +114,7 @@
       <li>Ein Linux-Server oder NAS mit Docker und Docker Compose, dazu <code>git</code>. Auf der Synology: DSM 7.2 mit dem Paket Container Manager.</li>
       <li>Prozessor mit amd64 oder arm64. Gebaut wird auf dem Server selbst, so passt das Image zur Architektur.</li>
       <li>Beim Bauen braucht der Server Internet: Docker lädt die npm-Pakete und Typst (für PDF-Export) von GitHub.</li>
-      <li>Je Fach eine Adresse mit DNS-Eintrag und ein Reverse-Proxy mit HTTPS (nginx, Caddy, Traefik oder der Reverse-Proxy von DSM).</li>
+      <li>Eine Adresse mit DNS-Eintrag und ein Reverse-Proxy mit HTTPS (nginx, Caddy, Traefik oder der Reverse-Proxy von DSM).</li>
       <li>Für die Anmeldung: ein OpenID-Connect-Client bei eurem Anbieter (IServ, Microsoft Entra ID, Google Workspace, Keycloak, Moodle mit Plugin oder ein anderer OIDC-Anbieter).</li>
     </ul>
 
@@ -123,44 +123,46 @@
       <li class="it-schritt">
         <h4>Ordner anlegen und Repository holen</h4>
         <p>Die Compose-Datei erwartet <code>.env</code> und den Ordner <code>data/</code> eine Ebene über dem Checkout. Den Pfad wählt ihr frei.</p>
-<div class="it-code"><pre><code>mkdir -p /srv/docker/mathe/data
-cd /srv/docker/mathe
+<div class="it-code"><pre><code>mkdir -p /srv/docker/merici/data
+cd /srv/docker/merici
 git clone https://github.com/Loewe1000/merici.git app</code></pre></div>
-        <p class="it-klein">Danach liegen in <code>/srv/docker/mathe/</code> die Einstellungen <code>.env</code>, die Datenbank in <code>data/</code> und der Quellcode in <code>app/</code>.</p>
+        <p class="it-klein">Danach liegen in <code>/srv/docker/merici/</code> die Einstellungen <code>.env</code>, die Datenbank in <code>data/</code> und der Quellcode in <code>app/</code>.</p>
       </li>
 
       <li class="it-schritt">
         <h4><code>.env</code> anlegen</h4>
         <p>Die Vorlage kopieren und anpassen. Die <code>.env</code> gehört nicht ins Repository.</p>
-<div class="it-code"><pre><code>cp app/apps/merici-mathe/.env.example .env
+<div class="it-code"><pre><code>cp app/apps/merici-alle/.env.example .env
 nano .env</code></pre></div>
         <p>Mindestens diese Werte setzen:</p>
-<div class="it-code"><pre><code>PUBLIC_URL=https://mathe.eure-schule.de
+<div class="it-code"><pre><code>PUBLIC_URL=https://merici.eure-schule.de
 SCHOOL_NAME=Eure Schule
 DEMO_MODE=false
 # langer Zufallswert, z. B. mit: openssl rand -hex 32
 SESSION_SECRET=
 # Besitzer von data/ (mit id nachsehen)
-MERICIMATHE_UID=1000
-MERICIMATHE_GID=1000</code></pre></div>
-        <p class="it-klein"><code>PUBLIC_URL</code> ohne Schrägstrich am Ende und mit <code>https://</code>. Der Container läuft als Besitzer von <code>data/</code>, sonst darf er die Datenbank nicht anlegen (Synology: meist <code>1024</code> und <code>100</code>). <code>SESSION_SECRET</code> nach dem Einrichten nicht mehr ändern. Alle weiteren Werte erklärt die Vorlage selbst.</p>
+MERICI_UID=1000
+MERICI_GID=1000
+# optional: nur einige Fächer
+# FAECHER=mathe,physik</code></pre></div>
+        <p class="it-klein"><code>PUBLIC_URL</code> ohne Fach, ohne Schrägstrich am Ende und mit <code>https://</code>. Jede Einstellung gilt für alle Fächer. Für nur ein Fach das Fach mit zwei Unterstrichen davorsetzen, zum Beispiel <code>MATHE__ADMIN_ACCOUNTS=…</code>. Der Container läuft als Besitzer von <code>data/</code>, sonst darf er die Datenbank nicht anlegen (Synology: meist <code>1024</code> und <code>100</code>). <code>SESSION_SECRET</code> nach dem Einrichten nicht mehr ändern. Alle weiteren Werte erklärt die Vorlage selbst.</p>
       </li>
 
       <li class="it-schritt">
         <h4>Bauen und starten</h4>
         <p>Aus dem Wurzelordner des Repositorys, immer mit festem Projektnamen <code>-p</code> und <code class="it-nw">--env-file</code>:</p>
-<div class="it-code"><pre><code>cd /srv/docker/mathe/app
-docker compose -p mericimathe \
-  -f apps/merici-mathe/docker-compose.yml \
+<div class="it-code"><pre><code>cd /srv/docker/merici/app
+docker compose -p merici \
+  -f apps/merici-alle/docker-compose.yml \
   --env-file ../.env up -d --build</code></pre></div>
-        <p class="it-klein">Der erste Bau dauert einige Minuten. Der Container ist danach nur lokal erreichbar, unter <code>127.0.0.1:8787</code>. Ein Healthcheck fragt <code>/api/config</code> ab.</p>
+        <p class="it-klein">Der erste Bau dauert einige Minuten. Der Container ist danach nur lokal erreichbar, unter <code>127.0.0.1:8787</code> (anderer Port mit <code>MERICI_PORT</code>). Ein Healthcheck fragt <code>/healthz</code> ab, dort steht auch, ob jedes Fach antwortet.</p>
       </li>
 
       <li class="it-schritt">
         <h4>Reverse-Proxy mit HTTPS</h4>
         <p>Der Proxy leitet die Adresse auf <code>127.0.0.1:8787</code> weiter. Wichtig: Der <code>Host</code>-Header muss durchgereicht werden, und <code>PUBLIC_URL</code> muss die https-Adresse sein.</p>
         <p class="it-code-titel">Caddy</p>
-<div class="it-code"><pre><code>mathe.eure-schule.de {
+<div class="it-code"><pre><code>merici.eure-schule.de {
     reverse_proxy 127.0.0.1:8787
 }</code></pre></div>
         <p class="it-code-titel">nginx (Ausschnitt)</p>
@@ -175,22 +177,26 @@ docker compose -p mericimathe \
 
       <li class="it-schritt">
         <h4>Erster Start: Einrichtungslink aus dem Protokoll</h4>
-        <p>Solange es keinen Admin gibt, schreibt der Server einen Einrichtungslink ins Protokoll:</p>
-<div class="it-code"><pre><code>docker logs mericimathe 2&gt;&amp;1 | grep einrichtung</code></pre></div>
-        <p>Den Link <code>…/einrichtung#token=…</code> im Browser öffnen. Der Assistent legt ein lokales Admin-Konto und den Schulnamen an. Später meldet ihr euch damit unter <code>/verwaltung/anmelden</code> an.</p>
+        <p>Solange es keinen Admin gibt, schreibt jedes Fach einen Einrichtungslink ins Protokoll:</p>
+<div class="it-code"><pre><code>docker logs merici 2&gt;&amp;1 | grep einrichtung</code></pre></div>
+        <p>Die Links <code>…/mathe/einrichtung#token=…</code> usw. im Browser öffnen. Der Assistent legt ein lokales Admin-Konto und den Schulnamen an. Später meldet ihr euch damit unter <code>/mathe/verwaltung/anmelden</code> an, entsprechend für Physik und Informatik.</p>
         <p class="it-klein">Nach einem Neustart gilt nur der Link aus dem aktuellen Protokoll. Nach der Einrichtung ist der Assistent dauerhaft aus. Passwort vergessen: <code>npm run admin:reset-password -- &lt;anmeldename&gt;</code>.</p>
       </li>
 
       <li class="it-schritt">
         <h4>Anmeldung per OpenID Connect einrichten</h4>
-        <p>In der App: Kontomenü, Verwaltung, Zugänge, „Anmeldung“. Dort eine Vorlage wählen: IServ, Moodle, Microsoft Entra ID, Google Workspace, Keycloak oder allgemein.</p>
+        <p>Am einfachsten einmal für alle Fächer über die <code>.env</code>: <code>ISERV_URL</code> (bzw. Issuer), <code>OIDC_CLIENT_ID</code> und <code>OIDC_CLIENT_SECRET</code>. Ein Client beim Anbieter reicht, dort alle drei Redirect-URIs eintragen:</p>
+<div class="it-code"><pre><code>https://merici.eure-schule.de/mathe/auth/iserv/callback
+https://merici.eure-schule.de/physik/auth/iserv/callback
+https://merici.eure-schule.de/informatik/auth/iserv/callback</code></pre></div>
+        <p>Oder je Fach in der App: Kontomenü, Verwaltung, Zugänge, „Anmeldung“. Dort eine Vorlage wählen: IServ, Moodle, Microsoft Entra ID, Google Workspace, Keycloak oder allgemein.</p>
         <ul class="it-liste">
           <li>Issuer, Client-ID und Client-Geheimnis vom Anbieter eintragen. Das Geheimnis wird verschlüsselt gespeichert.</li>
-          <li>Die Redirect-URI zeigt die Verwaltung nach dem Speichern an, mit Knopf zum Kopieren. Sie hat die Form <code>PUBLIC_URL/auth/sso/&lt;ID&gt;/callback</code>.</li>
+          <li>Die Redirect-URI zeigt die Verwaltung nach dem Speichern an, mit Knopf zum Kopieren. Sie hat die Form <code>…/mathe/auth/sso/&lt;ID&gt;/callback</code>.</li>
           <li><b>Verbindung prüfen</b> lädt das Discovery-Dokument. <b>Testanmeldung</b> zeigt Claims, Gruppen und Rollen, ohne jemanden anzulegen.</li>
           <li>Gruppen per Klick als Lehrkraft-, Klassen- oder Admin-Gruppe markieren, dann den Anbieter einschalten. Erst dann erscheint der Knopf auf der Anmeldeseite.</li>
         </ul>
-        <p class="it-klein">Google liefert keine Gruppen, Moodle meist auch nicht: Lehrkräfte dann über E-Mail-Domain oder Liste erkennen, Klassen legen die Lehrkräfte in der App an. Für IServ geht weiterhin auch der Weg über die <code>.env</code> (<code>ISERV_URL</code>, <code>OIDC_CLIENT_ID</code>, <code>OIDC_CLIENT_SECRET</code>). Die Demo-Anmeldung (<code>DEMO_MODE=true</code>) ist nur zum Testen im eigenen Netz gedacht: Alle teilen sich dann ein Lehrkraft-Konto mit Admin-Rechten. Auf einem Server im Internet bleibt sie aus.</p>
+        <p class="it-klein">Google liefert keine Gruppen, Moodle meist auch nicht: Lehrkräfte dann über E-Mail-Domain oder Liste erkennen, Klassen legen die Lehrkräfte in der App an. Die Demo-Anmeldung (<code>DEMO_MODE=true</code>) ist nur zum Testen im eigenen Netz gedacht: Alle teilen sich dann ein Lehrkraft-Konto mit Admin-Rechten. Auf einem Server im Internet bleibt sie aus.</p>
       </li>
     </ol>
   </div>
@@ -201,21 +207,26 @@ docker compose -p mericimathe \
   <div class="abschnitt__kopf">
     <p class="dachzeile">Daten und Sicherung</p>
     <h2 id="daten-titel">Eine Datei. Sicherung im laufenden Betrieb.</h2>
-    <p class="abschnitt__lead">Die ganze Datenbank eines Fachs ist eine SQLite-Datei: im Container <code>/data/mericimathe.sqlite</code>, auf dem Server also <code>data/mericimathe.sqlite</code>.</p>
+    <p class="abschnitt__lead">Die ganze Datenbank eines Fachs ist eine SQLite-Datei in <code>data/</code>: <code>mericimathe.sqlite</code>, <code>angelektron.sqlite</code> (Physik) und <code>nutrotto.sqlite</code> (Informatik).</p>
   </div>
 
   <div class="it-text">
     <p>Eine konsistente Kopie entsteht im laufenden Betrieb, ohne den Container anzuhalten:</p>
-<div class="it-code"><pre><code>cd /srv/docker/mathe
-docker exec mericimathe node -e "new (require('node:sqlite').DatabaseSync)('/data/mericimathe.sqlite').exec(\"VACUUM INTO '/data/sicherung.sqlite'\")"
+<div class="it-code"><pre><code>cd /srv/docker/merici
 mkdir -p backup
-mv data/sicherung.sqlite backup/mathe-$(date +%Y%m%d-%H%M).sqlite</code></pre></div>
+for db in mericimathe angelektron nutrotto; do
+  docker exec merici node -e "new (require('node:sqlite').DatabaseSync)('/data/$db.sqlite').exec(\"VACUUM INTO '/data/sicherung.sqlite'\")"
+  mv data/sicherung.sqlite backup/$db-$(date +%Y%m%d-%H%M).sqlite
+done</code></pre></div>
     <ul class="it-liste">
       <li>Am besten nächtlich per cron, und die Sicherungen verschlüsselt außerhalb des Servers aufbewahren. Auf der Synology den Ordner <code>data/</code> in Hyper Backup aufnehmen.</li>
       <li>Auch die <code>.env</code> sichern. Ändert sich <code>SESSION_SECRET</code>, müssen die Client-Geheimnisse der Anmeldung neu eingetragen werden.</li>
-      <li>Wiederherstellen: Container stoppen, die Sicherung als <code>data/mericimathe.sqlite</code> ablegen, Container starten.</li>
+      <li>Wiederherstellen: Container stoppen, die Sicherung unter ihrem Namen (z. B. <code>data/mericimathe.sqlite</code>) ablegen, Container starten.</li>
       <li>Ohne Docker sichert <code>server/backup.ts</code> die Datenbank genauso im laufenden Betrieb.</li>
     </ul>
+
+    <h3 class="it-zwischen" id="mitteilungen">Mitteilungen auf Geräten</h3>
+    <p>Merici schickt Mitteilungen aufs Gerät, zum Beispiel eine Erinnerung zum Üben für Kinder oder neue Rückmeldungen für Admins. Jede Person wählt selbst, was sie bekommt. Dafür braucht es nur HTTPS: Die Schlüssel erzeugt der Server selbst und speichert sie verschlüsselt in der Datenbank. Ein- und ausschalten lässt sich das für die ganze Schule in der Verwaltung unter „Benachrichtigungen“.</p>
 
     <h3 class="it-zwischen" id="mail">E-Mail (optional)</h3>
     <p>Merici kann Benachrichtigungen schicken, zum Beispiel zu „Klasse gegen Klasse“. Dafür in der <code>.env</code> <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code> und <code>MAIL_FROM</code> setzen. Ohne <code>SMTP_HOST</code> geht nichts raus, die Mails werden nur protokolliert.</p>
@@ -231,16 +242,16 @@ mv data/sicherung.sqlite backup/mathe-$(date +%Y%m%d-%H%M).sqlite</code></pre></
   </div>
 
   <div class="it-text">
-<div class="it-code"><pre><code>cd /srv/docker/mathe/app
+<div class="it-code"><pre><code>cd /srv/docker/merici/app
 git pull
-docker compose -p mericimathe \
-  -f apps/merici-mathe/docker-compose.yml \
+docker compose -p merici \
+  -f apps/merici-alle/docker-compose.yml \
   --env-file ../.env up -d --build</code></pre></div>
     <p><code>.env</code> und <code>data/</code> bleiben dabei erhalten. Das Datenbankschema wird beim Start automatisch angelegt oder aktualisiert, die Daten bleiben erhalten.</p>
     <p class="it-klein">Ein einfacherer Update-Weg für alle Schulen, bis hin zu automatischen Updates, ist das Ziel. Daran arbeiten wir noch.</p>
 
-    <h3 class="it-zwischen" id="faecher">Mehrere Fächer</h3>
-    <p>Jedes Fach ist ein eigener Container mit eigenem Ordner (<code>.env</code>, <code>data/</code>, <code>app/</code>), eigener Adresse und eigenem Port. Alle Compose-Dateien nutzen standardmäßig Port 8787. Gebt deshalb in der <code>.env</code> jedes Fachs einen eigenen Port an und richtet den Proxy darauf aus.</p>
+    <h3 class="it-zwischen" id="faecher">Jedes Fach einzeln</h3>
+    <p>Wer lieber je Fach eine eigene Adresse hat (z. B. <b>mathe.eure-schule.de</b>), betreibt jedes Fach als eigenen Container mit eigenem Ordner (<code>.env</code>, <code>data/</code>, <code>app/</code>). Die Schritte sind dieselben, nur mit der Compose-Datei des Fachs. Alle Compose-Dateien nutzen standardmäßig Port 8787. Gebt deshalb in der <code>.env</code> jedes Fachs einen eigenen Port an und richtet den Proxy darauf aus.</p>
 
     <div class="it-tabelle" role="table" aria-label="Fächer und ihre Namen">
       <div class="it-tabelle__zeile it-tabelle__kopf" role="row">
@@ -272,7 +283,7 @@ docker compose -p mericimathe \
         <span role="cell" data-titel="Datenbank"><code>nutrotto.sqlite</code></span>
       </div>
     </div>
-    <p class="it-klein">Die Namen Angelektron und Nutrotto sind ältere Namen von Physik und Informatik und bleiben aus Kompatibilität. Auch UID und GID heißen je Fach anders (<code>ANGELEKTRON_UID</code>, <code>NUTROTTO_UID</code> usw.).</p>
+    <p class="it-klein">Die Datenbanknamen sind in beiden Wegen gleich, ein Umzug in den gemeinsamen Container ist also ein Kopieren der Dateien. Die Namen Angelektron und Nutrotto sind ältere Namen von Physik und Informatik und bleiben aus Kompatibilität. Auch UID und GID heißen je Fach anders (<code>ANGELEKTRON_UID</code>, <code>NUTROTTO_UID</code> usw.).</p>
     <p>Beispiel Physik, in <code>/srv/docker/physik/.env</code> mit <code>ANGELEKTRON_PORT=8788</code>:</p>
 <div class="it-code"><pre><code>cd /srv/docker/physik/app
 docker compose -p angelektron \
@@ -301,9 +312,10 @@ docker compose -p angelektron \
     <div class="ds__spalte">
       <h3>Dateien zum Nachlesen</h3>
       <ul class="haken">
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-alle/README.md">Alle Fächer in einem Container</a> (README)</li>
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-alle/.env.example">.env.example</a> des gemeinsamen Containers</li>
         <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-mathe/.env.example">.env.example</a> mit allen Einstellungen</li>
-        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-mathe/docker-compose.yml">docker-compose.yml</a></li>
-        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-mathe/Dockerfile">Dockerfile</a></li>
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-alle/docker-compose.yml">docker-compose.yml</a></li>
       </ul>
     </div>
     <div class="ds__spalte">
