@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Startseite des gemeinsamen Containers (apps/merici-alle): Fach wählen. Der Verteiler (verteiler.mjs) setzt beim Ausliefern
+     das Standardfach ein ({{STANDARD}}) und lässt Kacheln nicht laufender Fächer weg. Ziel von „Fach wechseln“ in den Apps. -->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Merici. Mathe, Physik und Informatik üben, mit Rückmeldung genau zum gemachten Fehler." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-title" content="Merici" />
+    <meta name="merici-standard" content="{{STANDARD}}" />
+    <link rel="icon" href="merici-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <title>Merici</title>
+    <script src="weiter.js"></script>
+    <style>
+      :root {
+        --bg: #f6f5f2; --card: #fff; --fg: #1f2421; --muted: #5d625f; --line: #e3e1dc; --focus: #27509b;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #171917; --card: #222523; --fg: #eceeeb; --muted: #a4aaa6; --line: #343835; --focus: #8fb0ee; color-scheme: dark; }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg);
+        font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        display: flex; flex-direction: column; align-items: center;
+        padding: max(40px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      }
+      main { width: 100%; max-width: 880px; display: flex; flex-direction: column; gap: 28px; margin-block: auto; }
+      header { text-align: center; display: flex; flex-direction: column; gap: 6px; }
+      h1 { margin: 0; font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 750; }
+      h1 .marke { display: block; height: clamp(56px, 12vw, 84px); width: auto; margin: 0 auto 6px; }
+      header p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+      ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+      a.fach {
+        display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 16px 24px;
+        background: var(--card); border: 1px solid var(--line); border-radius: 20px; color: inherit; text-decoration: none;
+        transition: transform .12s ease, box-shadow .12s ease;
+      }
+      a.fach:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgb(0 0 0 / .08); }
+      a.fach:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+      a.fach img { width: 96px; height: 96px; border-radius: 22px; }
+      a.fach strong { font-size: 1.35rem; font-weight: 700; }
+      @media (max-width: 600px) {
+        ul { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+        a.fach { flex-direction: row; justify-content: flex-start; padding: 16px; gap: 16px; text-align: left; }
+        a.fach img { width: 60px; height: 60px; border-radius: 15px; flex: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { a.fach { transition: none; } a.fach:hover { transform: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="merici-logo-hell.svg" />
+            <img class="marke" src="merici-logo.svg" alt="Merici" />
+          </picture>
+        </h1>
+        <p>Üben in deinem Tempo. Wähle dein Fach.</p>
+      </header>
+      <ul>
+        <li data-fach="mathe"><a class="fach" href="mathe/"><img src="mathe/icon.svg" alt="" /><strong>Mathe</strong></a></li>
+        <li data-fach="physik"><a class="fach" href="physik/"><img src="physik/icon.svg" alt="" /><strong>Physik</strong></a></li>
+        <li data-fach="informatik"><a class="fach" href="informatik/"><img src="informatik/icon.svg" alt="" /><strong>Informatik</strong></a></li>
+      </ul>
+    </main>
+  </body>
+</html>

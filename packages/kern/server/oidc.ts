@@ -26,6 +26,7 @@ import { ensureSsoSchema } from "./sso-schema.ts";
 import { audit, authState, iservRouteProvider, ssoRouteProvider, type RuntimeProvider } from "./sso-providers.ts";
 import { prepareClaims, provisioningFor, rememberIdentity, testResultFor } from "./sso-provision.ts";
 import type { SsoTestResult } from "../src/shared/sso-types.ts";
+import { basisPfad, mitBasis } from "./basis.ts";
 
 const FLOW_COOKIE = serverProfil.cookies.oidc;
 const FLOW_MAX_AGE_S = 10 * 60;
@@ -150,8 +151,11 @@ function adminOf(c: Context, deps: OidcDeps): UserRow | null {
   return user && user.role === "teacher" && isAdmin(user, deps.config) ? user : null;
 }
 
-function fail(c: Context, reason: string) {
-  return c.redirect(`/?anmeldung=${encodeURIComponent(reason)}`, 302);
+/** Weiterleitungsziel im Browser: unter einem Basispfad (PUBLIC_URL …/mathe) davor gesetzt, kern/server/basis.ts */
+const ziel = (deps: Pick<OidcDeps, "config">, pfad: string) => mitBasis(basisPfad(deps.config.publicUrl), pfad);
+
+function fail(c: Context, deps: Pick<OidcDeps, "config">, reason: string) {
+  return c.redirect(ziel(deps, `/?anmeldung=${encodeURIComponent(reason)}`), 302);
 }
 
 const canLogin = (provider: RuntimeProvider) => provider.enabled && !!provider.clientSecret;
@@ -163,7 +167,7 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
   } catch (error) {
     console.error(`[sso] Anbieter ${provider.id} nicht erreichbar: ${(error as Error).message}`);
     if (purpose === "test" && actorId) return testFailed(c, deps, provider, actorId, `Anbieter nicht erreichbar: ${(error as Error).message}`);
-    return fail(c, "iserv-nicht-erreichbar");
+    return fail(c, deps, "iserv-nicht-erreichbar");
   }
 
   const state = client.randomState();
@@ -192,7 +196,7 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
     httpOnly: true,
     sameSite: "Lax",
     secure: deps.session.secure,
-    path: provider.basePath,
+    path: ziel(deps, provider.basePath),
     maxAge: FLOW_MAX_AGE_S,
   });
   return c.redirect(client.buildAuthorizationUrl(configuration, params).href, 302);
@@ -204,33 +208,33 @@ function testFailed(c: Context, deps: OidcDeps, provider: RuntimeProvider, actor
     claims: {}, groups: null, roles: null, preview: { role: "student", classes: [], admin: false, name: "", warnings: [] },
   });
   audit(deps.db, actorId, "provider.test-failed", provider.id);
-  return c.redirect(TEST_RETURN, 302);
+  return c.redirect(ziel(deps, TEST_RETURN), 302);
 }
 
 async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider) {
   const { db, config, session } = deps;
   const flowId = getCookie(c, FLOW_COOKIE);
-  deleteCookie(c, FLOW_COOKIE, { path: provider.basePath, secure: session.secure });
+  deleteCookie(c, FLOW_COOKIE, { path: ziel(deps, provider.basePath), secure: session.secure });
   const flow = flowId ? get<FlowRow>(db, "SELECT * FROM oidc_flows WHERE id = ?", flowId) : undefined;
   if (flow) run(db, "DELETE FROM oidc_flows WHERE id = ?", flow.id);
   const isTest = flow?.purpose === "test";
   // Testanmeldung: nur die Admin-Person, die sie gestartet hat
   const admin = isTest ? adminOf(c, deps) : null;
-  if (isTest && (!admin || admin.id !== flow!.actor_id)) return fail(c, "abgelaufen");
+  if (isTest && (!admin || admin.id !== flow!.actor_id)) return fail(c, deps, "abgelaufen");
 
   const query = new URL(c.req.url).search;
   const errorParam = c.req.query("error");
   if (errorParam) {
     console.warn(`[sso] Anbieter ${provider.id} meldet: ${errorParam}`);
     if (isTest) return testFailed(c, deps, provider, admin!.id, `Der Anbieter meldet „${errorParam}“.`);
-    return fail(c, errorParam === "access_denied" ? "abgebrochen" : "fehler");
+    return fail(c, deps, errorParam === "access_denied" ? "abgebrochen" : "fehler");
   }
   // Flows von vor dem Umbau (ohne provider_id) gehören zum .env-Anbieter
   const flowProvider = flow?.provider_id ?? (provider.source === "env" ? provider.id : null);
   if (!flow || flowProvider !== provider.id || Date.parse(flow.created_at) < Date.now() - FLOW_MAX_AGE_S * 1000) {
-    return fail(c, "abgelaufen");
+    return fail(c, deps, "abgelaufen");
   }
-  if (!isTest && !canLogin(provider)) return fail(c, "sso-aus");
+  if (!isTest && !canLogin(provider)) return fail(c, deps, "sso-aus");
 
   try {
     const configuration = await getConfiguration(provider, config.isProduction);
@@ -259,7 +263,7 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
       storeTestResult(admin!.id, { providerId: provider.id, providerLabel: provider.label, at: nowIso(), ...testResultFor(provider, shown, deps.provisioning, config.adminAccounts) });
       audit(db, admin!.id, "provider.test", provider.id);
       console.log(`[sso] Testanmeldung über ${provider.id} (nichts angelegt)`);
-      return c.redirect(TEST_RETURN, 302);
+      return c.redirect(ziel(deps, TEST_RETURN), 302);
     }
 
     const prepared = prepareClaims(provider, claims);
@@ -274,12 +278,12 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
         `${result.classIds.length} Klasse(n)${result.linkedImport ? ", mit CSV-Import verknüpft" : ""}`,
     );
     createSession(db, c, result.user.id, session);
-    return c.redirect("/", 302);
+    return c.redirect(ziel(deps, "/"), 302);
   } catch (error) {
     const e = error as Error & { code?: string; error?: string; error_description?: string };
     console.error(`[sso] Anmeldung fehlgeschlagen: ${e.code ?? ""} ${e.error ?? ""} ${e.error_description ?? ""} ${e.message}`.replace(/\s+/g, " ").trim());
     if (isTest) return testFailed(c, deps, provider, admin!.id, `Anmeldung fehlgeschlagen: ${e.error_description ?? e.error ?? e.message}`);
-    return fail(c, "fehler");
+    return fail(c, deps, "fehler");
   }
 }
 
@@ -302,7 +306,7 @@ export function oidcRoutes(deps: OidcDeps) {
     const p = provider();
     if (p && canLogin(p)) return startFlow(c, deps, p, "login", null);
     const first = authState(db, config).buttons[0];
-    if (first && first.href !== "/auth/iserv/login") return c.redirect(first.href, 302);
+    if (first && first.href !== "/auth/iserv/login") return c.redirect(ziel(deps, first.href), 302);
     return c.json({ error: "Die Anmeldung über IServ ist auf diesem Server nicht eingerichtet." }, 404);
   });
 
@@ -310,7 +314,7 @@ export function oidcRoutes(deps: OidcDeps) {
 
   app.get("/callback", async (c) => {
     const p = provider();
-    if (!p) return fail(c, "sso-aus");
+    if (!p) return fail(c, deps, "sso-aus");
     return finishFlow(c, deps, p);
   });
 
@@ -334,7 +338,7 @@ export function ssoRoutes(deps: OidcDeps) {
 
   app.get("/:id/callback", async (c) => {
     const p = provider(c.req.param("id"));
-    if (!p) return fail(c, "sso-aus");
+    if (!p) return fail(c, deps, "sso-aus");
     return finishFlow(c, deps, p);
   });
 

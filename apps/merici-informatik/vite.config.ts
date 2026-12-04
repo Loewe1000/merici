@@ -18,6 +18,8 @@ const proxy: ProxyOptions = {
 };
 
 export default defineConfig({
+  // relative Pfade: dieselbe gebaute Oberfläche läuft oben auf der Adresse und unter einem Pfad (/mathe/, apps/merici-alle; kern/src/basis.ts)
+  base: "./",
   plugins: [react()],
   // Versionsvermerk im Kontomenü (Commit, Deploy-Zeit): packages/kern/build-info.ts, src/ui/BuildStamp.tsx
   define: { __BUILD_INFO__: JSON.stringify(readBuildInfo(fileURLToPath(new URL(".", import.meta.url)))) },

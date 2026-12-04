@@ -5,6 +5,7 @@ import { apiRequest, errorMessage } from "@app/src/api";
 import { ErrorBox, Loading, Logo } from "./common";
 import { LOCAL_ADMIN_MIN_PASSWORD, type SetupStatus } from "../shared/local-admin-types";
 import "./local-admin.css";
+import { mitBasis } from "../basis";
 
 /** Token aus „#token=…“ lesen und sofort aus der Adresse nehmen (landet so nicht im Verlauf) */
 function takeToken(): string | null {
@@ -49,7 +50,7 @@ export function SetupPage() {
     setError(null);
     try {
       await apiRequest<{ ok: true }>("POST", "/api/setup", { token, schoolName: school, name, login, password });
-      location.replace("/#/lehrkraft/verwaltung");
+      location.replace(mitBasis("/#/lehrkraft/verwaltung"));
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -66,8 +67,8 @@ export function SetupPage() {
         {status && !status.needed && (
           <>
             <p>Dieser Server ist schon eingerichtet. Admins melden sich über den Admin-Zugang an.</p>
-            <a className="button primary" href="/verwaltung/anmelden">Zum Admin-Zugang</a>
-            <a className="button ghost" href="/">Zur Anmeldung</a>
+            <a className="button primary" href={mitBasis("/verwaltung/anmelden")}>Zum Admin-Zugang</a>
+            <a className="button ghost" href={mitBasis("/")}>Zur Anmeldung</a>
           </>
         )}
         {status?.needed && !token && (

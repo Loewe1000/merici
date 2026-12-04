@@ -19,8 +19,8 @@ self.addEventListener("push", (event) => {
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : "" }; }
   event.waitUntil(self.registration.showNotification(data.title || ${JSON.stringify(appName)}, {
     body: data.body || "",
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    icon: new URL("icon-192.png", self.registration.scope).href,
+    badge: new URL("icon-192.png", self.registration.scope).href,
     tag: data.tag || undefined,
     data: { url: data.url || "/" },
   }));
@@ -28,11 +28,13 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
+  // Pfade der Nachricht ("/#/…") gelten relativ zum Bereich des Dienstes, damit sie auch unter einem Basispfad (/mathe/) stimmen
+  const ziel = String((event.notification.data && event.notification.data.url) || "/");
+  const url = new URL(ziel.startsWith("/") && !ziel.startsWith("//") ? "." + ziel : ziel, self.registration.scope).href;
   event.waitUntil((async () => {
     const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of open) {
-      if (new URL(client.url).origin !== self.location.origin) continue;
+      if (!client.url.startsWith(self.registration.scope)) continue;
       await client.focus();
       if ("navigate" in client) await client.navigate(url).catch(() => undefined);
       return;

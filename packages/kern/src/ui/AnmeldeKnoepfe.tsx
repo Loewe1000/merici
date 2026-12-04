@@ -4,6 +4,7 @@
 //   <AnmeldeKnoepfe sso={config.sso} setupUrl={config.setupUrl} demo={config.demo} fallbackHref={ISERV_LOGIN_URL} />
 import type { SsoLoginButton } from "../shared/sso-types";
 import "./anmeldung.css";
+import { mitBasis } from "../basis";
 
 export function AnmeldeKnoepfe({ sso, setupUrl, demo, fallbackHref }: {
   sso: { enabled: boolean; label: string; providers?: SsoLoginButton[] };
@@ -17,7 +18,7 @@ export function AnmeldeKnoepfe({ sso, setupUrl, demo, fallbackHref }: {
     return (
       <div className="sso-buttons">
         {buttons.map((button, index) => (
-          <a key={button.id} className={"button big login-button " + (index === 0 ? "primary" : "secondary")} href={button.href}>{button.label}</a>
+          <a key={button.id} className={"button big login-button " + (index === 0 ? "primary" : "secondary")} href={mitBasis(button.href)}>{button.label}</a>
         ))}
       </div>
     );

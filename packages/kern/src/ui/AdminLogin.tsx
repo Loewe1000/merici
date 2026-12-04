@@ -5,6 +5,7 @@ import { apiRequest, errorMessage } from "@app/src/api";
 import { ErrorBox, Loading, Logo } from "./common";
 import type { AdminLoginStatus } from "../shared/local-admin-types";
 import "./local-admin.css";
+import { mitBasis } from "../basis";
 
 export function AdminLoginPage() {
   const [status, setStatus] = useState<AdminLoginStatus | null>(null);
@@ -27,7 +28,7 @@ export function AdminLoginPage() {
     try {
       // Passwort nur im Körper der Anfrage, nie in der Adresse
       await apiRequest<{ ok: true }>("POST", "/api/admin-login", { login, password });
-      location.replace("/#/lehrkraft/verwaltung");
+      location.replace(mitBasis("/#/lehrkraft/verwaltung"));
     } catch (err) {
       setError(errorMessage(err));
       setPassword("");
@@ -63,7 +64,7 @@ export function AdminLoginPage() {
             <button type="submit" className="button primary big" disabled={busy || !login.trim() || !password}>{busy ? "Einen Moment …" : "Anmelden"}</button>
           </form>
         )}
-        <a className="einr-back" href="/">Zur normalen Anmeldung</a>
+        <a className="einr-back" href={mitBasis("/")}>Zur normalen Anmeldung</a>
       </div>
     </main>
   );

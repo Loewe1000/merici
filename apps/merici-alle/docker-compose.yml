@@ -1,0 +1,24 @@
+# Merici mit allen Fächern in einem Container. Auf dem Server liegt diese Datei unter REMOTE_DIR/app/apps/merici-alle/;
+# REMOTE_DIR/.env und REMOTE_DIR/data/ (neben app/) bleiben bei jedem Update erhalten. Aufruf aus REMOTE_DIR/app:
+#   docker compose -p merici -f apps/merici-alle/docker-compose.yml --env-file ../.env up -d --build
+# Anleitung: apps/merici-alle/README.md
+services:
+  merici:
+    build:
+      context: ../..
+      dockerfile: apps/merici-alle/Dockerfile
+    # Name änderbar, falls mehrere Instanzen auf einem Host laufen (z. B. MERICI_NAME=merici-demo)
+    image: ${MERICI_NAME:-merici}:latest
+    container_name: ${MERICI_NAME:-merici}
+    restart: unless-stopped
+    # Als Besitzer des data/-Ordners laufen (Synology: admin = 1024, users = 100; in ../.env setzen)
+    user: "${MERICI_UID:-1000}:${MERICI_GID:-1000}"
+    env_file: ../../../.env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+    volumes:
+      - ../../../data:/data
+    ports:
+      # nur lokal erreichbar, nach außen über den Reverse-Proxy mit HTTPS
+      - "127.0.0.1:${MERICI_PORT:-8787}:8787"

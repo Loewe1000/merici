@@ -1,0 +1,90 @@
+# Merici in einem Container: Mathe, Physik und Informatik hinter einem Verteiler (verteiler.mjs), eine Adresse für alle Fächer
+# (https://merici.schule.example/mathe/, /physik/, /informatik/, auf / die Fach-Auswahl). Anleitung: apps/merici-alle/README.md
+# Build-Kontext ist das Monorepo-Wurzelverzeichnis: docker build -f apps/merici-alle/Dockerfile .
+
+# Typst (Gesprächsbogen als PDF, server/export.ts): offizielles Release mit fester Version und geprüfter Prüfsumme.
+# Statisch gelinkt (musl) – läuft ohne weitere Pakete im schlanken Laufzeit-Image. Schriften bringt server/typst/fonts mit.
+FROM debian:bookworm-slim AS typst
+# bleibt beim Aufräumen nach dem Deploy erhalten (scripts/deploy-app.sh), damit apt und der Download nicht jedes Mal laufen
+LABEL schulplattform.keep=typst
+ARG TYPST_VERSION=0.15.1
+ARG TARGETARCH
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl xz-utils \
+ && rm -rf /var/lib/apt/lists/*
+RUN set -eu; \
+    arch="${TARGETARCH:-$(dpkg --print-architecture)}"; \
+    case "$arch" in \
+      amd64) triple=x86_64-unknown-linux-musl; sum=a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c ;; \
+      arm64) triple=aarch64-unknown-linux-musl; sum=5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee ;; \
+      *) echo "Typst: Architektur $arch nicht vorgesehen" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL -o /tmp/typst.tar.xz "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${triple}.tar.xz"; \
+    echo "${sum}  /tmp/typst.tar.xz" | sha256sum -c -; \
+    tar -xJf /tmp/typst.tar.xz -C /tmp; \
+    install -m 0755 "/tmp/typst-${triple}/typst" /usr/local/bin/typst; \
+    /usr/local/bin/typst --version
+
+
+FROM node:22-bookworm-slim AS build
+WORKDIR /repo
+# Manifeste zuerst: npm ci läuft so nur neu, wenn sich Abhängigkeiten ändern
+COPY package.json package-lock.json ./
+COPY packages/kern/package.json ./packages/kern/
+COPY packages/kurse/package.json ./packages/kurse/
+COPY packages/luecken/package.json ./packages/luecken/
+COPY apps/merici-mathe/package.json ./apps/merici-mathe/
+COPY apps/merici-physik/package.json ./apps/merici-physik/
+COPY apps/merici-informatik/package.json ./apps/merici-informatik/
+RUN npm ci --workspace apps/merici-mathe --workspace apps/merici-physik --workspace apps/merici-informatik --include-workspace-root
+COPY packages ./packages
+# Platzhalter, falls keine abweichenden App-eigenen Versionen installiert wurden (werden ins Laufzeit-Image kopiert)
+RUN mkdir -p apps/merici-mathe/node_modules apps/merici-physik/node_modules apps/merici-informatik/node_modules
+COPY apps/merici-mathe ./apps/merici-mathe
+COPY apps/merici-physik ./apps/merici-physik
+COPY apps/merici-informatik ./apps/merici-informatik
+# „Fach wechseln“ führt zur Startseite des Verteilers (eine Ebene über dem Fach)
+ENV VITE_START_URL=../
+RUN npm run build:docker --workspace apps/merici-mathe \
+ && npm run build:docker --workspace apps/merici-physik \
+ && npm run build:docker --workspace apps/merici-informatik
+
+FROM node:22-bookworm-slim
+WORKDIR /repo/apps/merici-alle
+# NODE_OPTIONS: Heap je Fach-Server höchstens 1 GB (wie in den einzelnen Containern). TZ: Tagesgrenzen nach deutscher Zeit.
+ENV NODE_ENV=production \
+    PORT=8787 \
+    DATA_DIR=/data \
+    NODE_NO_WARNINGS=1 \
+    NODE_OPTIONS=--max-old-space-size=1024 \
+    HOME=/tmp \
+    TZ=Europe/Berlin
+COPY --from=typst /usr/local/bin/typst /usr/local/bin/typst
+COPY --from=build /repo/node_modules /repo/node_modules
+COPY --from=build /repo/packages /repo/packages
+COPY --from=build /repo/package.json /repo/package.json
+COPY --from=build /repo/apps/merici-mathe/node_modules /repo/apps/merici-mathe/node_modules
+COPY --from=build /repo/apps/merici-mathe/dist /repo/apps/merici-mathe/dist
+COPY apps/merici-mathe/package.json apps/merici-mathe/tsconfig.json /repo/apps/merici-mathe/
+COPY apps/merici-mathe/server /repo/apps/merici-mathe/server
+COPY apps/merici-mathe/src /repo/apps/merici-mathe/src
+COPY --from=build /repo/apps/merici-physik/node_modules /repo/apps/merici-physik/node_modules
+COPY --from=build /repo/apps/merici-physik/dist /repo/apps/merici-physik/dist
+COPY apps/merici-physik/package.json apps/merici-physik/tsconfig.json /repo/apps/merici-physik/
+COPY apps/merici-physik/server /repo/apps/merici-physik/server
+COPY apps/merici-physik/src /repo/apps/merici-physik/src
+COPY --from=build /repo/apps/merici-informatik/node_modules /repo/apps/merici-informatik/node_modules
+COPY --from=build /repo/apps/merici-informatik/dist /repo/apps/merici-informatik/dist
+COPY apps/merici-informatik/package.json apps/merici-informatik/tsconfig.json /repo/apps/merici-informatik/
+COPY apps/merici-informatik/server /repo/apps/merici-informatik/server
+COPY apps/merici-informatik/src /repo/apps/merici-informatik/src
+COPY apps/merici-alle/verteiler.mjs ./
+COPY apps/merici-alle/start ./start
+RUN mkdir -p /data && chown node:node /data
+USER node
+EXPOSE 8787
+VOLUME ["/data"]
+# /healthz fragt alle laufenden Fächer ab
+HEALTHCHECK --interval=30s --timeout=8s --start-period=60s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "verteiler.mjs"]

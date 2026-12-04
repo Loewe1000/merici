@@ -13,6 +13,7 @@ import {
   type SsoProviderInput, type SsoProviderView, type SsoTemplate, type SsoTestResult,
 } from "../shared/sso-types";
 import "./anmeldung.css";
+import { mitBasis } from "../basis";
 
 const BASE = "/api/admin/sso";
 const templateName = (id: SsoTemplate) => SSO_TEMPLATES.find((t) => t.id === id)?.name ?? "OpenID Connect";
@@ -269,7 +270,7 @@ export function AdminAnmeldung() {
       setChecks((old) => ({ ...old, [key]: result }));
     } catch (err) { setChecks((old) => { const { [key]: _gone, ...rest } = old; return rest; }); setError(errorMessage(err)); }
   }
-  const startTest = (href: string) => { window.location.href = href; };
+  const startTest = (href: string) => { window.location.href = mitBasis(href); };
 
   if (!state) return error ? <ErrorBox message={error} onRetry={() => void load()} /> : <Loading />;
   const testProvider = test ? state.providers.find((p) => p.id === test.providerId) ?? null : null;
