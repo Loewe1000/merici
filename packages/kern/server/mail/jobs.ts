@@ -12,13 +12,14 @@
 
 import { all, get, run, type Db } from "@app/server/db.ts";
 import type { BlockCatalog } from "@app/server/blocks.ts";
-import { berlinDay } from "../weekgoal.ts";
+import { berlinDay, practiceDays, weekGoal } from "../weekgoal.ts";
 import { isSchoolDay } from "../../src/shared/schoolcalendar.ts";
 import { visibleSql } from "../audience.ts";
 import { assignmentTitle, partDone, partWithdrawn, parseOptions } from "../domain.ts";
 import { duelStanding, settleDuels } from "../challenge/duels.ts";
 import { enqueueMail, keyTaken, type EnqueueResult } from "./queue.ts";
-import { recipientsWith, type MailKind, type MailRhythm } from "./prefs.ts";
+import { mailClock, mailHour, mailRhythm, recipientsWith, type MailKind, type MailRhythm } from "./prefs.ts";
+import { enqueuePush, pushRecipients, quietHour } from "../push/store.ts";
 import { greetingFor, longDate, plural, render, type Block, type Layout } from "./templates.ts";
 import { unsubscribeUrl } from "./token.ts";
 
@@ -69,14 +70,29 @@ const span = (from: string, to: string) => (from === to ? longDate(from) : `${lo
 interface Person { id: string; name: string; role: "teacher" | "student" }
 const person = (db: Db, id: string) => get<Person>(db, "SELECT id, name, role FROM users WHERE id = ?", id);
 
-/** Mail an eine Person zusammenbauen und einreihen (Abmelde-Link und List-Unsubscribe je Art) */
-function send(ctx: MailContext, to: Person, kind: MailKind, subject: string, body: Omit<Layout, "appName" | "greeting" | "kind" | "unsubscribeUrl">, keys: string[], now: Date): EnqueueResult {
+/** Text einer Mitteilung aus dem ersten Absatz der Mail (groß anfangen); endet er mit Doppelpunkt, folgt die Liste der Mail */
+const pushBody = (body: Pick<Layout, "paragraphs" | "blocks">) => {
+  let text = (body.paragraphs[0] ?? "").trim();
+  const list = body.blocks?.find((b): b is Extract<Block, { type: "liste" }> => b.type === "liste");
+  if (text.endsWith(":")) text = list ? `${text} ${list.rows.join(", ")}` : text.replace(/:$/, ".");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+/**
+ * Benachrichtigung an eine Person: als Mail (Abmelde-Link und List-Unsubscribe je Art) und als Mitteilung auf ihren Geräten,
+ * je nachdem, was sie für die Art eingeschaltet hat. `push: false` = nur Mail (z. B. die Übersicht, deren Mitteilungen sofort kommen).
+ */
+function send(ctx: MailContext, to: Person, kind: MailKind, subject: string, body: Omit<Layout, "appName" | "greeting" | "kind" | "unsubscribeUrl">, keys: string[], now: Date, push = true): EnqueueResult {
   const unsub = unsubscribeUrl(ctx.publicUrl, ctx.secret, to.id, kind);
   const mail = render(subject, { ...body, appName: ctx.appName, greeting: greetingFor(to.name), kind, unsubscribeUrl: unsub });
-  return enqueueMail(ctx.db, {
+  const mailed = enqueueMail(ctx.db, {
     userId: to.id, kind, ...mail, keys,
     headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   }, now);
+  const pushed = push
+    ? enqueuePush(ctx.db, { userId: to.id, kind, keys, message: { title: subject, body: pushBody(body), url: body.action?.url, tag: kind } }, now)
+    : "aus";
+  return pushed === "eingereiht" ? "eingereiht" : mailed;
 }
 
 const link = (ctx: MailContext, hash: string) => `${ctx.publicUrl}/${hash}`;
@@ -142,7 +158,7 @@ export function reportsDigest(ctx: MailContext, now = new Date()): number {
       paragraphs: ["seit der letzten Übersicht ist Neues eingegangen:"],
       blocks: [{ type: "zahlen", rows }],
       action: { label: "Rückmeldungen ansehen", url: link(ctx, "#/lehrkraft/verwaltung/meldungen") },
-    }, key, now) === "eingereiht") queued += 1;
+    }, key, now, false) === "eingereiht") queued += 1;
   }
   return queued;
 }
@@ -165,7 +181,13 @@ export function homeworkReminders(ctx: MailContext, now = new Date()): number {
   const withdrawn = (id: string) => ctx.catalog?.get(id)?.withdrawn === true;
   let queued = 0;
   const hour = berlinHour(now);
-  for (const kid of recipientsWith(db, "student", "hausaufgaben")) {
+  // Kinder mit Mail (Adresse) oder Mitteilung (Gerät); send() entscheidet je Weg
+  const kids = new Map(recipientsWith(db, "student", "hausaufgaben").map((k) => [k.id, { id: k.id, name: k.name, hour: k.hour }]));
+  for (const u of pushRecipients(db, "hausaufgaben", "student")) {
+    const p = kids.has(u.id) ? null : person(db, u.id);
+    if (p) kids.set(u.id, { id: p.id, name: p.name, hour: mailHour(db, u.id, "hausaufgaben") ?? 15 });
+  }
+  for (const kid of kids.values()) {
     if (hour < kid.hour || hour > LATEST_HOUR || keyTaken(db, `hausaufgaben:${kid.id}:${tomorrow}`)) continue;
     const rows = all<HomeworkRow>(
       db,
@@ -401,7 +423,89 @@ function replyMails(ctx: MailContext, now: Date, from: string): number {
   return queued;
 }
 
-/** Laufende Ereignisse (alle paar Minuten): Duelle und Antworten */
+// ---------------------------------------------------------------------------
+// 5. Neue Rückmeldungen als Mitteilung: sofort statt als Übersicht (nur Admins mit eingeschalteter Mitteilung)
+
+/** Merker je Admin in mail_digest unter einer eigenen Art (nicht MailKind), damit die Mail-Übersicht unabhängig bleibt */
+const LIVE_REPORTS = "meldungen-sofort" as MailKind;
+
+/**
+ * Alle paar Minuten: Was seit der letzten Mitteilung neu eingegangen ist, kommt als eine Mitteilung („2 neue Rückmeldungen“).
+ * In der Ruhezeit (21 bis 7 Uhr) wird gesammelt; um 7 Uhr kommt eine Mitteilung für alles. Eigene Meldungen zählen nicht.
+ */
+export function liveReportPushes(ctx: MailContext, now = new Date()): number {
+  const { db } = ctx;
+  if (quietHour(now)) return 0;
+  const until = now.toISOString();
+  let queued = 0;
+  for (const admin of pushRecipients(db, "meldungen", "teacher")) {
+    const last = lastDigest(db, admin.id, LIVE_REPORTS);
+    setLastDigest(db, admin.id, LIVE_REPORTS, until);
+    if (!last) continue;   // gerade eingeschaltet: ab jetzt
+    const reports = all<{ kind: string }>(
+      db, "SELECT kind FROM reports WHERE created_at > ? AND created_at <= ? AND (user_id IS NULL OR user_id <> ?) AND status = 'neu'", last, until, admin.id,
+    );
+    if (!reports.length) continue;
+    const count = (kind: string) => reports.filter((r) => r.kind === kind).length;
+    const parts = [
+      count("report") ? plural(count("report"), "zu einer Aufgabe", "zu Aufgaben") : "",
+      count("feedback") ? plural(count("feedback"), "zur App", "zur App") : "",
+      count("suggestion") ? plural(count("suggestion"), "Vorschlag", "Vorschläge") : "",
+    ].filter(Boolean);
+    if (enqueuePush(db, {
+      userId: admin.id, kind: "meldungen",
+      message: { title: plural(reports.length, "neue Rückmeldung", "neue Rückmeldungen"), body: parts.join(", "), url: link(ctx, "#/lehrkraft/verwaltung/meldungen"), tag: "meldungen" },
+    }, now) === "eingereiht") queued += 1;
+  }
+  return queued;
+}
+
+// ---------------------------------------------------------------------------
+// 6. Erinnerung zum Üben (nur Kinder, selbst eingeschaltet; Rückmeldung eines Kindes vom 04.12.2026)
+
+const minuteFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Berlin" });
+/** Minuten nach Mitternacht in Berlin */
+const berlinMinutes = (d: Date) => { const parts = minuteFormat.formatToParts(d); const v = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0); return v("hour") * 60 + v("minute"); };
+
+/**
+ * Jede Minute: Kinder, deren Uhrzeit erreicht ist und die an dem Tag noch nicht geübt haben; höchstens eine je Tag, nicht nach 21 Uhr.
+ * Rhythmus „Bis zum Wochenziel“ (Vorgabe): nur solange das Ziel der Woche offen ist, dann auch am Wochenende; in Ferienwochen
+ * (Ziel 0) nicht; ohne gewähltes Ziel wie „Schultage“. Der Text nennt den Stand beim Wochenziel.
+ */
+export function practiceReminders(ctx: MailContext, now = new Date()): number {
+  const { db } = ctx;
+  const day = berlinDay(now);
+  const minutes = berlinMinutes(now);
+  if (minutes >= LATEST_HOUR * 60) return 0;
+  const ids = new Set([...recipientsWith(db, "student", "uebung").map((r) => r.id), ...pushRecipients(db, "uebung", "student").map((u) => u.id)]);
+  let queued = 0;
+  for (const id of ids) {
+    if (minutes < (mailClock(db, id, "uebung") ?? 17 * 60)) continue;
+    const key = `uebung:${id}:${day}`;
+    if (keyTaken(db, key) || keyTaken(db, `push:${key}`)) continue;
+    const rhythm = mailRhythm(db, id, "uebung") ?? "wochenziel";
+    const goal = safe(() => weekGoal(db, id, now));
+    const open = goal && goal.goal > 0 && goal.target > 0 && !goal.reached;
+    if (rhythm === "wochenziel" ? (goal && goal.goal > 0 ? !open : !isSchoolDay(day)) : !rhythmDay(rhythm, day)) continue;
+    if (practiceDays(db, id, day).has(day)) continue;
+    const to = person(db, id);
+    if (!to) continue;
+    const left = open ? goal.target - goal.done : 0;
+    const text = open
+      ? `Noch ${plural(left, "Tag", "Tage")} bis zu deinem Wochenziel (${goal.done} von ${goal.target} geschafft). Ein paar Aufgaben reichen schon.`
+      : goal?.reached
+        ? "Dein Wochenziel hast du schon geschafft. Lust auf eine Extrarunde?"
+        : "Hast du heute schon geübt? Ein paar Aufgaben reichen schon.";
+    if (send(ctx, to, "uebung", "Zeit zum Üben", {
+      icon: "alarm-clock", headline: "Zeit zum Üben",
+      paragraphs: [text],
+      action: { label: "Jetzt üben", url: link(ctx, "#/") },
+    }, [key], now) === "eingereiht") queued += 1;
+  }
+  return queued;
+}
+
+/** Laufende Ereignisse (alle paar Minuten): Duelle, Antworten, Rückmeldungen als Mitteilung */
 export function scanEvents(ctx: MailContext, now = new Date()): number {
   const from = later(mailWatermark(ctx.db, now), new Date(now.getTime() - RECENT_DAYS * DAY).toISOString());
   let queued = 0;
@@ -409,6 +513,7 @@ export function scanEvents(ctx: MailContext, now = new Date()): number {
   if (ctx.catalog) { try { settleDuels(ctx.db, ctx.catalog, now); } catch (error) { console.error("[mail] Duelle beenden fehlgeschlagen:", (error as Error).message); } }
   try { queued += duelMails(ctx, now, from); } catch (error) { console.error("[mail] Duell-Mails fehlgeschlagen:", error); }
   try { queued += replyMails(ctx, now, from); } catch (error) { console.error("[mail] Antwort-Mails fehlgeschlagen:", error); }
+  try { queued += liveReportPushes(ctx, now); } catch (error) { console.error("[push] Rückmeldungen als Mitteilung fehlgeschlagen:", error); }
   return queued;
 }
 

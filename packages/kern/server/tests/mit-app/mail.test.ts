@@ -1,4 +1,4 @@
-// E-Mail-Benachrichtigungen (kern/server/mail): Warteschlange mit Wiederholung, Opt-in der Kinder, Adressen aus dem Login,
+// E-Mail-Benachrichtigungen (kern/server/mail; Mitteilungen: push-jobs.test.ts): Warteschlange mit Wiederholung, Opt-in der Kinder, Adressen aus dem Login,
 // Tagesübersicht der Meldungen, Hausaufgaben-Erinnerung, Duelle, Antworten, Abmelden per Link. Versand über einen Test-Transport.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/mail.test.ts   (in einer App; läuft in allen dreien)
 
@@ -375,7 +375,7 @@ test("Abmelden: signiertes Token, GET bestellt nichts ab, POST schon, One-Click,
   const cookie = w.cookie(w.ids.kid);
   const settings = await (await w.app.request("/api/mail", { headers: { Cookie: cookie } })).json() as { address: string | null; kinds: { kind: string; enabled: boolean }[] };
   assert.equal(settings.address, null);
-  assert.deepEqual(settings.kinds.map((k) => [k.kind, k.enabled]), [["antworten", false], ["hausaufgaben", false]]);
+  assert.deepEqual(settings.kinds.map((k) => [k.kind, k.enabled]), [["antworten", false], ["hausaufgaben", false], ["uebung", false]]);
   const put = await w.app.request("/api/mail", { method: "PUT", headers: { Cookie: cookie, "Content-Type": "application/json", Origin: config.publicUrl }, body: JSON.stringify({ kind: "hausaufgaben", enabled: true }) });
   assert.equal(put.status, 200);
   assert.equal(mailEnabled(w.db, { id: w.ids.kid, role: "student" }, "hausaufgaben"), true);

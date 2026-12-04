@@ -12,7 +12,7 @@ import type { MailKind, MailRhythm, MailSettings } from "../../src/shared/mail-t
 
 export type { MailKind, MailRhythm, MailSettings };
 
-export const MAIL_KINDS: readonly MailKind[] = ["meldungen", "duelle", "duellverlauf", "antworten", "hausaufgaben"];
+export const MAIL_KINDS: readonly MailKind[] = ["meldungen", "duelle", "duellverlauf", "antworten", "hausaufgaben", "uebung"];
 export const isMailKind = (value: unknown): value is MailKind => MAIL_KINDS.includes(value as MailKind);
 
 type Role = "teacher" | "student";
@@ -47,6 +47,10 @@ export interface MailKindInfo {
   /** nur Übersichten: wählbarer Rhythmus und die Vorgabe */
   rhythms?: readonly { value: MailRhythm; label: string }[];
   defaultRhythm?: MailRhythm;
+  /** frei wählbare Uhrzeit in Minuten nach Mitternacht (Berlin): erlaubter Bereich und Vorgabe */
+  clock?: { min: number; max: number; default: number };
+  /** Mitteilungen kommen anders als die Mail (z. B. sofort statt als Übersicht): Hinweis in den Einstellungen */
+  pushText?: string;
 }
 
 export const MAIL_KIND_INFO: Record<MailKind, MailKindInfo> = {
@@ -58,6 +62,7 @@ export const MAIL_KIND_INFO: Record<MailKind, MailKindInfo> = {
     defaultHour: 16,
     rhythms: [{ value: "taeglich", label: "Jeden Tag" }, { value: "schultage", label: "Nur Schultage" }, { value: "freitags", label: "Freitags" }],
     defaultRhythm: "schultage",
+    pushText: "Mitteilungen kommen sofort, mehrere zusammengefasst, nicht zwischen 21 und 7 Uhr. Uhrzeit und Rhythmus gelten nur für die E-Mail.",
   },
   duelle: {
     label: "Klasse gegen Klasse: Einladungen",
@@ -80,6 +85,16 @@ export const MAIL_KIND_INFO: Record<MailKind, MailKindInfo> = {
     defaults: { student: false },
     hours: [{ hour: 13, label: "13 Uhr" }, { hour: 15, label: "15 Uhr" }, { hour: 17, label: "17 Uhr" }, { hour: 19, label: "19 Uhr" }],
     defaultHour: 15,
+  },
+  // Rückmeldung eines Kindes (04.12.2026): „jeden Tag um eine ausgewählte Zeit fragen, ob man üben möchte“
+  uebung: {
+    label: "Erinnerung zum Üben",
+    text: { student: "Zu deiner Uhrzeit, wenn du an dem Tag noch nicht geübt hast." },
+    defaults: { student: false },
+    clock: { min: 7 * 60, max: 20 * 60 + 45, default: 17 * 60 },
+    // „Bis zum Wochenziel“: nur solange das Ziel der Woche offen ist (auch am Wochenende, nicht in Ferienwochen); ohne Ziel wie „Nur Schultage“
+    rhythms: [{ value: "wochenziel", label: "Bis zum Wochenziel" }, { value: "schultage", label: "Schultage" }, { value: "taeglich", label: "Jeden Tag" }],
+    defaultRhythm: "wochenziel",
   },
 };
 
@@ -110,6 +125,32 @@ export function setMailHour(db: Db, user: MailUser, kind: MailKind, hour: number
     db,
     "INSERT INTO mail_times (user_id, kind, hour, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, kind) DO UPDATE SET hour = excluded.hour, updated_at = excluded.updated_at",
     user.id, kind, hour, nowIso(),
+  );
+}
+
+export const clockText = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+/** „17:30“ → 1050; null bei falschem Format */
+export function parseClock(value: unknown): number | null {
+  const m = typeof value === "string" ? /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value) : null;
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/** Frei gewählte Uhrzeit (Minuten nach Mitternacht, Berlin), sonst die Vorgabe; undefined bei Arten ohne freie Uhrzeit */
+export function mailClock(db: Db, userId: string, kind: MailKind): number | undefined {
+  const clock = MAIL_KIND_INFO[kind].clock;
+  if (!clock) return undefined;
+  const row = get<{ minutes: number }>(db, "SELECT minutes FROM mail_clock WHERE user_id = ? AND kind = ?", userId, kind);
+  return row && row.minutes >= clock.min && row.minutes <= clock.max ? row.minutes : clock.default;
+}
+
+export function setMailClock(db: Db, user: MailUser, kind: MailKind, minutes: number): void {
+  const clock = MAIL_KIND_INFO[kind].clock;
+  if (defaultFor(kind, user) === undefined || !clock) throw new Error("Hier gibt es keine freie Uhrzeit.");
+  if (minutes < clock.min || minutes > clock.max) throw new Error(`Wähle eine Uhrzeit zwischen ${clockText(clock.min)} und ${clockText(clock.max)} Uhr.`);
+  run(
+    db,
+    "INSERT INTO mail_clock (user_id, kind, minutes, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, kind) DO UPDATE SET minutes = excluded.minutes, updated_at = excluded.updated_at",
+    user.id, kind, minutes, nowIso(),
   );
 }
 
@@ -179,16 +220,20 @@ export function setMailPref(db: Db, user: MailUser, kind: MailKind, enabled: boo
   if (user.role === "student" && !anyEnabled(db, user)) run(db, "DELETE FROM mail_addresses WHERE user_id = ?", user.id);
 }
 
-export function mailSettings(db: Db, user: MailUser, live: boolean): MailSettings {
+/** Einstellungen für die App; `push` = Mitteilungen auf diesem Server (Schlüssel, Geräte, Schalter je Art), null = nicht eingerichtet */
+export function mailSettings(db: Db, user: MailUser, live: boolean, push: { publicKey: string; devices: number; enabled: (kind: MailKind) => boolean } | null = null): MailSettings {
   return {
     address: addressOf(db, user.id),
     live,
+    push: push ? { publicKey: push.publicKey, devices: push.devices } : null,
     kinds: kindsFor(user).map((kind) => {
       const info = MAIL_KIND_INFO[kind];
       return {
-        kind, label: info.label, text: textFor(kind, user), enabled: mailEnabled(db, user, kind),
+        kind, label: info.label, text: textFor(kind, user), enabled: mailEnabled(db, user, kind), push: push ? push.enabled(kind) : false,
+        ...(info.pushText ? { pushText: info.pushText } : {}),
         ...(info.hours ? { hour: mailHour(db, user.id, kind), hours: [...info.hours] } : {}),
         ...(info.rhythms ? { rhythm: mailRhythm(db, user.id, kind), rhythms: [...info.rhythms] } : {}),
+        ...(info.clock ? { time: clockText(mailClock(db, user.id, kind)!), timeMin: clockText(info.clock.min), timeMax: clockText(info.clock.max) } : {}),
       };
     }),
   };

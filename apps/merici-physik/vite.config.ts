@@ -27,6 +27,6 @@ export default defineConfig({
   resolve: { alias: { "@app": fileURLToPath(new URL(".", import.meta.url)).replace(/\/$/, "") } },
   server: {
     host: true, // im WLAN erreichbar, z. B. zum Testen auf dem iPad
-    proxy: { "/api": proxy, "/auth": proxy },
+    proxy: { "/api": proxy, "/auth": proxy, "/sw.js": proxy }, // /sw.js: Hintergrunddienst aus dem Kern (Mitteilungen testen)
   },
 });

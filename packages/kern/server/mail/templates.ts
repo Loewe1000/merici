@@ -104,7 +104,7 @@ export function render(subject: string, l: Layout): MailBody {
     "--",
     footer,
     `Abbestellen: ${l.unsubscribeUrl}`,
-    "Alle Einstellungen findest du in der App im Menü unter „E-Mail-Benachrichtigungen“.",
+    "Alle Einstellungen findest du in der App im Menü unter „Benachrichtigungen“.",
   ].join("\n");
 
   const c = profil.mailFarben;
@@ -131,7 +131,7 @@ ${l.action ? `<p style="margin:20px 0"><a href="${esc(l.action.url)}" style="dis
 ${l.secondary ? `<p style="margin:0 0 14px"><a href="${esc(l.secondary.url)}" style="color:${c.kraeftig}">${esc(l.secondary.label)}</a></p>` : ""}
 <p style="margin:0">Viele Grüße<br>${esc(l.appName)}</p>
 </td></tr>
-<tr><td style="padding:14px 8px 0;font-family:${FONT};font-size:13px;line-height:1.45;color:${MUTED}">${esc(footer)} <a href="${esc(l.unsubscribeUrl)}" style="color:${MUTED}">Abbestellen</a>. Alle Einstellungen findest du in der App im Menü unter „E-Mail-Benachrichtigungen“.</td></tr>
+<tr><td style="padding:14px 8px 0;font-family:${FONT};font-size:13px;line-height:1.45;color:${MUTED}">${esc(footer)} <a href="${esc(l.unsubscribeUrl)}" style="color:${MUTED}">Abbestellen</a>. Alle Einstellungen findest du in der App im Menü unter „Benachrichtigungen“.</td></tr>
 </table>
 </td></tr></table>
 </body></html>`;

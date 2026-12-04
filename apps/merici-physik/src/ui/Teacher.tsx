@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import {
   Award, CalendarDays, Check, Hammer, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers,
   ListChecks, ListOrdered, LogOut, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
-  TriangleAlert, Upload, Users, Trophy, Mail, Eye, KeyRound } from "lucide-react";
+  TriangleAlert, Upload, Users, Trophy, Bell, Eye, KeyRound } from "lucide-react";
 import { MailSettingsDialog } from "@schule/kern/src/ui/MailSettings";
 import { LoginCodesDialog } from "@schule/kern/src/ui/LoginCodes";
 import { START_URL } from "@schule/kern/src/shared/start";
@@ -180,7 +180,7 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
               <MenuItem icon={<Sparkles size={18} />} label="Touren" href={href.teacherTours()} onClick={close} />
               {/* ein Eintrag – die Verwaltung hat eine Startseite mit ihren Bereichen (bei nur einem Bereich geht es gleich dorthin); „KI-Antworten“ sehen alle Lehrkräfte */}
               <MenuItem icon={<SlidersHorizontal size={18} />} label="Verwaltung" href={href.teacherAdmin()} onClick={close} count={user.isAdmin ? newReports : undefined} />
-              <MenuItem icon={<Mail size={18} />} label="E-Mail-Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
+              <MenuItem icon={<Bell size={18} />} label="Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
               <hr className="menu-sep" />
               <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={START_URL} onClick={close} />
               <MenuItem icon={<LogOut size={18} />} label="Abmelden" onClick={() => { close(); onLogout(); }} />

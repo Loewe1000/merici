@@ -192,7 +192,8 @@ export const api = {
   /** Persönliche Einstellungen: Anordnung des Tastenfelds (Standard „block“) */
   markTourSeen: (id: string) => request<{ toursSeen: string[] }>("PUT", "/api/me/tours-seen", { id }),
   setPrefs: (prefs: PrefsUpdate) => request<PrefsResponse>("PUT", "/api/me/prefs", prefs),
-  logout: () => request<{ ok: true }>("POST", "/api/logout"),
+  // vorher das Gerät für Mitteilungen abmelden (geteiltes iPad): kern/src/push.ts
+  logout: async () => { await (await import("@schule/kern/src/push")).forgetPushDevice(); return request<{ ok: true }>("POST", "/api/logout"); },
   demoLogin: (role: Role) => request<User>("POST", "/api/demo-login", { role }),
 
   classes: () => request<ClassInfo[]>("GET", "/api/classes"),

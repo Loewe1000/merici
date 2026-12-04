@@ -111,7 +111,7 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   app.use("/api/*", csrfGuard(config.publicUrl));
   app.use("/api/*", sessionMiddleware({ db, config, session, secret, catalog }));
   for (const { path, app: sub } of activityRoutes({ db, config, secret })) app.route(path, sub); // Aktivitäten (Merici Informatik: Kurse)
-  app.route("/api/mail", mailApiRoutes({ db, live: mailLive, adminAccounts: config.adminAccounts })); // E-Mail-Benachrichtigungen: Einstellungen (kern/server/mail)
+  app.route("/api/mail", mailApiRoutes({ db, live: mailLive, adminAccounts: config.adminAccounts, secret })); // E-Mail-Benachrichtigungen: Einstellungen (kern/server/mail)
   app.route("/api", loginCodeRoutes({ db, secret, session, trustProxyHops: config.trustProxyHops })); // Anmeldecodes für Kinder ohne IServ-Zugang (kern/server/login-codes.ts)
   app.route("/api", localAdminRoutes({ db, config, session })); // Einrichtung, lokaler Admin-Zugang, Notfallzugang (kern/server/local-admin.ts)
   // Einladungscodes nur mit EINLADUNGEN=true (kern/server/invitations.ts); eingeladene Lehrkräfte bekommen eine Beispielklasse (server/demo.ts)

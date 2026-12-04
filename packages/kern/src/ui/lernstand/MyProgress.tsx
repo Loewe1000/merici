@@ -6,7 +6,7 @@ import { Sk } from "../Skeleton";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { lernstandApp } from "@app/src/ui/lernstand.app";
 import { FREI_GESPERRT_TEXT } from "../freiRegel";
-import { Award, BookOpen, CalendarDays, ChevronRight, CircleCheck, EyeOff, Heart, Lightbulb, Inbox, LogOut, Settings, Sparkles, Sprout, Target, TreePalm, Mail } from "lucide-react";
+import { Award, Bell, BookOpen, CalendarDays, ChevronRight, CircleCheck, EyeOff, Heart, Inbox, Lightbulb, LogOut, Settings, Sparkles, Sprout, Target, TreePalm } from "lucide-react";
 import { MailSettingsDialog } from "../MailSettings";
 import { START_URL } from "../../shared/start";
 import { MericiMark } from "../MericiMark";
@@ -402,7 +402,7 @@ export function KidMenu({ user, onLogout, onTour }: { user: User; onLogout: () =
             <MenuItem icon={<Settings size={18} />} label="Einstellungen" onClick={() => { close(); setPadSettings(true); }} />
             <MenuItem icon={<Inbox size={18} />} label="Meine Rückmeldungen" href={href.myFeedback()} onClick={close} count={unread} />
             {onTour && <MenuItem icon={<Sparkles size={18} />} label="Tour starten" onClick={() => { close(); onTour(); }} />}
-            <MenuItem icon={<Mail size={18} />} label="E-Mail-Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
+            <MenuItem icon={<Bell size={18} />} label="Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
             <hr className="menu-sep" />
             <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={START_URL} onClick={close} />
             <MenuItem icon={<LogOut size={18} />} label="Abmelden" onClick={() => { close(); onLogout(); }} />
