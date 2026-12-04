@@ -76,7 +76,7 @@ Weitere Fächer sind ausdrücklich willkommen, siehe [Gemeinsam statt teuer](#ge
   </tr>
   <tr>
     <td valign="top"><b>Lernstand ohne Rangliste</b><br>Vier Stände je Kind und Übung: sicher, auf dem Weg, noch schwierig, noch nicht geübt. Kein Vergleich von Kindern, kein Zeitdruck.</td>
-    <td valign="top"><b>Daten bleiben an der Schule</b><br>Ein Docker-Container, eine SQLite-Datei, keine nachgeladenen Schriften, Skripte oder Dienste. Gespeichert wird nur, was nötig ist.</td>
+    <td valign="top"><b>Daten bleiben an der Schule</b><br>Ein Docker-Container, eine SQLite-Datei je Fach, keine nachgeladenen Schriften, Skripte oder Dienste. Gespeichert wird nur, was nötig ist.</td>
   </tr>
 </table>
 
@@ -177,8 +177,8 @@ unter [Gemeinsam statt teuer](#gemeinsam-statt-teuer).
 
 ## Für Entwickler:innen
 
-**Technik:** TypeScript überall, React 19 und Vite, Hono auf Node.js, SQLite über `node:sqlite`, npm-Workspaces, ein
-Docker-Container je App.
+**Technik:** TypeScript überall, React 19 und Vite, Hono auf Node.js, SQLite über `node:sqlite`, npm-Workspaces, im Betrieb ein
+Docker-Container für alle Fächer (oder einer je App).
 
 **So entsteht eine Aufgabe.** Inhalte sind gegliedert in Jahrgang, Kapitel, Abschnitt und Block; ein Block übt genau eine
 Kompetenz. Zu jedem Block gehört ein Generator, der aus einem Zufallswert eine Aufgabe in drei Stufen erzeugt, mit Lösung,
@@ -222,31 +222,43 @@ aus. Sollen mehrere Apps zugleich laufen, bekommt jeder Server einen eigenen Por
 
 ## Selbst betreiben
 
-Jede App läuft als ein Docker-Container: Ein Node-Server liefert API und Oberfläche aus, die Datenbank liegt im Volume `/data`.
+Empfohlen: alle Fächer in **einem** Docker-Container ([`apps/merici-alle`](apps/merici-alle/README.md)) unter einer
+Adresse, die Fächer unter `/mathe/`, `/physik/` und `/informatik/`, auf `/` die Fachauswahl. Jedes Fach hat darin einen
+eigenen Node-Server und eine eigene SQLite-Datei im Volume `/data`.
 
 <details>
 <summary><b>Schritte für den Betrieb</b></summary>
 
-1. **Konfiguration:** `apps/<app>/.env.example` nach `.env` kopieren und anpassen (öffentliche Adresse, Schulname,
-   Lehrkraft-Rollen). Die `.env` gehört nicht ins Repository. Die Anmeldung richtest du nach dem ersten Start in der
-   Verwaltung ein; den Link zur Einrichtung schreibt der Server beim ersten Start ins Protokoll. Ohne Anbieter gibt es in
-   Produktion keine Demo-Anmeldung, außer mit `DEMO_MODE=true`.
-2. **Bauen und starten** aus dem Wurzelordner des Repositorys, zum Beispiel für Mathe:
+1. **Konfiguration:** `apps/merici-alle/.env.example` nach `.env` kopieren und anpassen (`PUBLIC_URL` ohne Fach,
+   `SESSION_SECRET`, Anmeldung). Jede Einstellung gilt für alle Fächer; für nur ein Fach das Fach mit zwei Unterstrichen
+   davor, z. B. `MATHE__ADMIN_ACCOUNTS=…`. Die `.env` gehört nicht ins Repository. Ohne Anbieter gibt es in Produktion
+   keine Demo-Anmeldung, außer mit `DEMO_MODE=true`.
+2. **Bauen und starten** aus dem Wurzelordner des Repositorys:
 
    ```sh
-   docker compose -p mericimathe -f apps/merici-mathe/docker-compose.yml --env-file ../.env up -d --build
+   docker compose -p merici -f apps/merici-alle/docker-compose.yml --env-file ../.env up -d --build
    ```
 
    Die Compose-Datei erwartet `.env` und den Ordner `data/` eine Ebene über dem Checkout (siehe Kommentar am Dateianfang).
-   Der Container ist nur lokal erreichbar (`127.0.0.1:8787`); davor gehört ein Reverse-Proxy mit HTTPS.
-3. **Deploy per SSH:** `deploy.example.env` nach `deploy.local.env` kopieren und ausfüllen
-   (`apps/<app>/scripts/deploy-schulserver.sh`, alle Apps auf einmal: `scripts/deploy-alle.sh`; Schalter `ALLOW_DIRTY=1`,
-   `SKIP_CHECK=1`). Die Datei `deploy.local.env` wird nicht eingecheckt.
-4. **Sicherung:** Die Datenbank ist eine SQLite-Datei, `server/backup.ts` sichert sie im laufenden Betrieb.
+   Der Container `merici` ist nur lokal erreichbar (`127.0.0.1:8787`, änderbar mit `MERICI_PORT`); davor gehört ein
+   Reverse-Proxy mit HTTPS für die ganze Domain. `/healthz` meldet, ob alle Fächer antworten.
+3. **Einrichten:** Beim ersten Start schreibt jedes Fach einen Einrichtungslink ins Protokoll (`docker logs merici`). Die
+   Anmeldung richtest du danach in der Verwaltung jedes Fachs ein oder über die `.env`; beim Anbieter je Fach eine
+   Redirect-URI eintragen, z. B. `https://merici.meine-schule.de/mathe/auth/iserv/callback`.
+4. **Skripte für ein Fach** (z. B. Passwort zurücksetzen) laufen über `fach.mjs`:
+   `docker exec -it merici node fach.mjs mathe admin-reset-password <anmeldename>`.
+5. **Sicherung:** Die Datenbank eines Fachs ist eine SQLite-Datei in `data/` (`mericimathe.sqlite`, `angelektron.sqlite`,
+   `nutrotto.sqlite`); ohne Docker sichert `server/backup.ts` sie im laufenden Betrieb.
+
+**Alternative: jedes Fach einzeln.** Wer je Fach eine eigene Adresse möchte, betreibt jede App als eigenen Container,
+z. B. `docker compose -p mericimathe -f apps/merici-mathe/docker-compose.yml --env-file ../.env up -d --build` mit der
+Vorlage `apps/<app>/.env.example`. Deploy per SSH: `deploy.example.env` nach `deploy.local.env` kopieren und ausfüllen
+(`apps/<app>/scripts/deploy-schulserver.sh`, alle Apps auf einmal: `scripts/deploy-alle.sh`; Schalter `ALLOW_DIRTY=1`,
+`SKIP_CHECK=1`). Die Datei `deploy.local.env` wird nicht eingecheckt.
 
 </details>
 
-Anleitungen: [Anmeldung und Datenschutz](packages/kern/docs/ANMELDUNG.md) · [Betrieb mit Docker](apps/merici-mathe/docs/DEPLOY-SYNOLOGY.md) · [E-Mail-Benachrichtigungen](packages/kern/docs/EMAIL.md)
+Anleitungen: [Betrieb in einem Container](apps/merici-alle/README.md) · [Anmeldung und Datenschutz](packages/kern/docs/ANMELDUNG.md) · [Betrieb eines einzelnen Fachs mit Docker](apps/merici-mathe/docs/DEPLOY-SYNOLOGY.md) · [E-Mail-Benachrichtigungen](packages/kern/docs/EMAIL.md)
 
 ## Warum „Merici“?
 

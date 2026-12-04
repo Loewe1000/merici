@@ -86,7 +86,7 @@ Beim Start meldet der Server, wie viele Blöcke der Katalog hat und wie viele da
 | Oberfläche | React 19, TypeScript, Vite | `src/` |
 | Server | Hono auf Node.js, IServ-Anmeldung über OpenID Connect (`openid-client`) | `server/` |
 | Datenbank | SQLite über `node:sqlite` (eine Datei) | `DATABASE_PATH`, Standard `data/mericimathe.sqlite` |
-| Betrieb | ein Docker-Container (Server liefert API und Oberfläche aus) | `Dockerfile`, `docker-compose.yml` |
+| Betrieb | ein Docker-Container (Server liefert API und Oberfläche aus), allein oder im gemeinsamen Container `apps/merici-alle` | `Dockerfile`, `docker-compose.yml` |
 
 **Wichtige Dateien**
 
@@ -136,7 +136,8 @@ Die App läuft unter http://localhost:5173, der API-Server auf Port 8787. Ohne `
 
 ## Betrieb
 
-- **Docker:** Die App läuft als ein Container. Der Node-Server liefert API, IServ-Anmeldung und Oberfläche aus, die Datenbank liegt im Volume `/data`. Anleitung für die Synology: [docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md), danach reicht `scripts/deploy-synology.sh`.
+- **Docker, empfohlen:** Mathe läuft zusammen mit Physik und Informatik im gemeinsamen Container [`apps/merici-alle`](../merici-alle/README.md), unter `…/mathe/`. Einstellungen nur für Mathe dort mit `MATHE__` davor (z. B. `MATHE__ADMIN_ACCOUNTS`), Skripte über `docker exec -it merici node fach.mjs mathe <skript>`.
+- **Docker, einzeln:** Die App läuft als eigener Container mit eigener Adresse. Der Node-Server liefert API, IServ-Anmeldung und Oberfläche aus, die Datenbank liegt im Volume `/data`. Anleitung für die Synology: [docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md), danach reicht `scripts/deploy-synology.sh`.
 - **Konfiguration:** `.env.example` nach `.env` kopieren und anpassen (`PUBLIC_URL`, `SCHOOL_NAME`, `DATABASE_PATH`, IServ-Client, Lehrkraft-Rollen, Muster für Klassengruppen). Die `.env` gehört nicht ins Git-Repository.
 - **IServ-SSO:** Einrichtung des Clients, Klassenmuster und Test der ersten Anmeldung: [docs/ISERV-SSO.md](docs/ISERV-SSO.md). Im Schulbetrieb den Demo-Modus ausschalten (`DEMO_MODE=false`).
 - **Sicherung:** Die gesamte Datenbank ist eine SQLite-Datei. Konsistente Sicherung im laufenden Betrieb mit `npx tsx --env-file-if-exists=.env server/backup.ts`. Vor jedem Update sichern. Das Datenbankschema wird beim Start automatisch angelegt und aktualisiert.
@@ -162,7 +163,8 @@ Die ausführliche Beschreibung steht in [docs/ISERV-SSO.md](docs/ISERV-SSO.md), 
 | [docs/WERKSTATT-FORMAT.md](docs/WERKSTATT-FORMAT.md) | Format der Aufgaben-Werkstatt |
 | [docs/TEST-MODUS.md](docs/TEST-MODUS.md) | Testmodus: Rahmen, Ablauf, Auswertung |
 | [docs/ISERV-SSO.md](docs/ISERV-SSO.md) | IServ-Anmeldung, Klassen und Rechte, Datenschutz, Betrieb |
-| [docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md) | Deploy als Docker-Container |
+| [../merici-alle/README.md](../merici-alle/README.md) | Betrieb aller Fächer in einem Container (empfohlen) |
+| [docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md) | Deploy als einzelner Docker-Container |
 | [docs/MCP.md](docs/MCP.md) | MCP-Zugang für KI-Werkzeuge: Rolle, Schlüssel, Werkzeuge, Datenschutz |
 
 ## Lizenz

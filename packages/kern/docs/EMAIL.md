@@ -45,7 +45,9 @@ Kurs-Hausaufgaben von Merici Informatik (`course_homework`) sind in der Erinneru
 
 ## Einrichtung
 
-In `REMOTE_DIR/.env` der jeweiligen App auf dem Server:
+In `REMOTE_DIR/.env` auf dem Server. Im gemeinsamen Container ([apps/merici-alle](../../../apps/merici-alle/README.md)) gelten
+die Werte für alle Fächer, für nur ein Fach mit Präfix (z. B. `PHYSIK__MAIL_FROM`); beim einzelnen Container in der
+`.env` der jeweiligen App:
 
 ```
 SMTP_HOST=mail.example.org

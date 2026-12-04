@@ -66,8 +66,10 @@ und Anmeldung als Schüler:in oder Lehrkraft.
   nicht um Geheimhaltung.
 - **Mehrere Aufgabenarten:** Kodierungs-Übungen und Kurs-Levels teilen sich Klassen, Verteilen, Lernstand und Lob, haben aber
   eigene Ansichten.
-- **Betrieb** wie bei den anderen Apps: ein Docker-Container, Konfiguration über `.env` (Vorlage `.env.example` der Mathe-App),
-  Deploy-Hinweise in [docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md), Anmeldung in [docs/ISERV-SSO.md](docs/ISERV-SSO.md),
+- **Betrieb** wie bei den anderen Apps: empfohlen im gemeinsamen Container [`apps/merici-alle`](../merici-alle/README.md) unter
+  `…/informatik/` (Einstellungen nur für Informatik mit `INFORMATIK__` davor, Skripte über
+  `docker exec -it merici node fach.mjs informatik <skript>`), sonst als eigener Docker-Container mit Konfiguration über `.env`
+  (Vorlage `.env.example` der Mathe-App), Deploy-Hinweise in [docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md), Anmeldung in [docs/ISERV-SSO.md](docs/ISERV-SSO.md),
   MCP in [docs/MCP.md](docs/MCP.md).
 
 ## Lizenz

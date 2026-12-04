@@ -10,6 +10,12 @@ Es gibt zwei Wege, die Anmeldung einzurichten:
 2. **Über die .env** des Servers (bisheriger Weg, nur IServ): `ISERV_URL` bzw. `OIDC_ISSUER`, `OIDC_CLIENT_ID`,
    `OIDC_CLIENT_SECRET`. Teil A unten beschreibt ihn ausführlich; er funktioniert unverändert weiter.
 
+**Gemeinsamer Container** ([apps/merici-alle](../../../apps/merici-alle/README.md), empfohlen): In der `.env` steht `PUBLIC_URL` ohne Fach,
+jedes Fach läuft darunter und bekommt als eigene `PUBLIC_URL` die Adresse mit Fach, z. B.
+`https://merici.meine-schule.de/mathe`. Wo unten eine Adresse aus `PUBLIC_URL` gebildet wird (Redirect-URI), ist diese
+Adresse mit Fach gemeint. Konten, Klassen und die Anbieter aus der Verwaltung
+sind je Fach getrennt. Die `.env`-Werte gelten für alle Fächer, für nur ein Fach mit Präfix (z. B. `MATHE__ADMIN_ACCOUNTS`).
+
 > **Legende:** ✅ = durch IServ-Doku oder echte IServ-Daten belegt · ⚠️ = Annahme oder nicht offiziell dokumentiert, bitte beim ersten Einrichten prüfen.
 
 ---
@@ -32,7 +38,8 @@ Je Anbieter:
 | Eingeschaltet | erst dann erscheint der Knopf auf der Anmeldeseite (braucht ein Client-Geheimnis) |
 
 **Redirect-URI** zum Eintragen beim Anbieter: `PUBLIC_URL/auth/sso/<ID>/callback` (die Verwaltung zeigt sie nach dem
-Speichern mit Knopf zum Kopieren).
+Speichern mit Knopf zum Kopieren). Im gemeinsamen Container mit Fachpfad, z. B.
+`https://merici.meine-schule.de/mathe/auth/sso/<ID>/callback`.
 
 **Verbindung prüfen** lädt das Discovery-Dokument und die Schlüssel (JWKS), ohne Geheimnis.
 
@@ -126,8 +133,9 @@ und speichert davon Name, Rolle, Klassen und das Subject. Die Datenschutzhinweis
 
 ## A2. Client in IServ anlegen (Schritt für Schritt)
 
-Voraussetzung: Merici läuft bereits unter einer festen HTTPS-Adresse, z. B. `https://mathe.meine-schule.de`
-(siehe Abschnitt 7). Diese Adresse ist `PUBLIC_URL`.
+Voraussetzung: Merici läuft bereits unter einer festen HTTPS-Adresse, z. B. `https://mathe.meine-schule.de` beim
+einzelnen Container (siehe Abschnitt 7). Diese Adresse ist `PUBLIC_URL`. Im gemeinsamen Container ist es die Adresse mit
+Fach, z. B. `https://merici.meine-schule.de/mathe`.
 
 1. Als Admin in IServ anmelden → **Verwaltung → System → Single-Sign-On** → **Hinzufügen** (OAuth/OpenID-Connect-Client).
 2. **Name:** `Merici` (sehen die Nutzer:innen auf der Zustimmungsseite).
@@ -139,8 +147,16 @@ Voraussetzung: Merici läuft bereits unter einer festen HTTPS-Adresse, z. B. `ht
    werden nicht gebraucht.)
 6. **Scopes:** `openid`, `profile`, `iserv:groups`, `iserv:roles`, `iserv:uuid` freigeben
    (oder das Feld leer lassen = alle erlaubt). `email` nur, wenn ihr CSV-Listen mit E-Mail-Adressen importiert.
-7. **Redirect-URI:** genau `PUBLIC_URL` + `/auth/iserv/callback`, also z. B.
-   `https://mathe.meine-schule.de/auth/iserv/callback`
+7. **Redirect-URI:** genau `PUBLIC_URL` + `/auth/iserv/callback`. Im gemeinsamen Container reicht ein Client, dort
+   für jedes laufende Fach eine Redirect-URI eintragen:
+
+   ```
+   https://merici.meine-schule.de/mathe/auth/iserv/callback
+   https://merici.meine-schule.de/physik/auth/iserv/callback
+   https://merici.meine-schule.de/informatik/auth/iserv/callback
+   ```
+
+   Beim einzelnen Container z. B. `https://mathe.meine-schule.de/auth/iserv/callback`.
    Der Server gibt die richtige Adresse beim Start aus (`[sso] Im IServ-Client als Redirect-URI eintragen: …`).
 8. Speichern. **Client-ID** und **Client-Geheimnis** kopieren und in die `.env` von Merici eintragen:
 
@@ -151,6 +167,9 @@ Voraussetzung: Merici läuft bereits unter einer festen HTTPS-Adresse, z. B. `ht
    PUBLIC_URL=https://mathe.meine-schule.de
    DEMO_MODE=false
    ```
+
+   Im gemeinsamen Container steht `PUBLIC_URL` ohne Fach (`https://merici.meine-schule.de`), die Fächer hängt der
+   Container selbst an.
 
 9. Prüfen, dass alle Nutzer:innen das Recht **„OAuth verwenden“** haben (Verwaltung → Benutzer → Rollen, bei
    „Lehrer“ und „Schüler“). Ohne dieses Recht lehnt IServ die Anmeldung ab.
@@ -232,7 +251,8 @@ docs/EAGA.md.
 
 1. Nach dem Deploy im Server-Log prüfen: `[sso] IServ-SSO aktiv …`, die Redirect-URI und `[demo] Demo-Anmeldung aus.`
    Die Client-ID steht dort nur gekürzt.
-2. Log mitlesen: `ssh synology-mericimathe "sudo -n /usr/local/bin/docker logs -f mericimathe" | grep "\[sso\]"`
+2. Log mitlesen, im gemeinsamen Container: `docker logs -f merici | grep "\[sso\]"` (jede Zeile trägt das Fach vorne,
+   z. B. `[mathe]`). Beim einzelnen Container den Namen des Fach-Containers nehmen, z. B. `docker logs -f mericimathe`.
 3. Als Lehrkraft anmelden. Im Log erscheint `[sso] Anmeldung: Lehrkraft …, N Klasse(n)`. Danach als Schüler:in anmelden,
    dort erscheint `Schüler:in …, N Klasse(n)`.
 4. `Keine der N Gruppen passt zu CLASS_GROUP_PATTERN …` bedeutet: Das Konto ist in keiner passenden Gruppe. Bei Testkonten
@@ -395,6 +415,9 @@ der passende Weg.
 ---
 
 ## A7. Betrieb
+
+Mit Docker: alle Fächer in einem Container nach [apps/merici-alle/README.md](../../../apps/merici-alle/README.md) (empfohlen), dort auch der Reverse-Proxy.
+Die folgenden Punkte beschreiben den Betrieb einer einzelnen App ohne Docker.
 
 ```bash
 npm ci

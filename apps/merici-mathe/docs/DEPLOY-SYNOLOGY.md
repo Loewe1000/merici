@@ -2,6 +2,8 @@
 
 > **Veraltet seit 30.9.2026:** Merici Mathe läuft jetzt auf dem Schulserver (Deploy mit `scripts/deploy-schulserver.sh`). Auf der Synology leitet der Container `mericimathe-umleitung` dorthin weiter.
 
+> **Empfohlen: alle Fächer in einem Container.** Mathe, Physik und Informatik laufen gemeinsam im Container `merici` unter einer Adresse (`…/mathe/` für dieses Fach). Anleitung: [apps/merici-alle/README.md](../../merici-alle/README.md). Auf der Synology gilt dasselbe wie dort, mit diesen Abweichungen: Ordner z. B. `/volume1/docker/merici/`, in der `.env` `MERICI_UID=1024` und `MERICI_GID=100` (für `admin`), der DSM-Reverse-Proxy (Schritt 7) zielt auf Port 8787 (bzw. `MERICI_PORT`) für die ganze Domain. Die Anleitung unten beschreibt den **einzelnen** Container dieses Fachs als Alternative.
+
 Merici Mathe läuft als **ein Container**. Der Node-Server liefert die API, die IServ-Anmeldung und die Oberfläche aus. Die Daten liegen in einer SQLite-Datei im Ordner `data/` auf der Synology.
 Gebaut wird **auf der Synology selbst**. So passt das Image automatisch zur CPU des NAS (Intel/AMD oder ARM).
 

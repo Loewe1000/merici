@@ -59,7 +59,7 @@ Alle Darstellungen sind unter `#/dev` und `#/dev/galerie` mit Beispielen zu sehe
 | Oberfläche | React 19, TypeScript, Vite | `src/` |
 | Server | Hono auf Node.js, IServ-Anmeldung über OpenID Connect | `server/` |
 | Datenbank | SQLite über `node:sqlite` (eine Datei) | `DATABASE_PATH`, Standard `data/angelektron.sqlite` |
-| Betrieb | ein Docker-Container (Server liefert API und Oberfläche aus) | `Dockerfile`, `docker-compose.yml` |
+| Betrieb | ein Docker-Container (Server liefert API und Oberfläche aus), allein oder im gemeinsamen Container `apps/merici-alle` | `Dockerfile`, `docker-compose.yml` |
 
 | Teil | Ort |
 |---|---|
@@ -91,7 +91,8 @@ Server-Tests, die einen Katalog brauchen, laden `server/tests/support/test-catal
 
 ## Betrieb
 
-- **Docker:** ein Container, die Datenbank liegt im Volume `/data` ([docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md), Skripte in `scripts/`).
+- **Docker, empfohlen:** im gemeinsamen Container [`apps/merici-alle`](../merici-alle/README.md) unter `…/physik/`, Datenbank `angelektron.sqlite`. Einstellungen nur für Physik mit `PHYSIK__` davor, Skripte über `docker exec -it merici node fach.mjs physik <skript>`.
+- **Docker, einzeln:** ein eigener Container, die Datenbank liegt im Volume `/data` ([docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md), Skripte in `scripts/`).
 - **Konfiguration:** `.env.example` nach `.env` kopieren und anpassen. Die `.env` gehört nicht ins Repository.
 - **IServ-SSO:** [docs/ISERV-SSO.md](docs/ISERV-SSO.md) (Client, Klassenmuster, Datenschutz). Im Schulbetrieb `DEMO_MODE=false`.
 - **Sicherung:** `npx tsx --env-file-if-exists=.env server/backup.ts`, vor jedem Update.
@@ -105,7 +106,8 @@ Server-Tests, die einen Katalog brauchen, laden `server/tests/support/test-catal
 | [docs/INHALTSTYPEN.md](docs/INHALTSTYPEN.md) | Kurzreferenz der Inhalts- und Eingabetypen |
 | [docs/WERKSTATT-FORMAT.md](docs/WERKSTATT-FORMAT.md) | Format der Aufgaben-Werkstatt |
 | [docs/ISERV-SSO.md](docs/ISERV-SSO.md) | IServ-Anmeldung, Rechte, Datenschutz |
-| [docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md) | Deploy als Docker-Container |
+| [../merici-alle/README.md](../merici-alle/README.md) | Betrieb aller Fächer in einem Container (empfohlen) |
+| [docs/DEPLOY-SYNOLOGY.md](docs/DEPLOY-SYNOLOGY.md) | Deploy als einzelner Docker-Container |
 | [docs/MCP.md](docs/MCP.md) | MCP-Zugang für KI-Werkzeuge |
 
 ## Lizenz
