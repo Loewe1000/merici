@@ -1,9 +1,9 @@
 // Basispfad auf dem Server: Liegt eine App unter einem Pfad (PUBLIC_URL=https://merici.schule.example/mathe, apps/merici-alle), nimmt
 // der Verteiler davor den Pfad ab; die App sieht weiter "/api/…". Was der Browser direkt ansteuert (Weiterleitungen, Cookie-Pfade,
-// <base> in index.html), braucht den Pfad aber wieder. Gegenstück im Browser: kern/src/basis.ts.
+// <base> in index.html von Unterseiten), braucht den Pfad aber wieder. Gegenstück im Browser: kern/src/basis.ts.
 
 import fs from "node:fs";
-import type { Context, MiddlewareHandler } from "hono";
+import type { Context } from "hono";
 
 /** "" oder z. B. "/mathe" (Pfad aus PUBLIC_URL, ohne Schrägstrich am Ende) */
 export function basisPfad(publicUrl: string): string {
@@ -25,17 +25,13 @@ export function indexMitBasis(html: string, basis: string): string {
 }
 
 /**
- * Liefert index.html für "/" und "/index.html" mit <base> aus (vor serveStatic einhängen, das sonst die Datei unverändert schickt).
- * Gibt außerdem die Funktion für den SPA-Fallback zurück.
+ * SPA-Fallback (Unterseiten wie /verwaltung/anmelden): index.html mit <base>, damit die relativen Dateipfade stimmen.
+ * "/" selbst liefert serveStatic unverändert: Dort stimmen die Pfade ohnehin, und ohne <base> bleiben Links wie "#/…"
+ * auch bei einer Adresse mit Query (…/?quelle=x) ein Hash-Wechsel statt eines Neuladens.
  */
-export function indexRouten(indexFile: string, basis: string): { vorStatic: MiddlewareHandler; seite: (c: Context) => Promise<Response> } {
-  const seite = async (c: Context) => {
+export function indexSeite(indexFile: string, basis: string): (c: Context) => Promise<Response> {
+  return async (c: Context) => {
     if (!fs.existsSync(indexFile)) return c.text("Die Oberfläche wurde noch nicht gebaut (npm run build).", 503);
     return c.html(indexMitBasis(await fs.promises.readFile(indexFile, "utf8"), basis));
   };
-  const vorStatic: MiddlewareHandler = async (c, next) => {
-    if (c.req.method === "GET" && (c.req.path === "/" || c.req.path === "/index.html")) return seite(c);
-    return next();
-  };
-  return { vorStatic, seite };
 }

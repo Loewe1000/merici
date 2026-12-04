@@ -27,7 +27,7 @@ export function AnmeldeKnoepfe({ sso, setupUrl, demo, fallbackHref }: {
   return (
     <p className="login-note sso-setup">
       Noch keine Anmeldung eingerichtet. Bitte sag deiner Lehrkraft Bescheid.
-      {setupUrl && <> <a href={setupUrl}>{setupUrl === "/einrichtung" ? "Zur Einrichtung" : "Anmeldung als Admin einrichten"}</a></>}
+      {setupUrl && <> <a href={mitBasis(setupUrl)}>{setupUrl === "/einrichtung" ? "Zur Einrichtung" : "Anmeldung als Admin einrichten"}</a></>}
     </p>
   );
 }

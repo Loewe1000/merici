@@ -3,6 +3,7 @@ import { apiRequest } from "@app/src/api";
 import type {
   BlockHistoryDetail, BlockStand, ClassErrorList, ClassGrid, TeacherLernstandOverview, ClassLernstand, ClassStudents, MyProgress, ProblemDetail, RangePreset, StudentMistakes, StudentProfile, TalkSheetOptions,
 } from "@app/src/shared/lernstand";
+import { mitBasis } from "../../basis";
 
 
 const enc = encodeURIComponent;
@@ -36,21 +37,21 @@ export const lernstandApi = {
   classPreviewProgress: (classId: string, preset: RangePreset, niveau?: "gA" | "eA") => apiRequest<MyProgress>("GET", `/api/classes/${enc(classId)}/preview/progress${q(preset, { niveau })}`),
 };
 
-/** Download-Adressen (normaler Seitenwechsel, Cookie genügt) */
+/** Download-Adressen (normaler Seitenwechsel, Cookie genügt), mit Basispfad für Links ohne fetch (kern/src/basis.ts) */
 export const exportUrls = {
   classCsv: (classId: string, preset: RangePreset, level: "chapter" | "block", pseudo: boolean) =>
-    `/api/classes/${enc(classId)}/export.csv${q(preset, { level, pseudo: pseudo ? "1" : "0" })}`,
-  classPdf: (classId: string, preset: RangePreset, pseudo: boolean) => `/api/classes/${enc(classId)}/export.pdf${q(preset, { pseudo: pseudo ? "1" : "0" })}`,
-  classXlsx: (classId: string, preset: RangePreset, pseudo: boolean) => `/api/classes/${enc(classId)}/export.xlsx${q(preset, { pseudo: pseudo ? "1" : "0" })}`,
+    mitBasis(`/api/classes/${enc(classId)}/export.csv${q(preset, { level, pseudo: pseudo ? "1" : "0" })}`),
+  classPdf: (classId: string, preset: RangePreset, pseudo: boolean) => mitBasis(`/api/classes/${enc(classId)}/export.pdf${q(preset, { pseudo: pseudo ? "1" : "0" })}`),
+  classXlsx: (classId: string, preset: RangePreset, pseudo: boolean) => mitBasis(`/api/classes/${enc(classId)}/export.xlsx${q(preset, { pseudo: pseudo ? "1" : "0" })}`),
   /** Excel-Liste Name und Code je Kind (Pseudonyme des Merici-Zugangs für KI-Assistenten) */
-  classCodes: (classId: string) => `/api/classes/${enc(classId)}/codes.xlsx`,
-  studentCsv: (classId: string, studentId: string, preset: RangePreset) => `/api/classes/${enc(classId)}/students/${enc(studentId)}/export.csv${q(preset)}`,
+  classCodes: (classId: string) => mitBasis(`/api/classes/${enc(classId)}/codes.xlsx`),
+  studentCsv: (classId: string, studentId: string, preset: RangePreset) => mitBasis(`/api/classes/${enc(classId)}/students/${enc(studentId)}/export.csv${q(preset)}`),
   talkPreview: (classId: string, studentId: string, preset: RangePreset, options: TalkSheetOptions) =>
     exportUrls.talkSheet(classId, studentId, preset, options).replace("/gespraech.pdf?", "/gespraech.png?"),
   talkSheet: (classId: string, studentId: string, preset: RangePreset, options: TalkSheetOptions) => {
     const flags: Record<string, string> = {};
     for (const [key, value] of Object.entries(options)) if (typeof value === "boolean") flags[key] = value ? "1" : "0";
     if (options.ohneKapitel.length) flags.ohne = options.ohneKapitel.join(",");
-    return `/api/classes/${enc(classId)}/students/${enc(studentId)}/gespraech.pdf${q(preset, flags)}`;
+    return mitBasis(`/api/classes/${enc(classId)}/students/${enc(studentId)}/gespraech.pdf${q(preset, flags)}`);
   },
 };

@@ -31,7 +31,7 @@ import { pwaRoutes } from "@schule/kern/server/pwa.ts";
 import { loadFerien } from "@schule/kern/server/ferien.ts";
 import { activityRoutes } from "@schule/kern/server/activities.ts";
 import { createFingerprinter, type Fingerprinter } from "@schule/luecken/server/reviews.ts";
-import { basisPfad, indexRouten } from "@schule/kern/server/basis.ts";
+import { basisPfad, indexSeite as indexSeiteFuer } from "@schule/kern/server/basis.ts";
 
 export function createApp({ db, config, secret, catalog, builtinSheets = [], makeTask, prints = createFingerprinter(makeTask) }: {
   db: Db;
@@ -172,15 +172,14 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
     // Komprimierbare (außer API und MCP, s. o.) komprimiert compressResponses im Vorbeigehen
     const gz = compressResponses();
     app.use("*", (c, next) => (c.req.path.startsWith("/api/") || c.req.path === "/mcp" ? next() : gz(c, next)));
-    // index.html mit <base> für den Basispfad (kern/server/basis.ts); unter einem Pfad (/mathe) sonst falsche Dateipfade
-    const index = indexRouten(indexFile, basisPfad(config.publicUrl));
-    app.use("*", index.vorStatic);
     app.use("*", serveStatic({ root: config.staticDir, precompressed: true }));
     // SPA-Fallback: alle übrigen GET-Anfragen bekommen index.html.
+    // Unterseiten mit <base> für die relativen Dateipfade, auch unter einem Basispfad (/mathe/…, kern/server/basis.ts)
+    const indexSeite = indexSeiteFuer(indexFile, basisPfad(config.publicUrl));
     app.get("*", async (c) => {
       // Fehlende Dateien (z. B. alte /assets/…js nach einem Update) nicht mit index.html beantworten.
       if (/\.[a-z0-9]{1,8}$/i.test(c.req.path)) return c.text("Nicht gefunden.", 404);
-      return index.seite(c);
+      return indexSeite(c);
     });
   }
 

@@ -22,7 +22,7 @@ Die Schul-IT braucht also eine Domain, ein Zertifikat und eine Regel im Reverse-
   Konten, Klassen und Einstellungen sind je Fach getrennt, genau wie bei drei Containern.
 - Auf `/` liegt die Fach-Auswahl (`start/`). Alte Links ohne Fach (`…/#/tp/ausprobieren`) leitet sie ins
   `STANDARD_FACH` weiter.
-- `/healthz` meldet, ob alle Fächer antworten.
+- `/healthz` meldet, ob alle Fächer antworten. WebSockets nutzt kein Fach, der Verteiler lehnt sie ab.
 
 ## Einrichten
 

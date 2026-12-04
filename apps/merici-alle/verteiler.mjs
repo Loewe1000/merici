@@ -78,6 +78,7 @@ function starte(fach) {
   };
   zeilen(kind.stdout, process.stdout);
   zeilen(kind.stderr, process.stderr);
+  kind.on("error", (fehler) => console.error(`[verteiler] ${fach} lässt sich nicht starten: ${fehler.message}`));
   const gestartet = Date.now();
   kind.on("exit", (code, signal) => {
     kinder.delete(fach);
@@ -171,8 +172,13 @@ function weiter(req, res, z) {
       if (z.ueberReferer) kopf.push("Vary", "Referer");
       res.writeHead(antwort.statusCode ?? 502, antwort.statusMessage, kopf);
       antwort.pipe(res);
+      // bricht der Fach-Server mitten in der Antwort ab (Neustart), den Browser nicht hängen lassen
+      antwort.on("aborted", () => res.destroy());
+      antwort.on("error", () => res.destroy());
     },
   );
+  // schließt der Browser vorher (z. B. abgebrochener KI-Chat), auch die Anfrage an den Fach-Server beenden
+  res.on("close", () => { if (!res.writableFinished) anfrage.destroy(); });
   anfrage.on("error", () => {
     if (res.headersSent) { res.destroy(); return; }
     res.writeHead(503, { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "5", ...sicherheit });
@@ -218,19 +224,10 @@ const server = http.createServer(async (req, res) => {
   res.end("Nicht gefunden.");
 });
 
-// WebSockets (falls ein Fach sie nutzt) ebenso weiterreichen
-server.on("upgrade", (req, socket, kopf) => {
-  const z = ziel(req, pfadVon(req.url));
-  if (!z) { socket.destroy(); return; }
-  const anfrage = http.request({ host: "127.0.0.1", port: ALLE[z.fach].port, method: req.method, path: z.pfad + suche(req.url), headers: kopfzeilen(req, z.fach) });
-  anfrage.on("upgrade", (antwort, innen, innenKopf) => {
-    socket.write(`HTTP/1.1 ${antwort.statusCode} ${antwort.statusMessage}\r\n` + antwort.rawHeaders.reduce((s, v, i, a) => (i % 2 ? s : s + `${v}: ${a[i + 1]}\r\n`), "") + "\r\n");
-    if (innenKopf.length) socket.write(innenKopf);
-    if (kopf.length) innen.write(kopf);
-    innen.pipe(socket).pipe(innen);
-  });
-  anfrage.on("error", () => socket.destroy());
-  anfrage.end();
+// Kein Fach nutzt WebSockets: Upgrade-Anfragen ablehnen statt offen hängen zu lassen
+server.on("upgrade", (_req, socket) => {
+  socket.on("error", () => undefined);
+  socket.end("HTTP/1.1 501 Not Implemented\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
 });
 
 for (const f of faecher) starte(f);

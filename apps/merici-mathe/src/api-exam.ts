@@ -3,6 +3,7 @@ import { apiRequest as request } from "./api";
 import type {
   Exam, ExamAnswerSave, ExamAttempt, ExamOverride, ExamOverview, NewExam, StudentExamCard, StudentExamResult, StudentExamRun,
 } from "./shared/exam-types";
+import { mitBasis } from "@schule/kern/src/basis";
 
 const id = (value: string) => encodeURIComponent(value);
 
@@ -20,7 +21,7 @@ export const examApi = {
     request<ExamAttempt>("PUT", `/api/exams/${id(examId)}/attempts/${id(studentId)}/reviewed`, { reviewed }),
   reset: (examId: string, studentId: string) => request<{ ok: true }>("POST", `/api/exams/${id(examId)}/attempts/${id(studentId)}/reset`),
   remove: (examId: string) => request<{ ok: true }>("DELETE", `/api/exams/${id(examId)}`),
-  exportUrl: (examId: string) => `/api/exams/${id(examId)}/export.csv`,
+  exportUrl: (examId: string) => mitBasis(`/api/exams/${id(examId)}/export.csv`),
   // Kind
   mine: () => request<StudentExamCard[]>("GET", "/api/my-exams"),
   start: (examId: string, code?: string) => request<StudentExamRun>("POST", `/api/exams/${id(examId)}/start`, code ? { code } : {}),
