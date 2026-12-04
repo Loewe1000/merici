@@ -80,9 +80,10 @@ export async function sendPush(sub: PushSubscriptionKeys, message: PushMessage, 
     TTL: String(ttl),
     Urgency: "normal",
   };
-  // Topic: eine neuere Mitteilung mit demselben Thema ersetzt eine noch nicht zugestellte (nur base64url-Zeichen, höchstens 32)
+  // Topic: eine neuere Mitteilung mit demselben Thema ersetzt eine noch nicht zugestellte (nur base64url-Zeichen, höchstens 32).
+  // Nicht an Apple: web.push.apple.com lehnt die Mitteilung mit Topic ab (400 BadWebPushTopic, Safari auf Mac, iPad, iPhone)
   const topic = message.tag?.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
-  if (topic) headers.Topic = topic;
+  if (topic && !isApple(sub.endpoint)) headers.Topic = topic;
   let res: Response;
   try {
     res = await fetchImpl(sub.endpoint, { method: "POST", headers, body: new Uint8Array(body), signal: AbortSignal.timeout(15_000) });
@@ -90,9 +91,19 @@ export async function sendPush(sub: PushSubscriptionKeys, message: PushMessage, 
     return { ok: false, retry: true, status: 0, message: String((error as Error)?.message ?? error).slice(0, 200) };
   }
   if (res.status >= 200 && res.status < 300) return { ok: true };
-  const text = (await res.text().catch(() => "")).slice(0, 200);
+  const text = reasonOf((await res.text().catch(() => "")).slice(0, 200));
   if (res.status === 404 || res.status === 410) return { ok: false, gone: true, status: res.status, message: text || "Gerät abgemeldet" };
   return { ok: false, retry: res.status === 429 || res.status >= 500, status: res.status, message: text || `HTTP ${res.status}` };
+}
+
+function isApple(endpoint: string): boolean {
+  try { const host = new URL(endpoint).hostname.toLowerCase(); return host === "push.apple.com" || host.endsWith(".push.apple.com"); } catch { return false; }
+}
+
+/** Antworttext des Push-Dienstes kurz machen: Apple schickt {"reason":"…"}, die anderen meist Klartext */
+function reasonOf(text: string): string {
+  try { const r = (JSON.parse(text) as { reason?: unknown }).reason; if (typeof r === "string" && r) return r; } catch { /* Klartext */ }
+  return text.trim();
 }
 
 /** Push-Dienste der Browser (Chrome/Edge/Android: Google, Safari/iPad: Apple, Firefox: Mozilla, ältere Edge: Microsoft) */

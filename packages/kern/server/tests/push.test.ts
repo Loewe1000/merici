@@ -87,6 +87,12 @@ test("Versand: Antworten des Push-Dienstes (201 ok, 410 Gerät weg, 429 später,
   assert.equal((await sendPush(d.sub, { body: "B" }, keys, 60, fake(429)) as { retry?: boolean }).retry, true);
   const bad = await sendPush(d.sub, { body: "B" }, keys, 60, fake(400));
   assert.equal(bad.ok, false);
+  // Apple: kein Topic (sonst 400 BadWebPushTopic), Begründung aus {"reason":"…"}
+  const apple = { ...d.sub, endpoint: "https://web.push.apple.com/QK" };
+  assert.deepEqual(await sendPush(apple, { body: "B", tag: "probe" }, keys, 60, fake(201)), { ok: true });
+  assert.equal(seen!.headers.Topic, undefined);
+  const appleBad = (async () => new Response('{"reason":"BadDeviceToken"}', { status: 400 })) as unknown as typeof fetch;
+  assert.equal((await sendPush(apple, { body: "B" }, keys, 60, appleBad) as { message: string }).message, "BadDeviceToken");
   assert.ok(!(bad as { retry?: boolean }).retry && !(bad as { gone?: boolean }).gone);
 });
 

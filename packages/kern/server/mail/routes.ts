@@ -119,7 +119,7 @@ export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; liv
     const result = await sendPush(device, { title: "Probe", body: "So sehen Mitteilungen aus. Es klappt!", url: "/", tag: "probe" }, keys, 600);
     if (!result.ok) {
       if (result.gone) removeDevice(db, user.id, body.endpoint);
-      throw new HttpError(503, result.gone ? "Das Gerät ist beim Push-Dienst nicht mehr bekannt. Bitte Mitteilungen neu erlauben." : `Der Push-Dienst hat die Mitteilung nicht angenommen (${result.status}).`);
+      throw new HttpError(503, result.gone ? "Das Gerät ist beim Push-Dienst nicht mehr bekannt. Bitte Mitteilungen neu erlauben." : `Der Push-Dienst hat die Mitteilung nicht angenommen (${result.status}${result.message ? `, ${result.message.slice(0, 80)}` : ""}).`);
     }
     return c.json({ ok: true });
   });
