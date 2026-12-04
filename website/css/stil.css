@@ -683,3 +683,114 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
   .rundgang--reiter .kapitel[hidden] { display: block !important; }
   .abschnitt--dunkel, .fuss { background: none; color: #000; }
 }
+
+/* ---------- Seite für die Schul-IT (schul-it/) ---------- */
+.it-held { padding-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+.it-held__innen { position: relative; max-width: var(--breite); margin: 0 auto; }
+.it-held__innen .held__lead { max-width: 38em; }
+.it-held h1 { max-width: 14em; }
+
+.it-karten { list-style: none; padding: 0; margin-top: 0; margin-bottom: 2rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; }
+@media (max-width: 1080px) { .it-karten { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .it-karten { grid-template-columns: minmax(0, 1fr); } }
+.it-karte {
+  --farbe: var(--gruen);
+  background: var(--flaeche); border: 1px solid var(--linie); border-top: 5px solid var(--farbe);
+  border-radius: var(--rund); padding: 1.3rem 1.3rem 1.1rem;
+}
+.it-karte--orange { --farbe: var(--orange); }
+.it-karte--blau { --farbe: var(--blau); }
+.it-karte--gelb { --farbe: var(--gelb); }
+@media (prefers-color-scheme: dark) { .it-karte--blau { --farbe: #6f97e0; } }
+.it-karte__nr {
+  display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  background: var(--farbe); color: #fff; font-weight: 700; margin-bottom: .8rem;
+}
+.it-karte--gelb .it-karte__nr { color: var(--tinte); }
+@media (prefers-color-scheme: dark) { .it-karte__nr { color: var(--tinte); } }
+.it-karte h3 { margin-bottom: .4rem; }
+.it-karte p { color: var(--leise); font-size: .97rem; margin: 0; }
+
+.it-wissen {
+  background: var(--flaeche); border: 1px solid var(--linie); border-left: 5px solid var(--gruen);
+  border-radius: var(--rund); padding: 1.4rem 1.5rem .9rem; margin-bottom: 1.5rem;
+}
+.it-wissen h3 { margin-top: 0; }
+
+.it-liste { padding-left: 1.2rem; margin: 0 0 1.2rem; }
+.it-liste li { margin-bottom: .55rem; }
+.it-liste li::marker { color: var(--orange-text); }
+
+.it-weiter {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem;
+  padding: 1rem 1.3rem; border-radius: var(--rund); border: 1px dashed var(--linie);
+}
+.it-weiter p { margin: 0; flex: 1 1 18rem; }
+.it-url { font-weight: 700; overflow-wrap: anywhere; }
+
+/* Fließtext der Admin-Abschnitte */
+.it-text > * { max-width: 860px; }
+.it-text code, .abschnitt__lead code, .it-tabelle code {
+  background: color-mix(in srgb, var(--text) 8%, transparent); padding: .08em .35em; border-radius: 5px;
+  font-size: .86em; overflow-wrap: break-word;
+}
+.it-zwischen { font-size: clamp(1.25rem, 1.1rem + .6vw, 1.55rem); margin: 2.4rem 0 .9rem; }
+.it-zwischen:first-child { margin-top: 0; }
+.it-klein { font-size: .92rem; color: var(--leise); }
+
+.it-schritte { list-style: none; padding: 0; margin: 0; counter-reset: it-schritt; }
+.it-schritt {
+  counter-increment: it-schritt; position: relative;
+  padding: 0 0 1.6rem 3.6rem; margin: 0; border-left: 2px solid var(--linie); margin-left: 1.2rem; padding-left: 2.4rem;
+}
+.it-schritt:last-child { border-left-color: transparent; padding-bottom: 0; }
+.it-schritt::before {
+  content: counter(it-schritt); position: absolute; left: -1.25rem; top: -.15rem;
+  width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center;
+  background: var(--tinte); color: #fff; font-weight: 700;
+}
+@media (prefers-color-scheme: dark) { .it-schritt::before { background: var(--text); color: var(--grund); } }
+.it-schritt h4 { font-size: 1.12em; line-height: 1.25; margin: .25rem 0 .6rem; }
+.it-schritt h4 code { font-size: .9em; }
+@media (max-width: 520px) {
+  .it-schritt { margin-left: 0; padding-left: 0; border-left: 0; padding-top: 3rem; }
+  .it-schritt::before { left: 0; top: 0; }
+}
+
+.it-code { position: relative; margin: 0 0 1rem; min-width: 0; }
+.it-code pre {
+  margin: 0; background: var(--tinte); color: #f3eee2; padding: 1rem 1.2rem; border-radius: 14px;
+  overflow-x: auto; line-height: 1.6; font-size: .85rem; -webkit-overflow-scrolling: touch;
+}
+.it-code pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; white-space: pre; }
+.it-code--knopf pre { padding-right: 6.5rem; }
+@media (max-width: 700px) { .it-code--knopf pre { padding-right: 1.2rem; padding-top: 2.6rem; } }
+@media (prefers-color-scheme: dark) { .it-code pre { background: #0b1117; border: 1px solid var(--linie); } }
+.it-kopieren {
+  position: absolute; top: .45rem; right: .45rem; min-height: 32px; padding: .25em .8em;
+  font: inherit; font-size: .8rem; font-weight: 700; color: #f3eee2; cursor: pointer;
+  background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .25); border-radius: 999px;
+}
+.it-kopieren:hover { background: rgb(255 255 255 / .2); }
+.it-code-titel { font-size: .9rem; font-weight: 700; color: var(--leise); margin: 0 0 .35rem; }
+
+.it-tabelle { border: 1px solid var(--linie); border-radius: var(--rund); overflow: hidden; margin: 0 0 1rem; background: var(--flaeche); font-size: .93rem; }
+.it-tabelle__zeile { display: grid; grid-template-columns: .7fr 2.2fr 1.3fr 1.4fr 1.3fr; gap: .8rem; padding: .7rem 1rem; border-top: 1px solid var(--linie); }
+.it-tabelle__zeile > * { min-width: 0; }
+.it-tabelle__kopf { border-top: 0; background: var(--flaeche-2); font-weight: 700; font-size: .85rem; }
+@media (max-width: 860px) {
+  .it-tabelle__kopf { display: none; }
+  .it-tabelle__zeile { grid-template-columns: minmax(0, 1fr); gap: .25rem; padding: .9rem 1rem; }
+  .it-tabelle__zeile:nth-child(2) { border-top: 0; }
+  .it-tabelle__zeile > [data-titel]:not(:first-child)::before {
+    content: attr(data-titel) ": "; color: var(--leise); font-size: .85rem;
+  }
+}
+
+/* Hinweis auf der Startseite (#datenschutz) */
+.ds__it { position: relative; z-index: 1; margin: 2.2rem 0 0; }
+.ds__it .knopf { white-space: normal; text-align: center; }
+.abschnitt--dunkel .ds__it .knopf--voll { background: var(--gelb); color: var(--tinte); }
+.abschnitt--dunkel .ds__it .knopf--voll:hover { background: #ffdd70; }
+.it-nw { white-space: nowrap; }
+.it-text > .it-tabelle { max-width: none; }

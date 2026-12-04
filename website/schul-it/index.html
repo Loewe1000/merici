@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merici für die Schul-IT · So läuft Merici bei euch</title>
+  <meta name="description" content="Was eure Schul-IT für Merici braucht: einen Server, Docker, eine eigene Adresse und die Anmeldung mit dem Schulkonto. Mit allen Schritten für Admins.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fdf8ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121b25" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../bilder/merici-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../bilder/apple-touch-icon.png">
+  <link rel="preload" href="../fonts/Lexend-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/Lexend-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/stil.css">
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt springen</a>
+
+<header class="kopf">
+  <div class="kopf__innen">
+    <a class="kopf__logo" href="../" aria-label="Merici, zur Startseite">
+      <picture>
+        <source srcset="../bilder/merici-logo-hell.svg" media="(prefers-color-scheme: dark)">
+        <img src="../bilder/merici-logo.svg" alt="Merici" width="137" height="40">
+      </picture>
+    </a>
+    <nav class="kopf__nav" aria-label="Seitennavigation">
+      <a href="#kurz">Überblick</a>
+      <a href="#admin">Schritte</a>
+      <a href="#daten">Sicherung</a>
+      <a href="#updates">Updates</a>
+      <a href="#kontakt">Kontakt</a>
+    </nav>
+    <a class="knopf knopf--klein knopf--voll" href="#admin">Für Admins</a>
+  </div>
+</header>
+
+<main id="inhalt">
+
+<!-- ============ Kopf ============ -->
+<section class="held it-held" aria-labelledby="held-titel">
+  <div class="striche" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
+  <div class="it-held__innen">
+    <p class="stempel"><span class="stempel__punkt" aria-hidden="true"></span>Für die Schul-IT</p>
+    <h1 id="held-titel">So läuft Merici <span class="hl">bei euch.</span></h1>
+    <p class="held__lead">Merici läuft auf einem Server der Schule oder des Schulträgers. Oben steht in Kürze, was eure Schul-IT dafür braucht. Diesen Teil könnt ihr einfach weiterleiten. Darunter folgen die Schritte für Admins.</p>
+    <div class="held__knoepfe">
+      <a class="knopf knopf--voll" href="#kurz">Für Lehrkräfte und Schulleitung</a>
+      <a class="knopf knopf--rand" href="#admin">Für Admins</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Teil 1: Lehrkräfte und Schulleitung ============ -->
+<section class="abschnitt abschnitt--flaeche" id="kurz" aria-labelledby="kurz-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Für Lehrkräfte und Schulleitung</p>
+    <h2 id="kurz-titel">Was eure <span class="it-nw">Schul-IT</span> braucht</h2>
+    <p class="abschnitt__lead">Vier Dinge. Keine Lizenz, keine Cloud, keine fremden Dienste.</p>
+  </div>
+
+  <ol class="it-karten">
+    <li class="it-karte it-karte--gruen">
+      <span class="it-karte__nr" aria-hidden="true">1</span>
+      <h3>Einen Server</h3>
+      <p>Einen Schulserver oder einen gemieteten Server. Ein Linux-Server reicht, ein NAS geht auch, zum Beispiel von Synology.</p>
+    </li>
+    <li class="it-karte it-karte--orange">
+      <span class="it-karte__nr" aria-hidden="true">2</span>
+      <h3>Docker</h3>
+      <p>Jedes Fach läuft in einem eigenen Docker-Container. Alle Daten eines Fachs liegen in einer einzigen Datei.</p>
+    </li>
+    <li class="it-karte it-karte--blau">
+      <span class="it-karte__nr" aria-hidden="true">3</span>
+      <h3>Eine eigene Adresse</h3>
+      <p>Zum Beispiel <b>mathe.eure-schule.de</b>, verschlüsselt mit HTTPS. Die Kinder öffnen sie im Browser oder auf dem iPad.</p>
+    </li>
+    <li class="it-karte it-karte--gelb">
+      <span class="it-karte__nr" aria-hidden="true">4</span>
+      <h3>Anmeldung mit dem Schulkonto</h3>
+      <p>Über IServ, Microsoft, Google, Keycloak oder Moodle. Kinder können sich auch mit QR-Anmeldekarten anmelden. Niemand muss Konten von Hand anlegen.</p>
+    </li>
+  </ol>
+
+  <div class="it-wissen">
+    <h3>Gut zu wissen für die Entscheidung</h3>
+    <ul class="it-liste">
+      <li><b>Kostenlos und offen.</b> Der Quellcode steht unter der MIT-Lizenz, die Inhalte unter CC BY-SA 4.0.</li>
+      <li><b>Die Daten bleiben bei euch.</b> Gespeichert werden Name, Rolle, Klassen, Zuweisungen, Übungsrunden und der Lernstand. Kinder und Lehrkräfte melden sich mit dem Schulkonto an, Merici speichert ihre Passwörter nicht.</li>
+      <li><b>Lösungsprotokolle</b> sehen nur Lehrkräfte der Klasse. Nach einem Jahr werden sie gelöscht, die Frist ist einstellbar.</li>
+      <li><b>Microsoft oder Google:</b> Dann verarbeitet ein Anbieter außerhalb der Schule die Anmeldedaten. Dafür braucht die Schule einen Vertrag zur Auftragsverarbeitung mit dem Anbieter.</li>
+      <li><b>Noch im Aufbau.</b> Vieles funktioniert und wird im Unterricht erprobt, manches ändert sich noch.</li>
+    </ul>
+  </div>
+
+  <div class="it-weiter">
+    <p><b>Diese Seite weiterleiten:</b> Schickt der Schul-IT einfach den Link <span class="it-url">mathemensch.de/merici/schul-it/</span></p>
+    <a class="knopf knopf--rand knopf--klein" href="mailto:?subject=Merici%20an%20unserer%20Schule&amp;body=Hallo%2C%0A%0Awir%20w%C3%BCrden%20gern%20Merici%20nutzen%2C%20eine%20freie%20Lernplattform%20f%C3%BCr%20Mathe%2C%20Physik%20und%20Informatik.%20Was%20die%20Schul-IT%20daf%C3%BCr%20braucht%2C%20steht%20hier%3A%0Ahttps%3A%2F%2Fmathemensch.de%2Fmerici%2Fschul-it%2F%0A">Per Mail weiterleiten</a>
+  </div>
+</section>
+
+<!-- ============ Teil 2: Admins ============ -->
+<section class="abschnitt" id="admin" aria-labelledby="admin-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Für Admins</p>
+    <h2 id="admin-titel">Merici in Betrieb nehmen</h2>
+    <p class="abschnitt__lead">Jede App ist ein Docker-Container. Ein Node-Server liefert API und Oberfläche aus, die Datenbank ist eine SQLite-Datei im Volume <code>/data</code>. Die Beispiele zeigen Mathe.</p>
+  </div>
+
+  <div class="it-text">
+    <h3 class="it-zwischen" id="voraussetzungen">Voraussetzungen</h3>
+    <ul class="it-liste">
+      <li>Ein Linux-Server oder NAS mit Docker und Docker Compose, dazu <code>git</code>. Auf der Synology: DSM 7.2 mit dem Paket Container Manager.</li>
+      <li>Prozessor mit amd64 oder arm64. Gebaut wird auf dem Server selbst, so passt das Image zur Architektur.</li>
+      <li>Beim Bauen braucht der Server Internet: Docker lädt die npm-Pakete und Typst (für PDF-Export) von GitHub.</li>
+      <li>Je Fach eine Adresse mit DNS-Eintrag und ein Reverse-Proxy mit HTTPS (nginx, Caddy, Traefik oder der Reverse-Proxy von DSM).</li>
+      <li>Für die Anmeldung: ein OpenID-Connect-Client bei eurem Anbieter (IServ, Microsoft Entra ID, Google Workspace, Keycloak, Moodle mit Plugin oder ein anderer OIDC-Anbieter).</li>
+    </ul>
+
+    <h3 class="it-zwischen" id="schritte">Schritt für Schritt</h3>
+    <ol class="it-schritte">
+      <li class="it-schritt">
+        <h4>Ordner anlegen und Repository holen</h4>
+        <p>Die Compose-Datei erwartet <code>.env</code> und den Ordner <code>data/</code> eine Ebene über dem Checkout. Den Pfad wählt ihr frei.</p>
+<div class="it-code"><pre><code>mkdir -p /srv/docker/mathe/data
+cd /srv/docker/mathe
+git clone https://github.com/Loewe1000/merici.git app</code></pre></div>
+        <p class="it-klein">Danach liegen in <code>/srv/docker/mathe/</code> die Einstellungen <code>.env</code>, die Datenbank in <code>data/</code> und der Quellcode in <code>app/</code>.</p>
+      </li>
+
+      <li class="it-schritt">
+        <h4><code>.env</code> anlegen</h4>
+        <p>Die Vorlage kopieren und anpassen. Die <code>.env</code> gehört nicht ins Repository.</p>
+<div class="it-code"><pre><code>cp app/apps/merici-mathe/.env.example .env
+nano .env</code></pre></div>
+        <p>Mindestens diese Werte setzen:</p>
+<div class="it-code"><pre><code>PUBLIC_URL=https://mathe.eure-schule.de
+SCHOOL_NAME=Eure Schule
+DEMO_MODE=false
+# langer Zufallswert, z. B. mit: openssl rand -hex 32
+SESSION_SECRET=
+# Besitzer von data/ (mit id nachsehen)
+MERICIMATHE_UID=1000
+MERICIMATHE_GID=1000</code></pre></div>
+        <p class="it-klein"><code>PUBLIC_URL</code> ohne Schrägstrich am Ende und mit <code>https://</code>. Der Container läuft als Besitzer von <code>data/</code>, sonst darf er die Datenbank nicht anlegen (Synology: meist <code>1024</code> und <code>100</code>). <code>SESSION_SECRET</code> nach dem Einrichten nicht mehr ändern. Alle weiteren Werte erklärt die Vorlage selbst.</p>
+      </li>
+
+      <li class="it-schritt">
+        <h4>Bauen und starten</h4>
+        <p>Aus dem Wurzelordner des Repositorys, immer mit festem Projektnamen <code>-p</code> und <code class="it-nw">--env-file</code>:</p>
+<div class="it-code"><pre><code>cd /srv/docker/mathe/app
+docker compose -p mericimathe \
+  -f apps/merici-mathe/docker-compose.yml \
+  --env-file ../.env up -d --build</code></pre></div>
+        <p class="it-klein">Der erste Bau dauert einige Minuten. Der Container ist danach nur lokal erreichbar, unter <code>127.0.0.1:8787</code>. Ein Healthcheck fragt <code>/api/config</code> ab.</p>
+      </li>
+
+      <li class="it-schritt">
+        <h4>Reverse-Proxy mit HTTPS</h4>
+        <p>Der Proxy leitet die Adresse auf <code>127.0.0.1:8787</code> weiter. Wichtig: Der <code>Host</code>-Header muss durchgereicht werden, und <code>PUBLIC_URL</code> muss die https-Adresse sein.</p>
+        <p class="it-code-titel">Caddy</p>
+<div class="it-code"><pre><code>mathe.eure-schule.de {
+    reverse_proxy 127.0.0.1:8787
+}</code></pre></div>
+        <p class="it-code-titel">nginx (Ausschnitt)</p>
+<div class="it-code"><pre><code>location / {
+    proxy_pass http://127.0.0.1:8787;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}</code></pre></div>
+        <p class="it-klein">Synology: Systemsteuerung, Anmeldeportal, Erweitert, Reverse Proxy. Quelle HTTPS mit eurem Hostnamen und Port 443, Ziel HTTP <code>localhost</code> Port 8787. Das Zertifikat (z. B. Let's Encrypt) unter Sicherheit, Zertifikat zuordnen. Steht vor eurem Proxy noch ein weiterer, in der <code>.env</code> <code>TRUST_PROXY_HOPS=2</code> setzen.</p>
+      </li>
+
+      <li class="it-schritt">
+        <h4>Erster Start: Einrichtungslink aus dem Protokoll</h4>
+        <p>Solange es keinen Admin gibt, schreibt der Server einen Einrichtungslink ins Protokoll:</p>
+<div class="it-code"><pre><code>docker logs mericimathe 2&gt;&amp;1 | grep einrichtung</code></pre></div>
+        <p>Den Link <code>…/einrichtung#token=…</code> im Browser öffnen. Der Assistent legt ein lokales Admin-Konto und den Schulnamen an. Später meldet ihr euch damit unter <code>/verwaltung/anmelden</code> an.</p>
+        <p class="it-klein">Nach einem Neustart gilt nur der Link aus dem aktuellen Protokoll. Nach der Einrichtung ist der Assistent dauerhaft aus. Passwort vergessen: <code>npm run admin:reset-password -- &lt;anmeldename&gt;</code>.</p>
+      </li>
+
+      <li class="it-schritt">
+        <h4>Anmeldung per OpenID Connect einrichten</h4>
+        <p>In der App: Kontomenü, Verwaltung, Zugänge, „Anmeldung“. Dort eine Vorlage wählen: IServ, Moodle, Microsoft Entra ID, Google Workspace, Keycloak oder allgemein.</p>
+        <ul class="it-liste">
+          <li>Issuer, Client-ID und Client-Geheimnis vom Anbieter eintragen. Das Geheimnis wird verschlüsselt gespeichert.</li>
+          <li>Die Redirect-URI zeigt die Verwaltung nach dem Speichern an, mit Knopf zum Kopieren. Sie hat die Form <code>PUBLIC_URL/auth/sso/&lt;ID&gt;/callback</code>.</li>
+          <li><b>Verbindung prüfen</b> lädt das Discovery-Dokument. <b>Testanmeldung</b> zeigt Claims, Gruppen und Rollen, ohne jemanden anzulegen.</li>
+          <li>Gruppen per Klick als Lehrkraft-, Klassen- oder Admin-Gruppe markieren, dann den Anbieter einschalten. Erst dann erscheint der Knopf auf der Anmeldeseite.</li>
+        </ul>
+        <p class="it-klein">Google liefert keine Gruppen, Moodle meist auch nicht: Lehrkräfte dann über E-Mail-Domain oder Liste erkennen, Klassen legen die Lehrkräfte in der App an. Für IServ geht weiterhin auch der Weg über die <code>.env</code> (<code>ISERV_URL</code>, <code>OIDC_CLIENT_ID</code>, <code>OIDC_CLIENT_SECRET</code>). Die Demo-Anmeldung (<code>DEMO_MODE=true</code>) ist nur zum Testen im eigenen Netz gedacht: Alle teilen sich dann ein Lehrkraft-Konto mit Admin-Rechten. Auf einem Server im Internet bleibt sie aus.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ Daten und Sicherung ============ -->
+<section class="abschnitt abschnitt--flaeche" id="daten" aria-labelledby="daten-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Daten und Sicherung</p>
+    <h2 id="daten-titel">Eine Datei. Sicherung im laufenden Betrieb.</h2>
+    <p class="abschnitt__lead">Die ganze Datenbank eines Fachs ist eine SQLite-Datei: im Container <code>/data/mericimathe.sqlite</code>, auf dem Server also <code>data/mericimathe.sqlite</code>.</p>
+  </div>
+
+  <div class="it-text">
+    <p>Eine konsistente Kopie entsteht im laufenden Betrieb, ohne den Container anzuhalten:</p>
+<div class="it-code"><pre><code>cd /srv/docker/mathe
+docker exec mericimathe node -e "new (require('node:sqlite').DatabaseSync)('/data/mericimathe.sqlite').exec(\"VACUUM INTO '/data/sicherung.sqlite'\")"
+mkdir -p backup
+mv data/sicherung.sqlite backup/mathe-$(date +%Y%m%d-%H%M).sqlite</code></pre></div>
+    <ul class="it-liste">
+      <li>Am besten nächtlich per cron, und die Sicherungen verschlüsselt außerhalb des Servers aufbewahren. Auf der Synology den Ordner <code>data/</code> in Hyper Backup aufnehmen.</li>
+      <li>Auch die <code>.env</code> sichern. Ändert sich <code>SESSION_SECRET</code>, müssen die Client-Geheimnisse der Anmeldung neu eingetragen werden.</li>
+      <li>Wiederherstellen: Container stoppen, die Sicherung als <code>data/mericimathe.sqlite</code> ablegen, Container starten.</li>
+      <li>Ohne Docker sichert <code>server/backup.ts</code> die Datenbank genauso im laufenden Betrieb.</li>
+    </ul>
+
+    <h3 class="it-zwischen" id="mail">E-Mail (optional)</h3>
+    <p>Merici kann Benachrichtigungen schicken, zum Beispiel zu „Klasse gegen Klasse“. Dafür in der <code>.env</code> <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code> und <code>MAIL_FROM</code> setzen. Ohne <code>SMTP_HOST</code> geht nichts raus, die Mails werden nur protokolliert.</p>
+  </div>
+</section>
+
+<!-- ============ Updates und mehrere Fächer ============ -->
+<section class="abschnitt" id="updates" aria-labelledby="updates-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Updates</p>
+    <h2 id="updates-titel">Neuen Stand einspielen</h2>
+    <p class="abschnitt__lead">Vorher eine Sicherung ziehen. Dann den neuen Stand holen und denselben Befehl wie beim Start noch einmal ausführen.</p>
+  </div>
+
+  <div class="it-text">
+<div class="it-code"><pre><code>cd /srv/docker/mathe/app
+git pull
+docker compose -p mericimathe \
+  -f apps/merici-mathe/docker-compose.yml \
+  --env-file ../.env up -d --build</code></pre></div>
+    <p><code>.env</code> und <code>data/</code> bleiben dabei erhalten. Das Datenbankschema wird beim Start automatisch angelegt oder aktualisiert, die Daten bleiben erhalten.</p>
+    <p class="it-klein">Ein einfacherer Update-Weg für alle Schulen, bis hin zu automatischen Updates, ist das Ziel. Daran arbeiten wir noch.</p>
+
+    <h3 class="it-zwischen" id="faecher">Mehrere Fächer</h3>
+    <p>Jedes Fach ist ein eigener Container mit eigenem Ordner (<code>.env</code>, <code>data/</code>, <code>app/</code>), eigener Adresse und eigenem Port. Alle Compose-Dateien nutzen standardmäßig Port 8787. Gebt deshalb in der <code>.env</code> jedes Fachs einen eigenen Port an und richtet den Proxy darauf aus.</p>
+
+    <div class="it-tabelle" role="table" aria-label="Fächer und ihre Namen">
+      <div class="it-tabelle__zeile it-tabelle__kopf" role="row">
+        <span role="columnheader">Fach</span>
+        <span role="columnheader">Compose-Datei</span>
+        <span role="columnheader">Projekt und Container</span>
+        <span role="columnheader">Port-Variable</span>
+        <span role="columnheader">Datenbank</span>
+      </div>
+      <div class="it-tabelle__zeile" role="row">
+        <span role="cell" data-titel="Fach"><b>Mathe</b></span>
+        <span role="cell" data-titel="Compose-Datei"><code>apps/merici-mathe/docker-compose.yml</code></span>
+        <span role="cell" data-titel="Projekt und Container"><code>mericimathe</code></span>
+        <span role="cell" data-titel="Port-Variable"><code>MERICIMATHE_PORT</code></span>
+        <span role="cell" data-titel="Datenbank"><code>mericimathe.sqlite</code></span>
+      </div>
+      <div class="it-tabelle__zeile" role="row">
+        <span role="cell" data-titel="Fach"><b>Physik</b></span>
+        <span role="cell" data-titel="Compose-Datei"><code>apps/merici-physik/docker-compose.yml</code></span>
+        <span role="cell" data-titel="Projekt und Container"><code>angelektron</code></span>
+        <span role="cell" data-titel="Port-Variable"><code>ANGELEKTRON_PORT</code></span>
+        <span role="cell" data-titel="Datenbank"><code>angelektron.sqlite</code></span>
+      </div>
+      <div class="it-tabelle__zeile" role="row">
+        <span role="cell" data-titel="Fach"><b>Informatik</b></span>
+        <span role="cell" data-titel="Compose-Datei"><code>apps/merici-informatik/docker-compose.yml</code></span>
+        <span role="cell" data-titel="Projekt und Container"><code>nutrotto</code></span>
+        <span role="cell" data-titel="Port-Variable"><code>NUTROTTO_PORT</code></span>
+        <span role="cell" data-titel="Datenbank"><code>nutrotto.sqlite</code></span>
+      </div>
+    </div>
+    <p class="it-klein">Die Namen Angelektron und Nutrotto sind ältere Namen von Physik und Informatik und bleiben aus Kompatibilität. Auch UID und GID heißen je Fach anders (<code>ANGELEKTRON_UID</code>, <code>NUTROTTO_UID</code> usw.).</p>
+    <p>Beispiel Physik, in <code>/srv/docker/physik/.env</code> mit <code>ANGELEKTRON_PORT=8788</code>:</p>
+<div class="it-code"><pre><code>cd /srv/docker/physik/app
+docker compose -p angelektron \
+  -f apps/merici-physik/docker-compose.yml \
+  --env-file ../.env up -d --build</code></pre></div>
+    <p class="it-klein">Vorlage für Physik: <code>apps/merici-physik/.env.example</code>. Für Informatik gibt es noch keine eigene Vorlage, sie liest dieselben Einstellungen wie Mathe. Mit <code>START_URL</code> in der <code>.env</code> zeigt „Fach wechseln“ auf eure Startseite der Fächer.</p>
+  </div>
+</section>
+
+<!-- ============ Anleitungen und Kontakt ============ -->
+<section class="abschnitt abschnitt--dunkel" id="kontakt" aria-labelledby="kontakt-titel">
+  <div class="abschnitt__kopf">
+    <p class="dachzeile">Anleitungen und Kontakt</p>
+    <h2 id="kontakt-titel">Mehr Details und Hilfe</h2>
+  </div>
+  <div class="ds">
+    <div class="ds__spalte">
+      <h3>Anleitungen auf GitHub</h3>
+      <ul class="haken">
+        <li><a href="https://github.com/Loewe1000/merici#selbst-betreiben">Selbst betreiben</a> (README)</li>
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/packages/kern/docs/ANMELDUNG.md">Anmeldung und Datenschutz</a></li>
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/packages/kern/docs/EMAIL.md">E-Mail-Benachrichtigungen</a></li>
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-mathe/docs/DEPLOY-SYNOLOGY.md">Betrieb mit Docker auf der Synology</a></li>
+      </ul>
+    </div>
+    <div class="ds__spalte">
+      <h3>Dateien zum Nachlesen</h3>
+      <ul class="haken">
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-mathe/.env.example">.env.example</a> mit allen Einstellungen</li>
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-mathe/docker-compose.yml">docker-compose.yml</a></li>
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-mathe/Dockerfile">Dockerfile</a></li>
+      </ul>
+    </div>
+    <div class="ds__spalte">
+      <h3>Fragen?</h3>
+      <ul class="haken">
+        <li>Mail an <a href="mailto:kontakt@mathemensch.de">kontakt@mathemensch.de</a></li>
+        <li>Nachricht an <a href="https://www.instagram.com/mathemenschen/">@mathemenschen auf Instagram</a></li>
+        <li>Fehler und Ideen als <a href="https://github.com/Loewe1000/merici/issues">Issue auf GitHub</a></li>
+      </ul>
+      <p class="ds__klein"><a href="../">Zurück zur Startseite von Merici</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="fuss">
+  <div class="fuss__innen">
+    <div class="fuss__marke">
+      <img src="../bilder/merici-icon.svg" width="40" height="40" alt="">
+      <p><b>Merici</b><br>Üben im eigenen Tempo, mit Rückmeldung genau zum gemachten Fehler.</p>
+    </div>
+    <ul class="fuss__lizenzen">
+      <li>Quellcode: <a href="https://github.com/Loewe1000/merici/blob/main/LICENSE">MIT</a></li>
+      <li>Inhalte, Rückmeldetexte, Bilder: <a href="https://github.com/Loewe1000/merici/blob/main/LICENSE-CONTENT.md">CC BY-SA 4.0</a></li>
+      <li>Schrift Lexend: SIL Open Font License (<a href="../fonts/Lexend-OFL.txt">Lizenz</a>)</li>
+      <li><a href="https://github.com/Loewe1000/merici">Merici auf GitHub</a></li>
+    </ul>
+    <p class="fuss__klein">Diese Seite setzt keine Cookies, lädt nichts von fremden Servern und zählt keine Besuche.
+      Kontakt: <a href="mailto:kontakt@mathemensch.de">kontakt@mathemensch.de</a> · <a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a></p>
+  </div>
+</footer>
+
+<script src="../js/kopieren.js" defer></script>
+</body>
+</html>

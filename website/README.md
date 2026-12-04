@@ -6,6 +6,7 @@ ohne Build-Schritt, ohne Cookies und ohne Inhalte von fremden Servern.
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die Seite |
+| `schul-it/index.html` | Seite für die Schul-IT (Adresse …/merici/schul-it/): oben für Lehrkräfte und Schulleitung, darunter die Schritte für Admins; Kopierknopf der Befehle in `js/kopieren.js` |
 | `css/stil.css` | Gestaltung, hell und dunkel (`prefers-color-scheme`) |
 | `js/seite.js` | Probeaufgabe, Stufen-Beispiel, Sprungleiste des Rundgangs, Großansicht der Bilder |
 | `bilder/` | Logo und App-Symbole (aus `branding/` und `apps/*/public/icon.svg`), Screenshots in zwei Größen (`gross/` höchstens 1600 px, `klein/` 800 px breit, gleiche Dateinamen; `dunkel-…` sind die Varianten für den dunklen Modus) |
