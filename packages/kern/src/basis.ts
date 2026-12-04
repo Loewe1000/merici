@@ -6,7 +6,7 @@
 // (installBasis); für Adressen in href, src, location und Ähnlichem mitBasis() verwenden.
 
 function ermittleBasis(): string {
-  if (!import.meta.env.PROD) return "";
+  if (!import.meta.env?.PROD) return ""; // ohne Vite (Servertests mit tsx) gibt es import.meta.env nicht
   try {
     // Gebaute Chunks liegen alle unter <Basis>/assets/
     const pfad = new URL(import.meta.url).pathname;
