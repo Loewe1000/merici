@@ -35,6 +35,12 @@ cd app
 docker compose -p merici -f apps/merici-alle/docker-compose.yml --env-file ../.env up -d --build
 ```
 
+Oder vom eigenen Rechner aus per SSH, z. B. auf eine Synology: `scripts/deploy-merici-alle.sh` lädt den letzten Commit
+hoch, sichert die Datenbanken, baut und startet den Container und zeigt die Einrichtungslinks. Einstellungen
+(`MERICI_ALLE_HOST`, `MERICI_ALLE_REMOTE_DIR`) in `deploy.local.env`, Vorlage `deploy.example.env`; auf dem Host muss nur
+die `.env` mit `PUBLIC_URL` und `SESSION_SECRET` liegen. Den Besitzer von `data/` trägt das Skript als `MERICI_UID`/`MERICI_GID`
+ein, falls die Werte fehlen.
+
 Der Reverse-Proxy leitet die ganze Domain an `127.0.0.1:8787` (oder `MERICI_PORT`). Beispiel Caddy:
 
 ```
