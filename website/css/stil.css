@@ -620,10 +620,6 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .demo__text { position: relative; }
 .demo__text h3 { font-size: 1.5rem; }
 .demo__knoepfe { display: flex; flex-wrap: wrap; gap: .7rem; margin: 1.2rem 0 .5rem; }
-.demo__hinweis {
-  margin-top: .8rem; padding: .8rem 1rem; border-radius: 12px; font-size: .95rem;
-  background: var(--flaeche); border: 1px solid var(--linie); border-left: 5px solid var(--orange);
-}
 .demo__lokal-titel { font-size: .92rem; color: var(--leise); margin-bottom: .4rem; }
 .demo__lokal pre {
   margin: 0; background: var(--tinte); color: #f3eee2; padding: 1rem 1.2rem; border-radius: 14px; overflow-x: auto; line-height: 1.7;

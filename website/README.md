@@ -14,7 +14,8 @@ ohne Build-Schritt, ohne Cookies und ohne Inhalte von fremden Servern.
 
 ## Demo-Knopf
 
-„Demo-Zugang anfragen“ öffnet eine Mail, das Ziel steht ganz oben in `js/seite.js` als `DEMO_ANFRAGE_LINK`.
+„Demo-Zugang anfragen“ öffnet eine Mail (`mailto:`-Link direkt in `index.html`, dreimal). Die Demo selbst läuft unter
+merici-demo.mathemensch.de, der Einladungscode kommt auf Anfrage.
 Die Links auf Impressum und Datenschutz zeigen auf `/impressum.html` und `/datenschutz.html` der Website, in die diese Seite
 eingebunden wird (sie liegen nicht in diesem Repository).
 

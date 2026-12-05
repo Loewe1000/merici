@@ -43,7 +43,7 @@ The user interface and the documentation are in German.
   <tr>
     <td width="45%" valign="top"><img src="docs/screenshots/ipad-haeufigkeitstabelle.webp" alt="Hausaufgabe auf dem iPad: Strichliste in eine Häufigkeitstabelle übertragen, mit Zifferntastatur"></td>
     <td valign="top"><a href="apps/merici-mathe/README.md"><img src="apps/merici-mathe/public/icon.svg" width="40" alt="" align="left"></a> <a href="apps/merici-mathe/README.md"><b>Merici Mathe</b></a><br>Klasse 5 bis 13<br clear="left"><br>
-    Rund 2 300 Übungen mit Aufgaben-Generator. Eingaben direkt im Satz, in der Tabelle, im schriftlichen Rechenschema, am Zahlenstrahl oder im Koordinatensystem.<br><br>
+    Rund 2 400 Übungen mit Aufgaben-Generator. Eingaben direkt im Satz, in der Tabelle, im schriftlichen Rechenschema, am Zahlenstrahl oder im Koordinatensystem.<br><br>
     <sub><b>Stand:</b> Klasse 5 bis 7 am weitesten ausgebaut, Klasse 8 bis 12 wachsen (Sek I und Oberstufe, eA/gA), Klasse 13 geplant.</sub></td>
   </tr>
   <tr>

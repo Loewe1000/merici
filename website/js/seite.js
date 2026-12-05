@@ -1,20 +1,7 @@
 /* Merici · Werbeseite. Reines JavaScript, keine Bibliotheken, nichts wird gespeichert oder gesendet. */
 
-// Ziel des Knopfs „Demo-Zugang anfragen“. Solange leer, zeigt der Knopf einen Hinweis im Abschnitt „Selbst ausprobieren“.
-const DEMO_ANFRAGE_LINK = "mailto:kontakt@mathemensch.de?subject=Merici%20Demo-Zugang&body=Hallo%2C%0A%0Aich%20m%C3%B6chte%20Merici%20Mathe%20ausprobieren.%0A%0ASchule%20und%20F%C3%A4cher%3A%20%0A";
-
 (() => {
   "use strict";
-
-  /* ---------- Demo-Knopf ---------- */
-  const demoHinweis = document.getElementById("demo-hinweis");
-  document.querySelectorAll(".js-demo").forEach((a) => {
-    if (DEMO_ANFRAGE_LINK) {
-      a.href = DEMO_ANFRAGE_LINK;
-    } else {
-      a.addEventListener("click", () => { if (demoHinweis) demoHinweis.hidden = false; });
-    }
-  });
 
   /* ---------- Hilfen ---------- */
   const STELLEN = ["Einer", "Zehner", "Hunderter", "Tausender", "Zehntausender", "Hunderttausender"];

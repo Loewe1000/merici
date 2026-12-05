@@ -57,7 +57,7 @@
   <div class="abschnitt__kopf">
     <p class="dachzeile">Für Lehrkräfte und Schulleitung</p>
     <h2 id="kurz-titel">Was eure <span class="it-nw">Schul-IT</span> braucht</h2>
-    <p class="abschnitt__lead">Vier Dinge. Keine Lizenz, keine Cloud, keine fremden Dienste.</p>
+    <p class="abschnitt__lead">Vier Dinge. Keine Lizenz, keine Cloud, keine fremden Dienste für Kinder und Lehrkräfte.</p>
   </div>
 
   <ol class="it-karten">
@@ -111,14 +111,24 @@
   <div class="it-text">
     <h3 class="it-zwischen" id="voraussetzungen">Voraussetzungen</h3>
     <ul class="it-liste">
-      <li>Ein Linux-Server oder NAS mit Docker und Docker Compose, dazu <code>git</code>. Auf der Synology: DSM 7.2 mit dem Paket Container Manager.</li>
-      <li>Prozessor mit amd64 oder arm64. Gebaut wird auf dem Server selbst, so passt das Image zur Architektur.</li>
-      <li>Beim Bauen braucht der Server Internet: Docker lädt die npm-Pakete und Typst (für PDF-Export) von GitHub.</li>
+      <li>Ein Linux-Server oder NAS mit Docker und Docker Compose. Auf der Synology: DSM 7.2 mit dem Paket Container Manager.</li>
+      <li>Prozessor mit amd64 oder arm64. Das fertige Image gibt es für beide.</li>
+      <li>Wer selbst baut, braucht dazu <code>git</code>, und der Server braucht beim Bauen Internet: Docker lädt die npm-Pakete und Typst (für PDF-Export) von GitHub.</li>
       <li>Eine Adresse mit DNS-Eintrag und ein Reverse-Proxy mit HTTPS (nginx, Caddy, Traefik oder der Reverse-Proxy von DSM).</li>
       <li>Für die Anmeldung: ein OpenID-Connect-Client bei eurem Anbieter (IServ, Microsoft Entra ID, Google Workspace, Keycloak, Moodle mit Plugin oder ein anderer OIDC-Anbieter).</li>
     </ul>
 
-    <h3 class="it-zwischen" id="schritte">Schritt für Schritt</h3>
+    <h3 class="it-zwischen" id="image">Am einfachsten: das fertige Image</h3>
+    <p>Merici gibt es fertig gebaut auf GitHub, geprüft bei jeder Änderung. Auf dem Server braucht ihr dann kein Git und keinen Build, nur zwei Dateien:</p>
+<div class="it-code"><pre><code>mkdir -p /srv/docker/merici && cd /srv/docker/merici
+curl -fsSLO https://github.com/Loewe1000/merici/raw/main/apps/merici-alle/installation/docker-compose.yml
+curl -fsSL -o .env https://github.com/Loewe1000/merici/raw/main/apps/merici-alle/installation/.env.example
+mkdir data backup
+nano .env
+docker compose up -d</code></pre></div>
+    <p class="it-klein">In der <code>.env</code> dieselben Werte setzen wie unten in Schritt 2. Danach weiter mit Schritt 4 (Reverse-Proxy). Die Anleitung dazu: <a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-alle/installation/README.md">installation/README.md</a>. Wer lieber selbst baut, folgt den Schritten hier.</p>
+
+    <h3 class="it-zwischen" id="schritte">Selbst bauen, Schritt für Schritt</h3>
     <ol class="it-schritte">
       <li class="it-schritt">
         <h4>Ordner anlegen und Repository holen</h4>
@@ -224,7 +234,7 @@ done</code></pre></div>
       <li>Am besten nächtlich per cron, und die Sicherungen verschlüsselt außerhalb des Servers aufbewahren. Auf der Synology den Ordner <code>data/</code> in Hyper Backup aufnehmen.</li>
       <li>Auch die <code>.env</code> sichern. Ändert sich <code>SESSION_SECRET</code>, müssen die Client-Geheimnisse der Anmeldung neu eingetragen werden.</li>
       <li>Wiederherstellen: Container stoppen, die Sicherung unter ihrem Namen (z. B. <code>data/mericimathe.sqlite</code>) ablegen, Container starten.</li>
-      <li>Ohne Docker sichert <code>packages/kern/server/backup.ts</code> die Datenbank genauso im laufenden Betrieb, aufgerufen im Ordner des Fachs (z. B. <code>apps/merici-mathe</code>) mit <code>npx tsx ../../packages/kern/server/backup.ts</code>.</li>
+      <li>Ohne Docker sichert <code>packages/kern/server/backup.ts</code> die Datenbank genauso im laufenden Betrieb, aufgerufen im Ordner des Fachs (z. B. <code>apps/merici-mathe</code>) mit <code>npx tsx --env-file-if-exists=.env ../../packages/kern/server/backup.ts</code>.</li>
     </ul>
 
     <h3 class="it-zwischen" id="mitteilungen">Mitteilungen auf Geräten</h3>
@@ -240,17 +250,39 @@ done</code></pre></div>
   <div class="abschnitt__kopf">
     <p class="dachzeile">Updates</p>
     <h2 id="updates-titel">Neuen Stand einspielen</h2>
-    <p class="abschnitt__lead">Vorher eine Sicherung ziehen. Dann den neuen Stand holen und denselben Befehl wie beim Start noch einmal ausführen.</p>
+    <p class="abschnitt__lead">Mit dem fertigen Image geht das von selbst, wenn ihr wollt. Wer selbst baut, holt den neuen Stand und baut neu.</p>
   </div>
 
   <div class="it-text">
+    <h3 class="it-zwischen" id="kanaele">Fertiges Image: stabil oder neu</h3>
+    <p>In der <code>.env</code> wählt <code>MERICI_KANAL</code> die Version. <code>stabil</code> (Standard) wird einmal pro Woche freigegeben, samstags. <code>neu</code> ist jeder Stand, der die automatische Prüfung bestanden hat. Jede Version gibt es außerdem fest als <code>sha-&lt;commit&gt;</code>, etwa um zurückzugehen.</p>
+
+    <h3 class="it-zwischen" id="aktualisierer">Automatisch mit dem Aktualisierer</h3>
+    <p>Mit <code>COMPOSE_PROFILES=aktualisierer</code> in der <code>.env</code> läuft neben Merici ein kleiner zweiter Container. Zur eingestellten Zeit schaut er nach einer neuen Version:</p>
+<div class="it-code"><pre><code>COMPOSE_PROFILES=aktualisierer
+MERICI_UPDATE=woechentlich    # aus, taeglich oder woechentlich
+MERICI_UPDATE_ZEIT=03:00
+MERICI_UPDATE_TAG=so          # mo di mi do fr sa so</code></pre></div>
+    <ol class="it-liste">
+      <li>Neues Image holen. Merici läuft dabei weiter.</li>
+      <li>Merici anhalten und die Datenbanken nach <code>backup/vor-update-&lt;Zeit&gt;/</code> kopieren. Die letzten 10 Sicherungen bleiben.</li>
+      <li>Mit der neuen Version starten und warten, bis Merici gesund meldet.</li>
+      <li>Startet die neue Version nicht, kopiert er die Datenbanken zurück und startet die alte Version. Die fehlerhafte wird übersprungen, bis es eine neuere gibt.</li>
+    </ol>
+    <p>Merici ist dabei etwa eine halbe Minute nicht erreichbar, deshalb nachts. Den letzten Lauf sehen Admins in Merici unter Verwaltung › Version. Sofort prüfen: <code>docker exec merici-aktualisierer aktualisierer jetzt</code>.</p>
+    <p class="it-klein">Der Aktualisierer bekommt den Docker-Socket des Servers (<code>/var/run/docker.sock</code>) und könnte damit alle Container steuern. Er tut nur das oben Beschriebene, sein Quelltext liegt offen in <code>apps/merici-alle/aktualisierer/</code>. Wer das nicht möchte, lässt <code>COMPOSE_PROFILES</code> weg und aktualisiert von Hand: <code>docker compose pull &amp;&amp; docker compose up -d</code>, vorher <code>data/</code> sichern.</p>
+
+    <h3 class="it-zwischen" id="hinweis">Hinweis in der Verwaltung</h3>
+    <p>Merici fragt einmal am Tag bei GitHub nach, ob es eine neuere stabile Version gibt, und zeigt Admins unter Verwaltung › Version, was sich geändert hat. Dabei gehen keine Daten der Schule an GitHub. Abschalten mit <code>UPDATE_HINWEIS=false</code>.</p>
+
+    <h3 class="it-zwischen" id="selbst-aktualisieren">Selbst gebaut</h3>
+    <p>Vorher eine Sicherung ziehen. Dann den neuen Stand holen und denselben Befehl wie beim Start noch einmal ausführen.</p>
 <div class="it-code"><pre><code>cd /srv/docker/merici/app
 git pull
 docker compose -p merici \
   -f apps/merici-alle/docker-compose.yml \
   --env-file ../.env up -d --build</code></pre></div>
     <p><code>.env</code> und <code>data/</code> bleiben dabei erhalten. Das Datenbankschema wird beim Start automatisch angelegt oder aktualisiert, die Daten bleiben erhalten.</p>
-    <p class="it-klein">Ein einfacherer Update-Weg für alle Schulen, bis hin zu automatischen Updates, ist das Ziel. Daran arbeiten wir noch.</p>
 
     <h3 class="it-zwischen" id="faecher">Nur falls gewünscht: jedes Fach mit eigener Adresse</h3>
     <p>Normalerweise braucht ihr diesen Abschnitt nicht: Der gemeinsame Container oben bringt alle Fächer unter einer Adresse mit. Nur wer ausdrücklich je Fach eine eigene Adresse möchte (z. B. <b>mathe.eure-schule.de</b>), betreibt jedes Fach als eigenen Container mit eigenem Ordner (<code>.env</code>, <code>data/</code>, <code>app/</code>). Die Schritte sind dieselben, nur mit der Compose-Datei des Fachs. Alle Compose-Dateien nutzen standardmäßig Port 8787. Gebt deshalb in der <code>.env</code> jedes Fachs einen eigenen Port an und richtet den Proxy darauf aus.</p>
@@ -315,6 +347,7 @@ docker compose -p angelektron \
     <div class="ds__spalte">
       <h3>Dateien zum Nachlesen</h3>
       <ul class="haken">
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-alle/installation/README.md">Fertiges Image und Aktualisierer</a> (README)</li>
         <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-alle/README.md">Alle Fächer in einem Container</a> (README)</li>
         <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-alle/.env.example">.env.example</a> des gemeinsamen Containers</li>
         <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-mathe/.env.example">.env.example</a> mit allen Einstellungen</li>
