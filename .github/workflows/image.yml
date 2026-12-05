@@ -1,0 +1,174 @@
+# Fertiges Image für Schulen: Merici mit allen Fächern (apps/merici-alle) auf ghcr.io/<owner>/merici.
+# Läuft, wenn die Prüfung (check.yml) für einen Push auf main grün ist, und von Hand (Actions › Image › Run workflow).
+# Gebaut wird auf zwei Runnern (amd64 und arm64, ohne Emulation), danach werden beide zu einem Image zusammengefügt.
+#
+# Daneben entsteht ghcr.io/<owner>/merici-aktualisierer (apps/merici-alle/aktualisierer) mit denselben Etiketten.
+# Etiketten:
+#   neu          jeder grüne Stand von main
+#   sha-<commit> dieser Stand, fest (zum Zurückgehen)
+#   stabil       setzt image-stabil.yml einmal pro Woche oder von Hand
+# Schulen nutzen apps/merici-alle/installation/ (docker-compose.yml mit image: statt build:).
+# Forks bauen nicht von selbst (nur das Original-Repository).
+name: Image
+
+on:
+  workflow_run:
+    workflows: [Prüfung]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    name: Bauen (${{ matrix.arch }})
+    if: >-
+      !github.event.repository.fork && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Name und Version
+        id: v
+        run: |
+          {
+            echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/merici"
+            echo "rev=$(git rev-parse --short=7 HEAD)"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "commit_at=$(git log -1 --format=%cI)"
+            echo "build_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bauen und hochladen (nur Prüfsumme, Etiketten setzt der nächste Schritt)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/merici-alle/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          build-args: |
+            BUILD_REV=${{ steps.v.outputs.rev }}
+            BUILD_COMMIT_AT=${{ steps.v.outputs.commit_at }}
+            BUILD_AT=${{ steps.v.outputs.build_at }}
+          labels: |
+            org.opencontainers.image.revision=${{ steps.v.outputs.sha }}
+            org.opencontainers.image.version=${{ steps.v.outputs.rev }}
+            org.opencontainers.image.created=${{ steps.v.outputs.build_at }}
+          outputs: type=image,name=${{ steps.v.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=merici-${{ matrix.arch }}
+          cache-to: type=gha,scope=merici-${{ matrix.arch }},mode=max
+
+      - name: Prüfsumme merken
+        run: |
+          mkdir -p /tmp/digests
+          d="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${d#sha256:}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.arch }}
+          path: /tmp/digests/*
+          retention-days: 1
+
+  aktualisierer:
+    name: Aktualisierer
+    if: >-
+      !github.event.repository.fork && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Name und Version
+        id: v
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/merici-aktualisierer" >> "$GITHUB_OUTPUT"
+          echo "rev=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: apps/merici-alle/aktualisierer
+          platforms: linux/amd64,linux/arm64
+          labels: |
+            org.opencontainers.image.version=${{ steps.v.outputs.rev }}
+          tags: |
+            ${{ steps.v.outputs.image }}:neu
+            ${{ steps.v.outputs.image }}:sha-${{ steps.v.outputs.rev }}
+          push: true
+
+  etiketten:
+    name: Zusammenfügen und Etiketten
+    needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digest-*
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Etiketten neu und sha-<commit>
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/merici"
+          cd /tmp/digests
+          quellen=(); for d in *; do quellen+=("$image@sha256:$d"); done
+          docker buildx imagetools create -t "$image:neu" -t "$image:sha-${SHA::7}" "${quellen[@]}"
+          docker buildx imagetools inspect "$image:neu"
+
+      - name: Zusammenfassung
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/merici"
+          {
+            echo "### Image gebaut"
+            echo
+            echo "- \`$image:neu\`"
+            echo "- \`$image:sha-${SHA::7}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

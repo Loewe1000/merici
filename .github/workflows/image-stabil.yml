@@ -1,0 +1,102 @@
+# Etikett „stabil“ für Schulen: einmal pro Woche (Samstag) bekommt der Stand, der gerade „neu“ ist, auch das Etikett
+# „stabil“. Von Hand (Actions › Image stabil › Run workflow) auch für einen bestimmten Commit.
+# Dazu entsteht ein GitHub-Release „stabil-<Datum>“ mit den Änderungen seit dem letzten stabilen Stand. Merici liest es im
+# Admin-Bereich (Verwaltung › Version) und zeigt, ob es eine neuere Version gibt.
+# Schulen mit Aktualisierer (apps/merici-alle/installation) holen „stabil“ standardmäßig in der Nacht auf Sonntag.
+name: Image stabil
+
+on:
+  schedule:
+    - cron: "0 12 * * 6" # Samstag 12:00 UTC
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit (leer = der Stand mit dem Etikett „neu“)"
+        default: ""
+
+permissions:
+  contents: write # Release anlegen
+  packages: write
+
+concurrency:
+  group: image-stabil
+  cancel-in-progress: false
+
+jobs:
+  stabil:
+    if: "!github.event.repository.fork"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Änderungen seit dem letzten stabilen Stand
+          fetch-tags: true
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Stand bestimmen
+        id: v
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/merici"
+          if [ -n "$COMMIT" ]; then
+            sha="$(git rev-parse --verify "$COMMIT^{commit}")"
+            quelle="$image:sha-${sha::7}"
+          else
+            quelle="$image:neu"
+            sha="$(docker buildx imagetools inspect "$quelle" --format '{{json .Image}}' \
+              | jq -r 'if has("linux/amd64") then .["linux/amd64"] else . end | .config.Labels["org.opencontainers.image.revision"] // empty')"
+          fi
+          [ -n "$sha" ] || { echo "::error::Commit von $quelle nicht gefunden."; exit 1; }
+          git cat-file -e "$sha^{commit}" || { echo "::error::Commit $sha fehlt im Repository."; exit 1; }
+          vorher="$(git tag --list 'stabil-*' --sort=-creatordate | head -n 1)"
+          if [ -n "$vorher" ] && [ "$(git rev-parse "$vorher^{commit}")" = "$sha" ]; then
+            echo "Der stabile Stand ist schon ${sha::7} ($vorher). Nichts zu tun."
+            echo "los=nein" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          tag="stabil-$(date -u +%Y-%m-%d)"
+          n=2; while git rev-parse -q --verify "refs/tags/$tag" >/dev/null; do tag="stabil-$(date -u +%Y-%m-%d)-$n"; n=$((n+1)); done
+          {
+            echo "los=ja"; echo "image=$image"; echo "quelle=$quelle"; echo "sha=$sha"; echo "tag=$tag"; echo "vorher=$vorher"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Etikett stabil setzen
+        if: steps.v.outputs.los == 'ja'
+        run: |
+          docker buildx imagetools create -t "${{ steps.v.outputs.image }}:stabil" "${{ steps.v.outputs.quelle }}"
+          # Aktualisierer vom selben Commit (ältere Commits haben noch keinen)
+          sha="${{ steps.v.outputs.sha }}"
+          docker buildx imagetools create -t "${{ steps.v.outputs.image }}-aktualisierer:stabil" "${{ steps.v.outputs.image }}-aktualisierer:sha-${sha::7}" \
+            || echo "::warning::Kein Aktualisierer für ${sha::7}, sein Etikett stabil bleibt."
+
+      - name: Release mit den Änderungen
+        if: steps.v.outputs.los == 'ja'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.v.outputs.sha }}
+          TAG: ${{ steps.v.outputs.tag }}
+          VORHER: ${{ steps.v.outputs.vorher }}
+        run: |
+          # nur Commits, die etwas an den Apps ändern (nicht Website oder Doku), erste Zeile, gekürzt
+          bereich="${VORHER:+$VORHER..}$SHA"
+          [ -n "$VORHER" ] || bereich="$SHA~30..$SHA"
+          {
+            echo "Stand ${SHA::7} vom $(git log -1 --format=%cs "$SHA")."
+            echo
+            echo "Änderungen:"
+            git log --no-merges --format='%s' "$bereich" -- packages apps ':(exclude,glob)**/docs/**' ':(exclude,glob)**/*.md' \
+              | cut -c1-200 | sed 's/^/- /'
+            echo
+            # für Merici (packages/kern/server/version.ts), auf GitHub unsichtbar
+            echo "<!-- merici-version {\"rev\":\"${SHA::7}\",\"commitAt\":\"$(git log -1 --format=%cI "$SHA")\"} -->"
+          } > /tmp/notizen.md
+          cat /tmp/notizen.md
+          gh release create "$TAG" --target "$SHA" --title "Merici $TAG" --notes-file /tmp/notizen.md --latest

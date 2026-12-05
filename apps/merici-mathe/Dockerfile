@@ -66,7 +66,8 @@ COPY --from=build /repo/packages /repo/packages
 COPY --from=build /repo/package.json /repo/package.json
 COPY --from=build /repo/apps/merici-mathe/node_modules ./node_modules
 COPY --from=build /repo/apps/merici-mathe/dist ./dist
-COPY apps/merici-mathe/package.json apps/merici-mathe/tsconfig.json ./
+# build-info.json (vom Deploy-Skript, falls vorhanden): Versionsvermerk für Verwaltung › Version
+COPY apps/merici-mathe/package.json apps/merici-mathe/tsconfig.json apps/merici-mathe/build-info.jso[n] ./
 COPY apps/merici-mathe/server ./server
 COPY apps/merici-mathe/src ./src
 RUN mkdir -p /data && chown node:node /data

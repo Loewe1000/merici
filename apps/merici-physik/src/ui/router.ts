@@ -26,9 +26,9 @@ const KID_LIST_FILTERS: readonly string[] = ["lange", "loben"];
 /** Reiter der Seite eines Kindes */
 export type StudentTab = "kapitel" | "fuersgespraech" | "hausaufgaben" | "runden";
 /** Verwaltung: „start“ = Startseite mit den Bereichen (#/lehrkraft/verwaltung) */
-export type AdminTab = "start" | "anmeldung" | "benutzer" | "meldungen" | "vorschlaege" | "feedback" | "fehler" | "pruefung" | "mcp" | "rollen" | "ki" | "kifreitext" | "kiantworten" | "ferien" | "schule" | "notfall" | "einladungen" | "benachrichtigungen";
+export type AdminTab = "start" | "anmeldung" | "benutzer" | "meldungen" | "vorschlaege" | "feedback" | "fehler" | "pruefung" | "mcp" | "rollen" | "ki" | "kifreitext" | "kiantworten" | "ferien" | "schule" | "notfall" | "einladungen" | "benachrichtigungen" | "version";
 const CLASS_TABS: readonly string[] = ["uebersicht", "aufgaben", "lernstand", "fragen", "lob", "einstellungen"];
-const ADMIN_TABS: readonly string[] = ["anmeldung", "benutzer", "meldungen", "vorschlaege", "feedback", "fehler", "pruefung", "mcp", "rollen", "ki", "kifreitext", "kiantworten", "ferien", "schule", "notfall", "einladungen", "benachrichtigungen"];
+const ADMIN_TABS: readonly string[] = ["anmeldung", "benutzer", "meldungen", "vorschlaege", "feedback", "fehler", "pruefung", "mcp", "rollen", "ki", "kifreitext", "kiantworten", "ferien", "schule", "notfall", "einladungen", "benachrichtigungen", "version"];
 
 export type Route =
   | { name: "home" }

@@ -54,6 +54,7 @@ import { cachedJson, cachedKidJson, classTag, userTag } from "@schule/kern/serve
 import { homeCardRoutes } from "@schule/kern/server/home-cards.ts";
 import { releasedBlockIds } from "./releases.ts";
 import { adminSchoolRoutes } from "@schule/kern/server/admin-school.ts";
+import { versionRoutes } from "@schule/kern/server/version-routes.ts";
 import { authConfig, authState } from "@schule/kern/server/sso-providers.ts";
 import { schoolNameOf, setupLinkOf } from "@schule/kern/server/local-admin.ts";
 import { ssoAdminRoutes } from "@schule/kern/server/sso-admin-routes.ts";
@@ -1400,6 +1401,7 @@ export function apiRoutes(deps: ApiDeps) {
   app.route("/admin/sso", ssoAdminRoutes({ db, config, secret })); // Anmeldeanbieter (Verwaltung → „Anmeldung“, nur Admins)
   app.route("/admin/roster", rosterAdminRoutes({ db, config, secret })); // Schul-Import (CSV mit Klassenspalte, nur Admins)
   app.route("/admin/schule", adminSchoolRoutes({ db, config, catalog, builtinSheets: deps.builtinSheets ?? [] }));
+  app.route("/admin/version", versionRoutes({ config }));
   app.route("/calendar", calendarRoutes({ db }));
   app.route("/admin/rights", rightsAdminRoutes({ db, config }));
   // Textkorrekturen eingebauter Übungen (vor /workshop: eigener Pfad)

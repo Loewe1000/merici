@@ -66,7 +66,8 @@ COPY --from=build /repo/packages /repo/packages
 COPY --from=build /repo/package.json /repo/package.json
 COPY --from=build /repo/apps/merici-physik/node_modules ./node_modules
 COPY --from=build /repo/apps/merici-physik/dist ./dist
-COPY apps/merici-physik/package.json apps/merici-physik/tsconfig.json ./
+# build-info.json (vom Deploy-Skript, falls vorhanden): Versionsvermerk für Verwaltung › Version
+COPY apps/merici-physik/package.json apps/merici-physik/tsconfig.json apps/merici-physik/build-info.jso[n] ./
 COPY apps/merici-physik/server ./server
 COPY apps/merici-physik/src ./src
 RUN mkdir -p /data && chown node:node /data

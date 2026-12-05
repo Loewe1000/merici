@@ -1,0 +1,32 @@
+// Nur Admins: GET /api/admin/version (Verwaltung › Version). ?pruefen=1 fragt sofort bei GitHub nach (höchstens einmal pro Minute).
+// Logik in version.ts. Abschalten mit UPDATE_HINWEIS=false; anderes Repository (Fork) mit UPDATE_QUELLE=besitzer/name oder der Adresse auf github.com.
+
+import { Hono } from "hono";
+import type { AppEnv } from "@app/server/api.ts";
+import type { Config } from "@app/server/config.ts";
+import { isAdmin } from "@app/server/sessions.ts";
+import { readBuildInfo } from "../build-info.ts";
+import { HttpError } from "./errors.ts";
+import { aktualisiererStand, eigeneVersion, releaseCache, repoAus, STANDARD_QUELLE, vergleiche } from "./version.ts";
+import type { VersionsStand } from "../src/shared/version.ts";
+
+const hinweisAn = () => !/^(false|0|nein|aus)$/i.test(process.env.UPDATE_HINWEIS?.trim() ?? "");
+
+export function versionRoutes({ config, appDir = process.cwd(), quelle }: { config: Config; appDir?: string; quelle?: Parameters<typeof releaseCache>[0] }) {
+  const app = new Hono<AppEnv>();
+  const hole = releaseCache(quelle ?? { repo: repoAus(process.env.UPDATE_QUELLE?.trim() || STANDARD_QUELLE) });
+  app.get("/", async (c) => {
+    const user = c.get("user");
+    if (!user) throw new HttpError(401, "Du bist nicht angemeldet. Bitte melde dich an.");
+    if (user.role !== "teacher" || !isAdmin(user, config)) throw new HttpError(403, "Die Version sehen nur Admins.");
+    const eigen = eigeneVersion(appDir, () => readBuildInfo(appDir));
+    const aktualisierer = aktualisiererStand(config.databasePath);
+    if (!hinweisAn()) {
+      return c.json({ eigen, stand: "aus", neueste: null, neuer: 0, aenderungen: [], aktualisierer, geprueft: null, fehler: null } satisfies VersionsStand);
+    }
+    const { releases, fehler, geprueft } = await hole(c.req.query("pruefen") === "1");
+    const vergleich = releases ? vergleiche(eigen, releases) : { stand: "unbekannt" as const, neueste: null, neuer: 0, aenderungen: [] };
+    return c.json({ eigen, ...vergleich, aktualisierer, geprueft, fehler } satisfies VersionsStand);
+  });
+  return app;
+}

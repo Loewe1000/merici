@@ -35,6 +35,8 @@ dem Unterricht. Rechtsgrundlage ist [§ … des Schulgesetzes des Landes …] in
 **Wo die Daten liegen**
 Merici läuft auf [einem Server der Schule / einem Server des Schulträgers / einem Server von Anbieter X in Deutschland].
 Die Software ist frei (Open Source). Es gibt keine Werbung, kein Tracking und keine Weitergabe an das Merici-Projekt.
+Der Server fragt einmal am Tag bei GitHub nach, ob es eine neue Version gibt. Dabei werden keine Daten von Schülerinnen,
+Schülern oder Lehrkräften übertragen.
 
 **Anmeldung**
 Die Anmeldung erfolgt über [IServ / Microsoft 365 / …] *oder* über einen Zugangscode, den die Lehrkraft ausgibt.

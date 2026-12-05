@@ -45,12 +45,27 @@ COPY apps/merici-physik ./apps/merici-physik
 COPY apps/merici-informatik ./apps/merici-informatik
 # „Fach wechseln“ führt zur Startseite des Verteilers (eine Ebene über dem Fach)
 ENV VITE_START_URL=../
+# Versionsvermerk (packages/kern/build-info.ts): Das fertige Image aus GitHub (.github/workflows/image.yml) bekommt Commit und
+# Zeiten als Build-Argumente. Ohne sie bleibt die build-info.json, die das Deploy-Skript mitschickt (oder „unbekannt“).
+ARG BUILD_REV=""
+ARG BUILD_COMMIT_AT=""
+ARG BUILD_AT=""
+RUN set -eu; for app in merici-mathe merici-physik merici-informatik; do \
+      f="apps/$app/build-info.json"; \
+      if [ -n "$BUILD_REV" ]; then printf '{"rev":"%s","commitAt":"%s","deployedAt":"%s","quelle":"image"}\n' "$BUILD_REV" "$BUILD_COMMIT_AT" "$BUILD_AT" > "$f"; \
+      elif [ ! -f "$f" ]; then echo '{"rev":"unbekannt"}' > "$f"; fi; \
+    done
 RUN npm run build:docker --workspace apps/merici-mathe \
  && npm run build:docker --workspace apps/merici-physik \
  && npm run build:docker --workspace apps/merici-informatik
 
 FROM node:22-bookworm-slim
 WORKDIR /repo/apps/merici-alle
+# Herkunft des Images (verknüpft das Paket auf ghcr.io mit dem Repository)
+LABEL org.opencontainers.image.source="https://github.com/Loewe1000/merici" \
+      org.opencontainers.image.title="Merici" \
+      org.opencontainers.image.description="Merici: Mathe, Physik und Informatik in einem Container" \
+      org.opencontainers.image.licenses="MIT"
 # NODE_OPTIONS: Heap je Fach-Server höchstens 1 GB (wie in den einzelnen Containern). TZ: Tagesgrenzen nach deutscher Zeit.
 ENV NODE_ENV=production \
     PORT=8787 \
@@ -66,16 +81,19 @@ COPY --from=build /repo/package.json /repo/package.json
 COPY --from=build /repo/apps/merici-mathe/node_modules /repo/apps/merici-mathe/node_modules
 COPY --from=build /repo/apps/merici-mathe/dist /repo/apps/merici-mathe/dist
 COPY apps/merici-mathe/package.json apps/merici-mathe/tsconfig.json /repo/apps/merici-mathe/
+COPY --from=build /repo/apps/merici-mathe/build-info.json /repo/apps/merici-mathe/build-info.json
 COPY apps/merici-mathe/server /repo/apps/merici-mathe/server
 COPY apps/merici-mathe/src /repo/apps/merici-mathe/src
 COPY --from=build /repo/apps/merici-physik/node_modules /repo/apps/merici-physik/node_modules
 COPY --from=build /repo/apps/merici-physik/dist /repo/apps/merici-physik/dist
 COPY apps/merici-physik/package.json apps/merici-physik/tsconfig.json /repo/apps/merici-physik/
+COPY --from=build /repo/apps/merici-physik/build-info.json /repo/apps/merici-physik/build-info.json
 COPY apps/merici-physik/server /repo/apps/merici-physik/server
 COPY apps/merici-physik/src /repo/apps/merici-physik/src
 COPY --from=build /repo/apps/merici-informatik/node_modules /repo/apps/merici-informatik/node_modules
 COPY --from=build /repo/apps/merici-informatik/dist /repo/apps/merici-informatik/dist
 COPY apps/merici-informatik/package.json apps/merici-informatik/tsconfig.json /repo/apps/merici-informatik/
+COPY --from=build /repo/apps/merici-informatik/build-info.json /repo/apps/merici-informatik/build-info.json
 COPY apps/merici-informatik/server /repo/apps/merici-informatik/server
 COPY apps/merici-informatik/src /repo/apps/merici-informatik/src
 COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs ./

@@ -66,7 +66,8 @@ COPY --from=build /repo/packages /repo/packages
 COPY --from=build /repo/package.json /repo/package.json
 COPY --from=build /repo/apps/merici-informatik/node_modules ./node_modules
 COPY --from=build /repo/apps/merici-informatik/dist ./dist
-COPY apps/merici-informatik/package.json apps/merici-informatik/tsconfig.json ./
+# build-info.json (vom Deploy-Skript, falls vorhanden): Versionsvermerk für Verwaltung › Version
+COPY apps/merici-informatik/package.json apps/merici-informatik/tsconfig.json apps/merici-informatik/build-info.jso[n] ./
 COPY apps/merici-informatik/server ./server
 COPY apps/merici-informatik/src ./src
 RUN mkdir -p /data && chown node:node /data

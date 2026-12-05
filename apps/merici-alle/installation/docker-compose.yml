@@ -1,0 +1,41 @@
+# Merici mit allen Fächern aus dem fertigen Image, ohne selbst zu bauen. Anleitung: README.md in diesem Ordner.
+# Der Ordner auf dem Server enthält nur diese Datei, die .env (Vorlage .env.example) und die Ordner data/ und backup/:
+#   docker compose up -d
+# Mit Aktualisierer (holt neue Versionen zur eingestellten Zeit): in der .env COMPOSE_PROFILES=aktualisierer setzen.
+name: ${MERICI_NAME:-merici}
+
+services:
+  merici:
+    image: ${MERICI_IMAGE:-ghcr.io/loewe1000/merici}:${MERICI_KANAL:-stabil}
+    container_name: ${MERICI_NAME:-merici}
+    restart: unless-stopped
+    # Als Besitzer des data/-Ordners laufen (Synology: admin = 1024, users = 100)
+    user: "${MERICI_UID:-1000}:${MERICI_GID:-1000}"
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    ports:
+      # nur lokal erreichbar, nach außen über den Reverse-Proxy mit HTTPS
+      - "127.0.0.1:${MERICI_PORT:-8787}:8787"
+
+  # Holt neue Versionen zur eingestellten Zeit (MERICI_UPDATE, MERICI_UPDATE_ZEIT, MERICI_UPDATE_TAG in der .env),
+  # sichert vorher die Datenbanken nach backup/ und geht zurück, wenn die neue Version nicht startet.
+  # Achtung: Wer den Docker-Socket hat, kann den ganzen Server steuern. Ohne diesen Dienst geht es auch von Hand
+  # oder per Zeitplan: docker compose pull && docker compose up -d
+  aktualisierer:
+    profiles: [aktualisierer]
+    image: ${MERICI_AKTUALISIERER_IMAGE:-ghcr.io/loewe1000/merici-aktualisierer}:${MERICI_KANAL:-stabil}
+    container_name: ${MERICI_NAME:-merici}-aktualisierer
+    restart: unless-stopped
+    environment:
+      MERICI_UPDATE: ${MERICI_UPDATE:-woechentlich}
+      MERICI_UPDATE_ZEIT: ${MERICI_UPDATE_ZEIT:-03:00}
+      MERICI_UPDATE_TAG: ${MERICI_UPDATE_TAG:-so}
+      MERICI_UPDATE_WARTEN: ${MERICI_UPDATE_WARTEN:-300}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/installation

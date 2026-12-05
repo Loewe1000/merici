@@ -26,6 +26,11 @@ Die Schul-IT braucht also eine Domain, ein Zertifikat und eine Regel im Reverse-
 
 ## Einrichten
 
+Am einfachsten mit dem fertigen Image, ohne Git und ohne Build, auf Wunsch mit automatischen Updates:
+[installation/README.md](installation/README.md).
+
+Selbst bauen aus dem Quelltext:
+
 ```bash
 mkdir -p /srv/docker/merici && cd /srv/docker/merici
 git clone https://github.com/Loewe1000/merici.git app
