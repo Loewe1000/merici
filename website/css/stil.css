@@ -788,7 +788,7 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 }
 
 /* Hinweis auf der Startseite (#datenschutz) */
-.ds__it { position: relative; z-index: 1; margin: 2.2rem 0 0; }
+.ds__it { position: relative; z-index: 1; margin: 2.2rem auto 0; }
 .ds__it .knopf { white-space: normal; text-align: center; }
 .abschnitt--dunkel .ds__it .knopf--voll { background: var(--gelb); color: var(--tinte); }
 .abschnitt--dunkel .ds__it .knopf--voll:hover { background: #ffdd70; }
