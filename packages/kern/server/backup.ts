@@ -1,5 +1,5 @@
 // Konsistente Sicherung der SQLite-Datenbank im laufenden Betrieb:
-//   npx tsx --env-file-if-exists=.env server/backup.ts [zieldatei]
+//   npx tsx --env-file-if-exists=.env ../../packages/kern/server/backup.ts [zieldatei]   (im Ordner der App, z. B. apps/merici-mathe)
 // Standard-Ziel: backups/<App>-JJJJ-MM-TT-HHMM.sqlite neben der Datenbank.
 
 import fs from "node:fs";

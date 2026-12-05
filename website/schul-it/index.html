@@ -126,7 +126,7 @@
 <div class="it-code"><pre><code>mkdir -p /srv/docker/merici/data
 cd /srv/docker/merici
 git clone https://github.com/Loewe1000/merici.git app</code></pre></div>
-        <p class="it-klein">Danach liegen in <code>/srv/docker/merici/</code> die Einstellungen <code>.env</code>, die Datenbank in <code>data/</code> und der Quellcode in <code>app/</code>.</p>
+        <p class="it-klein">Danach liegen in <code>/srv/docker/merici/</code> die Einstellungen <code>.env</code>, die Datenbanken (eine je Fach) in <code>data/</code> und der Quellcode in <code>app/</code>.</p>
       </li>
 
       <li class="it-schritt">
@@ -208,7 +208,7 @@ https://merici.eure-schule.de/informatik/auth/iserv/callback</code></pre></div>
 <section class="abschnitt abschnitt--flaeche" id="daten" aria-labelledby="daten-titel">
   <div class="abschnitt__kopf">
     <p class="dachzeile">Daten und Sicherung</p>
-    <h2 id="daten-titel">Eine Datei. Sicherung im laufenden Betrieb.</h2>
+    <h2 id="daten-titel">Eine Datei je Fach. Sicherung im laufenden Betrieb.</h2>
     <p class="abschnitt__lead">Die ganze Datenbank eines Fachs ist eine SQLite-Datei in <code>data/</code>: <code>mericimathe.sqlite</code>, <code>angelektron.sqlite</code> (Physik) und <code>nutrotto.sqlite</code> (Informatik).</p>
   </div>
 
@@ -224,7 +224,7 @@ done</code></pre></div>
       <li>Am besten nächtlich per cron, und die Sicherungen verschlüsselt außerhalb des Servers aufbewahren. Auf der Synology den Ordner <code>data/</code> in Hyper Backup aufnehmen.</li>
       <li>Auch die <code>.env</code> sichern. Ändert sich <code>SESSION_SECRET</code>, müssen die Client-Geheimnisse der Anmeldung neu eingetragen werden.</li>
       <li>Wiederherstellen: Container stoppen, die Sicherung unter ihrem Namen (z. B. <code>data/mericimathe.sqlite</code>) ablegen, Container starten.</li>
-      <li>Ohne Docker sichert <code>server/backup.ts</code> die Datenbank genauso im laufenden Betrieb.</li>
+      <li>Ohne Docker sichert <code>packages/kern/server/backup.ts</code> die Datenbank genauso im laufenden Betrieb, aufgerufen im Ordner des Fachs (z. B. <code>apps/merici-mathe</code>) mit <code>npx tsx ../../packages/kern/server/backup.ts</code>.</li>
     </ul>
 
     <h3 class="it-zwischen" id="mitteilungen">Mitteilungen auf Geräten</h3>
@@ -252,8 +252,8 @@ docker compose -p merici \
     <p><code>.env</code> und <code>data/</code> bleiben dabei erhalten. Das Datenbankschema wird beim Start automatisch angelegt oder aktualisiert, die Daten bleiben erhalten.</p>
     <p class="it-klein">Ein einfacherer Update-Weg für alle Schulen, bis hin zu automatischen Updates, ist das Ziel. Daran arbeiten wir noch.</p>
 
-    <h3 class="it-zwischen" id="faecher">Jedes Fach einzeln</h3>
-    <p>Wer lieber je Fach eine eigene Adresse hat (z. B. <b>mathe.eure-schule.de</b>), betreibt jedes Fach als eigenen Container mit eigenem Ordner (<code>.env</code>, <code>data/</code>, <code>app/</code>). Die Schritte sind dieselben, nur mit der Compose-Datei des Fachs. Alle Compose-Dateien nutzen standardmäßig Port 8787. Gebt deshalb in der <code>.env</code> jedes Fachs einen eigenen Port an und richtet den Proxy darauf aus.</p>
+    <h3 class="it-zwischen" id="faecher">Nur falls gewünscht: jedes Fach mit eigener Adresse</h3>
+    <p>Normalerweise braucht ihr diesen Abschnitt nicht: Der gemeinsame Container oben bringt alle Fächer unter einer Adresse mit. Nur wer ausdrücklich je Fach eine eigene Adresse möchte (z. B. <b>mathe.eure-schule.de</b>), betreibt jedes Fach als eigenen Container mit eigenem Ordner (<code>.env</code>, <code>data/</code>, <code>app/</code>). Die Schritte sind dieselben, nur mit der Compose-Datei des Fachs. Alle Compose-Dateien nutzen standardmäßig Port 8787. Gebt deshalb in der <code>.env</code> jedes Fachs einen eigenen Port an und richtet den Proxy darauf aus.</p>
 
     <div class="it-tabelle" role="table" aria-label="Fächer und ihre Namen">
       <div class="it-tabelle__zeile it-tabelle__kopf" role="row">
@@ -309,7 +309,7 @@ docker compose -p angelektron \
         <li><a href="https://github.com/Loewe1000/merici/blob/main/packages/kern/docs/ANMELDUNG.md">Anmeldung und Datenschutz</a></li>
         <li><a href="https://github.com/Loewe1000/merici/blob/main/packages/kern/docs/DATENSCHUTZ-MUSTER.md">Muster für eure Datenschutzhinweise</a></li>
         <li><a href="https://github.com/Loewe1000/merici/blob/main/packages/kern/docs/EMAIL.md">E-Mail-Benachrichtigungen</a></li>
-        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-mathe/docs/DEPLOY-SYNOLOGY.md">Betrieb mit Docker auf der Synology</a></li>
+        <li><a href="https://github.com/Loewe1000/merici/blob/main/apps/merici-alle/README.md#einrichten">Einrichten, auch auf der Synology</a> (gemeinsamer Container)</li>
       </ul>
     </div>
     <div class="ds__spalte">
