@@ -305,6 +305,8 @@ Eine vollständige Klassenliste vorab liefert IServ über diese Schnittstelle ni
 
 ## A5. Datenschutz
 
+Eine Vorlage für die Datenschutzhinweise der Schule (mit Angaben fürs Verarbeitungsverzeichnis) steht in [DATENSCHUTZ-MUSTER.md](DATENSCHUTZ-MUSTER.md).
+
 - **Gespeichert** werden nur: Name, IServ-Accountname, IServ-ID (`sub`, bei IServ pro Client pseudonymisiert, und
   ggf. die IServ-UUID), Rolle, Klassen-Mitgliedschaften, Zuweisungen, Übungsrunden (Block, Startstufe, Anzahl
   richtig/gesamt, Punkte, Zeitpunkt) und der Lernstand je Block = Kompetenz (aktuelle Stufe, Serie, gemeisterte
