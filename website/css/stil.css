@@ -595,6 +595,7 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fo
 .mit__kanaele { margin-top: auto; font-weight: 700; line-height: 2; }
 .mit__titel { font-size: 1.35rem; margin: 0 auto 1rem; }
 .mit__weitersagen { color: var(--leise); margin: -1rem auto 2.5rem; }
+.mit__kaffee { color: var(--leise); margin: -1.6rem auto 2.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
 .vision { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin-bottom: 2.5rem; }
 @media (max-width: 900px) { .vision { grid-template-columns: 1fr; } }
 .vision__punkt { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund); padding: 1.4rem 1.5rem; }
