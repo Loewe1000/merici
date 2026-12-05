@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           # 22.15 oder neuer: die Tests laden Stylesheets und Bilder über module.registerHooks (erst ab Node 22.15)
           node-version: "22"
@@ -48,16 +48,16 @@ jobs:
       run:
         working-directory: apps/${{ matrix.app }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # ganze Historie: der Selbsttest vergleicht mit dem Basis-Commit
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
       # Informatik vergleicht ihren Python-Auswerter mit python3. Fehlertexte ändern sich zwischen Python-Versionen
       # (3.14: „division by zero“ statt „integer division or modulo by zero“), daher feste Version wie in der App.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         if: matrix.app == 'merici-informatik'
         with:
           python-version: "3.13"
