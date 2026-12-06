@@ -1217,7 +1217,6 @@ const grosseZahlen = block("zufall-grosse-zahlen", (level, rng) => {
     const n = pick(rng, [10, 20]);
     const mult = pick(rng, [10, 50, 100]);
     const unitW = dev.what.includes("Glücksrad") ? "Drehungen" : "Würfen";
-    const unitA = dev.what.includes("Glücksrad") ? "Drehungen" : "Würfe";
     const opts = [`bei ${n} ${unitW}`, `bei ${fmt(n * mult)} ${unitW}`, "Beides ist gleich wahrscheinlich."];
     const intro = [P(`${a} ${dev.what.includes("Glücksrad") ? "dreht" : "wirft"} ${dev.what}.`)];
     if (dev.p[1] === 2 && rng() < 0.45) {
@@ -1227,7 +1226,7 @@ const grosseZahlen = block("zufall-grosse-zahlen", (level, rng) => {
         steps: [retry(step(`Wann ist es wahrscheinlicher, dass ${dev.share} zwischen 40 % und 60 % liegt: ${opts[0]} oder ${opts[1]}?`, [{ t: "choice", options: opts, answer: [1] }],
           `Wie stark schwankt der Anteil bei ${n} ${unitW} im Vergleich zu ${fmt(n * mult)} ${unitW}?`,
           `Bei ${fmt(n * mult)} ${unitW} stabilisiert sich die relative Häufigkeit nahe 50 % – ein Anteil zwischen 40 % und 60 % ist dann fast sicher. Bei ${n} ${unitW} sind größere Abweichungen häufig.`),
-          `Die längere Reihe hat ${mult}-mal so viele ${unitA} wie die kürzere. Prüfe dann, in welcher Reihe der Anteil stärker um die Hälfte schwankt.`)],
+          `Zu erwarten ist ein Anteil von 50 %. Prüfe, in welcher Reihe der Anteil seltener unter 40 % fällt oder über 60 % steigt.`)],
       };
     }
     const expect = (n * dev.p[0]) / dev.p[1];

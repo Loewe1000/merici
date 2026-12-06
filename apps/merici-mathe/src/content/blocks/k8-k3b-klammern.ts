@@ -1563,7 +1563,7 @@ function binomAusmult(type: BinomType) {
       } else {
         steps.push(whyStep(rng, "Warum fällt das Mittelglied bei $(a + b)(a - b)$ weg?", "Beim Ausmultiplizieren entstehen $+ab$ und $-ab$ – sie heben sich auf.", [
           { text: "Weil a und b gleich sind.", message: "a und b sind verschiedene Glieder. Die beiden Mittelglieder sind $+ab$ und $-ab$." },
-          { text: "Weil das Minus nur vor einem Glied steht.", message: "Genau: Dadurch entstehen zwei entgegengesetzte Mittelglieder, die sich aufheben." },
+          { text: "Weil das Minus nur vor einem Glied steht.", message: "Das reicht als Begründung nicht. Entscheidend ist: Beim Ausmultiplizieren entstehen $-ab$ und $+ab$, und die heben sich auf." },
         ], "Multipliziere alle 4 Teilprodukte aus.", "$(a + b)(a - b) = a^2 - ab + ab - b^2 = a^2 - b^2$.", [
           wl("Alle vier Teilprodukte", "Ich multipliziere jedes Glied der ersten Klammer mit jedem der zweiten.", "(a + b)(a - b) = a \\cdot a + a \\cdot (-b) + b \\cdot a + b \\cdot (-b)"),
           wl("Mittelglieder", "Die Mittelglieder sind $-ab$ und $+ab$. Sie sind gleich groß, aber haben verschiedene Vorzeichen.", "= a^2 - ab + ab - b^2"),

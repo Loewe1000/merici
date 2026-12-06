@@ -1522,11 +1522,17 @@ export function jg9VariableTausch(seed: number): AufgabeS {
     [kopieren(h, a), kopieren(a, b), kopieren(b, h)],
     [kopieren(h, b), kopieren(b, a), kopieren(a, h)],
   ];
-  const falsche: { programm: Program; art: string }[] = [
-    { programm: [kopieren(a, b), kopieren(b, a)], art: "zuweisung-ueberschreibt" },
-    { programm: [kopieren(b, a), kopieren(a, b)], art: "zuweisung-ueberschreibt" },
-    { programm: [kopieren(h, a), kopieren(a, b), kopieren(b, a)], art: "hilfsvariable-nicht-benutzt" },
-    { programm: [kopieren(h, b), kopieren(b, a), kopieren(a, b)], art: "hilfsvariable-nicht-benutzt" },
+  const startwert = (v: string): number => (v === a ? wa : wb);
+  // Rückmeldung: welche Zuweisung welchen Wert überschreibt (x wird zuerst überschrieben, y danach falsch gesetzt)
+  const ueberschreibt = (x: string, y: string): string =>
+    `Die erste Zuweisung setzt ${x} auf den Wert von ${y}. Dabei wird der alte Wert ${startwert(x)} von ${x} überschrieben und ist weg. Die zweite Zuweisung setzt ${y} auf den Wert von ${x}, und der ist jetzt ${startwert(y)}.`;
+  const ohneHilf = (x: string, y: string): string =>
+    `Die erste Zuweisung speichert den Wert ${startwert(x)} von ${x} in ${h}. Die zweite setzt ${x} auf den Wert von ${y} und überschreibt so den alten Wert ${startwert(x)} von ${x}. Die dritte setzt ${y} auf den Wert von ${x}, also auf ${startwert(y)}, statt auf den Wert von ${h}.`;
+  const falsche: { programm: Program; art: string; text: string }[] = [
+    { programm: [kopieren(a, b), kopieren(b, a)], art: "zuweisung-ueberschreibt", text: ueberschreibt(a, b) },
+    { programm: [kopieren(b, a), kopieren(a, b)], art: "zuweisung-ueberschreibt", text: ueberschreibt(b, a) },
+    { programm: [kopieren(h, a), kopieren(a, b), kopieren(b, a)], art: "hilfsvariable-nicht-benutzt", text: ohneHilf(a, b) },
+    { programm: [kopieren(h, b), kopieren(b, a), kopieren(a, b)], art: "hilfsvariable-nicht-benutzt", text: ohneHilf(b, a) },
   ];
   const ergebnis = (p: Program) => {
     const l = laufeMitVariablen([...start, ...p]);
@@ -1538,7 +1544,7 @@ export function jg9VariableTausch(seed: number): AufgabeS {
   if (rErg.a !== wb || rErg.b !== wa) throw new Error(`${TAUSCH_ID}: Seed ${seed} tauscht nicht`);
   const zwei = z.auswahl(falsche, 2).map((f) => ({ ...f, erg: ergebnis(f.programm) }));
   if (zwei.some((f) => f.erg.a === wb && f.erg.b === wa)) throw new Error(`${TAUSCH_ID}: Seed ${seed} hat ein falsches Programm, das doch tauscht`);
-  const alle = z.mischen([{ programm: richtig, art: "", erg: rErg }, ...zwei]).map((o, i) => ({ ...o, id: `o${i}`, name: `Programm ${BUCHSTABEN[i]}` }));
+  const alle = z.mischen([{ programm: richtig, art: "", text: "", erg: rErg }, ...zwei]).map((o, i) => ({ ...o, id: `o${i}`, name: `Programm ${BUCHSTABEN[i]}` }));
   const darstellung = darstellungWaehlen(seed);
   return {
     id: TAUSCH_ID,
@@ -1561,7 +1567,7 @@ export function jg9VariableTausch(seed: number): AufgabeS {
       id: o.id,
       anzeige: alsProgramm(o.programm, darstellung, o.name),
       text: `${o.name}: ${programmBeschreibung(o.programm)}`,
-      ...(o.art ? { hinweis: `Dieses Programm endet mit ${a} = ${o.erg.a} und ${b} = ${o.erg.b}. Ein überschriebener Wert ist weg.`, fehlercode: o.art } : {}),
+      ...(o.art ? { hinweis: `${o.text} Am Ende gilt ${a} = ${o.erg.a} und ${b} = ${o.erg.b}.`, fehlercode: o.art } : {}),
     })),
     richtig: alle.find((o) => !o.art)!.id,
     ohneBuehne: true,

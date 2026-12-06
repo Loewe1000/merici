@@ -926,7 +926,7 @@ export const kinBeschleunigungAuswerten: BlockDef = block("kin-beschleunigung-au
 
 const FALL_RICHTIG = [
   "Ein Körper fällt frei, wenn nur die Gewichtskraft auf ihn wirkt.",
-  "Beim freien Fall ist die Beschleunigung für alle Körper gleich groß.",
+  "Beim freien Fall haben am selben Ort alle Körper dieselbe Fallbeschleunigung g.",
   "Beim freien Fall nimmt die Geschwindigkeit in jeder Sekunde um den gleichen Wert zu.",
   "Im Vakuum fallen eine Feder und eine Stahlkugel gleich schnell.",
   "Der Luftwiderstand wird beim freien Fall vernachlässigt. Das ist eine Idealisierung.",
@@ -946,18 +946,18 @@ const GUT = ["Eine Stahlkugel", "Ein Stein", "Ein Hammer", "Ein Schlüsselbund",
 const SCHLECHT = ["Eine Feder", "Ein Blatt Papier", "Ein Fallschirm", "Ein Luftballon", "Ein Daunenkissen", "Ein Stück Konfetti", "Ein Ahornsamen", "Ein Wattebausch"];
 const FALL_BEGR: Frage[] = [
   { kontext: "Feder", frage: "Eine Stahlkugel und eine Feder fallen in der Luft unterschiedlich schnell. Welche Begründung stimmt?", richtig: "Die Luft bremst die Feder viel stärker als die Kugel. Ohne Luft würden beide gleich schnell fallen.", falsche: [
-    { text: "Die Gewichtskraft ist bei der Kugel größer, deshalb ist ihre Fallbeschleunigung größer.", grund: "Eine größere Gewichtskraft wirkt auf eine größere Masse. Für die Beschleunigung gilt $a = F_G : m = g$, sie ist für alle Körper gleich." },
+    { text: "Die Gewichtskraft ist bei der Kugel größer, deshalb ist ihre Fallbeschleunigung größer.", grund: "Eine größere Gewichtskraft wirkt auf eine größere Masse. Ohne Luftwiderstand gilt für die Beschleunigung $a = F_G : m = g$. Am selben Ort ist sie für alle Körper gleich." },
     { text: "Die Feder hat keine Masse, deshalb fällt sie nicht.", grund: "Jeder Körper hat eine Masse. Die Feder fällt, nur langsamer, weil die Luft sie bremst." },
     { text: "Die Erde zieht schwere Körper stärker an, deshalb fallen sie schneller.", grund: "Die Erde zieht schwere Körper stärker an, aber sie haben auch mehr Masse. Die Beschleunigung ist gleich." },
-    { text: "Die Feder hat eine kleinere Fallbeschleunigung, weil sie weniger Masse hat.", grund: "Die Fallbeschleunigung hängt nicht von der Masse ab. Sie ist für alle Körper gleich groß." },
+    { text: "Die Feder hat eine kleinere Fallbeschleunigung, weil sie weniger Masse hat.", grund: "Die Fallbeschleunigung $g$ hängt nicht von der Masse ab. Ohne Luftwiderstand fallen am selben Ort alle Körper mit derselben Fallbeschleunigung $g$." },
     { text: "Die Luft schiebt die Kugel nach unten und die Feder nach oben.", grund: "Der Luftwiderstand wirkt immer gegen die Bewegung, also nach oben. Er bremst die Feder stärker als die Kugel." },
-  ], hinweis: "Welche zweite Kraft wirkt außer der Gewichtskraft?", erklaerung: "Die Gewichtskraft ist größer, die Masse aber auch. Beide Wirkungen gleichen sich aus, g ist für alle gleich. Der Unterschied kommt vom Luftwiderstand." },
+  ], hinweis: "Welche zweite Kraft wirkt außer der Gewichtskraft?", erklaerung: "Die Gewichtskraft auf die Kugel ist größer, ihre Masse aber auch. Beide Wirkungen gleichen sich aus: Ohne Luftwiderstand fallen am selben Ort alle Körper mit derselben Fallbeschleunigung g. Der Unterschied kommt vom Luftwiderstand." },
   { kontext: "Mondversuch", frage: "Auf dem Mond lässt ein Astronaut Hammer und Feder gleichzeitig los. Beide kommen gleichzeitig unten an. Warum?", richtig: "Auf dem Mond gibt es keine Luft. Es wirkt nur die Gewichtskraft und beide haben dieselbe Fallbeschleunigung.", falsche: [
     { text: "Auf dem Mond gibt es keine Gewichtskraft, deshalb fallen beide gleich.", grund: "Der Mond zieht Körper an, sonst würde nichts fallen. Er zieht nur schwächer als die Erde." },
     { text: "Auf dem Mond sind Hammer und Feder gleich schwer.", grund: "Die Gewichtskraft hängt von der Masse ab. Hammer und Feder sind unterschiedlich schwer." },
     { text: "Die Feder wird auf dem Mond schwerer.", grund: "Auf dem Mond wird jeder Körper leichter, nicht schwerer." },
     { text: "Auf dem Mond ist die Fallbeschleunigung null.", grund: "Wäre sie gleich 0, würde nichts fallen. Sie ist etwa ein Sechstel so groß wie auf der Erde." },
-    { text: "Der Hammer ist auf dem Mond leichter und fällt deshalb langsamer.", grund: "Leichter heißt kleinere Gewichtskraft, aber auch kleinere Masse. Die Fallbeschleunigung bleibt gleich." },
+    { text: "Der Hammer ist auf dem Mond leichter und fällt deshalb langsamer.", grund: "Leichter heißt nur: Die Gewichtskraft ist auf dem Mond kleiner. Die Masse des Hammers bleibt gleich. Hammer und Feder fallen dort mit derselben Fallbeschleunigung." },
   ], hinweis: "Was fehlt auf dem Mond, das auf der Erde die Feder bremst?", erklaerung: "Ohne Luft gibt es keinen Luftwiderstand. Der Fall ist dann ein echter freier Fall mit der Fallbeschleunigung des Mondes." },
   { kontext: "Idealisierung", frage: "Was bedeutet es, beim Fallen „den Luftwiderstand zu vernachlässigen“?", richtig: "Man rechnet, als wäre er nicht da. Das ist eine Idealisierung, die bei dichten Körpern und kleinen Geschwindigkeiten gut passt.", falsche: [
     { text: "Man nimmt an, die Luft beschleunigt den Körper.", grund: "Der Luftwiderstand bremst, er beschleunigt nicht." },

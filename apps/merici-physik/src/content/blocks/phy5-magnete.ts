@@ -75,13 +75,13 @@ function magnetStoffe(level: Level, rng: Rng): Gen {
   const sort = step(level === 1 ? "Halte den Magneten an die Gegenstände: Tippe sie nacheinander an. Sortiere sie danach in die passende Kategorie." : "Sortiere die Gegenstände danach, ob ein Magnet sie anzieht.",
     [...(level === 1 ? [bildszene({ art: "probe", dinge: korbNode.left })] : []), korbNode],
     level === 1 ? "Schau, was bei deinem Versuch am Magneten hängen blieb. Aus welchem Stoff sind diese Gegenstände?" : "Überlege bei jedem Gegenstand: Aus welchem Stoff besteht er?",
-    level === 3 ? "Sieh dir an, aus welchem Metall die Gegenstände sind." : "Angezogen werden Gegenstände aus Eisen (auch Stahl), Nickel und Kobalt. Alles andere wird nicht angezogen, auch andere Metalle wie Aluminium oder Kupfer.", level === 1 ? { keyInstruction: "Halte den Magneten an die Gegenstände: Tippe sie nacheinander an. Sortiere sie danach in die Körbe." } : {});
+    level === 3 ? "Sieh dir an, aus welchem Metall die Gegenstände sind." : "Angezogen werden Gegenstände aus Eisen und den meisten Stählen, aus Nickel und aus Kobalt. Alles andere wird nicht angezogen, auch andere Metalle wie Aluminium oder Kupfer.", level === 1 ? { keyInstruction: "Halte den Magneten an die Gegenstände: Tippe sie nacheinander an. Sortiere sie danach in die Körbe." } : {});
   if (level < 3) return aufgabe(null, [sort], `stoffe ${level}`);
   const regel = step("Welche Regel passt zu deinem Ergebnis?", [wahl(rng, "Nur Eisen, Nickel und Kobalt werden angezogen.", [
     { text: "Alle Metalle werden vom Magneten angezogen.", grund: "Gab es in deinem Ergebnis ein Metall, das nicht angezogen wurde?" },
-    { text: "Alle glänzenden Gegenstände werden angezogen.", grund: "Glänzt die Aluminiumfolie? Wurde sie angezogen?" },
-    { text: "Alle schweren Gegenstände werden angezogen.", grund: "Ist eine Büroklammer schwer? Wurde sie angezogen?" },
-  ])], "Schau dir die Metalle an, die nicht angezogen wurden.", "Nur Eisen (auch im Stahl), Nickel und Kobalt werden angezogen. Andere Metalle wie Aluminium, Kupfer oder Messing nicht.");
+    { text: "Alle glänzenden Gegenstände werden angezogen.", grund: "Schau dir die glänzenden Metalle in deinem Ergebnis an. Wurden alle angezogen?" },
+    { text: "Alle schweren Gegenstände werden angezogen.", grund: "Schau dir die angezogenen Gegenstände in deinem Ergebnis an. Waren sie alle schwer?" },
+  ])], "Schau dir die Metalle an, die nicht angezogen wurden.", "Nur Eisen und die meisten Stähle, Nickel und Kobalt werden angezogen. Andere Metalle wie Aluminium, Kupfer oder Messing nicht.");
   return aufgabe(null, [sort, regel], "stoffe 3");
 }
 

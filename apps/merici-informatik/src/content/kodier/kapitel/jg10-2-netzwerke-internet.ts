@@ -774,7 +774,7 @@ const DNS_ABLENKER: readonly { name: (seite: string) => string; hinweis: string;
   { name: () => "Der Drucker im Klassenraum", hinweis: "Ein Drucker druckt. Mit Namen und Adressen hat er nichts zu tun.", code: "net-dns-verwechselt" },
   { name: (s) => `Der Webserver von ${s}`, hinweis: "Den Webserver will der Browser ja erst finden. Wo er steht, weiß der Browser noch nicht.", code: "net-dns-webserver" },
   { name: () => "Der Browser selbst", hinweis: "Der Browser kennt den Namen, aber nicht die Adresse. Er muss sie erst erfragen.", code: "net-dns-verwechselt" },
-  { name: () => "Der Router in der Schule", hinweis: "Ein Router leitet Pakete weiter, übersetzt aber keine Namen.", code: "net-dns-router" },
+  { name: () => "Der Router in der Schule", hinweis: "Ein Router leitet Pakete anhand der IP-Adresse weiter. Namen in IP-Adressen zu übersetzen ist Aufgabe des DNS, nicht des Routings.", code: "net-dns-router" },
   { name: () => "Der Bildschirm", hinweis: "Ein Bildschirm zeigt nur an. Er liefert keine Adressen.", code: "net-dns-verwechselt" },
   { name: () => "Der Mailserver der Schule", hinweis: "Ein Mailserver verwaltet E-Mails, keine Adressen von Webseiten.", code: "net-dns-verwechselt" },
 ];
@@ -794,7 +794,7 @@ export function jg10WegDnsAufgabe(seed: number): AufgabeS {
     info: {
       titel: "Name und IP-Adresse",
       absaetze: [
-        "Jedes Gerät im Internet hat eine IP-Adresse, zum Beispiel 93.184.12.7. Mit Namen wie schulzquiz.de können Router nichts anfangen.",
+        "Jedes Gerät im Internet hat eine IP-Adresse, zum Beispiel 93.184.12.7. Router leiten Pakete anhand dieser IP-Adresse weiter, nicht anhand von Namen wie schulzquiz.de.",
         "Der DNS-Server ist wie ein Telefonbuch: Er übersetzt den Namen einer Webseite in ihre IP-Adresse. Erst mit der Adresse kann der Browser die Anfrage losschicken.",
       ],
       anzeige: {

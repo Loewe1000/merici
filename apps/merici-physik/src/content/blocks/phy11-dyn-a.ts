@@ -125,7 +125,7 @@ const GEWICHT_FRAGEN: Frage[] = [
     { text: "Auf dem Mond ist die Masse kleiner.", grund: "„Auf dem Mond ist die Masse kleiner“ stimmt nicht: Die Masse ist ortsunabhängig." },
     { text: "Die Masse wird größer, weil der Mond schwächer anzieht.", grund: "„Die Masse wird größer“ verwechselt Masse und Gewichtskraft. Nur die Gewichtskraft wird kleiner." },
     { text: "Masse und Gewichtskraft werden beide kleiner.", grund: "„Beide werden kleiner“ stimmt nur für die Gewichtskraft. Die Masse bleibt gleich." },
-    { text: "Die Masse ist null. Alles ist schwerelos.", grund: "„Die Masse ist null“ stimmt nicht: Schwerelos spürt man nur keine Gewichtskraft." },
+    { text: "Die Masse ist null. Alles ist schwerelos.", grund: "„Die Masse ist null“ stimmt nicht: Die Masse bleibt gleich, und auf dem Mond wirkt auch eine Gewichtskraft, nur eine kleinere. Selbst wer im All schwebt, hat eine Gewichtskraft. Er spürt nur keine Stützkraft und fühlt sich deshalb gewichtslos." },
   ], hinweis: "Was gibt die Masse an, und ändert sie sich mit dem Ort?", erklaerung: "Die Masse ist ortsunabhängig. Die Gewichtskraft $F_G = m \\cdot g$ hängt vom Ortsfaktor ab und ist auf dem Mond kleiner." },
   { kontext: "Einheit", frage: "Lena sagt: „Meine Waage zeigt 55 kg an, also wiege ich 55 kg.“ Welche Aussage passt?", richtig: "Die Waage zeigt die Masse, nicht die Gewichtskraft.", falsche: [
     { text: "Gewicht und Masse sind dasselbe, beide in kg.", grund: "„Beides in kg“ stimmt nicht: Die Kraft hat die Einheit N." },
