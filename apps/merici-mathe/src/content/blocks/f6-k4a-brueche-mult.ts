@@ -2313,11 +2313,11 @@ function gkMistakes(div: Fr): { option: number; message: string; next: string }[
   const d = div[0] === div[1] ? fs(...div) : vt(div);
   const next = "Vergleiche die Zahl hinter „:“ mit 1: Passt sie mehr als einmal in ein Ganzes oder weniger?";
   if (div[0] < div[1]) {
-    const msg = `${d} ist kleiner als 1: In ein Ganzes passt ${d} mehr als einmal. Teilen durch eine Zahl kleiner als 1 macht das Ergebnis größer.`;
+    const msg = `${d} ist kleiner als 1: In ein Ganzes passt ${d} mehr als einmal. Teilen durch eine Zahl zwischen 0 und 1 macht das Ergebnis größer.`;
     return [{ option: 1, message: msg, next }, { option: 2, message: `Nur beim Teilen durch 1 ändert sich nichts. ${msg}`, next }];
   }
   if (div[0] > div[1]) {
-    const msg = `${d} ist größer als 1: In ein Ganzes passt sie weniger als einmal. Teilen durch eine Zahl über 1 verkleinert das Ergebnis.`;
+    const msg = `${d} ist größer als 1: In ein Ganzes passt sie weniger als einmal. Teilen durch eine Zahl über 1 macht das Ergebnis kleiner als die Ausgangszahl.`;
     return [{ option: 0, message: msg, next }, { option: 2, message: `Nur beim Teilen durch 1 ändert sich nichts. ${msg}`, next }];
   }
   const msg = `${d} ist genau 1 – und beim Teilen durch 1 ändert sich der Wert nicht.`;
@@ -2359,7 +2359,7 @@ function groesserKleiner(level: Level, rng: Rng): Draft {
         "Rechne nicht aus. Ist das Ergebnis größer oder kleiner als die erste Zahl?",
         order.map((r) => text(F(...r.x), " : ", r.label, " ist ", { ...sel(GK, answerOf(r)), mistakes: gkMistakes(r.div) }, " ", F(...r.x), ".")),
         `Vergleiche bei ${fs(...order[0].x)} : ${order[0].div[1] === 1 ? order[0].div[0] : vt(order[0].div)} die Zahl hinter „:“ mit 1. Ist sie kleiner, größer oder gleich 1?`,
-        order.map((r) => `${fs(...r.x)} : ${ft(r.div)}: geteilt durch eine Zahl ${r.div[0] < r.div[1] ? "kleiner als 1 → größer" : r.div[0] > r.div[1] ? "größer als 1 → kleiner" : "gleich 1 → gleich"}`).join("; "),
+        order.map((r) => `${fs(...r.x)} : ${ft(r.div)}: geteilt durch eine Zahl ${r.div[0] < r.div[1] ? "zwischen 0 und 1 → größer" : r.div[0] > r.div[1] ? "größer als 1 → kleiner" : "gleich 1 → gleich"}`).join("; "),
       )],
     };
   }
