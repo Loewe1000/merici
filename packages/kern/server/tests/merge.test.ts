@@ -1,0 +1,275 @@
+// Werkzeug merici-daten (kern/server/merge): Einzeldateien der Fächer verlustfrei in die Gesamtdatei und zurück.
+// Testdaten entstehen mit dem echten openDatabase jeder App (merge-fixture.ts), alles liegt noch im -wal (Hauptdatei fast leer).
+// npx tsx --test packages/kern/server/tests/merge.test.ts
+
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import { dateiStand, kopiere, verschiebe } from "../merge/dateien.ts";
+import { FAECHER } from "../merge/faecher.ts";
+import { objekte, tabellenHash } from "../merge/kopieren.ts";
+import { fachHeraus, inventarGesamt, vergleicheMitQuellen, zusammenfuehren } from "../merge/zusammenfuehren.ts";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+const TSX = path.join(ROOT, "node_modules/.bin/tsx");
+const ENV = Object.fromEntries(FAECHER.map((f) => [`${f.fach.toUpperCase()}__SESSION_SECRET`, `geheim-${f.fach}`]));
+const tmp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `merici-merge-${name}-`));
+
+/** Vorrat: vier Einzeldateien je App, einmal erzeugt, für jeden Test kopiert */
+let VORRAT = "";
+before(() => {
+  VORRAT = tmp("vorrat");
+  for (const f of FAECHER) {
+    const r = spawnSync(TSX, [path.join(ROOT, "packages/kern/server/tests/merge-fixture.ts"), path.join(VORRAT, f.datei), f.aiSalz], {
+      cwd: path.join(ROOT, "apps", f.app),
+      env: { ...process.env, SECRET: `geheim-${f.fach}`, MERICI_TEST_PRAEFIX: "" },
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0, `${f.fach}: ${r.stderr}`);
+    assert.ok(fs.existsSync(path.join(VORRAT, f.datei + "-wal")), "Testdaten sollen im -wal liegen");
+  }
+});
+
+function ordnerMitVorrat(name: string, nur?: string[]): string {
+  const dir = tmp(name);
+  for (const f of FAECHER) if (!nur || nur.includes(f.fach)) kopiere(path.join(VORRAT, f.datei), path.join(dir, f.datei));
+  return dir;
+}
+const staende = (dir: string) => Object.fromEntries(FAECHER.map((f) => [f.fach, dateiStand(path.join(dir, f.datei))]));
+
+/** Inhalt einer Einzeldatei je Tabelle (über eine Kopie, das Original bleibt unberührt) */
+function hashesEinzel(datei: string): Record<string, string> {
+  const dir = tmp("lesen");
+  const k = path.join(dir, "k.sqlite");
+  kopiere(datei, k);
+  const db = new DatabaseSync(k);
+  const out: Record<string, string> = {};
+  for (const o of objekte(db, "main")) {
+    if (o.type === "table") {
+      const h = tabellenHash(db, "main", o.name);
+      out[`T ${o.name}`] = `${h.zeilen}:${h.sha256}`;
+    }
+    out[`S ${o.type} ${o.name}`] = o.sql ?? "";
+  }
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'").get())
+    for (const r of db.prepare("SELECT name, seq FROM sqlite_sequence").all() as { name: string; seq: number }[]) out[`Q ${r.name}`] = String(r.seq);
+  db.close();
+  return out;
+}
+
+test("alle vier Fächer: zusammenführen, Originale unberührt, zurück Hash-gleich mit dem Original", () => {
+  const dir = ordnerMitVorrat("rund");
+  const vorher = staende(dir);
+  const bericht = zusammenfuehren({ ordner: dir, env: ENV });
+  assert.deepEqual(staende(dir), vorher, "Originale (Hauptdatei und -wal) byte-gleich");
+  assert.equal(bericht.faecher.length, 4);
+  for (const f of bericht.faecher) {
+    assert.ok(f.tabellen > 50 && f.zeilen > 100, `${f.fach}: ${f.tabellen} Tabellen, ${f.zeilen} Zeilen`);
+    assert.ok(f.geheimnis.ok && f.geheimnis.geprueft.length >= 2, `${f.fach}: Geheimnisprobe`);
+  }
+  const ziel = path.join(dir, "merici.sqlite");
+  const inv = inventarGesamt(ziel);
+  assert.equal(inv.marke, true);
+  assert.equal(inv.layout, 2);
+  assert.deepEqual(inv.fremd, []);
+  assert.ok(fs.existsSync(path.join(dir, "merici-migration-bericht.json")));
+  assert.ok(!fs.existsSync(path.join(dir, ".migration-laufend")), "Arbeitsordner aufgeräumt");
+  // der Bericht enthält keine Inhalte, nur Zahlen und Hashes
+  assert.doesNotMatch(fs.readFileSync(path.join(dir, "merici-migration-bericht.json"), "utf8"), /geheim-|sk-test|wert-/);
+
+  for (const f of FAECHER) {
+    const zurueck = path.join(dir, `zurueck-${f.datei}`);
+    fachHeraus(ziel, f.fach, zurueck);
+    assert.deepEqual(hashesEinzel(zurueck), hashesEinzel(path.join(dir, f.datei)), `${f.fach}: Rückweg gleich (Daten, Struktur, sqlite_sequence)`);
+  }
+});
+
+test("jede App öffnet die Gesamtdatei mit ihrem echten openDatabase und sieht alle Zeilen", () => {
+  const dir = ordnerMitVorrat("app");
+  const bericht = zusammenfuehren({ ordner: dir, env: ENV });
+  const ziel = path.join(dir, "merici.sqlite");
+  for (const f of FAECHER) {
+    const r = spawnSync(TSX, [path.join(ROOT, "packages/kern/server/tests/merge-app-probe.ts"), ziel], {
+      cwd: path.join(ROOT, "apps", f.app),
+      env: { ...process.env, MERICI_TEST_PRAEFIX: "", MERICI_FACH: "", SESSION_SECRET: `geheim-${f.fach}` },
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0, `${f.fach}: ${r.stderr}`);
+    const probe = JSON.parse(r.stdout.trim().split("\n").pop()!) as { art: string; zeilen: Record<string, number>; fk: number };
+    assert.equal(probe.art, "FachDatabase", `${f.fach}: Namensraum aktiv`);
+    const fb = bericht.faecher.find((x) => x.fach === f.fach)!;
+    for (const t of fb.tabellenNachweis) {
+      // meta darf beim Öffnen Einträge bekommen (Schema-Schritte merken sich ihren Stand); alles andere bleibt gleich
+      if (t.tabelle === "meta") assert.ok(probe.zeilen.meta >= t.zeilen);
+      else assert.equal(probe.zeilen[t.tabelle], t.zeilen, `${f.fach}.${t.tabelle}`);
+    }
+    assert.equal(probe.fk, fb.fremdschluesselAltlasten, `${f.fach}: foreign_key_check sieht nur die eigenen Altlasten`);
+  }
+  // nach dem Öffnen durch alle Fächer: keine Tabelle ohne Präfix entstanden
+  assert.deepEqual(inventarGesamt(ziel).fremd, []);
+});
+
+test("vorhandenes Ziel, auch nur ein verwaistes -wal, wird nie überschrieben", () => {
+  for (const teil of ["", "-wal", "-shm"]) {
+    const dir = ordnerMitVorrat(`ziel${teil}`, ["musik"]);
+    fs.writeFileSync(path.join(dir, "merici.sqlite" + teil), "fremd");
+    assert.throws(() => zusammenfuehren({ ordner: dir, env: ENV }), /existiert schon/);
+    assert.equal(fs.readFileSync(path.join(dir, "merici.sqlite" + teil), "utf8"), "fremd");
+  }
+});
+
+test("verschiebe legt eine Datei nie neben ein fremdes -wal", () => {
+  const dir = tmp("verschiebe");
+  const a = path.join(dir, "a.sqlite");
+  const db = new DatabaseSync(a);
+  db.exec("CREATE TABLE t(x); INSERT INTO t VALUES (1)");
+  db.close();
+  const b = path.join(dir, "b.sqlite");
+  fs.writeFileSync(b + "-wal", "fremdes wal");
+  fs.writeFileSync(b + "-shm", "fremdes shm");
+  verschiebe(a, b);
+  assert.ok(!fs.existsSync(b + "-wal") || fs.readFileSync(b + "-wal", "utf8") !== "fremdes wal");
+  const r = new DatabaseSync(b, { readOnly: true });
+  assert.deepEqual(r.prepare("SELECT x FROM t").all().map((z) => ({ ...z })), [{ x: 1 }]);
+  r.close();
+  assert.throws(() => verschiebe(b, b), /existiert schon/);
+});
+
+test("falsches Geheimnis: Abbruch, Ziel nicht angelegt; mit Bestätigung möglich", () => {
+  const dir = ordnerMitVorrat("geheimnis", ["physik"]);
+  assert.throws(() => zusammenfuehren({ ordner: dir, env: { PHYSIK__SESSION_SECRET: "falsch" } }), /lassen sich .* nicht öffnen/);
+  assert.ok(!fs.existsSync(path.join(dir, "merici.sqlite")));
+  // SESSION_SECRET ohne Fach-Präfix gilt auch (eigene .env je Fach vorher)
+  assert.doesNotThrow(() => zusammenfuehren({ ordner: dir, env: { SESSION_SECRET: "geheim-physik" }, trocken: true }));
+  const b = zusammenfuehren({ ordner: dir, env: { PHYSIK__SESSION_SECRET: "falsch" }, geheimnisIgnorieren: true });
+  assert.equal(b.faecher[0].geheimnis.ok, false);
+  assert.ok(fs.existsSync(path.join(dir, "merici.sqlite")));
+});
+
+test("trocken: alles geprüft, nichts angelegt", () => {
+  const dir = ordnerMitVorrat("trocken");
+  const vorher = fs.readdirSync(dir).sort();
+  const b = zusammenfuehren({ ordner: dir, env: ENV, trocken: true });
+  assert.equal(b.trocken, true);
+  assert.deepEqual(fs.readdirSync(dir).sort(), vorher);
+});
+
+test("Quelle ändert sich während des Laufs: Abbruch, kein Ziel", () => {
+  const dir = ordnerMitVorrat("aendert", ["mathe", "musik"]);
+  const datei = path.join(dir, "mericimusik.sqlite");
+  assert.throws(
+    () =>
+      zusammenfuehren({
+        ordner: dir,
+        env: ENV,
+        log: (z) => {
+          if (z.startsWith("Zweiter Durchgang")) {
+            const db = new DatabaseSync(datei);
+            db.exec("INSERT INTO meta (key, value) VALUES ('spaet', '1')");
+            db.close();
+          }
+        },
+      }),
+    /während der Migration geändert/,
+  );
+  assert.ok(!fs.existsSync(path.join(dir, "merici.sqlite")));
+  assert.ok(!fs.existsSync(path.join(dir, ".migration-laufend")));
+});
+
+test("fremder Arbeitsordner, Gesamtdatei als Quelle, Trigger: Abbruch ohne Änderung", () => {
+  const a = ordnerMitVorrat("fremdarbeit", ["musik"]);
+  fs.mkdirSync(path.join(a, ".migration-laufend"));
+  fs.writeFileSync(path.join(a, ".migration-laufend", "wichtig.txt"), "x");
+  assert.throws(() => zusammenfuehren({ ordner: a, env: ENV }), /stammt nicht von merici-daten/);
+  assert.ok(fs.existsSync(path.join(a, ".migration-laufend", "wichtig.txt")));
+
+  const b = ordnerMitVorrat("schongesamt", ["musik"]);
+  zusammenfuehren({ ordner: b, env: ENV });
+  const c = tmp("schongesamt2");
+  kopiere(path.join(b, "merici.sqlite"), path.join(c, "mericimusik.sqlite"));
+  assert.throws(() => zusammenfuehren({ ordner: c, env: ENV }), /schon eine Gesamtdatei/);
+
+  const d = tmp("trigger");
+  const db = new DatabaseSync(path.join(d, "mericimusik.sqlite"));
+  db.exec("CREATE TABLE t(x); CREATE TRIGGER tr AFTER INSERT ON t BEGIN SELECT 1; END;");
+  db.close();
+  assert.throws(() => zusammenfuehren({ ordner: d, env: ENV }), /Trigger oder Sichten/);
+  assert.ok(!fs.existsSync(path.join(d, "merici.sqlite")));
+});
+
+test("Sonderfälle der Struktur: WITHOUT ROWID, generierte Spalten, rowid ohne Alias, AUTOINCREMENT, sessions als Tabelle und Spalte", () => {
+  const dir = tmp("struktur");
+  const quelle = path.join(dir, "mericimusik.sqlite");
+  const db = new DatabaseSync(quelle);
+  db.exec(`PRAGMA foreign_keys = OFF;
+    CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT);
+    CREATE TABLE sessions (id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id));
+    CREATE TABLE block_states (user_id TEXT, sessions INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id)) WITHOUT ROWID;
+    CREATE TABLE log (id INTEGER PRIMARY KEY AUTOINCREMENT, msg TEXT);
+    CREATE TABLE lose (a TEXT, b BLOB, c REAL, d INT, voll TEXT GENERATED ALWAYS AS (a || '!') VIRTUAL, fest TEXT GENERATED ALWAYS AS (upper(a)) STORED);
+    CREATE INDEX lose_a ON lose(a) WHERE d > 0;
+    CREATE UNIQUE INDEX "sessions user" ON sessions(user_id);
+    INSERT INTO users VALUES ('u1', 'A'), ('u2', NULL);
+    INSERT INTO sessions VALUES ('s1', 'u1'), ('s2', 'weg');
+    INSERT INTO block_states VALUES ('u1', 3), ('u2', 0);
+    INSERT INTO log (msg) VALUES ('a'), ('b'), ('c'); DELETE FROM log WHERE id = 3;
+    INSERT INTO lose (rowid, a, b, c, d) VALUES (7, 'x', x'00ff', -0.0, 1), (3, '1', NULL, 1e308, NULL), (100, NULL, x'', 0.1, 9223372036854775807);
+    DELETE FROM lose WHERE rowid = 3; INSERT INTO lose (a, d) VALUES ('nach', 2);
+  `);
+  db.close();
+  const vorher = hashesEinzel(quelle);
+  zusammenfuehren({ ordner: dir, env: {}, faecher: ["musik"] });
+  const g = new DatabaseSync(path.join(dir, "merici.sqlite"), { readOnly: true });
+  assert.deepEqual(g.prepare("SELECT rowid, a, d = 9223372036854775807 AS gross, voll, fest FROM musik__lose ORDER BY rowid").all().map((r) => ({ ...r })), [
+    { rowid: 7, a: "x", gross: 0, voll: "x!", fest: "X" },
+    { rowid: 100, a: null, gross: 1, voll: null, fest: null },
+    { rowid: 101, a: "nach", gross: 0, voll: "nach!", fest: "NACH" },
+  ]);
+  assert.equal((g.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'musik__log'").get() as { seq: number }).seq, 3);
+  assert.match((g.prepare("SELECT sql FROM sqlite_master WHERE name = 'musik__block_states'").get() as { sql: string }).sql, /\bsessions INTEGER\b/);
+  g.close();
+  fachHeraus(path.join(dir, "merici.sqlite"), "musik", path.join(dir, "zurueck.sqlite"));
+  assert.deepEqual(hashesEinzel(path.join(dir, "zurueck.sqlite")), vorher);
+});
+
+test("tabellenHash unterscheidet Typ, rowid und Reihenfolge der Werte", () => {
+  const db = new DatabaseSync(":memory:");
+  const h = (sql: string) => {
+    db.exec(`DROP TABLE IF EXISTS t; CREATE TABLE t(a, b); ${sql}`);
+    return tabellenHash(db, "main", "t").sha256;
+  };
+  const basis = h("INSERT INTO t VALUES (1, 'x')");
+  assert.notEqual(h("INSERT INTO t VALUES ('1', 'x')"), basis);
+  assert.notEqual(h("INSERT INTO t (rowid, a, b) VALUES (2, 1, 'x')"), basis);
+  assert.notEqual(h("INSERT INTO t VALUES ('x', 1)"), basis);
+  assert.notEqual(h("INSERT INTO t VALUES (1.0, 'x')"), basis);
+  assert.equal(h("INSERT INTO t VALUES (1, 'x')"), basis);
+});
+
+test("harter Abbruch (SIGKILL) zu beliebiger Zeit: Ziel fehlt oder ist vollständig, Originale unberührt, Neustart klappt", async () => {
+  const dir = ordnerMitVorrat("kill");
+  const vorher = staende(dir);
+  const quellen = FAECHER.map((f) => ({ fach: f.fach, datei: path.join(dir, f.datei) }));
+  for (const ms of [150, 400, 700, 1000, 1400, 1900]) {
+    const kind = spawn(TSX, [path.join(ROOT, "packages/kern/server/tests/merge-lauf.ts"), dir], { env: { ...process.env, ...ENV }, stdio: "ignore" });
+    const ende = new Promise((r) => kind.once("exit", r));
+    await new Promise((r) => setTimeout(r, ms));
+    kind.kill("SIGKILL");
+    await ende;
+    assert.deepEqual(staende(dir), vorher, `Originale nach Abbruch bei ${ms} ms`);
+    const ziel = path.join(dir, "merici.sqlite");
+    if (fs.existsSync(ziel)) {
+      assert.equal(vergleicheMitQuellen(ziel, quellen).length, 4, `Ziel nach Abbruch bei ${ms} ms vollständig`);
+      for (const t of ["", "-wal", "-shm"]) fs.rmSync(ziel + t, { force: true });
+      fs.rmSync(path.join(dir, "merici-migration-bericht.json"), { force: true });
+    }
+  }
+  const b = zusammenfuehren({ ordner: dir, env: ENV });
+  assert.equal(b.faecher.length, 4);
+  assert.equal(vergleicheMitQuellen(path.join(dir, "merici.sqlite"), quellen).length, 4);
+});
