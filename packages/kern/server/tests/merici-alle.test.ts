@@ -1,0 +1,205 @@
+// Gemeinsamer Container in einem Prozess (apps/merici-alle): Startentscheidung fail-closed, Umgebung je Fach-Thread, echter Start und Stopp.
+// npx tsx --test packages/kern/server/tests/merici-alle.test.ts
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import { MERICI_ANWENDUNG, MERICI_LAYOUT_VERSION } from "../fach-db/fach-database.ts";
+import { dateiStand } from "../merge/dateien.ts";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+const ALLE_DIR = path.join(ROOT, "apps/merici-alle");
+const { startentscheidung, legeGesamtdateiAn, MERICI_ANWENDUNG: A2, MERICI_LAYOUT_VERSION: L2 } = (await import(path.join(ALLE_DIR, "startentscheidung.mjs"))) as {
+  startentscheidung: (dir: string) => { art: string; grund?: string; hinweise: string[] };
+  legeGesamtdateiAn: (dir: string) => void;
+  MERICI_ANWENDUNG: number;
+  MERICI_LAYOUT_VERSION: number;
+};
+const { fachUmgebung } = (await import(path.join(ALLE_DIR, "faecher.mjs"))) as {
+  fachUmgebung: (fach: string, env: Record<string, string>, o: { publicUrl: string; hops: number; datenOrdner: string; warn?: (z: string) => void }) => Record<string, string>;
+};
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "merici-alle-"));
+const einzel = (dir: string, datei: string) => {
+  const db = new DatabaseSync(path.join(dir, datei));
+  db.exec("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); INSERT INTO meta VALUES ('x', '1')");
+  db.close();
+};
+
+test("Marke und Aufbau im Verteiler gleich wie in fach-database.ts", () => {
+  assert.equal(A2, MERICI_ANWENDUNG);
+  assert.equal(L2, MERICI_LAYOUT_VERSION);
+});
+
+test("Startentscheidung: neu, Migration nötig, kaputt, starten", () => {
+  const leer = tmp();
+  assert.equal(startentscheidung(leer).art, "neu");
+  legeGesamtdateiAn(leer);
+  assert.equal(startentscheidung(leer).art, "starten");
+  assert.throws(() => legeGesamtdateiAn(leer), /existiert schon/);
+
+  const alt = tmp();
+  einzel(alt, "mericimathe.sqlite");
+  const e = startentscheidung(alt);
+  assert.equal(e.art, "migration-noetig");
+  assert.match(e.grund!, /mathe/);
+
+  const wal = tmp();
+  fs.writeFileSync(path.join(wal, "merici.sqlite-wal"), "x");
+  assert.equal(startentscheidung(wal).art, "kaputt");
+
+  const leereDatei = tmp();
+  fs.writeFileSync(path.join(leereDatei, "merici.sqlite"), "");
+  assert.equal(startentscheidung(leereDatei).art, "kaputt");
+
+  const ohneMarke = tmp();
+  einzel(ohneMarke, "merici.sqlite");
+  assert.match(startentscheidung(ohneMarke).grund!, /Marke/);
+
+  // nach der Umstellung: Einzeldatei liegt noch daneben, ihr Fach ist übernommen → starten mit Hinweis
+  const danach = tmp();
+  legeGesamtdateiAn(danach);
+  einzel(danach, "mericimathe.sqlite");
+  const stand = dateiStand(path.join(danach, "mericimathe.sqlite"));
+  const g = new DatabaseSync(path.join(danach, "merici.sqlite"));
+  g.exec("CREATE TABLE mathe__meta (key TEXT PRIMARY KEY, value TEXT)");
+  g.prepare("INSERT INTO merici_meta (key, value) VALUES ('migration:mathe', ?)").run(JSON.stringify({ sha256: stand.datei, wal: stand.wal }));
+  g.close();
+  const d = startentscheidung(danach);
+  assert.equal(d.art, "starten");
+  assert.match(d.hinweise.join(), /mathe/);
+
+  // die Einzeldatei hat sich nach der Übernahme geändert (alte Version lief weiter): nicht starten
+  const e2 = new DatabaseSync(path.join(danach, "mericimathe.sqlite"));
+  e2.exec("INSERT INTO meta VALUES ('spaet', '1')");
+  e2.close();
+  const k = startentscheidung(danach);
+  assert.equal(k.art, "kaputt");
+  assert.match(k.grund!, /nach der Übernahme/);
+  fs.rmSync(path.join(danach, "mericimathe.sqlite"));
+
+  // Einzeldatei eines Fachs, das nicht übernommen ist: nicht leer starten
+  einzel(danach, "angelektron.sqlite");
+  const p = startentscheidung(danach);
+  assert.equal(p.art, "migration-noetig");
+  assert.match(p.grund!, /physik/);
+});
+
+test("Umgebung je Fach: Gesamtdatei fest, Namensraum, App-Ordner, tsconfig, FACH__ gewinnt", () => {
+  const warnungen: string[] = [];
+  const env = fachUmgebung("physik", { SESSION_SECRET: "a", PHYSIK__SESSION_SECRET: "b", MATHE__X: "m", DATABASE_PATH: "/data/angelektron.sqlite" }, {
+    publicUrl: "https://merici.example",
+    hops: 1,
+    datenOrdner: "/data",
+    warn: (z) => warnungen.push(z),
+  });
+  assert.equal(env.DATABASE_PATH, "/data/merici.sqlite");
+  assert.equal(env.MERICI_FACH, "physik");
+  assert.equal(env.MERICI_LAYOUT, "2");
+  assert.equal(env.MERICI_APP_DIR, path.join(ROOT, "apps/merici-physik"));
+  assert.equal(env.TSX_TSCONFIG_PATH, path.join(ROOT, "apps/merici-physik/tsconfig.json"));
+  assert.ok(fs.existsSync(env.TSX_TSCONFIG_PATH));
+  assert.equal(env.SESSION_SECRET, "b");
+  assert.equal(env.PUBLIC_URL, "https://merici.example/physik");
+  assert.equal(env.PORT, "8802");
+  assert.ok(!("MATHE__X" in env));
+  assert.equal(warnungen.length, 1);
+});
+
+function verteiler(dir: string, port: number, extra: Record<string, string> = {}) {
+  const kind = spawn(process.execPath, [path.join(ALLE_DIR, "verteiler.mjs")], {
+    cwd: ALLE_DIR,
+    env: { ...process.env, DATA_DIR: dir, FAECHER: "musik", PORT: String(port), PUBLIC_URL: `http://localhost:${port}`, TRUST_PROXY_HOPS: "0", MERICI_TEST_PRAEFIX: "", NODE_ENV: "production", ...extra },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let log = "";
+  kind.stdout.on("data", (d) => (log += d));
+  kind.stderr.on("data", (d) => (log += d));
+  const ende = new Promise<number | null>((r) => kind.once("exit", (code) => r(code)));
+  return { kind, ende, log: () => log };
+}
+
+async function warteGesund(port: number, fach: string) {
+  let gesund: Record<string, unknown> = {};
+  for (let i = 0; i < 160 && gesund[fach] !== true; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    try {
+      gesund = (await (await fetch(`http://127.0.0.1:${port}/healthz`)).json()) as Record<string, unknown>;
+    } catch {
+      /* noch nicht offen */
+    }
+  }
+  return gesund;
+}
+
+test("Verteiler mit MERICI_MIGRATION=aus startet nicht über alten Einzeldateien und verändert sie nicht", async () => {
+  const dir = tmp();
+  einzel(dir, "mericimusik.sqlite");
+  const vorher = dateiStand(path.join(dir, "mericimusik.sqlite"));
+  const v = verteiler(dir, 18791, { MERICI_MIGRATION: "aus" });
+  assert.equal(await v.ende, 1, v.log());
+  assert.match(v.log(), /merici-daten zusammenfuehren/);
+  assert.deepEqual(dateiStand(path.join(dir, "mericimusik.sqlite")), vorher);
+  assert.ok(!fs.existsSync(path.join(dir, "merici.sqlite")));
+});
+
+test("Verteiler: neue Installation, Schema-Phase, Fach als Thread erreichbar, SIGTERM in unter 8 s", async () => {
+  const dir = tmp();
+  const port = 18792;
+  const v = verteiler(dir, port);
+  const gesund = await warteGesund(port, "musik");
+  assert.deepEqual(gesund, { phase: "laeuft", musik: true }, v.log());
+  const config = (await (await fetch(`http://127.0.0.1:${port}/musik/api/config`)).json()) as { schoolName: string };
+  assert.equal(config.schoolName, "Merici Musik");
+  const t0 = Date.now();
+  v.kind.kill("SIGTERM");
+  assert.equal(await v.ende, 0);
+  assert.ok(Date.now() - t0 < 8000);
+  const db = new DatabaseSync(path.join(dir, "merici.sqlite"), { readOnly: true });
+  assert.equal((db.prepare("PRAGMA application_id").get() as { application_id: number }).application_id, MERICI_ANWENDUNG);
+  const fremd = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND instr(name, '__') = 0 AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> 'merici_meta'").all();
+  assert.deepEqual(fremd, []);
+  assert.ok((db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name LIKE 'musik\\_\\_%' ESCAPE '\\'").get() as { n: number }).n > 30);
+  db.close();
+});
+
+test("Verteiler führt alte Einzeldateien einmal selbst zusammen, Originale unberührt, Fach sieht seine Daten", async () => {
+  const dir = tmp();
+  const datei = path.join(dir, "mericimusik.sqlite");
+  const r = spawnSync(path.join(ROOT, "node_modules/.bin/tsx"), [path.join(ROOT, "packages/kern/server/tests/merge-fixture.ts"), datei, "mericimusik"], {
+    cwd: path.join(ROOT, "apps/merici-musik"),
+    env: { ...process.env, SECRET: "geheim-musik", MERICI_TEST_PRAEFIX: "" },
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const vorher = dateiStand(datei);
+  const port = 18793;
+  const v = verteiler(dir, port, { MUSIK__SESSION_SECRET: "geheim-musik" });
+  const gesund = await warteGesund(port, "musik");
+  assert.equal(gesund.musik, true, v.log());
+  assert.match(v.log(), /führe sie in merici.sqlite zusammen/);
+  assert.deepEqual(dateiStand(datei), vorher, "Einzeldatei unverändert");
+  v.kind.kill("SIGTERM");
+  assert.equal(await v.ende, 0);
+  const db = new DatabaseSync(path.join(dir, "merici.sqlite"), { readOnly: true });
+  const m = JSON.parse((db.prepare("SELECT value FROM merici_meta WHERE key = 'migration:musik'").get() as { value: string }).value) as { sha256: string; zeilen: number };
+  assert.equal(m.sha256, vorher.datei);
+  assert.ok(m.zeilen > 100);
+  // Nachweis der Übernahme exakt gleich der Einzeldatei (Tabellen und Zeilen); nach dem Start sieht das Fach seine Daten
+  // (einzelne Tabellen räumt die App beim Start auf, z. B. alte Audit-Einträge, wie früher im eigenen Container)
+  db.prepare("ATTACH DATABASE ? AS alt").run(`file:${datei}?mode=ro`);
+  const tabellen = (db.prepare("SELECT name FROM alt.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'").all() as { name: string }[]).map((t) => t.name);
+  const zaehle = (schema: string, t: string) => (db.prepare(`SELECT count(*) AS n FROM ${schema}."${t}"`).get() as { n: number }).n;
+  const summe = tabellen.reduce((x, t) => x + zaehle("alt", t), 0);
+  assert.equal(m.zeilen, summe);
+  assert.equal((m as unknown as { tabellen: number }).tabellen, tabellen.length);
+  const mitDaten = tabellen.filter((t) => zaehle("main", `musik__${t}`) > 0).length;
+  assert.ok(mitDaten > 20, `${mitDaten} Tabellen mit Daten`);
+  db.exec("DETACH DATABASE alt");
+  db.close();
+});
+

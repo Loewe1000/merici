@@ -112,6 +112,15 @@ sichere() { # Ziel-Ordner
 }
 
 stelle_wieder_her() { # Sicherungs-Ordner
+  # Datenbanken, die erst der Versuch angelegt hat (z. B. merici.sqlite beim Umstieg auf eine Datei), beiseitelegen statt löschen:
+  # die alte Version kennt sie nicht, und ein späterer Versuch soll nicht mit diesem Stand weitermachen
+  verworfen="$(date +%Y%m%d-%H%M%S)"
+  for db in "$INSTALLATION"/data/*.sqlite; do
+    [ -f "$db" ] || continue
+    [ -f "$1/$(basename "$db")" ] && continue
+    for teil in "" -wal -shm; do [ -f "$db$teil" ] && mv "$db$teil" "$db.verworfen-$verworfen$teil"; done
+    log "$(basename "$db") stammt aus dem Versuch, beiseitegelegt als $(basename "$db").verworfen-$verworfen"
+  done
   rm -f "$INSTALLATION"/data/*.sqlite-wal "$INSTALLATION"/data/*.sqlite-shm
   for db in "$1"/*; do [ -f "$db" ] && cp -p "$db" "$INSTALLATION/data/"; done
 }

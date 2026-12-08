@@ -15,15 +15,17 @@ Die Schul-IT braucht also eine Domain, ein Zertifikat und eine Regel im Reverse-
 
 ## So ist es gebaut
 
-- `verteiler.mjs` ist der Hauptprozess. Er startet die drei Fach-Server (intern auf 8801 bis 8803) und leitet nach dem
-  Pfad weiter: `/mathe/api/me` geht als `/api/me` an den Mathe-Server. Stürzt ein Fach ab, startet er es neu.
+- Ein Prozess: `verteiler.mjs` startet jedes Fach als Worker-Thread (`fach-worker.mjs`, intern auf 8801 bis 8804) und leitet
+  nach dem Pfad weiter: `/mathe/api/me` geht als `/api/me` an den Mathe-Server. Stürzt ein Fach ab, startet er es neu.
 - Jede App bekommt als `PUBLIC_URL` die Adresse mit ihrem Fach (`…/mathe`). Daraus ergeben sich Anmelde-Adressen,
   Links in Mails und das `<base>` in der Oberfläche (`packages/kern/server/basis.ts`, `packages/kern/src/basis.ts`).
-- Jedes Fach hat weiter seine eigene Datenbank in `data/`: `mericimathe.sqlite`, `angelektron.sqlite`, `nutrotto.sqlite`.
-  Konten, Klassen und Einstellungen sind je Fach getrennt, genau wie bei drei Containern.
+- Eine Datenbank für alle Fächer: `data/merici.sqlite`. Jedes Fach hat darin eigene Tabellen (`mathe__users`, `physik__users` …),
+  Konten, Klassen und Einstellungen sind je Fach getrennt, genau wie bei einzelnen Containern.
+- Beim Start prüft der Verteiler den Datenordner (`startentscheidung.mjs`) und lässt dann jedes Fach nacheinander sein
+  Datenbankschema anheben, bevor Anfragen ankommen. Stimmt etwas mit den Daten nicht, startet er nicht und sagt warum.
 - Auf `/` liegt die Fach-Auswahl (`start/`). Alte Links ohne Fach (`…/#/tp/ausprobieren`) leitet sie ins
   `STANDARD_FACH` weiter.
-- `/healthz` meldet, ob alle Fächer antworten. WebSockets nutzt kein Fach, der Verteiler lehnt sie ab.
+- `/healthz` meldet die Phase (`pruefen`, `schema`, `laeuft`) und ob alle Fächer antworten. WebSockets nutzt kein Fach, der Verteiler lehnt sie ab.
 
 ## Einrichten
 
@@ -96,10 +98,39 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 
 ## Speicher
 
-Drei Node-Prozesse brauchen zusammen etwa so viel Arbeitsspeicher wie drei einzelne Container. Wer nur ein oder zwei
+Ein Node-Prozess mit einem Thread je Fach, jeder Thread mit eigenem Speicher (höchstens 1 GB). Wer nur ein oder zwei
 Fächer nutzt, lässt die anderen mit `FAECHER` weg.
 
-## Umzug von einzelnen Containern
+## Daten sichern und prüfen
 
-Die Datenbankdateien der einzelnen Container in `data/` dieses Containers legen (Namen wie oben). Danach im
-Anmelde-Anbieter die neuen Redirect-URIs eintragen und die alten Adressen auf die neue weiterleiten.
+`packages/kern/scripts/merici-daten.ts` kennt die Gesamtdatei (Aufruf im laufenden Container mit `npx tsx`, Pfad
+`/repo/packages/kern/scripts/merici-daten.ts`):
+
+| Befehl | Wirkung |
+|---|---|
+| `inventar` | Tabellen und Zeilen je Fach (nur Zahlen) |
+| `sichern` | Sicherung von `merici.sqlite` nach `data/backups/`, danach geprüft |
+| `heraus --fach mathe --ziel datei` | ein Fach als eigene Datei (z. B. für einen Umzug) |
+| `zusammenfuehren`, `pruefen`, `zurueck` | Umstieg von einer Datei je Fach und zurück (siehe unten) |
+
+## Umzug von einzelnen Containern und von älteren Versionen
+
+Ältere Versionen hatten eine Datei je Fach (`mericimathe.sqlite`, `angelektron.sqlite`, `nutrotto.sqlite`,
+`mericimusik.sqlite`). Liegen nur diese in `data/`, führt der Verteiler sie beim ersten Start einmal zu `merici.sqlite`
+zusammen (`merici-daten zusammenfuehren`): Die alten Dateien bleiben unverändert liegen, jede Tabelle wird per Prüfsumme
+verglichen, `merici.sqlite` entsteht erst ganz am Ende. Klappt etwas nicht, startet Merici nicht und die alten Dateien gelten
+weiter. Mit `MERICI_MIGRATION=aus` macht er das nicht selbst; dann vorher von Hand, bei gestopptem Container:
+
+```bash
+docker compose run --rm --no-deps merici npx tsx /repo/packages/kern/scripts/merici-daten.ts zusammenfuehren --trocken
+docker compose run --rm --no-deps merici npx tsx /repo/packages/kern/scripts/merici-daten.ts zusammenfuehren
+```
+
+Verschlüsselte Einstellungen (Anmeldung, KI-Schlüssel, Mitteilungen) hängen am `SESSION_SECRET` des Fachs. Hatten die Fächer
+verschiedene Geheimnisse, je Fach `MATHE__SESSION_SECRET=…` usw. setzen; das Zusammenführen prüft das und bricht sonst ab.
+Die alten Dateien werden danach nicht mehr benutzt. Ändert sich eine davon später doch noch (weil eine alte Version lief),
+startet Merici nicht, bis geklärt ist, welche Daten gelten. Zurück geht es mit `zurueck --ziel-ordner …` (schreibt die
+Fächer wieder als einzelne Dateien).
+
+Von einzelnen Containern: deren Datenbankdateien in `data/` dieses Containers legen (Namen wie oben), dann wie eben.
+Danach im Anmelde-Anbieter die neuen Redirect-URIs eintragen und die alten Adressen auf die neue weiterleiten.

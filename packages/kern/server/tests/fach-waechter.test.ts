@@ -34,6 +34,7 @@ const ROH_ERLAUBT = new Map([
   ["scripts/challenge-auswertung.mjs", "läuft per stdin im Container, erkennt die Gesamtdatei selbst (FACH=)"],
   ["scripts/challenge-rekorde.mjs", "läuft per stdin im Container, erkennt die Gesamtdatei selbst (FACH=)"],
   ["apps/merici-mathe/docs/handbuch/aufnahmen/fiktive-namen.mjs", "Werkzeug für Handbuch-Aufnahmen gegen eine alte Einzeldatei"],
+  ["apps/merici-alle/startentscheidung.mjs", "vor dem Start der Fächer: Marke nur lesend prüfen bzw. leere Gesamtdatei mit Marke anlegen"],
 ]);
 
 test("Datenbanken werden nur über openFachConnection geöffnet", () => {

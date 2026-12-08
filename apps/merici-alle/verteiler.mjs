@@ -1,4 +1,5 @@
-// Merici in einem Container: startet die Fach-Server (Mathe, Physik, Informatik) und verteilt die Anfragen nach Pfad.
+// Merici in einem Container und EINEM Prozess: startet die Fach-Server (Mathe, Physik, Informatik, Musik) als Worker-Threads
+// (fach-worker.mjs) auf der einen Datenbank merici.sqlite und verteilt die Anfragen nach Pfad.
 //   /             Startseite „Fach wählen“ (start/index.html)
 //   /mathe/…      → Mathe-Server, ohne „/mathe“ (die App sieht weiter /api/…; PUBLIC_URL der App endet auf /mathe)
 //   /physik/…, /informatik/…, /musik/… ebenso
@@ -9,18 +10,25 @@
 //   PORT            Port des Verteilers, Standard 8787
 //   TRUST_PROXY_HOPS Zahl der Proxys vor dem Container (Standard 1); für die Fach-Server zählt der Verteiler einen dazu
 //   MATHE__XYZ=…    setzt XYZ nur für ein Fach (ebenso PHYSIK__, INFORMATIK__), z. B. MATHE__MCP_ENABLED=true
+//   MERICI_MIGRATION aus: alte Einzeldateien nicht selbst zusammenführen (dann vorher von Hand mit merici-daten)
 // Alle übrigen Variablen (SESSION_SECRET, IServ, Mail …) gelten für alle Fächer.
+// Ablauf beim Start (fail-closed, startentscheidung.mjs): Datenordner prüfen → Schema-Phase (je Fach nacheinander openDatabase in
+// einem kurzen Thread) → Fach-Threads starten → Port öffnen. Stimmt etwas mit den Daten nicht, startet nichts.
 
 import http from "node:http";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
 import { ALLE, fachUmgebung } from "./faecher.mjs";
+import { legeGesamtdateiAn, startentscheidung } from "./startentscheidung.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HIER, "../..");
 const START = path.join(HIER, "start");
+const FACH_WORKER = new URL("./fach-worker.mjs", import.meta.url);
+/** tsx-Lader nur für die Fach-Threads (der Verteiler selbst ist reines JavaScript); geschachtelte Worker der Apps erben ihn */
+const TSX_LADER = import.meta.resolve("tsx");
 
 const env = process.env;
 const faecher = (env.FAECHER ?? "mathe,physik,informatik").split(",").map((f) => f.trim().toLowerCase()).filter(Boolean);
@@ -34,48 +42,81 @@ const datenOrdner = env.DATA_DIR ?? "/data";
 
 if (!env.PUBLIC_URL) console.warn(`[verteiler] PUBLIC_URL ist nicht gesetzt, nehme ${publicUrl}. Für die Anmeldung mit dem Schulkonto muss sie stimmen.`);
 
-// ---------- Fach-Server starten und am Leben halten ----------
+// ---------- Fach-Threads starten und am Leben halten ----------
 
 const kinder = new Map();
 let endet = false;
+/** Stand für /healthz: pruefen → schema → laeuft (oder fehler) */
+let phase = "pruefen";
 
-const umgebungFuer = (fach) => fachUmgebung(fach, env, { publicUrl, hops, datenOrdner });
+const umgebungFuer = (fach) => fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, warn: (z) => console.warn(`[verteiler] ${z}`) });
+
+/** Ausgaben eines Threads zeilenweise mit Fach-Kennung weitergeben */
+function zeilen(strom, ziel, fach) {
+  let rest = "";
+  strom.on("data", (stueck) => {
+    const teile = (rest + stueck).split("\n");
+    rest = teile.pop() ?? "";
+    for (const zeile of teile) ziel.write(`[${fach}] ${zeile}\n`);
+  });
+}
+
+function thread(fach, art) {
+  const w = new Worker(FACH_WORKER, {
+    env: umgebungFuer(fach),
+    execArgv: ["--import", TSX_LADER],
+    workerData: { art },
+    stdout: true,
+    stderr: true,
+  });
+  zeilen(w.stdout, process.stdout, fach);
+  zeilen(w.stderr, process.stderr, fach);
+  return w;
+}
+
+/** Schema-Phase: je Fach nacheinander die Datenbank öffnen (Schema-Schritte), bevor irgendein Fach Anfragen bekommt */
+async function schemaPhase() {
+  for (const fach of faecher) {
+    const t0 = Date.now();
+    await new Promise((resolve, reject) => {
+      const w = thread(fach, "schema");
+      let ok = false;
+      w.on("message", (m) => { if (m?.schema === "ok") ok = true; });
+      w.on("error", (e) => reject(new Error(`${fach}: ${e.message}`)));
+      w.on("exit", (code) => (ok ? resolve() : reject(new Error(`${fach}: Schema-Phase ohne Erfolg beendet (${code}).`))));
+    });
+    console.log(`[verteiler] ${fach}: Datenbank bereit (${Date.now() - t0} ms).`);
+  }
+}
 
 function starte(fach) {
-  const ordner = path.join(REPO, "apps", ALLE[fach].app);
-  const tsx = path.join(REPO, "node_modules", ".bin", "tsx");
-  const kind = spawn(tsx, ["server/index.ts"], { cwd: ordner, env: umgebungFuer(fach), stdio: ["ignore", "pipe", "pipe"] });
-  const zeilen = (strom, ziel) => {
-    let rest = "";
-    strom.on("data", (stueck) => {
-      const teile = (rest + stueck).split("\n");
-      rest = teile.pop() ?? "";
-      for (const zeile of teile) ziel.write(`[${fach}] ${zeile}\n`);
-    });
-  };
-  zeilen(kind.stdout, process.stdout);
-  zeilen(kind.stderr, process.stderr);
-  kind.on("error", (fehler) => console.error(`[verteiler] ${fach} lässt sich nicht starten: ${fehler.message}`));
+  const w = thread(fach, "server");
+  w.on("error", (fehler) => console.error(`[verteiler] ${fach}: ${fehler.stack ?? fehler.message}`));
   const gestartet = Date.now();
-  kind.on("exit", (code, signal) => {
+  w.on("exit", (code) => {
     kinder.delete(fach);
     if (endet) return;
     // kurz nach dem Start gleich wieder weg: länger warten, damit ein Fehler die Protokolle nicht flutet
     const pause = Date.now() - gestartet < 30_000 ? 15_000 : 2_000;
-    console.error(`[verteiler] ${fach} beendet (${signal ?? code}), neuer Start in ${pause / 1000} s.`);
+    console.error(`[verteiler] ${fach} beendet (${code}), neuer Start in ${pause / 1000} s.`);
     setTimeout(() => { if (!endet) starte(fach); }, pause);
   });
-  kinder.set(fach, kind);
+  kinder.set(fach, w);
 }
 
 function beenden(signal) {
   if (endet) return;
   endet = true;
-  console.log(`[verteiler] ${signal}: beende die Fach-Server …`);
-  for (const kind of kinder.values()) kind.kill("SIGTERM");
-  const ende = setTimeout(() => process.exit(0), 10_000);
+  console.log(`[verteiler] ${signal}: beende die Fächer …`);
+  server.close();
+  for (const w of kinder.values()) w.postMessage("stopp");
+  // Docker wartet 10 s bis SIGKILL: spätestens nach 8 s hart beenden
+  const ende = setTimeout(() => {
+    for (const w of kinder.values()) void w.terminate();
+    process.exit(0);
+  }, 8_000);
   ende.unref();
-  const warte = setInterval(() => { if (kinder.size === 0) process.exit(0); }, 200);
+  const warte = setInterval(() => { if (kinder.size === 0) process.exit(0); }, 100);
   warte.unref();
 }
 process.on("SIGTERM", () => beenden("SIGTERM"));
@@ -181,10 +222,10 @@ async function gesund() {
 const server = http.createServer(async (req, res) => {
   const pfad = pfadVon(req.url);
   if (pfad === "/healthz") {
-    const stand = await gesund();
-    const ok = Object.values(stand).every(Boolean);
+    const stand = phase === "laeuft" ? await gesund() : {};
+    const ok = phase === "laeuft" && Object.values(stand).every(Boolean);
     res.writeHead(ok ? 200 : 503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-    res.end(JSON.stringify(stand));
+    res.end(JSON.stringify({ phase, ...stand }));
     return;
   }
   // /mathe ohne Schrägstrich → /mathe/ (sonst stimmen die relativen Pfade der Oberfläche nicht)
@@ -207,7 +248,42 @@ server.on("upgrade", (_req, socket) => {
   socket.end("HTTP/1.1 501 Not Implemented\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
 });
 
-for (const f of faecher) starte(f);
-server.listen(port, () => {
+// ---------- Start ----------
+
+let entscheidung = startentscheidung(datenOrdner);
+if (entscheidung.art === "migration-noetig" && entscheidung.automatisch && env.MERICI_MIGRATION !== "aus") {
+  // Umstieg von einer Datei je Fach auf eine Datei: einmal, vor allem anderen, als eigener kurzer Prozess. Das Werkzeug lässt die
+  // Einzeldateien unberührt, prüft jede Tabelle und legt merici.sqlite erst ganz am Ende hin; bei jedem Zweifel bricht es ab.
+  console.log("[verteiler] Alte Einzeldateien gefunden, führe sie in merici.sqlite zusammen (merici-daten) …");
+  const werkzeug = fileURLToPath(new URL("../../packages/kern/scripts/merici-daten.ts", import.meta.url));
+  const lauf = spawnSync(process.execPath, ["--import", TSX_LADER, werkzeug, "zusammenfuehren", "--ordner", datenOrdner], { env, stdio: "inherit" });
+  if (lauf.status !== 0) {
+    console.error("[verteiler] Zusammenführen abgebrochen (siehe oben). Die Einzeldateien sind unverändert. Start abgebrochen.");
+    process.exit(1);
+  }
+  entscheidung = startentscheidung(datenOrdner);
+}
+for (const h of entscheidung.hinweise) console.warn(`[verteiler] ${h}`);
+if (entscheidung.art === "migration-noetig" || entscheidung.art === "kaputt") {
+  console.error(`[verteiler] Start abgebrochen, nichts verändert: ${entscheidung.grund}`);
+  process.exit(1);
+}
+if (entscheidung.art === "neu") {
+  console.log(`[verteiler] Neue Installation: lege ${path.join(datenOrdner, "merici.sqlite")} an.`);
+  legeGesamtdateiAn(datenOrdner);
+}
+// Port gleich öffnen (Gesundheitsprüfung meldet die Phase), Anfragen an Fächer bekommen bis zum Start 503
+server.listen(port, () => console.log(`[verteiler] Port ${port} offen, Fächer starten …`));
+phase = "schema";
+try {
+  await schemaPhase();
+} catch (e) {
+  phase = "fehler";
+  console.error(`[verteiler] Schema-Phase fehlgeschlagen, kein Fach startet: ${e.message}`);
+  process.exit(1);
+}
+if (!endet) {
+  for (const f of faecher) starte(f);
+  phase = "laeuft";
   console.log(`[verteiler] Merici auf Port ${port}: ${faecher.map((f) => `${publicUrl}/${f}/`).join(", ")} (Startseite ${publicUrl}/)`);
-});
+}

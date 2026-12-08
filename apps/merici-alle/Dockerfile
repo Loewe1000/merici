@@ -70,7 +70,7 @@ LABEL org.opencontainers.image.source="https://github.com/Loewe1000/merici" \
       org.opencontainers.image.title="Merici" \
       org.opencontainers.image.description="Merici: Mathe, Physik, Informatik und Musik in einem Container" \
       org.opencontainers.image.licenses="MIT"
-# NODE_OPTIONS: Heap je Fach-Server höchstens 1 GB (wie in den einzelnen Containern). TZ: Tagesgrenzen nach deutscher Zeit.
+# NODE_OPTIONS: Heap je Fach-Thread höchstens 1 GB (gilt für jeden Thread einzeln, wie früher je Container). TZ: Tagesgrenzen nach deutscher Zeit.
 ENV NODE_ENV=production \
     PORT=8787 \
     DATA_DIR=/data \
@@ -106,13 +106,13 @@ COPY apps/merici-musik/package.json apps/merici-musik/tsconfig.json /repo/apps/m
 COPY --from=build /repo/apps/merici-musik/build-info.json /repo/apps/merici-musik/build-info.json
 COPY apps/merici-musik/server /repo/apps/merici-musik/server
 COPY apps/merici-musik/src /repo/apps/merici-musik/src
-COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs ./
+COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs apps/merici-alle/fach-worker.mjs apps/merici-alle/startentscheidung.mjs ./
 COPY apps/merici-alle/start ./start
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8787
 VOLUME ["/data"]
-# /healthz fragt alle laufenden Fächer ab
-HEALTHCHECK --interval=30s --timeout=8s --start-period=60s --retries=3 \
+# /healthz meldet die Phase (pruefen, schema, laeuft) und fragt alle laufenden Fächer ab; die Schema-Phase nach einem Update darf dauern
+HEALTHCHECK --interval=30s --timeout=8s --start-period=180s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "verteiler.mjs"]
