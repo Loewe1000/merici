@@ -32,6 +32,7 @@ import { loadFerien } from "@schule/kern/server/ferien.ts";
 import { activityRoutes } from "@schule/kern/server/activities.ts";
 import { createFingerprinter, type Fingerprinter } from "@schule/kern/server/reviews.ts";
 import { basisPfad, indexSeite as indexSeiteFuer } from "@schule/kern/server/basis.ts";
+import { BESETZT_SEKUNDEN, BESETZT_TEXT, istDatenbankBesetzt } from "@schule/kern/server/db-besetzt.ts";
 
 export function createApp({ db, config, secret, catalog, builtinSheets = [], makeTask, prints = createFingerprinter(makeTask) }: {
   db: Db;
@@ -89,6 +90,11 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
 
   app.onError((error, c) => {
     if (error instanceof HttpError) return c.json({ ...(error.extra ?? {}), error: error.message }, error.status);
+    if (istDatenbankBesetzt(error)) {
+      console.warn("[server] Datenbank besetzt:", c.req.method, c.req.path);
+      c.header("Retry-After", String(BESETZT_SEKUNDEN));
+      return c.json({ error: BESETZT_TEXT }, 503);
+    }
     console.error("[server] Unerwarteter Fehler:", error);
     return c.json({ error: "Auf dem Server ist ein Fehler passiert. Bitte versuch es gleich nochmal." }, 500);
   });

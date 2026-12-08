@@ -28,12 +28,18 @@ export function ensureContentPublishedTable(db: Db): void {
   // Ältere Tabellen kennen nur 'chapter' und 'block' (CHECK): einmal umbauen, die Zeilen bleiben erhalten
   const old = get<{ sql: string }>(db, "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'content_published'");
   if (old && !old.sql.includes("'courseChapter'")) {
-    db.exec(`BEGIN;
-      ALTER TABLE content_published RENAME TO content_published_alt;
-      ${contentPublishedSql}
-      INSERT INTO content_published (kind, id, published_at, published_by) SELECT kind, id, published_at, published_by FROM content_published_alt;
-      DROP TABLE content_published_alt;
-      COMMIT;`);
+    // IMMEDIATE: Schreibsperre gleich zu Beginn (eine Datei für alle Fächer); bei Fehler zurückrollen, sonst bliebe die Transaktion offen
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.exec(`ALTER TABLE content_published RENAME TO content_published_alt;
+        ${contentPublishedSql}
+        INSERT INTO content_published (kind, id, published_at, published_by) SELECT kind, id, published_at, published_by FROM content_published_alt;
+        DROP TABLE content_published_alt;`);
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
   } else db.exec(contentPublishedSql);
   ready.add(db);
 }
