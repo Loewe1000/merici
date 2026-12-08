@@ -94,7 +94,7 @@ COPY apps/merici-physik/package.json apps/merici-physik/tsconfig.json /repo/apps
 COPY --from=build /repo/apps/merici-physik/build-info.json /repo/apps/merici-physik/build-info.json
 COPY apps/merici-physik/server /repo/apps/merici-physik/server
 COPY apps/merici-physik/src /repo/apps/merici-physik/src
-COPY --from=build /repo/apps/merici-informatik/node_modules /repo/apps/merici-informatik/node_modules apps/merici-musik/node_modules
+COPY --from=build /repo/apps/merici-informatik/node_modules /repo/apps/merici-informatik/node_modules
 COPY --from=build /repo/apps/merici-informatik/dist /repo/apps/merici-informatik/dist
 COPY apps/merici-informatik/package.json apps/merici-informatik/tsconfig.json /repo/apps/merici-informatik/
 COPY --from=build /repo/apps/merici-informatik/build-info.json /repo/apps/merici-informatik/build-info.json
