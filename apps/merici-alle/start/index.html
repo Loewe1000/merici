@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Startseite des gemeinsamen Containers (apps/merici-alle): Fach wählen. Der Verteiler (verteiler.mjs) setzt beim Ausliefern
-     das Standardfach ein ({{STANDARD}}) und lässt Kacheln nicht laufender Fächer weg. Ziel von „Fach wechseln“ in den Apps. -->
+     das Standardfach ein ({{STANDARD}}), lässt Kacheln nicht laufender Fächer weg und rückt Fächer im Aufbau (FAECHER_IM_AUFBAU)
+     als kleinen Verweis in den Fuß (Platzhalter AUFBAU). Ziel von „Fach wechseln“ in den Apps. -->
 <html lang="de">
   <head>
     <meta charset="utf-8" />
@@ -49,6 +50,11 @@
         a.fach { flex-direction: row; justify-content: flex-start; padding: 16px; gap: 16px; text-align: left; }
         a.fach img { width: 60px; height: 60px; border-radius: 15px; flex: none; }
       }
+      footer.aufbau { margin-top: 40px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; color: var(--muted); font-size: .85rem; }
+      footer.aufbau a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; padding: 4px 8px; border-radius: 8px; }
+      footer.aufbau a:hover { color: var(--fg); background: var(--card); }
+      footer.aufbau a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      footer.aufbau img { width: 20px; height: 20px; border-radius: 5px; opacity: .85; }
       @media (prefers-reduced-motion: reduce) { a.fach { transition: none; } a.fach:hover { transform: none; } }
     </style>
   </head>
@@ -70,5 +76,6 @@
         <li data-fach="musik"><a class="fach" href="musik/"><img src="musik/icon.svg" alt="" /><strong>Musik</strong></a></li>
       </ul>
     </main>
+    <footer class="aufbau">Im Aufbau:{{AUFBAU}}</footer>
   </body>
 </html>

@@ -304,3 +304,27 @@ test("merici-daten sichern im laufenden Betrieb: wird unter ständigen Schreibzu
   assert.ok((s.prepare("SELECT count(*) AS n FROM musik__t").get() as { n: number }).n >= 5000);
   s.close();
 });
+
+async function startseite(extra: Record<string, string>, port: number) {
+  const v = verteiler(tmp(), port, extra);
+  try {
+    assert.equal((await warteGesund(port, "musik")).musik, true, v.log());
+    return await (await fetch(`http://127.0.0.1:${port}/`)).text();
+  } finally {
+    v.kind.kill("SIGTERM");
+    await v.ende;
+  }
+}
+
+test("Startseite: Musik als Fach im Aufbau (Standard) nur klein im Fuß, nicht als Kachel", async () => {
+  const start = await startseite({}, 18797);
+  assert.doesNotMatch(start, /<li data-fach=/);
+  assert.match(start, /<footer class="aufbau">Im Aufbau: <a href="musik\/"><img src="musik\/icon.svg" alt="" \/>Musik<\/a><\/footer>/);
+  assert.doesNotMatch(start, /\{\{/);
+});
+
+test("Startseite: FAECHER_IM_AUFBAU leer zeigt Musik als Kachel und keinen Fuß", async () => {
+  const start = await startseite({ FAECHER_IM_AUFBAU: "" }, 18798);
+  assert.match(start, /<li data-fach="musik"><a class="fach" href="musik\/">/);
+  assert.doesNotMatch(start, /class="aufbau">|\{\{/);
+});

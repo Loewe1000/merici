@@ -1,8 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#6a3fa6" />
-<g fill="#fff">
-<path d="M137.5 394A64 46 -24 1 1 254.5 342A64 46 -24 1 1 137.5 394z" />
-  <rect x="232" y="120" width="30" height="236" rx="6" />
-<path d="M262 120c8 60 104 76 104 164 0 38-22 66-50 92 18-48 8-84-54-120z" />
-</g>
+  <!-- Merici Musik: gelbe Balken wie ein Pegel, zusammen ein M, auf weißem Boden; Grund Violett-Verlauf. Gleiche Zeichnung in src/ui/logoMark.app.tsx -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5bd6"/><stop offset="1" stop-color="#4f2a96"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <g fill="#ffd23f">
+    <path d="M95 374V131A17 17 0 0 1 129 131V374Z"/>
+    <path d="M143 374V161A17 17 0 0 1 177 161V374Z"/>
+    <path d="M191 374V221A17 17 0 0 1 225 221V374Z"/>
+    <path d="M239 374V271A17 17 0 0 1 273 271V374Z"/>
+    <path d="M287 374V221A17 17 0 0 1 321 221V374Z"/>
+    <path d="M335 374V161A17 17 0 0 1 369 161V374Z"/>
+    <path d="M383 374V131A17 17 0 0 1 417 131V374Z"/>
+  </g>
+  <rect x="95" y="374" width="322" height="24" fill="#fff"/>
 </svg>

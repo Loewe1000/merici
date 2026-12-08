@@ -6,6 +6,7 @@
 // Ohne Abhängigkeiten (nur Node), läuft als Hauptprozess im Container (Dockerfile). Einstellungen über Umgebungsvariablen:
 //   PUBLIC_URL      öffentliche Adresse ohne Fach, z. B. https://merici.schule.example (Pflicht im Betrieb)
 //   FAECHER         welche Fächer laufen, Standard „mathe,physik,informatik“ (Musik mit „…,musik“ dazunehmen)
+//   FAECHER_IM_AUFBAU  laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard „musik“; leer = keine
 //   STANDARD_FACH   Ziel alter Links ohne Fach (…/#/tp/x), Standard: das erste Fach
 //   PORT            Port des Verteilers, Standard 8787
 //   TRUST_PROXY_HOPS Zahl der Proxys vor dem Container (Standard 1); für die Fach-Server zählt der Verteiler einen dazu
@@ -34,7 +35,8 @@ const env = process.env;
 const faecher = (env.FAECHER ?? "mathe,physik,informatik").split(",").map((f) => f.trim().toLowerCase()).filter(Boolean);
 for (const f of faecher) if (!ALLE[f]) { console.error(`[verteiler] Unbekanntes Fach „${f}“ in FAECHER (möglich: ${Object.keys(ALLE).join(", ")}).`); process.exit(1); }
 if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.exit(1); }
-const standard = faecher.includes(env.STANDARD_FACH ?? "") ? env.STANDARD_FACH : faecher[0];
+const imAufbau = (env.FAECHER_IM_AUFBAU ?? "musik").split(",").map((f) => f.trim().toLowerCase()).filter((f) => faecher.includes(f));
+const standard = faecher.includes(env.STANDARD_FACH ?? "") ? env.STANDARD_FACH : (faecher.find((f) => !imAufbau.includes(f)) ?? faecher[0]);
 const port = Number(env.PORT ?? 8787);
 const publicUrl = (env.PUBLIC_URL ?? `http://localhost:${port}`).replace(/\/+$/, "");
 const hops = Math.max(0, Number.parseInt(env.TRUST_PROXY_HOPS ?? "1", 10) || 0);
@@ -143,7 +145,15 @@ process.on("SIGINT", () => beenden("SIGINT"));
 const startHtml = () => {
   let html = fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard);
   for (const f of Object.keys(ALLE)) if (!faecher.includes(f)) html = html.replace(new RegExp(`\\s*<li data-fach="${f}">.*?</li>`, "s"), "");
-  return html;
+  // Fächer im Aufbau: Kachel heraus, dafür ein kleiner Verweis im Fuß (Name aus der Kachel); ohne solche Fächer kein Fuß
+  let aufbau = "";
+  for (const f of imAufbau) {
+    const kachel = html.match(new RegExp(`\\s*<li data-fach="${f}">.*?<strong>(.*?)</strong>.*?</li>`, "s"));
+    if (!kachel) continue;
+    html = html.replace(kachel[0], "");
+    aufbau += ` <a href="${f}/"><img src="${f}/icon.svg" alt="" />${kachel[1]}</a>`;
+  }
+  return aufbau ? html.replace("Im Aufbau:{{AUFBAU}}", `Im Aufbau:${aufbau}`) : html.replace(/\s*<footer class="aufbau">.*?<\/footer>/s, "");
 };
 const TYPEN = { ".svg": "image/svg+xml", ".png": "image/png", ".js": "text/javascript; charset=utf-8", ".html": "text/html; charset=utf-8" };
 const START_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
