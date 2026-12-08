@@ -226,6 +226,7 @@ const TAGS: Record<string, string> = {
   "kr-muster-andere-stelle": "Wiederholung an anderer Stelle",
   "kr-muster-zu-viele-gleich": "Verschiedene Buchstaben gleichgesetzt",
   "kr-luecke-vergeben": "Vergebenen Buchstaben erneut benutzt",
+  "kr-luecke-kein-wort": "Buchstabe ergibt kein Wort",
   "kr-kasiski-vielfaches": "Vielfaches der Schlüssellänge gewählt",
   "kr-kasiski-teiler-selten": "Seltenen Teiler gewählt",
   "kr-kasiski-abstand": "Abstand als Schlüssellänge genommen",

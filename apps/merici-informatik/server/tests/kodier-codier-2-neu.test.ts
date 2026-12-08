@@ -151,6 +151,10 @@ test("Caesar-Programm: In der Lücke passt genau eine Antwort (python3)", { skip
       faelle.push({ seed, richtig: o.id === a.richtig });
     }
     assert.equal(a.optionen.length, 4);
+    for (const o of a.optionen) assert.ok(!o.hinweis || o.hinweis.length <= 160, `seed ${seed}: Hinweis zu lang: ${o.hinweis}`);
+    for (const o of a.optionen) assert.ok(!/die Fehlermeldung|out of range|can only/.test(o.hinweis ?? ""), o.hinweis ?? "");
+    const verhalten = a.optionen.filter((o) => o.id !== a.richtig).map((o) => /liefert dann (.+)\.$/.exec(o.hinweis!)![1]);
+    for (const v of verhalten) assert.ok(verhalten.filter((x) => x === v).length <= 2, `seed ${seed}: ${verhalten}`);
   }
   const r = python(programme);
   r.forEach((x, i) => assert.equal(x.err === null && x.out === soll[i], faelle[i].richtig, `seed ${faelle[i].seed}:\n${programme[i]}\n${JSON.stringify(x)}`));
@@ -207,8 +211,10 @@ test("Allgemein monoalphabetisch: E, Muster, Lücke und Ergänzen haben genau ei
     assert.equal(passend.length, 1, `seed ${seed}`);
     assert.equal(passend[0].id, m.richtig);
     assert.ok(m.optionen.every((o) => o.text.length === gw.length));
+    const mitWdh = m.optionen.filter((o) => o.id !== m.richtig && new Set(o.text).size < o.text.length);
+    assert.ok(mitWdh.length >= 2, `seed ${seed}: nur ${mitWdh.length} Ablenker mit Wiederholung`);
 
-    // Lücke: Nur der richtige Buchstabe ist noch frei, alle anderen Optionen sind in der Tabelle vergeben
+    // Lücke: Der richtige Buchstabe ist frei und ergibt das Wort; höchstens ein Ablenker ist schon vergeben
     const l = hol<AufgabeS>("kr-analyse-luecke", seed);
     const wortTab = tabellen(l)[0];
     const geheim = wortTab.kopf as string[];
@@ -218,8 +224,10 @@ test("Allgemein monoalphabetisch: E, Muster, Lücke und Ergänzen haben genau ei
     const q = /Geheimbuchstabe ([A-Z])\?/.exec(l.auftrag)![1];
     geheim.forEach((g, i) => (g === q ? assert.equal(klar[i], "?") : assert.equal(zuordnung.get(g), klar[i])));
     const vergeben = new Set(zuordnung.values());
-    const frei = l.optionen.filter((o) => !vergeben.has(o.text));
-    assert.deepEqual(frei.map((o) => o.id), [l.richtig], `seed ${seed}`);
+    const vergebeneAblenker = l.optionen.filter((o) => vergeben.has(o.text));
+    assert.ok(vergebeneAblenker.length <= 1 && !vergebeneAblenker.some((o) => o.id === l.richtig), `seed ${seed}`);
+    for (const o of l.optionen) if (o.id !== l.richtig && !vergeben.has(o.text)) assert.equal(o.fehlercode, "kr-luecke-kein-wort");
+    assert.ok(!klar.includes(richtigeTexte(l)[0]), "der gesuchte Buchstabe steht nicht schon offen im Wort");
     assert.ok(!zuordnung.has(q));
 
     // Ergänzen: Die Antworten machen aus jedem Wort ein vollständiges, widerspruchsfreies Wort
@@ -240,6 +248,8 @@ test("Allgemein monoalphabetisch: E, Muster, Lücke und Ergänzen haben genau ei
     }
     assert.equal(new Set(abbild.values()).size, abbild.size, "verschiedene Geheimbuchstaben, verschiedene Klartextbuchstaben");
     // jeder fehlende Buchstabe steht in einem Wort, in dem nur er fehlt
+    const saetzeMitUmlaut = /FUER|UEBER|SCHLUESSEL|TUER|FAEHRT|MUESS|KOENN|WUERD|GROESS|STRASSE|HEISS/;
+    for (const [, bisher] of tabellen(k)[0].zeilen as string[][]) assert.ok(!saetzeMitUmlaut.test(bisher.replace(/\?/g, "")), `seed ${seed}: Umschreibung in ${bisher}`);
     for (const g of fehlt.keys()) assert.ok((tabellen(k)[0].zeilen as string[][]).some(([w, b]) => w.length >= 3 && w.includes(g) && [...w].every((c, i) => c === g || b[i] !== "?")), `seed ${seed}: ${g}`);
   }
 });
@@ -279,7 +289,8 @@ test("Schlüsseltausch: Reihenfolge, Mithören, symmetrisch, One-Time-Pad", () =
     assert.notDeepEqual(o.karten.map((k) => k.id), o.loesung);
     const erste = (o.karten.find((k) => k.id === o.loesung[0])!.anzeige as Text).text;
     const letzte = (o.karten.find((k) => k.id === o.loesung[4])!.anzeige as Text).text;
-    assert.ok(/Startfarbe/.test(erste) && /gemeinsame/.test(letzte), `seed ${seed}`);
+    assert.ok(/offen (vereinbaren|auf)/.test(erste) && /dieselbe Farbe/.test(letzte), `seed ${seed}`);
+    for (const kk of o.karten) assert.ok((kk.anzeige as Text).text.length <= 60, (kk.anzeige as Text).text);
 
     const s = hol<AufgabeS>("kr-tausch-sehen", seed);
     for (const op of s.optionen) assert.equal(richtigeIds(s).has(op.id), /^Die (Startfarbe|Mischung)/.test(op.text), op.text);
@@ -302,6 +313,9 @@ test("Schlüsseltausch: Reihenfolge, Mithören, symmetrisch, One-Time-Pad", () =
     const [n, vorrat] = (tabellen(r)[0].zeilen[0] as string[]).map(Number);
     assert.equal(r.erwartet[0], String(vorrat ** n));
     assert.ok(Number.isSafeInteger(vorrat ** n));
+    const mitPunkten = (vorrat ** n).toLocaleString("de-DE");
+    assert.ok(pruefeEingaben(r, { text: mitPunkten }).richtig, mitPunkten);
+    assert.ok(pruefeEingaben(r, { text: mitPunkten.replace(/\./g, " ") }).richtig, mitPunkten);
   }
 });
 
