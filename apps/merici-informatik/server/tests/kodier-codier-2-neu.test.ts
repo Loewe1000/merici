@@ -12,6 +12,8 @@ import { KATALOG } from "../../src/content/kodier/katalog.ts";
 import type { Anzeige, Aufgabe, AufgabeK, AufgabeO, AufgabeS, AufgabeT } from "../../src/content/kodier/aufgaben.ts";
 import { eingabeZellen } from "../../src/content/kodier/pruefen.ts";
 import { pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
+import { COMMON_LOWERCASE_WORDS } from "../../../../packages/luecken/server/common-words.ts";
+import { unmoeglich, WOERTER } from "../../src/content/kodier/kapitel/codier-2-kryptologie.ts";
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i * 7 + 3);
 const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
@@ -252,6 +254,30 @@ test("Allgemein monoalphabetisch: E, Muster, Lücke und Ergänzen haben genau ei
     for (const [, bisher] of tabellen(k)[0].zeilen as string[][]) assert.ok(!saetzeMitUmlaut.test(bisher.replace(/\?/g, "")), `seed ${seed}: Umschreibung in ${bisher}`);
     for (const g of fehlt.keys()) assert.ok((tabellen(k)[0].zeilen as string[][]).some(([w, b]) => w.length >= 3 && w.includes(g) && [...w].every((c, i) => c === g || b[i] !== "?")), `seed ${seed}: ${g}`);
   }
+});
+
+test("Wort mit Lücke: Freie Ablenker ergeben kein echtes Wort (harte Regel, Regression, große Wortliste)", () => {
+  // Fälle aus der Nachprüfung: Diese echten Wörter entstanden früher mit freien Ablenkern
+  const frueher = ["KALTE", "MORSEN", "SAHNE", "FAUCHT", "KASSEN", "HAKEN", "HASEN", "SACHE", "SCHULD", "STIRN", "TELLER", "RAMPE", "MAHLEN", "MORDEN", "FLOSS"];
+  const umschreiben = (w: string) => w.toUpperCase().replace(/Ä/g, "AE").replace(/Ö/g, "OE").replace(/Ü/g, "UE").replace(/ß/g, "SS");
+  const gross = new Set<string>([...frueher, ...WOERTER, ...[...COMMON_LOWERCASE_WORDS].map(umschreiben)]);
+  // Die Regel hält echte Wörter nie für unmöglich, auch keine Zusammensetzungen (Wortliste enthält auch Code-Bezeichner, daher eine Auswahl)
+  const echte = [...frueher, "OBJEKT", "MASSSTAB", "LICHTJAHR", "RHOMBUS", "EISSCHNELLLAUF", "FERIENJOB", "KONJUGIEREN", "SCHRANK", "PFLAUME", "PSYCHE", "QUELLE", "ZWERG", "GNOM", "TYP", "BOXER", "TAXI"];
+  for (const w of echte) for (const b of new Set(w)) assert.ok(!unmoeglich(w, b), `Regel hält ${w} (mit ${b}) für unmöglich`);
+  let freie = 0;
+  for (let seed = 1; seed <= 1500; seed++) {
+    const l = hol<AufgabeS>("kr-analyse-luecke", seed);
+    const klar = tabellen(l)[0].zeilen[0] as string[];
+    for (const o of l.optionen) {
+      if (o.fehlercode !== "kr-luecke-kein-wort") continue;
+      freie++;
+      const eingesetzt = klar.map((c) => (c === "?" ? o.text : c)).join("");
+      assert.ok(!gross.has(eingesetzt), `seed ${seed}: ${eingesetzt} ist ein Wort`);
+      assert.ok(unmoeglich(eingesetzt, o.text), `seed ${seed}: ${eingesetzt}`);
+      assert.ok(o.hinweis!.endsWith("So entsteht kein passendes Wort."));
+    }
+  }
+  assert.ok(freie > 2500, `nur ${freie} freie Ablenker`);
 });
 
 test("Kasiski: Stellen und Abstände stimmen, die Schlüssellänge ist der eindeutige häufigste Teiler", () => {

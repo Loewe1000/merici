@@ -194,6 +194,8 @@ const WOERTER_ROH = [
 const SAETZE = SAETZE_ROH.map((s) => ({ lesbar: mitLeer(s), rein: rein(s) }));
 const KURZ = KURZ_ROH.map((s) => ({ lesbar: mitLeer(s), rein: rein(s) }));
 export const WOERTER: readonly string[] = WOERTER_ROH.map(rein);
+/** Wörter, deren Umlaut oder ß umschrieben wurde (RAETSEL, BRUECKE): beim Ergänzen von Buchstaben eine Falle */
+const MIT_UMSCHRIEB = new Set<string>(WOERTER_ROH.filter((w) => /[äöüÄÖÜß]/.test(w)).map(rein));
 const WORTMENGE = new Set<string>([...WOERTER, ...KURZ.flatMap((k) => k.lesbar.split(" "))]);
 /** Alle Wörter der Sammlung (Wörter, kurze Texte, Sätze) und häufige kurze Wörter, für Eindeutigkeitsprüfungen */
 const ALLE_WOERTER = new Set<string>([
@@ -201,8 +203,6 @@ const ALLE_WOERTER = new Set<string>([
   ...SAETZE.flatMap((s) => s.lesbar.split(" ")),
   ..."AB AM AN AUF AUS BEI BIS DA DAS DASS DEM DEN DER DES DIE DU EIN EINE EINEM EINEN EINER ER ES HAT IHR IM IN IST JA MAN MIT NACH NEIN NICHT NOCH NUN NUR OB ODER SICH SIE SIND SO UM UND UNS UNTER VOM VON VOR WANN WAR WAS WEG WENN WER WIE WIR WO ZU ZUM ZUR".split(" "),
 ]);
-/** Dreiergruppen, die in Wörtern der Sammlung vorkommen */
-const DREIER = new Set<string>([...ALLE_WOERTER].flatMap((w) => [...w].slice(0, -2).map((_, i) => w.slice(i, i + 3))));
 
 /** Schlüsselwörter für Vigenère: kurze deutsche Wörter ohne Umlaute */
 const SCHLUESSEL3 = ["HUT", "BAD", "TOR", "ZUG", "MAI", "EIS", "NEU", "ROT", "GUT", "TAG", "LOS", "BUS", "ARM", "OHR", "KUH", "SEE", "ZOO", "NUR", "WEG", "FUN"] as const;
@@ -2326,6 +2326,25 @@ export function krAnalyseMuster(seed: number): AufgabeS {
   }
 }
 
+const VOKALE = "AEIOUY";
+/** Zwei Mitlaute, mit denen ein deutsches Wort beginnen kann */
+const ANLAUTE = new Set("BL BR CH CL CR DR FL FR GL GN GR KL KN KR PF PH PL PR PS QU RH SC SH SK SL SM SN SP ST SW SZ TH TR TS TW WR ZW".split(" "));
+const mitlaut = (c: string) => !VOKALE.includes(c);
+/**
+ * Harte Regel für freie Ablenker: Setzt man den Buchstaben `b` ein, entsteht eine Folge, die es im Deutschen nicht gibt.
+ * Q ohne folgendes U, J vor einem Mitlaut, ein Wort ohne Selbstlaut oder ein Wortanfang aus zwei Mitlauten, mit denen
+ * kein Wort beginnt. (J nach einem Mitlaut und drei gleiche Buchstaben gibt es in Zusammensetzungen: OBJEKT, MASSSTAB.)
+ */
+export function unmoeglich(x: string, b: string): boolean {
+  const stellen = [...x].flatMap((c, i) => (c === b ? [i] : []));
+  return stellen.some((i) => {
+    if (b === "Q" && x[i + 1] !== "U") return true;
+    if (b === "J" && i + 1 < x.length && mitlaut(x[i + 1])) return true;
+    if (i <= 1 && mitlaut(x[0]) && mitlaut(x[1]) && !ANLAUTE.has(x.slice(0, 2))) return true;
+    return false;
+  }) || ![...x].some((c) => VOKALE.includes(c));
+}
+
 /** S: Ein Wort mit einer Lücke: Für welchen Klartextbuchstaben steht der fehlende Geheimbuchstabe? Vergebene Buchstaben scheiden aus. */
 export function krAnalyseLuecke(seed: number): AufgabeS {
   const z = zufall(seed);
@@ -2334,7 +2353,7 @@ export function krAnalyseLuecke(seed: number): AufgabeS {
     const g = zufallsAlphabet(z);
     const w = wort(z, 5, 7);
     const buchst = [...new Set(w)];
-    if (buchst.length < 4) continue;
+    if (buchst.length < 4 || MIT_UMSCHRIEB.has(w)) continue;
     const gesucht = z.pick(buchst);
     const q = g[nr(gesucht)];
     const gw = ersetze(w, g);
@@ -2342,19 +2361,13 @@ export function krAnalyseLuecke(seed: number): AufgabeS {
     if (extra.length < 3) continue;
     const bekannt = [...buchst.filter((b) => b !== gesucht), ...extra].sort((a, b) => g[nr(a)].localeCompare(g[nr(b)]));
     const eingesetzt = (b: string) => [...w].map((c) => (c === gesucht ? b : c)).join("");
-    // Frei, aber unpassend: Mit dem Buchstaben entsteht eine Dreiergruppe, die in keinem Wort der Sammlung vorkommt
-    const fremd = (b: string) => {
-      const x = eingesetzt(b);
-      return [...x].some((c, i) => c === b && [i - 2, i - 1, i].some((s) => s >= 0 && s + 3 <= x.length && !DREIER.has(x.slice(s, s + 3))));
-    };
-    const frei = [...ABC].filter((b) => b !== gesucht && b !== q && !w.includes(b) && !extra.includes(b) && !WORTMENGE.has(eingesetzt(b)) && fremd(b));
-    const nVergeben = z.next() < 0.75 ? 1 : 0;
-    if (frei.length < 3 - nVergeben) continue;
+    const frei = [...ABC].filter((b) => b !== gesucht && b !== q && !w.includes(b) && !extra.includes(b) && unmoeglich(eingesetzt(b), b));
+    if (frei.length < 2) continue;
+    const nVergeben = frei.length >= 3 && z.next() < 0.25 ? 0 : 1;
     const liste: Opt[] = [
       ok(gesucht),
       ...extra.slice(0, nVergeben).map((b) => nein(b, `${b} ist schon vergeben: ${g[nr(b)]} steht für ${b}. Jeder Klartextbuchstabe hat nur einen Geheimbuchstaben.`, "kr-luecke-vergeben")),
-      // Häufige Buchstaben zuerst, damit die Ablenker nicht nur aus Q, X und Y bestehen
-      ...[...z.mischen(frei.filter((b) => HAEUFIG.includes(b))), ...z.mischen(frei.filter((b) => !HAEUFIG.includes(b)))].slice(0, 3 - nVergeben).map((b) => nein(b, `Mit ${b} hieße das Wort ${eingesetzt(b)}. Ein solches Wort gibt es nicht.`, "kr-luecke-kein-wort")),
+      ...z.auswahl(frei, 3 - nVergeben).map((b) => nein(b, `Mit ${b} hieße das Wort ${eingesetzt(b)}. So entsteht kein passendes Wort.`, "kr-luecke-kein-wort")),
     ];
     const mehrmals = [...gw].filter((c) => c === q).length > 1;
     return {
@@ -2369,7 +2382,7 @@ export function krAnalyseLuecke(seed: number): AufgabeS {
         "Setze jede Antwort ein. Ein Buchstabe, der schon an einen anderen Geheimbuchstaben vergeben ist, kommt nicht infrage.",
         mehrmals ? `${q} steht mehrmals im Wort. An jeder dieser Stellen muss derselbe Buchstabe stehen.` : "Prüfe dein Wort: Alle anderen Buchstaben müssen zur Tabelle passen.",
       ],
-      erklaerung: `${q} steht für ${gesucht}: Das Wort heißt ${w}. Die Buchstaben ${extra.join(", ")} sind schon an andere Geheimbuchstaben vergeben, sie scheiden aus. Mit den anderen Antworten entsteht kein Wort.`,
+      erklaerung: `${q} steht für ${gesucht}: Das Wort heißt ${w}. Die Buchstaben ${extra.join(", ")} sind schon an andere Geheimbuchstaben vergeben, sie scheiden aus. Mit den anderen Antworten entsteht kein passendes Wort.`,
       reiz: {
         art: "tabelle",
         kopf: [...gw],
