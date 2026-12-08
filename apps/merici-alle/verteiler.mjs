@@ -1,10 +1,10 @@
 // Merici in einem Container: startet die Fach-Server (Mathe, Physik, Informatik) und verteilt die Anfragen nach Pfad.
 //   /             Startseite „Fach wählen“ (start/index.html)
 //   /mathe/…      → Mathe-Server, ohne „/mathe“ (die App sieht weiter /api/…; PUBLIC_URL der App endet auf /mathe)
-//   /physik/…, /informatik/… ebenso
+//   /physik/…, /informatik/…, /musik/… ebenso
 // Ohne Abhängigkeiten (nur Node), läuft als Hauptprozess im Container (Dockerfile). Einstellungen über Umgebungsvariablen:
 //   PUBLIC_URL      öffentliche Adresse ohne Fach, z. B. https://merici.schule.example (Pflicht im Betrieb)
-//   FAECHER         welche Fächer laufen, Standard „mathe,physik,informatik“
+//   FAECHER         welche Fächer laufen, Standard „mathe,physik,informatik“ (Musik mit „…,musik“ dazunehmen)
 //   STANDARD_FACH   Ziel alter Links ohne Fach (…/#/tp/x), Standard: das erste Fach
 //   PORT            Port des Verteilers, Standard 8787
 //   TRUST_PROXY_HOPS Zahl der Proxys vor dem Container (Standard 1); für die Fach-Server zählt der Verteiler einen dazu

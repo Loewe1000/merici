@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy des gemeinsamen Containers (apps/merici-alle: Mathe, Physik und Informatik unter einer Adresse) per SSH auf eine
+# Deploy des gemeinsamen Containers (apps/merici-alle: alle Fächer unter einer Adresse) per SSH auf eine
 # Synology oder einen anderen Docker-Host: letzten Commit hochladen, dort bauen und (neu) starten.
 #   scripts/deploy-merici-alle.sh
 #
@@ -26,7 +26,7 @@ HOST="$MERICI_ALLE_HOST"
 REMOTE_DIR="$MERICI_ALLE_REMOTE_DIR"
 DOCKER="${MERICI_ALLE_DOCKER:-sudo -n /usr/local/bin/docker}"
 APP=apps/merici-alle
-FAECHER_APPS="apps/merici-mathe apps/merici-physik apps/merici-informatik"
+FAECHER_APPS="apps/merici-mathe apps/merici-physik apps/merici-informatik apps/merici-musik"
 
 remote() { ssh -o BatchMode=yes "$HOST" "$@"; }
 
@@ -61,7 +61,7 @@ echo "→ Lade Commit $REV hoch …"
 BUILD_JSON="{\"rev\":\"$REV\",\"commitAt\":\"$(git log -1 --format=%cI)\",\"deployedAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
 # shellcheck disable=SC2086
 git archive --format=tar.gz HEAD -- package.json package-lock.json .dockerignore packages "$APP" $FAECHER_APPS \
-    ":(exclude)apps/merici-mathe/docs" ":(exclude)apps/merici-physik/docs" ":(exclude)apps/merici-informatik/docs" \
+    ":(exclude)apps/merici-mathe/docs" ":(exclude)apps/merici-physik/docs" ":(exclude)apps/merici-informatik/docs" ":(exclude)apps/merici-musik/docs" \
   | remote "set -e; rm -rf '$REMOTE_DIR/app.new'; mkdir -p '$REMOTE_DIR/app.new'; tar xzf - -C '$REMOTE_DIR/app.new';
             for a in $FAECHER_APPS; do echo '$BUILD_JSON' > '$REMOTE_DIR/app.new/'\$a/build-info.json; done; rm -rf '$REMOTE_DIR/app'; mv '$REMOTE_DIR/app.new' '$REMOTE_DIR/app'"
 

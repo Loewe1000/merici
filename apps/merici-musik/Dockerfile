@@ -31,6 +31,7 @@ WORKDIR /repo
 # Nur die Manifeste: npm ci läuft so nur neu, wenn sich Abhängigkeiten ändern (nicht bei jeder Codeänderung in packages/)
 COPY package.json package-lock.json ./
 COPY packages/kern/package.json ./packages/kern/
+COPY packages/kurse/package.json ./packages/kurse/
 COPY packages/luecken/package.json ./packages/luecken/
 COPY packages/noten/package.json ./packages/noten/
 COPY apps/merici-musik/package.json ./apps/merici-musik/

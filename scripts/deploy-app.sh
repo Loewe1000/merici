@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy einer App auf den Schulserver (Plesk, Docker): Datenbank sichern, Commit hochladen, dort bauen und neu starten.
-#   scripts/deploy-app.sh mathe|physik|informatik
-#   (gleichwertig: apps/<app>/scripts/deploy-schulserver.sh; alle drei auf einmal: scripts/deploy-alle.sh)
+#   scripts/deploy-app.sh mathe|physik|informatik|musik
+#   (gleichwertig: apps/<app>/scripts/deploy-schulserver.sh; mehrere auf einmal: scripts/deploy-alle.sh)
 #
 # Server, Pfade und Adressen stehen in deploy.local.env im Wurzelordner (nicht eingecheckt, Vorlage: deploy.example.env).
 # Auf dem Server bleiben REMOTE_DIR/.env, REMOTE_DIR/data/ und REMOTE_DIR/backup/ unangetastet.
@@ -23,7 +23,8 @@ case "$APP_KEY" in
   mathe)      NAME=mericimathe; PREFIX=MERICI;      LABEL="Merici Mathe" ;;
   physik)     NAME=angelektron; PREFIX=ANGELEKTRON; LABEL="Merici Physik" ;;
   informatik) NAME=nutrotto;    PREFIX=NUTROTTO;    LABEL="Merici Informatik" ;;
-  *) echo "Aufruf: scripts/deploy-app.sh mathe|physik|informatik" >&2; exit 2 ;;
+  musik)      NAME=mericimusik; PREFIX=MUSIK;       LABEL="Merici Musik" ;;
+  *) echo "Aufruf: scripts/deploy-app.sh mathe|physik|informatik|musik" >&2; exit 2 ;;
 esac
 APP="apps/merici-$APP_KEY"
 KEEP_BACKUPS="${KEEP_BACKUPS:-20}"

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Gesamtprüfung parallel: Kern und die drei Apps laufen gleichzeitig, jede Ausgabe mit Präfix.
+// Gesamtprüfung parallel: Kern und die vier Apps laufen gleichzeitig, jede Ausgabe mit Präfix.
 // Am Ende eine Übersicht mit Dauer je Teil; Exit-Code ungleich 0, sobald ein Teil fehlschlägt.
 // Aufruf: npm run check:alle (seriell wie früher: npm run check:alle:seriell)
 // --betroffen (npm run check:betroffen): nur Apps, deren Ordner sich gegenüber origin/main geändert hat (Commits und
 // Arbeitsstand, Markdown zählt nicht). Liegt eine Änderung außerhalb von apps/merici-<fach>/ (packages, Wurzel, Skripte), läuft alles.
 import { execFileSync, spawn } from "node:child_process";
 
-const APPS = ["mathe", "physik", "informatik"];
+const APPS = ["mathe", "physik", "informatik", "musik"];
 let TEILE = [["kern", ["run", "check:kern"]], ...APPS.map((a) => [a, ["run", `check:${a}`]])];
 
 if (process.argv.includes("--betroffen")) {

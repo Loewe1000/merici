@@ -33,6 +33,7 @@ COPY package.json package-lock.json ./
 COPY packages/kern/package.json ./packages/kern/
 COPY packages/kurse/package.json ./packages/kurse/
 COPY packages/luecken/package.json ./packages/luecken/
+COPY packages/noten/package.json ./packages/noten/
 COPY apps/merici-mathe/package.json ./apps/merici-mathe/
 RUN npm ci --workspace apps/merici-mathe --include-workspace-root
 COPY packages ./packages

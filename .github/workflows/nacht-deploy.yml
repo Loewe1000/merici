@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       apps:
-        description: "Welche Apps (mathe physik informatik)"
+        description: "Welche Apps (mathe physik informatik, dazu musik möglich)"
         default: "mathe physik informatik"
       erzwingen:
         description: "Auch ohne Änderungen neu bauen"
@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [mathe, physik, informatik]
+        app: [mathe, physik, informatik, musik]
     env:
       APP_KEY: ${{ matrix.app }}
       APPS: ${{ inputs.apps || 'mathe physik informatik' }}
@@ -105,7 +105,7 @@ jobs:
         id: neu
         run: |
           case " $APPS " in *" $APP_KEY "*) ;; *) echo "$APP_KEY ist nicht ausgewählt."; echo "los=nein" >> "$GITHUB_OUTPUT"; exit 0 ;; esac
-          case "$APP_KEY" in mathe) prefix=MERICI ;; physik) prefix=ANGELEKTRON ;; informatik) prefix=NUTROTTO ;; esac
+          case "$APP_KEY" in mathe) prefix=MERICI ;; physik) prefix=ANGELEKTRON ;; informatik) prefix=NUTROTTO ;; musik) prefix=MUSIK ;; esac
           . scripts/deploy-env.sh
           var="${prefix}_REMOTE_DIR"
           alt="$(ssh -o BatchMode=yes "$SCHULSERVER_HOST" "cat '${!var}/app/.deployed-rev' 2>/dev/null" || true)"

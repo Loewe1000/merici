@@ -33,16 +33,19 @@ COPY package.json package-lock.json ./
 COPY packages/kern/package.json ./packages/kern/
 COPY packages/kurse/package.json ./packages/kurse/
 COPY packages/luecken/package.json ./packages/luecken/
+COPY packages/noten/package.json ./packages/noten/
 COPY apps/merici-mathe/package.json ./apps/merici-mathe/
 COPY apps/merici-physik/package.json ./apps/merici-physik/
 COPY apps/merici-informatik/package.json ./apps/merici-informatik/
-RUN npm ci --workspace apps/merici-mathe --workspace apps/merici-physik --workspace apps/merici-informatik --include-workspace-root
+COPY apps/merici-musik/package.json ./apps/merici-musik/
+RUN npm ci --workspace apps/merici-mathe --workspace apps/merici-physik --workspace apps/merici-informatik --workspace apps/merici-musik --include-workspace-root
 COPY packages ./packages
 # Platzhalter, falls keine abweichenden App-eigenen Versionen installiert wurden (werden ins Laufzeit-Image kopiert)
-RUN mkdir -p apps/merici-mathe/node_modules apps/merici-physik/node_modules apps/merici-informatik/node_modules
+RUN mkdir -p apps/merici-mathe/node_modules apps/merici-physik/node_modules apps/merici-informatik/node_modules apps/merici-musik/node_modules
 COPY apps/merici-mathe ./apps/merici-mathe
 COPY apps/merici-physik ./apps/merici-physik
 COPY apps/merici-informatik ./apps/merici-informatik
+COPY apps/merici-musik ./apps/merici-musik
 # „Fach wechseln“ führt zur Startseite des Verteilers (eine Ebene über dem Fach)
 ENV VITE_START_URL=../
 # Versionsvermerk (packages/kern/build-info.ts): Das fertige Image aus GitHub (.github/workflows/image.yml) bekommt Commit und
@@ -50,21 +53,22 @@ ENV VITE_START_URL=../
 ARG BUILD_REV=""
 ARG BUILD_COMMIT_AT=""
 ARG BUILD_AT=""
-RUN set -eu; for app in merici-mathe merici-physik merici-informatik; do \
+RUN set -eu; for app in merici-mathe merici-physik merici-informatik merici-musik; do \
       f="apps/$app/build-info.json"; \
       if [ -n "$BUILD_REV" ]; then printf '{"rev":"%s","commitAt":"%s","deployedAt":"%s","quelle":"image"}\n' "$BUILD_REV" "$BUILD_COMMIT_AT" "$BUILD_AT" > "$f"; \
       elif [ ! -f "$f" ]; then echo '{"rev":"unbekannt"}' > "$f"; fi; \
     done
 RUN npm run build:docker --workspace apps/merici-mathe \
  && npm run build:docker --workspace apps/merici-physik \
- && npm run build:docker --workspace apps/merici-informatik
+ && npm run build:docker --workspace apps/merici-informatik \
+ && npm run build:docker --workspace apps/merici-musik
 
 FROM node:22-bookworm-slim
 WORKDIR /repo/apps/merici-alle
 # Herkunft des Images (verknüpft das Paket auf ghcr.io mit dem Repository)
 LABEL org.opencontainers.image.source="https://github.com/Loewe1000/merici" \
       org.opencontainers.image.title="Merici" \
-      org.opencontainers.image.description="Merici: Mathe, Physik und Informatik in einem Container" \
+      org.opencontainers.image.description="Merici: Mathe, Physik, Informatik und Musik in einem Container" \
       org.opencontainers.image.licenses="MIT"
 # NODE_OPTIONS: Heap je Fach-Server höchstens 1 GB (wie in den einzelnen Containern). TZ: Tagesgrenzen nach deutscher Zeit.
 ENV NODE_ENV=production \
@@ -90,12 +94,18 @@ COPY apps/merici-physik/package.json apps/merici-physik/tsconfig.json /repo/apps
 COPY --from=build /repo/apps/merici-physik/build-info.json /repo/apps/merici-physik/build-info.json
 COPY apps/merici-physik/server /repo/apps/merici-physik/server
 COPY apps/merici-physik/src /repo/apps/merici-physik/src
-COPY --from=build /repo/apps/merici-informatik/node_modules /repo/apps/merici-informatik/node_modules
+COPY --from=build /repo/apps/merici-informatik/node_modules /repo/apps/merici-informatik/node_modules apps/merici-musik/node_modules
 COPY --from=build /repo/apps/merici-informatik/dist /repo/apps/merici-informatik/dist
 COPY apps/merici-informatik/package.json apps/merici-informatik/tsconfig.json /repo/apps/merici-informatik/
 COPY --from=build /repo/apps/merici-informatik/build-info.json /repo/apps/merici-informatik/build-info.json
 COPY apps/merici-informatik/server /repo/apps/merici-informatik/server
 COPY apps/merici-informatik/src /repo/apps/merici-informatik/src
+COPY --from=build /repo/apps/merici-musik/node_modules /repo/apps/merici-musik/node_modules
+COPY --from=build /repo/apps/merici-musik/dist /repo/apps/merici-musik/dist
+COPY apps/merici-musik/package.json apps/merici-musik/tsconfig.json /repo/apps/merici-musik/
+COPY --from=build /repo/apps/merici-musik/build-info.json /repo/apps/merici-musik/build-info.json
+COPY apps/merici-musik/server /repo/apps/merici-musik/server
+COPY apps/merici-musik/src /repo/apps/merici-musik/src
 COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs ./
 COPY apps/merici-alle/start ./start
 RUN mkdir -p /data && chown node:node /data

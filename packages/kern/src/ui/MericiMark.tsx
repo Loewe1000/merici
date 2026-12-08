@@ -12,7 +12,7 @@ export function MericiZeile() {
   return (
     <p className="merici-zeile">
       <MericiMark size={20} />
-      <span>Merici · Mathe, Physik, Informatik</span>
+      <span>Merici · Mathe, Physik, Informatik, Musik</span>
     </p>
   );
 }

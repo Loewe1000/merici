@@ -8,6 +8,7 @@ export const ALLE = {
   mathe: { app: "merici-mathe", db: "mericimathe.sqlite", port: 8801 },
   physik: { app: "merici-physik", db: "angelektron.sqlite", port: 8802 },
   informatik: { app: "merici-informatik", db: "nutrotto.sqlite", port: 8803 },
+  musik: { app: "merici-musik", db: "mericimusik.sqlite", port: 8804 },
 };
 
 /**

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Alle Apps auf einmal deployen (oder eine Auswahl):
-#   scripts/deploy-alle.sh                      Mathe, Physik und Informatik
+#   scripts/deploy-alle.sh                      Mathe, Physik, Informatik und Musik (Musik nur, wenn MUSIK_REMOTE_DIR
+#                                               in deploy.local.env steht)
 #   scripts/deploy-alle.sh mathe informatik      nur diese
 # Die Deploys laufen parallel (Typprüfung, Sicherung, Hochladen); gebaut wird auf dem Server nacheinander (Sperre in
 # scripts/deploy-app.sh). Jede Zeile trägt das Fach vorne, das vollständige Protokoll je App steht in einer Datei.
@@ -8,10 +9,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-[ $# -gt 0 ] || set -- mathe physik informatik
+if [ $# -eq 0 ]; then
+  set -- mathe physik informatik
+  # Musik erst dabei, wenn sie auf dem Server eingerichtet ist (Ordner und Adresse in deploy.local.env)
+  ( . scripts/deploy-env.sh >/dev/null 2>&1 && [ -n "${MUSIK_REMOTE_DIR:-}" ] ) && set -- "$@" musik
+fi
 APPS=()
 for app in "$@"; do
-  case "$app" in mathe|physik|informatik) ;; *) echo "Unbekannte App: $app (mathe, physik, informatik)" >&2; exit 2 ;; esac
+  case "$app" in mathe|physik|informatik|musik) ;; *) echo "Unbekannte App: $app (mathe, physik, informatik, musik)" >&2; exit 2 ;; esac
   case " ${APPS[*]:-} " in *" $app "*) continue ;; esac   # doppelt genannt: nur einmal
   APPS+=("$app")
 done
@@ -25,7 +30,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ] && [ "${ALLOW_DIRTY:-
 fi
 export ALLOW_DIRTY=1
 
-label() { case "$1" in mathe) echo "Mathe" ;; physik) echo "Physik" ;; informatik) echo "Informatik" ;; esac; }
+label() { case "$1" in mathe) echo "Mathe" ;; physik) echo "Physik" ;; informatik) echo "Informatik" ;; musik) echo "Musik" ;; esac; }
 LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/deploy-alle.XXXXXX")"
 T0=$SECONDS
 PIDS=""   # macOS bringt bash 3.2 mit: keine assoziativen Arrays

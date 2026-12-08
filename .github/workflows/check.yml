@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [merici-mathe, merici-physik, merici-informatik]
+        app: [merici-mathe, merici-physik, merici-informatik, merici-musik]
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
@@ -76,17 +76,20 @@ jobs:
       - name: test:kern
         run: npm run test:kern
       - name: test:luecken
-        if: matrix.app != 'merici-informatik'
+        if: matrix.app == 'merici-mathe' || matrix.app == 'merici-physik'
         run: npm run test:luecken
       - name: test:kurse
         if: matrix.app == 'merici-informatik'
         run: npm run test:kurse
       - name: test:logic
-        if: matrix.app != 'merici-informatik'
+        if: matrix.app == 'merici-mathe' || matrix.app == 'merici-physik'
         run: npm run test:logic
       - name: test:order
         if: matrix.app == 'merici-mathe'
         run: npm run test:order
+      - name: test:ui
+        if: matrix.app == 'merici-musik'
+        run: npm run test:ui
       - name: audit:content
         if: matrix.app == 'merici-informatik'
         run: npm run audit:content

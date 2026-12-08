@@ -8,6 +8,7 @@ Mathe, Physik und Informatik laufen in einem Container unter einer Adresse:
 | `https://merici.meine-schule.de/mathe/` | Merici Mathe |
 | `https://merici.meine-schule.de/physik/` | Merici Physik |
 | `https://merici.meine-schule.de/informatik/` | Merici Informatik |
+| `https://merici.meine-schule.de/musik/` | Merici Musik (nur mit `FAECHER=…,musik`) |
 
 Die Schul-IT braucht also eine Domain, ein Zertifikat und eine Regel im Reverse-Proxy. Die einzelnen Container
 (`apps/merici-mathe` usw.) gibt es weiter; wer schon je Fach eine eigene Adresse hat, muss nichts ändern.
@@ -88,7 +89,7 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 | Variable | Bedeutung |
 |---|---|
 | `PUBLIC_URL` | Adresse ohne Fach, z. B. `https://merici.meine-schule.de` |
-| `FAECHER` | welche Fächer laufen, Standard `mathe,physik,informatik` |
+| `FAECHER` | welche Fächer laufen, Standard `mathe,physik,informatik`, Musik mit `…,musik` |
 | `STANDARD_FACH` | Ziel alter Links ohne Fach, Standard: das erste Fach |
 | `TRUST_PROXY_HOPS` | Proxys vor dem Container, Standard 1 (der Verteiler zählt sich selbst dazu) |
 | `MERICI_PORT`, `MERICI_UID`, `MERICI_GID`, `MERICI_NAME` | Port, Besitzer von `data/`, Name des Containers |

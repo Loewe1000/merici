@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "version": "0.0.0",
-  "description": "Gemeinsames Repo für Merici Mathe, Merici Physik und Merici Informatik (Plan: docs/GEMEINSAMER-KERN.md)",
+  "description": "Gemeinsames Repo für Merici Mathe, Merici Physik, Merici Informatik und Merici Musik (Plan: docs/GEMEINSAMER-KERN.md)",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -16,11 +16,13 @@
     "check:mathe": "npm run check --workspace apps/merici-mathe",
     "check:physik": "npm run check --workspace apps/merici-physik",
     "check:informatik": "npm run check --workspace apps/merici-informatik",
+    "check:musik": "npm run check --workspace apps/merici-musik",
     "check:alle": "node scripts/check-alle.mjs",
     "check:betroffen": "node scripts/check-alle.mjs --betroffen",
-    "check:alle:seriell": "npm run check:kern && npm run check:mathe && npm run check:physik && npm run check:informatik",
+    "check:alle:seriell": "npm run check:kern && npm run check:mathe && npm run check:physik && npm run check:informatik && npm run check:musik",
     "dev:mathe": "npm run dev --workspace apps/merici-mathe",
     "dev:physik": "npm run dev --workspace apps/merici-physik",
-    "dev:informatik": "npm run dev --workspace apps/merici-informatik"
+    "dev:informatik": "npm run dev --workspace apps/merici-informatik",
+    "dev:musik": "npm run dev --workspace apps/merici-musik"
   }
 }

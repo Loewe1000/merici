@@ -20,7 +20,7 @@ SMTP_PASS=
 MAIL_FROM=
 SMTP_SECURE='
 
-for dir in "$MERICI_REMOTE_DIR" "$ANGELEKTRON_REMOTE_DIR" "$NUTROTTO_REMOTE_DIR"; do
+for dir in "$MERICI_REMOTE_DIR" "$ANGELEKTRON_REMOTE_DIR" "$NUTROTTO_REMOTE_DIR" ${MUSIK_REMOTE_DIR:+"$MUSIK_REMOTE_DIR"}; do
   # der Block kommt über stdin, damit keine Anführungszeichen verloren gehen
   printf '%s\n' "$BLOCK" | ssh "$SCHULSERVER_HOST" "f='$dir/.env'
     if grep -qE '^#? *SMTP_HOST' \"\$f\"; then echo \"= \$f: Maileinstellungen schon vorhanden, unverändert\"

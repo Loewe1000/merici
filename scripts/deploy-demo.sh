@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy der Demo-Instanz (alle Fächer in einem Container, apps/merici-alle, mit Einladungscodes) auf eine Synology oder einen
-# anderen Docker-Host per SSH. Mathe unter …/mathe/, Physik unter …/physik/, Informatik unter …/informatik/.
+# anderen Docker-Host per SSH. Mathe unter …/mathe/, Physik unter …/physik/, Informatik unter …/informatik/, Musik (mit FAECHER=…,musik) unter …/musik/.
 #   scripts/deploy-demo.sh
 #
 # Einstellungen in deploy.local.env (Vorlage: deploy.example.env):
