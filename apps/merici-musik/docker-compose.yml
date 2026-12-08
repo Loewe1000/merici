@@ -1,0 +1,25 @@
+# Auf dem Server liegt dieses File unter REMOTE_DIR/app/apps/merici-musik/; REMOTE_DIR/.env und REMOTE_DIR/data/ (neben app/)
+# bleiben bei jedem Deploy erhalten. Aufruf aus REMOTE_DIR/app:
+#   docker compose -p mericimusik -f apps/merici-musik/docker-compose.yml --env-file ../.env up -d --build
+# Projekt-, Dienst-, Image- und Containername, Datenbankdatei und Variablen-Präfix
+services:
+  mericimusik:
+    build:
+      context: ../..
+      dockerfile: apps/merici-musik/Dockerfile
+      args:
+        VITE_START_URL: ${START_URL:-/}
+    image: mericimusik:latest
+    container_name: mericimusik
+    restart: unless-stopped
+    # Als Besitzer des data/-Ordners laufen (Synology: admin = 1024, users = 100; in ../.env setzen)
+    user: "${MERICIMUSIK_UID:-1000}:${MERICIMUSIK_GID:-1000}"
+    env_file: ../../../.env
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /data/mericimusik.sqlite
+    volumes:
+      - ../../../data:/data
+    ports:
+      # nur lokal erreichbar – nach außen über den DSM-Reverse-Proxy mit HTTPS
+      - "127.0.0.1:${MERICIMUSIK_PORT:-8787}:8787"

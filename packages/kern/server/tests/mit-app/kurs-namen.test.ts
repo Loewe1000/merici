@@ -26,7 +26,7 @@ test("Kursnamen: Jahrgang und Niveau werden unabhängig vom Fachkürzel erkannt 
 });
 
 test("Kursnamen: Fachkürzel kommt aus dem Profil der App", () => {
-  assert.match(profil.kursCode, /^(ma|ph|if)$/);
+  assert.match(profil.kursCode, /^(ma|ph|if|mu)$/);
   assert.equal(kursName("eA", 12, 1), `ea12${profil.kursCode}1`);
 });
 

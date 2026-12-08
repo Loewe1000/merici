@@ -1,0 +1,387 @@
+/* Rahmen der Musik-Aufgaben (übernommen vom Aufgabenrahmen der Informatik). Nur Tokens aus theme.css. */
+.mu-aufgabe {
+  /* Karte, Rahmen und Titel kommen von .step-box (wie in Mathe); hier nur Breite und Raster */
+  flex: none;
+  max-width: 1040px;
+  width: 100%;
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+.mu-aufgabe__koerper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.mu-aufgabe__buehne {
+  grid-area: buehne;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 14px;
+  background: var(--scene);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.mu-aufgabe__auftragsteil {
+  grid-area: auftrag;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.mu-aufgabe__antwort {
+  grid-area: antwort;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+/* Ohne Bühne oder untereinander: Auftrag, Bühne, Antwort in einer Spalte */
+.mu-aufgabe__koerper {
+  grid-template-areas: "auftrag" "buehne" "antwort";
+}
+.mu-aufgabe__koerper:not(:has(.mu-aufgabe__buehne)) {
+  grid-template-areas: "auftrag" "antwort";
+}
+.mu-aufgabe__titel {
+  margin: 0;
+  /* Wörter des Titels werden nie getrennt (Mathe darf überall umbrechen) */
+  hyphens: none;
+  -webkit-hyphens: none;
+  overflow-wrap: normal;
+}
+.mu-aufgabe__auftrag {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: var(--lh);
+  max-width: none;
+  text-wrap: pretty;
+}
+@container (min-width: 700px) {
+  .mu-aufgabe__koerper[data-buehne="ja"][data-anordnung="nebeneinander"] {
+    grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "buehne auftrag" "buehne antwort";
+    column-gap: 18px;
+  }
+}
+
+/* Großer Bildschirm / Beamer: die ganze Karte vergrößern (Schrift, Geräte, Tippflächen gemeinsam) */
+@media (min-width: 1600px) {
+  .mu-aufgabe {
+    zoom: 1.25;
+  }
+  /* Der Seitenrahmen (sonst 880 px) darf die vergrößerte Karte aufnehmen: 1040 px · 1,25 */
+  .player-main:has(> .mu-aufgabe) {
+    max-width: 1340px;
+  }
+  /* Kleine Kopfzeile außerhalb der Karte („Aufgabe 1 von 6“, „Aufgabe melden“) am Beamer etwas größer */
+  .player-main:has(> .mu-aufgabe) > .task-foot { font-size: 1.2rem; }
+  .player-main:has(> .mu-aufgabe) > .task-foot .report-button { font-size: inherit; }
+  /* Die Leiste unten (Rückmeldung, Prüfen) wächst mit der Karte */
+  .player:has(.mu-aufgabe) .player-dock { zoom: 1.25; }
+  .player:has(.mu-aufgabe) .player-progress { font-size: 1.2rem; }
+  .player:has(.mu-aufgabe) .progress-title { font-size: 1rem; }
+}
+
+.mu-erklaerung {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--good-soft);
+  border: 1px solid var(--good);
+  line-height: var(--lh);
+}
+.mu-auswahl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+/* Ungerade Optionszahl: die letzte Option so breit wie die anderen, mittig */
+.mu-auswahl > li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 12px) / 2); }
+.mu-option {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  min-height: 44px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .mu-option:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+}
+.mu-option[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.mu-option[data-stand="richtig"] {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+/* Falsch gewählte Antwort nach einer Prüfung: Rahmen in Rot und ein ✗ (die richtige bleibt grün) */
+.mu-option[data-stand="falsch"] {
+  position: relative;
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  box-shadow: none;
+}
+.mu-option[data-stand="falsch"]::after {
+  content: "✗";
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  color: var(--bad);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.mu-option:disabled {
+  cursor: default;
+}
+.mu-option .mu-anzeige-text {
+  font-size: var(--fs-md);
+}
+
+.mu-rueckschau {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  line-height: var(--lh);
+}
+
+/* Das Bühnenlabel steht direkt über dem Inhalt (zentriert wie dieser), nicht oben links in der Ecke */
+.mu-aufgabe__buehne { gap: 10px; }
+.mu-aufgabe__buehnelabel { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semi); color: var(--muted); text-align: center; }
+
+/* Zeilenumbrüche in Texten der Generatoren (z. B. eine Rechnung nach dem Doppelpunkt in eigener Zeile) bleiben erhalten */
+.mu-aufgabe__auftrag,
+.help-bar .note-line.hint,
+.mu-erklaerung {
+  white-space: pre-line;
+}
+
+/* Regel oder Verfahren zum Auftrag: eigener Kasten mit nummerierten Schritten statt Fließtext */
+.mu-regel {
+  max-width: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.mu-regel__titel {
+  margin: 0 0 4px;
+  font-weight: 650;
+}
+.mu-regel__einzel {
+  margin: 0;
+  line-height: var(--lh);
+}
+.mu-regel__schritte {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: var(--lh);
+}
+
+/* Der Lösungsweg steht im Feld der Hilfe-Leiste: Das Feld ist schon der Kasten, darum hier kein zweiter Rahmen */
+.help-bar .help-panel-in > .mu-loesung,
+.help-bar .help-panel-in > .mu-erklaerung {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Programme (Format P) haben kein „Prüfen“ im Rahmen: Ohne Rückmeldung und ohne Knopf bleibt der Bereich unten ganz weg */
+.player-dock:not(:has(button)):has(> .dock-bar > .mu-status:empty) { display: none; }
+
+/* ---------- Grundmaße (die Oberfläche kennt sie nicht) ---------- */
+.mu-comp {
+  --font: inherit;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.4rem;
+  --fw: 400;
+  --fw-semi: 600;
+  --fw-bold: 700;
+  --lh: 1.45;
+  --lh-tight: 1.2;
+  --radius-pill: 999px;
+  --scene: var(--surface-2);
+  /* Farben der Notenbausteine (packages/noten) aus den Tokens */
+  --noten-tinte: var(--ink);
+  --noten-leise: var(--muted);
+  --noten-geist: var(--accent);
+  --noten-geist-hell: var(--accent-soft);
+  /* markierte Tasten (Klaviatur): kräftig genug, um sie auf einen Blick zu sehen */
+  --taste-aktiv: color-mix(in srgb, var(--accent) 45%, white);
+  /* vorgegebene Tasten (z. B. Tonleiter): heller als die eigene Wahl */
+  --taste-vorgabe: color-mix(in srgb, var(--accent) 18%, white);
+  --noten-band: color-mix(in srgb, var(--accent) 14%, transparent);
+  --noten-richtig: var(--good, #1f7a3d);
+  --noten-falsch: var(--bad, #b3261e);
+  --noten-richtig-hell: var(--good-soft, #cdebd6);
+  --noten-falsch-hell: var(--bad-soft, #f6d2cf);
+  --noten-luecke: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.mu-klein {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.mu-comp button:focus-visible,
+.mu-comp [role="button"]:focus-visible,
+.mu-comp [role="slider"]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ---------- Info-Kasten (Erarbeitung) ---------- */
+.mu-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--accent);
+  border-left-width: 6px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.mu-info p {
+  margin: 0;
+  line-height: var(--lh);
+}
+.mu-info__titel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+.mu-info__anzeige {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+  overflow-x: auto;
+}
+
+/* ---------- Noten, Rhythmus, Klaviatur ---------- */
+.noten-glyph {
+  font-family: "Bravura";
+  user-select: none;
+  -webkit-user-select: none;
+}
+.noten-glyph-knopf {
+  font-family: "Bravura";
+  font-size: 30px;
+  line-height: 1;
+}
+.mu-bild {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 4px 0;
+}
+.mu-bild svg { flex: 0 1 auto; max-width: 100%; height: auto; }
+.noten-setzen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+.noten-flaeche {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+  border-radius: 10px;
+  outline-offset: 4px;
+  background: var(--surface);
+}
+.noten-flaeche.ist-aus { cursor: default; }
+.noten-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.noten-knoepfe button {
+  min-width: 72px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--fw-semi);
+  cursor: pointer;
+}
+.noten-knoepfe button:disabled { opacity: 0.45; cursor: default; }
+.mu-klaviatur {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+}
+.mu-klaviatur svg { flex: none; }
+
+/* Antwortknöpfe mit Bild (Notenwert, Taktart) */
+.mu-option .mu-option__bild {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 64px;
+  pointer-events: none;
+}
+.mu-option .mu-option__text {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.mu-auswahl[data-lang="ja"] { grid-template-columns: minmax(0, 1fr); }
+.mu-auswahl[data-lang="ja"] > li:last-child:nth-child(odd) { width: 100%; }
+.mu-auswahl[data-lang="ja"] .mu-option { text-align: left; justify-content: flex-start; }
+.mu-loesung__bild { display: flex; justify-content: center; margin: 8px 0; overflow-x: auto; }
+
+/* Gegebenes als Text auf der Bühne (z. B. „D-Dur“, „Reihe der Kreuze: fis, ?“): groß und mittig */
+.mu-aufgabe__buehne p.mu-anzeige-text {
+  margin: 0;
+  font-size: clamp(1.4rem, 3.5vw, 2rem);
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.3;
+}

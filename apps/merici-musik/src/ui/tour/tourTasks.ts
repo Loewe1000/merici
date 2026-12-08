@@ -1,0 +1,26 @@
+// Beispielaufgabe der Tour: eine Musik-Übung, leichte Stufe, aus den vorhandenen Übungen (nichts Eigenes).
+// Die erste Übung der Liste, die fertig ist, wird genommen.
+import { createRng, generateTask, getBlockDef, isReady, type Level, type Task } from "../../content";
+import { FixedTaskSource, type RoundSource } from "../Player";
+
+const TOUR_BLOCKS: readonly string[] = ["mu5-notenname-waehlen"];
+
+export function tourBlockId(): string | null {
+  return TOUR_BLOCKS.find((id) => isReady(id) && getBlockDef(id)) ?? null;
+}
+
+export function tourTask(blockId: string, level: Level = 1): Task | null {
+  const def = getBlockDef(blockId);
+  if (!def) return null;
+  const use = def.levels.includes(level) ? level : def.levels[0];
+  try {
+    return generateTask(def, use, createRng(Math.floor(Math.random() * 2 ** 31)));
+  } catch {
+    return null;
+  }
+}
+
+/** genau eine Aufgabe, nichts wird gespeichert */
+export function tourSource(task: Task): RoundSource {
+  return new FixedTaskSource([task]);
+}

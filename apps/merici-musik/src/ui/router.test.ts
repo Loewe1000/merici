@@ -1,0 +1,228 @@
+// Tests: Adressen des Lernstands – gefilterte Schülerliste („?zeigen=lange“) und Unterreiter – npx tsx --test src/ui/router.test.ts
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { classBackOf, classCrumbs } from "@schule/kern/src/ui/classBack";
+import { href, parseHash, type StudentFrom } from "./router.ts";
+
+test("Lernstand: gefilterte Schülerliste hin und zurück", () => {
+  assert.equal(href.lernstandKids("k1", "lange"), "#/lehrkraft/klasse/k1/lernstand/kinder?zeigen=lange");
+  assert.equal(href.lernstandKids("k1", "loben"), "#/lehrkraft/klasse/k1/lernstand/kinder?zeigen=loben");
+  assert.equal(href.lernstandKids("k1"), "#/lehrkraft/klasse/k1/lernstand/kinder");
+  assert.deepEqual(parseHash(href.lernstandKids("k1", "lange")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kinder", show: "lange" });
+  assert.deepEqual(parseHash(href.lernstandKids("k1", "loben")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kinder", show: "loben" });
+});
+
+test("Lernstand: Kapitelwahl der Schülerliste steht in der Adresse (alle oder ein Kapitel), mit und ohne Filter", () => {
+  assert.equal(href.lernstandKids("k1", "alle", "alle"), "#/lehrkraft/klasse/k1/lernstand/kinder?kapitel=alle");
+  assert.equal(href.lernstandKids("k1", "lange", "alle"), "#/lehrkraft/klasse/k1/lernstand/kinder?zeigen=lange&kapitel=alle");
+  assert.equal(href.lernstandKids("k1", "alle", null), "#/lehrkraft/klasse/k1/lernstand/kinder");
+  assert.deepEqual(parseHash(href.lernstandKids("k1", "alle", "alle")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kinder", kapitel: "alle" });
+  assert.deepEqual(parseHash(href.lernstandKids("k1", "loben", "alle")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kinder", show: "loben", kapitel: "alle" });
+  // Seite einer Schüler:in aus der Liste: Zurück kehrt mit der Kapitelwahl in die Liste zurück
+  const kidsFrom: StudentFrom = { kind: "kinder", chapter: "alle" };
+  assert.equal(href.teacherStudent("k1", "s1", "kapitel", "alle", { from: kidsFrom }), "#/lehrkraft/klasse/k1/kind/s1?von=kinder%3Aalle");
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "kapitel", "alle", { from: kidsFrom })), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from: kidsFrom });
+  assert.deepEqual(parseHash(href.lernstandKids("k1", "alle", "6-3")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kinder", kapitel: "6-3" });
+});
+
+test("Lernstand: ohne oder mit unbekanntem Filter die ganze Liste", () => {
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/lernstand/kinder"), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kinder" });
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/lernstand/kinder?zeigen=quatsch"), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kinder" });
+});
+
+test("Lernstand: der Reiter öffnet immer die Kapitel", () => {
+  assert.equal(href.lernstand("k1"), "#/lehrkraft/klasse/k1/lernstand");
+  assert.deepEqual(parseHash(href.lernstand("k1")), { name: "teacherClass", classId: "k1", tab: "lernstand" });
+  // Musik hat keinen Unterreiter „Häufige Fehler“: die alte Adresse öffnet die Kapitel
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/lernstand/fehler"), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel" });
+});
+
+test("Seite eines Kindes aus der gefilterten Liste: Filter bleibt in der Adresse", () => {
+  assert.equal(href.teacherStudent("k1", "s1", "kapitel", "lange"), "#/lehrkraft/klasse/k1/kind/s1?zeigen=lange");
+  assert.equal(href.teacherStudent("k1", "s1", "runden", "loben"), "#/lehrkraft/klasse/k1/kind/s1/runden?zeigen=loben");
+  assert.equal(href.teacherStudent("k1", "s1"), "#/lehrkraft/klasse/k1/kind/s1");
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "kapitel", "lange")), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", show: "lange" });
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "hausaufgaben", "loben")), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "hausaufgaben", show: "loben" });
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kind/s1?zeigen=quatsch"), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel" });
+});
+
+test("Kapitelseite: Adresse mit Filter und Verlauf-Fenster hin und zurück", () => {
+  assert.equal(href.lernstandChapter("k1", "kap2"), "#/lehrkraft/klasse/k1/lernstand/kapitel/kap2");
+  assert.equal(href.lernstandChapter("k1", "kap2", "schwierig"), "#/lehrkraft/klasse/k1/lernstand/kapitel/kap2?zeigen=schwierig");
+  assert.deepEqual(parseHash(href.lernstandChapter("k1", "kap2")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel", chapter: { key: "kap2", filter: "alle" } });
+  assert.deepEqual(parseHash(href.lernstandChapter("k1", "kap2", "ha", { studentId: "s1", blockId: "b-1" })), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel", chapter: { key: "kap2", filter: "ha", history: { studentId: "s1", blockId: "b-1" } } });
+  // unbekannter Filter = alle; Verlauf nur mit Schüler:in und Übung
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/lernstand/kapitel/kap2?zeigen=quatsch&uebung=b"), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel", chapter: { key: "kap2", filter: "alle" } });
+});
+
+test("Übungs-Ebene: Spaltenkopf der Kapitelseite hat eine eigene Adresse, Zurück von der Schüler:in führt dorthin", () => {
+  assert.equal(href.lernstandBlock("k1", "5-2", "b-1"), "#/lehrkraft/klasse/k1/lernstand/kapitel/5-2/uebung/b-1");
+  assert.deepEqual(parseHash(href.lernstandBlock("k1", "5-2", "b-1")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel", chapter: { key: "5-2", filter: "alle", block: "b-1" } });
+  const from: StudentFrom = { kind: "uebung", chapter: "5-2", block: "b-1" };
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "kapitel", "alle", { from })), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from });
+  // ohne Übung keine Herkunft
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kind/s1?von=uebung%3A5-2"), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel" });
+});
+
+test("Alte Adressen Raster und Tabelle leiten zur Kapitelseite des Kapitels im Blick weiter", () => {
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/lernstand/raster"), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel", toFocus: true });
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/lernstand/tabelle"), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel", toFocus: true });
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/lernstand/kapitel"), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel" });
+});
+
+test("Seite einer Schüler:in: Herkunft (?von=) und Verlauf-Fenster in der Adresse", () => {
+  const fromChapter = { kind: "kapitel", chapter: "kap2" } as const;
+  assert.equal(href.teacherStudent("k1", "s1", "kapitel", "alle", { from: fromChapter }), "#/lehrkraft/klasse/k1/kind/s1?von=kapitel%3Akap2");
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "kapitel", "alle", { from: fromChapter })), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from: fromChapter });
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "runden", "lange", { from: { kind: "aufgabe", id: "a1" }, history: "b1" })), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "runden", show: "lange", from: { kind: "aufgabe", id: "a1" }, history: "b1" });
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "kapitel", "alle", { from: { kind: "fehler" } })), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from: { kind: "fehler" } });
+  // unbekannte Herkunft: Zurück führt zur Schülerliste
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kind/s1?von=quatsch"), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel" });
+});
+
+test("Gesprächsbogen: Herkunft der Seite der Schüler:in bleibt für Zurück erhalten", () => {
+  assert.equal(href.talkSheet("k1", "s1"), "#/lehrkraft/klasse/k1/kind/s1/gespraech");
+  assert.deepEqual(parseHash(href.talkSheet("k1", "s1", { show: "lange", from: { kind: "kapitel", chapter: "kap2" } })), { name: "teacherTalkSheet", classId: "k1", studentId: "s1", show: "lange", from: { kind: "kapitel", chapter: "kap2" } });
+});
+
+test("Herkunft „Häufige Fehler“ mit Filter und offenem Eintrag, Kapitelliste mit Fenster „Häufiger Fehler“", () => {
+  const fromErrors: StudentFrom = { kind: "fehler", blocks: ["a", "b"], open: "g1" };
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "kapitel", "alle", { from: fromErrors })), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from: fromErrors });
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "kapitel", "alle", { from: { kind: "fehler", open: "g1" } })), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from: { kind: "fehler", open: "g1" } });
+  // alte Herkunft ohne Zusatz bleibt gültig
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kind/s1?von=fehler"), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from: { kind: "fehler" } });
+  assert.deepEqual(parseHash(href.teacherStudent("k1", "s1", "kapitel", "alle", { from: { kind: "liste", problem: "b1" } })), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from: { kind: "liste", problem: "b1" } });
+  assert.equal(href.lernstandProblem("k1", "b1"), "#/lehrkraft/klasse/k1/lernstand?fehler=b1");
+  assert.deepEqual(parseHash(href.lernstandProblem("k1", "b1")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel", open: { problem: "b1" } });
+});
+
+test("Gesprächsbogen merkt das zuletzt offene Segment der Seite der Schüler:in", () => {
+  assert.equal(href.talkSheet("k1", "s1", { tab: "hausaufgaben" }), "#/lehrkraft/klasse/k1/kind/s1/gespraech?bereich=hausaufgaben");
+  assert.equal(href.talkSheet("k1", "s1", { tab: "kapitel" }), "#/lehrkraft/klasse/k1/kind/s1/gespraech");
+  assert.deepEqual(parseHash(href.talkSheet("k1", "s1", { tab: "runden" })), { name: "teacherTalkSheet", classId: "k1", studentId: "s1", tab: "runden" });
+});
+
+test("Fragen nur unter der Klasse: alte Adressen leiten weiter", () => {
+  assert.equal(href.teacherQuestions("k1"), "#/lehrkraft/klasse/k1/fragen");
+  assert.equal(href.teacherQuestions("k1", "s1"), "#/lehrkraft/klasse/k1/fragen/kind/s1");
+  assert.deepEqual(parseHash(href.teacherQuestions("k1")), { name: "teacherClass", classId: "k1", tab: "fragen" });
+  assert.deepEqual(parseHash("#/lehrkraft/fragen/k1"), { name: "redirect", to: "#/lehrkraft/klasse/k1/fragen" });
+  // ohne Klasse: die Seite sucht die Klasse mit den meisten neuen Fragen aus (QuestionsRedirect)
+  assert.deepEqual(parseHash("#/lehrkraft/fragen"), { name: "teacherQuestions" });
+});
+
+test("Klasse bleibt Klasse: Rückweg ?zurueck= nur in Seiten einer Klasse", () => {
+  const back = href.teacherClass("k1", "aufgaben");
+  assert.equal(href.teacherSheet("p1", back), "#/lehrkraft/uebungsseiten/p1?zurueck=lehrkraft/klasse/k1/aufgaben");
+  assert.deepEqual(parseHash(href.teacherSheet("p1", back)), { name: "teacherSheet", sheetId: "p1", back });
+  assert.deepEqual(parseHash(href.teacherWorksheet("w1", href.teacherSeriesOverview("k1", "w1"))), { name: "teacherWorksheet", worksheetId: "w1", back: "#/lehrkraft/klasse/k1/serie/w1" });
+  assert.equal(href.teacherSheet("p1"), "#/lehrkraft/uebungsseiten/p1");
+  // Übung ansehen aus der Kapitelseite: die Abfrage der Herkunft bleibt erhalten
+  const chapter = href.lernstandChapter("k1", "kap2", "schwierig");
+  assert.deepEqual(parseHash(href.block("b1", chapter)), { name: "block", blockId: "b1", back: chapter });
+  assert.deepEqual(parseHash(href.teacherChallenge("c1", href.teacherClass("k1"))), { name: "teacherChallenge", challengeId: "c1", back: "#/lehrkraft/klasse/k1/uebersicht" });
+  // keine offenen Umleitungen: fremde Ziele und Seiten ohne Klasse fallen weg
+  assert.deepEqual(parseHash("#/block/b1?zurueck=lehrkraft/werkstatt"), { name: "block", blockId: "b1" });
+  assert.deepEqual(parseHash("#/block/b1?zurueck=%2F%2Fexample.com"), { name: "block", blockId: "b1" });
+  assert.deepEqual(parseHash("#/lehrkraft/uebungsseiten/p1?zurueck=lehrkraft/aufgaben"), { name: "teacherSheet", sheetId: "p1" });
+});
+
+test("Verteilen aus der Klasse: vorgewählte Klasse in jedem Reiter", () => {
+  assert.equal(href.teacherWorksheets("k1"), "#/lehrkraft/blaetter?klasse=k1");
+  assert.equal(href.teacherSheets("k1"), "#/lehrkraft/uebungsseiten?klasse=k1");
+  assert.equal(href.teacherWorksheets(), "#/lehrkraft/blaetter");
+  assert.deepEqual(parseHash(href.teacherWorksheets("k1")), { name: "teacherWorksheets", classId: "k1" });
+  assert.deepEqual(parseHash(href.teacherSheets("k1")), { name: "teacherSheets", classId: "k1" });
+  assert.deepEqual(parseHash("#/lehrkraft/blaetter"), { name: "teacherWorksheets" });
+  // Editor aus der Liste in der Klasse: Rückweg in diese Liste
+  assert.deepEqual(parseHash(href.teacherSheet("p1", href.teacherSheets("k1"))), { name: "teacherSheet", sheetId: "p1", back: "#/lehrkraft/uebungsseiten?klasse=k1" });
+});
+
+test("Klasse bleibt Klasse: Schülerseite vom Plan bzw. von der Serie (?von=plan:/serie:)", () => {
+  const plan: StudentFrom = { kind: "plan", id: "p1" };
+  assert.equal(href.teacherStudent("k1", "s1", "kapitel", "alle", { from: plan }), "#/lehrkraft/klasse/k1/kind/s1?von=plan%3Ap1");
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kind/s1?von=plan%3Ap1"), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from: plan });
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kind/s1?von=serie%3Aw1"), { name: "teacherStudent", classId: "k1", studentId: "s1", tab: "kapitel", from: { kind: "serie", id: "w1" } });
+});
+
+test("Klasse bleibt Klasse: Challenges aus der Klasse mit Rückweg", () => {
+  assert.equal(href.teacherChallenges(), "#/lehrkraft/challenges");
+  assert.deepEqual(parseHash(href.teacherChallenges(href.teacherClass("k1"))), { name: "teacherChallenges", back: href.teacherClass("k1") });
+  // fremde Rückwege fallen weg
+  assert.deepEqual(parseHash("#/lehrkraft/challenges?zurueck=https://example.org"), { name: "teacherChallenges" });
+});
+
+test("Klasse bleibt Klasse: Rückweg, Brotkrume und Ziel nach dem Löschen", () => {
+  const planPage = href.teacherPlanOverview("k1", "p1");
+  const back = classBackOf(planPage)!;
+  assert.equal(back.tab, "aufgaben");
+  assert.equal(back.detail, true);
+  // Plan gelöscht: seine Seite gibt es nicht mehr, also zur Liste des Reiters
+  assert.equal(back.afterDelete, href.teacherClass("k1", "aufgaben"));
+  assert.deepEqual(classCrumbs(back, [], "Wiederholung").map((crumb) => crumb.label), ["Klassen", "Klasse", back.tabLabel, "Wiederholung"]);
+  assert.deepEqual(classCrumbs(back, []).map((crumb) => crumb.label).at(-1), "Trainingsplan");
+  // aus der Liste selbst: kein weiteres Glied, nach dem Löschen zurück dorthin
+  const list = classBackOf(href.teacherClass("k1", "aufgaben"))!;
+  assert.equal(list.detail, false);
+  assert.equal(list.afterDelete, href.teacherClass("k1", "aufgaben"));
+  assert.equal(classCrumbs(list, []).length, 3);
+  assert.equal(classBackOf("#/lehrkraft/klassen"), null);
+});
+
+test("Üben: Anzahl in der Adresse (alte Adressen mit 6 laufen weiter) und „bis ich sicher bin“", () => {
+  assert.deepEqual(parseHash("#/ueben/a/2/5"), { name: "practice", blockId: "a", level: 2, count: 5 });
+  assert.deepEqual(parseHash("#/ueben/a/2/6"), { name: "practice", blockId: "a", level: 2, count: 6 }, "früher angebotene Anzahl bleibt gültig");
+  assert.equal(href.practice("a", 2, 5), "#/ueben/a/2/5");
+  assert.equal(href.practiceUntilSure("a", 2), "#/ueben/a/2/sicher");
+  assert.deepEqual(parseHash(href.practiceUntilSure("a", 2)), { name: "practice", blockId: "a", level: 2, untilSure: true });
+  assert.deepEqual(parseHash("#/ueben/a/1/sicher"), { name: "practice", blockId: "a", level: 1, untilSure: true });
+  // nur mit Stufe; sonst keine Übungsadresse
+  assert.equal(parseHash("#/ueben/a/sicher").name, "notFound");
+});
+
+test("Kindersicht einer Klasse: eigene Adresse, Zurück in die Klasse", () => {
+  assert.equal(href.teacherClassPreview("k1"), "#/lehrkraft/klasse/k1/kindersicht");
+  assert.equal(href.teacherClassPreview("k1", "fortschritt"), "#/lehrkraft/klasse/k1/kindersicht/fortschritt");
+  assert.equal(href.teacherClassPreview("k1", "hausaufgaben"), "#/lehrkraft/klasse/k1/kindersicht/hausaufgaben");
+  assert.equal(href.teacherClassPreview("k1", "zum-ueben"), "#/lehrkraft/klasse/k1/kindersicht/zum-ueben");
+  assert.equal(href.teacherClassPreview("k1", "frei-ueben"), "#/lehrkraft/klasse/k1/kindersicht/frei-ueben");
+  assert.deepEqual(parseHash(href.teacherClassPreview("k1")), { name: "teacherClassPreview", classId: "k1" });
+  assert.deepEqual(parseHash(href.teacherClassPreview("k1", "fortschritt")), { name: "teacherClassPreview", classId: "k1", page: "fortschritt" });
+  assert.deepEqual(parseHash(href.teacherClassPreview("k1", "hausaufgaben")), { name: "teacherClassPreview", classId: "k1", page: "hausaufgaben" });
+  assert.deepEqual(parseHash(href.teacherClassPreview("k1", "zum-ueben")), { name: "teacherClassPreview", classId: "k1", page: "zum-ueben" });
+  assert.deepEqual(parseHash(href.teacherClassPreview("k1", "frei-ueben")), { name: "teacherClassPreview", classId: "k1", page: "frei-ueben" });
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kindersicht/extra"), { name: "notFound" });
+});
+
+test("Unterseiten der Kinder-Startseite: eigene Adressen und Helfer", () => {
+  assert.equal(href.homework(), "#/hausaufgaben");
+  assert.equal(href.toPractice(), "#/zum-ueben");
+  assert.equal(href.freePractice(), "#/frei-ueben");
+  assert.deepEqual(parseHash("#/hausaufgaben"), { name: "studentHomework" });
+  assert.deepEqual(parseHash("#/zum-ueben"), { name: "studentToPractice" });
+  assert.deepEqual(parseHash("#/frei-ueben"), { name: "studentFreePractice" });
+  assert.deepEqual(parseHash("#/hausaufgaben/extra"), { name: "notFound" });
+});
+
+
+test("Kindersicht: Plan und Serie als eigene Vorschauseite", () => {
+  assert.equal(href.teacherClassPreviewItem("k1", "plan", "p 1"), "#/lehrkraft/klasse/k1/kindersicht/plan/p%201");
+  assert.deepEqual(parseHash(href.teacherClassPreviewItem("k1", "plan", "p 1")), { name: "teacherClassPreview", classId: "k1", page: "plan", item: "p 1" });
+  assert.deepEqual(parseHash(href.teacherClassPreviewItem("k1", "serie", "w1")), { name: "teacherClassPreview", classId: "k1", page: "serie", item: "w1" });
+  // ohne Kennung oder mit mehr Teilen: keine Seite
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kindersicht/plan"), { name: "notFound" });
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kindersicht/serie/w1/x"), { name: "notFound" });
+});
+
+test("Kindersicht: Hausaufgaben öffnen (einzeln mit Anzahl und Stufe, aus mehreren Teilen)", () => {
+  assert.equal(href.teacherClassPreviewHomework("k1", "a1"), "#/lehrkraft/klasse/k1/kindersicht/hausaufgabe/a1");
+  assert.equal(href.teacherClassPreviewHomework("k1", "a1", 5, 2), "#/lehrkraft/klasse/k1/kindersicht/hausaufgabe/a1/5/2");
+  assert.deepEqual(parseHash(href.teacherClassPreviewHomework("k1", "a1")), { name: "teacherClassPreview", classId: "k1", page: "hausaufgabe", item: "a1" });
+  assert.deepEqual(parseHash(href.teacherClassPreviewHomework("k1", "a1", 5)), { name: "teacherClassPreview", classId: "k1", page: "hausaufgabe", item: "a1", count: 5 });
+  assert.deepEqual(parseHash(href.teacherClassPreviewHomework("k1", "a1", 5, 2)), { name: "teacherClassPreview", classId: "k1", page: "hausaufgabe", item: "a1", count: 5, level: 2 });
+  assert.deepEqual(parseHash(href.teacherClassPreviewItem("k1", "gruppe", "g1")), { name: "teacherClassPreview", classId: "k1", page: "gruppe", item: "g1" });
+  // ungültige Anzahl oder Stufe: keine Seite
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kindersicht/hausaufgabe/a1/x"), { name: "notFound" });
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kindersicht/hausaufgabe/a1/5/9"), { name: "notFound" });
+});

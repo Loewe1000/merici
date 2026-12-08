@@ -1,0 +1,286 @@
+:root {
+  --grund: #f8f5f2;
+  --karte: #ffffff;
+  --tinte: #1d1b19;
+  --leise: #5b5650;
+  --linie: #e3ddd6;
+  --akzent: #2f6fdf;
+  --akzent-hell: #e3ecfb;
+  --richtig: #1f7a3d;
+  --richtig-hell: #e2f3e7;
+  --falsch: #b3261e;
+  --falsch-hell: #fbe7e5;
+  --noten-tinte: var(--tinte);
+  --noten-geist: var(--akzent);
+  --noten-richtig: var(--richtig);
+  --noten-falsch: var(--falsch);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--grund);
+  color: var(--tinte);
+  font: 18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rahmen {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px 40px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+h1 {
+  font-size: 22px;
+  margin: 0;
+}
+h2 {
+  font-size: 22px;
+  margin: 0;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button,
+select {
+  font: inherit;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--linie);
+  background: var(--karte);
+  color: var(--tinte);
+  touch-action: manipulation;
+}
+button:disabled {
+  opacity: 0.45;
+}
+button.gewaehlt,
+button[aria-pressed="true"] {
+  border-color: var(--akzent);
+  background: var(--akzent-hell);
+}
+button.haupt {
+  background: var(--akzent);
+  border-color: var(--akzent);
+  color: #fff;
+  font-weight: 600;
+  min-width: 180px;
+}
+
+.karte {
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.kopfzeile {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ziel {
+  color: var(--akzent);
+}
+.stand {
+  color: var(--leise);
+  font-size: 16px;
+}
+.hinweis {
+  color: var(--leise);
+  margin: 6px 0 4px;
+}
+.mitte {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0;
+}
+.klaviatur-rahmen {
+  overflow-x: auto;
+}
+
+.noten-glyph {
+  font-family: "Bravura";
+  user-select: none;
+  -webkit-user-select: none;
+}
+.noten-glyph-knopf {
+  font-family: "Bravura";
+  font-size: 30px;
+  line-height: 1;
+}
+
+.noten-setzen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.noten-live {
+  font-size: 34px;
+  font-weight: 600;
+  min-height: 48px;
+  color: var(--akzent);
+}
+.noten-flaeche {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+  border-radius: 10px;
+  outline-offset: 4px;
+}
+.noten-flaeche.ist-aus {
+  cursor: default;
+}
+.noten-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.noten-knoepfe button {
+  min-width: 64px;
+}
+
+.meldung {
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin: 12px 0 0;
+}
+.meldung.ist-richtig {
+  background: var(--richtig-hell);
+  color: var(--richtig);
+}
+.meldung.ist-falsch {
+  background: var(--falsch-hell);
+  color: var(--falsch);
+}
+.aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.aktionen.links {
+  justify-content: flex-start;
+}
+
+.zeile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 14px 0;
+}
+.zeile input[type="range"] {
+  width: 100%;
+  max-width: 520px;
+  height: 36px;
+}
+.schalter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.schalter input {
+  width: 26px;
+  height: 26px;
+}
+
+.werte {
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 16px;
+}
+.werte th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--leise);
+  padding: 4px 16px 4px 0;
+  vertical-align: top;
+}
+.werte td.klein {
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.tippflaeche {
+  margin-top: 16px;
+  height: 220px;
+  border-radius: 18px;
+  border: 2px dashed var(--linie);
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--leise);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 40ms linear;
+}
+.tippflaeche.blitzt {
+  background: var(--akzent-hell);
+  border-color: var(--akzent);
+  color: var(--akzent);
+}
+.punkte {
+  position: relative;
+  height: 56px;
+  margin: 16px 0 0;
+  background: #faf8f6;
+  border-radius: 10px;
+}
+.mitte-strich {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  bottom: 18px;
+  width: 2px;
+  background: var(--richtig);
+}
+.punkt {
+  position: absolute;
+  top: 14px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--akzent);
+  opacity: 0.7;
+}
+.skala {
+  position: absolute;
+  bottom: 2px;
+  font-size: 12px;
+  color: var(--leise);
+}
+.skala.links {
+  left: 8px;
+}
+.skala.rechts {
+  right: 8px;
+}

@@ -1,0 +1,108 @@
+/* Farbthema von Merici Musik (Palette, Dunkelmodus, Logo-Form): gehört zum App-Profil. Eingebunden von styles.css. */
+:root {
+  --bg: #f7f5fa;
+  --surface: #ffffff;
+  --surface-2: #efebf5;
+  --ink: #271f35;
+  --muted: #605674;
+  --line: #e4deec;
+  --line-strong: #c6bbd6;
+  --brand: #a98bd6;
+  --accent: #6a3fa6;
+  --accent-strong: #50307f;
+  --accent-soft: #efe7f8;
+  --on-accent: #ffffff;
+  /* gemeisterte Stufe im Lernstand: leicht Sand · mittel Grün · schwer Dunkelgrün */
+  /* Lernstand: Stufen-Punkte (unter 50 % · 50–79 % · ab 80 %/gemeistert) – deutlich verschieden hell */
+  --lv-low: #d85a30; --lv-mid: #e2b448; --lv-high: #1f6f4a; --lv-ring: #9aa8a3;
+  --good: #1f7a4d;
+  --good-soft: #e3f4ea;
+  --good-strong: #17603b;
+  --bad: #c0392b;
+  --bad-soft: #fceeec;
+  --on-bad: #ffffff;
+  /* zweite Akzentfarbe: Koralle (sparsam: Nummern, Fortschritt, gemeistert, mittel/schwer) */
+  --accent-2: #d85a30;
+  --accent-2-strong: #993c1d;
+  --accent-2-soft: #faece7;
+  --hint: #8a5a00;
+  --hint-soft: #fff6dc;
+  --hint-line: #efd48a;
+  --star: #f0b400;
+  --chart: #8a6fb8;
+  --focus: #50307f;
+  /* Stufenwahl: Farbe der leichten Stufe */
+  --lv1: var(--accent); --lv1-strong: var(--accent-strong); --lv1-soft: var(--accent-soft);
+  --logo-radius: 11px;
+  --logo-bg: transparent;
+  --logo-radius-large: 18px;
+  --shadow-rgb: 45, 30, 75;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #17131f;
+    --surface: #201a2c;
+    --surface-2: #2a2339;
+    --ink: #ece7f5;
+    --muted: #b0a6c4;
+    --line: #352d47;
+    --line-strong: #54496b;
+    --brand: #a98bd6;
+    --accent: #b494e8;
+    --accent-strong: #d0bbf5;
+    --accent-soft: #2b2142;
+    --on-accent: #1d1030;
+    --lv-low: #f0997b; --lv-mid: #b98f2c; --lv-high: #7fe0b0; --lv-ring: #6b7b76;
+    --good: #52cc8f;
+    --good-soft: #143424;
+    --good-strong: #7fe0b0;
+    --bad: #ff8a80;
+    --bad-soft: #3d1614;
+    --on-bad: #2b0a07;
+    --accent-2: #f0997b;
+    --accent-2-strong: #f5c4b3;
+    --accent-2-soft: #3a241b;
+    --hint: #f2cb63;
+    --hint-soft: #30280f;
+    --hint-line: #6b5518;
+    --star: #f5c400;
+    --chart: #a58bd0;
+    --focus: #d0bbf5;
+    --shadow: none;
+  }
+}
+/* manueller Dunkelmodus (data-theme an <html>): dieselben Werte wie oben */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #17131f;
+  --surface: #201a2c;
+  --surface-2: #2a2339;
+  --ink: #ece7f5;
+  --muted: #b0a6c4;
+  --line: #352d47;
+  --line-strong: #54496b;
+  --brand: #a98bd6;
+  --accent: #b494e8;
+  --accent-strong: #d0bbf5;
+  --accent-soft: #2b2142;
+  --on-accent: #1d1030;
+  --lv-low: #f0997b; --lv-mid: #b98f2c; --lv-high: #7fe0b0; --lv-ring: #6b7b76;
+  --good: #52cc8f;
+  --good-soft: #143424;
+  --good-strong: #7fe0b0;
+  --bad: #ff8a80;
+  --bad-soft: #3d1614;
+  --on-bad: #2b0a07;
+  --accent-2: #f0997b;
+  --accent-2-strong: #f5c4b3;
+  --accent-2-soft: #3a241b;
+  --hint: #f2cb63;
+  --hint-soft: #30280f;
+  --hint-line: #6b5518;
+  --star: #f5c400;
+  --chart: #a58bd0;
+  --focus: #d0bbf5;
+  --shadow: none;
+}
