@@ -30,7 +30,10 @@ export const profil: AppProfil = {
   },
   storage: {
     dot: "nutrotto",
-    dash: "mm",
+    // „nu“ seit 08.12.2026: vorher „mm“ wie Mathe; unter einer gemeinsamen Adresse löschte das Abmelden in einem Fach sonst
+    // die Editor-Sicherungen des anderen. Alte Schlüssel übernimmt main.tsx, wenn die App allein auf ihrer Adresse liegt.
+    dash: "nu",
+    legacyDash: "mm",
     textFont: "nutrotto.textFont",
     textFontDirty: "nutrotto.textFont.dirty",
   },

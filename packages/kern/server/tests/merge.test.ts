@@ -251,6 +251,14 @@ test("tabellenHash unterscheidet Typ, rowid und Reihenfolge der Werte", () => {
   assert.equal(h("INSERT INTO t VALUES (1, 'x')"), basis);
 });
 
+test("eine Spalte namens rowid/oid/_rowid_ verdeckt die echte rowid: Abbruch statt still anderer rowids", () => {
+  const db = new DatabaseSync(":memory:");
+  for (const name of ["rowid", "OID", "_rowid_"]) {
+    db.exec(`DROP TABLE IF EXISTS t; CREATE TABLE t("${name}" TEXT, x); INSERT INTO t(_rowid_, "${name}", x) VALUES (500, 'r1', 1)`);
+    assert.throws(() => tabellenHash(db, "main", "t"), /verdeckt die rowid/, name);
+  }
+});
+
 test("harter Abbruch (SIGKILL) zu beliebiger Zeit: Ziel fehlt oder ist vollständig, Originale unberührt, Neustart klappt", async () => {
   const dir = ordnerMitVorrat("kill");
   const vorher = staende(dir);

@@ -26,10 +26,16 @@
 #   5. Datenbanken samt -wal/-shm in den neuen Ordner kopieren, jede Datei per SHA-256 verglichen.
 #   6. merici-daten zusammenfuehren: jede Tabelle Hash-gleich nachgewiesen, Geheimnisprobe je Fach, sonst kein merici.sqlite.
 #   7. Gemeinsamen Container starten, warten bis alle Fächer antworten.
-#   Schlägt ab Schritt 4 etwas fehl, laufen die alten Container automatisch wieder (neue .env und Kopien werden beiseitegelegt).
+#   Schlägt ab Schritt 4 etwas fehl, laufen die alten Container automatisch wieder (neue .env und Kopien werden beiseitegelegt);
+#   in Schritt 2 und 3 wird nur die neue .env beiseitegelegt. Das gilt auch bei Strg-C oder geschlossenem Terminal: der
+#   Rückweg ignoriert weitere Signale, wartet auf noch laufende Server-Schritte (Sperre) und schreibt erst in ein Protokoll.
+#   War Schritt 7 schon erfolgreich, bleibt der gemeinsame Container. Am Ende steht $NEU/UMGESTELLT (Voraussetzung für Updates).
 #
+# Vorher: Redirect-URIs beim Schulkonto-Anbieter ergänzen (die alten bleiben bis zum Ende gültig), Nacht-Deploy der alten
+# Fächer aus (Repository-Variable NACHT_DEPLOY); die Server-Sicherung muss merici.sqlite kennen
+# (scripts/server/schulplattform-backup.sh; sonst bricht die Prüfung ab, übersteuern mit MERICI_SICHERUNG_PRUEFEN=aus).
 # Danach von Hand (das Skript gibt die Liste aus): Reverse-Proxy der neuen Adresse, 301 von den alten Adressen,
-# Redirect-URIs beim Schulkonto-Anbieter, Server-Sicherung auf merici.sqlite umstellen.
+# MCP-Verbindungen auf die neue Adresse.
 set -euo pipefail
 
 MODUS="${1:-update}"
@@ -57,8 +63,12 @@ case "$PUBLIC_URL" in https://*/*|http://*/*) echo "✗ MERICI_GESAMT_PUBLIC_URL
 case "$PORT" in *[!0-9]*|'') echo "✗ MERICI_GESAMT_PORT ist keine Zahl." >&2; exit 2 ;; esac
 
 # Ein Skript auf dem Server ausführen; Argumente sicher gequotet, das Skript kommt über stdin
-auf_server() { local a args=""; for a in "$@"; do args+=" $(printf %q "$a")"; done; ssh -o BatchMode=yes "$HOST" "bash -s --$args"; }
-remote() { ssh -o BatchMode=yes "$HOST" "$@"; }
+SSH_OPT=(-o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8)
+auf_server() { local a args=""; for a in "$@"; do args+=" $(printf %q "$a")"; done; ssh "${SSH_OPT[@]}" "$HOST" "bash -s --$args"; }
+remote() { ssh "${SSH_OPT[@]}" "$HOST" "$@"; }
+# Sperre auf dem Server: Schritte 4 bis 6 und der Rückweg laufen nie gleichzeitig (ein Server-Skript, dessen ssh abriss,
+# läuft dort weiter, bis es fertig ist oder an der toten Verbindung scheitert)
+SPERRE=/tmp/merici-umstellung.lock
 # deploy-merici-alle.sh mit den Werten dieses Servers
 merici_alle() {
   MERICI_ALLE_HOST="$HOST" MERICI_ALLE_REMOTE_DIR="$NEU" MERICI_ALLE_DOCKER="$DOCKER" MERICI_ALLE_KI_NETZ="${ANGELEKTRON_KI_NETZ:-}" \
@@ -70,9 +80,9 @@ remote true </dev/null || { echo "✗ Keine SSH-Verbindung zu $HOST." >&2; exit 
 # ---------------------------------------------------------------------------------------------------------------------
 # Prüfungen auf dem Server (pruefen, umstellen): gibt fach:quelle:uid:gid je Fach aus, bricht bei jedem Zweifel ab
 pruefe_alt() {
-  auf_server "$NEU" "$PORT" "$NAME" "${ALT[@]}" <<'SERVER'
+  auf_server "$NEU" "$PORT" "$NAME" "${MERICI_SICHERUNG_PRUEFEN:-an}" "${ALT[@]}" <<'SERVER'
 set -euo pipefail
-NEU="$1"; PORT="$2"; NAME="$3"; shift 3
+NEU="$1"; PORT="$2"; NAME="$3"; SICHERUNG_PRUEFEN="$4"; shift 4
 fehler=0
 nein() { echo "  ✗ $*" >&2; fehler=1; }
 [ "$#" -gt 0 ] || nein "Keine alten Ordner in deploy.local.env (MERICI_REMOTE_DIR …)."
@@ -81,6 +91,7 @@ for eintrag in "$@"; do
   [ -d "$ordner" ] || { nein "$fach: Ordner $ordner fehlt."; continue; }
   [ ! -e "$ordner/STILLGELEGT" ] || nein "$fach: $ordner ist schon stillgelegt (Umstellung lief schon? Sonst: scripts/deploy-merici.sh zurueck)."
   [ -f "$ordner/.env" ] || nein "$fach: $ordner/.env fehlt."
+  [ ! -e "$ordner/app.new" ] || nein "$fach: $ordner/app.new liegt da (läuft gerade ein Deploy des alten Fachs? Abwarten, sonst nach einem Fehlschlag löschen)."
   laeuft="$(docker container inspect -f '{{.State.Running}}' "$container" 2>/dev/null || echo fehlt)"
   [ "$laeuft" != fehlt ] || { nein "$fach: Container $container gibt es nicht."; continue; }
   docker image inspect "$container:latest" >/dev/null 2>&1 || nein "$fach: Image $container:latest fehlt."
@@ -104,6 +115,15 @@ if command -v ss >/dev/null 2>&1 && ss -ltnH "sport = :$PORT" | grep -q .; then 
 frei="$(df -Pk "$(dirname "$NEU")" | awk 'NR==2{print $4}')"
 noetig=0; for eintrag in "$@"; do IFS=: read -r _ _ ordner <<<"$eintrag"; noetig=$(( noetig + $(du -sk "$ordner/data" 2>/dev/null | cut -f1 || echo 0) )); done
 [ "$frei" -gt $(( noetig * 4 )) ] || nein "Zu wenig Platz: frei $(( frei / 1024 )) MB, nötig etwa $(( noetig * 4 / 1024 )) MB (Kopien, Gesamtdatei, Sicherung)."
+# ein Deploy der alten Fächer, der gerade baut, könnte nach dem Stopp einen alten Container wieder anlegen
+if command -v flock >/dev/null 2>&1 && ! flock -n /tmp/schulplattform-build.lock true; then
+  nein "Gerade baut ein Deploy (Sperre /tmp/schulplattform-build.lock). Abwarten und Nacht-Deploy der alten Fächer ausschalten."
+fi
+# Server-Sicherung (falls es sie gibt): eine alte Fassung sichert nach der Umstellung still nur noch die eingefrorenen Einzeldateien
+sicherung=/srv/schulplattform-backup.sh
+if [ "$SICHERUNG_PRUEFEN" != aus ] && [ -f "$sicherung" ] && ! grep -q 'merici.sqlite' "$sicherung"; then
+  nein "$sicherung kennt merici.sqlite noch nicht: erst die Fassung aus scripts/server/ einspielen (übersteuern: MERICI_SICHERUNG_PRUEFEN=aus)."
+fi
 exit "$fehler"
 SERVER
 }
@@ -134,10 +154,20 @@ SERVER
 # Rückweg: gemeinsamen Container stoppen, alte wieder an. $1 = beiseite (automatisch nach Fehlschlag: neue .env und Daten
 # beiseitelegen, damit ein neuer Versuch sauber beginnt) oder still (zurueck von Hand: neuer Ordner wird stillgelegt, Daten bleiben)
 alte_wieder_an() {
-  auf_server "$NEU" "$NAME" "$1" "${ALT[@]}" <<'SERVER'
+  auf_server "$NEU" "$NAME" "$1" "$SPERRE" "${ALT[@]}" <<'SERVER'
 set -uo pipefail
-NEU="$1"; NAME="$2"; ART="$3"; shift 3
-if docker container inspect "$NAME" >/dev/null 2>&1; then docker update --restart=no "$NAME" >/dev/null; docker stop -t 30 "$NAME" >/dev/null && echo "  $NAME gestoppt."; fi
+NEU="$1"; NAME="$2"; ART="$3"; SPERRE="$4"; shift 4
+trap '' PIPE HUP   # auch ohne Leser (abgerissene Verbindung) bis zum Ende laufen
+if command -v flock >/dev/null 2>&1; then
+  exec 8>"$SPERRE"
+  flock -w 1800 8 || echo "  (ein anderer Schritt hält die Sperre seit 30 Minuten, mache trotzdem weiter)"
+fi
+rm -f "$NEU/UMGESTELLT"
+if docker container inspect "$NAME" >/dev/null 2>&1; then
+  docker update --restart=no "$NAME" >/dev/null; docker stop -t 30 "$NAME" >/dev/null && echo "  $NAME gestoppt."
+  # nach einem Fehlversuch entfernen (Daten liegen im Ordner, nicht im Container), sonst wiese ihn der nächste Versuch ab
+  [ "$ART" != beiseite ] || docker rm "$NAME" >/dev/null
+fi
 stempel="$(date +%Y%m%d-%H%M%S)"
 if [ "$ART" = beiseite ]; then
   [ ! -e "$NEU/.env" ] || mv "$NEU/.env" "$NEU/.env.fehlversuch-$stempel"
@@ -158,20 +188,69 @@ done
 SERVER
 }
 
+# Abbruch der Umstellung (EXIT-Trap, ZURUECK=env ab Schritt 2, =1 ab Schritt 4). Läuft auch ohne Terminal (SIGHUP) und
+# bei einem zweiten Strg-C zu Ende: weitere Signale werden ignoriert, die Ausgabe geht erst in ein Protokoll.
+abbruch() {
+  local stufe="${ZURUECK:-0}" log
+  [ "$stufe" != 0 ] || return 0
+  ZURUECK=0
+  trap '' HUP INT TERM PIPE
+  set +e
+  log="$(mktemp "${TMPDIR:-/tmp}/merici-umstellung.XXXXXX")"
+  {
+    echo "✗ Umstellung abgebrochen ($(date '+%F %T')). Bitte nicht unterbrechen, es wird aufgeräumt …"
+    if [ "$stufe" = env ]; then
+      remote "[ ! -e '$NEU/.env' ] || mv '$NEU/.env' '$NEU/.env.fehlversuch-$(date +%Y%m%d-%H%M%S)'" </dev/null \
+        && echo "  Neue .env beiseitegelegt. Die alten Container liefen die ganze Zeit weiter."
+    else
+      # War Schritt 7 schon durch (alle Fächer antworteten, nur die Schlussausgaben fehlen)? Ohne Antwort vom Server nichts tun.
+      local erfolg="" i
+      for i in 1 2 3 4 5; do
+        erfolg="$(remote "if test -f '$NEU/app/.deployed-rev'; then echo ja; else echo nein; fi" </dev/null 2>/dev/null)" && [ -n "$erfolg" ] && break
+        erfolg=""; sleep 3
+      done
+      if [ -z "$erfolg" ]; then
+        echo "✗ Keine Verbindung zum Server: nichts zurückgerollt. Von Hand prüfen (docker ps -a), dann scripts/deploy-merici.sh zurueck."
+      elif [ "$erfolg" = ja ]; then
+        remote "touch '$NEU/UMGESTELLT'" </dev/null
+        echo "  Der gemeinsame Container war schon erfolgreich gestartet und läuft weiter. Weiter mit der Liste von Hand."
+      else
+        echo "  Starte die alten Container wieder …"
+        alte_wieder_an beiseite || echo "✗ Bitte von Hand prüfen (docker ps -a), danach scripts/deploy-merici.sh zurueck."
+      fi
+    fi
+  } >"$log" 2>&1
+  cat "$log" >&2 2>/dev/null || true
+  echo "  (Protokoll: $log)" >&2 2>/dev/null || true
+}
+
+# Die alten Container müssen nach dem Stopp aus bleiben (ein alter Deploy könnte sonst einen wieder anlegen)
+alte_noch_aus() {
+  auf_server "${ALT[@]}" <<'SERVER'
+set -euo pipefail
+for eintrag in "$@"; do
+  IFS=: read -r fach container ordner <<<"$eintrag"
+  laeuft="$(docker container inspect -f '{{.State.Running}}' "$container" 2>/dev/null || echo false)"
+  [ "$laeuft" = false ] || { echo "  ✗ $container läuft wieder (ein Deploy der alten Fächer?)." >&2; exit 1; }
+done
+SERVER
+}
+
 checkliste() {
   local fach eintrag container ordner
   echo
   echo "Noch von Hand (in dieser Reihenfolge):"
-  echo "  1. Reverse-Proxy (Plesk): ${PUBLIC_URL#*://} → http://127.0.0.1:$PORT (Websockets an, Proxy-Puffer aus wie bisher)."
-  echo "  2. Alte Adressen dauerhaft (301) umleiten, Pfad mitnehmen:"
-  for eintrag in "${ALT[@]}"; do IFS=: read -r fach container ordner <<<"$eintrag"
-    echo "       alte Adresse von $fach → $PUBLIC_URL/$fach/"; done
-  echo "  3. Schulkonto-Anbieter (IServ): Redirect-URIs eintragen:"
+  echo "  1. Schulkonto-Anbieter (IServ): diese Redirect-URIs eingetragen? (am besten schon vorher)"
   for eintrag in "${ALT[@]}"; do IFS=: read -r fach container ordner <<<"$eintrag"
     echo "       $PUBLIC_URL/$fach/auth/iserv/callback"; done
-  echo "  4. Server-Sicherung: statt der Einzeldateien $NEU/data/merici.sqlite sichern, im laufenden Betrieb nur mit"
-  echo "       docker exec $NAME node --import tsx /repo/packages/kern/scripts/merici-daten.ts sichern"
-  echo "  5. Alle melden sich einmal neu an (neue Adresse). Installierte Web-Apps neu hinzufügen."
+  echo "  2. Reverse-Proxy (Plesk): ${PUBLIC_URL#*://} → http://127.0.0.1:$PORT (Websockets an, Proxy-Puffer aus wie bisher)."
+  echo "  3. Alte Adressen dauerhaft (301) umleiten, Pfad mitnehmen (nginx: return 301 <neu>/<fach>\$request_uri):"
+  for eintrag in "${ALT[@]}"; do IFS=: read -r fach container ordner <<<"$eintrag"
+    echo "       alte Adresse von $fach → $PUBLIC_URL/$fach/"; done
+  echo "  4. MCP-Verbindungen (Claude u. a.) auf $PUBLIC_URL/<fach>/mcp umstellen; die Schlüssel bleiben gültig,"
+  echo "       der Umleitung folgen MCP-Programme nicht."
+  echo "  5. Server-Sicherung: der nächste Lauf muss „merici“ melden (sichert $NEU/data/merici.sqlite mit sqlite3 .backup)."
+  echo "  6. Alle melden sich einmal neu an (neue Adresse). Installierte Web-Apps neu hinzufügen."
   echo "  Die alten Ordner und Datenbanken bleiben unverändert liegen (Rückweg: scripts/deploy-merici.sh zurueck)."
 }
 
@@ -190,22 +269,24 @@ case "$MODUS" in
     echo "→ 1. Prüfe die alten Fach-Container auf $HOST …"
     zeilen="$(pruefe_alt)" || { echo "✗ So geht die Umstellung nicht (siehe oben). Nichts geändert." >&2; exit 1; }
     uid="$(head -n 1 <<<"$zeilen" | cut -d: -f3)"; gid="$(head -n 1 <<<"$zeilen" | cut -d: -f4)"
+    # Ab hier räumt ein Abbruch auf (Fehler, Strg-C, geschlossenes Terminal): erst nur die neue .env, ab Schritt 4 der Rückweg
+    ZURUECK=env
+    trap abbruch EXIT
+    trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
     echo "→ 2. Schreibe $NEU/.env …"
     env_zusammenfuehren "" "$uid" "$gid"
     remote "set -e; mkdir -p '$NEU/data' '$NEU/backup'; chown $uid:$gid '$NEU/data'; chmod 700 '$NEU/data' '$NEU/backup'"
     echo "→ 3. Code hochladen und bauen (die alten Container laufen weiter) …"
-    if ! merici_alle bauen; then
-      remote "mv '$NEU/.env' '$NEU/.env.fehlversuch-$(date +%Y%m%d-%H%M%S)'" || true
-      echo "✗ Bauen fehlgeschlagen, die alten Container laufen unverändert. Neue .env beiseitegelegt." >&2; exit 1
-    fi
+    merici_alle bauen || { echo "✗ Bauen fehlgeschlagen, die alten Container laufen unverändert." >&2; exit 1; }
+    remote "rm -f '$NEU/app/.deployed-rev'"   # entsteht erst, wenn Schritt 7 gelingt (daran erkennt der Abbruch den Erfolg)
 
-    # Ab hier: bei jedem Fehler die alten Container wieder starten
     ZURUECK=1
-    trap 'if [ "${ZURUECK:-0}" = 1 ]; then echo "✗ Umstellung abgebrochen, starte die alten Container wieder …" >&2; alte_wieder_an beiseite || echo "✗ Bitte von Hand prüfen: docker ps -a" >&2; fi' EXIT
 
     echo "→ 4. Stoppe die alten Container …"
-    auf_server "${ALT[@]}" <<'SERVER'
+    auf_server "$SPERRE" "${ALT[@]}" <<'SERVER'
 set -euo pipefail
+SPERRE="$1"; shift
+if command -v flock >/dev/null 2>&1; then exec 8>"$SPERRE"; flock -w 600 8; fi
 for eintrag in "$@"; do
   IFS=: read -r fach container ordner <<<"$eintrag"
   docker update --restart=no "$container" >/dev/null
@@ -218,13 +299,22 @@ SERVER
 
     echo "→ 5. Kopiere die Datenbanken (jede Datei per SHA-256 verglichen) …"
     # shellcheck disable=SC2086  # eine Zeile je Fach, ohne Leerzeichen
-    auf_server "$NEU" "$uid" "$gid" $zeilen <<'SERVER'
+    auf_server "$NEU" "$uid" "$gid" "$SPERRE" $zeilen <<'SERVER'
 set -euo pipefail
-NEU="$1"; UID_="$2"; GID_="$3"; shift 3
+NEU="$1"; UID_="$2"; GID_="$3"; SPERRE="$4"; shift 4
+if command -v flock >/dev/null 2>&1; then
+  exec 8>"$SPERRE"; flock -w 600 8
+  # Die Server-Sicherung öffnet die Datenbanken; schließt sie als letzte Verbindung, legt SQLite den -wal in die Hauptdatei
+  # (gleicher Inhalt, andere Bytes, -wal weg). Mitten im Kopieren ergäbe das Hauptdatei alt + kein -wal. Also ihre Sperre halten.
+  if [ -w /run ] || [ -w /run/schulplattform-backup.lock ]; then exec 7>>/run/schulplattform-backup.lock; flock -w 900 7; fi   # auch vor dem ersten Lauf nach einem Neustart (tmpfs)
+fi
+# Fingerabdruck aller Teile einer Datenbank (vorhanden oder nicht): vor und nach dem Kopieren muss er gleich sein
+teile() { local t; for t in "" -wal -shm; do if [ -f "$1$t" ]; then echo "$t $(sha256sum < "$1$t")"; else echo "$t fehlt"; fi; done; }
 name_von() { case "$1" in mathe) echo mericimathe ;; physik) echo angelektron ;; informatik) echo nutrotto ;; musik) echo mericimusik ;; esac; }
 for zeile in "$@"; do
   IFS=: read -r fach quelle _ _ <<<"$zeile"
   ziel="$NEU/data/$(name_von "$fach").sqlite"
+  vorher="$(teile "$quelle")"
   for teil in "" -wal -shm; do
     [ -f "$quelle$teil" ] || continue
     [ ! -e "$ziel$teil" ] || { echo "  ✗ $ziel$teil existiert schon." >&2; exit 1; }
@@ -233,17 +323,23 @@ for zeile in "$@"; do
     [ "$a" = "$b" ] || { echo "  ✗ Kopie von $quelle$teil weicht ab." >&2; exit 1; }
     chown "$UID_:$GID_" "$ziel$teil"
   done
+  [ "$(teile "$quelle")" = "$vorher" ] || { echo "  ✗ $fach: Quelle hat sich während des Kopierens verändert (wer öffnet sie?)." >&2; exit 1; }
   echo "  $fach: $(basename "$quelle") → $(basename "$ziel") gleich"
 done
 SERVER
 
     echo "→ 6. Führe zusammen (merici-daten, jede Tabelle Hash-gleich nachgewiesen) …"
     remote "set -e; cd '$NEU/app'; $DOCKER tag $NAME:kandidat $NAME:latest
-      $DOCKER compose -p $NAME -f apps/merici-alle/docker-compose.yml --env-file ../.env run --rm --no-deps -T $NAME \
+      L=''; if command -v flock >/dev/null 2>&1; then L='flock -w 600 $SPERRE'; fi
+      \$L $DOCKER compose -p $NAME -f apps/merici-alle/docker-compose.yml --env-file ../.env run --rm --no-deps -T $NAME \
         node --import tsx /repo/packages/kern/scripts/merici-daten.ts zusammenfuehren"
+    alte_noch_aus
 
     echo "→ 7. Starte den gemeinsamen Container …"
     merici_alle starten
+    # läuft ein alter wieder, schreibt er seit der Kopie in die alte Datei: dann gilt der Start nicht, Rückweg auf die alten
+    alte_noch_aus || { remote "rm -f '$NEU/app/.deployed-rev'" </dev/null; exit 1; }
+    remote "touch '$NEU/UMGESTELLT'"
     ZURUECK=0
     echo "✓ Umgestellt: $PUBLIC_URL/<fach>/ läuft im gemeinsamen Container."
     checkliste
@@ -261,7 +357,11 @@ SERVER
     ;;
 
   update)
-    # Erst nach der Umstellung: solange ein alter Ordner nicht stillgelegt ist, liefen sonst zwei Stände nebeneinander
+    # Erst nach der Umstellung: solange ein alter Ordner nicht stillgelegt ist, liefen sonst zwei Stände nebeneinander;
+    # UMGESTELLT schreibt nur eine vollständig gelungene Umstellung (nach einem abgebrochenen Lauf fehlte sonst ein Teil der Daten)
+    if ! remote "test -f '$NEU/UMGESTELLT'" </dev/null; then
+      echo "✗ $NEU/UMGESTELLT fehlt: Die Umstellung ist nicht (vollständig) gelaufen. Erst scripts/deploy-merici.sh pruefen bzw. zurueck." >&2; exit 1
+    fi
     for eintrag in "${ALT[@]}"; do
       IFS=: read -r fach container ordner <<<"$eintrag"
       if remote "test -d '$ordner' && test ! -e '$ordner/STILLGELEGT'" </dev/null; then

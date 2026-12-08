@@ -1,10 +1,14 @@
 #!/bin/bash
 #
-# Sicherung der Schulplattform (Mathe, Physik, Informatik) auf dem Schulserver.
+# Sicherung der Schulplattform auf dem Schulserver: die Einzel-Datenbanken der Fächer (Mathe, Physik, Informatik) und,
+# sobald es sie gibt, die gemeinsame merici.sqlite des Containers „merici“ (scripts/deploy-merici.sh umstellen).
+# Nach der Umstellung liegt in den alten Fach-Ordnern STILLGELEGT; deren Dateien bleiben dann weg, ihre Daten stecken in
+# merici.sqlite. Solange merici.sqlite fehlt (sie entsteht unter anderem Namen und heißt erst fertig so), bleiben die alten
+# Dateien in der Sicherung, auch wenn sie schon stillgelegt sind. So gibt es während der Umstellung keine Lücke.
 # Liegt auf dem Server unter /srv/schulplattform-backup.sh, läuft als root per /etc/cron.d/schulplattform-backup.
 # Anleitung zum Zurückspielen: docs/SICHERUNG.md
 #
-#   schulplattform-backup.sh              nächtlich: Kopien der drei Datenbanken und der drei .env-Dateien,
+#   schulplattform-backup.sh              nächtlich: Kopien der Datenbanken und ihrer .env-Dateien,
 #                                         verschlüsselt (gpg, AES256) per WebDAV ins IServ; Aufbewahrung dort
 #                                         KEEP_DAYS Tagesstände plus je ein Anker nahe ANCHOR_DAYS
 #   schulplattform-backup.sh --lokal      stündlich: gepackte Kopien der Datenbanken nur auf dem Server (KEEP_HOURS Stunden)
@@ -15,7 +19,8 @@
 # Upload nachweislich vollständig ist.
 #
 # Einstellungen (optional) in /srv/schulplattform-backup.env, z. B. MAILTO=…; die WebDAV-Zugangsdaten sind die des
-# Mailversands (SMTP_USER/SMTP_PASS aus der .env von Mathe). Passphrase: /srv/schulplattform-backup.key (nur root).
+# Mailversands (SMTP_USER/SMTP_PASS aus der .env von Mathe, ohne die aus der gemeinsamen .env, dort auch als MATHE__SMTP_…).
+# Passphrase: /srv/schulplattform-backup.key (nur root).
 
 set -u
 umask 077
@@ -27,7 +32,9 @@ APPS="${APPS:-mericimathe angelektron nutrotto}"
 BASE="${BASE:-/srv/docker}"
 LOCAL_DIR="${LOCAL_DIR:-/srv/backups/schulplattform}"
 KEY_FILE="${KEY_FILE:-/srv/schulplattform-backup.key}"
+MERICI="${MERICI:-merici}"   # Ordner des gemeinsamen Containers unter $BASE (Datei data/merici.sqlite)
 CRED_ENV="${CRED_ENV:-$BASE/mericimathe/.env}"
+[ -f "$CRED_ENV" ] || [ ! -f "$BASE/$MERICI/.env" ] || CRED_ENV="$BASE/$MERICI/.env"
 WEBDAV_URL="${WEBDAV_URL:-}"   # Zielordner im WebDAV mit / am Ende, z. B. https://webdav.example.org/Files/Backups/Schulplattform/
 KEEP_DAYS="${KEEP_DAYS:-14}"
 ANCHOR_DAYS="${ANCHOR_DAYS:-30 90 365}"
@@ -62,12 +69,26 @@ flock -w 900 9 || fail "Ein anderer Sicherungslauf hängt seit über 15 Minuten.
 # Wert aus einer .env lesen (die Dateien sind nicht als Shell-Skript lesbar)
 envval() { grep "^$2=" "$1" | head -1 | cut -d= -f2- | sed -E "s/^\"(.*)\"$/\1/; s/^'(.*)'$/\1/"; }
 
+# Was gesichert wird (Namen der Ordner unter $BASE): merici, sobald data/merici.sqlite fertig ist, dazu jedes alte Fach,
+# das nicht stillgelegt ist oder dessen Daten noch nicht in merici.sqlite angekommen sind
+quellen() {
+  local app gesamt=""
+  [ -f "$BASE/$MERICI/data/merici.sqlite" ] && { gesamt=1; echo "$MERICI"; }
+  for app in $APPS; do
+    # nach der Umstellung: stillgelegt, oder Ordner/Datei schon aufgeräumt
+    [ -n "$gesamt" ] && { [ -f "$BASE/$app/STILLGELEGT" ] || [ ! -e "$(datei "$app")" ]; } && continue
+    echo "$app"
+  done
+}
+datei() { if [ "$1" = "$MERICI" ]; then echo "$BASE/$1/data/merici.sqlite"; else echo "$BASE/$1/data/$1.sqlite"; fi; }
+QUELLEN=$(quellen)
+
 # Stimmige, geprüfte Kopien aller Datenbanken nach $1
 snapshot() {
   local dir="$1" app src dst res
-  for app in $APPS; do
-    src="$BASE/$app/data/$app.sqlite"
-    dst="$dir/$app.sqlite"
+  for app in $QUELLEN; do
+    src=$(datei "$app")
+    dst="$dir/$(basename "$src")"
     [ -f "$src" ] || fail "Datenbank fehlt: $src"
     sqlite3 "$src" ".timeout 20000" ".backup '$dst'" 2>"$dir/err" || fail "Kopie von $app fehlgeschlagen: $(tail -2 "$dir/err")"
     res=$(sqlite3 "$dst" "PRAGMA integrity_check;" 2>&1 | head -3)
@@ -87,13 +108,13 @@ if [ "$MODE" = lokal ]; then
   tar -czf "$out" -C "$WORK" . || fail "tar fehlgeschlagen ($out)"
   rm -rf "$WORK"
   find "$LOCAL_DIR/stuendlich" -name 'schulplattform-*.tar.gz' -mmin +$((KEEP_HOURS * 60)) -delete
-  log "✅ stündlich: $(basename "$out") ($(du -h "$out" | cut -f1)), behalten: $(ls "$LOCAL_DIR/stuendlich" | wc -l)"
+  log "✅ stündlich: $(basename "$out") ($(du -h "$out" | cut -f1); $(echo $QUELLEN)), behalten: $(ls "$LOCAL_DIR/stuendlich" | wc -l)"
   exit 0
 fi
 
 # ------------------------------------------------------------------ nächtlich, verschlüsselt ins IServ
-DAV_USER=$(envval "$CRED_ENV" SMTP_USER)
-DAV_PASS=$(envval "$CRED_ENV" SMTP_PASS)
+DAV_USER=$(envval "$CRED_ENV" SMTP_USER); [ -n "$DAV_USER" ] || DAV_USER=$(envval "$CRED_ENV" MATHE__SMTP_USER)
+DAV_PASS=$(envval "$CRED_ENV" SMTP_PASS); [ -n "$DAV_PASS" ] || DAV_PASS=$(envval "$CRED_ENV" MATHE__SMTP_PASS)
 [ -n "$DAV_USER" ] && [ -n "$DAV_PASS" ] || fail "WebDAV-Zugangsdaten (SMTP_USER/SMTP_PASS) fehlen in $CRED_ENV"
 [ -s "$KEY_FILE" ] || fail "Passphrase fehlt: $KEY_FILE"
 CURL_AUTH=$(mktemp)
@@ -114,7 +135,7 @@ if [ "$MODE" = nacht ]; then
   WORK=$(mktemp -d "$LOCAL_DIR/.arbeit-XXXXXX")
   snapshot "$WORK"
   mkdir "$WORK/env"
-  for app in $APPS; do cp "$BASE/$app/.env" "$WORK/env/$app.env" || fail ".env von $app fehlt"; done
+  for app in $QUELLEN; do cp "$BASE/$app/.env" "$WORK/env/$app.env" || fail ".env von $app fehlt"; done
   out="$LOCAL_DIR/naechtlich/$NAME"
   tar -czf - -C "$WORK" . | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$KEY_FILE" \
       --symmetric --cipher-algo AES256 -o "$out" || fail "Verschlüsseln fehlgeschlagen"
@@ -162,4 +183,4 @@ fi
 
 # lokal nur die neueste nächtliche Sicherung behalten
 ls -1t "$LOCAL_DIR"/naechtlich/schulplattform-*.tar.gz.gpg 2>/dev/null | tail -n +2 | xargs -r rm -f
-log "✅ nächtlich: $NAME"
+log "✅ nächtlich: $NAME ($(echo $QUELLEN))"

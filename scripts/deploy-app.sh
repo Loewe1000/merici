@@ -153,7 +153,9 @@ done_step
 step "Tausche den Container aus …"
 # Fester Compose-Projektname (-p): ohne ihn hießen alle Projekte nach dem Ordner „app“, und --remove-orphans entfernte die
 # Container der anderen Apps (31.10.2026). --no-build: das Image ist schon gebaut (kandidat → latest).
-if ! remote "set -e; rm -rf '$REMOTE_DIR/app' && mv '$REMOTE_DIR/app.new' '$REMOTE_DIR/app'; cd '$REMOTE_DIR/app'
+# STILLGELEGT noch einmal unmittelbar vor dem Austausch: eine Umstellung kann während Bau und Typprüfung begonnen haben
+if ! remote "set -e; if [ -e '$REMOTE_DIR/STILLGELEGT' ]; then echo '  ✗ Inzwischen stillgelegt (gemeinsamer Container), kein Austausch.' >&2; rm -rf '$REMOTE_DIR/app.new'; exit 1; fi
+  rm -rf '$REMOTE_DIR/app' && mv '$REMOTE_DIR/app.new' '$REMOTE_DIR/app'; cd '$REMOTE_DIR/app'
   docker tag $NAME:kandidat $NAME:latest
   env START_URL='$START_URL' docker compose -p $NAME -f $APP/docker-compose.yml --env-file ../.env up -d --no-build --remove-orphans
   docker image prune -f --filter 'until=72h' --filter 'label!=schulplattform.keep=typst' >/dev/null || echo '  (Aufräumen alter Images nicht möglich, Deploy geht weiter)'"; then

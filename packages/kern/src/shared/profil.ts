@@ -78,6 +78,9 @@ export interface AppProfil {
     readonly dash: string;
     /** frühere Schreibweise des Punkt-Präfixes, deren Schlüssel beim Start übernommen werden (nur Merici: „mathemarks“) */
     readonly legacyDot?: string;
+    /** frühere Schreibweise des Bindestrich-Präfixes, beim Start übernommen, aber nur ohne Basispfad (ui/speicherSchluessel.ts);
+     *  nur Informatik: „mm“, das im gemeinsamen Container mit Mathe zusammenfiele */
+    readonly legacyDash?: string;
     /** Textschrift (lokal + noch nicht gesendet) */
     readonly textFont: string;
     readonly textFontDirty: string;

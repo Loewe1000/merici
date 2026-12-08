@@ -54,11 +54,12 @@ test("roundIdFromKey: gültige Schlüssel bleiben, ungültige werden zu einem st
 test("clearPersonalLocalData: Entwürfe weg, ausstehende Ergebnisse bleiben (ohne Protokoll), Adressverlauf weg", async () => {
   await withBrowser(async ({ local, session }) => {
     const { clearPersonalLocalData } = (await import(localPath)) as { clearPersonalLocalData: () => void };
-    local.setItem("mm-editor-u1-plan-x", "{}"); local.setItem("andere", "bleibt");
+    local.setItem("nu-editor-u1-plan-x", "{}"); local.setItem("mm-editor-u1-plan-y", "{}"); local.setItem("andere", "bleibt");
     local.setItem("nutrotto.pendingResults.u1", JSON.stringify([{ key: "k", blockId: "a", items: [], log: [{ task: 1 }] }]));
     session.setItem("nutrotto.nav", "x");
     clearPersonalLocalData();
-    assert.equal(local.getItem("mm-editor-u1-plan-x"), null);
+    assert.equal(local.getItem("nu-editor-u1-plan-x"), null);
+    assert.equal(local.getItem("mm-editor-u1-plan-y"), "{}", "Sicherungen von Mathe (gleiche Adresse im gemeinsamen Container) bleiben");
     assert.equal(local.getItem("andere"), "bleibt");
     const pending = JSON.parse(local.getItem("nutrotto.pendingResults.u1")!) as Record<string, unknown>[];
     assert.equal(pending.length, 1);

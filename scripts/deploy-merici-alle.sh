@@ -134,6 +134,9 @@ schritt starten || exit 0
 # - sonst (Container steht): Dateien samt -wal/-shm kopieren; vor der Übernahme auch die alten Einzeldateien
 echo "→ Sichere die Datenbank …"
 remote "set -e; cd '$REMOTE_DIR'; stempel=\$(date +%Y%m%d-%H%M%S); ziel=backup/vor-deploy-\$stempel; tmp=\$ziel.entsteht
+  # eine Server-Sicherung (scripts/server/schulplattform-backup.sh) darf nicht dazwischen öffnen und schließen: als letzte
+  # Verbindung legte SQLite den -wal in die Hauptdatei, mitten im Kopieren der Teile ergäbe das eine halbe Sicherung
+  if command -v flock >/dev/null 2>&1 && { [ -w /run ] || [ -w /run/schulplattform-backup.lock ]; }; then exec 7>>/run/schulplattform-backup.lock; flock -w 900 7; fi
   # Reste eines abgebrochenen Laufs zuerst weg (sonst verweigert merici-daten das Ziel, und halbe Ordner zählten als Sicherung)
   rm -rf backup/*.entsteht data/.deploy-sicherung.sqlite data/.deploy-sicherung.sqlite.entsteht; mkdir -p \"\$tmp\"
   if $DOCKER container inspect -f '{{.State.Running}}' $NAME 2>/dev/null | grep -q true && [ -f data/merici.sqlite ] \\
@@ -154,6 +157,7 @@ remote "set -e; cd '$REMOTE_DIR'; stempel=\$(date +%Y%m%d-%H%M%S); ziel=backup/v
 echo "→ Tausche den Container aus …"
 # Projektname = Containername: so kommen sich mehrere Installationen auf einem Host (z. B. Demo und Schule) nicht in die Quere
 remote "set -e; cd '$REMOTE_DIR/app'
+  [ ! -e '$REMOTE_DIR/STILLGELEGT' ] || { echo '  ✗ $REMOTE_DIR ist stillgelegt (scripts/deploy-merici.sh zurueck lief), kein Austausch.' >&2; exit 1; }
   $DOCKER image inspect $NAME:kandidat >/dev/null 2>&1 || { echo '  ✗ Kein Kandidat gebaut (SCHRITTE=bauen zuerst).' >&2; exit 1; }
   $DOCKER tag $NAME:kandidat $NAME:latest
   $DOCKER compose -p $NAME -f $APP/docker-compose.yml --env-file ../.env up -d --no-build --remove-orphans
@@ -178,6 +182,7 @@ for _ in $(seq 1 100); do
     [ "$code" = 200 ] || echo "  Hinweis: $PUBLIC/${FAECHER%%,*}/api/config antwortet von hier aus mit $code (Reverse-Proxy prüfen)."
     # erst jetzt gilt der Kandidat als ausgeliefert (der Nacht-Deploy vergleicht mit .deployed-rev)
     remote "cd '$REMOTE_DIR/app' && { [ ! -f .kandidat-rev ] || cp .kandidat-rev .deployed-rev; }"
+    set +e   # ab hier nur noch Ausgaben: ein Abriss darf den Erfolg nicht mehr in einen Fehler verwandeln
     echo "✓ $NAME läuft (Commit $(remote "cat '$REMOTE_DIR/app/.deployed-rev'" 2>/dev/null || echo "?"), $stand). Gesamt: $(( SECONDS - T0 )) s."
     links=$(remote "$DOCKER logs $NAME 2>&1 | grep 'einrichtung#token' | tail -n 4" || true)
     if [ -n "${GITHUB_ACTIONS:-}${CI:-}" ]; then

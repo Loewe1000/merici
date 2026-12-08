@@ -155,11 +155,23 @@ scripts/deploy-merici.sh zurueck     # Rückweg: alte Container mit ihren alten 
 Datei `STILLGELEGT` in ihren Ordnern; `deploy-app.sh` und der Nacht-Deploy halten dort an), kopiert die Datenbanken samt
 `-wal`/`-shm` mit Prüfsummenvergleich, führt mit `merici-daten zusammenfuehren` zusammen und startet. Die alten Dateien werden
 dabei nie verändert. Schlägt ein Schritt nach dem Stoppen fehl, laufen die alten Container automatisch wieder; die neue `.env`
-und die Kopien liegen dann als `*.fehlversuch-…` beiseite, ein neuer Versuch beginnt sauber.
+und die Kopien liegen dann als `*.fehlversuch-…` beiseite, ein neuer Versuch beginnt sauber. Das gilt auch bei Strg-C oder
+geschlossenem Terminal (der Rückweg ignoriert weitere Signale, wartet über eine Sperre auf Server-Schritte, die noch laufen,
+und schreibt sein Protokoll nach `$TMPDIR/merici-umstellung.*`). Vor dem Stoppen wird nur die neue `.env` beiseitegelegt. War der
+gemeinsame Container schon erfolgreich gestartet, bleibt er. Erst eine ganz gelungene Umstellung legt `UMGESTELLT` in den neuen
+Ordner; ohne diese Datei verweigert `deploy-merici.sh` jedes Update. `pruefen` bricht ab, solange ein Deploy der alten Fächer
+baut oder die Server-Sicherung `merici.sqlite` nicht kennt (`MERICI_SICHERUNG_PRUEFEN=aus` übersteuert), und die alten
+Deploy-Skripte prüfen `STILLGELEGT` noch einmal unmittelbar vor dem Austausch.
+
+Vorher: die neuen Redirect-URIs beim Anmelde-Anbieter ergänzen (die alten bleiben bis zum Ende gültig). Eine Server-Sicherung
+muss `merici.sqlite` kennen; `scripts/server/schulplattform-backup.sh` sichert sie, sobald sie fertig ist, und lässt alte
+Fächer erst dann weg, wenn sie stillgelegt sind und `merici.sqlite` da ist (keine Lücke während der Umstellung).
 
 Danach von Hand (das Skript gibt die Liste aus): Reverse-Proxy der neuen Adresse, dauerhafte Umleitung (301) von den alten
-Adressen auf `/<fach>/`, die neuen Redirect-URIs beim Anmelde-Anbieter, die Server-Sicherung auf `merici.sqlite` umstellen.
-Alle melden sich einmal neu an; installierte Web-Apps neu hinzufügen.
+Adressen auf `/<fach>/` mit Pfad, MCP-Verbindungen auf `<neu>/<fach>/mcp` umstellen (die Schlüssel bleiben gültig, einer
+Umleitung folgen MCP-Programme nicht). Alle melden sich einmal neu an; installierte Web-Apps neu hinzufügen. Was nur im
+Browser liegt (noch nicht gesendete Ergebnisse, lokale Editor-Sicherungen), bleibt an der alten Adresse; die App sendet
+ausstehende Ergebnisse beim nächsten Öffnen mit Netz, deshalb vorher einmal online öffnen lassen.
 
 `zurueck` stoppt den gemeinsamen Container und startet die alten wieder. Was seit der Umstellung geschrieben wurde, steht nur
 in `merici.sqlite`; vorher bei Bedarf mit `merici-daten heraus` oder `zurueck` herausholen.

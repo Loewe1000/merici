@@ -29,6 +29,10 @@ export function objekte(db: DatabaseSync, schema: string, praefix = ""): Objekt[
 export function tabellenForm(db: DatabaseSync, schema: string, tabelle: string): { spalten: string[]; rowid: boolean; ordnung: string } {
   const info = db.prepare(`PRAGMA ${schema}.table_xinfo(${q(tabelle)})`).all() as { name: string; type: string; pk: number; hidden: number }[];
   const spalten = info.filter((c) => c.hidden === 0 || c.hidden === 1).map((c) => c.name);
+  // Eine Spalte, die wie die rowid heißt, verdeckt die echte: Kopie und Nachweis sähen dann die Spalte statt der rowid.
+  // In den Schemas der Apps gibt es das nicht; lieber abbrechen als still andere rowids übernehmen.
+  const verdeckt = info.find((c) => ["rowid", "oid", "_rowid_"].includes(c.name.toLowerCase()));
+  if (verdeckt) throw new Error(`Tabelle ${tabelle}: Spalte „${verdeckt.name}“ verdeckt die rowid, Übernahme so nicht sicher.`);
   let hatRowid = true;
   try {
     db.prepare(`SELECT rowid FROM ${schema}.${q(tabelle)} LIMIT 0`).all();

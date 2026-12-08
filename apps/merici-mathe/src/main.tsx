@@ -1,5 +1,5 @@
 // zuerst: Basispfad für fetch (kern/src/basis.ts), bevor anderer Code Anfragen stellt
-import "@schule/kern/src/basis";
+import { BASIS } from "@schule/kern/src/basis";
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -14,27 +14,15 @@ import "@schule/kern/src/ui/wide.css";
 // Meldungen: nach styles.css, weil der Dialog und der Knopf Grundregeln von .dialog und .link-button überschreiben
 import "@schule/kern/src/ui/reports.css";
 import { profil } from "@schule/kern/src/shared/profil";
+import { uebernehmeAlteSpeicherSchluessel } from "@schule/kern/src/ui/speicherSchluessel";
 import { localAdminPage } from "@schule/kern/src/ui/localAdminPages";
 import { registerServiceWorker } from "@schule/kern/src/pwa";
 
 installGlobalErrorReporting();
 const removeScrollFocus = installScrollFocus();
 import.meta.hot?.dispose(removeScrollFocus);
-migrateStorageKeys();
+if (import.meta.env.PROD) uebernehmeAlteSpeicherSchluessel(profil.storage, localStorage, BASIS); // frühere Schreibweisen der Speicherschlüssel (kern/src/ui/speicherSchluessel.ts)
 
-/** Speicherschlüssel einer früheren Schreibweise (profil.storage.legacyDot) einmalig übernehmen (u. a. noch nicht gesendete Ergebnisse). */
-function migrateStorageKeys() {
-  const legacy = profil.storage.legacyDot;
-  if (!legacy) return;
-  try {
-    for (const key of Object.keys(localStorage)) {
-      if (!key.startsWith(legacy + ".")) continue;
-      const next = `${profil.storage.dot}.` + key.slice(legacy.length + 1);
-      if (localStorage.getItem(next) === null) localStorage.setItem(next, localStorage.getItem(key)!);
-      localStorage.removeItem(key);
-    }
-  } catch { /* Speicher gesperrt – dann gibt es auch nichts zu übernehmen */ }
-}
 
 /** Letzte Absicherung: statt weißer Seite eine Meldung; nach einem Seitenwechsel wird neu versucht. */
 function Root() {
