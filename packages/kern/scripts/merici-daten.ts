@@ -1,14 +1,16 @@
-// merici-daten: Daten des gemeinsamen Containers (eine Datei merici.sqlite, Tabellen <fach>__<name>). Läuft nur, wenn die Fächer gestoppt sind.
+// merici-daten: Daten des gemeinsamen Containers (eine Datei merici.sqlite, Tabellen <fach>__<name>).
+// Alle Befehle außer inventar und sichern nur bei gestopptem Container; sichern ist für den laufenden Betrieb gedacht.
 //
 //   npx tsx packages/kern/scripts/merici-daten.ts <befehl> [--ordner /data] …
 //
+//   --quelle mathe=/data/x.sqlite  abweichende Einzeldatei eines Fachs (sonst <FACH>__DATABASE_PATH, sonst der alte Name)
 //   inventar                       Einzeldateien und Gesamtdatei im Ordner: Tabellen und Zeilen (nur Zahlen, über Kopien)
 //   zusammenfuehren [--trocken] [--faecher mathe,physik] [--geheimnis-ignorieren]
 //                                  Einzeldateien → merici.sqlite (Originale bleiben unberührt; Ziel darf nicht existieren)
 //   pruefen                        merici.sqlite gegen die Einzeldateien: jede Tabelle Hash-gleich
 //   heraus --fach mathe --ziel d   ein Fach als neue Einzeldatei (Ziel darf nicht existieren)
 //   zurueck --ziel-ordner d        alle Fächer als Einzeldateien mit den alten Namen in einen leeren Ordner (Rückweg)
-//   sichern [--ziel d]             Sicherung von merici.sqlite (Online-Backup, seitengenau), danach geprüft
+//   sichern [--ziel d]             Sicherung von merici.sqlite (Online-Backup in einem Schritt, auch im laufenden Betrieb), danach geprüft
 //
 // Geheimnisse für die Probe kommen aus der Umgebung: <FACH>__SESSION_SECRET bzw. SESSION_SECRET (wie im Container).
 // Ausgaben enthalten nie Inhalte, nur Namen, Zahlen und Hashes.
@@ -37,6 +39,14 @@ const flag = (name: string) => rest.includes(`--${name}`);
 const ordner = path.resolve(opt("ordner") ?? process.env.DATA_DIR ?? "/data");
 const gesamt = path.join(ordner, GESAMT_DATEI);
 const log = (z: string) => console.log(z);
+/** abweichende Quellen: --quelle mathe=/data/x.sqlite (mehrfach); sonst <FACH>__DATABASE_PATH aus der Umgebung, sonst der alte Name */
+const quellenOpt: Record<string, string> = {};
+rest.forEach((a, i) => {
+  if (a === "--quelle" && rest[i + 1]?.includes("=")) {
+    const [fach, datei] = rest[i + 1].split("=");
+    quellenOpt[fach.trim()] = path.resolve(datei.trim());
+  }
+});
 
 /** Arbeitsordner für Kopien (Einzeldateien im WAL-Betrieb nie direkt öffnen) */
 function mitArbeitsordner<T>(name: string, fn: (dir: string) => T): T {
@@ -54,7 +64,7 @@ async function main() {
   switch (befehl) {
     case "inventar": {
       mitArbeitsordner("inventar", (dir) => {
-        for (const q of quellenFinden({ ordner })) {
+        for (const q of quellenFinden({ ordner, quellen: quellenOpt, env: process.env })) {
           const i = inventarEinzel(q.datei, dir);
           log(`${q.fach.padEnd(11)} ${path.basename(q.datei).padEnd(20)} ${String(i.tabellen).padStart(4)} Tabellen ${String(i.zeilen).padStart(9)} Zeilen  ${(i.groesse / 1e6).toFixed(1)} MB + wal ${(i.wal / 1e6).toFixed(1)} MB`);
         }
@@ -74,6 +84,7 @@ async function main() {
         trocken: flag("trocken"),
         geheimnisIgnorieren: flag("geheimnis-ignorieren"),
         faecher: opt("faecher")?.split(",").map((s) => s.trim()).filter(Boolean),
+        quellen: quellenOpt,
         log,
       });
       for (const f of b.faecher) {
@@ -87,7 +98,7 @@ async function main() {
     case "pruefen": {
       if (!existiert(gesamt)) throw new Error(`${gesamt} fehlt.`);
       mitArbeitsordner("pruefen", (dir) => {
-        const quellen = quellenFinden({ ordner }).map((q) => {
+        const quellen = quellenFinden({ ordner, quellen: quellenOpt, env: process.env }).map((q) => {
           const k = path.join(dir, path.basename(q.datei));
           kopiere(q.datei, k);
           const db = new DatabaseSync(k);
@@ -127,18 +138,23 @@ async function main() {
       fs.mkdirSync(path.dirname(ziel), { recursive: true });
       const tmp = `${ziel}.entsteht`;
       entferne(tmp);
+      // rate -1: alle Seiten in einem Schritt unter einer Lesesperre. Mit kleineren Schritten setzt SQLite das Backup neu an,
+      // sobald eine andere Verbindung schreibt; im laufenden Betrieb wurde es so nie fertig.
       const db = new DatabaseSync(gesamt, { readOnly: true });
       try {
-        await backup(db, tmp);
+        await backup(db, tmp, { rate: -1 });
       } finally {
         db.close();
       }
+      // Geprüft wird die Sicherung selbst (Unversehrtheit, Marke, Aufbau, Tabellen je Fach). Zeilenzahlen nicht: die Fächer
+      // schreiben weiter, die laufende Datei ist einen Augenblick später schon eine andere.
+      const struktur = (i: ReturnType<typeof inventarGesamt>) => JSON.stringify({ ...i, faecher: i.faecher.map((f) => [f.fach, f.tabellen]) });
       const a = inventarGesamt(gesamt);
       const b = inventarGesamt(tmp);
       const chk = new DatabaseSync(tmp, { readOnly: true });
       const ic = (chk.prepare("PRAGMA integrity_check").all() as { integrity_check: string }[]).map((r) => r.integrity_check).join();
       chk.close();
-      if (ic !== "ok" || JSON.stringify(a) !== JSON.stringify(b)) {
+      if (ic !== "ok" || !b.marke || struktur(a) !== struktur(b)) {
         entferne(tmp);
         throw new Error("Sicherung weicht ab oder ist beschädigt; nicht abgelegt.");
       }

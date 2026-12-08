@@ -16,13 +16,13 @@
 // einem kurzen Thread) → Fach-Threads starten → Port öffnen. Stimmt etwas mit den Daten nicht, startet nichts.
 
 import http from "node:http";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { ALLE, fachUmgebung } from "./faecher.mjs";
-import { legeGesamtdateiAn, startentscheidung } from "./startentscheidung.mjs";
+import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const START = path.join(HIER, "start");
@@ -46,6 +46,8 @@ if (!env.PUBLIC_URL) console.warn(`[verteiler] PUBLIC_URL ist nicht gesetzt, neh
 
 const kinder = new Map();
 let endet = false;
+/** laufende automatische Übernahme (Kindprozess merici-daten), solange sie läuft */
+let uebernahme = null;
 /** Stand für /healthz: pruefen → schema → laeuft (oder fehler) */
 let phase = "pruefen";
 
@@ -95,7 +97,11 @@ function starte(fach) {
   const gestartet = Date.now();
   w.on("exit", (code) => {
     kinder.delete(fach);
-    if (endet) return;
+    if (endet) {
+      // direkt hier abschließen: ohne laufende Threads hat die Ereignisschleife nichts mehr und Node endete sonst vor jedem Timer
+      if (kinder.size === 0) abschliessen();
+      return;
+    }
     // kurz nach dem Start gleich wieder weg: länger warten, damit ein Fehler die Protokolle nicht flutet
     const pause = Date.now() - gestartet < 30_000 ? 15_000 : 2_000;
     console.error(`[verteiler] ${fach} beendet (${code}), neuer Start in ${pause / 1000} s.`);
@@ -108,6 +114,12 @@ function beenden(signal) {
   if (endet) return;
   endet = true;
   console.log(`[verteiler] ${signal}: beende die Fächer …`);
+  if (uebernahme) {
+    // Übernahme abbrechen: das Werkzeug legt merici.sqlite erst ganz am Ende hin, die Einzeldateien bleiben unberührt
+    console.log("[verteiler] Übernahme wird abgebrochen, beim nächsten Start beginnt sie neu.");
+    uebernahme.kill("SIGTERM");
+    return;
+  }
   server.close();
   for (const w of kinder.values()) w.postMessage("stopp");
   // Docker wartet 10 s bis SIGKILL: spätestens nach 8 s hart beenden
@@ -116,8 +128,12 @@ function beenden(signal) {
     process.exit(0);
   }, 8_000);
   ende.unref();
-  const warte = setInterval(() => { if (kinder.size === 0) process.exit(0); }, 100);
-  warte.unref();
+  if (kinder.size === 0) abschliessen();
+}
+/** Alle Fächer sauber beendet: Datenbank abschließen (nur nach dem Start, vorher gibt es keine Verbindungen der Fächer), dann Ende */
+function abschliessen() {
+  if (phase === "laeuft" && !schliesseSauber(datenOrdner)) console.error("[verteiler] -wal blieb liegen (wird beim nächsten Start übernommen).");
+  process.exit(0);
 }
 process.on("SIGTERM", () => beenden("SIGTERM"));
 process.on("SIGINT", () => beenden("SIGINT"));
@@ -250,18 +266,25 @@ server.on("upgrade", (_req, socket) => {
 
 // ---------- Start ----------
 
-let entscheidung = startentscheidung(datenOrdner);
+let entscheidung = startentscheidung(datenOrdner, env);
 if (entscheidung.art === "migration-noetig" && entscheidung.automatisch && env.MERICI_MIGRATION !== "aus") {
   // Umstieg von einer Datei je Fach auf eine Datei: einmal, vor allem anderen, als eigener kurzer Prozess. Das Werkzeug lässt die
   // Einzeldateien unberührt, prüft jede Tabelle und legt merici.sqlite erst ganz am Ende hin; bei jedem Zweifel bricht es ab.
   console.log("[verteiler] Alte Einzeldateien gefunden, führe sie in merici.sqlite zusammen (merici-daten) …");
   const werkzeug = fileURLToPath(new URL("../../packages/kern/scripts/merici-daten.ts", import.meta.url));
-  const lauf = spawnSync(process.execPath, ["--import", TSX_LADER, werkzeug, "zusammenfuehren", "--ordner", datenOrdner], { env, stdio: "inherit" });
-  if (lauf.status !== 0) {
+  // asynchron, damit ein Stopp (docker stop) ankommt: beenden() reicht ihn an das Werkzeug weiter, das dabei nichts hinterlässt
+  const status = await new Promise((fertig) => {
+    uebernahme = spawn(process.execPath, ["--import", TSX_LADER, werkzeug, "zusammenfuehren", "--ordner", datenOrdner], { env, stdio: "inherit" });
+    uebernahme.on("error", (e) => { console.error(`[verteiler] ${e.message}`); fertig(1); });
+    uebernahme.on("exit", (code) => fertig(code ?? 1));
+  });
+  uebernahme = null;
+  if (endet) process.exit(0);
+  if (status !== 0) {
     console.error("[verteiler] Zusammenführen abgebrochen (siehe oben). Die Einzeldateien sind unverändert. Start abgebrochen.");
     process.exit(1);
   }
-  entscheidung = startentscheidung(datenOrdner);
+  entscheidung = startentscheidung(datenOrdner, env);
 }
 for (const h of entscheidung.hinweise) console.warn(`[verteiler] ${h}`);
 if (entscheidung.art === "migration-noetig" || entscheidung.art === "kaputt") {

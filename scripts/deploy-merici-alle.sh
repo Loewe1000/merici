@@ -1,22 +1,31 @@
 #!/usr/bin/env bash
-# Deploy des gemeinsamen Containers (apps/merici-alle: alle Fächer unter einer Adresse) per SSH auf eine
-# Synology oder einen anderen Docker-Host: letzten Commit hochladen, dort bauen und (neu) starten.
+# Deploy des gemeinsamen Containers (apps/merici-alle: alle Fächer unter einer Adresse, ein Prozess, eine Datei merici.sqlite)
+# per SSH auf einen Docker-Host: letzten Commit hochladen, dort als Kandidat bauen, sichern, austauschen, prüfen.
 #   scripts/deploy-merici-alle.sh
+# Den eigenen Server (mit Umstellung von den einzelnen Fach-Containern) übernimmt scripts/deploy-merici.sh, die Demo
+# scripts/deploy-demo.sh; beide rufen dieses Skript.
 #
 # Einstellungen in deploy.local.env (Vorlage: deploy.example.env), schon gesetzte Umgebungsvariablen haben Vorrang:
 #   MERICI_ALLE_HOST         SSH-Ziel (Alias aus ~/.ssh/config), z. B. synology
 #   MERICI_ALLE_REMOTE_DIR   Ordner auf dem Host, z. B. /volume1/docker/merici
 #   MERICI_ALLE_DOCKER       Docker-Aufruf auf dem Host (Vorgabe: „sudo -n /usr/local/bin/docker“ wie auf der Synology,
-#                            auf einem Linux-Server mit Docker-Gruppe einfach „docker“)
+#                            auf einem Linux-Server mit Docker-Gruppe oder als root einfach „docker“)
+#   MERICI_ALLE_KI_NETZ      optional: Docker-Netz einer KI-Schnittstelle (Physik-Freitext), in das der Container kommt
 #
 # Einmalig auf dem Host MERICI_ALLE_REMOTE_DIR/.env anlegen (Vorlage apps/merici-alle/.env.example), mindestens
 #   PUBLIC_URL=https://merici.meine-schule.de   (ohne Fach)
-#   SESSION_SECRET=<openssl rand -hex 32>
+#   SESSION_SECRET=<openssl rand -hex 32>        (empfohlen; oder je Fach MATHE__SESSION_SECRET=… usw.)
 # Fehlen MERICI_UID/MERICI_GID, trägt das Skript den Besitzer von data/ ein (Synology meist 1024 und 100), dazu
 # MERICI_NAME=merici, falls nicht gesetzt. Den Port wählt MERICI_PORT (Vorgabe 8787), dorthin zeigt der Reverse-Proxy.
 #
+# Schalter (Umgebungsvariablen):
+#   SCHRITTE="bauen starten"  Vorgabe beides. bauen = prüfen, hochladen, Kandidat bauen (der laufende Container bleibt);
+#                             starten = sichern, Kandidat → latest, austauschen, Healthcheck und Probe je Fach.
+#   SKIP_CHECK=1              lokale Typprüfung überspringen (die Prüfung in GitHub hat diesen Commit schon gezeigt)
+#   KEEP_BACKUPS=n            so viele Sicherungen behalten (Vorgabe 30)
+#
 # Hochgeladen wird genau der letzte Commit (git archive), nie halbfertige Änderungen. .env und data/ auf dem Host bleiben
-# unangetastet; vor dem Austausch werden alle Datenbanken nach backup/ kopiert (die letzten 30 bleiben).
+# unangetastet. Liegt REMOTE_DIR/STILLGELEGT auf dem Host (nach scripts/deploy-merici.sh zurueck), bricht das Skript ab.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -25,63 +34,164 @@ deploy_require MERICI_ALLE_HOST MERICI_ALLE_REMOTE_DIR
 HOST="$MERICI_ALLE_HOST"
 REMOTE_DIR="$MERICI_ALLE_REMOTE_DIR"
 DOCKER="${MERICI_ALLE_DOCKER:-sudo -n /usr/local/bin/docker}"
+KI_NETZ="${MERICI_ALLE_KI_NETZ:-}"
+SCHRITTE="${SCHRITTE:-bauen starten}"
+KEEP_BACKUPS="${KEEP_BACKUPS:-30}"
 APP=apps/merici-alle
 FAECHER_APPS="apps/merici-mathe apps/merici-physik apps/merici-informatik apps/merici-musik"
 
 remote() { ssh -o BatchMode=yes "$HOST" "$@"; }
+schritt() { case " $SCHRITTE " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+T0=$SECONDS
 
 REV="$(git rev-parse --short HEAD)"
-if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+if schritt bauen && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "⚠ Nicht committete Änderungen werden NICHT hochgeladen (es geht Commit $REV hoch)."
 fi
 
 echo "→ Prüfe SSH und Docker auf $HOST …"
 remote "$DOCKER version --format '{{.Server.Version}}'" >/dev/null || {
   echo "✗ Docker auf $HOST nicht erreichbar (Synology: sudo-Regel für Docker, siehe apps/merici-mathe/docs/DEPLOY-SYNOLOGY.md, Schritt 4)." >&2; exit 1; }
+if remote "test -e '$REMOTE_DIR/STILLGELEGT'"; then
+  echo "✗ $REMOTE_DIR ist stillgelegt (Datei STILLGELEGT, siehe scripts/deploy-merici.sh). Nichts geändert." >&2; exit 1
+fi
 remote "test -f '$REMOTE_DIR/.env'" || {
   echo "✗ $REMOTE_DIR/.env fehlt auf $HOST. Vorlage: apps/merici-alle/.env.example (siehe Kopf dieses Skripts)." >&2; exit 1; }
-for pflicht in PUBLIC_URL SESSION_SECRET; do
-  remote "grep -qE '^$pflicht=.+' '$REMOTE_DIR/.env'" || { echo "✗ $pflicht fehlt in $REMOTE_DIR/.env auf $HOST." >&2; exit 1; }
-done
+remote "grep -qE '^PUBLIC_URL=.+' '$REMOTE_DIR/.env'" || { echo "✗ PUBLIC_URL fehlt in $REMOTE_DIR/.env auf $HOST." >&2; exit 1; }
+# Ohne SESSION_SECRET nutzt jedes Fach das selbst erzeugte Geheimnis aus seiner Datenbank (nach einer Übernahme mitgenommen)
+remote "grep -qE '^([A-Z]+__)?SESSION_SECRET=.+' '$REMOTE_DIR/.env'" || \
+  echo "  Hinweis: kein SESSION_SECRET in $REMOTE_DIR/.env, die Fächer nutzen ihr Geheimnis aus der Datenbank."
 
-echo "→ Ergänze fehlende Werte in der .env und sichere die Datenbanken …"
-# MERICI_UID/GID: Besitzer von data/ (der Container läuft als dieser Nutzer, sonst darf er die Datenbanken nicht schreiben)
-remote "set -e; cd '$REMOTE_DIR'; mkdir -p data backup
+# MERICI_UID/GID: Besitzer von data/ (der Container läuft als dieser Nutzer, sonst darf er die Datenbank nicht schreiben)
+remote "set -e; cd '$REMOTE_DIR'; mkdir -p data backup; chmod 700 backup
   [ -z \"\$(tail -c 1 .env)\" ] || echo >> .env
   for kv in MERICI_NAME=merici MERICI_UID=\$(stat -c %u data) MERICI_GID=\$(stat -c %g data); do
     grep -q \"^\${kv%%=*}=\" .env || { printf '%s\\n' \"\$kv\" >> .env; echo \"  .env: \$kv ergänzt\"; }
+  done"
+wert() { remote "grep -E '^$1=' '$REMOTE_DIR/.env' | tail -n 1 | cut -d= -f2- | tr -d '\"'"; }
+NAME="$(wert MERICI_NAME)"; NAME="${NAME:-merici}"
+
+if schritt bauen; then
+  # Das Dockerfile kopiert vor „npm ci“ nur die Manifeste der Pakete; ein neues Paket unter packages/ muss dort ergänzt werden
+  for manifest in packages/*/package.json; do
+    grep -q "COPY $manifest " "$APP/Dockerfile" || { echo "✗ $APP/Dockerfile kopiert $manifest nicht vor npm ci (neues Paket?)." >&2; exit 1; }
   done
-  stempel=\$(date +%Y%m%d-%H%M%S)
-  for db in data/*.sqlite; do [ -f \"\$db\" ] && cp \"\$db\" \"backup/vor-deploy-\$stempel-\$(basename \"\$db\")\"; done
-  ls -1t backup/vor-deploy-*.sqlite 2>/dev/null | tail -n +31 | xargs -r rm -f"
-NAME="$(remote "grep -E '^MERICI_NAME=' '$REMOTE_DIR/.env' | tail -n 1 | cut -d= -f2-")"
-NAME="${NAME:-merici}"
 
-echo "→ Lade Commit $REV hoch …"
-BUILD_JSON="{\"rev\":\"$REV\",\"commitAt\":\"$(git log -1 --format=%cI)\",\"deployedAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
-# shellcheck disable=SC2086
-git archive --format=tar.gz HEAD -- package.json package-lock.json .dockerignore packages "$APP" $FAECHER_APPS \
-    ":(exclude)apps/merici-mathe/docs" ":(exclude)apps/merici-physik/docs" ":(exclude)apps/merici-informatik/docs" ":(exclude)apps/merici-musik/docs" \
-  | remote "set -e; rm -rf '$REMOTE_DIR/app.new'; mkdir -p '$REMOTE_DIR/app.new'; tar xzf - -C '$REMOTE_DIR/app.new';
-            for a in $FAECHER_APPS; do echo '$BUILD_JSON' > '$REMOTE_DIR/app.new/'\$a/build-info.json; done; rm -rf '$REMOTE_DIR/app'; mv '$REMOTE_DIR/app.new' '$REMOTE_DIR/app'"
+  # Lokale Typprüfung aller Fächer im Hintergrund, während hochgeladen und gebaut wird
+  CHECK_LOG=""; CHECK_PID=""; BUILD_PID=""
+  kill_tree() { local child; for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done; kill "$1" 2>/dev/null || true; }
+  trap '[ -n "$CHECK_PID" ] && kill_tree "$CHECK_PID"; [ -n "$BUILD_PID" ] && kill_tree "$BUILD_PID"; [ -n "$CHECK_LOG" ] && rm -f "$CHECK_LOG"' EXIT
+  if [ "${SKIP_CHECK:-}" != "1" ]; then
+    CHECK_LOG="$(mktemp "${TMPDIR:-/tmp}/deploy-check-merici.XXXXXX")"
+    (
+      set -e
+      for a in $FAECHER_APPS; do
+        ( cd "$a" && npm run -s lint:ui && npx tsc --noEmit && npx tsc --noEmit -p server ) &
+      done
+      for job in $(jobs -p); do wait "$job"; done
+    ) >"$CHECK_LOG" 2>&1 &
+    CHECK_PID=$!
+    echo "→ Typprüfung aller Fächer läuft lokal im Hintergrund …"
+  fi
 
-echo "→ Baue und starte $NAME (beim ersten Mal einige Minuten) …"
+  echo "→ Lade Commit $REV hoch …"
+  BUILD_JSON="{\"rev\":\"$REV\",\"commitAt\":\"$(git log -1 --format=%cI)\",\"deployedAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
+  # shellcheck disable=SC2086
+  git archive --format=tar.gz HEAD -- package.json package-lock.json .dockerignore packages "$APP" $FAECHER_APPS \
+      ":(exclude)apps/merici-mathe/docs" ":(exclude)apps/merici-physik/docs" ":(exclude)apps/merici-informatik/docs" ":(exclude)apps/merici-musik/docs" \
+    | remote "set -e; rm -rf '$REMOTE_DIR/app.new'; mkdir -p '$REMOTE_DIR/app.new'; tar xzf - -C '$REMOTE_DIR/app.new';
+              for a in $FAECHER_APPS; do echo '$BUILD_JSON' > '$REMOTE_DIR/app.new/'\$a/build-info.json; done
+              echo '$REV' > '$REMOTE_DIR/app.new/.kandidat-rev'"
+
+  # Gebaut wird als <name>:kandidat (docker build statt compose: compose überschriebe direkt <name>:latest). Der laufende
+  # Container bleibt dabei unberührt; latest wird der Kandidat erst im Schritt „starten“.
+  echo "→ Baue $NAME:kandidat (beim ersten Mal einige Minuten) …"
+  BUILD_STATUS="$(mktemp "${TMPDIR:-/tmp}/deploy-build-merici.XXXXXX")"
+  (
+    if remote "set -e; cd '$REMOTE_DIR/app.new'; LOCK=''; if command -v flock >/dev/null 2>&1; then LOCK='flock /tmp/schulplattform-build.lock'; fi
+      \$LOCK $DOCKER build -f $APP/Dockerfile -t $NAME:kandidat ."; then echo ok > "$BUILD_STATUS"; else echo fehler > "$BUILD_STATUS"; fi
+  ) &
+  BUILD_PID=$!
+  if [ -n "$CHECK_PID" ]; then
+    if wait "$CHECK_PID"; then echo "✓ Typprüfung in Ordnung."; rm -f "$CHECK_LOG"; CHECK_LOG=""; CHECK_PID=""
+    else
+      CHECK_PID=""
+      echo "✗ Typprüfung fehlgeschlagen, es wird nichts ausgetauscht. Der bisherige Stand läuft weiter." >&2
+      tail -n 40 "$CHECK_LOG" >&2; exit 1
+    fi
+  fi
+  wait "$BUILD_PID" || true; BUILD_PID=""
+  if [ "$(cat "$BUILD_STATUS")" != ok ]; then rm -f "$BUILD_STATUS"; echo "✗ Bauen fehlgeschlagen. Der bisherige Stand läuft unverändert weiter." >&2; exit 1; fi
+  rm -f "$BUILD_STATUS"
+  remote "set -e; rm -rf '$REMOTE_DIR/app.vorher'; [ ! -d '$REMOTE_DIR/app' ] || mv '$REMOTE_DIR/app' '$REMOTE_DIR/app.vorher'; mv '$REMOTE_DIR/app.new' '$REMOTE_DIR/app'; rm -rf '$REMOTE_DIR/app.vorher'"
+  echo "✓ Kandidat gebaut ($(( SECONDS - T0 )) s)."
+fi
+
+schritt starten || exit 0
+
+# Sicherung vor dem Austausch, immer mit allen Teilen einer Datenbank (-wal, -shm), nie eine halbe Datei:
+# - läuft der Container und gibt es merici.sqlite: Online-Sicherung im Container (merici-daten sichern, seitengenau, geprüft)
+# - sonst (Container steht): Dateien samt -wal/-shm kopieren; vor der Übernahme auch die alten Einzeldateien
+echo "→ Sichere die Datenbank …"
+remote "set -e; cd '$REMOTE_DIR'; stempel=\$(date +%Y%m%d-%H%M%S); ziel=backup/vor-deploy-\$stempel; tmp=\$ziel.entsteht
+  # Reste eines abgebrochenen Laufs zuerst weg (sonst verweigert merici-daten das Ziel, und halbe Ordner zählten als Sicherung)
+  rm -rf backup/*.entsteht data/.deploy-sicherung.sqlite data/.deploy-sicherung.sqlite.entsteht; mkdir -p \"\$tmp\"
+  if $DOCKER container inspect -f '{{.State.Running}}' $NAME 2>/dev/null | grep -q true && [ -f data/merici.sqlite ] \\
+     && $DOCKER exec $NAME test -f /repo/packages/kern/scripts/merici-daten.ts; then
+    $DOCKER exec $NAME node --import tsx /repo/packages/kern/scripts/merici-daten.ts sichern --ziel /data/.deploy-sicherung.sqlite >/dev/null
+    mv data/.deploy-sicherung.sqlite \"\$tmp/merici.sqlite\"
+  elif [ -f data/merici.sqlite ]; then
+    $DOCKER container inspect -f '{{.State.Running}}' $NAME 2>/dev/null | grep -q true && { echo '  ✗ Container läuft, aber ohne merici-daten: Sicherung nicht möglich.' >&2; exit 1; }
+    for t in data/merici.sqlite data/merici.sqlite-wal data/merici.sqlite-shm; do [ ! -f \"\$t\" ] || cp -p \"\$t\" \"\$tmp/\"; done
+  else
+    $DOCKER container inspect -f '{{.State.Running}}' $NAME 2>/dev/null | grep -q true && $DOCKER stop -t 30 $NAME >/dev/null
+    for t in data/*.sqlite data/*.sqlite-wal data/*.sqlite-shm; do [ ! -f \"\$t\" ] || cp -p \"\$t\" \"\$tmp/\"; done
+  fi
+  if [ -z \"\$(ls -A \"\$tmp\")\" ]; then rmdir \"\$tmp\"; echo '  (noch keine Datenbank)'
+  else chmod -R go-rwx \"\$tmp\"; mv \"\$tmp\" \"\$ziel\"; echo \"  Sicherung: \$ziel (\$(du -sh \"\$ziel\" | cut -f1))\"; fi
+  ls -1dt backup/vor-deploy-* 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -rf"
+
+echo "→ Tausche den Container aus …"
 # Projektname = Containername: so kommen sich mehrere Installationen auf einem Host (z. B. Demo und Schule) nicht in die Quere
-remote "cd '$REMOTE_DIR/app' && $DOCKER compose -p $NAME -f $APP/docker-compose.yml --env-file ../.env up -d --build --remove-orphans && $DOCKER image prune -f >/dev/null"
+remote "set -e; cd '$REMOTE_DIR/app'
+  $DOCKER image inspect $NAME:kandidat >/dev/null 2>&1 || { echo '  ✗ Kein Kandidat gebaut (SCHRITTE=bauen zuerst).' >&2; exit 1; }
+  $DOCKER tag $NAME:kandidat $NAME:latest
+  $DOCKER compose -p $NAME -f $APP/docker-compose.yml --env-file ../.env up -d --no-build --remove-orphans
+  $DOCKER image prune -f --filter 'until=72h' --filter 'label!=schulplattform.keep=typst' >/dev/null || true"
+if [ -n "$KI_NETZ" ]; then
+  remote "if $DOCKER network inspect '$KI_NETZ' >/dev/null 2>&1; then $DOCKER network connect '$KI_NETZ' $NAME 2>/dev/null || true; echo '  Im Netz $KI_NETZ (KI-Schnittstelle).'; fi"
+fi
 
-echo "→ Warte auf den Healthcheck …"
-for _ in $(seq 1 60); do
-  status=$(remote "$DOCKER inspect -f '{{.State.Health.Status}}' $NAME" 2>/dev/null || true)
-  if [ "$status" = "healthy" ]; then
-    echo "✓ $NAME läuft (Commit $REV)."
-    remote "$DOCKER logs --tail 20 $NAME"
-    # Einrichtungslinks (nur solange ein Fach noch kein Admin-Konto hat; nach einem Neustart gilt nur der neueste)
-    links=$(remote "$DOCKER logs $NAME 2>&1 | grep 'einrichtung#token' | tail -n 3" || true)
-    [ -z "$links" ] || { echo; echo "Noch ohne Admin-Konto (Link öffnen, Anmeldename je Fach verschieden wählen):"; echo "$links"; }
+# Bereit, wenn /healthz im Container 200 meldet (alle Fächer laufen; nach einem Update darf die Schema-Phase dauern)
+echo "→ Warte, bis alle Fächer laufen …"
+HEALTH='fetch("http://127.0.0.1:8787/healthz").then(async r=>{const j=await r.json().catch(()=>({}));console.log(r.status,j.phase??"");process.exit(r.ok?0:1)}).catch(()=>{console.log("-");process.exit(1)})'
+for _ in $(seq 1 100); do
+  if stand=$(remote "$DOCKER exec $NAME node -e '$HEALTH'" 2>/dev/null); then
+    # Probe je Fach im Container: /<fach>/api/config über den Verteiler
+    FAECHER="$(wert FAECHER)"; FAECHER="${FAECHER:-mathe,physik,informatik}"
+    PROBE='Promise.all(process.argv[1].split(",").map(f=>fetch("http://127.0.0.1:8787/"+f.trim()+"/api/config").then(r=>[f,r.status]).catch(()=>[f,0]))).then(e=>{for(const[f,s]of e)console.log("  "+f+": "+s);process.exit(e.every(([,s])=>s===200)?0:1)})'
+    if ! remote "$DOCKER exec $NAME node -e '$PROBE' '$FAECHER'"; then
+      echo "✗ Nicht jedes Fach antwortet. Logs:" >&2; remote "$DOCKER logs --tail 60 $NAME" >&2; exit 1
+    fi
+    PUBLIC="$(wert PUBLIC_URL)"; PUBLIC="${PUBLIC%/}"
+    code=$(curl -s -o /dev/null -m 8 -w '%{http_code}' "$PUBLIC/${FAECHER%%,*}/api/config" || true)
+    [ "$code" = 200 ] || echo "  Hinweis: $PUBLIC/${FAECHER%%,*}/api/config antwortet von hier aus mit $code (Reverse-Proxy prüfen)."
+    # erst jetzt gilt der Kandidat als ausgeliefert (der Nacht-Deploy vergleicht mit .deployed-rev)
+    remote "cd '$REMOTE_DIR/app' && { [ ! -f .kandidat-rev ] || cp .kandidat-rev .deployed-rev; }"
+    echo "✓ $NAME läuft (Commit $(remote "cat '$REMOTE_DIR/app/.deployed-rev'" 2>/dev/null || echo "?"), $stand). Gesamt: $(( SECONDS - T0 )) s."
+    links=$(remote "$DOCKER logs $NAME 2>&1 | grep 'einrichtung#token' | tail -n 4" || true)
+    if [ -n "${GITHUB_ACTIONS:-}${CI:-}" ]; then
+      # in einem CI-Protokoll weder Container-Ausgaben noch Einrichtungslinks (ein Link mit Token legt ein Admin-Konto an)
+      [ -z "$links" ] || echo "  Hinweis: $(grep -c . <<<"$links") Fach/Fächer noch ohne Admin-Konto (Links: docker logs $NAME auf dem Server)."
+    else
+      remote "$DOCKER logs --tail 20 $NAME"
+      # Einrichtungslinks (nur solange ein Fach noch kein Admin-Konto hat; nach einem Neustart gilt nur der neueste)
+      [ -z "$links" ] || { echo; echo "Noch ohne Admin-Konto (Link öffnen, Anmeldename je Fach verschieden wählen):"; echo "$links"; }
+    fi
     exit 0
   fi
   sleep 3
 done
-echo "✗ Container ist nicht gesund geworden. Logs:" >&2
+echo "✗ $NAME ist nicht bereit geworden (zuletzt: ${stand:-keine Antwort}). Logs:" >&2
 remote "$DOCKER logs --tail 60 $NAME" >&2
 exit 1

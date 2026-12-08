@@ -18,7 +18,7 @@
 #   MERICI_UPDATE              aus | taeglich | woechentlich (Standard woechentlich)
 #   MERICI_UPDATE_ZEIT         Uhrzeit HH:MM (Standard 03:00, Zeitzone TZ, Standard Europe/Berlin)
 #   MERICI_UPDATE_TAG          Wochentag bei woechentlich: mo di mi do fr sa so oder 1 bis 7 (Standard so)
-#   MERICI_UPDATE_WARTEN       Sekunden, die Merici nach dem Start gesund werden muss (Standard 300)
+#   MERICI_UPDATE_WARTEN       Sekunden, die Merici nach dem Start gesund werden muss (Standard 900: die einmalige Übernahme alter Einzeldateien kann bei großen Datenbanken dauern)
 #   MERICI_UPDATE_SICHERUNGEN  so viele Sicherungen bleiben (Standard 10)
 #   MERICI_DIENST              Name des Dienstes in der docker-compose.yml (Standard merici)
 set -eu
@@ -31,7 +31,7 @@ FEHLGESCHLAGEN="$STATUS_DIR/fehlgeschlagen"
 MODUS="${MERICI_UPDATE:-woechentlich}"
 ZEIT="${MERICI_UPDATE_ZEIT:-03:00}"
 TAG="${MERICI_UPDATE_TAG:-so}"
-WARTEN="${MERICI_UPDATE_WARTEN:-300}"
+WARTEN="${MERICI_UPDATE_WARTEN:-900}"
 SICHERUNGEN="${MERICI_UPDATE_SICHERUNGEN:-10}"
 
 log() { echo "[aktualisierer] $(date '+%Y-%m-%d %H:%M:%S') $*"; }

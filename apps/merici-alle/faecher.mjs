@@ -17,8 +17,15 @@ export const ALLE = {
   musik: { app: "merici-musik", db: "mericimusik.sqlite", port: 8804 },
 };
 
-/** Quelle der Migration: die bisherige Einzeldatei eines Fachs */
-export const einzelDatei = (fach, datenOrdner) => path.join(datenOrdner, ALLE[fach].db);
+/**
+ * Quelle der Migration: die bisherige Einzeldatei eines Fachs. Früher konnte FACH__DATABASE_PATH sie verlegen (die Demo hält Mathe
+ * so unter eigenem Namen); das gilt weiter, aber nur noch als Quelle. Gleiche Regel in packages/kern/server/merge/faecher.ts (quellDatei).
+ */
+export function einzelDatei(fach, datenOrdner, env = {}) {
+  const eigen = env[`${fach.toUpperCase()}__DATABASE_PATH`]?.trim();
+  if (eigen && path.resolve(datenOrdner, eigen) !== gesamtDatei(datenOrdner)) return path.resolve(datenOrdner, eigen);
+  return path.join(datenOrdner, ALLE[fach].db);
+}
 /** Ziel: die Gesamtdatei */
 export const gesamtDatei = (datenOrdner) => path.join(datenOrdner, GESAMT);
 /** Ordner der App eines Fachs */
@@ -39,7 +46,7 @@ export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, warn = (
   const geteilt = Object.fromEntries(Object.entries(env).filter(([k]) => !fremd.some((p) => k.startsWith(p))));
   const ziel = gesamtDatei(datenOrdner);
   const gesetzt = eigene.DATABASE_PATH ?? geteilt.DATABASE_PATH;
-  if (gesetzt && path.resolve(gesetzt) !== ziel) warn(`${fach}: DATABASE_PATH=${gesetzt} wird nicht beachtet, alle Fächer nutzen ${ziel}.`);
+  if (gesetzt && path.resolve(gesetzt) !== ziel) warn(`${fach}: DATABASE_PATH=${gesetzt} gilt nur noch als Quelle der Übernahme, alle Fächer nutzen ${ziel}.`);
   const app = appOrdner(fach);
   return {
     ...geteilt,
@@ -50,8 +57,10 @@ export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, warn = (
     MERICI_LAYOUT: "2",
     MERICI_APP_DIR: app,
     TSX_TSCONFIG_PATH: path.join(app, "tsconfig.json"),
-    // fest: der Verteiler spricht die Fach-Server intern an
+    // fest: der Verteiler spricht die Fach-Server intern an, nur über die Loopback-Schnittstelle (auch in fremden Docker-Netzen
+    // wie dem der KI-Schnittstelle ist so nur der Verteiler auf 8787 erreichbar)
     PORT: String(innen),
+    LISTEN_HOST: "127.0.0.1",
     PUBLIC_URL: `${publicUrl}/${fach}`,
     TRUST_PROXY_HOPS: String(hops + 1),
   };

@@ -34,7 +34,7 @@ services:
       MERICI_UPDATE: ${MERICI_UPDATE:-woechentlich}
       MERICI_UPDATE_ZEIT: ${MERICI_UPDATE_ZEIT:-03:00}
       MERICI_UPDATE_TAG: ${MERICI_UPDATE_TAG:-so}
-      MERICI_UPDATE_WARTEN: ${MERICI_UPDATE_WARTEN:-300}
+      MERICI_UPDATE_WARTEN: ${MERICI_UPDATE_WARTEN:-900}
       TZ: ${TZ:-Europe/Berlin}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

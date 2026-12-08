@@ -1,5 +1,5 @@
 # Automatische Prüfung bei Pull Requests und Pushes auf main. Der nächtliche Deploy (nacht-deploy.yml) wartet auf sie.
-# Je App ein Job (Matrix, parallel) plus ein Job für den Kern. Gleiche Prüfungen wie npm run check:alle, nur der Selbsttest
+# Je App ein Job (Matrix, parallel) plus ein Job für den Kern und einer für das Image des gemeinsamen Containers. Gleiche Prüfungen wie npm run check:alle, nur der Selbsttest
 # der Übungen läuft im Schnell-Modus (--changed) gegen den Basis-Commit (SELFTEST_BASIS, siehe packages/kern/scripts/selftest-scope.ts).
 # Keine Geheimnisse nötig. Typst ist nicht installiert: die Tests zum Gesprächsbogen-PDF werden dann übersprungen.
 name: Prüfung
@@ -35,6 +35,32 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:kern
+
+  container:
+    # Das fertige Image des gemeinsamen Containers: leerer Start, Übernahme alter Einzeldateien, Neustart, Stopp (apps/merici-alle/probe-container.sh)
+    name: Gemeinsamer Container
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - uses: docker/setup-buildx-action@v4
+      - name: Image bauen
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/merici-alle/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: merici:probe
+          # Cache teilt sich die Prüfung mit image.yml (gleicher Bereich), nur lesend: geschrieben wird er beim Veröffentlichen
+          cache-from: type=gha,scope=merici-amd64
+      - name: Probe des Images
+        run: apps/merici-alle/probe-container.sh merici:probe
 
   app:
     name: ${{ matrix.app }}

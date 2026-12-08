@@ -10,6 +10,7 @@
 
 import crypto from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { ALLE, einzelDatei, gesamtDatei } from "./faecher.mjs";
 
@@ -22,9 +23,9 @@ const da = (p) => fs.existsSync(p);
 const sha256 = (p) => (da(p) ? crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex") : null);
 
 /** @returns {{ art: "starten" | "neu" | "migration-noetig" | "kaputt", automatisch?: boolean, grund?: string, hinweise: string[] }} */
-export function startentscheidung(datenOrdner) {
+export function startentscheidung(datenOrdner, env = {}) {
   const gesamt = gesamtDatei(datenOrdner);
-  const einzeln = Object.keys(ALLE).filter((f) => da(einzelDatei(f, datenOrdner)));
+  const einzeln = Object.keys(ALLE).filter((f) => da(einzelDatei(f, datenOrdner, env)));
   const hinweise = [];
   if (!da(gesamt)) {
     if (da(gesamt + "-wal") || da(gesamt + "-shm")) return { art: "kaputt", grund: `${gesamt}-wal/-shm ohne ${gesamt}. Von Hand prüfen.`, hinweise };
@@ -49,8 +50,9 @@ export function startentscheidung(datenOrdner) {
         };
         for (const f of einzeln) {
           const m = migration(f);
-          const datei = einzelDatei(f, datenOrdner);
+          const datei = einzelDatei(f, datenOrdner, env);
           if (!m) nichtUebernommen.push(f);
+          else if (m.quelle && m.quelle !== path.basename(datei)) geaendert.push(f);
           else if (m.sha256 !== sha256(datei) || (m.wal ?? null) !== sha256(datei + "-wal")) geaendert.push(f);
         }
       }
@@ -81,4 +83,26 @@ export function legeGesamtdateiAn(datenOrdner) {
   } finally {
     db.close();
   }
+}
+
+/**
+ * Nach dem Stopp aller Fach-Threads: -wal in die Datei zurückschreiben und aufräumen. Nur die letzte schließende Verbindung räumt
+ * in SQLite auf; schließen mehrere Threads gleichzeitig, hält jede die anderen noch für offen und der -wal bleibt liegen. Kein
+ * Datenverlust (der -wal gehört zur Datenbank), aber eine kalte Kopie nur von merici.sqlite wäre sonst unvollständig.
+ * Gibt zurück, ob der -wal danach weg ist; Fehler (z. B. Datei gesperrt) werden gemeldet, nie geworfen.
+ */
+export function schliesseSauber(datenOrdner) {
+  const gesamt = gesamtDatei(datenOrdner);
+  if (!da(gesamt)) return true;
+  try {
+    const db = new DatabaseSync(gesamt);
+    try {
+      db.exec("PRAGMA busy_timeout = 2000; PRAGMA wal_checkpoint(TRUNCATE)");
+    } finally {
+      db.close();
+    }
+  } catch (e) {
+    console.error(`[verteiler] Abschluss der Datenbank: ${e.message}`);
+  }
+  return !fs.existsSync(`${gesamt}-wal`);
 }

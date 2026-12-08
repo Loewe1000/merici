@@ -1,6 +1,8 @@
 // Die Fächer des gemeinsamen Containers für Werkzeuge ohne App-Bezug (merici-daten). Gleiche Werte wie apps/merici-alle/faecher.mjs
 // (Test merge-faecher prüft die Übereinstimmung). Dateinamen und Salze sind alte Namen aus Kompatibilität und ändern sich nie.
 
+import path from "node:path";
+
 export interface FachInfo {
   /** kurzer Schlüssel und Präfix in der Gesamtdatei (<fach>__<tabelle>) */
   fach: string;
@@ -18,6 +20,14 @@ export const FAECHER: readonly FachInfo[] = [
   { fach: "informatik", app: "merici-informatik", datei: "nutrotto.sqlite", aiSalz: "nutrotto" },
   { fach: "musik", app: "merici-musik", datei: "mericimusik.sqlite", aiSalz: "mericimusik" },
 ];
+
+/** Einzeldatei eines Fachs als Quelle der Übernahme: <FACH>__DATABASE_PATH, sonst der alte Name im Datenordner (wie apps/merici-alle/faecher.mjs, einzelDatei) */
+export function quellDatei(fach: string, ordner: string, env: NodeJS.ProcessEnv = {}): string {
+  const eigen = env[`${fach.toUpperCase()}__DATABASE_PATH`]?.trim();
+  const gesamt = path.resolve(ordner, "merici.sqlite");
+  if (eigen && path.resolve(ordner, eigen) !== gesamt) return path.resolve(ordner, eigen);
+  return path.join(ordner, fachInfo(fach).datei);
+}
 
 export const fachInfo = (fach: string): FachInfo => {
   const info = FAECHER.find((f) => f.fach === fach);

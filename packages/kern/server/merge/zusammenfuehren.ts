@@ -12,7 +12,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { MERICI_ANWENDUNG, MERICI_LAYOUT_VERSION, markiereGesamtdatei } from "../fach-db/fach-database.ts";
 import { dateiStand, entferne, existiert, freierPlatz, kopiere, teile, verschiebe } from "./dateien.ts";
-import { FAECHER, fachInfo } from "./faecher.ts";
+import { FAECHER, fachInfo, quellDatei } from "./faecher.ts";
 import { pruefeGeheimnis, type GeheimnisErgebnis } from "./geheimnis.ts";
 import { haengeAn, kopiereFach, loese, objekte, tabellenHash, type KopierBericht } from "./kopieren.ts";
 
@@ -68,11 +68,11 @@ const nurLesen = (datei: string) => `file:${path.resolve(datei).split("/").map(e
 const ohneNachweis = (b: ZusammenBericht) => ({ ...b, faecher: b.faecher.map(({ tabellenNachweis, ...f }) => ({ ...f, tabellenNachweis: tabellenNachweis.map((t) => `${t.tabelle}:${t.zeilen}:${t.sha256.slice(0, 16)}`) })) });
 
 /** Welche Einzeldateien es im Ordner gibt */
-export function quellenFinden(opts: Pick<ZusammenOptionen, "ordner" | "faecher" | "quellen">): { fach: string; datei: string }[] {
+export function quellenFinden(opts: Pick<ZusammenOptionen, "ordner" | "faecher" | "quellen"> & { env?: NodeJS.ProcessEnv }): { fach: string; datei: string }[] {
   const gewuenscht = opts.faecher ?? FAECHER.map((f) => f.fach);
   const out: { fach: string; datei: string }[] = [];
   for (const fach of gewuenscht) {
-    const datei = opts.quellen?.[fach] ?? path.join(opts.ordner, fachInfo(fach).datei);
+    const datei = opts.quellen?.[fach] ?? quellDatei(fach, opts.ordner, opts.env);
     if (existiert(datei)) out.push({ fach, datei });
     else if (opts.faecher) throw new Error(`${fach}: Datei ${datei} fehlt.`);
   }
@@ -117,7 +117,7 @@ export function zusammenfuehren(opts: ZusammenOptionen): ZusammenBericht {
   const log = opts.log ?? (() => {});
   const ziel = opts.ziel ?? path.join(opts.ordner, GESAMT_DATEI);
   if (!opts.trocken) for (const t of teile(ziel)) if (existiert(t)) throw new Error(`${t} existiert schon. Es wird nichts überschrieben.`);
-  const quellen = quellenFinden(opts);
+  const quellen = quellenFinden({ ...opts, env: opts.env });
   if (!quellen.length) throw new Error(`Keine Einzeldateien in ${opts.ordner} gefunden.`);
 
   const bedarf = quellen.reduce((s, q) => s + dateiStand(q.datei).groesse + dateiStand(q.datei).walGroesse, 0) * 3;

@@ -11,16 +11,18 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { MERICI_ANWENDUNG, MERICI_LAYOUT_VERSION } from "../fach-db/fach-database.ts";
 import { dateiStand } from "../merge/dateien.ts";
+import { FAECHER, quellDatei } from "../merge/faecher.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const ALLE_DIR = path.join(ROOT, "apps/merici-alle");
 const { startentscheidung, legeGesamtdateiAn, MERICI_ANWENDUNG: A2, MERICI_LAYOUT_VERSION: L2 } = (await import(path.join(ALLE_DIR, "startentscheidung.mjs"))) as {
-  startentscheidung: (dir: string) => { art: string; grund?: string; hinweise: string[] };
+  startentscheidung: (dir: string, env?: Record<string, string>) => { art: string; grund?: string; hinweise: string[] };
   legeGesamtdateiAn: (dir: string) => void;
   MERICI_ANWENDUNG: number;
   MERICI_LAYOUT_VERSION: number;
 };
-const { fachUmgebung } = (await import(path.join(ALLE_DIR, "faecher.mjs"))) as {
+const { fachUmgebung, einzelDatei } = (await import(path.join(ALLE_DIR, "faecher.mjs"))) as {
+  einzelDatei: (fach: string, dir: string, env?: Record<string, string>) => string;
   fachUmgebung: (fach: string, env: Record<string, string>, o: { publicUrl: string; hops: number; datenOrdner: string; warn?: (z: string) => void }) => Record<string, string>;
 };
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "merici-alle-"));
@@ -106,8 +108,24 @@ test("Umgebung je Fach: Gesamtdatei fest, Namensraum, App-Ordner, tsconfig, FACH
   assert.equal(env.SESSION_SECRET, "b");
   assert.equal(env.PUBLIC_URL, "https://merici.example/physik");
   assert.equal(env.PORT, "8802");
+  assert.equal(env.LISTEN_HOST, "127.0.0.1", "Fach-Server nur über Loopback erreichbar, Eingang ist der Verteiler");
   assert.ok(!("MATHE__X" in env));
   assert.equal(warnungen.length, 1);
+});
+
+test("Quelle der Übernahme: FACH__DATABASE_PATH (Demo) gilt in Verteiler und Werkzeug gleich", () => {
+  const faelle: Record<string, string>[] = [{}, { MATHE__DATABASE_PATH: "/data/merici-demo.sqlite" }, { MATHE__DATABASE_PATH: "eigen.sqlite" }, { MATHE__DATABASE_PATH: "/data/merici.sqlite" }, { DATABASE_PATH: "/data/x.sqlite" }];
+  for (const env of faelle) for (const f of FAECHER) assert.equal(einzelDatei(f.fach, "/data", env), quellDatei(f.fach, "/data", env), `${f.fach} ${JSON.stringify(env)}`);
+  assert.equal(einzelDatei("mathe", "/data", { MATHE__DATABASE_PATH: "/data/merici-demo.sqlite" }), "/data/merici-demo.sqlite");
+  assert.equal(einzelDatei("mathe", "/data", { MATHE__DATABASE_PATH: "/data/merici.sqlite" }), "/data/mericimathe.sqlite");
+  assert.equal(einzelDatei("mathe", "/data", { DATABASE_PATH: "/data/x.sqlite" }), "/data/mericimathe.sqlite");
+
+  const dir = tmp();
+  einzel(dir, "merici-demo.sqlite");
+  assert.equal(startentscheidung(dir).art, "neu", "ohne Angabe unbekannt");
+  const e = startentscheidung(dir, { MATHE__DATABASE_PATH: path.join(dir, "merici-demo.sqlite") });
+  assert.equal(e.art, "migration-noetig");
+  assert.match(e.grund!, /mathe/);
 });
 
 function verteiler(dir: string, port: number, extra: Record<string, string> = {}) {
@@ -203,3 +221,86 @@ test("Verteiler führt alte Einzeldateien einmal selbst zusammen, Originale unbe
   db.close();
 });
 
+
+test("Stopp mit allen vier Fächern: Exit 0, kein -wal (der Verteiler schließt nach dem letzten Thread selbst ab), dreimal", async () => {
+  const dir = tmp();
+  const port = 18794;
+  for (let runde = 1; runde <= 3; runde++) {
+    const v = verteiler(dir, port, { FAECHER: "mathe,physik,informatik,musik" });
+    const gesund = await warteGesund(port, "mathe");
+    assert.equal(gesund.phase, "laeuft", v.log());
+    const t0 = Date.now();
+    v.kind.kill("SIGTERM");
+    assert.equal(await v.ende, 0, v.log());
+    assert.ok(Date.now() - t0 < 6000, `Runde ${runde}: Stopp dauerte ${Date.now() - t0} ms`);
+    assert.ok(!fs.existsSync(path.join(dir, "merici.sqlite-wal")), `Runde ${runde}: -wal blieb liegen\n${v.log()}`);
+  }
+});
+
+test("Stopp während die Fächer noch starten: kein Warten auf den harten Abbruch", async () => {
+  const dir = tmp();
+  const port = 18795;
+  const v = verteiler(dir, port, { FAECHER: "mathe,physik,informatik,musik" });
+  for (let i = 0; i < 400 && !/Fächer starten/.test(v.log()); i++) await new Promise((r) => setTimeout(r, 25));
+  assert.match(v.log(), /Fächer starten/);
+  const t0 = Date.now();
+  v.kind.kill("SIGTERM");
+  assert.equal(await v.ende, 0, v.log());
+  assert.ok(Date.now() - t0 < 7000, `Stopp dauerte ${Date.now() - t0} ms (harter Abbruch nach 8 s?)\n${v.log()}`);
+});
+
+test("Stopp während der automatischen Übernahme: bricht sauber ab, Einzeldatei unberührt, nächster Start übernimmt", async () => {
+  const dir = tmp();
+  const datei = path.join(dir, "mericimusik.sqlite");
+  const r = spawnSync(path.join(ROOT, "node_modules/.bin/tsx"), [path.join(ROOT, "packages/kern/server/tests/merge-fixture.ts"), datei, "mericimusik"], {
+    cwd: path.join(ROOT, "apps/merici-musik"),
+    env: { ...process.env, SECRET: "geheim-musik", MERICI_TEST_PRAEFIX: "" },
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const vorher = dateiStand(datei);
+  const port = 18796;
+  const v = verteiler(dir, port, { MUSIK__SESSION_SECRET: "geheim-musik" });
+  for (let i = 0; i < 400 && !/führe sie in merici.sqlite zusammen/.test(v.log()); i++) await new Promise((r) => setTimeout(r, 10));
+  const t0 = Date.now();
+  v.kind.kill("SIGTERM");
+  assert.equal(await v.ende, 0, v.log());
+  assert.ok(Date.now() - t0 < 5000, `Stopp dauerte ${Date.now() - t0} ms`);
+  assert.deepEqual(dateiStand(datei), vorher, "Einzeldatei unverändert");
+  // entweder abgebrochen (keine Gesamtdatei) oder schon ganz fertig; nie eine halbe
+  if (fs.existsSync(path.join(dir, "merici.sqlite"))) assert.equal(startentscheidung(dir).art, "starten");
+  const w = verteiler(dir, port, { MUSIK__SESSION_SECRET: "geheim-musik" });
+  assert.equal((await warteGesund(port, "musik")).musik, true, w.log());
+  w.kind.kill("SIGTERM");
+  assert.equal(await w.ende, 0);
+  assert.deepEqual(dateiStand(datei), vorher, "Einzeldatei auch nach dem zweiten Start unverändert");
+});
+
+test("merici-daten sichern im laufenden Betrieb: wird unter ständigen Schreibzugriffen fertig und ist geprüft", async () => {
+  const dir = tmp();
+  legeGesamtdateiAn(dir);
+  const gesamt = path.join(dir, "merici.sqlite");
+  const db = new DatabaseSync(gesamt);
+  db.exec("PRAGMA journal_mode = WAL; CREATE TABLE musik__t (x BLOB)");
+  const ins = db.prepare("INSERT INTO musik__t VALUES (randomblob(4000))");
+  db.exec("BEGIN");
+  for (let i = 0; i < 5000; i++) ins.run();
+  db.exec("COMMIT");
+  // Schreiber in einem eigenen Prozess, alle 2 ms (wie die Fach-Threads im Betrieb)
+  const schreiber = spawn(process.execPath, ["-e", `const {DatabaseSync}=require("node:sqlite");const d=new DatabaseSync(${JSON.stringify(gesamt)});d.exec("PRAGMA busy_timeout=5000");setInterval(()=>d.exec("INSERT INTO musik__t VALUES (randomblob(100))"),2)`], { stdio: "ignore" });
+  await new Promise((r) => setTimeout(r, 300));
+  const ziel = path.join(dir, "sicherung.sqlite");
+  const lauf = spawn(path.join(ROOT, "node_modules/.bin/tsx"), [path.join(ROOT, "packages/kern/scripts/merici-daten.ts"), "sichern", "--ordner", dir, "--ziel", ziel], { stdio: ["ignore", "pipe", "pipe"] });
+  let aus = "";
+  lauf.stdout.on("data", (d) => (aus += d));
+  lauf.stderr.on("data", (d) => (aus += d));
+  const code = await Promise.race([new Promise<number | null>((r) => lauf.once("exit", r)), new Promise<string>((r) => setTimeout(() => r("zeit"), 20000))]);
+  schreiber.kill();
+  lauf.kill();
+  db.close();
+  assert.equal(code, 0, aus);
+  const s = new DatabaseSync(ziel, { readOnly: true });
+  assert.equal((s.prepare("PRAGMA integrity_check").get() as { integrity_check: string }).integrity_check, "ok");
+  assert.ok((s.prepare("SELECT count(*) AS n FROM musik__t").get() as { n: number }).n >= 5000);
+  s.close();
+});

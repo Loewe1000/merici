@@ -135,7 +135,8 @@ classComputeOf(db)?.warmStart();
 // E-Mail-Benachrichtigungen: Warteschlange, Duelle, Antworten, Tagesübersichten (ohne SMTP_HOST nur Probelauf; kern/server/mail)
 const mail = startMail({ db, secret, config, appName: profil.name, catalog });
 
-const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
+// LISTEN_HOST: im gemeinsamen Container 127.0.0.1 (nur der Verteiler spricht das Fach an), sonst alle Schnittstellen
+const server = serve({ fetch: app.fetch, port: config.port, hostname: process.env.LISTEN_HOST || undefined }, (info) => {
   console.log(`[server] ${profil.name}-Server läuft auf http://localhost:${info.port} (${config.isProduction ? "Produktion" : "Entwicklung"})`);
   console.log(`[server] Datenbank: ${config.databasePath}`);
   console.log(`[server] Öffentliche Adresse (PUBLIC_URL): ${config.publicUrl}`);

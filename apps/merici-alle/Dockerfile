@@ -106,13 +106,14 @@ COPY apps/merici-musik/package.json apps/merici-musik/tsconfig.json /repo/apps/m
 COPY --from=build /repo/apps/merici-musik/build-info.json /repo/apps/merici-musik/build-info.json
 COPY apps/merici-musik/server /repo/apps/merici-musik/server
 COPY apps/merici-musik/src /repo/apps/merici-musik/src
-COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs apps/merici-alle/fach-worker.mjs apps/merici-alle/startentscheidung.mjs ./
+COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs apps/merici-alle/fach-worker.mjs apps/merici-alle/startentscheidung.mjs apps/merici-alle/env-zusammenfuehren.mjs ./
 COPY apps/merici-alle/start ./start
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8787
 VOLUME ["/data"]
-# /healthz meldet die Phase (pruefen, schema, laeuft) und fragt alle laufenden Fächer ab; die Schema-Phase nach einem Update darf dauern
-HEALTHCHECK --interval=30s --timeout=8s --start-period=180s --retries=3 \
+# /healthz meldet die Phase (pruefen, schema, laeuft) und fragt alle laufenden Fächer ab. Startphase 600 s: die einmalige Übernahme
+# alter Einzeldateien und die Schema-Phase nach einem Update dürfen dauern (gesund wird der Container trotzdem sofort, wenn er antwortet)
+HEALTHCHECK --interval=30s --timeout=8s --start-period=600s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "verteiler.mjs"]

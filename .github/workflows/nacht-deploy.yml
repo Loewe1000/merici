@@ -9,6 +9,8 @@
 #       DEPLOY_ENV       Inhalt von deploy.local.env (Vorlage: deploy.example.env)
 #       SSH_PRIVATE_KEY  eigener Schlüssel nur für diesen Deploy (öffentlicher Teil in authorized_keys auf dem Server)
 #       SSH_KNOWN_HOSTS  Zeile(n) aus „ssh-keyscan <server>“, damit der Server-Schlüssel geprüft wird
+# Gemeinsamer Container (alle Fächer, scripts/deploy-merici.sh): zusätzlich Repository-Variable NACHT_DEPLOY_MERICI=an, erst nach
+# der Umstellung („scripts/deploy-merici.sh umstellen“ von Hand); bis dahin bricht deploy-merici.sh ohne Änderung ab.
 # Zeit: 01:00 UTC = 02:00 Uhr Winterzeit, 03:00 Uhr Sommerzeit. GitHub startet geplante Läufe manchmal etwas später.
 name: Nächtlicher Deploy
 
@@ -108,6 +110,11 @@ jobs:
           case "$APP_KEY" in mathe) prefix=MERICI ;; physik) prefix=ANGELEKTRON ;; informatik) prefix=NUTROTTO ;; musik) prefix=MUSIK ;; esac
           . scripts/deploy-env.sh
           var="${prefix}_REMOTE_DIR"
+          # nach der Umstellung auf den gemeinsamen Container (scripts/deploy-merici.sh) ist der alte Ordner stillgelegt
+          if ssh -o BatchMode=yes "$SCHULSERVER_HOST" "test -e '${!var}/STILLGELEGT'"; then
+            echo "$APP_KEY läuft im gemeinsamen Container, hier kein Deploy (Job „merici“)."
+            echo "los=nein" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           alt="$(ssh -o BatchMode=yes "$SCHULSERVER_HOST" "cat '${!var}/app/.deployed-rev' 2>/dev/null" || true)"
           if [ -n "$ERZWINGEN" ]; then
             echo "Erzwungen: wird neu gebaut."
@@ -124,6 +131,63 @@ jobs:
         if: steps.neu.outputs.los == 'ja'
         # SKIP_CHECK: Typen und lint:ui hat die Prüfung für diesen Commit schon gezeigt
         run: ALLOW_DIRTY=1 SKIP_CHECK=1 scripts/deploy-app.sh "$APP_KEY"
+
+      - name: Zugangsdaten entfernen
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519 "$DEPLOY_ENV"
+
+  merici:
+    name: gemeinsamer Container
+    needs: pruefung
+    if: vars.NACHT_DEPLOY_MERICI == 'an'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: schulserver
+    env:
+      ERZWINGEN: ${{ inputs.erzwingen && '1' || '' }}
+      DEPLOY_ENV: ${{ github.workspace }}/../deploy.env
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Zugang zum Server einrichten
+        env:
+          DEPLOY_ENV_INHALT: ${{ secrets.DEPLOY_ENV }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          for name in DEPLOY_ENV_INHALT SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            [ -n "${!name}" ] || { echo "::error::Secret ${name/_INHALT/} fehlt im Environment „schulserver“."; exit 1; }
+          done
+          printf '%s\n' "$DEPLOY_ENV_INHALT" > "$DEPLOY_ENV"
+          chmod 600 "$DEPLOY_ENV"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
+      - name: Geändert seit dem letzten Deploy?
+        id: neu
+        run: |
+          . scripts/deploy-env.sh
+          alt="$(ssh -o BatchMode=yes "$SCHULSERVER_HOST" "cat '$MERICI_GESAMT_REMOTE_DIR/app/.deployed-rev' 2>/dev/null" || true)"
+          if [ -n "$ERZWINGEN" ]; then
+            echo "Erzwungen: wird neu gebaut."
+          elif [ -n "$alt" ] && git cat-file -e "$alt^{commit}" 2>/dev/null \
+            && git diff --quiet "$alt" HEAD -- package.json package-lock.json .dockerignore packages apps/merici-alle \
+                 apps/merici-mathe apps/merici-physik apps/merici-informatik apps/merici-musik; then
+            echo "Keine Änderungen seit $alt, kein Deploy nötig."
+            echo "los=nein" >> "$GITHUB_OUTPUT"; exit 0
+          else
+            echo "Zuletzt deployt: ${alt:-unbekannt}. Es gibt Neues."
+          fi
+          echo "los=ja" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy
+        if: steps.neu.outputs.los == 'ja'
+        # SKIP_CHECK: Typen und lint:ui hat die Prüfung für diesen Commit schon gezeigt
+        run: ALLOW_DIRTY=1 SKIP_CHECK=1 scripts/deploy-merici.sh
 
       - name: Zugangsdaten entfernen
         if: always()

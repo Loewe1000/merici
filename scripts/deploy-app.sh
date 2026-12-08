@@ -90,6 +90,10 @@ check_wait() {
 step "Prüfe SSH-Verbindung zu $HOST …"
 remote true || { echo "✗ Keine SSH-Verbindung zu $HOST." >&2; exit 1; }
 remote "test -f '$REMOTE_DIR/.env'" || { echo "✗ $REMOTE_DIR/.env fehlt auf dem Server (Vorlage: .env.example)." >&2; exit 1; }
+# Nach der Umstellung auf den gemeinsamen Container (scripts/deploy-merici.sh) ist der alte Ordner stillgelegt
+if remote "test -e '$REMOTE_DIR/STILLGELEGT'"; then
+  echo "✗ $LABEL läuft im gemeinsamen Container ($REMOTE_DIR/STILLGELEGT). Deploy mit scripts/deploy-merici.sh. Nichts geändert." >&2; exit 1
+fi
 done_step
 
 step "Sichere die Datenbank (vor möglichen Schema-Änderungen) …"

@@ -20,9 +20,15 @@ if (workerData?.art === "schema") {
   db.close();
   parentPort?.postMessage({ schema: "ok" });
 } else {
+  // Die App meldet ihren SIGTERM-Ablauf erst am Ende von index.ts an. Kommt „stopp“ vorher (Stopp während des Starts),
+  // vormerken und nach dem Laden auslösen; sonst ginge er verloren und erst der harte Abbruch nach 8 s beendete den Thread.
+  let stoppVorgemerkt = false;
   parentPort?.on("message", (nachricht) => {
-    if (nachricht === "stopp") process.emit("SIGTERM", "SIGTERM");
+    if (nachricht !== "stopp") return;
+    stoppVorgemerkt = true;
+    process.emit("SIGTERM", "SIGTERM");
   });
   await import(pathToFileURL(path.join(app, "server", "index.ts")).href);
-  parentPort?.postMessage({ gestartet: true });
+  if (stoppVorgemerkt) process.emit("SIGTERM", "SIGTERM");
+  else parentPort?.postMessage({ gestartet: true });
 }
