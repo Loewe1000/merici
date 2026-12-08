@@ -13,7 +13,8 @@ function iconFile(): Buffer | null {
   if (cached !== undefined) return cached;
   cached = null;
   for (const dir of ["dist", "public"]) {
-    try { cached = readFileSync(join(process.cwd(), dir, "icon-192.png")); break; } catch { /* nächster Ort */ }
+    // MERICI_APP_DIR: im gemeinsamen Container setzt der Host den Ordner der App je Fach-Worker (gemeinsames Arbeitsverzeichnis)
+    try { cached = readFileSync(join(process.env.MERICI_APP_DIR || process.cwd(), dir, "icon-192.png")); break; } catch { /* nächster Ort */ }
   }
   return cached;
 }

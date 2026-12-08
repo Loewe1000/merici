@@ -8,6 +8,8 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { fachSchluessel, openFachConnection } from "@schule/kern/server/fach-db/fach-database.ts";
+import { profil } from "@schule/kern/src/shared/profil.ts";
 import { FERIEN_BUILTIN } from "@schule/kern/src/shared/schoolcalendar.ts";
 import { migrateLegacyMistakeCodes } from "@schule/luecken/server/legacy-codes.ts";
 import { courseSchemaSql, ensureCourseProgressAnswerColumn } from "@schule/kurse/server/course-schema.ts";
@@ -28,7 +30,8 @@ const SCHEMA_VERSION = 48;
 /** `targetVersion` nur für Tests (z. B. eine Datenbank im Stand von Schema 5 erzeugen). */
 export function openDatabase(file: string, options: { targetVersion?: number } = {}): Db {
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new DatabaseSync(file);
+  // Namensraum je Fach, falls die Datei eine Merici-Gesamtdatei ist (kern/server/fach-db); sonst wie bisher eine Datei je Fach
+  const db = openFachConnection(file, fachSchluessel(profil.key));
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;

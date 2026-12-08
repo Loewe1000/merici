@@ -12,7 +12,8 @@ import type { VersionsStand } from "../src/shared/version.ts";
 
 const hinweisAn = () => !/^(false|0|nein|aus)$/i.test(process.env.UPDATE_HINWEIS?.trim() ?? "");
 
-export function versionRoutes({ config, appDir = process.cwd(), quelle }: { config: Config; appDir?: string; quelle?: Parameters<typeof releaseCache>[0] }) {
+// MERICI_APP_DIR: Ordner der App im gemeinsamen Container (Fach-Worker teilen sich ein Arbeitsverzeichnis); sonst wie bisher der Arbeitsordner
+export function versionRoutes({ config, appDir = process.env.MERICI_APP_DIR || process.cwd(), quelle }: { config: Config; appDir?: string; quelle?: Parameters<typeof releaseCache>[0] }) {
   const app = new Hono<AppEnv>();
   const hole = releaseCache(quelle ?? { repo: repoAus(process.env.UPDATE_QUELLE?.trim() || STANDARD_QUELLE) });
   app.get("/", async (c) => {

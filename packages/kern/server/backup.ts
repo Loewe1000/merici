@@ -6,10 +6,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { profil } from "../src/shared/profil.ts";
+import { istGesamtdatei } from "./fach-db/fach-database.ts";
 
 const source = path.resolve(process.env.DATABASE_PATH?.trim() || `./data/${profil.key}.sqlite`);
 if (!fs.existsSync(source)) {
   console.error(`Datenbank nicht gefunden: ${source}`);
+  process.exit(1);
+}
+if (istGesamtdatei(source)) {
+  // Gesamtdatei aller Fächer: eine Sicherung unter dem Namen eines Fachs enthielte die Daten aller Fächer. Werkzeug: merici-daten (sichern, fach-export).
+  console.error(`${source} ist die gemeinsame Datei aller Fächer. Sicherung mit: npx tsx ../../packages/kern/scripts/merici-daten.ts sichern`);
   process.exit(1);
 }
 const stamp = new Date().toISOString().slice(0, 16).replace("T", "-").replace(":", "");

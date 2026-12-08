@@ -1,7 +1,8 @@
 // Worker-Thread der Klassen-Auswertungen (class-compute.ts): eigene schreibgeschützte Verbindung zur Datenbank (WAL), eigener
 // Katalog (vom Haupt-Thread als JSON geschickt), eigener Kontext-Speicher. Rechnet Aufträge nacheinander (class-jobs.ts).
 import { parentPort, workerData } from "node:worker_threads";
-import { DatabaseSync } from "node:sqlite";
+import { fachSchluessel, openFachConnection } from "./fach-db/fach-database.ts";
+import { profil } from "../src/shared/profil.ts";
 import type { BlockCatalog, CatalogBlock } from "@app/server/blocks.ts";
 import type { Db } from "@app/server/db.ts";
 import { cachedClassCtx } from "@app/server/lernstand.ts";
@@ -10,7 +11,8 @@ import { runClassJob, type ClassJob } from "./class-jobs.ts";
 import { loadFerien } from "./ferien.ts";
 
 const { dbPath, sheets } = workerData as { dbPath: string; sheets: never[] };
-const db = new DatabaseSync(dbPath, { readOnly: true }) as unknown as Db;
+// eigene Verbindung mit demselben Namensraum wie der Haupt-Thread (Gesamtdatei: Tabellen <fach>__…)
+const db = openFachConnection(dbPath, fachSchluessel(profil.key), { readOnly: true }) as unknown as Db;
 db.exec("PRAGMA busy_timeout = 5000; PRAGMA cache_size = -32768;");
 // der Kontext-Speicher des Workers (kein Zeitablauf-Ersatz: ungültig wird er über den Stand, den der Haupt-Thread mitschickt)
 configureCache(db, { enabled: true });

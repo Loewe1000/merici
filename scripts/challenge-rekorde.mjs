@@ -9,9 +9,14 @@ import { DatabaseSync } from "node:sqlite";
 import zlib from "node:zlib";
 
 const KLASSE = process.env.KLASSE ?? "5a";
-const db = new DatabaseSync(process.env.DATABASE_PATH, { readOnly: true });
-const all = (sql, ...a) => db.prepare(sql).all(...a);
-const get = (sql, ...a) => db.prepare(sql).get(...a);
+// Gemeinsamer Merici-Container: eine Datei für alle Fächer (Marke in PRAGMA application_id), Tabellen heißen dort <fach>__<name>.
+// Dann muss das Fach angegeben werden: docker exec -i -e FACH=mathe -e KLASSE=5a merici node --input-type=module -
+const db = new DatabaseSync(process.env.DATABASE_PATH || "/data/merici.sqlite", { readOnly: true });
+const gesamt = db.prepare("PRAGMA application_id").get().application_id === 0x4d455231;
+if (gesamt && !/^[a-z]+$/.test(process.env.FACH ?? "")) { console.log("Gemeinsame Datei aller Fächer: bitte FACH=mathe|physik|informatik|musik angeben."); process.exit(1); }
+const T = (sql) => (gesamt ? sql.replace(/\b(classes|duel_classes|duels|memberships|results|users)\b/g, (m) => `${process.env.FACH}__${m}`) : sql);
+const all = (sql, ...a) => db.prepare(T(sql)).all(...a);
+const get = (sql, ...a) => db.prepare(T(sql)).get(...a);
 
 const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const berlin = (ms) => { const p = Object.fromEntries(fmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour), min: Number(p.minute), sec: Number(p.second), clock: `${p.hour}:${p.minute}`, clockSec: `${p.hour}:${p.minute}:${p.second}` }; };
