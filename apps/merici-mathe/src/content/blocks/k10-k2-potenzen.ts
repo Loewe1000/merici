@@ -360,9 +360,14 @@ function genVorrang(level: Level, rng: Rng): Draft {
 function genLuecke(level: Level, rng: Rng): Draft {
   if (level === 1) {
     const s = randInt(rng, 11, 25), c = randInt(rng, 3, 10);
-    const gs = ng(s, { mistakes: [mk(s + 1, `Probe: ${s + 1}² = ${(s + 1) ** 2}.`), mk(s - 1, `Probe: ${s - 1}² = ${(s - 1) ** 2}.`), ...(isInt(s * s / 2) ? [mk(s * s / 2, "Hoch 2 heißt: mit sich selbst multiplizieren – nicht mal 2.")] : [])] });
-    const gc = ng(c, { mistakes: [mk(clean(c ** 3 / 3), "Hoch 3 heißt dreimal als Faktor – nicht mal 3."), mk(c + 1, `Probe: ${c + 1}³ = ${(c + 1) ** 3}.`), mk(c - 1, `Probe: ${c - 1}³ = ${(c - 1) ** 3}.`)] });
-    return { steps: [st("Setze die passende natürliche Zahl ein.", shuffle(rng, [m`${gs}^{2} = ${s * s}`, m`${gc}^{3} = ${c ** 3}`]), `Zerlege ${s * s} in zwei gleiche Faktoren und ${c ** 3} in drei gleiche Faktoren.`, `${s}² = ${s * s}; ${c}³ = ${c ** 3}.`, [wl(`${s} · ${s} = ${s * s}`), wl(`${c} · ${c} · ${c} = ${c ** 3}`)])] };
+    const gs = ng(s, { mistakes: [mk(s + 1, `Probe: ${s + 1}² = ${(s + 1) ** 2}.`), mk(s - 1, `Probe: ${s - 1}² = ${(s - 1) ** 2}.`), ...(isInt(s * s / 2) ? [mk(s * s / 2, "Hoch 2 heißt: die Zahl mit sich selbst multiplizieren, nicht durch 2 teilen.")] : [])] });
+    const gc = ng(c, { mistakes: [mk(clean(c ** 3 / 3), "Hoch 3 heißt: die Zahl dreimal mit sich selbst multiplizieren, nicht durch 3 teilen."), mk(c + 1, `Probe: ${c + 1}³ = ${(c + 1) ** 3}.`), mk(c - 1, `Probe: ${c - 1}³ = ${(c - 1) ** 3}.`)] });
+    // Tipp (Rückmeldung Kind 07.12.2026): „zwei gleiche Faktoren“ wurde als Halbieren verstanden (324 → 162); deshalb als Frage nach „mal sich selbst“
+    const lo = Math.floor(s / 10) * 10;
+    const retry = s % 10 === 0
+      ? `Wie viele Nullen hat ${s * s} am Ende? Eine Zahl mit einer Null am Ende ergibt mal sich selbst zwei Nullen.`
+      : `Grenze ein: ${lo} · ${lo} = ${lo * lo} und ${lo + 10} · ${lo + 10} = ${(lo + 10) ** 2}. ${s * s} liegt dazwischen.`;
+    return { steps: [st("Setze die passende natürliche Zahl ein.", shuffle(rng, [m`${gs}^{2} = ${s * s}`, m`${gc}^{3} = ${c ** 3}`]), `Welche Zahl ergibt mal sich selbst ${s * s}? Welche Zahl ergibt dreimal mit sich selbst multipliziert ${c ** 3}?`, `${s}² = ${s * s}; ${c}³ = ${c ** 3}.`, [wl(`${s} · ${s} = ${s * s}`), wl(`${c} · ${c} · ${c} = ${c ** 3}`)], retry)] };
   }
   if (level === 2) {
     const b = pick(rng, [2, 3, 4, 5, 6, 7, 10]);
