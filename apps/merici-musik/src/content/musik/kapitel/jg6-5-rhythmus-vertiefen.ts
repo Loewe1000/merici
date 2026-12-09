@@ -502,6 +502,8 @@ function hauptschlaegeStufe1(z: Zufall): { hs1: El[]; hs2: El[]; falsche: Falsch
     const nKurz = kand.filter((x) => x.kuerzer).length;
     const nLang = kand.length - nKurz;
     const raenge = (k: number) => [0, 1, 2, 3].filter((r) => r <= nKurz && r <= k && k - r <= nLang);
+    // Takte mit nur einem Endstück-Ablenker, der zu spät beginnt, seltener: sonst wäre bei zwei Endstücken meist das längere richtig
+    if (kand.length === 1 && kand[0].kuerzer && z.next() < 0.6) continue;
     const gewichtK = ([[1, 1], [2, 4], [3, 2]] as const).filter(([kk]) => raenge(kk).length > 0);
     if (!gewichtK.length) continue;
     let wurf = z.next() * gewichtK.reduce((s0, [, g]) => s0 + g, 0);
@@ -827,11 +829,16 @@ function sechsachtelTaktAufgabe(seed: number, stufe: Level): AufgabeS {
   const pool = pausenLuecke ? [...ST_PAUSEN, el("r2")[0]] : [...ST_NOTEN, ...ST_LANG];
   const viertelStattPunktiert = !pausenLuecke && loesung.wert === 4 && loesung.punkt && vorhanden === 0 ? [el("4")[0]] : [];
   // vordere Rangstellen bekommen weniger Gewicht: Kurze Lösungen (Achtel) können nur vorn liegen und füllen sie schon
-  const gewaehlt = waehleRangGleich(z, pool, loesung, 3, viertelStattPunktiert, (r) => (r === 1 ? 0.6 : r === 0 ? 0.8 : 1));
+  // Stufe 1: die beiden anderen Werte, die hier auch Lösung sein können (Punkt vergessen, ganzen Hauptschlag gefüllt), dazu
+  // ein längerer Wert oder eine Pause; Sechzehntel und punktierte Achtel kommen im Takt nicht vor und wären leicht auszuschließen
+  const gewaehlt =
+    stufe === 1
+      ? z.mischen([...el("8 4 4.").filter((e) => dauer(e) !== dauer(loesung)), z.pick([...el("2 2."), ...el("r8 r4").filter((e) => dauer(e) !== dauer(loesung))])])
+      : waehleRangGleich(z, pool, loesung, 3, viertelStattPunktiert, (r) => (r === 1 ? 0.6 : r === 0 ? 0.8 : 1));
   const anstoss = `Wie viele ${einheit === "achtel" ? "Achtel" : "Sechzehntel"} fehlen im Hauptschlag mit der Lücke noch?`;
   const falsche: Falsch[] = gewaehlt.map((e) => {
     const h = dauerHinweis(e, loesung, anstoss, einheit);
-    return einzelOption(e, h.hinweis, viertelStattPunktiert.length && dauer(e) === 4 ? "viertel-statt-punktierte" : h.fehlercode);
+    return einzelOption(e, h.hinweis, viertelStattPunktiert.length && dauer(e) === 4 && !e.pause ? "viertel-statt-punktierte" : h.fehlercode);
   });
   const { optionen, richtig } = mischeOptionen(z, einzelOption(loesung), falsche);
   const tipp2 =
@@ -842,7 +849,7 @@ function sechsachtelTaktAufgabe(seed: number, stufe: Level): AufgabeS {
         : "Rechne in Achteln: Achtel 1, Viertel 2, punktierte Viertel 3. Jeder Hauptschlag hat genau drei Achtel.";
   const tipp3 = vorhanden === 0
     ? `Im Hauptschlag mit der Lücke steht noch nichts. Die Lücke füllt den ganzen Hauptschlag, das sind ${dauerText(6, einheit)}.`
-    : `In dem Hauptschlag mit der Lücke stehen schon ${dauerText(vorhanden, einheit)}, es fehlen noch ${dauerText(dauer(loesung), einheit)}.`;
+    : `In dem Hauptschlag mit der Lücke ${vorhanden === (einheit === "achtel" ? 2 : 1) ? "steht" : "stehen"} schon ${dauerText(vorhanden, einheit)}, es ${dauer(loesung) === (einheit === "achtel" ? 2 : 1) ? "fehlt" : "fehlen"} noch ${dauerText(dauer(loesung), einheit)}.`;
   const erklaerungHs = `Jeder Hauptschlag im 6/8-Takt hat ${dauerText(6, einheit)}.`;
   return {
     id: "mu6-sechsachtel-takt",
@@ -1091,21 +1098,58 @@ function auftaktErkennenAufgabe(seed: number, stufe: Level): AufgabeS {
   if (stufe === 1) {
     const takt = z.pick([T24, T34, T44]);
     const shape = el(z.pick(AUFTAKT_VIERTEL[takteKey(takt)]));
-    const mitAuftakt = auftaktStueck(z, takt, shape) ?? [...shape, ...el("4 4")];
+    // Punktierte Viertel im 4/4 nur auf Zählzeit 1 oder 3 (sonst klänge sie über Zählzeit 3, eine Synkope)
+    const punktOk = (f: readonly El[]) => {
+      let p = 0;
+      return f.every((e) => { const ok = !e.punkt || takt.z !== 4 || p % 8 === 0; p += dauer(e); return ok; });
+    };
+    const passt = (f: El[]) => realistisch(f) && !gesperrtMuster(f, takt) && punktOk(f);
+    const vollerTakt = (): El[] => fuelle(z, taktDauer(takt), bausteine("4", "4", "8 8", "2", "4. 8"), passt) ?? el(takt.z === 2 ? "4 4" : takt.z === 3 ? "2 4" : "2 2");
     // Die Stücke ohne Auftakt beginnen etwa so oft wie der Auftakt mit einer Viertel oder zwei Achteln, damit der Blick
     // auf die erste Note allein nichts verrät; entscheidend bleibt der erste Taktstrich.
     const ersterTakt = (): El[] => {
       const start = el(z.pick(["4", "4", "4", "8 8", "8 8", "2", "4. 8"]));
-      const rest = fuelle(z, taktDauer(takt) - summe(start), bausteine("4", "4", "8 8", "2", "4. 8"), (f) => realistisch([...start, ...f]) && !gesperrtMuster([...start, ...f], takt));
-      return rest ? [...start, ...rest] : ganzerTakt(z, takt);
+      const rest = fuelle(z, taktDauer(takt) - summe(start), bausteine("4", "4", "8 8", "2", "4. 8"), (f) => passt([...start, ...f]));
+      return rest ? [...start, ...rest] : vollerTakt();
     };
-    const ohne = (): El[] => [...ersterTakt(), ...ganzerTakt(z, takt)];
-    const anzahl = 4;
-    const andere: El[][] = [];
-    for (let v = 0; v < 100 && andere.length < anzahl - 1; v++) {
+    // Alle Stücke haben gleich viele Taktabschnitte: Die Stücke ohne Auftakt haben drei volle Takte (der zweite oder dritte
+    // manchmal mit nur einer langen Note). Die Lösung liegt der Bildbreite nach gleich oft an jeder Rangstelle, sonst träfe
+    // „nimm das breiteste Stück“ oder „nimm das mit den meisten Taktstrichen“ ohne Wissen über den Auftakt.
+    const voll = taktDauer(takt);
+    const breite = (els: readonly El[]) => els.reduce((s0, e) => s0 + 2.4 + dauer(e) * 0.32 + (e.punkt ? 0.8 : 0), 0);
+    const lockerTakt = (): El[] =>
+      z.next() < 0.3 ? [einzelnVon(voll)] : (fuelle(z, voll, bausteine("2", "2", "4", "4", "8 8"), passt) ?? vollerTakt());
+    const ohne = (): El[] => {
+      const zweiter = z.next() < 0.5 ? lockerTakt() : vollerTakt();
+      // höchstens ein Takt mit nur einer Note
+      const dritter = z.next() < 0.5 ? lockerTakt() : vollerTakt();
+      return [...ersterTakt(), ...zweiter, ...(zweiter.length === 1 && dritter.length === 1 ? vollerTakt() : dritter)];
+    };
+    const dichterTakt = (): El[] => fuelle(z, voll, bausteine("8 8", "8 8", "4", "4. 8"), passt) ?? vollerTakt();
+    const vorrat: El[][] = [];
+    const schon = new Set<string>();
+    for (let v = 0; v < 150; v++) {
       const k = ohne();
-      if (![...andere, mitAuftakt].some((x) => folgeSchluessel(x) === folgeSchluessel(k))) andere.push(k);
+      if (schon.has(folgeSchluessel(k))) continue;
+      schon.add(folgeSchluessel(k));
+      vorrat.push(k);
     }
+    const zielRang = z.int(0, 3);
+    let mitAuftakt: El[] = [];
+    let breiter: El[][] = [];
+    let schmaler: El[][] = [];
+    for (let v = 0; v < 30; v++) {
+      const schluss = schlussTakt(z, takt, voll - summe(shape)) ?? el("4");
+      mitAuftakt = [...shape, ...(z.next() < 0.5 ? dichterTakt() : vollerTakt()), ...schluss];
+      const bL = breite(mitAuftakt);
+      const andere = vorrat.filter((k) => folgeSchluessel(k) !== folgeSchluessel(mitAuftakt) && Math.abs(breite(k) - bL) >= 1);
+      breiter = andere.filter((k) => breite(k) > bL);
+      schmaler = andere.filter((k) => breite(k) < bL);
+      if (breiter.length >= zielRang && schmaler.length >= 3 - zielRang) break;
+    }
+    const rang = Math.min(zielRang, breiter.length);
+    const andere: El[][] = [...z.mischen(breiter).slice(0, rang), ...z.mischen(schmaler).slice(0, 3 - rang)];
+    for (const k of [...breiter, ...schmaler]) if (andere.length < 3 && !andere.includes(k)) andere.push(k);
     const alle = z.mischen([{ els: mitAuftakt, richtig: true }, ...andere.map((els) => ({ els, richtig: false }))]);
     const optionen: Option[] = alle.map((x, i) => ({
       id: `o${i}`,
@@ -1299,8 +1343,8 @@ function schlusstaktAufgabe(seed: number, stufe: Level): AufgabeS {
   const z = zufall(seed);
   const tabelle = stufe === 1 ? SCHLUSS_S1 : stufe === 2 ? SCHLUSS_S2 : SCHLUSS_S3;
   // Eine punktierte Viertel darf über einen Schlag reichen, aber nur ab einer Zählzeit (im 4/4 nur ab 1 oder 3)
-  const punktGut = (f: readonly El[], t: Taktart) => {
-    let p = 0;
+  const punktGut = (f: readonly El[], t: Taktart, start = 0) => {
+    let p = start;
     return f.every((e) => { const ok = !e.punkt || (p % 4 === 0 && (t.z !== 4 || p % 8 === 0)); p += dauer(e); return ok; });
   };
   const schlussRest = (t: Taktart, rest: number): El[] | null => fuelle(z, rest, bausteine("4", "2", "8 8", "8", "4. 8"), (f) => einzelnAusgerichtet(f, t, 0) || (f.some((e) => e.punkt) && punktGut(f, t)));
@@ -1335,7 +1379,11 @@ function schlusstaktAufgabe(seed: number, stufe: Level): AufgabeS {
       const luecke = rest - summeP;
       if (praefix.length === 0 || !einzeln(luecke)) continue;
       const lueckenEl = einzelnVon(luecke);
-      if (!einzelnAusgerichtet([...praefix, lueckenEl], takt, 0)) continue;
+      // Jede Note liegt in einer Zählzeit oder füllt ganze Zählzeiten; eine punktierte Note darf ab einer Zählzeit über den
+      // Schlag reichen (sonst hieße die Lösung nie punktiert und wäre an der Form der Antworten zu erraten)
+      let pos = 0;
+      const lagenOk = [...praefix, lueckenEl].every((e) => { const ok = einzelnAusgerichtet([e], takt, pos) || (!!e.punkt && !istZusammengesetzt(takt) && punktGut([e], takt, pos)); pos += dauer(e); return ok; });
+      if (!lagenOk) continue;
       moegl.push({ takt, auftakt, zeile: [...auftakt, ...mitte, ...praefix, { luecke: true, dauer: luecke }], loesung: lueckenEl, sichtbarImSchluss: summeP, sichtbarImAuftakt: 0 });
       continue;
     }
@@ -1359,25 +1407,27 @@ function schlusstaktAufgabe(seed: number, stufe: Level): AufgabeS {
   const ganzerTaktEl = einzeln(voll) ? [einzelnVon(voll)] : [];
   // Stufe 3: Wer nur bis zur Länge des ganzen Auftakts rechnet, landet bei der Note, die so lang ist wie der ganze Auftakt
   const ganzerAuftaktEl = stufe === 3 && einzeln(a) && sichtbarImAuftakt > 0 ? [einzelnVon(a)] : [];
-  const gewaehlt = waehleRangGleich(z, pool, loesung, 3, [...ganzerAuftaktEl, ...(z.next() < 0.5 ? ganzerTaktEl : [])], stufe === 3 ? 2.2 : 1);
+  // Stufe 2: auch unpunktierte Achtel, Viertel und Halbe als Ablenker, sonst wäre die Lösung oft die einzige schlichte Note
+  const schlicht = stufe === 2 ? z.mischen(el("8 4 2")) : [];
+  const gewaehlt = waehleRangGleich(z, pool, loesung, 3, [...ganzerAuftaktEl, ...(z.next() < 0.5 ? ganzerTaktEl : []), ...schlicht], stufe === 3 ? 2.2 : 1);
+  const einheit = zaehleinheit([a, voll, voll - a, sichtbarImSchluss, sichtbarImAuftakt].filter((d) => d > 0), takt);
   const falsche: Falsch[] = gewaehlt.map((e) => {
     if (stufe === 3 && dauer(e) === voll) return einzelOption(e, "Ein Auftakt ist kürzer als ein voller Takt.", "auftakt-ganzer-takt");
     if (stufe === 3 && dauer(e) === a) return einzelOption(e, "So lang ist der ganze Auftakt. Ein Teil davon steht schon da.", "ganzer-auftakt");
     if (stufe !== 3 && dauer(e) === voll) {
       return einzelOption(e, sichtbarImSchluss > 0 ? "Mit dieser Note wäre der letzte Takt länger als ein voller Takt. Der letzte Takt ist kürzer." : "Mit dieser Note wäre der letzte Takt allein schon voll. Er ist kürzer als ein voller Takt.", "schlusstakt-voll-gemacht");
     }
-    const h = dauerHinweis(e, loesung, gegenrichtung ? "Ziehe vom vollen Takt den letzten Takt ab und dann die Note, die im Auftakt schon steht." : sichtbarImSchluss > 0 ? "Ziehe vom vollen Takt den Auftakt und die Noten ab, die im letzten Takt schon stehen." : "Ziehe vom vollen Takt den Auftakt ab.");
+    const h = dauerHinweis(e, loesung, gegenrichtung ? "Ziehe vom vollen Takt den letzten Takt ab und dann die Note, die im Auftakt schon steht." : sichtbarImSchluss > 0 ? "Ziehe vom vollen Takt den Auftakt und die Noten ab, die im letzten Takt schon stehen." : "Ziehe vom vollen Takt den Auftakt ab.", einheit);
     return einzelOption(e, h.hinweis, h.fehlercode);
   });
   const { optionen, richtig } = mischeOptionen(z, einzelOption(loesung), falsche);
-  const einheit = zaehleinheit([a, voll, voll - a, sichtbarImSchluss, sichtbarImAuftakt].filter((d) => d > 0), takt);
   const t = (d: number) => dauerText(d, einheit);
   const schonDa = (d: number) => `${t(d).startsWith("1 ") ? "steht" : "stehen"} ${t(d)} schon da`;
   const rest = voll - a;
   const tipp3 = stufe === 3
     ? `Der letzte Takt dauert ${t(rest)}, der volle Takt ${t(voll)}. Für den Auftakt bleibt der Rest, davon ${schonDa(sichtbarImAuftakt)}.`
     : sichtbarImSchluss > 0
-      ? `Der Auftakt dauert ${t(a)}. Ein ${taktName(takt)}-Takt hat ${t(voll)}. Im letzten Takt stehen schon ${t(sichtbarImSchluss)}, es fehlt der Rest.`.replace("-Takt-Takt", "-Takt")
+      ? `Der Auftakt dauert ${t(a)}. Ein ${taktName(takt)}-Takt hat ${t(voll)}. Im letzten Takt ${schonDa(sichtbarImSchluss)}, es fehlt der Rest.`.replace("-Takt-Takt", "-Takt")
       : `Der Auftakt dauert ${t(a)}. Ein ${taktName(takt)} hat ${t(voll)}. Der letzte Takt besteht nur aus der Lücke.`;
   return {
     id: "mu6-schlusstakt",

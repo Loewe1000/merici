@@ -992,7 +992,16 @@ function taktartAufgabe(seed: number, stufe: Level): AufgabeS {
   // Zahl der Takte je nach Taktart: Sonst verrieten Zeilenlänge und Zahl der Zeichen die Taktart (im 4/4 mehr als im 2/4).
   // So kommen 2/4, 3/4 und 4/4 auf ähnlich viele Viertel in der Zeile (8 bis 12).
   const anzahlTakte = z.pick(TAKTE_JE_TAKTART[takt.z] ?? [3]);
-  const einTakt = () => (einzelNote && z.next() < 0.25 ? [einzelNote] : fuelleTakt(z, takt.z, stufe));
+  // Stufe 1 im 3/4 und 4/4: meist kein Takt nur aus Viertelnoten, sonst zählte man nur die Viertel bis zum Taktstrich
+  // (ein Drittel der Aufgaben darf solche Takte behalten)
+  const ohneViertelTakt = stufe === 1 && takt.z > 2 && z.next() >= 1 / 3;
+  const nurViertel = (t: RhythmusElement[]) => t.every((e) => e.wert === 4 && !e.pause && !e.punkt);
+  const gefuellt = (): RhythmusElement[] => {
+    let t = fuelleTakt(z, takt.z, stufe);
+    for (let v = 0; v < 30 && ohneViertelTakt && nurViertel(t); v++) t = fuelleTakt(z, takt.z, stufe);
+    return t;
+  };
+  const einTakt = () => (einzelNote && z.next() < 0.25 ? [einzelNote] : gefuellt());
   const neueTakte = () => Array.from({ length: anzahlTakte }, einTakt);
   let takte: RhythmusElement[][] = neueTakte();
   const nochmal = (t: RhythmusElement[][]) => t.every((x) => JSON.stringify(x) === JSON.stringify(t[0])) || !ohnePausenkette(t.flat());
@@ -1222,12 +1231,14 @@ function zaehlzeitAufgabe(seed: number, stufe: Level): AufgabeS {
     .map((k) => {
       const lab = labelVon(k.b, k.und);
       const p = posVon(k.b, k.und);
-      const partnerWahl = stufe >= 3 && k.b === beat;
+      // Ab Stufe 3 hängt der Hinweis nur davon ab, ob die gewählte Option ein „und“ trägt: Ein eigener Text für die andere Achtel
+      // desselben Paars verriete, wo das Paar liegt, und damit die Lösung.
+      const achtelHinweis = k.und
+        ? "Auf ein „und“ fällt immer die zweite Achtel eines Paars. Prüfe, welche Achtel gefragt ist, und zähle von vorn bis zu ihr."
+        : "Auf eine Zahl fällt die erste Achtel eines Paars, nie die zweite. Prüfe, welche Achtel gefragt ist, und zähle von vorn bis zu ihr.";
       return {
         text: lab,
-        hinweis: partnerWahl
-          ? "Hier steht zwar eine Achtelnote, aber nicht die gefragte. Überlege, welche Achtel eines Paars auf die Zahl fällt und welche auf das „und“."
-          : ordnungsHinweis(p, lab),
+        hinweis: stufe >= 3 ? achtelHinweis : ordnungsHinweis(p, lab),
         fehlercode: "falsch-gezaehlt",
       };
     });

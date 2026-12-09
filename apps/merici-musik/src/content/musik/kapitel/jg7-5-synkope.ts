@@ -14,7 +14,7 @@ import type { AufgabeS, Option, ZeilenElement } from "../aufgaben";
 import type { Katalogeintrag } from "../katalog";
 import { zufall } from "../zufall";
 import { eintrag, kopf, mischeOptionen } from "./hilfen";
-import { BUCHSTABEN, el, folgeSchluessel, folgeText, gesperrtMuster, gruppeBild, nomen, realistisch, summe, waehleNachDauer, zeileBild, type El } from "./rhythmus-bau";
+import { BUCHSTABEN, el, folgeSchluessel, folgeText, gesperrtMuster, gruppeBild, nomen, realistisch, summe, zeileBild, type El } from "./rhythmus-bau";
 
 export const ORT_ERKENNEN = "jg7-5-1";
 
@@ -253,8 +253,24 @@ function synkopeStelleAufgabe(seed: number, stufe: Level): AufgabeS {
   const pool = [...SYNKOPEN[1], ...(stufe >= 2 ? [...SYNKOPEN[2], ...ERZEUGT_2] : []), ...(stufe >= 3 ? [...SYNKOPEN[3], ...ERZEUGT_3] : [])];
   // Stufe 1: nur 4/4 mit einfachen Mustern; Stufe 2 dazu 2/4, 3/4 und Achtel plus punktierte Viertel; Stufe 3 dazu Pausen
   // jede Stelle der Synkope gleich oft (sonst begänne sie meist nach Zählzeit 1)
-  const m = waehleNachDauer(z, pool, (x) => synkopenStellen(x.els, x.takt)[0]);
+  // Takte, in denen eine andere Note mindestens so lang ist wie die synkopische, kommen öfter dran, und deren Anfang steht
+  // zur Wahl. Sonst träfe „nimm die Stelle, an der die längste Note beginnt“ ohne Synkopen-Wissen fast immer.
+  const langeAndere = (x: Muster): number[] => {
+    const st = synkopenStellen(x.els, x.takt)[0];
+    const lang = dauer(noten(x.els).find((n) => n.pos === st)!.e);
+    return noten(x.els).filter((n) => n.pos !== st && dauer(n.e) >= lang).map((n) => n.pos);
+  };
+  const getarnt = (x: Muster) => langeAndere(x).length > 0;
+  const gruppen = new Map<number, Muster[]>();
+  for (const x of pool) gruppen.set(synkopenStellen(x.els, x.takt)[0], [...(gruppen.get(synkopenStellen(x.els, x.takt)[0]) ?? []), x]);
+  const gruppenListe = [...gruppen.values()];
+  const gewichtG = (g: Muster[]) => (g.some(getarnt) ? 1 : 0.35);
+  let wurfG = z.next() * gruppenListe.reduce((s0, g) => s0 + gewichtG(g), 0);
+  const gruppe = gruppenListe.find((g) => (wurfG -= gewichtG(g)) < 0) ?? gruppenListe[gruppenListe.length - 1];
+  const mitTarnung = gruppe.filter(getarnt);
+  const m = mitTarnung.length && z.next() < 0.9 ? z.pick(mitTarnung) : z.pick(gruppe);
   const stelle = synkopenStellen(m.els, m.takt)[0];
+  const lange = langeAndere(m);
   // Immer vier Stellen: die Lösung, dazu mindestens ein weiteres „und“ und mindestens eine weitere Zählzeit. Ablenker sind
   // vorrangig echte Notenanfänge (mindestens zwei, wenn der Takt sie hat); eine Stelle ohne Notenanfang oder mit Pause
   // höchstens einmal, sonst wäre die Lösung ohne Synkopen-Überlegung als einzige Stelle mit einer Note erkennbar.
@@ -277,7 +293,7 @@ function synkopeStelleAufgabe(seed: number, stufe: Level): AufgabeS {
   // Liegt die Synkope auf einem späteren „und“, steht meist auch das „und“ nach Zählzeit 1 zur Wahl (sonst träfe „das früheste
   // „und“ unter den Antworten“ ohne Zählen oft)
   const und1 = stelle % 4 !== 0 && stelle > 2 && z.next() < 0.85;
-  const stufen = [
+  const stufenOhne = [
     (d: number[]) => { const b = bewerte(d); return b.ok && b.rahmen && (!zwei || b.zwei) && (!und1 || d.includes(2)); },
     (d: number[]) => { const b = bewerte(d); return b.ok && b.rahmen && (!und1 || d.includes(2)); },
     (d: number[]) => { const b = bewerte(d); return b.ok && b.rahmen && (!zwei || b.zwei); },
@@ -285,6 +301,10 @@ function synkopeStelleAufgabe(seed: number, stufe: Level): AufgabeS {
     (d: number[]) => bewerte(d).ok,
     () => true,
   ];
+  // vorrangig: die Anfänge der anderen langen Noten (bis zu zwei) stehen mit zur Wahl
+  const langeZiel = Math.min(2, lange.length);
+  const mitLangen = (d: number[]) => d.filter((p) => lange.includes(p)).length >= langeZiel;
+  const stufen = [...stufenOhne.map((f) => (d: number[]) => mitLangen(d) && f(d)), ...stufenOhne];
   const passend = stufen.map((f) => dreier.filter(f)).find((l) => l.length > 0) ?? dreier;
   // „und“ nach 2 und nach 3 sind oft die Lösung; als Ablenker bevorzugt, damit sie nicht schon durch ihr Auftauchen verraten
   const gewichtD = (d: number[]) => 1 + 2 * d.filter((p) => p === 6 || p === 10).length;
@@ -347,7 +367,8 @@ function kurzLangKurz(m: Muster): boolean {
 
 function synkopeErkennenAufgabe(seed: number, stufe: Level): AufgabeS {
   const z = zufall(seed);
-  const takt = stufe === 1 ? T44 : z.pick([T44, T44, T34, T24]);
+  // 2/4 selten: Dort beginnt jede Synkope auf dem „und“ nach 1 und ist am Taktanfang „Achtel, längere Note“ zu erkennen (unten)
+  const takt = stufe === 1 ? T44 : z.pick([T44, T44, T44, T34, T34, T34, T24]);
   const gleichTakt = (m: Muster) => m.takt.z === takt.z;
   const synkopen = ([1, 2, 3] as Level[]).filter((s) => s <= stufe).flatMap((s) => [...SYNKOPEN[s], ...SYNKOPEN_ERKENNEN[s]]).filter(gleichTakt);
   const keine = ([1, 2, 3] as Level[]).filter((s) => s <= stufe).flatMap((s) => KEINE[s]).filter(gleichTakt);
@@ -358,19 +379,25 @@ function synkopeErkennenAufgabe(seed: number, stufe: Level): AufgabeS {
   const ohneEinzel = synkopen.filter((m) => !einzelAchtel(m));
   const mitPunkt = stufe === 1 ? [...SYNKOPEN[2], ...SYNKOPEN_ERKENNEN[2]].filter((m) => m.takt.z === 4 && m.els.some((e) => e.punkt)) : [];
   const ohneKlk = synkopen.filter((m) => !kurzLangKurz(m));
-  const wurf = z.next();
   // Stufe 1 und 2: Ohne Pausen-Synkopen hätte fast nur die Lösung eine lose Achtel mitten im Takt ohne Pause. Deshalb ist die
   // Lösung oft eine Synkope mit Achtelpause oder (im 4/4) die halbe auf Zählzeit 2, und die Ablenker teilen ihre Merkmale (unten).
   const pausenSynk = stufe <= 2 ? SYNKOPEN_ACHTELPAUSE.filter(gleichTakt).filter((m) => stufe === 2 || !m.els.some((e) => e.punkt)) : synkopen.filter(mitPause);
   const ohneLose = synkopen.filter((m) => !loseAchtelMitte(m) && !mitPause(m));
-  const wurfArt = z.next();
-  const loesung =
-    pausenSynk.length && wurfArt < (takt.z === 4 ? 0.45 : 0.62) ? z.pick(pausenSynk)
-    : ohneLose.length && wurfArt < 0.72 ? z.pick(ohneLose)
-    : ohneEinzel.length && wurf < 0.12 ? z.pick(ohneEinzel)
-    : mitPunkt.length && wurf < 0.45 ? z.pick(mitPunkt)
-    : ohneKlk.length && takt.z !== 2 && wurf < 0.55 ? z.pick(ohneKlk)
-    : z.pick(synkopen);
+  const waehleLoesung = (): Muster => {
+    const wurf = z.next();
+    const wurfArt = z.next();
+    return pausenSynk.length && wurfArt < (takt.z === 4 ? 0.45 : 0.62) ? z.pick(pausenSynk)
+      : ohneLose.length && wurfArt < 0.72 ? z.pick(ohneLose)
+      : ohneEinzel.length && wurf < 0.12 ? z.pick(ohneEinzel)
+      : mitPunkt.length && wurf < 0.45 ? z.pick(mitPunkt)
+      : ohneKlk.length && takt.z !== 2 && wurf < 0.55 ? z.pick(ohneKlk)
+      : z.pick(synkopen);
+  };
+  // Synkope auf dem „und“ nach 1 (Takt beginnt mit Achtel oder Achtelpause, dann eine längere Note) seltener: Kein Ablenker
+  // kann so beginnen, sonst träfe „nimm den Takt, der so anfängt“ zu oft
+  const amAnfang = (m: Muster) => m.els.length > 1 && m.els[0].wert === 8 && !m.els[0].punkt && !m.els[1].pause && dauer(m.els[1]) > 2;
+  let loesung = waehleLoesung();
+  for (let v = 0; v < 8 && takt.z !== 2 && amAnfang(loesung) && z.next() < 0.8; v++) loesung = waehleLoesung();
   // Pflicht-Ablenker mit einzeln stehender Achtel ohne Synkope: Stufe 1 und 2 punktiert („punktierte Viertel, Achtel“), Stufe 3 mit Pause
   const punktiert = [...keine, ...(stufe === 1 ? KEINE[2] : [])].filter((m) => m.kat === "punktiert" && gleichTakt(m));
   const pausen = keine.filter((m) => m.kat === "pause");
@@ -387,13 +414,20 @@ function synkopeErkennenAufgabe(seed: number, stufe: Level): AufgabeS {
   const endeLang = (m: Muster) => dauer(m.els[m.els.length - 1]) > 4;
   const mitPunktNote = (m: Muster) => m.els.some((e) => e.punkt);
   const formen = [kurzLangKurz, endeLang, mitPunktNote];
+  // Halbe Note ohne Punkt: Hat die Lösung eine, haben sie auch zwei Ablenker, sonst träfe „nimm den Takt mit der Halben“ oft
+  const mitHalbe = (m: Muster) => m.els.some((e) => e.wert === 2 && !e.punkt && !e.pause);
+  const halbeZiel = stufe === 1 ? Math.min(mitHalbe(loesung) ? 2 : 1, keine.filter(mitHalbe).length) : 0;
   const klkZiel = ![...keine, ...pflicht].some(kurzLangKurz) ? 0 : kurzLangKurz(loesung) && z.next() < 0.6 ? 2 : 1;
   const pruefe = (d: Muster[], strenge: number) => {
     if (pflicht.length && !d.some((m) => pflicht.includes(m))) return false;
     if (pflicht2.length && !d.some((m) => pflicht2.includes(m))) return false;
     // ein Ablenker mit denselben Merkmalen wie die Lösung (lose Achtel, Pause), soweit es ihn gibt
     if (strenge >= 1 && vorrat.some((m) => merkmal(m) === merkmal(loesung)) && !d.some((m) => merkmal(m) === merkmal(loesung))) return false;
-    if (d.filter(kurzLangKurz).length < (strenge >= 2 ? klkZiel : Math.min(1, klkZiel))) return false;
+    const klkMin = strenge >= 2 ? klkZiel : Math.min(1, klkZiel);
+    if (d.filter(kurzLangKurz).length < klkMin) return false;
+    // Takte mit Halber sind nie „kurz, lang, kurz“ ohne Synkope, deshalb teilen sich beide Forderungen die drei Ablenker
+    if (strenge >= 0 && d.filter(mitHalbe).length < Math.min(halbeZiel, 3 - klkMin)) return false;
+    if (strenge >= 0 && halbeZiel && !mitHalbe(loesung) && d.filter(mitHalbe).length > 2) return false;
     for (const form of formen) {
       if (!vorrat.some(form)) continue;
       if (form(loesung) && !d.some(form)) return false;
