@@ -1,4 +1,4 @@
-// Katalog der Bücher: Jahrgang 5 und 6 (Musiktheorie, Bücher `jg5`, `jg6`). Bücher ohne Übungen fehlen, bis ihr erstes Kapitel gefüllt ist
+// Katalog der Bücher: Jahrgang 5 bis 7 (Musiktheorie, Bücher `jg5`, `jg6`, `jg7`). Bücher ohne Übungen fehlen, bis ihr erstes Kapitel gefüllt ist
 // (siehe musik/gliederung.ts und musik/kapitel/).
 import { musikBuecher } from "./musik/defs";
 import type { Book } from "./types";
@@ -8,7 +8,7 @@ import type { Book } from "./types";
  * Neue Kapitel hier eintragen; neue Abschnitte eines schon veröffentlichten Kapitels über ENTWURF_ABSCHNITTE (ihre Übungen
  * werden einzeln Entwurf).
  */
-export const ENTWURF_KAPITEL: ReadonlySet<string> = new Set(["jg5-1", "jg5-2", "jg6-1", "jg6-2"]);
+export const ENTWURF_KAPITEL: ReadonlySet<string> = new Set(["jg5-1", "jg5-2", "jg5-3", "jg6-1", "jg6-2", "jg6-3", "jg6-4", "jg6-5", "jg7-1", "jg7-2", "jg7-3", "jg7-4", "jg7-5"]);
 /** Abschnitte (Kapitel-ID und Nummer), deren Übungen Entwurf sind */
 export const ENTWURF_ABSCHNITTE: ReadonlySet<string> = new Set<string>();
 

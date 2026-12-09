@@ -9,8 +9,8 @@
 // Verteilen führt mit „Zur Klasse 5a“ zurück.
 import { useEntwurfVersion } from "@schule/kern/src/ui/entwurf";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, ClipboardCheck, FileText, ListChecks, ListOrdered, Minus, Search, Send, X } from "lucide-react";
-import { getBlockDef, locateBlock, type Book, type Chapter, type Section, type Task } from "../../content";
+import { Check, ChevronDown, ChevronRight, ClipboardCheck, FileText, Gamepad2, ListChecks, ListOrdered, Minus, Search, Send, X } from "lucide-react";
+import { EMPTY_BOOK, getBlockDef, isGameBlock, isReady, locateBlock, type Book, type Chapter, type Section, type Task } from "../../content";
 import type { ClassCatalogStatus, ClassInfo, OwnUsage } from "../../shared/api-types";
 import { ErrorBox, formatClassName, Loading } from "@schule/kern/src/ui/common";
 import { blockTitle } from "../Book";
@@ -21,8 +21,10 @@ import { TryButton, TryoutDialog } from "../Tryout";
 import { openSeriesWith } from "../editor/SeriesEditor";
 import { Crumbs, FreeTag, HomeworkTag, PageHead, Pop } from "@schule/kern/src/ui/layout";
 import { AssignTabs } from "./AssignTabs";
+import { GradePicker } from "@schule/kern/src/ui/assign/GradePicker";
+import { bookGradeOf, gradeLabel } from "@schule/kern/src/shared/grades";
 import {
-  catalogBook, groupStatus, inBookOrder, plural, readyChapterIds, readySectionIds, search, sectionName,
+  bookForGrade, catalogBook, GRADES, gradeOfChapter, groupStatus, inBookOrder, plural, readyChapterIds, readySectionIds, search, sectionName,
   selectionLabel, statusOf, summarize, tri, type Tri,
 } from "./catalog";
 import type { DistributeWhat } from "./AssignDialog";
@@ -32,8 +34,16 @@ import { RichText } from "../content/richText";
 import { PlanList, SeriesList } from "./OwnLists";
 import { AddToPlanDialog } from "@schule/kern/src/ui/assign/AddToPlanDialog";
 import { profil } from "@schule/kern/src/shared/profil";
+import { spielZuBlock } from "@schule/kern/src/spiele";
+import { SpielVorschau } from "@schule/kern/src/ui/spiele/SpielVorschau";
+import "../../spiele/ui";
 
 export type AssignTab = "board" | "series" | "plans";
+
+/** gewählter Jahrgang, gemerkt wie in Merici Mathe (Gerätespeicher) */
+const GRADE_KEY = `${profil.storage.dot}.assign.grade`;
+const readGrade = (): number | null => { try { const value = Number(localStorage.getItem(GRADE_KEY)); return value && bookForGrade(value) ? value : null; } catch { return null; } };
+const storeGrade = (grade: number) => { try { localStorage.setItem(GRADE_KEY, String(grade)); } catch { /* ohne Speicher */ } };
 
 
 /** aufgeklappte Abschnitte (Abschnitts-IDs sind buchweit eindeutig), gemerkt für die Sitzung */
@@ -121,6 +131,24 @@ function BlockCard({ id, on, statuses, onToggle, onTry }: { id: string; on: bool
   const ref = useRef<HTMLDivElement>(null);
   const seen = useSeen(ref);
   const task = useMemo(() => (seen ? exampleTask(id) : null), [seen, id]);
+  // Spiele lassen sich nicht verteilen (nur freies Üben): kein Kästchen, statt der Beispielaufgabe „Spielen“ auf der Spielseite
+  if (isGameBlock(id)) {
+    return (
+      <article className="bc-card spiel" aria-label={`${title} (Spiel)`}>
+        <div className="bc-head">
+          <h4 className="bc-title"><RichText text={title} /></h4>
+        </div>
+        <div className="snip-slot">
+          <SpielVorschau spiel={spielZuBlock(id) ?? ""} />
+          <p className="muted small-print">Nur zum freien Üben, verteilen lässt es sich nicht.</p>
+        </div>
+        <div className="bc-foot">
+          <span className="as-tags" />
+          <a className="button ghost small try-button" href={href.block(id)}><Gamepad2 size={18} aria-hidden="true" /> Spielen</a>
+        </div>
+      </article>
+    );
+  }
   return (
     <article className={"bc-card selectable" + (on ? " on" : "")} aria-label={title} onClick={selectOnClick(onToggle)}>
       <div className="bc-head">
@@ -170,6 +198,14 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
   const own = useMemo(() => assignable.filter((item) => item.access !== "none" && (!item.hidden || item.id === preset)), [assignable, preset]);
   const presetClass = assignable.find((item) => item.id === preset) ?? null;
 
+  const firstGrade = () => {
+    if (presetClass?.grade && bookForGrade(presetClass.grade)) return bookGradeOf(presetClass.grade)!;
+    const stored = readGrade();
+    if (stored) return stored;
+    const grades = own.map((item) => bookGradeOf(item.grade)).filter((value): value is number => !!value && !!bookForGrade(value));
+    return grades.length ? Math.min(...grades) : GRADES.find((value) => bookForGrade(value)) ?? GRADES[0] ?? 5;
+  };
+  const [grade, setGradeState] = useState<number>(firstGrade);
   const [chapterId, setChapterId] = useEntryState<string | null>("assign.chapter", null);
   const [query, setQuery] = useEntryState("assign.query", "");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -185,9 +221,21 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
   useEffect(() => { setSearchClosed(new Set()); }, [query]);
   const listId = useId();
 
+  const setGrade = (value: number) => { setGradeState(value); storeGrade(value); setChapterId(null); };
+  // Klassen geladen bzw. Vorgabe gewechselt: Jahrgang passend
+  const presetGrade = bookGradeOf(presetClass?.grade);
   const ownKey = own.map((item) => item.id).join(",");
+  useEffect(() => {
+    if (presetGrade && bookForGrade(presetGrade)) { if (presetGrade !== grade) setChapterId(null); setGradeState(presetGrade); return; }
+    if (!readGrade()) setGradeState(firstGrade());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetGrade, ownKey]);
   useEntwurfVersion();
-  const book: Book = catalogBook();
+  /** Kapitel-Ansicht: der gewählte Jahrgang; Suche: alle Jahrgänge zusammen */
+  const book: Book = bookForGrade(grade) ?? GRADES.map(bookForGrade).find(Boolean) ?? EMPTY_BOOK;
+  const searchBook: Book = catalogBook();
+  /** in der Suche über alle Jahrgänge: „ · Klasse 5“ hinter der Kapitelnummer (Nummern beginnen je Jahrgang neu) */
+  const gradeTag = (chapter: Chapter) => { const value = gradeOfChapter(chapter); return GRADES.length > 1 && value ? ` · Klasse ${gradeLabel(value)}` : ""; };
   const chapter = chapterId ? book.chapters.find((item) => item.id === chapterId) ?? null : null;
 
   const loadStatus = useCallback(async () => {
@@ -263,7 +311,9 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
 
   /** Abschnitt als kompakte Zeile; aufgeklappt darunter die Übungskarten (Vorschau erst, wenn sichtbar) */
   const sectionBlock = (item: Section, ids: string[], key: string, open: boolean, onOpen: (open: boolean) => void, prefix = "") => {
-    if (!ids.length) return null;
+    // Spiele (nur „Knobeln und Spielen“) stehen ohne Kästchen hinter den Übungen, damit Lehrkräfte sie ausprobieren können
+    const games = item.blocks.map((block) => block.id).filter((id) => isGameBlock(id) && isReady(id));
+    if (!ids.length && !games.length) return null;
     const state = tri(ids, selected);
     const name = sectionName(item);
     const gridId = `${listId}-${key}`;
@@ -281,13 +331,13 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
             </button>
           </h3>
           <span className="bc-section-meta">
-            <span className="as-count">{plural(ids.length, "Übung", "Übungen")}</span>
+            <span className="as-count">{ids.length > 0 || games.length === 0 ? plural(ids.length, "Übung", "Übungen") : ""}{games.length > 0 && `${ids.length > 0 ? " · " : ""}${plural(games.length, "Spiel", "Spiele")}`}</span>
            
             <GroupTags statuses={statuses} ids={ids} />
           </span>
-          <SelectAll ids={ids} selected={selected} name={name} onClick={() => toggleGroup(ids)} />
+          {ids.length > 0 && <SelectAll ids={ids} selected={selected} name={name} onClick={() => toggleGroup(ids)} />}
         </div>
-        {open && <div id={gridId} className="bc-grid">{ids.map(card)}</div>}
+        {open && <div id={gridId} className="bc-grid">{ids.map(card)}{games.map(card)}</div>}
       </section>
     );
   };
@@ -302,7 +352,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
   } else if (tab === "plans") {
     main = <PlanList classes={assignable} usage={usage} onOpen={openOther} editBack={editBack} />;
   } else if (query.trim()) {
-    const result = search(book, query);
+    const result = search(searchBook, query);
     const titleHits = new Set(result.blockIds.slice(0, result.titleHits));
     const ids = result.blockIds;
     // eine Gruppe je Abschnitt (Abschnitte mit Treffern im Titel zuerst, darin Titel-Treffer vor Beschreibungs-Treffern)
@@ -324,13 +374,13 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
           return (
             <div key={item.id} className={"as-hit" + (hitState === "all" ? " on" : "")}>
               <div className="as-hit-text">
-                <span className="as-kicker">Ganzes Kapitel</span>
+                <span className="as-kicker">Ganzes Kapitel{gradeTag(item)}</span>
                 <strong>Kapitel {item.number} · {item.title}</strong>
                 <span className="muted small-print">{plural(chapterIds.length, "Übung", "Übungen")} · {plural(item.sections.length, "Abschnitt", "Abschnitte")} <GroupTags statuses={statuses} ids={chapterIds} /></span>
               </div>
               <span className="as-hit-actions">
                 {chapterIds.length > 0 && <SelectAll ids={chapterIds} selected={selected} name={`Kapitel ${item.number} ${item.title}`} chapter onClick={() => toggleGroup(chapterIds)} />}
-                <button type="button" className="button secondary small" onClick={() => { setQuery(""); setChapterId(item.id); window.scrollTo(0, 0); }}>Öffnen <ChevronRight size={18} aria-hidden="true" /></button>
+                <button type="button" className="button secondary small" onClick={() => { setQuery(""); const target = gradeOfChapter(item); if (target) setGrade(target); setChapterId(item.id); window.scrollTo(0, 0); }}>Öffnen <ChevronRight size={18} aria-hidden="true" /></button>
               </span>
             </div>
           );
@@ -341,7 +391,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
           return (
             <div key={section.id} className={"as-hit" + (hitState === "all" ? " on" : "")}>
               <div className="as-hit-text">
-                <span className="as-kicker">Ganzer Abschnitt · Kapitel {parent.number}</span>
+                <span className="as-kicker">Ganzer Abschnitt · Kapitel {parent.number}{gradeTag(parent)}</span>
                 <strong>{sectionName(section)}</strong>
                 <span className="muted small-print">{plural(sectionIds.length, "Übung", "Übungen")} <GroupTags statuses={statuses} ids={sectionIds} /></span>
               </div>
@@ -360,7 +410,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
         {ids.length === 0 && <p className="muted">Nichts gefunden.</p>}
         {[...groups].map(([key, group]) => sectionBlock(group.section, group.ids, key, !searchClosed.has(key),
           (open) => setSearchClosed((prev) => { const next = new Set(prev); if (open) next.delete(key); else next.add(key); return next; }),
-          `Kap. ${group.chapter.number}`))}
+          `Kap. ${group.chapter.number}${gradeTag(group.chapter)}`))}
       </div>
     );
   } else if (chapter) {
@@ -371,7 +421,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
     main = (
       <>
         <Crumbs items={[
-          { label: <button type="button" className="crumbs-button" onClick={() => setChapterId(null)}>{book.title}</button> },
+          { label: <button type="button" className="crumbs-button" onClick={() => setChapterId(null)}>Klasse {gradeLabel(grade)}</button> },
           { label: <span className="crumbs-current">Kapitel {chapter.number} · {chapter.title}</span> },
         ]} />
         {/* Kapitel als Überschrift auf dem Seitengrund (keine Karte); die Abschnitts-Kästen hängen eingerückt an einer feinen Linie darunter */}
@@ -478,6 +528,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
       {statusError && <p className="muted small-print">{statusError} <button type="button" className="link-button small" onClick={() => void loadStatus()}>Nochmal</button></p>}
 
       {tab === "board" && <div className="toolbar">
+        {GRADES.length > 1 && <GradePicker grade={grade} onGrade={setGrade} />}
         <label className="search">
           <Search size={20} aria-hidden="true" />
           <span className="visually-hidden">Übungen suchen</span>

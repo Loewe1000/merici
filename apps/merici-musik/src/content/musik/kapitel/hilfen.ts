@@ -40,3 +40,13 @@ export function mischeOptionen(z: Zufall, richtig: Omit<Option, "id">, falsche: 
   const optionen = alle.map(({ istRichtig: _r, ...o }, i) => ({ id: `o${i}`, ...o }));
   return { optionen, richtig: `o${alle.findIndex((o) => o.istRichtig)}` };
 }
+
+/**
+ * Orientierung auf der Klaviatur: die erste Taste links bekommt ihren Namen. Ist sie die gesuchte, steht der Name auf dem
+ * nächsten c darüber (sonst wäre die Lösung abzulesen).
+ */
+export function orientierung(von: number, bis: number, gesucht: readonly number[]): number[] {
+  const kandidaten = [von, ...Array.from({ length: Math.max(0, bis - von) }, (_, i) => von + 1 + i).filter((m) => m % 12 === 0)];
+  const taste = kandidaten.find((m) => !gesucht.includes(m));
+  return taste === undefined ? [] : [taste];
+}

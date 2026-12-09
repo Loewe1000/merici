@@ -41,6 +41,8 @@ export interface CatalogBlock {
   levelTexts?: Partial<Record<Level, string>>;
   /** zurückgezogene Übung: nicht mehr zu üben (ready = false), aber Titel und frühere Ergebnisse bleiben sichtbar */
   withdrawn?: boolean;
+  /** Abschnitt „Knobeln und Spielen“ (freiwillig, nur Spiele): zählt nicht für Kapitel-Kennzahlen, Lernstand und Berichte – nur gesetzt, wenn true */
+  knobeln?: boolean;
 }
 
 export type BlockCatalog = ReadonlyMap<string, CatalogBlock>;
@@ -51,7 +53,7 @@ interface BookLike {
   chapters: {
     number: string;
     title?: string;
-    sections: { id?: string; number: string; title?: string; blocks: { id: string; title?: string; description?: string; levels: Partial<Record<Level, string>> }[] }[];
+    sections: { id?: string; number: string; title?: string; knobeln?: boolean; blocks: { id: string; title?: string; description?: string; levels: Partial<Record<Level, string>> }[] }[];
   }[];
 }
 
@@ -66,7 +68,7 @@ export function buildCatalog(bookOrBooks: BookLike | readonly BookLike[], getDef
         const def = getDef(block.id);
         const catalogLevels = ([1, 2, 3] as const).filter((l) => block.levels[l]);
         const levels = [...(def?.levels.length ? def.levels : catalogLevels.length ? catalogLevels : [1, 2, 3])].sort() as Level[];
-        catalog.set(block.id, { id: block.id, title: block.title ?? block.id, levels, ready: Boolean(def), chapter: chapter.number, section: section.number, bookId: book.id ?? "", grade: book.grade ?? 0, order: order++, chapterTitle: chapter.title ?? "", sectionTitle: section.title ?? "", description: block.description, levelTexts: block.levels });
+        catalog.set(block.id, { id: block.id, title: block.title ?? block.id, levels, ready: Boolean(def), chapter: chapter.number, section: section.number, bookId: book.id ?? "", grade: book.grade ?? 0, order: order++, chapterTitle: chapter.title ?? "", sectionTitle: section.title ?? "", description: block.description, levelTexts: block.levels, ...(section.knobeln ? { knobeln: true } : {}) });
       }
     }
   }

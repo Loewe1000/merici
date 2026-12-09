@@ -1725,6 +1725,8 @@ html[data-role="teacher"] .icon-button.small { width: 44px; height: 44px; }
   display: flex; flex-direction: column; gap: 8px; padding: 6px 12px 10px 4px; border-radius: 16px; min-width: 0;
   background: var(--surface); border: 1.5px solid var(--line); transition: border-color .15s, box-shadow .15s;
 }
+/* Spielkarten ohne Kästchen: Titel bündig mit Vorschau und Fuß, gleiche Kopfhöhe wie mit Kästchen */
+.bc-card.spiel .bc-head { min-height: 48px; padding-left: 8px; }
 .bc-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface)); }
 /* Auswahl per Klick auf Karte bzw. Kopf (Kästchen bleibt der Tastatur-Weg) */
 .selectable { cursor: pointer; }

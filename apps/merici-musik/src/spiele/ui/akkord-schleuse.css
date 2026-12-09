@@ -1,0 +1,141 @@
+/* Akkord-Schleuse: Kanal mit Booten, drei Tore, Planken. Alles in CSS und SVG, keine Bilder. Gemeinsame Bausteine (sp-…) sind auf .schleuse begrenzt. */
+.schleuse { position: relative; display: flex; flex-direction: column; gap: 10px; --sl-wasser1: #4a8fba; --sl-wasser2: #1f5a82; --sl-stein: #77736b; --sl-stein-d: #4d4a45; --sl-holz: #b07a43; --sl-holz-d: #7a4f26; --sl-dur: #e8912d; --sl-moll: #3e7fd1; --sl-verm: #8a5cc4; --sl-weg: 76px; --sl-top: 48px; }
+
+/* Kopfzeile */
+.schleuse .sl-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.schleuse .sl-kopf-rechts { margin-left: auto; display: flex; gap: 8px; }
+.schleuse .sl-zaehler { color: var(--muted); font-size: .94rem; }
+.schleuse .sl-planken { display: inline-flex; gap: 4px; }
+.schleuse .sl-plank { width: 30px; height: 18px; border-radius: 4px; background: repeating-linear-gradient(90deg, var(--sl-holz) 0 6px, var(--sl-holz-d) 6px 7px); border: 2px solid var(--sl-holz-d); display: inline-flex; align-items: center; justify-content: center; color: transparent; }
+.schleuse .sl-plank.weg { background: transparent; border-style: dashed; border-color: var(--muted); color: var(--muted); font-weight: 800; line-height: 1; }
+.schleuse .sp-knopf, .schleuse .sp-ton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+.schleuse .sp-knopf.an, .schleuse .sp-ton.an { background: var(--accent-soft); border-color: var(--accent); }
+.schleuse .sp-knopf:disabled { opacity: .5; cursor: default; }
+.schleuse button:focus-visible { outline: 3px solid var(--focus, #2f6fdf); outline-offset: 2px; }
+
+/* Schleusenlichter: ein Licht je Boot (gefüllter Kreis: richtig, Raute mit Kreuz: falsch, Dreieck: aufgelaufen) */
+.schleuse .sl-lichter { display: flex; flex-wrap: wrap; gap: 4px; }
+.schleuse .sl-licht { width: 12px; height: 12px; border: 2px solid var(--muted); border-radius: 50%; box-sizing: border-box; opacity: .7; }
+.schleuse .sl-licht.richtig { background: #ffd24a; border-color: #b8860b; opacity: 1; box-shadow: 0 0 6px 1px rgba(255, 210, 74, .8); }
+.schleuse .sl-licht.falsch { border-radius: 2px; transform: rotate(45deg); background: #b3261e; border-color: #7d1a15; opacity: 1; }
+.schleuse .sl-licht.grund { border-radius: 0; width: 0; height: 0; border: 7px solid transparent; border-bottom: 12px solid #b3261e; border-top: 0; background: none; opacity: 1; }
+.schleuse .sl-licht.jetzt { outline: 2px solid var(--accent); outline-offset: 2px; }
+.schleuse.leuchtet .sl-licht.richtig { animation: sl-glimm 1.6s ease-in-out infinite alternate; }
+@keyframes sl-glimm { from { box-shadow: 0 0 5px 1px rgba(255, 210, 74, .6); } to { box-shadow: 0 0 12px 4px rgba(255, 210, 74, .95); } }
+
+/* Bühne: Kanal links, rechts Flut und Hilfe */
+.schleuse .sl-buehne { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; align-items: start; }
+.schleuse .sl-kanal { position: relative; height: 304px; border-radius: 14px; overflow: hidden; border-left: 14px solid var(--sl-stein); border-right: 14px solid var(--sl-stein); box-shadow: inset 0 0 0 2px var(--sl-stein-d);
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .07) 0 3px, transparent 3px 14px), linear-gradient(180deg, var(--sl-wasser1), var(--sl-wasser2)); }
+.schleuse.leuchtet .sl-kanal { box-shadow: inset 0 0 0 2px var(--sl-stein-d), inset 0 0 40px 6px rgba(255, 224, 120, .55); }
+.schleuse .sl-wartende { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 2px; align-items: center; }
+.schleuse .sl-wartend { width: 60px; height: 18px; fill: rgba(255, 255, 255, .55); stroke: rgba(255, 255, 255, .85); stroke-width: 1.5; }
+.schleuse .sl-boot { position: absolute; left: 50%; top: var(--sl-top); width: 252px; margin-left: -126px; transform: translateY(calc(var(--fahrt, 0) * var(--sl-weg))); will-change: transform; }
+.schleuse .sl-karte { position: relative; display: flex; justify-content: center; padding: 6px 10px; overflow: visible; }
+.schleuse .sl-rumpf { display: block; width: 100%; height: auto; margin-top: -4px; overflow: visible; }
+.schleuse .sl-bauch { fill: var(--sl-holz); stroke: var(--sl-holz-d); stroke-width: 3; stroke-linejoin: round; }
+.schleuse .sl-streifen { stroke: rgba(255, 255, 255, .55); stroke-width: 3; }
+.schleuse .sl-rumpf.form1 .sl-bauch { fill: #4a7fb8; stroke: #2c5282; }
+.schleuse .sl-rumpf.form2 .sl-bauch { fill: #b3453a; stroke: #7d2a22; }
+.schleuse .sl-rumpf.form3 .sl-bauch { fill: #e0b24a; stroke: #8a6a14; }
+.schleuse .sl-segel line { stroke: #4d3b26; stroke-width: 3; }
+.schleuse .sl-segel path { fill: #fbf8f1; stroke: #4d3b26; stroke-width: 2; }
+.schleuse .sl-schlot rect { fill: #3b3b3b; }
+.schleuse .sl-schlot .rauch { fill: rgba(255, 255, 255, .7); }
+.schleuse .sl-fest line { stroke: #8a6a14; stroke-width: 2; }
+.schleuse .sl-fest circle { fill: #ffd24a; stroke: #8a6a14; stroke-width: 1.5; }
+.schleuse .sl-marke { position: absolute; top: -10px; right: -6px; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 17px; color: #fff; font-weight: 800; font-size: .85rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.schleuse .sl-marke.richtig { background: #1f7a3d; }
+.schleuse .sl-marke.falsch { background: #b3261e; }
+.schleuse .sl-ende-text { position: absolute; left: 0; right: 0; top: 40%; margin: 0; text-align: center; color: #fff; font-weight: 650; font-size: 1.15rem; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+/* Hinweis am oberen Kanalrand in dunkler Pille (nie über der hellen Notenkarte) */
+.schleuse .sl-pille { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 2; margin: 0; padding: 5px 14px; border-radius: 999px; background: rgba(18, 38, 56, .92); color: #fff; font-weight: 650; font-size: .95rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.schleuse .sl-flut-banner { top: 44px; background: #1f7a3d; font-weight: 750; }
+/* Gleich am Tor: Rand und Wasser pulsieren */
+.schleuse .sl-kanal.draengt { animation: sl-draengt .8s ease-in-out infinite alternate; }
+@keyframes sl-draengt { from { box-shadow: inset 0 0 0 2px var(--sl-stein-d), inset 0 -10px 24px 0 rgba(255, 190, 90, .15); } to { box-shadow: inset 0 0 0 2px #e8912d, inset 0 -26px 40px 4px rgba(255, 170, 60, .55); } }
+.schleuse.reduziert .sl-kanal.draengt { animation: none; box-shadow: inset 0 0 0 3px #e8912d, inset 0 -26px 40px 4px rgba(255, 170, 60, .45); }
+.schleuse .sl-boot.wartet .sl-karte { outline: 3px dashed #ffe58a; outline-offset: 3px; border-radius: 14px; }
+
+/* Durchfahrt: Boot gleitet durch das Tor (richtig) oder stößt zurück (falsch, aufgelaufen) */
+.schleuse .sl-boot.durch { animation: sl-durch 1s ease-in forwards; }
+.schleuse .sl-boot.stoss, .schleuse .sl-boot.grund { animation: sl-stoss .5s ease-out; }
+@keyframes sl-durch { from { transform: translateY(var(--sl-weg)); opacity: 1; } to { transform: translateY(calc(var(--sl-weg) + 80px)) scale(.9); opacity: 0; } }
+@keyframes sl-stoss { 0% { transform: translateY(var(--sl-weg)); } 25% { transform: translate(-8px, calc(var(--sl-weg) + 6px)); } 50% { transform: translate(8px, calc(var(--sl-weg) + 6px)); } 75% { transform: translate(-4px, var(--sl-weg)); } 100% { transform: translateY(var(--sl-weg)); } }
+.schleuse .sl-boot.stoss .sl-karte, .schleuse .sl-boot.grund .sl-karte { outline: 3px solid #b3261e; outline-offset: 2px; }
+.schleuse.reduziert .sl-boot.durch { animation: none; opacity: .45; transform: translateY(var(--sl-weg)); }
+.schleuse.reduziert .sl-boot.stoss, .schleuse.reduziert .sl-boot.grund { animation: none; transform: translateY(var(--sl-weg)); }
+
+/* Seite: Flutbecken und Halbton-Hilfe */
+.schleuse .sl-seite { display: flex; flex-direction: column; gap: 10px; }
+.schleuse .sl-flut { position: relative; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); min-height: 44px; }
+.schleuse .sl-flut-text { font-weight: 650; margin-right: 4px; }
+.schleuse .sl-tropfen { width: 16px; height: 22px; border: 2px solid var(--sl-moll); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-sizing: border-box; }
+.schleuse .sl-tropfen.voll { background: var(--sl-moll); }
+.schleuse .sl-hilfe { display: flex; flex-direction: column; gap: 8px; }
+.schleuse .sl-taste { display: inline-block; min-width: 20px; padding: 0 5px; margin-left: 8px; border: 1px solid var(--line); border-radius: 5px; font-size: .78rem; line-height: 18px; text-align: center; color: var(--muted); background: var(--surface-2, rgba(0, 0, 0, .04)); }
+.schleuse .sl-klaviatur-box { padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); }
+.schleuse .sl-hilfe-hinweis { margin: 0; font-size: .85rem; color: var(--muted); }
+.schleuse .sl-klaviatur-box p { margin: 6px 0 0; font-size: .9rem; color: var(--muted); line-height: 1.35; }
+.schleuse .sp-klaviatur { display: block; max-width: 100%; height: auto; }
+.schleuse .sp-taste-weiss { fill: #fff; stroke: #4d4a45; stroke-width: 1.2; }
+.schleuse .sp-taste-weiss.markiert { fill: #fff3c4; }
+.schleuse .sp-taste-schwarz { fill: #262626; }
+.schleuse .sp-taste-schwarz.markiert { fill: #6b5a1a; }
+.schleuse .sp-marke { fill: #1d1b19; stroke: #ffd24a; stroke-width: 2; }
+.schleuse .sp-marke-zahl { fill: #fff; font-size: 12px; font-weight: 800; }
+
+/* Tore */
+.schleuse .sl-tore { display: grid; grid-template-columns: repeat(var(--tore, 3), minmax(88px, 1fr)); gap: 12px; max-width: 640px; width: 100%; margin: 0 auto; }
+.schleuse .sl-tor { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 64px; padding: 8px 6px; border-radius: 12px; border: 3px solid var(--sl-stein-d); background: var(--sl-stein); color: #fff; font: inherit; font-weight: 750; cursor: pointer; touch-action: manipulation; user-select: none; }
+.schleuse .sl-tor .sl-symbol { fill: currentColor; }
+.schleuse .sl-tor.dur { background: linear-gradient(180deg, var(--sl-dur) 0 14px, var(--sl-stein) 14px); }
+.schleuse .sl-tor.moll { background: linear-gradient(180deg, var(--sl-moll) 0 14px, var(--sl-stein) 14px); }
+.schleuse .sl-tor.vermindert { background: linear-gradient(180deg, var(--sl-verm) 0 14px, var(--sl-stein) 14px); }
+.schleuse .sl-tor[aria-disabled="true"] { cursor: default; }
+.schleuse .sl-tor:not([aria-disabled="true"]):active { transform: translateY(2px); }
+.schleuse .sl-tor-name { font-size: 1.05rem; }
+.schleuse .sl-tor .sl-taste { position: absolute; top: 18px; right: 6px; margin: 0; color: #fff; border-color: rgba(255, 255, 255, .6); background: rgba(0, 0, 0, .25); }
+.schleuse .sl-tor-haken { position: absolute; top: 18px; left: 6px; }
+.schleuse .sl-tor.richtig { border-color: #ffd24a; box-shadow: 0 0 0 3px rgba(255, 210, 74, .7), 0 0 16px 4px rgba(255, 210, 74, .8); }
+.schleuse .sl-tor.falsch { border-color: #b3261e; border-style: dashed; }
+
+/* Rückmeldung */
+.schleuse .sp-meldungen { min-height: 8.4em; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); }
+.schleuse .sp-meldung { display: flex; align-items: flex-start; gap: 10px; margin: 0; line-height: 1.4; }
+.schleuse .sp-meldung.leer { color: var(--muted); }
+.schleuse .sp-meldung.alt { opacity: .62; font-size: .92rem; }
+.schleuse .sp-meldung-ic { flex: none; margin-top: 2px; color: #b3261e; }
+.schleuse .sp-meldung-karte { flex: none; display: block; border-radius: 8px; background: #fbf8f1; padding: 2px 6px; --noten-tinte: #1d1b19; }
+.schleuse .sp-meldung.alt .sp-meldung-karte { display: none; }
+.schleuse .sp-meldung-text em { color: var(--muted); font-style: normal; }
+.schleuse .sp-endkarte { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); }
+.schleuse .sp-endkarte.geschafft { border-color: #b8860b; }
+.schleuse .sp-end-zeile { display: flex; align-items: center; gap: 8px; margin: 0; }
+.schleuse .sp-gemerkt ul { margin: 4px 0 0; padding-left: 1.2em; }
+
+/* Anhalten */
+.schleuse .sl-pause { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(18, 38, 56, .86); color: #fff; z-index: 3; }
+.schleuse .sl-pause p { margin: 0; }
+.schleuse .sl-pause-hinweis { font-size: .9rem; opacity: .8; }
+
+/* Vorschau (Aufgaben verteilen) */
+.sl-vorschau { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; background: linear-gradient(180deg, #4a8fba, #1f5a82); }
+.sl-vorschau .sl-karte { padding: 4px 8px; display: flex; justify-content: center; }
+.sl-vorschau-tore { display: flex; gap: 6px; }
+.sl-tor-mini { padding: 4px 10px; border-radius: 8px; color: #fff; font-weight: 700; font-size: .85rem; border: 2px solid #4d4a45; background: #77736b; }
+.sl-tor-mini.dur { border-top: 6px solid #e8912d; }
+.sl-tor-mini.moll { border-top: 6px solid #3e7fd1; }
+.sl-tor-mini.vermindert { border-top: 6px solid #8a5cc4; }
+
+@media (max-width: 680px) {
+  .schleuse .sl-buehne { grid-template-columns: minmax(0, 1fr); }
+  .schleuse .sl-seite { flex-direction: row; flex-wrap: wrap; }
+  .schleuse .sl-hilfe { flex: 1 1 220px; }
+}
+/* Tablet quer und niedrige Fenster: Kanal niedriger, damit Tore und Rückmeldung im Bild bleiben */
+@media (max-height: 820px) and (orientation: landscape) {
+  .schleuse { --sl-weg: 50px; --sl-top: 44px; gap: 8px; }
+  .schleuse .sl-kanal { height: 252px; }
+  .schleuse .sp-meldungen { min-height: 6.4em; }
+}

@@ -17,7 +17,7 @@ const LEER = KATALOG.length === 0 ? "Katalog noch leer" : false;
 
 const SEEDS = [0, 1, 2, 7, 42, 1234, 99999, 4294967295];
 
-const catalogIds = books.flatMap((book) => book.chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.blocks.map((block) => block.id))));
+const catalogIds = books.flatMap((book) => book.chapters.flatMap((chapter) => chapter.sections.filter((section) => !section.knobeln).flatMap((section) => section.blocks.map((block) => block.id))));
 
 test("Katalog und Registry stimmen überein, Block-IDs sind eindeutig", () => {
   if (KATALOG.length > 0) assert.ok(catalogIds.length > 0);
@@ -35,7 +35,7 @@ test("Katalog und Registry stimmen überein, Block-IDs sind eindeutig", () => {
   assert.equal(isReady("gibts-nicht"), false);
   assert.equal(locateBlock("gibts-nicht"), undefined);
   // Stufen im Katalog = Stufen der Übung
-  for (const book of books) for (const chapter of book.chapters) for (const section of chapter.sections) for (const info of section.blocks) {
+  for (const book of books) for (const chapter of book.chapters) for (const section of chapter.sections.filter((s) => !s.knobeln)) for (const info of section.blocks) {
     const def = getBlockDef(info.id)!;
     assert.deepEqual(Object.keys(info.levels).map(Number).sort(), [...def.levels].sort(), `${info.id}: Stufen`);
     assert.equal(locateBlock(info.id)?.section.id, section.id);

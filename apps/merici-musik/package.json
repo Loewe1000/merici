@@ -16,9 +16,10 @@
     "test:server": "tsx --test server/tests/*.test.ts",
     "test:ui": "tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/ui/router.test.ts src/ui/bis-sicher.test.ts",
     "test:kern": "tsx --test ../../packages/kern/server/tests/mit-app/*.test.ts",
+    "test:spiele": "tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/spiele/*.test.ts",
     "test:content": "tsx src/content/selftest.ts",
-    "test": "npm run lint:ui && npm run test:ui && npm run test:server && npm run test:kern",
-    "check": "npm run lint:ui && tsc --noEmit -p . && tsc --noEmit -p server && npm run test:server && npm run test:kern && npm run test:content && vite build"
+    "test": "npm run lint:ui && npm run test:ui && npm run test:spiele && npm run test:server && npm run test:kern",
+    "check": "npm run lint:ui && tsc --noEmit -p . && tsc --noEmit -p server && npm run test:spiele && npm run test:server && npm run test:kern && npm run test:content && vite build"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.1",

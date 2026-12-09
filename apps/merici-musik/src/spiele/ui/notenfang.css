@@ -1,0 +1,130 @@
+/* Notenfang: Nachthimmel mit Notenpapier, Sternbild und Laterne. Zustände haben immer ein Symbol oder einen Ring, nie nur Farbe. */
+.nf { position: relative; display: flex; flex-direction: column; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
+.nf-kopf { display: inline-flex; align-items: center; gap: 12px; }
+.nf-herzen { display: inline-flex; gap: 4px; color: #e0486b; --nf-herz-linie: var(--surface, #fff); }
+.nf-herz.s0 { color: var(--muted, #8a8f98); }
+.nf-funkeln { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: .9rem; padding: 2px 10px; border-radius: 999px; background: #fff3c4; color: #5a3d00; border: 1.5px solid #e0a100; }
+
+.nf-himmel {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px; color: #f2f1ff;
+  background:
+    radial-gradient(1.6px 1.6px at 8% 22%, #fff, transparent), radial-gradient(1.2px 1.2px at 21% 64%, #fff, transparent),
+    radial-gradient(1.8px 1.8px at 37% 12%, #fff, transparent), radial-gradient(1.2px 1.2px at 53% 78%, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 66% 30%, #fff, transparent), radial-gradient(1.2px 1.2px at 79% 70%, #fff, transparent),
+    radial-gradient(1.8px 1.8px at 92% 16%, #fff, transparent), radial-gradient(1.2px 1.2px at 46% 44%, #fff, transparent),
+    linear-gradient(#0b1033, #1c2a5e 70%, #2f3d78);
+  transition: background .8s;
+}
+.nf.morgen .nf-himmel { background: linear-gradient(#27346e, #8a5a9a 55%, #f0a774 100%); }
+.nf-himmel > * { position: relative; z-index: 1; }
+
+/* freigeschaltete Himmel-Details aus den Abzeichen */
+.nf-mond { position: absolute !important; z-index: 0 !important; left: calc(50% - 11px); top: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fdf3c6; box-shadow: -6px 3px 0 0 #0f1740 inset, 0 0 14px rgba(253, 243, 198, .5); }
+.nf-polar { position: absolute !important; z-index: 0 !important; inset: 0 0 auto 0; height: 46%; opacity: .45; background: linear-gradient(100deg, transparent 8%, rgba(80, 255, 180, .55) 30%, rgba(120, 140, 255, .5) 55%, transparent 80%); filter: blur(14px); animation: nf-polar 14s ease-in-out infinite alternate; }
+.nf-schnuppen { position: absolute !important; z-index: 0 !important; inset: 0; pointer-events: none; }
+.nf-schnuppen i { position: absolute; width: 70px; height: 2px; background: linear-gradient(90deg, transparent, #fff); transform: rotate(28deg); opacity: 0; animation: nf-schnuppe 9s linear infinite; }
+.nf-schnuppen i:nth-child(1) { left: 12%; top: 10%; animation-delay: 1s; }
+.nf-schnuppen i:nth-child(2) { left: 55%; top: 6%; animation-delay: 4.5s; }
+.nf-schnuppen i:nth-child(3) { left: 78%; top: 24%; animation-delay: 7s; }
+@keyframes nf-polar { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+@keyframes nf-schnuppe { 0% { opacity: 0; transform: translate(0, 0) rotate(28deg); } 4% { opacity: .9; } 14% { opacity: 0; transform: translate(90px, 48px) rotate(28deg); } 100% { opacity: 0; } }
+
+.nf-oben { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.nf-sternbild { flex: 1 1 220px; min-width: 200px; max-width: 360px; height: auto; }
+.nf-stern { fill: #ffd84a; stroke: #fff3b0; stroke-width: 1; }
+.nf-stern.offen { fill: none; stroke: #8f9ad6; stroke-width: 1.6; }
+.nf-stern.aus { fill: #8f9ad6; stroke: none; opacity: .7; }
+.nf-linie { stroke: #ffe58a; stroke-width: 1.4; opacity: .8; }
+.nf-funkel { fill: #ffb12e; stroke: #fff3b0; stroke-width: 1; }
+.nf-laterne { display: inline-flex; flex-direction: column; align-items: center; gap: 0; color: #d9d6ff; min-width: 48px; }
+.nf-laterne.voll { color: #ffe58a; filter: drop-shadow(0 0 8px rgba(255, 210, 74, .8)); }
+.nf-laterne-zahl { font-size: .8rem; font-weight: 700; }
+.nf-knoepfe { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.nf-knoepfe button, .nf-hilfe {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .1); color: #fff; font: inherit; font-weight: 650; cursor: pointer; touch-action: manipulation;
+}
+.nf-knoepfe button:hover, .nf-hilfe:hover:not(:disabled) { background: rgba(255, 255, 255, .22); }
+.nf-hilfe { align-self: flex-start; }
+.nf-hilfe:disabled { opacity: .5; cursor: default; }
+
+/* Notenpapier mit Flug */
+.nf-papier { display: flex; flex-direction: column; gap: 6px; align-items: center; overflow: visible; }
+.nf-buehne { position: relative; width: 100%; max-width: 440px; }
+.nf-buehne > svg:first-child { width: 100%; height: auto; }
+.nf-ueber { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.nf-tor { stroke: #8a6d00; stroke-width: 2; stroke-dasharray: 5 5; opacity: .75; }
+.nf-vorschau-note { opacity: .32; }
+.nf-vorschau-note text, .nf-geist text.noten-glyph { fill: var(--noten-tinte); }
+.nf-geist { opacity: .6; }
+.nf-geist ellipse { stroke: var(--noten-richtig); stroke-width: 1.6; }
+.nf-geist-name { fill: var(--noten-richtig); }
+.nf-kopf-glyph { fill: var(--noten-tinte); }
+.nf-glut { fill: rgba(255, 213, 74, .45); animation: nf-puls 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.nf-kopf-y.kaefer .nf-glut { fill: rgba(255, 150, 30, .55); }
+.nf-kopf-y.versucht .nf-glut { fill: rgba(255, 230, 40, .8); animation: none; }
+.nf-ring { fill: none; stroke: #c98a00; stroke-width: 3; }
+.nf-marke { fill: #8a5a00; font-weight: 800; }
+.nf-marke.ok { fill: var(--noten-richtig); }
+.nf-kaefer-marke { fill: #c96a00; }
+.nf-kopf-y.gefangen .nf-glut { fill: rgba(80, 200, 120, .5); animation: nf-fang .8s ease-out forwards; }
+.nf.funkelt .nf-kopf-y .nf-glut { filter: drop-shadow(10px 0 6px rgba(255, 213, 74, .8)) drop-shadow(22px 0 8px rgba(255, 213, 74, .45)); }
+@keyframes nf-puls { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes nf-fang { from { opacity: 1; } to { opacity: 0; } }
+.nf-schluessel { margin: 0; font-weight: 700; font-size: .95rem; }
+.nf-merkreihe { margin: 0; min-height: 1.4em; font-size: .95rem; opacity: 0; transition: opacity .2s; }
+.nf-merkreihe.an { opacity: 1; font-weight: 600; }
+.nf[data-stufe="3"] .nf-merkreihe:not(.an) { display: none; }
+
+/* Tasten */
+.nf-tasten { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.nf-taste {
+  position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; min-width: 44px; border-radius: 14px; border: 2px solid #ffffffaa;
+  background: #f6f4ff; color: #1b1850; font: inherit; font-size: 1.9rem; font-weight: 800; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .25);
+}
+.nf-taste:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.nf-taste.falsch { background: repeating-linear-gradient(135deg, #e9e3ee 0 6px, #d9d0e0 6px 12px); color: #6c6577; border-style: dashed; cursor: default; box-shadow: none; }
+.nf-taste.loesung { background: #d9f6df; border-color: #1f7a3d; color: #0f4d24; box-shadow: 0 0 0 3px #1f7a3d, 0 0 14px rgba(80, 220, 130, .7); }
+.nf-taste-ic { position: absolute; top: 5px; right: 5px; }
+.nf-taste:focus-visible, .nf-knoepfe button:focus-visible, .nf-hilfe:focus-visible { outline: 3px solid #ffe58a; outline-offset: 2px; }
+
+/* Pause */
+.nf-pause { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border-radius: 18px; background: rgba(11, 16, 51, .9); color: #fff; text-align: center; }
+.nf-pause p { margin: 0; display: inline-flex; align-items: center; gap: 8px; font-size: 1.3rem; font-weight: 700; }
+.nf-pause-tipp { font-size: .9rem; opacity: .8; }
+
+/* Endkarte */
+.nf-ende { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, .92); color: #1d1b19; }
+.nf-ende.geschafft { background: #fff8dc; }
+.nf-ende p, .nf-ende ul { margin: 0; }
+.nf-ende-kopf { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.nf-ende-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.nf-ende-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #ffe9a3; border: 1.5px solid #c98a00; font-weight: 650; font-size: .92rem; }
+.nf-ende-neu { display: flex; align-items: center; gap: 8px; font-weight: 650; color: #5a3d00; }
+.nf-ende-schwer ul { padding-left: 1.2em; }
+
+.nf-vorschau-karte { max-width: 260px; padding: 8px; border-radius: 12px; background: linear-gradient(#0b1033, #2f3d78); }
+.nf-vorschau-karte .musik-notenpapier { padding: 6px 8px; }
+
+@media (max-width: 560px) { .nf-tasten { gap: 5px; } .nf-taste { font-size: 1.5rem; min-height: 56px; } }
+@media (prefers-reduced-motion: reduce) {
+  .nf-himmel, .nf-merkreihe { transition: none; }
+  .nf-glut, .nf-polar, .nf-schnuppen i { animation: none; }
+  .nf-kopf-y.gefangen .nf-glut { animation: none; }
+}
+
+/* Bausteine der Spiele (Rückmeldung, Endkarte, Ton) im Nachthimmel */
+.nf-meldungen { min-height: 4.4em; display: flex; flex-direction: column; gap: 4px; justify-content: center; padding: 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, .12); color: #fff; }
+.nf-meldung { display: flex; align-items: flex-start; gap: 8px; margin: 0; line-height: 1.35; font-weight: 650; }
+.nf-meldung svg { flex: none; margin-top: 2px; }
+.nf-meldung.alt { opacity: .65; font-weight: 500; font-size: .92rem; }
+.nf-meldung.leer { font-weight: 500; opacity: .8; }
+.nf .sp-endkarte { display: flex; flex-direction: column; gap: 8px; }
+.nf .sp-end-zeile { display: flex; align-items: center; gap: 8px; margin: 0; }
+.nf .sp-gemerkt ul { margin: 4px 0 0; padding-left: 1.2em; }
+.nf .sp-ton { display: inline-flex; align-items: center; gap: 6px; }
+.nf .sp-ton.an { background: rgba(255, 226, 120, .25); border-color: #ffe58a; }
+
+/* Notenschrift (Bravura wird über ui/exercise/musik/schrift angemeldet); die Klasse steht hier, damit das Spiel nicht von musik.css abhängt */
+.nf .noten-glyph, .nf-vorschau-karte .noten-glyph { font-family: "Bravura"; user-select: none; -webkit-user-select: none; }

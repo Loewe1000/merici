@@ -10,6 +10,14 @@
 //      genau drei verschiedene Tipps, Auftrag höchstens 160 Zeichen, Regel mit mindestens einem Schritt, Optionstexte verschieden.
 //   4. Vielfalt je Stufe: Zahl verschiedener Inhalte über die Seeds (ohne Seed und Mischreihenfolge); Warnung unter zwei Serienlängen,
 //      Fehler unter einer Serienlänge (Ausnahmen: VORRAT).
+//   5. Formate Z (Zuordnen), K mit Folge (`ziele`), gezielte Rückmeldung (`falsch`) und N mit festen Noten (`gegeben`): Regeln je Aufgabe
+//      (formate.selftest.ts: formatBefunde) und einmal je Lauf Beispielaufgaben mit Musterantwort, falschen und gezielten Antworten.
+//   7. Hinweise zu falschen Antworten (Hinweise der Optionen, `falsch`, `hinweise`/`hinweiseRechts` bei Z, allgemeiner Hinweis und die
+//      Rückmeldung der Prüfung zur falschen Antwort) haben höchstens zwei Sätze (texte.selftest.ts: saetze). Die Ortsangabe der
+//      Rückmeldung („Die 2. Taste stimmt nicht.“, „2 von 5 Paaren passen nicht.“) zählt nicht mit; bei Z zählt der Hinweis je Paar.
+//   8. Kein Kindertext enthält interne Wörter aus dem Code („Reiz“, „Wandelwort“, „Wandelangabe“, „Ablenker“, „Seed“).
+//   6. Musterprüfung (muster.selftest.ts): Ratestrategien, die nur die Form der Optionen ansehen, dürfen nicht deutlich besser
+//      treffen als reines Raten (zurzeit mu5-tonalphabet).
 // Ausgabe: eine Zeile je Übung, am Ende Fehler und Warnungen; Exit-Code 1 bei Fehlern.
 //
 // Umgebungsvariablen:
@@ -29,6 +37,9 @@ import { pruefeAufgabe } from "./musik/pruefen";
 import { fehlerArt } from "./musik/zusammenfassung";
 import type { Level } from "./types";
 import { changeScope } from "./selftest-config";
+import { formatBefunde, pruefeFormate } from "./formate.selftest";
+import { musterBefunde } from "./muster.selftest";
+import { HINWEIS_SAETZE_MAX, interneWoerter, saetze } from "./texte.selftest";
 
 const argv = process.argv.slice(2);
 const CHANGED = argv.includes("--changed");
@@ -59,6 +70,7 @@ const VORRAT: Record<string, { max: number; grund: string }> = {
   "mu5-halbton-ganzton": { max: 7, grund: "Stufe 1: sieben Paare benachbarter weißer Tasten" },
   "mu5-tastenname": { max: 7, grund: "Stufe 1: sieben weiße Tasten" },
   "mu5-note-setzen": { max: 8, grund: "Stufe 1: acht Töne von c′ bis c″" },
+  "mu5-note-auf-position": { max: 9, grund: "Stufe 1: neun Lagen im System (fünf Linien, vier Zwischenräume)" },
   "mu5-taste-zur-note": { max: 8, grund: "Stufe 1: acht Töne von c′ bis c″" },
   "mu5-takt-vervollstaendigen": { max: 9, grund: "Stufe 1: nur Viertel und halbe Noten, Lücke am Ende" },
 };
@@ -97,10 +109,37 @@ function texte(a: Aufgabe): [string, string][] {
   walk(a, "", "", false);
   const r = a.regel;
   if (r) { out.push(["regel.titel", r.titel]); r.schritte.forEach((s, i) => out.push([`regel.schritte[${i}]`, s])); }
+  if (a.format === "Z") {
+    a.links.forEach((k, i) => out.push([`links[${i}].text`, k.text]));
+    a.rechts.forEach((k, i) => out.push([`rechts[${i}].text`, k.text]));
+    Object.entries(a.hinweise ?? {}).forEach(([id, t]) => out.push([`hinweise.${id}`, t]));
+    Object.entries(a.hinweiseRechts ?? {}).forEach(([id, t]) => out.push([`hinweiseRechts.${id}`, t]));
+  }
   a.info?.absaetze.forEach((t, i) => out.push([`info.absaetze[${i}]`, t]));
   if (a.info) out.push(["info.titel", a.info.titel]);
   a.tipps.forEach((t, i) => out.push([`tipps[${i}]`, t]));
   return out;
+}
+
+/** Hinweise zu falschen Antworten, die in der Aufgabe stehen: [Pfad, Text] (Tipps nicht) */
+function hinweisTexte(a: Aufgabe): [string, string][] {
+  const out: [string, string][] = [];
+  if (a.hinweis) out.push(["hinweis", a.hinweis]);
+  if (a.format === "S") a.optionen.forEach((o, i) => { if (o.id !== a.richtig && o.hinweis) out.push([`optionen[${i}].hinweis`, o.hinweis]); });
+  if (a.format === "N" || a.format === "K" || a.format === "Z") a.falsch?.forEach((f, i) => out.push([`falsch[${i}].hinweis`, f.hinweis]));
+  if (a.format === "Z") {
+    Object.entries(a.hinweise ?? {}).forEach(([id, t]) => out.push([`hinweise.${id}`, t]));
+    Object.entries(a.hinweiseRechts ?? {}).forEach(([id, t]) => out.push([`hinweiseRechts.${id}`, t]));
+  }
+  return out;
+}
+
+/** Ortsangabe vor der eigentlichen Rückmeldung (Folge: Stelle, Zuordnen: Zahl der falschen Paare): zählt nicht als Satz */
+const ORTSANGABE = /^(?:Die \d+\. Taste stimmt nicht\.\s+|\d+ von \d+ Paaren passen nicht\.\s+)/u;
+
+function hinweisRegeln(befunde: Befunde, ort: string, pfad: string, text: string) {
+  const n = saetze(text);
+  if (n > HINWEIS_SAETZE_MAX) befunde.add(`Hinweis mit mehr als ${HINWEIS_SAETZE_MAX} Sätzen`, `${ort} ${pfad} (${n} Sätze): ${kurz(text)}`);
 }
 
 /** Felder mit undefined, NaN, Infinity: Pfade */
@@ -119,6 +158,8 @@ function textRegeln(befunde: Befunde, ort: string, pfad: string, text: string) {
   if (/—| – /.test(text)) befunde.add("Gedankenstrich im Text", `${ort} ${pfad}: ${kurz(text)}`);
   if (/"/.test(text)) befunde.add("gerade Anführungszeichen im Text", `${ort} ${pfad}: ${kurz(text)}`);
   if (/\bFalsch\b/.test(text)) befunde.add("„Falsch“ im Text", `${ort} ${pfad}: ${kurz(text)}`);
+  const intern = interneWoerter(text);
+  if (intern.length) befunde.add("internes Wort im Kindertext", `${ort} ${pfad} („${intern[0]}“): ${kurz(text)}`);
 }
 
 function pruefeUebung(eintrag: Katalogeintrag): { befunde: Befunde; verschieden: number; ms: number } {
@@ -128,6 +169,7 @@ function pruefeUebung(eintrag: Katalogeintrag): { befunde: Befunde; verschieden:
   const keys = new Set<string>();
   if (!def) { befunde.add("Katalogeintrag ohne Übung", eintrag.id); return { befunde, verschieden: 0, ms: 0 }; }
   const keysJeStufe = new Map<Level, Set<string>>();
+  const aufgabenJeStufe = new Map<Level, Aufgabe[]>();
   for (const stufe of def.levels) for (let i = 0; i < SEEDS; i++) {
     const seed = seedOf(i);
     const ort = `Stufe ${stufe}, Seed ${seed}`;
@@ -157,9 +199,12 @@ function pruefeUebung(eintrag: Katalogeintrag): { befunde: Befunde; verschieden:
     keys.add(k);
     if (!keysJeStufe.has(stufe)) keysJeStufe.set(stufe, new Set());
     keysJeStufe.get(stufe)!.add(k);
+    if (!aufgabenJeStufe.has(stufe)) aufgabenJeStufe.set(stufe, []);
+    aufgabenJeStufe.get(stufe)!.push(a);
 
     // 3. Texte
     for (const [pfad, text] of texte(a)) textRegeln(befunde, ort, pfad, text);
+    for (const [pfad, text] of hinweisTexte(a)) hinweisRegeln(befunde, ort, pfad, text);
     if (a.auftrag.length > AUFTRAG_MAX) befunde.add(`Auftrag länger als ${AUFTRAG_MAX} Zeichen`, `${ort}: ${a.auftrag.length} Zeichen`);
     if (!a.auftrag.trim()) befunde.add("Auftrag leer", ort);
     if (!a.erklaerung.trim()) befunde.add("Erklärung leer", ort);
@@ -176,6 +221,9 @@ function pruefeUebung(eintrag: Katalogeintrag): { befunde: Befunde; verschieden:
       if (a.optionen.some((o) => o.id !== a.richtig && !o.hinweis)) befunde.add("falsche Option ohne Hinweis", ort, false);
     }
 
+    // Formate Z, K mit Folge, gezielte Rückmeldung (falsch), N mit festen Noten
+    for (const b of formatBefunde(a)) befunde.add(b.regel, `${ort}${b.beispiel ? `: ${b.beispiel}` : ""}`, !b.warnung);
+
     // 2. Prüfung
     try {
       const richtig = pruefeAufgabe(a, richtigeAntwort(a));
@@ -189,9 +237,15 @@ function pruefeUebung(eintrag: Katalogeintrag): { befunde: Befunde; verschieden:
         if (art && art.tag === "Antwort falsch" && falsch.fehlercode !== "antwort-falsch") befunde.add("Fehlercode ohne Stichwort", `${ort}: ${falsch.fehlercode}`);
         if (art && (art.tag.length < 3 || art.tag.length > 40)) befunde.add("Stichwort nicht 3 bis 40 Zeichen", `${ort}: „${art.tag}“`);
         if (falsch.hinweis) textRegeln(befunde, ort, "Rückmeldung", falsch.hinweis);
+        if (falsch.paare) {
+          for (const p of falsch.paare) if (!p.richtig && p.hinweis) hinweisRegeln(befunde, ort, `Rückmeldung zu ${p.links}`, p.hinweis);
+        } else if (falsch.hinweis) hinweisRegeln(befunde, ort, "Rückmeldung", falsch.hinweis.replace(ORTSANGABE, ""));
       }
     } catch (error) { befunde.add("Prüfung der falschen Antwort wirft einen Fehler", `${ort}: ${(error as Error).message}`); }
   }
+
+  // 6. Musterprüfung: Lösung an der Form der Optionen erratbar? (muster.selftest.ts)
+  for (const [stufe, liste] of aufgabenJeStufe) for (const b of musterBefunde(eintrag.id, stufe, liste)) befunde.add(b.regel, b.beispiel);
 
   // 4. Vielfalt je Stufe
   const vorrat = VORRAT[eintrag.id];
@@ -240,7 +294,7 @@ function main() {
 
   const started = performance.now();
   const rows: string[] = [];
-  const errors = [...kopfFehler];
+  const errors = [...kopfFehler, ...pruefeFormate()];
   const warnings: string[] = [];
   const zeiten: { id: string; ms: number }[] = [];
   for (const eintrag of eintraege) {

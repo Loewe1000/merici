@@ -19,7 +19,7 @@ import { BlockPickerDialog } from "../BlockPicker";
 import { blockTitle } from "../Book";
 import { loadWithdrawnTitles, useWithdrawnTitles } from "../withdrawn";
 import { slugify } from "@schule/kern/src/ui/TeacherSheets";
-import { Catalog, type CatalogDrop, type CatalogPick } from "./Catalog";
+import { Catalog, gradeOf, type CatalogDrop, type CatalogPick } from "./Catalog";
 import { isUntitled, UNTITLED, useAutoSave } from "@schule/kern/src/ui/editor/autosave";
 import { EditorFrame, UsageStatus, type EditorTab, EditorSkeleton } from "@schule/kern/src/ui/editor/EditorFrame";
 import { assignService } from "@schule/kern/src/ui/assign/service";
@@ -110,6 +110,7 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
   const [editing, setEditing] = useState<string | null>(null);
   const [series, setSeries] = useState<Worksheet[] | null>(null);
   const narrow = useNarrow();
+  const [grade, setGrade] = useState(() => gradeOf((start?.template?.sections ?? []).flatMap((section) => section.items.flatMap((item) => item.blockIds))));
   const [tab, setTab] = useState<EditorTab>(() => (isNew && !start?.template ? "catalog" : "compose"));
   const toast = useEditorToast();
   const assignable = assignableClasses(classes);
@@ -179,6 +180,7 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
           toast.show({ text: entries ? `${plural(entries, "Eintrag", "Einträge")} angehängt.` : "Diese Übungen stehen schon im Plan." });
         } else offerBackup();
         setDraftState(next);
+        setGrade(gradeOf(next.rows.flatMap((row) => (row.kind === "entry" ? row.item.blockIds : []))));
         setSavedPublic(sheet.published ? sheet.slug : null);
       })
       .catch((err) => setLoadError(errorMessage(err)));
@@ -512,6 +514,8 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
         status={savedId ? <UsageStatus uses={usage?.plans[savedId]} classes={classes} overview={(classId) => href.teacherPlanOverview(classId, savedId)} /> : undefined}
         catalog={(
           <Catalog
+            grade={grade}
+            onGrade={setGrade}
             used={used}
             usedLabel={() => "im Plan"}
             dragTo={narrow ? undefined : drag.startExternal}

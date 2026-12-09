@@ -4,14 +4,25 @@ import type { NotenKopf } from "@schule/noten/src/Notensystem";
 import type { TastenMarke } from "@schule/noten/src/Klaviatur";
 import { entsperren, spieleTon } from "@schule/noten/src/klang";
 import { gleich, midi, positionVon, tonAn, type Ton } from "@schule/noten/src/tonhoehe";
+import { vzSpalten } from "@schule/noten/src/vorzeichnung";
+import Zuordnen from "@schule/kern/src/ui/Zuordnen";
 import { oktavLagen } from "../../../content/musik/kapitel/jg5-2-tonhoehe";
-import type { Aufgabe, AufgabeN, Eingaben, MusikLog, Pruefung } from "../../../content/musik/aufgaben";
-import { pruefeAufgabe } from "../../../content/musik/pruefen";
-import { antwortText, fehlerArt, type MusikFehler } from "../../../content/musik/zusammenfassung";
+import type { Aufgabe, AufgabeK, AufgabeN, Eingaben, MusikLog, Pruefung } from "../../../content/musik/aufgaben";
+import { pruefeAufgabe, pruefeFolge, pruefeZ } from "../../../content/musik/pruefen";
+import { antwortText, fehlerArten, type MusikFehler } from "../../../content/musik/zusammenfassung";
 import type { ExerciseOutcome } from "../../../content/types";
 import type { ExerciseMistake, ExerciseMode } from "../registry";
 import MusikAufgabe, { type Rueckmeldung } from "./MusikAufgabe";
-import AnzeigeBild, { KlaviaturBild, NotenBild, notenBeschreibung } from "./AnzeigeBild";
+import AnzeigeBild, { bildBreite, KlaviaturBild, NotenBild, notenBeschreibung } from "./AnzeigeBild";
+
+/** Breiter als die linke Spalte (bei 1024 px etwa 400 px): Das Bild bekommt die volle Kartenbreite unter dem Auftrag */
+const BUEHNE_SPALTE = 400;
+/** Antwortbilder breiter als ein Knopf in der rechten Spalte: Antworten in voller Kartenbreite (zwei Spalten) */
+const OPTION_RECHTS = 300;
+/** Antwortbilder breiter als ein Knopf bei zwei Spalten in voller Kartenbreite: Antworten untereinander */
+const OPTION_SPALTE = 640;
+const anordnungFuer = (reiz: Parameters<typeof bildBreite>[0], optionBreite = 0) =>
+  bildBreite(reiz) > BUEHNE_SPALTE || optionBreite > OPTION_RECHTS ? ("untereinander" as const) : undefined;
 
 interface Props {
   aufgabe: Aufgabe;
@@ -81,6 +92,9 @@ function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, auto
   const [wahl, setWahl] = useState<string | undefined>(start.wahl);
   const [ton, setTon] = useState<Ton | null>(start.ton ?? null);
   const [taste, setTaste] = useState<number | undefined>(start.taste);
+  const [tasten, setTasten] = useState<number[]>(start.tasten ?? []);
+  const [paare, setPaare] = useState<Record<string, string>>(start.paare ?? (rueckschau && !gespeichert && aufgabe.format === "Z" ? { ...aufgabe.loesung } : {}));
+  const [meldung, setMeldung] = useState("");
 
   const sammle = (): Eingaben => {
     switch (aufgabe.format) {
@@ -89,7 +103,10 @@ function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, auto
       case "N":
         return ton ? { ton: { ...ton } } : {};
       case "K":
+        if (aufgabe.ziele) return tasten.length ? { tasten: [...tasten] } : {};
         return taste === undefined ? {} : { taste };
+      case "Z":
+        return Object.keys(paare).length ? { paare: { ...paare } } : {};
     }
   };
 
@@ -128,8 +145,8 @@ function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, auto
   const auswerten = (p: Pruefung) => {
     const n = versuche + 1;
     setVersuche(n);
-    const art = fehlerArt(aufgabe, p);
-    const alle = art ? [...fehler, art] : fehler;
+    const arten = fehlerArten(aufgabe, p);
+    const alle = arten.length ? [...fehler, ...arten] : fehler;
     if (p.richtig) {
       setRueck({ stand: "richtig", text: n === 1 ? "Richtig, gleich beim ersten Mal!" : "Richtig. Im zweiten Versuch geschafft." });
       abschluss(n === 1 ? "first" : "second", n === 1 ? [] : alle);
@@ -145,7 +162,7 @@ function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, auto
   const pruefe = () => {
     const p = pruefeAufgabe(aufgabe, sammle());
     // Fehlende Eingabe zählt nicht als Versuch
-    if (p.fehlercode === "leer" || p.fehlercode === "keine-auswahl") return;
+    if (p.fehlercode === "leer" || p.fehlercode === "keine-auswahl" || p.fehlercode === "unvollstaendig") return;
     auswerten(p);
   };
   const aendere = <T,>(setter: (v: T) => void) => (v: T) => {
@@ -174,7 +191,8 @@ function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, auto
   switch (aufgabe.format) {
     case "S": {
       const ids = aufgabe.optionen.map((o) => o.id);
-      const lang = aufgabe.optionen.some((o) => !o.anzeige && o.text.length > 28);
+      const optionBreite = Math.max(0, ...aufgabe.optionen.map((o) => bildBreite(o.anzeige, true)));
+      const lang = aufgabe.optionen.some((o) => !o.anzeige && o.text.length > 28) || optionBreite > OPTION_SPALTE;
       const waehle = (id: string) => aendere(setWahl)(id);
       const pfeil = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
         const schritt = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -188,6 +206,7 @@ function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, auto
         <MusikAufgabe
           {...gemeinsam}
           rueckmeldung={rueck}
+          anordnung={anordnungFuer(aufgabe.reiz, optionBreite)}
           buehne={aufgabe.reiz ? <AnzeigeBild anzeige={aufgabe.reiz} /> : undefined}
           pruefbar={wahl !== undefined}
           onPruefen={pruefe}
@@ -225,9 +244,12 @@ function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, auto
     }
     case "N": {
       const rueckNoten = fertig ? setzRueckmeldung(aufgabe, rueckschau && !gespeichert ? aufgabe.ziel : ton) : null;
+      // feste Noten: NoteSetzen berechnet die Vorzeichenspalten für feste und gesetzte Note zusammen, bei jeder Eingabe neu
+      const feste = aufgabe.gegeben?.map((t) => ({ ton: t }));
       return (
         <MusikAufgabe {...gemeinsam} rueckmeldung={rueck} anordnung="untereinander" pruefbar={ton !== null} onPruefen={pruefe}>
           <NoteSetzen
+            feste={feste}
             schluessel={aufgabe.schluessel}
             abstand={16}
             versatz={56}
@@ -248,15 +270,17 @@ function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, auto
       );
     }
     case "K": {
+      if (aufgabe.ziele) return folgeTippen({ ...aufgabe, ziele: aufgabe.ziele });
       const marken: Record<number, TastenMarke> = Object.fromEntries((aufgabe.vorgabe ?? []).map((m) => [m, "vorgabe" as const]));
       const gezeigt = rueckschau && !gespeichert ? aufgabe.ziel : taste;
       if (gezeigt !== undefined) marken[gezeigt] = fertig ? (gezeigt === aufgabe.ziel ? "richtig" : "falsch") : rueck.stand === "nochmal" ? "falsch" : "aktiv";
       if (fertig) marken[aufgabe.ziel] = "richtig";
       return (
-        <MusikAufgabe {...gemeinsam} rueckmeldung={rueck} buehne={<AnzeigeBild anzeige={aufgabe.reiz} />} pruefbar={taste !== undefined} onPruefen={pruefe}>
+        <MusikAufgabe {...gemeinsam} rueckmeldung={rueck} anordnung={anordnungFuer(aufgabe.reiz)} buehne={<AnzeigeBild anzeige={aufgabe.reiz} />} pruefbar={taste !== undefined} onPruefen={pruefe}>
           <KlaviaturBild
             von={aufgabe.von}
             bis={aufgabe.bis}
+            namen={aufgabe.namen}
             marken={marken}
             deaktiviert={gesperrt}
             beschreibung="Klaviatur: Tippe die passende Taste"
@@ -274,6 +298,94 @@ function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, auto
         </MusikAufgabe>
       );
     }
+    case "Z": {
+      // Stand der Paare: nach einem Fehlversuch und am Ende; Hinweise nur nach einem Fehlversuch mit weiterem Versuch
+      const pz = fertig || rueck.stand === "nochmal" ? pruefeZ(aufgabe, paare) : null;
+      const stand: Record<string, "richtig" | "falsch"> = {};
+      for (const k of aufgabe.links) stand[k.id] = pz ? (pz.richtig || pz.paare?.find((x) => x.links === k.id)?.richtig ? "richtig" : "falsch") : "richtig";
+      const hinweise: Record<string, string> = {};
+      if (rueck.stand === "nochmal") for (const x of pz?.paare ?? []) if (!x.richtig && x.hinweis) hinweise[x.links] = x.hinweis;
+      const karte = (k: (typeof aufgabe.links)[number]) => ({ id: k.id, inhalt: <AnzeigeBild anzeige={k.anzeige} klein />, beschreibung: k.text });
+      return (
+        <MusikAufgabe
+          {...gemeinsam}
+          rueckmeldung={rueck}
+          anordnung="untereinander"
+          pruefbar={aufgabe.links.every((k) => paare[k.id])}
+          onPruefen={pruefe}
+        >
+          <Zuordnen
+            links={aufgabe.links.map(karte)}
+            rechts={aufgabe.rechts.map(karte)}
+            paare={paare}
+            onChange={aendere(setPaare)}
+            gesperrt={gesperrt}
+            stand={pz ? stand : undefined}
+            hinweise={hinweise}
+            koepfe={aufgabe.koepfe}
+            idPrefix={`mu-zu-${aufgabe.id}`}
+          />
+        </MusikAufgabe>
+      );
+    }
+  }
+
+  /** Folge tippen (K mit `ziele`): die Tasten der Reihe nach, jede klingt; geprüft wird bis zum ersten Fehler */
+  function folgeTippen(a: AufgabeK & { ziele: readonly number[] }) {
+    const n = a.ziele.length;
+    const gezeigt = rueckschau && !gespeichert ? [...a.ziele] : tasten;
+    const pr = fertig || rueck.stand === "nochmal" ? pruefeFolge(a, gezeigt) : null;
+    const stelle = pr?.richtig ? n : (pr?.stelle ?? n);
+    const marken: Record<number, TastenMarke> = Object.fromEntries((a.vorgabe ?? []).map((m) => [m, "vorgabe" as const]));
+    gezeigt.forEach((m, i) => {
+      marken[m] = !pr ? "aktiv" : i < stelle ? "richtig" : i === stelle ? "falsch" : "aktiv";
+    });
+    const tippe = (m: number) => {
+      if (gesperrt) return;
+      klingen(m);
+      if (tasten.length >= n) {
+        setMeldung(`Es sind genau ${n} Tasten. Lösche die letzte, wenn du etwas ändern willst.`);
+        return;
+      }
+      setMeldung("");
+      aendere(setTasten)([...tasten, m]);
+    };
+    const letzteWeg = () => {
+      setMeldung("");
+      aendere(setTasten)(tasten.slice(0, -1));
+    };
+    const vonVorn = () => {
+      setMeldung("");
+      aendere(setTasten)([]);
+    };
+    return (
+      <MusikAufgabe
+        {...gemeinsam}
+        rueckmeldung={rueck}
+        buehne={<AnzeigeBild anzeige={a.reiz} />}
+        anordnung="untereinander"
+        formatHinweis={`Tippe die Tasten der Reihe nach. Es sind ${n} Tasten, jede klingt.`}
+        pruefbar={tasten.length === n}
+        onPruefen={pruefe}
+      >
+        <KlaviaturBild von={a.von} bis={a.bis} namen={a.namen} marken={marken} deaktiviert={gesperrt} beschreibung="Klaviatur: Tippe die Tasten der Reihe nach" onTaste={tippe} />
+        {!gesperrt && (
+          <div className="mu-folge">
+            <p className="mu-klein" aria-live="polite">
+              {meldung || `${tasten.length} von ${n} Tasten getippt.`}
+            </p>
+            <div className="mu-folge__knoepfe">
+              <button type="button" className="mu-folge__knopf" onClick={letzteWeg} disabled={tasten.length === 0}>
+                Letzte löschen
+              </button>
+              <button type="button" className="mu-folge__knopf" onClick={vonVorn} disabled={tasten.length === 0}>
+                Von vorn
+              </button>
+            </div>
+          </div>
+        )}
+      </MusikAufgabe>
+    );
   }
 }
 
@@ -303,9 +415,37 @@ function Loesungsweg({ aufgabe }: { aufgabe: Aufgabe }) {
   if (aufgabe.format === "N") {
     // „Nur der Name zählt“: dieselbe Note in jeder Oktave zeigen, damit das Kind seine eigene wiederfindet
     const toene = aufgabe.nurName ? oktavLagen(positionVon(aufgabe.ziel, aufgabe.schluessel)).map((p) => tonAn(p, aufgabe.schluessel, aufgabe.ziel.vz)) : [aufgabe.ziel];
-    bild = <NotenBild schluessel={aufgabe.schluessel} noten={toene.map((ton) => ({ ton, art: "loesung" as const }))} beschreibung={notenBeschreibung(aufgabe.schluessel, toene)} />;
+    // mit festen Noten steht die Lösungsnote in derselben Spalte; sonst nebeneinander wie bisher
+    const bildToene = [...(aufgabe.gegeben ?? []), ...toene];
+    const spalten = vzSpalten(bildToene, aufgabe.schluessel);
+    const feste = (aufgabe.gegeben ?? []).map((ton, i) => ({ ton, vzSpalte: spalten[i] }));
+    bild = aufgabe.gegeben?.length ? (
+      <NotenBild
+        schluessel={aufgabe.schluessel}
+        noten={[...feste, ...toene.map((ton, i) => ({ ton, art: "loesung" as const, vzSpalte: spalten[feste.length + i], dx: 0 }))]}
+        beschreibung={notenBeschreibung(aufgabe.schluessel, bildToene)}
+      />
+    ) : (
+      <NotenBild schluessel={aufgabe.schluessel} noten={toene.map((ton) => ({ ton, art: "loesung" as const }))} beschreibung={notenBeschreibung(aufgabe.schluessel, toene)} />
+    );
   } else if (aufgabe.format === "K") {
-    bild = <KlaviaturBild von={aufgabe.von} bis={aufgabe.bis} marken={{ ...Object.fromEntries((aufgabe.vorgabe ?? []).map((m) => [m, "vorgabe" as const])), [aufgabe.ziel]: "richtig" }} beschreibung="Klaviatur mit der richtigen Taste" />;
+    const ziele = aufgabe.ziele ?? [aufgabe.ziel];
+    bild = <KlaviaturBild von={aufgabe.von} bis={aufgabe.bis} namen={aufgabe.namen} marken={{ ...Object.fromEntries((aufgabe.vorgabe ?? []).map((m) => [m, "vorgabe" as const])), ...Object.fromEntries(ziele.map((m) => [m, "richtig" as const])) }} beschreibung={aufgabe.ziele ? "Klaviatur mit den richtigen Tasten" : "Klaviatur mit der richtigen Taste"} />;
+  } else if (aufgabe.format === "Z") {
+    bild = (
+      <ul className="mu-paarliste" aria-label="Richtige Paare">
+        {aufgabe.links.map((k) => {
+          const r = aufgabe.rechts.find((x) => x.id === aufgabe.loesung[k.id]);
+          return (
+            <li key={k.id}>
+              <span className="mu-paarliste__karte"><AnzeigeBild anzeige={k.anzeige} klein /></span>
+              <span className="mu-paarliste__mit" aria-label="gehört zu">=</span>
+              <span className="mu-paarliste__karte">{r && <AnzeigeBild anzeige={r.anzeige} klein />}</span>
+            </li>
+          );
+        })}
+      </ul>
+    );
   } else {
     const richtig = aufgabe.optionen.find((o) => o.id === aufgabe.richtig);
     if (richtig?.anzeige) bild = <AnzeigeBild anzeige={richtig.anzeige} />;

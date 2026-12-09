@@ -18,7 +18,7 @@ const RHYTHMUS = alleIds.filter((id) => KATALOG.find((e) => e.id === id)!.ort.st
 const TONHOEHE = alleIds.filter((id) => KATALOG.find((e) => e.id === id)!.ort.startsWith("jg5-2-"));
 const NOTATION6 = alleIds.filter((id) => KATALOG.find((e) => e.id === id)!.ort.startsWith("jg6-1-"));
 const TONLEITER6 = alleIds.filter((id) => KATALOG.find((e) => e.id === id)!.ort.startsWith("jg6-2-"));
-const KAPITELDATEIEN = ["kapitel/jg5-1-rhythmus.ts", "kapitel/jg5-2-tonhoehe.ts", "kapitel/jg6-1-notation.ts", "kapitel/jg6-2-tonleiter.ts"].map((d) => M + d);
+const KAPITELDATEIEN = ["kapitel/jg5-1-rhythmus.ts", "kapitel/jg5-2-tonhoehe.ts", "kapitel/jg6-1-notation.ts", "kapitel/jg6-2-tonleiter.ts", "kapitel/jg5-3-ausdruck.ts", "kapitel/jg6-3-intervalle.ts", "kapitel/jg6-4-moll.ts", "kapitel/jg6-5-rhythmus-vertiefen.ts", "kapitel/jg7-1-intervalle.ts", "kapitel/jg7-2-quintenzirkel.ts", "kapitel/jg7-3-dreiklaenge.ts", "kapitel/jg7-4-kadenz.ts", "kapitel/jg7-5-synkope.ts"].map((d) => M + d);
 
 test("keine geänderte Datei: nichts zu prüfen", () => {
   const s = scope();

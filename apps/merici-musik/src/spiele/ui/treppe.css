@@ -1,0 +1,99 @@
+/* Tonleiter-Treppe (Oberfläche: TonleiterTreppe.tsx) */
+/* ---- Lautsprecher- und Anhalten-Taste, Rückmeldung (alle Spiele) ---- */
+.treppe-ton { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
+.treppe-ton.an, .treppe-ton[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.treppe-meldung { min-height: 3.2em; display: flex; flex-direction: column; gap: 4px; }
+.treppe-meldung p { margin: 0; line-height: 1.4; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.treppe-meldung p.alt { opacity: .7; font-size: .93em; }
+.treppe-meldung p.neu { font-weight: 600; border-color: var(--accent); }
+.treppe-meldung p.leer { opacity: .8; background: none; border-style: dashed; }
+
+/* ---- Tonleiter-Treppe ---- */
+.treppe-feld { display: flex; flex-direction: column; gap: 10px; position: relative; max-width: 760px; margin: 0 auto; width: 100%; }
+.treppe-zaehler { font-weight: 700; font-size: .92rem; white-space: nowrap; }
+.treppe-szene { position: relative; border-radius: 16px; padding: 10px 12px 12px; background: linear-gradient(#cfe6ff, #f3f8ff 70%); color: #1d1b19; border: 1px solid var(--line); overflow: hidden; }
+.treppe-feld.himmel-1 .treppe-szene { background: linear-gradient(#ffd9b8, #fff3e4 70%); }
+.treppe-feld.himmel-2 .treppe-szene { background: linear-gradient(#ffd6e0 0%, #fff0c8 35%, #d2f0d6 65%, #cfe6ff 100%); }
+.treppe-feld.himmel-3 .treppe-szene { background: linear-gradient(#1f2a55, #3b3f7a 70%, #5a4f8e); color: #f6f3ff; }
+.treppe-feld.himmel-3 .treppe-titel { color: #f6f3ff; }
+.treppe-titel { margin: 0 0 6px; font-size: 1.05rem; font-weight: 750; }
+.treppe-bild { display: flex; flex-direction: column; gap: 2px; }
+.treppe-stufen { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 252px; }
+.treppe-stufe { position: relative; flex: 1 1 0; min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 6px 0 0; border: 2px solid #1d1b19; border-radius: 8px 8px 0 0; background: #fff7e3; color: #1d1b19; font: inherit; transition: height .25s ease; }
+.treppe-feld.ruhig .treppe-stufe { transition: none; }
+button.treppe-stufe { cursor: pointer; }
+button.treppe-stufe:disabled { cursor: default; opacity: 1; }
+.treppe-stufe.geist { border-style: dashed; background: rgba(255, 255, 255, .45); }
+.treppe-stufe.leer { border-style: dotted; background: rgba(255, 255, 255, .35); }
+.treppe-stufe.geprueft, .treppe-stufe.gefunden { background: #dff3e3; border-color: #1f7a3d; }
+.treppe-stufe.gewaehlt { box-shadow: 0 0 0 3px #1d1b19; background: #ffe9a8; }
+button.treppe-stufe.fest:not(:disabled):hover, button.treppe-stufe.fest:not(:disabled):focus-visible { background: #fff1c4; }
+.treppe-name { display: flex; flex-direction: column; align-items: center; line-height: 1.05; pointer-events: none; }
+.treppe-name b { font-size: 1.6rem; font-weight: 800; }
+.treppe-name i { font-style: normal; font-size: .92rem; min-height: 1em; }
+.treppe-frage { opacity: .6; }
+.treppe-haken { position: absolute; right: 3px; bottom: 4px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #1f7a3d; color: #fff; font-weight: 800; }
+.treppe-haken.suche { background: #1d1b19; }
+.treppe-laeuferin { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); color: #b3261e; animation: treppe-hupf .35s ease; }
+.treppe-feld.ruhig .treppe-laeuferin { animation: none; }
+@keyframes treppe-hupf { 0% { transform: translateX(-50%) translateY(-18px); } 100% { transform: translateX(-50%) translateY(0); } }
+.treppe-flagge { position: absolute; left: 4%; bottom: 100%; color: #b3261e; transform-origin: 12% 100%; animation: treppe-flagge-auf .5s ease-out; }
+.treppe-feld.ruhig .treppe-flagge { animation: none; }
+@keyframes treppe-flagge-auf { 0% { transform: scale(.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.treppe-stufe.frisch:not(.gefunden) { background: #ffeb9c; animation: treppe-glanz .9s ease-out; }
+.treppe-feld.ruhig .treppe-stufe.frisch { animation: none; }
+@keyframes treppe-glanz { 0% { box-shadow: 0 0 0 7px rgba(255, 196, 0, .65); filter: brightness(1.2); } 100% { box-shadow: 0 0 0 0 rgba(255, 196, 0, 0); filter: none; } }
+.treppe-auftrag.stolz { font-size: 1.25rem; color: #1f7a3d; }
+.treppe-himmel-reihe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.treppe-himmel-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; border: 2px solid #1d1b19; font-weight: 700; font-size: .9rem; color: #1d1b19; }
+.treppe-himmel-chip.himmel-1 { background: linear-gradient(90deg, #ffd9b8, #fff3e4); }
+.treppe-himmel-chip.himmel-2 { background: linear-gradient(90deg, #ffd6e0, #fff0c8, #d2f0d6, #cfe6ff); }
+.treppe-himmel-chip.himmel-3 { background: linear-gradient(90deg, #1f2a55, #5a4f8e); color: #f6f3ff; border-color: #f6f3ff; box-shadow: 0 0 0 2px #1d1b19; }
+.treppe-himmel-chip.zu { opacity: .5; border-style: dashed; background: none; color: inherit; box-shadow: none; }
+.treppe-himmel-chip.neu { box-shadow: 0 0 0 3px var(--accent); }
+.treppe-schritte { display: flex; gap: 4px; min-height: 1.3em; }
+.treppe-schritte span { flex: 1 1 0; min-width: 44px; text-align: center; font-size: .85rem; font-weight: 700; }
+.treppe-schritte .halb::before { content: "▫ "; }
+.treppe-schritte .ganz::before { content: "▭ "; }
+.treppe-nebel { position: absolute; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(235, 238, 242, .88) 0 10px, rgba(206, 212, 220, .88) 10px 20px); border-top: 3px dashed #6b7280; pointer-events: none; transition: height .3s linear; display: flex; align-items: flex-start; justify-content: center; color: #374151; font-weight: 700; font-size: .8rem; }
+.treppe-feld.ruhig .treppe-nebel { transition: none; }
+.treppe-nebel span { margin-top: 4px; background: rgba(255, 255, 255, .8); padding: 0 6px; border-radius: 6px; }
+.treppe-klaviatur { position: absolute; left: 14px; top: 40px; opacity: .95; z-index: 1; pointer-events: none; }
+@media (max-width: 640px) { .treppe-klaviatur { display: none; } }
+.treppe-auftrag { margin: 0; font-weight: 650; min-height: 1.4em; }
+.treppe-tasten { display: flex; gap: 10px; justify-content: center; }
+.treppe-taste, .treppe-karte { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; min-width: 96px; flex: 1 1 0; max-width: 200px; padding: 8px 10px; border-radius: 14px; border: 2px solid var(--ink, #1d1b19); background: var(--surface, #fff); color: var(--ink, #1d1b19); font: inherit; cursor: pointer; touch-action: manipulation; }
+.treppe-taste b { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+.treppe-taste i { font-style: normal; font-size: .85rem; min-height: 1.1em; }
+.treppe-taste:hover:not(:disabled), .treppe-karte:hover:not(:disabled) { background: var(--accent-soft); }
+.treppe-taste.weg, .treppe-karte.weg { opacity: .55; border-style: dashed; background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0, 0, 0, .06) 8px 16px); cursor: default; }
+.treppe-taste-nr { position: absolute; left: 8px; top: 4px; font-size: .75rem; font-weight: 700; opacity: .65; }
+.treppe-taste-kreuz { position: absolute; right: 6px; top: 6px; color: #b3261e; }
+.treppe-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.treppe-karte { max-width: none; min-height: 84px; }
+.treppe-karte-art { font-size: .78rem; font-weight: 700; opacity: .8; }
+.treppe-karte-zeile { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.treppe-token { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; min-width: 34px; }
+.treppe-token b { font-size: 1.25rem; font-weight: 800; }
+.treppe-token i { font-style: normal; font-size: .75rem; }
+.treppe-stecken { display: flex; flex-direction: column; gap: 10px; }
+.treppe-art, .treppe-knopfreihe, .treppe-leiste { display: flex; flex-wrap: wrap; gap: 8px; }
+.treppe-knopf { min-height: 48px; min-width: 96px; padding: 0 16px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; border: 2px solid var(--ink, #1d1b19); background: var(--surface, #fff); color: var(--ink, #1d1b19); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.treppe-knopf.an { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
+.treppe-knopf.button.primary, .button.primary.treppe-knopf { background: var(--accent); color: #fff; border-color: var(--accent); }
+.treppe-gross { min-height: 52px; padding: 0 22px; font-size: 1.05rem; }
+.treppe-folge { min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; border: 2px dashed var(--line); }
+.treppe-buchstabe { min-width: 52px; min-height: 52px; border-radius: 12px; border: 2px solid var(--ink, #1d1b19); background: var(--surface, #fff); color: var(--ink, #1d1b19); font: inherit; font-size: 1.3rem; font-weight: 800; cursor: pointer; }
+.treppe-buchstabe.benutzt { opacity: .4; border-style: dashed; cursor: default; }
+.treppe-endkarte { padding: 10px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.treppe-endkarte p { margin: 2px 0; }
+.treppe-halt { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(255, 255, 255, .94); color: #1d1b19; text-align: center; padding: 16px; }
+.treppe-halt p { margin: 0; }
+.treppe-feld.angehalten .treppe-tasten, .treppe-feld.angehalten .treppe-karten, .treppe-feld.angehalten .treppe-stecken { filter: blur(7px); pointer-events: none; }
+.treppe-vorschau { display: flex; align-items: flex-end; gap: 3px; height: 70px; }
+.treppe-vorschau span { flex: 1 1 0; min-width: 14px; border: 2px solid currentColor; border-radius: 4px 4px 0 0; font-size: .7rem; font-weight: 700; text-align: center; background: var(--accent-soft); }
+@media (max-width: 560px) {
+  .treppe-name b { font-size: 1.1rem; }
+  .treppe-stufe { min-width: 36px; }
+  .treppe-karten { grid-template-columns: 1fr 1fr; }
+}

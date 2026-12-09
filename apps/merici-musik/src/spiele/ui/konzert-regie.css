@@ -1,0 +1,136 @@
+/* Konzert-Regie (Regeln: ../konzert-regie.ts, Oberfläche: KonzertRegie.tsx). Alle Ziele mindestens 44 px, Zustände nie nur über Farbe. */
+.kr { display: flex; flex-direction: column; gap: 12px; max-width: 900px; width: 100%; margin: 0 auto; }
+.kr button { touch-action: manipulation; font: inherit; }
+
+/* Kennzahlen in der Kopfzeile */
+.kr-kennzahlen { display: inline-flex; align-items: center; gap: 12px; font-weight: 650; font-size: .92rem; }
+.kr-fehler-titel { margin-right: -6px; }
+.kr-fehler { display: inline-flex; gap: 4px; }
+.kr-punkt { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); font-size: .7rem; font-weight: 800; color: var(--bad); line-height: 1; }
+.kr-punkt.voll { border-color: var(--bad); background: var(--bad-soft); }
+
+/* Bühne */
+.kr-buehne { width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto; border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .22); }
+.kr-vorschau .kr-buehne { max-height: 140px; }
+.kr-mitglied { animation: kr-auftritt .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+.kr-buehne.applaus .kr-mitglied { animation: kr-applaus .7s ease-in-out 3 both; }
+@keyframes kr-auftritt { from { opacity: 0; transform: translateY(14px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes kr-applaus { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-9px); } }
+
+/* Aufgabe */
+.kr-aufgabe { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.kr-auftrag { margin: 0; font-weight: 700; font-size: 1.05rem; }
+.kr-zuordnen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-zuordnen.leiter.tempo, .kr-zuordnen.faecher { grid-template-columns: 1fr; }
+@media (max-width: 560px) { .kr-zuordnen { grid-template-columns: 1fr; } }
+
+.kr-plaetze { min-width: 0; }
+.kr-leiter { display: flex; flex-direction: column; gap: 8px; }
+.kr-achse { font-size: .85rem; font-weight: 700; color: var(--muted); text-align: center; }
+.kr-strecke { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.kr-achse-zeile { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: .85rem; font-weight: 700; color: var(--muted); }
+.kr-pfeil { flex: 1; height: 2px; background: var(--line-strong); position: relative; }
+.kr-pfeil::after { content: ""; position: absolute; right: 0; top: -4px; width: 8px; height: 8px; border-top: 2px solid var(--line-strong); border-right: 2px solid var(--line-strong); transform: rotate(45deg); }
+.kr-faecher { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .kr-faecher { grid-template-columns: 1fr; } }
+
+.kr-platz { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; padding: 8px 12px 8px 34px; border-radius: 14px; border: 2px dashed var(--line-strong); background: var(--surface-2); color: var(--ink); cursor: pointer; text-align: center; }
+.kr-platz.bereit { border-color: var(--accent); background: var(--accent-soft); border-style: solid; }
+.kr-platz.belegt { border-style: solid; border-color: var(--good); background: var(--good-soft); cursor: default; }
+.kr-nr { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line-strong); font-size: .75rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.kr-platz-text { font-weight: 700; }
+.kr-platz-text.wort { font-style: italic; }
+.kr-chip { animation: kr-rast .35s ease-out; display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--ink); }
+.kr-chip svg { color: var(--good); }
+.kr-platz.belegt .kr-platz-text { font-weight: 600; font-size: .85rem; color: var(--muted); }
+.kr-zuordnen.faecher .kr-platz, .kr-zuordnen.leiter.tempo .kr-platz { flex-direction: column; min-height: 76px; padding-left: 34px; }
+
+.kr-vorrat { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: var(--surface-2); min-height: 80px; }
+.kr-vorrat-titel { font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: none; }
+.kr-karten { display: flex; flex-wrap: wrap; gap: 10px; }
+.kr-karte { position: relative; min-width: 76px; min-height: 60px; padding: 8px 14px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: 0 2px 0 var(--line-strong); }
+.kr-karte.gewaehlt { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent); transform: translateY(-3px); }
+.kr-karte.huepft { animation: kr-huepf .5s ease; border-color: var(--bad); }
+.kr-haken, .kr-kreuz { position: absolute; top: 4px; right: 4px; }
+.kr-haken { color: var(--accent-strong, var(--accent)); }
+.kr-kreuz { color: var(--bad); }
+@keyframes kr-rast { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes kr-huepf { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px) translateY(-6px); } }
+
+/* Schrift der Karten: Lautstärkezeichen kursiv wie im Notentext, Zeichen groß */
+.kr-text { font-size: 1.3rem; font-weight: 800; }
+.kr-text.wort { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.35rem; }
+.kr-text.bedeutung { font-size: 1.05rem; font-weight: 700; }
+.kr-text.zeichen { font-size: 1.8rem; font-weight: 800; font-family: Georgia, serif; }
+
+/* Rückmeldung: feste Mindesthöhe, damit nichts springt */
+.kr-meldung { display: flex; gap: 10px; align-items: center; min-height: 4.6em; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
+.kr-meldung.leer { visibility: hidden; }
+.kr-meldung.frei { min-height: 0; }
+.kr-meldung.frei.leer { display: none; }
+.kr-meldung-text { flex: 1; min-width: 0; }
+.kr-meldung p { margin: 0 0 4px; }
+.kr-meldung p:last-child { margin: 0; }
+.kr-meldung.richtig { background: var(--good-soft); border-color: var(--good); }
+.kr-meldung.falsch { background: var(--bad-soft); border-color: var(--bad); }
+.kr-meldung.hilfe { background: var(--accent-soft); border-color: var(--accent); }
+.kr-meldung svg { flex: none; margin-top: 1px; }
+.kr-meldung.richtig svg { color: var(--good); }
+.kr-meldung.falsch svg { color: var(--bad); }
+
+.kr-gross { min-height: 52px; padding: 0 26px; font-size: 1.05rem; }
+
+/* Szene (Stufe 3) */
+.kr-szene { display: flex; flex-direction: column; gap: 12px; }
+.kr-szene-karte { display: flex; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.kr-szene-karte h3 { margin: 0 0 2px; font-size: 1.1rem; }
+.kr-szene-karte p { margin: 0; }
+.kr-szene-bild { flex: none; width: 56px; height: 56px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-strong, var(--accent)); }
+.kr-regler { display: flex; flex-direction: column; gap: 6px; }
+.kr-regler-titel { font-size: .85rem; font-weight: 700; color: var(--muted); }
+.kr-regler-reihe { display: flex; flex-wrap: wrap; gap: 8px; }
+.kr-stufe { position: relative; flex: 1 1 64px; min-width: 56px; min-height: 52px; padding: 6px 10px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.kr-stufe.an { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
+.kr-stufe:disabled { opacity: .55; cursor: default; }
+.kr-stufe-text { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 800; font-size: 1.1rem; }
+.kr-zeichen { font-weight: 800; font-size: 1.1rem; line-height: 1; }
+.kr-szene-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* Ende */
+.kr-ende { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
+.kr-ende.geschafft { background: var(--good-soft); border-color: var(--good); }
+.kr-ende h3 { margin: 0 0 4px; }
+.kr-ende p { margin: 0 0 6px; }
+.kr-neu { display: flex; align-items: center; gap: 8px; }
+.kr-gemerkt h4 { margin: 8px 0 4px; }
+.kr-gemerkt ul { margin: 0; padding-left: 20px; }
+.kr-gemerkt li { margin-bottom: 4px; }
+
+/* Tablet im Querformat (etwa 650 px nutzbare Höhe): enger setzen, Ziele bleiben über 44 px */
+@media (max-height: 800px) {
+  .kr { gap: 8px; }
+  .kr-buehne { max-width: 420px; }
+  .kr-aufgabe { padding: 10px 12px; gap: 8px; }
+  .kr-leiter { gap: 6px; }
+  .kr-platz { min-height: 50px; }
+  .kr-zuordnen.faecher .kr-platz, .kr-zuordnen.leiter.tempo .kr-platz { min-height: 64px; }
+  .kr-meldung { min-height: 3.6em; padding: 6px 12px; }
+  .kr-szene { gap: 8px; }
+  .kr-szene-karte { padding: 8px 12px; }
+  .kr-szene-bild { width: 46px; height: 46px; }
+  .kr-stufe { min-height: 46px; padding: 4px 8px; }
+  .kr-regler { gap: 4px; }
+  .kr-gross { min-height: 48px; }
+}
+
+/* Sehr wenig Höhe (Tablet quer, Kopf des Kapitels darüber): Bühne als schmaler Streifen, Meldung nur bei Bedarf */
+@media (max-height: 700px) {
+  .kr-buehne { max-width: 280px; }
+  .kr-meldung { min-height: 2.8em; }
+  .kr-meldung.frei { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kr-mitglied, .kr-buehne.applaus .kr-mitglied, .kr-karte.huepft, .kr-chip { animation: none; }
+  .kr-karte.gewaehlt { transform: none; }
+}

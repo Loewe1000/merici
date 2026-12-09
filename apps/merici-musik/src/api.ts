@@ -48,8 +48,19 @@ let unauthorizedHandler: ((code?: string) => void) | null = null;
 let sessionEpoch = 0;
 /** Person dieses Tabs: geht bei ändernden Anfragen als X-MM-User mit (der Server lehnt ab, wenn die Sitzung inzwischen einer anderen Person gehört) */
 let requestUser: string | null = null;
-export function setRequestUser(id: string | null) { requestUser = id; }
+const requestUserListeners = new Set<() => void>();
+export function setRequestUser(id: string | null) {
+  if (id === requestUser) return;
+  requestUser = id;
+  // setRequestUser läuft beim Rendern der App: die Hörer erst danach benachrichtigen (kein Zustandswechsel mitten im Rendern)
+  queueMicrotask(() => { for (const listener of requestUserListeners) listener(); });
+}
 export const currentRequestUser = () => requestUser;
+/** Nutzerwechsel melden (Anmelden, Abmelden, anderes Kind am selben Gerät); liefert die Abmeldung. Für useSyncExternalStore. */
+export function onRequestUserChange(listener: () => void): () => void {
+  requestUserListeners.add(listener);
+  return () => { requestUserListeners.delete(listener); };
+}
 /** Kopfzeilen für ändernde Anfragen im Namen von `user` */
 export function userHeaders(user: string | null = requestUser): Record<string, string> { return user ? { "X-MM-User": user } : {}; }
 export const currentSessionEpoch = () => sessionEpoch;

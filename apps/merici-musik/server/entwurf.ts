@@ -23,7 +23,8 @@ export const canSeeDrafts = (db: Db, config: Config, user: UserRow | null | unde
 export const canPublishDrafts = (config: Config, user: UserRow | null | undefined): boolean => !!user && user.role === "teacher" && isAdmin(user, config);
 
 function routeDeps(deps: EntwurfDeps): EntwurfRoutesDeps {
-  const hasTasks = (id: string) => { const entry = deps.catalog.get(id); return !!entry && (entry.ready || entry.draft === true); };
+  // Spiele (Abschnitt „Knobeln und Spielen“) haben keinen Generator, zählen aber als Übung des Kapitels (Veröffentlichen, Zahl der Übungen)
+  const hasTasks = (id: string) => { const entry = deps.catalog.get(id); return !!entry && (entry.ready || entry.draft === true || entry.knobeln === true); };
   return {
     db: deps.db,
     targets: (published) => bookDraftTargets(books, hasTasks, published),

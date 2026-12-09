@@ -1,4 +1,4 @@
-// Navigation: Buch → Kapitel → Abschnitte → Blöcke (Übungen) → Block-Seite; Startseite der Kinder.
+// Navigation: Jahrgang → Kapitel → Abschnitte → Blöcke (Übungen) → Block-Seite; Startseite der Kinder.
 // Kinder sehen ihren Stand in Wörtern („Sicher bis mittel“, „Zuletzt 5 von 6 auf mittel“), nie in Prozent
 // (KINDER-SPEC §2.1–2.3); Lehrkräfte behalten Ringe und Prozente.
 import { KidTeamCards } from "@schule/kern/src/ui/challenge/KidTeamCard";
@@ -11,8 +11,8 @@ import { KidHello } from "@schule/kern/src/ui/WeekGoal";
 import { PraiseTeaser } from "@schule/kern/src/ui/PraiseTeaser";
 import { useEffect, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Calendar, Pause, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Compass, ListChecks, ListOrdered, Repeat, TrendingUp } from "lucide-react";
-import { books, chapterForDrafts, chapterIsDraft, draftsVisible, EMPTY_BOOK, getBlockDef, isDraftBlockId, isReady, isViewable, LEVEL_LABELS, locateBlock, type BlockInfo, type Book, type Chapter, type Level, type Section } from "../content";
+import { BookOpen, Calendar, Pause, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Compass, Gamepad2, ListChecks, ListOrdered, Repeat, TrendingUp } from "lucide-react";
+import { books, chapterForDrafts, chapterIsDraft, draftsVisible, EMPTY_BOOK, getBlockDef, isDraftBlockId, isGameBlock, isReady, isViewable, LEVEL_LABELS, locateBlock, type BlockInfo, type Book, type Chapter, type Level, type Section } from "../content";
 import { EntwurfBadge, EntwurfLeiste } from "@schule/kern/src/ui/EntwurfUi";
 import {
   CHILD_COUNTS, entryDone, entryRules, planRows,
@@ -32,6 +32,7 @@ import { LevelChoice, preselectLevel } from "./LevelChoice";
 import { GoalBarFor, hasGoalBlocks, untilSureOfferedFor } from "./untilSure";
 import { UNTIL_SURE_LABEL } from "../shared/goal";
 import { TaskPreview } from "./TaskPreview";
+import { SpielSeite } from "./SpielSeite";
 import { SuggestButton } from "./SuggestDialog";
 import { TeacherText } from "./content/TeacherText";
 import { RichText } from "./content/richText";
@@ -42,6 +43,7 @@ import { assignmentStart, DEFAULT_START_COUNT, myGaps, partStart, recommendedLev
 import "@schule/kern/src/ui/home.css";
 import { expiresInDays, NewRoundLink, ResumeButton, usePausedList, type PausedSummary } from "./pause";
 import { profil } from "@schule/kern/src/shared/profil";
+import { bookGradeOf, gradeLabel } from "@schule/kern/src/shared/grades";
 import { ChallengeMark } from "@schule/kern/src/ui/challenge/ChallengeMark";
 
 export type Role = "student" | "teacher";
@@ -54,7 +56,9 @@ export const DEFAULT_COUNT = 6;
 export const chapterById = (id: string): Chapter | undefined => allChapters.find((chapter) => chapter.id === id);
 /** Übungen eines Abschnitts, die diese Ansicht als fertig zeigt (Lehrkraft-Ansicht: Admins zählen auch Entwürfe mit) */
 export const readyBlocks = (section: Section, role: Role = "student") => section.blocks.filter((block) => (role === "teacher" ? isViewable(block.id) : isReady(block.id)));
-export const chapterReadyCount = (chapter: Chapter, role: Role = "student") => chapter.sections.reduce((sum, section) => sum + readyBlocks(section, role).length, 0);
+/** Abschnitte, die für den Kapitelfortschritt zählen (ohne „Knobeln und Spielen“) */
+export const countedSections = (chapter: Chapter) => chapter.sections.filter((section) => !section.knobeln);
+export const chapterReadyCount = (chapter: Chapter, role: Role = "student") => countedSections(chapter).reduce((sum, section) => sum + readyBlocks(section, role).length, 0);
 /** Titel der Übung; zurückgezogene Übungen (Editoren laden sie) heißen „… (zurückgezogen)“ */
 export const blockTitle = (id: string) => {
   const located = locateBlock(id)?.block.title;
@@ -699,15 +703,16 @@ function AssignmentCard({ assignment, progress, main, paused, partial = false }:
 // Kapitel-Kacheln
 
 const BOOK_TAB_KEY = `${profil.storage.dot}.book`;
+const bookLabel = (book: Book) => (book.grade ? `Klasse ${gradeLabel(book.grade)}` : book.title);
 const bookReady = (book: Book, asTeacher = false) => book.chapters.some((chapter) => { const shown = chapterForDrafts(chapter, asTeacher); return !!shown && chapterReadyCount(shown, asTeacher ? "teacher" : "student") > 0; });
 
-/** Kapitel-Kacheln; bei mehreren Büchern ein Umschalter mit den Buchtiteln, bei nur einem Buch gleich die Kapitel */
+/** Kapitel-Kacheln; bei mehreren Jahrgängen ein Umschalter „Klasse 5 · 6 · 7“, vorgewählt nach dem eigenen Jahrgang, bei nur einem gleich die Kapitel */
 export function ChapterGrid({ role, grades = [], progress = null, persist = true }: { role: Role; grades?: number[]; progress?: BlockProgress[] | null; persist?: boolean }) {
   // Bücher ohne fertige Übung (im Aufbau) sehen auch Lehrkräfte nicht – sonst nur „kommt noch“-Kacheln
   const shown = books.filter((book) => bookReady(book, role === "teacher"));
-  // Vorwahl für Kinder: das Buch ihres Jahrgangs (9, 10, Einführungsphase 11, Q1 12, Q2 13). Eine eigene Wahl bleibt nur,
+  // Vorwahl für Kinder: das Buch ihres Jahrgangs. Eine eigene Wahl bleibt nur,
   // solange sich der eigene Jahrgang nicht ändert (gespeichert als „eigenerJahrgang|gewählt“, wie in Merici Mathe).
-  const ownBook = role === "student" ? [...grades].sort((a, b) => b - a).map((grade) => shown.find((book) => book.grade === grade)).find(Boolean) : undefined;
+  const ownBook = role === "student" ? [...grades].sort((a, b) => b - a).map((grade) => shown.find((book) => book.grade === bookGradeOf(grade))).find(Boolean) : undefined;
   const ownId = ownBook?.id ?? "";
   const [bookId, setBookId] = useState<string>(() => {
     if (!persist) return (ownBook ?? shown[0] ?? books[0] ?? EMPTY_BOOK).id;
@@ -725,9 +730,11 @@ export function ChapterGrid({ role, grades = [], progress = null, persist = true
   };
   return (
     <div className="book-list">
-      <div className="seg book-tabs" role="tablist" aria-label="Buch">
+      <div className="seg book-tabs" role="tablist" aria-label="Jahrgang">
         {shown.map((item) => (
-          <button key={item.id} type="button" role="tab" aria-selected={item.id === book.id} className={item.id === book.id ? "on" : ""} onClick={() => choose(item.id)} title={item.title}>{item.title}</button>
+          <button key={item.id} type="button" role="tab" aria-selected={item.id === book.id} className={item.id === book.id ? "on" : ""} onClick={() => choose(item.id)} title={item.id === ownId ? `${item.title}, deine Klasse` : item.title}>
+            {bookLabel(item)}{item.id === ownId && <span className="book-own" aria-label="deine Klasse" />}
+          </button>
         ))}
       </div>
       <BookChapters book={book} role={role} progress={progress} />
@@ -744,7 +751,7 @@ function BookChapters({ book, role, progress }: { book: Book; role: Role; progre
       {chapters.map((chapter) => {
         const ready = chapterReadyCount(chapter, role);
         const draft = role === "teacher" && chapterIsDraft(chapter);
-        const sum = role === "student" ? tally(chapter.sections.flatMap((section) => section.blocks), progress) : null;
+        const sum = role === "student" ? tally(countedSections(chapter).flatMap((section) => section.blocks), progress) : null;
         const content = (
           <>
             <span className="chapter-number" aria-hidden="true">{chapter.number}</span>
@@ -793,7 +800,7 @@ export function ChapterPage({ chapterId, role, progress, summary }: { chapterId:
     setOpen(next);
     try { localStorage.setItem(OPEN_KEY(chapter.id), JSON.stringify(next)); } catch { /* ohne Speicher */ }
   };
-  const sum = role === "student" ? tally(chapter.sections.flatMap((section) => section.blocks), progress) : null;
+  const sum = role === "student" ? tally(countedSections(chapter).flatMap((section) => section.blocks), progress) : null;
   return (
     <main className={"page" + (role === "student" ? " kid-page" : "")}>
       <Breadcrumb items={[{ label: "Übungen", href: role === "teacher" ? href.tryout() : href.home() }, { label: `Kapitel ${chapter.number}` }]} />
@@ -833,17 +840,17 @@ export function ChapterPage({ chapterId, role, progress, summary }: { chapterId:
 function SectionItem({ section, role, progress, summary, open, onToggle, paused }: { section: Section; role: Role; progress: BlockProgress[] | null; summary?: ProgressSummary | null; open: boolean; onToggle?: (open: boolean) => void; paused?: Map<string, PausedSummary> }) {
   const blocks = role === "teacher" ? section.blocks : readyBlocks(section);
   const ready = readyBlocks(section, role).length;
-  const sum = role === "student" ? tally(section.blocks, progress) : null;
+  const sum = role === "student" && !section.knobeln ? tally(section.blocks, progress) : null;
   return (
     <details className="section-item" open={open || blocks.some((block) => paused?.has("block:" + block.id)) || undefined} onToggle={(event) => onToggle?.((event.currentTarget as HTMLDetailsElement).open)}>
       <summary>
-        <span className="section-number">{section.number || <Compass size={20} aria-label="Extra" />}</span>
+        <span className="section-number">{section.number || (section.knobeln ? <Gamepad2 size={20} aria-label="Knobeln und Spielen" /> : <Compass size={20} aria-label="Extra" />)}</span>
         <span className="section-title">
           {section.number ? section.title : section.title.replace(/^Streifzug:\s*/, "")}
           {section.optional && <span className="badge">Extra</span>}
         </span>
         <span className="section-count">
-          {sum ? (sum.practiced ? `${sum.practiced} geübt` : `${ready} ${ready === 1 ? "Übung" : "Übungen"}`) : ready ? `${ready} ${ready === 1 ? "Übung" : "Übungen"}` : "kommt noch"}
+          {sum ? (sum.practiced ? `${sum.practiced} geübt` : `${ready} ${ready === 1 ? "Übung" : "Übungen"}`) : ready ? (section.knobeln ? `${ready} ${ready === 1 ? "Spiel" : "Spiele"}` : `${ready} ${ready === 1 ? "Übung" : "Übungen"}`) : "kommt noch"}
         </span>
       </summary>
       <ul className="block-list">
@@ -862,6 +869,20 @@ function BlockRow({ block, role, progress, last, paused }: { block: BlockInfo; r
           <span className="block-row-title"><RichText text={block.title} /></span>
           <span className="block-stand untouched small">noch keine Aufgaben</span>
         </span>
+      </li>
+    );
+  }
+  if (isGameBlock(block.id)) {
+    // Spiel: kein Stand, keine Pause; die Zeile führt auf die Spielseite
+    return (
+      <li className={"block-row" + (role === "student" ? " kid-row" : "")}>
+        <a className="block-row-main" href={href.block(block.id)}>
+          <span className="block-row-title"><RichText text={block.title} />{role === "teacher" && isDraftBlockId(block.id) && <EntwurfBadge />}</span>
+          <span className="block-stand untouched small">Spiel</span>
+        </a>
+        {role === "student"
+          ? <ChevronRight size={20} aria-hidden="true" className="kid-row-chevron" />
+          : <a className="button primary small block-row-go" href={href.block(block.id)} aria-label={`${block.title} spielen`}>Spielen</a>}
       </li>
     );
   }
@@ -920,7 +941,12 @@ function StandCard({ own, history, levels }: { own: BlockProgress | undefined; h
   );
 }
 
-export function BlockPage({ blockId, role, progress, back }: { blockId: string; role: Role; progress: BlockProgress[] | null; /** aus einer Klasse geöffnet („Übung ansehen ›“): steht unter dem Klassenreiter, oben „‹ Fragen“ statt der Brotkrume */ back?: { href: string; label: string } }) {
+/** Übungsseite: Spiele zweigen vor dem Player und vor allen Pause-Aufrufen ab (SpielSeite), alles andere ist die Stufenwahl der Übung */
+export function BlockPage(props: { blockId: string; role: Role; progress: BlockProgress[] | null; back?: { href: string; label: string } }) {
+  return isGameBlock(props.blockId) ? <SpielSeite blockId={props.blockId} role={props.role} back={props.back} /> : <UebungsSeite {...props} />;
+}
+
+function UebungsSeite({ blockId, role, progress, back }: { blockId: string; role: Role; progress: BlockProgress[] | null; /** aus einer Klasse geöffnet („Übung ansehen ›“): steht unter dem Klassenreiter, oben „‹ Fragen“ statt der Brotkrume */ back?: { href: string; label: string } }) {
   /** vom Kind gewählte Stufe (bis dahin: Vorauswahl aus dem Stand) */
   const [picked, setLevel] = useState<Level | null>(null);
   const [count, setCount] = useState<number>(DEFAULT_START_COUNT);

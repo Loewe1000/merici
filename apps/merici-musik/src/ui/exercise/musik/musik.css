@@ -173,6 +173,7 @@
 .mu-aufgabe__buehnelabel { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semi); color: var(--muted); text-align: center; }
 
 /* Zeilenumbrüche in Texten der Generatoren (z. B. eine Rechnung nach dem Doppelpunkt in eigener Zeile) bleiben erhalten */
+.mu-anzeige-text,
 .mu-aufgabe__auftrag,
 .help-bar .note-line.hint,
 .mu-erklaerung {
@@ -240,8 +241,9 @@
   --noten-geist-hell: var(--accent-soft);
   /* markierte Tasten (Klaviatur): kräftig genug, um sie auf einen Blick zu sehen */
   --taste-aktiv: color-mix(in srgb, var(--accent) 45%, white);
-  /* vorgegebene Tasten (z. B. Tonleiter): heller als die eigene Wahl */
-  --taste-vorgabe: color-mix(in srgb, var(--accent) 18%, white);
+  /* vorgegebene Tasten (z. B. Ausgangston, Tonleiter): deutlich getönt und mit kräftigem Rand, heller als die eigene Wahl (die trägt einen Punkt) */
+  --taste-vorgabe: color-mix(in srgb, var(--accent) 30%, white);
+  --taste-vorgabe-rand: var(--accent-strong, var(--accent));
   --noten-band: color-mix(in srgb, var(--accent) 14%, transparent);
   --noten-richtig: var(--good, #1f7a3d);
   --noten-falsch: var(--bad, #b3261e);
@@ -312,6 +314,12 @@
   padding: 4px 0;
 }
 .mu-bild svg { flex: 0 1 auto; max-width: 100%; height: auto; }
+/* Umbrochener Rhythmus: Zeilen aus ganzen Takten linksbündig untereinander, als Block mittig */
+.mu-rhythmus-zeilen { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
+.mu-rhythmus-zeilen svg { max-width: 100%; height: auto; }
+/* Akkord mit Überschrift (z. B. „A-Dur“) über dem System */
+.mu-bild--akkord { flex-direction: column; align-items: center; gap: 6px; }
+.mu-bild__name { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semi); text-align: center; }
 .noten-setzen {
   display: flex;
   flex-direction: column;
@@ -349,14 +357,24 @@
   cursor: pointer;
 }
 .noten-knoepfe button:disabled { opacity: 0.45; cursor: default; }
+/* Klaviatur ganz sichtbar: skaliert mit der Spalte (Seitenverhältnis aus der viewBox), nie breiter als ihre natürliche Größe.
+   Erst unter 22 px je weißer Taste rollt sie seitlich; „safe center“ lässt sie dann links beginnen statt links abzuschneiden. */
 .mu-klaviatur {
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
+  align-items: flex-start;
+  width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
   overflow-x: auto;
   padding: 4px 2px 8px;
 }
-.mu-klaviatur svg { flex: none; }
+.mu-klaviatur svg {
+  flex: 0 1 auto;
+  max-width: 100%;
+  height: auto;
+  min-width: calc(var(--mu-weisse, 14) * 22px + 2px);
+}
 
 /* Antwortknöpfe mit Bild (Notenwert, Taktart) */
 .mu-option .mu-option__bild {
@@ -385,3 +403,56 @@
   text-align: center;
   line-height: 1.3;
 }
+
+/* Dynamikzeichen (pp, p, mf, f, ff) wie im Notensatz: fett kursiv in Serifenschrift, auch im Antwortknopf */
+.mu-anzeige-text--dynamik,
+.mu-option .mu-anzeige-text--dynamik,
+.mu-aufgabe__buehne p.mu-anzeige-text--dynamik {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.mu-option .mu-anzeige-text--dynamik { font-size: 1.9rem; }
+
+/* Folge tippen (K mit mehreren Zielen): Zähler und Knöpfe unter der Klaviatur */
+.mu-folge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
+.mu-folge p { margin: 0; }
+.mu-folge__knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.mu-folge__knopf {
+  appearance: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.mu-folge__knopf:disabled { opacity: 0.5; cursor: default; }
+@media (hover: hover) {
+  .mu-folge__knopf:hover:not(:disabled) { border-color: var(--accent); }
+}
+.mu-folge__knopf:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* Lösungsweg beim Zuordnen: die richtigen Paare als Liste */
+.mu-paarliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mu-paarliste li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.mu-paarliste__karte {
+  display: flex;
+  justify-content: center;
+  min-height: 48px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--good);
+  background: var(--good-soft);
+}
+.mu-paarliste__mit { font-weight: 800; }
+
+/* Zuordnen-Karten (packages/kern/src/ui/Zuordnen): Bild ohne eigenen Innenabstand, Karte etwas flacher, damit vier Paare
+   bei 1024 × 700 auf den Schirm passen; die Zeichen selbst bleiben groß (AnzeigeBild klein: Rhythmus knapp und größer) */
+.mu-aufgabe .zu__karte { padding: 4px 10px; min-height: 52px; }
+.mu-aufgabe .zu__karte .mu-bild { padding: 0; }
+.mu-aufgabe .zu__karte .mu-anzeige-text { margin: 0; }

@@ -41,6 +41,8 @@ export interface Section {
   optional?: boolean;
   /** "eA" = nur erhöhtes Niveau (Übungen erben) */
   level?: ContentLevel;
+  /** Abschnitt „Knobeln und Spielen“ (freiwillig, nur Spiele): zählt nicht für Kapitel-Kennzahlen – nur gesetzt, wenn true */
+  knobeln?: boolean;
   blocks: BlockInfo[];
 }
 

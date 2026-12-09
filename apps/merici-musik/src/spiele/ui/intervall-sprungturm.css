@@ -1,0 +1,128 @@
+/* Intervall-Sprungturm: Szene (Turm, Akrobatin, Netze), Notenkarten, Tasten, Rückmeldung. Notenpapier-Karte: musik-spiele.css */
+.isp { position: relative; display: flex; flex-direction: column; gap: 10px; --isp-turm: #c9b99a; --isp-turm-dunkel: #8c7a5a; --isp-himmel: #dbe9f7; }
+.isp-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.isp-stand { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.isp-netzzahl, .isp-uhr { color: var(--muted); font-size: .94rem; }
+.isp-serie { font-size: .94rem; font-weight: 700; color: var(--good, #1f7a3d); }
+.isp-uhr.vorbei { font-style: italic; }
+.isp-werkzeuge { display: flex; gap: 8px; }
+.isp-werkzeug { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+.isp-werkzeug.an { background: var(--accent-soft); border-color: var(--accent); }
+.isp-werkzeug:disabled { opacity: .5; cursor: default; }
+.isp-werkzeug:focus-visible, .isp-taste:focus-visible, .isp-karte:focus-visible { outline: 3px solid var(--focus, #2f6fdf); outline-offset: 2px; }
+
+.isp-feld { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+.isp-links { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.isp-auftrag { margin: 0; color: var(--muted); line-height: 1.4; }
+.isp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Tür und Dach */
+.isp-karten { display: flex; flex-wrap: wrap; gap: 10px; }
+.isp-karte { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 8px 10px 10px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; text-align: left; min-width: 0; }
+button.isp-karte { cursor: pointer; }
+.isp-karte.gewaehlt { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.isp-karte.dach { border-style: dashed; }
+.isp-karte.dach.gewaehlt { border-style: solid; }
+.isp-karte.gesperrt { opacity: .7; justify-content: flex-start; max-width: 15rem; }
+.isp-karte-kopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.isp-karte-info { color: var(--muted); font-size: .86rem; line-height: 1.3; margin: 0; }
+.isp-karte-kopf .isp-karte-info { flex-basis: 100%; order: 5; }
+.isp-karte { max-width: 17rem; }
+.isp-karte.gesperrt { max-width: 14rem; }
+.isp-kbd { font: inherit; font-size: .72rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
+.isp-haken { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 800; }
+.isp-federn { display: inline-flex; gap: 2px; color: var(--hint-line, #b07a00); letter-spacing: 1px; }
+.isp-federn .an { color: #b07a00; }
+.isp-papier { padding: 6px 8px; max-width: 100%; box-sizing: border-box; }
+.isp-punkt circle { fill: #2f6fdf; opacity: .85; }
+.isp-punkt text { fill: #14407f; font-weight: 700; }
+
+/* Antworttasten (mindestens 48 px) */
+.isp-tasten { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.isp-tasten.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.isp-taste { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 10px; border-radius: 12px; border: 1.5px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.isp-taste:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
+.isp-taste:active:not(:disabled) { transform: translateY(1px); }
+.isp-taste:disabled { opacity: .55; cursor: default; }
+.isp-taste kbd { font: inherit; font-size: .78rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; background: var(--surface-2, transparent); }
+.isp-groesse p { margin: 0 0 8px; }
+
+/* Rückmeldung */
+.isp-meldungen { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.isp-vorher { margin: 0; font-size: .88rem; color: var(--muted); }
+.isp-gut { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--good-soft, var(--accent-soft)); font-weight: 600; }
+.isp-fehler { padding: 8px 12px 10px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--bad, #b3261e) 40%, transparent); background: color-mix(in srgb, var(--bad, #b3261e) 8%, var(--surface)); }
+.isp-fehler-kopf { margin: 0 0 6px; font-weight: 800; color: var(--bad, #b3261e); }
+.isp-fehler-inhalt { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-start; }
+.isp-fehler-text { flex: 1 1 14rem; min-width: 0; }
+.isp-fehler-text p { margin: 0 0 4px; line-height: 1.4; }
+.isp-fehler-text .loesung { font-weight: 700; }
+.isp-folge { color: var(--muted); font-size: .92rem; }
+.isp-tabelle { padding: 10px 12px; border-radius: 12px; background: var(--hint-soft, var(--accent-soft)); }
+.isp-tabelle ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 2px 14px; }
+.isp-tabelle li { display: flex; justify-content: space-between; gap: 8px; font-size: .94rem; }
+.isp-klav { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.isp-klav-info { color: var(--muted); font-size: .86rem; }
+.isp-klav-bild { overflow-x: auto; max-width: 100%; }
+
+/* Szene */
+.isp-rechts { display: flex; justify-content: center; }
+.isp-turm { display: block; height: clamp(280px, 62vh, 620px); width: auto; max-width: 100%; border-radius: 14px; background: linear-gradient(var(--isp-himmel), #f6f1e4); border: 1px solid var(--line); }
+.isp-mauer { fill: var(--isp-turm); stroke: var(--isp-turm-dunkel); stroke-width: 1; }
+.isp-stock-linie { stroke: var(--isp-turm-dunkel); stroke-width: .8; }
+.isp-fenster { fill: #5b7fa6; opacity: .75; }
+.isp-dach { fill: #8f3f33; }
+.isp-boden { stroke: #6b8f4e; stroke-width: 3; }
+.isp-sonne { fill: #f2b233; opacity: .9; }
+.isp-sonne.unter { fill: #cf6a3a; }
+.isp-fahne line { stroke: #5b5b63; stroke-width: 1.2; }
+.isp-fahne path { fill: none; stroke: #8a8f98; stroke-width: 1.2; stroke-dasharray: 2 1.6; }
+.isp-fahne.da path { fill: #d9453b; stroke: none; }
+.isp-fahne-zahl { fill: #4a4a52; font-weight: 700; }
+.isp-ziel text { fill: #4a4a52; font-weight: 800; }
+.isp-figur { transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); }
+.isp-plus { fill: var(--good, #1f7a3d); font-weight: 800; animation: isp-plus .9s ease-out forwards; }
+@keyframes isp-plus { 0% { opacity: 0; transform: translateY(4px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
+.isp-figur .springt { animation: isp-sprung .45s ease-out; }
+.isp-figur .faellt { animation: isp-fall .45s ease-in; }
+@keyframes isp-sprung { 0% { transform: translateY(0); } 45% { transform: translateY(-9px); } 100% { transform: translateY(0); } }
+@keyframes isp-fall { 0% { transform: translateY(-4px) rotate(-8deg); } 60% { transform: translateY(2px) rotate(8deg); } 100% { transform: translateY(0) rotate(0); } }
+.isp-netze .ganz path { fill: #e6edf5; stroke: #2f6fdf; stroke-width: 1.4; }
+.isp-netze .ganz line { stroke: #2f6fdf; stroke-width: .9; }
+.isp-netze .gerissen path { fill: none; stroke: #b3261e; stroke-width: 1.2; stroke-dasharray: 2.5 2.5; }
+.isp-netze .gerissen text { fill: #b3261e; font-weight: 800; }
+
+/* Ende, Anhalten */
+.isp-endkarte { padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.isp-endkarte.geschafft { border-color: var(--good, #1f7a3d); }
+.isp-endkarte p, .isp-endkarte ul { margin: 0; }
+.isp-end-titel { font-weight: 800; font-size: 1.05rem; }
+.isp-zusatz { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font-weight: 650; }
+.isp-gemerkt ul { margin: 4px 0 0; padding-left: 1.2em; line-height: 1.45; }
+.isp-pause { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: 14px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(3px); }
+.isp-pause p { margin: 0; }
+
+/* Vorschau in „Aufgaben verteilen“ */
+.isp-vorschau { display: flex; align-items: center; gap: 10px; }
+.isp-vorschau-turm { width: 64px; height: auto; }
+
+@media (max-width: 640px) {
+  .isp-feld { grid-template-columns: 1fr; }
+  .isp-turm { height: 220px; }
+  .isp-tasten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-height: 720px) and (min-width: 641px) {
+  .isp { gap: 6px; }
+  .isp-turm { height: clamp(240px, 52vh, 360px); }
+  .isp-links { gap: 6px; }
+  .isp-taste { min-height: 48px; }
+  .isp-auftrag { font-size: .94rem; }
+  .isp-fehler { padding: 6px 10px 8px; }
+  .isp-fehler-text p { margin: 0 0 2px; font-size: .94rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .isp-figur { transition: none; }
+  .isp-figur .springt, .isp-figur .faellt { animation: none; }
+  .isp-plus { animation: none; }
+  .isp-taste:active:not(:disabled) { transform: none; }
+}

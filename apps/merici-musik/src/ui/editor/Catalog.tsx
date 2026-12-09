@@ -9,11 +9,13 @@ import { useEntwurfVersion } from "@schule/kern/src/ui/entwurf";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, ChevronRight, Folder as FolderIcon, FolderOpen, ListOrdered, Plus, Search, X } from "lucide-react";
-import { locateBlock, type Chapter, type Section, type Task } from "../../content";
+import { EMPTY_BOOK, locateBlock, type Chapter, type Section, type Task } from "../../content";
 import type { Folder, Worksheet } from "../../shared/api-types";
 import { api } from "../../api";
 import { folderTree } from "@schule/kern/src/ui/assign/Folders";
-import { catalogBook, plural, readyChapterIds, readySectionIds, search, sectionName } from "../assign/catalog";
+import { GradePicker } from "@schule/kern/src/ui/assign/GradePicker";
+import { bookGradeOf, gradeLabel } from "@schule/kern/src/shared/grades";
+import { bookForGrade, catalogBook, GRADES, gradeOfChapter, plural, readyChapterIds, readySectionIds, search, sectionName } from "../assign/catalog";
 import { blockTitle } from "../Book";
 import { exampleTask, TaskSnippet } from "../TaskSnippet";
 import { TryButton, TryoutDialog } from "../Tryout";
@@ -49,9 +51,11 @@ const FOLDERS_KEY = `${profil.storage.dash}.catalog.folders.open`;
 const HOVER_OPEN_MS = 90;
 const HOVER_CLOSE_MS = 220;
 
-export function Catalog({ used, usedLabel, addInfo, onPick, series, usedSeries, onPickSeries, dragTo }: {
+export function Catalog({ grade, onGrade, used, usedLabel, addInfo, onPick, series, usedSeries, onPickSeries, dragTo }: {
   /** wie oft eine Übung schon vorkommt (Serie: Anzahl Aufgaben, Plan: Einträge) */
   used: ReadonlyMap<string, number>;
+  grade: number;
+  onGrade: (grade: number) => void;
   usedLabel: (count: number) => string;
   addInfo: (pick: CatalogPick) => AddInfo;
   /** Einmal-Hinweis, was „+“ bewirkt (bleibt weg, wenn einmal geschlossen) */
@@ -64,13 +68,16 @@ export function Catalog({ used, usedLabel, addInfo, onPick, series, usedSeries, 
   dragTo?: StartExternalDrag<CatalogDrop>;
 }) {
   useEntwurfVersion();
-  const book = catalogBook();
+  /** Kapitel-Baum: der gewählte Jahrgang; Suche: alle Jahrgänge zusammen */
+  const book = bookForGrade(grade) ?? GRADES.map(bookForGrade).find(Boolean) ?? EMPTY_BOOK;
+  const searchBook = catalogBook();
+  const gradeTag = (chapter: Chapter) => { const value = gradeOfChapter(chapter); return GRADES.length > 1 && value ? ` · Klasse ${gradeLabel(value)}` : ""; };
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   /** „Ausprobieren“ aus der Vorschau: genau deren Aufgabe im Fenster (nichts wird gespeichert) */
   const [trying, setTrying] = useState<Task | null>(null);
   const toggle = (id: string) => setOpen((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  const result = useMemo(() => (query.trim() ? search(book, query) : null), [book, query]);
+  const result = useMemo(() => (query.trim() ? search(searchBook, query) : null), [searchBook, query]);
   const peek = usePeek();
   // eigene Serien: ab 4 standardmäßig zu (Wahl pro Gerät gemerkt); bei Suche immer offen mit den Treffern
   const [seriesPref, setSeriesPref] = useState<boolean | null>(() => { try { const v = localStorage.getItem(SERIES_KEY); return v === null ? null : v === "1"; } catch { return null; } });
@@ -246,6 +253,7 @@ export function Catalog({ used, usedLabel, addInfo, onPick, series, usedSeries, 
     <div className="ed-cat">
       <h2 className="visually-hidden">Katalog</h2>
       <div className="ed-cat-head">
+        {GRADES.length > 1 && <GradePicker grade={grade} onGrade={(value) => { onGrade(value); setOpen(new Set()); }} />}
         <label className="search ed-cat-search">
           <Search size={20} aria-hidden="true" />
           <span className="visually-hidden">Übungen suchen</span>
@@ -273,17 +281,17 @@ export function Catalog({ used, usedLabel, addInfo, onPick, series, usedSeries, 
             const ids = readyChapterIds(chapter);
             return (
               <div key={chapter.id} className="ed-cat-hit" {...linePress({ kind: "chapter", blockIds: ids, label: chapterLabel(chapter) })}>
-                <span className="ed-cat-text"><span className="ed-cat-kicker">Ganzes Kapitel</span><span className="ed-cat-title">{chapterLabel(chapter)}</span><span className="ed-cat-path">{plural(ids.length, "Übung", "Übungen")}</span></span>
+                <span className="ed-cat-text"><span className="ed-cat-kicker">Ganzes Kapitel{gradeTag(chapter)}</span><span className="ed-cat-title">{chapterLabel(chapter)}</span><span className="ed-cat-path">{plural(ids.length, "Übung", "Übungen")}</span></span>
                 {addButton({ kind: "chapter", blockIds: ids, label: chapterLabel(chapter) })}
               </div>
             );
           })}
-          {result.sections.map(({ section }) => {
+          {result.sections.map(({ chapter, section }) => {
             const ids = readySectionIds(section);
             const pick: CatalogPick = ids.length > 1 ? { kind: "section", blockIds: ids, label: sectionName(section) } : blockPick(ids[0]);
             return (
               <div key={section.id} className="ed-cat-hit" {...linePress(pick)}>
-                <span className="ed-cat-text"><span className="ed-cat-kicker">Ganzer Abschnitt</span><span className="ed-cat-title">{sectionName(section)}</span><span className="ed-cat-path">{plural(ids.length, "Übung", "Übungen")}</span></span>
+                <span className="ed-cat-text"><span className="ed-cat-kicker">Ganzer Abschnitt{gradeTag(chapter)}</span><span className="ed-cat-title">{sectionName(section)}</span><span className="ed-cat-path">{plural(ids.length, "Übung", "Übungen")}</span></span>
                 {addButton(pick)}
               </div>
             );
@@ -292,7 +300,7 @@ export function Catalog({ used, usedLabel, addInfo, onPick, series, usedSeries, 
           <ul className="ed-cat-blocks flat">
             {result.blockIds.slice(0, 80).map((id) => {
               const where = locateBlock(id);
-              return blockRow(id, where ? `Kap. ${where.chapter.number} · ${sectionName(where.section)}` : undefined);
+              return blockRow(id, where ? `Kap. ${where.chapter.number}${gradeTag(where.chapter)} · ${sectionName(where.section)}` : undefined);
             })}
           </ul>
         </div>
@@ -469,4 +477,13 @@ function PeekCard({ blockId, anchor, pinned, count, usedLabel, info, onAdd, onEn
     </div>,
     document.body,
   );
+}
+
+/** Jahrgang, in dem die erste Übung steht (sonst der erste Jahrgang mit Übungen) */
+export function gradeOf(blockIds: readonly string[], fallback: number = GRADES.find((value) => bookForGrade(value)) ?? GRADES[0] ?? 5): number {
+  for (const id of blockIds) {
+    const grade = bookGradeOf(locateBlock(id)?.book.grade);
+    if (grade) return grade;
+  }
+  return fallback;
 }

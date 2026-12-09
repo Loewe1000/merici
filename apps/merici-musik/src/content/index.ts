@@ -10,6 +10,8 @@ export { activeNameGuard, blockedFictionalNames, guardTask, setNameGuard } from 
 export { books } from "./catalog";
 export { MUSIK_BOOK_ID, MUSIK_KIND } from "./musik/defs";
 
+import { spielZuBlock } from "@schule/kern/src/spiele";
+import "../spiele";
 import { books } from "./catalog";
 import { getBlockDef } from "./blocks";
 import { blockIsDraft, draftsVisible } from "@schule/kern/src/content/entwurf";
@@ -52,7 +54,7 @@ export function locateBlock(id: string): BlockLocation | undefined {
   return locations.get(id);
 }
 
-const hasTasks = (id: string): boolean => getBlockDef(id) !== undefined;
+const hasTasks = (id: string): boolean => getBlockDef(id) !== undefined || spielZuBlock(id) !== null;
 
 /** Ist die Übung (oder ihr Kapitel) ein Entwurf, der noch nicht veröffentlicht ist? */
 export function isDraftBlockId(id: string): boolean {
@@ -72,5 +74,8 @@ export function isReady(id: string): boolean {
 export function isViewable(id: string): boolean {
   return isViewableWith(hasTasks(id), isDraftBlockId(id), draftsVisible());
 }
+
+/** Spiel-Übung (Abschnitt „Knobeln und Spielen“): kein Aufgabengenerator, BlockPage zeigt das Spiel; nicht verteilbar */
+export const isGameBlock = (id: string): boolean => spielZuBlock(id) !== null;
 
 export { chapterForDrafts, chapterIsDraft, chapterShown, blockShown, draftsVisible, setDraftViewer, setPublishedList } from "@schule/kern/src/content/entwurf";

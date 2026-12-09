@@ -39,6 +39,7 @@ export const GLIEDERUNG: readonly GliederungBuch[] = [
     kapitel: [
       kapitel("jg5-1", "1", "Rhythmus", ["Metrum, Takt und Rhythmus", "Notenwerte und Pausen", "Taktarten"]),
       kapitel("jg5-2", "2", "Tonhöhe", ["Notenlinien", "Notennamen im Violinschlüssel", "Die Klaviatur"]),
+      kapitel("jg5-3", "3", "Dynamik, Tempo und Ausdruck", ["Dynamik", "Tempo", "Spielweise und Zeichen"]),
     ],
   },
   {
@@ -48,6 +49,21 @@ export const GLIEDERUNG: readonly GliederungBuch[] = [
     kapitel: [
       kapitel("jg6-1", "1", "Bassschlüssel und Vorzeichen", ["Notennamen im Bassschlüssel", "Vorzeichen"]),
       kapitel("jg6-2", "2", "Tonleitern", ["Aufbau der Dur-Tonleiter", "Dur-Tonleitern bilden", "Tonart und Vorzeichen"]),
+      kapitel("jg6-3", "3", "Intervalle", ["Intervalle zählen", "Intervalle im Notenbild und auf der Klaviatur"]),
+      kapitel("jg6-4", "4", "Moll", ["Aufbau der Moll-Tonleiter", "Moll-Tonleitern bilden", "Paralleltonarten"]),
+      kapitel("jg6-5", "5", "Rhythmus vertiefen", ["Sechzehntel und Punktierung", "6/8-Takt und Takte prüfen", "Auftakt"]),
+    ],
+  },
+  {
+    id: "jg7",
+    titel: "Jahrgang 7",
+    grade: 7,
+    kapitel: [
+      kapitel("jg7-1", "1", "Intervalle genau bestimmen", ["Halbtonschritte und Intervallnamen", "Intervalle vergleichen und bilden"]),
+      kapitel("jg7-2", "2", "Quintenzirkel", ["Tonarten bis fünf Vorzeichen", "Der Quintenzirkel", "Dur und Moll im Quintenzirkel"]),
+      kapitel("jg7-3", "3", "Dreiklänge", ["Aufbau von Dur und Moll", "Dreiklänge bilden", "Akkordsymbole und Umkehrungen"]),
+      kapitel("jg7-4", "4", "Hauptdreiklänge und Kadenz", ["Tonika, Subdominante, Dominante", "Kadenz und Begleitung"]),
+      kapitel("jg7-5", "5", "Synkope", ["Synkopen erkennen"]),
     ],
   },
 ];

@@ -17,7 +17,7 @@ import { href, navigate } from "../router";
 import { classBackOf, classCrumbs } from "@schule/kern/src/ui/classBack";
 import { plural, sectionName } from "../assign/catalog";
 import { assignableClasses, defaultClassId, useDistribute } from "@schule/kern/src/ui/assign/useDistribute";
-import { Catalog, type CatalogDrop, type CatalogPick } from "./Catalog";
+import { Catalog, gradeOf, type CatalogDrop, type CatalogPick } from "./Catalog";
 import { isUntitled, UNTITLED, useAutoSave } from "@schule/kern/src/ui/editor/autosave";
 import { EditorFrame, UsageStatus, type EditorTab, EditorSkeleton } from "@schule/kern/src/ui/editor/EditorFrame";
 import { assignService } from "@schule/kern/src/ui/assign/service";
@@ -75,6 +75,7 @@ export function SeriesEditor({ worksheetId, classes, back }: { worksheetId: stri
   const [flash, setFlash] = useState<string[]>([]);
   const [dialog, setDialog] = useState<null | "link" | "delete">(null);
   const narrow = useNarrow();
+  const [grade, setGrade] = useState(() => gradeOf(poolOf(start?.draft.rows ?? [])));
   const [tab, setTab] = useState<EditorTab>(() => (start?.draft.rows.length ? "compose" : "catalog"));
   const toast = useEditorToast();
   const assignable = assignableClasses(classes);
@@ -139,6 +140,7 @@ export function SeriesEditor({ worksheetId, classes, back }: { worksheetId: stri
         if (isUntitled(next.title)) next.title = "";
         auto.load(next, { id: sheet.id, version: sheet.updatedAt }, { untitled: isUntitled(sheet.title) });
         setDraftState(next);
+        setGrade(gradeOf(poolOf(next.rows)));
         setTab(next.rows.length ? "compose" : "catalog");
         setSavedPublic(sheet.published && sheet.slug ? sheet.slug : null);
         offerBackup();
@@ -510,6 +512,8 @@ export function SeriesEditor({ worksheetId, classes, back }: { worksheetId: stri
         status={savedId ? <UsageStatus uses={usage?.series[savedId]} classes={classes} overview={(classId) => href.teacherSeriesOverview(classId, savedId)} /> : undefined}
         catalog={(
           <Catalog
+            grade={grade}
+            onGrade={setGrade}
             used={counts}
             usedLabel={(n) => `${n}× in der Serie`}
             dragTo={narrow ? undefined : drag.startExternal}

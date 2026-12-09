@@ -1,15 +1,16 @@
 // Katalog-Hilfen für „Aufgaben verteilen“: ein kombinierter Katalog aus allen Büchern; fertige Übungen je Kapitel/Abschnitt, dreistufige Auswahl,
 // Kurzbeschreibung einer Auswahl („Kapitel 1 komplett · 2 aus 1.3“), Suche mit Kapitel- und Abschnitts-Treffern.
-import { books as allBooks, isReady, locateBlock, type BlockInfo, type Book, type Chapter, type Section } from "../../content";
+import { books as allBooks, isGameBlock, isReady, locateBlock, type BlockInfo, type Book, type Chapter, type Section } from "../../content";
 import { bookWithoutDrafts, entwurfVersion } from "@schule/kern/src/content/entwurf";
 import type { BlockClassStatus, ClassCatalogStatus } from "../../shared/api-types";
 import { normalize } from "../BlockPicker";
 import { bookGradeOf } from "@schule/kern/src/shared/grades";
 
-/** Jahrgänge, die es geben kann (Auswahl „Klasse 5 ▾“, assign/GradePicker). Leer = der Katalog ist nicht nach Jahrgängen gegliedert, die Auswahl entfällt (12 steht für „Jahrgang 12/13“) */
-export const GRADES: number[] = [];
+/** Jahrgänge, die es gibt (Auswahl „Klasse 5 ▾“, assign/GradePicker): die Jahrgänge der Bücher in der Gliederung, aufsteigend (12 steht für „Jahrgang 12/13“) */
+export const GRADES: number[] = [...new Set(allBooks.map((book) => book.grade).filter((grade): grade is number => !!grade))].sort((a, b) => a - b);
 
-export const readySectionIds = (section: Section) => section.blocks.filter((block) => isReady(block.id)).map((block) => block.id);
+/** verteilbar: fertig und kein Spiel (Spiele gibt es nur zum freien Üben) */
+export const readySectionIds = (section: Section) => section.blocks.filter((block) => isReady(block.id) && !isGameBlock(block.id)).map((block) => block.id);
 export const readyChapterIds = (chapter: Chapter) => chapter.sections.flatMap(readySectionIds);
 
 /** Hat das Buch mindestens eine fertige Übung? Bücher ohne fertige Übung (im Aufbau) werden nicht angeboten. */
@@ -30,6 +31,9 @@ export function catalogBook(): Book {
 
 /** Katalog eines Jahrgangs (nur Bücher mit `grade` und fertigen Übungen) */
 export const bookForGrade = (grade: number): Book | undefined => shownBooks().find((book) => book.grade === bookGradeOf(grade) && bookHasReady(book));
+
+/** Jahrgang des Kapitels (Kapitel-Nummern beginnen in jedem Jahrgang neu) */
+export const gradeOfChapter = (chapter: Chapter): number | undefined => allBooks.find((book) => book.chapters.some((item) => item.id === chapter.id))?.grade;
 
 export const sectionName = (section: Section) => (section.number ? `${section.number} ${section.title}` : section.title);
 
@@ -131,7 +135,7 @@ function entries(book: Book): Entry[] {
   let list = indexByBook.get(book);
   if (!list) {
     list = book.chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.blocks
-      .filter((block) => isReady(block.id))
+      .filter((block) => isReady(block.id) && !isGameBlock(block.id))
       .map((block) => ({
         chapter, section, block,
         titleHay: normalize(block.title),

@@ -1,0 +1,14 @@
+/* Gemeinsame Stile der Musik-Spiele (die Rahmen, Stufenwahl und Endkarte liefert der Kern: spiele.css). */
+
+/* Das Notensystem steht immer auf einer hellen „Notenpapier“-Karte vor der Szene: Die Tinte der Noten ist dunkel. */
+.musik-notenpapier {
+  background: #fbf8f1;
+  color: #1d1b19;
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 18px rgba(0, 0, 0, 0.18);
+  --noten-tinte: #1d1b19;
+  --noten-falsch: #b3261e;
+  --noten-richtig: #1f7a3d;
+  overflow-x: auto;
+}

@@ -1,0 +1,202 @@
+/* Taktbahnhof (Klasse 5) und Taktbahnhof für Profis (Klasse 6). Alle Ziele mindestens 44 px, Farbe nie allein (Haken, Kreuz, Muster). */
+.tb {
+  --tb-wagen: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  --tb-wagen-rand: color-mix(in srgb, var(--accent) 55%, var(--surface));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.tb:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px; }
+.tb .noten-glyph { font-family: "Bravura"; user-select: none; -webkit-user-select: none; }
+
+/* Kopfzeile des Rahmens */
+.tb-kopfwert { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .95rem; white-space: nowrap; }
+.tb-lampen { display: inline-flex; gap: 3px; }
+.tb-lampen i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--line-strong); box-sizing: border-box; }
+.tb-lampen i.an { background: var(--bad); border-color: var(--bad); }
+.tb-lampen i.an::after { content: ""; }
+.tb-lampen-zahl { font-weight: 600; color: var(--muted); }
+
+/* Leiste: Strecke der Züge, Fahrplan, Ton und Anhalten */
+.tb-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.tb-strecke { display: flex; align-items: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.tb-strecke li { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--line-strong); font-weight: 700; font-size: .85rem; box-sizing: border-box; background: var(--surface); }
+.tb-strecke li + li::before { content: ""; position: absolute; right: 100%; top: 50%; width: 6px; border-top: 2px solid var(--line-strong); }
+.tb-strecke li.jetzt { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
+.tb-strecke li.fertig { border-color: var(--good); background: var(--good); color: #fff; }
+.tb-fahrplan { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; font-size: .92rem; }
+.tb-balken { width: 110px; height: 10px; border-radius: 5px; border: 1.5px solid var(--line-strong); overflow: hidden; background: var(--surface); box-sizing: border-box; }
+.tb-balken i { display: block; height: 100%; background: var(--accent); }
+.tb-fahrplan.spaet .tb-balken i { background: repeating-linear-gradient(135deg, var(--bad) 0 5px, color-mix(in srgb, var(--bad) 55%, #fff) 5px 10px); }
+.tb-fahrplan-text { min-width: 5.5em; }
+.tb-leiste-rechts { margin-left: auto; display: inline-flex; gap: 8px; }
+.tb-knopf, .tb .sp-ton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px; box-sizing: border-box;
+  border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer;
+}
+.tb-knopf small { font-weight: 600; font-size: .75rem; color: var(--muted); }
+.tb-knopf:hover:not(:disabled), .tb .sp-ton:hover { background: var(--accent-soft); }
+.tb-knopf:disabled { opacity: .5; cursor: default; }
+.tb .sp-ton.an { background: var(--accent-soft); border-color: var(--accent); }
+.tb-knopf.hilfe { border-color: var(--hint-line); background: var(--hint-soft); }
+.tb-knopf:focus-visible, .tb button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tb-icon { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; padding: 0; }
+.tb-icon:hover { background: var(--accent-soft); }
+
+/* Gleise */
+.tb-gleise { display: flex; flex-direction: column; gap: 8px; }
+.tb-gleis { display: grid; grid-template-columns: 92px minmax(0, 1fr) 92px; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
+.tb-gleis.gewaehlt { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.tb-gleis.gewaehlt .tb-gleis-kopf strong::before { content: "▶ "; color: var(--accent-strong); }
+.tb-gleis.voll { border-color: var(--good); background: color-mix(in srgb, var(--good) 9%, var(--surface)); }
+.tb-gleis-kopf { display: flex; flex-direction: column; line-height: 1.25; }
+.tb-takt { font-weight: 800; font-size: 1.15rem; }
+.tb-einheit { font-size: .78rem; color: var(--muted); }
+.tb-schiene {
+  position: relative; height: 78px; min-width: 0; overflow-x: auto; overflow-y: hidden; border-radius: 10px; max-width: 100%;
+  background:
+    linear-gradient(var(--line-strong), var(--line-strong)) 0 calc(100% - 11px) / 100% 3px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 0 calc(100% - 3px) / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 11px, color-mix(in srgb, var(--line-strong) 70%, transparent) 11px 15px) 0 calc(100% - 11px) / 100% 8px no-repeat;
+}
+.tb-schiene.mass { height: 110px; overflow: visible; }
+.tb-schiene.mass .tb-pausenband { display: none; }
+.tb-ablage {
+  position: absolute; inset: 0; padding: 0; border-radius: 10px; border: 2px dashed var(--line); background: transparent; color: var(--muted);
+  font: inherit; font-size: .85rem; cursor: pointer; display: flex; align-items: center; justify-content: flex-end; padding-right: 14px;
+}
+.tb-schiene.bereit .tb-ablage { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }
+.tb-ablage:disabled { cursor: default; }
+.tb-wagen { position: absolute; left: 0; top: 0; bottom: 14px; display: flex; align-items: stretch; pointer-events: none; }
+.tb-schiene.mass .tb-wagen { top: 20px; }
+.tb-raster { position: absolute; left: 0; top: 0; height: 18px; width: 100%; pointer-events: none; }
+.tb-zelle { position: absolute; top: 0; height: 18px; box-sizing: border-box; padding-left: 4px; border-left: 2px solid var(--line-strong); font-size: .72rem; font-weight: 700; color: var(--muted); line-height: 16px; }
+.tb-zelle.mitte { border-left: 4px solid var(--ink); }
+.tb-auf { pointer-events: auto; flex: 0 0 auto; width: 64px; padding: 0 2px; border: 0; background: none; cursor: pointer; animation: tb-einrasten .22s ease-out; }
+.tb-auf:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: 8px; }
+.tb-gleis-ende { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.tb-haken { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--good); color: #fff; }
+.tb-gleis.w0 { animation: tb-wackel-a .35s; }
+.tb-gleis.w1 { animation: tb-wackel-b .35s; }
+
+/* Waggons */
+.tb-wg {
+  position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; box-sizing: border-box; padding: 4px 3px 9px;
+  border-radius: 9px; border: 2px solid var(--tb-wagen-rand); background: var(--tb-wagen); color: var(--ink);
+}
+.tb-wg::before, .tb-wg::after { content: ""; position: absolute; bottom: -6px; width: 11px; height: 11px; border-radius: 50%; background: #2a2a2a; border: 2px solid #bbb; box-sizing: border-box; }
+.tb-wg::before { left: 14%; }
+.tb-wg::after { right: 14%; }
+.tb-wg.pause { border-style: dashed; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--line) 80%, var(--surface)) 0 6px, var(--surface) 6px 12px); }
+.tb-fenster { flex: 1 1 auto; min-height: 0; width: 100%; display: grid; place-items: center; overflow: hidden; border-radius: 6px; background: #fbf8f1; --noten-tinte: #1d1b19; --noten-richtig: #1f7a3d; --noten-falsch: #b3261e; }
+/* Das Notenbild wird nur verkleinert, nie beschnitten (auf flachen Gleisen ist das Fenster niedriger als das Bild) */
+.tb-fenster { position: relative; }
+.tb-fenster svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.tb-pausenband { margin-top: 2px; font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1; color: var(--ink); }
+.tb-zahl { margin-top: 2px; font-size: .74rem; font-weight: 800; line-height: 1.05; white-space: nowrap; color: var(--ink); }
+
+/* Lager */
+.tb-lager { padding: 8px 10px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface-2, var(--surface)); }
+.tb-lager h3 { margin: 0 0 2px; font-size: .9rem; color: var(--muted); }
+.tb-lager-reihe { display: flex; gap: 10px; align-items: flex-end; overflow-x: auto; padding: 22px 6px 12px; min-height: 108px; }
+.tb-lagerwagen { position: relative; flex: 0 0 auto; width: 78px; height: 84px; padding: 0; border: 0; border-radius: 9px; background: none; cursor: pointer; transition: transform .12s; }
+.tb.mass .tb-lagerwagen { width: 84px; height: 100px; }
+.tb-lagerwagen.gewaehlt { transform: translateY(-8px); outline: 3px solid var(--accent); outline-offset: 3px; }
+.tb-lagerwagen.gewaehlt::after { content: "▼"; position: absolute; top: -22px; left: 50%; transform: translateX(-50%); color: var(--accent-strong); font-size: .85rem; }
+.tb-lagerwagen:disabled { cursor: default; }
+.tb-leer { margin: 0; color: var(--muted); align-self: center; }
+.tb-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.tb-warnung { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: .92rem; color: var(--muted); }
+
+/* Abfahrt, Lösung, Ende */
+.tb-abfahrt { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid var(--good); border-radius: 14px; background: color-mix(in srgb, var(--good) 8%, var(--surface)); min-height: 108px; justify-content: center; }
+.tb-abfahrt.loesung { border-color: var(--hint-line); background: var(--hint-soft); }
+.tb-abfahrt p { margin: 0; display: flex; align-items: center; gap: 6px; }
+.tb-fahrt-bahn { position: relative; width: 100%; height: 44px; overflow: hidden; border-bottom: 3px solid var(--line-strong); }
+.tb-fahrt-lok { position: absolute; left: 6px; bottom: 2px; animation: tb-fahrt 2.4s ease-in .5s forwards; }
+.tb-lok { display: block; }
+.tb-gross { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; min-width: 160px; padding: 0 22px; border-radius: 14px; border: 0; background: var(--accent); color: var(--on-accent, #fff); font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; box-sizing: border-box; }
+.tb-gross:hover { background: var(--accent-strong, var(--accent)); }
+.tb-ende { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
+.tb-ende.geschafft { border-color: var(--good); }
+.tb-ende p { margin: 0; }
+.tb-ende-kopf { font-weight: 700; }
+.tb-ende-lok { align-self: flex-start; }
+.tb-ende-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tb-ende-chips li { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--line); font-weight: 650; }
+.tb-ende-chips:empty { display: none; }
+.tb .sp-endkarte { display: flex; flex-direction: column; gap: 8px; }
+.tb .sp-endkarte:empty { display: none; }
+.tb .sp-end-zeile { display: flex; align-items: center; gap: 8px; margin: 0; }
+.tb .sp-gemerkt ul { margin: 4px 0 0; padding-left: 22px; }
+
+/* Rückmeldung (die letzten zwei Meldungen, die neueste oben) */
+/* Sie steht zwischen Gleisen und Lager. Liegt sie auf einem niedrigen Tablet-Fenster unter dem Rand, hält sie sich am unteren Rand fest. */
+.tb-meldungen {
+  position: sticky; bottom: 4px; z-index: 5; min-height: 5.2em; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px;
+  border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface);
+}
+.tb-meldung { display: flex; align-items: center; gap: 8px; line-height: 1.4; }
+.tb-meldung > svg { flex: none; }
+.tb-meldung.leer { color: var(--muted); }
+.tb-meldung.alt { opacity: .62; font-size: .94rem; }
+.tb-meldung.fehler > svg { color: var(--bad); }
+.tb-meldung.gut > svg { color: var(--good); }
+.tb-meldung.info > svg { color: var(--accent-strong, var(--accent)); }
+.tb-meldung-text { flex: 1 1 auto; }
+.tb-karte { margin: 0; flex: 0 0 auto; }
+.tb-karte-bild { display: flex; gap: 10px; align-items: flex-end; padding: 4px 10px; border-radius: 10px; background: #fbf8f1; --noten-tinte: #1d1b19; color: #1d1b19; }
+.tb-karte-teil { display: flex; flex-direction: column; align-items: center; }
+.tb-karte-teil small { font-size: .72rem; font-weight: 650; }
+
+/* Notenwerte-Tafel und Pause */
+.tb-tafel { position: absolute; inset: 0; z-index: 20; overflow: auto; padding: 14px; border: 2px solid var(--line-strong); border-radius: 14px; background: var(--surface); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.tb-tafel-kopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tb-tafel-kopf h3 { margin: 0; }
+.tb-tafel-teile { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 8px; }
+.tb-tafel h4 { margin: 0 0 6px; font-size: .95rem; }
+.tb-tafel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.tb-tafel li { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 10px; min-height: 44px; padding: 2px 10px; border-radius: 10px; background: var(--surface-2, var(--accent-soft)); }
+.tb-tafel-bild { display: grid; place-items: center; background: #fbf8f1; border-radius: 6px; --noten-tinte: #1d1b19; padding: 2px; }
+.tb-tafel-bild svg { max-width: 100%; height: auto; }
+.tb-tafel-hinweis { margin: 10px 0 0; color: var(--muted); font-size: .9rem; }
+.tb-pause { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(6px); }
+.tb-pause-karte { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 30px; border-radius: 16px; border: 2px solid var(--line-strong); background: var(--surface); }
+.tb-pause-karte p { margin: 0; }
+.tb-pause-hinweis { color: var(--muted); font-size: .9rem; }
+
+/* Vorschau */
+.tb-vorschau { display: flex; flex-direction: column; gap: 8px; padding: 6px 4px; }
+.tb-vorschau-gleis { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); }
+.tb-vorschau-reihe { display: flex; height: 40px; flex: 1; }
+.tb-vorschau .tb-auf { animation: none; padding: 0 1px; }
+.tb-haken-klein { color: var(--good); }
+
+@keyframes tb-einrasten { from { transform: translateY(-9px); } to { transform: translateY(0); } }
+@keyframes tb-wackel-a { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes tb-wackel-b { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes tb-fahrt { from { transform: translateX(0); } to { transform: translateX(110vw); } }
+@media (prefers-reduced-motion: reduce) {
+  .tb-auf, .tb-gleis.w0, .tb-gleis.w1, .tb-fahrt-lok { animation: none; }
+  .tb-lagerwagen { transition: none; }
+}
+/* Niedrige Fenster (Tablet quer, etwa 690 px): alles etwas flacher, damit Gleise, Rückmeldung und Lager zusammen ins Bild passen */
+@media (max-height: 800px) {
+  .tb { gap: 8px; }
+  .tb-gleise { gap: 6px; }
+  .tb-gleis { padding-block: 4px; }
+  .tb-schiene { height: 72px; }
+  .tb-schiene.mass { height: 104px; }
+  .tb-meldungen { min-height: 4.4em; padding-block: 6px; }
+  .tb-lager { padding-block: 6px 8px; }
+  .tb-lager-reihe { padding-top: 16px; padding-bottom: 10px; min-height: 100px; }
+}
+@media (max-width: 820px) {
+  .tb-gleis { grid-template-columns: 78px minmax(0, 1fr) 60px; gap: 6px; padding: 6px 8px; }
+  .tb-balken { width: 70px; }
+}

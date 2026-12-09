@@ -4,6 +4,7 @@ import type { Aufgabe } from "./aufgaben";
 import { KATALOG, type Katalogeintrag } from "./katalog";
 import { musikSummary } from "./zusammenfassung";
 import { GLIEDERUNG, type GliederungKapitel } from "./gliederung";
+import { spielAbschnittFuer } from "./spielkatalog";
 import type { BlockDef, BlockInfo, Book, Chapter, Level, Section } from "../types";
 import { dataKey } from "../registry";
 
@@ -17,13 +18,16 @@ export const MUSIK_BOOK_ID = "jg5";
  * Optionen, anderer Rhythmus) immer.
  * - station, kompetenz, titel: Einordnung und Überschrift.
  * - auftrag, info, regel, tipps, erklaerung, hinweis (auch je Option): Text für das Kind.
- * - beschriftung, taktartZeigen, ohneLinie: Darstellung der Bilder.
+ * - beschriftung, taktartZeigen, ohneLinie, namen, stil: Darstellung der Bilder (stil: Schriftstil eines Textes, z. B. Dynamikzeichen).
+ * - falsch (gezielte Rückmeldung bei K, N und Z), hinweise und hinweiseRechts (je Karte bei Z), koepfe (Spaltenüberschriften bei Z): Rückmeldung und Beschriftung.
+ * Zum Inhalt zählen dagegen vorzeichnung, name (Überschrift eines Akkords), auftakt, zeichen (staccato, akzent, fermate) und richtung (Gabel).
  * Bleibt: id, format, seed, Töne, Rhythmen, Taktarten, Tastenbereich, Optionen (Bild, Text, Fehlercode) samt ids, Lösung.
  */
 export const MUSIK_KEY_OHNE: ReadonlySet<string> = new Set([
   "station", "kompetenz", "titel",
   "auftrag", "info", "regel", "tipps", "erklaerung", "hinweis",
-  "beschriftung", "taktartZeigen", "ohneLinie",
+  "beschriftung", "taktartZeigen", "ohneLinie", "namen", "stil",
+  "falsch", "hinweise", "hinweiseRechts", "koepfe",
 ]);
 
 function ohneDarstellung(wert: unknown): unknown {
@@ -55,6 +59,15 @@ export function musikInhaltOf(aufgabe: Aufgabe): unknown {
     kopie.optionen = optionen.map(ohneId).sort();
     const richtig = optionen.find((o) => o.id === aufgabe.richtig);
     kopie.richtig = richtig ? ohneId(richtig) : aufgabe.richtig;
+  }
+  if (aufgabe.format === "Z") {
+    // Zuordnen: Reihenfolge der Karten und ihre ids zählen nicht, nur welche Paare es gibt
+    const text = (k: { anzeige: unknown; text: string }) => JSON.stringify([k.text, k.anzeige]);
+    const rechtsVon = (id: string) => aufgabe.rechts.find((k) => k.id === aufgabe.loesung[id]);
+    delete kopie.links;
+    kopie.rechts = aufgabe.rechts.map((k) => text(ohneDarstellung(k) as { anzeige: unknown; text: string })).sort();
+    delete kopie.loesung;
+    kopie.paare = aufgabe.links.map((l) => `${text(ohneDarstellung(l) as { anzeige: unknown; text: string })}=>${rechtsVon(l.id) ? text(ohneDarstellung(rechtsVon(l.id)) as { anzeige: unknown; text: string }) : ""}`).sort();
   }
   return kopie;
 }
@@ -88,13 +101,18 @@ function musikInfo(eintrag: Katalogeintrag): BlockInfo {
 }
 
 function kapitelAusGliederung(kapitel: GliederungKapitel): Chapter {
+  const spiele = spielAbschnittFuer(kapitel.id);
   return {
     id: kapitel.id,
     number: kapitel.nummer,
     title: kapitel.titel,
-    sections: kapitel.unterkapitel
-      .map((u): Section => ({ id: u.id, number: u.nummer, title: u.titel, blocks: KATALOG.filter((e) => e.ort === u.id).map(musikInfo) }))
-      .filter((section) => section.blocks.length > 0),
+    sections: [
+      ...kapitel.unterkapitel
+        .map((u): Section => ({ id: u.id, number: u.nummer, title: u.titel, blocks: KATALOG.filter((e) => e.ort === u.id).map(musikInfo) }))
+        .filter((section) => section.blocks.length > 0),
+      // „Knobeln und Spielen“ steht am Ende des Kapitels (spielkatalog.ts)
+      ...(spiele ? [spiele] : []),
+    ],
   };
 }
 

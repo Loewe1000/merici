@@ -1,17 +1,20 @@
 // Übungen (Blöcke) wählen – für „Übung aufgeben“ und den Übungsseiten-Editor.
-// Links Navigation (Buch → Kapitel → Abschnitt), in der Mitte die Blöcke des Abschnitts (oder Suchtreffer),
+// Links Navigation (Jahrgang → Kapitel → Abschnitt), in der Mitte die Blöcke des Abschnitts (oder Suchtreffer),
 // rechts die Vorschau mit echter Beispielaufgabe. Auf schmalen Bildschirmen: eine Ebene nach der anderen.
 import { bookWithoutDrafts, entwurfVersion } from "@schule/kern/src/content/entwurf";
 import { useEntwurfVersion } from "@schule/kern/src/ui/entwurf";
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, ChevronRight, Plus, Search, X } from "lucide-react";
-import { books as allBooks, EMPTY_BOOK, isReady, locateBlock, LEVEL_LABELS, getBlockDef, type BlockInfo, type Book, type Chapter, type Level, type Section } from "../content";
+import { books as allBooks, EMPTY_BOOK, isGameBlock, isReady, locateBlock, LEVEL_LABELS, getBlockDef, type BlockInfo, type Book, type Chapter, type Level, type Section } from "../content";
 import { Dialog } from "@schule/kern/src/ui/common";
 import { TaskPreview } from "./TaskPreview";
 import { SuggestButton } from "./SuggestDialog";
 import { Select } from "@schule/kern/src/ui/Select";
 import { RichText } from "./content/richText";
 import { profil } from "@schule/kern/src/shared/profil";
+
+/** verteilbar: fertig und kein Spiel (Spiele gibt es nur zum freien Üben) */
+const assignable = (id: string) => isReady(id) && !isGameBlock(id);
 
 // ---------------------------------------------------------------------------
 // Suchindex (einmal aufgebaut; ~400+ Blöcke → flüssig)
@@ -34,7 +37,7 @@ function entries(): Entry[] {
   if (!index || indexVersion !== entwurfVersion()) {
     indexVersion = entwurfVersion();
     index = shownBooks().flatMap((book) => book.chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.blocks.map((block) => ({
-      book, chapter, section, block, ready: isReady(block.id), titleHay: normalize(block.title),
+      book, chapter, section, block, ready: assignable(block.id), titleHay: normalize(block.title),
       hay: normalize(`${block.title} ${block.description} ${section.title} ${chapter.title}`),
     })))));
   }
@@ -42,7 +45,7 @@ function entries(): Entry[] {
 }
 
 /** Bücher mit mindestens einer fertigen Übung (Bücher im Aufbau erscheinen nicht in der Auswahl) */
-const pickerBooksOf = (books: Book[]) => books.filter((book) => book.chapters.some((chapter) => chapter.sections.some((section) => section.blocks.some((block) => isReady(block.id)))));
+const pickerBooksOf = (books: Book[]) => books.filter((book) => book.chapters.some((chapter) => chapter.sections.some((section) => section.blocks.some((block) => assignable(block.id)))));
 const sectionName = (section: Section) => (section.number ? `${section.number} ${section.title}` : section.title.replace(/^Streifzug:\s*/, "Streifzug: "));
 const shortTitle = (title: string) => (title.length > 34 ? title.slice(0, 32).trimEnd() + " …" : title);
 
@@ -153,14 +156,14 @@ export function BlockPickerDialog({ title = "Übungen wählen", selected, max, o
           <nav className="picker-nav" aria-label="Kapitel und Abschnitte">
             {pickerBooks.length > 1 ? (
               <label className="picker-book">
-                <span className="visually-hidden">Buch</span>
+                <span className="visually-hidden">Jahrgang</span>
                 <Select wide value={book.id} onChange={(value) => { setBookId(value); setSectionId(null); }} options={pickerBooks.map((item) => ({ value: item.id, label: item.title }))} />
               </label>
             ) : <p className="picker-book-title">{book.title}</p>}
             <ul className="picker-tree">
               {book.chapters.map((chapter) => {
                 const open = openChapters.includes(chapter.id);
-                const readyInChapter = chapter.sections.reduce((sum, item) => sum + item.blocks.filter((block) => isReady(block.id)).length, 0);
+                const readyInChapter = chapter.sections.reduce((sum, item) => sum + item.blocks.filter((block) => assignable(block.id)).length, 0);
                 return (
                   <li key={chapter.id}>
                     <button
@@ -176,8 +179,8 @@ export function BlockPickerDialog({ title = "Übungen wählen", selected, max, o
                     </button>
                     {open && (
                       <ul>
-                        {chapter.sections.map((item) => {
-                          const ready = item.blocks.filter((block) => isReady(block.id)).length;
+                        {chapter.sections.filter((item) => !item.knobeln).map((item) => {
+                          const ready = item.blocks.filter((block) => assignable(block.id)).length;
                           const current = !searching && item.id === sectionId;
                           return (
                             <li key={item.id}>
@@ -228,7 +231,7 @@ export function BlockPickerDialog({ title = "Übungen wählen", selected, max, o
           <section className="picker-preview" aria-label="Vorschau">
             <header className="pane-head">
               <button type="button" className="button ghost small pane-back" onClick={() => setView("list")}><ArrowLeft size={18} aria-hidden="true" /> Zurück zur Liste</button>
-              {previewId && isReady(previewId) && (
+              {previewId && assignable(previewId) && (
                 <AddButton selected={selected.includes(previewId)} onToggle={() => toggle(previewId)} title={locateBlock(previewId)?.block.title ?? previewId} wide />
               )}
             </header>

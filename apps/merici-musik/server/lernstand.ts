@@ -407,7 +407,7 @@ const chapterKeyOf = (b: CatalogBlock) => b.chapter;
 
 /** Übungen aus dem Katalog, die die Klasse üben kann */
 const catalogBlockIds = (ctx: Ctx, pick: (b: CatalogBlock) => boolean): string[] =>
-  [...ctx.catalog.values()].filter((b) => b.ready && pick(b)).map((b) => b.id);
+  [...ctx.catalog.values()].filter((b) => b.ready && !b.knobeln && pick(b)).map((b) => b.id);
 
 /**
  * Wahl für „Kapitel im Blick“ (Dialog „Ändern …“): alle Kapitel des Jahrgangs aus dem Katalog, auch ohne verteilte Übung,
@@ -430,7 +430,7 @@ export function classChapters(ctx: Ctx, range: LsRange | null): ChapterDef[] {
   for (const kid of ctx.students) {
     for (const [blockId, items] of ctx.data.get(kid.id)?.items ?? []) {
       const b = ctx.catalog.get(blockId);
-      if (!b || keys.has(b.chapter)) continue;
+      if (!b || b.knobeln || keys.has(b.chapter)) continue;
       if (items.some((item) => !range || inRange(item.at, range))) free.add(blockId);
     }
   }
@@ -450,7 +450,8 @@ export function kidChapterDefs(ctx: Ctx, kidId: string): ChapterDef[] {
   const own = [...(ctx.data.get(kidId)?.items.keys() ?? []), ...[...(ctx.mastered.get(kidId) ?? new Map<string, number>()).entries()].filter(([, m]) => m > 0).map(([id]) => id)];
   // Zurückgezogene Werkstatt-Übungen (ready = false, withdrawn): bereits Geübtes bleibt sichtbar (Titel mit „zurückgezogen“)
   const shown = (id: string) => { const b = ctx.catalog.get(id); return !!b && (b.ready || b.withdrawn === true); };
-  const ids = new Set([...ctx.distributed.filter(shown), ...own.filter(shown)]);
+  // frei Geknobeltes zählt nicht zum Kapitel („Knobeln und Spielen“ ist freiwillig)
+  const ids = new Set([...ctx.distributed.filter(shown), ...own.filter((id) => shown(id) && !ctx.catalog.get(id)?.knobeln)]);
   const distributed = new Set(ctx.distributed);
   return chapterDefs(ctx.catalog, ids).map((c) => ({ ...c, freeOnly: !chapterBlocks(c).some((b) => distributed.has(b.id)) }));
 }
@@ -1754,7 +1755,8 @@ export function sureStateOf(data: Map<string, KidData>, mastered: Map<string, Ma
     const blocks = new Set([...(data.get(id)?.items.keys() ?? []), ...(mastered.get(id)?.keys() ?? [])]);
     for (const blockId of blocks) {
       const b = catalog.get(blockId);
-      if (!b) continue;
+      // „Knobeln und Spielen“ ist freiwillig: dort gibt es kein „sicher“
+      if (!b || b.knobeln) continue;
       const items = data.get(id)?.items.get(blockId) ?? [];
       const m = mastered.get(id)?.get(blockId) ?? 0;
       const status = blockStatus(items, b.levels, m);
@@ -1777,7 +1779,7 @@ export function sureStateOf(data: Map<string, KidData>, mastered: Map<string, Ma
  */
 export function recentOf(data: KidData | undefined, catalog: BlockCatalog, blockId: string): Partial<Record<Level, RecentItem[]>> | undefined {
   const b = catalog.get(blockId);
-  if (!b) return undefined;
+  if (!b || b.knobeln) return undefined;
   return recentItemsOf(data?.items.get(blockId));
 }
 
