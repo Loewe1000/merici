@@ -1,7 +1,8 @@
 /**
  * Einführungsphase, Kapitel 2 Kryptologie (Unterkapitel codier-2-1 Transposition, codier-2-2 Substitution, codier-2-3
  * Schlüsselraum und Sicherheit, codier-2-4 Häufigkeitsanalyse, codier-2-5 Verschlüsselte Texte systematisch analysieren,
- * codier-2-6 Vigenère als Erweiterung). Hier darf von Verschlüsselung die Rede sein. Hilfen und ein Beispiel: hilfen.ts.
+ * codier-2-6 Vigenère als Erweiterung, codier-2-7 Schlüsseltausch). Hier darf von Verschlüsselung die Rede sein. Hilfen und
+ * ein Beispiel: hilfen.ts. Das Caesar-Programm (codier-2-2) läuft im Auswerter von codier-3-python.ts.
  *
  * Aufbau jedes Unterkapitels: zuerst eine Erarbeitung (Info-Kasten und eine leichte Frage), danach geführt vor frei.
  * Alles, was sich berechnen lässt (Geheimtexte, Schlüssel, Häufigkeiten, Schlüsselräume), berechnen die Generatoren selbst;
@@ -12,6 +13,7 @@ import type { Anzeige, AufgabeK, AufgabeO, AufgabeS, AufgabeT, KZelle } from "..
 import type { Katalogeintrag } from "../katalog";
 import { zufall, type Zufall } from "../zufall";
 import { eintrag, kopf } from "./hilfen";
+import { laufe } from "./codier-3-python";
 
 const ORT_TRANS = "codier-2-1";
 const ORT_SUBST = "codier-2-2";
@@ -19,6 +21,7 @@ const ORT_RAUM = "codier-2-3";
 const ORT_HAEUF = "codier-2-4";
 const ORT_ANALYSE = "codier-2-5";
 const ORT_VIG = "codier-2-6";
+const ORT_TAUSCH = "codier-2-7";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Buchstabenrechnung
@@ -191,7 +194,15 @@ const WOERTER_ROH = [
 const SAETZE = SAETZE_ROH.map((s) => ({ lesbar: mitLeer(s), rein: rein(s) }));
 const KURZ = KURZ_ROH.map((s) => ({ lesbar: mitLeer(s), rein: rein(s) }));
 export const WOERTER: readonly string[] = WOERTER_ROH.map(rein);
+/** Wörter, deren Umlaut oder ß umschrieben wurde (RAETSEL, BRUECKE): beim Ergänzen von Buchstaben eine Falle */
+const MIT_UMSCHRIEB = new Set<string>(WOERTER_ROH.filter((w) => /[äöüÄÖÜß]/.test(w)).map(rein));
 const WORTMENGE = new Set<string>([...WOERTER, ...KURZ.flatMap((k) => k.lesbar.split(" "))]);
+/** Alle Wörter der Sammlung (Wörter, kurze Texte, Sätze) und häufige kurze Wörter, für Eindeutigkeitsprüfungen */
+const ALLE_WOERTER = new Set<string>([
+  ...WORTMENGE,
+  ...SAETZE.flatMap((s) => s.lesbar.split(" ")),
+  ..."AB AM AN AUF AUS BEI BIS DA DAS DASS DEM DEN DER DES DIE DU EIN EINE EINEM EINEN EINER ER ES HAT IHR IM IN IST JA MAN MIT NACH NEIN NICHT NOCH NUN NUR OB ODER SICH SIE SIND SO UM UND UNS UNTER VOM VON VOR WANN WAR WAS WEG WENN WER WIE WIR WO ZU ZUM ZUR".split(" "),
+]);
 
 /** Schlüsselwörter für Vigenère: kurze deutsche Wörter ohne Umlaute */
 const SCHLUESSEL3 = ["HUT", "BAD", "TOR", "ZUG", "MAI", "EIS", "NEU", "ROT", "GUT", "TAG", "LOS", "BUS", "ARM", "OHR", "KUH", "SEE", "ZOO", "NUR", "WEG", "FUN"] as const;
@@ -1858,10 +1869,990 @@ export function krVigHaeufigkeit(seed: number): AufgabeS {
 }
 
 // =====================================================================================================================
+// Neue Übungen zur Unterrichtsreihe (Nachbarn tauschen, Caesar-Programm, allgemein monoalphabetisch analysieren,
+// Zwei Ziffern, Kasiski, Schlüsseltausch). Hilfsfunktionen zuerst, dann je Unterkapitel.
+
+/** Je zwei benachbarte Buchstaben tauschen (1. mit 2., 3. mit 4., …); bei ungerader Länge bleibt der letzte stehen */
+export function nachbarn(t: string): string {
+  let aus = "";
+  for (let i = 0; i < t.length; i += 2) aus += i + 1 < t.length ? t[i + 1] + t[i] : t[i];
+  return aus;
+}
+
+/** Zwei Ziffern: Jeder Buchstabe wird um die Ziffer darunter verschoben, der Ziffernschlüssel wiederholt sich */
+export const ziffern = (t: string, code: string, richtung: 1 | -1 = 1): string => [...t].map((c, i) => bst(nr(c) + richtung * Number(code[i % code.length]))).join("");
+
+/** Wortmuster: an jeder Stelle die erste Stelle desselben Buchstabens (KELLER → 0,1,2,2,1,5) */
+export const muster = (w: string): string => [...w].map((c) => w.indexOf(c)).join(",");
+
+/** Paare von Stellen mit gleichem Buchstaben („0-4“, …) */
+const gleichePaare = (w: string): Set<string> => {
+  const s = new Set<string>();
+  for (let i = 0; i < w.length; i++) for (let j = i + 1; j < w.length; j++) if (w[i] === w[j]) s.add(`${i}-${j}`);
+  return s;
+};
+
+/** Wiederholungen von `n` Buchstaben in einem Text: Folge → Stellen (ab 1), nur Folgen, die mehr als einmal vorkommen */
+export function wiederholungen(t: string, n = 3): Map<string, number[]> {
+  const alle = new Map<string, number[]>();
+  for (let i = 0; i + n <= t.length; i++) {
+    const f = t.slice(i, i + n);
+    alle.set(f, [...(alle.get(f) ?? []), i + 1]);
+  }
+  return new Map([...alle].filter(([, st]) => st.length > 1));
+}
+
+const ggT = (a: number, b: number): number => (b === 0 ? a : ggT(b, a % b));
+
+/** Zwei verschiedene Ziffern von 1 bis 9 als Schlüssel („25“) */
+function zweiZiffern(z: Zufall): string {
+  const a = z.int(1, 9);
+  let b = z.int(1, 9);
+  while (b === a) b = z.int(1, 9);
+  return `${a}${b}`;
+}
+
+/** Schlüsselwörter mit lauter verschiedenen Buchstaben (für Kasiski, damit nur die Länge zählt) */
+const SCHLUESSEL3_VERSCHIEDEN = SCHLUESSEL3.filter((s) => new Set(s).size === s.length);
+const SCHLUESSEL5 = ["BLUME", "STEIN", "WOLKE", "FEUER", "KREIS", "LAMPE", "NEBEL", "SONNE", "WELLE", "PFERD"].filter((s) => new Set(s).size === s.length);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Das Caesar-Programm aus dem Unterricht (läuft in Python und im Auswerter von codier-3-python.ts)
+
+const CAESAR_INDEX = "(p + k) % 26";
+const CAESAR_NEU = `neu = neu + ABC[${CAESAR_INDEX}]`;
+/** Die Zeile, in der der neue Buchstabe angehängt wird (ab 1) */
+const CAESAR_ZEILE_NEU = 12;
+/** [Einrückung, Code, Kommentar] je Zeile */
+const CAESAR_PROGRAMM: readonly (readonly [number, string, string])[] = [
+  [0, 'ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"', ""],
+  [0, "", ""],
+  [0, "def position(z):", ""],
+  [1, "for i in range(26):", ""],
+  [2, "if ABC[i] == z:", ""],
+  [3, "return i", ""],
+  [0, "", ""],
+  [0, "def caesar(text, k):", ""],
+  [1, 'neu = ""', ""],
+  [1, "for z in text:", ""],
+  [2, "p = position(z)", ""],
+  [2, CAESAR_NEU, ""],
+  [1, "return neu", ""],
+];
+
+/** Die Zeilen des Programms; `ersetzt` tauscht Zeilen aus (Nummer ab 1, Code ohne Einrückung) */
+function caesarZeilen(ersetzt: Readonly<Record<number, string>> = {}): string[] {
+  return CAESAR_PROGRAMM.map(([e, code, kommentar], i) => {
+    const neu = ersetzt[i + 1];
+    const c = neu ?? code;
+    if (c === "") return "";
+    return "    ".repeat(e) + c + (kommentar && neu === undefined ? `  # ${kommentar}` : "");
+  });
+}
+
+const pyAnzeige = (zeilen: readonly string[], markiert?: readonly number[]): Anzeige => ({ art: "code", sprache: "python", text: zeilen.join("\n"), ...(markiert ? { markiert } : {}) });
+
+/** Das Programm mit einem Aufruf ausführen (Kommentare entfernt): die Ausgabe oder die Fehlermeldung */
+function caesarLauf(zeilen: readonly string[], aufruf: string): { aus?: string; fehler?: string } {
+  const l = laufe([...zeilen.map((x) => x.replace(/\s+#.*$/, "")), `print(${aufruf})`].join("\n"));
+  return l.fehler ? { fehler: l.fehler.art } : { aus: l.out.join(" ") };
+}
+const ergebnisText = (r: { aus?: string; fehler?: string }): string => (r.fehler ? `eine Fehlermeldung (${r.fehler})` : `den Text ${r.aus}`);
+
+/** Wörter mit `min` bis `max` Buchstaben, bei denen mindestens ein Buchstabe mit dem Schlüssel `k` über Z hinausgeht */
+const woerterMitUmlauf = (k: number, min: number, max: number): string[] => WOERTER.filter((w) => w.length >= min && w.length <= max && [...w].some((c) => nr(c) + k >= 26));
+
+// =====================================================================================================================
+// 2.1 Nachbarn tauschen
+
+export const KR_TRANS_NACHBARN_VER_ID = "kr-trans-nachbarn-ver";
+export const KR_TRANS_NACHBARN_ENT_ID = "kr-trans-nachbarn-ent";
+
+/** Geführt, T: Ein Wort durch Tauschen benachbarter Buchstaben verschlüsseln, die Paare stehen in der Tabelle */
+export function krTransNachbarnVer(seed: number): AufgabeT {
+  const z = zufall(seed);
+  let w = wort(z, 5, 9);
+  while (nachbarn(w) === w) w = wort(z, 5, 9);
+  const geheim = nachbarn(w);
+  const paare = w.match(/.{1,2}/g) ?? [];
+  return {
+    id: KR_TRANS_NACHBARN_VER_ID,
+    seed,
+    format: "T",
+    ...kopf(ORT_TRANS),
+    titel: "Nachbarn tauschen",
+    auftrag: "Verschlüssele das Wort, indem du je zwei benachbarte Buchstaben tauschst. Die Tabelle zeigt die Paare.",
+    regel: {
+      titel: "Nachbarn tauschen",
+      schritte: ["Teile das Wort von vorn in Paare aus zwei Buchstaben.", "Tausche in jedem Paar die beiden Buchstaben.", "Bleibt am Ende ein einzelner Buchstabe übrig, bleibt er stehen."],
+    },
+    tipps: [
+      "Nimm immer zwei Buchstaben zusammen: den 1. und 2., den 3. und 4., und so weiter.",
+      "In jedem Paar kommt der zweite Buchstabe nach vorn. Die Paare selbst bleiben in ihrer Reihenfolge.",
+      w.length % 2 === 1
+        ? `${w} hat ${w.length} Buchstaben, also eine ungerade Zahl. Der letzte Buchstabe bleibt, wo er ist.`
+        : `${w} hat ${w.length} Buchstaben. Alle Paare gehen auf, kein Buchstabe bleibt übrig.`,
+    ],
+    erklaerung: `Paare: ${paare.join(" ")}. In jedem Paar werden die Buchstaben getauscht: ${paare.map((p) => [...p].reverse().join("")).join(" ")}. Die Buchstaben bleiben dieselben, nur ihre Plätze ändern sich: Das ist eine Transposition.\nGeheimtext: ${geheim}`,
+    reiz: [{ art: "tabelle", zeilen: [["Paar", ...paare.map((_, i) => String(i + 1))], ["Klartext", ...paare]], hervor: [[0, 0], [1, 0]] }],
+    eingabe: textEingabe("Geheimtext"),
+    erwartet: [geheim],
+    hinweis: "Tausche in jedem Paar die zwei Buchstaben. Die Reihenfolge der Paare bleibt.",
+  };
+}
+
+/** Frei, T: Einen Geheimtext aus „Nachbarn tauschen“ entschlüsseln (derselbe Schritt noch einmal) */
+export function krTransNachbarnEnt(seed: number): AufgabeT {
+  const z = zufall(seed);
+  let klar = klartext(z, 10, 17);
+  while (nachbarn(klar) === klar) klar = klartext(z, 10, 17);
+  const geheim = nachbarn(klar);
+  return {
+    id: KR_TRANS_NACHBARN_ENT_ID,
+    seed,
+    format: "T",
+    ...kopf(ORT_TRANS),
+    titel: "Nachbarn zurücktauschen",
+    auftrag: "Der Geheimtext entstand durch Tauschen benachbarter Buchstaben. Tippe den Klartext.",
+    tipps: [
+      "Teile den Geheimtext von vorn in Paare aus zwei Buchstaben.",
+      "Tauschst du in jedem Paar die Buchstaben noch einmal, steht alles wieder an seinem Platz.",
+      "Verschlüsseln und Entschlüsseln sind hier derselbe Schritt. Ein einzelner Buchstabe am Ende bleibt stehen.",
+    ],
+    erklaerung: `Wer zweimal tauscht, hat wieder die alte Reihenfolge. Deshalb entschlüsselst du mit demselben Schritt, mit dem verschlüsselt wurde.\nKlartext: ${klar}`,
+    reiz: [text(`Geheimtext: ${geheim}`)],
+    eingabe: textEingabe("Klartext"),
+    erwartet: [klar],
+    hinweis: "Tausche wieder je zwei Nachbarn, vorn beginnend.",
+  };
+}
+
+// =====================================================================================================================
+// 2.2 Das Caesar-Programm
+
+export const KR_SUBST_PROGRAMM_TRACE_ID = "kr-subst-programm-trace";
+export const KR_SUBST_PROGRAMM_LUECKE_ID = "kr-subst-programm-luecke";
+export const KR_SUBST_PROGRAMM_FEHLER_ID = "kr-subst-programm-fehler";
+
+/** Geführt, K: Tracetabelle des Caesar-Programms, eine Zeile je Buchstabe (z, p, p + k, (p + k) % 26, neu) */
+export function krSubstProgrammTrace(seed: number): AufgabeK {
+  const z = zufall(seed);
+  for (;;) {
+    const k = z.int(1, 25);
+    const kandidaten = woerterMitUmlauf(k, 3, 5);
+    if (kandidaten.length === 0) continue;
+    const w = z.pick(kandidaten);
+    let neu = "";
+    const zeilen: KZelle[][] = [...w].map((c): KZelle[] => {
+      const p = nr(c);
+      neu += bst(p + k);
+      return [c, { erwartet: [String(p)], platzhalter: "Zahl" }, { erwartet: [String(p + k)], platzhalter: "Zahl" }, { erwartet: [String((p + k) % 26)], platzhalter: "Zahl" }, { erwartet: [neu], platzhalter: "Text" }];
+    });
+    // Selbstprüfung: Das Programm liefert im Auswerter dasselbe
+    if (caesarLauf(caesarZeilen(), `caesar("${w}", ${k})`).aus !== neu) throw new Error(`Caesar-Programm weicht ab: ${w} ${k}`);
+    const um = [...w].find((c) => nr(c) + k >= 26) ?? w[0];
+    return {
+      id: KR_SUBST_PROGRAMM_TRACE_ID,
+      seed,
+      format: "K",
+      ...kopf(ORT_SUBST),
+      titel: "Das Caesar-Programm verfolgen",
+      auftrag: `Führe caesar("${w}", ${k}) im Kopf aus. Trage für jeden Buchstaben die Werte ein, nachdem Zeile ${CAESAR_ZEILE_NEU} gelaufen ist.`,
+      tipps: [
+        "position(z) liefert die Stelle im Alphabet: A ist 0, B ist 1, und so weiter bis Z ist 25.",
+        `Zu p kommt der Schlüssel ${k} dazu. Ist die Summe 26 oder größer, zieht % 26 genau 26 ab.`,
+        "In der Spalte neu steht alles, was bisher angehängt wurde: In jeder Zeile kommt ein Buchstabe hinten dazu.",
+      ],
+      erklaerung: `Bei ${um} ist p + k = ${nr(um) + k}. ${nr(um) + k >= 26 ? `Das ist zu groß für ABC. % 26 liefert den Rest beim Teilen durch 26: ${(nr(um) + k) % 26}, also ${bst(nr(um) + k)}. So geht es hinter Z wieder bei A weiter.` : `Der Rest beim Teilen durch 26 ist ${(nr(um) + k) % 26}.`}\ncaesar("${w}", ${k}) liefert ${neu}.`,
+      reiz: pyAnzeige(caesarZeilen(), [11, CAESAR_ZEILE_NEU]),
+      zusatz: [wertTabelle()],
+      kopf: ["z", "p", "p + k", "(p + k) % 26", "neu"],
+      zeilen,
+      hinweis: "Rechne Zeile für Zeile: erst p, dann p + k, dann den Rest beim Teilen durch 26.",
+    };
+  }
+}
+
+interface Ersatz {
+  code: string;
+  hinweis: string;
+  fehlercode: string;
+}
+
+/** S: Was gehört in die Lücke des Caesar-Programms? Jede Antwort wird im Auswerter ausgeführt, falsche liefern etwas anderes. */
+export function krSubstProgrammLuecke(seed: number): AufgabeS {
+  const z = zufall(seed);
+  for (;;) {
+    const art = z.pick(["index", "zeile"] as const);
+    const k = z.int(1, 25);
+    const kandidaten = woerterMitUmlauf(k, 3, 6);
+    if (kandidaten.length === 0) continue;
+    const w = z.pick(kandidaten);
+    const soll = schiebe(w, k);
+    const aufruf = `caesar("${w}", ${k})`;
+    const programm = (code: string) => caesarZeilen({ [CAESAR_ZEILE_NEU]: art === "index" ? `neu = neu + ABC[${code}]` : code });
+    const richtig = art === "index" ? CAESAR_INDEX : CAESAR_NEU;
+    if (caesarLauf(programm(richtig), aufruf).aus !== soll) throw new Error(`Caesar-Programm weicht ab: ${w} ${k}`);
+    const ablenker: readonly Ersatz[] =
+      art === "index"
+        ? [
+            { code: "p + k", hinweis: "Ohne % 26 wird die Stelle hinter Z größer als 25.", fehlercode: "kr-prog-ohne-rest" },
+            { code: "(p - k) % 26", hinweis: "Mit minus schiebst du zurück. So entschlüsselt das Programm.", fehlercode: "kr-richtung-vertauscht" },
+            { code: "(z + k) % 26", hinweis: "z ist der Buchstabe, nicht seine Stelle. Mit einem Buchstaben kann Python nicht rechnen.", fehlercode: "kr-prog-buchstabe-statt-zahl" },
+            { code: "(p + k) % 25", hinweis: "Das Alphabet hat 26 Buchstaben. Mit % 25 verrutscht die Zählung.", fehlercode: "kr-prog-rest-falsche-zahl" },
+            { code: "p % 26 + k", hinweis: "Der Rest kommt zu früh: p ist schon kleiner als 26, aber p + k kann zu groß werden.", fehlercode: "kr-prog-rest-zu-frueh" },
+            { code: "p + k % 26", hinweis: "Punkt vor Strich: % rechnet nur mit k. Die Summe p + k kann trotzdem zu groß werden.", fehlercode: "kr-prog-klammer-fehlt" },
+          ]
+        : [
+            { code: `neu = ABC[${CAESAR_INDEX}]`, hinweis: "So wird neu in jedem Durchlauf überschrieben. Am Ende bleibt nur der letzte Buchstabe.", fehlercode: "kr-prog-ueberschrieben" },
+            { code: `neu = ABC[${CAESAR_INDEX}] + neu`, hinweis: "Der neue Buchstabe kommt vorn an. Der Geheimtext steht dann rückwärts.", fehlercode: "kr-prog-rueckwaerts" },
+            { code: "neu = neu + z", hinweis: "Hier wird der Klartextbuchstabe unverschoben angehängt.", fehlercode: "kr-nicht-verschoben" },
+            { code: `return ABC[${CAESAR_INDEX}]`, hinweis: "return beendet die Funktion schon beim ersten Buchstaben.", fehlercode: "kr-prog-return-zu-frueh" },
+            { code: "neu = neu + ABC[p + k]", hinweis: "Ohne % 26 wird die Stelle hinter Z größer als 25.", fehlercode: "kr-prog-ohne-rest" },
+          ];
+    // Nur Ablenker, die im Auswerter wirklich etwas anderes liefern; der Hinweis nennt das Ergebnis
+    const falsche = ablenker.flatMap((a): { opt: Opt; verhalten: string }[] => {
+      const r = caesarLauf(programm(a.code), aufruf);
+      return r.aus === soll ? [] : [{ opt: nein(a.code, `${a.hinweis} Das Programm liefert dann ${ergebnisText(r)}.`, a.fehlercode), verhalten: ergebnisText(r) }];
+    });
+    // Höchstens zwei Ablenker mit demselben Ergebnis
+    const auswahl: Opt[] = [];
+    const gleich = new Map<string, number>();
+    for (const f of z.mischen(falsche)) {
+      if (auswahl.length === 3 || (gleich.get(f.verhalten) ?? 0) >= 2) continue;
+      gleich.set(f.verhalten, (gleich.get(f.verhalten) ?? 0) + 1);
+      auswahl.push(f.opt);
+    }
+    if (auswahl.length < 3) continue;
+    const ueber = [...w].find((c) => nr(c) + k >= 26)!;
+    const opts = waehlen(z, [ok(richtig), ...auswahl]);
+    return {
+      id: KR_SUBST_PROGRAMM_LUECKE_ID,
+      seed,
+      format: "S",
+      ...kopf(ORT_SUBST),
+      titel: "Die Lücke im Caesar-Programm",
+      auftrag: `Das Programm soll mit ${aufruf} den Text ${soll} liefern. Was gehört in die Lücke in Zeile ${CAESAR_ZEILE_NEU}?`,
+      tipps: [
+        "p ist die Stelle des Buchstabens, k der Schlüssel. Der neue Buchstabe steht k Plätze weiter.",
+        "Hinter Z muss es wieder bei A weitergehen. Dafür sorgt der Rest beim Teilen durch 26.",
+        art === "index"
+          ? `Rechne mit ${ueber}: Stelle ${nr(ueber)}, plus ${k} ergibt ${nr(ueber) + k}. Welche Antwort macht daraus die Stelle ${(nr(ueber) + k) % 26}, also ${ABC[(nr(ueber) + k) % 26]}?`
+          : `Gehe die ersten Durchläufe durch: Nach dem ersten muss neu ${soll[0]} sein, nach dem zweiten ${soll.slice(0, 2)}.`,
+      ],
+      erklaerung: `${art === "index" ? `In die Lücke gehört ${richtig}, Zeile ${CAESAR_ZEILE_NEU} lautet dann ${CAESAR_NEU}.` : `In die Lücke gehört ${CAESAR_NEU}.`} Der Buchstabe wird um k verschoben, % 26 sorgt dafür, dass es hinter Z bei A weitergeht, und der neue Buchstabe wird hinten an neu angehängt. ${aufruf} liefert ${soll}.`,
+      reiz: pyAnzeige(programm("___"), [CAESAR_ZEILE_NEU]),
+      zusatz: [text(`Aufruf: ${aufruf}`), text(`Soll-Ausgabe: ${soll}`)],
+      ...opts,
+    };
+  }
+}
+
+/** S: Fehler im Caesar-Programm ohne % 26. Entweder: Bei welchem Aufruf bricht es ab? Oder: Welche Änderung behebt den Fehler? */
+export function krSubstProgrammFehler(seed: number): AufgabeS {
+  const z = zufall(seed);
+  const fehlerhaft = caesarZeilen({ [CAESAR_ZEILE_NEU]: "neu = neu + ABC[p + k]" });
+  const variante = z.pick(["aufruf", "aenderung"] as const);
+  for (;;) {
+    const k = z.int(2, 12);
+    if (variante === "aufruf") {
+      const abbruch = woerterMitUmlauf(k, 3, 7);
+      const laeuft = WOERTER.filter((w) => w.length >= 3 && w.length <= 7 && [...w].every((c) => nr(c) + k < 26));
+      if (abbruch.length === 0 || laeuft.length < 3) continue;
+      const w = z.pick(abbruch);
+      const andere = z.auswahl(laeuft, 3);
+      if (!caesarLauf(fehlerhaft, `caesar("${w}", ${k})`).fehler) throw new Error(`kein Abbruch: ${w} ${k}`);
+      const liste: Opt[] = [
+        ok(`caesar("${w}", ${k})`),
+        ...andere.map((x) => {
+          const r = caesarLauf(fehlerhaft, `caesar("${x}", ${k})`);
+          if (r.aus !== schiebe(x, k)) throw new Error(`unerwartet: ${x} ${k}`);
+          return nein(`caesar("${x}", ${k})`, `Bei ${x} bleibt p + k immer kleiner als 26. Das Programm liefert ${r.aus} und bricht nicht ab.`, "kr-prog-kein-abbruch");
+        }),
+      ];
+      const bad = [...w].find((c) => nr(c) + k >= 26)!;
+      return {
+        id: KR_SUBST_PROGRAMM_FEHLER_ID,
+        seed,
+        format: "S",
+        ...kopf(ORT_SUBST),
+        titel: "Der Fehler im Caesar-Programm",
+        auftrag: "In Zeile 12 dieses Caesar-Programms fehlt etwas. Bei welchem Aufruf bricht es mit einer Fehlermeldung ab?",
+        tipps: [
+          "ABC hat 26 Buchstaben, die Stellen gehen von 0 bis 25. Ein größerer Index führt zu einer Fehlermeldung.",
+          `Rechne für jedes Wort p + ${k} aus. Wird die Summe bei einem Buchstaben 26 oder größer?`,
+          "Kritisch sind Buchstaben am Ende des Alphabets, zum Beispiel X, Y und Z.",
+        ],
+        erklaerung: `Bei ${bad} ist p = ${nr(bad)}, also p + k = ${nr(bad) + k}. ABC hat nur die Stellen 0 bis 25, deshalb meldet Python einen IndexError. Es fehlt % 26: Mit ABC[(p + k) % 26] geht es hinter Z wieder bei A weiter.`,
+        reiz: pyAnzeige(fehlerhaft),
+        ...waehlen(z, liste),
+      };
+    }
+    const kandidaten = woerterMitUmlauf(k, 3, 6);
+    if (kandidaten.length === 0) continue;
+    const w = z.pick(kandidaten);
+    const aufruf = `caesar("${w}", ${k})`;
+    const fehler = caesarLauf(fehlerhaft, aufruf).fehler;
+    if (!fehler) throw new Error(`kein Abbruch: ${w} ${k}`);
+    /** Eine Änderung behebt den Fehler, wenn das ganze Alphabet richtig verschoben wird */
+    const behebt = (zeile: number, code: string) => caesarLauf(caesarZeilen({ [CAESAR_ZEILE_NEU]: "neu = neu + ABC[p + k]", [zeile]: code }), `caesar("${ABC}", ${k})`).aus === schiebe(ABC, k);
+    const aenderung = (zeile: number, code: string) => `Zeile ${zeile}: ${code}`;
+    if (!behebt(CAESAR_ZEILE_NEU, CAESAR_NEU)) throw new Error("richtige Änderung behebt den Fehler nicht");
+    const ablenker: readonly (Ersatz & { zeile: number })[] = [
+      { zeile: 4, code: "for i in range(27):", hinweis: "Die Schleife in position sucht nur die Stelle. Der Fehler entsteht erst beim Index p + k.", fehlercode: "kr-prog-falsche-stelle" },
+      { zeile: 11, code: "p = position(z) % 26", hinweis: "p ist schon kleiner als 26. Zu groß wird erst die Summe p + k.", fehlercode: "kr-prog-rest-zu-frueh" },
+      { zeile: CAESAR_ZEILE_NEU, code: "neu = neu + ABC[p + k % 26]", hinweis: "Punkt vor Strich: % rechnet zuerst und nur mit k. Die Summe p + k kann trotzdem zu groß werden.", fehlercode: "kr-prog-klammer-fehlt" },
+      { zeile: CAESAR_ZEILE_NEU, code: "neu = neu + ABC[(p + k) % 25]", hinweis: "Das Alphabet hat 26 Buchstaben. Mit % 25 verrutschen die Buchstaben hinter Z.", fehlercode: "kr-prog-rest-falsche-zahl" },
+      { zeile: 1, code: 'ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZA"', hinweis: "Ein angehängtes A reicht nur für einen Platz hinter Z. Bei größeren Summen bricht das Programm weiter ab.", fehlercode: "kr-prog-alphabet-verlaengert" },
+    ];
+    const falsche = ablenker.filter((a) => !behebt(a.zeile, a.code));
+    if (falsche.length < 3) continue;
+    const auswahl = z.auswahl(falsche, 3);
+    const wahl = (zeile: number, code: string) => ({ text: aenderung(zeile, code), anzeige: text(aenderung(zeile, code)) });
+    const gemischt = z.mischen([{ zeile: CAESAR_ZEILE_NEU, code: CAESAR_NEU, richtig: true as const }, ...auswahl.map((a) => ({ ...a, richtig: false as const }))]);
+    const optionen = gemischt.map((o, i) => ({ id: `o${i}`, ...wahl(o.zeile, o.code), ...(o.richtig ? {} : { hinweis: o.hinweis, fehlercode: o.fehlercode }) }));
+    return {
+      id: KR_SUBST_PROGRAMM_FEHLER_ID,
+      seed,
+      format: "S",
+      ...kopf(ORT_SUBST),
+      titel: "Den Fehler im Caesar-Programm beheben",
+      auftrag: `Der Aufruf ${aufruf} bricht mit einer Fehlermeldung ab. Welche Änderung behebt den Fehler für jedes Wort?`,
+      tipps: [
+        "Die Meldung IndexError heißt: Ein Index liegt außerhalb von ABC. Die Stellen gehen nur von 0 bis 25.",
+        `Rechne für jeden Buchstaben von ${w} p + ${k} aus. Wo wird die Summe zu groß?`,
+        "Die Änderung muss für jeden Buchstaben wirken, auch für Z mit einem großen Schlüssel.",
+      ],
+      erklaerung: `In Zeile ${CAESAR_ZEILE_NEU} fehlt % 26. Mit ${CAESAR_NEU} geht es hinter Z wieder bei A weiter, für jeden Schlüssel. Vorher kam eine Fehlermeldung (${fehler}) heraus, weil p + k größer als 25 wurde.`,
+      reiz: pyAnzeige(fehlerhaft),
+      zusatz: [text(`Aufruf: ${aufruf}`), text(`Ausgabe: Fehlermeldung (${fehler})`)],
+      optionen,
+      richtig: optionen[gemischt.findIndex((o) => o.richtig)].id,
+    };
+  }
+}
+
+// =====================================================================================================================
+// 2.5 Allgemein monoalphabetisch analysieren
+
+export const KR_ANALYSE_MONO_E_ID = "kr-analyse-mono-e";
+export const KR_ANALYSE_MUSTER_ID = "kr-analyse-muster";
+export const KR_ANALYSE_LUECKE_ID = "kr-analyse-luecke";
+export const KR_ANALYSE_ERGAENZEN_ID = "kr-analyse-ergaenzen";
+
+/** S: Bei einem beliebigen Geheimalphabet: Welcher Geheimbuchstabe steht für E? (Häufigkeiten berechnet) */
+export function krAnalyseMonoE(seed: number): AufgabeS {
+  const z = zufall(seed);
+  const g = zufallsAlphabet(z);
+  const klar = langText(z, 110, 160, 3);
+  const geheim = ersetze(klar, g);
+  const c = zaehle(geheim);
+  const reihe = [...ABC].filter((b) => c[nr(b)] > 0).sort((a, b) => c[nr(b)] - c[nr(a)] || a.localeCompare(b));
+  const x = reihe[0];
+  const zweiter = reihe[1];
+  const selten = reihe[reihe.length - 1];
+  const liste: Opt[] = [
+    ok(x),
+    nein(zweiter, `${zweiter} kommt ${c[nr(zweiter)]}-mal vor, ${x} aber ${c[nr(x)]}-mal. Für E steht vermutlich der häufigste Buchstabe.`, "kr-haeuf-rang-verwechselt"),
+    nein(selten, `${selten} kommt nur ${c[nr(selten)]}-mal vor. E ist im Deutschen der häufigste Buchstabe, also steht dafür ein häufiger Geheimbuchstabe.`, "kr-haeuf-selten"),
+  ];
+  if (![x, zweiter, selten].includes("E")) liste.push(nein("E", "Das Geheimalphabet ersetzt auch E durch einen anderen Buchstaben. Ein E im Geheimtext steht für etwas anderes.", "kr-haeuf-immer-e"));
+  return {
+    id: KR_ANALYSE_MONO_E_ID,
+    seed,
+    format: "S",
+    ...kopf(ORT_ANALYSE),
+    titel: "E finden ohne Caesar",
+    auftrag: "Dieser Text wurde mit einem beliebigen Geheimalphabet verschlüsselt, nicht mit Caesar. Welcher Geheimbuchstabe steht vermutlich für E?",
+    info: {
+      titel: "Ohne feste Verschiebung",
+      absaetze: [
+        "Bei einem beliebigen Geheimalphabet gibt es keine feste Verschiebung. Wer weiß, wofür E steht, kennt deshalb noch keinen anderen Buchstaben. Jede Zuordnung muss einzeln gefunden werden.",
+        "Dabei helfen mehrere Spuren: der häufigste Buchstabe (meist E), kurze Wörter wie DER, DIE und UND, Doppelbuchstaben wie LL oder SS und das Muster eines Wortes. Jede Vermutung wird am Text geprüft.",
+      ],
+    },
+    tipps: [
+      "Suche in der Tabelle die größte Zahl.",
+      "Im Deutschen ist E mit Abstand der häufigste Buchstabe. Das gilt auch, wenn die Buchstaben beliebig ersetzt werden.",
+      "Ein Buchstabe wird immer durch denselben Geheimbuchstaben ersetzt. Deshalb bleibt die Rangfolge der Häufigkeit erhalten.",
+    ],
+    erklaerung: `${x} kommt ${c[nr(x)]}-mal vor, öfter als jeder andere Buchstabe. Es steht vermutlich für E. Anders als bei Caesar folgt daraus aber kein Schlüssel für die anderen Buchstaben: Sie werden einzeln über kurze Wörter, Doppelbuchstaben und Wortmuster gefunden.`,
+    reiz: haeufigkeitsTabelle(c),
+    ...waehlen(z, liste),
+  };
+}
+
+/** S: Welches Klartextwort passt zum Muster des Geheimworts? (Wiederholungen und Doppelbuchstaben) */
+export function krAnalyseMuster(seed: number): AufgabeS {
+  const z = zufall(seed);
+  const mitWiederholung = WOERTER.filter((w) => w.length >= 5 && w.length <= 7 && new Set(w).size < w.length);
+  const mitDoppel = mitWiederholung.filter((w) => /(.)\1/.test(w));
+  for (;;) {
+    const w = z.pick(z.next() < 0.5 ? mitDoppel : mitWiederholung);
+    const m = muster(w);
+    const gleichLang = WOERTER.filter((x) => x.length === w.length && x !== w);
+    if (gleichLang.some((x) => muster(x) === m)) continue;
+    const mitWdh = gleichLang.filter((x) => new Set(x).size < x.length);
+    const ohneWdh = gleichLang.filter((x) => new Set(x).size === x.length);
+    const nWdh = ohneWdh.length === 0 || z.next() < 0.5 ? 3 : 2;
+    if (mitWdh.length < nWdh) continue;
+    const g = zufallsAlphabet(z);
+    const gw = ersetze(w, g);
+    const pw = gleichePaare(gw);
+    const falsche = [...z.auswahl(mitWdh, nWdh), ...z.auswahl(ohneWdh, 3 - nWdh)].map((x) => {
+      const px = gleichePaare(x);
+      const teilmenge = [...px].every((p) => pw.has(p));
+      if (teilmenge) return nein(x, "Im Geheimwort stehen gleiche Buchstaben an Stellen, an denen dieses Wort verschiedene hat. Gleiche Geheimbuchstaben stehen für gleiche Klartextbuchstaben.", "kr-muster-wiederholung-fehlt");
+      if (![...px].some((p) => pw.has(p))) return nein(x, "Die gleichen Buchstaben stehen hier an anderen Stellen als im Geheimwort.", "kr-muster-andere-stelle");
+      return nein(x, "Hier stehen gleiche Buchstaben, wo das Geheimwort verschiedene hat. Verschiedene Geheimbuchstaben stehen für verschiedene Klartextbuchstaben.", "kr-muster-zu-viele-gleich");
+    });
+    const doppel = gw.match(/(.)\1/)?.[0];
+    return {
+      id: KR_ANALYSE_MUSTER_ID,
+      seed,
+      format: "S",
+      ...kopf(ORT_ANALYSE),
+      titel: "Das Muster eines Wortes",
+      auftrag: "Das Geheimwort stammt aus einer monoalphabetischen Substitution. Welches Klartextwort passt zu seinem Muster?",
+      tipps: [
+        "Suche im Geheimwort Buchstaben, die mehrmals vorkommen, und merke dir ihre Stellen.",
+        doppel ? `Im Geheimwort steht der Doppelbuchstabe ${doppel}. Das passende Wort hat an derselben Stelle einen Doppelbuchstaben.` : "Gleiche Geheimbuchstaben stehen für gleiche Klartextbuchstaben, an genau denselben Stellen.",
+        "Verschiedene Geheimbuchstaben stehen für verschiedene Klartextbuchstaben. Das Wort darf also auch keine zusätzlichen Wiederholungen haben.",
+      ],
+      erklaerung: `Muster von ${gw}: Gleiche Buchstaben stehen an den Stellen ${[...pw].map((p) => p.split("-").map((n) => Number(n) + 1).join(" und ")).join(", ")}. Nur ${w} hat genau dieses Muster. Bei einer monoalphabetischen Substitution bleibt das Muster eines Wortes erhalten.`,
+      reiz: { art: "tabelle", kopf: [...gw].map((_, i) => String(i + 1)), zeilen: [[...gw]], unterschrift: "Das Geheimwort, Stelle für Stelle" },
+      ...waehlen(z, [ok(w), ...falsche]),
+    };
+  }
+}
+
+const VOKALE = "AEIOUY";
+/** Zwei Mitlaute, mit denen ein deutsches Wort beginnen kann */
+const ANLAUTE = new Set("BL BR CH CL CR DR FL FR GL GN GR KL KN KR PF PH PL PR PS QU RH SC SH SK SL SM SN SP ST SW SZ TH TR TS TW WR ZW".split(" "));
+const mitlaut = (c: string) => !VOKALE.includes(c);
+/**
+ * Harte Regel für freie Ablenker: Setzt man den Buchstaben `b` ein, entsteht eine Folge, die es im Deutschen nicht gibt.
+ * Q ohne folgendes U, J vor einem Mitlaut, ein Wort ohne Selbstlaut oder ein Wortanfang aus zwei Mitlauten, mit denen
+ * kein Wort beginnt. (J nach einem Mitlaut und drei gleiche Buchstaben gibt es in Zusammensetzungen: OBJEKT, MASSSTAB.)
+ */
+export function unmoeglich(x: string, b: string): boolean {
+  const stellen = [...x].flatMap((c, i) => (c === b ? [i] : []));
+  return stellen.some((i) => {
+    if (b === "Q" && x[i + 1] !== "U") return true;
+    if (b === "J" && i + 1 < x.length && mitlaut(x[i + 1])) return true;
+    if (i <= 1 && mitlaut(x[0]) && mitlaut(x[1]) && !ANLAUTE.has(x.slice(0, 2))) return true;
+    return false;
+  }) || ![...x].some((c) => VOKALE.includes(c));
+}
+
+/** S: Ein Wort mit einer Lücke: Für welchen Klartextbuchstaben steht der fehlende Geheimbuchstabe? Vergebene Buchstaben scheiden aus. */
+export function krAnalyseLuecke(seed: number): AufgabeS {
+  const z = zufall(seed);
+  const HAEUFIG = [..."ENIRSATDHULGOMBK"];
+  for (;;) {
+    const g = zufallsAlphabet(z);
+    const w = wort(z, 5, 7);
+    const buchst = [...new Set(w)];
+    if (buchst.length < 4 || MIT_UMSCHRIEB.has(w)) continue;
+    const gesucht = z.pick(buchst);
+    const q = g[nr(gesucht)];
+    const gw = ersetze(w, g);
+    const extra = z.auswahl(HAEUFIG.filter((b) => !w.includes(b) && b !== q), 3);
+    if (extra.length < 3) continue;
+    const bekannt = [...buchst.filter((b) => b !== gesucht), ...extra].sort((a, b) => g[nr(a)].localeCompare(g[nr(b)]));
+    const eingesetzt = (b: string) => [...w].map((c) => (c === gesucht ? b : c)).join("");
+    const frei = [...ABC].filter((b) => b !== gesucht && b !== q && !w.includes(b) && !extra.includes(b) && unmoeglich(eingesetzt(b), b));
+    if (frei.length < 2) continue;
+    const nVergeben = frei.length >= 3 && z.next() < 0.25 ? 0 : 1;
+    const liste: Opt[] = [
+      ok(gesucht),
+      ...extra.slice(0, nVergeben).map((b) => nein(b, `${b} ist schon vergeben: ${g[nr(b)]} steht für ${b}. Jeder Klartextbuchstabe hat nur einen Geheimbuchstaben.`, "kr-luecke-vergeben")),
+      ...z.auswahl(frei, 3 - nVergeben).map((b) => nein(b, `Mit ${b} hieße das Wort ${eingesetzt(b)}. So entsteht kein passendes Wort.`, "kr-luecke-kein-wort")),
+    ];
+    const mehrmals = [...gw].filter((c) => c === q).length > 1;
+    return {
+      id: KR_ANALYSE_LUECKE_ID,
+      seed,
+      format: "S",
+      ...kopf(ORT_ANALYSE),
+      titel: "Ein Wort mit Lücke",
+      auftrag: `Ein Teil der Zuordnung ist schon gefunden. Für welchen Klartextbuchstaben steht der Geheimbuchstabe ${q}?`,
+      tipps: [
+        "Lies das Wort mit der Lücke: Welches deutsche Wort passt?",
+        "Setze jede Antwort ein. Ein Buchstabe, der schon an einen anderen Geheimbuchstaben vergeben ist, kommt nicht infrage.",
+        mehrmals ? `${q} steht mehrmals im Wort. An jeder dieser Stellen muss derselbe Buchstabe stehen.` : "Prüfe dein Wort: Alle anderen Buchstaben müssen zur Tabelle passen.",
+      ],
+      erklaerung: `${q} steht für ${gesucht}: Das Wort heißt ${w}. Die Buchstaben ${extra.join(", ")} sind schon an andere Geheimbuchstaben vergeben, sie scheiden aus. Mit den anderen Antworten entsteht kein passendes Wort.`,
+      reiz: {
+        art: "tabelle",
+        kopf: [...gw],
+        zeilen: [[...w].map((c) => (c === gesucht ? "?" : c))],
+        hervor: [...w].flatMap((c, i): [number, number][] => (c === gesucht ? [[0, i]] : [])),
+        unterschrift: "Oben der Geheimtext, darunter der Klartext",
+      },
+      zusatz: [text(`Schon gefunden: ${bekannt.map((b) => `${g[nr(b)]} → ${b}`).join(", ")}`)],
+      ...waehlen(z, liste),
+    };
+  }
+}
+
+/** Geführt, K: Ein fast entschlüsselter Satz; die letzten drei Zuordnungen aus den Wörtern erschließen */
+export function krAnalyseErgaenzen(seed: number): AufgabeK {
+  const z = zufall(seed);
+  // Keine Sätze mit Umlauten oder ß: Ihre Umschreibung (UE, AE, OE, SS) wäre beim Ergänzen eine Falle
+  const passende = SAETZE.filter((s, i) => s.rein.length >= 28 && s.rein.length <= 48 && !/[äöüÄÖÜß]/.test(SAETZE_ROH[i]));
+  for (;;) {
+    const s = z.pick(passende);
+    const woerter = s.lesbar.split(" ");
+    const unbekannt = z.auswahl([...new Set(s.rein)], 3);
+    // Jeder fehlende Buchstabe steht in einem Wort (mindestens drei Buchstaben), in dem sonst alles bekannt ist
+    // Eindeutig: Kein anderer Buchstabe an dieser Stelle ergibt ein Wort (also nicht VO? mit VON, VOM und VOR)
+    const eindeutig = (w: string, u: string) => [...ABC].every((x) => x === u || !ALLE_WOERTER.has(w.replaceAll(u, x)));
+    const erschliessbar = unbekannt.every((u) => woerter.some((w) => w.length >= 3 && w.includes(u) && [...w].every((c) => c === u || !unbekannt.includes(c)) && eindeutig(w, u)));
+    if (!erschliessbar) continue;
+    const g = zufallsAlphabet(z);
+    const reihe = [...unbekannt].sort((a, b) => g[nr(a)].localeCompare(g[nr(b)]));
+    return {
+      id: KR_ANALYSE_ERGAENZEN_ID,
+      seed,
+      format: "K",
+      ...kopf(ORT_ANALYSE),
+      titel: "Die letzten Buchstaben",
+      auftrag: "Der Satz ist fast entschlüsselt. Für welche Klartextbuchstaben stehen die drei übrigen Geheimbuchstaben?",
+      tipps: [
+        "Suche ein Wort, in dem nur ein einziger Buchstabe fehlt.",
+        "Welches deutsche Wort passt? Der fehlende Buchstabe gehört dann zum Geheimbuchstaben an dieser Stelle.",
+        "Prüfe jede Zuordnung in den anderen Wörtern: Derselbe Geheimbuchstabe steht überall für denselben Klartextbuchstaben.",
+      ],
+      erklaerung: `Der Satz heißt: ${s.lesbar}.\n${reihe.map((u) => `${g[nr(u)]} steht für ${u}.`).join(" ")}`,
+      reiz: { art: "tabelle", kopf: ["Geheimtext", "Bisher entschlüsselt"], zeilen: woerter.map((w) => [ersetze(w, g), [...w].map((c) => (unbekannt.includes(c) ? "?" : c)).join("")]) },
+      kopf: ["Geheimbuchstabe", "Klartextbuchstabe"],
+      zeilen: reihe.map((u): KZelle[] => [g[nr(u)], { erwartet: [u], platzhalter: "?" }]),
+      hinweis: "Setze deine Buchstaben in alle Wörter ein: Entstehen überall deutsche Wörter?",
+    };
+  }
+}
+
+// =====================================================================================================================
+// 2.6 Zwei Ziffern und Kasiski
+
+export const KR_VIG_ZIFFERN_VER_ID = "kr-vig-ziffern-ver";
+export const KR_VIG_ZIFFERN_ENT_ID = "kr-vig-ziffern-ent";
+export const KR_VIG_KASISKI_ID = "kr-vig-kasiski";
+export const KR_VIG_TEILER_ID = "kr-vig-kasiski-teiler";
+
+/** Erarbeitung, T: Ein Wort mit zwei Ziffern verschlüsseln, die Tabelle zeigt die Verschiebung je Buchstabe */
+export function krVigZiffernVer(seed: number): AufgabeT {
+  const z = zufall(seed);
+  const code = zweiZiffern(z);
+  const w = wort(z, 5, 8);
+  const geheim = ziffern(w, code);
+  const bsp = "TREFF";
+  const bspCode = "13";
+  return {
+    id: KR_VIG_ZIFFERN_VER_ID,
+    seed,
+    format: "T",
+    ...kopf(ORT_VIG),
+    titel: "Zwei Ziffern verschlüsseln",
+    auftrag: `Verschlüssele das Wort mit dem Ziffernschlüssel ${code}. Die Tabelle zeigt, um wie viele Plätze jeder Buchstabe verschoben wird.`,
+    info: {
+      titel: "Zwei Ziffern: Caesar mit wechselnder Verschiebung",
+      absaetze: [
+        "Bei Caesar wird jeder Buchstabe um dieselbe Zahl verschoben. Beim Verfahren „Zwei Ziffern“ besteht der Schlüssel aus zwei Ziffern, zum Beispiel 13.",
+        "Die Ziffern werden immer wieder unter den Klartext geschrieben. Der 1. Buchstabe wird um die erste Ziffer verschoben, der 2. um die zweite, der 3. wieder um die erste, und so weiter.",
+      ],
+      anzeige: {
+        art: "tabelle",
+        zeilen: [["Klartext", ...bsp], ["Verschiebung", ...[...bsp].map((_, i) => bspCode[i % 2])], ["Geheimtext", ...ziffern(bsp, bspCode)]],
+        hervor: [[0, 0], [1, 0], [2, 0]],
+        unterschrift: "Beispiel mit dem Schlüssel 13",
+      },
+    },
+    tipps: [
+      `Der 1., 3., 5. Buchstabe wird um ${code[0]} verschoben, der 2., 4., 6. um ${code[1]}.`,
+      "Gehe vom Klartextbuchstaben so viele Plätze im Alphabet vorwärts. Hinter Z geht es bei A weiter.",
+      "Schreibe die Geheimbuchstaben der Reihe nach auf, ohne Lücken.",
+    ],
+    erklaerung: `Die Ziffern ${code[0]} und ${code[1]} wechseln sich ab. ${w} wird zu ${geheim}. Derselbe Klartextbuchstabe kann so zwei verschiedene Geheimbuchstaben bekommen.`,
+    reiz: [{ art: "tabelle", zeilen: [["Klartext", ...w], ["Verschiebung", ...[...w].map((_, i) => code[i % 2])]], hervor: [[0, 0], [1, 0]] }],
+    eingabe: textEingabe("Geheimtext"),
+    erwartet: [geheim],
+    hinweis: "Die Verschiebung wechselt von Buchstabe zu Buchstabe zwischen den beiden Ziffern.",
+  };
+}
+
+/** Frei, T: Einen Geheimtext mit zwei Ziffern entschlüsseln */
+export function krVigZiffernEnt(seed: number): AufgabeT {
+  const z = zufall(seed);
+  const code = zweiZiffern(z);
+  const klar = klartext(z, 10, 16);
+  const geheim = ziffern(klar, code);
+  return {
+    id: KR_VIG_ZIFFERN_ENT_ID,
+    seed,
+    format: "T",
+    ...kopf(ORT_VIG),
+    titel: "Zwei Ziffern entschlüsseln",
+    auftrag: `Der Geheimtext wurde mit dem Ziffernschlüssel ${code} verschlüsselt. Tippe den Klartext.`,
+    tipps: [
+      "Schreibe die Ziffern abwechselnd unter den Geheimtext, mit der ersten Ziffer beginnend.",
+      "Beim Entschlüsseln schiebst du jeden Buchstaben um seine Ziffer zurück.",
+      "Wenn du über A hinaus zurückschiebst, geht es bei Z weiter.",
+    ],
+    erklaerung: `Unter dem Geheimtext stehen abwechselnd ${code[0]} und ${code[1]}. Jeder Buchstabe wird um seine Ziffer zurückgeschoben.\nKlartext: ${klar}`,
+    reiz: [text(`Geheimtext: ${geheim}`), text(`Ziffernschlüssel: ${code}`)],
+    eingabe: textEingabe("Klartext"),
+    erwartet: [klar],
+    hinweis: "Beim Entschlüsseln schiebst du zurück, abwechselnd um die erste und die zweite Ziffer.",
+  };
+}
+
+/** Geführt, K: Kasiski an einem echten Vigenère-Text: Abstände der Wiederholungen und die Schlüssellänge */
+export function krVigKasiski(seed: number): AufgabeK {
+  const z = zufall(seed);
+  for (;;) {
+    const schl = z.pick([...SCHLUESSEL3_VERSCHIEDEN, ...SCHLUESSEL5]);
+    const L = schl.length;
+    const klar = langText(z, 150, 240);
+    const geheim = vigenere(klar, schl);
+    const echte = [...wiederholungen(geheim, 3)]
+      .filter(([, st]) => st.length === 2 && (st[1] - st[0]) % L === 0)
+      .map(([f, st]) => ({ f, s1: st[0], s2: st[1], d: st[1] - st[0] }));
+    const proAbstand = [...new Map(echte.map((e) => [e.d, e])).values()];
+    if (proAbstand.length < 2) continue;
+    const gewaehlt = z.auswahl(proAbstand, Math.min(3, proAbstand.length)).sort((a, b) => a.s1 - b.s1);
+    if (gewaehlt.reduce((a, e) => ggT(a, e.d), 0) !== L) continue;
+    return {
+      id: KR_VIG_KASISKI_ID,
+      seed,
+      format: "K",
+      ...kopf(ORT_VIG),
+      titel: "Kasiski: Abstände und Schlüssellänge",
+      auftrag: "Im Geheimtext wiederholen sich Folgen aus drei Buchstaben. Berechne die Abstände und die Schlüssellänge, die zu allen Abständen passt.",
+      info: {
+        titel: "Kasiski: die Länge des Schlüsselworts",
+        absaetze: [
+          "Trifft eine Buchstabenfolge des Klartextes zweimal auf dieselben Schlüsselbuchstaben, entsteht im Geheimtext zweimal dieselbe Folge. Gleiche Folgen im Geheimtext entstehen deshalb meist nur, wenn ihr Abstand ein Vielfaches der Schlüssellänge ist.",
+          "Kasiski veröffentlichte 1863 den Weg: Wiederholungen aus drei oder mehr Buchstaben suchen, ihre Abstände bestimmen und einen Teiler suchen, der zu möglichst vielen Abständen passt. Die Kandidaten prüft man danach am Text.",
+        ],
+      },
+      tipps: [
+        "Abstand = zweite Stelle minus erste Stelle.",
+        "Suche eine Zahl größer als 1, durch die sich alle Abstände ohne Rest teilen lassen.",
+        "Probiere die Teiler des kleinsten Abstands aus: Welcher davon teilt auch die anderen Abstände?",
+      ],
+      erklaerung: `Die Abstände sind ${gewaehlt.map((e) => `${e.d} = ${e.d / L} · ${L}`).join(", ")}. Alle sind Vielfache von ${L}, eine größere gemeinsame Zahl gibt es nicht. Das Schlüsselwort hat vermutlich ${L} Buchstaben. Hier war es ${schl}.`,
+      reiz: text(`Geheimtext: ${gruppen(geheim)}`),
+      kopf: ["Folge", "Erste Stelle", "Zweite Stelle", "Abstand"],
+      zeilen: [
+        ...gewaehlt.map((e): KZelle[] => [e.f, String(e.s1), String(e.s2), { erwartet: [String(e.d)], platzhalter: "Zahl" }]),
+        ["Schlüssellänge", "", "", { erwartet: [String(L)], platzhalter: "Zahl" }],
+      ],
+      hinweis: "Prüfe die Abstände mit einer Subtraktion und die Schlüssellänge mit einer Division ohne Rest.",
+    };
+  }
+}
+
+/** S: Abstände aus einer Kasiski-Suche (einer davon ein Zufallstreffer): Welche Schlüssellänge ist am wahrscheinlichsten? */
+export function krVigKasiskiTeiler(seed: number): AufgabeS {
+  const z = zufall(seed);
+  for (;;) {
+    const L = z.pick([3, 5, 7]);
+    const n = z.int(3, 4);
+    const faktoren = Array.from({ length: n }, () => z.int(2, L === 7 ? 6 : 9));
+    if (faktoren.reduce(ggT, 0) !== 1) continue;
+    const echt = faktoren.map((f) => f * L);
+    let zufallsAbstand = z.int(10, 60);
+    while (zufallsAbstand % L === 0) zufallsAbstand++;
+    const abstaende = z.mischen([...echt, zufallsAbstand]);
+    if (new Set(abstaende).size !== abstaende.length) continue;
+    const anzahl = (t: number) => abstaende.filter((d) => d % t === 0).length;
+    if (![2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].every((t) => t === L || anzahl(t) < anzahl(L))) continue;
+    const teilt = (t: number) => (anzahl(t) === 0 ? `${t} teilt keinen der Abstände.` : `${t} teilt nur ${anzahl(t) === 1 ? "einen" : anzahl(t)} der ${abstaende.length} Abstände.`);
+    const kandidaten: Opt[] = [];
+    for (const t of [2, 3, 4, 5, 6, 7, 8, 9, 2 * L]) {
+      if (t === L || kandidaten.some((o) => o.text === String(t))) continue;
+      kandidaten.push(
+        t % L === 0
+          ? nein(String(t), `${teilt(t)} Ein Vielfaches der Schlüssellänge passt nicht zu allen Wiederholungen.`, "kr-kasiski-vielfaches")
+          : nein(String(t), `${teilt(t)} Suche einen Teiler, der zu mehr Abständen passt.`, "kr-kasiski-teiler-selten"),
+      );
+    }
+    const kleinster = Math.min(...abstaende);
+    const abstandOpt = nein(String(kleinster), `${kleinster} ist ein einzelner Abstand. Die Schlüssellänge ist ein Teiler, der zu möglichst vielen Abständen passt.`, "kr-kasiski-abstand");
+    const vielfaches = kandidaten.find((o) => o.text === String(2 * L))!;
+    const rest = z.auswahl(kandidaten.filter((o) => o !== vielfaches), 1);
+    return {
+      id: KR_VIG_TEILER_ID,
+      seed,
+      format: "S",
+      ...kopf(ORT_VIG),
+      titel: "Der häufigste Teiler",
+      auftrag: "Diese Abstände zwischen Wiederholungen wurden in einem Vigenère-Text gefunden. Welche Schlüssellänge ist am wahrscheinlichsten?",
+      tipps: [
+        "Die Schlüssellänge teilt die Abstände echter Wiederholungen ohne Rest.",
+        "Prüfe für jede Antwort, wie viele Abstände sich ohne Rest durch sie teilen lassen.",
+        "Ein einzelner Abstand, der nicht passt, kann ein Zufallstreffer sein. Entscheidend ist der Teiler, der die meisten Abstände teilt.",
+      ],
+      erklaerung: `${L} teilt ${anzahl(L)} der ${abstaende.length} Abstände: ${echt.join(", ")}. Der Abstand ${zufallsAbstand} passt nicht dazu, er ist vermutlich ein Zufallstreffer. Deshalb ist ${L} die wahrscheinlichste Schlüssellänge. Prüfen kannst du sie, indem du den Text in ${L} Spalten zerlegst.`,
+      reiz: { art: "tabelle", zeilen: [["Abstände", ...abstaende.map(String)]], hervor: [[0, 0]] },
+      ...waehlen(z, [ok(String(L)), vielfaches, ...rest, ...(kleinster !== L && kleinster !== 2 * L && !rest.some((o) => o.text === String(kleinster)) ? [abstandOpt] : [])]),
+    };
+  }
+}
+
+// =====================================================================================================================
+// 2.7 Schlüsseltausch
+
+export const KR_TAUSCH_FARBEN_ID = "kr-tausch-farben";
+export const KR_TAUSCH_SEHEN_ID = "kr-tausch-sehen";
+export const KR_TAUSCH_ART_ID = "kr-tausch-art";
+export const KR_TAUSCH_OTP_ID = "kr-tausch-otp";
+export const KR_TAUSCH_OTP_WORT_ID = "kr-tausch-otp-wort";
+export const KR_TAUSCH_OTP_RAUM_ID = "kr-tausch-otp-raum";
+
+const FARBEN = ["Gelb", "Rot", "Blau", "Grün", "Weiß", "Orange", "Violett", "Braun"] as const;
+
+/** Erarbeitung, O: Die Schritte des Farbmischens (Schlüssel vereinbaren) in die richtige Reihenfolge bringen */
+export function krTauschFarben(seed: number): AufgabeO {
+  const z = zufall(seed);
+  const [start, a, b] = z.auswahl(FARBEN, 3);
+  const schritte: readonly (readonly [string, string])[] = [
+    [`Startfarbe ${start} offen vereinbaren.`, `Beide einigen sich offen auf ${start}.`],
+    [`A mischt ${a} in ${start}, B mischt ${b} in ${start}.`, `Geheime Farbe in ${start} mischen: A nimmt ${a}, B ${b}.`],
+    ["Die Mischungen offen austauschen.", "Beide schicken ihre Mischung offen weiter."],
+    [`A gibt ${a} zur Mischung von B, B ${b} zu der von A.`, "Eigene geheime Farbe in die erhaltene Mischung geben."],
+    [`Beide haben dieselbe Farbe aus ${start}, ${a} und ${b}.`, "Beide haben jetzt dieselbe Farbe: den Schlüssel."],
+  ];
+  const reihe = schritte.map((s, i) => ({ i, text: s[z.int(0, 1)] }));
+  const gemischt = nichtSortiert(z, reihe);
+  const karten = gemischt.map((s, i) => ({ id: `k${i}`, anzeige: text(s.text) }));
+  const idVon = (i: number) => karten[gemischt.findIndex((s) => s.i === i)].id;
+  return {
+    id: KR_TAUSCH_FARBEN_ID,
+    seed,
+    format: "O",
+    ...kopf(ORT_TAUSCH),
+    titel: "Einen Schlüssel vereinbaren",
+    auftrag: "Zwei Seiten vereinbaren mit Farben einen gemeinsamen Schlüssel, obwohl jemand mithört. Bringe die Schritte in die richtige Reihenfolge.",
+    info: {
+      titel: "Schlüssel vereinbaren mit Farben",
+      absaetze: [
+        "Caesar, Vigenère und die anderen Verfahren brauchen einen gemeinsamen Schlüssel. Wie vereinbart man ihn, wenn jemand jede Nachricht mitlesen kann?",
+        "Die Idee von Diffie und Hellman (1976) lässt sich mit Farben zeigen: Farben lassen sich leicht mischen, aber kaum wieder trennen. Verschickt werden nur Mischungen, die geheimen Farben bleiben zu Hause. In Wirklichkeit steckt eine Rechnung dahinter, die leicht auszuführen und kaum umzukehren ist.",
+      ],
+    },
+    tipps: [
+      "Am Anfang steht etwas, das alle kennen dürfen.",
+      "Verschickt wird erst, wenn jede Seite gemischt hat. Die geheimen Farben werden nie verschickt.",
+      "Nach dem Austausch mischt jede Seite noch einmal. Erst dann haben beide dieselbe Farbe.",
+    ],
+    erklaerung: `Die Reihenfolge:\n${reihe.map((s, n) => `${n + 1}. ${s.text}`).join("\n")}\nWer mithört, sieht nur ${start} und die beiden Mischungen. Um daraus die gemeinsame Farbe herzustellen, müsste er eine Mischung wieder trennen.`,
+    karten,
+    loesung: reihe.map((s) => idVon(s.i)),
+    markeAnfang: "zuerst",
+    markeEnde: "zuletzt",
+    hinweis: "Was muss schon da sein, bevor dieser Schritt möglich ist?",
+  };
+}
+
+/** S (mehrere richtig): Welche Farben sieht jemand, der beim Farbmischen mithört? */
+export function krTauschSehen(seed: number): AufgabeS {
+  const z = zufall(seed);
+  const [start, a, b] = z.auswahl(FARBEN, 3);
+  const offen: Opt[] = [ok(`Die Startfarbe ${start}`), ok(`Die Mischung aus ${start} und ${a}`), ok(`Die Mischung aus ${start} und ${b}`)];
+  const verborgen: Opt[] = [
+    nein(`Die geheime Farbe ${a}`, `Seite A verschickt ${a} nie allein, nur in der Mischung mit ${start}.`, "kr-tausch-geheim-gesehen"),
+    nein(`Die geheime Farbe ${b}`, `Seite B verschickt ${b} nie allein, nur in der Mischung mit ${start}.`, "kr-tausch-geheim-gesehen"),
+    nein(`Die gemeinsame Farbe aus ${start}, ${a} und ${b}`, "Die gemeinsame Farbe wird nie verschickt. Jede Seite mischt sie bei sich selbst.", "kr-tausch-schluessel-gesehen"),
+  ];
+  const r = z.int(2, 3);
+  const liste = [...z.auswahl(offen, r), ...z.auswahl(verborgen, 5 - r)];
+  return {
+    id: KR_TAUSCH_SEHEN_ID,
+    seed,
+    format: "S",
+    ...kopf(ORT_TAUSCH),
+    titel: "Was sieht, wer mithört?",
+    auftrag: "Jemand hört beim Farbmischen alles mit, was verschickt wird. Welche Farben kann er sehen? Wähle alle.",
+    tipps: [
+      "Offen ist nur, was vereinbart oder verschickt wird.",
+      "Jede Seite verschickt ihre Mischung, nie ihre geheime Farbe allein.",
+      "Die gemeinsame Farbe entsteht auf jeder Seite für sich. Sie geht nie über die Leitung.",
+    ],
+    erklaerung: `Wer mithört, sieht die Startfarbe ${start} und die beiden Mischungen. ${a} und ${b} bleiben zu Hause, und die gemeinsame Farbe wird nie verschickt. Um sie herzustellen, müsste er eine Mischung wieder in ihre Farben trennen.`,
+    reiz: { art: "tabelle", kopf: ["", "Seite A", "Seite B"], zeilen: [["Startfarbe, offen", start, start], ["geheime Farbe", a, b]] },
+    ...waehlen(z, liste),
+  };
+}
+
+/** S (mehrere richtig): Welche Verfahren sind symmetrisch, welche asymmetrisch? */
+export function krTauschArt(seed: number): AufgabeS {
+  const z = zufall(seed);
+  const sym = [
+    `Caesar: Beide Seiten kennen die Verschiebung ${z.int(1, 25)}.`,
+    `Vigenère: Beide Seiten kennen das Schlüsselwort ${z.pick(SCHLUESSEL4)}.`,
+    `Skytale: Beide Seiten haben einen Stab mit ${z.int(3, 6)} Buchstaben pro Zeile.`,
+    `Zwei Ziffern: Beide Seiten kennen den Schlüssel ${zweiZiffern(z)}.`,
+    "One-Time-Pad: Beide Seiten haben dieselbe Liste zufälliger Schlüsselbuchstaben.",
+    `Geheimalphabet: Beide Seiten kennen das Schlüsselwort ${wort(z, 4, 7)}.`,
+  ];
+  const asym = [
+    "Ein offenes Vorhängeschloss wird verschickt. Zuschließen kann jeder, den Schlüssel hat nur der Besitzer.",
+    "Ein Briefkasten: Einwerfen kann jeder, öffnen kann nur, wer den Schlüssel hat.",
+    "Ein öffentlicher Schlüssel steht im Netz. Nur der passende private Schlüssel öffnet die Nachricht.",
+    "Zum Verschlüsseln und Entschlüsseln gibt es zwei verschiedene Schlüssel, einer davon ist öffentlich.",
+  ];
+  const gesucht = z.pick(["symmetrisch", "asymmetrisch"] as const);
+  const r = z.int(2, 3);
+  const richtige = z.auswahl(gesucht === "symmetrisch" ? sym : asym, r);
+  const falsche = z.auswahl(gesucht === "symmetrisch" ? asym : sym, 5 - r);
+  const liste: Opt[] = [
+    ...richtige.map(ok),
+    ...falsche.map((t) =>
+      gesucht === "symmetrisch"
+        ? nein(t, "Verschließen kann jeder, öffnen nur einer: Es gibt zwei verschiedene Schlüssel. Das ist asymmetrisch.", "kr-tausch-asym-als-sym")
+        : nein(t, "Hier benutzen beide Seiten denselben Schlüssel zum Ver- und Entschlüsseln. Das ist symmetrisch.", "kr-tausch-sym-als-asym"),
+    ),
+  ];
+  return {
+    id: KR_TAUSCH_ART_ID,
+    seed,
+    format: "S",
+    ...kopf(ORT_TAUSCH),
+    titel: "Symmetrisch oder asymmetrisch?",
+    auftrag: `Welche Beispiele sind ${gesucht}? Wähle alle.`,
+    info: {
+      titel: "Ein Schlüssel oder zwei",
+      absaetze: [
+        "Symmetrisch heißt: Beide Seiten benutzen denselben Schlüssel zum Verschlüsseln und Entschlüsseln. Er muss vorher sicher vereinbart werden.",
+        "Asymmetrisch heißt: Es gibt ein Schlüsselpaar. Mit dem öffentlichen Schlüssel kann jeder verschließen, öffnen kann nur, wer den privaten Schlüssel hat. Das ist eine andere Idee als das Vereinbaren eines Schlüssels mit Farben.",
+      ],
+    },
+    tipps: [
+      "Frage bei jedem Beispiel: Benutzen beide Seiten denselben Schlüssel?",
+      "Alle Verfahren aus diesem Kapitel, von Caesar bis zum One-Time-Pad, arbeiten mit einem gemeinsamen Schlüssel.",
+      "Asymmetrisch heißt: Verschließen kann jeder, öffnen nur einer.",
+    ],
+    erklaerung:
+      gesucht === "symmetrisch"
+        ? `Symmetrisch sind die Beispiele, in denen beide Seiten denselben Schlüssel kennen: ${richtige.map((t) => t.split(":")[0]).join(", ")}.`
+        : "Asymmetrisch sind die Beispiele mit einem öffentlichen Teil zum Verschließen und einem privaten Teil zum Öffnen. Alle anderen benutzen einen gemeinsamen Schlüssel.",
+    reiz: text(`Gesucht: ${gesucht}`),
+    ...waehlen(z, liste),
+  };
+}
+
+/** S (mehrere richtig): Was muss gelten, damit ein One-Time-Pad nicht zu knacken ist? */
+export function krTauschOtp(seed: number): AufgabeS {
+  const z = zufall(seed);
+  const richtig = [
+    "Der Schlüssel ist echt zufällig.",
+    "Der Schlüssel ist mindestens so lang wie der Text.",
+    "Der Schlüssel wird nur ein einziges Mal benutzt.",
+    "Der Schlüssel bleibt geheim.",
+  ];
+  const falsch: Opt[] = [
+    nein("Der Schlüssel ist ein gut merkbares Wort.", "Ein Wort ist nicht zufällig. Wer Wörter durchprobiert, kann den Schlüssel erraten.", "kr-otp-wort"),
+    nein("Der Schlüssel wird so oft wiederholt, bis er so lang ist wie der Text.", "Ein wiederholter Schlüssel ist Vigenère. Dort verraten Wiederholungen die Schlüssellänge.", "kr-otp-wiederholt"),
+    nein("Das Verfahren selbst bleibt geheim.", "Das Verfahren darf jeder kennen. Die Sicherheit hängt allein am Schlüssel.", "kr-otp-verfahren-geheim"),
+    nein("Ein langer Schlüssel darf für mehrere Nachrichten benutzt werden.", "Wird ein Schlüssel zweimal benutzt, lassen sich die beiden Geheimtexte miteinander vergleichen. Das macht das Verfahren angreifbar.", "kr-otp-mehrfach"),
+    nein("Der Schlüssel ist kürzer als der Text, damit man ihn sich merken kann.", "Ist der Schlüssel kürzer, muss er sich wiederholen. Dann ist es kein One-Time-Pad mehr.", "kr-otp-kurz"),
+  ];
+  const r = z.int(2, 3);
+  return {
+    id: KR_TAUSCH_OTP_ID,
+    seed,
+    format: "S",
+    ...kopf(ORT_TAUSCH),
+    titel: "Bedingungen für das One-Time-Pad",
+    auftrag: "Ein One-Time-Pad verschiebt jeden Buchstaben um einen eigenen Schlüsselbuchstaben. Was muss gelten, damit es nicht zu knacken ist? Wähle alle.",
+    tipps: [
+      "Denke an Vigenère: Was hat dort beim Knacken geholfen?",
+      "Ein Schlüssel, der sich wiederholt oder erraten lässt, gibt dem Angreifer einen Ansatz.",
+      "Frage bei jeder Aussage: Hätte der Angreifer dann etwas, das er erraten, vergleichen oder wiederfinden kann?",
+    ],
+    erklaerung: "Ein One-Time-Pad ist nur sicher, wenn der Schlüssel echt zufällig ist, mindestens so lang wie der Text, nur einmal benutzt wird und geheim bleibt. Dann passt zu einem Geheimtext jeder Klartext derselben Länge, und niemand kann entscheiden, welcher gemeint ist.",
+    reiz: text("One-Time-Pad: Schlüssel so lang wie der Text"),
+    ...waehlen(z, [...z.auswahl(richtig, r).map(ok), ...z.auswahl(falsch, 5 - r)]),
+  };
+}
+
+/** S (mehrere richtig): Welche Wörter könnten hinter einem One-Time-Pad-Geheimtext stecken? Jedes Wort derselben Länge. */
+export function krTauschOtpWort(seed: number): AufgabeS {
+  const z = zufall(seed);
+  for (;;) {
+    const n = z.int(5, 7);
+    const gleich = WOERTER.filter((w) => w.length === n);
+    const anders = WOERTER.filter((w) => w.length !== n && Math.abs(w.length - n) <= 2);
+    if (gleich.length < 4) continue;
+    const [w, ...weitere] = z.auswahl(gleich, 4);
+    const schluessel = Array.from({ length: n }, () => ABC[z.int(0, 25)]).join("");
+    const geheim = vigenere(w, schluessel);
+    const r = z.int(2, 3);
+    const richtige = [w, ...weitere].slice(0, r);
+    const falsche = z.auswahl(anders, 5 - r);
+    const schluesselFuer = (x: string) => [...x].map((c, i) => bst(nr(geheim[i]) - nr(c))).join("");
+    return {
+      id: KR_TAUSCH_OTP_WORT_ID,
+      seed,
+      format: "S",
+      ...kopf(ORT_TAUSCH),
+      titel: "Jedes Wort ist möglich",
+      auftrag: "Dieser Geheimtext entstand mit einem One-Time-Pad, den Schlüssel kennst du nicht. Welche Wörter könnten dahinterstecken? Wähle alle.",
+      tipps: [
+        "Beim One-Time-Pad hat jeder Buchstabe seine eigene, zufällige Verschiebung.",
+        "Zu jedem Klartextbuchstaben gibt es eine Verschiebung, die genau den Geheimbuchstaben ergibt.",
+        "Das Verfahren ändert nur die Buchstaben, nicht ihre Anzahl.",
+      ],
+      erklaerung: `Für jedes Wort mit ${n} Buchstaben gibt es einen passenden Schlüssel, zum Beispiel ${richtige.map((x) => `${schluesselFuer(x)} für ${x}`).join(" und ")}. Weil der echte Schlüssel zufällig ist, verrät der Geheimtext nichts außer der Länge. Wörter mit einer anderen Länge scheiden aus.`,
+      reiz: text(`Geheimtext: ${geheim}`),
+      ...waehlen(z, [
+        ...richtige.map(ok),
+        ...falsche.map((x) => nein(x, `${x} hat ${x.length} Buchstaben, der Geheimtext aber ${n}. Das One-Time-Pad ändert die Länge nicht.`, "kr-otp-laenge")),
+      ]),
+    };
+  }
+}
+
+/** T (Zahl): Wie viele Schlüssel hat ein One-Time-Pad für einen Text mit n Zeichen (Buchstaben, Ziffern oder Bits)? */
+export function krTauschOtpRaum(seed: number): AufgabeT {
+  const z = zufall(seed);
+  const art = z.pick([
+    { name: "Buchstaben", einzeln: "Buchstabe", vorrat: 26, von: 2, bis: 6 },
+    { name: "Ziffern", einzeln: "Ziffer", vorrat: 10, von: 3, bis: 9 },
+    { name: "Bits", einzeln: "Bit", vorrat: 2, von: 4, bis: 20 },
+  ] as const);
+  const n = z.int(art.von, art.bis);
+  const anzahl = art.vorrat ** n;
+  return {
+    id: KR_TAUSCH_OTP_RAUM_ID,
+    seed,
+    format: "T",
+    ...kopf(ORT_TAUSCH),
+    titel: "Schlüsselraum des One-Time-Pads",
+    auftrag: `Ein One-Time-Pad für eine Nachricht aus ${n} ${art.name}: Jedes Schlüsselzeichen hat ${art.vorrat} Möglichkeiten. Wie viele verschiedene Schlüssel gibt es?`,
+    tipps: [
+      `Für das erste Schlüsselzeichen gibt es ${art.vorrat} Möglichkeiten, für das zweite wieder ${art.vorrat}.`,
+      "Die Möglichkeiten werden multipliziert, nicht addiert.",
+      `Rechne ${art.vorrat} hoch ${n}, also ${art.vorrat} so oft mit sich selbst malgenommen, wie die Nachricht Zeichen hat.`,
+    ],
+    erklaerung: `Jedes der ${n} Schlüsselzeichen hat ${art.vorrat} Möglichkeiten: ${art.vorrat} hoch ${n} = ${anzahl.toLocaleString("de-DE")}. Beim One-Time-Pad hilft aber selbst Durchprobieren nicht: Unter allen Ergebnissen steht jede Nachricht aus ${n} ${art.name}, und keine ist wahrscheinlicher als eine andere.`,
+    reiz: [{ art: "tabelle", kopf: ["Zeichen der Nachricht", `Möglichkeiten je ${art.einzeln}`], zeilen: [[String(n), String(art.vorrat)]] }],
+    eingabe: zahlEingabe,
+    erwartet: [String(anzahl)],
+    hinweis: `Multipliziere ${art.vorrat} so oft mit sich selbst, wie die Nachricht Zeichen hat.`,
+  };
+}
+
+// =====================================================================================================================
 // Katalog
 
 export const CODIER_2_EINTRAEGE: readonly Katalogeintrag[] = [
   eintrag(ORT_TRANS, { id: KR_TRANS_ERKENNEN_ID, format: "S", titel: "Vertauscht oder ersetzt?", generator: krTransErkennen }),
+  eintrag(ORT_TRANS, { id: KR_TRANS_NACHBARN_VER_ID, format: "T", titel: "Nachbarn tauschen", generator: krTransNachbarnVer }),
+  eintrag(ORT_TRANS, { id: KR_TRANS_NACHBARN_ENT_ID, format: "T", titel: "Nachbarn zurücktauschen", generator: krTransNachbarnEnt }),
   eintrag(ORT_TRANS, { id: KR_TRANS_SKYTALE_VER_ID, format: "T", titel: "Skytale verschlüsseln", generator: krTransSkytaleVer }),
   eintrag(ORT_TRANS, { id: KR_TRANS_SKYTALE_ENT_ID, format: "K", titel: "Skytale entschlüsseln", generator: krTransSkytaleEnt }),
   eintrag(ORT_TRANS, { id: KR_TRANS_ZAUN_VER_ID, format: "T", titel: "Gartenzaun verschlüsseln", generator: krTransZaunVer }),
@@ -1876,6 +2867,9 @@ export const CODIER_2_EINTRAEGE: readonly Katalogeintrag[] = [
   eintrag(ORT_SUBST, { id: KR_SUBST_MONO_ID, format: "T", titel: "Monoalphabetisch ver- und entschlüsseln", generator: krSubstMonoalphabetisch }),
   eintrag(ORT_SUBST, { id: KR_SUBST_FREIMAURER_ID, format: "T", titel: "Freimaurer-Zeichen", generator: krSubstFreimaurer }),
   eintrag(ORT_SUBST, { id: KR_SUBST_CAESAR_ERKENNEN_ID, format: "S", titel: "Welcher Text ist Caesar?", generator: krSubstCaesarErkennen }),
+  eintrag(ORT_SUBST, { id: KR_SUBST_PROGRAMM_TRACE_ID, format: "K", titel: "Das Caesar-Programm verfolgen", generator: krSubstProgrammTrace }),
+  eintrag(ORT_SUBST, { id: KR_SUBST_PROGRAMM_LUECKE_ID, format: "S", titel: "Die Lücke im Caesar-Programm", generator: krSubstProgrammLuecke }),
+  eintrag(ORT_SUBST, { id: KR_SUBST_PROGRAMM_FEHLER_ID, format: "S", titel: "Der Fehler im Caesar-Programm", generator: krSubstProgrammFehler }),
 
   eintrag(ORT_RAUM, { id: KR_RAUM_CAESAR_ID, format: "S", titel: "Wie viele Caesar-Schlüssel?", generator: krRaumCaesar }),
   eintrag(ORT_RAUM, { id: KR_RAUM_BRUTE_ID, format: "K", titel: "Alle Schlüssel durchprobieren", generator: krRaumBruteForce }),
@@ -1898,7 +2892,13 @@ export const CODIER_2_EINTRAEGE: readonly Katalogeintrag[] = [
   eintrag(ORT_ANALYSE, { id: KR_ANALYSE_PROBE_ID, format: "S", titel: "Die Probe", generator: krAnalyseProbe }),
   eintrag(ORT_ANALYSE, { id: KR_ANALYSE_FEHLER_ID, format: "S", titel: "Wo steckt der Fehler?", generator: krAnalyseFehler }),
   eintrag(ORT_ANALYSE, { id: KR_ANALYSE_FREI_ID, format: "T", titel: "Den Text knacken", generator: krAnalyseFrei }),
+  eintrag(ORT_ANALYSE, { id: KR_ANALYSE_MONO_E_ID, format: "S", titel: "E finden ohne Caesar", generator: krAnalyseMonoE }),
+  eintrag(ORT_ANALYSE, { id: KR_ANALYSE_MUSTER_ID, format: "S", titel: "Das Muster eines Wortes", generator: krAnalyseMuster }),
+  eintrag(ORT_ANALYSE, { id: KR_ANALYSE_LUECKE_ID, format: "S", titel: "Ein Wort mit Lücke", generator: krAnalyseLuecke }),
+  eintrag(ORT_ANALYSE, { id: KR_ANALYSE_ERGAENZEN_ID, format: "K", titel: "Die letzten Buchstaben", generator: krAnalyseErgaenzen }),
 
+  eintrag(ORT_VIG, { id: KR_VIG_ZIFFERN_VER_ID, format: "T", titel: "Zwei Ziffern verschlüsseln", generator: krVigZiffernVer }),
+  eintrag(ORT_VIG, { id: KR_VIG_ZIFFERN_ENT_ID, format: "T", titel: "Zwei Ziffern entschlüsseln", generator: krVigZiffernEnt }),
   eintrag(ORT_VIG, { id: KR_VIG_INFO_ID, format: "T", titel: "Ein Buchstabe mit Vigenère", generator: krVigInfo }),
   eintrag(ORT_VIG, { id: KR_VIG_VER_ID, format: "T", titel: "Vigenère verschlüsseln", generator: krVigVerschluesseln }),
   eintrag(ORT_VIG, { id: KR_VIG_ENT_ID, format: "K", titel: "Vigenère Buchstabe für Buchstabe", generator: krVigTabelle }),
@@ -1906,4 +2906,13 @@ export const CODIER_2_EINTRAEGE: readonly Katalogeintrag[] = [
   eintrag(ORT_VIG, { id: KR_VIG_WARUM_ID, format: "S", titel: "Derselbe Buchstabe, zwei Geheimbuchstaben", generator: krVigWarum }),
   eintrag(ORT_VIG, { id: KR_VIG_SCHLUESSEL_ID, format: "T", titel: "Das Schlüsselwort finden", generator: krVigSchluessel }),
   eintrag(ORT_VIG, { id: KR_VIG_HAEUF_ID, format: "S", titel: "Vigenère glättet die Häufigkeiten", generator: krVigHaeufigkeit }),
+  eintrag(ORT_VIG, { id: KR_VIG_KASISKI_ID, format: "K", titel: "Kasiski: Abstände und Schlüssellänge", generator: krVigKasiski }),
+  eintrag(ORT_VIG, { id: KR_VIG_TEILER_ID, format: "S", titel: "Der häufigste Teiler", generator: krVigKasiskiTeiler }),
+
+  eintrag(ORT_TAUSCH, { id: KR_TAUSCH_FARBEN_ID, format: "O", titel: "Einen Schlüssel vereinbaren", generator: krTauschFarben }),
+  eintrag(ORT_TAUSCH, { id: KR_TAUSCH_SEHEN_ID, format: "S", titel: "Was sieht, wer mithört?", generator: krTauschSehen }),
+  eintrag(ORT_TAUSCH, { id: KR_TAUSCH_ART_ID, format: "S", titel: "Symmetrisch oder asymmetrisch?", generator: krTauschArt }),
+  eintrag(ORT_TAUSCH, { id: KR_TAUSCH_OTP_ID, format: "S", titel: "Bedingungen für das One-Time-Pad", generator: krTauschOtp }),
+  eintrag(ORT_TAUSCH, { id: KR_TAUSCH_OTP_WORT_ID, format: "S", titel: "Jedes Wort ist möglich", generator: krTauschOtpWort }),
+  eintrag(ORT_TAUSCH, { id: KR_TAUSCH_OTP_RAUM_ID, format: "T", titel: "Schlüsselraum des One-Time-Pads", generator: krTauschOtpRaum }),
 ];

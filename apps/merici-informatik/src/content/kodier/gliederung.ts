@@ -93,6 +93,7 @@ export const GLIEDERUNG: readonly GliederungBuch[] = [
         "Häufigkeitsanalyse",
         "Verschlüsselte Texte systematisch analysieren",
         "Vigenère als Erweiterung",
+        "Schlüsseltausch",
       ]),
       kapitel("codier-3", "3", "Textbasierte Programmierung", ["Grundbausteine in Python", "Variablen und Tracetabellen", "Operationen und Funktionen", "Programme vervollständigen"]),
     ],

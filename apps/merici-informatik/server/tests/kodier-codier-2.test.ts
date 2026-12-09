@@ -44,18 +44,18 @@ const richtigText = (a: AufgabeS): string => a.optionen.find((o) => o.id === a.r
 const richtigeTexte = (a: AufgabeS): string[] => (a.richtigMehrere ?? [a.richtig]).map((id) => a.optionen.find((o) => o.id === id)!.text);
 const zeilenText = (t: Tabelle, i: number): string[] => t.zeilen[i].slice(1) as string[];
 
-test("Katalog: 5 bis 7 Übungen je Unterkapitel, Erarbeitung zuerst, Formate gemischt", () => {
+test("Katalog: 5 bis 11 Übungen je Unterkapitel, Erarbeitung zuerst, Formate gemischt", () => {
   const nachOrt = new Map<string, typeof eintraege>();
   for (const e of eintraege) nachOrt.set(e.ort!, [...(nachOrt.get(e.ort!) ?? []), e]);
-  assert.equal(nachOrt.size, 6);
+  assert.equal(nachOrt.size, 7);
   for (const [ort, liste] of nachOrt) {
     assert.ok(ortVon(ort));
-    assert.ok(liste.length >= 5 && liste.length <= 7, `${ort}: ${liste.length} Übungen`);
+    assert.ok(liste.length >= 5 && liste.length <= 11, `${ort}: ${liste.length} Übungen`);
     assert.ok(new Set(liste.map((e) => e.format)).size >= 3, `${ort}: mindestens drei Formate`);
     assert.ok(hol(liste[0].id, 1).info, `${ort}: die erste Übung ist eine Erarbeitung mit Info-Kasten`);
   }
   assert.equal(new Set(eintraege.map((e) => e.id)).size, eintraege.length, "ids eindeutig");
-  assert.equal(eintraege.length, 40);
+  assert.equal(eintraege.length, 59);
 });
 
 test("Jede Übung: erzeugbar, Texte frei von Gedankenstrichen, drei Tipps, Lösung richtig, falsche Antwort falsch", () => {
@@ -99,10 +99,12 @@ test("Jede Übung: erzeugbar, Texte frei von Gedankenstrichen, drei Tipps, Lösu
 });
 
 test("Vielfalt: mindestens 40 von 60 Seeds ergeben verschiedene Aufgaben", () => {
+  // Ausnahme: Der Schlüsselraum des One-Time-Pads hat nur 29 mögliche Aufgaben (Zeichenvorrat und Länge)
+  const wenige: Record<string, number> = { "kr-tausch-otp-raum": 15 };
   for (const e of eintraege) {
     const def = getBlockDef(e.id)!;
     const keys = new Set(SEEDS.map((s) => contentKey(taskFromSeed(def, 1, s), def)));
-    assert.ok(keys.size >= 40, `${e.id}: nur ${keys.size} verschiedene Aufgaben in ${SEEDS.length} Seeds`);
+    assert.ok(keys.size >= (wenige[e.id] ?? 40), `${e.id}: nur ${keys.size} verschiedene Aufgaben in ${SEEDS.length} Seeds`);
   }
 });
 
