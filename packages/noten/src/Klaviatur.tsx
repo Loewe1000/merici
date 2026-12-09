@@ -17,6 +17,8 @@ export interface KlaviaturProps {
   hoehe?: number;
   marken?: Record<number, TastenMarke>;
   beschriften?: boolean;
+  /** einzelne weiße Tasten zur Orientierung beschriften (z. B. die erste Taste links), ohne alle zu beschriften */
+  namen?: readonly number[];
   deaktiviert?: boolean;
   onTaste?: (midi: number) => void;
 }
@@ -28,8 +30,12 @@ const FUELLUNG: Record<TastenMarke, string> = {
   vorgabe: "var(--taste-vorgabe, var(--noten-geist-hell, #e4ecfb))",
 };
 const ZEICHEN: Record<TastenMarke, string> = { richtig: "✓", falsch: "✗", aktiv: "•", vorgabe: "" };
+/** Vorgegebene Tasten tragen statt eines Zeichens einen kräftigen Rand, damit man sie auch ohne Farbe erkennt */
+const RAND_VORGABE = "var(--taste-vorgabe-rand, var(--noten-geist, #3b5bdb))";
+const rand = (marke: TastenMarke | undefined) =>
+  marke === "vorgabe" ? { stroke: RAND_VORGABE, strokeWidth: 3 } : { stroke: "var(--noten-tinte, #1d1b19)", strokeWidth: 1.2 };
 
-export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschriften, deaktiviert, onTaste }: KlaviaturProps) {
+export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschriften, namen = [], deaktiviert, onTaste }: KlaviaturProps) {
   const h = hoehe ?? Math.round(w * 4);
   const weisse: number[] = [];
   const schwarze: { midi: number; x: number }[] = [];
@@ -70,11 +76,11 @@ export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschr
               {...a11y(m, `Taste ${tonName(tonAusMidi(m))}`)}
             />
             {marke && (
-              <text x={i * w + w / 2} y={h - (beschriften ? 38 : 14)} textAnchor="middle" fontSize={18} fontWeight={700} pointerEvents="none">
+              <text x={i * w + w / 2} y={h - (beschriften || namen.includes(m) ? 38 : 14)} textAnchor="middle" fontSize={18} fontWeight={700} pointerEvents="none">
                 {ZEICHEN[marke]}
               </text>
             )}
-            {beschriften && (
+            {(beschriften || namen.includes(m)) && (
               <text x={i * w + w / 2} y={h - 12} textAnchor="middle" fontSize={Math.min(17, w * 0.36)} fill="var(--taste-schrift, #5b5650)" pointerEvents="none">
                 {tonName(tonAusMidi(m))}
               </text>
@@ -82,6 +88,10 @@ export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschr
           </g>
         );
       })}
+      {/* Rand der vorgegebenen weißen Tasten nach allen weißen Tasten, sonst überdeckt ihn die Nachbartaste */}
+      {weisse.map((m, i) =>
+        marken[m] === "vorgabe" ? <rect key={`r${m}`} x={i * w + 1.5} y={1.5} width={w - 3} height={h - 3} rx={3} fill="none" {...rand("vorgabe")} pointerEvents="none" /> : null,
+      )}
       {schwarze.map(({ midi: m, x }) => {
         const marke = marken[m];
         return (
@@ -93,8 +103,7 @@ export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschr
               height={sh}
               rx={3}
               fill={marke ? FUELLUNG[marke] : "var(--taste-schwarz, #262321)"}
-              stroke="var(--noten-tinte, #1d1b19)"
-              strokeWidth={1.2}
+              {...rand(marke)}
               {...a11y(m, `Taste ${tonName(tonAusMidi(m))} oder ${tonName(tonAusMidi(m, -1))}`)}
             />
             {marke && (

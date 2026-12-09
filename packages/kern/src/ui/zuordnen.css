@@ -1,0 +1,134 @@
+/* Zuordnen (packages/kern/src/ui/Zuordnen.tsx): zwei Spalten mit Karten, links zuerst tippen, dann rechts. Nur Tokens aus theme.css. */
+.zu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.zu__hilfe {
+  margin: 0;
+  font-size: var(--fs-meta, .875rem);
+  color: var(--muted);
+}
+.zu__hilfe-schmal { display: none; }
+@media (max-width: 560px) {
+  .zu__hilfe-breit { display: none; }
+  .zu__hilfe-schmal { display: inline; }
+}
+.zu__spalten {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 28px;
+}
+.zu__block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* Breit: Zeile i links und rechts gleich hoch (Unterraster), damit die Paare auf einer Höhe stehen, auch wenn Bilder höher sind als Text */
+@media (min-width: 561px) {
+  @supports (grid-template-rows: subgrid) {
+    .zu__spalten { grid-template-rows: repeat(var(--zu-zeilen, 4), auto); gap: 10px 28px; }
+    .zu__block { display: grid; grid-row: span var(--zu-zeilen, 4); grid-template-rows: subgrid; gap: normal; }
+    .zu__block > .zu__spalte { display: grid; grid-row: span var(--zu-spalte, 4); grid-template-rows: subgrid; gap: normal; }
+    .zu__block > .zu__kopf { align-self: end; }
+  }
+}
+.zu__kopf {
+  margin: 0;
+  font-size: var(--fs-label, .8rem);
+  font-weight: var(--fw-semi, 600);
+  color: var(--muted);
+}
+.zu__spalte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+  align-content: start;
+}
+.zu__spalte > li { display: flex; min-width: 0; }
+.zu__karte {
+  appearance: none;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.zu__karte > .zu__inhalt { flex: 1; min-width: 0; display: flex; justify-content: center; text-align: center; }
+.zu__karte:disabled { cursor: default; }
+@media (hover: hover) {
+  .zu__karte:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--accent); }
+}
+.zu__karte:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.zu__karte[aria-disabled="true"] { cursor: default; }
+.zu__karte[data-offen="ja"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.zu__karte[data-verbunden="ja"] { background: var(--surface-2); }
+.zu__karte[data-stand="richtig"] { border-color: var(--good); background: var(--good-soft); }
+.zu__karte[data-stand="falsch"] { border-color: var(--bad); background: var(--bad-soft); }
+.zu__marke {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px dashed var(--line-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  line-height: 1;
+  font-weight: var(--fw-bold, 700);
+}
+.zu__karte[data-verbunden="ja"] .zu__marke {
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.zu__zeichen { flex: none; display: inline-flex; }
+.zu__zeichen svg { display: block; }
+.zu__karte[data-stand="richtig"] .zu__zeichen { color: var(--good); }
+.zu__karte[data-stand="falsch"] .zu__zeichen { color: var(--bad); }
+.zu__hinweise {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.zu__hinweise li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bad-soft);
+  border: 1px solid var(--bad);
+}
+.zu__hinweise b { flex: none; min-width: 1.2em; }
+.zu__nur-leser {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .zu__spalten { grid-template-columns: 1fr; }
+  .zu__spalten > .zu__block ~ .zu__block { padding-top: 14px; border-top: 3px dotted var(--line-strong); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zu *, .zu *::before { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}

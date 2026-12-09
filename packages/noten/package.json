@@ -7,7 +7,7 @@
   "description": "Notensystem, Noteneingabe per Touch, Klaviatur und Klang für Merici Musik (Prototyp)",
   "scripts": {
     "demo": "vite --config demo/vite.config.ts",
-    "check": "tsc --noEmit -p . && tsx src/tonhoehe.selftest.ts"
+    "check": "tsc --noEmit -p . && tsx src/tonhoehe.selftest.ts && tsx src/tonleiter.selftest.ts && tsx src/akkord.selftest.ts && tsx src/intervall.selftest.ts && tsx src/rhythmus.selftest.ts && tsx src/kbereich.selftest.ts && tsx src/vorzeichnung.selftest.ts"
   },
   "dependencies": {
     "@vexflow-fonts/bravura": "1.0.2",

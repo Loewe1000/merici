@@ -13,6 +13,7 @@
  */
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { geometrie, Notensystem, type NotenKopf } from "./Notensystem.tsx";
+import { vzSpalten } from "./vorzeichnung.ts";
 import { lageText, positionVon, tonAn, tonName, type Schluessel, type Ton, type Vorzeichen } from "./tonhoehe.ts";
 
 export { lageText };
@@ -28,6 +29,11 @@ export interface NoteSetzenProps {
   onWert: (t: Ton | null) => void;
   /** Rückmeldung nach dem Prüfen: ersetzt die Darstellung des Werts. */
   rueckmeldung?: NotenKopf[] | null;
+  /**
+   * Feste Noten, immer sichtbar (auch in der Rückmeldung), nicht änderbar; die gesetzte Note steht in derselben Spalte.
+   * Die Spalten der Vorzeichen werden für feste und gesetzte Noten zusammen bei jeder Eingabe neu berechnet.
+   */
+  feste?: NotenKopf[];
   deaktiviert?: boolean;
   vorzeichenKnoepfe?: boolean;
   /**
@@ -55,6 +61,14 @@ interface Zug {
   pos: number;
   fx: number;
   fy: number;
+}
+
+/** Feste Noten vor die eigenen setzen; Vorzeichenspalten (nebeneinanderliegende Vorzeichen) gemeinsam vergeben */
+function mitFesten(feste: NotenKopf[] | undefined, eigene: NotenKopf[], schluessel: Schluessel): NotenKopf[] {
+  if (!feste?.length) return eigene;
+  const alle = [...feste, ...eigene];
+  const spalten = vzSpalten(alle.map((k) => k.ton), schluessel);
+  return alle.map((k, i) => ({ ...k, vzSpalte: k.vzSpalte ?? spalten[i] }));
 }
 
 export function NoteSetzen(p: NoteSetzenProps) {
@@ -144,7 +158,8 @@ export function NoteSetzen(p: NoteSetzenProps) {
   };
 
   const geist = zieh ? tonAn(zieh.pos, p.schluessel, vz) : null;
-  const noten: NotenKopf[] = p.rueckmeldung ?? (geist ? [{ ton: geist, art: "geist" }] : p.wert ? [{ ton: p.wert }] : []);
+  const eigene: NotenKopf[] = p.rueckmeldung ?? (geist ? [{ ton: geist, art: "geist" }] : p.wert ? [{ ton: p.wert }] : []);
+  const noten = mitFesten(p.feste, eigene, p.schluessel);
   const anzeige = geist ?? p.wert;
   const reserve = Math.max(0, p.versatz);
   const nameZeigen = p.nameZeigen ?? "nie";
