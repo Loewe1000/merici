@@ -234,7 +234,8 @@ export function MatchView({ node, renderCard, renderLeft }: { node: MatchNode; r
           if (editable && selected === index) cls.push("selected");
           if (dragging?.over === index) cls.push("over");
           if (reveal) cls.push("is-ok");
-          else if (view.mark === "error") cls.push("marked");
+          // nur falsche Paare rot umranden (Rückmeldung Kind 10.12.2026: „nicht alle vier rot, wenn nur eine falsch ist“)
+          else if (view.mark === "error" && own !== right) cls.push("marked");
           const flag = !reveal && view.mark === "error" && own !== right;
           return (
             <div key={index} className={cls.join(" ")} role="listitem" data-slot={index} ref={(el) => { slotRefs.current[index] = el; }}>

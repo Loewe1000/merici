@@ -202,7 +202,7 @@ fail = report;
   r = enter(node, emptyChainInput(node), "(-1) + 2 · (-1) -");
   expect("unfertig", r.result, "error:Die Zeile ist noch nicht fertig.");
   r = enter(node, emptyChainInput(node), "(-1) + 2 · 3 = 5");
-  expect("Gleichheitszeichen", r.result, /^error:Schreib nur die Rechnung/);
+  expect("Gleichheitszeichen", r.result, /^error:Lass das „=“ weg/);
 }
 // zwei Variablen
 {

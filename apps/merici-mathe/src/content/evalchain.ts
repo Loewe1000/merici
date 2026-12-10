@@ -261,6 +261,22 @@ function sumTerms(node: TermNode): SumTerm[] {
   return [...left, ...right];
 }
 
+/** Teilrechnung der Zeile davor, deren Wert die neue Zeile ist (die neue Zeile ist nur eine Zahl oder genau diese Teilrechnung); sonst null */
+function partOnly(reference: TermNode, line: TermNode, value: Rat): TermNode | null {
+  const subs: TermNode[] = [];
+  const walk = (n: TermNode, root: boolean) => {
+    const m = strip(n);
+    if (m.type === "bin") { if (!root) subs.push(m); walk(m.left, false); walk(m.right, false); }
+    else if (m.type === "neg") walk(m.arg, false);
+  };
+  walk(reference, true);
+  for (const sub of subs) {
+    const v = evalExact(sub, {});
+    if (v && ratEq(v, value) && (plainNumber(line) || same(line, sub))) return sub;
+  }
+  return null;
+}
+
 const termText = (node: TermNode): string => {
   const n = strip(node);
   return n.type === "num" ? String(n.value) : n.type === "bin" ? `${termText(n.left)} ${n.op === "*" ? "·" : n.op === "/" ? ":" : n.op === "-" ? "−" : n.op} ${termText(n.right)}` : "?";
@@ -384,7 +400,7 @@ export function evalLineVerdict(node: EqChain, lines: readonly string[], raw: st
   const text = cleanLine(raw);
   const bad = (message: string, slip = true, tex?: string): LineVerdict => ({ ok: false, text: message, slip, ...(tex ? { tex } : {}) });
   if (!text) return bad("Schreib die Zeile.", false);
-  if (text.includes("=")) return bad("Schreib nur die Rechnung, ohne „=“. Jede Zeile steht für sich.");
+  if (text.includes("=")) return bad("Lass das „=“ weg, es steht schon vor der Zeile. Schreib in die Zeile die ganze Rechnung weiter, nicht nur eine Teilrechnung.");
   const parsed = parseTerm(text);
   if (!parsed.ok) return bad(parsed.incomplete ? "Die Zeile ist noch nicht fertig." : "Diese Zeile kann ich nicht lesen.", false);
   const env = evalVars(node), want = evalValue(node), term = termOf(node);
@@ -421,6 +437,9 @@ export function evalLineVerdict(node: EqChain, lines: readonly string[], raw: st
     const naiveValue = naive ? evalExact(naive, {}) : null;
     if (naiveValue && ratEq(naiveValue, value) && brackets) return bad(`Setze die negative Zahl in Klammern: ${brackets}. Ohne Klammer gilt das Minus nicht für die ganze Zahl.`);
   }
+  // nur ein Teil gerechnet („24“ oder „12 · 2“ statt „24 + 7 · 6“; Rückmeldung Kind 10.12.2026: „kann nicht in Schritten rechnen“)
+  const part = reference ? partOnly(reference, parsed.node, value) : null;
+  if (part) return bad(`In jede Zeile gehört die ganze Rechnung, nicht nur ein Teil. Ersetze ${termText(part)} durch ${numText(value)} und schreib den Rest der Zeile davor ab.`, false);
   // die kleinste geänderte Stelle genau benennen
   const local = reference ? localFeedback(reference, parsed.node, first, isDecimal(node)) : null;
   if (local) return bad(local.text, true, local.tex);

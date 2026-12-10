@@ -3782,7 +3782,7 @@ const lawTitle = (law: string) => (law === NO_LAW ? "Minus und Geteilt" : law.st
 /** Warum passt das gewählte Gesetz nicht zur Gleichung? (ohne das richtige zu nennen) */
 function lawWhy(chosen: string, eq: string, correct: string): string {
   if (chosen === NO_LAW) return `Probiere die Gleichung mit Zahlen aus, zum Beispiel a = 8, b = 2 und c = 1. Sind beide Seiten gleich? Nur wenn eine Gleichung für alle Zahlen gilt, ist sie ein Rechengesetz.`;
-  if (correct === NO_LAW) return `Setze Zahlen ein, zum Beispiel a = 8${eq.includes("c") ? ", b = 2 und c = 1" : " und b = 2"}. Kannst du beide Seiten ausrechnen – und kommt dasselbe heraus? Ein Rechengesetz muss für alle Zahlen gelten.`;
+  if (correct === NO_LAW) return `Setze Zahlen ein, zum Beispiel a = 8${eq.includes("c") ? ", b = 2 und c = 1" : " und b = 2"}. Kannst du beide Seiten ausrechnen und kommt dasselbe heraus? Ein Rechengesetz muss für alle Zahlen gelten.`;
   const chosenAdd = chosen.includes("Addition"), eqAdd = correct.includes("Addition");
   const kind = chosen.startsWith("Kommutativ") ? "Beim Kommutativgesetz (Vertauschungsgesetz) tauschen Zahlen ihre Plätze." : "Beim Assoziativgesetz (Verbindungsgesetz) werden Klammern versetzt.";
   const de = chosen.startsWith("Kommutativ") ? "Vertauschungsgesetz" : "Verbindungsgesetz";
@@ -3791,7 +3791,7 @@ function lawWhy(chosen: string, eq: string, correct: string): string {
 }
 
 /** Was passiert in der Gleichung? (für den Lösungsweg) */
-const lawText = (law: string) => (law === NO_LAW ? "Minus bzw. Geteilt – dafür gibt es kein Vertauschungs- oder Verbindungsgesetz" : `${law.startsWith("Kommutativ") ? "Zahlen werden vertauscht" : "Klammern werden versetzt"}, Rechenzeichen ${law.includes("Addition") ? "plus" : "mal"} → **${law}**`);
+const lawText = (law: string) => (law === NO_LAW ? "Minus bzw. Geteilt: Dafür gibt es kein Vertauschungs- oder Verbindungsgesetz" : `${law.startsWith("Kommutativ") ? "Zahlen werden vertauscht" : "Klammern werden versetzt"}, Rechenzeichen ${law.includes("Addition") ? "plus" : "mal"} → **${law}**`);
 
 function gesetzBenennen(level: Level, rng: Rng): Draft {
   if (level === 1) {
@@ -3820,7 +3820,77 @@ function gesetzBenennen(level: Level, rng: Rng): Draft {
       )],
     };
   }
-  if (level === 2) {
+  if (level === 2) return { steps: [numLawStep(rng)] };
+  return { steps: [varLawStep(rng), chainLawStep(rng)] };
+}
+
+/** Karte für eine Zahlengleichung mit Minus oder Geteilt, die nicht stimmt (Stufe 2) */
+const NUM_NO = "stimmt nicht (kein Rechengesetz)";
+
+/**
+ * Stufe 2: wie Stufe 1 mit Zahlen, aber nur drei der vier Gesetze kommen vor (eine Karte bleibt übrig) und eine Gleichung mit
+ * Minus oder Geteilt, bei der die Klammern versetzt wurden und die deshalb nicht stimmt. Platzhalter a, b, c erst in Stufe 3
+ * (Wunsch Lehrkraft 10.12.2026: Variablen sind für Stufe 2 zu schwer).
+ */
+function numLawStep(rng: Rng): Step {
+  for (let i = 0; i < 100; i++) {
+    const r = () => randInt(rng, 2, 60);
+    const [a, b, c] = [r(), r(), r()];
+    const [d, e, f] = [randInt(rng, 2, 12), randInt(rng, 2, 12), randInt(rng, 2, 12)];
+    if (new Set([a, b, c]).size < 3 || new Set([d, e, f]).size < 3) continue;   // keine Zahl in zwei Rollen
+    const flip = (x: string, y: string) => (chance(rng, 0.5) ? `${x} = ${y}` : `${y} = ${x}`);
+    const valid: [string, string][] = [
+      [`${a} + ${b} = ${b} + ${a}`, LAW.KA],
+      [flip(`(${a} + ${b}) + ${c}`, `${a} + (${b} + ${c})`), LAW.AA],
+      [`${d} · ${e} = ${e} · ${d}`, LAW.KM],
+      [flip(`(${d} · ${e}) · ${f}`, `${d} · (${e} · ${f})`), LAW.AM],
+    ];
+    // Minus oder Geteilt mit versetzten Klammern: beide Seiten lassen sich ausrechnen (natürliche Zahlen), kommen aber verschieden heraus
+    let invalid: string, left: number, right: number, minus: boolean;
+    if (chance(rng, 0.5)) {
+      const x = randInt(rng, 30, 90), y = randInt(rng, 6, 20), z = randInt(rng, 2, 5);
+      if (y <= z || x - y - z < 1) continue;
+      minus = true; left = x - y - z; right = x - (y - z);
+      invalid = flip(`(${x} − ${y}) − ${z}`, `${x} − (${y} − ${z})`);
+      if (invalid.startsWith(`${x} −`)) [left, right] = [right, left];
+    } else {
+      const z = pick(rng, [2, 3]), k = randInt(rng, 2, 5), m = z * randInt(rng, 1, 3);
+      const y = z * k, x = y * m;
+      if (x > 200) continue;
+      minus = false; left = m / z; right = x / k;
+      invalid = flip(`(${x} : ${y}) : ${z}`, `${x} : (${y} : ${z})`);
+      if (invalid.startsWith(`${x} :`)) [left, right] = [right, left];
+    }
+    if (left === right) continue;
+    const chosen = sample(rng, valid, 3);
+    const unused = valid.filter((v) => !chosen.includes(v)).map((v) => v[1]);
+    const all: [string, string][] = [...chosen, [invalid, NUM_NO]];
+    const rights = [...new Set([...all.map((p) => p[1]), ...unused])];
+    const wrong: [string, string, string, string, Kind][] = [];
+    for (const [eq, law] of all) for (const other of rights) {
+      if (other === law) continue;
+      if (other === NUM_NO) wrong.push([eq, other, "Diese Gleichung stimmt.", `Rechne beide Seiten von ${eq} aus. Es kommt dasselbe heraus. Welches Gesetz wurde angewendet?`, "ges.benennen"]);
+      else if (law === NUM_NO) wrong.push([eq, other, "Dieses Gesetz passt nicht zu der Gleichung.", `Rechne beide Seiten von ${eq} aus. Kommt dasselbe heraus? Bei Minus und Geteilt darfst du keine Klammern versetzen.`, "ges.benennen"]);
+      else wrong.push([eq, other, "Dieses Gesetz passt nicht zu der Gleichung.", lawWhy(other, eq, law), "ges.benennen"]);
+    }
+    const sides = `Links kommt ${left} heraus, rechts ${right}.`;
+    return step(
+      "Ordne jeder Gleichung das passende Rechengesetz zu. Prüfe auch, ob die Gleichung überhaupt stimmt.",
+      [withMatchMistakes(matchNode(rng, all, unused), wrong)],
+      `Prüfe ${all[0][0]}: Werden Zahlen vertauscht oder Klammern versetzt? Steht plus, mal, minus oder geteilt?`,
+      [...chosen.map(([l, r2]) => `${l}: ${r2}`), `${invalid}: stimmt nicht (${sides})`].join("; "),
+      [
+        line("Achte auf zwei Dinge: Werden **Zahlen vertauscht** oder **Klammern versetzt**? Und steht **plus**, **mal**, **minus** oder **geteilt**?"),
+        ...chosen.map(([eq, law]) => lt(lawTitle(law), `${eq}: ${lawText(law)}.`)),
+        lt("Minus und Geteilt", `${invalid}: Hier wurden bei ${minus ? "Minus" : "Geteilt"} die Klammern versetzt. ${sides} Die Gleichung stimmt nicht. → **${NUM_NO}**.`),
+      ],
+    );
+  }
+  return numLawStep(rng);
+}
+
+/** Stufe 3, Schritt 1: Gesetze mit Platzhaltern a, b, c (wie im Merkkasten); dazu eine Gleichung mit Minus oder Geteilt, die nicht immer gilt */
+function varLawStep(rng: Rng): Step {
     const flip = (x: string, y: string) => (chance(rng, 0.5) ? `$${x} = ${y}$` : `$${y} = ${x}$`);
     const valid: [string, string][] = [
       [flip("a + b", "b + a"), LAW.KA],
@@ -3835,21 +3905,21 @@ function gesetzBenennen(level: Level, rng: Rng): Draft {
     const rights = [...new Set([...all.map((p) => p[1]), ...unused])];
     const wrong: [string, string, string, string, Kind][] = [];
     for (const [eq, law] of all) for (const other of rights) if (other !== law) wrong.push([eq, other, other === NO_LAW ? "Diese Gleichung gilt immer." : "Dieses Gesetz passt nicht zu der Gleichung.", lawWhy(other, eq, law), "ges.benennen"]);
-    return {
-      steps: [step(
+    return step(
         "Ordne jeder Gleichung das passende Rechengesetz zu. a, b und c stehen für beliebige Zahlen.",
         [withMatchMistakes(matchNode(rng, all, unused), wrong)],
         `Prüfe ${all[0][0]}: Werden Zahlen vertauscht oder Klammern versetzt?`,
         [...chosen.map(([l, r]) => `${l}: ${r}`), `${invalid}: gilt nicht immer (Minus und Geteilt haben diese Gesetze nicht)`].join("; "),
         [
-          line("Achte auf zwei Dinge: Werden **Zahlen vertauscht** oder **Klammern versetzt**? Und steht **plus**, **mal** – oder minus bzw. geteilt?"),
+          line("Achte auf zwei Dinge: Werden **Zahlen vertauscht** oder **Klammern versetzt**? Und steht **plus**, **mal**, **minus** oder **geteilt**?"),
           ...chosen.map(([eq, law]) => lt(lawTitle(law), `${eq}: ${lawText(law)}.`)),
-          lt("Minus und Geteilt", `${invalid}: Bei minus und geteilt darf man nicht vertauschen und keine Klammern versetzen – Beispiel: ${invalid.includes(":") ? "8 : 2 = 4, aber 2 : 8 geht nicht; (8 : 2) : 2 = 2, aber 8 : (2 : 2) = 8" : "8 − 2 = 6, aber 2 − 8 geht nicht; (8 − 2) − 1 = 5, aber 8 − (2 − 1) = 7"}. → **${NO_LAW}**.`),
+          lt("Minus und Geteilt", `${invalid}: Bei Minus und Geteilt darf man nicht vertauschen und keine Klammern versetzen. Beispiel: ${invalid.includes(":") ? "8 : 2 = 4, aber 2 : 8 geht nicht; (8 : 2) : 2 = 2, aber 8 : (2 : 2) = 8" : "8 − 2 = 6, aber 2 − 8 geht nicht; (8 − 2) − 1 = 5, aber 8 − (2 − 1) = 7"}. → **${NO_LAW}**.`),
         ],
-      )],
-    };
-  }
-  // Stufe 3: Umformungskette analysieren
+      );
+}
+
+/** Stufe 3, Schritt 2: Umformungskette analysieren (was passiert in jeder Zeile?) */
+function chainLawStep(rng: Rng): Step {
   const OPT = ["Kommutativgesetz", "Assoziativgesetz", "ausgerechnet"];
   const add = chance(rng, 0.5);
   let lines: [string, string][];
@@ -3859,7 +3929,7 @@ function gesetzBenennen(level: Level, rng: Rng): Draft {
     const b = 10 * randInt(rng, 2, 8) - (a % 10) + 0;
     const c = randNot(rng, 11, 79, 10);
     const pairSum = a + b;
-    if (b <= 0 || b % 10 === 0 || pairSum % 10 !== 0 || x + y < 0) return gesetzBenennen(3, rng);
+    if (b <= 0 || b % 10 === 0 || pairSum % 10 !== 0 || x + y < 0) return chainLawStep(rng);
     // drei Muster mit verschiedener Abfolge der Schritte, damit die Antworten nicht immer gleich lauten
     const pattern = randInt(rng, 0, 6);
     lines = pattern === 0 ? [
@@ -3987,10 +4057,8 @@ function gesetzBenennen(level: Level, rng: Rng): Draft {
     Assoziativgesetz: "Klammern wurden gesetzt, die Reihenfolge bleibt → **Assoziativgesetz**",
     ausgerechnet: "eine Rechnung wurde durch ihr Ergebnis ersetzt → **ausgerechnet**",
   };
-  return {
-    intro: [text("So hat jemand geschickt gerechnet:")],
-    steps: [step(
-      "Was passiert in jeder Zeile? Wähle das Rechengesetz oder „ausgerechnet“.",
+  return step(
+      "So hat jemand geschickt gerechnet. Was passiert in jeder Zeile? Wähle das Rechengesetz oder „ausgerechnet“.",
       [{ t: "table", rows: lines.map(([l, r]): Inline[][] => [[l], r ? [selText(OPT, r, OPT.filter((o) => o !== r).map((o): OptionMistake => [o, "Vergleiche genau mit der Zeile davor.", optWhy[o], "ges.umformung"]))] : [""]]) }],
       `Vergleiche ${lines[1][0]} mit der Zeile davor: Wurden Zahlen vertauscht, Klammern gesetzt oder etwas ausgerechnet?`,
       lines.slice(1).map(([l, r]) => `${l}: ${r}`).join("; "),
@@ -3998,8 +4066,7 @@ function gesetzBenennen(level: Level, rng: Rng): Draft {
         line("Vergleiche jede Zeile mit der Zeile davor: Wurden **Zahlen vertauscht**, **Klammern gesetzt** oder wurde etwas **ausgerechnet**?"),
         ...lines.slice(1).map(([l, r]) => lt(r === "Kommutativgesetz" ? "Zahlen vertauschen" : r === "Assoziativgesetz" ? "Klammern setzen" : "Ausrechnen", `${l}: ${reason[r]}.`)),
       ],
-    )],
-  };
+    );
 }
 
 // rechengesetz-add-vorteilhaft ------------------------------------------------------
