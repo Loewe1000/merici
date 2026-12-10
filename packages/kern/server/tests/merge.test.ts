@@ -259,25 +259,68 @@ test("eine Spalte namens rowid/oid/_rowid_ verdeckt die echte rowid: Abbruch sta
   }
 });
 
+/** Kindprozesse von pid, die den Lauf fortsetzen könnten (pgrep -lP). Ohne esbuild: den Dienst startet tsx bei kaltem Zwischenspeicher, er endet mit seinem Elternprozess. */
+const kinderVon = (pid: number) =>
+  (spawnSync("pgrep", ["-lP", String(pid)], { encoding: "utf8" }).stdout ?? "")
+    .split("\n")
+    .filter((z) => z.trim() && !/\besbuild$/.test(z.trim()));
+
+/** Läuft der Prozess noch? (Signal 0 prüft nur, ob es ihn gibt) */
+function lebt(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Der Lauf startet als EIN Node-Prozess (node --import tsx), nicht über node_modules/.bin/tsx: tsx startet sonst einen zweiten
+// Node-Prozess, und der SIGKILL trifft nur den Starter. Der eigentliche Lauf lief dann als Waise weiter, kam dem nächsten Lauf im
+// selben Arbeitsordner in die Quere (der räumt .migration-laufend weg und legt dort ein frisches merici.sqlite an) und ließ den Test
+// gelegentlich mit „Tabellenmenge weicht ab (77 → 0)“ scheitern (CI, 10.12.2026). Abgebrochen wird an festen Stellen des Ablaufs
+// (nach einer Logzeile) und zu festen Zeiten, nicht zufällig.
 test("harter Abbruch (SIGKILL) zu beliebiger Zeit: Ziel fehlt oder ist vollständig, Originale unberührt, Neustart klappt", async () => {
   const dir = ordnerMitVorrat("kill");
   const vorher = staende(dir);
   const quellen = FAECHER.map((f) => ({ fach: f.fach, datei: path.join(dir, f.datei) }));
-  for (const ms of [150, 400, 700, 1000, 1400, 1900]) {
-    const kind = spawn(TSX, [path.join(ROOT, "packages/kern/server/tests/merge-lauf.ts"), dir], { env: { ...process.env, ...ENV }, stdio: "ignore" });
+  const ziel = path.join(dir, "merici.sqlite");
+  const stellen: (number | RegExp)[] = [/^mathe: Kopie/, /^musik: Kopie/, /^mathe: Tabellen/, /^musik: Tabellen/, /^Zweiter Durchgang/, /^Fertig/, 150, 400, 700, 1000, 1400, 1900];
+  let fertig = 0;
+  for (const stelle of stellen) {
+    const kind = spawn(process.execPath, ["--import", "tsx", path.join(ROOT, "packages/kern/server/tests/merge-lauf.ts"), dir], {
+      cwd: ROOT,
+      env: { ...process.env, ...ENV },
+      stdio: ["ignore", "pipe", "ignore"],
+    });
     const ende = new Promise((r) => kind.once("exit", r));
-    await new Promise((r) => setTimeout(r, ms));
-    kind.kill("SIGKILL");
+    let ausgabe = "";
+    let gestoppt = false;
+    const stopp = () => {
+      if (gestoppt) return;
+      gestoppt = true;
+      assert.deepEqual(kinderVon(kind.pid!), [], `Lauf ist ein einziger Prozess (${stelle})`);
+      kind.kill("SIGKILL");
+    };
+    if (typeof stelle === "number") setTimeout(stopp, stelle);
+    kind.stdout!.on("data", (d: Buffer) => {
+      ausgabe += d.toString();
+      if (stelle instanceof RegExp && ausgabe.split("\n").some((z) => stelle.test(z))) stopp();
+    });
     await ende;
-    assert.deepEqual(staende(dir), vorher, `Originale nach Abbruch bei ${ms} ms`);
-    const ziel = path.join(dir, "merici.sqlite");
+    assert.ok(!lebt(kind.pid!), `Lauf nach SIGKILL beendet (${stelle})`);
+    if (ausgabe.includes("FERTIG")) fertig++;
+    assert.deepEqual(staende(dir), vorher, `Originale nach Abbruch bei ${stelle}`);
     if (fs.existsSync(ziel)) {
-      assert.equal(vergleicheMitQuellen(ziel, quellen).length, 4, `Ziel nach Abbruch bei ${ms} ms vollständig`);
+      assert.equal(vergleicheMitQuellen(ziel, quellen).length, 4, `Ziel nach Abbruch bei ${stelle} vollständig`);
       for (const t of ["", "-wal", "-shm"]) fs.rmSync(ziel + t, { force: true });
       fs.rmSync(path.join(dir, "merici-migration-bericht.json"), { force: true });
+    } else {
+      assert.ok(!fs.existsSync(ziel + "-wal") && !fs.existsSync(ziel + "-shm"), `keine Reste des Ziels nach Abbruch bei ${stelle}`);
     }
   }
+  assert.ok(fertig < stellen.length, "mindestens ein Lauf wurde wirklich abgebrochen");
   const b = zusammenfuehren({ ordner: dir, env: ENV });
   assert.equal(b.faecher.length, 4);
-  assert.equal(vergleicheMitQuellen(path.join(dir, "merici.sqlite"), quellen).length, 4);
+  assert.equal(vergleicheMitQuellen(ziel, quellen).length, 4);
 });
