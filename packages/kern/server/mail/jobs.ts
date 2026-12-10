@@ -263,7 +263,7 @@ function duelMails(ctx: MailContext, now: Date, from: string): number {
         // erst entdeckt, als die Einladung schon alt war: nur eine Mail, keine Erinnerung gleich hinterher
         ok(send(ctx, to, "duelle", `Einladung: ${className(inv.class_name)} gegen andere Klassen`, {
           icon: "handshake", headline: `Einladung für die ${className(inv.class_name)}`,
-          paragraphs: [`${who} lädt deine Klasse ${className(inv.class_name)} zu „${d.title}“ ein.`, "Ob ihr mitmacht, entscheidest du in der App. Erst wenn alle Klassen zugestimmt haben, geht es los."],
+          paragraphs: [`${who} lädt deine Klasse ${className(inv.class_name)} zu „${d.title}“ ein.`, "Ob ihr mitmacht, entscheidest du in der App. Es geht los, sobald zwei Klassen dabei sind. Sagt ihr später zu, steigt ihr noch ein."],
           blocks: facts,
           action: { label: "Einladung ansehen", url: duelLink(d.id) },
         }, old ? [inviteKey, remindKey] : [inviteKey], now));
@@ -294,7 +294,7 @@ function duelMails(ctx: MailContext, now: Date, from: string): number {
     const name = className(dec.class_name);
     const yes = dec.declined_at === null;
     const extra = yes
-      ? d.state === "running" ? "Alle Klassen sind dabei, es kann losgehen." : "Sobald alle Klassen zugestimmt haben, geht es los."
+      ? d.state === "running" ? "Damit sind mindestens zwei Klassen dabei, es kann losgehen." : "Sobald zwei Klassen dabei sind, geht es los."
       : d.state === "declined" ? "Damit sind weniger als zwei Klassen übrig, das Duell findet nicht statt." : "Die anderen Klassen bleiben dabei.";
     ok(send(ctx, to, "duelle", yes ? `Zusage: ${name} macht mit` : `Absage: ${name} macht nicht mit`, {
       icon: yes ? "circle-check" : "circle-x", headline: yes ? `Zusage von der ${name}` : `Absage von der ${name}`,

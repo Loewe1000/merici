@@ -115,7 +115,7 @@ export interface NewDuel {
 }
 
 /**
- * PATCH /api/duels/:id (nur Ersteller:in). Solange nicht alle Klassen zugestimmt haben (invited): Titel, Art, Einstellungen, Beginn
+ * PATCH /api/duels/:id (nur Ersteller:in). Solange noch keine zwei Klassen zugestimmt haben (invited): Titel, Art, Einstellungen, Beginn
  * und Ende. Danach (running): nur `endsOn` und bei practice das Zeitfenster (`settings.practice.fromHour/toHour`); alles andere 409.
  * Die Änderung gilt ab heute: abgeschlossene Tage bleiben, wie sie waren. Klassen hinzufügen und entfernen gilt in beiden Zuständen.
  */
@@ -162,7 +162,7 @@ export interface StudentDuelView {
  *   Lehrkraft
  *   GET    /api/duels/classes            → DuelClassOption[]
  *   GET    /api/duels[?classId=]        → DuelStanding[] (eigene und eingeladene, mit classId nur Duelle dieser Klasse; offene Einladungen zuerst)
- *   POST   /api/duels                    NewDuel → DuelStanding (eigene Klassen sofort zugestimmt; alle zugestimmt → running)
+ *   POST   /api/duels                    NewDuel → DuelStanding (eigene Klassen sofort zugestimmt; zwei zugestimmt → running, offene Klassen steigen später ein)
  *   GET    /api/duels/:id                → DuelStanding
  *   GET    /api/duels/:id/practicing     → Record<classId, Anzahl> (wie viele gerade üben, ungepuffert)
  *   POST   /api/duels/:id/accept { classId } → DuelStanding (Lehrkraft mit edit-Recht an der Klasse; auch für eine nachträglich eingeladene Klasse im laufenden Duell)

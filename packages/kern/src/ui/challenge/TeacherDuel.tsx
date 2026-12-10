@@ -346,6 +346,7 @@ export function TeacherDuel({ duelId, userId, classes, back }: { duelId: string;
               </li>
             ))}
           </ul>
+          {duel.state !== "declined" && <p className="muted tch-hint">Es geht los, sobald zwei Klassen dabei sind. Wer später zusagt, steigt dann noch ein.</p>}
         </section>
       )}
 
@@ -379,7 +380,7 @@ export function TeacherDuel({ duelId, userId, classes, back }: { duelId: string;
               </li>
             ))}
           </ul>
-          <p className="muted tch-hint">Das Duell läuft für die anderen Klassen weiter. Die neue Klasse zählt ab der Zustimmung mit, bei „Wer übt mehr“ rückwirkend ab Beginn.</p>
+          <p className="muted tch-hint">Das Duell läuft für die anderen Klassen. Sagt eine Klasse zu, zählt sie ab dann mit, bei „Wer übt mehr“ und „Alle zusammen“ rückwirkend ab Beginn.</p>
         </section>
       )}
 

@@ -149,8 +149,9 @@ const isPendingLate = (c: DuelClassRow) => !!c.added_at && c.accepted_at === nul
 const activeClasses = (db: Db, row: DuelRow) => classRows(db, row.id).filter((c) => row.state === "declined" || (c.declined_at === null && !isPendingLate(c)));
 
 /**
- * Startzeitpunkt = Zeitpunkt der letzten Zustimmung der Klassen, die von Anfang an dabei waren, sobald alle zugestimmt haben (sonst null).
- * Nachträglich hinzugefügte Klassen verschieben den Start nicht: sie zählen rückwirkend ab dem Beginn des Duells.
+ * Startzeitpunkt = Zeitpunkt der letzten Zustimmung der Klassen, mit denen das Duell gestartet ist (sonst null). Gestartet wird ab zwei
+ * Zustimmungen; wer dann noch nicht geantwortet hatte, gilt als nachträglich hinzugefügt und verschiebt den Start nicht.
+ * „Wer übt mehr“ und „Alle zusammen“ zählen trotzdem ab dem Beginn des Duells (auch vor der letzten Zustimmung).
  */
 function startedAt(db: Db, row: DuelRow): string | null {
   if (row.state !== "running" && row.state !== "ended") return null;
@@ -288,7 +289,7 @@ function practiceStanding(
     const stored = frozenOf(row);
     const fresh: Record<string, Record<string, number>> = {};
     const freshAct: Record<string, Record<string, ActDay>> = {};
-    const lower = [start, `${addDays(row.starts_on, -1)}T00:00:00.000Z`].sort().pop()!;
+    const lower = `${addDays(row.starts_on, -1)}T00:00:00.000Z`;   // ab dem Beginn, auch vor der letzten Zustimmung
     const upper = `${addDays(row.ends_on, 2)}T00:00:00.000Z`;
     for (const dc of classes) {
       const open = dayList.filter((date) => covered(date) || (activeOnly ? stored.act?.[date]?.[dc.class_id] === undefined : stored.days?.[date]?.[dc.class_id] === undefined));
@@ -411,7 +412,7 @@ export function duelSpread(db: Db, catalog: BlockCatalog, duelId: string, now = 
   const last = [row.ends_on, row.state === "ended" && row.ended_at ? berlinDay(row.ended_at) : berlinDay(now)].sort()[0]!;
   const dayList: string[] = [];
   for (let d = row.starts_on; d <= last && dayList.length < MAX_DAYS; d = addDays(d, 1)) dayList.push(d);
-  const lower = [start, `${addDays(row.starts_on, -1)}T00:00:00.000Z`].sort().pop()!;
+  const lower = `${addDays(row.starts_on, -1)}T00:00:00.000Z`;   // ab dem Beginn, auch vor der letzten Zustimmung
   const upper = `${addDays(row.ends_on, 2)}T00:00:00.000Z`;
   const units: { id: string; kids: number }[] = [];
   const gains: CountedGain[] = [];
@@ -442,7 +443,7 @@ function duelCountStatus(db: Db, catalog: BlockCatalog, row: DuelRow, classId: s
   const rule = { ...DEFAULT_CHALLENGE_SETTINGS, ...countRuleOf(practice), startsOn: row.starts_on, endsOn: row.ends_on };
   const topics = topicsOf(practice);
   const keys = topics.length ? new Set(itemsOfTopics(catalog, topics)) : null;
-  const lower = [start, `${addDays(row.starts_on, -1)}T00:00:00.000Z`].sort().pop()!;
+  const lower = `${addDays(row.starts_on, -1)}T00:00:00.000Z`;   // ab dem Beginn, auch vor der letzten Zustimmung
   const rounds = collectRounds(challengeSubject.pointSources, db, [userId], lower, `${addDays(row.ends_on, 2)}T00:00:00.000Z`).filter((r) => berlinDay(r.at) >= kid.since);
   const label = practice.topicsLabel ?? practice.topic?.label;
   return kidCountStatus(rounds, { ...rule, ...(keys ? { keep: (key: string) => keys.has(key) } : {}) }, berlinDay(now), label ? `Es zählen nur Übungen aus ${label}.` : undefined);
@@ -467,7 +468,7 @@ export function kidDuelBlockCounts(db: Db, catalog: BlockCatalog, classId: strin
     const topics = topicsOf(practice);
     const keys = topics.length ? new Set(itemsOfTopics(catalog, topics)) : null;
     if (keys) rule.keep = (key: string) => keys.has(key);
-    const lower = [start, `${addDays(row.starts_on, -1)}T00:00:00.000Z`].sort().pop()!;
+    const lower = `${addDays(row.starts_on, -1)}T00:00:00.000Z`;   // ab dem Beginn, auch vor der letzten Zustimmung
     const rounds = collectRounds(challengeSubject.pointSources, db, [userId], lower, `${addDays(row.ends_on, 2)}T00:00:00.000Z`).filter((r) => berlinDay(r.at) >= kid.since);
     const today = berlinDay(now);
     const status = kidCountStatus(rounds, rule, today);
@@ -964,13 +965,18 @@ export function duelRoutes({ db, catalog, demo = false }: DuelDeps) {
     }
   };
 
-  /** Alle zugestimmt (nicht abgelehnte) → läuft; weniger als zwei Klassen übrig → abgelehnt */
+  /**
+   * Mindestens zwei Klassen zugestimmt → läuft; weniger als zwei Klassen übrig → abgelehnt. Klassen, die beim Start noch nicht geantwortet
+   * haben, gelten danach wie nachträglich hinzugefügte (added_at): sie stehen als „eingeladen“ daneben und zählen nach ihrer Zustimmung
+   * rückwirkend ab dem Beginn mit (bei „zuerst sicher“ ab ihrer Zustimmung)
+   */
   const advance = (id: string) => {
     const row = duelRow(db, id);
     if (row.state !== "invited") return;
     const rest = classRows(db, id).filter((c) => c.declined_at === null);
     if (rest.length < 2) run(db, "UPDATE duels SET state = 'declined' WHERE id = ? AND state = 'invited'", id);
-    else if (rest.every((c) => c.accepted_at !== null)) {
+    else if (rest.filter((c) => c.accepted_at !== null).length >= 2) {
+      run(db, "UPDATE duel_classes SET added_at = ? WHERE duel_id = ? AND accepted_at IS NULL AND declined_at IS NULL AND added_at IS NULL", nowIso(), id);
       run(db, "UPDATE duels SET state = 'running' WHERE id = ? AND state = 'invited'", id);
       // Start: Kinderliste je Klasse und (bei „zuerst sicher“) den Stand der Themen-Übungen je Kind festhalten
       freezeDuel(db, catalog, duelRow(db, id), new Date());
@@ -1111,7 +1117,7 @@ export function duelRoutes({ db, catalog, demo = false }: DuelDeps) {
   app.post("/duels/:id/decline", (c) => decide(c, false));
 
   /**
-   * Bearbeiten (nur Ersteller:in): Solange nicht alle Klassen zugestimmt haben (invited) alles (Titel, Art, Einstellungen, Zeitraum),
+   * Bearbeiten (nur Ersteller:in): Solange noch keine zwei Klassen zugestimmt haben (invited) alles (Titel, Art, Einstellungen, Zeitraum),
    * danach (running) nur das Ende und bei „Wer übt mehr“ das Zeitfenster. Die Änderung gilt ab heute: vorher werden die abgeschlossenen
    * Tage mit der alten Regel festgeschrieben. Die anderen Lehrkräfte sehen „Geändert von … am …“ (edited).
    * Klassen: In beiden Zuständen (nicht bei beendet) lassen sich Klassen hinzufügen (`addClassIds`, eigene sofort dabei, fremde müssen

@@ -124,7 +124,7 @@ Menüpunkt „Bearbeiten“ auf den Detailseiten (Dialoge `EditChallengeDialog`,
 | | änderbar | fest |
 |---|---|---|
 | Team-Challenge (vor dem Start und laufend) | Titel, Enddatum (nicht vor heute, nicht vor dem Beginn, höchstens 60 Tage), Zeitfenster `fromHour`/`toHour`, Tagesziel je Kind (die Höchstmenge je Kind und Tag folgt, solange sie 2 mal Ziel war) | Thema, Zählart, Startdatum, Klasse, Teamzahl; Teams nur vor dem Start mischbar |
-| Klasse gegen Klasse, bevor alle Klassen zugestimmt haben (`invited`) | alles: Titel, Art, Zählart, Thema, Ziel, Zeitraum, Zeitfenster; Klassen hinzufügen, Klassen ohne Zustimmung entfernen (nur die einladende Lehrkraft) | Klassen, die schon zugestimmt haben |
+| Klasse gegen Klasse, bevor zwei Klassen zugestimmt haben (`invited`) | alles: Titel, Art, Zählart, Thema, Ziel, Zeitraum, Zeitfenster; Klassen hinzufügen, Klassen ohne Zustimmung entfernen (nur die einladende Lehrkraft) | Klassen, die schon zugestimmt haben |
 | Klasse gegen Klasse, läuft | Enddatum (nicht vor heute), bei „Wer übt mehr“ das Zeitfenster; Klassen hinzufügen, Klassen ohne Zustimmung entfernen | alles andere |
 | beendet | nichts | alles |
 
@@ -284,7 +284,8 @@ Hier treten ganze Klassen gegeneinander an. Sichtbar sind nur Klassenwerte, nie 
 2. **Zustimmen:**
    - Klassen derselben Lehrkraft gelten sofort als zugestimmt.
    - Klassen anderer Lehrkräfte sehen im Reiter „Challenges“ die Einladung mit „Annehmen“ und „Ablehnen“.
-   - Haben alle zugestimmt, läuft das Duell (`running`).
+   - Haben mindestens zwei Klassen zugestimmt, läuft das Duell (`running`). Klassen, die dann noch nicht geantwortet haben, gelten wie nachträglich hinzugefügte (`added_at`): Sie stehen als „eingeladen“ daneben und steigen mit ihrer Zustimmung ein.
+   - „Wer übt mehr“ und „Alle zusammen“ zählen immer ab dem Beginn (`startsOn`), auch an Tagen vor der letzten Zustimmung; „Wer ist zuerst sicher“ hält den Ausgangsstand einer später einsteigenden Klasse bei ihrer Zustimmung fest.
    - Lehnt eine Klasse ab, läuft es mit den übrigen weiter, solange noch zwei Klassen dabei sind. Sonst ist es `declined`.
    - Die einladende Lehrkraft kann auch später Klassen hinzufügen (insgesamt höchstens 4), siehe „Bearbeiten“. Im laufenden Duell gilt dieselbe Einladung: Annehmen oder Ablehnen, das Duell läuft solange für die übrigen Klassen weiter.
 3. **Ende:**

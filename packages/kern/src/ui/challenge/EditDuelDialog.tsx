@@ -1,4 +1,4 @@
-// Lehrkraft: Dialog „Klasse gegen Klasse bearbeiten“ (nur Ersteller:in). Solange nicht alle Klassen zugestimmt haben, ist alles änderbar;
+// Lehrkraft: Dialog „Klasse gegen Klasse bearbeiten“ (nur Ersteller:in). Solange noch keine zwei Klassen zugestimmt haben, ist alles änderbar;
 // danach nur Enddatum und Zeitfenster, der Rest steht als gesperrter Satz mit Grund da. Gleiche Satzliste wie beim Anlegen. Änderungen gelten ab heute.
 // Abschnitt „Klassen“ (in beiden Zuständen): Klassen hinzufügen (höchstens 4 insgesamt) und Klassen ohne Zustimmung entfernen.
 import { useEffect, useState, type FormEvent } from "react";
@@ -142,7 +142,7 @@ export function EditDuelDialog({ duel, classGrade, onSaved, onClose }: { duel: D
   const lock = (text: string) => (full ? null : <span className="muted tch-hint">{text}</span>);
   const days = dayCountOf(startsOn, endsOn);
   const LOCKED = "ab Zustimmung fest";
-  const TIP = "Alle Klassen haben zugestimmt, diese Regel ist fest.";
+  const TIP = "Das Duell läuft schon, diese Regel ist fest.";
   const lockedFlag = full ? undefined : LOCKED;
   const capNumber = capOf(cap);
   const capSentenceText = capSentence(capNumber !== null && Number.isFinite(capNumber) ? capNumber : null, unit);

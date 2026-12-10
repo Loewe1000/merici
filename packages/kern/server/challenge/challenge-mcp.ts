@@ -324,7 +324,7 @@ export function registerChallengeMcpTools({ tool, db, catalog, user, demo = fals
   });
 
   tool("duell_anlegen", "verteilen", {
-    description: `„Klasse gegen Klasse“ anlegen: eigene Klasse (Rechte wie beim Verteilen) gegen 1 bis 3 weitere Klassen (duell_klassen_auflisten). Eigene Klassen sind sofort dabei, Klassen anderer Lehrkräfte müssen zustimmen; sobald alle zugestimmt haben, läuft es. wer_uebt_mehr: Punkte je Kind (optional nur aktive Kinder als Nenner, Tageswertung, geheime Phase am letzten Abend).${mastery ? " zuerst_sicher: Anteil der Kinder, die die Übungen des Themas sicher können; wer das Ziel zuerst erreicht, gewinnt (Thema muss zum Jahrgang aller Klassen passen)." : ""} alle_zusammen: alle Klassen gegen ein Gesamtziel.`,
+    description: `„Klasse gegen Klasse“ anlegen: eigene Klasse (Rechte wie beim Verteilen) gegen 1 bis 3 weitere Klassen (duell_klassen_auflisten). Eigene Klassen sind sofort dabei, Klassen anderer Lehrkräfte müssen zustimmen; sobald zwei Klassen zugestimmt haben, läuft es (wer später zusagt, steigt noch ein). wer_uebt_mehr: Punkte je Kind (optional nur aktive Kinder als Nenner, Tageswertung, geheime Phase am letzten Abend).${mastery ? " zuerst_sicher: Anteil der Kinder, die die Übungen des Themas sicher können; wer das Ziel zuerst erreicht, gewinnt (Thema muss zum Jahrgang aller Klassen passen)." : ""} alle_zusammen: alle Klassen gegen ein Gesamtziel.`,
   }, {
     klasse: idSchema,
     gegner: z.array(idSchema).min(1).max(3),
@@ -354,7 +354,7 @@ export function registerChallengeMcpTools({ tool, db, catalog, user, demo = fals
   // --- Ändern und Steuern ------------------------------------------------------------------------------------------
 
   tool("challenge_aendern", "verteilen", {
-    description: "Team-Challenge oder Duell ändern (ID aus challenges_auflisten). Team-Challenge: Titel, Ende (nicht vor heute), Zeitfenster und Tagesziel je Kind jederzeit; Höchstmenge je Kind, Mehr Schritte, geheime Phase, Ziel zählt mit, Team des Tages, Ausgleich und Gesamtziel nur vor dem Start; Zählart, Thema, Beginn und Teams nie. Duell (nur wer es angelegt hat): solange nicht alle zugestimmt haben fast alles (nicht Angegebenes bleibt), danach nur Ende und Zeitfenster; Klassen hinzufügen bzw. noch nicht zugestimmte entfernen geht immer. Änderungen gelten ab heute, abgeschlossene Tage bleiben.",
+    description: "Team-Challenge oder Duell ändern (ID aus challenges_auflisten). Team-Challenge: Titel, Ende (nicht vor heute), Zeitfenster und Tagesziel je Kind jederzeit; Höchstmenge je Kind, Mehr Schritte, geheime Phase, Ziel zählt mit, Team des Tages, Ausgleich und Gesamtziel nur vor dem Start; Zählart, Thema, Beginn und Teams nie. Duell (nur wer es angelegt hat): solange noch keine zwei Klassen zugestimmt haben fast alles (nicht Angegebenes bleibt), danach nur Ende und Zeitfenster; Klassen hinzufügen bzw. noch nicht zugestimmte entfernen geht immer. Änderungen gelten ab heute, abgeschlossene Tage bleiben.",
   }, {
     id: idSchema,
     titel: z.string().max(120).optional(),
@@ -447,7 +447,7 @@ export function registerChallengeMcpTools({ tool, db, catalog, user, demo = fals
       const dto = challengeDto(await call<ChallengeStanding>("POST", path("challenges", action)), false);
       return { text: `„${dto.titel}“: ${aktion === "starten" ? "gestartet" : aktion === "teams_mischen" ? "Teams neu gemischt" : aktion === "aufdecken" ? (dto.geheim ? "nichts verdeckt" : "aufgedeckt") : "beendet"} (${dto.zustand}).`, data: dto };
     }
-    if (aktion === "starten" || aktion === "teams_mischen") throw new HttpError(400, "„Klasse gegen Klasse“ startet von selbst, sobald alle Klassen zugestimmt haben; Teams gibt es dort nicht.");
+    if (aktion === "starten" || aktion === "teams_mischen") throw new HttpError(400, "„Klasse gegen Klasse“ startet von selbst, sobald zwei Klassen zugestimmt haben; Teams gibt es dort nicht.");
     if ((aktion === "annehmen" || aktion === "ablehnen") && !klasse) throw new HttpError(400, "Für annehmen und ablehnen fehlt die Klasse (klasse).");
     const action = { aufdecken: "reveal", beenden: "end", annehmen: "accept", ablehnen: "decline" }[aktion];
     const dto = duelDto(await call<DuelStanding>("POST", path("duels", action), klasse ? { classId: klasse } : undefined), false);

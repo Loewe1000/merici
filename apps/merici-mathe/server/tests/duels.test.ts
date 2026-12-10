@@ -103,7 +103,7 @@ test("Klassenliste: alle Klassen mit Lehrkraft, Jahrgang, eigene markiert; nur L
   assert.equal((await w.call("t", "/api/my-duels")).status, 403);
 });
 
-test("Einladen: eigene Klasse sofort, fremde muss zustimmen; Start = letzte Zustimmung; Prüfungen", async () => {
+test("Einladen: eigene Klasse sofort, fremde muss zustimmen; Start ab zwei Zusagen, offene Klassen steigen später ein; Prüfungen", async () => {
   const w = world();
   const bad = (body: object) => w.call("t", "/api/duels", "POST", { kind: "practice", classId: w.k.a, settings: {}, ...body });
   assert.equal((await bad({ opponentIds: [] })).status, 400);
@@ -124,10 +124,11 @@ test("Einladen: eigene Klasse sofort, fremde muss zustimmen; Start = letzte Zust
   assert.deepEqual(own.duel.classes.map((c) => [c.name, c.kids, c.acceptedAt !== null]), [["5a", 2, true], ["5b", 4, true]]);
   assert.deepEqual(own.duel.settings, { practice: { fromHour: 7, toHour: 20, capPerBlock: 10, capPerKidDay: 30, weightSteps: true } }, "neue Duelle: Standard-Höchstmenge 30 Punkte, Mehr Schritte mehr Punkte an");
 
-  // mit fremder Klasse: wartet
+  // mit fremder Klasse: zwei eigene Klassen haben zugesagt → läuft schon, 6a steht als „eingeladen“ daneben
   const inv = await practice(w, [w.k.b, w.k.c]);
-  assert.equal(inv.duel.state, "invited");
-  const six = inv.duel.classes.find((c) => c.name === "6a")!;
+  assert.equal(inv.duel.state, "running");
+  assert.deepEqual(inv.duel.classes.map((c) => c.name), ["5a", "5b"], "6a zählt erst nach der Zustimmung");
+  const six = inv.duel.invited!.find((c) => c.name === "6a")!;
   assert.equal(six.acceptedAt, null);
   assert.equal(six.teacher, "T. Zweit");
   const id = inv.duel.id;
@@ -143,6 +144,7 @@ test("Einladen: eigene Klasse sofort, fremde muss zustimmen; Start = letzte Zust
   assert.equal((await w.call("t2", `/api/duels/${id}/accept`, "POST", { classId: "nein" })).status, 404);
   const accepted = await w.json<DuelStanding>("t2", `/api/duels/${id}/accept`, "POST", { classId: w.k.c });
   assert.equal(accepted.duel.state, "running");
+  assert.deepEqual(accepted.duel.classes.map((c) => c.name), ["5a", "5b", "6a"], "6a steigt mit der Zustimmung ein");
   assert.equal((await w.call("t2", `/api/duels/${id}/accept`, "POST", { classId: w.k.c })).status, 409);
   assert.equal(accepted.duel.classes.every((c) => c.acceptedAt !== null), true);
   // eingeladene Lehrkraft darf weder beenden noch löschen
@@ -217,18 +219,17 @@ test("practice: Punkte je Kind der Klasse, ab Start, Verlauf je Tag, Sieger nach
   const text = JSON.stringify(view);
   for (const kid of ["a1", "a2", "b1", "c1"] as const) assert.equal(text.includes(w.ids[kid]), false, `keine Kinder-ID ${kid}`);
 
-  // Startzeitpunkt: Runden vor der letzten Zustimmung zählen nicht
+  // gezählt wird ab dem Beginn, auch vor der letzten Zustimmung
   startAt(w, id, berlinAt(d, 9, 30));
   const late = await w.json<DuelStanding>("t", `/api/duels/${id}`);
-  assert.equal(late.values[w.k.a], 0, "die Runde um 9:00 liegt vor dem Start");
+  assert.equal(late.values[w.k.a], 4, "die Runde um 9:00 vor der letzten Zustimmung zählt mit");
   startAt(w, id, berlinAt(addDays(d, -2), 6));
 
   const ended = await w.json<DuelStanding>("t", `/api/duels/${id}/end`, "POST");
   assert.equal(ended.duel.state, "ended");
   assert.deepEqual(ended.winner, { classId: w.k.a, at: null });
   // Gleichstand: kein Sieger
-  const tie = await practice(w, [w.k.b]);
-  startAt(w, tie.duel.id, berlinAt(d, 23));   // nach allen Testrunden: unabhängig von der Uhrzeit beim Testlauf
+  const tie = await practice(w, [w.k.b], { startsOn: addDays(d, 3), endsOn: addDays(d, 4) });   // beginnt nach allen Testrunden
   assert.equal((await w.json<DuelStanding>("t", `/api/duels/${tie.duel.id}/end`, "POST")).winner, null);
 });
 
@@ -754,7 +755,7 @@ test("Klassen hinzufügen: höchstens 4 Klassen, keine Doppelten, Klasse muss es
   assert.equal((await practice(w, [w.k.b, d1, d2])).duel.classes.length, 4);
   // eine fremde Klasse zählt auch als Platz, solange sie eingeladen ist; nach dem Entfernen ist er wieder frei
   const full = await practice(w, [w.k.b, w.k.c, d1]);
-  assert.equal(full.duel.state, "invited");
+  assert.equal(full.duel.state, "running", "drei eigene Klassen dabei: läuft, 6a ist eingeladen");
   assert.equal((await w.call("t", `/api/duels/${full.duel.id}`, "PATCH", { addClassIds: [d2] })).status, 400);
   assert.equal((await w.call("t", `/api/duels/${full.duel.id}`, "PATCH", { removeClassIds: [w.k.c], addClassIds: [d2] })).status, 200);
 });
@@ -772,10 +773,10 @@ test("Klassen entfernen: nur ohne Zustimmung, mindestens zwei bleiben; Ablehnen 
   assert.equal((await patch({ removeClassIds: [w.k.c] })).status, 400, "dann bliebe nur eine Klasse");
   assert.equal((await patch({ removeClassIds: [w.k.a] })).status, 409, "zugestimmt (die eigene Klasse)");
   assert.equal((await patch({ removeClassIds: ["nein"] })).status, 404);
-  assert.equal((await patch({ addClassIds: [w.k.b] })).status, 200, "eigene Klasse sofort dabei, das Duell wartet weiter auf 6a");
-  assert.equal((await w.json<DuelStanding>("t", `/api/duels/${id}`)).duel.state, "invited");
+  assert.equal((await patch({ addClassIds: [w.k.b] })).status, 200, "eigene Klasse sofort dabei");
+  assert.equal((await w.json<DuelStanding>("t", `/api/duels/${id}`)).duel.state, "running", "zwei Zusagen: läuft, 6a steigt später ein");
   assert.equal((await patch({ removeClassIds: [w.k.b] })).status, 409, "5b hat (als eigene Klasse) schon zugestimmt");
-  // Ohne die wartende Klasse haben alle zugestimmt: das Duell startet
+  // die wartende Klasse lässt sich entfernen, das Duell läuft weiter
   const started = await w.json<DuelStanding>("t", `/api/duels/${id}`, "PATCH", { removeClassIds: [w.k.c] });
   assert.equal(started.duel.state, "running");
   assert.deepEqual(started.duel.classes.map((c) => c.name), ["5a", "5b"]);
@@ -1071,7 +1072,7 @@ test("geheime Phase: Auflösen durch die einladende Lehrkraft (POST /reveal), Re
     kind: "practice", classId: w.k.a, opponentIds: [w.k.b, w.k.c], startsOn: day, endsOn: day, settings: { practice: { fromHour: 0, toHour: 24, secretFromHour: 1, revealHour: 12 } },
   });
   const id = duel.duel.id;
-  assert.equal(duel.duel.state, "invited");
+  assert.equal(duel.duel.state, "running", "5a und 5b haben zugesagt");
   assert.equal((await w.call("t2", `/api/duels/${id}/accept`, "POST", { classId: w.k.c })).status, 200);
   startAt(w, id, berlinAt(day, 0, 5));
   round(w, "a1", berlinAt(day, 12), [ok(3), ok(3)]);   // nach Beginn der Phase: 6 Punkte, 3 je Kind
@@ -1484,16 +1485,17 @@ test("together: Gesamtziel nicht geschafft; „voll dabei“ fehlt; Spielraum 0;
   assert.equal(s4.duel.settings.together!.capPerKidDay, 9);
 });
 
-test("together: Einladen und Zustimmen wie bei practice; abgelehnt, wenn weniger als zwei Klassen bleiben", async () => {
+test("together: Einladen und Zustimmen wie bei practice (Start ab zwei Zusagen); abgelehnt, wenn weniger als zwei Klassen bleiben", async () => {
   const w = world();
   const inv = await together(w, [w.k.b, w.k.c]);
-  assert.equal(inv.duel.state, "invited");
+  assert.equal(inv.duel.state, "running", "5a und 5b haben zugesagt, 6a steigt später ein");
   assert.equal(inv.duel.kind, "together");
-  assert.equal(inv.together!.shares[w.k.c], 15, "Anteil auch für die noch nicht zugestimmte Klasse (1 Kind)");
+  assert.deepEqual(inv.duel.invited!.map((c) => c.name), ["6a"]);
   const accepted = await w.json<DuelStanding>("t2", `/api/duels/${inv.duel.id}/accept`, "POST", { classId: w.k.c });
   assert.equal(accepted.duel.state, "running");
   assert.equal(accepted.duel.kind, "together");
   assert.equal(accepted.duel.classes.length, 3);
+  assert.equal(accepted.together!.shares[w.k.c], 15, "Anteil der eingestiegenen Klasse (1 Kind)");
   const b = await together(w, [w.k.c]);
   const declined = await w.json<DuelStanding>("t2", `/api/duels/${b.duel.id}/decline`, "POST", { classId: w.k.c });
   assert.equal(declined.duel.state, "declined");
