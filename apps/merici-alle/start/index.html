@@ -2,7 +2,7 @@
 <!-- Startseite des gemeinsamen Containers (apps/merici-alle): Fach wählen. Der Verteiler (verteiler.mjs) setzt beim Ausliefern
      das Standardfach ein ({{STANDARD}}), lässt Kacheln nicht laufender Fächer weg und rückt Fächer im Aufbau (FAECHER_IM_AUFBAU)
      als kleinen Verweis in den Fuß (Platzhalter AUFBAU). Ziel von „Fach wechseln“ in den Apps.
-     „Dein Fach fehlt?“ führt zur Seite „Idee für ein neues Fach“ im Standardfach (#/fach-idee, kern/src/ui/FachIdee.tsx). -->
+     „Dein Fach fehlt?“ führt zum Ideen-Board ideen.mathemensch.de (Fider), dort schlagen Lehrkräfte vor und stimmen ab. -->
 <html lang="de">
   <head>
     <meta charset="utf-8" />
@@ -80,7 +80,7 @@
         <li data-fach="informatik"><a class="fach" href="informatik/"><img src="informatik/icon.svg" alt="" /><strong>Informatik</strong></a></li>
         <li data-fach="musik"><a class="fach" href="musik/"><img src="musik/icon.svg" alt="" /><strong>Musik</strong></a></li>
       </ul>
-      <p class="idee">Dein Fach fehlt? <a href="{{STANDARD}}/#/fach-idee">Als Lehrkraft eine Idee vorschlagen</a></p>
+      <p class="idee">Dein Fach fehlt? <a href="https://ideen.mathemensch.de/">Als Lehrkraft eine Idee vorschlagen</a></p>
     </main>
     <footer class="aufbau">Im Aufbau:{{AUFBAU}}</footer>
   </body>
