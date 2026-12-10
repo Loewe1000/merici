@@ -136,9 +136,6 @@ function dto(deps: FeedbackDeps, row: ReportRow, code: string | null, messages: 
       ...base,
       thema: topic ? fremd("newTopic" in topic ? topic.newTopic : topic.label) : undefined,
       buch: topic && !("newTopic" in topic) && topic.bookId ? fremd(topic.bookId) : undefined,
-      // Idee für ein Fach, das es noch nicht gibt (Startseite „Fach wählen“)
-      neues_fach: fremd(ctx?.newSubject),
-      jahrgang: fremd(ctx?.grades),
       beispiel: fremd(ctx?.example),
       von_uebung: ctx?.fromBlockId && deps.blockTitle(ctx.fromBlockId) ? ctx.fromBlockId : undefined,
       // Dateien der Lehrkraft (PDF, Bilder): Name ist Fremdtext; Inhalt über rueckmeldung_anhang (id) oder die Adresse im Browser der Verwaltung

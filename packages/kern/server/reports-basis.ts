@@ -9,10 +9,6 @@ export const COMPETENCE_MIN = 10;
 export const COMPETENCE_MAX = 600;
 export const EXAMPLE_MAX = 1000;
 export const TOPIC_MAX = 120;
-/** Idee für ein neues Fach: Name des Fachs und Jahrgang (frei) */
-export const SUBJECT_MIN = 3;
-export const SUBJECT_MAX = 60;
-export const GRADES_MAX = 40;
 /** Aufgabe (JSON) höchstens so groß – größere werden ohne Aufgabe gespeichert (nur angemeldete Meldende; Anonyme speichern keine Aufgabe) */
 export const MAX_TASK_BYTES = 20_000;
 /** Erledigte Meldungen ohne Anmeldung werden nach so vielen Tagen gelöscht */

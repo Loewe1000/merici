@@ -1529,10 +1529,6 @@ export interface SuggestionContext {
   example?: string;
   /** bevorzugte Eingabeformen */
   inputs?: SuggestionInput[];
-  /** Idee für ein Fach, das es noch nicht gibt (Startseite „Fach wählen“ → #/fach-idee): Name des Fachs; das Thema steht in topic.newTopic */
-  newSubject?: string;
-  /** zur Fach-Idee: Jahrgang, frei geschrieben (z. B. „7 bis 9“) */
-  grades?: string;
   /** vorgeschlagen von der Seite dieses Blocks aus */
   fromBlockId?: string;
   route?: string;

@@ -136,9 +136,7 @@ function dto(deps: FeedbackDeps, row: ReportRow, code: string | null, messages: 
     return compact({
       ...base,
       thema: topic ? fremd("newTopic" in topic ? topic.newTopic : topic.label) : undefined,
-      jahrgang: topic && !("newTopic" in topic) ? topic.grade : fremd(ctx?.grades),
-      // Idee für ein Fach, das es noch nicht gibt (Startseite „Fach wählen“)
-      neues_fach: fremd(ctx?.newSubject),
+      jahrgang: topic && !("newTopic" in topic) ? topic.grade : undefined,
       beispiel: fremd(ctx?.example),
       eingabeformen: ctx?.inputs?.length ? ctx.inputs : undefined,
       von_uebung: ctx?.fromBlockId && deps.blockTitle(ctx.fromBlockId) ? ctx.fromBlockId : undefined,

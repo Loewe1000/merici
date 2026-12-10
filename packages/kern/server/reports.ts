@@ -32,7 +32,7 @@ import { ACCESSIBLE_CLASSES_SQL } from "@app/server/access.ts";
 import { closeAdminDoneForTeachersOnce, listMine, markSeen, messagesFor, myUnreadCount, reporterConfirm, reporterReply, staffReply, syncReporterFromInternal } from "./tickets.ts";
 import { catalogTopic, checkReportBlock, sanitizeContextApp, sanitizeSuggestionExtra, TOPIC_REQUIRED } from "@app/server/reports.app.ts";
 import {
-  ANONYMOUS_KEEP_DAYS, ANONYMOUS_PER_HOUR, appRoute, cleanText, COMMENT_MAX, COMMENT_MIN, COMPETENCE_MAX, COMPETENCE_MIN, EXAMPLE_MAX, FEEDBACK_MAX, GRADES_MAX, HOUR, isObject, length, NOTE_MAX, REPORTS_PER_HOUR, SUBJECT_MAX, SUBJECT_MIN, TOPIC_MAX,
+  ANONYMOUS_KEEP_DAYS, ANONYMOUS_PER_HOUR, appRoute, cleanText, COMMENT_MAX, COMMENT_MIN, COMPETENCE_MAX, COMPETENCE_MIN, EXAMPLE_MAX, FEEDBACK_MAX, HOUR, isObject, length, NOTE_MAX, REPORTS_PER_HOUR, TOPIC_MAX,
 } from "./reports-basis.ts";
 
 // Kleinteile und Konstanten (Grenzen, cleanText …) liegen in reports-basis.ts; hier weitergereicht, damit alle Importe von reports.ts weiter gehen
@@ -99,17 +99,6 @@ export function sanitizeSuggestion(raw: unknown): SuggestionContext {
     if (example) context.example = example;
   }
   sanitizeSuggestionExtra(input, context);
-  // Idee für ein Fach, das es noch nicht gibt (Startseite „Fach wählen“): Fach Pflicht, Jahrgang frei; das Thema steht in topic.newTopic
-  if (input.newSubject !== undefined) {
-    if (!("newTopic" in result)) throw new HttpError(400, TOPIC_REQUIRED);
-    const line = (value: unknown) => (typeof value === "string" ? cleanText(value).replace(/\s+/g, " ").trim() : "");
-    const subject = line(input.newSubject);
-    if (length(subject) < SUBJECT_MIN || length(subject) > SUBJECT_MAX) throw new HttpError(400, `Bitte das Fach mit ${SUBJECT_MIN} bis ${SUBJECT_MAX} Zeichen angeben.`);
-    context.newSubject = subject;
-    const grades = line(input.grades);
-    if (length(grades) > GRADES_MAX) throw new HttpError(400, `Der Jahrgang darf höchstens ${GRADES_MAX} Zeichen haben.`);
-    if (grades) context.grades = grades;
-  }
   if (typeof input.fromBlockId === "string" && /^[a-z0-9][a-z0-9._-]{0,79}$/i.test(input.fromBlockId)) context.fromBlockId = input.fromBlockId;
   if (typeof input.route === "string" && appRoute(input.route.slice(0, 200))) context.route = input.route.slice(0, 200);
   return context;
