@@ -2,7 +2,7 @@
 // mit dem Stand der meldenden Person daneben (nur lesend), Wortlaut, Damals und heute, Zusammenhang, Verlauf mit Antwortfeld,
 // Notiz und unten die Leiste mit den Folgen der Abschluss-Knöpfe.
 import { useRef, useState, type ReactNode } from "react";
-import { Check, ChevronLeft, ExternalLink, MessageCircle, MoreHorizontal, RotateCcw, StickyNote, ThumbsDown, ThumbsUp, Trash2, TriangleAlert } from "lucide-react";
+import { Check, ChevronLeft, Download, ExternalLink, FileText, ImageIcon, MessageCircle, MoreHorizontal, RotateCcw, StickyNote, ThumbsDown, ThumbsUp, Trash2, TriangleAlert } from "lucide-react";
 import { LEVEL_LABELS } from "@app/src/content";
 import type { Report, ReporterStatus, ReportStatus } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
@@ -12,7 +12,9 @@ import { FOCUS_SHOWS_TASK, RAW_ID_LABEL, ReportTaskView } from "@app/src/ui/repo
 import { formatClassName } from "../common";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { MenuItem, Pop } from "../layout";
-import { MESSAGE_MAX, VERDICT_LABEL } from "../../shared/reports";
+import { attachmentUrl, MESSAGE_MAX, VERDICT_LABEL, type ReportAttachment } from "../../shared/reports";
+import { mitBasis } from "../../basis";
+import { formatBytes } from "../SuggestAttachments";
 import { ComparePanel, compareFor } from "./Compare";
 import { artOf, exerciseName, isClosed, lastConfirm, pillOf, reporterName, seesText, stageOf, stageSub, titleOf } from "./stage";
 import { deviceText, SOURCE_LABEL, stampTime, STATE_TEXT } from "./labels";
@@ -33,6 +35,29 @@ function Section({ title, children, aside }: { title: string; children: ReactNod
 }
 
 type Fact = [label: string, value: string | null | false | undefined];
+
+/** Anhänge eines Vorschlags: Bilder als Vorschau, PDFs und HEIC als Symbol; Klick öffnet in neuem Tab, der Pfeil lädt herunter */
+function Attachments({ files }: { files: ReportAttachment[] }) {
+  return (
+    <ul className="report-attachments">
+      {files.map((file) => {
+        const showable = file.mime.startsWith("image/") && file.mime !== "image/heic";
+        return (
+          <li key={file.id} className="report-attachment">
+            <a className="report-attachment-view" href={mitBasis(attachmentUrl(file.id, file.mime === "image/heic"))} target="_blank" rel="noopener" title={`${file.name} öffnen`}>
+              {showable ? <img src={mitBasis(attachmentUrl(file.id))} alt={file.name} loading="lazy" /> : file.mime === "application/pdf" ? <FileText size={34} aria-hidden="true" /> : <ImageIcon size={34} aria-hidden="true" />}
+            </a>
+            <span className="report-attachment-name" title={file.name}>{file.name}</span>
+            <span className="report-attachment-meta">
+              <span className="muted">{formatBytes(file.bytes)}</span>
+              <a className="icon-button" href={mitBasis(attachmentUrl(file.id, true))} download={file.name} aria-label={`${file.name} herunterladen`} title="Herunterladen"><Download size={16} aria-hidden="true" /></a>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function FactGroup({ title, facts, lines }: { title: string; facts?: readonly Fact[]; lines?: readonly (string | null | false | undefined)[] }) {
   const shown = (facts ?? []).filter((fact): fact is [string, string] => !!fact[1]);
@@ -255,6 +280,12 @@ export function ReportDetail({ report, related, onChanged, onDelete, onSelect, o
           ? <p className="quote none">Kein Text.{report.verdict ? ` ${name} hat nur „${VERDICT_LABEL[report.verdict]}“ angetippt.` : ""}</p>
           : <p className="quote none">Kein Text.</p>}
       </Section>
+
+      {report.kind === "suggestion" && (report.attachments?.length ?? 0) > 0 && (
+        <Section title={report.attachments!.length === 1 ? "Datei" : `Dateien (${report.attachments!.length})`}>
+          <Attachments files={report.attachments!} />
+        </Section>
+      )}
 
       {report.kind === "report" && (
         <Section title="Damals und heute">

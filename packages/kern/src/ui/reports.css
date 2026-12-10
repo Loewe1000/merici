@@ -35,6 +35,27 @@
 .report-thanks { display: flex; align-items: center; gap: 12px; padding-bottom: 28px; font-size: 1.1rem; font-weight: 600; }
 .report-thanks svg { color: var(--good); flex: none; }
 
+/* Anhänge an „Aufgabentyp vorschlagen“ (SuggestAttachments.tsx) und ihre Anzeige in der Verwaltung (ReportDetail.tsx) */
+.suggest-drop {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px;
+  border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--surface);
+}
+.suggest-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.suggest-files { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.suggest-file { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.suggest-file.error { border-color: var(--accent-2); }
+.suggest-file.error .muted { color: var(--accent-2-strong); }
+.suggest-file-thumb { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; overflow: hidden; background: var(--surface-2); color: var(--muted); }
+.suggest-file-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.suggest-file-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .92rem; }
+.suggest-file-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.report-attachments { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.report-attachment { display: flex; flex-direction: column; gap: 4px; width: 148px; }
+.report-attachment-view { display: grid; place-items: center; height: 110px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface-2); color: var(--muted); }
+.report-attachment-view img { width: 100%; height: 100%; object-fit: cover; }
+.report-attachment-name { font-size: .85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.report-attachment-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: .8rem; }
+
 /* ---------- Verwaltung: Meldungen, Vorschläge ---------- */
 
 .reports-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }

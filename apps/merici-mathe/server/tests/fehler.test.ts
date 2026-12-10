@@ -204,7 +204,7 @@ test("MCP fehler_auswerten: nur für Admins, anonym", async () => {
 
   const admin = await connect(await tokenFor("admin"));
   const tools = (await admin.listTools()).tools.map((t) => t.name);
-  assert.equal(tools.length, 81); // Lehrkraft (51) + 30 nur für Admins: fehler_auswerten; textkorrekturen_lesen, textkorrektur_setzen, textkorrektur_loeschen; 16 werkstatt_* (inkl. Bilder, KI-Verbrauch, Meldungen); rollen_auflisten, rolle_setzen; pruefrechte_auflisten, pruefrecht_setzen, pruefstatus, pruefung_setzen; rueckmeldungen_lesen, rueckmeldung_bearbeiten; entwuerfe_auflisten, veroeffentlichen
+  assert.equal(tools.length, 82); // Lehrkraft (51) + 31 nur für Admins: fehler_auswerten; textkorrekturen_lesen, textkorrektur_setzen, textkorrektur_loeschen; 16 werkstatt_* (inkl. Bilder, KI-Verbrauch, Meldungen); rollen_auflisten, rolle_setzen; pruefrechte_auflisten, pruefrecht_setzen, pruefstatus, pruefung_setzen; rueckmeldungen_lesen, rueckmeldung_bearbeiten, rueckmeldung_anhang; entwuerfe_auflisten, veroeffentlichen
   assert.ok(tools.includes("fehler_auswerten"));
   const result = await admin.callTool({ name: "fehler_auswerten", arguments: { nur_nicht_abgefangen: true } }) as { isError?: boolean; content: { text: string }[] };
   assert.ok(!result.isError);

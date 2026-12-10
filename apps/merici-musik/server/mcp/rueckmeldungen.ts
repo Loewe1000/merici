@@ -8,6 +8,8 @@ import { all, get, nowIso, run, type Db, type ReportRow } from "../db.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { NOTE_MAX, TASK_KEY_PATTERN, cleanText, length } from "../reports.ts";
 import { messagesFor, staffReply, syncReporterFromInternal } from "@schule/kern/server/tickets.ts";
+import { attachmentsFor } from "@schule/kern/server/suggestion-attachments.ts";
+import { attachmentUrl } from "@schule/kern/src/shared/reports.ts";
 import { authoredText, CHILD_TEXT_MARK, DEVICE_TEXT_MARK, day, pseudonyms, safeTaskText, trustedTask } from "./anon.ts";
 import { makeNameFilter } from "../namefilter.ts";
 import { classStudentIds } from "./results.ts";
@@ -136,6 +138,11 @@ function dto(deps: FeedbackDeps, row: ReportRow, code: string | null, messages: 
       buch: topic && !("newTopic" in topic) && topic.bookId ? fremd(topic.bookId) : undefined,
       beispiel: fremd(ctx?.example),
       von_uebung: ctx?.fromBlockId && deps.blockTitle(ctx.fromBlockId) ? ctx.fromBlockId : undefined,
+      // Dateien der Lehrkraft (PDF, Bilder): Name ist Fremdtext; Inhalt über rueckmeldung_anhang (id) oder die Adresse im Browser der Verwaltung
+      anhaenge: (() => {
+        const files = attachmentsFor(deps.db, [row.id]).get(row.id) ?? [];
+        return files.length ? files.map((f) => ({ id: f.id, name: fremd(f.name), typ: f.mime, groesse_kb: Math.max(1, Math.round(f.bytes / 1024)), adresse: attachmentUrl(f.id) })) : undefined;
+      })(),
     });
   }
   const ctx = parse<ReportContext>(row.context_json);

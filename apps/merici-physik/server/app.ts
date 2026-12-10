@@ -13,6 +13,7 @@ import { HttpError } from "@schule/kern/server/errors.ts";
 import { cacheInvalidation, configureCache } from "@schule/kern/server/cache.ts";
 import { createClassCompute } from "@schule/kern/server/class-compute.ts";
 import { compressResponses } from "@schule/kern/server/compress.ts";
+import { ATTACHMENT_REQUEST_BYTES, ATTACHMENT_UPLOAD_PATH } from "@schule/kern/server/suggestion-attachments.ts";
 import { oidcRoutes, ssoRoutes } from "@schule/kern/server/oidc.ts";
 import { ensureSsoSchema } from "@schule/kern/server/sso-schema.ts";
 import { mailApiRoutes, mailPublicRoutes } from "@schule/kern/server/mail/routes.ts";
@@ -110,7 +111,13 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   const apiLimit = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ error: "Die Anfrage ist zu groß." }, 413) });
   const smallLimit = apiLimit(1024 * 1024);
   const imageLimit = apiLimit(3 * 1024 * 1024); // Bild-Upload der Werkstatt: 2 MB als Base64 in JSON
-  app.use("/api/*", (c, next) => (c.req.method === "POST" && c.req.path === "/api/workshop/images" ? imageLimit(c, next) : smallLimit(c, next)));
+  const attachmentLimit = apiLimit(ATTACHMENT_REQUEST_BYTES); // Anhang zu „Aufgabentyp vorschlagen“: 10 MB als Base64 in JSON
+  app.use("/api/*", (c, next) => {
+    if (c.req.method !== "POST") return smallLimit(c, next);
+    if (c.req.path === "/api/workshop/images") return imageLimit(c, next);
+    if (c.req.path === ATTACHMENT_UPLOAD_PATH) return attachmentLimit(c, next);
+    return smallLimit(c, next);
+  });
   app.use("/api/*", csrfGuard(config.publicUrl));
   app.use("/api/*", sessionMiddleware({ db, config, session, secret, catalog }));
   for (const { path, app: sub } of activityRoutes({ db, config, secret })) app.route(path, sub); // Aktivitäten (Merici Informatik: Kurse)

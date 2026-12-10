@@ -16,6 +16,7 @@ import { challengeSchemaSql, duelSchemaSql, ensureDuelFreezeColumns } from "@sch
 import { ensureClassFocusColumn } from "@schule/kern/server/class-focus-schema.ts";
 import { ensureMailSchema } from "@schule/kern/server/mail/schema.ts";
 import { ensureLoginCodeSchema } from "@schule/kern/server/login-codes-schema.ts";
+import { ensureSuggestionAttachmentSchema } from "@schule/kern/server/suggestion-attachments.ts";
 import { ensureLocalAdminSchema, migrateUsersForLocalAdmin } from "@schule/kern/server/local-admin-schema.ts";
 import { ensureSsoSchema } from "@schule/kern/server/sso-schema.ts";
 import { invitationSchemaSql } from "@schule/kern/server/invitations-schema.ts";
@@ -47,6 +48,7 @@ export function openDatabase(file: string, options: { targetVersion?: number } =
   ensureClassFocusColumn(db);
   ensureMailSchema(db);
   ensureLoginCodeSchema(db);
+  ensureSuggestionAttachmentSchema(db);
   ensureLocalAdminSchema(db);
   ensureSsoSchema(db);
   ensureClassFreePracticeColumn(db);

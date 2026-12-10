@@ -237,7 +237,7 @@ test("MCP pruefstatus/pruefung_setzen: nur für Admins", async () => {
 
   const admin = await connect(await tokenFor("admin"));
   const tools = (await admin.listTools()).tools.map((t) => t.name);
-  assert.equal(tools.length, 87); // wie fehler.test.ts
+  assert.equal(tools.length, 88); // wie fehler.test.ts
   assert.ok(tools.includes("pruefstatus") && tools.includes("pruefung_setzen") && tools.includes("pruefrecht_setzen") && tools.includes("pruefrechte_auflisten"));
   const call = async (name: string, args: Record<string, unknown>) => {
     const result = await admin.callTool({ name, arguments: args }) as { isError?: boolean; content: { text: string }[] };

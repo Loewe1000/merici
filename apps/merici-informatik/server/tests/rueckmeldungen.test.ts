@@ -91,7 +91,7 @@ test("Rückmeldungen per MCP: nur Admins sehen die Werkzeuge", async () => {
   const teacher = await w.connect("teacher");
   const names = (await teacher.listTools()).tools.map((t) => t.name);
   assert.equal(names.length, 51); // + 6 ordner_*/in_ordner_legen (910209f3)
-  assert.ok(!names.includes("rueckmeldungen_lesen") && !names.includes("rueckmeldung_bearbeiten"));
+  assert.ok(!names.includes("rueckmeldungen_lesen") && !names.includes("rueckmeldung_bearbeiten") && !names.includes("rueckmeldung_anhang"));
   assert.ok(names.includes("meldungen_lesen") && names.includes("meldung_bearbeiten"));
   const refused = await call(teacher, "rueckmeldungen_lesen").catch((e: Error) => ({ error: true, text: String(e.message), data: null }));
   assert.ok(refused.error);
@@ -100,9 +100,9 @@ test("Rückmeldungen per MCP: nur Admins sehen die Werkzeuge", async () => {
   const adminNames = (await admin.listTools()).tools.map((t) => t.name);
   // dazu für Admins: rueckmeldungen_lesen/rueckmeldung_bearbeiten, rollen_auflisten/rolle_setzen, entwuerfe_auflisten/veroeffentlichen,
   // pruefstatus/pruefung_setzen (Prüfung der Aufgaben) und pruefrechte_auflisten/pruefrecht_setzen
-  assert.equal(adminNames.length, names.length + 10);
+  assert.equal(adminNames.length, names.length + 11); // + rueckmeldung_anhang
   for (const name of ["pruefstatus", "pruefung_setzen", "pruefrechte_auflisten", "pruefrecht_setzen"]) assert.ok(adminNames.includes(name) && !names.includes(name), name);
-  assert.ok(adminNames.includes("rueckmeldungen_lesen") && adminNames.includes("rueckmeldung_bearbeiten"));
+  assert.ok(adminNames.includes("rueckmeldungen_lesen") && adminNames.includes("rueckmeldung_bearbeiten") && adminNames.includes("rueckmeldung_anhang"));
   await admin.close();
 });
 

@@ -7,7 +7,7 @@ import type { Level, Task } from "../content/types";
 import type { LsStatus } from "./lernstand";
 import type { RecentItem } from "@schule/kern/src/shared/goal";
 import type { CourseStuckKid } from "@schule/kurse/src/shared/course-teacher";
-import type { FeedbackCategory, FeedbackContext, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportMessage, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus } from "@schule/kern/src/shared/reports";
+import type { FeedbackCategory, FeedbackContext, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportMessage, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus, ReportAttachment } from "@schule/kern/src/shared/reports";
 // Gemeinsame Konstanten und Typen der Rückmeldungen liegen im Kern und werden hier weitergereicht
 export { FEEDBACK_CATEGORIES, MESSAGE_MAX, REPORT_CATEGORIES, REPORT_VERDICTS, REPORT_VERDICT_IDS, VERDICT_LABEL, verdictsFor, REPORT_SOURCES, REPORT_STATES, REPORT_STATUSES, REPORTER_STATUS_LABEL, REPORTER_STATUSES, TEACHER_REPORT_STATUSES } from "@schule/kern/src/shared/reports";
 export type { FeedbackCategory, FeedbackContext, NewFeedback, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportMessage, ReportReply, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus } from "@schule/kern/src/shared/reports";
@@ -1432,6 +1432,8 @@ export interface NewSuggestion {
   /** was geübt werden soll (Kompetenz, 1–2 Sätze; 10–600 Zeichen) */
   competence: string;
   context: SuggestionContext;
+  /** vorher einzeln hochgeladene Anhänge (PDF, Bilder; höchstens 5) */
+  attachmentIds?: string[];
 }
 
 // Allgemeines „Feedback zur App“ (Kontomenü, Lehrkräfte und Schüler:innen; lesen nur Admins)
@@ -1462,6 +1464,8 @@ export interface Report {
   suggestion: SuggestionContext | null;
   /** Feedback: Seite, Fenstergröße usw. (sonst null) */
   feedback: FeedbackContext | null;
+  /** Vorschlag: angehängte PDFs und Bilder (Admin-Liste) */
+  attachments?: ReportAttachment[];
   /** Meldung: Stand bei den Lehrkräften des Kindes (getrennt vom Status des Admins) */
   teacherStatus?: TeacherReportStatus;
   /** Meldung: kurze Notiz der Lehrkräfte (sichtbar für Lehrkräfte der Klasse und Admin) */

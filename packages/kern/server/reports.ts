@@ -24,8 +24,9 @@ import type { Level } from "@app/src/content/types.ts";
 import type { AppEnv } from "@app/server/api.ts";
 import type { BlockCatalog } from "@app/server/blocks.ts";
 import type { Config } from "@app/server/config.ts";
-import { all, get, newId, nowIso, run, type Db, type ReportRow, type UserRow } from "@app/server/db.ts";
+import { all, get, newId, nowIso, run, transaction, type Db, type ReportRow, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "./errors.ts";
+import { attachmentResponse, attachmentsFor, deleteOpenAttachment, linkAttachments, parseAttachmentIds, storeOpenAttachment } from "./suggestion-attachments.ts";
 import { isAdmin } from "@app/server/sessions.ts";
 import { ACCESSIBLE_CLASSES_SQL } from "@app/server/access.ts";
 import { closeAdminDoneForTeachersOnce, listMine, markSeen, messagesFor, myUnreadCount, reporterConfirm, reporterReply, staffReply, syncReporterFromInternal } from "./tickets.ts";
@@ -211,10 +212,14 @@ function toReport(row: ReportListRow, blockTitle: (id: string) => string | undef
   };
 }
 
-/** Verläufe (Antworten/Rückantworten) an die Meldungen hängen */
+/** Verläufe (Antworten/Rückantworten) und bei Vorschlägen die Anhänge an die Meldungen hängen */
 function withMessages<T extends Report>(db: Db, reports: T[]): T[] {
   const map = messagesFor(db, reports.filter((item) => item.canReply).map((item) => item.id));
-  return reports.map((item) => (item.canReply ? { ...item, messages: map.get(item.id) ?? [] } : item));
+  const files = attachmentsFor(db, reports.filter((item) => item.kind === "suggestion").map((item) => item.id));
+  return reports.map((item) => {
+    const withFiles = item.kind === "suggestion" ? { ...item, attachments: files.get(item.id) ?? [] } : item;
+    return item.canReply ? { ...withFiles, messages: map.get(item.id) ?? [] } : withFiles;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -421,15 +426,43 @@ export function reportRoutes({ db, config, catalog }: { db: Db; config: Config; 
     if (length(competence) < COMPETENCE_MIN) throw new HttpError(400, "Bitte beschreib in ein, zwei Sätzen, was geübt werden soll.");
     if (length(competence) > COMPETENCE_MAX) throw new HttpError(400, `Die Beschreibung darf höchstens ${COMPETENCE_MAX} Zeichen haben.`);
     const context = sanitizeSuggestion(body.context);
+    const attachmentIds = parseAttachmentIds(db, user.id, body.attachmentIds);
     if (!takeSlot(c, user)) throw new HttpError(429, TOO_MANY);
     const id = newId();
-    run(
-      db,
-      `INSERT INTO reports (id, created_at, user_id, role, kind, block_id, category, comment, context_json, status)
-       VALUES (?, ?, ?, 'teacher', 'suggestion', ?, 'other', ?, ?, 'neu')`,
-      id, nowIso(), user.id, context.fromBlockId ?? null, competence, JSON.stringify(context),
-    );
+    transaction(db, () => {
+      run(
+        db,
+        `INSERT INTO reports (id, created_at, user_id, role, kind, block_id, category, comment, context_json, status)
+         VALUES (?, ?, ?, 'teacher', 'suggestion', ?, 'other', ?, ?, 'neu')`,
+        id, nowIso(), user.id, context.fromBlockId ?? null, competence, JSON.stringify(context),
+      );
+      linkAttachments(db, user.id, id, attachmentIds);
+    });
     return c.json({ ok: true as const, id }, 201);
+  });
+
+  // Anhänge zum Vorschlag (PDF, Bilder): einzeln hochladen, beim Absenden per attachmentIds anhängen (kern/server/suggestion-attachments.ts)
+  const requireTeacher = (c: Context<AppEnv>): UserRow => {
+    const user = c.get("user");
+    if (!user) throw new HttpError(401, "Du bist nicht angemeldet. Bitte melde dich an.");
+    if (user.role !== "teacher") throw new HttpError(403, "Dateien anhängen können nur Lehrkräfte.");
+    return user;
+  };
+  app.post("/suggestions/attachments", async (c) => {
+    const user = requireTeacher(c);
+    const body = await jsonBody(c);
+    return c.json(storeOpenAttachment(db, user.id, { name: body.name, data: body.data }), 201);
+  });
+  app.delete("/suggestions/attachments/:id", (c) => {
+    const user = requireTeacher(c);
+    deleteOpenAttachment(db, user.id, c.req.param("id"));
+    return c.json({ ok: true as const });
+  });
+  /** Ansehen bzw. Herunterladen (?download=1): Admins alle, sonst nur die eigenen */
+  app.get("/attachments/:id", (c) => {
+    const user = c.get("user");
+    if (!user) throw new HttpError(401, "Du bist nicht angemeldet. Bitte melde dich an.");
+    return attachmentResponse(db, c.req.param("id"), { id: user.id, admin: isAdmin(user, config) }, c.req.query("download") === "1");
   });
 
   // --- Feedback zur App (angemeldete Lehrkräfte und Schüler:innen) ---------------------

@@ -1,5 +1,5 @@
 // „Aufgabentyp vorschlagen“ (nur Lehrkräfte): Thema aus dem Katalog oder neues Thema, was geübt werden soll,
-// optional Beispielaufgabe und gewünschte Eingabeform. Landet bei den Admins unter „Rückmeldungen → Vorschläge“.
+// optional Beispielaufgabe, gewünschte Eingabeform und Dateien (PDF, Bilder: kern/src/ui/SuggestAttachments.tsx). Landet bei den Admins unter „Rückmeldungen → Vorschläge“.
 import { gradeLabel } from "@schule/kern/src/shared/grades";
 import { useState, type FormEvent } from "react";
 import { CircleCheck, Lightbulb } from "lucide-react";
@@ -9,6 +9,7 @@ import { api, errorMessage } from "../api";
 import { Dialog } from "@schule/kern/src/ui/common";
 import { Select } from "@schule/kern/src/ui/Select";
 import { profil } from "@schule/kern/src/shared/profil";
+import { SuggestAttachments, useSuggestAttachments } from "@schule/kern/src/ui/SuggestAttachments";
 
 export const INPUT_LABEL: Record<SuggestionInput, string> = {
   number: "Zahl eingeben",
@@ -54,6 +55,9 @@ export function SuggestDialog({ preset, fromBlockId, onClose }: { preset?: Topic
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const files = useSuggestAttachments();
+  /** Abbrechen: schon hochgeladene Dateien wieder löschen */
+  const cancel = () => { if (!sent) files.discard(); onClose(); };
 
   const book = gradedBooks.find((item) => item.grade === grade) ?? null;
   const chapter = book?.chapters.find((item) => item.id === chapterId) ?? null;
@@ -72,12 +76,15 @@ export function SuggestDialog({ preset, fromBlockId, onClose }: { preset?: Topic
       topic = { grade: book.grade ?? null, chapterId: chapter.id, sectionId: section?.id ?? null, label };
     }
     if (competence.trim().length < 10) { setProblem("Bitte beschreib in ein, zwei Sätzen, was geübt werden soll."); return; }
+    if (files.uploading) { setProblem("Bitte warte, bis alle Dateien hochgeladen sind."); return; }
+    if (files.failed) { setProblem("Eine Datei ließ sich nicht hochladen. Bitte entferne sie oder versuch es noch einmal."); return; }
     setProblem(null);
     setBusy(true);
     try {
       await api.sendSuggestion({
         competence: competence.trim(),
         context: { topic, ...(example.trim() ? { example: example.trim() } : {}), ...(inputs.length ? { inputs } : {}), ...(fromBlockId ? { fromBlockId } : {}), route: window.location.hash.slice(0, 200) },
+        ...(files.ids.length ? { attachmentIds: files.ids } : {}),
       });
       setSent(true);
     } catch (err) {
@@ -96,7 +103,7 @@ export function SuggestDialog({ preset, fromBlockId, onClose }: { preset?: Topic
   }
 
   return (
-    <Dialog title="Aufgabentyp vorschlagen" onClose={onClose} wide>
+    <Dialog title="Aufgabentyp vorschlagen" onClose={cancel} wide>
       <form className="form suggest-form" onSubmit={submit} noValidate>
         <p>Welche Art von Aufgabe fehlt? Der Vorschlag geht an die Admins von {profil.name}.</p>
         <fieldset className="field">
@@ -140,6 +147,7 @@ export function SuggestDialog({ preset, fromBlockId, onClose }: { preset?: Topic
           <span>Beispielaufgabe <span className="muted">(optional)</span></span>
           <textarea value={example} maxLength={1000} rows={3} onChange={(event) => setExample(event.target.value)} placeholder="So könnte eine Aufgabe aussehen …" />
         </label>
+        <SuggestAttachments state={files} />
         <fieldset className="field">
           <legend>Eingabe <span className="muted">(optional)</span></legend>
           <div className="report-chips">
@@ -155,8 +163,8 @@ export function SuggestDialog({ preset, fromBlockId, onClose }: { preset?: Topic
         </fieldset>
         {problem && <p className="report-problem" role="alert">{problem}</p>}
         <div className="dialog-actions">
-          <button type="button" className="button secondary" onClick={onClose}>Abbrechen</button>
-          <button type="submit" className="button primary" disabled={busy}>{busy ? "Wird gesendet …" : "Vorschlag senden"}</button>
+          <button type="button" className="button secondary" onClick={cancel}>Abbrechen</button>
+          <button type="submit" className="button primary" disabled={busy || files.uploading}>{busy ? "Wird gesendet …" : "Vorschlag senden"}</button>
         </div>
       </form>
     </Dialog>

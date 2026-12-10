@@ -114,3 +114,15 @@ export interface ReportReply { text?: string; status?: ReporterStatus }
 /** Stand einer Aufgaben-Meldung aus Sicht der Lehrkräfte */
 export type TeacherReportStatus = "neu" | "gesehen" | "erledigt";
 export const TEACHER_REPORT_STATUSES: readonly TeacherReportStatus[] = ["neu", "gesehen", "erledigt"];
+
+// Anhänge an „Aufgabentyp vorschlagen“ (kern/server/suggestion-attachments.ts): PDFs und Bilder, Art nach Inhalt erkannt
+export type ReportAttachmentMime = "application/pdf" | "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/heic";
+export interface ReportAttachment {
+  id: string;
+  /** gesäuberter Dateiname, Endung passend zur erkannten Art */
+  name: string;
+  mime: ReportAttachmentMime;
+  bytes: number;
+}
+/** Adresse zum Ansehen bzw. Herunterladen (nur Admins und die Lehrkraft, die die Datei hochgeladen hat) */
+export const attachmentUrl = (id: string, download = false) => `/api/reports/attachments/${encodeURIComponent(id)}${download ? "?download=1" : ""}`;
