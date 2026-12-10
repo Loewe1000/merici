@@ -664,7 +664,29 @@ export function duelStanding(db: Db, catalog: BlockCatalog, id: string, now = ne
  * Duelle nach dem letzten Tag beenden (lazy); der Sieger wird dabei festgeschrieben. Zählende Duelle (Wer übt mehr, Alle zusammen)
  * enden schon am letzten Tag mit dem Ende des Zeitfensters, weil danach nichts mehr zählt; „Wer ist zuerst sicher“ um Mitternacht.
  */
+/**
+ * Mindestens zwei Klassen zugestimmt → läuft; weniger als zwei Klassen übrig → abgelehnt. Klassen, die beim Start noch nicht geantwortet
+ * haben, gelten danach wie nachträglich hinzugefügte (added_at): sie stehen als „eingeladen“ daneben und zählen nach ihrer Zustimmung
+ * rückwirkend ab dem Beginn mit (bei „zuerst sicher“ ab ihrer Zustimmung)
+ */
+function advanceDuel(db: Db, catalog: BlockCatalog, id: string, now: Date): void {
+  const row = duelRow(db, id);
+  if (row.state !== "invited") return;
+  const rest = classRows(db, id).filter((c) => c.declined_at === null);
+  if (rest.length < 2) run(db, "UPDATE duels SET state = 'declined' WHERE id = ? AND state = 'invited'", id);
+  else if (rest.filter((c) => c.accepted_at !== null).length >= 2) {
+    run(db, "UPDATE duel_classes SET added_at = ? WHERE duel_id = ? AND accepted_at IS NULL AND declined_at IS NULL AND added_at IS NULL", now.toISOString(), id);
+    run(db, "UPDATE duels SET state = 'running' WHERE id = ? AND state = 'invited'", id);
+    // Start: Kinderliste je Klasse und (bei „zuerst sicher“) den Stand der Themen-Übungen je Kind festhalten
+    freezeDuel(db, catalog, duelRow(db, id), now);
+  }
+}
+
 export function settleDuels(db: Db, catalog: BlockCatalog, now: Date): void {
+  // wartende Duelle, die schon zwei Zusagen haben (vor der Regel „Start ab zwei Zusagen“ angelegt): jetzt starten
+  const ready = all<{ id: string }>(db, `SELECT d.id FROM duels d WHERE d.state = 'invited'
+    AND (SELECT COUNT(*) FROM duel_classes dc WHERE dc.duel_id = d.id AND dc.accepted_at IS NOT NULL AND dc.declined_at IS NULL) >= 2`);
+  for (const { id } of ready) advanceDuel(db, catalog, id, now);
   const today = berlinDay(now);
   const hour = berlinHour(now);
   const due = all<DuelRow>(db, "SELECT * FROM duels WHERE state IN ('invited', 'running') AND ends_on <= ?", today)
@@ -965,23 +987,7 @@ export function duelRoutes({ db, catalog, demo = false }: DuelDeps) {
     }
   };
 
-  /**
-   * Mindestens zwei Klassen zugestimmt → läuft; weniger als zwei Klassen übrig → abgelehnt. Klassen, die beim Start noch nicht geantwortet
-   * haben, gelten danach wie nachträglich hinzugefügte (added_at): sie stehen als „eingeladen“ daneben und zählen nach ihrer Zustimmung
-   * rückwirkend ab dem Beginn mit (bei „zuerst sicher“ ab ihrer Zustimmung)
-   */
-  const advance = (id: string) => {
-    const row = duelRow(db, id);
-    if (row.state !== "invited") return;
-    const rest = classRows(db, id).filter((c) => c.declined_at === null);
-    if (rest.length < 2) run(db, "UPDATE duels SET state = 'declined' WHERE id = ? AND state = 'invited'", id);
-    else if (rest.filter((c) => c.accepted_at !== null).length >= 2) {
-      run(db, "UPDATE duel_classes SET added_at = ? WHERE duel_id = ? AND accepted_at IS NULL AND declined_at IS NULL AND added_at IS NULL", nowIso(), id);
-      run(db, "UPDATE duels SET state = 'running' WHERE id = ? AND state = 'invited'", id);
-      // Start: Kinderliste je Klasse und (bei „zuerst sicher“) den Stand der Themen-Übungen je Kind festhalten
-      freezeDuel(db, catalog, duelRow(db, id), new Date());
-    }
-  };
+  const advance = (id: string) => advanceDuel(db, catalog, id, new Date());
 
   /** Tags für den Zwischenspeicher: alle Klassen, die an den Duellen beteiligt sind (der Stand hängt an den Runden beider Seiten) */
   const duelTags = (duelIds: readonly string[]) => {

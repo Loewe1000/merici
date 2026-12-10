@@ -1521,3 +1521,14 @@ test("together: Beitritt und Austritt ändern festgeschriebene Tage nicht (Rohpu
   assert.deepEqual(after.together!.shares, { [w.k.a]: 3, [w.k.b]: 12 });
   assert.equal(after.together!.days[0]!.contrib[w.k.a], 3.8);
 });
+
+test("Start ab zwei Zusagen: ein wartendes Duell mit schon zwei Zusagen startet beim nächsten Abruf", async () => {
+  const w = world();
+  const waiting = await practice(w, [w.k.c, w.k.b], {});
+  // 5a und 5b eigene Klassen, also schon gestartet; ein älteres wartendes Duell nachbauen: zurück auf „invited“ mit zwei Zusagen
+  w.db.prepare("UPDATE duels SET state = 'invited' WHERE id = ?").run(waiting.duel.id);
+  w.db.prepare("UPDATE duel_classes SET added_at = NULL WHERE duel_id = ?").run(waiting.duel.id);
+  const read = await w.json<DuelStanding>("t", `/api/duels/${waiting.duel.id}`);
+  assert.equal(read.duel.state, "running");
+  assert.deepEqual(read.duel.invited!.map((c) => c.name), ["6a"], "6a steigt später ein");
+});
