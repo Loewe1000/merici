@@ -40,6 +40,7 @@ function ordnerMitVorrat(name: string, nur?: string[]): string {
   for (const f of FAECHER) if (!nur || nur.includes(f.fach)) kopiere(path.join(VORRAT, f.datei), path.join(dir, f.datei));
   return dir;
 }
+const arbeitsordnerIn = (dir: string) => fs.readdirSync(dir).filter((n) => n.startsWith(".migration-laufend"));
 const staende = (dir: string) => Object.fromEntries(FAECHER.map((f) => [f.fach, dateiStand(path.join(dir, f.datei))]));
 
 /** Inhalt einer Einzeldatei je Tabelle (über eine Kopie, das Original bleibt unberührt) */
@@ -78,7 +79,7 @@ test("alle vier Fächer: zusammenführen, Originale unberührt, zurück Hash-gle
   assert.equal(inv.layout, 2);
   assert.deepEqual(inv.fremd, []);
   assert.ok(fs.existsSync(path.join(dir, "merici-migration-bericht.json")));
-  assert.ok(!fs.existsSync(path.join(dir, ".migration-laufend")), "Arbeitsordner aufgeräumt");
+  assert.deepEqual(arbeitsordnerIn(dir), [], "Arbeitsordner aufgeräumt");
   // der Bericht enthält keine Inhalte, nur Zahlen und Hashes
   assert.doesNotMatch(fs.readFileSync(path.join(dir, "merici-migration-bericht.json"), "utf8"), /geheim-|sk-test|wert-/);
 
@@ -178,7 +179,7 @@ test("Quelle ändert sich während des Laufs: Abbruch, kein Ziel", () => {
     /während der Migration geändert/,
   );
   assert.ok(!fs.existsSync(path.join(dir, "merici.sqlite")));
-  assert.ok(!fs.existsSync(path.join(dir, ".migration-laufend")));
+  assert.deepEqual(arbeitsordnerIn(dir), []);
 });
 
 test("fremder Arbeitsordner, Gesamtdatei als Quelle, Trigger: Abbruch ohne Änderung", () => {
@@ -323,4 +324,62 @@ test("harter Abbruch (SIGKILL) zu beliebiger Zeit: Ziel fehlt oder ist vollstän
   const b = zusammenfuehren({ ordner: dir, env: ENV });
   assert.equal(b.faecher.length, 4);
   assert.equal(vergleicheMitQuellen(ziel, quellen).length, 4);
+});
+
+/** Startet merge-lauf.ts als eigenen Prozess (node --import tsx) und liefert Exit-Code und Ausgabe */
+function lauf(dir: string): Promise<{ code: number | null; aus: string; err: string }> {
+  const kind = spawn(process.execPath, ["--import", "tsx", path.join(ROOT, "packages/kern/server/tests/merge-lauf.ts"), dir], { cwd: ROOT, env: { ...process.env, ...ENV }, stdio: ["ignore", "pipe", "pipe"] });
+  let aus = "";
+  let err = "";
+  kind.stdout!.on("data", (d: Buffer) => (aus += d.toString()));
+  kind.stderr!.on("data", (d: Buffer) => (err += d.toString()));
+  return new Promise((r) => kind.once("exit", (code) => r({ code, aus, err })));
+}
+
+// Zwei Läufe im selben Ordner (etwa Nacht-Deploy und ein Lauf von Hand): jeder hat seinen eigenen Arbeitsordner, und das Ziel wird
+// exklusiv abgelegt (linkSync, EEXIST). Früher teilten sie sich .migration-laufend, der spätere räumte den Ordner des früheren weg.
+test("zwei Läufe gleichzeitig: genau einer legt ein vollständiges Ziel an, der andere bricht ohne Schaden ab", async () => {
+  const dir = ordnerMitVorrat("parallel");
+  const vorher = staende(dir);
+  const quellen = FAECHER.map((f) => ({ fach: f.fach, datei: path.join(dir, f.datei) }));
+  const ziel = path.join(dir, "merici.sqlite");
+  for (const versatz of [0, 0, 300, 800]) {
+    const erster = lauf(dir);
+    await new Promise((r) => setTimeout(r, versatz));
+    const ergebnisse = await Promise.all([erster, lauf(dir)]);
+    const gut = ergebnisse.filter((e) => e.code === 0 && e.aus.includes("FERTIG"));
+    const abbruch = ergebnisse.filter((e) => e.code !== 0);
+    assert.equal(gut.length, 1, `genau ein Lauf fertig (Versatz ${versatz} ms): ${ergebnisse.map((e) => e.err.split("\n").find((z) => z.includes("Error")) ?? "ok").join(" | ")}`);
+    assert.equal(abbruch.length, 1, `der andere bricht ab (Versatz ${versatz} ms)`);
+    assert.match(abbruch[0].err, /existiert schon|während der Migration entstanden/, `Abbruch wegen des vorhandenen Ziels (Versatz ${versatz} ms)`);
+    assert.deepEqual(staende(dir), vorher, `Originale unberührt (Versatz ${versatz} ms)`);
+    assert.equal(vergleicheMitQuellen(ziel, quellen).length, 4, `Ziel vollständig (Versatz ${versatz} ms)`);
+    assert.deepEqual(arbeitsordnerIn(dir), [], `beide Arbeitsordner aufgeräumt (Versatz ${versatz} ms)`);
+    for (const t of ["", "-wal", "-shm"]) fs.rmSync(ziel + t, { force: true });
+    fs.rmSync(path.join(dir, "merici-migration-bericht.json"), { force: true });
+  }
+});
+
+test("Reste abgebrochener Läufe: nur Ordner mit Marke und ohne laufenden Lauf werden weggeräumt", async () => {
+  const dir = ordnerMitVorrat("reste", ["musik"]);
+  const marke = (name: string, inhalt: string) => {
+    fs.mkdirSync(path.join(dir, name));
+    fs.writeFileSync(path.join(dir, name, "MERICI-MIGRATION"), inhalt);
+    fs.writeFileSync(path.join(dir, name, "musik.sqlite"), "kopie");
+  };
+  // ein toter Prozess: kurz gelaufen und beendet
+  const tot = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout;
+  const schlaefer = spawn("sleep", ["30"], { stdio: "ignore" });
+  try {
+    marke(".migration-laufend-tot", `pid: ${tot}\nrechner: ${os.hostname()}\n`);
+    marke(".migration-laufend-lebt", `pid: ${schlaefer.pid}\nrechner: ${os.hostname()}\n`);
+    marke(".migration-laufend-fremd", `pid: ${schlaefer.pid}\nrechner: anderer-container\n`);
+    marke(".migration-laufend", "Arbeitsordner von merici-daten (alte Marke ohne pid)\n");
+    fs.mkdirSync(path.join(dir, ".migration-laufend-ohnemarke"));
+    zusammenfuehren({ ordner: dir, env: ENV });
+    assert.deepEqual(arbeitsordnerIn(dir).sort(), [".migration-laufend-fremd", ".migration-laufend-lebt", ".migration-laufend-ohnemarke"]);
+    assert.equal(fs.readFileSync(path.join(dir, ".migration-laufend-lebt", "musik.sqlite"), "utf8"), "kopie");
+  } finally {
+    schlaefer.kill("SIGKILL");
+  }
 });

@@ -3,11 +3,13 @@
 // - Die Originale werden NIE geöffnet, verändert, verschoben oder gelöscht. Gearbeitet wird auf Byte-Kopien (samt -wal), deren SHA-256
 //   mit dem Original verglichen wird. Am Ende werden die Originale erneut gehasht: hat sich etwas geändert (Container lief doch), Abbruch.
 // - Das Ziel entsteht als Arbeitsdatei und wird erst nach allen Nachweisen an seinen Platz gelegt; ein vorhandenes Ziel wird nie überschrieben.
+//   Jeder Lauf hat einen eigenen Arbeitsordner; laufen zwei gleichzeitig, legt genau einer das Ziel an, der andere bricht ab.
 // - Nachweise je Tabelle: Zeilenzahl und SHA-256 über alle Spalten samt rowid; Struktur nach Rückübersetzung gleich; foreign_key_check gleich;
 //   integrity_check der Gesamtdatei; Geheimnisprobe je Fach. Ein zweiter, unabhängiger Durchgang nach dem Schließen wiederholt die Hashes.
 // - Das Fachschema wird hier NICHT angehoben: Tabellen kommen 1:1 hinüber, die Schema-Migrationen laufen danach im Fach selbst.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { MERICI_ANWENDUNG, MERICI_LAYOUT_VERSION, markiereGesamtdatei } from "../fach-db/fach-database.ts";
@@ -79,15 +81,58 @@ export function quellenFinden(opts: Pick<ZusammenOptionen, "ordner" | "faecher" 
   return out;
 }
 
-function arbeitsordner(ordner: string): string {
-  const dir = path.join(ordner, ARBEIT);
-  if (fs.existsSync(dir)) {
-    // Reste eines abgebrochenen Laufs: nur Kopien, nie Originale. Ohne unsere Marke aber nichts anfassen.
-    if (!fs.existsSync(path.join(dir, ARBEIT_MARKE))) throw new Error(`${dir} existiert und stammt nicht von merici-daten. Bitte von Hand prüfen.`);
-    fs.rmSync(dir, { recursive: true, force: true });
+/** Läuft der Prozess noch? (Signal 0 prüft nur, ob es ihn gibt; EPERM heißt: es gibt ihn, er gehört nur jemand anderem) */
+function prozessLebt(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
   }
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, ARBEIT_MARKE), "Arbeitsordner von merici-daten zusammenfuehren. Enthält nur Kopien; darf gelöscht werden.\n");
+}
+
+/** Reste anderer Läufe auf einem anderen Rechner (Container) werden erst nach so langer Zeit weggeräumt: deren Prozess sehen wir nicht */
+const FREMD_ALT_MS = 24 * 3600 * 1000;
+
+/**
+ * Räumt Arbeitsordner abgebrochener Läufe weg. Ein Ordner wird nur entfernt, wenn er unsere Marke trägt und sein Lauf sicher nicht mehr
+ * läuft: gleicher Rechner und Prozess tot, oder anderer Rechner und Marke älter als FREMD_ALT_MS. Ordner ohne Marke (fremd oder gerade
+ * erst angelegt) bleiben liegen; der alte gemeinsame Ordner .migration-laufend ohne Marke bricht ab wie bisher.
+ */
+function raeumeReste(ordner: string) {
+  const alt = path.join(ordner, ARBEIT);
+  if (fs.existsSync(alt)) {
+    if (!fs.existsSync(path.join(alt, ARBEIT_MARKE))) throw new Error(`${alt} existiert und stammt nicht von merici-daten. Bitte von Hand prüfen.`);
+  }
+  for (const name of fs.readdirSync(ordner)) {
+    if (name !== ARBEIT && !name.startsWith(ARBEIT + "-")) continue;
+    const dir = path.join(ordner, name);
+    const marke = path.join(dir, ARBEIT_MARKE);
+    let inhalt: string;
+    let alter: number;
+    try {
+      inhalt = fs.readFileSync(marke, "utf8");
+      alter = Date.now() - fs.statSync(marke).mtimeMs;
+    } catch {
+      continue;
+    }
+    const pid = Number(/^pid: (\d+)$/m.exec(inhalt)?.[1]);
+    const rechner = /^rechner: (.*)$/m.exec(inhalt)?.[1];
+    // Marke ohne pid stammt aus der Zeit des gemeinsamen Ordners: Lauf damals ohne Schutz, Rest wie bisher wegräumen
+    const tot = !pid ? true : rechner === os.hostname() ? !prozessLebt(pid) : alter > FREMD_ALT_MS;
+    if (tot) fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Eigener Arbeitsordner je Lauf (.migration-laufend-<zufall>): zwei gleichzeitige Läufe kommen sich nie in die Quere */
+function arbeitsordner(ordner: string): string {
+  raeumeReste(ordner);
+  const dir = fs.mkdtempSync(path.join(ordner, ARBEIT + "-"));
+  fs.writeFileSync(
+    path.join(dir, ARBEIT_MARKE),
+    `Arbeitsordner von merici-daten zusammenfuehren. Enthält nur Kopien; darf gelöscht werden, wenn der Lauf nicht mehr läuft.\npid: ${process.pid}\nrechner: ${os.hostname()}\nstart: ${new Date().toISOString()}\n`,
+  );
   return dir;
 }
 
@@ -190,7 +235,13 @@ export function zusammenfuehren(opts: ZusammenOptionen): ZusammenBericht {
     const bericht: ZusammenBericht = { zeit: new Date().toISOString(), ziel, trocken: !!opts.trocken, faecher, integritaet: "ok", zweiterDurchgang: "gleich", originaleUnveraendert: true };
     if (!opts.trocken) {
       for (const t of teile(ziel)) if (existiert(t)) throw new Error(`${t} ist während der Migration entstanden. Es wird nichts überschrieben.`);
-      verschiebe(neu, ziel);
+      // verschiebe legt die Hauptdatei exklusiv ab (EEXIST): entsteht das Ziel erst nach der Prüfung oben (zweiter Lauf), bricht es hier ab
+      try {
+        verschiebe(neu, ziel);
+      } catch (e) {
+        if (/existiert schon/.test((e as Error).message)) throw new Error(`${ziel} ist während der Migration entstanden (zweiter Lauf?). Es wird nichts überschrieben.`);
+        throw e;
+      }
       fs.writeFileSync(path.join(path.dirname(ziel), BERICHT_DATEI), JSON.stringify(ohneNachweis(bericht), null, 2) + "\n");
       log(`Fertig: ${ziel}`);
     }

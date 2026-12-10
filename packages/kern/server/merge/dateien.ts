@@ -50,7 +50,28 @@ export function kopiere(quelle: string, ziel: string) {
 }
 
 /**
- * Verschiebt eine Datei samt -wal/-shm. Das Ziel (alle drei Teile) darf nicht existieren: nichts wird überschrieben.
+ * Legt eine Datei unter neuem Namen ab und schlägt fehl, wenn der Name schon vergeben ist. linkSync prüft und legt in einem Schritt an
+ * (EEXIST), anders als existsSync + renameSync, wo ein Ziel, das dazwischen entsteht, still überschrieben würde. Bricht der Prozess
+ * zwischen link und unlink ab, liegt die Datei unter beiden Namen vollständig vor. Kann das Dateisystem keine harten Links, bleibt nur
+ * die Prüfung vorher mit rename.
+ */
+function legeExklusivAb(quelle: string, ziel: string) {
+  try {
+    fs.linkSync(quelle, ziel);
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === "EEXIST") throw new Error(`${ziel} existiert schon, nichts wird überschrieben.`);
+    if (code !== "EPERM" && code !== "ENOTSUP" && code !== "ENOSYS" && code !== "EOPNOTSUPP") throw e;
+    if (fs.existsSync(ziel)) throw new Error(`${ziel} existiert schon, nichts wird überschrieben.`);
+    fs.renameSync(quelle, ziel);
+    return;
+  }
+  fs.unlinkSync(quelle);
+}
+
+/**
+ * Verschiebt eine Datei samt -wal/-shm. Das Ziel (alle drei Teile) darf nicht existieren: nichts wird überschrieben, auch nicht,
+ * wenn ein zweiter Lauf das Ziel gleichzeitig anlegt (jeder Teil wird exklusiv abgelegt, siehe legeExklusivAb).
  * Vorhandene Reste eines Ziel-Teils ohne Hauptdatei (verwaistes -wal/-shm) werden vorher entfernt, weil sie sonst
  * den Inhalt der verschobenen Datei überlagern würden.
  */
@@ -60,8 +81,19 @@ export function verschiebe(quelle: string, ziel: string) {
   for (const t of ["-wal", "-shm"]) fs.rmSync(ziel + t, { force: true });
   fs.mkdirSync(path.dirname(ziel), { recursive: true });
   // erst die Begleitdateien, zuletzt die Hauptdatei: bricht es ab, liegt nie eine Hauptdatei neben einem fremden -wal
-  for (const t of ["-wal", "-shm"]) if (fs.existsSync(quelle + t)) fs.renameSync(quelle + t, ziel + t);
-  fs.renameSync(quelle, ziel);
+  const bewegt: string[] = [];
+  try {
+    for (const t of ["-wal", "-shm"]) {
+      if (!fs.existsSync(quelle + t)) continue;
+      legeExklusivAb(quelle + t, ziel + t);
+      bewegt.push(t);
+    }
+    legeExklusivAb(quelle, ziel);
+  } catch (e) {
+    // Ziel kam uns zuvor: eigene Begleitdateien zurückholen, damit sie nicht neben der fremden Hauptdatei liegen
+    for (const t of bewegt) if (!fs.existsSync(quelle + t)) fs.renameSync(ziel + t, quelle + t);
+    throw e;
+  }
 }
 
 /** Legt eine Datei beiseite: <datei>.<grund>-<zeit> (samt -wal/-shm). Liefert den neuen Namen. */
