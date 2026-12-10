@@ -6,9 +6,10 @@
 //     gezielten Antworten; läuft einmal je Selbsttest, auch wenn keine Übung das Format nutzt.
 import { gleich, tonAusMidi, tonName, type Ton } from "@schule/noten/src/tonhoehe";
 import { zuordnungsFehler } from "@schule/kern/src/zuordnen";
-import type { Aufgabe, AufgabeK, AufgabeN, AufgabeZ, Anzeige } from "./musik/aufgaben";
+import type { Aufgabe, AufgabeAlle, AufgabeC, AufgabeK, AufgabeN, AufgabeZ, Anzeige } from "./musik/aufgaben";
+import { schrittAlsAufgabe } from "./musik/kette";
 import { falscheAntwort, gezielteAntworten, richtigeAntwort } from "./musik/antworten";
-import { hinweisNenntFremdeKarte, pruefeAufgabe, pruefeFolge } from "./musik/pruefen";
+import { hinweisNenntFremdeKarte, pruefeAufgabe, pruefeFolge, pruefeKette } from "./musik/pruefen";
 import { fehlerArt, fehlerArten } from "./musik/zusammenfassung";
 import { musikInhaltOf } from "./musik/defs";
 import { bauePaare } from "./musik/zuordnen-bau";
@@ -25,7 +26,7 @@ const KEBAB = /^[a-z]+(?:-[a-z]+)*$/;
 const schlecht = (t: string) => /—| – |"|undefined|NaN|\[object/.test(t);
 
 /** Regeln für Aufgaben der Formate Z, K (Folge, falsch) und N (gegeben, falsch) */
-export function formatBefunde(a: Aufgabe): FormatBefund[] {
+export function formatBefunde(a: AufgabeAlle): FormatBefund[] {
   const out: FormatBefund[] = [];
   const f = (regel: string, beispiel = "") => out.push({ regel, beispiel });
   const w = (regel: string, beispiel = "") => out.push({ regel, beispiel, warnung: true });
@@ -98,6 +99,28 @@ export function formatBefunde(a: Aufgabe): FormatBefund[] {
       if (a.nurName ? fe.ton.stamm === a.ziel.stamm && fe.ton.vz === a.ziel.vz : fe.ton.stamm === a.ziel.stamm && fe.ton.vz === a.ziel.vz && fe.ton.oktave === a.ziel.oktave) f("falsch-Eintrag: Note ist richtig", tonName(fe.ton));
       falschEintrag(fe.fehlercode, fe.hinweis);
     }
+  }
+
+  if (a.format === "H") {
+    const luecken = a.toene.length - 1;
+    if (a.toene.length < 2) f("H: weniger als zwei Noten");
+    if (a.halbtoene.length === 0) f("H: keine Lücke mit Halbtonschritt (Lösung leer)");
+    if (a.halbtoene.some((k) => k < 0 || k >= luecken)) f("H: Lücke außerhalb der Reihe", a.halbtoene.join(","));
+    if (new Set(a.halbtoene).size !== a.halbtoene.length || a.halbtoene.some((k, i) => i > 0 && k <= a.halbtoene[i - 1])) f("H: halbtoene nicht aufsteigend und verschieden", a.halbtoene.join(","));
+    if (a.halbtoene.length >= luecken) f("H: jede Lücke ist ein Halbtonschritt (nichts zu entscheiden)");
+  }
+
+  if (a.format === "V") {
+    if (a.ziel.length !== a.toene.length) f("V: ziel hat nicht so viele Einträge wie toene", `${a.ziel.length} / ${a.toene.length}`);
+    if (a.toene.some((t) => t.vz !== 0)) f("V: Stammtöne tragen schon ein Vorzeichen");
+    if (a.ziel.every((x) => x === 0)) f("V: kein Vorzeichen gesucht (nichts zu setzen)");
+  }
+
+  if (a.format === "C") {
+    if (a.schritte.length < 2) f("Kette: weniger als zwei Schritte");
+    a.schritte.forEach((_, i) => {
+      for (const b of formatBefunde(schrittAlsAufgabe(a, i))) out.push({ ...b, regel: `Schritt ${i + 1}: ${b.regel}` });
+    });
   }
 
   // gezielte Antworten kommen mit ihrem Fehlercode an
@@ -190,13 +213,44 @@ function beispielNote(): AufgabeN {
   };
 }
 
+/** Kette mit allen fünf Antwortarten: S, N, K, H und V */
+function beispielKette(seed: number): AufgabeC {
+  const kopf = { tipps: ["a", "b", "c"] as const, erklaerung: "Erklärung." };
+  const tn = (stamm: Ton["stamm"], oktave: number): Ton => ({ stamm, oktave, vz: 0 });
+  const toene = [tn("d", 4), tn("e", 4), tn("f", 4), tn("g", 4), tn("a", 4), tn("h", 4), tn("c", 5), tn("d", 5)];
+  return {
+    ...basis,
+    id: "beispiel-kette",
+    seed,
+    format: "C",
+    reiz: text("D-Dur"),
+    schritte: [
+      {
+        ...kopf,
+        format: "S",
+        titel: "Wähle",
+        auftrag: "Wie viele Töne?",
+        optionen: [
+          { id: "o0", text: "7", hinweis: "Zähle noch einmal, der Oktavton zählt mit.", fehlercode: "reihe-zu-kurz" },
+          { id: "o1", text: "8" },
+        ],
+        richtig: "o1",
+      },
+      { ...kopf, format: "N", titel: "Setze", auftrag: "Setze e′.", schluessel: "violin", ziel: tn("e", 4), falsch: [{ ton: tn("f", 4), fehlercode: "ton-verwechselt", hinweis: "Das ist f′, gesucht ist der Ton davor." }] },
+      { ...kopf, format: "K", titel: "Tippe", auftrag: "Tippe e′.", reiz: text("e′"), von: 60, bis: 72, ziel: 64, falsch: [{ taste: 63, fehlercode: "vorzeichen-fehlt", hinweis: "Das ist eine schwarze Taste. e′ ist weiß." }] },
+      { ...kopf, format: "H", titel: "Markiere", auftrag: "Markiere die Halbtonschritte.", schluessel: "violin", toene, halbtoene: [2, 6] },
+      { ...kopf, format: "V", titel: "Setze Zeichen", auftrag: "Setze die Vorzeichen.", schluessel: "violin", toene, ziel: [0, 0, 1, 0, 0, 0, 1, 0] },
+    ],
+  };
+}
+
 /** Beispiele je Format durchprüfen; gibt die Fehler als Texte zurück (leer = in Ordnung) */
 export function pruefeFormate(): string[] {
   const fehler: string[] = [];
   const t = (bedingung: boolean, text: string) => {
     if (!bedingung) fehler.push(`Formate: ${text}`);
   };
-  const beispiele: Aufgabe[] = [...[1, 2, 3, 4, 5, 6].map(beispielZ), ...[1, 2, 3, 4].map(beispielFolge), beispielTaste(), beispielNote()];
+  const beispiele: Aufgabe[] = [...[1, 2, 3, 4, 5, 6].map(beispielZ), ...[1, 2, 3, 4].map(beispielFolge), beispielTaste(), beispielNote(), ...[1, 2, 3].map(beispielKette)];
 
   for (const a of beispiele) {
     const ort = `${a.id} (Seed ${a.seed})`;
@@ -262,5 +316,27 @@ export function pruefeFormate(): string[] {
   t(pruefeAufgabe(n, { ton: { stamm: "f", oktave: 4, vz: 0 } }).fehlercode === "ton-verwechselt", "N: gezielte Note kommt an");
   t(pruefeAufgabe(n, { ton: { stamm: "c", oktave: 4, vz: 0 } }).fehlercode === "schon-gegeben", "N: feste Note noch einmal gesetzt gibt „schon-gegeben“");
   t(pruefeAufgabe(n, { ton: { stamm: "e", oktave: 4, vz: 0 } }).richtig, "N: die richtige Note ist richtig");
+
+  // Kette: Prüfung je Schritt, Fehlercode mit Schritt, H und V
+  const k = beispielKette(1);
+  const gut = richtigeAntwort(k);
+  const mit = (i: number, e: object) => ({ schritte: (gut.schritte ?? []).map((x, j) => (j === i ? { ...x, ...e } : x)) });
+  t(pruefeKette(k, gut.schritte).richtig, "Kette: Musterantwort richtig");
+  t(pruefeKette(k, undefined).schritt === 0, "Kette: ohne Eingaben hängt sie am ersten Schritt");
+  t(pruefeAufgabe(k, mit(0, { wahl: "o0" })).schritt === 0, "Kette: falscher erster Schritt wird gemeldet");
+  const spaet = pruefeAufgabe(k, mit(4, { zeichen: [0, 0, 0, 0, 0, 0, 1, 0] }));
+  t(spaet.schritt === 4 && spaet.fehlercode === "vorzeichen-fehlt", `Kette: fehlendes Zeichen im letzten Schritt (${spaet.fehlercode})`);
+  const artSpaet = fehlerArt(k, spaet);
+  t(artSpaet?.code === "musik.test-format.s5-vorzeichen-fehlt" && !!artSpaet.tag.startsWith("Schritt 5: "), `Kette: Fehlercode und Stichwort nennen den Schritt (${artSpaet?.code})`);
+  t(!pruefeAufgabe(k, mit(3, { luecken: [2] })).richtig && pruefeAufgabe(k, mit(3, { luecken: [2] })).fehlercode === "unvollstaendig", "H: eine von zwei Stellen ist „unvollstaendig“");
+  t(pruefeAufgabe(k, mit(3, { luecken: [2, 6, 0] })).fehlercode === "zu-viele-markiert", "H: eine Stelle zu viel");
+  t(pruefeAufgabe(k, mit(3, { luecken: [2, 4] })).fehlercode === "halbton-stelle-falsch", "H: falsche Stelle");
+  t(pruefeAufgabe(k, mit(3, { luecken: [2, 5] })).fehlercode === "stammton-halbtoene", "H: Halbton der Stammtöne (h und c) statt des Bauplans");
+  t(pruefeAufgabe(k, mit(3, { luecken: [] })).fehlercode === "leer", "H: ohne Markierung ist „leer“");
+  t(pruefeAufgabe(k, mit(4, { zeichen: undefined })).fehlercode === "leer", "V: ohne Eingabe ist „leer“");
+  t(pruefeAufgabe(k, mit(4, { zeichen: [0, 0, 1, 0, 0, 0, 1, 1] })).fehlercode === "vorzeichen-zuviel", "V: Zeichen zu viel");
+  t(pruefeAufgabe(k, mit(4, { zeichen: [0, 0, -1, 0, 0, 0, 1, 0] })).fehlercode === "vorzeichen-falsch", "V: falsches Zeichen");
+  const gemischtK = { ...k, schritte: k.schritte.map((s) => (s.format === "S" ? { ...s, optionen: [...s.optionen].reverse() } : s)) } as AufgabeC;
+  t(JSON.stringify(musikInhaltOf(k)) === JSON.stringify(musikInhaltOf(gemischtK)), "Kette: Inhalt (contentKey) hängt nicht von der Reihenfolge der Optionen ab");
   return fehler;
 }

@@ -21,6 +21,11 @@ export interface KlaviaturProps {
   namen?: readonly number[];
   deaktiviert?: boolean;
   onTaste?: (midi: number) => void;
+  /**
+   * Zählweg: Nummern 1 bis n auf allen Tasten (weiß und schwarz) von `start` bis `ziel`, in der Richtung vom Start zum Ziel (auch abwärts).
+   * Der Start trägt statt einer Nummer „Start“ und zählt nicht mit. Reine Anzeige; ohne Angabe sieht die Klaviatur aus wie bisher.
+   */
+  zaehlweg?: { start: number; ziel: number };
 }
 
 const FUELLUNG: Record<TastenMarke, string> = {
@@ -35,7 +40,7 @@ const RAND_VORGABE = "var(--taste-vorgabe-rand, var(--noten-geist, #3b5bdb))";
 const rand = (marke: TastenMarke | undefined) =>
   marke === "vorgabe" ? { stroke: RAND_VORGABE, strokeWidth: 3 } : { stroke: "var(--noten-tinte, #1d1b19)", strokeWidth: 1.2 };
 
-export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschriften, namen = [], deaktiviert, onTaste }: KlaviaturProps) {
+export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschriften, namen = [], deaktiviert, onTaste, zaehlweg }: KlaviaturProps) {
   const h = hoehe ?? Math.round(w * 4);
   const weisse: number[] = [];
   const schwarze: { midi: number; x: number }[] = [];
@@ -56,6 +61,31 @@ export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschr
     if (deaktiviert || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
     onTaste?.(m);
+  };
+  // Zählweg: Nummer je Taste (Start = 0, dann 1, 2, … bis zum Ziel)
+  const richtung = zaehlweg ? Math.sign(zaehlweg.ziel - zaehlweg.start) : 0;
+  const zaehlNr = (m: number): number | null => {
+    if (!zaehlweg || richtung === 0) return null;
+    const n = (m - zaehlweg.start) * richtung;
+    return n >= 0 && n <= (zaehlweg.ziel - zaehlweg.start) * richtung ? n : null;
+  };
+  const zaehlMarke = (m: number, x: number, y: number, r: number, hell: boolean) => {
+    const n = zaehlNr(m);
+    if (n === null) return null;
+    const start = n === 0;
+    return (
+      <g pointerEvents="none" data-zaehlweg={start ? "start" : n}>
+        {start ? (
+          // „Start“ als gestrichelte Kapsel, groß genug zum Lesen
+          <rect x={x - r * 1.3} y={y - r * 0.65} width={r * 2.6} height={r * 1.3} rx={r * 0.65} fill={hell ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.8)"} stroke={hell ? "#f3efe9" : "var(--noten-tinte, #1d1b19)"} strokeWidth={1.5} strokeDasharray="3 2" />
+        ) : (
+          <circle cx={x} cy={y} r={r} fill="var(--noten-geist, #2f6fdf)" stroke="none" />
+        )}
+        <text x={x} y={y + r * (start ? 0.3 : 0.36)} textAnchor="middle" fontSize={start ? r * 0.85 : r * 1.15} fontWeight={700} fill={start ? (hell ? "#f3efe9" : "var(--noten-tinte, #1d1b19)") : "#fff"}>
+          {start ? "Start" : n}
+        </text>
+      </g>
+    );
   };
   const a11y = (m: number, name: string) => ({ onPointerDown: druck(m), onKeyDown: taste(m), role: "button", tabIndex: deaktiviert ? -1 : 0, "aria-label": name });
   return (
@@ -80,6 +110,7 @@ export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschr
                 {ZEICHEN[marke]}
               </text>
             )}
+            {zaehlMarke(m, i * w + w / 2, h - (beschriften || namen.includes(m) ? 70 : 50), Math.min(14, w * 0.4), false)}
             {(beschriften || namen.includes(m)) && (
               <text x={i * w + w / 2} y={h - 12} textAnchor="middle" fontSize={Math.min(17, w * 0.36)} fill="var(--taste-schrift, #5b5650)" pointerEvents="none">
                 {tonName(tonAusMidi(m))}
@@ -111,6 +142,7 @@ export function Klaviatur({ von, bis, weissBreite: w, hoehe, marken = {}, beschr
                 {ZEICHEN[marke]}
               </text>
             )}
+            {zaehlMarke(m, x + sb / 2, sh - 38, Math.min(12, sb * 0.55), !marke)}
             {beschriften && (
               // beide Namen der schwarzen Taste, z. B. cis′ und des′
               <text x={x + sb / 2} y={sh - 24} textAnchor="middle" fontSize={Math.min(12, sb * 0.34)} fill={marke ? "var(--noten-tinte, #1d1b19)" : "#f3efe9"} pointerEvents="none">

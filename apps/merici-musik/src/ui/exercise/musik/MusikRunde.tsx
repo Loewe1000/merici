@@ -13,6 +13,7 @@ import { antwortText, fehlerArten, type MusikFehler } from "../../../content/mus
 import type { ExerciseOutcome } from "../../../content/types";
 import type { ExerciseMistake, ExerciseMode } from "../registry";
 import MusikAufgabe, { type Rueckmeldung } from "./MusikAufgabe";
+import KetteRunde from "./KetteRunde";
 import AnzeigeBild, { bildBreite, KlaviaturBild, NotenBild, notenBeschreibung } from "./AnzeigeBild";
 
 /** Breiter als die linke Spalte (bei 1024 px etwa 400 px): Das Bild bekommt die volle Kartenbreite unter dem Auftrag */
@@ -68,10 +69,11 @@ const SETZEN_MAX = 13;
  * Lösungsweg da. Jede neue Aufgabe (Kennung, Seed) beginnt leer, weil die Hülle den Inhalt neu aufbaut.
  */
 export default function MusikRunde(props: Props) {
-  return <MusikRundeInnen key={`${props.aufgabe.id}-${props.aufgabe.seed}`} {...props} />;
+  if (props.aufgabe.format === "C") return <KetteRunde key={`${props.aufgabe.id}-${props.aufgabe.seed}`} {...props} aufgabe={props.aufgabe} />;
+  return <MusikRundeInnen key={`${props.aufgabe.id}-${props.aufgabe.seed}`} {...props} aufgabe={props.aufgabe} />;
 }
 
-function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, autoHint, onTouched }: Props) {
+function MusikRundeInnen({ aufgabe, modus, onErgebnis, log, draft, onDraft, autoHint, onTouched }: Props & { aufgabe: Exclude<Aufgabe, { format: "C" }> }) {
   const rueckschau = modus === "review";
   const gespeichert = rueckschau ? (log as Partial<MusikLog> | undefined) : undefined;
   const entwurf: Entwurf | undefined = rueckschau ? (gespeichert?.antwort ? { antwort: gespeichert.antwort } : undefined) : (draft as Entwurf | undefined);
@@ -410,7 +412,7 @@ function setzRueckmeldung(a: AufgabeN, ton: Ton | null): NotenKopf[] {
 }
 
 /** Lösungsweg: das Bild mit der Lösung und die Erklärung („So geht es“) */
-function Loesungsweg({ aufgabe }: { aufgabe: Aufgabe }) {
+function Loesungsweg({ aufgabe }: { aufgabe: Exclude<Aufgabe, { format: "C" }> }) {
   let bild = null;
   if (aufgabe.format === "N") {
     // „Nur der Name zählt“: dieselbe Note in jeder Oktave zeigen, damit das Kind seine eigene wiederfindet

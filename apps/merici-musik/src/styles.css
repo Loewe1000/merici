@@ -2639,8 +2639,8 @@ button.lv-cell:focus-visible { outline: 3px solid var(--focus, var(--accent-stro
 
 /* Hauptknopf mit ausreichend Kontrast (weiß auf --accent-strong ≥ 4,5 : 1) */
 html[data-role="teacher"] .button.primary { background: var(--accent-strong); }
-@media (hover: hover) { html[data-role="teacher"] .button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-strong) 82%, #000); } }
-html[data-role="teacher"] .button.primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent-strong) 82%, #000); }
+@media (hover: hover) { html[data-role="teacher"] .button.primary:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--accent-strong) 82%, #000); } }
+html[data-role="teacher"] .button.primary:active:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--accent-strong) 82%, #000); }
 html[data-role="teacher"] .button { min-height: 44px; }
 html[data-role="teacher"] .button.secondary { border-width: 1px; }
 /* Dialoge: Abbrechen links, Hauptaktion rechts */

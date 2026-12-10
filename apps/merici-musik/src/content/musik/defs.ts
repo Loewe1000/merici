@@ -1,6 +1,6 @@
 // Die Musik-Übungen als Bücher und als Übungen: Kapitel und Unterkapitel aus gliederung.ts, Katalogeinträge = Übungen.
 // Jede Übung ist ein Generator aus katalog.ts (Seed und Stufe → Aufgabe); die Aufgabe steht unverändert in `data`.
-import type { Aufgabe } from "./aufgaben";
+import type { Aufgabe, Schritt } from "./aufgaben";
 import { KATALOG, type Katalogeintrag } from "./katalog";
 import { musikSummary } from "./zusammenfassung";
 import { GLIEDERUNG, type GliederungKapitel } from "./gliederung";
@@ -20,6 +20,8 @@ export const MUSIK_BOOK_ID = "jg5";
  * - auftrag, info, regel, tipps, erklaerung, hinweis (auch je Option): Text für das Kind.
  * - beschriftung, taktartZeigen, ohneLinie, namen, stil: Darstellung der Bilder (stil: Schriftstil eines Textes, z. B. Dynamikzeichen).
  * - falsch (gezielte Rückmeldung bei K, N und Z), hinweise und hinweiseRechts (je Karte bei Z), koepfe (Spaltenüberschriften bei Z): Rückmeldung und Beschriftung.
+ * - loesungsbild (Bild im Lösungsweg einer Kette), zaehlweg (Nummern auf der Klaviatur im Lösungsweg), inhalt (Name der Kette für die Wiederholungssperre): nur Darstellung.
+ *   Titel, Auftrag, Tipps und Erklärung der Schritte einer Kette zählen wie die der Aufgabe nicht.
  * Zum Inhalt zählen dagegen vorzeichnung, name (Überschrift eines Akkords), auftakt, zeichen (staccato, akzent, fermate) und richtung (Gabel).
  * Bleibt: id, format, seed, Töne, Rhythmen, Taktarten, Tastenbereich, Optionen (Bild, Text, Fehlercode) samt ids, Lösung.
  */
@@ -28,6 +30,7 @@ export const MUSIK_KEY_OHNE: ReadonlySet<string> = new Set([
   "auftrag", "info", "regel", "tipps", "erklaerung", "hinweis",
   "beschriftung", "taktartZeigen", "ohneLinie", "namen", "stil",
   "falsch", "hinweise", "hinweiseRechts", "koepfe",
+  "loesungsbild", "zaehlweg", "inhalt",
 ]);
 
 function ohneDarstellung(wert: unknown): unknown {
@@ -53,12 +56,18 @@ export function musikInhaltOf(aufgabe: Aufgabe): unknown {
   const kopie = musikKeyOf(aufgabe) as Record<string, unknown>;
   delete kopie.seed;
   if (aufgabe.format === "S") {
-    type MitId = { id: string };
-    const ohneId = ({ id: _id, ...rest }: MitId) => JSON.stringify(rest);
-    const optionen = kopie.optionen as MitId[];
-    kopie.optionen = optionen.map(ohneId).sort();
-    const richtig = optionen.find((o) => o.id === aufgabe.richtig);
-    kopie.richtig = richtig ? ohneId(richtig) : aufgabe.richtig;
+    ordneOptionen(kopie, aufgabe.richtig);
+  }
+  if (aufgabe.format === "C") {
+    // Kette: dieselbe Aufgabe ist dieselbe Tonart oder dasselbe Notenpaar (Erklärung, Lösungen der Auswahl-Schritte), egal in welchem
+    // Schlüssel, mit welchen Ablenkern oder in welcher Mischreihenfolge. Sonst kommt in einer Runde zweimal dieselbe Tonart.
+    if (aufgabe.inhalt) return { id: aufgabe.id, inhalt: aufgabe.inhalt };
+    const schritte = aufgabe.schritte as readonly Schritt[];
+    return {
+      id: aufgabe.id,
+      inhalt: aufgabe.erklaerung,
+      schritte: schritte.map((s) => (s.format === "S" ? (s.optionen.find((o) => o.id === s.richtig)?.text ?? s.richtig) : s.titel)),
+    };
   }
   if (aufgabe.format === "Z") {
     // Zuordnen: Reihenfolge der Karten und ihre ids zählen nicht, nur welche Paare es gibt
@@ -70,6 +79,16 @@ export function musikInhaltOf(aufgabe: Aufgabe): unknown {
     kopie.paare = aufgabe.links.map((l) => `${text(ohneDarstellung(l) as { anzeige: unknown; text: string })}=>${rechtsVon(l.id) ? text(ohneDarstellung(rechtsVon(l.id)) as { anzeige: unknown; text: string }) : ""}`).sort();
   }
   return kopie;
+}
+
+/** Auswahl (S): Optionen ohne ids und Mischreihenfolge, die Lösung als Inhalt der richtigen Option */
+function ordneOptionen(kopie: Record<string, unknown>, richtig: string) {
+  type MitId = { id: string };
+  const ohneId = ({ id: _id, ...rest }: MitId) => JSON.stringify(rest);
+  const roh = kopie.optionen as MitId[];
+  kopie.optionen = roh.map(ohneId).sort();
+  const gefunden = roh.find((o) => o.id === richtig);
+  kopie.richtig = gefunden ? ohneId(gefunden) : richtig;
 }
 
 export function musikDef(eintrag: Katalogeintrag): BlockDef {

@@ -2,10 +2,17 @@
  * Richtige und falsche Musterantworten je Aufgabe: für den Selbsttest, die Demo-Daten und Server-Tests.
  */
 import { istSchwarz, positionVon, tonAn } from "@schule/noten/src/tonhoehe";
-import type { Aufgabe, Eingaben } from "./aufgaben";
+import type { AufgabeAlle, Eingaben } from "./aufgaben";
+import { schrittAlsAufgabe } from "./kette";
 
-export function richtigeAntwort(a: Aufgabe): Eingaben {
+export function richtigeAntwort(a: AufgabeAlle): Eingaben {
   switch (a.format) {
+    case "H":
+      return { luecken: [...a.halbtoene] };
+    case "V":
+      return { zeichen: [...a.ziel] };
+    case "C":
+      return { schritte: a.schritte.map((_, i) => richtigeAntwort(schrittAlsAufgabe(a, i))) };
     case "S":
       return { wahl: a.richtig };
     case "N":
@@ -18,8 +25,33 @@ export function richtigeAntwort(a: Aufgabe): Eingaben {
 }
 
 /** Eine falsche Antwort; `variante` wählt unter mehreren (0, 1, 2, …), damit verschiedene Rückmeldungen geprüft werden */
-export function falscheAntwort(a: Aufgabe, variante: number): Eingaben {
+export function falscheAntwort(a: AufgabeAlle, variante: number): Eingaben {
   switch (a.format) {
+    case "H": {
+      // eine richtige Lücke durch eine andere ersetzen; die Stelle wandert mit der Variante
+      const n = a.halbtoene.length;
+      const stelle = variante % n;
+      const andere = a.toene.map((_, k) => k).slice(0, -1).filter((k) => !a.halbtoene.includes(k));
+      const ersatz = andere[Math.floor(variante / n) % andere.length];
+      return { luecken: a.halbtoene.map((k, i) => (i === stelle ? ersatz : k)) };
+    }
+    case "V": {
+      // ein Zeichen ändern; Stelle und neues Zeichen wandern mit der Variante
+      const stelle = variante % a.toene.length;
+      const moegliche = [-1, 0, 1].filter((x) => x !== a.ziel[stelle]);
+      const neu = moegliche[Math.floor(variante / a.toene.length) % moegliche.length];
+      return { zeichen: a.ziel.map((x, i) => (i === stelle ? neu : x)) };
+    }
+    case "C": {
+      // der Schritt wandert mit der Variante, die Schritte davor stimmen
+      const n = a.schritte.length;
+      const stelle = variante % n;
+      const schritte = a.schritte.map((_, i) => {
+        const s = schrittAlsAufgabe(a, i);
+        return i < stelle ? richtigeAntwort(s) : i === stelle ? falscheAntwort(s, Math.floor(variante / n)) : {};
+      });
+      return { schritte };
+    }
     case "S": {
       const falsch = a.optionen.filter((o) => o.id !== a.richtig);
       return { wahl: falsch[variante % falsch.length].id };
@@ -65,10 +97,17 @@ export function falscheAntwort(a: Aufgabe, variante: number): Eingaben {
  * Antworten, die genau zu einem `falsch`-Eintrag der Aufgabe gehören, samt dem erwarteten Fehlercode: Der Selbsttest prüft damit,
  * dass die gezielte Rückmeldung wirklich ankommt.
  */
-export function gezielteAntworten(a: Aufgabe): { antwort: Eingaben; fehlercode: string }[] {
+export function gezielteAntworten(a: AufgabeAlle): { antwort: Eingaben; fehlercode: string }[] {
   switch (a.format) {
     case "S":
+    case "H":
+    case "V":
       return [];
+    case "C":
+      return a.schritte.flatMap((_, stelle) => {
+        const davor = a.schritte.slice(0, stelle).map((__, i) => richtigeAntwort(schrittAlsAufgabe(a, i)));
+        return gezielteAntworten(schrittAlsAufgabe(a, stelle)).map((g) => ({ antwort: { schritte: [...davor, g.antwort] }, fehlercode: g.fehlercode }));
+      });
     case "N":
       return (a.falsch ?? []).map((f) => ({ antwort: { ton: { ...f.ton } }, fehlercode: f.fehlercode }));
     case "K":

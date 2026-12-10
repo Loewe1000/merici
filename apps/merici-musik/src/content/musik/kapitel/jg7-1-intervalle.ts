@@ -4,11 +4,11 @@
  * reine Quarte 5, Tritonus 6, reine Quinte 7, kleine Sexte 8, große Sexte 9, kleine Septime 10, große Septime 11, reine Oktave 12.
  * Übungs-ids stehen als String-Literal in dieser Datei (der Selbsttest ordnet so zu).
  */
-import { diatonisch, istSchwarz, midi, positionVon, tonAn, tonAusMidi, tonName, type Schluessel, type Ton } from "@schule/noten/src/tonhoehe";
+import { ausDiatonisch, diatonisch, istSchwarz, midi, positionVon, tonAn, tonAusMidi, tonName, type Schluessel, type Ton } from "@schule/noten/src/tonhoehe";
 import { INTERVALLE, halbtoeneVon, intervallVon, istTritonusPaar, tonUeber, umkehrung, zahlVon, type IntervallEintrag } from "@schule/noten/src/intervall";
 import { enharmonisch, gebraeuchlich } from "@schule/noten/src/tonleiter";
 import type { Level } from "../../types";
-import type { Anzeige, AufgabeK, AufgabeN, AufgabeS, AufgabeZ, FalschPaar, FalschTaste, FalschTon, Option } from "../aufgaben";
+import type { Anzeige, AufgabeC, AufgabeK, AufgabeN, AufgabeS, AufgabeZ, FalschPaar, FalschTaste, FalschTon, Option, Schritt } from "../aufgaben";
 import type { Katalogeintrag } from "../katalog";
 import { bauePaare, type PaarEntwurf } from "../zuordnen-bau";
 import { zufall, type Zufall } from "../zufall";
@@ -22,6 +22,7 @@ import {
   hatVorzeichen,
   hsText,
   mitArtikel,
+  nm,
   namenAblenker,
   namenAblenkerGemischt,
   namenHinweis,
@@ -30,10 +31,13 @@ import {
   tabelleEintrag,
   tabelleZurZahl,
   waehleZahlenRang,
+  zahlAblenker,
   zahlName,
   ziehePaarOptionen,
   ziehRang,
+  rangMoeglich,
   type NamenAblenker,
+  type ZahlRang,
   type Paar,
 } from "./intervall-optionen";
 
@@ -258,8 +262,8 @@ function schritteAufgabe(seed: number, stufe: Level): AufgabeS {
       titel: "Halbtonschritte auf der Klaviatur",
       auftrag: "Welches Intervall liegt zwischen den markierten Tasten? Zähle erst die Töne, dann die Halbtonschritte.",
       tipps: [
-        "Der Name hat zwei Teile: Die Zahl zählt weiße Tasten, die Art folgt aus den Halbtonschritten.",
-        "Zähle die weißen Tasten von der linken zur rechten markierten Taste, beide mit. Das gibt die Zahl. Zähle dann Taste für Taste, auch die schwarzen, die Halbtonschritte. Die linke Taste ist der Start.",
+        "Der Name hat zwei Teile: Die Grobbestimmung gibt die Zahl (Stammtöne zählen), die Feinbestimmung die Art (Halbtonschritte zählen).",
+        "Stammtöne zählen: die weißen Tasten von der linken zur rechten markierten Taste, beide zählen mit. Halbtonschritte zählen: Taste für Taste, auch die schwarzen. Die linke Taste ist der Start und zählt nicht.",
         "Zähle zuerst die weißen Tasten, dann die Halbtonschritte. Welcher Name mit dieser Zahl passt zu den Halbtonschritten?",
       ],
       erklaerung: `Du zählst ${zahl} weiße Tasten, das ist die Zahl, und ${hsText(h)}. Das ist ${bestimmt(e.name)}.`,
@@ -279,7 +283,7 @@ function schritteAufgabe(seed: number, stufe: Level): AufgabeS {
     titel: "Halbtonschritte auf der Klaviatur",
     auftrag: "Wie viele Halbtonschritte liegen zwischen den markierten Tasten?",
     tipps: [
-      "Ein Halbtonschritt geht von einer Taste zur direkt benachbarten, schwarze Tasten zählen mit.",
+      "Feinbestimmung: Halbtonschritte zählen, der erste Ton zählt nicht. Ein Halbtonschritt geht von einer Taste zur direkt benachbarten, schwarze Tasten zählen mit.",
       "Beginne bei der linken markierten Taste: Sie ist der Start und zählt nicht. Jede weitere Taste ist ein Schritt, bis du bei der rechten markierten bist.",
       `Zwischen den markierten Tasten ${wieviele}. Zähle auch den Schritt auf die rechte markierte Taste dazu.`,
     ],
@@ -386,7 +390,7 @@ function notenbildAufgabe(seed: number, stufe: Level): AufgabeS {
     titel: "Halbtonschritte im Notenbild",
     auftrag: "Wie viele Halbtonschritte liegen zwischen den beiden Noten?",
     tipps: [
-      "Ein Halbtonschritt ist der kleinste Abstand zwischen zwei Tasten. Zwischen e und f und zwischen h und c liegt keine schwarze Taste.",
+      "Feinbestimmung: Halbtonschritte zählen, der erste Ton zählt nicht. Ein Halbtonschritt ist der kleinste Abstand zwischen zwei Tasten. Zwischen e und f und zwischen h und c liegt keine schwarze Taste.",
       `Gehe Buchstabe für Buchstabe: Von e nach f und von h nach c ist ein Schritt ein Halbton, sonst ein Ganzton, das sind 2 Halbtonschritte.${stufe === 3 ? " Ein Kreuz erhöht den Ton um einen Halbton, ein b erniedrigt ihn." : ""}`,
       mitVz
         ? `Lass die Vorzeichen zuerst weg.${bSatz} Von ${tonName(u0)} nach ${tonName(o0)} sind es ${k} Buchstabenschritte. Welche davon sind e–f oder h–c? Rechne danach die Vorzeichen dazu.`
@@ -447,7 +451,8 @@ function bestimmenAufgabe(seed: number, stufe: Level): AufgabeS {
   const zahl = zahlVon(u, o);
   const mitVz = hatVorzeichen(paar);
   const wirkt = halbtoeneVon({ ...u, vz: 0 }, { ...o, vz: 0 }) !== e.halbtoene;
-  const hoehereLinks = stufe === 3 && z.next() < 0.5;
+  // Stufe 2: etwa ein Drittel abwärts (eigener Zufall, die Optionen mischen wie bisher); Stufe 3: etwa die Hälfte
+  const hoehereLinks = stufe === 3 ? z.next() < 0.5 : stufe === 2 && zufall(seed ^ 0x2b7d).next() < 1 / 3;
   const { optionen, richtig } = NAMEN_OPTIONEN(z, e, zahl, { objekt: "Noten", ohneTritonus: stufe === 1 }, mitVz);
   return {
     id: BESTIMMEN_ID,
@@ -457,8 +462,8 @@ function bestimmenAufgabe(seed: number, stufe: Level): AufgabeS {
     titel: "Intervall genau bestimmen",
     auftrag: "Welches Intervall zeigen die Noten? Bestimme zuerst die Zahl, dann die Art.",
     tipps: [
-      "Bestimme in zwei Schritten: Erst die Zahl (Prime bis Oktave), dann die Art (groß, klein, rein, Tritonus).",
-      "Die Zahl zählst du an Linien und Zwischenräumen, beide Noten zählen mit. Dann zählst du die Halbtonschritte von der unteren zur oberen Note: Zwischen e und f und zwischen h und c ist es ein Halbton, sonst zwei. Ein Kreuz erhöht den Ton um einen Halbton, ein b erniedrigt ihn.",
+      "Bestimme in zwei Schritten: Die Grobbestimmung gibt die Zahl (Prime bis Oktave), die Feinbestimmung die Art (groß, klein, rein, Tritonus).",
+      "Grobbestimmung: Stammtöne zählen, also Linien und Zwischenräume, der erste und der letzte Ton zählen mit. Feinbestimmung: Halbtonschritte zählen, der erste Ton zählt nicht. Zwischen e und f und zwischen h und c ist es ein Halbton, sonst zwei. Ein Kreuz erhöht den Ton um einen Halbton, ein b erniedrigt ihn.",
       `Die Zahl ist hier ${zahlName(zahl)}. Zu dieser Zahl passen: ${tabelleZurZahl(zahl)}. Zähle die Halbtonschritte und entscheide.`,
     ],
     erklaerung: `Von ${tonName(u)} bis ${tonName(o)} zählst du ${zahl} Töne: ${zahlName(zahl)}. Dazwischen ${e.halbtoene === 1 ? "liegt" : "liegen"} ${hsText(e.halbtoene)}, das ist ${bestimmt(e.name)}.${mitVz && wirkt ? " Das Vorzeichen ändert die Zahl nicht, aber die Halbtonschritte." : ""}${e.art === "tritonus" ? ` ${TRITONUS_TEXT[zahl] ?? TRITONUS_TEXT[4]}` : ""}`,
@@ -597,8 +602,8 @@ function tasteAufgabe(seed: number, stufe: Level): AufgabeK {
     titel: "Intervall bilden: Taste (Art)",
     auftrag: "Tippe die passende Taste, ausgehend von der markierten Taste.",
     tipps: [
-      "Rechne in Halbtonschritten: Der Name sagt dir, wie viele es sind.",
-      "Zähle von der markierten Taste so viele Tasten weiter. Die markierte Taste zählt nicht mit, schwarze Tasten schon.",
+      "Feinbestimmung: Rechne in Halbtonschritten. Der Name sagt dir, wie viele es sind.",
+      "Zähle von der markierten Taste so viele Tasten weiter. Der erste Ton zählt nicht, die markierte Taste ist der Start. Schwarze Tasten zählen mit.",
       `${grossAnfang(mitArtikel(name))} hat ${hsText(e.halbtoene)}. Zähle ${tastenText(e.halbtoene)} nach ${dir === 1 ? "rechts" : "links"}.`,
     ],
     erklaerung: `${grossAnfang(mitArtikel(name))} hat ${hsText(e.halbtoene)}. Von ${tonName(grundTon)} zählst du ${tastenText(e.halbtoene)} nach ${dir === 1 ? "rechts" : "links"} bis zur Zieltaste${zielTon ? `, das ist ${tonName(zielTon)}` : ""}.`,
@@ -687,13 +692,13 @@ function bildenAufgabe(seed: number, stufe: Level): AufgabeN {
     auftrag: `Setze die Note, die ${mitArtikel(e.name)} ${ueberUnter(dir)} der gezeigten Note liegt. ${stufe === 1 ? "Vorzeichen brauchst du hier nicht." : "Entscheide, ob die Note ein Vorzeichen braucht."}`,
     tipps: stufe === 1
       ? [
-          "Der gezeigte Ton ist die 1. Zähle Linien und Zwischenräume bis zur Zahl im Namen.",
+          "Grobbestimmung: Der gezeigte Ton zählt mit, er ist die 1. Zähle Stammtöne, also Linien und Zwischenräume, bis zur Zahl im Namen.",
           "Setze die Note auf diesen Platz. Ein Vorzeichen brauchst du hier nicht.",
           `Der Buchstabe ist ${ziel.stamm}. ${grossAnfang(mitArtikel(e.name))} hat ${hsText(e.halbtoene)}.`,
         ]
       : [
-          "Bilde in zwei Schritten: Erst den Buchstaben mit der Zahl (der gezeigte Ton ist die 1), dann das Vorzeichen mit den Halbtonschritten.",
-          "Für die Zahl zählst du Buchstaben vom gezeigten Ton aus. Dann zählst du die Halbtonschritte bis dorthin und setzt Kreuz oder b, wenn der Abstand nicht passt.",
+          "Bilde in zwei Schritten: Grobbestimmung für den Buchstaben (Stammtöne zählen, der gezeigte Ton ist die 1), Feinbestimmung für das Vorzeichen (Halbtonschritte zählen).",
+          "Für die Zahl zählst du Stammtöne vom gezeigten Ton aus. Dann zählst du die Halbtonschritte bis dorthin, der erste Ton zählt nicht. Setze Kreuz oder b, wenn der Abstand nicht passt.",
           `Der Buchstabe ist ${ziel.stamm}. ${grossAnfang(mitArtikel(e.name))} hat ${hsText(e.halbtoene)}. Passt der Abstand ohne Vorzeichen, oder fehlt ein Kreuz oder b?`,
         ],
     erklaerung: `${tonName(grund).charAt(0).toLowerCase() !== grund.stamm ? `Der gezeigte Ton ist ${tonName(grund)}, sein Buchstabe ist ${grund.stamm}. Von ${grund.stamm} aus` : `Von ${tonName(grund)} aus`} zählst du ${dir === 1 ? "" : "abwärts "}die Buchstaben ${reihe.join(", ")}: Der Buchstabe ist ${ziel.stamm}. ${grossAnfang(mitArtikel(e.name))} hat ${hsText(e.halbtoene)}, dafür braucht der Ton ${vzText}. Gesucht ist ${tonName(ziel)}.`,
@@ -871,6 +876,228 @@ function umkehrenAufgabe(seed: number, stufe: Level): AufgabeS {
   };
 }
 
+// ---------------------------------------------------------------- Intervall in drei Schritten (Kette)
+
+const KETTE_ID = "mu7-intervall-drei-schritte";
+
+const stammText = (n: number) => `${n} ${n === 1 ? "Stammton" : "Stammtöne"}`;
+const weissAb = (m: number) => {
+  while (istSchwarz(m)) m--;
+  return m;
+};
+const weissAuf = (m: number) => {
+  while (istSchwarz(m)) m++;
+  return m;
+};
+
+/** Ein Hinweis für alle Zählfehler in Schritt 2: nennt den Zählvorgang, nie eine Richtung oder „eins zu viel“ */
+const ZAEHL_HINWEIS = "Zähle noch einmal von Taste zu Taste. Zählt die Starttaste mit?";
+/** Ein Hinweis für alle Zählfehler in Schritt 1 */
+const ZAEHL_HINWEIS_STAMM = "Zähle noch einmal Linien und Zwischenräume. Zählen der erste und der letzte Ton mit?";
+const ZAEHL_HINWEIS_VZ = "Zähle noch einmal nur Linien und Zwischenräume. Ein Vorzeichen ist kein eigener Stammton.";
+
+/** Zahl-Ablenker für die Halbtonschritte eines Paars (Schritt 2), in der Reihenfolge der Bevorzugung */
+function schrittHalbtoene(paar: Paar, zahl: number): { wert: number; fehlercode: string; hinweis: string }[] {
+  const { u, o } = paar;
+  const h = halbtoeneVon(u, o);
+  const k = zahl - 1;
+  const stellen = halbtonStellenZahl(u, o);
+  const stamm = stellen + 2 * (k - stellen);
+  const kand: { wert: number; fehlercode: string; hinweis: string }[] = [
+    { wert: h + 1, fehlercode: "start-mitgezaehlt", hinweis: ZAEHL_HINWEIS },
+  ];
+  if (hatVorzeichen(paar)) {
+    kand.push(
+      { wert: stamm, fehlercode: "vorzeichen-ignoriert", hinweis: "Bei diesem Paar steht ein Vorzeichen. Hast du es mitgerechnet?" },
+      { wert: 2 * stamm - h, fehlercode: "vorzeichen-falsch-herum", hinweis: "Das Vorzeichen steht an einer der beiden Noten. Verschiebt es die Taste nach rechts oder nach links?" },
+    );
+  }
+  kand.push(
+    { wert: zahl, fehlercode: "zahl-statt-halbtoene", hinweis: "Das ist die Zahl der Stammtöne aus dem ersten Schritt. Gefragt sind Halbtonschritte: Jede Taste zählt, auch die schwarzen." },
+    { wert: 2 * k, fehlercode: "halbtonstellen-uebersehen", hinweis: "Nicht jeder Schritt zwischen zwei Stammtönen ist gleich groß. Zwischen e und f und zwischen h und c liegt keine schwarze Taste." },
+    { wert: h - 1, fehlercode: "schritte-uebersprungen", hinweis: ZAEHL_HINWEIS },
+  );
+  for (const d of [2, -2, 3, -3, 4, -4]) kand.push({ wert: h + d, fehlercode: "zahl-geraten", hinweis: ZAEHL_HINWEIS });
+  return kand;
+}
+
+/**
+ * Namen für Schritt 3: wie die anderen Übungen, aber immer mit einem Namen derselben Zahl der Stammtöne (Quarte und Tritonus,
+ * große und kleine Terz …), damit Schritt 3 nicht schon mit Schritt 1 lösbar ist. Prime und Oktave haben keinen solchen Namen.
+ * Hinweise nennen den Denkschritt, nie eine Richtung („mehr“, „weniger“, „eins zu viel“).
+ */
+/** Anteil der Aufgaben, in denen die Lösung nicht den Namen mit der kleinsten Zahl hat, wenn es einen tieferen Namen gibt */
+const KLEINSTE_ABLENKEN = 0.3;
+
+function ketteNamen(rng: Zufall, e: IntervallEintrag, zahl: number, plusVorzeichen: boolean) {
+  const ds: NamenAblenker[] = namenAblenkerGemischt(rng, e, zahl, false);
+  const schwester = e.art === "tritonus" ? tabelleEintrag(zahl === 5 ? "reine Quinte" : "reine Quarte") : e.name === "reine Quarte" || e.name === "reine Quinte" ? tabelleEintrag("Tritonus") : INTERVALLE.find((x) => x.zahl === e.zahl && x.art !== "tritonus" && x.name !== e.name && x.halbtoene >= 1);
+  if (schwester && !ds.some((d) => d.eintrag.name === schwester.name)) {
+    const rein = schwester.art === "tritonus" || schwester.art === "rein" || e.art === "rein" || e.art === "tritonus";
+    const neu: NamenAblenker = { eintrag: schwester, fehlercode: rein ? "art-verwechselt" : "klein-gross-verwechselt", zahl: schwester.art === "tritonus" ? (zahl <= 4 ? 4 : 5) : schwester.zahl };
+    ds[rng.int(0, ds.length - 1)] = neu;
+  }
+  // „Nimm den Namen mit der kleinsten Zahl“ darf nicht zu oft stimmen: Meist steht dann auch ein Name unterhalb der Lösung dabei
+  const loesungZahl = e.art === "tritonus" ? 4 : e.zahl;
+  if (ds.every((d) => d.eintrag.zahl >= loesungZahl) && rng.next() < KLEINSTE_ABLENKEN) {
+    const tiefer = INTERVALLE.filter((x) => x.zahl < loesungZahl && !ds.some((d) => d.eintrag.name === x.name));
+    const ersetzbar = ds.map((_, i) => i).filter((i) => ds[i].eintrag.name !== schwester?.name);
+    if (tiefer.length && ersetzbar.length) {
+      const x = rng.pick(tiefer);
+      ds[rng.pick(ersetzbar)] = { eintrag: x, fehlercode: x.zahl === loesungZahl - 1 ? "grundton-nicht-mitgezaehlt" : "zahl-geraten", zahl: x.zahl };
+    }
+  }
+  const hinweis = (d: NamenAblenker): string => {
+    const x = d.eintrag;
+    if (d.fehlercode === "klein-gross-verwechselt" || d.fehlercode === "art-verwechselt") return `${grossAnfang(mitArtikel(x.name))} hat ${hsText(x.halbtoene)}. Vergleiche mit deinem Ergebnis aus Schritt 2.`;
+    if (x.art === "tritonus") return "Der Tritonus wird mit 4 oder 5 Stammtönen geschrieben. Vergleiche mit deinem Ergebnis aus Schritt 1.";
+    if (d.fehlercode === "vorzeichen-als-schritt") return "Ein Vorzeichen ändert die Zahl der Stammtöne nicht, nur die Art.";
+    return "Dieser Name gehört zu einer anderen Zahl von Stammtönen. Vergleiche mit deinem Ergebnis aus Schritt 1.";
+  };
+  const mit = ds.map((d) => (plusVorzeichen && d.fehlercode === "zu-weit-gezaehlt" ? { ...d, fehlercode: "vorzeichen-als-schritt" } : d));
+  return mischeOptionen(rng, { text: e.name }, mit.map((d) => ({ text: d.eintrag.name, hinweis: hinweis(d), fehlercode: d.fehlercode })));
+}
+
+/** „den Tritonus“, „eine große Terz“ (nach „ergeben“) */
+const akkusativ = (name: string) => (name === "Tritonus" ? "den Tritonus" : `eine ${name}`);
+
+function ketteAufgabe(seed: number, stufe: Level): AufgabeC {
+  const z = zufall(seed);
+  let schluessel: Schluessel = "violin";
+  let paar: Paar | null = null;
+  let abwaerts = false;
+  let ds1: ReturnType<typeof zahlAblenker> | null = null;
+  let ds2: ReturnType<typeof schrittHalbtoene> | null = null;
+  let zahl = 2;
+  let mitVz = false;
+  // Zuerst die Klasse (Zahl und Art) gleichverteilt ziehen, dann das Notenpaar und die Ablenker dazu bauen. Gelingt das zu einer
+  // Klasse nicht (etwa Prime ohne passende Ablenker), kommt erst dann eine andere Klasse dran.
+  const klassen = INTERVALLE.filter((x) => (stufe === 1 ? x.zahl >= 2 && x.zahl <= 6 : true));
+  for (let k = 0; k < 20 && !ds2; k++) {
+    const klasse = z.pick(klassen);
+    zahl = klasse.art === "tritonus" ? z.pick([4, 5]) : klasse.zahl;
+    const raenge = ([0, 1, 2, 3] as ZahlRang[]).filter((r) => rangMoeglich(zahl, r));
+    if (!raenge.length) continue;
+    for (let v = 0; v < 60 && !ds2; v++) {
+      schluessel = stufe === 3 ? z.pick(["violin", "bass"] as const) : "violin";
+      paar = baueIntervallPaar(z, { zahl, halbtoene: klasse.halbtoene, schluessel, lage: null, vorzeichen: stufe === 3 ? true : false, von: stufe === 1 ? 0 : -2, bis: stufe === 1 ? 8 : 10 });
+      if (!paar) continue;
+      const rang1 = z.pick(raenge);
+      mitVz = hatVorzeichen(paar);
+      const h = halbtoeneVon(paar.u, paar.o);
+      const kand = schrittHalbtoene(paar, zahl);
+      // „Vorzeichen ignoriert“ gehört immer dazu, wenn sich der Wert von der Lösung unterscheidet
+      const ign = kand.find((x) => x.fehlercode === "vorzeichen-ignoriert");
+      const noetig = !!ign && ign.wert !== h && ign.wert >= 0 && ign.wert <= 12;
+      const moeglich = ([0, 1, 2, 3] as const).map((r) => waehleZahlenRang(kand, h, 0, 12, r)).filter((d): d is typeof kand => !!d && (!noetig || d.some((x) => x.wert === ign!.wert)));
+      if (!moeglich.length) continue;
+      ds2 = z.pick(moeglich);
+      ds1 = zahlAblenker(z, zahl, rang1, { minus: ZAEHL_HINWEIS_STAMM, plus: ZAEHL_HINWEIS_STAMM, geraten: ZAEHL_HINWEIS_STAMM, vorzeichen: ZAEHL_HINWEIS_VZ }, { vorzeichen: mitVz }).map((d) => ({
+        ...d,
+        hinweis: d.fehlercode === "vorzeichen-als-schritt" ? ZAEHL_HINWEIS_VZ : ZAEHL_HINWEIS_STAMM,
+      }));
+    }
+  }
+  if (!paar || !ds1 || !ds2) throw new Error("intervall-drei-schritte: kein Paar gefunden");
+  // abwärts: die höhere Note steht links (Prime nie)
+  abwaerts = zahl > 1 && (stufe === 2 ? zufall(seed ^ 0x5a17).next() < 1 / 3 : stufe === 3 ? z.next() < 0.5 : false);
+  const { u, o } = paar;
+  const e = intervallVon(u, o)!;
+  const h = e.halbtoene;
+  const erster = abwaerts ? o : u;
+  const zweiter = abwaerts ? u : o;
+  const wirkt = halbtoeneVon({ ...u, vz: 0 }, { ...o, vz: 0 }) !== h;
+  const m1 = midi(erster);
+  const m2 = midi(zweiter);
+  const von = weissAb(Math.min(m1, m2) - 2);
+  const bis = weissAuf(Math.max(m1, m2) + 2);
+  const markiert = m1 === m2 ? [m1] : [m1, m2];
+  const klaviatur: Anzeige = { art: "klaviatur", von, bis, markiert, namen: orientierung(von, bis, markiert) };
+  // Stammtöne zwischen den beiden Noten (ohne Vorzeichen), in Leserichtung
+  const stamm: string[] = [];
+  for (let d = diatonisch(erster); abwaerts ? d >= diatonisch(zweiter) : d <= diatonisch(zweiter); d += abwaerts ? -1 : 1) {
+    stamm.push(tonName({ ...ausDiatonisch(d), vz: 0 }));
+  }
+  const n1 = tonName(erster);
+  const n2 = tonName(zweiter);
+  const richtung = abwaerts ? "nach links" : "nach rechts";
+
+  const schritt1 = optionenSchritt(z, String(zahl), ds1.map((d) => ({ text: String(d.zahl), hinweis: d.hinweis, fehlercode: d.fehlercode })));
+  const schritt2 = optionenSchritt(z, String(h), ds2.map((d) => ({ text: String(d.wert), hinweis: d.hinweis, fehlercode: d.fehlercode })));
+  const namen = ketteNamen(z, e, zahl, mitVz);
+
+  const schritte: Schritt[] = [
+    {
+      format: "S",
+      titel: "Stammtöne zählen",
+      auftrag: "Wie viele Stammtöne liegen vom ersten bis zum letzten Ton? Beide Töne zählen mit.",
+      tipps: [
+        "Grobbestimmung: Zähle die Stammtöne, also Linien und Zwischenräume, vom ersten bis zum letzten Ton.",
+        "Der erste und der letzte Ton zählen mit. Ein Vorzeichen ist kein eigener Stammton.",
+        `Schreibe die Namen ohne Vorzeichen auf, von ${tonName({ ...erster, vz: 0 })} bis ${tonName({ ...zweiter, vz: 0 })}. Wie viele sind das?`,
+      ],
+      erklaerung: `Von ${n1} bis ${n2} zählst du ${stamm.join(", ")}. Das sind ${stammText(zahl)}.${mitVz ? " Vorzeichen zählen dabei nicht mit." : ""}`,
+      optionen: schritt1.optionen,
+      richtig: schritt1.richtig,
+    },
+    {
+      format: "S",
+      titel: "Halbtonschritte zählen",
+      auftrag: "Wie viele Halbtonschritte liegen zwischen den beiden Tönen? Der erste Ton zählt nicht.",
+      reiz: klaviatur,
+      tipps: [
+        "Feinbestimmung: Zähle die Halbtonschritte auf der Klaviatur. Jede Taste ist ein Schritt, auch die schwarzen.",
+        `Der erste Ton ist der Start und zählt nicht. Zwischen e und f und zwischen h und c liegt keine schwarze Taste.${abwaerts ? " Abwärts gehst du auf der Klaviatur nach links." : ""}`,
+        mitVz
+          ? "Ein ♯ erhöht den Ton um einen Halbton, ein ♭ erniedrigt ihn. Prüfe, welche Tasten die Noten wirklich meinen."
+          : zahl === 1
+            ? "Beide Noten stehen auf derselben Taste. Wie viele Schritte brauchst du dafür?"
+            : `Gehe von ${n1} ${richtung} bis ${n2} und zähle bei jeder Taste einen Schritt.`,
+      ],
+      erklaerung: `Von ${n1} bis ${n2} sind es ${hsText(h)}. Der erste Ton ist der Start und zählt nicht.${mitVz && wirkt ? " Das Vorzeichen verschiebt eine Taste und ändert so die Zahl der Schritte." : ""}`,
+      optionen: schritt2.optionen,
+      richtig: schritt2.richtig,
+    },
+    {
+      format: "S",
+      titel: "Intervall benennen",
+      auftrag: "Welches Intervall ist das? Nimm die Zahl der Stammtöne und die Halbtonschritte zusammen.",
+      reiz: klaviatur,
+      tipps: [
+        "Die Stammtöne geben die Zahl, die Halbtonschritte die Art: groß, klein oder rein.",
+        "Bei Sekunde, Terz, Sexte und Septime ist das große Intervall einen Halbtonschritt größer als das kleine. Prime, Quarte, Quinte und Oktave sind rein.",
+        `Zu ${zahl} ${zahl === 1 ? "Stammton" : "Stammtönen"} passen: ${tabelleZurZahl(zahl)}. Vergleiche mit deinen Halbtonschritten.`,
+      ],
+      erklaerung: `${stammText(zahl)} und ${hsText(h)} ergeben ${akkusativ(e.name)}.${e.art === "tritonus" ? " Der Tritonus kann mit 4 oder 5 Stammtönen geschrieben sein, er heißt immer Tritonus." : ""}`,
+      optionen: namen.optionen,
+      richtig: namen.richtig,
+    },
+  ];
+  return {
+    id: KETTE_ID,
+    seed,
+    format: "C",
+    ...kopf(ORT_HALBTONSCHRITTE),
+    titel: "Intervall in drei Schritten",
+    auftrag: "Bestimme das Intervall in drei Schritten. Lies die Noten von links nach rechts.",
+    tipps: [
+      "Erst zählst du die Stammtöne, dann die Halbtonschritte, am Ende liest du den Namen ab.",
+      "Stammtöne zählen: Linien und Zwischenräume, der erste und der letzte Ton zählen mit. Halbtonschritte zählen: Tasten auf der Klaviatur, der erste Ton zählt nicht.",
+      "Ein Vorzeichen ändert die Zahl der Stammtöne nicht, aber die Halbtonschritte.",
+    ],
+    erklaerung: `Von ${n1} bis ${n2}: ${stammText(zahl)}, ${hsText(h)}, das ist ${bestimmt(e.name)}.`,
+    reiz: paarAnzeige(schluessel, paar, abwaerts),
+    schritte,
+    loesungsbild: { ...klaviatur, zaehlweg: true },
+    inhalt: `${nm(u)} ${nm(o)}`,
+  };
+}
+
+/** Auswahl-Optionen eines Schritts: die richtige Antwort und die Ablenker (mit Hinweis und Fehlercode), gemischt */
+function optionenSchritt(z: Zufall, richtig: string, falsche: readonly { text: string; hinweis: string; fehlercode: string }[]) {
+  return mischeOptionen(z, { text: richtig }, falsche);
+}
+
 // ---------------------------------------------------------------- Einträge
 
 export const JG7_1_EINTRAEGE: Katalogeintrag[] = [
@@ -899,11 +1126,19 @@ export const JG7_1_EINTRAEGE: Katalogeintrag[] = [
     generator: notenbildAufgabe,
   }),
   eintrag(ORT_HALBTONSCHRITTE, {
+    id: KETTE_ID,
+    format: "C",
+    titel: "Intervall in drei Schritten",
+    beschreibung: "Ein Intervall Schritt für Schritt bestimmen: Stammtöne zählen, Halbtonschritte zählen, Namen ablesen.",
+    stufen: { 1: "Violinschlüssel, aufwärts, ohne Vorzeichen, Sekunde bis Sexte und Tritonus.", 2: "Bis zur Oktave, auch Prime und Tritonus, auch abwärts.", 3: "Mit ♯ und ♭, auch abwärts und im Bassschlüssel." },
+    generator: ketteAufgabe,
+  }),
+  eintrag(ORT_HALBTONSCHRITTE, {
     id: BESTIMMEN_ID,
     format: "S",
     titel: "Intervall genau bestimmen",
     beschreibung: "Zahl und Art (groß, klein, rein, Tritonus) eines Intervalls im Notenbild bestimmen.",
-    stufen: { 1: "Violinschlüssel, große und reine Intervalle, dazu die kleine Sekunde.", 2: "Beide Schlüssel, auch kleine Intervalle und Tritonus.", 3: "Mit Vorzeichen, Hilfslinien und höherer Note links." },
+    stufen: { 1: "Violinschlüssel, große und reine Intervalle, dazu die kleine Sekunde.", 2: "Beide Schlüssel, auch kleine Intervalle und Tritonus, ein Drittel abwärts.", 3: "Mit Vorzeichen, Hilfslinien und höherer Note links." },
     generator: bestimmenAufgabe,
   }),
   eintrag(ORT_VERGLEICHEN, {

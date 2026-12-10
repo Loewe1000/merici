@@ -31,10 +31,11 @@ import { fileURLToPath } from "node:url";
 import { blockDefs, contentKey, taskFromSeed, taskKey, type Task } from "./index";
 import { DEFAULT_RUN_LENGTH } from "./progress";
 import { KATALOG, type Katalogeintrag } from "./musik/katalog";
-import type { Aufgabe } from "./musik/aufgaben";
+import type { Aufgabe, AufgabeAlle } from "./musik/aufgaben";
+import { schrittAlsAufgabe } from "./musik/kette";
 import { falscheAntwort, richtigeAntwort } from "./musik/antworten";
 import { pruefeAufgabe } from "./musik/pruefen";
-import { fehlerArt } from "./musik/zusammenfassung";
+import { fehlerArt, SCHRITT_VORSATZ } from "./musik/zusammenfassung";
 import type { Level } from "./types";
 import { changeScope } from "./selftest-config";
 import { formatBefunde, pruefeFormate } from "./formate.selftest";
@@ -118,12 +119,20 @@ function texte(a: Aufgabe): [string, string][] {
   a.info?.absaetze.forEach((t, i) => out.push([`info.absaetze[${i}]`, t]));
   if (a.info) out.push(["info.titel", a.info.titel]);
   a.tipps.forEach((t, i) => out.push([`tipps[${i}]`, t]));
+  if (a.format === "C") a.schritte.forEach((s, j) => s.tipps.forEach((t, i) => out.push([`schritte[${j}].tipps[${i}]`, t])));
   return out;
 }
 
+/** Die Schritte einer Kette als vollständige Aufgaben (sonst leer) */
+const schritteVon = (a: Aufgabe): AufgabeAlle[] => (a.format === "C" ? a.schritte.map((_, i) => schrittAlsAufgabe(a, i)) : []);
+
 /** Hinweise zu falschen Antworten, die in der Aufgabe stehen: [Pfad, Text] (Tipps nicht) */
-function hinweisTexte(a: Aufgabe): [string, string][] {
+function hinweisTexte(a: AufgabeAlle): [string, string][] {
   const out: [string, string][] = [];
+  if (a.format === "C") {
+    schritteVon(a).forEach((s, j) => hinweisTexte(s).forEach(([pfad, t]) => out.push([`schritte[${j}].${pfad}`, t])));
+    return out;
+  }
   if (a.hinweis) out.push(["hinweis", a.hinweis]);
   if (a.format === "S") a.optionen.forEach((o, i) => { if (o.id !== a.richtig && o.hinweis) out.push([`optionen[${i}].hinweis`, o.hinweis]); });
   if (a.format === "N" || a.format === "K" || a.format === "Z") a.falsch?.forEach((f, i) => out.push([`falsch[${i}].hinweis`, f.hinweis]));
@@ -211,14 +220,26 @@ function pruefeUebung(eintrag: Katalogeintrag): { befunde: Befunde; verschieden:
     if (!Array.isArray(a.tipps) || a.tipps.length !== 3 || a.tipps.some((t) => !t || !t.trim())) befunde.add("keine drei Tipps", ort);
     else if (new Set(a.tipps).size !== 3) befunde.add("Tipps nicht verschieden", ort);
     if (a.regel && (!a.regel.schritte?.length || a.regel.schritte.some((s) => !s || !s.trim()) || !a.regel.titel?.trim())) befunde.add("Regel ohne Schritt oder Titel", ort);
-    if (a.format === "S") {
-      const ids = a.optionen.map((o) => o.id);
+    // Kette: jeder Schritt hat eigene Texte, Tipps und Antwortart; es gelten dieselben Regeln wie für eine Einzelaufgabe
+    if (a.format === "C") {
+      if (a.schritte.length < 2) befunde.add("Kette mit weniger als zwei Schritten", ort);
+      a.schritte.forEach((st, j) => {
+        const o = `${ort}, Schritt ${j + 1}`;
+        if (!st.titel?.trim() || !st.auftrag?.trim() || !st.erklaerung?.trim()) befunde.add("Schritt ohne Titel, Auftrag oder Erklärung", o);
+        if (st.auftrag.length > AUFTRAG_MAX) befunde.add(`Auftrag länger als ${AUFTRAG_MAX} Zeichen`, `${o}: ${st.auftrag.length} Zeichen`);
+        if (!Array.isArray(st.tipps) || st.tipps.length !== 3 || st.tipps.some((t) => !t || !t.trim())) befunde.add("keine drei Tipps", o);
+        else if (new Set(st.tipps).size !== 3) befunde.add("Tipps nicht verschieden", o);
+      });
+    }
+    for (const sa of a.format === "C" ? schritteVon(a) : [a]) {
+      if (sa.format !== "S") continue;
+      const ids = sa.optionen.map((o) => o.id);
       if (new Set(ids).size !== ids.length) befunde.add("doppelte ids bei Optionen", ort);
-      const texteO = a.optionen.map((o) => o.text);
+      const texteO = sa.optionen.map((o) => o.text);
       if (new Set(texteO).size !== texteO.length) befunde.add("zwei Optionen mit gleichem Text", `${ort}: ${texteO.join(" | ")}`);
-      if (a.optionen.length < 2) befunde.add("weniger als zwei Optionen", ort);
-      if (!ids.includes(a.richtig)) befunde.add("richtige Option fehlt", ort);
-      if (a.optionen.some((o) => o.id !== a.richtig && !o.hinweis)) befunde.add("falsche Option ohne Hinweis", ort, false);
+      if (sa.optionen.length < 2) befunde.add("weniger als zwei Optionen", ort);
+      if (!ids.includes(sa.richtig)) befunde.add("richtige Option fehlt", ort);
+      if (sa.optionen.some((o) => o.id !== sa.richtig && !o.hinweis)) befunde.add("falsche Option ohne Hinweis", ort, false);
     }
 
     // Formate Z, K mit Folge, gezielte Rückmeldung (falsch), N mit festen Noten
@@ -234,8 +255,10 @@ function pruefeUebung(eintrag: Katalogeintrag): { befunde: Befunde; verschieden:
       if (falsch.richtig) befunde.add("falsche Antwort wird als richtig erkannt", ort);
       else {
         const art = fehlerArt(a, falsch);
-        if (art && art.tag === "Antwort falsch" && falsch.fehlercode !== "antwort-falsch") befunde.add("Fehlercode ohne Stichwort", `${ort}: ${falsch.fehlercode}`);
-        if (art && (art.tag.length < 3 || art.tag.length > 40)) befunde.add("Stichwort nicht 3 bis 40 Zeichen", `${ort}: „${art.tag}“`);
+        // Kette: das Stichwort trägt den Vorsatz „Schritt N: “, der nicht mitzählt
+        const stichwort = art && falsch.schritt !== undefined ? art.tag.replace(SCHRITT_VORSATZ(falsch.schritt), "") : art?.tag;
+        if (art && stichwort === "Antwort falsch" && falsch.fehlercode !== "antwort-falsch") befunde.add("Fehlercode ohne Stichwort", `${ort}: ${falsch.fehlercode}`);
+        if (art && stichwort && (stichwort.length < 3 || stichwort.length > 40)) befunde.add("Stichwort nicht 3 bis 40 Zeichen", `${ort}: „${art.tag}“`);
         if (falsch.hinweis) textRegeln(befunde, ort, "Rückmeldung", falsch.hinweis);
         if (falsch.paare) {
           for (const p of falsch.paare) if (!p.richtig && p.hinweis) hinweisRegeln(befunde, ort, `Rückmeldung zu ${p.links}`, p.hinweis);

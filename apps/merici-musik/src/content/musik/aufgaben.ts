@@ -7,14 +7,19 @@
  * - N Note setzen: eine genannte Note ins Notensystem setzen (Finger, Stift, Maus, Tastatur).
  * - K Taste wählen: zu einer Note die Taste auf der Klaviatur tippen. Mit `ziele` eine Folge von Tasten der Reihe nach tippen.
  * - Z Zuordnen: linke Karten (Text oder Anzeige) rechten Karten zuordnen, 3 bis 4 Paare.
+ * - C Kette: mehrere Schritte nacheinander. Jeder Schritt ist eine kleine Teilaufgabe (S, N, K oder die Antwortarten H und V); der
+ *   nächste Schritt erscheint erst, wenn der vorige stimmt. Geprüft, protokolliert und mit Fehlercode gemeldet wird je Schritt.
+ * Nur als Schritt einer Kette gibt es zwei weitere Antwortarten:
+ * - H Halbtonschritte markieren: in einer Reihe von Noten die Lücken antippen, in denen ein Halbtonschritt liegt.
+ * - V Vorzeichen setzen: in einer Reihe von Stammtönen jede Note ohne Zeichen, mit ♯ oder mit ♭ versehen.
  */
-import type { Schluessel, Ton } from "@schule/noten/src/tonhoehe";
+import type { Schluessel, Ton, Vorzeichen } from "@schule/noten/src/tonhoehe";
 import type { RhythmusElement, Taktart } from "@schule/noten/src/rhythmus";
 import type { Vorzeichnung } from "@schule/noten/src/vorzeichnung";
 
 export type { Vorzeichnung };
 
-export type Format = "S" | "N" | "K" | "Z";
+export type Format = "S" | "N" | "K" | "Z" | "C";
 
 /** Ein Element einer Rhythmuszeile: Note, Pause oder Lücke (Kasten, in den die Antwort gehört) */
 export type ZeilenElement = RhythmusElement | { luecke: true; dauer: number };
@@ -49,8 +54,12 @@ export type Anzeige =
   /** Gabelzeichen allein (nicht unter Noten): „auf“ ist <, „zu“ ist >; nur das Zeichen aus zwei Linien */
   | { art: "gabel"; richtung: "auf" | "zu" }
   /** Klaviatur mit markierten Tasten (MIDI-Nummern) */
-  /** namen: weiße Tasten, deren Name zur Orientierung daraufsteht (nie die gesuchte) */
-  | { art: "klaviatur"; von: number; bis: number; markiert: number[]; namen?: number[] };
+  /**
+   * namen: weiße Tasten, deren Name zur Orientierung daraufsteht (nie die gesuchte).
+   * zaehlweg: Nummern 1 bis n auf den Tasten von der ersten markierten (Start, zählt nicht) bis zur zweiten, in dieser Reihenfolge
+   * (nur Darstellung, für den Lösungsweg; zeigt nie die Zahl vorab).
+   */
+  | { art: "klaviatur"; von: number; bis: number; markiert: number[]; namen?: number[]; zaehlweg?: boolean };
 
 export interface Option {
   id: string;
@@ -72,7 +81,7 @@ export interface Info {
 export interface Basis {
   id: string;
   seed: number;
-  format: Format;
+  format: Format | "H" | "V";
   /** Kapiteltitel (Kopfzeile) */
   station: string;
   /** id des Unterkapitels (gliederung.ts) */
@@ -206,7 +215,59 @@ export interface AufgabeZ extends Basis {
   hinweis?: string;
 }
 
-export type Aufgabe = AufgabeS | AufgabeN | AufgabeK | AufgabeZ;
+/**
+ * Halbtonschritte markieren (nur als Schritt einer Kette): Die Noten stehen in einer Reihe, die Lücken zwischen zwei Nachbarnoten
+ * sind antippbar. Lücke k liegt zwischen Ton k + 1 und Ton k + 2 (0 = zwischen dem 1. und 2. Ton).
+ */
+export interface AufgabeH extends Basis {
+  format: "H";
+  schluessel: Schluessel;
+  toene: readonly Ton[];
+  /** Lücken mit einem Halbtonschritt (die Lösung), aufsteigend */
+  halbtoene: readonly number[];
+  /** Bild zur Orientierung neben der Reihe (z. B. eine Klaviatur) */
+  reiz?: Anzeige;
+  hinweis?: string;
+}
+
+/**
+ * Vorzeichen setzen (nur als Schritt einer Kette): Die Stammtöne stehen da; jede Note wird angetippt und schaltet zwischen
+ * ohne Zeichen, ♯ und ♭ weiter. Geprüft wird die ganze Reihe auf einmal („Prüfen“).
+ */
+export interface AufgabeV extends Basis {
+  format: "V";
+  schluessel: Schluessel;
+  /** Stammtöne ohne Vorzeichen, von unten nach oben */
+  toene: readonly Ton[];
+  /** Vorzeichen je Ton in der Lösung (0 = ohne, 1 = ♯, −1 = ♭) */
+  ziel: readonly Vorzeichen[];
+  /** Hilfe neben der Reihe (z. B. eine Klaviatur) */
+  reiz?: Anzeige;
+  hinweis?: string;
+}
+
+/** Ein Schritt einer Kette: eine Teilaufgabe ohne eigene Kennung, ohne Seed, Kapitel, Info und Regel (die gehören der Kette) */
+type Teil<T> = Omit<T, "id" | "seed" | "station" | "kompetenz" | "info" | "regel">;
+export type Schritt = Teil<AufgabeS> | Teil<AufgabeN> | Teil<AufgabeK> | Teil<AufgabeH> | Teil<AufgabeV>;
+
+/**
+ * Kette: Schritte nacheinander. `titel` des Schritts ist seine Überschrift („Stammtöne zählen“), `auftrag` seine Frage, `tipps`
+ * und `erklaerung` gehören dem Schritt. Die Kette zeigt `reiz` (z. B. das Notenpaar) in jedem Schritt; ein Schritt kann mit seinem
+ * eigenen `reiz` ein Bild dazutun (z. B. die Klaviatur ab Schritt 2). `tipps` und `erklaerung` der Kette stehen für das Ganze.
+ * `loesungsbild` steht im Lösungsweg unter den Schritten (z. B. die Klaviatur mit Zählweg).
+ */
+export interface AufgabeC extends Basis {
+  format: "C";
+  reiz?: Anzeige;
+  schritte: readonly Schritt[];
+  loesungsbild?: Anzeige | readonly Anzeige[];
+  /** Was diese Kette inhaltlich ist (Tonart, Notenpaar), für die Wiederholungssperre: gleich bei gleicher Tonart in anderem Schlüssel; nur Darstellung, nicht im Fingerabdruck */
+  inhalt?: string;
+}
+
+export type Aufgabe = AufgabeS | AufgabeN | AufgabeK | AufgabeZ | AufgabeC;
+/** Alles, was geprüft werden kann: Aufgaben und die Antwortarten H und V, die es nur als Schritt einer Kette gibt */
+export type AufgabeAlle = Aufgabe | AufgabeH | AufgabeV;
 
 /** Alles, was ein Kind eingeben kann; je Format ist nur das passende Feld gefüllt (JSON-tauglich) */
 export interface Eingaben {
@@ -217,6 +278,12 @@ export interface Eingaben {
   tasten?: number[];
   /** Z: gewählte Paare, linke id → rechte id */
   paare?: Record<string, string>;
+  /** H: markierte Lücken (siehe AufgabeH) */
+  luecken?: number[];
+  /** V: Vorzeichen je Ton (0 = ohne, 1 = ♯, −1 = ♭), ein Eintrag je Ton */
+  zeichen?: number[];
+  /** C: die Eingaben je Schritt, in der Reihenfolge der Schritte */
+  schritte?: Eingaben[];
 }
 
 /** Stand eines Paares nach dem Prüfen (Z) */
@@ -238,6 +305,8 @@ export interface Pruefung {
   fehlercodes?: string[];
   /** K mit Folge: Stelle der ersten falschen Taste (0 = erste) */
   stelle?: number;
+  /** C: der Schritt (0 = erster), an dem die Kette hängt; Fehlercode und Hinweis sind die des Schritts */
+  schritt?: number;
 }
 
 /** Protokoll einer Aufgabe (Ansicht → onResult(…, log)) */
@@ -250,6 +319,8 @@ export interface MusikLog {
   tipps: number;
   /** die letzte Eingabe */
   antwort: Eingaben;
-  /** Fehlercodes der falschen Versuche */
+  /** Fehlercodes der falschen Versuche (bei einer Kette mit „s1-“, „s2-“ … für den Schritt) */
   fehler?: string[];
+  /** Kette: gemachte Prüfungen je Schritt (nur die erreichten Schritte) */
+  versucheJeSchritt?: number[];
 }

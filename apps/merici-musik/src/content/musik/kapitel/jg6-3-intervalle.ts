@@ -131,7 +131,7 @@ function zaehlenAufgabe(seed: number, stufe: Level): AufgabeS {
     titel: "Intervalle zählen",
     auftrag: `Wie heißt das Intervall? ${stufe === 3 ? "Zähle in der genannten Richtung." : "Zähle aufwärts."}${ZUSATZ_BUCHSTABEN}`,
     tipps: [
-      "Der Name des Intervalls sagt, wie viele Töne du beim Zählen nennst, den ersten und den letzten eingeschlossen.",
+      "Grobbestimmung: Der Name des Intervalls sagt, wie viele Stammtöne du zählst. Der erste und der letzte Ton zählen mit.",
       "Sprich die Buchstaben der Reihe nach laut auf und zähle den ersten Ton als 1: 1 Prime, 2 Sekunde, 3 Terz, 4 Quarte, 5 Quinte, 6 Sexte, 7 Septime, 8 Oktave. Zwei gleiche Töne sind eine Prime.",
       bSatz
         ? `Zähle von ${an} bis ${en}${abwaerts ? " rückwärts" : ""}.${bSatz} Zähle also ${reihe}. Wie viele Buchstaben sind das?`
@@ -264,7 +264,7 @@ function tonAufgabe(seed: number, stufe: Level): AufgabeS {
     titel: "Intervall: Welcher Ton?",
     auftrag: `${stufe === 3 ? "Welcher Ton ist gemeint?" : "Welcher Buchstabe ist gemeint?"}${ZUSATZ_BUCHSTABEN}`,
     tipps: [
-      "Zähle von dem genannten Ton aus. Er ist die 1.",
+      "Grobbestimmung: Zähle Stammtöne von dem genannten Ton aus. Er zählt mit, er ist die 1.",
       "Sag die Buchstaben der Reihe nach: c d e f g a h c. Aufwärts gehst du in der Reihe nach rechts, abwärts nach links.",
       `Gesucht ist die ${zahl}. Stelle, von ${startName} aus gezählt, ${abwaerts ? "abwärts" : "aufwärts"}.`,
     ],
@@ -324,7 +324,7 @@ function klaviaturAufgabe(seed: number, stufe: Level): AufgabeS {
     titel: "Intervall auf der Klaviatur zählen",
     auftrag: `Welches Intervall liegt zwischen den markierten Tasten?${ZUSATZ_TASTEN}`,
     tipps: [
-      "Für die Zahl zählst du nur die weißen Tasten, denn sie tragen die Namen.",
+      "Grobbestimmung: Für die Zahl zählst du die Stammtöne, das sind die weißen Tasten. Die beiden markierten Tasten zählen mit.",
       "Beginne bei der linken markierten Taste als 1 und zähle weiße Taste für weiße Taste nach rechts bis zur anderen markierten Taste.",
       `Zwischen den markierten Tasten ${wieviele}. Die beiden markierten Tasten zählen mit.`,
     ],
@@ -392,7 +392,7 @@ function notenbildAufgabe(seed: number, stufe: Level): AufgabeS {
     titel: "Intervall im Notensystem",
     auftrag: `Welches Intervall zeigen die beiden Noten?${ZUSATZ_NOTEN}`,
     tipps: [
-      "Zähle die Linien und Zwischenräume von der unteren zur oberen Note. Beide Noten zählen mit.",
+      "Grobbestimmung: Zähle die Stammtöne, also Linien und Zwischenräume, von der unteren zur oberen Note. Der erste und der letzte Ton zählen mit.",
       "Zähle Linie, Zwischenraum, Linie, … und sprich die Zahlen laut mit: 1, 2, 3, … Die untere Note ist die 1.",
       `Die untere Note liegt ${lageText(pu)}, die obere ${lageText(po)}. Zähle von unten nach oben.`,
     ],
@@ -455,7 +455,7 @@ function bildenAufgabe(seed: number, stufe: Level): AufgabeN {
     titel: "Intervall bilden: Note setzen",
     auftrag: `Setze die Note, die eine ${name} ${abwaerts ? "unter" : "über"} der gezeigten Note liegt. Vorzeichen brauchst du hier nicht.`,
     tipps: [
-      "Der gezeigte Ton ist die 1. Zähle von ihm aus Linie, Zwischenraum, Linie, … weiter.",
+      "Zähle Stammtöne: Der gezeigte Ton zählt mit, er ist die 1. Zähle von ihm aus Linie, Zwischenraum, Linie, … weiter.",
       "Jede Linie und jeder Zwischenraum ist ein Schritt. Zähle bis zur Zahl im Namen des Intervalls und setze die Note auf diesen Platz.",
       `Die gesuchte Note liegt ${lageText(p1)}.`,
     ],
@@ -519,7 +519,7 @@ function tasteAufgabe(seed: number, stufe: Level): AufgabeK {
     titel: "Intervall bilden: Taste tippen",
     auftrag: "Tippe die gesuchte weiße Taste.",
     tipps: [
-      "Die markierte Taste ist die 1. Zähle nur die weißen Tasten. Schwarze Tasten sind hier nie das Ziel.",
+      "Zähle Stammtöne, also weiße Tasten: Die markierte Taste zählt mit, sie ist die 1. Schwarze Tasten sind hier nie das Ziel.",
       "Gehe von der markierten Taste nach rechts (höher) oder links (tiefer). Jede weiße Taste ist ein Schritt, schwarze überspringst du.",
       `Gesucht ist die ${zahl}. weiße Taste, von der markierten aus gezählt.`,
     ],
@@ -589,7 +589,7 @@ function gleichAufgabe(seed: number, stufe: Level): AufgabeS {
       auftrag: "Welches Notenpaar hat dieselbe Zahl wie das gezeigte?",
       tipps: [
         "Bestimme zuerst, welches Intervall das gezeigte Paar ist.",
-        "Prüfe jedes Paar mit demselben Verfahren: Linien und Zwischenräume zählen, beide Noten mit.",
+        "Prüfe jedes Paar mit demselben Verfahren: Stammtöne zählen, also Linien und Zwischenräume. Der erste und der letzte Ton zählen mit.",
         `Das gezeigte Paar ist eine ${name}, das sind ${zahl} Töne. Suche das Paar, bei dem du auch ${zahl} Töne zählst.`,
       ],
       erklaerung: `Das gezeigte Paar ist eine ${name}. Beim richtigen Paar zählst du ebenfalls ${zahl} Töne. Es kommt nicht darauf an, wo im System die Noten stehen, nur auf die Zahl.`,

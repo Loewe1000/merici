@@ -97,12 +97,12 @@ export function GabelBild({ richtung, abstand }: { richtung: "auf" | "zu"; absta
  * Klaviatur, die immer ganz zu sehen ist: Sie schrumpft mit der Spalte (musik.css), statt abgeschnitten zu werden. Erst unter
  * einer Mindestbreite je weißer Taste (Fingerbreite) darf sie seitlich rollen, dann beginnt sie links (nie links abgeschnitten).
  */
-export function KlaviaturBild({ von, bis, marken, namen, onTaste, deaktiviert, beschreibung }: { von: number; bis: number; marken: Record<number, TastenMarke>; namen?: readonly number[]; onTaste?: (m: number) => void; deaktiviert?: boolean; beschreibung?: string }) {
+export function KlaviaturBild({ von, bis, marken, namen, onTaste, deaktiviert, beschreibung, zaehlweg }: { von: number; bis: number; marken: Record<number, TastenMarke>; namen?: readonly number[]; onTaste?: (m: number) => void; deaktiviert?: boolean; beschreibung?: string; zaehlweg?: { start: number; ziel: number } }) {
   let weisse = 0;
   for (let m = von; m <= bis; m++) if (!istSchwarz(m)) weisse++;
   return (
     <div className="mu-klaviatur" role={onTaste ? "group" : "img"} aria-label={beschreibung ?? "Klaviatur"} style={{ "--mu-weisse": weisse } as CSSProperties}>
-      <Klaviatur von={von} bis={bis} weissBreite={WEISS_BREITE} hoehe={150} marken={marken} namen={namen} deaktiviert={deaktiviert ?? !onTaste} onTaste={onTaste} />
+      <Klaviatur von={von} bis={bis} weissBreite={WEISS_BREITE} hoehe={150} marken={marken} namen={namen} deaktiviert={deaktiviert ?? !onTaste} onTaste={onTaste} zaehlweg={zaehlweg} />
     </div>
   );
 }
@@ -164,7 +164,8 @@ export default function AnzeigeBild({ anzeige, klein }: { anzeige: Anzeige; klei
           bis={anzeige.bis}
           namen={anzeige.namen}
           marken={Object.fromEntries(anzeige.markiert.map((m) => [m, "aktiv" as const]))}
-          beschreibung={`Klaviatur mit ${anzeige.markiert.length === 1 ? "einer markierten Taste" : `${anzeige.markiert.length} markierten Tasten`}`}
+          beschreibung={`Klaviatur mit ${anzeige.markiert.length === 1 ? "einer markierten Taste" : `${anzeige.markiert.length} markierten Tasten`}${anzeige.zaehlweg ? " und nummeriertem Zählweg" : ""}`}
+          zaehlweg={anzeige.zaehlweg && anzeige.markiert.length === 2 ? { start: anzeige.markiert[0], ziel: anzeige.markiert[1] } : undefined}
         />
       );
   }

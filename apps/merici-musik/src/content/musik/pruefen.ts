@@ -2,9 +2,11 @@
  * Prüfung der Musik-Aufgaben: reine Funktionen ohne Oberfläche (Browser, Selbsttest und Server nutzen sie).
  * Fehlercodes ohne Zahlen, damit „Häufige Fehler“ gleiche Fehler zusammenfasst.
  */
-import { gleich, istSchwarz, midi, positionVon, tonAusMidi, type Schluessel, type Ton } from "@schule/noten/src/tonhoehe";
+import { gleich, istSchwarz, midi, positionVon, tonAusMidi, tonName, type Schluessel, type Ton } from "@schule/noten/src/tonhoehe";
+import { DUR_SCHRITTE } from "@schule/noten/src/tonleiter";
 import { pruefeZuordnung } from "@schule/kern/src/zuordnen";
-import type { Aufgabe, AufgabeK, AufgabeN, AufgabeS, AufgabeZ, Eingaben, PaarStand, Pruefung } from "./aufgaben";
+import type { AufgabeAlle, AufgabeC, AufgabeH, AufgabeK, AufgabeN, AufgabeS, AufgabeV, AufgabeZ, Eingaben, PaarStand, Pruefung } from "./aufgaben";
+import { schrittAlsAufgabe } from "./kette";
 
 const OK: Pruefung = { richtig: true };
 
@@ -249,7 +251,84 @@ export function pruefeZ(a: AufgabeZ, paare: Readonly<Record<string, string>> | u
   };
 }
 
-export function pruefeAufgabe(a: Aufgabe, e: Eingaben): Pruefung {
+// ---------------------------------------------------------------- H: Halbtonschritte markieren
+
+const ZAHLWORT = ["keine", "eine", "zwei", "drei", "vier", "fünf"] as const;
+
+/** Lücken, in denen die Stammtöne der Reihe wirklich einen Halbton auseinanderliegen (e–f, h–c) */
+function stammHalbtonLuecken(toene: readonly Ton[]): number[] {
+  const luecken: number[] = [];
+  for (let k = 0; k < toene.length - 1; k++) if (midi({ ...toene[k + 1], vz: 0 }) - midi({ ...toene[k], vz: 0 }) === 1) luecken.push(k);
+  return luecken;
+}
+
+/**
+ * Halbtonschritte markieren: Es müssen genau so viele Lücken markiert sein, wie die Lösung hat. Die Rückmeldung nennt die erste
+ * falsch markierte Stelle („zwischen Ton 5 und 6“) und verweist auf den Bauplan, nie auf die richtige Stelle. Wer die Lücken
+ * markiert, in denen die Stammtöne der Reihe wirklich einen Halbton auseinanderliegen (e–f, h–c), statt dem Bauplan zu folgen,
+ * bekommt einen eigenen Fehlercode.
+ */
+export function pruefeH(a: AufgabeH, luecken: readonly number[] | undefined): Pruefung {
+  const n = a.halbtoene.length;
+  const m = [...new Set(luecken ?? [])].sort((x, y) => x - y);
+  if (m.length === 0) return { richtig: false, fehlercode: "leer", hinweis: "Tippe zuerst auf die Stellen zwischen den Noten." };
+  if (m.length < n) return { richtig: false, fehlercode: "unvollstaendig", hinweis: `Markiere ${ZAHLWORT[n] ?? n} Stellen, bevor du prüfst.` };
+  if (m.length > n) return { richtig: false, fehlercode: "zu-viele-markiert", hinweis: `Es sind genau ${ZAHLWORT[n] ?? n} Stellen. Nimm eine Markierung wieder weg.` };
+  if (m.every((k, i) => k === a.halbtoene[i])) return OK;
+  const falsch = m.filter((k) => !a.halbtoene.includes(k));
+  const stelle = `zwischen Ton ${falsch[0] + 1} und ${falsch[0] + 2}`;
+  const stamm = stammHalbtonLuecken(a.toene);
+  if (falsch.every((k) => stamm.includes(k))) {
+    return { richtig: false, fehlercode: "stammton-halbtoene", hinweis: `Die Halbtonschritte stehen in jeder Dur-Tonleiter an festen Stellen, nicht dort, wo zufällig e und f oder h und c stehen. Prüfe die Markierung ${stelle}.` };
+  }
+  return { richtig: false, fehlercode: "halbton-stelle-falsch", hinweis: a.hinweis ?? `Die Markierung ${stelle} passt nicht zu den Halbtonschritten der Dur-Tonleiter. Prüfe sie noch einmal.` };
+}
+
+// ---------------------------------------------------------------- V: Vorzeichen setzen
+
+/**
+ * Vorzeichen setzen: Die Reihe wird als Ganzes geprüft. Die Rückmeldung nennt den ersten Schritt von Ton zu Ton, der nicht zum
+ * Bauplan passt, und verweist auf die Klaviatur; sie sagt nie, ob dort ein Halbton oder ein Ganzton hingehört, und nie, welcher
+ * Ton ein Zeichen braucht. Passen alle Schritte, aber nicht der Grundton (z. B. h statt b), hat das einen eigenen Fehlercode.
+ */
+export function pruefeV(a: AufgabeV, zeichen: readonly number[] | undefined): Pruefung {
+  if (!zeichen) return { richtig: false, fehlercode: "leer", hinweis: "Tippe zuerst auf die Noten, die ein Zeichen brauchen." };
+  const z = a.toene.map((_, i) => zeichen[i] ?? 0);
+  if (z.every((x, i) => x === a.ziel[i])) return OK;
+  const hoehe = (i: number) => midi({ ...a.toene[i], vz: z[i] as -1 | 0 | 1 });
+  const name = (i: number) => tonName({ ...a.toene[i], vz: z[i] as -1 | 0 | 1 });
+  let j = -1;
+  for (let k = 0; k < a.toene.length - 1 && j < 0; k++) if (hoehe(k + 1) - hoehe(k) !== DUR_SCHRITTE[k]) j = k;
+  if (j < 0) {
+    return {
+      richtig: false,
+      fehlercode: "grundton-vorzeichen-falsch",
+      hinweis: "Die Schritte passen, aber der Grundton gehört nicht so zur Tonart. Lies den Namen der Tonart noch einmal.",
+    };
+  }
+  const schuldig = [j, j + 1].find((i) => z[i] !== a.ziel[i]) ?? z.findIndex((x, i) => x !== a.ziel[i]);
+  const fehlercode = z[schuldig] === 0 ? "vorzeichen-fehlt" : a.ziel[schuldig] === 0 ? "vorzeichen-zuviel" : "vorzeichen-falsch";
+  return { richtig: false, fehlercode, hinweis: a.hinweis ?? `Der Schritt von ${name(j)} zu ${name(j + 1)} passt nicht zur Dur-Tonleiter. Prüfe ihn an der Klaviatur.` };
+}
+
+// ---------------------------------------------------------------- C: Kette
+
+/** Prüfung eines Schritts (0 = erster) mit seiner eigenen Eingabe; `schritt` nennt den Schritt */
+export function pruefeSchritt(a: AufgabeC, i: number, e: Eingaben | undefined): Pruefung {
+  const p = pruefeAufgabe(schrittAlsAufgabe(a, i), e ?? {});
+  return p.richtig ? p : { ...p, schritt: i };
+}
+
+/** Kette: richtig nur, wenn alle Schritte stimmen; sonst die Prüfung des ersten Schritts, der nicht stimmt (mit `schritt`) */
+export function pruefeKette(a: AufgabeC, schritte: readonly (Eingaben | undefined)[] | undefined): Pruefung {
+  for (let i = 0; i < a.schritte.length; i++) {
+    const p = pruefeSchritt(a, i, schritte?.[i]);
+    if (!p.richtig) return p;
+  }
+  return OK;
+}
+
+export function pruefeAufgabe(a: AufgabeAlle, e: Eingaben): Pruefung {
   switch (a.format) {
     case "S":
       return pruefeS(a, e.wahl);
@@ -259,6 +338,12 @@ export function pruefeAufgabe(a: Aufgabe, e: Eingaben): Pruefung {
       return pruefeK(a, e.taste, e.tasten);
     case "Z":
       return pruefeZ(a, e.paare);
+    case "H":
+      return pruefeH(a, e.luecken);
+    case "V":
+      return pruefeV(a, e.zeichen);
+    case "C":
+      return pruefeKette(a, e.schritte);
   }
 }
 

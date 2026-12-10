@@ -17,6 +17,8 @@ export interface Rueckmeldung {
   stand: Stand;
   /** Der Satz in der Leiste; bei „offen“ leer */
   text?: string;
+  /** Ton der Leiste statt des Tons des Stands (Kette: „Richtig! Jetzt Schritt 2.“ ist gut, das Ganze aber noch offen) */
+  ton?: Tone;
 }
 
 export interface MusikAufgabeProps {
@@ -111,7 +113,7 @@ export default function MusikAufgabe(props: MusikAufgabeProps) {
   };
 
   // Bereich unten im Rahmen: Rückmeldung links, „Prüfen“ rechts (wie in Mathe). Nach dem Ende übernimmt der Rahmen den Hauptknopf.
-  const ton = STAND_TON[rueckmeldung.stand];
+  const ton = rueckmeldung.ton ?? STAND_TON[rueckmeldung.stand];
   const TonIcon = TONE_ICON[ton];
   const statusText = rueckmeldung.text;
   useLayoutEffect(() => {

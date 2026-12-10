@@ -4,11 +4,15 @@
  */
 import { lageText, positionVon, tonAusMidi, tonName } from "@schule/noten/src/tonhoehe";
 import { taktName } from "@schule/noten/src/rhythmus";
-import type { Anzeige, Aufgabe, Eingaben, MusikLog, Pruefung } from "./aufgaben";
+import type { Anzeige, Aufgabe, AufgabeAlle, Eingaben, MusikLog, Pruefung } from "./aufgaben";
+import { schrittAlsAufgabe } from "./kette";
+import { KETTE_TAGS } from "./kapitel/kette-tags";
 import { einzeilig, gabelBeschreibung, rhythmusTeile, SCHLUESSEL_NAME, vorzeichnungKurz } from "./anzeige-text";
 import { MOLL_QUINTEN_TAGS } from "./kapitel/moll-quinten-tags";
 import { INTERVALL_TAGS } from "./kapitel/intervall-tags";
 import { RHYTHMUS_TAGS } from "./kapitel/rhythmus-tags";
+
+const ohnePunktKurz = (t: string) => t.replace(/\.$/, "");
 
 /** Bild in Worten (ohne die gesuchte Antwort zu verraten, wo das Bild die Frage ist) */
 export function anzeigeText(a: Anzeige): string {
@@ -37,8 +41,14 @@ export function anzeigeText(a: Anzeige): string {
 }
 
 /** Was gegeben ist (Text für Lehrkraft und MCP) */
-export function gegebenText(a: Aufgabe): string {
+export function gegebenText(a: AufgabeAlle): string {
   switch (a.format) {
+    case "H":
+      return `${SCHLUESSEL_NAME[a.schluessel]}, Reihe: ${a.toene.map((t) => tonName(t)).join(", ")}; gesucht die Halbtonschritte (${a.halbtoene.length} Stellen)`;
+    case "V":
+      return `${SCHLUESSEL_NAME[a.schluessel]}, Stammtöne: ${a.toene.map((t) => tonName(t)).join(", ")}; gesucht die Vorzeichen`;
+    case "C":
+      return [a.reiz ? anzeigeText(a.reiz) : "", ...a.schritte.map((_, i) => `Schritt ${i + 1} (${a.schritte[i].titel}): ${ohnePunktKurz(a.schritte[i].auftrag)}`)].filter(Boolean).join("; ");
     case "S":
       return a.reiz ? anzeigeText(a.reiz) : "";
     case "N":
@@ -52,8 +62,14 @@ export function gegebenText(a: Aufgabe): string {
 }
 
 /** Die richtige Antwort in Worten */
-export function loesungText(a: Aufgabe): string {
+export function loesungText(a: AufgabeAlle): string {
   switch (a.format) {
+    case "H":
+      return a.halbtoene.map((k) => `zwischen Ton ${k + 1} und ${k + 2}`).join(" und ");
+    case "V":
+      return a.toene.map((t, i) => tonName({ ...t, vz: a.ziel[i] as -1 | 0 | 1 })).join(", ");
+    case "C":
+      return a.schritte.map((_, i) => `${i + 1}. ${ohnePunktKurz(loesungText(schrittAlsAufgabe(a, i)))}`).join("; ");
     case "S":
       return a.optionen.find((o) => o.id === a.richtig)?.text ?? "";
     case "N":
@@ -67,8 +83,18 @@ export function loesungText(a: Aufgabe): string {
 }
 
 /** Die Eingabe des Kindes in Worten */
-export function antwortText(a: Aufgabe, e: Eingaben): string {
+export function antwortText(a: AufgabeAlle, e: Eingaben): string {
   switch (a.format) {
+    case "H": {
+      const m = [...(e.luecken ?? [])].sort((x, y) => x - y);
+      return m.length ? m.map((k) => `zwischen Ton ${k + 1} und ${k + 2}`).join(" und ") : "";
+    }
+    case "V":
+      return e.zeichen ? a.toene.map((t, i) => tonName({ ...t, vz: (e.zeichen?.[i] ?? 0) as -1 | 0 | 1 })).join(", ") : "";
+    case "C": {
+      const teile = a.schritte.map((_, i) => (e.schritte?.[i] ? antwortText(schrittAlsAufgabe(a, i), e.schritte[i]) : "")).map((t, i) => (t ? `${i + 1}. ${t}` : ""));
+      return teile.filter(Boolean).join("; ");
+    }
     case "S":
       return e.wahl ? (a.optionen.find((o) => o.id === e.wahl)?.text ?? e.wahl) : "";
     case "N":
@@ -138,6 +164,7 @@ const TAGS: Record<string, string> = {
   ...MOLL_QUINTEN_TAGS,
   ...INTERVALL_TAGS,
   ...RHYTHMUS_TAGS,
+  ...KETTE_TAGS,
   "antwort-falsch": "Antwort falsch",
   oktave: "Oktave verwechselt",
   "eine-stufe": "eine Stufe daneben",
@@ -274,8 +301,14 @@ export function fehlerArt(a: Pick<Aufgabe, "kompetenz">, p: Pruefung): MusikFehl
   const roh = p.fehlercode;
   if (p.richtig || !roh || KEINE_FEHLER.has(roh)) return null;
   const sauber = roh.toLowerCase().replace(/[^a-z0-9._-]/g, "-");
-  return { code: `musik.${a.kompetenz.toLowerCase()}.${sauber}`.slice(0, 60), tag: TAGS[roh] ?? "Antwort falsch" };
+  const tag = TAGS[roh] ?? "Antwort falsch";
+  // Kette: Code und Stichwort nennen den Schritt, damit die Auswertung zeigt, wo ein Kind hängt
+  if (p.schritt !== undefined) return { code: `musik.${a.kompetenz.toLowerCase()}.s${p.schritt + 1}-${sauber}`.slice(0, 60), tag: `${SCHRITT_VORSATZ(p.schritt)}${tag}` };
+  return { code: `musik.${a.kompetenz.toLowerCase()}.${sauber}`.slice(0, 60), tag };
 }
+
+/** Vorsatz des Stichworts einer Kette: „Schritt 2: “ */
+export const SCHRITT_VORSATZ = (schritt: number) => `Schritt ${schritt + 1}: `;
 
 /** Fehlerarten einer Prüfung: eine je Fehlercode (bei Z je falschem Paar), ohne doppelte */
 export function fehlerArten(a: Pick<Aufgabe, "kompetenz">, p: Pruefung): MusikFehler[] {

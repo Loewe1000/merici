@@ -15,7 +15,7 @@
 import { ausDiatonisch, diatonisch, gleich as gleichTon, grundname, istSchwarz, midi, tonAusMidi, tonName, type Schluessel, type Ton } from "@schule/noten/src/tonhoehe";
 import { B_REIHE, DUR_SCHRITTE, KREUZ_REIHE, tonartDM, tonleiterVon, vorzeichenName, vorzeichenNamen, type Tonart, type TonartDM } from "@schule/noten/src/tonleiter";
 import type { Level } from "../../types";
-import type { Anzeige, AufgabeK, AufgabeN, AufgabeS, AufgabeZ, FalschPaar, FalschTaste, FalschTon, Option } from "../aufgaben";
+import type { Anzeige, AufgabeC, AufgabeK, AufgabeN, AufgabeS, AufgabeZ, FalschPaar, FalschTaste, FalschTon, Option, Schritt } from "../aufgaben";
 import type { Katalogeintrag } from "../katalog";
 import { zufall, type Zufall } from "../zufall";
 import { bauePaare, type PaarEntwurf } from "../zuordnen-bau";
@@ -452,9 +452,9 @@ const FEHLT_TONARTEN: Record<Level, readonly string[]> = {
 function lueckenTipps(toene: readonly Ton[], k: number): readonly [string, string, string] {
   const schritt = DUR_SCHRITTE[k - 1] === 1 ? "ein Halbton" : "ein Ganzton";
   return [
-    "Von Stufe 1 bis 7 hat jede Stufe einen eigenen Buchstaben, Stufe 8 wiederholt den Grundton. Welcher Buchstabe fehlt?",
-    "Prüfe dann den Schritt vom Ton davor zum gesuchten Ton: Ganzton oder Halbton? Die Halbtonschritte liegen zwischen Stufe 3 und 4 sowie zwischen Stufe 7 und 8.",
-    `Die ${k + 1}. Stufe hat den Buchstaben ${toene[k].stamm}. Von ${nm(toene[k - 1])} dorthin ist der Schritt ${schritt}: Passt das ohne Vorzeichen, oder braucht der Ton ein ♯ oder ♭?`,
+    "Stammtöne zuerst: Von Stufe 1 bis 7 hat jede Stufe einen eigenen Buchstaben, Stufe 8 wiederholt den Grundton. Welcher Buchstabe fehlt?",
+    "Dann der Bauplan: Prüfe den Schritt vom Ton davor zum gesuchten Ton, Ganzton oder Halbton? Die Halbtonschritte liegen zwischen Stufe 3 und 4 sowie zwischen Stufe 7 und 8.",
+    `Zuletzt die Klaviatur: Die ${k + 1}. Stufe hat den Buchstaben ${toene[k].stamm}. Von ${nm(toene[k - 1])} dorthin ist der Schritt ${schritt}: Passt das ohne Vorzeichen, oder braucht der Ton ein ♯ oder ♭?`,
   ];
 }
 
@@ -625,18 +625,18 @@ function tasteAufgabe(seed: number, stufe: Level): AufgabeK {
     stufe === 1
       ? [
           "Schau auf die Reihe der markierten Tasten. Zwischen welchen zwei markierten Tasten fehlt eine Stufe?",
-          "Die Schritte einer Dur-Tonleiter sind Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Ein Ganzton ist die übernächste Taste, ein Halbton die nächste.",
+          "Der Bauplan der Dur-Tonleiter: Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Ein Ganzton ist die übernächste Taste, ein Halbton die nächste.",
           `Die fehlende Taste ist die ${k + 1}. Stufe. Von der Taste davor (${nm(toene[k - 1])}) geht es ${schritt(k)} nach oben.`,
         ]
       : stufe === 2
         ? [
             "Schau auf die Reihe der markierten Tasten. Zwischen welchen markierten Tasten fehlt etwas?",
-            "Die Schritte einer Dur-Tonleiter sind Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Ein Ganzton ist die übernächste Taste, ein Halbton die nächste.",
+            "Der Bauplan der Dur-Tonleiter: Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Ein Ganzton ist die übernächste Taste, ein Halbton die nächste.",
             `Gesucht sind die Stufen ${luecken[0] + 1} und ${luecken[1] + 1}. Die Stufe ${luecken[0] + 1} liegt ${schritt(luecken[0])} über der Stufe davor, die Stufe ${luecken[1] + 1} liegt ${schritt(luecken[1])} über der Stufe davor.`,
           ]
         : [
             "Die Tonleiter hat acht Töne vom Grundton bis zum Oktavton. Der Name der Tonart sagt dir, wo sie beginnt.",
-            `Die Schritte sind Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Ein Ganzton ist die übernächste Taste, ein Halbton die nächste.${abwaerts ? " Von oben nach unten gehst du die Schritte rückwärts." : ""}`,
+            `Der Bauplan: Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Ein Ganzton ist die übernächste Taste, ein Halbton die nächste.${abwaerts ? " Von oben nach unten gehst du die Schritte rückwärts." : ""}`,
             t.vorzeichen.length > 0 ? `${t.name} hat ${zahlZeichen(t.art, t.vorzeichen.length)}: ${liste(vorzeichenNamenVon(t))}. Diese Töne liegen auf schwarzen Tasten.` : "Diese Tonleiter besteht nur aus weißen Tasten.",
           ];
   // Stufe 3: Liegt jede c-Taste in der Tonleiter (G-Dur, F-Dur), wird trotzdem das c beschriftet, damit die Klaviatur eine Orientierung hat
@@ -812,9 +812,9 @@ function pruefenAufgabe(seed: number, stufe: Level): AufgabeS {
     titel: "Welche Tonfolge stimmt?",
     auftrag: `Welche Tonfolge ist die ${t.name}-Tonleiter?`,
     tipps: [
-      `Von ${nm(toene[0])} bis zum nächsten ${nm(toene[0])} kommt jeder Buchstabe genau einmal vor. Streiche die Folgen, in denen ein Buchstabe doppelt steht.`,
-      "Prüfe bei den übrigen Folgen die Schritte: Halbtonschritte gibt es nur zwischen Stufe 3 und 4 sowie zwischen Stufe 7 und 8.",
-      "Lies in jeder Folge die Töne bei Stufe 3 und 4 sowie bei Stufe 7 und 8 ab. Liegt zwischen ihnen wirklich keine Taste, und stimmen auch alle anderen Schritte?",
+      `Stammtöne zuerst: Von ${nm(toene[0])} bis zum nächsten ${nm(toene[0])} kommt jeder Buchstabe genau einmal vor. Streiche die Folgen, in denen ein Buchstabe doppelt steht.`,
+      "Dann der Bauplan: Prüfe bei den übrigen Folgen die Schritte. Halbtonschritte gibt es nur zwischen Stufe 3 und 4 sowie zwischen Stufe 7 und 8.",
+      "Zuletzt die Klaviatur: Lies in jeder Folge die Töne bei Stufe 3 und 4 sowie bei Stufe 7 und 8 ab. Liegt zwischen ihnen wirklich keine Taste, und stimmen auch alle anderen Schritte?",
     ],
     erklaerung: `Richtig ist ${richtigText}. ${liste(namen)} ${anzahl === 1 ? "sorgt" : "sorgen"} dafür, dass die Halbtonschritte zwischen Stufe 3 und 4 sowie zwischen Stufe 7 und 8 liegen. Jeder Buchstabe kommt genau einmal vor.`,
     optionen,
@@ -894,12 +894,12 @@ function tonleiterFehlerAufgabe(seed: number, stufe: Level): AufgabeS {
     tipps:
       art === "schreibweise"
         ? [
-            "Prüfe jeden Schritt von Stufe zu Stufe: Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Prüfe auch die Buchstaben der Töne.",
+            "Bauplan: Prüfe jeden Schritt von Stufe zu Stufe, Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Prüfe auch die Stammtöne, also die Buchstaben.",
             "Halbtonschritte gibt es nur zwischen Stufe 3 und 4 sowie zwischen Stufe 7 und 8. Prüfe auch die Buchstaben: Von Stufe 1 bis 7 hat jede Stufe einen eigenen.",
             "Zwei Töne haben denselben Buchstaben. Einer davon ist falsch geschrieben, obwohl er auf der richtigen Taste liegt.",
           ]
         : [
-            "Prüfe jeden Schritt von Stufe zu Stufe: Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Prüfe auch die Buchstaben der Töne.",
+            "Bauplan: Prüfe jeden Schritt von Stufe zu Stufe, Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Prüfe auch die Stammtöne, also die Buchstaben.",
             "Halbtonschritte gibt es nur zwischen Stufe 3 und 4 sowie zwischen Stufe 7 und 8. Prüfe auch die Buchstaben: Von Stufe 1 bis 7 hat jede Stufe einen eigenen.",
             "Ein falscher Ton macht zwei Schritte falsch, den davor und den danach. Der falsche Ton ist der, den beide Schritte gemeinsam haben.",
           ],
@@ -957,9 +957,9 @@ function stufeSetzenAufgabe(seed: number, stufe: Level): AufgabeN {
         ? `Die ${k}. Stufe der ${t.name}-Tonleiter steht schon im Notensystem. Setze die ${k + 1}. Stufe.`
         : `Setze die ${k + 1}. Stufe der ${t.name}-Tonleiter ins Notensystem.${nurName ? "" : ` Sie beginnt auf ${tonName(toene[0])}.`}`,
     tipps: [
-      `Schreibe die Tonleiter im Kopf auf: Von ${nm(toene[0])} aus folgen die Buchstaben der Reihe nach, jeder genau einmal.`,
-      "Prüfe die Schritte: Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Welche Stufen brauchen dafür ein ♯ oder ♭?",
-      `Die ${k + 1}. Stufe hat den Buchstaben ${ziel.stamm}. Prüfe den Schritt vom Ton davor: Brauchst du ein ♯, ein ♭ oder kein Vorzeichen?`,
+      `Stammtöne zuerst: Von ${nm(toene[0])} aus folgen die Buchstaben der Reihe nach, jeder genau einmal.`,
+      "Dann der Bauplan: Ganzton, Ganzton, Halbton, Ganzton, Ganzton, Ganzton, Halbton. Welche Stufen brauchen dafür ein ♯ oder ♭?",
+      `Zuletzt die Klaviatur: Die ${k + 1}. Stufe hat den Buchstaben ${ziel.stamm}. Prüfe den Schritt vom Ton davor: Brauchst du ein ♯, ein ♭ oder kein Vorzeichen?`,
     ],
     erklaerung: `Die ${t.name}-Tonleiter heißt ${toene.map(nm).join(" ")}. Die ${k + 1}. Stufe ist ${nm(ziel)}.`,
     schluessel: schl,
@@ -1396,6 +1396,184 @@ function reihenfolgeAufgabe(seed: number, stufe: Level): AufgabeS {
   };
 }
 
+// ---------------------------------------------------------------- Tonleiter in drei Schritten (Kette)
+
+const KETTE_ID = "mu6-tonleiter-drei-schritte";
+const KETTE_TONARTEN: Record<Level, readonly string[]> = {
+  1: ["G-Dur", "F-Dur", "D-Dur", "A-Dur", "B-Dur", "Es-Dur"],
+  2: ["G-Dur", "F-Dur", "D-Dur", "A-Dur", "B-Dur", "Es-Dur", "E-Dur"],
+  3: ["G-Dur", "F-Dur", "D-Dur", "A-Dur", "B-Dur", "Es-Dur", "E-Dur", "As-Dur"],
+};
+
+const weissAb = (m: number) => {
+  while (istSchwarz(m)) m--;
+  return m;
+};
+const weissAuf = (m: number) => {
+  while (istSchwarz(m)) m++;
+  return m;
+};
+
+/** Eine Reihe von Stammtönen als Option: Namen mit Oktavstrichen, wahlweise als Notenbild */
+function reihenOption(toene: readonly Ton[], schluessel: Schluessel, bild: boolean, extra: Omit<Falsch, "text" | "anzeige">): Falsch {
+  const text = toene.map((t) => tonName(t)).join(" ");
+  return { text, ...(bild ? { anzeige: { art: "noten", schluessel, toene: [...toene] } as Anzeige } : {}), ...extra };
+}
+
+/** Wie oft eine Wahl bleibt, bei der die richtige Reihe zur „Mitte“ der Optionen gehört (sonst wäre „nimm die Mitte“ zu oft richtig) */
+const MITTE_ERLAUBT = 0.15;
+
+/** Abstand zweier Reihen: Länge und Töne an verschiedenen Stellen */
+const reihenAbstand = (x: readonly string[], y: readonly string[]) => Math.abs(x.length - y.length) + x.reduce((n, t, i) => n + (i < y.length && t !== y[i] ? 1 : 0), 0);
+
+/** Trefferquote von „nimm die Mitte“ für die erste Reihe: 1 durch die Zahl der Reihen mit dem kleinsten Gesamtabstand, wenn sie dazugehört, sonst 0 */
+function mitteAnteil(reihen: readonly (readonly string[])[]): number {
+  const summen = reihen.map((x) => reihen.reduce((n, y) => n + reihenAbstand(x, y), 0));
+  const min = Math.min(...summen);
+  return summen[0] === min ? 1 / summen.filter((v) => v === min).length : 0;
+}
+
+/**
+ * Stammtonreihen mit Fehlern, wie Kinder sie machen. Alle haben acht Töne und den richtigen Starton, damit schon der Auftrag
+ * keine Reihe ausschließt: ein Buchstabe fehlt und ein anderer steht doppelt, die Reihe springt über einen Buchstaben, der
+ * Oktavstrich wechselt zu früh oder zu spät, gar nicht oder der Grundton oben bleibt in der unteren Oktave.
+ */
+function reihenAblenker(z: Zufall, stamm: readonly Ton[], schluessel: Schluessel, bild: boolean): Falsch[] {
+  // Der Hinweis zu Oktavfehlern nennt, woran das Kind die Oktave in dieser Darstellung erkennt: Notenbild, Großbuchstaben oder Striche
+  const wo = bild ? "bild" : schluessel === "bass" ? "bass" : "striche";
+  const OKT: Record<string, Record<string, string>> = {
+    "oktave-zu-frueh": { bild: "Wo steigt die Reihe in die nächste Oktave? Prüfe, ob die Töne ohne Sprung Stufe für Stufe steigen.", bass: "Prüfe die Groß- und Kleinbuchstaben und die Striche: Wo wechselt die Reihe in die nächste Oktave?", striche: "Prüfe die Oktavstriche: Wo wechselt die Reihe in die nächste Oktave?" },
+    "oktave-zu-spaet": { bild: "Wo steigt die Reihe in die nächste Oktave? Prüfe, ob die Töne ohne Sprung Stufe für Stufe steigen.", bass: "Prüfe die Groß- und Kleinbuchstaben und die Striche: Wo wechselt die Reihe in die nächste Oktave?", striche: "Prüfe die Oktavstriche: Wo wechselt die Reihe in die nächste Oktave?" },
+    "oktave-nie-gewechselt": { bild: "Eine Tonleiter steigt acht Töne auf. Prüfe, ob die Töne ohne Sprung Stufe für Stufe steigen.", bass: "Eine Tonleiter steigt acht Töne auf. Prüfe die Groß- und Kleinbuchstaben und die Striche: Irgendwo muss die Oktave wechseln.", striche: "Eine Tonleiter steigt acht Töne auf. Prüfe die Oktavstriche: Irgendwo muss die Oktave wechseln." },
+    "oktave-grundton-oben": { bild: "Der Grundton oben steht eine Oktave höher als unten. Prüfe den letzten Ton im Notenbild.", bass: "Der Grundton oben steht eine Oktave höher als unten. Prüfe die Schreibung des letzten Tons.", striche: "Der Grundton oben steht eine Oktave höher als unten. Prüfe den Strich am letzten Ton." },
+  };
+  const tief = (t: Ton, d: number): Ton => ({ ...t, oktave: t.oktave + d });
+  const cI = stamm.findIndex((t, i) => i > 0 && t.stamm === "c");
+  const kand: { reihe: Ton[]; hinweis: string; fehlercode: string }[] = [];
+  // ein Buchstabe fehlt, der nächste steht doppelt
+  const i = z.int(1, 6);
+  kand.push({
+    reihe: stamm.map((t, k) => (k === i ? stamm[i + 1] : t)),
+    hinweis: "Gehe die Buchstaben dieser Reihe nacheinander durch. Ein Buchstabe steht doppelt, dafür fehlt ein anderer.",
+    fehlercode: "buchstabe-doppelt",
+  });
+  // die Reihe springt über einen Buchstaben und endet zu hoch
+  const j = z.int(2, 6);
+  kand.push({
+    reihe: stamm.map((t, k) => (k >= j ? ausDiatonisch(diatonisch(t) + 1) : t)),
+    hinweis: "Gehe die Buchstaben dieser Reihe nacheinander durch. Irgendwo springt sie über einen Buchstaben.",
+    fehlercode: "buchstabe-uebersprungen",
+  });
+  // Oktavstrich wechselt zu früh (schon beim Ton davor)
+  if (cI >= 2) kand.push({ reihe: stamm.map((t, k) => (k >= cI - 1 ? tief(t, 1) : t)), hinweis: OKT["oktave-zu-frueh"][wo], fehlercode: "oktave-zu-frueh" });
+  // und zu spät: das c bleibt in der unteren Oktave
+  kand.push({ reihe: stamm.map((t, k) => (k === cI ? tief(t, -1) : t)), hinweis: OKT["oktave-zu-spaet"][wo], fehlercode: "oktave-zu-spaet" });
+  // gar kein Oktavwechsel
+  kand.push({ reihe: stamm.map((t) => ({ ...t, oktave: stamm[0].oktave })), hinweis: OKT["oktave-nie-gewechselt"][wo], fehlercode: "oktave-nie-gewechselt" });
+  // nur der Grundton oben bleibt unten
+  kand.push({ reihe: stamm.map((t, k) => (k === 7 ? tief(t, -1) : t)), hinweis: OKT["oktave-grundton-oben"][wo], fehlercode: "oktave-grundton-oben" });
+  const namen = (r: readonly Ton[]) => r.map((t) => tonName(t));
+  const richtigNamen = namen(stamm);
+  const eindeutig = kand.filter((k, n) => namen(k.reihe).join(" ") !== richtigNamen.join(" ") && kand.findIndex((o) => namen(o.reihe).join(" ") === namen(k.reihe).join(" ")) === n);
+  // drei verschiedene Fehlerarten; die richtige Reihe soll nicht „die Mitte“ der Optionen sein
+  let wahl = z.auswahl(eindeutig, 3);
+  for (let v = 0; v < 30; v++) {
+    wahl = z.auswahl(eindeutig, 3);
+    if (mitteAnteil([richtigNamen, ...wahl.map((w) => namen(w.reihe))]) === 0 || z.next() < MITTE_ERLAUBT) break;
+  }
+  return wahl.map((w) => reihenOption(w.reihe, schluessel, bild, { hinweis: w.hinweis, fehlercode: w.fehlercode }));
+}
+
+function ketteAufgabe(seed: number, stufe: Level): AufgabeC {
+  const z = zufall(seed);
+  const t = tonartDM(z.pick(KETTE_TONARTEN[stufe]));
+  const schluessel: Schluessel = stufe === 3 && z.next() < 0.5 ? "bass" : "violin";
+  const oktave = schluessel === "bass" ? (t.grundton.stamm === "c" || t.grundton.stamm === "d" ? 3 : 2) : 4;
+  const toene = tonleiterVon(t, oktave);
+  const stamm = toene.map((x): Ton => ({ ...x, vz: 0 }));
+  // Stufe 1 immer als Notenbild: Namen mit c′ und c″ unterscheiden sich nur durch einen Strich
+  const zufallBild = z.next() < 0.5;
+  const bild = stufe === 1 || zufallBild;
+  const reihen = mischeOptionen(z, reihenOption(stamm, schluessel, bild, {}), reihenAblenker(z, stamm, schluessel, bild));
+
+  const grund = toene[0];
+  const mitZeichen = grund.vz !== 0;
+  const grundText = nm(grund);
+  const gewechselt = toene.map((x, i) => (x.vz !== 0 ? `${tonName(stamm[i])} zu ${tonName(x)}` : "")).filter(Boolean);
+  const m = toene.map(midi);
+  const von = weissAb(Math.min(...m) - 1);
+  const bis = weissAuf(Math.max(...m) + 1);
+  const weisse = Array.from({ length: bis - von + 1 }, (_, i) => von + i).filter((x) => !istSchwarz(x));
+  const klaviatur: Anzeige = { art: "klaviatur", von, bis, markiert: [], namen: weisse };
+
+  const schritte: Schritt[] = [
+    {
+      format: "S",
+      titel: "Stammtöne aufschreiben",
+      auftrag: mitZeichen
+        ? `Die Tonleiter beginnt auf ${grundText}. Stammtöne haben kein Vorzeichen: Bei ${grundText} zählt das ${stamm[0].stamm}. Welche Reihe zeigt die acht Stammtöne?`
+        : `Die Tonleiter beginnt auf ${grundText}. Welche Reihe zeigt die acht Stammtöne dazu? Vorzeichen setzt du erst im dritten Schritt.`,
+      tipps: [
+        "Stammtöne sind Töne ohne Vorzeichen. Eine Tonleiter hat acht Töne, der Grundton steht oben noch einmal.",
+        mitZeichen
+          ? `Der Grundton hat ein Vorzeichen, aber Stammtöne haben keins: Es zählt nur der Buchstabe.${grund.stamm === "h" ? " Das b ist ein h mit ♭." : ""} Gehe von diesem Buchstaben aus durch die Reihe c d e f g a h.`
+          : "Gehe von diesem Buchstaben aus durch die Reihe c d e f g a h. Nach dem h geht es mit c eine Oktave höher weiter.",
+        `Der erste Ton ist ${tonName(stamm[0])}, der achte ist wieder ${stamm[0].stamm}, eine Oktave höher.`,
+      ],
+      erklaerung: `Von ${tonName(stamm[0])} aus folgen acht Stammtöne: ${stamm.map((x) => tonName(x)).join(", ")}. Jeder Buchstabe kommt einmal vor, nur der erste steht oben noch einmal.${mitZeichen ? ` Der Ton ${grundText} ist der Stammton ${stamm[0].stamm} mit einem Vorzeichen.` : ""}`,
+      optionen: reihen.optionen,
+      richtig: reihen.richtig,
+    },
+    {
+      format: "H",
+      titel: "Halbtonschritte markieren",
+      auftrag: "Markiere die zwei Halbtonschritte der Dur-Tonleiter. Tippe dazu auf die Stelle zwischen zwei Noten.",
+      schluessel,
+      toene: stamm,
+      halbtoene: [2, 6],
+      tipps: [
+        "Eine Dur-Tonleiter hat sieben Schritte. Zwei davon sind Halbtonschritte, alle anderen sind Ganztonschritte.",
+        "In jeder Dur-Tonleiter liegen die Halbtonschritte an denselben Stellen, auch wenn sie nicht auf c beginnt. Wo e und f oder h und c stehen, ist dafür nicht wichtig.",
+        "Nummeriere die Töne von 1 bis 8. Die Halbtonschritte liegen zwischen dem 3. und 4. Ton und zwischen dem 7. und 8. Ton.",
+      ],
+      erklaerung: "Die Halbtonschritte liegen zwischen Ton 3 und 4 und zwischen Ton 7 und 8. Alle anderen Schritte sind Ganztonschritte. Das gilt in jeder Dur-Tonleiter.",
+    },
+    {
+      format: "V",
+      titel: "Vorzeichen setzen",
+      auftrag: "Prüfe jeden Schritt mit der Klaviatur. Tippe die Noten an, die ein ♯ oder ♭ brauchen, und prüfe dann.",
+      reiz: klaviatur,
+      schluessel,
+      toene: stamm,
+      ziel: toene.map((x) => x.vz),
+      tipps: [
+        "Vergleiche jeden Schritt auf der Klaviatur: Zwischen Ton 3 und 4 und zwischen Ton 7 und 8 muss ein Halbtonschritt liegen, sonst ein Ganztonschritt.",
+        "Ein ♯ erhöht den Ton um einen Halbton, ein ♭ erniedrigt ihn. Tippe eine Note mehrmals an, dann wechseln ♯, ♭ und kein Zeichen.",
+        `${grossAnfang(t.name)} hat ${zahlZeichen(t.art, t.vorzeichen.length)}. Welche Töne der Reihe sind davon betroffen?`,
+      ],
+      erklaerung: `In ${t.name} ${gewechselt.length === 1 ? "wird" : "werden"} ${liste(gewechselt)}. So liegen die Halbtonschritte an den richtigen Stellen.`,
+    },
+  ];
+  return {
+    id: KETTE_ID,
+    seed,
+    format: "C",
+    ...kopf(BILDEN),
+    titel: "Tonleiter in drei Schritten",
+    auftrag: `Bilde die ${t.name}-Tonleiter in drei Schritten.`,
+    tipps: [
+      "Die Tonleiter entsteht in drei Schritten: Stammtöne aufschreiben, die zwei Halbtonschritte markieren, Vorzeichen setzen.",
+      "Die Halbtonschritte einer Dur-Tonleiter liegen zwischen Ton 3 und 4 und zwischen Ton 7 und 8. Alle anderen Schritte sind Ganztonschritte.",
+      "Die Klaviatur zeigt, ob ein Schritt ein Halbton oder ein Ganzton ist und ob ein Vorzeichen nötig ist.",
+    ],
+    erklaerung: `Die ${t.name}-Tonleiter heißt ${toene.map(nm).join(" ")}.`,
+    schritte,
+    inhalt: t.name,
+    // Lösungsweg: die fertige Tonleiter im Notenbild und ihre Tasten
+    loesungsbild: [{ art: "noten", schluessel, toene } as Anzeige, { ...klaviatur, markiert: [...new Set(m)] }],
+  };
+}
+
 // ---------------------------------------------------------------- Einträge
 
 const SCHRITT_STUFEN = { 1: "Nur C-Dur im Violinschlüssel.", 2: "Dazu G-Dur und F-Dur.", 3: "Alle Tonarten bis vier Vorzeichen." } as const;
@@ -1409,6 +1587,14 @@ export const JG6_2_EINTRAEGE: Katalogeintrag[] = [
     beschreibung: "Den Bauplan der Dur-Tonleiter mit Halbton- und Ganztonschritten kennen.",
     stufen: { 1: "Halbtonstellen an der C-Dur-Klaviatur finden.", 2: "Die Schrittfolge wählen und ergänzen.", 3: "Den Halbton in einer anderen Dur-Tonleiter im Notenbild finden." },
     generator: aufbauAufgabe,
+  }),
+  eintrag(BILDEN, {
+    id: KETTE_ID,
+    format: "C",
+    titel: "Tonleiter in drei Schritten",
+    beschreibung: "Eine Dur-Tonleiter Schritt für Schritt bilden: Stammtöne aufschreiben, Halbtonschritte markieren, Vorzeichen setzen.",
+    stufen: { 1: "G-, F-, D-, A-, B- und Es-Dur.", 2: "Dazu E-Dur.", 3: "Dazu As-Dur, auch im Bassschlüssel." },
+    generator: ketteAufgabe,
   }),
   eintrag(BILDEN, {
     id: "mu6-tonleiter-fehlender-ton",
