@@ -65,6 +65,8 @@ export type Route =
   /** Lehrkraft: Druckansicht des Lernstands der Klasse (Browser-PDF) */
   /** Schüler:in und Lehrkraft: „Meine Rückmeldungen“ (Stand und Antworten auf eigene Meldungen) */
   | { name: "myFeedback" }
+  /** Lehrkraft: Idee für ein neues Fach (von der Startseite „Fach wählen“; kern/src/ui/FachIdee.tsx) */
+  | { name: "fachIdee" }
   /** Schüler:in: „Mein Fortschritt“ */
   | { name: "myProgress" }
   /** Lehrkraft: Stand einer Klasse in einem Trainingsplan bzw. einer Aufgabenserie (Kinder × Zeilen/Aufgaben) */
@@ -212,6 +214,7 @@ export function parseHash(hash: string): Route {
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "kind" && parts[4] && parts[5] === "ueberblick" && parts.length === 6) return { name: "teacherStudent", classId: third, studentId: parts[4], tab: "kapitel", ...kidExtra };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "kind" && parts[4] && parts[5] === "gespraech" && parts.length === 6) return { name: "teacherTalkSheet", classId: third, studentId: parts[4], ...kidShow, ...(from ? { from } : {}), ...(["fuersgespraech", "hausaufgaben", "runden"].includes(query.get("bereich") ?? "") ? { tab: query.get("bereich") as StudentTab } : {}) };
   if (first === "rueckmeldungen" && parts.length === 1) return { name: "myFeedback" };
+  if (first === "fach-idee" && parts.length === 1) return { name: "fachIdee" };
   if (first === "fortschritt" && parts.length === 1) return { name: "myProgress" };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "plan" && parts[4] && parts.length === 5) return { name: "teacherPlanOverview", classId: third, sheetId: parts[4] };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "serie" && parts[4] && parts.length === 5) return { name: "teacherSeriesOverview", classId: third, worksheetId: parts[4] };
@@ -373,6 +376,7 @@ export const href = {
     `#/lehrkraft/klasse/${enc(classId)}/kind/${enc(studentId)}${tab === "kapitel" ? "" : "/" + tab}` + queryOf([["zeigen", show === "alle" ? null : show], ["von", extra.from ? fromParam(extra.from) : null], ["uebung", extra.history]]),
   myProgress: () => "#/fortschritt",
   myFeedback: () => "#/rueckmeldungen",
+  fachIdee: () => "#/fach-idee",
   /** Gesprächsbogen; show/from: Herkunft der Seite der Schüler:in, damit „Zurück“ dorthin und weiter zur Herkunft führt */
   talkSheet: (classId: string, studentId: string, back: { show?: KidListFilter; from?: StudentFrom | null; tab?: StudentTab } = {}) =>
     `#/lehrkraft/klasse/${enc(classId)}/kind/${enc(studentId)}/gespraech` + queryOf([["zeigen", back.show && back.show !== "alle" ? back.show : null], ["von", back.from ? fromParam(back.from) : null], ["bereich", back.tab && back.tab !== "kapitel" ? back.tab : null]]),

@@ -111,7 +111,13 @@ export function exerciseName(report: Report): string {
 /** Das Thema eines Vorschlags */
 export function suggestionTopic(report: Report): string {
   const s = report.suggestion;
-  return !s ? "Ohne Thema" : "newTopic" in s.topic ? `Neues Thema: ${s.topic.newTopic}` : s.topic.label;
+  if (!s) return "Ohne Thema";
+  if (s.newSubject) {
+    // Idee für ein neues Fach: Fach, dazu Thema (wenn es nicht nur das Fach wiederholt) und Jahrgang
+    const thema = "newTopic" in s.topic && s.topic.newTopic !== s.newSubject ? s.topic.newTopic : null;
+    return [`Neues Fach: ${s.newSubject}`, thema, s.grades ? `Jahrgang ${s.grades}` : null].filter(Boolean).join(" · ");
+  }
+  return "newTopic" in s.topic ? `Neues Thema: ${s.topic.newTopic}` : s.topic.label;
 }
 
 const FEEDBACK_SHORT: Record<FeedbackCategory, string> = { bug: "Fehler", idea: "Idee", other: "Sonstiges" };

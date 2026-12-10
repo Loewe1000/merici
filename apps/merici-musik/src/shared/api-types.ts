@@ -1416,6 +1416,10 @@ export interface SuggestionContext {
   topic: { bookId: string | null; chapterId: string | null; sectionId: string | null; label: string } | { newTopic: string };
   /** optionale Beispielaufgabe */
   example?: string;
+  /** Idee für ein Fach, das es noch nicht gibt (Startseite „Fach wählen“ → #/fach-idee): Name des Fachs; das Thema steht in topic.newTopic */
+  newSubject?: string;
+  /** zur Fach-Idee: Jahrgang, frei geschrieben (z. B. „7 bis 9“) */
+  grades?: string;
   /** vorgeschlagen von der Seite dieses Blocks aus */
   fromBlockId?: string;
   route?: string;

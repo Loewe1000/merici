@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- Startseite des gemeinsamen Containers (apps/merici-alle): Fach wählen. Der Verteiler (verteiler.mjs) setzt beim Ausliefern
      das Standardfach ein ({{STANDARD}}), lässt Kacheln nicht laufender Fächer weg und rückt Fächer im Aufbau (FAECHER_IM_AUFBAU)
-     als kleinen Verweis in den Fuß (Platzhalter AUFBAU). Ziel von „Fach wechseln“ in den Apps. -->
+     als kleinen Verweis in den Fuß (Platzhalter AUFBAU). Ziel von „Fach wechseln“ in den Apps.
+     „Dein Fach fehlt?“ führt zur Seite „Idee für ein neues Fach“ im Standardfach (#/fach-idee, kern/src/ui/FachIdee.tsx). -->
 <html lang="de">
   <head>
     <meta charset="utf-8" />
@@ -50,6 +51,10 @@
         a.fach { flex-direction: row; justify-content: flex-start; padding: 16px; gap: 16px; text-align: left; }
         a.fach img { width: 60px; height: 60px; border-radius: 15px; flex: none; }
       }
+      .idee { margin: 4px auto 0; text-align: center; color: var(--muted); font-size: .95rem; line-height: 1.5; }
+      .idee a { color: var(--fg); font-weight: 600; text-underline-offset: 3px; }
+      .idee a:hover { color: var(--focus); }
+      .idee a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
       footer.aufbau { margin-top: 40px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; color: var(--muted); font-size: .85rem; }
       footer.aufbau a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; padding: 4px 8px; border-radius: 8px; }
       footer.aufbau a:hover { color: var(--fg); background: var(--card); }
@@ -75,6 +80,7 @@
         <li data-fach="informatik"><a class="fach" href="informatik/"><img src="informatik/icon.svg" alt="" /><strong>Informatik</strong></a></li>
         <li data-fach="musik"><a class="fach" href="musik/"><img src="musik/icon.svg" alt="" /><strong>Musik</strong></a></li>
       </ul>
+      <p class="idee">Dein Fach fehlt? <a href="{{STANDARD}}/#/fach-idee">Als Lehrkraft eine Idee vorschlagen</a></p>
     </main>
     <footer class="aufbau">Im Aufbau:{{AUFBAU}}</footer>
   </body>

@@ -19,6 +19,8 @@ import { PracticeSession } from "./ui/Player";
 import { UNTIL_SURE_ROUND } from "./ui/untilSure";
 import { DEFAULT_START_COUNT } from "@schule/kern/src/ui/starts";
 import { href, navigate, useRoute, type ClassTab, type Route } from "./ui/router";
+// vor returnTo: rettet das Ziel #/fach-idee über die Anmeldung (Startseite „Fach wählen“)
+import { zielNachAnmeldung } from "@schule/kern/src/ui/fachIdeeZiel";
 import "@schule/kern/src/ui/returnTo";
 import { BlockPage, blockPlace, blockTitle, ChapterPage, DEFAULT_COUNT, progressFor, StudentFreePracticePage, StudentHome, StudentHomeworkPage, StudentToPracticePage } from "./ui/Book";
 import { ClassView, NewClassDialog, TeacherHeader, useClasses } from "./ui/Teacher";
@@ -39,6 +41,7 @@ import { TalkSheetPage } from "@schule/kern/src/ui/lernstand/TalkSheet";
 import { syncTextFontFromUser } from "@schule/kern/src/ui/textFontPrefs";
 import { KidMenu, MyProgressPage } from "@schule/kern/src/ui/lernstand/MyProgress";
 import { MyFeedbackPage } from "@schule/kern/src/ui/Tickets";
+import { FachIdeePage } from "@schule/kern/src/ui/FachIdee";
 import { useStudentTour } from "./ui/tour/StudentTour";
 import { useTeacherTour } from "@schule/kern/src/ui/tour/teacher/TeacherTourHost";
 import { ToursPage } from "@schule/kern/src/ui/tour/teacher/ToursPage";
@@ -186,7 +189,7 @@ export default function App() {
         configError={configError}
         notice={loginNotice}
         onRetryConfig={() => void load()}
-        onLogin={(next) => { setLoginNotice(null); applyUserNameGuard(next); syncTextFontFromUser(next); rememberNutrottoUser(next); setUser(next); navigate(href.home(), { replace: true }); }}
+        onLogin={(next) => { setLoginNotice(null); applyUserNameGuard(next); syncTextFontFromUser(next); rememberNutrottoUser(next); setUser(next); navigate(zielNachAnmeldung(href.home()), { replace: true }); }}
       />
     );
   }
@@ -468,6 +471,7 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   else if (route.name === "block") content = <BlockPage key={route.blockId} blockId={route.blockId} role="student" progress={progress} />;
   else if (route.name === "myProgress") content = <MyProgressPage user={user} />;
   else if (route.name === "myFeedback") content = <MyFeedbackPage user={user} />;
+  else if (route.name === "fachIdee") content = <FachIdeePage user={user} />;
   else content = <NotFound backHref={href.home()} />;
   const inCourses = route.name === "courses" || route.name === "courseWorld" || route.name === "courseChapter";
   return (
@@ -571,6 +575,9 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
       break;
     case "myFeedback":
       content = <MyFeedbackPage user={user} />;
+      break;
+    case "fachIdee":
+      content = <FachIdeePage user={user} />;
       break;
     case "teacherClassPreview":
       content = <ClassPreviewPage key={route.classId + (route.page ?? "") + (route.item ?? "") + (route.count ?? "") + (route.level ?? "")} teacher={user} classId={route.classId} page={route.page} item={route.item} count={route.count} level={route.level} />;
