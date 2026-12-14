@@ -10,6 +10,7 @@ import { fachName, type KontoMe } from "../shared/konto-types";
 import { profil } from "../shared/profil";
 import { ErrorBox, Loading } from "./common";
 import { PageHead } from "./layout";
+import { KontoAntrag } from "./KontoAntrag";
 import "./konto.css";
 
 export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: () => void }) {
@@ -63,6 +64,8 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
               </li>
             ))}
           </ul>
+          {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin) */}
+          {user.role === "teacher" && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
           <div className="konto-aktionen">
             {mehrere ? (
               <>

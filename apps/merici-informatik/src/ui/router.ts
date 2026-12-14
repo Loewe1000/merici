@@ -25,9 +25,9 @@ const KID_LIST_FILTERS: readonly string[] = ["lange", "loben"];
 /** Reiter der Seite eines Kindes */
 export type StudentTab = "kapitel" | "fuersgespraech" | "hausaufgaben" | "runden";
 /** Verwaltung: „start“ = Startseite mit den Bereichen (#/lehrkraft/verwaltung) */
-export type AdminTab = "start" | "anmeldung" | "benutzer" | "meldungen" | "vorschlaege" | "feedback" | "mcp" | "rollen" | "ferien" | "schule" | "pruefung" | "notfall" | "einladungen" | "benachrichtigungen" | "version";
+export type AdminTab = "start" | "anmeldung" | "benutzer" | "meldungen" | "vorschlaege" | "feedback" | "mcp" | "rollen" | "ferien" | "schule" | "pruefung" | "notfall" | "einladungen" | "benachrichtigungen" | "version" | "konto";
 const CLASS_TABS: readonly string[] = ["uebersicht", "aufgaben", "lernstand", "fragen", "lob", "einstellungen"];
-const ADMIN_TABS: readonly string[] = ["anmeldung", "benutzer", "meldungen", "vorschlaege", "feedback", "mcp", "rollen", "ferien", "schule", "pruefung", "notfall", "einladungen", "benachrichtigungen", "version"];
+const ADMIN_TABS: readonly string[] = ["anmeldung", "benutzer", "meldungen", "vorschlaege", "feedback", "mcp", "rollen", "ferien", "schule", "pruefung", "notfall", "einladungen", "benachrichtigungen", "version", "konto"];
 
 export type Route =
   | { name: "home" }

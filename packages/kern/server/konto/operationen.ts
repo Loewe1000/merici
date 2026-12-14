@@ -187,6 +187,85 @@ export interface ZusammenfuehrenErgebnis {
 const uuids = (f: FachPersonSicht[]) => new Set(f.flatMap((p) => p.schluessel.filter((k) => k.startsWith("u:"))));
 const subs = (f: FachPersonSicht[]) => new Set(f.flatMap((p) => p.schluessel.filter((k) => k.startsWith("s:"))));
 
+/** Alles, was eine Zusammenführung zweier Personen betrifft, ohne etwas zu ändern (Grundlage von zusammenfuehren und der Vorprüfung) */
+interface Befunde {
+  ziel: PersonRow;
+  weg: PersonRow;
+  fz: FachPersonSicht[];
+  fw: FachPersonSicht[];
+  /** Fach, in dem beide schon eine Fach-Person haben */
+  doppelt: string | null;
+  rollenVerschieden: boolean;
+  uuidKonflikt: boolean;
+  subKonflikt: boolean;
+  gesperrtePaare: [FachPersonSicht, FachPersonSicht][];
+  /** Einzelkind-Rechte (beantragt oder aktiv) der aufgegebenen Person als Kind */
+  kinderRechte: number;
+}
+
+function befundeZusammenfuehren(roh: KontoRoh, idA: string, idB: string, jetzt: string): Befunde {
+  const a = gibPerson(roh, idA);
+  const b = gibPerson(roh, idB);
+  if (a.id === b.id) throw new KontoFehler("gleiche-person", "Beide Angaben meinen dieselbe Person.");
+  const [ziel, weg] = a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id) ? [a, b] : [b, a];
+  const fz = fachPersonenVon(roh, ziel.id);
+  const fw = fachPersonenVon(roh, weg.id);
+  const doppelt = fw.find((w) => fz.some((z) => z.fach === w.fach))?.fach ?? null;
+  const rollen = new Set([...fz, ...fw].map((f) => f.rolle));
+  const uz = uuids(fz), uw = uuids(fw);
+  const uuidKonflikt = [...uz].some((x) => [...uw].some((y) => x !== y));
+  const gemeinsameUuid = [...uz].some((x) => uw.has(x));
+  const sz = subs(fz), sw = subs(fw);
+  const subKonflikt = !gemeinsameUuid && [...sz].some((x) => sw.has(x));
+  // Sperrliste: ein Paar (Fach-Person der einen, Fach-Person der anderen) mit Status abgelehnt oder getrennt
+  const gesperrtePaare: [FachPersonSicht, FachPersonSicht][] = [];
+  for (const x of fz) for (const y of fw) {
+    const perHash = istGesperrtesPaar(roh, { fach: x.fach, schluessel: x.schluessel }, { fach: y.fach, schluessel: y.schluessel }, jetzt);
+    // Zeilen ohne Schlüssel (kein Hash) tragen nur den Griff
+    const perGriff = !!eine(
+      roh,
+      `SELECT 1 AS n FROM konto__verknuepfung_vorschlag WHERE status IN ('abgelehnt', 'getrennt') AND (verfaellt_am IS NULL OR verfaellt_am > ?)
+         AND ((fach_a = ? AND user_a = ? AND fach_b = ? AND user_b = ?) OR (fach_a = ? AND user_a = ? AND fach_b = ? AND user_b = ?))`,
+      jetzt, x.fach, x.userId, y.fach, y.userId, y.fach, y.userId, x.fach, x.userId,
+    );
+    if (perHash || perGriff) gesperrtePaare.push([x, y]);
+  }
+  const kinderRechte = eine<{ n: number }>(roh, "SELECT count(*) AS n FROM konto__klassenlehrkraft_kind WHERE kind_person_id = ? AND status IN ('beantragt', 'aktiv')", weg.id)!.n;
+  return { ziel, weg, fz, fw, doppelt, rollenVerschieden: rollen.size > 1, uuidKonflikt, subKonflikt, gesperrtePaare, kinderRechte };
+}
+
+/** Was eine Zusammenführung bedeuten würde: Hindernisse ohne Ausnahme und die Punkte, die eine ausdrückliche Bestätigung brauchen */
+export interface ZusammenfuehrenVorpruefung {
+  /** harte Hindernisse (kein „trotzdem“): Code und Meldung wie beim Zusammenführen, in der Reihenfolge der Prüfung der ersten Regel */
+  hindernis: { code: KontoFehlerCode; text: string } | null;
+  rollenVerschieden: boolean;
+  /** mindestens eine der beiden Personen hat eine Lehrkraft-Fach-Person */
+  lehrkraft: boolean;
+  /** Paare auf der Sperrliste (abgelehnt oder getrennt) */
+  sperrlistePaare: number;
+  einzelkindRechte: number;
+}
+
+/**
+ * Vorprüfung ohne Wirkung: dieselben Regeln wie zusammenfuehren, aber alle Befunde auf einmal. Schreibt nichts (nicht einmal einen
+ * Audit-Eintrag); wirft nur bei unbekannten Personen und bei „gleiche-person“.
+ */
+export function pruefeZusammenfuehren(roh: KontoRoh, idA: string, idB: string, opt: { jetzt?: string } = {}): ZusammenfuehrenVorpruefung {
+  const f = befundeZusammenfuehren(roh, idA, idB, opt.jetzt ?? new Date().toISOString());
+  const hindernis: ZusammenfuehrenVorpruefung["hindernis"] =
+    f.doppelt ? { code: "kollision", text: `Beide Personen haben schon eine Fach-Person im Fach ${f.doppelt}.` }
+    : f.uuidKonflikt ? { code: "uuid", text: "Die beiden Personen tragen verschiedene iserv_uuid." }
+    : f.subKonflikt ? { code: "sub", text: "Dieselbe Kennung (sub) kommt in beiden Personen vor, ohne gleiche iserv_uuid." }
+    : null;
+  return {
+    hindernis,
+    rollenVerschieden: f.rollenVerschieden,
+    lehrkraft: [...f.fz, ...f.fw].some((p) => p.rolle === "teacher"),
+    sperrlistePaare: f.gesperrtePaare.length,
+    einzelkindRechte: f.kinderRechte,
+  };
+}
+
 /**
  * Führt zwei Konto-Personen zusammen (2.9). Zielperson ist die ältere (created_at), die andere bekommt merged_into. Zuordnungen,
  * Identitäten, Konto-Sitzungen, Rechte und Klassenlehrkraft-Zeilen gehen auf die Zielperson über. Die Zielperson erbt „gesperrt“ und den
@@ -197,42 +276,15 @@ const subs = (f: FachPersonSicht[]) => new Set(f.flatMap((p) => p.schluessel.fil
 export function zusammenfuehren(roh: KontoRoh, idA: string, idB: string, opt: ZusammenfuehrenOptionen = {}): ZusammenfuehrenErgebnis {
   const jetzt = opt.jetzt ?? new Date().toISOString();
   return inTransaktion(roh, () => {
-    const a = gibPerson(roh, idA);
-    const b = gibPerson(roh, idB);
-    if (a.id === b.id) throw new KontoFehler("gleiche-person", "Beide Angaben meinen dieselbe Person.");
-    const [ziel, weg] = a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id) ? [a, b] : [b, a];
-    const fz = fachPersonenVon(roh, ziel.id);
-    const fw = fachPersonenVon(roh, weg.id);
-
-    const doppelt = fw.find((w) => fz.some((z) => z.fach === w.fach));
-    if (doppelt) throw new KontoFehler("kollision", `Beide Personen haben schon eine Fach-Person im Fach ${doppelt.fach}.`);
-
-    const rollen = new Set([...fz, ...fw].map((f) => f.rolle));
-    const rollenVerschieden = rollen.size > 1;
-    if (rollenVerschieden && !opt.rollenAusnahme) throw new KontoFehler("rollen", "Die Rollen sind verschieden (Lehrkraft und Schüler:in): nur mit der Rollen-Ausnahme.");
-
-    const uz = uuids(fz), uw = uuids(fw);
-    for (const x of uz) for (const y of uw) if (x !== y) throw new KontoFehler("uuid", "Die beiden Personen tragen verschiedene iserv_uuid.");
-    const gemeinsameUuid = [...uz].some((x) => uw.has(x));
-    const sz = subs(fz), sw = subs(fw);
-    if (!gemeinsameUuid && [...sz].some((x) => sw.has(x))) throw new KontoFehler("sub", "Dieselbe Kennung (sub) kommt in beiden Personen vor, ohne gleiche iserv_uuid.");
-
-    // Sperrliste: ein Paar (Fach-Person der einen, Fach-Person der anderen) mit Status abgelehnt oder getrennt
-    const gesperrtePaare: [FachPersonSicht, FachPersonSicht][] = [];
-    for (const x of fz) for (const y of fw) {
-      const perHash = istGesperrtesPaar(roh, { fach: x.fach, schluessel: x.schluessel }, { fach: y.fach, schluessel: y.schluessel }, jetzt);
-      // Zeilen ohne Schlüssel (kein Hash) tragen nur den Griff
-      const perGriff = !!eine(
-        roh,
-        `SELECT 1 AS n FROM konto__verknuepfung_vorschlag WHERE status IN ('abgelehnt', 'getrennt') AND (verfaellt_am IS NULL OR verfaellt_am > ?)
-           AND ((fach_a = ? AND user_a = ? AND fach_b = ? AND user_b = ?) OR (fach_a = ? AND user_a = ? AND fach_b = ? AND user_b = ?))`,
-        jetzt, x.fach, x.userId, y.fach, y.userId, y.fach, y.userId, x.fach, x.userId,
-      );
-      if (perHash || perGriff) gesperrtePaare.push([x, y]);
-    }
+    const f = befundeZusammenfuehren(roh, idA, idB, jetzt);
+    const { ziel, weg, fz, fw } = f;
+    if (f.doppelt) throw new KontoFehler("kollision", `Beide Personen haben schon eine Fach-Person im Fach ${f.doppelt}.`);
+    if (f.rollenVerschieden && !opt.rollenAusnahme) throw new KontoFehler("rollen", "Die Rollen sind verschieden (Lehrkraft und Schüler:in): nur mit der Rollen-Ausnahme.");
+    if (f.uuidKonflikt) throw new KontoFehler("uuid", "Die beiden Personen tragen verschiedene iserv_uuid.");
+    if (f.subKonflikt) throw new KontoFehler("sub", "Dieselbe Kennung (sub) kommt in beiden Personen vor, ohne gleiche iserv_uuid.");
+    const gesperrtePaare = f.gesperrtePaare;
     if (gesperrtePaare.length && !opt.trotzSperrliste) throw new KontoFehler("sperrliste", `${gesperrtePaare.length} Paar(e) stehen auf der Sperrliste (abgelehnt oder getrennt).`);
-
-    const kinderRechte = eine<{ n: number }>(roh, "SELECT count(*) AS n FROM konto__klassenlehrkraft_kind WHERE kind_person_id = ? AND status IN ('beantragt', 'aktiv')", weg.id)!.n;
+    const kinderRechte = f.kinderRechte;
     if (kinderRechte > 0 && !opt.kinderRechteBestaetigt) {
       throw new KontoFehler("kinderrechte", `${kinderRechte} Einzelkind-Rechte gehen auf die Zielperson über (sie umfassen dann deren Fächer): erst bestätigen.`);
     }
@@ -287,11 +339,11 @@ export function zusammenfuehren(roh: KontoRoh, idA: string, idB: string, opt: Zu
     schreibe(roh, "UPDATE konto__person SET merged_into = ? WHERE id = ?", ziel.id, weg.id);
 
     kontoAudit(roh, "zusammengefuehrt", ziel.id, { zahl: zuordnungen, zeit: jetzt });
-    if (rollenVerschieden) kontoAudit(roh, "zusammengefuehrt-rollenausnahme", ziel.id, { zahl: 1, zeit: jetzt });
+    if (f.rollenVerschieden) kontoAudit(roh, "zusammengefuehrt-rollenausnahme", ziel.id, { zahl: 1, zeit: jetzt });
     if (kinderGesamt > 0) kontoAudit(roh, "einzelkind-rechte-umgehaengt", ziel.id, { zahl: kinderGesamt, zeit: jetzt });
 
     const ergebnis: ZusammenfuehrenErgebnis = {
-      ziel: ziel.id, aufgegeben: weg.id, zuordnungen, sitzungen, kinderRechte, rollenAusnahme: rollenVerschieden, neuGesperrt,
+      ziel: ziel.id, aufgegeben: weg.id, zuordnungen, sitzungen, kinderRechte, rollenAusnahme: f.rollenVerschieden, neuGesperrt,
       betroffen: fachPersonenVon(roh, ziel.id),
     };
     opt.vorCommit?.(ergebnis);

@@ -1,0 +1,209 @@
+// Vertrag der Verwaltung des Kontos (Plan einheitliche Anmeldung, 3.6, Paket 8b): Antworten von /api/konto/admin/* (Server:
+// server/konto/admin-routes.ts) und die Prüfer, mit denen der Client sie liest. Die Prüfer verwerfen Einträge, die nicht passen, statt
+// zu werfen: Eine kaputte Zeile darf die Seite nicht leeren. Keine Abhängigkeit von React oder vom Browser (läuft auch in Node-Tests).
+
+/** GET /status */
+export interface KontoAdminStatus {
+  /** läuft die Konto-Schicht in diesem Fach? */
+  schicht: boolean;
+  fachAdmin: boolean;
+  plattformAdmin: boolean;
+  /** Anmeldung jünger als 15 Minuten (nur für Plattform-Admins sinnvoll) */
+  frisch: boolean;
+  /** mindestens zwei Plattform-Admins: heikle Operationen brauchen eine zweite Person */
+  zweitbestaetigung: boolean;
+}
+
+/** Fach-Person mit Namen (zur Anfragezeit aus der Fach-Zeile). Ohne Quelle der Zuordnung: Fach-Admins sehen nur Felder ihres Fachs (2.5). */
+export interface FachPersonZeile { userId: string; name: string; rolle: string }
+/** Zuordnung einer Konto-Person in einem Fach (nur Plattform-Admins), mit Quelle (auto, manuell) */
+export interface ZuordnungZeile extends FachPersonZeile { fach: string; quelle: string }
+export interface PersonZeile { id: string; gesperrt: boolean; zuordnungen: ZuordnungZeile[] }
+
+export interface VorschlagSeite { fach: string; userId: string | null; name: string }
+export interface VorschlagZeile { id: string; angelegt: string; grund: string; a: VorschlagSeite; b: VorschlagSeite }
+
+export type FreigabeArt = "zusammenfuehren" | "entsperren";
+export interface FreigabeZeile {
+  id: string;
+  art: FreigabeArt;
+  /** Rolle im Vorgang (a, b, person) und Konto-Person-ID, nie Namen */
+  personen: { rolle: string; person: string }[];
+  angefragtAm: string;
+  verfaelltAm: string;
+  /** hat die eigene Person die Freigabe angefragt (dann darf sie nur zurücknehmen) */
+  eigene: boolean;
+}
+
+export interface AntragZeile {
+  id: string;
+  angelegt: string;
+  fach: string;
+  zielFach: string | null;
+  text: string | null;
+  kind: { userId: string; name: string };
+  lehrkraft: { name: string };
+}
+
+export interface AuskunftTabelle { tabelle: string; spalte: string; zeilen: number; aktion: string }
+export interface AuskunftFachPerson { fach: string; rolle: string; quelle: string; fachZeile: boolean; tabellen: AuskunftTabelle[] }
+export interface AuskunftSicht {
+  person: string;
+  zustand: string;
+  zusammengefuehrteAufgegebene: number;
+  fachPersonen: AuskunftFachPerson[];
+  konto: Record<string, number>;
+}
+
+/** Eine Seite einer Liste: gezeigte Zeilen und die Zahl aller Treffer (größer als die Zeilen = die Liste ist gekürzt) */
+export interface Seite<T> { zeilen: T[]; gesamt: number }
+
+/** POST /plattform/zusammenfuehren/vorpruefung: was eine Zusammenführung bedeutet, ohne Wirkung */
+export interface ZusammenVorpruefung {
+  /** hartes Hindernis (kein „trotzdem“) */
+  hindernis: { code: string; text: string } | null;
+  rollenVerschieden: boolean;
+  lehrkraft: boolean;
+  sperrlistePaare: number;
+  einzelkindRechte: number;
+  /** braucht der Vorgang eine zweite Plattform-Admin-Person (mit den zutreffenden Bestätigungen)? */
+  zweiteNoetig: boolean;
+}
+
+/** Ergebnis von Zusammenführen und Bestätigen: ausgeführt oder wartet auf eine zweite Person */
+export type ZusammenErgebnis =
+  | { wartet: false; ziel: string; zuordnungen: number; fachPersonen: number; neuGesperrt: boolean }
+  | { wartet: true; freigabe: FreigabeZeile };
+
+// ---- Prüfer ----------------------------------------------------------------------------------------------------------------------
+
+type Roh = Record<string, unknown>;
+const istObjekt = (w: unknown): w is Roh => typeof w === "object" && w !== null && !Array.isArray(w);
+const str = (w: unknown): string | null => (typeof w === "string" ? w : null);
+const liste = (w: unknown): Roh[] => (Array.isArray(w) ? w.filter(istObjekt) : []);
+
+export function liesStatus(w: unknown): KontoAdminStatus {
+  const r = istObjekt(w) ? w : {};
+  return { schicht: r.schicht === true, fachAdmin: r.fachAdmin === true, plattformAdmin: r.plattformAdmin === true, frisch: r.frisch === true, zweitbestaetigung: r.zweitbestaetigung === true };
+}
+
+function fachPerson(r: Roh): FachPersonZeile | null {
+  const userId = str(r.userId);
+  return userId ? { userId, name: str(r.name) ?? "", rolle: str(r.rolle) ?? "" } : null;
+}
+
+/** Zahl aller Treffer einer Liste (Feld „gesamt“); fehlt sie, gilt die Zahl der gelesenen Zeilen */
+export function liesGesamt(w: unknown, gelesen: number): number {
+  const g = istObjekt(w) && typeof w.gesamt === "number" && Number.isFinite(w.gesamt) ? Math.floor(w.gesamt) : gelesen;
+  return Math.max(g, gelesen);
+}
+
+const zahl = (w: unknown): number => (typeof w === "number" && Number.isFinite(w) && w > 0 ? Math.floor(w) : 0);
+
+/** Antwort der Vorprüfung; null, wenn sie nicht lesbar ist (die Oberfläche lässt dann nichts zu) */
+export function liesVorpruefung(w: unknown): ZusammenVorpruefung | null {
+  if (!istObjekt(w) || typeof w.rollenVerschieden !== "boolean") return null;
+  const h = istObjekt(w.hindernis) ? w.hindernis : null;
+  const code = h ? str(h.code) : null;
+  return {
+    hindernis: h && code ? { code, text: str(h.text) ?? "" } : null,
+    rollenVerschieden: w.rollenVerschieden,
+    lehrkraft: w.lehrkraft === true,
+    sperrlistePaare: zahl(w.sperrlistePaare),
+    einzelkindRechte: zahl(w.einzelkindRechte),
+    zweiteNoetig: w.zweiteNoetig === true,
+  };
+}
+
+export function liesFachZuordnungen(w: unknown): FachPersonZeile[] {
+  return liste(istObjekt(w) ? w.personen : null).map(fachPerson).filter((p): p is FachPersonZeile => !!p);
+}
+
+export function liesPersonen(w: unknown): PersonZeile[] {
+  const aus: PersonZeile[] = [];
+  for (const p of liste(istObjekt(w) ? w.personen : null)) {
+    const id = str(p.id);
+    if (!id) continue;
+    const zuordnungen: ZuordnungZeile[] = [];
+    for (const z of liste(p.zuordnungen)) {
+      const fach = str(z.fach);
+      const f = fachPerson(z);
+      if (fach && f) zuordnungen.push({ ...f, fach, quelle: str(z.quelle) ?? "" });
+    }
+    aus.push({ id, gesperrt: p.gesperrt === true, zuordnungen });
+  }
+  return aus;
+}
+
+const seite = (w: unknown): VorschlagSeite | null => {
+  if (!istObjekt(w)) return null;
+  const fach = str(w.fach);
+  return fach ? { fach, userId: str(w.userId), name: str(w.name) ?? "" } : null;
+};
+
+export function liesVorschlaege(w: unknown): VorschlagZeile[] {
+  const aus: VorschlagZeile[] = [];
+  for (const v of liste(istObjekt(w) ? w.vorschlaege : null)) {
+    const id = str(v.id);
+    const a = seite(v.a);
+    const b = seite(v.b);
+    if (id && a && b) aus.push({ id, angelegt: str(v.angelegt) ?? "", grund: str(v.grund) ?? "", a, b });
+  }
+  return aus;
+}
+
+export function liesFreigabe(w: unknown): FreigabeZeile | null {
+  if (!istObjekt(w)) return null;
+  const id = str(w.id);
+  const art = w.art === "zusammenfuehren" || w.art === "entsperren" ? w.art : null;
+  if (!id || !art) return null;
+  const personen = liste(w.personen).map((p) => ({ rolle: str(p.rolle) ?? "", person: str(p.person) ?? "" })).filter((p) => p.person);
+  return { id, art, personen, angefragtAm: str(w.angefragtAm) ?? "", verfaelltAm: str(w.verfaelltAm) ?? "", eigene: w.eigene === true };
+}
+
+export function liesFreigaben(w: unknown): FreigabeZeile[] {
+  return (istObjekt(w) && Array.isArray(w.freigaben) ? w.freigaben : []).map(liesFreigabe).filter((f): f is FreigabeZeile => !!f);
+}
+
+export function liesAntraege(w: unknown): AntragZeile[] {
+  const aus: AntragZeile[] = [];
+  for (const a of liste(istObjekt(w) ? w.antraege : null)) {
+    const id = str(a.id);
+    const fach = str(a.fach);
+    if (!id || !fach) continue;
+    const kind = istObjekt(a.kind) ? a.kind : {};
+    const lehrkraft = istObjekt(a.lehrkraft) ? a.lehrkraft : {};
+    aus.push({
+      id, angelegt: str(a.angelegt) ?? "", fach, zielFach: str(a.zielFach), text: str(a.text),
+      kind: { userId: str(kind.userId) ?? "", name: str(kind.name) ?? "" }, lehrkraft: { name: str(lehrkraft.name) ?? "" },
+    });
+  }
+  return aus;
+}
+
+export function liesAuskunft(w: unknown): AuskunftSicht | null {
+  if (!istObjekt(w)) return null;
+  const person = str(w.person);
+  if (!person) return null;
+  const konto: Record<string, number> = {};
+  if (istObjekt(w.konto)) for (const [k, v] of Object.entries(w.konto)) if (typeof v === "number") konto[k] = v;
+  const fachPersonen: AuskunftFachPerson[] = [];
+  for (const f of liste(w.fachPersonen)) {
+    const fach = str(f.fach);
+    if (!fach) continue;
+    const tabellen = liste(f.tabellen).map((t) => ({ tabelle: str(t.tabelle) ?? "", spalte: str(t.spalte) ?? "", zeilen: typeof t.zeilen === "number" ? t.zeilen : 0, aktion: str(t.aktion) ?? "" })).filter((t) => t.tabelle);
+    fachPersonen.push({ fach, rolle: str(f.rolle) ?? "", quelle: str(f.quelle) ?? "", fachZeile: f.fachZeile === true, tabellen });
+  }
+  return { person, zustand: str(w.zustand) ?? "", zusammengefuehrteAufgegebene: typeof w.zusammengefuehrteAufgegebene === "number" ? w.zusammengefuehrteAufgegebene : 0, fachPersonen, konto };
+}
+
+/** Antwort von Zusammenführen und Bestätigen (200: ausgeführt, 202: wartet auf die zweite Person); null, wenn sie nicht lesbar ist */
+export function liesZusammenErgebnis(w: unknown): ZusammenErgebnis | null {
+  if (!istObjekt(w)) return null;
+  if (w.wartet === true) {
+    const f = liesFreigabe(w.freigabe);
+    return f ? { wartet: true, freigabe: f } : null;
+  }
+  if (w.ok !== true) return null;
+  return { wartet: false, ziel: str(w.ziel) ?? "", zuordnungen: typeof w.zuordnungen === "number" ? w.zuordnungen : 0, fachPersonen: typeof w.fachPersonen === "number" ? w.fachPersonen : 0, neuGesperrt: w.neuGesperrt === true };
+}

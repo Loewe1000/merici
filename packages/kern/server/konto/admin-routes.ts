@@ -29,7 +29,7 @@ import { alle, eine, schreibe, type KontoRoh } from "./db.ts";
 import { freigabe, legeFreigabeAn, offeneFreigaben, schliesseFreigabe, type FreigabeArt, type FreigabeZeile } from "./freigabe.ts";
 import { fachSitzungAngelegt, frischAngemeldet } from "./mcp-ablauf.ts";
 import {
-  entsperren, fachPersonenVon, KontoFehler, sperren, trennen, waehlePerson, zusammenfuehren,
+  entsperren, fachPersonenVon, KontoFehler, pruefeZusammenfuehren, sperren, trennen, waehlePerson, zusammenfuehren,
   type FachPersonSicht, type ZusammenfuehrenErgebnis,
 } from "./operationen.ts";
 import { personDerFachPerson } from "./personen.ts";
@@ -66,6 +66,30 @@ function fachZeile(roh: KontoRoh, fach: string, userId: string): { name: string;
   if (!FACH_NAME.test(fach) || !tabelleDa(roh, `${fach}__users`)) return null;
   const r = eine<{ name: string | null; role: string | null }>(roh, `SELECT name, role FROM "${fach}__users" WHERE id = ?`, userId);
   return r ? { name: r.name ?? "", rolle: r.role ?? "" } : null;
+}
+
+/** Suchbegriff der Listen: höchstens 100 Zeichen, sonst 400; leer = keine Suche */
+function suchbegriff(c: Context): string {
+  const roh = c.req.query("suche")?.trim() ?? "";
+  if (roh.length > 100) throw new HttpError(400, "Ungültige Angabe: Suche.");
+  return roh;
+}
+
+/** Ab dem wievielten Eintrag (Seiten zu je MAX_PERSONEN) */
+function startOffset(c: Context): number {
+  const roh = c.req.query("offset");
+  if (roh === undefined) return 0;
+  if (!/^\d{1,7}$/.test(roh)) throw new HttpError(400, "Ungültige Angabe: Beginn der Liste.");
+  return Number(roh);
+}
+
+/**
+ * LIKE-Muster für einen Namen: Groß- und Kleinschreibung für Umlaute wie für ASCII (SQLite kennt bei LIKE nur ASCII), deshalb die
+ * Schreibweisen wie eingegeben, kleingeschrieben und mit großem Anfangsbuchstaben je Wort. Sonderzeichen von LIKE sind entwertet.
+ */
+function namensMuster(suche: string): string[] {
+  const kapital = suche.replace(/(^|\s)(\S)/gu, (_m, vor: string, z: string) => vor + z.toUpperCase());
+  return [...new Set([suche, suche.toLowerCase(), kapital])].map((m) => `%${m.replace(/[\\%_]/g, (z) => "\\" + z)}%`);
 }
 
 const text = (wert: unknown, was: string, max = 200): string => {
@@ -147,9 +171,22 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
   app.get("/fach/zuordnungen", (c) => kontoPruefung(() => {
     const k = kontext();
     fachAdmin(c);
-    const zeilen = alle<{ user_id: string; rolle: string; quelle: string }>(k.roh, "SELECT user_id, rolle, quelle FROM konto__zuordnung WHERE fach = ? ORDER BY user_id LIMIT ?", k.fach, MAX_PERSONEN);
-    const personen = zeilen.map((z) => ({ userId: z.user_id, name: fachZeile(k.roh, k.fach, z.user_id)?.name ?? "", rolle: z.rolle, quelle: z.quelle }));
-    return c.json({ personen });
+    const suche = suchbegriff(c);
+    const beginn = startOffset(c);
+    // Suche nach Namen nur in den Fach-Zeilen des eigenen Fachs; ohne diese Tabelle gibt es keinen Treffer
+    const mitSuche = suche !== "" && FACH_NAME.test(k.fach) && tabelleDa(k.roh, `${k.fach}__users`);
+    const muster = suche ? namensMuster(suche) : [];
+    const teil = suche
+      ? (mitSuche ? `AND EXISTS (SELECT 1 FROM "${k.fach}__users" u WHERE u.id = z.user_id AND (${muster.map(() => "u.name LIKE ? ESCAPE '\\'").join(" OR ")}))` : "AND 0")
+      : "";
+    const args = mitSuche ? muster : [];
+    const gesamt = eine<{ n: number }>(k.roh, `SELECT count(*) AS n FROM konto__zuordnung z WHERE z.fach = ? ${teil}`, k.fach, ...args)!.n;
+    const zeilen = alle<{ user_id: string; rolle: string }>(
+      k.roh, `SELECT z.user_id, z.rolle FROM konto__zuordnung z WHERE z.fach = ? ${teil} ORDER BY z.user_id LIMIT ? OFFSET ?`, k.fach, ...args, MAX_PERSONEN, beginn,
+    );
+    // nur Felder des eigenen Fachs: keine Quelle der Zuordnung (eine manuelle Zuordnung verriete eine Verknüpfung mit einem anderen Fach, 2.5)
+    const personen = zeilen.map((z) => ({ userId: z.user_id, name: fachZeile(k.roh, k.fach, z.user_id)?.name ?? "", rolle: z.rolle }));
+    return c.json({ personen, gesamt, beginn });
   }));
 
   app.post("/fach/trennen", async (c) => {
@@ -196,9 +233,9 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
           WHERE mt.user_id = ? AND mt.role = 'teacher' AND mk.user_id = ?
          UNION SELECT 1 AS x FROM classes cl JOIN memberships mk ON mk.class_id = cl.id AND mk.role = 'student' WHERE cl.owner_id = ? AND mk.user_id = ?`,
       ).get(u.id, kindUserId, u.id, kindUserId));
-      if (!darf) throw new HttpError(404, "Dieses Kind gibt es in deinen Klassen nicht.");
+      if (!darf) throw new HttpError(404, "Dieses Kind gibt es in den eigenen Klassen nicht.");
       const offene = eine<{ n: number }>(k.roh, "SELECT count(*) AS n FROM konto__antrag WHERE person_id = ? AND status = 'offen'", person)!.n;
-      if (offene >= MAX_OFFENE_ANTRAEGE) throw new HttpError(409, "Es liegen schon viele offene Anträge vor. Bitte warte, bis sie bearbeitet sind.", { code: "zu-viele-antraege" });
+      if (offene >= MAX_OFFENE_ANTRAEGE) throw new HttpError(409, "Es liegen schon viele offene Anträge vor. Bitte zuerst die offenen Anträge abwarten.", { code: "zu-viele-antraege" });
       const gleich = eine(k.roh, "SELECT 1 AS x FROM konto__antrag WHERE person_id = ? AND fach = ? AND kind_user_id = ? AND ziel_fach IS ? AND status = 'offen'", person, k.fach, kindUserId, zielFach);
       if (!gleich) {
         schreibe(k.roh, "INSERT INTO konto__antrag (id, created_at, person_id, fach, kind_user_id, ziel_fach, text, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'offen')", crypto.randomUUID(), jetztIso(), person, k.fach, kindUserId, zielFach, freitext);
@@ -211,21 +248,38 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
   // ---------------------------------------------------------------------------------------------------------------------------------
   // Plattform-Admin: Personen, Zweifelsfälle
 
+  /** Fächer mit Zuordnungen und vorhandener Tabelle der Fach-Personen (für die Namenssuche) */
+  const faecherMitNamen = (roh: KontoRoh): string[] =>
+    alle<{ fach: string }>(roh, "SELECT DISTINCT fach FROM konto__zuordnung").map((r) => r.fach).filter((f) => FACH_NAME.test(f) && tabelleDa(roh, `${f}__users`));
+
   app.get("/plattform/personen", (c) => kontoPruefung(() => {
     const k = kontext();
     plattform(c, k);
     const nurMehrere = c.req.query("mehrere") === "1";
     const nurFach = c.req.query("fach");
     if (nurFach !== undefined && !FACH_NAME.test(nurFach)) throw new HttpError(400, "Ungültige Angabe: Fach.");
+    const suche = suchbegriff(c);
+    const beginn = startOffset(c);
+    const bedingungen = ["p.merged_into IS NULL", "EXISTS (SELECT 1 FROM konto__zuordnung z WHERE z.person_id = p.id)"];
+    const args: string[] = [];
+    if (nurMehrere) bedingungen.push("(SELECT count(*) FROM konto__zuordnung z WHERE z.person_id = p.id) > 1");
+    if (nurFach) { bedingungen.push("EXISTS (SELECT 1 FROM konto__zuordnung z WHERE z.person_id = p.id AND z.fach = ?)"); args.push(nurFach); }
+    if (suche) {
+      const muster = namensMuster(suche);
+      const faecher = faecherMitNamen(k.roh);
+      bedingungen.push(faecher.length
+        ? `(${faecher.map((f) => `EXISTS (SELECT 1 FROM konto__zuordnung z JOIN "${f}__users" u ON u.id = z.user_id WHERE z.person_id = p.id AND z.fach = '${f}' AND (${muster.map(() => "u.name LIKE ? ESCAPE '\\'").join(" OR ")}))`).join(" OR ")})`
+        : "0");
+      for (let i = 0; i < faecher.length; i++) args.push(...muster);
+    }
+    const wo = bedingungen.join(" AND ");
+    const gesamt = eine<{ n: number }>(k.roh, `SELECT count(*) AS n FROM konto__person p WHERE ${wo}`, ...args)!.n;
     const personen = alle<{ id: string; state: string }>(
-      k.roh,
-      `SELECT p.id, p.state FROM konto__person p WHERE p.merged_into IS NULL AND EXISTS (SELECT 1 FROM konto__zuordnung z WHERE z.person_id = p.id)
-         ${nurMehrere ? "AND (SELECT count(*) FROM konto__zuordnung z WHERE z.person_id = p.id) > 1" : ""}
-         ${nurFach ? "AND EXISTS (SELECT 1 FROM konto__zuordnung z WHERE z.person_id = p.id AND z.fach = ?)" : ""}
-         ORDER BY p.created_at, p.id LIMIT ?`,
-      ...(nurFach ? [nurFach, MAX_PERSONEN] : [MAX_PERSONEN]),
+      k.roh, `SELECT p.id, p.state FROM konto__person p WHERE ${wo} ORDER BY p.created_at, p.id LIMIT ? OFFSET ?`, ...args, MAX_PERSONEN, beginn,
     );
     return c.json({
+      gesamt,
+      beginn,
       personen: personen.map((p) => ({
         id: p.id,
         gesperrt: p.state === "gesperrt",
@@ -255,7 +309,8 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     const zeilen = alle<{ id: string; created_at: string; fach_a: string; user_a: string | null; fach_b: string; user_b: string | null; grund: string }>(
       k.roh, "SELECT id, created_at, fach_a, user_a, fach_b, user_b, grund FROM konto__verknuepfung_vorschlag WHERE status = 'offen' ORDER BY created_at LIMIT ?", MAX_PERSONEN,
     );
-    return c.json({ vorschlaege: zeilen.map((v) => vorschlagSicht(k, v)) });
+    const gesamt = eine<{ n: number }>(k.roh, "SELECT count(*) AS n FROM konto__verknuepfung_vorschlag WHERE status = 'offen'")!.n;
+    return c.json({ vorschlaege: zeilen.map((v) => vorschlagSicht(k, v)), gesamt });
   }));
 
   app.post("/plattform/vorschlaege/:id/ablehnen", (c) => kontoPruefung(() => {
@@ -318,16 +373,43 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     });
   });
 
-  app.post("/plattform/vorschlaege/:id/bestaetigen", (c) => kontoPruefung(() => {
-    const k = kontext();
-    const a = plattform(c, k, { frisch: true });
-    const v = eine<{ fach_a: string; user_a: string | null; fach_b: string; user_b: string | null; grund: string }>(
-      k.roh, "SELECT fach_a, user_a, fach_b, user_b, grund FROM konto__verknuepfung_vorschlag WHERE id = ? AND status = 'offen'", c.req.param("id"),
-    );
-    if (!v) throw new HttpError(404, "Diesen offenen Zweifelsfall gibt es nicht.");
-    if (!v.user_a || !v.user_b) throw new HttpError(409, "Eine der beiden Fach-Personen gibt es nicht mehr.", { code: "unbekannt" });
-    return zusammenAntwort(c, k, a, { a: `${v.fach_a}:${v.user_a}`, b: `${v.fach_b}:${v.user_b}`, rollenAusnahme: v.grund === "rolle" });
-  }));
+  /**
+   * Vorprüfung ohne Wirkung (Plan 2.9: die Zusammenführung zeigt vorher, was passiert): Rollen, Lehrkraft, Sperrliste, Einzelkind-Rechte
+   * und harte Hindernisse. Die Oberfläche lässt die zutreffenden Punkte ausdrücklich bestätigen und schickt sie mit der Anfrage mit; so trägt
+   * auch die Zweitbestätigung die Ausnahme (sonst liefe sie erst beim Bestätigen in eine Regel, die sich nicht mehr aufheben lässt).
+   * Frische Anmeldung ist hier nicht nötig (nur Lesen).
+   */
+  app.post("/plattform/zusammenfuehren/vorpruefung", async (c) => {
+    const body = await readJson(c);
+    const roh = { a: text(body.a, "Person A"), b: text(body.b, "Person B") };
+    return kontoPruefung(() => {
+      const k = kontext();
+      plattform(c, k);
+      return mitKontoFehlern(() => {
+        const v = pruefeZusammenfuehren(k.roh, waehlePerson(k.roh, roh.a), waehlePerson(k.roh, roh.b), { jetzt: jetztIso() });
+        const heikel = v.rollenVerschieden || v.lehrkraft || v.sperrlistePaare > 0 || v.einzelkindRechte > 0;
+        return c.json({ ...v, zweiteNoetig: heikel && zweitbestaetigungAktiv(env()) });
+      });
+    });
+  });
+
+  app.post("/plattform/vorschlaege/:id/bestaetigen", async (c) => {
+    // optional: die ausdrücklichen Bestätigungen der Verwaltung (Rollen, Einzelkind-Rechte, Sperrliste); ohne Körper wie bisher
+    const body = await c.req.json().then((b: unknown) => (b && typeof b === "object" && !Array.isArray(b) ? b as Record<string, unknown> : {}), () => ({} as Record<string, unknown>));
+    return kontoPruefung(() => {
+      const k = kontext();
+      const a = plattform(c, k, { frisch: true });
+      const v = eine<{ fach_a: string; user_a: string | null; fach_b: string; user_b: string | null; grund: string }>(
+        k.roh, "SELECT fach_a, user_a, fach_b, user_b, grund FROM konto__verknuepfung_vorschlag WHERE id = ? AND status = 'offen'", c.req.param("id"),
+      );
+      if (!v) throw new HttpError(404, "Diesen offenen Zweifelsfall gibt es nicht.");
+      if (!v.user_a || !v.user_b) throw new HttpError(409, "Eine der beiden Fach-Personen gibt es nicht mehr.", { code: "unbekannt" });
+      return zusammenAntwort(c, k, a, {
+        a: `${v.fach_a}:${v.user_a}`, b: `${v.fach_b}:${v.user_b}`,
+        rollenAusnahme: v.grund === "rolle" || body.rollenAusnahme === true, kinderRechteBestaetigt: body.kinderRechteBestaetigt === true, trotzSperrliste: body.trotzSperrliste === true,
+      });
+    });
+  });
 
   app.post("/plattform/trennen", async (c) => {
     const body = await readJson(c);
@@ -444,7 +526,9 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     const zeilen = alle<{ id: string; created_at: string; person_id: string; fach: string; kind_user_id: string; ziel_fach: string | null; text: string | null }>(
       k.roh, "SELECT id, created_at, person_id, fach, kind_user_id, ziel_fach, text FROM konto__antrag WHERE status = 'offen' ORDER BY created_at LIMIT ?", MAX_PERSONEN,
     );
+    const gesamt = eine<{ n: number }>(k.roh, "SELECT count(*) AS n FROM konto__antrag WHERE status = 'offen'")!.n;
     return c.json({
+      gesamt,
       antraege: zeilen.map((z) => {
         const lehrkraft = eine<{ user_id: string }>(k.roh, "SELECT user_id FROM konto__zuordnung WHERE person_id = ? AND fach = ?", z.person_id, z.fach);
         return {

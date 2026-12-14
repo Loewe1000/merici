@@ -4,7 +4,7 @@
 // „Prüfung“ (wie in Mathe, @schule/kern/src/ui/review): oben die Entwürfe zum Veröffentlichen, darunter der Stand der Prüfung.
 // Rollen werden nur im Reiter „Rollen“ vergeben; der MCP-Zugang zeigt sie nur an.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Bell, CalendarDays, ChartColumn, ChevronRight, ClipboardCheck, Flag, KeyRound, LifeBuoy, Lightbulb, MessageSquare, UsersRound, FileUp, LogIn, Ticket, PackageCheck } from "lucide-react";
+import { Bell, CalendarDays, ChartColumn, ChevronRight, ClipboardCheck, Flag, KeyRound, LifeBuoy, Lightbulb, MessageSquare, UsersRound, FileUp, LogIn, Ticket, PackageCheck, Link2 } from "lucide-react";
 import type { Level } from "../content";
 import { AdminReviews } from "@schule/kern/src/ui/review/AdminReviews";
 import { ReviewScreen } from "@schule/kern/src/ui/review/ReviewScreen";
@@ -15,6 +15,9 @@ import { McpPage } from "@schule/kern/src/ui/McpAccess";
 import { RolesPage } from "./Roles";
 import { AdminFerien } from "@schule/kern/src/ui/AdminFerien";
 import { AdminAnmeldung } from "@schule/kern/src/ui/AdminAnmeldung";
+import { Loading } from "@schule/kern/src/ui/common";
+import { AdminKonten, useKontoAdminStatus } from "@schule/kern/src/ui/AdminKonten";
+import { kontenTabSichtbar } from "@schule/kern/src/ui/konto-admin-text";
 import { AdminRoster } from "@schule/kern/src/ui/AdminRoster";
 import { AdminSchool } from "@schule/kern/src/ui/AdminSchool";
 import { LocalAdminSettingsPage } from "@schule/kern/src/ui/LocalAdminSettings";
@@ -47,6 +50,7 @@ const TAB_INFO: Record<AdminPageTab, { label: string; icon: ReactNode; text: str
   benachrichtigungen: { label: "Benachrichtigungen", icon: <Bell size={18} aria-hidden="true" />, text: "E-Mails und Mitteilungen auf Geräten: Stand und Schalter für die Schule" },
   version: { label: "Version", icon: <PackageCheck size={18} aria-hidden="true" />, text: "Installierte Version, neue Versionen und was sich geändert hat" },
   ferien: { label: "Ferien", icon: <CalendarDays size={18} aria-hidden="true" />, text: "Niedersächsische Schulferien. Sie bestimmen die Schultage" },
+  konto: { label: "Konten", icon: <Link2 size={18} aria-hidden="true" />, text: "Zuordnung von Personen zwischen den Fächern: Zweifelsfälle, Trennen, Zusammenführen, Sperren" },
   anmeldung: { label: "Anmeldung", icon: <LogIn size={18} aria-hidden="true" />, text: "Anmeldeanbieter wie IServ, Microsoft oder Google einrichten und testen" },
   pruefung: { label: "Prüfung", icon: <ClipboardCheck size={18} aria-hidden="true" />, text: "Aufgaben prüfen, Entwürfe veröffentlichen" },
 };
@@ -58,7 +62,7 @@ const AREAS: { title: string; tabs: AdminPageTab[] }[] = [
   { title: "Überblick", tabs: ["schule"] },
   { title: "Inhalte", tabs: ["pruefung"] },
   { title: "Postfach", tabs: ["meldungen", "vorschlaege", "feedback"] },
-  { title: "Zugänge", tabs: ["benutzer", "rollen", "mcp", "anmeldung", "notfall", "einladungen", "benachrichtigungen"] },
+  { title: "Zugänge", tabs: ["benutzer", "rollen", "mcp", "anmeldung", "konto", "notfall", "einladungen", "benachrichtigungen"] },
   { title: "Schulkalender", tabs: ["ferien"] },
   { title: "Betrieb", tabs: ["version"] },
 ];
@@ -75,13 +79,18 @@ export function AdminPage({ user, tab, review = null, invitations = false }: { u
     return () => window.removeEventListener(REPORTS_CHANGED, refreshCounts);
   }, [refreshCounts]);
   const canReview = !!user.rights?.includes("review");
-  const allowed = (item: AdminPageTab) => item === "einladungen" ? admin && invitations : admin || (item === "pruefung" && canReview) || (item === "mcp" && !!user.mcp);
+  const kontoStatus = useKontoAdminStatus();
+  const allowed = (item: AdminPageTab) => item === "konto" ? kontenTabSichtbar(kontoStatus) : item === "einladungen" ? admin && invitations : admin || (item === "pruefung" && canReview) || (item === "mcp" && !!user.mcp);
   const own = AREAS.flatMap((area) => area.tabs).filter(allowed);
   // nur ein Bereich erlaubt → keine Startseite, gleich dorthin
   const shown: AdminTab = isPageTab(tab) && allowed(tab) ? tab : own.length > 1 ? "start" : own[0] ?? "mcp";
   const neueVersionen = useVersionHinweis(admin);
   const count: Partial<Record<AdminPageTab, number>> = { meldungen: counts.newCount, vorschlaege: counts.newSuggestions, feedback: counts.newFeedback, version: neueVersionen };
   const crumbs = own.length > 1 ? [{ label: "Verwaltung", href: href.teacherAdmin() }] : undefined;
+
+  // Adresse des Reiters „Konten“ geöffnet, oder nur ein einziger Bereich sichtbar (dann ohne Startseite): bis der Status da ist warten,
+  // statt kurz einen Bereich zu zeigen und danach auf die Startseite zu springen (beim ersten Öffnen; danach steht der Status im Zwischenspeicher)
+  if ((tab === "konto" || (tab === "start" && own.length === 1)) && kontoStatus === undefined) return <main className="page teacher-page admin-page"><Loading /></main>;
 
   if (shown === "start") {
     return (
@@ -128,7 +137,7 @@ export function AdminPage({ user, tab, review = null, invitations = false }: { u
           />
         ) : undefined}
       />
-      {shown === "schule" ? <AdminSchool /> : shown === "version" ? <AdminVersion /> : shown === "rollen" ? <RolesPage selfId={user.id} /> : shown === "ferien" ? <AdminFerien /> : shown === "anmeldung" ? <AdminAnmeldung /> : shown === "notfall" ? <LocalAdminSettingsPage /> : shown === "einladungen" ? <AdminInvitations /> : shown === "benachrichtigungen" ? <AdminNotifications /> : shown === "benutzer" ? <AdminRoster /> : shown === "mcp" ? <McpPage user={user} /> : shown === "pruefung" ? (review ? <ReviewScreen key={review.blockId + ":" + review.level} blockId={review.blockId} level={review.level} admin={admin} /> : <AdminReviews admin={admin} selfId={user.id} />) : <ReportsList key={shown} kind={shown === "vorschlaege" ? "suggestion" : shown === "feedback" ? "feedback" : "report"} />}
+      {shown === "schule" ? <AdminSchool /> : shown === "konto" ? <AdminKonten /> : shown === "version" ? <AdminVersion /> : shown === "rollen" ? <RolesPage selfId={user.id} /> : shown === "ferien" ? <AdminFerien /> : shown === "anmeldung" ? <AdminAnmeldung /> : shown === "notfall" ? <LocalAdminSettingsPage /> : shown === "einladungen" ? <AdminInvitations /> : shown === "benachrichtigungen" ? <AdminNotifications /> : shown === "benutzer" ? <AdminRoster /> : shown === "mcp" ? <McpPage user={user} /> : shown === "pruefung" ? (review ? <ReviewScreen key={review.blockId + ":" + review.level} blockId={review.blockId} level={review.level} admin={admin} /> : <AdminReviews admin={admin} selfId={user.id} />) : <ReportsList key={shown} kind={shown === "vorschlaege" ? "suggestion" : shown === "feedback" ? "feedback" : "report"} />}
     </main>
   );
 }

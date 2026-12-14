@@ -1,0 +1,41 @@
+/* Verwaltung → Konten (AdminKonten.tsx) und „Mein Konto“ → Verknüpfung beantragen (KontoAntrag.tsx) */
+.ka-seite { display: flex; flex-direction: column; gap: 8px; }
+.ka-einleitung { max-width: 72ch; }
+.ka-bereich { margin-top: 20px; }
+.ka-zahl { margin-left: 8px; padding: 1px 9px; border-radius: 999px; font-size: .8rem; font-weight: 700; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); vertical-align: 2px; }
+.ka-icon { vertical-align: -2px; margin-right: 4px; }
+.ka-suche { display: grid; gap: 4px; max-width: 360px; flex: 1 1 240px; }
+.ka-fach { display: grid; gap: 4px; min-width: 160px; }
+.ka-nur { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; font-size: .92rem; cursor: pointer; }
+.ka-nur input { width: 20px; height: 20px; accent-color: var(--accent); }
+.ka-werkzeuge { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 20px; margin: 10px 0; }
+.ka-liste { margin-top: 8px; }
+.row.ka-zeile { grid-template-columns: minmax(0, 1fr) auto; padding-left: 16px; gap: 8px 12px; }
+.row.ka-person { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; }
+.ka-wahl { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.ka-wahl input { width: 20px; height: 20px; accent-color: var(--accent); }
+.ka-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.ka-zuordnungen { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: var(--fs-meta, .9rem); color: var(--muted); }
+.ka-zuordnungen li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ka-gesperrt .row-title { color: var(--muted); }
+.ka-badge-gesperrt { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+.ka-freitext { display: block; margin-top: 4px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); font-size: .92rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ka-auswahl { margin: 8px 0; }
+.ka-auskunft h3 { margin: 14px 0 4px; font-size: 1rem; }
+.ka-auskunft ul { margin: 4px 0 0; padding-left: 1.2em; }
+.ka-rueck { position: sticky; bottom: 12px; z-index: 5; display: grid; gap: 8px; margin-top: 12px; }
+.ka-rueck .notice { margin: 0; box-shadow: 0 4px 16px rgb(0 0 0 / .18); }
+.ka-kuerzung { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0; }
+.ka-kuerzung p { margin: 0; }
+.ka-zusammen { display: grid; gap: 10px; }
+.ka-zusammen p { margin: 0; }
+.ka-punkte { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ka-punkte .ka-nur { align-items: flex-start; font-weight: 500; }
+.ka-punkte .ka-nur input { flex: none; margin-top: 12px; }
+.ka-punkte-titel { font-weight: 700; }
+.ka-antrag { margin-top: 28px; }
+.ka-antrag-form { max-width: 520px; }
+@media (max-width: 640px) {
+  .row.ka-zeile, .row.ka-person { grid-template-columns: minmax(0, 1fr); }
+  .ka-knoepfe { justify-content: flex-start; }
+}
