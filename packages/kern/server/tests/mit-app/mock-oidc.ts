@@ -14,6 +14,10 @@ export interface MockOidc {
   user: Record<string, unknown>;
   /** Anzahl der Abrufe des Discovery-Dokuments */
   discoveryHits: number;
+  /** true: der Anbieter kennt keine angemeldete Person im Browser (keine IServ-Sitzung): prompt=none endet mit error=login_required, sonst meldet er sofort die Person in `user` an */
+  keineSitzung: boolean;
+  /** Parameter jedes Autorisierungsaufrufs (prompt, redirect_uri, state …), der letzte zuletzt */
+  autorisierungen: URLSearchParams[];
   close(): Promise<void>;
 }
 
@@ -36,7 +40,7 @@ export async function startMockOidc({ clientId = "merici-test", clientSecret = "
     res.end(JSON.stringify(body));
   };
 
-  const mock: MockOidc = { issuer: "", clientId, clientSecret, user: { sub: "nobody" }, discoveryHits: 0, close: async () => undefined };
+  const mock: MockOidc = { issuer: "", clientId, clientSecret, user: { sub: "nobody" }, discoveryHits: 0, keineSitzung: false, autorisierungen: [], close: async () => undefined };
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", mock.issuer);
@@ -60,6 +64,15 @@ export async function startMockOidc({ clientId = "merici-test", clientSecret = "
     if (p === "/authorize") {
       const q = url.searchParams;
       if (q.get("client_id") !== clientId) return json(res, 400, { error: "invalid_client" });
+      mock.autorisierungen.push(new URLSearchParams(q));
+      if (q.get("prompt") === "none" && mock.keineSitzung) {
+        // OpenID Connect 3.1.2.6: ohne angemeldete Person kein Passwortformular, sondern Fehler an die Redirect-URI
+        const fehler = new URL(q.get("redirect_uri") ?? "");
+        fehler.searchParams.set("error", "login_required");
+        if (q.get("state")) fehler.searchParams.set("state", q.get("state")!);
+        res.writeHead(302, { Location: fehler.href });
+        return res.end();
+      }
       const code = crypto.randomBytes(12).toString("hex");
       codes.set(code, { claims: { ...mock.user }, nonce: q.get("nonce") ?? undefined, challenge: q.get("code_challenge") ?? undefined, redirectUri: q.get("redirect_uri") ?? "" });
       const target = new URL(q.get("redirect_uri") ?? "");

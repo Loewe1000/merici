@@ -18,8 +18,8 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import * as client from "openid-client";
 import type { Config } from "@app/server/config.ts";
 import { get, run, newId, nowIso, type Db, type UserRow } from "@app/server/db.ts";
-import { provisionUser, type ProvisioningOptions } from "./provisioning.ts";
-import { createSession, destroySession, isAdmin, loadSession, type SessionOptions } from "./sessions.ts";
+import { parseClaims, provisionUser, type ProvisioningOptions } from "./provisioning.ts";
+import { createSession, destroyFachSession, destroySession, isAdmin, loadSession, type SessionOptions } from "./sessions.ts";
 import { serverProfil } from "./profil.ts";
 import { rememberAddress } from "./mail/prefs.ts";
 import { ensureSsoSchema } from "./sso-schema.ts";
@@ -29,7 +29,11 @@ import type { SsoTestResult } from "../src/shared/sso-types.ts";
 import { basisPfad, mitBasis } from "./basis.ts";
 import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { kontoNachLogin } from "./konto/personen.ts";
-import { fachPersonGesperrt, fachPersonZugeordnet, kontoSchichtLaeuft, legeKontoSitzungAn } from "./konto/sitzung.ts";
+import { fachPersonGesperrt, fachPersonZugeordnet, kontoPruefung, kontoSchichtLaeuft, legeKontoSitzungAn } from "./konto/sitzung.ts";
+import {
+  STILLE_NEIN_TEXT, STILLE_ROUTE, istDiePerson, istStilleFlow, loescheStilleVersuch, merkeStilleFlow, notiereStilleVersuch, pruefeStilleAnfrage,
+  stilleIdentitaetUrteil, stilleRueckkehrPruefen, stilleStartPruefen, type StilleFlowSpalten,
+} from "./konto/stille-anmeldung.ts";
 
 const FLOW_COOKIE = serverProfil.cookies.oidc;
 const FLOW_MAX_AGE_S = 10 * 60;
@@ -126,7 +130,7 @@ function storeTestResult(actorId: string, result: SsoTestResult) {
 
 // --- Ablauf ---
 
-interface FlowRow {
+interface FlowRow extends StilleFlowSpalten {
   id: string;
   state: string;
   nonce: string;
@@ -163,13 +167,19 @@ function fail(c: Context, deps: Pick<OidcDeps, "config">, reason: string) {
 
 const canLogin = (provider: RuntimeProvider) => provider.enabled && !!provider.clientSecret;
 
-async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, purpose: "login" | "test", actorId: string | null) {
+/**
+ * Beginnt einen Anmeldeablauf. Mit `stille` (nur der Klick-Dialog „Fach öffnen“, Plan 2.4): prompt=none, die Flow-Zeile trägt Rücksprung und
+ * erwartete Person, und die Antwort ist JSON mit der IServ-Adresse statt einer Weiterleitung (ein Formular-POST mit 302 nach IServ scheitert an
+ * form-action der CSP).
+ */
+async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, purpose: "login" | "test", actorId: string | null, stille?: { fach: string; personId: string }) {
   let configuration: client.Configuration;
   try {
     configuration = await getConfiguration(provider, deps.config.isProduction);
   } catch (error) {
     console.error(`[sso] Anbieter ${provider.id} nicht erreichbar: ${(error as Error).message}`);
     if (purpose === "test" && actorId) return testFailed(c, deps, provider, actorId, `Anbieter nicht erreichbar: ${(error as Error).message}`);
+    if (stille) return c.json({ error: STILLE_NEIN_TEXT, code: "stille-nein" }, 409);
     return fail(c, deps, "iserv-nicht-erreichbar");
   }
 
@@ -182,6 +192,7 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
     "INSERT INTO oidc_flows (id, state, nonce, code_verifier, created_at, provider_id, purpose, actor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     flowId, state, nonce, codeVerifier, nowIso(), provider.id, purpose, actorId,
   );
+  if (stille) merkeStilleFlow(deps.db, flowId, stille.fach, stille.personId);
 
   const params: Record<string, string> = {
     redirect_uri: provider.redirectUri,
@@ -195,6 +206,8 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
   }
   // Testanmeldung: Konto frei wählen lassen, wo der Anbieter das kann
   if (purpose === "test" && provider.kind === "oidc") params.prompt = "select_account";
+  // stille Anmeldung: IServ zeigt nie ein Formular, sondern meldet die vorhandene Sitzung oder den Fehler login_required
+  if (stille) params.prompt = "none";
   setCookie(c, FLOW_COOKIE, flowId, {
     httpOnly: true,
     sameSite: "Lax",
@@ -202,7 +215,9 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
     path: ziel(deps, provider.basePath),
     maxAge: FLOW_MAX_AGE_S,
   });
-  return c.redirect(client.buildAuthorizationUrl(configuration, params).href, 302);
+  const adresse = client.buildAuthorizationUrl(configuration, params).href;
+  if (stille) return c.json({ url: adresse });
+  return c.redirect(adresse, 302);
 }
 
 function testFailed(c: Context, deps: OidcDeps, provider: RuntimeProvider, actorId: string, error: string) {
@@ -227,11 +242,23 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
   const admin = isTest ? adminOf(c, deps) : null;
   if (isTest && (!admin || admin.id !== flow!.actor_id)) return fail(c, deps, "abgelaufen");
 
+  // Stille Anmeldung (Plan 2.4): Zuerst muss die mitgesendete Konto-Sitzung noch zur erwarteten Person gehören, sonst Abbruch ohne Fach-Sitzung
+  // (Personenwechsel zwischen Start und Rückkehr). Nur der Umgebungsanbieter kennt den stillen Weg. Die Flow-Zeile ist schon gelöscht (einmalig).
+  let stille: Extract<ReturnType<typeof stilleRueckkehrPruefen>, { art: "ok" }> | null = null;
+  if (flow && !isTest && istStilleFlow(flow)) {
+    if (provider.source !== "env") return fail(c, deps, "stille-nein");
+    const rueckkehr = kontoPruefung(() => stilleRueckkehrPruefen(db, session.secure, c, flow));
+    if (rueckkehr.art !== "ok") return fail(c, deps, rueckkehr.art === "person" ? "stille-person" : "stille-nein");
+    stille = rueckkehr;
+  }
+
   const query = new URL(c.req.url).search;
   const errorParam = c.req.query("error");
   if (errorParam) {
     console.warn(`[sso] Anbieter ${provider.id} meldet: ${errorParam}`);
     if (isTest) return testFailed(c, deps, provider, admin!.id, `Der Anbieter meldet „${errorParam}“.`);
+    // login_required, interaction_required und alles andere: zurück zur normalen Anmeldeseite, die Konto-Sitzung bleibt, kein weiterer stiller Versuch
+    if (stille) return fail(c, deps, "stille-nein");
     return fail(c, deps, errorParam === "access_denied" ? "abgebrochen" : "fehler");
   }
   // Flows von vor dem Umbau (ohne provider_id) gehören zum .env-Anbieter
@@ -272,6 +299,15 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
     }
 
     const prepared = prepareClaims(provider, claims);
+    // Stille Anmeldung: Passt die Identität aus den Claims zur erwarteten Person? Ohne iserv_uuid (hier oder in der Konto-Identität) gibt es
+    // weder stille Anmeldung noch Verknüpfung: normale Anmeldung, die Konto-Sitzung bleibt stehen, es wird nichts angelegt. Bei Widerspruch
+    // (anderer Mensch im IServ-Browser) wird nichts verknüpft: die Person aus den Claims meldet sich normal an, die alte Konto-Sitzung geht.
+    let stilleAktiv = stille !== null;
+    if (stille) {
+      const urteil = kontoPruefung(() => stilleIdentitaetUrteil(stille!.k, stille!.erwartet, parseClaims(prepared).uuid, stille!.sitzung.uuid));
+      if (urteil === "nein") return fail(c, deps, "stille-nein");
+      if (urteil === "widerspruch") stilleAktiv = false;
+    }
     const result = provisionUser(db, prepared, provisioningFor(provider, deps.provisioning));
     for (const warning of result.warnings) console.warn(`[sso] ${warning}`);
     rememberIdentity(db, provider, String(idClaims.sub), result.user.id, prepared);
@@ -303,6 +339,15 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
       console.warn(`[sso] Anmeldung abgewiesen (Sperre nicht prüfbar, Konto-Schritt gescheitert): ${result.user.id.slice(0, 8)}…`);
       return fail(c, deps, "fehler");
     }
+    // Stille Anmeldung: Der Konto-Schritt muss genau die erwartete Person ergeben (sonst gehörte die Fach-Person zu einer anderen), und ein Kind
+    // ohne Klasse geht den normalen Weg. In allen Fällen bleibt die Konto-Sitzung stehen und es entsteht keine Fach-Sitzung.
+    if (stilleAktiv) {
+      const gleich = kontoPerson !== null && kontoPruefung(() => istDiePerson(stille!.k, kontoPerson!, stille!.erwartet));
+      if (!gleich || (result.user.role === "student" && result.classIds.length === 0)) {
+        console.warn(`[sso] Stille Anmeldung abgebrochen: ${result.user.id.slice(0, 8)}…`);
+        return fail(c, deps, "stille-nein");
+      }
+    }
     console.log(
       `[sso] Anmeldung${provider.source === "env" ? "" : ` (${provider.id.slice(0, 8)})`}: ${result.user.role === "teacher" ? "Lehrkraft" : "Schüler:in"} ${result.user.id.slice(0, 8)}…, ` +
         `${result.classIds.length} Klasse(n)${result.linkedImport ? ", mit CSV-Import verknüpft" : ""}`,
@@ -310,11 +355,18 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
     // Mit laufender Konto-Schicht endet beim Login die Sitzung des Browsers (alte Fach-Zeile, alte Konto-Sitzung): Wechsel der Person am
     // gemeinsamen Gerät (Plan 2.3; der Callback tat das bisher nicht, anders als Code, Einladung, lokaler Admin und Demo). Ohne Schicht
     // bleibt alles wie vorher.
-    if (kontoSchichtLaeuft(db, session.secure)) destroySession(db, c, session);
+    // Stille Anmeldung: dieselbe Person bleibt, nur die Fach-Zeile dieses Browsers wird ersetzt und die Konto-Sitzung nicht berührt.
+    if (stilleAktiv) destroyFachSession(db, c, session);
+    else if (kontoSchichtLaeuft(db, session.secure)) destroySession(db, c, session);
     createSession(db, c, result.user.id, session);
+    if (stilleAktiv) {
+      // gelungen: der Zähler der Schleifenbremse für dieses Fach entfällt (Fehler hier ändern am Login nichts)
+      try { loescheStilleVersuch(stille!.k, stille!.sitzung.idHash); }
+      catch (error) { console.warn(`[konto] Zähler der stillen Anmeldung nicht zurückgesetzt: ${(error as Error).message}`); }
+    }
     // Nur dieser Login (Umgebungs-IServ, Person im Konto) stellt eine Konto-Sitzung aus; ohne KONTO_SITZUNG=an im Fach tut das nichts.
     // Ein Fehler hier bricht die Anmeldung im Fach nicht ab (die Person bleibt dann nur im Fach angemeldet).
-    if (kontoPerson) {
+    if (kontoPerson && !stilleAktiv) {
       try { legeKontoSitzungAn(db, c, kontoPerson, { secure: session.secure, uuid: result.user.iserv_uuid }); }
       catch (error) { console.warn(`[konto] Konto-Sitzung nicht ausgestellt: ${(error as Error).message}`); }
     }
@@ -348,6 +400,21 @@ export function oidcRoutes(deps: OidcDeps) {
     const first = authState(db, config).buttons[0];
     if (first && first.href !== "/auth/iserv/login") return c.redirect(ziel(deps, first.href), 302);
     return c.json({ error: "Die Anmeldung über IServ ist auf diesem Server nicht eingerichtet." }, 404);
+  });
+
+  // „Fach öffnen“ (Plan 2.4): fetch-POST mit JSON, Antwort { url } mit prompt=none, danach navigiert der Client. Unter /auth gilt csrfGuard nicht,
+  // deshalb prüft die Route Herkunft und JSON selbst. Nein heißt 409 mit Code stille-nein: der Client nimmt den normalen Weg.
+  app.post(STILLE_ROUTE, async (c) => {
+    c.header("Cache-Control", "no-store");
+    const abgelehnt = pruefeStilleAnfrage(c, config.publicUrl);
+    if (abgelehnt) return c.json({ error: abgelehnt.error }, abgelehnt.status);
+    const p = provider();
+    if (!p || !canLogin(p) || p.source !== "env") return c.json({ error: STILLE_NEIN_TEXT, code: "stille-nein", grund: "aus" }, 409);
+    const start = kontoPruefung(() => stilleStartPruefen(db, deps.session.secure, c));
+    if (!start.ok) return c.json({ error: STILLE_NEIN_TEXT, code: "stille-nein", grund: start.grund }, 409);
+    // der Versuch zählt ab jetzt (auch wenn der Browser nie zurückkommt): höchstens einer je Konto-Sitzung, Fach und Stunde
+    kontoPruefung(() => notiereStilleVersuch(start.k, start.sitzung.idHash));
+    return startFlow(c, deps, p, "login", null, { fach: start.k.fach, personId: start.sitzung.personId });
   });
 
   app.get("/test", (c) => startTest(c, deps, provider()));

@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react
 import type { AppConfig, Role, User } from "@app/src/shared/api-types";
 import { api, apiRequest, errorMessage, ISERV_LOGIN_URL } from "@app/src/api";
 import { aktuelleKeineZuordnung, onKeineZuordnung, starteStilleAnmeldung } from "../api-basis";
+import { mitBasis } from "../basis";
 import { ErrorBox, Loading, Logo } from "./common";
 import { MericiZeile } from "./MericiMark";
 import { profil } from "../shared/profil";
@@ -74,7 +75,7 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
     setOeffnet(true);
     // Weg ohne Passwort über den Server; geht er nicht, ist es der gewohnte Klick auf „Mit IServ anmelden“
     const url = await starteStilleAnmeldung();
-    window.location.assign(url ?? ISERV_LOGIN_URL);
+    window.location.assign(url ?? mitBasis(ISERV_LOGIN_URL));
   }
 
   async function demo(role: Role) {
