@@ -11,6 +11,12 @@ export const AUDIT_ARTEN = [
   "getrennt",
   "gesperrt",
   "entsperrt",
+  /** Zusammenführen über Rollen hinweg mit zweiter Bestätigung (2.5, 2.6): ein eigener Eintrag zusätzlich zu „zusammengefuehrt“ */
+  "zusammengefuehrt-rollenausnahme",
+  /** Aufräumlauf oder konten-bereinigen: Zahl der entfernten Zuordnungen */
+  "bereinigt",
+  /** Zusammenführen: Zahl der Einzelkind-Rechte, die auf die Zielperson übergingen (2.9, Bestätigung der Plattform-Admins) */
+  "einzelkind-rechte-umgehaengt",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
 

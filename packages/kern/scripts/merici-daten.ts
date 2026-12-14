@@ -1,5 +1,6 @@
 // merici-daten: Daten des gemeinsamen Containers (eine Datei merici.sqlite, Tabellen <fach>__<name>).
-// Alle Befehle außer inventar und sichern nur bei gestopptem Container; sichern ist für den laufenden Betrieb gedacht.
+// Alle Befehle außer inventar, sichern, checkpoint und den konten-Befehlen des Betriebs (trennen, zusammenfuehren, sperren, entsperren,
+// abmeldungen-anwenden, bereinigen, protokoll) nur bei gestopptem Container; diese sind für den laufenden Betrieb gedacht.
 //
 //   npx tsx packages/kern/scripts/merici-daten.ts <befehl> [--ordner /data] …
 //
@@ -22,15 +23,40 @@
 //   zeilen-messung                 Messung: Zeilen von results, Anteil items_json an der Dateigröße, Dauer des Wochen-Aggregats
 // Die Messungen arbeiten auf einer Kopie, schreiben nichts und geben nur Zahlen aus (nie Namen oder Kennungen).
 //
+//   checkpoint                     WAL der Gesamtdatei in die Hauptdatei schreiben und kürzen (vor Sicherung und Stillstand-Läufen); Ausgang 1, wenn ein Leser es hinderte
+//
+//   Betrieb des Kontos (Plan einheitliche Anmeldung, 3.4; laufen bei laufenden Fach-Workern: busy_timeout und kurze Transaktionen, nur Zahlen in der Ausgabe):
+//   konten-trennen --fach F --user ID              trennt eine Fach-Person von ihrer Konto-Person (eigene neue Person, Sperrliste „getrennt“, Abmelde-Marken)
+//   konten-zusammenfuehren --a A --b B [--rollen-ausnahme] [--kinder-rechte-bestaetigen] [--trotz-sperrliste]
+//                                                  führt zwei Personen zusammen; A und B sind eine Person-ID oder <fach>:<users.id>; die ältere bleibt
+//   konten-sperren --person P                      sperrt die Person in allen Fächern; löscht ihre Fach-Sitzungen und widerruft ihre MCP-Schlüssel
+//   konten-entsperren --person P                   hebt die Sperre auf (die Abmelde-Marke bleibt: die Person meldet sich neu an)
+//   konten-abmeldungen-anwenden [--trocken]        löscht Fach-Sitzungen älter als die Abmelde-Marke oder von gesperrten Personen, widerruft deren MCP-Schlüssel
+//   konten-bereinigen [--ausfuehren] [--monate 24] [--ohne-sicherung]
+//                                                  Fristen und Aufbewahrung des Kontos (5.1); ohne --ausfuehren nur ein Trockenlauf, davor immer eine Sicherung
+//   konten-protokoll                               Zahlen über das Löschprotokoll (<ordner>/.konten-loeschprotokoll); Ausgang 1, wenn die Rechte nicht 600 sind
+//
 // Geheimnisse für die Probe kommen aus der Umgebung: <FACH>__SESSION_SECRET bzw. SESSION_SECRET (wie im Container).
 // Ausgaben enthalten nie Inhalte, nur Namen, Zahlen und Hashes.
 
 import fs from "node:fs";
 import path from "node:path";
-import { backup, DatabaseSync } from "node:sqlite";
-import { kopiere, entferne, existiert } from "../server/merge/dateien.ts";
+import { DatabaseSync } from "node:sqlite";
+import { kopiere, existiert } from "../server/merge/dateien.ts";
 import { FAECHER } from "../server/merge/faecher.ts";
 import { klassenMessung, kursAnteil, mitKopie, subMessung, verknuepfbarkeit, zeilenMessung } from "../server/merge/messung.ts";
+import { sichereGesamt, sicherungsName } from "../server/merge/sichern.ts";
+import { KontoFehler } from "../server/konto/operationen.ts";
+import {
+  checkpoint,
+  kontenAbmeldungenAnwenden,
+  kontenBereinigen,
+  kontenEntsperren,
+  kontenProtokoll,
+  kontenSperren,
+  kontenTrennen,
+  kontenZusammenfuehren,
+} from "../server/merge/konten-betrieb.ts";
 import { pruefeLeer, testkopieAusfuehren } from "../server/merge/testkopie.ts";
 import {
   GESAMT_DATEI,
@@ -144,34 +170,9 @@ async function main() {
       return;
     }
     case "sichern": {
-      if (!existiert(gesamt)) throw new Error(`${gesamt} fehlt.`);
-      const stempel = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-      const ziel = path.resolve(opt("ziel") ?? path.join(ordner, "backups", `merici-${stempel}.sqlite`));
-      if (existiert(ziel)) throw new Error(`${ziel} existiert schon.`);
-      fs.mkdirSync(path.dirname(ziel), { recursive: true });
-      const tmp = `${ziel}.entsteht`;
-      entferne(tmp);
-      // rate -1: alle Seiten in einem Schritt unter einer Lesesperre. Mit kleineren Schritten setzt SQLite das Backup neu an,
-      // sobald eine andere Verbindung schreibt; im laufenden Betrieb wurde es so nie fertig.
-      const db = new DatabaseSync(gesamt, { readOnly: true });
-      try {
-        await backup(db, tmp, { rate: -1 });
-      } finally {
-        db.close();
-      }
-      // Geprüft wird die Sicherung selbst (Unversehrtheit, Marke, Aufbau, Tabellen je Fach). Zeilenzahlen nicht: die Fächer
-      // schreiben weiter, die laufende Datei ist einen Augenblick später schon eine andere.
-      const struktur = (i: ReturnType<typeof inventarGesamt>) => JSON.stringify({ ...i, faecher: i.faecher.map((f) => [f.fach, f.tabellen]) });
-      const a = inventarGesamt(gesamt);
-      const b = inventarGesamt(tmp);
-      const chk = new DatabaseSync(tmp, { readOnly: true });
-      const ic = (chk.prepare("PRAGMA integrity_check").all() as { integrity_check: string }[]).map((r) => r.integrity_check).join();
-      chk.close();
-      if (ic !== "ok" || !b.marke || struktur(a) !== struktur(b)) {
-        entferne(tmp);
-        throw new Error("Sicherung weicht ab oder ist beschädigt; nicht abgelegt.");
-      }
-      fs.renameSync(tmp, ziel);
+      // sichereGesamt prüft selbst, dass die Gesamtdatei da ist und das Ziel noch nicht
+      const ziel = path.resolve(opt("ziel") ?? sicherungsName(ordner));
+      await sichereGesamt(gesamt, ziel);
       log(`Gesichert und geprüft: ${ziel}`);
       return;
     }
@@ -188,6 +189,71 @@ async function main() {
       for (const x of b.tabellen.filter((y) => y.art !== "behalten")) log(`${x.name.padEnd(34)} ${x.art.padEnd(10)} ${String(x.zeilenVorher).padStart(8)} → ${String(x.zeilenNachher).padStart(8)} Zeilen`);
       log(`app_settings: ${b.appSettingsEntfernt} Schlüssel entfernt; meta entfernt: ${b.metaEntfernt.join(", ") || "nichts"}; push_enabled überall 0.`);
       log("Prüfung „leer“ in Ordnung.");
+      return;
+    }
+    case "checkpoint": {
+      const c = checkpoint(ordner);
+      log(`Checkpoint: ${c.checkpointed} von ${c.log} Seiten geschrieben${c.busy ? ", NICHT vollständig: ein Leser hat es gehindert" : ""}.`);
+      process.exitCode = c.busy ? 1 : 0;
+      return;
+    }
+    case "konten-trennen": {
+      const fach = opt("fach");
+      const user = opt("user");
+      if (!fach || !user) throw new Error("konten-trennen braucht --fach und --user");
+      const b = kontenTrennen(ordner, { fach, userId: user });
+      log(`Getrennt: neue Person angelegt, ${b.verbleibendeFachPersonen} Fach-Person(en) bleiben bei der alten, ${b.sperrmarken} Sperrmarke(n) eingetragen, beide Personen abgemeldet.`);
+      return;
+    }
+    case "konten-zusammenfuehren": {
+      const a = opt("a");
+      const b = opt("b");
+      if (!a || !b) throw new Error("konten-zusammenfuehren braucht --a und --b (Person-ID oder <fach>:<users.id>)");
+      const e = kontenZusammenfuehren(ordner, a, b, {
+        rollenAusnahme: flag("rollen-ausnahme"),
+        kinderRechteBestaetigt: flag("kinder-rechte-bestaetigen"),
+        trotzSperrliste: flag("trotz-sperrliste"),
+      });
+      log(`Zusammengeführt: ${e.zuordnungen} Zuordnung(en) und ${e.sitzungen} Konto-Sitzung(en) umgehängt, ${e.fachPersonen} Fach-Person(en) bei der Zielperson${e.rollenAusnahme ? ", Rollen-Ausnahme" : ""}${e.neuGesperrt ? ", Zielperson ist jetzt gesperrt" : ""}, ${e.kinderRechte} Einzelkind-Recht(e).`);
+      return;
+    }
+    case "konten-sperren":
+    case "konten-entsperren": {
+      const person = opt("person");
+      if (!person) throw new Error(`${befehl} braucht --person (Person-ID oder <fach>:<users.id>)`);
+      if (befehl === "konten-sperren") {
+        const b = kontenSperren(ordner, person);
+        log(`${b.geaendert ? "Gesperrt" : "War schon gesperrt, Marke erneuert"}: ${b.fachPersonen} Fach-Person(en), ${b.kontoSitzungen} Konto-Sitzung(en) gelöscht.`);
+        for (const f of b.faecher) log(`  ${f.fach.padEnd(11)} ${f.sessionsGeloescht} Fach-Sitzung(en) gelöscht, ${f.schluesselWiderrufen} MCP-Schlüssel widerrufen`);
+      } else {
+        const b = kontenEntsperren(ordner, person);
+        log(`${b.geaendert ? "Entsperrt" : "War nicht gesperrt"}: ${b.fachPersonen} Fach-Person(en). Die Abmelde-Marke bleibt, widerrufene MCP-Schlüssel bleiben widerrufen.`);
+      }
+      return;
+    }
+    case "konten-abmeldungen-anwenden": {
+      const faecher = kontenAbmeldungenAnwenden(ordner, { trocken: flag("trocken") });
+      for (const f of faecher) log(`${f.fach.padEnd(11)} ${f.sessionsGeloescht} Fach-Sitzung(en) ${flag("trocken") ? "würden gelöscht" : "gelöscht"}, ${f.schluesselWiderrufen} MCP-Schlüssel ${flag("trocken") ? "würden widerrufen" : "widerrufen"}`);
+      if (!faecher.length) log("Kein Konto-Schema: nichts anzuwenden.");
+      return;
+    }
+    case "konten-bereinigen": {
+      const monate = opt("monate") ? Number(opt("monate")) : undefined;
+      if (monate !== undefined && !(monate >= 1 && monate <= 120)) throw new Error("--monate: eine Zahl von 1 bis 120");
+      const b = await kontenBereinigen(ordner, { ausfuehren: flag("ausfuehren"), ohneSicherung: flag("ohne-sicherung"), monate });
+      if (b.sicherung) log(`Gesichert und geprüft: ${b.sicherung}`);
+      const { trocken, sicherung, ...zahlen } = b;
+      void sicherung;
+      for (const [k, v] of Object.entries(zahlen)) log(`  ${k.padEnd(28)} ${v}`);
+      log(trocken ? "Trockenlauf: nichts geändert. Mit --ausfuehren anwenden." : "Bereinigt.");
+      return;
+    }
+    case "konten-protokoll": {
+      const p = kontenProtokoll(ordner);
+      if (!p.vorhanden) { log("Kein Löschprotokoll vorhanden (noch kein Ereignis)."); return; }
+      log(`Löschprotokoll: ${p.eintraege} Eintrag/Einträge, ${p.hashes} Hash(es), Rechte ${p.rechte}`);
+      for (const [art, n] of Object.entries(p.nachArt)) log(`  ${art.padEnd(16)} ${n}`);
+      if (!p.rechteIn600) { log("Rechte sind NICHT 600: mit chmod 600 beheben."); process.exitCode = 1; }
       return;
     }
     case "sub-messung":
@@ -213,6 +279,12 @@ async function main() {
 }
 
 main().catch((e) => {
+  // Eine Regel des Kontos verbietet die Operation: Ausgang 3, nichts wurde geändert (Skripte unterscheiden das von einem Fehler)
+  if (e instanceof KontoFehler) {
+    console.error(`Abgebrochen (${e.code}), nichts geändert: ${e.message}`);
+    process.exitCode = 3;
+    return;
+  }
   console.error(`Abbruch: ${(e as Error).message}`);
   process.exitCode = 1;
 });

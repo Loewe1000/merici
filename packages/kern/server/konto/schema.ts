@@ -212,15 +212,21 @@ export const KONTO_TABELLEN = [
   "konto__zugriff",
 ] as const;
 
+/**
+ * Schema, Version und Salz der Sperrmarken, ohne eigene Transaktion: für Aufrufer, die schon eine halten (das Werkzeug legt das Schema und
+ * die Personen von konten-verknuepfen in EINER Transaktion an). Idempotent.
+ */
+export function kontoSchemaInTransaktion(roh: KontoRoh) {
+  roh.exec(SCHEMA);
+  schreibe(roh, "INSERT OR IGNORE INTO konto__meta (key, value) VALUES ('schema_version', ?)", String(KONTO_SCHEMA_VERSION));
+  // Salz der Sperrmarken: je Installation einmal, nie überschrieben (kein Fach-Geheimnis, sonst machte dessen Wechsel die Marken unlesbar)
+  schreibe(roh, "INSERT OR IGNORE INTO konto__meta (key, value) VALUES ('sperr_salz', ?)", crypto.randomBytes(32).toString("hex"));
+  const stand = Number(eine<{ value: string }>(roh, "SELECT value FROM konto__meta WHERE key = 'schema_version'")?.value);
+  if (!(stand <= KONTO_SCHEMA_VERSION)) throw new Error(`Das Konto-Schema steht auf Version ${stand}, dieser Code kennt nur ${KONTO_SCHEMA_VERSION}.`);
+}
+
 function lege(roh: KontoRoh) {
-  inTransaktion(roh, () => {
-    roh.exec(SCHEMA);
-    schreibe(roh, "INSERT OR IGNORE INTO konto__meta (key, value) VALUES ('schema_version', ?)", String(KONTO_SCHEMA_VERSION));
-    // Salz der Sperrmarken: je Installation einmal, nie überschrieben (kein Fach-Geheimnis, sonst machte dessen Wechsel die Marken unlesbar)
-    schreibe(roh, "INSERT OR IGNORE INTO konto__meta (key, value) VALUES ('sperr_salz', ?)", crypto.randomBytes(32).toString("hex"));
-    const stand = Number(eine<{ value: string }>(roh, "SELECT value FROM konto__meta WHERE key = 'schema_version'")?.value);
-    if (!(stand <= KONTO_SCHEMA_VERSION)) throw new Error(`Das Konto-Schema steht auf Version ${stand}, dieser Code kennt nur ${KONTO_SCHEMA_VERSION}.`);
-  });
+  inTransaktion(roh, () => kontoSchemaInTransaktion(roh));
 }
 
 /**
