@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": false,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@app/*": [
+        "../../apps/merici-mathe/*"
+      ]
+    }
+  },
+  "include": [
+    "scripts/**/*.ts",
+    "server/merge/**/*.ts",
+    "server/merge/**/*.d.mts",
+    "server/tests/**/*.ts",
+    "../../apps/merici-alle/*.d.mts",
+    "check-ambient.d.ts"
+  ],
+  "exclude": [
+    "server/tests/mit-app/**",
+    "server/tests/merge-app-probe.ts",
+    "server/tests/merge-fixture.ts",
+    "server/tests/testkopie-schema-probe.ts"
+  ]
+}

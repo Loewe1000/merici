@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Stub für ssh in den Skript-Tests (scripts/tests/*.test.mjs): führt NICHTS aus, schreibt jeden Befehl in $STUB_LOG und antwortet
+# nach Mustern mit Werten aus der Umgebung des Tests. So laufen die Schutzprüfungen des Wrappers ohne Server.
+#   STUB_MARKE=0|1 (Marke .testinstallation fehlt=0, Standard da)   STUB_ENV=0|1 (.env ohne merici-test/Port)   STUB_LIMITS=0|1 (Limits fehlen)
+#   STUB_KI=0|1 (KI_ANBIETER=aus fehlt/SMTP_HOST da)   STUB_PORT (Port der .env, Standard 8795)   STUB_MOUNT_GLEICH=1 (Ordner = Mount von merici)
+#   STUB_PUBLISHED (veröffentlichter Port von merici)   STUB_PORT_BELEGT=1 (ss zeigt den Port belegt)   STUB_TESTCONTAINER=1 (merici-test läuft)
+#   STUB_IMAGE_VORHER, STUB_IMAGE_NACHHER (Image-ID von merici, erster bzw. spätere Aufrufe)   STUB_FREI_KB (df)   STUB_DB_KB (du)
+#   STUB_MARKE_KOPIE=0 (data/.testkopie-geprueft fehlt)
+args=("$@")
+# ssh [-o X] HOST BEFEHL …: Optionen und Host überspringen
+i=0
+while [ "${args[$i]:-}" = "-o" ]; do i=$((i + 2)); done
+host="${args[$i]:-}"; i=$((i + 1))
+cmd="${args[*]:$i}"
+printf '%s\t%s\001' "$host" "$cmd" >> "${STUB_LOG:?STUB_LOG fehlt}"
+[ -t 0 ] || cat >/dev/null
+zaehler="${STUB_LOG}.image"
+case "$cmd" in
+  "test -e '"*"STILLGELEGT'") exit 1 ;;
+  *"inspect merici --format '{{.Image}}'"*)
+    n=$(cat "$zaehler" 2>/dev/null || echo 0); echo $((n + 1)) > "$zaehler"
+    if [ "$n" = 0 ]; then echo "${STUB_IMAGE_VORHER:-sha256:aaa}"; else echo "${STUB_IMAGE_NACHHER:-${STUB_IMAGE_VORHER:-sha256:aaa}}"; fi
+    exit 0 ;;
+  *"inspect merici --format '{{range .Mounts}}"*)
+    [ "${STUB_MOUNT_GLEICH:-0}" = 1 ] && echo GLEICH; exit 0 ;;
+  *"port merici 8787/tcp"*)
+    p=$(printf '%s' "$cmd" | sed -n "s/.*grep -E ':\([0-9][0-9]*\)\$'.*/\1/p" | head -n 1)
+    [ -n "${STUB_PUBLISHED:-}" ] && [ "$STUB_PUBLISHED" = "$p" ] && echo "127.0.0.1:${STUB_PUBLISHED}"; exit 0 ;;
+  *"docker ps -q --filter"*|*"docker\ ps -q --filter"*)
+    [ "${STUB_TESTCONTAINER:-0}" = 1 ] && echo abc123; exit 0 ;;
+  *"ss -ltn"*) [ "${STUB_PORT_BELEGT:-0}" = 1 ] && exit 0 || exit 1 ;;
+  *".testinstallation'"*) [ "${STUB_MARKE:-1}" = 1 ] && exit 0 || exit 1 ;;
+  *"MERICI_NAME=merici-test"*"MERICI_PORT"*) [ "${STUB_ENV:-1}" = 1 ] && exit 0 || exit 1 ;;
+  *"MERICI_CPUS"*) [ "${STUB_LIMITS:-1}" = 1 ] && exit 0 || exit 1 ;;
+  *"KI_ANBIETER=aus"*) [ "${STUB_KI:-1}" = 1 ] && exit 0 || exit 1 ;;
+  *"grep -E '^MERICI_PORT='"*) echo "${STUB_PORT:-8795}"; exit 0 ;;
+  *"grep -E '^MERICI_NAME='"*) echo merici-test; exit 0 ;;
+  *"du -sk"*) echo "${STUB_DB_KB:-1000}"; exit 0 ;;
+  *"df -Pk"*) echo "${STUB_FREI_KB:-99999999}"; exit 0 ;;
+  *".testkopie-geprueft"*"sha256sum"*) [ "${STUB_MARKE_KOPIE:-1}" = 1 ] && exit 0; echo "✗ data/.testkopie-geprueft fehlt (Stub)" >&2; exit 1 ;;
+  *"server.Version"*|*"version --format"*) echo 27.0.0; exit 0 ;;
+esac
+exit 0

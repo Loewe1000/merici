@@ -121,6 +121,8 @@ export const config = {
   mcpEnabled: bool("MCP_ENABLED", false),
   /** Einladungen (packages/kern/server/invitations.ts): Admin vergibt persönliche Einladungscodes für Lehrkräfte und Kinder */
   invitations: bool("EINLADUNGEN", false),
+  /** Banner „Testsystem“ (nur Testinstallationen, packages/kern/src/ui/TestsystemHinweis.tsx): Text; leer = kein Banner */
+  testsystemHinweis: (str("TESTSYSTEM_HINWEIS") ?? "").trim().slice(0, 300),
 } as const;
 
 /**

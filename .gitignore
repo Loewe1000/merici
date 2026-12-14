@@ -4,6 +4,8 @@ data/
 .env
 .env.*
 !.env.example
+# Vorlage für das Testsystem (enthält keine Geheimnisse); das Muster .env.* fängt sie sonst ab
+!.env.test.example
 .DS_Store
 *.log
 .claude/settings.local.json
@@ -13,6 +15,8 @@ tmp/
 apps/*/.claude/
 # lokale Deploy-Einstellungen (Vorlage: deploy.example.env)
 deploy.local.env
+# lokale Einstellungen des Testsystems (scripts/deploy-merici-test.sh), nie mit Werten der Produktion
+deploy.test.env
 # Datenbanken, Sicherungen und Tabellen-Exporte
 *.sqlite
 *.sqlite-*

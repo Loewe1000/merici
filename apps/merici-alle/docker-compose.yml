@@ -13,6 +13,11 @@ services:
     restart: unless-stopped
     # Als Besitzer des data/-Ordners laufen (Synology: admin = 1024, users = 100; in ../.env setzen)
     user: "${MERICI_UID:-1000}:${MERICI_GID:-1000}"
+    # Grenzen für CPU und Arbeitsspeicher; 0 = unbegrenzt (Vorgabe, die Produktion bleibt unberührt). Das Testsystem setzt
+    # MERICI_CPUS und MERICI_MEM (z. B. 1.5 und 1500m) in seiner .env, damit es neben der Produktion nichts verdrängt.
+    # Sie gelten schon beim ersten Start, nicht erst nach „docker update“ (scripts/deploy-merici-test.sh)
+    cpus: ${MERICI_CPUS:-0}
+    mem_limit: ${MERICI_MEM:-0}
     env_file: ../../../.env
     environment:
       NODE_ENV: production

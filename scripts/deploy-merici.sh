@@ -42,6 +42,8 @@ MODUS="${1:-update}"
 case "$MODUS" in update|pruefen|umstellen|zurueck) ;; *) echo "Aufruf: scripts/deploy-merici.sh [pruefen|umstellen|zurueck]" >&2; exit 2 ;; esac
 
 cd "$(dirname "$0")/.."
+. scripts/deploy-sperre.sh
+deploy_nur_main   # alle Modi (auch umstellen und zurueck): nur der Stand von main, keine Ausnahme für das Testsystem
 . scripts/deploy-env.sh
 deploy_require SCHULSERVER_HOST MERICI_GESAMT_REMOTE_DIR MERICI_GESAMT_PUBLIC_URL MERICI_GESAMT_PORT
 HOST="$SCHULSERVER_HOST"

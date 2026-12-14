@@ -13,6 +13,9 @@ if [ "${FORCE_SYNOLOGY:-}" != "1" ]; then
   exit 1
 fi
 
+# Diese Skripte packen den Arbeitsordner samt nicht committeter Änderungen: nur von main
+. "$(dirname "$0")/../../../scripts/deploy-sperre.sh"
+deploy_nur_main
 . "$(dirname "$0")/../../../scripts/deploy-env.sh"
 deploy_require MERICI_SYNOLOGY_HOST MERICI_SYNOLOGY_REMOTE_DIR
 HOST="${SYNOLOGY_HOST:-$MERICI_SYNOLOGY_HOST}"

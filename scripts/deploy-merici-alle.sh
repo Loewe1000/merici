@@ -29,6 +29,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+. scripts/deploy-sperre.sh
+deploy_nur_main test   # nur von main; einzige Ausnahme: das Testsystem (scripts/deploy-merici-test.sh), siehe deploy-sperre.sh
 . scripts/deploy-env.sh
 deploy_require MERICI_ALLE_HOST MERICI_ALLE_REMOTE_DIR
 HOST="$MERICI_ALLE_HOST"
@@ -40,7 +42,11 @@ KEEP_BACKUPS="${KEEP_BACKUPS:-30}"
 APP=apps/merici-alle
 FAECHER_APPS="apps/merici-mathe apps/merici-physik apps/merici-informatik apps/merici-musik"
 
-remote() { ssh -o BatchMode=yes "$HOST" "$@"; }
+# MERICI_TROCKEN=1 (nur über scripts/deploy-merici-test.sh --trocken): jeden Befehl nur drucken, nichts ausführen, nichts hochladen
+remote() {
+  if [ "${MERICI_TROCKEN:-}" = 1 ]; then echo "[trocken] ssh $HOST: $*" >&2; [ -t 0 ] || cat >/dev/null; return 0; fi
+  ssh -o BatchMode=yes "$HOST" "$@"
+}
 schritt() { case " $SCHRITTE " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 T0=$SECONDS
 
@@ -52,7 +58,7 @@ fi
 echo "→ Prüfe SSH und Docker auf $HOST …"
 remote "$DOCKER version --format '{{.Server.Version}}'" >/dev/null || {
   echo "✗ Docker auf $HOST nicht erreichbar (Synology: sudo-Regel für Docker, siehe apps/merici-mathe/docs/DEPLOY-SYNOLOGY.md, Schritt 4)." >&2; exit 1; }
-if remote "test -e '$REMOTE_DIR/STILLGELEGT'"; then
+if [ "${MERICI_TROCKEN:-}" != 1 ] && remote "test -e '$REMOTE_DIR/STILLGELEGT'"; then
   echo "✗ $REMOTE_DIR ist stillgelegt (Datei STILLGELEGT, siehe scripts/deploy-merici.sh). Nichts geändert." >&2; exit 1
 fi
 remote "test -f '$REMOTE_DIR/.env'" || {
@@ -62,6 +68,9 @@ remote "grep -qE '^PUBLIC_URL=.+' '$REMOTE_DIR/.env'" || { echo "✗ PUBLIC_URL 
 remote "grep -qE '^([A-Z]+__)?SESSION_SECRET=.+' '$REMOTE_DIR/.env'" || \
   echo "  Hinweis: kein SESSION_SECRET in $REMOTE_DIR/.env, die Fächer nutzen ihr Geheimnis aus der Datenbank."
 
+# Auf einem anderen Zweig als main nur für eine Testinstallation: der Server muss das bestätigen (vor jedem Schreibzugriff)
+deploy_testmarke_pruefen "$REMOTE_DIR"
+
 # MERICI_UID/GID: Besitzer von data/ (der Container läuft als dieser Nutzer, sonst darf er die Datenbank nicht schreiben)
 remote "set -e; cd '$REMOTE_DIR'; mkdir -p data backup; chmod 700 backup
   [ -z \"\$(tail -c 1 .env)\" ] || echo >> .env
@@ -70,6 +79,9 @@ remote "set -e; cd '$REMOTE_DIR'; mkdir -p data backup; chmod 700 backup
   done"
 wert() { remote "grep -E '^$1=' '$REMOTE_DIR/.env' | tail -n 1 | cut -d= -f2- | tr -d '\"'"; }
 NAME="$(wert MERICI_NAME)"; NAME="${NAME:-merici}"
+[ "${MERICI_TROCKEN:-}" != 1 ] || NAME="${MERICI_NAME:-merici}"
+# Auf einem anderen Zweig als main darf es nie der Produktionsname sein (Docker-Befehle träfen sonst den Produktionscontainer)
+if deploy_testlauf && [ "$NAME" != merici-test ]; then echo "✗ Auf diesem Zweig nur mit MERICI_NAME=merici-test (gefunden: $NAME). Nichts geändert." >&2; exit 1; fi
 
 if schritt bauen; then
   # Das Dockerfile kopiert vor „npm ci“ nur die Manifeste der Pakete; ein neues Paket unter packages/ muss dort ergänzt werden
@@ -77,6 +89,7 @@ if schritt bauen; then
     grep -q "COPY $manifest " "$APP/Dockerfile" || { echo "✗ $APP/Dockerfile kopiert $manifest nicht vor npm ci (neues Paket?)." >&2; exit 1; }
   done
 
+  [ "${MERICI_TROCKEN:-}" != 1 ] || SKIP_CHECK=1
   # Lokale Typprüfung aller Fächer im Hintergrund, während hochgeladen und gebaut wird
   CHECK_LOG=""; CHECK_PID=""; BUILD_PID=""
   kill_tree() { local child; for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done; kill "$1" 2>/dev/null || true; }
@@ -127,7 +140,9 @@ if schritt bauen; then
   echo "✓ Kandidat gebaut ($(( SECONDS - T0 )) s)."
 fi
 
-schritt starten || exit 0
+schritt starten || { deploy_testsystem_nachher; exit 0; }
+# Testsystem: Start nur mit geprüfter Kopie (Marke); in der Produktion ohne Wirkung
+deploy_testkopie_marke_pruefen "$REMOTE_DIR"
 
 # Sicherung vor dem Austausch, immer mit allen Teilen einer Datenbank (-wal, -shm), nie eine halbe Datei:
 # - läuft der Container und gibt es merici.sqlite: Online-Sicherung im Container (merici-daten sichern, seitengenau, geprüft)
@@ -166,6 +181,7 @@ if [ -n "$KI_NETZ" ]; then
   remote "if $DOCKER network inspect '$KI_NETZ' >/dev/null 2>&1; then $DOCKER network connect '$KI_NETZ' $NAME 2>/dev/null || true; echo '  Im Netz $KI_NETZ (KI-Schnittstelle).'; fi"
 fi
 
+[ "${MERICI_TROCKEN:-}" != 1 ] || { echo "[trocken] Ende (kein Warten auf den Healthcheck)."; exit 0; }
 # Bereit, wenn /healthz im Container 200 meldet (alle Fächer laufen; nach einem Update darf die Schema-Phase dauern)
 echo "→ Warte, bis alle Fächer laufen …"
 HEALTH='fetch("http://127.0.0.1:8787/healthz").then(async r=>{const j=await r.json().catch(()=>({}));console.log(r.status,j.phase??"");process.exit(r.ok?0:1)}).catch(()=>{console.log("-");process.exit(1)})'
@@ -182,6 +198,7 @@ for _ in $(seq 1 100); do
     [ "$code" = 200 ] || echo "  Hinweis: $PUBLIC/${FAECHER%%,*}/api/config antwortet von hier aus mit $code (Reverse-Proxy prüfen)."
     # erst jetzt gilt der Kandidat als ausgeliefert (der Nacht-Deploy vergleicht mit .deployed-rev)
     remote "cd '$REMOTE_DIR/app' && { [ ! -f .kandidat-rev ] || cp .kandidat-rev .deployed-rev; }"
+    if deploy_testlauf; then remote "touch '$REMOTE_DIR/data/.testkopie-gestartet'"; deploy_testsystem_nachher; fi
     set +e   # ab hier nur noch Ausgaben: ein Abriss darf den Erfolg nicht mehr in einen Fehler verwandeln
     echo "✓ $NAME läuft (Commit $(remote "cat '$REMOTE_DIR/app/.deployed-rev'" 2>/dev/null || echo "?"), $stand). Gesamt: $(( SECONDS - T0 )) s."
     links=$(remote "$DOCKER logs $NAME 2>&1 | grep 'einrichtung#token' | tail -n 4" || true)

@@ -1,0 +1,6 @@
+# Löschfrist der Testkopie (Skript: /srv/testkopie-ablauf.sh, Quelle scripts/server/testkopie-ablauf.sh im Repo)
+# Auf dem Server: /etc/cron.d/testkopie-ablauf
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+# stündlich: abgelaufene Testkopie anhalten und löschen
+5 * * * * root /srv/testkopie-ablauf.sh >> /var/log/testkopie-ablauf.log 2>&1

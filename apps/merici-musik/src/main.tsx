@@ -17,6 +17,7 @@ import { uebernehmeAlteSpeicherSchluessel } from "@schule/kern/src/ui/speicherSc
 import { localAdminPage } from "@schule/kern/src/ui/localAdminPages";
 import "./ui/exercise";
 import { registerServiceWorker } from "@schule/kern/src/pwa";
+import { TestsystemHinweis } from "@schule/kern/src/ui/TestsystemHinweis";
 
 installGlobalErrorReporting();
 const removeScrollFocus = installScrollFocus();
@@ -48,6 +49,7 @@ function Root() {
       )}
     >
       {/* /einrichtung und /verwaltung/anmelden: eigene Seiten ohne die App (kern/src/ui/localAdminPages.tsx) */}
+      <TestsystemHinweis laden={api.config} />
       {localAdminPage(location.pathname) ?? <App />}
     </ErrorBoundary>
   );

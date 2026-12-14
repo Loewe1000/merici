@@ -48,6 +48,9 @@ test("kein process.chdir und kein VACUUM ohne INTO im Server-Code", () => {
   for (const p of quellen) {
     const text = fs.readFileSync(p, "utf8");
     if (/process\.chdir\(/.test(text)) funde.push(`${rel(p)}: process.chdir`);
+    // Ausnahme: testkopie.ts bereinigt eine KOPIE der Gesamtdatei im Testordner (nur mit gültiger Frist-Datei) und verdichtet sie danach,
+    // damit gelöschte Inhalte nicht in freien Seiten bleiben; es läuft nie in einem Fach-Prozess auf der laufenden Datei
+    if (rel(p) === "packages/kern/server/merge/testkopie.ts") continue;
     for (const m of text.matchAll(/["'`]\s*VACUUM\b(?!\s+INTO)/gi)) funde.push(`${rel(p)}: ${m[0]}`);
   }
   assert.deepEqual(funde, []);

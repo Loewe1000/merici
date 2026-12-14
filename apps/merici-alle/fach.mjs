@@ -9,6 +9,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ALLE, fachUmgebung } from "./faecher.mjs";
+import { darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HIER, "../..");
@@ -27,6 +28,11 @@ if (!vorhanden.includes(skript)) {
 }
 
 const env = process.env;
+// Testkopie mit abgelaufener Frist: auch Skripte laufen nicht mehr (wie der Start des Containers, siehe verteiler.mjs)
+{
+  const a = pruefeAblauf(env.DATA_DIR ?? "/data");
+  if (!darfLaufen(a)) { console.error(`✗ Löschfrist der Testkopie: ${a.art}. Es läuft nichts mehr.`); process.exit(1); }
+}
 const port = Number(env.PORT ?? 8787);
 const umgebung = fachUmgebung(fach, env, {
   publicUrl: (env.PUBLIC_URL ?? `http://localhost:${port}`).replace(/\/+$/, ""),

@@ -31,6 +31,8 @@ KEEP_BACKUPS="${KEEP_BACKUPS:-20}"
 
 # Arbeitsverzeichnis = Monorepo-Wurzel (Build-Kontext); hochgeladen werden Wurzeldateien, packages/ und apps/<app>
 cd "$(dirname "$0")/.."
+. scripts/deploy-sperre.sh
+deploy_nur_main   # Produktion: nur der Stand von main (Ausnahme für das Testsystem gibt es hier nicht)
 . scripts/deploy-env.sh
 REMOTE_VAR="${PREFIX}_REMOTE_DIR"; PUBLIC_VAR="${PREFIX}_PUBLIC_URL"
 deploy_require SCHULSERVER_HOST "$REMOTE_VAR" "$PUBLIC_VAR" START_URL

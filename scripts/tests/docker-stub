@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stub für docker im Test von scripts/server/testkopie-ablauf.sh: schreibt jeden Aufruf in $STUB_LOG, führt nichts aus
+echo "docker $*" >> "${STUB_LOG:?}"
+exit 0

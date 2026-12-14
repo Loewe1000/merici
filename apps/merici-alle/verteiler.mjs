@@ -11,6 +11,10 @@
 //   PORT            Port des Verteilers, Standard 8787
 //   TRUST_PROXY_HOPS Zahl der Proxys vor dem Container (Standard 1); für die Fach-Server zählt der Verteiler einen dazu
 //   MATHE__XYZ=…    setzt XYZ nur für ein Fach (ebenso PHYSIK__, INFORMATIK__), z. B. MATHE__MCP_ENABLED=true
+//   TESTSYSTEM_HINWEIS  Text des Banners „Testsystem“ in allen Fächern (nur Testinstallationen, Standard: kein Banner)
+//   Löschfrist einer Testkopie: liegt im Datenordner die Datei .testkopie-ablauf (schreibt nur der Host, Eigner root), startet der
+//   Container nach Ablauf nicht mehr und meldet sich im Healthcheck als nicht gesund (packages/kern/server/merge/ablauf.mjs).
+//   Gehört die Datei dem Containernutzer, gilt sie als manipulierbar und wird wie eine abgelaufene behandelt. Ohne die Datei ändert sich nichts.
 //   MERICI_MIGRATION aus: alte Einzeldateien nicht selbst zusammenführen (dann vorher von Hand mit merici-daten)
 // Alle übrigen Variablen (SESSION_SECRET, IServ, Mail …) gelten für alle Fächer.
 // Ablauf beim Start (fail-closed, startentscheidung.mjs): Datenordner prüfen → Schema-Phase (je Fach nacheinander openDatabase in
@@ -24,6 +28,8 @@ import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { ALLE, fachUmgebung } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
+import { spikeBehandeln } from "./spike-0b.mjs";
+import { ABLAUF_DATEI, darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const START = path.join(HIER, "start");
@@ -41,6 +47,15 @@ const port = Number(env.PORT ?? 8787);
 const publicUrl = (env.PUBLIC_URL ?? `http://localhost:${port}`).replace(/\/+$/, "");
 const hops = Math.max(0, Number.parseInt(env.TRUST_PROXY_HOPS ?? "1", 10) || 0);
 const datenOrdner = env.DATA_DIR ?? "/data";
+
+// Löschfrist der Testkopie: vor allem anderen prüfen, nichts wird geöffnet oder geschrieben, wenn sie vorbei ist
+{
+  const a = pruefeAblauf(datenOrdner);
+  if (!darfLaufen(a)) {
+    console.error(`[verteiler] Löschfrist der Testkopie (${path.join(datenOrdner, ABLAUF_DATEI)}): ${a.art}${a.bis ? ` seit ${a.bis}` : ""}${a.grund ? ` (${a.grund})` : ""}. Start verweigert, nichts verändert.`);
+    process.exit(1);
+  }
+}
 
 if (!env.PUBLIC_URL) console.warn(`[verteiler] PUBLIC_URL ist nicht gesetzt, nehme ${publicUrl}. Für die Anmeldung mit dem Schulkonto muss sie stimmen.`);
 
@@ -137,6 +152,10 @@ function abschliessen() {
   if (phase === "laeuft" && !schliesseSauber(datenOrdner)) console.error("[verteiler] -wal blieb liegen (wird beim nächsten Start übernommen).");
   process.exit(0);
 }
+// Läuft die Frist während des Betriebs ab, beendet sich der Container (und startet wegen der Prüfung oben nicht wieder)
+setInterval(() => {
+  if (!endet && !darfLaufen(pruefeAblauf(datenOrdner))) { console.error("[verteiler] Löschfrist der Testkopie abgelaufen, beende mich."); beenden("Löschfrist"); }
+}, 5 * 60_000).unref();
 process.on("SIGTERM", () => beenden("SIGTERM"));
 process.on("SIGINT", () => beenden("SIGINT"));
 
@@ -248,6 +267,12 @@ async function gesund() {
 const server = http.createServer(async (req, res) => {
   const pfad = pfadVon(req.url);
   if (pfad === "/healthz") {
+    const frist = pruefeAblauf(datenOrdner);
+    if (!darfLaufen(frist)) {
+      res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ phase: "testkopie-abgelaufen", ablauf: frist.art }));
+      return;
+    }
     const stand = phase === "laeuft" ? await gesund() : {};
     const ok = phase === "laeuft" && Object.values(stand).every(Boolean);
     res.writeHead(ok ? 200 : 503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -261,6 +286,8 @@ const server = http.createServer(async (req, res) => {
     res.end();
     return;
   }
+  // Spike 0b: Messseite, nur in einer Testinstallation (TESTSYSTEM_HINWEIS), sonst unverändert
+  if (pfad.startsWith("/spike-0b") && await spikeBehandeln(req, res, { env, publicUrl })) return;
   const z = ziel(req, pfad);
   if (z) { weiter(req, res, z); return; }
   if ((req.method === "GET" || req.method === "HEAD") && startseite(req, res, pfad)) return;

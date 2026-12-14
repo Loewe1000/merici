@@ -8,6 +8,8 @@
 # Schalter wie bei deploy-app.sh: SKIP_CHECK=1, KEEP_BACKUPS=n. Nicht committete Änderungen: einmal hier nachfragen.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/deploy-sperre.sh
+deploy_nur_main   # Produktion: nur der Stand von main (Ausnahme für das Testsystem gibt es hier nicht)
 
 if [ $# -eq 0 ]; then
   set -- mathe physik informatik

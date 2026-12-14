@@ -12,6 +12,16 @@
 //   zurueck --ziel-ordner d        alle Fächer als Einzeldateien mit den alten Namen in einen leeren Ordner (Rückweg)
 //   sichern [--ziel d]             Sicherung von merici.sqlite (Online-Backup in einem Schritt, auch im laufenden Betrieb), danach geprüft
 //
+//   testkopie [--pruefen]          Testsystem: bereinigt eine KOPIE der Gesamtdatei (Push, Mail, KI, Sitzungen, Codes, Fremdanbieter-Geheimnisse,
+//                                  MCP-Schlüssel) und prüft danach „leer“. Läuft nur, wenn im Ordner .testkopie-ablauf mit einem Datum in der
+//                                  Zukunft liegt. --pruefen: nur prüfen (schreibt nichts, Ausgang 1 bei Verstoß), z. B. vor dem ersten Start
+//   sub-messung [--vor 2026-12-08] Messung: gleiche iserv_uuid, gleiche oder verschiedene sub je Fächerpaar, Risikozahl je Fach und Rolle
+//   klassen-messung                Messung: Klassenschlüssel je Fach (uuid, act, id, name, ohne), Schlüssel in mehreren Fächern, nackte Namen, Kurse ab 11
+//   verknuepfbarkeit               Messung: Anteil der Kinder mit gleicher iserv_uuid in mindestens zwei Fächern, je Klasse in Eimern
+//   kurs-anteil                    Messung: Anteil der Kurs-Versuche an der Gesamtnutzung in Physik und Informatik
+//   zeilen-messung                 Messung: Zeilen von results, Anteil items_json an der Dateigröße, Dauer des Wochen-Aggregats
+// Die Messungen arbeiten auf einer Kopie, schreiben nichts und geben nur Zahlen aus (nie Namen oder Kennungen).
+//
 // Geheimnisse für die Probe kommen aus der Umgebung: <FACH>__SESSION_SECRET bzw. SESSION_SECRET (wie im Container).
 // Ausgaben enthalten nie Inhalte, nur Namen, Zahlen und Hashes.
 
@@ -20,6 +30,8 @@ import path from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 import { kopiere, entferne, existiert } from "../server/merge/dateien.ts";
 import { FAECHER } from "../server/merge/faecher.ts";
+import { klassenMessung, kursAnteil, mitKopie, subMessung, verknuepfbarkeit, zeilenMessung } from "../server/merge/messung.ts";
+import { pruefeLeer, testkopieAusfuehren } from "../server/merge/testkopie.ts";
 import {
   GESAMT_DATEI,
   fachHeraus,
@@ -160,6 +172,37 @@ async function main() {
       }
       fs.renameSync(tmp, ziel);
       log(`Gesichert und geprüft: ${ziel}`);
+      return;
+    }
+    case "testkopie": {
+      if (!existiert(gesamt)) throw new Error(`${gesamt} fehlt.`);
+      if (flag("pruefen")) {
+        const v = pruefeLeer(gesamt);
+        for (const x of v) log(`${x.tabelle}: ${x.was} (${x.anzahl})`);
+        log(v.length ? `Prüfung „leer“ ROT: ${v.length} Verstöße.` : "Prüfung „leer“ in Ordnung: nichts mit Versandbezug vorhanden.");
+        process.exitCode = v.length ? 1 : 0;
+        return;
+      }
+      const b = testkopieAusfuehren(ordner, gesamt);
+      for (const x of b.tabellen.filter((y) => y.art !== "behalten")) log(`${x.name.padEnd(34)} ${x.art.padEnd(10)} ${String(x.zeilenVorher).padStart(8)} → ${String(x.zeilenNachher).padStart(8)} Zeilen`);
+      log(`app_settings: ${b.appSettingsEntfernt} Schlüssel entfernt; meta entfernt: ${b.metaEntfernt.join(", ") || "nichts"}; push_enabled überall 0.`);
+      log("Prüfung „leer“ in Ordnung.");
+      return;
+    }
+    case "sub-messung":
+    case "klassen-messung":
+    case "verknuepfbarkeit":
+    case "kurs-anteil":
+    case "zeilen-messung": {
+      if (!existiert(gesamt)) throw new Error(`${gesamt} fehlt.`);
+      const ergebnis = mitKopie(gesamt, ordner, (db, groesse) => {
+        if (befehl === "sub-messung") return subMessung(db, { vor: opt("vor") });
+        if (befehl === "klassen-messung") return klassenMessung(db);
+        if (befehl === "verknuepfbarkeit") return verknuepfbarkeit(db);
+        if (befehl === "kurs-anteil") return kursAnteil(db);
+        return zeilenMessung(db, groesse);
+      });
+      log(JSON.stringify(ergebnis, null, 2));
       return;
     }
     default:

@@ -6,7 +6,8 @@
   "type": "module",
   "description": "Gemeinsamer Kern der Schul-Apps (Merici Mathe, Merici Physik, Merici Informatik): Plattform-Dateien, die in allen Apps gleich sind",
   "scripts": {
-    "test": "tsx --test server/tests/*.test.ts scripts/*.test.ts"
+    "test": "tsx --test server/tests/*.test.ts scripts/*.test.ts ../../scripts/tests/*.test.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.1",

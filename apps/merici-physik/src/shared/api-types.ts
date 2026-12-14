@@ -198,6 +198,8 @@ export interface AppConfig {
   mcp?: boolean;
   /** Einladungscodes eingeschaltet (EINLADUNGEN=true): Anmeldeseite zeigt „Mit Einladungscode anmelden“, Verwaltung den Reiter „Einladungen“ */
   invitations?: boolean;
+  /** Banner „Testsystem“ (TESTSYSTEM_HINWEIS, nur Testinstallationen): Text; fehlt in der Produktion */
+  testsystemHinweis?: string;
 }
 
 /**
