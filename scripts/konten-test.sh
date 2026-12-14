@@ -6,7 +6,7 @@
 #
 #   pruefen                 nur die Schutzprüfungen gegen den Server, ändert nichts
 #   live <befehl> [arg …]   Befehl bei LAUFENDEM Testcontainer (docker exec): nur konten-trennen, -zusammenfuehren, -sperren, -entsperren,
-#                           -bereinigen, -protokoll, -abmeldungen-anwenden, -inventar, -pruefen, checkpoint, sichern (WAL und kurze Transaktionen)
+#                           -bereinigen, -auskunft, -loeschen, -protokoll, -abmeldungen-anwenden, -inventar, -pruefen, checkpoint, sichern (WAL und kurze Transaktionen)
 #   stillstand <befehl> …   Container anhalten, den Befehl in einem zweiten Gefäß mit demselben Datenordner ausführen (ohne Netz), Container
 #                           wieder starten (auch nach einem Fehler), Probe bis „gesund“: konten-verknuepfen, -zurueck, -export, -import,
 #                           -wiederanwenden, -abmeldungen-anwenden, -bereinigen, sichern, checkpoint
@@ -49,7 +49,7 @@ esac
 [ -z "$ORDNER_ARG" ] || [[ "$ORDNER_ARG" =~ ^/[A-Za-z0-9_./-]+$ && "$ORDNER_ARG" != *..* ]] || { echo "✗ Ordner „${ORDNER_ARG}“ nicht erlaubt (absoluter Pfad ohne Sonderzeichen und ..)." >&2; exit 1; }
 
 # Befehl: nur aus der Liste des Modus, Argumente ohne Shell-Zeichen
-ERLAUBT_LIVE=" konten-trennen konten-zusammenfuehren konten-sperren konten-entsperren konten-bereinigen konten-protokoll konten-abmeldungen-anwenden konten-inventar konten-pruefen checkpoint sichern "
+ERLAUBT_LIVE=" konten-trennen konten-zusammenfuehren konten-sperren konten-entsperren konten-bereinigen konten-auskunft konten-loeschen konten-protokoll konten-abmeldungen-anwenden konten-inventar konten-pruefen checkpoint sichern "
 ERLAUBT_STILLSTAND=" konten-verknuepfen konten-zurueck konten-export konten-import konten-wiederanwenden konten-abmeldungen-anwenden konten-bereinigen sichern checkpoint "
 ARGS_TEXT=""
 if [ "$MODUS" != pruefen ]; then

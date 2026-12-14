@@ -11,6 +11,11 @@
 // KONTO_MCP_ABLAUF  global, ohne Fach-Präfix. Ablauf der MCP-Schlüssel (90 Tage ab last_used_at, nie benutzt ab created_at) und frische
 //                Anmeldung (Fach-Sitzung jünger als 15 Minuten) für das Neuerzeugen eines Schlüssels (konto/mcp-ablauf.ts, Plan 2.3).
 //                Standard AUS: ohne den Schalter laufen Schlüssel wie bisher unbegrenzt. Unabhängig von KONTO_SCHICHT.
+// KONTO_ADMIN_UUIDS  global, ohne Fach-Präfix (der Verteiler bricht bei MATHE__KONTO_ADMIN_UUIDS o. ä. ab). Betreiberliste der Plattform-Admins:
+//                iserv_uuid-Werte (Komma oder Leerraum getrennt), nie Anmeldenamen. Geprüft wird die uuid der Konto-Sitzung (aus den Claims der
+//                IServ-Anmeldung). Eine Änderung wirkt erst nach Neustart des Containers. Leer: es gibt keine Plattform-Admins.
+//                Mit mindestens zwei Werten verlangen heikle Operationen eine zweite Plattform-Admin-Person (Zweitbestätigung), mit einem
+//                Wert entfällt sie ausdrücklich (Einzelbetrieb, Audit-Eintrag; konto/plattform-admin.ts, Plan 2.5).
 // FAECHER        setzt der Verteiler ausdrücklich in jeder Worker-Umgebung (ohne die Variable kennt ein Worker die Fächerliste
 //                nicht). Nur mit mindestens zwei Fächern entsteht ein Konto: bei einem einzelnen Fach gibt es nichts zu verknüpfen.
 
@@ -70,3 +75,9 @@ export function kontoCookieName(secure: boolean): string {
  * für alle Fächer, und alle Fach-Cookies liegen unter `Path=/` derselben Domain: Abmelden löscht deshalb alle vier (Plan 2.3).
  */
 export const FACH_COOKIES: readonly string[] = ["mm_session", "ae_session", "nutrotto_session", "mu_session"];
+
+/** Plattform-Admins aus KONTO_ADMIN_UUIDS: iserv_uuid-Werte in Kleinschreibung ohne Dubletten (Komma, Semikolon oder Leerraum getrennt) */
+export function plattformAdminUuids(env: Umgebung = process.env): string[] {
+  const roh = (env.KONTO_ADMIN_UUIDS ?? "").split(/[\s,;]+/).map((u) => u.trim().toLowerCase()).filter(Boolean);
+  return [...new Set(roh)];
+}

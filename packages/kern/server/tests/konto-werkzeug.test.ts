@@ -341,6 +341,36 @@ test("zusammenfuehren: Einzelkind-Rechte nur mit Bestätigung, dann umgehängt m
   assert.deepEqual(zeilen(roh, "SELECT art, zahl FROM konto__audit WHERE art LIKE 'einzelkind%'"), [{ art: "einzelkind-rechte-umgehaengt", zahl: 1 }]);
 });
 
+test("zusammenfuehren: offene Anträge und Zweitbestätigungen der aufgegebenen Person gehen auf die Zielperson über und überleben den Aufräumlauf", () => {
+  const w = aufbau();
+  const { mathe, roh, ordner } = w;
+  login(mathe, "t2", "s-t2", null, "teacher", T0);
+  lege(w, { id: "t2-physik", created: T1, fach: "physik", user: "pt2", sub: "s-t2p", rolle: "teacher" });
+  roh.prepare("DELETE FROM konto__abmeldung").run();
+  const mathePerson = personDerFachPerson(roh, "mathe", "t2")!;
+  assert.notEqual(mathePerson, "t2-physik");
+  roh.prepare("INSERT INTO konto__antrag (id, created_at, person_id, fach, kind_user_id, text) VALUES ('a1', ?, 't2-physik', 'physik', 'pk1', 'bitte verknüpfen')").run(T1);
+  roh.prepare("INSERT INTO konto__antrag (id, created_at, person_id, fach, kind_user_id, status, entschieden_von, entschieden_am) VALUES ('a2', ?, ?, 'mathe', 'k9', 'erledigt', 't2-physik', ?)").run(T1, mathePerson, T1);
+  roh.prepare("INSERT INTO konto__freigabe (id, art, parameter, angefragt_von, angefragt_am, verfaellt_am) VALUES ('f1', 'x', '{}', 't2-physik', ?, '2026-12-30T00:00:00.000Z')").run(T1);
+  roh.prepare("INSERT INTO konto__freigabe (id, art, parameter, angefragt_von, angefragt_am, verfaellt_am, status, entschieden_von, entschieden_am) VALUES ('f2', 'x', '{}', ?, ?, '2026-12-30T00:00:00.000Z', 'ausgefuehrt', 't2-physik', ?)").run(mathePerson, T1, T1);
+  const e = kontenZusammenfuehren(ordner, "t2-physik", mathePerson, { jetzt: T2 });
+  const ziel = e.ziel, weg = e.aufgegeben;
+  assert.deepEqual(zeilen(roh, "SELECT id, person_id, entschieden_von FROM konto__antrag ORDER BY id"), [
+    { id: "a1", person_id: ziel, entschieden_von: null },
+    { id: "a2", person_id: ziel, entschieden_von: ziel },
+  ]);
+  assert.deepEqual(zeilen(roh, "SELECT id, angefragt_von, entschieden_von FROM konto__freigabe ORDER BY id"), [
+    { id: "f1", angefragt_von: ziel, entschieden_von: null },
+    { id: "f2", angefragt_von: ziel, entschieden_von: ziel },
+  ]);
+  // die aufgegebene Person wird beim Aufräumen entfernt, die umgehängten Zeilen bleiben
+  roh.prepare("DELETE FROM konto__abmeldung").run();
+  bereinigeKonto(roh, { jetzt: new Date("2026-12-03T09:00:00.000Z") });
+  assert.equal(zeilen(roh, "SELECT id FROM konto__antrag").length, 2, "Anträge überleben den Aufräumlauf");
+  assert.equal(zeilen(roh, "SELECT id FROM konto__freigabe").length, 2, "Freigaben überleben den Aufräumlauf");
+  assert.equal(zeilen(roh, "SELECT id FROM konto__person WHERE id = ?", weg).length, 0, "die aufgegebene Person ist entfernt");
+});
+
 test("Operationen: ein Fehler in vorCommit macht alles rückgängig (so greift das Protokoll vor dem Festschreiben)", async () => {
   const w = aufbau();
   const { mathe, physik, roh, ordner } = w;
@@ -391,7 +421,7 @@ test("sperren: Zustand, Marke, Konto-Sitzungen, Fach-Sitzungen und MCP-Schlüsse
   assert.deepEqual(zeilen(roh, "SELECT id, revoked_at FROM mathe__mcp_tokens ORDER BY id"), [{ id: "tm1", revoked_at: T2 }, { id: "tm2", revoked_at: null }]);
   assert.deepEqual(zeilen(roh, "SELECT id, revoked_at FROM physik__mcp_tokens"), [{ id: "tp1", revoked_at: T2 }]);
   assert.equal(fachHash(w, ["sessions", "mcp_tokens"]), ohneBetroffene, "alle anderen Fach-Tabellen byte-gleich");
-  assert.deepEqual(b.faecher.find((f) => f.fach === "mathe"), { fach: "mathe", sessionsGeloescht: 1, schluesselWiderrufen: 1 });
+  assert.deepEqual(b.faecher.find((f) => f.fach === "mathe"), { fach: "mathe", sessionsGeloescht: 1, schluesselWiderrufen: 1, pushAbosGeloescht: 0 });
   assert.equal(zeilen(roh, "SELECT count(*) AS n FROM konto__audit WHERE art = 'gesperrt'")[0].n, 1);
 
   // wiederholbar: kein zweites Audit, nichts Neues zu löschen
@@ -492,6 +522,7 @@ test("bereinigen: Fristen, 24 Monate Inaktivität, Ausnahmen (gesperrt, Marke, l
     sitzungenAbgelaufen: 1, auditAlt: 1, abmeldungenAlt: 1, vorschlaegeAlt: 2, migrationAlt: 1, sperrmarkenVerfallen: 1,
     sperrlisteEntfernt: 2, zuordnungenFachPersonFehlt: 1, zuordnungenInaktiv: 2,
     personenEntfernt: 3, geschuetztGesperrtOderMarke: 2, geschuetztLebendeSitzung: 1,
+    freigabenVerfallen: 0, freigabenAlt: 0, antraegeAlt: 0,
   });
   const personen = zeilen(roh, "SELECT id FROM konto__person ORDER BY id").map((r) => r.id);
   assert.deepEqual(personen, ["p-aktiv", "p-gesperrt", "p-marke", "p-phys2", "p-sitzung"], "weg: inaktiv, Fach-Person fehlt, Physik inaktiv; geschützt: gesperrt, Marke, lebende Sitzung");

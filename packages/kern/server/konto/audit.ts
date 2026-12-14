@@ -19,6 +19,12 @@ export const AUDIT_ARTEN = [
   "einzelkind-rechte-umgehaengt",
   /** Löschen einer Fach-Person (Löschkette in deleteStudent): nur Fach und Zahl, die Person selbst fällt meist mit weg */
   "fach-person-geloescht",
+  /** Einzelbetrieb (weniger als zwei Plattform-Admins in KONTO_ADMIN_UUIDS): die Zweitbestätigung entfiel, die Operation lief mit einer Person (2.5) */
+  "zweitbestaetigung-entfallen",
+  /** Zweifelsfall abgelehnt: Paar kommt auf die Sperrliste (nur Fachname) */
+  "vorschlag-abgelehnt",
+  /** Auskunft und Löschen über alle Fächer (Betreiberwerkzeug): Person und alle ihre Fach-Personen gelöscht, Zahl der Fach-Personen */
+  "person-geloescht",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
 

@@ -10,6 +10,9 @@
 // Die Sperrliste lebender Personen (abgelehnt, getrennt) bleibt, solange beide Fach-Personen leben und eine von ihnen aktiv war;
 // sie fällt mit dem Wegfall einer Fach-Person oder 24 Monate nach der letzten Aktivität beider. Sperrmarken gelöschter Kinder (ohne users.id)
 // fallen nur über verfaellt_am.
+// Zweitbestätigungen (konto__freigabe): offene nach verfaellt_am (24 Stunden) auf „verfallen“, entschiedene und verfallene 180 Tage nach der
+// Entscheidung; eine entscheidende Person, die es nicht mehr gibt, verliert ihre ID in entschieden_von. Verknüpfungsanträge (konto__antrag):
+// offene 90 Tage nach dem Anlegen, entschiedene 30 Tage nach der Entscheidung (ihr Freitext ist dann schon NULL, hier zur Sicherheit erneut).
 // Trocken: derselbe Lauf, am Ende zurückgenommen.
 
 import { kontoAudit } from "./audit.ts";
@@ -27,6 +30,12 @@ export interface BereinigenBericht {
   zuordnungenFachPersonFehlt: number;
   zuordnungenInaktiv: number;
   personenEntfernt: number;
+  /** offene Zweitbestätigungen, die abgelaufen sind (jetzt „verfallen“) */
+  freigabenVerfallen: number;
+  /** entschiedene und verfallene Zweitbestätigungen nach 180 Tagen gelöscht */
+  freigabenAlt: number;
+  /** Verknüpfungsanträge nach Frist gelöscht */
+  antraegeAlt: number;
   /** Zuordnungen, die der Lauf sonst entfernt hätte: geschützt, weil die Person gesperrt ist oder eine Abmelde-Marke trägt */
   geschuetztGesperrtOderMarke: number;
   /** Zuordnungen, die nur wegen einer lebenden Fach-Sitzung bleiben (sonst 24 Monate inaktiv) */
@@ -79,6 +88,7 @@ export function bereinigeKonto(roh: KontoRoh, opt: BereinigenOptionen = {}): Ber
         const b: BereinigenBericht = {
           trocken, sitzungenAbgelaufen: 0, auditAlt: 0, abmeldungenAlt: 0, vorschlaegeAlt: 0, migrationAlt: 0, sperrmarkenVerfallen: 0,
           sperrlisteEntfernt: 0, zuordnungenFachPersonFehlt: 0, zuordnungenInaktiv: 0, personenEntfernt: 0, geschuetztGesperrtOderMarke: 0, geschuetztLebendeSitzung: 0,
+          freigabenVerfallen: 0, freigabenAlt: 0, antraegeAlt: 0,
         };
         // geschützt wird vor dem Löschen der Marken bestimmt: Die 400 Tage der Marke sind kürzer als 24 Monate, sonst fiele eine
         // gerade abgelaufene Marke im selben Lauf aus dem Schutz und die Person gleich mit
@@ -96,6 +106,14 @@ export function bereinigeKonto(roh: KontoRoh, opt: BereinigenOptionen = {}): Ber
           zahl(schreibe(roh, "DELETE FROM konto__verknuepfung_vorschlag WHERE status = 'offen' AND created_at < ?", vor(jetzt, 365)));
         b.migrationAlt = zahl(schreibe(roh, "DELETE FROM konto__migration WHERE zeit < ?", vorMonaten(jetzt, 12)));
         b.sperrmarkenVerfallen = zahl(schreibe(roh, "DELETE FROM konto__verknuepfung_vorschlag WHERE status IN ('abgelehnt', 'getrennt') AND verfaellt_am IS NOT NULL AND verfaellt_am <= ?", jetztIso));
+
+        // Zweitbestätigungen und Verknüpfungsanträge
+        b.freigabenVerfallen = zahl(schreibe(roh, "UPDATE konto__freigabe SET status = 'verfallen', entschieden_am = verfaellt_am WHERE status = 'offen' AND verfaellt_am <= ?", jetztIso));
+        b.freigabenAlt = zahl(schreibe(roh, "DELETE FROM konto__freigabe WHERE status <> 'offen' AND COALESCE(entschieden_am, verfaellt_am) < ?", vor(jetzt, 180)));
+        schreibe(roh, "UPDATE konto__antrag SET text = NULL WHERE status <> 'offen' AND text IS NOT NULL");
+        b.antraegeAlt =
+          zahl(schreibe(roh, "DELETE FROM konto__antrag WHERE status = 'offen' AND created_at < ?", vor(jetzt, 90))) +
+          zahl(schreibe(roh, "DELETE FROM konto__antrag WHERE status <> 'offen' AND COALESCE(entschieden_am, created_at) < ?", vor(jetzt, 30)));
 
         // Zuordnungen
         const zuordnungen = alle<{ fach: string; user_id: string; person_id: string; created_at: string }>(roh, "SELECT fach, user_id, person_id, created_at FROM konto__zuordnung");
@@ -140,6 +158,8 @@ export function bereinigeKonto(roh: KontoRoh, opt: BereinigenOptionen = {}): Ber
         );
         b.personenEntfernt = zahlVorher - eine<{ n: number }>(roh, "SELECT count(*) AS n FROM konto__person")!.n;
 
+        // entscheidende Personen, die es nicht mehr gibt (auch die eben entfernten): ID aus der entschiedenen Freigabe nehmen
+        schreibe(roh, "UPDATE konto__freigabe SET entschieden_von = NULL WHERE entschieden_von IS NOT NULL AND entschieden_von NOT IN (SELECT id FROM konto__person)");
         const entfernt = b.zuordnungenFachPersonFehlt + b.zuordnungenInaktiv;
         if (entfernt) kontoAudit(roh, "bereinigt", null, { zahl: entfernt, zeit: jetztIso });
         bericht = b;

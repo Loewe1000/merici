@@ -47,7 +47,7 @@ if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.e
 {
   // KONTO_SCHICHT gilt für den ganzen Container (ohne Fach-Präfix): sonst liefe das gemeinsame Konto nur in manchen Fächern
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: KONTO_SCHICHT gilt für alle Fächer gleich und hat kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
+  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: KONTO_SCHICHT und KONTO_ADMIN_UUIDS gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
 }
 const imAufbau = (env.FAECHER_IM_AUFBAU ?? "musik").split(",").map((f) => f.trim().toLowerCase()).filter((f) => faecher.includes(f));
 const standard = faecher.includes(env.STANDARD_FACH ?? "") ? env.STANDARD_FACH : (faecher.find((f) => !imAufbau.includes(f)) ?? faecher[0]);

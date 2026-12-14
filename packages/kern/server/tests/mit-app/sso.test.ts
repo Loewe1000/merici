@@ -273,6 +273,33 @@ test("nur Admins; Geheimnisse nie in Antworten; Protokoll ohne Werte", async () 
   assert.equal(all(w.db, "SELECT * FROM sso_providers WHERE id = ?", id).length, 0);
 });
 
+test("Anbieter mit Anmeldungen: mit der Konto-Schicht nicht löschbar (409, provider-in-use), Ausschalten geht; ohne Schicht wie bisher", async () => {
+  const mock = await mockOidc();
+  const w = world();
+  const anlegen = async () => (JSON.parse(await (await w.req("POST", "/api/admin/sso/providers", w.cookie.admin, providerInput(mock))).text()) as SsoProviderView).id;
+  const alt = process.env.KONTO_SCHICHT;
+  try {
+    const mitAnmeldung = await anlegen();
+    run(w.db, "INSERT INTO user_identities (provider_id, sub, user_id, is_admin, created_at) VALUES (?, 'sub-x', ?, 0, ?)", mitAnmeldung, w.ids.kid, new Date().toISOString());
+    const ohneAnmeldung = await anlegen();
+    process.env.KONTO_SCHICHT = "an";
+    const abgelehnt = await w.req("DELETE", `/api/admin/sso/providers/${mitAnmeldung}`, w.cookie.admin);
+    assert.equal(abgelehnt.status, 409);
+    assert.equal(((await abgelehnt.json()) as { code?: string }).code, "provider-in-use");
+    assert.equal(all(w.db, "SELECT * FROM sso_providers WHERE id = ?", mitAnmeldung).length, 1, "Anbieter bleibt");
+    assert.equal(all(w.db, "SELECT * FROM user_identities WHERE provider_id = ?", mitAnmeldung).length, 1, "und seine Anmeldungen (sie sind die einzige Spur gegen automatisches Verknüpfen)");
+    assert.equal((await w.req("PUT", `/api/admin/sso/providers/${mitAnmeldung}`, w.cookie.admin, { enabled: false })).status, 200, "Ausschalten bleibt möglich");
+    // ohne Anmeldungen darf er gelöscht werden, auch mit Schicht
+    assert.equal((await w.req("DELETE", `/api/admin/sso/providers/${ohneAnmeldung}`, w.cookie.admin)).status, 200);
+    // ohne Schicht: Verhalten wie bisher
+    delete process.env.KONTO_SCHICHT;
+    assert.equal((await w.req("DELETE", `/api/admin/sso/providers/${mitAnmeldung}`, w.cookie.admin)).status, 200);
+    assert.equal(all(w.db, "SELECT * FROM user_identities WHERE provider_id = ?", mitAnmeldung).length, 0);
+  } finally {
+    if (alt === undefined) delete process.env.KONTO_SCHICHT; else process.env.KONTO_SCHICHT = alt;
+  }
+});
+
 test("Verbindung prüfen: Discovery und Schlüssel; Issuer in Produktion nur mit https", async () => {
   const mock = await mockOidc();
   const w = world();

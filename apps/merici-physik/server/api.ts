@@ -1,6 +1,8 @@
 // JSON-API laut src/shared/api-types.ts. Alle Rechte werden hier serverseitig geprüft.
 
 import { kontoRouten, konfigZusaetze, werfeKeineZuordnung } from "@schule/kern/server/konto/routen.ts";
+import { kontoAdminRouten } from "@schule/kern/server/konto/admin-routes.ts";
+import { getCookie } from "hono/cookie";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type {
   AppConfig, Assignment, AssignmentRoundState, ClassProgress, ClassSharing, NewAssignment, SessionResult, SessionResultNotSaved, StudentAssignment,
@@ -33,7 +35,7 @@ import { parseLessonDays } from "@schule/kern/src/shared/schedule.ts";
 import { hasNiveau } from "@schule/kern/src/shared/grades.ts";
 import { MAX_ROSTER_ROWS, importRoster, parseRoster } from "@schule/kern/server/roster.ts";
 import { deleteStudent, listRemoved, removeFromClass, restoreToClass } from "@schule/kern/server/class-members.ts";
-import { createSession, destroySession, isAdmin, loadSession, parseCalcMethods, toApiUser, type SessionOptions } from "./sessions.ts";
+import { SESSION_COOKIE, createSession, destroySession, isAdmin, loadSession, parseCalcMethods, toApiUser, type SessionOptions } from "./sessions.ts";
 import { nameGuardForClasses } from "@schule/kern/server/name-guard.ts";
 import { canonicalMistakes } from "@schule/luecken/server/legacy-codes.ts";
 import { clientIp, reportRoutes } from "./reports.ts";
@@ -258,6 +260,13 @@ export function apiRoutes(deps: ApiDeps) {
     return c.json(toApiUser(db, requireUser(c), config));
   });
   app.route("/konto", kontoRouten({ db, secure: session.secure, userId: (c) => c.get("user")?.id ?? null, beendeSitzung: (c) => destroySession(db, c, session) }));
+  // Verwaltung des Kontos: Fach-Admin (nur dieses Fach), Lehrkraft-Antrag, Plattform-Admin (Betreiberliste, frische Anmeldung, Zweitbestätigung)
+  app.route("/konto/admin", kontoAdminRouten({
+    db, secure: session.secure,
+    fachUser: (c) => { const u = c.get("user"); return u ? { id: u.id, role: u.role } : null; },
+    istFachAdmin: (c) => { const u = c.get("user"); return !!u && isAdmin(u, config); },
+    fachCookie: (c) => getCookie(c, SESSION_COOKIE),
+  }));
 
   // Einstieg (Tour) für Schüler:innen und Lehrkräfte: Stand merken – 'later' (später wieder anbieten), 'never' (nicht mehr fragen), 'done'.
   // Gilt auch für Lehrkräfte (Basis-Tour beim ersten Anmelden); dieselbe Tabelle, je Person eine Zeile.

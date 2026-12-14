@@ -21,6 +21,8 @@ export const PROTOKOLL_VERSION = 1;
 export const PROTOKOLL_ARTEN = [
   /** Fach-Person eines Kindes gelöscht (deleteStudent) */
   "kind-geloescht",
+  /** Person über alle Fächer gelöscht (Betreiberwerkzeug konten-loeschen; Lehrkräfte nur mit ausdrücklichem Flag) */
+  "person-geloescht",
   /** Person gesperrt (alle ihre Fach-Personen) */
   "gesperrt",
   /** Sperre aufgehoben: hebt eine frühere „gesperrt“ für dieselben Hashes auf */
@@ -131,8 +133,8 @@ export function wirksamerStand(p: Protokoll): Map<string, { art: ProtokollArt; z
   for (const e of sortiert) {
     for (const h of e.hashes) {
       const alt = stand.get(h);
-      // eine spätere Abmeldung hebt eine Sperre nicht auf, nur „entsperrt“ tut das; „kind-geloescht“ ist endgültig
-      if (alt?.art === "kind-geloescht") continue;
+      // eine spätere Abmeldung hebt eine Sperre nicht auf, nur „entsperrt“ tut das; „kind-geloescht“ und „person-geloescht“ sind endgültig
+      if (alt?.art === "kind-geloescht" || alt?.art === "person-geloescht") continue;
       if (alt?.art === "gesperrt" && e.art === "abmeldung") { stand.set(h, { art: "gesperrt", zeit: e.zeit }); continue; }
       stand.set(h, { art: e.art, zeit: e.zeit });
     }

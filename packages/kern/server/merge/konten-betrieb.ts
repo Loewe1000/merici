@@ -8,8 +8,10 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { MERICI_ANWENDUNG } from "../fach-db/fach-database.ts";
 import { bereinigeKonto, type BereinigenBericht, type BereinigenOptionen } from "../konto/bereinigen.ts";
-import { kontoSchemaDa } from "../konto/db.ts";
-import { hashesDerFachPerson, protokollBefund, protokolliere, protokollSalz, type ProtokollArt, type ProtokollBefund } from "../konto/loeschprotokoll.ts";
+import { inTransaktion, kontoSchemaDa } from "../konto/db.ts";
+import { auskunftUeberPerson, loeschePersonUeberAlleFaecher, type Auskunft, type LoeschenErgebnis } from "../konto/auskunft.ts";
+import { protokollBefund, type ProtokollArt, type ProtokollBefund } from "../konto/loeschprotokoll.ts";
+import { protokolliereFachPersonen } from "../konto/protokoll-betrieb.ts";
 import {
   entsperren, sperren, trennen, waehlePerson, zusammenfuehren,
   type FachPersonSicht, type SperrErgebnis, type TrennenErgebnis, type ZusammenfuehrenErgebnis, type ZusammenfuehrenOptionen,
@@ -45,13 +47,8 @@ export function oeffneKonten(ordner: string, opt: { schemaNoetig?: boolean } = {
   }
 }
 
-const hashes = (salz: string, personen: FachPersonSicht[]) => personen.flatMap((p) => hashesDerFachPerson(salz, p.fach, p.userId, p.schluessel));
-
 /** Schreibt das Löschprotokoll innerhalb der Transaktion der Operation (Wirft: dann gilt nichts) */
-const protokoll = (ordner: string, art: ProtokollArt, personen: FachPersonSicht[]) => {
-  const salz = protokollSalz(ordner);
-  protokolliere(ordner, art, hashes(salz, personen));
-};
+const protokoll = (ordner: string, art: ProtokollArt, personen: FachPersonSicht[]) => protokolliereFachPersonen(ordner, art, personen);
 
 function mitKonten<T>(ordner: string, fn: (db: DatabaseSync) => T, opt: { schemaNoetig?: boolean } = {}): T {
   const db = oeffneKonten(ordner, opt);
@@ -121,6 +118,41 @@ export async function kontenBereinigen(ordner: string, opt: BereinigenOptionen &
     await sichereGesamt(gesamtDatei(ordner), sicherung);
   }
   return mitKonten(ordner, (db) => ({ ...bereinigeKonto(db, { ...opt, trocken: !opt.ausfuehren }), sicherung }));
+}
+
+/** konten-auskunft: alles zu einer Person über alle Fächer (nur Zahlen und Tabellennamen); Angabe: Person-ID oder <fach>:<users.id> */
+export function kontenAuskunft(ordner: string, angabe: string): Auskunft {
+  return mitKonten(ordner, (db) => auskunftUeberPerson(db, waehlePerson(db, angabe)));
+}
+
+export type KontenLoeschenBericht = LoeschenErgebnis & { trocken: boolean; sicherung: string | null };
+
+/**
+ * konten-loeschen: löscht eine Person in allen Fächern (Fach-Zeilen mit allem, was daran hängt, und die Konto-Spuren). Ohne `ausfuehren`
+ * ein Trockenlauf (dieselbe Transaktion, am Ende zurückgenommen, ohne Eintrag im Löschprotokoll). Lehrkräfte nur mit `mitLehrkraeften`
+ * (ihre Klassen gehen mit). Vor dem echten Lauf eine geprüfte Sicherung, außer `ohneSicherung`.
+ */
+export async function kontenLoeschen(ordner: string, angabe: string, opt: { ausfuehren?: boolean; mitLehrkraeften?: boolean; ohneSicherung?: boolean; jetzt?: string } = {}): Promise<KontenLoeschenBericht> {
+  let sicherung: string | null = null;
+  if (opt.ausfuehren && !opt.ohneSicherung) {
+    sicherung = sicherungsName(ordner, "merici-vor-loeschen");
+    await sichereGesamt(gesamtDatei(ordner), sicherung);
+  }
+  const trocken = !opt.ausfuehren;
+  return mitKonten(ordner, (db) => {
+    const person = waehlePerson(db, angabe);
+    const ROLLBACK = Symbol("trocken");
+    let bericht!: LoeschenErgebnis;
+    try {
+      inTransaktion(db, () => {
+        bericht = loeschePersonUeberAlleFaecher(db, person, { mitLehrkraeften: opt.mitLehrkraeften, jetzt: opt.jetzt, ordner: trocken ? null : ordner });
+        if (trocken) throw ROLLBACK;
+      });
+    } catch (e) {
+      if (e !== ROLLBACK) throw e;
+    }
+    return { ...bericht, trocken, sicherung };
+  });
 }
 
 /** checkpoint: schreibt das WAL in die Hauptdatei und kürzt es (vor Sicherung und Stillstand-Läufen). busy ≠ 0: es lief ein Leser dazwischen. */

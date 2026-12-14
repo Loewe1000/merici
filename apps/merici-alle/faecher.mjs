@@ -32,12 +32,13 @@ export const gesamtDatei = (datenOrdner) => path.join(datenOrdner, GESAMT);
 export const appOrdner = (fach) => path.join(REPO, "apps", ALLE[fach].app);
 
 /**
- * Schalter, die für den ganzen Container gelten und deshalb kein Fach-Präfix haben dürfen (einheitliche Anmeldung): KONTO_SCHICHT.
+ * Schalter, die für den ganzen Container gelten und deshalb kein Fach-Präfix haben dürfen (einheitliche Anmeldung): KONTO_SCHICHT und KONTO_ADMIN_UUIDS
+ * (die Betreiberliste der Plattform-Admins: je Fach eine andere Liste machte die Rechte vom Fach abhängig).
  * Ein Fach-Präfix (MATHE__KONTO_SCHICHT) würde den geteilten Wert in genau diesem Fach überschreiben, das Konto liefe dann nur in
  * manchen Fächern (Schema, Identitätsabgleich und Löschkette müssen in allen gleich laufen). Liefert die verbotenen Variablen,
  * leer = in Ordnung. Der Verteiler und fach.mjs brechen mit einer Fehlerzeile ab, wenn die Liste nicht leer ist.
  */
-export const GLOBALE_KONTO_SCHALTER = ["KONTO_SCHICHT"];
+export const GLOBALE_KONTO_SCHALTER = ["KONTO_SCHICHT", "KONTO_ADMIN_UUIDS"];
 export function kontoSchalterFehler(env) {
   const fehler = [];
   for (const fach of Object.keys(ALLE)) {

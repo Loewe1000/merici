@@ -192,6 +192,47 @@ CREATE TABLE IF NOT EXISTS konto__zugriff (
   zaehler    INTEGER NOT NULL DEFAULT 1,
   PRIMARY KEY (person_id, art, gegenstand, tag)
 );
+
+-- Zweitbestätigung (Plan 2.5 c, 2.6): eine heikle Operation wartet, bis eine ZWEITE Plattform-Admin-Person sie bestätigt. Nur Operationsart
+-- und Parameter (Person-IDs, Schalter), nie Namen. Verfällt nach 24 Stunden; entschiedene Zeilen gehen nach 180 Tagen (Aufräumlauf).
+-- angefragt_von: ON DELETE CASCADE. Wird die anfragende Person gelöscht (Löschkette, Aufräumlauf, konten-loeschen), verschwindet ihre Zeile
+-- samt dem Nachweis, wer angefragt hat. Das ist gewollt: Eine Freigabe ohne Anfragende ist nicht mehr ausführbar (die zweite Person darf
+-- nichts mehr bestätigen, dessen Urheber fehlt), der Nachweis der ausgeführten Operation steht in konto__audit.
+-- entschieden_von: bewusst KEIN Fremdschlüssel. Die entscheidende Person darf wegfallen, ohne die entschiedene Zeile zu verändern; der
+-- Aufräumlauf setzt entschieden_von dann auf NULL (die ID ist ein Pseudonym und lebt höchstens bis zur Frist von 180 Tagen).
+CREATE TABLE IF NOT EXISTS konto__freigabe (
+  id              TEXT PRIMARY KEY,
+  art             TEXT NOT NULL,
+  parameter       TEXT NOT NULL,
+  angefragt_von   TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  angefragt_am    TEXT NOT NULL,
+  verfaellt_am    TEXT NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'offen' CHECK (status IN ('offen', 'ausgefuehrt', 'abgelehnt', 'zurueckgenommen', 'verfallen')),
+  entschieden_von TEXT,
+  entschieden_am  TEXT
+);
+CREATE INDEX IF NOT EXISTS konto__freigabe_status ON konto__freigabe(status, verfaellt_am);
+
+-- Antrag einer Lehrkraft, ein Kind ihres Fachs mit einer Fach-Person in einem anderen Fach zu verknüpfen (Plan 2.6): reiner Freitext ohne
+-- Gegenstück-Auswahl und ohne Wirkung, die Plattform-Admins suchen das Gegenstück selbst. Kein Name in dieser Tabelle (2.2): Das Kind steht
+-- als Griff (fach, kind_user_id), seinen Namen liest die Verwaltung zur Anfragezeit aus der Fach-Zeile. Die Ausnahme „zwei Textfelder mit
+-- Namen“ (2.2, 5.1) gilt nur für den Klassenlehrkraft-Antrag (konto__klassenlehrkraft, konto__klassenlehrkraft_kind), nicht hier.
+-- Der Freitext kann von Hand geschriebene Namen enthalten: Er wird bei der Entscheidung auf NULL gesetzt. Der Griff fällt mit dem Kind weg
+-- (Löschkette); entschiedene Anträge (ohne Text) gehen 30 Tage nach der Entscheidung, offene 90 Tage nach dem Anlegen (Aufräumlauf).
+CREATE TABLE IF NOT EXISTS konto__antrag (
+  id              TEXT PRIMARY KEY,
+  created_at      TEXT NOT NULL,
+  person_id       TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  fach            TEXT NOT NULL,
+  kind_user_id    TEXT NOT NULL,
+  ziel_fach       TEXT,
+  text            TEXT,
+  status          TEXT NOT NULL DEFAULT 'offen' CHECK (status IN ('offen', 'erledigt', 'abgelehnt', 'zurueckgenommen')),
+  entschieden_von TEXT,
+  entschieden_am  TEXT
+);
+CREATE INDEX IF NOT EXISTS konto__antrag_status ON konto__antrag(status, created_at);
+CREATE INDEX IF NOT EXISTS konto__antrag_kind ON konto__antrag(fach, kind_user_id);
 `;
 
 /** Namen aller Konto-Tabellen (Reihenfolge der Anlage); die Abnahme prüft, dass genau diese entstehen */
@@ -210,6 +251,8 @@ export const KONTO_TABELLEN = [
   "konto__klassenlehrkraft_kind",
   "konto__recht",
   "konto__zugriff",
+  "konto__freigabe",
+  "konto__antrag",
 ] as const;
 
 /**

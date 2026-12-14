@@ -23,7 +23,11 @@ export type KontoFehlerCode =
   | "uuid"
   | "sub"
   | "sperrliste"
-  | "kinderrechte";
+  | "kinderrechte"
+  /** Löschen über alle Fächer: eine Fach-Person ist Lehrkraft (ihre Klassen gingen mit), ohne ausdrückliche Zustimmung */
+  | "lehrkraft"
+  /** Löschen über alle Fächer: die Tabellen eines Fachs der Person fehlen in der Datei */
+  | "fach-fehlt";
 
 /** Eine Regel verbietet die Operation; es wurde nichts geändert. Der Code ist für Tests und Berichte fest. */
 export class KontoFehler extends Error {
@@ -260,6 +264,12 @@ export function zusammenfuehren(roh: KontoRoh, idA: string, idB: string, opt: Zu
       ziel.id, weg.id,
     );
     schreibe(roh, "DELETE FROM konto__zugriff WHERE person_id = ?", weg.id);
+    // Verknüpfungsanträge und Zweitbestätigungen: sonst nimmt ON DELETE CASCADE sie beim Aufräumen der aufgegebenen Person still mit,
+    // und der Lehrkraft-Name der Anträge (Zuordnung nach person_id) bliebe leer
+    schreibe(roh, "UPDATE konto__antrag SET person_id = ? WHERE person_id = ?", ziel.id, weg.id);
+    schreibe(roh, "UPDATE konto__antrag SET entschieden_von = ? WHERE entschieden_von = ?", ziel.id, weg.id);
+    schreibe(roh, "UPDATE konto__freigabe SET angefragt_von = ? WHERE angefragt_von = ?", ziel.id, weg.id);
+    schreibe(roh, "UPDATE konto__freigabe SET entschieden_von = ? WHERE entschieden_von = ?", ziel.id, weg.id);
 
     // Zweifelsfälle zwischen Fach-Personen, die jetzt eine Person sind, sind entschieden. Sperrlisten-Paare (nur mit trotzSperrliste
     // bis hierher gekommen) gelten danach nicht mehr: Status „bestaetigt“ statt abgelehnt oder getrennt, auch die Hash-Marken

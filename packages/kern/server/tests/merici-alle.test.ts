@@ -135,6 +135,10 @@ test("Konto-Schalter: FAECHER steht ausdrücklich in jeder Fach-Umgebung, KONTO_
   assert.ok(!("FACH_PORTS" in fachUmgebung("mathe", {}, o)), "ohne faecher bleibt die Umgebung wie heute");
   assert.deepEqual(kontoSchalterFehler({ KONTO_SCHICHT: "an" }), []);
   assert.deepEqual(kontoSchalterFehler({ MATHE__KONTO_SCHICHT: "an", MUSIK__KONTO_SCHICHT: "aus" }), ["MATHE__KONTO_SCHICHT", "MUSIK__KONTO_SCHICHT"]);
+  // KONTO_ADMIN_UUIDS ist ebenso global: in jeder Fach-Umgebung gleich, mit Fach-Präfix ein Fehler, nie überschrieben
+  assert.deepEqual(kontoSchalterFehler({ KONTO_ADMIN_UUIDS: "aaaa-bbbb" }), []);
+  assert.deepEqual(kontoSchalterFehler({ PHYSIK__KONTO_ADMIN_UUIDS: "aaaa-bbbb" }), ["PHYSIK__KONTO_ADMIN_UUIDS"]);
+  for (const f of faecher) assert.equal(fachUmgebung(f, { KONTO_ADMIN_UUIDS: "aaaa-bbbb", [`${f.toUpperCase()}__KONTO_ADMIN_UUIDS`]: "fremd" }, { ...o, faecher }).KONTO_ADMIN_UUIDS, "aaaa-bbbb", `${f}: globale Liste`);
 });
 
 test("Quelle der Übernahme: FACH__DATABASE_PATH (Demo) gilt in Verteiler und Werkzeug gleich", () => {
@@ -369,6 +373,14 @@ test("Verteiler: MATHE__KONTO_SCHICHT bricht den Start ab (Exit 1, Fehlerzeile, 
   assert.equal(await v.ende, 1, v.log());
   assert.match(v.log(), /MATHE__KONTO_SCHICHT nicht erlaubt/);
   assert.ok(Date.now() - t0 < 5000, "bricht sofort ab");
+  assert.ok(!fs.existsSync(path.join(dir, "merici.sqlite")));
+});
+
+test("Verteiler: MATHE__KONTO_ADMIN_UUIDS bricht den Start ab (Exit 1, Fehlerzeile, keine Datei angelegt)", async () => {
+  const dir = tmp();
+  const v = verteiler(dir, 18796, { FAECHER: "mathe,physik", MATHE__KONTO_ADMIN_UUIDS: "aaaa-bbbb" });
+  assert.equal(await v.ende, 1, v.log());
+  assert.match(v.log(), /MATHE__KONTO_ADMIN_UUIDS nicht erlaubt/);
   assert.ok(!fs.existsSync(path.join(dir, "merici.sqlite")));
 });
 

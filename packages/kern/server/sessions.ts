@@ -14,6 +14,7 @@ import { HttpError } from "./errors.ts";
 import { istDatenbankBesetzt } from "./db-besetzt.ts";
 import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { entscheideZugang, kontoKontext, loescheKontoSitzungDesBrowsers } from "./konto/sitzung.ts";
+import { kontoAufraeumen } from "./konto/aufraeumen.ts";
 
 /** feste Kennung der Demo-Lehrkraft (Demo-Modus); die Demo-Daten jeder App (server/demo.ts) benutzen dieselbe */
 export const DEMO_TEACHER_ID = "demo-teacher";
@@ -142,6 +143,8 @@ export function destroyFachSession(db: Db, c: Context, options: SessionOptions) 
 export function cleanupExpired(db: Db) {
   run(db, "DELETE FROM sessions WHERE expires_at <= ?", nowIso());
   run(db, "DELETE FROM oidc_flows WHERE created_at <= ?", new Date(Date.now() - 10 * 60 * 1000).toISOString());
+  // Konto-Schicht (Plan 5.1 „Löschfristen“): abgelaufene Konto-Sitzungen stündlich, Fristen und Aufbewahrung alle 20 Stunden; ohne Schicht nichts
+  kontoAufraeumen(db);
 }
 
 export interface AdminOptions {

@@ -18,6 +18,7 @@ import {
 import { testResultFor } from "./sso-provision.ts";
 import type { ProvisioningOptions } from "./provisioning.ts";
 import { clearDiscovery, clearTestResult, readTestResult } from "./oidc.ts";
+import { kontoSchichtAn } from "./konto/schalter.ts";
 import {
   SSO_TEMPLATES, type SsoAdminState, type SsoAuditEntry, type SsoCheckResult, type SsoEnvView, type SsoKind, type SsoMapping,
   type SsoProviderInput, type SsoProviderView, type SsoTemplate, type SsoTestResult,
@@ -308,6 +309,12 @@ export function ssoAdminRoutes({ db, config, secret }: { db: Db; config: Config;
     const existing = providerRow(db, c.req.param("id"));
     if (!existing) throw new HttpError(404, "Diesen Anbieter gibt es nicht.");
     transaction(db, () => {
+      // Mit dem gemeinsamen Konto (KONTO_SCHICHT=an) bleibt ein Anbieter mit Anmeldungen bestehen: Seine user_identities-Zeilen sind die
+      // einzige Spur, welche Personen über einen Fremd- oder Legacy-Aussteller angemeldet waren und deshalb nie automatisch verknüpft
+      // werden dürfen (Plan 2.5a). Ein Fach-Admin könnte sie sonst tilgen. Deaktivieren (enabled = false) bleibt möglich.
+      if (kontoSchichtAn() && get(db, "SELECT 1 AS x FROM user_identities WHERE provider_id = ? LIMIT 1", existing.id)) {
+        throw new HttpError(409, "Dieser Anbieter hat Anmeldungen und kann nicht gelöscht werden, solange das gemeinsame Konto eingeschaltet ist. Schalte ihn stattdessen aus.", { code: "provider-in-use" });
+      }
       run(db, "DELETE FROM user_identities WHERE provider_id = ?", existing.id);
       run(db, "DELETE FROM sso_providers WHERE id = ?", existing.id);
     });

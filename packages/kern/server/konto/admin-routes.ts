@@ -1,0 +1,471 @@
+// Verwaltung des Kontos (Plan einheitliche Anmeldung, 3.6, Paket 8a, Server): /api/konto/admin/*. Drei Gruppen, streng getrennt:
+//
+//   Fach-Admin (isAdmin des Fachs der Anfrage):  GET /fach/zuordnungen, POST /fach/trennen
+//       Sieht nur Personen MIT Zuordnung in DIESEM Fach, nie „auch in Fach X“ und nie eine Zahl aus einem anderen Fach (2.5, 5.1). Trennen
+//       antwortet immer gleich (auch wenn die Person gar keine weitere Fach-Person hat): kein Orakel über andere Fächer. Verlangt eine frische
+//       Fach-Sitzung (jünger als 15 Minuten).
+//   Lehrkraft:  POST /antrag
+//       Verknüpfung beantragen: nur Freitext, nur für ein Kind des eigenen Fachs, ohne Suche über Fachgrenzen (2.6). Antwort immer gleich.
+//   Plattform-Admin (KONTO_ADMIN_UUIDS, konto/plattform-admin.ts): /plattform/*
+//       Personenliste mit „auch in“, Zweifelsfälle, Zusammenführen, Trennen, Sperren, Entsperren, Zweitbestätigung (Freigaben), Anträge,
+//       Auskunft. Ohne Konto-Sitzung, mit falscher uuid oder als Nicht-Lehrkraft kein Recht (403, immer derselbe Text). Heikle Operationen
+//       verlangen eine frische Anmeldung (403, Code konto-frisch). Zusammenführen mit Lehrkräften, über Rollen, mit Einzelkind-Rechten oder
+//       gegen die Sperrliste und Entsperren verlangen bei mindestens zwei Plattform-Admins eine zweite Person (konto/freigabe.ts), bei
+//       weniger entfällt sie mit einem Audit-Eintrag. Löschen über Fächer gibt es hier nicht (nur das Betreiberwerkzeug).
+//
+// Jede Operation läuft in EINER Transaktion (konto/operationen.ts); das Löschprotokoll (Datei im Datenordner) bekommt seinen Eintrag vor
+// dem COMMIT, scheitert es, gilt nichts. Antworten tragen Namen nur aus den Fach-Zeilen zur Anfragezeit (Konto-Personen haben keinen Namen).
+// Alles fail-closed (Fehler der Prüfung: 503). Ohne laufende Konto-Schicht antworten die Routen mit 404 (nur /status nennt den Zustand).
+// Ohne Laufzeit-Import von @app.
+
+import type { DatabaseSync } from "node:sqlite";
+import { Hono, type Context } from "hono";
+import crypto from "node:crypto";
+import { HttpError, readJson } from "../errors.ts";
+import { wendeAbmeldungenAn } from "../merge/abmeldungen.ts";
+import { kontoAudit } from "./audit.ts";
+import { auskunftUeberPerson } from "./auskunft.ts";
+import { alle, eine, schreibe, type KontoRoh } from "./db.ts";
+import { freigabe, legeFreigabeAn, offeneFreigaben, schliesseFreigabe, type FreigabeArt, type FreigabeZeile } from "./freigabe.ts";
+import { fachSitzungAngelegt, frischAngemeldet } from "./mcp-ablauf.ts";
+import {
+  entsperren, fachPersonenVon, KontoFehler, sperren, trennen, waehlePerson, zusammenfuehren,
+  type FachPersonSicht, type ZusammenfuehrenErgebnis,
+} from "./operationen.ts";
+import { personDerFachPerson } from "./personen.ts";
+import { plattformAdminDerAnfrage, verlangeFrisch, verlangePlattformAdmin, zweitbestaetigungAktiv, type PlattformAdminSicht } from "./plattform-admin.ts";
+import { datenOrdnerVon, protokolliereFachPersonen } from "./protokoll-betrieb.ts";
+import { faecherListe } from "./schalter.ts";
+import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
+
+type Umgebung = Record<string, string | undefined>;
+
+const FACH_NAME = /^[a-z]{2,20}$/;
+const MAX_TEXT = 500;
+const MAX_OFFENE_ANTRAEGE = 20;
+const MAX_PERSONEN = 500;
+
+export interface KontoAdminAbhaengigkeiten {
+  db: DatabaseSync;
+  secure: boolean;
+  /** angemeldete Fach-Person dieser Anfrage (users.id, role) oder null */
+  fachUser: (c: Context) => { id: string; role: string } | null;
+  /** Ist die Person der Anfrage Admin dieses Fachs? (isAdmin des Fachs) */
+  istFachAdmin: (c: Context) => boolean;
+  /** Wert des Fach-Cookies dieser Anfrage (für die frische Fach-Sitzung beim Trennen im Fach) */
+  fachCookie: (c: Context) => string | undefined;
+  env?: Umgebung;
+  /** Uhr (nur Tests) */
+  jetzt?: () => number;
+}
+
+const tabelleDa = (roh: KontoRoh, name: string) => !!eine(roh, "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?", name);
+
+/** Name und Rolle einer Fach-Person aus ihrer Fach-Zeile (zur Anfragezeit), oder null */
+function fachZeile(roh: KontoRoh, fach: string, userId: string): { name: string; rolle: string } | null {
+  if (!FACH_NAME.test(fach) || !tabelleDa(roh, `${fach}__users`)) return null;
+  const r = eine<{ name: string | null; role: string | null }>(roh, `SELECT name, role FROM "${fach}__users" WHERE id = ?`, userId);
+  return r ? { name: r.name ?? "", rolle: r.role ?? "" } : null;
+}
+
+const text = (wert: unknown, was: string, max = 200): string => {
+  if (typeof wert !== "string" || !wert.trim() || wert.length > max) throw new HttpError(400, `Ungültige Angabe: ${was}.`);
+  return wert.trim();
+};
+
+/** Eine Regel des Kontos verbietet die Operation: 404 bei „unbekannt“, sonst 409 mit festem Code; nichts wurde geändert */
+function alsHttp(e: unknown): never {
+  if (e instanceof KontoFehler) throw new HttpError(e.code === "unbekannt" ? 404 : 409, e.message, { code: e.code });
+  throw e;
+}
+function mitKontoFehlern<T>(f: () => T): T {
+  try {
+    return f();
+  } catch (e) {
+    return alsHttp(e);
+  }
+}
+
+/** /api/konto/admin/* */
+export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
+  const app = new Hono();
+  const env = () => deps.env ?? process.env;
+  const jetztMs = () => (deps.jetzt ? deps.jetzt() : Date.now());
+  const jetztIso = () => new Date(jetztMs()).toISOString();
+
+  app.use("*", async (c, next) => {
+    c.header("Cache-Control", "no-store");
+    await next();
+  });
+
+  /** Konto-Kontext oder 404, wenn die Schicht nicht läuft */
+  const kontext = (): KontoKontext => {
+    const k = kontoKontext(deps.db, deps.secure, env());
+    if (!k) throw new HttpError(404, "Das gemeinsame Konto ist nicht eingeschaltet.", { code: "konto-aus" });
+    return k;
+  };
+  const admin = (c: Context, k: KontoKontext): PlattformAdminSicht | null => plattformAdminDerAnfrage(k, c, deps.fachUser(c), { env: env(), jetzt: jetztMs() });
+  const plattform = (c: Context, k: KontoKontext, opt: { frisch?: boolean } = {}): PlattformAdminSicht => {
+    const a = verlangePlattformAdmin(admin(c, k));
+    return opt.frisch ? verlangeFrisch(a) : a;
+  };
+  const ordner = () => datenOrdnerVon(deps.db);
+  const protokoll = (art: "abmeldung" | "gesperrt" | "entsperrt", personen: FachPersonSicht[]) => protokolliereFachPersonen(ordner(), art, personen);
+
+  /** Fach-Sitzungen und MCP-Schlüssel gesperrter Personen nach der Sperre wirklich beseitigen (die Fächer lehnen sie ohnehin ab); nie ein Fehler nach außen */
+  const wendeAn = (k: KontoKontext) => {
+    try {
+      return wendeAbmeldungenAn(k.roh as unknown as DatabaseSync, { jetzt: jetztIso() });
+    } catch (e) {
+      console.error(`[konto] Sperre: Fach-Sitzungen nicht bereinigt (die Fächer lehnen sie trotzdem ab): ${(e as Error).message}`);
+      return [];
+    }
+  };
+
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // Status (für die Oberfläche; verrät nichts über andere Personen)
+
+  app.get("/status", (c) => {
+    return c.json(kontoPruefung(() => {
+      const k = kontoKontext(deps.db, deps.secure, env());
+      if (!k) return { schicht: false, fachAdmin: false, plattformAdmin: false, frisch: false, zweitbestaetigung: false };
+      const a = admin(c, k);
+      return { schicht: true, fachAdmin: deps.istFachAdmin(c), plattformAdmin: !!a, frisch: !!a?.frisch, zweitbestaetigung: !!a && zweitbestaetigungAktiv(env()) };
+    }));
+  });
+
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // Fach-Admin: nur dieses Fach
+
+  const fachAdmin = (c: Context): { id: string } => {
+    const u = deps.fachUser(c);
+    if (!u) throw new HttpError(401, "Nicht angemeldet.");
+    if (u.role !== "teacher" || !deps.istFachAdmin(c)) throw new HttpError(403, "Dafür fehlt die Berechtigung.");
+    return u;
+  };
+
+  app.get("/fach/zuordnungen", (c) => kontoPruefung(() => {
+    const k = kontext();
+    fachAdmin(c);
+    const zeilen = alle<{ user_id: string; rolle: string; quelle: string }>(k.roh, "SELECT user_id, rolle, quelle FROM konto__zuordnung WHERE fach = ? ORDER BY user_id LIMIT ?", k.fach, MAX_PERSONEN);
+    const personen = zeilen.map((z) => ({ userId: z.user_id, name: fachZeile(k.roh, k.fach, z.user_id)?.name ?? "", rolle: z.rolle, quelle: z.quelle }));
+    return c.json({ personen });
+  }));
+
+  app.post("/fach/trennen", async (c) => {
+    const body = await readJson(c);
+    const userId = text(body.userId, "Person");
+    return kontoPruefung(() => {
+      const k = kontext();
+      fachAdmin(c);
+      if (!frischAngemeldet(fachSitzungAngelegt(deps.db, deps.fachCookie(c), jetztMs()), jetztMs())) {
+        throw new HttpError(403, "Für diese Aktion ist eine frische Anmeldung nötig. Bitte erneut anmelden und es dann nochmal versuchen.", { code: "fach-frisch" });
+      }
+      if (!eine(k.roh, "SELECT 1 AS x FROM konto__zuordnung WHERE fach = ? AND user_id = ?", k.fach, userId)) throw new HttpError(404, "Diese Person gibt es hier nicht.");
+      // Immer dieselbe Antwort: Hat die Person keine weitere Fach-Person, gibt es nichts zu trennen („einzeln“), und das bleibt unsichtbar
+      try {
+        trennen(k.roh, { fach: k.fach, userId }, { jetzt: jetztIso(), von: "fach-admin", vorCommit: (r) => protokoll("abmeldung", r.betroffen) });
+      } catch (e) {
+        if (!(e instanceof KontoFehler && e.code === "einzeln")) alsHttp(e);
+      }
+      return c.json({ ok: true as const });
+    });
+  });
+
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // Lehrkraft: Antrag auf Verknüpfung (Freitext)
+
+  app.post("/antrag", async (c) => {
+    const body = await readJson(c);
+    const kindUserId = text(body.kindUserId, "Kind");
+    const zielFach = text(body.zielFach, "Fach", 20).toLowerCase();
+    const freitext = body.text === undefined || body.text === null || body.text === "" ? null : text(body.text, "Text", MAX_TEXT);
+    return kontoPruefung(() => {
+      const k = kontext();
+      const u = deps.fachUser(c);
+      if (!u) throw new HttpError(401, "Nicht angemeldet.");
+      if (u.role !== "teacher") throw new HttpError(403, "Dafür fehlt die Berechtigung.");
+      const person = personDerFachPerson(k.roh, k.fach, u.id);
+      if (!person) throw new HttpError(403, "Dafür fehlt die Berechtigung.");
+      const faecher = faecherListe(env());
+      if (zielFach === k.fach || !faecher.includes(zielFach) || !FACH_NAME.test(zielFach)) throw new HttpError(400, "Ungültige Angabe: Fach.");
+      // das Kind gehört zum eigenen Fach und die Lehrkraft darf es sehen (gemeinsame Klasse oder Admin des Fachs)
+      const kind = deps.db.prepare("SELECT id, role FROM users WHERE id = ?").get(kindUserId) as { id: string; role: string } | undefined;
+      const darf = kind && kind.role === "student" && (deps.istFachAdmin(c) || !!deps.db.prepare(
+        `SELECT 1 AS x FROM memberships mt JOIN memberships mk ON mk.class_id = mt.class_id AND mk.role = 'student'
+          WHERE mt.user_id = ? AND mt.role = 'teacher' AND mk.user_id = ?
+         UNION SELECT 1 AS x FROM classes cl JOIN memberships mk ON mk.class_id = cl.id AND mk.role = 'student' WHERE cl.owner_id = ? AND mk.user_id = ?`,
+      ).get(u.id, kindUserId, u.id, kindUserId));
+      if (!darf) throw new HttpError(404, "Dieses Kind gibt es in deinen Klassen nicht.");
+      const offene = eine<{ n: number }>(k.roh, "SELECT count(*) AS n FROM konto__antrag WHERE person_id = ? AND status = 'offen'", person)!.n;
+      if (offene >= MAX_OFFENE_ANTRAEGE) throw new HttpError(409, "Es liegen schon viele offene Anträge vor. Bitte warte, bis sie bearbeitet sind.", { code: "zu-viele-antraege" });
+      const gleich = eine(k.roh, "SELECT 1 AS x FROM konto__antrag WHERE person_id = ? AND fach = ? AND kind_user_id = ? AND ziel_fach IS ? AND status = 'offen'", person, k.fach, kindUserId, zielFach);
+      if (!gleich) {
+        schreibe(k.roh, "INSERT INTO konto__antrag (id, created_at, person_id, fach, kind_user_id, ziel_fach, text, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'offen')", crypto.randomUUID(), jetztIso(), person, k.fach, kindUserId, zielFach, freitext);
+      }
+      // dieselbe Antwort mit und ohne Gegenstück in einem anderen Fach: kein Orakel
+      return c.json({ ok: true as const });
+    });
+  });
+
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // Plattform-Admin: Personen, Zweifelsfälle
+
+  app.get("/plattform/personen", (c) => kontoPruefung(() => {
+    const k = kontext();
+    plattform(c, k);
+    const nurMehrere = c.req.query("mehrere") === "1";
+    const nurFach = c.req.query("fach");
+    if (nurFach !== undefined && !FACH_NAME.test(nurFach)) throw new HttpError(400, "Ungültige Angabe: Fach.");
+    const personen = alle<{ id: string; state: string }>(
+      k.roh,
+      `SELECT p.id, p.state FROM konto__person p WHERE p.merged_into IS NULL AND EXISTS (SELECT 1 FROM konto__zuordnung z WHERE z.person_id = p.id)
+         ${nurMehrere ? "AND (SELECT count(*) FROM konto__zuordnung z WHERE z.person_id = p.id) > 1" : ""}
+         ${nurFach ? "AND EXISTS (SELECT 1 FROM konto__zuordnung z WHERE z.person_id = p.id AND z.fach = ?)" : ""}
+         ORDER BY p.created_at, p.id LIMIT ?`,
+      ...(nurFach ? [nurFach, MAX_PERSONEN] : [MAX_PERSONEN]),
+    );
+    return c.json({
+      personen: personen.map((p) => ({
+        id: p.id,
+        gesperrt: p.state === "gesperrt",
+        zuordnungen: alle<{ fach: string; user_id: string; rolle: string; quelle: string }>(k.roh, "SELECT fach, user_id, rolle, quelle FROM konto__zuordnung WHERE person_id = ? ORDER BY fach", p.id)
+          .map((z) => ({ fach: z.fach, userId: z.user_id, name: fachZeile(k.roh, z.fach, z.user_id)?.name ?? "", rolle: z.rolle, quelle: z.quelle })),
+      })),
+    });
+  }));
+
+  app.get("/plattform/personen/:id/auskunft", (c) => kontoPruefung(() => {
+    const k = kontext();
+    plattform(c, k);
+    return mitKontoFehlern(() => c.json(auskunftUeberPerson(k.roh, waehlePerson(k.roh, c.req.param("id")))));
+  }));
+
+  const vorschlagSicht = (k: KontoKontext, v: { id: string; created_at: string; fach_a: string; user_a: string | null; fach_b: string; user_b: string | null; grund: string }) => ({
+    id: v.id,
+    angelegt: v.created_at,
+    grund: v.grund,
+    a: { fach: v.fach_a, userId: v.user_a, name: v.user_a ? fachZeile(k.roh, v.fach_a, v.user_a)?.name ?? "" : "" },
+    b: { fach: v.fach_b, userId: v.user_b, name: v.user_b ? fachZeile(k.roh, v.fach_b, v.user_b)?.name ?? "" : "" },
+  });
+
+  app.get("/plattform/vorschlaege", (c) => kontoPruefung(() => {
+    const k = kontext();
+    plattform(c, k);
+    const zeilen = alle<{ id: string; created_at: string; fach_a: string; user_a: string | null; fach_b: string; user_b: string | null; grund: string }>(
+      k.roh, "SELECT id, created_at, fach_a, user_a, fach_b, user_b, grund FROM konto__verknuepfung_vorschlag WHERE status = 'offen' ORDER BY created_at LIMIT ?", MAX_PERSONEN,
+    );
+    return c.json({ vorschlaege: zeilen.map((v) => vorschlagSicht(k, v)) });
+  }));
+
+  app.post("/plattform/vorschlaege/:id/ablehnen", (c) => kontoPruefung(() => {
+    const k = kontext();
+    const a = plattform(c, k);
+    const v = eine<{ id: string; fach_a: string; user_a: string | null }>(k.roh, "SELECT id, fach_a, user_a FROM konto__verknuepfung_vorschlag WHERE id = ? AND status = 'offen'", c.req.param("id"));
+    if (!v) throw new HttpError(404, "Diesen offenen Zweifelsfall gibt es nicht.");
+    const jetzt = jetztIso();
+    // abgelehnt = Sperrliste: Der Login verknüpft dieses Paar nie automatisch (die Hashes stehen schon in der Zeile)
+    schreibe(k.roh, "UPDATE konto__verknuepfung_vorschlag SET status = 'abgelehnt', entschieden_von = ?, entschieden_am = ? WHERE id = ? AND status = 'offen'", a.personId, jetzt, v.id);
+    kontoAudit(k.roh, "vorschlag-abgelehnt", v.user_a ? personDerFachPerson(k.roh, v.fach_a, v.user_a) : null, { fach: v.fach_a, zahl: 1, zeit: jetzt });
+    return c.json({ ok: true as const });
+  }));
+
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // Plattform-Admin: Zusammenführen (mit Zweitbestätigung), Trennen, Sperren, Entsperren
+
+  interface ZusammenParam { a: string; b: string; rollenAusnahme: boolean; kinderRechteBestaetigt: boolean; trotzSperrliste: boolean }
+
+  /** Braucht diese Zusammenführung eine zweite Person? Lehrkräfte können Admins ihres Fachs sein (ein Worker kennt die Admin-Konfiguration anderer Fächer nicht): jede gilt als möglicher Admin. */
+  const brauchtZweite = (k: KontoKontext, p: ZusammenParam): boolean => {
+    if (p.rollenAusnahme || p.kinderRechteBestaetigt || p.trotzSperrliste) return true;
+    return [...fachPersonenVon(k.roh, p.a), ...fachPersonenVon(k.roh, p.b)].some((f) => f.rolle === "teacher");
+  };
+
+  const fuehreZusammen = (k: KontoKontext, a: PlattformAdminSicht, p: ZusammenParam, opt: { freigabe?: string; entfaellt: boolean }): ZusammenfuehrenErgebnis => {
+    const jetzt = jetztIso();
+    return zusammenfuehren(k.roh, p.a, p.b, {
+      rollenAusnahme: p.rollenAusnahme, kinderRechteBestaetigt: p.kinderRechteBestaetigt, trotzSperrliste: p.trotzSperrliste, von: a.personId, jetzt,
+      vorCommit: (r) => {
+        if (r.neuGesperrt) protokoll("gesperrt", r.betroffen);
+        if (opt.entfaellt) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.ziel, { zahl: 1, zeit: jetzt });
+        if (opt.freigabe) schliesseFreigabe(k.roh, opt.freigabe, "ausgefuehrt", a.personId, jetzt);
+      },
+    });
+  };
+
+  const zusammenAntwort = (c: Context, k: KontoKontext, a: PlattformAdminSicht, rohParam: { a: string; b: string; rollenAusnahme?: boolean; kinderRechteBestaetigt?: boolean; trotzSperrliste?: boolean }) =>
+    mitKontoFehlern(() => {
+      // Angaben (Person-ID oder <fach>:<users.id>) sofort in Person-IDs auflösen: Die Freigabe trägt IDs, nie Namen
+      const p: ZusammenParam = {
+        a: waehlePerson(k.roh, rohParam.a), b: waehlePerson(k.roh, rohParam.b),
+        rollenAusnahme: !!rohParam.rollenAusnahme, kinderRechteBestaetigt: !!rohParam.kinderRechteBestaetigt, trotzSperrliste: !!rohParam.trotzSperrliste,
+      };
+      const noetig = brauchtZweite(k, p);
+      if (noetig && zweitbestaetigungAktiv(env())) {
+        const f = legeFreigabeAn(k.roh, "zusammenfuehren", { ...p }, a.personId, jetztIso());
+        return c.json({ wartet: true as const, freigabe: freigabeSicht(f, a.personId) }, 202);
+      }
+      const e = fuehreZusammen(k, a, p, { entfaellt: noetig });
+      return c.json({ ok: true as const, ziel: e.ziel, zuordnungen: e.zuordnungen, fachPersonen: e.betroffen.length, neuGesperrt: e.neuGesperrt });
+    });
+
+  app.post("/plattform/zusammenfuehren", async (c) => {
+    const body = await readJson(c);
+    const param = { a: text(body.a, "Person A"), b: text(body.b, "Person B"), rollenAusnahme: body.rollenAusnahme === true, kinderRechteBestaetigt: body.kinderRechteBestaetigt === true, trotzSperrliste: body.trotzSperrliste === true };
+    return kontoPruefung(() => {
+      const k = kontext();
+      return zusammenAntwort(c, k, plattform(c, k, { frisch: true }), param);
+    });
+  });
+
+  app.post("/plattform/vorschlaege/:id/bestaetigen", (c) => kontoPruefung(() => {
+    const k = kontext();
+    const a = plattform(c, k, { frisch: true });
+    const v = eine<{ fach_a: string; user_a: string | null; fach_b: string; user_b: string | null; grund: string }>(
+      k.roh, "SELECT fach_a, user_a, fach_b, user_b, grund FROM konto__verknuepfung_vorschlag WHERE id = ? AND status = 'offen'", c.req.param("id"),
+    );
+    if (!v) throw new HttpError(404, "Diesen offenen Zweifelsfall gibt es nicht.");
+    if (!v.user_a || !v.user_b) throw new HttpError(409, "Eine der beiden Fach-Personen gibt es nicht mehr.", { code: "unbekannt" });
+    return zusammenAntwort(c, k, a, { a: `${v.fach_a}:${v.user_a}`, b: `${v.fach_b}:${v.user_b}`, rollenAusnahme: v.grund === "rolle" });
+  }));
+
+  app.post("/plattform/trennen", async (c) => {
+    const body = await readJson(c);
+    const fach = text(body.fach, "Fach", 20);
+    const userId = text(body.userId, "Person");
+    return kontoPruefung(() => {
+      const k = kontext();
+      plattform(c, k, { frisch: true });
+      return mitKontoFehlern(() => {
+        const e = trennen(k.roh, { fach, userId }, { jetzt: jetztIso(), von: "plattform-admin", vorCommit: (r) => protokoll("abmeldung", r.betroffen) });
+        return c.json({ ok: true as const, person: e.person, neuePerson: e.neuePerson, sperrmarken: e.sperrmarken });
+      });
+    });
+  });
+
+  app.post("/plattform/sperren", async (c) => {
+    const body = await readJson(c);
+    const person = text(body.person, "Person");
+    return kontoPruefung(() => {
+      const k = kontext();
+      const a = plattform(c, k, { frisch: true });
+      return mitKontoFehlern(() => {
+        const ziel = waehlePerson(k.roh, person);
+        if (ziel === a.personId) throw new KontoFehler("gleiche-person", "Die eigene Person lässt sich nicht sperren.");
+        const e = sperren(k.roh, ziel, { jetzt: jetztIso(), von: a.personId, vorCommit: (r) => protokoll("gesperrt", r.betroffen) });
+        const faecher = wendeAn(k);
+        return c.json({
+          ok: true as const, geaendert: e.geaendert, kontoSitzungen: e.sitzungen, fachPersonen: e.betroffen.length,
+          faecher: faecher.map((f) => ({ fach: f.fach, sitzungen: f.sessionsGeloescht, schluessel: f.schluesselWiderrufen, pushAbos: f.pushAbosGeloescht })),
+        });
+      });
+    });
+  });
+
+  app.post("/plattform/entsperren", async (c) => {
+    const body = await readJson(c);
+    const person = text(body.person, "Person");
+    return kontoPruefung(() => {
+      const k = kontext();
+      const a = plattform(c, k, { frisch: true });
+      return mitKontoFehlern(() => {
+        const ziel = waehlePerson(k.roh, person);
+        if (zweitbestaetigungAktiv(env())) {
+          const f = legeFreigabeAn(k.roh, "entsperren", { person: ziel }, a.personId, jetztIso());
+          return c.json({ wartet: true as const, freigabe: freigabeSicht(f, a.personId) }, 202);
+        }
+        return c.json(entsperreMitAudit(k, a, ziel, {}));
+      });
+    });
+  });
+
+  const entsperreMitAudit = (k: KontoKontext, a: PlattformAdminSicht, ziel: string, opt: { freigabe?: string }) => {
+    const jetzt = jetztIso();
+    const e = entsperren(k.roh, ziel, {
+      jetzt, von: a.personId,
+      vorCommit: (r) => {
+        if (r.geaendert) protokoll("entsperrt", r.betroffen);
+        if (!opt.freigabe) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.person, { zahl: 1, zeit: jetzt });
+        else schliesseFreigabe(k.roh, opt.freigabe, "ausgefuehrt", a.personId, jetzt);
+      },
+    });
+    return { ok: true as const, geaendert: e.geaendert, fachPersonen: e.betroffen.length };
+  };
+
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // Plattform-Admin: Zweitbestätigung
+
+  const freigabeSicht = (f: FreigabeZeile, ich: string) => ({
+    id: f.id, art: f.art, personen: Object.entries(f.parameter).filter(([, v]) => typeof v === "string").map(([name, wert]) => ({ rolle: name, person: wert as string })),
+    angefragtAm: f.angefragtAm, verfaelltAm: f.verfaelltAm, eigene: f.angefragtVon === ich,
+  });
+
+  app.get("/plattform/freigaben", (c) => kontoPruefung(() => {
+    const k = kontext();
+    const a = plattform(c, k);
+    return c.json({ freigaben: offeneFreigaben(k.roh, jetztIso()).map((f) => freigabeSicht(f, a.personId)) });
+  }));
+
+  app.post("/plattform/freigaben/:id/bestaetigen", (c) => kontoPruefung(() => {
+    const k = kontext();
+    const a = plattform(c, k, { frisch: true });
+    return mitKontoFehlern(() => {
+      const f = freigabe(k.roh, c.req.param("id"), jetztIso());
+      if (!f || f.status !== "offen") throw new KontoFehler("unbekannt", "Diese Freigabe gibt es nicht (mehr) oder sie ist abgelaufen.");
+      // die anfragende Person bestätigt nie selbst: das ist der Sinn der zweiten Person
+      if (f.angefragtVon === a.personId) throw new HttpError(403, "Eine zweite Person muss bestätigen.", { code: "selbst-bestaetigen" });
+      const art: FreigabeArt = f.art;
+      if (art === "zusammenfuehren") {
+        const p = f.parameter as unknown as ZusammenParam;
+        const e = fuehreZusammen(k, a, p, { freigabe: f.id, entfaellt: false });
+        return c.json({ ok: true as const, ziel: e.ziel, zuordnungen: e.zuordnungen, fachPersonen: e.betroffen.length, neuGesperrt: e.neuGesperrt });
+      }
+      return c.json(entsperreMitAudit(k, a, String(f.parameter.person), { freigabe: f.id }));
+    });
+  }));
+
+  app.post("/plattform/freigaben/:id/ablehnen", (c) => kontoPruefung(() => {
+    const k = kontext();
+    const a = plattform(c, k);
+    const jetzt = jetztIso();
+    const f = freigabe(k.roh, c.req.param("id"), jetzt);
+    if (!f || f.status !== "offen") throw new HttpError(404, "Diese Freigabe gibt es nicht (mehr) oder sie ist abgelaufen.");
+    // die anfragende Person nimmt zurück, jede andere lehnt ab
+    schliesseFreigabe(k.roh, f.id, f.angefragtVon === a.personId ? "zurueckgenommen" : "abgelehnt", a.personId, jetzt);
+    return c.json({ ok: true as const });
+  }));
+
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // Plattform-Admin: Anträge der Lehrkräfte
+
+  app.get("/plattform/antraege", (c) => kontoPruefung(() => {
+    const k = kontext();
+    plattform(c, k);
+    const zeilen = alle<{ id: string; created_at: string; person_id: string; fach: string; kind_user_id: string; ziel_fach: string | null; text: string | null }>(
+      k.roh, "SELECT id, created_at, person_id, fach, kind_user_id, ziel_fach, text FROM konto__antrag WHERE status = 'offen' ORDER BY created_at LIMIT ?", MAX_PERSONEN,
+    );
+    return c.json({
+      antraege: zeilen.map((z) => {
+        const lehrkraft = eine<{ user_id: string }>(k.roh, "SELECT user_id FROM konto__zuordnung WHERE person_id = ? AND fach = ?", z.person_id, z.fach);
+        return {
+          id: z.id, angelegt: z.created_at, fach: z.fach, zielFach: z.ziel_fach, text: z.text,
+          kind: { userId: z.kind_user_id, name: fachZeile(k.roh, z.fach, z.kind_user_id)?.name ?? "" },
+          lehrkraft: { name: lehrkraft ? fachZeile(k.roh, z.fach, lehrkraft.user_id)?.name ?? "" : "" },
+        };
+      }),
+    });
+  }));
+
+  const antragEntscheiden = (status: "erledigt" | "abgelehnt") => (c: Context) => kontoPruefung(() => {
+    const k = kontext();
+    const a = plattform(c, k);
+    // der Freitext kann Namen enthalten und verschwindet mit der Entscheidung
+    const n = Number(schreibe(k.roh, "UPDATE konto__antrag SET status = ?, text = NULL, entschieden_von = ?, entschieden_am = ? WHERE id = ? AND status = 'offen'", status, a.personId, jetztIso(), c.req.param("id") ?? "").changes);
+    if (n !== 1) throw new HttpError(404, "Diesen offenen Antrag gibt es nicht.");
+    return c.json({ ok: true as const });
+  });
+  app.post("/plattform/antraege/:id/erledigt", antragEntscheiden("erledigt"));
+  app.post("/plattform/antraege/:id/abgelehnt", antragEntscheiden("abgelehnt"));
+
+  return app;
+}

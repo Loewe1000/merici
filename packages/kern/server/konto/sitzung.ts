@@ -106,6 +106,8 @@ export interface GeladeneKontoSitzung {
   angelegt: string;
   /** SHA-256 der Sitzungs-ID (Schlüssel in konto__sitzung) */
   idHash: string;
+  /** iserv_uuid aus den Claims der Anmeldung, die diese Sitzung ausgestellt hat (unverändert, Groß- und Kleinschreibung wie geliefert), oder null */
+  uuid: string | null;
 }
 
 /** Eine gültige Konto-Sitzung des Browsers (Ziel-Person, Zeitpunkt der Anmeldung, Schlüssel) oder null; räumt ungültige Zeilen und das Cookie auf, verlängert gleitend (höchstens stündlich) */
@@ -127,7 +129,7 @@ export function kontoSitzungDesBrowsers(k: KontoKontext, c: Context, jetzt: numb
     schreibe(k.roh, "UPDATE konto__sitzung SET expires_at = ?, renewed_at = ? WHERE id_hash = ?", new Date(jetzt + k.tage * TAG).toISOString(), new Date(jetzt).toISOString(), h);
     schreibeCookie(c, k, id, k.tage);
   }
-  return { personId, angelegt: row.created_at, idHash: h };
+  return { personId, angelegt: row.created_at, idHash: h, uuid: row.uuid };
 }
 
 /** Fach-Person der Person in diesem Fach, wenn die Zuordnung frisch genug ist (Plan 2.3 Nr. 2), sonst null */

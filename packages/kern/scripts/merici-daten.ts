@@ -1,6 +1,6 @@
 // merici-daten: Daten des gemeinsamen Containers (eine Datei merici.sqlite, Tabellen <fach>__<name>).
 // Alle Befehle außer inventar, sichern, checkpoint und den konten-Befehlen des Betriebs (trennen, zusammenfuehren, sperren, entsperren,
-// abmeldungen-anwenden, bereinigen, protokoll) nur bei gestopptem Container; diese sind für den laufenden Betrieb gedacht.
+// abmeldungen-anwenden, bereinigen, auskunft, loeschen, protokoll) nur bei gestopptem Container; diese sind für den laufenden Betrieb gedacht.
 //
 //   npx tsx packages/kern/scripts/merici-daten.ts <befehl> [--ordner /data] …
 //
@@ -34,6 +34,10 @@
 //   konten-abmeldungen-anwenden [--trocken]        löscht Fach-Sitzungen älter als die Abmelde-Marke oder von gesperrten Personen, widerruft deren MCP-Schlüssel
 //   konten-bereinigen [--ausfuehren] [--monate 24] [--ohne-sicherung]
 //                                                  Fristen und Aufbewahrung des Kontos (5.1); ohne --ausfuehren nur ein Trockenlauf, davor immer eine Sicherung
+//   konten-auskunft --person P                     alles zu einer Person über alle Fächer: Zeilen je Fach-Tabelle und Konto-Seite (nur Zahlen, keine Inhalte)
+//   konten-loeschen --person P [--ausfuehren] [--lehrkraefte] [--ohne-sicherung]
+//                                                  löscht die Person in ALLEN Fächern samt Konto-Spuren; ohne --ausfuehren ein Trockenlauf. Lehrkräfte nur mit
+//                                                  --lehrkraefte (ihre eigenen Inhalte wie Übungsblätter, Serien und Pläne gehen mit). Davor immer eine Sicherung
 //   konten-protokoll                               Zahlen über das Löschprotokoll (<ordner>/.konten-loeschprotokoll); Ausgang 1, wenn die Rechte nicht 600 sind
 //
 // Geheimnisse für die Probe kommen aus der Umgebung: <FACH>__SESSION_SECRET bzw. SESSION_SECRET (wie im Container).
@@ -50,8 +54,10 @@ import { KontoFehler } from "../server/konto/operationen.ts";
 import {
   checkpoint,
   kontenAbmeldungenAnwenden,
+  kontenAuskunft,
   kontenBereinigen,
   kontenEntsperren,
+  kontenLoeschen,
   kontenProtokoll,
   kontenSperren,
   kontenTrennen,
@@ -246,6 +252,22 @@ async function main() {
       void sicherung;
       for (const [k, v] of Object.entries(zahlen)) log(`  ${k.padEnd(28)} ${v}`);
       log(trocken ? "Trockenlauf: nichts geändert. Mit --ausfuehren anwenden." : "Bereinigt.");
+      return;
+    }
+    case "konten-auskunft": {
+      const person = opt("person");
+      if (!person) throw new Error("konten-auskunft braucht --person (Person-ID oder <fach>:<users.id>)");
+      log(JSON.stringify(kontenAuskunft(ordner, person), null, 2));
+      return;
+    }
+    case "konten-loeschen": {
+      const person = opt("person");
+      if (!person) throw new Error("konten-loeschen braucht --person (Person-ID oder <fach>:<users.id>)");
+      const b = await kontenLoeschen(ordner, person, { ausfuehren: flag("ausfuehren"), mitLehrkraeften: flag("lehrkraefte"), ohneSicherung: flag("ohne-sicherung") });
+      if (b.sicherung) log(`Gesichert und geprüft: ${b.sicherung}`);
+      for (const f of b.faecher) log(`  ${f.fach.padEnd(11)} ${f.rolle.padEnd(8)} Fach-Zeile ${f.fachZeileGeloescht ? (b.trocken ? "würde gelöscht" : "gelöscht") : "war schon weg"}`);
+      if (b.eigeneInhalteMitgeloescht) log(`  ${b.eigeneInhalteMitgeloescht} Zeile(n) eigener Inhalte (Übungsblätter, Serien, Pläne …) ${b.trocken ? "würden" : "wurden"} mitgelöscht.`);
+      log(b.trocken ? "Trockenlauf: nichts geändert. Mit --ausfuehren anwenden." : "Gelöscht, Löschprotokoll fortgeschrieben.");
       return;
     }
     case "konten-protokoll": {

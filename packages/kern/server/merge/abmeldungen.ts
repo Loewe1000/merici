@@ -3,7 +3,9 @@
 //   - die Fach-Zeilen in <fach>__sessions gelöscht, die älter sind als die Abmelde-Marke der zugeordneten Person oder zu einer
 //     gesperrten Person gehören,
 //   - die MCP-Schlüssel (<fach>__mcp_tokens) der Fach-Personen gesperrter Personen widerrufen (revoked_at; „Abmelden überall“
-//     widerruft sie bewusst nicht, Plan 2.3).
+//     widerruft sie bewusst nicht, Plan 2.3),
+//   - die Push-Abos (<fach>__push_subscriptions) der Fach-Personen gesperrter Personen gelöscht (der Versand prüft die Sperre ohnehin, push-pruefung.ts;
+//     hier verschwinden die Geräte-Endpunkte auch wirklich).
 // Das ist die einzige Stelle des Werkzeugs, die in Fach-Tabellen schreibt, und sie berührt nur diese beiden Tabellen. Gebraucht wird sie
 // bei der Sperre (die Fächer lehnen die Zeilen ohnehin ab, hier werden sie auch wirklich beseitigt), vor konten-zurueck und vor dem
 // Abschalten der Schicht: Danach prüft niemand mehr die Marke, ohne diesen Schritt lebten die alten Fach-Cookies wieder auf.
@@ -16,6 +18,8 @@ export interface AbmeldungenBericht {
   fach: string;
   sessionsGeloescht: number;
   schluesselWiderrufen: number;
+  /** Push-Abos gesperrter Personen gelöscht (nur bei der Sperre) */
+  pushAbosGeloescht: number;
 }
 
 const tabelleDa = (db: DatabaseSync, name: string) => !!db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?").get(name);
@@ -35,8 +39,10 @@ export function wendeAbmeldungenAn(db: DatabaseSync, opt: { trocken?: boolean; j
       if (opt.faecher && !opt.faecher.includes(fach)) continue;
       const sessions = `${fach}__sessions`;
       const tokens = `${fach}__mcp_tokens`;
+      const push = `${fach}__push_subscriptions`;
       let s = 0;
       let t = 0;
+      let pa = 0;
       if (tabelleDa(db, sessions)) {
         s = Number(
           db.prepare(
@@ -55,7 +61,15 @@ export function wendeAbmeldungenAn(db: DatabaseSync, opt: { trocken?: boolean; j
           ).run(jetzt, fach).changes,
         );
       }
-      if (tabelleDa(db, sessions) || tabelleDa(db, tokens)) bericht.push({ fach, sessionsGeloescht: s, schluesselWiderrufen: t });
+      if (tabelleDa(db, push)) {
+        pa = Number(
+          db.prepare(
+            `DELETE FROM ${q(push)} WHERE user_id IN (SELECT z.user_id FROM konto__zuordnung z JOIN konto__person p ON p.id = z.person_id
+                 WHERE z.fach = ? AND p.state = 'gesperrt')`,
+          ).run(fach).changes,
+        );
+      }
+      if (tabelleDa(db, sessions) || tabelleDa(db, tokens)) bericht.push({ fach, sessionsGeloescht: s, schluesselWiderrufen: t, pushAbosGeloescht: pa });
     }
     db.exec(opt.trocken ? "ROLLBACK" : "COMMIT");
   } catch (e) {
