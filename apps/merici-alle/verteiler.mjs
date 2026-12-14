@@ -12,6 +12,7 @@
 //   FAECHER_IM_AUFBAU  laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard „musik“; leer = keine
 //   STANDARD_FACH   Ziel alter Links ohne Fach (…/#/tp/x), Standard: das erste Fach
 //   PORT            Port des Verteilers, Standard 8787
+//   FACH_PORT_BASIS nur für Tests: erster interner Fach-Port (Mathe; Physik, Informatik, Musik je +1), Standard 8801, im Betrieb nicht setzen
 //   TRUST_PROXY_HOPS Zahl der Proxys vor dem Container (Standard 1); für die Fach-Server zählt der Verteiler einen dazu
 //   OIDC_GEMEINSAMER_CALLBACK  eine einzige Redirect-URI beim Anmeldeanbieter für alle Fächer (<PUBLIC_URL>/auth/iserv/callback), Standard aus. Der state
 //                   trägt das Fach als Präfix („mathe.<zufall>“); der Verteiler nimmt den Callback am Wurzelpfad an, prüft das Präfix gegen die laufenden

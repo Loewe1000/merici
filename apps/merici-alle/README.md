@@ -15,7 +15,7 @@ Die Schul-IT braucht also eine Domain, ein Zertifikat und eine Regel im Reverse-
 
 ## So ist es gebaut
 
-- Ein Prozess: `verteiler.mjs` startet jedes Fach als Worker-Thread (`fach-worker.mjs`, intern auf 8801 bis 8804) und leitet
+- Ein Prozess: `verteiler.mjs` startet jedes Fach als Worker-Thread (`fach-worker.mjs`, intern auf 8801 bis 8804, nur für Tests mit `FACH_PORT_BASIS` verschiebbar) und leitet
   nach dem Pfad weiter: `/mathe/api/me` geht als `/api/me` an den Mathe-Server. Stürzt ein Fach ab, startet er es neu.
 - Jede App bekommt als `PUBLIC_URL` die Adresse mit ihrem Fach (`…/mathe`). Daraus ergeben sich Anmelde-Adressen,
   Links in Mails und das `<base>` in der Oberfläche (`packages/kern/server/basis.ts`, `packages/kern/src/basis.ts`).
@@ -116,6 +116,7 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 | `KONTO_MCP_ABLAUF` | MCP-Schlüssel laufen 90 Tage nach der letzten Benutzung ab, ein neuer entsteht nur nach einer Anmeldung, die höchstens 15 Minuten zurückliegt. Standard `aus`, unabhängig von `KONTO_SCHICHT`. Ein Schlüssel gilt immer nur für sein Fach (`/<fach>/mcp`) |
 | `OIDC_GEMEINSAMER_CALLBACK` | eine einzige Redirect-URI beim Anmeldeanbieter für alle Fächer (`PUBLIC_URL/auth/iserv/callback`, siehe „Anmeldung mit dem Schulkonto“), Standard `aus`; gilt für alle Fächer gleich (ohne Fach-Präfix, `MATHE__OIDC_GEMEINSAMER_CALLBACK` bricht den Start ab), wirkt nach Neustart. Ohne den Schalter bleibt alles wie bisher (eine Redirect-URI je Fach) |
 | `KONTO_INTERN` | nicht einzustellen: Zufallsgeheimnis für die internen Kennzahlen-Routen der Fächer (`/api/konto/kennzahlen/…`, Header `x-konto-intern`). Der Verteiler erzeugt es bei jedem Start, setzt es in jede Fach-Umgebung und entfernt den Header aus Browser-Anfragen; Browser-Anfragen an diese Pfade (auch `/<fach>/…`, auch über den Referer-Rückfall) beantwortet er mit 404. Mit `MATHE__KONTO_INTERN` bricht der Start ab; ein Wert in der `.env` gilt nie. Die Routen antworten außerdem nur mit `KONTO_UEBERSICHT` |
+| `FACH_PORT_BASIS` | nur für Tests: erster interner Fach-Port (Mathe, danach Physik, Informatik, Musik je +1), Standard 8801. Im Betrieb nicht setzen; parallele Testläufe auf einem Rechner geben jedem Verteiler einen eigenen Block |
 | `TRUST_PROXY_HOPS` | Proxys vor dem Container, Standard 1 (der Verteiler zählt sich selbst dazu) |
 | `MERICI_PORT`, `MERICI_UID`, `MERICI_GID`, `MERICI_NAME` | Port, Besitzer von `data/`, Name des Containers |
 

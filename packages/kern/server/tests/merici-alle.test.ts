@@ -13,10 +13,7 @@ import { DatabaseSync } from "node:sqlite";
 import { MERICI_ANWENDUNG, MERICI_LAYOUT_VERSION } from "../fach-db/fach-database.ts";
 import { dateiStand } from "../merge/dateien.ts";
 import { FAECHER, quellDatei } from "../merge/faecher.ts";
-import { fachPortsSperren } from "./fach-ports-sperre.ts";
-
-// Feste Fach-Ports (8801 bis 8804): nie gleichzeitig mit einer anderen Datei, die einen Verteiler mit Workern startet.
-fachPortsSperren();
+import { fachPort, fachPortsUmgebung } from "./fach-ports.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const ALLE_DIR = path.join(ROOT, "apps/merici-alle");
@@ -26,7 +23,8 @@ const { startentscheidung, legeGesamtdateiAn, MERICI_ANWENDUNG: A2, MERICI_LAYOU
   MERICI_ANWENDUNG: number;
   MERICI_LAYOUT_VERSION: number;
 };
-const { fachUmgebung, einzelDatei, kontoSchalterFehler, istKennzahlenPfad } = (await import(path.join(ALLE_DIR, "faecher.mjs"))) as {
+const { fachUmgebung, einzelDatei, kontoSchalterFehler, istKennzahlenPfad, fachPortBasis } = (await import(path.join(ALLE_DIR, "faecher.mjs"))) as {
+  fachPortBasis: (env?: Record<string, string>) => number;
   einzelDatei: (fach: string, dir: string, env?: Record<string, string>) => string;
   fachUmgebung: (fach: string, env: Record<string, string>, o: { publicUrl: string; hops: number; datenOrdner: string; faecher?: string[]; kontoIntern?: string; warn?: (z: string) => void }) => Record<string, string>;
   kontoSchalterFehler: (env: Record<string, string>) => string[];
@@ -147,6 +145,36 @@ test("Konto-Schalter: FAECHER steht ausdrücklich in jeder Fach-Umgebung, KONTO_
   for (const f of faecher) assert.equal(fachUmgebung(f, { KONTO_ADMIN_UUIDS: "aaaa-bbbb", [`${f.toUpperCase()}__KONTO_ADMIN_UUIDS`]: "fremd" }, { ...o, faecher }).KONTO_ADMIN_UUIDS, "aaaa-bbbb", `${f}: globale Liste`);
 });
 
+test("FACH_PORT_BASIS: Standard 8801 bis 8804, ein Wert verschiebt den ganzen Block, ungültige Werte brechen ab", () => {
+  assert.equal(fachPortBasis({}), 8801);
+  assert.equal(fachPortBasis({ FACH_PORT_BASIS: "" }), 8801, "leer gilt als nicht gesetzt");
+  assert.equal(fachPortBasis({ FACH_PORT_BASIS: " 23000 " }), 23000);
+  for (const falsch of ["abc", "1.5", "-5", "80", "1023", "65533", "0x2000", "23000 23010"]) {
+    assert.throws(() => fachPortBasis({ FACH_PORT_BASIS: falsch }), /FACH_PORT_BASIS/, falsch);
+  }
+  assert.equal(fachPortBasis({ FACH_PORT_BASIS: "65532" }), 65532, "der letzte Block, der noch passt");
+  // die Ports der Fächer entstehen beim Laden des Moduls: Standard ohne Wert, sonst Basis, Basis+1, …; FACH_PORTS und PORT der Worker folgen
+  const lies = (basis?: string) => {
+    const r = spawnSync(
+      process.execPath,
+      ["--input-type=module", "-e", `const m = await import(${JSON.stringify(path.join(ALLE_DIR, "faecher.mjs"))}); console.log(JSON.stringify({ alle: Object.fromEntries(Object.entries(m.ALLE).map(([f, v]) => [f, v.port])), werte: m.fachPortsWert(Object.keys(m.ALLE)), port: m.fachUmgebung("physik", {}, { publicUrl: "http://x", hops: 0, datenOrdner: "/d" }).PORT }))`],
+      { encoding: "utf8", env: { PATH: process.env.PATH, ...(basis ? { FACH_PORT_BASIS: basis } : {}) } },
+    );
+    return { status: r.status, aus: r.status === 0 ? JSON.parse(r.stdout) : r.stderr };
+  };
+  const standard = lies();
+  assert.equal(standard.status, 0);
+  assert.deepEqual(standard.aus.alle, { mathe: 8801, physik: 8802, informatik: 8803, musik: 8804 });
+  assert.equal(standard.aus.werte, "mathe:8801,physik:8802,informatik:8803,musik:8804");
+  const verschoben = lies("23000");
+  assert.deepEqual(verschoben.aus.alle, { mathe: 23000, physik: 23001, informatik: 23002, musik: 23003 });
+  assert.equal(verschoben.aus.werte, "mathe:23000,physik:23001,informatik:23002,musik:23003");
+  assert.equal(verschoben.aus.port, "23001");
+  const kaputt = lies("kaputt");
+  assert.equal(kaputt.status, 1);
+  assert.match(kaputt.aus, /FACH_PORT_BASIS=kaputt ist ungültig/);
+});
+
 test("KONTO_INTERN: der Verteiler setzt das Geheimnis der internen Kennzahlen-Routen in jede Worker-Umgebung, weder .env noch Fach-Präfix überschreibt es", () => {
   const o = { publicUrl: "https://merici.example", hops: 1, datenOrdner: "/data" };
   const faecher = ["mathe", "physik", "informatik", "musik"];
@@ -195,7 +223,7 @@ test("Quelle der Übernahme: FACH__DATABASE_PATH (Demo) gilt in Verteiler und We
 function verteiler(dir: string, port: number, extra: Record<string, string> = {}) {
   const kind = spawn(process.execPath, [path.join(ALLE_DIR, "verteiler.mjs")], {
     cwd: ALLE_DIR,
-    env: { ...process.env, DATA_DIR: dir, FAECHER: "musik", PORT: String(port), PUBLIC_URL: `http://localhost:${port}`, TRUST_PROXY_HOPS: "0", MERICI_TEST_PRAEFIX: "", NODE_ENV: "production", ...extra },
+    env: { ...process.env, DATA_DIR: dir, FAECHER: "musik", PORT: String(port), PUBLIC_URL: `http://localhost:${port}`, TRUST_PROXY_HOPS: "0", MERICI_TEST_PRAEFIX: "", NODE_ENV: "production", ...fachPortsUmgebung(port), ...extra },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let log = "";
@@ -474,8 +502,8 @@ test("Demo-Deploy setzt KONTO_SCHICHT=aus ausdrücklich (Demo hat Gesamtdatei mi
 // Fachübergreifende Ansichten (Paket 11) im echten Verteiler mit vier Fach-Workern (Threads), einer Gesamtdatei und echten Aufrufen über Loopback:
 // Koordinator mit drei Runden, Teilausfall eines Fachs (Testhaken KONTO_TEST_AUSFALL), Fach-Cookie allein genügt nie, Kind-Sitzung 403, fremde Klasse 404,
 // Zusammenführen (Kind in mehreren Fächern, Kind ohne Verknüpfung), Zugriffsprotokoll, interne Routen nie für Browser erreichbar.
-// Die Saat (uebersicht-saat.ts) läuft je Fach mit dem echten openDatabase der App. Die Tests stehen in dieser Datei, weil die Fach-Ports fest sind
-// (8801 bis 8804): zwei Dateien mit Fach-Workern dürfen nie gleichzeitig laufen (Sperre aus fach-ports-sperre.ts, oben).
+// Die Saat (uebersicht-saat.ts) läuft je Fach mit dem echten openDatabase der App. Jeder Verteiler bekommt einen eigenen Block interner Fach-Ports
+// (FACH_PORT_BASIS aus fach-ports.ts, abgeleitet vom Port des Verteilers), damit Testdateien parallel laufen können.
 const UE_FAECHER = ["mathe", "physik", "informatik", "musik"];
 const UE_ADMIN_UUID = "aaaaaaaa-1111-2222-3333-444444444444";
 
@@ -490,7 +518,7 @@ interface UeSaat {
 
 const ueUmgebung = (port: number, extra: Record<string, string> = {}): Record<string, string> => ({
   FAECHER: UE_FAECHER.join(","), KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", KONTO_UEBERSICHT: "an", KONTO_ADMIN_UUIDS: UE_ADMIN_UUID,
-  PUBLIC_URL: `http://localhost:${port}`, ...extra,
+  PUBLIC_URL: `http://localhost:${port}`, ...fachPortsUmgebung(port), ...extra,
 });
 
 /** Legt die Gesamtdatei an und füllt sie fachweise mit dem echten openDatabase der jeweiligen App (ein Prozess je Fach) */
@@ -694,9 +722,10 @@ test("Übersicht mit vier Fach-Workern: Klasse aus jedem Fach als Koordinator, Z
       assert.equal(r.status, 404, pfad);
     }
     // ohne Geheimnis direkt am Worker (Loopback-Port): 404
-    for (const [, port] of UE_FAECHER.map((f, i) => [f, 8801 + i] as const)) {
-      const r = await fetch(`http://127.0.0.1:${port}/api/konto/kennzahlen/schule`, { headers: { cookie: s.cookie.ada } }).catch(() => null);
-      if (r) assert.equal(r.status, 404);
+    // der Port muss wirklich antworten: ein Tippfehler im Port-Block oder ein nicht gestarteter Worker darf den Test nicht leer laufen lassen
+    for (const port of UE_FAECHER.map((_, i) => fachPort(18830, i))) {
+      const r = await fetch(`http://127.0.0.1:${port}/api/konto/kennzahlen/schule`, { headers: { cookie: s.cookie.ada } });
+      assert.equal(r.status, 404, `Worker auf ${port}`);
     }
   });
 });

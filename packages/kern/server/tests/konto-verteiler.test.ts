@@ -7,7 +7,7 @@
 //   - Code-Login in einem Fach mit „aus“ beendet die Konto-Sitzung, die ein Fach mit „an“ ausgestellt hat (gestaffelter Rollout).
 //   - Eine gemeinsame Redirect-URI (OIDC_GEMEINSAMER_CALLBACK, Paket 1C) mit Mock-Anbieter: Anmeldung in zwei Fächern über dieselbe URI, falsches,
 //     fehlendes und fremdes Präfix, stille Anmeldung, Spike-Seite, Schalter aus (Pfad-URIs wie bisher), Fach-Präfix-Variable bricht den Start ab.
-//     Diese Tests stehen hier, weil die Fach-Ports fest sind (8801 bis 8804); Dateien mit echtem Verteiler halten dafür eine Sperre (fach-ports-sperre.ts).
+//     Jeder Verteiler hier bekommt einen eigenen Block interner Fach-Ports (FACH_PORT_BASIS, fach-ports.ts), damit die Datei neben anderen parallel läuft.
 // Die Anmeldung per IServ ist über Mock-Tests abgedeckt (mit-app); hier werden Personen und Sitzungen direkt in die Datei geschrieben.
 //   npx tsx --test packages/kern/server/tests/konto-verteiler.test.ts
 
@@ -25,10 +25,7 @@ import { kontoNachLogin } from "../konto/personen.ts";
 import { entsperren, sperren } from "../konto/operationen.ts";
 import { GESPERRT_HINWEIS, legeKontoSitzungAn } from "../konto/sitzung.ts";
 import { startMockOidc, type MockOidc } from "./mit-app/mock-oidc.ts";
-import { fachPortsSperren } from "./fach-ports-sperre.ts";
-
-// Feste Fach-Ports (8801 bis 8804): nie gleichzeitig mit einer anderen Datei, die einen Verteiler mit Workern startet.
-fachPortsSperren();
+import { fachPortsUmgebung } from "./fach-ports.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const ALLE_DIR = path.join(ROOT, "apps/merici-alle");
@@ -44,7 +41,7 @@ function verteiler(dir: string, port: number, extra: Record<string, string>) {
     cwd: ALLE_DIR,
     env: {
       ...process.env, DATA_DIR: dir, FAECHER: "informatik,musik", PORT: String(port), PUBLIC_URL: `http://localhost:${port}`, TRUST_PROXY_HOPS: "0",
-      MERICI_TEST_PRAEFIX: "", NODE_ENV: "production", SESSION_SECRET: GEHEIMNIS, KONTO_SCHICHT: "an", ...extra,
+      MERICI_TEST_PRAEFIX: "", NODE_ENV: "production", SESSION_SECRET: GEHEIMNIS, KONTO_SCHICHT: "an", ...fachPortsUmgebung(port), ...extra,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -369,7 +366,7 @@ function oidcEnv(mock: MockOidc, extra: Record<string, string> = {}): Record<str
 test("Eine Redirect-URI: Anmeldung in zwei Fächern über dieselbe URI, Präfix im state, fremder state abgelehnt, stille Anmeldung über dieselbe URI", { timeout: 240_000 }, async () => {
   const mock = await startMockOidc();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-oidc-vt-"));
-  const port = 18830;
+  const port = 18840;
   const v = verteiler(dir, port, oidcEnv(mock, { OIDC_GEMEINSAMER_CALLBACK: "an", KONTO_SITZUNG: "an" }));
   try {
     const gesund = await warteGesund(port, ["informatik", "musik"]);
@@ -486,7 +483,7 @@ test("Eine Redirect-URI: Anmeldung in zwei Fächern über dieselbe URI, Präfix 
 test("Eine Redirect-URI im Testsystem: Spike-Seite mit Präfix spike über dieselbe URI, im Fach weiter normal", { timeout: 240_000 }, async () => {
   const mock = await startMockOidc();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-oidc-vt-"));
-  const port = 18831;
+  const port = 18841;
   const v = verteiler(dir, port, oidcEnv(mock, {
     OIDC_GEMEINSAMER_CALLBACK: "an", TESTSYSTEM_HINWEIS: "Testsystem",
     SPIKE_AUTHORIZE_URL: `${mock.issuer}/authorize`, SPIKE_CLIENT_ID: mock.clientId, SPIKE_TOKEN_URL: `${mock.issuer}/token`, SPIKE_CLIENT_SECRET: mock.clientSecret,
@@ -532,7 +529,7 @@ test("Eine Redirect-URI im Testsystem: Spike-Seite mit Präfix spike über diese
 test("Ohne den Schalter OIDC_GEMEINSAMER_CALLBACK bleibt alles wie vorher: Pfad-URIs je Fach, state ohne Präfix, nichts am Wurzelpfad", { timeout: 240_000 }, async () => {
   const mock = await startMockOidc();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-oidc-vt-"));
-  const port = 18832;
+  const port = 18842;
   const v = verteiler(dir, port, oidcEnv(mock, { OIDC_GEMEINSAMER_CALLBACK: "aus" }));
   try {
     const gesund = await warteGesund(port, ["informatik", "musik"]);
@@ -566,7 +563,7 @@ test("Ohne den Schalter OIDC_GEMEINSAMER_CALLBACK bleibt alles wie vorher: Pfad-
 
 test("OIDC_GEMEINSAMER_CALLBACK mit Fach-Präfix bricht den Start des Verteilers ab", { timeout: 60_000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-oidc-vt-"));
-  const v = verteiler(dir, 18833, { MUSIK__OIDC_GEMEINSAMER_CALLBACK: "an", OIDC_GEMEINSAMER_CALLBACK: "an" });
+  const v = verteiler(dir, 18843, { MUSIK__OIDC_GEMEINSAMER_CALLBACK: "an", OIDC_GEMEINSAMER_CALLBACK: "an" });
   const code = await v.ende;
   assert.equal(code, 1, v.log());
   assert.match(v.log(), /MUSIK__OIDC_GEMEINSAMER_CALLBACK nicht erlaubt/);

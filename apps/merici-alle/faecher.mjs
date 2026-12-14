@@ -9,12 +9,32 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 /** Die eine Datenbank aller Fächer (Tabellen <fach>__<name>, packages/kern/server/fach-db); die Einzeldateien in ALLE sind nur noch Quelle der Migration */
 export const GESAMT = "merici.sqlite";
 
+/** Erster interner Port, wenn nichts anderes verlangt ist (Mathe 8801, Physik 8802, Informatik 8803, Musik 8804) */
+export const FACH_PORT_BASIS_STANDARD = 8801;
+
+/**
+ * Basis der internen Fach-Ports: FACH_PORT_BASIS aus der Umgebung, sonst 8801. Die Fächer liegen in der Reihenfolge von ALLE direkt
+ * hintereinander (Basis, Basis+1, …). Nur für Tests und Entwicklung gedacht: Mehrere Verteiler auf einem Rechner (parallele Testdateien)
+ * brauchen verschiedene Blöcke. Im Betrieb bleibt der Wert ungesetzt. Ein ungültiger Wert bricht ab, er wird nie stillschweigend ersetzt.
+ */
+export function fachPortBasis(env = process.env, anzahl = 4) {
+  const roh = env.FACH_PORT_BASIS?.trim();
+  if (!roh) return FACH_PORT_BASIS_STANDARD;
+  const n = Number(roh);
+  if (!/^\d+$/.test(roh) || !Number.isInteger(n) || n < 1024 || n + anzahl - 1 > 65535) {
+    throw new Error(`FACH_PORT_BASIS=${roh} ist ungültig (ganze Zahl von 1024 bis ${65535 - anzahl + 1} erwartet).`);
+  }
+  return n;
+}
+
+const BASIS = fachPortBasis();
+
 /** Fach → Ordner, Datenbankdatei (alte Namen aus Kompatibilität, wie in den einzelnen Containern) und interner Port */
 export const ALLE = {
-  mathe: { app: "merici-mathe", db: "mericimathe.sqlite", port: 8801 },
-  physik: { app: "merici-physik", db: "angelektron.sqlite", port: 8802 },
-  informatik: { app: "merici-informatik", db: "nutrotto.sqlite", port: 8803 },
-  musik: { app: "merici-musik", db: "mericimusik.sqlite", port: 8804 },
+  mathe: { app: "merici-mathe", db: "mericimathe.sqlite", port: BASIS },
+  physik: { app: "merici-physik", db: "angelektron.sqlite", port: BASIS + 1 },
+  informatik: { app: "merici-informatik", db: "nutrotto.sqlite", port: BASIS + 2 },
+  musik: { app: "merici-musik", db: "mericimusik.sqlite", port: BASIS + 3 },
 };
 
 /**
