@@ -1,6 +1,7 @@
 // merici-daten: Daten des gemeinsamen Containers (eine Datei merici.sqlite, Tabellen <fach>__<name>).
-// Alle Befehle außer inventar, sichern, checkpoint und den konten-Befehlen des Betriebs (trennen, zusammenfuehren, sperren, entsperren,
-// abmeldungen-anwenden, bereinigen, auskunft, loeschen, protokoll) nur bei gestopptem Container; diese sind für den laufenden Betrieb gedacht.
+// Alle Befehle außer inventar, sichern, checkpoint, konten-inventar, konten-pruefen, dem Trockenlauf von konten-verknuepfen und den konten-Befehlen
+// des Betriebs (trennen, zusammenfuehren, sperren, entsperren, abmeldungen-anwenden, bereinigen, auskunft, loeschen, protokoll) nur bei gestopptem
+// Container; diese sind für den laufenden Betrieb gedacht.
 //
 //   npx tsx packages/kern/scripts/merici-daten.ts <befehl> [--ordner /data] …
 //
@@ -40,6 +41,23 @@
 //                                                  --lehrkraefte (ihre eigenen Inhalte wie Übungsblätter, Serien und Pläne gehen mit). Davor immer eine Sicherung
 //   konten-protokoll                               Zahlen über das Löschprotokoll (<ordner>/.konten-loeschprotokoll); Ausgang 1, wenn die Rechte nicht 600 sind
 //
+//   Messen und Verknüpfen (Plan einheitliche Anmeldung, 3.4 und 4.3 bis 4.6):
+//   konten-inventar                                Zahlen über die Fach-Personen aller Fächer: Kennungen, Lücken, Demo, lokale Konten, Namensdubletten, Code-Kinder,
+//                                                  Anbieter der Verwaltung, Gegenüberstellung der Fächer (gleiche iserv_uuid, gleiche oder verschiedene sub), was
+//                                                  konten-verknuepfen daraus machen würde. Schreibt nichts, arbeitet auf einer Online-Kopie (auch bei laufendem Container)
+//   konten-verknuepfen [--ausfuehren] [--ohne-sicherung] [--abweichungen-freigeben N] [--vergleiche-mit bericht.json] [--bericht bericht.json]
+//                                                  legt das Konto-Schema an und baut konto__person, -zuordnung und -identitaet aus den Fach-Tabellen (nur Rang 1, iserv_uuid;
+//                                                  auch für Personen, die nur in einem Fach stehen). Ohne --ausfuehren (oder mit --trocken) ein Trockenlauf auf einer Kopie, der
+//                                                  verbindliche Bericht vor jedem Echtlauf. --ausfuehren: NUR im Stillstand des ganzen Containers (die Datei wird gesperrt; läuft
+//                                                  noch etwas, bricht der Befehl mit Ausgang 3 ab), mit Checkpoint, Sicherung, einer einzigen Transaktion und Fach-Hash vorher/nachher.
+//                                                  Abweichungen bei account oder Nachname verknüpfter Personen brechen ab, bis --abweichungen-freigeben mit der Zahl aus dem
+//                                                  Trockenlauf gesetzt ist. --bericht schreibt die Zahlen (Rechte 600; die Datei darf noch nicht existieren, das wird vor dem Lauf geprüft),
+//                                                  --vergleiche-mit bricht ab, wenn sie vom Trockenlauf abweichen. Ein fehlender Wert nach einer Option ist ein Fehler.
+//                                                  ABWEICHUNG VOM PLAN (3.4, 4.3: „--trocken und ohne --trocken“): Der Echtlauf braucht ausdrücklich --ausfuehren, ohne das Flag läuft
+//                                                  immer der Trockenlauf. Skripte (konten-test.sh, Betriebsanleitung) müssen --ausfuehren setzen. Nach dem Echtlauf: konten-pruefen
+//   konten-pruefen                                 Invarianten der Konto-Tabellen, Nachweise des letzten Laufs neu berechnet, unabhängiges Gegenprüfen, Abweichungen bei account
+//                                                  und Nachname; ändert nichts; Ausgang 1 bei einem Fehler. Warnt vor Exportdateien über 30 Tage
+//
 // Geheimnisse für die Probe kommen aus der Umgebung: <FACH>__SESSION_SECRET bzw. SESSION_SECRET (wie im Container).
 // Ausgaben enthalten nie Inhalte, nur Namen, Zahlen und Hashes.
 
@@ -49,8 +67,11 @@ import { DatabaseSync } from "node:sqlite";
 import { kopiere, existiert } from "../server/merge/dateien.ts";
 import { FAECHER } from "../server/merge/faecher.ts";
 import { klassenMessung, kursAnteil, mitKopie, subMessung, verknuepfbarkeit, zeilenMessung } from "../server/merge/messung.ts";
-import { sichereGesamt, sicherungsName } from "../server/merge/sichern.ts";
+import { mitOnlineKopie, sichereGesamt, sicherungsName } from "../server/merge/sichern.ts";
 import { KontoFehler } from "../server/konto/operationen.ts";
+import { fehlendeFaecher, kontenInventar } from "../server/merge/konten-inventar.ts";
+import { pruefeKonten } from "../server/merge/konten-pruefen.ts";
+import { kontenVerknuepfen, type PlanZahlen } from "../server/merge/konten-verknuepfen.ts";
 import {
   checkpoint,
   kontenAbmeldungenAnwenden,
@@ -80,6 +101,14 @@ const opt = (name: string): string | undefined => {
   return i >= 0 ? rest[i + 1] : undefined;
 };
 const flag = (name: string) => rest.includes(`--${name}`);
+/** Wert einer Option, die einen braucht: fehlt er (Ende der Zeile oder gleich die nächste Option), ist das ein Fehler statt still ignoriert zu werden */
+const pflichtOpt = (name: string): string | undefined => {
+  const i = rest.indexOf(`--${name}`);
+  if (i < 0) return undefined;
+  const v = rest[i + 1];
+  if (v === undefined || v.startsWith("--")) throw new Error(`--${name} braucht einen Wert.`);
+  return v;
+};
 const ordner = path.resolve(opt("ordner") ?? process.env.DATA_DIR ?? "/data");
 const gesamt = path.join(ordner, GESAMT_DATEI);
 const log = (z: string) => console.log(z);
@@ -276,6 +305,59 @@ async function main() {
       log(`Löschprotokoll: ${p.eintraege} Eintrag/Einträge, ${p.hashes} Hash(es), Rechte ${p.rechte}`);
       for (const [art, n] of Object.entries(p.nachArt)) log(`  ${art.padEnd(16)} ${n}`);
       if (!p.rechteIn600) { log("Rechte sind NICHT 600: mit chmod 600 beheben."); process.exitCode = 1; }
+      return;
+    }
+    case "konten-inventar": {
+      const ergebnis = await mitOnlineKopie(gesamt, ordner, (db) => ({ ...kontenInventar(db), fehlendeFaecher: fehlendeFaecher(db) }));
+      log(JSON.stringify(ergebnis, null, 2));
+      return;
+    }
+    case "konten-verknuepfen": {
+      if (flag("ausfuehren") && flag("trocken")) throw new Error("konten-verknuepfen: --ausfuehren und --trocken schließen sich aus.");
+      // alle Angaben prüfen, bevor etwas geschieht (der Bericht darf erst nach dem Echtlauf nicht mehr an einer Kleinigkeit scheitern)
+      const vergleichDatei = pflichtOpt("vergleiche-mit");
+      const berichtDatei = pflichtOpt("bericht");
+      const freigabe = pflichtOpt("abweichungen-freigeben");
+      if (freigabe !== undefined && !/^\d+$/.test(freigabe)) throw new Error("--abweichungen-freigeben: eine ganze Zahl (aus dem Trockenlauf)");
+      let vergleichMit: PlanZahlen | null = null;
+      if (vergleichDatei) {
+        const v = JSON.parse(fs.readFileSync(path.resolve(vergleichDatei), "utf8")) as { zahlen?: PlanZahlen };
+        if (!v.zahlen) throw new Error("--vergleiche-mit: die Datei enthält keinen Bericht von konten-verknuepfen (Feld „zahlen“ fehlt).");
+        vergleichMit = v.zahlen;
+      }
+      const ziel = berichtDatei ? path.resolve(berichtDatei) : null;
+      if (ziel) {
+        if (fs.existsSync(ziel)) throw new Error(`--bericht: ${ziel} gibt es schon (wird nie überschrieben): anderen Namen wählen. Nichts geändert.`);
+        if (!fs.existsSync(path.dirname(ziel))) throw new Error(`--bericht: der Ordner ${path.dirname(ziel)} fehlt. Nichts geändert.`);
+      }
+      const b = await kontenVerknuepfen(ordner, {
+        ausfuehren: flag("ausfuehren"),
+        ohneSicherung: flag("ohne-sicherung"),
+        abweichungenFreigabe: freigabe === undefined ? undefined : Number(freigabe),
+        vergleichMit,
+      });
+      const text = JSON.stringify(b, null, 2);
+      // erst ausgeben, dann ablegen: scheitert das Ablegen nach einem Echtlauf, ist der Bericht trotzdem sichtbar (und alles ist committet)
+      log(text);
+      if (ziel) {
+        try {
+          fs.writeFileSync(ziel, text + "\n", { mode: 0o600, flag: "wx" });
+          fs.chmodSync(ziel, 0o600);
+        } catch (e) {
+          console.error(`Der Bericht konnte nicht in ${ziel} gespeichert werden (${(e as Error).message}); die Ausgabe oben ist vollständig.${b.trocken ? "" : " Der Echtlauf ist trotzdem abgeschlossen."}`);
+          process.exitCode = 1;
+        }
+      }
+      log(b.trocken
+        ? `Trockenlauf auf einer Kopie: nichts in ${GESAMT_DATEI} geändert.${b.freigabeNoetig ? ` Für den Echtlauf: --abweichungen-freigeben ${b.zahlen.abweichungen.personen}.` : ""}`
+        : `Echtlauf abgeschlossen: ${b.geschrieben.personen} Person(en), ${b.geschrieben.zuordnungen} Zuordnung(en), ${b.geschrieben.identitaeten} Identität(en), ${b.geschrieben.vorschlaege} Vorschlag/Vorschläge. Fach-Tabellen vor und nach gleich.`);
+      return;
+    }
+    case "konten-pruefen": {
+      const b = await mitOnlineKopie(gesamt, ordner, (db) => pruefeKonten(db, { ordner }));
+      log(JSON.stringify(b, null, 2));
+      log(b.ok ? `Prüfung in Ordnung${b.warnungen.length ? `, ${b.warnungen.length} Warnung(en)` : ""}.` : `Prüfung ROT: ${b.fehler.length} Fehler.`);
+      process.exitCode = b.ok ? 0 : 1;
       return;
     }
     case "sub-messung":

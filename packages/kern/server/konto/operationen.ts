@@ -27,7 +27,15 @@ export type KontoFehlerCode =
   /** Löschen über alle Fächer: eine Fach-Person ist Lehrkraft (ihre Klassen gingen mit), ohne ausdrückliche Zustimmung */
   | "lehrkraft"
   /** Löschen über alle Fächer: die Tabellen eines Fachs der Person fehlen in der Datei */
-  | "fach-fehlt";
+  | "fach-fehlt"
+  /** konten-verknuepfen: Die Gesamtdatei ist noch in Gebrauch (Container läuft), der Echtlauf braucht den Stillstand */
+  | "laeuft"
+  /** konten-verknuepfen: account oder Nachname weichen bei verknüpften Personen ab und die Zahl ist nicht ausdrücklich freigegeben */
+  | "abweichung"
+  /** konten-verknuepfen: Zahlen weichen vom Probelauf ab (--vergleiche-mit) */
+  | "vergleich"
+  /** konten-verknuepfen: ein Nachweis (Soll und Ist, Hash, Invarianten, Fach-Tabellen vor und nach) stimmt nicht; alles zurückgenommen */
+  | "nachweis";
 
 /** Eine Regel verbietet die Operation; es wurde nichts geändert. Der Code ist für Tests und Berichte fest. */
 export class KontoFehler extends Error {

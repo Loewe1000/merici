@@ -318,23 +318,30 @@ export function fachHeraus(gesamt: string, fach: string, ziel: string): KopierBe
  * Überblick über eine Gesamtdatei (nur lesend): Fächer, Tabellen, Zeilen, Marke, Meta ohne Werte von Geheimnissen.
  * `konto` nennt Tabellen mit dem Präfix konto__ (gemeinsames Konto, kein Fach): sie zählen nicht als `fremd`.
  */
-export function inventarGesamt(gesamt: string): { marke: boolean; layout: number; faecher: { fach: string; tabellen: number; zeilen: number }[]; konto: string[]; fremd: string[] } {
+export function inventarGesamt(gesamt: string): GesamtInventar {
   const db = new DatabaseSync(gesamt, { readOnly: true });
   try {
-    const marke = (db.prepare("PRAGMA application_id").get() as { application_id: number }).application_id === MERICI_ANWENDUNG;
-    const layout = (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
-    const alle = objekte(db, "main").filter((o) => o.type === "table");
-    const faecher = FAECHER.map((f) => {
-      const tabs = alle.filter((o) => o.name.startsWith(f.fach + "__"));
-      const zeilen = tabs.reduce((s, t) => s + (db.prepare(`SELECT count(*) AS n FROM "${t.name}"`).get() as { n: number }).n, 0);
-      return { fach: f.fach, tabellen: tabs.length, zeilen };
-    }).filter((f) => f.tabellen > 0);
-    const konto = alle.map((o) => o.name).filter((n) => n.startsWith("konto__"));
-    const fremd = alle.map((o) => o.name).filter((n) => n !== "merici_meta" && !n.startsWith("konto__") && !FAECHER.some((f) => n.startsWith(f.fach + "__")));
-    return { marke, layout, faecher, konto, fremd };
+    return inventarVonVerbindung(db);
   } finally {
     db.close();
   }
+}
+
+export type GesamtInventar = { marke: boolean; layout: number; faecher: { fach: string; tabellen: number; zeilen: number }[]; konto: string[]; fremd: string[] };
+
+/** Dasselbe über eine schon offene Verbindung (z. B. die gesperrte des Echtlaufs von konten-verknuepfen, neben der keine zweite öffnen darf) */
+export function inventarVonVerbindung(db: DatabaseSync): GesamtInventar {
+  const marke = (db.prepare("PRAGMA application_id").get() as { application_id: number }).application_id === MERICI_ANWENDUNG;
+  const layout = (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
+  const alle = objekte(db, "main").filter((o) => o.type === "table");
+  const faecher = FAECHER.map((f) => {
+    const tabs = alle.filter((o) => o.name.startsWith(f.fach + "__"));
+    const zeilen = tabs.reduce((s, t) => s + (db.prepare(`SELECT count(*) AS n FROM "${t.name}"`).get() as { n: number }).n, 0);
+    return { fach: f.fach, tabellen: tabs.length, zeilen };
+  }).filter((f) => f.tabellen > 0);
+  const konto = alle.map((o) => o.name).filter((n) => n.startsWith("konto__"));
+  const fremd = alle.map((o) => o.name).filter((n) => n !== "merici_meta" && !n.startsWith("konto__") && !FAECHER.some((f) => n.startsWith(f.fach + "__")));
+  return { marke, layout, faecher, konto, fremd };
 }
 
 /** Überblick über eine Einzeldatei (nur lesend, über eine Kopie, weil das Öffnen eines WAL-Betriebs -shm schreiben kann) */

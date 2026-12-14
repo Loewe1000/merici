@@ -119,6 +119,8 @@ Fächer nutzt, lässt die anderen mit `FAECHER` weg.
 | `sichern` | Sicherung von `merici.sqlite` nach `data/backups/`, danach geprüft |
 | `heraus --fach mathe --ziel datei` | ein Fach als eigene Datei (z. B. für einen Umzug) |
 | `zusammenfuehren`, `pruefen`, `zurueck` | Umstieg von einer Datei je Fach und zurück (siehe unten) |
+| `konten-inventar`, `konten-pruefen` | Zahlen über die Fach-Personen und Prüfung der Konto-Tabellen; arbeiten auf einer Kopie, ändern nichts |
+| `konten-verknuepfen` | legt die Konto-Personen an. Ohne `--ausfuehren` ein Trockenlauf auf einer Kopie (auch bei laufendem Container); der Echtlauf braucht **ausdrücklich `--ausfuehren`** und den Stillstand des Containers (Abweichung vom Plan, der „ohne `--trocken`“ nennt: sicherer). Danach `konten-pruefen`; der Fach-Hash vorher und nachher steht im Bericht. Mehr im Kopf von `merici-daten.ts` |
 
 ## Umzug von einzelnen Containern und von älteren Versionen
 

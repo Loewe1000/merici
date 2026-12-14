@@ -10,6 +10,8 @@
 #   stillstand <befehl> …   Container anhalten, den Befehl in einem zweiten Gefäß mit demselben Datenordner ausführen (ohne Netz), Container
 #                           wieder starten (auch nach einem Fehler), Probe bis „gesund“: konten-verknuepfen, -zurueck, -export, -import,
 #                           -wiederanwenden, -abmeldungen-anwenden, -bereinigen, sichern, checkpoint
+# konten-verknuepfen: Der Echtlauf braucht ausdrücklich --ausfuehren (Abweichung vom Plan, der „ohne --trocken“ nennt: sicherer, ohne das Flag läuft
+# immer nur der Trockenlauf auf einer Kopie). Beispiel: stillstand konten-verknuepfen --ausfuehren --vergleiche-mit <Bericht-des-Trockenlaufs>
 # --tty: interaktiv (Passphrase von konten-export und konten-import wird eingegeben, nie als Argument übergeben)
 # --trocken druckt jeden ssh- und docker-Aufruf und führt keinen aus.
 #
