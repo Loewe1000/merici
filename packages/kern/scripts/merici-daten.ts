@@ -1,5 +1,5 @@
 // merici-daten: Daten des gemeinsamen Containers (eine Datei merici.sqlite, Tabellen <fach>__<name>).
-// Alle Befehle außer inventar, sichern, checkpoint, konten-inventar, konten-pruefen, dem Trockenlauf von konten-verknuepfen und den konten-Befehlen
+// Alle Befehle außer inventar, sichern, checkpoint, konten-inventar, konten-pruefen, konten-export, den Trockenläufen von konten-verknuepfen, -import, -zurueck, -wiederanwenden und den konten-Befehlen
 // des Betriebs (trennen, zusammenfuehren, sperren, entsperren, abmeldungen-anwenden, bereinigen, auskunft, loeschen, protokoll) nur bei gestopptem
 // Container; diese sind für den laufenden Betrieb gedacht.
 //
@@ -41,6 +41,27 @@
 //                                                  --lehrkraefte (ihre eigenen Inhalte wie Übungsblätter, Serien und Pläne gehen mit). Davor immer eine Sicherung
 //   konten-protokoll                               Zahlen über das Löschprotokoll (<ordner>/.konten-loeschprotokoll); Ausgang 1, wenn die Rechte nicht 600 sind
 //
+//   Export und Rückweg (Plan einheitliche Anmeldung, 3.4, 4.4, 5.1). Die Passphrase wird nie als Argument übergeben: auf der Tastatur ohne Anzeige
+//   (Terminal nötig, beim Anlegen einer Datei zweimal) oder mit --passphrase-stdin als erste Zeile der Standardeingabe; mindestens 16 Zeichen.
+//   konten-export [--datei konten-export-NAME.enc] [--passphrase-stdin]
+//                                                  schreibt die Entscheidungen von Menschen (manuelle Verknüpfungen, Zweifelsfälle samt Sperrliste und Sperrmarken
+//                                                  gelöschter Kinder, Sperren, Klassenlehrkraft, Rechte, Salz, Einschaltstichtage, Audit) verschlüsselt (scrypt, AES-256-GCM)
+//                                                  in den Datenordner (Rechte 600, nie überschrieben), mit Schlüsseln statt Konto-IDs. Läuft im laufenden Betrieb
+//   konten-import --datei NAME [--trocken] [--behalten] [--widersprueche-hinnehmen] [--sperrmarken-verlieren] [--ohne-sicherung] [--passphrase-stdin]
+//                                                  spielt einen Export zurück. --trocken: auf einer Kopie. Echtlauf NUR im Stillstand (Sperre, Checkpoint, Sicherung, eine
+//                                                  Transaktion); löscht die Datei danach nur, wenn nichts übrig blieb (nicht mit --behalten, nicht bei Konflikten, abweichendem
+//                                                  Stand oder verworfenen Zeilen: der Grund steht in der Ausgabe). Bricht ohne --widersprueche-hinnehmen ab, wenn die Sperrliste
+//                                                  einer bestehenden Verknüpfung widerspricht, und ohne --sperrmarken-verlieren, wenn im Konto schon Sperrmarken gelöschter
+//                                                  Kinder mit dem neuen Salz liegen. Reihenfolge: erst konten-import, dann die Fächer wieder für Nutzer freigeben
+//   konten-zurueck [--export NAME] [--ausfuehren] [--ohne-sicherung] [--passphrase-stdin]
+//                                                  entfernt alle konto__*-Tabellen (Rückweg); Fach-Tabellen unverändert (Hash vorher/nachher). Ohne --ausfuehren ein Trockenlauf
+//                                                  auf einer Kopie. --ausfuehren NUR im Stillstand; ohne --export schreibt der Befehl den Export im selben Lauf, mit --export muss
+//                                                  dessen Stand dem aktuellen entsprechen (sonst Abbruch, nichts entfernt). Sitzungen gesperrter Personen werden vorher gelöscht
+//   konten-wiederanwenden [--ausfuehren] [--auch-schluessel] [--ohne-sicherung]
+//                                                  wendet das Löschprotokoll nach einer Wiederherstellung der Datenbank erneut an (gelöschte Kinder und Personen, Sperren,
+//                                                  Abmelde-Marken). Löschen nur über (Fach, users.id); Treffer nur über einen Schlüssel nur mit --auch-schluessel. Ohne --ausfuehren
+//                                                  ein Trockenlauf; Echtlauf NUR im Stillstand. Wiederholbar
+//
 //   Messen und Verknüpfen (Plan einheitliche Anmeldung, 3.4 und 4.3 bis 4.6):
 //   konten-inventar                                Zahlen über die Fach-Personen aller Fächer: Kennungen, Lücken, Demo, lokale Konten, Namensdubletten, Code-Kinder,
 //                                                  Anbieter der Verwaltung, Gegenüberstellung der Fächer (gleiche iserv_uuid, gleiche oder verschiedene sub), was
@@ -71,6 +92,11 @@ import { mitOnlineKopie, sichereGesamt, sicherungsName } from "../server/merge/s
 import { KontoFehler } from "../server/konto/operationen.ts";
 import { fehlendeFaecher, kontenInventar } from "../server/merge/konten-inventar.ts";
 import { pruefeKonten } from "../server/merge/konten-pruefen.ts";
+import { kontenExport } from "../server/merge/konten-export.ts";
+import { kontenImport } from "../server/merge/konten-import.ts";
+import { liesPassphrase } from "../server/merge/konten-passphrase.ts";
+import { kontenWiederanwenden } from "../server/merge/konten-wiederanwenden.ts";
+import { kontenZurueck } from "../server/merge/konten-zurueck.ts";
 import { kontenVerknuepfen, type PlanZahlen } from "../server/merge/konten-verknuepfen.ts";
 import {
   checkpoint,
@@ -305,6 +331,55 @@ async function main() {
       log(`Löschprotokoll: ${p.eintraege} Eintrag/Einträge, ${p.hashes} Hash(es), Rechte ${p.rechte}`);
       for (const [art, n] of Object.entries(p.nachArt)) log(`  ${art.padEnd(16)} ${n}`);
       if (!p.rechteIn600) { log("Rechte sind NICHT 600: mit chmod 600 beheben."); process.exitCode = 1; }
+      return;
+    }
+    case "konten-export": {
+      const passphrase = await liesPassphrase({ ausStdin: flag("passphrase-stdin"), bestaetigen: true });
+      const b = kontenExport(ordner, { passphrase, datei: pflichtOpt("datei") });
+      log(`Export geschrieben: ${b.datei} (${b.bytes} Byte, Rechte 600, verschlüsselt). Stand ${b.stand.gesamt.slice(0, 16)}`);
+      for (const [k, v] of Object.entries(b.zahlen)) log(`  ${k.padEnd(28)} ${typeof v === "object" ? JSON.stringify(v) : v}`);
+      log("Die Passphrase wird nirgends gespeichert: ohne sie ist die Datei nicht lesbar. Aufbewahrung höchstens 30 Tage (konten-pruefen warnt).");
+      return;
+    }
+    case "konten-import": {
+      const datei = pflichtOpt("datei");
+      if (!datei) throw new Error("konten-import braucht --datei NAME (eine Exportdatei im Datenordner)");
+      const passphrase = await liesPassphrase({ ausStdin: flag("passphrase-stdin"), bestaetigen: false });
+      const b = await kontenImport(ordner, {
+        datei, passphrase, trocken: flag("trocken"), behalten: flag("behalten"),
+        widerspruecheHinnehmen: flag("widersprueche-hinnehmen"), sperrmarkenVerlieren: flag("sperrmarken-verlieren"), ohneSicherung: flag("ohne-sicherung"),
+      });
+      if (b.sicherung) log(`Gesichert und geprüft: ${b.sicherung}`);
+      const { trocken, sicherung, warnungen, abmeldungen, ...zahlen } = b;
+      void sicherung;
+      for (const [k, v] of Object.entries(zahlen)) log(`  ${k.padEnd(24)} ${typeof v === "object" ? JSON.stringify(v) : v}`);
+      for (const f of abmeldungen) log(`  ${f.fach.padEnd(11)} ${f.sessionsGeloescht} Fach-Sitzung(en) gelöscht, ${f.schluesselWiderrufen} MCP-Schlüssel widerrufen`);
+      for (const w of warnungen) log(`  Warnung ${w.code}: ${w.anzahl}`);
+      if (b.behaltenGruende.length) log(`Die Exportdatei ${trocken ? "bliebe" : "bleibt"} liegen, sie ist die einzige Quelle des Übrigen: ${b.behaltenGruende.join("; ")}.`);
+      log(trocken ? "Trockenlauf auf einer Kopie: nichts geändert." : b.dateiGeloescht ? "Zurückgespielt, Exportdatei gelöscht." : "Zurückgespielt, Exportdatei behalten.");
+      return;
+    }
+    case "konten-zurueck": {
+      const ausfuehren = flag("ausfuehren");
+      const exportDatei = pflichtOpt("export");
+      const passphrase = await liesPassphrase({ ausStdin: flag("passphrase-stdin"), bestaetigen: !exportDatei && ausfuehren });
+      const b = await kontenZurueck(ordner, { passphrase, exportDatei, ausfuehren, ohneSicherung: flag("ohne-sicherung") });
+      if (b.sicherung) log(`Gesichert und geprüft: ${b.sicherung}`);
+      log(`Export: ${b.export.datei ?? "(im Echtlauf wird einer geschrieben)"}${b.export.neuGeschrieben ? " (neu geschrieben und zurückgelesen)" : ""}, Stand ${b.export.stand.gesamt.slice(0, 16)}`);
+      for (const [k, v] of Object.entries(b.export.zahlen)) log(`  ${k.padEnd(28)} ${typeof v === "object" ? JSON.stringify(v) : v}`);
+      for (const f of b.abmeldungen) log(`  ${f.fach.padEnd(11)} ${f.sessionsGeloescht} Fach-Sitzung(en) gelöscht, ${f.schluesselWiderrufen} MCP-Schlüssel widerrufen`);
+      log(`  ${b.tabellen} konto__-Tabelle(n) mit ${b.zeilen} Zeile(n) ${b.trocken ? "würden entfernt" : "entfernt"}; Fach-Tabellen vorher und nachher gleich (${b.fachTabellen?.tabellen} Tabellen, ${b.fachTabellen?.zeilen} Zeilen).`);
+      log(b.trocken ? "Trockenlauf auf einer Kopie: nichts geändert. Mit --ausfuehren (im Stillstand) anwenden." : "Konto-Schema entfernt. Vor dem Neustart KONTO_SCHICHT=aus lassen (sonst legt der Start das Schema leer neu an).");
+      return;
+    }
+    case "konten-wiederanwenden": {
+      const b = await kontenWiederanwenden(ordner, { ausfuehren: flag("ausfuehren"), auchSchluessel: flag("auch-schluessel"), ohneSicherung: flag("ohne-sicherung") });
+      if (b.sicherung) log(`Gesichert und geprüft: ${b.sicherung}`);
+      const { trocken, sicherung, abmeldungen, ...zahlen } = b;
+      void sicherung;
+      for (const [k, v] of Object.entries(zahlen)) log(`  ${k.padEnd(28)} ${typeof v === "object" ? JSON.stringify(v) : v}`);
+      for (const f of abmeldungen) log(`  ${f.fach.padEnd(11)} ${f.sessionsGeloescht} Fach-Sitzung(en) gelöscht, ${f.schluesselWiderrufen} MCP-Schlüssel widerrufen`);
+      log(trocken ? "Trockenlauf auf einer Kopie: nichts geändert. Mit --ausfuehren (im Stillstand) anwenden." : "Löschprotokoll angewendet.");
       return;
     }
     case "konten-inventar": {

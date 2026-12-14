@@ -5,15 +5,18 @@
 #   STUB_KI=0|1 (KI_ANBIETER=aus fehlt/SMTP_HOST da)   STUB_PORT (Port der .env, Standard 8795)   STUB_MOUNT_GLEICH=1 (Ordner = Mount von merici)
 #   STUB_PUBLISHED (veröffentlichter Port von merici)   STUB_PORT_BELEGT=1 (ss zeigt den Port belegt)   STUB_TESTCONTAINER=1 (merici-test läuft)
 #   STUB_IMAGE_VORHER, STUB_IMAGE_NACHHER (Image-ID von merici, erster bzw. spätere Aufrufe)   STUB_FREI_KB (df)   STUB_DB_KB (du)
-#   STUB_MARKE_KOPIE=0 (data/.testkopie-geprueft fehlt)
+#   STUB_MARKE_KOPIE=0 (data/.testkopie-geprueft fehlt)   STUB_SCHICHT=an (Kurzform: KONTO_SCHICHT=an im Testcontainer), STUB_SCHICHT_CONTAINER / STUB_SCHICHT_ENV (Zeilen), STUB_SCHICHT_FEHLER
 args=("$@")
-# ssh [-o X] HOST BEFEHL …: Optionen und Host überspringen
-i=0
-while [ "${args[$i]:-}" = "-o" ]; do i=$((i + 2)); done
+# ssh [-n] [-t] [-o X] HOST BEFEHL …: Optionen und Host überspringen
+i=0; KEIN_EIN=0
+while [ "${args[$i]:-}" = "-o" ] || [ "${args[$i]:-}" = "-n" ] || [ "${args[$i]:-}" = "-t" ]; do
+  if [ "${args[$i]:-}" = "-o" ]; then i=$((i + 2)); else [ "${args[$i]:-}" = "-n" ] && KEIN_EIN=1; i=$((i + 1)); fi
+done
 host="${args[$i]:-}"; i=$((i + 1))
 cmd="${args[*]:$i}"
 printf '%s\t%s\001' "$host" "$cmd" >> "${STUB_LOG:?STUB_LOG fehlt}"
-[ -t 0 ] || cat >/dev/null
+# Standardeingabe: wie das echte ssh: mit -n nichts (/dev/null), sonst alles lesen; mit STUB_STDIN=<Datei> wird sie dort angehängt (belegt, was ankommt)
+if [ "$KEIN_EIN" = 1 ]; then :; elif [ -n "${STUB_STDIN:-}" ]; then cat >> "$STUB_STDIN"; else [ -t 0 ] || cat >/dev/null; fi
 zaehler="${STUB_LOG}.image"
 case "$cmd" in
   "test -e '"*"STILLGELEGT'") exit 1 ;;
@@ -35,6 +38,15 @@ case "$cmd" in
   *"KI_ANBIETER=aus"*) [ "${STUB_KI:-1}" = 1 ] && exit 0 || exit 1 ;;
   *"grep -E '^MERICI_PORT='"*) echo "${STUB_PORT:-8795}"; exit 0 ;;
   *"grep -E '^MERICI_NAME='"*) echo merici-test; exit 0 ;;
+  *"KONTO_SCHICHT"*)
+    # liefert die ZEILEN (wie grep auf dem Server), die Auswertung des Werts macht das Skript selbst; \n und \r in den Werten werden aufgelöst
+    #   Umgebung des Containers (docker inspect …): STUB_SCHICHT_CONTAINER, .env: STUB_SCHICHT_ENV; STUB_SCHICHT=an ist die Kurzform für KONTO_SCHICHT=an im Container
+    #   STUB_SCHICHT_FEHLER=container|env: der Zugriff scheitert (Ausgang 1)
+    case "$cmd" in
+      *"inspect "*) [ "${STUB_SCHICHT_FEHLER:-}" = container ] && exit 1; printf '%b\n' "${STUB_SCHICHT_CONTAINER:-${STUB_SCHICHT:+KONTO_SCHICHT=$STUB_SCHICHT}}" ;;
+      *) [ "${STUB_SCHICHT_FEHLER:-}" = env ] && exit 1; printf '%b\n' "${STUB_SCHICHT_ENV:-}" ;;
+    esac
+    exit 0 ;;
   *"du -sk"*) echo "${STUB_DB_KB:-1000}"; exit 0 ;;
   *"df -Pk"*) echo "${STUB_FREI_KB:-99999999}"; exit 0 ;;
   *".testkopie-geprueft"*"sha256sum"*) [ "${STUB_MARKE_KOPIE:-1}" = 1 ] && exit 0; echo "✗ data/.testkopie-geprueft fehlt (Stub)" >&2; exit 1 ;;

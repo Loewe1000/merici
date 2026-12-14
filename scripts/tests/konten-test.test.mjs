@@ -142,7 +142,7 @@ test("live: docker exec nur gegen den Testcontainer, Befehl und Argumente unver�
 test("Befehle und Argumente: nur aus der Liste des Modus, nie ein Shell-Zeichen; alles vor dem ersten Serveraufruf", () => {
   const abgelehnt = [
     ["live", "konten-verknuepfen"], // Stillstand-Befehl im Modus live
-    ["live", "konten-zurueck"],
+    ["live", "konten-verknuepfen", "--ausfuehren"],
     ["live", "sub-messung"],
     ["live", "zusammenfuehren"],
     ["live", "inventar; rm -rf /"],
@@ -243,4 +243,220 @@ test("Matrix: über alle Modi, Namen und Fehlerfälle berührt kein einziger Bef
   assert.ok(alle.length > 100, `${alle.length} Befehle geprüft`);
   assert.ok(alle.some((z) => /docker (exec|stop) merici-test/.test(z)));
   assert.ok(alle.every((z) => !/docker (exec|stop|start|run|rm|update) merici( |$)/.test(z)));
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Paket 5b: Export, Import, Rückweg und Wiederanwenden im Stillstand des TESTcontainers (Name und Ordner aus deploy.test.env und den Parametern)
+
+const BEFEHLE_5B = [
+  ["konten-export", "--datei", "konten-export-x.enc"],
+  ["konten-import", "--datei", "konten-export-x.enc", "--trocken"],
+  ["konten-zurueck", "--export", "konten-export-x.enc", "--ausfuehren"],
+  ["konten-wiederanwenden", "--ausfuehren"],
+];
+const ablaufVon = (zeilen) => zeilen.find((z) => /docker stop merici-test/.test(z) || /docker stop [a-z0-9-]+/.test(z));
+
+test("5b im Stillstand: jeder Befehl hält nur den Testcontainer an, wechselt in den Testordner aus deploy.test.env, hängt dessen data ein und startet wieder", () => {
+  for (const name of ["merici-test", "merici-test2"]) {
+    for (const befehl of BEFEHLE_5B) {
+      const r = lauf(["--name", name, "stillstand", ...befehl], { envDir: einstellungen({ testDir: "/srv/docker/testsystem-b" }) });
+      assert.equal(r.status, 0, `${name} ${befehl[0]}: ${r.alles}`);
+      const ablauf = ablaufVon(r.zeilen);
+      assert.ok(ablauf, `${name} ${befehl[0]}: Ablauf vorhanden`);
+      assert.match(ablauf, /cd '\/srv\/docker\/testsystem-b'/, "Ordner aus deploy.test.env");
+      assert.ok(!ablauf.includes("/srv/docker/merici'") && !/cd '[^']*\/merici'/.test(ablauf), "nie der Ordner der Produktion");
+      const stop = ablauf.indexOf(`docker stop ${name} `);
+      const run = ablauf.indexOf("docker run --rm");
+      const start = ablauf.indexOf(`docker start ${name} `);
+      assert.ok(stop >= 0 && stop < run && run < start, `${name} ${befehl[0]}: stop, run, start`);
+      assert.match(ablauf, /--network none/);
+      assert.match(ablauf, /-v "\$PWD\/data:\/data"/);
+      assert.match(ablauf, new RegExp(`${befehl.join(" ").replace(/[.]/g, "\\.")} --ordner /data`));
+      assert.match(ablauf, new RegExp(`inspect ${name} --format '\\{\\{\\.Config\\.Image\\}\\}'`), "Image des Testcontainers");
+      assert.deepEqual(beruehrtProduktion(r.zeilen), [], `${name} ${befehl[0]}`);
+      assert.ok(r.zeilen.every((z) => !/docker (exec|stop|start|run|rm|update) merici( |$)/.test(z)));
+      assert.match(r.out, /Produktionscontainer „merici“ unverändert/);
+    }
+  }
+});
+
+test("5b im Stillstand: der /data-Mount des Testcontainers muss der eingehängte Ordner sein, sonst kein stop", () => {
+  const r = lauf(["stillstand", "konten-wiederanwenden", "--ausfuehren"]);
+  const ablauf = ablaufVon(r.zeilen);
+  const pruefung = ablauf.indexOf("readlink -f");
+  assert.ok(pruefung >= 0, "Prüfung des Mounts im Ablauf");
+  assert.ok(pruefung < ablauf.indexOf("docker stop merici-test"), "die Prüfung kommt vor dem Anhalten");
+  assert.match(ablauf, /inspect merici-test --format '\{\{range \.Mounts\}\}\{\{if eq \.Destination "\/data"\}\}/);
+  assert.match(ablauf, /es wird nichts angehalten/);
+});
+
+test("Flags von docker run: ohne Terminal keine, --passphrase-stdin gibt -i, --tty gibt -i -t; ssh bekommt die Standardeingabe nur beim letzten Aufruf", () => {
+  const run = (zeilen) => ablaufVon(zeilen).match(/docker run --rm ([^\n]*?)--network none/)?.[1];
+  assert.equal(run(lauf(["stillstand", "konten-export"]).zeilen), "");
+  assert.equal(run(lauf(["stillstand", "konten-export", "--passphrase-stdin"]).zeilen), "-i ");
+  assert.equal(run(lauf(["--tty", "stillstand", "konten-export"]).zeilen), "-i -t ");
+  assert.equal(run(lauf(["--tty", "stillstand", "konten-import", "--datei", "konten-export-x.enc", "--passphrase-stdin"]).zeilen), "-i -t ");
+  const x = lauf(["live", "konten-export", "--passphrase-stdin"]);
+  assert.ok(x.zeilen.includes(`docker exec -i merici-test ${TOOL} konten-export --passphrase-stdin --ordner /data`));
+  // die Passphrase darf nie in einem ssh-Aufruf, im Skript-Text oder im Protokoll stehen: sie kommt nur über die Standardeingabe
+  const text = fs.readFileSync(SKRIPT, "utf8");
+  assert.match(text, /ssh -n -o BatchMode=yes "\$HOST" "\$@"/, "Prüfaufrufe lesen die Standardeingabe nicht mit");
+  assert.equal((text.match(/remote_ein "/g) ?? []).length, 2, "nur der Ablauf und docker exec bekommen die Standardeingabe");
+});
+
+test("Passphrase läuft über die Standardeingabe durch das Skript bis zum letzten ssh-Aufruf, ohne in einem Befehl zu stehen", () => {
+  const log = path.join(tmp("log"), "ssh.log");
+  const eingang = path.join(tmp("ein"), "stdin.txt");
+  const basis = { PATH: `${STUB}:${process.env.PATH}`, HOME: process.env.HOME ?? "/tmp", TMPDIR: os.tmpdir(), LANG: "C.UTF-8", STUB_LOG: log, STUB_STDIN: eingang, MERICI_TEST_ENV_ORDNER: einstellungen() };
+  for (const modus of [["stillstand"], ["live"]]) {
+    fs.rmSync(eingang, { force: true });
+    const r = spawnSync("bash", [SKRIPT, ...modus, "konten-import", "--datei", "konten-export-x.enc", "--trocken", "--passphrase-stdin"], { env: basis, encoding: "utf8", cwd: ROOT, input: "geheime-passphrase-zum-test\n" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(!fs.readFileSync(log, "utf8").includes("geheime-passphrase"), `${modus[0]}: nicht in den Befehlen`);
+    assert.ok(!(r.stdout + r.stderr).includes("geheime-passphrase"), `${modus[0]}: nicht in der Ausgabe`);
+    // beim letzten ssh-Aufruf kommt sie an, und zwar genau einmal (die Prüfaufrufe davor laufen mit ssh -n und bekommen nichts)
+    assert.equal(fs.readFileSync(eingang, "utf8"), "geheime-passphrase-zum-test\n", `${modus[0]}: die Passphrase kommt beim letzten ssh an`);
+  }
+});
+
+const ZURUECK = ["stillstand", "konten-zurueck", "--ausfuehren"];
+const nichtsAngehalten = (r) => !r.zeilen.some((z) => /docker (stop|run|start)/.test(z));
+
+test("konten-zurueck --ausfuehren: bricht vor dem Anhalten ab, wenn KONTO_SCHICHT=an gilt; Trockenlauf, Trockenmodus und andere Befehle ungeprüft", () => {
+  const r = lauf(ZURUECK, { env: { STUB_SCHICHT: "an" } });
+  assert.equal(r.status, 1, r.alles);
+  assert.match(r.err, /KONTO_SCHICHT ist in merici-test oder seiner \.env noch „an“/);
+  assert.ok(nichtsAngehalten(r), "nichts angehalten");
+  assert.deepEqual(beruehrtProduktion(r.zeilen), []);
+  assert.ok(r.zeilen.some((z) => /KONTO_SCHICHT/.test(z) && /inspect merici-test /.test(z)), "der Testcontainer wird gefragt, nicht merici");
+  // Schicht aus: läuft
+  const aus = lauf(ZURUECK);
+  assert.equal(aus.status, 0, aus.alles);
+  assert.ok(aus.zeilen.some((z) => /docker stop merici-test/.test(z)));
+  // Trockenlauf von konten-zurueck (ohne --ausfuehren) und andere Befehle fragen nicht nach der Schicht
+  for (const a of [["stillstand", "konten-zurueck"], ["stillstand", "konten-export"], ["stillstand", "konten-verknuepfen", "--ausfuehren"]]) {
+    const x = lauf(a, { env: { STUB_SCHICHT: "an" } });
+    assert.equal(x.status, 0, `${a.join(" ")}: ${x.alles}`);
+    assert.ok(!x.zeilen.some((z) => /KONTO_SCHICHT/.test(z)), `${a.join(" ")} fragt nicht`);
+  }
+  // --trocken: nichts wird gefragt oder ausgeführt
+  const t = lauf(["--trocken", ...ZURUECK], { env: { STUB_SCHICHT: "an" } });
+  assert.equal(t.status, 0, t.alles);
+  assert.deepEqual(t.zeilen, []);
+});
+
+// Die Werte, die schalter.ts als „an“ liest (Menge AN), stehen dort im Quelltext: der Test liest sie von dort, damit Skript und Code nicht auseinanderlaufen
+const WERTE_AN = (() => {
+  const quelle = fs.readFileSync(path.join(ROOT, "packages/kern/server/konto/schalter.ts"), "utf8");
+  const m = quelle.match(/const AN = new Set\(\[([^\]]*)\]\)/);
+  assert.ok(m, "Menge AN in schalter.ts gefunden");
+  return [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+})();
+
+test("Schicht: jede Schreibweise der Menge AN aus schalter.ts bricht ab (Groß- und Kleinschreibung, Leerzeichen, Anführungszeichen, export, Kommentarrest), in der .env wie im Container", () => {
+  assert.ok(WERTE_AN.length >= 6 && WERTE_AN.includes("1") && WERTE_AN.includes("true") && WERTE_AN.includes("on"), WERTE_AN.join(","));
+  const schreibweisen = [];
+  for (const w of WERTE_AN) {
+    const gross = w.toUpperCase();
+    schreibweisen.push(`KONTO_SCHICHT=${w}`, `KONTO_SCHICHT=${gross}`, `KONTO_SCHICHT=${w[0].toUpperCase()}${w.slice(1)}`, `KONTO_SCHICHT="${w}"`, `KONTO_SCHICHT='${w}'`,
+      `KONTO_SCHICHT = ${w}  `, `KONTO_SCHICHT=${w} # Kommentar`, `KONTO_SCHICHT="${w}" # Kommentar`, `export KONTO_SCHICHT=${w}`, `  export   KONTO_SCHICHT="${gross}"`, `KONTO_SCHICHT=${w}\\r`);
+  }
+  for (const zeile of schreibweisen) {
+    for (const ort of ["STUB_SCHICHT_ENV", "STUB_SCHICHT_CONTAINER"]) {
+      const r = lauf(ZURUECK, { env: { [ort]: zeile } });
+      assert.equal(r.status, 1, `${ort}: „${zeile}“ muss abbrechen: ${r.alles}`);
+      assert.match(r.err, /noch „an“/, zeile);
+      assert.ok(nichtsAngehalten(r), `${ort}: „${zeile}“: vor dem Anhalten abgebrochen`);
+      assert.deepEqual(beruehrtProduktion(r.zeilen), []);
+    }
+  }
+});
+
+test("Schicht: Werte außerhalb der Menge AN, auskommentierte und fremde Zeilen halten nicht auf; bei Wiederholung gilt die letzte Zeile; bei beiden Orten reicht einer", () => {
+  const frei = ["KONTO_SCHICHT=aus", "KONTO_SCHICHT=", "KONTO_SCHICHT=0", "KONTO_SCHICHT=false", "KONTO_SCHICHT=nein", "KONTO_SCHICHT=off", "KONTO_SCHICHT=\"\"",
+    "# KONTO_SCHICHT=an", "KONTO_SCHICHT=# an", "MERICI_KONTO_SCHICHT=an", "KONTO_SCHICHT_X=an", "KONTO_SCHICHT=an#x", "KONTO_SCHICHT=ansonsten",
+    "KONTO_SCHICHT=an\\nKONTO_SCHICHT=aus", "KONTO_SCHICHT=1\\nKONTO_SCHICHT=\"AUS\" # wieder aus"];
+  for (const zeile of frei) {
+    for (const ort of ["STUB_SCHICHT_ENV", "STUB_SCHICHT_CONTAINER"]) {
+      const r = lauf(ZURUECK, { env: { [ort]: zeile } });
+      assert.equal(r.status, 0, `${ort}: „${zeile}“ darf nicht aufhalten: ${r.alles}`);
+      assert.ok(r.zeilen.some((z) => /docker stop merici-test/.test(z)), zeile);
+    }
+  }
+  // spätere Zeile gewinnt auch in der anderen Richtung
+  const r = lauf(ZURUECK, { env: { STUB_SCHICHT_ENV: "KONTO_SCHICHT=aus\\nKONTO_SCHICHT=true" } });
+  assert.equal(r.status, 1, r.alles);
+  // einer der beiden Orte genügt
+  assert.equal(lauf(ZURUECK, { env: { STUB_SCHICHT_ENV: "KONTO_SCHICHT=aus", STUB_SCHICHT_CONTAINER: "KONTO_SCHICHT=1" } }).status, 1);
+  assert.equal(lauf(ZURUECK, { env: { STUB_SCHICHT_ENV: "KONTO_SCHICHT=on", STUB_SCHICHT_CONTAINER: "KONTO_SCHICHT=aus" } }).status, 1);
+  assert.equal(lauf(ZURUECK, { env: { STUB_SCHICHT_ENV: "KONTO_SCHICHT=aus", STUB_SCHICHT_CONTAINER: "KONTO_SCHICHT=aus" } }).status, 0);
+});
+
+test("Schicht: lässt sich der Container oder die .env nicht lesen, bricht das Skript ab, statt anzuhalten (nicht lesbar heißt nicht aus)", () => {
+  for (const fehler of ["container", "env"]) {
+    const r = lauf(ZURUECK, { env: { STUB_SCHICHT_FEHLER: fehler } });
+    assert.equal(r.status, 1, `${fehler}: ${r.alles}`);
+    assert.match(r.err, /nicht lesbar/);
+    assert.ok(nichtsAngehalten(r), `${fehler}: nichts angehalten`);
+  }
+});
+
+test("Schicht: der Server liefert nur Zeilen KONTO_SCHICHT, nie die ganze Umgebung des Containers; die Auswertung liegt im Skript", () => {
+  const r = lauf(ZURUECK);
+  const fragen = r.zeilen.filter((z) => /KONTO_SCHICHT/.test(z));
+  assert.equal(fragen.length, 2, "ein Zugriff auf die Umgebung des Containers, einer auf die .env");
+  assert.ok(fragen.every((z) => /grep -E/.test(z)), "gefiltert auf dem Server");
+  assert.ok(fragen.some((z) => z.includes("/srv/docker/merici-test/.env")), "die .env des Testordners");
+});
+
+test("Testcontainer richtig adressiert: Name, Ordner und .env kommen aus --name und deploy.test.env, in der Schichtprüfung wie im Ablauf, nie merici", () => {
+  for (const name of ["merici-test", "merici-test2"]) {
+    const r = lauf(["--name", name, ...ZURUECK], { envDir: einstellungen({ testDir: "/srv/docker/testsystem-b" }), env: { STUB_SCHICHT_ENV: "KONTO_SCHICHT=aus" } });
+    assert.equal(r.status, 0, `${name}: ${r.alles}`);
+    const schicht = r.zeilen.filter((z) => /KONTO_SCHICHT/.test(z));
+    assert.ok(schicht.some((z) => z.includes(`inspect ${name} `)), `${name}: Container in der Schichtprüfung`);
+    assert.ok(schicht.some((z) => z.includes("'/srv/docker/testsystem-b/.env'")), `${name}: .env des Testordners`);
+    assert.ok(schicht.every((z) => !/inspect merici[ ']/.test(z) && !z.includes("/srv/docker/merici/")), `${name}: nie merici`);
+    const ablauf = ablaufVon(r.zeilen);
+    assert.match(ablauf, /cd '\/srv\/docker\/testsystem-b'/);
+    assert.ok(ablauf.includes(`docker stop ${name} `) && ablauf.includes(`docker start ${name} `) && ablauf.includes(`inspect ${name} --format`));
+    assert.deepEqual(beruehrtProduktion(r.zeilen), [], name);
+    // bricht die Schichtprüfung ab, bleibt auch der Testcontainer unberührt
+    const ab = lauf(["--name", name, ...ZURUECK], { envDir: einstellungen({ testDir: "/srv/docker/testsystem-b" }), env: { STUB_SCHICHT_ENV: "KONTO_SCHICHT=1" } });
+    assert.equal(ab.status, 1);
+    assert.ok(nichtsAngehalten(ab) && ab.err.includes(`in ${name} oder seiner .env`));
+  }
+});
+
+test("live: konten-export erlaubt; Import, Rückweg und Wiederanwenden nur als Trockenlauf, ihre Echtläufe nur im Stillstand", () => {
+  assert.equal(lauf(["live", "konten-export"]).status, 0);
+  assert.equal(lauf(["live", "konten-import", "--datei", "konten-export-x.enc", "--trocken"]).status, 0);
+  assert.equal(lauf(["live", "konten-zurueck"]).status, 0);
+  assert.equal(lauf(["live", "konten-wiederanwenden"]).status, 0);
+  for (const a of [["live", "konten-import", "--datei", "konten-export-x.enc"], ["live", "konten-zurueck", "--ausfuehren"], ["live", "konten-wiederanwenden", "--ausfuehren"], ["live", "konten-zurueck", "--export", "konten-export-x.enc", "--ausfuehren", "--ohne-sicherung"]]) {
+    const r = lauf(a);
+    assert.equal(r.status, 2, `${a.join(" ")}: ${r.alles}`);
+    assert.deepEqual(r.zeilen, [], `${a.join(" ")}: kein ssh`);
+  }
+  // Argumente der 5b-Befehle: nie Shell-Zeichen, auch die Passphrase gibt es nicht als Argument mit Sonderzeichen
+  const r = lauf(["stillstand", "konten-export", "--datei", "x;rm"]);
+  assert.equal(r.status, 2);
+  assert.deepEqual(r.zeilen, []);
+});
+
+test("Matrix 5b: über alle Modi, Namen und Fehlerfälle berührt kein Befehl merici anders als lesend", () => {
+  const alle = [];
+  for (const name of ["merici-test", "merici-test2"]) {
+    for (const modus of [["stillstand", ...BEFEHLE_5B[0]], ["stillstand", ...BEFEHLE_5B[1]], ["stillstand", ...BEFEHLE_5B[2]], ["stillstand", ...BEFEHLE_5B[3]], ["live", "konten-export", "--passphrase-stdin"], ["live", "konten-wiederanwenden"]]) {
+      for (const env of [{}, { STUB_MARKE: "0" }, { STUB_ENV: "0" }, { STUB_MOUNT_GLEICH: "1" }, { STUB_PUBLISHED: "8795" }, { STUB_IMAGE_NACHHER: "sha256:zzz" }, { STUB_SCHICHT: "an" }]) {
+        const r = lauf(["--name", name, ...modus], { env });
+        alle.push(...r.zeilen);
+        assert.deepEqual(beruehrtProduktion(r.zeilen), [], `${name} ${modus.join(" ")} ${JSON.stringify(env)}`);
+      }
+    }
+  }
+  assert.ok(alle.length > 100);
+  const r = lauf(["--name", "merici", "stillstand", "konten-zurueck", "--ausfuehren"]);
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.zeilen, []);
 });

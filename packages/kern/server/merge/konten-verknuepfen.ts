@@ -270,7 +270,7 @@ export interface VerknuepfenBericht {
 }
 
 /** PRAGMA wal_checkpoint(TRUNCATE): true, wenn er nicht vollständig durchlief (Spalte busy) */
-const checkpointBusy = (db: DatabaseSync): boolean => Number((db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get() as { busy: number | bigint } | undefined)?.busy ?? 0) !== 0;
+export const checkpointBusy = (db: DatabaseSync): boolean => Number((db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get() as { busy: number | bigint } | undefined)?.busy ?? 0) !== 0;
 
 const zahlDa = (db: DatabaseSync, sql: string) => Number((db.prepare(sql).get() as { n: number | bigint }).n);
 
@@ -364,7 +364,7 @@ async function fuehreAus(db: DatabaseSync, opt: VerknuepfenOptionen, probelauf: 
   return bericht;
 }
 
-function pruefeMarke(db: DatabaseSync, datei: string) {
+export function pruefeMarke(db: DatabaseSync, datei: string) {
   const marke = (db.prepare("PRAGMA application_id").get() as { application_id: number }).application_id;
   if (marke !== MERICI_ANWENDUNG) throw new Error(`${datei} ist keine Merici-Gesamtdatei (Marke fehlt): nichts geändert.`);
 }

@@ -25,6 +25,8 @@ export const AUDIT_ARTEN = [
   "vorschlag-abgelehnt",
   /** Auskunft und Löschen über alle Fächer (Betreiberwerkzeug): Person und alle ihre Fach-Personen gelöscht, Zahl der Fach-Personen */
   "person-geloescht",
+  /** konten-import hat Entscheidungen zurückgespielt (Zahl der wiedergefundenen Personen): ersetzt Zeilen des letzten Migrationslaufs, sein Nachweis darf danach abweichen */
+  "konten-import",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
 

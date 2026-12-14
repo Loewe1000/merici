@@ -145,7 +145,7 @@ export function pruefeKonten(db: DatabaseSync, opt: { ordner?: string | null; je
   if (tabelleDa(db, "konto__migration")) {
     const letzter = db.prepare("SELECT lauf, zeit FROM konto__migration WHERE probelauf = 0 ORDER BY id DESC LIMIT 1").get() as { lauf: string; zeit: string } | undefined;
     if (letzter) {
-      const spaeter = zahl(db, "SELECT count(*) AS n FROM konto__audit WHERE zeit > ? AND art IN ('zusammengefuehrt', 'zusammengefuehrt-rollenausnahme', 'getrennt', 'person-geloescht', 'fach-person-geloescht', 'bereinigt', 'zuordnung-ersetzt')", letzter.zeit);
+      const spaeter = zahl(db, "SELECT count(*) AS n FROM konto__audit WHERE zeit > ? AND art IN ('zusammengefuehrt', 'zusammengefuehrt-rollenausnahme', 'getrennt', 'person-geloescht', 'fach-person-geloescht', 'bereinigt', 'zuordnung-ersetzt', 'konten-import')", letzter.zeit);
       const zeilen = db.prepare("SELECT fach, soll_personen, zuordnungen, verknuepft, vorschlaege, tripel_hash FROM konto__migration WHERE lauf = ? AND probelauf = 0 ORDER BY fach IS NOT NULL, fach").all(letzter.lauf) as {
         fach: string | null; soll_personen: number | null; zuordnungen: number | null; verknuepft: number | null; vorschlaege: number | null; tripel_hash: string | null;
       }[];
@@ -158,7 +158,7 @@ export function pruefeKonten(db: DatabaseSync, opt: { ordner?: string | null; je
       }
       const abweichend = vergleiche.filter((v) => !v.gleich).length;
       if (abweichend) {
-        // nach späterem Zusammenführen, Trennen oder Löschen darf der Nachweis abweichen; ohne solche Ereignisse ist es ein Fehler
+        // nach späterem Zusammenführen, Trennen, Löschen oder einem konten-import (er ersetzt Zeilen des Laufs) darf der Nachweis abweichen; ohne solche Ereignisse ist es ein Fehler
         if (spaeter) warnung("nachweis-abweichend-spaeter", abweichend, `Nachweise des letzten Laufs weichen ab; seit dem Lauf gab es ${spaeter} Ereignis(se) wie Zusammenführen, Trennen oder Löschen.`);
         else fehler("nachweis-abweichend", abweichend, "Nachweise des letzten Laufs (Zahlen und Hash über die Tripel) stimmen bei erneuter Berechnung nicht überein, ohne dass es spätere Ereignisse gab.");
       }

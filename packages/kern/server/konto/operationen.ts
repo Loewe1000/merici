@@ -35,7 +35,17 @@ export type KontoFehlerCode =
   /** konten-verknuepfen: Zahlen weichen vom Probelauf ab (--vergleiche-mit) */
   | "vergleich"
   /** konten-verknuepfen: ein Nachweis (Soll und Ist, Hash, Invarianten, Fach-Tabellen vor und nach) stimmt nicht; alles zurückgenommen */
-  | "nachweis";
+  | "nachweis"
+  /** konten-export, -import, -zurueck: Passphrase zu kurz, falsch, oder die Datei ist beschädigt oder verändert */
+  | "passphrase"
+  /** konten-export, -import, -zurueck: die Exportdatei ist unlesbar, von einer unbekannten Fassung oder passt nicht zum Konto */
+  | "export"
+  /** konten-zurueck: die Entscheidungen haben sich seit dem Export geändert (Verknüpfen, Trennen, Sperren): nichts entfernt */
+  | "export-alt"
+  /** konten-import: das Salz der Sperrmarken im Konto lässt sich nicht durch das der Exportdatei ersetzen (Marken ohne Klartext liegen schon vor) */
+  | "salz"
+  /** konten-import: eine Sperrlisten-Zeile der Exportdatei widerspricht einer bestehenden Verknüpfung, ohne ausdrückliche Zustimmung */
+  | "widerspruch";
 
 /** Eine Regel verbietet die Operation; es wurde nichts geändert. Der Code ist für Tests und Berichte fest. */
 export class KontoFehler extends Error {
@@ -282,8 +292,17 @@ export function pruefeZusammenfuehren(roh: KontoRoh, idA: string, idB: string, o
  * iserv_uuid: dann ist es eine Dublette), einem Paar auf der Sperrliste (außer trotzSperrliste) und Einzelkind-Rechten ohne Bestätigung.
  */
 export function zusammenfuehren(roh: KontoRoh, idA: string, idB: string, opt: ZusammenfuehrenOptionen = {}): ZusammenfuehrenErgebnis {
+  return inTransaktion(roh, () => zusammenfuehrenInTransaktion(roh, idA, idB, opt));
+}
+
+/**
+ * Der Kern von zusammenfuehren für Aufrufer, die schon eine Transaktion halten (konten-import führt mehrere Personen in EINER zusammen).
+ * Alle Prüfungen (KontoFehler) laufen vor der ersten Änderung: Wirft die Funktion, ist nichts geändert und die Transaktion des Aufrufers
+ * darf weiterlaufen.
+ */
+export function zusammenfuehrenInTransaktion(roh: KontoRoh, idA: string, idB: string, opt: ZusammenfuehrenOptionen = {}): ZusammenfuehrenErgebnis {
   const jetzt = opt.jetzt ?? new Date().toISOString();
-  return inTransaktion(roh, () => {
+  {
     const f = befundeZusammenfuehren(roh, idA, idB, jetzt);
     const { ziel, weg, fz, fw } = f;
     if (f.doppelt) throw new KontoFehler("kollision", `Beide Personen haben schon eine Fach-Person im Fach ${f.doppelt}.`);
@@ -356,7 +375,7 @@ export function zusammenfuehren(roh: KontoRoh, idA: string, idB: string, opt: Zu
     };
     opt.vorCommit?.(ergebnis);
     return ergebnis;
-  });
+  }
 }
 
 /** Setzt Sperrlisten-Zeilen (nur über Hashes erkennbar, auch ohne Klartext) der Schlüsselpaare auf „bestaetigt“ */

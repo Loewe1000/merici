@@ -123,21 +123,46 @@ export function protokolliere(ordner: string, art: ProtokollArt, hashes: string[
   fs.appendFileSync(datei, JSON.stringify(eintrag) + "\n", { mode: 0o600 });
 }
 
+/** Was das Protokoll über einen Hash sagt, getrennt nach Löschung, Sperre und Abmelde-Marke (die eine Auswertung, auf der alles andere aufbaut) */
+export interface HashSpur {
+  /** Art und Zeit der ersten Löschung (endgültig: spätere Ereignisse ändern daran nichts) */
+  geloescht: { art: "kind-geloescht" | "person-geloescht"; zeit: string } | null;
+  /** jüngstes Ereignis der Sperre: „entsperrt“ hebt „gesperrt“ auf, „abmeldung“ berührt es nicht */
+  sperre: { art: "gesperrt" | "entsperrt"; zeit: string } | null;
+  /** späteste Abmelde-Marke (aus „gesperrt“ und „abmeldung“) */
+  marke: string | null;
+}
+
 /**
- * Wirksamer Stand je Hash: das letzte Ereignis zählt. „entsperrt“ hebt „gesperrt“ auf. Grundlage von konten-wiederanwenden
- * (Löschung, Sperre und Marke nach einer Wiederherstellung erneut anwenden).
+ * Die einzige Auswertung des Protokolls (Zeit aufsteigend, bei gleicher Zeit gilt die Reihenfolge in der Datei). Eine „abmeldung“ nach
+ * „entsperrt“ darf die Freigabe nicht verdecken, deshalb getrennte Felder. Grundlage von `wirksamerStand` und von konten-wiederanwenden.
+ */
+export function spurenJeHash(p: Protokoll): Map<string, HashSpur> {
+  const je = new Map<string, HashSpur>();
+  const sortiert = p.eintraege.map((e, i) => ({ e, i })).sort((a, b) => (a.e.zeit < b.e.zeit ? -1 : a.e.zeit > b.e.zeit ? 1 : a.i - b.i));
+  for (const { e } of sortiert) {
+    for (const h of e.hashes) {
+      const s = je.get(h) ?? je.set(h, { geloescht: null, sperre: null, marke: null }).get(h)!;
+      if (e.art === "kind-geloescht" || e.art === "person-geloescht") s.geloescht ??= { art: e.art, zeit: e.zeit };
+      else if (e.art === "gesperrt") { s.sperre = { art: "gesperrt", zeit: e.zeit }; if (!s.marke || e.zeit > s.marke) s.marke = e.zeit; }
+      else if (e.art === "entsperrt") s.sperre = { art: "entsperrt", zeit: e.zeit };
+      else if (e.art === "abmeldung" && (!s.marke || e.zeit > s.marke)) s.marke = e.zeit;
+    }
+  }
+  return je;
+}
+
+/**
+ * Wirksamer Stand je Hash in einem Wert: Löschung vor Sperre vor Abmeldung (die Löschung ist endgültig, „entsperrt“ hebt „gesperrt“ auf,
+ * eine spätere Abmeldung hebt eine Sperre nicht auf und trägt nur ihre Zeit nach). Abgeleitet aus `spurenJeHash`, damit es nur eine
+ * Auswertung gibt; konten-wiederanwenden benutzt die Spuren selbst.
  */
 export function wirksamerStand(p: Protokoll): Map<string, { art: ProtokollArt; zeit: string }> {
   const stand = new Map<string, { art: ProtokollArt; zeit: string }>();
-  const sortiert = [...p.eintraege].sort((a, b) => (a.zeit < b.zeit ? -1 : a.zeit > b.zeit ? 1 : 0));
-  for (const e of sortiert) {
-    for (const h of e.hashes) {
-      const alt = stand.get(h);
-      // eine spätere Abmeldung hebt eine Sperre nicht auf, nur „entsperrt“ tut das; „kind-geloescht“ und „person-geloescht“ sind endgültig
-      if (alt?.art === "kind-geloescht" || alt?.art === "person-geloescht") continue;
-      if (alt?.art === "gesperrt" && e.art === "abmeldung") { stand.set(h, { art: "gesperrt", zeit: e.zeit }); continue; }
-      stand.set(h, { art: e.art, zeit: e.zeit });
-    }
+  for (const [h, s] of spurenJeHash(p)) {
+    if (s.geloescht) stand.set(h, s.geloescht);
+    else if (s.sperre) stand.set(h, { art: s.sperre.art, zeit: s.sperre.art === "gesperrt" && s.marke ? s.marke : s.sperre.zeit });
+    else if (s.marke) stand.set(h, { art: "abmeldung", zeit: s.marke });
   }
   return stand;
 }

@@ -6,13 +6,22 @@
 #
 #   pruefen                 nur die Schutzprüfungen gegen den Server, ändert nichts
 #   live <befehl> [arg …]   Befehl bei LAUFENDEM Testcontainer (docker exec): nur konten-trennen, -zusammenfuehren, -sperren, -entsperren,
-#                           -bereinigen, -auskunft, -loeschen, -protokoll, -abmeldungen-anwenden, -inventar, -pruefen, checkpoint, sichern (WAL und kurze Transaktionen)
+#                           -bereinigen, -auskunft, -loeschen, -protokoll, -abmeldungen-anwenden, -inventar, -pruefen, -export, checkpoint, sichern (WAL und kurze
+#                           Transaktionen), dazu die Trockenläufe von -import (mit --trocken), -zurueck und -wiederanwenden (ohne --ausfuehren). Der Echtlauf dieser
+#                           drei braucht den Stillstand (das Werkzeug verweigert ihn ohnehin, solange die Datei offen ist; das Skript lässt ihn gar nicht erst durch)
 #   stillstand <befehl> …   Container anhalten, den Befehl in einem zweiten Gefäß mit demselben Datenordner ausführen (ohne Netz), Container
 #                           wieder starten (auch nach einem Fehler), Probe bis „gesund“: konten-verknuepfen, -zurueck, -export, -import,
 #                           -wiederanwenden, -abmeldungen-anwenden, -bereinigen, sichern, checkpoint
 # konten-verknuepfen: Der Echtlauf braucht ausdrücklich --ausfuehren (Abweichung vom Plan, der „ohne --trocken“ nennt: sicherer, ohne das Flag läuft
 # immer nur der Trockenlauf auf einer Kopie). Beispiel: stillstand konten-verknuepfen --ausfuehren --vergleiche-mit <Bericht-des-Trockenlaufs>
-# --tty: interaktiv (Passphrase von konten-export und konten-import wird eingegeben, nie als Argument übergeben)
+# --tty: interaktiv (Passphrase von konten-export, -import und -zurueck wird eingegeben, nie als Argument übergeben)
+# --passphrase-stdin (Argument des Befehls): Das Werkzeug liest die Passphrase aus der ersten Zeile der Standardeingabe; das Skript reicht sie mit
+#   docker run -i (ohne Terminal) bis ins zweite Gefäß durch. Nur die letzte ssh-Verbindung bekommt die Standardeingabe, alle Prüfungen davor nicht (ssh -n).
+# konten-zurueck --ausfuehren: bricht vor dem Anhalten ab, wenn der Container oder seine .env KONTO_SCHICHT auf einen Wert der Menge „an“ aus
+#   packages/kern/server/konto/schalter.ts hat (an, ein, ja, true, 1, on; Groß- und Kleinschreibung, Leerzeichen, Anführungszeichen, „export“ und
+#   Kommentarrest egal) oder einen der beiden Orte nicht lesbar ist (nach dem Entfernen legte der Start des Containers das Schema leer neu an;
+#   erst die Schicht ausschalten und den Container neu anlegen). Der Server liefert nur die Zeilen KONTO_SCHICHT=…, ausgewertet wird hier. Bei jedem Stillstand-Lauf muss der /data-Mount des
+#   Testcontainers der Ordner <Ordner>/data sein, den das zweite Gefäß einhängt (sonst Abbruch vor dem Anhalten).
 # --trocken druckt jeden ssh- und docker-Aufruf und führt keinen aus.
 #
 # Schutz der Produktion (alles gegen den Server, nicht gegen lokale Dateien; Negativtests in scripts/tests/konten-test.test.mjs):
@@ -51,7 +60,7 @@ esac
 [ -z "$ORDNER_ARG" ] || [[ "$ORDNER_ARG" =~ ^/[A-Za-z0-9_./-]+$ && "$ORDNER_ARG" != *..* ]] || { echo "✗ Ordner „${ORDNER_ARG}“ nicht erlaubt (absoluter Pfad ohne Sonderzeichen und ..)." >&2; exit 1; }
 
 # Befehl: nur aus der Liste des Modus, Argumente ohne Shell-Zeichen
-ERLAUBT_LIVE=" konten-trennen konten-zusammenfuehren konten-sperren konten-entsperren konten-bereinigen konten-auskunft konten-loeschen konten-protokoll konten-abmeldungen-anwenden konten-inventar konten-pruefen checkpoint sichern "
+ERLAUBT_LIVE=" konten-trennen konten-zusammenfuehren konten-sperren konten-entsperren konten-bereinigen konten-auskunft konten-loeschen konten-protokoll konten-abmeldungen-anwenden konten-inventar konten-pruefen konten-export konten-import konten-zurueck konten-wiederanwenden checkpoint sichern "
 ERLAUBT_STILLSTAND=" konten-verknuepfen konten-zurueck konten-export konten-import konten-wiederanwenden konten-abmeldungen-anwenden konten-bereinigen sichern checkpoint "
 ARGS_TEXT=""
 if [ "$MODUS" != pruefen ]; then
@@ -62,7 +71,18 @@ if [ "$MODUS" != pruefen ]; then
     [[ "$a" =~ ^[A-Za-z0-9_.:=,/+@-]+$ ]] || { echo "✗ Argument „${a}“ enthält ein nicht erlaubtes Zeichen." >&2; exit 2; }
     ARGS_TEXT="$ARGS_TEXT $a"
   done
+  # Echtläufe von Import, Rückweg und Wiederanwenden gibt es nur im Stillstand (im Modus live nur die Trockenläufe)
+  if [ "$MODUS" = live ]; then
+    case "${BEFEHL[0]}" in
+      konten-import) case "$ARGS_TEXT" in *" --trocken"*) ;; *) echo "✗ konten-import im Modus live nur mit --trocken (der Echtlauf braucht den Stillstand: Modus stillstand)." >&2; exit 2 ;; esac ;;
+      konten-zurueck|konten-wiederanwenden) case "$ARGS_TEXT" in *" --ausfuehren"*) echo "✗ ${BEFEHL[0]} --ausfuehren braucht den Stillstand (Modus stillstand)." >&2; exit 2 ;; esac ;;
+    esac
+  fi
 fi
+FLAG_I=""
+case "$ARGS_TEXT" in *" --passphrase-stdin"*) FLAG_I="-i" ;; esac
+ZURUECK_ECHT=0
+if [ "${BEFEHL[0]:-}" = konten-zurueck ]; then case "$ARGS_TEXT" in *" --ausfuehren"*) ZURUECK_ECHT=1 ;; esac; fi
 
 cd "$(dirname "$0")/.."
 HAUPT="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
@@ -85,6 +105,11 @@ DOCKER="${MERICI_TEST_DOCKER:-sudo -n /usr/local/bin/docker}"
 
 # Eine Stelle für jeden Zugriff auf den Server; im Trockenlauf wird nur gedruckt
 remote() {
+  if [ "$TROCKEN" = 1 ]; then echo "[trocken] ssh $HOST: $*" >&2; return 0; fi
+  ssh -n -o BatchMode=yes "$HOST" "$@"
+}
+# Wie remote, aber die Standardeingabe dieses Skripts geht durch (die Passphrase von --passphrase-stdin): nur für den letzten Aufruf
+remote_ein() {
   if [ "$TROCKEN" = 1 ]; then echo "[trocken] ssh $HOST: $*" >&2; [ -t 0 ] || cat >/dev/null; return 0; fi
   ssh -o BatchMode=yes "$HOST" "$@"
 }
@@ -132,7 +157,9 @@ fertig() {
 [ "$MODUS" != pruefen ] || { fertig; exit 0; }
 
 TOOL="node --import tsx /repo/packages/kern/scripts/merici-daten.ts"
-FLAG_T=""; [ "$TTY" = 0 ] || FLAG_T="-t"
+# Flags für docker run: mit Terminal -i -t, mit --passphrase-stdin (ohne Terminal) nur -i, sonst keine
+RUN_FLAGS=""
+if [ "$TTY" = 1 ]; then RUN_FLAGS="-i -t"; elif [ -n "$FLAG_I" ]; then RUN_FLAGS="-i"; fi
 
 if [ "$MODUS" = live ]; then
   echo "→ $NAME läuft weiter:${ARGS_TEXT}"
@@ -140,10 +167,44 @@ if [ "$MODUS" = live ]; then
   if [ "$TTY" = 1 ] && [ "$TROCKEN" = 0 ]; then
     ssh -o BatchMode=yes -t "$HOST" "$DOCKER exec -it $NAME $TOOL${ARGS_TEXT} --ordner /data" || rc=$?
   else
-    remote "$DOCKER exec $NAME $TOOL${ARGS_TEXT} --ordner /data" || rc=$?
+    remote_ein "$DOCKER exec ${FLAG_I:+$FLAG_I }$NAME $TOOL${ARGS_TEXT} --ordner /data" || rc=$?
   fi
   fertig
   exit "$rc"
+fi
+
+# konten-zurueck --ausfuehren: nie bei eingeschalteter Schicht (der Start legte das Schema leer neu an); geprüft wird der Container und seine .env.
+# Der Server liefert nur die Zeilen „KONTO_SCHICHT=…“ (nie die übrige Umgebung mit Geheimnissen), die Auswertung läuft hier und liest den Wert wie
+# schalter.ts (Menge AN: an, ein, ja, true, 1, on; Groß- und Kleinschreibung, Leerzeichen und Anführungszeichen egal) und wie dotenv (optionales
+# export, Anführungszeichen, Kommentarrest; bei Wiederholung gilt die letzte Zeile). Kann der Container oder die .env nicht gelesen werden, bricht das Skript ab.
+SCHICHT_AN=" an ein ja true 1 on "
+konto_schicht_wert() {  # stdin: Zeilen aus .env oder docker inspect; Ausgabe: Wert der letzten Zeile KONTO_SCHICHT, normalisiert (klein, ohne Rand und Anführungszeichen)
+  local zeile="" z
+  while IFS= read -r z || [ -n "$z" ]; do
+    z="${z%$'\r'}"
+    case "$z" in
+      *KONTO_SCHICHT*) if printf '%s\n' "$z" | grep -Eq '^[[:space:]]*(export[[:space:]]+)?KONTO_SCHICHT[[:space:]]*='; then zeile="$z"; fi ;;
+    esac
+  done
+  [ -n "$zeile" ] || return 0
+  printf '%s\n' "$zeile" | sed -E \
+    -e 's/^[[:space:]]*(export[[:space:]]+)?KONTO_SCHICHT[[:space:]]*=[[:space:]]*//' \
+    -e "s/^\"([^\"]*)\".*\$/\\1/" -e "s/^'([^']*)'.*\$/\\1/" \
+    -e 's/^#.*$//' -e 's/[[:space:]]+#.*$//' \
+    | tr -d "\"'" | tr '[:upper:]' '[:lower:]' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
+}
+konto_schicht_an() { case "$SCHICHT_AN" in *" $1 "*) [ -n "$1" ] ;; *) return 1 ;; esac; }
+if [ "$ZURUECK_ECHT" = 1 ] && [ "$TROCKEN" = 0 ]; then
+  zeilen_container="$(remote "e=\$($DOCKER inspect $NAME --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null) || exit 1; printf '%s\n' \"\$e\" | grep -E '^[[:space:]]*(export[[:space:]]+)?KONTO_SCHICHT[[:space:]]*=' || true")" || {
+    echo "✗ Die Umgebung von $NAME ist nicht lesbar: die Schicht lässt sich nicht prüfen. Es wird nichts geändert." >&2; exit 1; }
+  zeilen_env="$(remote "grep -E '^[[:space:]]*(export[[:space:]]+)?KONTO_SCHICHT[[:space:]]*=' '$ENV' || true")" || {
+    echo "✗ $ENV ist nicht lesbar: die Schicht lässt sich nicht prüfen. Es wird nichts geändert." >&2; exit 1; }
+  wert_container="$(printf '%s\n' "$zeilen_container" | konto_schicht_wert)"
+  wert_env="$(printf '%s\n' "$zeilen_env" | konto_schicht_wert)"
+  if konto_schicht_an "$wert_container" || konto_schicht_an "$wert_env"; then
+    echo "✗ KONTO_SCHICHT ist in $NAME oder seiner .env noch „an“: nach dem Entfernen legte der Start das Schema leer neu an. Erst die Schicht ausschalten (KONTO_SCHICHT=aus) und den Container neu anlegen. Es wird nichts geändert." >&2
+    exit 1
+  fi
 fi
 
 # stillstand: anhalten, im zweiten Gefäß ausführen, in jedem Fall wieder starten, Probe
@@ -152,8 +213,10 @@ ABLAUF="set +e; cd '$REMOTE_DIR'
   IMG=\$($DOCKER inspect $NAME --format '{{.Config.Image}}' 2>/dev/null)
   [ -n \"\$IMG\" ] || { echo '✗ Container $NAME nicht gefunden.' >&2; exit 1; }
   uid=\$(stat -c %u data); gid=\$(stat -c %g data)
+  src=\$($DOCKER inspect $NAME --format '{{range .Mounts}}{{if eq .Destination \"/data\"}}{{.Source}}{{end}}{{end}}' 2>/dev/null)
+  [ -n \"\$src\" ] && [ \"\$(readlink -f \"\$src\")\" = \"\$(readlink -f \"\$PWD/data\")\" ] || { echo '✗ Der /data-Mount von $NAME ist nicht $REMOTE_DIR/data: es wird nichts angehalten.' >&2; exit 1; }
   $DOCKER stop $NAME >/dev/null 2>&1
-  $DOCKER run --rm ${FLAG_T:+-i $FLAG_T }--network none -u \$uid:\$gid -v \"\$PWD/data:/data\" -e DATA_DIR=/data \"\$IMG\" $TOOL${ARGS_TEXT} --ordner /data
+  $DOCKER run --rm ${RUN_FLAGS:+$RUN_FLAGS }--network none -u \$uid:\$gid -v \"\$PWD/data:/data\" -e DATA_DIR=/data \"\$IMG\" $TOOL${ARGS_TEXT} --ordner /data
   rc=\$?
   $DOCKER start $NAME >/dev/null 2>&1 || { echo '✗ $NAME ließ sich nicht wieder starten.' >&2; exit 1; }
   ok=0
@@ -169,7 +232,7 @@ rc=0
 if [ "$TTY" = 1 ] && [ "$TROCKEN" = 0 ]; then
   ssh -o BatchMode=yes -t "$HOST" "$ABLAUF" || rc=$?
 else
-  remote "$ABLAUF" || rc=$?
+  remote_ein "$ABLAUF" || rc=$?
 fi
 fertig
 exit "$rc"

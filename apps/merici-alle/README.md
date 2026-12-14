@@ -121,6 +121,35 @@ Fächer nutzt, lässt die anderen mit `FAECHER` weg.
 | `zusammenfuehren`, `pruefen`, `zurueck` | Umstieg von einer Datei je Fach und zurück (siehe unten) |
 | `konten-inventar`, `konten-pruefen` | Zahlen über die Fach-Personen und Prüfung der Konto-Tabellen; arbeiten auf einer Kopie, ändern nichts |
 | `konten-verknuepfen` | legt die Konto-Personen an. Ohne `--ausfuehren` ein Trockenlauf auf einer Kopie (auch bei laufendem Container); der Echtlauf braucht **ausdrücklich `--ausfuehren`** und den Stillstand des Containers (Abweichung vom Plan, der „ohne `--trocken`“ nennt: sicherer). Danach `konten-pruefen`; der Fach-Hash vorher und nachher steht im Bericht. Mehr im Kopf von `merici-daten.ts` |
+| `konten-export` | schreibt die Entscheidungen von Menschen (manuelle Verknüpfungen, Zweifelsfälle samt Sperrliste, Sperren, Klassenlehrkraft, Rechte) verschlüsselt in `data/konten-export-<Zeit>.enc`, mit Schlüsseln statt Konto-IDs. Läuft im laufenden Betrieb |
+| `konten-zurueck` | entfernt alle `konto__*`-Tabellen (Rückweg), Fach-Tabellen unverändert. Ohne `--ausfuehren` ein Trockenlauf auf einer Kopie, der Echtlauf braucht den Stillstand und einen Export, dessen Stand dem aktuellen entspricht (ohne `--export` schreibt der Befehl ihn im selben Lauf) |
+| `konten-import --datei NAME` | spielt einen Export zurück (nach `konten-zurueck` und dem Wiedereinschalten). `--trocken` auf einer Kopie, der Echtlauf braucht den Stillstand. Die Datei wird nur gelöscht, wenn nichts übrig blieb; bei Konflikten, abweichendem Stand oder verworfenen Zeilen bleibt sie liegen und die Ausgabe nennt den Grund |
+| `konten-wiederanwenden` | wendet das Löschprotokoll nach einer Wiederherstellung der Datenbank erneut an (gelöschte Kinder und Personen, Sperren, Abmelde-Marken). Ohne `--ausfuehren` ein Trockenlauf, der Echtlauf braucht den Stillstand. Wiederholbar |
+
+### Konten: Export und Rückweg
+
+Die Konto-Schicht lässt sich zurücknehmen, ohne dass Entscheidungen verloren gehen. Die Fach-Tabellen werden dabei nie verändert
+(Hash vorher und nachher steht im Bericht).
+
+- **Passphrase:** Export, Rückweg und Import verschlüsseln und entschlüsseln mit einer Passphrase (mindestens 16 Zeichen, scrypt und
+  AES-256-GCM). Sie wird **nie als Argument** übergeben, sondern am Terminal ohne Anzeige eingegeben (beim Anlegen zweimal) oder mit
+  `--passphrase-stdin` als erste Zeile der Standardeingabe. Sie wird nirgends gespeichert; ohne sie ist die Datei nicht lesbar, und
+  die Sperrliste und die Marken gelöschter Kinder sind dann verloren (die Verknüpfungen entstehen als Vorschläge neu).
+- **Frist:** Exportdateien enthalten Entscheidungen über Personen. Höchstens 30 Tage aufbewahren; `konten-pruefen` warnt bei
+  älteren Dateien. Nach dem Zurückspielen löschen (der Import tut es selbst, wenn alles zurückgespielt ist).
+- **Rückweg:** Container anhalten, `konten-zurueck --ausfuehren` (schreibt den Export im selben Lauf, entfernt das Schema).
+  **Danach `KONTO_SCHICHT=aus` lassen und den Container so neu anlegen.** Mit `KONTO_SCHICHT=an` legte der nächste Start das Schema
+  leer und mit neuem Salz wieder an; das Werkzeug lässt den Echtlauf deshalb nicht zu, solange die Schicht an ist.
+- **Wieder einschalten:** `KONTO_SCHICHT=an`, die Fächer neu starten, dann **sofort `konten-import` im Stillstand, erst danach die
+  Fächer wieder für Nutzer freigeben**. Gibt es vorher schon neue Sperrmarken gelöschter Kinder im Konto (ihr Klartext ist weg), bricht
+  der Import mit „salz“ ab; ausdrücklich verwerfen mit `--sperrmarken-verlieren` oder den Stand vor dem Import wiederherstellen.
+  Danach `konten-pruefen`.
+- **Nach einer Wiederherstellung der Datenbank** (Sicherung zurückspielen): `konten-wiederanwenden` im Stillstand, erst als Trockenlauf.
+  Das Löschprotokoll (`data/.konten-loeschprotokoll`) liegt bei einer Wiederherstellung unverändert daneben.
+- **Testsystem:** `scripts/konten-test.sh` führt diese Befehle gegen einen Testcontainer aus (Einstellungen in `deploy.test.env`, nie die
+  Produktion): `pruefen`, `live <befehl>` bei laufendem Container, `stillstand <befehl>` mit angehaltenem Container (zweites Gefäß ohne
+  Netz, danach Start und Probe). `--passphrase-stdin` reicht die Passphrase bis ins zweite Gefäß durch, `--tty` fragt am Terminal.
+  `--trocken` druckt nur die Aufrufe.
 
 ## Umzug von einzelnen Containern und von älteren Versionen
 
