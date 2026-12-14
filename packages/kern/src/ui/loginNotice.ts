@@ -6,6 +6,8 @@ export const LOGIN_MESSAGES: Record<string, string> = {
   abgelaufen: "Die Anmeldung hat zu lange gedauert. Bitte versuch es nochmal.",
   fehler: "Bei der Anmeldung ist etwas schiefgelaufen. Bitte versuch es nochmal.",
   "cookie-doppelt": "Dein Browser schickt zwei gleiche Anmelde-Cookies mit. Bitte versuch es gleich nochmal. Hilft das nicht: Lösche bitte nur die Cookies dieser Seite, nicht die Website-Daten.",
+  "stille-nein": "Das Öffnen ohne neue Anmeldung hat nicht geklappt. Bitte klick auf „Mit IServ anmelden“.",
+  "stille-person": "Auf diesem Gerät hat sich inzwischen jemand anderes angemeldet. Bitte melde dich neu an.",
   "iserv-nicht-erreichbar": "IServ ist gerade nicht erreichbar. Bitte versuch es später nochmal.",
 };
 

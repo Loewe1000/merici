@@ -111,6 +111,10 @@ export interface AppConfig {
   invitations?: boolean;
   /** Banner „Testsystem“ (TESTSYSTEM_HINWEIS, nur Testinstallationen): Text; fehlt in der Produktion */
   testsystemHinweis?: string;
+  /** dieses Fach nimmt Konto-Sitzungen an (KONTO_SITZUNG=an): Anmeldeseite zeigt „Du bleibst in allen Fächern angemeldet“ */
+  kontoSitzung?: boolean;
+  /** Startseite der Fächer zur Laufzeit (START_URL des Servers); sonst gilt der Wert vom Bauen */
+  startUrl?: string;
 }
 
 /**

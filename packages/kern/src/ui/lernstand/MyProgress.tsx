@@ -6,9 +6,9 @@ import { Sk } from "../Skeleton";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { lernstandApp } from "@app/src/ui/lernstand.app";
 import { FREI_GESPERRT_TEXT } from "../freiRegel";
-import { Award, Bell, BookOpen, CalendarDays, ChevronRight, CircleCheck, EyeOff, Heart, Inbox, Lightbulb, LogOut, Settings, Sparkles, Sprout, Target, TreePalm } from "lucide-react";
+import { Award, Bell, BookOpen, CalendarDays, ChevronRight, CircleCheck, EyeOff, Heart, Inbox, Lightbulb, LogOut, Settings, Sparkles, Sprout, Target, TreePalm, UserRound } from "lucide-react";
 import { MailSettingsDialog } from "../MailSettings";
-import { START_URL } from "../../shared/start";
+import { startUrl } from "../../shared/start";
 import { MericiMark } from "../MericiMark";
 import { MenuItem, Pop } from "../layout";
 import type { User } from "@app/src/shared/api-types";
@@ -17,7 +17,7 @@ import { blockZustand, GOAL_SHORT, GOAL_TEXT, LEICHT_KID_TEXT, REFRESH_LABEL, RE
 import type { Level } from "@app/src/content/types";
 import { isSchoolDay } from "../../shared/schoolcalendar";
 import { StageChips } from "@app/src/ui/kid";
-import { errorMessage } from "@app/src/api";
+import { errorMessage, kontoSitzungAktiv } from "@app/src/api";
 import { Dialog, ErrorBox, firstName } from "../common";
 import { href } from "@app/src/ui/router";
 import { useMyUnread } from "../Tickets";
@@ -401,10 +401,11 @@ export function KidMenu({ user, onLogout, onTour }: { user: User; onLogout: () =
             {/* Einstellungen des Fachs (Mathe: Tastenfeld, Schrift, Rechenwege) in einem Dialog (Wunsch Lehrkraft 28.10.: Menü aufräumen) */}
             <MenuItem icon={<Settings size={18} />} label="Einstellungen" onClick={() => { close(); setPadSettings(true); }} />
             <MenuItem icon={<Inbox size={18} />} label="Meine Rückmeldungen" href={href.myFeedback()} onClick={close} count={unread} />
+            {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} />}
             {onTour && <MenuItem icon={<Sparkles size={18} />} label="Tour starten" onClick={() => { close(); onTour(); }} />}
             <MenuItem icon={<Bell size={18} />} label="Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
             <hr className="menu-sep" />
-            <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={START_URL} onClick={close} />
+            <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={startUrl()} onClick={close} />
             <MenuItem icon={<LogOut size={18} />} label="Abmelden" onClick={() => { close(); onLogout(); }} />
           </>
         )}

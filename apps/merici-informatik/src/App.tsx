@@ -39,6 +39,7 @@ import { TalkSheetPage } from "@schule/kern/src/ui/lernstand/TalkSheet";
 import { syncTextFontFromUser } from "@schule/kern/src/ui/textFontPrefs";
 import { KidMenu, MyProgressPage } from "@schule/kern/src/ui/lernstand/MyProgress";
 import { MyFeedbackPage } from "@schule/kern/src/ui/Tickets";
+import { KontoSeite } from "@schule/kern/src/ui/Konto";
 import { useStudentTour } from "./ui/tour/StudentTour";
 import { useTeacherTour } from "@schule/kern/src/ui/tour/teacher/TeacherTourHost";
 import { ToursPage } from "@schule/kern/src/ui/tour/teacher/ToursPage";
@@ -452,6 +453,7 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   else if (route.name === "block") content = <BlockPage key={route.blockId} blockId={route.blockId} role="student" progress={progress} />;
   else if (route.name === "myProgress") content = <MyProgressPage user={user} />;
   else if (route.name === "myFeedback") content = <MyFeedbackPage user={user} />;
+  else if (route.name === "myKonto") content = <KontoSeite user={user} />;
   else content = <NotFound backHref={href.home()} />;
   const inCourses = route.name === "courses" || route.name === "courseWorld" || route.name === "courseChapter";
   return (
@@ -459,7 +461,7 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
       <TopBar>
         {/* Üben · Hausaufgaben · Kurse · Mein Fortschritt (KONZEPT 6) */}
         <nav className="kid-nav" aria-label="Bereiche">
-          <a className={"nav-link" + (route.name !== "myProgress" && route.name !== "myFeedback" && route.name !== "studentHomework" && !inCourses ? " active" : "")} href={href.home()} aria-current={route.name === "home" ? "page" : undefined}>Üben</a>
+          <a className={"nav-link" + (route.name !== "myProgress" && route.name !== "myFeedback" && route.name !== "myKonto" && route.name !== "studentHomework" && !inCourses ? " active" : "")} href={href.home()} aria-current={route.name === "home" ? "page" : undefined}>Üben</a>
           <a className={"nav-link" + (route.name === "studentHomework" ? " active" : "")} href={href.homework()} aria-current={route.name === "studentHomework" ? "page" : undefined}>Hausaufgaben</a>
           <a className={"nav-link" + (inCourses ? " active" : "")} href={href.kurse()} aria-current={route.name === "courses" ? "page" : undefined}>Kurse</a>
           <a className={"nav-link" + (route.name === "myProgress" ? " active" : "")} href={href.myProgress()} aria-current={route.name === "myProgress" ? "page" : undefined}><span className="nav-long">Mein </span>Fortschritt</a>
@@ -555,6 +557,9 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
       break;
     case "myFeedback":
       content = <MyFeedbackPage user={user} />;
+      break;
+    case "myKonto":
+      content = <KontoSeite user={user} />;
       break;
     case "teacherClassPreview":
       content = <ClassPreviewPage key={route.classId + (route.page ?? "") + (route.item ?? "") + (route.count ?? "") + (route.level ?? "")} teacher={user} classId={route.classId} page={route.page} item={route.item} count={route.count} level={route.level} />;

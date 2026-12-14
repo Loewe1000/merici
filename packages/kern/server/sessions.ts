@@ -127,6 +127,11 @@ export function loadSession(db: Db, c: Context, options: SessionOptions): UserRo
  */
 export function destroySession(db: Db, c: Context, options: SessionOptions) {
   kontoPruefung(() => loescheKontoSitzungDesBrowsers(db, c, options.secure));
+  destroyFachSession(db, c, options);
+}
+
+/** Nur die Fach-Zeile und das Fach-Cookie dieses Browsers (die Konto-Sitzung bleibt): für die stille Anmeldung, die dieselbe Person im Fach anmeldet */
+export function destroyFachSession(db: Db, c: Context, options: SessionOptions) {
   if (istCookieDuplikat(c)) return;
   const id = getCookie(c, SESSION_COOKIE);
   if (!id) return;

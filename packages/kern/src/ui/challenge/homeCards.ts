@@ -9,6 +9,7 @@
 // die Karten des vorigen.
 import { useSyncExternalStore } from "react";
 import { apiRequest as request } from "@app/src/api";
+import { profil } from "../../shared/profil";
 import { EMPTY_HOME_CARDS, HOME_CARDS_SLOW_MS, type HomeCards } from "../../shared/home-cards";
 
 const DEBOUNCE_MS = 400;
@@ -51,13 +52,14 @@ export function reloadHomeCards(): Promise<void> {
 // Wie viele Karten kamen zuletzt? Die grauen Flächen beim nächsten Laden halten dafür Platz frei, damit die Seite nicht springt.
 // Nur eine Bequemlichkeit dieses Geräts (fehlt der Speicher, gibt es keine Platzhalter für Karten).
 // Gemerkt je Kind (Schlüssel mit der Nutzer-ID): auf geteilten iPads bekommt das nächste Kind nicht die Platzhalter des vorigen.
-const SHAPE_KEY = "homeCards.shape.";
+/** Mit Fachpräfix: unter einer Domain mit Pfaden sehen alle Fächer denselben Speicher */
+export const SHAPE_KEY = `${profil.storage.dot}.homeCards.shape.`;
 export interface HomeCardShape { exams: number; challenges: number; duels: number }
 /** Tests, die die Karte auch zeigt (freigegeben ohne Versuch bleibt weg, wie in ExamCards) */
 const shownExams = (exams: unknown[]) => exams.filter((e) => { const x = e as { state?: string; attempt?: string }; return !(x.state === "released" && x.attempt === "none"); }).length;
 function rememberShape(cards: HomeCards): void {
   if (!shapeUser) return;
-  try { localStorage.removeItem("homeCards.shape"); /* alter Schlüssel ohne Nutzer-ID */ localStorage.setItem(SHAPE_KEY + shapeUser, JSON.stringify({ exams: shownExams(cards.exams), challenges: cards.challenges.length, duels: cards.duels.length })); } catch { /* ohne Speicher */ }
+  try { localStorage.removeItem("homeCards.shape"); /* alter Schlüssel ohne Nutzer-ID */ localStorage.removeItem("homeCards.shape." + shapeUser); /* früherer Schlüssel ohne Fachpräfix */ localStorage.setItem(SHAPE_KEY + shapeUser, JSON.stringify({ exams: shownExams(cards.exams), challenges: cards.challenges.length, duels: cards.duels.length })); } catch { /* ohne Speicher */ }
 }
 /** Kartenzahl der letzten Antwort für dieses Kind auf diesem Gerät (je Art höchstens 3) */
 export function lastHomeCardShape(userId = shapeUser): HomeCardShape {

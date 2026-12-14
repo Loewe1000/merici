@@ -1,6 +1,9 @@
 // Typisierter fetch-Client für die API (Vertrag: src/shared/api-types.ts).
+import { ApiError, OFFLINE_MESSAGE, configLaden, currentRequestUser, currentSessionEpoch, meLaden, request, responseError, userHeaders } from "@schule/kern/src/api-basis";
 import type { SchoolRosterResult } from "@schule/kern/src/shared/roster-types";
 import { notifyExamActive } from "./ui/exam/examActive";
+import { setExamActiveHandler } from "@schule/kern/src/api-basis";
+setExamActiveHandler(notifyExamActive);
 import type {
   PrefsResponse, PrefsUpdate,
   TourState,
@@ -13,108 +16,17 @@ import type {
 } from "./shared/api-types";
 import type { ClassYearStats, SchoolLive, SchoolOverview, SchoolSection, SchoolView } from "@schule/kern/src/shared/admin-school";
 import type { ClassPreviewHome } from "@schule/kern/src/shared/class-preview";
+import { profil } from "@schule/kern/src/shared/profil";
 import type { EntwurfListe, EntwurfRequest, EntwurfResult, PublishedList } from "@schule/kern/src/shared/entwurf";
 import type { ReviewAspect, ReviewBadges, ReviewFilter, ReviewMark, ReviewOverview, ReviewUnit } from "@schule/luecken/src/shared/review";
 import type { Level } from "./content/types";
-import { profil } from "@schule/kern/src/shared/profil";
 
-/** Fehler aus der API mit deutscher, anzeigbarer Meldung. */
-export class ApiError extends Error {
-  /** HTTP-Status, 0 = keine Verbindung */
-  status: number;
-  /** Server nicht erreichbar (Netzwerkfehler oder Proxy ohne Server dahinter) */
-  offline: boolean;
-  /** JSON-Body der Fehlerantwort (neben `error` z. B. `conflict` bei Versionskonflikten der Werkstatt) */
-  body?: Record<string, unknown>;
-
-  constructor(message: string, status: number, offline = false, body?: Record<string, unknown>) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.offline = offline;
-    this.body = body;
-  }
-}
-
-export const OFFLINE_MESSAGE = `Der ${profil.name}-Server ist gerade nicht erreichbar. Prüfe die Internetverbindung und versuch es gleich nochmal.`;
-
-/** Link für die Anmeldung über IServ (normaler Seitenwechsel, kein fetch). */
-export const ISERV_LOGIN_URL = "/auth/iserv/login";
-
-let unauthorizedHandler: ((code?: string) => void) | null = null;
-
-/**
- * Sitzungs-Epoche: steigt bei Abmelden, Anmelden und abgelaufener Sitzung. Hintergrund-Sendungen (Pause sichern,
- * liegengebliebene Ergebnisse) merken sich die Epoche beim Start und hören auf, sobald sie wechselt – sonst könnten
- * Daten eines Kindes mit dem Cookie des nächsten Kindes gesendet werden (gemeinsamer Schul-PC).
- */
-let sessionEpoch = 0;
-/** Person dieses Tabs: geht bei ändernden Anfragen als X-MM-User mit (der Server lehnt ab, wenn die Sitzung inzwischen einer anderen Person gehört) */
-let requestUser: string | null = null;
-export function setRequestUser(id: string | null) { requestUser = id; }
-export const currentRequestUser = () => requestUser;
-/** Kopfzeilen für ändernde Anfragen im Namen von `user` */
-export function userHeaders(user: string | null = requestUser): Record<string, string> { return user ? { "X-MM-User": user } : {}; }
-export const currentSessionEpoch = () => sessionEpoch;
-export function bumpSessionEpoch() { sessionEpoch += 1; }
-
-/** Wird aufgerufen, wenn eine Anfrage mit 401 abgelehnt wird (Sitzung abgelaufen → ausgeloggt). */
-/** Handler für 401; `code` aus der Server-Antwort: "other-account" (anderes Konto am Gerät) oder "signed-out" */
-export function setUnauthorizedHandler(handler: ((code?: string) => void) | null) {
-  unauthorizedHandler = handler;
-}
-
-type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-
-async function request<T>(method: Method, path: string, body?: unknown, options: { quiet401?: boolean; cache?: RequestCache; signal?: AbortSignal; asUser?: string } = {}): Promise<T> {
-  const who = path === "/api/me" || path === "/api/config" ? {} : userHeaders(options.asUser ?? requestUser);
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      method,
-      credentials: "same-origin",
-      cache: options.cache,
-      signal: options.signal,
-      headers: body === undefined ? { Accept: "application/json", ...who } : { Accept: "application/json", "Content-Type": "application/json", ...who },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch (error) {
-    // vom Aufrufer abgebrochen (AbortController): kein „Server nicht erreichbar“
-    if (options.signal?.aborted || (error as Error)?.name === "AbortError") throw new DOMException("Abgebrochen", "AbortError");
-    throw new ApiError(OFFLINE_MESSAGE, 0, true);
-  }
-
-  const isJson = (response.headers.get("content-type") ?? "").includes("application/json");
-  let data: unknown = null;
-  if (isJson) {
-    try { data = await response.json(); } catch { data = null; }
-  }
-
-  if (response.ok) {
-    if (!isJson) throw new ApiError(OFFLINE_MESSAGE, response.status, true);
-    return data as T;
-  }
-  throw responseError(response, data, options.quiet401);
-}
-
-/** Fehlerantwort (Status + JSON) in einen ApiError übersetzen; 401 meldet die abgelaufene Sitzung */
-function responseError(response: Response, data: unknown, quiet401?: boolean): ApiError {
-  if (response.status === 401) bumpSessionEpoch();
-  const serverMessage = data && typeof data === "object" && "error" in data && typeof (data as { error: unknown }).error === "string"
-    ? (data as { error: string }).error
-    : null;
-  const serverCode = data && typeof data === "object" && "code" in data && typeof (data as { code: unknown }).code === "string" ? (data as { code: string }).code : undefined;
-  if (response.status === 401 && !quiet401) unauthorizedHandler?.(serverCode);
-  // Testmodus: ein offener Test sperrt alles andere (Server 423) – die Testseite übernimmt
-  if (response.status === 423 && serverCode === "exam-active" && typeof (data as { examId?: unknown } | null)?.examId === "string") notifyExamActive((data as { examId: string }).examId);
-
-  if (serverMessage) return new ApiError(serverMessage, response.status, false, data as Record<string, unknown>);
-  // Kein JSON-Fehler: z. B. der Vite-Proxy antwortet mit 500/502, wenn der Server nicht läuft.
-  if (response.status >= 500 || response.status === 404) return new ApiError(OFFLINE_MESSAGE, response.status, true);
-  if (response.status === 401) return new ApiError("Du bist nicht mehr angemeldet. Bitte melde dich neu an.", 401);
-  if (response.status === 403) return new ApiError("Dafür fehlt dir die Berechtigung.", 403);
-  return new ApiError(`Da ist etwas schiefgelaufen (Fehler ${response.status}).`, response.status);
-}
+// Fehlerklasse, Anfrage und Sitzungszustand liegen im Kern (packages/kern/src/api-basis.ts); hier bleiben die fachlichen Aufrufe.
+export {
+  ApiError, OFFLINE_MESSAGE, ISERV_LOGIN_URL, setRequestUser, currentRequestUser, userHeaders, currentSessionEpoch, bumpSessionEpoch,
+  setUnauthorizedHandler, onRequestUserChange, apiRequest, aktuelleKeineZuordnung, onKeineZuordnung, kontoMeLaden, abmeldenUeberall, starteStilleAnmeldung,
+  kontoSitzungAktiv, type RequestOptions,
+} from "@schule/kern/src/api-basis";
 
 /**
  * KI-Chat mit Live-Ansicht: der Server schickt je Zeile ein Ereignis (WorkshopChatEvent); `onEvent` bekommt Runden, Schritte und
@@ -125,7 +37,7 @@ async function chatStream(input: WorkshopChatRequest, signal: AbortSignal | unde
   try {
     response = await fetch("/api/workshop/ai/chat", {
       method: "POST", credentials: "same-origin", signal,
-      headers: { Accept: "application/x-ndjson", "Content-Type": "application/json", ...userHeaders(requestUser) },
+      headers: { Accept: "application/x-ndjson", "Content-Type": "application/json", ...userHeaders(currentRequestUser()) },
       body: JSON.stringify(input),
     });
   } catch (error) {
@@ -173,21 +85,11 @@ async function chatStream(input: WorkshopChatRequest, signal: AbortSignal | unde
   throw new ApiError("Die Verbindung zur KI ist abgebrochen. Bitte versuch es nochmal.", 0, true);
 }
 
-/** Einfache Anfragen für Module mit eigenem Vertrag (z. B. Lernstand, packages/kern/src/ui/lernstand/api.ts) */
-export const apiRequest = <T,>(method: Method, path: string, body?: unknown) => request<T>(method, path, body);
-
 export const api = {
-  config: () => request<AppConfig>("GET", "/api/config"),
+  config: () => configLaden<AppConfig>(),
 
   /** Angemeldete Person oder null, wenn niemand angemeldet ist. */
-  me: async (): Promise<User | null> => {
-    try {
-      return await request<User>("GET", "/api/me", undefined, { quiet401: true });
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) return null;
-      throw error;
-    }
-  },
+  me: (): Promise<User | null> => meLaden<User>(),
 
   /** Einstieg (Tour) merken: später · nicht mehr fragen · angesehen */
   setTour: (state: TourState) => request<{ ok: true }>("PUT", "/api/me/tour", { state }),
@@ -578,9 +480,9 @@ export interface FlushReport { dropped: number; deferred: number }
  */
 export async function flushPendingResults(userId: string, report?: FlushReport): Promise<number> {
   let saved = 0;
-  const epoch = sessionEpoch;
+  const epoch = currentSessionEpoch();
   for (const item of readPending(userId)) {
-    if (sessionEpoch !== epoch) break; // inzwischen ab- bzw. umgemeldet: nichts mehr mit fremdem Cookie senden
+    if (currentSessionEpoch() !== epoch) break; // inzwischen ab- bzw. umgemeldet: nichts mehr mit fremdem Cookie senden
     const { key, ...result } = item;
     // Ergebnisse aus älteren Versionen (ohne Block) kann der Server nicht mehr zuordnen
     const target = result as Partial<SessionResult>;

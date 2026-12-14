@@ -4,10 +4,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CircleHelp } from "lucide-react";
 import { SpielKopfSlot } from "./kopfSlot";
+import { profil } from "../../shared/profil";
 
-const gesehenKey = (spiel: string) => `spiel-anleitung:${spiel}`;
+/** Mit Fachpräfix: unter einer Domain mit Pfaden sehen alle Fächer denselben Speicher */
+export const gesehenKey = (spiel: string) => `${profil.storage.dot}.spiel-anleitung:${spiel}`;
+/** früherer Schlüssel ohne Fachpräfix: gilt weiter als „gesehen“, damit die Anleitung nicht noch einmal aufgeht */
+const alterGesehenKey = (spiel: string) => `spiel-anleitung:${spiel}`;
 function schonGesehen(spiel: string): boolean {
-  try { return localStorage.getItem(gesehenKey(spiel)) === "1"; } catch { return false; }
+  try { return localStorage.getItem(gesehenKey(spiel)) === "1" || localStorage.getItem(alterGesehenKey(spiel)) === "1"; } catch { return false; }
 }
 function merkeGesehen(spiel: string) {
   try { localStorage.setItem(gesehenKey(spiel), "1"); } catch { /* ohne Speicher: beim nächsten Mal wieder offen */ }

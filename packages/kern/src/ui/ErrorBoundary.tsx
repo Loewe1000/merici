@@ -1,5 +1,6 @@
 // Fängt Darstellungsfehler ab (statt weißer Seite) und meldet sie an den Server (landet im Server-Log).
 import { Component, type ReactNode } from "react";
+import { profil } from "../shared/profil";
 
 /** Was gerade läuft (z. B. aktuelle Aufgabe) – wird jeder Fehlermeldung beigelegt. */
 let context: Record<string, string | number | undefined> = {};
@@ -35,7 +36,8 @@ export function isStaleChunkError(error: unknown): boolean {
   return /dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i.test(message);
 }
 
-const reloadKey = "schule:chunk-reload";
+/** Mit Fachpräfix: unter einer Domain mit Pfaden sehen alle Fächer denselben Speicher */
+export const reloadKey = `${profil.storage.dot}.chunk-reload`;
 /** Lädt die Seite einmal neu, damit der neue Stand kommt; höchstens einmal je Minute (sonst Schleife, wenn die Datei wirklich fehlt). */
 export function reloadForNewVersion(): boolean {
   try {

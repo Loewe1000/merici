@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { TABELLEN_REGISTER } from "../fach-db/register.ts";
-import { KONTO_SCHEMA_VERSION, KONTO_TABELLEN, ensureKontoSchema, kontoSchemaBereit } from "../konto/schema.ts";
+import { KONTO_SCHEMA_VERSION, KONTO_TABELLEN, STILLE_FLOW_SPALTEN, ensureKontoSchema, kontoSchemaBereit, stilleFlowSpaltenDa } from "../konto/schema.ts";
 import { kontoSchichtAktiv, kontoSchichtAn, faecherListe } from "../konto/schalter.ts";
 import { ALLE_FAECHER, KONTO_AN, fachMitKonto, fachVerbindung, neueGesamtdatei } from "./konto-hilfe.ts";
 
@@ -160,5 +160,108 @@ test("Fremdschlüssel: Person löschen nimmt Zuordnung, Identität, Sitzung und 
   // UNIQUE (person_id, fach): höchstens eine Zuordnung je Fach und Person
   roh.exec("INSERT INTO konto__person (id, created_at) VALUES ('q', 'x'); INSERT INTO konto__zuordnung (fach, user_id, person_id, rolle, stand, created_at) VALUES ('mathe', 'a', 'q', 'student', 'x', 'x')");
   assert.throws(() => roh.exec("INSERT INTO konto__zuordnung (fach, user_id, person_id, rolle, stand, created_at) VALUES ('mathe', 'b', 'q', 'student', 'x', 'x')"), /UNIQUE/);
+  mathe.close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Spalten der stillen Anmeldung in oidc_flows (Plan 2.4): nur mit eingeschalteter Schicht, idempotent, ohne Tabelle kein Fehler.
+
+const OIDC_FLOWS = "CREATE TABLE IF NOT EXISTS oidc_flows (id TEXT PRIMARY KEY, state TEXT NOT NULL, nonce TEXT NOT NULL, code_verifier TEXT, created_at TEXT NOT NULL)";
+/** Spaltennamen der Fach-Tabelle oidc_flows, so wie die Datei sie ablegt (mathe__oidc_flows) */
+const flowSpalten = (datei: string, fach: string) => {
+  const db = new DatabaseSync(datei, { readOnly: true });
+  const namen = (db.prepare(`PRAGMA table_info(${fach}__oidc_flows)`).all() as { name: string }[]).map((s) => s.name);
+  db.close();
+  return namen;
+};
+const BASIS_SPALTEN = ["id", "state", "nonce", "code_verifier", "created_at"];
+
+test("oidc_flows: ohne eingeschaltete Schicht entstehen die vier Spalten nicht (verhaltensgleich)", () => {
+  const datei = neueGesamtdatei();
+  const mathe = fachVerbindung(datei, "mathe");
+  mathe.exec(OIDC_FLOWS);
+  for (const env of [{}, { FAECHER: ALLE_FAECHER }, { KONTO_SCHICHT: "aus", FAECHER: ALLE_FAECHER }, { KONTO_SCHICHT: "an", FAECHER: "mathe" }]) {
+    assert.equal(ensureKontoSchema(mathe, env), false);
+  }
+  assert.deepEqual(flowSpalten(datei, "mathe"), BASIS_SPALTEN);
+  assert.equal(stilleFlowSpaltenDa(mathe), false);
+  mathe.close();
+});
+
+test("oidc_flows: mit eingeschalteter Schicht entstehen die vier Spalten mit den richtigen Typen, die alten bleiben", () => {
+  const datei = neueGesamtdatei();
+  const mathe = fachVerbindung(datei, "mathe");
+  mathe.exec(OIDC_FLOWS);
+  mathe.prepare("INSERT INTO oidc_flows (id, state, nonce, created_at) VALUES ('f1', 's', 'n', 'x')").run();
+  assert.equal(ensureKontoSchema(mathe, KONTO_AN), true);
+  assert.deepEqual(flowSpalten(datei, "mathe"), [...BASIS_SPALTEN, ...STILLE_FLOW_SPALTEN]);
+  const db = new DatabaseSync(datei, { readOnly: true });
+  const typen = Object.fromEntries((db.prepare("PRAGMA table_info(mathe__oidc_flows)").all() as { name: string; type: string }[]).map((s) => [s.name, s.type]));
+  assert.deepEqual([typen.stille, typen.ruecksprung_fach, typen.ruecksprung_pfad, typen.erwartete_person], ["INTEGER", "TEXT", "TEXT", "TEXT"]);
+  const zeile = db.prepare("SELECT id, stille, erwartete_person FROM mathe__oidc_flows").get() as { id: string; stille: number | null; erwartete_person: string | null };
+  assert.deepEqual([zeile.id, zeile.stille, zeile.erwartete_person], ["f1", null, null], "bestehende Zeilen bleiben, neue Spalten leer");
+  db.close();
+  assert.equal(stilleFlowSpaltenDa(mathe), true);
+  mathe.close();
+});
+
+test("oidc_flows: ein zweiter Aufruf ändert nichts, jedes Fach bekommt nur seine eigene Tabelle erweitert", () => {
+  const datei = neueGesamtdatei();
+  const mathe = fachVerbindung(datei, "mathe");
+  const physik = fachVerbindung(datei, "physik");
+  mathe.exec(OIDC_FLOWS);
+  physik.exec(OIDC_FLOWS);
+  assert.equal(ensureKontoSchema(mathe, KONTO_AN), true);
+  const nachErstem = flowSpalten(datei, "mathe");
+  assert.equal(ensureKontoSchema(mathe, KONTO_AN), true);
+  assert.deepEqual(flowSpalten(datei, "mathe"), nachErstem, "zweiter Aufruf, gleiche Spalten");
+  assert.equal(nachErstem.length, BASIS_SPALTEN.length + STILLE_FLOW_SPALTEN.length, "keine doppelten Spalten");
+  assert.deepEqual(flowSpalten(datei, "physik"), BASIS_SPALTEN, "Physik noch unberührt, solange sein Worker nicht öffnete");
+  assert.equal(stilleFlowSpaltenDa(physik), false);
+  assert.equal(ensureKontoSchema(physik, KONTO_AN), true);
+  assert.deepEqual(flowSpalten(datei, "physik"), [...BASIS_SPALTEN, ...STILLE_FLOW_SPALTEN]);
+  mathe.close();
+  physik.close();
+});
+
+test("oidc_flows: teilweise vorhandene Spalten (anderer Worker war schneller) werden ergänzt, nicht verdoppelt", () => {
+  const datei = neueGesamtdatei();
+  const mathe = fachVerbindung(datei, "mathe");
+  mathe.exec(OIDC_FLOWS);
+  mathe.exec("ALTER TABLE oidc_flows ADD COLUMN ruecksprung_fach TEXT");
+  assert.equal(stilleFlowSpaltenDa(mathe), false, "eine von vier reicht nicht");
+  assert.equal(ensureKontoSchema(mathe, KONTO_AN), true);
+  assert.equal(stilleFlowSpaltenDa(mathe), true);
+  assert.equal(flowSpalten(datei, "mathe").filter((n) => n === "ruecksprung_fach").length, 1);
+  mathe.close();
+});
+
+test("oidc_flows: ohne die Tabelle bricht nichts ab und es wird keine angelegt", () => {
+  const datei = neueGesamtdatei();
+  const mathe = fachVerbindung(datei, "mathe");
+  assert.equal(ensureKontoSchema(mathe, KONTO_AN, () => assert.fail("keine Fehlerzeile erwartet")), true);
+  assert.equal(kontoSchemaBereit(mathe), true);
+  const db = new DatabaseSync(datei, { readOnly: true });
+  assert.equal((db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name LIKE '%oidc_flows'").get() as { n: number }).n, 0);
+  db.close();
+  assert.equal(stilleFlowSpaltenDa(mathe), false, "ohne Tabelle sind die Spalten nicht da");
+  mathe.close();
+});
+
+test("oidc_flows: scheitern die Spalten, läuft die Schicht weiter, mit eigener Protokollzeile (auch bei vorhandenem Konto-Schema)", () => {
+  const datei = neueGesamtdatei();
+  const mathe = fachVerbindung(datei, "mathe");
+  mathe.exec(OIDC_FLOWS);
+  // eine Sicht statt Tabelle: ALTER TABLE scheitert
+  mathe.exec("DROP TABLE oidc_flows; CREATE VIEW oidc_flows AS SELECT 'a' AS id, 'b' AS state, 'c' AS nonce, 'd' AS code_verifier, 'e' AS created_at");
+  for (const [vorher, name] of [[false, "erstes Anlegen"], [true, "Konto-Schema vorhanden"]] as const) {
+    const zeilen: string[] = [];
+    assert.equal(ensureKontoSchema(mathe, KONTO_AN, (z) => zeilen.push(z)), true, name);
+    assert.equal(kontoSchemaBereit(mathe), true, name);
+    assert.equal(zeilen.length, 1, name);
+    assert.match(zeilen[0], /stille Anmeldung bleibt aus/, name);
+    assert.doesNotMatch(zeilen[0], /Konto-Schicht bleibt aus/, "nicht das alte, falsche Urteil über die ganze Schicht");
+    void vorher;
+  }
   mathe.close();
 });

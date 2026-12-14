@@ -1,5 +1,6 @@
 // JSON-API laut src/shared/api-types.ts. Alle Rechte werden hier serverseitig geprüft.
 
+import { kontoRouten, konfigZusaetze, werfeKeineZuordnung } from "@schule/kern/server/konto/routen.ts";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type {
   AppConfig, Assignment, AssignmentRoundState, ClassProgress, ClassSharing, NewAssignment, SessionResult, SessionResultNotSaved, StudentAssignment,
@@ -244,13 +245,19 @@ export function apiRoutes(deps: ApiDeps) {
       ...(config.invitations ? { invitations: true } : {}),
       ...(config.testsystemHinweis ? { testsystemHinweis: config.testsystemHinweis } : {}),
       publicUrl: config.publicUrl,
+      ...konfigZusaetze(db, session.secure),
       // ohne Anbieter: Link zur Einrichtung bzw. (schon eingerichtet) zum lokalen Admin-Zugang (kern/server/local-admin.ts)
       ...(auth.setupUrl ? { setupUrl: setupLinkOf(db, config) } : {}),
     };
     return c.json(body);
   });
 
-  app.get("/me", (c) => c.json(toApiUser(db, requireUser(c), config)));
+  app.get("/me", (c) => {
+    // Konto-Sitzung ohne Zuordnung in diesem Fach: 401 mit Code no-assignment (kern/server/konto/routen.ts), sonst wie immer
+    if (!c.get("user")) werfeKeineZuordnung(db, c, session.secure);
+    return c.json(toApiUser(db, requireUser(c), config));
+  });
+  app.route("/konto", kontoRouten({ db, secure: session.secure, userId: (c) => c.get("user")?.id ?? null, beendeSitzung: (c) => destroySession(db, c, session) }));
 
   // Einstieg (Tour) für Schüler:innen und Lehrkräfte: Stand merken – 'later' (später wieder anbieten), 'never' (nicht mehr fragen), 'done'.
   // Gilt auch für Lehrkräfte (Basis-Tour beim ersten Anmelden); dieselbe Tabelle, je Person eine Zeile.

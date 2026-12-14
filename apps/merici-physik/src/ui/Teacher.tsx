@@ -7,16 +7,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import {
   Award, CalendarDays, Check, Hammer, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers,
   ListChecks, ListOrdered, LogOut, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
-  TriangleAlert, Upload, Users, Trophy, Bell, Eye, KeyRound } from "lucide-react";
+  TriangleAlert, Upload, Users, Trophy, Bell, Eye, KeyRound , UserRound } from "lucide-react";
 import { MailSettingsDialog } from "@schule/kern/src/ui/MailSettings";
 import { LoginCodesDialog } from "@schule/kern/src/ui/LoginCodes";
-import { START_URL } from "@schule/kern/src/shared/start";
+import { startUrl } from "@schule/kern/src/shared/start";
 import { MericiMark } from "@schule/kern/src/ui/MericiMark";
 import { LEVEL_LABELS, locateBlock } from "../content";
 import { hasLevels } from "./LevelChoice";
 import type { Assignment, ClassAccess, ClassGroupSummary, ClassInfo, ClassProgress, ClassSharing, PausedBy, StudentInfo, User } from "../shared/api-types";
 import { AccessBadge, accessError, DeleteClassDialog, NoAccessPage, SharingDialog, TransferDialog, useSharing } from "@schule/kern/src/ui/ClassAccess";
-import { api, errorMessage } from "../api";
+import { api, errorMessage, kontoSitzungAktiv } from "../api";
 import { CLASSES_CHANGED, ConfirmDialog, daysUntil, Dialog, ErrorBox, formatClassName, Loading, Logo, aufgaben, planGoneNote, todayIso } from "@schule/kern/src/ui/common";
 import { shortNames } from "@schule/kern/src/shared/names";
 import { blockTitle, sectionLabel } from "./Book";
@@ -176,13 +176,14 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
               <MenuItem icon={<Trophy size={18} />} label="Challenges" href={href.teacherChallenges()} onClick={close} narrowOnly />
               <MenuItem icon={<Settings size={18} />} label={BEGRIFF.tastenfeldAnzeige} onClick={() => { close(); setPadSettings(true); }} />
               <MenuItem icon={<Inbox size={18} />} label={BEGRIFF.meineNachrichten} href={href.myFeedback()} onClick={close} count={myUnread} />
+              {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} />}
               {canWorkshop && <MenuItem icon={<Hammer size={18} />} label="Werkstatt" href={href.teacherWorkshop()} onClick={close} narrowOnly />}
               <MenuItem icon={<Sparkles size={18} />} label="Touren" href={href.teacherTours()} onClick={close} />
               {/* ein Eintrag – die Verwaltung hat eine Startseite mit ihren Bereichen (bei nur einem Bereich geht es gleich dorthin); „KI-Antworten“ sehen alle Lehrkräfte */}
               <MenuItem icon={<SlidersHorizontal size={18} />} label="Verwaltung" href={href.teacherAdmin()} onClick={close} count={user.isAdmin ? newReports : undefined} />
               <MenuItem icon={<Bell size={18} />} label="Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
               <hr className="menu-sep" />
-              <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={START_URL} onClick={close} />
+              <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={startUrl()} onClick={close} />
               <MenuItem icon={<LogOut size={18} />} label="Abmelden" onClick={() => { close(); onLogout(); }} />
               <BuildStamp />
             </>

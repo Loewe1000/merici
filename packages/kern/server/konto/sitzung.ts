@@ -101,8 +101,15 @@ export function sitzungsUrteil(roh: KontoRoh, personId: string, angelegt: string
   return "ok";
 }
 
-/** Eine gültige Konto-Sitzung des Browsers (Ziel-Person und Zeitpunkt der Anmeldung) oder null; räumt ungültige Zeilen und das Cookie auf, verlängert gleitend (höchstens stündlich) */
-function ladeKontoSitzung(k: KontoKontext, c: Context, jetzt: number): { personId: string; angelegt: string } | null {
+export interface GeladeneKontoSitzung {
+  personId: string;
+  angelegt: string;
+  /** SHA-256 der Sitzungs-ID (Schlüssel in konto__sitzung) */
+  idHash: string;
+}
+
+/** Eine gültige Konto-Sitzung des Browsers (Ziel-Person, Zeitpunkt der Anmeldung, Schlüssel) oder null; räumt ungültige Zeilen und das Cookie auf, verlängert gleitend (höchstens stündlich) */
+export function kontoSitzungDesBrowsers(k: KontoKontext, c: Context, jetzt: number = Date.now()): GeladeneKontoSitzung | null {
   const id = getCookie(c, kontoCookieName(k.secure));
   if (!id || id.length > 200) return null;
   const h = hashId(id);
@@ -120,11 +127,11 @@ function ladeKontoSitzung(k: KontoKontext, c: Context, jetzt: number): { personI
     schreibe(k.roh, "UPDATE konto__sitzung SET expires_at = ?, renewed_at = ? WHERE id_hash = ?", new Date(jetzt + k.tage * TAG).toISOString(), new Date(jetzt).toISOString(), h);
     schreibeCookie(c, k, id, k.tage);
   }
-  return { personId, angelegt: row.created_at };
+  return { personId, angelegt: row.created_at, idHash: h };
 }
 
 /** Fach-Person der Person in diesem Fach, wenn die Zuordnung frisch genug ist (Plan 2.3 Nr. 2), sonst null */
-function frischeFachPerson(k: KontoKontext, personId: string, jetzt: number): string | null {
+export function frischeFachPerson(k: KontoKontext, personId: string, jetzt: number): string | null {
   const z = eine<{ user_id: string; claims_stand: string | null }>(k.roh, "SELECT user_id, claims_stand FROM konto__zuordnung WHERE person_id = ? AND fach = ?", personId, k.fach);
   if (!z?.claims_stand) return null;
   const user = k.db.prepare("SELECT id, role FROM users WHERE id = ?").get(z.user_id) as { id: string; role: string } | undefined;
@@ -164,7 +171,7 @@ export function entscheideZugang(k: KontoKontext, c: Context, fachZeile: FachZei
       zeile = null;
     }
   }
-  const konto = k.sitzungAn ? ladeKontoSitzung(k, c, jetzt) : null;
+  const konto = k.sitzungAn ? kontoSitzungDesBrowsers(k, c, jetzt) : null;
   if (!konto) return zeile ? { verwende: "fach" } : { verwende: "keinen", verwirfFach };
   if (zeile) {
     if (fachPerson === konto.personId) return { verwende: "fach" };

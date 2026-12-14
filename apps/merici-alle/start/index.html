@@ -15,6 +15,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <title>Merici</title>
     <script src="weiter.js"></script>
+    <script src="anmeldezustand.js" defer></script>
     <style>
       :root {
         --bg: #f6f5f2; --card: #fff; --fg: #1f2421; --muted: #5d625f; --line: #e3e1dc; --focus: #27509b;
@@ -55,6 +56,8 @@
       .idee a { color: var(--fg); font-weight: 600; text-underline-offset: 3px; }
       .idee a:hover { color: var(--focus); }
       .idee a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+      .anmeldezustand { margin: 12px 0 0; font-size: .95rem; color: var(--muted, inherit); }
+      li.hat-konto a.fach { border-color: var(--focus, currentColor); }
       footer.aufbau { margin-top: 40px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; color: var(--muted); font-size: .85rem; }
       footer.aufbau a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; padding: 4px 8px; border-radius: 8px; }
       footer.aufbau a:hover { color: var(--fg); background: var(--card); }

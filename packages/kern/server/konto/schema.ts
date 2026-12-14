@@ -230,6 +230,35 @@ function lege(roh: KontoRoh) {
 }
 
 /**
+ * Spalten der stillen Anmeldung in oidc_flows (Plan 2.4): `stille` (1 nur bei einer Zeile aus dem Klick-Dialog, die Flow-ID ist das
+ * Einmal-Token), `ruecksprung_fach` und `ruecksprung_pfad` (Ziel nach der Rückkehr, nur das eigene Fach und ein fester Pfad),
+ * `erwartete_person` (Konto-Person, die den Dialog ausgelöst hat). Idempotent per ALTER TABLE wie provider_id, purpose und actor_id
+ * (sso-schema.ts), aber hier und nicht in ensureSsoSchema: Die Spalten entstehen nur mit eingeschalteter Konto-Schicht, ohne sie bleibt
+ * die Fach-Tabelle unverändert. oidc_flows ist eine Fach-Tabelle (Verbindung db, nicht roh). Gibt es die Tabelle nicht, geschieht nichts.
+ */
+export const STILLE_FLOW_SPALTEN = ["stille", "ruecksprung_fach", "ruecksprung_pfad", "erwartete_person"] as const;
+
+function legeFlowSpaltenAn(db: DatabaseSync) {
+  const vorhanden = (db.prepare("PRAGMA table_info(oidc_flows)").all() as { name: string }[]).map((s) => s.name);
+  if (!vorhanden.length) return;
+  for (const name of STILLE_FLOW_SPALTEN) {
+    if (vorhanden.includes(name)) continue;
+    try {
+      db.exec(`ALTER TABLE oidc_flows ADD COLUMN ${name} ${name === "stille" ? "INTEGER" : "TEXT"}`);
+    } catch (fehler) {
+      // ein anderer Worker war schneller (gleichzeitiger Start): dann ist die Spalte da
+      if (!/duplicate column/i.test((fehler as Error).message)) throw fehler;
+    }
+  }
+}
+
+/** Hat oidc_flows (dieses Fachs) die Spalten der stillen Anmeldung? */
+export function stilleFlowSpaltenDa(db: DatabaseSync): boolean {
+  const vorhanden = (db.prepare("PRAGMA table_info(oidc_flows)").all() as { name: string }[]).map((s) => s.name);
+  return STILLE_FLOW_SPALTEN.every((name) => vorhanden.includes(name));
+}
+
+/**
  * Legt das Konto-Schema an, wenn die Schicht eingeschaltet ist (KONTO_SCHICHT=an, mindestens zwei Fächer in FAECHER, das eigene Fach
  * dabei) und die Verbindung eine Fach-Verbindung auf einer Gesamtdatei ist. Idempotent, bei jedem Öffnen aufrufbar.
  * Liefert true, wenn das Konto-Schema danach vorhanden und nutzbar ist.
@@ -241,13 +270,20 @@ export function ensureKontoSchema(db: DatabaseSync, env: Record<string, string |
   const vorhanden = kontoSchemaDa(roh);
   try {
     lege(roh);
-    return true;
   } catch (fehler) {
     // konto__* gibt es schon: Sperren und Marken könnten darin stehen, ein Weiterlaufen ohne Prüfung wäre unsicher. Der Fehler zählt.
     if (vorhanden) throw fehler;
     log(`[konto] Konto-Schema konnte nicht angelegt werden, die Konto-Schicht bleibt aus: ${(fehler as Error).message}`);
     return false;
   }
+  // Die Spalten der stillen Anmeldung sind kein Teil der Sperr- und Abmelde-Prüfung: Scheitern sie, läuft die Schicht weiter, nur die
+  // stille Anmeldung bleibt aus (wer sie nutzt, fragt stilleFlowSpaltenDa), und die Zeile im Protokoll sagt es.
+  try {
+    legeFlowSpaltenAn(db);
+  } catch (fehler) {
+    log(`[konto] Die Spalten der stillen Anmeldung in oidc_flows konnten nicht angelegt werden, die stille Anmeldung bleibt aus: ${(fehler as Error).message}`);
+  }
+  return true;
 }
 
 /** Ist das Konto-Schema in dieser Datei vorhanden? (für den Login-Schritt: ohne Schema nichts schreiben) */

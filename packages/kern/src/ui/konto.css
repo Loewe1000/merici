@@ -1,0 +1,12 @@
+/* „Mein Konto“ (Konto.tsx) und der Hinweis „Fach öffnen“ auf der Anmeldeseite (Login.tsx) */
+.konto-seite { max-width: 640px; }
+.konto-titel { font-size: 1.1rem; margin: 20px 0 8px; }
+.konto-faecher { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.konto-fach { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); }
+.konto-fach-name { font-weight: 600; flex: 0 0 auto; }
+.konto-fach .button, .konto-hier { margin-left: auto; }
+.konto-hier { font-size: .85rem; color: var(--muted, #5b6672); }
+.konto-aktionen { margin-top: 24px; display: grid; gap: 8px; justify-items: start; }
+.login-konto-hinweis { margin: 8px 0 0; font-size: .9rem; color: var(--muted, #5b6672); text-align: center; }
+.login-fach-oeffnen { display: grid; gap: 8px; justify-items: center; margin: 4px 0 8px; padding: 14px; border-radius: 12px; background: var(--card-soft, rgba(0,0,0,.04)); }
+.login-fach-oeffnen p { margin: 0; text-align: center; }

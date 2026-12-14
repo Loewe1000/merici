@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { AppConfig, Role, User } from "@app/src/shared/api-types";
 import { api, apiRequest, errorMessage, ISERV_LOGIN_URL } from "@app/src/api";
+import { aktuelleKeineZuordnung, onKeineZuordnung, starteStilleAnmeldung } from "../api-basis";
 import { ErrorBox, Loading, Logo } from "./common";
 import { MericiZeile } from "./MericiMark";
 import { profil } from "../shared/profil";
@@ -8,6 +9,7 @@ import { AnmeldeKnoepfe } from "./AnmeldeKnoepfe";
 import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingCodeKind, pendingLoginCode, type CodeKind } from "./loginCodeFragment";
 import type { InvitationRedeemed, InvitationRole } from "../shared/invitation-types";
 import "./login-codes.css";
+import "./konto.css";
 const codeComplete = (code: string, kind: CodeKind) => (kind === "invite" ? [12] : [8, 12]).includes(code.replace(/-/g, "").length);
 
 export function LoginScreen({ config, configError, notice, onRetryConfig, onLogin }: {
@@ -19,6 +21,9 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
   onLogin: (user: User) => void;
 }) {
   const [busy, setBusy] = useState<Role | null>(null);
+  // angemeldet (Konto-Sitzung), in diesem Fach aber noch ohne Zugang: „Fach öffnen“ statt neuer Anmeldung (Plan 2.4)
+  const keineZuordnung = useSyncExternalStore(onKeineZuordnung, aktuelleKeineZuordnung);
+  const [oeffnet, setOeffnet] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Code aus dem QR-Link der Anmelde- oder Einladungskarte (#code=… / #einladung=…, schon aus der Adresse entfernt):
   // Feld ausfüllen, Absenden bleibt bei der Person
@@ -65,6 +70,13 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
     }
   }
 
+  async function faecherOeffnen() {
+    setOeffnet(true);
+    // Weg ohne Passwort über den Server; geht er nicht, ist es der gewohnte Klick auf „Mit IServ anmelden“
+    const url = await starteStilleAnmeldung();
+    window.location.assign(url ?? ISERV_LOGIN_URL);
+  }
+
   async function demo(role: Role) {
     setBusy(role);
     setError(null);
@@ -91,10 +103,20 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
         {!config && !configError && <Loading />}
         {configError && <ErrorBox message={configError} onRetry={onRetryConfig} />}
 
+        {config?.sso.enabled && config.kontoSitzung && keineZuordnung && codeKind === null && (
+          <div className="login-fach-oeffnen" role="status">
+            <p>Du bist schon angemeldet. Öffne dieses Fach mit einem Klick.</p>
+            <button type="button" className="button primary" disabled={oeffnet} onClick={() => void faecherOeffnen()}>{oeffnet ? "Einen Moment …" : "Fach öffnen"}</button>
+          </div>
+        )}
+
         {/* ein Knopf je Anmeldeanbieter, ohne Anbieter der Hinweis mit Link zur Einrichtung (AnmeldeKnoepfe.tsx);
             mit Einladungen ohne Anbieter (schon eingerichtet) steht statt des Hinweises nur „Mit Einladungscode anmelden“ */}
         {config && codeKind === null && !(config.invitations && !config.sso.enabled && !config.demo && config.setupUrl !== "/einrichtung") && (
           <AnmeldeKnoepfe sso={config.sso} setupUrl={config.setupUrl} demo={config.demo} fallbackHref={ISERV_LOGIN_URL} />
+        )}
+        {config?.sso.enabled && config.kontoSitzung && codeKind === null && !keineZuordnung && (
+          <p className="login-konto-hinweis">Mit IServ bleibst du in allen Fächern angemeldet.</p>
         )}
         {config?.invitations && codeKind === null && (
           <button type="button" className={"login-code-link " + (config.sso.enabled || config.demo ? "link-button" : "button primary login-invite-main")} onClick={() => { setCodeKind("invite"); setError(null); }}>
