@@ -298,3 +298,61 @@ test("Karten als PDF: 11 Karten ergeben zwei A4-Seiten", { skip: hasTypst ? fals
   assert.equal((text.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length, 2);
   assert.match(text, /\/MediaBox\s*\[\s*0 0 595\.27/);
 });
+
+test("Code neu ausstellen: alter gilt nicht mehr, neuer schon, gleiche Gültigkeit; fremde Klasse und verbrauchte Codes nicht", async () => {
+  const w = world();
+  const openList = async () => (await (await w.app.request(`/api/login-codes/classes/${w.k.a}`, { headers: { Cookie: w.cookie.t } })).json() as LoginCodeClass).open;
+  const reissue = (id: string, who = w.cookie.t, classId = w.k.a) => w.json("POST", `/api/login-codes/classes/${classId}/reissue`, { id }, { Cookie: who });
+  // Dauercode: neuer Code bis zum selben Tag
+  const first = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid], inDays(30))).json() as LoginCodeCreated;
+  const [open1] = await openList();
+  const res = await reissue(open1!.id);
+  assert.equal(res.status, 201);
+  const second = await res.json() as LoginCodeCreated;
+  assert.equal(second.reusable, true);
+  assert.equal(second.expiresAt, first.expiresAt);
+  assert.equal(second.codes[0]!.studentId, w.ids.kid);
+  assert.notEqual(second.codes[0]!.code, first.codes[0]!.code);
+  assert.equal((await w.redeem(first.codes[0]!.code)).status, 400);
+  assert.equal((await w.redeem(second.codes[0]!.code)).status, 200);
+  // der alte Eintrag ist weg, nur ein offener Code bleibt
+  const open2 = await openList();
+  assert.equal(open2.length, 1);
+  assert.equal((await reissue(open1!.id)).status, 404);
+  // fremde Lehrkraft und fremde Klasse
+  assert.equal((await reissue(open2[0]!.id, w.cookie.t2)).status, 404);
+  assert.equal((await reissue(open2[0]!.id, w.cookie.t2, w.k.c)).status, 404);
+  assert.equal((await reissue(open2[0]!.id, w.cookie.kid)).status, 403);
+  // Tagescode: neuer Tagescode; eingelöster Code lässt sich nicht neu ausstellen
+  const day = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid2])).json() as LoginCodeCreated;
+  const dayOpen = (await openList()).find((o) => o.studentId === w.ids.kid2)!;
+  const dayNew = await (await reissue(dayOpen.id)).json() as LoginCodeCreated;
+  assert.equal(dayNew.reusable, false);
+  assert.equal((await w.redeem(day.codes[0]!.code)).status, 400);
+  const dayNewOpen = (await openList()).find((o) => o.studentId === w.ids.kid2)!;
+  assert.equal((await w.redeem(dayNew.codes[0]!.code)).status, 200);
+  assert.equal((await reissue(dayNewOpen.id)).status, 404);
+  assert.equal((await w.json("POST", `/api/login-codes/classes/${w.k.a}/reissue`, {}, { Cookie: w.cookie.t })).status, 400);
+});
+
+test("Karten als PDF: Layout und Kopf werden geprüft", async () => {
+  const w = world();
+  const pdf = (body: unknown) => w.json("POST", "/api/login-codes/cards.pdf", body, { Cookie: w.cookie.t });
+  assert.equal((await pdf({ layout: "a3", cards: [card("ACDE-FH34")] })).status, 400);
+  assert.equal((await pdf({ layout: "uebersicht", kopf: { titel: "Klasse 5a" }, cards: [card("ACDE-FH34")] })).status, 400);
+  assert.equal((await pdf({ layout: "a5", adresse: "x".repeat(121), cards: [card("ACDE-FH34")] })).status, 400);
+});
+
+for (const layout of ["uebersicht", "a5", "a6", "karten10"] as const) {
+  test(`Karten als PDF: Layout ${layout}`, { skip: hasTypst ? false : "typst nicht installiert" }, async () => {
+    const w = world();
+    const res = await w.json("POST", "/api/login-codes/cards.pdf", {
+      layout, adresse: "mathe.example.de", kopf: { titel: "Klasse 5a", datum: "14.12.2026", gueltig: "Gilt einmal." },
+      cards: Array.from({ length: 5 }, (_, i) => ({ ...card(i % 2 ? "ACDE-FH34-KMNP" : "ACDE-FH34"), name: `Kind ${i} #strong[x]` })),
+    }, { Cookie: w.cookie.t });
+    assert.equal(res.status, 200);
+    const text = Buffer.from(await res.arrayBuffer()).toString("latin1");
+    const pages = (text.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
+    assert.equal(pages, { uebersicht: 1, a5: 3, a6: 2, karten10: 1 }[layout]);
+  });
+}

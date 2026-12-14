@@ -1,11 +1,12 @@
 // Anmeldecodes (Klasse → Einstellungen → Schüler:innen): Kinder auswählen, Gültigkeit wählen (Tagescode einmal bis heute
 // Abend oder Dauercode bis zu einem Datum), Codes als Liste abschreiben oder als Karten mit QR-Code drucken (A4, 2×5,
 // der QR-Code öffnet die Anmeldeseite mit ausgefülltem Code, siehe loginCodeFragment.ts); offene Codes
-// zurückziehen. Bei Verlust einfach neu erzeugen, der alte Code gilt dann nicht mehr. Server: kern/server/login-codes.ts.
-// Die Codes sind nur direkt nach dem Erzeugen zu sehen (gespeichert wird nur ein Hash).
+// zurückziehen oder neu ausstellen (verloren: neuer Code, der alte gilt dann nicht mehr). Server: kern/server/login-codes.ts.
+// Die Codes sind nur direkt nach dem Erzeugen zu sehen (gespeichert wird nur ein Hash). Drucken als PDF in vier Layouts
+// (codekarten.typ): Übersicht für die Lehrkraft, A5 zum Einheften, A6-Karten, kleine Kärtchen.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { KeyRound, Printer, X } from "lucide-react";
+import { KeyRound, Printer, RotateCcw, X } from "lucide-react";
 import { apiRequest, errorMessage, userHeaders } from "@app/src/api";
 import type { LoginCodeClass, LoginCodeCreated, LoginCodeOpen } from "../shared/login-code-types";
 import { appBaseUrl, loginCodeUrl, qrShape } from "./qr-svg";
@@ -61,6 +62,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
   const [validity, setValidity] = useState<Validity>("today");
   const [customDay, setCustomDay] = useState("");
   const [confirmAll, setConfirmAll] = useState(false);
+  const [confirmReissue, setConfirmReissue] = useState<string | null>(null);
   const today = useMemo(() => new Date(), []);
   const minDay = isoDay(addDays(today, 1));
   const maxDay = isoDay(addDays(today, MAX_DAYS));
@@ -117,8 +119,24 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
     }
   }
 
+  async function reissue(id: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      setCreated(await apiRequest<LoginCodeCreated>("POST", `${base}/reissue`, { id }));
+      setConfirmReissue(null);
+      void load();
+    } catch (err) {
+      setError(errorMessage(err));
+      void load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const appBase = useAppBase();
   const cards = useMemo(() => (created ? loginCards(created, className, appBase) : []), [created, className, appBase]);
+  const head = useMemo(() => (created ? sheetHead(created, className) : undefined), [created, className]);
 
   const students = data?.students ?? [];
   const allPicked = students.length > 0 && students.every((s) => picked.has(s.id));
@@ -172,7 +190,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
             </fieldset>
             {validity !== "today" && (
               <p className="muted small-print">
-                Code verloren? Kind auswählen und einen neuen erzeugen. Der alte Code gilt dann nicht mehr.
+                Code verloren? Beim Kind „neu ausstellen“ tippen. Der alte Code gilt dann nicht mehr.
               </p>
             )}
             {!data && !error && <p className="muted">Wird geladen …</p>}
@@ -209,7 +227,20 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
                         {open.map((o) => (
                           <span key={o.id} className="lc-open">
                             <span className="muted small-print">{openText(o)}</span>
-                            <button type="button" className="link-button small" disabled={busy} onClick={() => void revoke([o.id])}>zurückziehen</button>
+                            {confirmReissue === o.id ? (
+                              <span className="lc-confirm" role="group" aria-label={`Code für ${s.name} neu ausstellen`}>
+                                <span className="small-print">Der alte Code gilt dann nicht mehr.</span>
+                                <button type="button" className="button primary small" disabled={busy} onClick={() => void reissue(o.id)}>Neu ausstellen</button>
+                                <button type="button" className="button ghost small" disabled={busy} onClick={() => setConfirmReissue(null)}>Nein</button>
+                              </span>
+                            ) : (
+                              <span className="lc-open-actions">
+                                <button type="button" className="link-button small" disabled={busy} onClick={() => setConfirmReissue(o.id)}>
+                                  <RotateCcw size={14} aria-hidden="true" /> neu ausstellen
+                                </button>
+                                <button type="button" className="link-button small" disabled={busy} onClick={() => void revoke([o.id])}>zurückziehen</button>
+                              </span>
+                            )}
                           </span>
                         ))}
                       </li>
@@ -225,7 +256,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
             {created.reusable ? (
               <p className="lc-note">
                 Jeder Code gilt <strong>immer wieder</strong> bis <strong>{longDate(created.expiresAt)}</strong>.
-                Gib jedem Kind nur seinen eigenen. Geht ein Code verloren, erzeuge einen neuen. Der alte gilt dann nicht mehr.
+                Gib jedem Kind nur seinen eigenen. Geht ein Code verloren, stell ihn beim Kind neu aus. Der alte gilt dann nicht mehr.
               </p>
             ) : (
               <p className="lc-note">
@@ -234,10 +265,10 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
               </p>
             )}
             <p className="lc-once" role="note">
-              <strong>Nur jetzt zu sehen:</strong> Drucke die Karten jetzt aus oder schreib die Codes ab.
-              Nach „Fertig“ können sie nicht mehr angezeigt oder gedruckt werden.
-              Auf jeder Karte ist ein QR-Code. Damit öffnet sich die Anmeldeseite mit dem Code schon eingetragen.
+              <strong>Nur jetzt zu sehen:</strong> Lade die PDFs jetzt herunter oder schreib die Codes ab.
+              Nach „Fertig“ können sie nicht mehr angezeigt werden.
             </p>
+            <PrintChoices cards={cards} adresse={hostOf(appBase)} kopf={head} />
             <table className="lc-table">
               <thead><tr><th scope="col">Name</th><th scope="col">Code</th></tr></thead>
               <tbody>
@@ -260,7 +291,6 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
             </>
           ) : (
             <>
-              <PrintCardsButton cards={cards} />
               <button type="button" className="button primary" onClick={onClose}>Fertig</button>
             </>
           )}
@@ -300,17 +330,18 @@ function printSheet() {
  * sonst blockiert Safari ihn nach dem Warten als Popup; Drucken über einen unsichtbaren Rahmen ergibt in Safari leere Seiten.
  * Ist kein Tab da, wird die Datei heruntergeladen. Fehlt Typst auf dem Server, druckt der Browser die Karten selbst.
  */
-async function printCards(cards: CardText[], win: Window | null) {
+async function printCards(cards: CardText[], win: Window | null, sheet: PrintSheet = {}) {
+  const { layout = "karten10", adresse, kopf, filename = "karten.pdf" } = sheet;
   const response = await fetch("/api/login-codes/cards.pdf", {
     method: "POST", credentials: "same-origin",
     headers: { Accept: "application/pdf", "Content-Type": "application/json", ...userHeaders() },
-    body: JSON.stringify({ cards: cards.map(({ key: _key, ...card }) => card) }),
+    body: JSON.stringify({ layout, ...(adresse ? { adresse } : {}), ...(kopf ? { kopf } : {}), cards: cards.map(({ key: _key, ...card }) => card) }),
   });
   if (!response.ok) {
     let message = "";
     try { message = ((await response.json()) as { error?: string }).error ?? ""; } catch { /* kein JSON */ }
     win?.close();
-    if (response.status === 503 && /Typst/.test(message)) return printSheet();
+    if (response.status === 503 && /Typst/.test(message) && layout === "karten10") return printSheet();
     throw new Error(message || `Die Karten konnten nicht erzeugt werden (Fehler ${response.status}).`);
   }
   const blobUrl = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: "application/pdf" }));
@@ -321,10 +352,79 @@ async function printCards(cards: CardText[], win: Window | null) {
   }
   const link = document.createElement("a");
   link.href = blobUrl;
-  link.download = "karten.pdf";
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
+}
+
+/** Drucklayouts (kern/typst/codekarten.typ) */
+export type PrintLayout = "karten10" | "a6" | "a5" | "uebersicht";
+interface PrintSheet { layout?: PrintLayout; adresse?: string; kopf?: { titel: string; datum: string; gueltig: string }; filename?: string }
+
+const hostOf = (url: string) => { try { return new URL(url).host; } catch { return ""; } };
+const fileSafe = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "Klasse";
+
+/** Kopf der Übersicht für die Lehrkraft */
+function sheetHead(created: LoginCodeCreated, className: string) {
+  return {
+    titel: classLabel(className),
+    datum: new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }),
+    gueltig: created.reusable ? `Gilt immer wieder bis ${longDate(created.expiresAt)}` : `Gilt einmal, bis ${validText(created.expiresAt)}`,
+  };
+}
+
+const PRINT_CHOICES: { layout: PrintLayout; label: string; text: string; file: string }[] = [
+  { layout: "uebersicht", label: "Übersicht für dich", text: "A4-Liste mit allen Namen und Codes", file: "Uebersicht" },
+  { layout: "a5", label: "Zum Einheften", text: "2 je A4-Seite (A5), mit Lochrand", file: "A5" },
+  { layout: "a6", label: "Karten A6", text: "4 je A4-Seite", file: "A6" },
+  { layout: "karten10", label: "Kleine Kärtchen", text: "10 je A4-Seite zum Ausschneiden", file: "Kaertchen" },
+];
+
+/** Hinweis auf der Karte je Layout (A5 bringt die Anleitung selbst mit) */
+const LOGIN_HINT: Record<PrintLayout, string> = {
+  karten10: "QR-Code mit dem iPad scannen und auf „Anmelden“ tippen.",
+  a6: "QR-Code mit dem iPad scannen und auf „Anmelden“ tippen. Ohne Kamera: auf der Anmeldeseite den Code eingeben.",
+  a5: "",
+  uebersicht: "",
+};
+
+/** Vier PDF-Knöpfe für Anmeldecodes */
+function PrintChoices({ cards, adresse, kopf }: { cards: CardText[]; adresse: string; kopf?: PrintSheet["kopf"] }) {
+  const [busy, setBusy] = useState<PrintLayout | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function run(choice: (typeof PRINT_CHOICES)[number]) {
+    setBusy(choice.layout);
+    setError(null);
+    const win = window.open("", "_blank");
+    if (win) win.document.title = "PDF wird erstellt …";
+    const filename = `Anmeldecodes-${fileSafe(kopf?.titel ?? "")}-${choice.file}.pdf`;
+    try {
+      await printCards(cards.map((c) => ({ ...c, hinweis: LOGIN_HINT[choice.layout] })), win, { layout: choice.layout, adresse, kopf, filename });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <section className="lc-print" aria-labelledby="lc-print-title">
+      <h3 id="lc-print-title" className="lc-print-title">Als PDF drucken</h3>
+      <div className="lc-print-grid">
+        {PRINT_CHOICES.map((choice) => (
+          <button key={choice.layout} type="button" className="lc-print-choice" disabled={busy !== null} onClick={() => void run(choice)}>
+            <Printer size={20} aria-hidden="true" />
+            <span>
+              <span className="lc-print-label">{busy === choice.layout ? "Einen Moment …" : choice.label}</span>
+              <span className="lc-print-text">{choice.text}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {error && <p className="report-problem" role="alert">{error}</p>}
+      {createPortal(<CardSheet cards={cards.map((c) => ({ ...c, hinweis: LOGIN_HINT.karten10 }))} />, document.body)}
+    </section>
+  );
 }
 
 /** Knopf „Karten drucken“ samt Druckansicht für den Notfall (am Bildschirm unsichtbar) und Fehlermeldung */
@@ -379,12 +479,14 @@ function CardSheet({ cards }: { cards: CardText[] }) {
 }
 
 /** Kartentexte für Anmeldecodes */
+const classLabel = (className: string) => (/^klasse\b/i.test(className.trim()) ? className : `Klasse ${className}`);
+
 function loginCards(created: LoginCodeCreated, className: string, base: string): CardText[] {
-  const zeile = /^klasse\b/i.test(className.trim()) ? className : `Klasse ${className}`;
+  const zeile = classLabel(className);
   const gueltig = created.reusable
     ? `Gilt immer wieder bis ${longDate(created.expiresAt)}. Gut aufbewahren und niemandem zeigen.`
     : `Gilt einmal, bis ${validText(created.expiresAt)}.`;
-  const hinweis = "QR-Code mit dem iPad scannen und auf „Anmelden“ tippen. Oder auf der Anmeldeseite „Mit Anmeldecode anmelden“ wählen und den Code eingeben.";
+  const hinweis = LOGIN_HINT.karten10;
   return created.codes.map((c) => ({ key: c.studentId, name: c.name, zeile, hinweis, code: c.code, gueltig, url: loginCodeUrl(base, c.code) }));
 }
 

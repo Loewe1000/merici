@@ -26,7 +26,8 @@ import { requireClassAccess } from "@app/server/access.ts";
 import { createSession, destroySession, type SessionOptions } from "@app/server/sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { clientIp } from "./reports.ts";
-import { parseCards, renderCodeCards } from "./code-cards.ts";
+import { parseCardSheet, readLogo, renderCodeCards } from "./code-cards.ts";
+import { profil } from "../src/shared/profil.ts";
 import type { LoginCodeClass, LoginCodeCreated } from "../src/shared/login-code-types.ts";
 
 export const CODE_ALPHABET = "34679ACDEFHJKMNPRTWXY";
@@ -210,6 +211,28 @@ export function createLoginCodes(
   return { expiresAt, reusable, codes };
 }
 
+/**
+ * Code neu ausstellen (verloren): für das Kind dieses offenen Codes einen neuen mit derselben Art erzeugen. Ein Dauercode gilt
+ * bis zum selben Tag wie der alte (endet der heute, wird es ein Tagescode), ein Tagescode wieder bis heute Abend.
+ * Der alte Code gilt danach nicht mehr (createLoginCodes zieht ihn zurück).
+ */
+export function reissueLoginCode(db: Db, secret: string, classId: string, teacherId: string, codeId: string, now = new Date()): LoginCodeCreated {
+  const row = get<{ student_id: string; reusable: number; expires_at: string }>(
+    db,
+    "SELECT student_id, reusable, expires_at FROM login_codes WHERE id = ? AND class_id = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?",
+    codeId, classId, now.toISOString(),
+  );
+  if (!row) throw new HttpError(404, "Diesen Code gibt es nicht mehr. Wähle das Kind aus und erzeuge einen neuen.");
+  let until: string | undefined;
+  if (row.reusable === 1) {
+    const end = berlinDate(new Date(row.expires_at));
+    const today = berlinDate(now);
+    const day = `${end.year}-${String(end.month).padStart(2, "0")}-${String(end.day).padStart(2, "0")}`;
+    if (Date.UTC(end.year, end.month - 1, end.day) > Date.UTC(today.year, today.month - 1, today.day)) until = day;
+  }
+  return createLoginCodes(db, secret, classId, teacherId, [row.student_id], now, until);
+}
+
 /** Offene Codes der Klasse zurückziehen (ohne ids: alle); Zahl der zurückgezogenen */
 export function revokeLoginCodes(db: Db, classId: string, ids?: readonly string[]): number {
   const now = nowIso();
@@ -253,7 +276,11 @@ const WRONG = "Der Code passt nicht. Prüf ihn nochmal oder frag deine Lehrkraft
 const SLOW = "Zu viele falsche Versuche. Bitte warte ein paar Minuten.";
 
 /** /api/login-codes (Lehrkräfte) und POST /api/login-code (Einlösen, ohne Anmeldung) */
-export function loginCodeRoutes({ db, secret, session, trustProxyHops }: { db: Db; secret: string; session: SessionOptions; trustProxyHops: number }) {
+export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile }: {
+  db: Db; secret: string; session: SessionOptions; trustProxyHops: number;
+  /** App-Logo (SVG) für die gedruckten Karten, erste vorhandene Datei */
+  logoFile?: string | string[];
+}) {
   const app = new Hono<AppEnv>();
 
   app.get("/login-codes/classes/:id", (c) => {
@@ -286,10 +313,23 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops }: { db: D
     return c.json({ revoked: revokeLoginCodes(db, classId, ids as string[] | undefined) });
   });
 
-  // Karten zum Ausdrucken (Anmelde- und Einladungscodes, kern/server/code-cards.ts): der Browser schickt die fertigen Texte
+  // Code verloren: neu ausstellen, der alte gilt nicht mehr
+  app.post("/login-codes/classes/:id/reissue", async (c) => {
+    const user = requireTeacher(c);
+    const classId = c.req.param("id");
+    requireClassAccess(db, classId, user, "edit");
+    const body = await readJson(c);
+    if (typeof body.id !== "string") throw new HttpError(400, "id fehlt.");
+    const result = reissueLoginCode(db, secret, classId, user.id, body.id);
+    console.log(`[code] Code neu ausgestellt von Lehrkraft ${user.id.slice(0, 8)}…`);
+    return c.json(result, 201);
+  });
+
+  // Codes zum Ausdrucken (Anmelde- und Einladungscodes, kern/server/code-cards.ts): der Browser schickt die fertigen Texte
+  // und das Layout (Kärtchen, A6, A5 zum Einheften, Übersicht für die Lehrkraft)
   app.post("/login-codes/cards.pdf", async (c) => {
     requireTeacher(c);
-    const pdf = await renderCodeCards(parseCards(await readJson(c)));
+    const pdf = await renderCodeCards(parseCardSheet(await readJson(c)), { app: profil.name, logo: readLogo(logoFile) });
     return c.body(new Uint8Array(pdf), 200, { "Content-Type": "application/pdf", "Content-Disposition": 'inline; filename="karten.pdf"' });
   });
 
