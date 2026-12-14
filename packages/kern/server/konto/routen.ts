@@ -9,6 +9,7 @@ import type { KeineZuordnung, KontoFach, KontoMe } from "../../src/shared/konto-
 import { alle } from "./db.ts";
 import { personDerFachPerson } from "./personen.ts";
 import { meldeAb } from "./abmelden.ts";
+import { kontoUebersichtAn } from "./schalter.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 
 type Umgebung = Record<string, string | undefined>;
@@ -83,13 +84,16 @@ export function kontoRouten(deps: KontoRoutenAbhaengigkeiten) {
 
 /**
  * Zusätze für GET /api/config: `kontoSitzung` (nur wenn dieses Fach Konto-Sitzungen annimmt, für den Hinweis „Du bleibst in allen Fächern
- * angemeldet“) und `startUrl` (START_URL der Laufzeit, wirkt statt VITE_START_URL, wenn gesetzt). Ohne beides: leeres Objekt.
+ * angemeldet“), `kontoUebersicht` (nur wenn KONTO_UEBERSICHT an ist und die Konto-Schicht läuft: der Menüeintrag „Klassenleitung“ und der Abschnitt
+ * in „Mein Konto“) und `startUrl` (START_URL der Laufzeit, wirkt statt VITE_START_URL, wenn gesetzt). Ohne alles davon: leeres Objekt.
  * Keine Prüfung auf Fehler der Datenbank: Scheitert sie, fehlt das Feld (die Konfiguration muss immer antworten).
  */
-export function konfigZusaetze(db: DatabaseSync, secure: boolean, env: Umgebung = process.env): { kontoSitzung?: true; startUrl?: string } {
-  const aus: { kontoSitzung?: true; startUrl?: string } = {};
+export function konfigZusaetze(db: DatabaseSync, secure: boolean, env: Umgebung = process.env): { kontoSitzung?: true; kontoUebersicht?: true; startUrl?: string } {
+  const aus: { kontoSitzung?: true; kontoUebersicht?: true; startUrl?: string } = {};
   try {
-    if (kontoKontext(db, secure, env)?.sitzungAn) aus.kontoSitzung = true;
+    const k = kontoKontext(db, secure, env);
+    if (k?.sitzungAn) aus.kontoSitzung = true;
+    if (k && kontoUebersichtAn(env)) aus.kontoUebersicht = true;
   } catch { /* ohne Feld */ }
   const start = (env.START_URL ?? "").trim();
   if (/^(https?:\/\/[^\s"'<>]+|\/[^\s"'<>/\\][^\s"'<>]*|\/)$/.test(start)) aus.startUrl = start;

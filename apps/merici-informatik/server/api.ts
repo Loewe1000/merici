@@ -3,6 +3,7 @@
 import { meldeAb } from "@schule/kern/server/konto/abmelden.ts";
 import { kontoRouten, konfigZusaetze, werfeKeineZuordnung } from "@schule/kern/server/konto/routen.ts";
 import { kontoAdminRouten } from "@schule/kern/server/konto/admin-routes.ts";
+import { klassenlehrkraftRouten } from "@schule/kern/server/konto/klassenlehrkraft-routes.ts";
 import { getCookie } from "hono/cookie";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type {
@@ -256,6 +257,12 @@ export function apiRoutes(deps: ApiDeps) {
     fachUser: (c) => { const u = c.get("user"); return u ? { id: u.id, role: u.role } : null; },
     istFachAdmin: (c) => { const u = c.get("user"); return !!u && isAdmin(u, config); },
     fachCookie: (c) => getCookie(c, SESSION_COOKIE),
+  }));
+  // Klassenleitung (Plan 8.1): „Ich bin Klassenlehrkraft von …“, Bestätigung, Rechte für die fachübergreifenden Ansichten. Schalter KONTO_UEBERSICHT (Standard aus: 404).
+  app.route("/konto/klassenlehrkraft", klassenlehrkraftRouten({
+    db, secure: session.secure,
+    fachUser: (c) => { const u = c.get("user"); return u ? { id: u.id, role: u.role } : null; },
+    fachAdmins: () => all<UserRow>(db, "SELECT * FROM users WHERE role = 'teacher'").filter((u) => isAdmin(u, config)).map((u) => u.id),
   }));
 
   // Einstieg (Tour) für Schüler:innen und Lehrkräfte: Stand merken – 'later' (später wieder anbieten), 'never' (nicht mehr fragen), 'done'.

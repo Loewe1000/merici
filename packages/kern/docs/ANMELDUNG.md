@@ -472,3 +472,32 @@ ISERV_URL=http://localhost:9400 OIDC_CLIENT_ID=mericimathe OIDC_CLIENT_SECRET=ge
 
 Beim Klick auf „Mit IServ anmelden“ kann man dann zwischen einer Lehrkraft (Gruppe „Klasse 5a“), einer Schülerin
 und einem Konto ohne Gruppen wählen. Unit-Tests der Claim-Verarbeitung: `npx tsx --test server/tests/*.test.ts`.
+
+### Klassenleitung im gemeinsamen Konto (optional, Standard aus)
+
+Läuft die Konto-Schicht (`KONTO_SCHICHT=an`, mehrere Fächer in einem Container, `KONTO_SITZUNG=an`), können Klassenlehrkräfte eine Klasse
+über alle Fächer hinweg sehen. Das ist ein eigener Schalter und gilt für alle Fächer gleich (kein Fach-Präfix):
+
+| Schalter | Wirkung |
+|---|---|
+| `KONTO_UEBERSICHT=an` | schaltet die Klassenleitung ein (Abschnitt in „Mein Konto“, Bereich in der Verwaltung). Ohne den Schalter antworten alle Routen mit 404, das Verhalten bleibt wie vorher. |
+| `KLASSENLEHRKRAFT_BESTAETIGUNG` | `an` (Standard): Anträge bestätigen die Plattform-Admins. `zweite-lehrkraft`: zusätzlich darf eine bereits bestätigte Lehrkraft derselben Klasse einen Antrag bestätigen (nur als Kette, nie eine Verlängerung, nie sich selbst, nie ein Einzelkind). Einen Wert `aus` gibt es nicht, jeder andere Wert gilt als `an`. |
+| `KONTO_KLASSENGRUPPEN` | regulärer Ausdruck für die Namen der IServ-Gruppen, die als Klasse gelten (Groß- und Kleinschreibung egal). Leer: nackte Klassen wie `7b`, `Klasse 7b` und `Klasse11a`. Kurs- und Wahlgruppen zählen nicht. |
+
+Regeln, die der Server erzwingt:
+
+- Angekreuzt werden kann nur eine Klassengruppe mit IServ-Schlüssel (`uuid:` oder `act:`), in der die Person in IServ selbst Lehrkraft ist.
+  Auch die Oberstufe (Jahrgang 11 bis 13) gilt, wenn ihre Klassengruppen zum Muster passen.
+- Ein Antrag gilt erst nach der Bestätigung. Je Klasse sind höchstens drei Klassenlehrkräfte gleichzeitig möglich, offene Anträge zählen nicht mit.
+- Die Zuordnung gilt bis zum 30. September des folgenden Schuljahres. Ab dem 1. August fragt „Mein Konto“, ob sie verlängert werden soll: Ja ist ein
+  neuer Antrag mit derselben Bestätigung. Ein Einzelkind-Recht (Kurs, Tutorium) braucht immer die Bestätigung der Plattform-Admins.
+- Kinder zählen nur, wenn sie in ihrem Fach über IServ in der Klasse stehen. Per CSV oder von Hand in eine Klasse gelegte Kinder erweitern die
+  Ansicht der Klassenlehrkraft nicht.
+- Die Rechte `ansicht-admin` (sieht wie ein Plattform-Admin, ohne Verwaltung) und `schulzahlen` (nur Zahlen) vergeben die Plattform-Admins.
+  `ansicht-admin` braucht ab zwei Plattform-Admins eine Zweitbestätigung; ein Widerruf wirkt sofort.
+- Namen stehen nur bis zur Entscheidung im Antrag. Beendete und abgelehnte Zeilen werden nach 180 Tagen gelöscht, offene Anträge nach 30 Tagen
+  abgelehnt. Zugriffe der Ansichten zählt der Server je Tag und Gegenstand, ohne Inhalte.
+- Jede Abfrage prüft Konto-Sitzung, Rolle, Frische der Anmeldung (7 Tage) und den Gegenstand neu. Bei einer Störung der Datenbank wird nichts
+  freigegeben (503).
+
+Im Testsystem lässt sich der Schuljahreswechsel mit `KONTO_TEST_DATUM=JJJJ-MM-TT` durchspielen. Der Schalter wirkt nur, wenn `TESTSYSTEM_HINWEIS` gesetzt ist.

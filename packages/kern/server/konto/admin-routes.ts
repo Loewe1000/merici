@@ -33,6 +33,8 @@ import {
   type FachPersonSicht, type ZusammenfuehrenErgebnis,
 } from "./operationen.ts";
 import { personDerFachPerson } from "./personen.ts";
+import { KlassenFehler } from "./klassenlehrkraft.ts";
+import { istRechtArt, vergibRecht } from "./recht.ts";
 import { plattformAdminDerAnfrage, verlangeFrisch, verlangePlattformAdmin, zweitbestaetigungAktiv, type PlattformAdminSicht } from "./plattform-admin.ts";
 import { datenOrdnerVon, protokolliereFachPersonen } from "./protokoll-betrieb.ts";
 import { faecherListe } from "./schalter.ts";
@@ -478,7 +480,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
   // Plattform-Admin: Zweitbestätigung
 
   const freigabeSicht = (f: FreigabeZeile, ich: string) => ({
-    id: f.id, art: f.art, personen: Object.entries(f.parameter).filter(([, v]) => typeof v === "string").map(([name, wert]) => ({ rolle: name, person: wert as string })),
+    id: f.id, art: f.art, personen: Object.entries(f.parameter).filter(([name, v]) => typeof v === "string" && ["a", "b", "person"].includes(name)).map(([name, wert]) => ({ rolle: name, person: wert as string })),
     angefragtAm: f.angefragtAm, verfaelltAm: f.verfaelltAm, eigene: f.angefragtVon === ich,
   });
 
@@ -501,6 +503,19 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
         const p = f.parameter as unknown as ZusammenParam;
         const e = fuehreZusammen(k, a, p, { freigabe: f.id, entfaellt: false });
         return c.json({ ok: true as const, ziel: e.ziel, zuordnungen: e.zuordnungen, fachPersonen: e.betroffen.length, neuGesperrt: e.neuGesperrt });
+      }
+      if (art === "recht-vergeben") {
+        // Recht ansicht-admin (8.1): vergeben und die Freigabe schließen in EINER Transaktion; die Regeln (kein Schüler, nicht gesperrt) gelten auch jetzt noch
+        const recht = f.parameter.recht;
+        if (!istRechtArt(recht)) throw new KontoFehler("unbekannt", "Dieses Recht gibt es nicht.");
+        const jetzt = jetztIso();
+        try {
+          const r = vergibRecht(k.roh, { personId: String(f.parameter.person), recht, von: a.personId, jetzt, vorCommit: () => schliesseFreigabe(k.roh, f.id, "ausgefuehrt", a.personId, jetzt) });
+          return c.json({ ok: true as const, vergeben: r.vergeben });
+        } catch (e) {
+          if (e instanceof KlassenFehler) throw new HttpError(e.code === "unbekannt" ? 404 : 409, e.message, { code: e.code });
+          throw e;
+        }
       }
       return c.json(entsperreMitAudit(k, a, String(f.parameter.person), { freigabe: f.id }));
     });

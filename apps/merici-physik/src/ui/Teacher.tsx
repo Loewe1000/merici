@@ -16,7 +16,7 @@ import { LEVEL_LABELS, locateBlock } from "../content";
 import { hasLevels } from "./LevelChoice";
 import type { Assignment, ClassAccess, ClassGroupSummary, ClassInfo, ClassProgress, ClassSharing, PausedBy, StudentInfo, User } from "../shared/api-types";
 import { AccessBadge, accessError, DeleteClassDialog, NoAccessPage, SharingDialog, TransferDialog, useSharing } from "@schule/kern/src/ui/ClassAccess";
-import { api, errorMessage, kontoSitzungAktiv } from "../api";
+import { api, errorMessage, kontoSitzungAktiv, kontoUebersichtAktiv } from "../api";
 import { CLASSES_CHANGED, ConfirmDialog, daysUntil, Dialog, ErrorBox, formatClassName, Loading, Logo, aufgaben, planGoneNote, todayIso } from "@schule/kern/src/ui/common";
 import { shortNames } from "@schule/kern/src/shared/names";
 import { blockTitle, sectionLabel } from "./Book";
@@ -177,6 +177,7 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
               <MenuItem icon={<Settings size={18} />} label={BEGRIFF.tastenfeldAnzeige} onClick={() => { close(); setPadSettings(true); }} />
               <MenuItem icon={<Inbox size={18} />} label={BEGRIFF.meineNachrichten} href={href.myFeedback()} onClick={close} count={myUnread} />
               {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} />}
+              {kontoSitzungAktiv() && kontoUebersichtAktiv() && <MenuItem icon={<Users size={18} />} label="Klassenleitung" href={href.myKonto()} onClick={close} />}
               {canWorkshop && <MenuItem icon={<Hammer size={18} />} label="Werkstatt" href={href.teacherWorkshop()} onClick={close} narrowOnly />}
               <MenuItem icon={<Sparkles size={18} />} label="Touren" href={href.teacherTours()} onClick={close} />
               {/* ein Eintrag – die Verwaltung hat eine Startseite mit ihren Bereichen (bei nur einem Bereich geht es gleich dorthin); „KI-Antworten“ sehen alle Lehrkräfte */}

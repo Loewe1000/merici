@@ -23,7 +23,7 @@ export interface PersonZeile { id: string; gesperrt: boolean; zuordnungen: Zuord
 export interface VorschlagSeite { fach: string; userId: string | null; name: string }
 export interface VorschlagZeile { id: string; angelegt: string; grund: string; a: VorschlagSeite; b: VorschlagSeite }
 
-export type FreigabeArt = "zusammenfuehren" | "entsperren";
+export type FreigabeArt = "zusammenfuehren" | "entsperren" | "recht-vergeben";
 export interface FreigabeZeile {
   id: string;
   art: FreigabeArt;
@@ -155,7 +155,7 @@ export function liesVorschlaege(w: unknown): VorschlagZeile[] {
 export function liesFreigabe(w: unknown): FreigabeZeile | null {
   if (!istObjekt(w)) return null;
   const id = str(w.id);
-  const art = w.art === "zusammenfuehren" || w.art === "entsperren" ? w.art : null;
+  const art = w.art === "zusammenfuehren" || w.art === "entsperren" || w.art === "recht-vergeben" ? w.art : null;
   if (!id || !art) return null;
   const personen = liste(w.personen).map((p) => ({ rolle: str(p.rolle) ?? "", person: str(p.person) ?? "" })).filter((p) => p.person);
   return { id, art, personen, angefragtAm: str(w.angefragtAm) ?? "", verfaelltAm: str(w.verfaelltAm) ?? "", eigene: w.eigene === true };

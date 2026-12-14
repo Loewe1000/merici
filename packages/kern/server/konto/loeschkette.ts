@@ -53,7 +53,7 @@ export function entfernePerson(roh: KontoRoh, p: string): void {
   schreibe(roh, "DELETE FROM konto__klassenlehrkraft WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__klassenlehrkraft_kind WHERE lehrkraft_person_id = ? OR kind_person_id = ?", p, p);
   schreibe(roh, "DELETE FROM konto__recht WHERE person_id = ?", p);
-  schreibe(roh, "DELETE FROM konto__zugriff WHERE person_id = ?", p);
+  schreibe(roh, "DELETE FROM konto__zugriff WHERE person_id = ? OR gegenstand = ?", p, `kind:${p}`);
   schreibe(roh, "DELETE FROM konto__antrag WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__freigabe WHERE angefragt_von = ?", p);
   schreibe(roh, "UPDATE konto__freigabe SET entschieden_von = NULL WHERE entschieden_von = ?", p);

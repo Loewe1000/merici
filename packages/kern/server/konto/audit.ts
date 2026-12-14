@@ -27,6 +27,20 @@ export const AUDIT_ARTEN = [
   "person-geloescht",
   /** konten-import hat Entscheidungen zurückgespielt (Zahl der wiedergefundenen Personen): ersetzt Zeilen des letzten Migrationslaufs, sein Nachweis darf danach abweichen */
   "konten-import",
+  /** Klassenleitung (Plan 8.1): Person ist die Lehrkraft, bzw. bei Einzelkind-Rechten die Lehrkraft des Rechts; keine Namen, keine Klasse */
+  "klassenlehrkraft-bestaetigt",
+  /** bestätigt durch eine bereits bestätigte Klassenlehrkraft derselben Klasse (KLASSENLEHRKRAFT_BESTAETIGUNG=zweite-lehrkraft, nur Kette) */
+  "klassenlehrkraft-kette",
+  "klassenlehrkraft-eingetragen",
+  "klassenlehrkraft-abgelehnt",
+  "klassenlehrkraft-beendet",
+  "klassenlehrkraft-widerrufen",
+  "einzelkind-recht-bestaetigt",
+  "einzelkind-recht-abgelehnt",
+  "einzelkind-recht-beendet",
+  /** Recht ansicht-admin oder schulzahlen (konto__recht): vergeben und widerrufen, die Person ist die Berechtigte */
+  "recht-vergeben",
+  "recht-widerrufen",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
 

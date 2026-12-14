@@ -180,13 +180,17 @@ export async function starteStilleAnmeldung(): Promise<string | null> {
 // ---- Konfiguration zur Laufzeit (GET /api/config): Konto-Sitzung und START_URL ----
 
 let kontoSitzungAn = false;
+let kontoUebersichtAn = false;
 /** Nimmt dieses Fach Konto-Sitzungen an (Konfiguration geladen)? Dann zeigt das Kontomenü „Mein Konto“. */
 export const kontoSitzungAktiv = () => kontoSitzungAn;
+/** Ist die Klassenleitung (KONTO_UEBERSICHT) eingeschaltet? Dann zeigt „Mein Konto“ den Abschnitt für Klassenlehrkräfte und die Verwaltung die Klassenleitungen. */
+export const kontoUebersichtAktiv = () => kontoUebersichtAn;
 
 /** GET /api/config; merkt sich kontoSitzung und startUrl (die Startseite der Fächer gilt zur Laufzeit statt zur Bauzeit) */
-export async function configLaden<C extends { kontoSitzung?: boolean; startUrl?: string }>(): Promise<C> {
+export async function configLaden<C extends { kontoSitzung?: boolean; kontoUebersicht?: boolean; startUrl?: string }>(): Promise<C> {
   const config = await request<C>("GET", "/api/config");
   kontoSitzungAn = config.kontoSitzung === true;
+  kontoUebersichtAn = config.kontoUebersicht === true;
   setzeStartUrl(config.startUrl);
   return config;
 }

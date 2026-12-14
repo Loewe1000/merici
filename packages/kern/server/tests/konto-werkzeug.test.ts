@@ -523,6 +523,7 @@ test("bereinigen: Fristen, 24 Monate Inaktivität, Ausnahmen (gesperrt, Marke, l
     sperrlisteEntfernt: 2, zuordnungenFachPersonFehlt: 1, zuordnungenInaktiv: 2,
     personenEntfernt: 3, geschuetztGesperrtOderMarke: 2, geschuetztLebendeSitzung: 1,
     freigabenVerfallen: 0, freigabenAlt: 0, antraegeAlt: 0,
+    klassenleitungBeendet: 0, klassenleitungVerfallen: 0, klassenleitungGeloescht: 0, zugriffeAlt: 0,
   });
   const personen = zeilen(roh, "SELECT id FROM konto__person ORDER BY id").map((r) => r.id);
   assert.deepEqual(personen, ["p-aktiv", "p-gesperrt", "p-marke", "p-phys2", "p-sitzung"], "weg: inaktiv, Fach-Person fehlt, Physik inaktiv; geschützt: gesperrt, Marke, lebende Sitzung");

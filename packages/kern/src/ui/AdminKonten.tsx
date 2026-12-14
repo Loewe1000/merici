@@ -9,10 +9,12 @@
 // sachlich, ohne Anrede.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Ban, GitMerge, Link2Off, ShieldCheck } from "lucide-react";
+import { kontoUebersichtAktiv } from "../api-basis";
 import { gemerkterStatus, kontoAdminApi, statusLaden, type ZusammenAngaben } from "../konto-admin-api";
 import { FACH_NAMEN, fachName } from "../shared/konto-types";
 import type { AntragZeile, AuskunftSicht, FachPersonZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, Seite, VorschlagZeile, ZusammenErgebnis } from "../shared/konto-admin-types";
 import { ConfirmDialog, Dialog, ErrorBox, Loading } from "./common";
+import { AdminKlassenleitung } from "./AdminKlassenleitung";
 import { Select } from "./Select";
 import {
   alleBestaetigt, antragText, ausnahmeFuerCode, auchIn, auswahlUmschalten, FRISCH_HINWEIS, FREIGABE_NEU_ANFRAGEN, fehlerSicht, freigabeArtText, grundText,
@@ -324,6 +326,8 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
           onAblehnen={(f) => void aktion.run(() => kontoAdminApi.freigabeAblehnen(f.id), f.eigene ? "Zurückgenommen." : "Abgelehnt.")}
         />
       )}
+
+      {kontoUebersichtAktiv() && <AdminKlassenleitung />}
 
       <Antraege
         liste={antraege} busy={aktion.busy}

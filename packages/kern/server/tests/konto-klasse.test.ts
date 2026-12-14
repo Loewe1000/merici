@@ -46,18 +46,32 @@ function klassenAufbau() {
     legeFachPersonAn(db, "l1");
     legeFachPersonAn(db, "s1");
   }
-  mathe.exec(`INSERT INTO classes (id, name, grade, iserv_key) VALUES ('c1', '7b', 7, 'uuid:k7b'), ('c2', 'Mathe Kurs', 7, 'uuid:kurs'), ('c3', '8a', 8, NULL);
-    INSERT INTO memberships VALUES ('c1', 'l1', 'teacher', 'iserv'), ('c2', 'l1', 'teacher', 'iserv'), ('c3', 'l1', 'teacher', 'iserv'), ('c1', 's1', 'student', 'iserv')`);
+  mathe.exec(`INSERT INTO classes (id, name, grade, iserv_key) VALUES ('c1', '7b', 7, 'uuid:k7b'), ('c2', 'Mathe Kurs', 7, 'uuid:kurs'), ('c3', '8a', 8, NULL),
+      ('c4', 'Klasse11a', 11, 'act:klasse11a'), ('c5', 'Mathe 11 GK', 11, 'uuid:gk11');
+    INSERT INTO memberships VALUES ('c1', 'l1', 'teacher', 'iserv'), ('c2', 'l1', 'teacher', 'iserv'), ('c3', 'l1', 'teacher', 'iserv'), ('c1', 's1', 'student', 'iserv'),
+      ('c4', 'l1', 'teacher', 'iserv'), ('c5', 'l1', 'teacher', 'iserv')`);
   physik.exec(`INSERT INTO classes (id, name, grade, iserv_key) VALUES ('c9', 'Klasse 7B', 7, 'uuid:k7b');
     INSERT INTO memberships VALUES ('c9', 'l1', 'teacher', 'iserv'), ('c9', 's1', 'student', 'iserv')`);
   return { mathe, physik, roh: rohVon(mathe) };
 }
 
-test("klassenDerLehrkraft liest nur IServ-Klassen mit Schlüssel, in denen die Person Lehrkraft ist", () => {
+test("klassenDerLehrkraft liest nur IServ-Klassengruppen mit Schlüssel, in denen die Person Lehrkraft ist (nicht Kurs- und Wahlgruppen, auch Jahrgang 11 bis 13)", () => {
   const { mathe } = klassenAufbau();
   const k = klassenDerLehrkraft(mathe, "l1").map((e) => e.key).sort();
-  assert.deepEqual(k, ["uuid:k7b", "uuid:kurs"], "c3 ohne iserv_key zählt nicht");
+  assert.deepEqual(k, ["act:klasse11a", "uuid:k7b"], "c3 ohne iserv_key, der Kurs und die Wahlgruppe zählen nicht, die Klassengruppe der Oberstufe schon");
   assert.deepEqual(klassenDerLehrkraft(mathe, "s1"), []);
+});
+
+test("das Muster der Klassengruppen kommt aus der Umgebung (KONTO_KLASSENGRUPPEN), ein ungültiger Ausdruck fällt auf den neutralen Standard zurück", () => {
+  const { mathe } = klassenAufbau();
+  assert.deepEqual(klassenDerLehrkraft(mathe, "l1", { KONTO_KLASSENGRUPPEN: "kurs$" }).map((e) => e.key), ["uuid:kurs"], "eigenes Muster: nur die Gruppe, die darauf passt");
+  const fehler = console.error;
+  console.error = () => {};
+  try {
+    assert.deepEqual(klassenDerLehrkraft(mathe, "l1", { KONTO_KLASSENGRUPPEN: "([" }).map((e) => e.key).sort(), ["act:klasse11a", "uuid:k7b"]);
+  } finally {
+    console.error = fehler;
+  }
 });
 
 test("Lehrkraft-Login schreibt die Klassen, Schüler-Login nie; zwei Fächer ergeben eine Klassenzeile", () => {
@@ -66,7 +80,7 @@ test("Lehrkraft-Login schreibt die Klassen, Schüler-Login nie; zwei Fächer erg
   assert.equal(zahl(roh, "konto__klasse"), 0);
   kontoNachLogin(mathe, { userId: "l1", rolle: "teacher", sub: "sub-l", uuid: "uuid-l" }, { env: KONTO_AN, jetzt: T0 });
   kontoNachLogin(physik, { userId: "l1", rolle: "teacher", sub: "sub-l", uuid: "uuid-l" }, { env: KONTO_AN, jetzt: "2026-12-01T09:00:00.000Z" });
-  assert.deepEqual(alleKlassen(roh).map((k) => k.gruppen_key), ["uuid:k7b", "uuid:kurs"]);
+  assert.deepEqual(alleKlassen(roh).map((k) => k.gruppen_key), ["act:klasse11a", "uuid:k7b"], "nur Klassengruppen");
   assert.equal(zahl(roh, "konto__person"), 2, "Lehrkraft und Schüler");
   assert.equal(zeilen(roh, "SELECT name FROM konto__klasse WHERE gruppen_key = 'uuid:k7b'")[0].name, "7b", "Klasse 7B aus Physik überschreibt nicht");
 });

@@ -25,6 +25,12 @@ Den Besitzer von `data/` als `MERICI_UID` und `MERICI_GID` in die `.env` eintrag
 `KONTO_SCHICHT` steht standardmäßig auf `aus`, auch mit mehreren Fächern: Ohne ausdrücklichen Eintrag in der `.env` legt Merici
 keine Konto-Tabellen an und verknüpft keine Personen über Fächer hinweg. Der Aktualisierer ändert den Schalter nie.
 
+Die Klassenleitung (Klassenlehrkräfte sehen ihre Klasse über alle Fächer) ist ein weiterer Schritt und steht ebenfalls auf `aus`
+(`KONTO_UEBERSICHT`). Sie braucht `KONTO_SCHICHT` und `KONTO_SITZUNG` und gilt für alle Fächer gleich. Anträge der Lehrkräfte bestätigen
+die Plattform-Admins (`KONTO_ADMIN_UUIDS`); `KLASSENLEHRKRAFT_BESTAETIGUNG` kennt nur `an` (Standard) und `zweite-lehrkraft`, einen Wert `aus`
+gibt es nicht. Welche IServ-Gruppen als Klasse gelten (nicht Kurs- und Wahlgruppen), steht in `KONTO_KLASSENGRUPPEN`; leer gelten nackte Klassen
+wie `7b`, `Klasse 7b` und `Klasse11a`.
+
 ## Versionen
 
 | Kanal | Inhalt |

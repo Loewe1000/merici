@@ -13,10 +13,14 @@
 // Zweitbestätigungen (konto__freigabe): offene nach verfaellt_am (24 Stunden) auf „verfallen“, entschiedene und verfallene 180 Tage nach der
 // Entscheidung; eine entscheidende Person, die es nicht mehr gibt, verliert ihre ID in entschieden_von. Verknüpfungsanträge (konto__antrag):
 // offene 90 Tage nach dem Anlegen, entschiedene 30 Tage nach der Entscheidung (ihr Freitext ist dann schon NULL, hier zur Sicherheit erneut).
+// Klassenleitung (konto__klassenlehrkraft, _kind, Plan 8.1): aktive Zeilen enden am 30.9. (gueltig_bis), offene Anträge nach 30 Tagen (Namen weg), beendete
+// und abgelehnte Zeilen nach 180 Tagen gelöscht; konto__zugriff nach 180 Tagen.
 // Trocken: derselbe Lauf, am Ende zurückgenommen.
 
 import { kontoAudit } from "./audit.ts";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
+import { bereinigeKlassenleitung } from "./klassenlehrkraft.ts";
+import { bereinigeZugriffe } from "./zugriff.ts";
 
 export interface BereinigenBericht {
   trocken: boolean;
@@ -40,6 +44,14 @@ export interface BereinigenBericht {
   geschuetztGesperrtOderMarke: number;
   /** Zuordnungen, die nur wegen einer lebenden Fach-Sitzung bleiben (sonst 24 Monate inaktiv) */
   geschuetztLebendeSitzung: number;
+  /** Klassenleitung (Plan 8.1): am 30.9. beendete Zeilen */
+  klassenleitungBeendet: number;
+  /** Klassenleitung: offene Anträge nach 30 Tagen, jetzt abgelehnt (Namen gelöscht) */
+  klassenleitungVerfallen: number;
+  /** Klassenleitung: beendete und abgelehnte Zeilen nach 180 Tagen gelöscht */
+  klassenleitungGeloescht: number;
+  /** Zugriffszähler der Übersichten nach 180 Tagen gelöscht */
+  zugriffeAlt: number;
 }
 
 export interface BereinigenOptionen {
@@ -89,6 +101,7 @@ export function bereinigeKonto(roh: KontoRoh, opt: BereinigenOptionen = {}): Ber
           trocken, sitzungenAbgelaufen: 0, auditAlt: 0, abmeldungenAlt: 0, vorschlaegeAlt: 0, migrationAlt: 0, sperrmarkenVerfallen: 0,
           sperrlisteEntfernt: 0, zuordnungenFachPersonFehlt: 0, zuordnungenInaktiv: 0, personenEntfernt: 0, geschuetztGesperrtOderMarke: 0, geschuetztLebendeSitzung: 0,
           freigabenVerfallen: 0, freigabenAlt: 0, antraegeAlt: 0,
+          klassenleitungBeendet: 0, klassenleitungVerfallen: 0, klassenleitungGeloescht: 0, zugriffeAlt: 0,
         };
         // geschützt wird vor dem Löschen der Marken bestimmt: Die 400 Tage der Marke sind kürzer als 24 Monate, sonst fiele eine
         // gerade abgelaufene Marke im selben Lauf aus dem Schutz und die Person gleich mit
@@ -114,6 +127,13 @@ export function bereinigeKonto(roh: KontoRoh, opt: BereinigenOptionen = {}): Ber
         b.antraegeAlt =
           zahl(schreibe(roh, "DELETE FROM konto__antrag WHERE status = 'offen' AND created_at < ?", vor(jetzt, 90))) +
           zahl(schreibe(roh, "DELETE FROM konto__antrag WHERE status <> 'offen' AND COALESCE(entschieden_am, created_at) < ?", vor(jetzt, 30)));
+
+        // Klassenleitung und Zugriffszähler der Übersichten (Fristen 30.9., 30 Tage offen, 180 Tage Aufbewahrung)
+        const kl = bereinigeKlassenleitung(roh, jetzt.getTime());
+        b.klassenleitungBeendet = kl.beendet;
+        b.klassenleitungVerfallen = kl.verfallen;
+        b.klassenleitungGeloescht = kl.geloescht;
+        b.zugriffeAlt = bereinigeZugriffe(roh, jetzt.getTime());
 
         // Zuordnungen
         const zuordnungen = alle<{ fach: string; user_id: string; person_id: string; created_at: string }>(roh, "SELECT fach, user_id, person_id, created_at FROM konto__zuordnung");

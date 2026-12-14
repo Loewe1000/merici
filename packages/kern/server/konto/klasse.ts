@@ -10,6 +10,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { classKey } from "../../src/shared/roster-types.ts";
 import { alle as alleZeilen, eine, schreibe, type KontoRoh } from "./db.ts";
+import { istKlassengruppe } from "./schalter.ts";
 
 export type KlassenschluesselArt = "uuid" | "act" | "name";
 export interface Klassenschluessel { key: string; art: KlassenschluesselArt }
@@ -32,9 +33,11 @@ export interface KlasseEintrag { key: string; name: string; jahrgang: number | n
 
 /**
  * Die Klassen, in denen die Person im eigenen Fach über IServ Lehrkraft ist (Fach-Tabellen, über die Fach-Verbindung gelesen).
- * Doppelte Schlüssel (zwei Fach-Klassen, ein Schlüssel) zählen einmal.
+ * Doppelte Schlüssel (zwei Fach-Klassen, ein Schlüssel) zählen einmal. Es zählen nur Klassengruppen (Muster KONTO_KLASSENGRUPPEN, neutraler
+ * Standard in schalter.ts), nie Kurs- und Wahlgruppen: Auch in der Oberstufe gibt es Klassengruppen („Klasse11a“), und deren
+ * Klassenleitungen sind immer Mitglied (Entscheidung vom 14.12.2026).
  */
-export function klassenDerLehrkraft(db: DatabaseSync, userId: string): KlasseEintrag[] {
+export function klassenDerLehrkraft(db: DatabaseSync, userId: string, env: Record<string, string | undefined> = process.env): KlasseEintrag[] {
   const zeilen = db
     .prepare(
       `SELECT c.iserv_key AS iserv_key, c.name AS name, c.grade AS grade FROM classes c JOIN memberships m ON m.class_id = c.id
@@ -44,7 +47,9 @@ export function klassenDerLehrkraft(db: DatabaseSync, userId: string): KlasseEin
   const nachKey = new Map<string, KlasseEintrag>();
   for (const z of zeilen) {
     const s = klassenSchluessel(z.iserv_key, z.name);
-    if (s && !nachKey.has(s.key)) nachKey.set(s.key, { key: s.key, name: z.name, jahrgang: z.grade });
+    // Name der Fach-Klasse und Gruppenkonto-Name (aus dem Schlüssel „act:…“) prüfen: Der Anzeigename allein kann „Klasse 11 Mathe“ heißen
+    if (!s || !istKlassengruppe([z.name, z.iserv_key.startsWith("act:") ? z.iserv_key.slice(4) : null], env)) continue;
+    if (!nachKey.has(s.key)) nachKey.set(s.key, { key: s.key, name: z.name, jahrgang: z.grade });
   }
   return [...nachKey.values()];
 }

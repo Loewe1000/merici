@@ -25,7 +25,7 @@ import type { Level } from "./content/types";
 export {
   ApiError, OFFLINE_MESSAGE, ISERV_LOGIN_URL, setRequestUser, currentRequestUser, userHeaders, currentSessionEpoch, bumpSessionEpoch,
   setUnauthorizedHandler, onRequestUserChange, apiRequest, aktuelleKeineZuordnung, onKeineZuordnung, kontoMeLaden, abmeldenUeberall, starteStilleAnmeldung,
-  kontoSitzungAktiv, type RequestOptions,
+  kontoSitzungAktiv, kontoUebersichtAktiv, type RequestOptions,
 } from "@schule/kern/src/api-basis";
 
 /**

@@ -123,7 +123,8 @@ export const FRISCH_HINWEIS = "Für Zusammenführen, Trennen, Sperren, Entsperre
 /** Eine Freigabe lief beim Bestätigen in eine Regel mit ausdrücklicher Bestätigung: Die Freigabe trägt sie nicht, ein neuer Antrag aus der Personenliste schon */
 export const FREIGABE_NEU_ANFRAGEN = "Die Anfrage enthält die dafür nötige ausdrückliche Bestätigung nicht. Bitte die Anfrage ablehnen. Die anfragende Person kann den Vorgang dann in der Personenliste neu anfragen und dort die Bestätigung geben.";
 
-export const freigabeArtText = (f: Pick<FreigabeZeile, "art">): string => (f.art === "zusammenfuehren" ? "Zusammenführen zweier Personen" : "Entsperren einer Person");
+export const freigabeArtText = (f: Pick<FreigabeZeile, "art">): string =>
+  f.art === "zusammenfuehren" ? "Zusammenführen zweier Personen" : f.art === "recht-vergeben" ? "Recht für die fachübergreifenden Ansichten vergeben" : "Entsperren einer Person";
 
 /** Kurzer Satz zu einem Antrag der Lehrkraft: „Kind X (Mathe) hat auch Zugang in Physik“ */
 export const antragText = (a: Pick<AntragZeile, "kind" | "fach" | "zielFach">): string =>

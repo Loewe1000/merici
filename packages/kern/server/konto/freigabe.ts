@@ -12,7 +12,7 @@ import { alle, eine, schreibe, type KontoRoh } from "./db.ts";
 import { KontoFehler } from "./operationen.ts";
 
 export const FREIGABE_STUNDEN = 24;
-export type FreigabeArt = "zusammenfuehren" | "entsperren";
+export type FreigabeArt = "zusammenfuehren" | "entsperren" | "recht-vergeben";
 export type FreigabeStatus = "offen" | "ausgefuehrt" | "abgelehnt" | "zurueckgenommen" | "verfallen";
 
 export interface FreigabeZeile {

@@ -32,7 +32,7 @@ export function fachVerbindung(datei: string, fach: string): FachDatabase {
   // busy_timeout zuerst: schon journal_mode = WAL braucht eine Sperre, und mehrere Prozesse öffnen dieselbe Datei gleichzeitig
   db.exec("PRAGMA busy_timeout = 10000");
   db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL");
-  db.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, last_login_at TEXT, role TEXT NOT NULL DEFAULT 'student');
+  db.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT, last_login_at TEXT, role TEXT NOT NULL DEFAULT 'student', sub TEXT);
     CREATE TABLE IF NOT EXISTS sessions (id_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, renewed_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS mcp_tokens (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, label TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, scopes TEXT NOT NULL, created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT);
     CREATE TABLE IF NOT EXISTS classes (id TEXT PRIMARY KEY, name TEXT NOT NULL, grade INTEGER, iserv_key TEXT, owner_id TEXT REFERENCES users(id) ON DELETE SET NULL);

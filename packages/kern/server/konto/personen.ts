@@ -271,7 +271,7 @@ export function kontoNachLogin(db: DatabaseSync, daten: KontoLogin, opt: { env?:
   const jetzt = opt.jetzt ?? new Date().toISOString();
   const mit = { ...daten, aussteller: daten.aussteller ?? "iserv" };
   // Klassen der Lehrkraft vorab lesen (Fach-Tabellen über die Fach-Verbindung), geschrieben wird in derselben Transaktion
-  const klassen = daten.rolle === "teacher" ? klassenDerLehrkraft(db, daten.userId) : [];
+  const klassen = daten.rolle === "teacher" ? klassenDerLehrkraft(db, daten.userId, opt.env ?? process.env) : [];
   return inTransaktion(roh, () => {
     const ergebnis = verarbeite(db, roh, fach, mit, jetzt);
     if (klassen.length) schreibeKlassen(roh, klassen, jetzt);

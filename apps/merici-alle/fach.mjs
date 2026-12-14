@@ -35,7 +35,7 @@ const env = process.env;
 }
 {
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`✗ ${fehler.join(", ")} nicht erlaubt: KONTO_SCHICHT und KONTO_ADMIN_UUIDS gelten für alle Fächer gleich und haben kein Fach-Präfix.`); process.exit(2); }
+  if (fehler.length) { console.error(`✗ ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN) gelten für alle Fächer gleich und haben kein Fach-Präfix.`); process.exit(2); }
 }
 const port = Number(env.PORT ?? 8787);
 // dieselbe Fächerliste wie im Verteiler (Standard dort: ohne Musik), damit ein Skript dieselbe Konto-Lage sieht wie der Server

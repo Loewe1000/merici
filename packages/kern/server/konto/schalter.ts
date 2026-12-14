@@ -16,6 +16,16 @@
 //                IServ-Anmeldung). Eine Änderung wirkt erst nach Neustart des Containers. Leer: es gibt keine Plattform-Admins.
 //                Mit mindestens zwei Werten verlangen heikle Operationen eine zweite Plattform-Admin-Person (Zweitbestätigung), mit einem
 //                Wert entfällt sie ausdrücklich (Einzelbetrieb, Audit-Eintrag; konto/plattform-admin.ts, Plan 2.5).
+// KONTO_UEBERSICHT  global, ohne Fach-Präfix. Schaltet die Klassenleitung ein (Anträge, Bestätigung, Rechte für die fachübergreifenden Ansichten,
+//                Plan 8.1). Standard AUS: ohne den Schalter antworten die Routen mit 404 und die Oberfläche zeigt nichts davon. Unabhängig von
+//                KONTO_SCHICHT nutzbar ist es nie: ohne die Schicht (Tabellen, Konto-Sitzung) gibt es auch hier nichts.
+// KLASSENLEHRKRAFT_BESTAETIGUNG  global, ohne Fach-Präfix. Wer einen Antrag „Ich bin Klassenlehrkraft von …“ bestätigt: `an` (Standard,
+//                Plattform-Admins) oder `zweite-lehrkraft` (zusätzlich eine bereits bestätigte Klassenlehrkraft derselben Klasse, nur als Kette,
+//                nie für Verlängerungen und Einzelkinder). Ein Wert `aus` oder ein Tippfehler gilt als `an`: Ankreuzen ohne Bestätigung gibt es nicht.
+// KONTO_KLASSENGRUPPEN  global, ohne Fach-Präfix. Muster (regulärer Ausdruck, ohne Beachtung der Groß- und Kleinschreibung) für die
+//                Namen der IServ-Gruppen, die als Klasse im Sinne der Klassenleitung gelten (nicht Kurs- und Wahlgruppen). Geprüft wird gegen den
+//                Gruppennamen und den Gruppenkonto-Namen. Leer: der neutrale Standard (nackte Klasse wie „7b“, „Klasse 7b“, „Klasse11a“, „12“).
+// KONTO_TEST_DATUM  nur im Testsystem (TESTSYSTEM_HINWEIS gesetzt), siehe konto/uhr.ts.
 // FAECHER        setzt der Verteiler ausdrücklich in jeder Worker-Umgebung (ohne die Variable kennt ein Worker die Fächerliste
 //                nicht). Nur mit mindestens zwei Fächern entsteht ein Konto: bei einem einzelnen Fach gibt es nichts zu verknüpfen.
 
@@ -80,4 +90,47 @@ export const FACH_COOKIES: readonly string[] = ["mm_session", "ae_session", "nut
 export function plattformAdminUuids(env: Umgebung = process.env): string[] {
   const roh = (env.KONTO_ADMIN_UUIDS ?? "").split(/[\s,;]+/).map((u) => u.trim().toLowerCase()).filter(Boolean);
   return [...new Set(roh)];
+}
+
+/** Ist die Klassenleitung (Anträge, Rechte der fachübergreifenden Ansichten) eingeschaltet? Standard: nein. */
+export function kontoUebersichtAn(env: Umgebung = process.env): boolean {
+  return AN.has((env.KONTO_UEBERSICHT ?? "").trim().toLowerCase());
+}
+
+export type KlassenlehrkraftBestaetigung = "an" | "zweite-lehrkraft";
+
+/** Wer bestätigt Anträge der Klassenleitung? Nur `an` (Standard) oder `zweite-lehrkraft`; alles andere, auch `aus`, gilt als `an`. */
+export function klassenlehrkraftBestaetigung(env: Umgebung = process.env): KlassenlehrkraftBestaetigung {
+  return (env.KLASSENLEHRKRAFT_BESTAETIGUNG ?? "").trim().toLowerCase() === "zweite-lehrkraft" ? "zweite-lehrkraft" : "an";
+}
+
+/**
+ * Neutraler Standard für die Namen der Klassengruppen: eine nackte Klasse „7b“, „10“, „5a“, auch „Klasse 7b“ oder „Klasse11a“ (Oberstufe).
+ * Kurs- und Wahlgruppen („Mathe 11 GK“, „Förderkurs 7“, „Abitur2027“) gelten nicht. Schulkonkretes steht nie hier, sondern in KONTO_KLASSENGRUPPEN.
+ */
+export const KLASSENGRUPPEN_STANDARD = "^(?:klasse[\\s._-]*)?\\d{1,2}[a-z]?$";
+
+const muster = new Map<string, RegExp>();
+
+/** Das Muster der Klassengruppen (KONTO_KLASSENGRUPPEN oder der Standard); ein ungültiger Ausdruck fällt mit einer Zeile im Protokoll auf den Standard zurück */
+export function klassengruppenMuster(env: Umgebung = process.env): RegExp {
+  const roh = (env.KONTO_KLASSENGRUPPEN ?? "").trim();
+  const quelle = roh || KLASSENGRUPPEN_STANDARD;
+  let m = muster.get(quelle);
+  if (!m) {
+    try {
+      m = new RegExp(quelle, "i");
+    } catch (fehler) {
+      console.error(`[konto] KONTO_KLASSENGRUPPEN ist kein gültiger regulärer Ausdruck, es gilt der Standard: ${(fehler as Error).message}`);
+      m = new RegExp(KLASSENGRUPPEN_STANDARD, "i");
+    }
+    muster.set(quelle, m);
+  }
+  return m;
+}
+
+/** Gilt diese IServ-Gruppe (Anzeigename, Gruppenkonto-Name) als Klassengruppe? Mindestens einer der Texte muss auf das Muster passen. */
+export function istKlassengruppe(texte: (string | null | undefined)[], env: Umgebung = process.env): boolean {
+  const m = klassengruppenMuster(env);
+  return texte.some((t) => typeof t === "string" && t.trim() !== "" && m.test(t.trim()));
 }

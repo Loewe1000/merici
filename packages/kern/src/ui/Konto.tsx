@@ -5,12 +5,13 @@ import { useCallback, useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
 import type { User } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
-import { abmeldenUeberall, kontoMeLaden } from "./../api-basis";
+import { abmeldenUeberall, kontoMeLaden, kontoUebersichtAktiv } from "./../api-basis";
 import { fachName, type KontoMe } from "../shared/konto-types";
 import { profil } from "../shared/profil";
 import { ErrorBox, Loading } from "./common";
 import { PageHead } from "./layout";
 import { KontoAntrag } from "./KontoAntrag";
+import { KlassenleitungMeinKonto } from "./KlassenleitungMeinKonto";
 import "./konto.css";
 
 export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: () => void }) {
@@ -66,6 +67,7 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
           </ul>
           {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin) */}
           {user.role === "teacher" && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
+          {user.role === "teacher" && me.schicht && me.sitzungAn && kontoUebersichtAktiv() && <KlassenleitungMeinKonto />}
           <div className="konto-aktionen">
             {mehrere ? (
               <>
