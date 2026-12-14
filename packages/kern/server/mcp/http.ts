@@ -34,7 +34,14 @@ export function mcpHandler(deps: McpDeps) {
     // Aus dem Browser nur von der eigenen Seite (Schutz gegen DNS-Rebinding); Claude Code schickt keinen Origin
     // (Origin, bei fehlendem Origin Sec-Fetch-Site und Referer; Claude Code und andere Nicht-Browser schicken nichts davon)
     if (!herkunftOk((name) => c.req.header(name))) return c.json(jsonRpcError("Anfrage von einer fremden Seite abgelehnt."), 403);
-    const auth = authenticate(deps.db, c.req.header("authorization"));
+    let auth: ReturnType<typeof authenticate>;
+    try {
+      auth = authenticate(deps.db, c.req.header("authorization"));
+    } catch (error) {
+      // Prüfung der Sperre gescheitert (fail-closed, 503): als JSON-RPC-Fehler antworten, nie ungeprüft durchlassen
+      if (error instanceof HttpError) return c.json(jsonRpcError(error.message), error.status);
+      throw error;
+    }
     if (!auth) {
       c.header("WWW-Authenticate", `Bearer realm="${profil.slug}"`);
       return c.json(jsonRpcError("Schlüssel fehlt, ist ungültig oder widerrufen (oder die Rolle „MCP“ wurde entzogen)."), 401);

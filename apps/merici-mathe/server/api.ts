@@ -1,5 +1,6 @@
 // JSON-API laut src/shared/api-types.ts. Alle Rechte werden hier serverseitig geprüft.
 
+import { meldeAb } from "@schule/kern/server/konto/abmelden.ts";
 import { kontoRouten, konfigZusaetze, werfeKeineZuordnung } from "@schule/kern/server/konto/routen.ts";
 import { kontoAdminRouten } from "@schule/kern/server/konto/admin-routes.ts";
 import { getCookie } from "hono/cookie";
@@ -271,7 +272,7 @@ export function apiRoutes(deps: ApiDeps) {
     if (!c.get("user")) werfeKeineZuordnung(db, c, session.secure);
     return c.json(toApiUser(db, requireUser(c), config));
   });
-  app.route("/konto", kontoRouten({ db, secure: session.secure, userId: (c) => c.get("user")?.id ?? null, beendeSitzung: (c) => destroySession(db, c, session) }));
+  app.route("/konto", kontoRouten({ db, secure: session.secure, userId: (c) => c.get("user")?.id ?? null, beendeSitzung: (c) => destroySession(db, c, session), fachCookie: SESSION_COOKIE, publicUrl: config.publicUrl }));
   // Verwaltung des Kontos: Fach-Admin (nur dieses Fach), Lehrkraft-Antrag, Plattform-Admin (Betreiberliste, frische Anmeldung, Zweitbestätigung)
   app.route("/konto/admin", kontoAdminRouten({
     db, secure: session.secure,
@@ -397,7 +398,8 @@ export function apiRoutes(deps: ApiDeps) {
   });
 
   app.post("/logout", (c) => {
-    destroySession(db, c, session);
+    // mit gemeinsamem Konto zuerst die Abmelde-Marke, dann Fach-Zeile und Cookies (kern/server/konto/abmelden.ts); sonst wie bisher
+    meldeAb(db, c, { userId: c.get("user")?.id ?? null, secure: session.secure, beende: (ctx) => destroySession(db, ctx, session), fachCookie: SESSION_COOKIE, publicUrl: config.publicUrl });
     return c.json({ ok: true as const });
   });
 

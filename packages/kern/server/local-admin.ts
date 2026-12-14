@@ -26,6 +26,7 @@ import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from
 import { createSession, destroySession, isAdmin, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
+import { entzieheKontoSitzungen, weigereGesperrte } from "./konto/sitzung.ts";
 import { clientIp } from "./reports.ts";
 import { adminConfiguredByChecks } from "./admin-checks.ts";
 import { ADMIN_ROLE, LOCAL_ORIGIN } from "./local-admin-schema.ts";
@@ -255,6 +256,7 @@ export async function resetLocalAdmin(db: Db, input: { login: unknown; password:
       run(db, "UPDATE local_logins SET password_hash = ?, updated_at = ? WHERE user_id = ?", hash, now, userId);
       run(db, "INSERT INTO user_roles (user_id, role, granted_by, granted_at) VALUES (?, ?, NULL, ?) ON CONFLICT(user_id, role) DO NOTHING", userId, ADMIN_ROLE, now);
       run(db, "DELETE FROM sessions WHERE user_id = ?", userId);
+      entzieheKontoSitzungen(db, userId);
       audit(db, userId, "password-reset-cli", `Anmeldename ${login}`);
     } else {
       const name = cleanName(input.name, "einen Namen", 100, false) || "Admin";
@@ -346,6 +348,7 @@ export function localAdminRoutes({ db, config, session }: { db: Db; config: Loca
   announceSetup(db, config);
 
   const startSession = (c: Context<AppEnv>, userId: string) => {
+    weigereGesperrte(db, userId); // Sperre der Konto-Person (lokale Admins haben meist keine Zuordnung, dann ohne Wirkung)
     destroySession(db, c, session);
     run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), userId);
     createSession(db, c, userId, { days: LOCAL_ADMIN_SESSION_HOURS / 24, secure: session.secure, fixed: true });

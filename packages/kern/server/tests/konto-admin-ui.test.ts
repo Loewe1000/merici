@@ -362,13 +362,13 @@ test("Vorprüfung: meldet Rollen, Lehrkraft, Sperrliste, Einzelkind-Rechte und h
   assert.equal(liste.zweiteNoetig, true);
   assert.deepEqual(zusammenPunkte(liste).map((p) => p.schalter), ["trotzSperrliste"]);
 
-  // Einzelkind-Recht auf beiden Personen (als Kind): welche von beiden aufgegeben wird, entscheidet das Alter, das Recht der aufgegebenen zählt
+  // Einzelkind-Recht auf beiden Personen (als Kind): welche von beiden aufgegeben wird, entscheidet das Alter; die Rechte BEIDER Seiten zählen (das der Zielperson erfasst die angehängten Fächer)
   const t3 = personDerFachPerson(w.roh, "mathe", "t3")!;
   for (const [i, kind] of [personDerFachPerson(w.roh, "mathe", "k2")!, personDerFachPerson(w.roh, "physik", "k3p")!].entries()) {
     w.roh.prepare("INSERT INTO konto__klassenlehrkraft_kind (id, lehrkraft_person_id, kind_person_id, schuljahr, status, gesetzt_am) VALUES (?, ?, ?, 2026, 'aktiv', ?)").run(`kr${i}`, t3, kind, nowIso);
   }
   const kinder = liesVorpruefung((await w.aufruf("POST", "/plattform/zusammenfuehren/vorpruefung", { cookie: c1, user: "t1", body: { a: "mathe:k2", b: "physik:k3p" } })).json)!;
-  assert.equal(kinder.einzelkindRechte, 1, "die Vorprüfung zählt die Einzelkind-Rechte der aufgegebenen Person");
+  assert.equal(kinder.einzelkindRechte, 2, "die Vorprüfung zählt die Einzelkind-Rechte beider Personen");
   assert.deepEqual(zusammenPunkte(kinder).map((p) => p.schalter), ["kinderRechteBestaetigt", "trotzSperrliste"]);
   assert.ok(zusammenPunkte({ rollenVerschieden: false, sperrlistePaare: 0, einzelkindRechte: 2 }).some((p) => p.schalter === "kinderRechteBestaetigt" && /2 Einzelkind-Rechte gehen/.test(p.text)));
 

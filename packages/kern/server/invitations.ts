@@ -23,6 +23,7 @@ import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from
 import { createSession, destroySession, isAdmin, type AdminOptions, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
+import { entzieheKontoSitzungen, weigereGesperrte } from "./konto/sitzung.ts";
 import { clientIp } from "./reports.ts";
 import { CODE_SESSION_HOURS, LONG_CODE_LENGTH, MAX_VALID_DAYS, codeHash, formatCode, generateCode, longCodeExpiry, normalizeCode, noteFail, throttled } from "./login-codes.ts";
 import { audit, cleanName, hasAdminRole } from "./local-admin.ts";
@@ -145,7 +146,10 @@ export function revokeInvitations(db: Db, adminId: string | null, ids: readonly 
       const row = get<{ user_id: string | null }>(db, "SELECT user_id FROM invitations WHERE id = ? AND revoked_at IS NULL", id);
       if (!row) continue;
       run(db, "UPDATE invitations SET revoked_at = ? WHERE id = ?", now, id);
-      if (row.user_id) run(db, "DELETE FROM sessions WHERE user_id = ?", row.user_id);
+      if (row.user_id) {
+        run(db, "DELETE FROM sessions WHERE user_id = ?", row.user_id);
+        entzieheKontoSitzungen(db, row.user_id); // Konto-Sitzungen der Person (ohne Konto-Schicht oder Zuordnung ohne Wirkung)
+      }
       count++;
     }
     if (count) audit(db, adminId, "invitation-revoked", `${count} Einladung(en)`);
@@ -263,6 +267,7 @@ export function invitationRoutes({ db, secret, session, config, seedTeacher }: {
     }
     if (result.kind === "needName") return c.json({ needName: true, role: result.role } satisfies InvitationRedeemed);
     const { user } = result;
+    weigereGesperrte(db, user.id); // Einladungspersonen haben keine Konto-Zuordnung (dann ohne Wirkung); vor jeder Änderung der Sitzung
     destroySession(db, c, session);
     run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), user.id);
     // fest, nie länger als der Code gilt

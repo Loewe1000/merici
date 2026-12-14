@@ -22,6 +22,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { HttpError } from "../errors.ts";
+import { GESPERRT_TEXT } from "../../src/shared/anmelde-hinweise.ts";
 import { istDatenbankBesetzt } from "../db-besetzt.ts";
 import { eine, inTransaktion, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type KontoRoh } from "./db.ts";
 import { abmeldeMarke } from "./operationen.ts";
@@ -239,7 +240,7 @@ export function kontoSitzungStartHinweis(db: DatabaseSync, secure: boolean, env:
 // Ausschalten der Konto-Sitzung hebt keine Sperre und keine Abmeldung auf. Ohne Schicht (Standard) tut nichts davon etwas.
 
 /** Text, wenn eine gesperrte Person sich anmelden will (Code, Einladung, lokaler Admin, IServ). Keine Begründung: Die Schule klärt das. */
-export const GESPERRT_HINWEIS = "Dieses Konto ist gesperrt. Bitte wende dich an die Schule.";
+export const GESPERRT_HINWEIS = GESPERRT_TEXT;
 
 /** Konto-Person der Fach-Person (Zielperson) samt Zustand, oder null: Schicht aus, keine Zuordnung */
 function personMitZustand(k: KontoKontext, userId: string): { id: string; gesperrt: boolean } | null {
@@ -258,6 +259,17 @@ export function fachPersonGesperrt(db: DatabaseSync, userId: string, env: Umgebu
   return kontoPruefung(() => {
     const k = kontoKontext(db, true, env);
     return k ? (personMitZustand(k, userId)?.gesperrt ?? false) : false;
+  });
+}
+
+/**
+ * Hat diese Fach-Person eine Zuordnung zu einer Konto-Person? Ohne laufende Schicht immer false. Fail-closed (503). Der IServ-Callback
+ * braucht das, wenn der Konto-Schritt gescheitert ist: Ohne Zuordnung lässt sich die Sperre nicht prüfen, die Anmeldung gilt dann als gescheitert.
+ */
+export function fachPersonZugeordnet(db: DatabaseSync, userId: string, env: Umgebung = process.env): boolean {
+  return kontoPruefung(() => {
+    const k = kontoKontext(db, true, env);
+    return k ? personDerFachPerson(k.roh, k.fach, userId) !== null : false;
   });
 }
 

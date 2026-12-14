@@ -1,6 +1,6 @@
 // Login-Schritt des Kontos im echten Anmeldeweg (oidc.ts → konto/personen.ts) gegen den Testanbieter, mit dem echten openDatabase der App:
 // ohne Schalter nichts, mit Schalter Person, Zuordnung und Identität; Anbieter aus der Verwaltung bekommen nie eine Konto-Identität;
-// ein Fehler im Konto-Schritt bricht die Anmeldung nie ab.
+// ein Fehler im Konto-Schritt bricht die Anmeldung einer Person mit Zuordnung nicht ab, eine ohne Zuordnung (Sperre nicht prüfbar) schon.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/konto-login.test.ts   (in einer App; läuft in allen vieren)
 
 import { test, after } from "node:test";
@@ -141,13 +141,16 @@ test("Anbieter aus der Verwaltung bekommt nie eine Konto-Identität (nur der Umg
   });
 });
 
-test("ein Fehler im Konto-Schritt bricht die Anmeldung nie ab", async () => {
+test("ein Fehler im Konto-Schritt bricht die Anmeldung einer Person mit Zuordnung nicht ab", async () => {
   const mock = await startMockOidc(); mocks.push(mock);
   await mitUmgebung(MIT, async () => {
     const db = openDatabase(":memory:");
     const login = await welt(mock, db);
-    // Konto-Tabelle kaputt machen: der Schritt wirft, die Anmeldung muss trotzdem durchgehen
-    (db as unknown as { roh(): { exec(s: string): void } }).roh().exec("DROP TABLE konto__zuordnung");
+    // erster Login gelingt, die Zuordnung steht
+    assert.equal((await login({ sub: "iserv-9", name: "Bert", preferred_username: "bert" })).headers.get("location"), "/");
+    run(db, "DELETE FROM sessions");
+    // Tabelle der Identitäten kaputt machen: der Schritt wirft, die Sperrprüfung liest sie nicht und findet die Zuordnung
+    (db as unknown as { roh(): { exec(s: string): void } }).roh().exec("DROP TABLE konto__identitaet");
     const warnungen: string[] = [];
     const warn = console.warn;
     console.warn = (...a: unknown[]) => { warnungen.push(a.join(" ")); };
@@ -157,8 +160,35 @@ test("ein Fehler im Konto-Schritt bricht die Anmeldung nie ab", async () => {
       assert.equal(done.headers.get("location"), "/");
     } finally { console.warn = warn; }
     assert.ok(warnungen.some((z) => /\[konto\]/.test(z)), warnungen.join("|"));
-    assert.ok(get(db, "SELECT id FROM users WHERE sub = ?", "iserv-9"), "Fach-Person ist angelegt");
     assert.equal(all(db, "SELECT * FROM sessions").length, 1, "Sitzung des Fachs ist angelegt");
-    run(db, "SELECT 1");
+  });
+});
+
+test("fail-closed: scheitert der Konto-Schritt beim ersten Login in diesem Fach, lässt sich die Sperre nicht prüfen: abgewiesen, ohne Sitzung", async () => {
+  const mock = await startMockOidc(); mocks.push(mock);
+  await mitUmgebung(MIT, async () => {
+    const db = openDatabase(":memory:");
+    const login = await welt(mock, db);
+    (db as unknown as { roh(): { exec(s: string): void } }).roh().exec("DROP TABLE konto__identitaet");
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      const done = await login({ sub: "iserv-9", name: "Bert", preferred_username: "bert" });
+      assert.equal(done.status, 302);
+      assert.equal(done.headers.get("location"), "/?anmeldung=fehler");
+      assert.ok(!done.headers.getSetCookie().some((z) => z.startsWith(`${SESSION_COOKIE}=`) && !/Max-Age=0/i.test(z)), "kein Fach-Cookie");
+    } finally { console.warn = warn; }
+    assert.equal(all(db, "SELECT * FROM sessions").length, 0, "keine Sitzung");
+  });
+});
+
+test("ohne Konto-Schicht ändert ein Konto-Schritt nichts: Anmeldung wie bisher, fail-closed betrifft nur die laufende Schicht", async () => {
+  const mock = await startMockOidc(); mocks.push(mock);
+  await mitUmgebung(OHNE, async () => {
+    const db = openDatabase(":memory:");
+    const login = await welt(mock, db);
+    const done = await login({ sub: "iserv-9", name: "Bert", preferred_username: "bert" });
+    assert.equal(done.headers.get("location"), "/");
+    assert.equal(all(db, "SELECT * FROM sessions").length, 1);
   });
 });

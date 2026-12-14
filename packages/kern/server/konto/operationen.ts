@@ -193,7 +193,7 @@ export interface ZusammenfuehrenErgebnis {
   aufgegeben: string;
   zuordnungen: number;
   sitzungen: number;
-  /** Einzelkind-Rechte (beantragt oder aktiv) der aufgegebenen Person als Kind */
+  /** Einzelkind-Rechte (beantragt oder aktiv) beider Personen als Kind (die der Zielperson umfassen danach auch die angehängten Fächer) */
   kinderRechte: number;
   rollenAusnahme: boolean;
   /** Die Zielperson ist durch die Zusammenführung gesperrt geworden (der härteste Zustand gewinnt) */
@@ -217,7 +217,7 @@ interface Befunde {
   uuidKonflikt: boolean;
   subKonflikt: boolean;
   gesperrtePaare: [FachPersonSicht, FachPersonSicht][];
-  /** Einzelkind-Rechte (beantragt oder aktiv) der aufgegebenen Person als Kind */
+  /** Einzelkind-Rechte (beantragt oder aktiv) beider Personen als Kind (die der Zielperson umfassen danach auch die angehängten Fächer) */
   kinderRechte: number;
 }
 
@@ -248,7 +248,9 @@ function befundeZusammenfuehren(roh: KontoRoh, idA: string, idB: string, jetzt: 
     );
     if (perHash || perGriff) gesperrtePaare.push([x, y]);
   }
-  const kinderRechte = eine<{ n: number }>(roh, "SELECT count(*) AS n FROM konto__klassenlehrkraft_kind WHERE kind_person_id = ? AND status IN ('beantragt', 'aktiv')", weg.id)!.n;
+  // Einzelkind-Rechte BEIDER Seiten: Das Recht der aufgegebenen Person wird auf die Zielperson ausgedehnt, und das Recht der Zielperson
+  // erfasst durch das Zusammenführen die neu angehängten Fächer. Welche Person Ziel wird, entscheidet nur das Alter (created_at, sonst id).
+  const kinderRechte = eine<{ n: number }>(roh, "SELECT count(*) AS n FROM konto__klassenlehrkraft_kind WHERE kind_person_id IN (?, ?) AND status IN ('beantragt', 'aktiv')", weg.id, ziel.id)!.n;
   return { ziel, weg, fz, fw, doppelt, rollenVerschieden: rollen.size > 1, uuidKonflikt, subKonflikt, gesperrtePaare, kinderRechte };
 }
 

@@ -8,7 +8,8 @@ import { HttpError } from "../errors.ts";
 import type { KeineZuordnung, KontoFach, KontoMe } from "../../src/shared/konto-types.ts";
 import { alle } from "./db.ts";
 import { personDerFachPerson } from "./personen.ts";
-import { kontoAbmelden, kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
+import { meldeAb } from "./abmelden.ts";
+import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 
 type Umgebung = Record<string, string | undefined>;
 
@@ -60,6 +61,9 @@ export interface KontoRoutenAbhaengigkeiten {
   userId: (c: Context) => string | null;
   /** Abmelden: Fach-Zeile und Cookies dieses Browsers löschen (destroySession des Fachs) */
   beendeSitzung: (c: Context) => void;
+  /** Name des Fach-Cookies und PUBLIC_URL: mit beiden löscht das Abmelden das Cookie auch auf den Unterpfaden und die der anderen Fächer (konto/abmelden.ts) */
+  fachCookie?: string;
+  publicUrl?: string;
 }
 
 /** /api/konto/* */
@@ -71,12 +75,7 @@ export function kontoRouten(deps: KontoRoutenAbhaengigkeiten) {
   });
   // „Abmelden überall“: alle Konto-Sitzungen der Person weg, Abmelde-Marke gesetzt (jedes Fach verwirft ältere Fach-Zeilen beim Laden)
   app.post("/abmelden-ueberall", (c) => {
-    const userId = deps.userId(c);
-    kontoPruefung(() => {
-      const k = kontoKontext(deps.db, deps.secure);
-      if (k) kontoAbmelden(k, c, userId);
-    });
-    deps.beendeSitzung(c);
+    meldeAb(deps.db, c, { userId: deps.userId(c), secure: deps.secure, beende: deps.beendeSitzung, fachCookie: deps.fachCookie, publicUrl: deps.publicUrl });
     return c.json({ ok: true as const });
   });
   return app;

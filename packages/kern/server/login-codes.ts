@@ -26,6 +26,7 @@ import { requireClassAccess } from "@app/server/access.ts";
 import { createSession, destroySession, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
+import { weigereGesperrte } from "./konto/sitzung.ts";
 import { clientIp } from "./reports.ts";
 import { parseCards, renderCodeCards } from "./code-cards.ts";
 import type { LoginCodeClass, LoginCodeCreated } from "../src/shared/login-code-types.ts";
@@ -306,6 +307,7 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops }: { db: D
       noteFail(ip, now);
       throw new HttpError(400, WRONG);
     }
+    weigereGesperrte(db, user.id); // Sperre der Konto-Person (nur mit Konto-Schicht und Zuordnung), vor jeder Änderung der Sitzung
     destroySession(db, c, session);
     run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), user.id);
     createSession(db, c, user.id, { days: CODE_SESSION_HOURS / 24, secure: session.secure, fixed: true });

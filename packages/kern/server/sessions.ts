@@ -10,10 +10,8 @@ import { get, run, nowIso, type Db, type UserRow } from "@app/server/db.ts";
 import { extraAdminCheck } from "./admin-checks.ts";
 import { SSO_ADMIN_SQL } from "./sso-admins.ts";
 import { serverProfil } from "./profil.ts";
-import { HttpError } from "./errors.ts";
-import { istDatenbankBesetzt } from "./db-besetzt.ts";
 import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
-import { entscheideZugang, kontoKontext, loescheKontoSitzungDesBrowsers } from "./konto/sitzung.ts";
+import { entscheideZugang, kontoKontext, kontoPruefung, loescheKontoSitzungDesBrowsers } from "./konto/sitzung.ts";
 import { kontoAufraeumen } from "./konto/aufraeumen.ts";
 
 /** feste Kennung der Demo-Lehrkraft (Demo-Modus); die Demo-Daten jeder App (server/demo.ts) benutzen dieselbe */
@@ -52,20 +50,6 @@ export function createSession(db: Db, c: Context, userId: string, options: Sessi
     hashId(id), userId, now.toISOString(), new Date(now.getTime() + options.days * DAY).toISOString(), now.toISOString(), options.fixed ? 0 : 1,
   );
   writeCookie(c, id, options);
-}
-
-/**
- * Prüfungen der Konto-Schicht (Sperre, Abmelde-Marke, Konto-Sitzung) laufen fail-closed: Scheitert eine, bekommt die Anfrage 503 und
- * wird nie ungeprüft durchgelassen (Plan 2.3). Schreibkonflikte der Datenbank behandelt app.ts wie überall (503 mit Retry-After).
- */
-function kontoPruefung<T>(f: () => T): T {
-  try {
-    return f();
-  } catch (error) {
-    if (error instanceof HttpError || istDatenbankBesetzt(error)) throw error;
-    console.error(`[konto] Prüfung der Anmeldung fehlgeschlagen: ${(error as Error).message}`);
-    throw new HttpError(503, "Die Anmeldung lässt sich gerade nicht prüfen. Bitte versuch es gleich nochmal.");
-  }
 }
 
 const USER_SELECT = () => `u.*, ${ADMIN_ROLE_SQL} AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin`;

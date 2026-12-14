@@ -29,7 +29,7 @@ import type { SsoTestResult } from "../src/shared/sso-types.ts";
 import { basisPfad, mitBasis } from "./basis.ts";
 import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { kontoNachLogin } from "./konto/personen.ts";
-import { kontoSchichtLaeuft, legeKontoSitzungAn } from "./konto/sitzung.ts";
+import { fachPersonGesperrt, fachPersonZugeordnet, kontoSchichtLaeuft, legeKontoSitzungAn } from "./konto/sitzung.ts";
 
 const FLOW_COOKIE = serverProfil.cookies.oidc;
 const FLOW_MAX_AGE_S = 10 * 60;
@@ -280,13 +280,28 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
     catch (error) { console.warn(`[mail] Adresse nicht gespeichert: ${(error as Error).message}`); }
     // Gemeinsames Konto: Person, Zuordnung und Identität des Fachs, nur für Logins über den Umgebungs-IServ (Anbieter aus der Verwaltung
     // und übernommene Anbieter bekommen nie eine Konto-Identität, Plan 2.5a). Ohne KONTO_SCHICHT=an (Standard) tut das nichts.
-    // Ein Fehler oder Zweifelsfall hier bricht die Anmeldung im Fach nie ab.
+    // Ein Fehler hier bricht die Anmeldung im Fach nicht ab, mit einer Ausnahme (fail-closed, siehe unten): Hat die Person noch keine Zuordnung,
+    // lässt sich ihre Sperre nicht prüfen.
     let kontoPerson: string | null = null;
+    let kontoSchrittFehler = false;
     if (provider.source === "env") {
       try {
         const konto = kontoNachLogin(db, { userId: result.user.id, rolle: result.user.role, sub: result.user.sub ?? "", uuid: result.user.iserv_uuid, origin: result.user.origin });
         if ("personId" in konto) kontoPerson = konto.personId;
-      } catch (error) { console.warn(`[konto] Konto-Schritt nach der Anmeldung übersprungen: ${(error as Error).message}`); }
+      } catch (error) { kontoSchrittFehler = true; console.warn(`[konto] Konto-Schritt nach der Anmeldung übersprungen: ${(error as Error).message}`); }
+    }
+    // Gesperrte Konto-Person (Plan 2.3): keine Sitzung, weder im Fach noch im Konto. Die Prüfung steht nach dem Konto-Schritt, damit auch eine
+    // gerade erst zugeordnete Fach-Person einer gesperrten Person draußen bleibt. Scheitert die Prüfung selbst, gilt die Anmeldung als gescheitert.
+    if (fachPersonGesperrt(db, result.user.id)) {
+      console.warn(`[sso] Anmeldung abgewiesen (gesperrt): ${result.user.id.slice(0, 8)}…`);
+      return fail(c, deps, "gesperrt");
+    }
+    // Scheiterte der Konto-Schritt (etwa SQLITE_BUSY) und hat die Fach-Person noch keine Zuordnung (erster Login in diesem Fach), fand die
+    // Sperrprüfung oben nichts: eine gesperrte Person käme sonst hinein. Bei laufender Schicht deshalb abweisen (fail-closed, Plan 2.3);
+    // wer schon eine Zuordnung hat, wurde oben geprüft und bleibt von einem späteren Fehler des Schritts unberührt. Ohne Schicht tut das nichts.
+    if (kontoSchrittFehler && kontoSchichtLaeuft(db, session.secure) && !fachPersonZugeordnet(db, result.user.id)) {
+      console.warn(`[sso] Anmeldung abgewiesen (Sperre nicht prüfbar, Konto-Schritt gescheitert): ${result.user.id.slice(0, 8)}…`);
+      return fail(c, deps, "fehler");
     }
     console.log(
       `[sso] Anmeldung${provider.source === "env" ? "" : ` (${provider.id.slice(0, 8)})`}: ${result.user.role === "teacher" ? "Lehrkraft" : "Schüler:in"} ${result.user.id.slice(0, 8)}…, ` +

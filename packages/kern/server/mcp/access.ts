@@ -9,6 +9,7 @@ import { MCP_SCOPES, type McpScope, type McpTokenInfo } from "@app/src/shared/ap
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "../errors.ts";
 import { SSO_ADMIN_SQL } from "../sso-admins.ts";
+import { fachPersonGesperrt } from "../konto/sitzung.ts";
 import { mcpAblaufAktiv, mcpSchluesselAbgelaufen, widerrufeAbgelaufeneSchluessel } from "../konto/mcp-ablauf.ts";
 
 export const MCP_ROLE = "mcp";
@@ -119,6 +120,9 @@ export function authenticate(db: Db, header: string | undefined, opt: { env?: Re
     widerrufeAbgelaufeneSchluessel(db, opt);
     return null;
   }
+  // Sperre der Konto-Person (Plan 2.3): nur über die Zuordnung (fach, users.id), nie über account; ohne Konto-Schicht oder Zuordnung ohne Wirkung.
+  // Fail-closed: Scheitert die Prüfung, wirft sie einen HttpError 503 (der MCP-Handler antwortet damit).
+  if (fachPersonGesperrt(db, row.user_id, opt.env)) return null;
   // admin_role: Rolle „admin“ (lokales Admin-Konto), sso_admin: Admin-Gruppe eines Anbieters; für isAdmin, wie beim Laden der Sitzung
   const user = get<UserRow>(db, `SELECT u.*, EXISTS (SELECT 1 FROM user_roles ar WHERE ar.user_id = u.id AND ar.role = 'admin') AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin FROM users u WHERE u.id = ?`, row.user_id);
   if (!user) return null;
