@@ -142,3 +142,16 @@ test("kennzahlen/ greift nie auf die Konto-Tabellen zu und enthält nirgends ein
     assert.ok(!/\broh\s*\(\s*\)/.test(text), `${datei}: kein roh()`);
   }
 });
+
+test("Drosselung: `erstatte` nimmt die letzte Zählung einer Art zurück (Export ohne Datei), andere Arten und Personen bleiben", () => {
+  const d = new Drossel(() => T0);
+  for (let i = 0; i < 30; i++) assert.equal(d.pruefe("lena", "export").erlaubt, true);
+  assert.equal(d.pruefe("lena", "export").erlaubt, false);
+  d.erstatte("lena", "export");
+  assert.equal(d.pruefe("lena", "export").erlaubt, true, "ein Platz ist wieder frei");
+  assert.equal(d.pruefe("lena", "export").erlaubt, false);
+  d.erstatte("gibt-es-nicht", "export"); // ohne Zählung wirkungslos
+  d.pruefe("lena", "ansicht");
+  d.erstatte("lena", "export");
+  assert.equal(d.pruefe("lena", "ansicht").erlaubt, true);
+});

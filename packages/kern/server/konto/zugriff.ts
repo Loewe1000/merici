@@ -1,14 +1,15 @@
 // Zugriffszähler der fachübergreifenden Ansichten (Plan 8.4, konto__zugriff): eine Zeile je (Lehrkraft, Art, Gegenstand, Tag) mit einem Zähler,
-// keine Inhalte, keine Kinderlisten, keine Namen. Art: „klasse“, „kind“, „schule“, „export“. Gegenstand: „klasse:<gruppen_key>“, „kind:<konto-person>“,
+// keine Inhalte, keine Kinderlisten, keine Namen. Art: „klasse“, „kind“, „schule“, „export“, „druck“ (Klick auf „Drucken“, nicht Strg+P). Gegenstand: „klasse:<gruppen_key>“, „kind:<konto-person>“,
 // „schule“. Nur der Koordinator schreibt (ein Teilaufruf eines Fachs nie), Frist 180 Tage (Aufräumlauf, bereinigen.ts). Die Zeilen eines Kindes
 // verschwinden mit der Löschkette des Kindes (gegenstand = kind:<person>), die der Lehrkraft mit ihrer Person.
 // Ausfall des Zählers: Ansichten laufen weiter (fail-open, `protokolliereZugriffOffen`), ein Export nicht (`protokolliereZugriff` wirft).
 
-import { schreibe, type KontoRoh } from "./db.ts";
+import { alle, schreibe, type KontoRoh } from "./db.ts";
 import { zielPerson } from "./personen.ts";
 
 export const ZUGRIFF_TAGE = 180;
-export type ZugriffArt = "klasse" | "kind" | "schule" | "export";
+export const ZUGRIFF_ARTEN = ["klasse", "kind", "schule", "export", "druck"] as const;
+export type ZugriffArt = (typeof ZUGRIFF_ARTEN)[number];
 
 export const gegenstandKind = (personId: string) => `kind:${personId}`;
 export const gegenstandKlasse = (gruppenKey: string) => `klasse:${gruppenKey}`;
@@ -39,4 +40,26 @@ export function protokolliereZugriffOffen(roh: KontoRoh, personId: string, art: 
 /** Löscht Zähler, die älter als 180 Tage sind. Liefert die Zahl der gelöschten Zeilen. */
 export function bereinigeZugriffe(roh: KontoRoh, jetztMs: number): number {
   return Number(schreibe(roh, "DELETE FROM konto__zugriff WHERE tag < ?", tagVon(jetztMs - ZUGRIFF_TAGE * 86_400_000)).changes);
+}
+
+export interface ZugriffZeile { personId: string; art: ZugriffArt; gegenstand: string; tag: string; zaehler: number }
+
+/**
+ * Das Zugriffsprotokoll zum Lesen (nur für Plattform-Admins im Reiter „Konten“, die Route prüft das): neueste Tage zuerst, dann nach Person, Art und
+ * Gegenstand. `tage` begrenzt auf die letzten Tage (höchstens die Aufbewahrungsfrist), `gegenstand`, `art` und `personId` filtern genau. Namen löst die Route
+ * zum Zeitpunkt der Anfrage auf, hier stehen nur Schlüssel.
+ */
+export function leseZugriffe(roh: KontoRoh, o: { jetztMs: number; tage?: number; personId?: string; gegenstand?: string; art?: ZugriffArt; limit: number; offset: number }): { zeilen: ZugriffZeile[]; gesamt: number } {
+  const tage = Math.max(1, Math.min(ZUGRIFF_TAGE, Math.round(o.tage ?? ZUGRIFF_TAGE)));
+  const wo: string[] = ["tag >= ?"];
+  const wert: (string | number)[] = [tagVon(o.jetztMs - (tage - 1) * 86_400_000)];
+  if (o.personId) { wo.push("person_id = ?"); wert.push(zielPerson(roh, o.personId)); }
+  if (o.gegenstand) { wo.push("gegenstand = ?"); wert.push(o.gegenstand); }
+  if (o.art) { wo.push("art = ?"); wert.push(o.art); }
+  const bedingung = wo.join(" AND ");
+  const gesamt = Number(alle<{ n: number }>(roh, `SELECT COUNT(*) AS n FROM konto__zugriff WHERE ${bedingung}`, ...wert)[0]?.n ?? 0);
+  const zeilen = alle<{ person_id: string; art: ZugriffArt; gegenstand: string; tag: string; zaehler: number }>(
+    roh, `SELECT person_id, art, gegenstand, tag, zaehler FROM konto__zugriff WHERE ${bedingung} ORDER BY tag DESC, person_id, art, gegenstand LIMIT ? OFFSET ?`, ...wert, o.limit, o.offset,
+  ).map((z) => ({ personId: z.person_id, art: z.art, gegenstand: z.gegenstand, tag: z.tag, zaehler: z.zaehler }));
+  return { zeilen, gesamt };
 }

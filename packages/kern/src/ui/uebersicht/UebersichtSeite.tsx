@@ -10,6 +10,7 @@ import { PageHead } from "../layout";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { KindGesamtAnsicht } from "./KindGesamt";
 import { KlasseGesamtAnsicht } from "./KlasseGesamt";
+import { SchuleGesamtAnsicht } from "./SchuleGesamt";
 import { uebersichtHref, zielAusTeil } from "./adressen";
 import { fehlerText } from "./text";
 import "./uebersicht.css";
@@ -22,7 +23,7 @@ export function useUebersichtVerfuegbar(): boolean {
     if (!an) return;
     const abbruch = new AbortController();
     uebersichtApi.meine(abbruch.signal)
-      .then((m) => setJa(!!m && (m.admin || m.klassen.length > 0 || m.einzelkinder.length > 0)))
+      .then((m) => setJa(!!m && (m.admin || m.schulzahlen || m.klassen.length > 0 || m.einzelkinder.length > 0)))
       // frische Anmeldung fehlt: Der Eintrag bleibt, die Seite erklärt den Weg
       .catch((e) => setJa(fehlerArt(e) === "anmeldung"));
     return () => abbruch.abort();
@@ -58,6 +59,12 @@ function Auswahl() {
           <ul className="ue-auswahl">{meine.einzelkinder.map((c) => <li key={c.personId}><a className="ue-auswahl-knopf" href={uebersichtHref.kind(c.personId)}>{c.name ?? "Kind"}</a></li>)}</ul>
         </section>
       )}
+      {(meine.schulzahlen || meine.admin) && (
+        <section aria-labelledby="ue-l-schule">
+          <h2 id="ue-l-schule" className="ue-h2">Schule</h2>
+          <ul className="ue-auswahl"><li><a className="ue-auswahl-knopf" href={uebersichtHref.schule()}>Schulübersicht</a></li></ul>
+        </section>
+      )}
       {meine.admin && <p className="muted ue-klein">Als Plattform-Admin sind alle Klassen erreichbar. Jeder Aufruf steht im Zugriffsprotokoll, ohne Inhalte.</p>}
       <p className="muted ue-klein">Fächer im Einsatz dieser Installation: {meine.faecher.map(fachName).join(", ")}.</p>
     </div>
@@ -71,6 +78,7 @@ let zuletztKlasse: string | null = null;
 export function UebersichtSeite({ teil }: { teil: readonly string[] }) {
   const ziel = zielAusTeil(teil);
   switch (ziel.art) {
+    case "schule": zuletztKlasse = null; return <SchuleGesamtAnsicht />;
     case "klasse": zuletztKlasse = ziel.gruppenKey; return <KlasseGesamtAnsicht key={ziel.gruppenKey} gruppenKey={ziel.gruppenKey} />;
     case "kind": return <KindGesamtAnsicht key={ziel.personId} personId={ziel.personId} nurFach={null} rueckKlasse={zuletztKlasse} />;
     case "kind-fach": return <KindGesamtAnsicht key={ziel.fach + ziel.userId} personId={null} nurFach={{ fach: ziel.fach, userId: ziel.userId }} rueckKlasse={zuletztKlasse} />;

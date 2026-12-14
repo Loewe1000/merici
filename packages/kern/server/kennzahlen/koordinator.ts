@@ -21,7 +21,7 @@
 import type { Hono } from "hono";
 import {
   type FachKind, type KinderAntwort, type MitgliederAntwort, type AnkerAntwort, type FerienAntwort, type NamenAntwort, type UebersichtStatus,
-  type KindGesamt, type KlasseGesamt, MAX_LISTE,
+  type KindGesamt, type KlasseGesamt, type SchuleAntwort, type SchuleGesamt, MAX_LISTE,
 } from "../../src/shared/kennzahlen.ts";
 import { getFerien } from "../../src/shared/schoolcalendar.ts";
 import { HttpError } from "../errors.ts";
@@ -32,7 +32,8 @@ import { TEXT_KEIN_RECHT } from "../konto/ansicht-recht.ts";
 import { Drossel, type DrosselArt } from "./drossel.ts";
 import { ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, bildeBeleg, internesGeheimnis } from "./intern.ts";
 import { fuehreKindZusammen, fuehreKlasseZusammen, inStuecke, kalenderAusFerien, vereinigeMitglieder, type FachTeil } from "./zusammenfuehren.ts";
-import type { Kalender } from "./regeln.ts";
+import { type Kalender } from "./regeln.ts";
+import { fuehreSchuleZusammen, vergleichsWoche, type SchuleTeil } from "./schule-zusammenfuehren.ts";
 
 type Umgebung = Record<string, string | undefined>;
 
@@ -240,6 +241,12 @@ export class Koordinator {
     return u.erlaubt ? null : { warteSek: u.warteSek };
   }
 
+  /** Nimmt die letzte Zählung einer Art zurück (Export, der nicht zustande kam). Best effort: Ein Fehler hält die Antwort nie auf. */
+  async erstatteDrossel(personId: string, art: DrosselArt): Promise<void> {
+    const erstes = this.faecher()[0]!;
+    await this.deps.tor(erstes, { methode: "POST", pfad: "/drossel", body: { person: personId, art, erstatten: true }, fristMs: 1500 }).catch(() => undefined);
+  }
+
   // --- Kalender ----------------------------------------------------------------------------------------------------------------------
 
   /** Referenzkalender des ersten Fachs (Plan 8.2 „Ferienkalender“); bei Ausfall der eigene Kalender dieses Prozesses */
@@ -317,29 +324,45 @@ export class Koordinator {
   // --- Kind (Konto-Person) --------------------------------------------------------------------------------------------------------
 
   /**
+   * Anker-Runde für ein Kind (Plan 8.2, Klassenweg): Mindestens ein Fach muss „ja“ sagen, und eine der Klassen des Rechts muss noch eine
+   * Lehrkraft-Mitgliedschaft dieser Person haben. Wirft 404 (kein Recht, dieselbe Antwort wie „gibt es nicht“) oder 503 (kein Fach erreichbar) und gibt sonst
+   * die Beleg-Kopfzeilen für die Folgeaufrufe zurück. Plattform-Admins (`ohneAnker`) brauchen keine Runde.
+   */
+  private async pruefeKindAnker(a: AnsichtAnfrage, personId: string): Promise<Record<string, string>> {
+    if (a.b.ohneAnker) return {};
+    const kopf = this.kopf(a);
+    const pfad = `/kind/${encodeURIComponent(personId)}`;
+    const runde = await this.parallel(this.faecher(), async (fach) => {
+      const r = await this.deps.tor(fach, { methode: "GET", pfad, query: { modus: "anker" }, header: kopf, fristMs: TEILFRIST_MS });
+      return { fach, r, status: statusAusAntwort(r) };
+    });
+    const antworten = runde.filter((x) => x.r.status === 200).map((x) => ({ fach: x.fach, a: x.r.body as unknown as AnkerAntwort }));
+    if (!antworten.length && runde.some((x) => x.status === "nicht-erreichbar")) throw new HttpError(503, "Die Fächer sind gerade nicht erreichbar. Bitte später erneut versuchen.", { code: "ueberlastet" });
+    if (!ankerErlaubt(antworten.map((x) => x.a.anker))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+    // Dauerprüfung: eine der Klassen des Rechts hat noch eine Lehrkraft-Mitgliedschaft dieser Person in irgendeinem Fach
+    const meldungen = antworten.map((x) => x.a.lehrkraftIn).filter((l): l is string[] => Array.isArray(l));
+    if (!vereinigeDauerpruefung(a.b.ankerKlassen, meldungen).length) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+    const ja = antworten.find((x) => x.a.anker === "ja")!.fach;
+    const beleg = bildeBeleg({ art: "anker", koordinator: this.deps.eigenesFach, gruppen: a.b.ankerKlassen, personen: [personId], anker: ja }, this.env());
+    return beleg ? { [BELEG_KOPF]: beleg, [KOORDINATOR_KOPF]: this.deps.eigenesFach, [ANKER_KOPF]: ja } : {};
+  }
+
+  /** Darf diese Lehrkraft das Kind (Konto-Person) sehen? Dieselbe Prüfung wie die Ansicht, ohne Zahlen; für den Druck-Eintrag. Nicht erreichbar: 503 */
+  async kindErlaubt(a: AnsichtAnfrage, personId: string): Promise<boolean> {
+    try { await this.pruefeKindAnker(a, personId); return true; } catch (fehler) {
+      if (fehler instanceof HttpError && fehler.status === 404) return false;
+      throw fehler;
+    }
+  }
+
+  /**
    * Kind über alle Fächer. Klassenweg: erst die Anker-Runde (jedes Fach sagt, ob das Kind bei ihm zu einer Klasse der Lehrkraft gehört), sagt kein Fach
    * „ja“, gibt es 404. Einzelkind-Recht und Plattform-Admin brauchen keine Anker-Runde. Danach die Daten aller Fächer, mit dem Beleg „Anker: Fach X“.
    */
   async kind(a: AnsichtAnfrage, personId: string, name: string | null): Promise<KindGesamt> {
     const faecher = this.faecher();
-    const kopf = this.kopf(a);
     const pfad = `/kind/${encodeURIComponent(personId)}`;
-    let zusatz: Record<string, string> = {};
-    if (!a.b.ohneAnker) {
-      const runde = await this.parallel(faecher, async (fach) => {
-        const r = await this.deps.tor(fach, { methode: "GET", pfad, query: { modus: "anker" }, header: kopf, fristMs: TEILFRIST_MS });
-        return { fach, r, status: statusAusAntwort(r) };
-      });
-      const antworten = runde.filter((x) => x.r.status === 200).map((x) => ({ fach: x.fach, a: x.r.body as unknown as AnkerAntwort }));
-      if (!antworten.length && runde.some((x) => x.status === "nicht-erreichbar")) throw new HttpError(503, "Die Fächer sind gerade nicht erreichbar. Bitte später erneut versuchen.", { code: "ueberlastet" });
-      if (!ankerErlaubt(antworten.map((x) => x.a.anker))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
-      // Dauerprüfung: eine der Klassen des Rechts hat noch eine Lehrkraft-Mitgliedschaft dieser Person in irgendeinem Fach
-      const meldungen = antworten.map((x) => x.a.lehrkraftIn).filter((l): l is string[] => Array.isArray(l));
-      if (!vereinigeDauerpruefung(a.b.ankerKlassen, meldungen).length) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
-      const ja = antworten.find((x) => x.a.anker === "ja")!.fach;
-      const beleg = bildeBeleg({ art: "anker", koordinator: this.deps.eigenesFach, gruppen: a.b.ankerKlassen, personen: [personId], anker: ja }, this.env());
-      if (beleg) zusatz = { [BELEG_KOPF]: beleg, [KOORDINATOR_KOPF]: this.deps.eigenesFach, [ANKER_KOPF]: ja };
-    }
+    const zusatz = await this.pruefeKindAnker(a, personId);
     const teile = await this.parallel(faecher, async (fach): Promise<FachTeil> => {
       const r = await this.deps.tor(fach, { methode: "GET", pfad, query: { warte: String(WARTE_FACH_MS) }, header: this.kopf(a, zusatz), fristMs: TEILFRIST_MS });
       return teilAusAntworten(fach, [r], 0);
@@ -369,6 +392,49 @@ export class Koordinator {
     if (!this.faecher().includes(fach)) return false;
     const r = await this.deps.tor(fach, { methode: "GET", pfad: `/kind-fach/${encodeURIComponent(userId)}`, query: { modus: "anker" }, header: this.kopf(a), fristMs: TEILFRIST_MS });
     return r.status === 200 && (r.body as AnkerAntwort | null)?.anker === "ja";
+  }
+
+  // --- Schule (Paket 12) ----------------------------------------------------------------------------------------------------------
+
+  /**
+   * Schulübersicht über alle Fächer in zwei Stufen (Plan 8.3 „Kosten“): Stufe 1 (reine SQL-Aggregate, jedes Fach rechnet für sich) trägt alle
+   * Vergleiche und Verläufe, Stufe 2 (classCtx: Hausaufgaben, Zuweisungen) füllt nur die Zahlen der Plattform-Admins nach; sie steht so lange auf
+   * `wird-gerechnet`. Das Recht (`schulzahlen` oder Admin) hat die Route schon geprüft; der Koordinator zählt die Kinder über die Konto-Person einmal
+   * und schreibt nie Namen, Personen oder Mengen von Schlüsseln in die Antwort. `klassenInfos` liefert Namen der Klassen nur für Admins.
+   * Wirft 503, wenn kein Fach antwortet.
+   */
+  async schule(a: AnsichtAnfrage, klassenInfos: (schluessel: readonly string[]) => ReadonlyMap<string, { name: string; jahrgang: number | null }>): Promise<SchuleGesamt> {
+    const faecher = this.faecher();
+    const kopf = this.kopf(a);
+    const jetzt = this.uhr();
+    const heute = tagVon(jetzt);
+    const kal = await this.kalender(a);
+    const v = vergleichsWoche(kal, heute);
+    const abfrage = (stufe: "1" | "2"): Record<string, string> => {
+      if (stufe === "2") return { stufe, warte: "300" };
+      const query: Record<string, string> = { stufe, warte: String(WARTE_FACH_MS) };
+      if (v.vorher) query.vergleich = v.vorher.von;
+      return query;
+    };
+    const holen = (fach: string, stufe: "1" | "2"): Promise<SchuleAntwort | null> => this.deps.tor(fach, {
+      methode: "GET", pfad: "/schule", header: kopf, fristMs: TEILFRIST_MS,
+      query: abfrage(stufe),
+    }).then((r) => ({ r, status: statusAusAntwort(r) })).then(({ r, status }) => ({ ...(r.body ?? {}), fach, status } as unknown as SchuleAntwort));
+    const teile: SchuleTeil[] = await this.parallel(faecher, async (fach): Promise<SchuleTeil> => {
+      const [eins, zwei] = await Promise.all([
+        holen(fach, "1"),
+        a.b.admin ? holen(fach, "2") : Promise.resolve<SchuleAntwort | null>(null),
+      ]);
+      const s1 = eins?.status === "ok" ? eins.schule ?? null : null;
+      const s2 = zwei?.status === "ok" ? zwei.schule ?? null : null;
+      return {
+        fach, status: eins?.status ?? "nicht-erreichbar", stufe2: a.b.admin ? zwei?.status ?? "nicht-erreichbar" : "keine-berechtigung",
+        stand: eins?.stand, veraltet: eins?.veraltet, s1, s2,
+      };
+    });
+    if (teile.every((t) => t.status === "nicht-erreichbar")) throw new HttpError(503, "Die Fächer sind gerade nicht erreichbar. Bitte später erneut versuchen.", { code: "ueberlastet" });
+    const iservKeys = a.b.admin ? [...new Set(teile.flatMap((t) => [...(t.s1?.klassen ?? []), ...(t.s2?.klassen ?? [])]).map((k) => k.iservKey).filter((k): k is string => !!k))] : [];
+    return fuehreSchuleZusammen({ heute, stand: jetzt, kalender: kal, admin: a.b.admin, teile, klassenInfos: iservKeys.length ? klassenInfos(iservKeys) : undefined });
   }
 
   // --- Namen der Einzelkinder ---------------------------------------------------------------------------------------------------

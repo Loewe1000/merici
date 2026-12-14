@@ -2,8 +2,8 @@
 import { request } from "./api-basis";
 import { erzeugeStatusSpeicher } from "./shared/konto-admin-status";
 import {
-  liesAntraege, liesAuskunft, liesFachZuordnungen, liesFreigaben, liesGesamt, liesPersonen, liesStatus, liesVorpruefung, liesVorschlaege, liesZusammenErgebnis,
-  type AntragZeile, type AuskunftSicht, type FachPersonZeile, type FreigabeZeile, type KontoAdminStatus, type PersonZeile, type Seite, type VorschlagZeile, type ZusammenErgebnis,
+  liesAntraege, liesAuskunft, liesZugriffe, liesFachZuordnungen, liesFreigaben, liesGesamt, liesPersonen, liesStatus, liesVorpruefung, liesVorschlaege, liesZusammenErgebnis,
+  type AntragZeile, type AuskunftSicht, type FachPersonZeile, type FreigabeZeile, type KontoAdminStatus, type PersonZeile, type Seite, type VorschlagZeile, type ZugriffsZeile, type ZusammenErgebnis,
   type ZusammenVorpruefung,
 } from "./shared/konto-admin-types";
 
@@ -66,6 +66,11 @@ export const kontoAdminApi = {
   antraege: async (): Promise<Seite<AntragZeile>> => {
     const antwort = await lesen("/plattform/antraege");
     return seite(antwort, liesAntraege(antwort));
+  },
+  /** Zugriffsprotokoll der fachübergreifenden Ansichten (nur Plattform-Admins), 180 Tage, neueste zuerst */
+  zugriffe: async (filter: { tage?: number; art?: string; offset?: number } = {}): Promise<Seite<ZugriffsZeile>> => {
+    const antwort = await lesen(`/plattform/zugriffe${abfrage({ tage: filter.tage, art: filter.art, offset: filter.offset })}`);
+    return seite(antwort, liesZugriffe(antwort));
   },
   antragErledigt: (id: string) => senden<{ ok: true }>(`/plattform/antraege/${enc(id)}/erledigt`),
   antragAbgelehnt: (id: string) => senden<{ ok: true }>(`/plattform/antraege/${enc(id)}/abgelehnt`),

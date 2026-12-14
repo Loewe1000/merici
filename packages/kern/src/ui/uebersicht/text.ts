@@ -163,3 +163,28 @@ export function fehlerText(art: "anmeldung" | "keine-berechtigung" | "nicht-gefu
     case "sonst": return "Die Ansicht konnte nicht geladen werden.";
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Schulübersicht (Paket 12)
+
+/** Der feste Satz unter allen Schulansichten (Plan 8.3 C: Nutzung der Plattform, keine Aussage über Unterricht oder Lehrkräfte) */
+export const SCHULE_FUSSZEILE = "Nutzung der Plattform, keine Aussage über Unterricht oder Lehrkräfte.";
+
+/** „n Kinder“ oder „1 Kind“ */
+export const kinderText = (n: number): string => `${n} ${n === 1 ? "Kind" : "Kinder"}`;
+/** Zelle einer Zählung; `null` heißt weniger als 5 Kinder (Kleine-Zellen-Regel) */
+export const zelleText = (n: number | null): string => (n === null ? "weniger als 5" : String(n));
+
+/** Veränderung gegenüber einem früheren Wert als Text („3 mehr“, „2 weniger“, „gleich“), nie als Urteil */
+export function unterschiedText(jetzt: number, vorher: number | null): string {
+  if (vorher === null) return "";
+  const d = jetzt - vorher;
+  return d === 0 ? "gleich" : d > 0 ? `${d} mehr` : `${-d} weniger`;
+}
+
+/** Zweite Fußzeile der Schulübersicht: Datenstand und, unter 80 Prozent Verknüpfung, der Hinweis „vorläufig“ */
+export function schuleFussnote(g: { stand: number; verknuepfungsgrad: number | null; vorlaeufig: boolean; datenAb: string }): string {
+  let zeile = `${standText(g.stand)}. Die Daten reichen bis ${datumKurz(g.datenAb, true)} zurück.`;
+  if (g.verknuepfungsgrad !== null && g.vorlaeufig) zeile += ` Verknüpfung der Kinder über die Fächer: ${prozent(g.verknuepfungsgrad)}. Zahlen über mehrere Fächer sind vorläufig.`;
+  return zeile;
+}

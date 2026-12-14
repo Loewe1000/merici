@@ -241,6 +241,22 @@ export function fasseKleineZellen(klassen: readonly FachSchuleKlasse[], min = MI
   return [...gross, ...gruppen];
 }
 
+/**
+ * Hausaufgaben je Kind (`haKind`: fällig, pünktlich, spät, versäumt) aus mehreren Fach-Klassen. Ein Kind in zwei Fach-Klassen desselben Fachs hat in jeder Klasse
+ * andere Zuweisungen (eine Zuweisung gehört zu genau einer Klasse): Die Zahlen werden je Kind addiert, damit keine Klasse die Zahlen der anderen überschreibt
+ * und keine Zuweisung doppelt eingeht.
+ */
+export function addiereHaKind(listen: readonly (Record<string, number[]> | undefined)[]): Record<string, number[]> {
+  const aus: Record<string, number[]> = {};
+  for (const liste of listen) {
+    for (const [key, z] of Object.entries(liste ?? {})) {
+      const alt = aus[key];
+      aus[key] = alt ? Array.from({ length: Math.max(alt.length, z.length) }, (_, i) => (alt[i] ?? 0) + (z[i] ?? 0)) : [...z];
+    }
+  }
+  return aus;
+}
+
 const summeHausaufgaben = (liste: readonly KennzahlenHausaufgaben[]): KennzahlenHausaufgaben => ({
   faellig: liste.reduce((n, h) => n + h.faellig, 0), puenktlich: liste.reduce((n, h) => n + h.puenktlich, 0), spaet: liste.reduce((n, h) => n + h.spaet, 0),
   versaeumt: liste.reduce((n, h) => n + h.versaeumt, 0), laufend: liste.reduce((n, h) => n + h.laufend, 0), naechsteFrist: liste.map((h) => h.naechsteFrist).filter((t): t is string => !!t).sort()[0] ?? null,
@@ -254,5 +270,13 @@ function vereinige(liste: readonly FachSchuleKlasse[], jahrgang: number | null):
     hausaufgaben: summeHausaufgaben(liste.map((k) => k.hausaufgaben)),
     wochenmaske: Object.assign({}, ...liste.map((k) => k.wochenmaske)),
     zusammengefasst: true,
+    // Felder der Schulübersicht (Paket 12): zusammenlegen, ohne dass eine Klasse erkennbar bleibt
+    imEinsatz: liste.some((k) => k.imEinsatz),
+    alle: liste.flatMap((k) => k.alle ?? []),
+    aktiv28: liste.flatMap((k) => k.aktiv28 ?? []),
+    uebungstage: Object.assign({}, ...liste.map((k) => k.uebungstage ?? {})),
+    fristAufgaben: liste.some((k) => k.fristAufgaben) ? { vorFrist: liste.reduce((n, k) => n + (k.fristAufgaben?.vorFrist ?? 0), 0), gesamt: liste.reduce((n, k) => n + (k.fristAufgaben?.gesamt ?? 0), 0) } : null,
+    mitZuweisung: liste.flatMap((k) => k.mitZuweisung ?? []),
+    haKind: addiereHaKind(liste.map((k) => k.haKind)),
   };
 }

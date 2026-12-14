@@ -12,7 +12,7 @@ import { Ban, GitMerge, Link2Off, ShieldCheck } from "lucide-react";
 import { kontoUebersichtAktiv } from "../api-basis";
 import { gemerkterStatus, kontoAdminApi, statusLaden, type ZusammenAngaben } from "../konto-admin-api";
 import { FACH_NAMEN, fachName } from "../shared/konto-types";
-import type { AntragZeile, AuskunftSicht, FachPersonZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, Seite, VorschlagZeile, ZusammenErgebnis } from "../shared/konto-admin-types";
+import type { AntragZeile, AuskunftSicht, FachPersonZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, Seite, VorschlagZeile, ZugriffsZeile, ZusammenErgebnis } from "../shared/konto-admin-types";
 import { ConfirmDialog, Dialog, ErrorBox, Loading } from "./common";
 import { AdminKlassenleitung } from "./AdminKlassenleitung";
 import { Select } from "./Select";
@@ -335,6 +335,8 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
         onAbgelehnt={(a) => void aktion.run(() => kontoAdminApi.antragAbgelehnt(a.id), "Abgelehnt. Der Freitext ist gelöscht.")}
       />
 
+      {kontoUebersichtAktiv() && <Zugriffsprotokoll />}
+
       <PersonenListe
         liste={personen} busy={aktion.busy} auswahlZuruecksetzen={auswahlZaehler}
         filter={{ suche, setSuche, nurMehrere, setNurMehrere, fach, setFach }}
@@ -526,6 +528,53 @@ function Antraege({ liste, busy, onErledigt, onAbgelehnt }: {
               <span className="ka-knoepfe">
                 <button type="button" className="button small primary" disabled={busy} onClick={() => onErledigt(a)}>Erledigt</button>
                 <button type="button" className="button small secondary" disabled={busy} onClick={() => onAbgelehnt(a)}>Ablehnen</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </Bereich>
+  );
+}
+
+// ---- Zugriffsprotokoll der fachübergreifenden Ansichten (Plan 8.4)
+
+const ZUGRIFF_ART_TEXT: Record<ZugriffsZeile["art"], string> = { klasse: "Klasse", kind: "Kind", schule: "Schule", export: "Export", druck: "Druck" };
+const ZUGRIFF_ART_OPTIONEN = [{ value: "", label: "alle Arten" }, ...Object.entries(ZUGRIFF_ART_TEXT).map(([value, label]) => ({ value, label }))];
+const ZUGRIFF_TAGE_OPTIONEN = [{ value: "7", label: "7 Tage" }, { value: "30", label: "30 Tage" }, { value: "180", label: "180 Tage" }];
+
+function zugriffGegenstand(z: ZugriffsZeile): string {
+  if (z.gegenstand.art === "klasse") return `Klasse ${z.gegenstand.name || "ohne Namen"}`;
+  if (z.gegenstand.art === "kind") return `Kind ${z.gegenstand.name || "ohne Namen"}`;
+  return z.gegenstand.art === "schule" ? "Schulübersicht" : "";
+}
+
+/** Wer wann welche fachübergreifende Ansicht geöffnet, exportiert oder gedruckt hat: nur Zähler je Lehrkraft, Art, Gegenstand und Tag, ohne Inhalte, 180 Tage */
+function Zugriffsprotokoll() {
+  const [tage, setTage] = useState("30");
+  const [art, setArt] = useState("");
+  const liste = useSeitenListe((offset) => kontoAdminApi.zugriffe({ tage: Number(tage), art: art || undefined, offset }), [tage, art]);
+  const { zeilen, fehler } = liste;
+  return (
+    <Bereich id="ka-zugriffe" titel="Zugriffsprotokoll" zahl={zeilen ? liste.gesamt : undefined}>
+      <p className="muted">
+        Je Lehrkraft, Art und Gegenstand eine Zeile je Tag mit der Zahl der Aufrufe. Es gibt keine Inhalte und keine Uhrzeiten. Die Zeilen werden nach 180 Tagen gelöscht,
+        die zu einem Kind mit dem Kind, die zu einer Lehrkraft mit ihrer Person.
+      </p>
+      <div className="ka-werkzeuge">
+        <Select size="sm" value={tage} onChange={setTage} options={ZUGRIFF_TAGE_OPTIONEN} />
+        <Select size="sm" highlight={art !== ""} value={art} onChange={setArt} options={ZUGRIFF_ART_OPTIONEN} />
+      </div>
+      {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
+      {!zeilen && !fehler && <Loading />}
+      {zeilen && <Kuerzung liste={liste} was="Zeilen" />}
+      {zeilen && (zeilen.length === 0 ? <p className="muted">Keine Zugriffe in diesem Zeitraum.</p> : (
+        <ul className="list ka-liste">
+          {zeilen.map((z, i) => (
+            <li key={`${z.tag}|${z.lehrkraft.person}|${z.art}|${z.gegenstand.art}|${z.gegenstand.person ?? z.gegenstand.name}|${i}`} className="row compact ka-zeile">
+              <span className="row-main">
+                <span className="row-title">{z.lehrkraft.name || "Lehrkraft ohne Namen"}: {ZUGRIFF_ART_TEXT[z.art]}{zugriffGegenstand(z) ? `, ${zugriffGegenstand(z)}` : ""}</span>
+                <span className="row-meta">{z.tag}{z.zaehler > 1 ? `, ${z.zaehler} Aufrufe` : ""}</span>
               </span>
             </li>
           ))}

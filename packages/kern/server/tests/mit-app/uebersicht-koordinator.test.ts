@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
-import type { FachKind, KinderAntwort, MitgliederAntwort, AnkerAntwort, UebersichtStatus } from "../../../src/shared/kennzahlen.ts";
+import type { FachKind, FachSchule, KinderAntwort, MitgliederAntwort, AnkerAntwort, UebersichtStatus } from "../../../src/shared/kennzahlen.ts";
 import { Drossel } from "../../kennzahlen/drossel.ts";
 import { ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, pruefeBeleg } from "../../kennzahlen/intern.ts";
 import { Koordinator, NACHFRAGE_FRIST_MS, NACHFRAGE_MAX, erzeugeTor, type FachTor, type TorAnfrage, type TorAntwort } from "../../kennzahlen/koordinator.ts";
@@ -54,7 +54,8 @@ function stubTor(personVonKind: string, uhr: () => number) {
     if (verhalten.ausfall.has(fach)) return antwort(0, null, { grund: "verbindung" });
     if (a.pfad === "/drossel") {
       if (verhalten.zaehlerAus) return antwort(0, null, { grund: "zeit" });
-      const b = a.body as { person: string; art: "ansicht" | "live" | "export"; nachfrage: boolean };
+      const b = a.body as { person: string; art: "ansicht" | "live" | "export"; nachfrage: boolean; erstatten?: boolean };
+      if (b.erstatten) { drossel.erstatte(b.person, b.art); return antwort(200, { erlaubt: true }); }
       const u = drossel.pruefe(b.person, b.art, b.nachfrage);
       return u.erlaubt ? antwort(200, { ok: true }) : antwort(429, null, { retryAfter: u.warteSek });
     }
@@ -78,6 +79,11 @@ function stubTor(personVonKind: string, uhr: () => number) {
       const rechnet = verhalten.rechnet.has(fach);
       const k: KinderAntwort = rechnet ? { fach, status: "wird-gerechnet", kinder: [] } : { fach, status: "ok", genutzt: { genutzt: true, zuweisungen: 2, kinderMitAktivitaet: 1 }, stand: 1_000, kinder: kinder(fach, [personVonKind || person]) };
       return antwort(rechnet ? 202 : 200, k as unknown as Record<string, unknown>);
+    }
+    if (a.pfad === "/schule") {
+      if (verhalten.rechnet.has(fach)) return antwort(202, { fach, status: "wird-gerechnet" });
+      const leer: FachSchule = { fach, zeitraum: { von: "2025-12-15", bis: "2026-12-14" }, stufe: a.query?.stufe === "2" ? 2 : 1, klassen: [], klassenZahl: { gesamt: 0, imEinsatz: 0 } };
+      return antwort(200, { fach, status: "ok", stand: 1_000, schule: leer });
     }
     if (a.pfad === "/namen") return antwort(200, { fach, namen: {} });
     return antwort(404, null);
@@ -411,4 +417,79 @@ test("Tor zu den Fächern: nur Fächer aus FAECHER, das Geheimnis in jedem Aufru
   const ohneGeheimnis = erzeugeTor({ eigenesFach: "mathe", eigeneRouten: eigene, env: { ...env, KONTO_INTERN: "" }, fetchFn });
   assert.equal((await ohneGeheimnis("physik", { methode: "GET", pfad: "/mitglieder/x", fristMs: 500 })).grund, "geheimnis");
   assert.equal(gesehen.length, 3, "ohne Geheimnis geht kein Aufruf hinaus");
+});
+
+test("Export: rechnet noch ein Fach, gibt es 409 ohne Datei und ohne Protokoll, und der Versuch verbraucht keinen der 30 Exporte je Stunde", async () => {
+  const w = await welt();
+  const konto = await w.sitzung(w.p.l1, "u-l1");
+  const adresse = `${KLASSE_PFAD}/export?format=csv`;
+  w.stub.verhalten.rechnet.add("physik");
+  for (let i = 0; i < 35; i++) {
+    const zu = await status(await w.ruf(adresse, { cookie: konto }));
+    assert.equal(zu.status, 409, `Versuch ${i + 1}`);
+    assert.equal(zu.body.code, "wird-gerechnet");
+  }
+  assert.equal(w.zaehler(w.p.l1, "export", `klasse:${KL7B}`), 0, "kein Protokolleintrag ohne Datei");
+  // das Fach ist fertig: der Export geht, obwohl es 35 Versuche gab (mehr als 30 je Stunde)
+  w.stub.verhalten.rechnet.clear();
+  const ok = await w.ruf(adresse, { cookie: konto });
+  assert.equal(ok.status, 200);
+  assert.equal(w.zaehler(w.p.l1, "export", `klasse:${KL7B}`), 1);
+  // die Schulübersicht: ein Fach in Stufe 1 in Arbeit, ebenfalls 409
+  const admin = await w.sitzung(w.p.ta, ADMIN_UUID);
+  w.stub.verhalten.rechnet.add("mathe");
+  assert.equal((await w.ruf("/schule/export?format=xlsx", { cookie: admin })).status, 409);
+});
+
+test("Export: ist der Zähler der Drosselung nicht erreichbar, gibt es 503 ohne Datei, ohne Protokoll und ohne Aufruf an ein Fach; die Ansicht läuft weiter", async () => {
+  const w = await welt();
+  const konto = await w.sitzung(w.p.l1, "u-l1");
+  w.stub.verhalten.zaehlerAus = true;
+  const vorher = w.stub.aufrufe.filter((x) => x.a.pfad !== "/drossel").length;
+  const zu = await w.ruf(`${KLASSE_PFAD}/export?format=csv`, { cookie: konto });
+  assert.equal(zu.status, 503);
+  assert.doesNotMatch(zu.headers.get("content-type") ?? "", /csv/);
+  assert.equal((await zu.json()).code, "ueberlastet");
+  assert.equal(w.zaehler(w.p.l1, "export", `klasse:${KL7B}`), 0);
+  assert.equal(w.stub.aufrufe.filter((x) => x.a.pfad !== "/drossel").length, vorher, "es wurden keine Daten geholt");
+  assert.equal((await w.ruf(KLASSE_PFAD, { cookie: konto })).status, 200, "Ansichten laufen fail-open weiter");
+  w.stub.verhalten.zaehlerAus = false;
+  assert.equal((await w.ruf(`${KLASSE_PFAD}/export?format=csv`, { cookie: konto })).status, 200);
+});
+
+test("Export: fällt ein Fach aus (nicht erreichbar), nennt die Kopfzeile das fehlende Fach statt einer scheinbar vollständigen Datei", async () => {
+  const w = await welt();
+  const konto = await w.sitzung(w.p.l1, "u-l1");
+  const gut = await (await w.ruf(`${KLASSE_PFAD}/export?format=csv`, { cookie: konto })).text();
+  assert.doesNotMatch(gut, /ohne Fach/);
+  w.stub.verhalten.ausfall.add("physik");
+  const teil = await w.ruf(`${KLASSE_PFAD}/export?format=csv`, { cookie: konto });
+  assert.equal(teil.status, 200);
+  assert.match(await teil.text(), /ohne Fach Physik \(nicht erreichbar oder ohne Daten\)/);
+  const admin = await w.sitzung(w.p.ta, ADMIN_UUID);
+  const schule = await w.ruf("/schule/export?format=csv", { cookie: admin });
+  assert.equal(schule.status, 200);
+  assert.match(await schule.text(), /ohne Fach Physik/);
+});
+
+test("Druck des Gesprächsbogens: der Eintrag „druck“ mit kind:<Person> folgt demselben Recht wie die Ansicht (Anker-Runde, Dauerprüfung), Kind-Sitzung 403", async () => {
+  const w = await welt();
+  const konto = await w.sitzung(w.p.l1, "u-l1");
+  const druck = (cookie: string | undefined, personId: string) => w.ruf("/druck", { cookie, methode: "POST", body: { gegenstand: "kind", personId } });
+  w.stub.verhalten.anker = { mathe: "nein", physik: "nein" };
+  assert.equal((await druck(konto, w.p.k1)).status, 404, "gehört in keinem Fach zur Klasse: kein Eintrag, kein Orakel");
+  assert.equal(w.zaehler(w.p.l1, "druck", `kind:${w.p.k1}`), 0);
+  w.stub.verhalten.anker = { mathe: "nein", physik: "ja" };
+  assert.equal((await druck(konto, w.p.k1)).status, 200);
+  assert.equal(w.zaehler(w.p.l1, "druck", `kind:${w.p.k1}`), 1);
+  w.stub.verhalten.lehrkraftIn = { mathe: [], physik: [] };
+  assert.equal((await druck(konto, w.p.k1)).status, 404, "Dauerprüfung wie in der Ansicht");
+  assert.equal(w.zaehler(w.p.l1, "druck", `kind:${w.p.k1}`), 1);
+  // der Eintrag enthält nur die Konto-Person, nie einen Namen
+  const zeilen = w.roh.prepare("SELECT gegenstand FROM konto__zugriff WHERE art = 'druck'").all() as { gegenstand: string }[];
+  assert.deepEqual(zeilen.map((z) => z.gegenstand), [`kind:${w.p.k1}`]);
+  assert.equal((await druck(undefined, w.p.k1)).status, 403);
+  assert.equal((await druck(await w.sitzung(w.p.k1, "u-k1"), w.p.k1)).status, 403, "Kind-Sitzung");
+  // Plattform-Admins brauchen keine Anker-Runde
+  assert.equal((await druck(await w.sitzung(w.p.ta, ADMIN_UUID), w.p.k1)).status, 200);
 });

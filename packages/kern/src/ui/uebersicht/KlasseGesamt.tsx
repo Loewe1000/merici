@@ -14,6 +14,7 @@ import { Matrix } from "./Matrix";
 import { uebersichtHref, zeilenHref } from "./adressen";
 import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
+import { ExportKnoepfe } from "./ExportKnoepfe";
 import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, SORTIERUNGEN, datumKurz, fehlerText, fussnoten, prozent, sortiere, teilstatus, wocheText, type Sortierung } from "./text";
 import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
@@ -92,9 +93,10 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
         crumbs={crumbs}
         title={`${k.name ?? "Klasse"} über alle Fächer`}
         meta={<>Bekannte Kinder ({k.bekannteKinder}){k.vorlaeufig && k.verknuepfungsgrad !== null ? <>, <span className="badge draft">vorläufig</span></> : null}. {imEinsatz.length} {imEinsatz.length === 1 ? "Fach" : "Fächer"} im Einsatz.</>}
-        actions={<button type="button" className="button secondary no-print" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> Drucken</button>}
+        actions={<button type="button" className="button secondary no-print" onClick={() => { void uebersichtApi.druck({ gegenstand: "klasse", gruppenKey }); window.print(); }}><Printer size={18} aria-hidden="true" /> Drucken</button>}
         tabs={<Tabs className="no-print" label="Ansicht der Klasse" current={ansicht} onSelect={(id) => setAnsicht(id as Ansicht)} items={[{ id: "hinweise", label: "Hinweise der Woche" }, { id: "matrix", label: "Matrix" }, { id: "zusammenfassung", label: "Zusammenfassung" }]} />}
       />
+      {!leer && <ExportKnoepfe adresse={(format, pseudo) => uebersichtApi.exportAdresse.klasse(gruppenKey, format, pseudo)} mitPseudo />}
       {rechnet && <p className="ue-teil" role="status">Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig gezeigt. Gesamtzahlen sind ohne das fehlende Fach gerechnet.</p></div>}
       {leer && <p className="muted">Für diese Klasse liegen noch keine Daten vor. Sobald Kinder in einem Fach der Klasse geübt haben, erscheinen sie hier.</p>}

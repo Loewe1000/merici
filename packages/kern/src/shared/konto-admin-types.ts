@@ -45,6 +45,15 @@ export interface AntragZeile {
   lehrkraft: { name: string };
 }
 
+/** Eine Zeile des Zugriffsprotokolls (Plan 8.4): wer (Lehrkraft) wann welche Ansicht geöffnet hat, mit Zähler; keine Inhalte */
+export interface ZugriffsZeile {
+  tag: string;
+  art: "klasse" | "kind" | "schule" | "export" | "druck";
+  zaehler: number;
+  lehrkraft: { person: string; name: string };
+  gegenstand: { art: "klasse" | "kind" | "schule" | "sonstige"; name: string; person?: string };
+}
+
 export interface AuskunftTabelle { tabelle: string; spalte: string; zeilen: number; aktion: string }
 export interface AuskunftFachPerson { fach: string; rolle: string; quelle: string; fachZeile: boolean; tabellen: AuskunftTabelle[] }
 export interface AuskunftSicht {
@@ -177,6 +186,22 @@ export function liesAntraege(w: unknown): AntragZeile[] {
       id, angelegt: str(a.angelegt) ?? "", fach, zielFach: str(a.zielFach), text: str(a.text),
       kind: { userId: str(kind.userId) ?? "", name: str(kind.name) ?? "" }, lehrkraft: { name: str(lehrkraft.name) ?? "" },
     });
+  }
+  return aus;
+}
+
+const ZUGRIFFS_ARTEN = ["klasse", "kind", "schule", "export", "druck"] as const;
+const GEGENSTANDS_ARTEN = ["klasse", "kind", "schule", "sonstige"] as const;
+export function liesZugriffe(w: unknown): ZugriffsZeile[] {
+  const aus: ZugriffsZeile[] = [];
+  for (const z of liste(istObjekt(w) ? w.zugriffe : null)) {
+    const tag = str(z.tag);
+    const art = ZUGRIFFS_ARTEN.find((a) => a === z.art);
+    const l = istObjekt(z.lehrkraft) ? z.lehrkraft : {};
+    const g = istObjekt(z.gegenstand) ? z.gegenstand : {};
+    const gArt = GEGENSTANDS_ARTEN.find((a) => a === g.art);
+    if (!tag || !art || !gArt) continue;
+    aus.push({ tag, art, zaehler: typeof z.zaehler === "number" ? z.zaehler : 1, lehrkraft: { person: str(l.person) ?? "", name: str(l.name) ?? "" }, gegenstand: { art: gArt, name: str(g.name) ?? "", ...(str(g.person) ? { person: str(g.person)! } : {}) } });
   }
   return aus;
 }

@@ -87,3 +87,24 @@
   .ue-nur-druck { display: block; margin-top: 12px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Schulübersicht (Paket 12) */
+.ue-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
+.ue-export-kopf { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.ue-export-pseudo { display: inline-flex; align-items: center; gap: 6px; }
+.ue-fehler-text { color: var(--danger, #b3261e); }
+.ue-tabelle { border-collapse: collapse; width: 100%; max-width: 760px; }
+.ue-tabelle th, .ue-tabelle td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ue-tabelle td.zahl, .ue-tabelle th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
+.ue-heat { border-collapse: separate; border-spacing: 3px; }
+.ue-heat th, .ue-heat td { padding: 6px 10px; text-align: center; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.ue-heat td.ue-heat-0 { background: var(--surface-2); color: var(--muted); font-size: 0.85em; }
+.ue-heat td.ue-heat-1 { background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+.ue-heat td.ue-heat-2 { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.ue-heat td.ue-heat-3 { background: color-mix(in srgb, var(--accent) 52%, var(--surface)); }
+.ue-heat td.ue-heat-4 { background: color-mix(in srgb, var(--accent) 72%, var(--surface)); color: #fff; }
+.ue-spanne .ue-achse { stroke: var(--line); stroke-width: 1; }
+.ue-spanne .ue-median { stroke: var(--text, currentColor); stroke-width: 2; }
+.ue-spanne .ue-punkt { fill: var(--text, currentColor); }
+.ue-woche-vergleich { display: grid; grid-template-columns: auto auto auto auto; gap: 4px 20px; max-width: 640px; align-items: baseline; }
+.ue-mehr-knopf { margin: 12px 0; }

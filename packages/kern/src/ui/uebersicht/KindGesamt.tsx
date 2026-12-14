@@ -22,6 +22,11 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
     (k) => k.faecher,
     schluessel,
   );
+  /** Der Klick zählt im Zugriffsprotokoll (Art „druck“, Gegenstand wie beim Öffnen), danach öffnet sich der Druckdialog */
+  const druck = () => {
+    void uebersichtApi.druck(personId ? { gegenstand: "kind", personId } : { gegenstand: "kind-fach", fach: nurFach!.fach, userId: nurFach!.userId });
+    window.print();
+  };
   const crumbs = [{ label: "Alle Fächer", href: uebersichtHref.start() }, ...(rueckKlasse ? [{ label: "Klasse", href: uebersichtHref.klasse(rueckKlasse) }] : [])];
   if (fehler) {
     return (
@@ -41,7 +46,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
         crumbs={crumbs}
         title={`${k.name || "Kind"} über alle Fächer`}
         meta={<>{standText(k.stand)}{k.nurFach ? `. Nur dieses Fach, nicht verknüpft: ${fachName(k.nurFach.fach)}.` : ""}</>}
-        actions={<button type="button" className="button secondary no-print" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> Gesprächsbogen drucken</button>}
+        actions={<button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Gesprächsbogen drucken</button>}
       />
       {rechnet && <p className="ue-teil" role="status">Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig. Zahlen über mehrere Fächer sind ohne das fehlende Fach gerechnet.</p></div>}

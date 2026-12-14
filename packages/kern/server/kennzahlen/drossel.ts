@@ -45,6 +45,12 @@ export class Drossel {
     return { erlaubt: true, rest: n - liste.length };
   }
 
+  /** Nimmt die letzte Zählung zurück (der Export kam nicht zustande, weil noch gerechnet wurde: Ein Wiederholungsversuch verbraucht kein Kontingent) */
+  erstatte(person: string, art: DrosselArt): void {
+    const liste = this.zeiten.get(`${art}|${person}`);
+    if (liste?.length) liste.pop();
+  }
+
   /** Abgelaufene Einträge entfernen (höchstens einmal je Minute), damit der Speicher nicht mit den Personen wächst */
   private aufraeumen(jetzt: number) {
     if (jetzt - this.letzteAufraeumung < 60_000 && this.zeiten.size < 5000) return;

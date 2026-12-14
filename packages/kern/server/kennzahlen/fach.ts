@@ -176,6 +176,10 @@ export function berechneSchuleKlasse(ctx: Ctx, range: QuelleZeitraum, info: { fa
   const hausaufgaben = leereHausaufgaben();
   const fristen: string[] = [];
   const wochenmaske: Record<string, boolean[]> = {};
+  const alle: string[] = [];
+  const aktiv28: string[] = [];
+  const mitZuweisung: string[] = [];
+  const haKind: Record<string, number[]> = {};
   let zugewiesen = 0;
   let frei = 0;
   let aktiveKinder = 0;
@@ -185,15 +189,24 @@ export function berechneSchuleKlasse(ctx: Ctx, range: QuelleZeitraum, info: { fa
     if (z.aktivitaet.tage > 0) aktiveKinder++;
     for (const feld of ["faellig", "puenktlich", "spaet", "versaeumt", "laufend"] as const) hausaufgaben[feld] += z.hausaufgaben[feld];
     if (z.hausaufgaben.naechsteFrist) fristen.push(z.hausaufgaben.naechsteFrist);
-    wochenmaske[opakerSchluessel(info.fach, k.kindId)] = z.aktivitaet.wochen.map((w) => w.tage > 0);
+    const key = opakerSchluessel(info.fach, k.kindId);
+    wochenmaske[key] = z.aktivitaet.wochen.map((w) => w.tage > 0);
+    alle.push(key);
+    if ((z.aktivitaet.letzteTage?.length ?? 0) > 0) aktiv28.push(key);
+    if (z.zugewieseneEinheiten > 0) mitZuweisung.push(key);
+    if (z.hausaufgaben.faellig > 0) haKind[key] = [z.hausaufgaben.faellig, z.hausaufgaben.puenktlich, z.hausaufgaben.spaet, z.hausaufgaben.versaeumt];
   }
   hausaufgaben.naechsteFrist = fristen.sort()[0] ?? null;
-  return { iservKey: info.iservKey, jahrgang: info.jahrgang, kinder: kinder.length, aktiveKinder, aufgaben: { zugewiesen, frei }, hausaufgaben, wochenmaske, zusammengefasst: false };
+  const imEinsatz = ctx.classId ? fachGenutzt(ctx.db, ctx.classId, ctx.now).genutzt : false;
+  return {
+    iservKey: info.iservKey, jahrgang: info.jahrgang, kinder: kinder.length, aktiveKinder, aufgaben: { zugewiesen, frei }, hausaufgaben, wochenmaske, zusammengefasst: false,
+    imEinsatz, alle, aktiv28, mitZuweisung, haKind,
+  };
 }
 
-/** Schulzahlen eines Fachs aus den Teilergebnissen je Fach-Klasse; Zellen unter 5 Kindern werden zusammengefasst oder ausgelassen */
+/** Schulzahlen eines Fachs aus den Teilergebnissen je Fach-Klasse; Zellen unter 5 Kindern werden zusammengefasst oder ausgelassen (Klassen im Einsatz und nicht im Einsatz getrennt, wie in Stufe 1) */
 export function berechneSchule(fach: string, range: QuelleZeitraum, klassen: readonly FachSchuleKlasse[]): FachSchule {
-  return { fach, zeitraum: zeitraumVon(range), klassen: fasseKleineZellen(klassen) };
+  return { fach, zeitraum: zeitraumVon(range), stufe: 2, klassen: [...fasseKleineZellen(klassen.filter((k) => k.imEinsatz)), ...fasseKleineZellen(klassen.filter((k) => !k.imEinsatz))] };
 }
 
 /** Ob ein Verknüpfungsgrad die fachübergreifenden Zahlen „vorläufig“ macht */

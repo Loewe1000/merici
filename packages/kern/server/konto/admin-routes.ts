@@ -38,6 +38,7 @@ import { istRechtArt, vergibRecht } from "./recht.ts";
 import { plattformAdminDerAnfrage, verlangeFrisch, verlangePlattformAdmin, zweitbestaetigungAktiv, type PlattformAdminSicht } from "./plattform-admin.ts";
 import { datenOrdnerVon, protokolliereFachPersonen } from "./protokoll-betrieb.ts";
 import { faecherListe } from "./schalter.ts";
+import { leseZugriffe, ZUGRIFF_ARTEN, ZUGRIFF_TAGE, type ZugriffArt } from "./zugriff.ts";
 import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
 
 type Umgebung = Record<string, string | undefined>;
@@ -552,6 +553,41 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
           lehrkraft: { name: lehrkraft ? fachZeile(k.roh, z.fach, lehrkraft.user_id)?.name ?? "" : "" },
         };
       }),
+    });
+  }));
+
+  // Plattform-Admin: Zugriffsprotokoll der fachübergreifenden Ansichten (Plan 8.4). Nur Zähler je (Lehrkraft, Art, Gegenstand, Tag), 180 Tage, keine Inhalte;
+  // die Namen werden erst hier aus den Fach-Zeilen und der Klassenliste aufgelöst, nie gespeichert und nie in einer Antwort an Lehrkräfte.
+  app.get("/plattform/zugriffe", (c) => kontoPruefung(() => {
+    const k = kontext();
+    plattform(c, k);
+    const art = c.req.query("art");
+    if (art && !(ZUGRIFF_ARTEN as readonly string[]).includes(art)) throw new HttpError(400, "Ungültige Angabe: Art.");
+    const tage = c.req.query("tage") ? Number(c.req.query("tage")) : undefined;
+    if (tage !== undefined && (!Number.isFinite(tage) || tage < 1)) throw new HttpError(400, "Ungültige Angabe: Tage.");
+    const beginn = startOffset(c);
+    const { zeilen, gesamt } = leseZugriffe(k.roh, {
+      jetztMs: jetztMs(), tage, art: art as ZugriffArt | undefined, personId: c.req.query("lehrkraft") || undefined,
+      gegenstand: c.req.query("kind") ? `kind:${c.req.query("kind")}` : undefined, limit: MAX_PERSONEN, offset: beginn,
+    });
+    const personName = (personId: string): string => {
+      const z = eine<{ fach: string; user_id: string }>(k.roh, "SELECT fach, user_id FROM konto__zuordnung WHERE person_id = ? ORDER BY fach LIMIT 1", personId);
+      return z ? fachZeile(k.roh, z.fach, z.user_id)?.name ?? "" : "";
+    };
+    const klassenName = (gruppenKey: string): string => eine<{ name: string }>(k.roh, "SELECT name FROM konto__klasse WHERE gruppen_key = ?", gruppenKey)?.name ?? "";
+    const namen = new Map<string, string>();
+    const gemerkt = (schluessel: string, hole: () => string) => { let n = namen.get(schluessel); if (n === undefined) namen.set(schluessel, (n = hole())); return n; };
+    return c.json({
+      gesamt, beginn, tage: Math.min(tage ?? ZUGRIFF_TAGE, ZUGRIFF_TAGE),
+      zugriffe: zeilen.map((z) => ({
+        tag: z.tag, art: z.art, zaehler: z.zaehler,
+        lehrkraft: { person: z.personId, name: gemerkt(`p:${z.personId}`, () => personName(z.personId)) },
+        gegenstand: z.gegenstand.startsWith("klasse:")
+          ? { art: "klasse", name: gemerkt(z.gegenstand, () => klassenName(z.gegenstand.slice(7))) }
+          : z.gegenstand.startsWith("kind:")
+            ? { art: "kind", person: z.gegenstand.slice(5), name: gemerkt(z.gegenstand, () => personName(z.gegenstand.slice(5))) }
+            : { art: z.gegenstand === "schule" ? "schule" : "sonstige", name: "" },
+      })),
     });
   }));
 

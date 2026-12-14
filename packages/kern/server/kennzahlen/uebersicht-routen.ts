@@ -4,6 +4,10 @@
 //   GET  /klasse/:gruppenKey            Klasse über alle Fächer (Matrix, Hinweise, Zusammenfassung, Fristen, Verknüpfung)
 //   GET  /kind/:personId                Kind über alle Fächer (Konto-Person)
 //   GET  /kind-fach/:fach/:userId       Kind ohne Konto-Zuordnung: nur dieses Fach
+//   GET  /schule                        Schulübersicht über alle Fächer (Recht `schulzahlen` oder Plattform-Admin, Paket 12; ohne Namen)
+//   GET  /schule/export                 dieselbe Ansicht als CSV oder XLSX (?format=csv|xlsx&pseudo=1), 30 Exporte je Stunde und Lehrkraft
+//   GET  /klasse/:gruppenKey/export     Klasse über alle Fächer als CSV oder XLSX (?format=csv|xlsx&pseudo=1: Nummern statt Namen)
+//   POST /druck                         Klick auf „Drucken“ zählt im Zugriffsprotokoll (Art „druck“); Strg+P lässt sich nicht erkennen
 //   POST /vorschlag                     „Verknüpfung vorschlagen“: Freitext-Antrag an die Plattform-Admins
 //
 // Der Koordinator ist der Fach-Worker, den der Browser anspricht (jedes der vier Fächer kann es sein). Die Routen prüfen das Recht auf Konto-Ebene
@@ -28,9 +32,11 @@ import { kontoFach } from "../konto/db.ts";
 import { istAnkreuzbar } from "../konto/klasse.ts";
 import { kontoCookieName } from "../konto/schalter.ts";
 import { kontoJetzt } from "../konto/uhr.ts";
-import { alleKlassenInfos, klassenInfos, legeVerknuepfungsVorschlagAn, protokolliereAnsicht, VORSCHLAG_MAX_ZEICHEN } from "../konto/uebersicht-daten.ts";
+import { alleKlassenInfos, klassenInfos, legeVerknuepfungsVorschlagAn, protokolliereAnsicht, protokolliereExport, VORSCHLAG_MAX_ZEICHEN } from "../konto/uebersicht-daten.ts";
 import { gegenstandKind, gegenstandKlasse } from "../konto/zugriff.ts";
 import { Koordinator, erzeugeTor, type AnsichtAnfrage, type FachTor } from "./koordinator.ts";
+import { EXPORT_FORMATE, klasseBlaetter, schuleBlaetter, type ExportFormat } from "./export.ts";
+import { baueDatei } from "./export-datei.ts";
 import { internesGeheimnis } from "./intern.ts";
 
 type Umgebung = Record<string, string | undefined>;
@@ -133,6 +139,105 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     if (!a.nachfrage) protokolliereAnsicht(db, b.personId, "klasse", gegenstand, jetzt());
     merke(a, gegenstand, gesamt.faecher);
     return c.json(gesamt);
+  });
+
+  // --- Schule über alle Fächer (Paket 12) ---------------------------------------------------------------------------------------------------------
+  r.get("/schule", async (c) => {
+    const b = pruefeAnsichtRecht(db, c, { art: "schule" }, opt());
+    geoeffnet();
+    const a = anfrage(c, b, "schule");
+    const zu = await gedrosselt(c, a);
+    if (zu) return zu;
+    const gesamt = await koordinator.schule(a, (keys) => new Map([...klassenInfos(db, keys)].map(([k, i]) => [k, { name: i.name, jahrgang: i.jahrgang }])));
+    if (!a.nachfrage) protokolliereAnsicht(db, b.personId, "schule", "schule", jetzt());
+    merke(a, "schule", gesamt.faecher.flatMap((f) => [{ status: f.status }, { status: f.stufe2 }]));
+    return c.json(gesamt);
+  });
+
+  // --- Export (CSV und XLSX) am Koordinator --------------------------------------------------------------------------------------------------------
+  /**
+   * Gemeinsamer Ablauf: Format prüfen, über das erste Fach drosseln (Ausfall des Zählers sperrt den Export, 503), Daten holen, nur vollständige Daten
+   * herausgeben (rechnet noch ein Fach: 409), den Export protokollieren (gelingt das nicht: 503, keine Datei) und die Datei ohne Zwischenspeicher senden.
+   */
+  const exportiere = async <T extends { faecher: readonly { status: string; stufe2?: string }[] }>(
+    c: Context, b: Berechtigung, gegenstand: string, kern: string, holen: (a: AnsichtAnfrage) => Promise<T>, blaetter: (g: T, pseudo: boolean) => import("../xlsx.ts").XSheet[],
+  ): Promise<Response> => {
+    const format = c.req.query("format") ?? "xlsx";
+    if (!EXPORT_FORMATE.includes(format as ExportFormat)) throw new HttpError(400, "Ungültige Angabe: Format (csv oder xlsx).", { code: "ungueltig" });
+    const pseudo = c.req.query("pseudo") === "1";
+    const a: AnsichtAnfrage = { b, kontoCookie: kontoCookie(c), nachfrage: false, jetzt: jetzt() };
+    const d = await koordinator.drosseln(b.personId, "export", false);
+    if (d) return c.json({ error: "Zu viele Exporte, bitte später noch einmal versuchen.", code: "gedrosselt", retryAfter: d.warteSek }, 429, { "Retry-After": String(d.warteSek) });
+    const gesamt = await holen(a).catch(async (fehler: unknown) => { await koordinator.erstatteDrossel(b.personId, "export"); throw fehler; });
+    if (gesamt.faecher.some((f) => f.status === "wird-gerechnet" || f.stufe2 === "wird-gerechnet")) {
+      // es gibt keine Datei: Der Wiederholungsversuch soll eines der 30 Exporte je Stunde nicht verbrauchen
+      await koordinator.erstatteDrossel(b.personId, "export");
+      throw new HttpError(409, "Die Zahlen werden noch gerechnet. Bitte in einer Minute noch einmal exportieren.", { code: "wird-gerechnet" });
+    }
+    try { protokolliereExport(db, b.personId, "export", gegenstand, jetzt()); } catch (fehler) {
+      console.error(`[konto] Export nicht protokolliert, keine Datei: ${(fehler as Error).message}`);
+      throw new HttpError(503, "Der Export ist gerade nicht möglich. Bitte später erneut versuchen.", { code: "ueberlastet" });
+    }
+    const datei = baueDatei(blaetter(gesamt, pseudo), format as ExportFormat, kern, jetzt());
+    return c.body(typeof datei.inhalt === "string" ? datei.inhalt : (datei.inhalt as Uint8Array<ArrayBuffer>), 200, {
+      "Content-Type": datei.typ, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": `attachment; filename="${datei.name}"; filename*=UTF-8''${encodeURIComponent(datei.name)}`,
+    });
+  };
+
+  r.get("/schule/export", async (c) => {
+    const b = pruefeAnsichtRecht(db, c, { art: "schule" }, opt());
+    geoeffnet();
+    return exportiere(c, b, "schule", "Schulübersicht",
+      (a) => koordinator.schule(a, (keys) => new Map([...klassenInfos(db, keys)].map(([k, i]) => [k, { name: i.name, jahrgang: i.jahrgang }]))),
+      (g, pseudo) => schuleBlaetter(g, { pseudo }));
+  });
+
+  r.get("/klasse/:gruppenKey/export", async (c) => {
+    const gruppenKey = c.req.param("gruppenKey");
+    const b = pruefeAnsichtRecht(db, c, { art: "klasse", gruppenKey }, opt());
+    if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+    geoeffnet();
+    const info = klassenInfos(db, [gruppenKey]).get(gruppenKey);
+    return exportiere(c, b, gegenstandKlasse(gruppenKey), `Klasse ${info?.name ?? "ohne Namen"}`,
+      (a) => koordinator.klasse(a, gruppenKey, { name: info?.name ?? null, jahrgang: info?.jahrgang ?? null }),
+      (g, pseudo) => klasseBlaetter(g, { pseudo }));
+  });
+
+  // --- Druck: der Klick auf „Drucken“ zählt im Zugriffsprotokoll (window.print() im Browser) --------------------------------------------------------
+  r.post("/druck", async (c) => {
+    const body = await readJson(c);
+    if (body.gegenstand === "schule") {
+      const b = pruefeAnsichtRecht(db, c, { art: "schule" }, opt());
+      protokolliereAnsicht(db, b.personId, "druck", "schule", jetzt());
+      return c.json({ ok: true as const });
+    }
+    if (body.gegenstand === "kind") {
+      // Gesprächsbogen eines Kindes (Konto-Person): dasselbe Recht wie die Ansicht, eingetragen wird die Konto-Person-ID (Pseudonym, kein Name)
+      const personId = text(body.personId, "Kind", 200);
+      const b = pruefeAnsichtRecht(db, c, { art: "kind", personId }, opt());
+      geoeffnet();
+      // wie die Ansicht: Auf dem Klassenweg sagt erst die Anker-Runde der Fächer, ob das Kind zu einer Klasse dieser Lehrkraft gehört
+      if (!(await koordinator.kindErlaubt(anfrage(c, b, "druck"), personId))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+      protokolliereAnsicht(db, b.personId, "druck", gegenstandKind(personId), jetzt());
+      return c.json({ ok: true as const });
+    }
+    if (body.gegenstand === "kind-fach") {
+      // Kind ohne Konto-Zuordnung (nur ein Fach): wie die Ansicht, Recht an den Klassen, Eintrag mit demselben Gegenstand wie beim Öffnen
+      const fach = text(body.fach, "Fach", 20);
+      const userId = text(body.userId, "Kind", 200);
+      if (!FACH_NAME.test(fach)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+      const b = pruefeAnsichtRecht(db, c, { art: "klassen" }, opt());
+      geoeffnet();
+      if (!(await koordinator.kindEinesFachsErlaubt(anfrage(c, b, "druck"), fach, userId))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+      protokolliereAnsicht(db, b.personId, "druck", `kind-fach:${fach}:${userId}`, jetzt());
+      return c.json({ ok: true as const });
+    }
+    const gruppenKey = text(body.gruppenKey, "Klasse", 300);
+    const b = pruefeAnsichtRecht(db, c, { art: "klasse", gruppenKey }, opt());
+    if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+    protokolliereAnsicht(db, b.personId, "druck", gegenstandKlasse(gruppenKey), jetzt());
+    return c.json({ ok: true as const });
   });
 
   // --- Kind (Konto-Person) ---------------------------------------------------------------------------------------------------------------------

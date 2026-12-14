@@ -549,3 +549,228 @@ test("Paket 11: Übersichts-Routen im Einzelprozess (nur das eigene Fach erreich
     } finally { w.close(); }
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Paket 12: Schulübersicht, Export, Zugriffsprotokoll
+
+/** Eine Welt, in der die Klasse 6a das Fach nutzt: fünf Kinder üben heute, eine Zuweisung mit Frist liegt vor */
+async function weltMitEinsatz() {
+  const w = await welt();
+  const heute = new Date().toISOString();
+  run(w.db, "INSERT INTO assignments (id, class_id, kind, block_id, level, count, due_date, created_by, created_at) VALUES ('p12', ?, 'block', 'a', 1, 6, ?, ?, ?)", w.klasseId("Klasse 6a"), new Date(Date.now() + 5 * 86_400_000).toLocaleDateString("sv-SE"), w.t.lena, heute);
+  for (const id of [w.k.f1, w.k.f2, w.k.f3, w.k.f4, w.k.f5]) run(w.db, "INSERT INTO results (user_id, kind, block_id, level, correct, total, score, created_at, items_json) VALUES (?, 'block', 'a', 2, 5, 6, 80, ?, '[]')", id, heute);
+  const uebersicht = (pfad: string, cookie?: string, o: { methode?: string; body?: unknown } = {}) =>
+    w.app.request(`/api/konto/uebersicht${pfad}`, {
+      method: o.methode ?? "GET",
+      headers: { ...(cookie ? { cookie } : {}), ...(o.body !== undefined ? { "content-type": "application/json", origin: "http://localhost:3000" } : {}) },
+      body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
+    });
+  const zaehler = (person: string | null, art: string, gegenstand: string): number =>
+    (w.roh.prepare("SELECT zaehler FROM konto__zugriff WHERE person_id = ? AND art = ? AND gegenstand = ?").get(person, art, gegenstand) as { zaehler: number } | undefined)?.zaehler ?? 0;
+  return { ...w, uebersicht, zaehler };
+}
+
+test("Paket 12: Stufe 1 der Fach-Schulzahlen schreibt verknüpfte Kinder auf die Konto-Person um (p:), nicht verknüpfte behalten den opaken Schlüssel; Stufe 2 bleibt wie bisher", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await weltMitEinsatz();
+    try {
+      const eins = await json(await w.ruf("/schule?stufe=1", { cookie: w.cookie.ada }));
+      assert.equal(eins.status, "ok");
+      assert.equal(eins.schule.stufe, 1);
+      const sechs = eins.schule.klassen.find((x: { iservKey: string | null }) => x.iservKey === w.KEY.a6);
+      assert.ok(sechs, "6a hat 5 Kinder und bleibt einzeln");
+      assert.equal(sechs.imEinsatz, true);
+      assert.deepEqual([...sechs.alle].sort(), [w.p.f1, w.p.f2, w.p.f3, w.p.f4, w.p.f5].map((p) => `p:${p}`).sort(), "verknüpfte Kinder: Schlüssel der Konto-Person");
+      assert.equal(sechs.aktiv28.length, 5);
+      assert.equal(eins.schule.woche.diese.aktive.length, 5);
+      const text = JSON.stringify(eins);
+      for (const id of Object.values(w.k)) assert.ok(!text.includes(id), "keine users.id");
+      // nicht verknüpfte Kinder (ulf, udo, das CSV-Kind): opake Schlüssel in der Zusammenfassung der Klassen im Einsatz, nie eine Konto-Person
+      assert.doesNotMatch(text, /"(name|userId)":/);
+      // Stufe 2 (ohne Parameter): wie bisher, mit Hausaufgaben und mitZuweisung
+      const zwei = await json(await w.ruf("/schule", { cookie: w.cookie.ada }));
+      assert.equal(zwei.schule.stufe, 2);
+      const z6 = zwei.schule.klassen.find((x: { iservKey: string | null }) => x.iservKey === w.KEY.a6);
+      assert.equal(z6.mitZuweisung.length, 5, "alle fünf Kinder haben die Zuweisung");
+      assert.ok(z6.mitZuweisung.every((k: string) => k.startsWith("p:")));
+      // falsche Werte fallen auf Stufe 2 zurück, eine Vergleichswoche nur als Montag in den Daten
+      assert.equal((await json(await w.ruf("/schule?stufe=7", { cookie: w.cookie.ada }))).schule.stufe, 2);
+      const mitVergleich = await json(await w.ruf("/schule?stufe=1&vergleich=2026-12-09", { cookie: w.cookie.ada }));
+      assert.equal(mitVergleich.schule.woche.vorher, null, "ein Mittwoch ist keine Vergleichswoche");
+    } finally { w.close(); }
+  });
+});
+
+test("Paket 12: Schulübersicht am Koordinator: Rechte (Klassenleitung 404, Kind 403, schulzahlen und Admin 200), nie Namen, schulzahlen ohne Heatmap, Klassen und Stufe 2", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await weltMitEinsatz();
+    try {
+      const ohne = await w.uebersicht("/schule");
+      assert.equal(ohne.status, 403);
+      assert.equal((await json(ohne)).code, "konto-anmeldung");
+      assert.equal((await w.uebersicht("/schule", w.cookie.anna)).status, 403, "Kind-Sitzung");
+      assert.equal((await w.uebersicht("/schule", w.cookie.lena)).status, 404, "Klassenleitung ohne schulzahlen: nichts zu sehen");
+
+      const sven = await json(await w.uebersicht("/schule", w.cookie.sven));
+      assert.equal(sven.admin, false);
+      assert.equal(sven.heatmap, null);
+      assert.equal(sven.klassen, null);
+      assert.equal(sven.v4, null);
+      assert.equal(sven.v3?.klassen ?? null, null);
+      assert.equal(sven.v7?.lehrkraefteMitZuweisung ?? null, null);
+      assert.equal(sven.woche?.lehrkraefteMitZuweisung ?? null, null);
+      assert.deepEqual(sven.faecherZeilen, [], "schulzahlen: aus dem Fächervergleich nur Verlauf und Reichweite (Plan 8.3 C, Nr. 14), keine Tabelle „Fächer im Einsatz“");
+      assert.ok(sven.verlauf.faecher.length > 0, "der Verlauf je Fach bleibt");
+      const eigenes = sven.faecher.find((f: { fach: string }) => f.fach === EIGENES);
+      assert.equal(eigenes.status, "ok");
+      assert.equal(eigenes.stufe2, "keine-berechtigung", "für schulzahlen wird die Stufe 2 nicht einmal gerechnet");
+      assert.ok(sven.faecher.filter((f: { fach: string }) => f.fach !== EIGENES).every((f: { status: string }) => f.status === "nicht-erreichbar"), "die anderen Fächer laufen in diesem Prozess nicht");
+      assert.equal(sven.reichweite.kinder, 5);
+      assert.deepEqual(sven.reichweite.nachFaechern, [0, 1 - 1 + 0, 0, 0].map((x, i) => (i === 1 ? 5 : x)), "fünf Kinder, alle in einem Fach aktiv");
+      assert.equal(sven.woche.aktiveKinder.diese, 5);
+
+      const ada = await json(await w.uebersicht("/schule", w.cookie.ada));
+      assert.equal(ada.admin, true);
+      assert.ok(Array.isArray(ada.heatmap) && Array.isArray(ada.klassen) && Array.isArray(ada.v4));
+      assert.equal(ada.klassen[0].name, "Klasse 6a", "Klassennamen nur für Plattform-Admins");
+      assert.ok(ada.faecherZeilen.length > 0, "Plattform-Admins sehen die Tabelle „Fächer im Einsatz“");
+
+      // nie Namen von Kindern oder Lehrkräften, nie users.id oder Konto-Personen: weder für schulzahlen noch für Admins
+      for (const antwort of [sven, ada]) {
+        const text = JSON.stringify(antwort);
+        for (const id of [...Object.values(w.k), ...Object.values(w.t), ...Object.values(w.p).filter((p): p is string => !!p)]) assert.ok(!text.includes(id), `keine ID in der Antwort (${id.slice(0, 8)})`);
+        assert.doesNotMatch(text, /"p:/);
+        for (const name of ["anna", "ben", "cleo", "dora", "lena", "lars", "ada", "sven", "f1", "f2"]) assert.ok(!text.includes(`"${name}"`), `kein Name ${name}`);
+      }
+      assert.doesNotMatch(JSON.stringify(sven), /Klasse 6a|Klasse 5a/, "schulzahlen sieht keine Klassennamen");
+    } finally { w.close(); }
+  });
+});
+
+test("Paket 12: Zugriffsprotokoll am Koordinator: eine Zeile je Lehrkraft, Art, Gegenstand und Tag mit Zähler; Ansicht, Export und Druck getrennt, ohne Inhalte", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await weltMitEinsatz();
+    try {
+      assert.equal((await w.uebersicht("/schule", w.cookie.sven)).status, 200);
+      assert.equal((await w.uebersicht("/schule", w.cookie.sven)).status, 200);
+      assert.equal(w.zaehler(w.p.sven, "schule", "schule"), 2, "zwei Aufrufe am selben Tag sind eine Zeile mit Zähler 2");
+      assert.equal((await w.uebersicht("/schule/export?format=csv", w.cookie.sven)).status, 200);
+      assert.equal(w.zaehler(w.p.sven, "export", "schule"), 1);
+      // Druck: der Klick zählt, Art „druck“; ohne das Recht nichts
+      assert.equal((await json(await w.uebersicht("/druck", w.cookie.sven, { methode: "POST", body: { gegenstand: "schule" } }))).ok, true);
+      assert.equal(w.zaehler(w.p.sven, "druck", "schule"), 1);
+      assert.equal((await w.uebersicht("/druck", w.cookie.lena, { methode: "POST", body: { gegenstand: "schule" } })).status, 404);
+      assert.equal(w.zaehler(w.p.lena, "druck", "schule"), 0);
+      const key = encodeURIComponent(w.KEY.a5);
+      assert.equal((await w.uebersicht("/druck", w.cookie.lena, { methode: "POST", body: { gegenstand: "klasse", gruppenKey: w.KEY.a5 } })).status, 200);
+      assert.equal(w.zaehler(w.p.lena, "druck", `klasse:${w.KEY.a5}`), 1);
+      assert.equal((await w.uebersicht("/druck", w.cookie.lena, { methode: "POST", body: { gegenstand: "klasse", gruppenKey: w.KEY.b5 } })).status, 404, "fremde Klasse");
+      assert.equal((await w.uebersicht(`/klasse/${key}/export?format=csv`, w.cookie.lena)).status, 200);
+      assert.equal(w.zaehler(w.p.lena, "export", `klasse:${w.KEY.a5}`), 1);
+      // Druck des Gesprächsbogens eines Kindes (Konto-Person): Art „druck“, Gegenstand `kind:<Person>`, dasselbe Recht wie die Ansicht
+      const druckKind = (cookie: string | undefined, personId: string | null) => w.uebersicht("/druck", cookie, { methode: "POST", body: { gegenstand: "kind", personId } });
+      assert.equal((await json(await druckKind(w.cookie.lena, w.p.anna))).ok, true);
+      assert.equal(w.zaehler(w.p.lena, "druck", `kind:${w.p.anna}`), 1);
+      assert.equal((await druckKind(w.cookie.lena, w.p.anna)).status, 200);
+      assert.equal(w.zaehler(w.p.lena, "druck", `kind:${w.p.anna}`), 2, "zwei Klicks am selben Tag sind eine Zeile mit Zähler 2");
+      assert.equal((await druckKind(w.cookie.lena, w.p.dora)).status, 404, "Kind einer fremden Klasse");
+      assert.equal(w.zaehler(w.p.lena, "druck", `kind:${w.p.dora}`), 0);
+      assert.equal((await druckKind(w.cookie.sven, w.p.anna)).status, 404, "schulzahlen allein öffnet kein Kind");
+      assert.equal(w.zaehler(w.p.sven, "druck", `kind:${w.p.anna}`), 0);
+      assert.equal((await druckKind(w.cookie.anna, w.p.anna)).status, 403, "Kind-Sitzung");
+      assert.equal((await druckKind(undefined, w.p.anna)).status, 403, "ohne Konto-Sitzung");
+      assert.equal((await druckKind(w.cookie.lena, "gibt-es-nicht")).status, 404);
+      assert.equal((await druckKind(w.cookie.lena, null)).status, 400, "ohne Kind");
+      assert.equal((await druckKind(w.cookie.ada, w.p.dora)).status, 200, "Plattform-Admins dürfen");
+      assert.equal(w.zaehler(w.p.ada, "druck", `kind:${w.p.dora}`), 1);
+      // Kind ohne Konto-Zuordnung (nur ein Fach): dasselbe Recht wie die Ansicht, Gegenstand wie beim Öffnen
+      const druckEinFach = (cookie: string | undefined, userId: string) => w.uebersicht("/druck", cookie, { methode: "POST", body: { gegenstand: "kind-fach", fach: EIGENES, userId } });
+      assert.equal((await druckEinFach(w.cookie.lena, w.k.ulf)).status, 200);
+      assert.equal(w.zaehler(w.p.lena, "druck", `kind-fach:${EIGENES}:${w.k.ulf}`), 1);
+      assert.equal((await druckEinFach(w.cookie.anna, w.k.ulf)).status, 403, "Kind-Sitzung");
+      assert.equal((await druckEinFach(w.cookie.sven, w.k.ulf)).status, 404, "schulzahlen allein");
+      // ohne Inhalte: die Tabelle kennt nur Person, Art, Gegenstand, Tag und Zähler
+      const spalten = (w.roh.prepare("PRAGMA table_info(konto__zugriff)").all() as { name: string }[]).map((c) => c.name).sort();
+      assert.deepEqual(spalten, ["art", "gegenstand", "person_id", "tag", "zaehler"]);
+      const zeilen = w.roh.prepare("SELECT gegenstand FROM konto__zugriff").all() as { gegenstand: string }[];
+      for (const z of zeilen) assert.match(z.gegenstand, /^(schule|klasse:.+|kind:.+|kind-fach:.+)$/);
+    } finally { w.close(); }
+  });
+});
+
+test("Paket 12: Export: CSV und XLSX, mit pseudo ohne Namen, Header mit Zeitraum und „vertraulich“, nie zwischengespeichert; Recht wie die Ansicht", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await weltMitEinsatz();
+    try {
+      const key = encodeURIComponent(w.KEY.a5);
+      assert.equal((await w.uebersicht(`/klasse/${key}/export?format=csv`)).status, 403, "ohne Konto-Sitzung");
+      assert.equal((await w.uebersicht(`/klasse/${key}/export?format=csv`, w.cookie.anna)).status, 403, "Kind-Sitzung");
+      assert.equal((await w.uebersicht(`/klasse/${encodeURIComponent(w.KEY.b5)}/export?format=csv`, w.cookie.lena)).status, 404, "fremde Klasse");
+      assert.equal((await w.uebersicht("/schule/export?format=csv", w.cookie.lena)).status, 404, "die Schulübersicht braucht schulzahlen");
+      assert.equal((await w.uebersicht(`/klasse/${key}/export?format=pdf`, w.cookie.lena)).status, 400);
+
+      const offen = await w.uebersicht(`/klasse/${key}/export?format=csv`, w.cookie.lena);
+      assert.equal(offen.status, 200);
+      assert.match(offen.headers.get("content-type") ?? "", /^text\/csv/);
+      assert.equal(offen.headers.get("cache-control"), "no-store");
+      assert.match(offen.headers.get("content-disposition") ?? "", /^attachment; filename="[^"]+\.csv"/);
+      const csv = await offen.text();
+      assert.match(csv, /Vertraulich/);
+      assert.match(csv, /Zeitraum: Schuljahr bis \d+\.\d+\.\d{4}/);
+      assert.match(csv, /anna/, "ohne pseudo stehen die Namen der eigenen Klasse");
+
+      const pseudo = await (await w.uebersicht(`/klasse/${key}/export?format=csv&pseudo=1`, w.cookie.lena)).text();
+      assert.doesNotMatch(pseudo, /anna|\bben\b|cleo|ulf/i, pseudo);
+      assert.match(pseudo, /Kind 01/);
+      assert.match(pseudo, /Nummern statt Namen/);
+      assert.match(pseudo, /Vertraulich/);
+
+      const xlsx = await w.uebersicht(`/klasse/${key}/export?format=xlsx&pseudo=1`, w.cookie.lena);
+      assert.equal(xlsx.status, 200);
+      assert.match(xlsx.headers.get("content-type") ?? "", /spreadsheetml/);
+      assert.equal(Buffer.from(await xlsx.arrayBuffer()).subarray(0, 2).toString(), "PK", "eine ZIP-Datei (XLSX)");
+
+      for (const format of ["csv", "xlsx"]) {
+        const schule = await w.uebersicht(`/schule/export?format=${format}&pseudo=1`, w.cookie.ada);
+        assert.equal(schule.status, 200);
+        if (format === "csv") {
+          const t = await schule.text();
+          assert.match(t, /Schulübersicht/);
+          assert.match(t, /Vertraulich/);
+          assert.doesNotMatch(t, /Klasse 6a|anna|lena/);
+        }
+      }
+    } finally { w.close(); }
+  });
+});
+
+test("Paket 12: Export gedrosselt auf 30 je Stunde und Lehrkraft (429 mit Retry-After), eine Ansicht zählt dort nicht; ohne Protokoll keine Datei (503)", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await weltMitEinsatz();
+    try {
+      for (let i = 0; i < 30; i++) assert.equal((await w.uebersicht("/schule/export?format=csv", w.cookie.sven)).status, 200, `Export ${i + 1}`);
+      const zu = await w.uebersicht("/schule/export?format=csv", w.cookie.sven);
+      assert.equal(zu.status, 429);
+      assert.ok(Number(zu.headers.get("retry-after")) >= 1);
+      const b = await json(zu);
+      assert.equal(b.code, "gedrosselt");
+      assert.equal(w.zaehler(w.p.sven, "export", "schule"), 30, "der abgelehnte Export steht nicht im Protokoll");
+      // eine andere Lehrkraft hat ihre eigene Grenze, und die Ansicht der gesperrten Person läuft weiter (eigene Art)
+      assert.equal((await w.uebersicht("/schule/export?format=csv", w.cookie.ada)).status, 200);
+      assert.equal((await w.uebersicht("/schule", w.cookie.sven)).status, 200);
+      // Protokoll nicht schreibbar: kein Export, aber die Ansicht läuft (fail-open)
+      const mitLog = await weltMitEinsatz();
+      try {
+        mitLog.roh.exec("ALTER TABLE konto__zugriff RENAME TO konto__zugriff_weg");
+        const fehler = console.error;
+        console.error = () => {};
+        try {
+          const kein = await mitLog.uebersicht("/schule/export?format=csv", mitLog.cookie.sven);
+          assert.equal(kein.status, 503);
+          assert.doesNotMatch(kein.headers.get("content-type") ?? "", /csv/);
+          assert.equal((await mitLog.uebersicht("/schule", mitLog.cookie.sven)).status, 200);
+        } finally { console.error = fehler; }
+      } finally { mitLog.close(); }
+    } finally { w.close(); }
+  });
+});

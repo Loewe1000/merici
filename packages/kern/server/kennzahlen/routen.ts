@@ -6,7 +6,8 @@
 //   GET  /kind-fach/:userId        Kind ohne Konto-Zuordnung über (Fach, users.id): das Recht prüft das Fach (Mitglied einer Klasse aus G); ?modus=anker: nur die Zugehörigkeit
 //   GET  /klasse/:gruppenKey       die Kinder der Fach-Klassen mit Schlüssel G, mit Kennzahlen (fach-lokal, auch Test- und Notweg)
 //   POST /personen                 Runde 3: Kennzahlen einer Personenliste (Konto-Personen, Kürzel), mit signiertem Beleg, höchstens 60
-//   GET  /schule                   Schulzahlen dieses Fachs (Teilaufträge je Fach-Klasse, Zellen unter 5 Kindern zusammengefasst)
+//   GET  /schule                   Schulzahlen dieses Fachs, Zellen unter 5 Kindern zusammengefasst. ?stufe=1: reine SQL-Aggregate (schnell, schule-sql.ts),
+//                                  sonst (Stufe 2): Teilaufträge je Fach-Klasse über classCtx (Hausaufgaben, Zuweisungen). Mengen mit Schlüsseln der Konto-Person
 //   POST /drossel                  Zähler der Drosselung (nur im ersten Fach aus FAECHER)
 //   GET  /ferien                   die Ferienzeiträume dieses Fachs (Referenzkalender des ersten Fachs, Paket 11)
 //   POST /namen                    Namen von Kindern mit Einzelkind- oder Admin-Recht (Liste „Einzelne Kinder“, Paket 11)
@@ -44,12 +45,15 @@ import { ankerAntwort, gruppenMitLehrkraft, kinderDerKlassen } from "../konto/kl
 import { userIdsDerPerson, personenDerUsers } from "../konto/kennzahlen-personen.ts";
 import { faecherListe, kontoUebersichtAn } from "../konto/schalter.ts";
 import { istDrosselArt, Drossel } from "./drossel.ts";
-import { berechneSchule, fachGenutzt } from "./fach.ts";
+import { berechneSchule, fachGenutzt, opakerSchluessel } from "./fach.ts";
 import { busyAntwort, istKennzahlenBusy, KennzahlenBusy } from "./fehler.ts";
 import {
   ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, istInternerAufruf, kuerzelDesKindes, protokollKuerzel, pruefeBeleg, testAusfall,
 } from "./intern.ts";
+import { berechneSchuleSql, SCHULE_TAGE } from "./schule-sql.ts";
+import { personenSchluessel, schuleMitSchluesseln } from "./schule-schluessel.ts";
 import { kennzahlenHole, kennzahlenTags, SCHULZAHLEN_TTL_MS, type KennzahlenAbfrage } from "./speicher.ts";
+import { montag, plusTage } from "./regeln.ts";
 
 type Umgebung = Record<string, string | undefined>;
 
@@ -310,26 +314,45 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     return kinderAntwort(c, fach, await listeHolen(kinder, gruppe, zeitraum(body), warte(body.warte)), dauer, { userIds: kinder, gruppe });
   }));
 
-  // --- Schule: Teilaufträge je Fach-Klasse -------------------------------------------------------------------------------------
+  // --- Schule: Stufe 1 (SQL) und Stufe 2 (Teilaufträge je Fach-Klasse) -------------------------------------------------------------
+  /** Opake Schlüssel verknüpfter Kinder und Lehrkräfte auf `p:<Konto-Person>` umschreiben, damit der Koordinator sie über Fächer einmal zählen kann */
+  const schluesselAbbildung = (): Map<string, string> => {
+    const fach = fachKey();
+    const ids = (db.prepare("SELECT id FROM users").all() as { id: string }[]).map((u) => u.id);
+    const personen = personenDerUsers(db, fach, ids);
+    const abbildung = new Map<string, string>();
+    for (const id of ids) { const person = personen.get(id); if (person) abbildung.set(opakerSchluessel(fach, id), personenSchluessel(person)); }
+    return abbildung;
+  };
+  const schuljahrAb = (heute: string) => { const [j, m] = heute.split("-").map(Number) as [number, number]; return `${m >= 8 ? j : j - 1}-08-01`; };
+
   r.get("/schule", (c) => mitBusy(c, async () => {
     pruefeAnsichtRecht(db, c, { art: "schule" }, opt());
     const fach = fachKey();
     const z = zeitraum(c.req.query());
     const klassenIds = (db.prepare("SELECT id FROM classes ORDER BY id").all() as { id: string }[]).map((k) => k.id);
+    const stufe = c.req.query("stufe") === "1" ? 1 : 2;
+    const heute = new Date().toLocaleDateString("sv-SE");
+    // Montag der Vergleichswoche (vom Koordinator nach dem Referenzkalender bestimmt): ein Montag in den Daten, vor dieser Woche
+    const wunsch = c.req.query("vergleich");
+    const vergleichAb = stufe === 1 && wunsch && /^\d{4}-\d{2}-\d{2}$/.test(wunsch) && montag(wunsch) === wunsch && wunsch < montag(heute) && wunsch >= plusTage(heute, -(SCHULE_TAGE - 1)) ? wunsch : null;
     const a = await kennzahlenHole(db, {
-      schluessel: { art: "schule", gruppe: "-", zeitraum: z.text },
-      tags: kennzahlenTags(db, [], klassenIds),
+      schluessel: stufe === 1 ? { art: "schule-1", gruppe: `v:${vergleichAb ?? "-"}`, zeitraum: heute } : { art: "schule", gruppe: "-", zeitraum: z.text },
+      // Stufe 1 hängt nur an der Frist (15 Minuten): jede gespeicherte Runde im Unterricht würde sonst die Schulansicht leeren
+      tags: stufe === 1 ? [] : kennzahlenTags(db, [], klassenIds),
       ttlMs: SCHULZAHLEN_TTL_MS,
       warteMs: warte(c.req.query("warte")),
       veraltetOk: true,
     }, async () => {
+      if (stufe === 1) return JSON.stringify(await berechneSchuleSql(db, { fach, heute, vergleichAb, schuljahrAb: schuljahrAb(heute) }));
       const jobs: KennzahlenKlassenJob[] = klassenIds.map((classId) => ({ kind: "kennzahlen-klasse", classId, range: z.range }));
       const teile = await rechenhaus().runTeile(jobs);
       const klassen = teile.map((t) => JSON.parse(t.text) as FachSchuleKlasse).filter((k) => k.kinder > 0);
       return JSON.stringify(berechneSchule(fach, z.range, klassen));
     });
     if (a.status === "wird-gerechnet") return c.json<SchuleAntwort>({ fach, status: "wird-gerechnet", auftrag: a.auftrag }, 202);
-    return c.json<SchuleAntwort>({ fach, status: "ok", stand: a.stand, veraltet: a.veraltet, schule: JSON.parse(a.text) });
+    const schule = schuleMitSchluesseln(JSON.parse(a.text), schluesselAbbildung());
+    return c.json<SchuleAntwort>({ fach, status: "ok", stand: a.stand, veraltet: a.veraltet, schule });
   }));
 
   // --- Ferien: der Koordinator übernimmt den Kalender des ersten Fachs ---------------------------------------------------------
@@ -359,6 +382,7 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     const body = await readJson(c);
     const person = typeof body.person === "string" ? body.person : "";
     if (!person || person.length > 100 || !istDrosselArt(body.art)) throw new HttpError(400, "Ungültige Angabe.", { code: "ungueltig" });
+    if (body.erstatten === true) { drossel.erstatte(person, body.art); return c.json({ erlaubt: true }); }
     const urteil = drossel.pruefe(person, body.art, body.nachfrage === true);
     if (urteil.erlaubt) return c.json({ erlaubt: true, rest: urteil.rest });
     return c.json({ error: "Zu viele Anfragen, bitte kurz warten.", code: "gedrosselt" }, 429, { "Retry-After": String(urteil.warteSek) });

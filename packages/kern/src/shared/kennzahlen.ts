@@ -113,12 +113,53 @@ export interface FachSchuleKlasse {
   wochenmaske: Record<string, boolean[]>;
   /** unter MIN_ZELLE Kindern: vom Fach nicht einzeln ausgeliefert, nach Jahrgang zusammengefasst */
   zusammengefasst: boolean;
+  // --- Stufe 1 (reine SQL-Aggregate, Paket 12) und Stufe 2: alle Felder optional, damit ältere Teilergebnisse gültig bleiben ---
+  /** Die Klasse ist im Fach im Einsatz (8 Schulwochen, `fachGenutzt`); nur dann stehen Aktivitätszahlen */
+  imEinsatz?: boolean;
+  /** Kinder mit Aktivität in den letzten 28 Tagen (Üben, Kurs-Abgabe, Spiel), nur Schlüssel */
+  aktiv28?: string[];
+  /** Übungstage je Woche und Kind (nur Runden, ohne Kurse und Spiele), Spalten wie `wochenmaske` */
+  uebungstage?: Record<string, number[]>;
+  /** Aufgaben in den 2 Tagen vor einer Hausaufgaben-Frist und insgesamt, nur für Klassen mit einer Frist im Zeitraum (V1) */
+  fristAufgaben?: { vorFrist: number; gesamt: number } | null;
+  /** Alle Kinder der Klasse (Schlüssel), auch ohne Aktivität: für „in keinem Fach aktiv“ und die Nenner, einmal gezählt über die Konto-Person */
+  alle?: string[];
+  /** Stufe 2: Kinder, für die im Zeitraum etwas zugewiesen war (Schlüssel) */
+  mitZuweisung?: string[];
+  /** Stufe 2: Hausaufgaben je Kind [fällig, pünktlich, spät, versäumt] (nur Kinder mit fälligen), damit ein Kind in zwei Klassen nur einmal zählt */
+  haKind?: Record<string, number[]>;
+}
+
+/** Ein Zeitfenster für den Wochenvergleich (Tage JJJJ-MM-TT, beide eingeschlossen) */
+export interface FachFenster {
+  von: string;
+  bis: string;
+  aufgaben: { zugewiesen: number; frei: number };
+  runden: number;
+  /** Kinder mit einer Runde im Fenster (Schlüssel) */
+  aktive: string[];
+  /** Lehrkräfte, die im Fenster eine Zuweisung angelegt haben (Schlüssel) */
+  lehrkraefte: string[];
 }
 
 export interface FachSchule {
   fach: string;
   zeitraum: KennzahlenZeitraum;
   klassen: FachSchuleKlasse[];
+  /** 1 = SQL-Aggregate, 2 = Berechnung über classCtx (Hausaufgaben, Zuweisungen) */
+  stufe?: 1 | 2;
+  /** Klassen mit Kindern im Fach und davon im Einsatz (vor dem Zusammenfassen kleiner Klassen gezählt) */
+  klassenZahl?: { gesamt: number; imEinsatz: number };
+  /** Montag der ersten Spalte der Wochenmasken (die Spalten gehen wochenweise bis zum Montag des Zeitraum-Endes) */
+  wochenAb?: string;
+  /** Diese Woche gegen die letzte Schulwoche (gleiche Wochentage); `vorher` fehlt ohne Vergleichswoche */
+  woche?: { diese: FachFenster; vorher: FachFenster | null };
+  /** aktive Kinder je Monat seit der Einführung des Fachs (höchstens 13 Monate, V7) */
+  monate?: { monat: string; aktiveKinder: number }[];
+  /** Lehrkräfte mit mindestens einer Zuweisung im Zeitraum (Schlüssel, V7) */
+  lehrkraefte?: string[];
+  /** seit Schuljahresbeginn: schulweite Summen */
+  rekorde?: { aufgaben: number; runden: number; kinder: number; lob: number };
 }
 
 // ---------------------------------------------------------------------------
@@ -381,3 +422,173 @@ export interface MeineUebersicht {
 
 /** Antwort der Ansicht eines Kindes oder einer Klasse im Fall `wird-gerechnet`: der Browser fragt mit `?nachfrage=1` erneut */
 export const NACHFRAGE_PARAMETER = "nachfrage";
+
+// ---------------------------------------------------------------------------
+// Schulübersicht über alle Fächer (Paket 12, Plan 8.3 C und D): GET /api/konto/uebersicht/schule. Nur Zahlen und Fach- oder Jahrgangsbezeichnungen,
+// nie Kinder- oder Lehrkraftnamen, nie Konto-Personen oder Mengen von Kind-Schlüsseln (die Mengen bleiben auf dem Server). Kinder werden über die
+// Konto-Person einmal gezählt. Zellen unter MIN_ZELLE Kindern fehlen. Aufgabenzahlen verschiedener Fächer stehen nebeneinander und werden nie addiert.
+// Die Recht-Aufteilung (Übersichten Runde 3, Nr. 14): `schulzahlen` sieht nur Verlauf, Reichweite und Jahrgangszeilen über alle Fächer, die
+// Felder mit „nur Admin“ sind für dieses Recht `null`.
+
+export interface SchuleFach {
+  fach: string;
+  /** Stufe 1 (SQL-Aggregate) */
+  status: UebersichtStatus;
+  /** Stufe 2 (Hausaufgaben, Zuweisungen): rechnet länger, `wird-gerechnet` zeigt die Oberfläche als Hinweis */
+  stufe2: UebersichtStatus;
+  stand?: number;
+  veraltet?: boolean;
+  klassen: number;
+  klassenImEinsatz: number;
+  /** Kinder in den Klassen im Einsatz */
+  kinder: number;
+  /** Anteil der Kinder mit Konto-Zuordnung (0 bis 1) */
+  verknuepfungsgrad: number | null;
+}
+
+export interface SchuleFensterZahlen { diese: number; vorher: number | null }
+
+/** Diese Woche gegen die letzte Schulwoche (gleiche Wochentage). Bei Ferien oder Feiertag in einer der beiden Wochen entfällt der Vergleich. */
+export interface SchuleWoche {
+  /** der Vergleich entfällt, `hinweis` nennt den Grund („Ferien“) */
+  entfaellt: boolean;
+  hinweis: string | null;
+  diese: { von: string; bis: string };
+  vorher: { von: string; bis: string } | null;
+  /** einmal gezählt über die Konto-Person (Kinder in mehreren Fächern zählen nur einmal) */
+  aktiveKinder: SchuleFensterZahlen;
+  /** je Fach: Aufgaben als reine Zählung, nie addiert oder bewertet */
+  faecher: { fach: string; aktiveKinder: SchuleFensterZahlen; aufgaben: SchuleFensterZahlen }[];
+  /** nur Plattform-Admins, einmal gezählt, nur als Zahl */
+  lehrkraefteMitZuweisung: SchuleFensterZahlen | null;
+}
+
+export interface SchuleVerlaufWoche { ab: string; ferien: boolean; /** gehört zum Schuljahr ab 1.8. */ schuljahr: boolean }
+
+export interface SchuleVerlauf {
+  wochen: SchuleVerlaufWoche[];
+  /** aktive Kinder je Woche und Fach (Spalten wie `wochen`) */
+  faecher: { fach: string; aktiveKinder: number[] }[];
+  /** aktive Kinder je Woche über alle Fächer, einmal gezählt */
+  gesamt: number[];
+}
+
+/** Kinder in keinem, einem, zwei … Fächern aktiv (28 Tage), unter den eingesetzten Fächern ihrer Klasse; `nachFaechern[i]` = Kinder mit i aktiven Fächern */
+export interface SchuleReichweite {
+  kinder: number;
+  /** Zellen mit 1 bis 4 Kindern sind `null` („weniger als 5“, Kleine-Zellen-Regel); die letzte Zelle zählt „drei und mehr“ */
+  nachFaechern: (number | null)[];
+}
+
+export interface SchuleJahrgang {
+  jahrgang: number | null;
+  kinder: number;
+  /** Anteil der Kinder mit Aktivität in den letzten 28 Tagen, über alle Fächer einmal gezählt */
+  aktivAnteil: number;
+  /** aktive Schulwochen je Kind (Median) */
+  aktiveWochenMedian: number;
+}
+
+export interface SchuleFachZeile {
+  fach: string;
+  /** Kinder in den Klassen im Einsatz */
+  kinder: number;
+  /** aktive Kinder (28 Tage) */
+  aktiveKinder: number;
+  /** aktive Wochen je Kind (Median) unter den aktiven Kindern des Fachs */
+  aktiveWochenMedian: number;
+  klassenImEinsatz: number;
+  klassenGesamt: number;
+  /** Veränderung der aktiven Kinder gegenüber der eigenen Vorperiode (4 Schulwochen gegen die 4 davor), Prozentpunkte des Bestands; kein Fach-gegen-Fach */
+  veraenderung: number | null;
+  // --- nur Plattform-Admins (sonst null): wäre bei wenigen Lehrkräften je Fach faktisch ein Vergleich von Lehrkräften ---
+  /** aktive Kinder (28 Tage) als Anteil der Kinder mit Zuweisung im Fach */
+  aktivAnteilMitZuweisung: number | null;
+  /** Anteil der Kinder mit Zuweisung im Fach (damit „kaum zugewiesen“ von „nicht geübt“ trennbar ist) */
+  zuweisungsAnteil: number | null;
+  /** Hausaufgaben pünktlich je fällig, schulweit je Fach, je Kind und Zuweisung einmal gezählt */
+  hausaufgabenPuenktlich: number | null;
+}
+
+/** Heatmap Jahrgang mal Fach (nur Plattform-Admins); Zellen unter 5 Kindern zeigen „zu wenige Kinder“ */
+export interface SchuleHeatZelle { jahrgang: number | null; fach: string; kinder: number; zuWenige: boolean; aktivAnteil: number | null; aktiveWochenJeKind: number | null }
+
+/** Klassenzeile (nur Plattform-Admins): je Fach im Einsatz aktive Kinder und aktive Wochen je Kind, Marker „ruhig“ */
+export interface SchuleKlassenZeile {
+  gruppenKey: string;
+  name: string;
+  jahrgang: number | null;
+  kinder: number;
+  faecher: { fach: string; aktiveKinder: number; aktiveWochenJeKind: number }[];
+  ruhig: boolean;
+}
+
+/** V1: verteiltes statt gebündeltes Üben */
+export interface SchuleV1 {
+  /** Kinder in Klassen im Einsatz */
+  kinder: number;
+  /** Anteil der Kinder mit mindestens 2 Übungstagen in mindestens 4 der letzten 6 Schulwochen (Ferien übersprungen), über alle Fächer */
+  regelmaessig: number | null;
+  /** Anteil der Aufgaben in den 2 Tagen vor einer Hausaufgaben-Frist an allen Aufgaben der Klassen mit Frist; `null` ohne Fristen */
+  vorFrist: number | null;
+}
+
+/** V3: Fachprofil. Schulweit: Anteil der Kinder, die in genau einem eingesetzten Fach aktiv sind, und in welchem (nach aktiven Wochen) ihr Schwerpunkt liegt */
+export interface SchuleV3 {
+  genauEinFach: number | null;
+  /** Kinder je Fach; 1 bis 4 Kinder sind `null` („weniger als 5“, Kleine-Zellen-Regel) */
+  schwerpunkt: { fach: string; kinder: number | null }[];
+  /** nur Plattform-Admins: je Klasse (mindestens 5 Kinder), Anteil aktiver Kinder je eingesetztem Fach und Anteil in genau einem Fach */
+  klassen: { gruppenKey: string; name: string; jahrgang: number | null; kinder: number; faecher: { fach: string; aktivAnteil: number }[]; genauEinFach: number }[] | null;
+}
+
+/** V4: Klasse im Jahrgang (nur Plattform-Admins), aktive Wochen je Kind: Median und Quartile des Jahrgangs, die Klassen als Marke darin, alphabetisch, keine Reihenfolge nach Leistung */
+export interface SchuleV4Jahrgang {
+  jahrgang: number | null;
+  kinder: number;
+  median: number;
+  q1: number;
+  q3: number;
+  klassen: { name: string; median: number }[];
+}
+
+/** V7: Einführung der Fächer: aktive Kinder je Monat und Fach seit der Einführung, Zahl der Lehrkräfte mit Zuweisungen (nur Admins, ohne Namen) */
+export interface SchuleV7 {
+  monate: string[];
+  faecher: { fach: string; aktiveKinder: number[] }[];
+  lehrkraefteMitZuweisung: number | null;
+}
+
+export interface SchuleRekorde {
+  /** Kinder mit mindestens einer Runde seit Schuljahresbeginn, einmal gezählt */
+  kinder: number;
+  faecher: { fach: string; aufgaben: number; runden: number; lob: number; hausaufgabenFaellig: number | null; hausaufgabenPuenktlich: number | null }[];
+}
+
+export interface SchuleGesamt {
+  heute: string;
+  stand: number;
+  /** Schuljahr ab 1.8. (die Daten reichen höchstens 365 Tage zurück) */
+  schuljahrAb: string;
+  /** Beginn der Daten (Aufbewahrungsfrist): „Daten reichen bis …“ */
+  datenAb: string;
+  /** das Recht der Anfrage: `admin` sieht alles, sonst nur die enge Fassung (`schulzahlen`) */
+  admin: boolean;
+  faecher: SchuleFach[];
+  verknuepfungsgrad: number | null;
+  /** unter 80 Prozent Verknüpfung: Gesamtzahlen „vorläufig“, Reichweite und V3 fehlen */
+  vorlaeufig: boolean;
+  woche: SchuleWoche | null;
+  verlauf: SchuleVerlauf;
+  reichweite: SchuleReichweite | null;
+  jahrgaenge: SchuleJahrgang[];
+  /** Tabelle „Fächer im Einsatz“: nur für Plattform-Admins, sonst leer (Plan 8.3 C, Nr. 14: `schulzahlen` sieht aus dem Fächervergleich nur Verlauf und Reichweite) */
+  faecherZeilen: SchuleFachZeile[];
+  heatmap: SchuleHeatZelle[] | null;
+  klassen: SchuleKlassenZeile[] | null;
+  v1: SchuleV1 | null;
+  v3: SchuleV3 | null;
+  v4: SchuleV4Jahrgang[] | null;
+  v7: SchuleV7 | null;
+  rekorde: SchuleRekorde | null;
+}

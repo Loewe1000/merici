@@ -6,6 +6,7 @@ export const ALLE_FAECHER_PFAD = "alle-faecher";
 
 export const uebersichtHref = {
   start: () => `#/lehrkraft/${ALLE_FAECHER_PFAD}`,
+  schule: () => `#/lehrkraft/${ALLE_FAECHER_PFAD}/schule`,
   klasse: (gruppenKey: string) => `#/lehrkraft/${ALLE_FAECHER_PFAD}/klasse/${enc(gruppenKey)}`,
   kind: (personId: string) => `#/lehrkraft/${ALLE_FAECHER_PFAD}/kind/${enc(personId)}`,
   kindEinesFachs: (fach: string, userId: string) => `#/lehrkraft/${ALLE_FAECHER_PFAD}/kind-fach/${enc(fach)}/${enc(userId)}`,
@@ -13,6 +14,7 @@ export const uebersichtHref = {
 
 export type UebersichtZiel =
   | { art: "start" }
+  | { art: "schule" }
   | { art: "klasse"; gruppenKey: string }
   | { art: "kind"; personId: string }
   | { art: "kind-fach"; fach: string; userId: string };
@@ -20,6 +22,7 @@ export type UebersichtZiel =
 /** Liest den Rest des Pfades hinter „alle-faecher“ (schon dekodiert); Unbekanntes führt zur Startseite der Ansichten */
 export function zielAusTeil(teil: readonly string[]): UebersichtZiel {
   const [a, b, c] = teil;
+  if (a === "schule" && teil.length === 1) return { art: "schule" };
   if (a === "klasse" && b && teil.length === 2) return { art: "klasse", gruppenKey: b };
   if (a === "kind" && b && teil.length === 2) return { art: "kind", personId: b };
   if (a === "kind-fach" && b && c && teil.length === 3) return { art: "kind-fach", fach: b, userId: c };

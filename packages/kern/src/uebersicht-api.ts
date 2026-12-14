@@ -3,7 +3,7 @@
 // Eine Ansicht ist fertig, wenn kein Fach mehr „wird-gerechnet“ meldet; solange fragt die Oberfläche mit ?nachfrage=1 erneut (zählt nicht gegen die
 // Drosselung und steht nicht im Zugriffsprotokoll).
 import { ApiError, request } from "./api-basis";
-import type { KindGesamt, KlasseGesamt, MeineUebersicht, UebersichtFach } from "./shared/kennzahlen";
+import type { KindGesamt, KlasseGesamt, MeineUebersicht, SchuleGesamt, UebersichtFach } from "./shared/kennzahlen";
 
 const BASIS = "/api/konto/uebersicht";
 const enc = encodeURIComponent;
@@ -44,6 +44,16 @@ export const uebersichtApi = {
   klasse: (gruppenKey: string, nachfrage = false, signal?: AbortSignal) => lesen<KlasseGesamt>(`/klasse/${enc(gruppenKey)}${nachfrage ? "?nachfrage=1" : ""}`, signal),
   kind: (personId: string, nachfrage = false, signal?: AbortSignal) => lesen<KindGesamt>(`/kind/${enc(personId)}${nachfrage ? "?nachfrage=1" : ""}`, signal),
   kindEinesFachs: (fach: string, userId: string, nachfrage = false, signal?: AbortSignal) => lesen<KindGesamt>(`/kind-fach/${enc(fach)}/${enc(userId)}${nachfrage ? "?nachfrage=1" : ""}`, signal),
+  /** Schulübersicht über alle Fächer (Recht `schulzahlen` oder Plattform-Admin) */
+  schule: (nachfrage = false, signal?: AbortSignal) => lesen<SchuleGesamt>(`/schule${nachfrage ? "?nachfrage=1" : ""}`, signal),
+  /** Adressen der Exporte (CSV oder XLSX); `pseudo`: Nummern statt Namen */
+  exportAdresse: {
+    schule: (format: "csv" | "xlsx", pseudo: boolean) => `${BASIS}/schule/export?format=${format}${pseudo ? "&pseudo=1" : ""}`,
+    klasse: (gruppenKey: string, format: "csv" | "xlsx", pseudo: boolean) => `${BASIS}/klasse/${enc(gruppenKey)}/export?format=${format}${pseudo ? "&pseudo=1" : ""}`,
+  },
+  /** Der Klick auf „Drucken“ zählt im Zugriffsprotokoll (Art „druck“); ein Fehler hält das Drucken nie auf */
+  druck: (gegenstand: { gegenstand: "schule" } | { gegenstand: "klasse"; gruppenKey: string } | { gegenstand: "kind"; personId: string } | { gegenstand: "kind-fach"; fach: string; userId: string }): Promise<unknown> =>
+    request<{ ok: true }>("POST", `${BASIS}/druck`, gegenstand, { quiet401: true }).catch(() => undefined),
   /** „Verknüpfung vorschlagen“: Freitext-Antrag an die Plattform-Admins */
   vorschlagen: (gruppenKey: string, fach: string, kindId: string, text: string) => request<{ ok: true }>("POST", `${BASIS}/vorschlag`, { gruppenKey, fach, kindId, text }, { quiet401: true }),
 };

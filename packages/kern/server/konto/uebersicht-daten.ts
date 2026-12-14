@@ -6,7 +6,7 @@
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { alle, eine, kontoRoh, schreibe } from "./db.ts";
-import { protokolliereZugriffOffen, type ZugriffArt } from "./zugriff.ts";
+import { protokolliereZugriff, protokolliereZugriffOffen, type ZugriffArt } from "./zugriff.ts";
 import { zielPerson } from "./personen.ts";
 
 export interface KlasseInfo { gruppenKey: string; name: string; jahrgang: number | null }
@@ -43,6 +43,16 @@ export function protokolliereAnsicht(db: DatabaseSync, personId: string, art: Zu
   const roh = kontoRoh(db);
   if (!roh) return false;
   return protokolliereZugriffOffen(roh, personId, art, zielGegenstand(roh, gegenstand), jetztMs);
+}
+
+/**
+ * Zählt einen Export oder Druck im Zugriffsprotokoll. Anders als die Ansicht fail-closed: Lässt sich der Zugriff nicht eintragen, wirft die Funktion
+ * (die Route antwortet 503 und gibt keine Datei heraus), damit nie Daten ohne Spur herausgehen.
+ */
+export function protokolliereExport(db: DatabaseSync, personId: string, art: ZugriffArt, gegenstand: string, jetztMs: number): void {
+  const roh = kontoRoh(db);
+  if (!roh) throw new Error("Konto-Datenbank nicht erreichbar");
+  protokolliereZugriff(roh, personId, art, zielGegenstand(roh, gegenstand), jetztMs);
 }
 
 /** Ein Kind, das inzwischen in eine andere Konto-Person zusammengeführt wurde, steht unter der Zielperson (sonst fände die Löschkette die Zeile nicht) */
