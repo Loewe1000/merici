@@ -1,24 +1,26 @@
 // Verwaltung, Reiter „Konten“ (Plan einheitliche Anmeldung, 3.6, Paket 8b): Zuordnungen zwischen den Fächern. Zwei Bereiche, streng getrennt:
 //   - Fach-Admin: nur Personen MIT Zuordnung in diesem Fach, Trennen. Nie ein Hinweis auf andere Fächer, nie eine Zahl daraus (2.5).
 //   - Plattform-Admin (Betreiberliste, frische Anmeldung, bei zwei Personen Zweitbestätigung): Personenliste mit „auch in“, Zweifelsfälle,
-//     Zusammenführen, Trennen, Sperren, Entsperren, Anträge der Lehrkräfte, Auskunft (nur Zahlen). Löschen über Fächer gibt es hier nicht.
+//     Zusammenführen, Fach-Personen von Hand verknüpfen (auch Kinder ohne Konto-Person, etwa mit Anmeldecode: die Konto-Person entsteht erst dabei),
+//     Trennen, Sperren, Entsperren, Anträge der Lehrkräfte, Auskunft (nur Zahlen). Löschen über Fächer gibt es hier nicht.
 // Der Server entscheidet alles (kern/server/konto/admin-routes.ts); diese Seite zeigt nur, was er liefert, und leitet Ablehnungen in
 // verständliche Nachfragen um. Zusammenführen fragt vorher beim Server nach (Vorprüfung ohne Wirkung) und lässt die zutreffenden Punkte
 // (Rollen, Einzelkind-Rechte, Sperrliste) ausdrücklich bestätigen, bevor die Anfrage geht: So trägt auch eine Zweitbestätigung die
 // Ausnahme. Listen holt der Server seitenweise (Suche, Fach und „mehrere Fächer“ filtert er, nicht diese Seite). Texte an Lehrkräfte:
 // sachlich, ohne Anrede.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Ban, GitMerge, Link2Off, ShieldCheck } from "lucide-react";
+import { Ban, GitMerge, Link2, Link2Off, ShieldCheck } from "lucide-react";
 import { kontoUebersichtAktiv } from "../api-basis";
-import { gemerkterStatus, kontoAdminApi, statusLaden, type ZusammenAngaben } from "../konto-admin-api";
+import { gemerkterStatus, kontoAdminApi, statusLaden } from "../konto-admin-api";
 import { FACH_NAMEN, fachName } from "../shared/konto-types";
-import type { AntragZeile, AuskunftSicht, FachPersonZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, Seite, VorschlagZeile, ZugriffsZeile, ZusammenErgebnis } from "../shared/konto-admin-types";
+import type { AntragZeile, AuskunftSicht, FachGriff, FachPersonZeile, FachSuchZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, Seite, VerknuepfenVorpruefung, VorschlagZeile, ZugriffsZeile, ZusammenErgebnis } from "../shared/konto-admin-types";
 import { ConfirmDialog, Dialog, ErrorBox, Loading } from "./common";
 import { AdminKlassenleitung } from "./AdminKlassenleitung";
 import { Select } from "./Select";
 import {
-  alleBestaetigt, antragText, ausnahmeFuerCode, auchIn, auswahlUmschalten, FRISCH_HINWEIS, FREIGABE_NEU_ANFRAGEN, fehlerSicht, freigabeArtText, grundText,
-  KONTO_ZAEHLER_TEXT, kuerzungText, personText, rolleText, tabellenText, zeitText, zuordnungText, zusammenAngaben, zusammenPunkte, zweitHinweis,
+  alleBestaetigt, antragText, ausnahmeFuerCode, auchIn, auswahlUmschalten, fachPersonKurz, fachSuchText, FACHSUCHE_MIN, FRISCH_HINWEIS, FREIGABE_NEU_ANFRAGEN, fehlerSicht,
+  freigabeArtText, freigabeFachPersonenText, grundText, KONTO_ZAEHLER_TEXT, kuerzungText, neuePersonenText, personText, rolleText, tabellenText, zeitText, zuordnungText,
+  zusammenAngaben, zusammenPunkte, zweitHinweis,
   type Ausnahme, type ZusammenPunkt,
 } from "./konto-admin-text";
 import "./konto-admin.css";
@@ -253,11 +255,20 @@ function FachBereich() {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Plattform-Admin
 
-/** Nachfrage nach einer abgelehnten Operation, die eine ausdrückliche Bestätigung aufhebt (Rückfall, falls sich der Stand nach der Vorprüfung geändert hat) */
-interface Nachfrage { text: string; ausnahme: Ausnahme; angaben: ZusammenAngaben }
+/** Schalter der Zusammenführung, die ein Wiederholen ausdrücklich bestätigt (rollenAusnahme, kinderRechteBestaetigt, trotzSperrliste) */
+type Zusatz = Partial<Record<Ausnahme["schalter"], boolean>>;
 
-/** Eine Zusammenführung, die im Dialog vorgeprüft und bestätigt wird: Angaben für den Server (Person-ID oder fach:userId), Anzeige, ggf. der Zweifelsfall */
-interface ZusammenFrage { a: string; b: string; text: string; vorschlag?: string }
+/** Nachfrage nach einer abgelehnten Operation, die eine ausdrückliche Bestätigung aufhebt (Rückfall, falls sich der Stand nach der Vorprüfung geändert hat) */
+interface Nachfrage { text: string; ausnahme: Ausnahme; senden: (zusatz: Zusatz) => Promise<ZusammenErgebnis | null> }
+
+/**
+ * Eine Zusammenführung, die im Dialog vorgeprüft und bestätigt wird: Angaben für den Server (Person-ID oder fach:userId), Anzeige, ggf. der Zweifelsfall.
+ * `manuell` gesetzt: Fach-Personen von Hand verknüpfen (Paket 13), auch solche ohne Konto-Person; dann gelten die Griffe (Fach, users.id).
+ */
+interface ZusammenFrage { a: string; b: string; text: string; vorschlag?: string; manuell?: { a: FachGriff; b: FachGriff } }
+
+/** Eine in der Auswahl gewählte Fach-Person (Name und Rolle nur zur Anzeige, der Server liest beides selbst aus der Fach-Zeile) */
+interface GewaehltePerson extends FachGriff { name: string; rolle: string }
 
 function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neuStatus: () => void }) {
   const [suche, setSuche] = useState("");
@@ -277,22 +288,24 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
   /** zählt hoch, wenn eine Zusammenführung abgeschickt wurde: Die Personenliste nimmt dann ihre Auswahl zurück */
   const [auswahlZaehler, setAuswahlZaehler] = useState(0);
   const [auskunftFuer, setAuskunftFuer] = useState<string | null>(null);
+  /** Fach-Person aus einem Antrag der Lehrkraft, die als Seite A der Verknüpfung vorbelegt wird (`nr` zählt hoch, damit dieselbe Wahl erneut greift) */
+  const [vorgabe, setVorgabe] = useState<(GewaehltePerson & { nr: number }) | null>(null);
 
   const nameVon = useCallback((id: string) => {
     const p = personen.zeilen?.find((x) => x.id === id);
     return p ? personText(p) : `Person ${id.slice(0, 8)}`;
   }, [personen.zeilen]);
 
-  /** Zusammenführen mit Rückfrage bei Regeln, die eine ausdrückliche Bestätigung kennen (Rückfall; der Normalfall ist der Dialog mit der Vorprüfung) */
-  const zusammen = (angaben: ZusammenAngaben, start: () => Promise<ZusammenErgebnis | null>) =>
+  /** Zusammenführen oder Verknüpfen mit Rückfrage bei Regeln, die eine ausdrückliche Bestätigung kennen (Rückfall; der Normalfall ist der Dialog mit der Vorprüfung) */
+  const zusammen = (senden: (zusatz: Zusatz) => Promise<ZusammenErgebnis | null>) =>
     aktion.run(
-      start,
+      () => senden({}),
       (e) => zusammenText(e),
       (err) => {
         const f = fehlerSicht(err);
         const ausnahme = ausnahmeFuerCode(f.code);
         if (!ausnahme) return false;
-        setNachfrage({ text: f.text, ausnahme, angaben });
+        setNachfrage({ text: f.text, ausnahme, senden });
         return true;
       },
     );
@@ -331,8 +344,20 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
 
       <Antraege
         liste={antraege} busy={aktion.busy}
+        onVerknuepfen={(a) => {
+          setVorgabe({ fach: a.fach, userId: a.kind.userId, name: a.kind.name, rolle: "student", nr: Date.now() });
+          window.setTimeout(() => document.getElementById("ka-verknuepfen")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+        }}
         onErledigt={(a) => void aktion.run(() => kontoAdminApi.antragErledigt(a.id), "Als erledigt vermerkt. Der Freitext ist gelöscht.")}
         onAbgelehnt={(a) => void aktion.run(() => kontoAdminApi.antragAbgelehnt(a.id), "Abgelehnt. Der Freitext ist gelöscht.")}
+      />
+
+      <VerknuepfenBereich
+        busy={aktion.busy} vorgabe={vorgabe} zuruecksetzen={auswahlZaehler}
+        onVerknuepfen={(a, b) => setZusammenFrage({
+          a: `${a.fach}:${a.userId}`, b: `${b.fach}:${b.userId}`, text: `${fachPersonKurz(a)} und ${fachPersonKurz(b)}`,
+          manuell: { a: { fach: a.fach, userId: a.userId }, b: { fach: b.fach, userId: b.userId } },
+        })}
       />
 
       {kontoUebersichtAktiv() && <Zugriffsprotokoll />}
@@ -358,7 +383,11 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
             setZusammenFrage(null);
             setAuswahlZaehler((n) => n + 1);
             const { a: _a, b: _b, ...schalter } = angaben;
-            void zusammen(angaben, () => f.vorschlag ? kontoAdminApi.vorschlagBestaetigen(f.vorschlag, schalter) : kontoAdminApi.zusammenfuehren(angaben));
+            void zusammen((zusatz) => f.manuell
+              ? kontoAdminApi.verknuepfen({ ...f.manuell, ...schalter, ...zusatz })
+              : f.vorschlag
+                ? kontoAdminApi.vorschlagBestaetigen(f.vorschlag, { ...schalter, ...zusatz })
+                : kontoAdminApi.zusammenfuehren({ ...angaben, ...zusatz }));
           }}
         />
       )}
@@ -372,8 +401,7 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
           onConfirm={() => {
             const n = nachfrage;
             setNachfrage(null);
-            const angaben: ZusammenAngaben = { ...n.angaben, [n.ausnahme.schalter]: true };
-            void zusammen(angaben, () => kontoAdminApi.zusammenfuehren(angaben));
+            void zusammen((zusatz) => n.senden({ ...zusatz, [n.ausnahme.schalter]: true }));
           }}
         />
       )}
@@ -390,29 +418,48 @@ function zusammenText(e: ZusammenErgebnis | null): string {
 
 // ---- Zusammenführen: vorher zeigen, was passiert, und die zutreffenden Punkte ausdrücklich bestätigen lassen (Plan 2.9)
 
-function ZusammenDialog({ frage, onCancel, onSenden }: { frage: ZusammenFrage; onCancel: () => void; onSenden: (angaben: ZusammenAngaben) => void }) {
-  const { daten, fehler, neu } = useLaden<{ v: Awaited<ReturnType<typeof kontoAdminApi.zusammenVorpruefung>> }>(async () => ({ v: await kontoAdminApi.zusammenVorpruefung(frage.a, frage.b) }), true);
+function ZusammenDialog({ frage, onCancel, onSenden }: { frage: ZusammenFrage; onCancel: () => void; onSenden: (angaben: { a: string; b: string; rollenAusnahme?: boolean; kinderRechteBestaetigt?: boolean; trotzSperrliste?: boolean }) => void }) {
+  const manuell = frage.manuell;
+  const { daten, fehler, neu } = useLaden<{ v: VerknuepfenVorpruefung | Awaited<ReturnType<typeof kontoAdminApi.zusammenVorpruefung>> }>(
+    async () => ({ v: manuell ? await kontoAdminApi.verknuepfenVorpruefung(manuell.a, manuell.b) : await kontoAdminApi.zusammenVorpruefung(frage.a, frage.b) }), true,
+  );
   const v = daten?.v ?? null;
   const [bestaetigt, setBestaetigt] = useState<string[]>([]);
   const punkte: ZusammenPunkt[] = v ? zusammenPunkte(v) : [];
   const heikel = !!v && (v.lehrkraft || punkte.length > 0);
   const bereit = !!v && !v.hindernis && alleBestaetigt(punkte, bestaetigt);
   const umschalten = (schalter: string) => setBestaetigt((alt) => (alt.includes(schalter) ? alt.filter((x) => x !== schalter) : [...alt, schalter]));
+  // beim Verknüpfen von Hand liefert der Server zusätzlich die Seiten und die Zahl der neu entstehenden Konto-Personen
+  const mv = manuell && v ? (v as VerknuepfenVorpruefung) : null;
+  const seiten = mv?.seiten ?? [];
+  const neuText = mv ? neuePersonenText(mv.neuePersonen) : null;
   return (
     <Dialog
-      title="Zwei Personen zusammenführen?" subtitle={frage.text} onClose={onCancel}
+      title={manuell ? "Zwei Fach-Personen verknüpfen?" : "Zwei Personen zusammenführen?"} subtitle={frage.text} onClose={onCancel}
       actions={<>
         <button type="button" className="button secondary" onClick={onCancel} data-autofocus>Abbrechen</button>
-        <button type="button" className="button primary" disabled={!bereit} onClick={() => onSenden(zusammenAngaben(frage.a, frage.b, punkte, bestaetigt))}>Zusammenführen</button>
+        <button type="button" className="button primary" disabled={!bereit} onClick={() => onSenden(zusammenAngaben(frage.a, frage.b, punkte, bestaetigt))}>{manuell ? "Verknüpfen" : "Zusammenführen"}</button>
       </>}
     >
       {fehler && <ErrorBox message={fehler} onRetry={neu} />}
       {!daten && !fehler && <Loading />}
       {daten && !v && <ErrorBox message="Die Prüfung ist nicht lesbar. Bitte später erneut versuchen." />}
-      {v?.hindernis && <ErrorBox message={`${v.hindernis.text} Dieses Paar lässt sich nicht zusammenführen.`} />}
+      {v?.hindernis && <ErrorBox message={`${v.hindernis.text} Dieses Paar lässt sich nicht ${manuell ? "verknüpfen" : "zusammenführen"}.`} />}
       {v && !v.hindernis && (
         <div className="ka-zusammen">
-          <p>Die beiden Personen werden eine Person. Die Fach-Personen und ihre Daten bleiben unverändert. Rückgängig machen lässt sich das nur durch Trennen, das Paar steht danach auf der Sperrliste.</p>
+          <p>
+            Die beiden {manuell ? "Fach-Personen werden" : "Personen werden"} eine Person. Die Fach-Personen und ihre Daten bleiben unverändert. Rückgängig machen lässt sich das nur durch Trennen, das Paar steht danach auf der Sperrliste.
+          </p>
+          {seiten.length > 0 && (
+            <ul className="ka-zuordnungen">
+              {seiten.map((x) => (
+                <li key={`${x.fach}:${x.userId}`}>
+                  <span>{fachPersonKurz(x)}, {rolleText(x.rolle)}{x.neu ? ", noch ohne Konto-Person" : x.auchIn.length ? `, schon verbunden mit ${x.auchIn.map(fachName).join(" und ")}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {neuText && <p>{neuText} Sie bekommt keine Konto-Sitzung: Wer sich nur mit Anmeldecode oder lokal anmeldet, öffnet damit nie ein anderes Fach.</p>}
           {punkte.length > 0 && (
             <>
               <p className="ka-punkte-titel">Dafür ist eine ausdrückliche Bestätigung nötig:</p>
@@ -435,6 +482,91 @@ function ZusammenDialog({ frage, onCancel, onSenden }: { frage: ZusammenFrage; o
         </div>
       )}
     </Dialog>
+  );
+}
+
+// ---- Fach-Personen von Hand verknüpfen (Paket 13)
+
+/** Auswahl einer Fach-Person: Fach wählen, nach dem Namen suchen (mindestens zwei Zeichen), Treffer wählen. Der Server liefert nie eine Liste aller Personen. */
+function FachPersonWahl({ titel, wert, vorbelegtesFach, onWahl }: { titel: string; wert: GewaehltePerson | null; vorbelegtesFach: string; onWahl: (p: GewaehltePerson | null) => void }) {
+  const [fach, setFach] = useState(vorbelegtesFach);
+  const [suche, setSuche] = useState("");
+  const gesucht = useVerzoegert(suche.trim(), 300);
+  const liste = useSeitenListe<FachSuchZeile>(
+    (offset) => (gesucht.length >= FACHSUCHE_MIN ? kontoAdminApi.fachPersonen(fach, { suche: gesucht, offset }) : Promise.resolve({ zeilen: [], gesamt: 0 })),
+    [fach, gesucht],
+  );
+  const { zeilen, fehler } = liste;
+  if (wert) {
+    return (
+      <div className="ka-wahlkasten">
+        <p className="ka-wahltitel">{titel}</p>
+        <p><strong>{fachPersonKurz(wert)}</strong>, {rolleText(wert.rolle)}</p>
+        <button type="button" className="button small ghost" onClick={() => onWahl(null)}>Andere Person wählen</button>
+      </div>
+    );
+  }
+  return (
+    <div className="ka-wahlkasten">
+      <p className="ka-wahltitel">{titel}</p>
+      <div className="ka-werkzeuge">
+        <label className="ka-fach">
+          <span className="muted small-print">Fach</span>
+          <Select size="sm" value={fach} onChange={setFach} options={FACH_OPTIONEN.filter((o) => o.value !== "")} />
+        </label>
+        <label className="ka-suche">
+          <span className="muted small-print">Suche nach Namen</span>
+          <input type="search" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder={`Mindestens ${FACHSUCHE_MIN} Zeichen`} />
+        </label>
+      </div>
+      {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
+      {gesucht.length < FACHSUCHE_MIN && <p className="muted small-print">Der Name wird nur in diesem Fach gesucht. Es gibt keine Liste aller Personen.</p>}
+      {gesucht.length >= FACHSUCHE_MIN && !zeilen && !fehler && <Loading />}
+      {gesucht.length >= FACHSUCHE_MIN && zeilen && <Kuerzung liste={liste} was="Personen" />}
+      {gesucht.length >= FACHSUCHE_MIN && zeilen && (zeilen.length === 0 ? <p className="muted">Keine Person gefunden.</p> : (
+        <ul className="list ka-liste">
+          {zeilen.map((p) => (
+            <li key={p.userId} className="row compact ka-zeile">
+              <span className="row-main">
+                <span className="row-title">{fachSuchText(p)}</span>
+              </span>
+              <button type="button" className="button small secondary" onClick={() => onWahl({ fach, userId: p.userId, name: p.name, rolle: p.rolle })}>Wählen</button>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Zwei Fach-Personen von Hand verknüpfen. Für Kinder ohne IServ-Anmeldung (Anmeldecode, Einladung) und Fälle, die die automatische Zuordnung nicht
+ * erkennt. Die Konto-Person entsteht erst beim Verknüpfen. Der Dialog prüft vorab, was geschieht (Vorprüfung ohne Wirkung).
+ */
+function VerknuepfenBereich({ busy, vorgabe, zuruecksetzen, onVerknuepfen }: {
+  busy: boolean; vorgabe: (GewaehltePerson & { nr: number }) | null; zuruecksetzen: number; onVerknuepfen: (a: GewaehltePerson, b: GewaehltePerson) => void;
+}) {
+  const faecher = Object.keys(FACH_NAMEN);
+  const [a, setA] = useState<GewaehltePerson | null>(null);
+  const [b, setB] = useState<GewaehltePerson | null>(null);
+  useEffect(() => { setA(null); setB(null); }, [zuruecksetzen]);
+  useEffect(() => { if (vorgabe) { const { nr: _nr, ...person } = vorgabe; setA(person); setB(null); } }, [vorgabe]);
+  const gleichesFach = !!a && !!b && a.fach === b.fach;
+  return (
+    <Bereich id="ka-verknuepfen" titel="Fach-Personen verknüpfen">
+      <p className="muted">
+        Zwei Fach-Personen von Hand zu einer Person verbinden, zum Beispiel ein Kind mit Anmeldecode in zwei Fächern. Die Konto-Person entsteht erst dabei. Ergebnisse, Klassen und Rechte
+        bleiben je Fach. Eine Anmeldung mit Code oder lokal öffnet danach trotzdem kein anderes Fach. Lehrkräfte beantragen nur (siehe Anträge).
+      </p>
+      <div className="ka-verknuepfen">
+        <FachPersonWahl key={`a-${vorgabe?.nr ?? 0}-${zuruecksetzen}`} titel="Erste Fach-Person" wert={a} vorbelegtesFach={faecher[0]} onWahl={setA} />
+        <FachPersonWahl key={`b-${zuruecksetzen}-${b ? "gewaehlt" : "offen"}`} titel="Zweite Fach-Person" wert={b} vorbelegtesFach={faecher.find((f) => f !== a?.fach) ?? faecher[1] ?? faecher[0]} onWahl={setB} />
+      </div>
+      {gleichesFach && <p className="notice notice-info" role="note">Beide Fach-Personen liegen im selben Fach. Eine Person hat höchstens eine Fach-Person je Fach.</p>}
+      <div className="ka-knoepfe ka-verknuepfen-knopf">
+        <button type="button" className="button primary" disabled={busy || !a || !b || gleichesFach} onClick={() => a && b && onVerknuepfen(a, b)}><Link2 size={16} aria-hidden="true" /> Verknüpfen</button>
+      </div>
+    </Bereich>
   );
 }
 
@@ -487,7 +619,7 @@ function Freigaben({ zeilen, fehler, onRetry, busy, nameVon, onBestaetigen, onAb
             <li key={f.id} className="row compact ka-zeile">
               <span className="row-main">
                 <span className="row-title">{freigabeArtText(f)}</span>
-                <span className="row-meta">{f.personen.map((p) => nameVon(p.person)).join(" und ")} · angefragt {zeitText(f.angefragtAm)}{f.eigene ? " · selbst angefragt" : ""}, gültig bis {zeitText(f.verfaelltAm)}</span>
+                <span className="row-meta">{freigabeFachPersonenText(f) ?? f.personen.map((p) => nameVon(p.person)).join(" und ")} · angefragt {zeitText(f.angefragtAm)}{f.eigene ? " · selbst angefragt" : ""}, gültig bis {zeitText(f.verfaelltAm)}</span>
               </span>
               <span className="ka-knoepfe">
                 {!f.eigene && <button type="button" className="button small primary" disabled={busy} onClick={() => onBestaetigen(f)}>Bestätigen</button>}
@@ -503,15 +635,15 @@ function Freigaben({ zeilen, fehler, onRetry, busy, nameVon, onBestaetigen, onAb
 
 // ---- Anträge der Lehrkräfte
 
-function Antraege({ liste, busy, onErledigt, onAbgelehnt }: {
-  liste: SeitenListe<AntragZeile>; busy: boolean; onErledigt: (a: AntragZeile) => void; onAbgelehnt: (a: AntragZeile) => void;
+function Antraege({ liste, busy, onVerknuepfen, onErledigt, onAbgelehnt }: {
+  liste: SeitenListe<AntragZeile>; busy: boolean; onVerknuepfen: (a: AntragZeile) => void; onErledigt: (a: AntragZeile) => void; onAbgelehnt: (a: AntragZeile) => void;
 }) {
   const { zeilen, fehler } = liste;
   return (
     <Bereich id="ka-antraege" titel="Anträge der Lehrkräfte" zahl={zeilen ? liste.gesamt : undefined}>
       <p className="muted">
-        Lehrkräfte melden, dass ein Kind ihres Fachs auch in einem anderen Fach Zugang hat. Der Antrag verknüpft nichts. Das Gegenstück ist selbst zu suchen
-        (Personenliste unten), Zusammenführen ist ein eigener Vorgang. Der Freitext kann Namen enthalten und wird mit der Entscheidung gelöscht.
+        Lehrkräfte melden, dass ein Kind ihres Fachs auch in einem anderen Fach Zugang hat. Der Antrag verknüpft nichts. Das Gegenstück ist selbst zu suchen:
+        „Verknüpfen“ übernimmt das Kind als erste Fach-Person in den Bereich „Fach-Personen verknüpfen“. Der Freitext kann Namen enthalten und wird mit der Entscheidung gelöscht.
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -526,6 +658,7 @@ function Antraege({ liste, busy, onErledigt, onAbgelehnt }: {
                 {a.text && <span className="ka-freitext">{a.text}</span>}
               </span>
               <span className="ka-knoepfe">
+                <button type="button" className="button small secondary" disabled={busy || !a.kind.userId} onClick={() => onVerknuepfen(a)}><Link2 size={16} aria-hidden="true" /> Verknüpfen</button>
                 <button type="button" className="button small primary" disabled={busy} onClick={() => onErledigt(a)}>Erledigt</button>
                 <button type="button" className="button small secondary" disabled={busy} onClick={() => onAbgelehnt(a)}>Ablehnen</button>
               </span>

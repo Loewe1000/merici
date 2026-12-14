@@ -12,6 +12,8 @@ Merici Informatik hat einen eingebauten MCP-Server. Damit kann eine Lehrkraft mi
 2. `SESSION_SECRET` fest setzen. Aus ihm werden die Pseudonyme abgeleitet. Ändert es sich, ändern sich alle Pseudonyme.
 3. Server neu starten. Im Log steht `[mcp] MCP-Server AN: …/mcp`.
 
+Im gemeinsamen Container (`apps/merici-alle`) hat jedes Fach seinen eigenen Pfad: `PUBLIC_URL/informatik/mcp` (`PUBLIC_URL` ohne Fach). Aktiviert wird MCP dort für alle Fächer mit `MCP_ENABLED=true` oder nur für dieses Fach mit `INFORMATIK__MCP_ENABLED=true`. **Ein Schlüssel gilt nur für dieses Fach**, auch mit gemeinsamem Konto (`KONTO_SCHICHT=an`): Wer MCP in mehreren Fächern nutzt, legt je Fach einen Schlüssel an und trägt je Fach einen Server ein. Dasselbe gilt für die Rolle „MCP“. Mit `KONTO_MCP_ABLAUF=an` (Standard aus) läuft ein Schlüssel 90 Tage nach der letzten Benutzung ab, und ein neuer entsteht nur nach einer Anmeldung, die höchstens 15 Minuten zurückliegt.
+
 Hinter einem Reverse-Proxy muss `/mcp` wie `/api` an den Node-Server weitergereicht werden. Es gibt nur POST-Anfragen mit JSON-Antworten, SSE oder Websockets braucht der Proxy nicht.
 
 ## Rolle „MCP“ zuweisen (Admin)

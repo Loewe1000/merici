@@ -33,8 +33,16 @@
 .ka-punkte .ka-nur { align-items: flex-start; font-weight: 500; }
 .ka-punkte .ka-nur input { flex: none; margin-top: 12px; }
 .ka-punkte-titel { font-weight: 700; }
+.ka-verknuepfen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.ka-wahlkasten { display: grid; align-content: start; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ka-wahlkasten p { margin: 0; }
+.ka-wahltitel { font-weight: 700; }
+.ka-verknuepfen-knopf { margin-top: 12px; justify-content: flex-start; }
 .ka-antrag { margin-top: 28px; }
 .ka-antrag-form { max-width: 520px; }
+@media (max-width: 760px) {
+  .ka-verknuepfen { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 640px) {
   .row.ka-zeile, .row.ka-person { grid-template-columns: minmax(0, 1fr); }
   .ka-knoepfe { justify-content: flex-start; }

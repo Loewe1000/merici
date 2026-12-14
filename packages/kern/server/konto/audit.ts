@@ -13,6 +13,8 @@ export const AUDIT_ARTEN = [
   "entsperrt",
   /** Zusammenführen über Rollen hinweg mit zweiter Bestätigung (2.5, 2.6): ein eigener Eintrag zusätzlich zu „zusammengefuehrt“ */
   "zusammengefuehrt-rollenausnahme",
+  /** Manuelle Verknüpfung durch Plattform-Admins (Paket 13): Zahl der Konto-Personen, die dabei erst entstanden sind (Fach-Personen ohne Konto-Person, etwa Code-Kinder), zusätzlich zu „zusammengefuehrt“ */
+  "manuell-verknuepft",
   /** Aufräumlauf oder konten-bereinigen: Zahl der entfernten Zuordnungen */
   "bereinigt",
   /** Zusammenführen: Zahl der Einzelkind-Rechte, die auf die Zielperson übergingen (2.9, Bestätigung der Plattform-Admins) */

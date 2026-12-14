@@ -24,6 +24,10 @@ export type KontoFehlerCode =
   | "sub"
   | "sperrliste"
   | "kinderrechte"
+  /** manuelles Verknüpfen: eine Demo-Person lässt sich nie verknüpfen */
+  | "demo"
+  /** manuelles Verknüpfen: die IServ-Kennung der Fach-Person gehört im Konto schon einer Person (Zweifelsfall, nicht von Hand überspielen) */
+  | "kennung"
   /** Löschen über alle Fächer: eine Fach-Person ist Lehrkraft (ihre Klassen gingen mit), ohne ausdrückliche Zustimmung */
   | "lehrkraft"
   /** Löschen über alle Fächer: die Tabellen eines Fachs der Person fehlen in der Datei */

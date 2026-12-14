@@ -1,4 +1,4 @@
-// Zweitbestätigung (Plan einheitliche Anmeldung, 2.5 c, 2.6): Eine heikle Operation (Zusammenführen über Rollen oder mit Lehrkräften, mit
+// Zweitbestätigung (Plan einheitliche Anmeldung, 2.5 c, 2.6): Eine heikle Operation (Zusammenführen und manuelles Verknüpfen über Rollen oder mit Lehrkräften, mit
 // Einzelkind-Rechten oder gegen die Sperrliste; Entsperren) wartet als Zeile in konto__freigabe, bis eine ZWEITE Plattform-Admin-Person sie
 // bestätigt. Die Zeile trägt nur Art und Parameter (Person-IDs, Schalter), nie Namen. Sie verfällt nach 24 Stunden; wer sie angefragt hat,
 // kann sie zurücknehmen, nie selbst bestätigen. Stehen in KONTO_ADMIN_UUIDS weniger als zwei Werte, gibt es keine Freigabe: Die Operation
@@ -12,7 +12,7 @@ import { alle, eine, schreibe, type KontoRoh } from "./db.ts";
 import { KontoFehler } from "./operationen.ts";
 
 export const FREIGABE_STUNDEN = 24;
-export type FreigabeArt = "zusammenfuehren" | "entsperren" | "recht-vergeben";
+export type FreigabeArt = "zusammenfuehren" | "verknuepfen" | "entsperren" | "recht-vergeben";
 export type FreigabeStatus = "offen" | "ausgefuehrt" | "abgelehnt" | "zurueckgenommen" | "verfallen";
 
 export interface FreigabeZeile {

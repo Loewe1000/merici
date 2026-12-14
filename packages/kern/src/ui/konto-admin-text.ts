@@ -1,7 +1,7 @@
 // Texte und kleine Entscheidungen der Verwaltung des Kontos (AdminKonten.tsx, KontoAntrag.tsx), ohne React und ohne Browser, damit sie in
 // Node getestet werden können. Texte an Lehrkräfte: sachlich, ohne Anrede, nie „du“ (Plan, Standardabnahme „Neue Texte“).
 import { FACH_NAMEN, fachName } from "../shared/konto-types";
-import type { AntragZeile, AuskunftTabelle, FreigabeZeile, KontoAdminStatus, PersonZeile, ZuordnungZeile, ZusammenVorpruefung } from "../shared/konto-admin-types";
+import type { AntragZeile, AuskunftTabelle, FachSuchZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, ZuordnungZeile, ZusammenVorpruefung } from "../shared/konto-admin-types";
 
 export const ROLLE_TEXT: Record<string, string> = { teacher: "Lehrkraft", student: "Schüler:in" };
 export const rolleText = (rolle: string): string => ROLLE_TEXT[rolle] ?? rolle;
@@ -124,7 +124,7 @@ export const FRISCH_HINWEIS = "Für Zusammenführen, Trennen, Sperren, Entsperre
 export const FREIGABE_NEU_ANFRAGEN = "Die Anfrage enthält die dafür nötige ausdrückliche Bestätigung nicht. Bitte die Anfrage ablehnen. Die anfragende Person kann den Vorgang dann in der Personenliste neu anfragen und dort die Bestätigung geben.";
 
 export const freigabeArtText = (f: Pick<FreigabeZeile, "art">): string =>
-  f.art === "zusammenfuehren" ? "Zusammenführen zweier Personen" : f.art === "recht-vergeben" ? "Recht für die fachübergreifenden Ansichten vergeben" : "Entsperren einer Person";
+  f.art === "zusammenfuehren" ? "Zusammenführen zweier Personen" : f.art === "verknuepfen" ? "Verknüpfen zweier Fach-Personen von Hand" : f.art === "recht-vergeben" ? "Recht für die fachübergreifenden Ansichten vergeben" : "Entsperren einer Person";
 
 /** Kurzer Satz zu einem Antrag der Lehrkraft: „Kind X (Mathe) hat auch Zugang in Physik“ */
 export const antragText = (a: Pick<AntragZeile, "kind" | "fach" | "zielFach">): string =>
@@ -143,3 +143,37 @@ export const kontenTabSichtbar = (s: KontoAdminStatus | null | undefined): boole
 /** Fächer, in die ein Antrag zielen darf: alle außer dem eigenen (feste Fächer der Plattform; der Server lehnt ein nicht laufendes Fach ab) */
 export const antragZielFaecher = (eigenes: string): string[] => Object.keys(FACH_NAMEN).filter((f) => f !== eigenes);
 export const ANTRAG_MAX_ZEICHEN = 500;
+
+// ---- Fach-Personen von Hand verknüpfen (Paket 13)
+
+/** Herkunft einer Fach-Person in der Auswahl: woher sie sich anmeldet (und ob sich damit überhaupt eine Konto-Sitzung ergäbe) */
+export const HERKUNFT_TEXT: Record<FachSuchZeile["herkunft"], string> = {
+  umgebung: "IServ",
+  verwaltung: "anderer Anbieter",
+  lokal: "lokales Konto oder Einladung",
+  "ohne-kennung": "Anmeldecode oder ohne Kennung",
+};
+
+/** Zeile der Auswahl: „Name, Schüler:in, IServ, auch in Physik“ (ohne Namen ein Hinweis statt einer leeren Stelle) */
+export function fachSuchText(p: FachSuchZeile): string {
+  const auch = p.auchIn.length ? `, auch in ${p.auchIn.map(fachName).join(" und ")}` : "";
+  return `${p.name || "ohne Namen"}, ${rolleText(p.rolle)}, ${HERKUNFT_TEXT[p.herkunft]}${p.konto ? "" : ", noch ohne Konto-Person"}${auch}`;
+}
+
+/** Kurze Beschriftung einer gewählten Fach-Person: „Name (Mathe)“ */
+export const fachPersonKurz = (p: { name: string; fach: string }): string => `${p.name || "ohne Namen"} (${fachName(p.fach)})`;
+
+/** Mindestlänge der Suche (wie im Server), danach erst fragt die Auswahl nach */
+export const FACHSUCHE_MIN = 2;
+
+/** Beim Verknüpfen von Hand: wo erst eine Konto-Person entsteht (Hinweis im Dialog); null, wenn beide schon eine haben */
+export function neuePersonenText(neuePersonen: number): string | null {
+  if (neuePersonen <= 0) return null;
+  return neuePersonen === 1
+    ? "Für eine der beiden Fach-Personen entsteht dabei erst eine Konto-Person."
+    : "Für beide Fach-Personen entsteht dabei erst eine Konto-Person.";
+}
+
+/** Namen der Fach-Personen einer Freigabe zum Verknüpfen von Hand, sonst null */
+export const freigabeFachPersonenText = (f: Pick<FreigabeZeile, "fachPersonen">): string | null =>
+  f.fachPersonen.length ? f.fachPersonen.map(fachPersonKurz).join(" und ") : null;

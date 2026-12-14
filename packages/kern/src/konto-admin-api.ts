@@ -2,8 +2,8 @@
 import { request } from "./api-basis";
 import { erzeugeStatusSpeicher } from "./shared/konto-admin-status";
 import {
-  liesAntraege, liesAuskunft, liesZugriffe, liesFachZuordnungen, liesFreigaben, liesGesamt, liesPersonen, liesStatus, liesVorpruefung, liesVorschlaege, liesZusammenErgebnis,
-  type AntragZeile, type AuskunftSicht, type FachPersonZeile, type FreigabeZeile, type KontoAdminStatus, type PersonZeile, type Seite, type VorschlagZeile, type ZugriffsZeile, type ZusammenErgebnis,
+  liesAntraege, liesAuskunft, liesZugriffe, liesFachSuche, liesFachZuordnungen, liesFreigaben, liesGesamt, liesPersonen, liesStatus, liesVerknuepfenVorpruefung, liesVorpruefung, liesVorschlaege, liesZusammenErgebnis,
+  type AntragZeile, type AuskunftSicht, type FachGriff, type FachPersonZeile, type FachSuchZeile, type FreigabeZeile, type KontoAdminStatus, type PersonZeile, type Seite, type VorschlagZeile, type VerknuepfenVorpruefung, type ZugriffsZeile, type ZusammenErgebnis,
   type ZusammenVorpruefung,
 } from "./shared/konto-admin-types";
 
@@ -22,6 +22,9 @@ const abfrage = (teile: Record<string, string | number | undefined | false>): st
 const seite = <T,>(antwort: unknown, zeilen: T[]): Seite<T> => ({ zeilen, gesamt: liesGesamt(antwort, zeilen.length) });
 
 export interface ZusammenAngaben { a: string; b: string; rollenAusnahme?: boolean; kinderRechteBestaetigt?: boolean; trotzSperrliste?: boolean }
+
+/** Angaben zum Verknüpfen von Hand: die beiden Fach-Personen und die ausdrücklichen Bestätigungen der Vorprüfung */
+export interface VerknuepfenAngaben { a: FachGriff; b: FachGriff; rollenAusnahme?: boolean; kinderRechteBestaetigt?: boolean; trotzSperrliste?: boolean }
 
 export const kontoAdminApi = {
   status: async (): Promise<KontoAdminStatus> => liesStatus(await lesen("/status")),
@@ -52,6 +55,15 @@ export const kontoAdminApi = {
   /** Vorprüfung ohne Wirkung: was die Zusammenführung bedeutet und welche Bestätigungen sie braucht; null, wenn die Antwort nicht lesbar ist */
   zusammenVorpruefung: async (a: string, b: string): Promise<ZusammenVorpruefung | null> => liesVorpruefung(await senden("/plattform/zusammenfuehren/vorpruefung", { a, b })),
   zusammenfuehren: async (angaben: ZusammenAngaben): Promise<ZusammenErgebnis | null> => liesZusammenErgebnis(await senden("/plattform/zusammenfuehren", angaben)),
+  /** Suche nach Fach-Personen eines Fachs (mindestens zwei Zeichen, höchstens eine Seite je Anfrage) für das Verknüpfen von Hand */
+  fachPersonen: async (fach: string, filter: ListenFilter = {}): Promise<Seite<FachSuchZeile>> => {
+    const antwort = await lesen(`/plattform/fachpersonen${abfrage({ fach, suche: filter.suche?.trim(), offset: filter.offset })}`);
+    return seite(antwort, liesFachSuche(antwort));
+  },
+  /** Vorprüfung ohne Wirkung: wo eine Konto-Person erst entsteht und welche Bestätigungen nötig sind; null, wenn die Antwort nicht lesbar ist */
+  verknuepfenVorpruefung: async (a: FachGriff, b: FachGriff): Promise<VerknuepfenVorpruefung | null> => liesVerknuepfenVorpruefung(await senden("/plattform/verknuepfen/vorpruefung", { a, b })),
+  /** Fach-Personen von Hand verknüpfen (auch ohne Konto-Person); mit zwei Plattform-Admins bei heiklen Fällen nur eine Anfrage (202, wartet) */
+  verknuepfen: async (angaben: VerknuepfenAngaben): Promise<ZusammenErgebnis | null> => liesZusammenErgebnis(await senden("/plattform/verknuepfen", angaben)),
   trennen: (fach: string, userId: string) => senden<{ ok: true }>("/plattform/trennen", { fach, userId }),
   sperren: (person: string) => senden<{ ok: true }>("/plattform/sperren", { person }),
   /** mit zwei Plattform-Admins nur eine Anfrage (202, wartet), sonst sofort */

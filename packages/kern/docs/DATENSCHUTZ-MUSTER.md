@@ -79,10 +79,54 @@ Bei einzelnen Aufgaben (z. B. „Nenne ein Gerät, das …“) wird die eingegeb
 unserem Server / den Dienst OpenRouter, Sitz USA] geschickt. Übertragen wird nur dieser kurze Text, ohne Namen, Konto oder Klasse.
 [Bei OpenRouter: Grundlage der Übermittlung ist … ; alternativ die KI-Prüfung ausschalten.]
 
+*optional:* **Gemeinsames Konto über die Fächer**
+Nur streichen oder anpassen, wenn `KONTO_SCHICHT` eingeschaltet ist. Dann verknüpft Merici die Fach-Personen eines Menschen (Mathe, Physik, Informatik,
+Musik) zu einer Konto-Person, damit sich die Person nur einmal anmelden muss und die Lehrkraft einer Klasse sie in mehreren Fächern sieht.
+
+- Verknüpft wird nach der Kennung des Schulkontos ([IServ-Kennung]). Ist die Zuordnung nicht eindeutig, entscheidet ein Mensch (Plattform-Administration),
+  nie eine stille Vermutung. Kinder, die sich nur mit Zugangscode anmelden, verknüpfen die Plattform-Administratorinnen und -Administratoren
+  bei Bedarf von Hand. Ergebnisse, Klassen und Rechte bleiben je Fach getrennt, die Verknüpfung führt keine Ergebnisse zusammen.
+- Gespeichert wird je Fach-Person eine Zuordnung zur Konto-Person mit Rolle und Stand der Zuordnung sowie die Schulkonto-Kennung. Bei Zweifelsfällen kommen
+  die Kennungen der beteiligten Fach-Personen hinzu (bei gelöschten Kindern nur ein Hash), bei Anträgen von Lehrkräften ein Freitext, der Namen enthalten kann, bis zur Entscheidung.
+  Ein Anmeldecode oder ein lokales Konto bekommt dadurch
+  keinen Zugang zu einem anderen Fach.
+- Wer verknüpfen darf: nur [die benannten Plattform-Administratorinnen und -Administratoren]. Heikle Vorgänge (Lehrkräfte, verschiedene Rollen,
+  Sperren) bestätigt eine zweite Person, sobald es mindestens zwei gibt. Jeder Vorgang steht im Protokoll (nur Zahlen und Kennungen, keine Namen).
+- Eltern, Kinder und Lehrkräfte können die Verknüpfung über [Kontakt] prüfen und lösen lassen. Gelöst wird sie von der Plattform-Administration, das Paar
+  wird danach nie wieder automatisch verknüpft.
+
+*optional:* **Klassenlehrkraft-Übersicht** (nur mit `KONTO_UEBERSICHT`)
+Klassenlehrkräfte sehen ihre Klasse über alle Fächer. Zweck: Überblick über Lernstand und Aktivität der eigenen Klasse für die Klassenführung.
+Empfänger: die bestätigte Klassenlehrkraft (höchstens drei je Klasse) und die Plattform-Administration. Eine Klassenlehrkraft wird erst nach Bestätigung
+wirksam, die Zuordnung endet am 30. September des folgenden Schuljahres und muss ab 1. August neu beantragt werden. Kinder zählen nur, wenn sie im
+Fach über das Schulkonto in der Klasse stehen. Von Hand angelegte Klassen erweitern die Ansicht nicht. Einzelkind-Rechte (Kurs, Tutorium) vergibt
+nur die Plattform-Administration.
+
+*optional:* **Zugriffsprotokoll der Übersichten**
+Jeder Aufruf einer fachübergreifenden Ansicht wird je Lehrkraft, Art, Gegenstand (Klasse oder Kind als Kennung) und Tag gezählt, ohne Inhalte. Die Plattform-Administration
+kann die Zähler einsehen. Frist: 180 Tage.
+
 **Wie lange die Daten bleiben**
 Lösungsprotokolle werden nach [365] Tagen gelöscht. Ergebnisse und Lernstand bleiben, solange jemand die Schule besucht,
 und werden [zum Ende des Schuljahres / beim Verlassen der Schule] gelöscht. Rückmeldungen löschen die Administratoren,
 sobald sie bearbeitet sind.
+Mit gemeinsamem Konto kommen diese Fristen hinzu (der Aufräumlauf des Betreibers wendet sie an):
+
+- Konto-Sitzungen laufen nach [30] Tagen ab (gleitend) und werden beim Abmelden und beim Aufräumen entfernt.
+- Das Protokoll des Kontos (Verknüpfen, Trennen, Sperren) und das Zugriffsprotokoll der Übersichten werden nach 180 Tagen gelöscht.
+- Abmelde-Marken (damit eine Abmeldung überall wirkt) werden nach 400 Tagen gelöscht.
+- Die Sperrmarke eines gelöschten Kindes im Vorschlags-Bestand (nur ein Hash, kein Klartext) bleibt bis zum Ende des Schuljahres, höchstens 12 Monate.
+- Zweifelsfälle (Vorschläge zur Verknüpfung): bestätigte 180 Tage nach der Entscheidung, offene nach einem Jahr.
+- Abgelehnte und getrennte Paare (die Sperrliste, damit das Paar nie wieder automatisch verknüpft wird) bleiben nicht nach 180 Tagen, sondern so lange, wie beide Fach-Personen
+  im Fach bestehen. Sie werden gelöscht, sobald eine der beiden Fach-Personen nicht mehr existiert oder 24 Monate lang keine Aktivität war. Bei gelöschten Kindern bleibt nur eine Marke aus einem Hash
+  (kein Klartext) bis zum Ende des Schuljahres, höchstens 12 Monate.
+- Zweitbestätigungen sind 24 Stunden gültig und werden 180 Tage nach der Entscheidung gelöscht.
+- Anträge von Lehrkräften („dieses Kind hat auch in einem anderen Fach Zugang“): entschiedene nach 30 Tagen, offene nach 90 Tagen. Der Freitext (Namen) ist schon nach der Entscheidung weg.
+- Anträge zur Klassenleitung: offene nach 30 Tagen abgelehnt, die Namen darin sofort gelöscht; beendete und abgelehnte Zeilen nach 180 Tagen.
+- Konto-Personen, deren Fach-Person es nicht mehr gibt oder die 24 Monate nicht aktiv war, werden entfernt. Gesperrte Personen bleiben, solange die Sperre gilt.
+- Löscht eine Lehrkraft ein Kind im Fach, löscht Merici die Zuordnung im Konto mit. Ein Löschprotokoll (`data/.konten-loeschprotokoll`) merkt sich, was nach einer Wiederherstellung einer Sicherung erneut zu löschen ist (keine Namen).
+- **Sicherungen:** Sie enthalten den Stand des Kontos wie der Fächer. Die Aufbewahrung legt die Schule fest ([x] Tage); das Werkzeug des Betreibers
+  `konten-wiederanwenden` wendet nach einer Wiederherstellung die Löschungen und Sperren erneut an, damit gelöschte Kinder nicht zurückkehren.
 
 **Ihre Rechte**
 Sie haben das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung sowie auf Widerspruch
@@ -105,4 +149,20 @@ Stand: [Datum]
 | Empfänger | nur schulintern; optional Push-Dienste der Browser-Hersteller (verschlüsselter Inhalt), optional KI-Dienst (nur Freitext ohne Personenbezug) |
 | Drittland | nein, außer bei Push-Diensten bzw. OpenRouter (falls genutzt) |
 | Löschfristen | Lösungsprotokolle nach [365] Tagen (`ATTEMPT_LOG_DAYS`), übrige Daten [zum Schuljahresende / beim Abgang] |
+| *optional:* gemeinsames Konto | Zweck: einmalige Anmeldung und Klassenüberblick über Fächer; Datenkategorien: Kennung des Schulkontos, Zuordnung Fach-Person zu Konto-Person mit Rolle und Stand, Zweifelsfälle mit Kennungen (bei gelöschten Kindern nur ein Hash), Freitext von Anträgen bis zur Entscheidung, Protokoll (ohne Namen); Empfänger: [Plattform-Administration], Klassenlehrkräfte (nur Übersicht der eigenen Klasse); Fristen siehe Abschnitt „Wie lange die Daten bleiben“ (Protokolle 180 Tage, bestätigte Zweifelsfälle 180 Tage, abgelehnte und getrennte Paare, solange beide Fach-Personen bestehen, höchstens bis 24 Monate ohne Aktivität, Marken 400 Tage, Konto-Personen nach 24 Monaten ohne Aktivität) |
 | Technische Maßnahmen | HTTPS, Sitzungs-Cookies HttpOnly/Secure, Passwörter als scrypt-Hash, Zugangsgeheimnisse verschlüsselt, Rechte je Klasse, [regelmäßige] Sicherung der Datenbank |
+
+---
+
+## Für die Datenschutz-Abstimmung: Restrisiken des gemeinsamen Kontos
+
+Diese Punkte bleiben auch mit der Umsetzung bestehen und gehören offen in die Abwägung der Schule (nur relevant mit `KONTO_SCHICHT`):
+
+1. **Alle Fächer laufen im selben Prozess und in derselben Datei.** Die Trennung der Fächer ist eine Frage der Programmierung, nicht des Betriebssystems.
+   Ein Fehler in einem Fach kann Daten eines anderen betreffen. Gemildert durch Zugriff auf das Konto nur über eine Schicht mit Prüftest, getrennte Tabellen je Fach und die Möglichkeit, das Konto vollständig zurückzubauen.
+2. **Die IServ-Sitzung bleibt nach dem Abmelden bei Merici bestehen.** Merici meldet nur sich selbst ab. Wer an einem fremden Gerät IServ nicht abmeldet, kann sich dort mit einem Klick wieder anmelden.
+   Die Abmeldung in Merici wirkt in allen Fächern sofort (Abmelde-Marke), die Sitzung bei IServ liegt außerhalb.
+3. **Folgeschaden bei einer Sicherheitslücke in der Oberfläche (XSS).** Mit einer gültigen Sitzung kann ein Angreifer in einem Fach vieles tun. Das gemeinsame Konto verlängert diese Reichweite
+   auf die verknüpften Fächer, soweit die Konto-Sitzung gilt. Gemildert durch kurze Frische für heikle Aktionen (15 Minuten), Ablauf der MCP-Schlüssel (`KONTO_MCP_ABLAUF`) und die Zweitbestätigung.
+4. **Falsche Verknüpfung durch Menschen.** Eine von Hand verknüpfte Person kann die falsche sein. Jeder Vorgang steht im Protokoll und lässt sich trennen (das Paar bleibt danach gesperrt).
+5. **Sicherungen** enthalten gelöschte Daten bis zum Ende ihrer Aufbewahrung. Nach einer Wiederherstellung sind die Löschungen erneut anzuwenden (`konten-wiederanwenden`).

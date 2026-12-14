@@ -473,6 +473,49 @@ ISERV_URL=http://localhost:9400 OIDC_CLIENT_ID=mericimathe OIDC_CLIENT_SECRET=ge
 Beim Klick auf „Mit IServ anmelden“ kann man dann zwischen einer Lehrkraft (Gruppe „Klasse 5a“), einer Schülerin
 und einem Konto ohne Gruppen wählen. Unit-Tests der Claim-Verarbeitung: `npx tsx --test server/tests/*.test.ts`.
 
+### Gemeinsames Konto über die Fächer (optional, Standard aus)
+
+Mit `KONTO_SCHICHT=an` (nur im gemeinsamen Container `apps/merici-alle`, mindestens zwei Fächer in `FAECHER`) legt Merici in der Gesamtdatei Tabellen
+`konto__*` an. Eine Konto-Person fasst die Fach-Personen eines Menschen zusammen (je Fach höchstens eine). Fach-Tabellen, Ergebnisse, Klassen und
+Rechte bleiben je Fach. Ohne den Schalter gibt es keine Tabelle und kein verändertes Verhalten. Alle Schalter gelten für alle Fächer gleich
+(ohne Fach-Präfix), nur `KONTO_SITZUNG` lässt sich je Fach setzen. Änderungen wirken nach einem Neustart des Containers.
+
+| Schalter | Standard | Wirkung |
+|---|---|---|
+| `KONTO_SCHICHT` | aus | Tabellen, Konto-Personen, Zuordnung der Fach-Personen, Zweifelsfälle, Sperrliste |
+| `KONTO_SITZUNG` | aus | eine Konto-Sitzung (Cookie `__Host-mer_session`) für alle Fächer; `KONTO_SESSION_DAYS` (1 bis 365, Standard 30, gleitend) |
+| `KONTO_ADMIN_UUIDS` | leer | Plattform-Admins als `iserv_uuid`-Werte (Komma oder Leerzeichen), nie Anmeldenamen. Leer: niemand. Ab zwei Werten verlangen heikle Vorgänge eine zweite Person |
+| `KONTO_MCP_ABLAUF` | aus | MCP-Schlüssel laufen nach 90 Tagen ohne Benutzung ab, neue nur nach einer Anmeldung von höchstens 15 Minuten. Ein Schlüssel gilt immer nur für sein Fach |
+| `KONTO_UEBERSICHT`, `KLASSENLEHRKRAFT_BESTAETIGUNG`, `KONTO_KLASSENGRUPPEN` | aus, `an`, leer | Klassenleitung (nächster Abschnitt) |
+
+**Wie Personen zusammenkommen.**
+
+1. *Automatisch:* Beim Anmelden mit IServ und beim Anlegen der Konto-Personen (`merici-daten konten-verknuepfen`) gilt die IServ-Kennung (`uuid`).
+   Passt sie eindeutig, wird verknüpft. Sonst entsteht ein Zweifelsfall (Verwaltung › Konten › Zweifelsfälle), nie eine stille Verknüpfung.
+2. *Von Hand (Plattform-Admins):* Verwaltung › Konten › „Fach-Personen verknüpfen“. Gewählt werden zwei Fach-Personen aus zwei verschiedenen
+   Fächern (Suche nach dem Namen, mindestens zwei Zeichen, nie eine Liste aller Personen). Das geht auch für Kinder, die sich nur mit Anmeldecode oder
+   lokal anmelden und deshalb keine Konto-Person haben: **Die Konto-Person entsteht erst beim Verknüpfen**, in derselben Transaktion. Der Dialog zeigt
+   vorher, was geschieht (Vorprüfung ohne Wirkung). Für ausdrückliche Bestätigungen (verschiedene Rollen, Einzelkind-Rechte, Sperrliste) und
+   die Zweitbestätigung gelten dieselben Regeln wie beim Zusammenführen. Ein Anmeldecode oder ein lokales Konto bekommt dadurch keine Konto-Sitzung:
+   Wer sich so anmeldet, öffnet kein zweites Fach. Auch für eine IServ-Person öffnet eine von Hand angelegte Zuordnung kein anderes Fach still: Sie gilt nicht als frisch bestätigt (kein `claims_stand`), das andere Fach verlangt dort weiter seine eigene Anmeldung. Das Verknüpfen ist im Audit ohne Namen vermerkt (nur Zahlen), Trennen macht es rückgängig, das Paar steht dann auf der Sperrliste.
+3. *Antrag einer Lehrkraft:* Lehrkräfte melden unter „Mein Konto“, dass ein Kind ihres Fachs auch in einem anderen Fach Zugang hat. Der Antrag
+   verknüpft nichts. Ein Plattform-Admin übernimmt das Kind mit „Verknüpfen“ in die Auswahl, sucht die Gegenseite und prüft sie selbst.
+
+**Passwort vergessen (lokales Konto).** Der Weg bleibt unverändert: `docker exec -it merici node fach.mjs <fach> admin-reset-password <anmeldename>`.
+Das Zurücksetzen beendet auch die Konto-Sitzungen der Person (alle Fächer), sie meldet sich danach überall neu an. Ein manuell verknüpftes Konto
+verhält sich dabei wie jedes andere.
+
+**Zweitbestätigung.** Mit zwei oder mehr Plattform-Admins wirken heikle Vorgänge (Zusammenführen und Verknüpfen mit Lehrkräften, über Rollen
+hinweg, mit Einzelkind-Rechten oder gegen die Sperrliste, Entsperren, Rechte) erst, wenn eine zweite Person sie bestätigt (Frist 24 Stunden,
+ein neues Anmelden der bestätigenden Person innerhalb von 15 Minuten ist nötig). Mit einem Wert in `KONTO_ADMIN_UUIDS` entfällt die zweite Bestätigung ausdrücklich, das Audit
+vermerkt es. Empfohlen sind zwei Personen.
+
+**Rückweg.** Die Konto-Schicht lässt sich vollständig zurücknehmen (Export der Entscheidungen, `konten-zurueck`, `KONTO_SCHICHT=aus`), die Fach-Tabellen
+bleiben dabei unverändert. Ablauf und Befehle: `apps/merici-alle/README.md`, Abschnitt „Konten: Export und Rückweg“.
+
+**Datenschutz.** Löschfristen, Zugriffsprotokoll, Backup-Fristen und Restrisiken stehen in `packages/kern/docs/DATENSCHUTZ-MUSTER.md`, Abschnitt
+„Gemeinsames Konto über die Fächer“. Vor dem Einschalten ist die Abstimmung mit der Datenschutzbeauftragten der Schule nötig.
+
 ### Klassenleitung im gemeinsamen Konto (optional, Standard aus)
 
 Läuft die Konto-Schicht (`KONTO_SCHICHT=an`, mehrere Fächer in einem Container, `KONTO_SITZUNG=an`), können Klassenlehrkräfte eine Klasse

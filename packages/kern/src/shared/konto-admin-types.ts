@@ -23,12 +23,14 @@ export interface PersonZeile { id: string; gesperrt: boolean; zuordnungen: Zuord
 export interface VorschlagSeite { fach: string; userId: string | null; name: string }
 export interface VorschlagZeile { id: string; angelegt: string; grund: string; a: VorschlagSeite; b: VorschlagSeite }
 
-export type FreigabeArt = "zusammenfuehren" | "entsperren" | "recht-vergeben";
+export type FreigabeArt = "zusammenfuehren" | "verknuepfen" | "entsperren" | "recht-vergeben";
 export interface FreigabeZeile {
   id: string;
   art: FreigabeArt;
   /** Rolle im Vorgang (a, b, person) und Konto-Person-ID, nie Namen */
   personen: { rolle: string; person: string }[];
+  /** nur beim Verknüpfen von Hand: die beiden Fach-Personen mit Namen zur Anfragezeit (sie haben noch keine Konto-Person) */
+  fachPersonen: { rolle: string; fach: string; name: string }[];
   angefragtAm: string;
   verfaelltAm: string;
   /** hat die eigene Person die Freigabe angefragt (dann darf sie nur zurücknehmen) */
@@ -64,8 +66,18 @@ export interface AuskunftSicht {
   konto: Record<string, number>;
 }
 
+/** Eine Fach-Person als Treffer der Auswahl beim Verknüpfen von Hand (nur Plattform-Admins): ohne Kennungen, mit Herkunft und „auch in“ */
+export type Herkunft = "umgebung" | "verwaltung" | "lokal" | "ohne-kennung";
+export interface FachSuchZeile { userId: string; name: string; rolle: string; herkunft: Herkunft; konto: boolean; auchIn: string[] }
+
+/** Die gewählte Fach-Person: Fach und users.id (der Server liest Namen und Rolle selbst aus der Fach-Zeile) */
+export interface FachGriff { fach: string; userId: string }
+
 /** Eine Seite einer Liste: gezeigte Zeilen und die Zahl aller Treffer (größer als die Zeilen = die Liste ist gekürzt) */
 export interface Seite<T> { zeilen: T[]; gesamt: number }
+
+/** Eine Seite der Vorprüfung beim Verknüpfen von Hand */
+export interface VerknuepfenSeite { fach: string; userId: string; name: string; rolle: string; neu: boolean; auchIn: string[] }
 
 /** POST /plattform/zusammenfuehren/vorpruefung: was eine Zusammenführung bedeutet, ohne Wirkung */
 export interface ZusammenVorpruefung {
@@ -81,7 +93,7 @@ export interface ZusammenVorpruefung {
 
 /** Ergebnis von Zusammenführen und Bestätigen: ausgeführt oder wartet auf eine zweite Person */
 export type ZusammenErgebnis =
-  | { wartet: false; ziel: string; zuordnungen: number; fachPersonen: number; neuGesperrt: boolean }
+  | { wartet: false; ziel: string; zuordnungen: number; fachPersonen: number; neuGesperrt: boolean; neuAngelegt: number }
   | { wartet: true; freigabe: FreigabeZeile };
 
 // ---- Prüfer ----------------------------------------------------------------------------------------------------------------------
@@ -164,10 +176,11 @@ export function liesVorschlaege(w: unknown): VorschlagZeile[] {
 export function liesFreigabe(w: unknown): FreigabeZeile | null {
   if (!istObjekt(w)) return null;
   const id = str(w.id);
-  const art = w.art === "zusammenfuehren" || w.art === "entsperren" || w.art === "recht-vergeben" ? w.art : null;
+  const art = w.art === "zusammenfuehren" || w.art === "verknuepfen" || w.art === "entsperren" || w.art === "recht-vergeben" ? w.art : null;
   if (!id || !art) return null;
   const personen = liste(w.personen).map((p) => ({ rolle: str(p.rolle) ?? "", person: str(p.person) ?? "" })).filter((p) => p.person);
-  return { id, art, personen, angefragtAm: str(w.angefragtAm) ?? "", verfaelltAm: str(w.verfaelltAm) ?? "", eigene: w.eigene === true };
+  const fachPersonen = liste(w.fachPersonen).map((p) => ({ rolle: str(p.rolle) ?? "", fach: str(p.fach) ?? "", name: str(p.name) ?? "" })).filter((p) => p.fach);
+  return { id, art, personen, fachPersonen, angefragtAm: str(w.angefragtAm) ?? "", verfaelltAm: str(w.verfaelltAm) ?? "", eigene: w.eigene === true };
 }
 
 export function liesFreigaben(w: unknown): FreigabeZeile[] {
@@ -230,5 +243,34 @@ export function liesZusammenErgebnis(w: unknown): ZusammenErgebnis | null {
     return f ? { wartet: true, freigabe: f } : null;
   }
   if (w.ok !== true) return null;
-  return { wartet: false, ziel: str(w.ziel) ?? "", zuordnungen: typeof w.zuordnungen === "number" ? w.zuordnungen : 0, fachPersonen: typeof w.fachPersonen === "number" ? w.fachPersonen : 0, neuGesperrt: w.neuGesperrt === true };
+  return { wartet: false, ziel: str(w.ziel) ?? "", zuordnungen: typeof w.zuordnungen === "number" ? w.zuordnungen : 0, fachPersonen: typeof w.fachPersonen === "number" ? w.fachPersonen : 0, neuGesperrt: w.neuGesperrt === true, neuAngelegt: zahl(w.neuAngelegt) };
+}
+
+/** Antwort der Vorprüfung beim Verknüpfen von Hand: wie die der Zusammenführung, dazu wo erst eine Konto-Person entsteht */
+export interface VerknuepfenVorpruefung extends ZusammenVorpruefung { neuePersonen: number; seiten: VerknuepfenSeite[] }
+
+export function liesVerknuepfenVorpruefung(w: unknown): VerknuepfenVorpruefung | null {
+  const v = liesVorpruefung(w);
+  if (!v || !istObjekt(w)) return null;
+  const seiten: VerknuepfenSeite[] = [];
+  for (const s of liste(w.seiten)) {
+    const fach = str(s.fach);
+    const userId = str(s.userId);
+    if (fach && userId) seiten.push({ fach, userId, name: str(s.name) ?? "", rolle: str(s.rolle) ?? "", neu: s.neu === true, auchIn: Array.isArray(s.auchIn) ? s.auchIn.filter((f): f is string => typeof f === "string") : [] });
+  }
+  return { ...v, neuePersonen: zahl(w.neuePersonen), seiten };
+}
+
+const HERKUENFTE: readonly Herkunft[] = ["umgebung", "verwaltung", "lokal", "ohne-kennung"];
+
+/** Treffer der Fach-Personen-Suche (GET /plattform/fachpersonen): kaputte Zeilen fallen einzeln weg */
+export function liesFachSuche(w: unknown): FachSuchZeile[] {
+  const aus: FachSuchZeile[] = [];
+  for (const p of liste(istObjekt(w) ? w.personen : null)) {
+    const userId = str(p.userId);
+    const herkunft = HERKUENFTE.find((h) => h === p.herkunft);
+    if (!userId || !herkunft) continue;
+    aus.push({ userId, name: str(p.name) ?? "", rolle: str(p.rolle) ?? "", herkunft, konto: p.konto === true, auchIn: Array.isArray(p.auchIn) ? p.auchIn.filter((f): f is string => typeof f === "string") : [] });
+  }
+  return aus;
 }

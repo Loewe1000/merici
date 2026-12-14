@@ -7,8 +7,8 @@
 //   Lehrkraft:  POST /antrag
 //       Verknüpfung beantragen: nur Freitext, nur für ein Kind des eigenen Fachs, ohne Suche über Fachgrenzen (2.6). Antwort immer gleich.
 //   Plattform-Admin (KONTO_ADMIN_UUIDS, konto/plattform-admin.ts): /plattform/*
-//       Personenliste mit „auch in“, Zweifelsfälle, Zusammenführen, Trennen, Sperren, Entsperren, Zweitbestätigung (Freigaben), Anträge,
-//       Auskunft. Ohne Konto-Sitzung, mit falscher uuid oder als Nicht-Lehrkraft kein Recht (403, immer derselbe Text). Heikle Operationen
+//       Personenliste mit „auch in“, Zweifelsfälle, Zusammenführen, Verknüpfen von Fach-Personen von Hand (auch ohne Konto-Person, Paket 13),
+//       Trennen, Sperren, Entsperren, Zweitbestätigung (Freigaben), Anträge, Auskunft. Ohne Konto-Sitzung, mit falscher uuid oder als Nicht-Lehrkraft kein Recht (403, immer derselbe Text). Heikle Operationen
 //       verlangen eine frische Anmeldung (403, Code konto-frisch). Zusammenführen mit Lehrkräften, über Rollen, mit Einzelkind-Rechten oder
 //       gegen die Sperrliste und Entsperren verlangen bei mindestens zwei Plattform-Admins eine zweite Person (konto/freigabe.ts), bei
 //       weniger entfällt sie mit einem Audit-Eintrag. Löschen über Fächer gibt es hier nicht (nur das Betreiberwerkzeug).
@@ -40,6 +40,10 @@ import { datenOrdnerVon, protokolliereFachPersonen } from "./protokoll-betrieb.t
 import { faecherListe } from "./schalter.ts";
 import { leseZugriffe, ZUGRIFF_ARTEN, ZUGRIFF_TAGE, type ZugriffArt } from "./zugriff.ts";
 import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
+import {
+  namensMuster, pruefeVerknuepfen, probeVerknuepfen, sucheFachPersonen, SUCHE_MIN, verknuepfeFachPersonen,
+  type FachGriff, type VerknuepfenErgebnis,
+} from "./verknuepfen-manuell.ts";
 
 type Umgebung = Record<string, string | undefined>;
 
@@ -47,6 +51,11 @@ const FACH_NAME = /^[a-z]{2,20}$/;
 const MAX_TEXT = 500;
 const MAX_OFFENE_ANTRAEGE = 20;
 const MAX_PERSONEN = 500;
+/** Treffer der Auswahl von Fach-Personen je Anfrage (die Auswahl ist eine Suche, keine Liste aller Personen) */
+const MAX_FACHSUCHE = 50;
+
+/** Parameter einer manuellen Verknüpfung (so auch in der Freigabe gespeichert: Griffe (Fach, users.id), nie Namen) */
+interface VerknuepfenParam { a: FachGriff; b: FachGriff; rollenAusnahme: boolean; kinderRechteBestaetigt: boolean; trotzSperrliste: boolean }
 
 export interface KontoAdminAbhaengigkeiten {
   db: DatabaseSync;
@@ -84,15 +93,6 @@ function startOffset(c: Context): number {
   if (roh === undefined) return 0;
   if (!/^\d{1,7}$/.test(roh)) throw new HttpError(400, "Ungültige Angabe: Beginn der Liste.");
   return Number(roh);
-}
-
-/**
- * LIKE-Muster für einen Namen: Groß- und Kleinschreibung für Umlaute wie für ASCII (SQLite kennt bei LIKE nur ASCII), deshalb die
- * Schreibweisen wie eingegeben, kleingeschrieben und mit großem Anfangsbuchstaben je Wort. Sonderzeichen von LIKE sind entwertet.
- */
-function namensMuster(suche: string): string[] {
-  const kapital = suche.replace(/(^|\s)(\S)/gu, (_m, vor: string, z: string) => vor + z.toUpperCase());
-  return [...new Set([suche, suche.toLowerCase(), kapital])].map((m) => `%${m.replace(/[\\%_]/g, (z) => "\\" + z)}%`);
 }
 
 const text = (wert: unknown, was: string, max = 200): string => {
@@ -361,7 +361,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
       const noetig = brauchtZweite(k, p);
       if (noetig && zweitbestaetigungAktiv(env())) {
         const f = legeFreigabeAn(k.roh, "zusammenfuehren", { ...p }, a.personId, jetztIso());
-        return c.json({ wartet: true as const, freigabe: freigabeSicht(f, a.personId) }, 202);
+        return c.json({ wartet: true as const, freigabe: freigabeSicht(k, f, a.personId) }, 202);
       }
       const e = fuehreZusammen(k, a, p, { entfaellt: noetig });
       return c.json({ ok: true as const, ziel: e.ziel, zuordnungen: e.zuordnungen, fachPersonen: e.betroffen.length, neuGesperrt: e.neuGesperrt });
@@ -414,6 +414,96 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     });
   });
 
+  // ---------------------------------------------------------------------------------------------------------------------------------
+  // Plattform-Admin: Fach-Personen von Hand verknüpfen (Plan 2.6, Paket 13). Auch Fach-Personen ohne Konto-Person (Code, Einladung, lokale
+  // Konten): Die Konto-Person entsteht erst dabei, in derselben Transaktion (konto/verknuepfen-manuell.ts). Lehrkräfte beantragen nur (POST /antrag).
+
+  const griff = (wert: unknown, was: string): FachGriff => {
+    if (!wert || typeof wert !== "object" || Array.isArray(wert)) throw new HttpError(400, `Ungültige Angabe: ${was}.`);
+    const w = wert as Record<string, unknown>;
+    const fach = text(w.fach, "Fach", 20);
+    if (!FACH_NAME.test(fach)) throw new HttpError(400, "Ungültige Angabe: Fach.");
+    return { fach, userId: text(w.userId, "Person") };
+  };
+  const verknuepfenParam = (body: Record<string, unknown>): VerknuepfenParam => ({
+    a: griff(body.a, "Person A"), b: griff(body.b, "Person B"),
+    rollenAusnahme: body.rollenAusnahme === true, kinderRechteBestaetigt: body.kinderRechteBestaetigt === true, trotzSperrliste: body.trotzSperrliste === true,
+  });
+  /** Parameter einer gespeicherten Freigabe prüfen: fehlerhafte Zeilen führen nichts aus */
+  const verknuepfenAusFreigabe = (p: Record<string, unknown>): VerknuepfenParam => {
+    const g = (w: unknown): FachGriff => {
+      const o = (w && typeof w === "object" ? w : {}) as Record<string, unknown>;
+      if (typeof o.fach !== "string" || typeof o.userId !== "string" || !FACH_NAME.test(o.fach) || !o.userId) throw new KontoFehler("unbekannt", "Diese Freigabe ist nicht lesbar.");
+      return { fach: o.fach, userId: o.userId };
+    };
+    return { a: g(p.a), b: g(p.b), rollenAusnahme: p.rollenAusnahme === true, kinderRechteBestaetigt: p.kinderRechteBestaetigt === true, trotzSperrliste: p.trotzSperrliste === true };
+  };
+  const verknuepfenOptionen = (p: VerknuepfenParam, von: string, jetzt: string) => ({
+    faecher: faecherListe(env()), von, jetzt,
+    rollenAusnahme: p.rollenAusnahme, kinderRechteBestaetigt: p.kinderRechteBestaetigt, trotzSperrliste: p.trotzSperrliste,
+  });
+
+  const fuehreVerknuepfen = (k: KontoKontext, a: PlattformAdminSicht, p: VerknuepfenParam, opt: { freigabe?: string; entfaellt: boolean }): VerknuepfenErgebnis => {
+    const jetzt = jetztIso();
+    return verknuepfeFachPersonen(k.roh, p.a, p.b, {
+      ...verknuepfenOptionen(p, a.personId, jetzt),
+      vorCommit: (r) => {
+        if (r.neuGesperrt) protokoll("gesperrt", r.betroffen);
+        if (opt.entfaellt) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.ziel, { zahl: 1, zeit: jetzt });
+        if (opt.freigabe) schliesseFreigabe(k.roh, opt.freigabe, "ausgefuehrt", a.personId, jetzt);
+      },
+    });
+  };
+
+  app.get("/plattform/fachpersonen", (c) => kontoPruefung(() => {
+    const k = kontext();
+    plattform(c, k);
+    const faecher = faecherListe(env());
+    const fach = c.req.query("fach") ?? "";
+    if (!FACH_NAME.test(fach) || !faecher.includes(fach)) throw new HttpError(400, "Ungültige Angabe: Fach.");
+    const suche = suchbegriff(c);
+    if (suche.length < SUCHE_MIN) throw new HttpError(400, `Bitte mindestens ${SUCHE_MIN} Zeichen für die Suche eingeben.`);
+    const beginn = startOffset(c);
+    const { zeilen, gesamt } = sucheFachPersonen(k.roh, { fach, suche, faecher, limit: MAX_FACHSUCHE, offset: beginn });
+    return c.json({ gesamt, beginn, personen: zeilen });
+  }));
+
+  /** Vorprüfung ohne Wirkung (Rollen, Lehrkraft, Sperrliste, Einzelkind-Rechte, harte Hindernisse, wo eine Konto-Person erst entsteht) */
+  app.post("/plattform/verknuepfen/vorpruefung", async (c) => {
+    const body = await readJson(c);
+    const p = verknuepfenParam(body);
+    return kontoPruefung(() => {
+      const k = kontext();
+      plattform(c, k);
+      return mitKontoFehlern(() => {
+        const v = pruefeVerknuepfen(k.roh, p.a, p.b, { faecher: faecherListe(env()), jetzt: jetztIso() });
+        const heikel = v.rollenVerschieden || v.lehrkraft || v.sperrlistePaare > 0 || v.einzelkindRechte > 0;
+        return c.json({ ...v, zweiteNoetig: heikel && zweitbestaetigungAktiv(env()) });
+      });
+    });
+  });
+
+  app.post("/plattform/verknuepfen", async (c) => {
+    const body = await readJson(c);
+    const p = verknuepfenParam(body);
+    return kontoPruefung(() => {
+      const k = kontext();
+      const a = plattform(c, k, { frisch: true });
+      return mitKontoFehlern(() => {
+        // Probelauf mit denselben Regeln und Ausnahmen: Ein Verstoß (Rollen, Kennungen, Sperrliste, Einzelkind-Rechte) meldet sich sofort, auch wenn die
+        // Zweitbestätigung ansteht (sonst liefe die Anfrage erst beim Bestätigen in eine Regel, die sich nicht mehr aufheben lässt)
+        const probe = probeVerknuepfen(k.roh, p.a, p.b, verknuepfenOptionen(p, a.personId, jetztIso()));
+        const noetig = p.rollenAusnahme || p.kinderRechteBestaetigt || p.trotzSperrliste || probe.betroffen.some((f) => f.rolle === "teacher");
+        if (noetig && zweitbestaetigungAktiv(env())) {
+          const f = legeFreigabeAn(k.roh, "verknuepfen", { ...p }, a.personId, jetztIso());
+          return c.json({ wartet: true as const, freigabe: freigabeSicht(k, f, a.personId) }, 202);
+        }
+        const e = fuehreVerknuepfen(k, a, p, { entfaellt: noetig });
+        return c.json({ ok: true as const, ziel: e.ziel, zuordnungen: e.zuordnungen, fachPersonen: e.betroffen.length, neuGesperrt: e.neuGesperrt, neuAngelegt: e.neuAngelegt });
+      });
+    });
+  });
+
   app.post("/plattform/trennen", async (c) => {
     const body = await readJson(c);
     const fach = text(body.fach, "Fach", 20);
@@ -457,7 +547,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
         const ziel = waehlePerson(k.roh, person);
         if (zweitbestaetigungAktiv(env())) {
           const f = legeFreigabeAn(k.roh, "entsperren", { person: ziel }, a.personId, jetztIso());
-          return c.json({ wartet: true as const, freigabe: freigabeSicht(f, a.personId) }, 202);
+          return c.json({ wartet: true as const, freigabe: freigabeSicht(k, f, a.personId) }, 202);
         }
         return c.json(entsperreMitAudit(k, a, ziel, {}));
       });
@@ -480,15 +570,25 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
   // ---------------------------------------------------------------------------------------------------------------------------------
   // Plattform-Admin: Zweitbestätigung
 
-  const freigabeSicht = (f: FreigabeZeile, ich: string) => ({
+  const freigabeSicht = (k: KontoKontext, f: FreigabeZeile, ich: string) => ({
     id: f.id, art: f.art, personen: Object.entries(f.parameter).filter(([name, v]) => typeof v === "string" && ["a", "b", "person"].includes(name)).map(([name, wert]) => ({ rolle: name, person: wert as string })),
+    // manuelles Verknüpfen trägt Fach-Personen (Fach, users.id), keine Konto-Personen: Namen erst zur Anfragezeit aus den Fach-Zeilen
+    ...(f.art === "verknuepfen" ? { fachPersonen: fachPersonenDerFreigabe(k, f) } : {}),
     angefragtAm: f.angefragtAm, verfaelltAm: f.verfaelltAm, eigene: f.angefragtVon === ich,
   });
+  const fachPersonenDerFreigabe = (k: KontoKontext, f: FreigabeZeile) => {
+    try {
+      const p = verknuepfenAusFreigabe(f.parameter);
+      return [p.a, p.b].map((g, i) => ({ rolle: i === 0 ? "a" : "b", fach: g.fach, name: fachZeile(k.roh, g.fach, g.userId)?.name ?? "" }));
+    } catch {
+      return [];
+    }
+  };
 
   app.get("/plattform/freigaben", (c) => kontoPruefung(() => {
     const k = kontext();
     const a = plattform(c, k);
-    return c.json({ freigaben: offeneFreigaben(k.roh, jetztIso()).map((f) => freigabeSicht(f, a.personId)) });
+    return c.json({ freigaben: offeneFreigaben(k.roh, jetztIso()).map((f) => freigabeSicht(k, f, a.personId)) });
   }));
 
   app.post("/plattform/freigaben/:id/bestaetigen", (c) => kontoPruefung(() => {
@@ -504,6 +604,10 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
         const p = f.parameter as unknown as ZusammenParam;
         const e = fuehreZusammen(k, a, p, { freigabe: f.id, entfaellt: false });
         return c.json({ ok: true as const, ziel: e.ziel, zuordnungen: e.zuordnungen, fachPersonen: e.betroffen.length, neuGesperrt: e.neuGesperrt });
+      }
+      if (art === "verknuepfen") {
+        const e = fuehreVerknuepfen(k, a, verknuepfenAusFreigabe(f.parameter), { freigabe: f.id, entfaellt: false });
+        return c.json({ ok: true as const, ziel: e.ziel, zuordnungen: e.zuordnungen, fachPersonen: e.betroffen.length, neuGesperrt: e.neuGesperrt, neuAngelegt: e.neuAngelegt });
       }
       if (art === "recht-vergeben") {
         // Recht ansicht-admin (8.1): vergeben und die Freigabe schließen in EINER Transaktion; die Regeln (kein Schüler, nicht gesperrt) gelten auch jetzt noch
