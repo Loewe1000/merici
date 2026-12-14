@@ -13,6 +13,9 @@
 //   STANDARD_FACH   Ziel alter Links ohne Fach (…/#/tp/x), Standard: das erste Fach
 //   PORT            Port des Verteilers, Standard 8787
 //   TRUST_PROXY_HOPS Zahl der Proxys vor dem Container (Standard 1); für die Fach-Server zählt der Verteiler einen dazu
+//   KONTO_INTERN    nicht einzustellen: Zufallsgeheimnis für die internen Kennzahlen-Routen der Fächer (Header x-konto-intern), der Verteiler erzeugt es
+//                   bei jedem Start und setzt es in jede Worker-Umgebung (eine Angabe in der .env gilt nie). Browser-Anfragen an
+//                   /api/konto/kennzahlen/… (auch /<fach>/…) beantwortet er mit 404
 //   MATHE__XYZ=…    setzt XYZ nur für ein Fach (ebenso PHYSIK__, INFORMATIK__), z. B. MATHE__MCP_ENABLED=true
 //   TESTSYSTEM_HINWEIS  Text des Banners „Testsystem“ in allen Fächern (nur Testinstallationen, Standard: kein Banner)
 //   Löschfrist einer Testkopie: liegt im Datenordner die Datei .testkopie-ablauf (schreibt nur der Host, Eigner root), startet der
@@ -24,12 +27,13 @@
 // einem kurzen Thread) → Fach-Threads starten → Port öffnen. Stimmt etwas mit den Daten nicht, startet nichts.
 
 import http from "node:http";
+import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { ALLE, fachUmgebung, kontoSchalterFehler } from "./faecher.mjs";
+import { ALLE, fachUmgebung, istKennzahlenPfad, kontoSchalterFehler } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
 import { ABLAUF_DATEI, darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
@@ -76,7 +80,9 @@ let uebernahme = null;
 /** Stand für /healthz: pruefen → schema → laeuft (oder fehler) */
 let phase = "pruefen";
 
-const umgebungFuer = (fach) => fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher, warn: (z) => console.warn(`[verteiler] ${z}`) });
+// Geheimnis der internen Kennzahlen-Routen (/api/konto/kennzahlen/…, Header x-konto-intern): bei jedem Start neu, nur im Speicher, in jeder Worker-Umgebung gleich
+const kontoIntern = crypto.randomBytes(32).toString("hex");
+const umgebungFuer = (fach) => fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher, kontoIntern, warn: (z) => console.warn(`[verteiler] ${z}`) });
 
 /** Ausgaben eines Threads zeilenweise mit Fach-Kennung weitergeben */
 function zeilen(strom, ziel, fach) {
@@ -206,6 +212,8 @@ function startseite(req, res, pfad) {
 
 /** Fach und Pfad für den Fach-Server: aus dem Pfad, sonst aus dem Referer (Bilder mit absolutem Pfad aus einer Fach-Seite) */
 function ziel(req, pfad) {
+  // Die internen Kennzahlen-Routen gibt es für Browser nie (404): weder /<fach>/api/konto/kennzahlen/… noch der Referer-Rückfall mit absolutem Pfad
+  if (istKennzahlenPfad(pfad)) return null;
   const teil = pfad.split("/")[1];
   if (faecher.includes(teil)) return { fach: teil, pfad: pfad.slice(teil.length + 1) || "/" };
   if (pfad === "/" || pfad === "/index.html") return null;
@@ -231,6 +239,8 @@ function kopfzeilen(req, fach) {
   kopf["x-forwarded-host"] ??= req.headers.host ?? "";
   kopf["x-forwarded-proto"] ??= publicUrl.startsWith("https://") ? "https" : "http";
   kopf["x-forwarded-prefix"] = `/${fach}`;
+  // das Geheimnis der internen Routen reist nie vom Browser zum Fach-Server (auch nicht, wenn jemand es errät)
+  for (const name of Object.keys(kopf)) if (name.toLowerCase() === "x-konto-intern") delete kopf[name];
   return kopf;
 }
 

@@ -13,6 +13,7 @@ import { apiRoutes, csrfGuard, sessionMiddleware, type AppEnv } from "./api.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { cacheInvalidation, configureCache } from "@schule/kern/server/cache.ts";
 import { createClassCompute } from "@schule/kern/server/class-compute.ts";
+import { kennzahlenRouten } from "@schule/kern/server/kennzahlen/routen.ts";
 import { compressResponses } from "@schule/kern/server/compress.ts";
 import { ATTACHMENT_REQUEST_BYTES, ATTACHMENT_UPLOAD_PATH } from "@schule/kern/server/suggestion-attachments.ts";
 import { oidcRoutes, ssoRoutes } from "@schule/kern/server/oidc.ts";
@@ -67,7 +68,8 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   // Zwischenspeicher teurer Auswertungen (kern/server/cache.ts); jede schreibende Anfrage leert ihn, außer den Schnellwegen dort
   configureCache(db, { enabled: config.responseCache });
   // Rechenhaus für die Klassen-Auswertungen: Worker-Thread, wenn der Zwischenspeicher an ist und die Datenbank eine Datei ist
-  createClassCompute({ db, catalog, builtinSheets, useWorker: config.responseCache && config.classWorker });
+  // kennzahlenModul: Rechner der Kennzahlen dieser App für den Rechen-Thread der Bahn „kennzahlen“ (kennzahlen.app.ts, Paket 10c)
+  createClassCompute({ db, catalog, builtinSheets, useWorker: config.responseCache && config.classWorker, kennzahlenModul: new URL("./kennzahlen.app.ts", import.meta.url).href });
 
   const app = new Hono<AppEnv>();
   app.use("*", cacheInvalidation(db));
@@ -119,6 +121,9 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   const smallLimit = apiLimit(1024 * 1024);
   const attachmentLimit = apiLimit(ATTACHMENT_REQUEST_BYTES); // Anhang zu „Aufgabentyp vorschlagen“: 10 MB als Base64 in JSON
   app.use("/api/*", (c, next) => (c.req.method === "POST" && c.req.path === ATTACHMENT_UPLOAD_PATH ? attachmentLimit(c, next) : smallLimit(c, next)));
+  // Interne Kennzahlen-Routen für die fachübergreifenden Übersichten (kern/server/kennzahlen/routen.ts): nur mit Header x-konto-intern (Geheimnis des
+  // Verteilers), sonst 404; laufen vor dem CSRF-Schutz und der Sitzungs-Middleware, lesen nur das Konto-Cookie und stellen nie eine Fach-Sitzung aus
+  app.route("/api/konto/kennzahlen", kennzahlenRouten({ db, secure: config.cookieSecure }));
   app.use("/api/*", csrfGuard(config.publicUrl));
   app.use("/api/*", sessionMiddleware({ db, config, session, secret, catalog }));
   for (const { path, app: sub } of activityRoutes({ db, config, secret })) app.route(path, sub); // Aktivitäten der App (in Merici Musik keine außer den Übungen)

@@ -262,3 +262,40 @@ test("Verteiler gestaffelt (Informatik aus, Musik an): Code-Login im aus-Fach be
     await beendeVerteiler(v);
   }
 });
+
+test("Verteiler: die internen Kennzahlen-Routen sind für Browser nie erreichbar (404 vom Verteiler, auch mit Referer-Rückfall und mit erratenem Header), die Fach-Routen laufen normal", { timeout: 240_000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-konto-kz-"));
+  const port = 18814;
+  const v = verteiler(dir, port, { INFORMATIK__KONTO_SITZUNG: "an", MUSIK__KONTO_SITZUNG: "an", KONTO_UEBERSICHT: "an" });
+  const gesund = await warteGesund(port, ["informatik", "musik"]);
+  assert.deepEqual([gesund.informatik, gesund.musik], [true, true], v.log());
+  try {
+    const abfrage = async (pfad: string, kopf: Record<string, string> = {}) => {
+      const r = await fetch(`http://127.0.0.1:${port}${pfad}`, { redirect: "manual", headers: { Origin: `http://localhost:${port}`, ...kopf } });
+      return { status: r.status, art: r.headers.get("content-type") ?? "", text: await r.text() };
+    };
+    // vom Verteiler selbst beantwortet: Text statt JSON { error, code } eines Fach-Servers
+    for (const pfad of [
+      "/informatik/api/konto/kennzahlen/schule", "/musik/api/konto/kennzahlen/klasse/uuid:x", "/INFORMATIK/api/konto/Kennzahlen/schule",
+      "/informatik/api%2Fkonto/kennzahlen/schule", "/informatik/api/konto/./kennzahlen/mitglieder/uuid:x", "/informatik/api/konto/x/../kennzahlen/schule",
+    ]) {
+      const r = await abfrage(pfad);
+      assert.equal(r.status, 404, pfad);
+      assert.match(r.art, /text\/plain/, `${pfad}: vom Verteiler, nicht vom Fach`);
+    }
+    // Referer-Rückfall: absoluter Pfad ohne Fach, aus einer Fach-Seite
+    const referer = await abfrage("/api/konto/kennzahlen/schule", { Referer: `http://127.0.0.1:${port}/informatik/` });
+    assert.equal(referer.status, 404);
+    assert.match(referer.art, /text\/plain/, "auch der Referer-Rückfall führt nie zu einem Fach");
+    // ein erratener oder gefälschter Header kommt nie beim Fach an: Der Verteiler leitet gar nicht erst weiter
+    const falsch = await abfrage("/informatik/api/konto/kennzahlen/schule", { "x-konto-intern": "erraten", "X-Konto-Intern": "erraten2" });
+    assert.equal(falsch.status, 404);
+    assert.match(falsch.art, /text\/plain/);
+    // das Fach selbst antwortet auf andere Pfade ganz normal (kein 404 vom Verteiler), und der Header wird auch dort nicht durchgereicht
+    const me = await abfrage("/informatik/api/me", { "x-konto-intern": "erraten" });
+    assert.equal(me.status, 401);
+    assert.match(me.art, /json/);
+  } finally {
+    await beendeVerteiler(v);
+  }
+});

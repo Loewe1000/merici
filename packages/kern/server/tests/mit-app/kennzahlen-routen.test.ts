@@ -1,0 +1,468 @@
+// Interne Kennzahlen-Routen eines Fachs in der echten App (Paket 10c, kennzahlen/routen.ts): /api/konto/kennzahlen/…
+// Tür (Geheimnis, Schalter, 404), Rechteprüfung aus Paket 9 (Kind-Sitzung 403, fremder Gegenstand 404), Anker-Runde, Beleg, Liste, Schule,
+// Drosselung, 503 statt Rückfall, keine Fach-Sitzung, Teilaufrufe leeren den Zwischenspeicher nicht.
+// npx tsx --test ../../packages/kern/server/tests/mit-app/kennzahlen-routen.test.ts   (in einer App; läuft in allen vieren)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Hono } from "hono";
+import { createApp } from "@app/server/app.ts";
+import { buildCatalog } from "@app/server/blocks.ts";
+import { config } from "@app/server/config.ts";
+import { get, openDatabase, run, type Db } from "@app/server/db.ts";
+import { provisionUser, type ProvisioningOptions } from "@app/server/provisioning.ts";
+import { DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "@app/server/config.ts";
+import "@app/server/kennzahlen.app.ts"; // trägt den Rechner im Haupt-Thread ein (kein Worker bei :memory:)
+import { buildSchoolOverview } from "../../admin-school.ts";
+import { ALL_TAG, tagVersion } from "../../cache.ts";
+import { classComputeOf } from "../../class-compute.ts";
+import { FachDatabase, fachSchluessel } from "../../fach-db/fach-database.ts";
+import { schreibeKlassen } from "../../konto/klasse.ts";
+import { trageKlasseEin } from "../../konto/klassenlehrkraft.ts";
+import { kontoNachLogin } from "../../konto/personen.ts";
+import { vergibRecht } from "../../konto/recht.ts";
+import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
+import { bildeBeleg } from "../../kennzahlen/intern.ts";
+import { profil } from "../../../src/shared/profil.ts";
+import { MIN_ZELLE } from "../../../src/shared/kennzahlen.ts";
+
+const GEHEIM = "geheimnis-fuer-den-test-0123456789abcdef";
+const ADMIN_UUID = "aaaaaaaa-1111-2222-3333-444444444444";
+const options: ProvisioningOptions = {
+  teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "s",
+};
+const block = (id: string) => ({ id, title: `Übung ${id}`, coverage: "taught", levels: { 1: "x", 2: "y", 3: "z" } });
+const catalog = buildCatalog({ grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{ number: "1.1", title: "Daten", blocks: ["a", "b", "c"].map(block) }] }] }, () => ({ levels: [1, 2, 3] as (1 | 2 | 3)[] }));
+const G = (n: number, name: string) => ({ id: n, uuid: `u${name.replace(/\W/g, "")}`, act: `klasse.${name.replace(/\W/g, "")}`, name });
+const G5A = G(1, "Klasse 5a");
+const G5B = G(2, "Klasse 5b");
+const G6A = G(3, "Klasse 6a");
+
+const EIGENES = fachSchluessel(profil.key);
+const FAECHER = [EIGENES, ...["mathe", "physik", "informatik", "musik"].filter((f) => f !== EIGENES)].join(",");
+const FAECHER_ANDERS = [...FAECHER.split(",").slice(1), EIGENES].join(",");
+const BASIS_ENV: Record<string, string | undefined> = {
+  MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", KONTO_UEBERSICHT: "an", KONTO_INTERN: GEHEIM, KONTO_ADMIN_UUIDS: ADMIN_UUID, FAECHER,
+  KONTO_TEST_DATUM: undefined,
+};
+
+async function mitUmgebung<T>(env: Record<string, string | undefined>, f: () => Promise<T>): Promise<T> {
+  const alle = { ...BASIS_ENV, ...env };
+  const alt: Record<string, string | undefined> = {};
+  for (const k of Object.keys(alle)) { alt[k] = process.env[k]; if (alle[k] === undefined) delete process.env[k]; else process.env[k] = alle[k]; }
+  try { return await f(); } finally { for (const k of Object.keys(alt)) { if (alt[k] === undefined) delete process.env[k]; else process.env[k] = alt[k]; } }
+}
+
+type Welt = Awaited<ReturnType<typeof welt>>;
+
+async function welt() {
+  const db: Db = openDatabase(":memory:");
+  const roh = (db as FachDatabase).roh();
+  const kind = (sub: string, groups: Record<string, typeof G5A>, mitKonto = true) => {
+    const id = provisionUser(db, { sub, name: sub, uuid: `uuid-${sub}`, groups }, options).user.id;
+    if (mitKonto) kontoNachLogin(db, { userId: id, rolle: "student", sub, uuid: `uuid-${sub}` });
+    return id;
+  };
+  const lehrkraft = (sub: string, groups: Record<string, typeof G5A>, uuid = `uuid-${sub}`) => {
+    const id = provisionUser(db, { sub, name: sub, uuid, roles: ["Lehrer"], groups }, options).user.id;
+    kontoNachLogin(db, { userId: id, rolle: "teacher", sub, uuid });
+    return id;
+  };
+  const person = (userId: string) => (roh.prepare("SELECT person_id FROM konto__zuordnung WHERE user_id = ?").get(userId) as { person_id: string } | undefined)?.person_id ?? null;
+  const k = {
+    anna: kind("anna", { "1": G5A }), ben: kind("ben", { "1": G5A }), cleo: kind("cleo", { "1": G5A }), ulf: kind("ulf", { "1": G5A }, false),
+    dora: kind("dora", { "2": G5B }), emil: kind("emil", { "2": G5B }), udo: kind("udo", { "2": G5B }, false),
+    csv: kind("csvkind", { "2": G5B }, false),
+    f1: kind("f1", { "3": G6A }), f2: kind("f2", { "3": G6A }), f3: kind("f3", { "3": G6A }), f4: kind("f4", { "3": G6A }), f5: kind("f5", { "3": G6A }),
+  };
+  const t = {
+    lena: lehrkraft("lena", { "1": G5A }), lars: lehrkraft("lars", { "2": G5B }), ada: lehrkraft("ada", { "1": G5A }, ADMIN_UUID), sven: lehrkraft("sven", {}),
+  };
+  const p = Object.fromEntries([...Object.entries(k), ...Object.entries(t)].map(([n, id]) => [n, person(id)])) as Record<keyof typeof k | keyof typeof t, string | null>;
+  const klasseId = (name: string) => get<{ id: string }>(db, "SELECT id FROM classes WHERE name = ?", name)!.id;
+  const schluessel = (name: string) => get<{ iserv_key: string }>(db, "SELECT iserv_key FROM classes WHERE name = ?", name)!.iserv_key;
+  const KEY = { a5: schluessel("Klasse 5a"), b5: schluessel("Klasse 5b"), a6: schluessel("Klasse 6a") };
+  // per CSV in 5b geschoben: kein Recht, nur eine Zahl
+  run(db, "UPDATE memberships SET source = 'csv' WHERE user_id = ?", k.csv);
+  // Konto-Klassen und Klassenleitungen: lena für 5a, lars für 5b (eingetragen durch ada), sven ohne Klasse; schulzahlen für sven
+  const jetzt = new Date().toISOString();
+  schreibeKlassen(roh, [{ key: KEY.a5, name: "Klasse 5a", jahrgang: 5 }, { key: KEY.b5, name: "Klasse 5b", jahrgang: 5 }, { key: KEY.a6, name: "Klasse 6a", jahrgang: 6 }], jetzt);
+  trageKlasseEin(roh, { personId: p.lena!, gruppenKey: KEY.a5, von: p.ada!, jetzt: Date.now() });
+  trageKlasseEin(roh, { personId: p.lars!, gruppenKey: KEY.b5, von: p.ada!, jetzt: Date.now() });
+  vergibRecht(roh, { personId: p.sven!, recht: "schulzahlen", von: p.ada!, jetzt });
+  // Runden, damit es etwas zu rechnen gibt
+  run(db, "INSERT INTO results (user_id, kind, block_id, level, correct, total, score, created_at, items_json) VALUES (?, 'block', 'a', 2, 5, 6, 80, ?, '[]')", k.anna, new Date().toISOString());
+  run(db, "INSERT INTO results (user_id, kind, block_id, level, correct, total, score, created_at, items_json) VALUES (?, 'block', 'b', 2, 4, 6, 70, ?, '[]')", k.f1, new Date().toISOString());
+
+  const app = createApp({ db, config: { ...config, logRequests: false, publicUrl: "http://localhost:3000" }, secret: "geheimnis", catalog });
+  const compute = classComputeOf(db)!;
+  compute.kennzahlenImHauptThread = true; // ohne Datei-Datenbank kein Worker: im Haupt-Thread rechnen, nur im Test
+  const anmelden = async (personId: string, uuid: string | null = null): Promise<string> => {
+    const h = new Hono();
+    h.get("/", (c) => c.json({ ok: legeKontoSitzungAn(db, c, personId, { secure: config.cookieSecure, uuid }) }));
+    const r = await h.request("/");
+    assert.equal(((await r.json()) as { ok: boolean }).ok, true);
+    return r.headers.getSetCookie().map((s) => s.split(";")[0]).join("; ");
+  };
+  const ruf = (pfad: string, o: { methode?: string; cookie?: string; geheim?: string | null; body?: unknown } = {}) =>
+    app.request(`/api/konto/kennzahlen${pfad}`, {
+      method: o.methode ?? "GET",
+      headers: { ...(o.geheim === null ? {} : { "x-konto-intern": o.geheim ?? GEHEIM }), ...(o.cookie ? { cookie: o.cookie } : {}), ...(o.body !== undefined ? { "content-type": "application/json" } : {}) },
+      body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
+    });
+  const cookie = {
+    lena: await anmelden(p.lena!, "uuid-lena"), lars: await anmelden(p.lars!, "uuid-lars"), ada: await anmelden(p.ada!, ADMIN_UUID), sven: await anmelden(p.sven!, "uuid-sven"),
+    anna: await anmelden(p.anna!, "uuid-anna"),
+  };
+  return { db, roh, k, t, p, KEY, klasseId, app, compute, ruf, cookie, close: () => db.close() };
+}
+
+const json = async (r: Response) => (await r.json()) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const fachCookies = (r: Response) => r.headers.getSetCookie().filter((z) => /(mm|ae|nutrotto|mu)_session=/.test(z));
+
+test("Tür: ohne Geheimnis, mit falschem, ohne Schalter oder ohne gesetzte Variable antworten alle Routen mit 404 (Standard geschlossen)", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      const routen: [string, string][] = [
+        ["GET", `/mitglieder/${encodeURIComponent(w.KEY.a5)}`], ["GET", `/kind/${w.p.anna}`], ["GET", `/kind-fach/${w.k.ulf}`], ["GET", `/klasse/${encodeURIComponent(w.KEY.a5)}`],
+        ["POST", "/personen"], ["GET", "/schule"], ["POST", "/drossel"], ["GET", "/gibt-es-nicht"],
+      ];
+      for (const [methode, pfad] of routen) {
+        const body = methode === "POST" ? {} : undefined;
+        for (const geheim of [null, "", "falsch", `${GEHEIM}x`, GEHEIM.slice(1)]) {
+          const r = await w.ruf(pfad, { methode, cookie: w.cookie.ada, geheim, body });
+          assert.equal(r.status, 404, `${methode} ${pfad} mit Geheimnis ${JSON.stringify(geheim)}`);
+          const antwort = await json(r);
+          assert.equal(antwort.code, "nicht-gefunden");
+          assert.equal(typeof antwort.error, "string", "JSON { error, code }, damit die Oberfläche kein Offline-Banner zeigt");
+        }
+      }
+      // mit richtigem Geheimnis, aber ohne Schalter KONTO_UEBERSICHT: 404
+      await mitUmgebung({ KONTO_UEBERSICHT: undefined }, async () => {
+        const r = await w.ruf(`/klasse/${encodeURIComponent(w.KEY.a5)}`, { cookie: w.cookie.ada });
+        assert.equal(r.status, 404);
+      });
+      // ohne gesetzte Variable KONTO_INTERN (Einzelstart, Entwicklung) öffnet kein Header etwas, auch nicht der leere oder ein erratener Wert
+      await mitUmgebung({ KONTO_INTERN: undefined }, async () => {
+        for (const geheim of ["", GEHEIM, "undefined"]) assert.equal((await w.ruf("/schule", { cookie: w.cookie.ada, geheim })).status, 404);
+      });
+      // ein zu kurzes Geheimnis gilt als nicht gesetzt
+      await mitUmgebung({ KONTO_INTERN: "kurz" }, async () => assert.equal((await w.ruf("/schule", { cookie: w.cookie.ada, geheim: "kurz" })).status, 404));
+    } finally { w.close(); }
+  });
+});
+
+test("Rechte: Kind-Sitzung bekommt auf jeder Route 403, auch mit gültiger Konto-Sitzung; ohne Konto-Sitzung 403 konto-anmeldung (nie 401), ein Fach-Cookie genügt nie", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      const alle: [string, string, unknown?][] = [
+        ["GET", `/mitglieder/${encodeURIComponent(w.KEY.a5)}`], ["GET", `/kind/${w.p.anna}`], ["GET", `/kind-fach/${w.k.ulf}`], ["GET", `/klasse/${encodeURIComponent(w.KEY.a5)}`],
+        ["POST", "/personen", { gruppe: w.KEY.a5, koordinator: EIGENES, personen: [w.p.anna] }], ["GET", "/schule"],
+      ];
+      for (const [methode, pfad, body] of alle) {
+        const kind = await w.ruf(pfad, { methode, cookie: w.cookie.anna, body });
+        assert.equal(kind.status, 403, `Kind: ${methode} ${pfad}`);
+        assert.equal((await json(kind)).code, "keine-berechtigung");
+        const ohne = await w.ruf(pfad, { methode, body });
+        assert.equal(ohne.status, 403, `ohne Sitzung: ${methode} ${pfad}`);
+        assert.equal((await json(ohne)).code, "konto-anmeldung");
+        const fach = await w.ruf(pfad, { methode, cookie: "mm_session=abc; ae_session=abc; nutrotto_session=abc; mu_session=abc", body });
+        assert.equal(fach.status, 403, `nur Fach-Cookies: ${methode} ${pfad}`);
+        assert.equal((await json(fach)).code, "konto-anmeldung");
+      }
+      // eine Lehrkraft ohne Klassenrecht (sven hat nur schulzahlen) sieht keine Klasse und kein Kind: 404, nicht 403 (kein Orakel)
+      assert.equal((await w.ruf(`/klasse/${encodeURIComponent(w.KEY.a5)}`, { cookie: w.cookie.sven })).status, 404);
+      assert.equal((await w.ruf(`/kind/${w.p.anna}`, { cookie: w.cookie.sven })).status, 404);
+    } finally { w.close(); }
+  });
+});
+
+test("Runde 1 und Klasse: die Klassenlehrkraft sieht ihre Klasse (IServ-Mitglieder, ohne CSV-Kinder), fremde Klassen sind 404 mit gleichem Text wie „nicht vorhanden“", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      const g5a = encodeURIComponent(w.KEY.a5);
+      const m = await json(await w.ruf(`/mitglieder/${g5a}`, { cookie: w.cookie.lena }));
+      assert.equal(m.status, "ok");
+      assert.equal(m.fach, EIGENES);
+      assert.deepEqual(m.mitglieder.filter((x: { person: string | null }) => x.person).map((x: { person: string }) => x.person).sort(), [w.p.anna, w.p.ben, w.p.cleo].sort());
+      const ohneKonto = m.mitglieder.filter((x: { person: string | null }) => !x.person);
+      assert.equal(ohneKonto.length, 1, "ulf hat keine Zuordnung");
+      assert.match(ohneKonto[0].kuerzel, /^k[0-9a-f]{15}$/);
+      assert.ok(!JSON.stringify(m).includes(w.k.ulf), "nie die users.id");
+      assert.deepEqual(m.lehrkraftIn, [w.KEY.a5], "Dauerprüfung: lena ist in diesem Fach noch Lehrkraft der Klasse");
+      assert.equal(m.nichtUeberIserv, 0);
+      assert.equal(fachCookies(await w.ruf(`/mitglieder/${g5a}`, { cookie: w.cookie.lena })).length, 0, "nie eine Fach-Sitzung");
+
+      // fremde Klasse: 404, derselbe Text wie für eine Klasse, die es nicht gibt
+      const fremd = await w.ruf(`/mitglieder/${encodeURIComponent(w.KEY.b5)}`, { cookie: w.cookie.lena });
+      const gibtsNicht = await w.ruf(`/mitglieder/${encodeURIComponent("uuid:gibt-es-nicht")}`, { cookie: w.cookie.lena });
+      assert.equal(fremd.status, 404);
+      assert.equal(gibtsNicht.status, 404);
+      assert.deepEqual(await json(fremd), await json(gibtsNicht));
+      assert.equal((await w.ruf(`/klasse/${encodeURIComponent(w.KEY.b5)}`, { cookie: w.cookie.lena })).status, 404);
+      assert.equal((await w.ruf(`/klasse/${encodeURIComponent("name:5a")}`, { cookie: w.cookie.lena })).status, 404, "der Rückfallschlüssel ist nie Gegenstand");
+      // lars sieht 5b: das CSV-Kind steht nur als Zahl da
+      const mb = await json(await w.ruf(`/mitglieder/${encodeURIComponent(w.KEY.b5)}`, { cookie: w.cookie.lars }));
+      assert.equal(mb.nichtUeberIserv, 1);
+      assert.equal(mb.mitglieder.length, 3, "dora, emil, udo");
+
+      // die Klasse mit Kennzahlen
+      const kl = await json(await w.ruf(`/klasse/${g5a}`, { cookie: w.cookie.lena }));
+      assert.equal(kl.status, "ok");
+      assert.equal(kl.klasse.gruppenKey, w.KEY.a5);
+      assert.equal(kl.klasse.kinder.length, 4);
+      assert.deepEqual(kl.klasse.kinder.map((x: { name: string }) => x.name).sort(), ["anna", "ben", "cleo", "ulf"]);
+      const anna = kl.klasse.kinder.find((x: { name: string }) => x.name === "anna");
+      assert.equal(anna.personId, w.p.anna);
+      assert.equal(anna.kennzahlen.runden, 1);
+      assert.equal(anna.kennzahlen.aufgaben.zugewiesen, 0);
+      assert.equal(kl.klasse.kinder.find((x: { name: string }) => x.name === "ulf").personId, null);
+      assert.equal(kl.klasse.verknuepfungsgrad, 3 / 4);
+      assert.equal(typeof kl.stand, "number");
+      assert.deepEqual(kl.lehrkraftIn, [w.KEY.a5]);
+      // keine Rang-, Zeit- oder Challenge-Felder in der Antwort
+      assert.doesNotMatch(JSON.stringify(kl), /"(rang|rank|platz|dauer|uebungszeit|minuten|challenge|punkte)[A-Za-z]*":/i);
+      // der Admin darf jede Klasse
+      assert.equal((await w.ruf(`/klasse/${encodeURIComponent(w.KEY.b5)}`, { cookie: w.cookie.ada })).status, 200);
+      assert.equal((await json(await w.ruf(`/mitglieder/${g5a}`, { cookie: w.cookie.ada }))).lehrkraftIn, null, "Admins brauchen keine Dauerprüfung");
+    } finally { w.close(); }
+  });
+});
+
+test("Kind: Anker-Runde (ja, nein, keine-daten), Klassenweg nur mit eigener Zugehörigkeit oder Beleg, Kind aus 7c-Art Klasse bleibt 404, auch über (Fach, users.id)", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      const anker = async (person: string, cookie: string) => json(await w.ruf(`/kind/${person}?modus=anker`, { cookie }));
+      assert.equal((await anker(w.p.anna!, w.cookie.lena)).anker, "ja");
+      assert.equal((await anker(w.p.dora!, w.cookie.lena)).anker, "nein", "dora steht in 5b");
+      assert.deepEqual((await anker(w.p.anna!, w.cookie.lena)).lehrkraftIn, [w.KEY.a5]);
+      assert.equal((await anker(w.p.sven!, w.cookie.ada)).anker, "keine-daten", "eine Lehrkraft ist kein Kind in diesem Fach");
+      assert.equal((await w.ruf(`/kind/gibt-es-nicht?modus=anker`, { cookie: w.cookie.lena })).status, 404);
+
+      // Kennzahlen eigenes Kind: ok
+      const anna = await json(await w.ruf(`/kind/${w.p.anna}`, { cookie: w.cookie.lena }));
+      assert.equal(anna.status, "ok");
+      assert.equal(anna.kinder.length, 1);
+      assert.equal(anna.kinder[0].personId, w.p.anna);
+      assert.equal(anna.kinder[0].kennzahlen.runden, 1);
+      // ein Kind aus der fremden Klasse: 404 ohne Beleg (Klassenlehrkraft von 5a ruft ein Kind aus 5b auf)
+      const dora = await w.ruf(`/kind/${w.p.dora}`, { cookie: w.cookie.lena });
+      assert.equal(dora.status, 404);
+      assert.equal((await json(dora)).code, "nicht-gefunden");
+      // mit dem Beleg „Anker: Fach X“ (ein anderes Fach hat „ja“ gesagt) liefert dieses Fach die Zahlen, aber nur für genau diese Person und Klassen
+      const inhalt = { art: "anker" as const, koordinator: "physik", gruppen: [w.KEY.a5], personen: [w.p.dora!], anker: "informatik" };
+      const kopf = (beleg: string | null, koordinator = "physik", fremdAnker = "informatik") => ({ "x-konto-intern": GEHEIM, cookie: w.cookie.lena, ...(beleg ? { "x-konto-beleg": beleg } : {}), "x-konto-koordinator": koordinator, "x-konto-anker": fremdAnker });
+      const mitBeleg = (beleg: string | null, o?: Parameters<typeof kopf>[1]) => w.app.request(`/api/konto/kennzahlen/kind/${w.p.dora}`, { headers: kopf(beleg, o) });
+      const gut = bildeBeleg(inhalt, process.env)!;
+      assert.equal((await mitBeleg(gut)).status, 200);
+      assert.equal((await mitBeleg(gut, "musik")).status, 404, "anderer Koordinator");
+      assert.equal((await w.app.request(`/api/konto/kennzahlen/kind/${w.p.dora}`, { headers: kopf(gut, "physik", "mathe") })).status, 404, "anderes Anker-Fach");
+      assert.equal((await mitBeleg(bildeBeleg(inhalt, process.env, Date.now() - 120_000))).status, 404, "abgelaufen");
+      assert.equal((await mitBeleg(bildeBeleg({ ...inhalt, personen: [w.p.emil!] }, process.env))).status, 404, "Beleg einer anderen Person");
+      assert.equal((await mitBeleg(null)).status, 404);
+      // über (Fach, users.id): nur Mitglieder der eigenen Klasse (IServ), nie ein Kind aus 5b, nie ein CSV-Kind
+      const ulf = await json(await w.ruf(`/kind-fach/${w.k.ulf}`, { cookie: w.cookie.lena }));
+      assert.equal(ulf.status, "ok");
+      assert.equal(ulf.kinder[0].personId, null, "nicht verknüpft");
+      assert.equal(ulf.kinder[0].name, "ulf");
+      assert.equal((await w.ruf(`/kind-fach/${w.k.udo}`, { cookie: w.cookie.lena })).status, 404, "udo steht in 5b");
+      assert.equal((await w.ruf(`/kind-fach/${w.k.dora}`, { cookie: w.cookie.lena })).status, 404);
+      assert.equal((await w.ruf(`/kind-fach/${w.k.csv}`, { cookie: w.cookie.lars })).status, 404, "ein CSV-Kind öffnet kein Recht, auch nicht in der eigenen Klasse");
+      assert.equal((await w.ruf(`/kind-fach/${w.t.lena}`, { cookie: w.cookie.ada })).status, 404, "eine Lehrkraft ist kein Kind");
+      assert.equal((await w.ruf(`/kind-fach/gibt-es-nicht`, { cookie: w.cookie.ada })).status, 404);
+      assert.equal((await w.ruf(`/kind-fach/${w.k.udo}`, { cookie: w.cookie.ada })).status, 200, "Plattform-Admins dürfen");
+      assert.equal((await w.ruf(`/kind-fach/${w.k.udo}`, { cookie: w.cookie.lars })).status, 200, "lars ist Klassenlehrkraft von 5b");
+      // Plattform-Admin: jedes Kind ohne Anker-Runde
+      assert.equal((await json(await w.ruf(`/kind/${w.p.dora}`, { cookie: w.cookie.ada }))).kinder[0].personId, w.p.dora);
+    } finally { w.close(); }
+  });
+});
+
+test("Runde 3: Liste mit Beleg, ohne Beleg nur eigene Mitglieder (keine-berechtigung), Obergrenze 60, Koordinator geprüft, Zeitraum, Protokollzeile ohne IDs", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      const zeilen: string[] = [];
+      // eigene Route mit eigenem Protokoll (die App-Instanz schreibt auf die Konsole)
+      const { kennzahlenRouten } = await import("../../kennzahlen/routen.ts");
+      const eigene = new Hono();
+      eigene.onError((e, c) => c.json({ error: (e as Error).message, ...((e as { extra?: object }).extra ?? {}) }, (e as { status?: 400 }).status ?? 500));
+      eigene.route("/api/konto/kennzahlen", kennzahlenRouten({ db: w.db, secure: config.cookieSecure, log: (z) => zeilen.push(z) }));
+      const post = (body: unknown, cookie = w.cookie.lena) => eigene.request("/api/konto/kennzahlen/personen", { method: "POST", headers: { "x-konto-intern": GEHEIM, cookie, "content-type": "application/json" }, body: JSON.stringify(body) });
+      const m = await json(await w.ruf(`/mitglieder/${encodeURIComponent(w.KEY.a5)}`, { cookie: w.cookie.lena }));
+      const kuerzel = m.mitglieder.find((x: { person: string | null }) => !x.person).kuerzel as string;
+      const eigeneListe = [w.p.anna!, w.p.ben!];
+      const ok = await json(await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: eigeneListe, kuerzel: [kuerzel] }));
+      assert.equal(ok.status, "ok");
+      assert.deepEqual(ok.kinder.map((k: { name: string }) => k.name).sort(), ["anna", "ben", "ulf"]);
+      assert.deepEqual(ok.lehrkraftIn, [w.KEY.a5]);
+      // eine Person aus 5b (Kurs- oder Wahlgruppe: steht hier in keiner Fach-Klasse mit Schlüssel G) braucht den Beleg
+      const fremdListe = [w.p.anna!, w.p.dora!];
+      const ohne = await json(await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: fremdListe }));
+      assert.equal(ohne.status, "keine-berechtigung");
+      assert.deepEqual(ohne.kinder, []);
+      const beleg = (personen: string[], jetzt?: number) => bildeBeleg({ art: "liste", koordinator: "physik", gruppen: [w.KEY.a5], personen }, process.env, jetzt)!;
+      const mit = await json(await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: fremdListe, beleg: beleg(fremdListe) }));
+      assert.equal(mit.status, "ok");
+      assert.deepEqual(mit.kinder.map((k: { name: string }) => k.name).sort(), ["anna", "dora"]);
+      // abgelaufen, andere Liste, anderer Koordinator, anderes G: keine-berechtigung
+      for (const [name, body] of [
+        ["abgelaufen", { gruppe: w.KEY.a5, koordinator: "physik", personen: fremdListe, beleg: beleg(fremdListe, Date.now() - 120_000) }],
+        ["andere Liste", { gruppe: w.KEY.a5, koordinator: "physik", personen: [w.p.anna!, w.p.dora!, w.p.emil!], beleg: beleg(fremdListe) }],
+        ["anderer Koordinator", { gruppe: w.KEY.a5, koordinator: "musik", personen: fremdListe, beleg: beleg(fremdListe) }],
+        ["kein Beleg-Text", { gruppe: w.KEY.a5, koordinator: "physik", personen: fremdListe, beleg: 42 }],
+      ] as const) assert.equal((await json(await post(body))).status, "keine-berechtigung", name);
+      // fremdes G (nicht das der Lehrkraft): 404, auch mit gültigem Beleg
+      const fremdesG = bildeBeleg({ art: "liste", koordinator: "physik", gruppen: [w.KEY.b5], personen: fremdListe }, process.env)!;
+      assert.equal((await post({ gruppe: w.KEY.b5, koordinator: "physik", personen: fremdListe, beleg: fremdesG })).status, 404);
+      // Obergrenze 60, ungültige Angaben
+      const viele = Array.from({ length: 61 }, (_, i) => `p${i}`);
+      const zuLang = await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: viele });
+      assert.equal(zuLang.status, 400);
+      assert.equal((await json(zuLang)).code, "liste-zu-lang");
+      assert.equal((await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: Array.from({ length: 60 }, (_, i) => `p${i}`) })).status, 200, "genau 60 gehen");
+      assert.equal((await post({ gruppe: w.KEY.a5, koordinator: "a b", personen: [] })).status, 400);
+      assert.equal((await post({ koordinator: "physik", personen: [] })).status, 400);
+      assert.equal((await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: "anna" })).status, 400);
+      assert.equal((await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: [1] })).status, 400);
+      // eine Person ohne Zuordnung in diesem Fach fehlt einfach (keine-daten)
+      assert.equal((await json(await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: [w.p.sven!], beleg: beleg([w.p.sven!]) }))).status, "keine-daten");
+      // Plattform-Admin braucht keinen Beleg
+      assert.equal((await json(await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: fremdListe }, w.cookie.ada))).status, "ok");
+      // eine Protokollzeile je Liste: Zahl, Kürzel von G, Koordinator; keine IDs, keine Namen
+      assert.ok(zeilen.length >= 3);
+      for (const z of zeilen) { assert.match(z, /^\[kennzahlen\] Liste von [a-z]+ für Gruppe [0-9a-f]{8}: \d+ Personen$/); assert.ok(!z.includes(w.KEY.a5) && !z.includes(w.p.anna!)); }
+      // Zeitraum: andere Fenster rechnen für sich
+      const woche = await json(await post({ gruppe: w.KEY.a5, koordinator: "physik", personen: eigeneListe, zeitraum: "woche" }));
+      assert.equal(woche.status, "ok");
+      assert.equal(woche.kinder[0].kennzahlen.zeitraum.bis, new Date().toLocaleDateString("sv-SE"));
+    } finally { w.close(); }
+  });
+});
+
+test("Schule: nur Plattform-Admin und schulzahlen, Zellen unter 5 Kindern zusammengefasst, Mengen nur mit opaken Schlüsseln, zweite Abfrage aus der Speicherschicht", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      assert.equal((await w.ruf("/schule", { cookie: w.cookie.lena })).status, 404, "Klassenlehrkraft hat keine Schulübersicht");
+      const s = await json(await w.ruf("/schule", { cookie: w.cookie.ada }));
+      assert.equal(s.status, "ok");
+      assert.equal(s.schule.fach, EIGENES);
+      // 6a hat 5 Kinder (bleibt einzeln), 5a (4) und 5b (3 über IServ, ohne CSV) werden nach Jahrgang zusammengefasst
+      assert.equal(s.schule.klassen.length, 2);
+      const einzel = s.schule.klassen.find((x: { zusammengefasst: boolean }) => !x.zusammengefasst);
+      const pool = s.schule.klassen.find((x: { zusammengefasst: boolean }) => x.zusammengefasst);
+      assert.equal(einzel.iservKey, w.KEY.a6);
+      assert.ok(einzel.jahrgang === 6 || einzel.jahrgang === null, "Jahrgang je nach App aus dem Klassennamen");
+      assert.equal(einzel.kinder, 5);
+      assert.ok(einzel.kinder >= MIN_ZELLE);
+      assert.equal(pool.iservKey, null, "die Zusammenfassung nennt keine Klasse");
+      assert.ok(pool.jahrgang === 5 || pool.jahrgang === null);
+      assert.equal(pool.kinder, 4 + 4, "5a: anna, ben, cleo, ulf; 5b: dora, emil, udo und das CSV-Kind");
+      // die Wochenmaske trägt opake Schlüssel, nie die users.id
+      const text = JSON.stringify(s);
+      for (const id of Object.values(w.k)) assert.ok(!text.includes(id), "keine users.id in der Schulübersicht");
+      assert.ok(Object.keys(einzel.wochenmaske).length === 5);
+      assert.doesNotMatch(text, /"(name|teacher|lehrkraft)":/i, "keine Namen, keine Lehrkräfte");
+      // schulzahlen: ja; Kind: 403; zweite Abfrage aus der Speicherschicht (gleicher Stand)
+      const sven = await json(await w.ruf("/schule", { cookie: w.cookie.sven }));
+      assert.equal(sven.status, "ok");
+      assert.equal(sven.stand, s.stand, "aus der Speicherschicht");
+      assert.equal((await w.ruf("/schule", { cookie: w.cookie.anna })).status, 403);
+      // eine neue Runde in 6a macht den Eintrag ungültig (Tag der Klasse), die Schulzahlen werden neu gerechnet
+      const alt = s.stand as number;
+      await new Promise((r) => setTimeout(r, 5));
+      const { invalidate, classTag } = await import("../../cache.ts");
+      invalidate(w.db, classTag(w.klasseId("Klasse 6a")));
+      const neu = await json(await w.ruf("/schule", { cookie: w.cookie.ada }));
+      assert.ok(neu.status === "ok" && (neu.stand > alt || neu.veraltet === true), "neu gerechnet oder letzter Stand mit Kennzeichen");
+    } finally { w.close(); }
+  });
+});
+
+test("503 statt Inline-Rückfall: ohne Rechen-Thread antwortet das Fach mit 503, Retry-After und JSON { error, code }", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      w.compute.kennzahlenImHauptThread = false; // wie ein Fach ohne Worker (Rechenhaus aus)
+      for (const [pfad, cookie] of [[`/klasse/${encodeURIComponent(w.KEY.a5)}`, w.cookie.lena], [`/kind/${w.p.anna}`, w.cookie.lena], ["/schule", w.cookie.ada]] as const) {
+        const r = await w.ruf(pfad, { cookie });
+        assert.equal(r.status, 503, pfad);
+        assert.ok(Number(r.headers.get("retry-after")) >= 1, "Retry-After");
+        const antwort = await json(r);
+        assert.equal(antwort.code, "ueberlastet");
+        assert.equal(typeof antwort.error, "string");
+      }
+      // die Routen ohne Berechnung (Runde 1, Anker-Runde) antworten weiter
+      assert.equal((await w.ruf(`/mitglieder/${encodeURIComponent(w.KEY.a5)}`, { cookie: w.cookie.lena })).status, 200);
+      assert.equal((await w.ruf(`/kind/${w.p.anna}?modus=anker`, { cookie: w.cookie.lena })).status, 200);
+    } finally { w.close(); }
+  });
+});
+
+test("Teilaufrufe: 100 Aufrufe stellen keine Fach-Sitzung aus (gleiche Zeilenzahl in sessions) und leeren den Zwischenspeicher nicht (version() von ALL_TAG gleich)", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      const zahl = () => get<{ n: number }>(w.db, "SELECT count(*) AS n FROM sessions")!.n;
+      const vorher = zahl();
+      const version = tagVersion(w.db, ALL_TAG);
+      const body = { gruppe: w.KEY.a5, koordinator: "physik", personen: [w.p.anna!, w.p.ben!] };
+      for (let i = 0; i < 100; i++) {
+        const r = await w.ruf("/personen", { methode: "POST", cookie: w.cookie.lena, body });
+        assert.equal(r.status, 200);
+        assert.equal(fachCookies(r).length, 0, "kein Fach-Cookie");
+      }
+      assert.equal(zahl(), vorher, "keine Zeile in sessions");
+      assert.equal(tagVersion(w.db, ALL_TAG), version, "ALL_TAG unverändert: ein Teilaufruf leert nichts");
+      // auch bei einem Fehler (Recht fehlt) bleiben beide gleich und bei „stiller Anmeldung“ wird nicht umgeleitet
+      const abgewiesen = await w.ruf("/personen", { methode: "POST", body });
+      assert.equal(abgewiesen.status, 403);
+      assert.equal(abgewiesen.headers.get("location"), null);
+      assert.equal(zahl(), vorher);
+      assert.equal(tagVersion(w.db, ALL_TAG), version);
+    } finally { w.close(); }
+  });
+});
+
+test("Drossel: nur im ersten Fach aus FAECHER, Ansichten 20 je Minute, Nachfragen zählen nicht, 429 mit Retry-After; in jedem anderen Fach 404", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      const drossel = (body: unknown) => w.ruf("/drossel", { methode: "POST", body });
+      for (let i = 0; i < 20; i++) assert.equal((await drossel({ person: "lena", art: "ansicht" })).status, 200, `Aufruf ${i + 1}`);
+      const gesperrt = await drossel({ person: "lena", art: "ansicht" });
+      assert.equal(gesperrt.status, 429);
+      assert.ok(Number(gesperrt.headers.get("retry-after")) >= 1);
+      assert.equal((await json(gesperrt)).code, "gedrosselt");
+      assert.equal((await drossel({ person: "lena", art: "ansicht", nachfrage: true })).status, 200, "Nachfragen zählen nicht");
+      assert.equal((await drossel({ person: "lars", art: "ansicht" })).status, 200, "eigener Zähler je Person");
+      assert.equal((await drossel({ person: "lena", art: "export" })).status, 200, "eigener Zähler je Art");
+      assert.equal((await drossel({ person: "lena", art: "schule" })).status, 400);
+      assert.equal((await drossel({ art: "ansicht" })).status, 400);
+      // die Drossel braucht kein Recht, aber das Geheimnis
+      assert.equal((await w.ruf("/drossel", { methode: "POST", geheim: null, body: { person: "x", art: "ansicht" } })).status, 404);
+      // ein anderes Fach hat keinen Zähler
+      await mitUmgebung({ FAECHER: FAECHER_ANDERS }, async () => {
+        const r = await w.ruf("/drossel", { methode: "POST", body: { person: "x", art: "ansicht" } });
+        assert.equal(r.status, 404);
+        assert.equal((await json(r)).code, "kein-zaehler");
+      });
+    } finally { w.close(); }
+  });
+});
+
+test("Fach-Schulübersicht: Antwortform unverändert (Snapshot der Felder, SchoolClassRow.teacher bleibt im Fach)", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      const uebersicht = buildSchoolOverview(w.db, catalog, []);
+      assert.deepEqual(Object.keys(uebersicht).sort(), ["inhalte", "klassen", "lastWeekFrom", "rekorde", "today", "verlauf", "weekFrom", "yearFrom", "zahlen"], "keine neuen Felder");
+      const zeile = uebersicht.klassen[0]!;
+      assert.deepEqual(Object.keys(zeile).sort(), ["active", "classId", "lastActive", "name", "openHomework", "quietDays", "students", "tasksPerKid", "teacher"]);
+    } finally { w.close(); }
+  });
+});

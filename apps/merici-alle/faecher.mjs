@@ -43,12 +43,41 @@ export const GLOBALE_KONTO_SCHALTER = ["KONTO_SCHICHT", "KONTO_ADMIN_UUIDS", "KO
 export function kontoSchalterFehler(env) {
   const fehler = [];
   for (const fach of Object.keys(ALLE)) {
-    for (const name of GLOBALE_KONTO_SCHALTER) {
+    // KONTO_INTERN (das Geheimnis der internen Kennzahlen-Routen) steht nicht in der Liste der Schalter: Es kommt nie aus der .env, der
+    // Verteiler erzeugt es bei jedem Start (fachUmgebung). Mit Fach-Präfix gesetzt wäre es ein Versuch, es festzulegen: Start abbrechen.
+    for (const name of [...GLOBALE_KONTO_SCHALTER, "KONTO_INTERN"]) {
       const schluessel = `${fach.toUpperCase()}__${name}`;
       if (env[schluessel] !== undefined) fehler.push(schluessel);
     }
   }
   return fehler;
+}
+
+/**
+ * Ist das ein Pfad zu den internen Kennzahlen-Routen (/api/konto/kennzahlen/…), mit oder ohne Fach-Präfix? Browser-Anfragen dorthin leitet der
+ * Verteiler nie weiter (404), weder über den Pfad mit Fach (/mathe/api/konto/kennzahlen/…) noch über den Referer-Rückfall mit absolutem Pfad.
+ * Der Pfad wird vorher so gelesen, wie der Fach-Server ihn lesen würde: Prozentkodierung aufgelöst (auch mehrfach), Rückwärts-Schrägstriche und
+ * doppelte Schrägstriche zusammengefasst, Punkt-Segmente aufgelöst, Groß- und Kleinschreibung ignoriert. Ein nicht lesbarer Pfad, der das Wort
+ * enthält, gilt als gesperrt.
+ */
+export function istKennzahlenPfad(pfad) {
+  let p = String(pfad ?? "");
+  for (let i = 0; i < 4; i++) {
+    try {
+      const d = decodeURIComponent(p);
+      if (d === p) break;
+      p = d;
+    } catch {
+      return /kennzahlen/i.test(p);
+    }
+  }
+  const segmente = [];
+  for (const teil of p.replace(/\\/g, "/").split("/")) {
+    if (teil === "" || teil === ".") continue;
+    if (teil === "..") segmente.pop(); else segmente.push(teil.toLowerCase());
+  }
+  const text = segmente.join("/");
+  return text === "api/konto/kennzahlen" || text.startsWith("api/konto/kennzahlen/") || text.includes("/api/konto/kennzahlen/") || text.endsWith("/api/konto/kennzahlen");
 }
 
 /**
@@ -64,11 +93,12 @@ export const fachPortsWert = (faecher) => faecher.filter((f) => ALLE[f]).map((f)
  * `faecher` (die Fächer, die laufen): wird als FAECHER in jede Worker-Umgebung geschrieben, denn ein Worker kennt die Liste sonst nicht
  * (der Standard gilt nur im Verteiler); das gemeinsame Konto legt sein Schema nur bei mindestens zwei Fächern an. Ohne Angabe bleibt FAECHER
  * wie in der .env. Mit `faecher` steht auch FACH_PORTS (ohne Fach-Präfix, für alle Fächer gleich, siehe fachPortsWert) in der Umgebung; ein
- * Fach-Präfix oder ein Wert aus der .env überschreibt ihn nie.
+ * Fach-Präfix oder ein Wert aus der .env überschreibt ihn nie. `kontoIntern` (zusammen mit `faecher`): das Zufallsgeheimnis des Verteilers für die
+ * internen Kennzahlen-Routen, für alle Fächer gleich als KONTO_INTERN; auch ihn überschreibt weder die .env noch ein Fach-Präfix.
  * Fest: alle Fächer nutzen die Gesamtdatei (DATABASE_PATH aus der .env gilt nicht mehr), MERICI_FACH wählt den Namensraum,
  * MERICI_APP_DIR und TSX_TSCONFIG_PATH ersetzen das Arbeitsverzeichnis (Fach-Worker teilen sich eines, process.chdir gibt es dort nicht).
  */
-export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher, warn = () => {} }) {
+export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher, kontoIntern, warn = () => {} }) {
   const { port: innen } = ALLE[fach];
   const eigene = {};
   const praefix = fach.toUpperCase() + "__";
@@ -82,6 +112,10 @@ export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher,
   // globale Konto-Schalter gelten für alle Fächer gleich: ein Fach-Präfix gewinnt hier nie (der Verteiler lehnt es ohnehin ab)
   const global = {};
   delete eigene.FACH_PORTS;
+  // KONTO_INTERN kommt nie aus der .env und nie mit Fach-Präfix: nur der Verteiler setzt es (`kontoIntern`, bei jedem Start neu). Ohne die
+  // Option bleibt es ungesetzt, und die internen Kennzahlen-Routen antworten dann immer mit 404 (Standard geschlossen).
+  delete eigene.KONTO_INTERN;
+  delete geteilt.KONTO_INTERN;
   for (const name of GLOBALE_KONTO_SCHALTER) {
     delete eigene[name];
     if (geteilt[name] !== undefined) global[name] = geteilt[name];
@@ -92,6 +126,7 @@ export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher,
     ...eigene,
     ...global,
     ...(faecher ? { FAECHER: faecher.join(","), FACH_PORTS: fachPortsWert(faecher) } : {}),
+    ...(faecher && kontoIntern ? { KONTO_INTERN: kontoIntern } : {}),
     DATABASE_PATH: ziel,
     MERICI_FACH: fach,
     MERICI_LAYOUT: "2",

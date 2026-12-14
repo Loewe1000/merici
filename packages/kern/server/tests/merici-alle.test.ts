@@ -21,10 +21,11 @@ const { startentscheidung, legeGesamtdateiAn, MERICI_ANWENDUNG: A2, MERICI_LAYOU
   MERICI_ANWENDUNG: number;
   MERICI_LAYOUT_VERSION: number;
 };
-const { fachUmgebung, einzelDatei, kontoSchalterFehler } = (await import(path.join(ALLE_DIR, "faecher.mjs"))) as {
+const { fachUmgebung, einzelDatei, kontoSchalterFehler, istKennzahlenPfad } = (await import(path.join(ALLE_DIR, "faecher.mjs"))) as {
   einzelDatei: (fach: string, dir: string, env?: Record<string, string>) => string;
-  fachUmgebung: (fach: string, env: Record<string, string>, o: { publicUrl: string; hops: number; datenOrdner: string; faecher?: string[]; warn?: (z: string) => void }) => Record<string, string>;
+  fachUmgebung: (fach: string, env: Record<string, string>, o: { publicUrl: string; hops: number; datenOrdner: string; faecher?: string[]; kontoIntern?: string; warn?: (z: string) => void }) => Record<string, string>;
   kontoSchalterFehler: (env: Record<string, string>) => string[];
+  istKennzahlenPfad: (pfad: string) => boolean;
 };
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "merici-alle-"));
 const einzel = (dir: string, datei: string) => {
@@ -139,6 +140,36 @@ test("Konto-Schalter: FAECHER steht ausdrücklich in jeder Fach-Umgebung, KONTO_
   assert.deepEqual(kontoSchalterFehler({ KONTO_ADMIN_UUIDS: "aaaa-bbbb" }), []);
   assert.deepEqual(kontoSchalterFehler({ PHYSIK__KONTO_ADMIN_UUIDS: "aaaa-bbbb" }), ["PHYSIK__KONTO_ADMIN_UUIDS"]);
   for (const f of faecher) assert.equal(fachUmgebung(f, { KONTO_ADMIN_UUIDS: "aaaa-bbbb", [`${f.toUpperCase()}__KONTO_ADMIN_UUIDS`]: "fremd" }, { ...o, faecher }).KONTO_ADMIN_UUIDS, "aaaa-bbbb", `${f}: globale Liste`);
+});
+
+test("KONTO_INTERN: der Verteiler setzt das Geheimnis der internen Kennzahlen-Routen in jede Worker-Umgebung, weder .env noch Fach-Präfix überschreibt es", () => {
+  const o = { publicUrl: "https://merici.example", hops: 1, datenOrdner: "/data" };
+  const faecher = ["mathe", "physik", "informatik", "musik"];
+  const geheim = "ein-zufaelliges-geheimnis-0123456789abcdef";
+  for (const f of faecher) {
+    const e = fachUmgebung(f, { KONTO_INTERN: "aus-der-env", [`${f.toUpperCase()}__KONTO_INTERN`]: "fremd" }, { ...o, faecher, kontoIntern: geheim });
+    assert.equal(e.KONTO_INTERN, geheim, `${f}: nur der Wert des Verteilers`);
+  }
+  // ohne Option (oder ohne faecher, Einzelstart) steht nichts in der Umgebung, auch nicht aus der .env: die Routen bleiben geschlossen
+  for (const f of faecher) {
+    assert.ok(!("KONTO_INTERN" in fachUmgebung(f, { KONTO_INTERN: "aus-der-env", [`${f.toUpperCase()}__KONTO_INTERN`]: "fremd" }, { ...o, faecher })), `${f}: ohne Option kein Geheimnis`);
+    assert.ok(!("KONTO_INTERN" in fachUmgebung(f, { KONTO_INTERN: "aus-der-env" }, { ...o, kontoIntern: geheim })), `${f}: ohne faecher kein Geheimnis`);
+  }
+  // mit Fach-Präfix eingestellt: Startfehler wie bei den anderen globalen Schaltern
+  assert.deepEqual(kontoSchalterFehler({ MATHE__KONTO_INTERN: "x" }), ["MATHE__KONTO_INTERN"]);
+  assert.deepEqual(kontoSchalterFehler({ KONTO_INTERN: "x" }), [], "ohne Präfix ist es nur wirkungslos");
+});
+
+test("istKennzahlenPfad: die internen Routen sind für Browser nie erreichbar, auch nicht verkleidet (Fach-Präfix, Groß-/Kleinschreibung, Kodierung, Punkt-Segmente, Rückwärts-Schrägstrich)", () => {
+  for (const p of [
+    "/api/konto/kennzahlen", "/api/konto/kennzahlen/schule", "/mathe/api/konto/kennzahlen/schule", "/informatik/api/konto/kennzahlen/klasse/uuid:x",
+    "/mathe/api/konto/Kennzahlen/x", "/MATHE/API/KONTO/KENNZAHLEN/x", "/mathe/api%2Fkonto/kennzahlen/x", "/mathe/api/konto%2fkennzahlen/x",
+    "/mathe//api//konto/kennzahlen/x", "/mathe/api/./konto/kennzahlen/x", "/mathe/api/konto/x/../kennzahlen/y", "/mathe/api\\konto\\kennzahlen",
+    "/mathe/api/konto/kennzahlen%252fschule", "/mathe/%61pi/konto/kennzahlen/x", "/%E0%A4%A/kennzahlen",
+  ]) assert.equal(istKennzahlenPfad(p), true, p);
+  for (const p of ["/", "/mathe/", "/mathe/api/me", "/mathe/api/konto/me", "/mathe/api/konto/uebersicht/klasse/x", "/mathe/api/konto/kennzahlen-x", "/mathe/api/konto/kennzahlenx/y", "/mathe/kennzahlen", "/mathe/api/kennzahlen/x", "/bilder/x.webp"]) {
+    assert.equal(istKennzahlenPfad(p), false, p);
+  }
 });
 
 test("Quelle der Übernahme: FACH__DATABASE_PATH (Demo) gilt in Verteiler und Werkzeug gleich", () => {
