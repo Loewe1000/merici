@@ -350,6 +350,74 @@ export function kidCtx(db: Db, catalog: BlockCatalog, builtinSheets: readonly Pr
   };
 }
 
+/**
+ * Kontexte für eine Personenliste (Kennzahlen, Plan 8.2): je Kind derselbe Kontext wie kidCtx(…), aber gebündelt geladen. Runden
+ * und Meisterungen aller Kinder in je einer Abfrage; „verteilt“, Zuweisungen und Hausaufgaben je beteiligter Klasse nur einmal
+ * (kidCtx lädt sie je Kind neu, Faktor Klassengröße). Hausaufgaben an einzelne Kinder (Teilverteilung) werden nur für Klassen, die
+ * solche haben, je Kind gelesen. Personen, die es nicht gibt, fehlen im Ergebnis. Die Kontexte teilen sich die Daten der Klassen:
+ * nur lesen.
+ */
+export function listCtx(db: Db, catalog: BlockCatalog, builtinSheets: readonly PracticeSheet[], userIds: readonly string[], now = new Date()): Map<string, Ctx> {
+  const out = new Map<string, Ctx>();
+  const ids = [...new Set(userIds)];
+  if (!ids.length) return out;
+  const today = localDate(now);
+  const marks = ids.map(() => "?").join(",");
+  const names = new Map(all<{ id: string; name: string }>(db, `SELECT id, name FROM users WHERE id IN (${marks})`, ...ids).map((row) => [row.id, row.name]));
+  const known = ids.filter((id) => names.has(id));
+  if (!known.length) return out;
+  const classesOf = new Map<string, { id: string; grade: number | null; grade_override: number | null }[]>();
+  for (const row of all<{ user_id: string; id: string; grade: number | null; grade_override: number | null }>(
+    db, `SELECT m.user_id, c.id, c.grade, c.grade_override FROM memberships m JOIN classes c ON c.id = m.class_id WHERE m.user_id IN (${marks}) AND m.role = 'student' ORDER BY c.name`, ...ids,
+  )) classesOf.set(row.user_id, [...(classesOf.get(row.user_id) ?? []), row]);
+  // je Klasse einmal: verteilte Übungen, Stand der Hausaufgaben, Einheiten, Teilverteilungen
+  const perClass = new Map<string, { distributed: string[]; status: ReturnType<typeof classCatalogStatus>; partial: boolean; units: HwUnit[] }>();
+  const classInfo = (classId: string) => {
+    let info = perClass.get(classId);
+    if (!info) {
+      const recipients = loadClassRecipients(db, [classId]);
+      perClass.set(classId, info = {
+        distributed: classDistributedBlocks(db, catalog, builtinSheets, classId, today),
+        status: classCatalogStatus(db, catalog, classId, today),
+        partial: recipients.assignments.size + recipients.groups.size > 0,
+        units: loadUnits(db, catalog, [classId]),
+      });
+    }
+    return info;
+  };
+  const dataAll = loadKidData(db, catalog, known, now);
+  const masteredAll = loadMastered(db, known);
+  for (const id of known) {
+    const classes = classesOf.get(id) ?? [];
+    const distributed = new Set<string>();
+    const homeworkByBlock: Record<string, Homework> = {};
+    for (const item of classes) {
+      const info = classInfo(item.id);
+      for (const blockId of info.distributed) distributed.add(blockId);
+      for (const [blockId, entry] of Object.entries((info.partial ? classCatalogStatus(db, catalog, item.id, today, id) : info.status).blocks)) {
+        if (!entry.homework) continue;
+        const current = homeworkByBlock[blockId];
+        if (!current || (entry.homework.open && (!current.open || (entry.homework.due ?? "9") < (current.due ?? "9")))) homeworkByBlock[blockId] = { open: entry.homework.open, due: entry.homework.due };
+      }
+    }
+    const grade = classes.map((c) => c.grade_override ?? c.grade).find((g): g is number => typeof g === "number") ?? null;
+    const niveau = personNiveau(db, id);
+    const data = new Map([[id, dataAll.get(id)!]]);
+    const kept = (blockId: string) => { const b = catalog.get(blockId); return b?.ready !== false || (b.withdrawn === true && data.get(id)?.items.has(blockId) === true); };
+    out.set(id, {
+      db, catalog, now, today, classId: null, className: "", grade, niveau,
+      students: [{ id, name: names.get(id)!, hasLoggedIn: true, createdAt: "" }],
+      data,
+      mastered: new Map(masteredAll.mastered.has(id) ? [[id, masteredAll.mastered.get(id)!]] : []),
+      masteredAt: new Map(masteredAll.masteredAt.has(id) ? [[id, masteredAll.masteredAt.get(id)!]] : []),
+      distributed: [...distributed].filter((blockId) => kept(blockId) && visibleId(catalog, blockId, niveau)),
+      homeworkByBlock,
+      units: classes.flatMap((c) => classInfo(c.id).units).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Bausteine
 

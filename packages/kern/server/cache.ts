@@ -43,6 +43,9 @@ export const cacheEnabled = (db: object): boolean => storeOf(db).enabled;
 
 const version = (store: Store, tag: string) => store.versions.get(tag) ?? 0;
 
+/** Stand des Versionszählers eines Tags (für Speicher, die nicht an ALL_TAG hängen, z. B. kennzahlen/speicher.ts) */
+export const tagVersion = (db: object, tag: string): number => version(storeOf(db), tag);
+
 /**
  * Wert aus dem Zwischenspeicher oder neu berechnet. `space` trennt Arten von Einträgen (eigene Obergrenze `max`, älteste
  * zuerst verdrängt), `key` unterscheidet Anfragen (Klasse, Zeitraum …), `tags` sagen, wovon der Wert abhängt.
@@ -160,6 +163,9 @@ const QUIET_WRITES = [
   /^POST \/api\/client-error$/,
   /^PUT \/api\/me\/(tour|tours-seen)$/,
   /^POST \/api\/logout$/,
+  // interne Teilaufrufe der Kennzahlen (Personenliste, Drosselung): lesen nur, sie dürfen weder den Speicher der Lehrkraft-Startseite
+  // noch die Klassen-Kontexte oder Job-Stempel leeren (sonst leerte jede Klassen- oder Kindansicht alles in jedem beteiligten Fach)
+  /^POST \/api\/konto\/kennzahlen\//,
 ];
 
 /**

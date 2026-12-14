@@ -1,16 +1,20 @@
 // Worker-Thread der Klassen-Auswertungen (class-compute.ts): eigene schreibgeschützte Verbindung zur Datenbank (WAL), eigener
 // Katalog (vom Haupt-Thread als JSON geschickt), eigener Kontext-Speicher. Rechnet Aufträge nacheinander (class-jobs.ts).
+// Dieselbe Datei läuft in zwei Bahnen (workerData.lane): „normal“ (Lernstand, Übersicht, …) und „kennzahlen“ (Schul- und
+// Personenlisten-Aufträge); die Bahn „kennzahlen“ lädt vorher das Modul der App, das den Kennzahlen-Rechner einträgt.
 import { parentPort, workerData } from "node:worker_threads";
 import { fachSchluessel, openFachConnection } from "./fach-db/fach-database.ts";
 import { profil } from "../src/shared/profil.ts";
 import type { BlockCatalog, CatalogBlock } from "@app/server/blocks.ts";
 import type { Db } from "@app/server/db.ts";
-import { cachedClassCtx } from "@app/server/lernstand.ts";
-import { classTag, configureCache, invalidate, invalidateAll } from "./cache.ts";
-import { runClassJob, type ClassJob } from "./class-jobs.ts";
+import { cachedClassCtx, listCtx } from "@app/server/lernstand.ts";
+import { configureCache, invalidate, invalidateAll } from "./cache.ts";
+import { jobClassId, jobTags, runClassJob, type ClassJob } from "./class-jobs.ts";
 import { loadFerien } from "./ferien.ts";
 
-const { dbPath, sheets } = workerData as { dbPath: string; sheets: never[] };
+const { dbPath, sheets, kennzahlenModul } = workerData as { dbPath: string; sheets: never[]; lane?: "normal" | "kennzahlen"; kennzahlenModul?: string | null };
+// Rechner der Kennzahlen eintragen (nur Bahn „kennzahlen“); die Nachrichten warten solange im Anschluss des Ports
+if (kennzahlenModul) await import(kennzahlenModul);
 // eigene Verbindung mit demselben Namensraum wie der Haupt-Thread (Gesamtdatei: Tabellen <fach>__…)
 const db = openFachConnection(dbPath, fachSchluessel(profil.key), { readOnly: true }) as unknown as Db;
 db.exec("PRAGMA busy_timeout = 5000; PRAGMA cache_size = -32768;");
@@ -35,11 +39,17 @@ parentPort!.on("message", (message: JobMessage) => {
       lastStamp.clear();
       loadFerien(db);
     }
-    if (lastStamp.get(message.job.classId) !== message.stamp) {
-      lastStamp.set(message.job.classId, message.stamp);
-      invalidate(db, classTag(message.job.classId));
+    // Aufträge ohne Klasse (Personenlisten) bauen ihren Kontext jedes Mal neu (listCtx): kein Stempel nötig
+    const classId = jobClassId(message.job);
+    if (classId && lastStamp.get(classId) !== message.stamp) {
+      lastStamp.set(classId, message.stamp);
+      invalidate(db, ...jobTags(message.job));
     }
-    const text = runClassJob({ db, catalog, builtinSheets: sheets, ctxOf: (classId) => cachedClassCtx(db, catalog, sheets, classId) }, message.job);
+    const text = runClassJob({
+      db, catalog, builtinSheets: sheets,
+      ctxOf: (id) => cachedClassCtx(db, catalog, sheets, id),
+      listCtx: (userIds) => listCtx(db, catalog, sheets, userIds),
+    }, message.job);
     parentPort!.postMessage({ id: message.id, ok: true, text });
   } catch (error) {
     parentPort!.postMessage({ id: message.id, ok: false, error: (error as Error)?.stack ?? String(error) });
