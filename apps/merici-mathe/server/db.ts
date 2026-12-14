@@ -19,6 +19,7 @@ import { ensureLoginCodeSchema } from "@schule/kern/server/login-codes-schema.ts
 import { ensureSuggestionAttachmentSchema } from "@schule/kern/server/suggestion-attachments.ts";
 import { ensureLocalAdminSchema, migrateUsersForLocalAdmin } from "@schule/kern/server/local-admin-schema.ts";
 import { ensureSsoSchema } from "@schule/kern/server/sso-schema.ts";
+import { ensureKontoSchema } from "@schule/kern/server/konto/schema.ts";
 import { invitationSchemaSql } from "@schule/kern/server/invitations-schema.ts";
 import { ensureClassFreePracticeColumn } from "@schule/kern/server/class-free-practice-schema.ts";
 import { migrateLegacyMistakeCodes } from "@schule/luecken/server/legacy-codes.ts";
@@ -51,6 +52,8 @@ export function openDatabase(file: string, options: { targetVersion?: number } =
   ensureSuggestionAttachmentSchema(db);
   ensureLocalAdminSchema(db);
   ensureSsoSchema(db);
+  // gemeinsames Konto (Schema in kern/server/konto): nur mit KONTO_SCHICHT=an, mindestens zwei Fächern in FAECHER und auf einer Gesamtdatei, sonst ohne Wirkung
+  ensureKontoSchema(db);
   ensureClassFreePracticeColumn(db);
   // alte Fehlereinträge (nur Stichwort) bekommen ihre Kennung – einmal je Stand der Zuordnung (server/legacy-codes.ts)
   migrateLegacyMistakeCodes(db);

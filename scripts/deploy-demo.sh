@@ -40,6 +40,9 @@ remote "set -e; cd '$REMOTE_DIR'; wert() { v=\$(grep -E \"^\$1=\" .env | tail -n
   for kv in MATHE__DATABASE_PATH=/data/$NAME.sqlite MERICI_NAME=$NAME MERICI_PORT=\$(wert DEMO_PORT 8790) MERICI_UID=\$(wert DEMO_UID 1000) MERICI_GID=\$(wert DEMO_GID 1000); do
     grep -q \"^\${kv%%=*}=\" .env || printf '%s\\n' \"\$kv\" >> .env
   done"
+# Die Demo läuft als Gesamtdatei mit allen Fächern und Einladungscodes, aber ohne gemeinsames Konto: KONTO_SCHICHT=aus ausdrücklich
+# (ein Merkmal der Umgebung, nicht „Einzeldatei“). Ein früher eingetragener anderer Wert wird ersetzt, die Datei bleibt dieselbe (Besitzer, Rechte).
+remote "set -e; cd '$REMOTE_DIR'; grep -v '^KONTO_SCHICHT=' .env > .env.neu || true; echo 'KONTO_SCHICHT=aus' >> .env.neu; cat .env.neu > .env; rm -f .env.neu"
 
 # Der Rest (Sicherung, Hochladen, Bauen, Healthcheck) wie bei jeder Installation des gemeinsamen Containers
 MERICI_ALLE_HOST="$HOST" MERICI_ALLE_REMOTE_DIR="$REMOTE_DIR" MERICI_ALLE_DOCKER="$DOCKER" exec scripts/deploy-merici-alle.sh

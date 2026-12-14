@@ -5,7 +5,10 @@
 //   /physik/…, /informatik/…, /musik/… ebenso
 // Ohne Abhängigkeiten (nur Node), läuft als Hauptprozess im Container (Dockerfile). Einstellungen über Umgebungsvariablen:
 //   PUBLIC_URL      öffentliche Adresse ohne Fach, z. B. https://merici.schule.example (Pflicht im Betrieb)
-//   FAECHER         welche Fächer laufen, Standard „mathe,physik,informatik“ (Musik mit „…,musik“ dazunehmen)
+//   FAECHER         welche Fächer laufen, Standard „mathe,physik,informatik“ (Musik mit „…,musik“ dazunehmen); der Verteiler setzt sie
+//                   ausdrücklich in jede Worker-Umgebung, dazu FACH_PORTS (interne Ports der laufenden Fächer, „mathe:8801,…“)
+//   KONTO_SCHICHT   gemeinsames Konto (einheitliche Anmeldung), Standard aus; gilt für alle Fächer gleich, ein Fach-Präfix
+//                   (MATHE__KONTO_SCHICHT) bricht den Start ab
 //   FAECHER_IM_AUFBAU  laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard „musik“; leer = keine
 //   STANDARD_FACH   Ziel alter Links ohne Fach (…/#/tp/x), Standard: das erste Fach
 //   PORT            Port des Verteilers, Standard 8787
@@ -26,7 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { ALLE, fachUmgebung } from "./faecher.mjs";
+import { ALLE, fachUmgebung, kontoSchalterFehler } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
 import { ABLAUF_DATEI, darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
@@ -41,6 +44,11 @@ const env = process.env;
 const faecher = (env.FAECHER ?? "mathe,physik,informatik").split(",").map((f) => f.trim().toLowerCase()).filter(Boolean);
 for (const f of faecher) if (!ALLE[f]) { console.error(`[verteiler] Unbekanntes Fach „${f}“ in FAECHER (möglich: ${Object.keys(ALLE).join(", ")}).`); process.exit(1); }
 if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.exit(1); }
+{
+  // KONTO_SCHICHT gilt für den ganzen Container (ohne Fach-Präfix): sonst liefe das gemeinsame Konto nur in manchen Fächern
+  const fehler = kontoSchalterFehler(env);
+  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: KONTO_SCHICHT gilt für alle Fächer gleich und hat kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
+}
 const imAufbau = (env.FAECHER_IM_AUFBAU ?? "musik").split(",").map((f) => f.trim().toLowerCase()).filter((f) => faecher.includes(f));
 const standard = faecher.includes(env.STANDARD_FACH ?? "") ? env.STANDARD_FACH : (faecher.find((f) => !imAufbau.includes(f)) ?? faecher[0]);
 const port = Number(env.PORT ?? 8787);
@@ -68,7 +76,7 @@ let uebernahme = null;
 /** Stand für /healthz: pruefen → schema → laeuft (oder fehler) */
 let phase = "pruefen";
 
-const umgebungFuer = (fach) => fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, warn: (z) => console.warn(`[verteiler] ${z}`) });
+const umgebungFuer = (fach) => fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher, warn: (z) => console.warn(`[verteiler] ${z}`) });
 
 /** Ausgaben eines Threads zeilenweise mit Fach-Kennung weitergeben */
 function zeilen(strom, ziel, fach) {

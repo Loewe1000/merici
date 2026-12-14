@@ -20,6 +20,11 @@ aus `docker logs merici` ([../README.md](../README.md)).
 Synology: Container Manager › Projekt › Erstellen, als Pfad den Ordner mit `docker-compose.yml` und `.env` wählen.
 Den Besitzer von `data/` als `MERICI_UID` und `MERICI_GID` in die `.env` eintragen (meist 1024 und 100).
 
+## Gemeinsames Konto
+
+`KONTO_SCHICHT` steht standardmäßig auf `aus`, auch mit mehreren Fächern: Ohne ausdrücklichen Eintrag in der `.env` legt Merici
+keine Konto-Tabellen an und verknüpft keine Personen über Fächer hinweg. Der Aktualisierer ändert den Schalter nie.
+
 ## Versionen
 
 | Kanal | Inhalt |

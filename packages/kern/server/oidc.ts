@@ -27,6 +27,7 @@ import { audit, authState, iservRouteProvider, ssoRouteProvider, type RuntimePro
 import { prepareClaims, provisioningFor, rememberIdentity, testResultFor } from "./sso-provision.ts";
 import type { SsoTestResult } from "../src/shared/sso-types.ts";
 import { basisPfad, mitBasis } from "./basis.ts";
+import { kontoNachLogin } from "./konto/personen.ts";
 
 const FLOW_COOKIE = serverProfil.cookies.oidc;
 const FLOW_MAX_AGE_S = 10 * 60;
@@ -273,6 +274,14 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
     // Adresse für E-Mail-Benachrichtigungen (Claim „email“): Lehrkräfte immer, Kinder nur mit eingeschalteter Benachrichtigung
     try { rememberAddress(db, result.user, claims.email); }
     catch (error) { console.warn(`[mail] Adresse nicht gespeichert: ${(error as Error).message}`); }
+    // Gemeinsames Konto: Person, Zuordnung und Identität des Fachs, nur für Logins über den Umgebungs-IServ (Anbieter aus der Verwaltung
+    // und übernommene Anbieter bekommen nie eine Konto-Identität, Plan 2.5a). Ohne KONTO_SCHICHT=an (Standard) tut das nichts.
+    // Ein Fehler oder Zweifelsfall hier bricht die Anmeldung im Fach nie ab.
+    if (provider.source === "env") {
+      try {
+        kontoNachLogin(db, { userId: result.user.id, rolle: result.user.role, sub: result.user.sub ?? "", uuid: result.user.iserv_uuid, origin: result.user.origin });
+      } catch (error) { console.warn(`[konto] Konto-Schritt nach der Anmeldung übersprungen: ${(error as Error).message}`); }
+    }
     console.log(
       `[sso] Anmeldung${provider.source === "env" ? "" : ` (${provider.id.slice(0, 8)})`}: ${result.user.role === "teacher" ? "Lehrkraft" : "Schüler:in"} ${result.user.id.slice(0, 8)}…, ` +
         `${result.classIds.length} Klasse(n)${result.linkedImport ? ", mit CSV-Import verknüpft" : ""}`,

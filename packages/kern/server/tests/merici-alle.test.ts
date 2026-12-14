@@ -21,9 +21,10 @@ const { startentscheidung, legeGesamtdateiAn, MERICI_ANWENDUNG: A2, MERICI_LAYOU
   MERICI_ANWENDUNG: number;
   MERICI_LAYOUT_VERSION: number;
 };
-const { fachUmgebung, einzelDatei } = (await import(path.join(ALLE_DIR, "faecher.mjs"))) as {
+const { fachUmgebung, einzelDatei, kontoSchalterFehler } = (await import(path.join(ALLE_DIR, "faecher.mjs"))) as {
   einzelDatei: (fach: string, dir: string, env?: Record<string, string>) => string;
-  fachUmgebung: (fach: string, env: Record<string, string>, o: { publicUrl: string; hops: number; datenOrdner: string; warn?: (z: string) => void }) => Record<string, string>;
+  fachUmgebung: (fach: string, env: Record<string, string>, o: { publicUrl: string; hops: number; datenOrdner: string; faecher?: string[]; warn?: (z: string) => void }) => Record<string, string>;
+  kontoSchalterFehler: (env: Record<string, string>) => string[];
 };
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "merici-alle-"));
 const einzel = (dir: string, datei: string) => {
@@ -111,6 +112,29 @@ test("Umgebung je Fach: Gesamtdatei fest, Namensraum, App-Ordner, tsconfig, FACH
   assert.equal(env.LISTEN_HOST, "127.0.0.1", "Fach-Server nur über Loopback erreichbar, Eingang ist der Verteiler");
   assert.ok(!("MATHE__X" in env));
   assert.equal(warnungen.length, 1);
+});
+
+test("Konto-Schalter: FAECHER steht ausdrücklich in jeder Fach-Umgebung, KONTO_SCHICHT gilt global und nie mit Fach-Präfix", () => {
+  const o = { publicUrl: "https://merici.example", hops: 1, datenOrdner: "/data" };
+  const faecher = ["mathe", "physik", "informatik", "musik"];
+  for (const f of faecher) {
+    const e = fachUmgebung(f, { KONTO_SCHICHT: "an" }, { ...o, faecher });
+    assert.equal(e.FAECHER, "mathe,physik,informatik,musik", `${f}: der Worker kennt die Fächerliste`);
+    assert.equal(e.KONTO_SCHICHT, "an");
+  }
+  // ohne Schalter bleibt die Umgebung ohne KONTO_SCHICHT (Standard aus), ohne faecher bleibt FAECHER wie in der .env
+  assert.ok(!("KONTO_SCHICHT" in fachUmgebung("mathe", {}, { ...o, faecher })));
+  assert.equal(fachUmgebung("mathe", { FAECHER: "mathe,physik" }, o).FAECHER, "mathe,physik");
+  // ein Fach-Präfix darf den globalen Wert nie überschreiben (der Verteiler lehnt es ohnehin ab)
+  const e = fachUmgebung("mathe", { KONTO_SCHICHT: "aus", MATHE__KONTO_SCHICHT: "an" }, { ...o, faecher });
+  assert.equal(e.KONTO_SCHICHT, "aus");
+  // FACH_PORTS: interne Ports der laufenden Fächer, ohne Fach-Präfix und in jeder Worker-Umgebung gleich
+  for (const f of faecher) assert.equal(fachUmgebung(f, {}, { ...o, faecher }).FACH_PORTS, "mathe:8801,physik:8802,informatik:8803,musik:8804", `${f}: FACH_PORTS`);
+  assert.equal(fachUmgebung("mathe", {}, { ...o, faecher: ["physik", "mathe"] }).FACH_PORTS, "physik:8802,mathe:8801", "nur die laufenden Fächer, in Reihenfolge");
+  assert.equal(fachUmgebung("mathe", { FACH_PORTS: "x:1", MATHE__FACH_PORTS: "y:2" }, { ...o, faecher: ["mathe"] }).FACH_PORTS, "mathe:8801", "weder .env noch Fach-Präfix überschreibt");
+  assert.ok(!("FACH_PORTS" in fachUmgebung("mathe", {}, o)), "ohne faecher bleibt die Umgebung wie heute");
+  assert.deepEqual(kontoSchalterFehler({ KONTO_SCHICHT: "an" }), []);
+  assert.deepEqual(kontoSchalterFehler({ MATHE__KONTO_SCHICHT: "an", MUSIK__KONTO_SCHICHT: "aus" }), ["MATHE__KONTO_SCHICHT", "MUSIK__KONTO_SCHICHT"]);
 });
 
 test("Quelle der Übernahme: FACH__DATABASE_PATH (Demo) gilt in Verteiler und Werkzeug gleich", () => {
@@ -327,4 +351,73 @@ test("Startseite: FAECHER_IM_AUFBAU leer zeigt Musik als Kachel und keinen Fuß"
   const start = await startseite({ FAECHER_IM_AUFBAU: "" }, 18798);
   assert.match(start, /<li data-fach="musik"><a class="fach" href="musik\/">/);
   assert.doesNotMatch(start, /class="aufbau">|\{\{/);
+});
+
+
+// Konto-Schalter im echten Verteiler (Plan einheitliche Anmeldung, Paket 4)
+const kontoTabellen = (dir: string) => {
+  const db = new DatabaseSync(path.join(dir, "merici.sqlite"), { readOnly: true });
+  const namen = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%konto%' ORDER BY name").all() as { name: string }[]).map((r) => r.name);
+  db.close();
+  return namen;
+};
+
+test("Verteiler: MATHE__KONTO_SCHICHT bricht den Start ab (Exit 1, Fehlerzeile, keine Datei angelegt)", async () => {
+  const dir = tmp();
+  const v = verteiler(dir, 18797, { FAECHER: "mathe,physik", MATHE__KONTO_SCHICHT: "an" });
+  const t0 = Date.now();
+  assert.equal(await v.ende, 1, v.log());
+  assert.match(v.log(), /MATHE__KONTO_SCHICHT nicht erlaubt/);
+  assert.ok(Date.now() - t0 < 5000, "bricht sofort ab");
+  assert.ok(!fs.existsSync(path.join(dir, "merici.sqlite")));
+});
+
+test("Verteiler: Demo-Lage (mehrere Fächer, KONTO_SCHICHT=aus) legt keine konto__-Tabellen an; mit Schalter an und zwei Fächern genau einen Satz", async () => {
+  const faecher = "informatik,musik";
+  // ohne Schalter und mit aus: keine konto__*
+  for (const extra of [{} as Record<string, string>, { KONTO_SCHICHT: "aus" }]) {
+    const dir = tmp();
+    const port = 18798;
+    const v = verteiler(dir, port, { FAECHER: faecher, ...extra });
+    assert.equal((await warteGesund(port, "musik")).musik, true, v.log());
+    v.kind.kill("SIGTERM");
+    assert.equal(await v.ende, 0, v.log());
+    assert.deepEqual(kontoTabellen(dir), [], `ohne Schalter keine konto__-Tabellen ${JSON.stringify(extra)}`);
+  }
+  // an, aber nur ein Fach: keine
+  {
+    const dir = tmp();
+    const port = 18799;
+    const v = verteiler(dir, port, { FAECHER: "musik", KONTO_SCHICHT: "an" });
+    assert.equal((await warteGesund(port, "musik")).musik, true, v.log());
+    v.kind.kill("SIGTERM");
+    assert.equal(await v.ende, 0, v.log());
+    assert.deepEqual(kontoTabellen(dir), []);
+  }
+  // an mit zwei Fächern: ein Satz, kein Fach-Präfix davor
+  {
+    const dir = tmp();
+    const port = 18800;
+    const v = verteiler(dir, port, { FAECHER: faecher, KONTO_SCHICHT: "an" });
+    assert.equal((await warteGesund(port, "musik")).musik, true, v.log());
+    assert.equal((await warteGesund(port, "informatik")).informatik, true, v.log());
+    v.kind.kill("SIGTERM");
+    assert.equal(await v.ende, 0, v.log());
+    const namen = kontoTabellen(dir);
+    assert.ok(namen.includes("konto__sitzung") && namen.includes("konto__person"), namen.join(","));
+    assert.ok(namen.every((n) => n.startsWith("konto__")), `kein Fach-Präfix vor konto__: ${namen.join(",")}`);
+    assert.equal(namen.filter((n) => n === "konto__sitzung").length, 1);
+    // der nächste Start darauf ist ganz normal (art: starten) und ändert nichts
+    const w = verteiler(dir, port, { FAECHER: faecher });
+    assert.equal((await warteGesund(port, "musik")).musik, true, w.log());
+    w.kind.kill("SIGTERM");
+    assert.equal(await w.ende, 0, w.log());
+    assert.deepEqual(kontoTabellen(dir), namen, "Start ohne Schalter lässt vorhandene Konto-Tabellen unberührt");
+  }
+});
+
+test("Demo-Deploy setzt KONTO_SCHICHT=aus ausdrücklich (Demo hat Gesamtdatei mit mehreren Fächern, aber kein gemeinsames Konto)", () => {
+  const skript = fs.readFileSync(path.join(ROOT, "scripts/deploy-demo.sh"), "utf8");
+  assert.match(skript, /echo 'KONTO_SCHICHT=aus'/);
+  assert.match(skript, /grep -v '\^KONTO_SCHICHT='/, "ein früher eingetragener anderer Wert wird ersetzt");
 });

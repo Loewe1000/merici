@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { ALLE, fachUmgebung } from "./faecher.mjs";
+import { ALLE, fachUmgebung, kontoSchalterFehler } from "./faecher.mjs";
 import { darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
@@ -33,8 +33,15 @@ const env = process.env;
   const a = pruefeAblauf(env.DATA_DIR ?? "/data");
   if (!darfLaufen(a)) { console.error(`✗ Löschfrist der Testkopie: ${a.art}. Es läuft nichts mehr.`); process.exit(1); }
 }
+{
+  const fehler = kontoSchalterFehler(env);
+  if (fehler.length) { console.error(`✗ ${fehler.join(", ")} nicht erlaubt: KONTO_SCHICHT gilt für alle Fächer gleich und hat kein Fach-Präfix.`); process.exit(2); }
+}
 const port = Number(env.PORT ?? 8787);
+// dieselbe Fächerliste wie im Verteiler (Standard dort: ohne Musik), damit ein Skript dieselbe Konto-Lage sieht wie der Server
+const faecher = (env.FAECHER ?? "mathe,physik,informatik").split(",").map((f) => f.trim().toLowerCase()).filter(Boolean);
 const umgebung = fachUmgebung(fach, env, {
+  faecher,
   publicUrl: (env.PUBLIC_URL ?? `http://localhost:${port}`).replace(/\/+$/, ""),
   hops: Math.max(0, Number.parseInt(env.TRUST_PROXY_HOPS ?? "1", 10) || 0),
   datenOrdner: env.DATA_DIR ?? "/data",

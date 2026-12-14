@@ -32,12 +32,41 @@ export const gesamtDatei = (datenOrdner) => path.join(datenOrdner, GESAMT);
 export const appOrdner = (fach) => path.join(REPO, "apps", ALLE[fach].app);
 
 /**
+ * Schalter, die für den ganzen Container gelten und deshalb kein Fach-Präfix haben dürfen (einheitliche Anmeldung): KONTO_SCHICHT.
+ * Ein Fach-Präfix (MATHE__KONTO_SCHICHT) würde den geteilten Wert in genau diesem Fach überschreiben, das Konto liefe dann nur in
+ * manchen Fächern (Schema, Identitätsabgleich und Löschkette müssen in allen gleich laufen). Liefert die verbotenen Variablen,
+ * leer = in Ordnung. Der Verteiler und fach.mjs brechen mit einer Fehlerzeile ab, wenn die Liste nicht leer ist.
+ */
+export const GLOBALE_KONTO_SCHALTER = ["KONTO_SCHICHT"];
+export function kontoSchalterFehler(env) {
+  const fehler = [];
+  for (const fach of Object.keys(ALLE)) {
+    for (const name of GLOBALE_KONTO_SCHALTER) {
+      const schluessel = `${fach.toUpperCase()}__${name}`;
+      if (env[schluessel] !== undefined) fehler.push(schluessel);
+    }
+  }
+  return fehler;
+}
+
+/**
+ * Interne Ports der laufenden Fächer als FACH_PORTS-Wert: „fach:port“, kommagetrennt, in der Reihenfolge von `faecher`
+ * (z. B. „mathe:8801,physik:8802“). Nur Fächer aus ALLE. Ein Worker erreicht ein anderes Fach darüber auf 127.0.0.1 (spätere
+ * fachübergreifende Übersichten); heute liest nichts den Wert.
+ */
+export const fachPortsWert = (faecher) => faecher.filter((f) => ALLE[f]).map((f) => `${f}:${ALLE[f].port}`).join(",");
+
+/**
  * Umgebung eines Fachs: alle gemeinsamen Variablen, dazu FACH__XYZ als XYZ (Variablen anderer Fächer fallen weg).
  * PUBLIC_URL endet auf das Fach, PORT und TRUST_PROXY_HOPS gelten für den Weg über den Verteiler.
+ * `faecher` (die Fächer, die laufen): wird als FAECHER in jede Worker-Umgebung geschrieben, denn ein Worker kennt die Liste sonst nicht
+ * (der Standard gilt nur im Verteiler); das gemeinsame Konto legt sein Schema nur bei mindestens zwei Fächern an. Ohne Angabe bleibt FAECHER
+ * wie in der .env. Mit `faecher` steht auch FACH_PORTS (ohne Fach-Präfix, für alle Fächer gleich, siehe fachPortsWert) in der Umgebung; ein
+ * Fach-Präfix oder ein Wert aus der .env überschreibt ihn nie.
  * Fest: alle Fächer nutzen die Gesamtdatei (DATABASE_PATH aus der .env gilt nicht mehr), MERICI_FACH wählt den Namensraum,
  * MERICI_APP_DIR und TSX_TSCONFIG_PATH ersetzen das Arbeitsverzeichnis (Fach-Worker teilen sich eines, process.chdir gibt es dort nicht).
  */
-export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, warn = () => {} }) {
+export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher, warn = () => {} }) {
   const { port: innen } = ALLE[fach];
   const eigene = {};
   const praefix = fach.toUpperCase() + "__";
@@ -48,10 +77,19 @@ export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, warn = (
   const gesetzt = eigene.DATABASE_PATH ?? geteilt.DATABASE_PATH;
   if (gesetzt && path.resolve(gesetzt) !== ziel) warn(`${fach}: DATABASE_PATH=${gesetzt} gilt nur noch als Quelle der Übernahme, alle Fächer nutzen ${ziel}.`);
   const app = appOrdner(fach);
+  // globale Konto-Schalter gelten für alle Fächer gleich: ein Fach-Präfix gewinnt hier nie (der Verteiler lehnt es ohnehin ab)
+  const global = {};
+  delete eigene.FACH_PORTS;
+  for (const name of GLOBALE_KONTO_SCHALTER) {
+    delete eigene[name];
+    if (geteilt[name] !== undefined) global[name] = geteilt[name];
+  }
   return {
     ...geteilt,
     NODE_ENV: env.NODE_ENV ?? "production",
     ...eigene,
+    ...global,
+    ...(faecher ? { FAECHER: faecher.join(","), FACH_PORTS: fachPortsWert(faecher) } : {}),
     DATABASE_PATH: ziel,
     MERICI_FACH: fach,
     MERICI_LAYOUT: "2",

@@ -1,0 +1,19 @@
+// Prüfspur des Kontos: nur Ereignisse (Zusammenführen, Trennen, Sperren, geänderte Kennung), nie ein Eintrag je Anmeldung.
+// Nur person_id (wird beim Löschen der Person NULL), der Fachname und eine Zahl: keine Fach-user_id, keine Namen, keine Schlüsselwerte.
+// Frist 180 Tage (Aufräumlauf, Plan 5.1, kommt mit dem Aufräumen der Konto-Sitzungen).
+
+import { schreibe, type KontoRoh } from "./db.ts";
+
+export const AUDIT_ARTEN = [
+  "kennung-geaendert",
+  "zuordnung-ersetzt",
+  "zusammengefuehrt",
+  "getrennt",
+  "gesperrt",
+  "entsperrt",
+] as const;
+export type AuditArt = (typeof AUDIT_ARTEN)[number];
+
+export function kontoAudit(roh: KontoRoh, art: AuditArt, person: string | null, opt: { fach?: string; zahl?: number; zeit?: string } = {}) {
+  schreibe(roh, "INSERT INTO konto__audit (zeit, art, person_id, fach, zahl) VALUES (?, ?, ?, ?, ?)", opt.zeit ?? new Date().toISOString(), art, person, opt.fach ?? null, opt.zahl ?? null);
+}

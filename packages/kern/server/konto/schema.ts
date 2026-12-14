@@ -1,0 +1,251 @@
+// Schema des gemeinsamen Kontos: Tabellen konto__* in der Gesamtdatei (Plan einheitliche Anmeldung, 2.2). Additiv: Fach-Tabellen und
+// Fach-IDs bleiben unberührt, es entstehen nur Tabellen mit dem Präfix konto__. Sie stehen nie im Register (fach-db/register.ts);
+// angelegt wird über roh() derselben Verbindung. Wer die erste Verbindung nach dem Einschalten öffnet, legt sie an, alle anderen
+// Fächer finden sie vor (IF NOT EXISTS, je Öffnen idempotent, unabhängig von der Schema-Version der Fächer).
+//
+// Nur mit KONTO_SCHICHT=an, nur mit mindestens zwei Fächern in FAECHER und nur auf einer Gesamtdatei (FachDatabase). Sonst passiert
+// nichts: kein Schema, kein Eintrag, das Verhalten ist wie vorher.
+//
+// Fehler: Existiert konto__* schon (Sperren und Abmelde-Marken könnten darin stehen), ist ein Fehler hier fatal (wirft): lieber ganz
+// aus als ohne Sperren. Existiert es noch nicht (erstes Einschalten), fängt die Funktion den Fehler selbst ab: Schicht bleibt aus,
+// Fehlerzeile im Protokoll, das Fach startet.
+
+import crypto from "node:crypto";
+import type { DatabaseSync } from "node:sqlite";
+import { eine, inTransaktion, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type KontoRoh } from "./db.ts";
+import { kontoSchichtAktiv } from "./schalter.ts";
+
+/** Stand des Konto-Schemas (konto__meta, Schlüssel schema_version) */
+export const KONTO_SCHEMA_VERSION = 1;
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS konto__meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+-- Eine Person kann je Fach eine Fach-Person haben. Kein Name: der Name wird immer aus der Fach-Zeile gelesen.
+CREATE TABLE IF NOT EXISTS konto__person (
+  id          TEXT PRIMARY KEY,
+  created_at  TEXT NOT NULL,
+  merged_into TEXT REFERENCES konto__person(id) ON DELETE SET NULL,
+  state       TEXT NOT NULL DEFAULT 'aktiv' CHECK (state IN ('aktiv', 'gesperrt'))
+);
+
+-- Welche Fach-Person (Fach, users.id) gehört zu welcher Person. rolle und stand nur zur Anzeige und für den Zweifelsfall
+-- „Rolle verschieden“, nie alleinige Grundlage einer Berechtigung.
+CREATE TABLE IF NOT EXISTS konto__zuordnung (
+  fach         TEXT NOT NULL,
+  user_id      TEXT NOT NULL,
+  person_id    TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  quelle       TEXT NOT NULL DEFAULT 'auto' CHECK (quelle IN ('auto', 'manuell')),
+  rolle        TEXT NOT NULL CHECK (rolle IN ('teacher', 'student')),
+  stand        TEXT NOT NULL,
+  created_at   TEXT NOT NULL,
+  created_by   TEXT,
+  claims_stand TEXT,
+  PRIMARY KEY (fach, user_id),
+  UNIQUE (person_id, fach)
+);
+
+-- Je Fach-Person eine Zeile mit den Kennungen des Anmeldeanbieters. Nur für Logins über den Umgebungs-IServ.
+CREATE TABLE IF NOT EXISTS konto__identitaet (
+  person_id  TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  fach       TEXT NOT NULL,
+  user_id    TEXT NOT NULL,
+  aussteller TEXT NOT NULL,
+  sub        TEXT NOT NULL,
+  iserv_uuid TEXT,
+  updated_at TEXT NOT NULL,
+  UNIQUE (fach, user_id),
+  UNIQUE (fach, aussteller, sub),
+  UNIQUE (fach, iserv_uuid)
+);
+CREATE INDEX IF NOT EXISTS konto__identitaet_person ON konto__identitaet(person_id);
+CREATE INDEX IF NOT EXISTS konto__identitaet_uuid ON konto__identitaet(iserv_uuid);
+CREATE INDEX IF NOT EXISTS konto__identitaet_sub ON konto__identitaet(aussteller, sub);
+
+-- Konto-Sitzungen (Cookie __Host-mer_session, kommt mit der Konto-Sitzung; hier nur die Tabelle)
+CREATE TABLE IF NOT EXISTS konto__sitzung (
+  id_hash         TEXT PRIMARY KEY,
+  person_id       TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  created_at      TEXT NOT NULL,
+  expires_at      TEXT NOT NULL,
+  renewed_at      TEXT NOT NULL,
+  sliding         INTEGER NOT NULL DEFAULT 1,
+  stille_versuche TEXT,
+  uuid            TEXT
+);
+CREATE INDEX IF NOT EXISTS konto__sitzung_person ON konto__sitzung(person_id);
+CREATE INDEX IF NOT EXISTS konto__sitzung_ablauf ON konto__sitzung(expires_at);
+
+-- Marke für „Abmelden überall“ und „Sperren“: eine Zeile je Person (Upsert, kein Protokoll)
+CREATE TABLE IF NOT EXISTS konto__abmeldung (
+  person_id TEXT PRIMARY KEY REFERENCES konto__person(id) ON DELETE CASCADE,
+  zeit      TEXT NOT NULL
+);
+
+-- Zweifelsfälle und Entscheidungen. abgelehnt und getrennt sind eine Sperrliste: Der Login verknüpft ein solches Paar nie automatisch.
+-- Gebunden an Identitätsschlüssel (schluessel_*: u:<iserv_uuid> oder s:<aussteller>:<sub>), nicht an users.id. hash_* ist der gesalzene
+-- SHA-256 (Salz: konto__meta.sperr_salz) von Fach und Schlüssel; beim Löschen einer Fach-Person bleibt nur der Hash.
+CREATE TABLE IF NOT EXISTS konto__verknuepfung_vorschlag (
+  id              TEXT PRIMARY KEY,
+  created_at      TEXT NOT NULL,
+  fach_a          TEXT NOT NULL,
+  user_a          TEXT,
+  schluessel_a    TEXT,
+  fach_b          TEXT NOT NULL,
+  user_b          TEXT,
+  schluessel_b    TEXT,
+  grund           TEXT NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'offen' CHECK (status IN ('offen', 'bestaetigt', 'abgelehnt', 'getrennt')),
+  entschieden_von TEXT,
+  entschieden_am  TEXT,
+  hash_a          TEXT,
+  hash_b          TEXT,
+  verfaellt_am    TEXT
+);
+CREATE INDEX IF NOT EXISTS konto__vorschlag_status ON konto__verknuepfung_vorschlag(status);
+CREATE INDEX IF NOT EXISTS konto__vorschlag_hash ON konto__verknuepfung_vorschlag(hash_a, hash_b);
+
+-- Ereignisse (Zusammenführen, Trennen, Sperren, Kennung geändert); nur person_id, Fachname und eine Zahl
+CREATE TABLE IF NOT EXISTS konto__audit (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  zeit      TEXT NOT NULL,
+  art       TEXT NOT NULL,
+  person_id TEXT REFERENCES konto__person(id) ON DELETE SET NULL,
+  fach      TEXT,
+  zahl      INTEGER
+);
+CREATE INDEX IF NOT EXISTS konto__audit_zeit ON konto__audit(zeit);
+
+-- Nachweise der Migration (nur Zahlen und Hash über sortierte Tripel)
+CREATE TABLE IF NOT EXISTS konto__migration (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  zeit         TEXT NOT NULL,
+  lauf         TEXT NOT NULL,
+  fach         TEXT,
+  probelauf    INTEGER NOT NULL DEFAULT 0,
+  soll_personen INTEGER,
+  zuordnungen  INTEGER,
+  verknuepft   INTEGER,
+  vorschlaege  INTEGER,
+  tripel_hash  TEXT
+);
+
+-- Klassenschlüssel für die Klassenlehrkraft-Zuordnung: nur Name und Jahrgang, keine Mitglieder
+CREATE TABLE IF NOT EXISTS konto__klasse (
+  gruppen_key     TEXT PRIMARY KEY,
+  name            TEXT NOT NULL,
+  jahrgang        INTEGER,
+  zuletzt_gesehen TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS konto__klassenlehrkraft (
+  id                  TEXT PRIMARY KEY,
+  gruppen_key         TEXT NOT NULL,
+  person_id           TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  schuljahr           INTEGER NOT NULL,
+  status              TEXT NOT NULL CHECK (status IN ('beantragt', 'aktiv', 'abgelehnt', 'beendet')),
+  quelle              TEXT NOT NULL CHECK (quelle IN ('selbst', 'admin', 'liste')),
+  gesetzt_am          TEXT NOT NULL,
+  bestaetigt_von      TEXT,
+  bestaetigt_am       TEXT,
+  gueltig_bis         TEXT,
+  antragsteller_name  TEXT,
+  klasse_name         TEXT
+);
+CREATE INDEX IF NOT EXISTS konto__klassenlehrkraft_klasse ON konto__klassenlehrkraft(gruppen_key, status);
+CREATE INDEX IF NOT EXISTS konto__klassenlehrkraft_person ON konto__klassenlehrkraft(person_id, status);
+
+CREATE TABLE IF NOT EXISTS konto__klassenlehrkraft_kind (
+  id                  TEXT PRIMARY KEY,
+  lehrkraft_person_id TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  kind_person_id      TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  schuljahr           INTEGER NOT NULL,
+  status              TEXT NOT NULL CHECK (status IN ('beantragt', 'aktiv', 'abgelehnt', 'beendet')),
+  begruendung         TEXT,
+  gesetzt_am          TEXT NOT NULL,
+  bestaetigt_von      TEXT,
+  gueltig_bis         TEXT,
+  kind_name           TEXT
+);
+CREATE INDEX IF NOT EXISTS konto__klassenlehrkraft_kind_lehrkraft ON konto__klassenlehrkraft_kind(lehrkraft_person_id, status);
+CREATE INDEX IF NOT EXISTS konto__klassenlehrkraft_kind_kind ON konto__klassenlehrkraft_kind(kind_person_id);
+
+-- Zusätzliche Rechte für die fachübergreifenden Ansichten (Schulzahlen, Plattform-Admin-Ansicht), sofort widerrufbar
+CREATE TABLE IF NOT EXISTS konto__recht (
+  person_id     TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  recht         TEXT NOT NULL CHECK (recht IN ('schulzahlen', 'ansicht-admin')),
+  vergeben_von  TEXT,
+  vergeben_am   TEXT NOT NULL,
+  widerrufen_am TEXT,
+  PRIMARY KEY (person_id, recht, vergeben_am)
+);
+
+-- Zugriffe auf die fachübergreifenden Ansichten: eine Zeile je (Lehrkraft, Art, Gegenstand, Tag) mit Zähler, keine Inhalte
+CREATE TABLE IF NOT EXISTS konto__zugriff (
+  person_id  TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  art        TEXT NOT NULL,
+  gegenstand TEXT NOT NULL,
+  tag        TEXT NOT NULL,
+  zaehler    INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (person_id, art, gegenstand, tag)
+);
+`;
+
+/** Namen aller Konto-Tabellen (Reihenfolge der Anlage); die Abnahme prüft, dass genau diese entstehen */
+export const KONTO_TABELLEN = [
+  "konto__meta",
+  "konto__person",
+  "konto__zuordnung",
+  "konto__identitaet",
+  "konto__sitzung",
+  "konto__abmeldung",
+  "konto__verknuepfung_vorschlag",
+  "konto__audit",
+  "konto__migration",
+  "konto__klasse",
+  "konto__klassenlehrkraft",
+  "konto__klassenlehrkraft_kind",
+  "konto__recht",
+  "konto__zugriff",
+] as const;
+
+function lege(roh: KontoRoh) {
+  inTransaktion(roh, () => {
+    roh.exec(SCHEMA);
+    schreibe(roh, "INSERT OR IGNORE INTO konto__meta (key, value) VALUES ('schema_version', ?)", String(KONTO_SCHEMA_VERSION));
+    // Salz der Sperrmarken: je Installation einmal, nie überschrieben (kein Fach-Geheimnis, sonst machte dessen Wechsel die Marken unlesbar)
+    schreibe(roh, "INSERT OR IGNORE INTO konto__meta (key, value) VALUES ('sperr_salz', ?)", crypto.randomBytes(32).toString("hex"));
+    const stand = Number(eine<{ value: string }>(roh, "SELECT value FROM konto__meta WHERE key = 'schema_version'")?.value);
+    if (!(stand <= KONTO_SCHEMA_VERSION)) throw new Error(`Das Konto-Schema steht auf Version ${stand}, dieser Code kennt nur ${KONTO_SCHEMA_VERSION}.`);
+  });
+}
+
+/**
+ * Legt das Konto-Schema an, wenn die Schicht eingeschaltet ist (KONTO_SCHICHT=an, mindestens zwei Fächer in FAECHER, das eigene Fach
+ * dabei) und die Verbindung eine Fach-Verbindung auf einer Gesamtdatei ist. Idempotent, bei jedem Öffnen aufrufbar.
+ * Liefert true, wenn das Konto-Schema danach vorhanden und nutzbar ist.
+ */
+export function ensureKontoSchema(db: DatabaseSync, env: Record<string, string | undefined> = process.env, log: (zeile: string) => void = (z) => console.error(z)): boolean {
+  const fach = kontoFach(db);
+  if (!fach || !kontoSchichtAktiv(fach, env)) return false;
+  const roh = kontoRoh(db)!;
+  const vorhanden = kontoSchemaDa(roh);
+  try {
+    lege(roh);
+    return true;
+  } catch (fehler) {
+    // konto__* gibt es schon: Sperren und Marken könnten darin stehen, ein Weiterlaufen ohne Prüfung wäre unsicher. Der Fehler zählt.
+    if (vorhanden) throw fehler;
+    log(`[konto] Konto-Schema konnte nicht angelegt werden, die Konto-Schicht bleibt aus: ${(fehler as Error).message}`);
+    return false;
+  }
+}
+
+/** Ist das Konto-Schema in dieser Datei vorhanden? (für den Login-Schritt: ohne Schema nichts schreiben) */
+export function kontoSchemaBereit(db: DatabaseSync): boolean {
+  const roh = kontoRoh(db);
+  return !!roh && kontoSchemaDa(roh);
+}

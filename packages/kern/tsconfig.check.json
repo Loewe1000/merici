@@ -30,6 +30,7 @@
   },
   "include": [
     "scripts/**/*.ts",
+    "server/konto/**/*.ts",
     "server/merge/**/*.ts",
     "server/merge/**/*.d.mts",
     "server/tests/**/*.ts",

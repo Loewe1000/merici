@@ -21,6 +21,7 @@ Zielbild und Begründung: [docs/GEMEINSAMER-KERN.md](../../docs/GEMEINSAMER-KERN
 | Aufgaben-Rahmen | `src/ui/player/`, `src/ui/kit/` | Rahmen einer Übungsrunde (Kopfband, Dock, Rundenkarten, Pause) und fachunabhängige Bausteine (Fehlerkarte, Tipp in zwei Stufen, Stufenwahl) |
 | Aufgabenmodell | `src/content/` | Neutrales Modell: Aufgabe, Stufen, Übungsrunde, Fortschritt; Aufgabenarten melden sich mit `registerExerciseView` an |
 | Gemeinsame Typen | `src/shared/` | Verträge zwischen Oberfläche und Server, Namen, Klassenstufen, Schulkalender |
+| Gemeinsames Konto | `server/konto/` | Konto-Schicht über die Fächer (einheitliche Anmeldung): Tabellen `konto__*` in der Gesamtdatei, Personen, Zuordnung der Fach-Personen, Klassenschlüssel. Nur mit `KONTO_SCHICHT=an` und mindestens zwei Fächern in `FAECHER` (Standard aus: kein Schema, kein Eintrag, Verhalten wie vorher). Zugriff nur über `roh()` derselben Verbindung, nie im Fach-Code (Wächtertest) |
 | Tests | `server/tests/` | Tests ohne App-Bezug; Tests, die eine App brauchen, liegen in `server/tests/mit-app/` |
 
 ## Weichen: Wie sich ein Fach anschließt

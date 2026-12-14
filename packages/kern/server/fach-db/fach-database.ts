@@ -23,8 +23,11 @@ export const fachSchluessel = (appKey: string): string => process.env.MERICI_FAC
 
 export class FachDatabase extends DatabaseSync {
   readonly umschreiber: Umschreiber;
+  /** Kurzer Fachschlüssel (mathe, physik …) dieser Verbindung; das gemeinsame Konto (server/konto) trägt ihn in seine Zeilen ein */
+  readonly fach: string;
   constructor(file: string, fach: string, options: { readOnly?: boolean } = {}) {
     super(file, options.readOnly ? { readOnly: true } : {});
+    this.fach = fach;
     const praefix = `${fach}__`;
     const vorhanden = (super.prepare("SELECT name FROM main.sqlite_master WHERE substr(tbl_name, 1, ?) = ?").all(praefix.length, praefix) as { name: string }[])
       .map((r) => r.name.slice(praefix.length))

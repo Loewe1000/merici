@@ -13,6 +13,7 @@ import { DatabaseSync } from "node:sqlite";
 import { dateiStand, kopiere, verschiebe } from "../merge/dateien.ts";
 import { FAECHER } from "../merge/faecher.ts";
 import { objekte, tabellenHash } from "../merge/kopieren.ts";
+import { KONTO_TABELLEN } from "../konto/schema.ts";
 import { fachHeraus, inventarGesamt, vergleicheMitQuellen, zusammenfuehren } from "../merge/zusammenfuehren.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -187,6 +188,66 @@ test("Gesamtdatei mit konto__x und erweitertem oidc_flows: jede App startet dara
     for (const sp of neueSpalten) assert.ok(spalten.includes(sp), `${f.fach}: oidc_flows hat ${sp}`);
     e.close();
   }
+});
+
+// Paket 4 (Konto-Schema): die echten openDatabase der vier Apps auf der Gesamtdatei, mit und ohne Schalter
+test("Konto-Schema über die vier echten Apps: nur mit KONTO_SCHICHT=an und mehreren Fächern, genau ein Satz konto__*, Fach-Tabellen unverändert", () => {
+  const probe = (ziel: string, f: (typeof FAECHER)[number], env: Record<string, string>) => {
+    const r = spawnSync(TSX, [path.join(ROOT, "packages/kern/server/tests/merge-app-probe.ts"), ziel], {
+      cwd: path.join(ROOT, "apps", f.app),
+      env: { ...process.env, MERICI_TEST_PRAEFIX: "", MERICI_FACH: "", SESSION_SECRET: `geheim-${f.fach}`, KONTO_SCHICHT: "", FAECHER: "", ...env },
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0, `${f.fach}: ${r.stderr}`);
+    return JSON.parse(r.stdout.trim().split("\n").pop()!) as { art: string; zeilen: Record<string, number>; fk: number };
+  };
+  const ohneMetaUndFlows = (h: Record<string, string>) => {
+    for (const k of Object.keys(h)) if (/ (meta|oidc_flows)$/.test(k) || /^S \w+ oidc_flows/.test(k)) delete h[k];
+    return h;
+  };
+  const stand = (gesamt: string) =>
+    Object.fromEntries(FAECHER.map((f) => {
+      const out = path.join(tmp("stand"), `${f.fach}.sqlite`);
+      fachHeraus(gesamt, f.fach, out);
+      return [f.fach, ohneMetaUndFlows(hashesEinzel(out))];
+    }));
+  const alleVier = FAECHER.map((f) => f.fach).join(",");
+
+  // 1. Demo-Lage: mehrere Fächer, aber Schalter aus oder falsch geschrieben: keine konto__-Tabelle
+  const aus = ordnerMitVorrat("konto-aus");
+  zusammenfuehren({ ordner: aus, env: ENV });
+  const zielAus = path.join(aus, "merici.sqlite");
+  for (const f of FAECHER) {
+    probe(zielAus, f, { FAECHER: alleVier });
+    probe(zielAus, f, { FAECHER: alleVier, KONTO_SCHICHT: "aus" });
+    probe(zielAus, f, { FAECHER: alleVier, KONTO_SCHICHT: "vielleicht" });
+  }
+  assert.deepEqual(inventarGesamt(zielAus).konto, [], "ohne Schalter keine konto__-Tabelle");
+
+  // 2. Schalter an, aber ein Fach allein (Einzel-Fach-Lage): keine konto__-Tabelle
+  for (const f of FAECHER) probe(zielAus, f, { FAECHER: f.fach, KONTO_SCHICHT: "an" });
+  assert.deepEqual(inventarGesamt(zielAus).konto, [], "ein einzelnes Fach schaltet das Konto nie ein");
+
+  // 3. Schalter an und alle vier Fächer: genau ein Satz Tabellen, Fach-Tabellen unverändert
+  const dir = ordnerMitVorrat("konto-an");
+  zusammenfuehren({ ordner: dir, env: ENV });
+  const ziel = path.join(dir, "merici.sqlite");
+  const vorher = stand(ziel);
+  for (const f of FAECHER) {
+    const p = probe(ziel, f, { FAECHER: alleVier, KONTO_SCHICHT: "an" });
+    assert.equal(p.art, "FachDatabase", `${f.fach}: Namensraum aktiv`);
+    assert.ok(!Object.keys(p.zeilen).some((t) => t.startsWith("konto")), `${f.fach}: sieht die Konto-Tabellen nicht`);
+  }
+  // zweiter Durchlauf: nichts ändert sich (idempotent, in jeder Reihenfolge und von jedem Fach aus)
+  for (const f of [...FAECHER].reverse()) probe(ziel, f, { FAECHER: alleVier, KONTO_SCHICHT: "an" });
+  const inv = inventarGesamt(ziel);
+  assert.deepEqual([...inv.konto].sort(), [...KONTO_TABELLEN].sort(), "genau ein Satz Konto-Tabellen");
+  assert.deepEqual(inv.fremd, [], "keine Tabelle ohne Präfix, kein mathe__konto__*");
+  const db = new DatabaseSync(ziel, { readOnly: true });
+  assert.equal((db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name LIKE '%\\_\\_konto\\_\\_%' ESCAPE '\\'").get() as { n: number }).n, 0);
+  db.close();
+  assert.deepEqual(stand(ziel), vorher, "Fach-Hashes unverändert, nur konto__* kommt dazu");
+  assert.equal(startentscheidung(dir, ENV).art, "starten");
 });
 
 test("vorhandenes Ziel, auch nur ein verwaistes -wal, wird nie überschrieben", () => {
