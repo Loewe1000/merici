@@ -22,6 +22,7 @@ import type { AppEnv } from "@app/server/api.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { createSession, destroySession, isAdmin, type AdminOptions, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
+import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { clientIp } from "./reports.ts";
 import { CODE_SESSION_HOURS, LONG_CODE_LENGTH, MAX_VALID_DAYS, codeHash, formatCode, generateCode, longCodeExpiry, normalizeCode, noteFail, throttled } from "./login-codes.ts";
 import { audit, cleanName, hasAdminRole } from "./local-admin.ts";
@@ -249,6 +250,7 @@ export function invitationRoutes({ db, secret, session, config, seedTeacher }: {
   });
 
   app.post("/invitation", async (c) => {
+    weigereBeiCookieDuplikat(c); // vor dem Verbrauchen des Codes
     const ip = clientIp(c, config.trustProxyHops);
     const now = Date.now();
     if (throttled(ip, now)) throw new HttpError(429, SLOW);

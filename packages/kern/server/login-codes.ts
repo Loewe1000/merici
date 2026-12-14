@@ -25,6 +25,7 @@ import { all, get, run, newId, nowIso, transaction, type Db, type UserRow } from
 import { requireClassAccess } from "@app/server/access.ts";
 import { createSession, destroySession, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
+import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { clientIp } from "./reports.ts";
 import { parseCards, renderCodeCards } from "./code-cards.ts";
 import type { LoginCodeClass, LoginCodeCreated } from "../src/shared/login-code-types.ts";
@@ -294,6 +295,7 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops }: { db: D
   });
 
   app.post("/login-code", async (c) => {
+    weigereBeiCookieDuplikat(c); // vor dem Verbrauchen des Codes
     const ip = clientIp(c, trustProxyHops);
     const now = Date.now();
     if (throttled(ip, now)) throw new HttpError(429, SLOW);

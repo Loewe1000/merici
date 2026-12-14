@@ -8,6 +8,7 @@ import type {
 import { SHEET_MIX_BLOCKS, TEXT_FONTS, type PrefsResponse, type TextFont } from "../src/shared/api-types.ts";
 import type { Config } from "./config.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
+import { weigereBeiCookieDuplikat } from "@schule/kern/server/konto/cookie-waechter.ts";
 import { herkunftsPruefer } from "@schule/kern/server/sicherheit.ts";
 import { mySheetRoutes, sheetRoutes, sheetSharedWithStudent, studentPlanView } from "@schule/kern/server/sheets.ts";
 import { classPlanUses, classSeriesUses, classDistributedBlocks, entryKeyFits, planCellRuns, planOverview, seriesOverview, toRunDetail } from "./overview.ts";
@@ -334,6 +335,7 @@ export function apiRoutes(deps: ApiDeps) {
   });
 
   app.post("/demo-login", async (c) => {
+    weigereBeiCookieDuplikat(c);
     if (!authState(db, config).demo) throw new HttpError(404, "Die Demo-Anmeldung ist auf diesem Server ausgeschaltet.");
     const body = await readJson(c);
     if (body.role !== "teacher" && body.role !== "student") throw new HttpError(400, "role muss \"teacher\" oder \"student\" sein.");

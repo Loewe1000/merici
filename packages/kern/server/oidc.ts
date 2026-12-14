@@ -19,7 +19,7 @@ import * as client from "openid-client";
 import type { Config } from "@app/server/config.ts";
 import { get, run, newId, nowIso, type Db, type UserRow } from "@app/server/db.ts";
 import { provisionUser, type ProvisioningOptions } from "./provisioning.ts";
-import { createSession, isAdmin, loadSession, type SessionOptions } from "./sessions.ts";
+import { createSession, destroySession, isAdmin, loadSession, type SessionOptions } from "./sessions.ts";
 import { serverProfil } from "./profil.ts";
 import { rememberAddress } from "./mail/prefs.ts";
 import { ensureSsoSchema } from "./sso-schema.ts";
@@ -27,7 +27,9 @@ import { audit, authState, iservRouteProvider, ssoRouteProvider, type RuntimePro
 import { prepareClaims, provisioningFor, rememberIdentity, testResultFor } from "./sso-provision.ts";
 import type { SsoTestResult } from "../src/shared/sso-types.ts";
 import { basisPfad, mitBasis } from "./basis.ts";
+import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { kontoNachLogin } from "./konto/personen.ts";
+import { kontoSchichtLaeuft, legeKontoSitzungAn } from "./konto/sitzung.ts";
 
 const FLOW_COOKIE = serverProfil.cookies.oidc;
 const FLOW_MAX_AGE_S = 10 * 60;
@@ -214,6 +216,8 @@ function testFailed(c: Context, deps: OidcDeps, provider: RuntimeProvider, actor
 
 async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider) {
   const { db, config, session } = deps;
+  // doppeltes Session-Cookie (Cookie-Wächter): Anmeldung abbrechen, ein untergeschobenes Cookie würde die neue Sitzung überdecken
+  if (istCookieDuplikat(c)) return fail(c, deps, "cookie-doppelt");
   const flowId = getCookie(c, FLOW_COOKIE);
   deleteCookie(c, FLOW_COOKIE, { path: ziel(deps, provider.basePath), secure: session.secure });
   const flow = flowId ? get<FlowRow>(db, "SELECT * FROM oidc_flows WHERE id = ?", flowId) : undefined;
@@ -277,16 +281,28 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
     // Gemeinsames Konto: Person, Zuordnung und Identität des Fachs, nur für Logins über den Umgebungs-IServ (Anbieter aus der Verwaltung
     // und übernommene Anbieter bekommen nie eine Konto-Identität, Plan 2.5a). Ohne KONTO_SCHICHT=an (Standard) tut das nichts.
     // Ein Fehler oder Zweifelsfall hier bricht die Anmeldung im Fach nie ab.
+    let kontoPerson: string | null = null;
     if (provider.source === "env") {
       try {
-        kontoNachLogin(db, { userId: result.user.id, rolle: result.user.role, sub: result.user.sub ?? "", uuid: result.user.iserv_uuid, origin: result.user.origin });
+        const konto = kontoNachLogin(db, { userId: result.user.id, rolle: result.user.role, sub: result.user.sub ?? "", uuid: result.user.iserv_uuid, origin: result.user.origin });
+        if ("personId" in konto) kontoPerson = konto.personId;
       } catch (error) { console.warn(`[konto] Konto-Schritt nach der Anmeldung übersprungen: ${(error as Error).message}`); }
     }
     console.log(
       `[sso] Anmeldung${provider.source === "env" ? "" : ` (${provider.id.slice(0, 8)})`}: ${result.user.role === "teacher" ? "Lehrkraft" : "Schüler:in"} ${result.user.id.slice(0, 8)}…, ` +
         `${result.classIds.length} Klasse(n)${result.linkedImport ? ", mit CSV-Import verknüpft" : ""}`,
     );
+    // Mit laufender Konto-Schicht endet beim Login die Sitzung des Browsers (alte Fach-Zeile, alte Konto-Sitzung): Wechsel der Person am
+    // gemeinsamen Gerät (Plan 2.3; der Callback tat das bisher nicht, anders als Code, Einladung, lokaler Admin und Demo). Ohne Schicht
+    // bleibt alles wie vorher.
+    if (kontoSchichtLaeuft(db, session.secure)) destroySession(db, c, session);
     createSession(db, c, result.user.id, session);
+    // Nur dieser Login (Umgebungs-IServ, Person im Konto) stellt eine Konto-Sitzung aus; ohne KONTO_SITZUNG=an im Fach tut das nichts.
+    // Ein Fehler hier bricht die Anmeldung im Fach nicht ab (die Person bleibt dann nur im Fach angemeldet).
+    if (kontoPerson) {
+      try { legeKontoSitzungAn(db, c, kontoPerson, { secure: session.secure, uuid: result.user.iserv_uuid }); }
+      catch (error) { console.warn(`[konto] Konto-Sitzung nicht ausgestellt: ${(error as Error).message}`); }
+    }
     return c.redirect(ziel(deps, "/"), 302);
   } catch (error) {
     const e = error as Error & { code?: string; error?: string; error_description?: string };

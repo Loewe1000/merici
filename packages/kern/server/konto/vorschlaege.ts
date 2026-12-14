@@ -99,6 +99,27 @@ export function sperrmarkeSetzen(
   );
 }
 
+/**
+ * Sperrmarke für ein gelöschtes Kind (Löschkette, Plan 3.6): „getrennt“ zwischen dem Schlüssel der gelöschten Fach-Person und dem einer
+ * lebenden anderen Fach-Person derselben Person. Von der gelöschten Seite steht nur der gesalzene Hash in der Zeile (kein users.id, kein
+ * Klartext-Schlüssel), die lebende Seite behält ihren Klartext. `verfaelltAm` ist Pflicht: Die Marke ist ein Pseudonym mit eigener Frist.
+ */
+export function sperrmarkeGeloescht(
+  roh: KontoRoh,
+  geloescht: { fach: string; schluessel: string },
+  lebend: { fach: string; schluessel: string; userId: string },
+  opt: { jetzt: string; verfaelltAm: string },
+) {
+  const salz = sperrSalz(roh);
+  schreibe(
+    roh,
+    `INSERT INTO konto__verknuepfung_vorschlag (id, created_at, fach_a, user_a, schluessel_a, fach_b, user_b, schluessel_b, grund, status, entschieden_von, entschieden_am, hash_a, hash_b, verfaellt_am)
+     VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, 'getrennt', 'getrennt', 'loeschkette', ?, ?, ?, ?)`,
+    crypto.randomUUID(), opt.jetzt, geloescht.fach, lebend.fach, lebend.userId, lebend.schluessel, opt.jetzt,
+    schluesselHash(salz, geloescht.fach, geloescht.schluessel), schluesselHash(salz, lebend.fach, lebend.schluessel), opt.verfaelltAm,
+  );
+}
+
 /** Zahl der offenen Zweifelsfälle (für Tests und die spätere Verwaltung) */
 export function offeneVorschlaege(roh: KontoRoh): number {
   return alle(roh, "SELECT 1 AS x FROM konto__verknuepfung_vorschlag WHERE status = 'offen'").length;

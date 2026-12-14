@@ -1,0 +1,303 @@
+// Konto-Sitzung (Plan einheitliche Anmeldung, 2.3): Cookie __Host-mer_session, Tabelle konto__sitzung. Nur der IServ-Login über den
+// Umgebungsanbieter stellt eine aus (kein Hochstufen alter Fach-Cookies); Code, Einladung, lokaler Admin und Demo löschen nur die alte.
+//
+// Entscheidung je Anfrage (entscheideZugang, Tabelle 2.3 Nr. 1a):
+//
+//   Konto-Sitzung | Fach-Cookie gültig, Fach-Zeile gehört zu                    | Es gilt
+//   ja            | derselben Konto-Person                                       | Fach-Cookie (Vorrang, nur Sperre und Marke, keine Frische)
+//   ja            | einer anderen Konto-Person                                   | Konto-Sitzung, Fach-Cookie ignorieren und löschen
+//   ja            | keiner Konto-Person, Fach-Zeile älter als die Konto-Sitzung  | Konto-Sitzung, Fach-Cookie ignorieren und löschen
+//   ja            | keiner Konto-Person, Fach-Zeile jünger                       | Fach-Cookie
+//   nein          | beliebig                                                     | Fach-Cookie wie heute
+//
+// Gesperrt und die Abmelde-Marke gelten auf dem Fach-Cookie-Pfad wie auf dem Konto-Pfad und unabhängig vom Schalter KONTO_SITZUNG (ein
+// Ausschalten hebt keine Sperre auf). Die Konto-Sitzung selbst nimmt ein Fach nur mit eigenem KONTO_SITZUNG=an an. Zugang über die
+// Konto-Sitzung ohne Fach-Cookie braucht eine frische Zuordnung (claims_stand): ohne sie gilt die Person im Fach als nicht angemeldet
+// (die stille Anmeldung dafür kommt mit Paket 7).
+//
+// Ohne Laufzeit-Import von @app (nur node:sqlite, hono und die Konto-Module). Fach-Tabellen: nur users (über die Fach-Verbindung).
+
+import crypto from "node:crypto";
+import type { DatabaseSync } from "node:sqlite";
+import type { Context } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { HttpError } from "../errors.ts";
+import { istDatenbankBesetzt } from "../db-besetzt.ts";
+import { eine, inTransaktion, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type KontoRoh } from "./db.ts";
+import { abmeldeMarke } from "./operationen.ts";
+import { personDerFachPerson, zielPerson } from "./personen.ts";
+import { kontoCookieName, kontoSchichtAktiv, kontoSitzungAn, kontoSitzungTage } from "./schalter.ts";
+
+const TAG = 24 * 60 * 60 * 1000;
+/** Frische der Zuordnung ohne Fach-Cookie (Plan 2.3 Nr. 2, Vorschlag, Frage 16): Kinder 7 Tage, Lehrkräfte und Admins 1 Tag */
+export const FRISCHE_TAGE = 7;
+export const FRISCHE_TAGE_LEHRKRAFT = 1;
+
+type Umgebung = Record<string, string | undefined>;
+
+export interface KontoKontext {
+  fach: string;
+  db: DatabaseSync;
+  roh: KontoRoh;
+  secure: boolean;
+  /** nimmt dieses Fach Konto-Sitzungen an (KONTO_SITZUNG=an)? */
+  sitzungAn: boolean;
+  tage: number;
+}
+
+const schemaDa = new WeakSet<object>();
+
+/**
+ * Der Konto-Zusammenhang dieser Verbindung, oder null, wenn die Schicht für dieses Fach nicht läuft (Schalter aus, Einzeldatei, nur ein
+ * Fach, Schema fehlt). Null heißt: Verhalten wie vorher. Gibt es das Schema, aber eine Abfrage scheitert, wirft der Aufrufer weiter
+ * (Anfrage mit 503, nie ungeprüft durchlassen).
+ */
+export function kontoKontext(db: DatabaseSync, secure: boolean, env: Umgebung = process.env): KontoKontext | null {
+  const fach = kontoFach(db);
+  if (!fach || !kontoSchichtAktiv(fach, env)) return null;
+  const roh = kontoRoh(db)!;
+  if (!schemaDa.has(db)) {
+    if (!kontoSchemaDa(roh)) return null;
+    schemaDa.add(db);
+  }
+  return { fach, db, roh, secure, sitzungAn: kontoSitzungAn(fach, env), tage: kontoSitzungTage(env) };
+}
+
+const hashId = (id: string) => crypto.createHash("sha256").update(id).digest("hex");
+
+interface SitzungRow { id_hash: string; person_id: string; created_at: string; expires_at: string; renewed_at: string; sliding: number; uuid: string | null }
+
+function schreibeCookie(c: Context, k: Pick<KontoKontext, "secure">, id: string, tage: number) {
+  setCookie(c, kontoCookieName(k.secure), id, { httpOnly: true, sameSite: "Lax", secure: k.secure, path: "/", maxAge: Math.round((tage * TAG) / 1000) });
+}
+
+function loescheCookie(c: Context, k: Pick<KontoKontext, "secure">) {
+  deleteCookie(c, kontoCookieName(k.secure), { path: "/", secure: k.secure });
+}
+
+/**
+ * Prüfungen der Konto-Schicht (Sperre, Abmelde-Marke, Konto-Sitzung, Entzug) laufen fail-closed: Scheitert eine, bekommt die Anfrage 503
+ * und wird nie ungeprüft durchgelassen (Plan 2.3). Schreibkonflikte der Datenbank behandelt app.ts wie überall (503 mit Retry-After).
+ */
+export function kontoPruefung<T>(f: () => T): T {
+  try {
+    return f();
+  } catch (error) {
+    if (error instanceof HttpError || istDatenbankBesetzt(error)) throw error;
+    console.error(`[konto] Prüfung der Anmeldung fehlgeschlagen: ${(error as Error).message}`);
+    throw new HttpError(503, "Die Anmeldung lässt sich gerade nicht prüfen. Bitte versuch es gleich nochmal.");
+  }
+}
+
+export type Urteil = "ok" | "gesperrt" | "abgemeldet" | "unbekannt";
+
+/** Darf eine Sitzung, die zu `angelegt` entstand, für diese (Ziel-)Person noch gelten? Sperre und Abmelde-Marke, unabhängig vom Schalter. */
+export function sitzungsUrteil(roh: KontoRoh, personId: string, angelegt: string): Urteil {
+  const p = eine<{ state: string }>(roh, "SELECT state FROM konto__person WHERE id = ?", personId);
+  if (!p) return "unbekannt";
+  if (p.state === "gesperrt") return "gesperrt";
+  const marke = eine<{ zeit: string }>(roh, "SELECT zeit FROM konto__abmeldung WHERE person_id = ?", personId);
+  if (marke && Date.parse(angelegt) < Date.parse(marke.zeit)) return "abgemeldet";
+  return "ok";
+}
+
+/** Eine gültige Konto-Sitzung des Browsers (Ziel-Person und Zeitpunkt der Anmeldung) oder null; räumt ungültige Zeilen und das Cookie auf, verlängert gleitend (höchstens stündlich) */
+function ladeKontoSitzung(k: KontoKontext, c: Context, jetzt: number): { personId: string; angelegt: string } | null {
+  const id = getCookie(c, kontoCookieName(k.secure));
+  if (!id || id.length > 200) return null;
+  const h = hashId(id);
+  const row = eine<SitzungRow>(k.roh, "SELECT * FROM konto__sitzung WHERE id_hash = ?", h);
+  const weg = () => {
+    schreibe(k.roh, "DELETE FROM konto__sitzung WHERE id_hash = ?", h);
+    loescheCookie(c, k);
+    return null;
+  };
+  if (!row) { loescheCookie(c, k); return null; }
+  if (Date.parse(row.expires_at) <= jetzt) return weg();
+  const personId = zielPerson(k.roh, row.person_id);
+  if (sitzungsUrteil(k.roh, personId, row.created_at) !== "ok") return weg();
+  if (row.sliding !== 0 && jetzt - Date.parse(row.renewed_at) > 60 * 60 * 1000) {
+    schreibe(k.roh, "UPDATE konto__sitzung SET expires_at = ?, renewed_at = ? WHERE id_hash = ?", new Date(jetzt + k.tage * TAG).toISOString(), new Date(jetzt).toISOString(), h);
+    schreibeCookie(c, k, id, k.tage);
+  }
+  return { personId, angelegt: row.created_at };
+}
+
+/** Fach-Person der Person in diesem Fach, wenn die Zuordnung frisch genug ist (Plan 2.3 Nr. 2), sonst null */
+function frischeFachPerson(k: KontoKontext, personId: string, jetzt: number): string | null {
+  const z = eine<{ user_id: string; claims_stand: string | null }>(k.roh, "SELECT user_id, claims_stand FROM konto__zuordnung WHERE person_id = ? AND fach = ?", personId, k.fach);
+  if (!z?.claims_stand) return null;
+  const user = k.db.prepare("SELECT id, role FROM users WHERE id = ?").get(z.user_id) as { id: string; role: string } | undefined;
+  if (!user) return null;
+  const frist = (user.role === "teacher" ? FRISCHE_TAGE_LEHRKRAFT : FRISCHE_TAGE) * TAG;
+  const stand = Date.parse(z.claims_stand);
+  return Number.isFinite(stand) && jetzt - stand <= frist ? user.id : null;
+}
+
+export interface FachZeileInfo {
+  /** users.id der Fach-Person, zu der die gültige Fach-Sitzung gehört */
+  userId: string;
+  /** sessions.created_at */
+  angelegt: string;
+}
+
+export type Zugang =
+  /** das Fach-Cookie gilt (nur, wenn eine Fach-Zeile übergeben wurde und sie nicht verworfen wurde) */
+  | { verwende: "fach" }
+  /** die Konto-Sitzung gilt: im Fach ist (frisch) die Fach-Person userId zugeordnet, das Fach stellt eine Fach-Sitzung aus */
+  | { verwende: "konto"; userId: string; verwirfFach: boolean }
+  /** niemand: kein gültiges Fach-Cookie, keine nutzbare Konto-Sitzung (oder keine frische Zuordnung) */
+  | { verwende: "keinen"; verwirfFach: boolean };
+
+/**
+ * Tabelle 2.3 Nr. 1a samt Sperre und Abmelde-Marke. `fachZeile` ist die gültige (nicht abgelaufene) Fach-Sitzung des mitgesendeten
+ * Fach-Cookies oder null. `verwirfFach`: die Fach-Zeile und das Fach-Cookie sind zu löschen und nicht zu benutzen.
+ */
+export function entscheideZugang(k: KontoKontext, c: Context, fachZeile: FachZeileInfo | null, jetzt = Date.now()): Zugang {
+  let verwirfFach = false;
+  let fachPerson: string | null = null;
+  let zeile = fachZeile;
+  if (zeile) {
+    fachPerson = personDerFachPerson(k.roh, k.fach, zeile.userId);
+    if (fachPerson && sitzungsUrteil(k.roh, fachPerson, zeile.angelegt) !== "ok") {
+      verwirfFach = true;
+      zeile = null;
+    }
+  }
+  const konto = k.sitzungAn ? ladeKontoSitzung(k, c, jetzt) : null;
+  if (!konto) return zeile ? { verwende: "fach" } : { verwende: "keinen", verwirfFach };
+  if (zeile) {
+    if (fachPerson === konto.personId) return { verwende: "fach" };
+    // Fach-Zeile ohne Konto-Person (Code, Einladung, Demo, lokaler Admin): jünger als die Konto-Sitzung heißt, sie entstand nach der Anmeldung
+    if (fachPerson === null && Date.parse(zeile.angelegt) >= Date.parse(konto.angelegt)) return { verwende: "fach" };
+    verwirfFach = true;
+  }
+  const userId = frischeFachPerson(k, konto.personId, jetzt);
+  return userId ? { verwende: "konto", userId, verwirfFach } : { verwende: "keinen", verwirfFach };
+}
+
+/**
+ * Stellt eine Konto-Sitzung aus (frische ID, Cookie). Nur für den IServ-Login über den Umgebungsanbieter (der Aufrufer prüft das und hat
+ * die alte Sitzung vorher gelöscht). Liefert false, wenn das Fach keine Konto-Sitzungen ausstellt, es das Schema nicht gibt oder die
+ * Person gesperrt ist.
+ */
+export function legeKontoSitzungAn(db: DatabaseSync, c: Context, personId: string, opt: { secure: boolean; uuid?: string | null; env?: Umgebung; jetzt?: number }): boolean {
+  const k = kontoKontext(db, opt.secure, opt.env);
+  if (!k || !k.sitzungAn) return false;
+  const ziel = zielPerson(k.roh, personId);
+  const jetzt = opt.jetzt ?? Date.now();
+  const iso = new Date(jetzt).toISOString();
+  const urteil = sitzungsUrteil(k.roh, ziel, iso);
+  if (urteil === "gesperrt" || urteil === "unbekannt") return false;
+  const id = crypto.randomBytes(32).toString("base64url");
+  schreibe(
+    k.roh,
+    "INSERT INTO konto__sitzung (id_hash, person_id, created_at, expires_at, renewed_at, sliding, stille_versuche, uuid) VALUES (?, ?, ?, ?, ?, 1, NULL, ?)",
+    hashId(id), ziel, iso, new Date(jetzt + k.tage * TAG).toISOString(), iso, opt.uuid ?? null,
+  );
+  schreibeCookie(c, k, id, k.tage);
+  return true;
+}
+
+/**
+ * Löscht die Konto-Sitzung dieses Browsers (Zeile und Cookie): bei jedem Login jeder Anmeldeform und beim Abmelden. Läuft, sobald die
+ * Schicht läuft, unabhängig von KONTO_SITZUNG (sonst bliebe nach einem Code-Login in einem Fach mit „aus“ die Konto-Sitzung der
+ * Vorperson in den Fächern mit „an“ wirksam, Plan 2.3 Geltungsbereich). Ohne Schicht: nichts.
+ */
+export function loescheKontoSitzungDesBrowsers(db: DatabaseSync, c: Context, secure: boolean, env: Umgebung = process.env) {
+  const k = kontoKontext(db, secure, env);
+  if (!k) return;
+  const id = getCookie(c, kontoCookieName(secure));
+  if (!id) return;
+  if (id.length <= 200) schreibe(k.roh, "DELETE FROM konto__sitzung WHERE id_hash = ?", hashId(id));
+  loescheCookie(c, k);
+}
+
+/** Läuft die Konto-Schicht für diese Verbindung (Schalter, Gesamtdatei, Schema)? */
+export function kontoSchichtLaeuft(db: DatabaseSync, secure: boolean, env: Umgebung = process.env): boolean {
+  return kontoKontext(db, secure, env) !== null;
+}
+
+/** Warnzeile für den Start: KONTO_SITZUNG=an, aber PUBLIC_URL ohne https (das Cookie bekäme kein __Host- und kein Secure, Plan 2.3), sonst null */
+export function kontoSitzungStartHinweis(db: DatabaseSync, secure: boolean, env: Umgebung = process.env): string | null {
+  const fach = kontoFach(db);
+  if (!fach || !kontoSitzungAn(fach, env) || secure) return null;
+  return `[konto] KONTO_SITZUNG=an für ${fach}, aber PUBLIC_URL hat kein https: Das Konto-Cookie heißt dann mer_session und hat weder Präfix __Host- noch Secure. Für den Betrieb PUBLIC_URL mit https setzen.`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Sperre, Entzug und Abmelden (Plan 2.3, Paket 6c). Alles hier läuft, sobald die Schicht läuft, unabhängig von KONTO_SITZUNG: Ein
+// Ausschalten der Konto-Sitzung hebt keine Sperre und keine Abmeldung auf. Ohne Schicht (Standard) tut nichts davon etwas.
+
+/** Text, wenn eine gesperrte Person sich anmelden will (Code, Einladung, lokaler Admin, IServ). Keine Begründung: Die Schule klärt das. */
+export const GESPERRT_HINWEIS = "Dieses Konto ist gesperrt. Bitte wende dich an die Schule.";
+
+/** Konto-Person der Fach-Person (Zielperson) samt Zustand, oder null: Schicht aus, keine Zuordnung */
+function personMitZustand(k: KontoKontext, userId: string): { id: string; gesperrt: boolean } | null {
+  const id = personDerFachPerson(k.roh, k.fach, userId);
+  if (!id) return null;
+  const p = eine<{ state: string }>(k.roh, "SELECT state FROM konto__person WHERE id = ?", id);
+  return p ? { id, gesperrt: p.state === "gesperrt" } : null;
+}
+
+/**
+ * Ist die Konto-Person dieser Fach-Person gesperrt? Falsch ohne laufende Schicht und für Fach-Personen ohne Zuordnung (Code, Einladung,
+ * lokaler Admin, Demo, nie angemeldet über IServ: Eine Konto-Sperre erreicht sie nicht, 2.3 Nr. 4). Fail-closed: Scheitert die Abfrage,
+ * wirft das einen HttpError 503.
+ */
+export function fachPersonGesperrt(db: DatabaseSync, userId: string, env: Umgebung = process.env): boolean {
+  return kontoPruefung(() => {
+    const k = kontoKontext(db, true, env);
+    return k ? (personMitZustand(k, userId)?.gesperrt ?? false) : false;
+  });
+}
+
+/** Wirft 403, wenn die Konto-Person dieser Fach-Person gesperrt ist: für jede Stelle, die eine Sitzung oder einen Schlüssel ausstellt */
+export function weigereGesperrte(db: DatabaseSync, userId: string, env: Umgebung = process.env) {
+  if (fachPersonGesperrt(db, userId, env)) throw new HttpError(403, GESPERRT_HINWEIS);
+}
+
+/**
+ * Entzug (Plan 2.3 „Entzug überall“): Löscht die Konto-Sitzungen der Konto-Person dieser Fach-Person. Jede Stelle, die Fach-Sitzungen
+ * einer Person löscht (Einladung zurückziehen, Passwort-Zurücksetzen eines lokalen Admins, Sperren), ruft das zusätzlich, sonst
+ * führte die Konto-Sitzung weiter in die Fächer. Ohne Schicht oder ohne Zuordnung ohne Wirkung (Einladungs- und lokale Personen haben nie eine).
+ * Liefert die Zahl der gelöschten Konto-Sitzungen. Fail-closed (503).
+ */
+export function entzieheKontoSitzungen(db: DatabaseSync, userId: string, env: Umgebung = process.env): number {
+  return kontoPruefung(() => {
+    const k = kontoKontext(db, true, env);
+    const person = k ? personDerFachPerson(k.roh, k.fach, userId) : null;
+    return k && person ? Number(schreibe(k.roh, "DELETE FROM konto__sitzung WHERE person_id = ?", person).changes) : 0;
+  });
+}
+
+/**
+ * Abmelden (Plan 2.3): Löscht serverseitig alle Konto-Sitzungen der Person und setzt die Abmelde-Marke. Fach-Zeilen anderer Fächer
+ * löscht der Worker nicht (er schreibt nur sein Präfix); jedes Fach verwirft sie beim Laden, wenn sie älter als die Marke sind.
+ * Betroffen sind die Person der Konto-Sitzung dieses Browsers und die Person der Fach-Zeile des aufrufenden Fachs (nur wenn zugeordnet).
+ * Liefert die betroffenen Personen. Der Aufrufer löscht danach die Fach-Zeile und die Cookies.
+ */
+export function kontoAbmelden(k: KontoKontext, c: Context, fachUserId: string | null, jetzt = new Date().toISOString()): string[] {
+  const personen = new Set<string>();
+  const id = getCookie(c, kontoCookieName(k.secure));
+  if (id && id.length <= 200) {
+    const zeile = eine<{ person_id: string }>(k.roh, "SELECT person_id FROM konto__sitzung WHERE id_hash = ?", hashId(id));
+    if (zeile) personen.add(zielPerson(k.roh, zeile.person_id));
+  }
+  const fachPerson = fachUserId ? personDerFachPerson(k.roh, k.fach, fachUserId) : null;
+  if (fachPerson) personen.add(fachPerson);
+  if (!personen.size) return [];
+  inTransaktion(k.roh, () => {
+    for (const person of personen) {
+      schreibe(k.roh, "DELETE FROM konto__sitzung WHERE person_id = ?", person);
+      abmeldeMarke(k.roh, person, jetzt);
+    }
+  });
+  return [...personen];
+}
+
+/** Aufräumlauf (cleanupExpired): abgelaufene Konto-Sitzungen löschen. Ohne Schicht nichts. */
+export function loescheAbgelaufeneKontoSitzungen(db: DatabaseSync, jetzt = new Date(), env: Umgebung = process.env): number {
+  const k = kontoKontext(db, true, env);
+  return k ? Number(schreibe(k.roh, "DELETE FROM konto__sitzung WHERE expires_at <= ?", jetzt.toISOString()).changes) : 0;
+}

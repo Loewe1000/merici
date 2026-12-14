@@ -78,8 +78,10 @@ export function waehlePerson(roh: KontoRoh, angabe: string): string {
   return gibPerson(roh, angabe).id;
 }
 
-const marke = (roh: KontoRoh, personId: string, jetzt: string) =>
+/** Abmelde-Marke einer Person setzen (Upsert, die spätere Zeit gilt); auch das Abmelden im Fach (konto/sitzung.ts) schreibt sie so */
+export const abmeldeMarke = (roh: KontoRoh, personId: string, jetzt: string) =>
   schreibe(roh, "INSERT INTO konto__abmeldung (person_id, zeit) VALUES (?, ?) ON CONFLICT(person_id) DO UPDATE SET zeit = excluded.zeit WHERE excluded.zeit > konto__abmeldung.zeit", personId, jetzt);
+const marke = abmeldeMarke;
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Trennen

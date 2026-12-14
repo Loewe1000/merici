@@ -10,6 +10,10 @@ import { get, run, nowIso, type Db, type UserRow } from "@app/server/db.ts";
 import { extraAdminCheck } from "./admin-checks.ts";
 import { SSO_ADMIN_SQL } from "./sso-admins.ts";
 import { serverProfil } from "./profil.ts";
+import { HttpError } from "./errors.ts";
+import { istDatenbankBesetzt } from "./db-besetzt.ts";
+import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
+import { entscheideZugang, kontoKontext, loescheKontoSitzungDesBrowsers } from "./konto/sitzung.ts";
 
 /** feste Kennung der Demo-Lehrkraft (Demo-Modus); die Demo-Daten jeder App (server/demo.ts) benutzen dieselbe */
 export const DEMO_TEACHER_ID = "demo-teacher";
@@ -49,33 +53,81 @@ export function createSession(db: Db, c: Context, userId: string, options: Sessi
   writeCookie(c, id, options);
 }
 
-/** Liest die Sitzung aus dem Cookie; verlängert sie höchstens einmal pro Stunde. */
-export function loadSession(db: Db, c: Context, options: SessionOptions): UserRow | null {
-  const id = getCookie(c, SESSION_COOKIE);
-  if (!id || id.length > 200) return null;
-  const idHash = hashId(id);
-  const row = get<UserRow & { expires_at: string; renewed_at: string; sliding: number }>(
-    db,
-    `SELECT u.*, s.expires_at, s.renewed_at, s.sliding, ${ADMIN_ROLE_SQL} AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin
-     FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ?`,
-    idHash,
-  );
-  if (!row) return null;
-  const now = Date.now();
-  if (Date.parse(row.expires_at) <= now) {
-    run(db, "DELETE FROM sessions WHERE id_hash = ?", idHash);
-    deleteCookie(c, SESSION_COOKIE, { path: "/", secure: options.secure });
-    return null;
+/**
+ * Prüfungen der Konto-Schicht (Sperre, Abmelde-Marke, Konto-Sitzung) laufen fail-closed: Scheitert eine, bekommt die Anfrage 503 und
+ * wird nie ungeprüft durchgelassen (Plan 2.3). Schreibkonflikte der Datenbank behandelt app.ts wie überall (503 mit Retry-After).
+ */
+function kontoPruefung<T>(f: () => T): T {
+  try {
+    return f();
+  } catch (error) {
+    if (error instanceof HttpError || istDatenbankBesetzt(error)) throw error;
+    console.error(`[konto] Prüfung der Anmeldung fehlgeschlagen: ${(error as Error).message}`);
+    throw new HttpError(503, "Die Anmeldung lässt sich gerade nicht prüfen. Bitte versuch es gleich nochmal.");
   }
+}
+
+const USER_SELECT = () => `u.*, ${ADMIN_ROLE_SQL} AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin`;
+type FachZeile = UserRow & { expires_at: string; renewed_at: string; sliding: number; session_created_at: string };
+
+/**
+ * Liest die Sitzung; verlängert sie höchstens einmal pro Stunde. Ohne Konto-Schicht (Standard) allein über das Fach-Cookie, wie immer.
+ * Mit laufender Konto-Schicht zusätzlich: Sperre und Abmelde-Marke der Person; mit KONTO_SITZUNG=an im Fach außerdem Konto-Sitzung gegen
+ * Fach-Cookie nach Tabelle 2.3 Nr. 1a (konto/sitzung.ts). Eine Anfrage mit doppeltem Fach-Cookie (Cookie-Wächter) gilt als abgemeldet.
+ */
+export function loadSession(db: Db, c: Context, options: SessionOptions): UserRow | null {
+  if (istCookieDuplikat(c)) return null;
+  const id = getCookie(c, SESSION_COOKIE);
+  const idHash = id && id.length <= 200 ? hashId(id) : null;
+  let row: FachZeile | null = null;
+  if (idHash) {
+    row = get<FachZeile>(
+      db,
+      `SELECT ${USER_SELECT()}, s.expires_at, s.renewed_at, s.sliding, s.created_at AS session_created_at
+       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ?`,
+      idHash,
+    ) ?? null;
+    if (row && Date.parse(row.expires_at) <= Date.now()) {
+      run(db, "DELETE FROM sessions WHERE id_hash = ?", idHash);
+      deleteCookie(c, SESSION_COOKIE, { path: "/", secure: options.secure });
+      row = null;
+    }
+  }
+  const k = kontoPruefung(() => kontoKontext(db, options.secure));
+  if (k) {
+    const zugang = kontoPruefung(() => entscheideZugang(k, c, row ? { userId: row.id, angelegt: row.session_created_at } : null));
+    if (zugang.verwende !== "fach" && zugang.verwirfFach && idHash) {
+      run(db, "DELETE FROM sessions WHERE id_hash = ?", idHash);
+      deleteCookie(c, SESSION_COOKIE, { path: "/", secure: options.secure });
+      row = null;
+    }
+    if (zugang.verwende === "keinen") return null;
+    if (zugang.verwende === "konto") {
+      // Weg 2 (Plan 2.3 Nr. 3): Konto-Sitzung gültig, Zuordnung frisch, kein Fach-Cookie: das Fach stellt ausdrücklich eine Fach-Sitzung
+      // aus (gleitend wie bei IServ), damit Abmelde-Marke, Rückweg und Push-Prüfung an einer Fach-Zeile hängen
+      const user = get<UserRow>(db, `SELECT ${USER_SELECT()} FROM users u WHERE u.id = ?`, zugang.userId);
+      if (!user) return null;
+      createSession(db, c, user.id, options);
+      return user;
+    }
+  }
+  if (!row || !idHash) return null;
+  const now = Date.now();
   if (row.sliding !== 0 && now - Date.parse(row.renewed_at) > 60 * 60 * 1000) {
     run(db, "UPDATE sessions SET expires_at = ?, renewed_at = ? WHERE id_hash = ?", new Date(now + options.days * DAY).toISOString(), nowIso(), idHash);
-    writeCookie(c, id, options);
+    writeCookie(c, id!, options);
   }
-  const { expires_at: _e, renewed_at: _r, sliding: _s, ...user } = row;
+  const { expires_at: _e, renewed_at: _r, sliding: _s, session_created_at: _c, ...user } = row;
   return user;
 }
 
+/**
+ * Beendet die Sitzung dieses Browsers: Fach-Zeile und Cookie, bei laufender Konto-Schicht auch die Konto-Sitzung (Zeile und Cookie).
+ * Alle Anmeldeformen rufen das vor dem Ausstellen einer neuen Sitzung (Wechsel der Person am gemeinsamen Gerät), Abmelden ebenso.
+ */
 export function destroySession(db: Db, c: Context, options: SessionOptions) {
+  kontoPruefung(() => loescheKontoSitzungDesBrowsers(db, c, options.secure));
+  if (istCookieDuplikat(c)) return;
   const id = getCookie(c, SESSION_COOKIE);
   if (!id) return;
   run(db, "DELETE FROM sessions WHERE id_hash = ?", hashId(id));

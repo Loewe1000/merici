@@ -9,6 +9,7 @@ import { FORMULA_NOTATIONS, MATH_FONTS, PAD_LAYOUTS, SHEET_MIX_BLOCKS, TEXT_FONT
 import { CALC_OPS, cleanMethodPrefs, isCalcMethod, type CalcOp } from "@schule/luecken/src/content/methods.ts";
 import type { Config } from "./config.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
+import { weigereBeiCookieDuplikat } from "@schule/kern/server/konto/cookie-waechter.ts";
 import { herkunftsPruefer } from "@schule/kern/server/sicherheit.ts";
 import { ownTestRoutes } from "@schule/kern/server/own-tests.ts";
 import { OWN_TEST_ROUND_TITLE } from "@schule/kern/src/shared/own-tests.ts";
@@ -385,6 +386,7 @@ export function apiRoutes(deps: ApiDeps) {
   });
 
   app.post("/demo-login", async (c) => {
+    weigereBeiCookieDuplikat(c);
     if (!authState(db, config).demo) throw new HttpError(404, "Die Demo-Anmeldung ist auf diesem Server ausgeschaltet.");
     const body = await readJson(c);
     if (body.role !== "teacher" && body.role !== "student") throw new HttpError(400, "role muss \"teacher\" oder \"student\" sein.");

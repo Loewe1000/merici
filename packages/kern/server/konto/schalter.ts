@@ -4,6 +4,10 @@
 // KONTO_SCHICHT  global, ohne Fach-Präfix (der Verteiler bricht ab, wenn MATHE__KONTO_SCHICHT o. ä. gesetzt ist, faecher.mjs).
 //                Schema konto__*, Zuordnungen, Identitätsabgleich. Standard AUS: ohne den Schalter legt der Code nichts an und
 //                verhält sich wie vorher. Die Zahl der Fächer allein schaltet nie ein.
+// KONTO_SITZUNG  je Fach (MATHE__KONTO_SITZUNG …; der Verteiler gibt jedem Worker nur seinen eigenen Wert als KONTO_SITZUNG): Ausstellung und
+//                Annahme der Konto-Sitzung (Cookie __Host-mer_session) und der Cookie-Wächter. Standard AUS. Sperre, Abmelde-Marke und das
+//                Löschen einer alten Konto-Sitzung beim Login laufen unabhängig davon, sobald die Schicht an ist (Plan 2.3, Geltungsbereich).
+// KONTO_SESSION_DAYS  Dauer der Konto-Sitzung in Tagen (gleitend), ohne Fach-Präfix, Standard 30.
 // FAECHER        setzt der Verteiler ausdrücklich in jeder Worker-Umgebung (ohne die Variable kennt ein Worker die Fächerliste
 //                nicht). Nur mit mindestens zwei Fächern entsteht ein Konto: bei einem einzelnen Fach gibt es nichts zu verknüpfen.
 
@@ -32,3 +36,29 @@ export function kontoSchichtAktiv(fach: string, env: Umgebung = process.env): bo
   const faecher = faecherListe(env);
   return faecher.length > 1 && faecher.includes(fach);
 }
+
+/** Ist die Konto-Sitzung für dieses Fach eingeschaltet? Schicht aktiv (siehe oben) und KONTO_SITZUNG=an. Standard: nein. */
+export function kontoSitzungAn(fach: string, env: Umgebung = process.env): boolean {
+  return kontoSchichtAktiv(fach, env) && AN.has((env.KONTO_SITZUNG ?? "").trim().toLowerCase());
+}
+
+/** Dauer der Konto-Sitzung in Tagen (KONTO_SESSION_DAYS, 1 bis 365, sonst 30) */
+export function kontoSitzungTage(env: Umgebung = process.env): number {
+  const roh = Number((env.KONTO_SESSION_DAYS ?? "").trim());
+  return Number.isFinite(roh) && roh >= 1 && roh <= 365 ? roh : 30;
+}
+
+/**
+ * Name des Konto-Cookies. Mit Secure (Normalfall, PUBLIC_URL mit https) das Präfix __Host- (Path=/, kein Domain, Secure; schützt gegen
+ * Cookie-Tossing unter einer Domain). Ohne Secure (Entwicklung, Image-Schule im internen HTTP-Netz) darf ein Browser das Präfix nicht
+ * akzeptieren: dort heißt es mer_session, ohne Präfix und ohne Secure.
+ */
+export function kontoCookieName(secure: boolean): string {
+  return secure ? "__Host-mer_session" : "mer_session";
+}
+
+/**
+ * Die Namen der vier Fach-Cookies (alte Namen, ändern sich nie, `cookies.session` in server/profil.app.ts jeder App). Die Konto-Sitzung gilt
+ * für alle Fächer, und alle Fach-Cookies liegen unter `Path=/` derselben Domain: Abmelden löscht deshalb alle vier (Plan 2.3).
+ */
+export const FACH_COOKIES: readonly string[] = ["mm_session", "ae_session", "nutrotto_session", "mu_session"];

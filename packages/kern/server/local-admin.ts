@@ -25,6 +25,7 @@ import type { AppEnv } from "@app/server/api.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { createSession, destroySession, isAdmin, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
+import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { clientIp } from "./reports.ts";
 import { adminConfiguredByChecks } from "./admin-checks.ts";
 import { ADMIN_ROLE, LOCAL_ORIGIN } from "./local-admin-schema.ts";
@@ -360,6 +361,7 @@ export function localAdminRoutes({ db, config, session }: { db: Db; config: Loca
   app.get("/setup", (c) => c.json({ needed: setupNeeded(db, config) } satisfies SetupStatus));
 
   app.post("/setup", async (c) => {
+    weigereBeiCookieDuplikat(c);
     const ip = clientIp(c, config.trustProxyHops ?? 1);
     const now = Date.now();
     if (throttled(ip, now)) throw new HttpError(429, SLOW);
@@ -379,6 +381,7 @@ export function localAdminRoutes({ db, config, session }: { db: Db; config: Loca
   app.get("/admin-login", (c) => c.json({ enabled: localLoginEnabled(db) } satisfies AdminLoginStatus));
 
   app.post("/admin-login", async (c) => {
+    weigereBeiCookieDuplikat(c);
     if (!localLoginEnabled(db)) throw new HttpError(403, OFF);
     const ip = clientIp(c, config.trustProxyHops ?? 1);
     const now = Date.now();

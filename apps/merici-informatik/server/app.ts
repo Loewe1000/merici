@@ -25,7 +25,9 @@ import { invitationRoutes } from "@schule/kern/server/invitations.ts";
 import { registerSsoAdminCheck } from "@schule/kern/server/sso-admins.ts";
 import { profil } from "@schule/kern/src/shared/profil.ts";
 import type { ProvisioningOptions } from "./provisioning.ts";
-import type { SessionOptions } from "./sessions.ts";
+import { SESSION_COOKIE, type SessionOptions } from "./sessions.ts";
+import { kontoCookieWaechter } from "@schule/kern/server/konto/cookie-waechter.ts";
+import { kontoSitzungStartHinweis } from "@schule/kern/server/konto/sitzung.ts";
 import type { BlockCatalog, TaskFactory } from "./blocks.ts";
 import type { PracticeSheet } from "../src/shared/api-types.ts";
 import { mcpHandler } from "@schule/kern/server/mcp/http.ts";
@@ -55,6 +57,8 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
     secret,
   };
 
+  const kontoHinweis = kontoSitzungStartHinweis(db, config.cookieSecure);
+  if (kontoHinweis) console.warn(kontoHinweis);
   loadFerien(db);
   // Anmeldeanbieter aus der Verwaltung (kern/server/sso-schema.ts): Tabellen und Spalten anlegen, falls sie fehlen
   ensureSsoSchema(db);
@@ -67,6 +71,8 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
 
   const app = new Hono<AppEnv>();
   app.use("*", cacheInvalidation(db));
+  // Konto-Sitzung (kern/server/konto): Cookie-Wächter gegen doppelte Sitzungs-Cookies, wirksam nur mit KONTO_SITZUNG=an im Fach
+  app.use("*", kontoCookieWaechter({ db, fachCookie: SESSION_COOKIE, publicUrl: config.publicUrl, secure: config.cookieSecure }));
 
   if (config.logRequests) {
     app.use("*", async (c, next) => {

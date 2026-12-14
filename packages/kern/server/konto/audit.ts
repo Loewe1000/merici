@@ -17,6 +17,8 @@ export const AUDIT_ARTEN = [
   "bereinigt",
   /** Zusammenführen: Zahl der Einzelkind-Rechte, die auf die Zielperson übergingen (2.9, Bestätigung der Plattform-Admins) */
   "einzelkind-rechte-umgehaengt",
+  /** Löschen einer Fach-Person (Löschkette in deleteStudent): nur Fach und Zahl, die Person selbst fällt meist mit weg */
+  "fach-person-geloescht",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
 
