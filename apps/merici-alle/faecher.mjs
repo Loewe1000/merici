@@ -34,12 +34,13 @@ export const appOrdner = (fach) => path.join(REPO, "apps", ALLE[fach].app);
 /**
  * Schalter, die für den ganzen Container gelten und deshalb kein Fach-Präfix haben dürfen (einheitliche Anmeldung): KONTO_SCHICHT, KONTO_ADMIN_UUIDS
  * (die Betreiberliste der Plattform-Admins: je Fach eine andere Liste machte die Rechte vom Fach abhängig) und die Schalter der Klassenleitung
- * KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN (die Rechte hängen nie am Fach).
+ * KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN (die Rechte hängen nie am Fach). Dazu OIDC_GEMEINSAMER_CALLBACK (eine
+ * Redirect-URI für alle Fächer, Paket 1C): Der Verteiler routet den Callback nach dem Fach im state, ein Fach allein mit anderem Wert bräche die Anmeldung.
  * Ein Fach-Präfix (MATHE__KONTO_SCHICHT) würde den geteilten Wert in genau diesem Fach überschreiben, das Konto liefe dann nur in
  * manchen Fächern (Schema, Identitätsabgleich und Löschkette müssen in allen gleich laufen). Liefert die verbotenen Variablen,
  * leer = in Ordnung. Der Verteiler und fach.mjs brechen mit einer Fehlerzeile ab, wenn die Liste nicht leer ist.
  */
-export const GLOBALE_KONTO_SCHALTER = ["KONTO_SCHICHT", "KONTO_ADMIN_UUIDS", "KONTO_UEBERSICHT", "KLASSENLEHRKRAFT_BESTAETIGUNG", "KONTO_KLASSENGRUPPEN"];
+export const GLOBALE_KONTO_SCHALTER = ["KONTO_SCHICHT", "KONTO_ADMIN_UUIDS", "KONTO_UEBERSICHT", "KLASSENLEHRKRAFT_BESTAETIGUNG", "KONTO_KLASSENGRUPPEN", "OIDC_GEMEINSAMER_CALLBACK"];
 export function kontoSchalterFehler(env) {
   const fehler = [];
   for (const fach of Object.keys(ALLE)) {

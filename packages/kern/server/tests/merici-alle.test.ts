@@ -13,6 +13,10 @@ import { DatabaseSync } from "node:sqlite";
 import { MERICI_ANWENDUNG, MERICI_LAYOUT_VERSION } from "../fach-db/fach-database.ts";
 import { dateiStand } from "../merge/dateien.ts";
 import { FAECHER, quellDatei } from "../merge/faecher.ts";
+import { fachPortsSperren } from "./fach-ports-sperre.ts";
+
+// Feste Fach-Ports (8801 bis 8804): nie gleichzeitig mit einer anderen Datei, die einen Verteiler mit Workern startet.
+fachPortsSperren();
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const ALLE_DIR = path.join(ROOT, "apps/merici-alle");
@@ -471,7 +475,7 @@ test("Demo-Deploy setzt KONTO_SCHICHT=aus ausdrücklich (Demo hat Gesamtdatei mi
 // Koordinator mit drei Runden, Teilausfall eines Fachs (Testhaken KONTO_TEST_AUSFALL), Fach-Cookie allein genügt nie, Kind-Sitzung 403, fremde Klasse 404,
 // Zusammenführen (Kind in mehreren Fächern, Kind ohne Verknüpfung), Zugriffsprotokoll, interne Routen nie für Browser erreichbar.
 // Die Saat (uebersicht-saat.ts) läuft je Fach mit dem echten openDatabase der App. Die Tests stehen in dieser Datei, weil die Fach-Ports fest sind
-// (8801 bis 8804): zwei Dateien mit vier Fächern dürften nie gleichzeitig laufen.
+// (8801 bis 8804): zwei Dateien mit Fach-Workern dürfen nie gleichzeitig laufen (Sperre aus fach-ports-sperre.ts, oben).
 const UE_FAECHER = ["mathe", "physik", "informatik", "musik"];
 const UE_ADMIN_UUID = "aaaaaaaa-1111-2222-3333-444444444444";
 

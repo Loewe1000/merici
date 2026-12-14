@@ -27,6 +27,7 @@ import { audit, authState, iservRouteProvider, ssoRouteProvider, type RuntimePro
 import { prepareClaims, provisioningFor, rememberIdentity, testResultFor } from "./sso-provision.ts";
 import type { SsoTestResult } from "../src/shared/sso-types.ts";
 import { basisPfad, mitBasis } from "./basis.ts";
+import { gemeinsamerCallback, stateGehoertZu, stateMitPraefix } from "./oidc-callback.mjs";
 import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { kontoNachLogin } from "./konto/personen.ts";
 import { fachPersonGesperrt, fachPersonZugeordnet, kontoPruefung, kontoSchichtLaeuft, legeKontoSitzungAn } from "./konto/sitzung.ts";
@@ -165,6 +166,16 @@ function fail(c: Context, deps: Pick<OidcDeps, "config">, reason: string) {
   return c.redirect(ziel(deps, `/?anmeldung=${encodeURIComponent(reason)}`), 302);
 }
 
+/**
+ * Das Flow-Cookie (bindet die Anmeldung an den Browser). Mit gemeinsamer Redirect-URI (OIDC_GEMEINSAMER_CALLBACK, Paket 1C) kommt der Browser am
+ * Wurzelpfad zurück (/auth/iserv/callback, nicht unter /<fach>/): Das Cookie liegt dann auf dem Anbieter-Pfad ohne Fach und trägt das Fach im Namen
+ * (Physik und Mathe teilen den alten Namen), sonst wie bisher.
+ */
+function flowCookie(deps: Pick<OidcDeps, "config">, provider: RuntimeProvider): { name: string; path: string } {
+  const gemeinsam = gemeinsamerCallback(deps.config.publicUrl);
+  return gemeinsam ? { name: `${FLOW_COOKIE}_${gemeinsam.fach}`, path: provider.basePath } : { name: FLOW_COOKIE, path: ziel(deps, provider.basePath) };
+}
+
 const canLogin = (provider: RuntimeProvider) => provider.enabled && !!provider.clientSecret;
 
 /**
@@ -183,7 +194,9 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
     return fail(c, deps, "iserv-nicht-erreichbar");
   }
 
-  const state = client.randomState();
+  // gemeinsame Redirect-URI: der state trägt das Fach („mathe.<zufall>“), der Verteiler routet den Callback danach
+  const gemeinsam = gemeinsamerCallback(deps.config.publicUrl);
+  const state = gemeinsam ? stateMitPraefix(gemeinsam.fach, client.randomState()) : client.randomState();
   const nonce = client.randomNonce();
   const codeVerifier = provider.pkce ? client.randomPKCECodeVerifier() : null;
   const flowId = newId();
@@ -208,11 +221,12 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
   if (purpose === "test" && provider.kind === "oidc") params.prompt = "select_account";
   // stille Anmeldung: IServ zeigt nie ein Formular, sondern meldet die vorhandene Sitzung oder den Fehler login_required
   if (stille) params.prompt = "none";
-  setCookie(c, FLOW_COOKIE, flowId, {
+  const cookie = flowCookie(deps, provider);
+  setCookie(c, cookie.name, flowId, {
     httpOnly: true,
     sameSite: "Lax",
     secure: deps.session.secure,
-    path: ziel(deps, provider.basePath),
+    path: cookie.path,
     maxAge: FLOW_MAX_AGE_S,
   });
   const adresse = client.buildAuthorizationUrl(configuration, params).href;
@@ -233,8 +247,13 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
   const { db, config, session } = deps;
   // doppeltes Session-Cookie (Cookie-Wächter): Anmeldung abbrechen, ein untergeschobenes Cookie würde die neue Sitzung überdecken
   if (istCookieDuplikat(c)) return fail(c, deps, "cookie-doppelt");
-  const flowId = getCookie(c, FLOW_COOKIE);
-  deleteCookie(c, FLOW_COOKIE, { path: ziel(deps, provider.basePath), secure: session.secure });
+  // gemeinsame Redirect-URI: Der Verteiler leitet nach dem Präfix im state hierher, trotzdem gilt nur ein state mit dem Präfix dieses Fachs
+  // (ein state eines anderen Fachs, auch bei direktem Aufruf, endet hier ohne etwas zu lesen oder zu löschen)
+  const gemeinsam = gemeinsamerCallback(config.publicUrl);
+  if (gemeinsam && !stateGehoertZu(c.req.query("state"), gemeinsam.fach)) return fail(c, deps, "abgelaufen");
+  const cookie = flowCookie(deps, provider);
+  const flowId = getCookie(c, cookie.name);
+  deleteCookie(c, cookie.name, { path: cookie.path, secure: session.secure });
   const flow = flowId ? get<FlowRow>(db, "SELECT * FROM oidc_flows WHERE id = ?", flowId) : undefined;
   if (flow) run(db, "DELETE FROM oidc_flows WHERE id = ?", flow.id);
   const isTest = flow?.purpose === "test";

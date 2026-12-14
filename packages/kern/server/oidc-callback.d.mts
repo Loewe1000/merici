@@ -1,0 +1,11 @@
+export const GEMEINSAMER_CALLBACK_SCHALTER: string;
+export const SPIKE_PRAEFIX: string;
+export function gemeinsamerCallbackAn(env?: Record<string, string | undefined>): boolean;
+export function fachName(wert: unknown): string | null;
+export function stateMitPraefix(fach: string, zufall: string): string;
+export function zerlegeState(state: unknown): { praefix: string; rest: string } | null;
+export function stateGehoertZu(state: unknown, fach: string): boolean;
+export function callbackAnbieterPfad(pfad: unknown): string | null;
+export type CallbackZiel = { art: "fach"; fach: string; pfad: string } | { art: "spike" } | { art: "ungueltig" };
+export function waehleCallbackZiel(o: { pfad: string; suche?: string; faecher: readonly string[]; spike?: boolean }): CallbackZiel | null;
+export function gemeinsamerCallback(publicUrl: string, env?: Record<string, string | undefined>): { fach: string; wurzel: string } | null;

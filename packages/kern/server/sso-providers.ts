@@ -10,6 +10,7 @@ import type { Config } from "@app/server/config.ts";
 import { all, get, run, type Db } from "@app/server/db.ts";
 import { ensureSsoSchema } from "./sso-schema.ts";
 import { secretBox } from "./secret-box.ts";
+import { gemeinsamerCallback } from "./oidc-callback.mjs";
 import { EMPTY_MAPPING, type SsoKind, type SsoLoginButton, type SsoMapping, type SsoTemplate } from "../src/shared/sso-types.ts";
 
 export const ENV_PROVIDER_ID = "env";
@@ -64,6 +65,21 @@ export interface RuntimeProvider {
   cacheKey: string;
 }
 
+/**
+ * Redirect-URI eines Anbieters unter `basePath` (/auth/iserv oder /auth/sso/<id>). Mit OIDC_GEMEINSAMER_CALLBACK=an (Paket 1C, nur unter dem
+ * Verteiler) liegt sie am Wurzelpfad ohne Fach (<Wurzel>/auth/iserv/callback), und der state trägt das Fach; sonst wie bisher (`bisher`).
+ */
+export function redirectUriFuer(config: Pick<Config, "publicUrl">, basePath: string, bisher: string = `${config.publicUrl}${basePath}/callback`): string {
+  const gemeinsam = gemeinsamerCallback(config.publicUrl);
+  return gemeinsam ? `${gemeinsam.wurzel}${basePath}/callback` : bisher;
+}
+
+/** Vorderteil der Redirect-URIs der Anbieter aus der Verwaltung (<Vorderteil>/<id>/callback), mit gemeinsamer Redirect-URI ohne Fach */
+export function redirectBasisFuer(config: Pick<Config, "publicUrl">): string {
+  const gemeinsam = gemeinsamerCallback(config.publicUrl);
+  return `${gemeinsam ? gemeinsam.wurzel : config.publicUrl}${SSO_BASE}`;
+}
+
 export const secretBoxFor = (serverSecret: string) => secretBox(serverSecret, "sso-client-secret");
 
 export function parseMapping(raw: string | null | undefined): SsoMapping {
@@ -116,7 +132,7 @@ export function envProvider(config: Config): RuntimeProvider | null {
     legacy: false,
     enabled: true,
     basePath: ISERV_BASE,
-    redirectUri: sso.redirectUri,
+    redirectUri: redirectUriFuer(config, ISERV_BASE, sso.redirectUri),
     cacheKey: `${ENV_PROVIDER_ID}|static`,
   };
 }
@@ -139,7 +155,7 @@ export function runtimeFromRow(row: ProviderRow, config: Config, serverSecret: s
     legacy: !!row.legacy,
     enabled: !!row.enabled,
     basePath,
-    redirectUri: `${config.publicUrl}${basePath}/callback`,
+    redirectUri: redirectUriFuer(config, basePath),
     cacheKey: `${row.id}|${row.updated_at}`,
   };
 }

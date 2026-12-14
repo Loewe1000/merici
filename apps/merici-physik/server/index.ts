@@ -12,7 +12,7 @@ import type { DemoLogger, DemoMistakes } from "./demo-logs.ts";
 import { cleanupExpired } from "./sessions.ts";
 import { cleanupMcp } from "@schule/kern/server/mcp/access.ts";
 import { createApp } from "./app.ts";
-import { authState } from "@schule/kern/server/sso-providers.ts";
+import { ISERV_BASE, authState, redirectUriFuer } from "@schule/kern/server/sso-providers.ts";
 import { setupLinkOf } from "@schule/kern/server/local-admin.ts";
 import { classComputeOf } from "@schule/kern/server/class-compute.ts";
 import { createFingerprinter, warmReviewPrints } from "@schule/luecken/server/reviews.ts";
@@ -142,7 +142,7 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: process.en
   console.log(`[server] Öffentliche Adresse (PUBLIC_URL): ${config.publicUrl}`);
   if (config.sso.enabled) {
     console.log(`[sso] IServ-SSO aktiv. Issuer: ${config.sso.issuer}, Client-ID: ${config.sso.clientId ? config.sso.clientId.slice(0, 4) + "…" : "fehlt"} (gekürzt)`);
-    console.log(`[sso] Im IServ-Client als Redirect-URI eintragen: ${config.sso.redirectUri}`);
+    console.log(`[sso] Im IServ-Client als Redirect-URI eintragen: ${redirectUriFuer(config, ISERV_BASE, config.sso.redirectUri)}`);
     console.log(`[sso] Scopes: ${config.sso.scopes}${config.sso.pkce ? " (mit PKCE)" : " (ohne PKCE)"}`);
   } else {
     console.log("[sso] IServ-SSO aus der .env nicht aktiv (ISERV_URL, OIDC_CLIENT_ID und OIDC_CLIENT_SECRET setzen oder in der Verwaltung unter „Anmeldung“ einrichten).");

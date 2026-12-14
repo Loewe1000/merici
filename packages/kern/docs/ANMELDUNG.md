@@ -158,6 +158,31 @@ Fach, z. B. `https://merici.meine-schule.de/mathe`.
 
    Beim einzelnen Container z. B. `https://mathe.meine-schule.de/auth/iserv/callback`.
    Der Server gibt die richtige Adresse beim Start aus (`[sso] Im IServ-Client als Redirect-URI eintragen: …`).
+
+   **Nur eine Redirect-URI im gemeinsamen Container:** Mit `OIDC_GEMEINSAMER_CALLBACK=an` (Standard aus) genügt
+   genau eine Adresse am Wurzelpfad, ohne Fach:
+
+   ```
+   https://merici.meine-schule.de/auth/iserv/callback
+   ```
+
+   `PUBLIC_URL` ist dabei die Adresse des Verteilers ohne Fach. Jedes Fach schickt diese eine Adresse als `redirect_uri`
+   (bei der Anmeldung und beim Tausch des Codes), der `state` beginnt mit dem Fach (`mathe.<Zufall>`). Der Verteiler
+   liest das Fach aus dem `state`, prüft es gegen die laufenden Fächer und reicht die Anfrage intern an
+   `/<fach>/auth/iserv/callback` weiter (der Browser wird nicht weitergeleitet). Fehlt das Fach oder ist es unbekannt,
+   antwortet der Verteiler mit einer neutralen Seite (400). Der Schalter gilt für alle Fächer gleich (ohne Fach-Präfix,
+   `MATHE__OIDC_GEMEINSAMER_CALLBACK` bricht den Start ab) und wirkt nach einem Neustart des Containers. Die Pfad-Adressen
+   je Fach bleiben bei IServ eingetragen, bis alle auf die neue Anmeldung umgestellt sind; eine laufende Anmeldung vor
+   dem Umschalten endet mit dem Hinweis „abgelaufen“. Auch die stille Anmeldung („Fach öffnen“) und die Messseite des
+   Testsystems nutzen dieselbe Adresse. Die Kennung einer Person (`sub`) hängt am Client, nicht an der Redirect-URI:
+   Das Umstellen ändert keine Konten. Für Anbieter aus der Verwaltung zeigt die Oberfläche dann die Adresse
+   `…/auth/sso/<ID>/callback` ohne Fach an, je Anbieter genau eine.
+
+   **Bewusste Abweichung beim Flow-Cookie:** Im gemeinsamen Modus liegt das kurzlebige Anmelde-Cookie am Wurzelpfad
+   (`/auth/iserv`, bei Anbietern aus der Verwaltung `/auth/sso/<ID>`) und heißt `<alter Name>_<fach>`. Unter dem Fach-Pfad
+   würde der Browser es nicht an `/auth/iserv/callback` schicken. Eine Verwechslung zwischen Fächern ist ausgeschlossen:
+   Der Name trägt das Fach, die Anmeldezeile liegt in der Tabelle des Fachs, und das Fach prüft zuerst sein `state`-Präfix,
+   bevor es Cookie oder Zeile anfasst. Das Cookie ist für alle Fächer unter diesem Pfad sichtbar, aber `HttpOnly` und zufällig.
 8. Speichern. **Client-ID** und **Client-Geheimnis** kopieren und in die `.env` von Merici eintragen:
 
    ```ini
@@ -487,6 +512,7 @@ Rechte bleiben je Fach. Ohne den Schalter gibt es keine Tabelle und kein veränd
 | `KONTO_ADMIN_UUIDS` | leer | Plattform-Admins als `iserv_uuid`-Werte (Komma oder Leerzeichen), nie Anmeldenamen. Leer: niemand. Ab zwei Werten verlangen heikle Vorgänge eine zweite Person |
 | `KONTO_MCP_ABLAUF` | aus | MCP-Schlüssel laufen nach 90 Tagen ohne Benutzung ab, neue nur nach einer Anmeldung von höchstens 15 Minuten. Ein Schlüssel gilt immer nur für sein Fach |
 | `KONTO_UEBERSICHT`, `KLASSENLEHRKRAFT_BESTAETIGUNG`, `KONTO_KLASSENGRUPPEN` | aus, `an`, leer | Klassenleitung (nächster Abschnitt) |
+| `OIDC_GEMEINSAMER_CALLBACK` | `aus` (Standard), `an` | eine einzige Redirect-URI für alle Fächer (`PUBLIC_URL/auth/iserv/callback`), nur global im Verteiler, nie mit Fach-Präfix (Abschnitt „Nur eine Redirect-URI“ oben) |
 
 **Wie Personen zusammenkommen.**
 

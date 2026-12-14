@@ -5,6 +5,9 @@
 //   - Zugang über die Konto-Sitzung ohne Fach-Cookie (Weg 2) und „keine Zuordnung“ bei veralteter Frische,
 //   - Sperre wirkt in beiden Workern, im Code-Login und bei KONTO_SITZUNG=aus im einen Fach,
 //   - Code-Login in einem Fach mit „aus“ beendet die Konto-Sitzung, die ein Fach mit „an“ ausgestellt hat (gestaffelter Rollout).
+//   - Eine gemeinsame Redirect-URI (OIDC_GEMEINSAMER_CALLBACK, Paket 1C) mit Mock-Anbieter: Anmeldung in zwei Fächern über dieselbe URI, falsches,
+//     fehlendes und fremdes Präfix, stille Anmeldung, Spike-Seite, Schalter aus (Pfad-URIs wie bisher), Fach-Präfix-Variable bricht den Start ab.
+//     Diese Tests stehen hier, weil die Fach-Ports fest sind (8801 bis 8804); Dateien mit echtem Verteiler halten dafür eine Sperre (fach-ports-sperre.ts).
 // Die Anmeldung per IServ ist über Mock-Tests abgedeckt (mit-app); hier werden Personen und Sitzungen direkt in die Datei geschrieben.
 //   npx tsx --test packages/kern/server/tests/konto-verteiler.test.ts
 
@@ -21,6 +24,11 @@ import { FachDatabase } from "../fach-db/fach-database.ts";
 import { kontoNachLogin } from "../konto/personen.ts";
 import { entsperren, sperren } from "../konto/operationen.ts";
 import { GESPERRT_HINWEIS, legeKontoSitzungAn } from "../konto/sitzung.ts";
+import { startMockOidc, type MockOidc } from "./mit-app/mock-oidc.ts";
+import { fachPortsSperren } from "./fach-ports-sperre.ts";
+
+// Feste Fach-Ports (8801 bis 8804): nie gleichzeitig mit einer anderen Datei, die einen Verteiler mit Workern startet.
+fachPortsSperren();
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const ALLE_DIR = path.join(ROOT, "apps/merici-alle");
@@ -298,4 +306,269 @@ test("Verteiler: die internen Kennzahlen-Routen sind für Browser nie erreichbar
   } finally {
     await beendeVerteiler(v);
   }
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Eine Redirect-URI für alle Fächer (OIDC_GEMEINSAMER_CALLBACK, Paket 1C)
+
+/** Browser mit Pfaden: ein Cookie geht nur an Adressen unter seinem Pfad (wie im echten Browser; die Anmeldung braucht das am Wurzelpfad) */
+class Glas {
+  private readonly eintraege = new Map<string, { name: string; wert: string; pfad: string }>();
+  nimm(r: Response) {
+    for (const zeile of r.headers.getSetCookie()) {
+      const [paar, ...attribute] = zeile.split(";");
+      const gleich = paar.indexOf("=");
+      const name = paar.slice(0, gleich).trim();
+      const wert = paar.slice(gleich + 1).trim();
+      const pfad = attribute.map((a) => /^\s*path=(.*)$/i.exec(a)?.[1]).find(Boolean) ?? "/";
+      const weg = attribute.some((a) => /^\s*max-age=0\s*$/i.test(a)) || wert === "";
+      if (weg) this.eintraege.delete(`${name} ${pfad}`); else this.eintraege.set(`${name} ${pfad}`, { name, wert, pfad });
+    }
+    return r;
+  }
+  kopf(adresse: string): string {
+    const pfad = adresse.split("?")[0];
+    return [...this.eintraege.values()].filter((e) => e.pfad === "/" || pfad === e.pfad || pfad.startsWith(e.pfad.endsWith("/") ? e.pfad : `${e.pfad}/`)).map((e) => `${e.name}=${e.wert}`).join("; ");
+  }
+  pfadVon(name: string) { return [...this.eintraege.values()].find((e) => e.name === name)?.pfad; }
+  hat(name: string) { return [...this.eintraege.values()].some((e) => e.name === name); }
+}
+
+const KLASSE_5A = { "1": { id: 1, uuid: "u5a", act: "klasse.5a", name: "Klasse 5a" } };
+const KIND = (n: string) => ({ sub: n, "iserv:uuid": `uuid-${n}`, name: `Kind ${n}`, preferred_username: n, groups: KLASSE_5A });
+
+function oidcWelt(port: number, mock: MockOidc) {
+  const wurzel = `http://127.0.0.1:${port}`;
+  const anfrage = (glas: Glas, pfad: string, o: { methode?: string; body?: unknown; kopf?: Record<string, string> } = {}) =>
+    fetch(`${wurzel}${pfad}`, {
+      method: o.methode ?? "GET", redirect: "manual",
+      headers: { ...(o.body !== undefined ? { "Content-Type": "application/json", Origin: `http://localhost:${port}` } : {}), ...(glas.kopf(pfad) ? { Cookie: glas.kopf(pfad) } : {}), ...o.kopf },
+      body: o.body === undefined ? undefined : JSON.stringify(o.body),
+    }).then((r) => glas.nimm(r));
+  /** Klick „Mit IServ anmelden“ im Fach, Besuch beim Anbieter, Rückkehr; liefert Start, Rückkehr-Adresse und Antwort des Callbacks */
+  const anmelden = async (glas: Glas, fach: string, claims: Record<string, unknown>, loginPfad = "auth/iserv/login") => {
+    mock.user = claims;
+    const start = await anfrage(glas, `/${fach}/${loginPfad}`);
+    assert.equal(start.status, 302, `Login-Start in ${fach}`);
+    const beiAnbieter = await fetch(start.headers.get("location")!, { redirect: "manual" });
+    const rueck = new URL(beiAnbieter.headers.get("location")!);
+    const callback = await anfrage(glas, rueck.pathname + rueck.search);
+    return { start, rueck, callback };
+  };
+  const wer = async (glas: Glas, fach: string) => {
+    const r = await anfrage(glas, `/${fach}/api/me`);
+    return r.status === 200 ? ((await r.json()) as { id: string }).id : null;
+  };
+  return { wurzel, anfrage, anmelden, wer };
+}
+
+function oidcEnv(mock: MockOidc, extra: Record<string, string> = {}): Record<string, string> {
+  return { NODE_ENV: "test", OIDC_ISSUER: mock.issuer, OIDC_CLIENT_ID: mock.clientId, OIDC_CLIENT_SECRET: mock.clientSecret, ...extra };
+}
+
+test("Eine Redirect-URI: Anmeldung in zwei Fächern über dieselbe URI, Präfix im state, fremder state abgelehnt, stille Anmeldung über dieselbe URI", { timeout: 240_000 }, async () => {
+  const mock = await startMockOidc();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-oidc-vt-"));
+  const port = 18830;
+  const v = verteiler(dir, port, oidcEnv(mock, { OIDC_GEMEINSAMER_CALLBACK: "an", KONTO_SITZUNG: "an" }));
+  try {
+    const gesund = await warteGesund(port, ["informatik", "musik"]);
+    assert.deepEqual([gesund.informatik, gesund.musik], [true, true], v.log());
+    const w = oidcWelt(port, mock);
+    const EINE = `http://localhost:${port}/auth/iserv/callback`;
+
+    // ---- 1. Informatik und Musik melden über dieselbe Redirect-URI an (ohne Fach), der state trägt das Fach, das Flow-Cookie liegt am Wurzelpfad
+    const glas = new Glas();
+    const info = await w.anmelden(glas, "informatik", KIND("k1"));
+    const a1 = mock.autorisierungen.at(-1)!;
+    assert.equal(a1.get("redirect_uri"), EINE, "Authorize ohne Fach-Pfad");
+    assert.match(a1.get("state")!, /^informatik\.[A-Za-z0-9_-]+$/);
+    assert.equal(info.rueck.pathname, "/auth/iserv/callback");
+    assert.equal(glas.pfadVon("nutrotto_oidc_informatik"), undefined, "nach der Rückkehr gelöscht (am selben Pfad wie gesetzt)");
+    assert.ok(info.start.headers.getSetCookie().some((z) => /^nutrotto_oidc_informatik=.+Path=\/auth\/iserv\b/i.test(z)), `Flow-Cookie am Wurzelpfad: ${info.start.headers.getSetCookie().join(" | ")}`);
+    assert.equal(info.callback.status, 302, v.log());
+    assert.equal(info.callback.headers.get("location"), "/informatik/", "Weiterleitung des Fachs unverändert (relativ, im Pfad des Fachs)");
+    assert.equal(glas.hat("nutrotto_session"), true, "Set-Cookie der Antwort kam durch den Verteiler zurück");
+    const idInfo = await w.wer(glas, "informatik");
+    assert.ok(idInfo, "angemeldet in Informatik");
+    assert.equal(mock.tokenAnfragen.at(-1)!.get("redirect_uri"), EINE, "Token-Tausch mit derselben redirect_uri wie Authorize (der Mock lehnt jede andere ab)");
+
+    const musik = await w.anmelden(glas, "musik", KIND("k1"));
+    assert.equal(mock.autorisierungen.at(-1)!.get("redirect_uri"), EINE, "Musik nutzt dieselbe URI");
+    assert.match(mock.autorisierungen.at(-1)!.get("state")!, /^musik\./);
+    assert.equal(musik.callback.status, 302, v.log());
+    assert.equal(musik.callback.headers.get("location"), "/musik/");
+    assert.ok(await w.wer(glas, "musik"), "angemeldet in Musik");
+    assert.equal(mock.tokenAnfragen.at(-1)!.get("redirect_uri"), EINE);
+    assert.ok(mock.tokenAnfragen.every((t) => t.get("redirect_uri") === EINE), "kein Token-Tausch mit einer Fach-Pfad-URI");
+
+    // ---- 2. falsches, fehlendes, fremdes, doppeltes Präfix: 400, neutrale Seite, nie eine Weiterleitung, nichts aus der Anfrage im Text
+    for (const suche of ["", "?code=c", "?state=", "?state=ohne-praefix", "?code=c&state=mathe.abc", "?state=quiz.abc", "?state=spike.abc", "?state=auth.abc",
+      "?state=informatik.a&state=musik.b", "?state=%2F%2Fevil.example", "?state=..%2Fmusik.x", "?state=Informatik.abc", "?error=access_denied"]) {
+      const r = await w.anfrage(new Glas(), `/auth/iserv/callback${suche}`);
+      assert.equal(r.status, 400, `${suche} -> 400`);
+      assert.equal(r.headers.get("location"), null, `${suche}: keine Weiterleitung`);
+      const text = await r.text();
+      assert.match(text, /Anmeldung/);
+      assert.ok(!/evil|abc|quiz/i.test(text), "kein Echo der Anfrage");
+    }
+    assert.equal((await w.anfrage(new Glas(), "/auth/iserv/callback?state=informatik.x", { methode: "POST", body: {} })).status, 405, "nur GET");
+    assert.equal((await w.anfrage(new Glas(), "/auth/iserv/login")).status, 404, "andere Pfade am Wurzelpfad gibt es weiterhin nicht");
+    assert.equal((await w.anfrage(new Glas(), "/auth/iserv/callback/")).status, 404);
+
+    // ---- 3. state des einen Fachs im anderen Fach: abgelehnt, ohne die laufende Anmeldung zu zerstören
+    const g2 = new Glas();
+    mock.user = KIND("k2");
+    const startM = await w.anfrage(g2, "/musik/auth/iserv/login");
+    const beiM = await fetch(startM.headers.get("location")!, { redirect: "manual" });
+    const rueckM = new URL(beiM.headers.get("location")!);
+    const stateM = rueckM.searchParams.get("state")!;
+    assert.match(stateM, /^musik\./);
+    // direkt im falschen Fach (am Verteiler vorbei über den Fach-Pfad): das Fach prüft sein Präfix selbst
+    const direkt = await w.anfrage(g2, `/informatik/auth/iserv/callback${rueckM.search}`);
+    assert.equal(direkt.status, 302);
+    assert.match(direkt.headers.get("location")!, /^\/informatik\/\?anmeldung=abgelaufen/);
+    assert.equal(g2.hat("nutrotto_session"), false, "keine Sitzung in Informatik");
+    // Präfix umgeschrieben auf Informatik: der Verteiler routet dorthin, Informatik kennt weder Flow noch Cookie
+    const umgeschrieben = await w.anfrage(g2, `/auth/iserv/callback?code=${rueckM.searchParams.get("code")}&state=informatik.${stateM.slice("musik.".length)}`);
+    assert.equal(umgeschrieben.status, 302);
+    assert.match(umgeschrieben.headers.get("location")!, /^\/informatik\/\?anmeldung=abgelaufen/);
+    assert.equal(g2.hat("nutrotto_session"), false);
+    // die echte Rückkehr nach Musik klappt danach noch (die Anmeldung wurde nicht zerstört)
+    const echt = await w.anfrage(g2, rueckM.pathname + rueckM.search);
+    assert.equal(echt.status, 302);
+    assert.equal(echt.headers.get("location"), "/musik/");
+    assert.ok(await w.wer(g2, "musik"));
+    // dieselbe Rückkehr ein zweites Mal (Wiedergabe): abgelaufen, einmalig
+    const wieder = await w.anfrage(g2, rueckM.pathname + rueckM.search);
+    assert.match(wieder.headers.get("location")!, /anmeldung=abgelaufen/);
+
+    // ---- 4. Stille Anmeldung („Fach öffnen“) über dieselbe URI: Konto-Sitzung aus Informatik, dann Musik ohne Passwort
+    const g3 = new Glas();
+    await w.anmelden(g3, "informatik", KIND("k3"));
+    assert.ok(g3.hat("mer_session"), "Konto-Sitzung ausgestellt (Path=/, kommt am Wurzelpfad mit)");
+    assert.equal(await w.wer(g3, "musik"), null, "in Musik noch nicht angemeldet");
+    const nachher = mock.autorisierungen.length;
+    const stille = await w.anfrage(g3, "/musik/auth/iserv/stille-anmeldung", { methode: "POST", body: {} });
+    assert.equal(stille.status, 200, JSON.stringify(await stille.clone().json()) + v.log());
+    const url = new URL(((await stille.json()) as { url: string }).url);
+    assert.equal(url.searchParams.get("redirect_uri"), EINE, "stille Anmeldung nutzt dieselbe URI");
+    assert.equal(url.searchParams.get("prompt"), "none");
+    assert.match(url.searchParams.get("state")!, /^musik\./, "und denselben Präfix-Mechanismus");
+    const beiIdp = await fetch(url, { redirect: "manual" });
+    assert.equal(mock.autorisierungen.length, nachher + 1);
+    const zurueck = new URL(beiIdp.headers.get("location")!);
+    assert.equal(zurueck.pathname, "/auth/iserv/callback");
+    const stilleRueck = await w.anfrage(g3, zurueck.pathname + zurueck.search);
+    assert.equal(stilleRueck.status, 302, v.log());
+    assert.equal(stilleRueck.headers.get("location"), "/musik/");
+    assert.ok(await w.wer(g3, "musik"), "ohne Passwort in Musik angemeldet");
+    assert.equal(mock.tokenAnfragen.at(-1)!.get("redirect_uri"), EINE);
+    // login_required (keine Sitzung beim Anbieter): zurück in das Fach, das den Versuch begonnen hat
+    const g4 = new Glas();
+    await w.anmelden(g4, "musik", KIND("k4"));
+    mock.keineSitzung = true;
+    const stille4 = await w.anfrage(g4, "/informatik/auth/iserv/stille-anmeldung", { methode: "POST", body: {} });
+    assert.equal(stille4.status, 200, v.log());
+    const beiIdp4 = await fetch(((await stille4.json()) as { url: string }).url, { redirect: "manual" });
+    const rueck4 = new URL(beiIdp4.headers.get("location")!);
+    assert.equal(rueck4.searchParams.get("error"), "login_required");
+    assert.match(rueck4.searchParams.get("state")!, /^informatik\./, "auch die Fehlerantwort trägt das Präfix");
+    const fehler4 = await w.anfrage(g4, rueck4.pathname + rueck4.search);
+    assert.match(fehler4.headers.get("location")!, /^\/informatik\/\?anmeldung=stille-nein/);
+    mock.keineSitzung = false;
+  } finally {
+    await mock.close();
+    await beendeVerteiler(v);
+  }
+});
+
+test("Eine Redirect-URI im Testsystem: Spike-Seite mit Präfix spike über dieselbe URI, im Fach weiter normal", { timeout: 240_000 }, async () => {
+  const mock = await startMockOidc();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-oidc-vt-"));
+  const port = 18831;
+  const v = verteiler(dir, port, oidcEnv(mock, {
+    OIDC_GEMEINSAMER_CALLBACK: "an", TESTSYSTEM_HINWEIS: "Testsystem",
+    SPIKE_AUTHORIZE_URL: `${mock.issuer}/authorize`, SPIKE_CLIENT_ID: mock.clientId, SPIKE_TOKEN_URL: `${mock.issuer}/token`, SPIKE_CLIENT_SECRET: mock.clientSecret,
+  }));
+  try {
+    const gesund = await warteGesund(port, ["informatik", "musik"]);
+    assert.deepEqual([gesund.informatik, gesund.musik], [true, true], v.log());
+    const w = oidcWelt(port, mock);
+    const EINE = `http://localhost:${port}/auth/iserv/callback`;
+    mock.user = KIND("s1");
+    const glas = new Glas();
+    const start = await w.anfrage(glas, "/spike-0b/anmelden?prompt=login");
+    assert.equal(start.status, 302);
+    const zielUrl = new URL(start.headers.get("location")!);
+    assert.equal(zielUrl.searchParams.get("redirect_uri"), EINE, "Spike nutzt dieselbe URI");
+    assert.match(zielUrl.searchParams.get("state")!, /^spike\.[0-9a-f]{32}$/);
+    assert.ok(start.headers.getSetCookie().some((z) => /^spike0b-state=spike\..+Path=\/auth\/iserv\//i.test(z)), "Cookie mit dem state am Rücksprungpfad");
+    const beiAnbieter = await fetch(zielUrl, { redirect: "manual" });
+    const rueck = new URL(beiAnbieter.headers.get("location")!);
+    const seite = await w.anfrage(glas, rueck.pathname + rueck.search);
+    assert.equal(seite.status, 200, v.log());
+    const text = await seite.text();
+    assert.match(text, /&quot;zustandPasst&quot;: true|"zustandPasst": true/);
+    assert.match(text, /"klasse": "code"/);
+    assert.equal(mock.tokenAnfragen.at(-1)!.get("redirect_uri"), EINE, "Tausch des Codes der Spike-Seite mit derselben URI");
+    assert.equal(glas.hat("spike0b-state"), false, "Cookie danach gelöscht");
+    // ein Fach lässt sich daneben normal anmelden
+    const info = await w.anmelden(glas, "informatik", KIND("s2"));
+    assert.equal(info.callback.headers.get("location"), "/informatik/");
+    assert.ok(await w.wer(glas, "informatik"));
+    // ein Fach-state geht nie an die Spike-Seite und umgekehrt: spike.-state ohne Cookie zeigt nur „Zustand passt nicht“
+    const ohneCookie = await w.anfrage(new Glas(), `/auth/iserv/callback?code=x&state=spike.${"a".repeat(32)}`);
+    assert.equal(ohneCookie.status, 200);
+    assert.match(await ohneCookie.text(), /zustandPasst[^t]*false/);
+    // die Spike-Seite kennt nur den IServ-Rücksprung
+    assert.equal((await w.anfrage(new Glas(), `/auth/sso/abc/callback?state=spike.${"a".repeat(32)}`)).status, 400);
+  } finally {
+    await mock.close();
+    await beendeVerteiler(v);
+  }
+});
+
+test("Ohne den Schalter OIDC_GEMEINSAMER_CALLBACK bleibt alles wie vorher: Pfad-URIs je Fach, state ohne Präfix, nichts am Wurzelpfad", { timeout: 240_000 }, async () => {
+  const mock = await startMockOidc();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-oidc-vt-"));
+  const port = 18832;
+  const v = verteiler(dir, port, oidcEnv(mock, { OIDC_GEMEINSAMER_CALLBACK: "aus" }));
+  try {
+    const gesund = await warteGesund(port, ["informatik", "musik"]);
+    assert.deepEqual([gesund.informatik, gesund.musik], [true, true], v.log());
+    const w = oidcWelt(port, mock);
+    const glas = new Glas();
+    for (const [fach, cookie] of [["informatik", "nutrotto_oidc"], ["musik", "mu_oidc"]] as const) {
+      const r = await w.anmelden(glas, fach, KIND(`r-${fach}`));
+      const a = mock.autorisierungen.at(-1)!;
+      assert.equal(a.get("redirect_uri"), `http://localhost:${port}/${fach}/auth/iserv/callback`, `${fach}: Pfad-URI wie bisher`);
+      assert.ok(!a.get("state")!.includes("."), "state ohne Präfix");
+      assert.ok(r.start.headers.getSetCookie().some((z) => new RegExp(`^${cookie}=.+Path=/${fach}/auth/iserv\\b`, "i").test(z)), `${fach}: Flow-Cookie unter dem Pfad des Fachs, alter Name`);
+      assert.equal(r.rueck.pathname, `/${fach}/auth/iserv/callback`);
+      assert.equal(r.callback.status, 302, v.log());
+      assert.equal(r.callback.headers.get("location"), `/${fach}/`);
+      assert.ok(await w.wer(glas, fach), `${fach} angemeldet`);
+      assert.equal(mock.tokenAnfragen.at(-1)!.get("redirect_uri"), `http://localhost:${port}/${fach}/auth/iserv/callback`);
+    }
+    // am Wurzelpfad nimmt der Verteiler nichts an: wie bisher unbekannt
+    const g = await w.anfrage(new Glas(), "/auth/iserv/callback?code=c&state=informatik.abc");
+    assert.equal(g.status, 404);
+    assert.equal(await g.text(), "Nicht gefunden.");
+    // ein state mit Präfix wird im Fach ohne Schalter nicht verlangt, aber auch nicht gebraucht: Aufruf mit falschem state endet wie bisher
+    const falsch = await w.anfrage(glas, "/informatik/auth/iserv/callback?code=c&state=fremd");
+    assert.match(falsch.headers.get("location")!, /anmeldung=abgelaufen|anmeldung=fehler/);
+  } finally {
+    await mock.close();
+    await beendeVerteiler(v);
+  }
+});
+
+test("OIDC_GEMEINSAMER_CALLBACK mit Fach-Präfix bricht den Start des Verteilers ab", { timeout: 60_000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merici-oidc-vt-"));
+  const v = verteiler(dir, 18833, { MUSIK__OIDC_GEMEINSAMER_CALLBACK: "an", OIDC_GEMEINSAMER_CALLBACK: "an" });
+  const code = await v.ende;
+  assert.equal(code, 1, v.log());
+  assert.match(v.log(), /MUSIK__OIDC_GEMEINSAMER_CALLBACK nicht erlaubt/);
+  assert.ok(!fs.existsSync(path.join(dir, "merici.sqlite")), "nichts angelegt");
 });

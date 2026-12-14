@@ -13,6 +13,10 @@
 //   STANDARD_FACH   Ziel alter Links ohne Fach (…/#/tp/x), Standard: das erste Fach
 //   PORT            Port des Verteilers, Standard 8787
 //   TRUST_PROXY_HOPS Zahl der Proxys vor dem Container (Standard 1); für die Fach-Server zählt der Verteiler einen dazu
+//   OIDC_GEMEINSAMER_CALLBACK  eine einzige Redirect-URI beim Anmeldeanbieter für alle Fächer (<PUBLIC_URL>/auth/iserv/callback), Standard aus. Der state
+//                   trägt das Fach als Präfix („mathe.<zufall>“); der Verteiler nimmt den Callback am Wurzelpfad an, prüft das Präfix gegen die laufenden
+//                   Fächer und reicht die Anfrage intern an /<fach>/auth/iserv/callback weiter (unbekannt oder fehlend: 400). Gilt für alle Fächer
+//                   gleich, ein Fach-Präfix (MATHE__OIDC_GEMEINSAMER_CALLBACK) bricht den Start ab
 //   KONTO_INTERN    nicht einzustellen: Zufallsgeheimnis für die internen Kennzahlen-Routen der Fächer (Header x-konto-intern), der Verteiler erzeugt es
 //                   bei jedem Start und setzt es in jede Worker-Umgebung (eine Angabe in der .env gilt nie). Browser-Anfragen an
 //                   /api/konto/kennzahlen/… (auch /<fach>/…) beantwortet er mit 404
@@ -36,6 +40,7 @@ import { Worker } from "node:worker_threads";
 import { ALLE, fachUmgebung, istKennzahlenPfad, kontoSchalterFehler } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
+import { gemeinsamerCallbackAn, waehleCallbackZiel } from "../../packages/kern/server/oidc-callback.mjs";
 import { ABLAUF_DATEI, darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
@@ -51,8 +56,10 @@ if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.e
 {
   // KONTO_SCHICHT gilt für den ganzen Container (ohne Fach-Präfix): sonst liefe das gemeinsame Konto nur in manchen Fächern
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
+  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
 }
+/** Eine Redirect-URI für alle Fächer (Paket 1C): nur mit dem Schalter nimmt der Verteiler Callbacks am Wurzelpfad an, sonst bleibt alles wie vorher */
+const gemeinsamerCallback = gemeinsamerCallbackAn(env);
 const imAufbau = (env.FAECHER_IM_AUFBAU ?? "musik").split(",").map((f) => f.trim().toLowerCase()).filter((f) => faecher.includes(f));
 const standard = faecher.includes(env.STANDARD_FACH ?? "") ? env.STANDARD_FACH : (faecher.find((f) => !imAufbau.includes(f)) ?? faecher[0]);
 const port = Number(env.PORT ?? 8787);
@@ -271,6 +278,40 @@ function weiter(req, res, z) {
 const suche = (url) => { const i = (url ?? "").indexOf("?"); return i < 0 ? "" : url.slice(i); };
 const pfadVon = (url) => (url ?? "/").split("?")[0] || "/";
 
+// ---------- Gemeinsame Redirect-URI (OIDC_GEMEINSAMER_CALLBACK) ----------
+
+const NEUTRAL = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Anmeldung</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:2rem auto;padding:0 1rem"><h1>Anmeldung nicht möglich</h1><p>Die Anmeldung konnte nicht abgeschlossen werden. Bitte beginne noch einmal auf der Startseite.</p><p><a href="/">Zur Startseite</a></p></body></html>`;
+
+/** Neutrale Fehlerseite ohne Angaben aus der Anfrage (nie ein Echo, nie eine Weiterleitung) */
+function neutral400(res) {
+  res.writeHead(400, { "Content-Type": TYPEN[".html"], "Cache-Control": "no-store", "Content-Security-Policy": START_CSP, ...sicherheit });
+  res.end(NEUTRAL);
+}
+
+/**
+ * GET <Wurzel>/auth/iserv/callback (und /auth/sso/<id>/callback): Das Fach steht im state („mathe.<zufall>“). Der Verteiler prüft es gegen seine
+ * Fächerliste und reicht die Anfrage INTERN an /<fach>/auth/…/callback weiter (Proxy wie jede andere Anfrage: Query unverändert, Cookies
+ * durchgereicht, Set-Cookie der Antwort unverändert zurück; der Browser wird nie weitergeleitet). Das Präfix „spike.“ geht nur im Testsystem an
+ * die Spike-Seite. Alles andere (Präfix fehlt, doppelt, unbekannt) gibt 400.
+ * Liefert true, wenn die Anfrage behandelt ist.
+ */
+async function gemeinsamerCallbackBehandeln(req, res, pfad) {
+  const z = waehleCallbackZiel({ pfad, suche: suche(req.url), faecher, spike: Boolean(env.TESTSYSTEM_HINWEIS) });
+  if (!z) return false;
+  if (req.method !== "GET") {
+    res.writeHead(405, { Allow: "GET", "Content-Type": "text/plain; charset=utf-8", ...sicherheit });
+    res.end("Nur GET.");
+    return true;
+  }
+  if (z.art === "fach") { weiter(req, res, { fach: z.fach, pfad: z.pfad }); return true; }
+  if (z.art === "spike") {
+    req.url = `/spike-0b/rueck${suche(req.url)}`;
+    if (await spikeBehandeln(req, res, { env, publicUrl })) return true;
+  }
+  neutral400(res);
+  return true;
+}
+
 // ---------- Gesundheit ----------
 
 async function gesund() {
@@ -304,6 +345,8 @@ const server = http.createServer(async (req, res) => {
     res.end();
     return;
   }
+  // eine Redirect-URI für alle Fächer: Callback am Wurzelpfad, das Fach steht im state (nur mit OIDC_GEMEINSAMER_CALLBACK)
+  if (gemeinsamerCallback && await gemeinsamerCallbackBehandeln(req, res, pfad)) return;
   // Spike 0b: Messseite, nur in einer Testinstallation (TESTSYSTEM_HINWEIS), sonst unverändert
   if (pfad.startsWith("/spike-0b") && await spikeBehandeln(req, res, { env, publicUrl })) return;
   const z = ziel(req, pfad);

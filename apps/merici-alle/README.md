@@ -88,6 +88,16 @@ https://merici.meine-schule.de/physik/auth/iserv/callback
 https://merici.meine-schule.de/informatik/auth/iserv/callback
 ```
 
+Mit `OIDC_GEMEINSAMER_CALLBACK=an` (Standard `aus`) genügt **eine** Redirect-URI für alle Fächer, am Wurzelpfad ohne Fach:
+
+```
+https://merici.meine-schule.de/auth/iserv/callback
+```
+
+`PUBLIC_URL` ist die Adresse ohne Fach. Der Verteiler liest das Fach aus dem Anfang des `state` (`mathe.<Zufall>`), prüft es gegen die laufenden
+Fächer und reicht die Anfrage intern an `/<fach>/auth/iserv/callback` weiter; fehlt das Fach oder ist es unbekannt, antwortet er mit einer neutralen
+Seite (400). Gilt für alle Fächer gleich (kein Fach-Präfix, sonst bricht der Start ab), wirkt nach einem Neustart.
+
 ## Einstellungen
 
 Alle Variablen der einzelnen Apps (`apps/merici-mathe/.env.example`) gelten für alle Fächer. Für nur ein Fach das
@@ -104,6 +114,7 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 | `KONTO_ADMIN_UUIDS` | Plattform-Admins: `iserv_uuid`-Werte (nie Anmeldenamen) durch Komma oder Leerzeichen getrennt, ohne Fach-Präfix, wirkt nach Neustart. Leer: keine Plattform-Admins. Sie verknüpfen Fach-Personen von Hand, führen zusammen, trennen, sperren und lösen Zweifelsfälle. Ab zwei Werten verlangen heikle Vorgänge eine zweite Person (24 Stunden Frist), bei einem Wert entfällt sie ausdrücklich und das Audit vermerkt es |
 | `KONTO_UEBERSICHT`, `KLASSENLEHRKRAFT_BESTAETIGUNG`, `KONTO_KLASSENGRUPPEN` | Klassenleitung, Standard aus (siehe `packages/kern/docs/ANMELDUNG.md`, Abschnitt „Klassenleitung“) |
 | `KONTO_MCP_ABLAUF` | MCP-Schlüssel laufen 90 Tage nach der letzten Benutzung ab, ein neuer entsteht nur nach einer Anmeldung, die höchstens 15 Minuten zurückliegt. Standard `aus`, unabhängig von `KONTO_SCHICHT`. Ein Schlüssel gilt immer nur für sein Fach (`/<fach>/mcp`) |
+| `OIDC_GEMEINSAMER_CALLBACK` | eine einzige Redirect-URI beim Anmeldeanbieter für alle Fächer (`PUBLIC_URL/auth/iserv/callback`, siehe „Anmeldung mit dem Schulkonto“), Standard `aus`; gilt für alle Fächer gleich (ohne Fach-Präfix, `MATHE__OIDC_GEMEINSAMER_CALLBACK` bricht den Start ab), wirkt nach Neustart. Ohne den Schalter bleibt alles wie bisher (eine Redirect-URI je Fach) |
 | `KONTO_INTERN` | nicht einzustellen: Zufallsgeheimnis für die internen Kennzahlen-Routen der Fächer (`/api/konto/kennzahlen/…`, Header `x-konto-intern`). Der Verteiler erzeugt es bei jedem Start, setzt es in jede Fach-Umgebung und entfernt den Header aus Browser-Anfragen; Browser-Anfragen an diese Pfade (auch `/<fach>/…`, auch über den Referer-Rückfall) beantwortet er mit 404. Mit `MATHE__KONTO_INTERN` bricht der Start ab; ein Wert in der `.env` gilt nie. Die Routen antworten außerdem nur mit `KONTO_UEBERSICHT` |
 | `TRUST_PROXY_HOPS` | Proxys vor dem Container, Standard 1 (der Verteiler zählt sich selbst dazu) |
 | `MERICI_PORT`, `MERICI_UID`, `MERICI_GID`, `MERICI_NAME` | Port, Besitzer von `data/`, Name des Containers |

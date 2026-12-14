@@ -8,8 +8,11 @@
 // Ablauf der Messung: Aufrufe der Seite im Browser und als installierte Web-App, Ergebnis jeweils notieren.
 
 import crypto from "node:crypto";
+import { SPIKE_PRAEFIX, gemeinsamerCallbackAn, stateMitPraefix } from "../../packages/kern/server/oidc-callback.mjs";
 
 const BASIS = "/spike-0b";
+/** Mit OIDC_GEMEINSAMER_CALLBACK=an (Paket 1C) kommt der Anbieter an die eine gemeinsame Redirect-URI zurück; der Verteiler routet „spike.<zufall>“ hierher */
+const GEMEINSAMER_RUECKSPRUNG = "/auth/iserv/callback";
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 const KOPF = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Cache-Control": "no-store" };
 
@@ -37,12 +40,15 @@ export function beschreibeClaims(claims) {
   return out;
 }
 
-export function baueAuthorizeUrl({ authorizeUrl, clientId, publicUrl, prompt, state, nonce }) {
+/** Rücksprung-Adresse: fest <publicUrl>/spike-0b/rueck, mit gemeinsamer Redirect-URI <publicUrl>/auth/iserv/callback (state mit Präfix „spike.“) */
+export const ruecksprungUrl = (publicUrl, gemeinsam = false) => `${publicUrl.replace(/\/+$/, "")}${gemeinsam ? GEMEINSAMER_RUECKSPRUNG : `${BASIS}/rueck`}`;
+
+export function baueAuthorizeUrl({ authorizeUrl, clientId, publicUrl, prompt, state, nonce, gemeinsam = false }) {
   if (prompt !== "none" && prompt !== "login") throw new Error("prompt nur none oder login");
   const u = new URL(authorizeUrl);
   u.searchParams.set("response_type", "code");
   u.searchParams.set("client_id", clientId);
-  u.searchParams.set("redirect_uri", `${publicUrl.replace(/\/+$/, "")}${BASIS}/rueck`);
+  u.searchParams.set("redirect_uri", ruecksprungUrl(publicUrl, gemeinsam));
   u.searchParams.set("scope", "openid profile iserv:groups iserv:uuid");
   u.searchParams.set("prompt", prompt);
   u.searchParams.set("state", state);
@@ -99,7 +105,10 @@ export async function spikeBehandeln(req, res, { env, publicUrl, holen = fetch }
   const url = new URL(req.url ?? "/", "http://x");
   if (url.pathname !== BASIS && !url.pathname.startsWith(`${BASIS}/`)) return false;
   const pfad = url.pathname.slice(BASIS.length) || "/";
+  const gemeinsam = gemeinsamerCallbackAn(env);
   const cookieAttr = `Path=${BASIS}/; Max-Age=3600; SameSite=Lax; HttpOnly${publicUrl.startsWith("https://") ? "; Secure" : ""}`;
+  // das Cookie mit dem state muss beim Rücksprung am Wurzelpfad mitkommen (der Browser schickt ein Cookie nur unter seinem Pfad)
+  const stateAttr = gemeinsam ? cookieAttr.replace(`Path=${BASIS}/`, "Path=/auth/iserv/") : cookieAttr;
   if (pfad === "/" && req.method === "GET") return antworte(res, 200, "text/html; charset=utf-8", SEITE, { "Content-Security-Policy": CSP });
   if (pfad === "/spike.js") return antworte(res, 200, "text/javascript; charset=utf-8", SKRIPT);
   if (pfad === "/manifest.webmanifest") {
@@ -116,9 +125,10 @@ export async function spikeBehandeln(req, res, { env, publicUrl, holen = fetch }
     const prompt = url.searchParams.get("prompt");
     if (!env.SPIKE_AUTHORIZE_URL || !env.SPIKE_CLIENT_ID) return antworte(res, 503, "text/plain; charset=utf-8", "SPIKE_AUTHORIZE_URL und SPIKE_CLIENT_ID fehlen in der Umgebung des Testsystems.");
     if (prompt !== "none" && prompt !== "login") return antworte(res, 400, "text/plain; charset=utf-8", "prompt nur none oder login.");
-    const state = crypto.randomBytes(16).toString("hex");
-    const ziel = baueAuthorizeUrl({ authorizeUrl: env.SPIKE_AUTHORIZE_URL, clientId: env.SPIKE_CLIENT_ID, publicUrl, prompt, state, nonce: crypto.randomBytes(16).toString("hex") });
-    return antworte(res, 302, "text/plain; charset=utf-8", "", { Location: ziel, "Set-Cookie": `spike0b-state=${state}; ${cookieAttr}` });
+    const zufall = crypto.randomBytes(16).toString("hex");
+    const state = gemeinsam ? stateMitPraefix(SPIKE_PRAEFIX, zufall) : zufall;
+    const ziel = baueAuthorizeUrl({ authorizeUrl: env.SPIKE_AUTHORIZE_URL, clientId: env.SPIKE_CLIENT_ID, publicUrl, prompt, state, nonce: crypto.randomBytes(16).toString("hex"), gemeinsam });
+    return antworte(res, 302, "text/plain; charset=utf-8", "", { Location: ziel, "Set-Cookie": `spike0b-state=${state}; ${stateAttr}` });
   }
   if (pfad === "/rueck" && req.method === "GET") {
     const stimmt = cookies(req)["spike0b-state"] && cookies(req)["spike0b-state"] === url.searchParams.get("state");
@@ -130,7 +140,7 @@ export async function spikeBehandeln(req, res, { env, publicUrl, holen = fetch }
         const r = await holen(env.SPIKE_TOKEN_URL, {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ grant_type: "authorization_code", code: url.searchParams.get("code"), redirect_uri: `${publicUrl.replace(/\/+$/, "")}${BASIS}/rueck`, client_id: env.SPIKE_CLIENT_ID, client_secret: env.SPIKE_CLIENT_SECRET }),
+          body: new URLSearchParams({ grant_type: "authorization_code", code: url.searchParams.get("code"), redirect_uri: ruecksprungUrl(publicUrl, gemeinsam), client_id: env.SPIKE_CLIENT_ID, client_secret: env.SPIKE_CLIENT_SECRET }),
         });
         const j = await r.json();
         const teil = String(j.id_token ?? "").split(".")[1];
@@ -144,7 +154,7 @@ export async function spikeBehandeln(req, res, { env, publicUrl, holen = fetch }
     return antworte(
       res, 200, "text/html; charset=utf-8",
       `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Spike 0b: Rücksprung</title><body style="font:16px/1.4 system-ui;max-width:40rem;margin:1rem auto;padding:0 1rem"><h1>Rücksprung</h1><pre>${JSON.stringify(ergebnis, null, 2).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</pre><p><a href="${BASIS}/">Zurück</a></p>`,
-      { "Content-Security-Policy": CSP, "Set-Cookie": `spike0b-state=; ${cookieAttr}; Max-Age=0` },
+      { "Content-Security-Policy": CSP, "Set-Cookie": `spike0b-state=; ${stateAttr}; Max-Age=0` },
     );
   }
   return antworte(res, 404, "text/plain; charset=utf-8", "Nicht gefunden.");

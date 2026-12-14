@@ -18,6 +18,8 @@ export interface MockOidc {
   keineSitzung: boolean;
   /** Parameter jedes Autorisierungsaufrufs (prompt, redirect_uri, state …), der letzte zuletzt */
   autorisierungen: URLSearchParams[];
+  /** Formular jedes Token-Aufrufs (redirect_uri, code …), auch der abgewiesenen; der Anbieter prüft wie ein echter, dass redirect_uri der des Autorisierungsaufrufs gleicht */
+  tokenAnfragen: URLSearchParams[];
   close(): Promise<void>;
 }
 
@@ -40,7 +42,7 @@ export async function startMockOidc({ clientId = "merici-test", clientSecret = "
     res.end(JSON.stringify(body));
   };
 
-  const mock: MockOidc = { issuer: "", clientId, clientSecret, user: { sub: "nobody" }, discoveryHits: 0, keineSitzung: false, autorisierungen: [], close: async () => undefined };
+  const mock: MockOidc = { issuer: "", clientId, clientSecret, user: { sub: "nobody" }, discoveryHits: 0, keineSitzung: false, autorisierungen: [], tokenAnfragen: [], close: async () => undefined };
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", mock.issuer);
@@ -85,6 +87,7 @@ export async function startMockOidc({ clientId = "merici-test", clientSecret = "
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(chunk as Buffer);
       const form = new URLSearchParams(Buffer.concat(chunks).toString());
+      mock.tokenAnfragen.push(new URLSearchParams(form));
       if (form.get("client_id") !== clientId || form.get("client_secret") !== clientSecret) return json(res, 401, { error: "invalid_client" });
       const entry = codes.get(form.get("code") ?? "");
       codes.delete(form.get("code") ?? "");

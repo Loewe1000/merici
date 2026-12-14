@@ -12,7 +12,7 @@ import type { AppEnv } from "@app/server/api.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { ensureSsoSchema } from "./sso-schema.ts";
 import {
-  ENV_PROVIDER_ID, ISERV_BASE, SSO_BASE, audit, basePathOf, envProvider, listProviderRows, parseMapping, providerRow, runtimeFromRow, secretBoxFor,
+  ENV_PROVIDER_ID, ISERV_BASE, audit, basePathOf, envProvider, listProviderRows, parseMapping, providerRow, redirectBasisFuer, redirectUriFuer, runtimeFromRow, secretBoxFor,
   type ProviderRow,
 } from "./sso-providers.ts";
 import { testResultFor } from "./sso-provision.ts";
@@ -56,7 +56,7 @@ function viewOf(row: ProviderRow, config: Config, serverSecret: string): SsoProv
     ...(secretBroken ? { secretBroken: true } : {}),
     legacy: !!row.legacy,
     loginUrl: `${basePath}/login`,
-    redirectUri: `${config.publicUrl}${basePath}/callback`,
+    redirectUri: redirectUriFuer(config, basePath),
     updatedAt: row.updated_at,
   };
 }
@@ -84,7 +84,7 @@ function envView(db: Db, config: Config): SsoEnvView | null {
     clientId: sso.clientId,
     scopes: sso.scopes,
     pkce: sso.pkce,
-    redirectUri: sso.redirectUri,
+    redirectUri: redirectUriFuer(config, ISERV_BASE, sso.redirectUri),
     loginUrl: `${ISERV_BASE}/login`,
     mapping: envMapping(config),
     adopted: listProviderRows(db).some((row) => row.legacy),
@@ -247,7 +247,7 @@ export function ssoAdminRoutes({ db, config, secret }: { db: Db; config: Config;
   const state = (): SsoAdminState => ({
     env: envView(db, config),
     providers: listProviderRows(db).map((row) => viewOf(row, config, secret)),
-    redirectBase: `${config.publicUrl}${SSO_BASE}`,
+    redirectBase: redirectBasisFuer(config),
     httpsOnly,
     defaultClassPattern: DEFAULT_CLASS_GROUP_PATTERN,
   });
