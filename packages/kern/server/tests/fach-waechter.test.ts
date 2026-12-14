@@ -1,7 +1,9 @@
 // Wächter für den gemeinsamen Container (eine Datei, Namensraum je Fach, ein Prozess mit Fach-Workern):
 // - Datenbanken werden nur über openFachConnection geöffnet (sonst sähe der Code in der Gesamtdatei keine oder fremde Tabellen),
 // - kein process.chdir (im Worker gemeinsam für alle Fächer), kein VACUUM ohne INTO im Fachcode (würde die ganze Datei umbauen),
-// - jede CREATE-Anweisung im Quelltext nennt einen Namen, den das Register kennt.
+// - jede CREATE-Anweisung im Quelltext nennt einen Namen, den das Register kennt (Ausnahme: konto__* im Konto-Code und im Werkzeug),
+// - roh() (SQL ohne Umschreiben) und die Zeichenfolge „konto__“ nur im Konto-Code (server/konto/) und im Werkzeug (merge/, merici-daten):
+//   Fachcode soll nie rohes SQL gegen die Konto-Tabellen der gemeinsamen Datei absetzen (Plan einheitliche Anmeldung, 3.1, 5.1).
 // npx tsx --test packages/kern/server/tests/fach-waechter.test.ts
 
 import { test } from "node:test";
@@ -56,7 +58,54 @@ test("kein process.chdir und kein VACUUM ohne INTO im Server-Code", () => {
   assert.deepEqual(funde, []);
 });
 
-test("jede im Quelltext angelegte Tabelle und jeder Index steht im Register", () => {
+/**
+ * Wo roh() und die Konto-Tabellen (Präfix konto__) vorkommen dürfen: die Verbindungsfabrik (roh() ist dort definiert und markiert
+ * neue Gesamtdateien), der Konto-Code und das Werkzeug. Sonst nirgends.
+ */
+const KONTO_ERLAUBT = ["packages/kern/server/konto/", "packages/kern/server/merge/", "packages/kern/scripts/merici-daten"];
+const darfKonto = (pfad: string) => KONTO_ERLAUBT.some((p) => pfad.startsWith(p));
+const darfRoh = (pfad: string) => darfKonto(pfad) || pfad === "packages/kern/server/fach-db/fach-database.ts";
+/**
+ * roh() als Aufruf oder Definition ohne Argumente (andere Funktionen namens roh(text, …) sind etwas anderes).
+ * Bekannte Lücken, bewusst hingenommen (der Wächter ist ein Schutz gegen Versehen, keine Sperre gegen Absicht): Schreibweisen wie
+ * db["roh"](), const { roh } = db oder db.roh.call(db) erkennt er nicht; und Tests (/tests/) sind ausgenommen, Testcode darf also
+ * rohes SQL gegen konto__-Tabellen enthalten.
+ */
+const ROH_AUFRUF = /\broh\s*\(\s*\)/;
+const KONTO_NAME = /konto__/;
+
+test("roh() und konto__ stehen nur im Konto-Code und im Werkzeug", () => {
+  const roh: string[] = [];
+  const konto: string[] = [];
+  for (const p of quellen) {
+    const pfad = rel(p);
+    const text = fs.readFileSync(p, "utf8");
+    if (ROH_AUFRUF.test(text) && !darfRoh(pfad)) roh.push(pfad);
+    if (KONTO_NAME.test(text) && !darfKonto(pfad)) konto.push(pfad);
+  }
+  assert.deepEqual(roh, [], "roh() nur in kern/server/konto/, merge/ und scripts/merici-daten: Fachcode setzt kein SQL ohne Präfix-Umschreiber ab");
+  assert.deepEqual(konto, [], "konto__ nur in kern/server/konto/, merge/ und scripts/merici-daten");
+});
+
+test("die Wächterregel für roh() und konto__ erkennt, was sie erkennen soll", () => {
+  assert.ok(ROH_AUFRUF.test("const r = db.roh();"));
+  assert.ok(ROH_AUFRUF.test("roh(): { prepare: () => void }"));
+  assert.ok(ROH_AUFRUF.test("(db as FachDatabase).roh ( ).exec(sql)"));
+  assert.ok(!ROH_AUFRUF.test("return roh(text, erg, einheit, [])"));
+  assert.ok(!ROH_AUFRUF.test("const rohe = 1; // roher Wert"));
+  assert.ok(KONTO_NAME.test("SELECT * FROM konto__person"));
+  assert.ok(!KONTO_NAME.test("SELECT * FROM mathe__users"));
+  assert.ok(darfKonto("packages/kern/server/konto/schema.ts"));
+  assert.ok(darfKonto("packages/kern/server/merge/zusammenfuehren.ts"));
+  assert.ok(darfKonto("packages/kern/scripts/merici-daten.ts"));
+  assert.ok(!darfKonto("packages/kern/server/oidc.ts"));
+  assert.ok(!darfKonto("apps/merici-mathe/server/db.ts"));
+  assert.ok(!darfKonto("packages/kern/server/konto-fremd/x.ts"), "Ordnername genau, kein Präfix-Treffer");
+  assert.ok(darfRoh("packages/kern/server/fach-db/fach-database.ts"));
+  assert.ok(!darfRoh("packages/kern/server/fach-db/praefix.ts"));
+});
+
+test("jede im Quelltext angelegte Tabelle und jeder Index steht im Register (konto__* nur im Konto-Code und im Werkzeug)", () => {
   const bekannt = new Set(TABELLEN_REGISTER);
   const fehlt = new Set<string>();
   for (const p of quellen.filter((q) => /\/server\//.test(rel(q)))) {
@@ -64,6 +113,8 @@ test("jede im Quelltext angelegte Tabelle und jeder Index steht im Register", ()
     for (const m of text.matchAll(/CREATE (?:UNIQUE )?(?:TABLE|INDEX|VIEW|TRIGGER) (?:IF NOT EXISTS )?["`]?([A-Za-z_][A-Za-z0-9_]*)/g)) {
       const name = m[1].toLowerCase();
       if (name === "merici_meta" || name === "merici_master") continue;
+      // Konto-Tabellen stehen bewusst nicht im Register (der Umschreiber lässt sie unberührt); anlegen darf sie nur der Konto-Code
+      if (name.startsWith("konto__") && darfKonto(rel(p))) continue;
       if (!bekannt.has(name)) fehlt.add(`${name} (${rel(p)})`);
     }
   }

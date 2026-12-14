@@ -9,4 +9,6 @@ export const serverProfil: ServerProfil = {
   workshopRolle: "eine erfahrene Physik-Lehrkraft und Aufgabenautor:in für die Sekundarstufe I und II",
   klassenMuster:
 "^(?:klasse|kl|physik|ph|(?=(?:ea|ga|lk|gk)[\\s._-]*1[23][\\s._-]?ph\\d*$)(?:ea|ga|lk|gk))?[\\s._-]*0?(?<grade>[1-9]|1[0-3])[\\s._-]?(?:[a-z]{1,2}|ph\\d*)$",
+  teacherRights: ["review", "author", "moderator", "topics"],
+  kursniveau: true,
 };

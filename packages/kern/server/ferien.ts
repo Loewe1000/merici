@@ -12,7 +12,7 @@ import crypto from "node:crypto";
 import type { Config } from "@app/server/config.ts";
 import { all, run, transaction, type Db } from "@app/server/db.ts";
 import { HttpError } from "./errors.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "./sessions.ts";
 import type { AppEnv } from "@app/server/api.ts";
 import { setFerien } from "../src/shared/schoolcalendar.ts";
 import type { FerienList, FerienPreview, FerienRow } from "@app/src/shared/api-types.ts";

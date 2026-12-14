@@ -6,7 +6,7 @@
 // es alles aus, wird sie gelöscht. Beim Einschalten ohne gespeicherte Adresse kommt sie mit der nächsten Anmeldung.
 
 import { all, get, nowIso, run, type Db, type UserRow } from "@app/server/db.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "../sessions.ts";
 import { SSO_ADMIN_SQL } from "../sso-admins.ts";
 import type { MailKind, MailRhythm, MailSettings } from "../../src/shared/mail-types.ts";
 

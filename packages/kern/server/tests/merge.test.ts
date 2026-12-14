@@ -17,6 +17,9 @@ import { fachHeraus, inventarGesamt, vergleicheMitQuellen, zusammenfuehren } fro
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const TSX = path.join(ROOT, "node_modules/.bin/tsx");
+const { startentscheidung } = (await import(path.join(ROOT, "apps/merici-alle/startentscheidung.mjs"))) as {
+  startentscheidung: (dir: string, env?: Record<string, string>) => { art: string; grund?: string; hinweise: string[] };
+};
 const ENV = Object.fromEntries(FAECHER.map((f) => [`${f.fach.toUpperCase()}__SESSION_SECRET`, `geheim-${f.fach}`]));
 const tmp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `merici-merge-${name}-`));
 
@@ -113,6 +116,77 @@ test("jede App öffnet die Gesamtdatei mit ihrem echten openDatabase und sieht a
   }
   // nach dem Öffnen durch alle Fächer: keine Tabelle ohne Präfix entstanden
   assert.deepEqual(inventarGesamt(ziel).fremd, []);
+});
+
+// Rückweg-Test für das spätere gemeinsame Konto (Plan einheitliche Anmeldung, 4.4, 3.8): Die Konto-Schicht legt in der Gesamtdatei
+// konto__*-Tabellen und neue Spalten in oidc_flows an. Ein älteres Image (der Stand ohne Konto, hier der aktuelle Code) muss eine
+// solche Datei öffnen, sichern und mit „zurueck“ in Einzeldateien zerlegen können, sonst braucht es ein Zwischen-Image.
+test("Gesamtdatei mit konto__x und erweitertem oidc_flows: jede App startet darauf, Sicherung klappt, zurueck liefert die Fach-Daten gleich", () => {
+  const dir = ordnerMitVorrat("konto");
+  zusammenfuehren({ ordner: dir, env: ENV });
+  const ziel = path.join(dir, "merici.sqlite");
+  /** Inhalt eines Fachs aus der Gesamtdatei als Einzeldatei, je Tabelle gehasht; ohne meta (Schema-Schritte schreiben beim Öffnen) und oidc_flows (bekommt Spalten) */
+  const fachStand = (gesamt: string, fach: string) => {
+    const out = path.join(tmp("stand"), `${fach}.sqlite`);
+    fachHeraus(gesamt, fach, out);
+    const h = hashesEinzel(out);
+    for (const k of Object.keys(h)) if (/ (meta|oidc_flows)$/.test(k) || /^S \w+ oidc_flows/.test(k)) delete h[k];
+    return { out, h };
+  };
+  const vorher = Object.fromEntries(FAECHER.map((f) => [f.fach, fachStand(ziel, f.fach).h]));
+  // Sicherheitszeile: Die Filter oben löschen per Regex. Ändert hashesEinzel sein Schlüsselformat, bliebe der Vergleich leer und der Test grün.
+  for (const f of FAECHER) assert.ok(Object.keys(vorher[f.fach]).length > 100, `${f.fach}: der Vergleich ist nicht leer gelaufen (nach dem Filtern ${Object.keys(vorher[f.fach]).length} Einträge)`);
+
+  // so sieht die Datei nach dem Einschalten der Konto-Schicht aus (Namen der neuen Spalten frei gewählt, es zählt: Spalten kommen hinzu)
+  const neueSpalten = ["ruecksprung_fach", "erwartete_person", "stille_marke"];
+  const g = new DatabaseSync(ziel);
+  g.exec("CREATE TABLE konto__x (id INTEGER PRIMARY KEY, wert TEXT NOT NULL); INSERT INTO konto__x (wert) VALUES ('a'), ('b')");
+  for (const f of FAECHER) for (const sp of neueSpalten) g.exec(`ALTER TABLE ${f.fach}__oidc_flows ADD COLUMN ${sp} TEXT`);
+  g.close();
+
+  // Fach starten: der echte openDatabase jeder App (Namensraum aktiv, Schema-Schritte laufen, die Konto-Tabelle bleibt unsichtbar)
+  for (const f of FAECHER) {
+    const r = spawnSync(TSX, [path.join(ROOT, "packages/kern/server/tests/merge-app-probe.ts"), ziel], {
+      cwd: path.join(ROOT, "apps", f.app),
+      env: { ...process.env, MERICI_TEST_PRAEFIX: "", MERICI_FACH: "", SESSION_SECRET: `geheim-${f.fach}` },
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0, `${f.fach}: ${r.stderr}`);
+    const probe = JSON.parse(r.stdout.trim().split("\n").pop()!) as { art: string; zeilen: Record<string, number>; fk: number };
+    assert.equal(probe.art, "FachDatabase", `${f.fach}: Namensraum aktiv`);
+    assert.ok(!("konto__x" in probe.zeilen) && !("x" in probe.zeilen), `${f.fach}: sieht die Konto-Tabelle nicht`);
+  }
+  const inv = inventarGesamt(ziel);
+  assert.deepEqual(inv.konto, ["konto__x"]);
+  assert.deepEqual(inv.fremd, [], "konto__* ist nicht „fremd“, und das Öffnen hat keine Tabelle ohne Präfix angelegt");
+
+  // der Verteiler startet auf dieser Datei ganz normal (Plan 3.8: „Start mit konto__-Tabellen gibt art: starten“), konto__ ist weder „fremd“ noch Anlass zur Migration
+  const entscheidung = startentscheidung(dir, ENV);
+  assert.equal(entscheidung.art, "starten", entscheidung.grund ?? "");
+
+  // sichern (merici-daten) und die Sicherung prüfen
+  const sicherung = path.join(dir, "backups", "gesichert.sqlite");
+  const s = spawnSync(TSX, [path.join(ROOT, "packages/kern/scripts/merici-daten.ts"), "sichern", "--ordner", dir, "--ziel", sicherung], { encoding: "utf8", env: { ...process.env, ...ENV } });
+  assert.equal(s.status, 0, s.stdout + s.stderr);
+  assert.match(s.stdout, /Gesichert und geprüft/);
+  assert.deepEqual(inventarGesamt(sicherung).konto, ["konto__x"]);
+
+  // zurueck: alle Fächer als Einzeldateien mit den alten Namen; Fach-Daten gleich wie vor den Konto-Änderungen, oidc_flows nur mit mehr Spalten
+  const zurueckOrdner = tmp("zurueck-konto");
+  const z = spawnSync(TSX, [path.join(ROOT, "packages/kern/scripts/merici-daten.ts"), "zurueck", "--ordner", dir, "--ziel-ordner", zurueckOrdner], { encoding: "utf8", env: { ...process.env, ...ENV } });
+  assert.equal(z.status, 0, z.stdout + z.stderr);
+  for (const f of FAECHER) {
+    const datei = path.join(zurueckOrdner, f.datei);
+    assert.ok(fs.existsSync(datei), `${f.fach}: ${f.datei} entstanden`);
+    const h = hashesEinzel(datei);
+    for (const k of Object.keys(h)) if (/ (meta|oidc_flows)$/.test(k) || /^S \w+ oidc_flows/.test(k)) delete h[k];
+    assert.deepEqual(h, vorher[f.fach], `${f.fach}: Fach-Daten und Struktur nach Konto-Tabelle, Spalten und Start unverändert`);
+    assert.ok(!Object.keys(h).some((k) => /konto/.test(k)), `${f.fach}: keine Konto-Tabelle in der Einzeldatei`);
+    const e = new DatabaseSync(datei, { readOnly: true });
+    const spalten = (e.prepare("PRAGMA table_info(oidc_flows)").all() as { name: string }[]).map((c) => c.name);
+    for (const sp of neueSpalten) assert.ok(spalten.includes(sp), `${f.fach}: oidc_flows hat ${sp}`);
+    e.close();
+  }
 });
 
 test("vorhandenes Ziel, auch nur ein verwaistes -wal, wird nie überschrieben", () => {

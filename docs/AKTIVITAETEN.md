@@ -33,7 +33,8 @@ Kein Plain-Drift-Fall ist riskant; die Klasse L ist der eigentliche Grund, warum
 | `server/demo.ts` | 56 | K+F | `seedDemoCourses`; Demo-Daten fachlich | Haken `demoSeed`; Datei bleibt (Fachdaten) |
 | `server/mcp/tools.ts`, `anon.ts` | 691, 376 | K+L+F | Kurs-Werkzeuge, Katalogmodell | Haken `mcpTools` nur dort, wo Kurse Werkzeuge anmelden; Dateien bleiben |
 | `server/db.ts` | 1731 | K+L | Kurs-Tabellen, 15 Merici-Tabellen/Spalten | bleibt je App (Schritt 8, siehe 5) |
-| `server/lernstand.ts`, `-routes.ts`, `export.ts`, `access.ts`, `assign.ts`, `worksheets.ts`, `rights.ts`, `paused.ts`, `sessions.ts`, `provisioning.ts`, `blocks.ts`, `api.ts`, `overview.ts`, `releases.ts`, `mcp/results.ts`, `mcp/rueckmeldungen.ts` | 5 bis 131 | L/F | Niveau, Rechte, Fehlerliste, Lösungsweg, Rechenverfahren, Jahrgang statt Buch | bleiben je App (Hubs) |
+| `server/lernstand.ts`, `-routes.ts`, `export.ts`, `access.ts`, `assign.ts`, `worksheets.ts`, `paused.ts`, `blocks.ts`, `api.ts`, `overview.ts`, `releases.ts`, `mcp/results.ts`, `mcp/rueckmeldungen.ts` | 5 bis 131 | L/F | Niveau, Rechte, Fehlerliste, Lösungsweg, Rechenverfahren, Jahrgang statt Buch | bleiben je App (Hubs) |
+| `server/sessions.ts`, `provisioning.ts`, `rights.ts` | je 1 bis 6 | K+D | Kursniveau nur Mathe/Physik, Lehrkraft-Rechte je App, `toApiUser` je App | Kern (`packages/kern/server/`); Haken im Profil: `kursniveau`, `teacherRights`; in der App bleibt eine Weiche, in `sessions.ts` zusätzlich `toApiUser` |
 
 ## 3. Oberfläche
 

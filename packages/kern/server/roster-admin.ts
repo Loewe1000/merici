@@ -11,7 +11,7 @@
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import type { Config } from "@app/server/config.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "./sessions.ts";
 import { all, run, newId, nowIso, transaction, type Db } from "@app/server/db.ts";
 import { parseGrade } from "../src/shared/kurs-namen";
 import { HttpError, readJson } from "./errors.ts";

@@ -85,6 +85,7 @@ async function main() {
         const g = inventarGesamt(gesamt);
         log(`${GESAMT_DATEI}: Marke ${g.marke ? "ja" : "NEIN"}, Aufbau ${g.layout}`);
         for (const f of g.faecher) log(`  ${f.fach.padEnd(11)} ${String(f.tabellen).padStart(4)} Tabellen ${String(f.zeilen).padStart(9)} Zeilen`);
+        if (g.konto.length) log(`  Konto-Tabellen (konto__): ${g.konto.length}`);
         if (g.fremd.length) log(`  Tabellen ohne Fach-Präfix: ${g.fremd.join(", ")}`);
       } else log(`${GESAMT_DATEI}: noch nicht vorhanden`);
       return;

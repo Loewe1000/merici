@@ -18,7 +18,7 @@ import type { Config } from "@app/server/config.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
 import { applyDrafts, readPublished } from "@schule/kern/server/entwurf.ts";
-import { hasRight } from "@app/server/rights.ts";
+import { hasRight } from "@schule/kern/server/rights.ts";
 import { runTemplateTest, type TestPriority } from "./workshop-test-runner.ts";
 import { rateLimit } from "./workshop-safety.ts";
 import { makeNameFilter } from "./workshop-namefilter.ts";
@@ -26,7 +26,7 @@ import { workshopUsageRunning } from "./workshop-usage.ts";
 import { collectGaps, inputText, taskText } from "@app/server/mcp/tasktext.ts";
 import { checkStep } from "@app/src/content/check.ts";
 export { makeNameFilter };
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "@schule/kern/server/sessions.ts";
 import { allTextFixes } from "./textfix.ts";
 
 export interface WorkshopDeps {

@@ -9,4 +9,6 @@ export const serverProfil: ServerProfil = {
   workshopRolle: "eine erfahrene Musik-Lehrkraft und Aufgabenautor:in",
   klassenMuster:
 "^(?:klasse|kl|musik|mu)?[\\s._-]*0?(?<grade>[1-9]|1[0-3])[\\s._-]?[a-z]{1,2}$",
+  teacherRights: ["review"],
+  kursniveau: false,
 };

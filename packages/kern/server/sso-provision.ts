@@ -8,7 +8,7 @@
 
 import { DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "@app/server/config.ts";
 import { get, run, nowIso, type Db } from "@app/server/db.ts";
-import { isTeacher, parseClaims, selectClassGroups, type ProvisioningOptions } from "@app/server/provisioning.ts";
+import { isTeacher, parseClaims, selectClassGroups, type ProvisioningOptions } from "./provisioning.ts";
 import { ensureSsoSchema } from "./sso-schema.ts";
 import type { RuntimeProvider } from "./sso-providers.ts";
 import type { SsoMapping, SsoTestGroup, SsoTestResult } from "../src/shared/sso-types.ts";

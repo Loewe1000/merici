@@ -1,7 +1,7 @@
 // CSV-Import von Klassenlisten (z. B. Benutzerexport aus IServ: Verwaltung → Benutzer → Exportieren).
 // Spalten werden tolerant erkannt; Trennzeichen ; , oder Tab.
 
-import { hashEmail } from "@app/server/provisioning.ts";
+import { hashEmail } from "./provisioning.ts";
 import { all, get, run, newId, nowIso, transaction, type Db } from "@app/server/db.ts";
 
 export interface RosterEntry {

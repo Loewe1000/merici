@@ -16,7 +16,9 @@ import type { PracticeSheet, TaskLog } from "../src/shared/api-types.ts";
 import { insertSheet } from "@schule/kern/server/sheets.ts";
 import { seedDemoCourses } from "@schule/kurse/server/demo-courses.ts";
 
-export const DEMO_TEACHER_ID = "demo-teacher";
+// Kennung der Demo-Lehrkraft: steht im Kern (kern/server/sessions.ts), weil dort die Admin-Prüfung sie braucht
+import { DEMO_TEACHER_ID } from "@schule/kern/server/sessions.ts";
+export { DEMO_TEACHER_ID };
 export const DEMO_STUDENT_ID = "demo-student-1";
 const DEMO_CLASS_ID = "demo-class-5a";
 const DEMO_VERSION = 14;

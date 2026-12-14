@@ -53,7 +53,7 @@ Kern-Dateien dürfen nichts aus einer App importieren, außer den App-eigenen We
 | Import im Kern | Datei der App |
 | --- | --- |
 | `@app/src/profil.app` | `src/profil.app.ts` (Name, Fach, Schlüssel, Wortschatz) |
-| `@app/server/profil.app.ts` | `server/profil.app.ts` (Cookies, Salze, Gruppenmuster) |
+| `@app/server/profil.app.ts` | `server/profil.app.ts` (Cookies, Salze, Gruppenmuster, `teacherRights`: Rechte, die eine Lehrkraft einzeln bekommen kann, `kursniveau`: Kursniveau aus Gruppennamen erkennen) |
 | `@app/src/ui/logoMark.app` | `src/ui/logoMark.app.tsx` (Logo-Zeichen) |
 | `@app/server/activities.app.ts` | `server/activities.app.ts` (meldet die Aktivitäten der App an; Mathe/Physik leer, Informatik: Kurse) |
 | `@app/src/ui/activities.app` | `src/ui/activities.app.ts` (dasselbe für die Oberfläche) |
@@ -77,10 +77,10 @@ Kern-Dateien dürfen nichts aus einer App importieren, außer den App-eigenen We
 
 Seit Schritt 3 (2026-11-01) liegen auch die Server-Verwaltung (Klassen, Rechte-Hilfen, Ordner, Ferien, Tickets, Lob-Vorlagen, Wochenziel, Klassen-Export, OIDC, Roster, MCP-Zugriff …)
 und die Verwaltungs-Oberfläche (Login, Lehrkraft-Seiten, `assign/`, `editor/`, `lernstand/`, Lehrkraft-Tour ohne Szenen) im Kern. Sie greifen auf **Hub-Dateien** zu, die in jeder App
-vorhanden sind, aber je App anders ausfallen (Informatik hat Kurse, Mathe/Physik Lücken-Aufgaben): `@app/server/db.ts`, `config.ts`, `provisioning.ts`, `dashboard.ts`, `access.ts`,
-`sessions.ts`, `api.ts`, `blocks.ts`, `lernstand.ts`; `@app/src/api`, `shared/api-types`, `shared/lernstand`, `shared/praise`, `content` (Index und `types`), `ui/router`, `ui/assign/catalog`,
+vorhanden sind, aber je App anders ausfallen (Informatik hat Kurse, Mathe/Physik Lücken-Aufgaben): `@app/server/db.ts`, `config.ts`, `dashboard.ts`, `access.ts`,
+`api.ts`, `blocks.ts`, `lernstand.ts`; `@app/src/api`, `shared/api-types`, `shared/lernstand`, `shared/praise`, `content` (Index und `types`), `ui/router`, `ui/assign/catalog`,
 `ui/Praise`, `ui/RunLog`, `ui/ReportDialog`, `ui/lernstand/Status`, `ui/tour/teacher/tours`, `ui/tour/Tour`, `ui/tour/StudentTour` u. a. Jede dieser Dateien muss in jeder App vorhanden sein und
-mindestens das ausführen, was der Kern daraus nutzt (die Typprüfung jeder App stellt das sicher). Wird ein Hub später in Kern + App-Teil geteilt, wandert nur der gemeinsame Teil.
+mindestens das ausführen, was der Kern daraus nutzt (die Typprüfung jeder App stellt das sicher). Wird ein Hub später in Kern + App-Teil geteilt, wandert nur der gemeinsame Teil. So geschehen bei `sessions.ts` (Sitzung, Cookie, Admin-Prüfung), `provisioning.ts` (Anmelde-Provisioning) und `rights.ts` (Lehrkraft-Rechte): Der Kern importiert sie direkt aus `packages/kern/server/`, in den Apps bleiben dünne Weichen (`export * from "@schule/kern/server/…"`) für den App-Code und die Tests, und `sessions.ts` behält `toApiUser` und `parseCalcMethods`. Was je App verschieden ist, steht im Server-Profil (`teacherRights`, `kursniveau`).
 
 Neue Weichen (weitere `*.app.ts(x)`-Dateien) heißen nach dem Muster `<name>.app.ts(x)` und liegen in jeder App an derselben Stelle.
 Das Stylesheet der Meldungen (`src/ui/reports.css`) laden die Apps in `main.tsx` nach `styles.css` (der Dialog und der Knopf überschreiben Grundregeln von `.dialog` und `.link-button`).
@@ -176,4 +176,4 @@ Weitere Arten zu üben (heute: die Kurse von Merici Informatik, Paket `@schule/k
 Für alle Fächer gleich: `src/shared/kurs-namen.ts` (`parseGrade`, `parseLevel`, `kursName`; Schema `ea12ma1`, `ga13ph2`, `ea12if1`, Einführungsphase `EP-ma1`; das Fachkürzel steht im Profil als `kursCode`),
 `src/content/niveau.ts` (`Niveau`, `isEaOnly`, `inNiveau`), `src/shared/grades.ts` (`hasNiveau`, `bookGradeOf`, `gradeLabel`) und die Oberfläche `src/ui/niveau.tsx` (Filter „Alle · gA · eA“, Abzeichen),
 `src/ui/assign/GradePicker.tsx`, `OtherGrades.tsx`. Sie erscheinen nur, wo der Katalog Jahrgänge (`Book.grade`, Weiche `assign/catalog`: `GRADES`, `bookForGrade`) bzw. `level: "eA"` kennt;
-Merici Informatik hat beides leer, also keine sichtbare Änderung. Die Speicherung des Niveaus je Klasse (`classes.level`, Server `access.ts`/`provisioning.ts`) bleibt in den Hubs von Merici Mathe und Merici Physik (Schema 27).
+Merici Informatik hat beides leer, also keine sichtbare Änderung. Die Spalte `classes.level` (Schema 27) gibt es nur in Merici Mathe und Merici Physik (Hub `access.ts`); beschrieben wird sie vom gemeinsamen `server/provisioning.ts` im Kern, gesteuert über das Profilfeld `kursniveau` (Mathe und Physik an, Informatik und Musik aus).

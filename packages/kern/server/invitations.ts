@@ -20,7 +20,7 @@
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
-import { createSession, destroySession, isAdmin, type AdminOptions, type SessionOptions } from "@app/server/sessions.ts";
+import { createSession, destroySession, isAdmin, type AdminOptions, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { clientIp } from "./reports.ts";
 import { CODE_SESSION_HOURS, LONG_CODE_LENGTH, MAX_VALID_DAYS, codeHash, formatCode, generateCode, longCodeExpiry, normalizeCode, noteFail, throttled } from "./login-codes.ts";

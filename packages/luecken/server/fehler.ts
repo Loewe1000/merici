@@ -28,7 +28,7 @@ import type { Config } from "@app/server/config.ts";
 import { all, get, getMeta, setMeta, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { inputText } from "@app/server/mcp/tasktext.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "@schule/kern/server/sessions.ts";
 import { legacyCode } from "./legacy-codes.ts";
 import { parseLog, readLog } from "./log-compat.ts";
 

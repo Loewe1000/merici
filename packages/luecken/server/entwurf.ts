@@ -13,8 +13,8 @@
 import type { BlockCatalog } from "@app/server/blocks.ts";
 import type { Config } from "@app/server/config.ts";
 import type { Db, UserRow } from "@app/server/db.ts";
-import { hasRight } from "@app/server/rights.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { hasRight } from "@schule/kern/server/rights.ts";
+import { isAdmin } from "@schule/kern/server/sessions.ts";
 import { invalidateAll } from "@schule/kern/server/cache.ts";
 import { isDraftEntry } from "@schule/kern/server/entwurf.ts";
 import {

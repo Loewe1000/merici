@@ -10,7 +10,7 @@ import type { Config } from "@app/server/config.ts";
 import { all, get, type Db, type UserRow } from "@app/server/db.ts";
 import { catalog } from "@app/server/course-catalog.app.ts";
 import { ensureCourseLabsTable } from "./course-schema.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "@schule/kern/server/sessions.ts";
 import { readPublished } from "@schule/kern/server/entwurf.ts";
 import { isDraftCourseLevel, type CourseDraftFlags } from "@schule/kern/src/shared/entwurf.ts";
 import type { CourseCatalog, CourseLevel, CourseProgressRow } from "./course-catalog.ts";

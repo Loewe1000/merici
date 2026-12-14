@@ -8,7 +8,7 @@ import type { McpRoleEntry, McpTokenCreated, McpTokenList } from "@app/src/share
 import type { AppEnv } from "@app/server/api.ts";
 import { all, get, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError, readJson } from "../errors.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "../sessions.ts";
 import type { Config } from "@app/server/config.ts";
 import { authenticate, createToken, grantMcpRole, hasMcpRole, listTokens, MCP_ROLE, RateLimiter, revokeMcpRole, revokeToken } from "./access.ts";
 import { buildMcpServer, type McpDeps } from "@app/server/mcp/tools.ts";

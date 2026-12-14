@@ -4,7 +4,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import type { Config } from "@app/server/config.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "./sessions.ts";
 import { readBuildInfo } from "../build-info.ts";
 import { HttpError } from "./errors.ts";
 import { aktualisiererStand, eigeneVersion, releaseCache, repoAus, STANDARD_QUELLE, vergleiche } from "./version.ts";

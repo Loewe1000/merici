@@ -23,7 +23,7 @@ import { Hono, type Context } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import { all, get, run, newId, nowIso, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { requireClassAccess } from "@app/server/access.ts";
-import { createSession, destroySession, type SessionOptions } from "@app/server/sessions.ts";
+import { createSession, destroySession, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { clientIp } from "./reports.ts";
 import { parseCards, renderCodeCards } from "./code-cards.ts";

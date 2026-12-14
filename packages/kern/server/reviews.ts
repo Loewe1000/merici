@@ -32,8 +32,8 @@ import { isDraftEntry } from "./entwurf.ts";
 import type { Pruefstand } from "../src/shared/entwurf.ts";
 import { reviewSampleText as appSampleText } from "@app/server/review.app.ts";
 import { cleanText, length, NOTE_MAX } from "./reports-basis.ts";
-import { hasRight } from "@app/server/rights.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { hasRight } from "./rights.ts";
+import { isAdmin } from "./sessions.ts";
 
 export const REVIEW_PAGE_SIZE = 50;
 /** Version des Fingerabdruck-Verfahrens (bei einer Änderung hier gelten alle Prüfungen als geändert) */

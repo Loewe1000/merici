@@ -23,7 +23,7 @@ import crypto from "node:crypto";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
-import { createSession, destroySession, isAdmin, type SessionOptions } from "@app/server/sessions.ts";
+import { createSession, destroySession, isAdmin, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { clientIp } from "./reports.ts";
 import { adminConfiguredByChecks } from "./admin-checks.ts";

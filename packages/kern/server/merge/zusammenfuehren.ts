@@ -314,8 +314,11 @@ export function fachHeraus(gesamt: string, fach: string, ziel: string): KopierBe
   return bericht;
 }
 
-/** Überblick über eine Gesamtdatei (nur lesend): Fächer, Tabellen, Zeilen, Marke, Meta ohne Werte von Geheimnissen */
-export function inventarGesamt(gesamt: string): { marke: boolean; layout: number; faecher: { fach: string; tabellen: number; zeilen: number }[]; fremd: string[] } {
+/**
+ * Überblick über eine Gesamtdatei (nur lesend): Fächer, Tabellen, Zeilen, Marke, Meta ohne Werte von Geheimnissen.
+ * `konto` nennt Tabellen mit dem Präfix konto__ (gemeinsames Konto, kein Fach): sie zählen nicht als `fremd`.
+ */
+export function inventarGesamt(gesamt: string): { marke: boolean; layout: number; faecher: { fach: string; tabellen: number; zeilen: number }[]; konto: string[]; fremd: string[] } {
   const db = new DatabaseSync(gesamt, { readOnly: true });
   try {
     const marke = (db.prepare("PRAGMA application_id").get() as { application_id: number }).application_id === MERICI_ANWENDUNG;
@@ -326,8 +329,9 @@ export function inventarGesamt(gesamt: string): { marke: boolean; layout: number
       const zeilen = tabs.reduce((s, t) => s + (db.prepare(`SELECT count(*) AS n FROM "${t.name}"`).get() as { n: number }).n, 0);
       return { fach: f.fach, tabellen: tabs.length, zeilen };
     }).filter((f) => f.tabellen > 0);
-    const fremd = alle.map((o) => o.name).filter((n) => n !== "merici_meta" && !FAECHER.some((f) => n.startsWith(f.fach + "__")));
-    return { marke, layout, faecher, fremd };
+    const konto = alle.map((o) => o.name).filter((n) => n.startsWith("konto__"));
+    const fremd = alle.map((o) => o.name).filter((n) => n !== "merici_meta" && !n.startsWith("konto__") && !FAECHER.some((f) => n.startsWith(f.fach + "__")));
+    return { marke, layout, faecher, konto, fremd };
   } finally {
     db.close();
   }

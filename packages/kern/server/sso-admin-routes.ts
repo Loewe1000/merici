@@ -7,7 +7,7 @@ import { Hono, type Context } from "hono";
 import type { Config } from "@app/server/config.ts";
 import { DEFAULT_CLASS_GROUP_PATTERN } from "@app/server/config.ts";
 import { all, get, newId, nowIso, run, transaction, type Db } from "@app/server/db.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "./sessions.ts";
 import type { AppEnv } from "@app/server/api.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { ensureSsoSchema } from "./sso-schema.ts";
@@ -16,7 +16,7 @@ import {
   type ProviderRow,
 } from "./sso-providers.ts";
 import { testResultFor } from "./sso-provision.ts";
-import type { ProvisioningOptions } from "@app/server/provisioning.ts";
+import type { ProvisioningOptions } from "./provisioning.ts";
 import { clearDiscovery, clearTestResult, readTestResult } from "./oidc.ts";
 import {
   SSO_TEMPLATES, type SsoAdminState, type SsoAuditEntry, type SsoCheckResult, type SsoEnvView, type SsoKind, type SsoMapping,

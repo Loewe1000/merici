@@ -27,7 +27,7 @@ import type { Config } from "@app/server/config.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type ReportRow, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "./errors.ts";
 import { attachmentResponse, attachmentsFor, deleteOpenAttachment, linkAttachments, parseAttachmentIds, storeOpenAttachment } from "./suggestion-attachments.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "./sessions.ts";
 import { ACCESSIBLE_CLASSES_SQL } from "@app/server/access.ts";
 import { closeAdminDoneForTeachersOnce, listMine, markSeen, messagesFor, myUnreadCount, reporterConfirm, reporterReply, staffReply, syncReporterFromInternal } from "./tickets.ts";
 import { catalogTopic, checkReportBlock, sanitizeContextApp, sanitizeSuggestionExtra, TOPIC_REQUIRED } from "@app/server/reports.app.ts";

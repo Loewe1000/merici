@@ -8,7 +8,7 @@ import type { BlockCatalog } from "@app/server/blocks.ts";
 import type { Config } from "@app/server/config.ts";
 import { all, get, nowIso, run, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
-import { hasRight } from "@app/server/rights.ts";
+import { hasRight } from "@schule/kern/server/rights.ts";
 import type { TextFixInfo } from "@app/src/shared/api-types.ts";
 
 const loadContent = () => import("@app/src/content/index.ts");

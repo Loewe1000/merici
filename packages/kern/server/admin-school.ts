@@ -17,7 +17,7 @@ import { liveActivity, type LiveOptions } from "./live.ts";
 import { all, get, run, type Db } from "@app/server/db.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
 import { addDays, classCtx, homeworkEntries, kidBlockStatus, mondayOf, schoolYearStart, startIso, type Ctx } from "@app/server/lernstand.ts";
-import { isAdmin } from "@app/server/sessions.ts";
+import { isAdmin } from "./sessions.ts";
 import { activityDays, activitySolvedSince } from "@schule/kern/server/activities.ts";
 
 /** „Vielleicht hakelig“: so viele Aufgaben und so viele Kinder mindestens im Schuljahr */
