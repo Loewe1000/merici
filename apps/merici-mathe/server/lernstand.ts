@@ -1583,7 +1583,7 @@ export function buildPlanStand(ctx: Ctx, columns: readonly { key: string; kind: 
 // ---------------------------------------------------------------------------
 // Seite eines Kindes
 
-function kidSummary(ctx: Ctx, kidId: string, range: LsRange) {
+export function kidSummary(ctx: Ctx, kidId: string, range: LsRange) {
   const rounds = roundsOf(ctx, kidId, range);
   const days = new Set(rounds.map((r) => r.day)).size;
   const tasks = rounds.reduce((n, r) => n + r.tasks, 0);

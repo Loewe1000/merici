@@ -16,6 +16,9 @@ export interface ActivityTouch { userId: string; at: string }
 /** Zeile für die Live-Ansicht „übt gerade“ / „online“ */
 export interface ActivityLiveRow { userId: string; at: string; title: string }
 
+/** Antwort des Hooks `genutzt` einer Aktivität für eine Klasse */
+export interface ActivityGenutzt { zuweisungen: number; kinder: number }
+
 export interface Activity {
   id: string;
   /** Routen unter einem Pfad (z. B. "/api/course"); werden vor den Kern-Routen eingehängt, in der Reihenfolge der Anmeldung */
@@ -35,6 +38,17 @@ export interface Activity {
   };
   /** Schulüberblick: zeitpunkte gelöster Einheiten von Schüler:innen seit `since` (ISO), nur aktuelle Fassungen */
   solvedSince?: (db: unknown, since: string) => string[];
+  /**
+   * Kennzahlen (Paket 10b): SELECT user_id, tag FROM … WHERE <Zeitspalte> >= ? (genau ein Platzhalter: Beginn als ISO-Zeit).
+   * `tag` ist der Kalendertag in deutscher Zeit, `date(<Zeitspalte>, 'localtime')` (der Container setzt TZ=Europe/Berlin).
+   * Liefert die Tage, an denen ein Kind in dieser Art zu üben aktiv war (Kurs-Abgabe, Spieltag), für aktive Tage und Wochen.
+   */
+  aktivTageSql?: string;
+  /**
+   * Kennzahlen (Paket 10b): Hat diese Art in der Klasse im Zeitraum gearbeitet? `zuweisungen` = Freigaben und Hausaufgaben der
+   * Klasse seit `since` (ISO), `kinder` = Schüler:innen der Klasse mit mindestens einer Abgabe seit `since`.
+   */
+  genutzt?: (db: unknown, classId: string, since: string) => ActivityGenutzt;
   /** Lob-Anlass für ein Kind (oder null); `done` = schon gelobte IDs der letzten 14 Tage */
   praise?: (db: unknown, studentId: string, now: Date, done?: ReadonlySet<string>) => unknown | null;
 }

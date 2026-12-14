@@ -1,7 +1,7 @@
 // Abfragen der Aktivitäten-Registry für Kern-Dateien (dashboard, live, admin-school, praise, app). Siehe activity-registry.ts.
 // Der Import der App-Weiche meldet die Aktivitäten der App an (Merici Informatik: Kurse); in Merici Mathe und Merici Physik ist sie leer.
 import "@app/server/activities.app.ts";
-import { activities, type ActivityLiveRow, type ActivityRecentRow, type ActivityScope } from "./activity-registry.ts";
+import { activities, type ActivityGenutzt, type ActivityLiveRow, type ActivityRecentRow, type ActivityScope } from "./activity-registry.ts";
 
 export type { Activity, ActivityLiveRow, ActivityRecentRow, ActivityScope } from "./activity-registry.ts";
 
@@ -32,3 +32,15 @@ export const activitySolvedSince = (db: unknown, since: string): string[] | null
 
 export const activityPraise = (db: unknown, studentId: string, now: Date, done?: ReadonlySet<string>): unknown[] =>
   activities().flatMap((a) => { const r = a.praise?.(db, studentId, now, done); return r ? [r] : []; });
+
+/** Kennzahlen (Paket 10b): SQL-Teile `SELECT user_id, tag … >= ?` (je ein Platzhalter für den Beginn) der Aktivitäten */
+export const activityAktivTageSql = (): string[] => activities().flatMap((a) => (a.aktivTageSql ? [a.aktivTageSql] : []));
+
+/** Kennzahlen (Paket 10b): Zuweisungen und aktive Kinder aller zusätzlichen Aktivitäten (Kurse, Spiele) in einer Klasse seit `since` */
+export const activityGenutzt = (db: unknown, classId: string, since: string): ActivityGenutzt =>
+  activities().reduce<ActivityGenutzt>((sum, a) => {
+    // fehlt die Tabelle einer Aktivität (noch nie benutzt, z. B. game_results vor dem ersten Spiel), zählt sie nichts
+    let r: ActivityGenutzt | undefined;
+    try { r = a.genutzt?.(db, classId, since); } catch { r = undefined; }
+    return r ? { zuweisungen: sum.zuweisungen + r.zuweisungen, kinder: sum.kinder + r.kinder } : sum;
+  }, { zuweisungen: 0, kinder: 0 });

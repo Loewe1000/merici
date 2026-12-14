@@ -3,7 +3,7 @@
 // im Browser geprüfte Level bei Physik) und das Lob „Kapitel geschafft“ gibt die App an `registerCourseActivity` mit.
 import type { Hono } from "hono";
 import { registerActivity } from "@schule/kern/server/activity-registry.ts";
-import { all, type Db } from "@app/server/db.ts";
+import { all, get, type Db } from "@app/server/db.ts";
 import type { Config } from "@app/server/config.ts";
 import { courseTeacherRoutes } from "./course-teacher.ts";
 import { TASK_BY_ID } from "./course-teacher-catalog.ts";
@@ -32,6 +32,18 @@ export function registerCourseActivity(options: CourseActivityOptions = {}): voi
     })),
     // Kurs-Abgaben zählen als aktiv
     activeUsersSql: "SELECT user_id FROM course_attempts WHERE created_at >= ?",
+    // Kennzahlen (Paket 10b): Tage mit Kurs-Abgabe (deutsche Zeit) und Einsatz in einer Klasse (Freigaben, Hausaufgaben, Abgaben)
+    aktivTageSql: "SELECT user_id, date(created_at, 'localtime') AS tag FROM course_attempts WHERE created_at >= ?",
+    genutzt: (db, classId, since) => ({
+      zuweisungen: (get<{ n: number }>(db as Db, "SELECT COUNT(*) AS n FROM course_releases WHERE class_id = ? AND created_at >= ?", classId, since)?.n ?? 0)
+        + (get<{ n: number }>(db as Db, "SELECT COUNT(*) AS n FROM course_homework WHERE class_id = ? AND created_at >= ?", classId, since)?.n ?? 0),
+      kinder: get<{ n: number }>(
+        db as Db,
+        `SELECT COUNT(DISTINCT a.user_id) AS n FROM course_attempts a JOIN memberships m ON m.user_id = a.user_id AND m.role = 'student'
+         WHERE m.class_id = ? AND a.created_at >= ?`,
+        classId, since,
+      )?.n ?? 0,
+    }),
     days: (db, scope, since) => ({
       touches: courseAttempts(db as Db, scope, since, 2000).map((row) => ({ userId: row.userId, at: row.at })),
       solved: solvedLevels(db as Db, scope, since).map((row) => ({ at: row.at })),
