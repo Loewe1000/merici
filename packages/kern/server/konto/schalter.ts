@@ -8,6 +8,9 @@
 //                Annahme der Konto-Sitzung (Cookie __Host-mer_session) und der Cookie-Wächter. Standard AUS. Sperre, Abmelde-Marke und das
 //                Löschen einer alten Konto-Sitzung beim Login laufen unabhängig davon, sobald die Schicht an ist (Plan 2.3, Geltungsbereich).
 // KONTO_SESSION_DAYS  Dauer der Konto-Sitzung in Tagen (gleitend), ohne Fach-Präfix, Standard 30.
+// KONTO_MCP_ABLAUF  global, ohne Fach-Präfix. Ablauf der MCP-Schlüssel (90 Tage ab last_used_at, nie benutzt ab created_at) und frische
+//                Anmeldung (Fach-Sitzung jünger als 15 Minuten) für das Neuerzeugen eines Schlüssels (konto/mcp-ablauf.ts, Plan 2.3).
+//                Standard AUS: ohne den Schalter laufen Schlüssel wie bisher unbegrenzt. Unabhängig von KONTO_SCHICHT.
 // FAECHER        setzt der Verteiler ausdrücklich in jeder Worker-Umgebung (ohne die Variable kennt ein Worker die Fächerliste
 //                nicht). Nur mit mindestens zwei Fächern entsteht ein Konto: bei einem einzelnen Fach gibt es nichts zu verknüpfen.
 
@@ -19,6 +22,11 @@ const AN = new Set(["an", "ein", "ja", "true", "1", "on"]);
 /** Ist die Konto-Schicht eingeschaltet? Standard: nein. */
 export function kontoSchichtAn(env: Umgebung = process.env): boolean {
   return AN.has((env.KONTO_SCHICHT ?? "").trim().toLowerCase());
+}
+
+/** Gilt der Ablauf der MCP-Schlüssel samt frischer Anmeldung beim Neuerzeugen? Standard: nein. */
+export function kontoMcpAblaufAn(env: Umgebung = process.env): boolean {
+  return AN.has((env.KONTO_MCP_ABLAUF ?? "").trim().toLowerCase());
 }
 
 /** Fächer aus FAECHER (klein, ohne Leerzeichen und Dubletten); leer, wenn die Variable fehlt */

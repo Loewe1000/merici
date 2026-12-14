@@ -10,6 +10,8 @@ import { claimKeys } from "../mail/queue.ts";
 import { defaultFor, MAIL_USER_SQL, type MailKind, type MailUser } from "../mail/prefs.ts";
 import { sendPush, type PushMessage, type VapidKeys } from "./webpush.ts";
 import { pushSwitchedOn } from "./keys.ts";
+import { pruefeAllePushAbos, pruefePushAbos } from "../konto/push-pruefung.ts";
+import { istDatenbankBesetzt } from "../db-besetzt.ts";
 export { ensurePushSchema } from "./schema.ts";
 
 export const QUIET_FROM = 21;
@@ -117,10 +119,19 @@ export async function processPushQueue(db: Db, keys: VapidKeys | null, now = new
   }
   let sent = 0;
   for (const row of rows) {
+    // Push-Prüfung (Plan 2.3): Abos vor der Abmelde-Marke und Abos gesperrter Personen fallen weg, bevor etwas gesendet wird.
+    // Scheitert die Prüfung, wird nicht gesendet; die Mitteilung bleibt für den nächsten Lauf liegen (fail-closed).
+    let erlaubt = true;
+    try {
+      erlaubt = pruefePushAbos(db, row.user_id).erlaubt;
+    } catch (error) {
+      if (!istDatenbankBesetzt(error)) console.error("[push] Prüfung vor dem Versand fehlgeschlagen:", (error as Error).message);
+      continue;
+    }
     try {
       const user = get<MailUser>(db, `SELECT ${MAIL_USER_SQL} FROM users u WHERE u.id = ?`, row.user_id);
       const devices = all<DeviceRow>(db, "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?", row.user_id);
-      if (!user || !pushEnabled(db, user, row.kind) || !devices.length) {
+      if (!erlaubt || !user || !pushEnabled(db, user, row.kind) || !devices.length) {
         run(db, "UPDATE push_queue SET state = 'uebersprungen', done_at = ? WHERE id = ?", nowIso(), row.id);
         continue;
       }
@@ -155,4 +166,5 @@ export async function processPushQueue(db: Db, keys: VapidKeys | null, now = new
 export function purgePush(db: Db, now = new Date()): void {
   run(db, "DELETE FROM push_queue WHERE done_at IS NOT NULL AND done_at < ?", new Date(now.getTime() - 14 * DAY).toISOString());
   run(db, "DELETE FROM push_subscriptions WHERE COALESCE(last_ok_at, created_at) < ?", new Date(now.getTime() - 120 * DAY).toISOString());
+  pruefeAllePushAbos(db);   // Abos vor einer Abmeldung und Abos gesperrter Personen (nur mit laufender Konto-Schicht)
 }

@@ -8,7 +8,9 @@ import type { McpRoleEntry, McpTokenCreated, McpTokenList } from "@app/src/share
 import type { AppEnv } from "@app/server/api.ts";
 import { all, get, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError, readJson } from "../errors.ts";
-import { isAdmin } from "../sessions.ts";
+import { getCookie } from "hono/cookie";
+import { isAdmin, SESSION_COOKIE } from "../sessions.ts";
+import { FRISCH_HINWEIS, fachSitzungAngelegt, frischAngemeldet, mcpAblaufAktiv } from "../konto/mcp-ablauf.ts";
 import type { Config } from "@app/server/config.ts";
 import { authenticate, createToken, grantMcpRole, hasMcpRole, listTokens, MCP_ROLE, RateLimiter, revokeMcpRole, revokeToken } from "./access.ts";
 import { buildMcpServer, type McpDeps } from "@app/server/mcp/tools.ts";
@@ -84,6 +86,8 @@ export function mcpAccessRoutes({ db, config }: { db: Db; config: Config }) {
 
   app.post("/tokens", async (c) => {
     const user = requireRole(c);
+    // Neuer Schlüssel nur nach frischer Anmeldung (KONTO_MCP_ABLAUF=an, Plan 2.3): eine ältere Sitzung genügt nicht
+    if (mcpAblaufAktiv() && !frischAngemeldet(fachSitzungAngelegt(db, getCookie(c, SESSION_COOKIE)))) throw new HttpError(403, FRISCH_HINWEIS);
     const body = await readJson(c);
     const { token, info } = createToken(db, user, body.label, body.scopes);
     const created: McpTokenCreated = { token, info, command: claudeCommand(url, token) };

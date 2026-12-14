@@ -9,6 +9,7 @@ import { MCP_SCOPES, type McpScope, type McpTokenInfo } from "@app/src/shared/ap
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "../errors.ts";
 import { SSO_ADMIN_SQL } from "../sso-admins.ts";
+import { mcpAblaufAktiv, mcpSchluesselAbgelaufen, widerrufeAbgelaufeneSchluessel } from "../konto/mcp-ablauf.ts";
 
 export const MCP_ROLE = "mcp";
 /** Präfix der Schlüssel (erkennbar in Konfigurationsdateien) */
@@ -63,11 +64,13 @@ const toInfo = (row: TokenRow): McpTokenInfo => ({
 
 /** gültige (nicht widerrufene) Schlüssel der Lehrkraft, neueste zuerst */
 export function listTokens(db: Db, userId: string): McpTokenInfo[] {
+  widerrufeAbgelaufeneSchluessel(db, { userId });   // nur mit KONTO_MCP_ABLAUF=an (Plan 2.3)
   return all<TokenRow>(db, "SELECT * FROM mcp_tokens WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC", userId).map(toInfo);
 }
 
 /** Neuer Schlüssel; der Klartext wird nur hier zurückgegeben. */
 export function createToken(db: Db, user: UserRow, rawLabel: unknown, rawScopes: unknown): { token: string; info: McpTokenInfo } {
+  widerrufeAbgelaufeneSchluessel(db, { userId: user.id });   // abgelaufene zählen nicht gegen die Höchstzahl (nur mit KONTO_MCP_ABLAUF=an)
   if (!hasMcpRole(db, user.id)) throw new HttpError(403, "Für MCP-Schlüssel brauchst du die Rolle „MCP“ (vergibt der Admin).");
   const label = typeof rawLabel === "string" ? rawLabel.replace(/\s+/g, " ").trim() : "";
   if (label.length < 1 || label.length > 60) throw new HttpError(400, "Bezeichnung: bitte 1–60 Zeichen.");
@@ -96,9 +99,10 @@ export interface McpAuth {
 
 /**
  * Prüft „Authorization: Bearer …“: Hash bekannt, nicht widerrufen, Lehrkraft mit Rolle „MCP“. Sonst null.
- * „zuletzt benutzt“ wird höchstens einmal pro Minute geschrieben.
+ * „zuletzt benutzt“ wird höchstens einmal pro Minute geschrieben. Mit KONTO_MCP_ABLAUF=an (Standard aus) läuft ein Schlüssel 90 Tage nach
+ * der letzten Benutzung (nie benutzt: nach der Erzeugung) ab und wird dabei widerrufen (konto/mcp-ablauf.ts, Plan 2.3).
  */
-export function authenticate(db: Db, header: string | undefined): McpAuth | null {
+export function authenticate(db: Db, header: string | undefined, opt: { env?: Record<string, string | undefined>; jetzt?: number } = {}): McpAuth | null {
   const match = /^Bearer\s+(\S+)$/i.exec(header?.trim() ?? "");
   if (!match || match[1].length > 200 || !match[1].startsWith(TOKEN_PREFIX)) return null;
   const hash = sha256(match[1]);
@@ -111,10 +115,14 @@ export function authenticate(db: Db, header: string | undefined): McpAuth | null
   );
   // Vergleich in konstanter Zeit (die Suche lief über den Hash, das hier ist nur die zweite Absicherung)
   if (!row || row.role !== "teacher" || !crypto.timingSafeEqual(Buffer.from(row.token_hash), Buffer.from(hash))) return null;
+  if (mcpAblaufAktiv(opt.env) && mcpSchluesselAbgelaufen(row, opt.jetzt ?? Date.now())) {
+    widerrufeAbgelaufeneSchluessel(db, opt);
+    return null;
+  }
   // admin_role: Rolle „admin“ (lokales Admin-Konto), sso_admin: Admin-Gruppe eines Anbieters; für isAdmin, wie beim Laden der Sitzung
   const user = get<UserRow>(db, `SELECT u.*, EXISTS (SELECT 1 FROM user_roles ar WHERE ar.user_id = u.id AND ar.role = 'admin') AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin FROM users u WHERE u.id = ?`, row.user_id);
   if (!user) return null;
-  const now = Date.now();
+  const now = opt.jetzt ?? Date.now();
   if (!row.last_used_at || now - Date.parse(row.last_used_at) > 60_000) run(db, "UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?", new Date(now).toISOString(), row.id);
   return { user, tokenId: row.id, scopes: parseScopes(row.scopes) };
 }
@@ -199,6 +207,7 @@ export function forgetUndo(db: Db, code: string) {
 
 /** Aufräumen (stündlich aus index.ts): alte Rückgängig-Codes und Protokollzeilen */
 export function cleanupMcp(db: Db) {
+  widerrufeAbgelaufeneSchluessel(db);   // nur mit KONTO_MCP_ABLAUF=an
   const day = 24 * 60 * 60 * 1000;
   run(db, "DELETE FROM mcp_undo WHERE created_at <= ?", new Date(Date.now() - UNDO_DAYS * day).toISOString());
   run(db, "DELETE FROM mcp_audit WHERE created_at <= ?", new Date(Date.now() - AUDIT_DAYS * day).toISOString());
