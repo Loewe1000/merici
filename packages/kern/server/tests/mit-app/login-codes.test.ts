@@ -13,7 +13,8 @@ import { get, openDatabase, run, type Db } from "@app/server/db.ts";
 import { provisionUser, type ProvisioningOptions } from "@app/server/provisioning.ts";
 import { SESSION_COOKIE } from "@app/server/sessions.ts";
 import { CODE_ALPHABET, FAILS_PER_IP, MAX_VALID_DAYS, codeExpiry, longCodeExpiry, normalizeCode, redeemLoginCode, resetLoginCodeThrottle } from "../../login-codes.ts";
-import type { LoginCodeClass, LoginCodeCreated, LoginCodeShown } from "../../../src/shared/login-code-types.ts";
+import type { CodeIpState, LoginCodeClass, LoginCodeCreated, LoginCodeShown } from "../../../src/shared/login-code-types.ts";
+import { isTrustedIp } from "../../code-throttle.ts";
 
 const options: ProvisioningOptions = {
   teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "s",
@@ -396,4 +397,30 @@ test("offene Codes erneut anzeigen: verschlüsselt gespeichert, nur offene, nur 
   assert.equal((await list()).find((o) => o.studentId === w.ids.kid)!.viewable, false);
   run(w.db, "UPDATE login_codes SET code_enc = ? WHERE student_id = ? AND revoked_at IS NULL", kid2Row.code_enc.slice(0, -2) + "AA", w.ids.kid2);
   assert.equal(((await (await show({})).json()) as LoginCodeShown).missing, 2);
+});
+
+test("freigeschaltete Schul-Adressen: nur Admins, Eingaben geprüft, mehr Fehlversuche, zählen nicht zur Gesamtgrenze", async () => {
+  const w = world();
+  const adminId = provisionUser(w.db, { sub: "admin", name: "Ada Admin", preferred_username: "admin", roles: ["Lehrer"], groups: {} }, options).user.id;
+  const admin = sessionFor(w.db, adminId);
+  const put = (ips: unknown, who = admin) => w.json("PUT", "/api/admin/code-ips", { ips }, { Cookie: who, "X-Forwarded-For": "10.1.2.3" });
+  assert.equal((await w.app.request("/api/admin/code-ips", { headers: { Cookie: w.cookie.t } })).status, 403);
+  assert.equal((await put(["10.1.0.0/16"], w.cookie.t)).status, 403);
+  for (const bad of [["0.0.0.0/0"], ["10.0.0.0/8"], ["2001:db8::/32"], ["abc"], ["1.2.3.4/33"], Array.from({ length: 51 }, (_, i) => `10.9.0.${i}`)]) {
+    assert.equal((await put(bad)).status, 400, JSON.stringify(bad).slice(0, 40));
+  }
+  const saved = await (await put([" 10.1.0.0/16 ", "10.1.0.0/16", "::ffff:192.0.2.7", "2001:db8:1::/48", ""])).json() as CodeIpState;
+  assert.deepEqual(saved.ips, ["10.1.0.0/16", "192.0.2.7", "2001:db8:1::/48"]);
+  assert.equal(saved.yourIp, "10.1.2.3");
+  assert.equal(saved.yourIpTrusted, true);
+  assert.equal(saved.yourIpLooksLikeProxy, false);
+  const proxy = await (await w.app.request("/api/admin/code-ips", { headers: { Cookie: admin, "X-Forwarded-For": "172.18.0.1" } })).json() as CodeIpState;
+  assert.equal(proxy.yourIpLooksLikeProxy, true);
+  assert.ok(isTrustedIp(w.db, "::ffff:10.1.200.4") && isTrustedIp(w.db, "2001:db8:1:5::9") && !isTrustedIp(w.db, "10.2.0.1"));
+  // die Schule darf mehr als FAILS_PER_IP Fehlversuche, ohne andere auszusperren
+  const { codes } = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated;
+  for (let i = 0; i < FAILS_PER_IP + 5; i++) await w.redeem("XXXX-XXXX", "10.1.2.3");
+  assert.equal((await w.redeem(codes[0]!.code, "10.1.2.3")).status, 200);
+  for (let i = 0; i < FAILS_PER_IP; i++) await w.redeem("XXXX-XXXX", "10.2.0.1");
+  assert.equal((await w.redeem("XXXX-XXXX", "10.2.0.1")).status, 429);
 });

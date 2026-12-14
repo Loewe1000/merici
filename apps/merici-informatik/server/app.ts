@@ -20,6 +20,7 @@ import { mailApiRoutes, mailPublicRoutes } from "@schule/kern/server/mail/routes
 import { mailLive } from "@schule/kern/server/mail/index.ts";
 import { loginCodeRoutes } from "@schule/kern/server/login-codes.ts";
 import { localAdminRoutes } from "@schule/kern/server/local-admin.ts";
+import { codeIpRoutes } from "@schule/kern/server/code-throttle.ts";
 import { invitationRoutes } from "@schule/kern/server/invitations.ts";
 import { registerSsoAdminCheck } from "@schule/kern/server/sso-admins.ts";
 import { profil } from "@schule/kern/src/shared/profil.ts";
@@ -117,6 +118,7 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   for (const { path, app: sub } of activityRoutes({ db, config, secret })) app.route(path, sub); // Aktivitäten (Kurse)
   app.route("/api/mail", mailApiRoutes({ db, live: mailLive, adminAccounts: config.adminAccounts, secret })); // E-Mail-Benachrichtigungen: Einstellungen (kern/server/mail)
   app.route("/api", loginCodeRoutes({ db, secret, session, trustProxyHops: config.trustProxyHops, logoFile: [path.join(config.staticDir, "icon.svg"), path.join(config.staticDir, "..", "public", "icon.svg")] })); // Anmeldecodes für Kinder ohne IServ-Zugang (kern/server/login-codes.ts)
+  app.route("/api", codeIpRoutes({ db, config })); // Verwaltung → Anmeldung: Adressen mit mehr Fehlversuchen beim Code-Einlösen (kern/server/code-throttle.ts)
   app.route("/api", localAdminRoutes({ db, config, session })); // Einrichtung, lokaler Admin-Zugang, Notfallzugang (kern/server/local-admin.ts)
   // Einladungscodes nur mit EINLADUNGEN=true (kern/server/invitations.ts); diese App legt für eingeladene Lehrkräfte keine Beispielklasse an
   if (config.invitations) app.route("/api", invitationRoutes({ db, secret, session, config }));

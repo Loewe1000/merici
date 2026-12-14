@@ -17,7 +17,8 @@
 //   (vergessene Karte: der Dauercode bleibt gültig).
 // - Nur für Kinder (Mitgliedschaft „student“) in Klassen, die die Lehrkraft bearbeiten darf (Owner, geteilt mit Bearbeiten,
 //   Admin wie überall). Beim Einlösen wird nochmal geprüft: Konto ist ein Kinderkonto und noch in der Klasse.
-// - Einlösen nur per POST mit JSON-Körper (nie in der URL), gedrosselt je Adresse und insgesamt (nur Fehlversuche zählen).
+// - Einlösen nur per POST mit JSON-Körper (nie in der URL), gedrosselt je Adresse und insgesamt (nur Fehlversuche zählen,
+//   code-throttle.ts; Admins können die Schul-Adresse für mehr Fehlversuche freischalten).
 // - Ergebnis: eine feste Sitzung von 12 Stunden ohne Verlängerung (sessions.sliding = 0), nie Lehrkraft- oder Admin-Rechte.
 
 import crypto from "node:crypto";
@@ -30,6 +31,7 @@ import { HttpError, readJson } from "./errors.ts";
 import { clientIp } from "./reports.ts";
 import { parseCardSheet, readLogo, renderCodeCards } from "./code-cards.ts";
 import { secretBox } from "./secret-box.ts";
+import { noteFail, throttled } from "./code-throttle.ts";
 import { profil } from "../src/shared/profil.ts";
 import type { LoginCodeClass, LoginCodeCreated, LoginCodeShown } from "../src/shared/login-code-types.ts";
 
@@ -42,10 +44,6 @@ export const MAX_VALID_DAYS = 400;
 export const CODE_SESSION_HOURS = 12;
 const MIN_VALID_MS = 2 * 60 * 60 * 1000;
 const MAX_PER_REQUEST = 40;
-/** Drosselung: Fehlversuche je Adresse bzw. insgesamt im Zeitfenster (eine Klasse teilt sich oft eine Schul-Adresse) */
-export const FAILS_PER_IP = 20;
-export const FAILS_TOTAL = 300;
-const WINDOW_MS = 15 * 60 * 1000;
 
 // ---------------------------------------------------------------------------
 // Code, Hash, Ablauf
@@ -120,30 +118,9 @@ export function longCodeExpiry(until: unknown, now: Date): Date {
 }
 
 // ---------------------------------------------------------------------------
-// Drosselung (nur im Speicher; Adressen werden nie gespeichert). Gilt auch für Einladungscodes (kern/server/invitations.ts):
-// Fehlversuche beider Arten zählen zusammen.
+// Drosselung: code-throttle.ts (gilt auch für Einladungscodes, Fehlversuche beider Arten zählen zusammen)
 
-const fails = new Map<string, number[]>();
-
-function recent(key: string, now: number): number[] {
-  const list = (fails.get(key) ?? []).filter((time) => now - time < WINDOW_MS);
-  if (list.length) fails.set(key, list); else fails.delete(key);
-  return list;
-}
-
-export function throttled(ip: string, now: number): boolean {
-  return recent("ip:" + ip, now).length >= FAILS_PER_IP || recent("alle", now).length >= FAILS_TOTAL;
-}
-
-export function noteFail(ip: string, now: number) {
-  for (const key of ["ip:" + ip, "alle"]) fails.set(key, [...recent(key, now), now]);
-  if (fails.size > 5000) for (const key of [...fails.keys()]) recent(key, now);
-}
-
-/** Für Tests */
-export function resetLoginCodeThrottle() {
-  fails.clear();
-}
+export { FAILS_PER_IP, FAILS_TOTAL, noteFail, throttled, resetCodeThrottle as resetLoginCodeThrottle } from "./code-throttle.ts";
 
 // ---------------------------------------------------------------------------
 // Datenbank
@@ -384,12 +361,12 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
   app.post("/login-code", async (c) => {
     const ip = clientIp(c, trustProxyHops);
     const now = Date.now();
-    if (throttled(ip, now)) throw new HttpError(429, SLOW);
+    if (throttled(db, ip, now)) throw new HttpError(429, SLOW);
     const body = await readJson(c);
     const code = normalizeCode(body.code);
     const user = code ? redeemLoginCode(db, secret, code) : null;
     if (!user) {
-      noteFail(ip, now);
+      noteFail(db, ip, now);
       throw new HttpError(400, WRONG);
     }
     destroySession(db, c, session);

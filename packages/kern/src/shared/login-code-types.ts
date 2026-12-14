@@ -32,3 +32,14 @@ export interface LoginCodeShown {
   /** offene Codes, von denen nur der Hash da ist (vor der Verschlüsselung erzeugt) */
   missing: number;
 }
+
+/** Verwaltung → Anmeldung: Adressen mit mehr erlaubten Fehlversuchen beim Code-Einlösen (kern/server/code-throttle.ts) */
+export interface CodeIpState {
+  ips: string[];
+  /** Adresse dieser Anfrage, wie der Server sie sieht */
+  yourIp: string;
+  yourIpTrusted: boolean;
+  /** 127.0.0.1, ::1, Docker-Netz: dann ist TRUST_PROXY_HOPS vermutlich falsch */
+  yourIpLooksLikeProxy: boolean;
+  limits: { perIp: number; perTrustedIp: number; total: number; minutes: number; max: number };
+}
