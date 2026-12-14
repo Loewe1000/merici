@@ -13,7 +13,7 @@ import { get, openDatabase, run, type Db } from "@app/server/db.ts";
 import { provisionUser, type ProvisioningOptions } from "@app/server/provisioning.ts";
 import { SESSION_COOKIE } from "@app/server/sessions.ts";
 import { CODE_ALPHABET, FAILS_PER_IP, MAX_VALID_DAYS, codeExpiry, longCodeExpiry, normalizeCode, redeemLoginCode, resetLoginCodeThrottle } from "../../login-codes.ts";
-import type { LoginCodeClass, LoginCodeCreated } from "../../../src/shared/login-code-types.ts";
+import type { LoginCodeClass, LoginCodeCreated, LoginCodeShown } from "../../../src/shared/login-code-types.ts";
 
 const options: ProvisioningOptions = {
   teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "s",
@@ -356,3 +356,44 @@ for (const layout of ["uebersicht", "a5", "a6", "karten10"] as const) {
     assert.equal(pages, { uebersicht: 1, a5: 3, a6: 2, karten10: 1 }[layout]);
   });
 }
+
+test("offene Codes erneut anzeigen: verschlüsselt gespeichert, nur offene, nur mit Bearbeiten-Recht", async () => {
+  const w = world();
+  const list = async () => (await (await w.app.request(`/api/login-codes/classes/${w.k.a}`, { headers: { Cookie: w.cookie.t } })).json() as LoginCodeClass).open;
+  const show = (body: unknown, who = w.cookie.t, classId = w.k.a) => w.json("POST", `/api/login-codes/classes/${classId}/show`, body, { Cookie: who });
+  const day = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated;
+  const long = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid2], inDays(30))).json() as LoginCodeCreated;
+  // nicht im Klartext, aber verschlüsselt da
+  const rows = w.db.prepare("SELECT code_enc FROM login_codes").all() as { code_enc: string }[];
+  assert.ok(rows.every((r) => r.code_enc.startsWith("v1:") && !r.code_enc.includes(day.codes[0]!.code.replace("-", ""))));
+  const open = await list();
+  assert.ok(open.every((o) => o.viewable));
+  // alle offenen
+  const all = await (await show({})).json() as LoginCodeShown;
+  assert.deepEqual(all.codes.map((c) => [c.name, c.code, c.reusable]), [["Anna Eins", day.codes[0]!.code, false], ["Ben Zwei", long.codes[0]!.code, true]]);
+  assert.equal(all.codes[1]!.expiresAt, long.expiresAt);
+  assert.equal(all.missing, 0);
+  // einzeln
+  const one = await (await show({ ids: [open.find((o) => o.studentId === w.ids.kid2)!.id] })).json() as LoginCodeShown;
+  assert.deepEqual(one.codes.map((c) => c.code), [long.codes[0]!.code]);
+  // fremde Lehrkraft, Kind, fremde Klasse
+  assert.equal((await show({}, w.cookie.t2)).status, 404);
+  assert.equal((await show({}, w.cookie.kid)).status, 403);
+  assert.deepEqual(((await (await show({ ids: [open[0]!.id] }, w.cookie.t2, w.k.c)).json()) as LoginCodeShown).codes, []);
+  // eingelöster Tagescode und zurückgezogener Code erscheinen nicht mehr; Dauercode nach Benutzung schon
+  assert.equal((await w.redeem(day.codes[0]!.code)).status, 200);
+  assert.equal((await w.redeem(long.codes[0]!.code)).status, 200);
+  assert.deepEqual(((await (await show({})).json()) as LoginCodeShown).codes.map((c) => c.name), ["Ben Zwei"]);
+  await w.json("POST", `/api/login-codes/classes/${w.k.a}/revoke`, {}, { Cookie: w.cookie.t });
+  assert.deepEqual(((await (await show({})).json()) as LoginCodeShown).codes, []);
+  // ältere Codes nur mit Hash: nicht anzeigbar, gezählt; manipulierter Text wird nicht entschlüsselt
+  const again = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid, w.ids.kid2], inDays(30))).json() as LoginCodeCreated;
+  run(w.db, "UPDATE login_codes SET code_enc = NULL WHERE student_id = ? AND revoked_at IS NULL", w.ids.kid);
+  const kid2Row = get<{ code_enc: string }>(w.db, "SELECT code_enc FROM login_codes WHERE student_id = ? AND revoked_at IS NULL", w.ids.kid2)!;
+  const partial = await (await show({})).json() as LoginCodeShown;
+  assert.deepEqual(partial.codes.map((c) => c.code), [again.codes.find((c) => c.studentId === w.ids.kid2)!.code]);
+  assert.equal(partial.missing, 1);
+  assert.equal((await list()).find((o) => o.studentId === w.ids.kid)!.viewable, false);
+  run(w.db, "UPDATE login_codes SET code_enc = ? WHERE student_id = ? AND revoked_at IS NULL", kid2Row.code_enc.slice(0, -2) + "AA", w.ids.kid2);
+  assert.equal(((await (await show({})).json()) as LoginCodeShown).missing, 2);
+});

@@ -1,14 +1,14 @@
 // Anmeldecodes (Klasse → Einstellungen → Schüler:innen): Kinder auswählen, Gültigkeit wählen (Tagescode einmal bis heute
 // Abend oder Dauercode bis zu einem Datum), Codes als Liste abschreiben oder als Karten mit QR-Code drucken (A4, 2×5,
 // der QR-Code öffnet die Anmeldeseite mit ausgefülltem Code, siehe loginCodeFragment.ts); offene Codes
-// zurückziehen oder neu ausstellen (verloren: neuer Code, der alte gilt dann nicht mehr). Server: kern/server/login-codes.ts.
-// Die Codes sind nur direkt nach dem Erzeugen zu sehen (gespeichert wird nur ein Hash). Drucken als PDF in vier Layouts
+// erneut anzeigen und nachdrucken (verloren), neu ausstellen oder zurückziehen. Server: kern/server/login-codes.ts (dort
+// verschlüsselt gespeichert; ältere Codes nur als Hash, die lassen sich nur neu ausstellen). Drucken als PDF in vier Layouts
 // (codekarten.typ): Übersicht für die Lehrkraft, A5 zum Einheften, A6-Karten, kleine Kärtchen.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { KeyRound, Printer, RotateCcw, X } from "lucide-react";
+import { Eye, KeyRound, Printer, RotateCcw, X } from "lucide-react";
 import { apiRequest, errorMessage, userHeaders } from "@app/src/api";
-import type { LoginCodeClass, LoginCodeCreated, LoginCodeOpen } from "../shared/login-code-types";
+import type { LoginCodeClass, LoginCodeCreated, LoginCodeOpen, LoginCodeShown } from "../shared/login-code-types";
 import { appBaseUrl, loginCodeUrl, qrShape } from "./qr-svg";
 import "./login-codes.css";
 
@@ -52,11 +52,22 @@ function openText(o: LoginCodeOpen): string {
   return `Dauercode bis ${shortDate(o.expiresAt)}${used}`;
 }
 
+/** Codes auf dem Ergebnis-Bildschirm: frisch erzeugt oder erneut angezeigt */
+interface ShownCode { studentId: string; name: string; code: string; expiresAt: string; reusable: boolean }
+interface ShownCodes { codes: ShownCode[]; missing: number }
+const fromCreated = (c: LoginCodeCreated): ShownCodes => ({
+  codes: c.codes.map((code) => ({ ...code, expiresAt: c.expiresAt, reusable: c.reusable })), missing: 0,
+});
+const validityOf = (c: Pick<ShownCode, "expiresAt" | "reusable">) => `${c.reusable ? "d" : "t"}|${c.expiresAt}`;
+/** gemeinsame Gültigkeit aller Codes, sonst null */
+const commonValidity = (codes: ShownCode[]) => (codes.length && codes.every((c) => validityOf(c) === validityOf(codes[0]!)) ? codes[0]! : null);
+const shortValid = (c: Pick<ShownCode, "expiresAt" | "reusable">) => (c.reusable ? `bis ${shortDate(c.expiresAt)}, immer wieder` : `einmal, bis ${validText(c.expiresAt)}`);
+
 export function LoginCodesDialog({ classId, className, onClose }: { classId: string; className: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [data, setData] = useState<LoginCodeClass | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [created, setCreated] = useState<LoginCodeCreated | null>(null);
+  const [created, setCreated] = useState<ShownCodes | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [validity, setValidity] = useState<Validity>("today");
@@ -95,7 +106,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
     setBusy(true);
     setError(null);
     try {
-      setCreated(await apiRequest<LoginCodeCreated>("POST", base, { studentIds: [...picked], ...(validity === "today" ? {} : { until }) }));
+      setCreated(fromCreated(await apiRequest<LoginCodeCreated>("POST", base, { studentIds: [...picked], ...(validity === "today" ? {} : { until }) })));
       setPicked(new Set());
       void load();
     } catch (err) {
@@ -123,7 +134,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
     setBusy(true);
     setError(null);
     try {
-      setCreated(await apiRequest<LoginCodeCreated>("POST", `${base}/reissue`, { id }));
+      setCreated(fromCreated(await apiRequest<LoginCodeCreated>("POST", `${base}/reissue`, { id })));
       setConfirmReissue(null);
       void load();
     } catch (err) {
@@ -134,9 +145,28 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
     }
   }
 
+  async function show(ids?: string[]) {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await apiRequest<LoginCodeShown>("POST", `${base}/show`, ids ? { ids } : {});
+      if (!result.codes.length) {
+        setError("Dieser Code lässt sich nicht anzeigen, weil davon nur eine Prüfsumme gespeichert ist. Stell ihn bei Bedarf neu aus.");
+        void load();
+        return;
+      }
+      setCreated({ codes: result.codes, missing: result.missing });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const appBase = useAppBase();
   const cards = useMemo(() => (created ? loginCards(created, className, appBase) : []), [created, className, appBase]);
   const head = useMemo(() => (created ? sheetHead(created, className) : undefined), [created, className]);
+  const common = created ? commonValidity(created.codes) : null;
 
   const students = data?.students ?? [];
   const allPicked = students.length > 0 && students.every((s) => picked.has(s.id));
@@ -190,7 +220,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
             </fieldset>
             {validity !== "today" && (
               <p className="muted small-print">
-                Code verloren? Beim Kind „neu ausstellen“ tippen. Der alte Code gilt dann nicht mehr.
+                Code verloren? Beim Kind „anzeigen“ tippen und den Code nachdrucken.
               </p>
             )}
             {!data && !error && <p className="muted">Wird geladen …</p>}
@@ -202,9 +232,14 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
                     <input type="checkbox" checked={allPicked} onChange={(e) => setPicked(e.target.checked ? new Set(students.map((s) => s.id)) : new Set())} />
                     <span>Alle auswählen</span>
                   </label>
+                  {data!.open.some((o) => o.viewable) && !confirmAll && (
+                    <button type="button" className="link-button small" disabled={busy} onClick={() => void show()}>
+                      <Eye size={14} aria-hidden="true" /> Offene Codes anzeigen ({data!.open.filter((o) => o.viewable).length})
+                    </button>
+                  )}
                   {data!.open.length > 0 && !confirmAll && (
                     <button type="button" className="link-button small" disabled={busy} onClick={() => setConfirmAll(true)}>
-                      Alle offenen Codes zurückziehen ({data!.open.length})
+                      Alle zurückziehen ({data!.open.length})
                     </button>
                   )}
                   {confirmAll && (
@@ -235,9 +270,15 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
                               </span>
                             ) : (
                               <span className="lc-open-actions">
-                                <button type="button" className="link-button small" disabled={busy} onClick={() => setConfirmReissue(o.id)}>
-                                  <RotateCcw size={14} aria-hidden="true" /> neu ausstellen
-                                </button>
+                                {o.viewable ? (
+                                  <button type="button" className="link-button small" disabled={busy} onClick={() => void show([o.id])}>
+                                    <Eye size={14} aria-hidden="true" /> anzeigen
+                                  </button>
+                                ) : (
+                                  <button type="button" className="link-button small" disabled={busy} onClick={() => setConfirmReissue(o.id)}>
+                                    <RotateCcw size={14} aria-hidden="true" /> neu ausstellen
+                                  </button>
+                                )}
                                 <button type="button" className="link-button small" disabled={busy} onClick={() => void revoke([o.id])}>zurückziehen</button>
                               </span>
                             )}
@@ -253,30 +294,38 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
           </div>
         ) : (
           <div className="dialog-body">
-            {created.reusable ? (
+            {!common ? (
+              <p className="lc-note">Wie lange jeder Code gilt, steht in der Liste. Gib jedem Kind nur seinen eigenen.</p>
+            ) : common.reusable ? (
               <p className="lc-note">
-                Jeder Code gilt <strong>immer wieder</strong> bis <strong>{longDate(created.expiresAt)}</strong>.
-                Gib jedem Kind nur seinen eigenen. Geht ein Code verloren, stell ihn beim Kind neu aus. Der alte gilt dann nicht mehr.
+                {created.codes.length > 1 ? "Jeder Code gilt" : "Der Code gilt"} <strong>immer wieder</strong> bis <strong>{longDate(common.expiresAt)}</strong>.
+                Gib jedem Kind nur seinen eigenen.
               </p>
             ) : (
               <p className="lc-note">
-                Jeder Code gilt <strong>einmal</strong> und bis <strong>{validText(created.expiresAt)}</strong>.
+                {created.codes.length > 1 ? "Jeder Code gilt" : "Der Code gilt"} <strong>einmal</strong> und bis <strong>{validText(common.expiresAt)}</strong>.
                 Gib jedem Kind nur seinen eigenen.
               </p>
             )}
-            <p className="lc-once" role="note">
-              <strong>Nur jetzt zu sehen:</strong> Lade die PDFs jetzt herunter oder schreib die Codes ab.
-              Nach „Fertig“ können sie nicht mehr angezeigt werden.
-            </p>
+            {created.missing > 0 && (
+              <p className="lc-once" role="note">
+                {created.missing === 1 ? "Ein älterer Code lässt" : `${created.missing} ältere Codes lassen`} sich nicht anzeigen, weil davon nur eine Prüfsumme
+                gespeichert ist. Bei Bedarf beim Kind neu ausstellen.
+              </p>
+            )}
             <PrintChoices cards={cards} adresse={hostOf(appBase)} kopf={head} />
             <table className="lc-table">
-              <thead><tr><th scope="col">Name</th><th scope="col">Code</th></tr></thead>
+              <thead><tr><th scope="col">Name</th><th scope="col">Code</th>{!common && <th scope="col">gilt</th>}</tr></thead>
               <tbody>
                 {created.codes.map((c) => (
-                  <tr key={c.studentId}><td>{c.name}</td><td className="lc-code">{c.code}</td></tr>
+                  <tr key={c.studentId}>
+                    <td>{c.name}</td><td className="lc-code">{c.code}</td>
+                    {!common && <td className="muted small-print">{shortValid(c)}</td>}
+                  </tr>
                 ))}
               </tbody>
             </table>
+            <p className="muted small-print">Offene Codes kannst du später hier wieder anzeigen und drucken.</p>
             {error && <p className="report-problem" role="alert">{error}</p>}
           </div>
         )}
@@ -291,6 +340,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
             </>
           ) : (
             <>
+              <button type="button" className="button ghost" onClick={() => setCreated(null)}>Zurück zur Liste</button>
               <button type="button" className="button primary" onClick={onClose}>Fertig</button>
             </>
           )}
@@ -366,11 +416,13 @@ const hostOf = (url: string) => { try { return new URL(url).host; } catch { retu
 const fileSafe = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "Klasse";
 
 /** Kopf der Übersicht für die Lehrkraft */
-function sheetHead(created: LoginCodeCreated, className: string) {
+function sheetHead(created: ShownCodes, className: string) {
+  const common = commonValidity(created.codes);
   return {
     titel: classLabel(className),
     datum: new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }),
-    gueltig: created.reusable ? `Gilt immer wieder bis ${longDate(created.expiresAt)}` : `Gilt einmal, bis ${validText(created.expiresAt)}`,
+    gueltig: !common ? "Gültigkeit steht auf den Karten"
+      : common.reusable ? `Gilt immer wieder bis ${longDate(common.expiresAt)}` : `Gilt einmal, bis ${validText(common.expiresAt)}`,
   };
 }
 
@@ -481,13 +533,13 @@ function CardSheet({ cards }: { cards: CardText[] }) {
 /** Kartentexte für Anmeldecodes */
 const classLabel = (className: string) => (/^klasse\b/i.test(className.trim()) ? className : `Klasse ${className}`);
 
-function loginCards(created: LoginCodeCreated, className: string, base: string): CardText[] {
+function loginCards(created: ShownCodes, className: string, base: string): CardText[] {
   const zeile = classLabel(className);
-  const gueltig = created.reusable
-    ? `Gilt immer wieder bis ${longDate(created.expiresAt)}. Gut aufbewahren und niemandem zeigen.`
-    : `Gilt einmal, bis ${validText(created.expiresAt)}.`;
+  const gueltig = (c: ShownCode) => (c.reusable
+    ? `Gilt immer wieder bis ${longDate(c.expiresAt)}. Gut aufbewahren und niemandem zeigen.`
+    : `Gilt einmal, bis ${validText(c.expiresAt)}.`);
   const hinweis = LOGIN_HINT.karten10;
-  return created.codes.map((c) => ({ key: c.studentId, name: c.name, zeile, hinweis, code: c.code, gueltig, url: loginCodeUrl(base, c.code) }));
+  return created.codes.map((c) => ({ key: c.studentId, name: c.name, zeile, hinweis, code: c.code, gueltig: gueltig(c), url: loginCodeUrl(base, c.code) }));
 }
 
 /** QR-Code der Karte (SVG mit weißer Ruhezone, ca. 3 cm im Druck); auch für Einladungskarten (AdminInvitations.tsx) */
