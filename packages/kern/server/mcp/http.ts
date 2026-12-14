@@ -12,6 +12,7 @@ import { isAdmin } from "../sessions.ts";
 import type { Config } from "@app/server/config.ts";
 import { authenticate, createToken, grantMcpRole, hasMcpRole, listTokens, MCP_ROLE, RateLimiter, revokeMcpRole, revokeToken } from "./access.ts";
 import { buildMcpServer, type McpDeps } from "@app/server/mcp/tools.ts";
+import { herkunftsPruefer } from "../sicherheit.ts";
 import { profil } from "../../src/shared/profil.ts";
 
 const jsonRpcError = (message: string) => ({ jsonrpc: "2.0", error: { code: -32001, message }, id: null });
@@ -19,7 +20,7 @@ const jsonRpcError = (message: string) => ({ jsonrpc: "2.0", error: { code: -320
 export function mcpHandler(deps: McpDeps) {
   const app = new Hono();
   const limiter = new RateLimiter();
-  const publicOrigin = new URL(deps.config.publicUrl).origin;
+  const herkunftOk = herkunftsPruefer(deps.config.publicUrl, { streng: true });
 
   app.all("/", async (c) => {
     if (!deps.config.mcpEnabled) return c.json(jsonRpcError("MCP ist auf diesem Server ausgeschaltet (MCP_ENABLED)."), 404);
@@ -29,8 +30,8 @@ export function mcpHandler(deps: McpDeps) {
       return c.json(jsonRpcError("Nur POST (zustandsloser MCP-Server ohne SSE-Kanal)."), 405);
     }
     // Aus dem Browser nur von der eigenen Seite (Schutz gegen DNS-Rebinding); Claude Code schickt keinen Origin
-    const origin = c.req.header("origin");
-    if (origin && origin !== publicOrigin) return c.json(jsonRpcError("Anfrage von einer fremden Seite abgelehnt."), 403);
+    // (Origin, bei fehlendem Origin Sec-Fetch-Site und Referer; Claude Code und andere Nicht-Browser schicken nichts davon)
+    if (!herkunftOk((name) => c.req.header(name))) return c.json(jsonRpcError("Anfrage von einer fremden Seite abgelehnt."), 403);
     const auth = authenticate(deps.db, c.req.header("authorization"));
     if (!auth) {
       c.header("WWW-Authenticate", `Bearer realm="${profil.slug}"`);

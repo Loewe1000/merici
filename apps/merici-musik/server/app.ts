@@ -8,6 +8,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { serveStatic } from "@hono/node-server/serve-static";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
+import { nichtHtmlSicherheit } from "@schule/kern/server/sicherheit.ts";
 import { apiRoutes, csrfGuard, sessionMiddleware, type AppEnv } from "./api.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { cacheInvalidation, configureCache } from "@schule/kern/server/cache.ts";
@@ -165,6 +166,8 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
       "object-src 'none'",
     ].join("; ");
 
+    // Antworten ohne HTML (SVG, PDF, JSON, Downloads) bekommen einen eigenen Schutzkopf (kern/server/sicherheit.ts)
+    app.use("*", nichtHtmlSicherheit());
     app.use("*", async (c, next) => {
       await next();
       if ((c.res.headers.get("content-type") ?? "").startsWith("text/html")) {

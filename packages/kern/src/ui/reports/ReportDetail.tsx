@@ -36,7 +36,8 @@ function Section({ title, children, aside }: { title: string; children: ReactNod
 
 type Fact = [label: string, value: string | null | false | undefined];
 
-/** Anhänge eines Vorschlags: Bilder als Vorschau, PDFs und HEIC als Symbol; Klick öffnet in neuem Tab, der Pfeil lädt herunter */
+/** Anhänge eines Vorschlags: Bilder als Vorschau, PDFs und HEIC als Symbol; Klick auf ein Bild öffnet es in neuem Tab, PDFs und HEIC
+ *  lädt der Server immer als Download aus (suggestion-attachments.ts), der Pfeil lädt jede Datei herunter */
 function Attachments({ files }: { files: ReportAttachment[] }) {
   return (
     <ul className="report-attachments">
@@ -44,7 +45,7 @@ function Attachments({ files }: { files: ReportAttachment[] }) {
         const showable = file.mime.startsWith("image/") && file.mime !== "image/heic";
         return (
           <li key={file.id} className="report-attachment">
-            <a className="report-attachment-view" href={mitBasis(attachmentUrl(file.id, file.mime === "image/heic"))} target="_blank" rel="noopener" title={`${file.name} öffnen`}>
+            <a className="report-attachment-view" href={mitBasis(attachmentUrl(file.id, file.mime === "image/heic" || file.mime === "application/pdf"))} target="_blank" rel="noopener" title={showable ? `${file.name} öffnen` : `${file.name} herunterladen`}>
               {showable ? <img src={mitBasis(attachmentUrl(file.id))} alt={file.name} loading="lazy" /> : file.mime === "application/pdf" ? <FileText size={34} aria-hidden="true" /> : <ImageIcon size={34} aria-hidden="true" />}
             </a>
             <span className="report-attachment-name" title={file.name}>{file.name}</span>

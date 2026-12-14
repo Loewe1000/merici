@@ -107,8 +107,10 @@ test("Lehrkraft lädt hoch, hängt an, Admin sieht und lädt herunter", async ()
   const view = await w.req("admin", "GET", `/api/reports/attachments/${pdf.id}`);
   assert.equal(view.status, 200);
   assert.equal(view.headers.get("content-type"), "application/pdf");
-  assert.match(view.headers.get("content-disposition")!, /^inline; filename="Blatt\.pdf"/);
+  // PDF immer als Download (Sicherheitsabnahme 6a, Punkt 1), mit abgeschotteter CSP; auch ohne ?download=1
+  assert.match(view.headers.get("content-disposition")!, /^attachment; filename="Blatt\.pdf"/);
   assert.equal(view.headers.get("x-content-type-options"), "nosniff");
+  assert.match(view.headers.get("content-security-policy")!, /default-src 'none'.*sandbox/);
   assert.deepEqual(Buffer.from(await view.arrayBuffer()), PDF);
   const image = await w.req("admin", "GET", `/api/reports/attachments/${b.id}?download=1`);
   assert.match(image.headers.get("content-disposition")!, /^attachment;/);

@@ -169,8 +169,10 @@ export function attachmentsFor(db: Db, reportIds: string[]): Map<string, ReportA
 export function attachmentResponse(db: Db, id: string, viewer: { id: string; admin: boolean }, download: boolean): Response {
   const row = db.prepare("SELECT owner_id, name, mime, data FROM report_attachments WHERE id = ?").get(id) as { owner_id: string | null; name: string; mime: string; data: Uint8Array } | undefined;
   if (!row || (!viewer.admin && row.owner_id !== viewer.id)) throw new HttpError(404, "Diese Datei gibt es nicht.");
-  // HEIC zeigen die meisten Browser nicht an: immer herunterladen
-  const inline = !download && row.mime !== "image/heic";
+  // Nur Bilder, die Browser sicher darstellen, gehen inline. PDF (der eingebaute Betrachter läuft mit der Berechtigung
+  // der Seite, auf der er geöffnet wird, und eine „sandbox“-CSP verhindert ihn) und HEIC (zeigen die meisten Browser nicht an)
+  // werden immer heruntergeladen: Sicherheitsabnahme vor der Konto-Sitzung, Punkt 1
+  const inline = !download && row.mime !== "image/heic" && row.mime !== "application/pdf";
   const ascii = row.name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
   return new Response(new Uint8Array(row.data), {
     headers: {
@@ -179,9 +181,8 @@ export function attachmentResponse(db: Db, id: string, viewer: { id: string; adm
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(row.name)}`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
-      // Bilder abgeschottet wie die Werkstatt-Bilder; PDFs ohne „sandbox“, sonst zeigt Chrome den eingebauten Betrachter nicht an
-      // (der Betrachter führt keine Skripte auf unserer Adresse aus)
-      ...(row.mime === "application/pdf" ? {} : { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" }),
+      // alles abgeschottet wie die Werkstatt-Bilder, auch PDFs (sie werden nur noch heruntergeladen, nie im Betrachter unter unserer Adresse geöffnet)
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
     },
   });
 }

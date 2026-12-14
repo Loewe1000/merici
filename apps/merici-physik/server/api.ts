@@ -9,6 +9,7 @@ import { FORMULA_NOTATIONS, MATH_FONTS, PAD_LAYOUTS, SHEET_MIX_BLOCKS, TEXT_FONT
 import { CALC_OPS, cleanMethodPrefs, isCalcMethod, type CalcOp } from "@schule/luecken/src/content/methods.ts";
 import type { Config } from "./config.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
+import { herkunftsPruefer } from "@schule/kern/server/sicherheit.ts";
 import { mySheetRoutes, sheetRoutes, sheetSharedWithStudent, studentPlanView } from "@schule/kern/server/sheets.ts";
 import { classPlanUses, classSeriesUses, classDistributedBlocks, entryKeyFits, planCellRuns, planOverview, seriesOverview, toRunDetail } from "./overview.ts";
 import { localDate } from "@schule/kern/server/dashboard.ts";
@@ -207,18 +208,10 @@ export function sessionMiddleware(deps: ApiDeps): MiddlewareHandler<AppEnv> {
  * Anfragen mit Inhalt müssen JSON sein (zusätzlich zu SameSite=Lax beim Cookie).
  */
 export function csrfGuard(publicUrl: string): MiddlewareHandler {
-  const publicOrigin = new URL(publicUrl).origin;
+  const herkunftOk = herkunftsPruefer(publicUrl);
   return async (c, next) => {
     if (["GET", "HEAD", "OPTIONS"].includes(c.req.method)) return next();
-    const origin = c.req.header("origin");
-    if (origin) {
-      const host = c.req.header("x-forwarded-host") ?? c.req.header("host");
-      let originHost: string | null = null;
-      try { originHost = new URL(origin).host; } catch { /* ungültig */ }
-      if (origin !== publicOrigin && originHost !== host) {
-        return c.json({ error: "Anfrage von einer fremden Seite abgelehnt." }, 403);
-      }
-    } else if (c.req.header("sec-fetch-site") === "cross-site") {
+    if (!herkunftOk((name) => c.req.header(name))) {
       return c.json({ error: "Anfrage von einer fremden Seite abgelehnt." }, 403);
     }
     const hasBody = Number(c.req.header("content-length") ?? 0) > 0 || c.req.header("transfer-encoding") !== undefined;
