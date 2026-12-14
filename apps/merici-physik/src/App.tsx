@@ -47,6 +47,7 @@ import { syncFormulaNotationFromUser } from "@schule/luecken/src/ui/workshop/not
 import { KidMenu, MyProgressPage } from "@schule/kern/src/ui/lernstand/MyProgress";
 import { MyFeedbackPage } from "@schule/kern/src/ui/Tickets";
 import { KontoSeite } from "@schule/kern/src/ui/Konto";
+import { UebersichtSeite } from "@schule/kern/src/ui/uebersicht/UebersichtSeite";
 import { useStudentTour } from "./ui/tour/StudentTour";
 import { useTeacherTour } from "@schule/kern/src/ui/tour/teacher/TeacherTourHost";
 import { ToursPage } from "@schule/kern/src/ui/tour/teacher/ToursPage";
@@ -619,6 +620,9 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
       break;
     case "myKonto":
       content = <KontoSeite user={user} />;
+      break;
+    case "alleFaecher":
+      content = <UebersichtSeite teil={route.teil} />;
       break;
     case "teacherClassPreview":
       content = <ClassPreviewPage key={route.classId + (route.page ?? "") + (route.item ?? "") + (route.count ?? "") + (route.level ?? "") + (route.niveau ?? "")} teacher={user} classId={route.classId} page={route.page} item={route.item} count={route.count} level={route.level} niveau={route.niveau} />;

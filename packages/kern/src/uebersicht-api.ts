@@ -1,0 +1,49 @@
+// Aufrufe der fachübergreifenden Ansichten (/api/konto/uebersicht/*, Plan 8.2 und 8.3, Paket 11). Der Server entscheidet alles (Recht, Teilstatus);
+// 401 meldet den Nutzer nicht ab (quiet401): die Antworten sind 403 (Konto-Anmeldung fehlt oder ist nicht frisch, keine Berechtigung) oder 404.
+// Eine Ansicht ist fertig, wenn kein Fach mehr „wird-gerechnet“ meldet; solange fragt die Oberfläche mit ?nachfrage=1 erneut (zählt nicht gegen die
+// Drosselung und steht nicht im Zugriffsprotokoll).
+import { ApiError, request } from "./api-basis";
+import type { KindGesamt, KlasseGesamt, MeineUebersicht, UebersichtFach } from "./shared/kennzahlen";
+
+const BASIS = "/api/konto/uebersicht";
+const enc = encodeURIComponent;
+const lesen = <T,>(pfad: string, signal?: AbortSignal) => request<T>("GET", `${BASIS}${pfad}`, undefined, { cache: "no-store", quiet401: true, signal });
+
+/** Was ein Fehler der Ansichten für die Oberfläche bedeutet (ohne Fachwörter der Technik) */
+export type UebersichtFehlerArt = "anmeldung" | "keine-berechtigung" | "nicht-gefunden" | "gedrosselt" | "nicht-erreichbar" | "sonst";
+
+export function fehlerArt(fehler: unknown): UebersichtFehlerArt {
+  if (!(fehler instanceof ApiError)) return "sonst";
+  const code = typeof fehler.body?.code === "string" ? fehler.body.code : "";
+  if (code === "konto-anmeldung" || code === "konto-frisch") return "anmeldung";
+  if (fehler.status === 403) return "keine-berechtigung";
+  if (fehler.status === 404 && !fehler.offline) return "nicht-gefunden";
+  if (fehler.status === 429) return "gedrosselt";
+  if (fehler.offline || fehler.status === 0 || fehler.status === 503) return "nicht-erreichbar";
+  return "sonst";
+}
+
+/** Zähler der Wartezeit in Sekunden bei 429 (Server-Antwort), sonst 5 */
+export const wartezeitSek = (fehler: unknown): number => (fehler instanceof ApiError && typeof fehler.body?.retryAfter === "number" ? fehler.body.retryAfter : 5);
+
+/** Läuft in mindestens einem Fach noch die Berechnung? Dann fragt die Oberfläche erneut. */
+export const wirdGerechnet = (faecher: readonly Pick<UebersichtFach, "status">[]): boolean => faecher.some((f) => f.status === "wird-gerechnet");
+
+export const uebersichtApi = {
+  /** Was die Lehrkraft sehen darf; `null`, wenn nichts (Kind-Sitzung, nicht eingerichtet). Eine fehlende frische Konto-Anmeldung wirft (Art „anmeldung“). */
+  meine: async (signal?: AbortSignal): Promise<MeineUebersicht | null> => {
+    try {
+      return await lesen<MeineUebersicht>("/meine", signal);
+    } catch (fehler) {
+      if (fehler instanceof DOMException && fehler.name === "AbortError") throw fehler;
+      const art = fehlerArt(fehler);
+      if (art === "keine-berechtigung" || art === "nicht-gefunden") return null;
+      throw fehler;
+    }
+  },
+  klasse: (gruppenKey: string, nachfrage = false, signal?: AbortSignal) => lesen<KlasseGesamt>(`/klasse/${enc(gruppenKey)}${nachfrage ? "?nachfrage=1" : ""}`, signal),
+  kind: (personId: string, nachfrage = false, signal?: AbortSignal) => lesen<KindGesamt>(`/kind/${enc(personId)}${nachfrage ? "?nachfrage=1" : ""}`, signal),
+  kindEinesFachs: (fach: string, userId: string, nachfrage = false, signal?: AbortSignal) => lesen<KindGesamt>(`/kind-fach/${enc(fach)}/${enc(userId)}${nachfrage ? "?nachfrage=1" : ""}`, signal),
+  /** „Verknüpfung vorschlagen“: Freitext-Antrag an die Plattform-Admins */
+  vorschlagen: (gruppenKey: string, fach: string, kindId: string, text: string) => request<{ ok: true }>("POST", `${BASIS}/vorschlag`, { gruppenKey, fach, kindId, text }, { quiet401: true }),
+};

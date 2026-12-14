@@ -14,6 +14,7 @@ import { HttpError } from "@schule/kern/server/errors.ts";
 import { cacheInvalidation, configureCache } from "@schule/kern/server/cache.ts";
 import { createClassCompute } from "@schule/kern/server/class-compute.ts";
 import { kennzahlenRouten } from "@schule/kern/server/kennzahlen/routen.ts";
+import { uebersichtRouten } from "@schule/kern/server/kennzahlen/uebersicht-routen.ts";
 import { compressResponses } from "@schule/kern/server/compress.ts";
 import { ATTACHMENT_REQUEST_BYTES, ATTACHMENT_UPLOAD_PATH } from "@schule/kern/server/suggestion-attachments.ts";
 import { oidcRoutes, ssoRoutes } from "@schule/kern/server/oidc.ts";
@@ -123,8 +124,12 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   app.use("/api/*", (c, next) => (c.req.method === "POST" && c.req.path === ATTACHMENT_UPLOAD_PATH ? attachmentLimit(c, next) : smallLimit(c, next)));
   // Interne Kennzahlen-Routen für die fachübergreifenden Übersichten (kern/server/kennzahlen/routen.ts): nur mit Header x-konto-intern (Geheimnis des
   // Verteilers), sonst 404; laufen vor dem CSRF-Schutz und der Sitzungs-Middleware, lesen nur das Konto-Cookie und stellen nie eine Fach-Sitzung aus
-  app.route("/api/konto/kennzahlen", kennzahlenRouten({ db, secure: config.cookieSecure }));
+  const kennzahlen = kennzahlenRouten({ db, secure: config.cookieSecure });
+  app.route("/api/konto/kennzahlen", kennzahlen);
   app.use("/api/*", csrfGuard(config.publicUrl));
+  // Fachübergreifende Ansichten für den Browser (Koordinator, kern/server/kennzahlen/uebersicht-routen.ts): Recht auf Konto-Ebene, nie ein Fach-Cookie; nach dem
+  // CSRF-Schutz (die einzige ändernde Route ist der Antrag „Verknüpfung vorschlagen“), vor der Sitzungs-Middleware (403 mit Code statt 401, kein Abmelden im Fach)
+  app.route("/api/konto/uebersicht", uebersichtRouten({ db, secure: config.cookieSecure, intern: kennzahlen }));
   app.use("/api/*", sessionMiddleware({ db, config, session, secret, catalog }));
   for (const { path, app: sub } of activityRoutes({ db, config, secret })) app.route(path, sub); // Aktivitäten (Kurse)
   app.route("/api/mail", mailApiRoutes({ db, live: mailLive, adminAccounts: config.adminAccounts, secret })); // E-Mail-Benachrichtigungen: Einstellungen (kern/server/mail)

@@ -466,3 +466,86 @@ test("Fach-Schulübersicht: Antwortform unverändert (Snapshot der Felder, Schoo
     } finally { w.close(); }
   });
 });
+
+test("Paket 11: /ferien und /namen der internen Routen, `genutzt` in den Kind-Antworten, Testhaken KONTO_TEST_AUSFALL nur im Testsystem", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      // /ferien: nur mit Geheimnis, Liste von [erster, letzter Tag]
+      assert.equal((await w.ruf("/ferien", { cookie: w.cookie.ada, geheim: null })).status, 404);
+      const ferien = await json(await w.ruf("/ferien", { cookie: w.cookie.lena }));
+      assert.equal(ferien.fach, EIGENES);
+      assert.ok(Array.isArray(ferien.ferien) && ferien.ferien.every((p: unknown) => Array.isArray(p) && p.length === 2));
+      // /namen: Namen nur für Kinder mit Einzelkind- oder Admin-Recht (ohne Anker); die Klassenlehrkraft bekommt keine Namen über diesen Weg
+      const ohneRecht = await json(await w.ruf("/namen", { methode: "POST", cookie: w.cookie.lena, body: { personen: [w.p.anna] } }));
+      assert.deepEqual(ohneRecht.namen, {});
+      const admin = await json(await w.ruf("/namen", { methode: "POST", cookie: w.cookie.ada, body: { personen: [w.p.anna, "gibt-es-nicht"] } }));
+      assert.deepEqual(Object.keys(admin.namen), [w.p.anna!]);
+      assert.equal((await w.ruf("/namen", { methode: "POST", cookie: w.cookie.anna, body: { personen: [w.p.anna] } })).status, 403, "Kind-Sitzung");
+      // genutzt in der Kind-Antwort (Fach im Einsatz?), nur Zähler
+      const kind = await json(await w.ruf(`/kind/${w.p.anna}`, { cookie: w.cookie.ada }));
+      assert.equal(typeof kind.genutzt?.genutzt, "boolean");
+      // Testhaken: ohne TESTSYSTEM_HINWEIS wirkungslos, mit ihm antwortet das Fach auf jede interne Route mit 503
+      await mitUmgebung({ KONTO_TEST_AUSFALL: EIGENES }, async () => {
+        assert.equal((await w.ruf("/ferien", { cookie: w.cookie.lena })).status, 200, "ohne Testsystem ignoriert");
+      });
+      await mitUmgebung({ KONTO_TEST_AUSFALL: EIGENES, TESTSYSTEM_HINWEIS: "Testsystem" }, async () => {
+        const r = await w.ruf("/ferien", { cookie: w.cookie.lena });
+        assert.equal(r.status, 503);
+        assert.equal((await json(r)).code, "ausgefallen");
+        assert.ok(Number(r.headers.get("retry-after")) >= 1);
+      });
+      await mitUmgebung({ KONTO_TEST_AUSFALL: "nicht-dieses", TESTSYSTEM_HINWEIS: "Testsystem" }, async () => {
+        assert.equal((await w.ruf("/ferien", { cookie: w.cookie.lena })).status, 200, "anderes Fach");
+      });
+    } finally { w.close(); }
+  });
+});
+
+test("Paket 11: Übersichts-Routen im Einzelprozess (nur das eigene Fach erreichbar): Teilstatus, Rechte, Schalter, kein Fach-Cookie", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    const uebersicht = (pfad: string, cookie?: string, o: { methode?: string; body?: unknown } = {}) =>
+      w.app.request(`/api/konto/uebersicht${pfad}`, {
+        method: o.methode ?? "GET",
+        headers: { ...(cookie ? { cookie } : {}), ...(o.body !== undefined ? { "content-type": "application/json", origin: "http://localhost:3000" } : {}) },
+        body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
+      });
+    try {
+      const key = encodeURIComponent(w.KEY.a5);
+      // ohne Konto-Cookie 403 mit Code, Kind-Sitzung 403
+      const ohne = await uebersicht(`/klasse/${key}`);
+      assert.equal(ohne.status, 403);
+      assert.equal((await json(ohne)).code, "konto-anmeldung");
+      assert.equal((await uebersicht("/meine", w.cookie.anna)).status, 403);
+      // meine: Klasse und alle Fächer aus FAECHER
+      const meine = await json(await uebersicht("/meine", w.cookie.lena));
+      assert.deepEqual(meine.klassen.map((k: { name: string }) => k.name), ["Klasse 5a"]);
+      assert.equal(meine.faecher.join(","), FAECHER);
+      // Klasse: das eigene Fach antwortet, die anderen sind in diesem Prozess nicht erreichbar (kein Port): Teilstatus, der Rest bleibt
+      const r = await uebersicht(`/klasse/${key}`, w.cookie.lena);
+      assert.equal(r.status, 200, JSON.stringify(await r.clone().json()));
+      const k = await json(r);
+      assert.equal(k.faecher.find((f: { fach: string }) => f.fach === EIGENES).status, "ok");
+      assert.ok(k.faecher.filter((f: { fach: string }) => f.fach !== EIGENES).every((f: { status: string }) => f.status === "nicht-erreichbar"));
+      assert.ok(k.zeilen.length + k.ohneKonto.length >= 3, "Anna, Ben, Cleo, Ulf");
+      assert.equal(fachCookies(r).length, 0, "nie eine Fach-Sitzung");
+      // fremde Klasse 404, Admin darf
+      assert.equal((await uebersicht(`/klasse/${encodeURIComponent(w.KEY.b5)}`, w.cookie.lena)).status, 404);
+      assert.equal((await uebersicht(`/klasse/${encodeURIComponent(w.KEY.b5)}`, w.cookie.ada)).status, 200);
+      // Kind: eigene Klasse ja, fremde nein; Kind ohne Konto-Zuordnung (Ulf) über (Fach, users.id)
+      assert.equal((await uebersicht(`/kind/${w.p.anna}`, w.cookie.lena)).status, 200);
+      assert.equal((await uebersicht(`/kind/${w.p.dora}`, w.cookie.lena)).status, 404);
+      assert.equal((await uebersicht(`/kind-fach/${EIGENES}/${w.k.ulf}`, w.cookie.lena)).status, 200);
+      { const rr = await uebersicht(`/kind-fach/${EIGENES}/${w.k.udo}`, w.cookie.lena); assert.equal(rr.status, 404, JSON.stringify(await rr.json())); }
+      assert.equal((await uebersicht(`/kind-fach/Mathe%2F../${w.k.ulf}`, w.cookie.lena)).status, 404);
+      // ohne Schalter KONTO_UEBERSICHT geschlossen (404), ohne Geheimnis nicht eingerichtet (503 mit Code)
+      await mitUmgebung({ KONTO_UEBERSICHT: undefined }, async () => assert.equal((await uebersicht(`/klasse/${key}`, w.cookie.lena)).status, 404));
+      await mitUmgebung({ KONTO_INTERN: undefined }, async () => {
+        const zu = await uebersicht(`/klasse/${key}`, w.cookie.lena);
+        assert.equal(zu.status, 503);
+        assert.equal((await json(zu)).code, "intern-fehlt");
+      });
+    } finally { w.close(); }
+  });
+});

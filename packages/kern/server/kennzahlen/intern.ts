@@ -108,3 +108,12 @@ export function kuerzelDesKindes(fach: string, userId: string, env: Umgebung = p
 
 /** Kurzes Kennzeichen für die Protokollzeile (nie der Gruppenschlüssel selbst, nie eine ID) */
 export const protokollKuerzel = (text: string): string => crypto.createHash("sha256").update(text).digest("hex").slice(0, 8);
+
+/**
+ * Test-Haken (Übersichten Runde 2, Nr. 32): `KONTO_TEST_AUSFALL=<fach>` lässt die Teilaufrufe an dieses Fach mit 503 antworten. Wirkt nur im
+ * Testsystem (TESTSYSTEM_HINWEIS gesetzt), in der Produktion nie, auch wenn die Variable versehentlich dort steht.
+ */
+export function testAusfall(fach: string, env: Umgebung = process.env): boolean {
+  if (!(env.TESTSYSTEM_HINWEIS ?? "").trim()) return false;
+  return (env.KONTO_TEST_AUSFALL ?? "").trim().toLowerCase() === fach.toLowerCase() && fach !== "";
+}

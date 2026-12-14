@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -463,4 +464,271 @@ test("Demo-Deploy setzt KONTO_SCHICHT=aus ausdrücklich (Demo hat Gesamtdatei mi
   const skript = fs.readFileSync(path.join(ROOT, "scripts/deploy-demo.sh"), "utf8");
   assert.match(skript, /echo 'KONTO_SCHICHT=aus'/);
   assert.match(skript, /grep -v '\^KONTO_SCHICHT='/, "ein früher eingetragener anderer Wert wird ersetzt");
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// Fachübergreifende Ansichten (Paket 11) im echten Verteiler mit vier Fach-Workern (Threads), einer Gesamtdatei und echten Aufrufen über Loopback:
+// Koordinator mit drei Runden, Teilausfall eines Fachs (Testhaken KONTO_TEST_AUSFALL), Fach-Cookie allein genügt nie, Kind-Sitzung 403, fremde Klasse 404,
+// Zusammenführen (Kind in mehreren Fächern, Kind ohne Verknüpfung), Zugriffsprotokoll, interne Routen nie für Browser erreichbar.
+// Die Saat (uebersicht-saat.ts) läuft je Fach mit dem echten openDatabase der App. Die Tests stehen in dieser Datei, weil die Fach-Ports fest sind
+// (8801 bis 8804): zwei Dateien mit vier Fächern dürften nie gleichzeitig laufen.
+const UE_FAECHER = ["mathe", "physik", "informatik", "musik"];
+const UE_ADMIN_UUID = "aaaaaaaa-1111-2222-3333-444444444444";
+
+interface UeSaat {
+  KEY: { a5: string; b5: string };
+  p: Record<"anna" | "ben" | "cleo" | "lena" | "lars" | "ada" | "dora", string>;
+  cookie: Record<"lena" | "lars" | "ada" | "anna", string>;
+  /** eine echte Fach-Sitzung von Lena im letzten Fach (Musik), nur das Cookie */
+  fachCookie: string;
+  fachCookieName: string;
+}
+
+const ueUmgebung = (port: number, extra: Record<string, string> = {}): Record<string, string> => ({
+  FAECHER: UE_FAECHER.join(","), KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", KONTO_UEBERSICHT: "an", KONTO_ADMIN_UUIDS: UE_ADMIN_UUID,
+  PUBLIC_URL: `http://localhost:${port}`, ...extra,
+});
+
+/** Legt die Gesamtdatei an und füllt sie fachweise mit dem echten openDatabase der jeweiligen App (ein Prozess je Fach) */
+function ueSaeen(dir: string, port: number): UeSaat {
+  let aus = "";
+  UE_FAECHER.forEach((fach, i) => {
+    const letztes = i === UE_FAECHER.length - 1;
+    const r = spawnSync(path.join(ROOT, "node_modules/.bin/tsx"), [path.join(ROOT, "packages/kern/server/tests/uebersicht-saat.ts"), path.join(dir, "merici.sqlite"), fach, ...(letztes ? ["letztes"] : [])], {
+      cwd: path.join(ROOT, `apps/merici-${fach}`),
+      env: { ...process.env, ...ueUmgebung(port), MERICI_TEST_PRAEFIX: "" },
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0, `Saat ${fach}: ${r.stderr}`);
+    if (letztes) aus = r.stdout;
+  });
+  return JSON.parse(aus.split("\n").filter((z) => z.startsWith("{")).at(-1)!) as UeSaat;
+}
+
+function ueVerteiler(dir: string, port: number, extra: Record<string, string> = {}) {
+  const kind = spawn(process.execPath, [path.join(ALLE_DIR, "verteiler.mjs")], {
+    cwd: ALLE_DIR,
+    env: { ...process.env, DATA_DIR: dir, PORT: String(port), TRUST_PROXY_HOPS: "0", MERICI_TEST_PRAEFIX: "", NODE_ENV: "production", ...ueUmgebung(port), ...extra },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let log = "";
+  kind.stdout.on("data", (d) => (log += d));
+  kind.stderr.on("data", (d) => (log += d));
+  const ende = new Promise<number | null>((r) => kind.once("exit", (code) => r(code)));
+  return { kind, ende, log: () => log };
+}
+
+async function ueWarteAlleGesund(port: number, v: ReturnType<typeof ueVerteiler>) {
+  let gesund: Record<string, unknown> = {};
+  for (let i = 0; i < 480 && !UE_FAECHER.every((f) => gesund[f] === true); i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    try { gesund = (await (await fetch(`http://127.0.0.1:${port}/healthz`)).json()) as Record<string, unknown>; } catch { /* noch nicht offen */ }
+  }
+  assert.ok(UE_FAECHER.every((f) => gesund[f] === true), v.log());
+}
+
+const ueJson = async (r: Response) => (await r.json()) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+async function ueMitVerteiler(port: number, extra: Record<string, string>, f: (s: UeSaat, ruf: (fach: string, pfad: string, o?: { cookie?: string; methode?: string; body?: unknown }) => Promise<Response>, dir: string) => Promise<void>) {
+  const dir = tmp();
+  const saat = ueSaeen(dir, port);
+  const v = ueVerteiler(dir, port, extra);
+  try {
+    await ueWarteAlleGesund(port, v);
+    const ruf = (fach: string, pfad: string, o: { cookie?: string; methode?: string; body?: unknown } = {}) =>
+      fetch(`http://127.0.0.1:${port}/${fach}/api/konto/uebersicht${pfad}`, {
+        method: o.methode ?? "GET",
+        headers: { ...(o.cookie ? { cookie: o.cookie } : {}), ...(o.body !== undefined ? { "content-type": "application/json", origin: `http://localhost:${port}` } : {}) },
+        body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
+      });
+    await f(saat, ruf, dir);
+  } finally {
+    v.kind.kill("SIGTERM");
+    await v.ende;
+  }
+}
+
+const ueZugriffe = (dir: string) => {
+  const db = new DatabaseSync(path.join(dir, "merici.sqlite"), { readOnly: true });
+  const z = db.prepare("SELECT art, gegenstand, zaehler FROM konto__zugriff ORDER BY gegenstand, art").all() as { art: string; gegenstand: string; zaehler: number }[];
+  db.close();
+  return z;
+};
+
+test("Übersicht mit vier Fach-Workern: Klasse aus jedem Fach als Koordinator, Zusammenführen, Rechte, Protokoll, interne Routen zu", async () => {
+  await ueMitVerteiler(18830, {}, async (s, ruf, dir) => {
+    // ohne Konto-Cookie 403 mit Code (nicht 401: der Browser meldet sich im Fach nicht ab), JSON
+    for (const fach of UE_FAECHER) {
+      const r = await ruf(fach, `/klasse/${encodeURIComponent(s.KEY.a5)}`);
+      assert.equal(r.status, 403, fach);
+      assert.equal((await ueJson(r)).code, "konto-anmeldung");
+    }
+    // eine ECHTE Fach-Sitzung (Lena ist in Musik angemeldet, die Zeile steht in der Datenbank) genügt für die Ansichten nie: nur die Konto-Sitzung zählt
+    {
+      assert.equal(s.fachCookieName, "mu_session");
+      const id = s.fachCookie.slice(s.fachCookie.indexOf("=") + 1);
+      const roh = new DatabaseSync(path.join(dir, "merici.sqlite"), { readOnly: true });
+      const da = roh.prepare("SELECT count(*) AS n FROM musik__sessions WHERE id_hash = ?").get(crypto.createHash("sha256").update(id).digest("hex")) as { n: number };
+      roh.close();
+      assert.equal(da.n, 1, "die Fach-Sitzung ist echt");
+      for (const fach of UE_FAECHER) {
+        for (const pfad of [`/klasse/${encodeURIComponent(s.KEY.a5)}`, "/meine"]) {
+          const r = await ruf(fach, pfad, { cookie: s.fachCookie });
+          assert.equal(r.status, 403, `${fach}${pfad}`);
+          assert.equal((await ueJson(r)).code, "konto-anmeldung");
+        }
+      }
+      // mit beiden Cookies zählt nur das Konto-Cookie (die Ansicht läuft, das Fach-Cookie ändert nichts)
+      assert.equal((await ruf("musik", "/meine", { cookie: `${s.fachCookie}; ${s.cookie.lena}` })).status, 200);
+    }
+    // erfundene Fach-Cookie-Namen mit Zufallswerten: ebenfalls 403
+    for (const name of ["mm_session", "ae_session", "nutrotto_session", "mu_session"]) {
+      const r = await ruf("mathe", `/klasse/${encodeURIComponent(s.KEY.a5)}`, { cookie: `${name}=${"x".repeat(40)}` });
+      assert.equal(r.status, 403, name);
+      assert.equal((await ueJson(r)).code, "konto-anmeldung");
+    }
+    // Kind-Sitzung 403
+    {
+      const r = await ruf("mathe", "/meine", { cookie: s.cookie.anna });
+      assert.equal(r.status, 403);
+      assert.equal((await ueJson(r)).code, "keine-berechtigung");
+    }
+    // meine: Klasse 5a mit Name, alle vier Fächer
+    {
+      const r = await ruf("physik", "/meine", { cookie: s.cookie.lena });
+      assert.equal(r.status, 200);
+      const m = await ueJson(r);
+      assert.deepEqual(m.klassen.map((k: { name: string }) => k.name), ["Klasse 5a"]);
+      assert.deepEqual(m.faecher, UE_FAECHER);
+      assert.equal(m.admin, false);
+    }
+    // die Klasse als Koordinator jedes Fachs: gleiches Ergebnis (keine Rekursion, jedes Fach kann Koordinator sein)
+    let erste: Record<string, any> | null = null; // eslint-disable-line @typescript-eslint/no-explicit-any
+    for (const fach of UE_FAECHER) {
+      const r = await ruf(fach, `/klasse/${encodeURIComponent(s.KEY.a5)}`, { cookie: s.cookie.lena });
+      assert.equal(r.status, 200, `${fach}: ${JSON.stringify(await r.clone().json())}`);
+      assert.match(r.headers.get("cache-control") ?? "", /no-store/);
+      const k = await ueJson(r);
+      assert.deepEqual(k.faecher.map((f: { fach: string }) => f.fach), UE_FAECHER);
+      assert.ok(k.faecher.every((f: { status: string }) => f.status === "ok"), JSON.stringify(k.faecher));
+      // Anna ist verknüpft und in allen vier Fächern, Ben in Mathe und Physik, Cleo nur in Mathe: je eine Zeile
+      const namen = k.zeilen.map((z: { name: string }) => z.name).sort();
+      assert.deepEqual(namen, ["anna", "ben", "cleo"], `${fach}: ${namen}`);
+      const anna = k.zeilen.find((z: { name: string }) => z.name === "anna");
+      assert.equal(anna.zellen.filter((c: unknown) => c !== null).length, 4);
+      assert.equal(k.zeilen.find((z: { name: string }) => z.name === "ben").zellen.filter((c: unknown) => c !== null).length, 2);
+      // Ulf ohne Konto-Zuordnung: je Fach eine eigene Zeile „nur dieses Fach“, nie zusammengeführt
+      assert.deepEqual(k.ohneKonto.map((z: { nurFach: { fach: string } }) => z.nurFach.fach), ["mathe", "physik"]);
+      assert.ok(k.ohneKonto.every((z: { personId: unknown }) => z.personId === null));
+      assert.match(k.ohneKonto[0].evtlDasselbe, /physik/);
+      // „bekannte Kinder“: größte Zahl eines Fachs (Mathe: Anna, Ben, Cleo, Ulf = 4), nicht die Summe der Zeilen
+      assert.equal(k.bekannteKinder, 4);
+      // kein Rang, keine Namen von Fach-Cookies im Ergebnis
+      assert.doesNotMatch(JSON.stringify(k), /rang|rank|prozentrang/i);
+      assert.doesNotMatch(r.headers.get("set-cookie") ?? "", /session/, "es entsteht nie eine Fach-Sitzung");
+      if (erste) assert.deepEqual(k.zeilen.map((z: { name: string }) => z.name), erste.zeilen.map((z: { name: string }) => z.name));
+      erste = k;
+    }
+    // Protokoll: eine Zeile je Lehrkraft, Art, Gegenstand und Tag, der Zähler wächst mit jeder geöffneten Ansicht (4 Aufrufe)
+    assert.deepEqual(ueZugriffe(dir).filter((z) => z.art === "klasse").map((z) => [z.gegenstand, z.zaehler]), [[`klasse:${s.KEY.a5}`, 4]]);
+    // ?nachfrage=1 ohne vorherige Antwort „wird-gerechnet“ ist keine Nachfrage, sondern eine normale Ansicht: Sie steht im Protokoll (kein Weg an ihm vorbei)
+    await ruf("mathe", `/klasse/${encodeURIComponent(s.KEY.a5)}?nachfrage=1`, { cookie: s.cookie.lena });
+    assert.deepEqual(ueZugriffe(dir).filter((z) => z.art === "klasse").map((z) => [z.gegenstand, z.zaehler]), [[`klasse:${s.KEY.a5}`, 5]]);
+
+    // fremde Klasse: 404 wie „gibt es nicht“
+    {
+      const r = await ruf("mathe", `/klasse/${encodeURIComponent(s.KEY.b5)}`, { cookie: s.cookie.lena });
+      assert.equal(r.status, 404);
+      assert.equal((await ueJson(r)).code, "nicht-gefunden");
+    }
+    // Kind über alle Fächer: Anna als Lehrkraft der Klasse 5a; Lars darf sie nicht sehen
+    {
+      const r = await ruf("informatik", `/kind/${s.p.anna}`, { cookie: s.cookie.lena });
+      assert.equal(r.status, 200, JSON.stringify(await r.clone().json()));
+      const g = await ueJson(r);
+      assert.equal(g.name, "anna");
+      assert.equal(g.faecher.filter((f: { kennzahlen: unknown }) => f.kennzahlen).length, 4);
+      assert.equal(g.vollstaendig, true);
+      assert.equal((await ruf("mathe", `/kind/${s.p.anna}`, { cookie: s.cookie.lars })).status, 404);
+      assert.equal((await ruf("mathe", `/kind/${s.p.dora}`, { cookie: s.cookie.lena })).status, 404);
+    }
+    // Plattform-Admin sieht jede Klasse und jedes Kind ohne Anker
+    {
+      assert.equal((await ruf("musik", `/klasse/${encodeURIComponent(s.KEY.b5)}`, { cookie: s.cookie.ada })).status, 200);
+      assert.equal((await ruf("musik", `/kind/${s.p.dora}`, { cookie: s.cookie.ada })).status, 200);
+      const m = await ueJson(await ruf("musik", "/meine", { cookie: s.cookie.ada }));
+      assert.equal(m.admin, true);
+      assert.ok(m.klassen.length >= 2);
+    }
+    // Kind ohne Konto-Zuordnung: nur dieses Fach (Ulf in Mathe), erreichbar über die Zeile der Klasse
+    {
+      const k = await ueJson(await ruf("physik", `/klasse/${encodeURIComponent(s.KEY.a5)}`, { cookie: s.cookie.lena }));
+      const z = k.ohneKonto.find((x: { nurFach: { fach: string } }) => x.nurFach.fach === "mathe");
+      const r = await ruf("physik", `/kind-fach/${z.nurFach.fach}/${encodeURIComponent(z.nurFach.kindId)}`, { cookie: s.cookie.lena });
+      assert.equal(r.status, 200, JSON.stringify(await r.clone().json()));
+      const g = await ueJson(r);
+      assert.equal(g.personId, null);
+      assert.equal(g.nurFach.fach, "mathe");
+      assert.equal(g.faecher.length, 1);
+      // fremdes Kind ohne Konto-Zuordnung (Lars ist nicht Lehrkraft der Klasse 5a): 404
+      assert.equal((await ruf("physik", `/kind-fach/${z.nurFach.fach}/${encodeURIComponent(z.nurFach.kindId)}`, { cookie: s.cookie.lars })).status, 404);
+      // Verknüpfung vorschlagen: ein Antrag, ein zweiter gleicher wird nicht doppelt angelegt
+      const v = await ruf("physik", "/vorschlag", { cookie: s.cookie.lena, methode: "POST", body: { gruppenKey: s.KEY.a5, fach: "mathe", kindId: z.nurFach.kindId, text: "gehört zu Ulf in Physik" } });
+      assert.equal(v.status, 200, JSON.stringify(await v.clone().json()));
+      const v2 = await ruf("physik", "/vorschlag", { cookie: s.cookie.lena, methode: "POST", body: { gruppenKey: s.KEY.a5, fach: "mathe", kindId: z.nurFach.kindId } });
+      assert.equal(v2.status, 200);
+      const db = new DatabaseSync(path.join(dir, "merici.sqlite"), { readOnly: true });
+      const n = (db.prepare("SELECT count(*) AS n FROM konto__antrag WHERE status = 'offen'").get() as { n: number }).n;
+      db.close();
+      assert.equal(n, 1, "kein doppelter Antrag");
+      // für ein fremdes Kind kein Antrag
+      assert.equal((await ruf("physik", "/vorschlag", { cookie: s.cookie.lars, methode: "POST", body: { gruppenKey: s.KEY.a5, fach: "mathe", kindId: z.nurFach.kindId } })).status, 404);
+    }
+    // die internen Routen sind für Browser nie erreichbar, auch nicht verkleidet
+    for (const pfad of ["api/konto/kennzahlen/schule", "api/konto/Kennzahlen/schule", "api%2Fkonto/kennzahlen/schule"]) {
+      const r = await fetch(`http://127.0.0.1:18830/mathe/${pfad}`, { headers: { cookie: s.cookie.ada } });
+      assert.equal(r.status, 404, pfad);
+    }
+    // ohne Geheimnis direkt am Worker (Loopback-Port): 404
+    for (const [, port] of UE_FAECHER.map((f, i) => [f, 8801 + i] as const)) {
+      const r = await fetch(`http://127.0.0.1:${port}/api/konto/kennzahlen/schule`, { headers: { cookie: s.cookie.ada } }).catch(() => null);
+      if (r) assert.equal(r.status, 404);
+    }
+  });
+});
+
+test("Übersicht: fällt ein Fach aus (Testhaken), bleibt der Rest sichtbar mit Teilstatus; Ansicht, Protokoll einmal je Tag", async () => {
+  await ueMitVerteiler(18831, { TESTSYSTEM_HINWEIS: "Testsystem", KONTO_TEST_AUSFALL: "physik" }, async (s, ruf, dir) => {
+    for (const koordinator of ["mathe", "physik", "musik"]) {
+      const r = await ruf(koordinator, `/klasse/${encodeURIComponent(s.KEY.a5)}`, { cookie: s.cookie.lena });
+      // auch der Worker des ausgefallenen Fachs ist als Koordinator erreichbar: Das Testhaken wirkt auf seine internen Routen, also steht sein eigenes Fach
+      // als „nicht erreichbar“, die übrigen bleiben sichtbar (Teilstatus statt Totalausfall)
+      assert.equal(r.status, 200, `${koordinator}: ${JSON.stringify(await r.clone().json())}`);
+      const k = await ueJson(r);
+      const status = Object.fromEntries(k.faecher.map((f: { fach: string; status: string }) => [f.fach, f.status]));
+      assert.equal(status.physik, "nicht-erreichbar", koordinator);
+      assert.equal(status.mathe, "ok", koordinator);
+      assert.equal(status.informatik, "ok", koordinator);
+      assert.equal(status.musik, "ok", koordinator);
+      // Zwischenstand und Ausfall: keine Hinweise, die alle Fächer brauchen, keine Reichweite
+      assert.equal(k.hinweiseUnvollstaendig, true, koordinator);
+      assert.equal(k.reichweite, null, koordinator);
+      assert.deepEqual(k.hinweise.filter((h: { regel: string }) => ["A1", "A2", "A5", "A6", "A8"].includes(h.regel)), [], koordinator);
+      assert.equal(k.zeilen.find((z: { name: string }) => z.name === "anna").zellen[1], null, "das ausgefallene Fach hat keine Zelle");
+      assert.equal(k.zeilen.length, 3, "Anna, Ben, Cleo bleiben sichtbar");
+    }
+    // Kind: ebenso Teilstatus
+    const g = await ueJson(await ruf("mathe", `/kind/${s.p.anna}`, { cookie: s.cookie.lena }));
+    assert.equal(g.faecher.find((f: { fach: string }) => f.fach === "physik").status, "nicht-erreichbar");
+    assert.equal(g.faecher.find((f: { fach: string }) => f.fach === "mathe").status, "ok");
+    // Zugriffsprotokoll: eine Zeile je Lehrkraft, Art, Gegenstand und Tag mit Zähler; Zähler je Ansicht
+    const vorher = ueZugriffe(dir);
+    const klasse = vorher.filter((z) => z.art === "klasse");
+    assert.equal(klasse.length, 1, "eine Zeile je Lehrkraft, Art, Gegenstand und Tag");
+    assert.equal(klasse[0]!.gegenstand, `klasse:${s.KEY.a5}`);
+    // Ohne Antwort „wird-gerechnet“ ist ?nachfrage=1 keine Nachfrage: Die Ansicht steht im Protokoll (der Zähler wächst, es bleibt eine Zeile)
+    await ruf("mathe", `/klasse/${encodeURIComponent(s.KEY.a5)}?nachfrage=1`, { cookie: s.cookie.lena });
+    const nachher = ueZugriffe(dir).filter((z) => z.art === "klasse");
+    assert.deepEqual(nachher.map((z) => [z.gegenstand, z.zaehler]), [[klasse[0]!.gegenstand, klasse[0]!.zaehler + 1]]);
+  });
 });

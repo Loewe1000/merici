@@ -1,0 +1,89 @@
+/* Fachübergreifende Ansichten „Alle Fächer“ (Paket 11): Klasse (Matrix, Hinweise, Zusammenfassung) und Kind über alle Fächer */
+.ue-seite { display: flex; flex-direction: column; gap: 14px; }
+.ue-klein { font-size: .85rem; color: var(--muted); }
+.ue-zusatz { display: block; font-weight: 400; }
+.ue-h2 { font-size: 1.15rem; margin: 6px 0 4px; }
+.ue-h3 { font-size: 1rem; margin: 10px 0 4px; }
+.ue-teil { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: .92rem; }
+.ue-liste-schlicht { margin: 0; padding-left: 1.2em; }
+.ue-fuss { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); }
+.ue-fuss p { margin: 2px 0; }
+
+/* Auswahl */
+.ue-auswahl { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ue-auswahl-knopf { display: inline-flex; flex-direction: column; justify-content: center; min-height: 48px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; }
+.ue-auswahl-knopf:hover { background: var(--surface-2); }
+
+/* Kacheln und Karten */
+.ue-kacheln { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.ue-kachel { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.ue-zahl { font-size: 1.6rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ue-zahl.ue-text { font-size: 1.05rem; }
+.ue-label { font-weight: 600; font-size: .92rem; }
+.ue-streifen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.ue-karte { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); height: 100%; }
+.ue-karte h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.ue-karte.ausgefallen { border-style: dashed; }
+.ue-zustand { margin: 0 0 6px; font-weight: 600; }
+.ue-werte { margin: 0; display: grid; gap: 3px; }
+.ue-werte > div { display: flex; justify-content: space-between; gap: 12px; }
+.ue-werte dt { color: var(--muted); font-size: .9rem; }
+.ue-werte dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.ue-kapitel-kurz { margin-top: 8px; }
+.ue-kapitel-kurz ul { margin: 2px 0 0; padding-left: 1.2em; }
+.ue-zwei { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.ue-details { margin: 6px 0; }
+.ue-details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.ue-hinweise { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.ue-hinweise li.positiv::marker { content: "+ "; }
+.ue-reichweite { margin: 10px 0 0; }
+.ue-fristen-liste { margin: 0; padding-left: 1.2em; }
+.ue-werkzeuge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 8px; }
+
+/* Tabellen */
+.ue-tabelle { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.ue-tabelle th, .ue-tabelle td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.ue-tabelle td { text-align: right; }
+.ue-matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.ue-matrix { border-collapse: collapse; width: 100%; min-width: 560px; }
+.ue-matrix th, .ue-matrix td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.ue-matrix thead th { background: var(--surface-2); font-size: .9rem; position: sticky; top: 0; }
+.ue-name { min-width: 150px; font-weight: 600; }
+.ue-zelle { min-width: 110px; font-size: .9rem; }
+.ue-zelle.leer { color: var(--muted); }
+.ue-zelle.aktiv .ue-sym { color: var(--good); }
+.ue-zelle.ruhig .ue-sym, .ue-zelle.gelegentlich .ue-sym { color: var(--muted); }
+.ue-zelle.nie-angemeldet, .ue-zelle.nichts-zugewiesen, .ue-zelle.nicht-im-einsatz { color: var(--muted); }
+.ue-zust { display: block; }
+.ue-trenner th { background: var(--surface-2); font-size: .9rem; }
+.ue-hin { white-space: nowrap; }
+.ue-akt { white-space: nowrap; }
+.ue-bar { fill: var(--accent); }
+.ue-bar.leer { fill: var(--line); }
+.ue-ferien { fill: var(--surface-2); }
+.ue-vier { display: block; margin-top: 2px; }
+.ue-verlaeufe { display: grid; gap: 8px; overflow-x: auto; }
+.ue-verlauf-zeile { display: grid; grid-template-columns: 110px auto; align-items: end; gap: 8px; }
+.ue-matrix .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.ue-zahl-spalte { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .9rem; }
+.ue-abschnitt-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.ue-nur-druck { display: none; }
+
+@media (max-width: 640px) {
+  .ue-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ue-verlauf-zeile { grid-template-columns: 1fr; }
+}
+
+/* Druck: Klasse und Gesprächsbogen quer, ohne Bedienelemente, Zahlen bleiben lesbar */
+@page ue-quer { size: A4 landscape; margin: 10mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .topbar, .teacher-bar, .no-print, .page-actions, .crumbs, .tabs { display: none !important; }
+  .ue-seite { page: ue-quer; gap: 8px; }
+  .ue-kachel, .ue-karte, .ue-matrix-wrap { box-shadow: none; break-inside: avoid; }
+  .ue-matrix-wrap { overflow: visible; border: 0; }
+  .ue-matrix { min-width: 0; font-size: 10pt; }
+  .ue-matrix thead th { position: static; }
+  .ue-nur-druck { display: block; margin-top: 12px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

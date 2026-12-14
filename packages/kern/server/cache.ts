@@ -166,6 +166,8 @@ const QUIET_WRITES = [
   // interne Teilaufrufe der Kennzahlen (Personenliste, Drosselung): lesen nur, sie dürfen weder den Speicher der Lehrkraft-Startseite
   // noch die Klassen-Kontexte oder Job-Stempel leeren (sonst leerte jede Klassen- oder Kindansicht alles in jedem beteiligten Fach)
   /^POST \/api\/konto\/kennzahlen\//,
+  // fachübergreifende Ansichten: einzige ändernde Route ist der Freitext-Antrag „Verknüpfung vorschlagen“ (schreibt nur in die Konto-Tabellen)
+  /^POST \/api\/konto\/uebersicht\//,
 ];
 
 /**

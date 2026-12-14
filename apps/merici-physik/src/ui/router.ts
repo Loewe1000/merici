@@ -1,4 +1,5 @@
 // Minimales Hash-Routing (#/…), damit „Zurück“ im Browser und die Wisch-Geste auf dem iPad funktionieren.
+import { teilAusPfad, uebersichtHref } from "@schule/kern/src/ui/uebersicht/adressen";
 import { useEffect, useState } from "react";
 import type { Level } from "../content";
 import { KURSE, alleKursSchritte } from "../sim/kurse";
@@ -62,6 +63,8 @@ export type Route =
   | { name: "myFeedback" }
   /** „Mein Konto“: Fächer der Person, Überall abmelden */
   | { name: "myKonto" }
+  /** Lehrkraft: „Alle Fächer“ (Klassen und Kinder über alle Fächer, kern/src/ui/uebersicht); `teil` ist der Pfad hinter „alle-faecher“ */
+  | { name: "alleFaecher"; teil: string[] }
   /** Schüler:in: „Mein Fortschritt“ */
   | { name: "myProgress" }
   /** Lehrkraft: Stand einer Klasse in einem Trainingsplan bzw. einer Aufgabenserie (Kinder × Zeilen/Aufgaben) */
@@ -205,6 +208,7 @@ export function parseHash(hash: string): Route {
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "kind" && parts[4] && parts[5] === "gespraech" && parts.length === 6) return { name: "teacherTalkSheet", classId: third, studentId: parts[4], ...kidShow, ...(from ? { from } : {}), ...(["fuersgespraech", "hausaufgaben", "runden"].includes(query.get("bereich") ?? "") ? { tab: query.get("bereich") as StudentTab } : {}) };
   if (first === "rueckmeldungen" && parts.length === 1) return { name: "myFeedback" };
   if (first === "konto" && parts.length === 1) return { name: "myKonto" };
+  { const teil = teilAusPfad(parts); if (teil) return { name: "alleFaecher", teil }; }
   if (first === "fortschritt" && parts.length === 1) return { name: "myProgress" };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "plan" && parts[4] && parts.length === 5) return { name: "teacherPlanOverview", classId: third, sheetId: parts[4] };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "serie" && parts[4] && parts.length === 5) return { name: "teacherSeriesOverview", classId: third, worksheetId: parts[4] };
@@ -368,6 +372,7 @@ export const href = {
   myProgress: () => "#/fortschritt",
   myFeedback: () => "#/rueckmeldungen",
   myKonto: () => "#/konto",
+  alleFaecher: () => uebersichtHref.start(),
   /** Gesprächsbogen; show/from: Herkunft der Seite der Schüler:in, damit „Zurück“ dorthin und weiter zur Herkunft führt */
   talkSheet: (classId: string, studentId: string, back: { show?: KidListFilter; from?: StudentFrom | null; tab?: StudentTab } = {}) =>
     `#/lehrkraft/klasse/${enc(classId)}/kind/${enc(studentId)}/gespraech` + queryOf([["zeigen", back.show && back.show !== "alle" ? back.show : null], ["von", back.from ? fromParam(back.from) : null], ["bereich", back.tab && back.tab !== "kapitel" ? back.tab : null]]),

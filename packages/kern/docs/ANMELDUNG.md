@@ -501,3 +501,9 @@ Regeln, die der Server erzwingt:
   freigegeben (503).
 
 Im Testsystem lässt sich der Schuljahreswechsel mit `KONTO_TEST_DATUM=JJJJ-MM-TT` durchspielen. Der Schalter wirkt nur, wenn `TESTSYSTEM_HINWEIS` gesetzt ist.
+
+Fachübergreifende Ansichten „Alle Fächer“ (Paket 11, `KONTO_UEBERSICHT=an`, nur im gemeinsamen Container mit `KONTO_INTERN` vom Verteiler): Der vom Browser
+angesprochene Fach-Worker ist der Koordinator (`kennzahlen/koordinator.ts`, Routen unter `/api/konto/uebersicht/…`). Er prüft das Recht auf Konto-Ebene, fragt in
+drei Runden alle Fächer (Mitglieder, Vereinigung nach Konto-Person, Daten) und führt zusammen (`kennzahlen/zusammenfuehren.ts`). Jede Runde hat eine Teilfrist von
+3 Sekunden: Rechnet ein Fach noch, steht `wird-gerechnet`, die Oberfläche fragt mit `?nachfrage=1` erneut (zählt nicht gegen die Drosselung, steht nicht im Zugriffsprotokoll). Das Flag allein genügt nie: Der Koordinator merkt sich je Person und Ansicht, dass er „wird-gerechnet“ ausgeliefert hat (2 Minuten, höchstens 60 Nachfragen, bis die Ansicht fertig ist); ohne diesen Auftrag ist ein Aufruf mit `?nachfrage=1` eine ganz normale Ansicht, die zählt und im Protokoll steht. Solange ein Fach fehlt (`nicht-erreichbar`, `wird-gerechnet`), entfallen die Hinweise A1, A2, A5, A6, A8 und die Reichweite (`hinweiseUnvollstaendig`).
+Fällt ein Fach aus, bleibt der Rest sichtbar (Teilstatus `nicht-erreichbar`). Mit `KONTO_TEST_AUSFALL=<fach>` (nur mit `TESTSYSTEM_HINWEIS`) lässt sich der Ausfall üben.

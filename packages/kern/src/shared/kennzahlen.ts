@@ -54,7 +54,7 @@ export interface FachKennzahlen {
   /** letzter Übungstag im Zeitraum */
   letzteAktivitaet: string | null;
   /** aktive Tage in jeder Art zu üben: Runden, Kurs-Abgaben, Spieltage (Registry `aktivTageSql`), je Woche für A1 und A5 */
-  aktivitaet: { tage: number; letzterTag: string | null; wochen: { ab: string; tage: number }[] };
+  aktivitaet: { tage: number; letzterTag: string | null; wochen: { ab: string; tage: number }[]; /** aktive Tage der letzten 28 Tage des Zeitraums (Vereinigung über Fächer) */ letzteTage?: string[] };
   wochenziel: { ziel: number; erreicht: number; serie: number };
   themen: { geuebt: number; sicher: number; hilfe: number; offen: number };
   kapitel: KennzahlenKapitel[];
@@ -154,6 +154,8 @@ export interface AnkerAntwort {
 export interface KinderAntwort {
   fach: string;
   status: FachStatus;
+  /** Ist das Fach für die Klasse bzw. die Klassen der Kinder im Einsatz (8 Schulwochen)? Nur bei `ok` */
+  genutzt?: FachGenutzt;
   /** Zeitpunkt der Berechnung (ms), nur bei `ok` */
   stand?: number;
   /** der Stand ist älter als die Frist, die Neuberechnung läuft */
@@ -195,3 +197,187 @@ export const MAX_LISTE = 60;
 
 /** Feldnamen, die im Vertrag nie vorkommen dürfen (Rang, Vergleichsplatz, Übungszeit, Challenge-Punkte einzelner Kinder) */
 export const VERBOTENE_FELDER = /rang|rank|platz|dauer|uebungszeit|übungszeit|minuten|sekunden|punkte|challenge|prozentrang|vergleich/i;
+
+/** GET ferien: die Ferienzeiträume dieses Fachs (der Koordinator übernimmt den Kalender des ersten Fachs, Plan 8.2 „Ferienkalender“) */
+export interface FerienAntwort { fach: string; ferien: [string, string][] }
+
+/** POST namen: Namen der Kinder, für die das Einzelkind-Recht oder das Admin-Recht gilt (Konto-Person → Name aus der Fach-Zeile) */
+export interface NamenAntwort { fach: string; namen: Record<string, string> }
+
+// ---------------------------------------------------------------------------
+// Antworten der Koordinator-Routen an den Browser (/api/konto/uebersicht/…, Paket 11). Kennzahlen und Namen aus den Fach-Zeilen, nie
+// Rang, nie Übungszeit. Schlüssel eines Kindes ist die Konto-Person; ohne Konto-Zuordnung steht eine eigene Zeile je (Fach, users.id).
+
+/** Feste Zustände der Matrix (Schultage, wie die Fach-Ansicht): aktiv, gelegentlich, ruhig, nichts zugewiesen, noch nie angemeldet, Fach nicht im Einsatz */
+export type KindZustand = "aktiv" | "gelegentlich" | "ruhig" | "nichts-zugewiesen" | "nie-angemeldet" | "nicht-im-einsatz";
+
+/** Status eines Fachs in der Antwort des Koordinators (das Fach selbst oder `nicht-erreichbar`, wenn es nicht rechtzeitig antwortet) */
+export type UebersichtStatus = FachStatus | "nicht-erreichbar";
+
+export interface UebersichtFach {
+  fach: string;
+  status: UebersichtStatus;
+  /** für diese Klasse bzw. dieses Kind im Einsatz (Grundsatz 1); ohne Daten `false` */
+  imEinsatz: boolean;
+  /** Zeitpunkt der Berechnung im Fach (ms); bei `veraltet` läuft die Neuberechnung */
+  stand?: number;
+  veraltet?: boolean;
+  /** Anteil der Kinder dieses Fachs mit Konto-Zuordnung (0 bis 1) */
+  verknuepfungsgrad: number | null;
+  /** Kinder dieses Fachs in der Klasse */
+  kinder: number;
+  /** davon ohne Konto-Zuordnung (stehen als eigene Zeilen „nur dieses Fach, nicht verknüpft“) */
+  nichtVerknuepft: number;
+  /** Kinder in den Fach-Klassen, die nicht über IServ zugeordnet sind: nur die Zahl */
+  nichtUeberIserv: number;
+}
+
+/** Ein Hinweis (Gesprächsanlass) mit dem Namen der Zeile, auf die er sich bezieht */
+export interface UebersichtHinweis {
+  regel: FachHinweis["regel"];
+  /** Schlüssel der Zeile (Konto-Person oder „fach:users.id“), `null` bei Klassenhinweisen */
+  zeile: string | null;
+  name: string | null;
+  fach: string | null;
+  positiv: boolean;
+  text: string;
+}
+
+/** Eine Zelle der Matrix: ein Kind in einem Fach. Aufgaben und Kurs-Level getrennt, nie addiert */
+export interface MatrixZelle {
+  fach: string;
+  zustand: KindZustand;
+  /** Schultage seit dem letzten Übungstag (bei `gelegentlich` und `ruhig`) */
+  ruhigSeit: number | null;
+  /** Aufgaben im Schuljahr (zugewiesen und frei) und in den letzten 4 Wochen */
+  aufgabenJahr: number;
+  aufgaben4Wochen: number;
+  kursLevel: number;
+  spieltage: number;
+  /** Aufgaben der letzten 4 Schulwochen, älteste zuerst (kleiner Balken) */
+  wochen: number[];
+  letzteAktivitaet: string | null;
+  hausaufgabenOffen: number;
+}
+
+/** Eine Zeile der Matrix. `personId` fehlt bei Kindern ohne Konto-Zuordnung: dann steht `nurFach` mit dem Fach und der users.id für die Kind-Ansicht */
+export interface MatrixZeile {
+  schluessel: string;
+  personId: string | null;
+  nurFach: { fach: string; kindId: string } | null;
+  name: string;
+  /** je Fach aus `faecher`, gleiche Reihenfolge; `null`, wenn das Fach das Kind nicht kennt */
+  zellen: (MatrixZelle | null)[];
+  aktiveFaecher: number;
+  eingesetzteFaecher: number;
+  hausaufgabenOffen: number;
+  letzteAktivitaet: string | null;
+  /** Mitgliedschaft evtl. veraltet (keine Anmeldung in diesem Schuljahr) */
+  unsicher: boolean;
+  /** Anzahl der Hinweise zur Zeile (für die Sortierung „Hinweise“) */
+  hinweise: number;
+  /** nur bei nicht verknüpften Kindern: „evtl. dasselbe Kind wie … (Fach)“, reine Anzeige */
+  evtlDasselbe: string | null;
+}
+
+export interface ZusammenfassungFach {
+  fach: string;
+  imEinsatz: boolean;
+  kinder: number;
+  aktiveKinder: number;
+  /** Anteil der fälligen Hausaufgaben, die pünktlich waren; `null` ohne fällige */
+  hausaufgabenPuenktlich: number | null;
+  /** aktive Kinder je Schulwoche, älteste zuerst (letzte 12 Wochen) */
+  wochen: { ab: string; aktiveKinder: number }[];
+}
+
+export interface FristZeile { woche: string; fach: string; offen: number; naechste: string | null }
+
+export interface KlasseGesamt {
+  gruppenKey: string;
+  name: string | null;
+  jahrgang: number | null;
+  heute: string;
+  stand: number;
+  faecher: UebersichtFach[];
+  /** verknüpfte Kinder, alphabetisch */
+  zeilen: MatrixZeile[];
+  /** Kinder ohne Konto-Zuordnung, je (Fach, users.id) eine Zeile, nach Fach und Name */
+  ohneKonto: MatrixZeile[];
+  /** „bekannte Kinder (n)“: größte Kinderzahl eines einzelnen Fachs, nie die Summe der Zeilen */
+  bekannteKinder: number;
+  verknuepfungsgrad: number | null;
+  /** unter 80 Prozent: fachübergreifende Gesamtzahlen tragen „vorläufig“ */
+  vorlaeufig: boolean;
+  /** Kinder in mindestens zwei Fächern aktiv; nur bei ausreichender Verknüpfung, sonst `null` */
+  reichweite: { keinFach: number; einFach: number; mehrere: number } | null;
+  hinweise: UebersichtHinweis[];
+  /** die ersten 5, der Rest steht hinter „weitere anzeigen“ */
+  hinweiseSichtbar: number;
+  /**
+   * Ein Fach hat nicht geantwortet oder rechnet noch (`nicht-erreichbar`, `wird-gerechnet`): Die Hinweise, die über mehrere Fächer oder Zeiträume
+   * gehen (A1, A2, A5, A6, A8), und die Reichweite entfallen, bis alle Fächer da sind. Sonst stünden falsche Aussagen über ein Kind in der Liste.
+   */
+  hinweiseUnvollstaendig: boolean;
+  zusammenfassung: ZusammenfassungFach[];
+  fristen: FristZeile[];
+  nichtVerknuepft: { fach: string; n: number }[];
+  /** ohne Anmeldung in diesem Schuljahr: Kinder, bei denen die Klassenzugehörigkeit unsicher sein kann */
+  unsichere: number;
+}
+
+export interface KindFachZeile {
+  fach: string;
+  status: UebersichtStatus;
+  imEinsatz: boolean;
+  zustand: KindZustand;
+  ruhigSeit: number | null;
+  /** Kennzahlen des Kindes in diesem Fach; `null`, wenn das Fach sie nicht liefert */
+  kennzahlen: FachKennzahlen | null;
+  stand?: number;
+  veraltet?: boolean;
+}
+
+export interface KindGesamt {
+  /** Konto-Person; bei Kindern ohne Zuordnung `null` und `nurFach` gesetzt (nur dieses Fach) */
+  personId: string | null;
+  nurFach: { fach: string; kindId: string } | null;
+  name: string;
+  heute: string;
+  stand: number;
+  faecher: KindFachZeile[];
+  /** A1, A2 und A6 werden nur bei vollständiger Verknüpfung in allen eingesetzten Fächern ausgewertet */
+  vollstaendig: boolean;
+  kacheln: {
+    aufgabenJahr: number;
+    aufgaben4Wochen: number;
+    kursLevel: number;
+    /** Tage mit Aktivität in irgendeinem Fach in den letzten 28 Tagen (je Tag einmal gezählt) */
+    aktiveTage28: number;
+    /** Wochen mit Aktivität (letzte 12 Wochen) */
+    aktiveWochen: number;
+    aktiveFaecher: number;
+    eingesetzteFaecher: number;
+    hausaufgaben: { faellig: number; puenktlich: number };
+    letzteAktivitaet: string | null;
+    seit: string;
+  };
+  hinweise: UebersichtHinweis[];
+  /** wie bei der Klasse: Ein Fach fehlt noch, die Hinweise A1, A2, A5, A6 und A8 entfallen */
+  hinweiseUnvollstaendig: boolean;
+  /** Verlauf: je Schulwoche und Fach die Übungstage; `ferien` markiert Wochen ohne Schultag */
+  verlauf: { ab: string; ferien: boolean; tage: Record<string, number> }[];
+  mitgliedschaftUnsicher: boolean;
+}
+
+/** GET meine: was die angemeldete Lehrkraft in „Alle Fächer“ sehen darf */
+export interface MeineUebersicht {
+  admin: boolean;
+  schulzahlen: boolean;
+  klassen: { gruppenKey: string; name: string; jahrgang: number | null }[];
+  einzelkinder: { personId: string; name: string | null }[];
+  faecher: string[];
+}
+
+/** Antwort der Ansicht eines Kindes oder einer Klasse im Fall `wird-gerechnet`: der Browser fragt mit `?nachfrage=1` erneut */
+export const NACHFRAGE_PARAMETER = "nachfrage";

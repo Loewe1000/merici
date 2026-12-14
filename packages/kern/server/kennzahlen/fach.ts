@@ -73,7 +73,7 @@ export function berechneKind(ctx: Ctx, kidId: string, range: QuelleZeitraum, opt
     ohneHilfe: roh.ohneHilfe, richtig: roh.richtig,
     aktiveTage: roh.tage.length,
     letzteAktivitaet: roh.tage.at(-1) ?? null,
-    aktivitaet: { tage: sortiert.length, letzterTag: sortiert.at(-1) ?? null, wochen: aktiv },
+    aktivitaet: { tage: sortiert.length, letzterTag: sortiert.at(-1) ?? null, wochen: aktiv, letzteTage: sortiert.filter((t) => t >= plusTage(range.to, -27)) },
     wochenziel: roh.wochenziel,
     themen: roh.themen, kapitel: roh.kapitel, staerken: roh.staerken, luecken: roh.luecken,
     hausaufgaben: roh.hausaufgaben, wochen,

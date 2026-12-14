@@ -1,6 +1,7 @@
 // Lehrkraft-Ansicht: Kopfzeile mit Avatar-Menü und die Klassenseite mit den Reitern „Überblick“ (ClassOverview.tsx), „Aufgaben“ (alles, was die
 // Klasse bekommen hat, einmal je Ding: offene Hausaufgaben mit „fehlt: …“, frei zum Üben, vorbei), „Lernstand“
 // (packages/kern/src/ui/lernstand/LernstandTab.tsx, Fachteil in lernstand.app.tsx) und „Einstellungen“ (Unterrichtsstunden, Klassenliste, teilen, Betreuung).
+import { useUebersichtVerfuegbar } from "@schule/kern/src/ui/uebersicht/UebersichtSeite";
 import { ChallengePrefs } from "@schule/kern/src/ui/challenge/TeacherChallengePrefs";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Award, CalendarDays, Check, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers, ListChecks, ListOrdered, LogOut, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2, TriangleAlert, Upload, Users, Trophy, Bell, Eye, KeyRound , UserRound } from "lucide-react";
@@ -130,6 +131,7 @@ const initials = (name: string) => {
 
 /** Kopfzeile der Lehrkraft (eine Zeile): Start · Klassen · Aufgaben, rechts das Avatar-Menü („Ausprobieren“ steht an den Übungskarten) */
 export function TeacherHeader({ user, route, onLogout }: { user: User; route: Route; onLogout: () => void }) {
+  const alleFaecher = useUebersichtVerfuegbar(); // Menüeintrag „Alle Fächer“: nur mit Konto-Sitzung, Übersicht an und etwas zu zeigen
   const area = areaOf(route);
   const newReports = useNewReportCount(!!user.isAdmin, route.name);
   const myUnread = useMyUnread(route.name);
@@ -164,6 +166,7 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
               <MenuItem icon={<Settings size={18} />} label="Anzeige" onClick={() => { close(); setPadSettings(true); }} />
               <MenuItem icon={<Inbox size={18} />} label={BEGRIFF.meineNachrichten} href={href.myFeedback()} onClick={close} count={myUnread} />
               {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} />}
+              {alleFaecher && <MenuItem icon={<Layers size={18} />} label="Alle Fächer" href={href.alleFaecher()} onClick={close} />}
               {kontoSitzungAktiv() && kontoUebersichtAktiv() && <MenuItem icon={<Users size={18} />} label="Klassenleitung" href={href.myKonto()} onClick={close} />}
               <MenuItem icon={<Sparkles size={18} />} label="Touren" href={href.teacherTours()} onClick={close} />
               {(user.isAdmin || user.mcp || user.rights?.includes("review")) && (

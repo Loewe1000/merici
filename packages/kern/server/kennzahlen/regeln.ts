@@ -3,7 +3,7 @@
 // Gezählt wird in Schultagen und Schulwochen (Ferien, Wochenenden nicht). Alle Hinweise sind Gesprächsanlässe, keine Bewertung,
 // und stehen als Text („Seit 14 Tagen in keinem Fach geübt“), nie als Ampel. Aufgabenzahlen verschiedener Fächer werden hier
 // nie addiert oder verglichen: Regeln laufen über aktive Tage, Wochen und Quoten.
-import type { FachHinweis, FachKennzahlen, FachSchuleKlasse, KennzahlenHausaufgaben } from "../../src/shared/kennzahlen.ts";
+import type { FachHinweis, FachKennzahlen, FachSchuleKlasse, KennzahlenHausaufgaben, KindZustand } from "../../src/shared/kennzahlen.ts";
 import { MIN_ZELLE } from "../../src/shared/kennzahlen.ts";
 
 export const REGELN = {
@@ -36,7 +36,7 @@ export const REGELN = {
   maxFusszeilen: 2,
 } as const;
 
-export type Zustand = "aktiv" | "gelegentlich" | "ruhig" | "nichts-zugewiesen" | "nie-angemeldet" | "nicht-im-einsatz";
+export type Zustand = KindZustand;
 
 /** Kalender, injizierbar (Referenzkalender des ersten Fachs; Tests setzen eigene) */
 export interface Kalender {

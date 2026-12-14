@@ -1,0 +1,38 @@
+// Adressen der fachübergreifenden Ansichten („Alle Fächer“, Paket 11). Jede App trägt nur die Route { name: "alleFaecher", teil } ein und gibt den
+// Rest des Pfades an die Seite weiter; die Seite liest ihn hier. Schlüssel mit Doppelpunkt (Klassen) und IDs werden kodiert.
+const enc = encodeURIComponent;
+
+export const ALLE_FAECHER_PFAD = "alle-faecher";
+
+export const uebersichtHref = {
+  start: () => `#/lehrkraft/${ALLE_FAECHER_PFAD}`,
+  klasse: (gruppenKey: string) => `#/lehrkraft/${ALLE_FAECHER_PFAD}/klasse/${enc(gruppenKey)}`,
+  kind: (personId: string) => `#/lehrkraft/${ALLE_FAECHER_PFAD}/kind/${enc(personId)}`,
+  kindEinesFachs: (fach: string, userId: string) => `#/lehrkraft/${ALLE_FAECHER_PFAD}/kind-fach/${enc(fach)}/${enc(userId)}`,
+};
+
+export type UebersichtZiel =
+  | { art: "start" }
+  | { art: "klasse"; gruppenKey: string }
+  | { art: "kind"; personId: string }
+  | { art: "kind-fach"; fach: string; userId: string };
+
+/** Liest den Rest des Pfades hinter „alle-faecher“ (schon dekodiert); Unbekanntes führt zur Startseite der Ansichten */
+export function zielAusTeil(teil: readonly string[]): UebersichtZiel {
+  const [a, b, c] = teil;
+  if (a === "klasse" && b && teil.length === 2) return { art: "klasse", gruppenKey: b };
+  if (a === "kind" && b && teil.length === 2) return { art: "kind", personId: b };
+  if (a === "kind-fach" && b && c && teil.length === 3) return { art: "kind-fach", fach: b, userId: c };
+  return { art: "start" };
+}
+
+/** Der Teil einer Adresse hinter „#/lehrkraft/alle-faecher“ für die Route der Apps */
+export function teilAusPfad(parts: readonly string[]): string[] | null {
+  return parts[0] === "lehrkraft" && parts[1] === ALLE_FAECHER_PFAD ? parts.slice(2) : null;
+}
+
+/** Adresse zum Schlüssel einer Zeile: eine Konto-Person („…-…“) oder „fach:users.id“ eines Kindes ohne Verknüpfung */
+export function zeilenHref(schluessel: string): string {
+  const m = /^([a-z]{2,20}):(.+)$/.exec(schluessel);
+  return m ? uebersichtHref.kindEinesFachs(m[1]!, m[2]!) : uebersichtHref.kind(schluessel);
+}

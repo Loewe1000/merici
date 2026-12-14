@@ -3,11 +3,13 @@
 //   GET  /mitglieder/:gruppenKey   Runde 1: Konto-Person-IDs (oder opake Kürzel ohne Konto) der Kinder in den Fach-Klassen mit Schlüssel G
 //   GET  /kind/:personId           Kind in diesem Fach. ?modus=anker: nur ja, nein oder keine-daten (Anker-Runde); sonst die Kennzahlen,
 //                                  über den Klassenweg nur mit eigener Zugehörigkeit oder dem Beleg „Anker: Fach X“ (Header x-konto-beleg …)
-//   GET  /kind-fach/:userId        Kind ohne Konto-Zuordnung über (Fach, users.id): das Recht prüft das Fach (Mitglied einer Klasse aus G)
+//   GET  /kind-fach/:userId        Kind ohne Konto-Zuordnung über (Fach, users.id): das Recht prüft das Fach (Mitglied einer Klasse aus G); ?modus=anker: nur die Zugehörigkeit
 //   GET  /klasse/:gruppenKey       die Kinder der Fach-Klassen mit Schlüssel G, mit Kennzahlen (fach-lokal, auch Test- und Notweg)
 //   POST /personen                 Runde 3: Kennzahlen einer Personenliste (Konto-Personen, Kürzel), mit signiertem Beleg, höchstens 60
 //   GET  /schule                   Schulzahlen dieses Fachs (Teilaufträge je Fach-Klasse, Zellen unter 5 Kindern zusammengefasst)
 //   POST /drossel                  Zähler der Drosselung (nur im ersten Fach aus FAECHER)
+//   GET  /ferien                   die Ferienzeiträume dieses Fachs (Referenzkalender des ersten Fachs, Paket 11)
+//   POST /namen                    Namen von Kindern mit Einzelkind- oder Admin-Recht (Liste „Einzelne Kinder“, Paket 11)
 //
 // NUR INTERN. Antworten nur auf Aufrufe mit dem Header `x-konto-intern` gleich dem Geheimnis KONTO_INTERN (zeitkonstant), sonst 404.
 // Ist das Geheimnis nicht gesetzt (Einzelstart, Entwicklung), antworten die Routen immer mit 404. Ohne den Schalter KONTO_UEBERSICHT
@@ -26,11 +28,14 @@ import { Hono, type Context } from "hono";
 import { resolveRange } from "@app/server/lernstand.ts";
 import { profil } from "../../src/shared/profil.ts";
 import {
-  MAX_LISTE, type AnkerAntwort, type FachKind, type FachKlasse, type FachSchuleKlasse, type KinderAntwort, type KlasseAntwort, type MitgliederAntwort, type SchuleAntwort,
+  MAX_LISTE, type AnkerAntwort, type FachGenutzt, type FachKind, type FachKlasse, type FachSchuleKlasse, type FerienAntwort, type KinderAntwort, type KlasseAntwort,
+  type MitgliederAntwort, type NamenAntwort, type SchuleAntwort,
 } from "../../src/shared/kennzahlen.ts";
+import { getFerien } from "../../src/shared/schoolcalendar.ts";
 import { classComputeOf, type ClassCompute } from "../class-compute.ts";
 import type { KennzahlenKlassenJob, KennzahlenListenJob } from "../class-jobs.ts";
 import { fachSchluessel } from "../fach-db/fach-database.ts";
+import { BESETZT_SEKUNDEN, BESETZT_TEXT, istDatenbankBesetzt } from "../db-besetzt.ts";
 import { HttpError, readJson } from "../errors.ts";
 import { pruefeAnsichtRecht, TEXT_KEIN_RECHT, type Berechtigung } from "../konto/ansicht-recht.ts";
 import { kontoFach } from "../konto/db.ts";
@@ -42,7 +47,7 @@ import { istDrosselArt, Drossel } from "./drossel.ts";
 import { berechneSchule, fachGenutzt } from "./fach.ts";
 import { busyAntwort, istKennzahlenBusy, KennzahlenBusy } from "./fehler.ts";
 import {
-  ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, istInternerAufruf, kuerzelDesKindes, protokollKuerzel, pruefeBeleg,
+  ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, istInternerAufruf, kuerzelDesKindes, protokollKuerzel, pruefeBeleg, testAusfall,
 } from "./intern.ts";
 import { kennzahlenHole, kennzahlenTags, SCHULZAHLEN_TTL_MS, type KennzahlenAbfrage } from "./speicher.ts";
 
@@ -68,6 +73,12 @@ export interface KennzahlenRoutenDeps {
 
 const nichtGefunden = () => new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
 
+/**
+ * Der Zähler der Drosselung dieses Prozesses (Fach-Worker). Der Koordinator desselben Fachs ruft die Route /drossel im Prozess auf (nie über
+ * das Netz): Beide Wege müssen denselben Zähler treffen, sonst zählte das erste Fach für sich selbst anders als für die anderen.
+ */
+const gemeinsameDrossel = new Drossel();
+
 const textListe = (wert: unknown, was: string): string[] => {
   if (wert === undefined || wert === null) return [];
   if (!Array.isArray(wert) || wert.some((x) => typeof x !== "string" || !x || x.length > 200)) throw new HttpError(400, `Ungültige Angabe: ${was}.`, { code: "ungueltig" });
@@ -79,16 +90,26 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
   const env = () => deps.env ?? process.env;
   const fachKey = () => deps.fach ?? kontoFach(db) ?? fachSchluessel(profil.key);
   const log = deps.log ?? ((zeile: string) => console.log(zeile));
-  const drossel = deps.drossel ?? new Drossel();
+  const drossel = deps.drossel ?? gemeinsameDrossel;
   const opt = () => ({ secure, env: env() });
   const r = new Hono();
 
   // --- Tür: nur mit dem Geheimnis, nur mit Schalter, sonst 404 (auch für alle unbekannten Pfade darunter) ---------------------------
   r.use("*", async (c, next) => {
     if (!istInternerAufruf(c.req.header(INTERN_KOPF), env()) || !kontoUebersichtAn(env())) return c.json({ error: TEXT_KEIN_RECHT, code: "nicht-gefunden" }, 404);
+    // Test-Haken (Übersichten Runde 2, Nr. 32): ein einzelner Fach-Worker lässt sich im Container nicht stoppen, deshalb antwortet dieses Fach auf
+    // Teilaufrufe mit 503, damit „nicht erreichbar, der Rest bleibt sichtbar“ prüfbar ist. Nur im Testsystem (TESTSYSTEM_HINWEIS gesetzt).
+    if (testAusfall(fachKey(), env())) return c.json({ error: "Dieses Fach ist gerade nicht erreichbar.", code: "ausgefallen" }, 503, { "Retry-After": "5" });
     await next();
   });
   r.notFound((c) => c.json({ error: TEXT_KEIN_RECHT, code: "nicht-gefunden" }, 404));
+  // Fehler dieser Routen immer als JSON { error, code }, auch wenn der Koordinator dieses Fach im selben Prozess aufruft (Hono-Aufruf ohne die App darüber)
+  r.onError((fehler, c) => {
+    if (fehler instanceof HttpError) return c.json({ ...(fehler.extra ?? {}), error: fehler.message }, fehler.status);
+    if (istDatenbankBesetzt(fehler)) { c.header("Retry-After", String(BESETZT_SEKUNDEN)); return c.json({ error: BESETZT_TEXT, code: "ueberlastet" }, 503); }
+    console.error("[kennzahlen] Unerwarteter Fehler:", fehler);
+    return c.json({ error: "Auf dem Server ist ein Fehler passiert. Bitte versuch es gleich nochmal.", code: "fehler" }, 500);
+  });
 
   // --- Hilfen -------------------------------------------------------------------------------------------------------------------------
   const rechenhaus = (): ClassCompute => {
@@ -147,9 +168,27 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     return liste.map((k) => ({ ...k, personId: personen.get(k.kindId) ?? null }));
   };
 
-  const kinderAntwort = (c: Context, fach: string, a: KennzahlenAbfrage, lehrkraftIn?: string[] | null) => {
+  /** Ist das Fach für die Klassen dieser Kinder (und die Fach-Klassen mit Schlüssel `gruppe`) im Einsatz? Höchstens 12 Klassen, billige Zählungen */
+  const genutztFuer = (userIds: readonly string[], gruppe: string | null): FachGenutzt => {
+    const klassen = new Set<string>();
+    if (gruppe) for (const k of db.prepare("SELECT id FROM classes WHERE iserv_key = ?").all(gruppe) as { id: string }[]) klassen.add(k.id);
+    for (let i = 0; i < userIds.length && klassen.size < 12; i += 400) {
+      const stueck = userIds.slice(i, i + 400);
+      for (const k of db.prepare(`SELECT DISTINCT class_id AS id FROM memberships WHERE role = 'student' AND user_id IN (${stueck.map(() => "?").join(",")})`).all(...stueck) as { id: string }[]) klassen.add(k.id);
+    }
+    return [...klassen].slice(0, 12).map((id) => fachGenutzt(db, id)).reduce<FachGenutzt>(
+      (summe, g) => ({ genutzt: summe.genutzt || g.genutzt, zuweisungen: summe.zuweisungen + g.zuweisungen, kinderMitAktivitaet: summe.kinderMitAktivitaet + g.kinderMitAktivitaet }),
+      { genutzt: false, zuweisungen: 0, kinderMitAktivitaet: 0 },
+    );
+  };
+
+  const kinderAntwort = (c: Context, fach: string, a: KennzahlenAbfrage, lehrkraftIn?: string[] | null, genutztVon?: { userIds: readonly string[]; gruppe: string | null }) => {
     if (a.status === "wird-gerechnet") return c.json<KinderAntwort>({ fach, status: "wird-gerechnet", auftrag: a.auftrag, kinder: [], ...(lehrkraftIn !== undefined ? { lehrkraftIn } : {}) }, 202);
-    return c.json<KinderAntwort>({ fach, status: "ok", stand: a.stand, veraltet: a.veraltet, kinder: mitPersonen(a.text, fach), ...(lehrkraftIn !== undefined ? { lehrkraftIn } : {}) });
+    return c.json<KinderAntwort>({
+      fach, status: "ok", stand: a.stand, veraltet: a.veraltet, kinder: mitPersonen(a.text, fach),
+      ...(genutztVon ? { genutzt: genutztFuer(genutztVon.userIds, genutztVon.gruppe) } : {}),
+      ...(lehrkraftIn !== undefined ? { lehrkraftIn } : {}),
+    });
   };
 
   /** Rechenfehler „Fach rechnet gerade nicht“ wird 503 mit Retry-After und JSON { error, code } (kein Inline-Rückfall, Plan 8.2) */
@@ -197,7 +236,7 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     }
     if (!erlaubt) throw nichtGefunden();
     if (!users.length) return c.json<KinderAntwort>({ fach, status: "keine-daten", kinder: [], lehrkraftIn: dauer });
-    return kinderAntwort(c, fach, await listeHolen(users, null, zeitraum(c.req.query()), warte(c.req.query("warte"))), dauer);
+    return kinderAntwort(c, fach, await listeHolen(users, null, zeitraum(c.req.query()), warte(c.req.query("warte"))), dauer, { userIds: users, gruppe: null });
   }));
 
   // --- Kind ohne Konto-Zuordnung: (Fach, users.id), das Recht prüft das Fach ------------------------------------------------------
@@ -208,7 +247,9 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     // eine bloße users.id öffnet nichts: Mitglied (Quelle IServ, über den Umgebungsanbieter) einer Klasse der Lehrkraft, oder Plattform-Admin
     const erlaubt = nurKinder([userId]).length === 1 && (b.admin || (b.klassen.length > 0 && ankerAntwort(db, userId, b.klassen) === "ja"));
     if (!erlaubt) throw nichtGefunden();
-    return kinderAntwort(c, fach, await listeHolen([userId], null, zeitraum(c.req.query()), warte(c.req.query("warte"))), b.admin ? null : dauerpruefung(b, b.klassen, fach));
+    // ?modus=anker: nur die Zugehörigkeit (ohne zu rechnen), für „Verknüpfung vorschlagen“
+    if (c.req.query("modus") === "anker") return c.json<AnkerAntwort>({ fach, status: "ok", anker: "ja", lehrkraftIn: b.admin ? null : dauerpruefung(b, b.klassen, fach) });
+    return kinderAntwort(c, fach, await listeHolen([userId], null, zeitraum(c.req.query()), warte(c.req.query("warte"))), b.admin ? null : dauerpruefung(b, b.klassen, fach), { userIds: [userId], gruppe: null });
   }));
 
   // --- Klasse (fach-lokal) --------------------------------------------------------------------------------------------------------
@@ -266,7 +307,7 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     }
     if (!erlaubt) return c.json<KinderAntwort>({ fach, status: "keine-berechtigung", kinder: [], lehrkraftIn: dauer });
     if (!kinder.length) return c.json<KinderAntwort>({ fach, status: "keine-daten", kinder: [], lehrkraftIn: dauer });
-    return kinderAntwort(c, fach, await listeHolen(kinder, gruppe, zeitraum(body), warte(body.warte)), dauer);
+    return kinderAntwort(c, fach, await listeHolen(kinder, gruppe, zeitraum(body), warte(body.warte)), dauer, { userIds: kinder, gruppe });
   }));
 
   // --- Schule: Teilaufträge je Fach-Klasse -------------------------------------------------------------------------------------
@@ -290,6 +331,27 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     if (a.status === "wird-gerechnet") return c.json<SchuleAntwort>({ fach, status: "wird-gerechnet", auftrag: a.auftrag }, 202);
     return c.json<SchuleAntwort>({ fach, status: "ok", stand: a.stand, veraltet: a.veraltet, schule: JSON.parse(a.text) });
   }));
+
+  // --- Ferien: der Koordinator übernimmt den Kalender des ersten Fachs ---------------------------------------------------------
+  r.get("/ferien", (c) => c.json<FerienAntwort>({ fach: fachKey(), ferien: getFerien().map(([von, bis]) => [von, bis] as [string, string]) }));
+
+  // --- Namen: nur für Kinder, die die Anfrage ohne Klassenweg sehen darf (Einzelkind-Recht, Admin) -----------------------------
+  r.post("/namen", async (c) => {
+    const body = await readJson(c);
+    const personen = textListe(body.personen, "personen");
+    if (personen.length > MAX_LISTE) throw new HttpError(400, `Die Liste ist zu lang (höchstens ${MAX_LISTE}).`, { code: "liste-zu-lang" });
+    const fach = fachKey();
+    const namen: Record<string, string> = {};
+    for (const personId of personen) {
+      let darf = false;
+      try { darf = pruefeAnsichtRecht(db, c, { art: "kind", personId }, opt()).ohneAnker; } catch (fehler) { if (!(fehler instanceof HttpError) || fehler.status !== 404) throw fehler; }
+      if (!darf) continue;
+      const nur = nurKinder(userIdsDerPerson(db, fach, personId));
+      const zeile = nur.length ? (db.prepare("SELECT name FROM users WHERE id = ?").get(nur[0]) as { name: string } | undefined) : undefined;
+      if (zeile) namen[personId] = zeile.name;
+    }
+    return c.json<NamenAntwort>({ fach, namen });
+  });
 
   // --- Drosselung: der Zähler steht im ersten Fach aus FAECHER ---------------------------------------------------------------------
   r.post("/drossel", async (c) => {
