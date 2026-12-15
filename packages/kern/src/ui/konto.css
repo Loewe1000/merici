@@ -13,7 +13,7 @@
 .konto-seite .ka-antrag > .konto-text { margin-bottom: 14px; }
 .konto-seite .ka-antrag > ul, .konto-seite .ka-antrag > .ka-antrag-form { margin-top: 14px; }
 /* Knöpfe in allen Rollen gleich (Rand und Rundung): html[data-role] hebt die Spezifität über die Rollenregel der Lehrkraft-Hülle (border-width: 1px) */
-.konto-seite .button.secondary, html[data-role] .konto-seite .button.secondary { border: 2px solid var(--line-strong, #c9cfdb); border-radius: 14px; }
+.konto-seite .button.secondary, html[data-role] .konto-seite .button.secondary { border: 1px solid var(--line-strong, #c9cfdb); border-radius: 14px; }
 .konto-faecher { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .konto-fach { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); font-size: 1rem; }
 .konto-fach-hier { border-color: var(--accent, #2f6b4f); background: color-mix(in srgb, var(--accent, #2f6b4f) 7%, var(--card, #fff)); }
@@ -51,21 +51,27 @@
 .login-konto-hinweis { margin: 4px 0 0; text-wrap: balance; font-size: .9rem; color: var(--muted, #5b6672); text-align: center; }
 .login-fach-oeffnen { display: grid; gap: 8px; justify-items: center; margin: 4px 0 8px; padding: 14px; border-radius: 12px; background: var(--card-soft, rgba(0,0,0,.04)); }
 .login-fach-oeffnen p { margin: 0; text-align: center; }
-/* Mitteilungen für alle Fächer (KontoBenachrichtigungen.tsx): je Art eine Karte, darin eine feste Tabelle: links die Beschriftung
-   („Alle Fächer“, dann je Fach), rechts die Wahl; alle Wahlen beginnen auf derselben Linie. Schmal: Beschriftung über der Wahl. */
+/* Mitteilungen für alle Fächer (KontoBenachrichtigungen.tsx): je Art eine Karte, oben Titel und EIN Schalter (rechts), darunter eingeklappt
+   die Abweichungen je Fach als feste Tabelle (Beschriftung links, Wahl rechts, alle Wahlen gleich breit). Schmal: Beschriftung über der Wahl. */
 .konto-mitteilungen-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.konto-mitteilung { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); }
+.konto-mitteilung { display: grid; gap: 4px; padding: 12px 16px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); }
+.konto-mitteilung-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.konto-mitteilung-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .konto-seite h3.konto-mitteilung-art { font-size: 1rem; margin: 0; }
-.konto-mitteilung-tabelle { display: grid; grid-template-columns: minmax(6.5rem, max-content) minmax(0, 1fr); gap: 8px 16px; align-items: center; }
+.konto-mitteilung-schalter { flex: none; }
+.konto-abweichen { margin: 0; }
+.konto-abweichen summary { min-height: 40px; font-size: .95rem; }
+.konto-abweichen summary .konto-nebentext { font-weight: 400; }
+.konto-mitteilung-tabelle { display: grid; grid-template-columns: minmax(6.5rem, max-content) minmax(0, 1fr); gap: 8px 16px; align-items: center; padding: 4px 0 8px; }
 .konto-mitteilung-zeile { display: contents; }
-.konto-mitteilung-zeile .seg { justify-self: start; }
+/* alle Wahlen gleich breit: drei gleiche Teile, zusammen höchstens so breit wie nötig für „wie alle Fächer“ */
+.konto-mitteilung-wahl.seg { justify-self: start; display: inline-grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 22rem); }
 .konto-mitteilung-name { font-size: .95rem; }
-.konto-mitteilung-alle .konto-mitteilung-name { font-weight: 600; }
-.konto-mitteilung-hinweis { grid-column: 2; margin-top: -4px; }
+.konto-email { margin-top: 8px; }
+.konto-email-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 480px) {
   .konto-mitteilung-tabelle { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .konto-mitteilung-hinweis { grid-column: 1; }
-  .konto-mitteilung-zeile .seg { margin-bottom: 8px; }
+  .konto-mitteilung-wahl.seg { margin-bottom: 8px; width: 100%; }
 }
 /* Nebentext (Hinweise, „Noch kein Konto“): mindestens 14 px und dunkel genug für 4,5:1 auf Weiß und Off-White */
 .konto-seite .konto-nebentext { margin: 0; font-size: .875rem; line-height: 1.45; color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); }
@@ -76,5 +82,7 @@
   opacity: 1; background: var(--surface-2, #eef0f3); color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); border-color: var(--line-strong, #c9cfdb);
 }
 /* Abmelden: beide Knöpfe gleich breit untereinander; „Überall abmelden“ mit Rückfrage */
-.konto-abmelden .button { min-width: 15rem; justify-content: flex-start; }
+.konto-abmelden .button { min-width: 15rem; justify-content: flex-start; margin: 0; }
+/* „Überall abmelden“: gleicher Knopf, nur die Schrift kräftiger und in Warnfarbe (folgenreicher), bündig mit dem Text */
+.konto-abmelden .button.konto-ueberall { color: var(--accent-2-strong, #a3261b); font-weight: 700; }
 .konto-abmelden-frage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }

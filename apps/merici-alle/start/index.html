@@ -48,8 +48,8 @@
       @media (max-width: 900px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       a.fach {
         display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 16px 24px;
-        background: var(--card); border: 1px solid var(--line); border-radius: 20px; color: inherit; text-decoration: none;
-        transition: transform .12s ease, box-shadow .12s ease;
+        background: var(--card); border: 1px solid color-mix(in srgb, var(--fg) 18%, var(--line)); border-radius: 20px; color: inherit; text-decoration: none;
+        box-shadow: 0 1px 3px rgb(0 0 0 / .07); transition: transform .12s ease, box-shadow .12s ease;
       }
       a.fach:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgb(0 0 0 / .08); }
       a.fach:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -69,15 +69,19 @@
       .testsystem-hinweis strong { padding: 0 .55rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / .7); letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; }
       body.mit-testsystem { padding-top: max(66px, calc(env(safe-area-inset-top) + 26px)); }
       .anmeldezustand { margin: 12px 0 0; font-size: .95rem; line-height: normal; color: var(--muted, inherit); }
-      .anmeldezustand a, .anmeldezustand button.abmelden { color: var(--fg); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-      .anmeldezustand button.abmelden { background: none; border: 0; padding: 0; cursor: pointer; }
+      /* „Mein Konto“ und „Abmelden“ als Knöpfe mit 44 px Trefferfläche (iPad), der Trenner nur für Vorleser */
+      .anmeldezustand { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; }
+      .anmeldezustand .trenner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .anmeldezustand a, .anmeldezustand button.abmelden { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid color-mix(in srgb, var(--fg) 18%, var(--line)); border-radius: 12px; background: var(--card); color: var(--fg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+      .anmeldezustand a:hover, .anmeldezustand button.abmelden:hover { border-color: var(--konto); }
       .anmeldezustand button.abmelden:disabled { opacity: .6; cursor: default; }
       .anmeldezustand a:focus-visible, .anmeldezustand button.abmelden:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
       .idee[hidden] { display: none; }
       li.hat-konto a.fach { border-color: var(--konto); position: relative; }
       li.hat-konto a.fach::after { content: "\2713  Dein Konto"; font-size: .875rem; font-weight: 700; color: var(--konto); }
       li:not(.hat-konto) a.fach::after { content: "Noch kein Konto"; font-size: .875rem; color: var(--muted); }
-      li:not(.hat-konto) a.fach { border-style: dashed; }
+      /* gestrichelt nur angemeldet für Fächer ohne Konto; abgemeldet sind alle Kacheln normale, anklickbare Karten */
+      body.angemeldet li:not(.hat-konto) a.fach { border-style: dashed; box-shadow: none; }
       /* Platz der Zeile „Angemeldet als …“ schon vorher freihalten, damit die Seite beim Eintreffen der Antwort nicht springt */
       body:not(.angemeldet) header::after { content: "\00a0"; margin: 12px 0 0; font-size: .95rem; }
       body:not(.angemeldet) a.fach::after { content: none; }
@@ -101,12 +105,17 @@
       form.code p { margin: 0; color: var(--muted); font-size: .95rem; }
       form.code p:empty { display: none; }
       form.code p.code-geltung { color: var(--fg); }
-      /* Mit Code-Feld: die Fachkarten darunter sind der andere Weg */
+      /* Zwei Wege, abgemeldet gleichwertig benannt: „Ich habe IServ“ über den Fachkarten, „Ich habe einen Anmeldecode“ als Karte direkt darunter.
+         Nur, wenn es die Anmeldung mit Code gibt (sonst entfernt der Verteiler die Karte, und der Kopf sagt „Wähle dein Fach“). */
       .iserv-titel { display: none; margin: 4px 0 -12px; text-align: center; font-size: 1.05rem; font-weight: 650; }
-      body.mit-code .iserv-titel { display: block; }
-      /* zweiter Weg als Sekundärknopf, nicht als kleiner Textlink; angemeldet nicht nötig */
-      .code-link { text-align: center; margin: 0; }
-      .code-link a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--fg); font-weight: 600; font-size: .95rem; text-decoration: none; }
+      body:not(.angemeldet):has(.code-link) .iserv-titel, body.mit-code .iserv-titel { display: block; }
+      body:not(.angemeldet):has(.code-link) .wahl-satz, body.mit-code .wahl-satz { display: none; }
+      .iserv-titel .mit-code, body.mit-code .iserv-titel .ohne-code { display: none; }
+      body.mit-code .iserv-titel .mit-code { display: inline; }
+      .code-link { margin: -8px 0 0; }
+      .code-link a { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-height: 56px; padding: 16px 20px; border: 1px solid color-mix(in srgb, var(--fg) 18%, var(--line)); border-radius: 20px; background: var(--card); color: var(--fg); text-decoration: none; text-align: center; box-shadow: 0 1px 3px rgb(0 0 0 / .07); }
+      .code-link a strong { font-size: 1.2rem; font-weight: 700; }
+      .code-link a span { color: var(--muted); font-size: .95rem; }
       .code-link a:hover { border-color: var(--konto); }
       .code-link a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
       body.mit-code .code-link, body.angemeldet .code-link { display: none; }
@@ -131,6 +140,8 @@
       section.mitteilungen button.leise { background: transparent; color: var(--fg); border: 1px solid var(--line); }
       section.mitteilungen button.schliessen { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; padding: 0; background: transparent; color: var(--muted); font-size: 1.5rem; line-height: 1; }
       section.mitteilungen button[hidden] { display: none; }
+      section.mitteilungen p[hidden] { display: none; }
+      section.mitteilungen p a { color: var(--fg); font-weight: 600; text-underline-offset: 3px; }
       section.mitteilungen button:disabled { opacity: .6; cursor: default; }
       section.mitteilungen button:focus-visible, section.mitteilungen input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
       /* Hinweis zum Home-Bildschirm nur auf iPad und iPhone im Safari-Tab (mitteilungen.js) und nur, wenn der Abschnitt darüber fehlt */
@@ -147,7 +158,7 @@
             <img class="marke" src="merici-logo.svg" alt="Merici" />
           </picture>
         </h1>
-        <p>Üben in deinem Tempo. Wähle dein Fach.</p>
+        <p>Üben in deinem Tempo.<span class="wahl-satz"> Wähle dein Fach.</span></p>
       </header>
       <form id="code-anmeldung" class="code" hidden autocomplete="off">
         <label for="code-eingabe">Anmeldecode von deiner Lehrkraft</label>
@@ -158,14 +169,14 @@
         <p class="code-geltung">Der Code gilt für alle Fächer, in denen du ein Konto hast.</p>
         <p id="code-meldung" role="status"></p>
       </form>
-      <h2 class="iserv-titel">Oder melde dich mit IServ an: Wähle dein Fach.</h2>
+      <h2 class="iserv-titel"><span class="ohne-code">Ich habe IServ: Wähle dein Fach.</span><span class="mit-code">Du hast IServ? Dann wähle dein Fach.</span></h2>
       <ul>
         <li data-fach="mathe"><a class="fach" href="mathe/"><img src="mathe/icon.svg" alt="" /><strong>Mathe</strong></a></li>
         <li data-fach="physik"><a class="fach" href="physik/"><img src="physik/icon.svg" alt="" /><strong>Physik</strong></a></li>
         <li data-fach="informatik"><a class="fach" href="informatik/"><img src="informatik/icon.svg" alt="" /><strong>Informatik</strong></a></li>
         <li data-fach="musik"><a class="fach" href="musik/"><img src="musik/icon.svg" alt="" /><strong>Musik</strong></a></li>
       </ul>
-      <p class="code-link"><a href="anmelden">Kein IServ? Mit Anmeldecode anmelden</a></p>
+      <p class="code-link"><a href="anmelden"><strong>Ich habe einen Anmeldecode</strong><span>Ohne IServ: mit dem Code von deiner Lehrkraft anmelden</span></a></p>
       <section id="mitteilungen" class="mitteilungen" hidden aria-labelledby="mitteilungen-titel">
         <h2 id="mitteilungen-titel">Mitteilungen aus allen Fächern</h2>
         <button id="mitteilungen-weg" type="button" class="schliessen" aria-label="Hinweis ausblenden" hidden>&times;</button>
@@ -180,6 +191,7 @@
           <button id="mitteilungen-aus" type="button" class="leise" hidden>Auf diesem Gerät ausschalten</button>
         </span>
         <p id="mitteilungen-meldung" role="status"></p>
+        <p id="mitteilungen-konto" hidden>Welche Mitteilungen du bekommst, stellst du in <a href="#">Mein Konto</a> ein.</p>
       </section>
       <p class="app-wege" hidden>Tipp: Lege Merici von dieser Seite aus auf den Home-Bildschirm (in Safari auf Teilen, dann „Zum Home-Bildschirm“). Dann hast du alle Fächer in einer App.</p>
       <p class="idee" hidden>Dein Fach fehlt? <a href="https://ideen.mathemensch.de/">Als Lehrkraft eine Idee vorschlagen</a></p>

@@ -905,7 +905,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
     <Bereich id="ka-personen" titel="Personen" zahl={zeilen ? liste.gesamt : undefined}>
       <p className="muted">
         Konten mit ihren Fächern. Für „Zusammenführen“ zwei Personen ankreuzen, der Dialog zeigt vorab, was das bedeutet.
-        Einzelne Verbindungen zeigt „Fächer anzeigen“. Offene Anmeldecodes stehen in der Zeile der Person und lassen sich dort zurückziehen.
+        Einzelne Verbindungen zeigt „Fächer anzeigen“. Offene Anmeldecodes stehen als Marke „offene Anmeldecodes“ in der Zeile der Person, daneben der Knopf zum Zurückziehen.
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -1005,7 +1005,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
       {frage?.art === "codes" && (
         <ConfirmDialog
           title="Anmeldecodes zurückziehen?"
-          text={`${personText(frage.person)}: ${frage.person.codes === 1 ? "Der offene Anmeldecode gilt" : `Alle ${frage.person.codes} offenen Anmeldecodes gelten`} danach nicht mehr, in allen Fächern (${[...new Set(frage.person.zuordnungen.map((z) => fachName(z.fach)))].join(", ")}): Codes für alle Fächer und alte Codes einzelner Fächer, auch die anderer Lehrkräfte. Anmeldungen damit enden sofort.`}
+          text={`${personText(frage.person)}: ${frage.person.codes === 1 ? "Der offene Anmeldecode gilt" : `Alle ${frage.person.codes} offenen Anmeldecodes gelten`} danach nicht mehr, in allen Fächern (${[...new Set(frage.person.zuordnungen.map((z) => fachName(z.fach)))].join(", ")}): Codes für alle Fächer und alte Codes einzelner Fächer, auch die anderer Lehrkräfte. Anmeldungen damit enden sofort: Das Kind ist dann abgemeldet und braucht einen neuen Code von seiner Lehrkraft oder meldet sich mit IServ an.`}
           confirmLabel="Zurückziehen" danger onCancel={() => setFrage(null)}
           onConfirm={() => { const p = frage.person; setFrage(null); onCodesZurueck(p); }}
         />

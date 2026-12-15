@@ -7,7 +7,8 @@
 //   karten: [{ name, zeile, hinweis, code, gueltig, qr }] }; qr und logo sind SVG als Text, logo darf fehlen.
 // frei (nur karten10): so viele Plätze am Anfang der ersten Seite bleiben leer, damit ein angefangenes Blatt weiter genutzt werden kann.
 // Reihenfolge auf jeder Karte: Name, QR-Code, Code, Gültigkeit, Anleitung. Zeilenumbrüche („\n“) in gueltig bleiben erhalten.
-// Schrift mindestens 9 pt; Schnittlinien mindestens 5 mm vom Blattrand.
+// Schrift mindestens 8,5 pt (kleine Kärtchen), sonst 9 pt; Schnittlinien mindestens 5 mm vom Blattrand. Kleine Kärtchen nennen die Adresse für
+// Geräte ohne Kamera neben dem QR-Code, wenn `adresse` da ist.
 // Alle Werte kommen als Text in die Vorlage, nie als Markup. Nur Schwarz, Grau und das App-Logo.
 
 #let daten = json(sys.inputs.daten)
@@ -37,8 +38,8 @@
 }
 
 // Code gut lesbar: Ziffern gleich breit, etwas gesperrt
-#let code-text(code, groesse) = box(text(groesse, weight: "medium", tracking: 0.1em, number-width: "tabular", code))
-#let code-kasten(code, groesse, inset) = block(stroke: (paint: luma(140), thickness: 0.4mm), radius: 2mm, inset: inset, code-text(code, groesse))
+#let code-text(code, groesse, sperrung: 0.1em) = box(text(groesse, weight: "medium", tracking: sperrung, number-width: "tabular", code))
+#let code-kasten(code, groesse, inset, sperrung: 0.1em) = block(stroke: (paint: luma(140), thickness: 0.4mm), radius: 2mm, inset: inset, code-text(code, groesse, sperrung: sperrung))
 #let lang(code) = code.len() > 9
 // Text mit Zeilenumbrüchen aus „\n“
 #let zeilen(t) = t.split("\n").map(z => [#z]).join(linebreak())
@@ -56,23 +57,25 @@
 // ---------------------------------------------------------------------------
 // karten10: 2 × 5 Karten mit Logo, auch für Einladungen
 
-#let karte10(k) = block(width: 95mm, height: 55mm, inset: (x: 5mm, y: 4.5mm), clip: true, {
+#let karte10(k) = block(width: 95mm, height: 55mm, inset: (x: 5mm, y: 3.6mm), clip: true, {
   if k == none { return }
   grid(
-    columns: (1fr, 25mm), rows: (25mm, 1fr), column-gutter: 3mm, row-gutter: 1.5mm,
+    columns: (1fr, 25mm), rows: (25mm, 1fr), column-gutter: 3mm, row-gutter: 1.2mm,
+    // links neben dem QR-Code: Marke, Name, Klasse mit Luft dazwischen, darunter die Adresse für Geräte ohne Kamera
     grid(
-      rows: (auto, 1.2mm, auto, auto), row-gutter: 1.1mm,
+      rows: (auto, auto, auto, 1fr, auto), row-gutter: 1.6mm,
       marke(5mm, 9pt),
-      [],
-      text(13.5pt, weight: "medium", k.name),
+      text(13pt, weight: "medium", k.name),
       text(10pt, fill: grau, k.zeile),
+      [],
+      if adresse != none { text(8.5pt, fill: grau, [Ohne Kamera: #adresse]) },
     ),
     image(bytes(k.qr), format: "svg", width: 25mm, height: 25mm),
     grid.cell(colspan: 2, align(center + horizon, stack(
-      spacing: 1.8mm,
-      code-text(k.code, if lang(k.code) { 17pt } else { 20pt }),
-      text(9pt, zeilen(k.gueltig)),
-      text(9pt, k.hinweis),
+      spacing: 2.4mm,
+      code-text(k.code, if lang(k.code) { 16pt } else { 19pt }),
+      text(8.5pt, zeilen(k.gueltig)),
+      text(8.5pt, k.hinweis),
     ))),
   )
 })
@@ -89,7 +92,7 @@
 
 #let karte-a6(k) = block(width: 100mm, height: 143.5mm, inset: (x: 9mm, top: 9mm, bottom: 8mm), clip: true, {
   grid(
-    rows: (auto, 5mm, auto, 1.8mm, auto, 1fr, auto, 2mm, auto, 1fr, auto, 2.5mm, auto, 1fr, auto),
+    rows: (auto, 5mm, auto, 3.5mm, auto, 1fr, auto, 2.5mm, auto, 1fr, auto, 2.5mm, auto, 1fr, auto),
     columns: 100%,
     marke(8mm, 11pt),
     [],
@@ -99,9 +102,9 @@
     [],
     align(center, image(bytes(k.qr), format: "svg", width: 42mm, height: 42mm)),
     [],
-    align(center, text(10pt, fill: grau, if adresse != none { adresse } else { "" })),
+    align(center, text(11.5pt, fill: luma(40), if adresse != none { adresse } else { "" })),
     [],
-    align(center, code-kasten(k.code, if lang(k.code) { 22pt } else { 30pt }, (x: 4mm, y: 3.4mm))),
+    align(center, code-kasten(k.code, if lang(k.code) { 19pt } else { 26pt }, (x: 4mm, y: 3.4mm), sperrung: 0.13em)),
     [],
     align(center, text(11pt, zeilen(k.gueltig))),
     [],
@@ -161,7 +164,7 @@
   set page(
     paper: "a4", margin: (x: 18mm, top: 16mm, bottom: 18mm),
     footer: context text(10pt, fill: grau, grid(columns: (1fr, auto), column-gutter: 6mm,
-      [Nur für die Lehrkraft, nicht aushängen. Code verloren: in der App „neu ausstellen“.],
+      [Nur für die Lehrkraft, nicht aushängen. Code verloren: in Merici unter Klasse, Einstellungen, Anmeldecodes nachdrucken oder neu ausstellen.],
       [Seite #counter(page).display() von #counter(page).final().first()],
     )),
   )

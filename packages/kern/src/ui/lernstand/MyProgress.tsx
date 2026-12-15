@@ -403,7 +403,7 @@ export function KidMenu({ user, onLogout, onTour }: { user: User; onLogout: () =
             <MenuItem icon={<Inbox size={18} />} label="Meine Rückmeldungen" href={href.myFeedback()} onClick={close} count={unread} />
             {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} />}
             {onTour && <MenuItem icon={<Sparkles size={18} />} label="Tour starten" onClick={() => { close(); onTour(); }} />}
-            <MenuItem icon={<Bell size={18} />} label="Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
+            <MenuItem icon={<Bell size={18} />} label="Mitteilungen und E-Mails" onClick={() => { close(); setMailSettings(true); }} />
             <hr className="menu-sep" />
             <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={startUrl()} onClick={close} />
             <MenuItem icon={<LogOut size={18} />} label="Abmelden" onClick={() => { close(); onLogout(); }} />

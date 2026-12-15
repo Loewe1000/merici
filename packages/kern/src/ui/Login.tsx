@@ -166,7 +166,9 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
               readOnly={nameFor !== null}
               autoFocus={!fromQr}
             />
-            {fromQr && code === fromQr && !nameFor && <p className="login-code-qr" role="status"><Check size={18} aria-hidden="true" /> <span>Dein Code ist eingetragen. Tippe auf „Anmelden“, dann geht es in {profil.fach} weiter.</span></p>}
+            {/* Bestätigung nur bei vollständigem Code (codeComplete); ein abgeschnittener Link sagt, dass noch etwas fehlt */}
+            {fromQr && code === fromQr && !nameFor && codeComplete(code, codeKind ?? "code") && <p className="login-code-qr" role="status"><Check size={18} aria-hidden="true" /> <span>Dein Code ist eingetragen. Tippe auf „Anmelden“, dann geht es in {profil.fach} weiter.</span></p>}
+            {fromQr && code === fromQr && !nameFor && !codeComplete(code, codeKind ?? "code") && <p className="login-code-qr" role="status"><span>Noch ein Teil fehlt. Tippe den ganzen Code von deiner Karte ab.</span></p>}
             {nameFor && (
               <>
                 <p className="login-code-qr" role="status">

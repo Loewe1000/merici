@@ -96,7 +96,7 @@
   var SCHRITTE = [
     "Tippe in Safari auf Teilen (das Quadrat mit dem Pfeil nach oben).",
     "Wähle „Zum Home-Bildschirm“ und tippe auf „Hinzufügen“.",
-    "Öffne Merici über das neue Symbol und schalte hier die Mitteilungen ein.",
+    "Öffne Merici über das neue Symbol. Tippe dort auf dieser Seite auf „Mitteilungen erlauben“.",
   ];
   var WEG = "merici-app-hinweis-weg";
 
@@ -267,6 +267,8 @@
           schliessen.addEventListener("click", function () {
             try { localStorage.setItem(WEG, "1"); } catch (e) { /* ohne Speicher */ }
             teil.hidden = true;
+            // statt der Anleitung der kurze Tipp: So bleibt sichtbar, wo es weitergeht
+            if (wege) wege.hidden = false;
           });
           teil.hidden = false;
           if (wege) wege.hidden = true;
@@ -279,6 +281,10 @@
       }
       teil.hidden = false;
       if (wege) wege.hidden = true;
+      // Verweis auf „Mein Konto“ (welche Mitteilungen, je Fach abweichen): im Fach der Anmeldung
+      var verweis = el("konto");
+      var verweisLink = verweis && verweis.querySelector("a");
+      if (verweisLink) { verweisLink.setAttribute("href", apiFach + "/#/konto"); verweis.hidden = false; }
       if (Notification.permission === "denied") {
         text.textContent = istIos()
           ? "Mitteilungen sind für Merici blockiert. Erlaube sie in den Einstellungen des Geräts: Einstellungen, Mitteilungen, dann Merici."

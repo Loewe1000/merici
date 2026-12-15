@@ -173,7 +173,7 @@ export function WochenLegende({ ferien, laufend, leer = false }: { ferien: boole
       <li><span className="ue-muster ue-muster-balken" aria-hidden="true" />Balken: eine Woche (KW mit Datum des Montags)</li>
       {ferien && <li><span className="ue-muster ue-muster-ferien" aria-hidden="true" />Schraffiert: Ferienwoche ohne Übung</li>}
       {laufend && <li><span className="ue-muster ue-muster-laufend" aria-hidden="true" />Gestrichelt: laufende Woche, noch nicht zu Ende</li>}
-      {leer && <li><span className="ue-muster ue-muster-leer" aria-hidden="true" />Flacher Strich: nichts geübt</li>}
+      {leer && <li><span className="ue-muster ue-muster-leer" aria-hidden="true" />Flach: nichts geübt</li>}
     </ul>
   );
 }

@@ -35,7 +35,7 @@ export function AdminNotifications() {
   return (
     <div className="admin-notifications" style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 720 }}>
       <p className="muted small-print" style={{ margin: 0 }}>
-        Jede Person wählt im Kontomenü unter „Benachrichtigungen“ selbst, was sie per E-Mail oder als Mitteilung bekommt. Hier steht, ob das für die Schule eingerichtet ist.
+        Jede Person wählt im Kontomenü unter „Mitteilungen und E-Mails“ selbst, was sie per E-Mail oder als Mitteilung bekommt. Hier steht, ob das für die Schule eingerichtet ist.
       </p>
 
       <section style={box}>

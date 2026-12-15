@@ -14,7 +14,17 @@
 .lc-offen .button.small { min-height: 44px; }
 .lc-gefahr { color: var(--danger, #b42318) !important; }
 .lc-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin: 0; }
-.lc-list { list-style: none; margin: 0; padding: 0 4px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); max-height: min(46vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
+/* Liste der Kinder: eigener Scrollbereich mit sichtbarer Leiste und Schatten an der Kante, hinter der noch Kinder stehen (verschwindet am Ende) */
+.lc-list {
+  list-style: none; margin: 0; padding: 0 4px 0 0; border: 1px solid var(--line); border-radius: 10px; max-height: min(46vh, 420px); overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--line-strong, #8b95a3) transparent;
+  background: linear-gradient(var(--surface, #fff) 30%, transparent) top / 100% 24px no-repeat local, linear-gradient(transparent, var(--surface, #fff) 70%) bottom / 100% 24px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, .22), transparent) top / 100% 12px no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, .22), transparent) bottom / 100% 12px no-repeat scroll;
+  background-color: var(--surface, #fff);
+}
+.lc-list::-webkit-scrollbar { width: 10px; }
+.lc-list::-webkit-scrollbar-thumb { background: var(--line-strong, #8b95a3); border-radius: 6px; border: 2px solid var(--surface, #fff); }
+.lc-list .lc-item { padding-left: 10px; }
 .lc-list .lc-item:last-child { border-bottom: 0; }
 .lc-vorgaben { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
 .lc-vorgabe { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; background: var(--surface, #fff); }
@@ -24,10 +34,18 @@
 .lc-vorgabe-text { font-size: .9rem; line-height: 1.4; color: color-mix(in srgb, var(--ink) 78%, transparent); }
 .lc-mehr { margin-top: 4px; }
 .lc-mehr > .lc-row, .lc-mehr > .lc-date { margin-left: 4px; }
-.lc-fuss-hinweis { margin-right: auto; align-self: center; font-size: .9rem; color: color-mix(in srgb, var(--ink) 78%, transparent); }
-.lc-zurueck { align-self: flex-start; min-height: 44px; margin-bottom: 4px; }
-.lc-empfohlen { border-width: 2px; border-color: var(--accent-strong, var(--accent)); }
-.lc-frei { margin: 10px 0 0; font-size: .9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Grund, warum „Code erzeugen“ noch gesperrt ist: normale Textgröße, dunkel, direkt neben dem Knopf */
+.lc-fuss-hinweis { margin-right: auto; align-self: center; font-size: 1rem; color: var(--ink); }
+/* Fußleiste mit Trennlinie, gesperrter Hauptknopf mit genug Kontrast (dunkle Schrift auf hellem Grund statt blassem Grün) */
+.lc-dialog .dialog-actions { border-top: 1px solid var(--line); }
+.lc-dialog .button.primary:disabled, html[data-role] .lc-dialog .button.primary:disabled {
+  opacity: 1; background: var(--surface-2, #eef0f3); color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); border-color: var(--line-strong, #8b95a3);
+}
+/* beide Textlinks gleich: Markenfarbe, fett, ohne Unterstreichung, bündig am Text */
+.link-button.lc-zurueck { align-self: flex-start; min-height: 44px; margin-bottom: 4px; padding: 0 !important; font-weight: 600; text-decoration: none; color: var(--accent-strong, var(--accent)); }
+.link-button.lc-zurueck:hover { text-decoration: underline; }
+.lc-empfohlen .lc-print-choice { border-color: var(--accent-strong, var(--accent)); box-shadow: inset 0 0 0 1px var(--accent-strong, var(--accent)); }
+.lc-frei { font-size: .875rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 14px 10px 46px; }
 
 .lc-item { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .lc-row { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; flex: 1 1 200px; min-width: 0; }
@@ -52,14 +70,24 @@
 
 .lc-print { margin: 0 0 16px; }
 .lc-print-title { font-size: 1rem; margin: 0 0 8px; }
-.lc-print-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+/* Kacheln: gleiche Höhe je Reihe, Symbol fest 20 px links oben, Text linksbündig; Fokusrahmen nur bei Tastaturfokus */
+.lc-print-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: 8px; }
+.lc-print-kachel { display: flex; flex-direction: column; min-width: 0; border-radius: 12px; background: var(--surface, #fff); }
+.lc-print-kachel:has(.lc-frei) .lc-print-choice { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; flex: 0 0 auto; }
+.lc-print-kachel:has(.lc-frei) .lc-frei { border: 1px solid var(--line-strong, var(--line)); border-top: 0; border-radius: 0 0 12px 12px; flex: 1 1 auto; align-content: flex-start; }
+.lc-empfohlen:has(.lc-frei) .lc-frei { border-color: var(--accent-strong, var(--accent)); box-shadow: inset 1px 0 0 var(--accent-strong, var(--accent)), inset -1px 0 0 var(--accent-strong, var(--accent)), inset 0 -1px 0 var(--accent-strong, var(--accent)); }
 .lc-print-choice {
-  display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; text-align: left; cursor: pointer;
+  display: flex; align-items: flex-start; justify-content: flex-start; gap: 12px; flex: 1 1 auto; width: 100%; min-height: 64px; padding: 12px 14px; text-align: left; cursor: pointer;
   border-radius: 12px; border: 1px solid var(--line-strong, var(--line)); background: var(--surface, #fff); color: var(--ink); font: inherit;
 }
+.lc-print-choice > svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
 .lc-print-choice:hover:not(:disabled) { border-color: var(--accent, #2f5bd3); }
 .lc-print-choice:disabled { opacity: .6; cursor: default; }
-.lc-print-choice > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lc-print-choice:focus { outline: none; }
+.lc-print-choice:focus-visible { outline: 2px solid var(--accent-strong, var(--accent, #2f5bd3)); outline-offset: 2px; }
+.lc-print-choice > span { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; text-align: left; }
+.lc-print-status { margin: 8px 0 0; font-size: .9rem; color: color-mix(in srgb, var(--ink) 78%, transparent); }
+.lc-print-status.fertig { color: var(--ink); font-weight: 600; }
 .lc-print-label { font-weight: 600; }
 .lc-print-text { font-size: .875rem; color: var(--muted); }
 /* Eintragsaktionen: Textknöpfe mit 44 px Tippfläche (iPad), 12 px Abstand, Symbol mit Luft zum Text */

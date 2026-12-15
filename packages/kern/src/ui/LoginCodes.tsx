@@ -481,9 +481,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
                 ))}
               </tbody>
             </table>
-            <p className="muted small-print">
-              Die PDF-Datei enthält die Codes. Lösche sie nach dem Drucken. Offene Codes kannst du später hier wieder anzeigen und drucken.
-            </p>
+            <p className="muted small-print">Offene Codes kannst du später hier wieder anzeigen und drucken.</p>
             {error && <p className="report-problem" role="alert">{error}</p>}
           </div>
         )}
@@ -492,7 +490,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
           {!created ? (
             <>
               {students.length > 0 && (picked.size === 0 || !untilOk) && (
-                <span className="lc-fuss-hinweis" role="status">{picked.size === 0 ? "Wähle erst Kinder aus." : validity === "date" ? "Wähle ein Datum." : "Wähle, wie lange der Code gilt."}</span>
+                <span className="lc-fuss-hinweis" role="status">{picked.size === 0 ? "Wähle zuerst oben Kinder aus." : validity === "date" ? "Wähle ein Datum." : "Wähle, wie lange der Code gilt."}</span>
               )}
               <button type="button" className="button ghost" disabled={busy} onClick={close}>Abbrechen</button>
               <button type="button" className="button primary" disabled={busy || picked.size === 0 || !untilOk} onClick={() => void create()}>
@@ -547,7 +545,7 @@ function printSheet(sheetId?: string) {
  * sonst blockiert Safari ihn nach dem Warten als Popup; Drucken über einen unsichtbaren Rahmen ergibt in Safari leere Seiten.
  * Ist kein Tab da, wird die Datei heruntergeladen. Fehlt Typst auf dem Server, druckt der Browser die Karten selbst.
  */
-async function printCards(cards: CardText[], win: Window | null, sheet: PrintSheet = {}) {
+async function printCards(cards: CardText[], win: Window | null, sheet: PrintSheet = {}): Promise<"tab" | "datei" | "browser"> {
   const { layout = "karten10", adresse, kopf, filename = "karten.pdf", marke, sheetId, frei } = sheet;
   const response = await fetch("/api/login-codes/cards.pdf", {
     method: "POST", credentials: "same-origin",
@@ -558,14 +556,14 @@ async function printCards(cards: CardText[], win: Window | null, sheet: PrintShe
     let message = "";
     try { message = ((await response.json()) as { error?: string }).error ?? ""; } catch { /* kein JSON */ }
     win?.close();
-    if (response.status === 503 && /Typst/.test(message) && layout === "karten10") return printSheet(sheetId);
+    if (response.status === 503 && /Typst/.test(message) && layout === "karten10") { printSheet(sheetId); return "browser"; }
     throw new Error(message || `Die Karten konnten nicht erzeugt werden (Fehler ${response.status}).`);
   }
   const blobUrl = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: "application/pdf" }));
   window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10 * 60_000);
   if (win && !win.closed) {
     win.location.href = blobUrl;
-    return;
+    return "tab";
   }
   const link = document.createElement("a");
   link.href = blobUrl;
@@ -573,6 +571,7 @@ async function printCards(cards: CardText[], win: Window | null, sheet: PrintShe
   document.body.append(link);
   link.click();
   link.remove();
+  return "datei";
 }
 
 /** Drucklayouts (kern/typst/codekarten.typ) */
@@ -614,54 +613,76 @@ const PRINT_CHOICES: { layout: PrintLayout; label: string; text: string; file: s
 /** Anleitung auf der Karte je Layout (A5 bringt die Anleitung selbst mit); nie nur „iPad“: auch Handy und Laptop */
 const LOGIN_HINT: Record<PrintLayout, string> = {
   karten10: "Mit der Kamera scannen und auf „Anmelden“ tippen.",
-  a6: "Mit der Kamera deines Geräts scannen und auf „Anmelden“ tippen. Ohne Kamera: die Adresse unter dem QR-Code im Browser öffnen und mit dem Code anmelden.",
+  a6: "Mit der Kamera deines Geräts scannen und auf „Anmelden“ tippen. Ohne Kamera: die Adresse unter dem QR-Code im Browser öffnen und mit dem Code anmelden. Bewahre die Karte auf: Du brauchst den Code wieder, wenn du abgemeldet bist.",
   a5: "",
   uebersicht: "",
 };
 
-/** Vier PDF-Knöpfe für Anmeldecodes; bei wenigen Kärtchen lässt sich ein angefangenes Blatt weiter nutzen (erste freie Stelle) */
+/**
+ * Vier PDF-Kacheln für Anmeldecodes, alle gleich gebaut (Symbol links, Text linksbündig, gleiche Höhe). Ein Klick erstellt das PDF sofort;
+ * darunter steht, dass es erstellt wird und wann es fertig ist, mit dem Hinweis, die Datei nach dem Drucken zu löschen. Bei wenigen Kärtchen
+ * lässt sich ein angefangenes Blatt weiter nutzen: Die Wahl der ersten freien Stelle steht nur in der Kachel „Kleine Kärtchen“.
+ */
 function PrintChoices({ cards, adresse, kopf, marke }: { cards: CardText[]; adresse: string; kopf?: PrintSheet["kopf"]; marke?: "merici" }) {
   const [busy, setBusy] = useState<PrintLayout | null>(null);
+  const [fertig, setFertig] = useState<{ layout: PrintLayout; wie: "tab" | "datei" | "browser" } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [frei, setFrei] = useState(0);
   const sheetId = `lc-sheet-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const freiId = `${sheetId}-frei`;
+  const titleId = `${sheetId}-titel`;
+  const labelOf = (layout: PrintLayout) => PRINT_CHOICES.find((c) => c.layout === layout)?.label ?? "";
   async function run(choice: (typeof PRINT_CHOICES)[number]) {
     setBusy(choice.layout);
+    setFertig(null);
     setError(null);
     const win = window.open("", "_blank");
     if (win) win.document.title = "PDF wird erstellt …";
     const filename = `Anmeldecodes-${fileSafe(kopf?.titel ?? "")}-${choice.file}.pdf`;
     try {
-      await printCards(cards.map((c) => ({ ...c, hinweis: LOGIN_HINT[choice.layout] })), win, {
+      const wie = await printCards(cards.map((c) => ({ ...c, hinweis: LOGIN_HINT[choice.layout] })), win, {
         layout: choice.layout, adresse, kopf, filename, marke, sheetId, frei: choice.layout === "karten10" ? frei : 0,
       });
+      setFertig({ layout: choice.layout, wie });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(null);
     }
   }
+  const status = busy
+    ? `PDF „${labelOf(busy)}“ wird erstellt …`
+    : fertig
+      ? fertig.wie === "browser"
+        ? `„${labelOf(fertig.layout)}“ geht an den Drucker.`
+        : `PDF „${labelOf(fertig.layout)}“ ist fertig${fertig.wie === "tab" ? " und in einem neuen Tab geöffnet" : " und heruntergeladen"}. Lösche die Datei nach dem Drucken, sie enthält die Codes.`
+      : "Die PDF-Datei enthält die Codes. Lösche sie nach dem Drucken.";
   return (
-    <section className="lc-print" aria-labelledby="lc-print-title">
-      <h3 id="lc-print-title" className="lc-print-title">Als PDF drucken</h3>
+    <section className="lc-print" aria-labelledby={titleId}>
+      <h3 id={titleId} className="lc-print-title">Als PDF drucken</h3>
       <div className="lc-print-grid">
-        {PRINT_CHOICES.map((choice) => (
-          <button key={choice.layout} type="button" className={"lc-print-choice" + (choice.empfohlen ? " lc-empfohlen" : "")} disabled={busy !== null} onClick={() => void run(choice)}>
-            <Printer size={20} aria-hidden="true" />
-            <span>
-              <span className="lc-print-label">{busy === choice.layout ? "Einen Moment …" : choice.label}</span>
-              <span className="lc-print-text">{choice.text}</span>
-            </span>
-          </button>
-        ))}
+        {PRINT_CHOICES.map((choice) => {
+          const mitFrei = choice.layout === "karten10" && cards.length < CARDS_PER_PAGE;
+          return (
+            <div key={choice.layout} className={"lc-print-kachel" + (choice.empfohlen ? " lc-empfohlen" : "")}>
+              <button type="button" className="lc-print-choice" disabled={busy !== null} onClick={() => void run(choice)}>
+                <Printer size={20} aria-hidden="true" />
+                <span>
+                  <span className="lc-print-label">{busy === choice.layout ? "Wird erstellt …" : choice.label}</span>
+                  <span className="lc-print-text">{choice.text}</span>
+                </span>
+              </button>
+              {mitFrei && (
+                <span className="lc-frei">
+                  <span id={freiId}>Angefangenes Blatt? Erste freie Stelle:</span>
+                  <Select size="sm" aria-labelledby={freiId} value={frei} onChange={setFrei} options={Array.from({ length: CARDS_PER_PAGE - cards.length + 1 }, (_, i) => ({ value: i, label: String(i + 1) }))} />
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
-      {cards.length < CARDS_PER_PAGE && (
-        <p className="lc-frei">
-          <span id={freiId}>Angefangenes Blatt mit kleinen Kärtchen? Erste freie Stelle:</span>
-          <Select size="sm" aria-labelledby={freiId} value={frei} onChange={setFrei} options={Array.from({ length: CARDS_PER_PAGE - cards.length + 1 }, (_, i) => ({ value: i, label: String(i + 1) }))} />
-        </p>
-      )}
+      <p className={"lc-print-status" + (fertig && !busy ? " fertig" : "")} role="status">{status}</p>
       {error && <p className="report-problem" role="alert">{error}</p>}
       {createPortal(<CardSheet id={sheetId} cards={cards.map((c) => ({ ...c, hinweis: LOGIN_HINT.karten10 }))} />, document.body)}
     </section>
@@ -726,9 +747,9 @@ function loginCards(created: ShownCodes, className: string, base: string): CardT
   const zeile = classLabel(className);
   // kindgerecht, „Gib ihn niemandem.“ als eigene Zeile (\n, Typst und Browser-Druck setzen sie um)
   const gueltig = (c: ShownCode) => (c.alleFaecher
-    ? `Dein Schlüssel für alle Fächer bis ${longDate(c.expiresAt)}.\nGib ihn niemandem.`
+    ? `Dein Anmeldecode für alle Fächer bis ${longDate(c.expiresAt)}.\nGib ihn niemandem.`
     : c.reusable
-      ? `Dein Schlüssel bis ${longDate(c.expiresAt)}.\nGib ihn niemandem.`
+      ? `Dein Anmeldecode bis ${longDate(c.expiresAt)}.\nGib ihn niemandem.`
       : `Gilt nur einmal, bis ${validText(c.expiresAt)}.`);
   const hinweis = LOGIN_HINT.karten10;
   // Code für alle Fächer: QR-Code auf die Startseite (/anmelden#code=…), nicht auf das Fach

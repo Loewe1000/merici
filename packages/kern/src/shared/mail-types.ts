@@ -38,6 +38,8 @@ export interface MailSettings {
    * wirksame Stand. Fehlt das Feld, gilt der Schalter je Art wie bisher.
    */
   konto?: { fach: string; kinds: Partial<Record<MailKind, PushFachWahl>>; alle: Partial<Record<MailKind, boolean>> };
+  /** nur mit gemeinsamem Konto: Kind ohne IServ-Anmeldung (nur mit Anmeldecode) und ohne Adresse. E-Mails kommen dann nie an. */
+  ohneIserv?: boolean;
 }
 
 /** Abweichung eines Fachs von der Einstellung für alle Fächer (Paket 16, Ergänzung) */
@@ -50,11 +52,15 @@ export interface KontoBenachrichtigungen {
   faecher: { fach: string; name: string; hier: boolean }[];
   /** weitere Fächer der Person ohne Konto-Sitzung: Dort wirkt diese Liste nicht, es gilt die Einstellung im Fach (Namen, feste Reihenfolge) */
   ohneKonto: { fach: string; name: string }[];
+  /** Kind ohne IServ-Anmeldung und ohne Adresse: E-Mails gibt es nicht, nur Mitteilungen */
+  ohneIserv?: boolean;
   arten: {
     art: MailKind;
     label: string;
     /** Eintrag für alle Fächer: true/false, null = nicht festgelegt (dann gilt die Einstellung in jedem Fach) */
     alle: boolean | null;
+    /** Anzeige des Schalters für alle Fächer, solange `alle` null ist: die Einstellung im antwortenden Fach (sonst aus) */
+    standard: boolean;
     /** je Fach der Person: Abweichung, oder null, wenn es die Art in diesem Fach nicht gibt (Rolle) */
     faecher: Record<string, PushFachWahl | null>;
   }[];

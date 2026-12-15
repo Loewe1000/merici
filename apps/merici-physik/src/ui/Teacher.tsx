@@ -161,7 +161,7 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
         <a className={"nav-link nav-challenges" + (area === "challenges" ? " active" : "")} href={href.teacherChallenges()} aria-current={area === "challenges" ? "page" : undefined}>Challenges</a>
         {canWorkshop && <a className={"nav-link nav-workshop" + (area === "workshop" ? " active" : "")} href={href.teacherWorkshop()} aria-current={area === "workshop" ? "page" : undefined}>Werkstatt</a>}
         {/* „Alle Fächer“ gehört zu keinem Fach: auf der Seite selbst ein eigener, aktiver Reiter, damit die Kopfleiste nicht „Start“ meint */}
-        {route.name === "alleFaecher" && <a className="nav-link active" href={href.alleFaecher()} aria-current="page">Alle Fächer</a>}
+        {route.name === "alleFaecher" && <a className="nav-link nav-alle-faecher active" href={href.alleFaecher()} aria-current="page">Alle Fächer</a>}
       </nav>
       <div className="topbar-right">
         <Pop
@@ -178,11 +178,11 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
               <MenuItem icon={<Trophy size={18} />} label="Challenges" href={href.teacherChallenges()} onClick={close} narrowOnly />
               {canWorkshop && <MenuItem icon={<Hammer size={18} />} label="Werkstatt" href={href.teacherWorkshop()} onClick={close} narrowOnly />}
               {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} active={route.name === "myKonto"} />}
-              <MenuItem icon={<Bell size={18} />} label="Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
+              <MenuItem icon={<Bell size={18} />} label="Mitteilungen und E-Mails" onClick={() => { close(); setMailSettings(true); }} />
               <MenuItem icon={<Inbox size={18} />} label={BEGRIFF.meineNachrichten} href={href.myFeedback()} onClick={close} count={myUnread} />
               <MenuItem icon={<Settings size={18} />} label={BEGRIFF.tastenfeldAnzeige} onClick={() => { close(); setPadSettings(true); }} />
               {klassenGruppe && <hr className="menu-sep" />}
-              {(alleFaecher || route.name === "alleFaecher") && <MenuItem icon={<Layers size={18} />} label="Alle Fächer" href={href.alleFaecher()} onClick={close} active={route.name === "alleFaecher"} />}
+              {(alleFaecher || route.name === "alleFaecher") && <MenuItem icon={<Layers size={18} />} label="Klassen über alle Fächer" href={href.alleFaecher()} onClick={close} active={route.name === "alleFaecher"} />}
               {kontoSitzungAktiv() && kontoUebersichtAktiv() && <MenuItem icon={<Users size={18} />} label="Klassenleitung" href={href.myKonto()} onClick={close} />}
               <hr className="menu-sep" />
               <MenuItem icon={<Sparkles size={18} />} label="Touren" href={href.teacherTours()} onClick={close} />

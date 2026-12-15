@@ -7,9 +7,9 @@ import { Hono, type Context } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import { get, type Db } from "@app/server/db.ts";
 import { HttpError, readJson } from "../errors.ts";
-import { MAIL_KINDS, MAIL_KIND_INFO, MAIL_USER_SQL, isMailAdmin, isMailKind, parseClock, setMailClock, kindsFor, mailSettings, setMailAdmins, setMailHour, setMailPref, setMailRhythm, type MailUser } from "./prefs.ts";
+import { MAIL_KINDS, MAIL_KIND_INFO, MAIL_USER_SQL, addressOf, isMailAdmin, isMailKind, parseClock, setMailClock, kindsFor, mailSettings, setMailAdmins, setMailHour, setMailPref, setMailRhythm, type MailUser } from "./prefs.ts";
 import { verifyUnsubscribe } from "./token.ts";
-import { addDevice, deviceCount, hasDevice, pushEnabled, removeDevice, setPushPref } from "../push/store.ts";
+import { addDevice, deviceCount, hasDevice, pushEnabled, pushPrefEnabled, removeDevice, setPushPref } from "../push/store.ts";
 import { plausibleEndpoint, sendPush } from "../push/webpush.ts";
 import { activePushKeys, pushSwitchedOn, setPushSwitch, vapidKeys } from "../push/keys.ts";
 import { offeneHausaufgaben } from "../push/offen.ts";
@@ -28,16 +28,25 @@ export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; liv
   const pushKeys = () => activePushKeys(db, secret);
   /** Benachrichtigungen für alle Fächer (Paket 16, Ergänzung): Stand der Konto-Person, null ohne gemeinsames Konto. Fehler gibt 503. */
   const kontoLage = (user: MailUser) => kontoPruefung(() => kontoBenachrichtigungsLage(db, user.id));
+  /** Hat sich die Fach-Person nie mit IServ angemeldet (Spalte sub leer)? Fehler (alte Tabelle ohne Spalte) zählen als nein. */
+  const ohneIservAnmeldung = (userId: string): boolean => {
+    try { return !get<{ sub: string | null }>(db, "SELECT sub FROM users WHERE id = ?", userId)?.sub; } catch { return false; }
+  };
   const settingsOf = (user: MailUser): MailSettings => {
     const keys = pushKeys();
     const settings = mailSettings(db, user, live(), keys ? { publicKey: keys.publicKey, devices: deviceCount(db, user.id), enabled: (kind) => pushEnabled(db, user, kind) } : null);
     // Fehler der Konto-Ebene (Datenbank besetzt …) dürfen die E-Mail- und Fach-Einstellungen nicht mitreißen: dann ohne `konto`
     let lage: ReturnType<typeof kontoLage> = null;
-    if (keys) { try { lage = kontoLage(user); } catch { lage = null; } }
+    if (keys || user.role === "student") { try { lage = kontoLage(user); } catch { lage = null; } }
     if (!lage) return settings;
+    // Kind ohne IServ-Anmeldung (nur mit Anmeldecode, Spalte sub leer) und ohne gespeicherte Adresse: E-Mails kämen nie an. Nur mit
+    // gemeinsamem Konto (Einzel-Container wie vorher).
+    const ohneIserv = user.role === "student" && !settings.address && ohneIservAnmeldung(user.id);
+    if (!keys) return ohneIserv ? { ...settings, ohneIserv } : settings;
     const arten = kindsFor(user);
     return {
       ...settings,
+      ...(ohneIserv ? { ohneIserv } : {}),
       konto: {
         fach: lage.fach,
         kinds: Object.fromEntries(arten.map((art) => [art, fachWahl(lage.zeilen, art, lage.fach)])) as Partial<Record<MailKind, PushFachWahl>>,
@@ -56,13 +65,17 @@ export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; liv
       f.fach === lage.fach ? kindsFor(user) : MAIL_KINDS.filter((art) => MAIL_KIND_INFO[art].defaults.admin === undefined && MAIL_KIND_INFO[art].defaults[f.rolle] !== undefined);
     const jeFach = new Map(faecher.map((f) => [f.fach, new Set(artenIn(f))]));
     const arten = MAIL_KINDS.filter((art) => faecher.some((f) => jeFach.get(f.fach)!.has(art)));
+    const hierArten = jeFach.get(lage.fach) ?? new Set<MailKind>();
     return {
+      ...(user.role === "student" && ohneIservAnmeldung(user.id) && !addressOf(db, user.id) ? { ohneIserv: true } : {}),
       faecher: faecher.map((f) => ({ fach: f.fach, name: fachName(f.fach), hier: f.fach === lage.fach })),
       ohneKonto: [...lage.ohneKonto].sort((a, b) => rang(a) - rang(b)).map((fach) => ({ fach, name: fachName(fach) })),
       arten: arten.map((art) => ({
         art,
         label: MAIL_KIND_INFO[art].label,
         alle: alleWahl(lage.zeilen, art),
+        // Anzeige, solange für alle Fächer nichts festgelegt ist: die Einstellung in diesem Fach (sonst aus, wie der Standard)
+        standard: hierArten.has(art) ? pushPrefEnabled(db, user.id, art) : false,
         faecher: Object.fromEntries(faecher.map((f) => [f.fach, jeFach.get(f.fach)!.has(art) ? fachWahl(lage.zeilen, art, f.fach) : null])),
       })),
     };
@@ -228,7 +241,7 @@ export function mailPublicRoutes({ db, secret, appName, publicUrl }: { db: Db; s
     const user = get<MailUser>(db, `SELECT ${MAIL_USER_SQL} FROM users u WHERE u.id = ?`, parsed.userId);
     return user ? { user, kind: parsed.kind } : null;
   };
-  const invalid = (c: Context) => c.html(page(appName, "Link ungültig", `<h1>Dieser Link funktioniert nicht</h1><p>Vielleicht ist er unvollständig. Du kannst die E-Mails auch in der App abbestellen: im Menü unter „Benachrichtigungen“.</p><p><a href="${esc(publicUrl)}/">Zu ${esc(appName)}</a></p>`), 400);
+  const invalid = (c: Context) => c.html(page(appName, "Link ungültig", `<h1>Dieser Link funktioniert nicht</h1><p>Vielleicht ist er unvollständig. Du kannst die E-Mails auch in der App abbestellen: im Menü unter „Mitteilungen und E-Mails“.</p><p><a href="${esc(publicUrl)}/">Zu ${esc(appName)}</a></p>`), 400);
 
   app.get("/abmelden", (c) => {
     const token = c.req.query("t");
@@ -238,7 +251,7 @@ export function mailPublicRoutes({ db, secret, appName, publicUrl }: { db: Db; s
     const action = `/mail/abmelden?t=${encodeURIComponent(token!)}`;
     return c.html(page(appName, "Abbestellen", `<h1>E-Mails abbestellen</h1><p>Möchtest du ${esc(label)} von ${esc(appName)} nicht mehr bekommen?</p>
 <form method="post" action="${esc(action)}"><button type="submit" name="was" value="diese">Abbestellen</button>${found.kind === "alle" ? "" : `<button type="submit" class="leise" name="was" value="alle">Alle E-Mails abbestellen</button>`}</form>
-<p>Einschalten kannst du sie jederzeit wieder in der App im Menü unter „Benachrichtigungen“.</p>`));
+<p>Einschalten kannst du sie jederzeit wieder in der App im Menü unter „Mitteilungen und E-Mails“.</p>`));
   });
 
   app.post("/abmelden", async (c) => {
@@ -251,7 +264,7 @@ export function mailPublicRoutes({ db, secret, appName, publicUrl }: { db: Db; s
     for (const kind of kinds) if (kindsFor(found.user).includes(kind)) setMailPref(db, found.user, kind, false);
     if (form["List-Unsubscribe"] === "One-Click") return c.text("Abbestellt.");
     const what = all ? "Du bekommst keine E-Mails mehr" : `Du bekommst keine E-Mails mehr zu „${MAIL_KIND_INFO[kinds[0]!].label}“`;
-    return c.html(page(appName, "Abbestellt", `<h1>Erledigt</h1><p>${esc(what)} von ${esc(appName)}.</p><p>Einschalten kannst du sie jederzeit wieder in der App im Menü unter „Benachrichtigungen“.</p><p><a href="${esc(publicUrl)}/">Zu ${esc(appName)}</a></p>`));
+    return c.html(page(appName, "Abbestellt", `<h1>Erledigt</h1><p>${esc(what)} von ${esc(appName)}.</p><p>Einschalten kannst du sie jederzeit wieder in der App im Menü unter „Mitteilungen und E-Mails“.</p><p><a href="${esc(publicUrl)}/">Zu ${esc(appName)}</a></p>`));
   });
 
   return app;

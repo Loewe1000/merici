@@ -1,18 +1,18 @@
-// Dialog „Benachrichtigungen“ (Kontomenü, Lehrkräfte und Kinder): je Art ein Schalter für E-Mail und, wenn der Server Mitteilungen
+// Dialog „Mitteilungen und E-Mails“ (Kontomenü, Lehrkräfte und Kinder): je Art ein Schalter für E-Mail und, wenn der Server Mitteilungen
 // Mitteilungen eingeschaltet hat (Verwaltung), einer für Mitteilungen auf den angemeldeten Geräten (Web-Push, kern/src/push.ts); sofort gespeichert.
 // Lehrkräfte haben Klasse gegen Klasse vorab an (Admins zusätzlich die Übersicht der Rückmeldungen); Kinder haben alles aus, bis sie selbst etwas einschalten.
 // Ohne gespeicherte Adresse geht nichts raus: dann steht hier ein Hinweis (Adresse kommt mit der nächsten IServ-Anmeldung).
-// Mit gemeinsamem Konto (settings.konto, Paket 16): Mitteilungen gelten für alle Fächer zusammen („Mein Konto“); hier steht je Art nur die
-// Zeile für dieses Fach („wie alle Fächer“, „an“, „aus“) mit dem ausgeschriebenen Stand und dem Hinweis, wo die Einstellung für alle Fächer liegt.
+// Mit gemeinsamem Konto (settings.konto, Paket 16): Mitteilungen gelten für alle Fächer zusammen („Mein Konto“); hier ist der Schalter je Art
+// der wirksame Stand in diesem Fach. Umlegen setzt die Abweichung dieses Fachs (gleich wie für alle Fächer = keine Abweichung), darunter steht,
+// ob das Fach abweicht. E-Mail und Mitteilung sind beide Schalter. Kinder ohne IServ-Anmeldung (settings.ohneIserv) sehen keine E-Mail-Zeilen.
 // Aufbau wie in „Mein Konto“: je Art eine Karte, darin links die Beschriftung, rechts die Wahl.
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { apiRequest, errorMessage } from "@app/src/api";
-import type { MailKind, MailSettings, MailSettingChange, PushFachWahl } from "../shared/mail-types";
+import type { MailKind, MailSettings, MailSettingChange } from "../shared/mail-types";
 import { fachName } from "../shared/konto-types";
 import { appAboFaecher, aufIos, disablePush, enablePush, pushState, syncPush, testPush, type PushState } from "../push";
 import { Segment, Toggle } from "./controls";
-import { FACH_WAHLEN } from "./KontoBenachrichtigungen";
 import "./mail-settings.css";
 
 /** Mitteilungen auf diesem Gerät: Zustand und Knöpfe */
@@ -70,7 +70,7 @@ function DevicePush({ settings, onSettings }: { settings: MailSettings & { push:
           <ol className="mail-schritte">
             <li>In Safari auf Teilen tippen (Quadrat mit Pfeil nach oben).</li>
             <li>„Zum Home-Bildschirm“ wählen.</li>
-            <li>Die App über das neue Symbol öffnen und die Mitteilungen hier einschalten.</li>
+            <li>Die App über das neue Symbol öffnen, im Menü „Mitteilungen und E-Mails“ wählen und auf „Mitteilungen erlauben“ tippen.</li>
           </ol>
         </div>
       )}
@@ -94,15 +94,22 @@ function DevicePush({ settings, onSettings }: { settings: MailSettings & { push:
   );
 }
 
-/** Wirksamer Stand bei „wie alle Fächer“, ausgeschrieben */
-function standText(push: boolean, alle: boolean | undefined): string {
-  if (alle === undefined) return `Gerade ${push ? "an" : "aus"}. In „Mein Konto“ ist für alle Fächer noch nichts festgelegt.`;
-  return `Gerade ${alle ? "an" : "aus"}, so wie du es in „Mein Konto“ für alle Fächer eingestellt hast.`;
+/** Stand mit gemeinsamem Konto, ausgeschrieben: weicht dieses Fach von „Mein Konto“ ab? */
+function standText(konto: NonNullable<MailSettings["konto"]>, kind: MailKind, fach: string): string {
+  const wahl = konto.kinds[kind] ?? "wie-alle";
+  const alle = konto.alle[kind];
+  if (wahl !== "wie-alle") return `Nur für ${fach} so eingestellt. In „Mein Konto“ gilt für alle Fächer ${alle === undefined ? "noch nichts" : alle ? "an" : "aus"}.`;
+  return alle === undefined ? "In „Mein Konto“ ist für alle Fächer noch nichts festgelegt." : "Wie in „Mein Konto“ für alle Fächer.";
 }
 
-/** Mitteilung mit gemeinsamem Konto: Abweichung dieses Fachs (wie alle Fächer, an, aus) */
-function FachWahl({ kind, konto, disabled, labelId, onChange }: { kind: MailKind; konto: NonNullable<MailSettings["konto"]>; disabled: boolean; labelId: string; onChange: (wahl: PushFachWahl) => void }) {
-  return <Segment size="sm" aria-labelledby={labelId} value={konto.kinds[kind] ?? "wie-alle"} disabled={disabled} options={FACH_WAHLEN} onChange={onChange} />;
+/**
+ * Schalter mit gemeinsamem Konto: neue Abweichung dieses Fachs. Gleich wie für alle Fächer heißt keine Abweichung; ist für alle Fächer noch
+ * nichts festgelegt, gilt weiter die Einstellung im Fach (push), die Abweichung bleibt „wie alle Fächer“.
+ */
+function kontoAenderung(konto: NonNullable<MailSettings["konto"]>, kind: MailKind, an: boolean): MailSettingChange {
+  const alle = konto.alle[kind];
+  if (alle === undefined) return { kind, push: an, pushFach: "wie-alle" };
+  return { kind, pushFach: an === alle ? "wie-alle" : an ? "an" : "aus" };
 }
 
 /** Frei wählbare Uhrzeit: gespeichert beim Verlassen des Felds (oder Enter), nicht bei jedem Drehen am Rad */
@@ -160,6 +167,8 @@ export function MailSettingsDialog({ student, onClose }: { student: boolean; onC
   }
 
   const anyOn = !!settings?.kinds.some((k) => k.enabled);
+  // Kind ohne IServ-Anmeldung: keine E-Mail-Zeilen, nur Mitteilungen
+  const ohneMail = !!settings?.ohneIserv;
   const noDevice = !!settings?.push && settings.push.devices === 0;
   return (
     <dialog
@@ -171,30 +180,33 @@ export function MailSettingsDialog({ student, onClose }: { student: boolean; onC
     >
       <div className="dialog-inner">
         <header className="dialog-head">
-          <h2 id="mail-settings-title">Benachrichtigungen</h2>
+          <h2 id="mail-settings-title">Mitteilungen und E-Mails</h2>
           <button type="button" className="icon-button" aria-label="Schließen" onClick={onClose}><X size={24} /></button>
         </header>
         <div className="dialog-body mail-settings">
           {!settings && !error && <p className="muted">Wird geladen …</p>}
           {settings && (
             <div className="mail-settings-inhalt">
-              {!settings.live && <p className="notice notice-info mail-hinweis" role="note">Noch kommen keine E-Mails an. Deine Wahl wird aber schon gespeichert.</p>}
               <p className="mail-einleitung">
-                {settings.address
+                {ohneMail
+                  ? "Ohne IServ gibt es keine E-Mails. Mitteilungen auf dem Gerät gehen aber."
+                  : settings.address
                   ? <>E-Mails gehen an <strong>{settings.address}</strong>{student ? " (deine IServ-Adresse)" : ""}.</>
                   : student
                     ? anyOn
                       ? "Merici kennt deine IServ-Adresse noch nicht. Melde dich einmal ab und wieder mit IServ an, dann bekommt Merici sie und die E-Mails kommen."
                       : "E-Mails gehen an deine IServ-Adresse."
                     : "Für dich ist keine E-Mail-Adresse gespeichert. Melde dich einmal ab und über IServ wieder an. Kommt dann immer noch keine Adresse, gibt IServ sie nicht weiter (Admin fragen)."}
-                {settings.konto && settings.push && <> Mitteilungen für alle Fächer stellst du in <a href="#/konto" onClick={onClose}>Mein Konto</a> ein, hier nur die Abweichung für {fachName(settings.konto.fach)}.</>}
+                {settings.konto && settings.push && <> Mitteilungen für alle Fächer stellst du in <a href="#/konto" onClick={onClose}>Mein Konto</a> ein. Ein Schalter hier gilt nur für {fachName(settings.konto.fach)}.</>}
               </p>
+              {/* Probelauf (SMTP noch nicht eingerichtet): nur eine kleine Zeile und nur, wenn die E-Mail-Schalter etwas bewirken würden */}
+              {!settings.live && !ohneMail && <p className="muted small-print mail-hinweis" role="note">Noch kommen keine E-Mails an, deine Wahl wird aber schon gespeichert.</p>}
               {settings.push && <DevicePush settings={settings as MailSettings & { push: NonNullable<MailSettings["push"]> }} onSettings={setSettings} />}
-              <ul className="mail-settings-list">
+              {!(ohneMail && !settings.push) && <ul className="mail-settings-list">
                 {settings.kinds.map((k) => {
                   const off = busy === k.kind;
                   const id = (teil: string) => `mail-${teil}-${k.kind}`;
-                  const wahl = settings.konto?.kinds[k.kind] ?? "wie-alle";
+                  const mailAn = !ohneMail && k.enabled;
                   return (
                     <li key={k.kind} className="mail-settings-kind mail-karte">
                       <div>
@@ -202,31 +214,38 @@ export function MailSettingsDialog({ student, onClose }: { student: boolean; onC
                         {k.text && <p className="muted small-print" style={{ margin: "2px 0 0" }}>{k.text}</p>}
                       </div>
                       <div className="mail-tabelle">
-                        <span id={id("mail")}>E-Mail</span>
-                        <Toggle checked={k.enabled} disabled={off} label={<><span className="visually-hidden">E-Mail </span>{k.enabled ? "an" : "aus"}</>} onChange={(on) => void change({ kind: k.kind, enabled: on })} />
+                        {!ohneMail && (
+                          <>
+                            <span id={id("mail")}>E-Mail</span>
+                            <Toggle checked={k.enabled} disabled={off} label={<><span className="visually-hidden">E-Mail </span>{k.enabled ? "an" : "aus"}</>} onChange={(on) => void change({ kind: k.kind, enabled: on })} />
+                          </>
+                        )}
                         {settings.push && (
                           <>
                             <span id={id("push")}>Mitteilung</span>
-                            {settings.konto
-                              ? <FachWahl kind={k.kind} konto={settings.konto} labelId={id("push")} disabled={off} onChange={(pushFach) => void change({ kind: k.kind, pushFach })} />
-                              : <Toggle checked={k.push} disabled={off || (!k.push && settings.push.devices === 0)} label={<><span className="visually-hidden">Mitteilung </span>{k.push ? "an" : "aus"}</>} onChange={(on) => void change({ kind: k.kind, push: on })} />}
-                            {settings.konto && wahl === "wie-alle" && <span className="mail-tabelle-hinweis muted small-print">{standText(k.push, settings.konto.alle[k.kind])}</span>}
+                            <Toggle
+                              checked={k.push}
+                              disabled={off || (!settings.konto && !k.push && settings.push.devices === 0)}
+                              label={<><span className="visually-hidden">Mitteilung </span>{k.push ? "an" : "aus"}</>}
+                              onChange={(on) => void change(settings.konto ? kontoAenderung(settings.konto, k.kind, on) : { kind: k.kind, push: on })}
+                            />
+                            {settings.konto && <span className="mail-tabelle-hinweis muted small-print">{standText(settings.konto, k.kind, fachName(settings.konto.fach))}</span>}
                             {k.push && k.pushText && <span className="mail-tabelle-hinweis muted small-print">{k.pushText}</span>}
                           </>
                         )}
-                        {(k.enabled || (k.push && !k.pushText)) && k.rhythms && (
+                        {(mailAn || (k.push && !k.pushText)) && k.rhythms && (
                           <>
                             <span id={id("rhythm")}>Wann</span>
                             <Segment size="sm" aria-labelledby={id("rhythm")} value={k.rhythm} disabled={off} options={k.rhythms} onChange={(rhythm) => void change({ kind: k.kind, rhythm })} />
                           </>
                         )}
-                        {(k.enabled || k.push) && k.time && (
+                        {(mailAn || k.push) && k.time && (
                           <>
                             <label htmlFor={id("time")}>Erinnern um</label>
                             <span className="mail-zeit"><ClockInput id={id("time")} value={k.time} min={k.timeMin} max={k.timeMax} disabled={off} onCommit={(time) => void change({ kind: k.kind, time })} /> Uhr</span>
                           </>
                         )}
-                        {(k.enabled || (k.push && !k.pushText)) && k.hours && (
+                        {(mailAn || (k.push && !k.pushText)) && k.hours && (
                           <>
                             <span id={id("hour")}>{k.kind === "hausaufgaben" ? "Am Tag vorher um" : k.kind === "uebung" ? "Erinnern um" : "Um"}</span>
                             <Segment size="sm" aria-labelledby={id("hour")} value={k.hour} disabled={off} options={k.hours.map((h) => ({ value: h.hour, label: h.label }))} onChange={(hour) => void change({ kind: k.kind, hour })} />
@@ -236,9 +255,9 @@ export function MailSettingsDialog({ student, onClose }: { student: boolean; onC
                     </li>
                   );
                 })}
-              </ul>
+              </ul>}
               {noDevice && !settings.konto && <p className="muted small-print">Mitteilungen lassen sich einschalten, sobald du sie oben auf einem Gerät erlaubt hast.</p>}
-              <p className="muted small-print">Jede E-Mail hat unten einen Link zum Abbestellen.</p>
+              {!ohneMail && <p className="muted small-print">Jede E-Mail hat unten einen Link zum Abbestellen.</p>}
             </div>
           )}
           {error && <p className="report-problem" role="alert">{error}</p>}

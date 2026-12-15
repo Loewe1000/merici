@@ -2,9 +2,10 @@
 // Zellen zeigen Zustand als Symbol plus Wort (nie Farbe allein) mit den vier Wochenbalken daneben, darunter sichtbar die Aufgaben (zwei feste Einheiten,
 // die nie mitten in der Angabe umbrechen) und Kurs-Level getrennt, nie addiert (nie nur im Tooltip: der fehlt auf Tablets und im Druck). Zusatzspalten:
 // aktive Fächer, offene Hausaufgaben, letzte Aktivität, Hinweise. Jede Zelle hat zwei feste Zeilen (Zustand mit Balken, darunter die Aufgaben), die nie
-// umbrechen; die Tabelle hat feste Spaltenbreiten (colgroup). Unter 900 px stehen „Aktiv in“ und die offenen Hausaufgaben als Zweitzeile beim Namen.
+// umbrechen; die Tabelle hat feste Spaltenbreiten (colgroup). Unter 1200 px stehen „Aktiv in“ und die offenen Hausaufgaben als Zweitzeile beim Namen.
 // Kinder ohne Verknüpfung stehen darunter als schlanke Liste mit dem Knopf „Verknüpfung vorschlagen“; ein Konto steht nur dort, in der Hauptzeile
 // des vermutlich gleichen Kindes verweist die Zelle darauf. Die Namensspalte bleibt beim Scrollen stehen.
+import type { CSSProperties } from "react";
 import { fachName } from "../../shared/konto-types";
 import type { KlasseGesamt, MatrixZeile, UebersichtHinweis } from "../../shared/kennzahlen";
 import { VierWochen, zelleHatBalken } from "./charts";
@@ -34,7 +35,8 @@ export function MatrixLegende() {
   );
 }
 
-const BREITE = { kind: 190, fach: 200, aktiv: 96, ha: 116, zuletzt: 108, hinweise: 76 };
+// Fachspalten schmal (Zustand, darunter die Balken bei Bedarf und die Aufgaben je eine Zeile), damit bei 1024 px vier Fächer ohne Wischen passen
+const BREITE = { kind: 180, fach: 156, aktiv: 84, ha: 104, zuletzt: 100, hinweise: 72 };
 
 /** Zur Zeile eines Kindes in der Hauptliste springen und sie kurz markieren (kein Anker, denn die Adresse der Seite besteht aus dem Hash) */
 function zeigeZeile(id: string) {
@@ -128,11 +130,13 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
       </li>
     );
   };
-  const gesamtBreite = BREITE.kind + spalten.length * BREITE.fach + BREITE.aktiv + BREITE.ha + BREITE.zuletzt + BREITE.hinweise;
+  // Mindestbreite mit und ohne die Zusatzspalten „Aktiv in“ und „Offene Hausaufgaben“ (die unter 1200 px als Zweitzeile beim Namen stehen)
+  const schmaleBreite = BREITE.kind + spalten.length * BREITE.fach + BREITE.zuletzt + BREITE.hinweise;
+  const gesamtBreite = schmaleBreite + BREITE.aktiv + BREITE.ha;
   const druckTitel = `${klassenAnzeige(klasse.name, klasse.jahrgang)}, ${standText(klasse.stand)}`;
   const tabelle = (liste: readonly MatrixZeile[], beschriftung: string) => (
     <div className="ue-matrix-wrap">
-      <table className="ue-matrix" style={{ minWidth: gesamtBreite }}>
+      <table className="ue-matrix" style={{ "--ue-min": `${gesamtBreite}px`, "--ue-min-schmal": `${schmaleBreite}px` } as CSSProperties}>
         <caption className="sr-only">{beschriftung}</caption>
         <colgroup>
           <col className="c-kind" style={{ width: BREITE.kind }} />

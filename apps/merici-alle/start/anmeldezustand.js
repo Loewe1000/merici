@@ -116,12 +116,19 @@
     if (kontoFach) {
       var konto = dokument.createElement("a");
       konto.setAttribute("href", kontoFach + "/#/konto");
+      konto.className = "konto";
       konto.textContent = "Mein Konto";
       zeile.appendChild(konto);
     }
     var abmeldeFach = z.fach || kontoFach;
     if (abmeldeFach) {
-      if (kontoFach) zeile.appendChild(text(dokument, " \u00b7 "));
+      if (kontoFach) {
+        // Trenner nur für Vorleser und Textansicht: sichtbar stehen zwei Knöpfe nebeneinander
+        var trenner = dokument.createElement("span");
+        trenner.className = "trenner";
+        trenner.textContent = " \u00b7 ";
+        zeile.appendChild(trenner);
+      }
       var knopf = dokument.createElement("button");
       knopf.setAttribute("type", "button");
       knopf.className = "abmelden";

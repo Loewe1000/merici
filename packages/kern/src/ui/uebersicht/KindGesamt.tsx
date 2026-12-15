@@ -1,4 +1,4 @@
-// „Kind über alle Fächer“ (Paket 11, Plan 8.3 A): Kopf, Kacheln, Fächerstreifen, Kapitel je Fach, Stärken und Lücken, Hausaufgaben, Verlauf.
+// „Kind über alle Fächer“ (Paket 11, Plan 8.3 A): Kopf, Kacheln, Gesprächsanlässe (mit Stärken und Lücken je Fach), Fächerstreifen, Kapitel je Fach, Hausaufgaben, Verlauf.
 // Aufgaben und Kurs-Level stehen getrennt und werden nie addiert. Kein Rang, kein Vergleich, keine Übungszeit. Druck: Gesprächsbogen quer (Browser-Druck).
 import { Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
@@ -53,6 +53,11 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
   const haKachelVonTabelle = mitDaten.length > 0;
   const ohneKonten = k.faecher.filter((f) => !f.kennzahlen && f.status !== "nicht-erreichbar").map((f) => fachName(f.fach));
   const verlaufLaeuft = k.verlauf.length > 0 && wocheLaeuft(k.verlauf[k.verlauf.length - 1]!.ab, k.heute);
+  // Stärken und Lücken je Fach ohne die Themen, die schon in einem Gesprächsanlass stehen (sonst stünde „Kette für den Körper“ zweimal da)
+  const schonGenannt = (thema: string) => k.hinweise.some((h) => h.text.includes(thema));
+  const staerkenLuecken = mitDaten
+    .map((f) => ({ fach: f.fach, sicher: f.kennzahlen!.staerken.filter((t) => !schonGenannt(t)), offen: f.kennzahlen!.luecken.filter((t) => !schonGenannt(t)) }))
+    .filter((z) => z.sicher.length + z.offen.length > 0);
   const verlaufMax = Math.max(5, ...k.verlauf.flatMap((w) => mitDaten.map((f) => w.tage[f.fach] ?? 0)));
   return (
     <Seite klasse="ue-kind">
@@ -82,7 +87,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
         </ul>
       </section>
 
-      {(k.hinweise.length > 0 || k.hinweiseUnvollstaendig) && (
+      {(k.hinweise.length > 0 || k.hinweiseUnvollstaendig || staerkenLuecken.length > 0) && (
         <Abschnitt id="k-hinweise" titel="Gesprächsanlässe">
           {k.hinweiseUnvollstaendig && <p className="ue-klein" role="status">{HINWEISE_UNVOLLSTAENDIG}</p>}
           {k.hinweise.some((h) => !h.positiv) && k.hinweise.some((h) => h.positiv) && <h3 className="ue-h3 ue-hinweise-gruppe">Zum Ansprechen</h3>}
@@ -91,6 +96,20 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
             <>
               <h3 className="ue-h3 ue-hinweise-gruppe">Das läuft gut</h3>
               <HinweisListe hinweise={k.hinweise.filter((h) => h.positiv)} mitName={false} beschriftung="Das läuft gut" />
+            </>
+          )}
+          {/* Stärken und Lücken je Fach (früher eigener Abschnitt): nur, was die Gesprächsanlässe nicht schon nennen */}
+          {staerkenLuecken.length > 0 && (
+            <>
+              <h3 className="ue-h3 ue-hinweise-gruppe">Je Fach</h3>
+              <ul className="ue-liste-schlicht ue-sl">
+                {staerkenLuecken.map((z) => (
+                  <li key={z.fach}>
+                    <strong>{fachName(z.fach)}:</strong>{" "}
+                    {[z.sicher.length > 0 ? `sicher in ${z.sicher.join(", ")}` : "", z.offen.length > 0 ? `noch offen: ${z.offen.join(", ")}` : ""].filter(Boolean).join(". ")}
+                  </li>
+                ))}
+              </ul>
             </>
           )}
         </Abschnitt>
@@ -116,20 +135,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
               </div>
             </details>
           ))}
-        </Abschnitt>
-      )}
-
-      {mitDaten.some((f) => f.kennzahlen!.staerken.length + f.kennzahlen!.luecken.length > 0) && (
-        <Abschnitt id="k-sl" titel="Stärken und Lücken">
-          <div className="ue-zwei">
-            {mitDaten.filter((f) => f.kennzahlen!.staerken.length + f.kennzahlen!.luecken.length > 0).map((f) => (
-              <div key={f.fach} className="ue-karte" style={{ minHeight: 0 }}>
-                <h3>{fachName(f.fach)}</h3>
-                {f.kennzahlen!.staerken.length > 0 && <p style={{ margin: 0 }}><strong>Sicher:</strong> {f.kennzahlen!.staerken.join(", ")}</p>}
-                {f.kennzahlen!.luecken.length > 0 && <p style={{ margin: 0 }}><strong>Noch offen:</strong> {f.kennzahlen!.luecken.join(", ")}</p>}
-              </div>
-            ))}
-          </div>
+          <p className="ue-klein" style={{ margin: "6px 0 0" }}>„Sicher“ heißt: Die letzten Aufgaben dieser Übung auf der Zielstufe hat das Kind fast alle geschafft, so wie es auch der Lernstand im Fach zeigt.</p>
         </Abschnitt>
       )}
 

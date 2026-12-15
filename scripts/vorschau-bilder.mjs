@@ -98,7 +98,7 @@ const SEITEN = [
   // abgemeldet
   { id: "start-ohne-fach-abgemeldet", rolle: "abgemeldet", pfad: "/", seite: "Startseite ohne Fach, abgemeldet" },
   { id: "login-mathe", rolle: "abgemeldet", pfad: "/mathe/", seite: "Anmeldeseite" },
-  { id: "login-anmeldecode", rolle: "abgemeldet", pfad: "/mathe/#code=ACDEFH34", seite: "Anmeldeseite mit Anmeldecode aus dem QR-Link" },
+  { id: "login-anmeldecode", rolle: "abgemeldet", pfad: "/mathe/#code=ACDEFH34KMNP", seite: "Anmeldeseite mit Anmeldecode aus dem QR-Link" },
   { id: "start-ohne-fach-code", rolle: "abgemeldet", pfad: "/anmelden", seite: "Startseite ohne Fach mit Code-Eingabe (/anmelden)" },
   { id: "start-ohne-fach-code-qr", rolle: "abgemeldet", pfad: "/anmelden#code=ACDE-FH34-KMNP", seite: "Startseite ohne Fach mit Code aus dem QR-Code der Karte „Merici“" },
   // Admin und Klassenlehrkraft
@@ -107,7 +107,7 @@ const SEITEN = [
   { id: "mein-konto", rolle: "admin", pfad: hash("/konto"), seite: "Mein Konto (Zuordnungen, Klassenleitung, Antrag)" },
   { id: "mein-konto-benachrichtigungen", rolle: "admin", pfad: hash("/konto"), seite: "Mein Konto der Lehrkraft, ab dem Abschnitt Mitteilungen", ab: "Mitteilungen" },
   { id: "hauptmenue", rolle: "admin", pfad: hash("/lehrkraft/klassen"), seite: "Hauptmenü der Lehrkraft mit „Alle Fächer“", schritt: menueOeffnen, ansicht: true },
-  { id: "benachrichtigungen-fach", rolle: "admin", pfad: hash("/lehrkraft/klassen"), seite: "Benachrichtigungen in der Fach-App (Lehrkraft, Mathe)", schritt: menueEintrag("Benachrichtigungen"), ansicht: true, hoehe: 1100 },
+  { id: "benachrichtigungen-fach", rolle: "admin", pfad: hash("/lehrkraft/klassen"), seite: "Benachrichtigungen in der Fach-App (Lehrkraft, Mathe)", schritt: menueEintrag("Mitteilungen und E-Mails"), ansicht: true, hoehe: 1100 },
   { id: "klasse-codes", rolle: "admin", pfad: matheKlasse("einstellungen"), seite: "Mathe, Klasse 7c, Einstellungen: Anmeldecodes (offene Codes, weitere Codes)", schritt: codesOeffnen, ansicht: true, hoehe: 1800 },
   { id: "klasse-codes-neu-ausstellen", rolle: "admin", pfad: matheKlasse("einstellungen"), seite: "Anmeldecodes: Rückfrage „neu ausstellen“", schritt: async (seite) => { await codesOeffnen(seite); await codeZeile(seite, codeKind()).getByRole("button", { name: /neu ausstellen/ }).first().click(); await seite.waitForTimeout(300); }, ansicht: true, hoehe: 1800 },
   { id: "klasse-codes-alle-zurueckziehen", rolle: "admin", pfad: matheKlasse("einstellungen"), seite: "Anmeldecodes: Rückfrage „alle offenen Codes zurückziehen“", schritt: async (seite) => { await codesOeffnen(seite); await seite.locator(".lc-offen").getByRole("button", { name: /zurückziehen/ }).first().click(); await seite.waitForTimeout(300); }, ansicht: true, hoehe: 1800 },
@@ -141,7 +141,7 @@ const SEITEN = [
   { id: "mein-konto", rolle: "kind", pfad: hash("/konto"), seite: "Mein Konto eines Kindes (Fächer verknüpft)" },
   { id: "mein-konto-benachrichtigungen", rolle: "kind", pfad: hash("/konto"), seite: "Mein Konto eines Kindes, ab dem Abschnitt Mitteilungen", ab: "Mitteilungen" },
   { id: "hauptmenue", rolle: "kind", pfad: "/mathe/", seite: "Hauptmenü des Kindes", schritt: menueOeffnen, ansicht: true },
-  { id: "benachrichtigungen-fach", rolle: "kind", pfad: "/mathe/", seite: "Benachrichtigungen in der Fach-App (Kind, Mathe)", schritt: menueEintrag("Benachrichtigungen"), ansicht: true, hoehe: 1100 },
+  { id: "benachrichtigungen-fach", rolle: "kind", pfad: "/mathe/", seite: "Benachrichtigungen in der Fach-App (Kind, Mathe)", schritt: menueEintrag("Mitteilungen und E-Mails"), ansicht: true, hoehe: 1100 },
   { id: "start-ohne-fach", rolle: "kind", pfad: "/", seite: "Startseite ohne Fach, Kind angemeldet (Mitteilungen der Merici-App)" },
   { id: "start-ohne-fach-ipad", rolle: "kind", pfad: "/", seite: "Startseite ohne Fach auf dem iPad in Safari: Hinweis zum Installieren der Merici-App", ua: IPAD },
 ];

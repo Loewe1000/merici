@@ -174,6 +174,8 @@ export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) 
               <li key={k.gruppenKey} className="row compact ka-zeile">
                 <span className="row-main">
                   <span className="row-title">{klasseText(k)}</span>
+                  {/* „frei“ heißt: Du unterrichtest die Klasse (in „Klassen“ steht dann „Du betreust“), die Klassenleitung ist aber nicht beantragt */}
+                  {!aktiv && !offen && k.platzFrei && <span className="row-meta">Du unterrichtest hier. Die Klassenleitung ist noch nicht beantragt.</span>}
                   {!aktiv && !offen && !k.platzFrei
                     ? <span className="row-meta">Schon {mein.maxJeKlasse} Klassenlehrkräfte. Bitte bei der Administration melden.</span>
                     : (aktiv || offen) && <span className={"ka-status " + (aktiv ? "ok" : "offen")}>
@@ -182,7 +184,7 @@ export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) 
                   {aktiv && rueckfrage === aktiv.id && <span className="row-meta">Die Klasse verschwindet dann aus deinen Ansichten über alle Fächer. Danach brauchst du einen neuen Antrag.</span>}
                 </span>
                 <span className="ka-knoepfe">
-                  {k.status === "frei" && k.platzFrei && <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beantragen(k.gruppenKey), "Der Antrag ist eingegangen.")}>Beantragen</button>}
+                  {k.status === "frei" && k.platzFrei && <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beantragen(k.gruppenKey), "Der Antrag ist eingegangen.")} aria-label={`Klassenleitung für ${klasseText(k)} beantragen`}>Klassenleitung beantragen</button>}
                   {offen && <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beenden(offen.id), "Der Antrag ist zurückgenommen.")}>Zurücknehmen</button>}
                   {aktiv && rueckfrage !== aktiv.id && (
                     <>

@@ -1,5 +1,5 @@
 // „Mein Konto“ (#/konto, Kontomenü von Kindern und Lehrkräften): Fächer, in denen ich ein Konto habe, und „Überall abmelden“.
-// Spricht mit /api/konto/me und /api/konto/abmelden-ueberall, der Abschnitt „Benachrichtigungen“ mit /api/mail/konto (kern/server/konto/routen.ts). Ohne laufende Konto-Schicht zeigt die
+// Spricht mit /api/konto/me und /api/konto/abmelden-ueberall, der Abschnitt „Mitteilungen“ mit /api/mail/konto (kern/server/konto/routen.ts). Ohne laufende Konto-Schicht zeigt die
 // Seite nur das aktuelle Fach und „Abmelden“ ist das gewohnte Abmelden.
 import { useCallback, useEffect, useState } from "react";
 import { Check, LogOut } from "lucide-react";
@@ -110,7 +110,7 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
               )}
             </section>
             {/* Benachrichtigungen für alle Fächer (Paket 16): nur mit gemeinsamem Konto; ohne es antwortet der Server mit 404 und der Abschnitt fehlt */}
-            {me.schicht && me.sitzungAn && me.faecher.some((f) => f.hier) && <KontoBenachrichtigungen />}
+            {me.schicht && me.sitzungAn && me.faecher.some((f) => f.hier) && <KontoBenachrichtigungen faecher={sortiert} student={kid} />}
             {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin); Admins verbinden selbst in der Verwaltung */}
             {user.role === "teacher" && !user.isAdmin && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
             {user.role === "teacher" && me.schicht && me.sitzungAn && kontoUebersichtAktiv() && <KlassenleitungMeinKonto admin={!!user.isAdmin} />}
@@ -125,7 +125,7 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
                     <p className="konto-text">{andere.length > 0 ? `Du bleibst in ${liste(andere)} angemeldet.` : `Du wirst nur in ${hierName} abgemeldet.`}</p>
                   </li>
                   <li>
-                    <button type="button" className="button small ghost" disabled={busy || frageUeberall} onClick={() => setFrageUeberall(true)}>
+                    <button type="button" className="button small secondary konto-ueberall" disabled={busy || frageUeberall} onClick={() => setFrageUeberall(true)}>
                       <LogOut size={18} aria-hidden="true" /> Überall abmelden
                     </button>
                     {frageUeberall ? (
