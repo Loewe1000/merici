@@ -612,7 +612,7 @@ export function kapitalFormel(level: Level, rng: Rng): Draft {
   const slotS = (row: number) => ngap(s, undefined, at(row, [m(r6(W / 100), "Im Nenner steht p, nicht der Betrag. p ist die Zahl vor dem Prozentzeichen."), m(100, "Die 100 steht schon im Zähler. Im Nenner steht p, die Zahl vor dem Prozentzeichen.")]), 3);
   const slotK = (row: number) => egap(K, clean(K, [
     ...(End !== undefined ? kpMist(P, row, 1, false) : at(row, [mc(Math.round(W / s), "Du hast mal 100 vergessen. Im Zähler steht Z · 100."), mc(Math.round((W * s) / 100), `Du hast ${pc(s)} von ${Wtxt} berechnet. Das ist die Formel für Z, nicht für K.`)])),
-    ...at(row, [mc(Zc, "Du hast nur den Zähler berechnet. Teile noch durch p."), mc(Math.round(Zc * s), "Du hast mit p multipliziert. Teile den Zähler durch p.")]),
+    ...at(row, [mc(Zc, "Du hast nur den Zähler berechnet. Teile noch durch p.")]),
   ]).filter((x) => x.value >= 10));
   const einsetzen = `${End !== undefined ? "K = \\frac{W \\cdot 100}{p}" : "K = \\frac{Z \\cdot 100}{p}"} = \\frac{${TE(W / 100)} \\cdot 100}{${tn(s)}}`;
   const ausrechnen = `K = \\frac{${TE(W)}}{${tn(s)}} = ${TE(K / 100)}`;
