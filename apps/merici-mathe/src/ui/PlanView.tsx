@@ -4,7 +4,7 @@
 // (wenn das Kind wählt, Startstufe vorausgewählt), gemischte Runde über mehrere Übungen, Ende mit Speichern.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, CircleCheck, Info, Layers } from "lucide-react";
-import { getBlockDef, isReady, LEVEL_LABELS, type Level } from "../content";
+import { getBlockDef, isReady, LEVEL_LABELS, locateBlock, type Level } from "../content";
 import {
   CHILD_COUNTS, entryRules, type BlockProgress, type EntryRules, type PracticeSheet, type SheetItem, type SheetSection, type TaskLog, type User,
 } from "../shared/api-types";
@@ -16,6 +16,7 @@ import { PauseGate, pauseSource, ResumeButton, type PausedRound, type PausedSumm
 import { KidEaTag } from "@schule/kern/src/ui/niveau";
 import { ToolBadge } from "@schule/luecken/src/ui/ToolBadge";
 import { WorkshopLoading } from "@schule/luecken/src/ui/WorkshopLoading";
+import { useNeueVersionBei } from "@schule/kern/src/ui/neueVersion";
 import { useWorkshopHold, useWorkshopPending } from "@schule/luecken/src/ui/workshopLoader";
 import { leaveTo, leaveToPlan } from "@schule/kern/src/ui/returnTo";
 import { Meter, Pop } from "@schule/kern/src/ui/layout";
@@ -119,7 +120,7 @@ function ItemText({ item, blockId, canSentences }: { item: SheetItem; blockId: s
  * offene Zeile ist hervorgehoben („Als Nächstes“) und hat den einzigen grünen Knopf; jede Zeile startet die Runde direkt
  * mit der vorgeschlagenen Stufe (Chip „mittel ▾“ in der Zeile).
  */
-export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesFor, hideSingleHeading, pausedOf, showSure = false }: {
+export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesFor, hideSingleHeading, pausedOf, showSure = false, vorschau = false }: {
   sheet: Pick<PracticeSheet, "rules">;
   sections: SheetSection[];
   progress: readonly BlockProgress[] | null;
@@ -137,9 +138,13 @@ export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesF
    * „Als Nächstes“ zuerst bei einer noch nicht sicheren Übung. Nicht bei Hausaufgaben – die sind ohnehin zu machen.
    */
   showSure?: boolean;
+  /** Vorschau in einem Dialog der Lehrkraft: nie von selbst neu laden (Eingaben im Dialog gingen verloren) */
+  vorschau?: boolean;
 }) {
   const [chosen, setChosen] = useState<Record<string, Level>>({});
   const pendingBlocks = useWorkshopPending();
+  // Übung vom Server, die dieser Stand der App gar nicht kennt: vielleicht ist der Tab älter als der letzte Deploy, dann neu laden
+  useNeueVersionBei(!vorschau && !pendingBlocks && sections.some((section) => section.items.some((item) => item.kind !== "note" && !item.worksheetId && item.blockIds.some((id) => !locateBlock(id)))));
   // Eintrag ohne verfügbare Übung (vom Server als Platzhalter markiert oder hier erkannt, z. B. Hausaufgabe): bleibt als ausgegraute Zeile
   const goneItem = (item: SheetItem) => !!item.unavailable || (!pendingBlocks && !item.worksheetId && item.kind !== "note" && item.blockIds.length > 0 && !item.blockIds.some(isReady));
   // Übung sicher (Lernstand-Regel, vom Server); Zeile sicher, wenn alle ihre Übungen sicher sind
@@ -519,6 +524,7 @@ export function EntryPractice({ user, blockIds, mix, title, place, note, count, 
 }) {
   const pending = useWorkshopPending();
   const ids = blockIds.filter(isReady);
+  useNeueVersionBei(!pending && !ids.length && blockIds.some((id) => !locateBlock(id)));
   if (!ids.length && pending) return <div className="center-screen"><WorkshopLoading /></div>;
   if (!ids.length) {
     return <main className="page narrow"><a className="back-link" href={exitHref}><ArrowLeft size={22} aria-hidden="true" /> Zurück</a><p className="calm-note">{blockIds.length ? "Dieser Plan-Eintrag ist gerade nicht verfügbar." : "Für diesen Eintrag gibt es noch keine Aufgaben."}</p></main>;

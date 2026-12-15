@@ -18,6 +18,7 @@ import { UNTIL_SURE_ROUND } from "./ui/untilSure";
 import { DEFAULT_START_COUNT } from "@schule/kern/src/ui/starts";
 import { href, navigate, useRoute, type ClassTab, type Route } from "./ui/router";
 import "@schule/kern/src/ui/returnTo";
+import { useNeueVersionBei } from "@schule/kern/src/ui/neueVersion";
 import { loadWithdrawnTitles, refreshWorkshop, reloadWorkshopBlocks, useWorkshopFailed, useWorkshopPending, useWorkshopRefresh, useWorkshopVersion } from "@schule/luecken/src/ui/workshopLoader";
 import { WorkshopLoading } from "@schule/luecken/src/ui/WorkshopLoading";
 import { ExamGate } from "./ui/exam/ExamGate";
@@ -241,6 +242,7 @@ function NotReady({ backHref, text, blockId }: { backHref: string; text?: string
   const pending = useWorkshopPending();
   const failed = useWorkshopFailed();
   const missing = !!blockId && !locateBlock(blockId);
+  useNeueVersionBei(missing && !pending);
   if (pending && !text) return <div className="center-screen"><WorkshopLoading /></div>;
   const back = <a className="back-link" href={backHref}><ArrowLeft size={22} aria-hidden="true" /> Zurück</a>;
   // Laden gescheitert (Server nicht erreichbar): nicht „gibt es nicht“ behaupten, sondern erneut versuchen (läuft auch von selbst)
