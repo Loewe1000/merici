@@ -54,6 +54,8 @@ fs.mkdirSync(ORDNER, { recursive: true });
 fs.rmSync(BEREIT, { force: true });
 const umgebung = {
   FAECHER: FAECHER.join(","), KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", KONTO_UEBERSICHT: "an", KLASSENLEHRKRAFT_BESTAETIGUNG: "an", OIDC_GEMEINSAMER_CALLBACK: "an",
+  // Geheimnis der Anmeldecodes für alle Fächer: fest, damit die Daten (Codes) und der Verteiler denselben Wert haben
+  KONTO_CODE_GEHEIMNIS: "vorschau-nur-lokal-codes-0123456789abcdef0123456789abcdef",
 };
 
 // 1. Daten

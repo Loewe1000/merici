@@ -118,6 +118,8 @@ const kindClaims = (k: Kind, f: Fach) => {
   };
 };
 const demoKind = kinder.find((k) => k.klasse.name === "Klasse7c")!;
+/** Kinder der Klasse7c mit Anmeldecodes für alle Fächer (Mathe und Physik, mit Konto, ohne zweite Kennung): das erste bekommt zwei Codes */
+const codeKinder = kinder.filter((k) => k.klasse.name === "Klasse7c" && k.nr !== demoKind.nr && !k.inaktiv && k.faecher.includes("mathe") && k.faecher.includes("physik") && !k.ohneKonto.length && !k.zweitKennung.length).slice(0, 3);
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Datenbank des Fachs
@@ -225,6 +227,8 @@ transaction(db as never, () => {
     const zufall = mulberry(Math.floor(hash("klasse", f, klasse.name) * 2 ** 31));
     const lehrer = LEHRKRAEFTE.find((l) => l.unterricht[f]?.includes(klasse.name));
     const lehrerId = lehrer ? lehrId.get(lehrer.key) ?? null : null;
+    // Die unterrichtende Lehrkraft hat die Klasse übernommen (betreut sie): Einstellungen, Anmeldecodes, keine Anzeige „fremde Klasse“
+    if (lehrerId) run(db as never, "UPDATE classes SET owner_id = ? WHERE id = ? AND owner_id IS NULL", lehrerId, cid);
     const bloecke = bloeckeFuer(klasse.jahrgang);
     const mitglieder = kinder.filter((k) => k.klasse === klasse && k.faecher.includes(f));
     const ohneZuweisung = klasse.ohneZuweisung?.includes(f) ?? false;
@@ -290,9 +294,25 @@ transaction(db as never, () => {
   for (const [schluessel, s] of zustand) saveBlockState(db as never, schluessel.split("|")[0]!, s as never);
 });
 
+// Anmeldecodes für alle Fächer (Paket 15): Ada stellt in Mathe drei Kindern der Klasse7c einen Code aus, in Physik dem ersten davon einen
+// zweiten (in der Mathe-Liste steht er als weiterer Code, in der Verwaltung hat die Person zwei Codes). Braucht KONTO_CODE_GEHEIMNIS wie der Verteiler.
+let codes = 0;
+if (f === "mathe" || f === "physik") {
+  const { kontoKontext } = await import("../server/konto/sitzung.ts");
+  const { stelleKontoCodeAus } = await import("../server/konto/codes.ts");
+  const k = kontoKontext(db, false);
+  const ada = lehrId.get("ada");
+  if (k?.codeGeheimnis && ada) {
+    for (const kind of f === "mathe" ? codeKinder : codeKinder.slice(0, 1)) {
+      const uid = kindId.get(kind.nr);
+      if (uid && stelleKontoCodeAus(k, uid, ada, new Date(Date.now() - (f === "mathe" ? 3 : 1) * TAG))) codes++;
+    }
+  }
+}
+
 // Lehrkräfte: wer in welcher Klasse unterrichtet, ist mit den Claims schon angelegt (Mitgliedschaft über die Gruppen). Im Fach, in dem sie
 // eine Klasse nicht unterrichten, sind sie trotzdem Mitglied der Gruppe, wie bei einem echten Anmeldeanbieter.
-console.log(`${f}: ${kindId.size} Kinder, ${lehrId.size} Lehrkräfte, ${rundenGesamt} Runden, ${hausaufgabenGesamt} Hausaufgaben`);
+console.log(`${f}: ${kindId.size} Kinder, ${lehrId.size} Lehrkräfte, ${rundenGesamt} Runden, ${hausaufgabenGesamt} Hausaufgaben${codes ? `, ${codes} Anmeldecodes` : ""}`);
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Nach dem letzten Fach: alles, was Konto-Personen über Fächer hinweg braucht
@@ -355,7 +375,13 @@ if (letztes === "letztes") {
       },
       adminUuids: [ADMIN_UUID, ADMIN2_UUID],
       klassen: KLASSEN.map((k) => ({ name: k.name, jahrgang: k.jahrgang, key: klasseKey(k) })),
-      klasseVorschau: { name: "Klasse7c", key: k7c, kinder: klasseKinder },
+      klasseVorschau: {
+        name: "Klasse7c", key: k7c, kinder: klasseKinder,
+        /** id der Klasse in Mathe (Klassenseite der Lehrkraft, Einstellungen, Anmeldecodes) */
+        matheId: (roh.prepare("SELECT id FROM mathe__classes WHERE name = ?").get("Klasse7c") as { id: string } | undefined)?.id ?? null,
+        /** Kinder mit Anmeldecodes für alle Fächer (das erste mit zwei Codes) */
+        codeKinder: codeKinder.map((k) => k.name),
+      },
       kindMitKonto: kindPerson,
       kindOhneKonto: (() => {
         const k = kinder.find((x) => x.ohneKonto.length && x.klasse.name === "Klasse7c") ?? kinder.find((x) => x.ohneKonto.length)!;
