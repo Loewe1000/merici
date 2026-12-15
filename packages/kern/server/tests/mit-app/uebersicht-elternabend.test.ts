@@ -89,7 +89,7 @@ test("Elternabend: verdeckte Zahlen ohne Namen und Kennungen, ohne Zwischenspeic
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.kopf.get("cache-control"), "no-store");
   assert.deepEqual(r.body.klasse, { name: "7b", jahrgang: 7 });
-  assert.deepEqual(r.body.uebung.map((f: Record<string, unknown>) => [f.fach, f.kinder, f.geuebt28, f.kapitel]), [["mathe", 12, 7, ["Brüche"]], ["physik", 11, "wenige", []]]);
+  assert.deepEqual(r.body.uebung.map((f: Record<string, unknown>) => [f.fach, f.kinder, f.geuebt28, f.kapitel]), [["mathe", 12, "haelfte", ["Brüche"]], ["physik", 11, "wenige", []]]);
   const geheim = [...w.personen, ...Object.values(w.p), "geheim", "Kindname", "Name l1", KL7B];
   const gehe = (x: unknown) => {
     if (typeof x === "string") for (const g of geheim) assert.ok(!x.includes(g), `${x} enthält ${g}`);

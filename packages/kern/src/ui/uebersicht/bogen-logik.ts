@@ -4,6 +4,7 @@
 import { BOGEN_MAX_KINDER, type Gespraechsbogen, type GespraechsbogenAntwort, type KlasseGesamt } from "../../shared/kennzahlen";
 import { fachName } from "../../shared/konto-types";
 import { aufzaehlung } from "../KontoFachTabelle";
+import { datumVoll } from "./text";
 
 // --- Blöcke ------------------------------------------------------------------------------------------------------------------------------
 
@@ -68,6 +69,9 @@ export function themenJeFach(bogen: Gespraechsbogen, a: BogenAenderung, block: T
   const geaendert = Object.keys(a.themen).filter((k) => k.startsWith(`${block}:`) && ohneLeere(a.themen[k]!).length > 0).map((k) => k.slice(block.length + 1));
   return [...new Set([...faecher, ...geaendert])].map((fach) => ({ fach, themen: a.themen[`${block}:${fach}`] ?? vorschlag(bogen, block, fach) }));
 }
+
+/** Hat das Fach in diesem Block einen Vorschlag des Servers? */
+export const hatVorschlag = (bogen: Gespraechsbogen, block: ThemenBlock, fach: string): boolean => vorschlag(bogen, block, fach).length > 0;
 
 /** Was davon gedruckt wird: ohne leere Felder, ohne Fächer ohne Thema */
 export const gedruckteThemen = (bogen: Gespraechsbogen, a: BogenAenderung, block: ThemenBlock): { fach: string; themen: string[] }[] =>
@@ -155,11 +159,23 @@ export const fehlendeFaecher = (a: Pick<GespraechsbogenAntwort, "faecher">, boge
   a.faecher.filter((f) => f.status !== "ok" && f.status !== "keine-daten" && f.status !== "wird-gerechnet" && (!bogen.nurFach || bogen.nurFach === f.fach)).map((f) => f.fach);
 
 export const fehltSatz = (fach: string): string => `Für ${fachName(fach)} liegen gerade keine Zahlen vor.`;
-export const nurFachSatz = (fach: string): string => `Dieser Bogen enthält nur ${fachName(fach)}. Die Verbindung zu den anderen Fächern fehlt noch.`;
+/** Steht auf dem Bogen, also vor den Eltern: ohne den Grund (die fehlende Verbindung ist Sache der Schule, NUR_FACH_GRUND steht nur am Bildschirm) */
+export const nurFachSatz = (fach: string): string => `In diesem Bogen sind nur Zahlen aus ${fachName(fach)} enthalten.`;
+export const NUR_FACH_GRUND = "Die Verbindung zu den anderen Fächern fehlt noch.";
 export const OHNE_DATEN_SATZ = "In diesem Zeitraum gibt es keine Übungsdaten.";
 
-/** Tag eines Zeitpunkts ohne Uhrzeit: „15.12.2026“ */
-export const tagVon = (ms: number): string => { const d = new Date(ms); return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; };
+/**
+ * Getipptes Datum des Gesprächs als „20.01.2027“, sonst leer (dann bleibt die Zeile auf dem Bogen frei). Auch „20.1.27“ und „20012027“ gelten. Ein Datumsfeld des
+ * Browsers zeigt je nach Gerät eine andere Schreibweise (etwa „mm/dd/yyyy“), deshalb ein Textfeld.
+ */
+export function liesDatum(text: string): string {
+  const t = text.trim();
+  const m = /^(\d{1,2})[.\s/-]+(\d{1,2})[.\s/-]+(\d{4}|\d{2})$/.exec(t) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(t);
+  if (!m) return "";
+  const [tag, monat, jahr] = [Number(m[1]), Number(m[2]), Number(m[3]!.length === 2 ? `20${m[3]}` : m[3])];
+  const d = new Date(jahr, monat - 1, tag);
+  return jahr >= 2000 && d.getMonth() === monat - 1 && d.getDate() === tag ? datumVoll(d.getTime()) : "";
+}
 
 /** Dokumenttitel beim Drucken (daraus wird der Name der PDF-Datei): nie ein Kindername */
 export const druckTitel = (klasse: string): string => `Gesprächsbogen ${klasse}`;

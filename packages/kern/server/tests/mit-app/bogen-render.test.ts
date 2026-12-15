@@ -11,10 +11,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Gespraechsbogen, GespraechsbogenAntwort, GespraechsbogenFach } from "../../../src/shared/kennzahlen.ts";
 registerHooks({ load: (url, kontext, weiter) => (/\.(css|svg|png|webp|woff2)$/.test(url.split("?")[0]!) ? { format: "module", source: "export default \"\";", shortCircuit: true } : weiter(url, kontext)) });
 (globalThis as { React?: unknown }).React = React;
-const { BogenAuswahl, BogenBearbeiten, NICHTS_GESPEICHERT } = await import("../../../src/ui/uebersicht/Bogen.tsx");
+const { BogenAuswahl, BogenBearbeiten } = await import("../../../src/ui/uebersicht/Bogen.tsx");
+const { NICHTS_GESPEICHERT } = await import("../../../src/ui/uebersicht/BlattHinweis.tsx");
+const { UebersichtQuelleRahmen } = await import("../../../src/ui/quellen.tsx");
 const { KindAktionen } = await import("../../../src/ui/uebersicht/KindGesamt.tsx");
 const { UebersichtSeite } = await import("../../../src/ui/uebersicht/UebersichtSeite.tsx");
-const { VERWALTUNG_UEBERSICHT_QUELLE } = await import("../../../src/ui/verwaltung/quelle.ts");
+const { VERWALTUNG_UEBERSICHT_QUELLE, VERWALTUNG_UEBERSICHT_QUELLE_ADMIN } = await import("../../../src/ui/verwaltung/quelle.ts");
 const { FACH_UEBERSICHT_QUELLE } = await import("../../../src/ui/quellen.tsx");
 const { anfangsBloecke, setzeText, aendereThema } = await import("../../../src/ui/uebersicht/bogen-logik.ts");
 const { FUSSZEILE } = await import("../../../src/ui/uebersicht/text.ts");
@@ -44,17 +46,22 @@ test("Auswahl: anfangs nichts gewählt, Knopf gesperrt, Hinweis zum Protokoll, n
   assert.match(leer, /Eintrag im Zugriffsprotokoll/);
   assert.match(leer, /Ben<small>nur in Mathe<\/small>/);
   assert.match(leer, />Alle<\/button>.*>Keine<\/button>/);
+  assert.match(leer, /Wählen Sie mindestens ein Kind\./);
   assert.match(html(["p1"]), /1 Bogen vorbereiten/);
+  assert.doesNotMatch(html(["p1"]), /Wählen Sie/);
   assert.doesNotMatch(html(["p1", "fremd"]), /2 Bögen/, "gezählt werden nur Kinder der Liste");
 });
 
 test("Bogen: am Bildschirm Felder für Themen und Texte, Zahlen nie; im Druck nur Text, mit festem Satz, ohne Bedienelemente", () => {
   const { schirm, druck } = seite(antwort());
   assert.ok(schirm.includes(NICHTS_GESPEICHERT));
+  assert.match(schirm, /nicht Ihr Text\. Das Protokoll sieht nur die Plattform-Administration\./);
+  assert.doesNotMatch(druck, /Nichts wird gespeichert|Vorschlag aus dem Lernstand|Kein Vorschlag/);
   assert.match(schirm, /<textarea[^>]*aria-label="Das klappt schon, Mathe, Thema 1"[^>]*>Brüche kürzen<\/textarea>/);
-  assert.equal((schirm.match(/type="(number|text)"/g) ?? []).length, 0);
+  assert.equal((schirm.match(/type="(number|text|date)"/g) ?? []).length, 1, "nur das Datum des Gesprächs");
+  assert.match(schirm, /placeholder="TT\.MM\.JJJJ"/);
   assert.doesNotMatch(druck, /<(textarea|input|button|select|a) /);
-  for (const t of ["Anna Muster", "13.8.2026 bis 15.12.2026", "Brüche kürzen", "Das klappt schon", "Daran weiter üben", "Tage mit Übung", "Kurs-Level gelöst", "ohne Kurs", FUSSZEILE]) assert.ok(druck.includes(t), t);
+  for (const t of ["Anna Muster", "13.08.2026 bis 15.12.2026", "nicht abgegeben", "Die Zahlen sind keine Note.", "Brüche kürzen", "Das klappt schon", "Daran weiter üben", "Tage mit Übung", "Kurs-Level gelöst", "ohne Kurs", FUSSZEILE]) assert.ok(druck.includes(t), t);
   assert.match(druck, /<th scope="row">Mathe<\/th><td>23<\/td><td>4<\/td><td>1<\/td><td>2<\/td><td>3<\/td>/);
   assert.match(druck, /Schraffiert: Ferienwoche/);
   assert.doesNotMatch(druck, /Stärken|Lücken|Bemerkung|Das sagt das Kind|Unterschriften|09:30|9:30/);
@@ -67,11 +74,20 @@ test("Bearbeiteter Bogen: Texte, Datum und Schalter stehen im Druck", () => {
   let aenderungen = aendereThema({}, b, "klappt", "mathe", 0, "Rechnet sicher mit Brüchen");
   aenderungen = setzeText(aenderungen, "p1", "bemerkung", "Arbeitet gern mit.");
   aenderungen = setzeText(aenderungen, "p1", "vereinbarungen", "Montags üben.\nIm Januar sprechen wir wieder.");
-  const { schirm, druck } = seite(antwort([b]), { aenderungen, datum: "2027-01-20", bloecke: { ...anfangsBloecke(), verlauf: false, kind: true, unterschriften: true } });
-  for (const t of ["Rechnet sicher mit Brüchen", "Arbeitet gern mit.", "Montags üben.\nIm Januar", "20.1.2027", "Das sagt das Kind", "Unterschriften"]) assert.ok(druck.includes(t), t);
+  const { schirm, druck } = seite(antwort([b]), { aenderungen, datum: "20.1.27", bloecke: { ...anfangsBloecke(), verlauf: false, kind: true, unterschriften: true } });
+  for (const t of ["Rechnet sicher mit Brüchen", "Arbeitet gern mit.", "Montags üben.\nIm Januar", "20.01.2027", "Das sagt das Kind", "Unterschriften"]) assert.ok(druck.includes(t), t);
   assert.doesNotMatch(druck, /Brüche kürzen|>Verlauf</);
   assert.doesNotMatch(schirm.match(/<button[^>]*gb-wieder[^>]*>/)![0], /disabled/);
   assert.match(seite(antwort()).schirm.match(/<button[^>]*gb-wieder[^>]*>/)![0], /disabled/, "ohne Änderung nichts wiederherzustellen");
+});
+
+test("Fächer ohne Thema stehen zusammen in einer Zeile, ein entfernter Vorschlag heißt nicht „Kein Vorschlag“", () => {
+  const b = bogen({ faecher: [fach("mathe"), fach("physik", { klappt: [] }), fach("musik", { klappt: [] })] });
+  const klappt = (html: string) => html.match(/<h3>Das klappt schon<\/h3>.*?<\/section>/)![0];
+  const schirm = klappt(seite(antwort([b])).schirm);
+  assert.equal((schirm.match(/<li/g) ?? []).length, 2, "Mathe und eine Zeile für die beiden anderen");
+  assert.match(schirm, /Kein Vorschlag.*Physik.*Musik/);
+  assert.match(klappt(seite(antwort([b]), { aenderungen: { p1: { themen: { "klappt:mathe": [] }, bemerkung: "", vereinbarungen: "" } } }).schirm), /Ohne Thema/);
 });
 
 test("Mehrere Bögen: Liste, Zähler und beide Druckknöpfe; Strg+P druckt den aktuellen Bogen", () => {
@@ -83,6 +99,8 @@ test("Mehrere Bögen: Liste, Zähler und beide Druckknöpfe; Strg+P druckt den a
   assert.match(schirm, /Ohne Namen/);
   assert.equal((druck.match(/<article/g) ?? []).length, 1);
   assert.doesNotMatch(seite(antwort()).schirm, /Alle 1|Zurück|Weiter </);
+  const bearbeitet = seite(antwort([bogen(), bogen({ schluessel: "p9", name: null })]), { aenderungen: setzeText({}, "p9", "bemerkung", "Text") }).schirm;
+  assert.equal((bearbeitet.match(/>bearbeitet</g) ?? []).length, 1, "die Liste zeigt, welcher Bogen geändert ist");
 });
 
 test("Ein Fach rechnet noch: Druck gesperrt mit Grund, auch Strg+P druckt keinen unvollständigen Bogen", () => {
@@ -100,13 +118,19 @@ test("Ausgefallenes Fach: Hinweis auf der Seite und Satz im Bogen, Druck möglic
   const { schirm, druck } = seite(antwort([bogen()], [{ fach: "mathe", status: "ok" }, { fach: "physik", status: "nicht-erreichbar" }]));
   assert.match(schirm, /Physik ist gerade nicht erreichbar\./);
   assert.match(druck, /Für Physik liegen gerade keine Zahlen vor\./);
+  assert.match(druck, /<th scope="row">Physik<\/th><td colSpan="6"[^>]*>zurzeit keine Zahlen</);
   for (const k of druckKnoepfe(schirm)) assert.doesNotMatch(k, /disabled/);
 });
 
 test("Nicht verknüpftes Kind und Kind ohne Daten", () => {
-  const nur = seite(antwort([bogen({ schluessel: "mathe:u1", nurFach: "mathe", faecher: [fach("mathe")] })], [{ fach: "mathe", status: "ok" }, { fach: "physik", status: "nicht-erreichbar" }])).druck;
-  assert.match(nur, /Dieser Bogen enthält nur Mathe\. Die Verbindung zu den anderen Fächern fehlt noch\./);
-  assert.doesNotMatch(nur, /Für Physik/);
+  const a = antwort([bogen({ schluessel: "mathe:u1", nurFach: "mathe", faecher: [fach("mathe")] })], [{ fach: "mathe", status: "ok" }, { fach: "physik", status: "nicht-erreichbar" }]);
+  const { schirm, druck: nur } = seite(a);
+  assert.match(nur, /In diesem Bogen sind nur Zahlen aus Mathe enthalten\./);
+  assert.doesNotMatch(nur, /Physik|Verbindung/, "der Grund steht nicht vor den Eltern");
+  assert.match(schirm, /Die Verbindung zu den anderen Fächern fehlt noch\. Bitte der Administration melden\./);
+  const admin = renderToStaticMarkup(createElement(UebersichtQuelleRahmen, { quelle: VERWALTUNG_UEBERSICHT_QUELLE_ADMIN, children: createElement(BogenBearbeiten, { antwort: a, namen: new Map(), stand: stand(), setStand: () => undefined, nochmal: () => undefined, druckZaehlen: () => undefined }) }));
+  assert.match(admin, /<a href="#\/konten">Konten verbinden<\/a>/);
+  assert.match(admin, /<a href="#\/zugriffe">Zugriffsprotokoll öffnen<\/a>/);
   const ohne = seite(antwort([bogen({ faecher: [], verlauf: [], ohneDaten: true })])).druck;
   assert.match(ohne, /In diesem Zeitraum gibt es keine Übungsdaten\./);
   assert.doesNotMatch(ohne, /<table|<svg|Das klappt schon/);

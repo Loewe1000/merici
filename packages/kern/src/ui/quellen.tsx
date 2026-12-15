@@ -21,7 +21,7 @@ export interface UebersichtQuelle extends UebersichtAdressen {
   /**
    * Verwaltung an der Wurzel: Name des Bereichs (dort heißt er wie im Menü), die Brotkrume davor und der Hinweis zum Datenschutz. Im Fach fehlt er.
    */
-  verwaltung?: { name: string; wurzel: { label: string; href: string }; /** Zugriffsprotokoll, nur für Plattform-Admins */ protokoll?: string };
+  verwaltung?: { name: string; wurzel: { label: string; href: string }; /** Zugriffsprotokoll, nur für Plattform-Admins */ protokoll?: string; /** Konten (dort werden Fächer verbunden), nur für Plattform-Admins */ konten?: string };
 }
 
 /** Überschrift und erste Brotkrume der Übersichten: im Fach „Alle Fächer“, in der Verwaltung der Name des Menüeintrags */

@@ -50,12 +50,16 @@ export function blattSperre(a: Pick<ElternabendAntwort, "faecher" | "uebung">): 
   return ausgefalleneFaecher(a).length > 0 ? { art: "keine-zahlen", text: KEINE_ZAHLEN } : { art: "zu-wenige", text: ZU_WENIGE_KINDER };
 }
 
-/** Der Satz zu den letzten 28 Tagen; verdeckte Zahlen in Worten */
+/** Der Satz zu den letzten 28 Tagen: immer dieselbe Form, immer eine Stufe, nie die genaue Zahl der Kinder */
 export function geuebtSatz(f: Pick<ElternabendFach, "kinder" | "geuebt28">): string {
-  const ende = "in den letzten 28 Tagen geübt.";
-  if (f.geuebt28 === "wenige") return `Weniger als 5 von ${f.kinder} Kindern haben ${ende}`;
-  if (f.geuebt28 === "fast-alle") return `Fast alle oder alle ${f.kinder} Kinder haben ${ende}`;
-  return f.geuebt28 === 0 ? "In den letzten 28 Tagen hat kein Kind geübt." : `${f.geuebt28} von ${f.kinder} Kindern haben ${ende}`;
+  const satz = (wer: string, hat = "haben") => `In den letzten 28 Tagen ${hat} ${wer} geübt.`;
+  switch (f.geuebt28) {
+    case "keine": return satz(`keines der ${f.kinder} Kinder`, "hat");
+    case "wenige": return satz(`weniger als 5 der ${f.kinder} Kinder`);
+    case "mehrere": return satz(`mindestens 5 der ${f.kinder} Kinder`);
+    case "haelfte": return satz(`mindestens die Hälfte der ${f.kinder} Kinder`);
+    case "fast-alle": return satz(`fast alle oder alle ${f.kinder} Kinder`).replace(/\.$/, " (höchstens 4 fehlen).");
+  }
 }
 
 /** Stufen im Wochendiagramm, Stelle = Höhe des Balkens */
@@ -66,5 +70,5 @@ export const STUFEN: readonly { stufe: ElternabendStufe; text: string }[] = [
   { stufe: "fast-alle", text: "fast alle oder alle" },
 ];
 export const stufenHoehe = (s: ElternabendStufe): number => STUFEN.findIndex((x) => x.stufe === s);
-export const STUFEN_SATZ = "Höhe der Balken: flach kein Kind, niedrig weniger als 5 Kinder, mittel mindestens 5 Kinder, hoch fast alle oder alle.";
-export const VERDECKT_SATZ = "Kleine Zahlen stehen nicht genau da. „Fast alle oder alle“ heißt: Höchstens 4 Kinder fehlen.";
+export const BALKEN_SATZ = "Je höher der Balken, desto mehr Kinder haben in der Woche geübt.";
+export const STUFEN_SATZ = "Es gibt vier Stufen: kein Kind, weniger als 5 Kinder, mindestens 5 Kinder, fast alle oder alle Kinder.";

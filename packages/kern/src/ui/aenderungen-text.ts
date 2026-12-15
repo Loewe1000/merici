@@ -63,8 +63,15 @@ export function fachText(z: AenderungsZeile): string {
 
 /** Vorgänge, die nie eine Person betreffen: Dort steht nicht „gelöschte Person“ */
 const OHNE_PERSON: readonly string[] = ["schuleinstellung-geaendert", "bereinigt", "konten-import"] satisfies AenderungsArt[];
+/**
+ * Betroffene Person oder warum keine dasteht: „ohne Person“ (der Vorgang betrifft nie eine) oder „gelöschte Person“ (die Löschkette leert den Verweis). Ein
+ * abgelehnter Zweifelsfall kann schon beim Eintragen ohne Konto-Person gewesen sein: „nicht erfasst“.
+ */
 export const betroffenText = (z: Pick<AenderungsZeile, "art" | "person">): string =>
-  z.person ? z.person.name || "Person ohne Namen" : OHNE_PERSON.includes(z.art) ? "ohne Person" : "gelöschte Person oder ohne Person";
+  z.person ? z.person.name || "Person ohne Namen" : OHNE_PERSON.includes(z.art) ? "ohne Person" : z.art === "vorschlag-abgelehnt" ? "nicht erfasst" : "gelöschte Person";
+
+/** Eine Spalte für Fach und Einzelheit: allein wäre die Spalte „Fach“ meist leer */
+export const mehrText = (z: AenderungsZeile): string => [fachText(z), einzelheitText(z)].filter(Boolean).join(", ");
 
 /** Wer gehandelt hat: Name, „automatisch“ (Lauf oder Werkzeug des Betreibers) oder „nicht erfasst“ */
 export const werText = (z: Pick<AenderungsZeile, "von">): string =>

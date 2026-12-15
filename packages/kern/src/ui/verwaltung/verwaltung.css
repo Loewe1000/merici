@@ -41,7 +41,7 @@
 .vw-menue { grid-column: 2; grid-row: 1; display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .vw-menue::-webkit-scrollbar { display: none; }
 .vw-menue-gruppe { display: flex; flex: none; }
-/* Trennstriche zwischen den Gruppen nur, wo sicher alles in eine Zeile passt; darunter eine gleichmäßige Leiste */
+/* Trennstriche zwischen den Gruppen, wo alles in eine Zeile passt, und auf dem Tablet (unten); dazwischen eine gleichmäßige Leiste */
 @media (min-width: 1100px) { .vw-menue-gruppe + .vw-menue-gruppe { margin-left: 6px; padding-left: 6px; background: linear-gradient(var(--line-strong), var(--line-strong)) left center / 1px 18px no-repeat; } }
 .vw-menue a { padding: 0 8px; min-height: 44px; display: inline-flex; align-items: center; flex: none; color: inherit; font-size: .96rem; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
 .vw-menue a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 650; }
@@ -55,8 +55,10 @@
 @media (max-width: 899px) { .vw-menue a { font-size: .94rem; } }
 /* Tablet: zwei Zeilen statt eines abgeschnittenen Eintrags am Rand; nur auf dem Telefon wischt das Menü seitlich */
 @media (min-width: 600px) and (max-width: 899px) {
-  .vw-menue { flex-wrap: wrap; overflow: visible; padding-bottom: 4px; }
-  .vw-menue-gruppe { display: contents; }
+  .vw-menue { flex-wrap: wrap; overflow: hidden; padding-bottom: 4px; }
+  /* jede Gruppe bleibt zusammen und hat links einen Strich; am Zeilenanfang liegt er außerhalb der Leiste und fällt weg */
+  .vw-menue-gruppe { margin: 0 12px 0 -7px; padding-left: 7px; background: linear-gradient(var(--line-strong), var(--line-strong)) left center / 1px 18px no-repeat; }
+  .vw-menue a:focus-visible { outline-offset: -3px; }
   .vw-menue a { min-height: 40px; }
 }
 /* Karten: gleicher Rand, Abstand und Radius auf allen Seiten */
@@ -218,6 +220,12 @@
 .vw .ka-wahlkasten .ka-werkzeuge { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 .vw .ka-wahlkasten .ka-werkzeuge .field { width: auto; min-width: 0; max-width: none; }
 .vw .ka-bereich > .ka-werkzeuge > .field { width: 260px; flex: 0 1 260px; min-width: 0; }
+/* Filter der Protokolle: alle in einer Zeile, gleich breit */
+.vw .ka-bereich > .ka-filter { gap: 8px 16px; }
+.vw .ka-bereich > .ka-filter > .field { width: auto; min-width: 0; max-width: 260px; flex: 1 1 150px; }
+.vw .ka-seite > .vw-protokoll-satz { margin-bottom: 0; }
+.vw .ka-seite > .vw-protokoll-satz + .ka-bereich { margin-top: 0; }
+.vw .ka-filter :is(.mm-select, .mm-select > button) { box-sizing: border-box; width: 100%; min-width: 0; }
 .vw .ka-aufklapp > p.muted { margin: 0 0 8px; }
 /* Übernahme der Fach-Admins: Liste, Folge und Knopf in einer Karte */
 .vw .ka-uebernahme { margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -253,8 +261,14 @@
 /* Schuljahr (Paket 18.5): Stand als Symbol und Wort, der Link rechts, schmal unter dem Satz */
 .vw-schuljahr .row.vw-sj-punkt { align-items: start; grid-template-columns: 28px minmax(0, 1fr) auto; padding-block: 12px; }
 .vw-sj-punkt .row-icon { display: flex; margin: 2px 0 0; color: var(--muted); }
+/* offen und erledigt auch ohne Farbe verschieden: gefülltes Zeichen und fette Zeile gegen Haken im Kreis und normale Schrift */
 .vw-sj-offen .row-icon { color: var(--accent-strong); }
+.vw-sj-offen .row-icon circle { fill: currentColor; }
+.vw-sj-offen .row-icon line { stroke: var(--surface); }
 .vw-sj-erledigt .row-icon { color: var(--good); }
+.vw-sj-punkt:not(.vw-sj-offen) .row-title { font-weight: 500; }
+.vw-sj-offen .row-title { font-weight: 750; }
+.vw-schuljahr .vw-sj-summe { color: var(--ink); font-weight: 750; }
 .vw-sj-punkt .row-meta { display: block; color: var(--ink); overflow-wrap: anywhere; }
 .vw-sj-stand { margin-left: 6px; font-size: .84rem; font-weight: 500; color: var(--muted); }
 .vw-sj-offen .vw-sj-stand { color: var(--accent-strong); font-weight: 650; }
@@ -264,5 +278,6 @@
   .vw-kopf, .vw .no-print, .testsystem-hinweis, .vw .page-actions, .vw .crumbs, .vw .tabs, .vw .button, .vw-stift, .vw .rl-tools, .vw details:not([open]), .ka-mehr-menue { display: none !important; }
   .vw .page { max-width: none; padding: 0; }
   .vw-rollen-rahmen, .ka-tabelle-rahmen { overflow: visible; }
+  .vw-schuljahr .list { margin-right: 1mm; }
   .vw tr, .vw .row, .vw-karte { break-inside: avoid; }
 }

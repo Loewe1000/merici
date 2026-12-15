@@ -475,10 +475,10 @@ export const BOGEN_MAX_KINDER = 60;
 // --- Klassenblatt für den Elternabend (Paket 18, GET /api/verwaltung/uebersicht/klasse/<G>/elternabend) ---
 // Für Eltern: keine Namen, keine Kennungen, keine Hausaufgaben, keine Aufgabenzahlen. Kleine Zahlen verdeckt der Server (elternabend.ts), der Rohwert fehlt.
 
-/** Verdeckte Zahl von Kindern: eine genaue Zahl nur bei 0 und von 5 bis „alle minus 5“, sonst „weniger als 5“ oder „fast alle oder alle“ (höchstens 4 fehlen) */
-export type ElternabendZahl = number | "wenige" | "fast-alle";
-/** Dieselbe Regel für eine Woche, ohne jede Zahl: kein Kind, weniger als 5, 5 oder mehr, fast alle oder alle */
+/** Kinder mit Übung, nie als genaue Zahl: kein Kind, weniger als 5, 5 oder mehr, fast alle oder alle (höchstens 4 fehlen) */
 export type ElternabendStufe = "keine" | "wenige" | "mehrere" | "fast-alle";
+/** Dieselben Stufen für die letzten 28 Tage, dazu „mindestens die Hälfte“ */
+export type ElternabendAnteil = ElternabendStufe | "haelfte";
 
 /** Ein Fach im Einsatz mit mindestens MIN_ZELLE Kindern */
 export interface ElternabendFach {
@@ -486,7 +486,7 @@ export interface ElternabendFach {
   /** Kinder der Klasse in diesem Fach */
   kinder: number;
   /** davon mit Übung in den letzten 28 Tagen */
-  geuebt28: ElternabendZahl;
+  geuebt28: ElternabendAnteil;
   /** Kinder mit Übung je Woche, die letzten 12 Wochen (ab Beginn des Zeitraums); `ferien` markiert Wochen ohne Schultag */
   verlauf: { ab: string; ferien: boolean; stufe: ElternabendStufe }[];
   /** Titel der Kapitel, an denen im Zeitraum mindestens MIN_ZELLE Kinder geübt haben, nach Zahl der Kinder, ohne die Zahl */

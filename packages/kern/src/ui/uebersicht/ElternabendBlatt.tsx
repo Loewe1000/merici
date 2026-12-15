@@ -1,16 +1,16 @@
 // Das Klassenblatt für den Elternabend (Paket 18, F2), genau eine Seite A4 hoch: derselbe Aufbau in der Vorschau (mit `bearbeiten`: zwei Felder) und im Druck.
-// Für Eltern geschrieben, ohne Namen, ohne Vergleich der Fächer. Die Zahlen sind schon verdeckt, hier stehen nur die Worte dazu. Ohne Laden (Render-Tests).
+// Für Eltern geschrieben, ohne Namen, ohne Vergleich der Fächer. Der Server liefert nur Stufen, hier stehen die Worte dazu. Ohne Laden (Render-Tests).
 import { useId } from "react";
 import type { ElternabendAntwort } from "../../shared/kennzahlen";
 import { fachName } from "../../shared/konto-types";
 import { Block, TextFeld } from "./BogenBlatt";
-import { fehltSatz, tagVon } from "./bogen-logik";
+import { fehltSatz } from "./bogen-logik";
 import { WochenDiagramm, WochenLegende } from "./charts";
 import {
-  STUFEN, STUFEN_SATZ, UEBERSCHRIFT_MAX_ZEICHEN, UNTERSTUETZEN_TITEL, VERDECKT_SATZ, ausgefalleneFaecher, elternabendTitel, gedruckteUeberschrift, geuebtSatz, stufenHoehe, ueberschriftVon,
+  BALKEN_SATZ, STUFEN, STUFEN_SATZ, UEBERSCHRIFT_MAX_ZEICHEN, UNTERSTUETZEN_TITEL, ausgefalleneFaecher, elternabendTitel, gedruckteUeberschrift, geuebtSatz, stufenHoehe, ueberschriftVon,
   unterstuetzenVon, type ElternabendTexte,
 } from "./elternabend-logik";
-import { FUSSZEILE, datumKurz, klassenAnzeige, wocheLaeuft } from "./text";
+import { FUSSZEILE, datumVoll, klassenAnzeige, wocheLaeuft } from "./text";
 
 const STUFEN_TEXTE = STUFEN.map((s) => s.text);
 
@@ -37,8 +37,8 @@ export function ElternabendBlatt({ antwort, texte, bearbeiten }: {
             : <h2>{gedruckteUeberschrift(texte)}</h2>}
         </div>
         <dl>
-          {zeitraum && <div><dt>Zeitraum</dt><dd>{datumKurz(zeitraum.von, true)} bis {datumKurz(zeitraum.bis, true)}</dd></div>}
-          <div><dt>Stand</dt><dd>{tagVon(antwort.stand)}</dd></div>
+          {zeitraum && <div><dt>Zeitraum</dt><dd>{datumVoll(zeitraum.von)} bis {datumVoll(zeitraum.bis)}</dd></div>}
+          <div><dt>Stand</dt><dd>{datumVoll(antwort.stand)}</dd></div>
         </dl>
       </header>
       {ausgefalleneFaecher(antwort).map((f) => <p key={f} className="gb-hinweis">{fehltSatz(f)}</p>)}
@@ -61,7 +61,7 @@ export function ElternabendBlatt({ antwort, texte, bearbeiten }: {
         </section>
       ))}
       <div className="ea-legende">
-        <p className="gb-klein">{STUFEN_SATZ} {VERDECKT_SATZ}</p>
+        <p className="gb-klein">{BALKEN_SATZ} {STUFEN_SATZ}</p>
         <WochenLegende ferien={alleWochen.some((w) => w.ferien && w.stufe === "keine")} laufend={uebung.some((f) => laeuft(f.verlauf))} />
       </div>
       {bearbeiten

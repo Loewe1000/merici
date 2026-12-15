@@ -10,7 +10,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ElternabendAntwort, ElternabendFach } from "../../../src/shared/kennzahlen.ts";
 registerHooks({ load: (url, kontext, weiter) => (/\.(css|svg|png|webp|woff2)$/.test(url.split("?")[0]!) ? { format: "module", source: "export default \"\";", shortCircuit: true } : weiter(url, kontext)) });
 (globalThis as { React?: unknown }).React = React;
-const { BLATT_NICHT_GESPEICHERT, ElternabendBearbeiten } = await import("../../../src/ui/uebersicht/Elternabend.tsx");
+const { ElternabendBearbeiten } = await import("../../../src/ui/uebersicht/Elternabend.tsx");
+const { NICHTS_GESPEICHERT } = await import("../../../src/ui/uebersicht/BlattHinweis.tsx");
 const { UebersichtSeite } = await import("../../../src/ui/uebersicht/UebersichtSeite.tsx");
 const { VERWALTUNG_UEBERSICHT_QUELLE } = await import("../../../src/ui/verwaltung/quelle.ts");
 const { FACH_UEBERSICHT_QUELLE } = await import("../../../src/ui/quellen.tsx");
@@ -18,7 +19,7 @@ const { FACH_FEHLT_SATZ, OHNE_AENDERUNG, UNTERSTUETZEN_TITEL, UNTERSTUETZEN_VORS
 const { FUSSZEILE } = await import("../../../src/ui/uebersicht/text.ts");
 
 const fach = (name: string, o: Partial<ElternabendFach> = {}): ElternabendFach => ({
-  fach: name, kinder: 27, geuebt28: 18, kapitel: ["Brüche", "Winkel"],
+  fach: name, kinder: 27, geuebt28: "haelfte", kapitel: ["Brüche", "Winkel"],
   verlauf: [{ ab: "2026-11-30", ferien: true, stufe: "keine" }, { ab: "2026-12-07", ferien: false, stufe: "wenige" }, { ab: "2026-12-14", ferien: false, stufe: "fast-alle" }], ...o,
 });
 const antwort = (uebung = [fach("mathe"), fach("musik", { geuebt28: "wenige", kapitel: [] })], faecher: ElternabendAntwort["faecher"] = [{ fach: "mathe", status: "ok" }, { fach: "musik", status: "ok" }]): ElternabendAntwort => ({
@@ -33,11 +34,11 @@ const druckKnopf = (html: string) => html.match(/<button[^>]*>(?:(?!<\/button>).
 
 test("Vorschau mit genau zwei Feldern, Druck nur Text: Klasse, Zeitraum, Fächer, Elterntext, fester Satz am Ende", () => {
   const { schirm, druck } = seite(antwort());
-  assert.ok(schirm.includes(BLATT_NICHT_GESPEICHERT));
+  assert.ok(schirm.includes(NICHTS_GESPEICHERT) && !druck.includes(NICHTS_GESPEICHERT));
   assert.equal((schirm.match(/<(input|textarea|select)\b/g) ?? []).length, 2);
   assert.doesNotMatch(druckKnopf(schirm)!, /disabled/);
   assert.doesNotMatch(druck, /<(textarea|input|button|select|a) /);
-  for (const t of ["Elternabend Klasse 7a", "So übt unsere Klasse", "13.8.2026 bis 15.12.2026", "18 von 27 Kindern haben in den letzten 28 Tagen geübt.", "Weniger als 5 von 27 Kindern", "<li>Brüche</li><li>Winkel</li>", "Noch an keinem Kapitel", "Schraffiert: Ferienwoche", UNTERSTUETZEN_TITEL, UNTERSTUETZEN_VORSCHLAG]) assert.ok(druck.includes(t), t);
+  for (const t of ["Elternabend Klasse 7a", "So übt unsere Klasse", "13.08.2026 bis 15.12.2026", "mindestens die Hälfte der 27 Kinder", "weniger als 5 der 27 Kinder", "<li>Brüche</li><li>Winkel</li>", "Noch an keinem Kapitel", "Schraffiert: Ferienwoche", UNTERSTUETZEN_TITEL, UNTERSTUETZEN_VORSCHLAG]) assert.ok(druck.includes(t), t);
   assert.match(druck, new RegExp(`${FUSSZEILE}</footer></article></div>$`));
   assert.doesNotMatch(druck, /Hausaufgabe|Aufgaben|Protokoll|Vertraulich|9:30/);
 });

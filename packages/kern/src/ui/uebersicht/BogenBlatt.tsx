@@ -5,8 +5,8 @@ import { Plus, X } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { Gespraechsbogen, GespraechsbogenAntwort } from "../../shared/kennzahlen";
 import { WochenDiagramm, WochenLegende } from "./charts";
-import { OHNE_DATEN_SATZ, TEXT_MAX_ZEICHEN, THEMA_MAX_ZEICHEN, THEMEN_MAX, fehlendeFaecher, fehltSatz, gedruckteThemen, nurFachSatz, tagVon, themenJeFach, type BlockWahl, type BogenAenderung, type ThemenBlock } from "./bogen-logik";
-import { FUSSZEILE, datumKurz, klassenAnzeige, wocheLaeuft } from "./text";
+import { OHNE_DATEN_SATZ, TEXT_MAX_ZEICHEN, THEMA_MAX_ZEICHEN, THEMEN_MAX, fehlendeFaecher, fehltSatz, gedruckteThemen, hatVorschlag, liesDatum, nurFachSatz, themenJeFach, type BlockWahl, type BogenAenderung, type ThemenBlock } from "./bogen-logik";
+import { FUSSZEILE, datumVoll, klassenAnzeige, wocheLaeuft } from "./text";
 
 export interface BogenHandgriffe {
   thema: (block: ThemenBlock, fach: string, stelle: number, text: string) => void;
@@ -17,13 +17,29 @@ export interface BogenHandgriffe {
 
 const THEMEN_TITEL: Record<ThemenBlock, string> = { klappt: "Das klappt schon", weiter: "Daran weiter üben" };
 
+/** Nur am Bildschirm: woher die Themen kommen (Stand der Übungen im Lernstand: „sicher“ und „noch schwierig“) */
+const THEMEN_HERKUNFT: Record<ThemenBlock, string> = {
+  klappt: "Vorschlag aus dem Lernstand: Übungen, die schon sicher sind. Sie können ihn ändern oder entfernen.",
+  weiter: "Vorschlag aus dem Lernstand: Übungen, die noch schwierig sind. Sie können ihn ändern oder entfernen.",
+};
+
 const Linien = ({ n }: { n: number }) => <div className="gb-linien" aria-hidden="true">{Array.from({ length: n }, (_, i) => <span key={i} />)}</div>;
 
-export function Block({ titel, children, zusammen = false }: { titel: string; children: ReactNode; /** nie über zwei Seiten teilen */ zusammen?: boolean }) {
-  return <section className={"gb-block" + (zusammen ? " gb-zusammen" : "")} aria-label={titel}><h3>{titel}</h3>{children}</section>;
+export function Block({ titel, children, zusammen = false, fuellt = false }: {
+  titel: string;
+  children: ReactNode;
+  /** nie über zwei Seiten teilen */
+  zusammen?: boolean;
+  /** nimmt im Druck den freien Platz der Seite ein (Linien zum Ausfüllen) */
+  fuellt?: boolean;
+}) {
+  return <section className={"gb-block" + (zusammen ? " gb-zusammen" : "") + (fuellt ? " gb-fuellt" : "")} aria-label={titel}><h3>{titel}</h3>{children}</section>;
 }
 
-/** Themen eines Blocks je Fach als Felder: ändern, entfernen, eigene ergänzen. Der Fokus folgt dem Handgriff (neues Feld, sonst der Knopf des Fachs). */
+/**
+ * Themen eines Blocks je Fach als Felder: ändern, entfernen, eigene ergänzen. Fächer ohne Thema stehen zusammen in einer Zeile. Der Fokus folgt dem Handgriff
+ * (neues Feld, sonst der Knopf des Fachs).
+ */
 function ThemenFelder({ bogen, aenderung, block, h }: { bogen: Gespraechsbogen; aenderung: BogenAenderung; block: ThemenBlock; h: BogenHandgriffe }) {
   const rahmen = useRef<HTMLUListElement>(null);
   const fokus = useRef<string | null>(null);
@@ -33,9 +49,11 @@ function ThemenFelder({ bogen, aenderung, block, h }: { bogen: Gespraechsbogen; 
     fokus.current = null;
   });
   const titel = THEMEN_TITEL[block];
+  const alle = themenJeFach(bogen, aenderung, block);
+  const ohne = alle.filter((z) => z.themen.length === 0).map((z) => z.fach);
   return (
     <ul className="gb-themen" ref={rahmen}>
-      {themenJeFach(bogen, aenderung, block).map(({ fach, themen }) => (
+      {alle.filter((z) => z.themen.length > 0).map(({ fach, themen }) => (
         <li key={fach}>
           <strong>{fachName(fach)}</strong>
           <div className="gb-themen-felder">
@@ -57,6 +75,18 @@ function ThemenFelder({ bogen, aenderung, block, h }: { bogen: Gespraechsbogen; 
           </div>
         </li>
       ))}
+      {ohne.length > 0 && (
+        <li className="gb-ohne-thema">
+          <span>{ohne.some((f) => hatVorschlag(bogen, block, f)) ? "Ohne Thema" : "Kein Vorschlag"}</span>
+          <div>
+            {ohne.map((fach) => (
+              <button key={fach} type="button" className="link-button small gb-neu" data-fokus={`${fach}-neu`} aria-label={`${titel}, ${fachName(fach)}: eigenes Thema hinzufügen`} onClick={() => { fokus.current = `${fach}-0`; h.ergaenzen(block, fach); }}>
+                <Plus size={16} aria-hidden="true" /> {fachName(fach)}
+              </button>
+            ))}
+          </div>
+        </li>
+      )}
     </ul>
   );
 }
@@ -66,7 +96,7 @@ export function TextFeld({ titel, hinweis, wert, aendern }: { titel: string; hin
   return (
     <div className="gb-textfeld">
       <label className="gb-h3" htmlFor={id}>{titel}</label>
-      <textarea id={id} aria-describedby={`${id}-h`} rows={4} maxLength={TEXT_MAX_ZEICHEN} value={wert} onChange={(e) => aendern(e.target.value)} />
+      <textarea id={id} aria-describedby={`${id}-h`} rows={3} maxLength={TEXT_MAX_ZEICHEN} value={wert} onChange={(e) => aendern(e.target.value)} />
       <small id={`${id}-h`}>{hinweis} Noch {TEXT_MAX_ZEICHEN - wert.length} Zeichen.</small>
     </div>
   );
@@ -77,7 +107,7 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
   bogen: Gespraechsbogen;
   /** Name aus dem Bogen, sonst aus der Klassenliste; null, wenn ihn gerade niemand kennt */
   name: string | null;
-  /** Datum des Gesprächs (JJJJ-MM-TT) oder leer */
+  /** Datum des Gesprächs, wie es getippt ist (liesDatum) */
   datum: string;
   bloecke: BlockWahl;
   aenderung: BogenAenderung;
@@ -85,12 +115,13 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
 }) {
   const { klasse, zeitraum, heute } = antwort;
   const zahlen = bogen.faecher.length > 0 && !bogen.ohneDaten;
+  const fehlend = fehlendeFaecher(antwort, bogen);
   const mitKurs = bogen.faecher.some((f) => f.kursLevel !== null);
   const laeuft = bogen.verlauf.length > 0 && wocheLaeuft(bogen.verlauf[bogen.verlauf.length - 1]!.ab, heute);
   const max = Math.max(5, ...bogen.verlauf.flatMap((w) => bogen.faecher.map((f) => w.tage[f.fach] ?? 0)));
   const themen = (block: ThemenBlock): ReactNode => {
     if (!bloecke[block]) return null;
-    if (bearbeiten) return themenJeFach(bogen, aenderung, block).length > 0 && <Block titel={THEMEN_TITEL[block]}><ThemenFelder bogen={bogen} aenderung={aenderung} block={block} h={bearbeiten} /></Block>;
+    if (bearbeiten) return themenJeFach(bogen, aenderung, block).length > 0 && <Block titel={THEMEN_TITEL[block]}><p className="gb-klein gb-herkunft">{THEMEN_HERKUNFT[block]}</p><ThemenFelder bogen={bogen} aenderung={aenderung} block={block} h={bearbeiten} /></Block>;
     const liste = gedruckteThemen(bogen, aenderung, block);
     return liste.length > 0 && (
       <Block titel={THEMEN_TITEL[block]}>
@@ -107,22 +138,23 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
         </div>
         <dl>
           <div><dt>Klasse</dt><dd>{klassenAnzeige(klasse.name, klasse.jahrgang).replace(/^Klasse (?=\d)/, "")}</dd></div>
-          {zeitraum && <div><dt>Zeitraum</dt><dd>{datumKurz(zeitraum.von, true)} bis {datumKurz(zeitraum.bis, true)}</dd></div>}
-          <div><dt>Stand</dt><dd>{tagVon(antwort.stand)}</dd></div>
-          <div><dt>Gespräch am</dt><dd>{datumKurz(datum, true) || <span className="gb-luecke" />}</dd></div>
+          {zeitraum && <div><dt>Zeitraum</dt><dd>{datumVoll(zeitraum.von)} bis {datumVoll(zeitraum.bis)}</dd></div>}
+          <div><dt>Stand</dt><dd>{datumVoll(antwort.stand)}</dd></div>
+          <div><dt>Gespräch am</dt><dd>{liesDatum(datum) || <span className="gb-luecke" />}</dd></div>
         </dl>
       </header>
 
       {bogen.nurFach && <p className="gb-hinweis">{nurFachSatz(bogen.nurFach)}</p>}
-      {fehlendeFaecher(antwort, bogen).map((f) => <p key={f} className="gb-hinweis">{fehltSatz(f)}</p>)}
+      {fehlend.map((f) => <p key={f} className="gb-hinweis">{fehltSatz(f)}</p>)}
       {bogen.ohneDaten && <p className="gb-hinweis">{OHNE_DATEN_SATZ}</p>}
 
       {bloecke.uebung && zahlen && (
         <Block titel="Übung je Fach" zusammen>
+          <p className="gb-klein">So oft hat das Kind geübt. Die Zahlen sind keine Note.</p>
           <table>
             <thead>
               <tr><th scope="col" rowSpan={2}>Fach</th><th scope="col" rowSpan={2}>Tage mit Übung</th><th scope="colgroup" colSpan={4} className="gb-gruppe">Hausaufgaben</th>{mitKurs && <th scope="col" rowSpan={2}>Kurs-Level gelöst</th>}</tr>
-              <tr><th scope="col">pünktlich</th><th scope="col">später</th><th scope="col">nicht gemacht</th><th scope="col">noch offen</th></tr>
+              <tr><th scope="col">pünktlich</th><th scope="col">später</th><th scope="col">nicht abgegeben</th><th scope="col">noch offen</th></tr>
             </thead>
             <tbody>
               {bogen.faecher.map((f) => (
@@ -132,8 +164,10 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
                   {mitKurs && <td>{f.kursLevel ?? "ohne Kurs"}</td>}
                 </tr>
               ))}
+              {fehlend.filter((f) => !bogen.faecher.some((x) => x.fach === f)).map((f) => <tr key={f}><th scope="row">{fachName(f)}</th><td colSpan={mitKurs ? 6 : 5} className="gb-keine-zahlen">zurzeit keine Zahlen</td></tr>)}
             </tbody>
           </table>
+          <p className="gb-klein gb-lesart">„Tage mit Übung“ sind Tage, an denen das Kind auf der Plattform geübt hat. „Später“ heißt: nach der Frist erledigt. „Noch offen“ heißt: Die Frist ist noch nicht abgelaufen.</p>
         </Block>
       )}
       {themen("klappt")}
@@ -156,7 +190,7 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
         : aenderung.bemerkung.trim() && <Block titel="Bemerkung"><p className="gb-text">{aenderung.bemerkung.trim()}</p></Block>}
       {bloecke.vereinbarungen && (bearbeiten
         ? <TextFeld titel="Vereinbarungen" hinweis="Ohne Text stehen hier Linien zum Ausfüllen." wert={aenderung.vereinbarungen} aendern={(t) => bearbeiten.text("vereinbarungen", t)} />
-        : aenderung.vereinbarungen.trim() ? <Block titel="Vereinbarungen"><p className="gb-text">{aenderung.vereinbarungen.trim()}</p></Block> : <Block titel="Vereinbarungen" zusammen><Linien n={4} /></Block>)}
+        : aenderung.vereinbarungen.trim() ? <Block titel="Vereinbarungen"><p className="gb-text">{aenderung.vereinbarungen.trim()}</p></Block> : <Block titel="Vereinbarungen" zusammen fuellt><Linien n={9} /></Block>)}
       {bloecke.unterschriften && <Block titel="Unterschriften" zusammen><ul className="gb-unterschriften"><li>Kind</li><li>Eltern</li><li>Lehrkraft</li></ul></Block>}
       <footer className="gb-fuss">{FUSSZEILE}</footer>
     </article>

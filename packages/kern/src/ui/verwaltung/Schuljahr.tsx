@@ -4,20 +4,21 @@ import { useEffect, useState } from "react";
 import { ChevronRight, CircleAlert, CircleCheck, CircleHelp, Printer } from "lucide-react";
 import type { SchuljahrPunkt, SchuljahrStand } from "../../shared/verwaltung-types";
 import { klassenName } from "../AdminKlassenleitung";
+import { datumVoll } from "../uebersicht/text";
 import { ErrorBox, Loading } from "../common";
 import { schuljahrLaden } from "./quelle";
-import { geordnet, punktSatz, PUNKT_TITEL, PUNKT_ZIEL, schuljahrName, STAND_TEXT } from "./schuljahr-text";
+import { geordnet, linkText, punktSatz, PUNKT_TITEL, PUNKT_ZIEL, schuljahrName, STAND_TEXT } from "./schuljahr-text";
 
 const SYMBOL: Record<SchuljahrPunkt["stand"], typeof CircleCheck> = { offen: CircleAlert, "nicht-pruefbar": CircleHelp, erledigt: CircleCheck };
 
 /** Die Liste allein (exportiert für Tests) */
-export function SchuljahrListe({ stand }: { stand: SchuljahrStand }) {
+export function SchuljahrListe({ stand, heute = Date.now() }: { stand: SchuljahrStand; /** Tag der Abfrage (ms), steht als „Stand“ auch im Druck */ heute?: number }) {
   const offen = stand.punkte.filter((p) => p.stand === "offen").length;
   return (
     <section className="section vw-schuljahr" aria-labelledby="vw-schuljahr">
-      <h2 id="vw-schuljahr" className="section-title">Schuljahr {schuljahrName(stand.schuljahr)}</h2>
+      <h2 id="vw-schuljahr" className="section-title">{schuljahrName(stand.schuljahr)}</h2>
       <p className="muted">
-        {offen === 0 ? "Kein Punkt ist offen." : offen === 1 ? "Ein Punkt ist offen." : `${offen} Punkte sind offen.`} Klassen und Versetzung kommen aus dem Schulkonto, hier ist dafür nichts zu tun.
+        <strong className="vw-sj-summe">{offen === 0 ? "Kein Punkt ist offen." : offen === 1 ? "Ein Punkt ist offen." : `${offen} Punkte sind offen.`}</strong> Stand: {datumVoll(heute)}. Klassen und Versetzung kommen aus dem Schulkonto, hier ist dafür nichts zu tun.
       </p>
       <ul className="list">
         {geordnet(stand.punkte).map((p) => {
@@ -31,7 +32,7 @@ export function SchuljahrListe({ stand }: { stand: SchuljahrStand }) {
                 <span className="row-meta">{punktSatz(p, stand)}</span>
                 {p.klassen && p.klassen.length > 0 && <span className="row-meta">{p.klassen.map(klassenName).join(", ")}</span>}
               </span>
-              <a className="vw-sj-link no-print" href={ziel.href}>{ziel.label}<ChevronRight size={16} aria-hidden="true" /></a>
+              <a className="vw-sj-link no-print" href={ziel.href}>{linkText(p)}<ChevronRight size={16} aria-hidden="true" /></a>
             </li>
           );
         })}

@@ -48,7 +48,7 @@ export function useVerlassenSchutz(aktiv: boolean, text: string): ReactNode {
   if (!ziel) return null;
   return (
     <ConfirmDialog
-      title="Seite verlassen?" text={text} confirmLabel="Verlassen" cancelLabel="Hier bleiben" safeDefault
+      title="Seite verlassen?" text={text} confirmLabel="Verlassen" cancelLabel="Hier bleiben" safeDefault danger
       onCancel={() => setZiel(null)}
       onConfirm={() => { gewollt.current = true; setZiel(null); window.location.hash = ziel; }}
     />

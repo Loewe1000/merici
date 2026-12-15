@@ -39,10 +39,10 @@ const felderVon = (name: string) => {
   return [...block.matchAll(/^ {2}([A-Za-z]+[0-9]*)\??:/gm)].map((m) => m[1]!);
 };
 
-test("Vertrag des Klassenblatts für den Elternabend: genau die vereinbarten Felder, nur verdeckte Zahlen, Kapitel ohne Kinderzahl", () => {
+test("Vertrag des Klassenblatts für den Elternabend: genau die vereinbarten Felder, nur Stufen statt Zahlen, Kapitel ohne Kinderzahl", () => {
   assert.deepEqual(felderVon("ElternabendFach"), ["fach", "kinder", "geuebt28", "verlauf", "kapitel"]);
   assert.deepEqual(felderVon("ElternabendAntwort"), ["klasse", "heute", "stand", "zeitraum", "faecher", "uebung"]);
-  assert.match(quelle, /geuebt28: ElternabendZahl;/);
+  assert.match(quelle, /geuebt28: ElternabendAnteil;/);
   assert.match(quelle, /verlauf: \{ ab: string; ferien: boolean; stufe: ElternabendStufe \}\[\];\n[^\n]*\n  kapitel: string\[\];/);
   assert.equal(ELTERNABEND_KAPITEL, 5);
 });

@@ -14,6 +14,7 @@ import { AdminVersion } from "../AdminVersion";
 import { ErrorBox, Loading } from "../common";
 import { MericiMark } from "../MericiMark";
 import { PageHead, Tabs } from "../layout";
+import { NUR_KLASSENLEITUNG } from "../uebersicht/Bogen";
 import { UebersichtSeite } from "../uebersicht/UebersichtSeite";
 import { anmeldeHref, fachVerwaltungHref, verwaltungHref, verwaltungsZiel, type VerwaltungsZiel } from "./adressen";
 import { aufzaehlung } from "../KontoFachTabelle";
@@ -328,6 +329,7 @@ function Protokolle({ teil }: { teil?: "aenderungen" }) {
         label="Protokolle" current={teil ?? "zugriffe"}
         items={[{ id: "zugriffe", label: "Zugriffe", href: verwaltungHref.zugriffe() }, { id: "aenderungen", label: "Änderungen", href: verwaltungHref.aenderungen() }]}
       />
+      <p className="muted vw-protokoll-satz">{teil === "aenderungen" ? "Änderungen: was an Konten, Rechten und Einstellungen geändert wurde. Wer Ansichten und Bögen geöffnet hat, steht unter „Zugriffe“." : "Zugriffe: wer Ansichten und Bögen geöffnet hat. Was an Konten, Rechten und Einstellungen geändert wurde, steht unter „Änderungen“."}</p>
       {teil === "aenderungen" ? <Aenderungsprotokoll quelle={VERWALTUNG_KONTO_QUELLE} /> : <Zugriffsprotokoll quelle={VERWALTUNG_KONTO_QUELLE} />}
     </div>
   );
@@ -357,7 +359,11 @@ export function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZie
   if (menue === "uebersicht" && !ich.menue.includes(menue) && ich.antragOffen) {
     return <Hinweis titel="Der Antrag ist eingegangen" text="Sobald er bestätigt ist, steht „Klassen und Kinder“ hier im Menü. Der Stand steht in jedem Fach in „Mein Konto“." />;
   }
-  if (menue && !eintragErlaubt(menue, ich)) return <Hinweis titel="Kein Zugriff" text="Für diesen Bereich fehlt Ihnen das Recht." />;
+  if (menue && !eintragErlaubt(menue, ich)) {
+    // Gesprächsbogen und Klassenblatt nennen den Grund, alle anderen Bereiche nur das fehlende Recht
+    const blatt = ziel.art === "uebersicht" ? ziel.teil[0] : undefined;
+    return <Hinweis titel="Kein Zugriff" text={blatt === "bogen" || blatt === "elternabend" ? NUR_KLASSENLEITUNG[blatt] : "Für diesen Bereich fehlt Ihnen das Recht."} />;
+  }
   const reiter = {
     ...Object.fromEntries((Object.keys(MENUE_TEXT) as VerwaltungsMenue[]).map((m) => [m, { label: MENUE_TEXT[m].label, icon: SYMBOL[m], text: menueText(m, ich) }])),
     zugriffe: { label: ZUGRIFFE.label, icon: <ScrollText size={18} aria-hidden="true" />, text: ZUGRIFFE.text },

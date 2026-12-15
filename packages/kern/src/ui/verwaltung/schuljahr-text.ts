@@ -27,6 +27,23 @@ export const PUNKT_ZIEL: Record<SchuljahrSchluessel, { href: string; label: stri
   "ohne-anmeldung": { href: verwaltungHref.konten(), label: "Zu den Konten" },
 };
 
+/**
+ * Beschriftung des Links: bei einem offenen Punkt die Handlung mit ihrer Zahl („2 Anträge entscheiden“) oder der einen Klasse, sonst nur der Weg zur Seite
+ */
+export function linkText(p: SchuljahrPunkt): string {
+  const n = p.zahl ?? 0;
+  if (p.stand !== "offen") return PUNKT_ZIEL[p.schluessel].label;
+  const leitung = (tun: string) => (n === 1 && p.klassen?.length === 1 ? `Klassenleitung für ${p.klassen[0]!.replace(/^Klasse\s*/i, "")} ${tun}` : `${einsViele(n, "Klassenleitung", "Klassenleitungen")} ${tun}`);
+  switch (p.schluessel) {
+    case "ferien-laufend": case "ferien-naechstes": return "Ferien eintragen";
+    case "antraege": return `${einsViele(n, "Antrag", "Anträge")} entscheiden`;
+    case "klassenleitung-endet": return leitung("prüfen");
+    case "klassen-ohne-leitung": return leitung("eintragen");
+    case "einzelkind-endet": return `${einsViele(n, "Recht", "Rechte")} prüfen`;
+    case "ohne-anmeldung": return `${einsViele(n, "Konto", "Konten")} prüfen`;
+  }
+}
+
 const einsViele = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
 /** Ein Satz zum Stand eines Punkts */
@@ -49,7 +66,7 @@ export function punktSatz(p: SchuljahrPunkt, s: Pick<SchuljahrStand, "schuljahr"
       return `${einsViele(n, "Antrag wartet", "Anträge warten")} auf eine Entscheidung${v > 0 ? `, davon ${einsViele(v, "Verlängerung", "Verlängerungen")}` : ""}.`;
     }
     case "klassenleitung-endet":
-      return n > 0 ? `${einsViele(n, "Klassenleitung endet", "Klassenleitungen enden")} in den nächsten ${s.vorlaufTage} Tagen.` : `In den nächsten ${s.vorlaufTage} Tagen endet keine Klassenleitung.`;
+      return n > 0 ? `${einsViele(n, "Klassenleitung endet", "Klassenleitungen enden")} in den nächsten ${s.vorlaufTage} Tagen. Verlängern kann sie die Lehrkraft mit einem neuen Antrag in „Mein Konto“.` : `In den nächsten ${s.vorlaufTage} Tagen endet keine Klassenleitung.`;
     case "klassen-ohne-leitung":
       return n > 0 ? `${einsViele(n, "Klasse hat", "Klassen haben")} keine eingetragene Klassenleitung.` : "Jede bekannte Klasse hat eine Klassenleitung.";
     case "einzelkind-endet":
@@ -58,7 +75,7 @@ export function punktSatz(p: SchuljahrPunkt, s: Pick<SchuljahrStand, "schuljahr"
       if (n === 0) return `Alle Personen waren ${seit} angemeldet.`;
       const r = p.rollen ?? { lehrkraefte: 0, kinder: 0 };
       const teile = [...(r.lehrkraefte > 0 ? [einsViele(r.lehrkraefte, "Lehrkraft", "Lehrkräfte")] : []), ...(r.kinder > 0 ? [einsViele(r.kinder, "Kind", "Kinder")] : [])];
-      return `${teile.join(" und ")} ${n === 1 ? "war" : "waren"} ${seit} nicht angemeldet.`;
+      return `${teile.join(" und ")} ${n === 1 ? "war" : "waren"} ${seit} nicht angemeldet. Das ist nur ein Problem, wenn jemand die Schule verlassen hat oder sich nicht anmelden kann.`;
     }
   }
 }

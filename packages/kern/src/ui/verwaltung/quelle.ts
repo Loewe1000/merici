@@ -37,10 +37,10 @@ export const VERWALTUNG_UEBERSICHT_QUELLE: UebersichtQuelle = {
   meinKonto: verwaltungHref.meinZugang(),
   verwaltung: { name: "Klassen und Kinder", wurzel: { label: "Verwaltung", href: verwaltungHref.start() } },
 };
-/** dieselbe Quelle für Plattform-Admins: mit dem Weg zum Zugriffsprotokoll */
+/** dieselbe Quelle für Plattform-Admins: mit den Wegen zum Zugriffsprotokoll und zu den Konten */
 export const VERWALTUNG_UEBERSICHT_QUELLE_ADMIN: UebersichtQuelle = {
   ...VERWALTUNG_UEBERSICHT_QUELLE,
-  verwaltung: { ...VERWALTUNG_UEBERSICHT_QUELLE.verwaltung!, protokoll: verwaltungHref.zugriffe() },
+  verwaltung: { ...VERWALTUNG_UEBERSICHT_QUELLE.verwaltung!, protokoll: verwaltungHref.zugriffe(), konten: verwaltungHref.konten() },
 };
 
 export const VERWALTUNG_VERSION_QUELLE: VersionQuelle = { adresse: `${VERWALTUNG_API}/version` };

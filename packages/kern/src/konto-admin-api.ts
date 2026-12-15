@@ -100,8 +100,8 @@ export function erzeugeKontoAdminApi(basis = "/api/konto/admin") {
     return seite(antwort, liesAntraege(antwort));
   },
   /** Zugriffsprotokoll der fachübergreifenden Ansichten (nur Plattform-Admins), 180 Tage, neueste zuerst */
-  zugriffe: async (filter: { tage?: number; art?: string; lehrkraft?: string; offset?: number } = {}): Promise<Seite<ZugriffsZeile>> => {
-    const antwort = await lesen(`/plattform/zugriffe${abfrage({ tage: filter.tage, art: filter.art, lehrkraft: filter.lehrkraft, offset: filter.offset })}`);
+  zugriffe: async (filter: { tage?: number; art?: string; lehrkraft?: string; kind?: string; offset?: number } = {}): Promise<Seite<ZugriffsZeile>> => {
+    const antwort = await lesen(`/plattform/zugriffe${abfrage({ tage: filter.tage, art: filter.art, lehrkraft: filter.lehrkraft, kind: filter.kind, offset: filter.offset })}`);
     return seite(antwort, liesZugriffe(antwort));
   },
   /** Änderungen an Konten und Rechten (nur Plattform-Admins), 180 Tage, neueste zuerst */

@@ -166,7 +166,7 @@ const alleBloecke = async (seite) => { for (const name of ["Das sagt das Kind", 
 const bogenAlleBloecke = async (seite) => { await bogenDa(seite); await alleBloecke(seite); await seite.waitForTimeout(300); };
 const bogenAnpassen = async (seite) => {
   await bogenDa(seite);
-  await seite.getByLabel("Datum des Gesprächs").fill("2027-01-20");
+  await seite.getByLabel("Datum des Gesprächs").fill("20.01.2027");
   await alleBloecke(seite);
   // ein Thema entfernen, eines ändern, ein eigenes ergänzen
   const weg = seite.locator(".gb-mitte .gb-weg");
@@ -182,7 +182,7 @@ const bogenAnpassen = async (seite) => {
 /** Alle Blöcke und lange Texte (Bemerkung und Vereinbarungen nahe an der Grenze von 500 Zeichen und 5 Zeilen, je Fach und Block ein langes eigenes Thema) */
 const bogenLang = async (seite) => {
   await bogenAlleBloecke(seite);
-  await seite.getByLabel("Datum des Gesprächs").fill("2027-01-20");
+  await seite.getByLabel("Datum des Gesprächs").fill("20.01.2027");
   const neu = seite.locator(".gb-mitte .gb-neu");
   for (let i = 0; i < await neu.count(); i++) {
     if (await neu.nth(i).getAttribute("aria-disabled")) continue;
@@ -209,7 +209,9 @@ const bogenMehrere = async (seite) => {
   await kinderAnkreuzen(3)(seite);
   await seite.getByRole("button", { name: /Bögen vorbereiten/ }).click();
   await bogenDa(seite);
-  await seite.getByRole("button", { name: "Weiter", exact: true }).click();
+  // breit steht die Liste der Kinder da, schmal „Weiter“
+  const weiter = seite.getByRole("button", { name: "Weiter", exact: true });
+  await (await weiter.isVisible() ? weiter : seite.locator(".gb-liste button").nth(1)).click();
   await seite.evaluate(() => { window.print = () => {}; });
   await seite.getByRole("button", { name: /^Alle \d+ Bögen drucken/ }).click();
   await seite.waitForTimeout(300);
@@ -267,12 +269,25 @@ const elternabendAnpassen = async (seite) => {
   await seite.locator(".ea-blatt textarea").fill("Kurze Übungszeiten an mehreren Tagen passen gut in den Alltag.\nFragen Sie gern nach, woran Ihr Kind gerade arbeitet.\nDie Fachlehrkräfte erreichen Sie über die Schule.");
   await seite.waitForTimeout(300);
 };
+/** Grenzfall für die eine Druckseite: je Fach fünf lange Kapitel, ein ausgefallenes Fach, Elterntext bis zur Grenze */
+const langeKapitel = async (route) => {
+  const d = await (await route.fetch()).json();
+  for (const f of d.uebung ?? []) f.kapitel = [1, 2, 3, 4, 5].map((n) => `Terme und Gleichungen mit Brüchen und Klammern, Teil ${n}`);
+  while (d.uebung?.length && d.uebung.length < 4) d.uebung.push({ ...d.uebung[0], fach: ["mathe", "physik", "informatik", "musik"].find((f) => !d.uebung.some((u) => u.fach === f)) });
+  return route.fulfill({ json: d });
+};
+const elternabendVoll = async (seite) => {
+  await elternabendDa(seite);
+  await seite.locator(".ea-blatt textarea").fill("Kurze Übungszeiten an mehreren Tagen passen gut in den Alltag.\n".repeat(4) + "Fragen Sie gern nach, woran Ihr Kind gerade arbeitet und was schon gut gelingt. ".repeat(4));
+  await seite.waitForTimeout(300);
+};
 const elternabendIn = (key) => vw(`/uebersicht/elternabend/${enc(key)}`);
 const ELTERNABEND = [["klassenleitung", leitung], ["admin", klasseVorschau]].flatMap(([rolle, klasse]) => [
   { id: "elternabend", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, vier Fächer, unverändert", schritt: elternabendDa, druck: "hoch", seitenzahl: 1 },
   { id: "elternabend-bearbeitet", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, bearbeitet", schritt: elternabendAnpassen, druck: "hoch", seitenzahl: 1 },
   { id: "elternabend-ausfall", server: "ausfall", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, Physik nicht erreichbar", schritt: elternabendDa, druck: "hoch", seitenzahl: 1 },
 ]).concat([
+  { id: "elternabend-lang", rolle: "admin", pfad: elternabendIn(klasseVorschau.key), seite: "18 Blatt für den Elternabend, vier Fächer mit fünf langen Kapiteln und vollem Elterntext (nachgestellt)", antworten: () => ({ "**/api/verwaltung/uebersicht/klasse/*/elternabend*": langeKapitel }), schritt: elternabendVoll, druck: "hoch", seitenzahl: 1 },
   { id: "elternabend-ein-fach", rolle: "admin", pfad: elternabendIn(klasseKey("Klasse5b")), seite: "18 Blatt für den Elternabend, Klasse 5b mit einem Fach", schritt: elternabendDa, druck: "hoch", seitenzahl: 1 },
   { id: "elternabend-zu-wenige", rolle: "admin", pfad: elternabendIn(klasseKey("Klasse6d")), seite: "18 Blatt für den Elternabend, Klasse 6d mit zu wenigen Kindern", schritt: (seite) => seite.getByText(/zu wenige Kinder/).first().waitFor({ timeout: 90000 }) },
   { id: "elternabend-rechnet", rolle: "admin", pfad: elternabendIn(klasseVorschau.key), seite: "18 Blatt für den Elternabend, Musik rechnet noch (nachgestellt)", antworten: () => ({ "**/api/verwaltung/uebersicht/klasse/*/elternabend*": rechnetNoch("musik") }), schritt: sperreDa(".gb-mitte .ea-blatt", "#ea-sperre"), erwartet: "rechnet" },
@@ -477,8 +492,8 @@ async function pruefe(seite, rolle) {
   if (/werden noch gerechnet|wird geladen|werden vorbereitet|wird vorbereitet|Lädt …/.test(text)) hinweise.push("lädt noch");
   if (erwartet === "rechnet") return /rechnet noch/.test(text) ? hinweise : [...hinweise, "zeigt kein rechnendes Fach"];
   if (/ein Fach rechnet noch|rechne[nt] noch\. Drucken/i.test(text)) hinweise.push("ein Fach rechnet noch");
-  const ohneZugriff = /fehlt die Berechtigung|fehlt Ihnen das Recht|Dazu gibt es nichts zu sehen|Zu viele Anfragen|konnte nicht geladen werden|Fächer sind gerade nicht erreichbar/.exec(text)?.[0];
-  if (erwartet === "kein-zugriff") return /Berechtigung|fehlt Ihnen das Recht|nichts zu sehen/.test(ohneZugriff ?? "") ? hinweise : [...hinweise, "zeigt nicht, dass das Recht fehlt"];
+  const ohneZugriff = /fehlt die Berechtigung|fehlt Ihnen das Recht|kann nur die Klassenleitung der Klasse öffnen|gehört nicht zu Ihren Klassen|Dazu gibt es nichts zu sehen|Zu viele Anfragen|konnte nicht geladen werden|Fächer sind gerade nicht erreichbar/.exec(text)?.[0];
+  if (erwartet === "kein-zugriff") return /Berechtigung|fehlt Ihnen das Recht|nichts zu sehen|nur die Klassenleitung|nicht zu Ihren Klassen/.test(ohneZugriff ?? "") ? hinweise : [...hinweise, "zeigt nicht, dass das Recht fehlt"];
   if (ohneZugriff) hinweise.push(`zeigt „${ohneZugriff}“`);
   if (/nicht gefunden|404|Etwas ist schiefgelaufen|Fehler beim Laden|Unerwarteter Fehler/i.test(text)) hinweise.push("zeigt eine Fehlermeldung");
   return hinweise;

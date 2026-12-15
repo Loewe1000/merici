@@ -905,6 +905,16 @@ function zugriffGegenstand(z: ZugriffsZeile): string {
   return z.gegenstand.art === "schule" ? "Schulübersicht" : "nicht mehr zuzuordnen";
 }
 
+/** Was eine Zeile je Art bedeutet, unter der Liste der Verwaltung */
+const ZUGRIFF_ART_ERKLAERUNG: [string, string][] = [
+  ["Klasse", "Klassenansicht über alle Fächer geöffnet, auch für das Blatt zum Elternabend"],
+  ["Kind", "Ansicht eines Kindes über alle Fächer geöffnet"],
+  ["Schule", "Schulübersicht geöffnet"],
+  ["Gesprächsbogen", "Zahlen eines Kindes für ein Elterngespräch geöffnet, eine Zeile je Kind"],
+  ["Export", "Datei heruntergeladen"],
+  ["Druck", "auf „Drucken“ geklickt, bei Bögen und beim Blatt zum Elternabend steht die Klasse"],
+];
+
 /** Wer wann welche fachübergreifende Ansicht geöffnet, exportiert oder gedruckt hat: nur Zähler je Lehrkraft, Art, Gegenstand und Tag, ohne Inhalte, 180 Tage */
 export function Zugriffsprotokoll({ quelle }: { quelle: KontoQuelle }) {
   return <KontoQuelleRahmen quelle={quelle}><ProtokollBereich ohneTitel /></KontoQuelleRahmen>;
@@ -916,11 +926,15 @@ function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
   const [tage, setTage] = useState("30");
   const [art, setArt] = useState("");
   const [lehrkraft, setLehrkraft] = useState("");
-  const liste = useSeitenListe((offset) => kontoAdminApi.zugriffe({ tage: Number(tage), art: art || undefined, lehrkraft: lehrkraft || undefined, offset }), [tage, art, lehrkraft]);
+  const [kind, setKind] = useState("");
+  const liste = useSeitenListe((offset) => kontoAdminApi.zugriffe({ tage: Number(tage), art: art || undefined, lehrkraft: lehrkraft || undefined, kind: kind || undefined, offset }), [tage, art, lehrkraft, kind]);
   const { zeilen, fehler } = liste;
   /** Lehrkräfte aus allen bisher gelesenen Zeilen: Die Auswahl schrumpft nicht, wenn der Filter greift */
   const [bekannte, setBekannte] = useState<ReadonlyMap<string, string>>(new Map());
+  /** ebenso die Kinder mit Konto-Person; ein Kind ohne Verbindung kennt der Filter des Servers nicht */
+  const [kinder, setKinder] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
+    if (zeilen) setKinder((alt) => new Map([...alt, ...zeilen.flatMap((z) => (z.gegenstand.art === "kind" && z.gegenstand.person ? [[z.gegenstand.person, zugriffGegenstand(z)] as const] : []))]));
     if (zeilen) setBekannte((alt) => new Map([...alt, ...zeilen.map((z) => [z.lehrkraft.person, z.lehrkraft.name || "Lehrkraft ohne Namen"] as const)]));
   }, [zeilen]);
   return (
@@ -928,10 +942,10 @@ function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
       <p className="muted">
         Je Lehrkraft, Art, Gegenstand und Tag eine Zeile mit der Zahl der Aufrufe, ohne Inhalte und Uhrzeiten. Nach 180 Tagen gelöscht.
       </p>
-      <div className="ka-werkzeuge">
+      <div className={"ka-werkzeuge" + (ohneTitel ? " ka-filter" : "")}>
         <label className="field ka-fach">
           <span>Zeitraum</span>
-          <Select value={tage} onChange={setTage} options={ZUGRIFF_TAGE_OPTIONEN} />
+          <Select highlight={ohneTitel && tage !== "30"} value={tage} onChange={setTage} options={ZUGRIFF_TAGE_OPTIONEN} />
         </label>
         <label className="field ka-fach">
           <span>Art</span>
@@ -941,6 +955,12 @@ function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
           <label className="field ka-fach">
             <span>Lehrkraft</span>
             <Select highlight={lehrkraft !== ""} value={lehrkraft} onChange={setLehrkraft} options={[{ value: "", label: "alle Lehrkräfte" }, ...[...bekannte].sort((a, b) => a[1].localeCompare(b[1], "de")).map(([value, label]) => ({ value, label }))]} />
+          </label>
+        )}
+        {ohneTitel && (
+          <label className="field ka-fach">
+            <span>Kind</span>
+            <Select highlight={kind !== ""} value={kind} onChange={setKind} options={[{ value: "", label: "alle Kinder" }, ...[...kinder].sort((a, b) => a[1].localeCompare(b[1], "de")).map(([value, label]) => ({ value, label }))]} />
           </label>
         )}
       </div>
@@ -967,7 +987,9 @@ function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
           </table>
         </div>
       ))}
-      {ohneTitel && zeilen && zeilen.length > 0 && <p className="muted">Klasse, Kind und Schule sind geöffnete Ansichten über alle Fächer. Export ist eine heruntergeladene Datei, Druck ein Klick auf „Drucken“. Gesprächsbogen steht für die abgerufenen Zahlen eines Kindes für ein Elterngespräch, mit einer Zeile je Kind.</p>}
+      {ohneTitel && zeilen && zeilen.length > 0 && (
+        <dl className="ka-arten" aria-label="Was die Arten bedeuten">{ZUGRIFF_ART_ERKLAERUNG.map(([name, text]) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+      )}
     </Bereich>
   );
 }

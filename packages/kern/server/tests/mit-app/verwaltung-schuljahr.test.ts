@@ -13,7 +13,7 @@ import type { SchuljahrPunkt, SchuljahrStand } from "../../../src/shared/verwalt
 registerHooks({ load: (url, kontext, weiter) => (/\.(css|svg|png|webp|woff2)$/.test(url.split("?")[0]!) ? { format: "module", source: "export default \"\";", shortCircuit: true } : weiter(url, kontext)) });
 (globalThis as { React?: unknown }).React = React;
 const { SchuljahrListe } = await import("../../../src/ui/verwaltung/Schuljahr.tsx");
-const { geordnet, punktSatz, PUNKT_TITEL, PUNKT_ZIEL } = await import("../../../src/ui/verwaltung/schuljahr-text.ts");
+const { geordnet, linkText, punktSatz, PUNKT_TITEL, PUNKT_ZIEL } = await import("../../../src/ui/verwaltung/schuljahr-text.ts");
 const { verwaltungsZiel } = await import("../../../src/ui/verwaltung/adressen.ts");
 const { AenderungsTabelle } = await import("../../../src/ui/Aenderungsprotokoll.tsx");
 
@@ -30,9 +30,10 @@ const stand: SchuljahrStand = { schuljahr: 2026, vorlaufTage: 60, punkte };
 
 test("Schuljahr: Offenes zuerst, dann nicht Prüfbares, dann Erledigtes; je Punkt ein Link auf eine vorhandene Seite, keine Knöpfe", () => {
   assert.deepEqual(geordnet(punkte).map((p) => p.schluessel), ["ferien-naechstes", "antraege", "klassen-ohne-leitung", "ohne-anmeldung", "einzelkind-endet", "ferien-laufend", "klassenleitung-endet"]);
-  const html = renderToStaticMarkup(createElement(SchuljahrListe, { stand }));
-  assert.match(html, /Schuljahr 2026\/27/);
-  assert.match(html, /4 Punkte sind offen\..*Klassen und Versetzung kommen aus dem Schulkonto/);
+  const html = renderToStaticMarkup(createElement(SchuljahrListe, { stand, heute: new Date(2026, 7, 5).getTime() }));
+  assert.match(html, /<h2[^>]*>2026\/27<\/h2>/);
+  assert.match(html, /Stand: 05\.08\.2026\./);
+  assert.match(html, /4 Punkte sind offen\.<\/strong>.*Klassen und Versetzung kommen aus dem Schulkonto/);
   for (const p of punkte) {
     assert.ok(html.includes(PUNKT_TITEL[p.schluessel]) && html.includes(punktSatz(p, stand)), p.schluessel);
     assert.notEqual(verwaltungsZiel(PUNKT_ZIEL[p.schluessel].href).art, "start");
@@ -46,19 +47,23 @@ test("Schuljahr, Sätze: Einzahl und Mehrzahl, erledigt und offen, nicht prüfba
   assert.equal(punktSatz(punkte[1]!, stand), "Die Ferien für 2027/28 fehlen oder sind unvollständig.");
   assert.equal(punktSatz(punkte[2]!, stand), "3 Anträge warten auf eine Entscheidung, davon 1 Verlängerung.");
   assert.equal(satz({ zahl: 1 }), "1 Antrag wartet auf eine Entscheidung.");
-  assert.equal(punktSatz(punkte[6]!, stand), "1 Lehrkraft und 4 Kinder waren seit dem 01.08.2026 nicht angemeldet.");
-  assert.equal(satz({ schluessel: "ohne-anmeldung", zahl: 1, rollen: { lehrkraefte: 0, kinder: 1 } }), "1 Kind war seit dem 01.08.2026 nicht angemeldet.");
+  assert.equal(punktSatz(punkte[6]!, stand), "1 Lehrkraft und 4 Kinder waren seit dem 01.08.2026 nicht angemeldet. Das ist nur ein Problem, wenn jemand die Schule verlassen hat oder sich nicht anmelden kann.");
+  assert.equal(satz({ schluessel: "ohne-anmeldung", zahl: 1, rollen: { lehrkraefte: 0, kinder: 1 } }), "1 Kind war seit dem 01.08.2026 nicht angemeldet. Das ist nur ein Problem, wenn jemand die Schule verlassen hat oder sich nicht anmelden kann.");
   for (const p of punkte) for (const grund of [undefined, "keine-klassen"] as const) assert.doesNotMatch(punktSatz({ ...p, stand: "nicht-pruefbar", zahl: null, grund }, stand), /\d|null/);
 });
 
-test("Änderungen: Tabelle mit sechs Spalten, Beschriftung je Zelle für die Karten, automatisch und nicht erfasst", () => {
+test("Schuljahr, Links: bei Offenem die Handlung, sonst der Weg zur Seite", () => {
+  assert.deepEqual(punkte.map(linkText), ["Zum Schulkalender", "Ferien eintragen", "3 Anträge entscheiden", "Zur Klassenleitung", "Klassenleitung für 8b eintragen", "Zur Klassenleitung", "5 Konten prüfen"]);
+  assert.equal(linkText({ schluessel: "klassenleitung-endet", stand: "offen", zahl: 2, klassen: ["Klasse6b"] }), "2 Klassenleitungen prüfen");
+});
+
+test("Änderungen: Tabelle mit fünf Spalten, Beschriftung je Zelle für die Karten, automatisch und nicht erfasst", () => {
   const z = (id: number, o: Partial<AenderungsZeile>): AenderungsZeile => ({ id, zeit: "2026-12-10T08:00:00.000Z", art: "gesperrt", person: { name: "Kim Kind" }, fach: null, zahl: 2, rolle: null, von: { art: "person", name: "Anna Admin" }, ...o });
   const html = renderToStaticMarkup(createElement(AenderungsTabelle, { zeilen: [z(1, {}), z(2, { art: "bereinigt", person: null, von: { art: "system", name: "" } }), z(3, { art: "getrennt", person: null, fach: "physik", von: { art: "unbekannt", name: "" } })] }));
-  assert.deepEqual([...html.matchAll(/<th [^>]*>([^<]+)</g)].map((m) => m[1]), ["Zeit", "Vorgang", "Betroffene Person", "Fach", "Einzelheit", "Wer"]);
-  assert.equal(html.match(/data-label=/g)?.length, 18);
-  for (const t of ["Konto gesperrt", "in 2 Fächern", "Anna Admin", ">ohne Person<", "gelöschte Person oder ohne Person", "automatisch", "nicht erfasst", "Physik"]) assert.ok(html.includes(t), t);
-  // leere Zellen tragen eine eigene Klasse: „ka-leer“ gehört den leeren Bereichen (display: flex) und würde die Spalten verschieben
-  assert.equal(html.match(/class="ka-ohne-angabe"/g)?.length, 3);
+  assert.deepEqual([...html.matchAll(/<th [^>]*>([^<]+)</g)].map((m) => m[1]), ["Zeit", "Vorgang", "Betroffene Person", "Einzelheit", "Wer"]);
+  assert.equal(html.match(/data-label=/g)?.length, 15);
+  for (const t of ["Konto gesperrt", "in 2 Fächern", "Anna Admin", ">ohne Person<", ">gelöschte Person<", "automatisch", "nicht erfasst", "Physik"]) assert.ok(html.includes(t), t);
+  assert.equal(html.match(/class="ka-ohne-name"/g)?.length, 4, "kursiv, kein Name");
   assert.doesNotMatch(html, /"ka-leer"/);
 });
 
@@ -66,6 +71,9 @@ test("Druck: Links und Knöpfe der Verwaltung ausgeblendet, die Änderungen blei
   const css = (d: string) => fs.readFileSync(new URL(`../../../src/ui/${d}`, import.meta.url), "utf8");
   assert.match(css("verwaltung/verwaltung.css"), /@media print \{[^}]*\.vw \.no-print[^}]*display: none !important/);
   assert.match(css("konto-admin.css"), /@media screen and \(max-width: 899px\) \{\s*\.ka-tabelle--karten/);
-  // die Klasse leerer Zellen kommt nur in den Karten vor, in Tabelle und Druck bleibt die Zelle eine Tabellenzelle
-  assert.deepEqual(css("konto-admin.css").match(/^.*ka-ohne-angabe.*$/gm), ["  .ka-tabelle--karten td.ka-ohne-angabe { display: none; }"]);
+  // am Bildschirm seitenweise, im Druck alle geladenen Einträge
+  assert.match(css("konto-admin.css"), /@media screen \{ \.ka-nur-druck \{ display: none; \} \}/);
+  const z: AenderungsZeile = { id: 1, zeit: "2026-12-10T08:00:00.000Z", art: "gesperrt", person: { name: "Kim Kind" }, fach: null, zahl: 2, rolle: null, von: { art: "person", name: "Anna Admin" } };
+  const html = renderToStaticMarkup(createElement(AenderungsTabelle, { zeilen: [z, { ...z, id: 2 }, { ...z, id: 3 }], zeige: 2 }));
+  assert.equal(html.match(/<tr class="ka-nur-druck">/g)?.length, 1);
 });

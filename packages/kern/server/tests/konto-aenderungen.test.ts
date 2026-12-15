@@ -276,5 +276,5 @@ test("Klartext: jede Art hat einen eigenen Text ohne Gedankenstrich und einen Ei
   assert.equal(fachText(z({ art: "getrennt", fach: "physik" })), "Physik");
   assert.notEqual(einzelheitText(z({ art: "rolle-vergeben", rolle: "mcp", fach: "mathe" })), "");
   assert.equal(vorgangText("neue-art"), "neue-art");
-  assert.deepEqual(["konten-import", "person-geloescht", "neue-art"].map((art) => betroffenText({ art, person: null })), ["ohne Person", "gelöschte Person oder ohne Person", "gelöschte Person oder ohne Person"]);
+  assert.deepEqual(["konten-import", "person-geloescht", "neue-art"].map((art) => betroffenText({ art, person: null })), ["ohne Person", "gelöschte Person", "gelöschte Person"]);
 });

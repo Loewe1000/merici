@@ -94,7 +94,7 @@ export function ConfirmDialog({ title, text, confirmLabel, cancelLabel = "Abbrec
       title={title}
       onClose={onCancel}
       actions={safeDefault ? <>
-        <button type="button" className="button secondary" onClick={onConfirm}>{confirmLabel}</button>
+        <button type="button" className={"button secondary" + (danger ? " danger-text" : "")} onClick={onConfirm}>{confirmLabel}</button>
         <button type="button" className="button primary" onClick={cancelButton} data-autofocus>{cancelLabel}</button>
       </> : <>
         <button type="button" className="button secondary" onClick={cancelButton} data-keep-enter>{cancelLabel}</button>

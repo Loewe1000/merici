@@ -8,6 +8,7 @@ import { PageHead } from "../layout";
 import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { AusfallHinweis } from "../verwaltung/Ausfall";
 import { klassenNamen } from "./adressen";
+import { BlattHinweis, FelderHinweis } from "./BlattHinweis";
 import { Fehler } from "./Bogen";
 import { useDruckTitel } from "./druckTitel";
 import { ElternabendBlatt } from "./ElternabendBlatt";
@@ -19,8 +20,6 @@ import { useVerlassenSchutz } from "./verlassenSchutz";
 import "./uebersicht.css";
 import "./bogen.css";
 import "./elternabend.css";
-
-export const BLATT_NICHT_GESPEICHERT = "Auf dieser Seite wird nichts gespeichert. Änderungen sind weg, sobald Sie die Seite verlassen. Drucken Sie das Blatt vorher oder sichern Sie es beim Drucken als PDF.";
 
 /** Blatt ansehen, anpassen, drucken (ohne Laden, für Render-Tests exportiert) */
 export function ElternabendBearbeiten({ antwort, texte, setTexte, rechnet = false, nochmal, druckZaehlen }: {
@@ -39,7 +38,13 @@ export function ElternabendBearbeiten({ antwort, texte, setTexte, rechnet = fals
   return (
     <>
       <div className="gb-schirm gb-arbeit">
-        <AusfallHinweis faecher={antwort.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach)} folge={antwort.uebung.length > 0 ? () => "Auf dem Blatt steht ein Satz dazu. Drucken ist trotzdem möglich." : undefined} />
+        {antwort.uebung.length === 0 ? <Datenschutzzeile /> : (
+          <BlattHinweis
+            sichern="Ihre Änderungen sind weg, sobald Sie die Seite verlassen. Drucken Sie das Blatt vorher oder sichern Sie es beim Drucken als PDF."
+            protokolliert="Protokolliert wird nur, dass Sie Zahlen dieser Klasse geöffnet oder gedruckt haben, nicht Ihr Text."
+          />
+        )}
+        <AusfallHinweis faecher={antwort.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach)} folge={antwort.uebung.length > 0 ? (n) => `Öffnen Sie die Seite später erneut oder drucken Sie ohne ${n}. Auf dem Blatt steht ein Satz dazu.` : undefined} />
         {sperre && (
           <p className="ue-teil" role="status" id="ea-sperre">
             {sperre.art === "rechnet" && rechnet && <span className="spinner" aria-hidden="true" />}{sperre.text}
@@ -48,13 +53,13 @@ export function ElternabendBearbeiten({ antwort, texte, setTexte, rechnet = fals
         )}
         {antwort.uebung.length > 0 && (
           <>
-            <p className="ue-teil" role="note">{BLATT_NICHT_GESPEICHERT}</p>
             {fachFehltAufBlatt(antwort) && <p className="ue-teil">{FACH_FEHLT_SATZ}</p>}
             <div className="gb-mitte">
               <div className="gb-blaettern">
                 <button type="button" className="button primary" disabled={!!sperre} aria-describedby={sperre ? "ea-sperre" : undefined} onClick={drucke}><Printer size={18} aria-hidden="true" /> Blatt drucken</button>
                 <button type="button" className="link-button small gb-wieder" disabled={!textGeaendert(texte)} onClick={() => setRueckfrage(true)}><RotateCcw size={16} aria-hidden="true" /> Vorschlag wiederherstellen</button>
               </div>
+              <FelderHinweis />
               <ElternabendBlatt antwort={antwort} texte={texte} bearbeiten={{ ueberschrift: (t) => setTexte((alt) => setzeUeberschrift(alt, t)), unterstuetzen: (t) => setTexte((alt) => setzeUnterstuetzen(alt, t)) }} />
             </div>
           </>
@@ -88,10 +93,9 @@ export function ElternabendSeite({ gruppenKey }: { gruppenKey: string }) {
         <PageHead
           crumbs={[...uebersichtKrumen(quelle), { label: klasse, href: href.klasse(gruppenKey) }]}
           title="Blatt für den Elternabend"
-          meta="Eine Seite zum Zeigen oder Verteilen: wie die Klasse übt und woran sie arbeitet, ohne Namen. Überschrift und Elterntext lassen sich anpassen, Zahlen nicht."
+          meta="Eine Seite zum Zeigen oder Verteilen: wie die Klasse übt und woran sie arbeitet, ohne Namen. Die Zahlen sind keine Note und lassen sich nicht ändern. Überschrift und Elterntext können Sie anpassen."
         />
-        <Datenschutzzeile />
-        {fehler && <Fehler art={fehler} nochmal={neuLaden} />}
+        {fehler && <Fehler art={fehler} seite="elternabend" nochmal={neuLaden} />}
         {!fehler && !daten && (gedrosselt ? <ErrorBox message={fehlerText("gedrosselt")} /> : <Laden text="Das Blatt wird vorbereitet …" />)}
       </div>
       {daten && !ohneRecht && (

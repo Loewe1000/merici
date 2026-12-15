@@ -16,6 +16,14 @@ export function datumKurz(tag: string | null, mitJahr = false): string {
   return `${Number(m[3])}.${Number(m[2])}.${mitJahr ? m[1] : ""}`;
 }
 
+const zweistellig = (n: number) => String(n).padStart(2, "0");
+/** „01.08.2026“ aus JJJJ-MM-TT oder einem Zeitpunkt (ms): dieselbe Form auf Gesprächsbogen, Klassenblatt und Schuljahr, leer ohne gültigen Tag */
+export function datumVoll(wert: string | number | null): string {
+  if (typeof wert === "number") { const d = new Date(wert); return `${zweistellig(d.getDate())}.${zweistellig(d.getMonth() + 1)}.${d.getFullYear()}`; }
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(wert ?? "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
+}
+
 /** „Woche ab 14. Dez.“ */
 export function wocheText(ab: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ab);
