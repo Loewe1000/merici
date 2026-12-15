@@ -609,7 +609,9 @@ test("merici-daten: konten-inventar, konten-verknuepfen (Trocken- und Echtlauf),
   assert.equal(echt.status, 0, echt.stderr);
   assert.match(echt.stdout, /Echtlauf abgeschlossen: 11 Person/);
   assert.ok(fs.readdirSync(path.join(ordner, "backups")).some((n) => n.startsWith("merici-vor-verknuepfen")));
-  for (const g of GEHEIM) assert.ok(!echt.stdout.includes(g), `Bericht enthält „${g}“`);
+  // der zufällige Name des Temp-Ordners steht im Bericht und kann selbst „s1“ enthalten
+  const ohneOrdner = echt.stdout.replaceAll(ordner, "");
+  for (const g of GEHEIM) assert.ok(!ohneOrdner.includes(g), `Bericht enthält „${g}“`);
 
   const p = cli(ordner, "konten-pruefen");
   assert.equal(p.status, 0, p.stderr);

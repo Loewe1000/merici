@@ -6,7 +6,7 @@
 import { shortNames } from "../../shared/names";
 import { useClassShortNames } from "../kidNames";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { ArrowUp, Award, BookOpen, CalendarX, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, FileText, Flag, Grid3x3, History, Info, Lightbulb, Send, UserX, Users } from "lucide-react";
+import { ArrowUp, Award, BookOpen, CalendarX, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, FileText, Flag, Grid3x3, History, Info, Lightbulb, Send, UserX, Users } from "lucide-react";
 import type { ClassInfo, ClassProgress } from "@app/src/shared/api-types";
 import { getBlockDef, practiceNote } from "@app/src/content";
 import { levelWord } from "../levelWord";
@@ -337,10 +337,19 @@ function ChapterTable({ classId, ls, onProblem }: { classId: string; ls: ClassLe
   );
 }
 
+/** ganze Kalendertage seit dem Zeitpunkt (heute = 0) */
+const daysAgo = (iso: string) => Math.max(0, Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000));
+
 /** „heute“, „gestern“, „vor 6 Tagen“, „vor 3 Wochen“ */
 function agoText(iso: string): string {
-  const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000);
-  return days <= 0 ? "heute" : days === 1 ? "gestern" : days < 14 ? `vor ${days} Tagen` : `vor ${Math.floor(days / 7)} Wochen`;
+  const days = daysAgo(iso);
+  return days === 0 ? "heute" : days === 1 ? "gestern" : days < 14 ? `vor ${days} Tagen` : `vor ${Math.floor(days / 7)} Wochen`;
+}
+
+/** kurz neben der Lob-Medaille: „heute“, „6 T.“, „3 Wo.“ */
+function agoShort(iso: string): string {
+  const days = daysAgo(iso);
+  return days === 0 ? "heute" : days < 14 ? `${days} T.` : `${Math.floor(days / 7)} Wo.`;
 }
 
 /** „Lob schicken …“: öffnet den Stapel-Dialog (Klassenseite und Startseite); `names` = Kinder mit Anlass aus „Loben“ */
@@ -604,9 +613,6 @@ function rowKeys(event: ReactKeyboardEvent<HTMLDivElement>) {
   items[(index + (event.key === "ArrowRight" ? 1 : items.length - 1)) % items.length]?.focus();
 }
 
-/** „12.11.“: Datum des letzten Lobs unter dem Lob-Symbol */
-const shortDate = (iso: string) => { const d = new Date(iso); return `${d.getDate()}.${d.getMonth() + 1}.`; };
-
 function StudentRow({ row, kap, kidFrom, short, classId, chapterLabel, classTasks, live, show }: { /** Ein Kapitel: Aufgaben, Hausaufgaben und „Das fällt auf“ nur für dieses Kapitel (Spalte „Aufgaben“ statt „zuletzt“ unter dem Namen) */ kap: boolean; /** Kapitelwahl der Liste: Zurück von der Seite der Schüler:in führt mit ihr zurück */ kidFrom?: StudentFrom; /** Filter der Liste: die Seite des Kindes blättert und kehrt in diese Liste zurück */ show: KidListFilter; row: LsStudentRow; /** Kurzname („Lea K.“); voller Name im title */ short: string; classId: string; chapterLabel: string; classTasks: LsClassTasks; /** übt gerade / eben online */ live?: LiveStudent }) {
   const hw = (kap ? row.chapterHomework : undefined) ?? row.homework;
   // Ein Kapitel: dieselben Hinweise wie bei „Alle Kapitel“, nur die zu Übungen dieses Kapitels (ohne Kapitelbezug, z. B. Pause, keiner)
@@ -615,7 +621,7 @@ function StudentRow({ row, kap, kidFrom, short, classId, chapterLabel, classTask
   const moreNotices = Math.max(0, notices.length - 1);
   const hwRun = kap ? chapterHwRun(row) : null;
   const [praise, setPraise] = useState(false);
-  // in der Ruhezeit gelobt: Haken am Lob-Knopf, Datum im Tooltip
+  // in der Ruhezeit gelobt
   const praised = row.praisedAt && Date.now() - new Date(row.praisedAt).getTime() < PRAISE_QUIET_DAYS * 86_400_000 ? { day: dayText(row.praisedAt), ago: agoText(row.praisedAt) } : null;
   const praiseTitle = `${row.name} loben` + (row.up ? (praised ? ", besonderer Anlass" : ", Lob passt") : "") + (row.praisedAt ? `. Zuletzt gelobt ${dayText(row.praisedAt)}` : "");
   /** schmale Ansicht: Zeile aufgeklappt (Auffälliges, Aufgaben, Aktionen) */
@@ -737,11 +743,11 @@ function StudentRow({ row, kap, kidFrom, short, classId, chapterLabel, classTask
       {/* Aktionen je Zeile (nur Symbole): Loben – hervorgehoben bei Anlass –, Verlauf, Gesprächsbogen */}
       <span role="cell" className="ls-kacts ls-above">
         {row.hasLoggedIn && (
-          <button type="button" className={"ls-act" + (row.up ? " up" : "") + (praised ? " praised" : "") + (row.praisedAt ? " has-date" : "")} tabIndex={-1} title={praiseTitle} aria-label={praiseTitle} onClick={() => setPraise(true)}>
+          <button type="button" className={"ls-act" + (row.up ? " up" : "") + (row.praisedAt ? " ls-act-ago" : "")} tabIndex={-1} title={praiseTitle} aria-label={praiseTitle} onClick={() => setPraise(true)}>
+            {/* Abstand zum letzten Lob im Knopf neben der Medaille: wer schon gelobt wurde, sieht man in der Liste auf einen Blick (Wunsch Lehrkraft 18.11.2026);
+                kurz, damit die Zeile nicht höher wird; der Tag steht im Tooltip und für Vorleser im Namen des Knopfs */}
+            {row.praisedAt && <small aria-hidden="true">{agoShort(row.praisedAt)}</small>}
             <Award size={18} aria-hidden="true" />
-            {praised && <span className="ls-act-badge" aria-hidden="true"><Check size={10} strokeWidth={3.5} /></span>}
-            {/* Datum des letzten Lobs unter dem Symbol: wer schon gelobt wurde, sieht man in der Liste auf einen Blick (Wunsch Lehrkraft 18.11.2026) */}
-            {row.praisedAt && <small className="ls-act-date" aria-hidden="true">{shortDate(row.praisedAt)}</small>}
           </button>
         )}
         <a className="ls-act" href={href.teacherStudent(classId, row.id, "runden", show, { from: kidFrom })} tabIndex={-1} title={`Verlauf von ${row.name}`} aria-label={`Verlauf von ${row.name}`}><History size={18} aria-hidden="true" /></a>

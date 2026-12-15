@@ -91,6 +91,7 @@ test("Inventar: Auslieferung ohne SVG, HTML, XML im Typ (Quelltext der bekannten
 /** Client-Senken (Text wird als HTML eingefügt). Erlaubt sind nur diese Dateien, jede mit der Quelle des Inhalts. */
 const CLIENT_SENKEN: Record<string, string> = {
   "packages/kern/src/ui/TypstBild.tsx": "SVG aus dem Bau (Typst, im Repo eingecheckt), kein Nutzerinhalt",
+  "packages/kern/src/ui/neueVersion.ts": "liest nur die eigenen Skript-Verweise der Seite (outerHTML wird gelesen, nie gesetzt)",
   "packages/kurse/src/ui/course/BlockEditor.tsx": "feste Beschriftungen des Editors, kein Nutzerinhalt",
   "packages/luecken/src/ui/workshop/visual/formula.tsx": "von KaTeX/MathLive gerenderte Formel (Quelle: Latex-Text, kein HTML)",
   "packages/luecken/src/ui/content/mathLive.tsx": "convertLatexToMarkup (MathLive) erzeugt das Markup",
