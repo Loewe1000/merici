@@ -324,7 +324,9 @@ function urlisteStrichliste(level: Level, rng: Rng): Draft {
   const list = makeList(rng, labels, counts);
   return {
     context: title,
-    intro: [text(`Umfrage „${title}“ – so wurde geantwortet (Urliste):`), urlistTable(list, perRow)],
+    // Stufe 3: höchstens 6 Spalten. Mit 8 war die Tabelle auf dem iPad breiter als die Ansicht, die letzten zwei Spalten lagen unsichtbar
+    // rechts (Rückmeldung Kind 11.12.2026). Fingerabdruck wie mit der früheren Aufteilung (nur Darstellung)
+    intro: [text(`Umfrage „${title}“ – so wurde geantwortet (Urliste):`), perRow > 6 ? keyLike(urlistTable(list, 6), urlistTable(list, perRow)) : urlistTable(list, perRow)],
     steps: [{ ...stepW(
       "Zähle die Urliste aus und lege für jede Antwort eine Strichliste an.",
       [{ t: "tally", title, rows: labels.map((label, i) => ({ label, count: numW(counts[i], countMistakes(counts[i], list.length, counts, i, 0)) })) }],

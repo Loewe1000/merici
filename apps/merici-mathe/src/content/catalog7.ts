@@ -1053,6 +1053,32 @@ export const klasse7: Book = {
               "digital": "gut"
             },
             {
+              "id": "pveraend-neuer-wert-dreisatz",
+              "title": "Neuen Wert mit dem Dreisatz berechnen",
+              "description": "Rabatt oder Aufschlag mit dem Dreisatz-Schema 100 % → 1 % → p % rechnen. Alternative zur Formel.",
+              "coverage": "new",
+              "levels": {
+                "1": "10 %, 20 %, 50 % von glatten Preisen, erst die Änderung, dann abziehen oder addieren",
+                "2": "Rabatt, Skonto 2 bis 3 %, über den neuen Prozentsatz (100 % − 12 % = 88 %)",
+                "3": "Mehrwertsteuer 19 % bzw. 7 %, Cent-Beträge runden"
+              },
+              "typeHint": "Dreisatz-Schema mit Lücken, Zahleingabe",
+              "digital": "gut"
+            },
+            {
+              "id": "pveraend-neuer-wert-formel",
+              "title": "Neuen Wert mit der Formel berechnen",
+              "description": "Rabatt oder Aufschlag mit der Formel W = (G · p)/100 rechnen. Alternative zum Dreisatz.",
+              "coverage": "new",
+              "levels": {
+                "1": "10 %, 20 %, 50 % von glatten Preisen, erst die Änderung, dann abziehen oder addieren",
+                "2": "Rabatt, Skonto 2 bis 3 %, über den neuen Prozentsatz (100 % − 12 % = 88 %)",
+                "3": "Mehrwertsteuer 19 % bzw. 7 %, Cent-Beträge runden"
+              },
+              "typeHint": "Formel mit Lücken (Bruch), Zahleingabe",
+              "digital": "gut"
+            },
+            {
               "id": "pveraend-prozentsatz",
               "title": "Prozentuale Änderung bestimmen",
               "description": "Um wie viel Prozent ist ein Wert gestiegen oder gesunken? (1,90 € → 2,10 €; 156 → 144 Mitglieder)",
@@ -1066,6 +1092,32 @@ export const klasse7: Book = {
               "digital": "gut"
             },
             {
+              "id": "pveraend-prozentsatz-dreisatz",
+              "title": "Prozentuale Änderung mit dem Dreisatz bestimmen",
+              "description": "Erst die Änderung berechnen, dann das Dreisatz-Schema alter Wert ≙ 100 % → 1 → Änderung ausfüllen. Alternative zur Formel.",
+              "coverage": "new",
+              "levels": {
+                "1": "glatte Werte (50 → 60)",
+                "2": "alter Wert als Grundwert erkennen",
+                "3": "auf Zehntel runden (Taschenrechner erlaubt), Stolperstelle neuer Wert als Grundwert"
+              },
+              "typeHint": "Zahleingabe und Dreisatz-Schema mit Lücken",
+              "digital": "gut"
+            },
+            {
+              "id": "pveraend-prozentsatz-formel",
+              "title": "Prozentuale Änderung mit der Formel bestimmen",
+              "description": "Erst die Änderung berechnen, dann mit p = W/G · 100 den Prozentsatz bestimmen. Alternative zum Dreisatz.",
+              "coverage": "new",
+              "levels": {
+                "1": "glatte Werte (50 → 60)",
+                "2": "alter Wert als Grundwert erkennen",
+                "3": "auf Zehntel runden (Taschenrechner erlaubt), Stolperstelle neuer Wert als Grundwert"
+              },
+              "typeHint": "Zahleingabe und Formel mit Lücken",
+              "digital": "gut"
+            },
+            {
               "id": "pveraend-ursprungswert",
               "title": "Ursprünglichen Wert zurückrechnen",
               "description": "Aus neuem Wert und Prozentsatz den alten Wert bestimmen (nach 30 % Rabatt 21,70 €; Nettopreis aus Bruttopreis).",
@@ -1076,6 +1128,32 @@ export const klasse7: Book = {
                 "3": "Brutto → Netto bei 19 %, nach Steigerung um 2,4 % auf 11,5 Mio."
               },
               "typeHint": "Zahleingabe",
+              "digital": "gut"
+            },
+            {
+              "id": "pveraend-ursprungswert-dreisatz",
+              "title": "Ursprünglichen Wert mit dem Dreisatz zurückrechnen",
+              "description": "Den neuen Prozentsatz bilden und das Dreisatz-Schema p % → 1 % → 100 % ausfüllen. Alternative zur Formel.",
+              "coverage": "new",
+              "levels": {
+                "1": "auf 50 % oder 80 % gesenkt",
+                "2": "um 30 % gesenkt",
+                "3": "Brutto → Netto bei 19 %, nach Steigerung um 2,4 % (Taschenrechner erlaubt)"
+              },
+              "typeHint": "Zahleingabe und Dreisatz-Schema mit Lücken",
+              "digital": "gut"
+            },
+            {
+              "id": "pveraend-ursprungswert-formel",
+              "title": "Ursprünglichen Wert mit der Formel zurückrechnen",
+              "description": "Den neuen Prozentsatz bilden und mit G = (W · 100)/p den alten Wert bestimmen. Alternative zum Dreisatz.",
+              "coverage": "new",
+              "levels": {
+                "1": "auf 50 % oder 80 % gesenkt",
+                "2": "um 30 % gesenkt",
+                "3": "Brutto → Netto bei 19 %, nach Steigerung um 2,4 % (Taschenrechner erlaubt)"
+              },
+              "typeHint": "Zahleingabe und Formel mit Lücken (Bruch)",
               "digital": "gut"
             },
             {
@@ -1115,14 +1193,40 @@ export const klasse7: Book = {
             {
               "id": "zins-jahreszinsen",
               "title": "Jahreszinsen berechnen",
-              "description": "Mit Z = K · p % bzw. Dreisatz rechnen und auf Cent abrunden.",
+              "description": "Mit Dreisatz oder Formel rechnen und auf Cent runden.",
               "coverage": "new",
               "levels": {
                 "1": "K = 1000 € oder 2000 €, p = 1 % oder 2 %",
                 "2": "p = 0,5 %, 1,5 %, 2,3 %",
-                "3": "krumme Beträge, abrunden (57,99 € zu 0,9 %)"
+                "3": "krumme Beträge, auf Cent runden (57,99 € zu 0,9 %)"
               },
               "typeHint": "Zahleingabe (€, zwei Dezimalstellen)",
+              "digital": "gut"
+            },
+            {
+              "id": "zins-jahreszinsen-dreisatz",
+              "title": "Jahreszinsen mit dem Dreisatz berechnen",
+              "description": "Das Dreisatz-Schema 100 % ≙ K → 1 % → p % ausfüllen. Alternative zur Formel.",
+              "coverage": "new",
+              "levels": {
+                "1": "K = 1000 € oder 2000 €, p = 1 % oder 2 %",
+                "2": "p = 0,5 %, 1,5 %, 2,3 %",
+                "3": "krumme Beträge, auf Cent runden (Taschenrechner erlaubt)"
+              },
+              "typeHint": "Dreisatz-Schema mit Lücken",
+              "digital": "gut"
+            },
+            {
+              "id": "zins-jahreszinsen-formel",
+              "title": "Jahreszinsen mit der Formel berechnen",
+              "description": "K und p in die Formel Z = (K · p)/100 einsetzen und ausrechnen. Alternative zum Dreisatz.",
+              "coverage": "new",
+              "levels": {
+                "1": "K = 1000 € oder 2000 €, p = 1 % oder 2 %",
+                "2": "p = 0,5 %, 1,5 %, 2,3 %",
+                "3": "krumme Beträge, auf Cent runden (Taschenrechner erlaubt)"
+              },
+              "typeHint": "Formel mit Lücken (Bruch)",
               "digital": "gut"
             },
             {
@@ -1139,6 +1243,32 @@ export const klasse7: Book = {
               "digital": "gut"
             },
             {
+              "id": "zins-zinssatz-dreisatz",
+              "title": "Zinssatz mit dem Dreisatz berechnen",
+              "description": "Das Dreisatz-Schema K ≙ 100 % → 1 → Z ausfüllen. Alternative zur Formel.",
+              "coverage": "new",
+              "levels": {
+                "1": "800 € bringen 16 €",
+                "2": "Ergebnis mit Komma (1,2 %)",
+                "3": "aus dem Rückzahlungsbetrag (10 000 € geliehen, 10 890 € zurück)"
+              },
+              "typeHint": "Dreisatz-Schema mit Lücken",
+              "digital": "gut"
+            },
+            {
+              "id": "zins-zinssatz-formel",
+              "title": "Zinssatz mit der Formel berechnen",
+              "description": "Z und K in die Formel p = Z/K · 100 einsetzen und ausrechnen. Alternative zum Dreisatz.",
+              "coverage": "new",
+              "levels": {
+                "1": "800 € bringen 16 €",
+                "2": "Ergebnis mit Komma (1,2 %)",
+                "3": "aus dem Rückzahlungsbetrag (10 000 € geliehen, 10 890 € zurück)"
+              },
+              "typeHint": "Formel mit Lücken",
+              "digital": "gut"
+            },
+            {
               "id": "zins-kapital",
               "title": "Kapital berechnen",
               "description": "Aus Zinsen und Zinssatz das angelegte Kapital bestimmen.",
@@ -1149,6 +1279,32 @@ export const klasse7: Book = {
                 "3": "aus dem Kontostand nach einem Jahr (Stolperstelle: 7 % vom Endbetrag abgezogen)"
               },
               "typeHint": "Zahleingabe",
+              "digital": "gut"
+            },
+            {
+              "id": "zins-kapital-dreisatz",
+              "title": "Kapital mit dem Dreisatz berechnen",
+              "description": "Das Dreisatz-Schema p % ≙ Z → 1 % → 100 % ausfüllen. Alternative zur Formel.",
+              "coverage": "new",
+              "levels": {
+                "1": "p = 2 %, glatte Zinsen",
+                "2": "p = 0,8 % oder 1,5 %",
+                "3": "aus dem Kontostand nach einem Jahr (Stolperstelle: 7 % vom Endbetrag abgezogen)"
+              },
+              "typeHint": "Dreisatz-Schema mit Lücken",
+              "digital": "gut"
+            },
+            {
+              "id": "zins-kapital-formel",
+              "title": "Kapital mit der Formel berechnen",
+              "description": "Z und p in die Formel K = (Z · 100)/p einsetzen und ausrechnen. Alternative zum Dreisatz.",
+              "coverage": "new",
+              "levels": {
+                "1": "p = 2 %, glatte Zinsen",
+                "2": "p = 0,8 % oder 1,5 %",
+                "3": "aus dem Kontostand nach einem Jahr (Stolperstelle: 7 % vom Endbetrag abgezogen)"
+              },
+              "typeHint": "Formel mit Lücken (Bruch)",
               "digital": "gut"
             },
             {
@@ -1192,7 +1348,7 @@ export const klasse7: Book = {
               "levels": {
                 "1": "2 Jahre, 5 % oder 10 % von 500 € bis 5.000 €",
                 "2": "3 Jahre, 2 %, 3 % oder 4 % von 1.000 € bis 10.000 €",
-                "3": "5 Jahre, 1,2 %, 1,5 %, 2,5 %, 3,5 % oder 4 % von 200 € bis 2.000 €, Zinsen auf Cent abrunden (Taschenrechner erlaubt)"
+                "3": "5 Jahre, 1,2 %, 1,5 %, 2,5 %, 3,5 % oder 4 % von 200 € bis 2.000 €, Zinsen auf Cent runden (Taschenrechner erlaubt)"
               },
               "typeHint": "Tabelle ausfüllen",
               "digital": "gut"
