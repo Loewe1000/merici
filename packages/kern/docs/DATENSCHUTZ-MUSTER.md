@@ -110,6 +110,7 @@ Vergleiche mit anderen Kindern, keine Uhrzeiten und keine einzelnen Antworten. E
 ausgehändigt wird, das Kind und seine Eltern. Merici verschickt den Bogen nicht. Texte, die die Lehrkraft auf dem Bogen ergänzt (Bemerkung, Vereinbarungen),
 speichert Merici nicht. Jeder Abruf steht je Kind im Zugriffsprotokoll (Frist: 180 Tage). Für gedruckte oder als PDF gesicherte Bögen gelten die
 Aufbewahrungsregeln der Schule: [Regelung].
+Für den Elternabend können dieselben Personen ein Blatt über die ganze Klasse drucken: Es enthält keine Namen, nur Fächer mit mindestens 5 Kindern, und kleine Zahlen nennt es nur als „weniger als 5“ oder „fast alle oder alle“.
 
 *optional:* **Zugriffsprotokoll der Übersichten**
 Jeder Aufruf einer fachübergreifenden Ansicht wird je Lehrkraft, Art, Gegenstand (Klasse oder Kind als Kennung) und Tag gezählt, ohne Inhalte. Die Plattform-Administration

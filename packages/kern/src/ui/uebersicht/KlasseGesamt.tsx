@@ -2,7 +2,7 @@
 // Sortierung nur nach Name, zuletzt aktiv oder Hinweisen (nie nach Menge oder Leistung). Gesamtzahlen über Fächer sind „vorläufig“ unter 80 Prozent
 // Verknüpfung, die Reichweite fehlt dann. Druck: Matrix quer. Texte an Lehrkräfte: sachlich, ohne Anrede.
 import { useEffect, useMemo, useState } from "react";
-import { ClipboardList, Printer } from "lucide-react";
+import { ClipboardList, FileText, Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { KlasseGesamt, MatrixZeile } from "../../shared/kennzahlen";
 import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
@@ -124,6 +124,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
         actions={<>
           {!leer && ansicht === "matrix" && <ExportKnoepfe adresse={(format, pseudo) => uebersichtApi.exportAdresse.klasse(gruppenKey, format, pseudo)} mitPseudo />}
           {quelle.verwaltung && !leer && <a className="button secondary no-print" href={uebersichtHref.bogen(gruppenKey)}><ClipboardList size={18} aria-hidden="true" /> Gesprächsbögen</a>}
+          {quelle.verwaltung && !leer && <a className="button secondary no-print" href={uebersichtHref.elternabend(gruppenKey)}><FileText size={18} aria-hidden="true" /> Blatt für den Elternabend</a>}
           <button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Drucken</button>
         </>}
         tabs={<Tabs className="no-print" label="Ansicht der Klasse" current={ansicht} onSelect={(id) => setAnsicht(id as Ansicht)} items={[{ id: "hinweise", label: "Hinweise der Woche" }, { id: "matrix", label: "Matrix" }, { id: "zusammenfassung", label: "Zusammenfassung" }]} />}

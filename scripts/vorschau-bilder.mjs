@@ -183,6 +183,25 @@ const BOEGEN = [["klassenleitung", leitung, leitung.kind], ["admin", klasseVorsc
   { id: "bogen-ausfall", server: "ausfall", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, Physik nicht erreichbar", schritt: bogenDa, druck: "hoch" },
 ]);
 
+/** Klassenblatt für den Elternabend (Paket 18): Vorschau, bearbeitet und mit ausgefallenem Fach */
+const elternabendDa = async (seite) => {
+  await seite.locator(".gb-mitte .ea-blatt").waitFor({ timeout: 30000 });
+  await seite.waitForFunction(() => !document.querySelector("#ea-sperre"), null, { timeout: 60000 });
+  await seite.waitForTimeout(300);
+};
+const elternabendAnpassen = async (seite) => {
+  await elternabendDa(seite);
+  await seite.getByLabel("Überschrift").fill("Unser erstes Halbjahr");
+  await seite.locator(".ea-blatt textarea").fill("Kurze Übungszeiten an mehreren Tagen passen gut in den Alltag.\nFragen Sie gern nach, woran Ihr Kind gerade arbeitet.\nDie Fachlehrkräfte erreichen Sie über die Schule.");
+  await seite.waitForTimeout(300);
+};
+const elternabendIn = (key) => vw(`/uebersicht/elternabend/${enc(key)}`);
+const ELTERNABEND = [["klassenleitung", leitung], ["admin", klasseVorschau]].flatMap(([rolle, klasse]) => [
+  { id: "elternabend", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend", schritt: elternabendDa, druck: "hoch" },
+  { id: "elternabend-bearbeitet", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, bearbeitet", schritt: elternabendAnpassen, druck: "hoch" },
+  { id: "elternabend-ausfall", server: "ausfall", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, Physik nicht erreichbar", schritt: elternabendDa, druck: "hoch" },
+]);
+
 const VERWALTUNG = [
   // abgemeldet
   { id: "verwaltung", rolle: "abgemeldet", pfad: vw(), seite: "1 Verwaltung ohne Konto-Sitzung („Mit IServ anmelden“)" },
@@ -270,6 +289,7 @@ const VERWALTUNG = [
   { id: "fach-einstellungen-tasten", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Tastenfeld", schritt: fachEinstellungen(), ansicht: true, hoehe: 1000 },
   { id: "fach-einstellungen-schrift", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Schrift", schritt: fachEinstellungen(/Schrift/), ansicht: true, hoehe: 1000 },
   ...BOEGEN,
+  ...ELTERNABEND,
   // Ein Fach (Physik) antwortet nicht
   { id: "ausfall-verwaltung", server: "ausfall", rolle: "admin", pfad: vw(), seite: "1 Verwaltung, Physik nicht erreichbar" },
   { id: "ausfall-faecher", server: "ausfall", rolle: "admin", pfad: vw("/fach"), seite: "1 und 7 Fächer, Physik nicht erreichbar" },

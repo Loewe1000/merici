@@ -14,6 +14,8 @@ export function erzeugeUebersichtHref(praefix = `#/lehrkraft/${ALLE_FAECHER_PFAD
     kindEinesFachs: (fach: string, userId: string) => `${praefix}/kind-fach/${enc(fach)}/${enc(userId)}`,
     /** Gesprächsbögen einer Klasse, mit `schluessel` (Zeilenschlüssel) gleich für dieses Kind; nur in der Verwaltung */
     bogen: (gruppenKey: string, schluessel?: string) => `${praefix}/bogen/${enc(gruppenKey)}${schluessel ? `/${enc(schluessel)}` : ""}`,
+    /** Klassenblatt für den Elternabend; nur in der Verwaltung */
+    elternabend: (gruppenKey: string) => `${praefix}/elternabend/${enc(gruppenKey)}`,
     /** Adresse zum Schlüssel einer Zeile: eine Konto-Person („…-…“) oder „fach:users.id“ eines Kindes ohne Verknüpfung */
     zeile: (schluessel: string) => {
       const m = /^([a-z]{2,20}):(.+)$/.exec(schluessel);
@@ -31,18 +33,20 @@ export type UebersichtZiel =
   | { art: "schule" }
   | { art: "klasse"; gruppenKey: string }
   | { art: "bogen"; gruppenKey: string; schluessel: string | null }
+  | { art: "elternabend"; gruppenKey: string }
   | { art: "kind"; personId: string }
   | { art: "kind-fach"; fach: string; userId: string };
 
 /**
- * Liest den Rest des Pfades hinter „alle-faecher“ (schon dekodiert); Unbekanntes führt zur Startseite der Ansichten. Die Gesprächsbögen gibt es nur in der
- * `verwaltung` an der Wurzel, in einem Fach führt auch ihre Adresse zur Startseite.
+ * Liest den Rest des Pfades hinter „alle-faecher“ (schon dekodiert); Unbekanntes führt zur Startseite der Ansichten. Gesprächsbögen und Elternabend gibt es nur
+ * in der `verwaltung` an der Wurzel, in einem Fach führen auch ihre Adressen zur Startseite.
  */
 export function zielAusTeil(teil: readonly string[], verwaltung = false): UebersichtZiel {
   const [a, b, c] = teil;
   if (a === "schule" && teil.length === 1) return { art: "schule" };
   if (a === "klasse" && b && teil.length === 2) return { art: "klasse", gruppenKey: b };
   if (verwaltung && a === "bogen" && b && teil.length <= 3) return { art: "bogen", gruppenKey: b, schluessel: c ?? null };
+  if (verwaltung && a === "elternabend" && b && teil.length === 2) return { art: "elternabend", gruppenKey: b };
   if (a === "kind" && b && teil.length === 2) return { art: "kind", personId: b };
   if (a === "kind-fach" && b && c && teil.length === 3) return { art: "kind-fach", fach: b, userId: c };
   return { art: "start" };

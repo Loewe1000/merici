@@ -274,7 +274,8 @@ test("keine Zeitauswertung nach 21 Uhr: weder im Vertrag noch in den Quellen der
   const wurzel = path.join(import.meta.dirname, "../..");
   const dateien = ["server/kennzahlen/schule-sql.ts", "server/kennzahlen/schule-zusammenfuehren.ts", "server/kennzahlen/schule-schluessel.ts", "server/kennzahlen/export.ts", "src/ui/uebersicht/SchuleGesamt.tsx",
     "server/kennzahlen/export-datei.ts", "server/kennzahlen/koordinator.ts", "server/kennzahlen/uebersicht-routen.ts", "src/ui/uebersicht/charts.tsx", "src/ui/uebersicht/ExportKnoepfe.tsx"];
-  const verboten = /getHours|getMinutes|%H|%M|strftime\s*\(\s*['"]%[HMS]|21\s*(Uhr|:00)|nach21|abend|spaet(abend|nachts)|nachts|Tageszeit(?!en)|stunden(?!plan)|Uhrzeit|uhrzeit/i;
+  // „Elternabend“ (Klassenblatt, Paket 18) ist ein Anlass und keine Tageszeit
+  const verboten = /getHours|getMinutes|%H|%M|strftime\s*\(\s*['"]%[HMS]|21\s*(Uhr|:00)|nach21|(?<!eltern)abend|spaet(abend|nachts)|nachts|Tageszeit(?!en)|stunden(?!plan)|Uhrzeit|uhrzeit/i;
   for (const d of dateien) {
     const text = fs.readFileSync(path.join(wurzel, d), "utf8").split("\n").filter((z) => !/^\s*(\/\/|\*|\/\*)/.test(z)).join("\n");
     assert.doesNotMatch(text, verboten, `${d}: keine Tageszeit-Auswertung`);

@@ -1,7 +1,7 @@
 // Gesprächsbögen für den Elternsprechtag (Paket 18, F1): #/uebersicht/bogen/<Klasse>[/<Kind>], nur in der Verwaltung an der Wurzel. Schritt 1 wählt die Kinder,
 // erst der Knopf lädt die Bögen (jeder geladene Bogen steht im Zugriffsprotokoll), Schritt 2 passt sie an und druckt sie über den Browser (auch als PDF).
 // Nichts wird gespeichert: Texte leben nur im Zustand dieser Seite. Logik ohne React: bogen-logik.ts, das Blatt selbst: BogenBlatt.tsx.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight, Printer, RotateCcw } from "lucide-react";
 import { BOGEN_MAX_KINDER, type GespraechsbogenAntwort, type KlasseGesamt } from "../../shared/kennzahlen";
@@ -18,6 +18,7 @@ import {
   BOGEN_BLOECKE, aenderungVon, aendereThema, anfangsBloecke, druckSperre, druckTitel, entferneThema, ergaenzeThema, etwasGeaendert, istGeaendert, schalteBlock, setzeText, stelleWiederHer,
   vorbereitenText, wahlListe, zuVieleKinder, type Aenderungen, type BlockWahl, type WahlKind,
 } from "./bogen-logik";
+import { useDruckTitel } from "./druckTitel";
 import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { fehlerText, klassenAnzeige } from "./text";
 import { useAnsicht } from "./useAnsicht";
@@ -27,7 +28,7 @@ import "./bogen.css";
 
 export const NICHTS_GESPEICHERT = "Auf dieser Seite wird nichts gespeichert. Änderungen sind weg, sobald Sie die Seite verlassen. Drucken Sie die Bögen vorher oder sichern Sie sie beim Drucken als PDF.";
 
-function Fehler({ art, nochmal }: { art: UebersichtFehlerArt; nochmal: () => void }) {
+export function Fehler({ art, nochmal }: { art: UebersichtFehlerArt; nochmal: () => void }) {
   return art === "anmeldung" ? <Anmeldehinweis /> : <ErrorBox message={fehlerText(art)} onRetry={art === "keine-berechtigung" || art === "nicht-gefunden" ? undefined : nochmal} />;
 }
 
@@ -110,19 +111,8 @@ export function BogenBearbeiten({ antwort, namen, stand, setStand, rechnet = fal
   const aendere = (neu: (a: Aenderungen) => Aenderungen) => setStand((s) => ({ ...s, aenderungen: neu(s.aenderungen) }));
   const geaendert = istGeaendert(aenderungen, bogen.schluessel, bogen);
 
-  // Der Name der PDF-Datei kommt aus dem Dokumenttitel: während des Druckens ohne Kindernamen, danach wie vorher (auch bei Strg+P)
-  const alterTitel = useRef<string | null>(null);
-  const setzeTitel = () => { alterTitel.current ??= document.title; document.title = druckTitel(klasse); };
-  const setzeTitelRef = useRef(setzeTitel);
-  setzeTitelRef.current = setzeTitel;
-  useEffect(() => {
-    const vorher = () => setzeTitelRef.current();
-    const zurueck = () => { if (alterTitel.current !== null) document.title = alterTitel.current; alterTitel.current = null; };
-    const nachher = () => { zurueck(); setAlle(false); };
-    window.addEventListener("beforeprint", vorher);
-    window.addEventListener("afterprint", nachher);
-    return () => { window.removeEventListener("beforeprint", vorher); window.removeEventListener("afterprint", nachher); zurueck(); };
-  }, []);
+  // Der Name der PDF-Datei kommt aus dem Dokumenttitel: während des Druckens ohne Kindernamen
+  const setzeTitel = useDruckTitel(druckTitel(klasse), () => setAlle(false));
   const drucke = (alleBoegen: boolean) => {
     flushSync(() => setAlle(alleBoegen));
     druckZaehlen();

@@ -72,6 +72,11 @@ test("Adressen: Klassenschlüssel mit Doppelpunkt, Kinder ohne Verknüpfung, Rü
   assert.deepEqual(zielAusTeil(["bogen", "uuid:a", "mathe:u-1"], true), { art: "bogen", gruppenKey: "uuid:a", schluessel: "mathe:u-1" });
   for (const teil of [["bogen"], ["bogen", "a", "b", "c"]]) assert.deepEqual(zielAusTeil(teil, true), { art: "start" });
   assert.deepEqual(zielAusTeil(["bogen", "uuid:a"]), { art: "start" });
+  // Blatt für den Elternabend: ebenso nur in der Verwaltung
+  assert.equal(vw.elternabend("uuid:ab/c"), "#/uebersicht/elternabend/uuid%3Aab%2Fc");
+  assert.deepEqual(zielAusTeil(["elternabend", "uuid:a"], true), { art: "elternabend", gruppenKey: "uuid:a" });
+  for (const teil of [["elternabend"], ["elternabend", "a", "b"]]) assert.deepEqual(zielAusTeil(teil, true), { art: "start" });
+  assert.deepEqual(zielAusTeil(["elternabend", "uuid:a"]), { art: "start" });
   assert.deepEqual(zielAusTeil(["klasse", "uuid:a"], true), { art: "klasse", gruppenKey: "uuid:a" });
   assert.deepEqual(teilAusPfad(["lehrkraft", ALLE_FAECHER_PFAD, "klasse", "x"]), ["klasse", "x"]);
   assert.equal(teilAusPfad(["lehrkraft", "klasse", "x"]), null);
@@ -86,6 +91,7 @@ test("Quelltexte der Ansichten: keine Gedankenstriche, keine Rang-Wörter, kein 
     path.join(HIER, "../kennzahlen/koordinator.ts"),
     path.join(HIER, "../kennzahlen/uebersicht-routen.ts"),
     path.join(HIER, "../kennzahlen/zusammenfuehren.ts"),
+    path.join(HIER, "../kennzahlen/elternabend.ts"),
   ];
   assert.ok(dateien.length >= 12);
   for (const d of dateien) {

@@ -21,7 +21,7 @@
 import type { Hono } from "hono";
 import {
   type FachKind, type KinderAntwort, type MitgliederAntwort, type AnkerAntwort, type FerienAntwort, type NamenAntwort, type UebersichtStatus,
-  type GespraechsbogenAntwort, type KindGesamt, type KlasseGesamt, type SchuleAntwort, type SchuleGesamt, MAX_LISTE,
+  type ElternabendAntwort, type GespraechsbogenAntwort, type KindGesamt, type KlasseGesamt, type SchuleAntwort, type SchuleGesamt, MAX_LISTE,
 } from "../../src/shared/kennzahlen.ts";
 import { getFerien } from "../../src/shared/schoolcalendar.ts";
 import { HttpError } from "../errors.ts";
@@ -31,7 +31,8 @@ import type { Berechtigung } from "../konto/ansicht-recht.ts";
 import { TEXT_KEIN_RECHT } from "../konto/ansicht-recht.ts";
 import { Drossel, type DrosselArt } from "./drossel.ts";
 import { ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, bildeBeleg, internesGeheimnis, kuerzelDesKindes } from "./intern.ts";
-import { fuehreBoegenZusammen, fuehreKindZusammen, fuehreKlasseZusammen, inStuecke, kalenderAusFerien, vereinigeMitglieder, type BogenKind, type FachTeil, type Vereinigung } from "./zusammenfuehren.ts";
+import { fuehreBoegenZusammen, fuehreKindZusammen, fuehreKlasseZusammen, inStuecke, kalenderAusFerien, vereinigeMitglieder, type BogenKind, type FachTeil, type KlasseEingabe, type Vereinigung } from "./zusammenfuehren.ts";
+import { fuehreElternabendZusammen } from "./elternabend.ts";
 import { type Kalender } from "./regeln.ts";
 import { fuehreSchuleZusammen, vergleichsWoche, type SchuleTeil } from "./schule-zusammenfuehren.ts";
 
@@ -325,13 +326,23 @@ export class Koordinator {
     return teile;
   }
 
-  /** Klasse über alle Fächer: Runde 1 (Mitglieder), Runde 2 (Vereinigung), Runde 3 (Daten). Wirft 404 und 503 wie die beiden Schritte. */
-  async klasse(a: AnsichtAnfrage, gruppenKey: string, info: { name: string | null; jahrgang: number | null }): Promise<KlasseGesamt> {
+  /** Alle Teilergebnisse einer Klasse: Runde 1 (Mitglieder), Runde 2 (Vereinigung), Runde 3 (Daten). Wirft 404 und 503 wie die beiden Schritte. */
+  private async klassenEingabe(a: AnsichtAnfrage, gruppenKey: string, info: { name: string | null; jahrgang: number | null }): Promise<KlasseEingabe> {
     const { runde1, v } = await this.klassenMitglieder(a, gruppenKey);
     const teile = await this.klassenDaten(a, gruppenKey, runde1, v);
     const kal = await this.kalender(a);
     const jetzt = this.uhr();
-    return fuehreKlasseZusammen({ gruppenKey, name: info.name, jahrgang: info.jahrgang, heute: tagVon(jetzt), stand: jetzt, kalender: kal, teile });
+    return { gruppenKey, name: info.name, jahrgang: info.jahrgang, heute: tagVon(jetzt), stand: jetzt, kalender: kal, teile };
+  }
+
+  /** Klasse über alle Fächer */
+  async klasse(a: AnsichtAnfrage, gruppenKey: string, info: { name: string | null; jahrgang: number | null }): Promise<KlasseGesamt> {
+    return fuehreKlasseZusammen(await this.klassenEingabe(a, gruppenKey, info));
+  }
+
+  /** Klassenblatt für den Elternabend (Paket 18): dieselben Runden wie die Klasse, heraus kommen nur verdeckte Zahlen ohne Namen */
+  async elternabend(a: AnsichtAnfrage, gruppenKey: string, info: { name: string | null; jahrgang: number | null }): Promise<ElternabendAntwort> {
+    return fuehreElternabendZusammen(await this.klassenEingabe(a, gruppenKey, info));
   }
 
   /**

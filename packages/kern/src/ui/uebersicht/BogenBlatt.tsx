@@ -19,7 +19,7 @@ const THEMEN_TITEL: Record<ThemenBlock, string> = { klappt: "Das klappt schon", 
 
 const Linien = ({ n }: { n: number }) => <div className="gb-linien" aria-hidden="true">{Array.from({ length: n }, (_, i) => <span key={i} />)}</div>;
 
-function Block({ titel, children, zusammen = false }: { titel: string; children: ReactNode; /** nie über zwei Seiten teilen */ zusammen?: boolean }) {
+export function Block({ titel, children, zusammen = false }: { titel: string; children: ReactNode; /** nie über zwei Seiten teilen */ zusammen?: boolean }) {
   return <section className={"gb-block" + (zusammen ? " gb-zusammen" : "")} aria-label={titel}><h3>{titel}</h3>{children}</section>;
 }
 
@@ -61,7 +61,7 @@ function ThemenFelder({ bogen, aenderung, block, h }: { bogen: Gespraechsbogen; 
   );
 }
 
-function TextFeld({ titel, hinweis, wert, aendern }: { titel: string; hinweis: string; wert: string; aendern: (t: string) => void }) {
+export function TextFeld({ titel, hinweis, wert, aendern }: { titel: string; hinweis: string; wert: string; aendern: (t: string) => void }) {
   const id = useId();
   return (
     <div className="gb-textfeld">

@@ -12,6 +12,8 @@
 //   POST /vorschlag                     „Verknüpfung vorschlagen“: Freitext-Antrag an die Plattform-Admins
 //   POST /bogen                         Daten der Gesprächsbögen für 1 bis 60 Kinder einer Klasse (Paket 18), nur unter /api/verwaltung/uebersicht.
 //                                       Nur über das Recht an der Klasse, je Kind eine Protokollzeile VOR der Antwort (sonst 503 ohne Daten)
+//   GET  /klasse/:gruppenKey/elternabend  Klassenblatt für den Elternabend (Paket 18), nur unter /api/verwaltung/uebersicht: ohne Namen, kleine Zahlen verdeckt;
+//                                       Recht, Drosselung und Protokoll wie die Klasse
 //
 // Der Koordinator ist der Fach-Worker, den der Browser anspricht (jedes der vier Fächer kann es sein). Die Routen prüfen das Recht auf Konto-Ebene
 // (konto/ansicht-recht.ts: Konto-Sitzung, Lehrkraft, Recht am Gegenstand; Kind-Sitzung 403, fremder Gegenstand 404, ohne Konto-Sitzung 403 mit Code
@@ -26,7 +28,7 @@ import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
-import { BOGEN_MAX_KINDER, MAX_KLASSEN_KURZ, type GespraechsbogenAntwort, type MeineUebersicht } from "../../src/shared/kennzahlen.ts";
+import { BOGEN_MAX_KINDER, MAX_KLASSEN_KURZ, type ElternabendAntwort, type GespraechsbogenAntwort, type MeineUebersicht } from "../../src/shared/kennzahlen.ts";
 import { profil } from "../../src/shared/profil.ts";
 import { BESETZT_SEKUNDEN, BESETZT_TEXT, istDatenbankBesetzt } from "../db-besetzt.ts";
 import { HttpError, readJson } from "../errors.ts";
@@ -361,6 +363,25 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     }
     merke(a, gegenstand, ergebnis.antwort.faecher);
     return c.json<GespraechsbogenAntwort>(ergebnis.antwort);
+  });
+
+  // --- Klassenblatt für den Elternabend (Paket 18): nur in der Verwaltung an der Wurzel ------------------------------------------------------------
+  if (deps.verwaltung) r.get("/klasse/:gruppenKey/elternabend", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const gruppenKey = c.req.param("gruppenKey");
+    const b = pruefe(c, { art: "klasse", gruppenKey });
+    if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+    geoeffnet();
+    // eigener Auftrag: „wird-gerechnet“ beim Blatt erlaubt keine freie Nachfrage zur Klassenansicht mit Namen und umgekehrt
+    const auftrag = `elternabend:${gruppenKey}`;
+    const a = anfrage(c, b, auftrag);
+    const zu = await gedrosselt(c, a);
+    if (zu) return zu;
+    const info = klassenInfos(db, [gruppenKey]).get(gruppenKey);
+    const blatt = await koordinator.elternabend(a, gruppenKey, { name: info?.name ?? null, jahrgang: info?.jahrgang ?? null });
+    if (!a.nachfrage) protokolliereAnsicht(db, b.personId, "klasse", gegenstandKlasse(gruppenKey), jetzt());
+    merke(a, auftrag, blatt.faecher);
+    return c.json<ElternabendAntwort>(blatt);
   });
 
   // --- „Verknüpfung vorschlagen“ ---------------------------------------------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 // Eine Ansicht ist fertig, wenn kein Fach mehr „wird-gerechnet“ meldet; solange fragt die Oberfläche mit ?nachfrage=1 erneut (zählt nicht gegen die
 // Drosselung und steht nicht im Zugriffsprotokoll).
 import { ApiError, request } from "./api-basis";
-import type { GespraechsbogenAntwort, KindGesamt, KlasseGesamt, MeineUebersicht, SchuleGesamt, UebersichtFach } from "./shared/kennzahlen";
+import type { ElternabendAntwort, GespraechsbogenAntwort, KindGesamt, KlasseGesamt, MeineUebersicht, SchuleGesamt, UebersichtFach } from "./shared/kennzahlen";
 
 const enc = encodeURIComponent;
 
@@ -56,6 +56,8 @@ export function erzeugeUebersichtApi(BASIS = "/api/konto/uebersicht") {
    */
   bogen: (gruppenKey: string, kinder: readonly string[], nachfrage = false, signal?: AbortSignal) =>
     request<GespraechsbogenAntwort>("POST", `${BASIS}/bogen${nachfrage ? "?nachfrage=1" : ""}`, { gruppenKey, kinder }, { cache: "no-store", quiet401: true, signal }),
+  /** Klassenblatt für den Elternabend: ohne Namen, kleine Zahlen schon verdeckt. Nur mit der Basis der Verwaltung, sonst 404. */
+  elternabend: (gruppenKey: string, nachfrage = false, signal?: AbortSignal) => lesen<ElternabendAntwort>(`/klasse/${enc(gruppenKey)}/elternabend${nachfrage ? "?nachfrage=1" : ""}`, signal),
   /** Adressen der Exporte (CSV oder XLSX); `pseudo`: Nummern statt Namen */
   exportAdresse: {
     schule: (format: "csv" | "xlsx", pseudo: boolean) => `${BASIS}/schule/export?format=${format}${pseudo ? "&pseudo=1" : ""}`,

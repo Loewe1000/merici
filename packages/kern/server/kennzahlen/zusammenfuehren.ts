@@ -94,7 +94,7 @@ export function warZugewiesen(k: FachKennzahlen): boolean {
   return k.zugewieseneEinheiten > 0 || k.aufgaben.zugewiesen > 0 || k.aufgaben.frei > 0 || k.aktivitaet.tage > 0 || (k.kurse?.offeneKursHA ?? 0) > 0;
 }
 
-const imEinsatz = (t: FachTeil): boolean => t.status === "ok" && !!t.genutzt?.genutzt;
+export const imEinsatz = (t: FachTeil): boolean => t.status === "ok" && !!t.genutzt?.genutzt;
 
 /**
  * Fehlt ein Fach noch (nicht erreichbar oder rechnet noch)? Dann sind alle Regeln, die auf allen eingesetzten Fächern oder auf einem Zeitverlauf über
@@ -110,6 +110,20 @@ const nameKey = (name: string) => name.trim().toLocaleLowerCase("de").replace(/\
 
 /** Schlüssel einer Zeile: Konto-Person, sonst „fach:users.id“ */
 export const zeilenSchluessel = (fach: string, k: FachKind): string => k.personId ?? `${fach}:${k.kindId}`;
+
+/** Hat das Kind ab dem Tag `grenze` geübt (alle Arten)? `letzteTage` reicht 28 Tage zurück; ältere Teilergebnisse ohne das Feld zählen mit dem letzten Tag */
+export const aktivSeit = (k: FachKennzahlen, grenze: string): boolean => (k.aktivitaet.letzteTage ?? (k.aktivitaet.letzterTag ? [k.aktivitaet.letzterTag] : [])).some((t) => t >= grenze);
+
+/** Kinder mit Übung (alle Arten) in der Woche ab `ab` */
+export const uebtenInWoche = (kinder: readonly FachKind[], ab: string): number => kinder.filter((k) => (k.kennzahlen.aktivitaet.wochen.find((w) => w.ab === ab)?.tage ?? 0) > 0).length;
+
+/** Die letzten 12 Kalenderwochen bis heute, nie vor dem Zeitraum (`beginn`): feste Wochen statt der gelieferten, auch eine ohne Übung steht im Verlauf */
+export const verlaufWochen = (beginn: string | undefined, heute: string): string[] =>
+  (beginn ? Array.from({ length: 12 }, (_, i) => plusTage(montag(heute), (i - 11) * 7)).filter((ab) => plusTage(ab, 6) >= beginn) : []);
+
+/** Vom ersten bis zum letzten Tag aller Zeiträume; `null` ohne einen */
+export const zeitraumAus = (zeitraeume: readonly FachKennzahlen["zeitraum"][]): FachKennzahlen["zeitraum"] | null =>
+  (zeitraeume.length ? { von: zeitraeume.map((z) => z.von).sort()[0]!, bis: zeitraeume.map((z) => z.bis).sort().at(-1)! } : null);
 
 const letzterTagVon = (k: FachKennzahlen | null): string | null => (k ? k.aktivitaet.letzterTag ?? k.letzteAktivitaet : null);
 
@@ -247,7 +261,7 @@ export function fuehreKlasseZusammen(e: KlasseEingabe): KlasseGesamt {
   let reichweite: KlasseGesamt["reichweite"] = null;
   if (!vorlaeufig && !luecke) {
     const grenze = plusTage(heute, -27);
-    const aktiv28 = (f: KindFach) => !!f.kennzahlen && (f.kennzahlen.aktivitaet.letzteTage ?? (f.kennzahlen.aktivitaet.letzterTag ? [f.kennzahlen.aktivitaet.letzterTag] : [])).some((t) => t >= grenze);
+    const aktiv28 = (f: KindFach) => !!f.kennzahlen && aktivSeit(f.kennzahlen, grenze);
     reichweite = { keinFach: 0, einFach: 0, mehrere: 0 };
     for (const z of verknuepft) {
       const n = eingaben.get(z.schluessel)!.faecher.filter((f) => f.imEinsatz && aktiv28(f)).length;
@@ -261,7 +275,7 @@ export function fuehreKlasseZusammen(e: KlasseEingabe): KlasseGesamt {
     const wochenMenge = new Set<string>();
     for (const k of zeilenDesFachs) for (const w of k.kennzahlen.aktivitaet.wochen) wochenMenge.add(w.ab);
     const wochen = [...wochenMenge].sort().slice(-12).map((ab) => ({
-      ab, aktiveKinder: zeilenDesFachs.filter((k) => (k.kennzahlen.aktivitaet.wochen.find((w) => w.ab === ab)?.tage ?? 0) > 0).length,
+      ab, aktiveKinder: uebtenInWoche(zeilenDesFachs, ab),
       // Ferienwoche (kein Schultag): das Diagramm schraffiert sie, wenn niemand geübt hat
       ...(istSchulwoche(kal, ab) ? {} : { ferien: true }),
     }));
@@ -425,9 +439,7 @@ export function fuehreBoegenZusammen(e: BogenEingabe): GespraechsbogenAntwort {
       klappt: kz.staerken.slice(0, BOGEN_THEMEN),
       weiter: kz.luecken.slice(0, BOGEN_THEMEN),
     }));
-    // feste Kalenderwochen statt der gelieferten: Auch eine Woche ohne Übung in irgendeinem Fach steht im Verlauf
-    const beginn = eingesetzt.map((f) => f.kz.zeitraum.von).sort()[0];
-    const wochen = beginn ? Array.from({ length: 12 }, (_, i) => plusTage(montag(heute), (i - 11) * 7)).filter((ab) => plusTage(ab, 6) >= beginn) : [];
+    const wochen = verlaufWochen(eingesetzt.map((f) => f.kz.zeitraum.von).sort()[0], heute);
     return {
       schluessel: kind.schluessel, name: zeilen[0]?.k.name ?? null, nurFach: kind.nurFach?.fach ?? null,
       faecher,
@@ -441,7 +453,7 @@ export function fuehreBoegenZusammen(e: BogenEingabe): GespraechsbogenAntwort {
   });
   return {
     klasse: e.klasse, heute, stand: e.stand,
-    zeitraum: zeitraeume.length ? { von: zeitraeume.map((z) => z.von).sort()[0]!, bis: zeitraeume.map((z) => z.bis).sort().at(-1)! } : null,
+    zeitraum: zeitraumAus(zeitraeume),
     faecher: teile.map((t) => ({ fach: t.fach, status: t.status, stand: t.stand, veraltet: t.veraltet })),
     boegen,
   };
