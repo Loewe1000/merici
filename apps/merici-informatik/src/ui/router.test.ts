@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { classBackOf, classCrumbs } from "@schule/kern/src/ui/classBack";
 import { href, parseHash, type StudentFrom } from "./router.ts";
-import { leiteInVerwaltungUm, umleitungsZiel } from "@schule/kern/src/ui/verwaltung/adressen";
+import { uebersichtUmleitung, umleitungsZiel } from "@schule/kern/src/ui/verwaltung/adressen";
 import { REITER } from "./verwaltungReiter.ts";
 import { reiterErlaubt } from "@schule/kern/src/ui/verwaltung/fachReiter.ts";
 
@@ -239,15 +239,16 @@ test("Verwaltung: Umleitung alter Adressen nur, wenn sie zentral läuft; ohne Ko
   assert.equal(umleitungsZiel("#/lehrkraft/verwaltung/konto", { konten: true }), "/verwaltung/#/konten");
   assert.equal(umleitungsZiel("#/lehrkraft/verwaltung/rollen", { konten: true }), null);
   for (const h of ["#/", "#/lehrkraft/verwaltung", "#/lehrkraft/verwaltung/rollen", "#/lehrkraft/verwaltung/konto/x", "#/konto", "#/lehrkraft/klasse/k1"]) assert.equal(umleitungsZiel(h), null, h);
-  const ziele: string[] = [];
-  assert.equal(leiteInVerwaltungUm("#/lehrkraft/alle-faecher", (u) => ziele.push(u), false), false, "ohne Konto-Sitzung oder Schalter nie");
-  assert.equal(leiteInVerwaltungUm("#/lehrkraft/alle-faecher", (u) => ziele.push(u)), false, "Standard: Konfiguration nicht geladen, also aus");
-  assert.equal(ziele.length, 0);
-  assert.equal(leiteInVerwaltungUm("#/lehrkraft/alle-faecher/schule", (u) => ziele.push(u), true), true);
-  assert.equal(leiteInVerwaltungUm("#/lehrkraft/verwaltung/konto", (u) => ziele.push(u), true), false, "Konten leitet die Fach-Verwaltung selbst um");
-  assert.equal(leiteInVerwaltungUm("#/lehrkraft/verwaltung/rollen", (u) => ziele.push(u), true), false, "Fach-Reiter bleiben im Fach");
-  assert.deepEqual(ziele, ["/verwaltung/#/uebersicht/schule"]);
-  // ohne die Verwaltung bleibt der Link „Alle Fächer“ im Fach, und die alten Adressen gelten weiter
+  const mit = { kontoSitzung: true, plattformAdmin: false };
+  const ohne = { kontoSitzung: false, plattformAdmin: false };
+  const alt = "#/lehrkraft/alle-faecher";
+  for (const status of [undefined, null, ohne, mit]) assert.deepEqual(uebersichtUmleitung(alt, { zentral: false, status }), { art: "bleiben" }, "Schalter aus: nie, auch ohne zu warten");
+  for (const h of [alt, `${alt}/schule`]) assert.deepEqual(uebersichtUmleitung(h, { zentral: true, status: ohne }), { art: "bleiben" }, "Schalter an, Person ohne Konto-Sitzung: keine Umleitung");
+  assert.deepEqual(uebersichtUmleitung(alt, { zentral: true, status: undefined }), { art: "warten" });
+  assert.deepEqual(uebersichtUmleitung(alt, { zentral: true, status: null }), { art: "bleiben" }, "Status nicht lesbar: im Fach bleiben");
+  assert.deepEqual(uebersichtUmleitung(`${alt}/schule`, { zentral: true, status: mit }), { art: "umleiten", ziel: "/verwaltung/#/uebersicht/schule" });
+  for (const h of ["#/lehrkraft/verwaltung/konto", "#/lehrkraft/verwaltung/rollen"]) assert.deepEqual(uebersichtUmleitung(h, { zentral: true, status: mit }), { art: "bleiben" }, h);
+  // der Link „Alle Fächer“ führt immer zur Seite im Fach (sie leitet selbst um), und die alten Adressen gelten weiter
   assert.equal(href.alleFaecher(), "#/lehrkraft/alle-faecher");
   assert.deepEqual(parseHash("#/lehrkraft/verwaltung/konto"), { name: "teacherAdmin", tab: "konto" });
 });

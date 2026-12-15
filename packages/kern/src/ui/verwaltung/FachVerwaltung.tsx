@@ -17,7 +17,7 @@ import { LocalAdminSettingsPage } from "../LocalAdminSettings";
 import { McpPage } from "../McpAccess";
 import { REPORTS_CHANGED } from "../reports/counts";
 import { ReportsList } from "../reports/ReportsList";
-import { verwaltungZentral } from "./adressen";
+import { hatKontoSitzung, verwaltungZentral } from "./adressen";
 import { reiterErlaubt, type FachReiter, type GemeinsamerReiter } from "./fachReiter";
 import { Reiterleiste, sichtbareReiter, useKontenInVerwaltung, VerwaltungsHinweis } from "./Reiterleiste";
 
@@ -66,7 +66,7 @@ export function FachVerwaltung<T extends string>({ user, tab, reiter, seiten, hr
   const kontoStatus = useKontoAdminStatus();
   const laedt = kontoStatus === undefined;
   const zentral = verwaltungZentral();
-  const kontoSitzung = !!kontoStatus && (kontoStatus.kontoSitzung === true || kontoStatus.plattformAdmin);
+  const kontoSitzung = hatKontoSitzung(kontoStatus);
   const kontenUmgezogen = zentral && kontoSitzung;
   useKontenInVerwaltung(tab === "konto" && kontenUmgezogen);
   const erlaubt = reiterErlaubt(reiter, {

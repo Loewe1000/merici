@@ -13,6 +13,7 @@ import { KlasseGesamtAnsicht } from "./KlasseGesamt";
 import { SchuleGesamtAnsicht } from "./SchuleGesamt";
 import { zielAusTeil } from "./adressen";
 import { UebersichtQuelleRahmen, useUebersichtQuelle, type UebersichtQuelle } from "../quellen";
+import { useUebersichtInVerwaltung } from "../verwaltung/umleitung";
 import { Seite } from "./Seite";
 import { fachName } from "../../shared/konto-types";
 import { fehlerText, kinderText, klasseUnterzeile, klassenAnzeige, sortiereKlassen } from "./text";
@@ -115,9 +116,18 @@ function Auswahl() {
 /** Die zuletzt geöffnete Klasse: Das Kind, das man aus ihr öffnet, hat den Rückweg „Klasse“ in der Brotkrume (die Adresse des Kindes nennt sie nicht) */
 let zuletztKlasse: string | null = null;
 
-/** Seite der Route „alleFaecher“: `teil` ist der Rest des Pfades hinter „alle-faecher“ */
+/**
+ * Seite der Route „alleFaecher“: `teil` ist der Rest des Pfades hinter „alle-faecher“. Ohne `quelle` (im Fach) leitet sie Personen mit Konto-Sitzung in
+ * die Verwaltung an der Wurzel um, wenn es sie gibt.
+ */
 export function UebersichtSeite({ teil, quelle }: { teil: readonly string[]; quelle?: UebersichtQuelle }) {
+  if (!quelle) return <UebersichtImFach teil={teil} />;
   return <UebersichtQuelleRahmen quelle={quelle}><UebersichtInhalt teil={teil} /></UebersichtQuelleRahmen>;
+}
+
+function UebersichtImFach({ teil }: { teil: readonly string[] }) {
+  // bis zur Entscheidung nichts laden: Die Ansichten stehen sonst doppelt im Zugriffsprotokoll
+  return useUebersichtInVerwaltung() ? <Seite><Loading /></Seite> : <UebersichtInhalt teil={teil} />;
 }
 
 function UebersichtInhalt({ teil }: { teil: readonly string[] }) {

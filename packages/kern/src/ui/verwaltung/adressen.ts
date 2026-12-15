@@ -1,6 +1,7 @@
 // Adressen der fachunabhängigen Verwaltung (Paket 17): <PUBLIC_URL>/verwaltung/ mit Hash-Routen. Dazu die Umleitung alter Adressen der Fach-Apps
 // (#/lehrkraft/alle-faecher/…, #/lehrkraft/verwaltung/konto) und die Erkennung des Verwaltungsmodus im Bundle des Wurzel-Fachs.
 import { kontoSitzungAktiv, verwaltungAktiv } from "../../api-basis";
+import type { KontoAdminStatus } from "../../shared/konto-admin-types";
 import { ALLE_FAECHER_PFAD } from "../uebersicht/adressen";
 
 const enc = encodeURIComponent;
@@ -97,18 +98,27 @@ export function umleitungsZiel(hash: string, opt: { konten?: boolean } = {}): st
   return null;
 }
 
-/** Wird die Verwaltung an der Wurzel genutzt (Konto-Sitzung in diesem Fach und KONTO_VERWALTUNG laut Konfiguration)? */
+/**
+ * Läuft die Verwaltung an der Wurzel (dieses Fach nimmt Konto-Sitzungen an und KONTO_VERWALTUNG, laut Konfiguration)? Das sind nur die Schalter; ob die
+ * Person sie erreicht, sagt hatKontoSitzung.
+ */
 export const verwaltungZentral = (): boolean => kontoSitzungAktiv() && verwaltungAktiv();
 
 /**
- * Leitet eine alte Adresse „Alle Fächer“ per location.replace in die Verwaltung um, wenn sie zentral läuft. Liefert true, wenn umgeleitet wurde (die
- * Seite zeigt dann nichts mehr an). Ohne Konto-Sitzung oder ohne Schalter: nie. Den Reiter „Konten“ leitet die Fach-Verwaltung selbst um
- * (useKontenInVerwaltung), sobald der Status sagt, dass die Person die Verwaltung erreicht: Der Notfallzugang hat keine Konto-Sitzung.
+ * Hat die Person in diesem Browser eine Konto-Sitzung, erreicht sie also die Verwaltung? Das sagt erst der Status vom Server, nicht die Konfiguration:
+ * Der Notfallzugang und andere Anmeldungen nur im Fach haben keine.
  */
-export function leiteInVerwaltungUm(hash: string = typeof location === "undefined" ? "" : location.hash, ersetze: (url: string) => void = (url) => location.replace(url), zentral: boolean = verwaltungZentral()): boolean {
-  if (!zentral) return false;
-  const ziel = umleitungsZiel(hash);
-  if (!ziel) return false;
-  ersetze(ziel);
-  return true;
+export const hatKontoSitzung = (status: Pick<KontoAdminStatus, "kontoSitzung" | "plattformAdmin"> | null | undefined): boolean => !!status && (status.kontoSitzung === true || status.plattformAdmin);
+
+export type UebersichtUmleitung = { art: "bleiben" } | { art: "warten" } | { art: "umleiten"; ziel: string };
+
+/**
+ * Was passiert mit der alten Adresse „Alle Fächer“ eines Fachs? Ohne die Schalter bleibt die Seite im Fach, ohne auf etwas zu warten. Mit ihnen entscheidet
+ * der Status der Person: undefined = lädt noch (warten), null = nicht lesbar (bleiben), ohne Konto-Sitzung bleiben, mit Konto-Sitzung umleiten.
+ */
+export function uebersichtUmleitung(hash: string, lage: { zentral: boolean; status: Pick<KontoAdminStatus, "kontoSitzung" | "plattformAdmin"> | null | undefined }): UebersichtUmleitung {
+  const ziel = lage.zentral ? umleitungsZiel(hash) : null;
+  if (!ziel) return { art: "bleiben" };
+  if (lage.status === undefined) return { art: "warten" };
+  return hatKontoSitzung(lage.status) ? { art: "umleiten", ziel } : { art: "bleiben" };
 }
