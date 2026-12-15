@@ -32,7 +32,36 @@ export interface MailSettings {
   live: boolean;
   /** Mitteilungen: null = für die Schule ausgeschaltet (Verwaltung) oder Schlüssel nicht lesbar */
   push: { publicKey: string; devices: number } | null;
+  /**
+   * Nur mit gemeinsamem Konto (Konto-Schicht und Konto-Sitzung an, Person zugeordnet): Mitteilungen werden für alle Fächer zusammen in
+   * „Mein Konto“ eingestellt, hier nur die Abweichung für dieses Fach (je Art „wie alle“, „an“ oder „aus“). `push` je Art ist dann der
+   * wirksame Stand. Fehlt das Feld, gilt der Schalter je Art wie bisher.
+   */
+  konto?: { fach: string; kinds: Partial<Record<MailKind, PushFachWahl>>; alle: Partial<Record<MailKind, boolean>> };
 }
+
+/** Abweichung eines Fachs von der Einstellung für alle Fächer (Paket 16, Ergänzung) */
+export type PushFachWahl = "wie-alle" | "an" | "aus";
+export const PUSH_FACH_WAHLEN: readonly PushFachWahl[] = ["wie-alle", "an", "aus"];
+
+/** GET /api/mail/konto: Benachrichtigungen für alle Fächer der Person („Mein Konto“) */
+export interface KontoBenachrichtigungen {
+  /** Fächer der Person in fester Reihenfolge, `hier` = das antwortende Fach */
+  faecher: { fach: string; name: string; hier: boolean }[];
+  /** weitere Fächer der Person ohne Konto-Sitzung: Dort wirkt diese Liste nicht, es gilt die Einstellung im Fach (Namen, feste Reihenfolge) */
+  ohneKonto: { fach: string; name: string }[];
+  arten: {
+    art: MailKind;
+    label: string;
+    /** Eintrag für alle Fächer: true/false, null = nicht festgelegt (dann gilt die Einstellung in jedem Fach) */
+    alle: boolean | null;
+    /** je Fach der Person: Abweichung, oder null, wenn es die Art in diesem Fach nicht gibt (Rolle) */
+    faecher: Record<string, PushFachWahl | null>;
+  }[];
+}
+
+/** PUT /api/mail/konto: `fach` null = alle Fächer („wie-alle“ heißt dort: nicht festgelegt) */
+export interface KontoBenachrichtigungAenderung { art: MailKind; fach: string | null; wert: PushFachWahl }
 
 /** POST /api/mail/geraet: dieses Gerät für Mitteilungen anmelden (Daten aus PushSubscription.toJSON()) */
 export interface PushDeviceBody { endpoint: string; keys: { p256dh: string; auth: string }; device?: string }
@@ -46,4 +75,6 @@ export interface MailSettingChange {
   /** frei wählbare Uhrzeit „HH:MM“ */
   time?: string;
   rhythm?: MailRhythm;
+  /** nur mit gemeinsamem Konto: Abweichung dieses Fachs von der Einstellung für alle Fächer */
+  pushFach?: PushFachWahl;
 }

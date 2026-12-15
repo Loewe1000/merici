@@ -137,6 +137,12 @@ test("Konto-Schalter: FAECHER steht ausdrücklich in jeder Fach-Umgebung, KONTO_
   assert.equal(fachUmgebung("mathe", {}, { ...o, faecher: ["physik", "mathe"] }).FACH_PORTS, "physik:8802,mathe:8801", "nur die laufenden Fächer, in Reihenfolge");
   assert.equal(fachUmgebung("mathe", { FACH_PORTS: "x:1", MATHE__FACH_PORTS: "y:2" }, { ...o, faecher: ["mathe"] }).FACH_PORTS, "mathe:8801", "weder .env noch Fach-Präfix überschreibt");
   assert.ok(!("FACH_PORTS" in fachUmgebung("mathe", {}, o)), "ohne faecher bleibt die Umgebung wie heute");
+  // KONTO_SITZUNG_FAECHER: laufende Fächer mit Konto-Sitzung (je Fach vor gemeinsam), in jeder Worker-Umgebung gleich, nie aus der .env
+  const gemischt = { KONTO_SITZUNG: "an", PHYSIK__KONTO_SITZUNG: "aus", KONTO_SITZUNG_FAECHER: "erfunden", MATHE__KONTO_SITZUNG_FAECHER: "x" };
+  for (const f of faecher) assert.equal(fachUmgebung(f, gemischt, { ...o, faecher }).KONTO_SITZUNG_FAECHER, "mathe,informatik,musik", `${f}: KONTO_SITZUNG_FAECHER`);
+  assert.equal(fachUmgebung("mathe", { MUSIK__KONTO_SITZUNG: "an" }, { ...o, faecher }).KONTO_SITZUNG_FAECHER, "musik");
+  assert.equal(fachUmgebung("mathe", {}, { ...o, faecher }).KONTO_SITZUNG_FAECHER, "", "ohne Konto-Sitzung leer");
+  assert.ok(!("KONTO_SITZUNG_FAECHER" in fachUmgebung("mathe", { KONTO_SITZUNG_FAECHER: "mathe" }, o)), "ohne faecher nicht gesetzt, auch nicht aus der .env");
   assert.deepEqual(kontoSchalterFehler({ KONTO_SCHICHT: "an" }), []);
   assert.deepEqual(kontoSchalterFehler({ MATHE__KONTO_SCHICHT: "an", MUSIK__KONTO_SCHICHT: "aus" }), ["MATHE__KONTO_SCHICHT", "MUSIK__KONTO_SCHICHT"]);
   // KONTO_ADMIN_UUIDS ist ebenso global: in jeder Fach-Umgebung gleich, mit Fach-Präfix ein Fehler, nie überschrieben

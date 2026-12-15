@@ -34,3 +34,19 @@ export interface KeineZuordnung {
 /** Feste Anzeigenamen der Fächer (die Schlüssel stehen in FAECHER) */
 export const FACH_NAMEN: Readonly<Record<string, string>> = { mathe: "Mathe", physik: "Physik", informatik: "Informatik", musik: "Musik" };
 export const fachName = (fach: string) => FACH_NAMEN[fach] ?? fach;
+
+/**
+ * GET /api/konto/push (Paket 16): Mitteilungen der Merici-App als Ganzes (Startseite, Service Worker an der Wurzel). `verfuegbar` nur mit
+ * Konto-Sitzung in diesem Fach, angemeldeter Konto-Person und Schlüssel; `faecher` = Fächer der Person.
+ */
+export interface KontoPushStand {
+  verfuegbar: boolean;
+  publicKey: string | null;
+  faecher: { fach: string; name: string }[];
+}
+
+/**
+ * POST /api/konto/push/stand: das Abo dieses Geräts (Endpunkt) mit den gewählten Fächern, oder null. `entfernt` nur bei DELETE /abo: true,
+ * wenn das Fach Konto-Sitzungen annimmt und die Person kennt (dann darf der Browser das Abo kündigen).
+ */
+export interface KontoPushAboStand { abo: { faecher: string[] } | null; entfernt?: boolean }

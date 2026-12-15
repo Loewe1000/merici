@@ -9,6 +9,7 @@ import { processQueue, purgeMail } from "./queue.ts";
 import { mailEnv, transportFromEnv, type MailTransport } from "./transport.ts";
 import { processPushQueue, purgePush } from "../push/store.ts";
 import { activePushKeys, vapidKeys } from "../push/keys.ts";
+import { setzeOffenKatalog } from "../push/offen.ts";
 
 const MINUTE = 60 * 1000;
 
@@ -28,6 +29,7 @@ export function startMail(options: StartMailOptions): { stop: () => void } {
   const { db } = options;
   const env = mailEnv();
   setMailAdmins(options.config.adminAccounts);
+  setzeOffenKatalog(options.catalog);   // zurückgezogene Übungen zählen nicht als offene Hausaufgaben (Zähler der Merici-App)
   const transport = options.transport ?? transportFromEnv(options.appName);
   const ctx: MailContext = { db, secret: options.secret, publicUrl: options.config.publicUrl, appName: options.appName, catalog: options.catalog };
   try {

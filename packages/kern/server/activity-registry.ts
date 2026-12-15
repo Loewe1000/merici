@@ -49,6 +49,11 @@ export interface Activity {
    * Klasse seit `since` (ISO), `kinder` = Schüler:innen der Klasse mit mindestens einer Abgabe seit `since`.
    */
   genutzt?: (db: unknown, classId: string, since: string) => ActivityGenutzt;
+  /**
+   * Offene Hausaufgaben dieser Art für ein Kind (Zähler am Symbol der Merici-App, push/offen.ts): nur mit Termin `heute` (Kalendertag in
+   * deutscher Zeit, „JJJJ-MM-TT“) oder später, noch nicht ganz erledigt
+   */
+  offeneHausaufgaben?: (db: unknown, studentId: string, heute: string) => number;
   /** Lob-Anlass für ein Kind (oder null); `done` = schon gelobte IDs der letzten 14 Tage */
   praise?: (db: unknown, studentId: string, now: Date, done?: ReadonlySet<string>) => unknown | null;
 }

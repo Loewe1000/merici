@@ -76,6 +76,20 @@ export function kontoSitzungAn(fach: string, env: Umgebung = process.env): boole
   return kontoSchichtAktiv(fach, env) && AN.has((env.KONTO_SITZUNG ?? "").trim().toLowerCase());
 }
 
+/**
+ * Fächer mit Konto-Sitzung (KONTO_SITZUNG_FAECHER, setzt nur der Verteiler, faecher.mjs), geschnitten mit FAECHER. Nur diese lesen die
+ * Benachrichtigungen für alle Fächer; „Mein Konto“ bietet nur sie an. Ohne die Variable (kein Verteiler) nur das eigene Fach, wenn dort die
+ * Konto-Sitzung an ist: lieber zu wenig anbieten als eine Einstellung, die nicht wirkt.
+ */
+export function kontoSitzungFaecherListe(fach: string, env: Umgebung = process.env): string[] {
+  const faecher = faecherListe(env);
+  const roh = env.KONTO_SITZUNG_FAECHER;
+  const liste = roh === undefined
+    ? (kontoSitzungAn(fach, env) ? [fach] : [])
+    : roh.split(",").map((f) => f.trim().toLowerCase()).filter((f) => faecher.includes(f));
+  return [...new Set(liste)];
+}
+
 /** Dauer der Konto-Sitzung in Tagen (KONTO_SESSION_DAYS, 1 bis 365, sonst 30) */
 export function kontoSitzungTage(env: Umgebung = process.env): number {
   const roh = Number((env.KONTO_SESSION_DAYS ?? "").trim());

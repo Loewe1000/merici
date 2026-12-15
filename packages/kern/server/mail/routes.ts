@@ -7,18 +7,65 @@ import { Hono, type Context } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import { get, type Db } from "@app/server/db.ts";
 import { HttpError, readJson } from "../errors.ts";
-import { MAIL_KIND_INFO, MAIL_USER_SQL, isMailAdmin, isMailKind, parseClock, setMailClock, kindsFor, mailSettings, setMailAdmins, setMailHour, setMailPref, setMailRhythm, type MailUser } from "./prefs.ts";
+import { MAIL_KINDS, MAIL_KIND_INFO, MAIL_USER_SQL, isMailAdmin, isMailKind, parseClock, setMailClock, kindsFor, mailSettings, setMailAdmins, setMailHour, setMailPref, setMailRhythm, type MailUser } from "./prefs.ts";
 import { verifyUnsubscribe } from "./token.ts";
 import { addDevice, deviceCount, hasDevice, pushEnabled, removeDevice, setPushPref } from "../push/store.ts";
 import { plausibleEndpoint, sendPush } from "../push/webpush.ts";
 import { activePushKeys, pushSwitchedOn, setPushSwitch, vapidKeys } from "../push/keys.ts";
+import { offeneHausaufgaben } from "../push/offen.ts";
+import { alleWahl, fachWahl, kontoBenachrichtigungsLage, setzeBenachrichtigungFuer } from "../konto/push-konto.ts";
+import { kontoPruefung } from "../konto/sitzung.ts";
+import { fachName } from "../../src/shared/konto-types.ts";
+import { PUSH_FACH_WAHLEN, type KontoBenachrichtigungen, type MailKind, type MailSettings, type PushFachWahl } from "../../src/shared/mail-types.ts";
+
+const istWahl = (wert: unknown): wert is PushFachWahl => PUSH_FACH_WAHLEN.includes(wert as PushFachWahl);
+/** gleiche Reihenfolge wie die Startseite „Fach wählen“ */
+const REIHENFOLGE = ["mathe", "physik", "informatik", "musik"];
+const rang = (fach: string) => { const i = REIHENFOLGE.indexOf(fach); return i < 0 ? REIHENFOLGE.length : i; };
 
 export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; live: () => boolean; adminAccounts: readonly string[]; secret: string }) {
   setMailAdmins(adminAccounts);
   const pushKeys = () => activePushKeys(db, secret);
-  const settingsOf = (user: MailUser) => {
+  /** Benachrichtigungen für alle Fächer (Paket 16, Ergänzung): Stand der Konto-Person, null ohne gemeinsames Konto. Fehler gibt 503. */
+  const kontoLage = (user: MailUser) => kontoPruefung(() => kontoBenachrichtigungsLage(db, user.id));
+  const settingsOf = (user: MailUser): MailSettings => {
     const keys = pushKeys();
-    return mailSettings(db, user, live(), keys ? { publicKey: keys.publicKey, devices: deviceCount(db, user.id), enabled: (kind) => pushEnabled(db, user, kind) } : null);
+    const settings = mailSettings(db, user, live(), keys ? { publicKey: keys.publicKey, devices: deviceCount(db, user.id), enabled: (kind) => pushEnabled(db, user, kind) } : null);
+    // Fehler der Konto-Ebene (Datenbank besetzt …) dürfen die E-Mail- und Fach-Einstellungen nicht mitreißen: dann ohne `konto`
+    let lage: ReturnType<typeof kontoLage> = null;
+    if (keys) { try { lage = kontoLage(user); } catch { lage = null; } }
+    if (!lage) return settings;
+    const arten = kindsFor(user);
+    return {
+      ...settings,
+      konto: {
+        fach: lage.fach,
+        kinds: Object.fromEntries(arten.map((art) => [art, fachWahl(lage.zeilen, art, lage.fach)])) as Partial<Record<MailKind, PushFachWahl>>,
+        alle: Object.fromEntries(arten.flatMap((art) => { const w = alleWahl(lage.zeilen, art); return w === null ? [] : [[art, w]]; })) as Partial<Record<MailKind, boolean>>,
+      },
+    };
+  };
+  /** Liste für „Mein Konto“: je Art der Eintrag für alle Fächer und die Abweichung je Fach; eine Art, die es in einem Fach (Rolle) nicht gibt, ist dort null */
+  const kontoListe = (user: MailUser): KontoBenachrichtigungen | null => {
+    const lage = kontoLage(user);
+    if (!lage) return null;
+    const faecher = [...lage.faecher].sort((a, b) => rang(a.fach) - rang(b.fach));
+    // im eigenen Fach genau die Arten der Person (auch die nur für Admins), in den anderen die Arten der Rolle dort ohne die nur für Admins
+    // (ob die Person dort Admin ist, weiß dieses Fach nicht; defaultFor filtert sie dort sonst ohnehin heraus)
+    const artenIn = (f: { fach: string; rolle: "teacher" | "student" }): MailKind[] =>
+      f.fach === lage.fach ? kindsFor(user) : MAIL_KINDS.filter((art) => MAIL_KIND_INFO[art].defaults.admin === undefined && MAIL_KIND_INFO[art].defaults[f.rolle] !== undefined);
+    const jeFach = new Map(faecher.map((f) => [f.fach, new Set(artenIn(f))]));
+    const arten = MAIL_KINDS.filter((art) => faecher.some((f) => jeFach.get(f.fach)!.has(art)));
+    return {
+      faecher: faecher.map((f) => ({ fach: f.fach, name: fachName(f.fach), hier: f.fach === lage.fach })),
+      ohneKonto: [...lage.ohneKonto].sort((a, b) => rang(a) - rang(b)).map((fach) => ({ fach, name: fachName(fach) })),
+      arten: arten.map((art) => ({
+        art,
+        label: MAIL_KIND_INFO[art].label,
+        alle: alleWahl(lage.zeilen, art),
+        faecher: Object.fromEntries(faecher.map((f) => [f.fach, jeFach.get(f.fach)!.has(art) ? fachWahl(lage.zeilen, art, f.fach) : null])),
+      })),
+    };
   };
   const app = new Hono<AppEnv>();
   const requireUser = (c: Context<AppEnv>) => {
@@ -31,7 +78,15 @@ export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; liv
     const user = requireUser(c);
     const body = await readJson(c);
     if (!isMailKind(body.kind) || !kindsFor(user).includes(body.kind)) throw new HttpError(400, "Diese Benachrichtigung gibt es nicht.");
-    if (body.enabled === undefined && body.push === undefined && body.hour === undefined && body.rhythm === undefined && body.time === undefined) throw new HttpError(400, "enabled, push, hour, time oder rhythm fehlt.");
+    if (body.enabled === undefined && body.push === undefined && body.pushFach === undefined && body.hour === undefined && body.rhythm === undefined && body.time === undefined) throw new HttpError(400, "enabled, push, pushFach, hour, time oder rhythm fehlt.");
+    if (body.pushFach !== undefined) {
+      // Abweichung dieses Fachs von der Einstellung für alle Fächer (nur mit gemeinsamem Konto)
+      if (!istWahl(body.pushFach)) throw new HttpError(400, "pushFach muss „wie-alle“, „an“ oder „aus“ sein.");
+      if (!pushKeys()) throw new HttpError(409, "Mitteilungen sind auf diesem Server nicht eingerichtet.");
+      const lage = kontoLage(user);
+      if (!lage) throw new HttpError(409, "Die Einstellung für alle Fächer gibt es hier nicht.");
+      kontoPruefung(() => setzeBenachrichtigungFuer(db, user.id, body.kind as MailKind, lage.fach, body.pushFach as PushFachWahl));
+    }
     if (body.time !== undefined) {
       const minutes = parseClock(body.time);
       if (minutes === null || !MAIL_KIND_INFO[body.kind].clock) throw new HttpError(400, "Diese Uhrzeit gibt es hier nicht.");
@@ -55,6 +110,33 @@ export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; liv
     }
     if (typeof body.enabled === "boolean") setMailPref(db, user, body.kind, body.enabled);
     return c.json(settingsOf(user));
+  });
+
+  // „Mein Konto“ → Benachrichtigungen für alle Fächer (Paket 16, Ergänzung): 404 ohne gemeinsames Konto
+  app.get("/konto", (c) => {
+    const liste = kontoListe(requireUser(c));
+    if (!liste) throw new HttpError(404, "Die Einstellung für alle Fächer gibt es hier nicht.");
+    c.header("Cache-Control", "no-store");
+    return c.json(liste);
+  });
+  app.put("/konto", async (c) => {
+    const user = requireUser(c);
+    const body = await readJson(c);
+    const liste = kontoListe(user);
+    if (!liste) throw new HttpError(404, "Die Einstellung für alle Fächer gibt es hier nicht.");
+    const zeile = liste.arten.find((a) => a.art === body.art);
+    if (!zeile) throw new HttpError(400, "Diese Benachrichtigung gibt es nicht.");
+    if (!istWahl(body.wert)) throw new HttpError(400, "wert muss „wie-alle“, „an“ oder „aus“ sein.");
+    const fach = body.fach === null || body.fach === undefined ? null : String(body.fach);
+    if (fach !== null && (!Object.hasOwn(zeile.faecher, fach) || zeile.faecher[fach] === null)) throw new HttpError(400, "Diese Benachrichtigung gibt es in diesem Fach nicht.");
+    kontoPruefung(() => setzeBenachrichtigungFuer(db, user.id, zeile.art, fach, body.wert as PushFachWahl));
+    return c.json(kontoListe(user));
+  });
+  // Offene Hausaufgaben in diesem Fach (Zähler am Symbol der Merici-App, Startseite): nur Kinder, Lehrkräfte 0
+  app.get("/offen", (c) => {
+    const user = requireUser(c);
+    c.header("Cache-Control", "no-store");
+    return c.json({ offen: user.role === "student" ? offeneHausaufgaben(db, user.id) ?? 0 : 0 });
   });
 
   // Verwaltung → Benachrichtigungen (nur Admins): Stand von E-Mail und Mitteilungen, Mitteilungen für die Schule an/aus

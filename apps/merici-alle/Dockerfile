@@ -106,7 +106,7 @@ COPY apps/merici-musik/package.json apps/merici-musik/tsconfig.json /repo/apps/m
 COPY --from=build /repo/apps/merici-musik/build-info.json /repo/apps/merici-musik/build-info.json
 COPY apps/merici-musik/server /repo/apps/merici-musik/server
 COPY apps/merici-musik/src /repo/apps/merici-musik/src
-COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs apps/merici-alle/fach-worker.mjs apps/merici-alle/startentscheidung.mjs apps/merici-alle/env-zusammenfuehren.mjs apps/merici-alle/spike-0b.mjs ./
+COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs apps/merici-alle/fach-worker.mjs apps/merici-alle/startentscheidung.mjs apps/merici-alle/env-zusammenfuehren.mjs apps/merici-alle/spike-0b.mjs apps/merici-alle/wurzel-app.mjs ./
 COPY apps/merici-alle/start ./start
 RUN mkdir -p /data && chown node:node /data
 # Testsystem: Die Löschfrist data/.testkopie-ablauf schreibt nur der Host (Eigner root, Modus 0444, scripts/testkopie-holen.sh). Der Nutzer

@@ -20,6 +20,8 @@ export const KONTO_ZAEHLER_TEXT: Record<string, string> = {
   identitaeten: "Identitäten (Kennungen je Fach)",
   sitzungen: "Konto-Sitzungen",
   anmeldecodes: "Anmeldecodes (für alle Fächer)",
+  pushAbos: "Geräte mit Mitteilungen der Merici-App",
+  benachrichtigungen: "Einstellungen der Benachrichtigungen",
   abmeldeMarke: "Abmelde-Marke",
   zweifelsfaelleUndSperrliste: "Zweifelsfälle und Sperrliste",
   antraege: "Anträge",

@@ -4,6 +4,10 @@
 // - push_subscriptions: angemeldete Geräte (Browser) einer Person; ein Gerät, das der Push-Dienst nicht mehr kennt (404/410), fliegt raus.
 // - push_prefs: Schalter je Person und Art (fehlt die Zeile: aus).
 // - push_queue: Warteschlange mit Wiederholung, wie mail_queue. Ruhezeit 21 bis 7 Uhr (Berlin): Mitteilungen warten bis 7 Uhr.
+//
+// Mit gemeinsamem Konto (Konto-Schicht und KONTO_SITZUNG=an, Paket 16) zusätzlich: Geräte der Merici-App als Ganzes gehören zur Konto-Person
+// und bekommen die Mitteilungen dieses Fachs, wenn es dort gewählt ist (konto/push-konto.ts), und die Einstellung für alle Fächer geht der
+// Einstellung im Fach vor (Fach-Abweichung, alle Fächer, push_prefs, Standard). Ohne gemeinsames Konto alles wie vorher.
 
 import { all, get, newId, nowIso, run, type Db } from "@app/server/db.ts";
 import { claimKeys } from "../mail/queue.ts";
@@ -11,6 +15,8 @@ import { defaultFor, MAIL_USER_SQL, type MailKind, type MailUser } from "../mail
 import { sendPush, type PushMessage, type VapidKeys } from "./webpush.ts";
 import { pushSwitchedOn } from "./keys.ts";
 import { pruefeAllePushAbos, pruefePushAbos } from "../konto/push-pruefung.ts";
+import { fachPersonenMitKontoAbo, hatKontoAbo, kontoAboErgebnis, kontoAbosFuerVersand, kontoBenachrichtigung, kontoMitteilung, kontoVapid, raeumeKontoAbosAuf, type KontoVersand } from "../konto/push-konto.ts";
+import { offeneHausaufgaben } from "./offen.ts";
 import { istDatenbankBesetzt } from "../db-besetzt.ts";
 export { ensurePushSchema } from "./schema.ts";
 
@@ -56,9 +62,46 @@ export const hasDevice = (db: Db, userId: string, endpoint: string): boolean =>
 
 // --- Einstellung je Art ---------------------------------------------------------------------------------------------------
 
+/**
+ * Mitteilung dieser Art eingeschaltet? Erster Treffer: Einstellung der Konto-Person für dieses Fach, für alle Fächer (nur mit gemeinsamem
+ * Konto), sonst push_prefs der Fach-Person, sonst der Standard (aus). Lässt sich die Konto-Ebene nicht lesen, gilt für die Anzeige die
+ * Fach-Einstellung; der Versand entscheidet streng (pushEnabledStreng).
+ */
 export function pushEnabled(db: Db, user: MailUser, kind: MailKind): boolean {
+  const wert = pushEnabledOderUnklar(db, user, kind);
+  return wert === "unklar" ? pushPrefEnabled(db, user.id, kind) : wert;
+}
+
+/** wie pushEnabled, aber „unklar“, wenn die Konto-Ebene nicht lesbar ist (Datenbank besetzt …) */
+function pushEnabledOderUnklar(db: Db, user: MailUser, kind: MailKind): boolean | "unklar" {
   if (defaultFor(kind, user) === undefined) return false;
-  return get<{ enabled: number }>(db, "SELECT enabled FROM push_prefs WHERE user_id = ? AND kind = ?", user.id, kind)?.enabled === 1;
+  let konto: boolean | undefined;
+  try { konto = kontoBenachrichtigung(db, user.id, kind); }
+  catch (error) {
+    if (!istDatenbankBesetzt(error)) console.error("[push] Einstellung des Kontos nicht lesbar:", (error as Error).message);
+    return "unklar";
+  }
+  if (konto !== undefined) return konto;
+  return pushPrefEnabled(db, user.id, kind);
+}
+
+/**
+ * Für den Versand: wie pushEnabled, wirft aber, wenn die Konto-Ebene nicht lesbar ist. Sonst bekäme jemand mit „In allen Fächern: aus“ bei
+ * besetzter Datenbank doch etwas, weil push_prefs noch „an“ sagt; die Mitteilung bleibt dann liegen (wie bei pruefePushAbos).
+ */
+export function pushEnabledStreng(db: Db, user: MailUser, kind: MailKind): boolean {
+  const wert = pushEnabledOderUnklar(db, user, kind);
+  if (wert === "unklar") throw new Error("Einstellung des Kontos nicht lesbar");
+  return wert;
+}
+
+/** nur die Einstellung im Fach (push_prefs), ohne Konto-Ebene; fehlt die Zeile: aus */
+export const pushPrefEnabled = (db: Db, userId: string, kind: MailKind): boolean =>
+  get<{ enabled: number }>(db, "SELECT enabled FROM push_prefs WHERE user_id = ? AND kind = ?", userId, kind)?.enabled === 1;
+
+/** Hat die Person ein Gerät der Merici-App mit diesem Fach? Fehler zählen als nein (beim Versand wird ohnehin noch einmal geprüft). */
+function kontoGeraet(db: Db, userId: string): boolean {
+  try { return hatKontoAbo(db, userId); } catch { return false; }
 }
 
 export function setPushPref(db: Db, user: MailUser, kind: MailKind, enabled: boolean): void {
@@ -73,12 +116,18 @@ export function setPushPref(db: Db, user: MailUser, kind: MailKind, enabled: boo
 /** Personen mit eingeschalteter Mitteilung dieser Art und mindestens einem Gerät (keine, wenn die Schule Mitteilungen ausgeschaltet hat) */
 export function pushRecipients(db: Db, kind: MailKind, role?: "teacher" | "student"): MailUser[] {
   if (!pushSwitchedOn(db)) return [];
-  return all<MailUser>(
+  let mitKonto: string[] = [];
+  try { mitKonto = fachPersonenMitKontoAbo(db); }
+  catch (error) { if (!istDatenbankBesetzt(error)) console.error("[push] Geräte der Merici-App nicht lesbar:", (error as Error).message); }
+  // Kandidaten: ein Gerät im Fach oder eines der Merici-App mit diesem Fach; ob die Art an ist, entscheidet pushEnabled (Konto vor Fach)
+  const kandidaten = all<MailUser>(
     db,
-    `SELECT ${MAIL_USER_SQL} FROM users u JOIN push_prefs p ON p.user_id = u.id AND p.kind = ? AND p.enabled = 1
-     WHERE EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = u.id)${role ? " AND u.role = ?" : ""}`,
-    ...(role ? [kind, role] : [kind]),
-  ).filter((user) => defaultFor(kind, user) !== undefined);
+    `SELECT ${MAIL_USER_SQL} FROM users u
+     WHERE (EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = u.id)${mitKonto.length ? ` OR u.id IN (${mitKonto.map(() => "?").join(",")})` : ""})${role ? " AND u.role = ?" : ""}`,
+    ...mitKonto, ...(role ? [role] : []),
+  );
+  // unklar (Konto-Ebene nicht lesbar): einreihen, der Versand entscheidet streng
+  return kandidaten.filter((user) => pushEnabledOderUnklar(db, user, kind) !== false);
 }
 
 // --- Warteschlange --------------------------------------------------------------------------------------------------------
@@ -89,8 +138,9 @@ export type PushEnqueueResult = "eingereiht" | "doppelt" | "aus" | "ohne-geraet"
 export function enqueuePush(db: Db, item: { userId: string; kind: MailKind; message: PushMessage; keys?: readonly string[] }, now = new Date()): PushEnqueueResult {
   if (!pushSwitchedOn(db)) return "aus";   // für die Schule ausgeschaltet (Verwaltung)
   const user = get<MailUser>(db, `SELECT ${MAIL_USER_SQL} FROM users u WHERE u.id = ?`, item.userId);
-  if (!user || !pushEnabled(db, user, item.kind)) return "aus";
-  if (!deviceCount(db, user.id)) return "ohne-geraet";
+  // unklar (Konto-Ebene nicht lesbar): einreihen, ob sie wirklich rausgeht, entscheidet der Versand streng
+  if (!user || pushEnabledOderUnklar(db, user, item.kind) === false) return "aus";
+  if (!deviceCount(db, user.id) && !kontoGeraet(db, user.id)) return "ohne-geraet";
   if (item.keys?.length && !claimKeys(db, item.keys.map((key) => `push:${key}`), now)) return "doppelt";
   const at = now.toISOString();
   run(
@@ -121,17 +171,26 @@ export async function processPushQueue(db: Db, keys: VapidKeys | null, now = new
   for (const row of rows) {
     // Push-Prüfung (Plan 2.3): Abos vor der Abmelde-Marke und Abos gesperrter Personen fallen weg, bevor etwas gesendet wird.
     // Scheitert die Prüfung, wird nicht gesendet; die Mitteilung bleibt für den nächsten Lauf liegen (fail-closed).
+    // Geräte der Merici-App (Paket 16): dieselbe Prüfung für die Konto-Abos (Sperre, Marke), ebenfalls fail-closed
+    // Einstellung der Art ebenfalls streng: Ist die Konto-Ebene nicht lesbar, bleibt die Mitteilung liegen
     let erlaubt = true;
+    let konto: KontoVersand | null = null;
+    let user: MailUser | undefined;
+    let an = false;
     try {
       erlaubt = pruefePushAbos(db, row.user_id).erlaubt;
+      konto = kontoAbosFuerVersand(db, row.user_id);   // auch bei einer Sperre: räumt dann die Geräte der Merici-App ab
+      user = get<MailUser>(db, `SELECT ${MAIL_USER_SQL} FROM users u WHERE u.id = ?`, row.user_id);
+      an = !!user && pushEnabledStreng(db, user, row.kind);
     } catch (error) {
       if (!istDatenbankBesetzt(error)) console.error("[push] Prüfung vor dem Versand fehlgeschlagen:", (error as Error).message);
       continue;
     }
     try {
-      const user = get<MailUser>(db, `SELECT ${MAIL_USER_SQL} FROM users u WHERE u.id = ?`, row.user_id);
       const devices = all<DeviceRow>(db, "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?", row.user_id);
-      if (!erlaubt || !user || !pushEnabled(db, user, row.kind) || !devices.length) {
+      const kontoKeys = konto?.abos.length ? kontoVapid() : null;
+      const kontoAbos = kontoKeys ? konto!.abos : [];
+      if (!erlaubt || !user || !an || (!devices.length && !kontoAbos.length)) {
         run(db, "UPDATE push_queue SET state = 'uebersprungen', done_at = ? WHERE id = ?", nowIso(), row.id);
         continue;
       }
@@ -143,6 +202,18 @@ export async function processPushQueue(db: Db, keys: VapidKeys | null, now = new
         lastError = `${result.status} ${result.message}`;
         if (result.gone) run(db, "DELETE FROM push_subscriptions WHERE id = ?", device.id);
         else if (result.retry) retry = true;
+      }
+      if (kontoAbos.length && kontoKeys) {
+        // Merici-App: Fach vorn im Titel, Ziel /<fach>/#/…, offene Hausaufgaben für den Zähler am Symbol (nur Kinder)
+        const offen = user.role === "student" ? offeneHausaufgaben(db, user.id, now) : null;
+        const kontoMessage = kontoMitteilung(konto!.fach, message, offen);
+        for (const abo of kontoAbos) {
+          const result = await send(abo, kontoMessage, kontoKeys);
+          if (result.ok) { delivered = true; kontoAboErgebnis(db, abo.id, "ok"); continue; }
+          lastError = `${result.status} ${result.message}`;
+          if (result.gone) kontoAboErgebnis(db, abo.id, "weg");
+          else if (result.retry) retry = true;
+        }
       }
       const attempts = row.attempts + 1;
       if (delivered || !retry || attempts >= MAX_ATTEMPTS) {
@@ -167,4 +238,5 @@ export function purgePush(db: Db, now = new Date()): void {
   run(db, "DELETE FROM push_queue WHERE done_at IS NOT NULL AND done_at < ?", new Date(now.getTime() - 14 * DAY).toISOString());
   run(db, "DELETE FROM push_subscriptions WHERE COALESCE(last_ok_at, created_at) < ?", new Date(now.getTime() - 120 * DAY).toISOString());
   pruefeAllePushAbos(db);   // Abos vor einer Abmeldung und Abos gesperrter Personen (nur mit laufender Konto-Schicht)
+  raeumeKontoAbosAuf(db, now);   // Geräte der Merici-App: veraltet, gesperrt, vor der Abmelde-Marke
 }

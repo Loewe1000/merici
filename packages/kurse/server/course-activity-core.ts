@@ -8,6 +8,7 @@ import type { Config } from "@app/server/config.ts";
 import { courseTeacherRoutes } from "./course-teacher.ts";
 import { TASK_BY_ID } from "./course-teacher-catalog.ts";
 import { courseAttempts, courseStuck, solvedLevels } from "./course-teacher-stand.ts";
+import { kidTaskStands } from "./course-teacher-homework.ts";
 
 export interface CourseActivityOptions {
   /** Routen der Kinder (Pfad + Hono-App), vor den Routen der Lehrkraft eingehängt */
@@ -72,6 +73,20 @@ export function registerCourseActivity(options: CourseActivityOptions = {}): voi
       "SELECT p.task_id, p.version, p.completed_at FROM course_progress p JOIN users u ON u.id = p.user_id AND u.role = 'student' WHERE p.completed_at IS NOT NULL AND p.completed_at >= ?",
       since,
     ).filter((row) => row.version === (TASK_BY_ID.get(row.task_id)?.version ?? 1)).map((row) => row.completed_at),
+    // offene Kurs-Hausaufgaben (Zähler am Symbol der Merici-App): Klassen-Hausaufgaben und an das Kind gerichtete, Termin heute oder später,
+    // noch nicht alle Level gelöst (gleiche Regel wie die Kennzahlen, course-kennzahlen.ts)
+    offeneHausaufgaben: (db, studentId, heute) => {
+      const aufgaben = all<{ id: string; task_ids_json: string }>(
+        db as Db,
+        `SELECT h.id, h.task_ids_json FROM course_homework h JOIN memberships m ON m.class_id = h.class_id AND m.user_id = ? AND m.role = 'student'
+         WHERE h.due_date IS NOT NULL AND h.due_date >= ?
+           AND (h.audience = 'class' OR EXISTS (SELECT 1 FROM course_homework_recipients r WHERE r.homework_id = h.id AND r.user_id = m.user_id))`,
+        studentId, heute,
+      ).map((a) => ({ id: a.id, tasks: (() => { try { return (JSON.parse(a.task_ids_json) as unknown[]).filter((t): t is string => typeof t === "string"); } catch { return []; } })() }));
+      if (!aufgaben.length) return 0;
+      const stand = kidTaskStands(db as Db, [studentId], aufgaben.flatMap((a) => a.tasks)).get(studentId);
+      return aufgaben.filter((a) => a.tasks.length > 0 && !a.tasks.every((t) => stand?.get(t)?.solved)).length;
+    },
     ...(praise ? { praise: (db: unknown, studentId: string, now: Date, done?: ReadonlySet<string>) => praise(db as Db, studentId, now, done) } : {}),
   });
 }

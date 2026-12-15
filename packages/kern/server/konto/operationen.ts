@@ -14,6 +14,7 @@ import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
 import { zielPerson } from "./personen.ts";
 import { hatLehrkraftZuordnung, zieheAlleKontoCodesZurueck } from "./codes.ts";
 import { istGesperrtesPaar, schluesselVon, sperrmarkeSetzen } from "./vorschlaege.ts";
+import { MAX_KONTO_ABOS } from "./push-konto.ts";
 
 export type KontoFehlerCode =
   | "unbekannt"
@@ -329,6 +330,16 @@ export function zusammenfuehrenInTransaktion(roh: KontoRoh, idA: string, idB: st
     const sitzungen = schreibe(roh, "UPDATE konto__sitzung SET person_id = ? WHERE person_id = ?", ziel.id, weg.id).changes as number;
     // Anmeldecodes der Konto-Person (Paket 15) gehören danach der Zielperson
     schreibe(roh, "UPDATE konto__login_code SET person_id = ? WHERE person_id = ?", ziel.id, weg.id);
+    // Mitteilungen der Merici-App und Benachrichtigungen (Paket 16): Geräte gehen mit, bei gleicher Einstellung gilt die der Zielperson
+    schreibe(roh, "UPDATE konto__push_abo SET person_id = ? WHERE person_id = ?", ziel.id, weg.id);
+    // höchstens MAX_KONTO_ABOS Geräte je Person, wie beim Anmelden (speichereKontoAbo): die ältesten fallen weg
+    schreibe(
+      roh,
+      "DELETE FROM konto__push_abo WHERE id IN (SELECT id FROM konto__push_abo WHERE person_id = ? ORDER BY created_at DESC, id LIMIT -1 OFFSET ?)",
+      ziel.id, MAX_KONTO_ABOS,
+    );
+    schreibe(roh, "UPDATE OR IGNORE konto__benachrichtigung SET person_id = ? WHERE person_id = ?", ziel.id, weg.id);
+    schreibe(roh, "DELETE FROM konto__benachrichtigung WHERE person_id = ?", weg.id);
 
     const neuGesperrt = ziel.state !== "gesperrt" && weg.state === "gesperrt";
     if (neuGesperrt) schreibe(roh, "UPDATE konto__person SET state = 'gesperrt' WHERE id = ?", ziel.id);
@@ -433,6 +444,8 @@ export function sperren(roh: KontoRoh, personId: string, opt: Basis<SperrErgebni
     marke(roh, p.id, jetzt);
     const sitzungen = schreibe(roh, "DELETE FROM konto__sitzung WHERE person_id = ?", p.id).changes as number;
     zieheAlleKontoCodesZurueck(roh, p.id, { jetzt });
+    // Mitteilungen der Merici-App (Paket 16): eine gesperrte Person bekommt auf keinem Gerät mehr etwas
+    schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ?", p.id);
     const betroffen = fachPersonenVon(roh, p.id);
     if (geaendert) kontoAudit(roh, "gesperrt", p.id, { zahl: betroffen.length, zeit: jetzt });
     const ergebnis: SperrErgebnis = { person: p.id, geaendert, sitzungen, betroffen };

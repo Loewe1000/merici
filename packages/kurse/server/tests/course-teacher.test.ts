@@ -20,6 +20,7 @@ import type { ClassCourseOverview, ClassCourseReleases, CourseHomework, CourseHo
 import type { PraiseInfo } from "@app/src/shared/praise.ts";
 import type { ClassHighlights, DashboardWeek, LiveActivity, TeacherDashboard, McpTokenCreated } from "@app/src/shared/api-types.ts";
 import type { SchoolOverview } from "@schule/kern/src/shared/admin-school.ts";
+import { activities } from "@schule/kern/server/activity-registry.ts";
 
 const options: ProvisioningOptions = {
   teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "s",
@@ -284,6 +285,10 @@ test("Hausaufgabe: Level + Termin, gibt die Level frei, Stand je Kind (offen · 
   assert.equal(kidState(list[0], w.ids.s3).state, "started");
   assert.equal(kidState(list[0], w.ids.s3).solved, 0);
   assert.deepEqual(list[0].counts, { ontime: 1, late: 0, missed: 0, started: 2, open: 0 });
+  // Zähler am Symbol der Merici-App (Aktivität „kurse“, offeneHausaufgaben): offen, solange nicht alle Level gelöst sind, nur mit Termin ab heute
+  const offen = (who: "s1" | "s2" | "s3", heute = dayOf(0)) => activities().find((a) => a.id === "kurse")!.offeneHausaufgaben!(w.db, w.ids[who], heute);
+  assert.deepEqual([offen("s1"), offen("s2"), offen("s3")], [0, 1, 1]);
+  assert.equal(offen("s2", dayOf(4)), 0, "Termin vorbei: zählt nicht mehr");
 
   // Termin vorbei: s2/s3 versäumt; s1 hat vorher gelöst → pünktlich; s2 löst nachträglich → verspätet
   await w.json("t", "PUT", `/api/course/homework/${created.homework.id}`, { dueDate: dayOf(-2) });

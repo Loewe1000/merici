@@ -92,6 +92,8 @@ export function auskunftUeberPerson(roh: KontoRoh, personId: string): Auskunft {
       identitaeten: zahl("SELECT count(*) AS n FROM konto__identitaet WHERE person_id = ?", p.id),
       sitzungen: zahl("SELECT count(*) AS n FROM konto__sitzung WHERE person_id = ?", p.id),
       anmeldecodes: zahl("SELECT count(*) AS n FROM konto__login_code WHERE person_id = ?", p.id),
+      pushAbos: zahl("SELECT count(*) AS n FROM konto__push_abo WHERE person_id = ?", p.id),
+      benachrichtigungen: zahl("SELECT count(*) AS n FROM konto__benachrichtigung WHERE person_id = ?", p.id),
       abmeldeMarke: zahl("SELECT count(*) AS n FROM konto__abmeldung WHERE person_id = ?", p.id),
       zweifelsfaelleUndSperrliste: bedingungen.length ? zahl(`SELECT count(*) AS n FROM konto__verknuepfung_vorschlag WHERE ${bedingungen.join(" OR ")}`, ...parameter) : 0,
       antraege: zahl("SELECT count(*) AS n FROM konto__antrag WHERE person_id = ?", p.id) + (fachPersonen.length ? zahl(`SELECT count(*) AS n FROM konto__antrag WHERE ${fachPersonen.map(() => "(fach = ? AND kind_user_id = ?)").join(" OR ")}`, ...fachPersonen.flatMap((f) => [f.fach, f.userId])) : 0),

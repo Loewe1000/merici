@@ -2,11 +2,14 @@
 // Mitteilungen eingeschaltet hat (Verwaltung), einer für Mitteilungen auf den angemeldeten Geräten (Web-Push, kern/src/push.ts); sofort gespeichert.
 // Lehrkräfte haben Klasse gegen Klasse vorab an (Admins zusätzlich die Übersicht der Rückmeldungen); Kinder haben alles aus, bis sie selbst etwas einschalten.
 // Ohne gespeicherte Adresse geht nichts raus: dann steht hier ein Hinweis (Adresse kommt mit der nächsten IServ-Anmeldung).
+// Mit gemeinsamem Konto (settings.konto, Paket 16): Mitteilungen gelten für alle Fächer zusammen („Mein Konto“); hier steht je Art nur die
+// Zeile für dieses Fach („wie alle“, „an“, „aus“) mit dem Hinweis, wo die Einstellung für alle Fächer liegt.
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { apiRequest, errorMessage } from "@app/src/api";
-import type { MailKind, MailSettings, MailSettingChange } from "../shared/mail-types";
-import { disablePush, enablePush, pushState, syncPush, testPush, type PushState } from "../push";
+import type { MailKind, MailSettings, MailSettingChange, PushFachWahl } from "../shared/mail-types";
+import { fachName } from "../shared/konto-types";
+import { appAboFaecher, disablePush, enablePush, pushState, syncPush, testPush, type PushState } from "../push";
 import { Segment, Toggle } from "./controls";
 
 /** Mitteilungen auf diesem Gerät: Zustand und Knöpfe */
@@ -14,6 +17,15 @@ function DevicePush({ settings, onSettings }: { settings: MailSettings & { push:
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
+  // Fach schon über die Merici-App als Ganzes gewählt (Abo des Service Workers an der Wurzel): ein Abo hier käme doppelt
+  const [ueberApp, setUeberApp] = useState(false);
+  const kontoFach = settings.konto?.fach ?? null;
+  useEffect(() => {
+    if (!kontoFach) return;
+    let alive = true;
+    void appAboFaecher().then((faecher) => { if (alive) setUeberApp(!!faecher?.includes(kontoFach)); });
+    return () => { alive = false; };
+  }, [kontoFach]);
   useEffect(() => {
     let alive = true;
     void pushState().then(async (found) => {
@@ -44,6 +56,13 @@ function DevicePush({ settings, onSettings }: { settings: MailSettings & { push:
       {state === "denied" && <p className="muted small-print" style={{ margin: 0 }}>Mitteilungen sind für diese Seite blockiert. Erlaube sie in den Einstellungen des Browsers (auf dem iPad: Einstellungen, Mitteilungen, dann die App).</p>}
       {state === "ios-home" && <p className="muted small-print" style={{ margin: 0 }}>Auf dem iPad gehen Mitteilungen nur mit der App auf dem Home-Bildschirm. Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne die App danach über das neue Symbol und schalte die Mitteilungen hier ein.</p>}
       {state === "unsupported" && <p className="muted small-print" style={{ margin: 0 }}>Dieser Browser kann keine Mitteilungen anzeigen.</p>}
+      {ueberApp && kontoFach && (state === "on" || state === "off") && (
+        <p className="muted small-print" style={{ margin: 0 }}>
+          {state === "on"
+            ? `Mitteilungen aus ${fachName(kontoFach)} kommen auf diesem Gerät auch über die Merici-App. So kommt alles doppelt. Schalte sie hier oder in der Merici-App für ${fachName(kontoFach)} aus.`
+            : `Mitteilungen aus ${fachName(kontoFach)} kommen auf diesem Gerät schon über die Merici-App. Schaltest du sie hier auch ein, kommt alles doppelt.`}
+        </p>
+      )}
       {(state === "on" || state === "off") && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {state === "off" && <button type="button" className="button primary" disabled={busy} onClick={() => void enable()}>Mitteilungen erlauben</button>}
@@ -53,6 +72,26 @@ function DevicePush({ settings, onSettings }: { settings: MailSettings & { push:
       )}
       {note && <p className={note.error ? "report-problem" : "muted small-print"} role={note.error ? "alert" : "status"} style={{ margin: 0 }}>{note.text}</p>}
     </section>
+  );
+}
+
+const FACH_WAHLEN: { value: PushFachWahl; label: string }[] = [
+  { value: "wie-alle", label: "wie alle" },
+  { value: "an", label: "an" },
+  { value: "aus", label: "aus" },
+];
+
+/** Mitteilung mit gemeinsamem Konto: Abweichung dieses Fachs (wie alle, an, aus), daneben der wirksame Stand */
+function FachZeile({ kind, push, konto, disabled, onChange }: { kind: MailKind; push: boolean; konto: NonNullable<MailSettings["konto"]>; disabled: boolean; onChange: (wahl: PushFachWahl) => void }) {
+  const id = `mail-push-fach-${kind}`;
+  const wahl = konto.kinds[kind] ?? "wie-alle";
+  const alle = konto.alle[kind];
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <span id={id}>Mitteilung in {fachName(konto.fach)}</span>
+      <Segment size="sm" aria-labelledby={id} value={wahl} disabled={disabled} options={FACH_WAHLEN} onChange={onChange} />
+      {wahl === "wie-alle" && <span className="muted small-print">{alle === undefined ? (push ? "(an)" : "(aus)") : `(alle Fächer: ${alle ? "an" : "aus"})`}</span>}
+    </div>
   );
 }
 
@@ -148,7 +187,9 @@ export function MailSettingsDialog({ student, onClose }: { student: boolean; onC
                         <div><strong>{k.label}</strong>{k.text && <p className="muted small-print" style={{ margin: "2px 0 0" }}>{k.text}</p>}</div>
                         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 6 }}>
                           <Toggle checked={k.enabled} disabled={busy === k.kind} label="E-Mail" onChange={(on) => void change({ kind: k.kind, enabled: on })} />
-                          <Toggle checked={k.push} disabled={busy === k.kind || (!k.push && settings.push.devices === 0)} label="Mitteilung" onChange={(on) => void change({ kind: k.kind, push: on })} />
+                          {settings.konto
+                            ? <FachZeile kind={k.kind} push={k.push} konto={settings.konto} disabled={busy === k.kind} onChange={(pushFach) => void change({ kind: k.kind, pushFach })} />
+                            : <Toggle checked={k.push} disabled={busy === k.kind || (!k.push && settings.push.devices === 0)} label="Mitteilung" onChange={(on) => void change({ kind: k.kind, push: on })} />}
                         </div>
                         {k.push && k.pushText && <p className="muted small-print" style={{ margin: "4px 0 0" }}>{k.pushText}</p>}
                       </>
@@ -191,7 +232,8 @@ export function MailSettingsDialog({ student, onClose }: { student: boolean; onC
                   </div>
                 ))}
               </div>
-              {noDevice && <p className="muted small-print" style={{ marginTop: 12 }}>Mitteilungen lassen sich einschalten, sobald du sie oben auf einem Gerät erlaubt hast.</p>}
+              {settings.konto && settings.push && <p className="muted small-print" style={{ marginTop: 12 }}>Mitteilungen gelten nur für {fachName(settings.konto.fach)}, für alle Fächer stellst du sie in <a href="#/konto">Mein Konto</a> ein.</p>}
+              {noDevice && !settings.konto && <p className="muted small-print" style={{ marginTop: 12 }}>Mitteilungen lassen sich einschalten, sobald du sie oben auf einem Gerät erlaubt hast.</p>}
               <p className="muted small-print" style={{ marginTop: 12 }}>Jede Mail hat unten einen Link zum Abbestellen.</p>
             </>
           )}

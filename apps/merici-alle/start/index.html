@@ -3,7 +3,10 @@
      das Standardfach ein ({{STANDARD}}), lässt Kacheln nicht laufender Fächer weg und rückt Fächer im Aufbau (FAECHER_IM_AUFBAU)
      als kleinen Verweis in den Fuß (Platzhalter AUFBAU). Ziel von „Fach wechseln“ in den Apps.
      „Dein Fach fehlt?“ führt zum Ideen-Board ideen.mathemensch.de (Fider), dort schlagen Lehrkräfte vor und stimmen ab.
-     Unter /anmelden (QR-Code der Karte „Merici“, #code=…) zeigt code.js das Feld für einen Code für alle Fächer (Paket 15). -->
+     Unter /anmelden (QR-Code der Karte „Merici“, #code=…) zeigt code.js das Feld für einen Code für alle Fächer (Paket 15).
+     Merici-App als Ganzes (Paket 16, wurzel-app.mjs): Mit Konto-Sitzung setzt der Verteiler den Verweis auf das Manifest und das Fach der
+     Anmeldung (Meta „merici-push-fach“) ein; mitteilungen.js zeigt dann den Abschnitt „Mitteilungen“. Ohne sie fallen Skript, Abschnitt und
+     der Hinweis zu den beiden Wegen weg. -->
 <html lang="de">
   <head>
     <meta charset="utf-8" />
@@ -18,6 +21,7 @@
     <script src="weiter.js"></script>
     <script src="anmeldezustand.js" defer></script>
     <script src="code.js" defer></script>
+    <script src="mitteilungen.js" defer></script>
     <style>
       :root {
         --bg: #f6f5f2; --card: #fff; --fg: #1f2421; --muted: #5d625f; --line: #e3e1dc; --focus: #27509b; --konto: #1f7a63;
@@ -89,6 +93,23 @@
       .code-link { text-align: center; margin: 0; font-size: .95rem; }
       .code-link a { color: var(--muted); text-underline-offset: 3px; }
       body.mit-code .code-link { display: none; }
+      /* Merici-App als Ganzes (mitteilungen.js): Mitteilungen aus allen Fächern, nur angemeldet und mit Konto-Sitzung */
+      section.mitteilungen { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+      section.mitteilungen[hidden] { display: none; }
+      section.mitteilungen h2 { margin: 0; font-size: 1.15rem; }
+      section.mitteilungen p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.45; }
+      section.mitteilungen fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+      section.mitteilungen fieldset[hidden] { display: none; }
+      section.mitteilungen legend { font-weight: 650; margin-bottom: 6px; padding: 0; }
+      section.mitteilungen label { display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; }
+      section.mitteilungen input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--konto); }
+      section.mitteilungen .zeile { display: flex; flex-wrap: wrap; gap: 10px; }
+      section.mitteilungen button { font: inherit; font-weight: 650; padding: 9px 16px; border-radius: 12px; border: 0; background: var(--konto); color: #fff; cursor: pointer; }
+      section.mitteilungen button.leise { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+      section.mitteilungen button[hidden] { display: none; }
+      section.mitteilungen button:disabled { opacity: .6; cursor: default; }
+      section.mitteilungen button:focus-visible, section.mitteilungen input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+      .app-wege { margin: 0 auto; max-width: 560px; text-align: center; color: var(--muted); font-size: .9rem; line-height: 1.5; }
     </style>
   </head>
   <body>
@@ -117,6 +138,20 @@
         <li data-fach="musik"><a class="fach" href="musik/"><img src="musik/icon.svg" alt="" /><strong>Musik</strong></a></li>
       </ul>
       <p class="code-link"><a href="anmelden">Kein IServ? Mit Code anmelden</a></p>
+      <section id="mitteilungen" class="mitteilungen" hidden aria-labelledby="mitteilungen-titel">
+        <h2 id="mitteilungen-titel">Mitteilungen aus allen Fächern</h2>
+        <p id="mitteilungen-text"></p>
+        <fieldset id="mitteilungen-faecher" hidden><legend>Aus diesen Fächern</legend></fieldset>
+        <p id="mitteilungen-hinweis" hidden></p>
+        <span class="zeile">
+          <button id="mitteilungen-an" type="button" hidden>Mitteilungen erlauben</button>
+          <button id="mitteilungen-speichern" type="button" hidden>Auswahl speichern</button>
+          <button id="mitteilungen-probe" type="button" class="leise" hidden>Test-Mitteilung senden</button>
+          <button id="mitteilungen-aus" type="button" class="leise" hidden>Auf diesem Gerät ausschalten</button>
+        </span>
+        <p id="mitteilungen-meldung" role="status"></p>
+      </section>
+      <p class="app-wege">Auf den Home-Bildschirm: Von dieser Seite aus legst du Merici mit allen Fächern ab. Von einer Fachseite aus bekommst du die App nur für dieses Fach.</p>
       <p class="idee">Dein Fach fehlt? <a href="https://ideen.mathemensch.de/">Als Lehrkraft eine Idee vorschlagen</a></p>
     </main>
     <footer class="aufbau">Im Aufbau:{{AUFBAU}}</footer>

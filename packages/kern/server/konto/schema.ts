@@ -270,6 +270,37 @@ CREATE TABLE IF NOT EXISTS konto__code_sitzung (
   PRIMARY KEY (fach, id_hash)
 );
 CREATE INDEX IF NOT EXISTS konto__code_sitzung_code ON konto__code_sitzung(code_id);
+
+-- Mitteilungen der Merici-App als Ganzes (Paket 16): ein Push-Abo des Wurzel-Service-Workers (/sw.js, Bereich /), gehört zur Konto-Person,
+-- nicht zu einem Fach. faecher: die gewählten Fächer (kommagetrennt); nur aus diesen kommt etwas an. Kein Name, nur der Gerätename
+-- („iPad, Safari“). Fällt mit der Person weg (Löschkette), Sperre löscht alle Abos der Person, die Abmelde-Marke die älteren.
+-- schluessel: Kennung des öffentlichen Schlüssels (VAPID) bei der Anmeldung. Nach einem neuen KONTO_CODE_GEHEIMNIS passt sie nicht mehr; solche
+-- Abos nähme der Push-Dienst nicht mehr an (403), sie fallen vor dem Versand und beim Aufräumen weg.
+CREATE TABLE IF NOT EXISTS konto__push_abo (
+  id         TEXT PRIMARY KEY,
+  person_id  TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  endpoint   TEXT NOT NULL UNIQUE,
+  p256dh     TEXT NOT NULL,
+  auth       TEXT NOT NULL,
+  faecher    TEXT NOT NULL DEFAULT '',
+  device     TEXT,
+  schluessel TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  last_ok_at TEXT
+);
+CREATE INDEX IF NOT EXISTS konto__push_abo_person ON konto__push_abo(person_id);
+
+-- Benachrichtigungen für alle Fächer zusammen, je Fach abweichend (Paket 16, Ergänzung): art wie die Arten der Fach-Einstellungen
+-- (hausaufgaben, uebung …), fach NULL = alle Fächer. Gilt für alle Abos der Person. Fehlt eine Zeile, gilt die bisherige Einstellung im
+-- Fach (Rückfallstufe, wird nie gelöscht). Fällt mit der Person weg.
+CREATE TABLE IF NOT EXISTS konto__benachrichtigung (
+  person_id  TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  art        TEXT NOT NULL,
+  fach       TEXT,
+  an         INTEGER NOT NULL CHECK (an IN (0, 1)),
+  updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS konto__benachrichtigung_schluessel ON konto__benachrichtigung(person_id, art, COALESCE(fach, ''));
 `;
 
 /** Namen aller Konto-Tabellen (Reihenfolge der Anlage); die Abnahme prüft, dass genau diese entstehen */
@@ -292,6 +323,8 @@ export const KONTO_TABELLEN = [
   "konto__antrag",
   "konto__login_code",
   "konto__code_sitzung",
+  "konto__push_abo",
+  "konto__benachrichtigung",
 ] as const;
 
 /** Spalten, die nach der ersten Fassung zu bestehenden Konto-Tabellen kamen (idempotent per ALTER TABLE) */

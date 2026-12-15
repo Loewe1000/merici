@@ -6,6 +6,7 @@
 import { apiRequest } from "@app/src/api";
 import { BASIS, mitBasis } from "./basis";
 import type { MailSettings, PushDeviceBody } from "./shared/mail-types";
+import type { KontoPushAboStand } from "./shared/konto-types";
 
 export type PushState = "on" | "off" | "denied" | "ios-home" | "unsupported";
 
@@ -18,7 +19,8 @@ async function registration(): Promise<ServiceWorkerRegistration | null> {
   if (!("serviceWorker" in navigator)) return null;
   try {
     const found = await navigator.serviceWorker.getRegistration(BASIS + "/");
-    if (found) return found;
+    // nur der eigene Hintergrunddienst des Fachs: ohne ihn passt sonst der der Merici-App an der Wurzel (Bereich /, anderer Schlüssel)
+    if (found && new URL(found.scope).pathname === BASIS + "/") return found;
     return await navigator.serviceWorker.register(mitBasis("/sw.js"), { scope: BASIS + "/" });
   } catch { return null; }
 }
@@ -108,6 +110,69 @@ export async function forgetPushDevice(): Promise<void> {
     if (!sub) return;
     await apiRequest("DELETE", "/api/mail/geraet", { endpoint: sub.endpoint }).catch(() => undefined);
     await sub.unsubscribe().catch(() => undefined);
+  } catch { /* Abmelden geht trotzdem weiter */ }
+  await forgetAppDevice();
+}
+
+/** Service Worker der Merici-App an der Wurzel (Bereich „/“), nur im gemeinsamen Container (BASIS gesetzt); sonst null. Wirft nie. */
+async function wurzelRegistrierung(): Promise<ServiceWorkerRegistration | null> {
+  try {
+    if (!BASIS || !("serviceWorker" in navigator)) return null;
+    const reg = await Promise.race([navigator.serviceWorker.getRegistration("/"), new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 1500))]);
+    return reg && new URL(reg.scope).pathname === "/" ? reg : null;
+  } catch { return null; }
+}
+
+/**
+ * Fächer, die auf diesem Gerät über die Merici-App als Ganzes Mitteilungen bekommen (Abo des Wurzel-Service-Workers, für die angemeldete
+ * Person), oder null: keine Merici-App, kein Abo, Fach ohne Konto-Sitzung. Für den Hinweis auf doppelte Mitteilungen. Wirft nie.
+ */
+export async function appAboFaecher(): Promise<string[] | null> {
+  try {
+    if (!supported() || Notification.permission !== "granted") return null;
+    const reg = await wurzelRegistrierung();
+    const sub = reg ? await reg.pushManager.getSubscription().catch(() => null) : null;
+    if (!sub) return null;
+    const stand = await apiRequest<KontoPushAboStand>("POST", "/api/konto/push/stand", { endpoint: sub.endpoint }).catch(() => null);
+    return stand?.abo ? stand.abo.faecher : null;
+  } catch { return null; }
+}
+
+let letzteMeldung = 0;
+/**
+ * Zähler am Symbol der Merici-App: offene Hausaufgaben dieses Fachs an den Wurzel-Service-Worker melden, damit die Zahl auch sinkt, wenn das
+ * Kind im Fach etwas erledigt (sonst stimmt sie erst nach der nächsten Mitteilung oder dem nächsten Öffnen der Startseite). Nur, wenn dieses
+ * Fach im Abo der Merici-App gewählt ist; höchstens alle 30 Sekunden. Wirft nie.
+ */
+export async function meldeOffenAnMericiApp(): Promise<void> {
+  try {
+    if (!BASIS || Date.now() - letzteMeldung < 30_000) return;
+    letzteMeldung = Date.now();
+    const fach = BASIS.slice(1);
+    const faecher = await appAboFaecher();
+    if (!faecher?.includes(fach)) return;
+    const reg = await wurzelRegistrierung();
+    if (!reg?.active) return;
+    const d = await apiRequest<{ offen: number }>("GET", "/api/mail/offen").catch(() => null);
+    if (!d || typeof d.offen !== "number") return;
+    reg.active.postMessage({ art: "stand", offen: { [fach]: d.offen } });
+  } catch { /* ohne Zähler */ }
+}
+
+/**
+ * Gerät der Merici-App als Ganzes (Service Worker an der Wurzel, nur im gemeinsamen Container unter /<fach>) beim Abmelden ebenfalls
+ * abmelden: beim Server (/api/konto/push/abo, solange die Sitzung noch gilt) und, wenn der Server es bestätigt (entfernt), im Browser. Im
+ * Einzel-Container (ohne BASIS) nichts. Wirft nie.
+ */
+async function forgetAppDevice(): Promise<void> {
+  try {
+    const reg = await wurzelRegistrierung();
+    const sub = reg ? await reg.pushManager.getSubscription().catch(() => null) : null;
+    if (!sub) return;
+    const antwort = await apiRequest<KontoPushAboStand>("DELETE", "/api/konto/push/abo", { endpoint: sub.endpoint }).catch(() => null);
+    // nur kündigen, wenn der Server das Abo wirklich abgemeldet hat: Ein Fach ohne Konto-Sitzung kennt die Konto-Person nicht, dort bliebe das
+    // Abo auf dem Server stehen und die Mitteilungen der Merici-App wären nur im Browser still aus
+    if (antwort?.entfernt === true) await sub.unsubscribe().catch(() => undefined);
   } catch { /* Abmelden geht trotzdem weiter */ }
 }
 

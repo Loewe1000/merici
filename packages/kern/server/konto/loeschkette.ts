@@ -6,8 +6,8 @@
 //   - Zweifelsfälle und Sperrliste: Klartext und Griff der gelöschten Seite weg, nur der Hash bleibt (mit derselben Frist); Zeilen ohne
 //     Hash dieser Seite (Rang 3, ohne Identitätsschlüssel) und offene oder bestätigte Zeilen verschwinden ganz,
 //   - Verknüpfungsanträge für dieses Kind (konto__antrag),
-//   - bleibt keine Zuordnung, fällt die Person mit allem weg, was an ihr hängt (Konto-Sitzungen, Anmeldecodes, Abmelde-Marke, Rechte, Klassenlehrkraft-
-//     Zeilen, Zugriffe, Anträge, offene Freigaben); konto__audit.person_id wird NULL, aufgegebene Personen verlieren merged_into,
+//   - bleibt keine Zuordnung, fällt die Person mit allem weg, was an ihr hängt (Konto-Sitzungen, Anmeldecodes, Push-Abos und Benachrichtigungen der
+//     Merici-App, Abmelde-Marke, Rechte, Klassenlehrkraft-Zeilen, Zugriffe, Anträge, offene Freigaben); konto__audit.person_id wird NULL, aufgegebene Personen verlieren merged_into,
 //   - bleibt die Person (weitere Fach-Person), verliert ihr Klarname im Einzelkind-Recht (kind_name) seinen Wert,
 //   - ein Audit-Eintrag (nur Fach und Zahl).
 // Das Löschprotokoll außerhalb der Datenbank (loeschprotokoll.ts) bekommt seinen Eintrag als LETZTEN Schritt vor dem COMMIT
@@ -50,6 +50,8 @@ export function entfernePerson(roh: KontoRoh, p: string): void {
   schreibe(roh, "UPDATE konto__person SET merged_into = NULL WHERE merged_into = ?", p);
   schreibe(roh, "DELETE FROM konto__sitzung WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__login_code WHERE person_id = ?", p);
+  schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ?", p);
+  schreibe(roh, "DELETE FROM konto__benachrichtigung WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__abmeldung WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__klassenlehrkraft WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__klassenlehrkraft_kind WHERE lehrkraft_person_id = ? OR kind_person_id = ?", p, p);

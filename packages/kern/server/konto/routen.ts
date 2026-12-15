@@ -1,12 +1,16 @@
 // Konto-Schnittstelle je Fach (Plan 3.5): GET /api/konto/me (ohne Fachdaten, für die Startseite des Verteilers und „Mein Konto“),
 // POST /api/konto/abmelden-ueberall und der Zustand „Konto-Sitzung ohne Zuordnung“ für GET /api/me (401 mit Code no-assignment).
 // Ohne laufende Konto-Schicht (Standard) tut nichts davon etwas: /me liefert dann schicht=false, kein 401 mit besonderem Code.
+// Dazu /api/konto/push/* (Paket 16): Geräte der Merici-App als Ganzes (Startseite und Service Worker an der Wurzel) für die Konto-Person anmelden,
+// Fächer wählen, abmelden, Test-Mitteilung. Nur mit Konto-Sitzung in diesem Fach (KONTO_SITZUNG=an), sonst verfuegbar=false bzw. 404.
 
 import type { DatabaseSync } from "node:sqlite";
 import { Hono, type Context } from "hono";
-import { HttpError } from "../errors.ts";
-import type { KeineZuordnung, KontoFach, KontoMe } from "../../src/shared/konto-types.ts";
-import { alle } from "./db.ts";
+import { HttpError, readJson } from "../errors.ts";
+import { fachName, type KeineZuordnung, type KontoFach, type KontoMe, type KontoPushAboStand, type KontoPushStand } from "../../src/shared/konto-types.ts";
+import { plausibleEndpoint, sendPush } from "../push/webpush.ts";
+import { entferneKontoAbo, faecherAusText, kontoAboDerPerson, kontoPushKontext, kontoVapid, schluesselKennung, speichereKontoAbo, type KontoAboZeile } from "./push-konto.ts";
+import { alle, eine } from "./db.ts";
 import { personDerFachPerson } from "./personen.ts";
 import { meldeAb } from "./abmelden.ts";
 import { kontoUebersichtAn } from "./schalter.ts";
@@ -75,6 +79,134 @@ export interface KontoRoutenAbhaengigkeiten {
   publicUrl?: string;
 }
 
+/**
+ * Konto-Person dieser Anfrage für die Merici-App (Paket 16): aus der Fach-Person, sonst aus der Konto-Sitzung des Browsers (Startseite ohne
+ * Fach-Cookie). Code-Sitzung: nur die Fächer als Kind. Null ohne Konto-Sitzung in diesem Fach oder ohne Anmeldung.
+ */
+function pushPerson(db: DatabaseSync, c: Context, fachUserId: string | null, secure: boolean, env: Umgebung = process.env): { k: KontoKontext; person: string; faecher: KontoFach[] } | null {
+  return kontoPruefung(() => {
+    const k = kontoPushKontext(db, env, secure);
+    if (!k) return null;
+    let person = fachUserId ? personDerFachPerson(k.roh, k.fach, fachUserId) : null;
+    let perCode = false;
+    if (!person) {
+      const sitzung = kontoSitzungDesBrowsers(k, c);
+      person = sitzung?.personId ?? null;
+      perCode = !!sitzung?.perCode;
+    }
+    if (!person) return null;
+    // gesperrt: keine Anmeldung von Geräten (der Fach-Cookie-Weg prüft die Konto-Person sonst erst beim Versand)
+    if (eine<{ state: string }>(k.roh, "SELECT state FROM konto__person WHERE id = ?", person)?.state !== "aktiv") return null;
+    return { k, person, faecher: faecherDerPerson(k, person, perCode) };
+  });
+}
+
+/**
+ * Hat die Schule in diesem Fach Mitteilungen eingeschaltet (Verwaltung, Tabelle meta wie push/keys.ts pushSwitchedOn)? Ohne Eintrag an.
+ * Ohne Laufzeit-Import von @app, deshalb hier direkt über die Fach-Verbindung. Ist das aus, verschickt das Fach nichts (auch nicht an die
+ * Merici-App), also bietet es die Mitteilungen der Merici-App auch nicht an; die Startseite fragt jedes Fach einzeln.
+ */
+function mitteilungenImFachAn(db: DatabaseSync): boolean {
+  try {
+    return (db.prepare("SELECT value FROM meta WHERE key = 'push_enabled'").get() as { value?: string } | undefined)?.value !== "0";
+  } catch { return true; }
+}
+
+/**
+ * Drossel der Test-Mitteilung je Konto-Person (im Speicher dieses Fachs): höchstens PROBE_MAX in PROBE_FENSTER. Trifft nur das eigene Gerät,
+ * soll aber kein Dauerfeuer an den Push-Dienst erlauben.
+ */
+const PROBE_MAX = 5;
+const PROBE_FENSTER = 10 * 60 * 1000;
+const probeZeiten = new Map<string, number[]>();
+export function probeErlaubt(person: string, jetzt = Date.now()): boolean {
+  const frisch = (probeZeiten.get(person) ?? []).filter((t) => jetzt - t < PROBE_FENSTER);
+  if (frisch.length >= PROBE_MAX) { probeZeiten.set(person, frisch); return false; }
+  frisch.push(jetzt);
+  probeZeiten.set(person, frisch);
+  if (probeZeiten.size > 5000) for (const [p, zeiten] of probeZeiten) if (!zeiten.some((t) => jetzt - t < PROBE_FENSTER)) probeZeiten.delete(p);
+  return true;
+}
+
+/** Abo nur, wenn es mit dem aktuellen Schlüssel angemeldet ist (sonst gilt es als nicht angemeldet, die Startseite meldet neu an) */
+const mitSchluessel = (abo: KontoAboZeile | undefined, publicKey: string): KontoAboZeile | undefined =>
+  abo && (abo.schluessel === "" || abo.schluessel === schluesselKennung(publicKey)) ? abo : undefined;
+
+const B64 = (v: unknown, min: number, max: number): v is string => typeof v === "string" && /^[A-Za-z0-9_-]+={0,2}$/.test(v) && v.length >= min && v.length <= max;
+
+/** /api/konto/push/* (Paket 16) */
+function pushRouten(deps: KontoRoutenAbhaengigkeiten) {
+  const app = new Hono();
+  const brauche = (c: Context) => {
+    const p = pushPerson(deps.db, c, deps.userId(c), deps.secure);
+    if (!p) throw new HttpError(404, "Mitteilungen der Merici-App gibt es hier nicht.");
+    if (!mitteilungenImFachAn(deps.db)) throw new HttpError(409, "Mitteilungen sind in diesem Fach ausgeschaltet.");
+    if (!kontoVapid()) throw new HttpError(409, "Mitteilungen der Merici-App sind auf diesem Server nicht eingerichtet.");
+    return p;
+  };
+  /** gewählte Fächer aus dem Körper: nur Fächer der Person; fehlt die Liste, null (bleibt wie gespeichert) */
+  const gewaehlt = (wert: unknown, faecher: KontoFach[]): string[] | null => {
+    if (wert === undefined) return null;
+    if (!Array.isArray(wert)) throw new HttpError(400, "faecher muss eine Liste sein.");
+    const erlaubt = new Set(faecher.map((f) => f.fach));
+    return faecherAusText(wert.filter((f): f is string => typeof f === "string" && erlaubt.has(f)).join(","));
+  };
+  app.get("/", (c) => {
+    c.header("Cache-Control", "no-store");
+    const p = pushPerson(deps.db, c, deps.userId(c), deps.secure);
+    const keys = p && mitteilungenImFachAn(deps.db) ? kontoVapid() : null;
+    const stand: KontoPushStand = {
+      verfuegbar: !!p && !!keys && p.faecher.length > 0,
+      publicKey: p && keys ? keys.publicKey : null,
+      faecher: p ? p.faecher.map((f) => ({ fach: f.fach, name: fachName(f.fach) })) : [],
+    };
+    return c.json(stand);
+  });
+  // Stand des Abos dieses Geräts (Endpunkt im Körper, nicht in der Adresse)
+  app.post("/stand", async (c) => {
+    const p = brauche(c);
+    const body = await readJson(c);
+    const abo = typeof body.endpoint === "string" ? mitSchluessel(kontoPruefung(() => kontoAboDerPerson(p.k.roh, p.person, body.endpoint as string)), kontoVapid()!.publicKey) : undefined;
+    const stand: KontoPushAboStand = { abo: abo ? { faecher: faecherAusText(abo.faecher) } : null };
+    return c.json(stand);
+  });
+  app.post("/abo", async (c) => {
+    const p = brauche(c);
+    const body = await readJson(c);
+    const keys = (body.keys ?? {}) as { p256dh?: unknown; auth?: unknown };
+    if (!plausibleEndpoint(body.endpoint) || !B64(keys.p256dh, 80, 100) || !B64(keys.auth, 16, 30)) throw new HttpError(400, "Dieses Gerät lässt sich nicht anmelden.");
+    const faecher = gewaehlt(body.faecher, p.faecher);
+    const endpoint = body.endpoint;
+    kontoPruefung(() => speichereKontoAbo(p.k.roh, p.person, { endpoint, p256dh: keys.p256dh as string, auth: keys.auth as string, device: typeof body.device === "string" ? body.device : null, schluessel: schluesselKennung(kontoVapid()!.publicKey) }, faecher));
+    const abo = kontoPruefung(() => kontoAboDerPerson(p.k.roh, p.person, endpoint));
+    const stand: KontoPushAboStand = { abo: abo ? { faecher: faecherAusText(abo.faecher) } : null };
+    return c.json(stand);
+  });
+  // `entfernt`: nur true, wenn dieses Fach Konto-Sitzungen annimmt und die Person kennt, das Abo also (falls es ihr gehörte) gelöscht ist.
+  // Nur dann kündigt der Browser das Abo (push.ts, forgetAppDevice); sonst blieben die Mitteilungen der Merici-App still aus.
+  app.delete("/abo", async (c) => {
+    const p = pushPerson(deps.db, c, deps.userId(c), deps.secure);
+    const body = await readJson(c);
+    if (p && typeof body.endpoint === "string") kontoPruefung(() => entferneKontoAbo(p.k.roh, p.person, body.endpoint as string));
+    return c.json({ abo: null, entfernt: !!p } satisfies KontoPushAboStand);
+  });
+  // Test-Mitteilung an dieses Gerät, sofort (ohne Warteschlange und Ruhezeit)
+  app.post("/probe", async (c) => {
+    const p = brauche(c);
+    const body = await readJson(c);
+    const abo = typeof body.endpoint === "string" ? mitSchluessel(kontoPruefung(() => kontoAboDerPerson(p.k.roh, p.person, body.endpoint as string)), kontoVapid()!.publicKey) : undefined;
+    if (!abo) throw new HttpError(404, "Dieses Gerät ist nicht angemeldet.");
+    if (!probeErlaubt(p.person)) throw new HttpError(429, "Du hast gerade schon einige Test-Mitteilungen bekommen. Versuch es in ein paar Minuten wieder.");
+    const ergebnis = await sendPush(abo, { title: "Mitteilungen sind an", body: "Hier erscheinen ab jetzt Hinweise aus deinen Fächern.", url: "/", tag: "probe" }, kontoVapid()!, 600);
+    if (!ergebnis.ok) {
+      if (ergebnis.gone) kontoPruefung(() => entferneKontoAbo(p.k.roh, p.person, abo.endpoint));
+      throw new HttpError(503, ergebnis.gone ? "Das Gerät ist beim Push-Dienst nicht mehr bekannt. Bitte Mitteilungen neu erlauben." : `Der Push-Dienst hat die Mitteilung nicht angenommen (${ergebnis.status}).`);
+    }
+    return c.json({ ok: true as const });
+  });
+  return app;
+}
+
 /** /api/konto/* */
 export function kontoRouten(deps: KontoRoutenAbhaengigkeiten) {
   const app = new Hono();
@@ -87,6 +219,7 @@ export function kontoRouten(deps: KontoRoutenAbhaengigkeiten) {
     meldeAb(deps.db, c, { userId: deps.userId(c), secure: deps.secure, beende: deps.beendeSitzung, fachCookie: deps.fachCookie, publicUrl: deps.publicUrl });
     return c.json({ ok: true as const });
   });
+  app.route("/push", pushRouten(deps));
   return app;
 }
 

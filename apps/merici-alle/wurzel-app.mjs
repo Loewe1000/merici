@@ -1,0 +1,172 @@
+// Die Merici-App als Ganzes (Plan einheitliche Anmeldung, Paket 16): Manifest und Service Worker an der Wurzel, damit sich „Merici“ von der
+// Startseite ohne Fach auf den Home-Bildschirm legen lässt. Die Fachseiten /mathe/, /physik/ … liegen im Bereich „/“: Ein Fachwechsel bleibt
+// in der installierten App. Von einer Fachseite aus installiert man weiter die Fach-App (eigenes Manifest mit Fach-Bereich).
+//
+// Nur im gemeinsamen Container mit Konto-Schicht und mindestens einem Fach mit KONTO_SITZUNG=an (wurzelAppFach). Sonst gibt es weder
+// /manifest.webmanifest noch /sw.js, und die Startseite bleibt eine reine Übersicht.
+//
+// Der Service Worker an der Wurzel zeigt die Mitteilungen aller Fächer (Push-Abo der Konto-Person, packages/kern/server/konto/push-konto.ts),
+// öffnet beim Antippen die Fachseite /<fach>/#/… und zeigt, wo der Browser es kann, die Summe offener Hausaufgaben aller Fächer am Symbol
+// (Badging API). Ohne Zwischenspeicher für Seiten: Die Startseite und die Fächer kommen immer frisch vom Server.
+// Ohne Abhängigkeiten (nur Node), wie der Verteiler.
+
+import { kontoSitzungFaecher } from "./faecher.mjs";
+
+const AN = ["an", "ein", "ja", "true", "1", "on"];
+const istAn = (wert) => AN.includes(String(wert ?? "").trim().toLowerCase());
+
+export const WURZEL_MANIFEST = "/manifest.webmanifest";
+export const WURZEL_SW = "/sw.js";
+
+/**
+ * Fach, über das die Startseite die Mitteilungen der Merici-App anmeldet (/<fach>/api/konto/push), oder null: dann gibt es die Merici-App als
+ * Ganzes nicht. Verlangt Konto-Schicht, mindestens zwei Fächer und ein Fach mit Konto-Sitzung (KONTO_SITZUNG an, je Fach vor gemeinsam);
+ * zuerst das Standardfach, sonst das erste solche Fach.
+ */
+export function wurzelAppFach(env, faecher, standard) {
+  if (!istAn(env.KONTO_SCHICHT) || faecher.length < 2) return null;
+  const mitSitzung = kontoSitzungFaecher(env, faecher);
+  if (!mitSitzung.length) return null;
+  return mitSitzung.includes(standard) ? standard : mitSitzung[0];
+}
+
+/** Manifest der Merici-App: Bereich und Start „/“, damit alle Fächer darin liegen. PNG-Symbole mit 192 und 512 px braucht Chrome (Android) zum Installieren. */
+export function wurzelManifest() {
+  return JSON.stringify({
+    id: "/",
+    name: "Merici",
+    short_name: "Merici",
+    description: "Alle Fächer in einer App, mit allen Mitteilungen.",
+    lang: "de",
+    dir: "ltr",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    orientation: "any",
+    background_color: "#f6f5f2",
+    theme_color: "#f6f5f2",
+    icons: [
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png", purpose: "any" },
+      { src: "/merici-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+    ],
+  }, null, 2);
+}
+
+/**
+ * Ziel beim Antippen einer Mitteilung: nur Adressen desselben Ursprungs (Pfade wie /physik/#/hausaufgaben), alles andere führt auf die
+ * Startseite. Steht als Text im Service Worker (gleiche Funktion, hier testbar).
+ */
+export function wurzelZiel(url, origin) {
+  const start = origin + "/";
+  if (typeof url !== "string" || !url) return start;
+  let u;
+  try { u = new URL(url, start); } catch (e) { return start; }
+  if (u.origin !== origin || (u.protocol !== "https:" && u.protocol !== "http:")) return start;
+  return u.href;
+}
+
+/** Summe offener Hausaufgaben aus dem Stand je Fach (ungültige Werte zählen nicht) */
+export function badgeSumme(stand) {
+  let n = 0;
+  if (!stand || typeof stand !== "object") return 0;
+  for (const fach of Object.keys(stand)) {
+    const wert = stand[fach];
+    if (/^[a-z-]+$/.test(fach) && typeof wert === "number" && Number.isFinite(wert) && wert > 0) n += Math.floor(wert);
+  }
+  return n;
+}
+
+/** Skript des Service Workers an der Wurzel (Bereich /) */
+export function wurzelServiceWorker() {
+  return `// Merici: Hintergrunddienst an der Wurzel (apps/merici-alle/wurzel-app.mjs). Mitteilungen aller Fächer, Zähler am Symbol.
+const wurzelZiel = ${wurzelZiel.toString()};
+const badgeSumme = ${badgeSumme.toString()};
+const STAND_SPEICHER = "merici-stand";
+const STAND_ADRESSE = "/__merici-stand";
+
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+async function liesStand() {
+  try {
+    const speicher = await caches.open(STAND_SPEICHER);
+    const antwort = await speicher.match(STAND_ADRESSE);
+    return antwort ? await antwort.json() : {};
+  } catch (e) { return {}; }
+}
+
+/** offene Hausaufgaben je Fach merken und die Summe am Symbol zeigen (wo der Browser es kann) */
+async function setzeStand(teil) {
+  const stand = Object.assign(await liesStand(), teil);
+  try {
+    const speicher = await caches.open(STAND_SPEICHER);
+    await speicher.put(STAND_ADRESSE, new Response(JSON.stringify(stand), { headers: { "Content-Type": "application/json" } }));
+  } catch (e) { /* ohne Speicher nur die Anzeige */ }
+  const n = badgeSumme(stand);
+  try {
+    if ("setAppBadge" in self.navigator) { if (n > 0) await self.navigator.setAppBadge(n); else await self.navigator.clearAppBadge(); }
+  } catch (e) { /* Zähler am Symbol gibt es hier nicht */ }
+}
+
+const gueltigerStand = (offen) => {
+  const aus = {};
+  if (!offen || typeof offen !== "object") return aus;
+  for (const fach of Object.keys(offen)) if (/^[a-z-]+$/.test(fach) && typeof offen[fach] === "number") aus[fach] = offen[fach];
+  return aus;
+};
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : "" }; }
+  const aufgaben = [self.registration.showNotification(data.title || "Merici", {
+    body: data.body || "",
+    icon: "/apple-touch-icon.png",
+    badge: "/apple-touch-icon.png",
+    tag: data.tag || undefined,
+    data: { url: wurzelZiel(data.url, self.location.origin) },
+  })];
+  if (typeof data.fach === "string" && typeof data.offen === "number") aufgaben.push(setzeStand(gueltigerStand({ [data.fach]: data.offen })));
+  event.waitUntil(Promise.all(aufgaben));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = wurzelZiel(event.notification.data && event.notification.data.url, self.location.origin);
+  event.waitUntil((async () => {
+    const offen = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of offen) {
+      try {
+        // navigate gelingt nur bei Fenstern dieses Dienstes; sonst öffnet openWindow die Seite (in der installierten App im Bereich „/“)
+        const neu = "navigate" in client ? await client.navigate(url) : null;
+        if (neu) { await neu.focus(); return; }
+      } catch (e) { /* nächstes Fenster */ }
+    }
+    await self.clients.openWindow(url);
+  })());
+});
+
+// Stand von der Startseite (offene Hausaufgaben je Fach, beim Öffnen frisch gelesen)
+self.addEventListener("message", (event) => {
+  const daten = event.data;
+  if (daten && daten.art === "stand") event.waitUntil(setzeStand(gueltigerStand(daten.offen)));
+});
+`;
+}
+
+/**
+ * Startseite mit oder ohne die Teile der Merici-App: mit `apiFach` der Verweis auf das Manifest und das Fach der Anmeldung (Meta
+ * „merici-push-fach“ für mitteilungen.js); ohne ihn verschwinden Skript, Abschnitt „Mitteilungen“ und der Hinweis zu den beiden Wegen.
+ */
+export function startseiteWurzelTeile(html, apiFach) {
+  if (apiFach) {
+    return html
+      .replace(/(<link rel="apple-touch-icon"[^>]*>)/, `$1\n    <link rel="manifest" href="manifest.webmanifest" />`)
+      .replace(/(<meta name="merici-standard"[^>]*>)/, `$1\n    <meta name="merici-push-fach" content="${apiFach}" />`);
+  }
+  return html
+    .replace(/\s*<script src="mitteilungen\.js" defer><\/script>/, "")
+    .replace(/\s*<section id="mitteilungen"[\s\S]*?<\/section>/, "")
+    .replace(/\s*<p class="app-wege">[\s\S]*?<\/p>/, "");
+}

@@ -201,7 +201,8 @@ export const fachPortsWert = (faecher) => faecher.filter((f) => ALLE[f]).map((f)
  * `faecher` (die Fächer, die laufen): wird als FAECHER in jede Worker-Umgebung geschrieben, denn ein Worker kennt die Liste sonst nicht
  * (der Standard gilt nur im Verteiler); das gemeinsame Konto legt sein Schema nur bei mindestens zwei Fächern an. Ohne Angabe bleibt FAECHER
  * wie in der .env. Mit `faecher` steht auch FACH_PORTS (ohne Fach-Präfix, für alle Fächer gleich, siehe fachPortsWert) in der Umgebung; ein
- * Fach-Präfix oder ein Wert aus der .env überschreibt ihn nie. `kontoIntern` (zusammen mit `faecher`): das Zufallsgeheimnis des Verteilers für die
+ * Fach-Präfix oder ein Wert aus der .env überschreibt ihn nie. Ebenso KONTO_SITZUNG_FAECHER: die laufenden Fächer mit Konto-Sitzung (siehe
+ * kontoSitzungFaecher), damit „Mein Konto“ nur Fächer anbietet, die die Benachrichtigungen für alle Fächer auch lesen. `kontoIntern` (zusammen mit `faecher`): das Zufallsgeheimnis des Verteilers für die
  * internen Kennzahlen-Routen, für alle Fächer gleich als KONTO_INTERN; auch ihn überschreibt weder die .env noch ein Fach-Präfix.
  * Fest: alle Fächer nutzen die Gesamtdatei (DATABASE_PATH aus der .env gilt nicht mehr), MERICI_FACH wählt den Namensraum,
  * MERICI_APP_DIR und TSX_TSCONFIG_PATH ersetzen das Arbeitsverzeichnis (Fach-Worker teilen sich eines, process.chdir gibt es dort nicht).
@@ -220,6 +221,9 @@ export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher,
   // globale Konto-Schalter gelten für alle Fächer gleich: ein Fach-Präfix gewinnt hier nie (der Verteiler lehnt es ohnehin ab)
   const global = {};
   delete eigene.FACH_PORTS;
+  // KONTO_SITZUNG_FAECHER setzt nur der Verteiler (aus den Schaltern aller Fächer), nie die .env oder ein Fach-Präfix
+  delete eigene.KONTO_SITZUNG_FAECHER;
+  delete geteilt.KONTO_SITZUNG_FAECHER;
   // KONTO_INTERN kommt nie aus der .env und nie mit Fach-Präfix: nur der Verteiler setzt es (`kontoIntern`, bei jedem Start neu). Ohne die
   // Option bleibt es ungesetzt, und die internen Kennzahlen-Routen antworten dann immer mit 404 (Standard geschlossen).
   delete eigene.KONTO_INTERN;
@@ -235,7 +239,7 @@ export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher,
     NODE_ENV: env.NODE_ENV ?? "production",
     ...eigene,
     ...global,
-    ...(faecher ? { FAECHER: faecher.join(","), FACH_PORTS: fachPortsWert(faecher) } : {}),
+    ...(faecher ? { FAECHER: faecher.join(","), FACH_PORTS: fachPortsWert(faecher), KONTO_SITZUNG_FAECHER: kontoSitzungFaecher(env, faecher).join(",") } : {}),
     ...(faecher && kontoIntern ? { KONTO_INTERN: kontoIntern } : {}),
     DATABASE_PATH: ziel,
     MERICI_FACH: fach,

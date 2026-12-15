@@ -246,6 +246,27 @@ test("Verteiler gestaffelt (Informatik aus, Musik an): Code-Login im aus-Fach be
     d.dbs.informatik.prepare("INSERT INTO login_codes (id, code_hash, student_id, class_id, created_at, expires_at) VALUES ('lc', ?, 'code-kind', 'k1', ?, ?)")
       .run(crypto.createHmac("sha256", GEHEIMNIS).update("login-code|ACDEFH34").digest("hex"), d.jetzt(), new Date(Date.now() + TAG).toISOString());
 
+    // Merici-App an der Wurzel (Paket 16): ein Fach mit Konto-Sitzung reicht. Manifest, Service Worker und mitteilungen.js kommen vom Verteiler,
+    // auch mit dem Referer einer Fachseite (vor dem Referer-Rückfall); nur GET und HEAD
+    const wurzel = async (pfad: string, init: RequestInit = {}) => {
+      const r = await fetch(`http://127.0.0.1:${port}${pfad}`, { redirect: "manual", ...init });
+      return { status: r.status, art: r.headers.get("content-type") ?? "", bereich: r.headers.get("service-worker-allowed"), text: await r.text() };
+    };
+    const manifest = await wurzel("/manifest.webmanifest", { headers: { Referer: `http://127.0.0.1:${port}/musik/` } });
+    assert.equal(manifest.status, 200);
+    assert.match(manifest.art, /application\/manifest\+json/);
+    assert.equal(JSON.parse(manifest.text).scope, "/");
+    const sw = await wurzel("/sw.js", { headers: { Referer: `http://127.0.0.1:${port}/informatik/` } });
+    assert.equal(sw.status, 200);
+    assert.equal(sw.bereich, "/");
+    assert.match(sw.text, /Hintergrunddienst an der Wurzel/, "der Wurzel-Dienst, nicht der eines Fachs");
+    assert.equal((await wurzel("/sw.js", { method: "HEAD" })).status, 200);
+    assert.notEqual((await wurzel("/sw.js", { method: "POST" })).bereich, "/", "POST bekommt nicht den Dienst");
+    const skript = await wurzel("/mitteilungen.js");
+    assert.equal(skript.status, 200);
+    assert.match(skript.art, /javascript/);
+    assert.match(await (await fetch(`http://127.0.0.1:${port}/`)).text(), /<meta name="merici-push-fach" content="musik"/, "Startseite meldet über das Fach mit Konto-Sitzung an");
+
     // Informatik nimmt keine Konto-Sitzung an: mit nur dem Konto-Cookie kommt niemand hinein, in Musik schon
     const br = new Browser(port).setze(KONTO_COOKIE, a.konto);
     assert.equal(await br.wer("informatik"), null, "aus: die Konto-Sitzung wird nicht angenommen");
@@ -548,6 +569,14 @@ test("Ohne den Schalter OIDC_GEMEINSAMER_CALLBACK bleibt alles wie vorher: Pfad-
       assert.ok(await w.wer(glas, fach), `${fach} angemeldet`);
       assert.equal(mock.tokenAnfragen.at(-1)!.get("redirect_uri"), `http://localhost:${port}/${fach}/auth/iserv/callback`);
     }
+    // ohne KONTO_SITZUNG gibt es die Merici-App an der Wurzel nicht: 404 wie vorher, die Startseite ohne Manifest und Mitteilungen
+    for (const pfad of ["/manifest.webmanifest", "/sw.js", "/mitteilungen.js"]) {
+      const r = await fetch(`http://127.0.0.1:${port}${pfad}`, { redirect: "manual" });
+      assert.equal(r.status, 404, pfad);
+      await r.body?.cancel();
+    }
+    const start = await (await fetch(`http://127.0.0.1:${port}/`)).text();
+    assert.ok(!/<link rel="manifest"|<meta name="merici-push-fach"|<script src="mitteilungen\.js"|<section id="mitteilungen"/.test(start), "Startseite ohne die Teile der Merici-App");
     // am Wurzelpfad nimmt der Verteiler nichts an: wie bisher unbekannt
     const g = await w.anfrage(new Glas(), "/auth/iserv/callback?code=c&state=informatik.abc");
     assert.equal(g.status, 404);

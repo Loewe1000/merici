@@ -3,12 +3,15 @@
 //   /             Startseite „Fach wählen“ (start/index.html)
 //   /anmelden     dieselbe Seite mit dem Feld für einen Code für alle Fächer (Paket 15; Code im Fragment #code=…). Nur mit KONTO_SCHICHT und
 //                 einem Fach mit KONTO_SITZUNG=an und Geheimnis (codeZielFach): an dieses Fach schickt die Seite den Code
+//   /manifest.webmanifest, /sw.js  Merici-App als Ganzes (Paket 16, wurzel-app.mjs): Manifest mit Bereich „/“ und Service Worker an der Wurzel
+//                 für die Mitteilungen aller Fächer. Nur mit KONTO_SCHICHT und einem Fach mit KONTO_SITZUNG=an, sonst 404 wie vorher
 //   /mathe/…      → Mathe-Server, ohne „/mathe“ (die App sieht weiter /api/…; PUBLIC_URL der App endet auf /mathe)
 //   /physik/…, /informatik/…, /musik/… ebenso
 // Ohne Abhängigkeiten (nur Node), läuft als Hauptprozess im Container (Dockerfile). Einstellungen über Umgebungsvariablen:
 //   PUBLIC_URL      öffentliche Adresse ohne Fach, z. B. https://merici.schule.example (Pflicht im Betrieb)
 //   FAECHER         welche Fächer laufen, Standard „mathe,physik,informatik“ (Musik mit „…,musik“ dazunehmen); der Verteiler setzt sie
-//                   ausdrücklich in jede Worker-Umgebung, dazu FACH_PORTS (interne Ports der laufenden Fächer, „mathe:8801,…“)
+//                   ausdrücklich in jede Worker-Umgebung, dazu FACH_PORTS (interne Ports der laufenden Fächer, „mathe:8801,…“) und
+//                   KONTO_SITZUNG_FAECHER (laufende Fächer mit Konto-Sitzung, für „Mein Konto“ → Benachrichtigungen)
 //   KONTO_SCHICHT   gemeinsames Konto (einheitliche Anmeldung), Standard aus; gilt für alle Fächer gleich, ein Fach-Präfix
 //                   (MATHE__KONTO_SCHICHT) bricht den Start ab
 //   FAECHER_IM_AUFBAU  laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard „musik“; leer = keine
@@ -47,6 +50,7 @@ import { Worker } from "node:worker_threads";
 import { ALLE, codeZielFach, fachUmgebung, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, startseiteCodeTeile } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
+import { startseiteWurzelTeile, wurzelAppFach, wurzelManifest, wurzelServiceWorker, WURZEL_MANIFEST, WURZEL_SW } from "./wurzel-app.mjs";
 import { gemeinsamerCallbackAn, waehleCallbackZiel } from "../../packages/kern/server/oidc-callback.mjs";
 import { ABLAUF_DATEI, darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
 
@@ -199,8 +203,12 @@ const codeAnmeldung = codeFach !== null;
 if (!codeAnmeldung && /^(an|ein|ja|true|1|on)$/i.test((env.KONTO_SCHICHT ?? "").trim()) && faecher.length > 1) {
   console.warn("[verteiler] Anmeldung mit Code auf der Startseite aus: kein Fach mit KONTO_SITZUNG=an und Geheimnis der Codes für alle Fächer.");
 }
+// Merici-App als Ganzes (Paket 16): nur mit Konto-Schicht und Konto-Sitzung; das Fach, über das die Startseite die Mitteilungen anmeldet
+const wurzelFach = wurzelAppFach(env, faecher, standard);
+const wurzelDateien = wurzelFach ? { manifest: wurzelManifest(), sw: wurzelServiceWorker() } : null;
 const startHtml = () => {
   let html = startseiteCodeTeile(fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard), codeFach, kontoSitzungFaecher(env, faecher));
+  html = startseiteWurzelTeile(html, wurzelFach);
   for (const f of Object.keys(ALLE)) if (!faecher.includes(f)) html = html.replace(new RegExp(`\\s*<li data-fach="${f}">.*?</li>`, "s"), "");
   // Fächer im Aufbau: Kachel heraus, dafür ein kleiner Verweis im Fuß (Name aus der Kachel); ohne solche Fächer kein Fuß
   let aufbau = "";
@@ -225,12 +233,30 @@ function startseite(req, res, pfad) {
   const name = pfad.slice(1);
   if (!/^[a-z0-9-]+\.(svg|png|js)$/.test(name)) return false;
   if (name === "code.js" && !codeAnmeldung) return false;
+  if (name === "mitteilungen.js" && !wurzelFach) return false;
   const datei = path.join(START, name);
   if (!fs.existsSync(datei)) return false;
   res.writeHead(200, { "Content-Type": TYPEN[path.extname(name)], "Cache-Control": "public, max-age=3600", ...sicherheit });
   if (req.method === "HEAD") res.end();
   else fs.createReadStream(datei).pipe(res);
   return true;
+}
+
+/** Manifest und Service Worker der Merici-App an der Wurzel (Paket 16); ohne Konto-Sitzung nicht behandelt (404 wie vorher) */
+function wurzelApp(req, res, pfad) {
+  if (!wurzelDateien || (req.method !== "GET" && req.method !== "HEAD")) return false;
+  if (pfad === WURZEL_MANIFEST) {
+    res.writeHead(200, { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-cache", ...sicherheit });
+    res.end(req.method === "HEAD" ? undefined : wurzelDateien.manifest);
+    return true;
+  }
+  if (pfad === WURZEL_SW) {
+    // immer frisch prüfen (no-cache), sonst greift ein Update erst spät; Bereich „/“
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache", "Service-Worker-Allowed": "/", ...sicherheit });
+    res.end(req.method === "HEAD" ? undefined : wurzelDateien.sw);
+    return true;
+  }
+  return false;
 }
 
 // ---------- Weiterleiten an die Fach-Server ----------
@@ -367,6 +393,8 @@ const server = http.createServer(async (req, res) => {
   if (gemeinsamerCallback && await gemeinsamerCallbackBehandeln(req, res, pfad)) return;
   // Spike 0b: Messseite, nur in einer Testinstallation (TESTSYSTEM_HINWEIS), sonst unverändert
   if (pfad.startsWith("/spike-0b") && await spikeBehandeln(req, res, { env, publicUrl })) return;
+  // Merici-App an der Wurzel: vor dem Referer-Rückfall, damit /sw.js und /manifest.webmanifest nie bei einem Fach landen
+  if (wurzelApp(req, res, pfad)) return;
   const z = ziel(req, pfad);
   if (z) { weiter(req, res, z); return; }
   if ((req.method === "GET" || req.method === "HEAD") && startseite(req, res, pfad)) return;

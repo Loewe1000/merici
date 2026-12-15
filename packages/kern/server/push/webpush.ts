@@ -66,7 +66,8 @@ export function encryptPayload(payload: string | Buffer, sub: Pick<PushSubscript
   return Buffer.concat([header, asPublic, body]);
 }
 
-export interface PushMessage { title?: string; body: string; url?: string; tag?: string }
+/** Nachricht an ein Gerät. `fach` und `offen` nur an Geräte der Merici-App (Paket 16): Fach der Mitteilung und offene Hausaufgaben dort (Zähler am Symbol) */
+export interface PushMessage { title?: string; body: string; url?: string; tag?: string; fach?: string; offen?: number }
 /** gone = Gerät abgemeldet (404/410): Anmeldung löschen; retry = später noch einmal; error = dauerhaft fehlgeschlagen */
 export type PushOutcome = { ok: true } | { ok: false; gone?: boolean; retry?: boolean; status: number; message: string };
 
