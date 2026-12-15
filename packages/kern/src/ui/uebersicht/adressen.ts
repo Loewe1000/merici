@@ -39,3 +39,6 @@ export function zeilenHref(schluessel: string): string {
   const m = /^([a-z]{2,20}):(.+)$/.exec(schluessel);
   return m ? uebersichtHref.kindEinesFachs(m[1]!, m[2]!) : uebersichtHref.kind(schluessel);
 }
+
+/** Angezeigte Namen der zuletzt geöffneten Klassen („Klasse 7c“), damit der Rückweg eines Kindes die Klasse beim Namen nennt */
+export const klassenNamen = new Map<string, string>();

@@ -33,14 +33,15 @@ export function zustandText(zustand: KindZustand, ruhigSeit: number | null): str
     case "nicht-im-einsatz": return "nicht im Einsatz";
   }
 }
-export const tage = (n: number) => `${n} ${n === 1 ? "Schultag" : "Schultagen"}`;
+/** „12 Schultagen“ (nach „vor“ und „seit“), mit `dativ` false „12 Schultage“ */
+export const tage = (n: number, dativ = true) => `${n} ${n === 1 ? "Schultag" : dativ ? "Schultagen" : "Schultage"}`;
 
 /** Kurzform für die Zelle der Matrix (schmal) */
 export function zustandKurz(zustand: KindZustand, ruhigSeit: number | null): string {
   switch (zustand) {
     case "aktiv": return "aktiv";
-    case "gelegentlich": return ruhigSeit != null ? `${ruhigSeit} Tage` : "gelegentlich";
-    case "ruhig": return ruhigSeit != null ? `ruhig, ${ruhigSeit} Tage` : "ruhig";
+    case "gelegentlich": return ruhigSeit != null ? `zuletzt vor ${tage(ruhigSeit, true)}` : "gelegentlich";
+    case "ruhig": return ruhigSeit != null ? `seit ${tage(ruhigSeit, true)} nicht geübt` : "nicht geübt";
     case "nichts-zugewiesen": return "nichts zugewiesen";
     case "nie-angemeldet": return "nie angemeldet";
     case "nicht-im-einsatz": return "nicht im Einsatz";
@@ -128,7 +129,7 @@ export function kalenderwoche(ab: string): string {
  * nur als Symbol mit Tooltip an der Stelle.
  */
 export function fussnoten(k: Pick<KlasseGesamt, "stand" | "bekannteKinder" | "verknuepfungsgrad" | "vorlaeufig">): string[] {
-  let zeile = `${standText(k.stand)}. ${k.bekannteKinder} ${k.bekannteKinder === 1 ? "Kind" : "Kinder"}: gezählt wird das Fach mit den meisten Kindern, solange Kinder nicht über die Fächer verknüpft sind.`;
+  let zeile = `${standText(k.stand)}. Die Zahl ${k.bekannteKinder} ist die größte Kinderzahl eines Fachs. Solange Kinder nicht über die Fächer verknüpft sind, können es in Wirklichkeit mehr sein.`;
   if (k.verknuepfungsgrad !== null && k.vorlaeufig) {
     zeile += ` Verknüpfung der Kinder über die Fächer: ${prozent(k.verknuepfungsgrad)}. Gesamtzahlen über mehrere Fächer sind vorläufig.`;
   }
@@ -156,7 +157,7 @@ export function zelleTitel(z: MatrixZelle): string {
 export function zelleAufgaben(z: MatrixZelle): string[] {
   if (z.zustand === "nicht-im-einsatz") return [];
   if (z.aufgabenJahr === 0 && z.aufgaben4Wochen === 0 && (z.zustand === "nie-angemeldet" || z.zustand === "nichts-zugewiesen")) return [];
-  return [`${z.aufgabenJahr}\u00a0Aufgaben`, `${z.aufgaben4Wochen}\u00a0in\u00a04\u00a0Wochen`];
+  return [`${z.aufgabenJahr}\u00a0gesamt`, `${z.aufgaben4Wochen}\u00a0in\u00a04\u00a0Wochen`];
 }
 export function zelleZeilen(z: MatrixZelle): string[] {
   if (z.zustand === "nicht-im-einsatz") return [];
@@ -236,7 +237,31 @@ export const prozentpunkte = (v: number | null): string => (v === null ? "" : v 
 
 /** Zweite Fußzeile der Schulübersicht: Datenstand und, unter 80 Prozent Verknüpfung, der Hinweis „vorläufig“ */
 export function schuleFussnote(g: { stand: number; verknuepfungsgrad: number | null; vorlaeufig: boolean; datenAb: string }): string {
-  let zeile = `${standText(g.stand)}. Aufbewahrte Daten ab ${datumKurz(g.datenAb, true)}.`;
+  let zeile = `${standText(g.stand)}. Die Auswertung umfasst Daten ab ${datumKurz(g.datenAb, true)}.`;
   if (g.verknuepfungsgrad !== null && g.vorlaeufig) zeile += ` Verknüpfung der Kinder über die Fächer: ${prozent(g.verknuepfungsgrad)}. Zahlen über mehrere Fächer sind vorläufig.`;
   return zeile;
+}
+
+/**
+ * Der Vergleichszeitraum der Schulübersicht als Satz ohne doppelten Schlusspunkt (die Daten enden schon mit einem Punkt, „Mo 7.12.“).
+ * Jeder Zeitraum steht als Block, der nicht mitten im Datum umbricht (die Teile sind mit geschütztem Leerzeichen verbunden).
+ */
+export function vergleichsZeitraum(woche: { diese: { von: string; bis: string }; vorher: { von: string; bis: string } | null }): string {
+  const nb = (t: string) => t.replace(/ /g, "\u00a0");
+  const zeitraum = (z: { von: string; bis: string }) => (z.von === z.bis ? nb(tagMitWochentag(z.von)) : `${nb(tagMitWochentag(z.von))} bis ${nb(tagMitWochentag(z.bis))}`);
+  return `${zeitraum(woche.diese)}${woche.vorher ? ` gegen ${zeitraum(woche.vorher)}` : ""}`;
+}
+
+/** Kurzer Zeitraum für Spaltenköpfe: „Mo bis Di“ */
+export function wochentageKurz(z: { von: string; bis: string } | null): string {
+  if (!z) return "";
+  const wt = (t: string) => tagMitWochentag(t).split(" ")[0] ?? "";
+  return z.von === z.bis ? wt(z.von) : `${wt(z.von)} bis ${wt(z.bis)}`;
+}
+
+/** „19 Hinweise zu 11 Kindern“ (Kinder nach Zeile gezählt, Klassenhinweise ohne Kind zählen als Hinweis) */
+export function hinweiseZaehlung(hinweise: readonly { zeile: string | null }[]): string {
+  const kinder = new Set(hinweise.map((h) => h.zeile).filter((z): z is string => !!z)).size;
+  const n = hinweise.length;
+  return `${n} ${n === 1 ? "Hinweis" : "Hinweise"}${kinder > 0 ? ` zu ${kinder} ${kinder === 1 ? "Kind" : "Kindern"}` : ""}`;
 }

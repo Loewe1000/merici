@@ -60,6 +60,7 @@ function Auswahl() {
       {kopf}
       <section aria-labelledby="ue-l-klassen">
         <h2 id="ue-l-klassen" className="ue-h2 ue-kopf-abstand">Klassen</h2>
+        {meine.admin && <p className="ue-klein ue-kopf-abstand">Du siehst als Admin alle Klassen. Jeder Aufruf einer Klasse wird protokolliert, ohne Inhalte.</p>}
         {klassen.length === 0 ? <p className="muted">Keine Klassen mit bestätigter Klassenleitung.</p> : (
           <ul className="ue-auswahl">{klassen.map((k) => <li key={k.gruppenKey}><a className="ue-auswahl-knopf" href={uebersichtHref.klasse(k.gruppenKey)}><strong>{k.anzeige}</strong>{k.jahrgang ? <span className="ue-klein">Jahrgang {k.jahrgang}</span> : null}</a></li>)}</ul>
         )}
@@ -76,7 +77,6 @@ function Auswahl() {
           <ul className="ue-auswahl"><li><a className="ue-auswahl-knopf" href={uebersichtHref.schule()}><strong>Schulübersicht</strong><span className="ue-klein">Wie die Plattform in der ganzen Schule genutzt wird, nur als Zahlen.</span></a></li></ul>
         </section>
       )}
-      {meine.admin && <p className="ue-klein">Als Plattform-Admin sind alle Klassen erreichbar. Jeder Aufruf steht im Zugriffsprotokoll, ohne Inhalte.</p>}
     </Seite>
   );
 }

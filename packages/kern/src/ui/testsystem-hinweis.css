@@ -8,18 +8,22 @@
   gap: 0.2rem 0.7rem;
   align-items: center;
   justify-content: center;
-  padding: 0.25rem 0.8rem;
-  background: #b42318;
+  box-sizing: border-box;
+  /* feste Mindesthöhe auf allen Seiten, damit Kopfleiste und Inhalt beim Seitenwechsel nicht springen */
+  min-height: var(--testsystem-zeile, 26px);
+  padding: 4px 0.8rem;
+  background: #9b2218;
   color: #fff;
   font-size: 0.85rem;
-  line-height: 1.25;
+  line-height: 18px;
   text-align: center;
 }
 .testsystem-hinweis strong {
-  padding: 0.05rem 0.55rem;
+  padding: 0 0.55rem;
   border-radius: 999px;
-  background: #fff;
-  color: #b42318;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: #fff;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-size: 0.75rem;

@@ -28,25 +28,26 @@ test("Matrix: Zustand als Wort und Symbol, Kind ohne Verknüpfung mit Vermerk, a
   const html = renderToStaticMarkup(createElement(Matrix, { klasse: k, zeilen: [zeile("Anna", "p1")], ohneKonto: [ohne], onVorschlag: () => undefined }));
   assert.match(html, /Anna/);
   assert.match(html, /aktiv/);
-  assert.match(html, /ruhig, 12 Tage/);
+  assert.match(html, /seit 12 Schultagen nicht geübt/);
   assert.match(html, /nur in Mathe/);
   assert.match(html, /Ohne Verknüpfung zwischen den Fächern \(1\)/);
   assert.match(html, /evtl\. dasselbe Kind wie in physik/);
   assert.match(html, /nicht erreichbar/);
   assert.match(html, /Verknüpfung vorschlagen/);
   // Aufgaben und Kurs-Level stehen sichtbar in der Zelle (nicht nur im Tooltip), getrennt und nie addiert
-  assert.match(html, /<span>40\u00a0Aufgaben<\/span><span>8\u00a0in\u00a04\u00a0Wochen<\/span>/);
+  assert.match(html, /<span>40\u00a0gesamt<\/span><span>8\u00a0in\u00a04\u00a0Wochen<\/span>/);
   assert.match(html, /<span class="ue-klein ue-zusatz">Kurs-Level: 3<\/span>/);
-  // Zusatzspalten und die Spalte der Anträge mit eigener Überschrift; die Trennzeile überspannt alle Spalten (Kind, 2 Fächer, 3 Zusatzspalten, Hinweise, Verknüpfung)
+  // Zusatzspalten und die Spalte der Anträge mit eigener Überschrift; die Trennzeile überspannt alle Spalten (Kind, 2 Fächer, 3 Zusatzspalten, Hinweise)
   for (const kopf of ["aktive Fächer", "Hausaufgaben offen", "letzte Aktivität", "Hinweise"]) assert.match(html, new RegExp(`<th scope="col"[^>]*>${kopf}`));
-  assert.match(html, /<th scope="col" class="no-print">Aktion<\/th>/);
-  // zwei Tabellen: Kinder mit Konto (7 Spalten) und Kinder ohne Verknüpfung (zusätzlich „Aktion“, 8 Spalten); jede Zeile hat so viele Zellen wie ihre Kopfzeile Spalten
+  // Der Knopf „Verknüpfung vorschlagen“ steht in der Namenszelle (keine eigene Spalte „Aktion“), damit beide Tabellen dieselben Spalten haben
+  assert.doesNotMatch(html, />Aktion</);
+  // zwei Tabellen mit denselben 7 Spalten (Kind, 2 Fächer, 4 Zusatzspalten) und gleicher Spaltenbreite; jede Zeile hat so viele Zellen wie ihre Kopfzeile Spalten
   const tabellen = html.match(/<table[\s\S]*?<\/table>/g)!;
   assert.equal(tabellen.length, 2);
   for (const [i, t] of tabellen.entries()) {
-    const spaltenKopf = (t.match(/<thead>[\s\S]*?<\/thead>/)![0].match(/<th /g) ?? []).length;
+    const spaltenKopf = (t.match(/<thead>[\s\S]*?<\/thead>/)![0].replace(/<tr class="ue-druck-zeile">[\s\S]*?<\/tr>/, "").match(/<th /g) ?? []).length;
     const zellen = (t.match(/<tbody>[\s\S]*?<tr>([\s\S]*?)<\/tr>/)![1]!.match(/<t[dh][ >]/g) ?? []).length;
-    assert.equal(spaltenKopf, i === 0 ? 7 : 8);
+    assert.equal(spaltenKopf, 7, `Tabelle ${i}`);
     assert.equal(zellen, spaltenKopf, "jede Zeile hat so viele Zellen wie die Kopfzeile Spalten");
   }
   assert.match(html, /1&nbsp;von&nbsp;2|1\u00a0von\u00a02/);
@@ -68,9 +69,9 @@ test("Fächerstreifen: Aufgaben zugewiesen und frei getrennt, Kurs-Level nicht a
   const html = renderToStaticMarkup(createElement(FaecherStreifen, { faecher }));
   assert.match(html, /Aufgaben zugewiesen<\/dt><dd>30/);
   assert.match(html, /Aufgaben selbst gewählt<\/dt><dd>10/);
-  assert.match(html, /sicher<\/dt><dd>5 von 8 geübten Themen/);
-  assert.match(html, /3 von 4 pünktlich/);
-  assert.match(html, /Brüche/);
+  assert.match(html, /Sicher<\/dt><dd>5 von 8 geübten Übungen/);
+  assert.match(html, /Wochenziel<\/dt><dd>1 von 2 Übungstagen/);
+  assert.doesNotMatch(html, /pünktlich/, "Hausaufgaben und Kapitel stehen nur in ihren Tabellen, nicht doppelt in der Karte");
   assert.match(html, /Physik: gerade nicht erreichbar/);
   assert.match(html, /Zahlen fehlen/);
 });
@@ -80,6 +81,6 @@ test("Matrix: gleiche Namen tragen ihre Fächer, nie eine Nullzeile bei „nie a
   const a = zeile("Amir", "p1", { zellen: [zelle("mathe", "aktiv"), null] });
   const b = zeile("Amir", "p2", { zellen: [nie, null] });
   const html = renderToStaticMarkup(createElement(Matrix, { klasse: klasse(), zeilen: [a, b], ohneKonto: [], onVorschlag: () => undefined }));
-  assert.equal((html.match(/gleicher Name, eigenes Konto: Mathe/g) ?? []).length, 2);
-  assert.equal((html.match(/<span>0\u00a0Aufgaben/g) ?? []).length, 0, "bei „nie angemeldet“ keine Zeile „0 Aufgaben“");
+  assert.equal((html.match(/2\. Konto: Mathe/g) ?? []).length, 2);
+  assert.equal((html.match(/<span>0\u00a0gesamt/g) ?? []).length, 0, "bei „nie angemeldet“ keine Zeile „0 Aufgaben“");
 });

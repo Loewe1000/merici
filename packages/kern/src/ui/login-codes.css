@@ -63,8 +63,11 @@
 }
 
 /* Anmeldeseite */
-.login-code-link { font-size: 1rem; }
-.login-code { width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: stretch; text-align: left; }
+.login-code-link { font-size: 1rem; text-wrap: balance; }
+/* zweiter Weg („Kein IServ? Mit Code anmelden“): ruhiger Link, Unterstreichung erst bei Hover und Fokus */
+.link-button.login-code-alt { font-weight: 500; text-decoration: none; color: var(--muted); }
+.link-button.login-code-alt:hover, .link-button.login-code-alt:focus-visible { text-decoration: underline; color: var(--accent-strong, var(--ink)); }
+.login-code { width: 100%; display: flex; flex-direction: column; gap: 14px; align-items: stretch; text-align: left; }
 .login-code label { font-weight: 600; }
 .login-code-input {
   width: 100%; box-sizing: border-box; min-height: 60px; padding: 8px 14px; border-radius: 14px;
@@ -75,7 +78,9 @@
 .login-code-input:focus { outline: 2px solid var(--accent, #2f5bd3); outline-offset: 2px; border-color: transparent; }
 .login-code-input::placeholder { color: var(--muted); opacity: .45; font-weight: 500; }
 .login-code-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.login-code-actions .button.primary:focus-visible { outline: 2px solid var(--accent, #2f5bd3); outline-offset: 2px; box-shadow: none; }
+/* ein einziger Ring von 2 px, auch bei :focus (Autofokus nach dem QR-Link), ohne zweiten Schatten-Ring */
+.login-code-actions .button.primary:focus, .login-code-actions .button.primary:focus-visible { outline: 2px solid var(--accent, #2f5bd3); outline-offset: 2px; box-shadow: none; }
+.login-code-actions { margin-top: 2px; }
 .login-code-actions .button { width: 100%; min-height: 56px; font-size: 1.1rem; }
 .login-code-zurueck { align-self: center; min-height: 44px; }
 .login-invite-main { width: 100%; min-height: 56px; font-size: 1.1rem; }
@@ -84,7 +89,8 @@
   border: 2px solid var(--line-strong, #c9cfdb); background: var(--surface, #fff); color: var(--ink); font-size: 1.2rem;
 }
 .login-invite-name:focus { outline: 2px solid var(--accent, #2f5bd3); outline-offset: 2px; border-color: transparent; }
-.login-code-qr { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #eef6ee); border: 1px solid var(--line); line-height: 1.4; }
+.login-code-qr { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 0; background: none; border: 0; line-height: 1.4; color: var(--ink); }
+.login-code-qr > svg { flex: none; margin-top: .15em; color: var(--accent-strong, var(--accent, #2f6b4f)); }
 
 /* Einstieg in den Klassen-Einstellungen (Zeile „Schüler:innen“) */
 .lc-entry { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin: 6px 0 2px; }

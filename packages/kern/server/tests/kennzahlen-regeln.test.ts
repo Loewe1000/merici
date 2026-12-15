@@ -215,3 +215,13 @@ test("Zellen unter 5 Kindern werden nach Jahrgang zusammengefasst, Reste ausgela
   // bleibt der Rest unter 5, entfällt er
   assert.equal(fasseKleineZellen([zelle("x", 7, 2), zelle("y", 8, 1)]).length, 0);
 });
+
+test("Klassenhinweis A6 nennt das Fach, wenn fast alle Kinderzeilen dasselbe Fach haben", () => {
+  const h = (kindId: string, fach: string) => ({ regel: "A6" as const, kindId, fach, positiv: false, text: "x" });
+  const { alle } = ordneHinweise([h("a", "informatik"), h("b", "informatik"), h("c", "informatik"), h("d", "informatik"), h("e", "informatik")], 10);
+  assert.equal(alle.length, 1);
+  assert.equal(alle[0]!.fach, "informatik");
+  assert.equal(alle[0]!.text, "Viele Kinder haben sich noch nicht angemeldet");
+  const gemischt = ordneHinweise([h("a", "informatik"), h("b", "musik"), h("c", "informatik"), h("d", "musik"), h("e", "mathe")], 10).alle;
+  assert.equal(gemischt[0]!.fach, null);
+});

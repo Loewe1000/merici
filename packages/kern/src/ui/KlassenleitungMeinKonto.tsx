@@ -16,6 +16,10 @@ import "./konto-admin.css";
 // Das Ende der Gültigkeit liegt auf dem 30.9., 23:59:59 UTC: in UTC lesen, sonst steht dort der 1.10.
 const datum = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "");
 
+const datumKurz = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" }) : "");
+/** Ende der Klassenleitung dieses Schuljahres: 30. September nach dem Schuljahresende (Schuljahr beginnt am 1. August) */
+const gueltigBisDiesesJahr = () => { const jetzt = new Date(); return `30. September ${jetzt.getMonth() >= 7 ? jetzt.getFullYear() + 1 : jetzt.getFullYear()}`; };
+
 /** „Klasse 7c“: auch aus „Klasse7c“ oder „7c“ (Ersatzwert aus der Gruppe); mit Leerzeichen, wie es Lehrkräfte schreiben */
 const klassenName = (roh: string) => {
   const n = roh.trim();
@@ -82,11 +86,13 @@ function KindAntrag({ busy, mitTitel, onSenden }: { busy: boolean; mitTitel: boo
   );
 }
 
-export function KlassenleitungMeinKonto() {
+export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) {
   const [mein, setMein] = useState<KlassenleitungMein | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Zurücktreten braucht eine Bestätigung: id der Zeile, die gerade nachfragt
+  const [rueckfrage, setRueckfrage] = useState<string | null>(null);
   const laden = useCallback(async () => {
     try {
       const m = await klassenleitungApi.mein();
@@ -125,12 +131,8 @@ export function KlassenleitungMeinKonto() {
   return (
     <section className="ka-antrag" aria-labelledby="kl-titel">
       <h2 id="kl-titel" className="konto-titel">Klassenleitung</h2>
-      <p className="muted konto-text">Mit der Klassenleitung siehst du deine Klasse in allen Fächern: Matrix, Hinweise der Woche und Zusammenfassung.</p>
-      <ol className="muted ka-ablauf">
-        <li>Unten stehen die Klassen, in denen du in IServ als Lehrkraft eingetragen bist. Beantrage die Klassen, die du leitest.</li>
-        <li>Die Administration{mein.bestaetigung === "zweite-lehrkraft" ? " oder eine bereits bestätigte Lehrkraft derselben Klasse" : ""} bestätigt den Antrag.</li>
-        <li>Die Klassenleitung gilt bis zum 30. September des folgenden Schuljahres. Je Klasse sind höchstens {mein.maxJeKlasse} Klassenlehrkräfte möglich.</li>
-      </ol>
+      <p className="konto-text">Mit der Klassenleitung siehst du deine Klasse in allen Fächern: Matrix, Hinweise der Woche und Zusammenfassung.</p>
+      {admin && <p className="muted konto-text">Du siehst als Administration ohnehin alle Klassen. Die Klassenleitung brauchst du nur, wenn du eine Klasse als Klassenlehrkraft führst.</p>}
       {fehler && <ErrorBox message={fehler} />}
       {meldung && <p className="notice notice-ok" role="status">{meldung}</p>}
 
@@ -161,20 +163,41 @@ export function KlassenleitungMeinKonto() {
                   {!aktiv && !offen && !k.platzFrei
                     ? <span className="row-meta">Schon {mein.maxJeKlasse} Klassenlehrkräfte. Bitte bei der Administration melden.</span>
                     : <span className={"ka-status " + (aktiv ? "ok" : offen ? "offen" : "")}>
-                        {aktiv ? `Bestätigt, gültig bis ${datum(aktiv.gueltigBis)}` : offen ? "Beantragt, wartet auf die Bestätigung" : "Nicht beantragt"}
+                        {aktiv ? `Bestätigt bis ${datumKurz(aktiv.gueltigBis)}` : offen ? "Beantragt, wartet auf Bestätigung" : "Nicht beantragt"}
                       </span>}
-                  {aktiv && <a className="ka-link" href={uebersichtHref.klasse(k.gruppenKey)}>Klasse über alle Fächer ansehen</a>}
+                  {aktiv && rueckfrage === aktiv.id && <span className="row-meta">Die Klasse verschwindet dann aus deinen Ansichten über alle Fächer. Danach brauchst du einen neuen Antrag.</span>}
                 </span>
                 <span className="ka-knoepfe">
-                  {k.status === "frei" && k.platzFrei && <button type="button" className="button small primary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beantragen(k.gruppenKey), "Der Antrag ist eingegangen.")}>Beantragen</button>}
+                  {k.status === "frei" && k.platzFrei && <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beantragen(k.gruppenKey), "Der Antrag ist eingegangen.")}>Beantragen</button>}
                   {offen && <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beenden(offen.id), "Der Antrag ist zurückgenommen.")}>Zurücknehmen</button>}
-                  {aktiv && <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beenden(aktiv.id), "Die Klassenleitung ist beendet.")}>Zurücktreten</button>}
+                  {aktiv && rueckfrage !== aktiv.id && (
+                    <>
+                      <a className="button small secondary" href={uebersichtHref.klasse(k.gruppenKey)} aria-label={`${klasseText(k)} über alle Fächer ansehen`}>Ansehen</a>
+                      <button type="button" className="button small secondary" disabled={busy} onClick={() => setRueckfrage(aktiv.id)}>Zurücktreten</button>
+                    </>
+                  )}
+                  {aktiv && rueckfrage === aktiv.id && (
+                    <>
+                      <button type="button" className="button small secondary" disabled={busy} onClick={() => setRueckfrage(null)}>Abbrechen</button>
+                      <button type="button" className="button small secondary" disabled={busy} onClick={() => { setRueckfrage(null); void tun(() => klassenleitungApi.beenden(aktiv.id), "Die Klassenleitung ist beendet."); }}>Ja, zurücktreten</button>
+                    </>
+                  )}
                 </span>
               </li>
             );
           })}
         </ul>
       )}
+
+      <details className="ka-sogehts">
+        <summary>So geht’s</summary>
+        <ol className="ka-ablauf">
+          <li>Beantrage oben die Klassen, die du leitest. Es stehen die Klassen da, in denen du in IServ als Lehrkraft eingetragen bist.</li>
+          <li>Die Administration{mein.bestaetigung === "zweite-lehrkraft" ? " oder eine bereits bestätigte Lehrkraft derselben Klasse" : ""} bestätigt den Antrag.</li>
+          <li>Die Klassenleitung gilt bis zum {gueltigBisDiesesJahr()}.</li>
+          {mein.klassen.some((k) => !k.platzFrei && k.status === "frei") && <li>Pro Klasse sind höchstens {mein.maxJeKlasse} Klassenlehrkräfte möglich.</li>}
+        </ol>
+      </details>
 
       {mein.zuBestaetigen.length > 0 && (
         <>

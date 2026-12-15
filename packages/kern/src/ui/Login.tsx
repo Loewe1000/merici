@@ -136,13 +136,13 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
           <p className="login-konto-hinweis">Mit IServ bleibst du in allen Fächern angemeldet.</p>
         )}
         {config?.invitations && codeKind === null && (
-          <button type="button" className={"login-code-link " + (config.sso.enabled || config.demo ? "link-button" : "button primary login-invite-main")} onClick={() => { setCodeKind("invite"); setError(null); }}>
+          <button type="button" className={"login-code-link " + (config.sso.enabled || config.demo ? "link-button login-code-alt" : "button primary login-invite-main")} onClick={() => { setCodeKind("invite"); setError(null); }}>
             Mit Einladungscode anmelden
           </button>
         )}
         {config && codeKind === null && (
-          <button type="button" className="link-button login-code-link" onClick={() => { setCodeKind("code"); setError(null); }}>
-            Kein IServ? Mit dem Code von deiner Lehrkraft anmelden
+          <button type="button" className="link-button login-code-link login-code-alt" onClick={() => { setCodeKind("code"); setError(null); }}>
+            Kein IServ? Mit Code anmelden
           </button>
         )}
         {config && codeKind !== null && (
@@ -163,7 +163,7 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
               readOnly={nameFor !== null}
               autoFocus={!fromQr}
             />
-            {fromQr && code === fromQr && !nameFor && <p className="login-code-qr" role="status"><Check size={16} aria-hidden="true" /> Dein Code ist eingetragen. Tippe auf „Anmelden“, dann geht es direkt weiter.</p>}
+            {fromQr && code === fromQr && !nameFor && <p className="login-code-qr" role="status"><Check size={18} aria-hidden="true" /> <span>Dein Code ist eingetragen. Tippe auf „Anmelden“, dann geht es in {profil.fach} weiter.</span></p>}
             {nameFor && (
               <>
                 <p className="login-code-qr" role="status">

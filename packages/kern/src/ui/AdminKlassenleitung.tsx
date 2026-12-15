@@ -27,10 +27,10 @@ export function datumZeitText(iso: string): string {
 export const klassenName = (name: string): string => name.replace(/^Klasse\s*/i, "").trim() || name;
 const klasseText = (name: string | null, ohne = "eine Klasse"): string => (name ? `Klasse ${klassenName(name)}` : ohne);
 
-/** Abschnitt der Verwaltung; mit `leer` nur eine Zeile („Zweite Bestätigung: nichts offen“) statt Überschrift, Erklärung und leerer Liste */
+/** Abschnitt der Verwaltung; mit `leer` nur eine Zeile („Zweite Bestätigung 0, nichts offen“) statt Überschrift, Erklärung und leerer Liste */
 export const Bereich = ({ id, titel, zahl, leer, children }: { id: string; titel: string; zahl?: number; leer?: string; children: ReactNode }) => leer ? (
   <section className="ka-bereich ka-leer" aria-labelledby={id}>
-    <h2 id={id} className="ka-leer-titel">{titel}</h2>
+    <h2 id={id} className="section-title ka-leer-titel">{titel}<span className="ka-zahl">{zahl ?? 0}</span></h2>
     <p className="muted">{leer}</p>
   </section>
 ) : (
@@ -49,14 +49,14 @@ function antragTitel(a: OffenerAntragZeile): string {
   return a.verlaengerung ? `${wer} möchte die Betreuung von ${klasseText(a.klasseName)} verlängern` : `${wer} möchte ${klasseText(a.klasseName)} betreuen`;
 }
 
-/** Belege über IServ je Fach als kleine Tabelle: nur Fächer mit Einträgen, Zahlen rechtsbündig */
+/** Belege aus der Klassenzuordnung der Schule je Fach als kleine Tabelle: nur Fächer mit Einträgen, Zahlen rechtsbündig, Nullen leise */
 function Belege({ belege }: { belege: BelegZeile[] }) {
   const zeilen = belege.filter((b) => b.kinder > 0 || b.lehrkraefte > 0);
-  if (zeilen.length === 0) return <span className="row-meta">Keine Belege über IServ.</span>;
+  if (zeilen.length === 0) return <span className="row-meta">Keine Belege aus der Klassenzuordnung der Schule.</span>;
   return (
-    <table className="ka-beleg" aria-label="Belege über IServ">
+    <table className="ka-beleg" aria-label="Belege aus der Klassenzuordnung der Schule">
       <thead><tr><th scope="col">Fach</th><th scope="col" className="ka-zahlspalte">Kinder</th><th scope="col" className="ka-zahlspalte">Lehrkräfte</th></tr></thead>
-      <tbody>{zeilen.map((b) => <tr key={b.fach}><th scope="row">{fachName(b.fach)}</th><td className="ka-zahlspalte">{b.kinder}</td><td className="ka-zahlspalte">{b.lehrkraefte}</td></tr>)}</tbody>
+      <tbody>{zeilen.map((b) => <tr key={b.fach}><th scope="row">{fachName(b.fach)}</th><td className={"ka-zahlspalte" + (b.kinder === 0 ? " ka-null" : "")}>{b.kinder}</td><td className={"ka-zahlspalte" + (b.lehrkraefte === 0 ? " ka-null" : "")}>{b.lehrkraefte}</td></tr>)}</tbody>
     </table>
   );
 }
@@ -194,20 +194,25 @@ export function AdminKlassenleitung({ teil = "verwalten", onAntraege }: { teil?:
       <>
         <Bereich id="kl-antraege" titel="Anträge auf Klassenleitung" zahl={daten.antraege.length} leer={daten.antraege.length === 0 ? "nichts offen" : undefined}>
           <p className="muted">
-            Lehrkräfte beantragen eine Klasse oder ein einzelnes Kind. Belege zeigen je Fach, wer über IServ in der Klasse steht. Höchstens {daten.maxJeKlasse} Klassenlehrkräfte je Klasse.
+            Lehrkräfte beantragen eine Klasse oder ein einzelnes Kind. Die Belege zeigen je Fach, wer in der Klasse steht. Höchstens {daten.maxJeKlasse} Klassenlehrkräfte je Klasse.
             {daten.bestaetigung === "zweite-lehrkraft" ? " Auch eine bereits bestätigte Lehrkraft derselben Klasse darf einen Antrag bestätigen (nie eine Verlängerung, nie ein Einzelkind)." : ""}
           </p>
           <ul className="list ka-liste">
             {daten.antraege.map((a) => (
-              <li key={a.id} className="row compact ka-zeile ka-zeile-breit">
-                <span className="row-main">
+              <li key={a.id} className="row compact ka-zeile ka-karte">
+                <div className="ka-karte-kopf">
                   <span className="row-title" title={a.schluesselArt ? `Schlüssel: ${a.schluesselArt}` : undefined}>{antragTitel(a)}</span>
-                  {a.art === "klasse" ? <Belege belege={a.belege} /> : <span className="row-meta">{a.begruendung ?? ""}</span>}
-                  {a.art === "klasse" && a.platzFrei === 0 && <span className="row-meta">Klasse voll</span>}
-                </span>
-                <span className="ka-knoepfe">
-                  <button type="button" className="button small primary" disabled={busy || (a.art === "klasse" && a.platzFrei === 0)} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragBestaetigen(a.id) : klassenleitungApi.kindBestaetigen(a.id)), "Bestätigt.")}>Bestätigen</button>
-                  <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragAblehnen(a.id) : klassenleitungApi.kindAblehnen(a.id)), "Abgelehnt.")}>Ablehnen</button>
+                  <span className="ka-knoepfe">
+                    <button type="button" className="button small primary" disabled={busy || (a.art === "klasse" && a.platzFrei === 0)} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragBestaetigen(a.id) : klassenleitungApi.kindBestaetigen(a.id)), "Bestätigt.")}>Bestätigen</button>
+                    <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragAblehnen(a.id) : klassenleitungApi.kindAblehnen(a.id)), "Abgelehnt.")}>Ablehnen</button>
+                  </span>
+                </div>
+                {a.art === "klasse" ? <Belege belege={a.belege} /> : <span className="row-meta">{a.begruendung ?? ""}</span>}
+                {a.art === "klasse" && a.platzFrei === 0 && <span className="row-meta">Klasse voll</span>}
+                <span className="row-meta">
+                  {a.art === "klasse"
+                    ? `Mit „Bestätigen“ sieht die Lehrkraft die Ergebnisse der Kinder in ${klasseText(a.klasseName)} über alle Fächer.`
+                    : `Mit „Bestätigen“ sieht die Lehrkraft die Ergebnisse dieses Kindes über alle Fächer.`}
                 </span>
               </li>
             ))}
@@ -251,7 +256,7 @@ export function AdminKlassenleitung({ teil = "verwalten", onAntraege }: { teil?:
         <details className="ka-aufklapp">
           <summary id="kl-ohne-antrag">Klassenleitung ohne Antrag eintragen</summary>
           <h3 className="konto-titel">Direkt eintragen</h3>
-          <p className="muted">Es gelten dieselben Grenzen wie bei Anträgen: nur Klassengruppen mit IServ-Schlüssel, höchstens {daten.maxJeKlasse} je Klasse.</p>
+          <p className="muted">Es gelten dieselben Grenzen wie bei Anträgen: nur Klassengruppen mit Klassenschlüssel der Schule, höchstens {daten.maxJeKlasse} je Klasse.</p>
           <form
             className="ka-form-zeile"
             onSubmit={(e) => {

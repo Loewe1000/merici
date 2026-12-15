@@ -1,15 +1,16 @@
 // „Kind über alle Fächer“ (Paket 11, Plan 8.3 A): Kopf, Kacheln, Fächerstreifen, Kapitel je Fach, Stärken und Lücken, Hausaufgaben, Verlauf.
 // Aufgaben und Kurs-Level stehen getrennt und werden nie addiert. Kein Rang, kein Vergleich, keine Übungszeit. Druck: Gesprächsbogen quer (Browser-Druck).
-import { Check, Info, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { KindGesamt } from "../../shared/kennzahlen";
 import { uebersichtApi } from "../../uebersicht-api";
-import { ErrorBox, Loading } from "../common";
+import { ErrorBox } from "../common";
 import { PageHead } from "../layout";
 import { WochenDiagramm, WochenLegende } from "./charts";
-import { Seite } from "./Seite";
+import { HinweisListe } from "./HinweisListe";
+import { Laden, Seite } from "./Seite";
 import { FaecherStreifen } from "./FaecherStreifen";
-import { uebersichtHref } from "./adressen";
+import { klassenNamen, uebersichtHref } from "./adressen";
 import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, datumKurz, fehlerText, standText, teilstatus } from "./text";
 import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
@@ -28,7 +29,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
     void uebersichtApi.druck(personId ? { gegenstand: "kind", personId } : { gegenstand: "kind-fach", fach: nurFach!.fach, userId: nurFach!.userId });
     window.print();
   };
-  const crumbs = [{ label: "Alle Fächer", href: uebersichtHref.start() }, ...(rueckKlasse ? [{ label: "Klasse", href: uebersichtHref.klasse(rueckKlasse) }] : [])];
+  const crumbs = [{ label: "Alle Fächer", href: uebersichtHref.start() }, ...(rueckKlasse ? [{ label: klassenNamen.get(rueckKlasse) ?? "Klasse", href: uebersichtHref.klasse(rueckKlasse) }] : [])];
   if (fehler) {
     return (
       <Seite>
@@ -37,10 +38,11 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
       </Seite>
     );
   }
-  if (!daten) return <Seite><PageHead crumbs={crumbs} title="Kind über alle Fächer" /><Loading text="Die Fächer werden gefragt …" /></Seite>;
+  if (!daten) return <Seite><PageHead crumbs={crumbs} title="Kind über alle Fächer" /><Laden /></Seite>;
   const k = daten;
   const probleme = teilstatus(k.faecher);
   const mitDaten = k.faecher.filter((f) => f.kennzahlen);
+  const aktiveNamen = k.faecher.filter((f) => f.zustand === "aktiv").map((f) => fachName(f.fach));
   const verlaufMax = Math.max(5, ...k.verlauf.flatMap((w) => mitDaten.map((f) => w.tage[f.fach] ?? 0)));
   return (
     <Seite klasse="ue-kind">
@@ -48,11 +50,11 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
         crumbs={crumbs}
         title={`${k.name || "Kind"} über alle Fächer`}
         meta={<>{standText(k.stand)}. Letzte Aktivität: {k.kacheln.letzteAktivitaet ? datumKurz(k.kacheln.letzteAktivitaet, true) : "keine"}.</>}
-        actions={<button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Gesprächsbogen drucken</button>}
+        actions={<button type="button" className="button secondary no-print" onClick={druck} title="Der Bogen enthält die Kacheln, Gesprächsanlässe, Fächer, Kapitel, Hausaufgaben und den Verlauf"><Printer size={18} aria-hidden="true" /> Gesprächsbogen drucken</button>}
       />
-      {rechnet && <p className="ue-teil" role="status">Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
+      {rechnet && <p className="ue-teil" role="status"><span className="spinner" aria-hidden="true" />Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig. Zahlen über mehrere Fächer sind ohne das fehlende Fach gerechnet.</p></div>}
-      {k.nurFach && <p className="ue-teil" role="note">Wir kennen dieses Kind nur in {fachName(k.nurFach.fach)}. Es ist noch nicht mit seinen anderen Fächern verbunden, deshalb fehlen Zahlen aus den anderen Fächern. In der Matrix der Klasse kannst du bei diesem Kind „Verknüpfung vorschlagen“ wählen.</p>}
+      {k.nurFach && <p className="ue-teil" role="note">Wir kennen dieses Kind nur in {fachName(k.nurFach.fach)}. Es ist noch nicht mit seinen anderen Fächern verbunden, deshalb fehlen Zahlen aus den anderen Fächern. {rueckKlasse ? <>In der Matrix der <a href={uebersichtHref.klasse(rueckKlasse)}>{klassenNamen.get(rueckKlasse) ?? "Klasse"}</a> kannst du bei diesem Kind „Verknüpfung vorschlagen“ wählen.</> : <>Öffne dazu die Klasse des Kindes und wähle in der Matrix bei diesem Kind „Verknüpfung vorschlagen“.</>}</p>}
       {!k.vollstaendig && !k.nurFach && <p className="ue-klein">Nicht in allen Fächern verknüpft: Hinweise über mehrere Fächer entfallen.</p>}
       {k.mitgliedschaftUnsicher && <p className="ue-klein">Seit dem Beginn des Schuljahres keine Anmeldung: Die Klassenzugehörigkeit kann veraltet sein.</p>}
 
@@ -61,7 +63,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
           <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.aufgabenJahr}</span><span className="ue-label">Aufgaben im Schuljahr</span><span className="ue-klein">davon {k.kacheln.aufgaben4Wochen} in den letzten 4 Wochen</span></li>
           <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.aktiveTage28}</span><span className="ue-label">Übungstage in 28 Tagen</span><span className="ue-klein">alle Fächer zusammen, jeder Tag einmal</span></li>
           <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.aktiveWochen} <small>von 12</small></span><span className="ue-label">Wochen mit Übung</span><span className="ue-klein">in den letzten 12 Wochen</span></li>
-          <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.aktiveFaecher} <small>von {k.kacheln.eingesetzteFaecher}</small></span><span className="ue-label">Fächer aktiv</span><span className="ue-klein">von den eingesetzten Fächern</span></li>
+          <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.aktiveFaecher} <small>von {k.kacheln.eingesetzteFaecher}</small></span><span className="ue-label">Fächer aktiv</span><span className="ue-klein">{aktiveNamen.length > 0 ? aktiveNamen.join(", ") : "von den eingesetzten Fächern"}</span></li>
           <li className="ue-kachel">
             <span className="ue-zahl">{k.kacheln.hausaufgaben.faellig > 0 ? <>{k.kacheln.hausaufgaben.puenktlich} <small>von {k.kacheln.hausaufgaben.faellig}</small></> : "0"}</span>
             <span className="ue-label">Hausaufgaben pünktlich</span><span className="ue-klein">{k.kacheln.hausaufgaben.faellig > 0 ? "von den fälligen Hausaufgaben" : "keine fällig"}</span>
@@ -73,14 +75,13 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
       {(k.hinweise.length > 0 || k.hinweiseUnvollstaendig) && (
         <Abschnitt id="k-hinweise" titel="Gesprächsanlässe">
           {k.hinweiseUnvollstaendig && <p className="ue-klein" role="status">{HINWEISE_UNVOLLSTAENDIG}</p>}
-          <ul className="ue-hinweise">
-            {k.hinweise.slice(0, 5).map((h, i) => (
-              <li key={i} className={h.positiv ? "positiv" : ""}>
-                <span className="ue-hin-symbol">{h.positiv ? <Check size={18} aria-label="Läuft gut" /> : <Info size={18} aria-label="Gespräch anbieten" />}</span>
-                <span>{h.fach ? <span className="ue-plakette" style={{ marginLeft: 0 }}>{fachName(h.fach)}</span> : null}{h.text}</span>
-              </li>
-            ))}
-          </ul>
+          {k.hinweise.some((h) => !h.positiv) && <HinweisListe hinweise={k.hinweise.filter((h) => !h.positiv).slice(0, 5)} mitName={false} beschriftung="Gesprächsanlässe" />}
+          {k.hinweise.some((h) => h.positiv) && (
+            <>
+              <h3 className="ue-h3 ue-hinweise-gruppe">Das läuft gut</h3>
+              <HinweisListe hinweise={k.hinweise.filter((h) => h.positiv)} mitName={false} beschriftung="Das läuft gut" />
+            </>
+          )}
         </Abschnitt>
       )}
 
@@ -89,13 +90,13 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
       </Abschnitt>
 
       {mitDaten.some((f) => f.kennzahlen!.kapitel.length > 0) && (
-        <Abschnitt id="k-kapitel" titel="Kapitel je Fach">
+        <Abschnitt id="k-kapitel" titel="Übungen je Kapitel">
           {mitDaten.filter((f) => f.kennzahlen!.kapitel.length > 0).map((f) => (
             <details key={f.fach} className="ue-details" open>
               <summary>{fachName(f.fach)}</summary>
               <div className="ue-tabelle-wrap">
                 <table className="ue-tabelle">
-                  <thead><tr><th scope="col">Kapitel</th><th scope="col" className="zahl">Aufgaben geübt (von gesamt)</th><th scope="col" className="zahl">davon sicher</th></tr></thead>
+                  <thead><tr><th scope="col">Kapitel</th><th scope="col" className="zahl">Übungen geübt (von gesamt)</th><th scope="col" className="zahl">davon sicher</th></tr></thead>
                   <tbody>{f.kennzahlen!.kapitel.map((c) => <tr key={c.schluessel}><th scope="row">{c.titel}</th><td className="zahl">{c.geuebt} von {c.gesamt}</td><td className="zahl">{c.sicher}</td></tr>)}</tbody>
                 </table>
               </div>
@@ -123,7 +124,10 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
           <div className="ue-tabelle-wrap">
             <table className="ue-tabelle">
               <thead><tr><th scope="col">Fach</th><th scope="col" className="zahl">pünktlich</th><th scope="col" className="zahl">spät</th><th scope="col" className="zahl">versäumt</th><th scope="col" className="zahl">offen</th><th scope="col" className="zahl">nächste Frist</th></tr></thead>
-              <tbody>{mitDaten.map((f) => { const h = f.kennzahlen!.hausaufgaben; return <tr key={f.fach}><th scope="row">{fachName(f.fach)}</th><td className="zahl">{h.puenktlich}</td><td className="zahl">{h.spaet}</td><td className="zahl">{h.versaeumt}</td><td className="zahl">{h.laufend}</td><td className="zahl">{datumKurz(h.naechsteFrist)}</td></tr>; })}</tbody>
+              <tbody>
+                {mitDaten.map((f) => { const h = f.kennzahlen!.hausaufgaben; return <tr key={f.fach}><th scope="row">{fachName(f.fach)}</th><td className="zahl">{h.puenktlich}</td><td className="zahl">{h.spaet}</td><td className="zahl">{h.versaeumt}</td><td className="zahl">{h.laufend}</td><td className="zahl">{datumKurz(h.naechsteFrist)}</td></tr>; })}
+                {mitDaten.length > 1 && <tr className="ue-summe"><th scope="row">Alle Fächer</th>{(["puenktlich", "spaet", "versaeumt", "laufend"] as const).map((feld) => <td key={feld} className="zahl">{mitDaten.reduce((n, f) => n + f.kennzahlen!.hausaufgaben[feld], 0)}</td>)}<td className="zahl" /></tr>}
+              </tbody>
             </table>
           </div>
         </Abschnitt>
@@ -136,11 +140,11 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
             {mitDaten.map((f) => (
               <div key={f.fach} className="ue-verlauf-zeile">
                 <span>{fachName(f.fach)}</span>
-                <WochenDiagramm punkte={k.verlauf.map((w) => ({ ab: w.ab, wert: w.tage[f.fach] ?? 0, ferien: w.ferien }))} max={verlaufMax} einheit="Übungstage" titel={`${fachName(f.fach)}, Übungstage je Woche`} balken={26} />
+                <WochenDiagramm punkte={k.verlauf.map((w) => ({ ab: w.ab, wert: w.tage[f.fach] ?? 0, ferien: w.ferien }))} max={verlaufMax} einheit="Übungstage" titel={`${fachName(f.fach)}, Übungstage je Woche`} />
               </div>
             ))}
           </div>
-          <WochenLegende ferien={k.verlauf.some((w) => w.ferien)} laufend={false} />
+          <WochenLegende ferien={k.verlauf.some((w) => w.ferien)} laufend={false} leer />
         </Abschnitt>
       )}
 

@@ -2,7 +2,7 @@
 // „Nummern statt Namen“ ersetzt die Namen der Kinder durch Nummern. Ein Knopf „Exportieren“ öffnet ein kleines Menü (neben „Drucken“ im Seitenkopf).
 // Fehler des Servers (noch nicht fertig, zu viele Exporte) erscheinen als Text im Menü.
 import { useEffect, useRef, useState } from "react";
-import { Download, FileSpreadsheet, Sheet } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, Sheet } from "lucide-react";
 import { downloadFile } from "../lernstand/parts";
 
 export function ExportKnoepfe({ adresse, mitPseudo, pseudoStandard = false }: { adresse: (format: "csv" | "xlsx", pseudo: boolean) => string; mitPseudo: boolean; pseudoStandard?: boolean }) {
@@ -33,7 +33,7 @@ export function ExportKnoepfe({ adresse, mitPseudo, pseudoStandard = false }: { 
   }
   return (
     <div className="ue-export no-print" ref={huelle}>
-      <button type="button" className="button secondary" aria-expanded={offen} aria-haspopup="true" onClick={() => setOffen(!offen)}><Download size={18} aria-hidden="true" /> Exportieren</button>
+      <button type="button" className="button secondary" aria-expanded={offen} aria-haspopup="true" onClick={() => setOffen(!offen)}><Download size={18} aria-hidden="true" /> Exportieren <ChevronDown size={16} aria-hidden="true" /></button>
       {offen && (
         <div className="ue-export-menue" role="group" aria-label="Exportieren">
           <div className="ue-export-knoepfe">
@@ -42,7 +42,7 @@ export function ExportKnoepfe({ adresse, mitPseudo, pseudoStandard = false }: { 
           </div>
           {mitPseudo && <label className="ue-export-pseudo"><input type="checkbox" checked={pseudo} onChange={(e) => setPseudo(e.target.checked)} /> Kinder nur als Nummern</label>}
           {meldung && <p className={(meldung.ok ? "" : "ue-fehler-text ") + "ue-klein"} role="status" style={{ margin: 0 }}>{meldung.text}</p>}
-          <p className="ue-klein" style={{ margin: 0 }}>Die Datei enthält personenbezogene Daten und ist vertraulich. Der Export wird im Zugriffsprotokoll vermerkt.</p>
+          <p className="ue-klein" style={{ margin: 0 }}>{mitPseudo ? "Enthält die Zahlen dieser Ansicht, auf Wunsch mit Nummern statt Namen. " : ""}Die Datei enthält personenbezogene Daten und ist vertraulich. Der Export wird im Zugriffsprotokoll vermerkt.</p>
         </div>
       )}
     </div>

@@ -109,7 +109,7 @@ export function a1(e: KindEingabe, heute: string, kal: Kalender): FachHinweis | 
   const letzte = fs.map(letzterTag).filter((t): t is string => !!t).sort().at(-1) ?? null;
   const tage = schultageSeit(letzte, heute, kal);
   if (tage < REGELN.a1Schultage) return null;
-  return hinweis("A1", e.kindId, null, false, letzte ? `Seit ${tage} Schultagen in keinem Fach geübt` : "In keinem Fach geübt");
+  return hinweis("A1", e.kindId, null, false, letzte ? `Seit ${tage} Schultagen in keinem Fach geübt` : "In keinem Fach geübt, im Schuljahr noch keine Übung");
 }
 
 /** A2: ein Fach ruhig, in einem anderen eingesetzten Fach aktiv */
@@ -195,6 +195,20 @@ const KLASSENTEXT: Record<string, string> = {
   A6: "In einem Fach haben sich viele Kinder noch nicht angemeldet",
   A8: "Viele Kinder üben jede Woche",
 };
+/** Mit genanntem Fach (Plakette davor) braucht der Text das Wort „Fach“ nicht mehr */
+const KLASSENTEXT_MIT_FACH: Record<string, string> = {
+  A2: "Das Fach ruht in der ganzen Klasse",
+  A6: "Viele Kinder haben sich noch nicht angemeldet",
+};
+/** Das Fach, das fast allen Kindzeilen einer Regel gemeinsam ist (mindestens 80 Prozent), sonst `null` */
+function gemeinsamesFach(hinweise: readonly FachHinweis[], regel: string): string | null {
+  const faecher = hinweise.filter((h) => h.regel === regel && h.fach).map((h) => h.fach as string);
+  if (!faecher.length) return null;
+  const zaehler = new Map<string, number>();
+  for (const f of faecher) zaehler.set(f, (zaehler.get(f) ?? 0) + 1);
+  const [fach, n] = [...zaehler].sort((a, b) => b[1] - a[1])[0]!;
+  return n / faecher.length >= 0.8 ? fach : null;
+}
 const REIHENFOLGE = ["klasse", "A6", "A1", "A2", "A3", "A4", "A5", "A8"];
 
 /**
@@ -206,7 +220,10 @@ export function ordneHinweise(hinweise: readonly FachHinweis[], kinderZahl: numb
   const kinderJeRegel = new Map<string, Set<string>>();
   for (const h of hinweise) if (h.kindId) kinderJeRegel.set(h.regel, (kinderJeRegel.get(h.regel) ?? new Set()).add(h.kindId));
   const breit = new Set([...kinderJeRegel].filter(([, kinder]) => kinderZahl > 0 && kinder.size / kinderZahl > REGELN.klassenEffekt).map(([regel]) => regel));
-  const klasse = [...breit].map((regel) => hinweis("klasse", null, null, regel === "A8", KLASSENTEXT[regel] ?? "Trifft viele Kinder der Klasse"));
+  const klasse = [...breit].map((regel) => {
+    const fach = regel === "A2" || regel === "A3" || regel === "A6" ? gemeinsamesFach(hinweise, regel) : null;
+    return hinweis("klasse", null, fach, regel === "A8", (fach && KLASSENTEXT_MIT_FACH[regel]) || KLASSENTEXT[regel] || "Trifft viele Kinder der Klasse");
+  });
   const einzel = hinweise.filter((h) => !breit.has(h.regel));
   const rang = (h: FachHinweis) => { const i = REIHENFOLGE.indexOf(h.regel); return i < 0 ? REIHENFOLGE.length : i; };
   const alle = [...klasse, ...einzel].sort((a, b) => rang(a) - rang(b));

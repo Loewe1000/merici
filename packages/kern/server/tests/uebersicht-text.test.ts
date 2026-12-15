@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ALLE_FAECHER_PFAD, teilAusPfad, uebersichtHref, zeilenHref, zielAusTeil } from "../../src/ui/uebersicht/adressen.ts";
-import { FUSSZEILE, datumKurz, kalenderwoche, klassenAnzeige, prozentpunkte, sortiereKlassen, standText, tagMitWochentag, unterschiedZahl, fehlerText, fussnoten, hausaufgabenText, sortiere, statusHinweis, teilstatus, zustandKurz, zustandText } from "../../src/ui/uebersicht/text.ts";
+import { FUSSZEILE, datumKurz, kalenderwoche, klassenAnzeige, prozentpunkte, sortiereKlassen, standText, tagMitWochentag, unterschiedZahl, fehlerText, fussnoten, hausaufgabenText, sortiere, statusHinweis, teilstatus, vergleichsZeitraum, wochentageKurz, hinweiseZaehlung, zelleAufgaben, zustandKurz, zustandText } from "../../src/ui/uebersicht/text.ts";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 
@@ -13,10 +13,10 @@ test("fester Satz unter jeder Ansicht und eine Fußnote: zusammen höchstens zwe
   assert.equal(FUSSZEILE, "Die Zahlen zeigen die Nutzung der Plattform, keine Note und keine Leistung im Unterricht.");
   const a = fussnoten({ stand: Date.UTC(2026, 11, 14, 8, 30), bekannteKinder: 27, verknuepfungsgrad: 0.95, vorlaeufig: false });
   assert.equal(a.length, 1);
-  assert.match(a[0]!, /27 Kinder: gezählt wird das Fach mit den meisten Kindern/);
+  assert.match(a[0]!, /Die Zahl 27 ist die größte Kinderzahl eines Fachs/);
   const b = fussnoten({ stand: Date.now(), bekannteKinder: 20, verknuepfungsgrad: 0.5, vorlaeufig: true });
   assert.equal(b.length, 1, "auch bei „vorläufig“ bleibt es bei einer Fußnote, damit mit dem festen Satz nur zwei Zeilen stehen");
-  assert.match(b[0]!, /20 Kinder.*50 %.*vorläufig/);
+  assert.match(b[0]!, /Zahl 20.*50 %.*vorläufig/);
 });
 
 test("Zustände: ruhig nennt die Schultage, nie ein Urteil; nichts zugewiesen und nie angemeldet sind eigene Worte", () => {
@@ -106,4 +106,22 @@ test("Klassennamen, Kalenderwoche, Vorzeichen und Stand: lesbar und mit Leerzeic
   assert.equal(prozentpunkte(-57), "−57");
   assert.equal(prozentpunkte(3), "+3");
   assert.match(standText(new Date(2026, 11, 15, 1, 54).getTime()), /^Stand 15\.12\.2026, 01:54 Uhr$/);
+});
+
+test("Wochenvergleich: kein doppelter Schlusspunkt, Datumsangaben bleiben zusammen", () => {
+  const t = vergleichsZeitraum({ diese: { von: "2026-12-14", bis: "2026-12-15" }, vorher: { von: "2026-12-07", bis: "2026-12-08" } });
+  assert.equal(t, "Mo\u00a014.12. bis Di\u00a015.12. gegen Mo\u00a07.12. bis Di\u00a08.12.");
+  assert.ok(!t.includes(".."));
+  assert.equal(vergleichsZeitraum({ diese: { von: "2026-12-14", bis: "2026-12-14" }, vorher: null }), "Mo\u00a014.12.");
+  assert.equal(wochentageKurz({ von: "2026-12-14", bis: "2026-12-15" }), "Mo bis Di");
+  assert.equal(wochentageKurz(null), "");
+});
+
+test("Hinweise zählen Kinder, Matrix-Zellen nennen Tage ausgeschrieben", () => {
+  assert.equal(hinweiseZaehlung([{ zeile: "a" }, { zeile: "a" }, { zeile: "b" }, { zeile: null }]), "4 Hinweise zu 2 Kindern");
+  assert.equal(hinweiseZaehlung([{ zeile: null }]), "1 Hinweis");
+  assert.equal(zustandKurz("gelegentlich", 12), "zuletzt vor 12 Schultagen");
+  assert.equal(zustandKurz("ruhig", 23), "seit 23 Schultagen nicht geübt");
+  const z = { zustand: "aktiv", aufgabenJahr: 228, aufgaben4Wochen: 78 } as Parameters<typeof zelleAufgaben>[0];
+  assert.deepEqual(zelleAufgaben(z), ["228\u00a0gesamt", "78\u00a0in\u00a04\u00a0Wochen"]);
 });

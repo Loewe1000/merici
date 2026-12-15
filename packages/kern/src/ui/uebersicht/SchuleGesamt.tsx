@@ -4,19 +4,19 @@
 // werden nie addiert. Stufe 2 (Hausaufgaben, Zuweisungen) rechnet länger und erscheint nach. Druck über den Knopf zählt im Zugriffsprotokoll.
 // Kennzahlen stehen als Tabelle oder Kachel mit der Zahl vorn, nie als Satz mit mehreren Zahlen. Tabellen liegen in einer waagerecht scrollbaren Hülle.
 import { useState } from "react";
-import { Printer } from "lucide-react";
+import { ChevronDown, ChevronUp, Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { SchuleGesamt } from "../../shared/kennzahlen";
 import { uebersichtApi } from "../../uebersicht-api";
-import { ErrorBox, Loading } from "../common";
+import { ErrorBox } from "../common";
 import { PageHead } from "../layout";
 import { Heatmap, Spanne, WochenDiagramm, WochenLegende } from "./charts";
 import { uebersichtHref } from "./adressen";
 import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { ExportKnoepfe } from "./ExportKnoepfe";
-import { Seite } from "./Seite";
-import { SCHULE_FUSSZEILE, fehlerText, kalenderwoche, kinderText, klassenAnzeige, prozent, prozentpunkte, schuleFussnote, sortiereKlassen, statusHinweis, tagMitWochentag, unterschiedZahl } from "./text";
+import { Laden, Seite } from "./Seite";
+import { SCHULE_FUSSZEILE, fehlerText, kalenderwoche, kinderText, klassenAnzeige, prozent, prozentpunkte, schuleFussnote, sortiereKlassen, statusHinweis, unterschiedZahl, vergleichsZeitraum, wochentageKurz } from "./text";
 import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
 
@@ -48,77 +48,91 @@ export function SchuleGesamtAnsicht() {
       </Seite>
     );
   }
-  if (!daten) return <Seite><PageHead crumbs={crumbs} title={titel} /><Loading text="Die Fächer werden gefragt …" /></Seite>;
+  if (!daten) return <Seite><PageHead crumbs={crumbs} title={titel} /><Laden /></Seite>;
   const g = daten;
   const probleme = g.faecher.map((f) => statusHinweis(f.fach, f.status)).filter((t): t is string => !!t && !t.includes("wird noch gerechnet"));
   const stufe2Rechnet = g.admin && g.faecher.some((f) => f.stufe2 === "wird-gerechnet");
   const druck = () => { void uebersichtApi.druck({ gegenstand: "schule" }); window.print(); };
   const imEinsatz = g.faecher.filter((f) => f.klassenImEinsatz > 0).length;
 
-  // Verlauf: Wochen vor der ersten Aktivität weglassen (mindestens die letzten 12 bleiben), eine Skala für alle Reihen
+  // Verlauf: Wochen vor der ersten Aktivität weglassen (mindestens die letzten 12 bleiben). „Alle Fächer“ hat eine eigene Skala, die Fächer teilen eine,
+  // damit sie untereinander vergleichbar sind; jede Reihe nennt ihre Skala und den Wert der letzten vollen Woche als Zahl.
   const erste = g.verlauf.gesamt.findIndex((n) => n > 0);
   const ab = Math.max(0, Math.min(erste < 0 ? 0 : erste, g.verlauf.wochen.length - 12));
   const wochen = g.verlauf.wochen.slice(ab);
   const reihe = (werte: readonly number[]) => wochen.map((w, i) => ({ ab: w.ab, wert: werte[ab + i] ?? 0, ferien: w.ferien }));
-  const verlaufMax = Math.max(1, ...g.verlauf.gesamt.slice(ab));
   const laufend = !!g.woche && wochen.length > 0 && wochen[wochen.length - 1]!.ab === g.woche.diese.von;
-  const reihen = [{ name: "Alle Fächer", werte: g.verlauf.gesamt, hoch: 64 }, ...g.verlauf.faecher.map((f) => ({ name: fachName(f.fach), werte: f.aktiveKinder, hoch: 44 }))];
+  const maxVon = (werte: readonly number[]) => Math.max(1, ...werte.slice(ab));
+  const maxFaecher = Math.max(1, ...g.verlauf.faecher.map((f) => maxVon(f.aktiveKinder)));
+  const letzterWert = (werte: readonly number[]) => {
+    for (let i = wochen.length - 1 - (laufend ? 1 : 0); i >= 0; i--) if (!wochen[i]!.ferien) return werte[ab + i] ?? 0;
+    return null;
+  };
+  const reihen = [
+    { name: "Alle Fächer", werte: g.verlauf.gesamt, hoch: 72, max: maxVon(g.verlauf.gesamt) },
+    ...g.verlauf.faecher.map((f) => ({ name: fachName(f.fach), werte: f.aktiveKinder, hoch: 48, max: maxFaecher })),
+  ];
+  const summeFaecher = g.woche ? g.woche.faecher.reduce((n, f) => n + f.aktiveKinder.diese, 0) : 0;
   const klassen = g.klassen ? sortiereKlassen(g.klassen) : [];
   const klassenFaecher = [...new Set(klassen.flatMap((k) => k.faecher.map((f) => f.fach)))].sort();
   const sprung = [
-    g.reichweite && ["s-reichweite", "Fächer je Kind"], g.jahrgaenge.length > 0 && ["s-jahrgaenge", "Jahrgänge"], g.faecherZeilen.length > 0 && ["s-faecher", "Fächer im Einsatz"],
-    g.v1 && ["s-v1", "Verteiltes Üben"], g.v3 && (g.v3.genauEinFach !== null || g.v3.klassen) && ["s-v3", "Hauptfach"], g.v4 && g.v4.length > 0 && ["s-v4", "Klassen im Jahrgang"],
-    g.v7 && ["s-v7", "Einführung der Fächer"], g.heatmap && g.heatmap.length > 0 && ["s-heat", "Jahrgang mal Fach"], klassen.length > 0 && ["s-klassen", "Klassen"], g.rekorde && ["s-rekorde", "Seit Schuljahresbeginn"],
+    g.reichweite && ["s-reichweite", "Wie viele Fächer nutzt ein Kind?"], g.jahrgaenge.length > 0 && ["s-jahrgaenge", "Wie aktiv sind die Jahrgänge?"], g.faecherZeilen.length > 0 && ["s-faecher", "Wie läuft es in den Fächern?"],
+    g.v1 && ["s-v1", "Üben die Kinder verteilt?"], g.v3 && (g.v3.genauEinFach !== null || g.v3.klassen) && ["s-v3", "Welches Fach ist das Hauptfach?"], g.v4 && g.v4.length > 0 && ["s-v4", "Klassen im Vergleich innerhalb des Jahrgangs"],
+    g.v7 && ["s-v7", "Wann kamen die Fächer dazu?"], g.heatmap && g.heatmap.length > 0 && ["s-heat", "Aktivität nach Jahrgang und Fach"], klassen.length > 0 && ["s-klassen", "Welche Klassen sind ruhig?"], g.rekorde && ["s-rekorde", "Seit Schuljahresbeginn"],
   ].filter((x): x is string[] => !!x);
   return (
     <Seite klasse="ue-schule">
       <PageHead
         crumbs={crumbs}
         title={titel}
-        meta={<>{imEinsatz} {imEinsatz === 1 ? "Fach" : "Fächer"} im Einsatz{g.vorlaeufig ? <>, <span className="badge draft">vorläufig</span></> : null}{rechnet ? <span role="status">Ein Teil wird noch gerechnet, die Zahlen kommen gleich dazu.</span> : null}</>}
+        meta={<>{imEinsatz} {imEinsatz === 1 ? "Fach" : "Fächer"} im Einsatz{g.reichweite ? <> · {kinderText(g.reichweite.kinder)} in diesen Klassen</> : null}{g.vorlaeufig ? <> · <span className="badge draft">vorläufig</span></> : null}</>}
         actions={<>
           <ExportKnoepfe adresse={uebersichtApi.exportAdresse.schule} mitPseudo={g.admin} pseudoStandard />
           <button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Drucken</button>
         </>}
       />
+      {rechnet && <p className="ue-teil ue-status-band" role="status"><span className="spinner" aria-hidden="true" />Ein Teil wird noch gerechnet, die Zahlen kommen gleich dazu.</p>}
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind gezeigt. Gesamtzahlen sind ohne das fehlende Fach gerechnet.</p></div>}
 
       {g.woche && (
         <Abschnitt id="s-woche" titel="Diese Woche gegen letzte Schulwoche">
           {g.woche.hinweis && <p className="muted" role="status">{g.woche.hinweis}</p>}
           <p className="ue-klein" style={{ margin: "0 0 8px" }}>
-            Aktive Kinder. Verglichen werden die gleichen Wochentage: {g.woche.diese.von === g.woche.diese.bis ? tagMitWochentag(g.woche.diese.von) : `${tagMitWochentag(g.woche.diese.von)} bis ${tagMitWochentag(g.woche.diese.bis)}`}
-            {g.woche.vorher ? ` gegen ${g.woche.vorher.von === g.woche.vorher.bis ? tagMitWochentag(g.woche.vorher.von) : `${tagMitWochentag(g.woche.vorher.von)} bis ${tagMitWochentag(g.woche.vorher.bis)}`}` : ""}.
+            Aktive Kinder. Verglichen werden die gleichen Wochentage: {vergleichsZeitraum(g.woche)}{laufend ? " Die Woche läuft noch." : ""}
           </p>
           <Wrap>
-            <table className="ue-tabelle">
+            <table className="ue-tabelle ue-tabelle-kompakt">
               <caption className="sr-only">Aktive Kinder diese Woche und in der letzten Schulwoche</caption>
-              <thead><tr><th scope="col">Fach</th><th scope="col" className="zahl">diese Woche</th><th scope="col" className="zahl">{g.woche.vorher ? "letzte Schulwoche" : ""}</th><th scope="col" className="zahl">{g.woche.vorher ? "Unterschied" : ""}</th></tr></thead>
+              <thead><tr><th scope="col">Fach</th><th scope="col" className="zahl">diese Woche<small>{wochentageKurz(g.woche.diese)}</small></th><th scope="col" className="zahl">{g.woche.vorher ? <>letzte Schulwoche<small>{wochentageKurz(g.woche.vorher)}</small></> : ""}</th><th scope="col" className="zahl">{g.woche.vorher ? "Unterschied" : ""}</th></tr></thead>
               <tbody>
-                <tr className="ue-summe"><th scope="row">Insgesamt <span className="ue-klein ue-zusatz">Kinder mit mehreren Fächern nur einmal gezählt</span></th><td className="zahl">{g.woche.aktiveKinder.diese}</td><td className="zahl">{g.woche.aktiveKinder.vorher ?? ""}</td><td className="zahl"><Veraenderung jetzt={g.woche.aktiveKinder.diese} vorher={g.woche.aktiveKinder.vorher} /></td></tr>
+                <tr className="ue-summe"><th scope="row">Insgesamt*</th><td className="zahl">{g.woche.aktiveKinder.diese}</td><td className="zahl">{g.woche.aktiveKinder.vorher ?? ""}</td><td className="zahl"><Veraenderung jetzt={g.woche.aktiveKinder.diese} vorher={g.woche.aktiveKinder.vorher} /></td></tr>
                 {g.woche.faecher.map((f) => (
                   <tr key={f.fach}><th scope="row">{fachName(f.fach)}</th><td className="zahl">{f.aktiveKinder.diese}</td><td className="zahl">{f.aktiveKinder.vorher ?? ""}</td><td className="zahl"><Veraenderung jetzt={f.aktiveKinder.diese} vorher={f.aktiveKinder.vorher} /></td></tr>
                 ))}
+                {g.woche.lehrkraefteMitZuweisung && (
+                  <tr><th scope="row">Lehrkräfte mit Zuweisung<span className="ue-klein ue-zusatz">Aufgaben oder Hausaufgaben für eine Klasse gestellt</span></th><td className="zahl">{g.woche.lehrkraefteMitZuweisung.diese}</td><td className="zahl">{g.woche.lehrkraefteMitZuweisung.vorher ?? ""}</td><td className="zahl"><Veraenderung jetzt={g.woche.lehrkraefteMitZuweisung.diese} vorher={g.woche.lehrkraefteMitZuweisung.vorher} /></td></tr>
+                )}
               </tbody>
             </table>
           </Wrap>
-          {g.woche.lehrkraefteMitZuweisung && (
-            <p className="ue-klein" style={{ margin: "8px 0 0" }}>Lehrkräfte mit mindestens einer Zuweisung in dieser Woche: {g.woche.lehrkraefteMitZuweisung.diese}{g.woche.lehrkraefteMitZuweisung.vorher !== null ? `, in der letzten Schulwoche ${g.woche.lehrkraefteMitZuweisung.vorher}` : ""}.</p>
-          )}
+          <p className="ue-klein" style={{ margin: "8px 0 0" }}>* Jedes Kind ist einmal gezählt. Die Fächer ergeben zusammen {summeFaecher}, weil Kinder in mehreren Fächern üben.</p>
         </Abschnitt>
       )}
 
       <Abschnitt id="s-verlauf" titel="Verlauf">
-        <p className="ue-klein" style={{ margin: "0 0 8px" }}>Aktive Kinder je Woche seit Schuljahresbeginn, mindestens die letzten 12 Wochen. Alle Reihen haben dieselbe Skala (0 bis {verlaufMax}).</p>
+        <p className="ue-klein" style={{ margin: "0 0 8px" }}>Aktive Kinder je Woche seit Schuljahresbeginn, mindestens die letzten 12 Wochen. Das sind volle Wochen und deshalb mehr als der Vergleich oben, der nur die ersten Wochentage zählt. „Alle Fächer“ hat eine eigene Skala, die vier Fächer teilen sich eine (bis {maxFaecher}).</p>
         <div className="ue-verlaeufe">
-          {reihen.map((r) => (
-            <div key={r.name} className="ue-verlauf-zeile">
-              <span>{r.name}</span>
-              <WochenDiagramm punkte={reihe(r.werte)} max={verlaufMax} einheit="Kinder" titel={`${r.name}, aktive Kinder je Woche`} hoch={r.hoch} balken={26} laufend={laufend} />
-            </div>
-          ))}
+          {reihen.map((r) => {
+            const zuletzt = letzterWert(r.werte);
+            return (
+              <div key={r.name} className="ue-verlauf-zeile">
+                <span>{r.name}{zuletzt !== null && <small>zuletzt {zuletzt} {zuletzt === 1 ? "Kind" : "Kinder"}</small>}</span>
+                <WochenDiagramm punkte={reihe(r.werte)} max={r.max} einheit="Kinder" titel={`${r.name}, aktive Kinder je Woche`} hoch={r.hoch} laufend={laufend} />
+              </div>
+            );
+          })}
         </div>
-        <WochenLegende ferien={wochen.some((w) => w.ferien)} laufend={laufend} />
+        <WochenLegende ferien={wochen.some((w) => w.ferien)} laufend={laufend} leer={wochen.some((w, i) => !w.ferien && (g.verlauf.gesamt[ab + i] ?? 0) === 0)} />
         <details className="ue-details no-print">
           <summary>Zahlen als Tabelle anzeigen</summary>
           <Wrap>
@@ -130,8 +144,8 @@ export function SchuleGesamtAnsicht() {
         </details>
       </Abschnitt>
 
-      <button type="button" className="button secondary no-print ue-mehr-knopf" aria-expanded={mehr} onClick={() => setMehr(!mehr)}>{mehr ? "Weniger anzeigen" : "Weitere Auswertungen anzeigen"}</button>
-      {!mehr && sprung.length > 0 && <p className="ue-klein no-print" style={{ margin: 0 }}>Dahinter: {sprung.map(([, t]) => t).join(", ")}.</p>}
+      <button type="button" className="button secondary no-print ue-mehr-knopf" aria-expanded={mehr} onClick={() => setMehr(!mehr)}>{mehr ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}{mehr ? "Weniger anzeigen" : "Weitere Auswertungen anzeigen"}</button>
+      {!mehr && sprung.length > 0 && <p className="ue-klein no-print" style={{ margin: 0 }}>{sprung.length === 1 ? "Eine weitere Auswertung" : `${sprung.length} weitere Auswertungen`} über Kinder, Fächer, Jahrgänge und Klassen.</p>}
 
       {mehr && (
         <>
