@@ -171,7 +171,7 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
         <Pop
           label={`${user.name}: Menü${newReports ? `, ${newReports} ${newReports === 1 ? "neue Rückmeldung" : "neue Rückmeldungen"}` : ""}${myUnread ? `, ${myUnread} ${myUnread === 1 ? "neue Antwort" : "neue Antworten"} auf deine Nachrichten` : ""}`}
           className="user-menu"
-          button={<span className={"avatar" + (area === "admin" || route.name === "teacherTours" || route.name === "teacherHandbook" ? " active" : "")}>{initials(user.name)}{(!!newReports || !!myUnread) && <i className="nav-dot" aria-hidden="true" />}</span>}
+          button={<span className={"avatar" + (area === "admin" || route.name === "teacherTours" || route.name === "teacherHandbook" || route.name === "alleFaecher" || route.name === "myKonto" ? " active" : "")}>{initials(user.name)}{(!!newReports || !!myUnread) && <i className="nav-dot" aria-hidden="true" />}</span>}
         >
           {(close) => (
             <>
@@ -182,8 +182,8 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
               <MenuItem icon={<Trophy size={18} />} label="Challenges" href={href.teacherChallenges()} onClick={close} narrowOnly />
               <MenuItem icon={<Settings size={18} />} label={BEGRIFF.tastenfeldAnzeige} onClick={() => { close(); setPadSettings(true); }} />
               <MenuItem icon={<Inbox size={18} />} label={BEGRIFF.meineNachrichten} href={href.myFeedback()} onClick={close} count={myUnread} />
-              {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} />}
-              {alleFaecher && <MenuItem icon={<Layers size={18} />} label="Alle Fächer" href={href.alleFaecher()} onClick={close} />}
+              {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} active={route.name === "myKonto"} />}
+              {(alleFaecher || route.name === "alleFaecher") && <MenuItem icon={<Layers size={18} />} label="Alle Fächer" href={href.alleFaecher()} onClick={close} active={route.name === "alleFaecher"} />}
               {kontoSitzungAktiv() && kontoUebersichtAktiv() && <MenuItem icon={<Users size={18} />} label="Klassenleitung" href={href.myKonto()} onClick={close} />}
               {canWorkshop && <MenuItem icon={<Hammer size={18} />} label="Werkstatt" href={href.teacherWorkshop()} onClick={close} narrowOnly />}
               <MenuItem icon={<BookOpen size={18} />} label="Handbuch" href={href.teacherHandbook()} onClick={close} />

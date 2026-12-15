@@ -27,7 +27,7 @@ import type { Context } from "hono";
 import type { DatabaseSync } from "node:sqlite";
 import { HttpError } from "../errors.ts";
 import { alle, eine } from "./db.ts";
-import { aktiveEinzelkinder, aktiveKlassen } from "./klassenlehrkraft.ts";
+import { aktiveEinzelkinder, aktiveKlassen, hatOffenenAntrag } from "./klassenlehrkraft.ts";
 import { istPlattformAdminUuid } from "./plattform-admin.ts";
 import { zielPerson } from "./personen.ts";
 import { aktiveRechte } from "./recht.ts";
@@ -179,5 +179,26 @@ export function darfAnsichtenSehen(db: DatabaseSync, c: Context, opt: AnsichtOpt
   } catch (fehler) {
     if (fehler instanceof HttpError && (fehler.status === 403 || fehler.status === 404)) return false;
     throw fehler;
+  }
+}
+
+/**
+ * Hat die Lehrkraft dieser Konto-Sitzung einen eigenen offenen Antrag auf Klassenleitung oder Einzelkind-Recht? Für den Leerzustand von „Alle Fächer“
+ * („Dein Antrag ist eingegangen“), wenn sonst noch kein Recht besteht. Nur mit Übersicht an, gültiger Konto-Sitzung (nicht per Code) und Lehrkraft-Zuordnung.
+ * Ein Fehler der Prüfung ergibt `false` (nur ein Hinweis, er öffnet nichts).
+ */
+export function offenerAntragDerSitzung(db: DatabaseSync, c: Context, opt: AnsichtOptionen): boolean {
+  const env = opt.env ?? process.env;
+  const jetztMs = opt.jetzt ?? kontoJetzt(env);
+  try {
+    if (!kontoUebersichtAn(env)) return false;
+    const k = kontoKontext(db, opt.secure, env);
+    if (!k) return false;
+    const sitzung = kontoSitzungDesBrowsers(k, c, jetztMs);
+    if (!sitzung || sitzung.perCode) return false;
+    const lehrkraft = !!eine(k.roh, "SELECT 1 AS x FROM konto__zuordnung WHERE person_id = ? AND rolle = 'teacher'", sitzung.personId);
+    return lehrkraft && hatOffenenAntrag(k.roh, sitzung.personId, jetztMs);
+  } catch {
+    return false;
   }
 }

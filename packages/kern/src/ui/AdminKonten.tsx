@@ -22,7 +22,7 @@ import { Select } from "./Select";
 import {
   alleBestaetigt, ausnahmeFuerCode, auswahlUmschalten, fachPersonKurz, fachSuchText, FACHSUCHE_MIN, FRISCH_HINWEIS, FREIGABE_NEU_ANFRAGEN, fehlerSicht,
   freigabeArtText, freigabeFachPersonenText, grundText, KONTO_ZAEHLER_TEXT, kuerzungText, neuePersonenText, personText, rolleText, tabellenText, zuordnungText,
-  zusammenAngaben, zusammenPunkte, zweitHinweis,
+  vorschlagSeiteText, zusammenAngaben, zusammenPunkte, zweitHinweis, KNOPF_NICHT_DIESELBE, KNOPF_VERBINDEN,
   type Ausnahme, type ZusammenPunkt,
 } from "./konto-admin-text";
 import "./konto-admin.css";
@@ -563,7 +563,7 @@ function ZusammenDialog({ frage, onCancel, onSenden }: { frage: ZusammenFrage; o
             <ul className="ka-zuordnungen">
               {seiten.map((x) => (
                 <li key={`${x.fach}:${x.userId}`}>
-                  <span>{fachPersonKurz(x)}, {rolleText(x.rolle)}{x.neu ? ", noch ohne Konto-Person" : x.auchIn.length ? `, schon verbunden mit ${x.auchIn.map(fachName).join(" und ")}` : ""}</span>
+                  <span>{fachPersonKurz(x)}, {rolleText(x.rolle)}{x.neu ? ", noch ohne Konto" : x.auchIn.length ? `, schon verbunden mit ${x.auchIn.map(fachName).join(" und ")}` : ""}</span>
                 </li>
               ))}
             </ul>
@@ -713,10 +713,11 @@ function Vorschlaege({ liste, busy, onBestaetigen, onAblehnen }: {
                 <div className="ka-karte-kopf">
                   <span className="row-title">{vorschlagTitel(v)}</span>
                   <span className="ka-knoepfe">
-                    <button type="button" className="button small secondary" disabled={busy || !v.a.userId || !v.b.userId} onClick={() => onBestaetigen(v)}><Link2 size={16} aria-hidden="true" /> Verbinden</button>
-                    <button type="button" className="button small secondary" disabled={busy} onClick={() => onAblehnen(v)}>Nicht dieselbe Person</button>
+                    <button type="button" className="button small secondary" disabled={busy || !v.a.userId || !v.b.userId} onClick={() => onBestaetigen(v)}><Link2 size={16} aria-hidden="true" /> {KNOPF_VERBINDEN}</button>
+                    <button type="button" className="button small secondary" disabled={busy} onClick={() => onAblehnen(v)}>{KNOPF_NICHT_DIESELBE}</button>
                   </span>
                 </div>
+                <span className="row-meta">{vorschlagSeiteText(v.a)} · {vorschlagSeiteText(v.b)}</span>
                 {meta && <span className="row-meta">{meta}</span>}
               </li>
             );
@@ -903,7 +904,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
   return (
     <Bereich id="ka-personen" titel="Personen" zahl={zeilen ? liste.gesamt : undefined}>
       <p className="muted">
-        Konto-Personen mit ihren Fächern. Für „Zusammenführen“ zwei Personen ankreuzen, der Dialog zeigt vorab, was das bedeutet.
+        Konten mit ihren Fächern. Für „Zusammenführen“ zwei Personen ankreuzen, der Dialog zeigt vorab, was das bedeutet.
         Einzelne Verbindungen zeigt „Fächer anzeigen“.
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
@@ -1016,7 +1017,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
       {frage?.art === "trennen" && (
         <ConfirmDialog
           title="Fach-Person trennen?"
-          text={`${zuordnungText(frage.zuordnung)} wird von der Konto-Person gelöst und bekommt eine eigene. Das Paar wird nie wieder automatisch verbunden. Die Daten in den Fächern bleiben unverändert.`}
+          text={`${zuordnungText(frage.zuordnung)} wird von diesem Konto gelöst und bekommt ein eigenes. Das Paar wird nie wieder automatisch verbunden. Die Daten in den Fächern bleiben unverändert.`}
           confirmLabel="Trennen" danger onCancel={() => setFrage(null)}
           onConfirm={() => { const z = frage.zuordnung; setFrage(null); setAuswahl([]); onTrennen(z); }}
         />

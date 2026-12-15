@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { Hono } from "hono";
 import { HttpError } from "../errors.ts";
 import { kontoNachLogin } from "../konto/personen.ts";
-import { kontoRouten, konfigZusaetze, kontoMe, werfeKeineZuordnung } from "../konto/routen.ts";
+import { kontoRouten, konfigZusaetze, kontoMe, vornameAus, werfeKeineZuordnung } from "../konto/routen.ts";
 import { kontoKontext, kontoSitzungDesBrowsers, legeKontoSitzungAn } from "../konto/sitzung.ts";
 import { KONTO_AN, fachMitKonto, legeFachPersonAn, neueGesamtdatei, rohVon, zahl, zeilen } from "./konto-hilfe.ts";
 import type { FachDatabase } from "../fach-db/fach-database.ts";
@@ -26,7 +26,8 @@ function aufbau() {
   const datei = neueGesamtdatei();
   const mathe = fachMitKonto(datei, "mathe");
   const physik = fachMitKonto(datei, "physik");
-  for (const db of [mathe, physik]) legeFachPersonAn(db, "s1");
+  legeFachPersonAn(mathe, "s1", "Sara Beispiel");
+  legeFachPersonAn(physik, "s1", "Sara Physik");
   kontoNachLogin(mathe, { userId: "s1", rolle: "student", sub: "sub-s", uuid: "uuid-s" }, { env: KONTO_AN, jetzt: T0 });
   kontoNachLogin(physik, { userId: "s1", rolle: "student", sub: "sub-s", uuid: "uuid-s" }, { env: KONTO_AN, jetzt: T0 });
   return { mathe, physik, roh: rohVon(mathe) };
@@ -64,10 +65,10 @@ test("mit Schicht, ohne Konto-Sitzung: nicht angemeldet, leere Liste; Cache-Cont
   const { a } = app(mathe);
   const r = await a.request("/api/konto/me");
   assert.equal(r.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await r.json(), { schicht: true, sitzungAn: true, angemeldet: false, faecher: [] });
+  assert.deepEqual(await r.json(), { schicht: true, sitzungAn: true, angemeldet: false, faecher: [], laufend: ["mathe", "physik", "informatik", "musik"] });
 });
 
-test("mit Konto-Sitzung: angemeldet, beide Fächer mit Pfad, hier nur für das antwortende Fach, keine Namen", async () => {
+test("mit Konto-Sitzung: angemeldet, beide Fächer mit Pfad, hier nur für das antwortende Fach, laufende Fächer, als Name nur der Vorname", async () => {
   setzeEnv(ENV);
   const { mathe } = aufbau();
   const { a } = app(mathe);
@@ -76,8 +77,23 @@ test("mit Konto-Sitzung: angemeldet, beide Fächer mit Pfad, hier nur für das a
   assert.deepEqual(me, {
     schicht: true, sitzungAn: true, angemeldet: true,
     faecher: [{ fach: "mathe", rolle: "student", hier: true, pfad: "/mathe/" }, { fach: "physik", rolle: "student", hier: false, pfad: "/physik/" }],
+    laufend: ["mathe", "physik", "informatik", "musik"],
+    vorname: "Sara",
   });
-  assert.ok(!JSON.stringify(me).includes("s1") && !JSON.stringify(me).includes("Name"), "keine Fachdaten");
+  assert.ok(!JSON.stringify(me).includes("s1") && !JSON.stringify(me).includes("Beispiel") && !JSON.stringify(me).includes("Physik"), "keine Fachdaten, kein Nachname, nur der Name aus dem antwortenden Fach");
+});
+
+test("Vorname: aus der Fach-Person der Anfrage, sonst aus der Zuordnung in diesem Fach; ohne Zeile in diesem Fach keiner", () => {
+  setzeEnv(ENV);
+  const { mathe, physik } = aufbau();
+  const anfrage = { req: { header: () => undefined } } as never;
+  assert.equal(kontoMe(mathe, anfrage, "s1", false, ENV).vorname, "Sara");
+  assert.equal(kontoMe(physik, anfrage, "s1", false, ENV).vorname, "Sara", "Fach-Zeile „Sara Physik“: nur das erste Wort");
+  assert.equal(vornameAus("  Anna   Maria Beispiel "), "Anna");
+  assert.equal(vornameAus(""), null);
+  assert.equal(vornameAus(null), null);
+  // ohne Anmeldung: kein Vorname
+  assert.equal(kontoMe(mathe, anfrage, null, false, KONTO_AN).vorname, undefined);
 });
 
 test("angemeldete Fach-Person ohne Konto-Sitzung: angemeldet, Fächer aus der Zuordnung", () => {

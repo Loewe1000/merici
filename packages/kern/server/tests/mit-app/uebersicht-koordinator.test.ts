@@ -10,10 +10,10 @@ import { Hono } from "hono";
 import type { FachKind, FachSchule, KinderAntwort, MitgliederAntwort, AnkerAntwort, UebersichtStatus } from "../../../src/shared/kennzahlen.ts";
 import { Drossel } from "../../kennzahlen/drossel.ts";
 import { ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, pruefeBeleg } from "../../kennzahlen/intern.ts";
-import { Koordinator, NACHFRAGE_FRIST_MS, NACHFRAGE_MAX, erzeugeTor, type FachTor, type TorAnfrage, type TorAntwort } from "../../kennzahlen/koordinator.ts";
+import { Koordinator, NACHFRAGE_FRIST_MS, NACHFRAGE_MAX, erzeugeTor, rueckKlasse, type FachTor, type TorAnfrage, type TorAntwort } from "../../kennzahlen/koordinator.ts";
 import { uebersichtRouten } from "../../kennzahlen/uebersicht-routen.ts";
 import { kontoNachLogin, personDerFachPerson, type KontoLogin } from "../../konto/personen.ts";
-import { trageKlasseEin } from "../../konto/klassenlehrkraft.ts";
+import { beantrageKlasse, trageKlasseEin } from "../../konto/klassenlehrkraft.ts";
 import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
 import { HttpError } from "../../errors.ts";
 import type { FachDatabase } from "../../fach-db/fach-database.ts";
@@ -37,6 +37,8 @@ interface Verhalten {
   lehrkraftIn: Record<string, string[]>;
   /** Antwort der Anker-Runde je Fach */
   anker: Record<string, "ja" | "nein" | "keine-daten">;
+  /** Klassen, die das Fach in der Anker-Runde zum Kind meldet (fehlt: Feld fehlt, wie bei älteren Fächern) */
+  ankerGruppen: Record<string, string[]>;
   /** Der Zähler der Drosselung (erstes Fach) antwortet nicht */
   zaehlerAus: boolean;
 }
@@ -45,7 +47,7 @@ function stubTor(personVonKind: string, uhr: () => number) {
   const aufrufe: Aufruf[] = [];
   const drossel = new Drossel(uhr);
   const verhalten: Verhalten = {
-    ausfall: new Set(), rechnet: new Set(), lehrkraftIn: { mathe: [KL7B], physik: [KL7B] }, anker: { mathe: "ja", physik: "ja" }, zaehlerAus: false,
+    ausfall: new Set(), rechnet: new Set(), lehrkraftIn: { mathe: [KL7B], physik: [KL7B] }, anker: { mathe: "ja", physik: "ja" }, ankerGruppen: {}, zaehlerAus: false,
   };
   const antwort = (status: number, body: Record<string, unknown> | null, extra: Partial<TorAntwort> = {}): TorAntwort => ({ ok: status >= 200 && status < 300, status, body, ...extra });
   const kinder = (fach: string, personen: readonly string[]): FachKind[] => personen.map((p) => fachKind(fach, `${fach}-${p}`, p, "Kim Kind", { tage: ["2026-12-10"] }));
@@ -73,7 +75,8 @@ function stubTor(personVonKind: string, uhr: () => number) {
     if (a.pfad.startsWith("/kind/")) {
       const person = decodeURIComponent(a.pfad.slice("/kind/".length));
       if (a.query?.modus === "anker") {
-        const k: AnkerAntwort = { fach, status: "ok", anker: verhalten.anker[fach] ?? "keine-daten", lehrkraftIn: verhalten.lehrkraftIn[fach] ?? [] };
+        const gruppen = verhalten.ankerGruppen[fach];
+        const k: AnkerAntwort = { fach, status: "ok", anker: verhalten.anker[fach] ?? "keine-daten", lehrkraftIn: verhalten.lehrkraftIn[fach] ?? [], ...(gruppen ? { gruppen } : {}) };
         return antwort(200, k as unknown as Record<string, unknown>);
       }
       const rechnet = verhalten.rechnet.has(fach);
@@ -492,4 +495,69 @@ test("Druck des Gesprächsbogens: der Eintrag „druck“ mit kind:<Person> folg
   assert.equal((await druck(await w.sitzung(w.p.k1, "u-k1"), w.p.k1)).status, 403, "Kind-Sitzung");
   // Plattform-Admins brauchen keine Anker-Runde
   assert.equal((await druck(await w.sitzung(w.p.ta, ADMIN_UUID), w.p.k1)).status, 200);
+});
+
+test("Rückweg zur Klasse: die erste bestätigte Klasse, die ein Fach mit „ja“ meldet; Fächer mit „nein“ oder ohne Feld zählen nicht", () => {
+  assert.equal(rueckKlasse([KL7B, "uuid:k8a"], [{ anker: "nein", gruppen: ["uuid:k8a"] }, { anker: "ja", gruppen: [KL7B] }]), KL7B);
+  assert.equal(rueckKlasse([KL7B], [{ anker: "ja" }]), null, "ältere Fächer ohne Feld");
+  assert.equal(rueckKlasse([KL7B], [{ anker: "ja", gruppen: ["uuid:fremd"] }]), null, "nur Klassen des eigenen Rechts");
+  assert.equal(rueckKlasse([], [{ anker: "ja", gruppen: [KL7B] }]), null);
+});
+
+test("Kind über den Klassenweg: die Antwort nennt die Klasse für den Rückweg („Klasse 7b“), der Plattform-Admin bekommt keine", async () => {
+  const w = await welt();
+  const konto = await w.sitzung(w.p.l1, "u-l1");
+  w.stub.verhalten.ankerGruppen = { mathe: [KL7B] };
+  const r = await status(await w.ruf(`/kind/${w.p.k1}`, { cookie: konto }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.klasse, { gruppenKey: KL7B, name: "7b", jahrgang: 7 });
+  w.stub.verhalten.ankerGruppen = {};
+  assert.equal((await status(await w.ruf(`/kind/${w.p.k1}`, { cookie: konto }))).body.klasse, null, "ohne Meldung der Fächer kein Rückweg");
+  const admin = await w.sitzung(w.p.ta, ADMIN_UUID);
+  assert.equal((await status(await w.ruf(`/kind/${w.p.k1}`, { cookie: admin }))).body.klasse, null);
+});
+
+test("Auswahl „Alle Fächer“: ?zahlen=1 bringt Kinderzahl und Fächer der eigenen Klassen (gedrosselt), ohne den Parameter kein Aufruf an die Fächer", async () => {
+  const w = await welt();
+  const konto = await w.sitzung(w.p.l1, "u-l1");
+  const ohne = await status(await w.ruf("/meine", { cookie: konto }));
+  assert.equal(ohne.status, 200);
+  assert.deepEqual(ohne.body.klassen, [{ gruppenKey: KL7B, name: "7b", jahrgang: 7 }]);
+  assert.equal(w.stub.aufrufe.filter((x) => x.a.pfad.startsWith("/mitglieder/")).length, 0, "der Menüeintrag fragt keine Fächer");
+  const mit = await status(await w.ruf("/meine?zahlen=1", { cookie: konto }));
+  assert.deepEqual(mit.body.klassen, [{ gruppenKey: KL7B, name: "7b", jahrgang: 7, kinder: 1, faecher: ["mathe", "physik"] }]);
+  assert.equal(w.drosselAufrufe().length, 1, "zählt wie eine Ansicht");
+  assert.equal(mit.body.antragOffen, undefined);
+  // Teilausfall: keine Zahlen statt halber Zahlen
+  w.stub.verhalten.ausfall.add("physik");
+  const teil = await status(await w.ruf("/meine?zahlen=1", { cookie: konto }));
+  assert.equal(teil.status, 200);
+  assert.equal(teil.body.klassen[0].kinder, undefined);
+  w.stub.verhalten.ausfall.clear();
+  // Dauerprüfung: sieht kein Fach die Lehrkraft mehr in der Klasse, keine Zahlen
+  w.stub.verhalten.lehrkraftIn = { mathe: [], physik: [] };
+  assert.equal((await status(await w.ruf("/meine?zahlen=1", { cookie: konto }))).body.klassen[0].kinder, undefined);
+  // Plattform-Admin: nie Zahlen (alle Klassen der Schule)
+  w.stub.aufrufe.length = 0;
+  const admin = await w.sitzung(w.p.ta, ADMIN_UUID);
+  const a = await status(await w.ruf("/meine?zahlen=1", { cookie: admin }));
+  assert.equal(a.status, 200);
+  assert.ok(a.body.klassen.every((k: { kinder?: number }) => k.kinder === undefined));
+  assert.equal(w.stub.aufrufe.filter((x) => x.a.pfad.startsWith("/mitglieder/")).length, 0);
+});
+
+test("Auswahl „Alle Fächer“ mit offenem Antrag: ohne Recht leere Auswahl mit antragOffen statt 403; ohne Antrag weiter 403", async () => {
+  const w = await welt();
+  const konto = await w.sitzung(w.p.l2, "u-l2");
+  assert.equal((await w.ruf("/meine", { cookie: konto })).status, 403);
+  w.mathe.prepare("INSERT OR REPLACE INTO memberships (class_id, user_id, role, source) VALUES ('c7b', 'l2', 'teacher', 'iserv')").run();
+  beantrageKlasse(w.roh, { personId: w.p.l2, gruppenKey: KL7B, antragstellerName: "Lars Lehrer", jetzt: Date.now() });
+  const r = await status(await w.ruf("/meine", { cookie: konto }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.antragOffen, true);
+  assert.deepEqual(r.body.klassen, []);
+  assert.equal(r.body.admin, false);
+  // eine Kind-Sitzung bleibt bei 403
+  const kind = await w.sitzung(w.p.k1, "u-k1");
+  assert.equal((await w.ruf("/meine", { cookie: kind })).status, 403);
 });

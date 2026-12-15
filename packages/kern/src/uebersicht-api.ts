@@ -30,10 +30,13 @@ export const wartezeitSek = (fehler: unknown): number => (fehler instanceof ApiE
 export const wirdGerechnet = (faecher: readonly Pick<UebersichtFach, "status">[]): boolean => faecher.some((f) => f.status === "wird-gerechnet");
 
 export const uebersichtApi = {
-  /** Was die Lehrkraft sehen darf; `null`, wenn nichts (Kind-Sitzung, nicht eingerichtet). Eine fehlende frische Konto-Anmeldung wirft (Art „anmeldung“). */
-  meine: async (signal?: AbortSignal): Promise<MeineUebersicht | null> => {
+  /**
+   * Was die Lehrkraft sehen darf; `null`, wenn nichts (Kind-Sitzung, nicht eingerichtet). Eine fehlende frische Konto-Anmeldung wirft (Art „anmeldung“).
+   * `zahlen`: Kinderzahl und Fächer der eigenen Klassen (nur die Auswahlseite, nicht der Menüeintrag).
+   */
+  meine: async (signal?: AbortSignal, zahlen = false): Promise<MeineUebersicht | null> => {
     try {
-      return await lesen<MeineUebersicht>("/meine", signal);
+      return await lesen<MeineUebersicht>(zahlen ? "/meine?zahlen=1" : "/meine", signal);
     } catch (fehler) {
       if (fehler instanceof DOMException && fehler.name === "AbortError") throw fehler;
       const art = fehlerArt(fehler);

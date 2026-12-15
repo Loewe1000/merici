@@ -24,7 +24,8 @@ export interface PersonZeile {
   codes?: number;
 }
 
-export interface VorschlagSeite { fach: string; userId: string | null; name: string }
+/** Eine Seite eines Zweifelsfalls: Name, Rolle (teacher, student) und bis zu drei Klassen der Fach-Person (Name, Jahrgang) zur Anfragezeit */
+export interface VorschlagSeite { fach: string; userId: string | null; name: string; rolle: string | null; klassen: { name: string; jahrgang: number | null }[] }
 export interface VorschlagZeile { id: string; angelegt: string; grund: string; a: VorschlagSeite; b: VorschlagSeite }
 
 export type FreigabeArt = "zusammenfuehren" | "verknuepfen" | "entsperren" | "recht-vergeben";
@@ -163,7 +164,8 @@ export function liesPersonen(w: unknown): PersonZeile[] {
 const seite = (w: unknown): VorschlagSeite | null => {
   if (!istObjekt(w)) return null;
   const fach = str(w.fach);
-  return fach ? { fach, userId: str(w.userId), name: str(w.name) ?? "" } : null;
+  const klassen = liste(w.klassen).flatMap((k) => { const name = str(k.name); return name ? [{ name, jahrgang: typeof k.jahrgang === "number" && Number.isFinite(k.jahrgang) ? k.jahrgang : null }] : []; }).slice(0, 3);
+  return fach ? { fach, userId: str(w.userId), name: str(w.name) ?? "", rolle: str(w.rolle), klassen } : null;
 };
 
 export function liesVorschlaege(w: unknown): VorschlagZeile[] {

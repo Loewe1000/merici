@@ -150,8 +150,12 @@ export function leseListe(roh: KontoRoh, textListe: string): { zeilen: ListenVor
   return { zeilen: vorschlaege, gesamt: zeilen.length, abgeschnitten };
 }
 
-/** Belegzahlen eines Antrags, die die Lehrkraft nicht fälschen kann: Zahl der Kinder und Lehrkräfte über IServ je Fach in der Klasse (nur Zähler) */
-export function belegeZurKlasse(roh: KontoRoh, gruppenKey: string): { fach: string; kinder: number; lehrkraefte: number }[] {
+/**
+ * Belegzahlen eines Antrags, die die Lehrkraft nicht fälschen kann: Zahl der Kinder und Lehrkräfte über IServ je Fach in der Klasse (nur Zähler).
+ * Mit `personId` (der Antragsteller) zusätzlich je Fach `lehrkraftDabei`: Steht diese Person dort selbst als Lehrkraft in der Klasse (Quelle IServ, über
+ * ihre Zuordnung in diesem Fach)? Ohne Zuordnung im Fach `false`.
+ */
+export function belegeZurKlasse(roh: KontoRoh, gruppenKey: string, personId?: string): { fach: string; kinder: number; lehrkraefte: number; lehrkraftDabei?: boolean }[] {
   const faecher = alle<{ fach: string }>(roh, "SELECT DISTINCT fach FROM konto__zuordnung ORDER BY fach").map((r) => r.fach).filter((f) => FACH_NAME.test(f) && tabelleDa(roh, `${f}__classes`) && tabelleDa(roh, `${f}__memberships`) && tabelleDa(roh, `${f}__users`));
   return faecher.map((f) => {
     const zaehle = (rolle: "student" | "teacher") => eine<{ n: number }>(
@@ -161,7 +165,18 @@ export function belegeZurKlasse(roh: KontoRoh, gruppenKey: string): { fach: stri
           ${tabelleDa(roh, `${f}__user_identities`) ? `AND NOT EXISTS (SELECT 1 FROM "${f}__user_identities" i WHERE i.user_id = u.id)` : ""}`,
       gruppenKey, rolle,
     )!.n;
-    return { fach: f, kinder: zaehle("student"), lehrkraefte: zaehle("teacher") };
+    const beleg: { fach: string; kinder: number; lehrkraefte: number; lehrkraftDabei?: boolean } = { fach: f, kinder: zaehle("student"), lehrkraefte: zaehle("teacher") };
+    if (personId) {
+      const ziel = zielPerson(roh, personId);
+      const ids = alle<{ id: string }>(roh, "SELECT id FROM konto__person WHERE id = ? OR merged_into = ?", ziel, ziel).map((r) => r.id);
+      beleg.lehrkraftDabei = !!eine<{ x: number }>(
+        roh,
+        `SELECT 1 AS x FROM konto__zuordnung z JOIN "${f}__memberships" m ON m.user_id = z.user_id JOIN "${f}__classes" c ON c.id = m.class_id
+          WHERE z.fach = ? AND z.person_id IN (${ids.map(() => "?").join(", ")}) AND c.iserv_key = ? AND m.role = 'teacher' AND m.source = 'iserv' LIMIT 1`,
+        f, ...ids, gruppenKey,
+      );
+    }
+    return beleg;
   }).filter((b) => b.kinder > 0 || b.lehrkraefte > 0);
 }
 
@@ -321,9 +336,9 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
     const k = kontext();
     plattform(c, k);
     const jetzt = jetztIso();
-    const antraege = offeneAntraege(k.roh, jetztMs()).map((a) => ({
+    const antraege = offeneAntraege(k.roh, jetztMs()).map(({ personId, ...a }) => ({
       ...a,
-      belege: a.gruppenKey ? belegeZurKlasse(k.roh, a.gruppenKey) : [],
+      belege: a.gruppenKey ? belegeZurKlasse(k.roh, a.gruppenKey, personId) : [],
     }));
     const aktive = alle<{ id: string; gruppen_key: string; person_id: string; schuljahr: number; quelle: string; gueltig_bis: string | null }>(
       k.roh, "SELECT id, gruppen_key, person_id, schuljahr, quelle, gueltig_bis FROM konto__klassenlehrkraft WHERE status = 'aktiv' AND gueltig_bis >= ? ORDER BY gruppen_key, gesetzt_am", jetzt,

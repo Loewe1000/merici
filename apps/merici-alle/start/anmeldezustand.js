@@ -1,30 +1,74 @@
-// Anmeldezustand auf der Startseite „Fach wählen“ (Plan 3.5): fragt GET <fach>/api/konto/me eines laufenden Fachs (ohne Fachdaten, ohne
-// Namen) und zeigt, in welchen Fächern die Person ein Konto hat. Antwortet kein Fach oder läuft die Konto-Schicht nicht, bleibt die Seite
-// wie sie ist („nicht angemeldet“). Klassisches Skript (CSP: script-src 'self'), ohne eigene Abhängigkeiten.
+// Anmeldezustand auf der Startseite „Fach wählen“ (Plan 3.5): fragt GET <fach>/api/konto/me eines laufenden Fachs (ohne Fachdaten, als Name nur
+// der Vorname der eigenen Person) und zeigt „Angemeldet als <Vorname>. Mein Konto · Abmelden“ und, in welchen Fächern die Person ein Konto hat.
+// „Dein Fach fehlt?“ erscheint nur für Lehrkräfte. Abmelden geht über POST <fach>/api/logout mit JSON (derselbe Weg wie in den Fächern, mit dem
+// CSRF-Schutz der Fächer). Antwortet kein Fach oder läuft die Konto-Schicht nicht, bleibt die Seite wie sie ist („nicht angemeldet“).
+// Klassisches Skript (CSP: script-src 'self'), ohne eigene Abhängigkeiten.
 (function (global) {
   "use strict";
   var FACH = /^[a-z-]+$/;
 
   /** Fächer mit Konto aus einer Antwort von /api/konto/me; null, wenn nicht angemeldet, die Schicht aus ist oder die Antwort unbrauchbar ist */
   function auswerten(antwort) {
+    var z = zustand(antwort);
+    return z ? z.faecher : null;
+  }
+
+  /** Vorname aus der Antwort: nur ein Wort, ohne Steuerzeichen, höchstens 40 Zeichen; sonst null */
+  function vornameAus(wert) {
+    if (typeof wert !== "string") return null;
+    var w = wert.trim().split(/\s+/)[0] || "";
+    w = w.replace(/[\u0000-\u001f\u007f<>]/g, "").slice(0, 40);
+    return w ? w : null;
+  }
+
+  /**
+   * Anmeldezustand aus einer Antwort von /api/konto/me: Fächer mit Konto, ob die Person in einem Fach Lehrkraft ist, der Vorname (falls das Fach ihn
+   * kennt); null, wenn nicht angemeldet, die Schicht aus ist oder die Antwort unbrauchbar ist
+   */
+  function zustand(antwort) {
     if (!antwort || typeof antwort !== "object" || antwort.schicht !== true || antwort.angemeldet !== true || !Array.isArray(antwort.faecher)) return null;
     var faecher = [];
+    var lehrkraft = false;
     for (var i = 0; i < antwort.faecher.length; i++) {
       var f = antwort.faecher[i];
-      if (f && typeof f.fach === "string" && FACH.test(f.fach) && faecher.indexOf(f.fach) < 0) faecher.push(f.fach);
+      if (!f || typeof f.fach !== "string" || !FACH.test(f.fach)) continue;
+      if (faecher.indexOf(f.fach) < 0) faecher.push(f.fach);
+      if (f.rolle === "teacher") lehrkraft = true;
     }
-    return faecher;
+    return { faecher: faecher, lehrkraft: lehrkraft, vorname: vornameAus(antwort.vorname) };
   }
 
   /**
    * Fragt die Fächer der Reihe nach, bis eines mit gültiger Antwort (JSON mit Feld schicht) antwortet; ein ausgefallenes Fach (Fehler,
-   * 503, kein JSON) wird übersprungen. holen(url) liefert das geparste JSON oder wirft.
+   * 503, kein JSON) wird übersprungen. holen(url) liefert das geparste JSON oder wirft. Ergebnis: die Fächer mit Konto (wie `auswerten`).
    */
   async function ermittle(faecher, holen) {
+    var z = await suche(faecher, holen, false);
+    return z ? z.faecher : null;
+  }
+
+  /**
+   * Wie `ermittle`, mit Rolle, Vorname und dem antwortenden Fach (`fach`, für „Mein Konto“ und „Abmelden“). Kennt das antwortende Fach die Person
+   * nicht (kein Vorname), fragt es danach die übrigen Fächer der Person nach dem Vornamen, nie andere.
+   */
+  function ermittleZustand(faecher, holen) {
+    return suche(faecher, holen, true);
+  }
+
+  async function suche(faecher, holen, mitVorname) {
     for (var i = 0; i < faecher.length; i++) {
       var antwort;
       try { antwort = await holen(faecher[i] + "/api/konto/me"); } catch (e) { continue; }
-      if (antwort && typeof antwort === "object" && "schicht" in antwort) return auswerten(antwort);
+      if (!antwort || typeof antwort !== "object" || !("schicht" in antwort)) continue;
+      var z = zustand(antwort);
+      if (!z) return null;
+      z.fach = faecher[i];
+      for (var j = 0; mitVorname && !z.vorname && j < z.faecher.length; j++) {
+        var weiteres = z.faecher[j];
+        if (weiteres === faecher[i] || faecher.indexOf(weiteres) < 0) continue;
+        try { z.vorname = vornameAus((await holen(weiteres + "/api/konto/me") || {}).vorname); } catch (e) { /* nächstes Fach */ }
+      }
+      return z;
     }
     return null;
   }
@@ -37,24 +81,78 @@
       .finally(function () { if (uhr) clearTimeout(uhr); });
   }
 
-  function zeige(dokument, faecherMitKonto) {
+  /** Abmelden über das Fach, das geantwortet hat: POST mit JSON (CSRF-Schutz der Fächer), danach lädt die Seite neu */
+  function abmelden(fach) {
+    return fetch(fach + "/api/logout", {
+      method: "POST", credentials: "same-origin", cache: "no-store",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: "{}",
+    }).then(function (r) { if (!r.ok) throw new Error("status"); });
+  }
+
+  /**
+   * Zeigt den Zustand: Kacheln der Fächer mit Konto markiert, im Kopf „Angemeldet als <Vorname>. Mein Konto · Abmelden“ (ohne Vorname „Du bist
+   * angemeldet.“), „Dein Fach fehlt?“ nur für Lehrkräfte. `z` ist ein Zustand (oder, wie früher, nur die Liste der Fächer). Text nur über textContent.
+   */
+  function zeige(dokument, z, optionen) {
+    if (Array.isArray(z)) z = { faecher: z, lehrkraft: false, vorname: null, fach: null };
     var kacheln = dokument.querySelectorAll("li[data-fach]");
-    var namen = [];
+    var gefunden = 0;
     for (var i = 0; i < kacheln.length; i++) {
       var fach = kacheln[i].getAttribute("data-fach");
-      if (faecherMitKonto.indexOf(fach) < 0) continue;
+      if (z.faecher.indexOf(fach) < 0) continue;
       kacheln[i].classList.add("hat-konto");
-      var name = kacheln[i].querySelector("strong");
-      if (name) namen.push(name.textContent);
+      gefunden++;
     }
     var kopf = dokument.querySelector("header");
-    if (!kopf || !namen.length) return;
+    if (!kopf || !gefunden) return;
     if (dokument.body) dokument.body.classList.add("angemeldet");
     var zeile = dokument.createElement("p");
     zeile.className = "anmeldezustand";
     zeile.setAttribute("role", "status");
-    zeile.textContent = "Du bist angemeldet. Dein Konto gibt es in: " + namen.join(", ") + ".";
+    zeile.appendChild(text(dokument, z.vorname ? "Angemeldet als " + z.vorname + ". " : "Du bist angemeldet. "));
+    // „Mein Konto“ im antwortenden Fach, wenn die Person dort ein Konto hat, sonst im ersten Fach mit Konto
+    var kontoFach = z.fach && z.faecher.indexOf(z.fach) >= 0 ? z.fach : z.faecher[0];
+    if (kontoFach) {
+      var konto = dokument.createElement("a");
+      konto.setAttribute("href", kontoFach + "/#/konto");
+      konto.textContent = "Mein Konto";
+      zeile.appendChild(konto);
+    }
+    var abmeldeFach = z.fach || kontoFach;
+    if (abmeldeFach) {
+      if (kontoFach) zeile.appendChild(text(dokument, " \u00b7 "));
+      var knopf = dokument.createElement("button");
+      knopf.setAttribute("type", "button");
+      knopf.className = "abmelden";
+      knopf.textContent = "Abmelden";
+      var abmelder = (optionen && optionen.abmelden) || abmelden;
+      var neuLaden = (optionen && optionen.neuLaden) || function () { if (global.location) global.location.reload(); };
+      knopf.addEventListener("click", function () {
+        knopf.disabled = true;
+        knopf.textContent = "Einen Moment …";
+        abmelder(abmeldeFach).then(neuLaden, function () {
+          knopf.disabled = false;
+          knopf.textContent = "Abmelden";
+          zeile.setAttribute("data-fehler", "");
+          var hinweis = dokument.createElement("span");
+          hinweis.className = "abmelden-fehler";
+          hinweis.textContent = " Abmelden hat nicht geklappt. Bitte versuch es nochmal.";
+          zeile.appendChild(hinweis);
+        });
+      });
+      zeile.appendChild(knopf);
+    }
     kopf.appendChild(zeile);
+    // „Dein Fach fehlt?“ richtet sich an Lehrkräfte (Ideen-Board): nur für sie sichtbar
+    if (z.lehrkraft) {
+      var idee = dokument.querySelector(".idee");
+      if (idee) idee.removeAttribute("hidden");
+    }
+  }
+
+  function text(dokument, inhalt) {
+    return dokument.createTextNode ? dokument.createTextNode(inhalt) : Object.assign(dokument.createElement("span"), { textContent: inhalt });
   }
 
   /** Testsystem-Hinweis (wie TestsystemHinweis.tsx in den Apps): Text aus GET <fach>/api/config, Feld testsystemHinweis; ohne Wert bleibt die Seite wie sie ist */
@@ -74,14 +172,14 @@
     dokument.body.classList.add("mit-testsystem");
   }
 
-  function ermittleTestsystem(faecher, holen, dokument) {
-    (async function () {
-      for (var i = 0; i < faecher.length; i++) {
-        var antwort;
-        try { antwort = await holen(faecher[i] + "/api/config"); } catch (e) { continue; }
-        if (antwort && typeof antwort === "object") { zeigeTestsystem(dokument, antwort.testsystemHinweis); return; }
-      }
-    })();
+  /** Fragt die Fächer der Reihe nach, bis eines einen Hinweis meldet (ein Fach ohne Hinweis beendet die Suche nicht); Ergebnis: der Text oder null */
+  async function ermittleTestsystem(faecher, holen) {
+    for (var i = 0; i < faecher.length; i++) {
+      var antwort;
+      try { antwort = await holen(faecher[i] + "/api/config"); } catch (e) { continue; }
+      if (antwort && typeof antwort === "object" && typeof antwort.testsystemHinweis === "string" && antwort.testsystemHinweis.trim()) return antwort.testsystemHinweis;
+    }
+    return null;
   }
 
   function starte(dokument) {
@@ -93,11 +191,11 @@
       var f = kacheln[i].getAttribute("data-fach");
       if (f && FACH.test(f) && faecher.indexOf(f) < 0) faecher.push(f);
     }
-    ermittleTestsystem(faecher, holeJson, dokument);
-    ermittle(faecher, holeJson).then(function (mitKonto) { if (mitKonto && mitKonto.length) zeige(dokument, mitKonto); }, function () { /* bleibt „nicht angemeldet“ */ });
+    ermittleTestsystem(faecher, holeJson).then(function (hinweis) { if (hinweis) zeigeTestsystem(dokument, hinweis); }, function () { /* ohne Banner */ });
+    ermittleZustand(faecher, holeJson).then(function (z) { if (z && z.faecher.length) zeige(dokument, z); }, function () { /* bleibt „nicht angemeldet“ */ });
   }
 
-  var api = { auswerten: auswerten, ermittle: ermittle, zeige: zeige, zeigeTestsystem: zeigeTestsystem };
+  var api = { auswerten: auswerten, zustand: zustand, ermittle: ermittle, ermittleZustand: ermittleZustand, ermittleTestsystem: ermittleTestsystem, zeige: zeige, zeigeTestsystem: zeigeTestsystem, abmelden: abmelden };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { starte(document); });

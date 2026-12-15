@@ -260,7 +260,11 @@ export function fuehreKlasseZusammen(e: KlasseEingabe): KlasseGesamt {
     const zeilenDesFachs = t.kinder;
     const wochenMenge = new Set<string>();
     for (const k of zeilenDesFachs) for (const w of k.kennzahlen.aktivitaet.wochen) wochenMenge.add(w.ab);
-    const wochen = [...wochenMenge].sort().slice(-12).map((ab) => ({ ab, aktiveKinder: zeilenDesFachs.filter((k) => (k.kennzahlen.aktivitaet.wochen.find((w) => w.ab === ab)?.tage ?? 0) > 0).length }));
+    const wochen = [...wochenMenge].sort().slice(-12).map((ab) => ({
+      ab, aktiveKinder: zeilenDesFachs.filter((k) => (k.kennzahlen.aktivitaet.wochen.find((w) => w.ab === ab)?.tage ?? 0) > 0).length,
+      // Ferienwoche (kein Schultag): das Diagramm schraffiert sie, wenn niemand geübt hat
+      ...(istSchulwoche(kal, ab) ? {} : { ferien: true }),
+    }));
     const faellig = zeilenDesFachs.reduce((n, k) => n + k.kennzahlen.hausaufgaben.faellig, 0);
     const puenktlich = zeilenDesFachs.reduce((n, k) => n + k.kennzahlen.hausaufgaben.puenktlich, 0);
     const aktiveKinder = zeilenDesFachs.filter((k) => zustandImFach({ fach: t.fach, imEinsatz: imEinsatz(t), verknuepft: !!k.personId, kennzahlen: k.kennzahlen, zugewiesen: warZugewiesen(k.kennzahlen) }, heute, kal) === "aktiv").length;

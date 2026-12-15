@@ -191,6 +191,11 @@ export interface AnkerAntwort {
   status: "ok";
   anker: "ja" | "nein" | "keine-daten";
   lehrkraftIn: string[] | null;
+  /**
+   * Bei „ja“ über den Klassenweg: die Klassen des Rechts, in denen das Kind in diesem Fach Mitglied ist (nur Schlüssel aus der Anfrage, also nichts,
+   * was die Lehrkraft nicht schon kennt). Der Koordinator nennt damit den Rückweg „Klasse 7c“. Fehlt bei Admin und Einzelkind-Recht.
+   */
+  gruppen?: string[];
 }
 
 /** Kennzahlen von Kindern (GET kind, GET kind-fach, POST personen): `kinder` leer, wenn es nichts zu zeigen gibt */
@@ -330,8 +335,8 @@ export interface ZusammenfassungFach {
   aktiveKinder: number;
   /** Anteil der fälligen Hausaufgaben, die pünktlich waren; `null` ohne fällige */
   hausaufgabenPuenktlich: number | null;
-  /** aktive Kinder je Schulwoche, älteste zuerst (letzte 12 Wochen) */
-  wochen: { ab: string; aktiveKinder: number }[];
+  /** aktive Kinder je Woche, älteste zuerst (letzte 12 Wochen); `ferien` markiert Wochen ohne Schultag (Schraffur im Diagramm) */
+  wochen: { ab: string; aktiveKinder: number; ferien?: boolean }[];
 }
 
 export interface FristZeile { woche: string; fach: string; offen: number; naechste: string | null }
@@ -386,6 +391,11 @@ export interface KindGesamt {
   personId: string | null;
   nurFach: { fach: string; kindId: string } | null;
   name: string;
+  /**
+   * Klasse für den Rückweg („Klasse 7c“): nur über den Klassenweg, eine der Klassen des Rechts, in der ein Fach das Kind als Mitglied meldet.
+   * `null` bei Plattform-Admins, Einzelkind-Recht und Kindern ohne Konto-Zuordnung.
+   */
+  klasse?: { gruppenKey: string; name: string | null; jahrgang: number | null } | null;
   heute: string;
   stand: number;
   faecher: KindFachZeile[];
@@ -417,10 +427,19 @@ export interface KindGesamt {
 export interface MeineUebersicht {
   admin: boolean;
   schulzahlen: boolean;
-  klassen: { gruppenKey: string; name: string; jahrgang: number | null }[];
+  /**
+   * `kinder` und `faecher` nur für die eigenen Klassen einer Klassenlehrkraft (nicht für Plattform-Admins, nicht über MAX_KLASSEN_KURZ Klassen):
+   * größte Kinderzahl eines Fachs und die Fächer, in denen die Klasse Kinder hat. Fehlt ein Fach oder antwortet es nicht, fehlen die Felder.
+   */
+  klassen: { gruppenKey: string; name: string; jahrgang: number | null; kinder?: number | null; faecher?: string[] }[];
   einzelkinder: { personId: string; name: string | null }[];
   faecher: string[];
+  /** Die Lehrkraft hat einen offenen Antrag (Klassenleitung oder Einzelkind), über den noch niemand entschieden hat */
+  antragOffen?: boolean;
 }
+
+/** Bis zu so vielen eigenen Klassen fragt GET meine die Fächer nach Kinderzahl und Fächern (Runde 1, nur Zähler) */
+export const MAX_KLASSEN_KURZ = 12;
 
 /** Antwort der Ansicht eines Kindes oder einer Klasse im Fall `wird-gerechnet`: der Browser fragt mit `?nachfrage=1` erneut */
 export const NACHFRAGE_PARAMETER = "nachfrage";

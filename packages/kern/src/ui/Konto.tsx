@@ -55,7 +55,8 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
   // Rolle einmal in der Kopfzeile; eine Unterzeile je Fach nur, wenn die Rollen in den Fächern voneinander abweichen
   const rollenVerschieden = new Set(faecher.map((f) => f.rolle)).size > 1;
   const rolleText = kid ? "" : ` (${user.isAdmin ? "Lehrkraft, Administration" : "Lehrkraft"})`;
-  const ohneKonto = me?.schicht && me.faecher.length > 0 ? REIHENFOLGE.filter((f) => !me.faecher.some((x) => x.fach === f)) : [];
+  // „Noch kein Konto in“: nur Fächer, die in diesem Container laufen (FAECHER vom Server), nie eine feste Liste; ohne Angabe des Servers keine
+  const ohneKonto = me?.schicht && me.faecher.length > 0 ? [...new Set(me.laufend ?? [])].filter((f) => !me.faecher.some((x) => x.fach === f)).sort((a, b) => rang(a) - rang(b)) : [];
   // Pfad eines Fachs ohne Konto aus dem Pfad eines vorhandenen Fachs („/mathe/“ wird „/musik/“); ohne erkennbares Muster kein Knopf
   const pfadVon = (fach: string) => {
     const vorlage = me?.faecher[0]?.pfad ?? "";

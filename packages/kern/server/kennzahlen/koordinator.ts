@@ -321,6 +321,34 @@ export class Koordinator {
     return fuehreKlasseZusammen({ gruppenKey, name: info.name, jahrgang: info.jahrgang, heute: tagVon(jetzt), stand: jetzt, kalender: kal, teile });
   }
 
+  // --- Kurzangaben der eigenen Klassen (GET meine) -------------------------------------------------------------------------------
+
+  /**
+   * Kinderzahl und Fächer je Klasse für die Auswahl in „Alle Fächer“: nur Runde 1 (Mitglieder, nur IDs und Kürzel, keine Zahlen der Kinder). `kinder` ist die
+   * größte Kinderzahl eines Fachs (wie „bekannte Kinder“), `faecher` die Fächer mit Kindern in der Klasse. Antwortet ein Fach nicht oder bestätigt kein Fach
+   * die Lehrkraft noch als Lehrkraft der Klasse (Dauerprüfung, nicht bei Admins), fehlen die Angaben dieser Klasse (`null`).
+   */
+  async klassenKurz(a: AnsichtAnfrage, gruppen: readonly string[]): Promise<Map<string, { kinder: number; faecher: string[] } | null>> {
+    const faecher = this.faecher();
+    const kopf = this.kopf(a);
+    const aus = new Map<string, { kinder: number; faecher: string[] } | null>();
+    await Promise.all(gruppen.map(async (g) => {
+      const runde = await this.parallel(faecher, async (fach) => {
+        const r = await this.deps.tor(fach, { methode: "GET", pfad: `/mitglieder/${encodeURIComponent(g)}`, header: kopf, fristMs: TEILFRIST_MS });
+        return { fach, r, status: statusAusAntwort(r) };
+      });
+      if (runde.some((x) => x.status !== "ok" && x.status !== "keine-daten")) { aus.set(g, null); return; }
+      const antworten = runde.map((x) => ({ fach: x.fach, m: x.r.body as unknown as MitgliederAntwort }));
+      if (!a.b.admin) {
+        const meldungen = antworten.map((x) => x.m?.lehrkraftIn).filter((l): l is string[] => Array.isArray(l));
+        if (!vereinigeDauerpruefung([g], meldungen).length) { aus.set(g, null); return; }
+      }
+      const zahlen = antworten.map((x) => ({ fach: x.fach, n: Array.isArray(x.m?.mitglieder) ? x.m.mitglieder.length : 0 }));
+      aus.set(g, { kinder: Math.max(0, ...zahlen.map((z) => z.n)), faecher: zahlen.filter((z) => z.n > 0).map((z) => z.fach) });
+    }));
+    return aus;
+  }
+
   // --- Kind (Konto-Person) --------------------------------------------------------------------------------------------------------
 
   /**
@@ -328,8 +356,8 @@ export class Koordinator {
    * Lehrkraft-Mitgliedschaft dieser Person haben. Wirft 404 (kein Recht, dieselbe Antwort wie „gibt es nicht“) oder 503 (kein Fach erreichbar) und gibt sonst
    * die Beleg-Kopfzeilen für die Folgeaufrufe zurück. Plattform-Admins (`ohneAnker`) brauchen keine Runde.
    */
-  private async pruefeKindAnker(a: AnsichtAnfrage, personId: string): Promise<Record<string, string>> {
-    if (a.b.ohneAnker) return {};
+  private async pruefeKindAnker(a: AnsichtAnfrage, personId: string): Promise<{ kopf: Record<string, string>; klasse: string | null }> {
+    if (a.b.ohneAnker) return { kopf: {}, klasse: null };
     const kopf = this.kopf(a);
     const pfad = `/kind/${encodeURIComponent(personId)}`;
     const runde = await this.parallel(this.faecher(), async (fach) => {
@@ -341,10 +369,11 @@ export class Koordinator {
     if (!ankerErlaubt(antworten.map((x) => x.a.anker))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     // Dauerprüfung: eine der Klassen des Rechts hat noch eine Lehrkraft-Mitgliedschaft dieser Person in irgendeinem Fach
     const meldungen = antworten.map((x) => x.a.lehrkraftIn).filter((l): l is string[] => Array.isArray(l));
-    if (!vereinigeDauerpruefung(a.b.ankerKlassen, meldungen).length) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+    const bestaetigt = vereinigeDauerpruefung(a.b.ankerKlassen, meldungen);
+    if (!bestaetigt.length) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     const ja = antworten.find((x) => x.a.anker === "ja")!.fach;
     const beleg = bildeBeleg({ art: "anker", koordinator: this.deps.eigenesFach, gruppen: a.b.ankerKlassen, personen: [personId], anker: ja }, this.env());
-    return beleg ? { [BELEG_KOPF]: beleg, [KOORDINATOR_KOPF]: this.deps.eigenesFach, [ANKER_KOPF]: ja } : {};
+    return { kopf: beleg ? { [BELEG_KOPF]: beleg, [KOORDINATOR_KOPF]: this.deps.eigenesFach, [ANKER_KOPF]: ja } : {}, klasse: rueckKlasse(bestaetigt, antworten.map((x) => x.a)) };
   }
 
   /** Darf diese Lehrkraft das Kind (Konto-Person) sehen? Dieselbe Prüfung wie die Ansicht, ohne Zahlen; für den Druck-Eintrag. Nicht erreichbar: 503 */
@@ -362,7 +391,7 @@ export class Koordinator {
   async kind(a: AnsichtAnfrage, personId: string, name: string | null): Promise<KindGesamt> {
     const faecher = this.faecher();
     const pfad = `/kind/${encodeURIComponent(personId)}`;
-    const zusatz = await this.pruefeKindAnker(a, personId);
+    const { kopf: zusatz, klasse } = await this.pruefeKindAnker(a, personId);
     const teile = await this.parallel(faecher, async (fach): Promise<FachTeil> => {
       const r = await this.deps.tor(fach, { methode: "GET", pfad, query: { warte: String(WARTE_FACH_MS) }, header: this.kopf(a, zusatz), fristMs: TEILFRIST_MS });
       return teilAusAntworten(fach, [r], 0);
@@ -372,7 +401,7 @@ export class Koordinator {
     if (teile.every((t) => t.status === "keine-daten" || t.status === "keine-berechtigung" || t.status === "nicht-erreichbar")) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     const kal = await this.kalender(a);
     const jetzt = this.uhr();
-    return fuehreKindZusammen({ personId, nurFach: null, heute: tagVon(jetzt), stand: jetzt, kalender: kal, name, teile });
+    return { ...fuehreKindZusammen({ personId, nurFach: null, heute: tagVon(jetzt), stand: jetzt, kalender: kal, name, teile }), klasse: klasse ? { gruppenKey: klasse, name: null, jahrgang: null } : null };
   }
 
   /** Kind ohne Konto-Zuordnung: (Fach, users.id), das Recht prüft das Fach (Mitglied einer Klasse der Lehrkraft oder Plattform-Admin) */
@@ -453,6 +482,15 @@ export class Koordinator {
 }
 
 const tagVon = (ms: number): string => new Date(ms).toLocaleDateString("sv-SE");
+
+/**
+ * Klasse für den Rückweg eines Kindes (Klassenweg): die erste Klasse des Rechts, die die Dauerprüfung bestätigt und in der ein Fach das Kind als Mitglied
+ * meldet (`gruppen` der Anker-Antworten). Nur Schlüssel aus dem eigenen Recht, nie eine fremde Klasse; ohne Meldung `null`.
+ */
+export function rueckKlasse(bestaetigt: readonly string[], antworten: readonly Pick<AnkerAntwort, "anker" | "gruppen">[]): string | null {
+  const gemeldet = new Set(antworten.filter((x) => x.anker === "ja").flatMap((x) => (Array.isArray(x.gruppen) ? x.gruppen : [])));
+  return bestaetigt.find((g) => gemeldet.has(g)) ?? null;
+}
 
 /** Das Teilergebnis eines Fachs aus den Antworten (eine oder mehrere, wenn die Liste in Stücke ging): schlechtester Status gewinnt, Kinder werden vereinigt */
 export function teilAusAntworten(fach: string, antworten: readonly TorAntwort[], nichtUeberIserv: number): FachTeil {

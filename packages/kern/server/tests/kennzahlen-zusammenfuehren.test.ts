@@ -198,3 +198,19 @@ test("Kind in zwei Fächern, nur in einem verknüpft: kein A1, A2 und A6 (auch n
   assert.equal(teilweise.ohneKonto.find((z) => z.name === "Anna")!.hinweise, 0, "die unverknüpfte Zeile bekommt nur Regeln, die an einem Fach hängen");
   assert.equal(teilweise.ohneKonto.length, 1);
 });
+
+test("Zusammenfassung je Fach: Wochen ohne Schultag tragen ferien, Schulwochen nicht (das Diagramm schraffiert sie)", () => {
+  const vorwoche = plusTage(montag(HEUTE), -7);
+  const kal = kalenderAusFerien([[vorwoche, plusTage(vorwoche, 4)]]);
+  const k = fuehreKlasseZusammen({
+    gruppenKey: "g1", name: "7a", jahrgang: 7, heute: HEUTE, stand: 2_000, kalender: kal,
+    teile: [teil("mathe", [kind("mathe", "m1", "p1", "Anna", { tage: [plusTage(vorwoche, 1), gestern] })])],
+  });
+  const wochen = k.zusammenfassung[0]!.wochen;
+  const ferien = wochen.find((w) => w.ab === vorwoche);
+  assert.ok(ferien, "die Ferienwoche mit Übung steht im Verlauf");
+  assert.equal(ferien!.ferien, true);
+  assert.ok(wochen.filter((w) => w.ab !== vorwoche).every((w) => w.ferien === undefined), "Schulwochen ohne Feld");
+  const ohne = klasse([teil("mathe", [kind("mathe", "m1", "p1", "Anna", { tage: [plusTage(vorwoche, 1)] })])]);
+  assert.ok(ohne.zusammenfassung[0]!.wochen.every((w) => w.ferien === undefined), "ohne Ferien im Kalender nie");
+});

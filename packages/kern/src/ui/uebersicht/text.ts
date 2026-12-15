@@ -98,6 +98,18 @@ export function klassenAnzeige(name: string | null | undefined, jahrgang?: numbe
   return n;
 }
 
+/**
+ * Unterzeile einer Klasse in der Auswahl von „Alle Fächer“: „24 Kinder · Mathe, Physik“, ohne Zahlen der Jahrgang; ohne beides leer.
+ * `kinder` und `faecher` kommen nur für eigene Klassen und nur, wenn alle Fächer geantwortet haben.
+ */
+export function klasseUnterzeile(k: { jahrgang: number | null; kinder?: number | null; faecher?: readonly string[] }): string {
+  if (typeof k.kinder === "number") {
+    const teile = [kinderText(k.kinder), ...(k.faecher && k.faecher.length ? [k.faecher.map(fachName).join(", ")] : [])];
+    return teile.join(" · ");
+  }
+  return k.jahrgang ? `Jahrgang ${k.jahrgang}` : "";
+}
+
 /** Klassen nach Jahrgang (aufsteigend, ohne Jahrgang zuletzt), dann nach Name mit Zahlen als Zahlen */
 export function sortiereKlassen<T extends { name: string; jahrgang: number | null }>(klassen: readonly T[]): T[] {
   return [...klassen].sort((a, b) => (a.jahrgang ?? 99) - (b.jahrgang ?? 99) || a.name.localeCompare(b.name, "de", { numeric: true }));

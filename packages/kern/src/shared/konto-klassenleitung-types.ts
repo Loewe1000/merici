@@ -22,7 +22,8 @@ export interface KlassenleitungMein {
   zuBestaetigen: ZuBestaetigen[];
 }
 
-export interface BelegZeile { fach: string; kinder: number; lehrkraefte: number }
+/** Belege je Fach: Kinder und Lehrkräfte über IServ; `lehrkraftDabei`: die antragstellende Lehrkraft steht in diesem Fach selbst in der Klasse (fehlt bei älteren Servern) */
+export interface BelegZeile { fach: string; kinder: number; lehrkraefte: number; lehrkraftDabei?: boolean }
 export interface OffenerAntragZeile {
   id: string;
   art: "klasse" | "einzelkind";
@@ -113,7 +114,7 @@ export function liesKlassenleitungAdmin(w: unknown): KlassenleitungAdmin | null 
     const id = str(a.id);
     const art = a.art === "klasse" || a.art === "einzelkind" ? a.art : null;
     if (!id || !art) continue;
-    const belege = liste(a.belege).map((b) => ({ fach: str(b.fach) ?? "", kinder: zahl(b.kinder) ?? 0, lehrkraefte: zahl(b.lehrkraefte) ?? 0 })).filter((b) => b.fach);
+    const belege = liste(a.belege).map((b): BelegZeile => ({ fach: str(b.fach) ?? "", kinder: zahl(b.kinder) ?? 0, lehrkraefte: zahl(b.lehrkraefte) ?? 0, ...(typeof b.lehrkraftDabei === "boolean" ? { lehrkraftDabei: b.lehrkraftDabei } : {}) })).filter((b) => b.fach);
     antraege.push({
       id, art, gruppenKey: str(a.gruppenKey), schluesselArt: str(a.schluesselArt), klasseName: str(a.klasseName), antragstellerName: str(a.antragstellerName), kindName: str(a.kindName),
       begruendung: str(a.begruendung), verlaengerung: a.verlaengerung === true, platzFrei: zahl(a.platzFrei), belege,

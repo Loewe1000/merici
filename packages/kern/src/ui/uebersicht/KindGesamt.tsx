@@ -11,7 +11,7 @@ import { HinweisListe } from "./HinweisListe";
 import { Laden, Seite } from "./Seite";
 import { FaecherStreifen } from "./FaecherStreifen";
 import { klassenNamen, uebersichtHref } from "./adressen";
-import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, datumKurz, fehlerText, standText, teilstatus, wocheLaeuft } from "./text";
+import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, datumKurz, fehlerText, klassenAnzeige, standText, teilstatus, wocheLaeuft } from "./text";
 import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { useAnsicht } from "./useAnsicht";
@@ -29,7 +29,11 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
     void uebersichtApi.druck(personId ? { gegenstand: "kind", personId } : { gegenstand: "kind-fach", fach: nurFach!.fach, userId: nurFach!.userId });
     window.print();
   };
-  const crumbs = [{ label: "Alle Fächer", href: uebersichtHref.start() }, ...(rueckKlasse ? [{ label: klassenNamen.get(rueckKlasse) ?? "Klasse", href: uebersichtHref.klasse(rueckKlasse) }] : [])];
+  // Rückweg: die zuletzt geöffnete Klasse, sonst die Klasse, die der Server nennt (Kind direkt geöffnet, etwa aus einem Lesezeichen)
+  const serverKlasse = daten?.klasse ?? null;
+  const rueck = rueckKlasse ?? serverKlasse?.gruppenKey ?? null;
+  const rueckName = rueck ? klassenNamen.get(rueck) ?? (serverKlasse?.gruppenKey === rueck ? klassenAnzeige(serverKlasse.name, serverKlasse.jahrgang) : "Klasse") : null;
+  const crumbs = [{ label: "Alle Fächer", href: uebersichtHref.start() }, ...(rueck ? [{ label: rueckName, href: uebersichtHref.klasse(rueck) }] : [])];
   if (fehler) {
     return (
       <Seite>
@@ -60,7 +64,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
       />
       {rechnet && <p className="ue-teil" role="status"><span className="spinner" aria-hidden="true" />Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig. Zahlen über mehrere Fächer sind ohne das fehlende Fach gerechnet.</p></div>}
-      {k.nurFach && <p className="ue-teil" role="note">Wir kennen dieses Kind nur in {fachName(k.nurFach.fach)}. Es ist noch nicht mit seinen anderen Fächern verbunden, deshalb fehlen Zahlen aus den anderen Fächern. {rueckKlasse ? <>In der Matrix der <a href={uebersichtHref.klasse(rueckKlasse)}>{klassenNamen.get(rueckKlasse) ?? "Klasse"}</a> kannst du bei diesem Kind „Verknüpfung vorschlagen“ wählen.</> : <>Öffne dazu die Klasse des Kindes und wähle in der Matrix bei diesem Kind „Verknüpfung vorschlagen“.</>}</p>}
+      {k.nurFach && <p className="ue-teil" role="note">Wir kennen dieses Kind nur in {fachName(k.nurFach.fach)}. Es ist noch nicht mit seinen anderen Fächern verbunden, deshalb fehlen Zahlen aus den anderen Fächern. {rueck ? <>In der Matrix der <a href={uebersichtHref.klasse(rueck)}>{rueckName}</a> kannst du bei diesem Kind „Verknüpfung vorschlagen“ wählen.</> : <>Öffne dazu die Klasse des Kindes und wähle in der Matrix bei diesem Kind „Verknüpfung vorschlagen“.</>}</p>}
       {!k.vollstaendig && !k.nurFach && <p className="ue-klein">Nicht in allen Fächern verknüpft: Hinweise über mehrere Fächer entfallen.</p>}
       {k.mitgliedschaftUnsicher && <p className="ue-klein">Seit dem Beginn des Schuljahres keine Anmeldung: Die Klassenzugehörigkeit kann veraltet sein.</p>}
 

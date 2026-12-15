@@ -181,10 +181,16 @@ button, a.button, .number-pad, .choice-button, .ct-card, .chapter-tile, .gap-num
 
 /* ---------- Seitenrahmen ---------- */
 
+/* top: unter dem Banner „Testsystem“ (TestsystemHinweis setzt --testsystem-hoehe nur, solange es zu sehen ist; sonst 0, wie bisher) */
 .topbar {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px;
   max-width: 1100px; margin: 0 auto;
+  top: var(--testsystem-hoehe, 0px);
   padding: calc(12px + var(--safe-top)) max(16px, var(--safe-right)) 12px max(16px, var(--safe-left));
+}
+/* Druck: ohne Kopfleiste und ohne die Navigation der Verwaltung (Brotkrumen und Reiter über der Seite) */
+@media print {
+  .topbar, .admin-page > .page-top .crumbs, .admin-page > .page-top .tabs { display: none !important; }
 }
 .topbar-home { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; border-radius: 12px; }
 .topbar-right { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
@@ -2145,7 +2151,7 @@ div.pop-layer > .pop { position: fixed; top: 0; left: 0; right: auto; z-index: 1
 .menu-item > svg { flex-shrink: 0; }
 .menu-item > .muted { margin-left: auto; font-weight: 500; }
 a.menu-item { text-decoration: none; }
-.menu-item.on { background: var(--accent-soft); color: var(--accent-strong); }
+.menu-item.on, .menu-item.active { background: var(--accent-soft); color: var(--accent-strong); }
 .menu-item.danger { color: var(--bad); }
 .menu-item:disabled { opacity: .45; cursor: default; }
 @media (hover: hover) { .menu-item:not(:disabled):not(.on):hover { background: var(--surface-2); } }

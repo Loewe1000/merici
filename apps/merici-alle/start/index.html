@@ -2,7 +2,8 @@
 <!-- Startseite des gemeinsamen Containers (apps/merici-alle): Fach wählen. Der Verteiler (verteiler.mjs) setzt beim Ausliefern
      das Standardfach ein ({{STANDARD}}), lässt Kacheln nicht laufender Fächer weg und rückt Fächer im Aufbau (FAECHER_IM_AUFBAU)
      als kleinen Verweis in den Fuß (Platzhalter AUFBAU). Ziel von „Fach wechseln“ in den Apps.
-     „Dein Fach fehlt?“ führt zum Ideen-Board ideen.mathemensch.de (Fider), dort schlagen Lehrkräfte vor und stimmen ab.
+     „Dein Fach fehlt?“ führt zum Ideen-Board ideen.mathemensch.de (Fider), dort schlagen Lehrkräfte vor und stimmen ab; anmeldezustand.js zeigt
+     den Satz nur angemeldeten Lehrkräften. Angemeldet steht im Kopf „Angemeldet als <Vorname>. Mein Konto · Abmelden“.
      Unter /anmelden (QR-Code der Karte „Merici“, #code=…) zeigt code.js das Feld für einen Code für alle Fächer (Paket 15).
      Merici-App als Ganzes (Paket 16, wurzel-app.mjs): Mit Konto-Sitzung setzt der Verteiler den Verweis auf das Manifest und das Fach der
      Anmeldung (Meta „merici-push-fach“) ein; mitteilungen.js zeigt dann den Abschnitt „Mitteilungen“. Ohne sie fallen Skript, Abschnitt und
@@ -68,10 +69,15 @@
       .testsystem-hinweis strong { padding: 0 .55rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / .7); letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; }
       body.mit-testsystem { padding-top: max(66px, calc(env(safe-area-inset-top) + 26px)); }
       .anmeldezustand { margin: 12px 0 0; font-size: .95rem; line-height: normal; color: var(--muted, inherit); }
+      .anmeldezustand a, .anmeldezustand button.abmelden { color: var(--fg); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+      .anmeldezustand button.abmelden { background: none; border: 0; padding: 0; cursor: pointer; }
+      .anmeldezustand button.abmelden:disabled { opacity: .6; cursor: default; }
+      .anmeldezustand a:focus-visible, .anmeldezustand button.abmelden:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+      .idee[hidden] { display: none; }
       li.hat-konto a.fach { border-color: var(--konto); position: relative; }
       li.hat-konto a.fach::after { content: "\2713  Dein Konto"; font-size: .8rem; font-weight: 700; color: var(--konto); }
       li:not(.hat-konto) a.fach::after { content: "Noch kein Konto"; font-size: .8rem; color: var(--muted); }
-      /* Platz der Zeile „Du bist angemeldet …“ schon vorher freihalten, damit die Seite beim Eintreffen der Antwort nicht springt */
+      /* Platz der Zeile „Angemeldet als …“ schon vorher freihalten, damit die Seite beim Eintreffen der Antwort nicht springt */
       body:not(.angemeldet) header::after { content: "\00a0"; margin: 12px 0 0; font-size: .95rem; }
       body:not(.angemeldet) a.fach::after { content: none; }
       footer.aufbau { margin-top: 40px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; color: var(--muted); font-size: .85rem; }
@@ -152,7 +158,7 @@
         <p id="mitteilungen-meldung" role="status"></p>
       </section>
       <p class="app-wege">Auf den Home-Bildschirm: Von dieser Seite aus legst du Merici mit allen Fächern ab. Von einer Fachseite aus bekommst du die App nur für dieses Fach.</p>
-      <p class="idee">Dein Fach fehlt? <a href="https://ideen.mathemensch.de/">Als Lehrkraft eine Idee vorschlagen</a></p>
+      <p class="idee" hidden>Dein Fach fehlt? <a href="https://ideen.mathemensch.de/">Als Lehrkraft eine Idee vorschlagen</a></p>
     </main>
     <footer class="aufbau">Im Aufbau:{{AUFBAU}}</footer>
   </body>

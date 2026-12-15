@@ -12,7 +12,7 @@ export interface KontoFach {
   pfad: string;
 }
 
-/** GET /api/konto/me: ohne Fachdaten, auch ohne Namen. Ohne laufende Konto-Schicht: schicht=false, alles andere leer. */
+/** GET /api/konto/me: ohne Fachdaten, als Name nur der Vorname der eigenen Person. Ohne laufende Konto-Schicht: schicht=false, alles andere leer. */
 export interface KontoMe {
   /** läuft die Konto-Schicht in diesem Fach? */
   schicht: boolean;
@@ -22,6 +22,10 @@ export interface KontoMe {
   angemeldet: boolean;
   /** Fächer der Person, in denen sie ein Konto hat (nur wenn angemeldet) */
   faecher: KontoFach[];
+  /** Fächer, die in diesem Container laufen (FAECHER), für „Noch kein Konto in: …“; nur mit laufender Konto-Schicht */
+  laufend?: string[];
+  /** Vorname der angemeldeten Person aus der Fach-Zeile des antwortenden Fachs (nur das erste Wort), für „Angemeldet als …“ auf der Startseite */
+  vorname?: string;
 }
 
 /** Antwort 401 von /api/me mit code „no-assignment“: Konto-Sitzung da, im Fach aber (noch) keine frische Zuordnung */

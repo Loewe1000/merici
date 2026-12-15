@@ -180,7 +180,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
           <h2 id="ue-zus" className="ue-h2 ue-kopf-abstand">Zusammenfassung je Fach</h2>
           <ul className="ue-streifen ue-streifen-zwei">
             {k.zusammenfassung.filter((z) => z.imEinsatz).map((z) => {
-              const punkte = ohneLeerenAnfang(z.wochen.map((w) => ({ ab: w.ab, wert: w.aktiveKinder })));
+              const punkte = ohneLeerenAnfang(z.wochen.map((w) => ({ ab: w.ab, wert: w.aktiveKinder, ferien: w.ferien })));
               const laeuft = laufendDiagramm(punkte);
               return (
                 <li key={z.fach}>
@@ -201,7 +201,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
             })}
           </ul>
           <p className="ue-klein ue-abstand-oben">Die Skala der Balken reicht bis zur Zahl der Kinder im Fach. Ein flacher Strich heißt: in dieser Woche hat kein Kind geübt.{k.zusammenfassung.some((z) => z.imEinsatz && laufendDiagramm(z.wochen)) ? " Die letzte Woche läuft noch und ist gestrichelt." : ""}</p>
-          <WochenLegende ferien={false} laufend={k.zusammenfassung.some((z) => z.imEinsatz && laufendDiagramm(z.wochen))} />
+          <WochenLegende ferien={k.zusammenfassung.some((z) => z.imEinsatz && z.wochen.some((w) => w.ferien && w.aktiveKinder === 0))} laufend={k.zusammenfassung.some((z) => z.imEinsatz && laufendDiagramm(z.wochen))} />
           {k.zusammenfassung.every((z) => !z.imEinsatz) && <p className="muted">In dieser Klasse ist zurzeit kein Fach im Einsatz.</p>}
           {reichweiteSatz && (
             <>

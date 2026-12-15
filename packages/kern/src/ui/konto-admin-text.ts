@@ -1,14 +1,20 @@
 // Texte und kleine Entscheidungen der Verwaltung des Kontos (AdminKonten.tsx, KontoAntrag.tsx), ohne React und ohne Browser, damit sie in
 // Node getestet werden können. Texte an Lehrkräfte: sachlich, ohne Anrede, nie „du“ (Plan, Standardabnahme „Neue Texte“).
+// Einheitliche Begriffe (Kritikrunden): „Verbinden“ (nicht „verknüpfen“) für zwei Fach-Personen, „Nicht dieselbe Person“ für das Ablehnen eines
+// Zweifelsfalls, „Konto“ statt „Konto-Person“, „Vorgang“ statt „Operation“, „Kennung“ statt „Identität“; Datum immer mit vierstelligem Jahr.
 import { FACH_NAMEN, fachName } from "../shared/konto-types";
-import type { AntragZeile, AuskunftTabelle, FachSuchZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, ZuordnungZeile, ZusammenVorpruefung } from "../shared/konto-admin-types";
+import type { AntragZeile, AuskunftTabelle, FachSuchZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, VorschlagSeite, ZuordnungZeile, ZusammenVorpruefung } from "../shared/konto-admin-types";
+
+/** Feste Beschriftungen der Knöpfe an einem Zweifelsfall (dieselben Wörter in Liste, Dialog und Rückmeldung) */
+export const KNOPF_VERBINDEN = "Verbinden";
+export const KNOPF_NICHT_DIESELBE = "Nicht dieselbe Person";
 
 export const ROLLE_TEXT: Record<string, string> = { teacher: "Lehrkraft", student: "Schüler:in" };
 export const rolleText = (rolle: string): string => ROLLE_TEXT[rolle] ?? rolle;
 
 /** Warum ein Zweifelsfall entstand (Grund des Vorschlags aus der Konto-Datenbank) */
 export const GRUND_TEXT: Record<string, string> = {
-  "mehrere-personen": "Mehrere Konto-Personen passen zu derselben Kennung.",
+  "mehrere-personen": "Mehrere Konten passen zu derselben Kennung.",
   rolle: "Die Rolle ist verschieden (Lehrkraft in einem, Schüler:in im anderen Fach).",
   "doppelt-im-fach": "Zwei Personen im selben Fach tragen dieselbe Kennung.",
   "kennung-konflikt": "Die Kennung gehört schon zu einer anderen Fach-Person.",
@@ -17,7 +23,7 @@ export const grundText = (grund: string): string => GRUND_TEXT[grund] ?? "Unklar
 
 /** Beschriftung der Zähler der Konto-Seite einer Auskunft */
 export const KONTO_ZAEHLER_TEXT: Record<string, string> = {
-  identitaeten: "Identitäten (Kennungen je Fach)",
+  identitaeten: "Kennungen je Fach",
   sitzungen: "Konto-Sitzungen",
   anmeldecodes: "Anmeldecodes (für alle Fächer)",
   pushAbos: "Geräte mit Mitteilungen der Merici-App",
@@ -49,7 +55,7 @@ export const tabellenText = (t: AuskunftTabelle): string => `${t.tabelle} (${t.s
 export const zuordnungText = (z: ZuordnungZeile): string => `${z.name || "ohne Namen"}, ${fachName(z.fach)}, ${rolleText(z.rolle)}`;
 export const personText = (p: PersonZeile): string => p.zuordnungen.map((z) => `${z.name || "ohne Namen"} (${fachName(z.fach)})`).join(" und ") || "ohne Zuordnung";
 
-/** „auch in: Physik“ für eine Fach-Person: die übrigen Fächer der Konto-Person */
+/** „auch in: Physik“ für eine Fach-Person: die übrigen Fächer ihres Kontos */
 export function auchIn(p: PersonZeile, fach: string): string[] {
   return [...new Set(p.zuordnungen.map((z) => z.fach).filter((f) => f !== fach))].map(fachName);
 }
@@ -60,7 +66,7 @@ export function auswahlUmschalten(auswahl: string[], id: string): string[] {
   return [...auswahl, id].slice(-2);
 }
 
-/** Der Server lehnte ein Zusammenführen mit einem Code ab, den eine ausdrückliche Bestätigung aufhebt: Name des Schalters und Knopfbeschriftung */
+/** Der Server lehnte einen Vorgang (Zusammenführen, Verbinden) mit einem Code ab, den eine ausdrückliche Bestätigung aufhebt: Name des Schalters und Knopfbeschriftung */
 export interface Ausnahme { schalter: "rollenAusnahme" | "kinderRechteBestaetigt" | "trotzSperrliste"; knopf: string }
 export function ausnahmeFuerCode(code: string | undefined): Ausnahme | null {
   switch (code) {
@@ -127,17 +133,17 @@ export const FRISCH_HINWEIS = "Für Zusammenführen, Trennen, Sperren, Entsperre
 export const FREIGABE_NEU_ANFRAGEN = "Die Anfrage enthält die dafür nötige ausdrückliche Bestätigung nicht. Bitte die Anfrage ablehnen. Die anfragende Person kann den Vorgang dann in der Personenliste neu anfragen und dort die Bestätigung geben.";
 
 export const freigabeArtText = (f: Pick<FreigabeZeile, "art">): string =>
-  f.art === "zusammenfuehren" ? "Zusammenführen zweier Personen" : f.art === "verknuepfen" ? "Verknüpfen zweier Fach-Personen von Hand" : f.art === "recht-vergeben" ? "Recht für die fachübergreifenden Ansichten vergeben" : "Entsperren einer Person";
+  f.art === "zusammenfuehren" ? "Zusammenführen zweier Konten" : f.art === "verknuepfen" ? "Zwei Fach-Personen von Hand verbinden" : f.art === "recht-vergeben" ? "Recht für die fachübergreifenden Ansichten vergeben" : "Entsperren einer Person";
 
 /** Kurzer Satz zu einem Antrag der Lehrkraft: „Kind X (Mathe) hat auch Zugang in Physik“ */
 export const antragText = (a: Pick<AntragZeile, "kind" | "fach" | "zielFach">): string =>
   `${a.kind.name || "Ein Kind"} (${fachName(a.fach)}) hat auch Zugang${a.zielFach ? ` in ${fachName(a.zielFach)}` : " in einem anderen Fach"}.`;
 
-/** Tag und Uhrzeit für Listen (Zeitangaben des Servers sind ISO) */
+/** Tag und Uhrzeit für Listen (Zeitangaben des Servers sind ISO): „10.12.2026, 09:00“, das Jahr immer vierstellig */
 export function zeitText(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("de-DE", { day: "numeric", month: "numeric", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 /** Wer die Reiter „Konten“ sieht: nur bei laufender Konto-Schicht, als Fach-Admin oder Plattform-Admin */
@@ -147,7 +153,7 @@ export const kontenTabSichtbar = (s: KontoAdminStatus | null | undefined): boole
 export const antragZielFaecher = (eigenes: string): string[] => Object.keys(FACH_NAMEN).filter((f) => f !== eigenes);
 export const ANTRAG_MAX_ZEICHEN = 500;
 
-// ---- Fach-Personen von Hand verknüpfen (Paket 13)
+// ---- Fach-Personen von Hand verbinden (Paket 13)
 
 /** Herkunft einer Fach-Person in der Auswahl: woher sie sich anmeldet (und ob sich damit überhaupt eine Konto-Sitzung ergäbe) */
 export const HERKUNFT_TEXT: Record<FachSuchZeile["herkunft"], string> = {
@@ -160,7 +166,7 @@ export const HERKUNFT_TEXT: Record<FachSuchZeile["herkunft"], string> = {
 /** Zeile der Auswahl: „Name, Schüler:in, IServ, auch in Physik“ (ohne Namen ein Hinweis statt einer leeren Stelle) */
 export function fachSuchText(p: FachSuchZeile): string {
   const auch = p.auchIn.length ? `, auch in ${p.auchIn.map(fachName).join(" und ")}` : "";
-  return `${p.name || "ohne Namen"}, ${rolleText(p.rolle)}, ${HERKUNFT_TEXT[p.herkunft]}${p.konto ? "" : ", noch ohne Konto-Person"}${auch}`;
+  return `${p.name || "ohne Namen"}, ${rolleText(p.rolle)}, ${HERKUNFT_TEXT[p.herkunft]}${p.konto ? "" : ", noch ohne Konto"}${auch}`;
 }
 
 /** Kurze Beschriftung einer gewählten Fach-Person: „Name (Mathe)“ */
@@ -169,14 +175,30 @@ export const fachPersonKurz = (p: { name: string; fach: string }): string => `${
 /** Mindestlänge der Suche (wie im Server), danach erst fragt die Auswahl nach */
 export const FACHSUCHE_MIN = 2;
 
-/** Beim Verknüpfen von Hand: wo erst eine Konto-Person entsteht (Hinweis im Dialog); null, wenn beide schon eine haben */
+/** Beim Verbinden von Hand: wo erst ein Konto entsteht (Hinweis im Dialog); null, wenn beide schon eins haben */
 export function neuePersonenText(neuePersonen: number): string | null {
   if (neuePersonen <= 0) return null;
   return neuePersonen === 1
-    ? "Für eine der beiden Fach-Personen entsteht dabei erst eine Konto-Person."
-    : "Für beide Fach-Personen entsteht dabei erst eine Konto-Person.";
+    ? "Für eine der beiden Fach-Personen entsteht dabei erst ein Konto."
+    : "Für beide Fach-Personen entsteht dabei erst ein Konto.";
 }
 
-/** Namen der Fach-Personen einer Freigabe zum Verknüpfen von Hand, sonst null */
+/** Namen der Fach-Personen einer Freigabe zum Verbinden von Hand, sonst null */
 export const freigabeFachPersonenText = (f: Pick<FreigabeZeile, "fachPersonen">): string | null =>
   f.fachPersonen.length ? f.fachPersonen.map(fachPersonKurz).join(" und ") : null;
+
+// ---- Zweifelsfälle
+
+/** Kurzangabe einer Klasse: „Klasse 7c“ (auch aus „7c“ und „Klasse7c“), sonst der Name; mit Jahrgang nur, wenn der Name ihn nicht nennt */
+export function klasseKurz(k: { name: string; jahrgang: number | null }): string {
+  const n = k.name.trim().replace(/^Klasse\s*/i, "");
+  if (/^\d{1,2}[a-z]?$/i.test(n)) return `Klasse ${n}`;
+  return k.jahrgang != null && !n.includes(String(k.jahrgang)) ? `${n} (Jahrgang ${k.jahrgang})` : n;
+}
+
+/** Eine Seite eines Zweifelsfalls zum Unterscheiden: „Mathe: Schüler:in, Klasse 7c“; ohne Fach-Zeile „Mathe: nicht mehr vorhanden“ */
+export function vorschlagSeiteText(s: Pick<VorschlagSeite, "fach" | "rolle" | "klassen" | "userId">): string {
+  if (!s.userId || !s.rolle) return `${fachName(s.fach)}: nicht mehr vorhanden`;
+  const klassen = s.klassen.map(klasseKurz).join(", ");
+  return `${fachName(s.fach)}: ${rolleText(s.rolle)}${klassen ? `, ${klassen}` : ", ohne Klasse"}`;
+}

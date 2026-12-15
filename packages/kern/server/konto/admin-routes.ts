@@ -81,6 +81,26 @@ function fachZeile(roh: KontoRoh, fach: string, userId: string): { name: string;
   return r ? { name: r.name ?? "", rolle: r.role ?? "" } : null;
 }
 
+/**
+ * Klassen einer Fach-Person aus den Fach-Tabellen (Klassen über IServ, ohne Demo), für die Zweifelsfälle: Name und Jahrgang, damit Plattform-Admins
+ * zwei gleichnamige Kinder unterscheiden können. Höchstens drei, nach Name; ohne Tabellen leer.
+ */
+function klassenDerFachPerson(roh: KontoRoh, fach: string, userId: string): { name: string; jahrgang: number | null }[] {
+  if (!FACH_NAME.test(fach) || !tabelleDa(roh, `${fach}__classes`) || !tabelleDa(roh, `${fach}__memberships`)) return [];
+  return alle<{ name: string; grade: number | null }>(
+    roh,
+    `SELECT DISTINCT c.name AS name, c.grade AS grade FROM "${fach}__memberships" m JOIN "${fach}__classes" c ON c.id = m.class_id
+      WHERE m.user_id = ? AND m.source <> 'demo' ORDER BY c.name LIMIT 3`,
+    userId,
+  ).map((k) => ({ name: k.name, jahrgang: k.grade ?? null }));
+}
+
+/** Eine Seite eines Zweifelsfalls: Name, Rolle und Klassen aus der Fach-Zeile zur Anfragezeit (ohne Fach-Zeile leer) */
+function vorschlagSeite(roh: KontoRoh, fach: string, userId: string | null): { fach: string; userId: string | null; name: string; rolle: string | null; klassen: { name: string; jahrgang: number | null }[] } {
+  const z = userId ? fachZeile(roh, fach, userId) : null;
+  return { fach, userId, name: z?.name ?? "", rolle: z?.rolle || null, klassen: userId && z ? klassenDerFachPerson(roh, fach, userId) : [] };
+}
+
 /** Suchbegriff der Listen: höchstens 100 Zeichen, sonst 400; leer = keine Suche */
 function suchbegriff(c: Context): string {
   const roh = c.req.query("suche")?.trim() ?? "";
@@ -304,8 +324,8 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     id: v.id,
     angelegt: v.created_at,
     grund: v.grund,
-    a: { fach: v.fach_a, userId: v.user_a, name: v.user_a ? fachZeile(k.roh, v.fach_a, v.user_a)?.name ?? "" : "" },
-    b: { fach: v.fach_b, userId: v.user_b, name: v.user_b ? fachZeile(k.roh, v.fach_b, v.user_b)?.name ?? "" : "" },
+    a: vorschlagSeite(k.roh, v.fach_a, v.user_a),
+    b: vorschlagSeite(k.roh, v.fach_b, v.user_b),
   });
 
   app.get("/plattform/vorschlaege", (c) => kontoPruefung(() => {

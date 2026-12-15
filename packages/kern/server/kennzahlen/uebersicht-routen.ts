@@ -1,6 +1,7 @@
 // Routen der fachübergreifenden Ansichten für den Browser (Plan einheitliche Anmeldung, 8.2 und 8.3 A und B, Paket 11a): /api/konto/uebersicht/…
 //
-//   GET  /meine                         was die Lehrkraft in „Alle Fächer“ sehen darf (Menüeintrag, Auswahl der Klassen und Einzelkinder)
+//   GET  /meine                         was die Lehrkraft in „Alle Fächer“ sehen darf (Menüeintrag, Auswahl der Klassen und Einzelkinder);
+//                                       ?zahlen=1 mit Kinderzahl und Fächern der eigenen Klassen, antragOffen bei eigenem offenem Antrag
 //   GET  /klasse/:gruppenKey            Klasse über alle Fächer (Matrix, Hinweise, Zusammenfassung, Fristen, Verknüpfung)
 //   GET  /kind/:personId                Kind über alle Fächer (Konto-Person)
 //   GET  /kind-fach/:fach/:userId       Kind ohne Konto-Zuordnung: nur dieses Fach
@@ -22,12 +23,12 @@
 import type { DatabaseSync } from "node:sqlite";
 import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
-import type { MeineUebersicht } from "../../src/shared/kennzahlen.ts";
+import { MAX_KLASSEN_KURZ, type MeineUebersicht } from "../../src/shared/kennzahlen.ts";
 import { profil } from "../../src/shared/profil.ts";
 import { BESETZT_SEKUNDEN, BESETZT_TEXT, istDatenbankBesetzt } from "../db-besetzt.ts";
 import { HttpError, readJson } from "../errors.ts";
 import { fachSchluessel } from "../fach-db/fach-database.ts";
-import { pruefeAnsichtRecht, TEXT_KEIN_RECHT, type Berechtigung, type Gegenstand } from "../konto/ansicht-recht.ts";
+import { offenerAntragDerSitzung, pruefeAnsichtRecht, TEXT_KEIN_RECHT, type Berechtigung, type Gegenstand } from "../konto/ansicht-recht.ts";
 import { kontoFach } from "../konto/db.ts";
 import { istAnkreuzbar } from "../konto/klasse.ts";
 import { kontoCookieName } from "../konto/schalter.ts";
@@ -108,7 +109,16 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
 
   // --- Menü: was darf ich sehen? -------------------------------------------------------------------------------------------------------
   r.get("/meine", async (c) => {
-    const b = pruefeAnsichtRecht(db, c, { art: "irgendeine" }, opt());
+    let b: Berechtigung;
+    try {
+      b = pruefeAnsichtRecht(db, c, { art: "irgendeine" }, opt());
+    } catch (fehler) {
+      // noch kein Recht, aber ein eigener offener Antrag: eine leere Auswahl mit dem Hinweis „Dein Antrag ist eingegangen“ (der Menüeintrag bleibt aus)
+      if (fehler instanceof HttpError && fehler.status === 403 && fehler.extra?.code === "keine-berechtigung" && internesGeheimnis(env()) && offenerAntragDerSitzung(db, c, opt())) {
+        return c.json<MeineUebersicht>({ admin: false, schulzahlen: false, klassen: [], einzelkinder: [], faecher: koordinator.faecher(), antragOffen: true });
+      }
+      throw fehler;
+    }
     geoeffnet();
     const klassen = b.admin ? alleKlassenInfos(db) : [...klassenInfos(db, b.klassen).values()];
     const bekannt = new Set(klassen.map((k) => k.gruppenKey));
@@ -116,11 +126,22 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     for (const g of b.admin ? [] : b.klassen) if (!bekannt.has(g)) klassen.push({ gruppenKey: g, name: "Klasse", jahrgang: null });
     const einzel = b.admin ? [] : b.einzelkinder;
     const namen = einzel.length ? await koordinator.namen(anfrage(c, b, "meine"), einzel) : {};
+    // ?zahlen=1 (nur die Auswahlseite, nie der Menüeintrag): Kinderzahl und Fächer der eigenen Klassen, gedrosselt wie eine Ansicht; gedrosselt ohne Zahlen
+    let kurz = new Map<string, { kinder: number; faecher: string[] } | null>();
+    const eigene = b.admin ? [] : b.klassen.filter(istAnkreuzbar);
+    if (c.req.query("zahlen") === "1" && eigene.length > 0 && eigene.length <= MAX_KLASSEN_KURZ) {
+      const a = anfrage(c, b, "meine");
+      if (!(await koordinator.drosseln(b.personId, "ansicht", false))) kurz = await koordinator.klassenKurz(a, eigene);
+    }
     return c.json<MeineUebersicht>({
       admin: b.admin, schulzahlen: b.schulzahlen,
-      klassen: klassen.map((k) => ({ gruppenKey: k.gruppenKey, name: k.name, jahrgang: k.jahrgang })),
+      klassen: klassen.map((k) => {
+        const z = kurz.get(k.gruppenKey);
+        return { gruppenKey: k.gruppenKey, name: k.name, jahrgang: k.jahrgang, ...(z ? { kinder: z.kinder, faecher: z.faecher } : {}) };
+      }),
       einzelkinder: einzel.map((personId) => ({ personId, name: namen[personId] ?? null })),
       faecher: koordinator.faecher(),
+      ...(!b.admin && offenerAntragDerSitzung(db, c, opt()) ? { antragOffen: true } : {}),
     });
   });
 
@@ -253,6 +274,11 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     const gesamt = await koordinator.kind(a, personId, null);
     if (!a.nachfrage) protokolliereAnsicht(db, b.personId, "kind", gegenstandKey, jetzt());
     merke(a, gegenstandKey, gesamt.faecher);
+    // Rückweg „Klasse 7c“: Name und Jahrgang aus dem Konto (die Klasse gehört zum Recht dieser Lehrkraft, der Koordinator nennt nur deren Schlüssel)
+    if (gesamt.klasse) {
+      const info = klassenInfos(db, [gesamt.klasse.gruppenKey]).get(gesamt.klasse.gruppenKey);
+      gesamt.klasse = { gruppenKey: gesamt.klasse.gruppenKey, name: info?.name ?? null, jahrgang: info?.jahrgang ?? null };
+    }
     return c.json(gesamt);
   });
 

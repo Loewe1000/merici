@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ALLE_FAECHER_PFAD, teilAusPfad, uebersichtHref, zeilenHref, zielAusTeil } from "../../src/ui/uebersicht/adressen.ts";
-import { FUSSZEILE, datumKurz, kalenderwoche, klassenAnzeige, prozentpunkte, sortiereKlassen, standText, tagMitWochentag, unterschiedZahl, fehlerText, fussnoten, hausaufgabenText, sortiere, statusHinweis, teilstatus, vergleichsZeitraum, wochentageKurz, hinweiseZaehlung, unterschiedProzent, wocheLaeuft, zeitraumKurz, zelleAufgaben, zustandKurz, zustandText } from "../../src/ui/uebersicht/text.ts";
+import { FUSSZEILE, datumKurz, kalenderwoche, klasseUnterzeile, klassenAnzeige, prozentpunkte, sortiereKlassen, standText, tagMitWochentag, unterschiedZahl, fehlerText, fussnoten, hausaufgabenText, sortiere, statusHinweis, teilstatus, vergleichsZeitraum, wochentageKurz, hinweiseZaehlung, unterschiedProzent, wocheLaeuft, zeitraumKurz, zelleAufgaben, zustandKurz, zustandText } from "../../src/ui/uebersicht/text.ts";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 
@@ -139,4 +139,11 @@ test("Zeiträume, laufende Woche, Prozent beim Unterschied und Hinweiszahl über
   assert.equal(unterschiedProzent(20, 40), "−50 %");
   assert.equal(hinweiseZaehlung([{ zeile: "a" }, { zeile: "b" }, { zeile: "c" }], 2), "3 Hinweise (Konten ohne Verbindung zählen einzeln)");
   assert.equal(hinweiseZaehlung([{ zeile: "a" }, { zeile: "b" }], 26), "2 Hinweise zu 2 Kindern");
+});
+
+test("Unterzeile einer Klasse in der Auswahl: Kinder und Fächer, wenn der Server sie meldet, sonst der Jahrgang", () => {
+  assert.equal(klasseUnterzeile({ jahrgang: 7, kinder: 24, faecher: ["mathe", "physik"] }), "24 Kinder · Mathe, Physik");
+  assert.equal(klasseUnterzeile({ jahrgang: 7, kinder: 1, faecher: [] }), "1 Kind");
+  assert.equal(klasseUnterzeile({ jahrgang: 7, kinder: null }), "Jahrgang 7");
+  assert.equal(klasseUnterzeile({ jahrgang: null }), "");
 });

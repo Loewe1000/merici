@@ -71,9 +71,9 @@ export function KontoAntrag({ eigenesFach }: { eigenesFach: string }) {
 
   return (
     <section className="ka-antrag" aria-labelledby="ka-antrag-titel">
-      <h2 id="ka-antrag-titel" className="konto-titel">Verknüpfung für ein Kind beantragen</h2>
+      <h2 id="ka-antrag-titel" className="konto-titel">Verbindung für ein Kind beantragen</h2>
       <p className="muted konto-text">
-        Hat ein Kind aus der eigenen Klasse auch Zugang in einem anderen Fach, kann das hier gemeldet werden. Der Antrag verknüpft nichts. Die Administration
+        Hat ein Kind aus der eigenen Klasse auch Zugang in einem anderen Fach, kann das hier gemeldet werden. Der Antrag verbindet nichts. Die Administration
         sucht das Gegenstück selbst und entscheidet. Die Antwort ist immer dieselbe, auch wenn es kein Gegenstück gibt.
       </p>
       {fehler && <ErrorBox message={fehler} />}

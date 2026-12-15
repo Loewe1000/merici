@@ -346,7 +346,7 @@ export function Pop({ label, button, className = "", align = "right", children, 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Eintrag im Menü (⋯) – Knopf oder Link */
-export function MenuItem({ icon, label, onClick, href, danger = false, disabled = false, count, narrowOnly = false }: {
+export function MenuItem({ icon, label, onClick, href, danger = false, disabled = false, count, narrowOnly = false, active = false }: {
   icon: ReactNode;
   label: string;
   onClick?: () => void;
@@ -356,10 +356,12 @@ export function MenuItem({ icon, label, onClick, href, danger = false, disabled 
   count?: number | null;
   /** nur auf schmalen Bildschirmen (dort fehlt der Knopf in der Leiste) */
   narrowOnly?: boolean;
+  /** die Seite dieses Eintrags ist gerade offen (hervorgehoben, aria-current) */
+  active?: boolean;
 }) {
   const inner = <>{icon} <span>{label}</span>{!!count && <span className="menu-count">{count}</span>}</>;
-  const className = "menu-item" + (danger ? " danger" : "") + (narrowOnly ? " narrow-only" : "");
-  if (href) return <a className={className} href={href} onClick={onClick}>{inner}</a>;
+  const className = "menu-item" + (danger ? " danger" : "") + (narrowOnly ? " narrow-only" : "") + (active ? " active" : "");
+  if (href) return <a className={className} href={href} onClick={onClick} aria-current={active ? "page" : undefined}>{inner}</a>;
   return <button type="button" className={className} disabled={disabled} onClick={onClick}>{inner}</button>;
 }
 

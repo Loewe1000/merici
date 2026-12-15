@@ -21,7 +21,9 @@ import {
 import {
   alleBestaetigt, antragText, antragZielFaecher, auchIn, ausnahmeFuerCode, auswahlUmschalten, fehlerSicht, freigabeArtText, grundText, kontenTabSichtbar, kuerzungText,
   personText, tabellenText, zeitText, zuordnungText, zusammenAngaben, zusammenPunkte, zweitHinweis, FRISCH_HINWEIS, FREIGABE_NEU_ANFRAGEN, GRUND_TEXT, KONTO_ZAEHLER_TEXT,
+  klasseKurz, vorschlagSeiteText, KNOPF_NICHT_DIESELBE, KNOPF_VERBINDEN, fachSuchText, neuePersonenText,
 } from "../../src/ui/konto-admin-text.ts";
+import * as KONTO_TEXTE from "../../src/ui/konto-admin-text.ts";
 import { erzeugeStatusSpeicher, STATUS_GUELTIG_MS } from "../../src/shared/konto-admin-status.ts";
 import { KONTO_AN, fachMitKonto, legeFachPersonAn, neueGesamtdatei, rohVon, zahl } from "./konto-hilfe.ts";
 
@@ -151,7 +153,7 @@ test("Auskunfts- und Freigabetexte", () => {
   assert.equal(antragText({ kind: { userId: "k", name: "" }, fach: "mathe", zielFach: null }), "Ein Kind (Mathe) hat auch Zugang in einem anderen Fach.");
   assert.deepEqual(antragZielFaecher("mathe"), ["physik", "informatik", "musik"]);
   assert.equal(zeitText("kein Datum"), "");
-  assert.notEqual(zeitText("2026-12-10T08:00:00.000Z"), "");
+  assert.match(zeitText("2026-12-10T12:00:00.000Z"), /^10\.12\.2026, \d{2}:\d{2}$/, "Datum mit vierstelligem Jahr");
   assert.match(zweitHinweis({ zweitbestaetigung: true }), /zweite Plattform-Admin-Person/);
   assert.match(zweitHinweis({ zweitbestaetigung: false }), /entfällt/);
   assert.match(FRISCH_HINWEIS, /15 Minuten/);
@@ -204,6 +206,14 @@ test("Status, Personenliste, Zweifelsfälle, Auskunft: die Prüfer lesen die ech
   const v = liesVorschlaege((await w.aufruf("GET", "/plattform/vorschlaege", { cookie: c1, user: "t1" })).json);
   assert.equal(v.length, 1);
   assert.deepEqual([v[0].a.name, v[0].b.name, v[0].a.fach, v[0].b.fach], ["Name k2", "Name k2p", "mathe", "physik"]);
+  assert.deepEqual([v[0].a.rolle, v[0].a.klassen], ["student", []], "Rolle je Seite, noch ohne Klasse");
+  // mit Klasse: Name und Jahrgang aus der Fach-Tabelle (Demo-Mitgliedschaften zählen nicht)
+  w.mathe.prepare("INSERT INTO classes (id, name, grade) VALUES ('cv7', '7c', 7), ('cdemo', 'Demo', 5)").run();
+  w.mathe.prepare("INSERT INTO memberships (class_id, user_id, role, source) VALUES ('cv7', 'k2', 'student', 'iserv'), ('cdemo', 'k2', 'student', 'demo')").run();
+  const v2 = liesVorschlaege((await w.aufruf("GET", "/plattform/vorschlaege", { cookie: c1, user: "t1" })).json);
+  assert.deepEqual(v2[0].a.klassen, [{ name: "7c", jahrgang: 7 }]);
+  assert.equal(vorschlagSeiteText(v2[0].a), "Mathe: Schüler:in, Klasse 7c");
+  w.mathe.prepare("DELETE FROM memberships WHERE user_id = 'k2'").run();
   assert.ok(GRUND_TEXT[v[0].grund], "für jeden Grund des Servers gibt es einen Satz");
   assert.notEqual(grundText(v[0].grund), "Unklarer Fall.");
   for (const grund of ["mehrere-personen", "rolle", "doppelt-im-fach", "kennung-konflikt"]) assert.ok(GRUND_TEXT[grund], grund);
@@ -586,4 +596,41 @@ test("Schulreste: keine Schulnamen, Domains oder Personen in den neuen Dateien",
     const inhalt = fs.readFileSync(path.join(SRC, datei), "utf8");
     assert.ok(!new RegExp(reste, "i").test(inhalt.replaceAll("IServ", "")), `${datei}: Schulrest`);
   }
+});
+
+test("Einheitliche Begriffe der Verwaltung: Verbinden, Nicht dieselbe Person, Konto statt Konto-Person, Vorgang, Kennung", () => {
+  assert.equal(KNOPF_VERBINDEN, "Verbinden");
+  assert.equal(KNOPF_NICHT_DIESELBE, "Nicht dieselbe Person");
+  assert.equal(freigabeArtText({ art: "verknuepfen" }), "Zwei Fach-Personen von Hand verbinden");
+  assert.equal(freigabeArtText({ art: "zusammenfuehren" }), "Zusammenführen zweier Konten");
+  assert.equal(neuePersonenText(1), "Für eine der beiden Fach-Personen entsteht dabei erst ein Konto.");
+  assert.equal(KONTO_ZAEHLER_TEXT.identitaeten, "Kennungen je Fach");
+  assert.match(fachSuchText({ userId: "x", name: "Kim", rolle: "student", herkunft: "lokal", konto: false, auchIn: [] }), /noch ohne Konto$/);
+  // alle Texte der Datei (Konstanten, Tabellen und die Ergebnisse der Funktionen oben) ohne die alten Wörter
+  const texte: string[] = [];
+  for (const wert of Object.values(KONTO_TEXTE)) {
+    if (typeof wert === "string") texte.push(wert);
+    else if (wert && typeof wert === "object") texte.push(...Object.values(wert as Record<string, unknown>).filter((x): x is string => typeof x === "string"));
+  }
+  texte.push(...Object.values(GRUND_TEXT), neuePersonenText(2) ?? "", freigabeArtText({ art: "entsperren" }), freigabeArtText({ art: "recht-vergeben" }), zweitHinweis({ zweitbestaetigung: true }), zweitHinweis({ zweitbestaetigung: false }));
+  for (const t of texte) {
+    assert.ok(!/Konto-Person|verknüpf|Verknüpf|Operation|Identität/.test(t), `alter Begriff in: ${t}`);
+    assert.ok(!/—|\s–\s/.test(t), `Gedankenstrich in: ${t}`);
+  }
+});
+
+test("Zweifelsfälle: Rolle und Klasse je Seite, damit gleichnamige Kinder zu unterscheiden sind", () => {
+  assert.equal(klasseKurz({ name: "7c", jahrgang: 7 }), "Klasse 7c");
+  assert.equal(klasseKurz({ name: "Klasse7c", jahrgang: 7 }), "Klasse 7c");
+  assert.equal(klasseKurz({ name: "Bläserklasse", jahrgang: 6 }), "Bläserklasse (Jahrgang 6)");
+  assert.equal(klasseKurz({ name: "Kurs Q1", jahrgang: null }), "Kurs Q1");
+  assert.equal(vorschlagSeiteText({ fach: "mathe", userId: "k1", rolle: "student", klassen: [{ name: "7c", jahrgang: 7 }] }), "Mathe: Schüler:in, Klasse 7c");
+  assert.equal(vorschlagSeiteText({ fach: "physik", userId: "l1", rolle: "teacher", klassen: [] }), "Physik: Lehrkraft, ohne Klasse");
+  assert.equal(vorschlagSeiteText({ fach: "musik", userId: null, rolle: null, klassen: [] }), "Musik: nicht mehr vorhanden");
+  // Prüfer: Rolle und Klassen kommen mit, Müll fällt weg, höchstens drei Klassen
+  const v = liesVorschlaege({ vorschlaege: [{ id: "v", angelegt: "", grund: "rolle", a: { fach: "mathe", userId: "k", name: "Kim", rolle: "student", klassen: [{ name: "7c", jahrgang: 7 }, { name: 5 }, { name: "a" }, { name: "b" }, { name: "c" }] }, b: { fach: "physik", userId: "k2", name: "Kim" } }] });
+  assert.deepEqual(v[0]!.a.klassen, [{ name: "7c", jahrgang: 7 }, { name: "a", jahrgang: null }, { name: "b", jahrgang: null }]);
+  assert.equal(v[0]!.a.rolle, "student");
+  assert.deepEqual(v[0]!.b.klassen, []);
+  assert.equal(v[0]!.b.rolle, null);
 });

@@ -13,7 +13,7 @@ import { entferneKontoAbo, faecherAusText, kontoAboDerPerson, kontoPushKontext, 
 import { alle, eine } from "./db.ts";
 import { personDerFachPerson } from "./personen.ts";
 import { meldeAb } from "./abmelden.ts";
-import { kontoUebersichtAn } from "./schalter.ts";
+import { faecherListe, kontoUebersichtAn } from "./schalter.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 
 type Umgebung = Record<string, string | undefined>;
@@ -45,8 +45,27 @@ export function kontoMe(db: DatabaseSync, c: Context, fachUserId: string | null,
       person = sitzung?.personId ?? null;
       perCode = !!sitzung?.perCode;
     }
-    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher: person ? faecherDerPerson(k, person, perCode) : [] };
+    const faecher = person ? faecherDerPerson(k, person, perCode) : [];
+    const vorname = vornameImFach(db, k, fachUserId, person);
+    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher, laufend: faecherListe(env), ...(vorname ? { vorname } : {}) };
   });
+}
+
+/** Nur der Vorname (erstes Wort) für „Angemeldet als …“ auf der Startseite; nie der ganze Name, nie aus einem anderen Fach */
+export function vornameAus(name: string | null | undefined): string | null {
+  const erstes = (name ?? "").trim().split(/\s+/)[0] ?? "";
+  return erstes ? erstes.slice(0, 40) : null;
+}
+
+/**
+ * Vorname der angemeldeten Person aus der Fach-Zeile DIESES Fachs (über die Fach-Verbindung): die Fach-Person der Anfrage, sonst die Zuordnung der
+ * Konto-Person in diesem Fach. Ohne Zeile hier null (die Startseite fragt dann ein anderes Fach der Person).
+ */
+function vornameImFach(db: DatabaseSync, k: KontoKontext, fachUserId: string | null, person: string | null): string | null {
+  const userId = fachUserId ?? (person ? eine<{ user_id: string }>(k.roh, "SELECT user_id FROM konto__zuordnung WHERE person_id = ? AND fach = ?", person, k.fach)?.user_id ?? null : null);
+  if (!userId) return null;
+  const zeile = db.prepare("SELECT name FROM users WHERE id = ?").get(userId) as { name: string | null } | undefined;
+  return vornameAus(zeile?.name);
 }
 
 /**

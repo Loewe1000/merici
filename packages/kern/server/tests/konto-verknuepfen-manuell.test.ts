@@ -400,15 +400,15 @@ test("Oberfläche: Prüfer und Texte lesen die echten Antworten, kaputte Zeilen 
   const c1 = await w.sitzung(w.t1, ADMIN_A);
   const suche = liesFachSuche(await (await w.aufruf("GET", "/plattform/fachpersonen?fach=physik&suche=Kind", { cookie: c1, user: "t1" })).json());
   assert.deepEqual(suche.map((p) => p.userId), ["c2"]);
-  assert.equal(fachSuchText(suche[0]), "Kind Zwei, Schüler:in, Anmeldecode oder ohne Kennung, noch ohne Konto-Person");
+  assert.equal(fachSuchText(suche[0]), "Kind Zwei, Schüler:in, Anmeldecode oder ohne Kennung, noch ohne Konto");
   assert.deepEqual(liesFachSuche({ personen: [{ userId: "x", herkunft: "unbekannt" }, { herkunft: "lokal" }, 5, { userId: "y", herkunft: "lokal", name: "Y", rolle: "teacher", konto: true, auchIn: ["mathe", 3] }] }).map((p) => [p.userId, p.auchIn]), [["y", ["mathe"]]]);
   assert.deepEqual(liesFachSuche(null), []);
   const v = liesVerknuepfenVorpruefung(await (await w.aufruf("POST", "/plattform/verknuepfen/vorpruefung", { cookie: c1, user: "t1", body: verknuepfe(["mathe", "c1"], ["physik", "c2"]) })).json());
   assert.ok(v);
   assert.equal(v.neuePersonen, 2);
   assert.equal(v.seiten.length, 2);
-  assert.equal(neuePersonenText(v.neuePersonen), "Für beide Fach-Personen entsteht dabei erst eine Konto-Person.");
-  assert.equal(neuePersonenText(1), "Für eine der beiden Fach-Personen entsteht dabei erst eine Konto-Person.");
+  assert.equal(neuePersonenText(v.neuePersonen), "Für beide Fach-Personen entsteht dabei erst ein Konto.");
+  assert.equal(neuePersonenText(1), "Für eine der beiden Fach-Personen entsteht dabei erst ein Konto.");
   assert.equal(neuePersonenText(0), null);
   assert.equal(liesVerknuepfenVorpruefung({ hindernis: null }), null, "ohne die Felder der Vorprüfung nichts");
   // Zweitbestätigung: die Freigabe nennt die Fach-Personen mit Namen, das Ergebnis „wartet“ ist lesbar
@@ -417,7 +417,7 @@ test("Oberfläche: Prüfer und Texte lesen die echten Antworten, kaputte Zeilen 
   assert.equal(antrag.status, 202);
   const e = liesZusammenErgebnis(await antrag.json());
   assert.ok(e && e.wartet);
-  assert.equal(freigabeArtText(e.freigabe), "Verknüpfen zweier Fach-Personen von Hand");
+  assert.equal(freigabeArtText(e.freigabe), "Zwei Fach-Personen von Hand verbinden");
   assert.equal(freigabeFachPersonenText(e.freigabe), "Lehrerin Null (Mathe) und Lehrerin Lokal (Physik)");
   const liste = liesFreigaben(await (await w.aufruf("GET", "/plattform/freigaben", { cookie: c1, user: "t1" })).json());
   assert.equal(liste[0].art, "verknuepfen");

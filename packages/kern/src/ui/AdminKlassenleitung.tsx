@@ -55,17 +55,31 @@ function antragTitel(a: OffenerAntragZeile): string {
   return a.verlaengerung ? `${wer} möchte die Betreuung von ${klasseText(a.klasseName)} verlängern` : `${wer} möchte ${klasseText(a.klasseName)} betreuen`;
 }
 
-/** Kinder und Lehrkräfte je Fach laut Klassenzuordnung der Schule als kleine Tabelle: nur Fächer mit Einträgen, Zahlen rechtsbündig, Nullen leise, Fächer ohne Kinder mit Hinweis */
+/**
+ * Kinder und Lehrkräfte je Fach laut Klassenzuordnung der Schule als kleine Tabelle: nur Fächer mit Einträgen, Zahlen rechtsbündig, Nullen leise, Fächer ohne
+ * Kinder mit Hinweis. Spalte „Lehrkraft des Antrags in der Klasse“: Steht die Lehrkraft in diesem Fach selbst in der Klasse? (nur, wenn der Server es meldet)
+ */
 function Belege({ belege }: { belege: BelegZeile[] }) {
   const zeilen = belege.filter((b) => b.kinder > 0 || b.lehrkraefte > 0);
   if (zeilen.length === 0) return <span className="row-meta">Die Schule ordnet dieser Klasse in keinem Fach Kinder oder Lehrkräfte zu.</span>;
+  const mitDabei = zeilen.some((b) => typeof b.lehrkraftDabei === "boolean");
   return (
     <table className="ka-beleg" aria-label="Kinder und Lehrkräfte je Fach in der Klasse laut Klassenzuordnung der Schule">
-      <thead><tr><th scope="col">Fach</th><th scope="col" className="ka-zahlspalte">Kinder</th><th scope="col" className="ka-zahlspalte">Lehrkräfte</th></tr></thead>
-      <tbody>{zeilen.map((b) => <tr key={b.fach} className={b.kinder === 0 ? "ka-ohne-kinder" : undefined}><th scope="row">{fachName(b.fach)}{b.kinder === 0 && <span className="ka-null-hinweis">keine Kinder</span>}</th><td className={"ka-zahlspalte" + (b.kinder === 0 ? " ka-null" : "")}>{b.kinder}</td><td className={"ka-zahlspalte" + (b.lehrkraefte === 0 ? " ka-null" : "")}>{b.lehrkraefte}</td></tr>)}</tbody>
+      <thead><tr><th scope="col">Fach</th><th scope="col" className="ka-zahlspalte">Kinder</th><th scope="col" className="ka-zahlspalte">Lehrkräfte</th>{mitDabei && <th scope="col">Lehrkraft des Antrags in der Klasse</th>}</tr></thead>
+      <tbody>{zeilen.map((b) => (
+        <tr key={b.fach} className={b.kinder === 0 ? "ka-ohne-kinder" : undefined}>
+          <th scope="row">{fachName(b.fach)}{b.kinder === 0 && <span className="ka-null-hinweis">keine Kinder</span>}</th>
+          <td className={"ka-zahlspalte" + (b.kinder === 0 ? " ka-null" : "")}>{b.kinder}</td>
+          <td className={"ka-zahlspalte" + (b.lehrkraefte === 0 ? " ka-null" : "")}>{b.lehrkraefte}</td>
+          {mitDabei && <td className={b.lehrkraftDabei ? undefined : "ka-null"}>{belegDabeiText(b.lehrkraftDabei)}</td>}
+        </tr>
+      ))}</tbody>
     </table>
   );
 }
+
+/** Zelle „Lehrkraft des Antrags in der Klasse“: ja, nein oder unbekannt (älterer Server) */
+const belegDabeiText = (dabei: boolean | undefined): string => (dabei === true ? "ja" : dabei === false ? "nein" : "unbekannt");
 
 function useVerzoegert<T>(wert: T, ms: number): T {
   const [spaeter, setSpaeter] = useState(wert);

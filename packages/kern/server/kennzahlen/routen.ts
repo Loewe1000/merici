@@ -230,7 +230,9 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
 
     if (c.req.query("modus") === "anker") {
       const anker: AnkerAntwort["anker"] = !users.length ? "keine-daten" : b.ohneAnker || eigeneZugehoerigkeit() ? "ja" : "nein";
-      return c.json<AnkerAntwort>({ fach, status: "ok", anker, lehrkraftIn: dauer });
+      // Rückweg der Ansicht („Klasse 7c“): nur über den Klassenweg und nur Klassen aus dem Recht der Lehrkraft, in denen das Kind hier Mitglied ist
+      const gruppen = anker === "ja" && !b.ohneAnker ? b.ankerKlassen.filter((g) => users.some((u) => ankerAntwort(db, u, [g]) === "ja")) : [];
+      return c.json<AnkerAntwort>({ fach, status: "ok", anker, lehrkraftIn: dauer, ...(gruppen.length ? { gruppen } : {}) });
     }
 
     // Kennzahlen: Einzelkind-Recht und Plattform-Admin ohne Anker-Runde, sonst eigene Zugehörigkeit oder der Beleg „Anker: Fach X“

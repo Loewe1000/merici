@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { MeineUebersicht } from "../../shared/kennzahlen";
 import { kontoSitzungAktiv, kontoUebersichtAktiv } from "../../api-basis";
 import { fehlerArt, uebersichtApi } from "../../uebersicht-api";
-import { Lock, Users } from "lucide-react";
+import { Clock, Lock, Users } from "lucide-react";
 import { ErrorBox, Loading } from "../common";
 import { Empty, PageHead } from "../layout";
 import { Anmeldehinweis } from "./Anmeldehinweis";
@@ -13,7 +13,7 @@ import { KlasseGesamtAnsicht } from "./KlasseGesamt";
 import { SchuleGesamtAnsicht } from "./SchuleGesamt";
 import { uebersichtHref, zielAusTeil } from "./adressen";
 import { Seite } from "./Seite";
-import { fehlerText, klassenAnzeige, sortiereKlassen } from "./text";
+import { fehlerText, klasseUnterzeile, klassenAnzeige, sortiereKlassen } from "./text";
 import "./uebersicht.css";
 
 /** Soll der Menüeintrag „Alle Fächer“ erscheinen? Nur mit Konto-Sitzung und Übersicht an; danach fragt der Server (Klassenleitung, Einzelkind oder Admin). */
@@ -37,13 +37,23 @@ function Auswahl() {
   const [fehler, setFehler] = useState<ReturnType<typeof fehlerArt> | null>(null);
   useEffect(() => {
     const abbruch = new AbortController();
-    uebersichtApi.meine(abbruch.signal).then(setMeine).catch((e) => { if (!(e instanceof DOMException)) setFehler(fehlerArt(e)); });
+    uebersichtApi.meine(abbruch.signal, true).then(setMeine).catch((e) => { if (!(e instanceof DOMException)) setFehler(fehlerArt(e)); });
     return () => abbruch.abort();
   }, []);
   const kopf = <PageHead title="Alle Fächer" meta="Eine Klasse über Mathe, Physik, Informatik und Musik zusammen ansehen." />;
   if (fehler === "anmeldung") return <Seite>{kopf}<Anmeldehinweis /></Seite>;
   if (fehler) return <Seite>{kopf}<ErrorBox message={fehlerText(fehler)} /></Seite>;
   if (meine === undefined) return <Seite>{kopf}<Loading /></Seite>;
+  if (meine && meine.antragOffen && !meine.admin && !meine.schulzahlen && meine.klassen.length === 0 && meine.einzelkinder.length === 0) {
+    return (
+      <Seite>
+        {kopf}
+        <Empty icon={<Clock size={28} />} title="Dein Antrag ist eingegangen." text="Sobald er bestätigt ist, erscheint deine Klasse hier. Den Stand siehst du in „Mein Konto“.">
+          <a className="button secondary" href="#/konto">Zu Mein Konto</a>
+        </Empty>
+      </Seite>
+    );
+  }
   if (meine === null) {
     return (
       <Seite>
@@ -62,8 +72,9 @@ function Auswahl() {
         <h2 id="ue-l-klassen" className="ue-h2 ue-kopf-abstand">Klassen</h2>
         {meine.admin && <p className="ue-teil ue-kopf-abstand" role="note"><Lock size={16} aria-hidden="true" />Du siehst als Admin alle Klassen. Jeder Aufruf einer Klasse wird protokolliert, ohne Inhalte.</p>}
         {klassen.length === 0 ? <p className="muted">Keine Klassen mit bestätigter Klassenleitung.</p> : (
-          <ul className="ue-auswahl">{klassen.map((k) => <li key={k.gruppenKey}><a className="ue-auswahl-knopf" href={uebersichtHref.klasse(k.gruppenKey)}><strong>{k.anzeige}</strong>{k.jahrgang ? <span className="ue-klein">Jahrgang {k.jahrgang}</span> : null}</a></li>)}</ul>
+          <ul className="ue-auswahl">{klassen.map((k) => <li key={k.gruppenKey}><a className="ue-auswahl-knopf" href={uebersichtHref.klasse(k.gruppenKey)}><strong>{k.anzeige}</strong>{klasseUnterzeile(k) ? <span className="ue-klein">{klasseUnterzeile(k)}</span> : null}</a></li>)}</ul>
         )}
+        {meine.antragOffen && <p className="ue-klein ue-kopf-abstand" role="note">Ein Antrag von dir ist noch offen. Den Stand siehst du in „Mein Konto“.</p>}
       </section>
       {meine.einzelkinder.length > 0 && (
         <section aria-labelledby="ue-l-kinder">

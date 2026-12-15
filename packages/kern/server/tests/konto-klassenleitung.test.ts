@@ -8,10 +8,10 @@ import { Hono } from "hono";
 import { HttpError } from "../errors.ts";
 import { bereinigeKonto } from "../konto/bereinigen.ts";
 import { kontoAdminRouten } from "../konto/admin-routes.ts";
-import { klassenlehrkraftRouten, leseListe, namensSchluessel } from "../konto/klassenlehrkraft-routes.ts";
+import { belegeZurKlasse, klassenlehrkraftRouten, leseListe, namensSchluessel } from "../konto/klassenlehrkraft-routes.ts";
 import {
   aktiveEinzelkinder, aktiveKlassen, AUFBEWAHRUNG_TAGE, bereinigeKlassenleitung, beantrageEinzelkind, beantrageKlasse, bestaetigeEinzelkind, bestaetigeKlasse, beendeEigene,
-  beendeEinzelkind, KlassenFehler, lehneKlasseAb, MAX_AKTIVE_JE_KLASSE, trageKlasseEin, verlaengerungen, widerrufeKlasse, zeilenDerLehrkraft, zuBestaetigenVon,
+  beendeEinzelkind, hatOffenenAntrag, KlassenFehler, lehneKlasseAb, MAX_AKTIVE_JE_KLASSE, trageKlasseEin, verlaengerungen, widerrufeKlasse, zeilenDerLehrkraft, zuBestaetigenVon,
 } from "../konto/klassenlehrkraft.ts";
 import { loescheKontoSpuren } from "../konto/loeschkette.ts";
 import { ueberUmgebungsanbieter } from "../konto/klassen-mitglieder.ts";
@@ -589,7 +589,8 @@ test("Routen Plattform-Admin: Antrag bestätigen (frisch nötig), Namen sichtbar
   assert.equal(antraege[0].antragstellerName, "Lena Lehrer", "Antrag aus Fach B ist im Reiter von Fach A mit Namen lesbar");
   assert.equal(antraege[0].klasseName, "7b");
   assert.equal(antraege[0].schluesselArt, "uuid", "die Schlüsselart steht neben dem Klassennamen");
-  assert.deepEqual(antraege[0].belege, [{ fach: "mathe", kinder: 1, lehrkraefte: 4 }], "Belegzahlen, die die Lehrkraft nicht fälschen kann (nur Zähler, CSV-Kind zählt nicht)");
+  assert.deepEqual(antraege[0].belege, [{ fach: "mathe", kinder: 1, lehrkraefte: 4, lehrkraftDabei: true }], "Belegzahlen, die die Lehrkraft nicht fälschen kann (nur Zähler, CSV-Kind zählt nicht); die Lehrkraft steht in Mathe selbst in der Klasse");
+  assert.ok(!("personId" in (uebersicht.body.antraege as Record<string, unknown>[])[0]!), "die Konto-Person der Lehrkraft geht nicht an die Oberfläche");
   assert.equal((await lies(await w.kl("POST", `/plattform/antraege/${antragId}/bestaetigen`, { cookie: alt, user: "ta" }))).body.code, "konto-frisch");
   const ta = await w.sitzung(w.p.ta, ADMIN_A);
   assert.equal((await w.kl("POST", `/plattform/antraege/${antragId}/bestaetigen`, { cookie: ta, user: "ta" })).status, 200);
@@ -766,4 +767,33 @@ test("namensSchluessel: Reihenfolge, Satzzeichen und Schreibweise egal; leseList
   assert.equal(r.gesamt, 450);
   assert.equal(r.abgeschnitten, true);
   assert.equal(r.zeilen[0].hinweis, "Lehrkraft nicht gefunden");
+});
+
+test("Belege je Fach: steht die Lehrkraft des Antrags dort selbst in der Klasse? Ohne Person wie bisher nur Zähler", () => {
+  const w = welt();
+  assert.deepEqual(belegeZurKlasse(w.roh, KL7B), [{ fach: "mathe", kinder: 1, lehrkraefte: 4 }]);
+  assert.deepEqual(belegeZurKlasse(w.roh, KL7B, w.p.l1), [{ fach: "mathe", kinder: 1, lehrkraefte: 4, lehrkraftDabei: true }]);
+  assert.deepEqual(belegeZurKlasse(w.roh, KL7B, w.p.l5), [{ fach: "mathe", kinder: 1, lehrkraefte: 4, lehrkraftDabei: false }], "l5 ist Lehrkraft der 7c, nicht der 7b");
+  // eine Mitgliedschaft per CSV zählt nicht als „dabei“ (nur Quelle IServ)
+  w.mitglied(w.mathe, "c7b", "l5", "teacher", "csv");
+  assert.equal(belegeZurKlasse(w.roh, KL7B, w.p.l5)[0]!.lehrkraftDabei, false);
+});
+
+test("Offener Antrag: nur eigene, offene und höchstens 30 Tage alte Anträge (Klasse oder Einzelkind); „Alle Fächer“ zeigt ihn ohne Recht als Hinweis", async () => {
+  const w = welt();
+  const { offenerAntragDerSitzung } = await import("../konto/ansicht-recht.ts");
+  w.app.get("/antrag-offen", (c) => c.json({ offen: offenerAntragDerSitzung(w.mathe, c, { secure: false, env: ENV, jetzt: w.zeit.ms }) }));
+  const offen = async (cookie: string) => (await (await w.aufruf("GET", "/antrag-offen", { cookie })).json()).offen as boolean;
+  const l1 = await w.sitzung(w.p.l1, "u-l1");
+  const l2 = await w.sitzung(w.p.l2, "u-l2");
+  assert.equal(hatOffenenAntrag(w.roh, w.p.l1, w.zeit.ms), false);
+  assert.equal(await offen(l1), false);
+  assert.equal((await w.kl("POST", "/antrag", { cookie: l1, user: "l1", body: { gruppenKey: KL7B } })).status, 200);
+  assert.equal(hatOffenenAntrag(w.roh, w.p.l1, w.zeit.ms), true);
+  assert.equal(hatOffenenAntrag(w.roh, w.p.l2, w.zeit.ms), false, "nur die eigenen Anträge");
+  assert.equal(await offen(l1), true);
+  assert.equal(await offen(l2), false);
+  assert.equal(hatOffenenAntrag(w.roh, w.p.l1, w.zeit.ms + 31 * TAG), false, "nach der Frist von 30 Tagen nicht mehr offen");
+  // ohne Übersicht (Schalter aus) nie
+  assert.equal(offenerAntragDerSitzung(w.mathe, { req: { header: () => undefined } } as never, { secure: false, env: { ...ENV, KONTO_UEBERSICHT: "aus" }, jetzt: w.zeit.ms }), false);
 });

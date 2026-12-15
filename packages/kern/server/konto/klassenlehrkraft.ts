@@ -150,6 +150,18 @@ export function aktiveEinzelkinder(roh: KontoRoh, lehrkraftPersonId: string, jet
   return [...new Set(kinder)].sort();
 }
 
+/**
+ * Hat die Lehrkraft (Zielperson) einen offenen Antrag (Klasse oder Einzelkind), über den noch niemand entschieden hat und der jünger als die Frist von
+ * OFFEN_TAGE ist? Für den Leerzustand „Dein Antrag ist eingegangen“ in „Alle Fächer“; nur die eigenen Anträge, nie die anderer.
+ */
+export function hatOffenenAntrag(roh: KontoRoh, personId: string, jetztMs: number): boolean {
+  const grenze = iso(jetztMs - OFFEN_TAGE * 86_400_000);
+  if (zeilenDerLehrkraft(roh, personId).some((z) => z.status === "beantragt" && z.gesetztAm >= grenze)) return true;
+  const ziel = zielPerson(roh, personId);
+  return alle<KindRow>(roh, "SELECT * FROM konto__klassenlehrkraft_kind WHERE status = 'beantragt' AND gesetzt_am >= ?", grenze)
+    .some((r) => zielPerson(roh, r.lehrkraft_person_id) === ziel);
+}
+
 /** Hat die Person (Zielperson) ein gültig aktives Einzelkind-Recht für dieses Kind (Zielperson)? */
 export function hatEinzelkindRecht(roh: KontoRoh, lehrkraftPersonId: string, kindPersonId: string, jetzt: string): boolean {
   const kind = zielPerson(roh, kindPersonId);
@@ -477,6 +489,8 @@ export interface OffenerAntrag {
   /** Plätze, die in der Klasse noch frei sind (0 bis 3) */
   platzFrei: number | null;
   quelle: KlQuelle | null;
+  /** Konto-Person der antragstellenden Lehrkraft (nur serverintern für die Belege, geht nicht an die Oberfläche) */
+  personId: string;
 }
 
 /** Offene Anträge für den Reiter „Konten“: nach Klasse gebündelt (Klassen zuerst, dann Einzelkinder), älteste zuerst */
@@ -488,11 +502,11 @@ export function offeneAntraege(roh: KontoRoh, jetztMs: number): OffenerAntrag[] 
     klasseName: r.klasse_name ?? eine<{ name: string }>(roh, "SELECT name FROM konto__klasse WHERE gruppen_key = ?", r.gruppen_key)?.name ?? null,
     antragstellerName: r.antragsteller_name, kindName: null, begruendung: null, schuljahr: r.schuljahr, gesetztAm: r.gesetzt_am,
     verlaengerung: istVerlaengerung(roh, r), platzFrei: MAX_AKTIVE_JE_KLASSE - aktiveZeilenDerKlasse(roh, r.gruppen_key, jetzt).filter((z) => zielPerson(roh, z.personId) !== zielPerson(roh, r.person_id)).length,
-    quelle: r.quelle,
+    quelle: r.quelle, personId: r.person_id,
   }));
   const kinder = alle<KindRow>(roh, "SELECT * FROM konto__klassenlehrkraft_kind WHERE status = 'beantragt' ORDER BY gesetzt_am").map((r): OffenerAntrag => ({
     id: r.id, art: "einzelkind", gruppenKey: null, schluesselArt: null, klasseName: null, antragstellerName: null, kindName: r.kind_name, begruendung: r.begruendung,
-    schuljahr: r.schuljahr, gesetztAm: r.gesetzt_am, verlaengerung: false, platzFrei: null, quelle: null,
+    schuljahr: r.schuljahr, gesetztAm: r.gesetzt_am, verlaengerung: false, platzFrei: null, quelle: null, personId: r.lehrkraft_person_id,
   }));
   return [...klassen, ...kinder];
 }
