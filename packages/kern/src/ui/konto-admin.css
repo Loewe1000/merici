@@ -1,5 +1,6 @@
 /* Verwaltung → Konten (AdminKonten.tsx) und „Mein Konto“ → Verknüpfung beantragen (KontoAntrag.tsx) */
-.ka-seite { display: flex; flex-direction: column; gap: 8px; }
+/* Eine Spaltenbreite für den ganzen Reiter (Karten, Linien, Reiter, Kopf): Zeilen bleiben lesbar, es gibt nur eine rechte Kante */
+.ka-seite { display: flex; flex-direction: column; gap: 8px; max-width: 960px; }
 .ka-einleitung { max-width: 72ch; font-size: .94rem; margin: 0; }
 .ka-bereich { margin-top: 40px; }
 .ka-bereich .muted, .ka-bereich .small-print, .ka-plattform .muted { font-size: .94rem; }
@@ -7,28 +8,44 @@
 .ka-leer { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .ka-leer-titel { margin: 0; }
 .ka-leer .muted { margin: 0; }
-/* Offen: leere Bereiche gesammelt am Ende der Liste, nicht zwischen den Bereichen mit Inhalt */
+.ka-bereich-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+.ka-bereich-kopf .section-title { margin-bottom: 8px; }
+.ka-neben { color: var(--muted); font-size: .88rem; }
+/* Offen: Bereiche ohne Fälle stehen nicht einzeln da, sondern gesammelt in einer Zeile am Ende, mit demselben Abstand wie die Bereiche */
 .ka-offen { display: flex; flex-direction: column; }
-.ka-offen > .ka-leer { order: 5; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.ka-offen > .ka-rueck { order: 9; }
-/* Plattform-Ansicht als eigener Abschnitt unter „Dieses Fach“ bzw. vor dem eingeklappten Fach-Teil */
-.ka-plattform { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ka-leerzeile { margin: 40px 0 0; font-size: .94rem; color: var(--muted); }
+/* „Plattform“ und „Dieses Fach“ sind gleichrangig: eigene Überschrift, Trennlinie, derselbe Abstand */
+.ka-plattform, .ka-fachteil { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+.ka-plattform { display: flex; flex-direction: column; gap: 12px; }
+.ka-fachteil .section-title { margin: 0 0 8px; }
+/* direkt unter der Einleitung: keine Linie */
+.ka-seite > .ka-fachteil:nth-child(2), .ka-seite > .ka-plattform:nth-child(2) { margin-top: 16px; padding-top: 0; border-top: 0; }
+.ka-hinweis-offen { margin: 0 0 8px; }
 .ka-plattform-titel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .ka-plattform-titel .section-title { margin: 0; }
 .ka-etikett { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: .82rem; font-weight: 650; }
-.ka-reiter { margin-top: 4px; }
+/* Unterreiter links, die Zählung der offenen Fälle rechts daneben in einer Zeile */
+.ka-reiterzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; }
+.ka-reiter { margin-top: 0; }
 /* Unterreiter als Schalter mit Fläche (Pillen), damit sie sich von der Reiterleiste der Verwaltung darüber abheben */
 .tabs.ka-reiter { display: inline-flex; width: fit-content; max-width: 100%; gap: 4px; padding: 4px; border-bottom: 0; border-radius: 999px; background: var(--surface-2); }
-.tabs.ka-reiter button { min-height: 40px; padding: 0 16px; border-bottom: 0; border-radius: 999px; font-size: .94rem; }
+.tabs.ka-reiter button { min-height: 44px; padding: 0 18px; border-bottom: 0; border-radius: 999px; font-size: .94rem; color: color-mix(in srgb, var(--ink) 82%, transparent); }
 .tabs.ka-reiter button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / .16); }
-.tabs.ka-reiter .tabs-count { background: var(--accent); color: var(--on-accent); }
+.tabs.ka-reiter .tabs-count { background: var(--accent); color: var(--on-accent); font-size: .8rem; min-height: 22px; min-width: 22px; padding: 0 7px; }
 .ka-plattform-kopf { display: grid; gap: 6px; }
 .ka-plattform-kopf > p { margin: 0; }
-.ka-summe { margin: 12px 0 0; font-size: .94rem; font-weight: 400; color: var(--muted); }
-.ka-summe-null { color: var(--muted); }
-.ka-aufklapp > summary { cursor: pointer; font-weight: 650; min-height: 44px; display: flex; align-items: center; }
+.ka-summe { margin: 0; font-size: .94rem; font-weight: 400; color: var(--muted); }
+/* Aufklappbare Zeilen sehen aufklappbar aus: Rahmen und Pfeil, bei geöffnetem Zustand gedreht */
+.ka-aufklapp { border: 1px solid var(--line); border-radius: 12px; padding: 0 16px; background: var(--surface); }
+.ka-aufklapp[open] { padding-bottom: 12px; }
+.ka-aufklapp > summary { cursor: pointer; font-weight: 650; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; list-style: none; }
+.ka-aufklapp > summary::-webkit-details-marker { display: none; }
+.ka-aufklapp > summary::before { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); margin-right: 2px; transition: transform .15s; }
+.ka-aufklapp[open] > summary::before { transform: rotate(45deg); }
 .ka-aufklapp[open] > summary { margin-bottom: 4px; }
-.ka-zweit > summary { font-weight: 600; color: var(--muted); font-size: .94rem; min-height: 32px; }
+.ka-aufklapp-hinweis { font-weight: 400; font-size: .94rem; color: var(--muted); }
+.ka-zweit > summary { font-weight: 600; color: var(--muted); font-size: .94rem; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .ka-aufklapp > summary::before { transition: none; } }
 .ka-punkte-liste { margin: 4px 0 0; padding-left: 1.2em; font-size: .94rem; color: var(--muted); }
 .ka-mehr { margin: 12px 0 0; }
 .ka-zahl { margin-left: 8px; padding: 1px 9px; border-radius: 999px; font-size: .8rem; font-weight: 700; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line-strong, var(--line)); vertical-align: 2px; }
@@ -48,12 +65,23 @@
 .row.ka-zeile.ka-karte { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 6px; }
 .ka-karte-kopf { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .ka-karte-kopf .row-title { flex: 1 1 16rem; min-width: 0; padding-top: 10px; }
-.ka-karte .row-meta, .ka-karte .ka-freitext { display: block; }
+.ka-karte .row-meta { display: block; }
 .row.ka-person { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; }
 .ka-wahl { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
 .ka-wahl input { width: 20px; height: 20px; accent-color: var(--accent); }
 .ka-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-self: start; }
-.ka-knoepfe .button { min-height: 44px; min-width: 7.5rem; justify-content: center; }
+.ka-bereich .ka-knoepfe .button.small { min-height: 44px; min-width: 7.5rem; justify-content: center; }
+/* verwerfende Entscheidung (Ablehnen, Meldung stimmt nicht): roter Text und Rand, damit sie sich von „Schon geklärt“ abhebt */
+.ka-bereich .button.ka-gefahr { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+/* Hinweis der Lehrkraft: Entscheidungshilfe, deshalb mit Fläche und Symbol und nicht wie die Meta-Zeile */
+.ka-hinweis-lehrkraft { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: var(--fs-meta, .9rem); overflow-wrap: anywhere; white-space: pre-wrap; }
+.ka-hinweis-lehrkraft svg { flex: none; margin-top: 2px; color: var(--muted); }
+/* Antrag auf Klassenleitung: Tabelle links, Folgen der Entscheidung rechts daneben (schmal: untereinander mit Abstand) */
+.ka-antrag-koerper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; align-items: start; }
+.ka-antrag-koerper .ka-beleg { margin-top: 0; }
+.ka-folgen { display: grid; gap: 4px; margin: 0; }
+.ka-null-hinweis { display: block; font-weight: 400; font-size: .82rem; color: var(--muted); }
+@media (min-width: 1000px) { .ka-antrag-koerper { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); } }
 .ka-zuordnungen { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-meta, .9rem); color: var(--ink); }
 .ka-zuordnungen li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
 .ka-z-rolle { color: var(--muted); }
@@ -86,7 +114,6 @@
 .ka-bereich .button:disabled { opacity: .72; }
 .ka-gesperrt .row-title { color: var(--muted); }
 .ka-badge-gesperrt { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
-.ka-freitext { display: block; color: var(--muted); font-size: var(--fs-meta, .9rem); overflow-wrap: anywhere; white-space: pre-wrap; }
 .ka-auswahl { margin: 8px 0; }
 .ka-auskunft h3 { margin: 14px 0 4px; font-size: 1rem; }
 .ka-auskunft ul { margin: 4px 0 0; padding-left: 1.2em; }
@@ -113,6 +140,15 @@
 }
 @media (max-width: 760px) {
   .ka-verknuepfen { grid-template-columns: minmax(0, 1fr); }
+}
+/* Schmal (iPad hochkant): Titel einzeilig, Knöpfe darunter und über die Breite verteilt */
+@media (max-width: 900px) {
+  .ka-karte-kopf { flex-direction: column; align-items: stretch; gap: 4px; }
+  .ka-karte-kopf .row-title { flex: none; }
+  .ka-karte .ka-knoepfe { justify-content: flex-start; }
+  .ka-karte .ka-knoepfe .button.small { flex: 1 1 8rem; }
+  .tabs.ka-reiter { display: flex; width: 100%; }
+  .tabs.ka-reiter button { flex: 1 1 0; justify-content: center; }
 }
 @media (max-width: 640px) {
   .row.ka-zeile, .row.ka-person { grid-template-columns: minmax(0, 1fr); }

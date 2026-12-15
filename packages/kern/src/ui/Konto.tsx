@@ -55,6 +55,14 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
   const rollenVerschieden = new Set(faecher.map((f) => f.rolle)).size > 1;
   const rolleText = kid ? "" : ` (${user.isAdmin ? "Lehrkraft, Administration" : "Lehrkraft"})`;
   const ohneKonto = me?.schicht && me.faecher.length > 0 ? REIHENFOLGE.filter((f) => !me.faecher.some((x) => x.fach === f)) : [];
+  // Pfad eines Fachs ohne Konto aus dem Pfad eines vorhandenen Fachs („/mathe/“ wird „/musik/“); ohne erkennbares Muster kein Knopf
+  const pfadVon = (fach: string) => {
+    const vorlage = me?.faecher[0]?.pfad ?? "";
+    return /^\/[^/]+\/$/.test(vorlage) ? `/${fach}/` : null;
+  };
+  // Abmelden: Fächer, in denen die Person nach „Nur hier“ angemeldet bleibt
+  const andere = me ? me.faecher.filter((f) => !f.hier).sort((a, b) => rang(a.fach) - rang(b.fach)).map((f) => fachName(f.fach)) : [];
+  const liste = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} und ${l[l.length - 1]}` : l[0] ?? "");
   return (
     <main className={"page konto-seite " + (kid ? "kid-page" : "teacher-page")}>
       <div className="konto-spalte">
@@ -78,7 +86,22 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
                   </li>
                 ))}
               </ul>
-              {ohneKonto.length > 0 && <p className="muted small-print konto-ohne">Noch kein Konto in: {ohneKonto.map(fachName).join(", ")}.</p>}
+              {ohneKonto.length > 0 && (
+                <ul className="konto-faecher konto-ohne">
+                  {ohneKonto.map((fach) => {
+                    const pfad = pfadVon(fach);
+                    return (
+                      <li key={fach} className="konto-fach konto-fach-neu">
+                        <span className="konto-fach-text">
+                          <span className="konto-fach-name">{fachName(fach)}</span>
+                          <span className="muted small-print">Das Konto entsteht, wenn du {fachName(fach)} zum ersten Mal öffnest.</span>
+                        </span>
+                        {pfad && <a className="button small secondary" href={pfad} aria-label={fachName(fach) + " öffnen"}>Öffnen</a>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </section>
             {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin) */}
             {user.role === "teacher" && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
@@ -88,14 +111,16 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
               {mehrere ? (
                 <ul className="konto-abmelden">
                   <li>
-                    <p className="konto-text">Du wirst nur in diesem Fach auf diesem Gerät abgemeldet. In den anderen Fächern bleibst du angemeldet.</p>
-                    <button type="button" className="button small secondary" disabled={busy} onClick={() => void hierAbmelden()}>Nur hier abmelden</button>
+                    <button type="button" className="button small secondary" disabled={busy} onClick={() => void hierAbmelden()}>
+                      <LogOut size={18} aria-hidden="true" /> Aus {fachName(profil.key)} abmelden
+                    </button>
+                    <p className="konto-text">{andere.length > 0 ? `Du bleibst in ${liste(andere)} angemeldet.` : `Du wirst nur in ${fachName(profil.key)} abgemeldet.`}</p>
                   </li>
                   <li>
-                    <p className="konto-text">Du wirst in allen Fächern und in allen Browsern abgemeldet. Danach meldest du dich neu an.</p>
                     <button type="button" className="button small secondary" disabled={busy} onClick={() => void ueberallAbmelden()}>
                       <LogOut size={18} aria-hidden="true" /> {busy ? "Einen Moment …" : "Überall abmelden"}
                     </button>
+                    <p className="konto-text">Du bist danach in allen Fächern abgemeldet, auch auf anderen Geräten.</p>
                   </li>
                 </ul>
               ) : (

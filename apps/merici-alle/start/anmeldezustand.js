@@ -57,6 +57,33 @@
     kopf.appendChild(zeile);
   }
 
+  /** Testsystem-Hinweis (wie TestsystemHinweis.tsx in den Apps): Text aus GET <fach>/api/config, Feld testsystemHinweis; ohne Wert bleibt die Seite wie sie ist */
+  function zeigeTestsystem(dokument, text) {
+    if (typeof text !== "string" || !text.trim() || !dokument.body || dokument.querySelector("[data-testsystem]")) return;
+    var band = dokument.createElement("div");
+    band.className = "testsystem-hinweis";
+    band.setAttribute("role", "status");
+    band.setAttribute("data-testsystem", "");
+    var marke = dokument.createElement("strong");
+    marke.textContent = "Testsystem";
+    var satz = dokument.createElement("span");
+    satz.textContent = text.trim().replace(/^Testsystem:?\s*/i, "");
+    band.appendChild(marke);
+    band.appendChild(satz);
+    dokument.body.insertBefore(band, dokument.body.firstChild);
+    dokument.body.classList.add("mit-testsystem");
+  }
+
+  function ermittleTestsystem(faecher, holen, dokument) {
+    (async function () {
+      for (var i = 0; i < faecher.length; i++) {
+        var antwort;
+        try { antwort = await holen(faecher[i] + "/api/config"); } catch (e) { continue; }
+        if (antwort && typeof antwort === "object") { zeigeTestsystem(dokument, antwort.testsystemHinweis); return; }
+      }
+    })();
+  }
+
   function starte(dokument) {
     var kacheln = dokument.querySelectorAll("li[data-fach]");
     var faecher = [];
@@ -66,10 +93,11 @@
       var f = kacheln[i].getAttribute("data-fach");
       if (f && FACH.test(f) && faecher.indexOf(f) < 0) faecher.push(f);
     }
+    ermittleTestsystem(faecher, holeJson, dokument);
     ermittle(faecher, holeJson).then(function (mitKonto) { if (mitKonto && mitKonto.length) zeige(dokument, mitKonto); }, function () { /* bleibt „nicht angemeldet“ */ });
   }
 
-  var api = { auswerten: auswerten, ermittle: ermittle, zeige: zeige };
+  var api = { auswerten: auswerten, ermittle: ermittle, zeige: zeige, zeigeTestsystem: zeigeTestsystem };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { starte(document); });

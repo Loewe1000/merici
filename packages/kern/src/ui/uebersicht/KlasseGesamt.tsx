@@ -17,7 +17,7 @@ import { klassenNamen, uebersichtHref } from "./adressen";
 import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { ExportKnoepfe } from "./ExportKnoepfe";
-import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, SORTIERUNGEN, fehlerText, prozent, fussnoten, hinweiseZaehlung, klassenAnzeige, sortiere, tagMitWochentag, teilstatus, type Sortierung } from "./text";
+import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, SORTIERUNGEN, fehlerText, prozent, fussnoten, hinweiseZaehlung, klassenAnzeige, sortiere, tagMitWochentag, teilstatus, wocheLaeuft, type Sortierung } from "./text";
 import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
 
@@ -99,6 +99,10 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
   const sichtbar = alleHinweise ? k.hinweise : k.hinweise.slice(0, k.hinweiseSichtbar);
   const leer = k.zeilen.length + k.ohneKonto.length === 0;
   const nichtVerknuepft = k.nichtVerknuepft.reduce((n, x) => n + x.n, 0);
+  const fachReihe = (fach: string) => { const i = k.faecher.findIndex((f) => f.fach === fach); return i < 0 ? 99 : i; };
+  const kinderJeFach = new Map(k.zusammenfassung.map((z) => [z.fach, z.kinder]));
+  // „läuft noch“: Die letzte Woche der Reihen ist die Woche von heute
+  const laufendDiagramm = (wochen: readonly { ab: string }[]) => wochen.length > 0 && wocheLaeuft(wochen[wochen.length - 1]!.ab, k.heute);
   const druck = () => { void uebersichtApi.druck({ gegenstand: "klasse", gruppenKey }); window.print(); };
   const reichweiteSumme = k.reichweite ? k.reichweite.keinFach + k.reichweite.einFach + k.reichweite.mehrere : 0;
   // Übersteigt die Summe die Kinderzahl der Klasse (Doppelzählungen, solange Konten nicht verbunden sind), steht der Satz nicht da: Er wäre nicht aufzulösen
@@ -126,7 +130,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
             {k.hinweiseUnvollstaendig && <p className="ue-klein" role="status">{HINWEISE_UNVOLLSTAENDIG}</p>}
             {k.hinweise.length === 0 ? (k.hinweiseUnvollstaendig ? null : <p className="muted">Zurzeit gibt es keine Hinweise für diese Klasse.</p>) : (
               <>
-                <p className="ue-klein" style={{ margin: "0 0 8px" }}>{hinweiseZaehlung(k.hinweise)}.</p>
+                <p className="ue-klein" style={{ margin: "0 0 8px" }}>{hinweiseZaehlung(k.hinweise, k.bekannteKinder)}.</p>
                 <HinweisListe hinweise={sichtbar} />
                 {k.hinweise.length > sichtbar.length && <button type="button" className="link-button small no-print ue-mehr-link" onClick={() => setAlleHinweise(true)}>Weitere anzeigen ({k.hinweise.length - sichtbar.length})</button>}
               </>
@@ -134,15 +138,15 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
           </Abschnitt>
           {k.fristen.length > 0 && (
             <Abschnitt id="fristen" titel="Hausaufgaben mit Frist in den nächsten 14 Tagen">
-              <p className="ue-klein" style={{ margin: "0 0 8px" }}>Kinder, die bis zur Frist noch nicht abgegeben haben, nach nächster Frist geordnet. „Heute“ gilt bis zum Ende des Tages.</p>
+              <p className="ue-klein" style={{ margin: "0 0 8px" }}>Kinder, die bis zur Frist noch nicht abgegeben haben, nach nächster Frist geordnet. „Heute“ gilt bis zum Ende des Tages. Ein Kind zählt in jedem Fach, in dem es fehlt.</p>
               <div className="ue-tabelle-wrap ue-fristen">
                 <table className="ue-tabelle">
-                  <thead><tr><th scope="col">Frist</th><th scope="col">Fach</th><th scope="col" className="zahl">Kinder, die noch nicht abgegeben haben</th></tr></thead>
+                  <thead><tr><th scope="col">Frist</th><th scope="col">Fach</th><th scope="col" className="zahl">Noch nicht abgegeben</th></tr></thead>
                   <tbody>
-                    {[...k.fristen].sort((a, b) => (a.naechste ?? "9").localeCompare(b.naechste ?? "9") || a.fach.localeCompare(b.fach)).map((f, i, alle) => {
+                    {[...k.fristen].sort((a, b) => (a.naechste ?? "9").localeCompare(b.naechste ?? "9") || fachReihe(a.fach) - fachReihe(b.fach)).map((f, i, alle) => {
                       const frist = !f.naechste ? "ohne Frist" : f.naechste === k.heute ? "heute" : tagMitWochentag(f.naechste);
                       const folge = i > 0 && (alle[i - 1]!.naechste ?? "") === (f.naechste ?? "");
-                      return <tr key={f.woche + f.fach} className={folge ? "folge" : ""}><th scope="row" className="ue-nb">{folge ? <span className="sr-only">{frist}</span> : frist}</th><td>{fachName(f.fach)}</td><td className="zahl">{f.offen}</td></tr>;
+                      return <tr key={f.woche + f.fach} className={folge ? "folge" : ""}><th scope="row" className="ue-nb">{folge ? <span className="sr-only">{frist}</span> : frist}</th><td>{fachName(f.fach)}</td><td className="zahl">{f.offen}{kinderJeFach.get(f.fach) ? <small className="ue-von"> von {kinderJeFach.get(f.fach)}</small> : null}</td></tr>;
                     })}
                   </tbody>
                 </table>
@@ -150,9 +154,9 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
             </Abschnitt>
           )}
           {nichtVerknuepft > 0 && (
-            <p className="ue-teil" role="note">
-              <span>Noch nicht über die Fächer verbunden: {nichtVerknuepft} {nichtVerknuepft === 1 ? "Konto" : "Konten"} ({k.nichtVerknuepft.map((n) => `${n.n} in ${fachName(n.fach)}`).join(", ")}). Zahlen über mehrere Fächer sind deshalb ungenau.</span>
-              <button type="button" className="link-button small no-print" onClick={zeigeOhneKonto}>Anzeigen</button>
+            <p className="ue-teil no-print-bg" role="note">
+              <span>Noch nicht über die Fächer verbunden: {nichtVerknuepft} {nichtVerknuepft === 1 ? "Konto" : "Konten"} ({k.nichtVerknuepft.map((n) => `${n.n} in ${fachName(n.fach)}`).join(", ")}). Zahlen über mehrere Fächer sind deshalb ungenau. Du kannst sie in der Matrix zur Verknüpfung vorschlagen.</span>
+              <button type="button" className="link-button small no-print" onClick={zeigeOhneKonto}>In der Matrix anzeigen</button>
             </p>
           )}
           {/* Im Druck steht die Matrix auch dann dabei, wenn der Reiter „Hinweise der Woche“ offen ist (Querformat, eigene Seite) */}
@@ -177,6 +181,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
           <ul className="ue-streifen ue-streifen-zwei">
             {k.zusammenfassung.filter((z) => z.imEinsatz).map((z) => {
               const punkte = ohneLeerenAnfang(z.wochen.map((w) => ({ ab: w.ab, wert: w.aktiveKinder })));
+              const laeuft = laufendDiagramm(punkte);
               return (
                 <li key={z.fach}>
                   <section className="ue-karte" aria-labelledby={`ue-z-${z.fach}`}>
@@ -185,17 +190,18 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
                       <div><dt>Aktiv in 7 Schultagen</dt><dd>{z.aktiveKinder} von {z.kinder}</dd></div>
                       <div><dt>Hausaufgaben pünktlich</dt><dd>{z.hausaufgabenPuenktlich === null ? "keine fällig" : prozent(z.hausaufgabenPuenktlich)}</dd></div>
                     </dl>
+                    <div className="ue-anteil" role="img" aria-label={`${z.aktiveKinder} von ${z.kinder} Kindern`}><span style={{ width: `${z.kinder > 0 ? Math.min(100, Math.round((z.aktiveKinder / z.kinder) * 100)) : 0}%` }} /></div>
                     <div className="ue-diagramm-fuss">
                       <span className="ue-klein">Kinder mit Übung je Woche</span>
-                      {punkte.length > 0 ? <WochenDiagramm punkte={punkte} max={Math.max(1, z.kinder)} einheit="Kinder" titel={`${fachName(z.fach)}, Kinder mit Übung je Woche`} hoch={48} /> : <p className="ue-klein" style={{ margin: 0 }}>Noch keine Daten.</p>}
+                      {punkte.length > 0 ? <WochenDiagramm punkte={punkte} max={Math.max(1, z.kinder)} einheit="Kinder" titel={`${fachName(z.fach)}, Kinder mit Übung je Woche`} hoch={48} laufend={laeuft} /> : <p className="ue-klein" style={{ margin: 0 }}>Noch keine Daten.</p>}
                     </div>
                   </section>
                 </li>
               );
             })}
           </ul>
-          <p className="ue-klein ue-abstand-oben">Die Skala der Balken reicht bis zur Zahl der Kinder im Fach. Ein flacher Strich heißt: in dieser Woche hat kein Kind geübt.</p>
-          <WochenLegende ferien={false} laufend={false} />
+          <p className="ue-klein ue-abstand-oben">Die Skala der Balken reicht bis zur Zahl der Kinder im Fach. Ein flacher Strich heißt: in dieser Woche hat kein Kind geübt.{k.zusammenfassung.some((z) => z.imEinsatz && laufendDiagramm(z.wochen)) ? " Die letzte Woche läuft noch und ist gestrichelt." : ""}</p>
+          <WochenLegende ferien={false} laufend={k.zusammenfassung.some((z) => z.imEinsatz && laufendDiagramm(z.wochen))} />
           {k.zusammenfassung.every((z) => !z.imEinsatz) && <p className="muted">In dieser Klasse ist zurzeit kein Fach im Einsatz.</p>}
           {reichweiteSatz && (
             <>
@@ -208,7 +214,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
 
       <footer className="ue-fuss">
         <p>{FUSSZEILE}</p>
-        {fussnoten(k).slice(0, 1).map((t) => <p key={t}>{t}</p>)}
+        {fussnoten(k, nichtVerknuepft > 0).slice(0, 1).map((t) => <p key={t}>{t}</p>)}
       </footer>
       {vorschlag && <VorschlagDialog zeile={vorschlag} gruppenKey={gruppenKey} onClose={() => setVorschlag(null)} />}
     </Seite>

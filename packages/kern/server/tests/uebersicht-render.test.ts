@@ -28,25 +28,26 @@ test("Matrix: Zustand als Wort und Symbol, Kind ohne Verknüpfung mit Vermerk, a
   const html = renderToStaticMarkup(createElement(Matrix, { klasse: k, zeilen: [zeile("Anna", "p1")], ohneKonto: [ohne], onVorschlag: () => undefined }));
   assert.match(html, /Anna/);
   assert.match(html, /aktiv/);
-  assert.match(html, /seit 12 Schultagen nicht geübt/);
+  assert.match(html, /12 Schultage ruhig/);
   assert.match(html, /nur in Mathe/);
   assert.match(html, /Ohne Verknüpfung zwischen den Fächern \(1\)/);
   assert.match(html, /evtl\. dasselbe Kind wie in physik/);
   assert.match(html, /nicht erreichbar/);
   assert.match(html, /Verknüpfung vorschlagen/);
   // Aufgaben und Kurs-Level stehen sichtbar in der Zelle (nicht nur im Tooltip), getrennt und nie addiert
-  assert.match(html, /<span>40\u00a0gesamt<\/span><span>8\u00a0in\u00a04\u00a0Wochen<\/span>/);
+  assert.match(html, /<span>40\u00a0gesamt<\/span><span>8\u00a0in\u00a04\u00a0Wo\.<\/span>/);
   assert.match(html, /<span class="ue-klein ue-zusatz">Kurs-Level: 3<\/span>/);
   // Zusatzspalten und die Spalte der Anträge mit eigener Überschrift; die Trennzeile überspannt alle Spalten (Kind, 2 Fächer, 3 Zusatzspalten, Hinweise)
-  for (const kopf of ["aktive Fächer", "Hausaufgaben offen", "letzte Aktivität", "Hinweise"]) assert.match(html, new RegExp(`<th scope="col"[^>]*>${kopf}`));
+  for (const kopf of ["Aktiv in", "Offene Hausaufgaben", "letzte Aktivität", "Hinweise"]) assert.match(html, new RegExp(`<th scope="col"[^>]*>${kopf}`));
   // Der Knopf „Verknüpfung vorschlagen“ steht in der Namenszelle (keine eigene Spalte „Aktion“), damit beide Tabellen dieselben Spalten haben
   assert.doesNotMatch(html, />Aktion</);
-  // zwei Tabellen mit denselben 7 Spalten (Kind, 2 Fächer, 4 Zusatzspalten) und gleicher Spaltenbreite; jede Zeile hat so viele Zellen wie ihre Kopfzeile Spalten
+  // eine Tabelle mit 7 Spalten (Kind, 2 Fächer, 4 Zusatzspalten); die Konten ohne Verknüpfung stehen darunter als Liste mit dem Knopf je Zeile
   const tabellen = html.match(/<table[\s\S]*?<\/table>/g)!;
-  assert.equal(tabellen.length, 2);
+  assert.equal(tabellen.length, 1);
+  assert.match(html, /<ul class="ue-ohne-liste"/);
   for (const [i, t] of tabellen.entries()) {
     const spaltenKopf = (t.match(/<thead>[\s\S]*?<\/thead>/)![0].replace(/<tr class="ue-druck-zeile">[\s\S]*?<\/tr>/, "").match(/<th /g) ?? []).length;
-    const zellen = (t.match(/<tbody>[\s\S]*?<tr>([\s\S]*?)<\/tr>/)![1]!.match(/<t[dh][ >]/g) ?? []).length;
+    const zellen = (t.match(/<tbody>[\s\S]*?<tr[^>]*>([\s\S]*?)<\/tr>/)![1]!.match(/<t[dh][ >]/g) ?? []).length;
     assert.equal(spaltenKopf, 7, `Tabelle ${i}`);
     assert.equal(zellen, spaltenKopf, "jede Zeile hat so viele Zellen wie die Kopfzeile Spalten");
   }
@@ -69,8 +70,8 @@ test("Fächerstreifen: Aufgaben zugewiesen und frei getrennt, Kurs-Level nicht a
   const html = renderToStaticMarkup(createElement(FaecherStreifen, { faecher }));
   assert.match(html, /Aufgaben zugewiesen<\/dt><dd>30/);
   assert.match(html, /Aufgaben selbst gewählt<\/dt><dd>10/);
-  assert.match(html, /Sicher<\/dt><dd>5 von 8 geübten Übungen/);
-  assert.match(html, /Wochenziel<\/dt><dd>1 von 2 Übungstagen/);
+  assert.doesNotMatch(html, /<dt>Sicher<\/dt>/, "„sicher“ steht nur in der Kapitel-Tabelle (eine Quelle)");
+  assert.match(html, /Wochenziel diese Woche<\/dt><dd>1 von 2 Übungstagen/);
   assert.doesNotMatch(html, /pünktlich/, "Hausaufgaben und Kapitel stehen nur in ihren Tabellen, nicht doppelt in der Karte");
   assert.match(html, /Physik: gerade nicht erreichbar/);
   assert.match(html, /Zahlen fehlen/);

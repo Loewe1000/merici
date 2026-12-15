@@ -186,7 +186,11 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
             )}
             <div className="login-code-actions">
               <button type="submit" className="button primary" autoFocus={!!fromQr && !nameFor} disabled={codeBusy || !ready}>{codeBusy ? "Einen Moment …" : "Anmelden"}</button>
-              <button type="button" className="link-button login-code-zurueck" disabled={codeBusy} onClick={closeCode}>Zurück</button>
+              {!(fromQr && code === fromQr) && (
+                <button type="button" className="link-button login-code-alt login-code-zurueck" disabled={codeBusy} onClick={closeCode}>
+                  {!invite && config.sso.enabled ? "Mit IServ anmelden" : "Zurück"}
+                </button>
+              )}
             </div>
           </form>
         )}

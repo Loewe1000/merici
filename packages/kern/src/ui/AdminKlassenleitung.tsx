@@ -27,15 +27,21 @@ export function datumZeitText(iso: string): string {
 export const klassenName = (name: string): string => name.replace(/^Klasse\s*/i, "").trim() || name;
 const klasseText = (name: string | null, ohne = "eine Klasse"): string => (name ? `Klasse ${klassenName(name)}` : ohne);
 
-/** Abschnitt der Verwaltung; mit `leer` nur eine Zeile („Zweite Bestätigung 0, nichts offen“) statt Überschrift, Erklärung und leerer Liste */
-export const Bereich = ({ id, titel, zahl, leer, children }: { id: string; titel: string; zahl?: number; leer?: string; children: ReactNode }) => leer ? (
+/**
+ * Abschnitt der Verwaltung; mit `leer` nur eine Zeile („Aktive Klassenleitungen 0, noch keine Zuordnung“) statt Überschrift, Erklärung und leerer Liste.
+ * `neben` steht rechts neben der Überschrift (kleine Angabe, die nicht in den Erklärtext gehört, etwa das Datum der Anlage).
+ */
+export const Bereich = ({ id, titel, zahl, leer, neben, children }: { id: string; titel: string; zahl?: number; leer?: string; neben?: string; children: ReactNode }) => leer ? (
   <section className="ka-bereich ka-leer" aria-labelledby={id}>
     <h2 id={id} className="section-title ka-leer-titel">{titel}<span className="ka-zahl">{zahl ?? 0}</span></h2>
     <p className="muted">{leer}</p>
   </section>
 ) : (
   <section className="section ka-bereich" aria-labelledby={id}>
-    <h2 id={id} className="section-title">{titel}{zahl !== undefined && <span className="ka-zahl">{zahl}</span>}</h2>
+    <div className="ka-bereich-kopf">
+      <h2 id={id} className="section-title">{titel}{zahl !== undefined && <span className="ka-zahl">{zahl}</span>}</h2>
+      {neben && <span className="ka-neben">{neben}</span>}
+    </div>
     {children}
   </section>
 );
@@ -49,14 +55,14 @@ function antragTitel(a: OffenerAntragZeile): string {
   return a.verlaengerung ? `${wer} möchte die Betreuung von ${klasseText(a.klasseName)} verlängern` : `${wer} möchte ${klasseText(a.klasseName)} betreuen`;
 }
 
-/** Belege aus der Klassenzuordnung der Schule je Fach als kleine Tabelle: nur Fächer mit Einträgen, Zahlen rechtsbündig, Nullen leise */
+/** Kinder und Lehrkräfte je Fach laut Klassenzuordnung der Schule als kleine Tabelle: nur Fächer mit Einträgen, Zahlen rechtsbündig, Nullen leise, Fächer ohne Kinder mit Hinweis */
 function Belege({ belege }: { belege: BelegZeile[] }) {
   const zeilen = belege.filter((b) => b.kinder > 0 || b.lehrkraefte > 0);
-  if (zeilen.length === 0) return <span className="row-meta">Keine Belege aus der Klassenzuordnung der Schule.</span>;
+  if (zeilen.length === 0) return <span className="row-meta">Die Schule ordnet dieser Klasse in keinem Fach Kinder oder Lehrkräfte zu.</span>;
   return (
-    <table className="ka-beleg" aria-label="Belege aus der Klassenzuordnung der Schule">
+    <table className="ka-beleg" aria-label="Kinder und Lehrkräfte je Fach in der Klasse laut Klassenzuordnung der Schule">
       <thead><tr><th scope="col">Fach</th><th scope="col" className="ka-zahlspalte">Kinder</th><th scope="col" className="ka-zahlspalte">Lehrkräfte</th></tr></thead>
-      <tbody>{zeilen.map((b) => <tr key={b.fach}><th scope="row">{fachName(b.fach)}</th><td className={"ka-zahlspalte" + (b.kinder === 0 ? " ka-null" : "")}>{b.kinder}</td><td className={"ka-zahlspalte" + (b.lehrkraefte === 0 ? " ka-null" : "")}>{b.lehrkraefte}</td></tr>)}</tbody>
+      <tbody>{zeilen.map((b) => <tr key={b.fach} className={b.kinder === 0 ? "ka-ohne-kinder" : undefined}><th scope="row">{fachName(b.fach)}{b.kinder === 0 && <span className="ka-null-hinweis">keine Kinder</span>}</th><td className={"ka-zahlspalte" + (b.kinder === 0 ? " ka-null" : "")}>{b.kinder}</td><td className={"ka-zahlspalte" + (b.lehrkraefte === 0 ? " ka-null" : "")}>{b.lehrkraefte}</td></tr>)}</tbody>
     </table>
   );
 }
@@ -190,32 +196,41 @@ export function AdminKlassenleitung({ teil = "verwalten", onAntraege }: { teil?:
   );
 
   if (teil === "offen") {
+    // Ohne Anträge steht nichts da: Die Verwaltung nennt leere Bereiche gesammelt in einer Zeile am Ende („Nichts offen: …“)
+    if (daten.antraege.length === 0) return <>{rueck}</>;
     return (
       <>
-        <Bereich id="kl-antraege" titel="Anträge auf Klassenleitung" zahl={daten.antraege.length} leer={daten.antraege.length === 0 ? "nichts offen" : undefined}>
+        <Bereich id="kl-antraege" titel="Anträge auf Klassenleitung" zahl={daten.antraege.length}>
           <p className="muted">
-            Lehrkräfte beantragen eine Klasse oder ein einzelnes Kind. Die Belege zeigen je Fach, wer in der Klasse steht. Höchstens {daten.maxJeKlasse} Klassenlehrkräfte je Klasse.
+            Lehrkräfte beantragen eine Klasse oder ein einzelnes Kind. Die Tabelle zeigt je Fach, wie viele Kinder und Lehrkräfte die Schule der Klasse zuordnet. Höchstens {daten.maxJeKlasse} Klassenlehrkräfte je Klasse.
             {daten.bestaetigung === "zweite-lehrkraft" ? " Auch eine bereits bestätigte Lehrkraft derselben Klasse darf einen Antrag bestätigen (nie eine Verlängerung, nie ein Einzelkind)." : ""}
           </p>
           <ul className="list ka-liste">
-            {daten.antraege.map((a) => (
-              <li key={a.id} className="row compact ka-zeile ka-karte">
-                <div className="ka-karte-kopf">
-                  <span className="row-title" title={a.schluesselArt ? `Schlüssel: ${a.schluesselArt}` : undefined}>{antragTitel(a)}</span>
-                  <span className="ka-knoepfe">
-                    <button type="button" className="button small primary" disabled={busy || (a.art === "klasse" && a.platzFrei === 0)} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragBestaetigen(a.id) : klassenleitungApi.kindBestaetigen(a.id)), "Bestätigt.")}>Bestätigen</button>
-                    <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragAblehnen(a.id) : klassenleitungApi.kindAblehnen(a.id)), "Abgelehnt.")}>Ablehnen</button>
-                  </span>
-                </div>
-                {a.art === "klasse" ? <Belege belege={a.belege} /> : <span className="row-meta">{a.begruendung ?? ""}</span>}
-                {a.art === "klasse" && a.platzFrei === 0 && <span className="row-meta">Klasse voll</span>}
-                <span className="row-meta">
-                  {a.art === "klasse"
-                    ? `Mit „Bestätigen“ sieht die Lehrkraft die Ergebnisse der Kinder in ${klasseText(a.klasseName)} über alle Fächer.`
-                    : `Mit „Bestätigen“ sieht die Lehrkraft die Ergebnisse dieses Kindes über alle Fächer.`}
-                </span>
-              </li>
-            ))}
+            {daten.antraege.map((a) => {
+              const wer = a.antragstellerName || "Die Lehrkraft";
+              const was = a.art === "klasse" ? `die Ergebnisse der Kinder in ${klasseText(a.klasseName)} über alle Fächer` : "die Ergebnisse dieses Kindes über alle Fächer";
+              return (
+                <li key={a.id} className="row compact ka-zeile ka-karte">
+                  <div className="ka-karte-kopf">
+                    <span className="row-title" title={a.schluesselArt ? `Schlüssel: ${a.schluesselArt}` : undefined}>{antragTitel(a)}</span>
+                    <span className="ka-knoepfe">
+                      <button type="button" className="button small primary" disabled={busy || (a.art === "klasse" && a.platzFrei === 0)} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragBestaetigen(a.id) : klassenleitungApi.kindBestaetigen(a.id)), "Bestätigt.")}>Bestätigen</button>
+                      <button type="button" className="button small secondary ka-gefahr" disabled={busy} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragAblehnen(a.id) : klassenleitungApi.kindAblehnen(a.id)), "Abgelehnt.")}>Ablehnen</button>
+                    </span>
+                  </div>
+                  <div className="ka-antrag-koerper">
+                    <div>
+                      {a.art === "klasse" ? <Belege belege={a.belege} /> : <span className="row-meta">{a.begruendung ?? ""}</span>}
+                      {a.art === "klasse" && a.platzFrei === 0 && <span className="row-meta">Klasse voll</span>}
+                    </div>
+                    <p className="row-meta ka-folgen">
+                      <span><strong>Bestätigen:</strong> {wer} sieht {was}.</span>
+                      <span><strong>Ablehnen:</strong> Die Rechte werden nicht vergeben. Entziehen lässt sich ein bestätigtes Recht später unter „Klassenleitung“.</span>
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </Bereich>
         {rueck}
@@ -227,6 +242,7 @@ export function AdminKlassenleitung({ teil = "verwalten", onAntraege }: { teil?:
   const eintragenFehlt = !person ? "Wähle eine Lehrkraft." : !klasse ? "Wähle eine Klasse." : null;
   return (
     <>
+      {daten.antraege.length > 0 && <p className="muted ka-hinweis-offen">{daten.antraege.length === 1 ? "Ein Antrag wartet" : `${daten.antraege.length} Anträge warten`} auf eine Entscheidung, siehe „Offen“.</p>}
       <Bereich id="kl-aktiv" titel="Aktive Klassenleitungen" zahl={gesamtAktiv} leer={gesamtAktiv === 0 ? "noch keine Zuordnung" : undefined}>
         <ul className="list ka-liste">
           {daten.aktive.map((z) => (

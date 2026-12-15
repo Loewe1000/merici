@@ -9,7 +9,7 @@
 // Ausnahme. Listen holt der Server seitenweise (Suche, Fach und „mehrere Fächer“ filtert er, nicht diese Seite). Texte an Lehrkräfte:
 // sachlich, ohne Anrede.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Ban, GitMerge, Link2, Link2Off, ShieldCheck } from "lucide-react";
+import { Ban, GitMerge, Info, Link2, Link2Off, ShieldCheck } from "lucide-react";
 import { kontoUebersichtAktiv } from "../api-basis";
 import { profil } from "../shared/profil";
 import { gemerkterStatus, kontoAdminApi, statusLaden } from "../konto-admin-api";
@@ -191,7 +191,7 @@ export function AdminKonten() {
   return (
     <div className="ka-seite">
       <p className="muted ka-einleitung">
-        Hier werden Konten derselben Person in verschiedenen Fächern verbunden oder getrennt. Ergebnisse, Klassen und Rechte bleiben je Fach.
+        Konten derselben Person in verschiedenen Fächern verbinden oder trennen. Ergebnisse und Rechte bleiben je Fach.
       </p>
       {status.plattformAdmin
         ? (
@@ -213,7 +213,10 @@ export function AdminKonten() {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Fach-Admin: nur dieses Fach
 
-/** `eingeklappt`: bei Plattform-Admins ans Ende gesetzt und zugeklappt (dort gibt es dieselbe Suche unter „Personen“, mit mehr Möglichkeiten) */
+/**
+ * Der Teil dieses Fachs, gleichrangig neben „Plattform“ (eigene Überschrift, Trennlinie, gleicher Abstand). `eingeklappt`: bei Plattform-Admins ans
+ * Ende gesetzt und hinter einer sichtbar aufklappbaren Zeile (dort gibt es dieselbe Suche unter „Personen“, mit mehr Möglichkeiten).
+ */
 function FachBereich({ eingeklappt = false }: { eingeklappt?: boolean }) {
   const [suche, setSuche] = useState("");
   const gesucht = useVerzoegert(suche.trim(), 300);
@@ -224,7 +227,7 @@ function FachBereich({ eingeklappt = false }: { eingeklappt?: boolean }) {
   const [frage, setFrage] = useState<FachPersonZeile | null>(null);
   const { zeilen, fehler } = liste;
 
-  const titel = `Verbindungen trennen (${profil.fach})`;
+  const titel = `Dieses Fach (${profil.fach})`;
   const inhalt = (
     <>
       <p className="muted">Falsch verbunden? Nach der Person suchen und trennen.</p>
@@ -262,17 +265,17 @@ function FachBereich({ eingeklappt = false }: { eingeklappt?: boolean }) {
       )}
     </>
   );
-  if (eingeklappt) {
-    return (
-      <section className="section ka-bereich" aria-label={titel}>
+  return (
+    <section className="section ka-fachteil" aria-labelledby="ka-fach">
+      <h2 id="ka-fach" className="section-title">{titel}</h2>
+      {eingeklappt ? (
         <details className="ka-aufklapp">
-          <summary>{titel}</summary>
+          <summary>Verbindung trennen<span className="ka-aufklapp-hinweis">Person suchen und die Verbindung zu anderen Fächern lösen</span></summary>
           {inhalt}
         </details>
-      </section>
-    );
-  }
-  return <Bereich id="ka-fach" titel={titel}>{inhalt}</Bereich>;
+      ) : inhalt}
+    </section>
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -323,12 +326,20 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
   const offenGeladen = !!vorschlaege.zeilen && !!freigaben.daten && !!antraege.zeilen && (!uebersicht || klAntraege !== null);
   const offenZahl = (vorschlaege.zeilen ? vorschlaege.gesamt : 0) + (freigaben.daten?.length ?? 0) + (antraege.zeilen ? antraege.gesamt : 0) + (klAntraege ?? 0);
 
+  // Reihenfolge wie die Abschnitte darunter
   const offenSumme = offenSummeText([
+    [klAntraege ?? 0, "Antrag auf Klassenleitung", "Anträge auf Klassenleitung"],
     [vorschlaege.zeilen ? vorschlaege.gesamt : 0, "Zweifelsfall", "Zweifelsfälle"],
     [freigaben.daten?.length ?? 0, "zweite Bestätigung", "zweite Bestätigungen"],
     [antraege.zeilen ? antraege.gesamt : 0, "Meldung", "Meldungen"],
-    [klAntraege ?? 0, "Antrag auf Klassenleitung", "Anträge auf Klassenleitung"],
   ]);
+  /** Bereiche ohne Fälle stehen nicht einzeln da (leere Überschriften wirken wie Fußzeilen), sondern gesammelt in einer Zeile am Ende */
+  const leereBereiche = [
+    uebersicht && klAntraege === 0 ? "Anträge auf Klassenleitung" : "",
+    vorschlaege.zeilen && !vorschlaege.fehler && vorschlaege.gesamt === 0 ? "Zweifelsfälle" : "",
+    status.zweitbestaetigung && freigaben.daten && freigaben.daten.length === 0 ? "zweite Bestätigung" : "",
+    antraege.zeilen && !antraege.fehler && antraege.gesamt === 0 ? "Meldungen" : "",
+  ].filter(Boolean);
 
   const nameVon = useCallback((id: string) => {
     const p = personen.zeilen?.find((x) => x.id === id);
@@ -363,7 +374,7 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
       </div>
       <div className="ka-plattform-kopf">
         <details className="ka-aufklapp ka-zweit">
-          <summary>{status.zweitbestaetigung ? "Heikle Fälle brauchen eine zweite Person" : "Nur eine Plattform-Admin-Person eingetragen"}</summary>
+          <summary>{status.zweitbestaetigung ? "Welche Fälle brauchen eine zweite Person?" : "Nur eine Plattform-Admin-Person eingetragen"}</summary>
           {status.zweitbestaetigung ? (
             <>
               <p className="muted">Diese Fälle wirken erst, wenn eine zweite Plattform-Admin-Person sie bestätigt:</p>
@@ -379,10 +390,12 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
         </details>
         {!status.frisch && <p className="notice notice-info" role="note">{FRISCH_HINWEIS}</p>}
       </div>
-      <Tabs className="ka-reiter" label="Bereiche der Konten" items={reiterListe} current={reiter} onSelect={(id) => setReiter(id as typeof reiter)} />
+      <div className="ka-reiterzeile">
+        <Tabs className="ka-reiter" label="Bereiche der Konten" items={reiterListe} current={reiter} onSelect={(id) => setReiter(id as typeof reiter)} />
+        {reiter === "offen" && offenGeladen && <p className="ka-summe" role="status">{offenSumme}</p>}
+      </div>
 
       <div className={"ka-inhalt" + (reiter === "offen" ? " ka-offen" : "")}>
-      {reiter === "offen" && offenGeladen && <p className={"ka-summe" + (offenZahl === 0 ? " ka-summe-null" : "")} role="status">{offenSumme}</p>}
 
       {uebersicht && <AdminKlassenleitung teil={reiter === "offen" ? "offen" : reiter === "klassen" ? "verwalten" : "keine"} onAntraege={setKlAntraege} />}
 
@@ -418,9 +431,11 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
               setReiter("personen");
               window.setTimeout(() => document.getElementById("ka-verknuepfen")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
             }}
-            onErledigt={(a) => void aktion.run(() => kontoAdminApi.antragErledigt(a.id), "Als erledigt vermerkt. Der Freitext ist gelöscht.")}
-            onAbgelehnt={(a) => void aktion.run(() => kontoAdminApi.antragAbgelehnt(a.id), "Abgelehnt. Der Freitext ist gelöscht.")}
+            onErledigt={(a) => void aktion.run(() => kontoAdminApi.antragErledigt(a.id), "Als geklärt vermerkt. Der Hinweis der Lehrkraft ist gelöscht.")}
+            onAbgelehnt={(a) => void aktion.run(() => kontoAdminApi.antragAbgelehnt(a.id), "Meldung verworfen. Der Hinweis der Lehrkraft ist gelöscht.")}
           />
+
+          {leereBereiche.length > 0 && offenZahl > 0 && <p className="ka-leerzeile">Nichts offen: {leereBereiche.join(", ")}.</p>}
         </>
       )}
 
@@ -496,12 +511,11 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
   );
 }
 
-/** „14 offene Fälle: 7 Zweifelsfälle, 5 Meldungen, 2 Anträge auf Klassenleitung“ (nur die Gruppen mit Einträgen) */
+/** „2 Anträge auf Klassenleitung, 7 Zweifelsfälle, 5 Meldungen“ (nur die Gruppen mit Einträgen; die Gesamtzahl steht schon am Reiter „Offen“) */
 function offenSummeText(gruppen: [number, string, string][]): string {
   const zahl = gruppen.reduce((n, g) => n + g[0], 0);
   if (zahl === 0) return "Nichts wartet auf eine Entscheidung.";
-  const teile = gruppen.filter((g) => g[0] > 0).map((g) => `${g[0]} ${g[0] === 1 ? g[1] : g[2]}`).join(", ");
-  return `${zahl === 1 ? "1 offener Fall" : `${zahl} offene Fälle`}: ${teile}.`;
+  return gruppen.filter((g) => g[0] > 0).map((g) => `${g[0]} ${g[0] === 1 ? g[1] : g[2]}`).join(", ");
 }
 
 function zusammenText(e: ZusammenErgebnis | null): string {
@@ -664,18 +678,25 @@ function VerknuepfenBereich({ busy, vorgabe, zuruecksetzen, onVerknuepfen }: {
 
 // ---- Zweifelsfälle
 
+/** „Olivia Dornfeld: Mathe und Informatik“, bei verschiedenen Namen „Name (Fach) und Name (Fach)“ */
+function vorschlagTitel(v: VorschlagZeile): string {
+  if (v.a.name && v.a.name === v.b.name) return `${v.a.name}: ${fachName(v.a.fach)} und ${fachName(v.b.fach)}`;
+  return `${v.a.name || "ohne Namen"} (${fachName(v.a.fach)}) und ${v.b.name || "ohne Namen"} (${fachName(v.b.fach)})`;
+}
+
 function Vorschlaege({ liste, busy, onBestaetigen, onAblehnen }: {
   liste: SeitenListe<VorschlagZeile>; busy: boolean; onBestaetigen: (v: VorschlagZeile) => void; onAblehnen: (v: VorschlagZeile) => void;
 }) {
   const { zeilen, fehler } = liste;
-  // Das Datum steht nur an den Zeilen, wenn es sich unterscheidet; sonst einmal in der Einleitung (sieben gleiche Zeilen sind Rauschen)
+  // Ohne Zweifelsfälle steht der Abschnitt nicht da; die Verwaltung nennt ihn gesammelt unter „Nichts offen“
+  if (zeilen && !fehler && liste.gesamt === 0) return null;
+  // Das Datum steht nur an den Zeilen, wenn es sich unterscheidet; sonst einmal neben der Überschrift (sieben gleiche Zeilen sind Rauschen)
   const tage = new Set((zeilen ?? []).map((v) => datumText(v.angelegt)));
   const einTag = zeilen && zeilen.length > 0 && tage.size === 1 ? [...tage][0] : "";
   return (
-    <Bereich id="ka-vorschlaege" titel="Zweifelsfälle" zahl={zeilen ? liste.gesamt : undefined} leer={zeilen && fehler === null && liste.gesamt === 0 ? "keine offen" : undefined}>
+    <Bereich id="ka-vorschlaege" titel="Zweifelsfälle" zahl={zeilen ? liste.gesamt : undefined} neben={einTag ? `angelegt am ${einTag}` : undefined}>
       <p className="muted">
-        Vom System gefunden: Fach-Personen, die vielleicht dieselbe Person sind.{einTag ? ` Angelegt am ${einTag}.` : ""} „Verbinden“ prüft vorab, was die Zusammenführung bedeutet.
-        „Nicht dieselbe Person“ merkt sich das Paar: Es wird nie automatisch verbunden.
+        Das System hat Fach-Personen gefunden, die vielleicht dieselbe Person sind. „Verbinden“ zeigt vorab, was das bedeutet.
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -683,15 +704,15 @@ function Vorschlaege({ liste, busy, onBestaetigen, onAblehnen }: {
       {zeilen && (
         <ul className="list ka-liste">
           {zeilen.map((v) => {
-            // der häufigste Grund steht schon in der Einleitung; nur abweichende Gründe stehen an der Zeile
+            // der häufigste Grund steht nirgends; nur abweichende Gründe stehen an der Zeile
             const grund = v.grund === "mehrere-personen" ? "" : grundText(v.grund);
             const meta = [grund, einTag || !v.angelegt ? "" : `angelegt ${datumText(v.angelegt)}`].filter(Boolean).join(" · ");
             return (
               <li key={v.id} className="row compact ka-zeile ka-karte">
                 <div className="ka-karte-kopf">
-                  <span className="row-title">{v.a.name || "ohne Namen"} ({fachName(v.a.fach)}) und {v.b.name || "ohne Namen"} ({fachName(v.b.fach)})</span>
+                  <span className="row-title">{vorschlagTitel(v)}</span>
                   <span className="ka-knoepfe">
-                    <button type="button" className="button small primary" disabled={busy || !v.a.userId || !v.b.userId} onClick={() => onBestaetigen(v)}><GitMerge size={16} aria-hidden="true" /> Verbinden</button>
+                    <button type="button" className="button small secondary" disabled={busy || !v.a.userId || !v.b.userId} onClick={() => onBestaetigen(v)}><Link2 size={16} aria-hidden="true" /> Verbinden</button>
                     <button type="button" className="button small secondary" disabled={busy} onClick={() => onAblehnen(v)}>Nicht dieselbe Person</button>
                   </span>
                 </div>
@@ -711,8 +732,9 @@ function Freigaben({ zeilen, fehler, onRetry, busy, nameVon, onBestaetigen, onAb
   zeilen: FreigabeZeile[] | null; fehler: string | null; onRetry: () => void; busy: boolean; nameVon: (id: string) => string;
   onBestaetigen: (f: FreigabeZeile) => void; onAblehnen: (f: FreigabeZeile) => void;
 }) {
+  if (zeilen && !fehler && zeilen.length === 0) return null;
   return (
-    <Bereich id="ka-freigaben" titel="Zweite Bestätigung" zahl={zeilen?.length} leer={zeilen && zeilen.length === 0 ? "nichts offen" : undefined}>
+    <Bereich id="ka-freigaben" titel="Zweite Bestätigung" zahl={zeilen?.length}>
       <p className="muted">Fälle, die auf eine zweite Person warten. Wer angefragt hat, kann nur zurücknehmen. Anfragen verfallen nach 24 Stunden.</p>
       {fehler && <ErrorBox message={fehler} onRetry={onRetry} />}
       {!zeilen && !fehler && <Loading />}
@@ -742,11 +764,17 @@ function Antraege({ liste, busy, onVerknuepfen, onErledigt, onAbgelehnt }: {
   liste: SeitenListe<AntragZeile>; busy: boolean; onVerknuepfen: (a: AntragZeile) => void; onErledigt: (a: AntragZeile) => void; onAbgelehnt: (a: AntragZeile) => void;
 }) {
   const { zeilen, fehler } = liste;
+  /** Beide Entscheidungen löschen den Hinweis der Lehrkraft und lassen sich nicht zurücknehmen: vorher mit der Folge fragen (nicht nur im Tooltip) */
+  const [frage, setFrage] = useState<{ art: "geklaert" | "falsch"; a: AntragZeile } | null>(null);
+  if (zeilen && !fehler && liste.gesamt === 0) return null;
+  // Melden alle dieselbe Lehrkraft am selben Tag, steht das einmal oben statt an jeder Zeile
+  const absender = new Set((zeilen ?? []).map((a) => `${a.lehrkraft.name}|${datumText(a.angelegt)}`));
+  const gleich = !!zeilen && zeilen.length > 1 && absender.size === 1 ? zeilen[0] : null;
   return (
-    <Bereich id="ka-antraege" titel="Meldungen: Kind in mehreren Fächern" zahl={zeilen ? liste.gesamt : undefined} leer={zeilen && fehler === null && liste.gesamt === 0 ? "keine offen" : undefined}>
+    <Bereich id="ka-antraege" titel="Meldungen: Kind in mehreren Fächern" zahl={zeilen ? liste.gesamt : undefined}>
       <p className="muted">
-        Von einer Lehrkraft gemeldet: Diese Kinder haben auch in einem anderen Fach Zugang. „Verbinden“ öffnet unter „Personen“ die Suche nach dem Gegenstück.
-        Der Freitext kann Namen enthalten und wird mit der Entscheidung gelöscht.
+        Lehrkräfte melden Kinder, die auch in einem anderen Fach Zugang haben.{gleich ? ` Gemeldet von ${gleich.lehrkraft.name || "einer Lehrkraft"} am ${datumText(gleich.angelegt)}.` : ""}
+        {" "}„Verbinden“ öffnet unter „Personen“ die Suche nach dem Gegenstück.
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -759,15 +787,27 @@ function Antraege({ liste, busy, onVerknuepfen, onErledigt, onAbgelehnt }: {
                 <span className="row-title">{a.kind.name || "Ein Kind"} ({fachName(a.fach)}){a.zielFach ? `, auch in ${fachName(a.zielFach)}` : ""}</span>
                 <span className="ka-knoepfe">
                   <button type="button" className="button small primary" disabled={busy || !a.kind.userId} onClick={() => onVerknuepfen(a)}><Link2 size={16} aria-hidden="true" /> Verbinden</button>
-                  <button type="button" className="button small secondary" disabled={busy} onClick={() => onErledigt(a)}>Als erledigt markieren</button>
-                  <button type="button" className="button small secondary" disabled={busy} onClick={() => onAbgelehnt(a)}>Ablehnen</button>
+                  <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrage({ art: "geklaert", a })}>Schon geklärt</button>
+                  <button type="button" className="button small secondary ka-gefahr" disabled={busy} onClick={() => setFrage({ art: "falsch", a })}>Meldung stimmt nicht</button>
                 </span>
               </div>
-              <span className="row-meta">Gemeldet von {a.lehrkraft.name || "einer Lehrkraft"} am {datumText(a.angelegt)}</span>
-              {a.text && <span className="ka-freitext">Hinweis der Lehrkraft: {a.text}</span>}
+              {!gleich && <span className="row-meta">Gemeldet von {a.lehrkraft.name || "einer Lehrkraft"} am {datumText(a.angelegt)}</span>}
+              {a.text && <span className="ka-hinweis-lehrkraft"><Info size={16} aria-hidden="true" /><span>Hinweis der Lehrkraft: {a.text}</span></span>}
             </li>
           ))}
         </ul>
+      )}
+      {frage && (
+        <ConfirmDialog
+          title={frage.art === "geklaert" ? "Meldung als geklärt vermerken?" : "Meldung verwerfen?"}
+          text={`${frage.a.kind.name || "Ein Kind"} (${fachName(frage.a.fach)}): ${frage.art === "geklaert"
+            ? "Die Meldung gilt als erledigt, zum Beispiel weil die Verbindung schon geklärt ist."
+            : "Die Meldung stimmt nicht, es wird nichts verbunden."} Der Hinweis der Lehrkraft kann Namen enthalten und wird mit der Entscheidung gelöscht.`}
+          confirmLabel={frage.art === "geklaert" ? "Schon geklärt" : "Meldung stimmt nicht"}
+          danger={frage.art === "falsch"}
+          onCancel={() => setFrage(null)}
+          onConfirm={() => { const f = frage; setFrage(null); (f.art === "geklaert" ? onErledigt : onAbgelehnt)(f.a); }}
+        />
       )}
     </Bereich>
   );

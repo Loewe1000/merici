@@ -68,7 +68,7 @@ export function Spanne({ jahrgang }: { jahrgang: SchuleV4Jahrgang }) {
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // Wochendiagramm: ein Balken je Woche mit Achse. Links stehen 0 und der Höchstwert der Skala, unter den Balken „KW“ mit dem Datum der Woche (nur dort, wo
 // Platz ist, immer die letzte), Ferienwochen sind schraffiert hinterlegt, die laufende Woche ist gestrichelt. Das Diagramm füllt die Breite seines
-// Rahmens (gemessen, die Schrift bleibt 12 px). Jeder Balken hat einen Tooltip, das ganze Bild ein aria-label mit allen Zahlen. Die Skala gibt der Aufrufer vor.
+// Rahmens ganz (gemessen, die Schrift bleibt 12 px, über den Balken stehen die Werte, wo Platz ist). Jeder Balken hat einen Tooltip, das ganze Bild ein aria-label mit allen Zahlen. Die Skala gibt der Aufrufer vor.
 
 export interface WochenPunkt { ab: string; wert: number; ferien?: boolean }
 
@@ -96,7 +96,7 @@ function useBreite(standard: number): [React.RefObject<HTMLDivElement | null>, n
   return [ref, breite];
 }
 
-export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend = false }: {
+export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend = false, achse = true }: {
   punkte: readonly WochenPunkt[];
   /** Höchstwert der Skala (mindestens 1) */
   max: number;
@@ -106,49 +106,59 @@ export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend
   hoch?: number;
   /** Die letzte Woche läuft noch (gestrichelt, „laufend“ im Tooltip) */
   laufend?: boolean;
+  /** Wochenbeschriftung unter den Balken; bei übereinanderstehenden Reihen nur unter der untersten */
+  achse?: boolean;
 }) {
   const muster = useId().replace(/:/g, "");
   const [rahmen, rahmenBreite] = useBreite(360);
   const links = 36;
-  const unten = 30;
+  const oben = 14;
+  const unten = achse ? 30 : 4;
   const n = Math.max(1, punkte.length);
-  const balken = Math.max(14, Math.min(56, Math.floor((rahmenBreite - links - 4) / n)));
-  const breite = Math.max(rahmenBreite, links + n * balken + 4);
-  const gesamtHoch = hoch + unten + 4;
+  // Die Balken teilen sich die ganze gemessene Breite (keine Obergrenze), damit Linien und Balken gleich weit reichen
+  const balken = Math.max(14, Math.floor((rahmenBreite - links - 2) / n));
+  const breite = Math.max(rahmenBreite, links + n * balken + 2);
+  const gesamtHoch = oben + hoch + unten + 4;
   const skala = Math.max(1, max);
-  // Beschriftung nur, wo Platz ist: „KW 43“ braucht etwa 44 px, das Datum darunter ebenso
-  const schritt = Math.max(1, Math.ceil(46 / balken));
-  const beschreibung = punkte.map((p, i) => `${kalenderwoche(p.ab)}${laufend && i === punkte.length - 1 ? " (laufend)" : ""}: ${p.ferien ? "Ferien" : `${p.wert} ${einheit}`}`).join("; ");
+  // Beschriftung nur, wo Platz ist, bei mehr als 8 Wochen auf jeder Breite gleich: jede zweite Woche, von der letzten aus gezählt
+  const schritt = Math.max(n > 8 ? 2 : 1, Math.ceil(46 / balken));
+  const zeigeZahlen = balken >= 22;
+  /** Eine Ferienwoche ohne Übung ist schraffiert; hat ein Kind trotzdem geübt, zählt die Woche als normale Woche mit Balken */
+  const schraffiert = (p: WochenPunkt) => !!p.ferien && p.wert === 0;
+  const beschreibung = punkte.map((p, i) => `${kalenderwoche(p.ab)}${laufend && i === punkte.length - 1 ? " (laufend)" : ""}: ${schraffiert(p) ? "Ferien" : `${p.wert} ${einheit}`}`).join("; ");
   return (
     <div className="ue-diagramm-box" ref={rahmen}>
       <svg className="ue-diagramm" viewBox={`0 0 ${breite} ${gesamtHoch}`} width={breite} height={gesamtHoch} role="img" aria-label={`${titel}. Skala 0 bis ${skala}. ${beschreibung}`}>
         <defs>
           <pattern id={muster} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" className="ue-schraffur" /></pattern>
         </defs>
-        <line x1={links} x2={breite - 2} y1="2" y2="2" className="ue-gitter" />
-        <line x1={links} x2={breite - 2} y1={hoch + 2} y2={hoch + 2} className="ue-gitter ue-null" />
-        <text x={links - 5} y="11" textAnchor="end" className="ue-achse-text">{skala}</text>
-        <text x={links - 5} y={hoch + 6} textAnchor="end" className="ue-achse-text">0</text>
-        {punkte.map((p, i) => {
-          const x = links + i * balken;
-          const h = p.wert === 0 ? 1 : Math.max(2, Math.round((p.wert / skala) * (hoch - 2)));
-          const lauf = laufend && i === punkte.length - 1;
-          const zeigeBeschriftung = (punkte.length - 1 - i) % schritt === 0;
-          return (
-            <g key={p.ab}>
-              {p.ferien && <rect x={x} y="2" width={balken - 1} height={hoch} fill={`url(#${muster})`} className="ue-ferien-flaeche" />}
-              <rect x={x + 3} y={hoch + 2 - h} width={balken - 7} height={h} rx="1.5" className={(p.wert === 0 ? "ue-bar leer" : "ue-bar") + (lauf ? " laufend" : "")}>
-                <title>{`${kalenderwoche(p.ab)}, ab ${wocheText(p.ab)}${lauf ? " (laufende Woche)" : ""}: ${p.ferien ? "Ferien" : `${p.wert} ${einheit}`}`}</title>
-              </rect>
-              {zeigeBeschriftung && (
-                <text x={x + (balken - 1) / 2} y={hoch + 16} textAnchor="middle" className="ue-achse-text">
-                  <tspan x={x + (balken - 1) / 2}>{kalenderwoche(p.ab)}</tspan>
-                  <tspan x={x + (balken - 1) / 2} dy="13">{datumKurz(p.ab)}</tspan>
-                </text>
-              )}
-            </g>
-          );
-        })}
+        <g transform={`translate(0 ${oben})`}>
+          <line x1={links} x2={breite - 2} y1="2" y2="2" className="ue-gitter" />
+          <line x1={links} x2={breite - 2} y1={hoch + 2} y2={hoch + 2} className="ue-gitter ue-null" />
+          <text x={links - 5} y="11" textAnchor="end" className="ue-achse-text">{skala}</text>
+          <text x={links - 5} y={hoch + 6} textAnchor="end" className="ue-achse-text">0</text>
+          {punkte.map((p, i) => {
+            const x = links + i * balken;
+            const h = p.wert === 0 ? 1 : Math.max(2, Math.round((p.wert / skala) * (hoch - 2)));
+            const lauf = laufend && i === punkte.length - 1;
+            const zeigeBeschriftung = achse && (punkte.length - 1 - i) % schritt === 0;
+            return (
+              <g key={p.ab}>
+                {schraffiert(p) && <rect x={x} y="2" width={balken - 1} height={hoch} fill={`url(#${muster})`} className="ue-ferien-flaeche" />}
+                <rect x={x + 3} y={hoch + 2 - h} width={Math.max(4, balken - 7)} height={h} rx="1.5" className={(p.wert === 0 ? "ue-bar leer" : "ue-bar") + (lauf ? " laufend" : "")}>
+                  <title>{`${kalenderwoche(p.ab)}, ab ${wocheText(p.ab)}${lauf ? " (laufende Woche)" : ""}: ${schraffiert(p) ? "Ferien" : `${p.wert} ${einheit}`}`}</title>
+                </rect>
+                {zeigeZahlen && p.wert > 0 && <text x={x + (balken - 1) / 2} y={hoch - h - 1} textAnchor="middle" className="ue-balken-zahl" aria-hidden="true">{p.wert}</text>}
+                {zeigeBeschriftung && (
+                  <text x={x + (balken - 1) / 2} y={hoch + 16} textAnchor="middle" className="ue-achse-text">
+                    <tspan x={x + (balken - 1) / 2}>{kalenderwoche(p.ab)}</tspan>
+                    <tspan x={x + (balken - 1) / 2} dy="13">{datumKurz(p.ab)}</tspan>
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </g>
       </svg>
     </div>
   );
@@ -156,10 +166,12 @@ export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend
 
 /** Legende unter einem Wochendiagramm: kleine Muster mit Wort (als Text, damit sie auch gedruckt und vorgelesen wird) */
 export function WochenLegende({ ferien, laufend, leer = false }: { ferien: boolean; laufend: boolean; leer?: boolean }) {
+  // Ohne Ferienschraffur, laufende Woche oder leere Wochen gibt es nichts zu erklären; „KW“ und Datum stehen an den Balken selbst
+  if (!ferien && !laufend && !leer) return null;
   return (
     <ul className="ue-klein ue-legende ue-legende-liste" aria-label="Zeichenerklärung">
       <li><span className="ue-muster ue-muster-balken" aria-hidden="true" />Balken: eine Woche (KW mit Datum des Montags)</li>
-      {ferien && <li><span className="ue-muster ue-muster-ferien" aria-hidden="true" />Schraffiert: Ferien</li>}
+      {ferien && <li><span className="ue-muster ue-muster-ferien" aria-hidden="true" />Schraffiert: Ferienwoche ohne Übung</li>}
       {laufend && <li><span className="ue-muster ue-muster-laufend" aria-hidden="true" />Gestrichelt: laufende Woche, noch nicht zu Ende</li>}
       {leer && <li><span className="ue-muster ue-muster-leer" aria-hidden="true" />Flacher Strich: nichts geübt</li>}
     </ul>

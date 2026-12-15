@@ -3,7 +3,7 @@
 // Einstellung, zusätzlich eine bereits bestätigte Lehrkraft derselben Klasse). Ab dem 1. August fragt der Abschnitt, ob die Klassenleitung
 // weiterläuft: Ja ist ein neuer Antrag mit derselben Bestätigung. Einzelne Kinder (Kurse, Tutorium) gehen immer über die Plattform-Admins.
 // Der Server entscheidet alles (kern/server/konto/klassenlehrkraft-routes.ts). Texte an Lehrkräfte: sachlich, mit „du“.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { apiRequest } from "@app/src/api";
 import { klassenleitungApi } from "../klassenleitung-api";
 import type { KlassenleitungMein, MeineKlasse } from "../shared/konto-klassenleitung-types";
@@ -86,6 +86,17 @@ function KindAntrag({ busy, mitTitel, onSenden }: { busy: boolean; mitTitel: boo
   );
 }
 
+/** Aufklapper „So geht’s“: solange noch keine Klasse bestätigt ist, zu Beginn offen; danach merkt er sich, was die Person gewählt hat */
+function SoGehts({ offen, children }: { offen: boolean; children: ReactNode }) {
+  const [anfang] = useState(offen);
+  return (
+    <details className="ka-sogehts" open={anfang}>
+      <summary>So geht’s: Antrag und Bestätigung</summary>
+      {children}
+    </details>
+  );
+}
+
 export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) {
   const [mein, setMein] = useState<KlassenleitungMein | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -131,8 +142,11 @@ export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) 
   return (
     <section className="ka-antrag" aria-labelledby="kl-titel">
       <h2 id="kl-titel" className="konto-titel">Klassenleitung</h2>
-      <p className="konto-text">Mit der Klassenleitung siehst du deine Klasse in allen Fächern: Matrix, Hinweise der Woche und Zusammenfassung.</p>
-      {admin && <p className="muted konto-text">Du siehst als Administration ohnehin alle Klassen. Die Klassenleitung brauchst du nur, wenn du eine Klasse als Klassenlehrkraft führst.</p>}
+      <p className="konto-text">
+        {admin
+          ? "Als Administration siehst du alle Klassen. Die Klassenleitung brauchst du nur für Klassen, die du selbst als Klassenlehrkraft führst. Damit siehst du die Klasse in allen Fächern: Matrix, Hinweise der Woche und Zusammenfassung."
+          : "Mit der Klassenleitung siehst du deine Klasse in allen Fächern: Matrix, Hinweise der Woche und Zusammenfassung."}
+      </p>
       {fehler && <ErrorBox message={fehler} />}
       {meldung && <p className="notice notice-ok" role="status">{meldung}</p>}
 
@@ -162,8 +176,8 @@ export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) 
                   <span className="row-title">{klasseText(k)}</span>
                   {!aktiv && !offen && !k.platzFrei
                     ? <span className="row-meta">Schon {mein.maxJeKlasse} Klassenlehrkräfte. Bitte bei der Administration melden.</span>
-                    : <span className={"ka-status " + (aktiv ? "ok" : offen ? "offen" : "")}>
-                        {aktiv ? `Bestätigt bis ${datumKurz(aktiv.gueltigBis)}` : offen ? "Beantragt, wartet auf Bestätigung" : "Nicht beantragt"}
+                    : (aktiv || offen) && <span className={"ka-status " + (aktiv ? "ok" : "offen")}>
+                        {aktiv ? `Bestätigt bis ${datumKurz(aktiv.gueltigBis)}` : mein.bestaetigung === "zweite-lehrkraft" ? "Beantragt. Die Administration oder eine Lehrkraft der Klasse bestätigt." : "Beantragt. Die Administration bestätigt."}
                       </span>}
                   {aktiv && rueckfrage === aktiv.id && <span className="row-meta">Die Klasse verschwindet dann aus deinen Ansichten über alle Fächer. Danach brauchst du einen neuen Antrag.</span>}
                 </span>
@@ -172,14 +186,14 @@ export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) 
                   {offen && <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beenden(offen.id), "Der Antrag ist zurückgenommen.")}>Zurücknehmen</button>}
                   {aktiv && rueckfrage !== aktiv.id && (
                     <>
-                      <a className="button small secondary" href={uebersichtHref.klasse(k.gruppenKey)} aria-label={`${klasseText(k)} über alle Fächer ansehen`}>Ansehen</a>
-                      <button type="button" className="button small secondary" disabled={busy} onClick={() => setRueckfrage(aktiv.id)}>Zurücktreten</button>
+                      <a className="button small secondary" href={uebersichtHref.klasse(k.gruppenKey)} aria-label={`${klasseText(k)} über alle Fächer ansehen`}>Klasse ansehen</a>
+                      <button type="button" className="button small secondary" disabled={busy} onClick={() => setRueckfrage(aktiv.id)}>Beenden</button>
                     </>
                   )}
                   {aktiv && rueckfrage === aktiv.id && (
                     <>
                       <button type="button" className="button small secondary" disabled={busy} onClick={() => setRueckfrage(null)}>Abbrechen</button>
-                      <button type="button" className="button small secondary" disabled={busy} onClick={() => { setRueckfrage(null); void tun(() => klassenleitungApi.beenden(aktiv.id), "Die Klassenleitung ist beendet."); }}>Ja, zurücktreten</button>
+                      <button type="button" className="button small secondary" disabled={busy} onClick={() => { setRueckfrage(null); void tun(() => klassenleitungApi.beenden(aktiv.id), "Die Klassenleitung ist beendet."); }}>Ja, beenden</button>
                     </>
                   )}
                 </span>
@@ -189,15 +203,14 @@ export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) 
         </ul>
       )}
 
-      <details className="ka-sogehts">
-        <summary>So geht’s</summary>
+      <SoGehts offen={!mein.zeilen.some((z) => z.status === "aktiv" && z.gueltig)}>
         <ol className="ka-ablauf">
           <li>Beantrage oben die Klassen, die du leitest. Es stehen die Klassen da, in denen du in IServ als Lehrkraft eingetragen bist.</li>
           <li>Die Administration{mein.bestaetigung === "zweite-lehrkraft" ? " oder eine bereits bestätigte Lehrkraft derselben Klasse" : ""} bestätigt den Antrag.</li>
-          <li>Die Klassenleitung gilt bis zum {gueltigBisDiesesJahr()}.</li>
+          <li>Die Klassenleitung gilt bis zum {gueltigBisDiesesJahr()}. Danach beantragst du sie erneut.</li>
           {mein.klassen.some((k) => !k.platzFrei && k.status === "frei") && <li>Pro Klasse sind höchstens {mein.maxJeKlasse} Klassenlehrkräfte möglich.</li>}
         </ol>
-      </details>
+      </SoGehts>
 
       {mein.zuBestaetigen.length > 0 && (
         <>

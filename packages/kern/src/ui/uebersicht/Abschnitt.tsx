@@ -23,8 +23,8 @@ export function Abschnitt({ id, titel, children }: { id: string; titel: string; 
     <section aria-labelledby={kopf} id={`ue-abschnitt-${id}`} className="ue-abschnitt">
       <div className="ue-abschnitt-kopf">
         <h2 id={kopf} className="ue-h2">{titel}</h2>
-        <button type="button" className="link-button ue-ausblenden no-print" aria-expanded={!aus} aria-controls={`ue-inhalt-${id}`} onClick={() => setAus(!aus)}>
-          {aus ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronUp size={16} aria-hidden="true" />}{aus ? "Einblenden" : "Ausblenden"}
+        <button type="button" className="ue-ausblenden no-print" aria-expanded={!aus} aria-controls={`ue-inhalt-${id}`} aria-label={`${titel}: ${aus ? "einblenden" : "ausblenden"}`} title={aus ? "Einblenden" : "Ausblenden"} onClick={() => setAus(!aus)}>
+          {aus ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}
         </button>
       </div>
       {!aus && <div id={`ue-inhalt-${id}`} className="ue-inhalt">{children}</div>}

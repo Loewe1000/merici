@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import type { MeineUebersicht } from "../../shared/kennzahlen";
 import { kontoSitzungAktiv, kontoUebersichtAktiv } from "../../api-basis";
 import { fehlerArt, uebersichtApi } from "../../uebersicht-api";
+import { Lock, Users } from "lucide-react";
 import { ErrorBox, Loading } from "../common";
-import { PageHead } from "../layout";
+import { Empty, PageHead } from "../layout";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { KindGesamtAnsicht } from "./KindGesamt";
 import { KlasseGesamtAnsicht } from "./KlasseGesamt";
@@ -47,10 +48,9 @@ function Auswahl() {
     return (
       <Seite>
         {kopf}
-        <div className="notice">
-          <p>Diese Ansicht ist für Klassenleitungen. Du kannst die Klassenleitung in „Mein Konto“ beantragen.</p>
+        <Empty icon={<Users size={28} />} title="Diese Ansicht ist für Klassenleitungen." text="Du kannst die Klassenleitung in „Mein Konto“ beantragen.">
           <a className="button secondary" href="#/konto">Zu Mein Konto</a>
-        </div>
+        </Empty>
       </Seite>
     );
   }
@@ -60,7 +60,7 @@ function Auswahl() {
       {kopf}
       <section aria-labelledby="ue-l-klassen">
         <h2 id="ue-l-klassen" className="ue-h2 ue-kopf-abstand">Klassen</h2>
-        {meine.admin && <p className="ue-klein ue-kopf-abstand">Du siehst als Admin alle Klassen. Jeder Aufruf einer Klasse wird protokolliert, ohne Inhalte.</p>}
+        {meine.admin && <p className="ue-teil ue-kopf-abstand" role="note"><Lock size={16} aria-hidden="true" />Du siehst als Admin alle Klassen. Jeder Aufruf einer Klasse wird protokolliert, ohne Inhalte.</p>}
         {klassen.length === 0 ? <p className="muted">Keine Klassen mit bestätigter Klassenleitung.</p> : (
           <ul className="ue-auswahl">{klassen.map((k) => <li key={k.gruppenKey}><a className="ue-auswahl-knopf" href={uebersichtHref.klasse(k.gruppenKey)}><strong>{k.anzeige}</strong>{k.jahrgang ? <span className="ue-klein">Jahrgang {k.jahrgang}</span> : null}</a></li>)}</ul>
         )}
@@ -74,7 +74,7 @@ function Auswahl() {
       {(meine.schulzahlen || meine.admin) && (
         <section aria-labelledby="ue-l-schule">
           <h2 id="ue-l-schule" className="ue-h2 ue-kopf-abstand">Schule</h2>
-          <ul className="ue-auswahl"><li><a className="ue-auswahl-knopf" href={uebersichtHref.schule()}><strong>Schulübersicht</strong><span className="ue-klein">Wie die Plattform in der ganzen Schule genutzt wird, nur als Zahlen.</span></a></li></ul>
+          <ul className="ue-auswahl"><li><a className="ue-auswahl-knopf" href={uebersichtHref.schule()}><strong>Schulübersicht</strong><span className="ue-klein">Nutzung in der ganzen Schule, nur Zahlen</span></a></li></ul>
         </section>
       )}
     </Seite>

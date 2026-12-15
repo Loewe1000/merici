@@ -1,9 +1,10 @@
 // Matrix der Klasse (Paket 11, Plan 8.3 B): Zeilen = Kinder (alphabetisch oder nach Name, zuletzt aktiv, Hinweisen), Spalten = Fächer im Einsatz.
 // Zellen zeigen Zustand als Symbol plus Wort (nie Farbe allein) mit den vier Wochenbalken daneben, darunter sichtbar die Aufgaben (zwei feste Einheiten,
 // die nie mitten in der Angabe umbrechen) und Kurs-Level getrennt, nie addiert (nie nur im Tooltip: der fehlt auf Tablets und im Druck). Zusatzspalten:
-// aktive Fächer, Hausaufgaben offen, letzte Aktivität, Hinweise. Beide Tabellen haben dieselben festen Spaltenbreiten (colgroup), damit die Fächer
-// untereinander stehen. Kinder ohne Verknüpfung stehen in einer zweiten Tabelle mit dem Knopf „Verknüpfung vorschlagen“ in der Namenszelle; ein Konto
-// steht nur dort, in der Hauptzeile des vermutlich gleichen Kindes verweist die Zelle darauf. Die Namensspalte bleibt beim Scrollen stehen.
+// aktive Fächer, offene Hausaufgaben, letzte Aktivität, Hinweise. Jede Zelle hat zwei feste Zeilen (Zustand mit Balken, darunter die Aufgaben), die nie
+// umbrechen; die Tabelle hat feste Spaltenbreiten (colgroup). Unter 900 px stehen „Aktiv in“ und die offenen Hausaufgaben als Zweitzeile beim Namen.
+// Kinder ohne Verknüpfung stehen darunter als schlanke Liste mit dem Knopf „Verknüpfung vorschlagen“; ein Konto steht nur dort, in der Hauptzeile
+// des vermutlich gleichen Kindes verweist die Zelle darauf. Die Namensspalte bleibt beim Scrollen stehen.
 import { fachName } from "../../shared/konto-types";
 import type { KlasseGesamt, MatrixZeile, UebersichtHinweis } from "../../shared/kennzahlen";
 import { VierWochen, zelleHatBalken } from "./charts";
@@ -25,15 +26,24 @@ export function MatrixLegende() {
     <details className="ue-details ue-regeln no-print">
       <summary>Legende der Matrix</summary>
       <ul>
-        <li>● aktiv: in den letzten 7 Schultagen geübt. ◐ gelegentlich: zuletzt vor 8 bis 20 Schultagen. ○ nicht geübt: länger als 20 Schultage.</li>
-        <li>„54 gesamt“ zählt die Aufgaben des ganzen Schuljahres, „0 in 4 Wochen“ die der letzten vier Wochen. Die vier Balken zeigen die Aufgaben je Woche, die älteste Woche links.</li>
-        <li>„nicht in diesem Fach“ heißt: Das Kind ist in diesem Fach nicht eingetragen.</li>
+        <li>● aktiv: in den letzten 7 Schultagen geübt. ◐ „vor 12 Schultagen“: gelegentlich, zuletzt vor 8 bis 20 Schultagen. ○ „23 Schultage ruhig“: länger als 20 Schultage nicht geübt.</li>
+        <li>„54 gesamt“ zählt die Aufgaben des ganzen Schuljahres, „0 in 4 Wo.“ die der letzten vier Wochen. Die vier Balken zeigen die Aufgaben je Woche, die älteste Woche links.</li>
+        <li>Ein „·“ heißt: Das Kind ist in diesem Fach nicht eingetragen. „offen“ heißt: Das Konto steht unten in der Liste ohne Verknüpfung.</li>
       </ul>
     </details>
   );
 }
 
-const BREITE = { kind: 190, fach: 190, aktiv: 88, ha: 100, zuletzt: 108, hinweise: 76 };
+const BREITE = { kind: 190, fach: 200, aktiv: 96, ha: 116, zuletzt: 108, hinweise: 76 };
+
+/** Zur Zeile eines Kindes in der Hauptliste springen und sie kurz markieren (kein Anker, denn die Adresse der Seite besteht aus dem Hash) */
+function zeigeZeile(id: string) {
+  const el = document.getElementById(`ue-zeile-${id}`);
+  if (!el) return;
+  el.scrollIntoView({ block: "center" });
+  el.classList.add("ue-markiert");
+  window.setTimeout(() => el.classList.remove("ue-markiert"), 2500);
+}
 
 export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) {
   // Spalten: Fächer im Einsatz und Fächer, die nicht antworten (damit der Ausfall sichtbar bleibt)
@@ -51,29 +61,32 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
   const passtZu = (oben: MatrixZeile, unten: MatrixZeile) => klein(oben.name) === klein(unten.name) || (!!unten.evtlDasselbe && klein(unten.evtlDasselbe).includes(klein(oben.name)));
   const untenFuer = (oben: MatrixZeile) => ohneKonto.filter((u) => u.nurFach && passtZu(oben, u));
   const obenFuer = (unten: MatrixZeile) => zeilen.filter((o) => passtZu(o, unten));
-  const zeile = (z: MatrixZeile, ohne: boolean) => {
+  const zeile = (z: MatrixZeile) => {
     const hw = hinweiseDerZeile(klasse.hinweise, z);
     const link = z.personId ? uebersichtHref.kind(z.personId) : z.nurFach ? uebersichtHref.kindEinesFachs(z.nurFach.fach, z.nurFach.kindId) : undefined;
     const doppelt = (zaehler.get(klein(z.name)) ?? 0) > 1;
-    const unten = ohne ? [] : untenFuer(z);
+    const unten = untenFuer(z);
     const untenFaecher = new Set(unten.map((u) => u.nurFach!.fach));
-    const oben = ohne ? obenFuer(z) : [];
+    // Nenner: Fächer, in denen das Kind ein Konto hat (nicht die Fächer der Klasse)
+    const eigene = z.zellen.filter((c) => !!c && c.zustand !== "nicht-im-einsatz").length;
+    const aktivText = eigene > 0 ? `${z.aktiveFaecher}\u00a0von\u00a0${eigene}` : "";
     return (
-      <tr key={z.schluessel}>
+      <tr key={z.schluessel} id={`ue-zeile-${z.schluessel}`}>
         <th scope="row" className="ue-name">
           {link ? <a href={link}>{z.name}</a> : z.name}
-          {!ohne && unten.length > 0 && <a href="#ue-ohne-verknuepfung" className="ue-plakette ue-konto2" title={`Ein weiteres Konto mit diesem Namen ist noch nicht verknüpft: ${unten.map((u) => fachName(u.nurFach!.fach)).join(", ")}`}>nicht verknüpft</a>}
-          {oben.length > 0
-            ? <span className="ue-klein ue-zusatz">Möglicherweise dasselbe Kind wie oben ({oben.map((o) => faecherDerZeile(o)).filter(Boolean).join(", ") || "Hauptliste"})</span>
-            : z.evtlDasselbe ? <span className="ue-klein ue-zusatz">{z.evtlDasselbe}</span> : null}
-          {doppelt && oben.length === 0 && unten.length === 0 && <span className="ue-plakette ue-konto2" title="Gleicher Name, eigenes Konto">2. Konto: {faecherDerZeile(z) || "ohne Fach"}</span>}
-          {ohne && z.nurFach && !doppelt && oben.length === 0 && <span className="ue-klein ue-zusatz">nur in {fachName(z.nurFach.fach)}</span>}
+          {unten.length > 0 && <span className="ue-plakette ue-konto2" title={`Ein weiteres Konto mit diesem Namen ist noch nicht verknüpft (${unten.map((u) => fachName(u.nurFach!.fach)).join(", ")}), es steht unten in der Liste`}>nicht verknüpft</span>}
+          {z.evtlDasselbe ? <span className="ue-klein ue-zusatz">{z.evtlDasselbe}</span> : null}
+          {doppelt && unten.length === 0 && <span className="ue-plakette ue-konto2" title="Gleicher Name, eigenes Konto. Ob es dasselbe Kind ist, lässt sich hier nicht sehen.">2. Konto: {faecherDerZeile(z) || "ohne Fach"}</span>}
           {z.unsicher && <span className="ue-klein ue-zusatz">keine Anmeldung in diesem Schuljahr</span>}
-          {ohne && z.nurFach && <span className="ue-akt-name no-print"><button type="button" className="button secondary small" onClick={() => onVorschlag(z)}>Verknüpfung vorschlagen</button></span>}
+          <span className="ue-klein ue-zusatz ue-nur-schmal">{[aktivText ? `Aktiv in ${aktivText.replace(/\u00a0/g, " ")} Fächern` : "", z.hausaufgabenOffen > 0 ? `${z.hausaufgabenOffen} Hausaufgaben offen` : ""].filter(Boolean).join(" · ")}</span>
         </th>
         {spalten.map(({ f, index }) => {
           const c = z.zellen[index] ?? null;
-          if (!c) return <td key={f.fach} className="ue-zelle leer">{ohne && z.nurFach?.fach !== f.fach ? "" : f.status !== "ok" ? "fehlt" : untenFaecher.has(f.fach) ? "nicht verknüpft, siehe unten" : "nicht in diesem Fach"}</td>;
+          if (!c) {
+            if (f.status !== "ok") return <td key={f.fach} className="ue-zelle leer">fehlt</td>;
+            if (untenFaecher.has(f.fach)) return <td key={f.fach} className="ue-zelle leer"><span className="ue-plakette ue-konto2" title="Das Konto dieses Fachs steht unten in der Liste ohne Verknüpfung">offen</span></td>;
+            return <td key={f.fach} className="ue-zelle leer"><span className="ue-platz" title="nicht in diesem Fach" aria-hidden="true">·</span><span className="sr-only">nicht in diesem Fach</span></td>;
+          }
           const aufgaben = zelleAufgaben(c);
           return (
             <td key={f.fach} className={"ue-zelle " + c.zustand} title={zelleTitel(c)}>
@@ -83,47 +96,73 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
             </td>
           );
         })}
-        <td className="ue-zahl-spalte">{z.eingesetzteFaecher > 0 ? `${z.aktiveFaecher}\u00a0von\u00a0${z.eingesetzteFaecher}` : ""}</td>
-        <td className="ue-zahl-spalte">{z.hausaufgabenOffen > 0 ? z.hausaufgabenOffen : ""}</td>
+        <td className="ue-zahl-spalte ue-schmal-aus">{aktivText}</td>
+        <td className="ue-zahl-spalte ue-schmal-aus">{z.hausaufgabenOffen > 0 ? z.hausaufgabenOffen : ""}</td>
         <td className="ue-zahl-spalte">{datumKurz(z.letzteAktivitaet, true)}</td>
         <td className="ue-hin" title={hw.map((h) => h.text).join("\n")}>{hw.length > 0 ? <span aria-label={`${hw.length} Hinweise: ${hw.map((h) => h.text).join(" ")}`}><span aria-hidden="true">ⓘ</span> {hinweiseKurz(hw.length)}</span> : null}</td>
       </tr>
     );
   };
+  /** Zeile der Liste ohne Verknüpfung: Name, Fach, Zustand in einer Zeile, Vermutung mit Sprung zur Hauptzeile, Knopf ohne Umbruch */
+  const ohneZeile = (z: MatrixZeile) => {
+    const fach = z.nurFach?.fach;
+    const index = klasse.faecher.findIndex((f) => f.fach === fach);
+    const c = index >= 0 ? z.zellen[index] ?? null : null;
+    const oben = obenFuer(z);
+    return (
+      <li key={z.schluessel} className="ue-ohne-zeile">
+        <span className="ue-ohne-name">
+          {(() => { const link = z.nurFach ? uebersichtHref.kindEinesFachs(z.nurFach.fach, z.nurFach.kindId) : undefined; return link ? <a href={link}>{z.name}</a> : z.name; })()}
+          {fach && <span className="ue-plakette ue-konto2">nur in {fachName(fach)}</span>}
+        </span>
+        <span className="ue-ohne-info">
+          {c ? <><span aria-hidden="true" className={"ue-sym " + c.zustand}>{zustandSymbol(c.zustand)}</span> {zustandKurz(c.zustand, c.ruhigSeit)}</> : null}
+          {c && zelleAufgaben(c).length > 0 ? <span className="ue-klein"> · {zelleAufgaben(c).join(" · ")}</span> : null}
+        </span>
+        <span className="ue-ohne-wie ue-klein">
+          {oben.length > 0
+            ? <>Möglicherweise wie{" "}{oben.map((o, i) => <span key={o.schluessel}>{i > 0 ? ", " : ""}<button type="button" className="link-button small no-print" onClick={() => zeigeZeile(o.schluessel)}>{o.name}{faecherDerZeile(o) ? ` (${faecherDerZeile(o)})` : ""}</button><span className="ue-nur-druck-inline">{o.name}{faecherDerZeile(o) ? ` (${faecherDerZeile(o)})` : ""}</span></span>)}</>
+            : z.evtlDasselbe ?? ""}
+        </span>
+        {z.nurFach && <span className="ue-ohne-knopf no-print"><button type="button" className="button secondary small" onClick={() => onVorschlag(z)}>Verknüpfung vorschlagen</button></span>}
+      </li>
+    );
+  };
   const gesamtBreite = BREITE.kind + spalten.length * BREITE.fach + BREITE.aktiv + BREITE.ha + BREITE.zuletzt + BREITE.hinweise;
   const druckTitel = `${klassenAnzeige(klasse.name, klasse.jahrgang)}, ${standText(klasse.stand)}`;
-  const tabelle = (liste: readonly MatrixZeile[], ohne: boolean, beschriftung: string) => (
+  const tabelle = (liste: readonly MatrixZeile[], beschriftung: string) => (
     <div className="ue-matrix-wrap">
       <table className="ue-matrix" style={{ minWidth: gesamtBreite }}>
         <caption className="sr-only">{beschriftung}</caption>
         <colgroup>
-          <col style={{ width: BREITE.kind }} />
-          {spalten.map(({ f }) => <col key={f.fach} style={{ width: BREITE.fach }} />)}
-          <col style={{ width: BREITE.aktiv }} /><col style={{ width: BREITE.ha }} /><col style={{ width: BREITE.zuletzt }} /><col style={{ width: BREITE.hinweise }} />
+          <col className="c-kind" style={{ width: BREITE.kind }} />
+          {spalten.map(({ f }) => <col key={f.fach} className="c-fach" style={{ width: BREITE.fach }} />)}
+          <col className="c-zahl ue-schmal-aus" style={{ width: BREITE.aktiv }} /><col className="c-zahl ue-schmal-aus" style={{ width: BREITE.ha }} /><col className="c-zahl" style={{ width: BREITE.zuletzt }} /><col className="c-hin" style={{ width: BREITE.hinweise }} />
         </colgroup>
         <thead>
-          <tr className="ue-druck-zeile"><th colSpan={spalten.length + 5} scope="colgroup">{druckTitel}{ohne ? ": ohne Verknüpfung zwischen den Fächern" : ""}</th></tr>
+          <tr className="ue-druck-zeile"><th colSpan={spalten.length + 5} scope="colgroup">{druckTitel}</th></tr>
           <tr>
             <th scope="col" className="ue-name">Kind</th>
             {spalten.map(({ f }) => <th key={f.fach} scope="col">{fachName(f.fach)}{f.status !== "ok" ? <span className="ue-klein ue-zusatz">{f.status === "wird-gerechnet" ? "rechnet noch" : f.status === "nicht-erreichbar" ? "nicht erreichbar" : ""}</span> : null}</th>)}
-            <th scope="col" className="ue-zahl-spalte">aktive Fächer</th>
-            <th scope="col" className="ue-zahl-spalte">Hausaufgaben offen</th>
+            <th scope="col" className="ue-zahl-spalte ue-schmal-aus">Aktiv in</th>
+            <th scope="col" className="ue-zahl-spalte ue-schmal-aus">Offene Hausaufgaben</th>
             <th scope="col" className="ue-zahl-spalte">letzte Aktivität</th>
             <th scope="col">Hinweise</th>
           </tr>
         </thead>
-        <tbody>{liste.map((z) => zeile(z, ohne))}</tbody>
+        <tbody>{liste.map((z) => zeile(z))}</tbody>
       </table>
     </div>
   );
   return (
     <>
-      {zeilen.length > 0 && tabelle(zeilen, false, "Kinder der Klasse nach Fächern")}
+      <p className="ue-klein ue-wisch-hinweis no-print">Seitlich wischen für alle Fächer. Der Name bleibt stehen.</p>
+      {zeilen.length > 0 && tabelle(zeilen, "Kinder der Klasse nach Fächern")}
       {ohneKonto.length > 0 && (
         <div className="ue-ohne-konto">
           <h3 className="ue-h3" id="ue-ohne-verknuepfung">Ohne Verknüpfung zwischen den Fächern ({ohneKonto.length})</h3>
-          <p className="ue-klein" style={{ margin: 0 }}>Diese Konten konnten nicht sicher einem Konto in den anderen Fächern zugeordnet werden und stehen deshalb je Fach einzeln. Mit „Verknüpfung vorschlagen“ in der Zeile bittest du die Plattform-Admins, sie zusammenzuführen.</p>
-          {tabelle(ohneKonto, true, "Kinder ohne Verknüpfung zwischen den Fächern")}
+          <p className="ue-klein" style={{ margin: 0 }}>Diese Konten konnten nicht sicher einem Konto in den anderen Fächern zugeordnet werden und stehen deshalb je Fach einzeln.<span className="no-print"> Mit „Verknüpfung vorschlagen“ bittest du die Plattform-Admins, sie zusammenzuführen.</span></p>
+          <ul className="ue-ohne-liste" aria-label="Konten ohne Verknüpfung zwischen den Fächern">{ohneKonto.map((z) => ohneZeile(z))}</ul>
         </div>
       )}
     </>

@@ -36,12 +36,12 @@ export function zustandText(zustand: KindZustand, ruhigSeit: number | null): str
 /** „12 Schultagen“ (nach „vor“ und „seit“), mit `dativ` false „12 Schultage“ */
 export const tage = (n: number, dativ = true) => `${n} ${n === 1 ? "Schultag" : dativ ? "Schultagen" : "Schultage"}`;
 
-/** Kurzform für die Zelle der Matrix (schmal) */
+/** Kurzform für die Zelle der Matrix (schmal, passt in eine Zeile): „aktiv“, „vor 12 Schultagen“, „23 Schultage ruhig“ */
 export function zustandKurz(zustand: KindZustand, ruhigSeit: number | null): string {
   switch (zustand) {
     case "aktiv": return "aktiv";
-    case "gelegentlich": return ruhigSeit != null ? `zuletzt vor ${tage(ruhigSeit, true)}` : "gelegentlich";
-    case "ruhig": return ruhigSeit != null ? `seit ${tage(ruhigSeit, true)} nicht geübt` : "nicht geübt";
+    case "gelegentlich": return ruhigSeit != null ? `vor ${tage(ruhigSeit, true)}` : "gelegentlich";
+    case "ruhig": return ruhigSeit != null ? `${tage(ruhigSeit, false)} ruhig` : "ruhig";
     case "nichts-zugewiesen": return "nichts zugewiesen";
     case "nie-angemeldet": return "nie angemeldet";
     case "nicht-im-einsatz": return "nicht im Einsatz";
@@ -128,8 +128,9 @@ export function kalenderwoche(ab: string): string {
  * mit „bekannte Kinder (n)“ und, wenn die Verknüpfung unter 80 Prozent liegt, der Hinweis auf „vorläufig“ in derselben Zeile. Weitere Hinweise stehen
  * nur als Symbol mit Tooltip an der Stelle.
  */
-export function fussnoten(k: Pick<KlasseGesamt, "stand" | "bekannteKinder" | "verknuepfungsgrad" | "vorlaeufig">): string[] {
-  let zeile = `${standText(k.stand)}. Die Zahl ${k.bekannteKinder} ist die größte Kinderzahl eines Fachs. Solange Kinder nicht über die Fächer verknüpft sind, können es in Wirklichkeit mehr sein.`;
+export function fussnoten(k: Pick<KlasseGesamt, "stand" | "bekannteKinder" | "verknuepfungsgrad" | "vorlaeufig">, unverbunden = true): string[] {
+  // Den Satz zur Kinderzahl braucht nur, wer Konten ohne Verbindung hat; er steht in einfachen Worten
+  let zeile = `${standText(k.stand)}.${unverbunden ? ` ${k.bekannteKinder} Kinder sind die Kinder des Fachs mit den meisten. Weitere Kinder sind vielleicht nur in anderen Fächern angemeldet.` : ""}`;
   if (k.verknuepfungsgrad !== null && k.vorlaeufig) {
     zeile += ` Verknüpfung der Kinder über die Fächer: ${prozent(k.verknuepfungsgrad)}. Gesamtzahlen über mehrere Fächer sind vorläufig.`;
   }
@@ -157,7 +158,7 @@ export function zelleTitel(z: MatrixZelle): string {
 export function zelleAufgaben(z: MatrixZelle): string[] {
   if (z.zustand === "nicht-im-einsatz") return [];
   if (z.aufgabenJahr === 0 && z.aufgaben4Wochen === 0 && (z.zustand === "nie-angemeldet" || z.zustand === "nichts-zugewiesen")) return [];
-  return [`${z.aufgabenJahr}\u00a0gesamt`, `${z.aufgaben4Wochen}\u00a0in\u00a04\u00a0Wochen`];
+  return [`${z.aufgabenJahr}\u00a0gesamt`, `${z.aufgaben4Wochen}\u00a0in\u00a04\u00a0Wo.`];
 }
 export function zelleZeilen(z: MatrixZelle): string[] {
   if (z.zustand === "nicht-im-einsatz") return [];
@@ -237,7 +238,8 @@ export const prozentpunkte = (v: number | null): string => (v === null ? "" : v 
 
 /** Zweite Fußzeile der Schulübersicht: Datenstand und, unter 80 Prozent Verknüpfung, der Hinweis „vorläufig“ */
 export function schuleFussnote(g: { stand: number; verknuepfungsgrad: number | null; vorlaeufig: boolean; datenAb: string }): string {
-  let zeile = `${standText(g.stand)}. Die Auswertung umfasst Daten ab ${datumKurz(g.datenAb, true)}.`;
+  const d = new Date(g.stand);
+  let zeile = `Stand ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}. Gezählt sind die letzten 12 Monate, seit ${datumKurz(g.datenAb, true)}.`;
   if (g.verknuepfungsgrad !== null && g.vorlaeufig) zeile += ` Verknüpfung der Kinder über die Fächer: ${prozent(g.verknuepfungsgrad)}. Zahlen über mehrere Fächer sind vorläufig.`;
   return zeile;
 }
@@ -259,9 +261,40 @@ export function wochentageKurz(z: { von: string; bis: string } | null): string {
   return z.von === z.bis ? wt(z.von) : `${wt(z.von)} bis ${wt(z.bis)}`;
 }
 
-/** „19 Hinweise zu 11 Kindern“ (Kinder nach Zeile gezählt, Klassenhinweise ohne Kind zählen als Hinweis) */
-export function hinweiseZaehlung(hinweise: readonly { zeile: string | null }[]): string {
+/**
+ * „19 Hinweise zu 11 Kindern“ (Kinder nach Zeile gezählt, Klassenhinweise ohne Kind zählen als Hinweis). Liegt die Zahl der Kinder über der Klassengröße
+ * (Konten ohne Verbindung zählen einzeln), steht sie nicht da, sondern der Grund.
+ */
+export function hinweiseZaehlung(hinweise: readonly { zeile: string | null }[], klassenGroesse?: number): string {
   const kinder = new Set(hinweise.map((h) => h.zeile).filter((z): z is string => !!z)).size;
   const n = hinweise.length;
-  return `${n} ${n === 1 ? "Hinweis" : "Hinweise"}${kinder > 0 ? ` zu ${kinder} ${kinder === 1 ? "Kind" : "Kindern"}` : ""}`;
+  const wort = `${n} ${n === 1 ? "Hinweis" : "Hinweise"}`;
+  if (klassenGroesse !== undefined && kinder > klassenGroesse) return `${wort} (Konten ohne Verbindung zählen einzeln)`;
+  return `${wort}${kinder > 0 ? ` zu ${kinder} ${kinder === 1 ? "Kind" : "Kindern"}` : ""}`;
+}
+
+/** Zeitraum für Spaltenköpfe mit Datum: „14. bis 15.12.“, über einen Monatswechsel „30.11. bis 1.12.“, ein Tag „14.12.“ */
+export function zeitraumKurz(z: { von: string; bis: string } | null): string {
+  if (!z) return "";
+  const t = (tag: string) => /^(\d{4})-(\d{2})-(\d{2})/.exec(tag);
+  const v = t(z.von), b = t(z.bis);
+  if (!v || !b) return "";
+  const bisText = `${Number(b[3])}.${Number(b[2])}.`;
+  if (z.von === z.bis) return bisText;
+  return v[2] === b[2] ? `${Number(v[3])}. bis ${bisText}` : `${Number(v[3])}.${Number(v[2])}. bis ${bisText}`;
+}
+
+/** Läuft die Woche, die mit `ab` (Montag) beginnt, am Tag `heute` noch? */
+export function wocheLaeuft(ab: string, heute: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ab), h = /^(\d{4})-(\d{2})-(\d{2})/.exec(heute);
+  if (!m || !h) return false;
+  const tage = (Date.UTC(Number(h[1]), Number(h[2]) - 1, Number(h[3])) - Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) / 86_400_000;
+  return tage >= 0 && tage < 7;
+}
+
+/** Zusatz „+47 %“ für die Spalte „Unterschied“, nur bei Ausgangswerten ab 20 (bei kleinen Zahlen täuschen Prozente) */
+export function unterschiedProzent(jetzt: number, vorher: number | null): string {
+  if (vorher === null || vorher < 20 || jetzt === vorher) return "";
+  const p = Math.round(((jetzt - vorher) / vorher) * 100);
+  return p > 0 ? `+${p} %` : `−${-p} %`;
 }

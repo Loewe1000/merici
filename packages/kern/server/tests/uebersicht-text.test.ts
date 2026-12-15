@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ALLE_FAECHER_PFAD, teilAusPfad, uebersichtHref, zeilenHref, zielAusTeil } from "../../src/ui/uebersicht/adressen.ts";
-import { FUSSZEILE, datumKurz, kalenderwoche, klassenAnzeige, prozentpunkte, sortiereKlassen, standText, tagMitWochentag, unterschiedZahl, fehlerText, fussnoten, hausaufgabenText, sortiere, statusHinweis, teilstatus, vergleichsZeitraum, wochentageKurz, hinweiseZaehlung, zelleAufgaben, zustandKurz, zustandText } from "../../src/ui/uebersicht/text.ts";
+import { FUSSZEILE, datumKurz, kalenderwoche, klassenAnzeige, prozentpunkte, sortiereKlassen, standText, tagMitWochentag, unterschiedZahl, fehlerText, fussnoten, hausaufgabenText, sortiere, statusHinweis, teilstatus, vergleichsZeitraum, wochentageKurz, hinweiseZaehlung, unterschiedProzent, wocheLaeuft, zeitraumKurz, zelleAufgaben, zustandKurz, zustandText } from "../../src/ui/uebersicht/text.ts";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 
@@ -13,10 +13,11 @@ test("fester Satz unter jeder Ansicht und eine Fußnote: zusammen höchstens zwe
   assert.equal(FUSSZEILE, "Die Zahlen zeigen die Nutzung der Plattform, keine Note und keine Leistung im Unterricht.");
   const a = fussnoten({ stand: Date.UTC(2026, 11, 14, 8, 30), bekannteKinder: 27, verknuepfungsgrad: 0.95, vorlaeufig: false });
   assert.equal(a.length, 1);
-  assert.match(a[0]!, /Die Zahl 27 ist die größte Kinderzahl eines Fachs/);
+  assert.match(a[0]!, /27 Kinder sind die Kinder des Fachs mit den meisten/);
+  assert.doesNotMatch(fussnoten({ stand: Date.now(), bekannteKinder: 27, verknuepfungsgrad: 1, vorlaeufig: false }, false)[0]!, /27 Kinder/, "ohne Konten ohne Verbindung steht der Satz nicht da");
   const b = fussnoten({ stand: Date.now(), bekannteKinder: 20, verknuepfungsgrad: 0.5, vorlaeufig: true });
   assert.equal(b.length, 1, "auch bei „vorläufig“ bleibt es bei einer Fußnote, damit mit dem festen Satz nur zwei Zeilen stehen");
-  assert.match(b[0]!, /Zahl 20.*50 %.*vorläufig/);
+  assert.match(b[0]!, /20 Kinder.*50 %.*vorläufig/);
 });
 
 test("Zustände: ruhig nennt die Schultage, nie ein Urteil; nichts zugewiesen und nie angemeldet sind eigene Worte", () => {
@@ -120,8 +121,22 @@ test("Wochenvergleich: kein doppelter Schlusspunkt, Datumsangaben bleiben zusamm
 test("Hinweise zählen Kinder, Matrix-Zellen nennen Tage ausgeschrieben", () => {
   assert.equal(hinweiseZaehlung([{ zeile: "a" }, { zeile: "a" }, { zeile: "b" }, { zeile: null }]), "4 Hinweise zu 2 Kindern");
   assert.equal(hinweiseZaehlung([{ zeile: null }]), "1 Hinweis");
-  assert.equal(zustandKurz("gelegentlich", 12), "zuletzt vor 12 Schultagen");
-  assert.equal(zustandKurz("ruhig", 23), "seit 23 Schultagen nicht geübt");
+  assert.equal(zustandKurz("gelegentlich", 12), "vor 12 Schultagen");
+  assert.equal(zustandKurz("ruhig", 23), "23 Schultage ruhig");
   const z = { zustand: "aktiv", aufgabenJahr: 228, aufgaben4Wochen: 78 } as Parameters<typeof zelleAufgaben>[0];
-  assert.deepEqual(zelleAufgaben(z), ["228\u00a0gesamt", "78\u00a0in\u00a04\u00a0Wochen"]);
+  assert.deepEqual(zelleAufgaben(z), ["228\u00a0gesamt", "78\u00a0in\u00a04\u00a0Wo."]);
+});
+
+test("Zeiträume, laufende Woche, Prozent beim Unterschied und Hinweiszahl über der Klassengröße", () => {
+  assert.equal(zeitraumKurz({ von: "2026-12-14", bis: "2026-12-15" }), "14. bis 15.12.");
+  assert.equal(zeitraumKurz({ von: "2026-11-30", bis: "2026-12-01" }), "30.11. bis 1.12.");
+  assert.equal(zeitraumKurz({ von: "2026-12-14", bis: "2026-12-14" }), "14.12.");
+  assert.equal(zeitraumKurz(null), "");
+  assert.equal(wocheLaeuft("2026-12-14", "2026-12-15"), true);
+  assert.equal(wocheLaeuft("2026-12-07", "2026-12-15"), false);
+  assert.equal(unterschiedProzent(12, 10), "", "bei kleinen Ausgangswerten keine Prozente");
+  assert.equal(unterschiedProzent(50, 25), "+100 %");
+  assert.equal(unterschiedProzent(20, 40), "−50 %");
+  assert.equal(hinweiseZaehlung([{ zeile: "a" }, { zeile: "b" }, { zeile: "c" }], 2), "3 Hinweise (Konten ohne Verbindung zählen einzeln)");
+  assert.equal(hinweiseZaehlung([{ zeile: "a" }, { zeile: "b" }], 26), "2 Hinweise zu 2 Kindern");
 });
