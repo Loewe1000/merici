@@ -11,6 +11,10 @@ export const VERWALTUNG_WURZEL = "/verwaltung/";
 /** Präfix der Übersichten in der Verwaltung (Pfad-Teile hinter „alle-faecher“ 1:1) */
 export const UEBERSICHT_PRAEFIX = "#/uebersicht";
 
+/** Reiter der Einstellungen */
+export const EINSTELLUNGS_TEILE = ["schule", "kalender", "mitteilungen", "email", "anmeldung", "betrieb"] as const;
+export type EinstellungsTeil = (typeof EINSTELLUNGS_TEILE)[number];
+
 /** Adressen innerhalb der Verwaltung (Hash) */
 export const verwaltungHref = {
   start: () => "#/",
@@ -18,7 +22,10 @@ export const verwaltungHref = {
   klassenleitung: () => "#/klassenleitung",
   uebersicht: () => UEBERSICHT_PRAEFIX,
   rollen: () => "#/rollen",
-  einstellungen: () => "#/einstellungen",
+  /** mit `teil` gleich der Reiter (EINSTELLUNGS_TEILE) */
+  einstellungen: (teil?: EinstellungsTeil) => (teil ? `#/einstellungen/${teil}` : "#/einstellungen"),
+  /** Zugriffsprotokoll: der Reiter „Protokoll“ der Konten */
+  zugriffe: () => "#/zugriffe",
   faecher: () => "#/fach",
   fach: (fach: string) => `#/fach/${enc(fach)}`,
   meinZugang: () => "#/mein-zugang",
@@ -43,7 +50,8 @@ export type VerwaltungsZiel =
   | { art: "klassenleitung" }
   | { art: "uebersicht"; teil: string[] }
   | { art: "rollen" }
-  | { art: "einstellungen" }
+  | { art: "einstellungen"; teil?: EinstellungsTeil }
+  | { art: "zugriffe" }
   | { art: "fach"; fach?: string }
   | { art: "mein-zugang" }
   | { art: "version" };
@@ -66,7 +74,11 @@ export function verwaltungsZiel(hash: string): VerwaltungsZiel {
     case "klassenleitung": return { art: "klassenleitung" };
     case "uebersicht": return { art: "uebersicht", teil: [b, ...rest].filter((x): x is string => typeof x === "string") };
     case "rollen": return { art: "rollen" };
-    case "einstellungen": return { art: "einstellungen" };
+    case "einstellungen": {
+      const teil = EINSTELLUNGS_TEILE.find((t) => t === b);
+      return teil ? { art: "einstellungen", teil } : { art: "einstellungen" };
+    }
+    case "zugriffe": return { art: "zugriffe" };
     case "fach": return b === undefined ? { art: "fach" } : /^[a-z]{2,20}$/.test(b) && rest.length === 0 ? { art: "fach", fach: b } : { art: "start" };
     case "mein-zugang": return { art: "mein-zugang" };
     case "version": return { art: "version" };

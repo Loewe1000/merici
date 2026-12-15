@@ -5,14 +5,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { KlasseGesamt, MatrixZeile } from "../../shared/kennzahlen";
-import { useUebersichtQuelle } from "../quellen";
+import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { Dialog, ErrorBox } from "../common";
 import { PageHead, Tabs } from "../layout";
 import { Select } from "../Select";
 import { WochenDiagramm, WochenLegende, ohneLeerenAnfang } from "./charts";
 import { HinweisListe } from "./HinweisListe";
 import { Matrix, MatrixLegende } from "./Matrix";
-import { Laden, Seite } from "./Seite";
+import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { klassenNamen } from "./adressen";
 import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
@@ -68,7 +68,8 @@ function VorschlagDialog({ zeile, gruppenKey, onClose }: { zeile: MatrixZeile; g
 }
 
 export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
-  const { api: uebersichtApi, href: uebersichtHref } = useUebersichtQuelle();
+  const quelle = useUebersichtQuelle();
+  const { api: uebersichtApi } = quelle;
   const { daten, fehler, rechnet, neuLaden } = useAnsicht<KlasseGesamt>((nachfrage, signal) => uebersichtApi.klasse(gruppenKey, nachfrage, signal), (k) => k.faecher, `klasse:${gruppenKey}`);
   const [ansicht, setAnsicht] = useState<Ansicht>("hinweise");
   const [sortierung, setSortierung] = useState<Sortierung>("name");
@@ -76,7 +77,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
   const [vorschlag, setVorschlag] = useState<MatrixZeile | null>(null);
   const zeilen = useMemo(() => (daten ? sortiere(daten.zeilen, sortierung) : []), [daten, sortierung]);
   const ohneKonto = useMemo(() => (daten ? sortiere(daten.ohneKonto, sortierung) : []), [daten, sortierung]);
-  const crumbs = [{ label: "Alle Fächer", href: uebersichtHref.start() }];
+  const crumbs = uebersichtKrumen(quelle);
   useEffect(() => { if (daten) klassenNamen.set(gruppenKey, klassenAnzeige(daten.name, daten.jahrgang)); }, [daten, gruppenKey]);
   /** Zur Tabelle der Konten ohne Verknüpfung springen (die Matrix muss dafür offen sein) */
   const [zuOhneKonto, setZuOhneKonto] = useState(false);
@@ -214,6 +215,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
         </section>
       )}
 
+      <Datenschutzzeile />
       <footer className="ue-fuss">
         <p>{FUSSZEILE}</p>
         {fussnoten(k, nichtVerknuepft > 0).slice(0, 1).map((t) => <p key={t}>{t}</p>)}

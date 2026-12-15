@@ -82,7 +82,7 @@ function CreatedKey({ created, onDone, sie }: { created: McpTokenCreated; onDone
   );
 }
 
-function KeysSection({ quelle }: { quelle?: McpQuelle }) {
+function KeysSection({ quelle, rollen }: { quelle?: McpQuelle; rollen?: string }) {
   const [data, setData] = useState<SchluesselListe | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [label, setLabel] = useState("Claude Code");
@@ -162,7 +162,12 @@ function KeysSection({ quelle }: { quelle?: McpQuelle }) {
       {data && !data.enabled && <div className="notice notice-info"><p>Der MCP-Zugang ist auf dem Server gerade abgeschaltet. Schlüssel lassen sich trotzdem anlegen.</p></div>}
       {error && <ErrorBox message={error} onRetry={() => void load()} />}
 
-      {ohneRolle && !created && <p>{unklar.length ? `Gerade nicht erreichbar: ${unklar.join(", ")}. Bitte später noch einmal versuchen.` : "Für einen Schlüssel brauchen Sie in mindestens einem Fach die Rolle „MCP“. Die Admins des Fachs vergeben sie."}</p>}
+      {ohneRolle && !created && (unklar.length
+        ? <p className="muted">Gerade nicht erreichbar: {unklar.join(", ")}. Bitte später noch einmal versuchen.</p>
+        : <>
+            <p className="muted">Zuerst nötig: die Rolle „MCP“ in mindestens einem Fach. {rollen ? "Auch Admins brauchen sie." : "Die Admins des Fachs vergeben sie."}</p>
+            {rollen && <p><a className="button small primary" href={rollen}><ShieldCheck size={18} aria-hidden="true" /> Rolle MCP für mich vergeben</a></p>}
+          </>)}
       {alt && !ohneRolle && !created && (
         <div className="notice notice-info">
           <p>Für einen neuen Schlüssel ist eine frische Anmeldung nötig (höchstens 15 Minuten alt). <a href={quelle.anmelden}>Neu anmelden</a></p>
@@ -249,8 +254,8 @@ function KeysSection({ quelle }: { quelle?: McpQuelle }) {
 }
 
 /** MCP-Zugang für alle Fächer („Mein Zugang“ in der Verwaltung an der Wurzel, Paket 17.6) */
-export function McpZugang({ quelle }: { quelle: McpQuelle }) {
-  return <div className="mcp-page"><KeysSection quelle={quelle} /></div>;
+export function McpZugang({ quelle, rollen }: { quelle: McpQuelle; /** Adresse der Seite „Rollen“, nur für Admins: der Weg zur Rolle „MCP“ */ rollen?: string }) {
+  return <div className="mcp-page"><KeysSection quelle={quelle} rollen={rollen} /></div>;
 }
 
 /** Nur Anzeige für Admins: wer die Rolle „MCP“ hat und wie viele Schlüssel; vergeben unter Verwaltung › Rollen */

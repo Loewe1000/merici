@@ -1,11 +1,13 @@
 // Verwaltung → „Einstellungen“ (Paket 17.3): Schuleinstellungen für alle Fächer. Abschnitte Schule (Name), Schulkalender (Ferien), Mitteilungen und
 // E-Mails (je Art ein Schalter für alle Fächer, darunter eingeklappt die Abweichungen je Fach wie in „Mein Konto“: „wie alle Fächer“, „an“, „aus“),
+// Jeder Abschnitt ist ein Reiter mit eigener Adresse (#/einstellungen/<teil>), weil der Kalender sonst alles andere nach unten schiebt.
 // Anmeldung (nur lesend: Anbieter aus der Umgebung, Klassengruppen, freigeschaltete Adressen der Codes je Fach) und Betrieb (Version).
 // Plattform-Admins sehen und ändern alles; Fach-Admins sehen nur die Mitteilungen und E-Mails und ändern dort die Abweichungen ihrer Fächer.
 // Die Code-Adressen stehen hier als eigene kleine Tabelle über alle Fächer, nicht über AdminCodeIps: Das ist ein Bearbeiten-Formular für ein Fach
 // (mit eigener Adresse und Speichern) und ließe sich nur lesend und je Fach schlecht wiederverwenden. Bearbeitet werden sie weiter im Fach unter „Anmeldung“.
 // Server: /api/verwaltung/einstellungen (konto/einstellungen-routen.ts).
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check } from "lucide-react";
 import { errorMessage } from "@app/src/api";
 import { fachName } from "../../shared/konto-types";
 import type { SchulEinstellungen, StandardFachWahl, StandardZeile } from "../../shared/verwaltung-types";
@@ -14,8 +16,11 @@ import { Schulname, type SchulnameQuelle } from "../AdminSchool";
 import { AdminVersion } from "../AdminVersion";
 import { ErrorBox, Loading } from "../common";
 import { Segment, Toggle } from "../controls";
+import { Tabs } from "../layout";
+import { EINSTELLUNGS_TEILE, verwaltungHref, type EinstellungsTeil } from "./adressen";
 import { einstellungenApi, VERWALTUNG_VERSION_QUELLE } from "./quelle";
 import "../konto.css";
+import "../roles.css";
 
 const FACH_WAHLEN: { value: StandardFachWahl; label: string }[] = [
   { value: "wie-alle", label: "wie alle Fächer" },
@@ -23,21 +28,27 @@ const FACH_WAHLEN: { value: StandardFachWahl; label: string }[] = [
   { value: "aus", label: "aus" },
 ];
 
-/** „Physik“, „Physik und Musik“, „Physik, Informatik und Musik“ */
-const aufzaehlung = (namen: string[]) => (namen.length <= 1 ? (namen[0] ?? "") : `${namen.slice(0, -1).join(", ")} und ${namen[namen.length - 1]}`);
+const TEIL_NAME: Record<EinstellungsTeil, string> = { schule: "Schule", kalender: "Schulkalender", mitteilungen: "Mitteilungen", email: "E-Mails", anmeldung: "Anmeldung", betrieb: "Betrieb" };
+
+/** Reiter, die die Person sieht: Fach-Admins nur Mitteilungen und E-Mails (rein, für Tests) */
+export const einstellungsTeile = (d: Pick<SchulEinstellungen, "plattformAdmin" | "schulname" | "ferien" | "anmeldung">): EinstellungsTeil[] =>
+  EINSTELLUNGS_TEILE.filter((t) => t === "schule" ? !!d.schulname : t === "kalender" ? !!d.ferien : t === "anmeldung" ? !!d.anmeldung : t === "betrieb" ? d.plattformAdmin : true);
 
 type Tabelle = "mitteilungen-standard" | "email-standard";
 
 /** Eine Tabelle der Standards (Art × alle Fächer und je Fach), dieselbe Gestalt wie „Mitteilungen“ in „Mein Konto“ */
-function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, aendern }: {
+function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, gespeichert, aendern }: {
   titel: string; text: string; schluessel: Tabelle; zeilen: StandardZeile[]; daten: SchulEinstellungen; busy: boolean;
+  /** Art, deren Änderung gerade gespeichert wurde */
+  gespeichert: string | null;
   aendern: (schluessel: Tabelle, fach: string | null, art: string, wahl: StandardFachWahl) => void;
 }) {
   const faecher = daten.plattformAdmin ? daten.faecher : daten.bearbeitbar;
   return (
     <section className="section" aria-labelledby={`vw-${schluessel}`}>
-      <h3 id={`vw-${schluessel}`} className="konto-titel">{titel}</h3>
-      <p className="konto-text">{text}</p>
+      <h2 id={`vw-${schluessel}`} className="section-title">{titel}</h2>
+      <p className="muted">{text} {daten.plattformAdmin ? "Der Schalter gilt für alle Fächer." : ""} Änderungen sind sofort gespeichert. Wer in „Mein Konto“ oder im Fach selbst etwas gewählt hat, behält seine Wahl.</p>
+      <p className="muted">„wie alle Fächer“ heißt: Das Fach folgt {daten.plattformAdmin ? "dem Schalter darüber" : "der Einstellung für alle Fächer"}.</p>
       <ul className="konto-mitteilungen-liste">
         {zeilen.map((z) => {
           const an = z.alle ?? z.code;
@@ -47,7 +58,7 @@ function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, aendern
             <li key={z.art} className="konto-mitteilung">
               <div className="konto-mitteilung-kopf">
                 <span className="konto-mitteilung-text">
-                  <h4 id={titelId} className="konto-mitteilung-art">{z.label}</h4>
+                  <h3 id={titelId} className="konto-mitteilung-art">{z.label}</h3>
                   <span className="konto-nebentext">
                     Für {z.fuer}. {z.alle === null ? `Vorgabe: ${z.code ? "an" : "aus"}.` : "Für alle Fächer festgelegt."}
                     {z.alle !== null && daten.plattformAdmin && (
@@ -55,6 +66,7 @@ function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, aendern
                     )}
                   </span>
                 </span>
+                {gespeichert === z.art && <span className="vw-gespeichert" role="status"><Check size={16} aria-hidden="true" /> Gespeichert</span>}
                 <Toggle
                   className="konto-mitteilung-schalter"
                   checked={an}
@@ -64,10 +76,12 @@ function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, aendern
                 />
               </div>
               {faecher.length > 0 && (
-                <details className="ka-sogehts konto-abweichen" open={abweichend.length > 0 || !daten.plattformAdmin}>
+                <details className="ka-sogehts konto-abweichen" open={!daten.plattformAdmin}>
                   <summary>
-                    Für einzelne Fächer anders einstellen
-                    {abweichend.length > 0 && <span className="konto-nebentext"> ({aufzaehlung(abweichend.map(fachName))} weicht ab)</span>}
+                    Je Fach
+                    {abweichend.length > 0
+                      ? <span className="rl-implicit rl-admin" title={abweichend.map(fachName).join(", ")}>{abweichend.length === 1 ? `${fachName(abweichend[0]!)} abweichend` : `${abweichend.length} Fächer abweichend`}</span>
+                      : <span className="konto-nebentext">alle gleich</span>}
                   </summary>
                   <div className="konto-mitteilung-tabelle">
                     {faecher.map((f) => {
@@ -104,7 +118,8 @@ function Anmeldung({ daten }: { daten: SchulEinstellungen }) {
   return (
     <section className="section" aria-labelledby="vw-anmeldung">
       <h2 id="vw-anmeldung" className="section-title">Anmeldung</h2>
-      <p className="muted small-print">Nur zum Lesen. Diese Werte stehen in der Einstellung des Servers (.env) oder werden je Fach unter „Anmeldung“ gepflegt.</p>
+      <p className="muted">Nur zum Lesen. Diese Werte stehen in der Einstellung des Servers (.env) oder werden je Fach unter „Anmeldung“ gepflegt.</p>
+      <div className="vw-karte">
       <dl className="vw-rechte">
         <dt>Anmeldeanbieter</dt>
         <dd>{a.anbieter.adresse ? `${a.anbieter.adresse}${a.anbieter.eingerichtet ? "" : " (unvollständig eingerichtet)"}` : "keiner in der Einstellung des Servers"}</dd>
@@ -112,8 +127,9 @@ function Anmeldung({ daten }: { daten: SchulEinstellungen }) {
         <dt>Klassengruppen</dt>
         <dd><code>{a.klassengruppen.muster}</code>{a.klassengruppen.standard ? " (Standard)" : ""}</dd>
       </dl>
+      </div>
       {daten.codeIps && (
-        <>
+        <div className="vw-karte">
           <h3 className="konto-titel">Freigeschaltete Adressen für Anmeldecodes</h3>
           <table className="vw-tabelle">
             <thead><tr><th scope="col">Fach</th><th scope="col">Adressen</th></tr></thead>
@@ -126,16 +142,17 @@ function Anmeldung({ daten }: { daten: SchulEinstellungen }) {
               ))}
             </tbody>
           </table>
-        </>
+        </div>
       )}
     </section>
   );
 }
 
-export function EinstellungenSeite() {
+export function EinstellungenSeite({ teil }: { teil?: EinstellungsTeil } = {}) {
   const [daten, setDaten] = useState<SchulEinstellungen | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [gespeichert, setGespeichert] = useState<string | null>(null);
 
   const laden = useCallback(async () => {
     setFehler(null);
@@ -146,8 +163,9 @@ export function EinstellungenSeite() {
   const aendern = useCallback((schluessel: Tabelle, fach: string | null, art: string, wahl: StandardFachWahl) => {
     setBusy(true);
     setFehler(null);
+    setGespeichert(null);
     einstellungenApi.aendern({ schluessel, fach, art, wahl })
-      .then(setDaten, (err: unknown) => setFehler(errorMessage(err)))
+      .then((d) => { setDaten(d); setGespeichert(`${schluessel}|${art}`); }, (err: unknown) => setFehler(errorMessage(err)))
       .finally(() => setBusy(false));
   }, []);
 
@@ -172,41 +190,40 @@ export function EinstellungenSeite() {
   }), []);
 
   if (!daten) return fehler ? <ErrorBox message={fehler} onRetry={() => void laden()} /> : <Loading />;
+  const teile = einstellungsTeile(daten);
+  const aktiv = teil && teile.includes(teil) ? teil : teile[0]!;
+  const tabelle = { daten, busy, aendern };
+  const art = (schluessel: Tabelle) => (gespeichert?.startsWith(`${schluessel}|`) ? gespeichert.slice(schluessel.length + 1) : null);
   return (
     <div className="konto-seite vw-einstellungen">
+      <Tabs label="Bereiche der Einstellungen" current={aktiv} items={teile.map((t) => ({ id: t, label: TEIL_NAME[t], href: verwaltungHref.einstellungen(t) }))} />
       {!daten.plattformAdmin && (
         <p className="muted">Als Admin eines Fachs stellen Sie hier ein, was in Ihren Fächern von der Einstellung für alle Fächer abweicht.</p>
       )}
       {fehler && <ErrorBox message={fehler} />}
-      {schulname && (
+      {aktiv === "schule" && schulname && (
         <section className="section" aria-labelledby="vw-schule">
           <h2 id="vw-schule" className="section-title">Schule</h2>
-          <Schulname quelle={schulname} />
+          <div className="vw-karte"><Schulname quelle={schulname} /></div>
         </section>
       )}
-      {daten.ferien && (
+      {aktiv === "kalender" && daten.ferien && (
         <section className="section" aria-labelledby="vw-kalender">
           <h2 id="vw-kalender" className="section-title">Schulkalender</h2>
-          <p className="muted small-print">Die Ferien gelten für alle Fächer. Sie werden einmal für alle bei OpenHolidays abgerufen.</p>
+          <p className="muted">Die Ferien gelten für alle Fächer. Sie werden einmal für alle bei OpenHolidays abgerufen.</p>
           <AdminFerien quelle={ferien} />
         </section>
       )}
-      <section className="section" aria-labelledby="vw-mitteilungen">
-        <h2 id="vw-mitteilungen" className="section-title">Mitteilungen und E-Mails</h2>
-        <p className="muted small-print">
-          Was hier steht, gilt für alle, die selbst noch nichts gewählt haben. Wer im Fach oder in „Mein Konto“ selbst etwas einstellt, behält seine Wahl.
-        </p>
-        <StandardTabelle
-          titel="Mitteilungen" schluessel="mitteilungen-standard" zeilen={daten.mitteilungen} daten={daten} busy={busy} aendern={aendern}
-          text="Mitteilungen erscheinen auf den Geräten, auf denen Mitteilungen eingeschaltet sind."
-        />
-        <StandardTabelle
-          titel="E-Mails" schluessel="email-standard" zeilen={daten.email} daten={daten} busy={busy} aendern={aendern}
-          text="E-Mails gehen an die IServ-Adresse. E-Mails an Kinder schalten nur die Kinder selbst ein, deshalb fehlen ihre Arten hier."
-        />
-      </section>
-      <Anmeldung daten={daten} />
-      {daten.plattformAdmin && (
+      {aktiv === "mitteilungen" && (
+        <StandardTabelle {...tabelle} titel="Mitteilungen" schluessel="mitteilungen-standard" zeilen={daten.mitteilungen} gespeichert={art("mitteilungen-standard")}
+          text="Mitteilungen erscheinen auf den Geräten, auf denen sie eingeschaltet sind, bei Kindern und Lehrkräften." />
+      )}
+      {aktiv === "email" && (
+        <StandardTabelle {...tabelle} titel="E-Mails" schluessel="email-standard" zeilen={daten.email} gespeichert={art("email-standard")}
+          text="E-Mails gehen an die IServ-Adresse von Lehrkräften. E-Mails an Kinder schalten nur die Kinder selbst ein, deshalb fehlen ihre Arten hier." />
+      )}
+      {aktiv === "anmeldung" && <Anmeldung daten={daten} />}
+      {aktiv === "betrieb" && (
         <section className="section" aria-labelledby="vw-betrieb">
           <h2 id="vw-betrieb" className="section-title">Betrieb</h2>
           <AdminVersion quelle={VERWALTUNG_VERSION_QUELLE} />

@@ -79,18 +79,21 @@
 /* Antrag auf Klassenleitung: Tabelle links, Folgen der Entscheidung rechts daneben (schmal: untereinander mit Abstand) */
 .ka-antrag-koerper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; align-items: start; }
 .ka-antrag-koerper .ka-beleg { margin-top: 0; }
-.ka-folgen { display: grid; gap: 4px; margin: 0; }
+.ka-folgen { display: grid; gap: 8px; margin: 0; }
+.ka-folgen p { margin: 0; }
+.ka-folgen p + p { margin-top: 8px; }
 .ka-null-hinweis { display: block; font-weight: 400; font-size: .82rem; color: var(--muted); }
-@media (min-width: 1000px) { .ka-antrag-koerper { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); } }
+@media (min-width: 1000px) { .ka-antrag-koerper { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); } }
 .ka-zuordnungen { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-meta, .9rem); color: var(--ink); }
 .ka-zuordnungen li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
 .ka-z-rolle { color: var(--muted); }
 .ka-details > summary { cursor: pointer; color: var(--muted); font-size: var(--fs-meta, .9rem); min-height: 32px; display: flex; align-items: center; }
-.ka-beleg { border-collapse: collapse; font-size: var(--fs-meta, .9rem); margin-top: 4px; width: 100%; max-width: 360px; font-variant-numeric: tabular-nums; }
+.ka-beleg { border-collapse: collapse; font-size: var(--fs-meta, .9rem); margin-top: 4px; width: 100%; max-width: 440px; font-variant-numeric: tabular-nums; }
 .ka-beleg th, .ka-beleg td { padding: 6px 12px 6px 0; text-align: left; font-weight: 400; color: var(--ink); }
 .ka-beleg th[scope="row"] { width: 9em; }
 .ka-beleg thead th { color: var(--ink); font-weight: 700; border-bottom: 1px solid var(--line-strong, var(--line)); }
-.ka-beleg thead th.ka-zahlspalte, .ka-beleg td.ka-zahlspalte { width: 6em; padding-right: 0; }
+.ka-beleg thead th.ka-zahlspalte, .ka-beleg td.ka-zahlspalte { width: 6.5em; padding-right: 0; }
+.ka-beleg th.ka-dabei, .ka-beleg td.ka-dabei { padding-left: 24px; padding-right: 0; }
 .ka-beleg .ka-null { color: var(--muted); }
 .ka-beleg .ka-zahlspalte, .ka-tabelle .ka-zahlspalte { text-align: right; font-variant-numeric: tabular-nums; }
 .ka-tabelle-rahmen { overflow-x: auto; margin-top: 8px; }

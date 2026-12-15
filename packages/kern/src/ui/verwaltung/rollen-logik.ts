@@ -1,5 +1,5 @@
 // Reine Teile der Seite „Rollen“ der Verwaltung (Paket 17.2, Rollen.tsx): Marken einer Zelle, setzbare Rollen, Filter. Ohne React, testbar.
-import { rollenName, type FachRollen, type RollenFach, type RollenPerson, type RollenZelle, type VerwaltungIch } from "../../shared/verwaltung-types";
+import type { FachRollen, RollenFach, RollenPerson, RollenZelle, VerwaltungIch } from "../../shared/verwaltung-types";
 
 const fold = (text: string) => text.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
 
@@ -31,10 +31,6 @@ export function passt(p: RollenPerson, filter: { suche: string; fach: string; ro
 export const sichtbareFaecher = (ich: Pick<VerwaltungIch, "plattformAdmin" | "faecher">): FachRollen[] =>
   ich.plattformAdmin ? ich.faecher : ich.faecher.filter((f) => (f.status === "ok" ? f.admin : f.zugeordnet));
 
-/** Eigene Rollen eines Fachs als Text für „Mein Zugang“ (ohne Fach-Admin, das steht in der eigenen Spalte) */
-export const meineRollenText = (f: Pick<FachRollen, "lehrkraft" | "rollen">): string => {
-  if (!f.lehrkraft) return "keine";
-  if (!f.rollen) return "unbekannt";
-  const r = f.rollen.filter((x) => x !== "admin");
-  return r.length ? r.map(rollenName).join(", ") : "keine";
-};
+/** Eigene Rollen eines Fachs für die Marken in „Mein Zugang“ (Fach-Admin zuerst); null, wenn das Fach sie nicht nennt */
+export const meineRollen = (f: Pick<FachRollen, "lehrkraft" | "rollen" | "admin">): string[] | null =>
+  !f.lehrkraft ? [] : !f.rollen ? (f.admin ? ["admin"] : null) : [...(f.admin ? ["admin"] : []), ...f.rollen.filter((x) => x !== "admin")];

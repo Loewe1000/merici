@@ -57,7 +57,7 @@ function antragTitel(a: OffenerAntragZeile): string {
 
 /**
  * Kinder und Lehrkräfte je Fach laut Klassenzuordnung der Schule als kleine Tabelle: nur Fächer mit Einträgen, Zahlen rechtsbündig, Nullen leise, Fächer ohne
- * Kinder mit Hinweis. Spalte „Lehrkraft des Antrags in der Klasse“: Steht die Lehrkraft in diesem Fach selbst in der Klasse? (nur, wenn der Server es meldet)
+ * Kinder mit Hinweis. Spalte „Antragsteller:in dabei?“: Steht die Lehrkraft in diesem Fach selbst in der Klasse? (nur, wenn der Server es meldet)
  */
 function Belege({ belege }: { belege: BelegZeile[] }) {
   const zeilen = belege.filter((b) => b.kinder > 0 || b.lehrkraefte > 0);
@@ -65,20 +65,20 @@ function Belege({ belege }: { belege: BelegZeile[] }) {
   const mitDabei = zeilen.some((b) => typeof b.lehrkraftDabei === "boolean");
   return (
     <table className="ka-beleg" aria-label="Kinder und Lehrkräfte je Fach in der Klasse laut Klassenzuordnung der Schule">
-      <thead><tr><th scope="col">Fach</th><th scope="col" className="ka-zahlspalte">Kinder</th><th scope="col" className="ka-zahlspalte">Lehrkräfte</th>{mitDabei && <th scope="col">Lehrkraft des Antrags in der Klasse</th>}</tr></thead>
+      <thead><tr><th scope="col">Fach</th><th scope="col" className="ka-zahlspalte">Kinder</th><th scope="col" className="ka-zahlspalte">Lehrkräfte</th>{mitDabei && <th scope="col" className="ka-dabei" title="Steht die Lehrkraft des Antrags in diesem Fach selbst in der Klasse?">Antragsteller:in dabei?</th>}</tr></thead>
       <tbody>{zeilen.map((b) => (
         <tr key={b.fach} className={b.kinder === 0 ? "ka-ohne-kinder" : undefined}>
           <th scope="row">{fachName(b.fach)}{b.kinder === 0 && <span className="ka-null-hinweis">keine Kinder</span>}</th>
           <td className={"ka-zahlspalte" + (b.kinder === 0 ? " ka-null" : "")}>{b.kinder}</td>
           <td className={"ka-zahlspalte" + (b.lehrkraefte === 0 ? " ka-null" : "")}>{b.lehrkraefte}</td>
-          {mitDabei && <td className={b.lehrkraftDabei ? undefined : "ka-null"}>{belegDabeiText(b.lehrkraftDabei)}</td>}
+          {mitDabei && <td className={"ka-dabei" + (b.lehrkraftDabei ? "" : " ka-null")}>{belegDabeiText(b.lehrkraftDabei)}</td>}
         </tr>
       ))}</tbody>
     </table>
   );
 }
 
-/** Zelle „Lehrkraft des Antrags in der Klasse“: ja, nein oder unbekannt (älterer Server) */
+/** Zelle „Antragsteller:in dabei?“: ja, nein oder unbekannt (älterer Server) */
 const belegDabeiText = (dabei: boolean | undefined): string => (dabei === true ? "ja" : dabei === false ? "nein" : "unbekannt");
 
 function useVerzoegert<T>(wert: T, ms: number): T {
@@ -215,7 +215,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
     </>
   );
 
-  // Ohne Anträge steht nichts da: Die Verwaltung nennt leere Bereiche gesammelt in einer Zeile am Ende („Nichts offen: …“)
+  // Ohne Anträge steht nichts da: Die Verwaltung nennt leere Bereiche gesammelt in einer Zeile am Ende (leereBereiche in AdminKonten.tsx)
   const offenBlock = daten.antraege.length === 0 ? null : (
     <Bereich id="kl-antraege" titel="Anträge auf Klassenleitung" zahl={daten.antraege.length}>
       <p className="muted">
@@ -225,7 +225,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
       <ul className="list ka-liste">
         {daten.antraege.map((a) => {
           const wer = a.antragstellerName || "Die Lehrkraft";
-          const was = a.art === "klasse" ? `die Ergebnisse der Kinder in ${klasseText(a.klasseName)} über alle Fächer` : "die Ergebnisse dieses Kindes über alle Fächer";
+          const was = a.art === "klasse" ? `die Ergebnisse der Kinder in ${klasseText(a.klasseName)} mit Namen über alle Fächer` : "die Ergebnisse dieses Kindes mit Namen über alle Fächer";
           return (
             <li key={a.id} className="row compact ka-zeile ka-karte">
               <div className="ka-karte-kopf">
@@ -240,10 +240,10 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
                   {a.art === "klasse" ? <Belege belege={a.belege} /> : <span className="row-meta">{a.begruendung ?? ""}</span>}
                   {a.art === "klasse" && a.platzFrei === 0 && <span className="row-meta">Klasse voll</span>}
                 </div>
-                <p className="row-meta ka-folgen">
-                  <span><strong>Bestätigen:</strong> {wer} sieht {was}.</span>
-                  <span><strong>Ablehnen:</strong> Die Rechte werden nicht vergeben. Entziehen lässt sich ein bestätigtes Recht später unter „Klassenleitung“.</span>
-                </p>
+                <div className="row-meta ka-folgen">
+                  <p><strong>Bestätigen:</strong> {wer} sieht {was}. Entziehen lässt sich das Recht später unter „Klassenleitung“.</p>
+                  <p><strong>Ablehnen:</strong> Das Recht wird nicht vergeben.</p>
+                </div>
               </div>
             </li>
           );

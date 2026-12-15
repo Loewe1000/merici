@@ -4,7 +4,8 @@
 // aktive Fächer, offene Hausaufgaben, letzte Aktivität, Hinweise. Jede Zelle hat zwei feste Zeilen (Zustand mit Balken, darunter die Aufgaben), die nie
 // umbrechen; die Tabelle hat feste Spaltenbreiten (colgroup). Unter 1200 px stehen „Aktiv in“ und die offenen Hausaufgaben als Zweitzeile beim Namen.
 // Kinder ohne Verknüpfung stehen darunter als schlanke Liste mit dem Knopf „Verknüpfung vorschlagen“; ein Konto steht nur dort, in der Hauptzeile
-// des vermutlich gleichen Kindes verweist die Zelle darauf. Die Namensspalte bleibt beim Scrollen stehen.
+// des vermutlich gleichen Kindes verweist die Zelle darauf. Die Namensspalte bleibt beim Scrollen stehen. Unter 900 px wird jede Zeile eine Karte:
+// das Kind als Überschrift, seine Fächer untereinander (nur CSS, data-label nennt das Fach); Fächer ohne das Kind fehlen dort.
 import type { CSSProperties } from "react";
 import { fachName } from "../../shared/konto-types";
 import type { KlasseGesamt, MatrixZeile, UebersichtHinweis } from "../../shared/kennzahlen";
@@ -36,7 +37,7 @@ export function MatrixLegende() {
 }
 
 // Fachspalten schmal (Zustand, darunter die Balken bei Bedarf und die Aufgaben je eine Zeile), damit bei 1024 px vier Fächer ohne Wischen passen
-const BREITE = { kind: 180, fach: 156, aktiv: 84, ha: 104, zuletzt: 100, hinweise: 72 };
+const BREITE = { kind: 172, fach: 148, aktiv: 68, ha: 124, zuletzt: 100, hinweise: 78 };
 
 /** Zur Zeile eines Kindes in der Hauptliste springen und sie kurz markieren (kein Anker, denn die Adresse der Seite besteht aus dem Hash) */
 function zeigeZeile(id: string) {
@@ -81,18 +82,18 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
           {z.evtlDasselbe ? <span className="ue-klein ue-zusatz">{z.evtlDasselbe}</span> : null}
           {doppelt && unten.length === 0 && <span className="ue-plakette ue-konto2" title="Gleicher Name, eigenes Konto. Ob es dasselbe Kind ist, lässt sich hier nicht sehen.">2. Konto: {faecherDerZeile(z) || "ohne Fach"}</span>}
           {z.unsicher && <span className="ue-klein ue-zusatz">keine Anmeldung in diesem Schuljahr</span>}
-          <span className="ue-klein ue-zusatz ue-nur-schmal">{[aktivText ? `Aktiv in ${aktivText.replace(/\u00a0/g, " ")} Fächern` : "", z.hausaufgabenOffen > 0 ? `${z.hausaufgabenOffen} Hausaufgaben offen` : ""].filter(Boolean).join(" · ")}</span>
+          <span className="ue-klein ue-zusatz ue-nur-schmal">{[aktivText ? `${aktivText.replace(/\u00a0/g, " ")} Fächern aktiv` : "", z.hausaufgabenOffen > 0 ? `${z.hausaufgabenOffen} ${z.hausaufgabenOffen === 1 ? "Hausaufgabe" : "Hausaufgaben"} offen` : ""].filter(Boolean).map((t) => <span key={t}>{t}</span>)}</span>
         </th>
         {spalten.map(({ f, index }) => {
           const c = z.zellen[index] ?? null;
           if (!c) {
-            if (f.status !== "ok") return <td key={f.fach} className="ue-zelle leer">fehlt</td>;
-            if (untenFaecher.has(f.fach)) return <td key={f.fach} className="ue-zelle leer"><span className="ue-plakette ue-konto2" title="Das Konto dieses Fachs steht unten in der Liste ohne Verknüpfung">offen</span></td>;
-            return <td key={f.fach} className="ue-zelle leer"><span className="ue-platz" title="nicht in diesem Fach" aria-hidden="true">·</span><span className="sr-only">nicht in diesem Fach</span></td>;
+            if (f.status !== "ok") return <td key={f.fach} data-label={fachName(f.fach)} className="ue-zelle leer">fehlt</td>;
+            if (untenFaecher.has(f.fach)) return <td key={f.fach} data-label={fachName(f.fach)} className="ue-zelle leer"><span className="ue-plakette ue-konto2" title="Das Konto dieses Fachs steht unten in der Liste ohne Verknüpfung">offen</span></td>;
+            return <td key={f.fach} data-label={fachName(f.fach)} className="ue-zelle leer ue-ohne-fach"><span className="ue-platz" title="nicht in diesem Fach" aria-hidden="true">·</span><span className="sr-only">nicht in diesem Fach</span></td>;
           }
           const aufgaben = zelleAufgaben(c);
           return (
-            <td key={f.fach} className={"ue-zelle " + c.zustand} title={zelleTitel(c)}>
+            <td key={f.fach} data-label={fachName(f.fach)} className={"ue-zelle " + c.zustand} title={zelleTitel(c)}>
               <span className="ue-zust"><span><span aria-hidden="true" className="ue-sym">{zustandSymbol(c.zustand)}</span> {zustandKurz(c.zustand, c.ruhigSeit)}</span>{zelleHatBalken(c) && <VierWochen wochen={c.wochen} />}</span>
               {aufgaben.length > 0 && <span className="ue-aufgaben">{aufgaben.map((t) => <span key={t}>{t}</span>)}</span>}
               {zelleZeilen(c).map((t) => <span key={t} className="ue-klein ue-zusatz">{t}</span>)}
@@ -101,8 +102,8 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
         })}
         <td className="ue-zahl-spalte ue-schmal-aus">{aktivText}</td>
         <td className="ue-zahl-spalte ue-schmal-aus">{z.hausaufgabenOffen > 0 ? z.hausaufgabenOffen : ""}</td>
-        <td className="ue-zahl-spalte">{datumKurz(z.letzteAktivitaet, true)}</td>
-        <td className="ue-hin" title={hw.map((h) => h.text).join("\n")}>{hw.length > 0 ? <span aria-label={`${hw.length} Hinweise: ${hw.map((h) => h.text).join(" ")}`}><span aria-hidden="true">ⓘ</span> {hinweiseKurz(hw.length)}</span> : null}</td>
+        <td className="ue-zahl-spalte ue-zuletzt" data-label="letzte Aktivität">{datumKurz(z.letzteAktivitaet, true)}</td>
+        <td className="ue-hin" data-label="Hinweise" title={hw.map((h) => h.text).join("\n")}>{hw.length > 0 ? <span aria-label={`${hw.length} Hinweise: ${hw.map((h) => h.text).join(" ")}`}><span aria-hidden="true">ⓘ</span> {hinweiseKurz(hw.length)}</span> : null}</td>
       </tr>
     );
   };
@@ -161,7 +162,6 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
   );
   return (
     <>
-      <p className="ue-klein ue-wisch-hinweis no-print">Seitlich wischen für alle Fächer. Der Name bleibt stehen.</p>
       {zeilen.length > 0 && tabelle(zeilen, "Kinder der Klasse nach Fächern")}
       {ohneKonto.length > 0 && (
         <div className="ue-ohne-konto">

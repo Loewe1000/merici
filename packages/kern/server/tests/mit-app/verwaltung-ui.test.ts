@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { anmeldeHref, fachVerwaltungHref, inVerwaltung, istVerwaltungsAdresse, verwaltungHref, verwaltungsZiel } from "../../../src/ui/verwaltung/adressen.ts";
 import { KLASSE_MERKEN_MS, klassenleitungDerKlasse } from "../../../src/ui/verwaltung/KlasseInAllenFaechern.tsx";
-import { meineRollenText, passt, rollenDerZelle, setzbar } from "../../../src/ui/verwaltung/rollen-logik.ts";
+import { meineRollen, passt, rollenDerZelle, setzbar } from "../../../src/ui/verwaltung/rollen-logik.ts";
 import { rollenMitteilung, type RollenFach, type RollenPerson } from "../../../src/shared/verwaltung-types.ts";
 
 test("Hash-Routen der Verwaltung: alle Menüeinträge, Übersicht mit Pfad-Teilen, Unbekanntes führt zur Startseite", () => {
@@ -17,6 +17,9 @@ test("Hash-Routen der Verwaltung: alle Menüeinträge, Übersicht mit Pfad-Teile
   assert.deepEqual(verwaltungsZiel(verwaltungHref.klassenleitung()), { art: "klassenleitung" });
   assert.deepEqual(verwaltungsZiel(verwaltungHref.rollen()), { art: "rollen" });
   assert.deepEqual(verwaltungsZiel(verwaltungHref.einstellungen()), { art: "einstellungen" });
+  assert.deepEqual(verwaltungsZiel(verwaltungHref.einstellungen("kalender")), { art: "einstellungen", teil: "kalender" });
+  assert.deepEqual(verwaltungsZiel("#/einstellungen/unbekannt"), { art: "einstellungen" });
+  assert.deepEqual(verwaltungsZiel(verwaltungHref.zugriffe()), { art: "zugriffe" });
   assert.deepEqual(verwaltungsZiel(verwaltungHref.meinZugang()), { art: "mein-zugang" });
   assert.deepEqual(verwaltungsZiel(verwaltungHref.version()), { art: "version" });
   assert.deepEqual(verwaltungsZiel(verwaltungHref.faecher()), { art: "fach" });
@@ -75,9 +78,10 @@ test("Rollen (Paket 17.2): Marken einer Zelle, setzbare Rollen je Recht, Filter 
   assert.equal(passt(p, { suche: "", fach: "physik", rolle: "review" }, faecher), false, "Prüfen nur in Mathe");
   assert.equal(passt(p, { suche: "", fach: "", rolle: "mcp" }, faecher), true);
   assert.equal(passt(p, { suche: "", fach: "informatik", rolle: "" }, faecher), false, "keine Lehrkraft in Informatik");
-  assert.equal(meineRollenText({ lehrkraft: true, rollen: ["admin", "review", "mcp"] }), "Prüfen, MCP");
-  assert.equal(meineRollenText({ lehrkraft: true, rollen: [] }), "keine");
-  assert.equal(meineRollenText({ lehrkraft: false }), "keine");
+  assert.deepEqual(meineRollen({ lehrkraft: true, admin: true, rollen: ["admin", "review", "mcp"] }), ["admin", "review", "mcp"]);
+  assert.deepEqual(meineRollen({ lehrkraft: true, admin: false, rollen: [] }), []);
+  assert.deepEqual(meineRollen({ lehrkraft: false, admin: false }), []);
+  assert.equal(meineRollen({ lehrkraft: true, admin: false }), null, "Fach nennt die Rollen nicht");
   assert.equal(rollenMitteilung("Physik", "review", true), "In Physik wurde Ihnen das Recht Prüfen erteilt.");
   assert.equal(rollenMitteilung("Mathe", "admin", false), "In Mathe wurde Ihnen das Recht Fach-Admin entzogen.");
 });

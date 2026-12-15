@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight, Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { SchuleGesamt } from "../../shared/kennzahlen";
-import { useUebersichtQuelle } from "../quellen";
+import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { ErrorBox } from "../common";
 import { PageHead } from "../layout";
 import { Heatmap, Spanne, WochenDiagramm, WochenLegende } from "./charts";
@@ -32,14 +32,15 @@ function Veraenderung({ jetzt, vorher }: { jetzt: number; vorher: number | null 
 }
 
 export function SchuleGesamtAnsicht() {
-  const { api: uebersichtApi, href: uebersichtHref } = useUebersichtQuelle();
+  const quelle = useUebersichtQuelle();
+  const { api: uebersichtApi, href: uebersichtHref } = quelle;
   const { daten, fehler, rechnet, neuLaden } = useAnsicht<SchuleGesamt>(
     (nachfrage, signal) => uebersichtApi.schule(nachfrage, signal),
     (g) => g.faecher.flatMap((f) => [{ status: f.status }, { status: g.admin ? f.stufe2 : ("ok" as const) }]),
     "schule",
   );
   const [mehr, setMehr] = useState(false);
-  const crumbs = [{ label: "Alle Fächer", href: uebersichtHref.start() }];
+  const crumbs = uebersichtKrumen(quelle);
   const titel = "Schulübersicht";
   if (fehler) {
     return (

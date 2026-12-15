@@ -8,7 +8,7 @@
 .ue-teil .link-button { margin-left: auto; }
 .ue-teil { box-sizing: border-box; width: 100%; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: .95rem; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .ue-liste-schlicht { margin: 0; padding-left: 1.2em; }
-.ue-fuss { max-width: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: color-mix(in srgb, var(--muted) 55%, var(--ink)); font-size: .9rem; }
+.ue-fuss { max-width: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink); font-size: .95rem; line-height: 1.5; }
 .ue-fuss p { margin: 2px 0; }
 .ue-nb { white-space: nowrap; }
 .ue-abstand-oben { margin-top: 12px; }
@@ -63,6 +63,9 @@
 .ue-von { font-weight: 400; color: color-mix(in srgb, var(--muted) 55%, var(--ink)); font-size: .85em; }
 .ue-kapitel { table-layout: fixed; }
 .ue-kapitel th.zahl, .ue-kapitel td.zahl { width: 170px; }
+.ue-tabelle.ue-kapitel thead th.zahl { white-space: normal; }
+.ue-tabelle.ue-kapitel :is(th, td).zahl:nth-child(2) { width: 210px; }
+.ue-tabelle.ue-kapitel :is(th, td).zahl:nth-child(3) { width: 120px; }
 .ue-fristen tr.folge th { color: transparent; }
 .ue-werkzeuge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
 .ue-kopfzeile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
@@ -98,22 +101,23 @@
 .ue-matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background-color: var(--surface);
   /* Schatten am Rand zeigen, dass seitlich noch etwas steht (verschwinden am Ende des Wegs) */
   background-image: linear-gradient(to right, var(--surface) 30%, transparent), linear-gradient(to left, var(--surface) 30%, transparent), radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, .32), transparent), radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, .32), transparent);
-  background-position: 180px 0, 100% 0, 180px 0, 100% 0; background-size: 40px 100%, 40px 100%, 18px 100%, 18px 100%; background-repeat: no-repeat; background-attachment: local, local, scroll, scroll; }
+  background-position: 172px 0, 100% 0, 172px 0, 100% 0; background-size: 40px 100%, 40px 100%, 18px 100%, 18px 100%; background-repeat: no-repeat; background-attachment: local, local, scroll, scroll; }
 .ue-matrix { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; min-width: var(--ue-min, 0); }
 .ue-matrix th, .ue-matrix td { padding: 8px 12px 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .ue-matrix tbody tr:last-child th, .ue-matrix tbody tr:last-child td { border-bottom: 0; }
 .ue-matrix thead th { background: var(--surface-2); font-size: .92rem; position: sticky; top: 0; z-index: 1; vertical-align: bottom; }
 .ue-matrix th.ue-name { position: sticky; left: 0; z-index: 2; background: var(--surface); font-weight: 600; border-right: 1px solid var(--line); overflow-wrap: normal; }
 .ue-matrix thead th.ue-name { background: var(--surface-2); z-index: 3; }
-.ue-matrix th.ue-name > a:not(.ue-plakette) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; color: inherit; }
+.ue-matrix th.ue-name > a:not(.ue-plakette) { display: block; text-decoration: none; color: inherit; }
 .ue-matrix th.ue-name > a:not(.ue-plakette):hover, .ue-matrix th.ue-name > a:not(.ue-plakette):focus-visible { text-decoration: underline; }
+.ue-matrix thead th { font-size: .84rem; }
 .ue-matrix tr.ue-markiert > * { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 .ue-matrix th.ue-name .ue-plakette { text-decoration: none; }
 .ue-matrix tr.ue-druck-zeile { display: none; }
 .ue-zelle { font-size: .92rem; white-space: nowrap; }
 .ue-zelle .ue-plakette { margin: 0; }
 .ue-platz { color: color-mix(in srgb, var(--muted) 35%, var(--surface)); font-size: 1.1rem; }
-.ue-nur-schmal, .ue-wisch-hinweis { display: none; }
+.ue-nur-schmal { display: none; }
 .ue-nur-druck-inline { display: none; }
 .ue-zelle.leer { color: color-mix(in srgb, var(--muted) 55%, var(--ink)); }
 .ue-zelle.aktiv .ue-zust, .ue-zelle.aktiv .ue-sym { color: var(--good); }
@@ -213,10 +217,41 @@
   .ue-nur-schmal:not(:empty) { display: block; }
   .ue-ohne-zeile { grid-template-columns: minmax(0, 1fr) auto; }
   .ue-ohne-info, .ue-ohne-wie { grid-column: 1 / -1; white-space: normal; }
+  .ue-ohne-knopf { grid-column: 2; grid-row: 1; }
 }
-@media (max-width: 899px) {
-  .ue-wisch-hinweis { display: block; margin: 0 0 6px; }
+.ue-nur-schmal > span { display: block; white-space: nowrap; }
+.ue-matrix th.ue-name .ue-nur-schmal { font-size: .84rem; font-weight: 400; }
+.ue-matrix th.ue-name .ue-plakette { white-space: normal; border-radius: 10px; }
+.ue-matrix thead th { white-space: normal; overflow-wrap: normal; }
+/* Unter 900 px: eine Karte je Kind, die Fächer untereinander in je einer Zeile. Nichts wird abgeschnitten und nichts wischt seitlich. */
+@media screen and (max-width: 899px) {
+  .ue-matrix-wrap { overflow: visible; border: 0; border-radius: 0; background: none; }
+  .ue-matrix, .ue-matrix tbody { display: block; min-width: 0; }
+  .ue-matrix thead, .ue-matrix colgroup { display: none; }
+  .ue-matrix tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; margin-bottom: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .ue-matrix tbody :is(th, td) { grid-column: 1 / -1; }
+  .ue-matrix tbody td.ue-zuletzt { grid-column: 1; }
+  .ue-matrix tbody td.ue-hin { grid-column: 2; }
+  .ue-matrix tbody td.ue-hin:empty { display: block !important; border-top: 1px solid var(--line); }
+  .ue-matrix tbody td.ue-hin:empty::before { content: ""; }
+  .ue-matrix tbody th.ue-name { position: static; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 0 0 6px; border-right: 0; background: none; font-size: 1.05rem; }
+  .ue-matrix th.ue-name > a:not(.ue-plakette) { white-space: normal; }
+  .ue-matrix th.ue-name .ue-zusatz { font-size: .9rem; }
+  .ue-matrix th.ue-name .ue-nur-schmal:not(:empty) { flex-basis: 100%; }
+  .ue-nur-schmal > span { display: inline; }
+  .ue-nur-schmal > span + span::before { content: " · "; }
+  .ue-matrix tbody td:not(.ue-schmal-aus) { display: grid; grid-template-columns: 8rem minmax(0, 15rem) minmax(0, 1fr); align-items: center; gap: 0 12px; min-height: 28px; padding: 2px 0; border-bottom: 0; border-top: 1px solid var(--line); text-align: left !important; }
+  .ue-matrix tbody td::before { content: attr(data-label); font-weight: 600; font-size: .92rem; color: var(--ink); }
+  .ue-matrix tbody td.ue-ohne-fach, .ue-matrix tbody td:empty { display: none; }
+  .ue-matrix tbody td > .ue-plakette { justify-self: start; }
+  .ue-matrix tbody td > .ue-zusatz { grid-column: 3; }
+  .ue-matrix .ue-aufgaben span { display: inline; }
+  .ue-matrix .ue-aufgaben span + span::before { content: " · "; }
 }
+/* Ist ein Zustand länger als die Spalte, bricht er um, statt in das nächste Fach zu laufen */
+.ue-zelle .ue-zust { white-space: normal; }
+.ue-datenschutz { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; }
+.ue-datenschutz svg { flex: none; }
 /* Kopfleiste: der Reiter „Alle Fächer“ steht unter 900 px nur im Hauptmenü (sonst überdeckt ihn das Profilbild), das Logo bricht nie um */
 .teacher-bar .logo { white-space: nowrap; }
 @media (max-width: 899px) { .teacher-bar .nav-alle-faecher { display: none; } }
@@ -239,13 +274,14 @@
   .ue-matrix-wrap, .ue-tabelle-wrap { overflow: visible; border: 0; background: none; }
   .ue-teil, .notice { background: none !important; border: 1px solid #999; }
   .ue-matrix { min-width: 0 !important; width: 100% !important; table-layout: fixed; font-size: 8pt; }
-  .ue-matrix col.c-kind { width: 17% !important; }
-  .ue-matrix col.c-fach { width: 15% !important; }
-  .ue-matrix col.c-zahl { width: 7% !important; }
-  .ue-matrix col.c-hin { width: 5% !important; }
+  .ue-matrix col.c-kind { width: 16% !important; }
+  .ue-matrix col.c-fach { width: 13% !important; }
+  .ue-matrix col.c-zahl { width: 8.5% !important; }
+  .ue-matrix col.c-hin { width: 6.5% !important; }
+  .ue-zelle, .ue-zahl-spalte, .ue-hin, .ue-matrix .ue-plakette, .ue-matrix .ue-zusatz { font-size: 8pt; }
   .ue-schmal-aus { display: table-cell !important; }
   .ue-matrix col.ue-schmal-aus { display: table-column !important; }
-  .ue-nur-schmal, .ue-wisch-hinweis { display: none !important; }
+  .ue-nur-schmal { display: none !important; }
   .ue-matrix tr.ue-druck-zeile { display: table-row; }
   .ue-matrix tr.ue-druck-zeile th { background: none; font-size: 11pt; border-bottom: 1px solid #000; position: static; }
   .ue-seite a { color: inherit; text-decoration: none; }
@@ -253,7 +289,7 @@
   .ue-matrix th.ue-name > a:not(.ue-plakette) { white-space: normal; overflow: visible; }
   .ue-matrix th.ue-name { overflow-wrap: anywhere; }
   .ue-matrix thead { display: table-header-group; }
-  .ue-matrix thead th { background: none; font-size: 8pt; white-space: normal; }
+  .ue-matrix thead th { background: none; font-size: 7.5pt; white-space: normal; overflow-wrap: normal; }
   .ue-matrix tr, .ue-tabelle tr, .ue-karte, .ue-kachel, .ue-ohne-zeile { break-inside: avoid; }
   .ue-matrix thead th, .ue-matrix th.ue-name { position: static; }
   .ue-matrix th, .ue-matrix td { padding: 3px 5px; }
@@ -263,6 +299,7 @@
   .ue-matrix-wrap { background: none; }
   .ue-ohne-zeile { grid-template-columns: 1.2fr 1.4fr 2fr; font-size: 8pt; }
   .ue-ohne-info, .ue-ohne-wie { grid-column: auto; }
+  .ue-ohne-zeile :is(.ue-ohne-name, .ue-ohne-info, .ue-ohne-wie, .ue-plakette) { font-size: 9pt; }
   .ue-nur-druck-inline { display: inline; }
   .ue-nur-druck { display: block; margin-top: 12px; break-before: page; }
   .ue-bar.leer { fill: #bbb; }

@@ -20,7 +20,7 @@ function FachKarte({ zeile: f }: { zeile: KindFachZeile }) {
       <h3 id={`ue-fach-${f.fach}`}>{fachName(f.fach)}</h3>
       {problem && f.status !== "keine-daten" && <p className="ue-teil" role="status">{problem}</p>}
       {!k ? (
-        <p className="ue-leer-text">{f.status === "ok" || f.status === "keine-daten" ? <><span aria-hidden="true" className="ue-sym">–</span> Kein Konto gefunden. Falls das Kind in {fachName(f.fach)} übt, könnte es dort unter anderem Namen angemeldet sein.</> : "Zahlen fehlen."}</p>
+        <p className="ue-leer-text">{f.status === "ok" || f.status === "keine-daten" ? <>Kein Konto gefunden. Falls das Kind in {fachName(f.fach)} übt, könnte es dort unter anderem Namen angemeldet sein.</> : "Zahlen fehlen."}</p>
       ) : (
         <>
           <p className={"ue-zustand " + f.zustand}><span aria-hidden="true" className="ue-sym">{zustandSymbol(f.zustand)}</span> {zustandText(f.zustand, f.ruhigSeit)}</p>

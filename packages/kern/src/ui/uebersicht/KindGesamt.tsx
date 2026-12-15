@@ -3,12 +3,12 @@
 import { Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { KindGesamt } from "../../shared/kennzahlen";
-import { useUebersichtQuelle } from "../quellen";
+import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { ErrorBox } from "../common";
 import { PageHead } from "../layout";
 import { WochenDiagramm, WochenLegende } from "./charts";
 import { HinweisListe } from "./HinweisListe";
-import { Laden, Seite } from "./Seite";
+import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { FaecherStreifen } from "./FaecherStreifen";
 import { klassenNamen } from "./adressen";
 import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, datumKurz, fehlerText, klassenAnzeige, standText, teilstatus, wocheLaeuft } from "./text";
@@ -18,7 +18,8 @@ import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
 
 export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId: string | null; nurFach: { fach: string; userId: string } | null; rueckKlasse?: string | null }) {
-  const { api: uebersichtApi, href: uebersichtHref } = useUebersichtQuelle();
+  const quelle = useUebersichtQuelle();
+  const { api: uebersichtApi, href: uebersichtHref } = quelle;
   const schluessel = personId ? `kind:${personId}` : `kind-fach:${nurFach?.fach}:${nurFach?.userId}`;
   const { daten, fehler, rechnet, neuLaden } = useAnsicht<KindGesamt>(
     (nachfrage, signal) => (personId ? uebersichtApi.kind(personId, nachfrage, signal) : uebersichtApi.kindEinesFachs(nurFach!.fach, nurFach!.userId, nachfrage, signal)),
@@ -34,7 +35,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
   const serverKlasse = daten?.klasse ?? null;
   const rueck = rueckKlasse ?? serverKlasse?.gruppenKey ?? null;
   const rueckName = rueck ? klassenNamen.get(rueck) ?? (serverKlasse?.gruppenKey === rueck ? klassenAnzeige(serverKlasse.name, serverKlasse.jahrgang) : "Klasse") : null;
-  const crumbs = [{ label: "Alle Fächer", href: uebersichtHref.start() }, ...(rueck ? [{ label: rueckName, href: uebersichtHref.klasse(rueck) }] : [])];
+  const crumbs = [...uebersichtKrumen(quelle), ...(rueck ? [{ label: rueckName, href: uebersichtHref.klasse(rueck) }] : [])];
   if (fehler) {
     return (
       <Seite>
@@ -169,6 +170,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
         </Abschnitt>
       )}
 
+      <Datenschutzzeile />
       <footer className="ue-fuss"><p>{FUSSZEILE}</p></footer>
     </Seite>
   );

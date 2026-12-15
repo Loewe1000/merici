@@ -12,7 +12,7 @@ import { KindGesamtAnsicht } from "./KindGesamt";
 import { KlasseGesamtAnsicht } from "./KlasseGesamt";
 import { SchuleGesamtAnsicht } from "./SchuleGesamt";
 import { zielAusTeil } from "./adressen";
-import { UebersichtQuelleRahmen, useUebersichtQuelle, type UebersichtQuelle } from "../quellen";
+import { UebersichtQuelleRahmen, uebersichtName, useUebersichtQuelle, type UebersichtQuelle } from "../quellen";
 import { useUebersichtInVerwaltung } from "../verwaltung/umleitung";
 import { Seite } from "./Seite";
 import { fachName } from "../../shared/konto-types";
@@ -36,7 +36,8 @@ export function useUebersichtVerfuegbar(): boolean {
 }
 
 function Auswahl() {
-  const { api: quelleApi, href: uebersichtHref, meinKonto } = useUebersichtQuelle();
+  const quelle = useUebersichtQuelle();
+  const { api: quelleApi, href: uebersichtHref, meinKonto } = quelle;
   // in der Verwaltung an der Wurzel führt der Link zu „Mein Zugang“
   const kontoName = meinKonto === "#/konto" ? "Mein Konto" : "Mein Zugang";
   const [meine, setMeine] = useState<MeineUebersicht | null | undefined>(undefined);
@@ -46,7 +47,7 @@ function Auswahl() {
     quelleApi.meine(abbruch.signal, true).then(setMeine).catch((e) => { if (!(e instanceof DOMException)) setFehler(fehlerArt(e)); });
     return () => abbruch.abort();
   }, [quelleApi]);
-  const kopf = <PageHead title="Alle Fächer" meta="Eine Klasse über Mathe, Physik, Informatik und Musik zusammen ansehen." />;
+  const kopf = <PageHead title={uebersichtName(quelle)} crumbs={quelle.verwaltung ? [quelle.verwaltung.wurzel] : undefined} meta="Eine Klasse über Mathe, Physik, Informatik und Musik zusammen ansehen." />;
   if (fehler === "anmeldung") return <Seite>{kopf}<Anmeldehinweis /></Seite>;
   if (fehler) return <Seite>{kopf}<ErrorBox message={fehlerText(fehler)} /></Seite>;
   if (meine === undefined) return <Seite>{kopf}<Loading /></Seite>;

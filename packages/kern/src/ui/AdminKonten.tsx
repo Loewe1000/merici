@@ -9,7 +9,7 @@
 // Ausnahme. Listen holt der Server seitenweise (Suche, Fach und „mehrere Fächer“ filtert er, nicht diese Seite). Texte an Lehrkräfte:
 // sachlich, ohne Anrede.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Ban, GitMerge, Info, Link2, Link2Off, ShieldCheck } from "lucide-react";
+import { Ban, GitMerge, Info, Link2, Link2Off, MoreHorizontal, ShieldCheck } from "lucide-react";
 import { kontoUebersichtAktiv } from "../api-basis";
 import { profil } from "../shared/profil";
 import { gemerkterStatus, statusLaden, type FachZuordnungenApi } from "../konto-admin-api";
@@ -18,7 +18,7 @@ import { FACH_NAMEN, fachName } from "../shared/konto-types";
 import type { AntragZeile, AuskunftSicht, FachGriff, FachPersonZeile, FachSuchZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, Seite, VerknuepfenVorpruefung, VorschlagZeile, ZugriffsZeile, ZusammenErgebnis } from "../shared/konto-admin-types";
 import { ConfirmDialog, Dialog, ErrorBox, Loading } from "./common";
 import { AdminKlassenleitung, Bereich, datumText, datumZeitText, klassenName } from "./AdminKlassenleitung";
-import { Tabs, type TabItem } from "./layout";
+import { Pop, Tabs, type TabItem } from "./layout";
 import { Select } from "./Select";
 import {
   alleBestaetigt, ausnahmeFuerCode, auswahlUmschalten, fachPersonKurz, fachSuchText, FACHSUCHE_MIN, FRISCH_HINWEIS, FREIGABE_NEU_ANFRAGEN, fehlerSicht,
@@ -167,11 +167,11 @@ export function useKontoAdminStatus(): KontoAdminStatus | null | undefined {
 // Reiter
 
 /** Der Reiter „Konten“ (nur sichtbar, wenn der Status Schicht und eine Berechtigung meldet, siehe konto-admin-text.ts kontenTabSichtbar) */
-export function AdminKonten({ quelle }: { quelle?: KontoQuelle } = {}) {
-  return <KontoQuelleRahmen quelle={quelle}><AdminKontenSeite /></KontoQuelleRahmen>;
+export function AdminKonten({ quelle, start }: { quelle?: KontoQuelle; /** zuerst offener Unterreiter (Verwaltung an der Wurzel, #/zugriffe) */ start?: KontenReiter } = {}) {
+  return <KontoQuelleRahmen quelle={quelle}><AdminKontenSeite start={start} /></KontoQuelleRahmen>;
 }
 
-function AdminKontenSeite() {
+function AdminKontenSeite({ start }: { start?: KontenReiter }) {
   const { kontoAdmin } = useKontoQuelle();
   const [status, setStatus] = useState<KontoAdminStatus | null>(() => kontoAdmin.gemerkterStatus());
   const [fehler, setFehler] = useState<string | null>(null);
@@ -203,7 +203,7 @@ function AdminKontenSeite() {
       {status.plattformAdmin
         ? (
           <>
-            <PlattformBereich status={status} neuStatus={neuStatus} />
+            <PlattformBereich status={status} neuStatus={neuStatus} start={start} />
             {status.fachAdmin && <FachBereich eingeklappt />}
           </>
         )
@@ -307,7 +307,10 @@ interface ZusammenFrage { a: string; b: string; text: string; vorschlag?: string
 /** Eine in der Auswahl gewählte Fach-Person (Name und Rolle nur zur Anzeige, der Server liest beides selbst aus der Fach-Zeile) */
 interface GewaehltePerson extends FachGriff { name: string; rolle: string }
 
-function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neuStatus: () => void }) {
+/** Unterreiter der Plattform-Ansicht */
+export type KontenReiter = "offen" | "personen" | "klassen" | "protokoll";
+
+function PlattformBereich({ status, neuStatus, start }: { status: KontoAdminStatus; neuStatus: () => void; start?: KontenReiter }) {
   const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const [suche, setSuche] = useState("");
   const gesucht = useVerzoegert(suche.trim(), 300);
@@ -331,7 +334,7 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
   /** Fach-Person aus einem Antrag der Lehrkraft, die als Seite A der Verknüpfung vorbelegt wird (`nr` zählt hoch, damit dieselbe Wahl erneut greift) */
   const [vorgabe, setVorgabe] = useState<(GewaehltePerson & { nr: number }) | null>(null);
   /** Unterreiter der Plattform-Ansicht: Offenes (Alltag) vor Personen, Klassenleitung und Protokoll (selten) */
-  const [reiter, setReiter] = useState<"offen" | "personen" | "klassen" | "protokoll">("offen");
+  const [reiter, setReiter] = useState<KontenReiter>(start === "protokoll" && !kontoUebersichtAktiv() ? "offen" : start ?? "offen");
   const uebersicht = kontoUebersichtAktiv();
   /** offene Anträge auf Klassenleitung (null: noch nicht gelesen oder nicht eingeschaltet) */
   const [klAntraege, setKlAntraege] = useState<number | null>(null);
@@ -347,10 +350,10 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
   ]);
   /** Bereiche ohne Fälle stehen nicht einzeln da (leere Überschriften wirken wie Fußzeilen), sondern gesammelt in einer Zeile am Ende */
   const leereBereiche = [
-    uebersicht && klAntraege === 0 ? "Anträge auf Klassenleitung" : "",
-    vorschlaege.zeilen && !vorschlaege.fehler && vorschlaege.gesamt === 0 ? "Zweifelsfälle" : "",
-    status.zweitbestaetigung && freigaben.daten && freigaben.daten.length === 0 ? "zweite Bestätigung" : "",
-    antraege.zeilen && !antraege.fehler && antraege.gesamt === 0 ? "Meldungen" : "",
+    uebersicht && klAntraege === 0 ? "Kein Antrag auf Klassenleitung." : "",
+    vorschlaege.zeilen && !vorschlaege.fehler && vorschlaege.gesamt === 0 ? "Keine Zweifelsfälle." : "",
+    status.zweitbestaetigung && freigaben.daten && freigaben.daten.length === 0 ? "Keine Anfrage wartet auf eine zweite Bestätigung." : "",
+    antraege.zeilen && !antraege.fehler && antraege.gesamt === 0 ? "Keine Meldung einer Lehrkraft." : "",
   ].filter(Boolean);
 
   const nameVon = useCallback((id: string) => {
@@ -447,7 +450,7 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
             onAbgelehnt={(a) => void aktion.run(() => kontoAdminApi.antragAbgelehnt(a.id), "Meldung verworfen. Der Hinweis der Lehrkraft ist gelöscht.")}
           />
 
-          {leereBereiche.length > 0 && offenZahl > 0 && <p className="ka-leerzeile">Nichts offen: {leereBereiche.join(", ")}.</p>}
+          {leereBereiche.length > 0 && offenZahl > 0 && <p className="ka-leerzeile">{leereBereiche.join(" ")}</p>}
         </>
       )}
 
@@ -703,15 +706,15 @@ function Vorschlaege({ liste, busy, onBestaetigen, onAblehnen }: {
   liste: SeitenListe<VorschlagZeile>; busy: boolean; onBestaetigen: (v: VorschlagZeile) => void; onAblehnen: (v: VorschlagZeile) => void;
 }) {
   const { zeilen, fehler } = liste;
-  // Ohne Zweifelsfälle steht der Abschnitt nicht da; die Verwaltung nennt ihn gesammelt unter „Nichts offen“
+  // Ohne Zweifelsfälle steht der Abschnitt nicht da; die Verwaltung nennt ihn gesammelt in einer Zeile am Ende
   if (zeilen && !fehler && liste.gesamt === 0) return null;
   // Das Datum steht nur an den Zeilen, wenn es sich unterscheidet; sonst einmal neben der Überschrift (sieben gleiche Zeilen sind Rauschen)
   const tage = new Set((zeilen ?? []).map((v) => datumText(v.angelegt)));
   const einTag = zeilen && zeilen.length > 0 && tage.size === 1 ? [...tage][0] : "";
   return (
-    <Bereich id="ka-vorschlaege" titel="Zweifelsfälle" zahl={zeilen ? liste.gesamt : undefined} neben={einTag ? `angelegt am ${einTag}` : undefined}>
+    <Bereich id="ka-vorschlaege" titel="Zweifelsfälle" zahl={zeilen ? liste.gesamt : undefined} neben={einTag ? `Fälle erkannt am ${einTag}` : undefined}>
       <p className="muted">
-        Das System hat Fach-Personen gefunden, die vielleicht dieselbe Person sind. „Verbinden“ zeigt vorab, was das bedeutet.
+        Das System hat Fach-Personen gefunden, die vielleicht dieselbe Person sind. Verbinden: Ergebnisse bleiben je Fach getrennt, nur die Person wird zusammengeführt.
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -721,7 +724,7 @@ function Vorschlaege({ liste, busy, onBestaetigen, onAblehnen }: {
           {zeilen.map((v) => {
             // der häufigste Grund steht nirgends; nur abweichende Gründe stehen an der Zeile
             const grund = v.grund === "mehrere-personen" ? "" : grundText(v.grund);
-            const meta = [grund, einTag || !v.angelegt ? "" : `angelegt ${datumText(v.angelegt)}`].filter(Boolean).join(" · ");
+            const meta = [grund, einTag || !v.angelegt ? "" : `erkannt am ${datumText(v.angelegt)}`].filter(Boolean).join(" · ");
             return (
               <li key={v.id} className="row compact ka-zeile ka-karte">
                 <div className="ka-karte-kopf">
@@ -906,13 +909,16 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
   onSperren: (p: PersonZeile) => void; onEntsperren: (p: PersonZeile) => void; onCodesZurueck: (p: PersonZeile) => void; onTrennen: (z: PersonZeile["zuordnungen"][number]) => void; onZusammen: (a: PersonZeile, b: PersonZeile) => void;
 }) {
   const { zeilen, fehler } = liste;
+  // In der Verwaltung an der Wurzel ist die Liste knapper: halb so viele Zeilen je Schritt, „Sperren“ im Menü „Mehr“ statt rot in jeder Zeile
+  const knapp = !!useKontoQuelle().alleFaecher;
+  const schritt = knapp ? 25 : 50;
   // Die gewählten Personen selbst liegen im State (nicht nur ihre ids): Eine neue Suche oder ein anderer Fach-Filter nimmt sie aus der geladenen
   // Liste, sie bleiben aber gewählt und sichtbar. Sind sie noch in der Liste, gilt der frische Stand der Zeile.
   const [auswahl, setAuswahl] = useState<PersonZeile[]>([]);
   const [frage, setFrage] = useState<Frage | null>(null);
-  /** Der Server liefert Seiten bis zu 500 Zeilen; angezeigt werden 50, „Weitere anzeigen“ blättert, der Rest kommt mit „Weitere laden“ */
-  const [zeigeN, setZeigeN] = useState(50);
-  useEffect(() => { setZeigeN(50); }, [filter.suche, filter.fach, filter.nurMehrere]);
+  /** Der Server liefert Seiten bis zu 500 Zeilen; angezeigt werden 50 (in der Verwaltung 25), „Weitere anzeigen“ blättert, der Rest kommt mit „Weitere laden“ */
+  const [zeigeN, setZeigeN] = useState(schritt);
+  useEffect(() => { setZeigeN(schritt); }, [filter.suche, filter.fach, filter.nurMehrere, schritt]);
   useEffect(() => { setAuswahl([]); }, [auswahlZuruecksetzen]);
   const gewaehlt = auswahl.map((p) => zeilen?.find((z) => z.id === p.id) ?? p);
   const umschalten = (p: PersonZeile) => setAuswahl((a) => auswahlUmschalten(a.map((x) => x.id), p.id).map((id) => (id === p.id ? p : a.find((x) => x.id === id)!)));
@@ -921,7 +927,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
     <Bereich id="ka-personen" titel="Personen" zahl={zeilen ? liste.gesamt : undefined}>
       <p className="muted">
         Konten mit ihren Fächern. Für „Zusammenführen“ zwei Personen ankreuzen, der Dialog zeigt vorab, was das bedeutet.
-        Einzelne Verbindungen zeigt „Fächer anzeigen“. Offene Anmeldecodes stehen als Marke „offene Anmeldecodes“ in der Zeile der Person, daneben der Knopf zum Zurückziehen.
+        Einzelne Verbindungen zeigt „Fächer anzeigen“. Offene Anmeldecodes stehen als Marke „offene Anmeldecodes“ in der Zeile der Person, daneben der Knopf zum Zurückziehen.{knapp ? " Sperren steht im Menü mit den drei Punkten." : ""}
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -952,6 +958,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
           )}
           {zeilen.length === 0 ? <p className="muted">Keine Personen für diese Auswahl.</p> : (
             <>
+              {knapp && <p className="ka-listenkopf" aria-hidden="true">Auswahl für „Zusammenführen“</p>}
               <ul className="list ka-liste">
                 {zeilen.slice(0, zeigeN).map((p) => {
                   const faecher = [...new Set(p.zuordnungen.map((z) => fachName(z.fach)))];
@@ -994,7 +1001,11 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
                         )}
                         {p.gesperrt
                           ? <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrage({ art: "entsperren", person: p })}>Entsperren</button>
-                          : <button type="button" className="button small secondary ka-eingriff" disabled={busy} onClick={() => setFrage({ art: "sperren", person: p })}><Ban size={16} aria-hidden="true" /> Sperren</button>}
+                          : knapp ? (
+                            <Pop className="ka-mehr-menue" label={`Mehr zu ${personText(p)}`} button={<MoreHorizontal size={20} aria-hidden="true" />}>
+                              {(zu) => <button type="button" className="menu-item danger" disabled={busy} onClick={() => { zu(); setFrage({ art: "sperren", person: p }); }}><Ban size={16} aria-hidden="true" /> Sperren</button>}
+                            </Pop>
+                          ) : <button type="button" className="button small secondary ka-eingriff" disabled={busy} onClick={() => setFrage({ art: "sperren", person: p })}><Ban size={16} aria-hidden="true" /> Sperren</button>}
                       </span>
                     </li>
                   );
@@ -1002,7 +1013,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
               </ul>
               {zeigeN < zeilen.length && (
                 <p className="ka-mehr">
-                  <button type="button" className="button small secondary" onClick={() => setZeigeN((n) => n + 50)}>Weitere anzeigen ({zeigeN} von {zeilen.length})</button>
+                  <button type="button" className="button small secondary" onClick={() => setZeigeN((n) => n + schritt)}>Weitere anzeigen ({zeigeN} von {zeilen.length})</button>
                 </p>
               )}
             </>

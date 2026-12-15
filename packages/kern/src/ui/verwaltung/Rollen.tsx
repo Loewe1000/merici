@@ -3,7 +3,7 @@
 // MCP. Admins aus der Betreibereinstellung tragen eine eigene Marke und lassen sich nicht entziehen. Sich selbst etwas geben geht nur über eine
 // Zweitbestätigung (Freigaben oben). Daten: GET/PUT /api/verwaltung/rollen (kern/server/konto/rollen-routes.ts).
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Lock } from "lucide-react";
+import { Lock, Pencil } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { FreigabeZeile } from "../../shared/konto-admin-types";
 import { rollenName, ROLLEN_TEXT, type RollenFach, type RollenMatrix, type RollenPerson, type RollenZelle } from "../../shared/verwaltung-types";
@@ -25,17 +25,17 @@ function ergebnisText(n: { geaendert: number; wartet: number }): string {
 }
 
 function Zelle({ z, fach, onBearbeiten, name }: { z: RollenZelle | undefined; fach: RollenFach; name: string; onBearbeiten: () => void }) {
-  if (!z) return <span className="muted">keine Lehrkraft</span>;
+  if (!z) return <span className="vw-keine-lehrkraft">keine Lehrkraft</span>;
   const rollen = rollenDerZelle(z, fach.katalog);
   return (
     <span className="vw-rollen-zelle">
       <span className="vw-marken">
-        {rollen.length === 0 && <span className="muted">keine</span>}
+        {rollen.length === 0 && <span className="muted">keine Rolle</span>}
         {rollen.map((r) => r === "admin" && z.adminQuelle === "betrieb"
-          ? <span key={r} className="rl-implicit rl-admin" title="aus der Betreibereinstellung, hier nicht änderbar"><Lock size={13} aria-hidden="true" /> Fach-Admin (Betreibereinstellung)</span>
+          ? <span key={r} className="rl-implicit rl-admin" title="durch den Betreiber festgelegt, hier nicht änderbar">Fach-Admin <Lock size={13} aria-hidden="true" /><span className="visually-hidden"> (durch den Betreiber festgelegt)</span></span>
           : <span key={r} className={"rl-implicit" + (r === "admin" ? " rl-admin" : "")}>{rollenName(r)}</span>)}
       </span>
-      <button type="button" className="button small secondary" onClick={onBearbeiten} aria-label={`Rollen von ${name} in ${fachName(fach.fach)} bearbeiten`}>Bearbeiten</button>
+      <button type="button" className="vw-stift" onClick={onBearbeiten} title="Bearbeiten" aria-label={`Rollen von ${name} in ${fachName(fach.fach)} bearbeiten`}><Pencil size={17} aria-hidden="true" /></button>
     </span>
   );
 }
@@ -152,13 +152,7 @@ export function RollenSeite() {
   const offen = bearbeiten && daten ? { person: daten.personen.find((p) => p.person === bearbeiten.person), fach: ok.find((f) => f.fach === bearbeiten.fach) } : null;
 
   return (
-    <section className="section rl-page" aria-labelledby="vw-rollen-titel">
-      <h2 id="vw-rollen-titel" className="section-title">Rollen je Fach</h2>
-      <ul className="rl-legend">
-        <li><strong>Fach-Admin</strong> {ROLLEN_TEXT.admin} Vergeben nur Plattform-Admins.</li>
-        {["review", "author", "moderator", "topics", "mcp"].filter((r) => alleRollen.includes(r)).map((r) => <li key={r}><strong>{rollenName(r)}</strong> {ROLLEN_TEXT[r]}</li>)}
-        <li><Lock size={13} aria-hidden="true" /> Admins aus der Betreibereinstellung lassen sich hier nicht ändern.</li>
-      </ul>
+    <section className="section rl-page" aria-label="Rollen je Fach">
       {fehler && <ErrorBox message={fehler} onRetry={() => void laden()} />}
       {!daten && !fehler && <Loading />}
       {meldung && <p className="notice notice-ok" role="status">{meldung}</p>}
@@ -175,6 +169,13 @@ export function RollenSeite() {
           {sichtbar.filter((f) => f.status === "nicht-erreichbar").map((f) => (
             <p key={f.fach} className="muted">{fachName(f.fach)} ist gerade nicht erreichbar. Die anderen Fächer lassen sich trotzdem bearbeiten.</p>
           ))}
+          <details className="ka-aufklapp vw-rollen-erklaerung">
+            <summary>Was bedeuten die Rollen?</summary>
+            <ul className="ka-punkte-liste">
+              <li><strong>Fach-Admin</strong> {ROLLEN_TEXT.admin} Vergeben nur Plattform-Admins.</li>
+              {["review", "author", "moderator", "topics", "mcp"].filter((r) => alleRollen.includes(r)).map((r) => <li key={r}><strong>{rollenName(r)}</strong> {ROLLEN_TEXT[r]}</li>)}
+            </ul>
+          </details>
           <div className="rl-tools">
             <SuchFeld label="Lehrkraft suchen" value={suche} onChange={setSuche} placeholder="Name" />
             <label className="field ka-fach">
@@ -187,6 +188,7 @@ export function RollenSeite() {
             </label>
           </div>
           {personen.length === 0 ? <p className="muted">Keine Lehrkraft gefunden.</p> : (
+            <div className="vw-rollen-rahmen" role="region" aria-label="Rollen der Lehrkräfte je Fach" tabIndex={0}>
             <table className="rl-table vw-rollen-tabelle">
               <thead>
                 <tr>
@@ -210,6 +212,10 @@ export function RollenSeite() {
                 ))}
               </tbody>
             </table>
+            </div>
+          )}
+          {personen.some((p) => spalten.some((f) => p.zellen[f.fach]?.adminQuelle === "betrieb")) && (
+            <p className="muted small-print"><Lock size={13} className="ka-icon" aria-hidden="true" />Vom Betreiber in der Einstellung des Servers festgelegt, hier nicht änderbar.</p>
           )}
           {ok.some((f) => f.ohnePerson > 0) && (
             <p className="muted small-print">

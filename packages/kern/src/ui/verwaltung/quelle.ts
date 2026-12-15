@@ -35,6 +35,12 @@ export const VERWALTUNG_UEBERSICHT_QUELLE: UebersichtQuelle = {
   api: erzeugeUebersichtApi(`${VERWALTUNG_API}/uebersicht`),
   href: erzeugeUebersichtHref(UEBERSICHT_PRAEFIX),
   meinKonto: verwaltungHref.meinZugang(),
+  verwaltung: { name: "Klassen und Kinder", wurzel: { label: "Verwaltung", href: verwaltungHref.start() } },
+};
+/** dieselbe Quelle für Plattform-Admins: mit dem Weg zum Zugriffsprotokoll */
+export const VERWALTUNG_UEBERSICHT_QUELLE_ADMIN: UebersichtQuelle = {
+  ...VERWALTUNG_UEBERSICHT_QUELLE,
+  verwaltung: { ...VERWALTUNG_UEBERSICHT_QUELLE.verwaltung!, protokoll: verwaltungHref.zugriffe() },
 };
 
 export const VERWALTUNG_VERSION_QUELLE: VersionQuelle = { adresse: `${VERWALTUNG_API}/version` };

@@ -18,7 +18,16 @@ export interface KontoQuelle {
 /** API und Adressen der Übersichten; die Adressen allein liegen in einem eigenen Kontext ohne API (uebersicht/adressenKontext.tsx) */
 export interface UebersichtQuelle extends UebersichtAdressen {
   api: UebersichtApi;
+  /**
+   * Verwaltung an der Wurzel: Name des Bereichs (dort heißt er wie im Menü), die Brotkrume davor und der Hinweis zum Datenschutz. Im Fach fehlt er.
+   */
+  verwaltung?: { name: string; wurzel: { label: string; href: string }; /** Zugriffsprotokoll, nur für Plattform-Admins */ protokoll?: string };
 }
+
+/** Überschrift und erste Brotkrume der Übersichten: im Fach „Alle Fächer“, in der Verwaltung der Name des Menüeintrags */
+export const uebersichtName = (q: UebersichtQuelle): string => q.verwaltung?.name ?? "Alle Fächer";
+export const uebersichtKrumen = (q: UebersichtQuelle): { label: string; href: string }[] =>
+  [...(q.verwaltung ? [q.verwaltung.wurzel] : []), { label: uebersichtName(q), href: q.href.start() }];
 
 export const FACH_KONTO_QUELLE: KontoQuelle = { kontoAdmin: kontoAdminApi, klassenleitung: klassenleitungApi };
 export const FACH_UEBERSICHT_QUELLE: UebersichtQuelle = { api: uebersichtApi, href: uebersichtHref, meinKonto: "#/konto" };
