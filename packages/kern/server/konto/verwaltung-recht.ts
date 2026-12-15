@@ -327,11 +327,12 @@ export async function rollenAllerFaecher(sicht: VerwaltungsSicht, o: { tor: Fach
 }
 
 /**
- * Konto-Personen der Admins aller Fächer (Einmal-Übernahme in der Klassenleitung der Verwaltung), parallel, 3 Sekunden je Fach. Nur für
+ * Konto-Personen der Admins aller Fächer, je Person mit ihren Fächern (Einmal-Übernahme in der Klassenleitung der Verwaltung), parallel, 3 Sekunden je Fach. Nur für
  * Plattform-Admins; ein Fach, das nicht antwortet, fehlt in der Liste (es bietet seine Admins dann beim nächsten Laden an).
  */
-export async function fachAdminsAllerFaecher(sicht: VerwaltungsSicht, o: { tor: FachTor; env?: Umgebung; jetzt?: number }): Promise<string[]> {
-  if (!sicht.plattformAdmin) return [];
+export async function fachAdminsAllerFaecher(sicht: VerwaltungsSicht, o: { tor: FachTor; env?: Umgebung; jetzt?: number }): Promise<Map<string, string[]>> {
+  const jePerson = new Map<string, string[]>();
+  if (!sicht.plattformAdmin) return jePerson;
   const env = o.env ?? process.env;
   const faecher = faecherListe(env).filter((f) => FACH_NAME.test(f));
   const listen = await Promise.all(faecher.map(async (fach): Promise<string[]> => {
@@ -341,7 +342,8 @@ export async function fachAdminsAllerFaecher(sicht: VerwaltungsSicht, o: { tor: 
     const personen = r.ok && r.body && r.body.fach === fach && Array.isArray(r.body.personen) ? r.body.personen : [];
     return personen.filter((p): p is string => typeof p === "string" && p.length > 0 && p.length <= 100);
   }));
-  return [...new Set(listen.flat())];
+  listen.forEach((personen, i) => { for (const p of new Set(personen)) jePerson.set(p, [...(jePerson.get(p) ?? []), faecher[i]!]); });
+  return jePerson;
 }
 
 /** Bestätigt mindestens ein Fach, dass die Person dort eine lebende Fach-Person mit users.role = teacher hat? (aus den Rollen je Fach) */

@@ -18,7 +18,7 @@ import { McpPage } from "../McpAccess";
 import { REPORTS_CHANGED } from "../reports/counts";
 import { ReportsList } from "../reports/ReportsList";
 import { hatKontoSitzung, verwaltungZentral } from "./adressen";
-import { reiterErlaubt, type FachReiter, type GemeinsamerReiter } from "./fachReiter";
+import { angabenNebenVerwaltung, reiterErlaubt, type FachReiter, type GemeinsamerReiter } from "./fachReiter";
 import { Reiterleiste, sichtbareReiter, useKontenInVerwaltung, VerwaltungsHinweis } from "./Reiterleiste";
 
 /** Reiter, deren Seite die App stellt: eigene Reiter und die, deren Inhalt je App verschieden ist */
@@ -83,7 +83,7 @@ export function FachVerwaltung<T extends string>({ user, tab, reiter, seiten, hr
   const warten = (laedt && (tab === "konto" || (tab === "version" && zentral) || (tab === "start" && own.length === 1))) || (tab === "konto" && kontenUmgezogen);
   return (
     <Reiterleiste<T>
-      reiter={reiter.angaben}
+      reiter={kontenUmgezogen ? angabenNebenVerwaltung(reiter.angaben) : reiter.angaben}
       bereiche={reiter.bereiche}
       tab={tab}
       erlaubt={erlaubt}
@@ -93,7 +93,8 @@ export function FachVerwaltung<T extends string>({ user, tab, reiter, seiten, hr
       ersatz={"mcp" as T}
       breit={(t) => !!reiter.angaben[t].breit}
       hilfe={(t) => reiter.angaben[t].hilfe}
-      hinweis={<VerwaltungsHinweis sichtbar={admin || !!kontoStatus?.plattformAdmin} />}
+      // nur auf der Startseite und dort, wo es in der Verwaltung ein Gegenstück für alle Fächer gibt
+      hinweis={<VerwaltungsHinweis sichtbar={(admin || !!kontoStatus?.plattformAdmin) && ["start", "anmeldung", "benachrichtigungen"].includes(tab)} />}
       alias={reiter.alias}
       inhalt={(t) => ((seiten as Partial<Record<T, () => ReactNode>>)[t] ?? (() => KERN_SEITEN[t as unknown as KernSeite]?.(user)))()}
     />

@@ -137,7 +137,7 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
   /** Plattform-Admins dieser Anfrage, die ein Fach bestätigt hat (gesetzt von der Middleware vor den Konten-Routen und /version) */
   const bestaetigteAnfragen = new WeakMap<Request, true>();
   /** Admins aller Fächer für die Einmal-Übernahme dieser Anfrage */
-  const uebernahmeJeAnfrage = new WeakMap<Request, string[]>();
+  const uebernahmeJeAnfrage = new WeakMap<Request, Map<string, string[]>>();
   const pruefer = (k: KontoKontext, c: Context, ms: number) => (bestaetigteAnfragen.has(c.req.raw) ? alsPlattformAdmin(sicht(k, c, ms)) : null);
   const bestaetigeAnfrage = async (c: Context, next: () => Promise<void>) => {
     const vorab = kontoPruefung(() => { const k = kontext(); return { k, s: sicht(k, c) }; });
@@ -200,7 +200,8 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
   }));
   app.route("/konto/klassenlehrkraft", klassenlehrkraftRouten({
     db: deps.db, secure: deps.secure, env: deps.env, jetzt: deps.jetzt, fachUser: () => null, pruefer,
-    fachAdminPersonen: (c) => uebernahmeJeAnfrage.get(c.req.raw) ?? [],
+    fachAdminPersonen: (c) => [...(uebernahmeJeAnfrage.get(c.req.raw)?.keys() ?? [])],
+    fachAdminFaecher: (c, person) => uebernahmeJeAnfrage.get(c.req.raw)?.get(person) ?? [],
   }));
   // Ein MCP-Zugang für alle Fächer (Paket 17.6): eigene Schlüssel jeder Lehrkraft
   app.route("/mcp/schluessel", mcpSchluesselRouten({

@@ -70,6 +70,21 @@ export function fachReiter<T extends string>(liste: readonly Eintrag<T>[]): Fach
   return { bereiche: [...bereiche].map(([title, tabs]) => ({ title, tabs })), angaben, alias: (t) => alias.get(t) ?? t };
 }
 
+/**
+ * Beschriftungen, wenn die Person auch die Verwaltung an der Wurzel hat: Dort stehen die Zahlen der ganzen Schule und die Vorgaben für alle Fächer, also
+ * nennt die Fach-Verwaltung, dass es hier um dieses Fach geht. Ohne die Verwaltung an der Wurzel bleiben die Texte, wie sie sind.
+ */
+const ZENTRAL_TEXT: Partial<Record<GemeinsamerReiter, Partial<ReiterInfo>>> = {
+  schule: { label: "Zahlen dieses Fachs", text: "Nutzung dieses Fachs in der ganzen Schule, ohne Namen von Schüler:innen" },
+  anmeldung: { text: "Anmeldeanbieter und Adressen für Anmeldecodes dieses Fachs (Überblick für alle Fächer in der Verwaltung)" },
+  benachrichtigungen: { text: "Stand und Schalter dieses Fachs (Vorgaben für alle Fächer in der Verwaltung)" },
+};
+export function angabenNebenVerwaltung<T extends string>(angaben: FachReiter<T>["angaben"]): FachReiter<T>["angaben"] {
+  const neu = { ...angaben };
+  for (const [t, text] of Object.entries(ZENTRAL_TEXT)) if (neu[t as T]) neu[t as T] = { ...neu[t as T], ...text };
+  return neu;
+}
+
 export interface ReiterLage {
   /** Admin dieses Fachs */
   admin: boolean;

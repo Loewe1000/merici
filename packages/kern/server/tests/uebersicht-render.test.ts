@@ -82,6 +82,16 @@ test("Matrix: gleiche Namen tragen ihre Fächer, nie eine Nullzeile bei „nie a
   const a = zeile("Amir", "p1", { zellen: [zelle("mathe", "aktiv"), null] });
   const b = zeile("Amir", "p2", { zellen: [nie, null] });
   const html = renderToStaticMarkup(createElement(Matrix, { klasse: klasse(), zeilen: [a, b], ohneKonto: [], onVorschlag: () => undefined }));
-  assert.equal((html.match(/2\. Konto: Mathe/g) ?? []).length, 2);
+  assert.equal((html.match(/gleicher Name, Mathe/g) ?? []).length, 2, "zwei Konten im selben Fach: vermutlich zwei Kinder");
+  assert.doesNotMatch(html, /gehört vermutlich zu/);
   assert.equal((html.match(/<span>0\u00a0gesamt/g) ?? []).length, 0, "bei „nie angemeldet“ keine Zeile „0 Aufgaben“");
+});
+
+test("Matrix: gleicher Name in verschiedenen Fächern verweist auf die Zeile mit den meisten Fächern", () => {
+  const a = zeile("Amir", "p1", { zellen: [null, zelle("physik", "aktiv")] });
+  const b = zeile("Amir", "p2", { zellen: [zelle("mathe", "aktiv"), null] });
+  const html = renderToStaticMarkup(createElement(Matrix, { klasse: klasse(), zeilen: [a, b], ohneKonto: [], onVorschlag: () => undefined }));
+  assert.equal((html.match(/gehört vermutlich zu/g) ?? []).length, 1, "nur die zweite Zeile verweist");
+  assert.match(html, /Amir \(Physik\)<\/button>/);
+  assert.doesNotMatch(html, /gleicher Name,/);
 });

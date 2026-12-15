@@ -3,12 +3,12 @@
 // Merici-Zeichen, Menü aus GET /api/verwaltung/ich, Seiten aus dem Kern mit der globalen Quelle (/api/verwaltung/…). Was nur ein Fach betrifft
 // (Meldungen, Rollen), bleibt in der Fach-Verwaltung; der Fach-Teil verlinkt dorthin. Schuleinstellungen für alle Fächer: „Einstellungen“ (Paket 17.3).
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarCog, GraduationCap, KeyRound, LayoutGrid, Link2, PackageCheck, ScrollText, UsersRound } from "lucide-react";
+import { CalendarCog, ChevronRight, GraduationCap, KeyRound, LayoutGrid, Link2, PackageCheck, ScrollText, ShieldCheck, UsersRound } from "lucide-react";
 import { request } from "../../api-basis";
 import { fachName } from "../../shared/konto-types";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../shared/verwaltung-types";
 import { AdminKlassenleitung } from "../AdminKlassenleitung";
-import { AdminKonten, FachBereich } from "../AdminKonten";
+import { AdminKonten, FachBereich, Zugriffsprotokoll } from "../AdminKonten";
 import { AdminVersion } from "../AdminVersion";
 import { ErrorBox, Loading } from "../common";
 import { MericiMark } from "../MericiMark";
@@ -45,8 +45,15 @@ const SYMBOL: Record<VerwaltungsMenue, ReactNode> = {
   version: <PackageCheck size={18} aria-hidden="true" />,
 };
 
-/** Einträge der Startseite: die Menüeinträge des Servers und das Zugriffsprotokoll (ein Reiter der Konten mit eigener Adresse) */
-type Eintrag = VerwaltungsMenue | "zugriffe";
+/** Einträge der Startseite und des Menüs: die Menüeinträge des Servers und das Zugriffsprotokoll (eigene Seite) */
+export type Eintrag = VerwaltungsMenue | "zugriffe";
+
+const ZUGRIFFE = { label: "Zugriffsprotokoll", text: "Wer welche Klasse oder welches Kind über alle Fächer angesehen hat", href: verwaltungHref.zugriffe() };
+const eintragInfo = (m: Eintrag) => (m === "zugriffe" ? ZUGRIFFE : MENUE_TEXT[m]);
+
+/** Darf die Person diesen Eintrag öffnen? Das Protokoll gibt es nur für Plattform-Admins und nur mit den Übersichten (rein, für Tests) */
+export const eintragErlaubt = (m: Eintrag, ich: Pick<VerwaltungIch, "menue" | "plattformAdmin">): boolean =>
+  m === "zugriffe" ? ich.plattformAdmin && ich.menue.includes("klassenleitung") : ich.menue.includes(m);
 
 /** Bereiche der Startseite (Reiterleiste.tsx); das Menü im Kopf hat dieselbe Reihenfolge und dieselben Gruppen */
 export const VERWALTUNG_BEREICHE: readonly Bereich<Eintrag>[] = [
@@ -57,11 +64,11 @@ export const VERWALTUNG_BEREICHE: readonly Bereich<Eintrag>[] = [
 ];
 
 /** Die Version steht in den Einstellungen unter „Betrieb“, ein zweiter Eintrag daneben wäre doppelt (die Adresse #/version gilt weiter) */
-const imMenue = (m: Eintrag, ich: Pick<VerwaltungIch, "menue">): m is VerwaltungsMenue => m !== "version" && m !== "zugriffe" && ich.menue.includes(m);
+const imMenue = (m: Eintrag, ich: Pick<VerwaltungIch, "menue" | "plattformAdmin">): boolean => m !== "version" && eintragErlaubt(m, ich);
 
 /** Menü im Kopf: Gruppen wie auf der Startseite, jede mit ihren erlaubten Einträgen (rein, für Tests) */
-export const menueGruppen = (ich: Pick<VerwaltungIch, "menue">): VerwaltungsMenue[][] =>
-  VERWALTUNG_BEREICHE.map((b) => b.tabs.filter((m): m is VerwaltungsMenue => imMenue(m, ich))).filter((g) => g.length > 0);
+export const menueGruppen = (ich: Pick<VerwaltungIch, "menue" | "plattformAdmin">): Eintrag[][] =>
+  VERWALTUNG_BEREICHE.map((b) => b.tabs.filter((m) => imMenue(m, ich))).filter((g) => g.length > 0);
 
 /**
  * Beschreibung auf der Startseite: nennt nur, was die Person unter dem Eintrag auch sieht. Fach-Admins haben unter „Konten“, „Fach-Verwaltung“ und
@@ -82,9 +89,10 @@ export function menueText(m: VerwaltungsMenue, ich: Pick<VerwaltungIch, "plattfo
 }
 
 /** Welcher Menüeintrag gehört zu einem Ziel? (rein, für Tests) */
-export function menueDesZiels(ziel: VerwaltungsZiel): VerwaltungsMenue | null {
+export function menueDesZiels(ziel: VerwaltungsZiel): Eintrag | null {
   switch (ziel.art) {
-    case "konten": case "zugriffe": return "konten";
+    case "konten": return "konten";
+    case "zugriffe": return "zugriffe";
     case "klassenleitung": return "klassenleitung";
     case "uebersicht": return "uebersicht";
     case "fach": case "rollen": return "fach";
@@ -126,15 +134,25 @@ function Abmelden() {
   );
 }
 
-function Kopf({ ich, aktiv }: { ich: VerwaltungIch | null; aktiv: VerwaltungsMenue | null }) {
+function Kopf({ ich, aktiv }: { ich: VerwaltungIch | null; aktiv: Eintrag | null }) {
   const gruppen = ich ? menueGruppen(ich) : [];
   const markiert = aktiv === "version" ? "einstellungen" : aktiv;
-  // Schmal steht das Menü in einer eigenen Zeile und wischt seitlich: den aktiven Eintrag ins Bild holen
+  // Schmal steht das Menü in einer eigenen Zeile und wischt seitlich: den aktiven Eintrag ins Bild holen, ein Verlauf am Rand zeigt, dass es weitergeht
   const nav = useRef<HTMLElement>(null);
+  const [rand, setRand] = useState("");
   useEffect(() => {
     const n = nav.current;
-    const a = n?.querySelector<HTMLElement>("[aria-current]");
-    if (n && a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - 24;
+    if (!n) return;
+    const a = n.querySelector<HTMLElement>("[aria-current]");
+    if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - 48;
+    const messen = () => {
+      const rest = n.scrollWidth - n.clientWidth;
+      setRand(rest <= 1 ? "" : (n.scrollLeft > 1 ? " mehr-links" : "") + (n.scrollLeft < rest - 1 ? " mehr-rechts" : ""));
+    };
+    messen();
+    n.addEventListener("scroll", messen, { passive: true });
+    window.addEventListener("resize", messen);
+    return () => { n.removeEventListener("scroll", messen); window.removeEventListener("resize", messen); };
   }, [markiert, gruppen.length]);
   return (
     <header className="vw-kopf">
@@ -143,14 +161,15 @@ function Kopf({ ich, aktiv }: { ich: VerwaltungIch | null; aktiv: VerwaltungsMen
         <span>Merici Verwaltung</span>
       </a>
       <div className="vw-kopf-rechts">
-        <a className="vw-kopf-knopf" href="/">Zur Startseite</a>
+        {/* Ohne Sitzung und für Kinder steht der Weg zurück auf der Seite selbst, nicht zweimal */}
+        {(!ich || (ich.angemeldet && ich.lehrkraft)) && <a className="vw-kopf-knopf" href="/">Zur Startseite</a>}
         {ich?.angemeldet && <Abmelden />}
       </div>
       {gruppen.length > 0 && (
-        <nav ref={nav} className="vw-menue" aria-label="Verwaltung">
+        <nav ref={nav} className={"vw-menue" + rand} aria-label="Verwaltung">
           {gruppen.map((g) => (
             <span key={g[0]} className="vw-menue-gruppe">
-              {g.map((m) => <a key={m} href={MENUE_TEXT[m].href} aria-current={markiert === m ? "page" : undefined}>{MENUE_TEXT[m].label}</a>)}
+              {g.map((m) => <a key={m} href={eintragInfo(m).href} aria-current={markiert === m ? "page" : undefined}>{eintragInfo(m).label}</a>)}
             </span>
           ))}
         </nav>
@@ -171,48 +190,51 @@ const EINRICHTEN: { tab: string; label: string }[] = [
   { tab: "anmeldung", label: "Anmeldung" },
 ];
 
+/** Zeile einer Kachel: ganze Zeile als Link mit Zähler und Pfeil, dieselbe Form wie auf der Startseite. Marke nur bei Offenem, sonst ein graues „keine“. */
+function KachelZeile({ href, label, zahl, zahlText }: { href: string; label: string; zahl?: number; zahlText?: string }) {
+  return (
+    <li>
+      <a href={href}>
+        <span className="vw-kachel-name">{label}</span>
+        {zahl === undefined ? null : zahl > 0 ? <span className="tabs-count vw-offen-zahl">{zahl} {zahlText}</span> : <span className="muted">keine</span>}
+        <ChevronRight size={18} aria-hidden="true" className="muted" />
+      </a>
+    </li>
+  );
+}
+
 /**
- * Kachel eines Fachs im Fach-Teil (exportiert für Tests der Beschriftung): „Zu bearbeiten“ mit den offenen Zahlen und „Einrichten“. Fach-Admins kommen
- * über die Links in die Fach-Verwaltung; Plattform-Admins sehen den Fach-Teil jedes Fachs (Plan 17.1 Nr. 3), ohne Admin-Recht im Fach aber nur die
- * Zahlen, denn die Fach-Verwaltung bliebe für sie leer. `ohneTitel`: Die Seite eines Fachs trägt den Namen schon als Überschrift.
+ * Kachel eines Fachs im Fach-Teil (exportiert für Tests der Beschriftung): „Zu bearbeiten“ mit den offenen Zahlen und „Einrichten“. Plattform-Admins sehen
+ * den Fach-Teil jedes Fachs (Plan 17.1 Nr. 3), ohne Admin-Recht im Fach aber nur eine kurze Kachel mit der Zahl der offenen Punkte, denn die
+ * Fach-Verwaltung bliebe für sie leer. `ohneTitel`: Die Seite eines Fachs trägt den Namen schon als Überschrift.
  */
 export function FachKachel({ f, plattformAdmin = false, ohneTitel = false }: { f: FachRollen; plattformAdmin?: boolean; ohneTitel?: boolean }) {
   const titel = ohneTitel ? null : <h2>{fachName(f.fach)}</h2>;
-  if (f.status !== "ok" || (!f.admin && !(plattformAdmin && f.zahlen))) {
-    const grund = f.status !== "ok" ? "Gerade nicht erreichbar. Bitte später erneut versuchen." : f.lehrkraft ? "Sie sind hier Lehrkraft ohne Admin-Recht." : "Kein Zugang in diesem Fach.";
-    return <li className="vw-karte vw-kachel vw-kachel--aus">{titel}<p className="muted">{grund}</p></li>;
+  const zahlen = f.status === "ok" ? f.zahlen : undefined;
+  if (f.status !== "ok" || !f.admin) {
+    const offen = plattformAdmin && zahlen ? BEARBEITEN.reduce((n, l) => n + zahlen[l.zahl], 0) : 0;
+    return (
+      <li className="vw-karte vw-kachel vw-kachel--aus">
+        {titel}
+        <p className="muted">{f.status !== "ok" ? "Gerade nicht erreichbar. Bitte später erneut versuchen." : "Kein Zugriff, Rolle Fach-Admin nötig."}</p>
+        {offen > 0 && <p><span className="tabs-count vw-offen-zahl">{offen} offen</span></p>}
+      </li>
+    );
   }
-  const { zahlen } = f;
-  const erledigt = !!zahlen && BEARBEITEN.every((l) => zahlen[l.zahl] === 0);
   return (
     <li className="vw-karte vw-kachel">
       {titel}
       <div className="vw-kachel-teile">
         <section aria-label="Zu bearbeiten">
           <h3>Zu bearbeiten</h3>
-          {erledigt && <p className="muted">Alles erledigt.</p>}
-          {(f.admin || !erledigt) && <ul className="vw-kachel-links">
-            {BEARBEITEN.map((l) => {
-              const n = zahlen ? zahlen[l.zahl] : 0;
-              return (
-                <li key={l.tab}>
-                  {f.admin ? <a href={fachVerwaltungHref(f.fach, l.tab)}>{l.label}</a> : <span>{l.label}</span>}
-                  {n > 0 ? <span className="tabs-count vw-offen-zahl">{n} {l.zahlText}</span> : zahlen && !erledigt ? <span className="muted">nichts offen</span> : null}
-                </li>
-              );
-            })}
-          </ul>}
+          <ul className="vw-kachel-links">{BEARBEITEN.map((l) => <KachelZeile key={l.tab} href={fachVerwaltungHref(f.fach, l.tab)} label={l.label} zahl={zahlen?.[l.zahl]} zahlText={l.zahlText} />)}</ul>
         </section>
-        {f.admin && (
-          <section aria-label="Einrichten">
-            <h3>Einrichten</h3>
-            <ul className="vw-kachel-links">{EINRICHTEN.map((l) => <li key={l.tab}><a href={fachVerwaltungHref(f.fach, l.tab)}>{l.label}</a></li>)}</ul>
-          </section>
-        )}
+        <section aria-label="Einrichten">
+          <h3>Einrichten</h3>
+          <ul className="vw-kachel-links">{EINRICHTEN.map((l) => <KachelZeile key={l.tab} href={fachVerwaltungHref(f.fach, l.tab)} label={l.label} />)}</ul>
+        </section>
       </div>
-      {f.admin
-        ? <p className="vw-kachel-fuss"><a className="button small secondary" href={fachVerwaltungHref(f.fach)}>Verwaltung {fachName(f.fach)} öffnen</a></p>
-        : <p className="muted vw-kachel-fuss">Bearbeiten nur mit Admin-Recht in diesem Fach.</p>}
+      <p className="vw-kachel-fuss"><a className="button small secondary" href={fachVerwaltungHref(f.fach)}>Verwaltung {fachName(f.fach)} öffnen</a></p>
     </li>
   );
 }
@@ -240,26 +262,29 @@ function FachTeil({ ich, fach }: { ich: VerwaltungIch; fach?: string }) {
   );
 }
 
-function Hinweis({ titel, text }: { titel: string; text: string }) {
+function Hinweis({ titel, text, zurueck = { href: verwaltungHref.start(), label: "Zur Verwaltung" } }: { titel: string; text: string; zurueck?: { href: string; label: string } }) {
   return (
-    <main className="page narrow">
-      <PageHead title={titel} />
-      <p>{text}</p>
-      <p><a className="button primary" href="/">Zur Startseite</a></p>
+    <main className="page">
+      <div className="vw-karte vw-mitte">
+        <PageHead title={titel} />
+        <p>{text}</p>
+        <p><a className="vw-textlink" href={zurueck.href}>{zurueck.label}</a></p>
+      </div>
     </main>
   );
 }
+const ZUR_STARTSEITE = { href: "/", label: "Zurück zur Startseite" };
 
 /** Ohne Konto-Sitzung: Anmeldung über IServ im Wurzel-Fach, danach zurück in die Verwaltung (Ziel aus einer festen Liste des Servers) */
 function Anmelden() {
   return (
-    <main className="page narrow">
-      <PageHead title="Bitte anmelden" />
-      <p>Die Verwaltung ist für Lehrkräfte. Nach der Anmeldung öffnet sie sich wieder hier.</p>
-      <p className="vw-anmelden">
-        <a className="button primary" href={anmeldeHref()}>Mit IServ anmelden</a>
-        <a className="button secondary" href="/">Zur Startseite</a>
-      </p>
+    <main className="page">
+      <div className="vw-karte vw-mitte">
+        <PageHead title="Bitte anmelden" />
+        <p>Die Verwaltung ist für Lehrkräfte, Kinder brauchen sie nicht. Die Anmeldung läuft über das IServ-Konto der Schule, danach öffnet sich die Verwaltung wieder hier.</p>
+        <p><a className="button primary" href={anmeldeHref()}>Mit IServ anmelden</a></p>
+        <p><a className="vw-textlink" href={ZUR_STARTSEITE.href}>{ZUR_STARTSEITE.label}</a></p>
+      </div>
     </main>
   );
 }
@@ -284,7 +309,7 @@ function KontenEinesFachs({ fach }: { fach: string }) {
 
 function seite(m: Eintrag, ich: VerwaltungIch, ziel: VerwaltungsZiel): ReactNode {
   switch (m) {
-    case "konten": return ich.plattformAdmin ? <AdminKonten key={ziel.art} quelle={VERWALTUNG_KONTO_QUELLE} start={ziel.art === "zugriffe" ? "protokoll" : undefined} /> : <KontenDerFaecher ich={ich} />;
+    case "konten": return ich.plattformAdmin ? <AdminKonten quelle={VERWALTUNG_KONTO_QUELLE} /> : <KontenDerFaecher ich={ich} />;
     case "klassenleitung": return <AdminKlassenleitung quelle={VERWALTUNG_KONTO_QUELLE} teil="beides" />;
     case "uebersicht": return <UebersichtSeite teil={ziel.art === "uebersicht" ? ziel.teil : []} quelle={ich.plattformAdmin ? VERWALTUNG_UEBERSICHT_QUELLE_ADMIN : VERWALTUNG_UEBERSICHT_QUELLE} />;
     case "fach":
@@ -293,7 +318,7 @@ function seite(m: Eintrag, ich: VerwaltungIch, ziel: VerwaltungsZiel): ReactNode
         : <FachTeil ich={ich} fach={ziel.art === "fach" ? ziel.fach : undefined} />;
     case "einstellungen": return <EinstellungenSeite teil={ziel.art === "einstellungen" ? ziel.teil : undefined} />;
     case "mein-zugang": return <MeinZugang ich={ich} />;
-    case "zugriffe": return null; // Reiter der Konten
+    case "zugriffe": return <div className="ka-seite"><Zugriffsprotokoll quelle={VERWALTUNG_KONTO_QUELLE} /></div>;
     case "version": return <AdminVersion quelle={VERWALTUNG_VERSION_QUELLE} />;
   }
 }
@@ -305,13 +330,13 @@ export function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZie
   if (menue === "uebersicht" && !ich.menue.includes(menue) && ich.antragOffen) {
     return <Hinweis titel="Der Antrag ist eingegangen" text="Sobald er bestätigt ist, steht „Klassen und Kinder“ hier im Menü. Der Stand steht in jedem Fach in „Mein Konto“." />;
   }
-  if (menue && !ich.menue.includes(menue)) return <Hinweis titel="Kein Zugriff" text="Für diesen Bereich fehlt Ihnen das Recht." />;
+  if (menue && !eintragErlaubt(menue, ich)) return <Hinweis titel="Kein Zugriff" text="Für diesen Bereich fehlt Ihnen das Recht." />;
   const reiter = {
     ...Object.fromEntries((Object.keys(MENUE_TEXT) as VerwaltungsMenue[]).map((m) => [m, { label: MENUE_TEXT[m].label, icon: SYMBOL[m], text: menueText(m, ich) }])),
-    zugriffe: { label: "Zugriffsprotokoll", icon: <ScrollText size={18} aria-hidden="true" />, text: "Wer welche Klasse oder welches Kind über alle Fächer angesehen hat" },
+    zugriffe: { label: ZUGRIFFE.label, icon: <ScrollText size={18} aria-hidden="true" />, text: ZUGRIFFE.text },
   } as Record<Eintrag, ReiterInfo>;
-  // Auf der Startseite fehlt die Version (sie steht in den Einstellungen unter „Betrieb“); das Protokoll gibt es nur mit den Übersichten
-  const erlaubt = (m: Eintrag): boolean => m === "zugriffe" ? ich.plattformAdmin && ich.menue.includes("klassenleitung") : m === "version" ? menue === "version" && ich.menue.includes(m) : ich.menue.includes(m);
+  // Auf der Startseite fehlt die Version (sie steht in den Einstellungen unter „Betrieb“)
+  const erlaubt = (m: Eintrag): boolean => (m !== "version" || menue === "version") && eintragErlaubt(m, ich);
   const start = !menue && sichtbareReiter(VERWALTUNG_BEREICHE, erlaubt).length > 1;
   const eigene = sichtbareFaecher(ich).map((f) => fachName(f.fach));
   return (
@@ -320,7 +345,7 @@ export function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZie
       bereiche={VERWALTUNG_BEREICHE}
       tab={menue ?? "start"}
       erlaubt={erlaubt}
-      href={(m) => (!m ? verwaltungHref.start() : m === "zugriffe" ? verwaltungHref.zugriffe() : MENUE_TEXT[m].href)}
+      href={(m) => (m ? eintragInfo(m).href : verwaltungHref.start())}
       hinweis={start ? (
         <>
           {!ich.plattformAdmin && eigene.length > 0 && <p className="muted">Sie sehen hier den Teil für {eigene.length === 1 ? `Ihr Fach ${eigene[0]}` : `Ihre Fächer ${eigene.join(", ")}`}.</p>}
@@ -329,7 +354,8 @@ export function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZie
       ) : undefined}
       ersatz="mein-zugang"
       ohneReiter
-      breit={(m) => m === "konten" || m === "klassenleitung"}
+      neben={(m) => m === "konten" && ich.plattformAdmin ? <span className="ka-etikett"><ShieldCheck size={14} aria-hidden="true" /> Angemeldet als Plattform-Admin</span> : undefined}
+      breit={(m) => m === "konten" || m === "klassenleitung" || m === "zugriffe"}
       eigenerRahmen={(m) => m === "uebersicht" || m === "fach" || m === "mein-zugang"}
       inhalt={(m) => seite(m, ich, ziel)}
     />
@@ -355,7 +381,7 @@ export default function VerwaltungsApp() {
       {fehler ? <main className="page narrow"><ErrorBox message={fehler} onRetry={() => setRunde((n) => n + 1)} /></main>
         : !ich ? <main className="page"><Loading /></main>
         : !ich.angemeldet ? <Anmelden />
-        : !ich.lehrkraft ? <Hinweis titel="Nur für Lehrkräfte" text="Die Verwaltung ist für Lehrkräfte gedacht." />
+        : !ich.lehrkraft ? <Hinweis titel="Nur für Lehrkräfte" text="Die Verwaltung ist für Lehrkräfte gedacht." zurueck={ZUR_STARTSEITE} />
         : <Inhalt ich={ich} ziel={ziel} />}
     </div>
   );

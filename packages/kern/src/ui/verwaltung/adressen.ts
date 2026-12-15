@@ -24,7 +24,7 @@ export const verwaltungHref = {
   rollen: () => "#/rollen",
   /** mit `teil` gleich der Reiter (EINSTELLUNGS_TEILE) */
   einstellungen: (teil?: EinstellungsTeil) => (teil ? `#/einstellungen/${teil}` : "#/einstellungen"),
-  /** Zugriffsprotokoll: der Reiter „Protokoll“ der Konten */
+  /** Zugriffsprotokoll der fachübergreifenden Ansichten */
   zugriffe: () => "#/zugriffe",
   faecher: () => "#/fach",
   fach: (fach: string) => `#/fach/${enc(fach)}`,

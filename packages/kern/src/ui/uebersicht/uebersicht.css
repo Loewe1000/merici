@@ -118,7 +118,11 @@
 .ue-zelle .ue-plakette { margin: 0; }
 .ue-platz { color: color-mix(in srgb, var(--muted) 35%, var(--surface)); font-size: 1.1rem; }
 .ue-nur-schmal { display: none; }
-.ue-nur-druck-inline { display: none; }
+.ue-nur-druck-inline, .ue-seite span.ue-nur-karte.ue-nur-karte, .ue-klappe, .link-button.ue-alle-karten { display: none; }
+.ue-matrix .ue-zusatz > .link-button { margin: 0; padding-inline: 0; text-align: left; }
+/* Konten ohne Verknüpfung: Zählmarke im Seitenkopf, springt zur Liste unter der Matrix */
+.ue-sprungmarke { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+@media (hover: hover) { .ue-sprungmarke:hover { background: var(--surface-2); } }
 .ue-zelle.leer { color: color-mix(in srgb, var(--muted) 55%, var(--ink)); }
 .ue-zelle.aktiv .ue-zust, .ue-zelle.aktiv .ue-sym { color: var(--good); }
 .ue-zelle.gelegentlich .ue-zust { color: var(--hint); }
@@ -132,6 +136,7 @@
 .ue-aufgaben span { display: block; }
 .ue-zahl-spalte { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .92rem; text-align: right !important; }
 .ue-hin { white-space: nowrap; text-align: left; }
+@media screen { .ue-matrix :is(th, td):last-child { padding-right: 16px; } }
 .ue-ohne-liste { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 /* feste Spalten, Text bricht in seiner Spalte um (nie über die Nachbarspalte) */
 .ue-ohne-zeile { display: grid; grid-template-columns: minmax(160px, 1.1fr) minmax(0, 1.3fr) minmax(0, 2fr) auto; align-items: center; gap: 4px 16px; padding: 8px 14px; }
@@ -247,10 +252,18 @@
   .ue-matrix tbody td > .ue-zusatz { grid-column: 3; }
   .ue-matrix .ue-aufgaben span { display: inline; }
   .ue-matrix .ue-aufgaben span + span::before { content: " · "; }
+  /* zugeklappt nur Name und Zusammenfassung, der Pfeil rechts öffnet die Fächer */
+  .ue-matrix tbody tr:not(.ue-auf) td, .ue-matrix tbody tr:not(.ue-auf) td.ue-hin:empty { display: none !important; }
+  .ue-matrix tbody th.ue-name { position: relative; padding-right: 48px; }
+  .ue-matrix tbody tr:not(.ue-auf) th.ue-name { padding-bottom: 0; border-bottom: 0; }
+  .ue-seite .ue-nur-schmal > span.ue-nur-karte.ue-nur-karte { display: inline; }
+  .ue-klappe { position: absolute; right: -8px; top: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: pointer; }
+  .ue-auf .ue-klappe svg { transform: rotate(180deg); }
+  .link-button.ue-alle-karten { display: inline-flex; align-items: center; min-height: 44px; }
 }
 /* Ist ein Zustand länger als die Spalte, bricht er um, statt in das nächste Fach zu laufen */
 .ue-zelle .ue-zust { white-space: normal; }
-.ue-datenschutz { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; }
+.ue-datenschutz { display: flex; align-items: center; gap: 8px; margin: 0; }
 .ue-datenschutz svg { flex: none; }
 /* Kopfleiste: der Reiter „Alle Fächer“ steht unter 900 px nur im Hauptmenü (sonst überdeckt ihn das Profilbild), das Logo bricht nie um */
 .teacher-bar .logo { white-space: nowrap; }
@@ -303,6 +316,9 @@
   .ue-nur-druck-inline { display: inline; }
   .ue-nur-druck { display: block; margin-top: 12px; break-before: page; }
   .ue-bar.leer { fill: #bbb; }
+  .ue-schule .ue-tabelle-wrap, .ue-schule .ue-tabelle { width: 100%; max-width: none; }
+  .ue-schule #ue-abschnitt-s-verlauf { break-before: page; }
+  .ue-schule .ue-verlauf-zeile { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .ue-kopf-abstand { margin: 0 0 10px; }

@@ -117,13 +117,14 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
       <PageHead
         crumbs={crumbs}
         title={klassenAnzeige(k.name, k.jahrgang)}
-        meta={<>{k.bekannteKinder} {k.bekannteKinder === 1 ? "Kind" : "Kinder"}, {imEinsatz.length} {imEinsatz.length === 1 ? "Fach" : "Fächer"} im Einsatz{nichtVerknuepft > 0 ? `, ${nichtVerknuepft} ${nichtVerknuepft === 1 ? "Konto" : "Konten"} noch ohne Verbindung zwischen den Fächern` : ""}{k.vorlaeufig && k.verknuepfungsgrad !== null ? <>, <span className="badge draft">vorläufig</span></> : null}</>}
+        meta={<>{k.bekannteKinder} {k.bekannteKinder === 1 ? "Kind" : "Kinder"}, {imEinsatz.length} {imEinsatz.length === 1 ? "Fach" : "Fächer"} im Einsatz{k.vorlaeufig && k.verknuepfungsgrad !== null ? <>, <span className="badge draft">vorläufig</span></> : null}{nichtVerknuepft > 0 && <button type="button" className="ue-sprungmarke" title="Zur Liste der Konten, die noch nicht über die Fächer verbunden sind" onClick={zeigeOhneKonto}>{nichtVerknuepft} {nichtVerknuepft === 1 ? "Konto" : "Konten"} ohne Verknüpfung</button>}</>}
         actions={<>
           {!leer && ansicht === "matrix" && <ExportKnoepfe adresse={(format, pseudo) => uebersichtApi.exportAdresse.klasse(gruppenKey, format, pseudo)} mitPseudo />}
           <button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Drucken</button>
         </>}
         tabs={<Tabs className="no-print" label="Ansicht der Klasse" current={ansicht} onSelect={(id) => setAnsicht(id as Ansicht)} items={[{ id: "hinweise", label: "Hinweise der Woche" }, { id: "matrix", label: "Matrix" }, { id: "zusammenfassung", label: "Zusammenfassung" }]} />}
       />
+      <Datenschutzzeile />
       {rechnet && <p className="ue-teil" role="status"><span className="spinner" aria-hidden="true" />Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig gezeigt. Gesamtzahlen sind ohne das fehlende Fach gerechnet.</p></div>}
       {leer && <p className="muted">Für diese Klasse liegen noch keine Daten vor. Sobald Kinder in einem Fach der Klasse geübt haben, erscheinen sie hier.</p>}
@@ -215,7 +216,6 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
         </section>
       )}
 
-      <Datenschutzzeile />
       <footer className="ue-fuss">
         <p>{FUSSZEILE}</p>
         {fussnoten(k, nichtVerknuepft > 0).slice(0, 1).map((t) => <p key={t}>{t}</p>)}

@@ -14,8 +14,8 @@ import { Heatmap, Spanne, WochenDiagramm, WochenLegende } from "./charts";
 import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { ExportKnoepfe } from "./ExportKnoepfe";
-import { Laden, Seite } from "./Seite";
-import { SCHULE_FUSSZEILE, fehlerText, kalenderwoche, kinderText, klassenAnzeige, prozent, prozentpunkte, schuleFussnote, sortiereKlassen, statusHinweis, unterschiedProzent, unterschiedZahl, wochentageKurz, zeitraumKurz } from "./text";
+import { Datenschutzzeile, Laden, Seite } from "./Seite";
+import { SCHULE_FUSSZEILE, standText, fehlerText, kalenderwoche, kinderText, klassenAnzeige, prozent, prozentpunkte, schuleFussnote, sortiereKlassen, statusHinweis, unterschiedProzent, unterschiedZahl, wochentageKurz, zeitraumKurz } from "./text";
 import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
 
@@ -95,6 +95,8 @@ export function SchuleGesamtAnsicht() {
           <button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Drucken</button>
         </>}
       />
+      <p className="ue-nur-druck-inline">{quelle.verwaltung ? "Merici Verwaltung, " : ""}{standText(g.stand)}</p>
+      <Datenschutzzeile />
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind gezeigt. Gesamtzahlen sind ohne das fehlende Fach gerechnet.</p></div>}
 
       {g.woche && (
@@ -136,7 +138,7 @@ export function SchuleGesamtAnsicht() {
             const zuletzt = letzterWert(r.werte);
             return (
               <div key={r.name} className="ue-verlauf-zeile">
-                <span>{r.name}{zuletzt !== null && <small>zuletzt <strong className="ue-wert">{zuletzt}</strong> {zuletzt === 1 ? "Kind" : "Kinder"}</small>}</span>
+                <span>{r.name}{i === 0 && <small className="ue-nur-druck-inline">eigene Skala, 0 bis {r.max}</small>}{zuletzt !== null && <small>zuletzt <strong className="ue-wert">{zuletzt}</strong> {zuletzt === 1 ? "Kind" : "Kinder"}</small>}</span>
                 <WochenDiagramm punkte={reihe(r.werte)} max={r.max} einheit="Kinder" titel={`${r.name}, aktive Kinder je Woche`} hoch={r.hoch} laufend={laufend} achse={i === reihen.length - 1} />
               </div>
             );

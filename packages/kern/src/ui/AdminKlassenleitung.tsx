@@ -29,19 +29,20 @@ const klasseText = (name: string | null, ohne = "eine Klasse"): string => (name 
 
 /**
  * Abschnitt der Verwaltung; mit `leer` nur eine Zeile („Aktive Klassenleitungen 0, noch keine Zuordnung“) statt Überschrift, Erklärung und leerer Liste.
+ * `ohneTitel`: Die Seite oder der Reiter nennt den Namen schon, die Überschrift bleibt nur für Screenreader.
  * `neben` steht rechts neben der Überschrift (kleine Angabe, die nicht in den Erklärtext gehört, etwa das Datum der Anlage).
  */
-export const Bereich = ({ id, titel, zahl, leer, neben, children }: { id: string; titel: string; zahl?: number; leer?: string; neben?: string; children: ReactNode }) => leer ? (
+export const Bereich = ({ id, titel, zahl, leer, neben, ohneTitel = false, children }: { id: string; titel: string; zahl?: number; leer?: string; neben?: string; ohneTitel?: boolean; children: ReactNode }) => leer ? (
   <section className="ka-bereich ka-leer" aria-labelledby={id}>
     <h2 id={id} className="section-title ka-leer-titel">{titel}<span className="ka-zahl">{zahl ?? 0}</span></h2>
     <p className="muted">{leer}</p>
   </section>
 ) : (
   <section className="section ka-bereich" aria-labelledby={id}>
-    <div className="ka-bereich-kopf">
+    {ohneTitel ? <h2 id={id} className="visually-hidden">{titel}</h2> : <div className="ka-bereich-kopf">
       <h2 id={id} className="section-title">{titel}{zahl !== undefined && <span className="ka-zahl">{zahl}</span>}</h2>
       {neben && <span className="ka-neben">{neben}</span>}
-    </div>
+    </div>}
     {children}
   </section>
 );
@@ -94,7 +95,7 @@ function useVerzoegert<T>(wert: T, ms: number): T {
 interface GewahltePerson { id: string; name: string }
 
 /**
- * Lehrkraft nach Namen suchen und wählen, statt eine Person-ID einzutippen. Die ID bleibt als Ausweichmöglichkeit hinter „Mit Person-ID“.
+ * Lehrkraft nach Namen suchen und wählen, statt eine Person-ID einzutippen. Die ID bleibt als Ausweichmöglichkeit hinter „Person-ID eingeben“.
  * Gesucht wird in der Personenliste der Plattform (nur Lehrkräfte werden angeboten).
  */
 function PersonWahl({ titel, wert, onWahl }: { titel: string; wert: GewahltePerson | null; onWahl: (p: GewahltePerson | null) => void }) {
@@ -138,7 +139,7 @@ function PersonWahl({ titel, wert, onWahl }: { titel: string; wert: GewahltePers
         </ul>
       ))}
       <details className="ka-id">
-        <summary>Mit Person-ID</summary>
+        <summary>Stattdessen eine Person-ID eingeben</summary>
         <input type="text" className="ka-id-feld" aria-label={`${titel}: Person-ID oder fach:Kennung`} maxLength={80} placeholder="Person-ID oder fach:Kennung"
           onChange={(e) => { const v = e.target.value.trim(); if (v) onWahl({ id: v, name: v }); }} />
       </details>
@@ -206,7 +207,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
   if (!daten && !fehler) return <Loading />;
   if (!daten) return <ErrorBox message={fehler ?? ""} onRetry={() => void laden()} />;
 
-  const rechtMeldung = (e: { wartet: boolean }) => (e.wartet ? "Wartet auf die Bestätigung einer zweiten Plattform-Admin-Person unter „Zweite Bestätigung“." : "Das Recht ist vergeben.");
+  const rechtMeldung = (e: { wartet: boolean }) => (e.wartet ? "Wartet auf die Bestätigung einer zweiten Plattform-Admin-Person unter " + (alleFaecher ? "„Konten“, Reiter „Offen“." : "„Zweite Bestätigung“.") : "Das Recht ist vergeben.");
   const verknuepfbar = daten.klassen.filter((k) => k.verknuepfbar);
   const rueck = (
     <>
@@ -254,7 +255,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
   if (teil === "offen") return <>{offenBlock}{rueck}</>;
 
   const gesamtAktiv = daten.aktive.length + daten.kinder.length;
-  const eintragenFehlt = !person ? "Wähle eine Lehrkraft." : !klasse ? "Wähle eine Klasse." : null;
+  const eintragenFehlt = !person ? "Zuerst eine Lehrkraft wählen." : !klasse ? "Noch eine Klasse wählen." : null;
   return (
     <>
       {teil === "beides" && offenBlock}
@@ -316,7 +317,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
           </label>
           <div className="ka-absenden">
             <button type="button" className="button secondary" disabled={busy || !listeText.trim()} onClick={() => void tun(async () => { setListe(await klassenleitungApi.liste(listeText)); }, "Die Liste ist gelesen.")}>Vorschläge erzeugen</button>
-            {!listeText.trim() && <span className="muted ka-grund">Füge zuerst die Liste ein.</span>}
+            {!listeText.trim() && <span className="muted ka-grund">Zuerst die Liste einfügen.</span>}
           </div>
           {liste && (
             <>
@@ -363,10 +364,10 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
             <h3 className="konto-titel">Übernahme der Fach-Admins</h3>
             <p className="muted">{alleFaecher ? "Einmalig: die heutigen Admins aller Fächer, die noch kein Recht haben." : "Einmalig: die heutigen Admins dieses Fachs, die noch kein Recht haben (andere Fächer melden ihre eigenen)."} Es gelten dieselben Regeln wie beim Vergeben.</p>
             <ul className="list ka-liste">
-              {daten.uebernahme.map((u) => <li key={u.personId} className="row compact ka-zeile"><span className="row-main"><span className="row-title">{u.name || `Person ${u.personId.slice(0, 8)}`}</span></span></li>)}
+              {daten.uebernahme.map((u) => <li key={u.personId} className="row compact ka-zeile"><span className="row-main"><span className="row-title">{u.name || `Person ${u.personId.slice(0, 8)}`}</span></span>{!!u.faecher?.length && <span className="ka-fachmarken" aria-label="Fach-Admin in">{u.faecher.map((f) => <span key={f} className="ka-etikett">{fachName(f)}</span>)}</span>}</li>)}
             </ul>
             <button
-              type="button" className="button small secondary" disabled={busy}
+              type="button" className="button small secondary ka-uebernehmen" disabled={busy}
               onClick={() => void tun(() => klassenleitungApi.uebernahme(daten.uebernahme.map((u) => u.personId)), (e) => (e.angefragt ? `${e.angefragt} Anfrage(n) warten auf die zweite Bestätigung.` : `${e.vergeben} Recht(e) vergeben.`))}
             >Alle übernehmen</button>
           </>
@@ -387,7 +388,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
 function RechtVergeben({ busy, onVergeben }: { busy: boolean; onVergeben: (person: string, recht: RechtName) => Promise<boolean> }) {
   const [person, setPerson] = useState<GewahltePerson | null>(null);
   const [recht, setRecht] = useState<RechtName | null>(null);
-  const fehlt = !person ? "Wähle eine Person." : !recht ? "Wähle ein Recht." : null;
+  const fehlt = !person ? "Zuerst eine Person wählen." : !recht ? "Noch ein Recht wählen." : null;
   return (
     <form
       className="ka-form-zeile"

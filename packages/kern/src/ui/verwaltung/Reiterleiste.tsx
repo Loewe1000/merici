@@ -45,12 +45,14 @@ export interface ReiterleisteProps<T extends string> {
   warten?: boolean;
   /** Reiter, wenn gar nichts erlaubt ist */
   ersatz: T;
-  /** Hinweis über der Seite (etwa „Schulweite Einstellungen: Verwaltung“) */
+  /** Hinweis über der Seite (etwa der Weg zur Verwaltung für alle Fächer) */
   hinweis?: ReactNode;
   /** alte Adresse eines Reiters, die als ein anderer Reiter erscheint (Bereich, Titel, markierter Reiter); der Inhalt bekommt den Reiter der Adresse */
   alias?: (t: T) => T;
   /** Die Seite hat schon ein festes Menü mit allen Reitern (Verwaltung an der Wurzel): Unterseiten ohne Reiter ihres Bereichs, Titel ist der Reiter */
   ohneReiter?: boolean;
+  /** kleine Angabe rechts neben der Überschrift einer Unterseite */
+  neben?: (t: T) => ReactNode;
   /** Reiter, deren Inhalt Überschrift und Seitenrahmen selbst mitbringt */
   eigenerRahmen?: (t: T) => boolean;
 }
@@ -106,6 +108,7 @@ export function Reiterleiste<T extends string>(p: ReiterleisteProps<T>) {
         crumbs={crumbs}
         title={areaTabs.length > 1 ? area.title : p.reiter[reiter].label}
         help={p.hilfe?.(shown)}
+        actions={p.neben?.(shown)}
         tabs={areaTabs.length > 1 ? (
           <Tabs
             label={area.title}
@@ -127,9 +130,10 @@ export function Reiterleiste<T extends string>(p: ReiterleisteProps<T>) {
 export function VerwaltungsHinweis({ sichtbar }: { sichtbar: boolean }) {
   if (!sichtbar || !verwaltungZentral()) return null;
   return (
-    <p className="muted admin-verwaltung-hinweis" role="note">
-      <a href={inVerwaltung()}>Schulweite Einstellungen: Verwaltung</a>
-    </p>
+    <div className="notice notice-info" role="note">
+      <p>Konten, Ferien und Version gelten für alle Fächer und stehen in der Verwaltung.</p>
+      <a className="button small secondary" href={inVerwaltung()}>Zur Verwaltung <ChevronRight size={18} aria-hidden="true" /></a>
+    </div>
   );
 }
 

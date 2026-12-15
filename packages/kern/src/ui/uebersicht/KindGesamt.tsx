@@ -69,6 +69,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
         meta={<>{standText(k.stand)}. Letzte Aktivität: {k.kacheln.letzteAktivitaet ? datumKurz(k.kacheln.letzteAktivitaet, true) : "keine"}.</>}
         actions={<button type="button" className="button secondary no-print" onClick={druck} title="Der Bogen enthält die Kacheln, Gesprächsanlässe, Fächer, Kapitel, Hausaufgaben und den Verlauf"><Printer size={18} aria-hidden="true" /> Gesprächsbogen drucken</button>}
       />
+      <Datenschutzzeile />
       {rechnet && <p className="ue-teil" role="status"><span className="spinner" aria-hidden="true" />Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig. Zahlen über mehrere Fächer sind ohne das fehlende Fach gerechnet.</p></div>}
       {k.nurFach && <p className="ue-teil" role="note">Wir kennen dieses Kind nur in {fachName(k.nurFach.fach)}. Es ist noch nicht mit seinen anderen Fächern verbunden, deshalb fehlen Zahlen aus den anderen Fächern. {rueck ? <>In der Matrix der <a href={uebersichtHref.klasse(rueck)}>{rueckName}</a> lässt sich bei diesem Kind „Verknüpfung vorschlagen“ wählen.</> : <>Dazu in der Klasse des Kindes in der Matrix bei diesem Kind „Verknüpfung vorschlagen“ wählen.</>}</p>}
@@ -170,7 +171,6 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
         </Abschnitt>
       )}
 
-      <Datenschutzzeile />
       <footer className="ue-fuss"><p>{FUSSZEILE}</p></footer>
     </Seite>
   );

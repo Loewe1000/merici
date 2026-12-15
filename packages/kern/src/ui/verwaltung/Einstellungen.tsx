@@ -44,11 +44,19 @@ function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, gespeic
   aendern: (schluessel: Tabelle, fach: string | null, art: string, wahl: StandardFachWahl) => void;
 }) {
   const faecher = daten.plattformAdmin ? daten.faecher : daten.bearbeitbar;
+  // Fach-Admins ändern nur ihr Fach: Der Wert für alle Fächer steht als Text da (kein Schalter, der nichts tut), bei einem einzigen Fach sitzt die Wahl im Kopf
+  const einFach = !daten.plattformAdmin && faecher.length === 1 ? faecher[0]! : null;
+  const fachWahl = (z: StandardZeile, f: string, beschriftung: { "aria-labelledby"?: string; "aria-label"?: string }) => (
+    <Segment
+      size="sm" className="konto-mitteilung-wahl" {...beschriftung}
+      value={z.faecher[f] ?? "wie-alle"} disabled={busy || !daten.bearbeitbar.includes(f)} options={FACH_WAHLEN}
+      onChange={(wahl) => aendern(schluessel, f, z.art, wahl)}
+    />
+  );
   return (
     <section className="section" aria-labelledby={`vw-${schluessel}`}>
       <h2 id={`vw-${schluessel}`} className="section-title">{titel}</h2>
-      <p className="muted">{text} {daten.plattformAdmin ? "Der Schalter gilt für alle Fächer." : ""} Änderungen sind sofort gespeichert. Wer in „Mein Konto“ oder im Fach selbst etwas gewählt hat, behält seine Wahl.</p>
-      <p className="muted">„wie alle Fächer“ heißt: Das Fach folgt {daten.plattformAdmin ? "dem Schalter darüber" : "der Einstellung für alle Fächer"}.</p>
+      <p className="muted">{text} {daten.plattformAdmin ? "Der Schalter gilt für alle Fächer." : ""} Änderungen sind sofort gespeichert. Wer in „Mein Konto“ oder im Fach selbst etwas gewählt hat, behält seine Wahl. „wie alle Fächer“ heißt: Das Fach folgt {daten.plattformAdmin ? "dem Schalter darüber" : "der Einstellung für alle Fächer"}.</p>
       <ul className="konto-mitteilungen-liste">
         {zeilen.map((z) => {
           const an = z.alle ?? z.code;
@@ -60,22 +68,23 @@ function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, gespeic
                 <span className="konto-mitteilung-text">
                   <h3 id={titelId} className="konto-mitteilung-art">{z.label}</h3>
                   <span className="konto-nebentext">
-                    Für {z.fuer}. {z.alle === null ? `Vorgabe: ${z.code ? "an" : "aus"}.` : "Für alle Fächer festgelegt."}
+                    Für {z.fuer}. {!daten.plattformAdmin ? `Schulweit: ${an ? "an" : "aus"}.` : z.alle === null ? `Vorgabe: ${z.code ? "an" : "aus"}.` : "Für alle Fächer festgelegt."}
                     {z.alle !== null && daten.plattformAdmin && (
                       <> <button type="button" className="link-button small" disabled={busy} onClick={() => aendern(schluessel, null, z.art, "wie-alle")}>Zur Vorgabe zurück</button></>
                     )}
                   </span>
                 </span>
                 {gespeichert === z.art && <span className="vw-gespeichert" role="status"><Check size={16} aria-hidden="true" /> Gespeichert</span>}
-                <Toggle
+                {einFach && fachWahl(z, einFach, { "aria-label": `${z.label}, ${fachName(einFach)}` })}
+                {daten.plattformAdmin && <Toggle
                   className="konto-mitteilung-schalter"
                   checked={an}
-                  disabled={busy || !daten.plattformAdmin}
+                  disabled={busy}
                   label={<><span className="visually-hidden">{z.label}, alle Fächer: </span>{an ? "an" : "aus"}</>}
                   onChange={(wert) => aendern(schluessel, null, z.art, wert ? "an" : "aus")}
-                />
+                />}
               </div>
-              {faecher.length > 0 && (
+              {faecher.length > 0 && !einFach && (
                 <details className="ka-sogehts konto-abweichen" open={!daten.plattformAdmin}>
                   <summary>
                     Je Fach
@@ -89,15 +98,7 @@ function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, gespeic
                       return (
                         <div key={f} className="konto-mitteilung-zeile">
                           <span id={id} className="konto-mitteilung-name">{fachName(f)}</span>
-                          <Segment
-                            size="sm"
-                            className="konto-mitteilung-wahl"
-                            aria-labelledby={`${titelId} ${id}`}
-                            value={z.faecher[f] ?? "wie-alle"}
-                            disabled={busy || !daten.bearbeitbar.includes(f)}
-                            options={FACH_WAHLEN}
-                            onChange={(wahl) => aendern(schluessel, f, z.art, wahl)}
-                          />
+                          {fachWahl(z, f, { "aria-labelledby": `${titelId} ${id}` })}
                         </div>
                       );
                     })}
@@ -198,7 +199,7 @@ export function EinstellungenSeite({ teil }: { teil?: EinstellungsTeil } = {}) {
     <div className="konto-seite vw-einstellungen">
       <Tabs label="Bereiche der Einstellungen" current={aktiv} items={teile.map((t) => ({ id: t, label: TEIL_NAME[t], href: verwaltungHref.einstellungen(t) }))} />
       {!daten.plattformAdmin && (
-        <p className="muted">Als Admin eines Fachs stellen Sie hier ein, was in Ihren Fächern von der Einstellung für alle Fächer abweicht.</p>
+        <p className="muted">Als Fach-Admin stellen Sie hier ein, was in {daten.bearbeitbar.length === 0 ? "Ihren Fächern" : daten.bearbeitbar.map(fachName).join(", ")} von der Einstellung für alle Fächer abweicht.</p>
       )}
       {fehler && <ErrorBox message={fehler} />}
       {aktiv === "schule" && schulname && (
@@ -210,7 +211,6 @@ export function EinstellungenSeite({ teil }: { teil?: EinstellungsTeil } = {}) {
       {aktiv === "kalender" && daten.ferien && (
         <section className="section" aria-labelledby="vw-kalender">
           <h2 id="vw-kalender" className="section-title">Schulkalender</h2>
-          <p className="muted">Die Ferien gelten für alle Fächer. Sie werden einmal für alle bei OpenHolidays abgerufen.</p>
           <AdminFerien quelle={ferien} />
         </section>
       )}

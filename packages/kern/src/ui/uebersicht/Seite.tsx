@@ -10,7 +10,7 @@ export function Seite({ klasse = "", children }: { klasse?: string; children: Re
 }
 
 /**
- * Nur in der Verwaltung an der Wurzel, auf den Seiten mit Namen (Klasse, Kind): der Zugriff steht im Protokoll (Link nur für Plattform-Admins), im Druck
+ * Nur in der Verwaltung an der Wurzel, auf Klasse, Kind und Schule direkt unter der Überschrift: der Zugriff steht im Protokoll (Link nur für Plattform-Admins), im Druck
  * der Vermerk zur Vertraulichkeit.
  */
 export function Datenschutzzeile() {

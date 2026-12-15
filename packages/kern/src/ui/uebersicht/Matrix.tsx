@@ -5,8 +5,9 @@
 // umbrechen; die Tabelle hat feste Spaltenbreiten (colgroup). Unter 1200 px stehen „Aktiv in“ und die offenen Hausaufgaben als Zweitzeile beim Namen.
 // Kinder ohne Verknüpfung stehen darunter als schlanke Liste mit dem Knopf „Verknüpfung vorschlagen“; ein Konto steht nur dort, in der Hauptzeile
 // des vermutlich gleichen Kindes verweist die Zelle darauf. Die Namensspalte bleibt beim Scrollen stehen. Unter 900 px wird jede Zeile eine Karte:
-// das Kind als Überschrift, seine Fächer untereinander (nur CSS, data-label nennt das Fach); Fächer ohne das Kind fehlen dort.
-import type { CSSProperties } from "react";
+// das Kind als Überschrift mit einer Zeile Zusammenfassung, aufgeklappt seine Fächer untereinander (nur CSS, data-label nennt das Fach); Fächer ohne das Kind fehlen dort.
+import { useState, type CSSProperties } from "react";
+import { ChevronDown } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { KlasseGesamt, MatrixZeile, UebersichtHinweis } from "../../shared/kennzahlen";
 import { VierWochen, zelleHatBalken } from "./charts";
@@ -37,7 +38,7 @@ export function MatrixLegende() {
 }
 
 // Fachspalten schmal (Zustand, darunter die Balken bei Bedarf und die Aufgaben je eine Zeile), damit bei 1024 px vier Fächer ohne Wischen passen
-const BREITE = { kind: 172, fach: 148, aktiv: 68, ha: 124, zuletzt: 100, hinweise: 78 };
+const BREITE = { kind: 172, fach: 148, aktiv: 68, ha: 124, zuletzt: 100, hinweise: 92 };
 
 /** Zur Zeile eines Kindes in der Hauptliste springen und sie kurz markieren (kein Anker, denn die Adresse der Seite besteht aus dem Hash) */
 function zeigeZeile(id: string) {
@@ -50,6 +51,9 @@ function zeigeZeile(id: string) {
 
 export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) {
   const { href: uebersichtHref } = useUebersichtAdressen();
+  /** schmale Fenster: aufgeklappte Karten (breit zeigt die Tabelle immer alles, der Druck auch) */
+  const [offen, setOffen] = useState<ReadonlySet<string>>(new Set());
+  const klappen = (s: string) => setOffen((alt) => { const neu = new Set(alt); if (!neu.delete(s)) neu.add(s); return neu; });
   // Spalten: Fächer im Einsatz und Fächer, die nicht antworten (damit der Ausfall sichtbar bleibt)
   const spalten = klasse.faecher.map((f, index) => ({ f, index })).filter(({ f }) => f.imEinsatz || f.status === "nicht-erreichbar" || f.status === "wird-gerechnet");
   if (spalten.length === 0 || zeilen.length + ohneKonto.length === 0) return <p className="muted">Für diese Klasse liegen noch keine Daten vor.</p>;
@@ -65,6 +69,18 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
   const passtZu = (oben: MatrixZeile, unten: MatrixZeile) => klein(oben.name) === klein(unten.name) || (!!unten.evtlDasselbe && klein(unten.evtlDasselbe).includes(klein(oben.name)));
   const untenFuer = (oben: MatrixZeile) => ohneKonto.filter((u) => u.nurFach && passtZu(oben, u));
   const obenFuer = (unten: MatrixZeile) => zeilen.filter((o) => passtZu(o, unten));
+  /** Fächer mit einem Konto des Kindes (als Spaltennummern) */
+  const spaltenVon = (z: MatrixZeile) => spalten.filter(({ index }) => { const c = z.zellen[index]; return !!c && c.zustand !== "nicht-im-einsatz"; }).map(({ index }) => index);
+  /**
+   * Zwei Zeilen mit demselben Namen: Die mit den meisten Fächern gilt als erste, die andere nennt sie und ihre Fächer. Teilen beide ein Fach, sind es dort
+   * zwei Konten, also vermutlich zwei Kinder; dann nennt jede Zeile nur ihre Fächer.
+   */
+  const ersteZeile = (z: MatrixZeile): MatrixZeile | null => {
+    const gleiche = zeilen.filter((o) => klein(o.name) === klein(z.name));
+    const erste = gleiche.reduce((a, b) => (spaltenVon(b).length > spaltenVon(a).length ? b : a), gleiche[0] ?? z);
+    return erste === z || spaltenVon(erste).some((i) => spaltenVon(z).includes(i)) ? null : erste;
+  };
+  const teiltFach = (z: MatrixZeile) => zeilen.some((o) => o !== z && klein(o.name) === klein(z.name) && spaltenVon(o).some((i) => spaltenVon(z).includes(i)));
   const zeile = (z: MatrixZeile) => {
     const hw = hinweiseDerZeile(klasse.hinweise, z);
     const link = z.personId ? uebersichtHref.kind(z.personId) : z.nurFach ? uebersichtHref.kindEinesFachs(z.nurFach.fach, z.nurFach.kindId) : undefined;
@@ -73,16 +89,20 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
     const untenFaecher = new Set(unten.map((u) => u.nurFach!.fach));
     // Nenner: Fächer, in denen das Kind ein Konto hat (nicht die Fächer der Klasse)
     const eigene = z.zellen.filter((c) => !!c && c.zustand !== "nicht-im-einsatz").length;
+    const erste = doppelt && unten.length === 0 && !z.evtlDasselbe ? ersteZeile(z) : null;
+    const auf = offen.has(z.schluessel);
     const aktivText = eigene > 0 ? `${z.aktiveFaecher}\u00a0von\u00a0${eigene}` : "";
     return (
-      <tr key={z.schluessel} id={`ue-zeile-${z.schluessel}`}>
+      <tr key={z.schluessel} id={`ue-zeile-${z.schluessel}`} className={auf ? "ue-auf" : undefined}>
         <th scope="row" className="ue-name">
           {link ? <a href={link}>{z.name}</a> : z.name}
           {unten.length > 0 && <span className="ue-plakette ue-konto2" title={`Ein weiteres Konto mit diesem Namen ist noch nicht verknüpft (${unten.map((u) => fachName(u.nurFach!.fach)).join(", ")}), es steht unten in der Liste`}>nicht verknüpft</span>}
           {z.evtlDasselbe ? <span className="ue-klein ue-zusatz">{z.evtlDasselbe}</span> : null}
-          {doppelt && unten.length === 0 && <span className="ue-plakette ue-konto2" title="Gleicher Name, eigenes Konto. Ob es dasselbe Kind ist, lässt sich hier nicht sehen.">2. Konto: {faecherDerZeile(z) || "ohne Fach"}</span>}
+          {erste && <span className="ue-klein ue-zusatz" title="Gleicher Name in einem anderen Fach. Sicher ist das nicht, die Verknüpfung legen die Plattform-Admins fest.">gehört vermutlich zu <button type="button" className="link-button small no-print" onClick={() => zeigeZeile(erste.schluessel)}>{erste.name} ({faecherDerZeile(erste)})</button><span className="ue-nur-druck-inline">{erste.name} ({faecherDerZeile(erste)})</span></span>}
+          {doppelt && !erste && unten.length === 0 && teiltFach(z) && <span className="ue-plakette ue-konto2" title="Mehrere Konten mit diesem Namen im selben Fach, vermutlich verschiedene Kinder.">gleicher Name, {faecherDerZeile(z)}</span>}
           {z.unsicher && <span className="ue-klein ue-zusatz">keine Anmeldung in diesem Schuljahr</span>}
-          <span className="ue-klein ue-zusatz ue-nur-schmal">{[aktivText ? `${aktivText.replace(/\u00a0/g, " ")} Fächern aktiv` : "", z.hausaufgabenOffen > 0 ? `${z.hausaufgabenOffen} ${z.hausaufgabenOffen === 1 ? "Hausaufgabe" : "Hausaufgaben"} offen` : ""].filter(Boolean).map((t) => <span key={t}>{t}</span>)}</span>
+          <span className="ue-klein ue-zusatz ue-nur-schmal">{[aktivText ? `${aktivText.replace(/\u00a0/g, " ")} Fächern aktiv` : "", z.hausaufgabenOffen > 0 ? `${z.hausaufgabenOffen} ${z.hausaufgabenOffen === 1 ? "Hausaufgabe" : "Hausaufgaben"} offen` : ""].filter(Boolean).map((t) => <span key={t}>{t}</span>)}{hw.length > 0 && <span className="ue-nur-karte">{hw.length} {hw.length === 1 ? "Hinweis" : "Hinweise"}</span>}</span>
+          <button type="button" className="ue-klappe no-print" aria-expanded={auf} aria-label={`Einzelheiten zu ${z.name}`} onClick={() => klappen(z.schluessel)}><ChevronDown size={20} aria-hidden="true" /></button>
         </th>
         {spalten.map(({ f, index }) => {
           const c = z.zellen[index] ?? null;
@@ -128,7 +148,7 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
             ? <>Möglicherweise wie{" "}{oben.map((o, i) => <span key={o.schluessel}>{i > 0 ? ", " : ""}<button type="button" className="link-button small no-print" onClick={() => zeigeZeile(o.schluessel)}>{o.name}{faecherDerZeile(o) ? ` (${faecherDerZeile(o)})` : ""}</button><span className="ue-nur-druck-inline">{o.name}{faecherDerZeile(o) ? ` (${faecherDerZeile(o)})` : ""}</span></span>)}</>
             : z.evtlDasselbe ?? ""}
         </span>
-        {z.nurFach && <span className="ue-ohne-knopf no-print"><button type="button" className="button secondary small" onClick={() => onVorschlag(z)}>Verknüpfung vorschlagen</button></span>}
+        {z.nurFach && <span className="ue-ohne-knopf no-print"><button type="button" className="button secondary small" title="Der Vorschlag geht an die Plattform-Admins, sie entscheiden" onClick={() => onVorschlag(z)}>Verknüpfung vorschlagen</button></span>}
       </li>
     );
   };
@@ -162,6 +182,7 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
   );
   return (
     <>
+      {zeilen.length > 0 && <button type="button" className="link-button small no-print ue-alle-karten" onClick={() => setOffen(offen.size > 0 ? new Set() : new Set(zeilen.map((z) => z.schluessel)))}>{offen.size > 0 ? "Alle Kinder zuklappen" : "Alle Kinder aufklappen"}</button>}
       {zeilen.length > 0 && tabelle(zeilen, "Kinder der Klasse nach Fächern")}
       {ohneKonto.length > 0 && (
         <div className="ue-ohne-konto">

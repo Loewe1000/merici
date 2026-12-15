@@ -157,7 +157,7 @@ function KeysSection({ quelle, rollen }: { quelle?: McpQuelle; rollen?: string }
     <section className="section mcp-section" aria-labelledby="mcp-keys">
       <h2 id="mcp-keys" className="section-title">{quelle ? "MCP-Zugang für alle Fächer" : "Meine Schlüssel"}</h2>
       {quelle
-        ? <p className="muted">Mit einem Schlüssel plant und verteilt Claude Code in Ihrem Namen Aufgaben in mehreren Fächern, in jedem Fach mit genau Ihren Rechten. Ergebnisse sieht es nur pseudonymisiert, ohne Namen.</p>
+        ? <p className="muted">Zum Beispiel „Stelle der 7c bis Freitag zehn Aufgaben zu Brüchen zusammen“: Mit einem Schlüssel plant und verteilt Claude Code in Ihrem Namen Aufgaben in mehreren Fächern, in jedem Fach mit genau Ihren Rechten. Ergebnisse sieht es nur pseudonymisiert, ohne Namen.</p>
         : <p className="muted">Mit einem Schlüssel plant und verteilt Claude Code in deinem Namen Aufgaben, mit genau deinen Rechten. Ergebnisse sieht es nur pseudonymisiert, ohne Namen.</p>}
       {data && !data.enabled && <div className="notice notice-info"><p>Der MCP-Zugang ist auf dem Server gerade abgeschaltet. Schlüssel lassen sich trotzdem anlegen.</p></div>}
       {error && <ErrorBox message={error} onRetry={() => void load()} />}

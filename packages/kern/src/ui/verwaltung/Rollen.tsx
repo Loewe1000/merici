@@ -27,15 +27,16 @@ function ergebnisText(n: { geaendert: number; wartet: number }): string {
 function Zelle({ z, fach, onBearbeiten, name }: { z: RollenZelle | undefined; fach: RollenFach; name: string; onBearbeiten: () => void }) {
   if (!z) return <span className="vw-keine-lehrkraft">keine Lehrkraft</span>;
   const rollen = rollenDerZelle(z, fach.katalog);
+  const stift = `Rollen von ${name || "ohne Namen"} in ${fachName(fach.fach)} bearbeiten`;
   return (
     <span className="vw-rollen-zelle">
       <span className="vw-marken">
-        {rollen.length === 0 && <span className="muted">keine Rolle</span>}
+        {rollen.length === 0 && <span className="vw-keine-rolle">keine Rolle</span>}
         {rollen.map((r) => r === "admin" && z.adminQuelle === "betrieb"
           ? <span key={r} className="rl-implicit rl-admin" title="durch den Betreiber festgelegt, hier nicht änderbar">Fach-Admin <Lock size={13} aria-hidden="true" /><span className="visually-hidden"> (durch den Betreiber festgelegt)</span></span>
           : <span key={r} className={"rl-implicit" + (r === "admin" ? " rl-admin" : "")}>{rollenName(r)}</span>)}
       </span>
-      <button type="button" className="vw-stift" onClick={onBearbeiten} title="Bearbeiten" aria-label={`Rollen von ${name} in ${fachName(fach.fach)} bearbeiten`}><Pencil size={17} aria-hidden="true" /></button>
+      <button type="button" className="vw-stift" onClick={onBearbeiten} title={stift} aria-label={stift}><Pencil size={17} aria-hidden="true" /></button>
     </span>
   );
 }
@@ -51,6 +52,9 @@ function BearbeitenDialog({ person, fach, ich, zweitbestaetigung, onClose, onGes
   const selbst = person.person === ich;
   const rollen = setzbar(fach);
   const betrieb = z.admin && z.adminQuelle === "betrieb";
+  // Sich selbst etwas geben heißt anfragen: Der Knopf sagt das, sobald ein neues Häkchen dabei ist
+  const anfrage = selbst && zweitbestaetigung && rollen.some((r) => wahl.has(r) && !vorher.has(r));
+  const entzug = rollen.some((r) => !wahl.has(r) && vorher.has(r));
 
   async function speichern() {
     setBusy(true);
@@ -80,12 +84,12 @@ function BearbeitenDialog({ person, fach, ich, zweitbestaetigung, onClose, onGes
       onClose={onClose}
       actions={<>
         <button type="button" className="button secondary" onClick={onClose} disabled={busy}>Abbrechen</button>
-        <button type="button" className="button primary" data-autofocus onClick={() => void speichern()} disabled={busy}>{busy ? "Einen Moment …" : "Speichern"}</button>
+        <button type="button" className="button primary" data-autofocus onClick={() => void speichern()} disabled={busy}>{busy ? "Einen Moment …" : !anfrage ? "Speichern" : entzug ? "Speichern und anfragen" : "Anfrage senden"}</button>
       </>}
     >
       {selbst && (
         <p className="muted">{zweitbestaetigung
-          ? "Das sind Ihre eigenen Rollen. Was Sie sich selbst geben, wirkt erst nach der Bestätigung durch eine zweite Plattform-Admin-Person."
+          ? "Das sind Ihre eigenen Rollen. Was Sie sich selbst geben, wirkt erst nach der Bestätigung durch eine zweite Plattform-Admin-Person. Die Anfrage gilt 24 Stunden, danach muss sie neu gestellt werden."
           : "Das sind Ihre eigenen Rollen. Sich selbst etwas zu geben, braucht eine zweite Plattform-Admin-Person. Entziehen geht sofort."}</p>
       )}
       {person.gesperrt && <p className="muted">Diese Person ist gesperrt. Ihre Rollen bleiben stehen, wirken aber nicht.</p>}
@@ -149,6 +153,8 @@ export function RollenSeite() {
     try { await aufruf(); setMeldung(text); await laden(); } catch (err) { const f = fehlerSicht(err); setAktionsFehler(f.frisch ? `${f.text} ${FRISCH_HINWEIS}` : f.text); } finally { setBusy(false); }
   };
 
+  /** Admins aus der Betreibereinstellung in einem Fach (sie lassen sich hier nicht entziehen) */
+  const betrieb = (f: string) => (daten?.personen ?? []).filter((p) => p.zellen[f]?.admin && p.zellen[f]?.adminQuelle === "betrieb").length;
   const offen = bearbeiten && daten ? { person: daten.personen.find((p) => p.person === bearbeiten.person), fach: ok.find((f) => f.fach === bearbeiten.fach) } : null;
 
   return (
@@ -169,13 +175,6 @@ export function RollenSeite() {
           {sichtbar.filter((f) => f.status === "nicht-erreichbar").map((f) => (
             <p key={f.fach} className="muted">{fachName(f.fach)} ist gerade nicht erreichbar. Die anderen Fächer lassen sich trotzdem bearbeiten.</p>
           ))}
-          <details className="ka-aufklapp vw-rollen-erklaerung">
-            <summary>Was bedeuten die Rollen?</summary>
-            <ul className="ka-punkte-liste">
-              <li><strong>Fach-Admin</strong> {ROLLEN_TEXT.admin} Vergeben nur Plattform-Admins.</li>
-              {["review", "author", "moderator", "topics", "mcp"].filter((r) => alleRollen.includes(r)).map((r) => <li key={r}><strong>{rollenName(r)}</strong> {ROLLEN_TEXT[r]}</li>)}
-            </ul>
-          </details>
           <div className="rl-tools">
             <SuchFeld label="Lehrkraft suchen" value={suche} onChange={setSuche} placeholder="Name" />
             <label className="field ka-fach">
@@ -193,7 +192,7 @@ export function RollenSeite() {
               <thead>
                 <tr>
                   <th scope="col">Lehrkraft</th>
-                  {spalten.map((f) => <th scope="col" key={f.fach} className="rl-col">{fachName(f.fach)}<span className="rl-count">{f.adminZahl === 1 ? "1 Admin" : `${f.adminZahl} Admins`}</span></th>)}
+                  {spalten.map((f) => <th scope="col" key={f.fach} className="rl-col">{fachName(f.fach)}<span className="rl-count">{f.adminZahl === 1 ? "1 Admin" : `${f.adminZahl} Admins`}</span>{betrieb(f.fach) > 0 && <span className="vw-fest">{f.adminZahl === 1 ? "vom Betreiber" : `davon ${betrieb(f.fach)} vom Betreiber`}</span>}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -217,6 +216,10 @@ export function RollenSeite() {
           {personen.some((p) => spalten.some((f) => p.zellen[f.fach]?.adminQuelle === "betrieb")) && (
             <p className="muted small-print"><Lock size={13} className="ka-icon" aria-hidden="true" />Vom Betreiber in der Einstellung des Servers festgelegt, hier nicht änderbar.</p>
           )}
+          <ul className="vw-rollen-erklaerung" aria-label="Was die Rollen bedeuten">
+            <li><strong>Fach-Admin</strong> {ROLLEN_TEXT.admin} Vergeben nur Plattform-Admins.</li>
+            {["review", "author", "moderator", "topics", "mcp"].filter((r) => alleRollen.includes(r)).map((r) => <li key={r}><strong>{rollenName(r)}</strong> {ROLLEN_TEXT[r]}</li>)}
+          </ul>
           {ok.some((f) => f.ohnePerson > 0) && (
             <p className="muted small-print">
               Lehrkräfte ohne gemeinsames Konto (lokale Konten, Einladungen) stehen nur in der Verwaltung ihres Fachs: {ok.filter((f) => f.ohnePerson > 0).map((f) => `${fachName(f.fach)} ${f.ohnePerson}`).join(", ")}.

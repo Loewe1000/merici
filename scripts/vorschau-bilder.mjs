@@ -150,13 +150,17 @@ const VERWALTUNG = [
   { id: "konten-offen", rolle: "admin", pfad: vw("/konten"), seite: "2 Konten, Reiter Offen" },
   { id: "konten-personen", rolle: "admin", pfad: vw("/konten"), seite: "2 Konten, Reiter Personen", schritt: kontenReiter(/^Personen/) },
   { id: "konten-person-codes", rolle: "admin", pfad: vw("/konten"), seite: "2 Konten, Personen: ein Kind gesucht (zwei Anmeldecodes)", schritt: personSuchen, element: "section[aria-labelledby=ka-personen]" },
-  { id: "konten-klassen", rolle: "admin", pfad: vw("/konten"), seite: "2 Konten, Reiter Klassenleitung", schritt: kontenReiter(/^Klassenleitung/) },
-  { id: "konten-protokoll", rolle: "admin", pfad: vw("/konten"), seite: "2 und 9 Konten, Reiter Protokoll (Zugriffsprotokoll der fachübergreifenden Ansichten)", schritt: kontenReiter(/^Protokoll/) },
   { id: "klassenleitung", rolle: "admin", pfad: vw("/klassenleitung"), seite: "3 Klassenleitung (Anträge, Eintragen, Rechte)" },
   { id: "uebersicht", rolle: "admin", pfad: vw("/uebersicht"), seite: "4 Klassen und Kinder, Start" },
   { id: "uebersicht-schule", rolle: "admin", pfad: vw("/uebersicht/schule"), seite: "4 Klassen und Kinder, Schule", druck: true },
   { id: "uebersicht-klasse-hinweise", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Hinweise der Woche", druck: true },
   { id: "uebersicht-klasse-matrix", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Matrix", schritt: wartenAufReiter("Matrix") },
+  { id: "uebersicht-klasse-matrix-offen", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Matrix: schmal mit einem aufgeklappten Kind, nach dem Sprung zu den Konten ohne Verknüpfung", schritt: async (p) => {
+    await wartenAufReiter("Matrix")(p);
+    const klappe = p.locator(".ue-klappe").first();
+    if (await klappe.isVisible()) await klappe.click();
+    await p.locator(".ue-sprungmarke").click();
+  } },
   { id: "uebersicht-klasse-zusammenfassung", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Zusammenfassung", schritt: wartenAufReiter("Zusammenfassung") },
   { id: "uebersicht-klasse-10c-matrix", rolle: "admin", pfad: klasseIn(klasseKey("Klasse10c")), seite: "4 Klasse 10c (zwei Fächer, eines ohne Zuweisung), Matrix", schritt: wartenAufReiter("Matrix") },
   { id: "uebersicht-kind", rolle: "admin", pfad: vw(`/uebersicht/kind/${enc(personen.kindMitKonto)}`), seite: "4 Ein Kind über alle Fächer", druck: true },
@@ -164,7 +168,7 @@ const VERWALTUNG = [
   { id: "rollen", rolle: "admin", pfad: vw("/rollen"), seite: "5 Rollen aller Fächer mit offener Freigabe einer Selbstvergabe", druck: true },
   { id: "rollen-dialog", rolle: "admin", pfad: vw("/rollen"), seite: "5 Rollen bearbeiten (Lehrkraft in Mathe)", schritt: rollenDialog("Nils Amberg", "Mathe"), ansicht: true },
   { id: "rollen-dialog-selbst", rolle: "admin", pfad: vw("/rollen"), seite: "5 Eigene Rollen bearbeiten (Betreibereinstellung, Hinweis zur zweiten Person)", schritt: rollenDialog("Ada Weidenfeld", "Mathe"), ansicht: true },
-  { id: "zugriffe", rolle: "admin", pfad: vw("/zugriffe"), seite: "9 Zugriffsprotokoll über die eigene Adresse" },
+  { id: "zugriffe", rolle: "admin", pfad: vw("/zugriffe"), seite: "9 Zugriffsprotokoll (eigene Seite)" },
   ...[["", "Schule"], ["/kalender", "Schulkalender"], ["/mitteilungen", "Mitteilungen"], ["/email", "E-Mails"], ["/anmeldung", "Anmeldung"], ["/betrieb", "Betrieb"]]
     .map(([teil, name]) => ({ id: `einstellungen${teil.replace("/", "-")}`, rolle: "admin", pfad: vw(`/einstellungen${teil}`), seite: `6 Einstellungen, Reiter ${name}` })),
   { id: "einstellungen-ferien-vorschau", rolle: "admin", pfad: vw("/einstellungen/kalender"), seite: "6 Einstellungen, Schulkalender mit Vorschau des Ferien-Abrufs", antworten: FERIEN_VORSCHAU, schritt: knopf(/abrufen|OpenHolidays/i), element: "section[aria-labelledby=vw-kalender]" },

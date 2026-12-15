@@ -41,7 +41,8 @@ export interface AktiveKlassenZeile { id: string; gruppenKey: string; klasseName
 export interface AktiveKinderZeile { id: string; lehrkraft: string; kind: string; gueltigBis: string | null }
 export interface KlasseUebersicht { gruppenKey: string; name: string; jahrgang: number | null; schluesselArt: string; verknuepfbar: boolean; aktive: number }
 export interface RechtZeile { personId: string; name: string; recht: "ansicht-admin" | "schulzahlen"; vergebenAm: string }
-export interface UebernahmeZeile { personId: string; name: string }
+/** `faecher`: in welchen Fächern die Person Admin ist (nur Verwaltung an der Wurzel) */
+export interface UebernahmeZeile { personId: string; name: string; faecher?: string[] }
 
 /** GET /plattform/klassenleitung */
 export interface KlassenleitungAdmin {
@@ -140,7 +141,8 @@ export function liesKlassenleitungAdmin(w: unknown): KlassenleitungAdmin | null 
   });
   const uebernahme = liste(w.uebernahme).flatMap((z): UebernahmeZeile[] => {
     const personId = str(z.personId);
-    return personId ? [{ personId, name: str(z.name) ?? "" }] : [];
+    const faecher = Array.isArray(z.faecher) ? z.faecher.filter((f): f is string => typeof f === "string") : [];
+    return personId ? [{ personId, name: str(z.name) ?? "", ...(faecher.length ? { faecher } : {}) }] : [];
   });
   return { bestaetigung: modus(w.bestaetigung), zweitbestaetigung: w.zweitbestaetigung === true, maxJeKlasse: zahl(w.maxJeKlasse) ?? 3, antraege, aktive, kinder, klassen, rechte, uebernahme };
 }

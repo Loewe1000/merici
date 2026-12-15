@@ -66,6 +66,8 @@ export interface KlassenleitungAbhaengigkeiten {
    * aus fachAdmins.
    */
   fachAdminPersonen?: (c: Context, k: KontoKontext) => string[];
+  /** In welchen Fächern ist eine dieser Personen Admin? Nur zur Anzeige in der Liste der Einmal-Übernahme (Verwaltung an der Wurzel) */
+  fachAdminFaecher?: (c: Context, personId: string) => string[];
 }
 
 const tabelleDa = (roh: KontoRoh, name: string) => !!eine(roh, "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?", name);
@@ -378,7 +380,7 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
     const uebernahme = [...new Set(adminPersonen(c, k))]
       .filter((p) => !rechte.some((r) => r.personId === p && r.recht === "ansicht-admin"))
       .filter((p) => !alle<{ iserv_uuid: string | null }>(k.roh, "SELECT iserv_uuid FROM konto__identitaet WHERE person_id = ?", p).some((i) => i.iserv_uuid && liste.has(i.iserv_uuid.toLowerCase())))
-      .map((p) => ({ personId: p, name: personName(k.roh, p, k.fach) }));
+      .map((p) => ({ personId: p, name: personName(k.roh, p, k.fach), ...(deps.fachAdminFaecher ? { faecher: deps.fachAdminFaecher(c, p) } : {}) }));
     return { bestaetigung: klassenlehrkraftBestaetigung(env()), zweitbestaetigung: zweitbestaetigungAktiv(env()), maxJeKlasse: MAX_AKTIVE_JE_KLASSE, antraege, aktive, kinder, klassen, rechte, uebernahme };
   })));
 

@@ -10,7 +10,8 @@ import { VERWALTUNG_MCP_QUELLE } from "./quelle";
 import { meineRollen, sichtbareFaecher } from "./rollen-logik";
 import "../roles.css";
 
-const ja = (b: boolean) => (b ? "ja" : "nein");
+/** Plattform-Admins sehen Klassen und Zahlen schon wegen dieser Rolle, ein „nein“ bei den einzelnen Rechten wäre irreführend */
+const ja = (b: boolean, plattformAdmin = false) => (b ? "ja" : plattformAdmin ? "ja, als Plattform-Admin" : "nein");
 
 export function MeinZugang({ ich }: { ich: VerwaltungIch }) {
   const betrieb = ich.faecher.some((f) => f.status === "ok" && f.admin && f.adminBetrieb);
@@ -25,13 +26,14 @@ export function MeinZugang({ ich }: { ich: VerwaltungIch }) {
         <h2 id="mz-alle" className="section-title">Über alle Fächer</h2>
         <dl className="vw-rechte">
           <dt>Plattform-Admin</dt><dd>{ja(ich.plattformAdmin)}</dd>
-          <dt>Ansicht aller Klassen</dt><dd>{ja(ich.ansichtAdmin)}</dd>
-          <dt>Zahlen der Schule</dt><dd>{ja(ich.schulzahlen)}</dd>
+          <dt>Ansicht aller Klassen</dt><dd>{ja(ich.ansichtAdmin, ich.plattformAdmin)}</dd>
+          <dt>Zahlen der Schule</dt><dd>{ja(ich.schulzahlen, ich.plattformAdmin)}</dd>
           <dt>Klassenleitung</dt><dd>{ich.klassenleitungen.length === 0 ? "keine" : ich.klassenleitungen.length === 1 ? "1 Klasse" : `${ich.klassenleitungen.length} Klassen`}</dd>
           <dt>Einzelne Kinder</dt><dd>{ich.einzelkinder === 0 ? "keine" : ich.einzelkinder === 1 ? "1 Kind" : `${ich.einzelkinder} Kinder`}</dd>
           {ich.antragOffen && <><dt>Offener Antrag</dt><dd>ja, noch nicht bestätigt. Der Stand steht in jedem Fach in „Mein Konto“.</dd></>}
         </dl>
-        <p className="muted">Diese Rechte vergibt ein Plattform-Admin.</p>
+        {!ich.plattformAdmin ? <p className="muted">Diese Rechte vergibt ein Plattform-Admin.</p>
+          : ich.menue.includes("klassenleitung") && <p className="muted">Rechte für andere Personen vergeben Sie unter <a href={verwaltungHref.klassenleitung()}>Klassenleitung</a>.</p>}
       </section>
       <section className="section vw-karte" aria-labelledby="mz-fach">
         <h2 id="mz-fach" className="section-title">Je Fach</h2>

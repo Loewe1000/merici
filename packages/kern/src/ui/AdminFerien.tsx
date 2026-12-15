@@ -96,20 +96,25 @@ export function AdminFerien({ quelle = FACH_QUELLE }: { quelle?: FerienQuelle } 
   const ersteListe = !!quelle.alleFaecher && data.global === false;
   return (
     <div className="admin-ferien" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <p className="muted small-print">
+      {zentral ? (
+        <p className="muted">
+          Die niedersächsischen Schulferien gelten für alle Fächer und bestimmen, welche Tage Schultage sind. {data.knownUntil ? <strong>Bekannt bis {day(data.knownUntil)}.</strong> : "Keine Ferien gespeichert."}
+          {" "}Beim Abruf gehen nur Bundesland und Zeitraum an OpenHolidays, keine Daten von Kindern.
+        </p>
+      ) : <p className="muted small-print">
         Niedersächsische Schulferien. Sie bestimmen, welche Tage Schultage sind. {data.knownUntil ? <strong>Bekannt bis {day(data.knownUntil)}.</strong> : "Keine Ferien gespeichert."}
-      </p>
+      </p>}
       {nurLesen && (
         <p className="notice" role="note">
           Die Ferien gelten für alle Fächer. Ändern lassen sie sich in der <a href={inVerwaltung(verwaltungHref.einstellungen())}>Verwaltung unter „Einstellungen“</a>.
         </p>
       )}
       {ersteListe && (
-        <p className="muted small-print">Bisher hat jedes Fach seine eigene Liste, hier steht eine davon. Mit „Übernehmen“ gilt die Liste für alle Fächer.</p>
+        <p className="notice notice-info" role="note">Noch führt jedes Fach seine eigene Liste, unten steht eine davon. Der Knopf zeigt zuerst eine Vorschau, danach gilt eine Liste für alle.</p>
       )}
       {!nurLesen && <p>
         <button type="button" className="button primary" disabled={busy !== null} onClick={() => void fetchPreview()}>
-          <RefreshCw size={18} aria-hidden="true" /> {busy === "preview" ? "Wird abgerufen …" : "Von OpenHolidays aktualisieren"}
+          <RefreshCw size={18} aria-hidden="true" /> {busy === "preview" ? "Wird abgerufen …" : ersteListe ? "Eine Liste für alle Fächer abrufen" : "Von OpenHolidays aktualisieren"}
         </button>
       </p>}
       {error && <ErrorBox message={error} />}
@@ -146,7 +151,7 @@ export function AdminFerien({ quelle = FACH_QUELLE }: { quelle?: FerienQuelle } 
             <div key={jahr} className="vw-tabelle-rahmen">
               <table className="vw-tabelle">
                 <thead><tr><th scope="col">Schuljahr {jahr}/{String(jahr + 1).slice(2)}</th><th scope="col">Zeitraum</th></tr></thead>
-                <tbody>{rows.map((row) => <tr key={row.id}><th scope="row">{row.name}</th><td>{range(row.from, row.to)}</td></tr>)}</tbody>
+                <tbody>{rows.map((row) => <tr key={row.id}><th scope="row">{row.name.charAt(0).toUpperCase() + row.name.slice(1)}</th><td>{range(row.from, row.to)}</td></tr>)}</tbody>
               </table>
             </div>
           ))}

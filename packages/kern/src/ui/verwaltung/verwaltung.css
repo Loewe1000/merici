@@ -23,8 +23,8 @@
 /* Eine Breite und ein Seitenrand für Kopf und Inhalt: alles beginnt an derselben linken Kante (die Regeln der Fächer unter .shell.teacher gelten hier nicht) */
 .vw { --vw-max: var(--page-max, 1200px); --vw-rand: clamp(16px, 3vw, 32px); }
 .vw .page { max-width: var(--vw-max); padding-inline: var(--vw-rand); box-sizing: border-box; width: 100%; }
-.vw .page :is(p, .notice) { max-width: 80ch; }
-.vw .page .ue-seite p, .vw .page.ue-seite :is(p, .notice, .ue-teil) { max-width: none; }
+.vw .page p { max-width: 70ch; }
+.vw .page .ue-seite p, .vw .page.ue-seite :is(p, .notice, .ue-teil), .vw .page .notice p { max-width: none; }
 .vw .page .section > .muted, .vw .page > .muted { margin: 0 0 12px; }
 /* eine Schriftgröße für alle Erklärtexte */
 .vw .page :is(p.muted, p.small-print) { font-size: .94rem; }
@@ -40,8 +40,12 @@
 .vw-kopf-knopf:disabled { opacity: .6; cursor: default; }
 .vw-menue { grid-column: 2; grid-row: 1; display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .vw-menue::-webkit-scrollbar { display: none; }
+.vw-menue.mehr-rechts { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.vw-menue.mehr-links { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.vw-menue.mehr-links.mehr-rechts { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 .vw-menue-gruppe { display: flex; flex: none; }
-.vw-menue-gruppe + .vw-menue-gruppe { margin-left: 6px; padding-left: 6px; background: linear-gradient(var(--line-strong), var(--line-strong)) left center / 1px 18px no-repeat; }
+/* Trennstriche zwischen den Gruppen nur, wo sicher alles in eine Zeile passt; darunter eine gleichmäßige Leiste */
+@media (min-width: 1100px) { .vw-menue-gruppe + .vw-menue-gruppe { margin-left: 6px; padding-left: 6px; background: linear-gradient(var(--line-strong), var(--line-strong)) left center / 1px 18px no-repeat; } }
 .vw-menue a { padding: 0 8px; min-height: 44px; display: inline-flex; align-items: center; flex: none; color: inherit; font-size: .96rem; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
 .vw-menue a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 650; }
 @media (hover: hover) { .vw-menue a:hover { color: var(--accent-strong); } }
@@ -52,51 +56,60 @@
   .vw-menue { grid-column: 1 / -1; grid-row: 2; margin-inline: -8px; }
 }
 @media (max-width: 899px) {
-  .vw-menue a { padding: 0 6px; font-size: .9rem; }
-  .vw-menue { margin-inline: -6px; }
-  .vw-menue-gruppe + .vw-menue-gruppe { margin-left: 4px; padding-left: 4px; }
+  .vw-menue a { font-size: .94rem; }
 }
 /* Karten: gleicher Rand, Abstand und Radius auf allen Seiten */
 .vw-karte { box-sizing: border-box; border: 1px solid var(--line, #e3e3e3); border-radius: 12px; padding: 16px; background: var(--surface); }
 .vw-karte > :first-child { margin-top: 0; }
 .vw-karte > :last-child { margin-bottom: 0; }
 .vw-karte + .vw-karte { margin-top: 12px; }
-.vw-kacheln { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.vw-kacheln { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
 .vw-kacheln > .vw-karte { margin-top: 0; }
 .vw-kacheln--eine { grid-template-columns: minmax(0, 1fr); }
 .vw-kachel { display: flex; flex-direction: column; gap: 12px; }
 .vw-kachel > h2 { margin: 0; font-size: 1.1rem; }
 .vw-kachel h3 { margin: 0 0 4px; font-size: .9rem; font-weight: 650; color: var(--muted); }
 .vw-kachel p { margin: 0; }
-.vw-kachel--aus { background: none; }
+.vw-kachel--aus { background: none; gap: 6px; }
 .vw-kachel-teile { display: grid; gap: 14px 40px; }
 .vw-kacheln--eine .vw-kachel-teile { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .vw-kachel-links { list-style: none; padding: 0; margin: 0; display: grid; }
-.vw-kachel-links li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; border-top: 1px solid var(--line); }
+.vw-kachel-links li { border-top: 1px solid var(--line); }
 .vw-kachel-links li:first-child { border-top: 0; }
-.vw-kachel-links a { display: flex; align-items: center; align-self: stretch; flex: 1; font-weight: 600; }
+.vw-kachel-links a { display: flex; align-items: center; gap: 8px; min-height: 44px; color: inherit; text-decoration: none; }
+.vw-kachel-links a > * { flex: none; }
+.vw-kachel-links .vw-kachel-name { flex: 1; min-width: 0; font-weight: 600; }
+.vw-kachel-links a > .muted { font-size: .94rem; }
+@media (hover: hover) { .vw-kachel-links a:hover .vw-kachel-name { text-decoration: underline; text-underline-offset: 3px; } }
 .vw-kachel .vw-kachel-fuss { margin-top: auto; }
 /* Block „Offen“ der Startseite und offene Zahlen der Fächer */
+.vw-offen-faecher { display: flex; flex-wrap: wrap; gap: 0 16px; position: relative; z-index: 1; }
+.vw-offen-faecher a { display: inline-flex; align-items: center; min-height: 36px; font-size: .94rem; font-weight: 600; }
 .vw .tabs-count.vw-offen-zahl { background: var(--accent-soft); color: var(--accent-strong); font-size: .84rem; white-space: nowrap; }
 .vw-offen .row-icon { align-self: center; display: flex; justify-content: center; min-width: 32px; }
 .vw-offen-leer { display: flex; align-items: center; gap: 8px; }
 .vw-rechte { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 24px; margin: 0 0 12px; }
 .vw-rechte dt { font-weight: 600; }
 .vw-rechte dd { margin: 0; overflow-wrap: anywhere; }
-.vw-tabelle { border-collapse: collapse; width: 100%; max-width: 640px; }
+.vw-tabelle { border-collapse: collapse; width: 100%; }
 .vw-tabelle th, .vw-tabelle td { text-align: left; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line, #e3e3e3); font-weight: 400; vertical-align: middle; }
 .vw-tabelle tbody th { width: 14rem; font-weight: 600; }
 .vw-tabelle thead th { font-size: .88rem; font-weight: 650; color: var(--muted); }
 .vw-tabelle tbody tr:last-child > * { border-bottom: 0; }
 .vw-tabelle + p { margin-top: 12px; }
-.vw-tabelle-rahmen { max-width: 640px; box-sizing: border-box; padding: 4px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.vw-tabelle-rahmen { box-sizing: border-box; padding: 4px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .vw-tabelle-rahmen + .vw-tabelle-rahmen { margin-top: 12px; }
 .vw-mein-zugang .mcp-page, .vw-mein-zugang .mcp-section { margin: 0; }
 .vw-mein-zugang > .vw-karte { margin-top: 0; }
-.vw-keine-lehrkraft { color: var(--muted); font-style: italic; font-size: .88rem; }
-.admin-verwaltung-hinweis { margin: 0 0 12px; }
+/* beide leeren Zustände gleich groß und leise; nur „keine Lehrkraft“ kursiv, denn dort gibt es nichts zu bearbeiten */
+.vw-keine-lehrkraft, .vw-keine-rolle { color: var(--muted); font-size: .88rem; }
+.vw-keine-lehrkraft { font-style: italic; }
 .vw-abmelden-fehler { flex-basis: 100%; text-align: right; color: var(--danger, #b42318); font-size: 0.9rem; }
-.vw-anmelden { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Anmelden und Hinweise ohne Inhalt: eine schmale Karte in der Mitte, oben derselbe Abstand wie auf allen Seiten */
+.vw .page .vw-mitte { width: 100%; max-width: 480px; margin: 24px auto 0; padding: 24px; }
+.vw-mitte .page-head { margin-top: 0; }
+.vw .page .vw-karte.vw-mitte > p:nth-child(n) { margin: 16px 0 0; }
+.vw-textlink { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 /* Marken, Platzhalter und Knöpfe: gut lesbar und überall gleich (auch in Dialogen an <body>) */
 :root[data-verwaltung="an"] .rl-implicit { font-size: .84rem; color: var(--ink); }
 :root[data-verwaltung="an"] .rl-implicit.rl-admin { color: var(--accent-strong); }
@@ -106,19 +119,25 @@
 /* Rollen je Fach (Paket 17.2) */
 .vw .rl-page { gap: 16px; }
 .vw .rl-page .ka-bereich { margin: 0; }
-.vw .rl-page .ka-liste, .vw .ka-seite { max-width: none; }
+.vw .rl-page .ka-liste, .vw .ka-seite .ka-liste, .vw .ka-seite { max-width: none; }
 .vw-rollen-rahmen { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .vw-rollen-rahmen:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .vw-rollen-tabelle.rl-table { border: 0; border-radius: 0; overflow: visible; }
 .vw-rollen-tabelle td, .vw-rollen-tabelle thead th.rl-col { text-align: left; }
 .vw-rollen-tabelle .rl-name { min-width: 12em; overflow-wrap: normal; }
-.vw-rollen-zelle { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.vw-rollen-zelle { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.vw-rollen-zelle > .vw-marken { flex: 1 1 0; min-width: 0; }
+.vw-rollen-zelle > .vw-stift { flex: none; }
+.vw-fest { display: block; font-weight: 400; }
+.vw-rollen-erklaerung { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .94rem; color: var(--muted); }
+.vw-rollen-erklaerung strong { color: var(--ink); }
 .vw-marken { display: flex; flex-wrap: wrap; gap: 4px; }
 .vw-stift { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); cursor: pointer; }
 @media (hover: hover) { .vw-stift:hover { background: var(--surface-2); } }
 @media (min-width: 900px) {
-  .vw-rollen-tabelle.rl-table { min-width: 760px; }
+  .vw-rollen-tabelle.rl-table { min-width: 940px; table-layout: fixed; }
   .vw-rollen-tabelle .rl-col { width: 20%; }
+  .vw-rollen-tabelle.rl-table td { padding: 8px 6px 8px 10px; }
   .vw-rollen-tabelle.rl-table tbody th.rl-name { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 }
 @media (max-width: 899px) {
@@ -140,8 +159,24 @@
 .vw .tabs.ka-reiter button[aria-selected="true"] { border-bottom-color: var(--accent); background: none; box-shadow: none; }
 .vw .row.compact.ka-person { padding-block: 4px; align-items: center; }
 .vw .ka-person .ka-knoepfe { align-self: center; align-items: center; flex-wrap: nowrap; }
-.vw .ka-person .ka-details > summary { min-height: 28px; }
-.ka-listenkopf { margin: 8px 0 0; padding-left: 16px; font-size: .88rem; color: var(--muted); }
+/* die Fächer in der Unterzeile öffnen die einzelnen Verbindungen; „Auskunft“ als Text, damit die Spalte ruhig bleibt */
+.ka-faecher { display: inline-flex; align-items: center; gap: 2px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--accent-strong); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ka-faecher svg { flex: none; transition: transform .15s; }
+.ka-faecher[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ka-auskunft-knopf { min-height: 44px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--accent-strong); font: inherit; font-size: .94rem; font-weight: 600; cursor: pointer; }
+@media (hover: hover) { .ka-auskunft-knopf:hover { background: var(--surface-2); } .ka-faecher:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.vw .ka-hilfe-zeile { margin: 0; }
+.vw .ka-hilfe-zeile > summary { width: fit-content; min-height: 44px; color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+.ka-frage .pop-button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--muted); cursor: pointer; }
+.ka-frage-text { max-width: 22rem; padding: 4px 8px; white-space: normal; }
+.ka-frage-text p { margin: 0 0 6px; }
+.vw .ka-plattform, .vw .ka-seite > .ka-plattform:nth-child(2) { margin-top: 0; }
+.vw .ka-reiterzeile { flex-wrap: nowrap; border-bottom: 1px solid var(--line); margin-top: 0; }
+.vw .ka-reiterzeile .tabs.ka-reiter { width: auto; flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+.vw .ka-inhalt > .ka-bereich:first-child, .vw .ka-seite > .ka-bereich:first-child { margin-top: 0; }
+.ka-weiter { margin: 0 0 8px; }
+.ka-fachmarken { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.vw .ka-uebernehmen { display: flex; width: fit-content; margin: 12px 0 0 auto; }
 .ka-mehr-menue .pop-button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--muted); cursor: pointer; }
 @media (hover: hover) { .ka-mehr-menue .pop-button:hover { background: var(--surface-2); color: var(--ink); } }
 /* Einstellungen für alle Fächer (Paket 17.3) */

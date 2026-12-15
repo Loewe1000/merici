@@ -111,7 +111,7 @@
 .ka-personwahl { display: grid; gap: 6px; min-width: 240px; flex: 1 1 280px; max-width: 360px; }
 .ka-treffer { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .ka-treffer .button { width: 100%; justify-content: flex-start; text-align: left; }
-.ka-id > summary { cursor: pointer; color: var(--muted); font-size: .94rem; min-height: 32px; display: flex; align-items: center; }
+.ka-id > summary { cursor: pointer; color: var(--accent-strong, var(--accent)); font-size: .94rem; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
 .ka-id-feld { width: 100%; min-height: 44px; padding: 8px 12px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 16px; }
 .ka-gewaehlt p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ka-bereich .button:disabled { opacity: .72; }
