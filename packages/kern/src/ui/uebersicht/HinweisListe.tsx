@@ -3,9 +3,10 @@
 import { Check, Info } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { UebersichtHinweis } from "../../shared/kennzahlen";
-import { zeilenHref } from "./adressen";
+import { useUebersichtAdressen } from "./adressenKontext";
 
 export function HinweisListe({ hinweise, mitName = true, beschriftung }: { hinweise: readonly UebersichtHinweis[]; mitName?: boolean; beschriftung?: string }) {
+  const zeilenHref = useUebersichtAdressen().href.zeile;
   return (
     <ul className="ue-hinweise" aria-label={beschriftung}>
       {hinweise.map((h, i) => (

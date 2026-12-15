@@ -28,6 +28,8 @@ export interface KontoMe {
   vorname?: string;
   /** Konto-Schicht läuft, die Neuanmeldung beim Anbieter nach dem Abmelden ist aus (OIDC_NACH_ABMELDEN) und die Anmeldung kam über IServ: Hinweis, dass die IServ-Sitzung bleibt */
   iservBleibt?: true;
+  /** fachunabhängige Verwaltung an (KONTO_VERWALTUNG) und die Person ist Lehrkraft mit Konto-Sitzung dieses Browsers: Link „Verwaltung“ der Startseite */
+  verwaltung?: true;
 }
 
 /** Antwort 401 von /api/me mit code „no-assignment“: Konto-Sitzung da, im Fach aber (noch) keine frische Zuordnung */

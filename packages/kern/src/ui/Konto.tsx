@@ -14,6 +14,7 @@ import { PageHead } from "./layout";
 import { KontoAntrag } from "./KontoAntrag";
 import { KlassenleitungMeinKonto } from "./KlassenleitungMeinKonto";
 import { KontoBenachrichtigungen } from "./KontoBenachrichtigungen";
+import { inVerwaltung } from "./verwaltung/adressen";
 import "./konto.css";
 
 export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: () => void }) {
@@ -112,6 +113,14 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
             {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin); Admins verbinden selbst in der Verwaltung */}
             {user.role === "teacher" && !user.isAdmin && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
             {user.role === "teacher" && me.schicht && me.sitzungAn && kontoUebersichtAktiv() && <KlassenleitungMeinKonto admin={!!user.isAdmin} />}
+            {/* Verwaltung an der Wurzel (Paket 17): nur für Lehrkräfte mit Konto-Sitzung, wenn der Server sie anbietet (KONTO_VERWALTUNG) */}
+            {user.role === "teacher" && me.verwaltung && (
+              <section aria-labelledby="konto-verwaltung-titel">
+                <h2 id="konto-verwaltung-titel" className="konto-titel">Verwaltung</h2>
+                <p className="konto-text">Konten, Klassenleitung und Übersichten über alle Fächer.</p>
+                <p><a className="button small secondary" href={inVerwaltung()}>Verwaltung</a></p>
+              </section>
+            )}
             <section className="konto-aktionen" aria-labelledby="konto-abmelden-titel">
               <h2 id="konto-abmelden-titel" className="konto-titel">Abmelden</h2>
               {mehrere ? (

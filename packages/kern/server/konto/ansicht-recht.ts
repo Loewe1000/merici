@@ -31,7 +31,7 @@ import { aktiveEinzelkinder, aktiveKlassen, hatOffenenAntrag } from "./klassenle
 import { istPlattformAdminUuid } from "./plattform-admin.ts";
 import { zielPerson } from "./personen.ts";
 import { aktiveRechte } from "./recht.ts";
-import { kontoUebersichtAn } from "./schalter.ts";
+import { kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers } from "./sitzung.ts";
 import { kontoJetzt } from "./uhr.ts";
 
@@ -87,6 +87,15 @@ function frischVorhanden(zeilen: ZeileZ[], jetztMs: number, rolle?: "teacher"): 
   });
 }
 
+/**
+ * Hat die Person überhaupt ein Recht auf eine Ansicht (vor der Frische)? Dieselbe Regel für die Prüfung unten (Schritt 2: sonst 403
+ * keine-berechtigung) und für das Menü „Alle Fächer“ der Verwaltung an der Wurzel (verwaltung-routen.ts): Plattform-Admin aus der Liste (nur als
+ * Lehrkraft), Recht ansicht-admin oder schulzahlen (ohne Schüler-Zuordnung), aktive Klassenleitung oder aktives Einzelkind-Recht.
+ */
+export function ansichtRechtVorhanden(r: { adminListe: boolean; ansichtAdmin: boolean; schulzahlen: boolean; klassen: number; einzelkinder: number }): boolean {
+  return r.adminListe || r.ansichtAdmin || r.schulzahlen || r.klassen > 0 || r.einzelkinder > 0;
+}
+
 export interface AnsichtOptionen {
   secure: boolean;
   env?: Umgebung;
@@ -125,7 +134,7 @@ export function pruefeAnsichtRecht(db: DatabaseSync, c: Context, gegenstand: Geg
     const schulzahlenRecht = rechte.includes("schulzahlen") && keinSchueler;
     const klassenRecht = lehrkraft ? aktiveKlassen(k.roh, person, iso) : [];
     const kinderRecht = lehrkraft ? aktiveEinzelkinder(k.roh, person, iso) : [];
-    const hatRecht = (adminListe && lehrkraft) || adminRecht || schulzahlenRecht || klassenRecht.length > 0 || kinderRecht.length > 0;
+    const hatRecht = ansichtRechtVorhanden({ adminListe: adminListe && lehrkraft, ansichtAdmin: adminRecht, schulzahlen: schulzahlenRecht, klassen: klassenRecht.length, einzelkinder: kinderRecht.length });
     if (!hatRecht) throw new HttpError(403, TEXT_NICHT_BERECHTIGT, { code: "keine-berechtigung" });
 
     // Schritt 2: Frische (Umgebungsliste und Lehrkraft-Rechte brauchen eine frische Lehrkraft-Zuordnung, die beiden Rechte der Tabelle irgendeine frische)
@@ -169,6 +178,16 @@ export function pruefeAnsichtRecht(db: DatabaseSync, c: Context, gegenstand: Geg
       }
     }
   });
+}
+
+/**
+ * Variante für die fachunabhängige Verwaltung (/api/verwaltung/uebersicht/*, Paket 17.4). Die Prüfung oben braucht schon keine Fach-Person (nur die
+ * Konto-Sitzung, die Zuordnungen und die Rechte der Person); diese Variante verlangt zusätzlich den Schalter KONTO_VERWALTUNG (sonst 404 wie ohne
+ * Route) und hat dieselbe Antwort für alles andere. Zugriffsprotokoll, Drosselung und Nachfrage-Regel liegen beim Koordinator und bleiben gleich.
+ */
+export function pruefeVerwaltungsAnsichtRecht(db: DatabaseSync, c: Context, gegenstand: Gegenstand, opt: AnsichtOptionen): Berechtigung {
+  if (!kontoVerwaltungAn(opt.env ?? process.env)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "verwaltung-aus" });
+  return pruefeAnsichtRecht(db, c, gegenstand, opt);
 }
 
 /** Darf diese Anfrage mindestens eine Ansicht öffnen? Für das Menü „Alle Fächer“. Fehler der Prüfung (503) werden weitergereicht. */

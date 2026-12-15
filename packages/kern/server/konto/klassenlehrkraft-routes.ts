@@ -27,7 +27,7 @@ import { classKey } from "../../src/shared/roster-types.ts";
 import { kontoAudit } from "./audit.ts";
 import { alle, eine, type KontoRoh } from "./db.ts";
 import { legeFreigabeAn } from "./freigabe.ts";
-import { klassenDerLehrkraft, istAnkreuzbar } from "./klasse.ts";
+import { klassenDerLehrkraft, istAnkreuzbar, klassenSchluessel } from "./klasse.ts";
 import { ueberUmgebungsanbieter } from "./klassen-mitglieder.ts";
 import {
   aktiveKlassen, aktiveZeilenDerKlasse, beantrageEinzelkind, beantrageKlasse, bestaetigeEinzelkind, bestaetigeKlasse, beendeEigene, beendeEinzelkind, eigeneKinderZeilen,
@@ -59,6 +59,13 @@ export interface KlassenleitungAbhaengigkeiten {
   env?: Umgebung;
   /** Uhr in Millisekunden (nur Tests; sonst die Uhr der Konto-Schicht, uhr.ts) */
   jetzt?: () => number;
+  /** Anderer Prüfer des Plattform-Admins (fachunabhängige Verwaltung, Paket 17); ohne Angabe plattformAdminDerAnfrage mit der Fach-Lehrkraft */
+  pruefer?: (k: KontoKontext, c: Context, jetzt: number) => PlattformAdminSicht | null;
+  /**
+   * Konto-Personen der Fach-Admins für die Einmal-Übernahme (Verwaltung an der Wurzel: Admins aller Fächer). Ohne Angabe die Admins dieses Fachs
+   * aus fachAdmins.
+   */
+  fachAdminPersonen?: (c: Context, k: KontoKontext) => string[];
 }
 
 const tabelleDa = (roh: KontoRoh, name: string) => !!eine(roh, "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?", name);
@@ -214,7 +221,10 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
     return { userId: u.id, person };
   };
 
-  const admin = (c: Context, k: KontoKontext): PlattformAdminSicht | null => plattformAdminDerAnfrage(k, c, deps.fachUser(c), { env: env(), jetzt: jetztMs() });
+  const adminPersonen = (c: Context, k: KontoKontext): string[] =>
+    deps.fachAdminPersonen ? deps.fachAdminPersonen(c, k) : (deps.fachAdmins?.() ?? []).map((id) => personDerFachPerson(k.roh, k.fach, id)).filter((p): p is string => !!p);
+  const admin = (c: Context, k: KontoKontext): PlattformAdminSicht | null =>
+    deps.pruefer ? deps.pruefer(k, c, jetztMs()) : plattformAdminDerAnfrage(k, c, deps.fachUser(c), { env: env(), jetzt: jetztMs() });
   const plattform = (c: Context, k: KontoKontext, opt: { frisch?: boolean } = {}): PlattformAdminSicht => {
     const a = verlangePlattformAdmin(admin(c, k));
     return opt.frisch ? verlangeFrisch(a) : a;
@@ -231,6 +241,18 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
 
   // ---------------------------------------------------------------------------------------------------------------------------------
   // Lehrkraft
+
+  // „Diese Klasse in allen Fächern“ auf der Klassenseite (Paket 17): Gruppenschlüssel einer Klasse DIESES Fachs, wenn die Lehrkraft sie gültig aktiv
+  // leitet, sonst null. Zugeordnet wird über den gemeinsamen Schlüssel der Fach-Klasse (classes.iserv_key, Rückfall auf den nackten Namen wie
+  // klassenSchluessel), nicht über den angezeigten Namen; Fach-Tabelle über die Fach-Verbindung, nur lesend.
+  app.get("/fach-klasse/:classId", (c) => c.json(kontoPruefung(() => {
+    const k = kontext();
+    const l = lehrkraft(c, k);
+    const zeile = deps.db.prepare("SELECT name, iserv_key FROM classes WHERE id = ?").get(c.req.param("classId") ?? "") as { name: string; iserv_key: string | null } | undefined;
+    const schluessel = zeile ? klassenSchluessel(zeile.iserv_key, zeile.name) : null;
+    const gruppenKey = schluessel && aktiveKlassen(k.roh, l.person, jetztIso()).includes(schluessel.key) ? schluessel.key : null;
+    return { gruppenKey };
+  })));
 
   app.get("/", (c) => c.json(kontoPruefung(() => {
     const k = kontext();
@@ -353,7 +375,7 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
     const rechte = alleRechte(k.roh).map((r) => ({ personId: r.personId, name: personName(k.roh, r.personId), recht: r.recht, vergebenAm: r.vergebenAm }));
     // Einmal-Übernahme: die heutigen Admins dieses Fachs mit Konto-Person, die noch kein Recht und keinen Eintrag in der Umgebungsliste haben
     const liste = new Set(plattformAdminUuids(env()));
-    const uebernahme = [...new Set((deps.fachAdmins?.() ?? []).map((id) => personDerFachPerson(k.roh, k.fach, id)).filter((p): p is string => !!p))]
+    const uebernahme = [...new Set(adminPersonen(c, k))]
       .filter((p) => !rechte.some((r) => r.personId === p && r.recht === "ansicht-admin"))
       .filter((p) => !alle<{ iserv_uuid: string | null }>(k.roh, "SELECT iserv_uuid FROM konto__identitaet WHERE person_id = ?", p).some((i) => i.iserv_uuid && liste.has(i.iserv_uuid.toLowerCase())))
       .map((p) => ({ personId: p, name: personName(k.roh, p, k.fach) }));
@@ -494,7 +516,7 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
     return kontoPruefung(() => {
       const k = kontext();
       const a = plattform(c, k, { frisch: true });
-      const erlaubt = new Set((deps.fachAdmins?.() ?? []).map((id) => personDerFachPerson(k.roh, k.fach, id)).filter((p): p is string => !!p));
+      const erlaubt = new Set(adminPersonen(c, k));
       let angefragt = 0;
       let vergeben = 0;
       for (const angabe of personen) {

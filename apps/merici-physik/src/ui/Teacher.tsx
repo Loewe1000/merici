@@ -54,6 +54,7 @@ import { CheckChips, Segment } from "@schule/kern/src/ui/controls";
 import { DueDialog } from "@schule/kern/src/ui/DueDialog";
 import { profil } from "@schule/kern/src/shared/profil";
 import { BuildStamp } from "@schule/kern/src/ui/BuildStamp";
+import { KlasseInAllenFaechern } from "@schule/kern/src/ui/verwaltung/KlasseInAllenFaechern";
 
 export function useClasses() {
   const [classes, setClasses] = useState<ClassInfo[] | null>(null);
@@ -366,6 +367,7 @@ function ClassDetail({ classId, tab, sub, world, show, kapitel, chapterPage, toF
       {classInfo.source === "iserv" && <span>aus IServ</span>}
       {classInfo.source === "demo" && <span className="tag neutral">Beispieldaten</span>}
       {!isOwner && <span className="access-line"><AccessBadge access={access} />{classInfo.ownerName ? (access === "admin" ? ` Lehrkraft: ${classInfo.ownerName}` : ` geteilt von ${classInfo.ownerName}`) : ""}</span>}
+      <KlasseInAllenFaechern klasseId={classInfo.id} />
     </>
   );
   // Teilen, Klassenliste, Unterrichtsstunden und Ausblenden stehen im Reiter „Einstellungen“

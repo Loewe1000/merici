@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const START = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps/merici-alle/start");
 
-interface Zustand { faecher: string[]; lehrkraft: boolean; vorname: string | null; fach?: string | null }
+interface Zustand { faecher: string[]; lehrkraft: boolean; vorname: string | null; fach?: string | null; verwaltung?: boolean }
 interface Modul {
   auswerten(antwort: unknown): string[] | null;
   zustand(antwort: unknown): Zustand | null;
@@ -159,7 +159,7 @@ test("Abmelden schickt POST <fach>/api/logout mit JSON (der Weg der Fächer mit 
 });
 
 test("zustand: Vorname nur ein Wort, ohne Zeichen für HTML; Lehrkraft aus der Rolle in irgendeinem Fach", () => {
-  assert.deepEqual(m.zustand(antwort({ vorname: "Anna Maria Beispiel" })), { faecher: ["mathe", "physik"], lehrkraft: false, vorname: "Anna" });
+  assert.deepEqual(m.zustand(antwort({ vorname: "Anna Maria Beispiel" })), { faecher: ["mathe", "physik"], lehrkraft: false, vorname: "Anna", verwaltung: false });
   assert.equal(m.zustand(antwort({ vorname: "<b>x" }))!.vorname, "bx");
   assert.equal(m.zustand(antwort({ vorname: 5 }))!.vorname, null);
   assert.equal(m.zustand(antwort({ faecher: [{ fach: "mathe", rolle: "student" }, { fach: "musik", rolle: "teacher" }] }))!.lehrkraft, true);
@@ -174,7 +174,7 @@ test("ermittleZustand: kennt das antwortende Fach den Vornamen nicht, fragt es n
     if (url.startsWith("physik/")) throw new Error("503");
     return antwort({ vorname: "Lena Lehrer" });
   });
-  assert.deepEqual(z, { faecher: ["physik", "musik"], lehrkraft: true, vorname: "Lena", fach: "mathe" });
+  assert.deepEqual(z, { faecher: ["physik", "musik"], lehrkraft: true, vorname: "Lena", fach: "mathe", verwaltung: false });
   assert.deepEqual(gefragt, ["mathe/api/konto/me", "physik/api/konto/me", "musik/api/konto/me"], "Informatik (kein Konto) wird nicht gefragt");
 });
 
@@ -201,4 +201,23 @@ test("Startseite bindet das Skript ein, und der Verteiler liefert Dateien dieses
   assert.match(html, /<script src="anmeldezustand\.js" defer><\/script>/);
   assert.match("anmeldezustand.js", /^[a-z0-9-]+\.(svg|png|js)$/, "Namensmuster des Verteilers (startseite())");
   assert.ok(fs.existsSync(path.join(START, "anmeldezustand.js")));
+});
+
+test("Verwaltung (Paket 17): Link nur für Lehrkräfte, deren Konto-Antwort „verwaltung“ meldet", () => {
+  const lehrkraft = { faecher: [{ fach: "mathe", rolle: "teacher" }] };
+  assert.equal(m.zustand(antwort({ ...lehrkraft, verwaltung: true }))!.verwaltung, true);
+  assert.equal(m.zustand(antwort({ ...lehrkraft }))!.verwaltung, false, "ohne Angabe des Servers (Schalter aus) kein Link");
+  assert.equal(m.zustand(antwort({ faecher: [{ fach: "mathe", rolle: "student" }], verwaltung: true }))!.verwaltung, false, "Kinder nie");
+  assert.equal(m.zustand(antwort({ ...lehrkraft, verwaltung: "ja" }))!.verwaltung, false, "nur true zählt");
+
+  const d = dokumentMit(["mathe"]);
+  m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: true, vorname: "Anna", fach: "mathe", verwaltung: true });
+  const link = d.kopf[0]!.kinder.find((k) => k.tag === "a" && k.textContent === "Verwaltung");
+  assert.ok(link, d.zeilenText());
+  assert.equal(link!.attrs.href, "verwaltung/");
+  assert.ok(!/[–—]|\s–\s/.test(d.zeilenText()), "keine Gedankenstriche");
+  const ohne = dokumentMit(["mathe"]);
+  m.zeige(ohne.dokument, { faecher: ["mathe"], lehrkraft: true, vorname: "Anna", fach: "mathe" });
+  assert.ok(!ohne.kopf[0]!.kinder.some((k) => k.textContent === "Verwaltung"), "ohne Schalter wie vorher");
+  assert.equal(ohne.zeilenText(), "Angemeldet als Anna. Mein Konto · Abmelden");
 });

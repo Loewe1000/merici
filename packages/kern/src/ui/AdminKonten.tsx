@@ -12,7 +12,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Ban, GitMerge, Info, Link2, Link2Off, ShieldCheck } from "lucide-react";
 import { kontoUebersichtAktiv } from "../api-basis";
 import { profil } from "../shared/profil";
-import { gemerkterStatus, kontoAdminApi, statusLaden } from "../konto-admin-api";
+import { gemerkterStatus, statusLaden } from "../konto-admin-api";
+import { KontoQuelleRahmen, useKontoQuelle, type KontoQuelle } from "./quellen";
 import { FACH_NAMEN, fachName } from "../shared/konto-types";
 import type { AntragZeile, AuskunftSicht, FachGriff, FachPersonZeile, FachSuchZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, Seite, VerknuepfenVorpruefung, VorschlagZeile, ZugriffsZeile, ZusammenErgebnis } from "../shared/konto-admin-types";
 import { ConfirmDialog, Dialog, ErrorBox, Loading } from "./common";
@@ -165,18 +166,23 @@ export function useKontoAdminStatus(): KontoAdminStatus | null | undefined {
 // Reiter
 
 /** Der Reiter „Konten“ (nur sichtbar, wenn der Status Schicht und eine Berechtigung meldet, siehe konto-admin-text.ts kontenTabSichtbar) */
-export function AdminKonten() {
-  const [status, setStatus] = useState<KontoAdminStatus | null>(() => gemerkterStatus());
+export function AdminKonten({ quelle }: { quelle?: KontoQuelle } = {}) {
+  return <KontoQuelleRahmen quelle={quelle}><AdminKontenSeite /></KontoQuelleRahmen>;
+}
+
+function AdminKontenSeite() {
+  const { kontoAdmin } = useKontoQuelle();
+  const [status, setStatus] = useState<KontoAdminStatus | null>(() => kontoAdmin.gemerkterStatus());
   const [fehler, setFehler] = useState<string | null>(null);
   /** Status neu vom Server lesen (nach Aktionen, beim Zurückkehren in den Tab, jede Minute): „frisch“ läuft nach 15 Minuten ab */
   const neuStatus = useCallback(() => {
-    statusLaden({ neu: true }).then((s) => { setStatus(s); setFehler(null); }).catch((e) => setFehler((alt) => alt ?? fehlerSicht(e).text));
-  }, []);
+    kontoAdmin.statusLaden({ neu: true }).then((s) => { setStatus(s); setFehler(null); }).catch((e) => setFehler((alt) => alt ?? fehlerSicht(e).text));
+  }, [kontoAdmin]);
   useEffect(() => {
     let weg = false;
-    statusLaden().then((s) => { if (!weg) { setStatus(s); setFehler(null); } }).catch((e) => { if (!weg) setFehler(fehlerSicht(e).text); });
+    kontoAdmin.statusLaden().then((s) => { if (!weg) { setStatus(s); setFehler(null); } }).catch((e) => { if (!weg) setFehler(fehlerSicht(e).text); });
     return () => { weg = true; };
-  }, []);
+  }, [kontoAdmin]);
   const plattformAdmin = !!status?.plattformAdmin;
   useEffect(() => {
     if (!plattformAdmin) return;
@@ -218,6 +224,7 @@ export function AdminKonten() {
  * Ende gesetzt und hinter einer sichtbar aufklappbaren Zeile (dort gibt es dieselbe Suche unter „Personen“, mit mehr Möglichkeiten).
  */
 function FachBereich({ eingeklappt = false }: { eingeklappt?: boolean }) {
+  const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const [suche, setSuche] = useState("");
   const gesucht = useVerzoegert(suche.trim(), 300);
   const sucht = gesucht.length >= FACHSUCHE_MIN;
@@ -297,6 +304,7 @@ interface ZusammenFrage { a: string; b: string; text: string; vorschlag?: string
 interface GewaehltePerson extends FachGriff { name: string; rolle: string }
 
 function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neuStatus: () => void }) {
+  const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const [suche, setSuche] = useState("");
   const gesucht = useVerzoegert(suche.trim(), 300);
   const [nurMehrere, setNurMehrere] = useState(false);
@@ -528,6 +536,7 @@ function zusammenText(e: ZusammenErgebnis | null): string {
 // ---- Zusammenführen: vorher zeigen, was passiert, und die zutreffenden Punkte ausdrücklich bestätigen lassen (Plan 2.9)
 
 function ZusammenDialog({ frage, onCancel, onSenden }: { frage: ZusammenFrage; onCancel: () => void; onSenden: (angaben: { a: string; b: string; rollenAusnahme?: boolean; kinderRechteBestaetigt?: boolean; trotzSperrliste?: boolean }) => void }) {
+  const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const manuell = frage.manuell;
   const { daten, fehler, neu } = useLaden<{ v: VerknuepfenVorpruefung | Awaited<ReturnType<typeof kontoAdminApi.zusammenVorpruefung>> }>(
     async () => ({ v: manuell ? await kontoAdminApi.verknuepfenVorpruefung(manuell.a, manuell.b) : await kontoAdminApi.zusammenVorpruefung(frage.a, frage.b) }), true,
@@ -598,6 +607,7 @@ function ZusammenDialog({ frage, onCancel, onSenden }: { frage: ZusammenFrage; o
 
 /** Auswahl einer Fach-Person: Fach wählen, nach dem Namen suchen (mindestens zwei Zeichen), Treffer wählen. Der Server liefert nie eine Liste aller Personen. */
 function FachPersonWahl({ titel, wert, vorbelegtesFach, onWahl }: { titel: string; wert: GewaehltePerson | null; vorbelegtesFach: string; onWahl: (p: GewaehltePerson | null) => void }) {
+  const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const [fach, setFach] = useState(vorbelegtesFach);
   const [suche, setSuche] = useState("");
   const gesucht = useVerzoegert(suche.trim(), 300);
@@ -829,6 +839,7 @@ function zugriffGegenstand(z: ZugriffsZeile): string {
 
 /** Wer wann welche fachübergreifende Ansicht geöffnet, exportiert oder gedruckt hat: nur Zähler je Lehrkraft, Art, Gegenstand und Tag, ohne Inhalte, 180 Tage */
 function Zugriffsprotokoll() {
+  const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const [tage, setTage] = useState("30");
   const [art, setArt] = useState("");
   const liste = useSeitenListe((offset) => kontoAdminApi.zugriffe({ tage: Number(tage), art: art || undefined, offset }), [tage, art]);
@@ -1032,6 +1043,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
 // ---- Auskunft (nur Zahlen)
 
 function AuskunftDialog({ person, onClose }: { person: string; onClose: () => void }) {
+  const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const { daten: antwort, fehler, neu } = useLaden<{ auskunft: AuskunftSicht | null }>(async () => ({ auskunft: await kontoAdminApi.auskunft(person) }), true);
   const daten = antwort?.auskunft ?? null;
   return (

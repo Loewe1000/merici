@@ -5,16 +5,22 @@ import {
   liesKlassenleitungAdmin, liesKlassenleitungMein, liesListe, type KlassenleitungAdmin, type KlassenleitungMein, type ListenErgebnis,
 } from "./shared/konto-klassenleitung-types";
 
-const BASIS = "/api/konto/klassenlehrkraft";
-const lesen = <T,>(pfad: string) => request<T>("GET", `${BASIS}${pfad}`, undefined, { cache: "no-store", quiet401: true });
-const senden = <T,>(pfad: string, body: unknown = {}) => request<T>("POST", `${BASIS}${pfad}`, body, { quiet401: true });
 const enc = encodeURIComponent;
 
 export type RechtName = "ansicht-admin" | "schulzahlen";
 
-export const klassenleitungApi = {
+/** Aufrufe unter einer Basis: Standard die Fach-API, die Verwaltung (Paket 17) reicht /api/verwaltung/konto/klassenlehrkraft herein */
+export function erzeugeKlassenleitungApi(basis = "/api/konto/klassenlehrkraft") {
+  const lesen = <T,>(pfad: string) => request<T>("GET", `${basis}${pfad}`, undefined, { cache: "no-store", quiet401: true });
+  const senden = <T,>(pfad: string, body: unknown = {}) => request<T>("POST", `${basis}${pfad}`, body, { quiet401: true });
+  return {
   // Lehrkraft
   mein: async (): Promise<KlassenleitungMein | null> => liesKlassenleitungMein(await lesen("")),
+  /** Gruppenschlüssel einer Klasse dieses Fachs, wenn die Lehrkraft sie gültig aktiv leitet (Link „Diese Klasse in allen Fächern“) */
+  fachKlasse: async (classId: string): Promise<string | null> => {
+    const r = await lesen<{ gruppenKey?: unknown }>(`/fach-klasse/${enc(classId)}`);
+    return typeof r?.gruppenKey === "string" && r.gruppenKey ? r.gruppenKey : null;
+  },
   beantragen: (gruppenKey: string) => senden<{ ok: true }>("/antrag", { gruppenKey }),
   beenden: (id: string) => senden<{ ok: true }>(`/${enc(id)}/beenden`),
   zweiteBestaetigt: (id: string) => senden<{ ok: true }>(`/${enc(id)}/bestaetigen`),
@@ -41,4 +47,8 @@ export const klassenleitungApi = {
     const antwort = await senden<Record<string, unknown>>("/plattform/rechte/uebernahme", { personen });
     return { angefragt: typeof antwort.angefragt === "number" ? antwort.angefragt : 0, vergeben: typeof antwort.vergeben === "number" ? antwort.vergeben : 0 };
   },
-};
+  };
+}
+
+export type KlassenleitungApi = ReturnType<typeof erzeugeKlassenleitungApi>;
+export const klassenleitungApi: KlassenleitungApi = erzeugeKlassenleitungApi();

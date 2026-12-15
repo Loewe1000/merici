@@ -32,6 +32,7 @@ import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { kontoNachLogin } from "./konto/personen.ts";
 import { fachPersonGesperrt, fachPersonZugeordnet, kontoPruefung, kontoSchichtLaeuft, legeKontoSitzungAn } from "./konto/sitzung.ts";
 import { neuAnmeldenParameter } from "./konto/neu-anmelden.ts";
+import { anmeldeRuecksprung, merkeAnmeldeRuecksprung } from "./konto/anmelde-ruecksprung.ts";
 import {
   STILLE_NEIN_TEXT, STILLE_ROUTE, istDiePerson, istStilleFlow, loescheStilleVersuch, merkeStilleFlow, notiereStilleVersuch, pruefeStilleAnfrage,
   stilleIdentitaetUrteil, stilleRueckkehrPruefen, stilleStartPruefen, type StilleFlowSpalten,
@@ -184,7 +185,7 @@ const canLogin = (provider: RuntimeProvider) => provider.enabled && !!provider.c
  * erwartete Person, und die Antwort ist JSON mit der IServ-Adresse statt einer Weiterleitung (ein Formular-POST mit 302 nach IServ scheitert an
  * form-action der CSP).
  */
-async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, purpose: "login" | "test", actorId: string | null, stille?: { fach: string; personId: string }) {
+async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, purpose: "login" | "test", actorId: string | null, stille?: { fach: string; personId: string }, nach?: string) {
   let configuration: client.Configuration;
   try {
     configuration = await getConfiguration(provider, deps.config.isProduction);
@@ -207,6 +208,8 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
     flowId, state, nonce, codeVerifier, nowIso(), provider.id, purpose, actorId,
   );
   if (stille) merkeStilleFlow(deps.db, flowId, stille.fach, stille.personId);
+  // Ziel nach der Rückkehr aus einer festen Liste (Verwaltung an der Wurzel, nur mit KONTO_VERWALTUNG)
+  else if (purpose === "login") merkeAnmeldeRuecksprung(deps.db, flowId, nach);
 
   const params: Record<string, string> = {
     redirect_uri: provider.redirectUri,
@@ -392,7 +395,7 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
       try { legeKontoSitzungAn(db, c, kontoPerson, { secure: session.secure, uuid: result.user.iserv_uuid }); }
       catch (error) { console.warn(`[konto] Konto-Sitzung nicht ausgestellt: ${(error as Error).message}`); }
     }
-    return c.redirect(ziel(deps, "/"), 302);
+    return c.redirect(anmeldeRuecksprung(flow) ?? ziel(deps, "/"), 302);
   } catch (error) {
     const e = error as Error & { code?: string; error?: string; error_description?: string };
     console.error(`[sso] Anmeldung fehlgeschlagen: ${e.code ?? ""} ${e.error ?? ""} ${e.error_description ?? ""} ${e.message}`.replace(/\s+/g, " ").trim());
@@ -418,7 +421,7 @@ export function oidcRoutes(deps: OidcDeps) {
 
   app.get("/login", async (c) => {
     const p = provider();
-    if (p && canLogin(p)) return startFlow(c, deps, p, "login", null);
+    if (p && canLogin(p)) return startFlow(c, deps, p, "login", null, undefined, c.req.query("nach"));
     const first = authState(db, config).buttons[0];
     if (first && first.href !== "/auth/iserv/login") return c.redirect(ziel(deps, first.href), 302);
     return c.json({ error: "Die Anmeldung über IServ ist auf diesem Server nicht eingerichtet." }, 404);

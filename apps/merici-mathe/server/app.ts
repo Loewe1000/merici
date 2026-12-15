@@ -14,7 +14,7 @@ import { HttpError } from "@schule/kern/server/errors.ts";
 import { cacheInvalidation, configureCache } from "@schule/kern/server/cache.ts";
 import { createClassCompute } from "@schule/kern/server/class-compute.ts";
 import { kennzahlenRouten } from "@schule/kern/server/kennzahlen/routen.ts";
-import { uebersichtRouten } from "@schule/kern/server/kennzahlen/uebersicht-routen.ts";
+import { uebersichtKoordinator, uebersichtRouten } from "@schule/kern/server/kennzahlen/uebersicht-routen.ts";
 import { compressResponses } from "@schule/kern/server/compress.ts";
 import { ATTACHMENT_REQUEST_BYTES, ATTACHMENT_UPLOAD_PATH } from "@schule/kern/server/suggestion-attachments.ts";
 import { oidcRoutes, ssoRoutes } from "@schule/kern/server/oidc.ts";
@@ -139,7 +139,12 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   app.use("/api/*", csrfGuard(config.publicUrl));
   // Fachübergreifende Ansichten für den Browser (Koordinator, kern/server/kennzahlen/uebersicht-routen.ts): Recht auf Konto-Ebene, nie ein Fach-Cookie; nach dem
   // CSRF-Schutz (die einzige ändernde Route ist der Antrag „Verknüpfung vorschlagen“), vor der Sitzungs-Middleware (403 mit Code statt 401, kein Abmelden im Fach)
-  app.route("/api/konto/uebersicht", uebersichtRouten({ db, secure: config.cookieSecure, intern: kennzahlen }));
+  const uebersichtTeile = { db, secure: config.cookieSecure, intern: kennzahlen };
+  const uebersichtKoord = uebersichtKoordinator(uebersichtTeile);
+  app.route("/api/konto/uebersicht", uebersichtRouten({ ...uebersichtTeile, koordinator: uebersichtKoord }));
+  // dieselben Ansichten in der fachunabhängigen Verwaltung (Paket 17.4): Prüfung ohne Fach-Person, nur mit KONTO_VERWALTUNG (sonst 404); derselbe
+  // Koordinator, damit Drosselung und Nachfrage-Zustand zwischen Fach- und Verwaltungspfad gleich sind
+  app.route("/api/verwaltung/uebersicht", uebersichtRouten({ ...uebersichtTeile, koordinator: uebersichtKoord, verwaltung: true }));
   app.use("/api/*", sessionMiddleware({ db, config, session, secret, catalog }));
   for (const { path, app: sub } of activityRoutes({ db, config, secret })) app.route(path, sub); // Aktivitäten (Merici Informatik: Kurse)
   app.route("/api/mail", mailApiRoutes({ db, live: mailLive, adminAccounts: config.adminAccounts, secret })); // E-Mail-Benachrichtigungen: Einstellungen (kern/server/mail)

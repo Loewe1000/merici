@@ -1,6 +1,6 @@
 // zuerst: Basispfad für fetch (kern/src/basis.ts), bevor anderer Code Anfragen stellt
 import { BASIS } from "@schule/kern/src/basis";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary, installGlobalErrorReporting } from "@schule/kern/src/ui/ErrorBoundary";
@@ -16,12 +16,15 @@ import "@schule/kern/src/ui/reports.css";
 import { profil } from "@schule/kern/src/shared/profil";
 import { uebernehmeAlteSpeicherSchluessel } from "@schule/kern/src/ui/speicherSchluessel";
 import { localAdminPage } from "@schule/kern/src/ui/localAdminPages";
+// fachunabhängige Verwaltung unter /verwaltung/ im gemeinsamen Container (nur mit der Marke des Verteilers, Paket 17)
+import { istVerwaltungsAdresse } from "@schule/kern/src/ui/verwaltung/adressen";
 import { setEinheitenAlsBruch } from "@schule/luecken/src/content/math";
 import { registerServiceWorker } from "@schule/kern/src/pwa";
 import { TestsystemHinweis } from "@schule/kern/src/ui/TestsystemHinweis";
 // Physik: Einheiten mit Schrägstrich (m/s, km/h) immer als Bruch setzen
 setEinheitenAlsBruch(true);
 
+const VerwaltungsApp = lazy(() => import("@schule/kern/src/ui/verwaltung/VerwaltungsApp"));
 installGlobalErrorReporting();
 const removeScrollFocus = installScrollFocus();
 import.meta.hot?.dispose(removeScrollFocus);
@@ -53,7 +56,7 @@ function Root() {
     >
       {/* /einrichtung und /verwaltung/anmelden: eigene Seiten ohne die App (kern/src/ui/localAdminPages.tsx) */}
       <TestsystemHinweis laden={api.config} />
-      {localAdminPage(location.pathname) ?? <App />}
+      {istVerwaltungsAdresse() ? <Suspense fallback={null}><VerwaltungsApp /></Suspense> : localAdminPage(location.pathname) ?? <App />}
     </ErrorBoundary>
   );
 }
@@ -78,5 +81,5 @@ watchPublishedContent();
 // Schulferien aus der Datenbank (Admins pflegen sie): kurz abwarten, damit die erste Anzeige schon stimmt; sonst gelten die eingebauten
 const ferienLoaded = api.ferienCalendar().then((list) => { if (Array.isArray(list) && list.length) setFerien(list); }).catch(() => undefined);
 // Web-App: Hintergrunddienst aus dem Kern (Mitteilungen)
-registerServiceWorker();
+if (!istVerwaltungsAdresse()) registerServiceWorker();
 void Promise.race([ferienLoaded, new Promise((resolve) => window.setTimeout(resolve, 1200))]).then(render);

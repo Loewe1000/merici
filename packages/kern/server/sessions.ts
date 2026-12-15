@@ -58,6 +58,11 @@ export function createSession(db: Db, c: Context, userId: string, options: Sessi
 }
 
 const USER_SELECT = () => `u.*, ${ADMIN_ROLE_SQL} AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin`;
+
+/** Fach-Person mit den Admin-Feldern (admin_role, sso_admin) wie beim Laden der Sitzung, für isAdmin außerhalb einer Anfrage (Verwaltung, Paket 17) */
+export function userMitAdminFeldern(db: Db, userId: string): UserRow | null {
+  return get<UserRow>(db, `SELECT ${USER_SELECT()} FROM users u WHERE u.id = ?`, userId) ?? null;
+}
 type FachZeile = UserRow & { expires_at: string; renewed_at: string; sliding: number; session_created_at: string };
 
 /**

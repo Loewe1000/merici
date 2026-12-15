@@ -7,9 +7,6 @@ import {
   type ZusammenVorpruefung,
 } from "./shared/konto-admin-types";
 
-const BASIS = "/api/konto/admin";
-const lesen = <T,>(pfad: string) => request<T>("GET", `${BASIS}${pfad}`, undefined, { cache: "no-store", quiet401: true });
-const senden = <T,>(pfad: string, body: unknown = {}) => request<T>("POST", `${BASIS}${pfad}`, body, { quiet401: true });
 const enc = encodeURIComponent;
 
 /** Parameter der Listen, die der Server begrenzt (höchstens eine Seite je Anfrage): Suche nach Namen und Beginn der Seite */
@@ -26,7 +23,11 @@ export interface ZusammenAngaben { a: string; b: string; rollenAusnahme?: boolea
 /** Angaben zum Verknüpfen von Hand: die beiden Fach-Personen und die ausdrücklichen Bestätigungen der Vorprüfung */
 export interface VerknuepfenAngaben { a: FachGriff; b: FachGriff; rollenAusnahme?: boolean; kinderRechteBestaetigt?: boolean; trotzSperrliste?: boolean }
 
-export const kontoAdminApi = {
+/** Aufrufe unter einer Basis: Standard die Fach-API, die Verwaltung (Paket 17) reicht /api/verwaltung/konto/admin herein */
+export function erzeugeKontoAdminApi(basis = "/api/konto/admin") {
+  const lesen = <T,>(pfad: string) => request<T>("GET", `${basis}${pfad}`, undefined, { cache: "no-store", quiet401: true });
+  const senden = <T,>(pfad: string, body: unknown = {}) => request<T>("POST", `${basis}${pfad}`, body, { quiet401: true });
+  const api = {
   status: async (): Promise<KontoAdminStatus> => liesStatus(await lesen("/status")),
 
   // Fach-Admin: nur dieses Fach
@@ -87,11 +88,18 @@ export const kontoAdminApi = {
   },
   antragErledigt: (id: string) => senden<{ ok: true }>(`/plattform/antraege/${enc(id)}/erledigt`),
   antragAbgelehnt: (id: string) => senden<{ ok: true }>(`/plattform/antraege/${enc(id)}/abgelehnt`),
-};
+  };
+  // Status, kurz zwischengespeichert (je Basis ein eigenes Gedächtnis)
+  const statusSpeicher = erzeugeStatusSpeicher(() => api.status());
+  return { ...api, gemerkterStatus: statusSpeicher.gemerkt, statusLaden: statusSpeicher.laden };
+}
+
+export type KontoAdminApi = ReturnType<typeof erzeugeKontoAdminApi>;
+export const kontoAdminApi: KontoAdminApi = erzeugeKontoAdminApi();
+
 
 // Status, kurz zwischengespeichert (Verhalten und Begründung: shared/konto-admin-status.ts). Das Gedächtnis endet mit dem Neuladen der Seite.
-const statusSpeicher = erzeugeStatusSpeicher(() => kontoAdminApi.status());
 /** Zuletzt gelesener Status (auch ein älterer, nur zum sofortigen Anzeigen), oder null */
-export const gemerkterStatus = statusSpeicher.gemerkt;
+export const gemerkterStatus = kontoAdminApi.gemerkterStatus;
 /** Status der Verwaltung: aus dem Gedächtnis, wenn jünger als 30 Sekunden, sonst vom Server; `neu` liest immer vom Server */
-export const statusLaden = statusSpeicher.laden;
+export const statusLaden = kontoAdminApi.statusLaden;

@@ -4,13 +4,25 @@ const enc = encodeURIComponent;
 
 export const ALLE_FAECHER_PFAD = "alle-faecher";
 
-export const uebersichtHref = {
-  start: () => `#/lehrkraft/${ALLE_FAECHER_PFAD}`,
-  schule: () => `#/lehrkraft/${ALLE_FAECHER_PFAD}/schule`,
-  klasse: (gruppenKey: string) => `#/lehrkraft/${ALLE_FAECHER_PFAD}/klasse/${enc(gruppenKey)}`,
-  kind: (personId: string) => `#/lehrkraft/${ALLE_FAECHER_PFAD}/kind/${enc(personId)}`,
-  kindEinesFachs: (fach: string, userId: string) => `#/lehrkraft/${ALLE_FAECHER_PFAD}/kind-fach/${enc(fach)}/${enc(userId)}`,
-};
+/** Adressen unter einem Präfix: in den Fächern „#/lehrkraft/alle-faecher“, in der Verwaltung (Paket 17.4) „#/uebersicht“ */
+export function erzeugeUebersichtHref(praefix = `#/lehrkraft/${ALLE_FAECHER_PFAD}`) {
+  const href = {
+    start: () => praefix,
+    schule: () => `${praefix}/schule`,
+    klasse: (gruppenKey: string) => `${praefix}/klasse/${enc(gruppenKey)}`,
+    kind: (personId: string) => `${praefix}/kind/${enc(personId)}`,
+    kindEinesFachs: (fach: string, userId: string) => `${praefix}/kind-fach/${enc(fach)}/${enc(userId)}`,
+    /** Adresse zum Schlüssel einer Zeile: eine Konto-Person („…-…“) oder „fach:users.id“ eines Kindes ohne Verknüpfung */
+    zeile: (schluessel: string) => {
+      const m = /^([a-z]{2,20}):(.+)$/.exec(schluessel);
+      return m ? href.kindEinesFachs(m[1]!, m[2]!) : href.kind(schluessel);
+    },
+  };
+  return href;
+}
+
+export type UebersichtHref = ReturnType<typeof erzeugeUebersichtHref>;
+export const uebersichtHref: UebersichtHref = erzeugeUebersichtHref();
 
 export type UebersichtZiel =
   | { art: "start" }
@@ -36,8 +48,7 @@ export function teilAusPfad(parts: readonly string[]): string[] | null {
 
 /** Adresse zum Schlüssel einer Zeile: eine Konto-Person („…-…“) oder „fach:users.id“ eines Kindes ohne Verknüpfung */
 export function zeilenHref(schluessel: string): string {
-  const m = /^([a-z]{2,20}):(.+)$/.exec(schluessel);
-  return m ? uebersichtHref.kindEinesFachs(m[1]!, m[2]!) : uebersichtHref.kind(schluessel);
+  return uebersichtHref.zeile(schluessel);
 }
 
 /** Angezeigte Namen der zuletzt geöffneten Klassen („Klasse 7c“), damit der Rückweg eines Kindes die Klasse beim Namen nennt */

@@ -1,0 +1,141 @@
+// Reiterleiste der Verwaltung (Paket 17, herausgelöst aus den vier TeacherReports.tsx): Startseite mit Bereichen als Listen, Unterseiten mit den Reitern
+// ihres Bereichs. Die Reiterliste (Beschriftung, Symbol, Text je Reiter), die Bereiche, die Rechte und der Inhalt kommen als Parameter: Die Fach-Verwaltung
+// jeder App und die fachunabhängige Verwaltung an der Wurzel nutzen denselben Baustein.
+import { useEffect, type ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
+import { Loading } from "../common";
+import { PageHead, Tabs } from "../layout";
+import { inVerwaltung, umleitungsZiel, verwaltungZentral } from "./adressen";
+
+export interface ReiterInfo {
+  label: string;
+  icon: ReactNode;
+  text: string;
+  /** kurze Beschriftung im Reiter (schmale Fenster) */
+  short?: string;
+}
+
+export interface Bereich<T extends string> {
+  title: string;
+  tabs: readonly T[];
+}
+
+/** Reiter in der Reihenfolge der Bereiche, gefiltert nach den Rechten (rein, für Startseite und Tests) */
+export function sichtbareReiter<T extends string>(bereiche: readonly Bereich<T>[], erlaubt: (t: T) => boolean): T[] {
+  return bereiche.flatMap((b) => b.tabs).filter(erlaubt);
+}
+
+export interface ReiterleisteProps<T extends string> {
+  /** Überschrift der Startseite und erste Brotkrume */
+  titel?: string;
+  reiter: Record<T, ReiterInfo>;
+  bereiche: readonly Bereich<T>[];
+  /** gewünschter Reiter oder „start“ */
+  tab: T | "start";
+  erlaubt: (t: T) => boolean;
+  /** Adresse eines Reiters; ohne Angabe die Startseite */
+  href: (t?: T) => string;
+  /** Zähler am Reiter („3 neu“) */
+  zaehler?: Partial<Record<T, number>>;
+  /** breite Seite für diese Reiter */
+  breit?: (t: T) => boolean;
+  hilfe?: (t: T) => { id: string; label: string } | undefined;
+  inhalt: (t: T) => ReactNode;
+  /** nichts zeigen, solange etwas für die Entscheidung fehlt */
+  warten?: boolean;
+  /** Reiter, wenn gar nichts erlaubt ist */
+  ersatz: T;
+  /** Hinweis über der Seite (etwa „Schulweite Einstellungen: Verwaltung“) */
+  hinweis?: ReactNode;
+  /** alte Adresse eines Reiters, die als ein anderer Reiter erscheint (Bereich, Titel, markierter Reiter); der Inhalt bekommt den Reiter der Adresse */
+  alias?: (t: T) => T;
+}
+
+export function Reiterleiste<T extends string>(p: ReiterleisteProps<T>) {
+  const titel = p.titel ?? "Verwaltung";
+  const own = sichtbareReiter(p.bereiche, p.erlaubt);
+  // nur ein Bereich erlaubt → keine Startseite, gleich dorthin
+  const shown: T | "start" = p.tab !== "start" && Object.prototype.hasOwnProperty.call(p.reiter, p.tab) && p.erlaubt(p.tab) ? p.tab : own.length > 1 ? "start" : own[0] ?? p.ersatz;
+  const crumbs = own.length > 1 ? [{ label: titel, href: p.href() }] : undefined;
+  const count: Partial<Record<T, number>> = p.zaehler ?? {};
+
+  if (p.warten) return <main className="page teacher-page admin-page"><Loading /></main>;
+
+  if (shown === "start") {
+    return (
+      <main className="page teacher-page admin-page">
+        <PageHead title={titel} />
+        {p.hinweis}
+        {p.bereiche.map((area) => {
+          const items = area.tabs.filter(p.erlaubt);
+          return items.length > 0 && (
+            <section key={area.title} className="section admin-area" aria-label={area.title}>
+              <h2 className="section-title">{area.title}</h2>
+              <ul className="list">
+                {items.map((item) => (
+                  <li key={item} className="row compact">
+                    <span className="row-icon">{p.reiter[item].icon}</span>
+                    <span className="row-main">
+                      <a className="row-title row-link" href={p.href(item)}>{p.reiter[item].label}</a>
+                      <span className="row-meta">{p.reiter[item].text}</span>
+                    </span>
+                    <span className="row-status">{!!count[item] && <span className="tabs-count">{count[item]} neu</span>}</span>
+                    <ChevronRight size={18} aria-hidden="true" className="muted" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </main>
+    );
+  }
+
+  const reiter = p.alias?.(shown) ?? shown;
+  const area = p.bereiche.find((item) => item.tabs.includes(reiter)) ?? { title: p.reiter[reiter].label, tabs: [reiter] };
+  const areaTabs = area.tabs.filter(p.erlaubt);
+  return (
+    <main className={"page teacher-page admin-page" + (p.breit?.(shown) ? " page--wide" : "")}>
+      <PageHead
+        crumbs={crumbs}
+        title={areaTabs.length > 1 ? area.title : p.reiter[reiter].label}
+        help={p.hilfe?.(shown)}
+        tabs={areaTabs.length > 1 ? (
+          <Tabs
+            label={area.title}
+            current={reiter}
+            items={areaTabs.map((item) => ({ id: item, label: p.reiter[item].label, short: p.reiter[item].short, icon: p.reiter[item].icon, href: p.href(item), count: count[item] }))}
+          />
+        ) : undefined}
+      />
+      {p.hinweis}
+      {p.inhalt(shown)}
+    </main>
+  );
+}
+
+/**
+ * Hinweis der Fach-Verwaltung, wenn die Verwaltung an der Wurzel läuft (Konto-Sitzung und KONTO_VERWALTUNG): Was die ganze Schule betrifft, steht dort.
+ * Nur für Personen, die dort mehr als „Mein Zugang“ finden (`sichtbar`: Admin des Fachs oder Plattform-Admin). Ohne die beiden Schalter zeigt er nichts.
+ */
+export function VerwaltungsHinweis({ sichtbar }: { sichtbar: boolean }) {
+  if (!sichtbar || !verwaltungZentral()) return null;
+  return (
+    <p className="muted admin-verwaltung-hinweis" role="note">
+      <a href={inVerwaltung()}>Schulweite Einstellungen: Verwaltung</a>
+    </p>
+  );
+}
+
+/**
+ * Alte Adresse des Reiters „Konten“ (#/lehrkraft/verwaltung/konto) bei einem Plattform-Admin mit der Verwaltung an der Wurzel: per location.replace nach
+ * /verwaltung/#/konten. Der Router leitet diese Adresse nicht selbst um, weil erst der Status der Konten sagt, ob die Person Plattform-Admin ist
+ * (Fach-Admins behalten den Reiter im Fach).
+ */
+export function useKontenInVerwaltung(aktiv: boolean) {
+  useEffect(() => {
+    if (!aktiv) return;
+    const ziel = umleitungsZiel(location.hash, { konten: true });
+    if (ziel) location.replace(ziel);
+  }, [aktiv]);
+}

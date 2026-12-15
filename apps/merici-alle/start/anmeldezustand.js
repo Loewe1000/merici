@@ -35,7 +35,8 @@
       if (faecher.indexOf(f.fach) < 0) faecher.push(f.fach);
       if (f.rolle === "teacher") lehrkraft = true;
     }
-    return { faecher: faecher, lehrkraft: lehrkraft, vorname: vornameAus(antwort.vorname) };
+    // Link „Verwaltung“ (Paket 17): nur wenn das Fach ihn für eine Lehrkraft mit Konto-Sitzung meldet; ohne das Feld wie vorher
+    return { faecher: faecher, lehrkraft: lehrkraft, vorname: vornameAus(antwort.vorname), verwaltung: lehrkraft && antwort.verwaltung === true };
   }
 
   /**
@@ -119,6 +120,19 @@
       konto.className = "konto";
       konto.textContent = "Mein Konto";
       zeile.appendChild(konto);
+    }
+    if (z.verwaltung) {
+      var verwaltung = dokument.createElement("a");
+      verwaltung.setAttribute("href", "verwaltung/");
+      verwaltung.className = "konto verwaltung";
+      verwaltung.textContent = "Verwaltung";
+      if (kontoFach) {
+        var vorTrenner = dokument.createElement("span");
+        vorTrenner.className = "trenner";
+        vorTrenner.textContent = " \u00b7 ";
+        zeile.appendChild(vorTrenner);
+      }
+      zeile.appendChild(verwaltung);
     }
     var abmeldeFach = z.fach || kontoFach;
     if (abmeldeFach) {

@@ -186,11 +186,19 @@ export const kontoSitzungAktiv = () => kontoSitzungAn;
 /** Ist die Klassenleitung (KONTO_UEBERSICHT) eingeschaltet? Dann zeigt „Mein Konto“ den Abschnitt für Klassenlehrkräfte und die Verwaltung die Klassenleitungen. */
 export const kontoUebersichtAktiv = () => kontoUebersichtAn;
 
+let verwaltungAn = false;
+/** Gibt es die fachunabhängige Verwaltung (KONTO_VERWALTUNG, nur mit Konto-Sitzung in diesem Fach)? Dann leiten alte Adressen dorthin um (Paket 17). */
+export const verwaltungAktiv = () => verwaltungAn;
+/** Ereignis nach dem Laden der Konfiguration (für Umleitungen, die von ihr abhängen) */
+export const KONFIG_GELADEN = "merici-konfig-geladen";
+
 /** GET /api/config; merkt sich kontoSitzung und startUrl (die Startseite der Fächer gilt zur Laufzeit statt zur Bauzeit) */
-export async function configLaden<C extends { kontoSitzung?: boolean; kontoUebersicht?: boolean; startUrl?: string }>(): Promise<C> {
+export async function configLaden<C extends { kontoSitzung?: boolean; kontoUebersicht?: boolean; verwaltung?: boolean; startUrl?: string }>(): Promise<C> {
   const config = await request<C>("GET", "/api/config");
   kontoSitzungAn = config.kontoSitzung === true;
   kontoUebersichtAn = config.kontoUebersicht === true;
+  verwaltungAn = config.verwaltung === true;
   setzeStartUrl(config.startUrl);
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") window.dispatchEvent(new Event(KONFIG_GELADEN));
   return config;
 }

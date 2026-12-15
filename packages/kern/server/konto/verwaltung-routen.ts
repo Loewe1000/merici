@@ -1,0 +1,160 @@
+// Routen der fachunabhängigen Verwaltung (Plan einheitliche Anmeldung, Paket 17.1 und 17.4): /api/verwaltung/* im Wurzel-Fach (der Verteiler reicht
+// <PUBLIC_URL>/verwaltung/… an den Worker von wurzelAppFach weiter; absolute /api/…-Pfade der Seite kommen über den Referer-Rückfall dorthin).
+//
+//   GET  /ich                          Sicht der Person (verwaltung-recht.ts) samt Menü und Rollen je Fach (interne Route rollen-der-person in jedem
+//                                      Fach, 3 Sekunden je Fach, ein ausgefallenes Fach steht als „nicht-erreichbar“). Ohne Konto-Sitzung { angemeldet: false }.
+//   /konto/admin/*                     die Konten-Routen aus admin-routes.ts mit verwaltungsSicht statt plattformAdminDerAnfrage (dieselben Handler).
+//                                      Die Fach-Admin- und Lehrkraft-Routen dort (/fach/*, /antrag) haben hier keine Fach-Person und antworten mit 401:
+//                                      Fach-Admins ohne Plattform-Recht verwalten die Fach-Zuordnungen weiter im Reiter „Konten“ ihres Fachs.
+//   /konto/klassenlehrkraft/*          ebenso die Klassenleitung (klassenlehrkraft-routes.ts), nur /plattform/* ist hier sinnvoll. Die Einmal-Übernahme
+//                                      bietet die Admins ALLER Fächer an (interne Route fach-admins je Fach).
+//   /version                           Version des Containers (version-routes.ts) für Plattform-Admins.
+// Plattform-Admin heißt hier zusätzlich: Mindestens ein Fach bestätigt über die interne Route eine lebende Fach-Person mit users.role = teacher
+// (konto__zuordnung.rolle allein reicht nie). Das Ergebnis gilt 60 Sekunden je Person (Zwischenspeicher im Prozess); fällt jedes Fach aus,
+// gilt die Person nicht als Plattform-Admin (fail-closed).
+// Die Übersichten über alle Fächer (/api/verwaltung/uebersicht/*) hängt die App vor der Sitzungs-Middleware ein (uebersicht-routen.ts mit
+// verwaltung: true, Prüfung pruefeVerwaltungsAnsichtRecht).
+//
+// Schalter KONTO_VERWALTUNG (Standard aus): ohne ihn antworten alle Routen mit 404 (Code verwaltung-aus). Ohne laufende Konto-Schicht ebenso (konto-aus).
+// Freigabe (Zweitbestätigung ab zwei Plattform-Admins), Frische (15 Minuten) und Audit bleiben wie in den Fach-Routen. Ohne Laufzeit-Import von @app.
+
+import type { DatabaseSync } from "node:sqlite";
+import { Hono, type Context } from "hono";
+import { HttpError } from "../errors.ts";
+import type { FachTor } from "../kennzahlen/koordinator.ts";
+import { kontoAdminRouten } from "./admin-routes.ts";
+import { klassenlehrkraftRouten } from "./klassenlehrkraft-routes.ts";
+import { zweitbestaetigungAktiv } from "./plattform-admin.ts";
+import { kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
+import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
+import { ansichtRechtVorhanden } from "./ansicht-recht.ts";
+import { alsPlattformAdmin, fachAdminsAllerFaecher, lehrkraftBestaetigt, rollenAllerFaecher, verlangeVerwaltung, verwaltungsSicht, verwaltungsTor, type VerwaltungsSicht } from "./verwaltung-recht.ts";
+import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../src/shared/verwaltung-types.ts";
+
+export type { VerwaltungIch, VerwaltungsMenue } from "../../src/shared/verwaltung-types.ts";
+
+type Umgebung = Record<string, string | undefined>;
+
+const LEER: VerwaltungIch = { angemeldet: false, lehrkraft: false, plattformAdmin: false, ansichtAdmin: false, schulzahlen: false, klassenleitungen: [], einzelkinder: 0, frisch: false, zweitbestaetigung: false, menue: [], faecher: [] };
+
+/** Bestätigung der Lehrkraft je Person: 60 Sekunden im Prozess */
+const BESTAETIGUNG_MS = 60_000;
+
+/**
+ * Menü aus Sicht und Rollen je Fach (rein, testbar). `s.plattformAdmin` muss schon von einem Fach bestätigt sein (lehrkraftBestaetigt).
+ * „Alle Fächer“ folgt derselben Regel wie die Prüfung der Ansichten (ansichtRechtVorhanden, auch Einzelkind-Rechte) und erscheint zusätzlich mit einem
+ * eigenen offenen Antrag (die Seite zeigt dann „Dein Antrag ist eingegangen“), so wie der Eintrag im Fach.
+ */
+export function verwaltungsMenue(s: VerwaltungsSicht, faecher: readonly FachRollen[], env: Umgebung = process.env): VerwaltungsMenue[] {
+  if (!s.lehrkraft) return [];
+  const m: VerwaltungsMenue[] = [];
+  const uebersicht = kontoUebersichtAn(env);
+  const ansicht = ansichtRechtVorhanden({ adminListe: s.plattformAdmin, ansichtAdmin: s.ansichtAdmin, schulzahlen: s.schulzahlen, klassen: s.klassenleitungen.length, einzelkinder: s.einzelkinder.length });
+  if (s.plattformAdmin) m.push("konten");
+  if (s.plattformAdmin && uebersicht) m.push("klassenleitung");
+  if (uebersicht && (ansicht || s.offenerAntrag)) m.push("uebersicht");
+  if (s.plattformAdmin || faecher.some((f) => f.admin)) m.push("fach");
+  m.push("mein-zugang");
+  if (s.plattformAdmin) m.push("version");
+  return m;
+}
+
+export interface VerwaltungsRoutenDeps {
+  db: DatabaseSync;
+  secure: boolean;
+  /** die interne Route rollen-der-person dieses Fachs (Aufruf des eigenen Fachs im Prozess); ohne sie nur über das Netz */
+  intern: Hono | null;
+  /** Version (version-routes.ts) mit eigenem Prüfer; ohne Angabe gibt es /version nicht */
+  version?: (pruefer: (c: Context) => void) => Hono<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  env?: Umgebung;
+  /** Uhr in Millisekunden (nur Tests) */
+  jetzt?: () => number;
+  /** eigenes Tor (Tests) */
+  tor?: FachTor;
+}
+
+export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
+  const env = () => deps.env ?? process.env;
+  const jetzt = () => (deps.jetzt ? deps.jetzt() : Date.now());
+  const app = new Hono();
+
+  app.use("*", async (c, next) => {
+    c.header("Cache-Control", "no-store");
+    if (!kontoVerwaltungAn(env())) throw new HttpError(404, "Nicht gefunden.", { code: "verwaltung-aus" });
+    await next();
+  });
+
+  const kontext = (): KontoKontext => {
+    const k = kontoKontext(deps.db, deps.secure, env());
+    if (!k) throw new HttpError(404, "Das gemeinsame Konto ist nicht eingeschaltet.", { code: "konto-aus" });
+    return k;
+  };
+  const sicht = (k: KontoKontext, c: Context, ms = jetzt()) => verwaltungsSicht(k, c, { env: env(), jetzt: ms });
+  let tor: FachTor | null = deps.tor ?? null;
+  const torHolen = (k: KontoKontext) => (tor ??= verwaltungsTor({ eigenesFach: k.fach, eigeneRouten: deps.intern, env: deps.env }));
+
+  // Bestätigung der Lehrkraft durch ein Fach (users.role, nicht nur konto__zuordnung.rolle), je Person kurz gemerkt
+  const bestaetigungen = new Map<string, { bis: number; ja: boolean }>();
+  const merke = (person: string, ja: boolean) => {
+    if (bestaetigungen.size > 500) bestaetigungen.clear();
+    bestaetigungen.set(person, { bis: jetzt() + BESTAETIGUNG_MS, ja });
+  };
+  const bestaetigt = async (k: KontoKontext, s: VerwaltungsSicht): Promise<boolean> => {
+    const gemerkt = bestaetigungen.get(s.personId);
+    if (gemerkt && gemerkt.bis > jetzt()) return gemerkt.ja;
+    const ja = lehrkraftBestaetigt(await rollenAllerFaecher(s, { tor: torHolen(k), env: env(), jetzt: jetzt() }));
+    merke(s.personId, ja);
+    return ja;
+  };
+  /** Plattform-Admins dieser Anfrage, die ein Fach bestätigt hat (gesetzt von der Middleware vor den Konten-Routen und /version) */
+  const bestaetigteAnfragen = new WeakMap<Request, true>();
+  /** Admins aller Fächer für die Einmal-Übernahme dieser Anfrage */
+  const uebernahmeJeAnfrage = new WeakMap<Request, string[]>();
+  const pruefer = (k: KontoKontext, c: Context, ms: number) => (bestaetigteAnfragen.has(c.req.raw) ? alsPlattformAdmin(sicht(k, c, ms)) : null);
+  const bestaetigeAnfrage = async (c: Context, next: () => Promise<void>) => {
+    const vorab = kontoPruefung(() => { const k = kontext(); return { k, s: sicht(k, c) }; });
+    if (vorab.s?.plattformAdmin && await bestaetigt(vorab.k, vorab.s)) {
+      bestaetigteAnfragen.set(c.req.raw, true);
+      const pfad = c.req.path;
+      if (pfad.endsWith("/plattform/klassenleitung") || pfad.endsWith("/plattform/rechte/uebernahme")) {
+        uebernahmeJeAnfrage.set(c.req.raw, await fachAdminsAllerFaecher(vorab.s, { tor: torHolen(vorab.k), env: env(), jetzt: jetzt() }));
+      }
+    }
+    await next();
+  };
+
+  app.get("/ich", async (c) => {
+    const { k, s: roh } = kontoPruefung(() => { const k = kontext(); return { k, s: sicht(k, c) }; });
+    if (!roh) return c.json(LEER);
+    const faecher = roh.lehrkraft ? await rollenAllerFaecher(roh, { tor: torHolen(k), env: env(), jetzt: jetzt() }) : [];
+    const plattformAdmin = roh.plattformAdmin && lehrkraftBestaetigt(faecher);
+    if (roh.plattformAdmin) merke(roh.personId, plattformAdmin);
+    const s: VerwaltungsSicht = { ...roh, plattformAdmin };
+    const antwort: VerwaltungIch = {
+      angemeldet: true, lehrkraft: s.lehrkraft, plattformAdmin, ansichtAdmin: s.ansichtAdmin, schulzahlen: s.schulzahlen,
+      klassenleitungen: s.klassenleitungen, einzelkinder: s.einzelkinder.length, frisch: s.frisch, zweitbestaetigung: plattformAdmin && zweitbestaetigungAktiv(env()),
+      menue: verwaltungsMenue(s, faecher, env()), faecher,
+    };
+    return c.json(antwort);
+  });
+
+  app.use("/konto/*", bestaetigeAnfrage);
+  app.use("/version", bestaetigeAnfrage);
+  app.use("/version/*", bestaetigeAnfrage);
+  app.route("/konto/admin", kontoAdminRouten({
+    db: deps.db, secure: deps.secure, env: deps.env, jetzt: deps.jetzt,
+    fachUser: () => null, istFachAdmin: () => false, fachCookie: () => undefined, pruefer,
+  }));
+  app.route("/konto/klassenlehrkraft", klassenlehrkraftRouten({
+    db: deps.db, secure: deps.secure, env: deps.env, jetzt: deps.jetzt, fachUser: () => null, pruefer,
+    fachAdminPersonen: (c) => uebernahmeJeAnfrage.get(c.req.raw) ?? [],
+  }));
+  if (deps.version) {
+    app.route("/version", deps.version((c) => kontoPruefung(() => {
+      const k = kontext();
+      const s = sicht(k, c);
+      verlangeVerwaltung(s && { ...s, plattformAdmin: s.plattformAdmin && bestaetigteAnfragen.has(c.req.raw) }, "plattform-admin");
+    })));
+  }
+  return app;
+}

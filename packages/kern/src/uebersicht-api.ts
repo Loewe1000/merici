@@ -5,9 +5,7 @@
 import { ApiError, request } from "./api-basis";
 import type { KindGesamt, KlasseGesamt, MeineUebersicht, SchuleGesamt, UebersichtFach } from "./shared/kennzahlen";
 
-const BASIS = "/api/konto/uebersicht";
 const enc = encodeURIComponent;
-const lesen = <T,>(pfad: string, signal?: AbortSignal) => request<T>("GET", `${BASIS}${pfad}`, undefined, { cache: "no-store", quiet401: true, signal });
 
 /** Was ein Fehler der Ansichten für die Oberfläche bedeutet (ohne Fachwörter der Technik) */
 export type UebersichtFehlerArt = "anmeldung" | "keine-berechtigung" | "nicht-gefunden" | "gedrosselt" | "nicht-erreichbar" | "sonst";
@@ -29,7 +27,10 @@ export const wartezeitSek = (fehler: unknown): number => (fehler instanceof ApiE
 /** Läuft in mindestens einem Fach noch die Berechnung? Dann fragt die Oberfläche erneut. */
 export const wirdGerechnet = (faecher: readonly Pick<UebersichtFach, "status">[]): boolean => faecher.some((f) => f.status === "wird-gerechnet");
 
-export const uebersichtApi = {
+/** Aufrufe unter einer Basis: Standard die Fach-API, die Verwaltung (Paket 17.4) reicht /api/verwaltung/uebersicht herein */
+export function erzeugeUebersichtApi(BASIS = "/api/konto/uebersicht") {
+  const lesen = <T,>(pfad: string, signal?: AbortSignal) => request<T>("GET", `${BASIS}${pfad}`, undefined, { cache: "no-store", quiet401: true, signal });
+  return {
   /**
    * Was die Lehrkraft sehen darf; `null`, wenn nichts (Kind-Sitzung, nicht eingerichtet). Eine fehlende frische Konto-Anmeldung wirft (Art „anmeldung“).
    * `zahlen`: Kinderzahl und Fächer der eigenen Klassen (nur die Auswahlseite, nicht der Menüeintrag).
@@ -59,4 +60,8 @@ export const uebersichtApi = {
     request<{ ok: true }>("POST", `${BASIS}/druck`, gegenstand, { quiet401: true }).catch(() => undefined),
   /** „Verknüpfung vorschlagen“: Freitext-Antrag an die Plattform-Admins */
   vorschlagen: (gruppenKey: string, fach: string, kindId: string, text: string) => request<{ ok: true }>("POST", `${BASIS}/vorschlag`, { gruppenKey, fach, kindId, text }, { quiet401: true }),
-};
+  };
+}
+
+export type UebersichtApi = ReturnType<typeof erzeugeUebersichtApi>;
+export const uebersichtApi: UebersichtApi = erzeugeUebersichtApi();

@@ -10,7 +10,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error reines JavaScript ohne Typen
-import { badgeSumme, startseiteWurzelTeile, wurzelAppFach, wurzelManifest, wurzelServiceWorker, wurzelZiel } from "../../../../apps/merici-alle/wurzel-app.mjs";
+import { badgeSumme, istVerwaltungsHerkunft, startseiteWurzelTeile, verwaltungAn, verwaltungSeite, verwaltungsWeg, wurzelAppFach, wurzelManifest, wurzelServiceWorker, wurzelZiel } from "../../../../apps/merici-alle/wurzel-app.mjs";
 
 const START = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps/merici-alle/start");
 const FAECHER = ["mathe", "physik", "informatik"];
@@ -181,4 +181,33 @@ test("Startseite bietet nur Fächer an, die selbst an die Merici-App versenden (
   assert.equal(m.versendet({ verfuegbar: false, publicKey: null }, "K"), false, "Mitteilungen im Fach aus oder KONTO_SITZUNG dort aus");
   assert.equal(m.versendet({ verfuegbar: true, publicKey: "L" }, "K"), false, "anderer Schlüssel");
   assert.equal(m.versendet(null, "K"), false);
+});
+
+test("Verwaltung an der Wurzel (Paket 17): nur mit KONTO_VERWALTUNG und der Merici-App, Wege unter /verwaltung, Seite mit Wurzel-Manifest und Marke", () => {
+  assert.equal(verwaltungAn(MIT, FAECHER, "mathe"), null, "Standard aus");
+  assert.equal(verwaltungAn({ ...MIT, KONTO_VERWALTUNG: "an" }, FAECHER, "mathe"), "mathe");
+  assert.equal(verwaltungAn({ ...MIT, KONTO_VERWALTUNG: "an", MATHE__KONTO_SITZUNG: "aus" }, FAECHER, "mathe"), "physik", "Wurzel-Fach wie die Merici-App");
+  assert.equal(verwaltungAn({ KONTO_SCHICHT: "an", KONTO_VERWALTUNG: "an" }, FAECHER, "mathe"), null, "ohne Konto-Sitzung");
+  assert.equal(verwaltungAn({ ...MIT, KONTO_VERWALTUNG: "an" }, ["mathe"], "mathe"), null, "Einzel-Container");
+
+  assert.deepEqual(verwaltungsWeg("/verwaltung"), { art: "umleiten" });
+  assert.deepEqual(verwaltungsWeg("/verwaltung/"), { art: "weiter", pfad: "/", seite: true });
+  assert.deepEqual(verwaltungsWeg("/verwaltung/index.html"), { art: "weiter", pfad: "/index.html", seite: true });
+  assert.deepEqual(verwaltungsWeg("/verwaltung/assets/x.js"), { art: "weiter", pfad: "/assets/x.js", seite: false });
+  assert.deepEqual(verwaltungsWeg("/verwaltung/api/verwaltung/ich"), { art: "weiter", pfad: "/api/verwaltung/ich", seite: false });
+  assert.deepEqual(verwaltungsWeg("/verwaltung/auth/iserv/login"), { art: "weiter", pfad: "/auth/iserv/login", seite: false }, "Anmeldung mit Rückkehr");
+  for (const p of ["/verwaltung/foo", "/verwaltung/konten/", "/verwaltung/lehrkraft/verwaltung", "/verwaltung/einrichtung"]) assert.deepEqual(verwaltungsWeg(p), { art: "unbekannt" }, p);
+  for (const p of ["/", "/verwaltungx", "/mathe/verwaltung/anmelden", "/verwaltung-x/"]) assert.equal(verwaltungsWeg(p), null, p);
+
+  assert.equal(istVerwaltungsHerkunft("/verwaltung/"), true);
+  assert.equal(istVerwaltungsHerkunft("/verwaltung"), true);
+  assert.equal(istVerwaltungsHerkunft("/verwaltungx/"), false);
+  assert.equal(istVerwaltungsHerkunft("/mathe/"), false);
+
+  const html = '<!doctype html><html lang="de"><head>\n<meta charset="utf-8" />\n<link rel="manifest" href="./manifest.webmanifest" />\n</head><body></body></html>';
+  const aus = verwaltungSeite(html);
+  assert.match(aus, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
+  assert.doesNotMatch(aus, /\.\/manifest\.webmanifest/);
+  assert.match(aus, /<head>\n {4}<meta name="merici-verwaltung" content="an" \/>/);
+  assert.equal((aus.match(/merici-verwaltung/g) ?? []).length, 1);
 });

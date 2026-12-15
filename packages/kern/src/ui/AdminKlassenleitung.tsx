@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { kontoAdminApi } from "../konto-admin-api";
-import { klassenleitungApi, type RechtName } from "../klassenleitung-api";
+import { type RechtName } from "../klassenleitung-api";
+import { KontoQuelleRahmen, useKontoQuelle, type KontoQuelle } from "./quellen";
 import { fachName } from "../shared/konto-types";
 import type { BelegZeile, KlassenleitungAdmin, ListenErgebnis, OffenerAntragZeile } from "../shared/konto-klassenleitung-types";
 import type { PersonZeile } from "../shared/konto-admin-types";
@@ -98,6 +98,7 @@ interface GewahltePerson { id: string; name: string }
  * Gesucht wird in der Personenliste der Plattform (nur Lehrkräfte werden angeboten).
  */
 function PersonWahl({ titel, wert, onWahl }: { titel: string; wert: GewahltePerson | null; onWahl: (p: GewahltePerson | null) => void }) {
+  const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const [suche, setSuche] = useState("");
   const gesucht = useVerzoegert(suche.trim(), 300);
   const [treffer, setTreffer] = useState<PersonZeile[] | null>(null);
@@ -109,7 +110,7 @@ function PersonWahl({ titel, wert, onWahl }: { titel: string; wert: GewahltePers
       .then((s) => { if (!weg) { setTreffer(s.zeilen.filter((p) => p.zuordnungen.some((z) => z.rolle === "teacher")).slice(0, 8)); setFehler(null); } })
       .catch((e) => { if (!weg) setFehler(fehlerSicht(e).text); });
     return () => { weg = true; };
-  }, [gesucht]);
+  }, [gesucht, kontoAdminApi]);
   if (wert) {
     return (
       <div className="field ka-gewaehlt">
@@ -145,13 +146,18 @@ function PersonWahl({ titel, wert, onWahl }: { titel: string; wert: GewahltePers
   );
 }
 
-export type KlTeil = "offen" | "verwalten" | "keine";
+export type KlTeil = "offen" | "verwalten" | "beides" | "keine";
 
 /**
- * `teil` bestimmt, was sichtbar ist: „offen“ (Anträge auf Klassenleitung), „verwalten“ (aktive Zuordnungen, Eintragen, Rechte) oder „keine“
- * (nur laden). Die Komponente bleibt beim Reiterwechsel eingehängt; `onAntraege` meldet die Zahl offener Anträge für den Zähler im Reiter.
+ * `teil` bestimmt, was sichtbar ist: „offen“ (Anträge auf Klassenleitung), „verwalten“ (aktive Zuordnungen, Eintragen, Rechte), „beides“ (beides
+ * untereinander mit einmal geladenen Daten, Verwaltung an der Wurzel) oder „keine“ (nur laden). Die Komponente bleibt beim Reiterwechsel eingehängt; `onAntraege` meldet die Zahl offener Anträge für den Zähler im Reiter.
  */
-export function AdminKlassenleitung({ teil = "verwalten", onAntraege }: { teil?: KlTeil; onAntraege?: (n: number | null) => void }) {
+export function AdminKlassenleitung({ quelle, ...rest }: { teil?: KlTeil; onAntraege?: (n: number | null) => void; quelle?: KontoQuelle }) {
+  return <KontoQuelleRahmen quelle={quelle}><KlassenleitungSeite {...rest} /></KontoQuelleRahmen>;
+}
+
+function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil; onAntraege?: (n: number | null) => void }) {
+  const { klassenleitung: klassenleitungApi, alleFaecher } = useKontoQuelle();
   const [daten, setDaten] = useState<KlassenleitungAdmin | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -167,7 +173,7 @@ export function AdminKlassenleitung({ teil = "verwalten", onAntraege }: { teil?:
       if (f.code === "uebersicht-aus" || f.code === "konto-aus") setAus(true);
       else setFehler(f.text);
     }
-  }, []);
+  }, [klassenleitungApi]);
   useEffect(() => { void laden(); }, [laden]);
   useEffect(() => { onAntraege?.(aus || !daten ? null : daten.antraege.length); }, [aus, daten, onAntraege]);
 
@@ -209,54 +215,50 @@ export function AdminKlassenleitung({ teil = "verwalten", onAntraege }: { teil?:
     </>
   );
 
-  if (teil === "offen") {
-    // Ohne Anträge steht nichts da: Die Verwaltung nennt leere Bereiche gesammelt in einer Zeile am Ende („Nichts offen: …“)
-    if (daten.antraege.length === 0) return <>{rueck}</>;
-    return (
-      <>
-        <Bereich id="kl-antraege" titel="Anträge auf Klassenleitung" zahl={daten.antraege.length}>
-          <p className="muted">
-            Lehrkräfte beantragen eine Klasse oder ein einzelnes Kind. Die Tabelle zeigt je Fach, wie viele Kinder und Lehrkräfte die Schule der Klasse zuordnet. Höchstens {daten.maxJeKlasse} Klassenlehrkräfte je Klasse.
-            {daten.bestaetigung === "zweite-lehrkraft" ? " Auch eine bereits bestätigte Lehrkraft derselben Klasse darf einen Antrag bestätigen (nie eine Verlängerung, nie ein Einzelkind)." : ""}
-          </p>
-          <ul className="list ka-liste">
-            {daten.antraege.map((a) => {
-              const wer = a.antragstellerName || "Die Lehrkraft";
-              const was = a.art === "klasse" ? `die Ergebnisse der Kinder in ${klasseText(a.klasseName)} über alle Fächer` : "die Ergebnisse dieses Kindes über alle Fächer";
-              return (
-                <li key={a.id} className="row compact ka-zeile ka-karte">
-                  <div className="ka-karte-kopf">
-                    <span className="row-title" title={a.schluesselArt ? `Schlüssel: ${a.schluesselArt}` : undefined}>{antragTitel(a)}</span>
-                    <span className="ka-knoepfe">
-                      <button type="button" className="button small primary" disabled={busy || (a.art === "klasse" && a.platzFrei === 0)} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragBestaetigen(a.id) : klassenleitungApi.kindBestaetigen(a.id)), "Bestätigt.")}>Bestätigen</button>
-                      <button type="button" className="button small secondary ka-gefahr" disabled={busy} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragAblehnen(a.id) : klassenleitungApi.kindAblehnen(a.id)), "Abgelehnt.")}>Ablehnen</button>
-                    </span>
-                  </div>
-                  <div className="ka-antrag-koerper">
-                    <div>
-                      {a.art === "klasse" ? <Belege belege={a.belege} /> : <span className="row-meta">{a.begruendung ?? ""}</span>}
-                      {a.art === "klasse" && a.platzFrei === 0 && <span className="row-meta">Klasse voll</span>}
-                    </div>
-                    <p className="row-meta ka-folgen">
-                      <span><strong>Bestätigen:</strong> {wer} sieht {was}.</span>
-                      <span><strong>Ablehnen:</strong> Die Rechte werden nicht vergeben. Entziehen lässt sich ein bestätigtes Recht später unter „Klassenleitung“.</span>
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Bereich>
-        {rueck}
-      </>
-    );
-  }
+  // Ohne Anträge steht nichts da: Die Verwaltung nennt leere Bereiche gesammelt in einer Zeile am Ende („Nichts offen: …“)
+  const offenBlock = daten.antraege.length === 0 ? null : (
+    <Bereich id="kl-antraege" titel="Anträge auf Klassenleitung" zahl={daten.antraege.length}>
+      <p className="muted">
+        Lehrkräfte beantragen eine Klasse oder ein einzelnes Kind. Die Tabelle zeigt je Fach, wie viele Kinder und Lehrkräfte die Schule der Klasse zuordnet. Höchstens {daten.maxJeKlasse} Klassenlehrkräfte je Klasse.
+        {daten.bestaetigung === "zweite-lehrkraft" ? " Auch eine bereits bestätigte Lehrkraft derselben Klasse darf einen Antrag bestätigen (nie eine Verlängerung, nie ein Einzelkind)." : ""}
+      </p>
+      <ul className="list ka-liste">
+        {daten.antraege.map((a) => {
+          const wer = a.antragstellerName || "Die Lehrkraft";
+          const was = a.art === "klasse" ? `die Ergebnisse der Kinder in ${klasseText(a.klasseName)} über alle Fächer` : "die Ergebnisse dieses Kindes über alle Fächer";
+          return (
+            <li key={a.id} className="row compact ka-zeile ka-karte">
+              <div className="ka-karte-kopf">
+                <span className="row-title" title={a.schluesselArt ? `Schlüssel: ${a.schluesselArt}` : undefined}>{antragTitel(a)}</span>
+                <span className="ka-knoepfe">
+                  <button type="button" className="button small primary" disabled={busy || (a.art === "klasse" && a.platzFrei === 0)} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragBestaetigen(a.id) : klassenleitungApi.kindBestaetigen(a.id)), "Bestätigt.")}>Bestätigen</button>
+                  <button type="button" className="button small secondary ka-gefahr" disabled={busy} onClick={() => void tun(() => (a.art === "klasse" ? klassenleitungApi.antragAblehnen(a.id) : klassenleitungApi.kindAblehnen(a.id)), "Abgelehnt.")}>Ablehnen</button>
+                </span>
+              </div>
+              <div className="ka-antrag-koerper">
+                <div>
+                  {a.art === "klasse" ? <Belege belege={a.belege} /> : <span className="row-meta">{a.begruendung ?? ""}</span>}
+                  {a.art === "klasse" && a.platzFrei === 0 && <span className="row-meta">Klasse voll</span>}
+                </div>
+                <p className="row-meta ka-folgen">
+                  <span><strong>Bestätigen:</strong> {wer} sieht {was}.</span>
+                  <span><strong>Ablehnen:</strong> Die Rechte werden nicht vergeben. Entziehen lässt sich ein bestätigtes Recht später unter „Klassenleitung“.</span>
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Bereich>
+  );
+  if (teil === "offen") return <>{offenBlock}{rueck}</>;
 
   const gesamtAktiv = daten.aktive.length + daten.kinder.length;
   const eintragenFehlt = !person ? "Wähle eine Lehrkraft." : !klasse ? "Wähle eine Klasse." : null;
   return (
     <>
-      {daten.antraege.length > 0 && <p className="muted ka-hinweis-offen">{daten.antraege.length === 1 ? "Ein Antrag wartet" : `${daten.antraege.length} Anträge warten`} auf eine Entscheidung, siehe „Offen“.</p>}
+      {teil === "beides" && offenBlock}
+      {teil !== "beides" && daten.antraege.length > 0 && <p className="muted ka-hinweis-offen">{daten.antraege.length === 1 ? "Ein Antrag wartet" : `${daten.antraege.length} Anträge warten`} auf eine Entscheidung, siehe „Offen“.</p>}
       <Bereich id="kl-aktiv" titel="Aktive Klassenleitungen" zahl={gesamtAktiv} leer={gesamtAktiv === 0 ? "noch keine Zuordnung" : undefined}>
         <ul className="list ka-liste">
           {daten.aktive.map((z) => (
@@ -359,7 +361,7 @@ export function AdminKlassenleitung({ teil = "verwalten", onAntraege }: { teil?:
         {daten.uebernahme.length > 0 && (
           <>
             <h3 className="konto-titel">Übernahme der Fach-Admins</h3>
-            <p className="muted">Einmalig: die heutigen Admins dieses Fachs, die noch kein Recht haben (andere Fächer melden ihre eigenen). Es gelten dieselben Regeln wie beim Vergeben.</p>
+            <p className="muted">{alleFaecher ? "Einmalig: die heutigen Admins aller Fächer, die noch kein Recht haben." : "Einmalig: die heutigen Admins dieses Fachs, die noch kein Recht haben (andere Fächer melden ihre eigenen)."} Es gelten dieselben Regeln wie beim Vergeben.</p>
             <ul className="list ka-liste">
               {daten.uebernahme.map((u) => <li key={u.personId} className="row compact ka-zeile"><span className="row-main"><span className="row-title">{u.name || `Person ${u.personId.slice(0, 8)}`}</span></span></li>)}
             </ul>

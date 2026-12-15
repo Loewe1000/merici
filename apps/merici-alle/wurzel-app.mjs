@@ -170,3 +170,44 @@ export function startseiteWurzelTeile(html, apiFach) {
     .replace(/\s*<section id="mitteilungen"[\s\S]*?<\/section>/, "")
     .replace(/\s*<p class="app-wege"[^>]*>[\s\S]*?<\/p>/, "");
 }
+
+// ---------- Fachunabhängige Verwaltung (Paket 17) ----------
+// <PUBLIC_URL>/verwaltung/ zeigt die Schale „Merici Verwaltung“ aus dem Bundle des Wurzel-Fachs (wurzelAppFach): Der Verteiler reicht /verwaltung/…
+// ohne das Präfix an dessen Worker weiter, die Seite erkennt den Modus am Pfad und an der Marke „merici-verwaltung“ (die nur der Verteiler setzt).
+// Nur mit KONTO_VERWALTUNG (Standard aus) und den Bedingungen der Merici-App; sonst antwortet /verwaltung wie vorher (404).
+
+export const VERWALTUNG = "/verwaltung";
+
+/** Wurzel-Fach der Verwaltung oder null (Schalter aus, keine Konto-Schicht, kein Fach mit Konto-Sitzung, nur ein Fach) */
+export function verwaltungAn(env, faecher, standard) {
+  if (!istAn(env.KONTO_VERWALTUNG)) return null;
+  return wurzelAppFach(env, faecher, standard);
+}
+
+/**
+ * Weg einer Anfrage unter /verwaltung: `umleiten` für /verwaltung ohne Schrägstrich (301 auf /verwaltung/), `weiter` mit dem Pfad im Wurzel-Fach
+ * ohne das Präfix (`seite`: die Antwort ist die index.html), `unbekannt` für andere Seiten-Pfade (404 statt der Fach-App über den SPA-Rückfall des
+ * Fachs), sonst null. Weiter gehen nur die Seite selbst, /api/… und /auth/… (Anmeldung mit Rückkehr) und Dateien (letztes Segment mit Punkt).
+ */
+export function verwaltungsWeg(pfad) {
+  if (pfad === VERWALTUNG) return { art: "umleiten" };
+  if (!pfad.startsWith(VERWALTUNG + "/")) return null;
+  const rest = pfad.slice(VERWALTUNG.length) || "/";
+  const seite = rest === "/" || rest === "/index.html";
+  const letztes = rest.split("/").pop() ?? "";
+  if (seite || rest.startsWith("/api/") || rest.startsWith("/auth/") || letztes.includes(".")) return { art: "weiter", pfad: rest, seite };
+  return { art: "unbekannt" };
+}
+
+/** Kommt eine Anfrage (Referer-Pfad) von einer Seite der Verwaltung? Dann gehören absolute Pfade wie /api/… zum Wurzel-Fach. */
+export const istVerwaltungsHerkunft = (pathname) => pathname === VERWALTUNG || String(pathname ?? "").startsWith(VERWALTUNG + "/");
+
+/**
+ * index.html des Wurzel-Fachs unter /verwaltung/: Der Manifest-Link des Fachs weicht dem Manifest der Merici-App (/manifest.webmanifest, Bereich „/“),
+ * die Marke „merici-verwaltung“ schaltet die Seite in den Verwaltungsmodus (ohne die Marke bleibt die Seite die Fach-App, etwa im Einzel-Container).
+ */
+export function verwaltungSeite(html) {
+  let aus = String(html).replace(/<link rel="manifest"[^>]*>/, `<link rel="manifest" href="${WURZEL_MANIFEST}" />`);
+  aus = aus.replace(/<head([^>]*)>/i, `<head$1>\n    <meta name="merici-verwaltung" content="an" />`);
+  return aus;
+}

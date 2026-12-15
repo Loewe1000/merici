@@ -9,7 +9,7 @@ import type { CSSProperties } from "react";
 import { fachName } from "../../shared/konto-types";
 import type { KlasseGesamt, MatrixZeile, UebersichtHinweis } from "../../shared/kennzahlen";
 import { VierWochen, zelleHatBalken } from "./charts";
-import { uebersichtHref } from "./adressen";
+import { useUebersichtAdressen } from "./adressenKontext";
 import { datumKurz, hinweiseKurz, klassenAnzeige, standText, zelleAufgaben, zelleTitel, zelleZeilen, zustandKurz, zustandSymbol } from "./text";
 
 export interface MatrixProps {
@@ -48,6 +48,7 @@ function zeigeZeile(id: string) {
 }
 
 export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) {
+  const { href: uebersichtHref } = useUebersichtAdressen();
   // Spalten: Fächer im Einsatz und Fächer, die nicht antworten (damit der Ausfall sichtbar bleibt)
   const spalten = klasse.faecher.map((f, index) => ({ f, index })).filter(({ f }) => f.imEinsatz || f.status === "nicht-erreichbar" || f.status === "wird-gerechnet");
   if (spalten.length === 0 || zeilen.length + ohneKonto.length === 0) return <p className="muted">Für diese Klasse liegen noch keine Daten vor.</p>;

@@ -5,6 +5,11 @@
 //                 einem Fach mit KONTO_SITZUNG=an und Geheimnis (codeZielFach): an dieses Fach schickt die Seite den Code
 //   /manifest.webmanifest, /sw.js  Merici-App als Ganzes (Paket 16, wurzel-app.mjs): Manifest mit Bereich „/“ und Service Worker an der Wurzel
 //                 für die Mitteilungen aller Fächer. Nur mit KONTO_SCHICHT und einem Fach mit KONTO_SITZUNG=an, sonst 404 wie vorher
+//   /verwaltung/… fachunabhängige Verwaltung (Paket 17, wurzel-app.mjs): /verwaltung → 301 auf /verwaltung/, /verwaltung/… geht ohne das Präfix an den
+//                 Worker des Wurzel-Fachs (wurzelAppFach), dessen index.html mit dem Manifest der Merici-App und der Marke „merici-verwaltung“. Weiter gehen
+//                 nur die Seite, /api/…, /auth/… und Dateien; andere Seiten-Pfade (/verwaltung/foo) antworten mit 404. Ein Referer
+//                 unter /verwaltung/ zählt im Referer-Rückfall als Wurzel-Fach. Nur mit KONTO_VERWALTUNG (Standard aus) und den Bedingungen der
+//                 Merici-App, sonst 404 wie vorher
 //   /mathe/…      → Mathe-Server, ohne „/mathe“ (die App sieht weiter /api/…; PUBLIC_URL der App endet auf /mathe)
 //   /physik/…, /informatik/…, /musik/… ebenso
 // Ohne Abhängigkeiten (nur Node), läuft als Hauptprozess im Container (Dockerfile). Einstellungen über Umgebungsvariablen:
@@ -14,6 +19,8 @@
 //                   KONTO_SITZUNG_FAECHER (laufende Fächer mit Konto-Sitzung, für „Mein Konto“ → Benachrichtigungen)
 //   KONTO_SCHICHT   gemeinsames Konto (einheitliche Anmeldung), Standard aus; gilt für alle Fächer gleich, ein Fach-Präfix
 //                   (MATHE__KONTO_SCHICHT) bricht den Start ab
+//   KONTO_VERWALTUNG  fachunabhängige Verwaltung unter /verwaltung/ (Paket 17), Standard aus; gilt für alle Fächer gleich, ein Fach-Präfix bricht den
+//                   Start ab. Ohne Konto-Schicht und ohne ein Fach mit KONTO_SITZUNG=an wirkt er nicht
 //   FAECHER_IM_AUFBAU  laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard „musik“; leer = keine
 //   STANDARD_FACH   Ziel alter Links ohne Fach (…/#/tp/x), Standard: das erste Fach
 //   PORT            Port des Verteilers, Standard 8787
@@ -50,7 +57,7 @@ import { Worker } from "node:worker_threads";
 import { ALLE, codeRueckfallFach, codeZielFach, fachUmgebung, faecherOhneEnvIserv, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, startseiteCodeTeile } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
-import { startseiteWurzelTeile, wurzelAppFach, wurzelManifest, wurzelServiceWorker, WURZEL_MANIFEST, WURZEL_SW } from "./wurzel-app.mjs";
+import { istVerwaltungsHerkunft, startseiteWurzelTeile, verwaltungAn, verwaltungSeite, verwaltungsWeg, wurzelAppFach, wurzelManifest, wurzelServiceWorker, WURZEL_MANIFEST, WURZEL_SW } from "./wurzel-app.mjs";
 import { gemeinsamerCallbackAn, waehleCallbackZiel } from "../../packages/kern/server/oidc-callback.mjs";
 import { ABLAUF_DATEI, darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
 
@@ -67,7 +74,7 @@ if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.e
 {
   // KONTO_SCHICHT gilt für den ganzen Container (ohne Fach-Präfix): sonst liefe das gemeinsame Konto nur in manchen Fächern
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS, OIDC_NACH_ABMELDEN) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
+  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS, OIDC_NACH_ABMELDEN, KONTO_VERWALTUNG) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
   // Geheimnis der Codes für alle Fächer: zu kurz bricht ab (sonst still keine Codes), fehlt es bei Konto-Schicht an, eine Warnzeile
   const geheimnis = kontoCodeGeheimnisLage(env);
   if (geheimnis.fehler) { console.error(`[verteiler] ${geheimnis.fehler} Start abgebrochen.`); process.exit(1); }
@@ -215,6 +222,8 @@ if (!codeAnmeldung && /^(an|ein|ja|true|1|on)$/i.test((env.KONTO_SCHICHT ?? "").
 // Merici-App als Ganzes (Paket 16): nur mit Konto-Schicht und Konto-Sitzung; das Fach, über das die Startseite die Mitteilungen anmeldet
 const wurzelFach = wurzelAppFach(env, faecher, standard);
 const wurzelDateien = wurzelFach ? { manifest: wurzelManifest(), sw: wurzelServiceWorker() } : null;
+// Fachunabhängige Verwaltung (Paket 17): nur mit KONTO_VERWALTUNG und der Merici-App; ihr Bundle und ihre Routen kommen vom Wurzel-Fach
+const verwaltungFach = verwaltungAn(env, faecher, standard);
 const startHtml = (pfad = "/") => {
   const fachDerCodes = codeFach ?? (pfad === "/anmelden" ? rueckfallFach : null);
   let html = startseiteCodeTeile(fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard), fachDerCodes, codeFach ? kontoSitzungFaecher(env, faecher) : []);
@@ -285,6 +294,8 @@ function ziel(req, pfad) {
   try {
     const herkunft = new URL(referer);
     if (herkunft.host !== req.headers.host && herkunft.host !== req.headers["x-forwarded-host"]) return null;
+    // Seiten der Verwaltung laufen im Bundle des Wurzel-Fachs: ihre absoluten Pfade (/api/…) gehören dorthin
+    if (verwaltungFach && istVerwaltungsHerkunft(herkunft.pathname)) return { fach: verwaltungFach, pfad, ueberReferer: true };
     const fach = herkunft.pathname.split("/")[1];
     return faecher.includes(fach) ? { fach, pfad, ueberReferer: true } : null;
   } catch {
@@ -306,9 +317,30 @@ function kopfzeilen(req, fach) {
 }
 
 function weiter(req, res, z) {
+  const kopfAnFach = kopfzeilen(req, z.fach);
+  if (z.verwaltungSeite) {
+    // index.html der Verwaltung: unkomprimiert und vollständig holen, damit der Verteiler den Manifest-Link ersetzen kann
+    for (const name of ["accept-encoding", "if-none-match", "if-modified-since"]) delete kopfAnFach[name];
+  }
   const anfrage = http.request(
-    { host: "127.0.0.1", port: ALLE[z.fach].port, method: req.method, path: z.pfad + suche(req.url), headers: kopfzeilen(req, z.fach) },
+    { host: "127.0.0.1", port: ALLE[z.fach].port, method: req.method, path: z.pfad + suche(req.url), headers: kopfAnFach },
     (antwort) => {
+      if (z.verwaltungSeite && /text\/html/i.test(String(antwort.headers["content-type"] ?? "")) && !antwort.headers["content-encoding"]) {
+        const teile = [];
+        antwort.on("data", (t) => teile.push(t));
+        antwort.on("end", () => {
+          const text = verwaltungSeite(Buffer.concat(teile).toString("utf8"));
+          const kopf = { ...antwort.headers };
+          for (const name of ["content-length", "etag", "last-modified", "transfer-encoding"]) delete kopf[name];
+          kopf["content-length"] = String(Buffer.byteLength(text));
+          kopf["cache-control"] = "no-cache";
+          res.writeHead(antwort.statusCode ?? 502, kopf);
+          res.end(req.method === "HEAD" ? undefined : text);
+        });
+        antwort.on("aborted", () => res.destroy());
+        antwort.on("error", () => res.destroy());
+        return;
+      }
       const kopf = [...antwort.rawHeaders];
       // gleicher Pfad, je nach Fach andere Datei (/lob/…): der Browser-Cache muss die Herkunft mit beachten
       if (z.ueberReferer) kopf.push("Vary", "Referer");
@@ -405,6 +437,29 @@ const server = http.createServer(async (req, res) => {
   if (pfad.startsWith("/spike-0b") && await spikeBehandeln(req, res, { env, publicUrl })) return;
   // Merici-App an der Wurzel: vor dem Referer-Rückfall, damit /sw.js und /manifest.webmanifest nie bei einem Fach landen
   if (wurzelApp(req, res, pfad)) return;
+  // Verwaltung an der Wurzel (nur mit KONTO_VERWALTUNG): /verwaltung → /verwaltung/, /verwaltung/… an das Wurzel-Fach ohne das Präfix
+  if (verwaltungFach) {
+    const w = verwaltungsWeg(pfad);
+    if (w?.art === "umleiten") {
+      res.writeHead(301, { Location: `/verwaltung/${suche(req.url)}`, ...sicherheit });
+      res.end();
+      return;
+    }
+    if (w?.art === "unbekannt") {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", ...sicherheit });
+      res.end("Nicht gefunden.");
+      return;
+    }
+    if (w?.art === "weiter") {
+      if (istKennzahlenPfad(w.pfad)) {
+        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", ...sicherheit });
+        res.end("Nicht gefunden.");
+        return;
+      }
+      weiter(req, res, { fach: verwaltungFach, pfad: w.pfad, verwaltungSeite: w.seite && (req.method === "GET" || req.method === "HEAD") });
+      return;
+    }
+  }
   const z = ziel(req, pfad);
   if (z) { weiter(req, res, z); return; }
   if ((req.method === "GET" || req.method === "HEAD") && startseite(req, res, pfad)) return;

@@ -70,6 +70,11 @@ export interface KontoAdminAbhaengigkeiten {
   env?: Umgebung;
   /** Uhr (nur Tests) */
   jetzt?: () => number;
+  /**
+   * Anderer Prüfer des Plattform-Admins (fachunabhängige Verwaltung, Paket 17: verwaltungsSicht ohne Fach-Person). Ohne Angabe gilt
+   * plattformAdminDerAnfrage mit der Fach-Lehrkraft der Anfrage. Freigabe, Frische und Audit bleiben gleich.
+   */
+  pruefer?: (k: KontoKontext, c: Context, jetzt: number) => PlattformAdminSicht | null;
 }
 
 const tabelleDa = (roh: KontoRoh, name: string) => !!eine(roh, "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?", name);
@@ -152,7 +157,8 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     if (!k) throw new HttpError(404, "Das gemeinsame Konto ist nicht eingeschaltet.", { code: "konto-aus" });
     return k;
   };
-  const admin = (c: Context, k: KontoKontext): PlattformAdminSicht | null => plattformAdminDerAnfrage(k, c, deps.fachUser(c), { env: env(), jetzt: jetztMs() });
+  const admin = (c: Context, k: KontoKontext): PlattformAdminSicht | null =>
+    deps.pruefer ? deps.pruefer(k, c, jetztMs()) : plattformAdminDerAnfrage(k, c, deps.fachUser(c), { env: env(), jetzt: jetztMs() });
   const plattform = (c: Context, k: KontoKontext, opt: { frisch?: boolean } = {}): PlattformAdminSicht => {
     const a = verlangePlattformAdmin(admin(c, k));
     return opt.frisch ? verlangeFrisch(a) : a;

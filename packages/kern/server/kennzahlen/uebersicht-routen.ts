@@ -28,7 +28,7 @@ import { profil } from "../../src/shared/profil.ts";
 import { BESETZT_SEKUNDEN, BESETZT_TEXT, istDatenbankBesetzt } from "../db-besetzt.ts";
 import { HttpError, readJson } from "../errors.ts";
 import { fachSchluessel } from "../fach-db/fach-database.ts";
-import { offenerAntragDerSitzung, pruefeAnsichtRecht, TEXT_KEIN_RECHT, type Berechtigung, type Gegenstand } from "../konto/ansicht-recht.ts";
+import { offenerAntragDerSitzung, pruefeAnsichtRecht, pruefeVerwaltungsAnsichtRecht, TEXT_KEIN_RECHT, type Berechtigung, type Gegenstand } from "../konto/ansicht-recht.ts";
 import { kontoFach } from "../konto/db.ts";
 import { istAnkreuzbar } from "../konto/klasse.ts";
 import { kontoCookieName } from "../konto/schalter.ts";
@@ -55,6 +55,22 @@ export interface UebersichtRoutenDeps {
   /** eigenes Tor (Tests) statt `erzeugeTor` */
   tor?: FachTor;
   uhr?: () => number;
+  /** für die fachunabhängige Verwaltung (/api/verwaltung/uebersicht, Paket 17.4): Prüfung ohne Fach-Person, zusätzlich mit Schalter KONTO_VERWALTUNG */
+  verwaltung?: boolean;
+  /**
+   * gemeinsamer Koordinator (uebersichtKoordinator): Fach-Pfad und Verwaltungspfad teilen Drosselung, Nachfrage-Zustand und Aufträge. Ohne Angabe
+   * baut jede Instanz ihren eigenen.
+   */
+  koordinator?: Koordinator;
+}
+
+/** Ein Koordinator für mehrere Instanzen der Routen desselben Fachs (/api/konto/uebersicht und /api/verwaltung/uebersicht) */
+export function uebersichtKoordinator(deps: Pick<UebersichtRoutenDeps, "db" | "intern" | "env" | "fach" | "tor" | "uhr">): Koordinator {
+  const env = () => deps.env ?? process.env;
+  const fachKey = deps.fach ?? kontoFach(deps.db) ?? fachSchluessel(profil.key);
+  const jetzt = () => (deps.uhr ? deps.uhr() : kontoJetzt(env()));
+  const tor = deps.tor ?? erzeugeTor({ eigenesFach: fachKey, eigeneRouten: deps.intern ?? null, env: deps.env });
+  return new Koordinator({ tor, eigenesFach: fachKey, env: deps.env, uhr: jetzt });
 }
 
 const text = (wert: unknown, was: string, max = 200): string => {
@@ -65,12 +81,11 @@ const text = (wert: unknown, was: string, max = 200): string => {
 export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
   const { db, secure } = deps;
   const env = () => deps.env ?? process.env;
-  const fachKey = () => deps.fach ?? kontoFach(db) ?? fachSchluessel(profil.key);
   const opt = () => ({ secure, env: env() });
   const jetzt = () => (deps.uhr ? deps.uhr() : kontoJetzt(env()));
-  const tor = deps.tor ?? erzeugeTor({ eigenesFach: fachKey(), eigeneRouten: deps.intern ?? null, env: deps.env });
-  const koordinator = new Koordinator({ tor, eigenesFach: fachKey(), env: deps.env, uhr: jetzt });
+  const koordinator = deps.koordinator ?? uebersichtKoordinator(deps);
   const r = new Hono();
+  const pruefe = (c: Context, g: Gegenstand): Berechtigung => (deps.verwaltung ? pruefeVerwaltungsAnsichtRecht : pruefeAnsichtRecht)(db, c, g, opt());
 
   r.notFound((c) => c.json({ error: TEXT_KEIN_RECHT, code: "nicht-gefunden" }, 404));
   // alle Fehler als JSON { error, code }: Die Oberfläche unterscheidet daran „keine Berechtigung“, „nicht gefunden“ und „Server nicht erreichbar“
@@ -111,7 +126,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
   r.get("/meine", async (c) => {
     let b: Berechtigung;
     try {
-      b = pruefeAnsichtRecht(db, c, { art: "irgendeine" }, opt());
+      b = pruefe(c, { art: "irgendeine" });
     } catch (fehler) {
       // noch kein Recht, aber ein eigener offener Antrag: eine leere Auswahl mit dem Hinweis „Dein Antrag ist eingegangen“ (der Menüeintrag bleibt aus)
       if (fehler instanceof HttpError && fehler.status === 403 && fehler.extra?.code === "keine-berechtigung" && internesGeheimnis(env()) && offenerAntragDerSitzung(db, c, opt())) {
@@ -148,7 +163,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
   // --- Klasse ----------------------------------------------------------------------------------------------------------------------------------
   r.get("/klasse/:gruppenKey", async (c) => {
     const gruppenKey = c.req.param("gruppenKey");
-    const b = pruefeAnsichtRecht(db, c, { art: "klasse", gruppenKey }, opt());
+    const b = pruefe(c, { art: "klasse", gruppenKey });
     if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     geoeffnet();
     const gegenstand = gegenstandKlasse(gruppenKey);
@@ -164,7 +179,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
 
   // --- Schule über alle Fächer (Paket 12) ---------------------------------------------------------------------------------------------------------
   r.get("/schule", async (c) => {
-    const b = pruefeAnsichtRecht(db, c, { art: "schule" }, opt());
+    const b = pruefe(c, { art: "schule" });
     geoeffnet();
     const a = anfrage(c, b, "schule");
     const zu = await gedrosselt(c, a);
@@ -207,7 +222,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
   };
 
   r.get("/schule/export", async (c) => {
-    const b = pruefeAnsichtRecht(db, c, { art: "schule" }, opt());
+    const b = pruefe(c, { art: "schule" });
     geoeffnet();
     return exportiere(c, b, "schule", "Schulübersicht",
       (a) => koordinator.schule(a, (keys) => new Map([...klassenInfos(db, keys)].map(([k, i]) => [k, { name: i.name, jahrgang: i.jahrgang }]))),
@@ -216,7 +231,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
 
   r.get("/klasse/:gruppenKey/export", async (c) => {
     const gruppenKey = c.req.param("gruppenKey");
-    const b = pruefeAnsichtRecht(db, c, { art: "klasse", gruppenKey }, opt());
+    const b = pruefe(c, { art: "klasse", gruppenKey });
     if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     geoeffnet();
     const info = klassenInfos(db, [gruppenKey]).get(gruppenKey);
@@ -229,14 +244,14 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
   r.post("/druck", async (c) => {
     const body = await readJson(c);
     if (body.gegenstand === "schule") {
-      const b = pruefeAnsichtRecht(db, c, { art: "schule" }, opt());
+      const b = pruefe(c, { art: "schule" });
       protokolliereAnsicht(db, b.personId, "druck", "schule", jetzt());
       return c.json({ ok: true as const });
     }
     if (body.gegenstand === "kind") {
       // Gesprächsbogen eines Kindes (Konto-Person): dasselbe Recht wie die Ansicht, eingetragen wird die Konto-Person-ID (Pseudonym, kein Name)
       const personId = text(body.personId, "Kind", 200);
-      const b = pruefeAnsichtRecht(db, c, { art: "kind", personId }, opt());
+      const b = pruefe(c, { art: "kind", personId });
       geoeffnet();
       // wie die Ansicht: Auf dem Klassenweg sagt erst die Anker-Runde der Fächer, ob das Kind zu einer Klasse dieser Lehrkraft gehört
       if (!(await koordinator.kindErlaubt(anfrage(c, b, "druck"), personId))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
@@ -248,14 +263,14 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
       const fach = text(body.fach, "Fach", 20);
       const userId = text(body.userId, "Kind", 200);
       if (!FACH_NAME.test(fach)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
-      const b = pruefeAnsichtRecht(db, c, { art: "klassen" }, opt());
+      const b = pruefe(c, { art: "klassen" });
       geoeffnet();
       if (!(await koordinator.kindEinesFachsErlaubt(anfrage(c, b, "druck"), fach, userId))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
       protokolliereAnsicht(db, b.personId, "druck", `kind-fach:${fach}:${userId}`, jetzt());
       return c.json({ ok: true as const });
     }
     const gruppenKey = text(body.gruppenKey, "Klasse", 300);
-    const b = pruefeAnsichtRecht(db, c, { art: "klasse", gruppenKey }, opt());
+    const b = pruefe(c, { art: "klasse", gruppenKey });
     if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     protokolliereAnsicht(db, b.personId, "druck", gegenstandKlasse(gruppenKey), jetzt());
     return c.json({ ok: true as const });
@@ -265,7 +280,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
   r.get("/kind/:personId", async (c) => {
     const personId = c.req.param("personId");
     const gegenstand: Gegenstand = { art: "kind", personId };
-    const b = pruefeAnsichtRecht(db, c, gegenstand, opt());
+    const b = pruefe(c, gegenstand);
     geoeffnet();
     const gegenstandKey = gegenstandKind(personId);
     const a = anfrage(c, b, gegenstandKey);
@@ -287,7 +302,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     const fach = c.req.param("fach");
     const userId = c.req.param("userId");
     if (!FACH_NAME.test(fach) || userId.length > 200) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
-    const b = pruefeAnsichtRecht(db, c, { art: "klassen" }, opt());
+    const b = pruefe(c, { art: "klassen" });
     geoeffnet();
     const gegenstand = `kind-fach:${fach}:${userId}`;
     const a = anfrage(c, b, gegenstand);
@@ -302,14 +317,14 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
   // --- „Verknüpfung vorschlagen“ ---------------------------------------------------------------------------------------------------------------
   r.post("/vorschlag", async (c) => {
     // zuerst das Recht (eine Kind-Sitzung bekommt 403, nie 400 wegen des Körpers), danach der Körper und das Recht an der angegebenen Klasse
-    pruefeAnsichtRecht(db, c, { art: "klassen" }, opt());
+    pruefe(c, { art: "klassen" });
     const body = await readJson(c);
     const gruppenKey = text(body.gruppenKey, "Klasse", 300);
     const fach = text(body.fach, "Fach", 20).toLowerCase();
     const kindId = text(body.kindId, "Kind");
     const freitext = body.text === undefined || body.text === null || body.text === "" ? null : text(body.text, "Text", VORSCHLAG_MAX_ZEICHEN);
     if (!FACH_NAME.test(fach)) throw new HttpError(400, "Ungültige Angabe: Fach.", { code: "ungueltig" });
-    const b = pruefeAnsichtRecht(db, c, { art: "klasse", gruppenKey }, opt());
+    const b = pruefe(c, { art: "klasse", gruppenKey });
     if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     geoeffnet();
     if (!(await koordinator.kindEinesFachsErlaubt(anfrage(c, b, "vorschlag"), fach, kindId))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });

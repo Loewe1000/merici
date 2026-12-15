@@ -4,6 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { classBackOf, classCrumbs } from "@schule/kern/src/ui/classBack";
 import { href, parseHash, type StudentFrom } from "./router.ts";
+import { leiteInVerwaltungUm, umleitungsZiel } from "@schule/kern/src/ui/verwaltung/adressen";
+import { AREAS, reiterErlaubt } from "./verwaltungReiter.ts";
 
 test("Lernstand: gefilterte Schülerliste hin und zurück", () => {
   assert.equal(href.lernstandKids("k1", "lange"), "#/lehrkraft/klasse/k1/lernstand/kinder?zeigen=lange");
@@ -265,4 +267,37 @@ test("Probearbeit: Liste, neu (mit und ohne Plan), Bearbeiten, Auswertung, Falsc
   // zu viele Teile: keine Seite
   assert.deepEqual(parseHash("#/probe/t1/ergebnis/x"), { name: "notFound" });
   assert.deepEqual(parseHash("#/probe/t1/etwas"), { name: "notFound" });
+});
+
+// Verwaltung an der Wurzel (Paket 17): alte Adressen leiten dorthin um, aber nur mit Konto-Sitzung und KONTO_VERWALTUNG (laut Konfiguration)
+test("Verwaltung: Umleitung alter Adressen nur, wenn sie zentral läuft; ohne Konfiguration bleiben die Fach-Adressen", () => {
+  assert.equal(umleitungsZiel("#/lehrkraft/alle-faecher"), "/verwaltung/#/uebersicht");
+  assert.equal(umleitungsZiel("#/lehrkraft/alle-faecher/klasse/uuid%3Ax"), "/verwaltung/#/uebersicht/klasse/uuid%3Ax", "Pfad-Teile 1:1");
+  assert.equal(umleitungsZiel("#/lehrkraft/alle-faecher/kind-fach/mathe/u1?x=1"), "/verwaltung/#/uebersicht/kind-fach/mathe/u1");
+  assert.equal(umleitungsZiel("#/lehrkraft/verwaltung/konto"), null, "Konten nur für Plattform-Admins (Fach-Admins behalten den Reiter)");
+  assert.equal(umleitungsZiel("#/lehrkraft/verwaltung/konto", { konten: true }), "/verwaltung/#/konten");
+  assert.equal(umleitungsZiel("#/lehrkraft/verwaltung/rollen", { konten: true }), null);
+  for (const h of ["#/", "#/lehrkraft/verwaltung", "#/lehrkraft/verwaltung/rollen", "#/lehrkraft/verwaltung/konto/x", "#/konto", "#/lehrkraft/klasse/k1"]) assert.equal(umleitungsZiel(h), null, h);
+  const ziele: string[] = [];
+  assert.equal(leiteInVerwaltungUm("#/lehrkraft/alle-faecher", (u) => ziele.push(u), false), false, "ohne Konto-Sitzung oder Schalter nie");
+  assert.equal(leiteInVerwaltungUm("#/lehrkraft/alle-faecher", (u) => ziele.push(u)), false, "Standard: Konfiguration nicht geladen, also aus");
+  assert.equal(ziele.length, 0);
+  assert.equal(leiteInVerwaltungUm("#/lehrkraft/alle-faecher/schule", (u) => ziele.push(u), true), true);
+  assert.equal(leiteInVerwaltungUm("#/lehrkraft/verwaltung/konto", (u) => ziele.push(u), true), false, "Konten leitet die Fach-Verwaltung selbst um");
+  assert.equal(leiteInVerwaltungUm("#/lehrkraft/verwaltung/rollen", (u) => ziele.push(u), true), false, "Fach-Reiter bleiben im Fach");
+  assert.deepEqual(ziele, ["/verwaltung/#/uebersicht/schule"]);
+  // ohne die Verwaltung bleibt der Link „Alle Fächer“ im Fach, und die alten Adressen gelten weiter
+  assert.equal(href.alleFaecher(), "#/lehrkraft/alle-faecher");
+  assert.deepEqual(parseHash("#/lehrkraft/verwaltung/konto"), { name: "teacherAdmin", tab: "konto" });
+});
+
+test("Verwaltung im Einzel-Container: Reiterliste unverändert (Admin sieht alles), mit der Verwaltung an der Wurzel ohne „Konten“ (nur Plattform-Admins)", () => {
+  const lage = { admin: true, pruefen: true, mcp: true, einladungen: true, kontenSichtbar: true, verwaltungZentral: false, plattformAdmin: true };
+  const liste = (l: typeof lage) => AREAS.flatMap((b) => b.tabs).filter(reiterErlaubt(l));
+  assert.deepEqual(liste(lage), ["schule", "meldungen", "vorschlaege", "feedback", "pruefung", "fehler", "benutzer", "rollen", "mcp", "ki", "anmeldung", "konto", "notfall", "einladungen", "benachrichtigungen", "ferien", "version"]);
+  assert.deepEqual(liste({ ...lage, verwaltungZentral: true }), ["schule", "meldungen", "vorschlaege", "feedback", "pruefung", "fehler", "benutzer", "rollen", "mcp", "ki", "anmeldung", "notfall", "einladungen", "benachrichtigungen", "ferien", "version"]);
+  assert.deepEqual(liste({ ...lage, admin: false, einladungen: false, kontenSichtbar: false }), ["pruefung", "mcp"], "Lehrkraft mit Prüfrecht und MCP");
+  assert.deepEqual(liste({ ...lage, kontenSichtbar: false }).includes("konto"), false, "Konten nur mit Status");
+  assert.equal(liste({ ...lage, verwaltungZentral: true, plattformAdmin: false }).includes("konto"), true, "Fach-Admin ohne Plattform-Recht behält „Konten“ (Fach-Zuordnungen)");
+  assert.equal(liste({ ...lage, plattformAdmin: true }).includes("konto"), true, "ohne Verwaltung an der Wurzel bleibt „Konten“ auch für Plattform-Admins");
 });

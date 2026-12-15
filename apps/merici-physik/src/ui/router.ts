@@ -1,5 +1,7 @@
 // Minimales Hash-Routing (#/…), damit „Zurück“ im Browser und die Wisch-Geste auf dem iPad funktionieren.
 import { teilAusPfad, uebersichtHref } from "@schule/kern/src/ui/uebersicht/adressen";
+import { inVerwaltung, leiteInVerwaltungUm, UEBERSICHT_PRAEFIX, verwaltungZentral } from "@schule/kern/src/ui/verwaltung/adressen";
+import { KONFIG_GELADEN } from "@schule/kern/src/api-basis";
 import { useEffect, useState } from "react";
 import type { Level } from "../content";
 import { KURSE, alleKursSchritte } from "../sim/kurse";
@@ -372,7 +374,8 @@ export const href = {
   myProgress: () => "#/fortschritt",
   myFeedback: () => "#/rueckmeldungen",
   myKonto: () => "#/konto",
-  alleFaecher: () => uebersichtHref.start(),
+  /** mit der Verwaltung an der Wurzel (Konto-Sitzung und KONTO_VERWALTUNG) dort, sonst im Fach */
+  alleFaecher: () => (verwaltungZentral() ? inVerwaltung(UEBERSICHT_PRAEFIX) : uebersichtHref.start()),
   /** Gesprächsbogen; show/from: Herkunft der Seite der Schüler:in, damit „Zurück“ dorthin und weiter zur Herkunft führt */
   talkSheet: (classId: string, studentId: string, back: { show?: KidListFilter; from?: StudentFrom | null; tab?: StudentTab } = {}) =>
     `#/lehrkraft/klasse/${enc(classId)}/kind/${enc(studentId)}/gespraech` + queryOf([["zeigen", back.show && back.show !== "alle" ? back.show : null], ["von", back.from ? fromParam(back.from) : null], ["bereich", back.tab && back.tab !== "kapitel" ? back.tab : null]]),
@@ -437,8 +440,17 @@ export function useRoute(): Route {
       if (path !== last) window.scrollTo(0, 0);
       last = path;
     };
+    // alte Adressen (alle-faecher/…, verwaltung/konto) in die Verwaltung an der Wurzel, sobald die Konfiguration sie kennt (Paket 17)
+    const umleiten = () => { leiteInVerwaltungUm(window.location.hash); };
+    umleiten();
     window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
+    window.addEventListener("hashchange", umleiten);
+    window.addEventListener(KONFIG_GELADEN, umleiten);
+    return () => {
+      window.removeEventListener("hashchange", onChange);
+      window.removeEventListener("hashchange", umleiten);
+      window.removeEventListener(KONFIG_GELADEN, umleiten);
+    };
   }, []);
   return route;
 }

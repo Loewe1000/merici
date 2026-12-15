@@ -90,7 +90,11 @@ export function useVersionHinweis(admin: boolean): number {
   return n;
 }
 
-export function AdminVersion() {
+/** Quelle der Versionsseite: Standard die Fach-API (/api/admin/version), die Verwaltung (Paket 17) reicht /api/verwaltung/version herein */
+export interface VersionQuelle { adresse: string }
+
+export function AdminVersion({ quelle }: { quelle?: VersionQuelle } = {}) {
+  const adresse = quelle?.adresse ?? "/api/admin/version";
   const [data, setData] = useState<VersionsStand | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,10 +102,10 @@ export function AdminVersion() {
 
   const load = useCallback(async (pruefen = false) => {
     setError(null); setBusy(true);
-    try { setData(await apiRequest<VersionsStand>("GET", `/api/admin/version${pruefen ? "?pruefen=1" : ""}`)); }
+    try { setData(await apiRequest<VersionsStand>("GET", `${adresse}${pruefen ? "?pruefen=1" : ""}`)); }
     catch (err) { setError(errorMessage(err)); }
     finally { setBusy(false); }
-  }, []);
+  }, [adresse]);
   useEffect(() => { void load(); }, [load]);
 
   if (!data) return error ? <ErrorBox message={error} onRetry={() => void load()} /> : <Loading />;

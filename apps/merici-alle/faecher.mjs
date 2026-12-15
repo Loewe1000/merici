@@ -67,6 +67,8 @@ export const GLOBALE_KONTO_SCHALTER = [
   "KONTO_CODE_GEHEIMNIS",
   // Neu anmelden beim Anbieter nach dem Abmelden (konto/neu-anmelden.ts): das Merkmal-Cookie gilt für alle Fächer (Path=/)
   "OIDC_NACH_ABMELDEN",
+  // fachunabhängige Verwaltung an der Wurzel (Paket 17, wurzel-app.mjs): es gibt sie für den ganzen Container oder gar nicht
+  "KONTO_VERWALTUNG",
 ];
 
 /**
@@ -195,7 +197,7 @@ export function startseiteCodeTeile(html, codeFach, sitzungFaecher = codeFach ? 
 }
 
 /**
- * Ist das ein Pfad zu den internen Kennzahlen-Routen (/api/konto/kennzahlen/…), mit oder ohne Fach-Präfix? Browser-Anfragen dorthin leitet der
+ * Ist das ein Pfad zu den internen Kennzahlen-Routen (/api/konto/kennzahlen/…) oder den internen Routen der Verwaltung (/api/konto/intern/…), mit oder ohne Fach-Präfix? Browser-Anfragen dorthin leitet der
  * Verteiler nie weiter (404), weder über den Pfad mit Fach (/mathe/api/konto/kennzahlen/…) noch über den Referer-Rückfall mit absolutem Pfad.
  * Der Pfad wird vorher so gelesen, wie der Fach-Server ihn lesen würde: Prozentkodierung aufgelöst (auch mehrfach), Rückwärts-Schrägstriche und
  * doppelte Schrägstriche zusammengefasst, Punkt-Segmente aufgelöst, Groß- und Kleinschreibung ignoriert. Ein nicht lesbarer Pfad, der das Wort
@@ -209,7 +211,7 @@ export function istKennzahlenPfad(pfad) {
       if (d === p) break;
       p = d;
     } catch {
-      return /kennzahlen/i.test(p);
+      return /kennzahlen|konto\/intern|konto%2fintern/i.test(p);
     }
   }
   const segmente = [];
@@ -218,7 +220,9 @@ export function istKennzahlenPfad(pfad) {
     if (teil === "..") segmente.pop(); else segmente.push(teil.toLowerCase());
   }
   const text = segmente.join("/");
-  return text === "api/konto/kennzahlen" || text.startsWith("api/konto/kennzahlen/") || text.includes("/api/konto/kennzahlen/") || text.endsWith("/api/konto/kennzahlen");
+  // ebenso die internen Routen der Verwaltung (/api/konto/intern/…, Paket 17): nur Fach zu Fach mit x-konto-intern
+  const gesperrt = (basis) => text === basis || text.startsWith(basis + "/") || text.includes("/" + basis + "/") || text.endsWith("/" + basis);
+  return gesperrt("api/konto/kennzahlen") || gesperrt("api/konto/intern");
 }
 
 /**

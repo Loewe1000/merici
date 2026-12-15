@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { KlasseGesamt, MatrixZeile } from "../../shared/kennzahlen";
-import { uebersichtApi } from "../../uebersicht-api";
+import { useUebersichtQuelle } from "../quellen";
 import { Dialog, ErrorBox } from "../common";
 import { PageHead, Tabs } from "../layout";
 import { Select } from "../Select";
@@ -13,7 +13,7 @@ import { WochenDiagramm, WochenLegende, ohneLeerenAnfang } from "./charts";
 import { HinweisListe } from "./HinweisListe";
 import { Matrix, MatrixLegende } from "./Matrix";
 import { Laden, Seite } from "./Seite";
-import { klassenNamen, uebersichtHref } from "./adressen";
+import { klassenNamen } from "./adressen";
 import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { ExportKnoepfe } from "./ExportKnoepfe";
@@ -25,6 +25,7 @@ type Ansicht = "hinweise" | "matrix" | "zusammenfassung";
 
 /** „Verknüpfung vorschlagen“: Freitext an die Plattform-Admins; der Server prüft, ob das Kind zu dieser Klasse gehört */
 function VorschlagDialog({ zeile, gruppenKey, onClose }: { zeile: MatrixZeile; gruppenKey: string; onClose: () => void }) {
+  const { api: uebersichtApi } = useUebersichtQuelle();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -67,6 +68,7 @@ function VorschlagDialog({ zeile, gruppenKey, onClose }: { zeile: MatrixZeile; g
 }
 
 export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
+  const { api: uebersichtApi, href: uebersichtHref } = useUebersichtQuelle();
   const { daten, fehler, rechnet, neuLaden } = useAnsicht<KlasseGesamt>((nachfrage, signal) => uebersichtApi.klasse(gruppenKey, nachfrage, signal), (k) => k.faecher, `klasse:${gruppenKey}`);
   const [ansicht, setAnsicht] = useState<Ansicht>("hinweise");
   const [sortierung, setSortierung] = useState<Sortierung>("name");

@@ -11,7 +11,8 @@ import { Anmeldehinweis } from "./Anmeldehinweis";
 import { KindGesamtAnsicht } from "./KindGesamt";
 import { KlasseGesamtAnsicht } from "./KlasseGesamt";
 import { SchuleGesamtAnsicht } from "./SchuleGesamt";
-import { uebersichtHref, zielAusTeil } from "./adressen";
+import { zielAusTeil } from "./adressen";
+import { UebersichtQuelleRahmen, useUebersichtQuelle, type UebersichtQuelle } from "../quellen";
 import { Seite } from "./Seite";
 import { fachName } from "../../shared/konto-types";
 import { fehlerText, kinderText, klasseUnterzeile, klassenAnzeige, sortiereKlassen } from "./text";
@@ -34,13 +35,14 @@ export function useUebersichtVerfuegbar(): boolean {
 }
 
 function Auswahl() {
+  const { api: quelleApi, href: uebersichtHref, meinKonto } = useUebersichtQuelle();
   const [meine, setMeine] = useState<MeineUebersicht | null | undefined>(undefined);
   const [fehler, setFehler] = useState<ReturnType<typeof fehlerArt> | null>(null);
   useEffect(() => {
     const abbruch = new AbortController();
-    uebersichtApi.meine(abbruch.signal, true).then(setMeine).catch((e) => { if (!(e instanceof DOMException)) setFehler(fehlerArt(e)); });
+    quelleApi.meine(abbruch.signal, true).then(setMeine).catch((e) => { if (!(e instanceof DOMException)) setFehler(fehlerArt(e)); });
     return () => abbruch.abort();
-  }, []);
+  }, [quelleApi]);
   const kopf = <PageHead title="Alle Fächer" meta="Eine Klasse über Mathe, Physik, Informatik und Musik zusammen ansehen." />;
   if (fehler === "anmeldung") return <Seite>{kopf}<Anmeldehinweis /></Seite>;
   if (fehler) return <Seite>{kopf}<ErrorBox message={fehlerText(fehler)} /></Seite>;
@@ -50,7 +52,7 @@ function Auswahl() {
       <Seite>
         {kopf}
         <Empty icon={<Clock size={28} />} title="Dein Antrag ist eingegangen." text="Sobald er bestätigt ist, erscheint deine Klasse hier. Den Stand siehst du in „Mein Konto“.">
-          <a className="button secondary" href="#/konto">Zu Mein Konto</a>
+          <a className="button secondary" href={meinKonto}>Zu Mein Konto</a>
         </Empty>
       </Seite>
     );
@@ -60,7 +62,7 @@ function Auswahl() {
       <Seite>
         {kopf}
         <Empty icon={<Users size={28} />} title="Diese Ansicht ist für Klassenleitungen." text="Du kannst die Klassenleitung in „Mein Konto“ beantragen.">
-          <a className="button secondary" href="#/konto">Zu Mein Konto</a>
+          <a className="button secondary" href={meinKonto}>Zu Mein Konto</a>
         </Empty>
       </Seite>
     );
@@ -112,7 +114,11 @@ function Auswahl() {
 let zuletztKlasse: string | null = null;
 
 /** Seite der Route „alleFaecher“: `teil` ist der Rest des Pfades hinter „alle-faecher“ */
-export function UebersichtSeite({ teil }: { teil: readonly string[] }) {
+export function UebersichtSeite({ teil, quelle }: { teil: readonly string[]; quelle?: UebersichtQuelle }) {
+  return <UebersichtQuelleRahmen quelle={quelle}><UebersichtInhalt teil={teil} /></UebersichtQuelleRahmen>;
+}
+
+function UebersichtInhalt({ teil }: { teil: readonly string[] }) {
   const ziel = zielAusTeil(teil);
   switch (ziel.art) {
     case "schule": zuletztKlasse = null; return <SchuleGesamtAnsicht />;

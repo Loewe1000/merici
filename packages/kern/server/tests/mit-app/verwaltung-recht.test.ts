@@ -1,0 +1,356 @@
+// Fachunabhängige Verwaltung (Plan einheitliche Anmeldung, Paket 17.1 und 17.4): Recht ohne Fach (konto/verwaltung-recht.ts), Routen unter
+// /api/verwaltung (konto/verwaltung-routen.ts), interne Route rollen-der-person je Fach und die Übersichten mit pruefeVerwaltungsAnsichtRecht.
+// Geprüft wird die Matrix der Rollen (Plattform-Admin, der nur in einem anderen Fach als dem Wurzel-Fach Lehrkraft ist, Fach-Admin,
+// Klassenlehrkraft, Lehrkraft, Kind, Fach-Cookie ohne Konto-Sitzung, gesperrte Person), Frische und Zweitbestätigung über die neuen Pfade,
+// Fachgrenzen der internen Route (Beleg je Fach, ohne Geheimnis nichts) und der Ausfall eines Fachs in der Rollenübersicht.
+// Schalter aus: alles 404 wie vorher. Alles auf temporären Gesamtdateien mit zwei Fach-Verbindungen, ohne Netz.
+// cd apps/merici-mathe && npx tsx --test ../../packages/kern/server/tests/mit-app/verwaltung-recht.test.ts
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Hono, type Context } from "hono";
+import { HttpError } from "../../errors.ts";
+import type { FachDatabase } from "../../fach-db/fach-database.ts";
+import { pruefeVerwaltungsAnsichtRecht } from "../../konto/ansicht-recht.ts";
+import { beantrageEinzelkind, bestaetigeEinzelkind, trageKlasseEin } from "../../konto/klassenlehrkraft.ts";
+import { sperren } from "../../konto/operationen.ts";
+import { kontoNachLogin, personDerFachPerson, type KontoLogin } from "../../konto/personen.ts";
+import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
+import { ART_KOPF, bildeVerwaltungsBeleg, PERSON_KOPF, pruefeVerwaltungsBeleg, verwaltungInternRouten, verwaltungsTor } from "../../konto/verwaltung-recht.ts";
+import { verwaltungsMenue, verwaltungsRouten } from "../../konto/verwaltung-routen.ts";
+import { BELEG_KOPF, INTERN_KOPF } from "../../kennzahlen/intern.ts";
+import { KONTO_AN, fachMitKonto, legeFachPersonAn, neueGesamtdatei, rohVon } from "../konto-hilfe.ts";
+
+const T0 = Date.parse("2026-12-14T08:00:00.000Z");
+const MIN = 60_000;
+const ADMIN_A = "aaaaaaaa-1111-2222-3333-444444444444";
+const ADMIN_B = "bbbbbbbb-1111-2222-3333-444444444444";
+const GEHEIM = "verwaltung-intern-geheimnis-0123456789abcdef";
+const KL7B = "uuid:klasse-7b";
+const iso = (ms: number) => new Date(ms).toISOString();
+
+const ENV: Record<string, string> = {
+  ...KONTO_AN, FAECHER: "mathe,physik", KONTO_SITZUNG: "an", KONTO_VERWALTUNG: "an", KONTO_UEBERSICHT: "an",
+  KONTO_ADMIN_UUIDS: `${ADMIN_A}, ${ADMIN_B}`, KONTO_INTERN: GEHEIM, FACH_PORTS: "mathe:18901,physik:18902",
+};
+
+interface Ich {
+  angemeldet: boolean; lehrkraft: boolean; plattformAdmin: boolean; ansichtAdmin: boolean; schulzahlen: boolean; klassenleitungen: string[];
+  frisch: boolean; zweitbestaetigung: boolean; menue: string[];
+  faecher: { fach: string; status: string; zugeordnet: boolean; lehrkraft: boolean; admin: boolean; zahlen?: Record<string, number> }[];
+}
+
+function welt(o: { env?: Record<string, string>; physikAus?: boolean } = {}) {
+  const env = o.env ?? ENV;
+  const datei = neueGesamtdatei("verwaltung");
+  const mathe = fachMitKonto(datei, "mathe");
+  const physik = fachMitKonto(datei, "physik");
+  const roh = rohVon(mathe);
+  const zeit = { ms: T0 };
+  mathe.exec(`INSERT INTO classes (id, name, grade, iserv_key) VALUES ('c7b', '7b', 7, '${KL7B}')`);
+  const login = (db: FachDatabase, userId: string, l: Partial<KontoLogin> & { rolle?: "teacher" | "student" } = {}) => {
+    const rolle = l.rolle ?? "student";
+    legeFachPersonAn(db, userId, `Name ${userId}`, rolle);
+    kontoNachLogin(db, { userId, rolle, sub: l.sub ?? `s-${userId}`, uuid: l.uuid ?? null }, { env: KONTO_AN, jetzt: iso(zeit.ms) });
+    return personDerFachPerson(rohVon(db), db.fach, userId)!;
+  };
+  const p = {
+    // Plattform-Admin, Lehrkraft nur in Physik (das Wurzel-Fach ist Mathe)
+    admin: login(physik, "pa", { rolle: "teacher", uuid: ADMIN_A }),
+    admin2: login(mathe, "pb", { rolle: "teacher", uuid: ADMIN_B }),
+    fachAdmin: login(mathe, "fa", { rolle: "teacher", uuid: "u-fa" }),
+    klassenleitung: login(mathe, "kl", { rolle: "teacher", uuid: "u-kl" }),
+    lehrkraft: login(mathe, "lk", { rolle: "teacher", uuid: "u-lk" }),
+    kind: login(mathe, "k1", { uuid: "u-k1" }),
+  };
+  login(physik, "lkp", { rolle: "teacher", uuid: "u-lk" }); // dieselbe Lehrkraft auch in Physik
+  mathe.prepare("INSERT OR REPLACE INTO memberships (class_id, user_id, role, source) VALUES ('c7b', 'kl', 'teacher', 'iserv')").run();
+  kontoNachLogin(mathe, { userId: "kl", rolle: "teacher", sub: "s-kl", uuid: "u-kl" }, { env: KONTO_AN, jetzt: iso(zeit.ms) });
+  trageKlasseEin(roh, { personId: p.klassenleitung, gruppenKey: KL7B, von: p.admin2, jetzt: zeit.ms });
+
+  const admins = { mathe: new Set(["fa", "pb"]), physik: new Set<string>() };
+  const internMathe = verwaltungInternRouten({ db: mathe, istAdmin: (id) => admins.mathe.has(id), env, jetzt: () => zeit.ms });
+  const internPhysik = verwaltungInternRouten({ db: physik, istAdmin: (id) => admins.physik.has(id), env, jetzt: () => zeit.ms });
+  // das andere Fach „über das Netz“: der Aufruf geht an die Routen der Physik; mit physikAus antwortet sie nie
+  const fetchFn = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (o.physikAus) return new Promise<Response>(() => undefined);
+    const u = new URL(String(url));
+    return internPhysik.request(u.pathname.replace("/api/konto/intern/verwaltung", "") + u.search, init);
+  }) as typeof fetch;
+  const tor = verwaltungsTor({ eigenesFach: "mathe", eigeneRouten: internMathe, env, fetchFn });
+
+  const app = new Hono();
+  app.onError((e, c) => (e instanceof HttpError ? c.json({ error: e.message, ...e.extra }, e.status) : c.json({ error: String(e) }, 500)));
+  app.post("/anmelden", async (c) => {
+    const b = await c.req.json();
+    const perCode = b.perCode === true ? { code: { codeId: "code-1", bis: iso((b.jetzt ?? zeit.ms) + 60 * MIN) } } : {};
+    return c.json({ ok: legeKontoSitzungAn(mathe, c, b.person, { secure: false, uuid: b.uuid ?? null, env, jetzt: b.jetzt ?? zeit.ms, ...perCode }) });
+  });
+  app.route("/api/verwaltung", verwaltungsRouten({
+    db: mathe, secure: false, intern: internMathe, env, jetzt: () => zeit.ms, tor,
+    version: (pruefer) => new Hono().get("/", (c) => { pruefer(c); return c.json({ stand: "gleich" }); }),
+  }));
+  app.get("/recht/:art", (c: Context) => {
+    const art = c.req.param("art");
+    const gegenstand = art === "klasse" ? { art: "klasse" as const, gruppenKey: c.req.query("g") ?? "" } : { art: art as "schule" | "irgendeine" };
+    return c.json(pruefeVerwaltungsAnsichtRecht(mathe, c, gegenstand, { secure: false, env, jetzt: zeit.ms }));
+  });
+  const sitzung = async (person: string, uuid: string | null, angelegt = zeit.ms, perCode = false) => {
+    const r = await app.request("/anmelden", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ person, uuid, jetzt: angelegt, perCode }) });
+    assert.equal((await r.json()).ok, true);
+    return r.headers.get("set-cookie")!.split(";")[0]!;
+  };
+  const aufruf = (methode: string, pfad: string, o2: { cookie?: string; body?: unknown } = {}) =>
+    app.request(pfad, {
+      method: methode,
+      headers: { "content-type": "application/json", ...(o2.cookie ? { cookie: o2.cookie } : {}) },
+      body: o2.body === undefined ? undefined : JSON.stringify(o2.body),
+    });
+  const ich = async (cookie?: string): Promise<Ich> => {
+    const r = await aufruf("GET", "/api/verwaltung/ich", { cookie });
+    assert.equal(r.status, 200, await r.clone().text());
+    return (await r.json()) as Ich;
+  };
+  return { mathe, physik, roh, p, zeit, app, sitzung, aufruf, ich, internMathe, internPhysik, admins };
+}
+
+const code = async (r: Response) => ((await r.json()) as { code?: string }).code;
+
+test("Plattform-Admin, der nur in Physik Lehrkraft ist: Verwaltung im Wurzel-Fach Mathe mit vollem Menü, Konten und Version", async () => {
+  const w = welt();
+  const c = await w.sitzung(w.p.admin, ADMIN_A);
+  const ich = await w.ich(c);
+  assert.equal(ich.angemeldet, true);
+  assert.equal(ich.plattformAdmin, true, "Plattform-Admin ohne Fach-Person im Wurzel-Fach");
+  assert.equal(ich.frisch, true);
+  assert.equal(ich.zweitbestaetigung, true, "zwei Plattform-Admins");
+  assert.deepEqual(ich.menue, ["konten", "klassenleitung", "uebersicht", "fach", "mein-zugang", "version"]);
+  const physik = ich.faecher.find((f) => f.fach === "physik")!;
+  const mathe = ich.faecher.find((f) => f.fach === "mathe")!;
+  assert.deepEqual([physik.status, physik.zugeordnet, physik.lehrkraft, physik.admin], ["ok", true, true, false]);
+  assert.deepEqual([mathe.status, mathe.zugeordnet, mathe.lehrkraft, mathe.admin], ["ok", false, false, false]);
+  assert.ok(mathe.zahlen && physik.zahlen, "Plattform-Admins sehen die offenen Rückmeldungen aller Fächer");
+  const personen = await w.aufruf("GET", "/api/verwaltung/konto/admin/plattform/personen", { cookie: c });
+  assert.equal(personen.status, 200, await personen.clone().text());
+  assert.equal((await w.aufruf("GET", "/api/verwaltung/konto/klassenlehrkraft/plattform/klassenleitung", { cookie: c })).status, 200);
+  assert.equal((await w.aufruf("GET", "/api/verwaltung/version", { cookie: c })).status, 200);
+  // Übersichten: Plattform-Admins dürfen die Schule sehen
+  assert.equal((await w.aufruf("GET", "/recht/schule", { cookie: c })).status, 200);
+});
+
+test("Fach-Admin: Fach-Teil mit Zahlen nur für sein Fach, keine Konten, keine Version, keine Übersicht ohne Recht", async () => {
+  const w = welt();
+  const c = await w.sitzung(w.p.fachAdmin, "u-fa");
+  const ich = await w.ich(c);
+  assert.equal(ich.plattformAdmin, false);
+  assert.deepEqual(ich.menue, ["fach", "mein-zugang"]);
+  const mathe = ich.faecher.find((f) => f.fach === "mathe")!;
+  const physik = ich.faecher.find((f) => f.fach === "physik")!;
+  assert.equal(mathe.admin, true);
+  assert.deepEqual(mathe.zahlen, { meldungen: 0, vorschlaege: 0, feedback: 0, pruefungen: 0 });
+  assert.equal(physik.zugeordnet, false);
+  assert.equal(physik.zahlen, undefined, "keine Zahlen eines Fachs, in dem die Person kein Admin ist");
+  const r = await w.aufruf("GET", "/api/verwaltung/konto/admin/plattform/personen", { cookie: c });
+  assert.equal(r.status, 403);
+  assert.equal(await code(r), "kein-plattform-admin");
+  assert.equal((await w.aufruf("GET", "/api/verwaltung/version", { cookie: c })).status, 403);
+  assert.equal((await w.aufruf("GET", "/recht/schule", { cookie: c })).status, 403);
+});
+
+test("Klassenlehrkraft: Übersicht ihrer Klasse, keine Konten; Lehrkraft: nur „Mein Zugang“, Rollen in beiden Fächern", async () => {
+  const w = welt();
+  const ck = await w.sitzung(w.p.klassenleitung, "u-kl");
+  const ik = await w.ich(ck);
+  assert.deepEqual(ik.klassenleitungen, [KL7B]);
+  assert.deepEqual(ik.menue, ["uebersicht", "mein-zugang"]);
+  assert.equal((await w.aufruf("GET", `/recht/klasse?g=${encodeURIComponent(KL7B)}`, { cookie: ck })).status, 200);
+  assert.equal((await w.aufruf("GET", "/recht/schule", { cookie: ck })).status, 404, "die Schule nicht (wie in den Fach-Übersichten ohne Hinweis)");
+  assert.equal((await w.aufruf("GET", "/recht/klasse?g=uuid%3Aandere", { cookie: ck })).status, 404, "keine fremde Klasse");
+  assert.equal((await w.aufruf("GET", "/api/verwaltung/konto/admin/plattform/personen", { cookie: ck })).status, 403);
+
+  const cl = await w.sitzung(w.p.lehrkraft, "u-lk");
+  const il = await w.ich(cl);
+  assert.deepEqual(il.menue, ["mein-zugang"]);
+  assert.deepEqual(il.faecher.map((f) => [f.fach, f.lehrkraft, f.admin]), [["mathe", true, false], ["physik", true, false]]);
+  assert.ok(il.faecher.every((f) => f.zahlen === undefined));
+  assert.equal((await w.aufruf("GET", "/api/verwaltung/konto/klassenlehrkraft/plattform/klassenleitung", { cookie: cl })).status, 403);
+});
+
+test("Kind, Code-Sitzung, Fach-Cookie ohne Konto-Sitzung und gesperrte Person: keine Verwaltung", async () => {
+  const w = welt();
+  const ck = await w.sitzung(w.p.kind, "u-k1");
+  const kind = await w.ich(ck);
+  assert.deepEqual([kind.angemeldet, kind.lehrkraft, kind.menue, kind.faecher], [true, false, [], []], "Kinder bekommen weder Menü noch Fächer");
+  assert.equal((await w.aufruf("GET", "/api/verwaltung/konto/admin/plattform/personen", { cookie: ck })).status, 403);
+
+  // Code-Sitzung (nur für Kinder ausgestellt) zählt nie
+  const code1 = await w.sitzung(w.p.kind, null, T0, true);
+  assert.equal((await w.ich(code1)).angemeldet, false);
+
+  // nur ein Fach-Cookie, keine Konto-Sitzung
+  const ohne = await w.aufruf("GET", "/api/verwaltung/ich", { cookie: "mathe_session=irgendwas" });
+  assert.equal(((await ohne.json()) as Ich).angemeldet, false);
+  const r = await w.aufruf("GET", "/api/verwaltung/konto/admin/plattform/personen", { cookie: "mathe_session=irgendwas" });
+  assert.equal(r.status, 403);
+
+  // gesperrte Person: die Sitzung gilt nicht mehr
+  const cl = await w.sitzung(w.p.lehrkraft, "u-lk");
+  assert.equal((await w.ich(cl)).angemeldet, true);
+  sperren(w.roh, w.p.lehrkraft);
+  assert.equal((await w.ich(cl)).angemeldet, false);
+});
+
+test("Frische und Zweitbestätigung über die neuen Pfade: alte Anmeldung darf lesen, nicht sperren; Entsperren wartet auf die zweite Person", async () => {
+  const w = welt();
+  const alt = await w.sitzung(w.p.admin, ADMIN_A, T0 - 16 * MIN);
+  assert.equal((await w.ich(alt)).frisch, false);
+  assert.equal((await w.aufruf("GET", "/api/verwaltung/konto/admin/plattform/personen", { cookie: alt })).status, 200, "Lesen ohne frische Anmeldung");
+  const r = await w.aufruf("POST", "/api/verwaltung/konto/admin/plattform/sperren", { cookie: alt, body: { person: w.p.kind } });
+  assert.equal(r.status, 403);
+  assert.equal(await code(r), "konto-frisch");
+
+  const a = await w.sitzung(w.p.admin, ADMIN_A);
+  const b = await w.sitzung(w.p.admin2, ADMIN_B);
+  assert.equal((await w.aufruf("POST", "/api/verwaltung/konto/admin/plattform/sperren", { cookie: a, body: { person: w.p.kind } })).status, 200);
+  const e = await w.aufruf("POST", "/api/verwaltung/konto/admin/plattform/entsperren", { cookie: a, body: { person: w.p.kind } });
+  assert.equal(e.status, 202, "wartet auf die zweite Person");
+  const id = ((await e.json()) as { freigabe: { id: string } }).freigabe.id;
+  assert.equal((await w.aufruf("POST", `/api/verwaltung/konto/admin/plattform/freigaben/${id}/bestaetigen`, { cookie: a })).status, 403, "nicht dieselbe Person");
+  assert.equal((await w.aufruf("POST", `/api/verwaltung/konto/admin/plattform/freigaben/${id}/bestaetigen`, { cookie: b })).status, 200);
+});
+
+test("Interne Route rollen-der-person: nur mit Geheimnis und Beleg für genau dieses Fach, sonst 404 ohne Unterschied", async () => {
+  const w = welt();
+  const person = w.p.lehrkraft;
+  const beleg = (ziel: string, art: "rollen" | "rollen-plattform" = "rollen", jetzt = T0) => bildeVerwaltungsBeleg({ person, art, ziel }, ENV, jetzt)!;
+  const frage = (routen: Hono, kopf: Record<string, string>) => routen.request("/rollen-der-person", { headers: kopf });
+  const gut = { [INTERN_KOPF]: GEHEIM, [PERSON_KOPF]: person, [ART_KOPF]: "rollen", [BELEG_KOPF]: beleg("mathe") };
+  const ok = await frage(w.internMathe, gut);
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { fach: "mathe", zugeordnet: true, lehrkraft: true, admin: false });
+  for (const [grund, kopf] of [
+    ["ohne Geheimnis", { ...gut, [INTERN_KOPF]: "" }],
+    ["falsches Geheimnis", { ...gut, [INTERN_KOPF]: "x".repeat(GEHEIM.length) }],
+    ["Beleg für Physik in Mathe", { ...gut, [BELEG_KOPF]: beleg("physik") }],
+    ["andere Person", { ...gut, [PERSON_KOPF]: w.p.kind }],
+    ["andere Art", { ...gut, [ART_KOPF]: "rollen-plattform" }],
+    ["abgelaufen", { ...gut, [BELEG_KOPF]: beleg("mathe", "rollen", T0 - 2 * MIN) }],
+    ["ohne Beleg", { ...gut, [BELEG_KOPF]: "" }],
+  ] as const) {
+    const r = await frage(w.internMathe, kopf);
+    assert.equal(r.status, 404, grund);
+    assert.deepEqual(await r.json(), { error: "Nicht gefunden.", code: "nicht-gefunden" }, grund);
+  }
+  assert.equal((await frage(w.internPhysik, { ...gut, [BELEG_KOPF]: beleg("physik") })).status, 200, "derselbe Aufbau in Physik mit eigenem Beleg");
+  assert.equal(pruefeVerwaltungsBeleg(beleg("mathe"), { person, art: "rollen", ziel: "mathe" }, { KONTO_INTERN: "" }, T0), "ungueltig", "ohne Geheimnis nie gültig");
+  assert.equal(bildeVerwaltungsBeleg({ person, art: "rollen", ziel: "mathe" }, {}, T0), null);
+  assert.equal((await w.internMathe.request("/anderes", { headers: gut })).status, 404);
+});
+
+test("Ausfall eines Fachs: die Rollenübersicht zeigt es als „nicht-erreichbar“ nach höchstens drei Sekunden, der Rest bleibt bedienbar", async () => {
+  const w = welt({ physikAus: true });
+  const c = await w.sitzung(w.p.lehrkraft, "u-lk");
+  const t0 = Date.now();
+  const ich = await w.ich(c);
+  const dauer = Date.now() - t0;
+  assert.ok(dauer < 4500, `${dauer} ms`);
+  assert.deepEqual(ich.faecher.map((f) => [f.fach, f.status]), [["mathe", "ok"], ["physik", "nicht-erreichbar"]]);
+  assert.deepEqual(ich.menue, ["mein-zugang"]);
+});
+
+test("Schalter aus: /api/verwaltung, die interne Route und die Übersichten der Verwaltung antworten mit 404, die Menüs sind leer", async () => {
+  const env = { ...ENV, KONTO_VERWALTUNG: "aus" };
+  const w = welt({ env });
+  const c = await w.sitzung(w.p.admin, ADMIN_A);
+  for (const pfad of ["/api/verwaltung/ich", "/api/verwaltung/konto/admin/plattform/personen", "/api/verwaltung/konto/klassenlehrkraft/plattform/klassenleitung", "/api/verwaltung/version"]) {
+    const r = await w.aufruf("GET", pfad, { cookie: c });
+    assert.equal(r.status, 404, pfad);
+    assert.equal(await code(r), "verwaltung-aus", pfad);
+  }
+  const r = await w.aufruf("GET", "/recht/schule", { cookie: c });
+  assert.equal(r.status, 404);
+  assert.equal(await code(r), "verwaltung-aus");
+  const beleg = bildeVerwaltungsBeleg({ person: w.p.admin, art: "rollen", ziel: "mathe" }, env, T0)!;
+  const intern = await w.internMathe.request("/rollen-der-person", { headers: { [INTERN_KOPF]: GEHEIM, [PERSON_KOPF]: w.p.admin, [ART_KOPF]: "rollen", [BELEG_KOPF]: beleg } });
+  assert.equal(intern.status, 404);
+});
+
+test("verwaltungsMenue: Klassenleitung und Übersicht nur mit KONTO_UEBERSICHT, Kinder nichts", () => {
+  const sicht = { personId: "p", uuid: "", angelegt: iso(T0), frisch: true, lehrkraft: true, plattformAdmin: true, ansichtAdmin: false, schulzahlen: false, klassenleitungen: [], einzelkinder: [], offenerAntrag: false };
+  assert.deepEqual(verwaltungsMenue(sicht, [], { KONTO_UEBERSICHT: "aus" }), ["konten", "fach", "mein-zugang", "version"]);
+  assert.deepEqual(verwaltungsMenue({ ...sicht, plattformAdmin: false, schulzahlen: true }, [], { KONTO_UEBERSICHT: "an" }), ["uebersicht", "mein-zugang"]);
+  assert.deepEqual(verwaltungsMenue({ ...sicht, lehrkraft: false, plattformAdmin: false }, [], { KONTO_UEBERSICHT: "an" }), []);
+  assert.deepEqual(verwaltungsMenue({ ...sicht, plattformAdmin: false }, [{ fach: "mathe", status: "ok", zugeordnet: true, lehrkraft: true, admin: true }], {}), ["fach", "mein-zugang"]);
+  // „Alle Fächer“ nach derselben Regel wie die Prüfung der Ansichten: auch mit Einzelkind-Recht und mit eigenem offenem Antrag
+  const lk = { ...sicht, plattformAdmin: false };
+  assert.deepEqual(verwaltungsMenue({ ...lk, einzelkinder: ["kind"] }, [], { KONTO_UEBERSICHT: "an" }), ["uebersicht", "mein-zugang"]);
+  assert.deepEqual(verwaltungsMenue({ ...lk, offenerAntrag: true }, [], { KONTO_UEBERSICHT: "an" }), ["uebersicht", "mein-zugang"]);
+  assert.deepEqual(verwaltungsMenue({ ...lk, einzelkinder: ["kind"] }, [], { KONTO_UEBERSICHT: "aus" }), ["mein-zugang"]);
+});
+
+test("Einzelkind-Recht und eigener offener Antrag: „Alle Fächer“ steht im Menü, die Prüfung der Ansichten lässt die Person ein", async () => {
+  const w = welt();
+  const c = await w.sitzung(w.p.lehrkraft, "u-lk");
+  assert.deepEqual((await w.ich(c)).menue, ["mein-zugang"], "ohne Recht und ohne Antrag nicht");
+  const antrag = beantrageEinzelkind(w.roh, { lehrkraftPersonId: w.p.lehrkraft, kindPersonId: w.p.kind, begruendung: "Förderplan", jetzt: w.zeit.ms });
+  assert.deepEqual((await w.ich(c)).menue, ["uebersicht", "mein-zugang"], "offener Antrag: die Seite zeigt „Dein Antrag ist eingegangen“");
+  assert.equal((await w.aufruf("GET", "/recht/irgendeine", { cookie: c })).status, 403, "der Antrag allein öffnet nichts");
+  bestaetigeEinzelkind(w.roh, antrag.id, w.p.admin2, w.zeit.ms);
+  const ich = await w.ich(c);
+  assert.deepEqual(ich.menue, ["uebersicht", "mein-zugang"]);
+  assert.equal(ich.einzelkinder, 1);
+  assert.equal((await w.aufruf("GET", "/recht/irgendeine", { cookie: c })).status, 200, "dieselbe Regel wie das Menü");
+});
+
+test("Plattform-Admin nur mit Bestätigung eines Fachs: veraltete Rolle in konto__zuordnung reicht nicht", async () => {
+  const w = welt();
+  // in Physik ist die Fach-Person keine Lehrkraft mehr (users.role), die Zuordnung im Konto sagt noch teacher
+  w.physik.prepare("UPDATE users SET role = 'student' WHERE id = 'pa'").run();
+  const c = await w.sitzung(w.p.admin, ADMIN_A);
+  const ich = await w.ich(c);
+  assert.equal(ich.lehrkraft, true, "Vorauswahl aus der Zuordnung");
+  assert.equal(ich.plattformAdmin, false, "kein Fach bestätigt die Lehrkraft");
+  assert.ok(!ich.menue.includes("konten") && !ich.menue.includes("version"));
+  const r = await w.aufruf("GET", "/api/verwaltung/konto/admin/plattform/personen", { cookie: c });
+  assert.equal(r.status, 403);
+  assert.equal(await code(r), "kein-plattform-admin");
+  assert.equal((await w.aufruf("GET", "/api/verwaltung/version", { cookie: c })).status, 403);
+});
+
+test("Plattform-Admin ohne erreichbares Fach: keine Konten (fail-closed)", async () => {
+  const w = welt({ physikAus: true });
+  const c = await w.sitzung(w.p.admin, ADMIN_A);
+  const ich = await w.ich(c);
+  assert.equal(ich.plattformAdmin, false, "die einzige Lehrkraft-Zuordnung liegt im ausgefallenen Fach");
+  assert.equal((await w.aufruf("GET", "/api/verwaltung/konto/admin/plattform/personen", { cookie: c })).status, 403);
+});
+
+test("Klassenleitung in der Verwaltung: Einmal-Übernahme bietet die Admins aller Fächer an und vergibt nur an sie", async () => {
+  const w = welt();
+  w.admins.physik.add("lkp"); // die Lehrkraft ist in Physik Admin
+  const c = await w.sitzung(w.p.admin, ADMIN_A);
+  const r = await w.aufruf("GET", "/api/verwaltung/konto/klassenlehrkraft/plattform/klassenleitung", { cookie: c });
+  assert.equal(r.status, 200, await r.clone().text());
+  const daten = (await r.json()) as { uebernahme: { personId: string }[] };
+  assert.deepEqual(daten.uebernahme.map((u) => u.personId).sort(), [w.p.fachAdmin, w.p.lehrkraft].sort(), "Mathe und Physik; Plattform-Admins aus der Liste nicht");
+  const fremd = await w.aufruf("POST", "/api/verwaltung/konto/klassenlehrkraft/plattform/rechte/uebernahme", { cookie: c, body: { personen: [w.p.klassenleitung] } });
+  assert.equal(fremd.status, 404, "keine Person, die in keinem Fach Admin ist");
+  const ok = await w.aufruf("POST", "/api/verwaltung/konto/klassenlehrkraft/plattform/rechte/uebernahme", { cookie: c, body: { personen: [w.p.lehrkraft] } });
+  assert.equal(ok.status, 200, await ok.clone().text());
+  assert.equal(((await ok.json()) as { angefragt: number }).angefragt, 1, "wartet auf die zweite Plattform-Admin-Person");
+});
+
+test("Interne Route fach-admins: nur mit Beleg der Art fach-admins für genau dieses Fach", async () => {
+  const w = welt();
+  const person = w.p.admin;
+  const beleg = (art: "fach-admins" | "rollen", ziel = "mathe") => bildeVerwaltungsBeleg({ person, art, ziel }, ENV, T0)!;
+  const gut = { [INTERN_KOPF]: GEHEIM, [PERSON_KOPF]: person, [ART_KOPF]: "fach-admins", [BELEG_KOPF]: beleg("fach-admins") };
+  const ok = await w.internMathe.request("/fach-admins", { headers: gut });
+  assert.equal(ok.status, 200);
+  const body = (await ok.json()) as { fach: string; personen: string[] };
+  assert.equal(body.fach, "mathe");
+  assert.deepEqual(body.personen.sort(), [w.p.admin2, w.p.fachAdmin].sort());
+  for (const kopf of [{ ...gut, [BELEG_KOPF]: beleg("rollen") }, { ...gut, [ART_KOPF]: "rollen" }, { ...gut, [BELEG_KOPF]: beleg("fach-admins", "physik") }, { ...gut, [INTERN_KOPF]: "" }]) {
+    assert.equal((await w.internMathe.request("/fach-admins", { headers: kopf })).status, 404);
+  }
+});

@@ -2,13 +2,12 @@
 // keinen Sinn?“, Vorschläge, Feedback), Aufgabenqualität (Prüfung, Fehler), Zugänge (Rollen, MCP-Zugang, KI). Alles für
 // Admins (ADMIN_ACCOUNTS bzw. Demo-Lehrkraft); „Prüfung“ auch mit dem Recht „Aufgaben prüfen“, „MCP-Zugang“ mit der Rolle „MCP“.
 // Rollen werden nur im Reiter „Rollen“ vergeben; Prüfung und MCP-Zugang zeigen sie nur an.
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
-import { Bell, CalendarDays, ChartColumn, ChevronRight, ClipboardCheck, Flag, KeyRound, LifeBuoy, Lightbulb, MessageSquare, SearchX, Sparkles, UsersRound, FileUp, LogIn, Ticket, PackageCheck, Link2 } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Loading } from "@schule/kern/src/ui/common";
+import { Bell, CalendarDays, ChartColumn, ClipboardCheck, Flag, KeyRound, LifeBuoy, Lightbulb, MessageSquare, SearchX, Sparkles, UsersRound, FileUp, LogIn, Ticket, PackageCheck, Link2 } from "lucide-react";
 import type { Level } from "../content";
 import type { User } from "../shared/api-types";
 import { api } from "../api";
-import { Loading } from "@schule/kern/src/ui/common";
-import { PageHead, Tabs } from "@schule/kern/src/ui/layout";
 import { McpPage } from "@schule/kern/src/ui/McpAccess";
 import { RolesPage } from "./Roles";
 import { AdminErrors } from "@schule/luecken/src/ui/AdminErrors";
@@ -25,6 +24,9 @@ import { AdminVersion, useVersionHinweis } from "@schule/kern/src/ui/AdminVersio
 import { AdminReviews } from "@schule/luecken/src/ui/review/AdminReviews";
 import { ReviewScreen } from "@schule/luecken/src/ui/review/ReviewScreen";
 import { href, type AdminTab } from "./router";
+import { AREAS, reiterErlaubt, type AdminPageTab } from "./verwaltungReiter";
+import { Reiterleiste, sichtbareReiter, useKontenInVerwaltung, VerwaltungsHinweis, type ReiterInfo } from "@schule/kern/src/ui/verwaltung/Reiterleiste";
+import { verwaltungZentral } from "@schule/kern/src/ui/verwaltung/adressen";
 import { REPORTS_CHANGED } from "@schule/kern/src/ui/reports/counts";
 import { ReportsList } from "@schule/kern/src/ui/reports/ReportsList";
 
@@ -36,13 +38,12 @@ const AdminAi = lazy(() => import("@schule/luecken/src/ui/workshop/ai/AdminAi").
 export { dateTime, SOURCE_LABEL, STATE_LABEL, who } from "@schule/kern/src/ui/reports/labels";
 export { REPORTS_CHANGED, useNewReportCount } from "@schule/kern/src/ui/reports/counts";
 
-type AdminPageTab = Exclude<AdminTab, "start">;
 
-const TAB_INFO: Record<AdminPageTab, { label: string; icon: ReactNode; text: string }> = {
+const TAB_INFO: Record<AdminPageTab, ReiterInfo> = {
   schule: { label: "Schulüberblick", icon: <ChartColumn size={18} aria-hidden="true" />, text: "Zahlen der ganzen Schule, ohne Namen von Schüler:innen" },
   meldungen: { label: "Meldungen", icon: <Flag size={18} aria-hidden="true" />, text: "„Ergibt keinen Sinn?“ aus den Aufgaben" },
   vorschlaege: { label: "Vorschläge", icon: <Lightbulb size={18} aria-hidden="true" />, text: "Wünsche für neue Aufgabentypen" },
-  feedback: { label: "App-Feedback", icon: <MessageSquare size={18} aria-hidden="true" />, text: "Allgemeines Feedback aus dem Kontomenü" },
+  feedback: { label: "App-Feedback", icon: <MessageSquare size={18} aria-hidden="true" />, text: "Allgemeines Feedback aus dem Kontomenü", short: "Feedback" },
   pruefung: { label: "Prüfung", icon: <ClipboardCheck size={18} aria-hidden="true" />, text: "Übungen Stufe für Stufe durchsehen und abhaken" },
   fehler: { label: "Eingaben ohne Rückmeldung", icon: <SearchX size={18} aria-hidden="true" />, text: "Häufige falsche Eingaben, auf die keine passende Rückmeldung kommt" },
   benutzer: { label: "Benutzer importieren", icon: <FileUp size={18} aria-hidden="true" />, text: "Schüler:innen mehrerer Klassen aus einer CSV-Datei anlegen" },
@@ -58,15 +59,6 @@ const TAB_INFO: Record<AdminPageTab, { label: string; icon: ReactNode; text: str
   ki: { label: "KI", icon: <Sparkles size={18} aria-hidden="true" />, text: "KI-Modelle und Verbrauch der Werkstatt" },
 };
 
-/** Bereiche der Verwaltung: Startseite zeigt sie als Listen, Unterseiten zeigen nur die Reiter ihres Bereichs */
-const AREAS: { title: string; tabs: AdminPageTab[] }[] = [
-  { title: "Überblick", tabs: ["schule"] },
-  { title: "Postfach", tabs: ["meldungen", "vorschlaege", "feedback"] },
-  { title: "Aufgabenqualität", tabs: ["pruefung", "fehler"] },
-  { title: "Zugänge", tabs: ["benutzer", "rollen", "mcp", "ki", "anmeldung", "konto", "notfall", "einladungen", "benachrichtigungen"] },
-  { title: "Schulkalender", tabs: ["ferien"] },
-  { title: "Betrieb", tabs: ["version"] },
-];
 
 /** Seite „Verwaltung“: Startseite mit den Bereichen Postfach · Aufgabenqualität · Zugänge (Admins alles; andere
  * Lehrkräfte nur „Prüfung“ mit dem Recht „Aufgaben prüfen“ und/oder „MCP-Zugang“ mit der Rolle „MCP“) */
@@ -81,64 +73,34 @@ export function AdminPage({ user, tab, review = null, invitations = false }: { u
   }, [refreshCounts]);
   const canReview = !!user.rights?.includes("review");
   const kontoStatus = useKontoAdminStatus();
-  const allowed = (item: AdminPageTab) => item === "konto" ? kontenTabSichtbar(kontoStatus) : item === "einladungen" ? admin && invitations : admin || (item === "pruefung" && canReview) || (item === "mcp" && !!user.mcp);
-  const own = AREAS.flatMap((area) => area.tabs).filter(allowed);
-  // nur ein Bereich erlaubt → keine Startseite, gleich dorthin
-  const shown: AdminTab = tab !== "start" && allowed(tab) ? tab : own.length > 1 ? "start" : own[0] ?? "mcp";
+  // Verwaltung an der Wurzel (Konto-Sitzung und KONTO_VERWALTUNG): Plattform-Admins verwalten die Konten dort (der Reiter „Konten“ entfällt hier,
+  // seine alte Adresse leitet um), Fach-Admins behalten ihn für die Fach-Zuordnungen. Admins sehen oben den Hinweis auf die Verwaltung.
+  const zentral = verwaltungZentral();
+  const plattformAdmin = !!kontoStatus?.plattformAdmin;
+  const kontenZentral = zentral && plattformAdmin;
+  useKontenInVerwaltung(tab === "konto" && kontenZentral);
+  const allowed = reiterErlaubt({ admin, pruefen: canReview, mcp: !!user.mcp, einladungen: invitations, kontenSichtbar: kontenTabSichtbar(kontoStatus), verwaltungZentral: zentral, plattformAdmin });
+  const own = sichtbareReiter(AREAS, allowed);
   const neueVersionen = useVersionHinweis(admin);
   const count: Partial<Record<AdminPageTab, number>> = { meldungen: counts.newCount, vorschlaege: counts.newSuggestions, feedback: counts.newFeedback, version: neueVersionen };
-  const crumbs = own.length > 1 ? [{ label: "Verwaltung", href: href.teacherAdmin() }] : undefined;
 
   // Adresse des Reiters „Konten“ geöffnet, oder nur ein einziger Bereich sichtbar (dann ohne Startseite): bis der Status da ist warten,
   // statt kurz einen Bereich zu zeigen und danach auf die Startseite zu springen (beim ersten Öffnen; danach steht der Status im Zwischenspeicher)
-  if ((tab === "konto" || (tab === "start" && own.length === 1)) && kontoStatus === undefined) return <main className="page teacher-page admin-page"><Loading /></main>;
-
-  if (shown === "start") {
-    return (
-      <main className="page teacher-page admin-page">
-        <PageHead title="Verwaltung" />
-        {AREAS.map((area) => {
-          const items = area.tabs.filter(allowed);
-          return items.length > 0 && (
-            <section key={area.title} className="section admin-area" aria-label={area.title}>
-              <h2 className="section-title">{area.title}</h2>
-              <ul className="list">
-                {items.map((item) => (
-                  <li key={item} className="row compact">
-                    <span className="row-icon">{TAB_INFO[item].icon}</span>
-                    <span className="row-main">
-                      <a className="row-title row-link" href={href.teacherAdmin(item)}>{TAB_INFO[item].label}</a>
-                      <span className="row-meta">{TAB_INFO[item].text}</span>
-                    </span>
-                    <span className="row-status">{!!count[item] && <span className="tabs-count">{count[item]} neu</span>}</span>
-                    <ChevronRight size={18} aria-hidden="true" className="muted" />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </main>
-    );
-  }
-
-  const area = AREAS.find((item) => item.tabs.includes(shown))!;
-  const areaTabs = area.tabs.filter(allowed);
+  const warten = ((tab === "konto" || (tab === "start" && own.length === 1)) && kontoStatus === undefined) || (tab === "konto" && kontenZentral);
   return (
-    <main className={"page teacher-page admin-page" + (shown === "schule" || shown === "rollen" || shown === "fehler" || shown === "meldungen" || shown === "vorschlaege" || shown === "feedback" ? " page--wide" : "")}>
-      <PageHead
-        crumbs={crumbs}
-        title={areaTabs.length > 1 ? area.title : TAB_INFO[shown].label}
-        help={shown === "mcp" ? { id: "mcp", label: "Tour: Claude-Zugang (MCP)" } : shown === "schule" ? { id: "schulueberblick", label: "Tour: Schulüberblick" } : undefined}
-        tabs={areaTabs.length > 1 ? (
-          <Tabs
-            label={area.title}
-            current={shown}
-            items={areaTabs.map((item) => ({ id: item, label: TAB_INFO[item].label, short: item === "feedback" ? "Feedback" : undefined, icon: TAB_INFO[item].icon, href: href.teacherAdmin(item), count: count[item] }))}
-          />
-        ) : undefined}
-      />
-      {shown === "schule" ? <AdminSchool /> : shown === "konto" ? <AdminKonten /> : shown === "version" ? <AdminVersion /> : shown === "rollen" ? <RolesPage selfId={user.id} /> : shown === "ferien" ? <AdminFerien /> : shown === "anmeldung" ? <AdminAnmeldung /> : shown === "notfall" ? <LocalAdminSettingsPage /> : shown === "einladungen" ? <AdminInvitations /> : shown === "benachrichtigungen" ? <AdminNotifications /> : shown === "benutzer" ? <AdminRoster /> : shown === "ki" ? <Suspense fallback={<Loading />}><AdminAi /></Suspense> : shown === "mcp" ? <McpPage user={user} /> : shown === "fehler" ? <AdminErrors /> : shown === "pruefung" ? (review ? <ReviewScreen key={review.blockId + ":" + review.level} blockId={review.blockId} level={review.level} admin={admin} /> : <AdminReviews admin={admin} selfId={user.id} />) : <ReportsList key={shown} kind={shown === "vorschlaege" ? "suggestion" : shown === "feedback" ? "feedback" : "report"} />}
-    </main>
+    <Reiterleiste<AdminPageTab>
+      reiter={TAB_INFO}
+      bereiche={AREAS}
+      tab={tab}
+      erlaubt={allowed}
+      href={(t) => href.teacherAdmin(t)}
+      zaehler={count}
+      warten={warten}
+      ersatz="mcp"
+      breit={(shown) => shown === "schule" || shown === "rollen" || shown === "fehler" || shown === "meldungen" || shown === "vorschlaege" || shown === "feedback"}
+      hilfe={(shown) => shown === "mcp" ? { id: "mcp", label: "Tour: Claude-Zugang (MCP)" } : shown === "schule" ? { id: "schulueberblick", label: "Tour: Schulüberblick" } : undefined}
+      hinweis={<VerwaltungsHinweis sichtbar={admin || plattformAdmin} />}
+      inhalt={(shown) => (shown === "schule" ? <AdminSchool /> : shown === "konto" ? <AdminKonten /> : shown === "version" ? <AdminVersion /> : shown === "rollen" ? <RolesPage selfId={user.id} /> : shown === "ferien" ? <AdminFerien /> : shown === "anmeldung" ? <AdminAnmeldung /> : shown === "notfall" ? <LocalAdminSettingsPage /> : shown === "einladungen" ? <AdminInvitations /> : shown === "benachrichtigungen" ? <AdminNotifications /> : shown === "benutzer" ? <AdminRoster /> : shown === "ki" ? <Suspense fallback={<Loading />}><AdminAi /></Suspense> : shown === "mcp" ? <McpPage user={user} /> : shown === "fehler" ? <AdminErrors /> : shown === "pruefung" ? (review ? <ReviewScreen key={review.blockId + ":" + review.level} blockId={review.blockId} level={review.level} admin={admin} /> : <AdminReviews admin={admin} selfId={user.id} />) : <ReportsList key={shown} kind={shown === "vorschlaege" ? "suggestion" : shown === "feedback" ? "feedback" : "report"} />)}
+    />
   );
 }

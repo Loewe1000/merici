@@ -4,6 +4,9 @@ import { meldeAb } from "@schule/kern/server/konto/abmelden.ts";
 import { kontoRouten, konfigZusaetze, werfeKeineZuordnung } from "@schule/kern/server/konto/routen.ts";
 import { kontoAdminRouten } from "@schule/kern/server/konto/admin-routes.ts";
 import { klassenlehrkraftRouten } from "@schule/kern/server/konto/klassenlehrkraft-routes.ts";
+import { verwaltungInternRouten } from "@schule/kern/server/konto/verwaltung-recht.ts";
+import { userMitAdminFeldern } from "@schule/kern/server/sessions.ts";
+import { verwaltungsRouten } from "@schule/kern/server/konto/verwaltung-routen.ts";
 import { getCookie } from "hono/cookie";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type {
@@ -264,6 +267,10 @@ export function apiRoutes(deps: ApiDeps) {
     fachUser: (c) => { const u = c.get("user"); return u ? { id: u.id, role: u.role } : null; },
     fachAdmins: () => all<UserRow>(db, "SELECT * FROM users WHERE role = 'teacher'").filter((u) => isAdmin(u, config)).map((u) => u.id),
   }));
+  // Fachunabhängige Verwaltung (Paket 17, Schalter KONTO_VERWALTUNG): interne Rollenabfrage für die Wurzel (nur mit x-konto-intern) und /api/verwaltung/*
+  const verwaltungIntern = verwaltungInternRouten({ db, istAdmin: (id) => isAdmin(userMitAdminFeldern(db, id), config) });
+  app.route("/konto/intern/verwaltung", verwaltungIntern);
+  app.route("/verwaltung", verwaltungsRouten({ db, secure: session.secure, intern: verwaltungIntern, version: (pruefer) => versionRoutes({ config, pruefer }) }));
 
   // Einstieg (Tour) für Schüler:innen und Lehrkräfte: Stand merken – 'later' (später wieder anbieten), 'never' (nicht mehr fragen), 'done'.
   // Gilt auch für Lehrkräfte (Basis-Tour beim ersten Anmelden); dieselbe Tabelle, je Person eine Zeile.

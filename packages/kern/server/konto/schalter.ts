@@ -32,6 +32,9 @@
 //                entschlüsseln noch prüfen. Der Verteiler setzt es für alle Fächer gleich (faecher.mjs: aus der .env, sonst aus dem gemeinsamen
 //                SESSION_SECRET abgeleitet). Fehlt es (oder ist kürzer als 32 Zeichen), gibt es keine Codes für alle Fächer, nur die je Fach.
 //                Ein neuer Wert macht alle ausgegebenen Codes für alle Fächer ungültig.
+// KONTO_VERWALTUNG  global, ohne Fach-Präfix (Paket 17). Fachunabhängige Verwaltung unter <PUBLIC_URL>/verwaltung/ (Verteiler, Routen
+//                /api/verwaltung/*, Umleitungen der Fach-Apps). Standard AUS: ohne den Schalter antworten die Routen mit 404, die Fach-Verwaltung behält
+//                alle Reiter und nichts leitet um. Wirkt nur mit Konto-Schicht und Konto-Sitzung.
 // KONTO_TEST_DATUM  nur im Testsystem (TESTSYSTEM_HINWEIS gesetzt), siehe konto/uhr.ts.
 // FAECHER        setzt der Verteiler ausdrücklich in jeder Worker-Umgebung (ohne die Variable kennt ein Worker die Fächerliste
 //                nicht). Nur mit mindestens zwei Fächern entsteht ein Konto: bei einem einzelnen Fach gibt es nichts zu verknüpfen.
@@ -122,6 +125,11 @@ export function plattformAdminUuids(env: Umgebung = process.env): string[] {
 /** Ist die Klassenleitung (Anträge, Rechte der fachübergreifenden Ansichten) eingeschaltet? Standard: nein. */
 export function kontoUebersichtAn(env: Umgebung = process.env): boolean {
   return AN.has((env.KONTO_UEBERSICHT ?? "").trim().toLowerCase());
+}
+
+/** Ist die fachunabhängige Verwaltung (Paket 17) eingeschaltet? Standard: nein. */
+export function kontoVerwaltungAn(env: Umgebung = process.env): boolean {
+  return AN.has((env.KONTO_VERWALTUNG ?? "").trim().toLowerCase());
 }
 
 export type KlassenlehrkraftBestaetigung = "an" | "zweite-lehrkraft";

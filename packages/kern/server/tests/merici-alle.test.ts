@@ -149,6 +149,10 @@ test("Konto-Schalter: FAECHER steht ausdrücklich in jeder Fach-Umgebung, KONTO_
   assert.deepEqual(kontoSchalterFehler({ KONTO_ADMIN_UUIDS: "aaaa-bbbb" }), []);
   assert.deepEqual(kontoSchalterFehler({ PHYSIK__KONTO_ADMIN_UUIDS: "aaaa-bbbb" }), ["PHYSIK__KONTO_ADMIN_UUIDS"]);
   for (const f of faecher) assert.equal(fachUmgebung(f, { KONTO_ADMIN_UUIDS: "aaaa-bbbb", [`${f.toUpperCase()}__KONTO_ADMIN_UUIDS`]: "fremd" }, { ...o, faecher }).KONTO_ADMIN_UUIDS, "aaaa-bbbb", `${f}: globale Liste`);
+  // KONTO_VERWALTUNG (Paket 17) ist ebenso global: mit Fach-Präfix ein Fehler, ohne Präfix in jeder Fach-Umgebung gleich
+  assert.deepEqual(kontoSchalterFehler({ KONTO_VERWALTUNG: "an" }), []);
+  assert.deepEqual(kontoSchalterFehler({ MATHE__KONTO_VERWALTUNG: "an" }), ["MATHE__KONTO_VERWALTUNG"]);
+  for (const f of faecher) assert.equal(fachUmgebung(f, { KONTO_VERWALTUNG: "an", [`${f.toUpperCase()}__KONTO_VERWALTUNG`]: "aus" }, { ...o, faecher }).KONTO_VERWALTUNG, "an", `${f}: globaler Schalter`);
 });
 
 test("FACH_PORT_BASIS: Standard 8801 bis 8804, ein Wert verschiebt den ganzen Block, ungültige Werte brechen ab", () => {
@@ -217,7 +221,11 @@ test("istKennzahlenPfad: die internen Routen sind für Browser nie erreichbar, a
     "/mathe//api//konto/kennzahlen/x", "/mathe/api/./konto/kennzahlen/x", "/mathe/api/konto/x/../kennzahlen/y", "/mathe/api\\konto\\kennzahlen",
     "/mathe/api/konto/kennzahlen%252fschule", "/mathe/%61pi/konto/kennzahlen/x", "/%E0%A4%A/kennzahlen",
   ]) assert.equal(istKennzahlenPfad(p), true, p);
-  for (const p of ["/", "/mathe/", "/mathe/api/me", "/mathe/api/konto/me", "/mathe/api/konto/uebersicht/klasse/x", "/mathe/api/konto/kennzahlen-x", "/mathe/api/konto/kennzahlenx/y", "/mathe/kennzahlen", "/mathe/api/kennzahlen/x", "/bilder/x.webp"]) {
+  // die internen Routen der Verwaltung (rollen-der-person, Paket 17) ebenso, auch unter /verwaltung/
+  for (const p of ["/mathe/api/konto/intern/verwaltung/rollen-der-person", "/api/konto/intern/x", "/MATHE/API/KONTO/INTERN/x", "/mathe/api%2Fkonto%2Fintern/x", "/mathe/api/konto/x/../intern/y"]) {
+    assert.equal(istKennzahlenPfad(p), true, p);
+  }
+  for (const p of ["/", "/mathe/", "/mathe/api/me", "/mathe/api/konto/me", "/mathe/api/konto/uebersicht/klasse/x", "/mathe/api/verwaltung/ich", "/mathe/api/konto/internx", "/mathe/api/konto/kennzahlen-x", "/mathe/api/konto/kennzahlenx/y", "/mathe/kennzahlen", "/mathe/api/kennzahlen/x", "/bilder/x.webp"]) {
     assert.equal(istKennzahlenPfad(p), false, p);
   }
 });
@@ -799,4 +807,89 @@ test("Übersicht: fällt ein Fach aus (Testhaken), bleibt der Rest sichtbar mit 
     const nachher = ueZugriffe(dir).filter((z) => z.art === "klasse");
     assert.deepEqual(nachher.map((z) => [z.gegenstand, z.zaehler]), [[klasse[0]!.gegenstand, klasse[0]!.zaehler + 1]]);
   });
+});
+
+
+// Verwaltung an der Wurzel (Plan einheitliche Anmeldung, Paket 17): /verwaltung → 301, /verwaltung/… an das Wurzel-Fach ohne das Präfix,
+// index.html mit dem Manifest der Merici-App und der Marke, Referer-Rückfall, interne Routen zu. Ohne KONTO_VERWALTUNG wie vorher (404).
+const VERWALTUNG_ENV = {
+  FAECHER: "informatik,musik", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", SESSION_SECRET: "verwaltung-test-geheimnis-0123456789",
+} as const;
+
+async function warteBeide(port: number) {
+  let gesund: Record<string, unknown> = {};
+  for (let i = 0; i < 240 && !(gesund.informatik === true && gesund.musik === true); i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    try { gesund = (await (await fetch(`http://127.0.0.1:${port}/healthz`)).json()) as Record<string, unknown>; } catch { /* noch nicht offen */ }
+  }
+  return gesund;
+}
+
+test("Verwaltung an der Wurzel: Umleitung, Wurzel-Fach ohne Präfix, Manifest und Marke in der Seite, Referer-Rückfall, interne Routen zu", { timeout: 240_000 }, async () => {
+  const dir = tmp();
+  const port = 18801;
+  const v = verteiler(dir, port, { ...VERWALTUNG_ENV, KONTO_VERWALTUNG: "an" });
+  const gesund = await warteBeide(port);
+  try {
+    assert.deepEqual([gesund.informatik, gesund.musik], [true, true], v.log());
+    const hole = (pfad: string, kopf: Record<string, string> = {}) => fetch(`http://127.0.0.1:${port}${pfad}`, { redirect: "manual", headers: kopf });
+
+    const um = await hole("/verwaltung");
+    assert.equal(um.status, 301);
+    assert.equal(um.headers.get("location"), "/verwaltung/");
+    assert.equal((await hole("/verwaltung?von=start")).headers.get("location"), "/verwaltung/?von=start", "Abfrage bleibt erhalten");
+
+    // die Seite: index.html des Wurzel-Fachs (Standardfach Informatik, Musik im Aufbau), nur wenn die Oberfläche gebaut ist
+    if (fs.existsSync(path.join(ROOT, "apps/merici-informatik/dist/index.html"))) {
+      const seite = await hole("/verwaltung/", { "Accept-Encoding": "br, gzip" });
+      assert.equal(seite.status, 200);
+      assert.equal(seite.headers.get("content-encoding"), null, "unkomprimiert, damit der Verteiler sie ändern kann");
+      const html = await seite.text();
+      assert.match(html, /<meta name="merici-verwaltung" content="an" \/>/);
+      assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
+      assert.equal((html.match(/rel="manifest"/g) ?? []).length, 1, "nur das Manifest der Merici-App");
+      assert.equal(Number(seite.headers.get("content-length") ?? Buffer.byteLength(html)), Buffer.byteLength(html), "Länge passt zur geänderten Seite");
+    }
+
+    // /verwaltung/api/… geht ohne das Präfix an das Wurzel-Fach
+    const config = await hole("/verwaltung/api/config");
+    assert.equal(config.status, 200);
+    assert.match(((await config.json()) as { schoolName: string }).schoolName, /Informatik/);
+    // ein absoluter Pfad aus der Verwaltung (Referer unter /verwaltung/) zählt als Wurzel-Fach
+    const rueckfall = await hole("/api/config", { Referer: `http://127.0.0.1:${port}/verwaltung/#/konten` });
+    assert.equal(rueckfall.status, 200);
+    assert.match(((await rueckfall.json()) as { schoolName: string }).schoolName, /Informatik/);
+    // ohne Anmeldung: GET /ich sagt nur „nicht angemeldet“
+    const ich = await hole("/verwaltung/api/verwaltung/ich");
+    assert.equal(ich.status, 200, await ich.clone().text());
+    assert.equal(((await ich.json()) as { angemeldet: boolean }).angemeldet, false);
+    // unbekannte Seiten unter /verwaltung/ liefern nicht die Fach-App, sondern 404
+    assert.equal((await hole("/verwaltung/foo")).status, 404);
+    // interne Routen nie, auch nicht mit erratenem Kopf
+    for (const p of ["/verwaltung/api/konto/intern/verwaltung/rollen-der-person", "/verwaltung/api/konto/kennzahlen/schule", "/informatik/api/konto/intern/verwaltung/rollen-der-person"]) {
+      assert.equal((await hole(p, { "x-konto-intern": "geraten" })).status, 404, p);
+    }
+  } finally {
+    v.kind.kill("SIGTERM");
+    await v.ende;
+  }
+});
+
+test("Verwaltung an der Wurzel: ohne KONTO_VERWALTUNG bleibt /verwaltung wie vorher (404), die Routen der Fächer antworten mit 404", { timeout: 240_000 }, async () => {
+  const dir = tmp();
+  const port = 18802;
+  const v = verteiler(dir, port, { ...VERWALTUNG_ENV });
+  const gesund = await warteBeide(port);
+  try {
+    assert.deepEqual([gesund.informatik, gesund.musik], [true, true], v.log());
+    const hole = (pfad: string) => fetch(`http://127.0.0.1:${port}${pfad}`, { redirect: "manual" });
+    assert.equal((await hole("/verwaltung")).status, 404);
+    assert.equal((await hole("/verwaltung/")).status, 404);
+    const ich = await hole("/informatik/api/verwaltung/ich");
+    assert.equal(ich.status, 404);
+    assert.equal(((await ich.json()) as { code?: string }).code, "verwaltung-aus");
+  } finally {
+    v.kind.kill("SIGTERM");
+    await v.ende;
+  }
 });

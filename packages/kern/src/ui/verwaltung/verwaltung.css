@@ -1,0 +1,22 @@
+/* Fachunabhängige Verwaltung (Paket 17): neutraler Kopf mit Merici-Zeichen, Menü, Kacheln des Fach-Teils */
+.vw-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 20px; border-bottom: 1px solid var(--line, #e3e3e3); background: var(--surface, #fff); }
+.vw-marke { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; font-size: 1.1rem; color: inherit; text-decoration: none; }
+.vw-menue { display: flex; flex-wrap: wrap; gap: 4px 14px; flex: 1; }
+.vw-menue a { padding: 10px 4px; min-height: 44px; display: inline-flex; align-items: center; color: inherit; text-decoration: none; border-bottom: 2px solid transparent; }
+.vw-menue a[aria-current="page"] { border-bottom-color: currentColor; font-weight: 600; }
+.vw-zurueck { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; }
+.vw-kacheln { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.vw-kachel { border: 1px solid var(--line, #e3e3e3); border-radius: 12px; padding: 14px 16px; }
+.vw-kachel h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.vw-kachel--aus { opacity: 0.8; }
+.vw-kachel-links { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.vw-kachel-links li { display: flex; align-items: center; gap: 8px; }
+.vw-rechte { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.vw-rechte dt { font-weight: 600; }
+.vw-rechte dd { margin: 0; }
+.vw-tabelle { border-collapse: collapse; }
+.vw-tabelle th, .vw-tabelle td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line, #e3e3e3); }
+.admin-verwaltung-hinweis { margin: 0 0 12px; }
+.vw-abmelden { min-height: 44px; }
+.vw-abmelden-fehler { color: var(--danger, #b42318); font-size: 0.9rem; }
+.vw-anmelden { display: flex; flex-wrap: wrap; gap: 12px; }

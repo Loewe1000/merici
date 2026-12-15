@@ -94,8 +94,9 @@ const mitQuery = (pfad: string, query?: Record<string, string>) => {
  * /api/konto/kennzahlen, damit der Zähler der Drosselung und die Tür dieselben sind), die anderen über 127.0.0.1:<Port> mit fetch.
  * Zulässig sind nur Fächer aus FAECHER. Ohne Geheimnis (KONTO_INTERN) gibt es kein Tor.
  */
-export function erzeugeTor(o: { eigenesFach: string; eigeneRouten: Hono | null; env?: Umgebung; fetchFn?: typeof fetch }): FachTor {
+export function erzeugeTor(o: { eigenesFach: string; eigeneRouten: Hono | null; env?: Umgebung; fetchFn?: typeof fetch; /** Pfad der internen Routen im Fach (Standard: Kennzahlen) */ basis?: string }): FachTor {
   const env = () => o.env ?? process.env;
+  const basis = o.basis ?? "/api/konto/kennzahlen";
   const fetchFn = o.fetchFn ?? fetch;
   return async (fach, a) => {
     const geheimnis = internesGeheimnis(env());
@@ -115,7 +116,7 @@ export function erzeugeTor(o: { eigenesFach: string; eigeneRouten: Hono | null; 
       } else {
         const port = fachPorts(env()).get(fach);
         if (!port) return { ok: false, status: 0, body: null, grund: "verbindung" };
-        anfrage = fetchFn(`http://127.0.0.1:${port}/api/konto/kennzahlen${ziel}`, { ...init, signal: AbortSignal.timeout(a.fristMs) });
+        anfrage = fetchFn(`http://127.0.0.1:${port}${basis}${ziel}`, { ...init, signal: AbortSignal.timeout(a.fristMs) });
       }
       anfrage.catch(() => undefined); // verspätete Fehler nach der Frist nicht als unbehandelt melden
       const res = await Promise.race([anfrage, zeit]);

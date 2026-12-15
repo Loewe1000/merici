@@ -15,7 +15,7 @@ import { personDerFachPerson } from "./personen.ts";
 import { meldeAb } from "./abmelden.ts";
 import { zuordnungMoeglich } from "./deckel.ts";
 import { neuAnmeldenArt } from "./neu-anmelden.ts";
-import { faecherListe, kontoUebersichtAn } from "./schalter.ts";
+import { faecherListe, kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 
 type Umgebung = Record<string, string | undefined>;
@@ -54,7 +54,10 @@ export function kontoMe(db: DatabaseSync, c: Context, fachUserId: string | null,
     // einer Anmeldung über IServ: angemeldete Fach-Person mit IServ-Kennung, sonst eine Konto-Sitzung dieses Browsers, die nicht per Code
     // entstand. Code-Kinder ohne IServ und lokale Admins sehen den Hinweis nicht.
     const iservBleibt = neuAnmeldenArt(env) === null && (fachUserId ? fachPersonMitIserv(db, fachUserId) : !!sitzung && !sitzung.perCode);
-    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher, laufend: faecherListe(env), ...(vorname ? { vorname } : {}), ...(iservBleibt ? { iservBleibt } : {}) };
+    // Link „Verwaltung“ der Startseite (Paket 17): nur mit Schalter, für Lehrkräfte mit Konto-Sitzung dieses Browsers (nicht per Code)
+    const verwaltung = kontoVerwaltungAn(env) && k.sitzungAn && faecher.some((f) => f.rolle === "teacher")
+      && (() => { const s = sitzung ?? kontoSitzungDesBrowsers(k, c); return !!s && !s.perCode && s.personId === person; })();
+    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher, laufend: faecherListe(env), ...(vorname ? { vorname } : {}), ...(iservBleibt ? { iservBleibt } : {}), ...(verwaltung ? { verwaltung: true as const } : {}) };
   });
 }
 
@@ -269,11 +272,13 @@ export function kontoRouten(deps: KontoRoutenAbhaengigkeiten) {
  * in „Mein Konto“) und `startUrl` (START_URL der Laufzeit, wirkt statt VITE_START_URL, wenn gesetzt). Ohne alles davon: leeres Objekt.
  * Keine Prüfung auf Fehler der Datenbank: Scheitert sie, fehlt das Feld (die Konfiguration muss immer antworten).
  */
-export function konfigZusaetze(db: DatabaseSync, secure: boolean, env: Umgebung = process.env): { kontoSitzung?: true; kontoUebersicht?: true; startUrl?: string } {
-  const aus: { kontoSitzung?: true; kontoUebersicht?: true; startUrl?: string } = {};
+export function konfigZusaetze(db: DatabaseSync, secure: boolean, env: Umgebung = process.env): { kontoSitzung?: true; kontoUebersicht?: true; verwaltung?: true; startUrl?: string } {
+  const aus: { kontoSitzung?: true; kontoUebersicht?: true; verwaltung?: true; startUrl?: string } = {};
   try {
     const k = kontoKontext(db, secure, env);
     if (k?.sitzungAn) aus.kontoSitzung = true;
+    // fachunabhängige Verwaltung (Paket 17): nur mit Konto-Sitzung in diesem Fach, dann gibt es auch das Wurzel-Fach des Verteilers
+    if (k?.sitzungAn && kontoVerwaltungAn(env)) aus.verwaltung = true;
     if (k && kontoUebersichtAn(env)) aus.kontoUebersicht = true;
   } catch { /* ohne Feld */ }
   const start = (env.START_URL ?? "").trim();
