@@ -31,6 +31,8 @@ import { itemsOfTopics, resolveTopics, sureOfTopics, topicsLabel, topicsOf, with
 
 const NOT_FOUND = "Dieses Duell gibt es nicht (mehr).";
 const MAX_DAYS = 60;
+/** „Nur Kinder, die mitmachen“ teilt seit dem 15.12.2026 je Tag durch die Kinder dieses Tages; vorher beendete Duelle rechnen wie damals */
+const ACTIVE_PER_DAY_SINCE = "2026-12-15T00:00:00.000Z";
 /** Höchstens so viele Klassen insgesamt in einem Duell (eigene plus 3 weitere) */
 const MAX_CLASSES = 4;
 const DAY = 24 * 60 * 60 * 1000;
@@ -251,14 +253,16 @@ export function revealDuel(db: Db, catalog: BlockCatalog, duelId: string, now = 
  * „Wer übt mehr“: Wert einer Klasse = Summe über die Tage von (Punkte der Klasse an dem Tag durch die Kinder der Klasse an dem Tag);
  * Kinder eines Tages sind die aktuellen Mitglieder mit Beitritt bis zu diesem Tag, ihre Punkte zählen ab ihrem Beitrittstag. Der Verlauf
  * (days) ist dieselbe Summe bis zum jeweiligen Tag. Abgeschlossene Tage (vor heute, bei beendetem Duell alle) werden festgeschrieben.
- * Mit activeOnly ist der Nenner anders: Wert bis zu einem Tag = alle Punkte bis dahin durch die Kinder, die bis dahin mindestens eine
- * zählende Aufgabe gelöst haben (mindestens 1); festgeschrieben werden je Tag die Punkte und diese Kinder (Frozen.act).
+ * Mit activeOnly ist der Nenner je Tag die Zahl der Kinder, die an diesem Tag mindestens eine zählende Aufgabe gelöst haben (mindestens 1);
+ * der Wert ist wie sonst die Summe dieser Tageswerte und sinkt nie. Festgeschrieben werden je Tag die Punkte und diese Kinder (Frozen.act).
+ * Duelle, die vor dem 15.12.2026 beendet wurden, behalten die alte Rechnung (alle Punkte bis dahin durch die bis dahin aktiven Kinder),
+ * damit ihr gespeicherter Sieger zum Stand passt.
  * Geheime Phase (`cut`, nur für Kinder): nur Runden vor dem Beginn der Phase zählen, festgeschriebene Werte ab dem verdeckten Tag werden
  * weder gelesen noch geschrieben, der Sieger bleibt leer.
  */
 function practiceStanding(
   db: Db, catalog: BlockCatalog, row: DuelRow, now: Date, bestEffort = false, persist = true, cut: { at: number; day: string } | null = null,
-): Pick<DuelStanding, "values" | "days" | "winner" | "dayWins" | "together"> & { active?: Record<string, number> } {
+): Pick<DuelStanding, "values" | "days" | "winner" | "dayWins" | "together"> & { active?: Record<string, number>; raw?: Record<string, number> } {
   const classes = activeClasses(db, row);
   const values: Record<string, number> = Object.fromEntries(classes.map((c) => [c.class_id, 0]));
   const start = startedAt(db, row);
@@ -269,6 +273,10 @@ function practiceStanding(
   const activeOnly = !!settings.practice?.activeOnly;
   const dayWinsOn = !!settings.practice?.dayWins;
   const active: Record<string, number> = {};
+  /** activeOnly: Punkte der Klasse insgesamt (Anzeige „… Punkte gemeinsam geübt“) */
+  const raw: Record<string, number> = {};
+  /** activeOnly, alte Rechnung (vor dem 15.12.2026 beendet): Nenner = alle bis dahin aktiven Kinder, der Wert konnte sinken */
+  const legacyActive = activeOnly && row.state === "ended" && (row.ended_at ?? "") < ACTIVE_PER_DAY_SINCE;
   const rule = { ...DEFAULT_CHALLENGE_SETTINGS, ...countRuleOf(practice), startsOn: row.starts_on, endsOn: row.ends_on };
   const keys = practice && topicsOf(practice).length ? new Set(itemsOfTopics(catalog, topicsOf(practice))) : null;
   const keep = keys ? (key: string) => keys.has(key) : undefined;
@@ -321,14 +329,18 @@ function practiceStanding(
         }
       }
       let sum = 0;
+      let score = 0;
       const seen = new Set<string>();
       for (const [index, date] of dayList.entries()) {
         if (activeOnly) {
           const entry = (covered(date) ? undefined : stored.act?.[date]?.[dc.class_id]) ?? computedAct.get(date);
           sum += entry?.p ?? 0;
           for (const id of entry?.a ?? []) seen.add(id);
-          days[index]!.values[dc.class_id] = oneDecimal(sum / Math.max(1, seen.size));
-          perDay[dc.class_id]![index] = (entry?.p ?? 0) / Math.max(1, seen.size);   // Nenner wie sonst: die bis dahin aktiven Kinder
+          // Tageswert: Punkte des Tages durch die Kinder, die an diesem Tag geübt haben (alte Rechnung: durch die bis dahin aktiven)
+          const dayValue = (entry?.p ?? 0) / Math.max(1, legacyActive ? seen.size : entry?.a.length ?? 0);
+          score += dayValue;
+          days[index]!.values[dc.class_id] = oneDecimal(legacyActive ? sum / Math.max(1, seen.size) : score);
+          perDay[dc.class_id]![index] = dayValue;
           dayKids[dc.class_id]![index] = entry?.a.length ?? 0;
         } else {
           const gain = (covered(date) ? undefined : stored.days?.[date]?.[dc.class_id]) ?? computed.get(date) ?? 0;
@@ -337,8 +349,8 @@ function practiceStanding(
           days[index]!.values[dc.class_id] = oneDecimal(sum);
         }
       }
-      values[dc.class_id] = activeOnly ? oneDecimal(sum / Math.max(1, seen.size)) : oneDecimal(sum);
-      if (activeOnly) active[dc.class_id] = seen.size;
+      values[dc.class_id] = activeOnly ? oneDecimal(legacyActive ? sum / Math.max(1, seen.size) : score) : oneDecimal(sum);
+      if (activeOnly) { active[dc.class_id] = seen.size; raw[dc.class_id] = Math.round(sum); }
     }
     // Festschreiben. Nur beim Anzeigen (bestEffort) verhindert ein Fehler die Anzeige nicht; vor einem Austritt oder einer Änderung
     // bricht er die Änderung ab, damit die abgeschlossenen Tage so bleiben, wie sie waren
@@ -386,7 +398,7 @@ function practiceStanding(
   // Sieger nach dem Ende: der festgehaltene (siehe finishDuel), sonst der höchste Wert bzw. die meisten Tagessiege (Gleichstand keiner); in der geheimen Phase keiner
   let winner: DuelStanding["winner"] = null;
   if (row.state === "ended" && !cut) winner = row.winner_json !== null ? (JSON.parse(row.winner_json) as DuelStanding["winner"]) : practiceWinner(values, dayWins);
-  return { values, days, winner, ...(dayWins ? { dayWins } : {}), ...(activeOnly ? { active } : {}) };
+  return { values, days, winner, ...(dayWins ? { dayWins } : {}), ...(activeOnly ? { active, raw } : {}) };
 }
 
 /** Zählregeln aus den Einstellungen von practice bzw. together (ohne die Felder, die nur „Alle zusammen“ braucht) */
@@ -623,9 +635,9 @@ function standingOf(db: Db, catalog: BlockCatalog, row: DuelRow, now: Date, pers
   if (row.kind === "practice") {
     const secret = hiddenOf(db, row, settingsOf(row), now);
     const cut = forKids && secret ? { at: Date.parse(secret.since), day: secret.day } : null;
-    const { active, ...result } = practiceStanding(db, catalog, row, now, true, persist, cut);
+    const { active, raw, ...result } = practiceStanding(db, catalog, row, now, true, persist, cut);
     if (forKids && result.together) result.together = togetherForKids(result.together);
-    const shown = active ? { ...duel, classes: duel.classes.map((entry) => ({ ...entry, active: active[entry.classId] ?? 0 })) } : duel;
+    const shown = active ? { ...duel, classes: duel.classes.map((entry) => ({ ...entry, active: active[entry.classId] ?? 0, ...(raw ? { points: raw[entry.classId] ?? 0 } : {}) })) } : duel;
     return { duel: shown, ...result, ...(secret ? { secret } : {}) };
   }
   const final = row.state === "ended" ? frozenOf(row).final : undefined;
@@ -928,8 +940,11 @@ export function classDuelViews(db: Db, catalog: BlockCatalog, classId: string, n
       ?? (secret ? null : row.winner_json ? (JSON.parse(row.winner_json) as DuelStanding["winner"]) : row.kind === "practice" && kindOf(row) !== "together" ? practiceWinner(standing.values, standing.dayWins) : null);
     // Anzeige auf beendet setzen (toDuel lässt invited weg, das nur zum laufenden Duell gehört); die Zahl aktiver Kinder bleibt
     const endedDuel = toDuel(db, { ...row, state: "ended" });
-    const activeOf = (id: string) => standing.duel.classes.find((entry) => entry.classId === id)?.active;
-    const classes = endedDuel.classes.map((entry) => (activeOf(entry.classId) !== undefined ? { ...entry, active: activeOf(entry.classId)! } : entry));
+    const shownOf = (id: string) => standing.duel.classes.find((entry) => entry.classId === id);
+    const classes = endedDuel.classes.map((entry) => {
+      const shownClass = shownOf(entry.classId);
+      return shownClass?.active !== undefined ? { ...entry, active: shownClass.active, ...(shownClass.points !== undefined ? { points: shownClass.points } : {}) } : entry;
+    });
     return { standing: { ...standing, duel: { ...endedDuel, classes }, winner }, myClassId: classId, ...hidden };
   });
 }
