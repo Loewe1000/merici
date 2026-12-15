@@ -73,7 +73,7 @@
 /* Hinweise */
 .ue-hinweise { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ue-hinweise li { display: grid; grid-template-columns: 22px 8.5rem minmax(0, 1fr); gap: 4px 8px; align-items: start; }
-.ue-hinweise li > .ue-hin-fach { min-height: 1px; }
+.ue-hinweise.ue-ohne-fachspalte li { grid-template-columns: 22px minmax(0, 1fr); }
 .ue-hinweise-gruppe { margin: 12px 0 4px; font-size: .95rem; }
 .ue-hinweise .ue-hin-symbol { margin-top: 2px; color: color-mix(in srgb, var(--muted) 50%, var(--ink)); }
 .ue-hinweise li.positiv .ue-hin-symbol { color: var(--good); }
@@ -117,6 +117,22 @@
 .ue-zelle { font-size: .92rem; white-space: nowrap; }
 .ue-zelle .ue-plakette { margin: 0; }
 .ue-platz { color: color-mix(in srgb, var(--muted) 35%, var(--surface)); font-size: 1.1rem; }
+.ue-nur-auffaellig { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: 8px; font-weight: 600; cursor: pointer; }
+.ue-nur-auffaellig input { width: 20px; height: 20px; accent-color: var(--accent); }
+/* Tabelle ab 900 px: je Fach zwei Zeilen (Zustand, darunter beide Zahlen), damit eine ganze Klasse ohne langes Rollen zu sehen ist */
+@media screen and (min-width: 900px) {
+  .ue-matrix tbody :is(th, td) { padding-block: 5px; }
+  .ue-matrix td.ue-zelle { padding-inline: 7px 1px; font-size: .84rem; }
+  /* „gesamt“ steht hier einmal im Spaltenkopf statt in jeder Zelle (auf schmalen Geräten und im Druck in der Zelle) */
+  .ue-matrix .ue-aufgaben .ue-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ue-matrix td.ue-zelle { position: relative; }
+  .ue-matrix .ue-spalte-was { display: block; font-size: .78rem; }
+  .ue-matrix .ue-aufgaben { font-size: .82rem; white-space: normal; }
+  .ue-matrix thead th.ue-zahl-spalte { padding-inline: 4px; }
+  .ue-matrix th.ue-name .ue-nur-schmal.ue-nur-schmal { font-size: .78rem; }
+  .ue-matrix .ue-aufgaben > span { display: inline-block; white-space: nowrap; }
+  .ue-matrix .ue-aufgaben > span:not(:last-child)::after { content: "·"; margin: 0 3px; }
+}
 .ue-nur-schmal { display: none; }
 .ue-nur-druck-inline, .ue-seite span.ue-nur-karte.ue-nur-karte, .ue-klappe, .link-button.ue-alle-karten { display: none; }
 .ue-matrix .ue-zusatz > .link-button { margin: 0; padding-inline: 0; text-align: left; }
@@ -133,7 +149,8 @@
 .ue-zust > svg { flex: none; }
 /* Aufgaben je Einheit eine Zeile („54 gesamt“, darunter „0 in 4 Wo.“): so bleibt die Fachspalte schmal und nichts wird abgeschnitten */
 .ue-aufgaben { display: block; white-space: nowrap; }
-.ue-aufgaben span { display: block; }
+.ue-aufgaben > span { display: block; }
+.ue-spalte-was { display: none; }
 .ue-zahl-spalte { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .92rem; text-align: right !important; }
 .ue-hin { white-space: nowrap; text-align: left; }
 @media screen { .ue-matrix :is(th, td):last-child { padding-right: 16px; } }
@@ -233,7 +250,11 @@
   .ue-matrix-wrap { overflow: visible; border: 0; border-radius: 0; background: none; }
   .ue-matrix, .ue-matrix tbody { display: block; min-width: 0; }
   .ue-matrix thead, .ue-matrix colgroup { display: none; }
-  .ue-matrix tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; margin-bottom: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  /* eine zusammenhängende Liste statt einzelner Karten: eine Zeile je Kind, die Zählung überall an derselben Stelle, Hinweise zum Konto darunter */
+  .ue-matrix tbody { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+  .ue-matrix tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; padding: 6px 14px; }
+  .ue-matrix tbody tr + tr { border-top: 1px solid var(--line); }
+  .ue-matrix tbody tr.ue-auf { padding-bottom: 12px; }
   .ue-matrix tbody :is(th, td) { grid-column: 1 / -1; }
   .ue-matrix tbody td.ue-zuletzt { grid-column: 1; }
   .ue-matrix tbody td.ue-hin { grid-column: 2; }
@@ -250,16 +271,23 @@
   .ue-matrix tbody td.ue-ohne-fach, .ue-matrix tbody td:empty { display: none; }
   .ue-matrix tbody td > .ue-plakette { justify-self: start; }
   .ue-matrix tbody td > .ue-zusatz { grid-column: 3; }
-  .ue-matrix .ue-aufgaben span { display: inline; }
-  .ue-matrix .ue-aufgaben span + span::before { content: " · "; }
+  .ue-matrix .ue-aufgaben > span { display: inline; }
+  .ue-matrix .ue-aufgaben > span + span::before { content: " · "; }
   /* zugeklappt nur Name und Zusammenfassung, der Pfeil rechts öffnet die Fächer */
   .ue-matrix tbody tr:not(.ue-auf) td, .ue-matrix tbody tr:not(.ue-auf) td.ue-hin:empty { display: none !important; }
-  .ue-matrix tbody th.ue-name { position: relative; padding-right: 48px; }
+  .ue-matrix tbody th.ue-name { position: relative; align-items: center; min-height: 32px; padding-right: 40px; }
+  .ue-matrix th.ue-name > a:not(.ue-plakette) { flex: 1 1 auto; }
+  .ue-matrix tbody th.ue-name > .ue-nur-schmal { order: 1; }
+  .ue-matrix tbody th.ue-name > :is(.ue-plakette, .ue-zusatz:not(.ue-nur-schmal)) { order: 2; margin: 0; }
   .ue-matrix tbody tr:not(.ue-auf) th.ue-name { padding-bottom: 0; border-bottom: 0; }
   .ue-seite .ue-nur-schmal > span.ue-nur-karte.ue-nur-karte { display: inline; }
-  .ue-klappe { position: absolute; right: -8px; top: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: pointer; }
+  .ue-klappe { position: absolute; right: -8px; top: -6px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: pointer; }
   .ue-auf .ue-klappe svg { transform: rotate(180deg); }
   .link-button.ue-alle-karten { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media screen and (min-width: 640px) and (max-width: 899px) {
+  .ue-matrix th.ue-name .ue-nur-schmal.ue-nur-schmal:not(:empty) { flex: 0 0 26.5rem; }
+  .ue-ohne-zeile .ue-ohne-info { grid-column: 1; }
 }
 /* Ist ein Zustand länger als die Spalte, bricht er um, statt in das nächste Fach zu laufen */
 .ue-zelle .ue-zust { white-space: normal; }
@@ -278,7 +306,7 @@
 
 /* Druck: Klasse und Gesprächsbogen quer, ohne Bedienelemente, Zahlen bleiben lesbar. Die Matrix hat feste, prozentuale Spaltenbreiten und passt auf die Seite,
    Namen sind größer als die Zahlen, Hintergründe entfallen. Die Kopfzeile mit Klasse und Stand wiederholt sich auf jeder Seite (thead). */
-@page ue-quer { size: A4 landscape; margin: 12mm 10mm 14mm; @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-size: 8pt; } }
+@page ue-quer { size: A4 landscape; margin: 12mm; @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-size: 8pt; } }
 @media print {
   html, body { background: #fff !important; }
   .topbar, .teacher-bar, .no-print, .page-actions, .crumbs, .tabs { display: none !important; }
@@ -318,7 +346,10 @@
   .ue-bar.leer { fill: #bbb; }
   .ue-schule .ue-tabelle-wrap, .ue-schule .ue-tabelle { width: 100%; max-width: none; }
   .ue-schule #ue-abschnitt-s-verlauf { break-before: page; }
-  .ue-schule .ue-verlauf-zeile { break-inside: avoid; }
+  .ue-schule .ue-verlauf-zeile { break-inside: avoid; grid-template-columns: 210px minmax(0, 1fr); }
+  .ue-schule .ue-verlauf-zeile small { white-space: nowrap; }
+  .ue-schule .ue-tabelle :is(th, td):first-child { padding-left: 0; }
+  .ue-druck-stand { margin: 0; font-size: 8pt; color: #555; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .ue-kopf-abstand { margin: 0 0 10px; }

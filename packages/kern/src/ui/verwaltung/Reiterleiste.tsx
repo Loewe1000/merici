@@ -13,6 +13,8 @@ export interface ReiterInfo {
   text: string;
   /** kurze Beschriftung im Reiter (schmale Fenster) */
   short?: string;
+  /** eigener Link in der Zeile der Startseite (etwa „Alle Fächer“ in die Verwaltung an der Wurzel) */
+  link?: { label: string; href: string };
 }
 
 export interface Bereich<T extends string> {
@@ -51,6 +53,8 @@ export interface ReiterleisteProps<T extends string> {
   alias?: (t: T) => T;
   /** Die Seite hat schon ein festes Menü mit allen Reitern (Verwaltung an der Wurzel): Unterseiten ohne Reiter ihres Bereichs, Titel ist der Reiter */
   ohneReiter?: boolean;
+  /** Startseite als kurze Reihe von Kacheln ohne Beschreibung (viele Einträge, die schon im festen Menü stehen) */
+  kurz?: boolean;
   /** kleine Angabe rechts neben der Überschrift einer Unterseite */
   neben?: (t: T) => ReactNode;
   /** Reiter, deren Inhalt Überschrift und Seitenrahmen selbst mitbringt */
@@ -72,7 +76,15 @@ export function Reiterleiste<T extends string>(p: ReiterleisteProps<T>) {
       <main className="page teacher-page admin-page">
         <PageHead title={titel} />
         {p.hinweis}
-        {p.bereiche.map((area) => {
+        {p.kurz && (
+          <section className="section admin-area" aria-labelledby="vw-bereiche">
+            <h2 id="vw-bereiche" className="section-title">Bereiche</h2>
+            <ul className="vw-bereiche">
+              {own.map((item) => <li key={item}><a href={p.href(item)}>{p.reiter[item].icon}<span>{p.reiter[item].label}</span></a></li>)}
+            </ul>
+          </section>
+        )}
+        {!p.kurz && p.bereiche.map((area) => {
           const items = area.tabs.filter(p.erlaubt);
           return items.length > 0 && (
             <section key={area.title} className="section admin-area" aria-label={area.title}>
@@ -85,7 +97,7 @@ export function Reiterleiste<T extends string>(p: ReiterleisteProps<T>) {
                       <a className="row-title row-link" href={p.href(item)}>{p.reiter[item].label}</a>
                       <span className="row-meta">{p.reiter[item].text}</span>
                     </span>
-                    <span className="row-status">{!!count[item] && <span className="tabs-count">{count[item]} neu</span>}</span>
+                    <span className="row-status">{p.reiter[item].link && <span className="row-actions"><a href={p.reiter[item].link!.href}>{p.reiter[item].link!.label}</a></span>}{!!count[item] && <span className="tabs-count">{count[item]} neu</span>}</span>
                     <ChevronRight size={18} aria-hidden="true" className="muted" />
                   </li>
                 ))}
@@ -127,13 +139,13 @@ export function Reiterleiste<T extends string>(p: ReiterleisteProps<T>) {
  * Hinweis der Fach-Verwaltung, wenn die Verwaltung an der Wurzel läuft (Konto-Sitzung und KONTO_VERWALTUNG): Was die ganze Schule betrifft, steht dort.
  * Nur für Personen, die dort mehr als „Mein Zugang“ finden (`sichtbar`: Admin des Fachs oder Plattform-Admin). Ohne die beiden Schalter zeigt er nichts.
  */
-export function VerwaltungsHinweis({ sichtbar }: { sichtbar: boolean }) {
+export function VerwaltungsHinweis({ sichtbar, plattformAdmin = false }: { sichtbar: boolean; plattformAdmin?: boolean }) {
   if (!sichtbar || !verwaltungZentral()) return null;
   return (
-    <div className="notice notice-info" role="note">
-      <p>Konten, Ferien und Version gelten für alle Fächer und stehen in der Verwaltung.</p>
-      <a className="button small secondary" href={inVerwaltung()}>Zur Verwaltung <ChevronRight size={18} aria-hidden="true" /></a>
-    </div>
+    <p className="muted" role="note">
+      {plattformAdmin ? "Konten, Rollen, Ferien und Version aller Fächer: " : "Konten, Rollen und Vorgaben der eigenen Fächer: "}
+      <a href={inVerwaltung()}>in der Verwaltung</a>.
+    </p>
   );
 }
 

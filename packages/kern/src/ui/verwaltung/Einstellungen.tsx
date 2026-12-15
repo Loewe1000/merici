@@ -1,7 +1,7 @@
-// Verwaltung → „Einstellungen“ (Paket 17.3): Schuleinstellungen für alle Fächer. Abschnitte Schule (Name), Schulkalender (Ferien), Mitteilungen und
+// Verwaltung → „Einstellungen“ (Paket 17.3): Schuleinstellungen für alle Fächer. Abschnitte Schulkalender (Ferien), Mitteilungen und
 // E-Mails (je Art ein Schalter für alle Fächer, darunter eingeklappt die Abweichungen je Fach wie in „Mein Konto“: „wie alle Fächer“, „an“, „aus“),
 // Jeder Abschnitt ist ein Reiter mit eigener Adresse (#/einstellungen/<teil>), weil der Kalender sonst alles andere nach unten schiebt.
-// Anmeldung (nur lesend: Anbieter aus der Umgebung, Klassengruppen, freigeschaltete Adressen der Codes je Fach) und Betrieb (Version).
+// Anmeldung (Schulname der Anmeldeseite; nur lesend: Anbieter aus der Umgebung, Klassengruppen, freigeschaltete Adressen der Codes je Fach) und Betrieb (Version).
 // Plattform-Admins sehen und ändern alles; Fach-Admins sehen nur die Mitteilungen und E-Mails und ändern dort die Abweichungen ihrer Fächer.
 // Die Code-Adressen stehen hier als eigene kleine Tabelle über alle Fächer, nicht über AdminCodeIps: Das ist ein Bearbeiten-Formular für ein Fach
 // (mit eigener Adresse und Speichern) und ließe sich nur lesend und je Fach schlecht wiederverwenden. Bearbeitet werden sie weiter im Fach unter „Anmeldung“.
@@ -28,11 +28,11 @@ const FACH_WAHLEN: { value: StandardFachWahl; label: string }[] = [
   { value: "aus", label: "aus" },
 ];
 
-const TEIL_NAME: Record<EinstellungsTeil, string> = { schule: "Schule", kalender: "Schulkalender", mitteilungen: "Mitteilungen", email: "E-Mails", anmeldung: "Anmeldung", betrieb: "Betrieb" };
+const TEIL_NAME: Record<EinstellungsTeil, string> = { kalender: "Schulkalender", mitteilungen: "Mitteilungen", email: "E-Mails", anmeldung: "Anmeldung", betrieb: "Betrieb" };
 
 /** Reiter, die die Person sieht: Fach-Admins nur Mitteilungen und E-Mails (rein, für Tests) */
 export const einstellungsTeile = (d: Pick<SchulEinstellungen, "plattformAdmin" | "schulname" | "ferien" | "anmeldung">): EinstellungsTeil[] =>
-  EINSTELLUNGS_TEILE.filter((t) => t === "schule" ? !!d.schulname : t === "kalender" ? !!d.ferien : t === "anmeldung" ? !!d.anmeldung : t === "betrieb" ? d.plattformAdmin : true);
+  EINSTELLUNGS_TEILE.filter((t) => t === "kalender" ? !!d.ferien : t === "anmeldung" ? !!d.anmeldung || !!d.schulname : t === "betrieb" ? d.plattformAdmin : true);
 
 type Tabelle = "mitteilungen-standard" | "email-standard";
 
@@ -118,7 +118,7 @@ function Anmeldung({ daten }: { daten: SchulEinstellungen }) {
   if (!a) return null;
   return (
     <section className="section" aria-labelledby="vw-anmeldung">
-      <h2 id="vw-anmeldung" className="section-title">Anmeldung</h2>
+      <h2 id="vw-anmeldung" className="section-title">Anmeldeanbieter und Anmeldecodes</h2>
       <p className="muted">Nur zum Lesen. Diese Werte stehen in der Einstellung des Servers (.env) oder werden je Fach unter „Anmeldung“ gepflegt.</p>
       <div className="vw-karte">
       <dl className="vw-rechte">
@@ -202,12 +202,6 @@ export function EinstellungenSeite({ teil }: { teil?: EinstellungsTeil } = {}) {
         <p className="muted">Als Fach-Admin stellen Sie hier ein, was in {daten.bearbeitbar.length === 0 ? "Ihren Fächern" : daten.bearbeitbar.map(fachName).join(", ")} von der Einstellung für alle Fächer abweicht.</p>
       )}
       {fehler && <ErrorBox message={fehler} />}
-      {aktiv === "schule" && schulname && (
-        <section className="section" aria-labelledby="vw-schule">
-          <h2 id="vw-schule" className="section-title">Schule</h2>
-          <div className="vw-karte"><Schulname quelle={schulname} /></div>
-        </section>
-      )}
       {aktiv === "kalender" && daten.ferien && (
         <section className="section" aria-labelledby="vw-kalender">
           <h2 id="vw-kalender" className="section-title">Schulkalender</h2>
@@ -221,6 +215,13 @@ export function EinstellungenSeite({ teil }: { teil?: EinstellungsTeil } = {}) {
       {aktiv === "email" && (
         <StandardTabelle {...tabelle} titel="E-Mails" schluessel="email-standard" zeilen={daten.email} gespeichert={art("email-standard")}
           text="E-Mails gehen an die IServ-Adresse von Lehrkräften. E-Mails an Kinder schalten nur die Kinder selbst ein, deshalb fehlen ihre Arten hier." />
+      )}
+      {/* Der Name steht auf der Anmeldeseite aller Fächer, deshalb gehört er hierher statt in einen eigenen Reiter mit einem einzigen Feld */}
+      {aktiv === "anmeldung" && schulname && (
+        <section className="section" aria-labelledby="vw-schulname">
+          <h2 id="vw-schulname" className="section-title">Schulname</h2>
+          <div className="vw-karte"><Schulname quelle={schulname} /></div>
+        </section>
       )}
       {aktiv === "anmeldung" && <Anmeldung daten={daten} />}
       {aktiv === "betrieb" && (

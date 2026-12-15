@@ -3,6 +3,7 @@
 // die Seite dazu: FachVerwaltung.tsx.
 import { createElement, type ReactNode } from "react";
 import { Bell, CalendarDays, ChartColumn, ClipboardCheck, FileUp, Flag, KeyRound, LifeBuoy, Lightbulb, Link2, LogIn, MessageSquare, PackageCheck, SearchX, Sparkles, Ticket, UsersRound, type LucideIcon } from "lucide-react";
+import { inVerwaltung, verwaltungHref } from "./adressen";
 import type { Bereich, ReiterInfo } from "./Reiterleiste";
 
 /** Symbol eines Reiters (ohne JSX, damit die Datei auch in Node-Tests der Apps läuft) */
@@ -74,14 +75,17 @@ export function fachReiter<T extends string>(liste: readonly Eintrag<T>[]): Fach
  * Beschriftungen, wenn die Person auch die Verwaltung an der Wurzel hat: Dort stehen die Zahlen der ganzen Schule und die Vorgaben für alle Fächer, also
  * nennt die Fach-Verwaltung, dass es hier um dieses Fach geht. Ohne die Verwaltung an der Wurzel bleiben die Texte, wie sie sind.
  */
-const ZENTRAL_TEXT: Partial<Record<GemeinsamerReiter, Partial<ReiterInfo>>> = {
+const ZENTRAL_TEXT: Partial<Record<GemeinsamerReiter, Partial<Omit<ReiterInfo, "link">> & { link?: ReiterInfo["link"] & { /** Seite nur für Plattform-Admins */ nurPlattform?: boolean } }>> = {
   schule: { label: "Zahlen dieses Fachs", text: "Nutzung dieses Fachs in der ganzen Schule, ohne Namen von Schüler:innen" },
-  anmeldung: { text: "Anmeldeanbieter und Adressen für Anmeldecodes dieses Fachs (Überblick für alle Fächer in der Verwaltung)" },
-  benachrichtigungen: { text: "Stand und Schalter dieses Fachs (Vorgaben für alle Fächer in der Verwaltung)" },
+  anmeldung: { text: "Anmeldeanbieter und Adressen für Anmeldecodes dieses Fachs", link: { label: "Alle Fächer", href: inVerwaltung(verwaltungHref.einstellungen("anmeldung")), nurPlattform: true } },
+  benachrichtigungen: { text: "Stand und Schalter dieses Fachs", link: { label: "Alle Fächer", href: inVerwaltung(verwaltungHref.einstellungen("mitteilungen")) } },
 };
-export function angabenNebenVerwaltung<T extends string>(angaben: FachReiter<T>["angaben"]): FachReiter<T>["angaben"] {
+export function angabenNebenVerwaltung<T extends string>(angaben: FachReiter<T>["angaben"], plattformAdmin = false): FachReiter<T>["angaben"] {
   const neu = { ...angaben };
-  for (const [t, text] of Object.entries(ZENTRAL_TEXT)) if (neu[t as T]) neu[t as T] = { ...neu[t as T], ...text };
+  for (const [t, { link, ...text }] of Object.entries(ZENTRAL_TEXT)) {
+    if (!neu[t as T]) continue;
+    neu[t as T] = { ...neu[t as T], ...text, ...(link && (plattformAdmin || !link.nurPlattform) ? { link: { label: link.label, href: link.href } } : {}) };
+  }
   return neu;
 }
 

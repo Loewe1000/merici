@@ -15,6 +15,7 @@ import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { ExportKnoepfe } from "./ExportKnoepfe";
 import { Datenschutzzeile, Laden, Seite } from "./Seite";
+import { AusfallHinweis } from "../verwaltung/Ausfall";
 import { SCHULE_FUSSZEILE, standText, fehlerText, kalenderwoche, kinderText, klassenAnzeige, prozent, prozentpunkte, schuleFussnote, sortiereKlassen, statusHinweis, unterschiedProzent, unterschiedZahl, wochentageKurz, zeitraumKurz } from "./text";
 import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
@@ -52,7 +53,8 @@ export function SchuleGesamtAnsicht() {
   }
   if (!daten) return <Seite><PageHead crumbs={crumbs} title={titel} /><Laden /></Seite>;
   const g = daten;
-  const probleme = g.faecher.map((f) => statusHinweis(f.fach, f.status)).filter((t): t is string => !!t && !t.includes("wird noch gerechnet"));
+  const ausgefallen = g.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach);
+  const probleme = g.faecher.filter((f) => f.status !== "nicht-erreichbar").map((f) => statusHinweis(f.fach, f.status)).filter((t): t is string => !!t && !t.includes("wird noch gerechnet"));
   const stufe2Rechnet = g.admin && g.faecher.some((f) => f.stufe2 === "wird-gerechnet");
   const druck = () => { void uebersichtApi.druck({ gegenstand: "schule" }); window.print(); };
   const imEinsatz = g.faecher.filter((f) => f.klassenImEinsatz > 0).length;
@@ -95,8 +97,9 @@ export function SchuleGesamtAnsicht() {
           <button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Drucken</button>
         </>}
       />
-      <p className="ue-nur-druck-inline">{quelle.verwaltung ? "Merici Verwaltung, " : ""}{standText(g.stand)}</p>
+      <p className="ue-nur-druck-inline ue-druck-stand">{quelle.verwaltung ? "Merici Verwaltung, " : ""}{standText(g.stand)}</p>
       <Datenschutzzeile />
+      <AusfallHinweis faecher={ausgefallen} folge={(n) => `Zahlen über mehrere Fächer sind ohne ${n} gerechnet, die übrigen Fächer sind vollständig.`} />
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind gezeigt. Gesamtzahlen sind ohne das fehlende Fach gerechnet.</p></div>}
 
       {g.woche && (

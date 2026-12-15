@@ -39,6 +39,22 @@ export function nachSchuljahren<T extends { from: string; to: string }>(rows: re
   return [...jahre.entries()].sort((a, b) => a[0] - b[0]);
 }
 
+/**
+ * Ferien eines Schuljahres zum Anzeigen: mehrere einzelne Tage mit demselben Namen („Schulfreier Tag“, die Quelle nennt keinen Anlass) stehen in einer
+ * Zeile mit allen Daten (rein, für Tests)
+ */
+export function zusammengefasst(rows: readonly FerienRow[]): { id: FerienRow["id"]; name: string; zeitraeume: string[] }[] {
+  const gross = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+  const zeilen: { id: FerienRow["id"]; name: string; zeitraeume: string[]; tag: boolean }[] = [];
+  for (const row of rows) {
+    const tag = row.from === row.to;
+    const da = tag ? zeilen.find((z) => z.tag && z.name === gross(row.name)) : undefined;
+    if (da) da.zeitraeume.push(range(row.from, row.to));
+    else zeilen.push({ id: row.id, name: gross(row.name), zeitraeume: [range(row.from, row.to)], tag });
+  }
+  return zeilen.map(({ id, name, zeitraeume }) => ({ id, name: zeitraeume.length > 1 && /^schulfreier tag$/i.test(name) ? "Schulfreie Tage" : name, zeitraeume }));
+}
+
 export function AdminFerien({ quelle = FACH_QUELLE }: { quelle?: FerienQuelle } = {}) {
   const [data, setData] = useState<(FerienList & { global?: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -110,7 +126,7 @@ export function AdminFerien({ quelle = FACH_QUELLE }: { quelle?: FerienQuelle } 
         </p>
       )}
       {ersteListe && (
-        <p className="notice notice-info" role="note">Noch führt jedes Fach seine eigene Liste, unten steht eine davon. Der Knopf zeigt zuerst eine Vorschau, danach gilt eine Liste für alle.</p>
+        <p className="notice vw-ruhig" role="note">Bisher haben die Fächer unterschiedliche Ferienlisten, unten steht eine davon. Mit dem Abruf von OpenHolidays gilt für alle dieselbe Liste.</p>
       )}
       {!nurLesen && <p>
         <button type="button" className="button primary" disabled={busy !== null} onClick={() => void fetchPreview()}>
@@ -151,7 +167,7 @@ export function AdminFerien({ quelle = FACH_QUELLE }: { quelle?: FerienQuelle } 
             <div key={jahr} className="vw-tabelle-rahmen">
               <table className="vw-tabelle">
                 <thead><tr><th scope="col">Schuljahr {jahr}/{String(jahr + 1).slice(2)}</th><th scope="col">Zeitraum</th></tr></thead>
-                <tbody>{rows.map((row) => <tr key={row.id}><th scope="row">{row.name.charAt(0).toUpperCase() + row.name.slice(1)}</th><td>{range(row.from, row.to)}</td></tr>)}</tbody>
+                <tbody>{zusammengefasst(rows).map((z) => <tr key={z.id}><th scope="row">{z.name}</th><td>{z.zeitraeume.join(", ")}</td></tr>)}</tbody>
               </table>
             </div>
           ))}

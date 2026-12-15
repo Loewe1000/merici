@@ -24,12 +24,10 @@ export const einstellungenTexte = (student: boolean) => (student ? {
   einleitung: "Was du hier wählst, gilt in allen deinen Fächern und auf allen Geräten.",
   offen: "Solange du eine Einstellung hier nicht änderst, gilt in jedem Fach dessen eigene Wahl.",
   ohneKonto: (faecher: string) => `Für ${faecher} gilt das noch nicht. Dort stellst du es im Fach unter „Einstellungen“ ein.`,
-  ton: "Hast du den Ton in der Musik-Welt auf einem Gerät umgestellt, gilt auf diesem Gerät deine Wahl dort.",
 } : {
   einleitung: "Die Wahl hier gilt in allen eigenen Fächern und auf allen Geräten.",
   offen: "Ohne Wahl an dieser Stelle gilt in jedem Fach dessen eigene Einstellung.",
   ohneKonto: (faecher: string) => `Für ${faecher} gilt das noch nicht. Dort steht die Wahl im Fach unter „Einstellungen“.`,
-  ton: "Wurde der Ton in der Musik-Welt auf einem Gerät umgestellt, gilt auf diesem Gerät die Wahl dort.",
 });
 
 export function KontoEinstellungen({ student }: { student: boolean }) {
@@ -81,12 +79,13 @@ export function KontoEinstellungen({ student }: { student: boolean }) {
             const nurEines = faecherDerZeile.length === 1;
             const optionen = z.werte.map((w) => ({ value: w.value, label: w.label }));
             // Solange für alle Fächer nichts festgelegt ist, ist keine Wahl markiert: Sonst ließe sich der gerade gezeigte Wert nicht anklicken
-            // (ein Klick auf die markierte Wahl ändert nichts) und damit nicht für alle Fächer festlegen.
+            // (ein Klick auf die markierte Wahl ändert nichts) und damit nicht für alle Fächer festlegen. Gibt es die Einstellung nur in einem Fach,
+            // gibt es nichts für andere festzulegen: Dort ist der gerade geltende Wert markiert.
             const gilt = z.alle === null ? (z.werte.find((w) => w.value === z.standard)?.label ?? z.standard) : null;
             const hinweise = [
-              nurEines && lage.faecher.length > 1 ? `Gibt es nur in ${faecherDerZeile[0]!.name}.` : null,
-              gilt !== null ? `Noch nicht für alle Fächer festgelegt. Hier gilt gerade „${gilt}“.` : null,
-              z.schluessel === "ton" ? texte.ton : null,
+              nurEines && lage.faecher.length > 1 ? `Gilt nur in ${faecherDerZeile[0]!.name}.` : null,
+              gilt !== null && nurEines ? `Jetzt: ${gilt}.` : gilt !== null ? `Noch nicht für alle Fächer festgelegt. Hier gilt gerade „${gilt}“.` : null,
+              z.schluessel === "ton" ? "Ein Gerät, auf dem der Ton in der Musik-Welt umgestellt wurde, behält diese Wahl." : null,
             ].filter(Boolean);
             return {
               key: z.schluessel,
@@ -98,7 +97,7 @@ export function KontoEinstellungen({ student }: { student: boolean }) {
                   wide
                   className="konto-einstellung-alle"
                   aria-labelledby={titelId}
-                  value={z.alle}
+                  value={z.alle ?? (nurEines ? z.standard : null)}
                   disabled={busy}
                   options={optionen}
                   onChange={(wert) => void aendern({ schluessel: z.schluessel, fach: null, wert })}

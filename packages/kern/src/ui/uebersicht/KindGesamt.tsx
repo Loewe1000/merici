@@ -7,6 +7,7 @@ import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { ErrorBox } from "../common";
 import { PageHead } from "../layout";
 import { WochenDiagramm, WochenLegende } from "./charts";
+import { AusfallHinweis } from "../verwaltung/Ausfall";
 import { HinweisListe } from "./HinweisListe";
 import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { FaecherStreifen } from "./FaecherStreifen";
@@ -46,7 +47,8 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
   }
   if (!daten) return <Seite><PageHead crumbs={crumbs} title="Kind über alle Fächer" /><Laden /></Seite>;
   const k = daten;
-  const probleme = teilstatus(k.faecher);
+  const ausgefallen = k.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach);
+  const probleme = teilstatus(k.faecher.filter((f) => f.status !== "nicht-erreichbar"));
   const mitDaten = k.faecher.filter((f) => f.kennzahlen);
   const aktiveNamen = k.faecher.filter((f) => f.zustand === "aktiv").map((f) => fachName(f.fach));
   // Hausaufgaben: Kachel und Tabelle rechnen aus denselben Spalten (pünktlich, spät, versäumt; offene stehen daneben)
@@ -71,6 +73,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
       />
       <Datenschutzzeile />
       {rechnet && <p className="ue-teil" role="status"><span className="spinner" aria-hidden="true" />Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
+      <AusfallHinweis faecher={ausgefallen} folge={(n) => `Zahlen über mehrere Fächer sind ohne ${n} gerechnet, die übrigen Fächer sind vollständig.`} />
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig. Zahlen über mehrere Fächer sind ohne das fehlende Fach gerechnet.</p></div>}
       {k.nurFach && <p className="ue-teil" role="note">Wir kennen dieses Kind nur in {fachName(k.nurFach.fach)}. Es ist noch nicht mit seinen anderen Fächern verbunden, deshalb fehlen Zahlen aus den anderen Fächern. {rueck ? <>In der Matrix der <a href={uebersichtHref.klasse(rueck)}>{rueckName}</a> lässt sich bei diesem Kind „Verknüpfung vorschlagen“ wählen.</> : <>Dazu in der Klasse des Kindes in der Matrix bei diesem Kind „Verknüpfung vorschlagen“ wählen.</>}</p>}
       {!k.vollstaendig && !k.nurFach && <p className="ue-klein">Nicht in allen Fächern verknüpft: Hinweise über mehrere Fächer entfallen.</p>}

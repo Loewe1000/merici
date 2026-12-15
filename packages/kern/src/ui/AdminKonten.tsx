@@ -420,9 +420,19 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
         <Tabs className="ka-reiter" label="Bereiche der Konten" items={reiterListe} current={reiter} onSelect={(id) => setReiter(id as typeof reiter)} />
         {reiter === "offen" && offenGeladen && <p className="ka-summe" role="status">{offenSumme}</p>}
         {alleFaecher && (
-          <Pop className="ka-frage" label={zweitFrage} button={<Info size={20} aria-hidden="true" />}>
+          <Pop className="ka-frage" label={reiter === "personen" ? "Hilfe zur Liste" : zweitFrage} button={<Info size={20} aria-hidden="true" />}>
             {() => (
               <div className="ka-frage-text">
+                {reiter === "personen" && (
+                  <>
+                    <p><strong>Hilfe zur Liste</strong></p>
+                    <ul className="ka-punkte-liste">
+                      <li>Vor dem Zusammenführen zeigt ein Dialog, was das bedeutet.</li>
+                      <li>Ein Tippen auf die Fächer einer Person zeigt ihre einzelnen Verbindungen und „Trennen“.</li>
+                      <li>Offene Anmeldecodes stehen als Marke in der Zeile. Zurückziehen und Sperren stehen im Menü mit den drei Punkten.</li>
+                    </ul>
+                  </>
+                )}
                 <p><strong>{zweitFrage}</strong></p>
                 {zweitText}
                 {status.zweitbestaetigung && freigaben.daten?.length === 0 && <p className="muted">Zurzeit wartet keine Anfrage.</p>}
@@ -452,7 +462,7 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
 
           {(status.zweitbestaetigung || (freigaben.daten?.length ?? 0) > 0) && (
             <Freigaben
-              zeilen={freigaben.daten} fehler={freigaben.fehler} onRetry={freigaben.neu} busy={aktion.busy} nameVon={nameVon}
+              kompakt={alleFaecher} zeilen={freigaben.daten} fehler={freigaben.fehler} onRetry={freigaben.neu} busy={aktion.busy} nameVon={nameVon}
               onBestaetigen={(f) => void aktion.run(() => kontoAdminApi.freigabeBestaetigen(f.id), "Bestätigt und ausgeführt.", (err) => {
                 // Die Regel (z. B. verschiedene Rollen) greift erst beim Ausführen, und eine ältere Freigabe trägt die Ausnahme nicht: neu anfragen
                 const e = fehlerSicht(err);
@@ -700,8 +710,12 @@ function VerknuepfenBereich({ busy, vorgabe, zuruecksetzen, onVerknuepfen }: {
   useEffect(() => { setA(null); setB(null); }, [zuruecksetzen]);
   useEffect(() => { if (vorgabe) { const { nr: _nr, ...person } = vorgabe; setA(person); setB(null); } }, [vorgabe]);
   const gleichesFach = !!a && !!b && a.fach === b.fach;
-  return (
-    <Bereich id="ka-verknuepfen" titel="Fach-Personen verbinden">
+  // Verwaltung an der Wurzel: zugeklappt (seltener Handgriff unter einer langen Liste); eine Meldung aus „Offen“ klappt den Teil auf
+  const { alleFaecher } = useKontoQuelle();
+  const [auf, setAuf] = useState(false);
+  useEffect(() => { if (vorgabe) setAuf(true); }, [vorgabe]);
+  const inhalt = (
+    <>
       <p className="muted">
         Zwei Fach-Personen von Hand zu einer Person verbinden, zum Beispiel ein Kind mit Anmeldecode in zwei Fächern. Ergebnisse, Klassen und Rechte
         bleiben je Fach. Eine Anmeldung mit Code oder lokal öffnet danach trotzdem kein anderes Fach.
@@ -715,7 +729,16 @@ function VerknuepfenBereich({ busy, vorgabe, zuruecksetzen, onVerknuepfen }: {
         <button type="button" className="button primary" disabled={busy || !a || !b || gleichesFach} onClick={() => a && b && onVerknuepfen(a, b)}><Link2 size={16} aria-hidden="true" /> Verbinden</button>
         {(!a || !b) && <span className="muted ka-grund">Zuerst zwei Personen aus verschiedenen Fächern wählen.</span>}
       </div>
-    </Bereich>
+    </>
+  );
+  if (!alleFaecher) return <Bereich id="ka-verknuepfen" titel="Fach-Personen verbinden">{inhalt}</Bereich>;
+  return (
+    <section className="section ka-bereich" aria-labelledby="ka-verknuepfen">
+      <details className="ka-aufklapp" open={auf} onToggle={(e) => setAuf(e.currentTarget.open)}>
+        <summary id="ka-verknuepfen">Fach-Personen verbinden<span className="ka-aufklapp-hinweis">von Hand, etwa Kinder mit Anmeldecode in zwei Fächern</span></summary>
+        {inhalt}
+      </details>
+    </section>
   );
 }
 
@@ -736,11 +759,16 @@ function Vorschlaege({ liste, busy, onBestaetigen, onAblehnen }: {
   if (zeilen && !fehler && liste.gesamt === 0) return null;
   // Das Datum steht nur an den Zeilen, wenn es sich unterscheidet; sonst einmal neben der Überschrift (sieben gleiche Zeilen sind Rauschen)
   const tage = new Set((zeilen ?? []).map((v) => datumText(v.angelegt)));
+  // Verwaltung an der Wurzel: Haben alle Fälle denselben Grund, steht er einmal oben, sonst an jeder Zeile
+  const gruende = new Set((zeilen ?? []).map((v) => grundText(v.grund)));
+  const einGrund = alleFaecher && zeilen && zeilen.length > 1 && gruende.size === 1 ? [...gruende][0]! : "";
   const einTag = zeilen && zeilen.length > 0 && tage.size === 1 ? [...tage][0] : "";
   return (
     <Bereich id="ka-vorschlaege" titel="Zweifelsfälle" zahl={zeilen ? liste.gesamt : undefined} neben={einTag ? `Fälle erkannt am ${einTag}` : undefined}>
       <p className="muted">
-        Das System hat Fach-Personen gefunden, die vielleicht dieselbe Person sind. Verbinden: Ergebnisse bleiben je Fach getrennt, nur die Person wird zusammengeführt.
+        {einGrund
+          ? `Diese Paare sind vielleicht dieselbe Person. Grund bei allen: ${einGrund} „${KNOPF_VERBINDEN}“ führt nur die Person zusammen, Ergebnisse bleiben je Fach.`
+          : "Das System hat Fach-Personen gefunden, die vielleicht dieselbe Person sind. Verbinden: Ergebnisse bleiben je Fach getrennt, nur die Person wird zusammengeführt."}
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -748,8 +776,8 @@ function Vorschlaege({ liste, busy, onBestaetigen, onAblehnen }: {
       {zeilen && (
         <ul className="list ka-liste">
           {zeilen.map((v) => {
-            // Verwaltung an der Wurzel: der Grund steht an jeder Zeile. Im Fach nur abweichende Gründe, der häufigste steht nirgends
-            const grund = alleFaecher ? `Grund: ${grundText(v.grund)}` : v.grund === "mehrere-personen" ? "" : grundText(v.grund);
+            // Im Fach nur abweichende Gründe, der häufigste steht nirgends
+            const grund = einGrund ? "" : alleFaecher ? `Grund: ${grundText(v.grund)}` : v.grund === "mehrere-personen" ? "" : grundText(v.grund);
             const meta = [grund, einTag || !v.angelegt ? "" : `erkannt am ${datumText(v.angelegt)}`].filter(Boolean).join(" · ");
             return (
               <li key={v.id} className="row compact ka-zeile ka-karte">
@@ -774,14 +802,16 @@ function Vorschlaege({ liste, busy, onBestaetigen, onAblehnen }: {
 // ---- Zweitbestätigung
 
 /** Liste der Zweitbestätigungen (auch Verwaltung → Rollen, Art rolle-vergeben) */
-export function Freigaben({ zeilen, fehler, onRetry, busy, nameVon, onBestaetigen, onAblehnen }: {
+export function Freigaben({ zeilen, fehler, onRetry, busy, nameVon, onBestaetigen, onAblehnen, kompakt = false }: {
+  /** Verwaltung an der Wurzel: sagt in Worten, worum es geht, und braucht nur eine Zeile je Anfrage */
+  kompakt?: boolean;
   zeilen: FreigabeZeile[] | null; fehler: string | null; onRetry: () => void; busy: boolean; nameVon: (id: string) => string;
   onBestaetigen: (f: FreigabeZeile) => void; onAblehnen: (f: FreigabeZeile) => void;
 }) {
   if (zeilen && !fehler && zeilen.length === 0) return null;
   return (
-    <Bereich id="ka-freigaben" titel="Zweite Bestätigung" zahl={zeilen?.length}>
-      <p className="muted">Fälle, die auf eine zweite Person warten. Wer angefragt hat, kann nur zurücknehmen. Anfragen verfallen nach 24 Stunden.</p>
+    <Bereich id="ka-freigaben" titel={kompakt ? "Wartet auf eine zweite Person" : "Zweite Bestätigung"} zahl={zeilen?.length}>
+      <p className="muted">{kompakt ? "Bestätigen muss eine andere Plattform-Admin-Person als die, die angefragt hat. Nach 24 Stunden verfällt eine Anfrage." : "Fälle, die auf eine zweite Person warten. Wer angefragt hat, kann nur zurücknehmen. Anfragen verfallen nach 24 Stunden."}</p>
       {fehler && <ErrorBox message={fehler} onRetry={onRetry} />}
       {!zeilen && !fehler && <Loading />}
       {zeilen && (
@@ -810,6 +840,8 @@ function Antraege({ liste, busy, onVerknuepfen, onErledigt, onAbgelehnt }: {
   liste: SeitenListe<AntragZeile>; busy: boolean; onVerknuepfen: (a: AntragZeile) => void; onErledigt: (a: AntragZeile) => void; onAbgelehnt: (a: AntragZeile) => void;
 }) {
   const { zeilen, fehler } = liste;
+  const { alleFaecher } = useKontoQuelle();
+  const knopf = alleFaecher ? "Gegenstück suchen" : "Verbinden";
   /** Beide Entscheidungen löschen den Hinweis der Lehrkraft und lassen sich nicht zurücknehmen: vorher mit der Folge fragen (nicht nur im Tooltip) */
   const [frage, setFrage] = useState<{ art: "geklaert" | "falsch"; a: AntragZeile } | null>(null);
   if (zeilen && !fehler && liste.gesamt === 0) return null;
@@ -820,7 +852,9 @@ function Antraege({ liste, busy, onVerknuepfen, onErledigt, onAbgelehnt }: {
     <Bereich id="ka-antraege" titel="Meldungen: Kind in mehreren Fächern" zahl={zeilen ? liste.gesamt : undefined}>
       <p className="muted">
         Lehrkräfte melden Kinder, die auch in einem anderen Fach Zugang haben.{gleich ? ` Gemeldet von ${gleich.lehrkraft.name || "einer Lehrkraft"} am ${datumText(gleich.angelegt)}.` : ""}
-        {" "}„Verbinden“ öffnet unter „Personen“ die Suche nach dem Gegenstück.
+        {" "}{alleFaecher
+          ? "„Gegenstück suchen“ öffnet unter „Personen“ die Suche im anderen Fach. Verbunden wird erst dort, Ergebnisse bleiben je Fach."
+          : "„Verbinden“ öffnet unter „Personen“ die Suche nach dem Gegenstück."}
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -832,9 +866,9 @@ function Antraege({ liste, busy, onVerknuepfen, onErledigt, onAbgelehnt }: {
               <div className="ka-karte-kopf">
                 <span className="row-title">{a.kind.name || "Ein Kind"} ({fachName(a.fach)}){a.zielFach ? `, auch in ${fachName(a.zielFach)}` : ""}</span>
                 <span className="ka-knoepfe">
-                  <button type="button" className="button small primary" disabled={busy || !a.kind.userId} onClick={() => onVerknuepfen(a)}><Link2 size={16} aria-hidden="true" /> Verbinden</button>
+                  <button type="button" className={"button small " + (alleFaecher ? "secondary" : "primary")} disabled={busy || !a.kind.userId} onClick={() => onVerknuepfen(a)}><Link2 size={16} aria-hidden="true" /> {knopf}</button>
                   <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrage({ art: "geklaert", a })}>Schon geklärt</button>
-                  <button type="button" className="button small secondary ka-gefahr" disabled={busy} onClick={() => setFrage({ art: "falsch", a })}>Meldung stimmt nicht</button>
+                  <button type="button" className={"button small secondary" + (alleFaecher ? "" : " ka-gefahr")} disabled={busy} onClick={() => setFrage({ art: "falsch", a })}>Meldung stimmt nicht</button>
                 </span>
               </div>
               {!gleich && <span className="row-meta">Gemeldet von {a.lehrkraft.name || "einer Lehrkraft"} am {datumText(a.angelegt)}</span>}
@@ -866,9 +900,9 @@ const ZUGRIFF_ART_OPTIONEN = [{ value: "", label: "alle Arten" }, ...Object.entr
 const ZUGRIFF_TAGE_OPTIONEN = [{ value: "7", label: "7 Tage" }, { value: "30", label: "30 Tage" }, { value: "180", label: "180 Tage" }];
 
 function zugriffGegenstand(z: ZugriffsZeile): string {
-  if (z.gegenstand.art === "klasse") return z.gegenstand.name ? klassenName(z.gegenstand.name) : "ohne Namen";
-  if (z.gegenstand.art === "kind") return z.gegenstand.name || "ohne Namen";
-  return z.gegenstand.art === "schule" ? "Schulübersicht" : "";
+  if (z.gegenstand.art === "klasse") return z.gegenstand.name ? klassenName(z.gegenstand.name) : "Klasse nicht mehr vorhanden";
+  if (z.gegenstand.art === "kind") return z.gegenstand.name || "Kind nicht mehr vorhanden";
+  return z.gegenstand.art === "schule" ? "Schulübersicht" : "nicht mehr zuzuordnen";
 }
 
 /** Wer wann welche fachübergreifende Ansicht geöffnet, exportiert oder gedruckt hat: nur Zähler je Lehrkraft, Art, Gegenstand und Tag, ohne Inhalte, 180 Tage */
@@ -881,8 +915,14 @@ function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
   const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const [tage, setTage] = useState("30");
   const [art, setArt] = useState("");
-  const liste = useSeitenListe((offset) => kontoAdminApi.zugriffe({ tage: Number(tage), art: art || undefined, offset }), [tage, art]);
+  const [lehrkraft, setLehrkraft] = useState("");
+  const liste = useSeitenListe((offset) => kontoAdminApi.zugriffe({ tage: Number(tage), art: art || undefined, lehrkraft: lehrkraft || undefined, offset }), [tage, art, lehrkraft]);
   const { zeilen, fehler } = liste;
+  /** Lehrkräfte aus allen bisher gelesenen Zeilen: Die Auswahl schrumpft nicht, wenn der Filter greift */
+  const [bekannte, setBekannte] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    if (zeilen) setBekannte((alt) => new Map([...alt, ...zeilen.map((z) => [z.lehrkraft.person, z.lehrkraft.name || "Lehrkraft ohne Namen"] as const)]));
+  }, [zeilen]);
   return (
     <Bereich id="ka-zugriffe" titel="Zugriffsprotokoll" ohneTitel={ohneTitel} zahl={zeilen ? liste.gesamt : undefined}>
       <p className="muted">
@@ -897,6 +937,12 @@ function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
           <span>Art</span>
           <Select highlight={art !== ""} value={art} onChange={setArt} options={ZUGRIFF_ART_OPTIONEN} />
         </label>
+        {ohneTitel && (
+          <label className="field ka-fach">
+            <span>Lehrkraft</span>
+            <Select highlight={lehrkraft !== ""} value={lehrkraft} onChange={setLehrkraft} options={[{ value: "", label: "alle Lehrkräfte" }, ...[...bekannte].sort((a, b) => a[1].localeCompare(b[1], "de")).map(([value, label]) => ({ value, label }))]} />
+          </label>
+        )}
       </div>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -921,6 +967,7 @@ function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
           </table>
         </div>
       ))}
+      {ohneTitel && zeilen && zeilen.length > 0 && <p className="muted">Klasse, Kind und Schule sind geöffnete Ansichten über alle Fächer. Export ist eine heruntergeladene Datei, Druck ein Klick auf „Drucken“.</p>}
     </Bereich>
   );
 }
@@ -960,17 +1007,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
   return (
     <Bereich id="ka-personen" titel="Personen" ohneTitel={knapp} zahl={zeilen ? liste.gesamt : undefined}>
       {knapp ? (
-        <>
-          <p className="muted">Konten mit ihren Fächern. Zwei Personen ankreuzen, um sie zusammenzuführen.</p>
-          <details className="ka-details ka-hilfe-zeile">
-            <summary>Hilfe zur Liste</summary>
-            <ul className="ka-punkte-liste">
-              <li>Vor dem Zusammenführen zeigt ein Dialog, was das bedeutet.</li>
-              <li>Ein Tippen auf die Fächer einer Person zeigt ihre einzelnen Verbindungen und „Trennen“.</li>
-              <li>Offene Anmeldecodes stehen als Marke in der Zeile. Zurückziehen und Sperren stehen im Menü mit den drei Punkten.</li>
-            </ul>
-          </details>
-        </>
+        <p className="muted">Konten mit ihren Fächern. Zwei Personen ankreuzen, um sie zusammenzuführen.</p>
       ) : <p className="muted">
         Konten mit ihren Fächern. Für „Zusammenführen“ zwei Personen ankreuzen, der Dialog zeigt vorab, was das bedeutet.
         Einzelne Verbindungen zeigt „Fächer anzeigen“. Offene Anmeldecodes stehen als Marke „offene Anmeldecodes“ in der Zeile der Person, daneben der Knopf zum Zurückziehen.

@@ -83,7 +83,7 @@ export function FachVerwaltung<T extends string>({ user, tab, reiter, seiten, hr
   const warten = (laedt && (tab === "konto" || (tab === "version" && zentral) || (tab === "start" && own.length === 1))) || (tab === "konto" && kontenUmgezogen);
   return (
     <Reiterleiste<T>
-      reiter={kontenUmgezogen ? angabenNebenVerwaltung(reiter.angaben) : reiter.angaben}
+      reiter={kontenUmgezogen ? angabenNebenVerwaltung(reiter.angaben, !!kontoStatus?.plattformAdmin) : reiter.angaben}
       bereiche={reiter.bereiche}
       tab={tab}
       erlaubt={erlaubt}
@@ -94,7 +94,7 @@ export function FachVerwaltung<T extends string>({ user, tab, reiter, seiten, hr
       breit={(t) => !!reiter.angaben[t].breit}
       hilfe={(t) => reiter.angaben[t].hilfe}
       // nur auf der Startseite und dort, wo es in der Verwaltung ein Gegenstück für alle Fächer gibt
-      hinweis={<VerwaltungsHinweis sichtbar={(admin || !!kontoStatus?.plattformAdmin) && ["start", "anmeldung", "benachrichtigungen"].includes(tab)} />}
+      hinweis={<VerwaltungsHinweis plattformAdmin={!!kontoStatus?.plattformAdmin} sichtbar={(admin || !!kontoStatus?.plattformAdmin) && ["start", "anmeldung", "benachrichtigungen"].includes(tab)} />}
       alias={reiter.alias}
       inhalt={(t) => ((seiten as Partial<Record<T, () => ReactNode>>)[t] ?? (() => KERN_SEITEN[t as unknown as KernSeite]?.(user)))()}
     />

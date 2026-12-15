@@ -12,6 +12,7 @@ import { Select } from "../Select";
 import { WochenDiagramm, WochenLegende, ohneLeerenAnfang } from "./charts";
 import { HinweisListe } from "./HinweisListe";
 import { Matrix, MatrixLegende } from "./Matrix";
+import { AusfallHinweis } from "../verwaltung/Ausfall";
 import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { klassenNamen } from "./adressen";
 import { Abschnitt } from "./Abschnitt";
@@ -73,6 +74,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
   const { daten, fehler, rechnet, neuLaden } = useAnsicht<KlasseGesamt>((nachfrage, signal) => uebersichtApi.klasse(gruppenKey, nachfrage, signal), (k) => k.faecher, `klasse:${gruppenKey}`);
   const [ansicht, setAnsicht] = useState<Ansicht>("hinweise");
   const [sortierung, setSortierung] = useState<Sortierung>("name");
+  const [nurAuffaellig, setNurAuffaellig] = useState(false);
   const [alleHinweise, setAlleHinweise] = useState(false);
   const [vorschlag, setVorschlag] = useState<MatrixZeile | null>(null);
   const zeilen = useMemo(() => (daten ? sortiere(daten.zeilen, sortierung) : []), [daten, sortierung]);
@@ -86,7 +88,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
     setZuOhneKonto(false);
     document.getElementById("ue-ohne-verknuepfung")?.scrollIntoView({ block: "start" });
   }, [zuOhneKonto, ansicht]);
-  const zeigeOhneKonto = () => { setAnsicht("matrix"); setZuOhneKonto(true); };
+  const zeigeOhneKonto = () => { setAnsicht("matrix"); setNurAuffaellig(false); setZuOhneKonto(true); };
   if (fehler) {
     return (
       <Seite>
@@ -97,7 +99,8 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
   }
   if (!daten) return <Seite><PageHead crumbs={crumbs} title="Klasse" /><Laden /></Seite>;
   const k = daten;
-  const probleme = teilstatus(k.faecher);
+  const ausgefallen = k.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach);
+  const probleme = teilstatus(k.faecher.filter((f) => f.status !== "nicht-erreichbar"));
   const imEinsatz = k.faecher.filter((f) => f.imEinsatz);
   const sichtbar = alleHinweise ? k.hinweise : k.hinweise.slice(0, k.hinweiseSichtbar);
   const leer = k.zeilen.length + k.ohneKonto.length === 0;
@@ -126,6 +129,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
       />
       <Datenschutzzeile />
       {rechnet && <p className="ue-teil" role="status"><span className="spinner" aria-hidden="true" />Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
+      <AusfallHinweis faecher={ausgefallen} folge={(n) => `Zahlen über mehrere Fächer sind ohne ${n} gerechnet, die übrigen Fächer sind vollständig.`} />
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig gezeigt. Gesamtzahlen sind ohne das fehlende Fach gerechnet.</p></div>}
       {leer && <p className="muted">Für diese Klasse liegen noch keine Daten vor. Sobald Kinder in einem Fach der Klasse geübt haben, erscheinen sie hier.</p>}
       {!leer && ansicht === "hinweise" && (
@@ -174,8 +178,9 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
           <div className="ue-werkzeuge no-print">
             <span id="ue-sort">Sortieren nach</span>
             <Select aria-labelledby="ue-sort" size="sm" value={sortierung} onChange={(v) => setSortierung(v as Sortierung)} options={SORTIERUNGEN.map((s) => ({ value: s.id, label: s.label }))} />
+            <label className="ue-nur-auffaellig"><input type="checkbox" checked={nurAuffaellig} onChange={(e) => setNurAuffaellig(e.target.checked)} /> Nur Kinder mit Hinweis</label>
           </div>
-          <Matrix klasse={k} zeilen={zeilen} ohneKonto={ohneKonto} onVorschlag={setVorschlag} />
+          <Matrix klasse={k} zeilen={zeilen} ohneKonto={ohneKonto} onVorschlag={setVorschlag} nurAuffaellig={nurAuffaellig} />
         </section>
       )}
 

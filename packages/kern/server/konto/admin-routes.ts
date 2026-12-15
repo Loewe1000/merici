@@ -751,6 +751,10 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
       const z = eine<{ fach: string; user_id: string }>(k.roh, "SELECT fach, user_id FROM konto__zuordnung WHERE person_id = ? ORDER BY fach LIMIT 1", personId);
       return z ? fachZeile(k.roh, z.fach, z.user_id)?.name ?? "" : "";
     };
+    const kindImFach = (griff: string): string => {
+      const i = griff.indexOf(":");
+      return i > 0 ? fachZeile(k.roh, griff.slice(0, i), griff.slice(i + 1))?.name ?? "" : "";
+    };
     const klassenName = (gruppenKey: string): string => eine<{ name: string }>(k.roh, "SELECT name FROM konto__klasse WHERE gruppen_key = ?", gruppenKey)?.name ?? "";
     const namen = new Map<string, string>();
     const gemerkt = (schluessel: string, hole: () => string) => { let n = namen.get(schluessel); if (n === undefined) namen.set(schluessel, (n = hole())); return n; };
@@ -763,7 +767,10 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
           ? { art: "klasse", name: gemerkt(z.gegenstand, () => klassenName(z.gegenstand.slice(7))) }
           : z.gegenstand.startsWith("kind:")
             ? { art: "kind", person: z.gegenstand.slice(5), name: gemerkt(z.gegenstand, () => personName(z.gegenstand.slice(5))) }
-            : { art: z.gegenstand === "schule" ? "schule" : "sonstige", name: "" },
+            : z.gegenstand.startsWith("kind-fach:")
+              // Kind ohne Verbindung, nur in einem Fach angesehen: „kind-fach:<fach>:<users.id>“ (kennzahlen/uebersicht-routen.ts)
+              ? { art: "kind", name: gemerkt(z.gegenstand, () => kindImFach(z.gegenstand.slice(10))) }
+              : { art: z.gegenstand === "schule" ? "schule" : "sonstige", name: "" },
       })),
     });
   }));

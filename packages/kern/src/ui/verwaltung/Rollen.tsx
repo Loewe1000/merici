@@ -11,6 +11,7 @@ import { Freigaben, SuchFeld } from "../AdminKonten";
 import { Dialog, ErrorBox, Loading } from "../common";
 import { fehlerSicht, FRISCH_HINWEIS } from "../konto-admin-text";
 import { Select } from "../Select";
+import { AusfallHinweis } from "./Ausfall";
 import { rollenApi } from "./quelle";
 import { passt, rollenDerZelle, setzbar } from "./rollen-logik";
 import "../roles.css";
@@ -167,14 +168,12 @@ export function RollenSeite() {
         <>
           {freigabeZeilen && freigabeZeilen.length > 0 && (
             <Freigaben
-              zeilen={freigabeZeilen} fehler={null} onRetry={() => void laden()} busy={busy} nameVon={freigabeText}
+              kompakt zeilen={freigabeZeilen} fehler={null} onRetry={() => void laden()} busy={busy} nameVon={freigabeText}
               onBestaetigen={(f) => void freigabeAktion(() => rollenApi.bestaetigen(f.id), "Bestätigt und vergeben.")}
               onAblehnen={(f) => void freigabeAktion(() => rollenApi.ablehnen(f.id), f.eigene ? "Zurückgenommen." : "Abgelehnt.")}
             />
           )}
-          {sichtbar.filter((f) => f.status === "nicht-erreichbar").map((f) => (
-            <p key={f.fach} className="muted">{fachName(f.fach)} ist gerade nicht erreichbar. Die anderen Fächer lassen sich trotzdem bearbeiten.</p>
-          ))}
+          <AusfallHinweis faecher={sichtbar.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach)} folge={(n) => `Rollen in ${n} fehlen in der Tabelle, die übrigen Fächer lassen sich bearbeiten.`} />
           <div className="rl-tools">
             <SuchFeld label="Lehrkraft suchen" value={suche} onChange={setSuche} placeholder="Name" />
             <label className="field ka-fach">
@@ -186,6 +185,16 @@ export function RollenSeite() {
               <Select highlight={rolle !== ""} value={rolle} onChange={setRolle} options={[{ value: "", label: "alle Rollen" }, ...alleRollen.map((r) => ({ value: r, label: rollenName(r) }))]} />
             </label>
           </div>
+          <details className="ka-aufklapp vw-rollen-legende">
+            <summary>Was die Rollen bedeuten</summary>
+            <dl className="vw-rollen-erklaerung">
+              {["admin", "review", "author", "moderator", "topics", "mcp"].filter((r) => alleRollen.includes(r)).map((r) => (
+                <div key={r}><dt>{rollenName(r)}</dt><dd>{ROLLEN_TEXT[r]}{r === "admin" ? " Vergeben nur Plattform-Admins." : ""}</dd></div>
+              ))}
+              <div><dt className="vw-keine-lehrkraft">keine Lehrkraft</dt><dd>Die Person ist im Fach nicht als Lehrkraft angelegt. Das ändert sich mit ihrer ersten Anmeldung dort.</dd></div>
+              <div><dt><Lock size={14} aria-hidden="true" /><span className="visually-hidden">Schloss</span></dt><dd>Vom Betreiber in der Einstellung des Servers festgelegt, hier nicht änderbar.</dd></div>
+            </dl>
+          </details>
           {personen.length === 0 ? <p className="muted">Keine Lehrkraft gefunden.</p> : (
             <div className="vw-rollen-rahmen" role="region" aria-label="Rollen der Lehrkräfte je Fach" tabIndex={0}>
             <table className="rl-table vw-rollen-tabelle">
@@ -213,13 +222,6 @@ export function RollenSeite() {
             </table>
             </div>
           )}
-          {personen.some((p) => spalten.some((f) => p.zellen[f.fach]?.adminQuelle === "betrieb")) && (
-            <p className="muted small-print"><Lock size={13} className="ka-icon" aria-hidden="true" />Vom Betreiber in der Einstellung des Servers festgelegt, hier nicht änderbar.</p>
-          )}
-          <ul className="vw-rollen-erklaerung" aria-label="Was die Rollen bedeuten">
-            <li><strong>Fach-Admin</strong> {ROLLEN_TEXT.admin} Vergeben nur Plattform-Admins.</li>
-            {["review", "author", "moderator", "topics", "mcp"].filter((r) => alleRollen.includes(r)).map((r) => <li key={r}><strong>{rollenName(r)}</strong> {ROLLEN_TEXT[r]}</li>)}
-          </ul>
           {ok.some((f) => f.ohnePerson > 0) && (
             <p className="muted small-print">
               Lehrkräfte ohne gemeinsames Konto (lokale Konten, Einladungen) stehen nur in der Verwaltung ihres Fachs: {ok.filter((f) => f.ohnePerson > 0).map((f) => `${fachName(f.fach)} ${f.ohnePerson}`).join(", ")}.

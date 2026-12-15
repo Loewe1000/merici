@@ -107,6 +107,16 @@ test("Zugriffsprotokoll: Zeilen je Lehrkraft, Art, Gegenstand und Tag; Namen der
   for (const z of alle.json.zugriffe as Record<string, unknown>[]) assert.deepEqual(Object.keys(z).sort(), ["art", "gegenstand", "lehrkraft", "tag", "zaehler"]);
 });
 
+test("Zugriffsprotokoll: ein Kind ohne Verbindung („kind-fach:…“) steht mit Namen da, ein gelöschtes ohne", async () => {
+  const w = welt();
+  const userId = (w.roh.prepare("SELECT user_id FROM konto__zuordnung WHERE person_id = ? AND fach = 'mathe'").get(w.p.k1) as { user_id: string }).user_id;
+  protokolliereZugriff(w.roh, w.p.ta, "kind", `kind-fach:mathe:${userId}`, T0);
+  protokolliereZugriff(w.roh, w.p.ta, "kind", "kind-fach:mathe:weg", T0 - TAG);
+  const admin = await w.sitzung(w.p.ta, ADMIN_A);
+  const zeilen = liesZugriffe((await w.lies("/plattform/zugriffe", { cookie: admin, user: "ta" })).json);
+  assert.deepEqual(zeilen.map((z) => z.gegenstand), [{ art: "kind", name: "Kim Kind" }, { art: "kind", name: "" }]);
+});
+
 test("Zugriffsprotokoll: 180 Tage, danach gelöscht; die Abfrage reicht nie weiter zurück", () => {
   const w = welt();
   protokolliereZugriff(w.roh, w.p.l1, "schule", "schule", T0);

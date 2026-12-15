@@ -11,11 +11,13 @@ import type { VerwaltungIch } from "../../../src/shared/verwaltung-types.ts";
 // Die Seiten laden Stylesheets, Bilder und Schriften mit; hier zählt nur das HTML
 registerHooks({ load: (url, kontext, weiter) => (/\.(css|svg|png|webp|woff2)$/.test(url.split("?")[0]!) ? { format: "module", source: "export default \"\";", shortCircuit: true } : weiter(url, kontext)) });
 (globalThis as { React?: unknown }).React = React;
-const { FachKachel, Inhalt, MENUE_TEXT, menueDesZiels, menueGruppen, menueText } = await import("../../../src/ui/verwaltung/VerwaltungsApp.tsx");
+const { FachKachel, Inhalt, MENUE_TEXT, menueDesZiels, menueGruppen, menueText, rollenSatz } = await import("../../../src/ui/verwaltung/VerwaltungsApp.tsx");
 const { verwaltungsZiel } = await import("../../../src/ui/verwaltung/adressen.ts");
 const { offeneZeilen } = await import("../../../src/ui/verwaltung/offen-logik.ts");
 const { angabenNebenVerwaltung, fachReiter } = await import("../../../src/ui/verwaltung/fachReiter.ts");
-const { nachSchuljahren } = await import("../../../src/ui/AdminFerien.tsx");
+const { nachSchuljahren, zusammengefasst } = await import("../../../src/ui/AdminFerien.tsx");
+const { eigeneRechte } = await import("../../../src/ui/verwaltung/MeinZugang.tsx");
+const { einstellungsTeile } = await import("../../../src/ui/verwaltung/Einstellungen.tsx");
 const { einstellungenTexte } = await import("../../../src/ui/KontoEinstellungen.tsx");
 
 const lehrkraft: VerwaltungIch = {
@@ -94,7 +96,11 @@ test("Fach-Verwaltung neben der Verwaltung an der Wurzel: Texte nennen dieses Fa
   const { angaben } = fachReiter<"schule" | "meldungen" | "anmeldung">(["schule", "meldungen", "anmeldung"]);
   const neu = angabenNebenVerwaltung(angaben);
   assert.equal(neu.schule.label, "Zahlen dieses Fachs");
-  assert.match(neu.anmeldung.text, /in der Verwaltung/);
+  assert.equal(neu.anmeldung.text, "Anmeldeanbieter und Adressen für Anmeldecodes dieses Fachs");
+  // Der Überblick der Anmeldung steht nur Plattform-Admins offen, deshalb führt der Link „Alle Fächer“ nur sie dorthin
+  assert.equal(neu.anmeldung.link, undefined);
+  assert.deepEqual(angabenNebenVerwaltung(angaben, true).anmeldung.link, { label: "Alle Fächer", href: "/verwaltung/#/einstellungen/anmeldung" });
+  assert.equal(angaben.anmeldung.link, undefined);
   assert.equal(neu.meldungen, angaben.meldungen);
   assert.equal(angaben.schule.label, "Schulüberblick");
   assert.deepEqual(Object.keys(neu), Object.keys(angaben));
@@ -104,7 +110,10 @@ test("Mein Zugang: Plattform-Admins lesen kein „nein“ bei Rechten, die sie d
   const html = seite({ ...lehrkraft, plattformAdmin: true, menue: ["klassenleitung", "mein-zugang"] }, "#/mein-zugang");
   assert.equal(html.match(/ja, als Plattform-Admin/g)?.length, 2);
   assert.doesNotMatch(html, /Diese Rechte vergibt/);
-  assert.match(seite(lehrkraft, "#/mein-zugang"), /Diese Rechte vergibt ein Plattform-Admin/);
+  assert.match(seite({ ...lehrkraft, klassenleitungen: ["g"] }, "#/mein-zugang"), /Diese Rechte vergibt ein Plattform-Admin/);
+  // nur Rechte, die es gibt; ohne Rechte ein Satz und wen man fragt
+  assert.deepEqual(eigeneRechte({ ...lehrkraft, klassenleitungen: ["g"] }), [["Klassenleitung", "1 Klasse"]]);
+  assert.match(seite(lehrkraft, "#/mein-zugang"), /Keine Sonderrechte\..*Fragen Sie die Schulleitung/);
 });
 
 test("Schulkalender der Verwaltung: kommende Ferien dieses und des nächsten Schuljahres, sonst alle", () => {
@@ -112,6 +121,40 @@ test("Schulkalender der Verwaltung: kommende Ferien dieses und des nächsten Sch
   const alle = [f("2025-07-03", "2025-08-13"), f("2026-10-12", "2026-10-24"), f("2026-12-23", "2027-01-09"), f("2027-07-22", "2027-09-01"), f("2028-01-31", "2028-02-01"), f("2028-10-23", "2028-11-04")];
   assert.deepEqual(nachSchuljahren(alle, "2026-12-30").map(([j, r]) => [j, r.length]), [[2026, 2], [2027, 1]]);
   assert.equal(nachSchuljahren(alle, null).reduce((n, [, r]) => n + r.length, 0), alle.length);
+});
+
+test("Schulkalender: gleichnamige einzelne Tage stehen in einer Zeile, mehrtägige Ferien nie", () => {
+  const z = (id: number, name: string, from: string, to = from) => ({ id, name, from, to }) as unknown as Parameters<typeof zusammengefasst>[0][number];
+  assert.deepEqual(
+    zusammengefasst([z(1, "osterferien", "2027-03-22", "2027-04-03"), z(2, "Schulfreier Tag", "2027-05-07"), z(3, "Schulfreier Tag", "2027-05-18")]).map((r) => [r.name, r.zeitraeume.length]),
+    [["Osterferien", 1], ["Schulfreie Tage", 2]],
+  );
+});
+
+test("Einstellungen: der Schulname steht unter „Anmeldung“, die alte Adresse des Reiters „Schule“ führt dorthin", () => {
+  const d = { plattformAdmin: true, schulname: { wert: null }, ferien: {}, anmeldung: {} } as unknown as Parameters<typeof einstellungsTeile>[0];
+  assert.deepEqual(einstellungsTeile(d), ["kalender", "mitteilungen", "email", "anmeldung", "betrieb"]);
+  assert.deepEqual(verwaltungsZiel("#/einstellungen/schule"), { art: "einstellungen", teil: "anmeldung" });
+});
+
+test("Ein Fach antwortet nicht: Hinweis über „Offen“ und in den Zeilen, gleicher Hinweis in „Mein Zugang“ und im Fach-Teil", () => {
+  const zahlen = { meldungen: 3, vorschlaege: 0, feedback: 0, pruefungen: 0 };
+  const aus: VerwaltungIch = { ...fachAdmin, plattformAdmin: true, faecher: [{ ...fachAdmin.faecher[0]!, admin: true, zahlen }, { ...fachAdmin.faecher[1]!, status: "nicht-erreichbar" }] };
+  assert.deepEqual(offeneZeilen(aus, null), [{ zahl: 3, text: "neue Rückmeldungen", ziel: { fach: "mathe" }, faecher: [{ fach: "mathe", zahl: 3 }], fehlt: ["physik"] }]);
+  const html = seite(aus);
+  assert.match(html, /Physik ist gerade nicht erreichbar\.<\/strong> Die Zahlen unten enthalten Physik nicht\..*>Offen</);
+  assert.match(html, /Physik: nicht erreichbar/);
+  for (const ort of ["#/mein-zugang", "#/fach"]) assert.match(seite(aus, ort), /vw-ausfall.*Physik ist gerade nicht erreichbar/, ort);
+  assert.doesNotMatch(seite({ ...aus, faecher: [aus.faecher[0]!] }), /nicht erreichbar/);
+});
+
+test("Startseite: Satz zur Rolle für alle, Plattform-Admins bekommen die Bereiche als kurze Reihe ohne Beschreibungen", () => {
+  const admin: VerwaltungIch = { ...lehrkraft, plattformAdmin: true, menue: ["konten", "klassenleitung", "uebersicht", "fach", "einstellungen", "mein-zugang", "version"] };
+  assert.match(seite(admin), /Angemeldet als Plattform-Admin/);
+  assert.doesNotMatch(seite(admin), new RegExp(MENUE_TEXT.konten.text));
+  assert.equal(rollenSatz(fachAdmin), "Angemeldet als Fach-Admin. Sie sehen hier den Teil für Ihr Fach Physik.");
+  assert.equal(rollenSatz({ ...lehrkraft, klassenleitungen: ["g"] }), "Angemeldet als Klassenlehrkraft.");
+  assert.equal(rollenSatz({ ...lehrkraft, schulzahlen: true }), "Angemeldet als Lehrkraft mit Einblick in die Zahlen der Schule.");
 });
 
 test("„Alle Fächer“: Zahlen der Schule nur mit dem Recht dazu genannt", () => {
@@ -135,7 +178,7 @@ test("Lehrkraft: Startseite nur mit „Mein Zugang“; offener Antrag als Hinwei
 });
 
 test("Einstellungen in „Mein Konto“: Kinder in Du-Form, Lehrkräfte ohne Du, keine Gedankenstriche", () => {
-  const alle = (student: boolean) => { const t = einstellungenTexte(student); return [t.einleitung, t.offen, t.ohneKonto("Musik"), t.ton]; };
+  const alle = (student: boolean) => { const t = einstellungenTexte(student); return [t.einleitung, t.offen, t.ohneKonto("Musik")]; };
   for (const t of alle(true)) assert.match(t, /\bdu\b|stellst du/i);
   for (const t of alle(false)) assert.doesNotMatch(t, /\b(du|dir|dich|dein\w*)\b/i);
   for (const t of [...alle(true), ...alle(false)]) assert.doesNotMatch(t, /[–—]/);

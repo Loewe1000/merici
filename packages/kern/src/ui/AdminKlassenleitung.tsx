@@ -58,7 +58,7 @@ function antragTitel(a: OffenerAntragZeile): string {
 
 /**
  * Kinder und Lehrkräfte je Fach laut Klassenzuordnung der Schule als kleine Tabelle: nur Fächer mit Einträgen, Zahlen rechtsbündig, Nullen leise, Fächer ohne
- * Kinder mit Hinweis. Spalte „Antragsteller:in dabei?“: Steht die Lehrkraft in diesem Fach selbst in der Klasse? (nur, wenn der Server es meldet)
+ * Kinder mit Hinweis. Spalte „Unterrichtet die Klasse?“: Steht die Lehrkraft in diesem Fach selbst in der Klasse? (nur, wenn der Server es meldet)
  */
 function Belege({ belege }: { belege: BelegZeile[] }) {
   const zeilen = belege.filter((b) => b.kinder > 0 || b.lehrkraefte > 0);
@@ -66,7 +66,7 @@ function Belege({ belege }: { belege: BelegZeile[] }) {
   const mitDabei = zeilen.some((b) => typeof b.lehrkraftDabei === "boolean");
   return (
     <table className="ka-beleg" aria-label="Kinder und Lehrkräfte je Fach in der Klasse laut Klassenzuordnung der Schule">
-      <thead><tr><th scope="col">Fach</th><th scope="col" className="ka-zahlspalte">Kinder</th><th scope="col" className="ka-zahlspalte">Lehrkräfte</th>{mitDabei && <th scope="col" className="ka-dabei" title="Steht die Lehrkraft des Antrags in diesem Fach selbst in der Klasse?">Antragsteller:in dabei?</th>}</tr></thead>
+      <thead><tr><th scope="col">Fach</th><th scope="col" className="ka-zahlspalte">Kinder</th><th scope="col" className="ka-zahlspalte">Lehrkräfte</th>{mitDabei && <th scope="col" className="ka-dabei" title="Steht die Lehrkraft des Antrags in diesem Fach selbst in der Klasse?">Unterrichtet die Klasse?</th>}</tr></thead>
       <tbody>{zeilen.map((b) => (
         <tr key={b.fach} className={b.kinder === 0 ? "ka-ohne-kinder" : undefined}>
           <th scope="row">{fachName(b.fach)}{b.kinder === 0 && <span className="ka-null-hinweis">keine Kinder</span>}</th>
@@ -79,7 +79,7 @@ function Belege({ belege }: { belege: BelegZeile[] }) {
   );
 }
 
-/** Zelle „Antragsteller:in dabei?“: ja, nein oder unbekannt (älterer Server) */
+/** Zelle „Unterrichtet die Klasse?“: ja, nein oder unbekannt (älterer Server) */
 const belegDabeiText = (dabei: boolean | undefined): string => (dabei === true ? "ja" : dabei === false ? "nein" : "unbekannt");
 
 function useVerzoegert<T>(wert: T, ms: number): T {
@@ -221,6 +221,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
     <Bereich id="kl-antraege" titel="Anträge auf Klassenleitung" zahl={daten.antraege.length}>
       <p className="muted">
         Lehrkräfte beantragen eine Klasse oder ein einzelnes Kind. Die Tabelle zeigt je Fach, wie viele Kinder und Lehrkräfte die Schule der Klasse zuordnet. Höchstens {daten.maxJeKlasse} Klassenlehrkräfte je Klasse.
+        {" "}Eine Ablehnung vergibt nichts. Ein bestätigtes Recht lässt sich später unter „Klassenleitung“ wieder entziehen.
         {daten.bestaetigung === "zweite-lehrkraft" ? " Auch eine bereits bestätigte Lehrkraft derselben Klasse darf einen Antrag bestätigen (nie eine Verlängerung, nie ein Einzelkind)." : ""}
       </p>
       <ul className="list ka-liste">
@@ -242,8 +243,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
                   {a.art === "klasse" && a.platzFrei === 0 && <span className="row-meta">Klasse voll</span>}
                 </div>
                 <div className="row-meta ka-folgen">
-                  <p><strong>Bestätigen:</strong> {wer} sieht {was}. Entziehen lässt sich das Recht später unter „Klassenleitung“.</p>
-                  <p><strong>Ablehnen:</strong> Das Recht wird nicht vergeben.</p>
+                  <p>Nach dem Bestätigen sieht {wer} {was}.</p>
                 </div>
               </div>
             </li>
@@ -361,15 +361,18 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
         <RechtVergeben busy={busy} onVergeben={(p, r) => tun(() => klassenleitungApi.rechtVergeben(p, r), rechtMeldung)} />
         {daten.uebernahme.length > 0 && (
           <>
+            <div className="ka-uebernahme">
             <h3 className="konto-titel">Übernahme der Fach-Admins</h3>
             <p className="muted">{alleFaecher ? "Einmalig: die heutigen Admins aller Fächer, die noch kein Recht haben." : "Einmalig: die heutigen Admins dieses Fachs, die noch kein Recht haben (andere Fächer melden ihre eigenen)."} Es gelten dieselben Regeln wie beim Vergeben.</p>
             <ul className="list ka-liste">
               {daten.uebernahme.map((u) => <li key={u.personId} className="row compact ka-zeile"><span className="row-main"><span className="row-title">{u.name || `Person ${u.personId.slice(0, 8)}`}</span></span>{!!u.faecher?.length && <span className="ka-fachmarken" aria-label="Fach-Admin in">{u.faecher.map((f) => <span key={f} className="ka-etikett">{fachName(f)}</span>)}</span>}</li>)}
             </ul>
+            <p className="muted ka-uebernahme-folge">„Alle übernehmen“ gibt {daten.uebernahme.length === 1 ? "dieser Person" : `diesen ${daten.uebernahme.length} Personen`} das Recht „{RECHT_TEXT["ansicht-admin"]}“{daten.zweitbestaetigung ? ", sobald eine zweite Plattform-Admin-Person zustimmt" : ""}.</p>
             <button
               type="button" className="button small secondary ka-uebernehmen" disabled={busy}
               onClick={() => void tun(() => klassenleitungApi.uebernahme(daten.uebernahme.map((u) => u.personId)), (e) => (e.angefragt ? `${e.angefragt} Anfrage(n) warten auf die zweite Bestätigung.` : `${e.vergeben} Recht(e) vergeben.`))}
             >Alle übernehmen</button>
+            </div>
           </>
         )}
       </Bereich>

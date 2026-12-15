@@ -62,6 +62,9 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
+/** nur in der Verwaltung (Sie-Form) */
+const WIE_PASSWORT = "Behandeln Sie den Schlüssel wie ein Passwort. Wer ihn hat, handelt mit Ihren Rechten. Ungültig wird er erst durch „Widerrufen“.";
+
 function CreatedKey({ created, onDone, sie }: { created: McpTokenCreated; onDone: () => void; sie: boolean }) {
   return (
     <section className="mcp-created" aria-label="Neuer Schlüssel">
@@ -77,6 +80,7 @@ function CreatedKey({ created, onDone, sie }: { created: McpTokenCreated; onDone
         <code className="mcp-code">{created.token}</code>
         <CopyButton text={created.token} label="Schlüssel kopieren" />
       </div>
+      {sie && <p className="small-print">{WIE_PASSWORT}</p>}
       <div><button type="button" className="button primary small" onClick={onDone}>Fertig</button></div>
     </section>
   );
@@ -181,7 +185,7 @@ function KeysSection({ quelle, rollen }: { quelle?: McpQuelle; rollen?: string }
             <input value={label} maxLength={60} onChange={(event) => setLabel(event.target.value)} placeholder="z. B. Laptop" />
           </label>
           {quelle && (
-            <fieldset className="field mcp-scopes">
+            <fieldset className="field mcp-scopes mcp-faecher">
               <legend>Für welche Fächer?</legend>
               {waehlbar.map((fach) => (
                 <label key={fach} className={"mcp-scope" + (gewaehlt.includes(fach) ? " selected" : "")}>
@@ -201,12 +205,14 @@ function KeysSection({ quelle, rollen }: { quelle?: McpQuelle; rollen?: string }
               </label>
             ))}
           </fieldset>
+          {quelle && <p className="muted">{WIE_PASSWORT}</p>}
           {formError && <p className="mcp-problem" role="alert">{formError}</p>}
           <div><button type="submit" className="button primary" disabled={busy}><KeyRound size={20} aria-hidden="true" /> {busy ? "Wird angelegt …" : "Schlüssel erstellen"}</button></div>
         </form>
       )}
 
       {!data && !error && <Loading />}
+      {quelle && data && data.tokens.length > 0 && <h3 className="mcp-vorhanden">Vorhandene Schlüssel</h3>}
       {data && data.tokens.length > 0 && (
         <ul className="mcp-list">
           {data.tokens.map((token) => (

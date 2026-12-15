@@ -35,7 +35,7 @@ test("Matrix: Zustand als Wort und Symbol, Kind ohne Verknüpfung mit Vermerk, a
   assert.match(html, /nicht erreichbar/);
   assert.match(html, /Verknüpfung vorschlagen/);
   // Aufgaben und Kurs-Level stehen sichtbar in der Zelle (nicht nur im Tooltip), getrennt und nie addiert
-  assert.match(html, /<span>40\u00a0gesamt<\/span><span>8\u00a0in\u00a04\u00a0Wo\.<\/span>/);
+  assert.match(html, /<span>40<span class="ue-wort">\u00a0gesamt<\/span><\/span><span>8\u00a0in\u00a04\u00a0Wo\.<\/span>/);
   assert.match(html, /<span class="ue-klein ue-zusatz">Kurs-Level: 3<\/span>/);
   // Zusatzspalten und die Spalte der Anträge mit eigener Überschrift; die Trennzeile überspannt alle Spalten (Kind, 2 Fächer, 3 Zusatzspalten, Hinweise)
   for (const kopf of ["Aktiv in", "Offene Hausaufgaben", "letzte Aktivität", "Hinweise"]) assert.match(html, new RegExp(`<th scope="col"[^>]*>${kopf}`));
@@ -84,7 +84,14 @@ test("Matrix: gleiche Namen tragen ihre Fächer, nie eine Nullzeile bei „nie a
   const html = renderToStaticMarkup(createElement(Matrix, { klasse: klasse(), zeilen: [a, b], ohneKonto: [], onVorschlag: () => undefined }));
   assert.equal((html.match(/gleicher Name, Mathe/g) ?? []).length, 2, "zwei Konten im selben Fach: vermutlich zwei Kinder");
   assert.doesNotMatch(html, /gehört vermutlich zu/);
-  assert.equal((html.match(/<span>0\u00a0gesamt/g) ?? []).length, 0, "bei „nie angemeldet“ keine Zeile „0 Aufgaben“");
+  assert.equal((html.match(/<span>0<span class="ue-wort">/g) ?? []).length, 0, "bei „nie angemeldet“ keine Zeile „0 Aufgaben“");
+});
+
+test("Matrix: „Nur Kinder mit Hinweis“ zeigt keine Kinder, bei denen nur etwas gut läuft", () => {
+  const k = { ...klasse(), hinweise: [...klasse().hinweise, { regel: "A3" as const, zeile: "p2", name: "Ben", fach: null, positiv: true, text: "jede Woche geübt" }] };
+  const html = renderToStaticMarkup(createElement(Matrix, { klasse: k, zeilen: [zeile("Anna", "p1"), zeile("Ben", "p2")], ohneKonto: [], onVorschlag: () => undefined, nurAuffaellig: true }));
+  assert.match(html, /Anna/);
+  assert.doesNotMatch(html, /Ben/);
 });
 
 test("Matrix: gleicher Name in verschiedenen Fächern verweist auf die Zeile mit den meisten Fächern", () => {
@@ -92,6 +99,11 @@ test("Matrix: gleicher Name in verschiedenen Fächern verweist auf die Zeile mit
   const b = zeile("Amir", "p2", { zellen: [zelle("mathe", "aktiv"), null] });
   const html = renderToStaticMarkup(createElement(Matrix, { klasse: klasse(), zeilen: [a, b], ohneKonto: [], onVorschlag: () => undefined }));
   assert.equal((html.match(/gehört vermutlich zu/g) ?? []).length, 1, "nur die zweite Zeile verweist");
+  // die zweite Zeile steht nicht in der Tabelle, sondern darunter; die erste nennt das Fach als offen
+  assert.match(html, /Vermutlich doppelt \(1\)/);
+  const tabelle = html.match(/<table[\s\S]*?<\/table>/)![0];
+  assert.equal((tabelle.match(/id="ue-zeile-/g) ?? []).length, 1);
+  assert.match(tabelle, />offen</);
   assert.match(html, /Amir \(Physik\)<\/button>/);
   assert.doesNotMatch(html, /gleicher Name,/);
 });

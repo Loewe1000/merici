@@ -12,7 +12,7 @@ export const VERWALTUNG_WURZEL = "/verwaltung/";
 export const UEBERSICHT_PRAEFIX = "#/uebersicht";
 
 /** Reiter der Einstellungen */
-export const EINSTELLUNGS_TEILE = ["schule", "kalender", "mitteilungen", "email", "anmeldung", "betrieb"] as const;
+export const EINSTELLUNGS_TEILE = ["kalender", "mitteilungen", "email", "anmeldung", "betrieb"] as const;
 export type EinstellungsTeil = (typeof EINSTELLUNGS_TEILE)[number];
 
 /** Adressen innerhalb der Verwaltung (Hash) */
@@ -75,7 +75,8 @@ export function verwaltungsZiel(hash: string): VerwaltungsZiel {
     case "uebersicht": return { art: "uebersicht", teil: [b, ...rest].filter((x): x is string => typeof x === "string") };
     case "rollen": return { art: "rollen" };
     case "einstellungen": {
-      const teil = EINSTELLUNGS_TEILE.find((t) => t === b);
+      // der Schulname hatte einen eigenen Reiter „Schule“, er steht jetzt unter „Anmeldung“
+      const teil = b === "schule" ? "anmeldung" as const : EINSTELLUNGS_TEILE.find((t) => t === b);
       return teil ? { art: "einstellungen", teil } : { art: "einstellungen" };
     }
     case "zugriffe": return { art: "zugriffe" };
