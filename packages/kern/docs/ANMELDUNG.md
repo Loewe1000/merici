@@ -514,6 +514,7 @@ Rechte bleiben je Fach. Ohne den Schalter gibt es keine Tabelle und kein veränd
 | `KONTO_ADMIN_UUIDS` | leer | Plattform-Admins als `iserv_uuid`-Werte (Komma oder Leerzeichen), nie Anmeldenamen. Leer: niemand. Ab zwei Werten verlangen heikle Vorgänge eine zweite Person |
 | `KONTO_MCP_ABLAUF` | aus | MCP-Schlüssel laufen nach 90 Tagen ohne Benutzung ab, neue nur nach einer Anmeldung von höchstens 15 Minuten. Ein Schlüssel eines Fachs gilt immer nur für sein Fach. Der Ablauf gilt auch für die Schlüssel für alle Fächer (`KONTO_VERWALTUNG`, `<PUBLIC_URL>/mcp`) |
 | `KONTO_UEBERSICHT`, `KLASSENLEHRKRAFT_BESTAETIGUNG`, `KONTO_KLASSENGRUPPEN` | aus, `an`, leer | Klassenleitung (nächster Abschnitt) |
+| `KONTO_VERWALTUNG` | aus | fachunabhängige Verwaltung unter `<PUBLIC_URL>/verwaltung/` und ein MCP-Server für alle Fächer unter `<PUBLIC_URL>/mcp`. Wirkt nur mit `KONTO_SCHICHT` und einem Fach mit `KONTO_SITZUNG=an` (Einzelheiten: `apps/merici-alle/README.md`). Wer eine Konto-Sitzung hat, findet „Konten“ und „Klassenleitung“ dann dort statt in der Verwaltung des Fachs, alte Adressen leiten um |
 | `OIDC_GEMEINSAMER_CALLBACK` | `aus` (Standard), `an` | eine einzige Redirect-URI für alle Fächer (`PUBLIC_URL/auth/iserv/callback`), nur global im Verteiler, nie mit Fach-Präfix (Abschnitt „Nur eine Redirect-URI“ oben) |
 
 **Wie Personen zusammenkommen.**
@@ -598,6 +599,9 @@ Regeln, die der Server erzwingt:
   freigegeben (503).
 
 Im Testsystem lässt sich der Schuljahreswechsel mit `KONTO_TEST_DATUM=JJJJ-MM-TT` durchspielen. Der Schalter wirkt nur, wenn `TESTSYSTEM_HINWEIS` gesetzt ist.
+
+Mit `KONTO_UEBERSICHT=an` und `KONTO_VERWALTUNG=an` liegen die Ansichten „Alle Fächer“ in der Verwaltung (`<PUBLIC_URL>/verwaltung/#/uebersicht`, Routen unter
+`/api/verwaltung/uebersicht/…`). Nur dort gibt es Gesprächsbögen, das Klassenblatt für den Elternabend, die Seite „Schuljahr“ und das Änderungsprotokoll.
 
 Fachübergreifende Ansichten „Alle Fächer“ (Paket 11, `KONTO_UEBERSICHT=an`, nur im gemeinsamen Container mit `KONTO_INTERN` vom Verteiler): Der vom Browser
 angesprochene Fach-Worker ist der Koordinator (`kennzahlen/koordinator.ts`, Routen unter `/api/konto/uebersicht/…`). Er prüft das Recht auf Konto-Ebene, fragt in

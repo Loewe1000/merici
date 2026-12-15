@@ -243,4 +243,3 @@ export function rollenRouten(deps: RollenRoutenDeps): Hono {
 
   return app;
 }
-
