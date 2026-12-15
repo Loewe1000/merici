@@ -71,12 +71,23 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
     }
   }
 
-  async function faecherOeffnen() {
+  async function faecherOeffnen(automatisch = false) {
     setOeffnet(true);
     // Weg ohne Passwort über den Server; geht er nicht, ist es der gewohnte Klick auf „Mit IServ anmelden“
     const url = await starteStilleAnmeldung();
-    window.location.assign(url ?? mitBasis(ISERV_LOGIN_URL));
+    if (url) { window.location.assign(url); return; }
+    // Automatischer Versuch abgelehnt (Schleifenbremse, Anbieter aus): kein Sprung zur IServ-Anmeldung, der Knopf bleibt
+    if (automatisch) { setOeffnet(false); return; }
+    window.location.assign(mitBasis(ISERV_LOGIN_URL));
   }
+
+  // Konto-Sitzung da, im Fach noch ohne Zugang: das Fach öffnet sich von selbst (stille Anmeldung). Nicht nach einem
+  // gescheiterten Versuch (Hinweis der Anmeldeseite) und nicht bei offener Code-Eingabe; der Server bremst ohnehin auf einen Versuch je Stunde.
+  const automatischOeffnen = Boolean(config?.sso.enabled && config.kontoSitzung && keineZuordnung && codeKind === null && !notice);
+  useEffect(() => {
+    if (automatischOeffnen) void faecherOeffnen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [automatischOeffnen]);
 
   async function demo(role: Role) {
     setBusy(role);
@@ -106,8 +117,12 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
 
         {config?.sso.enabled && config.kontoSitzung && keineZuordnung && codeKind === null && (
           <div className="login-fach-oeffnen" role="status">
-            <p>Du bist schon angemeldet. Öffne dieses Fach mit einem Klick.</p>
-            <button type="button" className="button primary" disabled={oeffnet} onClick={() => void faecherOeffnen()}>{oeffnet ? "Einen Moment …" : "Fach öffnen"}</button>
+            {oeffnet
+              ? <p>Du bist schon angemeldet. Das Fach öffnet sich gleich.</p>
+              : <>
+                  <p>Du bist schon angemeldet. Das Fach hat sich nicht von selbst geöffnet.</p>
+                  <button type="button" className="button primary" onClick={() => void faecherOeffnen()}>Fach öffnen</button>
+                </>}
           </div>
         )}
 
