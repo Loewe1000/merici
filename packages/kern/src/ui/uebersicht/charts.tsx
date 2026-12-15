@@ -96,7 +96,7 @@ function useBreite(standard: number): [React.RefObject<HTMLDivElement | null>, n
   return [ref, breite];
 }
 
-export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend = false, achse = true }: {
+export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend = false, achse = true, breite: feste }: {
   punkte: readonly WochenPunkt[];
   /** Höchstwert der Skala (mindestens 1) */
   max: number;
@@ -108,9 +108,12 @@ export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend
   laufend?: boolean;
   /** Wochenbeschriftung unter den Balken; bei übereinanderstehenden Reihen nur unter der untersten */
   achse?: boolean;
+  /** Feste Breite statt der gemessenen: für den Druck, dessen Rahmen am Bildschirm verborgen ist */
+  breite?: number;
 }) {
   const muster = useId().replace(/:/g, "");
-  const [rahmen, rahmenBreite] = useBreite(360);
+  const [rahmen, gemessen] = useBreite(360);
+  const rahmenBreite = feste ?? gemessen;
   const links = 36;
   const oben = 14;
   const unten = achse ? 30 : 4;

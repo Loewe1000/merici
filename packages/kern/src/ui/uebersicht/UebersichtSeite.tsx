@@ -8,6 +8,7 @@ import { Clock, Lock, Users } from "lucide-react";
 import { ErrorBox, Loading } from "../common";
 import { Empty, PageHead } from "../layout";
 import { Anmeldehinweis } from "./Anmeldehinweis";
+import { BogenSeite } from "./Bogen";
 import { KindGesamtAnsicht } from "./KindGesamt";
 import { KlasseGesamtAnsicht } from "./KlasseGesamt";
 import { SchuleGesamtAnsicht } from "./SchuleGesamt";
@@ -132,10 +133,11 @@ function UebersichtImFach({ teil }: { teil: readonly string[] }) {
 }
 
 function UebersichtInhalt({ teil }: { teil: readonly string[] }) {
-  const ziel = zielAusTeil(teil);
+  const ziel = zielAusTeil(teil, !!useUebersichtQuelle().verwaltung);
   switch (ziel.art) {
     case "schule": zuletztKlasse = null; return <SchuleGesamtAnsicht />;
     case "klasse": zuletztKlasse = ziel.gruppenKey; return <KlasseGesamtAnsicht key={ziel.gruppenKey} gruppenKey={ziel.gruppenKey} />;
+    case "bogen": zuletztKlasse = ziel.gruppenKey; return <BogenSeite key={`${ziel.gruppenKey} ${ziel.schluessel ?? ""}`} gruppenKey={ziel.gruppenKey} schluessel={ziel.schluessel} />;
     case "kind": return <KindGesamtAnsicht key={ziel.personId} personId={ziel.personId} nurFach={null} rueckKlasse={zuletztKlasse} />;
     case "kind-fach": return <KindGesamtAnsicht key={ziel.fach + ziel.userId} personId={null} nurFach={{ fach: ziel.fach, userId: ziel.userId }} rueckKlasse={zuletztKlasse} />;
     default: zuletztKlasse = null; return <Auswahl />;

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ALLE_FAECHER_PFAD, teilAusPfad, uebersichtHref, zeilenHref, zielAusTeil } from "../../src/ui/uebersicht/adressen.ts";
+import { ALLE_FAECHER_PFAD, erzeugeUebersichtHref, teilAusPfad, uebersichtHref, zeilenHref, zielAusTeil } from "../../src/ui/uebersicht/adressen.ts";
 import { FUSSZEILE, datumKurz, kalenderwoche, klasseUnterzeile, klassenAnzeige, prozentpunkte, sortiereKlassen, standText, tagMitWochentag, unterschiedZahl, fehlerText, fussnoten, hausaufgabenText, sortiere, statusHinweis, teilstatus, vergleichsZeitraum, wochentageKurz, hinweiseZaehlung, unterschiedProzent, wocheLaeuft, zeitraumKurz, zelleAufgaben, zustandKurz, zustandText } from "../../src/ui/uebersicht/text.ts";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
@@ -64,6 +64,15 @@ test("Adressen: Klassenschlüssel mit Doppelpunkt, Kinder ohne Verknüpfung, Rü
   assert.deepEqual(zielAusTeil(["kind-fach", "mathe", "u1"]), { art: "kind-fach", fach: "mathe", userId: "u1" });
   assert.deepEqual(zielAusTeil(["kind-fach", "mathe"]), { art: "start" }, "Unvollständiges führt zur Auswahl");
   assert.deepEqual(zielAusTeil(["klasse", "a", "b"]), { art: "start" });
+  // Gesprächsbögen: nur in der Verwaltung, im Fach führt die Adresse zur Startseite der Ansichten
+  const vw = erzeugeUebersichtHref("#/uebersicht");
+  assert.equal(vw.bogen("uuid:ab/c"), "#/uebersicht/bogen/uuid%3Aab%2Fc");
+  assert.equal(vw.bogen("uuid:a", "mathe:u-1"), "#/uebersicht/bogen/uuid%3Aa/mathe%3Au-1");
+  assert.deepEqual(zielAusTeil(["bogen", "uuid:a"], true), { art: "bogen", gruppenKey: "uuid:a", schluessel: null });
+  assert.deepEqual(zielAusTeil(["bogen", "uuid:a", "mathe:u-1"], true), { art: "bogen", gruppenKey: "uuid:a", schluessel: "mathe:u-1" });
+  for (const teil of [["bogen"], ["bogen", "a", "b", "c"]]) assert.deepEqual(zielAusTeil(teil, true), { art: "start" });
+  assert.deepEqual(zielAusTeil(["bogen", "uuid:a"]), { art: "start" });
+  assert.deepEqual(zielAusTeil(["klasse", "uuid:a"], true), { art: "klasse", gruppenKey: "uuid:a" });
   assert.deepEqual(teilAusPfad(["lehrkraft", ALLE_FAECHER_PFAD, "klasse", "x"]), ["klasse", "x"]);
   assert.equal(teilAusPfad(["lehrkraft", "klasse", "x"]), null);
   assert.equal(zeilenHref("mathe:u-1"), uebersichtHref.kindEinesFachs("mathe", "u-1"));

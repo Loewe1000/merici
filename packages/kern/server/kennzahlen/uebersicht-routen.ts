@@ -260,7 +260,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
       return c.json({ ok: true as const });
     }
     if (body.gegenstand === "kind") {
-      // Gesprächsbogen eines Kindes (Konto-Person): dasselbe Recht wie die Ansicht, eingetragen wird die Konto-Person-ID (Pseudonym, kein Name)
+      // Druck der Ansicht eines Kindes (Konto-Person): dasselbe Recht wie die Ansicht, eingetragen wird die Konto-Person-ID (Pseudonym, kein Name)
       const personId = text(body.personId, "Kind", 200);
       const b = pruefe(c, { art: "kind", personId });
       geoeffnet();

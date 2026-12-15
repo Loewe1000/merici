@@ -6,12 +6,16 @@ import type { UebersichtFach } from "../../shared/kennzahlen";
 
 export const MAX_NACHFRAGEN = 40;
 export const NACHFRAGE_PAUSE_MS = 1500;
+/** Nennt der Server bei 429 eine längere Wartezeit (Grenze je Stunde), steht der Fehler da, statt still zu warten */
+export const MAX_WARTEZEIT_SEK = 60;
 
 export interface AnsichtZustand<T> {
   daten: T | null;
   fehler: UebersichtFehlerArt | null;
   /** Mindestens ein Fach rechnet noch */
   rechnet: boolean;
+  /** Zu viele Anfragen: Es geht nach der genannten Wartezeit von selbst weiter */
+  gedrosselt: boolean;
   neuLaden: () => void;
 }
 
@@ -19,6 +23,7 @@ export function useAnsicht<T>(laden: (nachfrage: boolean, signal: AbortSignal) =
   const [daten, setDaten] = useState<T | null>(null);
   const [fehler, setFehler] = useState<UebersichtFehlerArt | null>(null);
   const [rechnet, setRechnet] = useState(false);
+  const [gedrosselt, setGedrosselt] = useState(false);
   const [zaehler, setZaehler] = useState(0);
   const ladenRef = useRef(laden);
   ladenRef.current = laden;
@@ -32,10 +37,12 @@ export function useAnsicht<T>(laden: (nachfrage: boolean, signal: AbortSignal) =
     setDaten(null);
     setFehler(null);
     setRechnet(false);
+    setGedrosselt(false);
     const lauf = async (nachfrage: boolean, runde: number) => {
       try {
         const antwort = await ladenRef.current(nachfrage, abbruch.signal);
         if (gestoppt) return;
+        setGedrosselt(false);
         setDaten(antwort);
         setFehler(null);
         const weiter = wirdGerechnet(faecherRef.current(antwort)) && runde < MAX_NACHFRAGEN;
@@ -45,7 +52,9 @@ export function useAnsicht<T>(laden: (nachfrage: boolean, signal: AbortSignal) =
         if (gestoppt || (e instanceof DOMException && e.name === "AbortError")) return;
         const art = fehlerArt(e);
         // gedrosselt: nach der genannten Zeit noch einmal, ohne die Anzeige zu leeren
-        if (art === "gedrosselt" && runde < MAX_NACHFRAGEN) { timer = setTimeout(() => void lauf(nachfrage, runde + 1), wartezeitSek(e) * 1000); return; }
+        const warten = art === "gedrosselt" && runde < MAX_NACHFRAGEN && wartezeitSek(e) <= MAX_WARTEZEIT_SEK;
+        setGedrosselt(warten);
+        if (warten) { timer = setTimeout(() => void lauf(nachfrage, runde + 1), wartezeitSek(e) * 1000); return; }
         setFehler(art);
         setRechnet(false);
       }
@@ -55,5 +64,5 @@ export function useAnsicht<T>(laden: (nachfrage: boolean, signal: AbortSignal) =
   }, [schluessel, zaehler]);
 
   const neuLaden = useCallback(() => setZaehler((n) => n + 1), []);
-  return { daten, fehler, rechnet, neuLaden };
+  return { daten, fehler, rechnet, gedrosselt, neuLaden };
 }

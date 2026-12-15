@@ -113,7 +113,20 @@ const kinder: Kind[] = [];
       });
     }
   });
+  // Zwei feste Kinder in Klasse7a für die Gesprächsbögen, am Ende, damit die anderen Kinder gleich bleiben: eines in Informatik nicht verknüpft, eines neu,
+  // nur in Musik und noch ohne Übung und Hausaufgaben („keine Übungsdaten“)
+  const klassenIndex = KLASSEN.findIndex((k) => k.name === "Klasse7a");
+  kinder.push({
+    nr, klasse: KLASSEN[klassenIndex]!, klassenIndex, name: "Ole Ohlsen", sub: `vorschau-k-${String(nr).padStart(3, "0")}`, uuid: uuidVon("kind", nr), faecher: ["mathe", "informatik"], inaktiv: false, typ: "normal",
+    ability: 0.72, perWeek: 1.8, reliable: 0.8, ohneKonto: ["informatik"], zweitKennung: [],
+  });
+  nr++;
+  kinder.push({
+    nr, klasse: KLASSEN[klassenIndex]!, klassenIndex, name: "Neela Neuhoff", sub: `vorschau-k-${String(nr).padStart(3, "0")}`, uuid: uuidVon("kind", nr), faecher: ["musik"], inaktiv: true, typ: "normal",
+    ability: 0.7, perWeek: 0, reliable: 0, ohneKonto: [], zweitKennung: [],
+  });
 }
+const neuesKind = kinder[kinder.length - 1]!;
 const kindClaims = (k: Kind, f: Fach) => {
   const zweit = k.zweitKennung.includes(f);
   return {
@@ -262,6 +275,11 @@ transaction(db as never, () => {
         a.id, cid, a.block.id, clampLevel(a.level, a.block.levels), 6, datum(-a.faellig), a.faellig === a.angelegt - 7 && a.angelegt % 14 === 0 ? "Bitte vor der Stunde erledigen." : null, lehrerId, vor(a.angelegt, 8, 10),
       );
       hausaufgabenGesamt++;
+      // das neue Kind bekommt die Hausaufgaben der Klasse in Musik nicht
+      if (mitglieder.includes(neuesKind)) {
+        run(db as never, "UPDATE assignments SET audience = 'students' WHERE id = ?", a.id);
+        for (const k of mitglieder) if (k !== neuesKind) run(db as never, "INSERT INTO homework_recipients (assignment_id, user_id, created_at) VALUES (?, ?, ?)", a.id, kindId.get(k.nr)!, vor(a.angelegt, 8, 10));
+      }
     }
 
     // Übungsrunden je Kind
@@ -449,6 +467,13 @@ if (letztes === "letztes") {
     const klasseKinder = kinder.filter((k) => k.klasse.name === "Klasse7c").map((k) => ({ name: k.name, person: personVonSub(kindClaims(k, k.faecher[0]!).sub), faecher: k.faecher }));
     // anmeldeFach: ein Fach, in dem die Person schon Lehrkraft ist (eine Anmeldung in einem anderen Fach legte sie dort neu an)
     const kopf = (x: LehrDef) => ({ claims: lehrClaims(x), person: person(x), anmeldeFach: FAECHER.find((fa) => x.unterricht[fa])! });
+    /** Zeilenschlüssel „fach:users.id“ eines nicht verknüpften Kindes der Klasse (Gesprächsbogen) */
+    const ohneVerknuepfung = (klasse: string) => {
+      const k = kinder.find((x) => x.klasse.name === klasse && x.ohneKonto.length && !x.inaktiv) ?? kinder.find((x) => x.klasse.name === klasse && x.ohneKonto.length);
+      if (!k) return null;
+      const fa = k.ohneKonto[0]!;
+      return `${fa}:${(roh.prepare(`SELECT id FROM ${fa}__users WHERE sub = ?`).get(kindClaims(k, fa).sub) as { id: string }).id}`;
+    };
     const klassenIdIn = (fa: Fach, name: string) => (roh.prepare(`SELECT id FROM ${fa}__classes WHERE name = ?`).get(name) as { id: string } | undefined)?.id ?? null;
     const ausgabe = {
       rollen: {
@@ -467,9 +492,12 @@ if (letztes === "letztes") {
       klasseLeitung: {
         name: "Klasse7a", key: k7a, matheId: klassenIdIn("mathe", "Klasse7a"),
         kind: personVonSub(kindClaims(kinder.find((k) => k.klasse.name === "Klasse7a" && !k.inaktiv && k.faecher.length > 2 && k.faecher.includes("mathe") && !k.ohneKonto.length && !k.zweitKennung.length)!, "mathe").sub),
+        ohneVerknuepfung: ohneVerknuepfung("Klasse7a"),
+        /** neu in der Klasse, ohne Übung und Hausaufgaben */
+        ohneDaten: personVonSub(kindClaims(neuesKind, "musik").sub),
       },
       klasseVorschau: {
-        name: "Klasse7c", key: k7c, kinder: klasseKinder,
+        name: "Klasse7c", key: k7c, kinder: klasseKinder, ohneVerknuepfung: ohneVerknuepfung("Klasse7c"),
         /** id der Klasse in Mathe (Klassenseite der Lehrkraft, Einstellungen, Anmeldecodes) */
         matheId: (roh.prepare("SELECT id FROM mathe__classes WHERE name = ?").get("Klasse7c") as { id: string } | undefined)?.id ?? null,
         /** Kinder mit Anmeldecodes für alle Fächer (das erste mit zwei Codes) */

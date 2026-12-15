@@ -304,7 +304,7 @@
   .ue-hinweise li > .ue-hin-text { grid-column: 2; }
 }
 
-/* Druck: Klasse und Gesprächsbogen quer, ohne Bedienelemente, Zahlen bleiben lesbar. Die Matrix hat feste, prozentuale Spaltenbreiten und passt auf die Seite,
+/* Druck: Klasse, Kind und Schule quer, ohne Bedienelemente, Zahlen bleiben lesbar. Die Matrix hat feste, prozentuale Spaltenbreiten und passt auf die Seite,
    Namen sind größer als die Zahlen, Hintergründe entfallen. Die Kopfzeile mit Klasse und Stand wiederholt sich auf jeder Seite (thead). */
 @page ue-quer { size: A4 landscape; margin: 12mm; @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-size: 8pt; } }
 @media print {

@@ -5,7 +5,8 @@
 // Je Rolle (personen.json der Vorschau, dazu abgemeldet) wird neu angemeldet (ohne Passwort, über den Steuer-Port der Vorschau), dann entstehen
 // ganzseitige PNGs in 1280 (Laptop), 1024 (iPad quer) und 768 (iPad hoch). `server` wählt einen der Vergleiche der Vorschau: „ausfall“ (Physik
 // antwortet nicht) oder „einzel“ (Mathe als Einzel-Container ohne Konto-Schalter).
-// Druckansichten (`druck`) kommen als PDF (A4 quer) und als PNG (Druckmedium). Am Ende steht index.md im Zielordner.
+// Druckansichten (`druck`) kommen als PDF (A4 quer) und als PNG (Druckmedium), mit `druck: "hoch"` in der Seitengröße der Seite selbst (@page, A4 hoch) und
+// nach `schritt`. Am Ende steht index.md im Zielordner.
 // Seiten mit `schritt` öffnen vorher etwas (Reiter, Hauptmenü, Dialog Anmeldecodes); `ansicht` nimmt nur den sichtbaren Bereich (Menü, Dialog),
 // `hoehe` setzt dafür die Fensterhöhe, `element` nimmt nur einen Bereich der Seite, `ua` lädt die Seite als anderes Gerät (iPad in Safari).
 // `druckkarte` holt die Karten der Anmeldecodes als PDF vom Server (Typst) und legt die erste Seite als PNG daneben (sips).
@@ -141,6 +142,47 @@ const fachEinstellungen = (reiter, eintrag = "Einstellungen") => async (seite) =
 };
 const leitung = personen.klasseLeitung;
 
+/** Gesprächsbögen (Paket 18): Auswahl, ein Bogen, bearbeiteter Bogen, mehrere Bögen und die Sonderfälle, je Rolle mit ihrer Klasse */
+const bogenIn = (key, schluessel) => vw(`/uebersicht/bogen/${enc(key)}${schluessel ? `/${enc(schluessel)}` : ""}`);
+const bogenDa = async (seite) => {
+  await seite.locator(".gb-mitte .gb-blatt").waitFor({ timeout: 30000 });
+  await seite.waitForFunction(() => !document.querySelector("#gb-sperre"), null, { timeout: 60000 });
+  await seite.waitForTimeout(300);
+};
+const bogenAnpassen = async (seite) => {
+  await bogenDa(seite);
+  await seite.getByLabel("Datum des Gesprächs").fill("2027-01-20");
+  await seite.getByLabel("Das sagt das Kind").check();
+  await seite.getByLabel("Unterschriften").check();
+  const thema = seite.locator(".gb-mitte .gb-thema textarea").first();
+  if (await thema.count()) await thema.fill("Rechnet sicher im Kopf und erklärt den eigenen Weg");
+  const neu = seite.locator(".gb-mitte .gb-neu:not([aria-disabled])").last();
+  if (await neu.count()) { await neu.click(); await seite.keyboard.type("Aufgaben in Ruhe zu Ende lesen"); }
+  await seite.locator(".gb-textfeld textarea").nth(0).fill("Arbeitet in der Gruppe gern mit und fragt nach, wenn etwas unklar ist.");
+  await seite.locator(".gb-textfeld textarea").nth(1).fill("Jeden Montag eine Übung in Mathe.\nIm Februar sprechen wir noch einmal.");
+  await seite.waitForTimeout(300);
+};
+/** Vier Kinder auswählen, Bögen laden und „Alle drucken“ wählen (der Druckdialog selbst bleibt aus, das PDF macht das Skript) */
+const bogenMehrere = async (seite) => {
+  await seite.locator(".gb-kinder input").first().waitFor({ timeout: 30000 });
+  for (let i = 0; i < 4; i++) await seite.locator(".gb-kinder input").nth(i).check();
+  await seite.getByRole("button", { name: /Bögen vorbereiten/ }).click();
+  await bogenDa(seite);
+  await seite.evaluate(() => { window.print = () => {}; });
+  await seite.getByRole("button", { name: /^Alle \d+ Bögen drucken/ }).click();
+  await seite.waitForTimeout(300);
+};
+const BOEGEN = [["klassenleitung", leitung, leitung.kind], ["admin", klasseVorschau, personen.kindMitKonto]].flatMap(([rolle, klasse, kind]) => [
+  { id: "bogen-auswahl", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen, Auswahl der Kinder" },
+  { id: "bogen-kind", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen eines Kindes", schritt: bogenDa, druck: "hoch" },
+  { id: "bogen-bearbeitet", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, bearbeitet", schritt: bogenAnpassen, druck: "hoch" },
+  { id: "bogen-mehrere", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen für vier Kinder", schritt: bogenMehrere, druck: "hoch" },
+  ...(klasse.ohneVerknuepfung ? [{ id: "bogen-nicht-verknuepft", rolle, pfad: bogenIn(klasse.key, klasse.ohneVerknuepfung), seite: "18 Gesprächsbogen eines nicht verknüpften Kindes", schritt: bogenDa, druck: "hoch" }] : []),
+  // das Kind ohne Daten gibt es nur in Klasse 7a (Plattform-Admins sehen alle Klassen)
+  { id: "bogen-ohne-daten", rolle, pfad: bogenIn(leitung.key, leitung.ohneDaten), seite: "18 Gesprächsbogen eines Kindes ohne Daten", schritt: bogenDa, druck: "hoch" },
+  { id: "bogen-ausfall", server: "ausfall", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, Physik nicht erreichbar", schritt: bogenDa, druck: "hoch" },
+]);
+
 const VERWALTUNG = [
   // abgemeldet
   { id: "verwaltung", rolle: "abgemeldet", pfad: vw(), seite: "1 Verwaltung ohne Konto-Sitzung („Mit IServ anmelden“)" },
@@ -227,6 +269,7 @@ const VERWALTUNG = [
   { id: "mein-konto-einstellungen", rolle: "kind", pfad: hash("/konto"), seite: "13 Mein Konto eines Kindes, Abschnitt Einstellungen", element: ".konto-einstellungen" },
   { id: "fach-einstellungen-tasten", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Tastenfeld", schritt: fachEinstellungen(), ansicht: true, hoehe: 1000 },
   { id: "fach-einstellungen-schrift", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Schrift", schritt: fachEinstellungen(/Schrift/), ansicht: true, hoehe: 1000 },
+  ...BOEGEN,
   // Ein Fach (Physik) antwortet nicht
   { id: "ausfall-verwaltung", server: "ausfall", rolle: "admin", pfad: vw(), seite: "1 Verwaltung, Physik nicht erreichbar" },
   { id: "ausfall-faecher", server: "ausfall", rolle: "admin", pfad: vw("/fach"), seite: "1 und 7 Fächer, Physik nicht erreichbar" },
@@ -410,20 +453,23 @@ for (const [server, rolle] of gruppen) {
       }
     }
     if (s.druck) {
-      // Druckansicht: A4 quer, Druckmedium wie beim Drucken aus dem Browser
-      await seite.setViewportSize({ width: 1123, height: 794 });
+      // Druckansicht: A4 quer oder hoch, Druckmedium wie beim Drucken aus dem Browser
+      const hoch = s.druck === "hoch";
+      const format = hoch ? "A4 hoch" : "A4 quer";
+      await seite.setViewportSize(hoch ? { width: 794, height: 1123 } : { width: 1123, height: 794 });
       await seite.goto("about:blank");
       await seite.goto(`${ADRESSE}${s.pfad}`, { waitUntil: "load" });
       await ruhe(seite);
+      if (hoch && s.schritt) await s.schritt(seite).catch((e) => { console.error(`  Druck ${rolle}/${s.id}: ${e.message.split("\n")[0]}`); fehler++; });
       await seite.emulateMedia({ media: "print" });
       await seite.waitForTimeout(400);
       const dir = path.join(ziel, rolle);
       const png = path.join(dir, `${s.id}-druck.png`);
       const pdf = path.join(dir, `${s.id}-druck.pdf`);
       await seite.screenshot({ path: png, fullPage: true });
-      await seite.pdf({ path: pdf, format: "A4", landscape: true, printBackground: true, margin: { top: "10mm", bottom: "10mm", left: "10mm", right: "10mm" } });
-      zeilen.push({ seite: `${s.seite} (Druckmedium, PNG)`, rolle, breite: "A4 quer", datei: path.relative(ziel, png), hinweise: [] });
-      zeilen.push({ seite: `${s.seite} (PDF)`, rolle, breite: "A4 quer", datei: path.relative(ziel, pdf), hinweise: [] });
+      await seite.pdf(hoch ? { path: pdf, preferCSSPageSize: true, printBackground: true } : { path: pdf, format: "A4", landscape: true, printBackground: true, margin: { top: "10mm", bottom: "10mm", left: "10mm", right: "10mm" } });
+      zeilen.push({ seite: `${s.seite} (Druckmedium, PNG)`, rolle, breite: format, datei: path.relative(ziel, png), hinweise: [] });
+      zeilen.push({ seite: `${s.seite} (PDF)`, rolle, breite: format, datei: path.relative(ziel, pdf), hinweise: [] });
       console.log(`${rolle}/${s.id} Druck`);
       await seite.emulateMedia({ media: "screen" });
     }

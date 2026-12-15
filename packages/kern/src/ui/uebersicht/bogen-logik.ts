@@ -1,0 +1,165 @@
+// Gesprächsbogen für den Elternsprechtag (Paket 18, F1): reine Logik der Bearbeitung, ohne React und ohne Browser.
+// Gemerkt werden nur die Abweichungen vom Vorschlag, je Kind, Block und Fach. So kommen nachgelieferte Zahlen und Vorschläge überall an, wo nichts geändert
+// wurde, und überschreiben nie einen geänderten Text. Alles lebt nur im Arbeitsspeicher der Seite: kein Server, kein localStorage, kein sessionStorage.
+import { BOGEN_MAX_KINDER, type Gespraechsbogen, type GespraechsbogenAntwort, type KlasseGesamt } from "../../shared/kennzahlen";
+import { fachName } from "../../shared/konto-types";
+import { aufzaehlung } from "../KontoFachTabelle";
+
+// --- Blöcke ------------------------------------------------------------------------------------------------------------------------------
+
+export type BogenBlock = "uebung" | "klappt" | "weiter" | "verlauf" | "kind" | "vereinbarungen" | "unterschriften";
+
+/** Schalter für alle Bögen in der Reihenfolge des Drucks; `an`: anfangs eingeschaltet */
+export const BOGEN_BLOECKE: readonly { id: BogenBlock; label: string; an: boolean }[] = [
+  { id: "uebung", label: "Übung je Fach", an: true },
+  { id: "klappt", label: "Das klappt schon", an: true },
+  { id: "weiter", label: "Daran weiter üben", an: true },
+  { id: "verlauf", label: "Verlauf", an: true },
+  { id: "kind", label: "Das sagt das Kind", an: false },
+  { id: "vereinbarungen", label: "Vereinbarungen", an: true },
+  { id: "unterschriften", label: "Unterschriften", an: false },
+];
+
+export type BlockWahl = Readonly<Record<BogenBlock, boolean>>;
+export const anfangsBloecke = (): BlockWahl => Object.fromEntries(BOGEN_BLOECKE.map((b) => [b.id, b.an])) as Record<BogenBlock, boolean>;
+export const schalteBlock = (wahl: BlockWahl, id: BogenBlock, an: boolean): BlockWahl => ({ ...wahl, [id]: an });
+
+// --- Grenzen: zusammen so gewählt, dass ein voll ausgefüllter Bogen mit allen Blöcken und vier Fächern auf zwei Seiten A4 passt -----------------
+
+export const THEMA_MAX_ZEICHEN = 80;
+/** Themen je Fach und Block, mit den eigenen */
+export const THEMEN_MAX = 4;
+export const TEXT_MAX_ZEICHEN = 500;
+export const TEXT_MAX_ZEILEN = 5;
+
+/** Mehrzeiliger Text in den Grenzen: höchstens so viele Zeichen und Zeilen (weitere Umbrüche werden zu Leerzeichen, kein Wort geht verloren) */
+export function begrenzeText(text: string): string {
+  const zeilen = text.replace(/\r\n?/g, "\n").split("\n");
+  const passend = zeilen.length > TEXT_MAX_ZEILEN ? [...zeilen.slice(0, TEXT_MAX_ZEILEN - 1), zeilen.slice(TEXT_MAX_ZEILEN - 1).join(" ")] : zeilen;
+  return passend.join("\n").slice(0, TEXT_MAX_ZEICHEN);
+}
+
+// --- Änderungen --------------------------------------------------------------------------------------------------------------------------
+
+export type ThemenBlock = "klappt" | "weiter";
+
+export interface BogenAenderung {
+  /** geänderte Themenlisten, Schlüssel „block:fach“; fehlt eine, gilt der Vorschlag */
+  themen: Readonly<Record<string, readonly string[]>>;
+  bemerkung: string;
+  vereinbarungen: string;
+}
+/** je Kind (Zeilenschlüssel) die Abweichungen vom Vorschlag */
+export type Aenderungen = Readonly<Record<string, BogenAenderung>>;
+
+const LEER: BogenAenderung = { themen: {}, bemerkung: "", vereinbarungen: "" };
+export const aenderungVon = (alle: Aenderungen, schluessel: string): BogenAenderung => alle[schluessel] ?? LEER;
+
+const gleich = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+const ohneLeere = (themen: readonly string[]): string[] => themen.map((t) => t.trim()).filter(Boolean);
+const vorschlag = (bogen: Gespraechsbogen, block: ThemenBlock, fach: string): readonly string[] => bogen.faecher.find((f) => f.fach === fach)?.[block] ?? [];
+
+/**
+ * Themen eines Blocks je Fach: die geänderte Liste, sonst der Vorschlag. Ein Fach mit geänderten Themen bleibt auch dann stehen, wenn es beim Nachladen
+ * gerade keine Zahlen liefert.
+ */
+export function themenJeFach(bogen: Gespraechsbogen, a: BogenAenderung, block: ThemenBlock): { fach: string; themen: readonly string[] }[] {
+  const faecher = bogen.faecher.map((f) => f.fach);
+  const geaendert = Object.keys(a.themen).filter((k) => k.startsWith(`${block}:`) && ohneLeere(a.themen[k]!).length > 0).map((k) => k.slice(block.length + 1));
+  return [...new Set([...faecher, ...geaendert])].map((fach) => ({ fach, themen: a.themen[`${block}:${fach}`] ?? vorschlag(bogen, block, fach) }));
+}
+
+/** Was davon gedruckt wird: ohne leere Felder, ohne Fächer ohne Thema */
+export const gedruckteThemen = (bogen: Gespraechsbogen, a: BogenAenderung, block: ThemenBlock): { fach: string; themen: string[] }[] =>
+  themenJeFach(bogen, a, block).map((z) => ({ fach: z.fach, themen: ohneLeere(z.themen) })).filter((z) => z.themen.length > 0);
+
+/** Ersetzt die Themen eines Fachs; entsprechen sie wieder genau dem Vorschlag, entfällt die Abweichung */
+function setzeThemen(alle: Aenderungen, bogen: Gespraechsbogen, block: ThemenBlock, fach: string, neu: readonly string[]): Aenderungen {
+  const a = aenderungVon(alle, bogen.schluessel);
+  const themen = { ...a.themen };
+  if (gleich(neu, vorschlag(bogen, block, fach))) delete themen[`${block}:${fach}`];
+  else themen[`${block}:${fach}`] = neu;
+  return { ...alle, [bogen.schluessel]: { ...a, themen } };
+}
+const themenVon = (alle: Aenderungen, bogen: Gespraechsbogen, block: ThemenBlock, fach: string): readonly string[] =>
+  aenderungVon(alle, bogen.schluessel).themen[`${block}:${fach}`] ?? vorschlag(bogen, block, fach);
+
+export const aendereThema = (alle: Aenderungen, bogen: Gespraechsbogen, block: ThemenBlock, fach: string, stelle: number, text: string): Aenderungen =>
+  setzeThemen(alle, bogen, block, fach, themenVon(alle, bogen, block, fach).map((t, i) => (i === stelle ? text.replace(/\s*[\r\n]+\s*/g, " ") : t)));
+
+export const entferneThema = (alle: Aenderungen, bogen: Gespraechsbogen, block: ThemenBlock, fach: string, stelle: number): Aenderungen =>
+  setzeThemen(alle, bogen, block, fach, themenVon(alle, bogen, block, fach).filter((_, i) => i !== stelle));
+
+/** Ein leeres Feld für ein eigenes Thema; höchstens THEMEN_MAX je Fach und Block */
+export function ergaenzeThema(alle: Aenderungen, bogen: Gespraechsbogen, block: ThemenBlock, fach: string): Aenderungen {
+  const bisher = themenVon(alle, bogen, block, fach);
+  return bisher.length >= THEMEN_MAX ? alle : setzeThemen(alle, bogen, block, fach, [...bisher, ""]);
+}
+
+export const setzeText = (alle: Aenderungen, schluessel: string, feld: "bemerkung" | "vereinbarungen", text: string): Aenderungen =>
+  ({ ...alle, [schluessel]: { ...aenderungVon(alle, schluessel), [feld]: begrenzeText(text) } });
+
+/** „Vorschlag wiederherstellen“: alle Texte dieses Kindes zurück, die anderen Kinder bleiben */
+export function stelleWiederHer(alle: Aenderungen, schluessel: string): Aenderungen {
+  const rest = { ...alle };
+  delete rest[schluessel];
+  return rest;
+}
+
+/** Weicht der Bogen dieses Kindes vom Vorschlag ab? Ein leeres Zusatzfeld zählt nicht. Ohne `bogen` (gerade nicht geladen) zählt jede gemerkte Liste. */
+export function istGeaendert(alle: Aenderungen, schluessel: string, bogen: Gespraechsbogen | undefined): boolean {
+  const a = alle[schluessel];
+  if (!a) return false;
+  if (a.bemerkung.trim() || a.vereinbarungen.trim()) return true;
+  return Object.entries(a.themen).some(([k, themen]) => {
+    if (!bogen) return true;
+    const [block, fach] = k.split(":") as [ThemenBlock, string];
+    return !gleich(ohneLeere(themen), vorschlag(bogen, block, fach));
+  });
+}
+
+export const etwasGeaendert = (alle: Aenderungen, boegen: readonly Gespraechsbogen[]): boolean =>
+  Object.keys(alle).some((k) => istGeaendert(alle, k, boegen.find((b) => b.schluessel === k)));
+
+// --- Auswahl -----------------------------------------------------------------------------------------------------------------------------
+
+export interface WahlKind { schluessel: string; name: string; /** nicht verknüpft: nur in diesem Fach */ nurFach: string | null; /** nur bei gleichem Namen: Fächer zur Unterscheidung */ faecher?: string[] }
+
+/** Kinder der Klasse aus der Klassenansicht, alphabetisch; nicht verknüpfte mit ihrem Fach, mehrere verknüpfte mit gleichem Namen mit ihren Fächern */
+export function wahlListe(k: Pick<KlasseGesamt, "zeilen" | "ohneKonto">): WahlKind[] {
+  const doppelt = (name: string) => k.zeilen.filter((z) => z.name === name).length > 1;
+  return [...k.zeilen, ...k.ohneKonto]
+    .map((z): WahlKind => ({
+      schluessel: z.schluessel, name: z.name, nurFach: z.nurFach?.fach ?? null,
+      ...(!z.nurFach && doppelt(z.name) ? { faecher: z.zellen.flatMap((c) => (c && c.zustand !== "nicht-im-einsatz" ? [c.fach] : [])) } : {}),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "de") || (a.nurFach ?? "").localeCompare(b.nurFach ?? "") || a.schluessel.localeCompare(b.schluessel));
+}
+
+export const vorbereitenText = (n: number): string => (n === 0 ? "Bögen vorbereiten" : n === 1 ? "1 Bogen vorbereiten" : `${n} Bögen vorbereiten`);
+export const zuVieleKinder = (n: number): boolean => n > BOGEN_MAX_KINDER;
+
+// --- Sätze auf dem Bogen -------------------------------------------------------------------------------------------------------------------
+
+/** Fächer, die noch rechnen: Solange ist der Druck gesperrt */
+export const rechnendeFaecher = (a: Pick<GespraechsbogenAntwort, "faecher">): string[] => a.faecher.filter((f) => f.status === "wird-gerechnet").map((f) => f.fach);
+
+export const druckSperre = (a: Pick<GespraechsbogenAntwort, "faecher">): string | null => {
+  const f = rechnendeFaecher(a);
+  if (f.length === 0) return null;
+  return `${aufzaehlung(f.map(fachName))} ${f.length === 1 ? "rechnet" : "rechnen"} noch. Drucken geht, sobald alle Zahlen da sind.`;
+};
+
+/** Fächer ohne Auskunft, die diesen Bogen betreffen (bei einem nicht verknüpften Kind nur sein Fach) */
+export const fehlendeFaecher = (a: Pick<GespraechsbogenAntwort, "faecher">, bogen: Pick<Gespraechsbogen, "nurFach">): string[] =>
+  a.faecher.filter((f) => f.status !== "ok" && f.status !== "keine-daten" && f.status !== "wird-gerechnet" && (!bogen.nurFach || bogen.nurFach === f.fach)).map((f) => f.fach);
+
+export const fehltSatz = (fach: string): string => `Für ${fachName(fach)} liegen gerade keine Zahlen vor.`;
+export const nurFachSatz = (fach: string): string => `Dieser Bogen enthält nur ${fachName(fach)}. Die Verbindung zu den anderen Fächern fehlt noch.`;
+export const OHNE_DATEN_SATZ = "In diesem Zeitraum gibt es keine Übungsdaten.";
+
+/** Tag eines Zeitpunkts ohne Uhrzeit: „15.12.2026“ */
+export const tagVon = (ms: number): string => { const d = new Date(ms); return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; };
+
+/** Dokumenttitel beim Drucken (daraus wird der Name der PDF-Datei): nie ein Kindername */
+export const druckTitel = (klasse: string): string => `Gesprächsbogen ${klasse}`;

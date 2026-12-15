@@ -1,6 +1,7 @@
 // „Kind über alle Fächer“ (Paket 11, Plan 8.3 A): Kopf, Kacheln, Gesprächsanlässe (mit Stärken und Lücken je Fach), Fächerstreifen, Kapitel je Fach, Hausaufgaben, Verlauf.
-// Aufgaben und Kurs-Level stehen getrennt und werden nie addiert. Kein Rang, kein Vergleich, keine Übungszeit. Druck: Gesprächsbogen quer (Browser-Druck).
-import { Printer } from "lucide-react";
+// Aufgaben und Kurs-Level stehen getrennt und werden nie addiert. Kein Rang, kein Vergleich, keine Übungszeit. Druck: diese Ansicht quer (Browser-Druck).
+// Der Gesprächsbogen für Eltern ist eine eigene Seite (Bogen.tsx), der Weg dorthin steht nur in der Verwaltung und nur, wenn die Klasse bekannt ist.
+import { ClipboardList, Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { KindGesamt } from "../../shared/kennzahlen";
 import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
@@ -17,6 +18,16 @@ import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
+
+/** Knöpfe im Kopf: der Gesprächsbogen nur mit Adresse (Verwaltung, Klasse bekannt), der Druck der Ansicht immer (für Render-Tests exportiert) */
+export function KindAktionen({ bogen, drucken }: { bogen: string | null; drucken: () => void }) {
+  return (
+    <>
+      {bogen && <a className="button secondary no-print" href={bogen}><ClipboardList size={18} aria-hidden="true" /> Gesprächsbogen</a>}
+      <button type="button" className="button secondary no-print" onClick={drucken} title="Druckt Kacheln, Gesprächsanlässe, Fächer, Kapitel, Hausaufgaben und Verlauf"><Printer size={18} aria-hidden="true" /> Ansicht drucken</button>
+    </>
+  );
+}
 
 export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId: string | null; nurFach: { fach: string; userId: string } | null; rueckKlasse?: string | null }) {
   const quelle = useUebersichtQuelle();
@@ -69,7 +80,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
         crumbs={crumbs}
         title={`${k.name || "Kind"} über alle Fächer`}
         meta={<>{standText(k.stand)}. Letzte Aktivität: {k.kacheln.letzteAktivitaet ? datumKurz(k.kacheln.letzteAktivitaet, true) : "keine"}.</>}
-        actions={<button type="button" className="button secondary no-print" onClick={druck} title="Der Bogen enthält die Kacheln, Gesprächsanlässe, Fächer, Kapitel, Hausaufgaben und den Verlauf"><Printer size={18} aria-hidden="true" /> Gesprächsbogen drucken</button>}
+        actions={<KindAktionen bogen={quelle.verwaltung && rueck ? uebersichtHref.bogen(rueck, personId ?? `${nurFach!.fach}:${nurFach!.userId}`) : null} drucken={druck} />}
       />
       <Datenschutzzeile />
       {rechnet && <p className="ue-teil" role="status"><span className="spinner" aria-hidden="true" />Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
