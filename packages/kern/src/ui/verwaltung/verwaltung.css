@@ -27,3 +27,8 @@
 .vw-rollen-wahl { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 4px; }
 .vw-rollen-wahl li { display: flex; flex-direction: column; }
 .vw-meine-rollen { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+/* Einstellungen für alle Fächer (Paket 17.3) */
+.vw-einstellungen > .section { margin-top: 28px; }
+.vw-einstellungen h4.konto-mitteilung-art { font-size: 1rem; margin: 0; }
+.vw-einstellungen .vw-feld { display: grid; gap: 8px; max-width: 560px; }
+.vw-einstellungen .vw-feld input { min-height: 44px; }

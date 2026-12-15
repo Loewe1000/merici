@@ -16,8 +16,12 @@ import { eine, inTransaktion, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type
 import { kontoSchichtAktiv, kontoSitzungAn } from "./schalter.ts";
 import { deckelBevorstehend, merkeEinschaltstichtag } from "./deckel.ts";
 
-/** Stand des Konto-Schemas (konto__meta, Schlüssel schema_version) */
-export const KONTO_SCHEMA_VERSION = 1;
+/**
+ * Stand des Konto-Schemas (konto__meta, Schlüssel schema_version). 2: konto__schul_einstellung (Paket 17.3). Der Stand steigt beim Öffnen von selbst
+ * (nur nach oben, auch ohne KONTO_VERWALTUNG); ein älterer Code bricht bei einem neueren Stand ab. Rückweg auf ein Image vor Stand 2 also nur, wenn
+ * man vorher schema_version in konto__meta von Hand auf 1 setzt (die Tabelle darf bleiben, der alte Code kennt sie nicht).
+ */
+export const KONTO_SCHEMA_VERSION = 2;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS konto__meta (
@@ -302,6 +306,19 @@ CREATE TABLE IF NOT EXISTS konto__benachrichtigung (
   updated_at TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS konto__benachrichtigung_schluessel ON konto__benachrichtigung(person_id, art, COALESCE(fach, ''));
+
+-- Schuleinstellungen für alle Fächer, je Fach abweichend (Paket 17.3, konto/schul-einstellung.ts): fach '' = alle Fächer (kein NULL im Schlüssel).
+-- wert ist JSON. Schlüssel: schulname, ferien (nur alle Fächer), mitteilungen-standard, email-standard (auch je Fach). Die bisherigen Werte im Fach
+-- (app_settings, school_holidays) bleiben als Rückfallstufe stehen und werden nie gelöscht. updated_by_person mit ON DELETE SET NULL: die Person darf
+-- wegfallen, die Einstellung bleibt.
+CREATE TABLE IF NOT EXISTS konto__schul_einstellung (
+  schluessel        TEXT NOT NULL,
+  fach              TEXT NOT NULL DEFAULT '',
+  wert              TEXT NOT NULL,
+  updated_at        TEXT NOT NULL,
+  updated_by_person TEXT REFERENCES konto__person(id) ON DELETE SET NULL,
+  PRIMARY KEY (schluessel, fach)
+);
 `;
 
 /** Namen aller Konto-Tabellen (Reihenfolge der Anlage); die Abnahme prüft, dass genau diese entstehen */
@@ -326,6 +343,7 @@ export const KONTO_TABELLEN = [
   "konto__code_sitzung",
   "konto__push_abo",
   "konto__benachrichtigung",
+  "konto__schul_einstellung",
 ] as const;
 
 /** Spalten, die nach der ersten Fassung zu bestehenden Konto-Tabellen kamen (idempotent per ALTER TABLE) */
@@ -350,6 +368,8 @@ export function kontoSchemaInTransaktion(roh: KontoRoh) {
     if (!da) roh.exec(`ALTER TABLE ${tabelle} ADD COLUMN ${spalte} ${typ}`);
   }
   schreibe(roh, "INSERT OR IGNORE INTO konto__meta (key, value) VALUES ('schema_version', ?)", String(KONTO_SCHEMA_VERSION));
+  // neue Tabellen sind angelegt: Stand anheben (nur nach oben; ein höherer Stand bleibt stehen und bricht unten ab)
+  schreibe(roh, "UPDATE konto__meta SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?", String(KONTO_SCHEMA_VERSION), KONTO_SCHEMA_VERSION);
   // Das Geheimnis der Codes für alle Fächer liegt nie in der Datenbank (KONTO_CODE_GEHEIMNIS, schalter.ts); ein Wert aus einer frühen Entwicklungsfassung fällt weg
   schreibe(roh, "DELETE FROM konto__meta WHERE key = 'code_geheimnis'");
   // Salz der Sperrmarken: je Installation einmal, nie überschrieben (kein Fach-Geheimnis, sonst machte dessen Wechsel die Marken unlesbar)

@@ -36,5 +36,7 @@ export interface ReiterLage {
 
 /** Welche Reiter sieht diese Person? (Admins alles; andere Lehrkräfte nur „Prüfung“ mit dem Recht „Aufgaben prüfen“ und/oder „MCP-Zugang“ mit der Rolle „MCP“) */
 export function reiterErlaubt(lage: ReiterLage): (item: AdminPageTab) => boolean {
-  return (item) => item === "konto" ? lage.kontenSichtbar && !(lage.verwaltungZentral && lage.plattformAdmin) : item === "einladungen" ? lage.admin && lage.einladungen : lage.admin || item === "kiantworten" || (item === "pruefung" && lage.pruefen) || (item === "mcp" && lage.mcp);
+  // Paket 17.3: mit der Verwaltung an der Wurzel gelten die Ferien für alle Fächer und stehen dort unter „Einstellungen“, ebenso die Version für
+  // Plattform-Admins. Fach-Admins ohne Plattform-Recht sehen die Version weiter im Fach (dort gibt es für sie keinen „Betrieb“).
+  return (item) => (item === "ferien" && lage.verwaltungZentral) || (item === "version" && lage.verwaltungZentral && lage.plattformAdmin) ? false : item === "konto" ? lage.kontenSichtbar && !(lage.verwaltungZentral && lage.plattformAdmin) : item === "einladungen" ? lage.admin && lage.einladungen : lage.admin || item === "kiantworten" || (item === "pruefung" && lage.pruefen) || (item === "mcp" && lage.mcp);
 }

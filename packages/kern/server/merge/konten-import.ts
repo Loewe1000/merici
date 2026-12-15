@@ -38,6 +38,7 @@ import { sperrmarkenVerfall } from "../konto/loeschkette.ts";
 import { abmeldeMarke, KontoFehler, zusammenfuehrenInTransaktion } from "../konto/operationen.ts";
 import { personDerFachPerson, zielPerson } from "../konto/personen.ts";
 import { KONTO_SCHEMA_VERSION, hebeRueckwegMarkeAuf, kontoSchemaInTransaktion } from "../konto/schema.ts";
+import { hatAbweichung, istSchulSchluessel, pruefeWert } from "../konto/schul-einstellung.ts";
 import { schluesselHash, sperrSalz } from "../konto/vorschlaege.ts";
 import { wendeAbmeldungenAn, type AbmeldungenBericht } from "./abmeldungen.ts";
 import { existiert } from "./dateien.ts";
@@ -95,6 +96,8 @@ export interface ImportBericht {
   klassenlehrkraft: Zaehlung;
   klassenlehrkraftKind: Zaehlung;
   rechte: Zaehlung;
+  /** Schuleinstellungen für alle Fächer (Paket 17.3); eine vorhandene Zeile bleibt (vorhanden) */
+  schulEinstellungen: Zaehlung;
   salz: "gleich" | "ersetzt";
   einschaltstichtage: number;
   /** Stand (Entscheidungen) nach dem Import gleich dem der Datei? Sonst: Abschnitte, die abweichen (Namen) */
@@ -112,6 +115,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const alle = <T>(db: DatabaseSync, sql: string, ...p: (string | number | null)[]) => db.prepare(sql).all(...p) as T[];
 const eine = <T>(db: DatabaseSync, sql: string, ...p: (string | number | null)[]) => db.prepare(sql).get(...p) as T | undefined;
 const nullZaehlung = (n: number): Zaehlung => ({ inDatei: n, geschrieben: 0, vorhanden: 0, verworfen: 0 });
+
+/** Zeile der Schuleinstellungen aus der Exportdatei gültig? (wie setzeSchulEinstellung: Schlüssel, Fach, Wert als JSON) */
+export function schulZeileGueltig(z: { schluessel: unknown; fach?: unknown; wert: unknown; updated_at: unknown }): boolean {
+  if (!istSchulSchluessel(z.schluessel) || typeof z.wert !== "string" || typeof z.updated_at !== "string") return false;
+  const fach = z.fach ?? "";
+  if (typeof fach !== "string" || (fach !== "" && (!/^[a-z]{2,20}$/.test(fach) || !hatAbweichung(z.schluessel)))) return false;
+  try { return pruefeWert(z.schluessel, JSON.parse(z.wert)) !== null; } catch { return false; }
+}
 
 /** Zuordnung und (wenn möglich) Identitätszeile einer Fach-Person unter einer Person anlegen (wie konten-verknuepfen) */
 function haengeAn(db: DatabaseSync, personId: string, p: FachPerson, quelle: "auto" | "manuell", jetzt: string) {
@@ -339,6 +350,17 @@ function spieleEin(db: DatabaseSync, ex: ExportDokument, opt: { jetzt: string; w
     else re.vorhanden++;
   }
 
+  // 5b. Schuleinstellungen (Paket 17.3): nur fehlende Zeilen, eine inzwischen neu gesetzte Einstellung bleibt. Dieselbe Prüfung wie beim Speichern
+  // (Schlüssel, Fach nur bei Schlüsseln mit Abweichung, Wert); Ungültiges wird verworfen statt eingespielt.
+  const se = nullZaehlung(ex.schulEinstellungen?.length ?? 0);
+  for (const z of ex.schulEinstellungen ?? []) {
+    if (!schulZeileGueltig(z)) { se.verworfen++; continue; }
+    const r = db.prepare("INSERT OR IGNORE INTO konto__schul_einstellung (schluessel, fach, wert, updated_at, updated_by_person) VALUES (?, ?, ?, ?, ?)")
+      .run(z.schluessel, z.fach ?? "", z.wert, z.updated_at, vonPerson(z.updated_by));
+    if (Number(r.changes)) se.geschrieben++;
+    else se.vorhanden++;
+  }
+
   // 6. Einschaltstichtage: der frühere gilt (der 30-Tage-Deckel beginnt nicht neu)
   let stichtage = 0;
   for (const [fach, zeit] of Object.entries(ex.meta.einschaltstichtage)) {
@@ -366,7 +388,7 @@ function spieleEin(db: DatabaseSync, ex: ExportDokument, opt: { jetzt: string; w
   if (!pr.ok) throw new KontoFehler("nachweis", `Prüfung der Invarianten rot (${pr.fehler.map((f) => `${f.code}: ${f.anzahl}`).join(", ")}). Alles zurückgenommen.`);
 
   void KONTO_SCHEMA_VERSION;
-  return { personen: p, vorschlaege: v, klassenlehrkraft: kl, klassenlehrkraftKind: kk, rechte: re, salz, einschaltstichtage: stichtage };
+  return { personen: p, vorschlaege: v, klassenlehrkraft: kl, klassenlehrkraftKind: kk, rechte: re, schulEinstellungen: se, salz, einschaltstichtage: stichtage };
 }
 
 /** Warum die Exportdatei nach dem Import nicht gelöscht werden darf: Es blieb etwas aus der Datei übrig (leer: alles zurückgespielt) */

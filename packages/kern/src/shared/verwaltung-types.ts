@@ -1,5 +1,6 @@
 // Typen der fachunabhängigen Verwaltung (Paket 17), gemeinsam für Server (packages/kern/server/konto/verwaltung-*.ts) und Oberfläche
 // (packages/kern/src/ui/verwaltung/).
+import type { FerienRow } from "./ferien-types";
 
 /** offene Rückmeldungen eines Fachs (Tabelle reports, Status „neu“) und Prüfungen mit offenem Problem (task_reviews, Status „problem“) */
 export interface FachZahlen { meldungen: number; vorschlaege: number; feedback: number; pruefungen: number }
@@ -22,7 +23,7 @@ export type FachRollenStatus = "ok" | "nicht-erreichbar";
 export interface FachRollen extends Omit<RollenDerPerson, "fach"> { fach: string; status: FachRollenStatus }
 
 /** Einträge des Menüs der Verwaltung (Adressen in packages/kern/src/ui/verwaltung/adressen.ts) */
-export type VerwaltungsMenue = "konten" | "klassenleitung" | "uebersicht" | "fach" | "mein-zugang" | "version";
+export type VerwaltungsMenue = "konten" | "klassenleitung" | "uebersicht" | "fach" | "einstellungen" | "mein-zugang" | "version";
 
 /** Antwort von GET /api/verwaltung/ich */
 export interface VerwaltungIch {
@@ -122,3 +123,58 @@ export interface RollenMatrix {
 
 /** Antwort von PUT /api/verwaltung/rollen */
 export type RollenSetzenAntwort = { ok: true; geaendert: boolean } | { wartet: true; freigabe: RollenFreigabe };
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Schuleinstellungen für alle Fächer (Paket 17.3)
+
+/** Wahl je Art und Fach in den Tabellen der Standards: wie die Zeile „Alle Fächer“, an oder aus */
+export type StandardFachWahl = "wie-alle" | "an" | "aus";
+
+/** Eine Art der Mitteilungen und E-Mails (dieselben Arten wie in „Mitteilungen und E-Mails“ der Fächer) */
+export interface StandardArt {
+  art: string;
+  label: string;
+  /** für wen es die Art gibt */
+  fuer: "Kinder" | "Lehrkräfte" | "Admins";
+  /** Vorgabe im Code (E-Mail); Mitteilungen sind im Code immer aus */
+  email: boolean;
+}
+
+export interface StandardZeile {
+  art: string;
+  label: string;
+  fuer: StandardArt["fuer"];
+  /** Vorgabe ohne Schuleinstellung */
+  code: boolean;
+  /** Zeile „Alle Fächer“: festgelegt (true/false) oder null (Vorgabe im Code) */
+  alle: boolean | null;
+  /** je Fach (nur die Fächer, die diese Person sieht) */
+  faecher: Record<string, StandardFachWahl>;
+}
+
+export interface CodeIpsFach { fach: string; ips: string[] | null }
+
+/** Antwort von GET /api/verwaltung/einstellungen */
+export interface SchulEinstellungen {
+  plattformAdmin: boolean;
+  /** alle Fächer des Containers */
+  faecher: string[];
+  /** Fächer, deren Abweichungen diese Person ändern darf (Plattform-Admins: alle; Fach-Admins: ihre) */
+  bearbeitbar: string[];
+  /** nur Plattform-Admins: Schulname (wert: für alle Fächer gespeichert; umgebung: SCHOOL_NAME hat Vorrang; bisher: Wert im Wurzel-Fach) */
+  schulname: { wert: string | null; umgebung: string | null; bisher: string | null } | null;
+  /** nur Plattform-Admins: Ferien für alle Fächer (global false: noch keine Liste für alle, gezeigt wird die des Wurzel-Fachs) */
+  ferien: { holidays: FerienRow[]; knownUntil: string | null; global: boolean } | null;
+  mitteilungen: StandardZeile[];
+  email: StandardZeile[];
+  /** nur Plattform-Admins, nur lesend: Anmeldeanbieter aus der Umgebung und Muster der Klassengruppen */
+  anmeldung: { anbieter: { eingerichtet: boolean; adresse: string | null; beschriftung: string | null }; klassengruppen: { muster: string; standard: boolean } } | null;
+  /** nur Plattform-Admins, nur lesend: freigeschaltete Adressen der Code-Drosselung je Fach (null: Fach nicht erreichbar) */
+  codeIps: CodeIpsFach[] | null;
+}
+
+/** Änderungen über PUT /api/verwaltung/einstellungen */
+export type SchulEinstellungAenderung =
+  | { schluessel: "schulname"; wert: string | null }
+  | { schluessel: "mitteilungen-standard" | "email-standard"; fach: string | null; art: string; wahl: StandardFachWahl }
+  | { schluessel: "ferien"; aktion: "uebernehmen" };

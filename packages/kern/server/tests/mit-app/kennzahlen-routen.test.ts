@@ -586,7 +586,9 @@ test("Paket 12: Stufe 1 der Fach-Schulzahlen schreibt verknüpfte Kinder auf die
       const text = JSON.stringify(eins);
       for (const id of Object.values(w.k)) assert.ok(!text.includes(id), "keine users.id");
       // nicht verknüpfte Kinder (ulf, udo, das CSV-Kind): opake Schlüssel in der Zusammenfassung der Klassen im Einsatz, nie eine Konto-Person
-      assert.doesNotMatch(text, /"(name|userId)":/);
+      // Klassennamen stehen seit dem Klassennamen-Rückfall an den Klassen (keine Personendaten), sonst kein Name und keine userId
+      const ohneKlassenNamen = JSON.stringify({ ...eins, schule: { ...eins.schule, klassen: eins.schule.klassen.map(({ name: _name, ...k }: { name?: string }) => k) } });
+      assert.doesNotMatch(ohneKlassenNamen, /"(name|userId)":/);
       // Stufe 2 (ohne Parameter): wie bisher, mit Hausaufgaben und mitZuweisung
       const zwei = await json(await w.ruf("/schule", { cookie: w.cookie.ada }));
       assert.equal(zwei.schule.stufe, 2);

@@ -8,6 +8,7 @@ import { verwaltungInternRouten } from "@schule/kern/server/konto/verwaltung-rec
 import { rollenInternRouten } from "@schule/kern/server/konto/rollen-intern.ts";
 import { userMitAdminFeldern } from "@schule/kern/server/sessions.ts";
 import { verwaltungsRouten } from "@schule/kern/server/konto/verwaltung-routen.ts";
+import { einstellungenQuelle } from "@schule/kern/server/schul-einstellung-quelle.ts";
 import { getCookie } from "hono/cookie";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type {
@@ -275,7 +276,7 @@ export function apiRoutes(deps: ApiDeps) {
   registriereRollen(db, config);
   const rollenIntern = rollenInternRouten({ db, istAdmin: (id) => isAdmin(userMitAdminFeldern(db, id), config) });
   app.route("/konto/intern/rollen", rollenIntern);
-  app.route("/verwaltung", verwaltungsRouten({ db, secure: session.secure, intern: verwaltungIntern, rollenIntern, version: (pruefer) => versionRoutes({ config, pruefer }) }));
+  app.route("/verwaltung", verwaltungsRouten({ db, secure: session.secure, intern: verwaltungIntern, rollenIntern, version: (pruefer) => versionRoutes({ config, pruefer }), einstellungen: einstellungenQuelle(db) }));
 
   // Einstieg (Tour) für Schüler:innen und Lehrkräfte: Stand merken – 'later' (später wieder anbieten), 'never' (nicht mehr fragen), 'done'.
   // Gilt auch für Lehrkräfte (Basis-Tour beim ersten Anmelden); dieselbe Tabelle, je Person eine Zeile.

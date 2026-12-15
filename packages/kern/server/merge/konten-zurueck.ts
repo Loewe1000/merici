@@ -2,7 +2,9 @@
 // Fach-Tabellen bleiben, wie sie sind (Hash vor und nach, sonst alles zurückgenommen). Verloren gehen damit die Entscheidungen von Menschen
 // (manuelle Verknüpfungen, bestätigte und abgelehnte Zweifelsfälle, Sperren, Sperrliste, Klassenlehrkraft und Rechte, Audit). Deshalb verlangt der
 // Befehl einen Export und die Passphrase dazu, und der Export bindet seinen Stand an das Entfernen.
-// Ebenso verloren und nicht im Export (nach konten-import und konten-wiederanwenden ebenfalls weg):
+// Die Schuleinstellungen für alle Fächer (konto__schul_einstellung, Paket 17.3) stehen im Export und kommen mit konten-import zurück; bis dahin gelten
+// wieder Schulname und Ferien je Fach (app_settings, school_holidays, nie gelöscht) und die Standards der Mitteilungen und E-Mails im Code.
+// Verloren und nicht im Export (nach konten-import und konten-wiederanwenden ebenfalls weg):
 //   - die Anmeldecodes für alle Fächer (konto__login_code, Paket 15): Ausgeteilte Karten „Merici“ gelten danach nicht mehr, der QR-Link
 //     /anmelden antwortet mit 404. Alte Fach-Codes, die beim Nachdruck durch Merici-Karten ersetzt wurden, bleiben zurückgezogen. Kinder ohne
 //     IServ brauchen dann neue Karten je Fach;

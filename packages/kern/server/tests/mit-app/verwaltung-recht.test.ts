@@ -124,7 +124,7 @@ test("Plattform-Admin, der nur in Physik Lehrkraft ist: Verwaltung im Wurzel-Fac
   assert.equal(ich.plattformAdmin, true, "Plattform-Admin ohne Fach-Person im Wurzel-Fach");
   assert.equal(ich.frisch, true);
   assert.equal(ich.zweitbestaetigung, true, "zwei Plattform-Admins");
-  assert.deepEqual(ich.menue, ["konten", "klassenleitung", "uebersicht", "fach", "mein-zugang", "version"]);
+  assert.deepEqual(ich.menue, ["konten", "klassenleitung", "uebersicht", "fach", "einstellungen", "mein-zugang", "version"]);
   const physik = ich.faecher.find((f) => f.fach === "physik")!;
   const mathe = ich.faecher.find((f) => f.fach === "mathe")!;
   assert.deepEqual([physik.status, physik.zugeordnet, physik.lehrkraft, physik.admin], ["ok", true, true, false]);
@@ -143,7 +143,7 @@ test("Fach-Admin: Fach-Teil mit Zahlen nur für sein Fach, keine Konten, keine V
   const c = await w.sitzung(w.p.fachAdmin, "u-fa");
   const ich = await w.ich(c);
   assert.equal(ich.plattformAdmin, false);
-  assert.deepEqual(ich.menue, ["fach", "mein-zugang"]);
+  assert.deepEqual(ich.menue, ["fach", "einstellungen", "mein-zugang"]);
   const mathe = ich.faecher.find((f) => f.fach === "mathe")!;
   const physik = ich.faecher.find((f) => f.fach === "physik")!;
   assert.equal(mathe.admin, true);
@@ -277,10 +277,10 @@ test("Schalter aus: /api/verwaltung, die interne Route und die Übersichten der 
 
 test("verwaltungsMenue: Klassenleitung und Übersicht nur mit KONTO_UEBERSICHT, Kinder nichts", () => {
   const sicht = { personId: "p", uuid: "", angelegt: iso(T0), frisch: true, lehrkraft: true, plattformAdmin: true, ansichtAdmin: false, schulzahlen: false, klassenleitungen: [], einzelkinder: [], offenerAntrag: false };
-  assert.deepEqual(verwaltungsMenue(sicht, [], { KONTO_UEBERSICHT: "aus" }), ["konten", "fach", "mein-zugang", "version"]);
+  assert.deepEqual(verwaltungsMenue(sicht, [], { KONTO_UEBERSICHT: "aus" }), ["konten", "fach", "einstellungen", "mein-zugang", "version"]);
   assert.deepEqual(verwaltungsMenue({ ...sicht, plattformAdmin: false, schulzahlen: true }, [], { KONTO_UEBERSICHT: "an" }), ["uebersicht", "mein-zugang"]);
   assert.deepEqual(verwaltungsMenue({ ...sicht, lehrkraft: false, plattformAdmin: false }, [], { KONTO_UEBERSICHT: "an" }), []);
-  assert.deepEqual(verwaltungsMenue({ ...sicht, plattformAdmin: false }, [{ fach: "mathe", status: "ok", zugeordnet: true, lehrkraft: true, admin: true }], {}), ["fach", "mein-zugang"]);
+  assert.deepEqual(verwaltungsMenue({ ...sicht, plattformAdmin: false }, [{ fach: "mathe", status: "ok", zugeordnet: true, lehrkraft: true, admin: true }], {}), ["fach", "einstellungen", "mein-zugang"]);
   // „Alle Fächer“ nach derselben Regel wie die Prüfung der Ansichten: auch mit Einzelkind-Recht und mit eigenem offenem Antrag
   const lk = { ...sicht, plattformAdmin: false };
   assert.deepEqual(verwaltungsMenue({ ...lk, einzelkinder: ["kind"] }, [], { KONTO_UEBERSICHT: "an" }), ["uebersicht", "mein-zugang"]);

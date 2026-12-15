@@ -7,7 +7,8 @@
 //
 // Mit gemeinsamem Konto (Konto-Schicht und KONTO_SITZUNG=an, Paket 16) zusätzlich: Geräte der Merici-App als Ganzes gehören zur Konto-Person
 // und bekommen die Mitteilungen dieses Fachs, wenn es dort gewählt ist (konto/push-konto.ts), und die Einstellung für alle Fächer geht der
-// Einstellung im Fach vor (Fach-Abweichung, alle Fächer, push_prefs, Standard). Ohne gemeinsames Konto alles wie vorher.
+// Einstellung im Fach vor (Fach-Abweichung, alle Fächer, push_prefs, Standard). Ohne gemeinsames Konto alles wie vorher. Der Standard der Art kommt mit
+// Konto-Schicht und KONTO_VERWALTUNG aus der Schuleinstellung „mitteilungen-standard“ (Paket 17.3, Fach vor alle Fächer), sonst aus.
 
 import { all, get, newId, nowIso, run, type Db } from "@app/server/db.ts";
 import { claimKeys } from "../mail/queue.ts";
@@ -17,6 +18,7 @@ import { pushSwitchedOn } from "./keys.ts";
 import { pruefeAllePushAbos, pruefePushAbos } from "../konto/push-pruefung.ts";
 import { fachPersonenMitKontoAbo, hatKontoAbo, kontoAboErgebnis, kontoAbosFuerVersand, kontoBenachrichtigung, kontoMitteilung, kontoVapid, raeumeKontoAbosAuf, type KontoVersand } from "../konto/push-konto.ts";
 import { offeneHausaufgaben } from "./offen.ts";
+import { artStandard } from "../konto/schul-einstellung.ts";
 import { istDatenbankBesetzt } from "../db-besetzt.ts";
 export { ensurePushSchema } from "./schema.ts";
 
@@ -95,9 +97,17 @@ export function pushEnabledStreng(db: Db, user: MailUser, kind: MailKind): boole
   return wert;
 }
 
-/** nur die Einstellung im Fach (push_prefs), ohne Konto-Ebene; fehlt die Zeile: aus */
-export const pushPrefEnabled = (db: Db, userId: string, kind: MailKind): boolean =>
-  get<{ enabled: number }>(db, "SELECT enabled FROM push_prefs WHERE user_id = ? AND kind = ?", userId, kind)?.enabled === 1;
+/**
+ * nur die Einstellung im Fach (push_prefs), ohne Konto-Ebene der Person; fehlt die Zeile: der Standard der Art (mitteilungen-standard für alle Fächer
+ * oder dieses Fach, Paket 17.3, nur mit Konto-Schicht und KONTO_VERWALTUNG), sonst aus
+ */
+export const pushPrefEnabled = (db: Db, userId: string, kind: MailKind): boolean => {
+  const row = get<{ enabled: number }>(db, "SELECT enabled FROM push_prefs WHERE user_id = ? AND kind = ?", userId, kind);
+  return row ? row.enabled === 1 : mitteilungStandard(db, kind);
+};
+
+/** Standard einer Art für Personen ohne eigene Wahl: Schuleinstellung (Fach vor alle Fächer), sonst aus */
+export const mitteilungStandard = (db: Db, kind: MailKind): boolean => artStandard(db, "mitteilungen-standard", kind) ?? false;
 
 /** Hat die Person ein Gerät der Merici-App mit diesem Fach? Fehler zählen als nein (beim Versand wird ohnehin noch einmal geprüft). */
 function kontoGeraet(db: Db, userId: string): boolean {

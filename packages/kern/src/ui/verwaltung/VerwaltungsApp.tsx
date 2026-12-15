@@ -1,7 +1,7 @@
 // Fachunabhängige Verwaltung (Plan einheitliche Anmeldung, Paket 17.1 und 17.4): <PUBLIC_URL>/verwaltung/ im gemeinsamen Container. Das Bundle des
 // Wurzel-Fachs lädt diese Seite statt der App, wenn istVerwaltungsAdresse() gilt (Pfad /verwaltung/ und Marke des Verteilers). Neutraler Kopf mit dem
 // Merici-Zeichen, Menü aus GET /api/verwaltung/ich, Seiten aus dem Kern mit der globalen Quelle (/api/verwaltung/…). Was nur ein Fach betrifft
-// (Meldungen, Rollen, Einstellungen), bleibt in der Fach-Verwaltung; der Fach-Teil verlinkt dorthin.
+// (Meldungen, Rollen), bleibt in der Fach-Verwaltung; der Fach-Teil verlinkt dorthin. Schuleinstellungen für alle Fächer: „Einstellungen“ (Paket 17.3).
 import { useEffect, useState } from "react";
 import { request } from "../../api-basis";
 import { fachName } from "../../shared/konto-types";
@@ -16,6 +16,7 @@ import { UebersichtSeite } from "../uebersicht/UebersichtSeite";
 import { anmeldeHref, fachVerwaltungHref, verwaltungHref, verwaltungsZiel, type VerwaltungsZiel } from "./adressen";
 import { verwaltungIch, VERWALTUNG_KONTO_QUELLE, VERWALTUNG_UEBERSICHT_QUELLE, VERWALTUNG_VERSION_QUELLE } from "./quelle";
 import { RollenSeite } from "./Rollen";
+import { EinstellungenSeite } from "./Einstellungen";
 import { meineRollenText } from "./rollen-logik";
 import "./verwaltung.css";
 
@@ -25,6 +26,7 @@ export const MENUE_TEXT: Record<VerwaltungsMenue, { label: string; text: string;
   klassenleitung: { label: "Klassenleitung", text: "Klassenlehrkräfte eintragen, Anträge bestätigen, Rechte für die Übersichten vergeben", href: verwaltungHref.klassenleitung() },
   uebersicht: { label: "Alle Fächer", text: "Klassen und Kinder über alle Fächer, Zahlen der ganzen Schule", href: verwaltungHref.uebersicht() },
   fach: { label: "Fächer", text: "Rollen je Fach über alle Fächer, Meldungen und Einstellungen der einzelnen Fächer", href: verwaltungHref.faecher() },
+  einstellungen: { label: "Einstellungen", text: "Schulname, Ferien, Mitteilungen und E-Mails für alle Fächer, Anmeldung und Version", href: verwaltungHref.einstellungen() },
   "mein-zugang": { label: "Mein Zugang", text: "Ihre Rollen und Rechte in allen Fächern", href: verwaltungHref.meinZugang() },
   version: { label: "Version", text: "Installierte Version, neue Versionen und was sich geändert hat", href: verwaltungHref.version() },
 };
@@ -35,7 +37,8 @@ export function menueDesZiels(ziel: VerwaltungsZiel): VerwaltungsMenue | null {
     case "konten": return "konten";
     case "klassenleitung": return "klassenleitung";
     case "uebersicht": return "uebersicht";
-    case "fach": case "rollen": case "einstellungen": return "fach";
+    case "fach": case "rollen": return "fach";
+    case "einstellungen": return "einstellungen";
     case "mein-zugang": return "mein-zugang";
     case "version": return "version";
     default: return null;
@@ -125,7 +128,7 @@ const FACH_LINKS: { tab: string; label: string; zahl?: "meldungen" | "vorschlaeg
  * Kachel eines Fachs im Fach-Teil (exportiert für Tests der Beschriftung). Fach-Admins sehen Zahlen und Links in die Fach-Verwaltung; Plattform-Admins
  * sehen den Fach-Teil jedes Fachs (Plan 17.1 Nr. 3), ohne Admin-Recht im Fach aber nur die Zahlen, denn die Fach-Verwaltung bliebe für sie leer.
  */
-export function FachKachel({ f, schwerpunkt, plattformAdmin = false }: { f: FachRollen; schwerpunkt?: "rollen" | "einstellungen"; plattformAdmin?: boolean }) {
+export function FachKachel({ f, plattformAdmin = false }: { f: FachRollen; plattformAdmin?: boolean }) {
   const name = fachName(f.fach);
   if (f.status !== "ok") {
     return (
@@ -135,7 +138,7 @@ export function FachKachel({ f, schwerpunkt, plattformAdmin = false }: { f: Fach
       </li>
     );
   }
-  const links = schwerpunkt === "rollen" ? FACH_LINKS.filter((l) => l.tab === "rollen") : FACH_LINKS;
+  const links = FACH_LINKS;
   if (!f.admin && plattformAdmin && f.zahlen) {
     const zahlen = f.zahlen;
     return (
@@ -179,9 +182,9 @@ export function FachKachel({ f, schwerpunkt, plattformAdmin = false }: { f: Fach
   );
 }
 
-function FachTeil({ ich, fach, schwerpunkt }: { ich: VerwaltungIch; fach?: string; schwerpunkt?: "rollen" | "einstellungen" }) {
+function FachTeil({ ich, fach }: { ich: VerwaltungIch; fach?: string }) {
   const liste = fach ? ich.faecher.filter((f) => f.fach === fach) : ich.faecher;
-  const titel = fach ? fachName(fach) : schwerpunkt === "rollen" ? "Rollen in den Fächern" : schwerpunkt === "einstellungen" ? "Einstellungen der Fächer" : "Fächer";
+  const titel = fach ? fachName(fach) : "Fächer";
   return (
     <main className="page teacher-page admin-page">
       <PageHead title={titel} crumbs={fach ? [{ label: "Fächer", href: MENUE_TEXT.fach.href }] : undefined} />
@@ -189,7 +192,7 @@ function FachTeil({ ich, fach, schwerpunkt }: { ich: VerwaltungIch; fach?: strin
       {!fach && <p><a className="button small secondary" href={verwaltungHref.rollen()}>Rollen aller Fächer</a></p>}
       {liste.length === 0 ? <p className="muted">Kein Fach gefunden.</p> : (
         <ul className="vw-kacheln">
-          {liste.map((f) => <FachKachel key={f.fach} f={f} schwerpunkt={schwerpunkt} plattformAdmin={ich.plattformAdmin} />)}
+          {liste.map((f) => <FachKachel key={f.fach} f={f} plattformAdmin={ich.plattformAdmin} />)}
         </ul>
       )}
     </main>
@@ -272,7 +275,7 @@ function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZiel }) {
     case "uebersicht": return <UebersichtSeite teil={ziel.teil} quelle={VERWALTUNG_UEBERSICHT_QUELLE} />;
     case "fach": return <FachTeil ich={ich} fach={ziel.fach} />;
     case "rollen": return <main className="page teacher-page admin-page page--wide"><PageHead title="Rollen" crumbs={[{ label: "Fächer", href: MENUE_TEXT.fach.href }]} /><RollenSeite /></main>;
-    case "einstellungen": return <FachTeil ich={ich} schwerpunkt="einstellungen" />;
+    case "einstellungen": return <main className="page teacher-page admin-page"><PageHead title="Einstellungen" /><EinstellungenSeite /></main>;
     case "mein-zugang": return <MeinZugang ich={ich} />;
     case "version": return <main className="page teacher-page admin-page"><PageHead title="Version" /><AdminVersion quelle={VERWALTUNG_VERSION_QUELLE} /></main>;
     default: return <Startseite ich={ich} />;

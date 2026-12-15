@@ -147,10 +147,13 @@ test("Stufe 1: nirgends Namen oder users.id, auch nicht in den Schlüsseln der M
   const w = welt();
   try {
     befuelle(w);
-    const text = JSON.stringify(await sql(w));
+    const s = await sql(w);
+    const text = JSON.stringify(s);
     for (const id of [...Object.values(w.ids), ...w.stille, w.lehrkraft]) assert.ok(!text.includes(id), "keine users.id");
-    for (const name of ["k1", "k2", "s1", "Klasse 5a", "Klasse 6a"]) assert.ok(!text.includes(`"${name}"`), `kein Name ${name}`);
-    assert.doesNotMatch(text, /"name"/);
+    // Klassennamen stehen seit dem Klassennamen-Rückfall an den Klassen (keine Personendaten), sonst nirgends ein Name
+    const ohneKlassenNamen = JSON.stringify({ ...s, klassen: s.klassen.map(({ name: _name, ...k }) => k) });
+    for (const name of ["k1", "k2", "s1", "Klasse 5a", "Klasse 6a"]) assert.ok(!ohneKlassenNamen.includes(`"${name}"`), `kein Name ${name}`);
+    assert.doesNotMatch(ohneKlassenNamen, /"name"/);
   } finally { w.close(); }
 });
 

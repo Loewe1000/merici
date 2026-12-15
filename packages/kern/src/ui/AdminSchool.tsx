@@ -1,11 +1,14 @@
 // Verwaltung → „Schulüberblick“ (nur Admins): Zahlen der ganzen Schule, nie Namen von Kindern (Lehrkräfte stehen nur in der
 // Klassentabelle). Fünf Abschnitte; jeder lässt sich ausblenden (Knopf „Ansicht anpassen …“ oder das Auge am Abschnitt) –
 // die Wahl liegt je Admin auf dem Server und gilt damit auch am Beamer-Laptop. Rechenwege: server/admin-school.ts.
+// Teil „Schulname“ (Paket 17.3): Mit der Verwaltung an der Wurzel (Konto-Sitzung und KONTO_VERWALTUNG) zeigt der Reiter den Namen für alle Fächer nur an
+// und verlinkt in die Verwaltung; dort ist derselbe Teil mit `quelle` bearbeitbar. Im Einzel-Container bleibt der Reiter wie vorher (ohne den Teil).
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { inVerwaltung, verwaltungHref, verwaltungZentral } from "./verwaltung/adressen";
 import { ArrowUp, ClipboardList, EyeOff, SlidersHorizontal, User } from "lucide-react";
 import { SCHOOL_SECTIONS, SCHOOL_SECTION_LABEL, type SchoolDayBar, type SchoolHourBar, type SchoolLive, type SchoolOverview, type SchoolSection, type SchoolWeekBar } from "../shared/admin-school";
 import { dayLabel } from "@app/src/shared/lernstand";
-import { api, errorMessage } from "@app/src/api";
+import { api, apiRequest, errorMessage } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { Empty, Meter, Pop } from "@schule/kern/src/ui/layout";
 import { Panel } from "@schule/kern/src/ui/DashboardPanels";
@@ -61,6 +64,7 @@ export function AdminSchool() {
   const shown = SCHOOL_SECTIONS.filter((s) => !isHidden(s));
   return (
     <div className="sch">
+      <Schulname />
       <div className="sch-toolbar">
         <p className="muted small-print">Zahlen der ganzen Schule, ohne Namen von Schüler:innen.</p>
         <Pop label="Ansicht anpassen" className="sch-view" button={<><SlidersHorizontal size={16} aria-hidden="true" /> Ansicht anpassen …</>}>
@@ -82,6 +86,70 @@ export function AdminSchool() {
       {!isHidden("klassen") && <Classes data={data} live={live} hide={hide("klassen")} />}
       {!isHidden("inhalte") && <Content data={data} hide={hide("inhalte")} />}
       {!isHidden("rekorde") && <Records data={data} hide={hide("rekorde")} />}
+    </div>
+  );
+}
+
+/** Stand und Speichern des Schulnamens für alle Fächer (Verwaltung an der Wurzel) */
+export interface SchulnameQuelle {
+  /** gespeichert für alle Fächer; umgebung: SCHOOL_NAME hat Vorrang; bisher: Wert aus der Einrichtung des Wurzel-Fachs */
+  stand: { wert: string | null; umgebung: string | null; bisher: string | null };
+  speichern: (wert: string | null) => Promise<void>;
+}
+
+/**
+ * Schulname. Ohne `quelle` (Fach-Verwaltung): nur mit der Verwaltung an der Wurzel, dann nur lesend mit Link dorthin; sonst nichts (wie vorher).
+ * Mit `quelle` (Verwaltung): Feld zum Ändern, außer SCHOOL_NAME aus der Umgebung gilt.
+ */
+export function Schulname({ quelle }: { quelle?: SchulnameQuelle }) {
+  const zentral = !quelle && verwaltungZentral();
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!zentral) return;
+    let alive = true;
+    apiRequest<{ schoolName?: string }>("GET", "/api/config").then((c) => { if (alive) setName(c.schoolName ?? null); }, () => undefined);
+    return () => { alive = false; };
+  }, [zentral]);
+  if (!quelle) {
+    if (!zentral || name === null) return null;
+    return (
+      <p className="muted small-print sch-schulname">
+        Schulname: <strong>{name}</strong>. Er gilt für alle Fächer und lässt sich in der <a href={inVerwaltung(verwaltungHref.einstellungen())}>Verwaltung unter „Einstellungen“</a> ändern.
+      </p>
+    );
+  }
+  return <SchulnameFeld quelle={quelle} />;
+}
+
+function SchulnameFeld({ quelle }: { quelle: SchulnameQuelle }) {
+  const { wert, umgebung, bisher } = quelle.stand;
+  const [text, setText] = useState(wert ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { setText(wert ?? ""); }, [wert]);
+  if (umgebung) {
+    return <p className="small-print">Schulname: <strong>{umgebung}</strong>. Er steht in der Einstellung des Servers (SCHOOL_NAME) und gilt dort für alle Fächer.</p>;
+  }
+  const geaendert = text.trim() !== (wert ?? "");
+  async function speichern() {
+    setBusy(true); setError(null); setSaved(false);
+    try { await quelle.speichern(text.trim() ? text.trim() : null); setSaved(true); }
+    catch (err) { setError(errorMessage(err)); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="vw-feld">
+      <label className="code-ips-field">
+        <span>Name der Schule (erscheint auf der Anmeldeseite aller Fächer)</span>
+        <input type="text" value={text} maxLength={120} onChange={(e) => { setText(e.target.value); setSaved(false); }} placeholder={bisher ?? ""} />
+      </label>
+      {!wert && <p className="muted small-print">{bisher ? `Noch nicht für alle Fächer festgelegt. Bis dahin zeigt jedes Fach seinen eigenen Namen, hier etwa „${bisher}“.` : "Noch nicht für alle Fächer festgelegt. Bis dahin zeigt jedes Fach seinen eigenen Namen."}</p>}
+      {error && <p className="report-problem" role="alert">{error}</p>}
+      <div className="sso-actions">
+        <button type="button" className="button primary small" disabled={busy || !geaendert} onClick={() => void speichern()}>Speichern</button>
+        {saved && !geaendert && <span className="small-print">Gespeichert</span>}
+      </div>
     </div>
   );
 }

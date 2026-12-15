@@ -10,6 +10,8 @@
 //                                      bietet die Admins ALLER Fächer an (interne Route fach-admins je Fach).
 //   /version                           Version des Containers (version-routes.ts) für Plattform-Admins.
 //   /rollen                            Rollen je Fach über alle Fächer (rollen-routes.ts, Paket 17.2): Plattform-Admins alle Fächer, Fach-Admins ihre.
+//   /einstellungen                     Schuleinstellungen für alle Fächer (einstellungen-routen.ts, Paket 17.3): Plattform-Admins alles, Fach-Admins die
+//                                      Abweichungen ihrer Fächer. Nur, wenn die App die Quelle hereinreicht (einstellungen).
 // Plattform-Admin heißt hier zusätzlich: Mindestens ein Fach bestätigt über die interne Route eine lebende Fach-Person mit users.role = teacher
 // (konto__zuordnung.rolle allein reicht nie). Das Ergebnis gilt 60 Sekunden je Person (Zwischenspeicher im Prozess); fällt jedes Fach aus,
 // gilt die Person nicht als Plattform-Admin (fail-closed).
@@ -31,7 +33,8 @@ import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
 import type { KontoSender } from "./push-konto.ts";
 import { rollenRouten, rollenTor } from "./rollen-routes.ts";
 import { ansichtRechtVorhanden } from "./ansicht-recht.ts";
-import { alsPlattformAdmin, fachAdminsAllerFaecher, lehrkraftBestaetigt, rollenAllerFaecher, verlangeVerwaltung, verwaltungsSicht, verwaltungsTor, type VerwaltungsSicht } from "./verwaltung-recht.ts";
+import { einstellungenRouten, type EinstellungenQuelle } from "./einstellungen-routen.ts";
+import { alsPlattformAdmin, codeIpsAllerFaecher, fachAdminsAllerFaecher, lehrkraftBestaetigt, rollenAllerFaecher, verlangeVerwaltung, verwaltungsSicht, verwaltungsTor, type VerwaltungsSicht } from "./verwaltung-recht.ts";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../src/shared/verwaltung-types.ts";
 
 export type { VerwaltungIch, VerwaltungsMenue } from "../../src/shared/verwaltung-types.ts";
@@ -57,6 +60,7 @@ export function verwaltungsMenue(s: VerwaltungsSicht, faecher: readonly FachRoll
   if (s.plattformAdmin && uebersicht) m.push("klassenleitung");
   if (uebersicht && (ansicht || s.offenerAntrag)) m.push("uebersicht");
   if (s.plattformAdmin || faecher.some((f) => f.admin)) m.push("fach");
+  if (s.plattformAdmin || faecher.some((f) => f.status === "ok" && f.admin)) m.push("einstellungen");
   m.push("mein-zugang");
   if (s.plattformAdmin) m.push("version");
   return m;
@@ -80,6 +84,8 @@ export interface VerwaltungsRoutenDeps {
   rollenTor?: FachTor;
   /** Versand der Mitteilungen an die Merici-App (Tests) */
   sende?: KontoSender;
+  /** Schuleinstellungen (Paket 17.3): was nur die App weiß (Arten, Ferien und Schulname des Wurzel-Fachs); ohne Angabe gibt es /einstellungen nicht */
+  einstellungen?: EinstellungenQuelle;
 }
 
 export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
@@ -156,6 +162,14 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
     plattformBestaetigt: (k, s) => bestaetigt(k, s),
     tor: (k) => (torRollen ??= rollenTor({ eigenesFach: k.fach, eigeneRouten: deps.rollenIntern ?? null, env: deps.env })),
   }));
+  if (deps.einstellungen) {
+    app.route("/einstellungen", einstellungenRouten({
+      db: deps.db, env, jetzt, kontext, sicht: (k, c) => sicht(k, c), quelle: deps.einstellungen,
+      plattformBestaetigt: (k, s) => bestaetigt(k, s),
+      rollen: (k, s) => rollenAllerFaecher(s, { tor: torHolen(k), env: env(), jetzt: jetzt() }),
+      codeIps: (k, s) => codeIpsAllerFaecher(s, { tor: torHolen(k), env: env(), jetzt: jetzt() }),
+    }));
+  }
   app.route("/konto/admin", kontoAdminRouten({
     db: deps.db, secure: deps.secure, env: deps.env, jetzt: deps.jetzt,
     fachUser: () => null, istFachAdmin: () => false, fachCookie: () => undefined, pruefer,

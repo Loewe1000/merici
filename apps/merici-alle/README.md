@@ -141,6 +141,15 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
   (Plesk, „Zusätzliche nginx-Anweisungen“) heißt das `proxy_set_header X-Forwarded-Host $host;`. Einmal vor dem Einschalten der Schicht
   gegen die Produktion prüfen: `curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Origin: https://boese.example' -H 'X-Forwarded-Host: boese.example' -H 'Content-Type: application/json' -d '{}' https://<adresse>/mathe/api/logout`
   muss `403` liefern (mit durchgereichtem Kopf käme `200`). Hinter einem zweiten Proxy `TRUST_PROXY_HOPS` erhöhen.
+- **Konto-Schema Stand 2 (Schuleinstellungen):** Der erste Start mit dieser Version legt `konto__schul_einstellung` an und hebt
+  `schema_version` in `konto__meta` auf 2, sobald die Konto-Schicht läuft, auch ohne `KONTO_VERWALTUNG`. Ein älteres Image bricht danach
+  beim Start in allen Fächern mit „Konto-Schema steht auf Version 2“ ab. Ein Zurück auf das vorige Image geht also nur, wenn man vorher im
+  Stillstand `UPDATE konto__meta SET value = '1' WHERE key = 'schema_version'` ausführt (die neue Tabelle darf bleiben, der alte Code kennt sie nicht).
+- **Schuleinstellungen und Ferien:** Mit `KONTO_VERWALTUNG` lesen alle Fächer mit `KONTO_SITZUNG=an` Schulname, Ferien und die Vorgaben
+  der Mitteilungen und E-Mails aus der Verwaltung („Einstellungen“). Ein Fach mit `KONTO_SITZUNG=aus` bleibt bei seinen eigenen Werten.
+  Die Fach-Routen für den Ferien-Abruf antworten dann mit 409, der Reiter „Ferien“ fehlt im Fach. Bis ein Plattform-Admin unter
+  „Einstellungen“ einmal „Für alle Fächer übernehmen“ drückt, gilt in jedem Fach weiter seine eigene Ferienliste; die Übernahme braucht
+  ein erreichbares OpenHolidays. Nach dem Einschalten also gleich übernehmen und prüfen, dass die Liste stimmt.
 - **Testsystem:** `TESTSYSTEM_HINWEIS` zeigt das Banner und schaltet zugleich die Messseite `/spike-0b` und das Callback-Präfix `spike.`
   frei. In der Produktion nie setzen: `scripts/deploy-merici.sh` (Update) und `neu-anlegen` brechen ab, wenn die `.env` der Produktion ihn setzt.
 - **Abmelden und IServ:** „Abmelden“ beendet nur die Sitzung in Merici, mit `KONTO_SITZUNG=an` in allen Fächern und auf allen Geräten

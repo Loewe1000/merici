@@ -1,13 +1,15 @@
 // Schulferien Niedersachsens in der Datenbank (Schema 40, Tabelle school_holidays). Der Server lädt sie beim Start und nach
 // jeder Änderung in den gemeinsamen Schulkalender (setFerien in src/shared/schoolcalendar.ts); der Browser holt sie über
 // GET /api/calendar/ferien. Admins können sie in der Verwaltung („Ferien“) von openholidaysapi.org aktualisieren:
-// zuerst eine Vorschau (neu / geändert / entfällt), erst „Übernehmen“ speichert. Kein automatischer Abruf.
+// zuerst eine Vorschau (neu / geändert / entfällt), erst „Übernehmen“ speichert. Kein automatischer Abruf. Abruf und Vergleich: ferien-abruf.ts.
 //
-// OpenHolidays-API: GET https://openholidaysapi.org/SchoolHolidays?countryIsoCode=DE&subdivisionCode=DE-NI&languageIsoCode=DE&validFrom=…&validTo=…
-// Antwort: Liste von { id, startDate, endDate, type: "School", name: [{ language, text }], regionalScope, temporalScope,
-// nationwide, subdivisions: [{ code, shortName }] }. Der Zeitraum darf höchstens etwa drei Jahre umfassen (sonst 400).
+// Gemeinsamer Container mit Konto-Schicht und KONTO_VERWALTUNG (Paket 17.3): Die Ferien gelten für alle Fächer (Schuleinstellung der Konto-Schicht, Schlüssel
+// „ferien“, konto/schul-einstellung.ts) und werden nur noch in der Verwaltung an der Wurzel abgerufen (einmal für alle Fächer). Jedes Fach liest dann
+// die globale Liste; solange es keine gibt, seine eigene (Rückfall). school_holidays wird dann nicht mehr geschrieben, aber nie gelöscht. Die
+// Fach-Routen zum Abrufen und Übernehmen antworten mit 409 (Code verwaltung). Ändert die Verwaltung die Liste, gleicht jedes Fach seinen
+// Schulkalender beim nächsten Aufruf ab (ferienAbgleich, höchstens alle 10 Sekunden eine kleine Abfrage) und leert seinen Zwischenspeicher.
 
-import { Hono, type Context } from "hono";
+import { Hono, type Context, type MiddlewareHandler } from "hono";
 import crypto from "node:crypto";
 import type { Config } from "@app/server/config.ts";
 import { all, run, transaction, type Db } from "@app/server/db.ts";
@@ -15,106 +17,90 @@ import { HttpError } from "./errors.ts";
 import { isAdmin } from "./sessions.ts";
 import type { AppEnv } from "@app/server/api.ts";
 import { setFerien } from "../src/shared/schoolcalendar.ts";
-import type { FerienList, FerienPreview, FerienRow } from "@app/src/shared/api-types.ts";
+import type { FerienList, FerienPreview, FerienRow } from "../src/shared/ferien-types.ts";
+import { ferienBekanntBis } from "../src/shared/ferien-types.ts";
+import { FERIEN_LAND, ferienVorschau } from "./ferien-abruf.ts";
+import { liesSchulEinstellung, schulEinstellungGlobal, schulEinstellungStand } from "./konto/schul-einstellung.ts";
+import { invalidateAll } from "./cache.ts";
 
-const STATE = "NI";
-const SUBDIVISION = "DE-NI";
-const API = "https://openholidaysapi.org/SchoolHolidays";
-const TIMEOUT_MS = 10_000;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export { diffFerien, fetchOpenHolidays, fetchRange, setFerienClock } from "./ferien-abruf.ts";
+
+const STATE = FERIEN_LAND;
 
 interface DbRow { id: string; from_date: string; to_date: string; name: string; source: string; updated_at: string }
 const toRow = (row: DbRow): FerienRow => ({ id: row.id, from: row.from_date, to: row.to_date, name: row.name, source: row.source === "openholidays" ? "openholidays" : "builtin", updatedAt: row.updated_at });
 
-export function listFerien(db: Db): FerienRow[] {
+/** Nur die Ferien dieses Fachs (school_holidays), ohne die Einstellung für alle Fächer */
+export function listFachFerien(db: Db): FerienRow[] {
   return all<DbRow>(db, "SELECT id, from_date, to_date, name, source, updated_at FROM school_holidays WHERE state = ? ORDER BY from_date, to_date", STATE).map(toRow);
 }
 
+/** Die geltenden Ferien: mit Einstellung für alle Fächer deren Liste, sonst (und solange es keine gibt) die des Fachs */
+export function listFerien(db: Db): FerienRow[] {
+  return liesFerien(db).liste;
+}
+
+/** Wie listFerien, dazu woher die Liste kommt */
+export function liesFerien(db: Db): { liste: FerienRow[]; global: boolean } {
+  const r = liesSchulEinstellung(db, "ferien", () => null);
+  if (r.wert) return { liste: r.wert.liste.map((z) => ({ ...z })), global: true };
+  return { liste: listFachFerien(db), global: false };
+}
+
+/** Stand der globalen Ferien, mit dem der Schulkalender dieses Prozesses zuletzt geladen wurde (je Verbindung) */
+const geladenMit = new WeakMap<object, string | null>();
+
 /** Ferien aus der Datenbank in den Schulkalender übernehmen (beim Start und nach jeder Änderung) */
 export function loadFerien(db: Db) {
+  try {
+    geladenMit.set(db, schulEinstellungStand(db, "ferien"));
+  } catch { geladenMit.set(db, null); }
   try {
     const rows = listFerien(db);
     if (rows.length) setFerien(rows.map((row) => [row.from, row.to, row.name] as const));
   } catch { /* Tabelle fehlt (sehr alte Datenbank): eingebaute Ferien bleiben */ }
 }
 
-function ferienList(db: Db): FerienList {
-  const holidays = listFerien(db);
-  return { holidays, knownUntil: holidays.reduce<string | null>((max, row) => (!max || row.to > max ? row.to : max), null) };
+const ABGLEICH_MS = 10_000;
+const letzterAbgleich = new WeakMap<object, number>();
+
+/**
+ * Abgleich mit den Ferien für alle Fächer (nur mit globaler Einstellung): höchstens alle 10 Sekunden ein Blick auf den Stand; hat ihn die Verwaltung
+ * geändert, lädt das Fach seinen Schulkalender neu und leert seinen Zwischenspeicher (Auswertungen mit Schultagen). Liefert true bei einem Neuladen.
+ */
+export function ferienAbgleichen(db: Db, jetzt = Date.now()): boolean {
+  const zuletzt = letzterAbgleich.get(db) ?? 0;
+  if (jetzt - zuletzt < ABGLEICH_MS && jetzt >= zuletzt) return false;
+  letzterAbgleich.set(db, jetzt);
+  let stand: string | null;
+  try { stand = schulEinstellungStand(db, "ferien"); } catch { return false; }
+  if (stand === null && !geladenMit.has(db)) return false;
+  if ((geladenMit.get(db) ?? null) === stand) return false;
+  loadFerien(db);
+  invalidateAll(db);
+  return true;
 }
 
-type Item = { from: string; to: string; name: string };
-
-/** Zeitraum der Abfrage: 1. Januar des laufenden Jahres bis 31. Dezember in zwei Jahren (die API erlaubt höchstens rund drei Jahre) */
-export function fetchRange(today = new Date()): { from: string; to: string } {
-  const year = today.getFullYear();
-  return { from: `${year}-01-01`, to: `${year + 2}-12-31` };
+/** Middleware je Fach (app.ts): Abgleich der Ferien für alle Fächer vor jeder Anfrage (billig, gedrosselt); ohne globale Einstellung nichts */
+export function ferienAbgleich(db: Db): MiddlewareHandler {
+  return async (_c, next) => {
+    try { ferienAbgleichen(db); } catch (fehler) { console.error(`[ferien] Abgleich fehlgeschlagen: ${(fehler as Error).message}`); }
+    await next();
+  };
 }
 
-/** Landesweite Schulferien Niedersachsens von OpenHolidays holen; Fehler als HttpError 503 mit freundlicher Meldung */
-export async function fetchOpenHolidays(range = fetchRange()): Promise<Item[]> {
-  const url = `${API}?countryIsoCode=DE&subdivisionCode=${SUBDIVISION}&languageIsoCode=DE&validFrom=${range.from}&validTo=${range.to}`;
-  let response: Response;
-  try {
-    response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-  } catch (error) {
-    const timeout = (error as Error)?.name === "TimeoutError" || (error as Error)?.name === "AbortError";
-    throw new HttpError(503, timeout ? "OpenHolidays antwortet nicht (nach 10 Sekunden abgebrochen). Bitte später noch einmal versuchen." : "OpenHolidays ist nicht erreichbar. Bitte später noch einmal versuchen.");
-  }
-  if (!response.ok) throw new HttpError(503, `OpenHolidays hat die Anfrage abgelehnt (Status ${response.status}). Bitte später noch einmal versuchen.`);
-  let data: unknown;
-  try { data = await response.json(); } catch { throw new HttpError(503, "OpenHolidays hat eine unlesbare Antwort geschickt."); }
-  if (!Array.isArray(data)) throw new HttpError(503, "OpenHolidays hat eine unerwartete Antwort geschickt.");
-  const items: Item[] = [];
-  for (const entry of data as Record<string, unknown>[]) {
-    if (!entry || typeof entry !== "object") continue;
-    const { startDate, endDate } = entry;
-    if (typeof startDate !== "string" || typeof endDate !== "string" || !DAY.test(startDate) || !DAY.test(endDate) || endDate < startDate) continue;
-    if (entry.type !== undefined && entry.type !== "School") continue;
-    // nur Ferien für ganz Niedersachsen: Einträge, die nur für Teilgebiete gelten (Untergliederung ungleich DE-NI), bleiben draußen
-    const subs = Array.isArray(entry.subdivisions) ? (entry.subdivisions as { code?: unknown }[]).map((s) => s?.code) : [];
-    if (subs.length && !subs.includes(SUBDIVISION)) continue;
-    const names = Array.isArray(entry.name) ? (entry.name as { language?: unknown; text?: unknown }[]) : [];
-    const text = (names.find((n) => n?.language === "DE") ?? names[0])?.text;
-    items.push({ from: startDate, to: endDate, name: typeof text === "string" && text.trim() ? text.trim() : "Ferien" });
-  }
-  return items;
+function ferienList(db: Db): FerienList & { global: boolean } {
+  const { liste, global } = liesFerien(db);
+  return { holidays: liste, knownUntil: ferienBekanntBis(liste), global };
 }
 
-/** Vergleich: Ferien in der Datenbank (im Zeitraum) gegen die abgerufenen */
-export function diffFerien(current: FerienRow[], fetched: Item[], range: { from: string; to: string }): FerienPreview["changes"] & { unchanged: number } {
-  const known = current.filter((row) => row.to >= range.from && row.from <= range.to);
-  const remaining = [...known];
-  const added: Item[] = [];
-  const changed: { old: FerienRow; new: Item }[] = [];
-  let unchanged = 0;
-  const take = (match: (row: FerienRow) => boolean) => { const at = remaining.findIndex(match); return at < 0 ? null : remaining.splice(at, 1)[0]; };
-  const rest: Item[] = [];
-  for (const item of fetched) {
-    const same = take((row) => row.from === item.from && row.to === item.to);
-    if (!same) { rest.push(item); continue; }
-    if (same.name === item.name) unchanged++;
-    else changed.push({ old: same, new: item });
-  }
-  for (const item of rest) {
-    // gleicher Name und überlappende Tage: Termin verschoben
-    const moved = take((row) => row.name === item.name && row.from <= item.to && row.to >= item.from);
-    if (moved) changed.push({ old: moved, new: item });
-    else added.push(item);
-  }
-  return { added, changed, removed: remaining, unchanged };
+async function buildPreview(db: Db): Promise<{ preview: FerienPreview; fetched: { from: string; to: string; name: string }[]; range: { from: string; to: string } }> {
+  return ferienVorschau(listFachFerien(db));
 }
 
-/** „Heute“ für den Abrufzeitraum – in Tests fest einstellbar, damit sie nicht vom Kalenderjahr abhängen */
-let clock: () => Date = () => new Date();
-export function setFerienClock(next: (() => Date) | null) { clock = next ?? (() => new Date()); }
-
-async function buildPreview(db: Db): Promise<{ preview: FerienPreview; fetched: Item[]; range: { from: string; to: string } }> {
-  const range = fetchRange(clock());
-  const fetched = await fetchOpenHolidays(range);
-  if (!fetched.length) throw new HttpError(503, "OpenHolidays hat für diesen Zeitraum keine Ferien geliefert. Es wurde nichts geändert.");
-  const { unchanged, ...changes } = diffFerien(listFerien(db), fetched, range);
-  return { preview: { range, fetched: fetched.length, unchanged, changes }, fetched, range };
+/** Mit Einstellung für alle Fächer ändert kein Fach die Ferien selbst */
+function verlangeFachFerien(db: Db) {
+  if (schulEinstellungGlobal(db)) throw new HttpError(409, "Die Ferien gelten für alle Fächer und werden in der Verwaltung eingestellt.", { code: "verwaltung" });
 }
 
 function requireFerienAdmin(c: Context<AppEnv>, config: Config) {
@@ -143,11 +129,13 @@ export function ferienAdminRoutes({ db, config }: { db: Db; config: Config }) {
   });
   app.post("/preview", async (c) => {
     requireFerienAdmin(c, config);
+    verlangeFachFerien(db);
     return c.json((await buildPreview(db)).preview);
   });
   // Übernehmen holt die Ferien frisch und wendet genau den Vergleich an (der Browser schickt keine Daten mit)
   app.post("/apply", async (c) => {
     requireFerienAdmin(c, config);
+    verlangeFachFerien(db);
     const { preview, fetched, range } = await buildPreview(db);
     const now = new Date().toISOString();
     transaction(db, () => {

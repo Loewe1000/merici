@@ -35,7 +35,7 @@ import type { BlockCatalog, TaskFactory } from "./blocks.ts";
 import type { PracticeSheet } from "../src/shared/api-types.ts";
 import { mcpHandler } from "@schule/kern/server/mcp/http.ts";
 import { pwaRoutes } from "@schule/kern/server/pwa.ts";
-import { loadFerien } from "@schule/kern/server/ferien.ts";
+import { ferienAbgleich, loadFerien } from "@schule/kern/server/ferien.ts";
 import { activityRoutes } from "@schule/kern/server/activities.ts";
 import { createFingerprinter, type Fingerprinter } from "@schule/luecken/server/reviews.ts";
 import { basisPfad, indexSeite as indexSeiteFuer } from "@schule/kern/server/basis.ts";
@@ -75,6 +75,8 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
 
   const app = new Hono<AppEnv>();
   app.use("*", cacheInvalidation(db));
+  // Ferien für alle Fächer (Paket 17.3): Schulkalender abgleichen, wenn die Verwaltung sie geändert hat (gedrosselt; ohne Schalter nichts)
+  app.use("*", ferienAbgleich(db));
   // Konto-Sitzung (kern/server/konto): Cookie-Wächter gegen doppelte Sitzungs-Cookies, wirksam nur mit KONTO_SITZUNG=an im Fach
   app.use("*", kontoCookieWaechter({ db, fachCookie: SESSION_COOKIE, publicUrl: config.publicUrl, secure: config.cookieSecure }));
 

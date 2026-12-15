@@ -8,6 +8,8 @@
 // 2. Benachrichtigungen für alle Fächer (konto__benachrichtigung): je Art ein Eintrag für alle Fächer (fach NULL) und je Fach eine Abweichung.
 //    Beim Versand eines Fachs gilt der erste Treffer: Eintrag dieses Fachs, sonst Eintrag für alle Fächer, sonst die bisherige Einstellung
 //    im Fach (push_prefs, bleibt immer als Rückfallstufe stehen), sonst der Standard der Art. Personen ohne Zuordnung behalten nur die Fach-Einstellung.
+//    Der Standard der Art ist mit Konto-Schicht und KONTO_VERWALTUNG die Schuleinstellung „mitteilungen-standard“ (Paket 17.3, Fach-Zeile vor alle
+//    Fächer, schul-einstellung.ts artStandard; angewandt in push/store.ts pushPrefEnabled), sonst „aus“.
 //
 // Alles nur, wenn die Konto-Schicht läuft UND dieses Fach Konto-Sitzungen annimmt (KONTO_SITZUNG=an). Sonst liefern alle Funktionen
 // „nichts“ (keine Abos, keine Entscheidung), und das Fach verhält sich wie vorher.
@@ -312,7 +314,10 @@ export function kontoBenachrichtigung(db: DatabaseSync, userId: string, art: str
   return entscheideBenachrichtigung(benachrichtigungenDerPerson(p.k.roh, p.person), art, p.k.fach);
 }
 
-/** Reine Regel (Plan, Ergänzung Nr. 2): Fach, sonst alle Fächer, sonst undefined (Fach-Einstellung, dann Standard der Art) */
+/**
+ * Reine Regel (Plan, Ergänzung Nr. 2): Fach, sonst alle Fächer, sonst undefined (Fach-Einstellung, dann Standard der Art: mitteilungen-standard der
+ * Schuleinstellung, Paket 17.3, sonst aus; push/store.ts)
+ */
 export function entscheideBenachrichtigung(zeilen: readonly BenachrichtigungZeile[], art: string, fach: string): boolean | undefined {
   const eigen = zeilen.find((z) => z.art === art && z.fach === fach);
   if (eigen) return eigen.an === 1;

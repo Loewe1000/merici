@@ -4,7 +4,8 @@ import { request } from "../../api-basis";
 import { erzeugeKlassenleitungApi } from "../../klassenleitung-api";
 import { erzeugeKontoAdminApi } from "../../konto-admin-api";
 import { erzeugeUebersichtApi } from "../../uebersicht-api";
-import type { RollenMatrix, RollenSetzenAntwort, VerwaltungIch } from "../../shared/verwaltung-types";
+import type { RollenMatrix, RollenSetzenAntwort, SchulEinstellungAenderung, SchulEinstellungen, VerwaltungIch } from "../../shared/verwaltung-types";
+import type { FerienApplied, FerienPreview } from "../../shared/ferien-types";
 import { erzeugeUebersichtHref } from "../uebersicht/adressen";
 import type { KontoQuelle, UebersichtQuelle } from "../quellen";
 import type { VersionQuelle } from "../AdminVersion";
@@ -38,4 +39,13 @@ export const rollenApi = {
     request<{ ok: true; geaendert: boolean }>("POST", `${VERWALTUNG_API}/rollen/freigaben/${encodeURIComponent(id)}/bestaetigen`, {}, { quiet401: true }),
   ablehnen: (id: string): Promise<{ ok: true }> =>
     request<{ ok: true }>("POST", `${VERWALTUNG_API}/rollen/freigaben/${encodeURIComponent(id)}/ablehnen`, {}, { quiet401: true }),
+};
+
+/** Schuleinstellungen für alle Fächer (Paket 17.3) */
+export const einstellungenApi = {
+  laden: (): Promise<SchulEinstellungen> => request<SchulEinstellungen>("GET", `${VERWALTUNG_API}/einstellungen`, undefined, { cache: "no-store", quiet401: true }),
+  aendern: (a: SchulEinstellungAenderung): Promise<SchulEinstellungen> => request<SchulEinstellungen>("PUT", `${VERWALTUNG_API}/einstellungen`, a, { quiet401: true }),
+  ferienVorschau: (): Promise<FerienPreview> => request<FerienPreview>("GET", `${VERWALTUNG_API}/einstellungen/ferien/vorschau`, undefined, { cache: "no-store", quiet401: true }),
+  ferienUebernehmen: (): Promise<SchulEinstellungen & { applied: FerienApplied["applied"] }> =>
+    request<SchulEinstellungen & { applied: FerienApplied["applied"] }>("PUT", `${VERWALTUNG_API}/einstellungen`, { schluessel: "ferien", aktion: "uebernehmen" }, { quiet401: true }),
 };

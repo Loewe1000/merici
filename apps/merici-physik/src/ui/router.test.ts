@@ -278,13 +278,15 @@ test("Verwaltung: Umleitung alter Adressen nur, wenn sie zentral läuft; ohne Ko
   assert.deepEqual(parseHash("#/lehrkraft/verwaltung/konto"), { name: "teacherAdmin", tab: "konto" });
 });
 
-test("Verwaltung im Einzel-Container: Reiterliste unverändert (Admin sieht alles), mit der Verwaltung an der Wurzel ohne „Konten“ (nur Plattform-Admins)", () => {
+test("Verwaltung im Einzel-Container: Reiterliste unverändert (Admin sieht alles), mit der Verwaltung an der Wurzel ohne „Konten“ (nur Plattform-Admins), „Ferien“ und „Version“", () => {
   const lage = { admin: true, pruefen: true, mcp: true, einladungen: true, kontenSichtbar: true, verwaltungZentral: false, plattformAdmin: true };
   const liste = (l: typeof lage) => AREAS.flatMap((b) => b.tabs).filter(reiterErlaubt(l));
   assert.deepEqual(liste(lage), ["schule", "meldungen", "vorschlaege", "feedback", "kiantworten", "pruefung", "fehler", "benutzer", "rollen", "mcp", "ki", "anmeldung", "konto", "notfall", "einladungen", "benachrichtigungen", "ferien", "version"]);
-  assert.deepEqual(liste({ ...lage, verwaltungZentral: true }), ["schule", "meldungen", "vorschlaege", "feedback", "kiantworten", "pruefung", "fehler", "benutzer", "rollen", "mcp", "ki", "anmeldung", "notfall", "einladungen", "benachrichtigungen", "ferien", "version"]);
+  assert.deepEqual(liste({ ...lage, verwaltungZentral: true }), ["schule", "meldungen", "vorschlaege", "feedback", "kiantworten", "pruefung", "fehler", "benutzer", "rollen", "mcp", "ki", "anmeldung", "notfall", "einladungen", "benachrichtigungen"]);
   assert.deepEqual(liste({ ...lage, admin: false, einladungen: false, kontenSichtbar: false }), ["kiantworten", "pruefung", "mcp"], "Lehrkraft mit Prüfrecht und MCP");
   assert.deepEqual(liste({ ...lage, kontenSichtbar: false }).includes("konto"), false, "Konten nur mit Status");
   assert.equal(liste({ ...lage, verwaltungZentral: true, plattformAdmin: false }).includes("konto"), true, "Fach-Admin ohne Plattform-Recht behält „Konten“ (Fach-Zuordnungen)");
+  assert.equal(liste({ ...lage, verwaltungZentral: true, plattformAdmin: false }).includes("version"), true, "Fach-Admin ohne Plattform-Recht behält „Version“");
+  assert.equal(liste({ ...lage, verwaltungZentral: true, plattformAdmin: false }).includes("ferien"), false, "Ferien gelten für alle Fächer");
   assert.equal(liste({ ...lage, plattformAdmin: true }).includes("konto"), true, "ohne Verwaltung an der Wurzel bleibt „Konten“ auch für Plattform-Admins");
 });

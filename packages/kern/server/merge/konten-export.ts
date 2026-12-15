@@ -1,7 +1,8 @@
 // konten-export (Plan einheitliche Anmeldung, 3.4, 4.4, Paket 5b): schreibt die Entscheidungen von Menschen in eine verschlüsselte Datei, damit sie
 // den Rückweg (konten-zurueck) überleben: manuelle Verknüpfungen, bestätigte, abgelehnte und getrennte Zweifelsfälle samt der Sperrliste und den
 // Sperrmarken gelöschter Kinder, Sperren, die Entscheidungen der Plattform-Admins (konto__klassenlehrkraft, konto__klassenlehrkraft_kind,
-// konto__recht), das Salz der Sperrmarken, die Einschaltstichtage je Fach (konto__meta) und das Audit der Ereignisse. Nicht: konto__zugriff (8.4),
+// konto__recht), die Schuleinstellungen für alle Fächer (konto__schul_einstellung, Paket 17.3), das Salz der Sperrmarken, die Einschaltstichtage je
+// Fach (konto__meta) und das Audit der Ereignisse. Nicht: konto__zugriff (8.4),
 // Sitzungen, offene Zweifelsfälle (entstehen neu), Anträge und Freigaben.
 //
 // SCHLÜSSEL STATT person_id (Übersichten Runde 3, Nr. 33): konten-zurueck entfernt alle konto__*-Tabellen samt konto__person, und die Zeilen führen
@@ -102,6 +103,16 @@ export interface ExportRecht {
   vergeben_am: string;
   widerrufen_am: string | null;
 }
+/** Eine Schuleinstellung (Paket 17.3): wer zuletzt geändert hat, steht als Schlüssel der Person, nie als Konto-ID */
+export interface ExportSchulEinstellung {
+  schluessel: string;
+  /** leer: alle Fächer */
+  fach: string;
+  /** JSON wie in der Tabelle */
+  wert: string;
+  updated_at: string;
+  updated_by: string | null;
+}
 export interface ExportAudit {
   zeit: string;
   art: string;
@@ -125,6 +136,8 @@ export interface Entscheidungen {
   klassenlehrkraft: ExportKlassenlehrkraft[];
   klassenlehrkraftKind: ExportKind[];
   rechte: ExportRecht[];
+  /** fehlt in Dateien vor dem Konto-Schema 2 */
+  schulEinstellungen?: ExportSchulEinstellung[];
   audit: ExportAudit[];
 }
 
@@ -151,6 +164,7 @@ export interface ExportZahlen {
   klassenlehrkraft: number;
   klassenlehrkraftKind: number;
   rechte: number;
+  schulEinstellungen: number;
   audit: number;
   einschaltstichtage: number;
   /** Einträge, deren Person keine Zuordnung mehr hatte und die deshalb nicht in die Datei kamen */
@@ -294,6 +308,12 @@ export function liesEntscheidungen(db: DatabaseSync): { inhalt: Entscheidungen; 
     rechtListe.push({ person: p, recht: String(z.recht), vergeben_von: von(z.vergeben_von), vergeben_am: String(z.vergeben_am), widerrufen_am: text(z.widerrufen_am) });
   }
 
+  const schulDa = !!db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'konto__schul_einstellung'").get();
+  const schulEinstellungen: ExportSchulEinstellung[] = schulDa
+    ? alle<{ schluessel: string; fach: string; wert: string; updated_at: string; updated_by_person: string | null }>(db, "SELECT schluessel, fach, wert, updated_at, updated_by_person FROM konto__schul_einstellung ORDER BY schluessel, fach")
+      .map((z) => ({ schluessel: z.schluessel, fach: z.fach, wert: z.wert, updated_at: z.updated_at, updated_by: von(z.updated_by_person) }))
+    : [];
+
   const audit: ExportAudit[] = alle<{ zeit: string; art: string; person_id: string | null; fach: string | null; zahl: number | null }>(db, "SELECT zeit, art, person_id, fach, zahl FROM konto__audit ORDER BY id").map((a) => {
     const m = a.person_id ? (je.get(ziel(a.person_id)) ?? []) : [];
     const sch = [...new Set(m.flatMap((x) => x.schluessel))];
@@ -311,6 +331,7 @@ export function liesEntscheidungen(db: DatabaseSync): { inhalt: Entscheidungen; 
       klassenlehrkraft: klassenListe,
       klassenlehrkraftKind: kindListe,
       rechte: sortiert(rechtListe, (r) => `${r.person}\u0000${r.recht}\u0000${r.vergeben_am}`),
+      schulEinstellungen,
       audit,
     },
     verworfen,
@@ -335,6 +356,8 @@ export function berechneStand(e: Entscheidungen): Stand {
   abschnitt("klassenlehrkraft", e.klassenlehrkraft);
   abschnitt("klassenlehrkraftKind", e.klassenlehrkraftKind);
   abschnitt("rechte", e.rechte);
+  // erst ab Konto-Schema 2 und nur mit Zeilen: Ein leerer Abschnitt zählt wie ein fehlender, so bleiben ältere Exporte (ohne ihn) aktuell
+  if (e.schulEinstellungen?.length) abschnitt("schulEinstellungen", e.schulEinstellungen);
   abschnitte.meta.zeilen = 1 + Object.keys(e.meta.einschaltstichtage).length;
   return { abschnitte, gesamt: hashVon(Object.entries(abschnitte)) };
 }
@@ -364,6 +387,7 @@ export function zaehleExport(e: Entscheidungen, verworfen: number): ExportZahlen
     klassenlehrkraft: e.klassenlehrkraft.length,
     klassenlehrkraftKind: e.klassenlehrkraftKind.length,
     rechte: e.rechte.length,
+    schulEinstellungen: e.schulEinstellungen?.length ?? 0,
     audit: e.audit.length,
     einschaltstichtage: Object.keys(e.meta.einschaltstichtage).length,
     verworfenOhnePerson: verworfen,
@@ -384,6 +408,7 @@ export function leseDokument(klartext: Buffer): ExportDokument {
   if (d.format !== EXPORT_FORMAT || d.version !== 1) throw new KontoFehler("export", "Die Exportdatei hat ein unbekanntes Format oder eine unbekannte Fassung.");
   for (const k of ["personen", "vorschlaege", "klassenlehrkraft", "klassenlehrkraftKind", "rechte", "audit"] as const)
     if (!Array.isArray(d[k])) throw new KontoFehler("export", `Der Exportdatei fehlt der Abschnitt ${k}.`);
+  if (d.schulEinstellungen !== undefined && !Array.isArray(d.schulEinstellungen)) throw new KontoFehler("export", "Der Abschnitt schulEinstellungen der Exportdatei ist unlesbar.");
   if (!d.meta || typeof d.meta.sperrSalz !== "string" || d.meta.sperrSalz.length < 32) throw new KontoFehler("export", "Der Exportdatei fehlt das Salz der Sperrmarken.");
   if (d.meta.schemaVersion > KONTO_SCHEMA_VERSION) throw new KontoFehler("export", `Die Exportdatei stammt aus dem Konto-Schema ${d.meta.schemaVersion}, dieser Code kennt nur ${KONTO_SCHEMA_VERSION}.`);
   const neu = berechneStand(d);

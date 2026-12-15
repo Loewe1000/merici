@@ -29,6 +29,7 @@ import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { entzieheKontoSitzungen, weigereGesperrte } from "./konto/sitzung.ts";
 import { clientIp } from "./reports.ts";
 import { adminConfiguredByChecks } from "./admin-checks.ts";
+import { liesSchulEinstellung, schulEinstellungGlobal, schulnameAusEinrichtung } from "./konto/schul-einstellung.ts";
 import { ADMIN_ROLE, LOCAL_ORIGIN } from "./local-admin-schema.ts";
 import { LOCAL_ADMIN_MIN_PASSWORD, type AdminLoginStatus, type AuthAuditEntry, type LocalAdminSettings, type SetupStatus } from "../src/shared/local-admin-types.ts";
 
@@ -148,10 +149,10 @@ export function listAudit(db: Db, limit = 30): AuthAuditEntry[] {
   ).map((row) => ({ at: row.at, action: row.action, actorName: row.name, detail: row.detail }));
 }
 
-/** Schulname: SCHOOL_NAME aus der .env vor dem Wert aus der Einrichtung, sonst der Standard der App.
- *  Für GET /api/config: schoolName: schoolNameOf(db, config.schoolName) */
+/** Schulname: SCHOOL_NAME aus der .env vor dem Wert für alle Fächer (gemeinsamer Container mit Konto-Schicht und KONTO_VERWALTUNG, Paket 17.3), dann
+ *  dem Wert aus der Einrichtung im Fach, sonst der Standard der App. Für GET /api/config: schoolName: schoolNameOf(db, config.schoolName) */
 export function schoolNameOf(db: Db, fallback: string): string {
-  return process.env.SCHOOL_NAME?.trim() || getSetting(db, SETTING_SCHOOL_NAME) || fallback;
+  return liesSchulEinstellung(db, "schulname", () => getSetting(db, SETTING_SCHOOL_NAME) || fallback).wert;
 }
 
 /** LOCAL_ADMIN=force in der .env */
@@ -216,14 +217,18 @@ export async function completeSetup(db: Db, config: Pick<LocalAdminConfig, "admi
   const password = checkNewPassword(input.password);
   const school = cleanName(input.schoolName, "den Schulnamen", 120, false);
   const hash = await hashPassword(password);
-  return transaction(db, () => {
+  // mit dem Schulnamen für alle Fächer (Paket 17.3) schreibt das Fach ihn nicht mehr selbst; er wird der Wert für alle Fächer, wenn es noch keinen gibt
+  const global = schulEinstellungGlobal(db);
+  const id = transaction(db, () => {
     if (!setupNeeded(db, config)) throw new HttpError(409, "Dieser Server ist schon eingerichtet.");
     const id = insertLocalAdmin(db, name, login, hash, null);
-    if (school) setSetting(db, SETTING_SCHOOL_NAME, school, id);
+    if (school && !global) setSetting(db, SETTING_SCHOOL_NAME, school, id);
     setSetting(db, SETTING_SETUP_DONE, nowIso(), id);
     audit(db, id, "setup", `Anmeldename ${login}${school ? ", Schulname gesetzt" : ""}`);
     return id;
   });
+  if (school && global) schulnameAusEinrichtung(db, school);
+  return id;
 }
 
 /** Passwort des eigenen lokalen Kontos ändern (aktuelles Passwort nötig) */

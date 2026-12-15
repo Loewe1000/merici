@@ -50,12 +50,15 @@ export const AUDIT_ARTEN = [
   /** Rolle in einem Fach vergeben oder entzogen (Paket 17.2, Verwaltung an der Wurzel): Person ist die Berechtigte, Fach und Rolle, keine Namen */
   "rolle-vergeben",
   "rolle-entzogen",
+  /** Schuleinstellung für alle Fächer oder eine Abweichung je Fach geändert (Paket 17.3): Person hat geändert, Fach (leer: alle Fächer), der Schlüssel
+   *  steht in der Spalte rolle (schulname, ferien, mitteilungen-standard, email-standard), nie der Wert */
+  "schuleinstellung-geaendert",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
 
 export function kontoAudit(roh: KontoRoh, art: AuditArt, person: string | null, opt: { fach?: string; zahl?: number; zeit?: string; rolle?: string } = {}) {
   if (opt.rolle !== undefined) {
-    // Spalte rolle (nachgetragen, schema.ts): nur die Einträge zu Rollen je Fach tragen sie
+    // Spalte rolle (nachgetragen, schema.ts): nur die Einträge zu Rollen je Fach (Rolle) und zu Schuleinstellungen (Schlüssel) tragen sie
     schreibe(roh, "INSERT INTO konto__audit (zeit, art, person_id, fach, zahl, rolle) VALUES (?, ?, ?, ?, ?, ?)", opt.zeit ?? new Date().toISOString(), art, person, opt.fach ?? null, opt.zahl ?? null, opt.rolle);
     return;
   }

@@ -127,7 +127,7 @@ export function alsPlattformAdmin(sicht: VerwaltungsSicht | null): PlattformAdmi
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Beleg der Verwaltung (Person, Art, Ziel-Fach, Ablauf 60 Sekunden). Eigener Zweck im Schlüssel: Ein Beleg der Kennzahlen gilt hier nie.
 
-export type BelegArt = "rollen" | "rollen-plattform" | "fach-admins" | "rollen-liste" | "rollen-liste-plattform" | "rolle-setzen" | "rolle-setzen-plattform";
+export type BelegArt = "rollen" | "rollen-plattform" | "fach-admins" | "rollen-liste" | "rollen-liste-plattform" | "rolle-setzen" | "rolle-setzen-plattform" | "code-ips";
 export interface VerwaltungsBeleg { person: string; art: BelegArt; ziel: string }
 
 const schluessel = (geheimnis: string) => crypto.createHmac("sha256", geheimnis).update("verwaltung-beleg").digest();
@@ -233,8 +233,38 @@ export function verwaltungInternRouten(deps: VerwaltungInternDeps): Hono {
       return c.json({ fach, personen });
     });
   });
+  // Freigeschaltete Adressen der Code-Drosselung dieses Fachs (Paket 17.3, nur lesend in den Einstellungen der Verwaltung); Beleg nur für Plattform-Admins.
+  // Bleibt je Fach gespeichert und gezählt (app_settings „code-trusted-ips“, code-throttle.ts), geändert wird es weiter im Fach.
+  app.get("/code-ips", (c) => {
+    if (!kontoVerwaltungAn(env()) || !istInternerAufruf(c.req.header("x-konto-intern"), env())) return nichts(c);
+    const fach = kontoFach(deps.db);
+    const person = c.req.header(PERSON_KOPF) ?? "";
+    if (!fach || !person || person.length > 100 || c.req.header(ART_KOPF) !== "code-ips") return nichts(c);
+    if (pruefeVerwaltungsBeleg(c.req.header(BELEG_KOPF), { person, art: "code-ips", ziel: fach }, env(), jetzt()) !== "ok") return nichts(c);
+    let ips: string[] = [];
+    try {
+      const roh = (deps.db.prepare("SELECT value FROM app_settings WHERE key = 'code-trusted-ips'").get() as { value: string } | undefined)?.value;
+      const liste: unknown = roh ? JSON.parse(roh) : [];
+      ips = Array.isArray(liste) ? liste.filter((x): x is string => typeof x === "string" && x.length <= 60).slice(0, 100) : [];
+    } catch { /* Tabelle fehlt oder unlesbar: keine Einträge */ }
+    return c.json({ fach, ips });
+  });
   app.all("*", nichts);
   return app;
+}
+
+/** Freigeschaltete Adressen aller Fächer (nur Plattform-Admins), parallel, 3 Sekunden je Fach; ein Fach ohne Antwort steht mit null */
+export async function codeIpsAllerFaecher(sicht: VerwaltungsSicht, o: { tor: FachTor; env?: Umgebung; jetzt?: number }): Promise<{ fach: string; ips: string[] | null }[]> {
+  const env = o.env ?? process.env;
+  if (!sicht.plattformAdmin) return [];
+  const faecher = faecherListe(env).filter((f) => FACH_NAME.test(f));
+  return Promise.all(faecher.map(async (fach) => {
+    const beleg = bildeVerwaltungsBeleg({ person: sicht.personId, art: "code-ips", ziel: fach }, env, o.jetzt);
+    if (!beleg) return { fach, ips: null };
+    const r = await o.tor(fach, { methode: "GET", pfad: "/code-ips", header: { [BELEG_KOPF]: beleg, [PERSON_KOPF]: sicht.personId, [ART_KOPF]: "code-ips" }, fristMs: TEILFRIST_MS });
+    const ips = r.ok && r.body && r.body.fach === fach && Array.isArray(r.body.ips) ? r.body.ips.filter((x): x is string => typeof x === "string" && x.length <= 60) : null;
+    return { fach, ips };
+  }));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------

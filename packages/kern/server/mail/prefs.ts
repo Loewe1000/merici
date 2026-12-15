@@ -1,6 +1,7 @@
 // Einstellungen je Person und Art, Adressen aus dem IServ-Login.
 //
-// Vorgaben: Lehrkräfte bekommen nur Mails zu Klasse gegen Klasse (abschaltbar). Die Übersicht über neue Rückmeldungen
+// Vorgaben: Lehrkräfte bekommen nur Mails zu Klasse gegen Klasse (abschaltbar). Im gemeinsamen Container mit Konto-Schicht und KONTO_VERWALTUNG legt
+// die Verwaltung die Vorgabe je Art fest (Schuleinstellung „email-standard“, Paket 17.3; standardFor). Die Übersicht über neue Rückmeldungen
 // (Meldungen zu Aufgaben, Feedback, Vorschläge) bekommen nur Admins (isAdmin der App), die sie auch bearbeiten. Schüler:innen
 // bekommen nichts, bis sie selbst etwas einschalten. Die Adresse eines Kindes wird nur gespeichert, solange es mindestens eine Art eingeschaltet hat; schaltet
 // es alles aus, wird sie gelöscht. Beim Einschalten ohne gespeicherte Adresse kommt sie mit der nächsten Anmeldung.
@@ -9,6 +10,8 @@ import { all, get, nowIso, run, type Db, type UserRow } from "@app/server/db.ts"
 import { isAdmin } from "../sessions.ts";
 import { SSO_ADMIN_SQL } from "../sso-admins.ts";
 import type { MailKind, MailRhythm, MailSettings } from "../../src/shared/mail-types.ts";
+import { artStandard, istKinderMailArt } from "../konto/schul-einstellung.ts";
+import type { StandardArt } from "../../src/shared/verwaltung-types.ts";
 
 export type { MailKind, MailRhythm, MailSettings };
 
@@ -98,11 +101,24 @@ export const MAIL_KIND_INFO: Record<MailKind, MailKindInfo> = {
   },
 };
 
-/** Vorgabe der Art für die Person; undefined = die Art gibt es für sie nicht */
+/** Vorgabe der Art für die Person laut Code; undefined = die Art gibt es für sie nicht */
 export function defaultFor(kind: MailKind, user: AdminProbe): boolean | undefined {
   const defaults = MAIL_KIND_INFO[kind].defaults;
   if (defaults.admin !== undefined) return isMailAdmin(user) ? defaults.admin : undefined;
   return defaults[user.role];
+}
+
+/**
+ * Vorgabe der Art für Personen ohne eigene Wahl: Schuleinstellung „email-standard“ (Fach vor alle Fächer, Paket 17.3, nur mit Konto-Schicht,
+ * Konto-Sitzung und KONTO_VERWALTUNG), sonst die Vorgabe im Code. undefined = die Art gibt es für die Person nicht (daran ändert die Schuleinstellung
+ * nichts). Kinder bekommen nie E-Mails ohne eigene Zustimmung: Für sie zählt die Schuleinstellung nur, wenn sie „aus“ sagt (die Prüfung beim Speichern
+ * lässt „an“ für Kinder-Arten ohnehin nicht zu, das hier ist die zweite Sicherung).
+ */
+export function standardFor(db: Db, kind: MailKind, user: AdminProbe, schule: boolean | undefined = artStandard(db, "email-standard", kind)): boolean | undefined {
+  const code = defaultFor(kind, user);
+  if (code === undefined) return undefined;
+  if (user.role === "student" || istKinderMailArt(kind)) return schule === false ? false : code;
+  return schule ?? code;
 }
 
 const textFor = (kind: MailKind, user: MailUser): string => {
@@ -176,7 +192,7 @@ export const kindsFor = (user: AdminProbe): MailKind[] => MAIL_KINDS.filter((kin
 
 /** Ist die Art für die Person eingeschaltet? (Arten, die es für die Rolle nicht gibt: nein) */
 export function mailEnabled(db: Db, user: MailUser, kind: MailKind): boolean {
-  const fallback = defaultFor(kind, user);
+  const fallback = standardFor(db, kind, user);
   if (fallback === undefined) return false;
   const row = get<{ enabled: number }>(db, "SELECT enabled FROM mail_prefs WHERE user_id = ? AND kind = ?", user.id, kind);
   return row ? row.enabled === 1 : fallback;
@@ -243,6 +259,7 @@ export function mailSettings(db: Db, user: MailUser, live: boolean, push: { publ
 export function recipientsWith(db: Db, role: Role, kind: MailKind): { id: string; name: string; account: string | null; email: string; hour: number; rhythm: MailRhythm }[] {
   const info = MAIL_KIND_INFO[kind];
   const allowed = new Set(info.hours?.map((h) => h.hour) ?? []);
+  const schule = artStandard(db, "email-standard", kind);
   return all<{ id: string; role: Role; name: string; account: string | null; admin_role: number; sso_admin: number; email: string; enabled: number | null; hour: number | null; rhythm: string | null }>(
     db,
     `SELECT ${MAIL_USER_SQL}, u.name, a.email, p.enabled, t.hour, r.rhythm FROM users u JOIN mail_addresses a ON a.user_id = u.id
@@ -252,11 +269,23 @@ export function recipientsWith(db: Db, role: Role, kind: MailKind): { id: string
      WHERE u.role = ?`,
     kind, kind, kind, role,
   ).filter((row) => {
-    const fallback = defaultFor(kind, { role, account: row.account, admin_role: row.admin_role, sso_admin: row.sso_admin });
+    const fallback = standardFor(db, kind, { role, account: row.account, admin_role: row.admin_role, sso_admin: row.sso_admin }, schule);
     return fallback !== undefined && (row.enabled === null ? fallback : row.enabled === 1);
   }).map(({ enabled: _enabled, admin_role: _adminRole, sso_admin: _ssoAdmin, role: _role, ...row }) => ({
     ...row,
     hour: row.hour !== null && allowed.has(row.hour) ? row.hour : info.defaultHour ?? 0,
     rhythm: info.rhythms?.find((x) => x.value === row.rhythm)?.value ?? info.defaultRhythm ?? "taeglich",
   }));
+}
+
+/**
+ * Arten für die Schuleinstellungen der Verwaltung (Paket 17.3): Name, für wen, Vorgabe der E-Mail im Code (Mitteilungen sind im Code immer aus). Die
+ * Tabelle der E-Mails lässt die Kinder-Arten weg (einstellungen-routen.ts standardTabelle): E-Mails an Kinder schalten nur die Kinder selbst ein.
+ */
+export function standardArten(): StandardArt[] {
+  return MAIL_KINDS.map((kind) => {
+    const d = MAIL_KIND_INFO[kind].defaults;
+    const fuer: StandardArt["fuer"] = d.admin !== undefined ? "Admins" : d.teacher !== undefined ? "Lehrkräfte" : "Kinder";
+    return { art: kind, label: MAIL_KIND_INFO[kind].label, fuer, email: (d.admin ?? d.teacher ?? d.student) === true };
+  });
 }

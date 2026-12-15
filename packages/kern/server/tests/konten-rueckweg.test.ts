@@ -744,3 +744,48 @@ test("CLI: konten-export, -zurueck, -import mit --passphrase-stdin; ohne Passphr
   assert.match(w.stdout, /Trockenlauf/);
   ohneGeheimnisse(w.stdout + w.stderr, "Ausgabe von konten-wiederanwenden");
 });
+
+test("Schuleinstellungen (Paket 17.3): im Export mit Schlüssel statt Konto-ID, Rückweg lässt Schulname und Ferien der Fächer stehen, Import bringt sie zurück", async () => {
+  const { ordner, datei } = await bereite();
+  const db = offen(datei);
+  db.exec(`CREATE TABLE mathe__app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE TABLE mathe__school_holidays (id TEXT PRIMARY KEY, state TEXT NOT NULL, from_date TEXT NOT NULL, to_date TEXT NOT NULL, name TEXT NOT NULL, source TEXT NOT NULL, updated_at TEXT NOT NULL)`);
+  db.prepare("INSERT INTO mathe__app_settings (key, value, updated_at) VALUES ('school-name', 'Fach-Schule', ?)").run(T0);
+  db.prepare("INSERT INTO mathe__school_holidays (id, state, from_date, to_date, name, source, updated_at) VALUES ('h1', 'NI', '2026-12-23', '2027-01-05', 'Weihnachtsferien', 'builtin', ?)").run(T0);
+  const lena = personDerFachPerson(db, "mathe", "t1")!;
+  const zeile = db.prepare("INSERT INTO konto__schul_einstellung (schluessel, fach, wert, updated_at, updated_by_person) VALUES (?, ?, ?, ?, ?)");
+  zeile.run("schulname", "", JSON.stringify("Schule für alle"), SPAETER, lena);
+  zeile.run("mitteilungen-standard", "physik", JSON.stringify({ "neue-aufgabe": false }), SPAETER, null);
+  db.close();
+
+  const z = await kontenZurueck(ordner, { passphrase: PW, ausfuehren: true, ohneSicherung: true, jetzt: JETZT });
+  assert.equal(z.export.zahlen.schulEinstellungen, 2);
+  const ex = ladeExport(path.join(ordner, z.export.datei!), PW);
+  assert.equal(ex.schulEinstellungen?.length, 2);
+  const name = ex.schulEinstellungen!.find((e) => e.schluessel === "schulname")!;
+  assert.notEqual(name.updated_by, lena, "nie die Konto-ID");
+  assert.match(name.updated_by ?? "", /^[us]:/, "Schlüssel der Person");
+  assert.equal(hatKonto(datei), false);
+  // Fach-Werte unverändert da: nach dem Rückweg gelten sie wieder
+  assert.deepEqual(lesen<{ value: string }>(datei, "SELECT value FROM mathe__app_settings WHERE key = 'school-name'").map((r) => r.value), ["Fach-Schule"]);
+  assert.equal(zahl(datei, "SELECT count(*) AS n FROM mathe__school_holidays"), 1);
+
+  await kontenVerknuepfen(ordner, { ausfuehren: true, jetzt: "2026-12-15T09:00:00.000Z", ohneSicherung: true });
+  const im = await kontenImport(ordner, { datei: z.export.datei!, passphrase: PW, ohneSicherung: true, jetzt: "2026-12-15T10:00:00.000Z" });
+  assert.equal(im.schulEinstellungen.geschrieben, 2);
+  assert.equal(im.standGleich, true, `Abweichungen: ${im.abweichendeAbschnitte.join(",")}`);
+  const zurueck = lesen<{ schluessel: string; fach: string; wert: string; updated_by_person: string | null }>(datei, "SELECT schluessel, fach, wert, updated_by_person FROM konto__schul_einstellung ORDER BY schluessel");
+  assert.deepEqual(zurueck.map((r) => [r.schluessel, r.fach, r.wert]), [["mitteilungen-standard", "physik", '{"neue-aufgabe":false}'], ["schulname", "", '"Schule für alle"']]);
+  assert.equal(zurueck[1]!.updated_by_person, personVon(datei, "mathe", "t1"), "Person über den Schlüssel wiedergefunden");
+});
+
+test("Export ohne Schuleinstellungen: leerer und fehlender Abschnitt ergeben denselben Stand (ältere Exporte bleiben aktuell)", async () => {
+  const { ordner } = await bereite();
+  const b = kontenExport(ordner, { passphrase: PW, datei: "konten-export-alt.enc", jetzt: JETZT });
+  const ex = ladeExport(path.join(ordner, "konten-export-alt.enc"), PW);
+  assert.deepEqual(ex.schulEinstellungen, []);
+  const ohne = { ...ex };
+  delete ohne.schulEinstellungen;
+  assert.equal(berechneStand(ohne).gesamt, b.stand.gesamt);
+  assert.equal("schulEinstellungen" in b.stand.abschnitte, false);
+});
