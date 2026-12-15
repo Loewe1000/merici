@@ -49,7 +49,7 @@ const SEITEN = [
   { id: "login-anmeldecode", rolle: "abgemeldet", pfad: "/mathe/#code=ACDEFH34", seite: "Anmeldeseite mit Anmeldecode aus dem QR-Link" },
   // Admin und Klassenlehrkraft
   { id: "start-ohne-fach", rolle: "admin", pfad: "/", seite: "Startseite ohne Fach, angemeldet" },
-  { id: "lehrkraft-start", rolle: "admin", pfad: hash("/lehrkraft"), seite: "Startseite der Lehrkraft mit Banner Testsystem" },
+  { id: "lehrkraft-start", rolle: "admin", pfad: hash("/lehrkraft/klassen"), seite: "Startseite der Lehrkraft mit Banner Testsystem" },
   { id: "mein-konto", rolle: "admin", pfad: hash("/konto"), seite: "Mein Konto (Zuordnungen, Klassenleitung, Antrag)" },
   { id: "alle-faecher-start", rolle: "admin", pfad: hash("/lehrkraft/alle-faecher"), seite: "Alle Fächer, Start" },
   { id: "alle-faecher-schule", rolle: "admin", pfad: hash("/lehrkraft/alle-faecher/schule"), seite: "Alle Fächer, Schule" },
@@ -64,7 +64,7 @@ const SEITEN = [
   { id: "verwaltung-konten", rolle: "admin", pfad: hash("/lehrkraft/verwaltung/konto"), seite: "Verwaltung, Reiter Konten (Vorschläge, Sperre, Auskunft, Klassenleitung)" },
   { id: "verwaltung-konten-plattform", rolle: "admin", pfad: hash("/lehrkraft/verwaltung/konto"), seite: "Verwaltung, Reiter Konten, ab dem Bereich Plattform (Zweifelsfälle, Klassenleitung, Anträge, Auskunft)", ab: "Plattform" },
   // Lehrkraft ohne Klassenleitung
-  { id: "lehrkraft-start", rolle: "lehrkraft", pfad: hash("/lehrkraft"), seite: "Startseite der Lehrkraft ohne Klassenleitung" },
+  { id: "lehrkraft-start", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "Startseite der Lehrkraft ohne Klassenleitung" },
   { id: "mein-konto", rolle: "lehrkraft", pfad: hash("/konto"), seite: "Mein Konto einer Lehrkraft ohne Klassenleitung (Antrag stellen)" },
   { id: "alle-faecher-start", rolle: "lehrkraft", pfad: hash("/lehrkraft/alle-faecher"), seite: "Alle Fächer ohne Klassenleitung" },
   // Lehrkraft mit offenem Antrag
@@ -137,6 +137,9 @@ for (const rolle of rollen) {
       await seite.goto("about:blank");
       await seite.goto(`${ADRESSE}${s.pfad}`, { waitUntil: "load" });
       await ruhe(seite);
+      // Einführungstour (Kinder, Lehrkräfte) würde die Seite verdecken
+      const keineTour = seite.getByRole("button", { name: "Nicht mehr fragen" });
+      if (await keineTour.count()) { await keineTour.first().click().catch(() => {}); await seite.waitForTimeout(300); }
       if (s.schritt) await s.schritt(seite);
       const dir = path.join(ziel, rolle);
       fs.mkdirSync(dir, { recursive: true });
