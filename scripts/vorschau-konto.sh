@@ -3,7 +3,7 @@
 #   scripts/vorschau-konto.sh start [--ohne-bau] [--behalten]   baut die vier App-Oberflächen (wenn nötig), erzeugt die Daten, startet alles
 #   scripts/vorschau-konto.sh stop                             beendet, was start gestartet hat
 #   scripts/vorschau-konto.sh status                           zeigt, ob die Vorschau läuft
-# Umgebung: VORSCHAU_ORDNER (Standard: <tmp>/merici-vorschau-konto), VORSCHAU_PORT (Standard 8790; +1 Steuer-Port, ab +2 die Fach-Ports).
+# Umgebung: VORSCHAU_ORDNER (Standard: <tmp>/merici-vorschau-konto), VORSCHAU_PORT (Standard 8790; belegt bis +20, siehe vorschau-konto-start.ts).
 # Ablauf: Daten per vorschau-konto-daten.ts, Anmeldeanbieter nur für die Vorschau (packages/kern/scripts/vorschau-konto-start.ts), echter Verteiler.
 # Bilder: node scripts/vorschau-bilder.mjs --ziel <ordner>
 set -euo pipefail

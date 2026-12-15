@@ -1,8 +1,11 @@
 // Screenshots der neuen Seiten der einheitlichen Anmeldung aus der lokalen Vorschau (scripts/vorschau-konto.sh start), mit erfundenen Daten.
-//   node scripts/vorschau-bilder.mjs --ziel <ordner> [--nur <muster>] [--breiten 1280,1024,768]
-// Je Rolle (Admin und Klassenlehrkraft, Lehrkraft ohne Klassenleitung, Lehrkraft mit offenem Antrag, Kind, abgemeldet) wird neu angemeldet
-// (ohne Passwort, über den Steuer-Port der Vorschau), dann entstehen ganzseitige PNGs in 1280 (Laptop), 1024 (iPad quer) und 768 (iPad hoch).
-// Die Druckansicht der Klasse kommt als PDF (A4 quer) und als PNG (Druckmedium). Am Ende steht index.md im Zielordner.
+//   node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|alle] [--nur <muster>] [--breiten 1280,1024,768]
+// Zwei Sätze: „verwaltung“ (Standard: Verwaltung an der Wurzel und was sich dafür in den Fächern, der Startseite und „Mein Konto“ ändert) und
+// „anmeldung“ (Anmeldeseiten, Anmeldecodes, Mitteilungen); --satz alle nimmt beide.
+// Je Rolle (personen.json der Vorschau, dazu abgemeldet) wird neu angemeldet (ohne Passwort, über den Steuer-Port der Vorschau), dann entstehen
+// ganzseitige PNGs in 1280 (Laptop), 1024 (iPad quer) und 768 (iPad hoch). `server` wählt einen der Vergleiche der Vorschau: „ausfall“ (Physik
+// antwortet nicht) oder „einzel“ (Mathe als Einzel-Container ohne Konto-Schalter).
+// Druckansichten (`druck`) kommen als PDF (A4 quer) und als PNG (Druckmedium). Am Ende steht index.md im Zielordner.
 // Seiten mit `schritt` öffnen vorher etwas (Reiter, Hauptmenü, Dialog Anmeldecodes); `ansicht` nimmt nur den sichtbaren Bereich (Menü, Dialog),
 // `hoehe` setzt dafür die Fensterhöhe, `element` nimmt nur einen Bereich der Seite, `ua` lädt die Seite als anderes Gerät (iPad in Safari).
 // `druckkarte` holt die Karten der Anmeldecodes als PDF vom Server (Typst) und legt die erste Seite als PNG daneben (sips).
@@ -18,8 +21,9 @@ import { createRequire } from "node:module";
 const argumente = process.argv.slice(2);
 const wert = (name) => { const i = argumente.indexOf(name); return i >= 0 ? argumente[i + 1] : undefined; };
 const ziel = wert("--ziel");
-if (!ziel) { console.error("Aufruf: node scripts/vorschau-bilder.mjs --ziel <ordner> [--nur <muster>] [--breiten 1280,1024,768]"); process.exit(2); }
+if (!ziel) { console.error("Aufruf: node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|alle] [--nur <muster>] [--breiten 1280,1024,768]"); process.exit(2); }
 const nur = wert("--nur") ? new RegExp(wert("--nur"), "i") : null;
+const satz = wert("--satz") ?? "verwaltung";
 const BREITEN = (wert("--breiten") ?? "1280,1024,768").split(",").map(Number).filter(Boolean);
 const HOEHEN = { 1280: 800, 1024: 768, 768: 1024 };
 const MAX_HOEHE = 9000;
@@ -35,7 +39,9 @@ const require = createRequire(import.meta.url);
 const playwrightPfad = process.env.PLAYWRIGHT_MODUL?.trim() || path.join(os.homedir(), "Documents/GitHub/nutrotto/node_modules/playwright");
 const { chromium } = require(playwrightPfad);
 
-const ADRESSE = bereit.adresse; // http://localhost:<port>
+const ADRESSEN = { haupt: bereit.adresse, ausfall: bereit.ausfall, einzel: bereit.einzel }; // http://localhost:<port>
+/** Adresse des gerade fotografierten Servers (je Gruppe aus Server und Rolle) */
+let ADRESSE = ADRESSEN.haupt;
 const enc = encodeURIComponent;
 const klasseVorschau = personen.klasseVorschau; // Klasse7c
 const klasseKey = (name) => personen.klassen.find((k) => k.name === name).key;
@@ -94,14 +100,138 @@ const IPAD = () => {
 };
 const matheKlasse = (teil) => hash(`/lehrkraft/klasse/${enc(personen.klasseVorschau.matheId ?? "")}/${teil}`);
 
-const SEITEN = [
+/** Adresse in der Verwaltung an der Wurzel */
+const vw = (teil = "/") => `/verwaltung/#${teil}`;
+const klasseIn = (key) => vw(`/uebersicht/klasse/${enc(key)}`);
+/** Reiter im Bereich „Konten“ öffnen */
+const kontenReiter = (name) => async (seite) => { await seite.locator(".ka-reiter").getByRole("tab", { name }).first().click(); await ruhe(seite); };
+/** Verwaltung, Rollen: Dialog einer Zelle */
+const rollenDialog = (person, fach) => async (seite) => {
+  await seite.getByRole("button", { name: `Rollen von ${person} in ${fach} bearbeiten` }).click();
+  await seite.getByRole("dialog").first().waitFor();
+  await seite.waitForTimeout(300);
+};
+const knopf = (name) => async (seite) => { await seite.getByRole("button", { name }).first().click(); await ruhe(seite); };
+/** Antwort des Ferien-Abrufs (sonst fragt der Server bei OpenHolidays nach, die Vorschau bleibt ohne Netz): erfundene Termine */
+const FERIEN_VORSCHAU = {
+  "**/api/verwaltung/einstellungen/ferien/vorschau": {
+    range: { from: "2026-01-01", to: "2028-12-31" }, fetched: 14, unchanged: 11,
+    changes: {
+      added: [{ from: "2028-10-23", to: "2028-11-04", name: "Herbstferien" }, { from: "2028-12-27", to: "2028-12-31", name: "Weihnachtsferien" }],
+      changed: [{ old: { id: "vorschau", from: "2028-01-31", to: "2028-01-31", name: "Halbjahresferien", source: "builtin", updatedAt: "2026-08-01T00:00:00.000Z" }, new: { from: "2028-01-31", to: "2028-02-01", name: "Halbjahresferien" } }],
+      removed: [],
+    },
+  },
+};
+const SCHLUESSEL_NAME = "Vorschau";
+const schluesselAnlegen = async (seite) => {
+  await seite.locator(".mcp-form input[maxlength='60']").fill(SCHLUESSEL_NAME);
+  await knopf("Schlüssel erstellen")(seite);
+  await seite.locator(".mcp-created").waitFor();
+};
+/** angelegten Schlüssel wieder widerrufen (höchstens 5 je Person, sonst scheiterte ein zweiter Lauf) */
+const schluesselWeg = (seite) => seite.evaluate(async (name) => {
+  const liste = await (await fetch("/api/verwaltung/mcp/schluessel")).json();
+  for (const s of liste.schluessel.filter((x) => x.name === name)) await fetch(`/api/verwaltung/mcp/schluessel/${s.id}`, { method: "DELETE", headers: { "Content-Type": "application/json" } });
+}, SCHLUESSEL_NAME);
+/** Einstellungen des Kindes im Fach, auf Wunsch mit anderem Reiter */
+const kindEinstellungen = (reiter) => async (seite) => {
+  await menueEintrag("Einstellungen")(seite);
+  if (reiter) { await seite.locator(".padset-tabs").getByRole("tab", { name: reiter }).click(); await seite.waitForTimeout(300); }
+};
+const leitung = personen.klasseLeitung;
+
+const VERWALTUNG = [
   // abgemeldet
+  { id: "verwaltung", rolle: "abgemeldet", pfad: vw(), seite: "1 Verwaltung ohne Konto-Sitzung („Mit IServ anmelden“)" },
+  { id: "startseite", rolle: "abgemeldet", pfad: "/", seite: "16 Startseite, nicht angemeldet" },
+  // Plattform-Admin
+  { id: "verwaltung", rolle: "admin", pfad: vw(), seite: "1 Verwaltung, Startansicht des Plattform-Admins" },
+  { id: "konten-offen", rolle: "admin", pfad: vw("/konten"), seite: "2 Konten, Reiter Offen" },
+  { id: "konten-personen", rolle: "admin", pfad: vw("/konten"), seite: "2 Konten, Reiter Personen", schritt: kontenReiter(/^Personen/) },
+  { id: "konten-person-codes", rolle: "admin", pfad: vw("/konten"), seite: "2 Konten, Personen: ein Kind gesucht (zwei Anmeldecodes)", schritt: personSuchen, element: "section[aria-labelledby=ka-personen]" },
+  { id: "konten-klassen", rolle: "admin", pfad: vw("/konten"), seite: "2 Konten, Reiter Klassenleitung", schritt: kontenReiter(/^Klassenleitung/) },
+  { id: "konten-protokoll", rolle: "admin", pfad: vw("/konten"), seite: "2 und 9 Konten, Reiter Protokoll (Zugriffsprotokoll der fachübergreifenden Ansichten)", schritt: kontenReiter(/^Protokoll/) },
+  { id: "klassenleitung", rolle: "admin", pfad: vw("/klassenleitung"), seite: "3 Klassenleitung (Anträge, Eintragen, Rechte)" },
+  { id: "uebersicht", rolle: "admin", pfad: vw("/uebersicht"), seite: "4 Alle Fächer, Start" },
+  { id: "uebersicht-schule", rolle: "admin", pfad: vw("/uebersicht/schule"), seite: "4 Alle Fächer, Schule", druck: true },
+  { id: "uebersicht-klasse-hinweise", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Hinweise der Woche", druck: true },
+  { id: "uebersicht-klasse-matrix", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Matrix", schritt: wartenAufReiter("Matrix") },
+  { id: "uebersicht-klasse-zusammenfassung", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Zusammenfassung", schritt: wartenAufReiter("Zusammenfassung") },
+  { id: "uebersicht-klasse-10c-matrix", rolle: "admin", pfad: klasseIn(klasseKey("Klasse10c")), seite: "4 Klasse 10c (zwei Fächer, eines ohne Zuweisung), Matrix", schritt: wartenAufReiter("Matrix") },
+  { id: "uebersicht-kind", rolle: "admin", pfad: vw(`/uebersicht/kind/${enc(personen.kindMitKonto)}`), seite: "4 Ein Kind über alle Fächer", druck: true },
+  { id: "uebersicht-kind-fach", rolle: "admin", pfad: vw(`/uebersicht/kind-fach/${enc(personen.kindOhneKonto.fach)}/${enc(personen.kindOhneKonto.userId)}`), seite: "4 Ein Kind ohne Verknüpfung, nur ein Fach" },
+  { id: "rollen", rolle: "admin", pfad: vw("/rollen"), seite: "5 Rollen aller Fächer mit offener Freigabe einer Selbstvergabe" },
+  { id: "rollen-dialog", rolle: "admin", pfad: vw("/rollen"), seite: "5 Rollen bearbeiten (Lehrkraft in Mathe)", schritt: rollenDialog("Nils Amberg", "Mathe"), ansicht: true },
+  { id: "rollen-dialog-selbst", rolle: "admin", pfad: vw("/rollen"), seite: "5 Eigene Rollen bearbeiten (Betreibereinstellung, Hinweis zur zweiten Person)", schritt: rollenDialog("Ada Weidenfeld", "Mathe"), ansicht: true },
+  { id: "einstellungen", rolle: "admin", pfad: vw("/einstellungen"), seite: "6 Einstellungen für alle Fächer" },
+  { id: "einstellungen-ferien-vorschau", rolle: "admin", pfad: vw("/einstellungen"), seite: "6 Einstellungen, Schulkalender mit Vorschau des Ferien-Abrufs", antworten: FERIEN_VORSCHAU, schritt: knopf(/abrufen|OpenHolidays/i), element: "section[aria-labelledby=vw-kalender]" },
+  { id: "faecher", rolle: "admin", pfad: vw("/fach"), seite: "7 Fächer, alle Kacheln" },
+  { id: "fach-mathe", rolle: "admin", pfad: vw("/fach/mathe"), seite: "7 Fach-Teil Mathe" },
+  { id: "mein-zugang", rolle: "admin", pfad: vw("/mein-zugang"), seite: "8 Mein Zugang des Plattform-Admins" },
+  { id: "version", rolle: "admin", pfad: vw("/version"), seite: "6 Version (Hinweis auf neue Versionen aus, die Vorschau bleibt ohne Netz)" },
+  { id: "fach-verwaltung", rolle: "admin", pfad: hash("/lehrkraft/verwaltung"), seite: "10 Fach-Verwaltung Mathe mit Konto-Sitzung" },
+  { id: "umleitung-alle-faecher", rolle: "admin", pfad: hash("/lehrkraft/alle-faecher"), seite: "17 Alte Adresse „Alle Fächer“" },
+  { id: "umleitung-klasse", rolle: "admin", pfad: hash(`/lehrkraft/alle-faecher/klasse/${enc(klasseVorschau.key)}`), seite: "17 Alte Adresse einer Klasse in „Alle Fächer“" },
+  { id: "umleitung-konten", rolle: "admin", pfad: hash("/lehrkraft/verwaltung/konto"), seite: "17 Alte Adresse des Reiters „Konten“" },
+  // Fach-Admin (Informatik)
+  { id: "verwaltung", rolle: "fachadmin", pfad: vw(), seite: "1 Verwaltung, Startansicht eines Fach-Admins" },
+  { id: "konten", rolle: "fachadmin", pfad: vw("/konten"), seite: "2 Konten eines Fach-Admins (nur Zuordnungen des Fachs)" },
+  { id: "rollen", rolle: "fachadmin", pfad: vw("/rollen"), seite: "5 Rollen eines Fach-Admins (nur das eigene Fach)" },
+  { id: "rollen-dialog", rolle: "fachadmin", pfad: vw("/rollen"), seite: "5 Rollen bearbeiten als Fach-Admin (ohne „Fach-Admin“)", schritt: rollenDialog("Kai Brinkhoff", "Informatik"), ansicht: true },
+  { id: "einstellungen", rolle: "fachadmin", pfad: vw("/einstellungen"), seite: "6 Einstellungen eines Fach-Admins (nur Abweichungen)" },
+  { id: "fach", rolle: "fachadmin", pfad: vw("/fach/informatik"), seite: "7 Fach-Teil Informatik" },
+  { id: "mein-zugang", rolle: "fachadmin", pfad: vw("/mein-zugang"), seite: "8 Mein Zugang eines Fach-Admins" },
+  { id: "fach-verwaltung", rolle: "fachadmin", pfad: "/informatik/#/lehrkraft/verwaltung", seite: "10 Fach-Verwaltung Informatik mit Konto-Sitzung" },
+  { id: "fach-schule", rolle: "fachadmin", pfad: "/informatik/#/lehrkraft/verwaltung/schule", seite: "10 Fach-Verwaltung Informatik, Reiter Schulüberblick" },
+  { id: "fach-rollen", rolle: "fachadmin", pfad: "/informatik/#/lehrkraft/verwaltung/rollen", seite: "11 Fach-Seite Rollen mit Link in die Verwaltung" },
+  // Klassenlehrkraft
+  { id: "verwaltung", rolle: "klassenleitung", pfad: vw(), seite: "1 Verwaltung, Startansicht einer Klassenlehrkraft" },
+  { id: "uebersicht", rolle: "klassenleitung", pfad: vw("/uebersicht"), seite: "4 Alle Fächer, Start einer Klassenlehrkraft" },
+  { id: "uebersicht-klasse", rolle: "klassenleitung", pfad: klasseIn(leitung.key), seite: "4 Eigene Klasse 7a, Hinweise der Woche", druck: true },
+  { id: "uebersicht-klasse-matrix", rolle: "klassenleitung", pfad: klasseIn(leitung.key), seite: "4 Eigene Klasse 7a, Matrix", schritt: wartenAufReiter("Matrix") },
+  { id: "uebersicht-kind", rolle: "klassenleitung", pfad: vw(`/uebersicht/kind/${enc(leitung.kind)}`), seite: "4 Ein Kind der eigenen Klasse" },
+  { id: "klasse-im-fach", rolle: "klassenleitung", pfad: hash(`/lehrkraft/klasse/${enc(leitung.matheId)}/uebersicht`), seite: "15 Klassenseite in Mathe mit „Diese Klasse in allen Fächern“" },
+  { id: "umleitung-klasse", rolle: "klassenleitung", pfad: hash(`/lehrkraft/alle-faecher/klasse/${enc(leitung.key)}`), seite: "17 Alte Adresse der eigenen Klasse" },
+  { id: "umleitung-konten", rolle: "klassenleitung", pfad: hash("/lehrkraft/verwaltung/konto"), seite: "17 Alte Adresse des Reiters „Konten“ ohne Admin-Recht" },
+  // Schulleitung
+  { id: "verwaltung", rolle: "schulleitung", pfad: vw(), seite: "1 Verwaltung, Startansicht der Schulleitung" },
+  { id: "uebersicht", rolle: "schulleitung", pfad: vw("/uebersicht"), seite: "4 Alle Fächer, Start der Schulleitung" },
+  { id: "uebersicht-schule", rolle: "schulleitung", pfad: vw("/uebersicht/schule"), seite: "4 Schulübersicht in der engen Fassung", druck: true },
+  // Lehrkraft ohne Sonderrecht
+  { id: "verwaltung", rolle: "lehrkraft", pfad: vw(), seite: "1 Verwaltung einer Lehrkraft ohne Sonderrecht" },
+  { id: "startseite", rolle: "lehrkraft", pfad: "/", seite: "16 Startseite einer Lehrkraft mit Link „Verwaltung“" },
+  { id: "mein-konto", rolle: "lehrkraft", pfad: hash("/konto"), seite: "13 Mein Konto einer Lehrkraft" },
+  // Lehrkraft mit der Rolle „MCP“
+  { id: "mein-zugang", rolle: "mcp", pfad: vw("/mein-zugang"), seite: "8 Mein Zugang mit MCP-Schlüsseln" },
+  { id: "mein-zugang-angelegt", rolle: "mcp", pfad: vw("/mein-zugang"), seite: "8 Neuer MCP-Schlüssel, einmalige Anzeige des Befehls", schritt: schluesselAnlegen, danach: schluesselWeg },
+  { id: "mein-zugang-alle-widerrufen", rolle: "mcp", pfad: vw("/mein-zugang"), seite: "8 Rückfrage „Alle widerrufen“", danach: schluesselWeg, schritt: async (seite) => { await schluesselAnlegen(seite); await seite.locator(".mcp-created").getByRole("button", { name: "Fertig" }).click(); await seite.getByRole("button", { name: /^Alle .*widerrufen/ }).first().click(); await seite.getByRole("dialog").first().waitFor(); await seite.waitForTimeout(300); }, ansicht: true },
+  { id: "fach-mcp", rolle: "mcp", pfad: hash("/lehrkraft/verwaltung/mcp"), seite: "12 MCP-Zugang im Fach mit Hinweis auf den gemeinsamen Zugang" },
+  { id: "mein-konto", rolle: "mcp", pfad: hash("/konto"), seite: "13 Mein Konto einer Lehrkraft mit Rollen in zwei Fächern" },
+  // Kind
+  { id: "startseite", rolle: "kind", pfad: "/", seite: "16 Startseite eines Kindes (ohne Link „Verwaltung“)" },
+  { id: "verwaltung", rolle: "kind", pfad: vw(), seite: "1 Verwaltung, als Kind geöffnet" },
+  { id: "mein-konto", rolle: "kind", pfad: hash("/konto"), seite: "13 Mein Konto eines Kindes" },
+  { id: "mein-konto-einstellungen", rolle: "kind", pfad: hash("/konto"), seite: "13 Mein Konto eines Kindes, Abschnitt Einstellungen", element: ".konto-einstellungen" },
+  { id: "fach-einstellungen-tasten", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Tastenfeld", schritt: kindEinstellungen(), ansicht: true, hoehe: 1000 },
+  { id: "fach-einstellungen-schrift", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Schrift", schritt: kindEinstellungen(/Schrift/), ansicht: true, hoehe: 1000 },
+  // Ein Fach (Physik) antwortet nicht
+  { id: "ausfall-verwaltung", server: "ausfall", rolle: "admin", pfad: vw(), seite: "1 Verwaltung, Physik nicht erreichbar" },
+  { id: "ausfall-faecher", server: "ausfall", rolle: "admin", pfad: vw("/fach"), seite: "1 und 7 Fächer, Physik nicht erreichbar" },
+  { id: "ausfall-rollen", server: "ausfall", rolle: "admin", pfad: vw("/rollen"), seite: "1 und 5 Rollen, Physik nicht erreichbar" },
+  { id: "ausfall-klasse", server: "ausfall", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "1 und 4 Klasse 7c, Physik nicht erreichbar" },
+  { id: "ausfall-mein-zugang", server: "ausfall", rolle: "mcp", pfad: vw("/mein-zugang"), seite: "1 und 8 Mein Zugang, Physik nicht erreichbar" },
+  // Einzel-Container ohne Konto-Schalter (bleibt unverändert)
+  { id: "einzel-verwaltung", server: "einzel", rolle: "admin", pfad: "/#/lehrkraft/verwaltung", seite: "10 Zum Vergleich: Fach-Verwaltung im Einzel-Container ohne Konto" },
+  { id: "einzel-rollen", server: "einzel", rolle: "admin", pfad: "/#/lehrkraft/verwaltung/rollen", seite: "11 Zum Vergleich: Rollen im Einzel-Container ohne Konto" },
+];
+
+const ANMELDUNG = [
   { id: "start-ohne-fach-abgemeldet", rolle: "abgemeldet", pfad: "/", seite: "Startseite ohne Fach, abgemeldet" },
   { id: "login-mathe", rolle: "abgemeldet", pfad: "/mathe/", seite: "Anmeldeseite" },
   { id: "login-anmeldecode", rolle: "abgemeldet", pfad: "/mathe/#code=ACDEFH34KMNP", seite: "Anmeldeseite mit Anmeldecode aus dem QR-Link" },
   { id: "start-ohne-fach-code", rolle: "abgemeldet", pfad: "/anmelden", seite: "Startseite ohne Fach mit Code-Eingabe (/anmelden)" },
   { id: "start-ohne-fach-code-qr", rolle: "abgemeldet", pfad: "/anmelden#code=ACDE-FH34-KMNP", seite: "Startseite ohne Fach mit Code aus dem QR-Code der Karte „Merici“" },
-  // Admin und Klassenlehrkraft
   { id: "start-ohne-fach", rolle: "admin", pfad: "/", seite: "Startseite ohne Fach, angemeldet" },
   { id: "lehrkraft-start", rolle: "admin", pfad: hash("/lehrkraft/klassen"), seite: "Startseite der Lehrkraft mit Banner Testsystem" },
   { id: "mein-konto", rolle: "admin", pfad: hash("/konto"), seite: "Mein Konto (Zuordnungen, Klassenleitung, Antrag)" },
@@ -114,29 +244,10 @@ const SEITEN = [
   { id: "klasse-codes-nachdruck", rolle: "admin", pfad: matheKlasse("einstellungen"), seite: "Anmeldecodes: Code anzeigen und nachdrucken", schritt: async (seite) => { await codesOeffnen(seite); await codeZeile(seite, codeKind()).getByRole("button", { name: /anzeigen/ }).first().click(); await seite.locator(".lc-table").first().waitFor(); await seite.waitForTimeout(400); }, ansicht: true, hoehe: 1400, druckkarte: true },
   { id: "klasse-codes-ausstellen", rolle: "admin", pfad: matheKlasse("einstellungen"), seite: "Anmeldecodes: zwei Codes für alle Fächer ausgestellt", schritt: codesAusstellen, ansicht: true, hoehe: 1400 },
   { id: "klasse-codes-zurueckgezogen", rolle: "admin", pfad: matheKlasse("einstellungen"), seite: "Anmeldecodes: einen eigenen Code zurückgezogen (zweites Kind aus dem Ausstellen)", schritt: async (seite) => { await codesOeffnen(seite); const z = codeZeile(seite, ausgestellt?.[1] ?? ""); if (await z.getByRole("button", { name: "zurückziehen" }).count()) { await z.getByRole("button", { name: "zurückziehen" }).first().click(); await seite.waitForTimeout(1000); await ruhe(seite); } }, ansicht: true, hoehe: 1800 },
-  { id: "alle-faecher-start", rolle: "admin", pfad: hash("/lehrkraft/alle-faecher"), seite: "Alle Fächer, Start" },
-  { id: "alle-faecher-schule", rolle: "admin", pfad: hash("/lehrkraft/alle-faecher/schule"), seite: "Alle Fächer, Schule" },
-  { id: "klasse-hinweise", rolle: "admin", pfad: hash(`/lehrkraft/alle-faecher/klasse/${enc(klasseVorschau.key)}`), seite: "Klasse 7c, Reiter Hinweise der Woche" },
-  { id: "klasse-matrix", rolle: "admin", pfad: hash(`/lehrkraft/alle-faecher/klasse/${enc(klasseVorschau.key)}`), seite: "Klasse 7c, Reiter Matrix", schritt: wartenAufReiter("Matrix") },
-  { id: "klasse-zusammenfassung", rolle: "admin", pfad: hash(`/lehrkraft/alle-faecher/klasse/${enc(klasseVorschau.key)}`), seite: "Klasse 7c, Reiter Zusammenfassung", schritt: wartenAufReiter("Zusammenfassung") },
-  { id: "klasse-11a-hinweise", rolle: "admin", pfad: hash(`/lehrkraft/alle-faecher/klasse/${enc(klasseKey("Klasse11a"))}`), seite: "Klasse 11a (kleine Klasse), Hinweise der Woche" },
-  { id: "klasse-10c-matrix", rolle: "admin", pfad: hash(`/lehrkraft/alle-faecher/klasse/${enc(klasseKey("Klasse10c"))}`), seite: "Klasse 10c (zwei Fächer, eines ohne Zuweisung), Matrix", schritt: wartenAufReiter("Matrix") },
-  { id: "kind", rolle: "admin", pfad: hash(`/lehrkraft/alle-faecher/kind/${enc(personen.kindMitKonto)}`), seite: "Ein Kind über alle Fächer" },
-  { id: "kind-fach", rolle: "admin", pfad: hash(`/lehrkraft/alle-faecher/kind-fach/${enc(personen.kindOhneKonto.fach)}/${enc(personen.kindOhneKonto.userId)}`), seite: "Ein Kind ohne Verknüpfung, nur ein Fach" },
-  { id: "klasse-druck", rolle: "admin", pfad: hash(`/lehrkraft/alle-faecher/klasse/${enc(klasseVorschau.key)}`), seite: "Druckansicht der Klasse 7c", druck: true },
-  { id: "verwaltung-konten", rolle: "admin", pfad: hash("/lehrkraft/verwaltung/konto"), seite: "Verwaltung, Reiter Konten (Vorschläge, Sperre, Auskunft, Klassenleitung)" },
-  { id: "verwaltung-konten-codes", rolle: "admin", pfad: hash("/lehrkraft/verwaltung/konto"), seite: "Verwaltung, Konten, Personen: Kind mit zwei Anmeldecodes (alle Codes einer Person)", schritt: personSuchen, element: "section[aria-labelledby=ka-personen]" },
-  { id: "verwaltung-konten-codes-zurueckziehen", rolle: "admin", pfad: hash("/lehrkraft/verwaltung/konto"), seite: "Verwaltung, Konten: Rückfrage „Codes zurückziehen“ (alle Codes einer Person)", schritt: async (seite) => { await personSuchen(seite); await seite.locator("section[aria-labelledby=ka-personen]").getByRole("button", { name: /Codes? zurückziehen/ }).first().click({ timeout: 5000 }); await seite.getByRole("dialog").first().waitFor(); await seite.waitForTimeout(300); }, ansicht: true },
-  { id: "verwaltung-konten-plattform", rolle: "admin", pfad: hash("/lehrkraft/verwaltung/konto"), seite: "Verwaltung, Reiter Konten, ab dem Bereich Plattform (Zweifelsfälle, Klassenleitung, Anträge, Auskunft)", ab: "Plattform" },
-  // Lehrkraft ohne Klassenleitung
   { id: "lehrkraft-start", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "Startseite der Lehrkraft ohne Klassenleitung" },
   { id: "mein-konto", rolle: "lehrkraft", pfad: hash("/konto"), seite: "Mein Konto einer Lehrkraft ohne Klassenleitung (Antrag stellen)" },
   { id: "mein-konto-benachrichtigungen", rolle: "lehrkraft", pfad: hash("/konto"), seite: "Mein Konto einer Lehrkraft ohne Klassenleitung, ab dem Abschnitt Mitteilungen", ab: "Mitteilungen" },
-  { id: "alle-faecher-start", rolle: "lehrkraft", pfad: hash("/lehrkraft/alle-faecher"), seite: "Alle Fächer ohne Klassenleitung" },
-  // Lehrkraft mit offenem Antrag
   { id: "mein-konto", rolle: "antrag", pfad: hash("/konto"), seite: "Mein Konto mit offenem Antrag auf Klassenleitung" },
-  { id: "alle-faecher-start", rolle: "antrag", pfad: hash("/lehrkraft/alle-faecher"), seite: "Alle Fächer mit offenem Antrag" },
-  // Kind
   { id: "start", rolle: "kind", pfad: "/mathe/", seite: "Startseite des Kindes" },
   { id: "mein-konto", rolle: "kind", pfad: hash("/konto"), seite: "Mein Konto eines Kindes (Fächer verknüpft)" },
   { id: "mein-konto-benachrichtigungen", rolle: "kind", pfad: hash("/konto"), seite: "Mein Konto eines Kindes, ab dem Abschnitt Mitteilungen", ab: "Mitteilungen" },
@@ -145,6 +256,8 @@ const SEITEN = [
   { id: "start-ohne-fach", rolle: "kind", pfad: "/", seite: "Startseite ohne Fach, Kind angemeldet (Mitteilungen der Merici-App)" },
   { id: "start-ohne-fach-ipad", rolle: "kind", pfad: "/", seite: "Startseite ohne Fach auf dem iPad in Safari: Hinweis zum Installieren der Merici-App", ua: IPAD },
 ];
+
+const SEITEN = satz === "alle" ? [...VERWALTUNG, ...ANMELDUNG] : satz === "anmeldung" ? ANMELDUNG : VERWALTUNG;
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 
@@ -161,6 +274,8 @@ async function ruhe(seite) {
     if (!laedt) break;
     await seite.waitForTimeout(250);
   }
+  // Schulübersicht: die Zahlen kommen nach und nach, auch auf langen Seiten abwarten (bis zu 30 s)
+  for (let i = 0; i < 120 && await seite.evaluate(() => /werden noch gerechnet/.test(document.body.innerText)).catch(() => false); i++) await seite.waitForTimeout(250);
   await seite.waitForTimeout(600);
 }
 
@@ -170,31 +285,34 @@ async function pruefe(seite, rolle) {
   const hinweise = [];
   if (text.trim().length < 80) hinweise.push("fast leer");
   if (rolle !== "abgemeldet" && /Mit IServ anmelden/.test(text) && !/Überall abmelden|Abmelden/.test(text)) hinweise.push("zeigt die Anmeldeseite");
+  if (/werden noch gerechnet|wird geladen/.test(text)) hinweise.push("lädt noch");
   if (/nicht gefunden|404|Etwas ist schiefgelaufen|Fehler beim Laden|Unerwarteter Fehler/i.test(text)) hinweise.push("zeigt eine Fehlermeldung");
   return hinweise;
 }
 
-async function anmelden(kontext, rolle) {
+async function anmelden(kontext, rolle, server) {
   const antwort = await fetch(`${bereit.steuer}/als/${rolle}`);
   if (!antwort.ok) throw new Error(`Steuer-Port kennt die Rolle ${rolle} nicht`);
   const seite = await kontext.newPage();
-  await seite.goto(`${ADRESSE}/mathe/auth/iserv/login`, { waitUntil: "load" });
-  await seite.waitForURL((u) => u.href.startsWith(`${ADRESSE}/mathe/`) && !u.pathname.includes("/auth/"), { timeout: 20000 });
+  const basis = server === "einzel" ? `${ADRESSE}/` : `${ADRESSE}/${personen.rollen[rolle].anmeldeFach}/`;
+  await seite.goto(`${basis}auth/iserv/login`, { waitUntil: "load" });
+  await seite.waitForURL((u) => u.href.startsWith(basis) && !u.pathname.includes("/auth/"), { timeout: 20000 });
   await ruhe(seite);
   await seite.close();
 }
 
-const rollen = [...new Set(SEITEN.map((s) => s.rolle))];
-for (const rolle of rollen) {
-  const seiten = SEITEN.filter((s) => s.rolle === rolle && (!nur || nur.test(`${rolle}/${s.id}`) || nur.test(s.seite)));
+const gruppen = [...new Set(SEITEN.map((s) => `${s.server ?? "haupt"} ${s.rolle}`))].map((g) => g.split(" "));
+for (const [server, rolle] of gruppen) {
+  ADRESSE = ADRESSEN[server];
+  const seiten = SEITEN.filter((s) => s.rolle === rolle && (s.server ?? "haupt") === server && (!nur || nur.test(`${rolle}/${s.id}`) || nur.test(s.seite)));
   if (!seiten.length) continue;
   const kontext = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "de-DE", timezoneId: "Europe/Berlin", reducedMotion: "reduce", acceptDownloads: false, ignoreHTTPSErrors: true });
   // nichts außerhalb des eigenen Rechners: jede Anfrage an eine fremde Adresse bricht ab
-  // Mitteilungen gelten als erlaubt (sonst zeigt Chromium ohne Fenster „blockiert“, das sähe man auf einem echten Gerät erst nach einer Ablehnung)
-  await kontext.grantPermissions(["notifications"], { origin: ADRESSE }).catch(() => {});
+  // Mitteilungen: noch nicht gefragt, wie beim ersten Besuch (Chromium ohne Fenster meldet sonst „blockiert“, auf einem Gerät erst nach einer Ablehnung)
+  await kontext.addInitScript(() => { if (typeof Notification !== "undefined") Object.defineProperty(Notification, "permission", { configurable: true, get: () => "default" }); });
   await kontext.route((url) => !["localhost", "127.0.0.1"].includes(url.hostname), (route) => route.abort());
   try {
-    if (rolle !== "abgemeldet") await anmelden(kontext, rolle);
+    if (rolle !== "abgemeldet") await anmelden(kontext, rolle, server);
   } catch (e) {
     console.error(`Anmeldung als ${rolle} fehlgeschlagen: ${e.message}`);
     fehler++;
@@ -211,6 +329,7 @@ for (const rolle of rollen) {
       seite.on("pageerror", (e) => console.error(`  Seitenfehler (${rolle}): ${e.message}`));
       await seite.addInitScript(s.ua);
     }
+    for (const [muster, antwort] of Object.entries(s.antworten ?? {})) await seite.route(muster, (route) => route.fulfill({ json: antwort }));
     for (const breite of BREITEN) {
       await seite.setViewportSize({ width: breite, height: s.hoehe ?? HOEHEN[breite] ?? 900 });
       await seite.emulateMedia({ media: "screen" });
@@ -220,6 +339,8 @@ for (const rolle of rollen) {
       // Einführungstour (Kinder, Lehrkräfte) würde die Seite verdecken
       const keineTour = seite.getByRole("button", { name: "Nicht mehr fragen" });
       if (await keineTour.count()) { await keineTour.first().click().catch(() => {}); await seite.waitForTimeout(300); }
+      // Das angeheftete Band „Testsystem“ läge bei gescrollten Seiten mitten im Bild
+      await seite.addStyleTag({ content: ".testsystem-hinweis { position: static !important; }" }).catch(() => {});
       if (s.schritt) {
         try { await s.schritt(seite); } catch (e) { console.error(`  Schritt ${rolle}/${s.id} ${breite}: ${e.message.split("\n")[0]}`); fehler++; }
       }
@@ -237,9 +358,13 @@ for (const rolle of rollen) {
       else await seite.screenshot({ path: datei, fullPage: true, ...(hoehe > MAX_HOEHE || start ? { clip: { x: 0, y: start, width: breite, height: Math.min(hoehe, MAX_HOEHE) } } : {}) });
       const hinweise = await pruefe(seite, rolle);
       if (hoehe > MAX_HOEHE && !s.ansicht && !s.element) hinweise.push(`gekürzt (Seite ${Math.round(hoehe)} px hoch, Bild ${MAX_HOEHE} px)`);
+      // Umleitung in eine andere Seite (alte Adressen)
+      const jetzt = seite.url().replace(ADRESSE, "");
+      if (decodeURIComponent(jetzt.split("#")[0]) !== s.pfad.split("#")[0]) hinweise.push(`umgeleitet von ${s.pfad} nach ${jetzt}`);
+      if (s.danach) await s.danach(seite).catch((e) => { console.error(`  Aufräumen ${rolle}/${s.id}: ${e.message.split("\n")[0]}`); fehler++; });
       zeilen.push({ seite: s.seite, rolle, breite, datei: path.relative(ziel, datei), hinweise });
       console.log(`${rolle}/${s.id} ${breite}${hinweise.length ? `  ACHTUNG: ${hinweise.join(", ")}` : ""}`);
-      if (hinweise.some((h) => !h.startsWith("gekürzt"))) fehler++;
+      if (hinweise.some((h) => !/^(gekürzt|umgeleitet)/.test(h))) fehler++;
     }
     if (s.druckkarte) {
       // Druckkarten als PDF, wie sie der Server erzeugt (Typst): Antwort von /api/login-codes/cards.pdf abfangen; dazu die erste Seite als PNG (sips)
@@ -289,6 +414,7 @@ for (const rolle of rollen) {
       console.log(`${rolle}/${s.id} Druck`);
       await seite.emulateMedia({ media: "screen" });
     }
+    for (const muster of Object.keys(s.antworten ?? {})) await seite.unroute(muster);
     if (seite !== hauptseite) await seite.close();
   }
   await kontext.close();

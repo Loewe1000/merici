@@ -55,10 +55,14 @@ const ADMIN2_UUID = "a0000000-0000-4000-8000-000000000002";
 interface LehrDef { key: string; name: string; uuid: string; unterricht: Partial<Record<Fach, string[]>> }
 const LEHRKRAEFTE: LehrDef[] = [
   { key: "ada", name: "Ada Weidenfeld", uuid: ADMIN_UUID, unterricht: { mathe: ["Klasse7c", "Klasse9a"], physik: ["Klasse7c", "Klasse9a"], informatik: ["Klasse7c"] } },
-  { key: "lena", name: "Lena Hartwig", uuid: uuidVon("lehrkraft", "lena"), unterricht: { mathe: ["Klasse5a", "Klasse6b", "Klasse7a"], physik: ["Klasse7a"] } },
+  { key: "lena", name: "Lena Hartwig", uuid: uuidVon("lehrkraft", "lena"), unterricht: { mathe: ["Klasse5a", "Klasse6b"], physik: ["Klasse7a"] } },
   { key: "lars", name: "Lars Eichwald", uuid: uuidVon("lehrkraft", "lars"), unterricht: { mathe: ["Klasse8b", "Klasse10c", "Klasse11a"], physik: ["Klasse8b", "Klasse10c", "Klasse11a"], informatik: ["Klasse8b"] } },
-  { key: "tina", name: "Tina Rosenau", uuid: uuidVon("lehrkraft", "tina"), unterricht: { informatik: ["Klasse5a", "Klasse6b", "Klasse7a", "Klasse9a"], musik: ["Klasse5a", "Klasse6b", "Klasse7a", "Klasse7c"] } },
+  { key: "tina", name: "Tina Rosenau", uuid: uuidVon("lehrkraft", "tina"), unterricht: { informatik: ["Klasse5a", "Klasse6b", "Klasse9a"], musik: ["Klasse5a", "Klasse6b", "Klasse7c"] } },
   { key: "mona", name: "Mona Falkenrath", uuid: ADMIN2_UUID, unterricht: { informatik: ["Klasse11a"], musik: ["Klasse6b"] } },
+  // Klassenlehrkraft ohne Admin-Recht, Schulleitung (Recht „schulzahlen“, unterrichtet keine Klasse) und Lehrkraft mit der Rolle „MCP“
+  { key: "kai", name: "Kai Brinkhoff", uuid: uuidVon("lehrkraft", "kai"), unterricht: { mathe: ["Klasse7a"], informatik: ["Klasse7a"], musik: ["Klasse7a"] } },
+  { key: "sabine", name: "Sabine Ostheim", uuid: uuidVon("lehrkraft", "sabine"), unterricht: { mathe: [] } },
+  { key: "nils", name: "Nils Amberg", uuid: uuidVon("lehrkraft", "nils"), unterricht: { mathe: ["Klasse10c"], physik: ["Klasse10c"] } },
 ];
 const lehrClaims = (l: LehrDef) => ({
   sub: `vorschau-l-${l.key}`, "iserv:uuid": l.uuid, name: l.name, preferred_username: l.key, roles: ["Lehrer"],
@@ -310,6 +314,61 @@ if (f === "mathe" || f === "physik") {
   }
 }
 
+// Rollen je Fach (Paket 17.2): Tina ist Fach-Admin in Informatik (Zeile in der Datenbank), Nils hat „MCP“ in zwei Fächern, dazu einzelne Fachrechte.
+// Ada und Mona sind Admins aus der Betreibereinstellung (ADMIN_ACCOUNTS in vorschau-konto-start.ts).
+{
+  const { setRoleIntern } = await import("../server/rights.ts");
+  const ROLLEN: Record<string, Partial<Record<Fach, ("admin" | "mcp" | "review" | "author")[]>>> = {
+    tina: { informatik: ["admin", "mcp"], musik: ["review"] },
+    nils: { mathe: ["author", "mcp"], physik: ["mcp"] },
+    lars: { mathe: ["review"], physik: ["review", "author"] },
+  };
+  for (const [key, jeFach] of Object.entries(ROLLEN)) {
+    const id = lehrId.get(key);
+    if (!id) continue;
+    const ziel = db.prepare("SELECT * FROM users WHERE id = ?").get(id);
+    for (const rolle of jeFach[f] ?? []) setRoleIntern(db as never, ziel as never, rolle as never, true, lehrId.get("ada") ?? null);
+  }
+}
+
+// Offene Rückmeldungen und Prüfungen (Zahlen im Fach-Teil der Verwaltung), freigeschaltete Adressen für Anmeldecodes (Adressen aus dem
+// Dokumentationsbereich 192.0.2.0/24 und 198.51.100.0/24)
+{
+  const RUECKMELDUNGEN: Record<Fach, [kind: "report" | "suggestion" | "feedback", category: string, comment: string][]> = {
+    mathe: [["report", "task", "Die Beschriftung der Achse fehlt."], ["report", "hint", "Der zweite Tipp passt nicht zur Aufgabe."], ["report", "solution", "Im Lösungsweg fehlt ein Schritt."], ["suggestion", "other", "Mehr Aufgaben zum Überschlagen."], ["feedback", "idea", "Ein dunkles Design wäre schön."]],
+    physik: [["report", "input", "Meine Einheit wird nicht angenommen."], ["feedback", "bug", "Das Bild lädt manchmal langsam."]],
+    informatik: [["report", "task", "Die Aufgabe ist schwer zu verstehen."], ["report", "feedback", "Die Rückmeldung nennt den falschen Block."], ["suggestion", "other", "Eine Übung zu Listen."]],
+    musik: [],
+  };
+  const melder = [...kindId.values()];
+  RUECKMELDUNGEN[f].forEach(([kind, category, comment], i) => {
+    const lehrkraft = kind === "suggestion";
+    run(
+      db as never, "INSERT INTO reports (id, created_at, user_id, role, block_id, level, kind, category, comment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      crypto.randomUUID(), vor(i + 1, 11), lehrkraft ? [...lehrId.values()][0]! : melder[i * 7]!, lehrkraft ? "teacher" : "student",
+      kind === "report" ? bereit[i * 3]!.id : null, kind === "report" ? 1 : null, kind, category, comment,
+    );
+  });
+  const pruefer = [...lehrId.values()][0]!;
+  for (const b of bereit.slice(0, { mathe: 2, physik: 1, informatik: 2, musik: 0 }[f])) {
+    run(
+      db as never, "INSERT INTO task_reviews (block_id, level, aspect, status, note, reviewer_id, fingerprint, created_at, updated_at) VALUES (?, 1, 'hints', 'problem', ?, ?, ?, ?, ?)",
+      b.id, "Der Tipp verrät die Lösung.", pruefer, "vorschau", vor(3, 12), vor(3, 12),
+    );
+  }
+  const adressen = { mathe: ["192.0.2.10", "198.51.100.0/24"], physik: ["192.0.2.10"], informatik: ["192.0.2.10", "192.0.2.24"], musik: [] }[f];
+  if (adressen.length) run(db as never, "INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('code-trusted-ips', ?, NULL, ?)", JSON.stringify(adressen), vor(20));
+}
+
+// Einstellungen des Kindes für alle Fächer mit einer Abweichung (Paket 17.5): In Informatik, dem letzten Fach des Kindes, gibt es alle Zuordnungen
+if (f === "informatik") {
+  const { setzeKontoEinstellung } = await import("../server/konto/person-einstellung.ts");
+  const uid = kindId.get(demoKind.nr)!;
+  for (const [s, fa, wert] of [["pad_layout", null, "block"], ["text_font", null, "lexend"], ["math_font", null, "fira"], ["pad_layout", "physik", "float"]] as const) {
+    if (!setzeKontoEinstellung(db, uid, s, fa, wert)) throw new Error(`Einstellung ${s} des Kindes nicht gesetzt`);
+  }
+}
+
 // Lehrkräfte: wer in welcher Klasse unterrichtet, ist mit den Claims schon angelegt (Mitgliedschaft über die Gruppen). Im Fach, in dem sie
 // eine Klasse nicht unterrichten, sind sie trotzdem Mitglied der Gruppe, wie bei einem echten Anmeldeanbieter.
 console.log(`${f}: ${kindId.size} Kinder, ${lehrId.size} Lehrkräfte, ${rundenGesamt} Runden, ${hausaufgabenGesamt} Hausaufgaben${codes ? `, ${codes} Anmeldecodes` : ""}`);
@@ -324,14 +383,16 @@ if (letztes === "letztes") {
   const jetzt = Date.now();
   schreibeKlassen(roh as never, KLASSEN.map((k) => ({ key: klasseKey(k), name: k.name, jahrgang: k.jahrgang })), new Date(jetzt).toISOString());
 
-  // Klassenleitung: Ada (Plattform-Admin) ist bestätigte Klassenlehrkraft von 7c, Mona (zweite Admin) von 6b; Lars beantragt 8b, Tina 9a;
+  // Klassenleitung: Ada (Plattform-Admin) ist bestätigte Klassenlehrkraft von 7c, Mona (zweite Admin) von 6b, Kai von 7a; Lars beantragt 8b, Tina 9a;
   // Lena hat keine Klassenleitung
   const k7c = klasseKey(KLASSEN.find((k) => k.name === "Klasse7c")!);
+  const k7a = klasseKey(KLASSEN.find((k) => k.name === "Klasse7a")!);
   const k6b = klasseKey(KLASSEN.find((k) => k.name === "Klasse6b")!);
   const k8b = klasseKey(KLASSEN.find((k) => k.name === "Klasse8b")!);
   const k9a = klasseKey(KLASSEN.find((k) => k.name === "Klasse9a")!);
   trageKlasseEin(roh as never, { personId: person(l.ada!), gruppenKey: k7c, von: person(l.mona!), jetzt });
   trageKlasseEin(roh as never, { personId: person(l.mona!), gruppenKey: k6b, von: person(l.ada!), jetzt });
+  trageKlasseEin(roh as never, { personId: person(l.kai!), gruppenKey: k7a, von: person(l.ada!), jetzt });
   beantrageKlasse(roh as never, { personId: person(l.lars!), gruppenKey: k8b, antragstellerName: l.lars!.name, jetzt: jetzt - 2 * TAG });
   beantrageKlasse(roh as never, { personId: person(l.tina!), gruppenKey: k9a, antragstellerName: l.tina!.name, jetzt: jetzt - 5 * TAG });
 
@@ -361,20 +422,52 @@ if (letztes === "letztes") {
   const gesperrt = kinder.filter((k) => k.nr !== demoKind.nr && !k.inaktiv && k.typ === "normal").filter((_, i) => i % 41 === 7).slice(0, 3);
   for (const k of gesperrt) { const p = personVonSub(kindClaims(k, k.faecher[0]!).sub); if (p) sperren(roh as never, p); }
 
+  // Schulleitung: Recht „schulzahlen“. Selbstvergabe, die auf eine zweite Person wartet (Mona bittet um „MCP“ in Musik). Dazu ein
+  // MCP-Schlüssel für alle Fächer von Nils, Schuleinstellungen mit Abweichungen und Zugriffe der letzten Tage für das Protokoll.
+  const { vergibRecht } = await import("../server/konto/recht.ts");
+  const { legeFreigabeAn } = await import("../server/konto/freigabe.ts");
+  const { legeMcpSchluesselAn } = await import("../server/konto/mcp-schluessel.ts");
+  const { setzeSchulEinstellung } = await import("../server/konto/schul-einstellung.ts");
+  const { protokolliereZugriff, gegenstandKind, gegenstandKlasse } = await import("../server/konto/zugriff.ts");
+  vergibRecht(roh as never, { personId: person(l.sabine!), recht: "schulzahlen", von: person(l.ada!), jetzt: iso });
+  legeFreigabeAn(roh as never, "rolle-vergeben", { fach: "musik", person: person(l.mona!), rolle: "mcp" }, person(l.mona!), new Date(jetzt - 3 * 3_600_000).toISOString());
+  legeMcpSchluesselAn(roh as never, person(l.nils!), { name: "Laptop Arbeitszimmer", faecher: ["mathe", "physik"], bereiche: ["lesen", "bearbeiten"] }, { jetzt: jetzt - 12 * TAG });
+  setzeSchulEinstellung(roh as never, { schluessel: "schulname", fach: "", wert: "Gesamtschule Musterstadt", person: person(l.ada!), jetzt: iso });
+  setzeSchulEinstellung(roh as never, { schluessel: "email-standard", fach: "", wert: { duelle: false }, person: person(l.ada!), jetzt: iso });
+  setzeSchulEinstellung(roh as never, { schluessel: "email-standard", fach: "informatik", wert: { duelle: true }, person: person(l.tina!), jetzt: iso });
+  {
+    const kindPerson = personVonSub(kindClaims(demoKind, "mathe").sub)!;
+    for (const [tage, wer, art, was] of [
+      [0, "ada", "klasse", gegenstandKlasse(k7c)], [0, "ada", "kind", gegenstandKind(kindPerson)], [1, "ada", "schule", "schule"], [1, "mona", "klasse", gegenstandKlasse(k6b)],
+      [2, "kai", "klasse", gegenstandKlasse(k7a)], [2, "kai", "druck", gegenstandKlasse(k7a)], [4, "sabine", "schule", "schule"], [6, "ada", "export", gegenstandKlasse(k7c)],
+    ] as const) protokolliereZugriff(roh as never, person(l[wer]!), art, was, jetzt - tage * TAG);
+  }
+
   // Anmeldedaten der Rollen für das Vorschau-Skript (Claims des Mock-Anbieters) und die Schlüssel für die Adressen
   if (personenDatei) {
     const kindPerson = personVonSub(kindClaims(demoKind, "mathe").sub)!;
     const klasseKinder = kinder.filter((k) => k.klasse.name === "Klasse7c").map((k) => ({ name: k.name, person: personVonSub(kindClaims(k, k.faecher[0]!).sub), faecher: k.faecher }));
-    const kopf = (x: LehrDef) => ({ claims: lehrClaims(x), person: person(x) });
+    // anmeldeFach: ein Fach, in dem die Person schon Lehrkraft ist (eine Anmeldung in einem anderen Fach legte sie dort neu an)
+    const kopf = (x: LehrDef) => ({ claims: lehrClaims(x), person: person(x), anmeldeFach: FAECHER.find((fa) => x.unterricht[fa])! });
+    const klassenIdIn = (fa: Fach, name: string) => (roh.prepare(`SELECT id FROM ${fa}__classes WHERE name = ?`).get(name) as { id: string } | undefined)?.id ?? null;
     const ausgabe = {
       rollen: {
         admin: { ...kopf(l.ada!), beschreibung: "Plattform-Admin und bestätigte Klassenlehrkraft von Klasse7c" },
         lehrkraft: { ...kopf(l.lena!), beschreibung: "Lehrkraft ohne Klassenleitung (Mathe und Physik)" },
         antrag: { ...kopf(l.lars!), beschreibung: "Lehrkraft mit offenem Antrag auf die Klassenleitung von Klasse8b" },
-        kind: { claims: kindClaims(demoKind, "mathe"), person: kindPerson, beschreibung: "Kind aus Klasse7c in Mathe, Physik und Informatik" },
+        fachadmin: { ...kopf(l.tina!), beschreibung: "Fach-Admin in Informatik, ohne Plattform-Recht (offener Antrag auf Klasse9a)" },
+        klassenleitung: { ...kopf(l.kai!), beschreibung: "bestätigte Klassenlehrkraft von Klasse7a ohne Admin-Recht" },
+        schulleitung: { ...kopf(l.sabine!), beschreibung: "Schulleitung mit dem Recht „schulzahlen“, ohne eigene Klasse" },
+        mcp: { ...kopf(l.nils!), beschreibung: "Lehrkraft mit der Rolle „MCP“ in Mathe und Physik" },
+        kind: { claims: kindClaims(demoKind, "mathe"), person: kindPerson, anmeldeFach: "mathe", beschreibung: "Kind aus Klasse7c in Mathe, Physik und Informatik" },
       },
       adminUuids: [ADMIN_UUID, ADMIN2_UUID],
       klassen: KLASSEN.map((k) => ({ name: k.name, jahrgang: k.jahrgang, key: klasseKey(k) })),
+      /** Klasse der Rolle „klassenleitung“ mit ihrer id in Mathe und einem Kind */
+      klasseLeitung: {
+        name: "Klasse7a", key: k7a, matheId: klassenIdIn("mathe", "Klasse7a"),
+        kind: personVonSub(kindClaims(kinder.find((k) => k.klasse.name === "Klasse7a" && !k.inaktiv && k.faecher.length > 2 && k.faecher.includes("mathe") && !k.ohneKonto.length && !k.zweitKennung.length)!, "mathe").sub),
+      },
       klasseVorschau: {
         name: "Klasse7c", key: k7c, kinder: klasseKinder,
         /** id der Klasse in Mathe (Klassenseite der Lehrkraft, Einstellungen, Anmeldecodes) */
