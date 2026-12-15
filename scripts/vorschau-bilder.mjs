@@ -183,6 +183,11 @@ const VERWALTUNG = [
   // Fach-Admin (Informatik)
   { id: "verwaltung", rolle: "fachadmin", pfad: vw(), seite: "1 Verwaltung, Startansicht eines Fach-Admins" },
   { id: "konten", rolle: "fachadmin", pfad: vw("/konten"), seite: "2 Konten eines Fach-Admins (nur Zuordnungen des Fachs)" },
+  { id: "konten-suche", rolle: "fachadmin", pfad: vw("/konten"), seite: "2 Konten eines Fach-Admins, ein Kind gesucht (Zuordnungen des Fachs)", schritt: async (seite) => {
+    await seite.getByPlaceholder("Name der Person").first().fill("Wiesinger");
+    await seite.getByText(/Wiesinger/).first().waitFor({ timeout: 15000 });
+    await ruhe(seite);
+  } },
   { id: "rollen", rolle: "fachadmin", pfad: vw("/rollen"), seite: "5 Rollen eines Fach-Admins (nur das eigene Fach)" },
   { id: "rollen-dialog", rolle: "fachadmin", pfad: vw("/rollen"), seite: "5 Rollen bearbeiten als Fach-Admin (ohne „Fach-Admin“)", schritt: rollenDialog("Kai Brinkhoff", "Informatik"), ansicht: true },
   { id: "einstellungen", rolle: "fachadmin", pfad: vw("/einstellungen"), seite: "6 Einstellungen eines Fach-Admins (nur Abweichungen)" },
