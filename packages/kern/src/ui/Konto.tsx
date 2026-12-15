@@ -34,7 +34,7 @@ function MeineRollen() {
   if (!faecher || faecher.length === 0) return null;
   return (
     <section aria-labelledby="konto-rollen-titel">
-      <h2 id="konto-rollen-titel" className="konto-titel">Deine Rollen</h2>
+      <h2 id="konto-rollen-titel" className="konto-titel">Rollen je Fach</h2>
       <ul className="konto-faecher">
         {faecher.map((f) => (
           <li key={f.fach} className="konto-fach">
@@ -144,7 +144,7 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
             {/* Benachrichtigungen für alle Fächer (Paket 16): nur mit gemeinsamem Konto; ohne es antwortet der Server mit 404 und der Abschnitt fehlt */}
             {me.schicht && me.sitzungAn && me.faecher.some((f) => f.hier) && <KontoBenachrichtigungen faecher={sortiert} student={kid} />}
             {/* Einstellungen für alle Fächer (Paket 17.5): nur mit gemeinsamem Konto und KONTO_VERWALTUNG; sonst antwortet der Server mit 404 und der Abschnitt fehlt */}
-            {me.schicht && me.sitzungAn && me.faecher.some((f) => f.hier) && <KontoEinstellungen />}
+            {me.schicht && me.sitzungAn && me.faecher.some((f) => f.hier) && <KontoEinstellungen student={kid} />}
             {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin); Admins verbinden selbst in der Verwaltung */}
             {user.role === "teacher" && !user.isAdmin && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
             {user.role === "teacher" && me.schicht && me.sitzungAn && kontoUebersichtAktiv() && <KlassenleitungMeinKonto admin={!!user.isAdmin} />}

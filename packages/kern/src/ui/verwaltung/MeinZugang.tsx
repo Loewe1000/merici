@@ -22,6 +22,7 @@ export function MeinZugang({ ich }: { ich: VerwaltungIch }) {
           <dt>Zahlen der Schule</dt><dd>{ja(ich.schulzahlen)}</dd>
           <dt>Klassenleitung</dt><dd>{ich.klassenleitungen.length === 0 ? "keine" : ich.klassenleitungen.length === 1 ? "1 Klasse" : `${ich.klassenleitungen.length} Klassen`}</dd>
           <dt>Einzelne Kinder</dt><dd>{ich.einzelkinder === 0 ? "keine" : ich.einzelkinder === 1 ? "1 Kind" : `${ich.einzelkinder} Kinder`}</dd>
+          {ich.antragOffen && <><dt>Offener Antrag</dt><dd>ja, noch nicht bestätigt. Der Stand steht in jedem Fach in „Mein Konto“.</dd></>}
         </dl>
       </section>
       <section className="section" aria-label="Rollen je Fach">

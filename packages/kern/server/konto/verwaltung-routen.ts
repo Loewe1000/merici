@@ -52,8 +52,8 @@ const BESTAETIGUNG_MS = 60_000;
 
 /**
  * Menü aus Sicht und Rollen je Fach (rein, testbar). `s.plattformAdmin` muss schon von einem Fach bestätigt sein (lehrkraftBestaetigt).
- * „Alle Fächer“ folgt derselben Regel wie die Prüfung der Ansichten (ansichtRechtVorhanden, auch Einzelkind-Rechte) und erscheint zusätzlich mit einem
- * eigenen offenen Antrag (die Seite zeigt dann „Der Antrag ist eingegangen“), so wie der Eintrag im Fach.
+ * „Alle Fächer“ folgt derselben Regel wie die Prüfung der Ansichten (ansichtRechtVorhanden, auch Einzelkind-Rechte). Ein offener Antrag
+ * allein öffnet sie nicht, wie beim Eintrag im Fach; den Antrag nennt „Mein Zugang“ (antragOffen).
  */
 export function verwaltungsMenue(s: VerwaltungsSicht, faecher: readonly FachRollen[], env: Umgebung = process.env): VerwaltungsMenue[] {
   if (!s.lehrkraft) return [];
@@ -63,7 +63,7 @@ export function verwaltungsMenue(s: VerwaltungsSicht, faecher: readonly FachRoll
   // Fach-Admins: die Zuordnungen ihrer Fächer (suchen, trennen)
   if (s.plattformAdmin || faecher.some((f) => f.status === "ok" && f.admin)) m.push("konten");
   if (s.plattformAdmin && uebersicht) m.push("klassenleitung");
-  if (uebersicht && (ansicht || s.offenerAntrag)) m.push("uebersicht");
+  if (uebersicht && ansicht) m.push("uebersicht");
   if (s.plattformAdmin || faecher.some((f) => f.admin)) m.push("fach");
   if (s.plattformAdmin || faecher.some((f) => f.status === "ok" && f.admin)) m.push("einstellungen");
   m.push("mein-zugang");
@@ -167,6 +167,7 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
     const antwort: VerwaltungIch = {
       angemeldet: true, lehrkraft: s.lehrkraft, plattformAdmin, ansichtAdmin: s.ansichtAdmin, schulzahlen: s.schulzahlen,
       klassenleitungen: s.klassenleitungen, einzelkinder: s.einzelkinder.length, frisch: s.frisch, zweitbestaetigung: plattformAdmin && zweitbestaetigungAktiv(env()),
+      ...(s.offenerAntrag && kontoUebersichtAn(env()) ? { antragOffen: true } : {}),
       menue: verwaltungsMenue(s, faecher, env()), faecher,
     };
     return c.json(antwort);

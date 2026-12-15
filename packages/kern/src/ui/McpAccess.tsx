@@ -297,7 +297,7 @@ export function McpPage({ user }: { user: User }) {
     <div className="mcp-page">
       {user.mcp && verwaltungZentral() && (
         <div className="notice notice-info">
-          <p>Diese Schlüssel gelten nur für dieses Fach. Du arbeitest in mehreren Fächern? <a href={inVerwaltung(verwaltungHref.meinZugang())}>Ein Zugang für alle Fächer</a></p>
+          <p>Diese Schlüssel gelten nur für dieses Fach. Für mehrere Fächer gibt es den <a href={inVerwaltung(verwaltungHref.meinZugang())}>Zugang für alle Fächer</a>.</p>
         </div>
       )}
       {user.mcp ? <KeysSection /> : (

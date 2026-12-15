@@ -52,9 +52,23 @@ export const VERWALTUNG_BEREICHE: readonly Bereich<VerwaltungsMenue>[] = [
   { title: "Eigener Zugang", tabs: ["mein-zugang"] },
 ];
 
-/** Beschreibung auf der Startseite; „Konten“ enthält für Fach-Admins nur die Zuordnungen ihrer Fächer */
-export const menueText = (m: VerwaltungsMenue, plattformAdmin: boolean): string =>
-  m === "konten" && !plattformAdmin ? "Falsch verbundene Personen in Ihren Fächern suchen und trennen" : MENUE_TEXT[m].text;
+/**
+ * Beschreibung auf der Startseite: nennt nur, was die Person unter dem Eintrag auch sieht. Fach-Admins haben unter „Konten“, „Fächer“ und
+ * „Einstellungen“ nur den Teil ihrer Fächer; die Zahlen der Schule sehen Klassenlehrkräfte unter „Alle Fächer“ nicht.
+ */
+export function menueText(m: VerwaltungsMenue, ich: Pick<VerwaltungIch, "plattformAdmin" | "ansichtAdmin" | "schulzahlen" | "klassenleitungen" | "einzelkinder">): string {
+  if (ich.plattformAdmin) return MENUE_TEXT[m].text;
+  switch (m) {
+    case "konten": return "Falsch verbundene Personen in Ihren Fächern suchen und trennen";
+    case "fach": return "Rollen, Meldungen und Einstellungen Ihrer Fächer";
+    case "einstellungen": return "Mitteilungen und E-Mails in Ihren Fächern anders einstellen als in den übrigen";
+    case "uebersicht":
+      if (ich.ansichtAdmin) return MENUE_TEXT[m].text;
+      if (ich.klassenleitungen.length === 0 && ich.einzelkinder === 0) return "Zahlen der ganzen Schule";
+      return ich.schulzahlen ? "Ihre Klassen und Kinder über alle Fächer, Zahlen der ganzen Schule" : "Ihre Klassen und Kinder über alle Fächer";
+    default: return MENUE_TEXT[m].text;
+  }
+}
 
 /** Welcher Menüeintrag gehört zu einem Ziel? (rein, für Tests) */
 export function menueDesZiels(ziel: VerwaltungsZiel): VerwaltungsMenue | null {
@@ -197,7 +211,7 @@ function FachTeil({ ich, fach }: { ich: VerwaltungIch; fach?: string }) {
     <main className="page teacher-page admin-page">
       <PageHead title={titel} crumbs={fach ? [{ label: "Fächer", href: MENUE_TEXT.fach.href }] : undefined} />
       <p className="muted">Was nur ein Fach betrifft, stellen Sie in der Verwaltung des Fachs ein. Die Zahlen zeigen offene Rückmeldungen und Prüfungen mit offenem Problem.</p>
-      {!fach && <p><a className="button small secondary" href={verwaltungHref.rollen()}>Rollen aller Fächer</a></p>}
+      {!fach && <p><a className="button small secondary" href={verwaltungHref.rollen()}>{ich.plattformAdmin ? "Rollen aller Fächer" : "Rollen Ihrer Fächer"}</a></p>}
       {liste.length === 0 ? <p className="muted">Kein Fach gefunden.</p> : (
         <ul className="vw-kacheln">
           {liste.map((f) => <FachKachel key={f.fach} f={f} plattformAdmin={ich.plattformAdmin} />)}
@@ -267,9 +281,13 @@ function seite(m: VerwaltungsMenue, ich: VerwaltungIch, ziel: VerwaltungsZiel): 
 /** Startseite und Seiten über denselben Baustein wie die Fach-Verwaltung; das Menü im Kopf ersetzt hier die Reiter je Bereich (exportiert für Tests) */
 export function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZiel }) {
   const menue = menueDesZiels(ziel);
+  // Der Antrag allein öffnet die Übersichten nicht und steht nicht im Menü. Wer über die alte Adresse „Alle Fächer“ im Fach kommt, liest hier den Stand.
+  if (menue === "uebersicht" && !ich.menue.includes(menue) && ich.antragOffen) {
+    return <Hinweis titel="Der Antrag ist eingegangen" text="Sobald er bestätigt ist, steht „Alle Fächer“ hier im Menü. Der Stand steht in jedem Fach in „Mein Konto“." />;
+  }
   if (menue && !ich.menue.includes(menue)) return <Hinweis titel="Kein Zugriff" text="Für diesen Bereich fehlt Ihnen das Recht." />;
   const reiter = Object.fromEntries((Object.keys(MENUE_TEXT) as VerwaltungsMenue[])
-    .map((m) => [m, { label: MENUE_TEXT[m].label, icon: SYMBOL[m], text: menueText(m, ich.plattformAdmin) }])) as Record<VerwaltungsMenue, ReiterInfo>;
+    .map((m) => [m, { label: MENUE_TEXT[m].label, icon: SYMBOL[m], text: menueText(m, ich) }])) as Record<VerwaltungsMenue, ReiterInfo>;
   return (
     <Reiterleiste<VerwaltungsMenue>
       reiter={reiter}

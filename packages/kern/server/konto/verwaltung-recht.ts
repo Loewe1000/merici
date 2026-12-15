@@ -75,7 +75,7 @@ export interface VerwaltungsSicht {
   klassenleitungen: string[];
   /** Konto-Personen mit gültig aktivem Einzelkind-Recht */
   einzelkinder: string[];
-  /** eigener offener Antrag auf Klassenleitung oder Einzelkind (Leerzustand „Der Antrag ist eingegangen“ in „Alle Fächer“) */
+  /** eigener offener Antrag auf Klassenleitung oder Einzelkind (nur ein Hinweis in „Mein Zugang“, kein Recht) */
   offenerAntrag: boolean;
 }
 

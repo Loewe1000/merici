@@ -35,6 +35,8 @@ export interface VerwaltungIch {
   klassenleitungen: string[];
   /** Zahl der gültig aktiven Einzelkind-Rechte */
   einzelkinder: number;
+  /** eigener Antrag auf Klassenleitung oder ein einzelnes Kind, über den noch niemand entschieden hat (öffnet nichts, nur ein Hinweis in „Mein Zugang“) */
+  antragOffen?: boolean;
   frisch: boolean;
   zweitbestaetigung: boolean;
   menue: VerwaltungsMenue[];

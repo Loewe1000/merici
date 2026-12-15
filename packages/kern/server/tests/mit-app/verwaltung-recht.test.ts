@@ -392,24 +392,27 @@ test("verwaltungsMenue: Klassenleitung und Übersicht nur mit KONTO_UEBERSICHT, 
   assert.deepEqual(verwaltungsMenue({ ...sicht, plattformAdmin: false, schulzahlen: true }, [], { KONTO_UEBERSICHT: "an" }), ["uebersicht", "mein-zugang"]);
   assert.deepEqual(verwaltungsMenue({ ...sicht, lehrkraft: false, plattformAdmin: false }, [], { KONTO_UEBERSICHT: "an" }), []);
   assert.deepEqual(verwaltungsMenue({ ...sicht, plattformAdmin: false }, [{ fach: "mathe", status: "ok", zugeordnet: true, lehrkraft: true, admin: true }], {}), ["konten", "fach", "einstellungen", "mein-zugang"]);
-  // „Alle Fächer“ nach derselben Regel wie die Prüfung der Ansichten: auch mit Einzelkind-Recht und mit eigenem offenem Antrag
+  // „Alle Fächer“ nach derselben Regel wie die Prüfung der Ansichten: auch mit Einzelkind-Recht, nicht schon mit einem offenen Antrag
   const lk = { ...sicht, plattformAdmin: false };
   assert.deepEqual(verwaltungsMenue({ ...lk, einzelkinder: ["kind"] }, [], { KONTO_UEBERSICHT: "an" }), ["uebersicht", "mein-zugang"]);
-  assert.deepEqual(verwaltungsMenue({ ...lk, offenerAntrag: true }, [], { KONTO_UEBERSICHT: "an" }), ["uebersicht", "mein-zugang"]);
+  assert.deepEqual(verwaltungsMenue({ ...lk, offenerAntrag: true }, [], { KONTO_UEBERSICHT: "an" }), ["mein-zugang"]);
   assert.deepEqual(verwaltungsMenue({ ...lk, einzelkinder: ["kind"] }, [], { KONTO_UEBERSICHT: "aus" }), ["mein-zugang"]);
 });
 
-test("Einzelkind-Recht und eigener offener Antrag: „Alle Fächer“ steht im Menü, die Prüfung der Ansichten lässt die Person ein", async () => {
+test("Offener Antrag: nur „Mein Zugang“ mit Hinweis; erst das bestätigte Einzelkind-Recht bringt „Alle Fächer“ ins Menü und lässt die Person ein", async () => {
   const w = welt();
   const c = await w.sitzung(w.p.lehrkraft, "u-lk");
-  assert.deepEqual((await w.ich(c)).menue, ["mein-zugang"], "ohne Recht und ohne Antrag nicht");
+  const ohne = await w.ich(c);
+  assert.deepEqual([ohne.menue, ohne.antragOffen], [["mein-zugang"], undefined], "ohne Recht und ohne Antrag nicht");
   const antrag = beantrageEinzelkind(w.roh, { lehrkraftPersonId: w.p.lehrkraft, kindPersonId: w.p.kind, begruendung: "Förderplan", jetzt: w.zeit.ms });
-  assert.deepEqual((await w.ich(c)).menue, ["uebersicht", "mein-zugang"], "offener Antrag: die Seite zeigt „Der Antrag ist eingegangen“");
+  const offen = await w.ich(c);
+  assert.deepEqual([offen.menue, offen.antragOffen], [["mein-zugang"], true], "offener Antrag: nur der Hinweis in „Mein Zugang“");
   assert.equal((await w.aufruf("GET", "/recht/irgendeine", { cookie: c })).status, 403, "der Antrag allein öffnet nichts");
   bestaetigeEinzelkind(w.roh, antrag.id, w.p.admin2, w.zeit.ms);
   const ich = await w.ich(c);
   assert.deepEqual(ich.menue, ["uebersicht", "mein-zugang"]);
   assert.equal(ich.einzelkinder, 1);
+  assert.equal(ich.antragOffen, undefined, "der Antrag ist entschieden");
   assert.equal((await w.aufruf("GET", "/recht/irgendeine", { cookie: c })).status, 200, "dieselbe Regel wie das Menü");
 });
 

@@ -19,7 +19,21 @@ function melde(lage: Lage) {
   meldeKontoWerte({ werte, global: lage.hier.global.map((s) => FELD_DER_EINSTELLUNG[s]) });
 }
 
-export function KontoEinstellungen() {
+/** Texte des Abschnitts: Kinder in Du-Form, Lehrkräfte ohne Anrede (rein, für Tests) */
+export const einstellungenTexte = (student: boolean) => (student ? {
+  einleitung: "Was du hier wählst, gilt in allen deinen Fächern und auf allen Geräten.",
+  offen: "Solange du eine Einstellung hier nicht änderst, gilt in jedem Fach dessen eigene Wahl.",
+  ohneKonto: (faecher: string) => `Für ${faecher} gilt das noch nicht. Dort stellst du es im Fach unter „Einstellungen“ ein.`,
+  ton: "Hast du den Ton in der Musik-Welt auf einem Gerät umgestellt, gilt auf diesem Gerät deine Wahl dort.",
+} : {
+  einleitung: "Die Wahl hier gilt in allen eigenen Fächern und auf allen Geräten.",
+  offen: "Ohne Wahl an dieser Stelle gilt in jedem Fach dessen eigene Einstellung.",
+  ohneKonto: (faecher: string) => `Für ${faecher} gilt das noch nicht. Dort steht die Wahl im Fach unter „Einstellungen“.`,
+  ton: "Wurde der Ton in der Musik-Welt auf einem Gerät umgestellt, gilt auf diesem Gerät die Wahl dort.",
+});
+
+export function KontoEinstellungen({ student }: { student: boolean }) {
+  const texte = einstellungenTexte(student);
   const [lage, setLage] = useState<Lage | null>(null);
   const [fehlt, setFehlt] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,12 +65,11 @@ export function KontoEinstellungen() {
     <section aria-labelledby="konto-einstellungen-titel" className="konto-mitteilungen konto-einstellungen">
       <h2 id="konto-einstellungen-titel" className="konto-titel">Einstellungen</h2>
       <p className="konto-text">
-        Was du hier wählst, gilt in allen deinen Fächern und auf allen Geräten.
-        {nochOffen && " Solange du eine Einstellung hier nicht änderst, gilt in jedem Fach dessen eigene Wahl."}
+        {texte.einleitung}{nochOffen && ` ${texte.offen}`}
       </p>
       {lage && lage.ohneKonto.length > 0 && (
         <p className="konto-text konto-nebentext">
-          Für {aufzaehlung(lage.ohneKonto.map((f) => f.name))} gilt das noch nicht. Dort stellst du es im Fach unter „Einstellungen“ ein.
+          {texte.ohneKonto(aufzaehlung(lage.ohneKonto.map((f) => f.name)))}
         </p>
       )}
       {error && <p className="report-problem" role="alert">{error}</p>}
@@ -73,7 +86,7 @@ export function KontoEinstellungen() {
             const hinweise = [
               nurEines && lage.faecher.length > 1 ? `Gibt es nur in ${faecherDerZeile[0]!.name}.` : null,
               gilt !== null ? `Noch nicht für alle Fächer festgelegt. Hier gilt gerade „${gilt}“.` : null,
-              z.schluessel === "ton" ? "Hast du den Ton in der Musik-Welt auf einem Gerät umgestellt, gilt auf diesem Gerät deine Wahl dort." : null,
+              z.schluessel === "ton" ? texte.ton : null,
             ].filter(Boolean);
             return {
               key: z.schluessel,
