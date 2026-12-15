@@ -105,7 +105,7 @@ const SEITEN = [
   { id: "start-ohne-fach", rolle: "admin", pfad: "/", seite: "Startseite ohne Fach, angemeldet" },
   { id: "lehrkraft-start", rolle: "admin", pfad: hash("/lehrkraft/klassen"), seite: "Startseite der Lehrkraft mit Banner Testsystem" },
   { id: "mein-konto", rolle: "admin", pfad: hash("/konto"), seite: "Mein Konto (Zuordnungen, Klassenleitung, Antrag)" },
-  { id: "mein-konto-benachrichtigungen", rolle: "admin", pfad: hash("/konto"), seite: "Mein Konto der Lehrkraft, ab dem Abschnitt Benachrichtigungen", ab: "Benachrichtigungen" },
+  { id: "mein-konto-benachrichtigungen", rolle: "admin", pfad: hash("/konto"), seite: "Mein Konto der Lehrkraft, ab dem Abschnitt Mitteilungen", ab: "Mitteilungen" },
   { id: "hauptmenue", rolle: "admin", pfad: hash("/lehrkraft/klassen"), seite: "Hauptmenü der Lehrkraft mit „Alle Fächer“", schritt: menueOeffnen, ansicht: true },
   { id: "benachrichtigungen-fach", rolle: "admin", pfad: hash("/lehrkraft/klassen"), seite: "Benachrichtigungen in der Fach-App (Lehrkraft, Mathe)", schritt: menueEintrag("Benachrichtigungen"), ansicht: true, hoehe: 1100 },
   { id: "klasse-codes", rolle: "admin", pfad: matheKlasse("einstellungen"), seite: "Mathe, Klasse 7c, Einstellungen: Anmeldecodes (offene Codes, weitere Codes)", schritt: codesOeffnen, ansicht: true, hoehe: 1800 },
@@ -131,7 +131,7 @@ const SEITEN = [
   // Lehrkraft ohne Klassenleitung
   { id: "lehrkraft-start", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "Startseite der Lehrkraft ohne Klassenleitung" },
   { id: "mein-konto", rolle: "lehrkraft", pfad: hash("/konto"), seite: "Mein Konto einer Lehrkraft ohne Klassenleitung (Antrag stellen)" },
-  { id: "mein-konto-benachrichtigungen", rolle: "lehrkraft", pfad: hash("/konto"), seite: "Mein Konto einer Lehrkraft ohne Klassenleitung, ab dem Abschnitt Benachrichtigungen", ab: "Benachrichtigungen" },
+  { id: "mein-konto-benachrichtigungen", rolle: "lehrkraft", pfad: hash("/konto"), seite: "Mein Konto einer Lehrkraft ohne Klassenleitung, ab dem Abschnitt Mitteilungen", ab: "Mitteilungen" },
   { id: "alle-faecher-start", rolle: "lehrkraft", pfad: hash("/lehrkraft/alle-faecher"), seite: "Alle Fächer ohne Klassenleitung" },
   // Lehrkraft mit offenem Antrag
   { id: "mein-konto", rolle: "antrag", pfad: hash("/konto"), seite: "Mein Konto mit offenem Antrag auf Klassenleitung" },
@@ -139,7 +139,7 @@ const SEITEN = [
   // Kind
   { id: "start", rolle: "kind", pfad: "/mathe/", seite: "Startseite des Kindes" },
   { id: "mein-konto", rolle: "kind", pfad: hash("/konto"), seite: "Mein Konto eines Kindes (Fächer verknüpft)" },
-  { id: "mein-konto-benachrichtigungen", rolle: "kind", pfad: hash("/konto"), seite: "Mein Konto eines Kindes, ab dem Abschnitt Benachrichtigungen", ab: "Benachrichtigungen" },
+  { id: "mein-konto-benachrichtigungen", rolle: "kind", pfad: hash("/konto"), seite: "Mein Konto eines Kindes, ab dem Abschnitt Mitteilungen", ab: "Mitteilungen" },
   { id: "hauptmenue", rolle: "kind", pfad: "/mathe/", seite: "Hauptmenü des Kindes", schritt: menueOeffnen, ansicht: true },
   { id: "benachrichtigungen-fach", rolle: "kind", pfad: "/mathe/", seite: "Benachrichtigungen in der Fach-App (Kind, Mathe)", schritt: menueEintrag("Benachrichtigungen"), ansicht: true, hoehe: 1100 },
   { id: "start-ohne-fach", rolle: "kind", pfad: "/", seite: "Startseite ohne Fach, Kind angemeldet (Mitteilungen der Merici-App)" },
