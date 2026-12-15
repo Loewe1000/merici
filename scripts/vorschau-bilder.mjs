@@ -5,18 +5,21 @@
 // Je Rolle (personen.json der Vorschau, dazu abgemeldet) wird neu angemeldet (ohne Passwort, über den Steuer-Port der Vorschau), dann entstehen
 // ganzseitige PNGs in 1280 (Laptop), 1024 (iPad quer) und 768 (iPad hoch). `server` wählt einen der Vergleiche der Vorschau: „ausfall“ (Physik
 // antwortet nicht) oder „einzel“ (Mathe als Einzel-Container ohne Konto-Schalter).
-// Druckansichten (`druck`) kommen als PDF (A4 quer) und als PNG (Druckmedium), mit `druck: "hoch"` in der Seitengröße der Seite selbst (@page, A4 hoch) und
-// nach `schritt`. Am Ende steht index.md im Zielordner.
+// Druckansichten (`druck`) kommen als PDF (A4 quer, mit `druck: "hoch"` A4 hoch; eine eigene @page-Größe der Seite gilt wie im Browser) und als PNG
+// (Druckmedium), mit „hoch“ oder `druckSchritt` nach `schritt`. Hochformat zusätzlich je Druckseite in Graustufen (pdftoppm, wenn vorhanden).
+// `seitenzahl` prüft die Zahl der Druckseiten. `erwartet` nennt einen gewollten Zustand („kein-zugriff“, „rechnet“): Er gilt nicht als Fehler, sein
+// Fehlen schon. `antworten` ersetzt Antworten des Servers, als Objekt oder als Funktion der Route. Am Ende steht index.md im Zielordner.
 // Seiten mit `schritt` öffnen vorher etwas (Reiter, Hauptmenü, Dialog Anmeldecodes); `ansicht` nimmt nur den sichtbaren Bereich (Menü, Dialog),
 // `hoehe` setzt dafür die Fensterhöhe, `element` nimmt nur einen Bereich der Seite, `ua` lädt die Seite als anderes Gerät (iPad in Safari).
 // `druckkarte` holt die Karten der Anmeldecodes als PDF vom Server (Typst) und legt die erste Seite als PNG daneben (sips).
 // Achtung: „klasse-codes-ausstellen“ und „klasse-codes-zurueckgezogen“ ändern die Daten der Vorschau (Codes ausstellen und zurückziehen).
-// Playwright liegt nicht im Repo: es wird aus einem vorhandenen Ordner geladen (PLAYWRIGHT_MODUL, Standard ~/Documents/GitHub/nutrotto/node_modules/playwright),
+// Playwright liegt nicht im Repo: es wird aus einem vorhandenen Ordner geladen (PLAYWRIGHT_MODUL, sonst das erste in einem Repo unter ~/Documents/GitHub mit geladenem Browser),
 // die Browser kommen aus ~/Library/Caches/ms-playwright. Nur Zugriffe auf 127.0.0.1 und localhost.
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 
 const argumente = process.argv.slice(2);
@@ -37,7 +40,16 @@ const bereit = JSON.parse(fs.readFileSync(bereitDatei, "utf8"));
 const personen = JSON.parse(fs.readFileSync(path.join(ordner, "personen.json"), "utf8"));
 
 const require = createRequire(import.meta.url);
-const playwrightPfad = process.env.PLAYWRIGHT_MODUL?.trim() || path.join(os.homedir(), "Documents/GitHub/nutrotto/node_modules/playwright");
+/** vorhandenes Playwright in einem Nachbar-Repo (<repo>/node_modules oder eine Ebene tiefer), dessen Browser schon geladen ist */
+const nachbarPlaywright = () => {
+  const wurzel = path.join(os.homedir(), "Documents/GitHub");
+  const ordnerIn = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules").map((e) => path.join(d, e.name)); } catch { return []; } };
+  const repos = ordnerIn(wurzel);
+  return [...repos, ...repos.flatMap(ordnerIn)].map((d) => path.join(d, "node_modules/playwright"))
+    .find((d) => { try { return fs.existsSync(require(d).chromium.executablePath()); } catch { return false; } });
+};
+const playwrightPfad = process.env.PLAYWRIGHT_MODUL?.trim() || nachbarPlaywright();
+if (!playwrightPfad) { console.error("Playwright nicht gefunden. PLAYWRIGHT_MODUL=<ordner>/node_modules/playwright angeben."); process.exit(1); }
 const { chromium } = require(playwrightPfad);
 
 const ADRESSEN = { haupt: bereit.adresse, ausfall: bereit.ausfall, einzel: bereit.einzel }; // http://localhost:<port>
@@ -144,16 +156,21 @@ const leitung = personen.klasseLeitung;
 
 /** Gesprächsbögen (Paket 18): Auswahl, ein Bogen, bearbeiteter Bogen, mehrere Bögen und die Sonderfälle, je Rolle mit ihrer Klasse */
 const bogenIn = (key, schluessel) => vw(`/uebersicht/bogen/${enc(key)}${schluessel ? `/${enc(schluessel)}` : ""}`);
+// Wartezeit mit Reserve: 20 Ansichten je Minute und Person, darüber wartet die Seite bis zu 60 Sekunden von selbst
 const bogenDa = async (seite) => {
-  await seite.locator(".gb-mitte .gb-blatt").waitFor({ timeout: 30000 });
+  await seite.locator(".gb-mitte .gb-blatt").waitFor({ timeout: 90000 });
   await seite.waitForFunction(() => !document.querySelector("#gb-sperre"), null, { timeout: 60000 });
   await seite.waitForTimeout(300);
 };
+const alleBloecke = async (seite) => { for (const name of ["Das sagt das Kind", "Unterschriften"]) await seite.getByLabel(name, { exact: true }).check(); };
+const bogenAlleBloecke = async (seite) => { await bogenDa(seite); await alleBloecke(seite); await seite.waitForTimeout(300); };
 const bogenAnpassen = async (seite) => {
   await bogenDa(seite);
   await seite.getByLabel("Datum des Gesprächs").fill("2027-01-20");
-  await seite.getByLabel("Das sagt das Kind").check();
-  await seite.getByLabel("Unterschriften").check();
+  await alleBloecke(seite);
+  // ein Thema entfernen, eines ändern, ein eigenes ergänzen
+  const weg = seite.locator(".gb-mitte .gb-weg");
+  if (await weg.count() > 1) await weg.last().click();
   const thema = seite.locator(".gb-mitte .gb-thema textarea").first();
   if (await thema.count()) await thema.fill("Rechnet sicher im Kopf und erklärt den eigenen Weg");
   const neu = seite.locator(".gb-mitte .gb-neu:not([aria-disabled])").last();
@@ -162,30 +179,85 @@ const bogenAnpassen = async (seite) => {
   await seite.locator(".gb-textfeld textarea").nth(1).fill("Jeden Montag eine Übung in Mathe.\nIm Februar sprechen wir noch einmal.");
   await seite.waitForTimeout(300);
 };
-/** Vier Kinder auswählen, Bögen laden und „Alle drucken“ wählen (der Druckdialog selbst bleibt aus, das PDF macht das Skript) */
+/** Alle Blöcke und lange Texte (Bemerkung und Vereinbarungen nahe an der Grenze von 500 Zeichen und 5 Zeilen, je Fach und Block ein langes eigenes Thema) */
+const bogenLang = async (seite) => {
+  await bogenAlleBloecke(seite);
+  await seite.getByLabel("Datum des Gesprächs").fill("2027-01-20");
+  const neu = seite.locator(".gb-mitte .gb-neu");
+  for (let i = 0; i < await neu.count(); i++) {
+    if (await neu.nth(i).getAttribute("aria-disabled")) continue;
+    await neu.nth(i).click();
+    await seite.keyboard.type("Bei längeren Aufgaben zuerst die Angaben ordnen und dann den Rechenweg planen");
+  }
+  await seite.locator(".gb-textfeld textarea").nth(0).fill("Arbeitet in der Gruppe gern mit, hört anderen zu und fragt nach, wenn etwas unklar ist. Erklärt den eigenen Weg an der Tafel in ganzen Sätzen.\nBei neuen Themen hilft ein Beispiel aus dem Alltag, danach gelingen die ersten Aufgaben meist allein.\nIn den letzten Wochen war die Mappe vollständig, Überschriften und Datum stehen auf jedem Blatt. In Partnerarbeit verteilt das Kind die Aufgaben und achtet auf die Zeit. Für längere Texte braucht es manchmal eine ruhige Ecke.");
+  await seite.locator(".gb-textfeld textarea").nth(1).fill("Jeden Montag und jeden Donnerstag eine kurze Übung in Mathe, am besten vor dem Abendessen und ohne Handy auf dem Tisch.\nBei Fragen schreibt das Kind sie auf einen Zettel und bringt ihn in die nächste Stunde mit.\nDie Eltern schauen am Wochenende gemeinsam mit dem Kind in den Wochenplan.\nDie Lehrkraft gibt nach vier Wochen eine kurze Rückmeldung.\nIm Februar sprechen wir noch einmal darüber, was geholfen hat und was sich ändern soll.");
+  await seite.waitForTimeout(300);
+};
+/** Geänderter Bogen, dann ein Klick auf den Weg zurück zur Klasse: Rückfrage vor dem Verlassen */
+const bogenVerlassen = async (seite) => {
+  await bogenAnpassen(seite);
+  await seite.locator(".crumbs a").last().click();
+  await seite.getByRole("dialog").first().waitFor();
+  await seite.waitForTimeout(300);
+};
+const kinderAnkreuzen = (n) => async (seite) => {
+  await seite.locator(".gb-kinder input").first().waitFor({ timeout: 90000 });
+  for (let i = 0; i < n; i++) await seite.locator(".gb-kinder input").nth(i).check();
+};
+/** Drei Kinder auswählen, Bögen laden, zum zweiten blättern und „Alle drucken“ wählen (der Druckdialog selbst bleibt aus, das PDF macht das Skript) */
 const bogenMehrere = async (seite) => {
-  await seite.locator(".gb-kinder input").first().waitFor({ timeout: 30000 });
-  for (let i = 0; i < 4; i++) await seite.locator(".gb-kinder input").nth(i).check();
+  await kinderAnkreuzen(3)(seite);
   await seite.getByRole("button", { name: /Bögen vorbereiten/ }).click();
   await bogenDa(seite);
+  await seite.getByRole("button", { name: "Weiter", exact: true }).click();
   await seite.evaluate(() => { window.print = () => {}; });
   await seite.getByRole("button", { name: /^Alle \d+ Bögen drucken/ }).click();
   await seite.waitForTimeout(300);
 };
+/**
+ * Ein Fach „rechnet noch“: die echte Antwort, in der das Fach noch keine Zahlen liefert. Nachfragen der Seite bekommen dieselbe Antwort (der Server zählte sie
+ * sonst als neue Ansichten).
+ */
+const rechnetNoch = (fach) => {
+  let letzte = null;
+  return async (route) => {
+    if (letzte && route.request().url().includes("nachfrage=1")) return route.fulfill({ json: letzte });
+    const echt = await route.fetch();
+    if (!echt.ok()) return route.fulfill({ response: echt });
+    const d = await echt.json();
+    d.faecher = d.faecher.map((f) => (f.fach === fach ? { fach, status: "wird-gerechnet" } : f));
+    for (const b of d.boegen ?? []) {
+      b.faecher = b.faecher.filter((f) => f.fach !== fach);
+      for (const w of b.verlauf) delete w.tage[fach];
+      b.ohneDaten = false;
+    }
+    if (d.uebung) d.uebung = d.uebung.filter((u) => u.fach !== fach);
+    letzte = d;
+    return route.fulfill({ json: d });
+  };
+};
+const BOGEN_API = "**/api/verwaltung/uebersicht/bogen*";
+const sperreDa = (blatt, sperre) => async (seite) => { await seite.locator(blatt).waitFor({ timeout: 90000 }); await seite.locator(sperre).waitFor(); await seite.waitForTimeout(300); };
 const BOEGEN = [["klassenleitung", leitung, leitung.kind], ["admin", klasseVorschau, personen.kindMitKonto]].flatMap(([rolle, klasse, kind]) => [
-  { id: "bogen-auswahl", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen, Auswahl der Kinder" },
-  { id: "bogen-kind", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen eines Kindes", schritt: bogenDa, druck: "hoch" },
-  { id: "bogen-bearbeitet", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, bearbeitet", schritt: bogenAnpassen, druck: "hoch" },
-  { id: "bogen-mehrere", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen für vier Kinder", schritt: bogenMehrere, druck: "hoch" },
+  { id: "bogen-auswahl", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen, Auswahl der Kinder (leer)" },
+  { id: "bogen-auswahl-gewaehlt", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen, fünf Kinder gewählt", schritt: kinderAnkreuzen(5) },
+  { id: "bogen-kind", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen eines Kindes, unverändert", schritt: bogenDa, druck: "hoch" },
+  { id: "bogen-bearbeitet", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, bearbeitet (Thema entfernt, Texte ausgefüllt)", schritt: bogenAnpassen, druck: "hoch" },
+  { id: "bogen-mehrere", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen für drei Kinder, zweiter Bogen", schritt: bogenMehrere, druck: "hoch" },
   ...(klasse.ohneVerknuepfung ? [{ id: "bogen-nicht-verknuepft", rolle, pfad: bogenIn(klasse.key, klasse.ohneVerknuepfung), seite: "18 Gesprächsbogen eines nicht verknüpften Kindes", schritt: bogenDa, druck: "hoch" }] : []),
   // das Kind ohne Daten gibt es nur in Klasse 7a (Plattform-Admins sehen alle Klassen)
   { id: "bogen-ohne-daten", rolle, pfad: bogenIn(leitung.key, leitung.ohneDaten), seite: "18 Gesprächsbogen eines Kindes ohne Daten", schritt: bogenDa, druck: "hoch" },
   { id: "bogen-ausfall", server: "ausfall", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, Physik nicht erreichbar", schritt: bogenDa, druck: "hoch" },
+]).concat([
+  { id: "bogen-alle-bloecke", rolle: "klassenleitung", pfad: bogenIn(leitung.key, leitung.kind), seite: "18 Gesprächsbogen, alle Blöcke an, sonst unverändert", schritt: bogenAlleBloecke, druck: "hoch" },
+  { id: "bogen-lang", rolle: "klassenleitung", pfad: bogenIn(leitung.key, leitung.kind), seite: "18 Gesprächsbogen, alle Blöcke und lange Texte", schritt: bogenLang, druck: "hoch" },
+  { id: "bogen-verlassen", rolle: "klassenleitung", pfad: bogenIn(leitung.key, leitung.kind), seite: "18 Gesprächsbogen, Rückfrage vor dem Verlassen mit Änderungen", schritt: bogenVerlassen, ansicht: true },
+  { id: "bogen-rechnet", rolle: "admin", pfad: bogenIn(klasseVorschau.key, personen.kindMitKonto), seite: "18 Gesprächsbogen, Informatik rechnet noch (nachgestellt)", antworten: () => ({ [BOGEN_API]: rechnetNoch("informatik") }), schritt: sperreDa(".gb-mitte .gb-blatt", "#gb-sperre"), erwartet: "rechnet" },
 ]);
 
-/** Klassenblatt für den Elternabend (Paket 18): Vorschau, bearbeitet und mit ausgefallenem Fach */
+/** Klassenblatt für den Elternabend (Paket 18): Vorschau, bearbeitet, mit ausgefallenem und mit rechnendem Fach, ein Fach, zu wenige Kinder */
 const elternabendDa = async (seite) => {
-  await seite.locator(".gb-mitte .ea-blatt").waitFor({ timeout: 30000 });
+  await seite.locator(".gb-mitte .ea-blatt").waitFor({ timeout: 90000 });
   await seite.waitForFunction(() => !document.querySelector("#ea-sperre"), null, { timeout: 60000 });
   await seite.waitForTimeout(300);
 };
@@ -197,10 +269,34 @@ const elternabendAnpassen = async (seite) => {
 };
 const elternabendIn = (key) => vw(`/uebersicht/elternabend/${enc(key)}`);
 const ELTERNABEND = [["klassenleitung", leitung], ["admin", klasseVorschau]].flatMap(([rolle, klasse]) => [
-  { id: "elternabend", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend", schritt: elternabendDa, druck: "hoch" },
-  { id: "elternabend-bearbeitet", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, bearbeitet", schritt: elternabendAnpassen, druck: "hoch" },
-  { id: "elternabend-ausfall", server: "ausfall", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, Physik nicht erreichbar", schritt: elternabendDa, druck: "hoch" },
+  { id: "elternabend", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, vier Fächer, unverändert", schritt: elternabendDa, druck: "hoch", seitenzahl: 1 },
+  { id: "elternabend-bearbeitet", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, bearbeitet", schritt: elternabendAnpassen, druck: "hoch", seitenzahl: 1 },
+  { id: "elternabend-ausfall", server: "ausfall", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, Physik nicht erreichbar", schritt: elternabendDa, druck: "hoch", seitenzahl: 1 },
+]).concat([
+  { id: "elternabend-ein-fach", rolle: "admin", pfad: elternabendIn(klasseKey("Klasse5b")), seite: "18 Blatt für den Elternabend, Klasse 5b mit einem Fach", schritt: elternabendDa, druck: "hoch", seitenzahl: 1 },
+  { id: "elternabend-zu-wenige", rolle: "admin", pfad: elternabendIn(klasseKey("Klasse6d")), seite: "18 Blatt für den Elternabend, Klasse 6d mit zu wenigen Kindern", schritt: (seite) => seite.getByText(/zu wenige Kinder/).first().waitFor({ timeout: 90000 }) },
+  { id: "elternabend-rechnet", rolle: "admin", pfad: elternabendIn(klasseVorschau.key), seite: "18 Blatt für den Elternabend, Musik rechnet noch (nachgestellt)", antworten: () => ({ "**/api/verwaltung/uebersicht/klasse/*/elternabend*": rechnetNoch("musik") }), schritt: sperreDa(".gb-mitte .ea-blatt", "#ea-sperre"), erwartet: "rechnet" },
 ]);
+
+/** Gesprächsbögen und Elternabend ohne Recht: fremde Klasse, Schulleitung, Lehrkraft ohne Klassenleitung */
+const KEIN_ZUGRIFF = [["klassenleitung", klasseVorschau.key, personen.kindMitKonto, "fremde Klasse"], ["schulleitung", leitung.key, leitung.kind, "Schulleitung"], ["lehrkraft", leitung.key, leitung.kind, "Lehrkraft ohne Klassenleitung"]].flatMap(([rolle, key, kind, wer]) => [
+  { id: "kein-zugriff-bogen-auswahl", rolle, pfad: bogenIn(key), seite: `18 Gesprächsbögen ohne Recht, Auswahl (${wer})`, erwartet: "kein-zugriff" },
+  { id: "kein-zugriff-bogen", rolle, pfad: bogenIn(key, kind), seite: `18 Gesprächsbogen eines Kindes ohne Recht (${wer})`, erwartet: "kein-zugriff" },
+  { id: "kein-zugriff-elternabend", rolle, pfad: elternabendIn(key), seite: `18 Blatt für den Elternabend ohne Recht (${wer})`, erwartet: "kein-zugriff" },
+]);
+
+/** Auswahlfeld (kein natives select) mit dieser Beschriftung auf einen Eintrag stellen */
+const waehle = async (seite, feld, eintrag) => {
+  await seite.locator("label.field").filter({ hasText: feld }).getByRole("combobox").click();
+  await seite.getByRole("option", { name: eintrag, exact: true }).click();
+  await ruhe(seite);
+};
+/** Antwort der Seite „Schuljahr“, wenn alles erledigt ist (in der Vorschau sind immer Punkte offen) */
+const SCHULJAHR_ERLEDIGT = async (route) => {
+  const d = await (await route.fetch()).json();
+  d.punkte = d.punkte.map((p) => ({ schluessel: p.schluessel, ...(p.schuljahr ? { schuljahr: p.schuljahr } : {}), stand: "erledigt", zahl: 0 }));
+  return route.fulfill({ json: d });
+};
 
 const VERWALTUNG = [
   // abgemeldet
@@ -215,7 +311,7 @@ const VERWALTUNG = [
   { id: "uebersicht", rolle: "admin", pfad: vw("/uebersicht"), seite: "4 Klassen und Kinder, Start" },
   { id: "uebersicht-schule", rolle: "admin", pfad: vw("/uebersicht/schule"), seite: "4 Klassen und Kinder, Schule", druck: true },
   { id: "uebersicht-klasse-hinweise", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Hinweise der Woche", druck: true },
-  { id: "uebersicht-klasse-matrix", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Matrix", schritt: wartenAufReiter("Matrix") },
+  { id: "uebersicht-klasse-matrix", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Matrix", schritt: wartenAufReiter("Matrix"), druck: true, druckSchritt: true },
   { id: "uebersicht-klasse-matrix-offen", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Matrix: schmal mit einem aufgeklappten Kind, nach dem Sprung zu den Konten ohne Verknüpfung", schritt: async (p) => {
     await wartenAufReiter("Matrix")(p);
     const klappe = p.locator(".ue-klappe").first();
@@ -225,13 +321,24 @@ const VERWALTUNG = [
   { id: "uebersicht-klasse-zusammenfassung", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Zusammenfassung", schritt: wartenAufReiter("Zusammenfassung") },
   { id: "uebersicht-klasse-10c-matrix", rolle: "admin", pfad: klasseIn(klasseKey("Klasse10c")), seite: "4 Klasse 10c (zwei Fächer, eines ohne Zuweisung), Matrix", schritt: wartenAufReiter("Matrix") },
   { id: "uebersicht-kind", rolle: "admin", pfad: vw(`/uebersicht/kind/${enc(personen.kindMitKonto)}`), seite: "4 Ein Kind über alle Fächer", druck: true },
+  { id: "uebersicht-kind-aus-klasse", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Ein Kind, über die Klasse geöffnet (Knopf „Gesprächsbogen“)", schritt: async (seite) => {
+    await wartenAufReiter("Matrix")(seite);
+    await seite.locator("a[href*='/uebersicht/kind/']:visible").first().click();
+    await seite.getByRole("link", { name: "Gesprächsbogen", exact: true }).waitFor({ timeout: 90000 });
+    await ruhe(seite);
+    await seite.evaluate(() => window.scrollTo(0, 0));
+  } },
   { id: "uebersicht-kind-fach", rolle: "admin", pfad: vw(`/uebersicht/kind-fach/${enc(personen.kindOhneKonto.fach)}/${enc(personen.kindOhneKonto.userId)}`), seite: "4 Ein Kind ohne Verknüpfung, nur ein Fach" },
   { id: "rollen", rolle: "admin", pfad: vw("/rollen"), seite: "5 Rollen aller Fächer mit offener Freigabe einer Selbstvergabe", druck: true },
   { id: "rollen-dialog", rolle: "admin", pfad: vw("/rollen"), seite: "5 Rollen bearbeiten (Lehrkraft in Mathe)", schritt: rollenDialog("Nils Amberg", "Mathe"), ansicht: true },
   { id: "rollen-dialog-selbst", rolle: "admin", pfad: vw("/rollen"), seite: "5 Eigene Rollen bearbeiten (Betreibereinstellung, Hinweis zur zweiten Person)", schritt: rollenDialog("Ada Weidenfeld", "Mathe"), ansicht: true },
   { id: "zugriffe", rolle: "admin", pfad: vw("/zugriffe"), seite: "9 Protokolle, Reiter Zugriffe", druck: true },
-  { id: "aenderungen", rolle: "admin", pfad: vw("/zugriffe/aenderungen"), seite: "9 Protokolle, Reiter Änderungen (mit Person, automatisch, nicht erfasst)", druck: true },
-  { id: "schuljahr", rolle: "admin", pfad: vw("/schuljahr"), seite: "6 Schuljahr, offene Punkte zuerst", druck: true },
+  { id: "zugriffe-boegen", rolle: "admin", pfad: vw("/zugriffe"), seite: "9 Protokolle, Reiter Zugriffe, nur Gesprächsbögen", schritt: (seite) => waehle(seite, "Art", "Gesprächsbogen") },
+  { id: "aenderungen", rolle: "admin", pfad: vw("/zugriffe/aenderungen"), seite: "9 Protokolle, Reiter Änderungen (mit Person, automatisch, nicht erfasst)", druck: "hoch" },
+  { id: "aenderungen-gefiltert", rolle: "admin", pfad: vw("/zugriffe/aenderungen"), seite: "9 Protokolle, Reiter Änderungen, nach einem Vorgang gefiltert", schritt: (seite) => waehle(seite, "Vorgang", "Rolle im Fach vergeben") },
+  { id: "aenderungen-leer", rolle: "admin", pfad: vw("/zugriffe/aenderungen"), seite: "9 Protokolle, Reiter Änderungen ohne Einträge", schritt: async (seite) => { await waehle(seite, "Vorgang", "Person in allen Fächern gelöscht"); await waehle(seite, "Vorgang", "Ohne zweite Bestätigung ausgeführt"); await seite.getByText("Keine Änderungen in diesem Zeitraum.").waitFor(); } },
+  { id: "schuljahr", rolle: "admin", pfad: vw("/schuljahr"), seite: "6 Schuljahr, offene Punkte zuerst", druck: "hoch" },
+  { id: "schuljahr-erledigt", rolle: "admin", pfad: vw("/schuljahr"), seite: "6 Schuljahr, alles erledigt (nachgestellt)", antworten: { "**/api/verwaltung/schuljahr": SCHULJAHR_ERLEDIGT }, druck: "hoch" },
   ...[["/kalender", "Schulkalender"], ["/mitteilungen", "Mitteilungen"], ["/email", "E-Mails"], ["/anmeldung", "Anmeldung mit Schulname"], ["/betrieb", "Betrieb"]]
     .map(([teil, name]) => ({ id: `einstellungen${teil.replace("/", "-")}`, rolle: "admin", pfad: vw(`/einstellungen${teil}`), seite: `6 Einstellungen, Reiter ${name}` })),
   { id: "einstellungen-ferien-vorschau", rolle: "admin", pfad: vw("/einstellungen/kalender"), seite: "6 Einstellungen, Schulkalender mit Vorschau des Ferien-Abrufs", antworten: FERIEN_VORSCHAU, schritt: knopf(/abrufen|OpenHolidays/i), element: "section[aria-labelledby=vw-kalender]" },
@@ -292,6 +399,7 @@ const VERWALTUNG = [
   { id: "fach-einstellungen-schrift", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Schrift", schritt: fachEinstellungen(/Schrift/), ansicht: true, hoehe: 1000 },
   ...BOEGEN,
   ...ELTERNABEND,
+  ...KEIN_ZUGRIFF,
   // Ein Fach (Physik) antwortet nicht
   { id: "ausfall-verwaltung", server: "ausfall", rolle: "admin", pfad: vw(), seite: "1 Verwaltung, Physik nicht erreichbar" },
   { id: "ausfall-faecher", server: "ausfall", rolle: "admin", pfad: vw("/fach"), seite: "1 und 7 Fächer, Physik nicht erreichbar" },
@@ -343,8 +451,12 @@ const browser = await chromium.launch();
 const zeilen = [];
 let fehler = 0;
 
+/** gewollter Zustand der Seite, die gerade entsteht (`erwartet`) */
+let erwartet = null;
+
 async function ruhe(seite) {
-  await seite.waitForLoadState("networkidle").catch(() => {});
+  await seite.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  if (erwartet === "rechnet") { await seite.waitForTimeout(600); return; }
   // Ladeanzeigen abwarten (bis zu 8 s), dann kurz setzen lassen
   for (let i = 0; i < 32; i++) {
     const laedt = await seite.evaluate(() => /Lädt|wird geladen|wird gerechnet|gefragt|Moment/i.test(document.body.innerText) && document.body.innerText.length < 4000).catch(() => false);
@@ -362,7 +474,12 @@ async function pruefe(seite, rolle) {
   const hinweise = [];
   if (text.trim().length < 80) hinweise.push("fast leer");
   if (rolle !== "abgemeldet" && /Mit IServ anmelden/.test(text) && !/Überall abmelden|Abmelden/.test(text)) hinweise.push("zeigt die Anmeldeseite");
-  if (/werden noch gerechnet|wird geladen/.test(text)) hinweise.push("lädt noch");
+  if (/werden noch gerechnet|wird geladen|werden vorbereitet|wird vorbereitet|Lädt …/.test(text)) hinweise.push("lädt noch");
+  if (erwartet === "rechnet") return /rechnet noch/.test(text) ? hinweise : [...hinweise, "zeigt kein rechnendes Fach"];
+  if (/ein Fach rechnet noch|rechne[nt] noch\. Drucken/i.test(text)) hinweise.push("ein Fach rechnet noch");
+  const ohneZugriff = /fehlt die Berechtigung|fehlt Ihnen das Recht|Dazu gibt es nichts zu sehen|Zu viele Anfragen|konnte nicht geladen werden|Fächer sind gerade nicht erreichbar/.exec(text)?.[0];
+  if (erwartet === "kein-zugriff") return /Berechtigung|fehlt Ihnen das Recht|nichts zu sehen/.test(ohneZugriff ?? "") ? hinweise : [...hinweise, "zeigt nicht, dass das Recht fehlt"];
+  if (ohneZugriff) hinweise.push(`zeigt „${ohneZugriff}“`);
   if (/nicht gefunden|404|Etwas ist schiefgelaufen|Fehler beim Laden|Unerwarteter Fehler/i.test(text)) hinweise.push("zeigt eine Fehlermeldung");
   return hinweise;
 }
@@ -406,7 +523,9 @@ for (const [server, rolle] of gruppen) {
       seite.on("pageerror", (e) => console.error(`  Seitenfehler (${rolle}): ${e.message}`));
       await seite.addInitScript(s.ua);
     }
-    for (const [muster, antwort] of Object.entries(s.antworten ?? {})) await seite.route(muster, (route) => route.fulfill({ json: antwort }));
+    erwartet = s.erwartet ?? null;
+    const antworten = typeof s.antworten === "function" ? s.antworten() : s.antworten ?? {};
+    for (const [muster, antwort] of Object.entries(antworten)) await seite.route(muster, typeof antwort === "function" ? antwort : (route) => route.fulfill({ json: antwort }));
     for (const breite of BREITEN) {
       await seite.setViewportSize({ width: breite, height: s.hoehe ?? HOEHEN[breite] ?? 900 });
       await seite.emulateMedia({ media: "screen" });
@@ -435,6 +554,7 @@ for (const [server, rolle] of gruppen) {
       else if (s.ansicht) await seite.screenshot({ path: datei });
       else await seite.screenshot({ path: datei, fullPage: true, ...(hoehe > MAX_HOEHE || start ? { clip: { x: 0, y: start, width: breite, height: Math.min(hoehe, MAX_HOEHE) } } : {}) });
       const hinweise = await pruefe(seite, rolle);
+      if (erwartet) hinweise.push(`gewollt: ${erwartet === "rechnet" ? "ein Fach rechnet noch" : "kein Zugriff"}`);
       if (hoehe > MAX_HOEHE && !s.ansicht && !s.element) hinweise.push(`gekürzt (Seite ${Math.round(hoehe)} px hoch, Bild ${MAX_HOEHE} px)`);
       // Umleitung in eine andere Seite (alte Adressen)
       const jetzt = seite.url().replace(ADRESSE, "");
@@ -442,7 +562,7 @@ for (const [server, rolle] of gruppen) {
       if (s.danach) await s.danach(seite).catch((e) => { console.error(`  Aufräumen ${rolle}/${s.id}: ${e.message.split("\n")[0]}`); fehler++; });
       zeilen.push({ seite: s.seite, rolle, breite, datei: path.relative(ziel, datei), hinweise });
       console.log(`${rolle}/${s.id} ${breite}${hinweise.length ? `  ACHTUNG: ${hinweise.join(", ")}` : ""}`);
-      if (hinweise.some((h) => !/^(gekürzt|umgeleitet)/.test(h))) fehler++;
+      if (hinweise.some((h) => !/^(gekürzt|umgeleitet|gewollt)/.test(h))) fehler++;
     }
     if (s.druckkarte) {
       // Druckkarten als PDF, wie sie der Server erzeugt (Typst): Antwort von /api/login-codes/cards.pdf abfangen; dazu die erste Seite als PNG (sips)
@@ -463,7 +583,6 @@ for (const [server, rolle] of gruppen) {
           fs.writeFileSync(pdf, await antwort.body());
           for (const p of kontext.pages()) if (p !== hauptseite && p !== seite) await p.close().catch(() => {});
           const png = pdf.replace(/\.pdf$/, ".png");
-          const { spawnSync } = await import("node:child_process");
           const r = spawnSync("sips", ["-s", "format", "png", "-Z", "1600", pdf, "--out", png], { encoding: "utf8" });
           zeilen.push({ seite: `Druckkarte „${name}“ (PDF vom Server)`, rolle, breite: "A4", datei: path.relative(ziel, pdf), hinweise: [] });
           if (r.status === 0) zeilen.push({ seite: `Druckkarte „${name}“ (erste Seite als PNG)`, rolle, breite: "A4", datei: path.relative(ziel, png), hinweise: [] });
@@ -482,20 +601,31 @@ for (const [server, rolle] of gruppen) {
       await seite.goto("about:blank");
       await seite.goto(`${ADRESSE}${s.pfad}`, { waitUntil: "load" });
       await ruhe(seite);
-      if (hoch && s.schritt) await s.schritt(seite).catch((e) => { console.error(`  Druck ${rolle}/${s.id}: ${e.message.split("\n")[0]}`); fehler++; });
+      if ((hoch || s.druckSchritt) && s.schritt) await s.schritt(seite).catch((e) => { console.error(`  Druck ${rolle}/${s.id}: ${e.message.split("\n")[0]}`); fehler++; });
       await seite.emulateMedia({ media: "print" });
       await seite.waitForTimeout(400);
       const dir = path.join(ziel, rolle);
       const png = path.join(dir, `${s.id}-druck.png`);
       const pdf = path.join(dir, `${s.id}-druck.pdf`);
       await seite.screenshot({ path: png, fullPage: true });
-      await seite.pdf(hoch ? { path: pdf, preferCSSPageSize: true, printBackground: true } : { path: pdf, format: "A4", landscape: true, printBackground: true, margin: { top: "10mm", bottom: "10mm", left: "10mm", right: "10mm" } });
+      await seite.pdf({ path: pdf, format: "A4", landscape: !hoch, preferCSSPageSize: true, printBackground: true, margin: { top: "10mm", bottom: "10mm", left: "10mm", right: "10mm" } });
+      const seitenAnzahl = (fs.readFileSync(pdf, "latin1").match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length;
+      const druckHinweise = [`${seitenAnzahl} ${seitenAnzahl === 1 ? "Seite" : "Seiten"}`];
+      if (s.seitenzahl && seitenAnzahl !== s.seitenzahl) { druckHinweise.push(`erwartet: ${s.seitenzahl}`); fehler++; }
       zeilen.push({ seite: `${s.seite} (Druckmedium, PNG)`, rolle, breite: format, datei: path.relative(ziel, png), hinweise: [] });
-      zeilen.push({ seite: `${s.seite} (PDF)`, rolle, breite: format, datei: path.relative(ziel, pdf), hinweise: [] });
-      console.log(`${rolle}/${s.id} Druck`);
+      zeilen.push({ seite: `${s.seite} (PDF)`, rolle, breite: format, datei: path.relative(ziel, pdf), hinweise: druckHinweise });
+      console.log(`${rolle}/${s.id} Druck (${druckHinweise.join(", ")})`);
+      if (hoch) {
+        // je Druckseite in Graustufen, wie aus einem Schwarzweißdrucker
+        const grau = `${s.id}-druck-grau`;
+        for (const alt of fs.readdirSync(dir)) if (alt.startsWith(`${grau}-`)) fs.rmSync(path.join(dir, alt));
+        const r = spawnSync("pdftoppm", ["-r", "110", "-gray", "-png", pdf, path.join(dir, grau)], { encoding: "utf8" });
+        if (r.status !== 0) console.log("  ohne Graustufen (pdftoppm fehlt oder scheitert)");
+        else for (const n of fs.readdirSync(dir).filter((x) => x.startsWith(`${grau}-`)).sort()) zeilen.push({ seite: `${s.seite} (Graustufen, Seite ${/(\d+)\.png$/.exec(n)[1]})`, rolle, breite: format, datei: path.relative(ziel, path.join(dir, n)), hinweise: [] });
+      }
       await seite.emulateMedia({ media: "screen" });
     }
-    for (const muster of Object.keys(s.antworten ?? {})) await seite.unroute(muster);
+    for (const muster of Object.keys(antworten)) await seite.unroute(muster);
     if (seite !== hauptseite) await seite.close();
   }
   await kontext.close();

@@ -34,7 +34,7 @@ const mulberry = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5)
 const VORNAMEN = ["Aaron", "Amelie", "Anouk", "Ben", "Bruno", "Carla", "Cem", "Dana", "Eliah", "Elin", "Emre", "Fenja", "Filip", "Frida", "Gustav", "Hanna", "Ilvy", "Jannis", "Jasmin", "Jonte", "Kaan", "Karla", "Lasse", "Leni", "Levi", "Lotta", "Malte", "Mara", "Mats", "Mila", "Nele", "Niklas", "Nora", "Olivia", "Oskar", "Pia", "Quentin", "Rafael", "Romy", "Samir", "Sanja", "Silas", "Svea", "Tamo", "Thea", "Tilo", "Ugo", "Vera", "Wanja", "Xaver", "Yara", "Yannik", "Zoe", "Amir", "Bente", "Dario", "Enna", "Fiete", "Greta", "Henri", "Ida", "Juna", "Kasimir", "Lilja", "Milan", "Naomi", "Ole", "Paula", "Rhea", "Sven", "Tessa", "Uwe", "Viola", "Willem", "Zara"];
 const NACHNAMEN = ["Abendroth", "Bachmeier", "Brandtstetter", "Dornfeld", "Eckhardt-Lenz", "Falkenrath", "Gerlinger", "Hasenclever", "Ilgner", "Jaspersen", "Kellnerhof", "Lindqvist", "Marwitz", "Nordmeyer", "Ostermann", "Pfannkuch", "Quast", "Rautenberg", "Sandmeier", "Tiedemann", "Uhlenbrock", "Vossberg", "Wellenkamp", "Zimmerling", "Ahlbrecht", "Bergfeld", "Clausnitzer", "Drewitz", "Eilers", "Fuchsloch", "Grünewald", "Hollmann", "Imhoff", "Jungbluth", "Kaltenbach", "Lüttge", "Mohnhaupt", "Neuhaus", "Oldenburger", "Pahlke", "Rothfuss", "Steinbrecher", "Thalmann", "Urbanek", "Veltrup", "Wiesinger", "Yilmaz-Roth", "Zeller", "Ammermann", "Brüggemann", "Dahlke", "Engelke", "Feldkamp", "Gutsmuths", "Hellwege", "Kordes", "Lohmeyer", "Meyerhoff", "Niehaus", "Ostwald", "Purwien", "Reinecke", "Sievers", "Trautwein", "Vahlkamp", "Westerhoff"];
 
-interface KlasseDef { name: string; jahrgang: number; kinder: number; faecher: Fach[]; /** Fächer ohne Zuweisungen: nur gelegentliches freies Üben */ ohneZuweisung?: Fach[]; /** Zuweisungen erst in den letzten Wochen */ spaetEingestiegen?: Fach[] }
+interface KlasseDef { name: string; jahrgang: number; kinder: number; faecher: Fach[]; /** Fächer ohne Zuweisungen: nur gelegentliches freies Üben */ ohneZuweisung?: Fach[]; /** Zuweisungen erst in den letzten Wochen */ spaetEingestiegen?: Fach[]; /** für das Klassenblatt ergänzt: Kinder erst am Ende angelegt, damit alle anderen gleich bleiben */ ergaenzt?: true }
 const KLASSEN: KlasseDef[] = [
   { name: "Klasse5a", jahrgang: 5, kinder: 26, faecher: ["mathe", "informatik", "musik"] },
   { name: "Klasse6b", jahrgang: 6, kinder: 24, faecher: ["mathe", "informatik", "musik"] },
@@ -44,6 +44,9 @@ const KLASSEN: KlasseDef[] = [
   { name: "Klasse9a", jahrgang: 9, kinder: 25, faecher: ["mathe", "physik", "informatik"], spaetEingestiegen: ["informatik"] },
   { name: "Klasse10c", jahrgang: 10, kinder: 19, faecher: ["mathe", "physik"], ohneZuweisung: ["physik"] },
   { name: "Klasse11a", jahrgang: 11, kinder: 15, faecher: ["mathe", "physik", "informatik"] },
+  // Klassenblatt für den Elternabend: eine Klasse mit nur einem Fach und eine mit zu wenigen Kindern (unter 5)
+  { name: "Klasse5b", jahrgang: 5, kinder: 23, faecher: ["mathe"], ergaenzt: true },
+  { name: "Klasse6d", jahrgang: 6, kinder: 4, faecher: ["mathe"], ergaenzt: true },
 ];
 const klasseUuid = (k: KlasseDef) => uuidVon("klasse", k.name);
 const klasseKey = (k: KlasseDef) => `uuid:${klasseUuid(k)}`;
@@ -62,7 +65,7 @@ const LEHRKRAEFTE: LehrDef[] = [
   // Klassenlehrkraft ohne Admin-Recht, Schulleitung (Recht „schulzahlen“, unterrichtet keine Klasse) und Lehrkraft mit der Rolle „MCP“
   { key: "kai", name: "Kai Brinkhoff", uuid: uuidVon("lehrkraft", "kai"), unterricht: { mathe: ["Klasse7a"], informatik: ["Klasse7a"], musik: ["Klasse7a"] } },
   { key: "sabine", name: "Sabine Ostheim", uuid: uuidVon("lehrkraft", "sabine"), unterricht: { mathe: [] } },
-  { key: "nils", name: "Nils Amberg", uuid: uuidVon("lehrkraft", "nils"), unterricht: { mathe: ["Klasse10c"], physik: ["Klasse10c"] } },
+  { key: "nils", name: "Nils Amberg", uuid: uuidVon("lehrkraft", "nils"), unterricht: { mathe: ["Klasse10c", "Klasse5b", "Klasse6d"], physik: ["Klasse10c"] } },
 ];
 const lehrClaims = (l: LehrDef) => ({
   sub: `vorschau-l-${l.key}`, "iserv:uuid": l.uuid, name: l.name, preferred_username: l.key, roles: ["Lehrer"],
@@ -86,7 +89,7 @@ const kinder: Kind[] = [];
 {
   const genutzt = new Set<string>();
   let nr = 0;
-  KLASSEN.forEach((klasse, klassenIndex) => {
+  const legeKinderAn = (klasse: KlasseDef, klassenIndex: number) => {
     for (let j = 0; j < klasse.kinder; j++, nr++) {
       let name = "";
       for (let versuch = 0; ; versuch++) {
@@ -112,7 +115,8 @@ const kinder: Kind[] = [];
         ohneKonto: ohneKonto as Fach[], zweitKennung: zweitKennung as Fach[],
       });
     }
-  });
+  };
+  KLASSEN.forEach((klasse, i) => { if (!klasse.ergaenzt) legeKinderAn(klasse, i); });
   // Zwei feste Kinder in Klasse7a für die Gesprächsbögen, am Ende, damit die anderen Kinder gleich bleiben: eines in Informatik nicht verknüpft, eines neu,
   // nur in Musik und noch ohne Übung und Hausaufgaben („keine Übungsdaten“)
   const klassenIndex = KLASSEN.findIndex((k) => k.name === "Klasse7a");
@@ -125,8 +129,10 @@ const kinder: Kind[] = [];
     nr, klasse: KLASSEN[klassenIndex]!, klassenIndex, name: "Neela Neuhoff", sub: `vorschau-k-${String(nr).padStart(3, "0")}`, uuid: uuidVon("kind", nr), faecher: ["musik"], inaktiv: true, typ: "normal",
     ability: 0.7, perWeek: 0, reliable: 0, ohneKonto: [], zweitKennung: [],
   });
+  nr++;
+  KLASSEN.forEach((klasse, i) => { if (klasse.ergaenzt) legeKinderAn(klasse, i); });
 }
-const neuesKind = kinder[kinder.length - 1]!;
+const neuesKind = kinder.find((k) => k.name === "Neela Neuhoff")!;
 const kindClaims = (k: Kind, f: Fach) => {
   const zweit = k.zweitKennung.includes(f);
   return {
@@ -460,6 +466,11 @@ if (letztes === "letztes") {
       [0, "ada", "klasse", gegenstandKlasse(k7c)], [0, "ada", "kind", gegenstandKind(kindPerson)], [1, "ada", "schule", "schule"], [1, "mona", "klasse", gegenstandKlasse(k6b)],
       [2, "kai", "klasse", gegenstandKlasse(k7a)], [2, "kai", "druck", gegenstandKlasse(k7a)], [4, "sabine", "schule", "schule"], [6, "ada", "export", gegenstandKlasse(k7c)],
     ] as const) protokolliereZugriff(roh as never, person(l[wer]!), art, was, jetzt - tage * TAG);
+    // Gesprächsbögen: je Kind eine Zeile (Kai drei Kinder der Klasse7a, Ada das Kind der Vorschau)
+    for (const k of kinder.filter((x) => x.klasse.name === "Klasse7a" && !x.ohneKonto.length && !x.zweitKennung.length).slice(0, 3)) {
+      protokolliereZugriff(roh as never, person(l.kai!), "bogen", gegenstandKind(personVonSub(kindClaims(k, k.faecher[0]!).sub)!), jetzt - 2 * TAG);
+    }
+    protokolliereZugriff(roh as never, person(l.ada!), "bogen", gegenstandKind(kindPerson), jetzt - TAG);
   }
 
   // Protokolle, Reiter „Änderungen“: zu den Einträgen der Schritte oben (handelnde Person) automatische Läufe und Einträge von vor der Erfassung der Person
