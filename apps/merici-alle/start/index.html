@@ -18,11 +18,11 @@
     <script src="anmeldezustand.js" defer></script>
     <style>
       :root {
-        --bg: #f6f5f2; --card: #fff; --fg: #1f2421; --muted: #5d625f; --line: #e3e1dc; --focus: #27509b;
+        --bg: #f6f5f2; --card: #fff; --fg: #1f2421; --muted: #5d625f; --line: #e3e1dc; --focus: #27509b; --konto: #1f7a63;
         color-scheme: light;
       }
       @media (prefers-color-scheme: dark) {
-        :root { --bg: #171917; --card: #222523; --fg: #eceeeb; --muted: #a4aaa6; --line: #343835; --focus: #8fb0ee; color-scheme: dark; }
+        :root { --bg: #171917; --card: #222523; --fg: #eceeeb; --muted: #a4aaa6; --line: #343835; --focus: #8fb0ee; --konto: #5fcfb0; color-scheme: dark; }
       }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
@@ -37,7 +37,8 @@
       h1 { margin: 0; font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 750; }
       h1 .marke { display: block; height: clamp(56px, 12vw, 84px); width: auto; margin: 0 auto 6px; }
       header p { margin: 0; color: var(--muted); font-size: 1.05rem; }
-      ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+      ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+      @media (max-width: 900px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       a.fach {
         display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 16px 24px;
         background: var(--card); border: 1px solid var(--line); border-radius: 20px; color: inherit; text-decoration: none;
@@ -57,7 +58,10 @@
       .idee a:hover { color: var(--focus); }
       .idee a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
       .anmeldezustand { margin: 12px 0 0; font-size: .95rem; color: var(--muted, inherit); }
-      li.hat-konto a.fach { border-color: var(--focus, currentColor); }
+      li.hat-konto a.fach { border-color: var(--konto); position: relative; }
+      li.hat-konto a.fach::after { content: "\2713  Dein Konto"; font-size: .8rem; font-weight: 700; color: var(--konto); }
+      li:not(.hat-konto) a.fach::after { content: "\00a0"; font-size: .8rem; }
+      body:not(.angemeldet) a.fach::after { content: none; }
       footer.aufbau { margin-top: 40px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; color: var(--muted); font-size: .85rem; }
       footer.aufbau a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; padding: 4px 8px; border-radius: 8px; }
       footer.aufbau a:hover { color: var(--fg); background: var(--card); }

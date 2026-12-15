@@ -62,7 +62,7 @@ test("kein process.chdir und kein VACUUM ohne INTO im Server-Code", () => {
  * Wo roh() und die Konto-Tabellen (Präfix konto__) vorkommen dürfen: die Verbindungsfabrik (roh() ist dort definiert und markiert
  * neue Gesamtdateien), der Konto-Code und das Werkzeug. Sonst nirgends.
  */
-const KONTO_ERLAUBT = ["packages/kern/server/konto/", "packages/kern/server/merge/", "packages/kern/scripts/merici-daten"];
+const KONTO_ERLAUBT = ["packages/kern/server/konto/", "packages/kern/server/merge/", "packages/kern/scripts/merici-daten", "packages/kern/scripts/vorschau-konto-daten"];
 const darfKonto = (pfad: string) => KONTO_ERLAUBT.some((p) => pfad.startsWith(p));
 const darfRoh = (pfad: string) => darfKonto(pfad) || pfad === "packages/kern/server/fach-db/fach-database.ts";
 /**

@@ -1,104 +1,126 @@
-/* Fachübergreifende Ansichten „Alle Fächer“ (Paket 11): Klasse (Matrix, Hinweise, Zusammenfassung) und Kind über alle Fächer */
-.ue-seite { display: flex; flex-direction: column; gap: 14px; }
-.ue-klein { font-size: .85rem; color: var(--muted); }
+/* Fachübergreifende Ansichten „Alle Fächer“ (Paket 11 und 12): Klasse, Kind, Schule. Der Seitenrahmen kommt von `.page` (Seite wie „Klassen“). */
+.ue-seite { min-width: 0; }
+.ue-klein { font-size: .9rem; color: color-mix(in srgb, var(--muted) 72%, var(--ink)); }
 .ue-zusatz { display: block; font-weight: 400; }
-.ue-h2 { font-size: 1.15rem; margin: 6px 0 4px; }
-.ue-h3 { font-size: 1rem; margin: 10px 0 4px; }
-.ue-teil { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: .92rem; }
+.ue-h2 { font-size: 1.15rem; margin: 0; }
+.ue-h3 { font-size: 1rem; margin: 0 0 4px; }
+.ue-teil { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: .95rem; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .ue-liste-schlicht { margin: 0; padding-left: 1.2em; }
-.ue-fuss { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); }
+.ue-fuss { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: color-mix(in srgb, var(--muted) 72%, var(--ink)); font-size: .9rem; }
 .ue-fuss p { margin: 2px 0; }
+.ue-nb { white-space: nowrap; }
+.ue-abstand-oben { margin-top: 12px; }
+.ue-inhalt > * + * { margin-top: 12px; }
 
 /* Auswahl */
-.ue-auswahl { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.ue-auswahl-knopf { display: inline-flex; flex-direction: column; justify-content: center; min-height: 48px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; }
+.ue-auswahl { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.ue-auswahl-knopf { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 64px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.ue-auswahl-knopf strong { font-size: 1.05rem; }
 .ue-auswahl-knopf:hover { background: var(--surface-2); }
+.ue-auswahl-knopf:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* Kacheln und Karten */
-.ue-kacheln { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.ue-kachel { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.ue-zahl { font-size: 1.6rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.ue-zahl.ue-text { font-size: 1.05rem; }
-.ue-label { font-weight: 600; font-size: .92rem; }
-.ue-streifen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-.ue-karte { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); height: 100%; }
-.ue-karte h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.ue-kacheln { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.ue-kachel { display: grid; grid-template-rows: auto auto 1fr; gap: 2px; align-content: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.ue-zahl { font-size: 1.8rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ue-zahl small { font-size: 1rem; font-weight: 600; }
+.ue-label { font-weight: 600; font-size: .95rem; }
+.ue-streifen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: stretch; }
+.ue-streifen > li { display: flex; }
+.ue-karte { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); width: 100%; min-height: 15rem; }
+.ue-karte h3 { margin: 0; font-size: 1.05rem; }
 .ue-karte.ausgefallen { border-style: dashed; }
-.ue-zustand { margin: 0 0 6px; font-weight: 600; }
-.ue-werte { margin: 0; display: grid; gap: 3px; }
+.ue-karte .ue-diagramm-fuss { margin-top: auto; }
+.ue-zustand { margin: 0; font-weight: 600; }
+.ue-werte { margin: 0; display: grid; gap: 4px; }
 .ue-werte > div { display: flex; justify-content: space-between; gap: 12px; }
-.ue-werte dt { color: var(--muted); font-size: .9rem; }
+.ue-werte dt { color: color-mix(in srgb, var(--muted) 72%, var(--ink)); font-size: .92rem; }
 .ue-werte dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-.ue-kapitel-kurz { margin-top: 8px; }
+.ue-kapitel-kurz { margin-top: 4px; }
 .ue-kapitel-kurz ul { margin: 2px 0 0; padding-left: 1.2em; }
-.ue-zwei { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.ue-zwei { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .ue-details { margin: 6px 0; }
 .ue-details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
-.ue-hinweise { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
-.ue-hinweise li.positiv::marker { content: "+ "; }
-.ue-reichweite { margin: 10px 0 0; }
-.ue-fristen-liste { margin: 0; padding-left: 1.2em; }
-.ue-werkzeuge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 8px; }
+.ue-fristen { max-width: 640px; }
+.ue-werkzeuge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
+.ue-kopfzeile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+
+/* Hinweise */
+.ue-hinweise { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ue-hinweise li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ue-hinweise .ue-hin-symbol { margin-top: 2px; color: color-mix(in srgb, var(--muted) 60%, var(--ink)); }
+.ue-hinweise li.positiv .ue-hin-symbol { color: var(--good); }
+.ue-plakette { display: inline-block; padding: 0 8px; margin: 0 4px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.ue-mehr-link { margin-top: 12px; }
+.ue-reichweite { margin: 0; }
 
 /* Tabellen */
 .ue-tabelle { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-.ue-tabelle th, .ue-tabelle td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; }
-.ue-tabelle td { text-align: right; }
-.ue-matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
-.ue-matrix { border-collapse: collapse; width: 100%; min-width: 560px; }
-.ue-matrix th, .ue-matrix td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.ue-matrix thead th { background: var(--surface-2); font-size: .9rem; position: sticky; top: 0; }
-.ue-name { min-width: 150px; font-weight: 600; }
-.ue-zelle { min-width: 110px; font-size: .9rem; }
-.ue-zelle.leer { color: var(--muted); }
+.ue-tabelle th, .ue-tabelle td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.ue-tabelle thead th { font-size: .92rem; font-weight: 600; white-space: nowrap; }
+.ue-tabelle td.zahl, .ue-tabelle th.zahl { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ue-tabelle caption { text-align: left; padding-bottom: 6px; }
+.ue-tabelle tr.ue-summe th, .ue-tabelle tr.ue-summe td { font-weight: 700; border-bottom: 2px solid var(--line); }
+.ue-tabelle-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ue-tabelle-wrap .ue-tabelle tbody tr:last-child th, .ue-tabelle-wrap .ue-tabelle tbody tr:last-child td { border-bottom: 0; }
+.ue-plus { color: var(--good); font-weight: 600; }
+.ue-minus { color: var(--ink); font-weight: 600; }
+.ue-matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ue-matrix { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; }
+.ue-matrix th, .ue-matrix td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.ue-matrix tbody tr:last-child th, .ue-matrix tbody tr:last-child td { border-bottom: 0; }
+.ue-matrix thead th { background: var(--surface-2); font-size: .92rem; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+.ue-matrix th.ue-name { position: sticky; left: 0; z-index: 2; background: var(--surface); min-width: 170px; max-width: 240px; font-weight: 600; border-right: 1px solid var(--line); }
+.ue-matrix thead th.ue-name { background: var(--surface-2); z-index: 3; }
+.ue-zelle { min-width: 150px; font-size: .92rem; }
+.ue-zelle.leer { color: color-mix(in srgb, var(--muted) 72%, var(--ink)); }
 .ue-zelle.aktiv .ue-sym { color: var(--good); }
 .ue-zelle.ruhig .ue-sym, .ue-zelle.gelegentlich .ue-sym { color: var(--muted); }
-.ue-zelle.nie-angemeldet, .ue-zelle.nichts-zugewiesen, .ue-zelle.nicht-im-einsatz { color: var(--muted); }
-.ue-zust { display: block; }
-.ue-trenner th { background: var(--surface-2); font-size: .9rem; }
-.ue-hin { white-space: nowrap; }
+.ue-zelle.nie-angemeldet, .ue-zelle.nichts-zugewiesen, .ue-zelle.nicht-im-einsatz { color: color-mix(in srgb, var(--muted) 72%, var(--ink)); }
+.ue-zust { display: block; font-weight: 600; white-space: nowrap; }
+.ue-aufgaben { display: block; }
+.ue-aufgaben span { white-space: nowrap; }
+.ue-aufgaben span + span::before { content: " · "; }
+.ue-zahl-spalte { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .92rem; text-align: right !important; }
+.ue-hin { white-space: nowrap; text-align: left; }
 .ue-akt { white-space: nowrap; }
+.ue-legende-kasten { margin: 0 0 8px; }
+.ue-legende-kasten ul { margin: 4px 0 0; padding-left: 1.2em; }
 .ue-bar { fill: var(--accent); }
 .ue-bar.leer { fill: var(--line); }
-.ue-ferien { fill: var(--surface-2); }
+.ue-bar.laufend { fill: color-mix(in srgb, var(--accent) 45%, var(--surface)); stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 2; }
+.ue-ferien-flaeche { opacity: .9; }
+.ue-schraffur { stroke: color-mix(in srgb, var(--muted) 55%, var(--surface)); stroke-width: 1.5; }
 .ue-vier { display: block; margin-top: 2px; }
-.ue-verlaeufe { display: grid; gap: 8px; overflow-x: auto; }
-.ue-verlauf-zeile { display: grid; grid-template-columns: 110px auto; align-items: end; gap: 8px; }
-.ue-matrix .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.ue-zahl-spalte { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .9rem; }
-.ue-abschnitt-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.ue-diagramm { display: block; max-width: 100%; height: auto; }
+.ue-gitter { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+.ue-gitter.ue-null { stroke-dasharray: none; stroke: color-mix(in srgb, var(--muted) 50%, var(--line)); }
+.ue-achse-text { fill: color-mix(in srgb, var(--muted) 72%, var(--ink)); font-size: 10px; font-variant-numeric: tabular-nums; }
+.ue-legende { margin: 4px 0 0; }
+.ue-verlaeufe { display: grid; gap: 14px; }
+.ue-verlauf-zeile { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: start; gap: 8px 12px; }
+.ue-verlauf-zeile > span:first-child { font-weight: 600; padding-top: 2px; }
+.ue-seite .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.ue-abschnitt-kopf { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
+.ue-ausblenden { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; color: color-mix(in srgb, var(--muted) 60%, var(--ink)); font-weight: 600; }
+.ue-ohne-konto { margin-top: 20px; display: grid; gap: 6px; }
 .ue-nur-druck { display: none; }
+.ue-mehr-knopf { margin: 4px 0; align-self: flex-start; }
+.ue-sprung { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+.ue-sprung a { color: var(--accent); font-weight: 600; }
+.ue-schule-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-@media (max-width: 640px) {
-  .ue-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ue-verlauf-zeile { grid-template-columns: 1fr; }
-}
-
-/* Druck: Klasse und Gesprächsbogen quer, ohne Bedienelemente, Zahlen bleiben lesbar */
-@page ue-quer { size: A4 landscape; margin: 10mm; }
-@media print {
-  html, body { background: #fff !important; }
-  .topbar, .teacher-bar, .no-print, .page-actions, .crumbs, .tabs { display: none !important; }
-  .ue-seite { page: ue-quer; gap: 8px; }
-  .ue-kachel, .ue-karte, .ue-matrix-wrap { box-shadow: none; break-inside: avoid; }
-  .ue-matrix-wrap { overflow: visible; border: 0; }
-  .ue-matrix { min-width: 0; font-size: 10pt; }
-  .ue-matrix thead th { position: static; }
-  .ue-nur-druck { display: block; margin-top: 12px; }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
-
-/* Schulübersicht (Paket 12) */
-.ue-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
-.ue-export-kopf { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+/* Export als kleines Menü neben „Drucken“ */
+.ue-export { position: relative; display: inline-block; }
+.ue-export-menue { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(340px, 86vw); display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.ue-export-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 .ue-export-pseudo { display: inline-flex; align-items: center; gap: 6px; }
 .ue-fehler-text { color: var(--danger, #b3261e); }
-.ue-tabelle { border-collapse: collapse; width: 100%; max-width: 760px; }
-.ue-tabelle th, .ue-tabelle td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-.ue-tabelle td.zahl, .ue-tabelle th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Heatmap und Spanne */
 .ue-heat { border-collapse: separate; border-spacing: 3px; }
 .ue-heat th, .ue-heat td { padding: 6px 10px; text-align: center; border-radius: 6px; font-variant-numeric: tabular-nums; }
-.ue-heat td.ue-heat-0 { background: var(--surface-2); color: var(--muted); font-size: 0.85em; }
+.ue-heat td.ue-heat-0 { background: var(--surface-2); color: color-mix(in srgb, var(--muted) 72%, var(--ink)); font-size: 0.85em; }
 .ue-heat td.ue-heat-1 { background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
 .ue-heat td.ue-heat-2 { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
 .ue-heat td.ue-heat-3 { background: color-mix(in srgb, var(--accent) 52%, var(--surface)); }
@@ -106,5 +128,34 @@
 .ue-spanne .ue-achse { stroke: var(--line); stroke-width: 1; }
 .ue-spanne .ue-median { stroke: var(--text, currentColor); stroke-width: 2; }
 .ue-spanne .ue-punkt { fill: var(--text, currentColor); }
-.ue-woche-vergleich { display: grid; grid-template-columns: auto auto auto auto; gap: 4px 20px; max-width: 640px; align-items: baseline; }
-.ue-mehr-knopf { margin: 12px 0; }
+.ue-ruhig-etikett { display: inline-block; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); font-size: .85rem; white-space: nowrap; }
+
+@media (max-width: 1023px) {
+  .ue-matrix th.ue-name { min-width: 140px; }
+}
+@media (max-width: 767px) {
+  .ue-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ue-verlauf-zeile { grid-template-columns: 1fr; }
+  .ue-karte { min-height: 0; }
+}
+
+/* Druck: Klasse und Gesprächsbogen quer, ohne Bedienelemente, Zahlen bleiben lesbar */
+@page ue-quer { size: A4 landscape; margin: 12mm 10mm 14mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .topbar, .teacher-bar, .no-print, .page-actions, .crumbs, .tabs { display: none !important; }
+  .ue-seite { page: ue-quer; gap: 8px; max-width: none !important; padding: 0 !important; }
+  .ue-kachel, .ue-karte { box-shadow: none; break-inside: avoid; }
+  .ue-matrix-wrap, .ue-tabelle-wrap { overflow: visible; border: 0; }
+  .ue-matrix { min-width: 0; font-size: 9pt; }
+  .ue-matrix thead { display: table-header-group; }
+  .ue-matrix tr, .ue-tabelle tr, .ue-karte, .ue-kachel { break-inside: avoid; }
+  .ue-matrix thead th, .ue-matrix th.ue-name { position: static; }
+  .ue-matrix th, .ue-matrix td { padding: 3px 6px; }
+  .ue-zelle { min-width: 0; }
+  .ue-nur-druck { display: block; margin-top: 12px; break-before: page; }
+  .ue-bar { fill: #444; }
+  .ue-bar.leer { fill: #bbb; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.ue-kopf-abstand { margin: 0 0 10px; }

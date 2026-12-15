@@ -122,13 +122,13 @@ export function a2(e: KindEingabe, heute: string, kal: Kalender): FachHinweis[] 
     const letzter = letzterTag(f) ?? f.kennzahlen.letzteAktivitaet;
     if (!letzter) return false; // „früher geübt“ ist Bedingung
     return schultageSeit(letzter, heute, kal) > REGELN.a2Schultage && andereAktiv(f);
-  }).map((f) => hinweis("A2", e.kindId, f.fach, false, `In ${f.fach} seit ${schultageSeit(letzterTag(f) ?? f.kennzahlen!.letzteAktivitaet, heute, kal)} Schultagen nicht geübt, in anderen Fächern schon`));
+  }).map((f) => hinweis("A2", e.kindId, f.fach, false, `Seit ${schultageSeit(letzterTag(f) ?? f.kennzahlen!.letzteAktivitaet, heute, kal)} Schultagen nicht geübt, in anderen Fächern schon`));
 }
 
 /** A3: noch schwierig (Regel des Fachs, K4 und K5) je Fach */
 export function a3(e: KindEingabe): FachHinweis[] {
   return e.faecher.filter((f) => f.imEinsatz && f.kennzahlen && f.kennzahlen.luecken.length >= REGELN.a3Luecken && f.kennzahlen.runden >= 2)
-    .map((f) => hinweis("A3", e.kindId, f.fach, false, `In ${f.fach} noch schwierig: ${f.kennzahlen!.luecken[0]}`));
+    .map((f) => hinweis("A3", e.kindId, f.fach, false, `Noch schwierig: ${f.kennzahlen!.luecken[0]}`));
 }
 
 /** A4: Hausaufgaben versäumt, über alle eingesetzten Fächer als Quote (nie absolute Zahl) */
@@ -167,7 +167,7 @@ export function a6(e: KindEingabe): FachHinweis[] {
   const hatZeile = (f: KindFach) => !!f.kennzahlen && !f.kennzahlen.anmeldung.nieAngemeldet && f.kennzahlen.runden > 0;
   if (!fs.some(hatZeile)) return [];
   return fs.filter((f) => !f.kennzahlen || f.kennzahlen.anmeldung.nieAngemeldet || f.kennzahlen.runden === 0)
-    .map((f) => hinweis("A6", e.kindId, f.fach, false, `In ${f.fach} noch nicht angemeldet oder noch nichts geübt, belegt das Fach evtl. nicht`));
+    .map((f) => hinweis("A6", e.kindId, f.fach, false, "Noch nicht angemeldet oder noch nichts geübt, belegt das Fach evtl. nicht"));
 }
 
 /** A8 (positiv): mindestens 2 Übungstage in jeder der letzten 6 Schulwochen, gepoolt über alle eingesetzten Fächer */
@@ -192,7 +192,7 @@ const KLASSENTEXT: Record<string, string> = {
   A3: "In der ganzen Klasse in einem Thema noch schwierig",
   A4: "Hausaufgaben in der ganzen Klasse oft versäumt",
   A5: "Rückgang in der ganzen Klasse",
-  A6: "In der ganzen Klasse in einem Fach noch nicht angemeldet",
+  A6: "In einem Fach haben sich viele Kinder noch nicht angemeldet",
   A8: "Viele Kinder üben jede Woche",
 };
 const REIHENFOLGE = ["klasse", "A6", "A1", "A2", "A3", "A4", "A5", "A8"];

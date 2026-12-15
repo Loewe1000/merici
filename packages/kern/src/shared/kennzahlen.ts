@@ -104,6 +104,8 @@ export interface FachKlasse {
 /** Zeile einer Fach-Klasse in den Schulzahlen. Kein Kindname, Mengen nur mit opaken Schlüsseln (nur serverintern) */
 export interface FachSchuleKlasse {
   iservKey: string | null;
+  /** Name der Klasse im Fach (nur Rückfall für die Schulübersicht der Plattform-Admins, wenn das Konto sie nicht kennt) */
+  name?: string | null;
   jahrgang: number | null;
   kinder: number;
   aktiveKinder: number;

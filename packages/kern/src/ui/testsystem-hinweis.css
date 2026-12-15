@@ -1,18 +1,18 @@
-/* Banner „Testsystem“ (TestsystemHinweis.tsx): bleibt beim Scrollen oben, deutlich anders als jede Oberfläche der Produktion */
+/* Die Höhe steht in --testsystem-hoehe (Dokumentwurzel), damit sich die Kopfleiste darunter anheften kann. Banner „Testsystem“ (TestsystemHinweis.tsx): bleibt beim Scrollen oben, deutlich anders als jede Oberfläche der Produktion */
 .testsystem-hinweis {
   position: sticky;
   top: 0;
   z-index: 2000;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 0.9rem;
+  gap: 0.2rem 0.7rem;
   align-items: center;
   justify-content: center;
-  padding: 0.4rem 0.8rem;
+  padding: 0.25rem 0.8rem;
   background: #b42318;
   color: #fff;
-  font-size: 0.9rem;
-  line-height: 1.3;
+  font-size: 0.85rem;
+  line-height: 1.25;
   text-align: center;
 }
 .testsystem-hinweis strong {
@@ -22,7 +22,7 @@
   color: #b42318;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
 }
 @media print {
   .testsystem-hinweis { display: none; }

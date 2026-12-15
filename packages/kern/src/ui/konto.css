@@ -1,12 +1,33 @@
-/* „Mein Konto“ (Konto.tsx) und der Hinweis „Fach öffnen“ auf der Anmeldeseite (Login.tsx) */
-.konto-seite { max-width: 640px; }
+/* „Mein Konto“ (Konto.tsx, KlassenleitungMeinKonto.tsx) und der Hinweis „Fach öffnen“ auf der Anmeldeseite (Login.tsx) */
+/* eine Seitenbreite für alle Rollen (Klasse „narrow“ hält die Breitenregel der Lehrkraft-Seiten fern), linksbündig mit der Kopfleiste */
+.page.narrow.konto-seite { max-width: 760px; margin-left: 0; margin-right: auto; gap: 0; }
+/* jeder Abschnitt gleich weit vom vorigen entfernt */
+.konto-seite > section, .konto-seite > .konto-titel { margin-top: 32px; }
+.konto-seite .ka-antrag > .konto-titel:first-child { margin-top: 0; }
 .konto-titel { font-size: 1.1rem; margin: 20px 0 8px; }
+.konto-text { margin: 0 0 12px; font-size: .95rem; line-height: 1.5; max-width: 62ch; }
+.konto-seite .ka-antrag > .konto-text { margin-bottom: 14px; }
+.konto-seite .ka-antrag > ul, .konto-seite .ka-antrag > .ka-antrag-form { margin-top: 14px; }
 .konto-faecher { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.konto-fach { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); }
+.konto-fach { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); }
+.konto-fach-hier { border-color: var(--accent, #2f6b4f); background: color-mix(in srgb, var(--accent, #2f6b4f) 7%, var(--card, #fff)); }
+.konto-fach-text { display: flex; flex-direction: column; min-width: 0; }
 .konto-fach-name { font-weight: 600; flex: 0 0 auto; }
-.konto-fach .button, .konto-hier { margin-left: auto; }
-.konto-hier { font-size: .85rem; color: var(--muted, #5b6672); }
-.konto-aktionen { margin-top: 24px; display: grid; gap: 8px; justify-items: start; }
+.konto-fach .button, .konto-hier { margin-left: auto; flex: none; }
+.konto-hier { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--accent-strong, var(--accent, #2f6b4f)); background: color-mix(in srgb, var(--accent, #2f6b4f) 14%, transparent); }
+.konto-aktionen { display: block; padding-top: 20px; border-top: 1px solid var(--line, #d8dde3); }
+.konto-aktionen .konto-titel { margin-top: 0; }
+.konto-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Klassenleitung: Zeilen gleich hoch, Knopfspalte feste Breite, Status als Marke */
+.konto-seite .row.ka-zeile { grid-template-columns: minmax(0, 1fr) 9.5rem; align-items: center; min-height: 64px; }
+.konto-seite .row.ka-zeile > .button, .konto-seite .ka-knoepfe .button { width: 100%; justify-content: center; }
+.konto-seite .ka-knoepfe { display: block; }
+.ka-status { display: inline-block; align-self: flex-start; margin-top: 2px; padding: 1px 10px; border-radius: 999px; font-size: .82rem; font-weight: 700; background: var(--surface-2, #eef0f3); color: var(--ink, #1f2421); border: 1px solid var(--line, #d8dde3); }
+.ka-status.ok { background: var(--good-soft, #e3f3e8); color: var(--good, #1b6b3a); border-color: color-mix(in srgb, var(--good, #1b6b3a) 40%, transparent); }
+.ka-status.offen { background: #fdf3d6; color: #6b4e00; border-color: #e5c867; }
+.ka-ablauf { margin: 0 0 14px; padding-left: 1.2em; font-size: .95rem; line-height: 1.5; max-width: 62ch; }
+.ka-ablauf li { margin: 2px 0; }
+.ka-link { display: inline-block; margin-top: 4px; font-size: .9rem; font-weight: 600; }
 .login-konto-hinweis { margin: 8px 0 0; font-size: .9rem; color: var(--muted, #5b6672); text-align: center; }
 .login-fach-oeffnen { display: grid; gap: 8px; justify-items: center; margin: 4px 0 8px; padding: 14px; border-radius: 12px; background: var(--card-soft, rgba(0,0,0,.04)); }
 .login-fach-oeffnen p { margin: 0; text-align: center; }

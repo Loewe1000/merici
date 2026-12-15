@@ -1,6 +1,6 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource react */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./testsystem-hinweis.css";
 
 /**
@@ -24,9 +24,22 @@ export function TestsystemHinweis({ laden }: { laden: () => Promise<{ testsystem
 
 /** Nur die Darstellung (ohne Laden): ohne Text nichts */
 export function TestsystemHinweisAnzeige({ text }: { text: string | null | undefined }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Höhe des Banners als Variable --testsystem-hoehe: die Kopfleiste der App kann sich damit darunter anheften (top: var(--testsystem-hoehe, 0px))
+  useEffect(() => {
+    const wurzel = document.documentElement;
+    const el = ref.current;
+    if (!text || !el) { wurzel.style.removeProperty("--testsystem-hoehe"); return; }
+    const setzen = () => wurzel.style.setProperty("--testsystem-hoehe", `${el.offsetHeight}px`);
+    setzen();
+    if (typeof ResizeObserver === "undefined") return () => wurzel.style.removeProperty("--testsystem-hoehe");
+    const beobachter = new ResizeObserver(setzen);
+    beobachter.observe(el);
+    return () => { beobachter.disconnect(); wurzel.style.removeProperty("--testsystem-hoehe"); };
+  }, [text]);
   if (!text) return null;
   return (
-    <div className="testsystem-hinweis" role="status" data-testsystem="">
+    <div ref={ref} className="testsystem-hinweis" role="status" data-testsystem="">
       <strong>Testsystem</strong>
       <span>{text.replace(/^Testsystem:?\s*/i, "")}</span>
     </div>

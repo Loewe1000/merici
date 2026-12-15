@@ -1,7 +1,6 @@
 // „Alle Fächer“ für Klassenlehrkräfte und Plattform-Admins (#/lehrkraft/alle-faecher, Paket 11): Auswahl der eigenen Klassen und Einzelkinder, darunter
 // die Klassenansicht und die Kindansicht über alle Fächer. Der Eintrag im Menü erscheint nur, wenn der Server etwas zu zeigen hat (useUebersichtVerfuegbar).
 import { useEffect, useState } from "react";
-import { fachName } from "../../shared/konto-types";
 import type { MeineUebersicht } from "../../shared/kennzahlen";
 import { kontoSitzungAktiv, kontoUebersichtAktiv } from "../../api-basis";
 import { fehlerArt, uebersichtApi } from "../../uebersicht-api";
@@ -12,7 +11,8 @@ import { KindGesamtAnsicht } from "./KindGesamt";
 import { KlasseGesamtAnsicht } from "./KlasseGesamt";
 import { SchuleGesamtAnsicht } from "./SchuleGesamt";
 import { uebersichtHref, zielAusTeil } from "./adressen";
-import { fehlerText } from "./text";
+import { Seite } from "./Seite";
+import { fehlerText, klassenAnzeige, sortiereKlassen } from "./text";
 import "./uebersicht.css";
 
 /** Soll der Menüeintrag „Alle Fächer“ erscheinen? Nur mit Konto-Sitzung und Übersicht an; danach fragt der Server (Klassenleitung, Einzelkind oder Admin). */
@@ -39,35 +39,45 @@ function Auswahl() {
     uebersichtApi.meine(abbruch.signal).then(setMeine).catch((e) => { if (!(e instanceof DOMException)) setFehler(fehlerArt(e)); });
     return () => abbruch.abort();
   }, []);
-  const kopf = <PageHead title="Alle Fächer" meta="Klassen und Kinder über Mathe, Physik, Informatik und Musik hinweg" />;
-  if (fehler === "anmeldung") return <div className="ue-seite">{kopf}<Anmeldehinweis /></div>;
-  if (fehler) return <div className="ue-seite">{kopf}<ErrorBox message={fehlerText(fehler)} /></div>;
-  if (meine === undefined) return <div className="ue-seite">{kopf}<Loading /></div>;
-  if (meine === null) return <div className="ue-seite">{kopf}<p className="muted">Für diese Ansicht fehlt die Berechtigung. Sie gehört zur Klassenleitung (in „Mein Konto“ beantragen) und zu den Plattform-Admins.</p></div>;
+  const kopf = <PageHead title="Alle Fächer" meta="Eine Klasse über Mathe, Physik, Informatik und Musik zusammen ansehen." />;
+  if (fehler === "anmeldung") return <Seite>{kopf}<Anmeldehinweis /></Seite>;
+  if (fehler) return <Seite>{kopf}<ErrorBox message={fehlerText(fehler)} /></Seite>;
+  if (meine === undefined) return <Seite>{kopf}<Loading /></Seite>;
+  if (meine === null) {
+    return (
+      <Seite>
+        {kopf}
+        <div className="notice">
+          <p>Diese Ansicht ist für Klassenleitungen. Du kannst die Klassenleitung in „Mein Konto“ beantragen.</p>
+          <a className="button secondary" href="#/konto">Zu Mein Konto</a>
+        </div>
+      </Seite>
+    );
+  }
+  const klassen = sortiereKlassen(meine.klassen.map((k) => ({ ...k, anzeige: klassenAnzeige(k.name, k.jahrgang) })));
   return (
-    <div className="ue-seite">
+    <Seite>
       {kopf}
       <section aria-labelledby="ue-l-klassen">
-        <h2 id="ue-l-klassen" className="ue-h2">Klassen</h2>
-        {meine.klassen.length === 0 ? <p className="muted">Keine Klassen mit bestätigter Klassenleitung.</p> : (
-          <ul className="ue-auswahl">{meine.klassen.map((k) => <li key={k.gruppenKey}><a className="ue-auswahl-knopf" href={uebersichtHref.klasse(k.gruppenKey)}>{k.name}{k.jahrgang ? <span className="ue-klein"> Jahrgang {k.jahrgang}</span> : null}</a></li>)}</ul>
+        <h2 id="ue-l-klassen" className="ue-h2 ue-kopf-abstand">Klassen</h2>
+        {klassen.length === 0 ? <p className="muted">Keine Klassen mit bestätigter Klassenleitung.</p> : (
+          <ul className="ue-auswahl">{klassen.map((k) => <li key={k.gruppenKey}><a className="ue-auswahl-knopf" href={uebersichtHref.klasse(k.gruppenKey)}><strong>{k.anzeige}</strong>{k.jahrgang ? <span className="ue-klein">Jahrgang {k.jahrgang}</span> : null}</a></li>)}</ul>
         )}
       </section>
       {meine.einzelkinder.length > 0 && (
         <section aria-labelledby="ue-l-kinder">
-          <h2 id="ue-l-kinder" className="ue-h2">Einzelne Kinder</h2>
-          <ul className="ue-auswahl">{meine.einzelkinder.map((c) => <li key={c.personId}><a className="ue-auswahl-knopf" href={uebersichtHref.kind(c.personId)}>{c.name ?? "Kind"}</a></li>)}</ul>
+          <h2 id="ue-l-kinder" className="ue-h2 ue-kopf-abstand">Einzelne Kinder</h2>
+          <ul className="ue-auswahl">{meine.einzelkinder.map((c) => <li key={c.personId}><a className="ue-auswahl-knopf" href={uebersichtHref.kind(c.personId)}><strong>{c.name ?? "Kind"}</strong></a></li>)}</ul>
         </section>
       )}
       {(meine.schulzahlen || meine.admin) && (
         <section aria-labelledby="ue-l-schule">
-          <h2 id="ue-l-schule" className="ue-h2">Schule</h2>
-          <ul className="ue-auswahl"><li><a className="ue-auswahl-knopf" href={uebersichtHref.schule()}>Schulübersicht</a></li></ul>
+          <h2 id="ue-l-schule" className="ue-h2 ue-kopf-abstand">Schule</h2>
+          <ul className="ue-auswahl"><li><a className="ue-auswahl-knopf" href={uebersichtHref.schule()}><strong>Schulübersicht</strong><span className="ue-klein">Wie die Plattform in der ganzen Schule genutzt wird, nur als Zahlen.</span></a></li></ul>
         </section>
       )}
-      {meine.admin && <p className="muted ue-klein">Als Plattform-Admin sind alle Klassen erreichbar. Jeder Aufruf steht im Zugriffsprotokoll, ohne Inhalte.</p>}
-      <p className="muted ue-klein">Fächer im Einsatz dieser Installation: {meine.faecher.map(fachName).join(", ")}.</p>
-    </div>
+      {meine.admin && <p className="ue-klein">Als Plattform-Admin sind alle Klassen erreichbar. Jeder Aufruf steht im Zugriffsprotokoll, ohne Inhalte.</p>}
+    </Seite>
   );
 }
 

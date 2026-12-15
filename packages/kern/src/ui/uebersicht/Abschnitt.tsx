@@ -1,6 +1,7 @@
 // Ein Abschnitt der Ansichten, den jede Person ausblenden kann (Plan 8.3, Standardansicht „Hinweise der Woche“: Abschnitte lassen sich je Person
 // ausblenden, nicht nur für Admins, und werden im Browser gemerkt; nichts davon liegt auf dem Server). Der Speicherschlüssel trägt den Fachpräfix.
 import { useCallback, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { profil } from "../../shared/profil";
 
 const SCHLUESSEL = `${profil.storage.dot}.alle-faecher.aus.`;
@@ -19,12 +20,14 @@ export function Abschnitt({ id, titel, children }: { id: string; titel: string; 
   const [aus, setAus] = useAusgeblendet(id);
   const kopf = `ue-a-${id}`;
   return (
-    <section aria-labelledby={kopf}>
+    <section aria-labelledby={kopf} id={`ue-abschnitt-${id}`} className="ue-abschnitt">
       <div className="ue-abschnitt-kopf">
         <h2 id={kopf} className="ue-h2">{titel}</h2>
-        <button type="button" className="button secondary small no-print" aria-expanded={!aus} aria-controls={`ue-inhalt-${id}`} onClick={() => setAus(!aus)}>{aus ? "Einblenden" : "Ausblenden"}</button>
+        <button type="button" className="link-button ue-ausblenden no-print" aria-expanded={!aus} aria-controls={`ue-inhalt-${id}`} onClick={() => setAus(!aus)}>
+          {aus ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronUp size={16} aria-hidden="true" />}{aus ? "Einblenden" : "Ausblenden"}
+        </button>
       </div>
-      {!aus && <div id={`ue-inhalt-${id}`}>{children}</div>}
+      {!aus && <div id={`ue-inhalt-${id}`} className="ue-inhalt">{children}</div>}
     </section>
   );
 }

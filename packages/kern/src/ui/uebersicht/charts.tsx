@@ -1,7 +1,8 @@
 // Kleine Grafiken der fachübergreifenden Ansichten (SVG, ohne Bibliothek). Immer mit Text daneben oder aria-label, nie Farbe allein.
-import type { KindGesamt, MatrixZelle, SchuleHeatZelle, SchuleV4Jahrgang, SchuleVerlaufWoche } from "../../shared/kennzahlen";
+import { useId } from "react";
+import type { MatrixZelle, SchuleHeatZelle, SchuleV4Jahrgang } from "../../shared/kennzahlen";
 import { fachName } from "../../shared/konto-types";
-import { wocheText } from "./text";
+import { kalenderwoche, wocheText } from "./text";
 
 /** Vier kleine Balken: Aufgaben der letzten 4 Schulwochen eines Kindes in einem Fach (älteste links) */
 export function VierWochen({ wochen }: { wochen: readonly number[] }) {
@@ -16,73 +17,11 @@ export function VierWochen({ wochen }: { wochen: readonly number[] }) {
   );
 }
 
-/** Verlauf der Übungstage je Woche für ein Fach (bis 12 Wochen); Ferienwochen sind schraffiert hinterlegt */
-export function VerlaufReihe({ fach, verlauf }: { fach: string; verlauf: KindGesamt["verlauf"] }) {
-  const breite = 14;
-  const hoch = 36;
-  const max = Math.max(5, ...verlauf.map((w) => w.tage[fach] ?? 0));
-  const beschreibung = verlauf.map((w) => `${wocheText(w.ab)}: ${w.ferien ? "Ferien" : `${w.tage[fach] ?? 0} Tage`}`).join("; ");
-  return (
-    <svg className="ue-verlauf" viewBox={`0 0 ${verlauf.length * breite} ${hoch}`} width={verlauf.length * breite} height={hoch} role="img" aria-label={`${fachName(fach)}, Übungstage je Woche. ${beschreibung}`}>
-      {verlauf.map((w, i) => {
-        const n = w.tage[fach] ?? 0;
-        const h = n === 0 ? 1 : Math.max(3, Math.round((n / max) * (hoch - 4)));
-        return (
-          <g key={w.ab}>
-            {w.ferien && <rect x={i * breite} y="0" width={breite - 1} height={hoch} className="ue-ferien" />}
-            <rect x={i * breite + 2} y={hoch - h} width={breite - 5} height={h} rx="1.5" className={n === 0 ? "ue-bar leer" : "ue-bar"}>
-              <title>{`${wocheText(w.ab)}: ${w.ferien ? "Ferien" : `${n} Übungstage`}`}</title>
-            </rect>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-/** Aktive Kinder je Woche eines Fachs (Zusammenfassung der Klasse), Spitze nur als Zahl am Rand */
-export function KinderReihe({ wochen, fach }: { wochen: readonly { ab: string; aktiveKinder: number }[]; fach: string }) {
-  const breite = 14;
-  const hoch = 30;
-  const max = Math.max(1, ...wochen.map((w) => w.aktiveKinder));
-  return (
-    <svg className="ue-verlauf" viewBox={`0 0 ${Math.max(1, wochen.length) * breite} ${hoch}`} width={Math.max(1, wochen.length) * breite} height={hoch} role="img" aria-label={`${fachName(fach)}, aktive Kinder je Woche: ${wochen.map((w) => `${wocheText(w.ab)} ${w.aktiveKinder}`).join("; ")}`}>
-      {wochen.map((w, i) => {
-        const h = w.aktiveKinder === 0 ? 1 : Math.max(3, Math.round((w.aktiveKinder / max) * (hoch - 3)));
-        return <rect key={w.ab} x={i * breite + 2} y={hoch - h} width={breite - 5} height={h} rx="1.5" className={w.aktiveKinder === 0 ? "ue-bar leer" : "ue-bar"}><title>{`${wocheText(w.ab)}: ${w.aktiveKinder} Kinder`}</title></rect>;
-      })}
-    </svg>
-  );
-}
-
 /** Eine Zelle der Matrix als Punkt plus Text kommt aus text.ts; hier nur der Balken */
 export const zelleHatBalken = (z: MatrixZelle): boolean => z.zustand !== "nicht-im-einsatz" && z.wochen.some((n) => n > 0);
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // Schulübersicht (Paket 12)
-
-/** Aktive Kinder je Woche (Schulübersicht): Ferienwochen sind hinterlegt, die Zahlen stehen im Tooltip und im aria-label, nie nur als Höhe */
-export function WochenBalken({ wochen, werte, titel, hoch = 44 }: { wochen: readonly SchuleVerlaufWoche[]; werte: readonly number[]; titel: string; hoch?: number }) {
-  const breite = 16;
-  const max = Math.max(1, ...werte);
-  const beschreibung = wochen.map((w, i) => `${wocheText(w.ab)}: ${w.ferien ? "Ferien" : `${werte[i] ?? 0} Kinder`}`).join("; ");
-  return (
-    <svg className="ue-verlauf" viewBox={`0 0 ${Math.max(1, wochen.length) * breite} ${hoch}`} width={Math.max(1, wochen.length) * breite} height={hoch} role="img" aria-label={`${titel}. ${beschreibung}`}>
-      {wochen.map((w, i) => {
-        const n = werte[i] ?? 0;
-        const h = n === 0 ? 1 : Math.max(3, Math.round((n / max) * (hoch - 4)));
-        return (
-          <g key={w.ab}>
-            {w.ferien && <rect x={i * breite} y="0" width={breite - 1} height={hoch} className="ue-ferien" />}
-            <rect x={i * breite + 2} y={hoch - h} width={breite - 5} height={h} rx="1.5" className={n === 0 ? "ue-bar leer" : "ue-bar"}>
-              <title>{`${wocheText(w.ab)}: ${w.ferien ? "Ferien" : `${n} Kinder`}`}</title>
-            </rect>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
 
 /** Heatmap Jahrgang mal Fach (nur Plattform-Admins): jede Zelle nennt den Wert als Text, die Tönung folgt dem Wert; Zellen unter 5 Kindern zeigen keinen Wert */
 export function Heatmap({ zellen }: { zellen: readonly SchuleHeatZelle[] }) {
@@ -91,7 +30,7 @@ export function Heatmap({ zellen }: { zellen: readonly SchuleHeatZelle[] }) {
   const stufe = (a: number | null) => (a === null ? 0 : Math.min(4, Math.max(1, Math.ceil(a * 4))));
   return (
     <table className="ue-heat">
-      <caption className="ue-klein">Anteil der Kinder mit Aktivität in den letzten 28 Tagen, je Jahrgang und Fach</caption>
+      <caption className="ue-klein">Anteil der Kinder mit Aktivität in den letzten 28 Tagen, je Jahrgang und Fach. Jede Zelle nennt den Anteil in Prozent, je dunkler, desto höher; „zu wenige Kinder“ heißt weniger als 5.</caption>
       <thead><tr><th scope="col">Jahrgang</th>{faecher.map((f) => <th key={f} scope="col">{fachName(f)}</th>)}</tr></thead>
       <tbody>
         {jahrgaenge.map((j) => (
@@ -101,7 +40,7 @@ export function Heatmap({ zellen }: { zellen: readonly SchuleHeatZelle[] }) {
               const z = zellen.find((x) => x.jahrgang === j && x.fach === f);
               if (!z) return <td key={f} className="ue-heat-0" />;
               if (z.zuWenige) return <td key={f} className="ue-heat-0" title="Weniger als 5 Kinder, kein Wert">zu wenige Kinder</td>;
-              return <td key={f} className={`ue-heat-${stufe(z.aktivAnteil)}`} title={`${z.kinder} Kinder, aktive Wochen je Kind (Median): ${z.aktiveWochenJeKind ?? 0}`}>{z.aktivAnteil === null ? "" : `${Math.round(z.aktivAnteil * 100)} %`}</td>;
+              return <td key={f} className={`ue-heat-${stufe(z.aktivAnteil)}`} title={`${z.kinder} Kinder, aktive Wochen je Kind (mittlerer Wert): ${z.aktiveWochenJeKind ?? 0}`}>{z.aktivAnteil === null ? "" : `${Math.round(z.aktivAnteil * 100)} %`}</td>;
             })}
           </tr>
         ))}
@@ -124,4 +63,65 @@ export function Spanne({ jahrgang }: { jahrgang: SchuleV4Jahrgang }) {
       {jahrgang.klassen.map((k) => <circle key={k.name} cx={x(k.median)} cy="12" r="3" className="ue-punkt"><title>{`${k.name}: ${k.median}`}</title></circle>)}
     </svg>
   );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Wochendiagramm: ein Balken je Woche mit Achse. Links stehen 0 und der Höchstwert der Skala, unter den Balken die Kalenderwochen (alle vier Wochen
+// und die letzte), Ferienwochen sind schraffiert hinterlegt (die Legende steht als Text darunter), die laufende Woche ist gestrichelt. Jeder Balken
+// hat einen Tooltip, das ganze Bild ein aria-label mit allen Zahlen. Die Skala ist immer von außen vorgegeben, damit Reihen vergleichbar bleiben.
+
+export interface WochenPunkt { ab: string; wert: number; ferien?: boolean }
+
+export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, balken = 22, laufend = false }: {
+  punkte: readonly WochenPunkt[];
+  /** Höchstwert der Skala (mindestens 1) */
+  max: number;
+  /** „Kinder“, „Übungstage“: steht im Tooltip und im aria-label */
+  einheit: string;
+  titel: string;
+  hoch?: number;
+  balken?: number;
+  /** Die letzte Woche läuft noch (gestrichelt, „laufend“ im Tooltip) */
+  laufend?: boolean;
+}) {
+  const muster = useId().replace(/:/g, "");
+  const links = 30;
+  const unten = 14;
+  const n = Math.max(1, punkte.length);
+  const breite = links + n * balken + 4;
+  const gesamtHoch = hoch + unten + 4;
+  const skala = Math.max(1, max);
+  const beschreibung = punkte.map((p, i) => `${kalenderwoche(p.ab)}${laufend && i === punkte.length - 1 ? " (laufend)" : ""}: ${p.ferien ? "Ferien" : `${p.wert} ${einheit}`}`).join("; ");
+  return (
+    <svg className="ue-diagramm" viewBox={`0 0 ${breite} ${gesamtHoch}`} width={breite} height={gesamtHoch} role="img" aria-label={`${titel}. Skala 0 bis ${skala}. ${beschreibung}`}>
+      <defs>
+        <pattern id={muster} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" className="ue-schraffur" /></pattern>
+      </defs>
+      <line x1={links} x2={breite - 2} y1="2" y2="2" className="ue-gitter" />
+      <line x1={links} x2={breite - 2} y1={hoch + 2} y2={hoch + 2} className="ue-gitter ue-null" />
+      <text x={links - 4} y="9" textAnchor="end" className="ue-achse-text">{skala}</text>
+      <text x={links - 4} y={hoch + 5} textAnchor="end" className="ue-achse-text">0</text>
+      {punkte.map((p, i) => {
+        const x = links + i * balken;
+        const h = p.wert === 0 ? 1 : Math.max(2, Math.round((p.wert / skala) * (hoch - 2)));
+        const lauf = laufend && i === punkte.length - 1;
+        const zeigeBeschriftung = (punkte.length - 1 - i) % 4 === 0;
+        return (
+          <g key={p.ab}>
+            {p.ferien && <rect x={x} y="2" width={balken - 1} height={hoch} fill={`url(#${muster})`} className="ue-ferien-flaeche" />}
+            <rect x={x + 3} y={hoch + 2 - h} width={balken - 7} height={h} rx="1.5" className={(p.wert === 0 ? "ue-bar leer" : "ue-bar") + (lauf ? " laufend" : "")}>
+              <title>{`${kalenderwoche(p.ab)}, ab ${wocheText(p.ab)}${lauf ? " (laufende Woche)" : ""}: ${p.ferien ? "Ferien" : `${p.wert} ${einheit}`}`}</title>
+            </rect>
+            {zeigeBeschriftung && <text x={x + (balken - 1) / 2} y={hoch + unten + 2} textAnchor="middle" className="ue-achse-text">{kalenderwoche(p.ab).replace("KW ", "")}</text>}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Legende unter einem Wochendiagramm (als Text, damit sie auch gedruckt und vorgelesen wird) */
+export function WochenLegende({ ferien, laufend, kw = true }: { ferien: boolean; laufend: boolean; kw?: boolean }) {
+  const teile = [kw ? "Zahlen unter den Balken: Kalenderwoche" : null, ferien ? "schraffiert: Ferien" : null, laufend ? "gestrichelt: laufende Woche, noch nicht zu Ende" : null].filter(Boolean);
+  return teile.length ? <p className="ue-klein ue-legende">{teile.join(". ")}.</p> : null;
 }

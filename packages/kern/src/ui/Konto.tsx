@@ -2,7 +2,7 @@
 // Spricht nur mit /api/konto/me und /api/konto/abmelden-ueberall (kern/server/konto/routen.ts). Ohne laufende Konto-Schicht zeigt die
 // Seite nur das aktuelle Fach und „Abmelden“ ist das gewohnte Abmelden.
 import { useCallback, useEffect, useState } from "react";
-import { LogOut } from "lucide-react";
+import { Check, LogOut } from "lucide-react";
 import type { User } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
 import { abmeldenUeberall, kontoMeLaden, kontoUebersichtAktiv } from "./../api-basis";
@@ -47,41 +47,53 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
   const kid = user.role === "student";
   const faecher = me?.faecher.length ? me.faecher : [{ fach: profil.key, rolle: user.role === "teacher" ? "teacher" as const : "student" as const, hier: true, pfad: "./" }];
   const mehrere = !!me?.schicht && me.sitzungAn;
+  // gleiche Reihenfolge wie auf der Startseite „Fach wählen“
+  const REIHENFOLGE = ["mathe", "physik", "informatik", "musik"];
+  const rang = (fach: string) => { const i = REIHENFOLGE.indexOf(fach); return i < 0 ? REIHENFOLGE.length : i; };
+  const sortiert = [...faecher].sort((a, b) => rang(a.fach) - rang(b.fach));
   return (
-    <main className={"page konto-seite " + (kid ? "kid-page" : "teacher-page")}>
+    <main className={"page narrow konto-seite " + (kid ? "kid-page" : "teacher-page")}>
       <PageHead title="Mein Konto" />
-      <p className="muted small-print">Angemeldet als {user.name}.</p>
+      <p className="muted konto-text">Angemeldet als {user.name}.</p>
       {error && <ErrorBox message={error} onRetry={() => void laden()} />}
       {!me && !error && <Loading />}
       {me && (
         <>
           <h2 className="konto-titel">Deine Fächer</h2>
           <ul className="konto-faecher">
-            {faecher.map((f) => (
-              <li key={f.fach} className="konto-fach">
-                <span className="konto-fach-name">{fachName(f.fach)}</span>
-                <span className="muted small-print">{f.rolle === "teacher" ? "als Lehrkraft" : "als Schüler:in"}</span>
-                {f.hier ? <span className="konto-hier">hier</span> : <a className="button ghost" href={f.pfad}>Öffnen</a>}
+            {sortiert.map((f) => (
+              <li key={f.fach} className={"konto-fach" + (f.hier ? " konto-fach-hier" : "")}>
+                <span className="konto-fach-text">
+                  <span className="konto-fach-name">{fachName(f.fach)}</span>
+                  {!kid && <span className="muted small-print">{f.rolle === "teacher" ? "als Lehrkraft" : "als Schüler:in"}</span>}
+                </span>
+                {f.hier
+                  ? <span className="konto-hier"><Check size={16} aria-hidden="true" /> Du bist hier</span>
+                  : <a className="button small secondary" href={f.pfad} aria-label={fachName(f.fach) + " öffnen"}>Öffnen</a>}
               </li>
             ))}
           </ul>
           {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin) */}
           {user.role === "teacher" && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
           {user.role === "teacher" && me.schicht && me.sitzungAn && kontoUebersichtAktiv() && <KlassenleitungMeinKonto />}
-          <div className="konto-aktionen">
+          <section className="konto-aktionen" aria-labelledby="konto-abmelden-titel">
+            <h2 id="konto-abmelden-titel" className="konto-titel">Abmelden</h2>
             {mehrere ? (
               <>
-                <button type="button" className="button primary" disabled={busy} onClick={() => void ueberallAbmelden()}>
-                  <LogOut size={18} aria-hidden="true" /> {busy ? "Einen Moment …" : "Überall abmelden"}
-                </button>
-                <p className="muted small-print">Meldet dich in allen Fächern auf diesem Gerät und in allen Browsern ab, in denen du angemeldet bist.</p>
+                <p className="konto-text">Du wirst in allen Fächern und in allen Browsern abgemeldet, in denen du angemeldet bist. Danach meldest du dich wieder mit IServ an.</p>
+                <div className="konto-knoepfe">
+                  <button type="button" className="button secondary" disabled={busy} onClick={() => void ueberallAbmelden()}>
+                    <LogOut size={18} aria-hidden="true" /> {busy ? "Einen Moment …" : "Überall abmelden"}
+                  </button>
+                  <button type="button" className="button ghost" disabled={busy} onClick={() => void hierAbmelden()}>Nur hier abmelden</button>
+                </div>
               </>
             ) : (
-              <button type="button" className="button primary" disabled={busy} onClick={() => void hierAbmelden()}>
+              <button type="button" className="button secondary" disabled={busy} onClick={() => void hierAbmelden()}>
                 <LogOut size={18} aria-hidden="true" /> {busy ? "Einen Moment …" : "Abmelden"}
               </button>
             )}
-          </div>
+          </section>
         </>
       )}
     </main>

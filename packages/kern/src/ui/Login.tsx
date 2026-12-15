@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { AppConfig, Role, User } from "@app/src/shared/api-types";
 import { api, apiRequest, errorMessage, ISERV_LOGIN_URL } from "@app/src/api";
@@ -141,13 +142,12 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
         )}
         {config && codeKind === null && (
           <button type="button" className="link-button login-code-link" onClick={() => { setCodeKind("code"); setError(null); }}>
-            Mit Anmeldecode anmelden
+            Kein IServ? Mit dem Code von deiner Lehrkraft anmelden
           </button>
         )}
         {config && codeKind !== null && (
           <form className="login-code" onSubmit={(event) => void submitCode(event)}>
             <label htmlFor="login-code-input">{invite ? "Dein Einladungscode" : "Anmeldecode von deiner Lehrkraft"}</label>
-            {fromQr && code === fromQr && !nameFor && <p className="login-code-qr" role="status">Der Code von deiner Karte ist schon eingetragen. Tippe auf „Anmelden“.</p>}
             <input
               id="login-code-input"
               className="login-code-input"
@@ -163,6 +163,7 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
               readOnly={nameFor !== null}
               autoFocus={!fromQr}
             />
+            {fromQr && code === fromQr && !nameFor && <p className="login-code-qr" role="status"><Check size={16} aria-hidden="true" /> Dein Code ist eingetragen. Tippe auf „Anmelden“, dann geht es direkt weiter.</p>}
             {nameFor && (
               <>
                 <p className="login-code-qr" role="status">
@@ -184,8 +185,8 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
               </>
             )}
             <div className="login-code-actions">
-              <button type="button" className="button ghost" disabled={codeBusy} onClick={closeCode}>Zurück</button>
               <button type="submit" className="button primary" autoFocus={!!fromQr && !nameFor} disabled={codeBusy || !ready}>{codeBusy ? "Einen Moment …" : "Anmelden"}</button>
+              <button type="button" className="link-button login-code-zurueck" disabled={codeBusy} onClick={closeCode}>Zurück</button>
             </div>
           </form>
         )}

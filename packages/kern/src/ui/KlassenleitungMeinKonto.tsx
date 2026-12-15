@@ -2,7 +2,7 @@
 // (nur IServ-Klassengruppen, in denen sie selbst Lehrkraft ist); ein Antrag gilt erst, wenn die Plattform-Admins ihn bestätigen (oder, je nach
 // Einstellung, zusätzlich eine bereits bestätigte Lehrkraft derselben Klasse). Ab dem 1. August fragt der Abschnitt, ob die Klassenleitung
 // weiterläuft: Ja ist ein neuer Antrag mit derselben Bestätigung. Einzelne Kinder (Kurse, Tutorium) gehen immer über die Plattform-Admins.
-// Der Server entscheidet alles (kern/server/konto/klassenlehrkraft-routes.ts). Texte an Lehrkräfte: sachlich, ohne Anrede.
+// Der Server entscheidet alles (kern/server/konto/klassenlehrkraft-routes.ts). Texte an Lehrkräfte: sachlich, mit „du“.
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@app/src/api";
 import { klassenleitungApi } from "../klassenleitung-api";
@@ -10,17 +10,27 @@ import type { KlassenleitungMein, MeineKlasse } from "../shared/konto-klassenlei
 import { ErrorBox, Loading } from "./common";
 import { Select } from "./Select";
 import { fehlerSicht } from "./konto-admin-text";
+import { uebersichtHref } from "./uebersicht/adressen";
 import "./konto-admin.css";
 
-const datum = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }) : "");
+// Das Ende der Gültigkeit liegt auf dem 30.9., 23:59:59 UTC: in UTC lesen, sonst steht dort der 1.10.
+const datum = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "");
 
-const klasseText = (k: MeineKlasse) => (k.name || k.gruppenKey);
+/** „Klasse 7c“: auch aus „Klasse7c“ oder „7c“ (Ersatzwert aus der Gruppe); mit Leerzeichen, wie es Lehrkräfte schreiben */
+const klassenName = (roh: string) => {
+  const n = roh.trim();
+  if (/^klasse\s*\S/i.test(n)) return "Klasse " + n.replace(/^klasse\s*/i, "");
+  return "Klasse " + n;
+};
+const klasseText = (k: MeineKlasse) => klassenName(k.name || k.gruppenKey);
+/** natürliche Reihenfolge: 5a, 6b, 7c, 10c (nicht als Text) */
+const klassenReihenfolge = (a: MeineKlasse, b: MeineKlasse) => klasseText(a).localeCompare(klasseText(b), "de", { numeric: true });
 
 interface KlasseKurz { id: string; name: string; studentCount: number; access?: string }
 interface KindKurz { id: string; name: string }
 
 /** Antrag für ein einzelnes Kind: nur Kinder aus eigenen Klassen dieses Fachs (der Server prüft es noch einmal und antwortet sonst mit 404) */
-function KindAntrag({ busy, onSenden }: { busy: boolean; onSenden: (kindUserId: string, grund: string) => Promise<void> }) {
+function KindAntrag({ busy, mitTitel, onSenden }: { busy: boolean; mitTitel: boolean; onSenden: (kindUserId: string, grund: string) => Promise<void> }) {
   const [klassen, setKlassen] = useState<KlasseKurz[] | null>(null);
   const [kinder, setKinder] = useState<KindKurz[] | null>(null);
   const [klasse, setKlasse] = useState<string | null>(null);
@@ -39,8 +49,12 @@ function KindAntrag({ busy, onSenden }: { busy: boolean; onSenden: (kindUserId: 
     apiRequest<KindKurz[]>("GET", `/api/classes/${encodeURIComponent(klasse)}/students`).then((l) => { if (!weg) setKinder(l); }).catch(() => { if (!weg) setKinder([]); });
     return () => { weg = true; };
   }, [klasse]);
+  // ohne eigene Klasse mit Kindern gibt es nichts zu beantragen: der Abschnitt bleibt dann weg
   if (klassen && klassen.length === 0) return null;
   return (
+    <>
+    {mitTitel && <h3 className="konto-titel">Einzelne Kinder (Kurs, Tutorium)</h3>}
+    <p className="muted konto-text">Du unterrichtest einen Kurs oder ein Tutorium und möchtest einzelne Kinder sehen? Beantrage sie hier einzeln. Die Administration bestätigt jeden Antrag.</p>
     <form
       className="form ka-antrag-form"
       onSubmit={(e) => {
@@ -58,12 +72,13 @@ function KindAntrag({ busy, onSenden }: { busy: boolean; onSenden: (kindUserId: 
         <Select aria-labelledby="kl-kind-kind" value={kind} onChange={setKind} disabled={!klasse || !kinder} placeholder={klasse && !kinder ? "Einen Moment …" : "Kind wählen"} options={(kinder ?? []).map((k) => ({ value: k.id, label: k.name }))} />
       </div>
       <label className="field">
-        <span>Grund (Pflicht)</span>
+        <span>Grund (Pflichtfeld)</span>
         <input className="input" value={grund} onChange={(e) => setGrund(e.target.value)} maxLength={200} />
         <span className="muted small-print">Der Grund gehört zum Antrag, nicht zum Kind. Bitte keine weiteren Namen nennen.</span>
       </label>
-      <button type="submit" className="button small primary" disabled={busy || !kind || !grund.trim()}>Antrag für ein Kind</button>
+      <button type="submit" className="button small primary" disabled={busy || !kind || !grund.trim()}>Kind beantragen</button>
     </form>
+    </>
   );
 }
 
@@ -110,21 +125,22 @@ export function KlassenleitungMeinKonto() {
   return (
     <section className="ka-antrag" aria-labelledby="kl-titel">
       <h2 id="kl-titel" className="konto-titel">Klassenleitung</h2>
-      <p className="muted small-print">
-        Klassenlehrkräfte sehen die Klasse über alle Fächer. Angekreuzt wird jede Klasse, in der die Person in IServ Lehrkraft der Klassengruppe ist.
-        Ein Antrag gilt erst nach der Bestätigung durch die Plattform-Admins{mein.bestaetigung === "zweite-lehrkraft" ? " oder durch eine bereits bestätigte Lehrkraft derselben Klasse" : ""}.
-        Je Klasse sind höchstens {mein.maxJeKlasse} Klassenlehrkräfte möglich. Die Zuordnung gilt bis zum 30. September des folgenden Schuljahres.
-      </p>
+      <p className="muted konto-text">Mit der Klassenleitung siehst du deine Klasse in allen Fächern: Matrix, Hinweise der Woche und Zusammenfassung.</p>
+      <ol className="muted ka-ablauf">
+        <li>Unten stehen die Klassen, in denen du in IServ als Lehrkraft eingetragen bist. Beantrage die Klassen, die du leitest.</li>
+        <li>Die Administration{mein.bestaetigung === "zweite-lehrkraft" ? " oder eine bereits bestätigte Lehrkraft derselben Klasse" : ""} bestätigt den Antrag.</li>
+        <li>Die Klassenleitung gilt bis zum 30. September des folgenden Schuljahres. Je Klasse sind höchstens {mein.maxJeKlasse} Klassenlehrkräfte möglich.</li>
+      </ol>
       {fehler && <ErrorBox message={fehler} />}
       {meldung && <p className="notice notice-ok" role="status">{meldung}</p>}
 
       {mein.verlaengerungen.length > 0 && (
         <div className="notice notice-info" role="note">
-          <p>Die Klassenleitung läuft aus und lässt sich für das neue Schuljahr verlängern. Die Verlängerung ist ein neuer Antrag mit derselben Bestätigung.</p>
+          <p>Die Klassenleitung läuft aus und lässt sich für das neue Schuljahr verlängern. Die Verlängerung ist ein neuer Antrag, den die Administration wieder bestätigt.</p>
           <ul className="ka-liste">
             {mein.verlaengerungen.map((v) => (
               <li key={v.gruppenKey} className="ka-zeile">
-                <span>{v.klasseName ?? "Klasse"}, gültig bis {datum(v.gueltigBis)}</span>
+                <span>{v.klasseName ? klassenName(v.klasseName) : "Klasse"}, gültig bis {datum(v.gueltigBis)}</span>
                 <button type="button" className="button small primary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beantragen(v.gruppenKey), "Der Antrag ist eingegangen.")}>Verlängerung beantragen</button>
               </li>
             ))}
@@ -132,19 +148,22 @@ export function KlassenleitungMeinKonto() {
         </div>
       )}
 
-      {mein.klassen.length === 0 && <p className="muted">In IServ ist keine Klassengruppe mit dieser Person als Lehrkraft bekannt. Die Klassen erscheinen nach der nächsten Anmeldung über IServ.</p>}
+      {mein.klassen.length === 0 && <p className="muted">In IServ ist keine Klasse bekannt, in der du Lehrkraft bist. Die Klassen erscheinen nach der nächsten Anmeldung über IServ.</p>}
       {mein.klassen.length > 0 && (
-        <ul className="list ka-liste">
-          {mein.klassen.map((k) => {
+        <ul className="list ka-liste" aria-label="Klassen, in denen du in IServ Lehrkraft bist">
+          {[...mein.klassen].sort(klassenReihenfolge).map((k) => {
             const offen = offenZeile(k.gruppenKey);
             const aktiv = aktivZeile(k.gruppenKey);
             return (
               <li key={k.gruppenKey} className="row compact ka-zeile">
                 <span className="row-main">
-                  <span className="row-title">Ich bin Klassenlehrkraft von {klasseText(k)}</span>
-                  <span className="row-meta">
-                    {aktiv ? `bestätigt, gültig bis ${datum(aktiv.gueltigBis)}` : offen ? "beantragt, wartet auf die Bestätigung" : !k.platzFrei ? "Für diese Klasse gibt es schon drei Klassenlehrkräfte. Bitte bei den Administratoren melden." : "nicht beantragt"}
-                  </span>
+                  <span className="row-title">{klasseText(k)}</span>
+                  {!aktiv && !offen && !k.platzFrei
+                    ? <span className="row-meta">Schon {mein.maxJeKlasse} Klassenlehrkräfte. Bitte bei der Administration melden.</span>
+                    : <span className={"ka-status " + (aktiv ? "ok" : offen ? "offen" : "")}>
+                        {aktiv ? `Bestätigt, gültig bis ${datum(aktiv.gueltigBis)}` : offen ? "Beantragt, wartet auf die Bestätigung" : "Nicht beantragt"}
+                      </span>}
+                  {aktiv && <a className="ka-link" href={uebersichtHref.klasse(k.gruppenKey)}>Klasse über alle Fächer ansehen</a>}
                 </span>
                 <span className="ka-knoepfe">
                   {k.status === "frei" && k.platzFrei && <button type="button" className="button small primary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.beantragen(k.gruppenKey), "Der Antrag ist eingegangen.")}>Beantragen</button>}
@@ -163,7 +182,7 @@ export function KlassenleitungMeinKonto() {
           <ul className="list ka-liste">
             {mein.zuBestaetigen.map((z) => (
               <li key={z.id} className="row compact ka-zeile">
-                <span className="row-main"><span className="row-title">{z.antragstellerName || "Eine Lehrkraft"} beantragt die Klassenleitung von {z.klasseName}</span></span>
+                <span className="row-main"><span className="row-title">{z.antragstellerName || "Eine Lehrkraft"} beantragt die Klassenleitung von {klassenName(z.klasseName)}</span></span>
                 <button type="button" className="button small primary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.zweiteBestaetigt(z.id), "Bestätigt.")}>Bestätigen</button>
               </li>
             ))}
@@ -171,24 +190,21 @@ export function KlassenleitungMeinKonto() {
         </>
       )}
 
-      <h3 className="konto-titel">Einzelne Kinder</h3>
-      <p className="muted small-print">
-        Für ein einzelnes Kind (Kurs, Tutorium) gibt es ein eigenes Recht. Es braucht immer die Bestätigung der Plattform-Admins.
-      </p>
+      {mein.einzelkinder.length > 0 && <h3 className="konto-titel">Einzelne Kinder (Kurs, Tutorium)</h3>}
       {mein.einzelkinder.length > 0 && (
         <ul className="list ka-liste">
           {mein.einzelkinder.map((e) => (
             <li key={e.id} className="row compact ka-zeile">
               <span className="row-main">
                 <span className="row-title">{e.kindName || "Ein Kind"}</span>
-                <span className="row-meta">{e.status === "aktiv" ? `bestätigt, gültig bis ${datum(e.gueltigBis)}` : "beantragt, wartet auf die Bestätigung"}{e.begruendung ? ` · ${e.begruendung}` : ""}</span>
+                <span className="row-meta">{e.status === "aktiv" ? `Bestätigt, gültig bis ${datum(e.gueltigBis)}` : "Beantragt, wartet auf die Bestätigung"}{e.begruendung ? ` · ${e.begruendung}` : ""}</span>
               </span>
               <button type="button" className="button small secondary" disabled={busy} onClick={() => void tun(() => klassenleitungApi.kindBeenden(e.id), e.status === "aktiv" ? "Das Recht ist beendet." : "Der Antrag ist zurückgenommen.")}>{e.status === "aktiv" ? "Beenden" : "Zurücknehmen"}</button>
             </li>
           ))}
         </ul>
       )}
-      <KindAntrag busy={busy} onSenden={(id, grund) => tun(() => klassenleitungApi.kindBeantragen(id, grund), "Der Antrag ist eingegangen.")} />
+      <KindAntrag busy={busy} mitTitel={mein.einzelkinder.length === 0} onSenden={(id, grund) => tun(() => klassenleitungApi.kindBeantragen(id, grund), "Der Antrag ist eingegangen.")} />
     </section>
   );
 }

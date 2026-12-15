@@ -2,20 +2,21 @@
 // Sortierung nur nach Name, zuletzt aktiv oder Hinweisen (nie nach Menge oder Leistung). Gesamtzahlen über Fächer sind „vorläufig“ unter 80 Prozent
 // Verknüpfung, die Reichweite fehlt dann. Druck: Matrix quer. Texte an Lehrkräfte: sachlich, ohne Anrede.
 import { useMemo, useState } from "react";
-import { Printer } from "lucide-react";
+import { Check, Info, Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { KlasseGesamt, MatrixZeile } from "../../shared/kennzahlen";
 import { uebersichtApi } from "../../uebersicht-api";
 import { Dialog, ErrorBox, Loading } from "../common";
 import { PageHead, Tabs } from "../layout";
 import { Select } from "../Select";
-import { KinderReihe } from "./charts";
-import { Matrix } from "./Matrix";
+import { WochenDiagramm } from "./charts";
+import { Matrix, MatrixLegende } from "./Matrix";
+import { Seite } from "./Seite";
 import { uebersichtHref, zeilenHref } from "./adressen";
 import { Abschnitt } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { ExportKnoepfe } from "./ExportKnoepfe";
-import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, SORTIERUNGEN, datumKurz, fehlerText, fussnoten, prozent, sortiere, teilstatus, wocheText, type Sortierung } from "./text";
+import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, SORTIERUNGEN, fehlerText, fussnoten, klassenAnzeige, prozent, sortiere, tagMitWochentag, teilstatus, type Sortierung } from "./text";
 import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
 
@@ -75,68 +76,90 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
   const crumbs = [{ label: "Alle Fächer", href: uebersichtHref.start() }];
   if (fehler) {
     return (
-      <div className="ue-seite">
-        <PageHead crumbs={crumbs} title="Klasse über alle Fächer" />
+      <Seite>
+        <PageHead crumbs={crumbs} title="Klasse" />
         {fehler === "anmeldung" ? <Anmeldehinweis /> : <ErrorBox message={fehlerText(fehler)} onRetry={fehler === "nicht-erreichbar" || fehler === "sonst" ? neuLaden : undefined} />}
-      </div>
+      </Seite>
     );
   }
-  if (!daten) return <div className="ue-seite"><PageHead crumbs={crumbs} title="Klasse über alle Fächer" /><Loading text="Die Fächer werden gefragt …" /></div>;
+  if (!daten) return <Seite><PageHead crumbs={crumbs} title="Klasse" /><Loading text="Die Fächer werden gefragt …" /></Seite>;
   const k = daten;
   const probleme = teilstatus(k.faecher);
   const imEinsatz = k.faecher.filter((f) => f.imEinsatz);
   const sichtbar = alleHinweise ? k.hinweise : k.hinweise.slice(0, k.hinweiseSichtbar);
   const leer = k.zeilen.length + k.ohneKonto.length === 0;
+  const nichtVerknuepft = k.nichtVerknuepft.reduce((n, x) => n + x.n, 0);
+  const druck = () => { void uebersichtApi.druck({ gegenstand: "klasse", gruppenKey }); window.print(); };
+  const reichweiteSumme = k.reichweite ? k.reichweite.keinFach + k.reichweite.einFach + k.reichweite.mehrere : 0;
+  const reichweiteSatz = k.reichweite
+    ? `In den letzten 28 Tagen haben von ${reichweiteSumme} Kindern, die über die Fächer verknüpft sind, ${k.reichweite.mehrere} in mindestens zwei Fächern geübt, ${k.reichweite.einFach} in einem Fach und ${k.reichweite.keinFach} in keinem.`
+    : null;
   return (
-    <div className="ue-seite ue-klasse">
+    <Seite klasse="ue-klasse">
       <PageHead
         crumbs={crumbs}
-        title={`${k.name ?? "Klasse"} über alle Fächer`}
-        meta={<>Bekannte Kinder ({k.bekannteKinder}){k.vorlaeufig && k.verknuepfungsgrad !== null ? <>, <span className="badge draft">vorläufig</span></> : null}. {imEinsatz.length} {imEinsatz.length === 1 ? "Fach" : "Fächer"} im Einsatz.</>}
-        actions={<button type="button" className="button secondary no-print" onClick={() => { void uebersichtApi.druck({ gegenstand: "klasse", gruppenKey }); window.print(); }}><Printer size={18} aria-hidden="true" /> Drucken</button>}
+        title={klassenAnzeige(k.name, k.jahrgang)}
+        meta={<>{k.bekannteKinder} {k.bekannteKinder === 1 ? "Kind" : "Kinder"}, {imEinsatz.length} {imEinsatz.length === 1 ? "Fach" : "Fächer"} im Einsatz{k.vorlaeufig && k.verknuepfungsgrad !== null ? <>, <span className="badge draft">vorläufig</span></> : null}</>}
+        actions={<>
+          {!leer && ansicht === "matrix" && <ExportKnoepfe adresse={(format, pseudo) => uebersichtApi.exportAdresse.klasse(gruppenKey, format, pseudo)} mitPseudo />}
+          <button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Drucken</button>
+        </>}
         tabs={<Tabs className="no-print" label="Ansicht der Klasse" current={ansicht} onSelect={(id) => setAnsicht(id as Ansicht)} items={[{ id: "hinweise", label: "Hinweise der Woche" }, { id: "matrix", label: "Matrix" }, { id: "zusammenfassung", label: "Zusammenfassung" }]} />}
       />
-      {!leer && <ExportKnoepfe adresse={(format, pseudo) => uebersichtApi.exportAdresse.klasse(gruppenKey, format, pseudo)} mitPseudo />}
       {rechnet && <p className="ue-teil" role="status">Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig gezeigt. Gesamtzahlen sind ohne das fehlende Fach gerechnet.</p></div>}
       {leer && <p className="muted">Für diese Klasse liegen noch keine Daten vor. Sobald Kinder in einem Fach der Klasse geübt haben, erscheinen sie hier.</p>}
-      {!leer && k.nichtVerknuepft.length > 0 && (
-        <p className="muted ue-klein">Nicht verknüpft: {k.nichtVerknuepft.map((n) => `${n.n} in ${fachName(n.fach)}`).join(", ")}. Verknüpfungsgrad {k.verknuepfungsgrad !== null ? prozent(k.verknuepfungsgrad) : "unbekannt"}.</p>
+      {!leer && nichtVerknuepft > 0 && (
+        <p className="ue-teil" role="note">
+          <span>{nichtVerknuepft} {nichtVerknuepft === 1 ? "Kind ist" : "Kinder sind"} in einzelnen Fächern noch nicht mit {nichtVerknuepft === 1 ? "dem anderen Konto" : "den anderen Konten"} verbunden ({k.nichtVerknuepft.map((n) => `${n.n} in ${fachName(n.fach)}`).join(", ")}). Zahlen über mehrere Fächer sind deshalb noch ungenau{k.verknuepfungsgrad !== null ? `, verbunden sind ${prozent(k.verknuepfungsgrad)}` : ""}.</span>
+          {ansicht !== "matrix" && <button type="button" className="link-button small no-print" onClick={() => setAnsicht("matrix")}>In der Matrix anzeigen</button>}
+        </p>
       )}
 
       {!leer && ansicht === "hinweise" && (
         <>
           <Abschnitt id="hinweise" titel="Hinweise der Woche">
-            {k.hinweiseUnvollstaendig && <p className="muted ue-klein" role="status">{HINWEISE_UNVOLLSTAENDIG}</p>}
+            {k.hinweiseUnvollstaendig && <p className="ue-klein" role="status">{HINWEISE_UNVOLLSTAENDIG}</p>}
             {k.hinweise.length === 0 ? (k.hinweiseUnvollstaendig ? null : <p className="muted">Zurzeit gibt es keine Hinweise für diese Klasse.</p>) : (
               <>
                 <ul className="ue-hinweise">
                   {sichtbar.map((h, i) => (
                     <li key={i} className={h.positiv ? "positiv" : ""}>
-                      {h.zeile && h.name ? <a href={zeilenHref(h.zeile)}>{h.name}</a> : null}
-                      {h.name ? ": " : ""}{h.text}{h.fach ? <span className="ue-klein"> ({fachName(h.fach)})</span> : null}
+                      <span className="ue-hin-symbol">{h.positiv ? <Check size={18} aria-label="Läuft gut" /> : <Info size={18} aria-label="Gespräch anbieten" />}</span>
+                      <span>
+                        {h.zeile && h.name ? <a href={zeilenHref(h.zeile)}>{h.name}</a> : null}
+                        {h.name ? ": " : ""}{h.fach ? <span className="ue-plakette">{fachName(h.fach)}</span> : null}{h.text}
+                      </span>
                     </li>
                   ))}
                 </ul>
-                {k.hinweise.length > sichtbar.length && <button type="button" className="button secondary small no-print" onClick={() => setAlleHinweise(true)}>Weitere anzeigen ({k.hinweise.length - sichtbar.length})</button>}
+                {k.hinweise.length > sichtbar.length && <button type="button" className="link-button small no-print ue-mehr-link" onClick={() => setAlleHinweise(true)}>Weitere anzeigen ({k.hinweise.length - sichtbar.length})</button>}
               </>
-            )}
-            {k.reichweite && (
-              <p className="ue-reichweite">Reichweite in 28 Tagen: {k.reichweite.mehrere} {k.reichweite.mehrere === 1 ? "Kind" : "Kinder"} in mehreren Fächern aktiv, {k.reichweite.einFach} in einem Fach, {k.reichweite.keinFach} in keinem.</p>
             )}
           </Abschnitt>
           {k.fristen.length > 0 && (
-            <Abschnitt id="fristen" titel="Fristen der nächsten 14 Tage">
-              <ul className="ue-fristen-liste">{k.fristen.map((f) => <li key={f.woche + f.fach}>Woche ab {wocheText(f.woche)}, {fachName(f.fach)}: {f.offen} {f.offen === 1 ? "Kind mit" : "Kinder mit"} offener Hausaufgabe, nächste Frist {datumKurz(f.naechste)}</li>)}</ul>
+            <Abschnitt id="fristen" titel="Hausaufgaben mit Frist in den nächsten 14 Tagen">
+              <p className="ue-klein" style={{ margin: "0 0 8px" }}>Kinder mit offener Hausaufgabe, nach nächster Frist geordnet.</p>
+              <div className="ue-tabelle-wrap ue-fristen">
+                <table className="ue-tabelle">
+                  <thead><tr><th scope="col">Frist</th><th scope="col">Fach</th><th scope="col" className="zahl">Kinder mit offener Hausaufgabe</th></tr></thead>
+                  <tbody>
+                    {[...k.fristen].sort((a, b) => (a.naechste ?? "9").localeCompare(b.naechste ?? "9") || a.fach.localeCompare(b.fach)).map((f) => (
+                      <tr key={f.woche + f.fach}><th scope="row" className="ue-nb">{!f.naechste ? "offen" : f.naechste === k.heute ? "heute" : tagMitWochentag(f.naechste)}</th><td>{fachName(f.fach)}</td><td className="zahl">{f.offen}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Abschnitt>
           )}
-          {/* Im Druck steht die Matrix auch dann dabei, wenn der Reiter „Hinweise der Woche“ offen ist (Querformat) */}
+          {/* Im Druck steht die Matrix auch dann dabei, wenn der Reiter „Hinweise der Woche“ offen ist (Querformat, eigene Seite) */}
           <div className="ue-nur-druck" aria-hidden="true"><Matrix klasse={k} zeilen={zeilen} ohneKonto={ohneKonto} onVorschlag={setVorschlag} /></div>
         </>
       )}
 
       {!leer && ansicht === "matrix" && (
-        <section aria-label="Matrix">
+        <section aria-label="Matrix" className="ue-inhalt">
+          <MatrixLegende />
           <div className="ue-werkzeuge no-print">
             <span id="ue-sort">Sortieren nach</span>
             <Select aria-labelledby="ue-sort" size="sm" value={sortierung} onChange={(v) => setSortierung(v as Sortierung)} options={SORTIERUNGEN.map((s) => ({ value: s.id, label: s.label }))} />
@@ -147,33 +170,39 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
 
       {!leer && ansicht === "zusammenfassung" && (
         <section aria-labelledby="ue-zus">
-          <h2 id="ue-zus" className="ue-h2">Zusammenfassung je Fach</h2>
+          <h2 id="ue-zus" className="ue-h2 ue-kopf-abstand">Zusammenfassung je Fach</h2>
           <ul className="ue-streifen">
-            {k.zusammenfassung.filter((z) => z.imEinsatz).map((z) => (
-              <li key={z.fach}>
-                <section className="ue-karte" aria-labelledby={`ue-z-${z.fach}`}>
-                  <h3 id={`ue-z-${z.fach}`}>{fachName(z.fach)}</h3>
-                  <dl className="ue-werte">
-                    <div><dt>Kinder im Fach</dt><dd>{z.kinder}</dd></div>
-                    <div><dt>aktiv</dt><dd>{z.aktiveKinder} von {z.kinder}</dd></div>
-                    <div><dt>Hausaufgaben pünktlich</dt><dd>{z.hausaufgabenPuenktlich === null ? "keine fällig" : prozent(z.hausaufgabenPuenktlich)}</dd></div>
-                  </dl>
-                  <span className="ue-klein">aktive Kinder je Woche</span>
-                  <KinderReihe fach={z.fach} wochen={z.wochen} />
-                </section>
-              </li>
-            ))}
+            {k.zusammenfassung.filter((z) => z.imEinsatz).map((z) => {
+              const punkte = z.wochen.map((w) => ({ ab: w.ab, wert: w.aktiveKinder }));
+              return (
+                <li key={z.fach}>
+                  <section className="ue-karte" aria-labelledby={`ue-z-${z.fach}`}>
+                    <h3 id={`ue-z-${z.fach}`}>{fachName(z.fach)}</h3>
+                    <dl className="ue-werte">
+                      <div><dt>Kinder im Fach</dt><dd>{z.kinder}</dd></div>
+                      <div><dt>davon aktiv (in den letzten 7 Schultagen geübt)</dt><dd>{z.aktiveKinder} von {z.kinder}</dd></div>
+                      <div><dt>Hausaufgaben pünktlich (Anteil der fälligen)</dt><dd>{z.hausaufgabenPuenktlich === null ? "keine fällig" : prozent(z.hausaufgabenPuenktlich)}</dd></div>
+                    </dl>
+                    <div className="ue-diagramm-fuss">
+                      <span className="ue-klein">Kinder mit Übung je Woche, letzte {Math.max(1, punkte.length)} Wochen</span>
+                      {punkte.length > 0 ? <WochenDiagramm punkte={punkte} max={Math.max(1, z.kinder)} einheit="Kinder" titel={`${fachName(z.fach)}, Kinder mit Übung je Woche`} hoch={48} /> : <p className="ue-klein" style={{ margin: 0 }}>Noch keine Daten.</p>}
+                      <span className="ue-klein ue-legende">Skala bis {z.kinder} Kinder (alle Kinder im Fach). Zahlen unter den Balken: Kalenderwoche.</span>
+                    </div>
+                  </section>
+                </li>
+              );
+            })}
           </ul>
           {k.zusammenfassung.every((z) => !z.imEinsatz) && <p className="muted">In dieser Klasse ist zurzeit kein Fach im Einsatz.</p>}
-          {k.reichweite && <p className="ue-reichweite">Reichweite in 28 Tagen: {k.reichweite.mehrere} in mehreren Fächern aktiv, {k.reichweite.einFach} in einem Fach, {k.reichweite.keinFach} in keinem.</p>}
+          {reichweiteSatz && <p className="ue-reichweite ue-abstand-oben">{reichweiteSatz}</p>}
         </section>
       )}
 
       <footer className="ue-fuss">
         <p>{FUSSZEILE}</p>
-        {fussnoten(k).slice(0, 1).map((t) => <p key={t} className="ue-klein">{t}</p>)}
+        {fussnoten(k).slice(0, 1).map((t) => <p key={t}>{t}</p>)}
       </footer>
       {vorschlag && <VorschlagDialog zeile={vorschlag} gruppenKey={gruppenKey} onClose={() => setVorschlag(null)} />}
-    </div>
+    </Seite>
   );
 }

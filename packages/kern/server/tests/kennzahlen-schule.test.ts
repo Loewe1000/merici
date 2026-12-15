@@ -386,3 +386,14 @@ test("Hausaufgabenquote: ein Kind in zwei Fach-Klassen verliert keine Zahlen der
   // fällig 3 + 2 + 1 = 6, pünktlich 2 + 2 + 1 = 5: Würde die zweite Klasse die erste überschreiben, stünde dort 2 von 3 (nur 3 fällig) und die Quote fehlte
   assert.equal(g.faecherZeilen[0]!.hausaufgabenPuenktlich, 0.833);
 });
+
+test("Klassennamen: unbekannt im Konto heißt Name aus dem Fach, sonst Jahrgang; nie „ohne Namen“ in der Schulübersicht", () => {
+  const k = keys("p:", 6);
+  const a = klasse({ iserv: "uuid:k7c", jahrgang: 7, kinder: k, aktiv: k.slice(0, 3), wochen: {} });
+  a.name = "7c";
+  const b = klasse({ iserv: "uuid:k9x", jahrgang: 9, kinder: keys("q:", 6), aktiv: [], wochen: {} });
+  const g = ein([teil("mathe", fachSchule("mathe", [a, b]))]);
+  const namen = g.klassen!.map((x) => x.name).sort();
+  assert.deepEqual(namen, ["7c", "Klasse (Jahrgang 9)"]);
+  assert.ok(!JSON.stringify(g).includes("ohne Namen"));
+});

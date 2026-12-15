@@ -49,6 +49,7 @@
     }
     var kopf = dokument.querySelector("header");
     if (!kopf || !namen.length) return;
+    if (dokument.body) dokument.body.classList.add("angemeldet");
     var zeile = dokument.createElement("p");
     zeile.className = "anmeldezustand";
     zeile.setAttribute("role", "status");

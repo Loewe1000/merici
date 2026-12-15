@@ -95,8 +95,23 @@ interface FachDaten {
   aktiv: Set<string>;
 }
 
+/** Kennt das Konto eine Klasse nicht (Lehrkraft seit Langem nicht angemeldet), dient der Name aus dem Fach als Rückfall */
+function mitFachNamen(e: SchuleEingabe): SchuleEingabe {
+  const infos = new Map(e.klassenInfos ?? []);
+  for (const t of e.teile) {
+    for (const k of [...(t.s1?.klassen ?? []), ...(t.s2?.klassen ?? [])]) {
+      if (k.iservKey && k.name && !infos.has(k.iservKey)) infos.set(k.iservKey, { name: k.name, jahrgang: k.jahrgang });
+    }
+  }
+  return { ...e, klassenInfos: infos };
+}
+
+/** Anzeigename einer Klasse ohne bekannten Namen: nie ein Platzhalter, der in jeder Zeile gleich lautet */
+const unbekannteKlasse = (jahrgang: number | null | undefined): string => (jahrgang != null ? `Klasse (Jahrgang ${jahrgang})` : "Klasse (Jahrgang unbekannt)");
+
 /** Schulübersicht aus den Teilergebnissen der Fächer */
-export function fuehreSchuleZusammen(e: SchuleEingabe): SchuleGesamt {
+export function fuehreSchuleZusammen(eingabe: SchuleEingabe): SchuleGesamt {
+  const e = mitFachNamen(eingabe);
   const { heute, kalender } = e;
   const schuljahrAb = e.schuljahrAb ?? schuljahrBeginn(heute);
   const personen = new Map<string, Person>();
@@ -364,7 +379,7 @@ function klassenZeilen(e: SchuleEingabe, daten: readonly FachDaten[], personen: 
     if (z.kinder.size < MIN_ZELLE) continue;
     const info = e.klassenInfos?.get(key);
     aus.push({
-      gruppenKey: key, name: info?.name ?? "Klasse ohne Namen", jahrgang: info?.jahrgang ?? z.jahrgang, kinder: z.kinder.size,
+      gruppenKey: key, name: info?.name ?? unbekannteKlasse(info?.jahrgang ?? z.jahrgang), jahrgang: info?.jahrgang ?? z.jahrgang, kinder: z.kinder.size,
       faecher: z.faecher.map((f) => ({ fach: f.fach, aktiveKinder: f.aktiv, aktiveWochenJeKind: median(f.wochen) })).sort((a, b) => a.fach.localeCompare(b.fach)),
       ruhig: z.faecher.every((f) => f.aktiv === 0),
     });
@@ -413,7 +428,7 @@ function berechneV3(e: SchuleEingabe, daten: readonly FachDaten[], personen: Rea
       }));
       if (!faecher.length) continue;
       klassen.push({
-        gruppenKey: gk, name: info?.name ?? "Klasse ohne Namen", jahrgang: info?.jahrgang ?? eigene.find((p) => p.jahrgang !== null)?.jahrgang ?? null, kinder: kinder.size,
+        gruppenKey: gk, name: info?.name ?? unbekannteKlasse(info?.jahrgang ?? eigene.find((p) => p.jahrgang !== null)?.jahrgang), jahrgang: info?.jahrgang ?? eigene.find((p) => p.jahrgang !== null)?.jahrgang ?? null, kinder: kinder.size,
         faecher: faecher.sort((a, b) => a.fach.localeCompare(b.fach)), genauEinFach: anteil(aktiveKlasse.filter((p) => p.aktiv28.size === 1).length, aktiveKlasse.length) ?? 0,
       });
     }
@@ -439,7 +454,7 @@ function berechneV4(e: SchuleEingabe, personen: ReadonlyMap<string, Person>, akt
       const info = e.klassenInfos?.get(gk);
       const jg = info?.jahrgang ?? kinder.find((p) => p.jahrgang !== null)?.jahrgang ?? null;
       if (jg !== jahrgang || kinder.length < MIN_ZELLE) continue;
-      klassen.push({ name: info?.name ?? "Klasse ohne Namen", median: median(kinder.map(aktiveWochen)) });
+      klassen.push({ name: info?.name ?? unbekannteKlasse(jg), median: median(kinder.map(aktiveWochen)) });
     }
     klassen.sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }));
     aus.push({ jahrgang, kinder: liste.length, median: median(werte), q1: quartil(werte, 0.25), q3: quartil(werte, 0.75), klassen });

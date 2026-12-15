@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ALLE_FAECHER_PFAD, teilAusPfad, uebersichtHref, zeilenHref, zielAusTeil } from "../../src/ui/uebersicht/adressen.ts";
-import { FUSSZEILE, datumKurz, fehlerText, fussnoten, hausaufgabenText, sortiere, statusHinweis, teilstatus, zustandKurz, zustandText } from "../../src/ui/uebersicht/text.ts";
+import { FUSSZEILE, datumKurz, kalenderwoche, klassenAnzeige, prozentpunkte, sortiereKlassen, standText, tagMitWochentag, unterschiedZahl, fehlerText, fussnoten, hausaufgabenText, sortiere, statusHinweis, teilstatus, zustandKurz, zustandText } from "../../src/ui/uebersicht/text.ts";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 
@@ -13,10 +13,10 @@ test("fester Satz unter jeder Ansicht und eine Fußnote: zusammen höchstens zwe
   assert.equal(FUSSZEILE, "Die Zahlen zeigen die Nutzung der Plattform, keine Note und keine Leistung im Unterricht.");
   const a = fussnoten({ stand: Date.UTC(2026, 11, 14, 8, 30), bekannteKinder: 27, verknuepfungsgrad: 0.95, vorlaeufig: false });
   assert.equal(a.length, 1);
-  assert.match(a[0]!, /Bekannte Kinder \(27\)/);
+  assert.match(a[0]!, /27 Kinder: gezählt wird das Fach mit den meisten Kindern/);
   const b = fussnoten({ stand: Date.now(), bekannteKinder: 20, verknuepfungsgrad: 0.5, vorlaeufig: true });
   assert.equal(b.length, 1, "auch bei „vorläufig“ bleibt es bei einer Fußnote, damit mit dem festen Satz nur zwei Zeilen stehen");
-  assert.match(b[0]!, /Bekannte Kinder \(20\).*50 %.*vorläufig/);
+  assert.match(b[0]!, /20 Kinder.*50 %.*vorläufig/);
 });
 
 test("Zustände: ruhig nennt die Schultage, nie ein Urteil; nichts zugewiesen und nie angemeldet sind eigene Worte", () => {
@@ -87,4 +87,23 @@ test("Quelltexte der Ansichten: keine Gedankenstriche, keine Rang-Wörter, kein 
     const q = fs.readFileSync(d, "utf8").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
     assert.doesNotMatch(q, /\b(Rang|Ranking|Platz\s?\d|Bestenliste)\b/i, `${path.basename(d)}: Rang`);
   }
+});
+
+test("Klassennamen, Kalenderwoche, Vorzeichen und Stand: lesbar und mit Leerzeichen", () => {
+  assert.equal(klassenAnzeige("Klasse10c", 10), "Klasse 10c");
+  assert.equal(klassenAnzeige("Klasse 7c", 7), "Klasse 7c");
+  assert.equal(klassenAnzeige("7c", 7), "Klasse 7c");
+  assert.equal(klassenAnzeige("", 9), "Klasse (Jahrgang 9)");
+  assert.equal(klassenAnzeige(null), "Klasse");
+  assert.equal(klassenAnzeige("Mathe-Kurs 9"), "Mathe-Kurs 9", "andere Namen bleiben");
+  assert.deepEqual(sortiereKlassen([{ name: "Klasse10c", jahrgang: 10 }, { name: "Klasse5a", jahrgang: 5 }, { name: "Klasse7c", jahrgang: 7 }, { name: "Klasse7a", jahrgang: 7 }]).map((k) => k.name), ["Klasse5a", "Klasse7a", "Klasse7c", "Klasse10c"]);
+  assert.equal(kalenderwoche("2026-12-14"), "KW 51");
+  assert.equal(tagMitWochentag("2026-12-14"), "Mo 14.12.");
+  assert.equal(unterschiedZahl(105, 95), "+10");
+  assert.equal(unterschiedZahl(3, 6), "−3");
+  assert.equal(unterschiedZahl(3, 3), "±0");
+  assert.equal(unterschiedZahl(3, null), "");
+  assert.equal(prozentpunkte(-57), "−57");
+  assert.equal(prozentpunkte(3), "+3");
+  assert.match(standText(new Date(2026, 11, 15, 1, 54).getTime()), /^Stand 15\.12\.2026, 01:54 Uhr$/);
 });

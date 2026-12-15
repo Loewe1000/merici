@@ -52,11 +52,11 @@ export async function berechneSchuleSql(db: Db, opt: SchuleSqlOptionen): Promise
   const wocheIndex = (tag: string) => Math.floor(tageZwischen(wochenAb, montag(tag)) / 7);
   const bereich = { from: von, to: heute };
 
-  let klassenZeilen: { id: string; iserv_key: string | null; jahrgang: number | null }[];
+  let klassenZeilen: { id: string; iserv_key: string | null; name?: string | null; jahrgang: number | null }[];
   try {
-    klassenZeilen = all(db, "SELECT id, iserv_key, COALESCE(grade_override, grade) AS jahrgang FROM classes ORDER BY id");
+    klassenZeilen = all(db, "SELECT id, iserv_key, name, COALESCE(grade_override, grade) AS jahrgang FROM classes ORDER BY id");
   } catch {
-    klassenZeilen = all(db, "SELECT id, iserv_key, grade AS jahrgang FROM classes ORDER BY id");
+    klassenZeilen = all(db, "SELECT id, iserv_key, name, grade AS jahrgang FROM classes ORDER BY id");
   }
 
   const kindSql = `SELECT date(created_at, 'localtime') AS tag,
@@ -160,12 +160,12 @@ function lehrkraefteImFenster(db: Db, fach: string, vonTag: string, bisTag: stri
 
 /** Eine Fach-Klasse als Zeile der Schulzahlen */
 function klasseZeile(
-  db: Db, k: { id: string; iserv_key: string | null; jahrgang: number | null }, ids: readonly string[], imEinsatz: boolean,
+  db: Db, k: { id: string; iserv_key: string | null; name?: string | null; jahrgang: number | null }, ids: readonly string[], imEinsatz: boolean,
   kinderTage: ReadonlyMap<string, KindTage>, o: { fach: string; von: string; heute: string; wochenZahl: number; wocheIndex: (tag: string) => number },
 ): FachSchuleKlasse {
   const schluessel = (id: string) => opakerSchluessel(o.fach, id);
   const zeile: FachSchuleKlasse = {
-    iservKey: k.iserv_key, jahrgang: k.jahrgang, kinder: ids.length, aktiveKinder: 0, aufgaben: { zugewiesen: 0, frei: 0 },
+    iservKey: k.iserv_key, name: k.name ?? null, jahrgang: k.jahrgang, kinder: ids.length, aktiveKinder: 0, aufgaben: { zugewiesen: 0, frei: 0 },
     hausaufgaben: leereHausaufgaben(), wochenmaske: {}, zusammengefasst: false, imEinsatz, alle: ids.map(schluessel),
   };
   if (!imEinsatz) return zeile;

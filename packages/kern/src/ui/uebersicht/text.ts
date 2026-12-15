@@ -1,5 +1,5 @@
 // Texte und kleine Entscheidungen der fachübergreifenden Ansichten (Paket 11), ohne React und ohne Browser, damit sie in Node getestet werden können.
-// Texte an Lehrkräfte: sachlich, ohne Anrede, keine Gedankenstriche. Nie ein Rang, nie ein Vergleich zwischen Kindern, nie eine Note.
+// Texte an Lehrkräfte: sachlich, wo nötig in der Du-Form wie die übrigen Lehrkraft-Seiten, keine Gedankenstriche. Nie ein Rang, nie ein Vergleich zwischen Kindern, nie eine Note.
 import { fachName } from "../../shared/konto-types";
 import type { KindGesamt, KindZustand, KlasseGesamt, MatrixZelle, UebersichtFach, UebersichtStatus } from "../../shared/kennzahlen";
 
@@ -80,10 +80,46 @@ export function teilstatus(faecher: readonly Pick<UebersichtFach, "fach" | "stat
 /** Prozent ohne Nachkommastelle */
 export const prozent = (anteil: number): string => `${Math.round(anteil * 100)} %`;
 
-/** Datenstand: „Stand 14.12., 9:30 Uhr“ */
+/** Datenstand: „Stand 14.12.2026, 09:30 Uhr“ */
 export function standText(ms: number): string {
   const d = new Date(ms);
-  return `Stand ${d.getDate()}.${d.getMonth() + 1}., ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")} Uhr`;
+  const zwei = (n: number) => String(n).padStart(2, "0");
+  return `Stand ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}, ${zwei(d.getHours())}:${zwei(d.getMinutes())} Uhr`;
+}
+
+/** Name einer Klasse zum Anzeigen: „Klasse 7c“ (auch aus „7c“ und „Klasse7c“), ohne Namen Jahrgang, nie ein leerer Platzhalter */
+export function klassenAnzeige(name: string | null | undefined, jahrgang?: number | null): string {
+  const n = (name ?? "").trim();
+  if (!n) return jahrgang != null ? `Klasse (Jahrgang ${jahrgang})` : "Klasse";
+  const m = /^Klasse\s*(\d.*)$/i.exec(n);
+  if (m) return `Klasse ${m[1]}`;
+  if (/^\d{1,2}[a-z]?$/i.test(n)) return `Klasse ${n}`;
+  return n;
+}
+
+/** Klassen nach Jahrgang (aufsteigend, ohne Jahrgang zuletzt), dann nach Name mit Zahlen als Zahlen */
+export function sortiereKlassen<T extends { name: string; jahrgang: number | null }>(klassen: readonly T[]): T[] {
+  return [...klassen].sort((a, b) => (a.jahrgang ?? 99) - (b.jahrgang ?? 99) || a.name.localeCompare(b.name, "de", { numeric: true }));
+}
+
+const WOCHENTAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+/** „Mo 14.12.“ aus JJJJ-MM-TT */
+export function tagMitWochentag(tag: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(tag);
+  if (!m) return "";
+  const wt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12)).getUTCDay();
+  return `${WOCHENTAGE[wt]} ${Number(m[3])}.${Number(m[2])}.`;
+}
+
+/** Kalenderwoche (ISO) der Woche, die mit diesem Tag beginnt: „KW 50“ */
+export function kalenderwoche(ab: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ab);
+  if (!m) return ab;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const wt = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - wt);
+  const jahrStart = Date.UTC(d.getUTCFullYear(), 0, 1);
+  return `KW ${Math.ceil(((d.getTime() - jahrStart) / 86_400_000 + 1) / 7)}`;
 }
 
 /**
@@ -92,7 +128,7 @@ export function standText(ms: number): string {
  * nur als Symbol mit Tooltip an der Stelle.
  */
 export function fussnoten(k: Pick<KlasseGesamt, "stand" | "bekannteKinder" | "verknuepfungsgrad" | "vorlaeufig">): string[] {
-  let zeile = `${standText(k.stand)}. Bekannte Kinder (${k.bekannteKinder}): die größte Zahl eines einzelnen Fachs.`;
+  let zeile = `${standText(k.stand)}. ${k.bekannteKinder} ${k.bekannteKinder === 1 ? "Kind" : "Kinder"}: gezählt wird das Fach mit den meisten Kindern, solange Kinder nicht über die Fächer verknüpft sind.`;
   if (k.verknuepfungsgrad !== null && k.vorlaeufig) {
     zeile += ` Verknüpfung der Kinder über die Fächer: ${prozent(k.verknuepfungsgrad)}. Gesamtzahlen über mehrere Fächer sind vorläufig.`;
   }
@@ -106,7 +142,7 @@ export function zelleTitel(z: MatrixZelle): string {
     teile.push(`Aufgaben im Schuljahr: ${z.aufgabenJahr}, in 4 Wochen: ${z.aufgaben4Wochen}`);
     if (z.kursLevel > 0) teile.push(`Kurs-Level: ${z.kursLevel}`);
     if (z.spieltage > 0) teile.push(`Spieltage: ${z.spieltage}`);
-    if (z.letzteAktivitaet) teile.push(`zuletzt aktiv: ${datumKurz(z.letzteAktivitaet)}`);
+    if (z.letzteAktivitaet) teile.push(`zuletzt aktiv: ${datumKurz(z.letzteAktivitaet).replace(/\.$/, "")}`);
     if (z.hausaufgabenOffen > 0) teile.push(`offene Hausaufgaben: ${z.hausaufgabenOffen}`);
   }
   return teile.join(". ");
@@ -114,11 +150,17 @@ export function zelleTitel(z: MatrixZelle): string {
 
 /**
  * Die Zeilen unter dem Zustand in der Zelle der Matrix, sichtbar in der Zelle selbst (nicht nur im Tooltip, der auf Tablets und im Druck fehlt, Plan 8.3
- * Grundsatz 3): Aufgaben und Kurs-Level getrennt, nie addiert, damit „0 Aufgaben“ nie unsichtbar neben „aktiv“ steht.
+ * Grundsatz 3). Die Aufgaben stehen als zwei feste Einheiten („54 Aufgaben“, „0 in 4 Wochen“), die nie mitten in der Angabe umbrechen. Bei „nie
+ * angemeldet“ oder „nichts zugewiesen“ ohne Aufgaben steht keine Nullzeile. Kurs-Level und Spieltage stehen getrennt, nie addiert.
  */
+export function zelleAufgaben(z: MatrixZelle): string[] {
+  if (z.zustand === "nicht-im-einsatz") return [];
+  if (z.aufgabenJahr === 0 && z.aufgaben4Wochen === 0 && (z.zustand === "nie-angemeldet" || z.zustand === "nichts-zugewiesen")) return [];
+  return [`${z.aufgabenJahr}\u00a0Aufgaben`, `${z.aufgaben4Wochen}\u00a0in\u00a04\u00a0Wochen`];
+}
 export function zelleZeilen(z: MatrixZelle): string[] {
   if (z.zustand === "nicht-im-einsatz") return [];
-  const zeilen = [`Aufgaben: ${z.aufgabenJahr}, in 4 Wochen ${z.aufgaben4Wochen}`];
+  const zeilen: string[] = [];
   if (z.kursLevel > 0) zeilen.push(`Kurs-Level: ${z.kursLevel}`);
   if (z.spieltage > 0) zeilen.push(`Spieltage: ${z.spieltage}`);
   return zeilen;
@@ -168,7 +210,7 @@ export function fehlerText(art: "anmeldung" | "keine-berechtigung" | "nicht-gefu
 // Schulübersicht (Paket 12)
 
 /** Der feste Satz unter allen Schulansichten (Plan 8.3 C: Nutzung der Plattform, keine Aussage über Unterricht oder Lehrkräfte) */
-export const SCHULE_FUSSZEILE = "Nutzung der Plattform, keine Aussage über Unterricht oder Lehrkräfte.";
+export const SCHULE_FUSSZEILE = "Gezeigt wird, wie die Plattform genutzt wird, nicht wie Lehrkräfte unterrichten.";
 
 /** „n Kinder“ oder „1 Kind“ */
 export const kinderText = (n: number): string => `${n} ${n === 1 ? "Kind" : "Kinder"}`;
@@ -182,9 +224,19 @@ export function unterschiedText(jetzt: number, vorher: number | null): string {
   return d === 0 ? "gleich" : d > 0 ? `${d} mehr` : `${-d} weniger`;
 }
 
+/** Veränderung als Zahl mit Vorzeichen: „+10“, „−3“, „±0“ (mit echtem Minuszeichen) */
+export function unterschiedZahl(jetzt: number, vorher: number | null): string {
+  if (vorher === null) return "";
+  const d = jetzt - vorher;
+  return d === 0 ? "±0" : d > 0 ? `+${d}` : `−${-d}`;
+}
+
+/** Veränderung in Prozentpunkten für die Zelle der Fächertabelle: „+3“, „−57“, „±0“ */
+export const prozentpunkte = (v: number | null): string => (v === null ? "" : v === 0 ? "±0" : `${v > 0 ? "+" : "−"}${Math.abs(v)}`);
+
 /** Zweite Fußzeile der Schulübersicht: Datenstand und, unter 80 Prozent Verknüpfung, der Hinweis „vorläufig“ */
 export function schuleFussnote(g: { stand: number; verknuepfungsgrad: number | null; vorlaeufig: boolean; datenAb: string }): string {
-  let zeile = `${standText(g.stand)}. Die Daten reichen bis ${datumKurz(g.datenAb, true)} zurück.`;
+  let zeile = `${standText(g.stand)}. Aufbewahrte Daten ab ${datumKurz(g.datenAb, true)}.`;
   if (g.verknuepfungsgrad !== null && g.vorlaeufig) zeile += ` Verknüpfung der Kinder über die Fächer: ${prozent(g.verknuepfungsgrad)}. Zahlen über mehrere Fächer sind vorläufig.`;
   return zeile;
 }
