@@ -1199,16 +1199,14 @@ a.ls-brow-title { text-decoration: none; }
 .ls-act { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; text-decoration: none; }
 .ls-act:hover, .ls-act:focus-visible { background: var(--surface-2); color: var(--ink); }
 .ls-act.up { color: var(--accent-strong, var(--accent)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
-/* in der Ruhezeit gelobt: kleiner Haken unten rechts */
-.ls-act.praised { position: relative; }
-.ls-act.has-date { height: auto; min-height: 34px; padding: 3px 0 2px; gap: 1px; grid-template-rows: auto auto; }
-.ls-act.has-date .ls-act-badge { bottom: auto; top: 0; }
-.ls-act-date { font-size: .66rem; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ls-act-badge { position: absolute; right: 1px; bottom: 1px; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--good); color: var(--surface); box-shadow: 0 0 0 2px var(--surface); }
+/* schon gelobt: Abstand („3 T.“) im Knopf links neben der Medaille; die Medaillen stehen in allen Zeilen untereinander */
+.ls-kacts .ls-act.ls-act-ago { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; width: auto; padding: 0 6px 0 7px; }
+.ls-act-ago > svg { flex: none; }
+.ls-act.ls-act-ago small { color: inherit; font-size: .75rem; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ls-kd-btn small { margin-left: 4px; font-weight: 500; }
 @media (pointer: coarse) { .ls-act { width: 44px; height: 44px; } }
 @media (min-width: 1024px) {
-  .ls-krow { grid-template-columns: minmax(120px, .9fr) minmax(170px, 1.1fr) minmax(160px, 180px) minmax(110px, 130px) minmax(180px, 1.5fr) 108px; }
+  .ls-krow { grid-template-columns: minmax(120px, .9fr) minmax(170px, 1.1fr) minmax(160px, 180px) minmax(110px, 130px) minmax(180px, 1.5fr) 150px; }
 }
 @media (max-width: 1023px) { .ls-kacts { grid-column: 1 / -1; } .ls-kacts-head { display: none; } }
 /* Symbole in der Hausaufgaben-Legende (unten) auf der Textlinie */
@@ -1271,7 +1269,8 @@ a.ls-brow-title { text-decoration: none; }
 .ls-krow:not(.ls-khead) .ls-kname a { min-height: 26px; }
 @media (min-width: 1024px) {
   .ls-krow:not(.ls-khead) { padding-top: 2px; padding-bottom: 2px; row-gap: 0; }
-  .ls-krow .ls-kacts .ls-act { width: 32px; height: 32px; }
+  .ls-krow .ls-kacts .ls-act { height: 32px; }
+  .ls-krow .ls-kacts .ls-act:not(.ls-act-ago) { width: 32px; }
   .ls-knotice { flex-wrap: nowrap; }
 }
 .ls-knotice { max-width: 100%; }
@@ -1292,7 +1291,7 @@ a.ls-brow-title { text-decoration: none; }
 .ls-ktable .ls-kstand .ls-kstand-mini { display: none; }
 @media (min-width: 1024px) {
   .ls-ktable .ls-khead { display: grid; }
-  .ls-ktable .ls-krow { grid-template-columns: minmax(110px, .9fr) minmax(170px, 1.1fr) minmax(172px, 190px) minmax(90px, 110px) minmax(150px, 1.5fr) 108px; grid-template-areas: none; gap: 0 12px; padding: 2px 8px; }
+  .ls-ktable .ls-krow { grid-template-columns: minmax(110px, .9fr) minmax(170px, 1.1fr) minmax(172px, 190px) minmax(90px, 110px) minmax(150px, 1.5fr) 150px; grid-template-areas: none; gap: 0 12px; padding: 2px 8px; }
   .ls-ktable .ls-krow > * { grid-area: auto; grid-column: auto; }
   .ls-ktable .ls-krow:not(.ls-khead) .ls-kstand { display: flex; }
   .ls-ktable .ls-kstand-sure { grid-column: auto; margin: 2px 0 0; }
@@ -1454,9 +1453,9 @@ a.ls-brow-title { text-decoration: none; }
 .ls-never-ic { flex: none; margin-left: 4px; color: var(--muted); }
 .ls-ktable .ls-kname .ls-kup { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; font-size: .75rem; line-height: 1.25; color: var(--accent-strong, var(--accent)); }
 @media (min-width: 1024px) {
-  .ls-ktable.k-alle .ls-krow { grid-template-columns: minmax(130px, 1fr) minmax(190px, 1.2fr) minmax(172px, 190px) minmax(170px, 1.6fr) 108px; }
+  .ls-ktable.k-alle .ls-krow { grid-template-columns: minmax(130px, 1fr) minmax(190px, 1.2fr) minmax(172px, 190px) minmax(170px, 1.6fr) 150px; }
   /* Ein Kapitel: Name · Stand · Aufgaben · Hausaufgaben · Das fällt auf · Knöpfe; füllt die Breite (auch Beamer), Rest geht an Stand und Hinweise */
-  .ls-ktable.k-kap .ls-krow { grid-template-columns: minmax(110px, .9fr) minmax(160px, 1.1fr) minmax(130px, 1fr) minmax(172px, 1.1fr) minmax(140px, 1.5fr) 108px; }
+  .ls-ktable.k-kap .ls-krow { grid-template-columns: minmax(110px, .9fr) minmax(160px, 1.1fr) minmax(130px, 1fr) minmax(172px, 1.1fr) minmax(140px, 1.5fr) 150px; }
 }
 @media (max-width: 1023px) {
   .ls-ktable .ls-khead-plain { display: none; }
