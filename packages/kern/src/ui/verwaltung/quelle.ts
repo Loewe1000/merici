@@ -1,8 +1,8 @@
 // Globale Quelle der Verwaltung (Paket 17): dieselben Seiten wie in der Fach-Verwaltung, aber mit den Routen unter /api/verwaltung/… im Wurzel-Fach
 // und Adressen innerhalb der Verwaltung (#/uebersicht/…, „Mein Zugang“ statt „Mein Konto“).
-import { request } from "../../api-basis";
+import { ApiError, request } from "../../api-basis";
 import { erzeugeKlassenleitungApi } from "../../klassenleitung-api";
-import { erzeugeKontoAdminApi } from "../../konto-admin-api";
+import { erzeugeFachZuordnungenApi, erzeugeKontoAdminApi, type FachZuordnungenApi } from "../../konto-admin-api";
 import { erzeugeUebersichtApi } from "../../uebersicht-api";
 import type { RollenMatrix, RollenSetzenAntwort, SchulEinstellungAenderung, SchulEinstellungen, VerwaltungIch } from "../../shared/verwaltung-types";
 import type { FerienApplied, FerienPreview } from "../../shared/ferien-types";
@@ -15,8 +15,15 @@ import { anmeldeHref, UEBERSICHT_PRAEFIX, verwaltungHref } from "./adressen";
 
 export const VERWALTUNG_API = "/api/verwaltung";
 
-/** Sicht der angemeldeten Person (Rechte, Menü, Rollen je Fach) */
-export const verwaltungIch = (): Promise<VerwaltungIch> => request<VerwaltungIch>("GET", `${VERWALTUNG_API}/ich`, undefined, { cache: "no-store", quiet401: true });
+const NICHT_ANGEMELDET: VerwaltungIch = { angemeldet: false, lehrkraft: false, plattformAdmin: false, ansichtAdmin: false, schulzahlen: false, klassenleitungen: [], einzelkinder: 0, frisch: false, zweitbestaetigung: false, menue: [], faecher: [] };
+
+/** Sicht der angemeldeten Person (Rechte, Menü, Rollen je Fach); ohne Konto-Sitzung (401) `angemeldet: false`, die Seite bietet dann die Anmeldung an */
+export const verwaltungIch = (): Promise<VerwaltungIch> =>
+  request<VerwaltungIch>("GET", `${VERWALTUNG_API}/ich`, undefined, { cache: "no-store", quiet401: true })
+    .catch((e: unknown) => { if (e instanceof ApiError && e.status === 401) return NICHT_ANGEMELDET; throw e; });
+
+/** Fach-Zuordnungen eines Fachs (für dessen Fach-Admins) */
+export const fachZuordnungenQuelle = (fach: string): FachZuordnungenApi => erzeugeFachZuordnungenApi(`${VERWALTUNG_API}/konto/fach`, fach);
 
 export const VERWALTUNG_KONTO_QUELLE: KontoQuelle = {
   kontoAdmin: erzeugeKontoAdminApi(`${VERWALTUNG_API}/konto/admin`),

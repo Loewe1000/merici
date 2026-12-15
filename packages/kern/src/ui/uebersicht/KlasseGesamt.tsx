@@ -157,7 +157,7 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
           )}
           {nichtVerknuepft > 0 && (
             <p className="ue-teil no-print-bg" role="note">
-              <span>Noch nicht über die Fächer verbunden: {nichtVerknuepft} {nichtVerknuepft === 1 ? "Konto" : "Konten"} ({k.nichtVerknuepft.map((n) => `${n.n} in ${fachName(n.fach)}`).join(", ")}). Zahlen über mehrere Fächer sind deshalb ungenau. Du kannst sie in der Matrix zur Verknüpfung vorschlagen.</span>
+              <span>Noch nicht über die Fächer verbunden: {nichtVerknuepft} {nichtVerknuepft === 1 ? "Konto" : "Konten"} ({k.nichtVerknuepft.map((n) => `${n.n} in ${fachName(n.fach)}`).join(", ")}). Zahlen über mehrere Fächer sind deshalb ungenau. In der Matrix lassen sie sich zur Verknüpfung vorschlagen.</span>
               <button type="button" className="link-button small no-print" onClick={zeigeOhneKonto}>In der Matrix anzeigen</button>
             </p>
           )}

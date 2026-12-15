@@ -2,22 +2,25 @@
 // Wurzel-Fachs lädt diese Seite statt der App, wenn istVerwaltungsAdresse() gilt (Pfad /verwaltung/ und Marke des Verteilers). Neutraler Kopf mit dem
 // Merici-Zeichen, Menü aus GET /api/verwaltung/ich, Seiten aus dem Kern mit der globalen Quelle (/api/verwaltung/…). Was nur ein Fach betrifft
 // (Meldungen, Rollen), bleibt in der Fach-Verwaltung; der Fach-Teil verlinkt dorthin. Schuleinstellungen für alle Fächer: „Einstellungen“ (Paket 17.3).
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { CalendarCog, GraduationCap, KeyRound, LayoutGrid, Link2, PackageCheck, UsersRound } from "lucide-react";
 import { request } from "../../api-basis";
 import { fachName } from "../../shared/konto-types";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../shared/verwaltung-types";
 import { AdminKlassenleitung } from "../AdminKlassenleitung";
-import { AdminKonten } from "../AdminKonten";
+import { AdminKonten, FachBereich } from "../AdminKonten";
 import { AdminVersion } from "../AdminVersion";
 import { ErrorBox, Loading } from "../common";
 import { MericiMark } from "../MericiMark";
 import { PageHead } from "../layout";
 import { UebersichtSeite } from "../uebersicht/UebersichtSeite";
 import { anmeldeHref, fachVerwaltungHref, verwaltungHref, verwaltungsZiel, type VerwaltungsZiel } from "./adressen";
-import { verwaltungIch, VERWALTUNG_KONTO_QUELLE, VERWALTUNG_UEBERSICHT_QUELLE, VERWALTUNG_VERSION_QUELLE } from "./quelle";
+import { fachZuordnungenQuelle, verwaltungIch, VERWALTUNG_KONTO_QUELLE, VERWALTUNG_UEBERSICHT_QUELLE, VERWALTUNG_VERSION_QUELLE } from "./quelle";
 import { RollenSeite } from "./Rollen";
 import { MeinZugang } from "./MeinZugang";
 import { EinstellungenSeite } from "./Einstellungen";
+import { Reiterleiste, type Bereich, type ReiterInfo } from "./Reiterleiste";
+import { sichtbareFaecher } from "./rollen-logik";
 import "./verwaltung.css";
 
 /** Beschriftungen der Menüeinträge */
@@ -30,6 +33,28 @@ export const MENUE_TEXT: Record<VerwaltungsMenue, { label: string; text: string;
   "mein-zugang": { label: "Mein Zugang", text: "Ihre Rollen und Rechte in allen Fächern", href: verwaltungHref.meinZugang() },
   version: { label: "Version", text: "Installierte Version, neue Versionen und was sich geändert hat", href: verwaltungHref.version() },
 };
+
+const SYMBOL: Record<VerwaltungsMenue, ReactNode> = {
+  konten: <Link2 size={18} aria-hidden="true" />,
+  klassenleitung: <GraduationCap size={18} aria-hidden="true" />,
+  uebersicht: <UsersRound size={18} aria-hidden="true" />,
+  fach: <LayoutGrid size={18} aria-hidden="true" />,
+  einstellungen: <CalendarCog size={18} aria-hidden="true" />,
+  "mein-zugang": <KeyRound size={18} aria-hidden="true" />,
+  version: <PackageCheck size={18} aria-hidden="true" />,
+};
+
+/** Bereiche der Startseite (Reiterleiste.tsx) */
+export const VERWALTUNG_BEREICHE: readonly Bereich<VerwaltungsMenue>[] = [
+  { title: "Überblick", tabs: ["uebersicht", "fach"] },
+  { title: "Personen", tabs: ["konten", "klassenleitung"] },
+  { title: "Schule", tabs: ["einstellungen", "version"] },
+  { title: "Eigener Zugang", tabs: ["mein-zugang"] },
+];
+
+/** Beschreibung auf der Startseite; „Konten“ enthält für Fach-Admins nur die Zuordnungen ihrer Fächer */
+export const menueText = (m: VerwaltungsMenue, plattformAdmin: boolean): string =>
+  m === "konten" && !plattformAdmin ? "Falsch verbundene Personen in Ihren Fächern suchen und trennen" : MENUE_TEXT[m].text;
 
 /** Welcher Menüeintrag gehört zu einem Ziel? (rein, für Tests) */
 export function menueDesZiels(ziel: VerwaltungsZiel): VerwaltungsMenue | null {
@@ -93,24 +118,6 @@ function Kopf({ ich, aktiv }: { ich: VerwaltungIch | null; aktiv: VerwaltungsMen
       <a className="vw-zurueck" href="/">Zur Startseite</a>
       {ich?.angemeldet && <Abmelden />}
     </header>
-  );
-}
-
-function Startseite({ ich }: { ich: VerwaltungIch }) {
-  return (
-    <main className="page teacher-page admin-page">
-      <PageHead title="Verwaltung" />
-      <ul className="list">
-        {ich.menue.map((m) => (
-          <li key={m} className="row compact">
-            <span className="row-main">
-              <a className="row-title row-link" href={MENUE_TEXT[m].href}>{MENUE_TEXT[m].label}</a>
-              <span className="row-meta">{MENUE_TEXT[m].text}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </main>
   );
 }
 
@@ -183,7 +190,8 @@ export function FachKachel({ f, plattformAdmin = false }: { f: FachRollen; platt
 }
 
 function FachTeil({ ich, fach }: { ich: VerwaltungIch; fach?: string }) {
-  const liste = fach ? ich.faecher.filter((f) => f.fach === fach) : ich.faecher;
+  const alle = sichtbareFaecher(ich);
+  const liste = fach ? alle.filter((f) => f.fach === fach) : alle;
   const titel = fach ? fachName(fach) : "Fächer";
   return (
     <main className="page teacher-page admin-page">
@@ -223,26 +231,59 @@ function Anmelden() {
   );
 }
 
-function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZiel }) {
+/** „Konten“ für Fach-Admins ohne Plattform-Recht: je eigenem Fach die Zuordnungen (dasselbe wie der Reiter „Konten“ im Fach) */
+function KontenDerFaecher({ ich }: { ich: VerwaltungIch }) {
+  return (
+    <div className="ka-seite">
+      <p className="muted ka-einleitung">Verbindungen zwischen den Konten einer Person lösen. Ergebnisse und Rechte bleiben je Fach.</p>
+      {sichtbareFaecher(ich).map((f) => f.status === "ok"
+        ? <KontenEinesFachs key={f.fach} fach={f.fach} />
+        : <section key={f.fach} className="section"><h2 className="section-title">{fachName(f.fach)}</h2><p className="muted">Gerade nicht erreichbar. Bitte später erneut versuchen.</p></section>)}
+      <p className="muted small-print">Fachübergreifende Funktionen (Zusammenführen, Sperren, Zweifelsfälle) sind Plattform-Admins vorbehalten.</p>
+    </div>
+  );
+}
+
+function KontenEinesFachs({ fach }: { fach: string }) {
+  const [api] = useState(() => fachZuordnungenQuelle(fach));
+  return <FachBereich fach={fach} api={api} />;
+}
+
+function seite(m: VerwaltungsMenue, ich: VerwaltungIch, ziel: VerwaltungsZiel): ReactNode {
+  switch (m) {
+    case "konten": return ich.plattformAdmin ? <AdminKonten quelle={VERWALTUNG_KONTO_QUELLE} /> : <KontenDerFaecher ich={ich} />;
+    case "klassenleitung": return <AdminKlassenleitung quelle={VERWALTUNG_KONTO_QUELLE} teil="beides" />;
+    case "uebersicht": return <UebersichtSeite teil={ziel.art === "uebersicht" ? ziel.teil : []} quelle={VERWALTUNG_UEBERSICHT_QUELLE} />;
+    case "fach":
+      return ziel.art === "rollen"
+        ? <main className="page teacher-page admin-page page--wide"><PageHead title="Rollen" crumbs={[{ label: "Fächer", href: MENUE_TEXT.fach.href }]} /><RollenSeite /></main>
+        : <FachTeil ich={ich} fach={ziel.art === "fach" ? ziel.fach : undefined} />;
+    case "einstellungen": return <EinstellungenSeite />;
+    case "mein-zugang": return <MeinZugang ich={ich} />;
+    case "version": return <AdminVersion quelle={VERWALTUNG_VERSION_QUELLE} />;
+  }
+}
+
+/** Startseite und Seiten über denselben Baustein wie die Fach-Verwaltung; das Menü im Kopf ersetzt hier die Reiter je Bereich (exportiert für Tests) */
+export function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZiel }) {
   const menue = menueDesZiels(ziel);
   if (menue && !ich.menue.includes(menue)) return <Hinweis titel="Kein Zugriff" text="Für diesen Bereich fehlt Ihnen das Recht." />;
-  switch (ziel.art) {
-    case "konten": return <main className="page teacher-page admin-page page--wide"><PageHead title="Konten" /><AdminKonten quelle={VERWALTUNG_KONTO_QUELLE} /></main>;
-    case "klassenleitung":
-      return (
-        <main className="page teacher-page admin-page page--wide">
-          <PageHead title="Klassenleitung" />
-          <AdminKlassenleitung quelle={VERWALTUNG_KONTO_QUELLE} teil="beides" />
-        </main>
-      );
-    case "uebersicht": return <UebersichtSeite teil={ziel.teil} quelle={VERWALTUNG_UEBERSICHT_QUELLE} />;
-    case "fach": return <FachTeil ich={ich} fach={ziel.fach} />;
-    case "rollen": return <main className="page teacher-page admin-page page--wide"><PageHead title="Rollen" crumbs={[{ label: "Fächer", href: MENUE_TEXT.fach.href }]} /><RollenSeite /></main>;
-    case "einstellungen": return <main className="page teacher-page admin-page"><PageHead title="Einstellungen" /><EinstellungenSeite /></main>;
-    case "mein-zugang": return <MeinZugang ich={ich} />;
-    case "version": return <main className="page teacher-page admin-page"><PageHead title="Version" /><AdminVersion quelle={VERWALTUNG_VERSION_QUELLE} /></main>;
-    default: return <Startseite ich={ich} />;
-  }
+  const reiter = Object.fromEntries((Object.keys(MENUE_TEXT) as VerwaltungsMenue[])
+    .map((m) => [m, { label: MENUE_TEXT[m].label, icon: SYMBOL[m], text: menueText(m, ich.plattformAdmin) }])) as Record<VerwaltungsMenue, ReiterInfo>;
+  return (
+    <Reiterleiste<VerwaltungsMenue>
+      reiter={reiter}
+      bereiche={VERWALTUNG_BEREICHE}
+      tab={menue ?? "start"}
+      erlaubt={(m) => ich.menue.includes(m)}
+      href={(m) => (m ? MENUE_TEXT[m].href : verwaltungHref.start())}
+      ersatz="mein-zugang"
+      ohneReiter
+      breit={(m) => m === "konten" || m === "klassenleitung"}
+      eigenerRahmen={(m) => m === "uebersicht" || m === "fach" || m === "mein-zugang"}
+      inhalt={(m) => seite(m, ich, ziel)}
+    />
+  );
 }
 
 export default function VerwaltungsApp() {

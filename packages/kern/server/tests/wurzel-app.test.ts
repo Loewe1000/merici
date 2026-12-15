@@ -10,7 +10,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error reines JavaScript ohne Typen
-import { badgeSumme, istVerwaltungsHerkunft, startseiteWurzelTeile, verwaltungAn, verwaltungSeite, verwaltungsWeg, wurzelAppFach, wurzelManifest, wurzelServiceWorker, wurzelZiel } from "../../../../apps/merici-alle/wurzel-app.mjs";
+import { badgeSumme, istVerwaltungsHerkunft, startseiteWurzelTeile, verwaltungAn, verwaltungSeite, verwaltungsSymbol, verwaltungsWeg, wurzelAppFach, wurzelManifest, wurzelServiceWorker, wurzelZiel } from "../../../../apps/merici-alle/wurzel-app.mjs";
 
 const START = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps/merici-alle/start");
 const FAECHER = ["mathe", "physik", "informatik"];
@@ -208,6 +208,52 @@ test("Verwaltung an der Wurzel (Paket 17): nur mit KONTO_VERWALTUNG und der Meri
   const aus = verwaltungSeite(html);
   assert.match(aus, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
   assert.doesNotMatch(aus, /\.\/manifest\.webmanifest/);
-  assert.match(aus, /<head>\n {4}<meta name="merici-verwaltung" content="an" \/>/);
+  assert.match(aus, /<meta charset="utf-8" \/>\n {4}<meta name="merici-verwaltung" content="an" \/>/, "Zeichensatz bleibt vorn");
   assert.equal((aus.match(/merici-verwaltung/g) ?? []).length, 1);
+});
+
+test("Verwaltung an der Wurzel: Titel „Merici Verwaltung“, neutrale Farben und Symbole, nichts vom Wurzel-Fach (alle vier Fächer, auch gebaut)", () => {
+  const apps = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps");
+  for (const fach of ["mathe", "physik", "informatik", "musik"]) {
+    const quelle = fs.readFileSync(path.join(apps, `merici-${fach}/index.html`), "utf8");
+    // im Build werden absolute Adressen relativ (Vite, base "./")
+    for (const html of [quelle, quelle.replace(/href="\//g, 'href="./')]) {
+      const aus = verwaltungSeite(html);
+      const kopf = aus.slice(0, aus.indexOf("</head>"));
+      assert.deepEqual(kopf.match(/<title>[^<]*<\/title>/g), ["<title>Merici Verwaltung</title>"], fach);
+      assert.doesNotMatch(kopf, /Mathe|Physik|Informatik|Musik/i, fach);
+      assert.deepEqual(kopf.match(/<link[^>]*rel="(?:icon|manifest|apple-touch-icon)"[^>]*>/g), [
+        '<link rel="manifest" href="/manifest.webmanifest" />',
+        '<link rel="icon" href="/verwaltung/merici-icon.svg" type="image/svg+xml" />',
+        '<link rel="apple-touch-icon" href="/verwaltung/merici-touch-icon.png" />',
+      ], fach);
+      assert.equal((kopf.match(/name="theme-color"/g) ?? []).length, 2, "hell und dunkel");
+      for (const n of ["description", "apple-mobile-web-app-title"]) assert.equal((kopf.match(new RegExp(`name="${n}"`, "g")) ?? []).length, 1, `${fach}: ${n}`);
+      assert.match(kopf, /name="viewport"/, "der übrige Kopf bleibt");
+      assert.match(aus, /<html lang="de" data-verwaltung="an">/);
+      assert.equal(aus.slice(aus.indexOf("<body")), html.slice(html.indexOf("<body")), "der Inhalt bleibt");
+    }
+  }
+  assert.equal(verwaltungsSymbol("/verwaltung/merici-icon.svg"), "/merici-icon.svg");
+  assert.equal(verwaltungsSymbol("/verwaltung/merici-touch-icon.png"), "/apple-touch-icon.png");
+  for (const p of ["/verwaltung/icon.svg", "/merici-icon.svg", "/verwaltung/constructor", "constructor"]) assert.equal(verwaltungsSymbol(p), null, p);
+});
+
+test("Verwaltung an der Wurzel: neutrale Akzentfarben hell und dunkel, dieselben Hintergründe wie in theme-color, keine Fachfarbe", () => {
+  const wurzel = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+  const css = fs.readFileSync(path.join(wurzel, "packages/kern/src/ui/verwaltung/verwaltung.css"), "utf8");
+  const bloecke = [...css.matchAll(/:root\[data-verwaltung\][^{]*\{([^}]*)\}/g)].map((m) => Object.fromEntries([...m[1]!.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((x) => [x[1]!, x[2]!])));
+  assert.equal(bloecke.length, 3, "hell, dunkel laut System, dunkel gewählt");
+  const [hell, dunkel, gewaehlt] = bloecke as [Record<string, string>, Record<string, string>, Record<string, string>];
+  assert.deepEqual(dunkel, gewaehlt);
+  const seite = verwaltungSeite("<html><head></head></html>");
+  assert.ok(seite.includes(`content="${hell["--bg"]}" media="(prefers-color-scheme: light)"`) && seite.includes(`content="${dunkel["--bg"]}" media="(prefers-color-scheme: dark)"`));
+  for (const fach of ["mathe", "physik", "informatik", "musik"]) {
+    const thema = fs.readFileSync(path.join(wurzel, `apps/merici-${fach}/src/theme.css`), "utf8");
+    const akzente = [...thema.matchAll(/--(?:brand|accent|accent-strong|accent-soft|focus):\s*(#[0-9a-fA-F]{3,8})/g)].map((m) => m[1]!.toLowerCase());
+    assert.ok(akzente.length > 0);
+    for (const name of ["--brand", "--accent", "--accent-strong", "--accent-soft", "--focus"]) {
+      for (const b of [hell, dunkel]) assert.ok(b[name] && !akzente.includes(b[name]!.toLowerCase()), `${name} ist eine Farbe von ${fach}`);
+    }
+  }
 });

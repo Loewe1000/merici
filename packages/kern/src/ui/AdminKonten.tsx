@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Ban, GitMerge, Info, Link2, Link2Off, ShieldCheck } from "lucide-react";
 import { kontoUebersichtAktiv } from "../api-basis";
 import { profil } from "../shared/profil";
-import { gemerkterStatus, statusLaden } from "../konto-admin-api";
+import { gemerkterStatus, statusLaden, type FachZuordnungenApi } from "../konto-admin-api";
 import { KontoQuelleRahmen, useKontoQuelle, type KontoQuelle } from "./quellen";
 import { FACH_NAMEN, fachName } from "../shared/konto-types";
 import type { AntragZeile, AuskunftSicht, FachGriff, FachPersonZeile, FachSuchZeile, FreigabeZeile, KontoAdminStatus, PersonZeile, Seite, VerknuepfenVorpruefung, VorschlagZeile, ZugriffsZeile, ZusammenErgebnis } from "../shared/konto-admin-types";
@@ -223,9 +223,12 @@ function AdminKontenSeite() {
 /**
  * Der Teil dieses Fachs, gleichrangig neben „Plattform“ (eigene Überschrift, Trennlinie, gleicher Abstand). `eingeklappt`: bei Plattform-Admins ans
  * Ende gesetzt und hinter einer sichtbar aufklappbaren Zeile (dort gibt es dieselbe Suche unter „Personen“, mit mehr Möglichkeiten).
+ * Ohne `fach` und `api` gilt das eigene Fach; die Verwaltung an der Wurzel reicht beides je Fach herein.
  */
-function FachBereich({ eingeklappt = false }: { eingeklappt?: boolean }) {
-  const kontoAdminApi = useKontoQuelle().kontoAdmin;
+export function FachBereich({ eingeklappt = false, fach, api }: { eingeklappt?: boolean; fach?: string; api?: FachZuordnungenApi }) {
+  const eigene = useKontoQuelle().kontoAdmin;
+  const kontoAdminApi = api ?? eigene;
+  const id = fach ? `ka-fach-${fach}` : "ka-fach";
   const [suche, setSuche] = useState("");
   const gesucht = useVerzoegert(suche.trim(), 300);
   const sucht = gesucht.length >= FACHSUCHE_MIN;
@@ -235,7 +238,7 @@ function FachBereich({ eingeklappt = false }: { eingeklappt?: boolean }) {
   const [frage, setFrage] = useState<FachPersonZeile | null>(null);
   const { zeilen, fehler } = liste;
 
-  const titel = `Dieses Fach (${profil.fach})`;
+  const titel = fach ? fachName(fach) : `Dieses Fach (${profil.fach})`;
   const inhalt = (
     <>
       <p className="muted">Falsch verbunden? Nach der Person suchen und trennen.</p>
@@ -274,8 +277,8 @@ function FachBereich({ eingeklappt = false }: { eingeklappt?: boolean }) {
     </>
   );
   return (
-    <section className="section ka-fachteil" aria-labelledby="ka-fach">
-      <h2 id="ka-fach" className="section-title">{titel}</h2>
+    <section className="section ka-fachteil" aria-labelledby={id}>
+      <h2 id={id} className="section-title">{titel}</h2>
       {eingeklappt ? (
         <details className="ka-aufklapp">
           <summary>Verbindung trennen<span className="ka-aufklapp-hinweis">Person suchen und die Verbindung zu anderen Fächern lösen</span></summary>

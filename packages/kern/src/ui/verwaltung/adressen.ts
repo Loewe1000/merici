@@ -86,7 +86,7 @@ export function istVerwaltungsAdresse(ort: Pick<Location, "pathname"> | null = t
 /**
  * Ziel der Umleitung einer alten Adresse einer Fach-App (rein, ohne Prüfung der Schalter): „#/lehrkraft/alle-faecher[/…]“ führt nach
  * „/verwaltung/#/uebersicht[/…]“ (Pfad-Teile 1:1, so wie sie in der Adresse stehen). „#/lehrkraft/verwaltung/konto“ führt nur mit `konten`
- * (Plattform-Admin laut Status der Konten) nach „/verwaltung/#/konten“; Fach-Admins behalten den Reiter im Fach. Sonst null.
+ * (die Person hat eine Konto-Sitzung, laut Status der Konten) nach „/verwaltung/#/konten“. Sonst null.
  */
 export function umleitungsZiel(hash: string, opt: { konten?: boolean } = {}): string | null {
   const roh = (hash.replace(/^#/, "").split("?")[0] ?? "").replace(/^\/+/, "").replace(/\/+$/, "");
@@ -103,7 +103,7 @@ export const verwaltungZentral = (): boolean => kontoSitzungAktiv() && verwaltun
 /**
  * Leitet eine alte Adresse „Alle Fächer“ per location.replace in die Verwaltung um, wenn sie zentral läuft. Liefert true, wenn umgeleitet wurde (die
  * Seite zeigt dann nichts mehr an). Ohne Konto-Sitzung oder ohne Schalter: nie. Den Reiter „Konten“ leitet die Fach-Verwaltung selbst um
- * (useKontenInVerwaltung, nur für Plattform-Admins).
+ * (useKontenInVerwaltung), sobald der Status sagt, dass die Person die Verwaltung erreicht: Der Notfallzugang hat keine Konto-Sitzung.
  */
 export function leiteInVerwaltungUm(hash: string = typeof location === "undefined" ? "" : location.hash, ersetze: (url: string) => void = (url) => location.replace(url), zentral: boolean = verwaltungZentral()): boolean {
   if (!zentral) return false;

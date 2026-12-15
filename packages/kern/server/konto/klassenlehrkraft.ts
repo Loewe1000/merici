@@ -152,7 +152,7 @@ export function aktiveEinzelkinder(roh: KontoRoh, lehrkraftPersonId: string, jet
 
 /**
  * Hat die Lehrkraft (Zielperson) einen offenen Antrag (Klasse oder Einzelkind), über den noch niemand entschieden hat und der jünger als die Frist von
- * OFFEN_TAGE ist? Für den Leerzustand „Dein Antrag ist eingegangen“ in „Alle Fächer“; nur die eigenen Anträge, nie die anderer.
+ * OFFEN_TAGE ist? Für den Leerzustand „Der Antrag ist eingegangen“ in „Alle Fächer“; nur die eigenen Anträge, nie die anderer.
  */
 export function hatOffenenAntrag(roh: KontoRoh, personId: string, jetztMs: number): boolean {
   const grenze = iso(jetztMs - OFFEN_TAGE * 86_400_000);

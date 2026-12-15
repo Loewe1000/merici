@@ -1,6 +1,6 @@
 // Ein MCP-Server für alle Fächer (Paket 17.6) im echten Verteiler mit zwei Fach-Workern (Informatik, Musik) über einer Gesamtdatei: <Wurzel>/mcp nur mit
 // KONTO_VERWALTUNG, interne Köpfe und Pfade von außen 404, Werkzeuge zweier verschiedener Fächer zusammengefasst, Aufruf im richtigen Fach, Ausstellen und
-// Entzug der Rolle über die Verwaltung (interne Wege über das Netz, auch die Rollen-Routen aus Paket 17.2).
+// Entzug der Rolle über die Verwaltung (interne Wege über das Netz, auch die Rollen-Routen aus Paket 17.2), Ausfall eines Fachs.
 //   npx tsx --test packages/kern/server/tests/mcp-gesamt-verteiler.test.ts
 
 import { test } from "node:test";
@@ -145,6 +145,60 @@ test("<Wurzel>/mcp mit KONTO_VERWALTUNG: Ausstellen, auflisten, aufrufen, Rolle 
     assert.equal((await rpc("tools/list")).status, 401);
     for (const db of Object.values(dbs)) db.close();
   });
+});
+
+test("Ein Fach fällt aus (antwortet mit Fehler oder gar nicht): Rollen, Menü und tools/list nennen es als nicht erreichbar, der Rest ist nach höchstens drei Sekunden bedienbar", { timeout: 480_000 }, async () => {
+  // Musik ist ausgefallen, Informatik ist Wurzel-Fach. Ein einzelner Worker lässt sich nicht stoppen (der Verteiler startet ihn neu), deshalb der Testhaken
+  for (const [port, ausfall] of [[18847, "musik"], [18848, "musik:haengt"]] as const) {
+    await mitVerteiler(port, { KONTO_VERWALTUNG: "an", KONTO_UEBERSICHT: "an", TESTSYSTEM_HINWEIS: "Testsystem", KONTO_TEST_AUSFALL: ausfall }, async ({ dir, log }) => {
+      const oeffne = (fach: string) => { const d = new FachDatabase(path.join(dir, "merici.sqlite"), fach); d.exec("PRAGMA busy_timeout = 20000"); return d; };
+      const dbs = { informatik: oeffne("informatik"), musik: oeffne("musik") };
+      const jetzt = new Date().toISOString();
+      for (const [fach, db] of Object.entries(dbs)) {
+        db.prepare("INSERT INTO users (id, sub, name, role, origin, created_at) VALUES (?, 'sub-a', 'Lehrkraft A', 'teacher', 'iserv', ?)").run(`a-${fach}`, jetzt);
+        db.prepare("INSERT INTO user_roles (user_id, role, granted_at) VALUES (?, 'mcp', ?)").run(`a-${fach}`, jetzt);
+        kontoNachLogin(db, { userId: `a-${fach}`, rolle: "teacher", sub: "sub-a", uuid: UUID }, { env: KONTO_ENV });
+      }
+      const admin = personDerFachPerson(dbs.informatik.roh(), "informatik", "a-informatik")!;
+      const h = new Hono();
+      h.get("/", (c) => c.json({ ok: legeKontoSitzungAn(dbs.informatik, c, admin, { secure: false, uuid: UUID, env: KONTO_ENV }) }));
+      const cookie = (await h.request("/")).headers.get("set-cookie")!.split(";")[0]!;
+      const { token } = legeMcpSchluesselAn(dbs.informatik.roh(), admin, { name: "x", faecher: ["informatik", "musik"], bereiche: ["lesen", "bearbeiten", "verteilen", "ergebnisse"] });
+      for (const db of Object.values(dbs)) db.close();
+      const kopf = { origin: `http://localhost:${port}`, referer: `http://localhost:${port}/verwaltung/`, cookie };
+      const rechtzeitig = async <T,>(was: string, f: () => Promise<T>): Promise<T> => {
+        const t0 = Date.now();
+        const r = await f();
+        // 3 Sekunden Teilfrist und etwas Luft für den Rest der Anfrage auf einem belasteten Rechner
+        assert.ok(Date.now() - t0 < 4_500, `${ausfall}, ${was}: ${Date.now() - t0} ms`);
+        return r;
+      };
+
+      const rollen = await rechtzeitig("Rollen", () => roh(port, "GET", "/api/verwaltung/rollen", kopf));
+      assert.equal(rollen.status, 200, `${rollen.text}\n${log()}`);
+      const matrix = rollen.json as unknown as { faecher: { fach: string; status: string }[]; personen: { zellen: Record<string, unknown> }[] };
+      assert.deepEqual(matrix.faecher.map((f) => [f.fach, f.status]), [["informatik", "ok"], ["musik", "nicht-erreichbar"]]);
+      assert.deepEqual(matrix.personen.map((p) => Object.keys(p.zellen)), [["informatik"]], "die Zeilen des anderen Fachs bleiben");
+
+      const ich = (await rechtzeitig("ich", () => roh(port, "GET", "/api/verwaltung/ich", kopf))).json as unknown as { plattformAdmin: boolean; faecher: { fach: string; status: string }[] };
+      assert.equal(ich.plattformAdmin, true, "Informatik bestätigt die Lehrkraft");
+      assert.deepEqual(ich.faecher.map((f) => [f.fach, f.status]), [["informatik", "ok"], ["musik", "nicht-erreichbar"]]);
+
+      const schule = await rechtzeitig("Schulübersicht", () => roh(port, "GET", "/api/verwaltung/uebersicht/schule", kopf));
+      assert.equal(schule.status, 200, schule.text);
+      assert.equal((schule.json as { faecher: { fach: string; status: string }[] }).faecher.find((f) => f.fach === "musik")!.status, "nicht-erreichbar", schule.text);
+
+      const rpc = (methode: string, params: unknown = {}) => roh(port, "POST", "/mcp", { authorization: `Bearer ${token}`, accept: "application/json, text/event-stream" }, { jsonrpc: "2.0", id: 1, method: methode, params });
+      const liste = await rechtzeitig("tools/list", () => rpc("tools/list"));
+      const tools = (liste.json.result as { tools: { name: string; description: string; inputSchema: { properties: { fach?: { enum: string[] } } } }[] }).tools;
+      assert.match(tools.find((t) => t.name === "faecher_auflisten")!.description, /^Gerade nicht erreichbar: Musik\./);
+      const uebrige = tools.filter((t) => t.name !== "faecher_auflisten");
+      assert.ok(uebrige.length > 10, "die Werkzeuge von Informatik bleiben");
+      assert.ok(uebrige.every((t) => t.inputSchema.properties.fach!.enum.join() === "informatik"));
+      const aufruf = await rechtzeitig("tools/call", () => rpc("tools/call", { name: "klassen_auflisten", arguments: { fach: "informatik" } }));
+      assert.equal((aufruf.json.result as { isError?: boolean }).isError, undefined, aufruf.text);
+    });
+  }
 });
 
 test("ohne KONTO_VERWALTUNG: /mcp an der Wurzel gibt es nicht, der Zugang je Fach bleibt", { timeout: 240_000 }, async () => {

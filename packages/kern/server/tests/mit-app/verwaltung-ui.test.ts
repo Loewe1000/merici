@@ -77,7 +77,7 @@ test("Rollen (Paket 17.2): Marken einer Zelle, setzbare Rollen je Recht, Filter 
   assert.equal(passt(p, { suche: "", fach: "informatik", rolle: "" }, faecher), false, "keine Lehrkraft in Informatik");
   assert.equal(meineRollenText({ lehrkraft: true, rollen: ["admin", "review", "mcp"] }), "Prüfen, MCP");
   assert.equal(meineRollenText({ lehrkraft: true, rollen: [] }), "keine");
-  assert.equal(meineRollenText({ lehrkraft: false }), "–");
+  assert.equal(meineRollenText({ lehrkraft: false }), "keine");
   assert.equal(rollenMitteilung("Physik", "review", true), "In Physik wurde Ihnen das Recht Prüfen erteilt.");
   assert.equal(rollenMitteilung("Mathe", "admin", false), "In Mathe wurde Ihnen das Recht Fach-Admin entzogen.");
 });

@@ -49,6 +49,10 @@ export interface ReiterleisteProps<T extends string> {
   hinweis?: ReactNode;
   /** alte Adresse eines Reiters, die als ein anderer Reiter erscheint (Bereich, Titel, markierter Reiter); der Inhalt bekommt den Reiter der Adresse */
   alias?: (t: T) => T;
+  /** Die Seite hat schon ein festes Menü mit allen Reitern (Verwaltung an der Wurzel): Unterseiten ohne Reiter ihres Bereichs, Titel ist der Reiter */
+  ohneReiter?: boolean;
+  /** Reiter, deren Inhalt Überschrift und Seitenrahmen selbst mitbringt */
+  eigenerRahmen?: (t: T) => boolean;
 }
 
 export function Reiterleiste<T extends string>(p: ReiterleisteProps<T>) {
@@ -91,9 +95,11 @@ export function Reiterleiste<T extends string>(p: ReiterleisteProps<T>) {
     );
   }
 
+  if (p.eigenerRahmen?.(shown)) return <>{p.inhalt(shown)}</>;
+
   const reiter = p.alias?.(shown) ?? shown;
   const area = p.bereiche.find((item) => item.tabs.includes(reiter)) ?? { title: p.reiter[reiter].label, tabs: [reiter] };
-  const areaTabs = area.tabs.filter(p.erlaubt);
+  const areaTabs = p.ohneReiter ? [] : area.tabs.filter(p.erlaubt);
   return (
     <main className={"page teacher-page admin-page" + (p.breit?.(shown) ? " page--wide" : "")}>
       <PageHead
@@ -128,9 +134,9 @@ export function VerwaltungsHinweis({ sichtbar }: { sichtbar: boolean }) {
 }
 
 /**
- * Alte Adresse des Reiters „Konten“ (#/lehrkraft/verwaltung/konto) bei einem Plattform-Admin mit der Verwaltung an der Wurzel: per location.replace nach
- * /verwaltung/#/konten. Der Router leitet diese Adresse nicht selbst um, weil erst der Status der Konten sagt, ob die Person Plattform-Admin ist
- * (Fach-Admins behalten den Reiter im Fach).
+ * Alte Adresse des Reiters „Konten“ (#/lehrkraft/verwaltung/konto) mit der Verwaltung an der Wurzel: per location.replace nach /verwaltung/#/konten, für
+ * Plattform-Admins wie für Fach-Admins. Der Router leitet diese Adresse nicht selbst um, weil erst der Status der Konten sagt, ob die Person dort
+ * angemeldet ist (der Notfallzugang behält den Reiter im Fach).
  */
 export function useKontenInVerwaltung(aktiv: boolean) {
   useEffect(() => {

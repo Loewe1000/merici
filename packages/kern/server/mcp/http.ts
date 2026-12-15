@@ -15,7 +15,8 @@ import type { Config } from "@app/server/config.ts";
 import { authenticate, authenticateIntern, createToken, grantMcpRole, hasMcpRole, listTokens, MCP_ROLE, RateLimiter, revokeMcpRole, revokeToken } from "./access.ts";
 import { buildMcpServer, type McpDeps } from "@app/server/mcp/tools.ts";
 import { herkunftsPruefer } from "../sicherheit.ts";
-import { BELEG_KOPF, INTERN_KOPF } from "../kennzahlen/intern.ts";
+import { BELEG_KOPF, INTERN_KOPF, TEST_AUSFALL_ANTWORT, testAusfall } from "../kennzahlen/intern.ts";
+import { kontoFach } from "../konto/db.ts";
 import { profil } from "../../src/shared/profil.ts";
 
 const jsonRpcError = (message: string) => ({ jsonrpc: "2.0", error: { code: -32001, message }, id: null });
@@ -41,6 +42,7 @@ export function mcpHandler(deps: McpDeps) {
       const intern = authenticateIntern(deps.db, { intern: c.req.header(INTERN_KOPF), beleg: c.req.header(BELEG_KOPF) });
       if (intern.art === "ungueltig") return c.json(jsonRpcError("Nicht gefunden."), 404);
       if (intern.art === "verboten") return c.json(jsonRpcError("In diesem Fach fehlt die Rolle „MCP“."), 403);
+      if (intern.art === "ok" && await testAusfall(kontoFach(deps.db) ?? "")) return c.json(jsonRpcError(TEST_AUSFALL_ANTWORT.error), 503);
       auth = intern.art === "ok" ? intern.auth : authenticate(deps.db, c.req.header("authorization"));
     } catch (error) {
       // Prüfung der Sperre gescheitert (fail-closed, 503): als JSON-RPC-Fehler antworten, nie ungeprüft durchlassen

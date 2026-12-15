@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { classBackOf, classCrumbs } from "@schule/kern/src/ui/classBack";
 import { href, parseHash, type StudentFrom } from "./router.ts";
 import { leiteInVerwaltungUm, umleitungsZiel } from "@schule/kern/src/ui/verwaltung/adressen";
-import { AREAS, reiterErlaubt } from "./verwaltungReiter.ts";
+import { REITER } from "./verwaltungReiter.ts";
+import { reiterErlaubt } from "@schule/kern/src/ui/verwaltung/fachReiter.ts";
 
 test("Lernstand: gefilterte Schülerliste hin und zurück", () => {
   assert.equal(href.lernstandKids("k1", "lange"), "#/lehrkraft/klasse/k1/lernstand/kinder?zeigen=lange");
@@ -274,7 +275,7 @@ test("Verwaltung: Umleitung alter Adressen nur, wenn sie zentral läuft; ohne Ko
   assert.equal(umleitungsZiel("#/lehrkraft/alle-faecher"), "/verwaltung/#/uebersicht");
   assert.equal(umleitungsZiel("#/lehrkraft/alle-faecher/klasse/uuid%3Ax"), "/verwaltung/#/uebersicht/klasse/uuid%3Ax", "Pfad-Teile 1:1");
   assert.equal(umleitungsZiel("#/lehrkraft/alle-faecher/kind-fach/mathe/u1?x=1"), "/verwaltung/#/uebersicht/kind-fach/mathe/u1");
-  assert.equal(umleitungsZiel("#/lehrkraft/verwaltung/konto"), null, "Konten nur für Plattform-Admins (Fach-Admins behalten den Reiter)");
+  assert.equal(umleitungsZiel("#/lehrkraft/verwaltung/konto"), null, "Konten erst, wenn der Status eine Konto-Sitzung meldet");
   assert.equal(umleitungsZiel("#/lehrkraft/verwaltung/konto", { konten: true }), "/verwaltung/#/konten");
   assert.equal(umleitungsZiel("#/lehrkraft/verwaltung/rollen", { konten: true }), null);
   for (const h of ["#/", "#/lehrkraft/verwaltung", "#/lehrkraft/verwaltung/rollen", "#/lehrkraft/verwaltung/konto/x", "#/konto", "#/lehrkraft/klasse/k1"]) assert.equal(umleitungsZiel(h), null, h);
@@ -291,15 +292,16 @@ test("Verwaltung: Umleitung alter Adressen nur, wenn sie zentral läuft; ohne Ko
   assert.deepEqual(parseHash("#/lehrkraft/verwaltung/konto"), { name: "teacherAdmin", tab: "konto" });
 });
 
-test("Verwaltung im Einzel-Container: Reiterliste unverändert (Admin sieht alles), mit der Verwaltung an der Wurzel ohne „Konten“ (nur Plattform-Admins), „Ferien“ und „Version“", () => {
-  const lage = { admin: true, pruefen: true, mcp: true, einladungen: true, kontenSichtbar: true, verwaltungZentral: false, plattformAdmin: true };
-  const liste = (l: typeof lage) => AREAS.flatMap((b) => b.tabs).filter(reiterErlaubt(l));
+test("Verwaltung im Einzel-Container: Reiterliste unverändert (Admin sieht alles), mit der Verwaltung an der Wurzel ohne „Konten“, „Ferien“ und „Version“", () => {
+  const lage = { admin: true, pruefen: true, mcp: true, einladungen: true, kontenSichtbar: true, verwaltungZentral: false, kontoSitzung: true };
+  const liste = (l: typeof lage) => REITER.bereiche.flatMap((b) => b.tabs).filter(reiterErlaubt(REITER, l));
   assert.deepEqual(liste(lage), ["schule", "meldungen", "vorschlaege", "feedback", "pruefung", "fehler", "benutzer", "rollen", "mcp", "ki", "anmeldung", "konto", "notfall", "einladungen", "benachrichtigungen", "ferien", "version"]);
   assert.deepEqual(liste({ ...lage, verwaltungZentral: true }), ["schule", "meldungen", "vorschlaege", "feedback", "pruefung", "fehler", "benutzer", "rollen", "mcp", "ki", "anmeldung", "notfall", "einladungen", "benachrichtigungen"]);
   assert.deepEqual(liste({ ...lage, admin: false, einladungen: false, kontenSichtbar: false }), ["pruefung", "mcp"], "Lehrkraft mit Prüfrecht und MCP");
   assert.deepEqual(liste({ ...lage, kontenSichtbar: false }).includes("konto"), false, "Konten nur mit Status");
-  assert.equal(liste({ ...lage, verwaltungZentral: true, plattformAdmin: false }).includes("konto"), true, "Fach-Admin ohne Plattform-Recht behält „Konten“ (Fach-Zuordnungen)");
-  assert.equal(liste({ ...lage, verwaltungZentral: true, plattformAdmin: false }).includes("version"), true, "Fach-Admin ohne Plattform-Recht behält „Version“");
-  assert.equal(liste({ ...lage, verwaltungZentral: true, plattformAdmin: false }).includes("ferien"), false, "Ferien gelten für alle Fächer");
-  assert.equal(liste({ ...lage, plattformAdmin: true }).includes("konto"), true, "ohne Verwaltung an der Wurzel bleibt „Konten“ auch für Plattform-Admins");
+  // Notfallzugang: angemeldet nur im Fach, kommt nicht in die Verwaltung an der Wurzel
+  const notfall = liste({ ...lage, verwaltungZentral: true, kontoSitzung: false });
+  assert.deepEqual(["konto", "version", "ferien"].map((t) => (notfall as string[]).includes(t)), [true, true, false], "ohne Konto-Sitzung bleiben „Konten“ und „Version“, Ferien gelten für alle Fächer");
+  assert.deepEqual(REITER.bereiche.map((b) => b.title), ["Überblick", "Postfach", "Aufgabenqualität", "Zugänge", "Schulkalender", "Betrieb"]);
+  for (const [id, a] of Object.entries(REITER.angaben)) assert.ok(a.label && a.text && a.icon, id);
 });

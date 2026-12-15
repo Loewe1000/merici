@@ -1,5 +1,5 @@
 // Reine Teile der Seite „Rollen“ der Verwaltung (Paket 17.2, Rollen.tsx): Marken einer Zelle, setzbare Rollen, Filter. Ohne React, testbar.
-import { rollenName, type FachRollen, type RollenFach, type RollenPerson, type RollenZelle } from "../../shared/verwaltung-types";
+import { rollenName, type FachRollen, type RollenFach, type RollenPerson, type RollenZelle, type VerwaltungIch } from "../../shared/verwaltung-types";
 
 const fold = (text: string) => text.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
 
@@ -24,10 +24,16 @@ export function passt(p: RollenPerson, filter: { suche: string; fach: string; ro
   return filter.fach ? imFach(filter.fach) : Object.keys(p.zellen).some(imFach);
 }
 
+/**
+ * Fächer, die die Person im Fach-Teil sieht: Plattform-Admins alle, sonst nur Fächer mit Admin-Recht. Ein Fach ohne Antwort kann das Recht gerade nicht
+ * bestätigen; es steht als „nicht erreichbar“ dabei, wenn die Person dort Lehrkraft ist, nie ein fremdes Fach.
+ */
+export const sichtbareFaecher = (ich: Pick<VerwaltungIch, "plattformAdmin" | "faecher">): FachRollen[] =>
+  ich.plattformAdmin ? ich.faecher : ich.faecher.filter((f) => (f.status === "ok" ? f.admin : f.zugeordnet));
 
 /** Eigene Rollen eines Fachs als Text für „Mein Zugang“ (ohne Fach-Admin, das steht in der eigenen Spalte) */
 export const meineRollenText = (f: Pick<FachRollen, "lehrkraft" | "rollen">): string => {
-  if (!f.lehrkraft) return "–";
+  if (!f.lehrkraft) return "keine";
   if (!f.rollen) return "unbekannt";
   const r = f.rollen.filter((x) => x !== "admin");
   return r.length ? r.map(rollenName).join(", ") : "keine";

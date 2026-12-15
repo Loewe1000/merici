@@ -25,7 +25,7 @@ function ergebnisText(n: { geaendert: number; wartet: number }): string {
 }
 
 function Zelle({ z, fach, onBearbeiten, name }: { z: RollenZelle | undefined; fach: RollenFach; name: string; onBearbeiten: () => void }) {
-  if (!z) return <span className="muted" aria-label="keine Lehrkraft in diesem Fach">–</span>;
+  if (!z) return <span className="muted">keine Lehrkraft</span>;
   const rollen = rollenDerZelle(z, fach.katalog);
   return (
     <span className="vw-rollen-zelle">

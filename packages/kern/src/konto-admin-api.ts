@@ -23,6 +23,24 @@ export interface ZusammenAngaben { a: string; b: string; rollenAusnahme?: boolea
 /** Angaben zum Verknüpfen von Hand: die beiden Fach-Personen und die ausdrücklichen Bestätigungen der Vorprüfung */
 export interface VerknuepfenAngaben { a: FachGriff; b: FachGriff; rollenAusnahme?: boolean; kinderRechteBestaetigt?: boolean; trotzSperrliste?: boolean }
 
+/** Fach-Zuordnungen eines Fachs für dessen Fach-Admins: suchen und trennen */
+export interface FachZuordnungenApi {
+  fachZuordnungen: (filter?: ListenFilter) => Promise<Seite<FachPersonZeile>>;
+  fachTrennen: (userId: string) => Promise<{ ok: true }>;
+}
+
+/** Dieselben Aufrufe für ein genanntes Fach in der Verwaltung an der Wurzel (Basis /api/verwaltung/konto/fach) */
+export function erzeugeFachZuordnungenApi(basis: string, fach: string): FachZuordnungenApi {
+  const pfad = `${basis}/${enc(fach)}`;
+  return {
+    fachZuordnungen: async (filter = {}) => {
+      const antwort = await request<unknown>("GET", `${pfad}/zuordnungen${abfrage({ suche: filter.suche?.trim(), offset: filter.offset })}`, undefined, { cache: "no-store", quiet401: true });
+      return seite(antwort, liesFachZuordnungen(antwort));
+    },
+    fachTrennen: (userId) => request<{ ok: true }>("POST", `${pfad}/trennen`, { userId }, { quiet401: true }),
+  };
+}
+
 /** Aufrufe unter einer Basis: Standard die Fach-API, die Verwaltung (Paket 17) reicht /api/verwaltung/konto/admin herein */
 export function erzeugeKontoAdminApi(basis = "/api/konto/admin") {
   const lesen = <T,>(pfad: string) => request<T>("GET", `${basis}${pfad}`, undefined, { cache: "no-store", quiet401: true });

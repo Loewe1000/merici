@@ -12,6 +12,11 @@ export interface KontoAdminStatus {
   frisch: boolean;
   /** mindestens zwei Plattform-Admins: heikle Operationen brauchen eine zweite Person */
   zweitbestaetigung: boolean;
+  /**
+   * nur mit der Verwaltung an der Wurzel (KONTO_VERWALTUNG): Diese Lehrkraft hat in diesem Browser auch eine Konto-Sitzung, erreicht sie also. Fehlt das
+   * Feld, gibt es die Verwaltung an der Wurzel nicht; false etwa beim Notfallzugang.
+   */
+  kontoSitzung?: boolean;
 }
 
 /** Fach-Person mit Namen (zur Anfragezeit aus der Fach-Zeile). Ohne Quelle der Zuordnung: Fach-Admins sehen nur Felder ihres Fachs (2.5). */
@@ -110,7 +115,7 @@ const liste = (w: unknown): Roh[] => (Array.isArray(w) ? w.filter(istObjekt) : [
 
 export function liesStatus(w: unknown): KontoAdminStatus {
   const r = istObjekt(w) ? w : {};
-  return { schicht: r.schicht === true, fachAdmin: r.fachAdmin === true, plattformAdmin: r.plattformAdmin === true, frisch: r.frisch === true, zweitbestaetigung: r.zweitbestaetigung === true };
+  return { schicht: r.schicht === true, fachAdmin: r.fachAdmin === true, plattformAdmin: r.plattformAdmin === true, frisch: r.frisch === true, zweitbestaetigung: r.zweitbestaetigung === true, ...(typeof r.kontoSitzung === "boolean" ? { kontoSitzung: r.kontoSitzung } : {}) };
 }
 
 function fachPerson(r: Roh): FachPersonZeile | null {

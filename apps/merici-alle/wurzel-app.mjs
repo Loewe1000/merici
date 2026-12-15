@@ -203,11 +203,37 @@ export function verwaltungsWeg(pfad) {
 export const istVerwaltungsHerkunft = (pathname) => pathname === VERWALTUNG || String(pathname ?? "").startsWith(VERWALTUNG + "/");
 
 /**
- * index.html des Wurzel-Fachs unter /verwaltung/: Der Manifest-Link des Fachs weicht dem Manifest der Merici-App (/manifest.webmanifest, Bereich „/“),
- * die Marke „merici-verwaltung“ schaltet die Seite in den Verwaltungsmodus (ohne die Marke bleibt die Seite die Fach-App, etwa im Einzel-Container).
+ * Symbole der Verwaltung: eigene Adressen unter /verwaltung/, die der Verteiler aus dem Ordner der Startseite beantwortet. /apple-touch-icon.png ginge
+ * nicht: Aus einer Seite der Verwaltung gehören absolute Pfade zum Wurzel-Fach (Referer-Rückfall), das sein eigenes Symbol lieferte.
+ */
+const VERWALTUNG_SYMBOLE = { [`${VERWALTUNG}/merici-icon.svg`]: "/merici-icon.svg", [`${VERWALTUNG}/merici-touch-icon.png`]: "/apple-touch-icon.png" };
+/** Datei der Startseite zu einem Symbol der Verwaltung, sonst null */
+export const verwaltungsSymbol = (pfad) => (Object.hasOwn(VERWALTUNG_SYMBOLE, pfad) ? VERWALTUNG_SYMBOLE[pfad] : null);
+
+/**
+ * index.html des Wurzel-Fachs unter /verwaltung/, ohne Kennzeichen des Fachs: Titel, Name auf dem Home-Bildschirm, Beschreibung, Farbe der Browserleiste und
+ * Symbole werden die der Verwaltung, der Manifest-Link zeigt auf die Merici-App (/manifest.webmanifest, Bereich „/“). Die Marke „merici-verwaltung“ schaltet
+ * die Seite in den Verwaltungsmodus (ohne sie bleibt die Seite die Fach-App, etwa im Einzel-Container), data-verwaltung an <html> die neutralen Farben
+ * (packages/kern/src/ui/verwaltung/verwaltung.css; dieselben Hintergrundfarben wie hier in theme-color).
  */
 export function verwaltungSeite(html) {
-  let aus = String(html).replace(/<link rel="manifest"[^>]*>/, `<link rel="manifest" href="${WURZEL_MANIFEST}" />`);
-  aus = aus.replace(/<head([^>]*)>/i, `<head$1>\n    <meta name="merici-verwaltung" content="an" />`);
-  return aus;
+  // erst alles Fach-Eigene heraus (Reihenfolge und Schreibweise der Attribute egal), dann ein fester Kopf
+  const ohne = String(html)
+    .replace(/\s*<title>[\s\S]*?<\/title>/gi, "")
+    .replace(/\s*<meta\b[^>]*\bname="(?:theme-color|description|apple-mobile-web-app-title|application-name)"[^>]*>/gi, "")
+    .replace(/\s*<link\b[^>]*\brel="(?:manifest|icon|shortcut icon|mask-icon|apple-touch-icon)"[^>]*>/gi, "");
+  const kopf = [
+    '<meta name="merici-verwaltung" content="an" />',
+    "<title>Merici Verwaltung</title>",
+    '<meta name="description" content="Merici Verwaltung. Konten, Rollen und Einstellungen für alle Fächer." />',
+    '<meta name="apple-mobile-web-app-title" content="Merici" />',
+    '<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)" />',
+    '<meta name="theme-color" content="#171917" media="(prefers-color-scheme: dark)" />',
+    `<link rel="manifest" href="${WURZEL_MANIFEST}" />`,
+    `<link rel="icon" href="${VERWALTUNG}/merici-icon.svg" type="image/svg+xml" />`,
+    `<link rel="apple-touch-icon" href="${VERWALTUNG}/merici-touch-icon.png" />`,
+  ];
+  return ohne
+    .replace(/<html\b([^>]*)>/i, '<html$1 data-verwaltung="an">')
+    .replace(/(<meta charset[^>]*>)|<head\b[^>]*>(?![\s\S]*<meta charset)/i, (treffer) => `${treffer}\n    ${kopf.join("\n    ")}`);
 }

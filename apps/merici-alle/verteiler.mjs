@@ -6,7 +6,7 @@
 //   /manifest.webmanifest, /sw.js  Merici-App als Ganzes (Paket 16, wurzel-app.mjs): Manifest mit Bereich „/“ und Service Worker an der Wurzel
 //                 für die Mitteilungen aller Fächer. Nur mit KONTO_SCHICHT und einem Fach mit KONTO_SITZUNG=an, sonst 404 wie vorher
 //   /verwaltung/… fachunabhängige Verwaltung (Paket 17, wurzel-app.mjs): /verwaltung → 301 auf /verwaltung/, /verwaltung/… geht ohne das Präfix an den
-//                 Worker des Wurzel-Fachs (wurzelAppFach), dessen index.html mit dem Manifest der Merici-App und der Marke „merici-verwaltung“. Weiter gehen
+//                 Worker des Wurzel-Fachs (wurzelAppFach), dessen index.html mit Titel, Symbolen und Manifest der Merici-App und der Marke „merici-verwaltung“. Weiter gehen
 //                 nur die Seite, /api/…, /auth/… und Dateien; andere Seiten-Pfade (/verwaltung/foo) antworten mit 404. Ein Referer
 //                 unter /verwaltung/ zählt im Referer-Rückfall als Wurzel-Fach. Nur mit KONTO_VERWALTUNG (Standard aus) und den Bedingungen der
 //                 Merici-App, sonst 404 wie vorher
@@ -60,7 +60,7 @@ import { Worker } from "node:worker_threads";
 import { ALLE, codeRueckfallFach, codeZielFach, fachUmgebung, faecherOhneEnvIserv, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, startseiteCodeTeile } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
-import { istVerwaltungsHerkunft, startseiteWurzelTeile, verwaltungAn, verwaltungSeite, verwaltungsWeg, wurzelAppFach, wurzelManifest, wurzelServiceWorker, WURZEL_MANIFEST, WURZEL_SW } from "./wurzel-app.mjs";
+import { istVerwaltungsHerkunft, startseiteWurzelTeile, verwaltungAn, verwaltungSeite, verwaltungsSymbol, verwaltungsWeg, wurzelAppFach, wurzelManifest, wurzelServiceWorker, WURZEL_MANIFEST, WURZEL_SW } from "./wurzel-app.mjs";
 import { gemeinsamerCallbackAn, waehleCallbackZiel } from "../../packages/kern/server/oidc-callback.mjs";
 import { ABLAUF_DATEI, darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
 
@@ -322,7 +322,7 @@ function kopfzeilen(req, fach) {
 function weiter(req, res, z) {
   const kopfAnFach = kopfzeilen(req, z.fach);
   if (z.verwaltungSeite) {
-    // index.html der Verwaltung: unkomprimiert und vollständig holen, damit der Verteiler den Manifest-Link ersetzen kann
+    // index.html der Verwaltung: unkomprimiert und vollständig holen, damit der Verteiler die Kopfangaben des Fachs ersetzen kann
     for (const name of ["accept-encoding", "if-none-match", "if-modified-since"]) delete kopfAnFach[name];
   }
   const anfrage = http.request(
@@ -442,6 +442,8 @@ const server = http.createServer(async (req, res) => {
   if (wurzelApp(req, res, pfad)) return;
   // Verwaltung an der Wurzel (nur mit KONTO_VERWALTUNG): /verwaltung → /verwaltung/, /verwaltung/… an das Wurzel-Fach ohne das Präfix
   if (verwaltungFach) {
+    const symbol = verwaltungsSymbol(pfad);
+    if (symbol && (req.method === "GET" || req.method === "HEAD") && startseite(req, res, symbol)) return;
     const w = verwaltungsWeg(pfad);
     if (w?.art === "umleiten") {
       res.writeHead(301, { Location: `/verwaltung/${suche(req.url)}`, ...sicherheit });

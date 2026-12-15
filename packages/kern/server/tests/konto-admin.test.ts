@@ -19,6 +19,7 @@ import { istPlattformAdminUuid, zweitbestaetigungAktiv } from "../konto/plattfor
 import { plattformAdminUuids } from "../konto/schalter.ts";
 import { legeKontoSitzungAn } from "../konto/sitzung.ts";
 import type { FachDatabase } from "../fach-db/fach-database.ts";
+import { liesStatus } from "../../src/shared/konto-admin-types.ts";
 import { KONTO_AN, fachMitKonto, legeFachPersonAn, neueGesamtdatei, rohVon, zahl, zeilen } from "./konto-hilfe.ts";
 
 const T0 = Date.parse("2026-12-10T08:00:00.000Z");
@@ -140,6 +141,19 @@ test("Plattform-Admin: ohne Konto-Sitzung, mit fremder uuid, als Nicht-Lehrkraft
   const leer = welt({ ...ENV2, KONTO_ADMIN_UUIDS: "" });
   const cl = await leer.sitzung(leer.p.t1, ADMIN_A);
   await verboten(await leer.aufruf("GET", "/plattform/personen", { cookie: cl, user: "t1" }));
+});
+
+test("Status mit KONTO_VERWALTUNG: kontoSitzung nur für die Lehrkraft, deren eigene Konto-Sitzung im Browser steckt (danach entfallen „Konten“ und „Version“ im Fach)", async () => {
+  const w = welt({ ...ENV2, KONTO_VERWALTUNG: "an" });
+  const status = async (o: { cookie?: string; user?: string }) => liesStatus(await (await w.aufruf("GET", "/status", { ...o, fachAdmin: true })).json()).kontoSitzung;
+  const c = await w.sitzung(w.p.t3, "u-t3");
+  assert.equal(await status({ cookie: c, user: "t3" }), true, "Fach-Admin ohne Plattform-Recht");
+  assert.equal(await status({ user: "t3" }), false, "nur im Fach angemeldet (Notfallzugang)");
+  assert.equal(await status({ cookie: c, user: "t2" }), false, "Konto-Sitzung einer anderen Person");
+  assert.equal(await status({ cookie: await w.sitzung(w.p.k1, "u-k1"), user: "k1" }), false, "Kind");
+  const ohne = welt();
+  const r = await (await ohne.aufruf("GET", "/status", { cookie: await ohne.sitzung(ohne.p.t3, "u-t3"), user: "t3" })).json();
+  assert.equal("kontoSitzung" in r, false, "ohne KONTO_VERWALTUNG bleibt die Antwort wie vorher");
 });
 
 test("Plattform-Admin: Groß- und Kleinschreibung der uuid ist in beide Richtungen gleichgültig", async () => {

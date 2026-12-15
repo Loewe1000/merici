@@ -1,5 +1,5 @@
 // Texte und kleine Entscheidungen der fachübergreifenden Ansichten (Paket 11), ohne React und ohne Browser, damit sie in Node getestet werden können.
-// Texte an Lehrkräfte: sachlich, wo nötig in der Du-Form wie die übrigen Lehrkraft-Seiten, keine Gedankenstriche. Nie ein Rang, nie ein Vergleich zwischen Kindern, nie eine Note.
+// Texte an Lehrkräfte: sachlich, neutral oder in der Sie-Form, keine Gedankenstriche. Nie ein Rang, nie ein Vergleich zwischen Kindern, nie eine Note.
 import { fachName } from "../../shared/konto-types";
 import type { KindGesamt, KindZustand, KlasseGesamt, MatrixZelle, UebersichtFach, UebersichtStatus } from "../../shared/kennzahlen";
 

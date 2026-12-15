@@ -128,7 +128,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     try {
       b = pruefe(c, { art: "irgendeine" });
     } catch (fehler) {
-      // noch kein Recht, aber ein eigener offener Antrag: eine leere Auswahl mit dem Hinweis „Dein Antrag ist eingegangen“ (der Menüeintrag bleibt aus)
+      // noch kein Recht, aber ein eigener offener Antrag: eine leere Auswahl mit dem Hinweis „Der Antrag ist eingegangen“ (der Menüeintrag bleibt aus)
       if (fehler instanceof HttpError && fehler.status === 403 && fehler.extra?.code === "keine-berechtigung" && internesGeheimnis(env()) && offenerAntragDerSitzung(db, c, opt())) {
         return c.json<MeineUebersicht>({ admin: false, schulzahlen: false, klassen: [], einzelkinder: [], faecher: koordinator.faecher(), antragOffen: true });
       }

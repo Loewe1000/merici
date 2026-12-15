@@ -828,7 +828,7 @@ async function warteBeide(port: number) {
 test("Verwaltung an der Wurzel: Umleitung, Wurzel-Fach ohne Präfix, Manifest und Marke in der Seite, Referer-Rückfall, interne Routen zu", { timeout: 240_000 }, async () => {
   const dir = tmp();
   const port = 18801;
-  const v = verteiler(dir, port, { ...VERWALTUNG_ENV, KONTO_VERWALTUNG: "an" });
+  const v = verteiler(dir, port, { ...VERWALTUNG_ENV, KONTO_VERWALTUNG: "an", KONTO_UEBERSICHT: "an" });
   const gesund = await warteBeide(port);
   try {
     assert.deepEqual([gesund.informatik, gesund.musik], [true, true], v.log());
@@ -848,6 +848,8 @@ test("Verwaltung an der Wurzel: Umleitung, Wurzel-Fach ohne Präfix, Manifest un
       assert.match(html, /<meta name="merici-verwaltung" content="an" \/>/);
       assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
       assert.equal((html.match(/rel="manifest"/g) ?? []).length, 1, "nur das Manifest der Merici-App");
+      assert.match(html, /<title>Merici Verwaltung<\/title>/);
+      assert.doesNotMatch(html.slice(0, html.indexOf("</head>")), /Merici Informatik|icon\.svg" type="image\/svg\+xml" \/>[\s\S]*icon\.svg"/, "keine Kennzeichen des Fachs");
       assert.equal(Number(seite.headers.get("content-length") ?? Buffer.byteLength(html)), Buffer.byteLength(html), "Länge passt zur geänderten Seite");
     }
 
@@ -859,10 +861,19 @@ test("Verwaltung an der Wurzel: Umleitung, Wurzel-Fach ohne Präfix, Manifest un
     const rueckfall = await hole("/api/config", { Referer: `http://127.0.0.1:${port}/verwaltung/#/konten` });
     assert.equal(rueckfall.status, 200);
     assert.match(((await rueckfall.json()) as { schoolName: string }).schoolName, /Informatik/);
-    // ohne Anmeldung: GET /ich sagt nur „nicht angemeldet“
-    const ich = await hole("/verwaltung/api/verwaltung/ich");
-    assert.equal(ich.status, 200, await ich.clone().text());
-    assert.equal(((await ich.json()) as { angemeldet: boolean }).angemeldet, false);
+    // die Symbole kommen von der Startseite, auch aus einer Seite der Verwaltung heraus, nie vom Wurzel-Fach
+    const herkunft = { Referer: `http://127.0.0.1:${port}/verwaltung/` };
+    for (const [pfad, datei, art] of [["/verwaltung/merici-icon.svg", "merici-icon.svg", "image/svg+xml"], ["/verwaltung/merici-touch-icon.png", "apple-touch-icon.png", "image/png"]] as const) {
+      const r = await hole(pfad, herkunft);
+      assert.equal(r.status, 200, pfad);
+      assert.ok(r.headers.get("content-type")!.startsWith(art), pfad);
+      assert.ok(Buffer.from(await r.arrayBuffer()).equals(fs.readFileSync(path.join(ROOT, "apps/merici-alle/start", datei))), `${pfad} ist das Merici-Zeichen`);
+    }
+    // ohne Konto-Sitzung antwortet jede Route mit 401 oder 403, auch die Übersichten
+    for (const p of ["ich", "konto/admin/status", "konto/fach/informatik/zuordnungen", "rollen", "einstellungen", "mcp/schluessel", "version", "uebersicht/meine", "uebersicht/schule"]) {
+      const r = await hole(`/verwaltung/api/verwaltung/${p}`, { Cookie: "informatik_session=irgendwas" });
+      assert.ok(r.status === 401 || r.status === 403, `${p}: ${r.status} ${await r.text()}`);
+    }
     // unbekannte Seiten unter /verwaltung/ liefern nicht die Fach-App, sondern 404
     assert.equal((await hole("/verwaltung/foo")).status, 404);
     // interne Routen nie, auch nicht mit erratenem Kopf

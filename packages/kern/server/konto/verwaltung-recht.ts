@@ -29,7 +29,7 @@ import { Hono, type Context } from "hono";
 import { HttpError } from "../errors.ts";
 import { erzeugeTor, TEILFRIST_MS, type FachTor } from "../kennzahlen/koordinator.ts";
 import { liesFachPrefs } from "./fach-prefs.ts";
-import { BELEG_FRIST_MS, BELEG_KOPF, gleichZeitkonstant, internesGeheimnis, istInternerAufruf } from "../kennzahlen/intern.ts";
+import { BELEG_FRIST_MS, BELEG_KOPF, gleichZeitkonstant, internesGeheimnis, istInternerAufruf, TEST_AUSFALL_ANTWORT, testAusfall } from "../kennzahlen/intern.ts";
 import { alle, eine, kontoFach } from "./db.ts";
 import { aktiveEinzelkinder, aktiveKlassen, hatOffenenAntrag } from "./klassenlehrkraft.ts";
 import { personDerFachPerson } from "./personen.ts";
@@ -75,7 +75,7 @@ export interface VerwaltungsSicht {
   klassenleitungen: string[];
   /** Konto-Personen mit gültig aktivem Einzelkind-Recht */
   einzelkinder: string[];
-  /** eigener offener Antrag auf Klassenleitung oder Einzelkind (Leerzustand „Dein Antrag ist eingegangen“ in „Alle Fächer“) */
+  /** eigener offener Antrag auf Klassenleitung oder Einzelkind (Leerzustand „Der Antrag ist eingegangen“ in „Alle Fächer“) */
   offenerAntrag: boolean;
 }
 
@@ -191,6 +191,10 @@ export function verwaltungInternRouten(deps: VerwaltungInternDeps): Hono {
   const jetzt = () => (deps.jetzt ? deps.jetzt() : Date.now());
   const app = new Hono();
   const nichts = (c: Context) => c.json({ error: "Nicht gefunden.", code: "nicht-gefunden" }, 404);
+  app.use("*", async (c, next) => {
+    if (istInternerAufruf(c.req.header("x-konto-intern"), env()) && await testAusfall(kontoFach(deps.db) ?? "", env())) return c.json(TEST_AUSFALL_ANTWORT, 503);
+    await next();
+  });
   app.get("/rollen-der-person", (c) => {
     if (!kontoVerwaltungAn(env()) || !istInternerAufruf(c.req.header("x-konto-intern"), env())) return nichts(c);
     const fach = kontoFach(deps.db);
@@ -307,12 +311,12 @@ export const verwaltungsTor = (o: { eigenesFach: string; eigeneRouten: Hono | nu
 
 /**
  * Rollen der Person in allen Fächern aus FAECHER, parallel, 3 Sekunden je Fach. Ein Fach, das nicht antwortet oder Unlesbares liefert, steht als
- * „nicht-erreichbar“; der Rest bleibt bedienbar.
+ * „nicht-erreichbar“; der Rest bleibt bedienbar. `nur`: allein dieses Fach fragen (ein Fach, das nicht läuft, ergibt eine leere Liste).
  */
-export async function rollenAllerFaecher(sicht: VerwaltungsSicht, o: { tor: FachTor; env?: Umgebung; jetzt?: number }): Promise<FachRollen[]> {
+export async function rollenAllerFaecher(sicht: VerwaltungsSicht, o: { tor: FachTor; env?: Umgebung; jetzt?: number; nur?: string }): Promise<FachRollen[]> {
   const env = o.env ?? process.env;
   const art: BelegArt = sicht.plattformAdmin ? "rollen-plattform" : "rollen";
-  const faecher = faecherListe(env).filter((f) => FACH_NAME.test(f));
+  const faecher = faecherListe(env).filter((f) => FACH_NAME.test(f) && (o.nur === undefined || f === o.nur));
   return Promise.all(faecher.map(async (fach): Promise<FachRollen> => {
     const leer: FachRollen = { fach, status: "nicht-erreichbar", zugeordnet: false, lehrkraft: false, admin: false };
     const beleg = bildeVerwaltungsBeleg({ person: sicht.personId, art, ziel: fach }, env, o.jetzt);
@@ -342,3 +346,15 @@ export async function fachAdminsAllerFaecher(sicht: VerwaltungsSicht, o: { tor: 
 
 /** Bestätigt mindestens ein Fach, dass die Person dort eine lebende Fach-Person mit users.role = teacher hat? (aus den Rollen je Fach) */
 export const lehrkraftBestaetigt = (faecher: readonly FachRollen[]): boolean => faecher.some((f) => f.status === "ok" && f.zugeordnet && f.lehrkraft);
+
+/**
+ * Dieselbe Frage ohne auf alle Fächer zu warten: Sobald ein Fach zustimmt, steht die Antwort fest. Sonst hielte ein hängendes Fach jede Seite für
+ * Plattform-Admins zweimal drei Sekunden auf (erst das Recht, dann die Daten). Sagt keines ja, gilt nein (fail-closed).
+ */
+export async function lehrkraftBestaetigtRasch(sicht: VerwaltungsSicht, o: { tor: FachTor; env?: Umgebung; jetzt?: number }): Promise<boolean> {
+  const faecher = faecherListe(o.env ?? process.env).filter((f) => FACH_NAME.test(f));
+  return Promise.any(faecher.map(async (nur) => {
+    if (!lehrkraftBestaetigt(await rollenAllerFaecher(sicht, { ...o, nur }))) throw new Error("nicht bestätigt");
+    return true;
+  })).catch(() => false);
+}

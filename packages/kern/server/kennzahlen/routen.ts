@@ -48,7 +48,7 @@ import { istDrosselArt, Drossel } from "./drossel.ts";
 import { berechneSchule, fachGenutzt, opakerSchluessel } from "./fach.ts";
 import { busyAntwort, istKennzahlenBusy, KennzahlenBusy } from "./fehler.ts";
 import {
-  ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, istInternerAufruf, kuerzelDesKindes, protokollKuerzel, pruefeBeleg, testAusfall,
+  ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, istInternerAufruf, kuerzelDesKindes, protokollKuerzel, pruefeBeleg, TEST_AUSFALL_ANTWORT, testAusfall,
 } from "./intern.ts";
 import { berechneSchuleSql, SCHULE_TAGE } from "./schule-sql.ts";
 import { personenSchluessel, schuleMitSchluesseln } from "./schule-schluessel.ts";
@@ -103,7 +103,7 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     if (!istInternerAufruf(c.req.header(INTERN_KOPF), env()) || !kontoUebersichtAn(env())) return c.json({ error: TEXT_KEIN_RECHT, code: "nicht-gefunden" }, 404);
     // Test-Haken (Übersichten Runde 2, Nr. 32): ein einzelner Fach-Worker lässt sich im Container nicht stoppen, deshalb antwortet dieses Fach auf
     // Teilaufrufe mit 503, damit „nicht erreichbar, der Rest bleibt sichtbar“ prüfbar ist. Nur im Testsystem (TESTSYSTEM_HINWEIS gesetzt).
-    if (testAusfall(fachKey(), env())) return c.json({ error: "Dieses Fach ist gerade nicht erreichbar.", code: "ausgefallen" }, 503, { "Retry-After": "5" });
+    if (await testAusfall(fachKey(), env())) return c.json(TEST_AUSFALL_ANTWORT, 503, { "Retry-After": "5" });
     await next();
   });
   r.notFound((c) => c.json({ error: TEXT_KEIN_RECHT, code: "nicht-gefunden" }, 404));

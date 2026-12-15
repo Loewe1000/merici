@@ -166,7 +166,7 @@ export function Matrix({ klasse, zeilen, ohneKonto, onVorschlag }: MatrixProps) 
       {ohneKonto.length > 0 && (
         <div className="ue-ohne-konto">
           <h3 className="ue-h3" id="ue-ohne-verknuepfung">Ohne Verknüpfung zwischen den Fächern ({ohneKonto.length})</h3>
-          <p className="ue-klein" style={{ margin: 0 }}>Diese Konten konnten nicht sicher einem Konto in den anderen Fächern zugeordnet werden und stehen deshalb je Fach einzeln.<span className="no-print"> Mit „Verknüpfung vorschlagen“ bittest du die Plattform-Admins, sie zusammenzuführen.</span></p>
+          <p className="ue-klein" style={{ margin: 0 }}>Diese Konten konnten nicht sicher einem Konto in den anderen Fächern zugeordnet werden und stehen deshalb je Fach einzeln.<span className="no-print"> „Verknüpfung vorschlagen“ bittet die Plattform-Admins, sie zusammenzuführen.</span></p>
           <ul className="ue-ohne-liste" aria-label="Konten ohne Verknüpfung zwischen den Fächern">{ohneKonto.map((z) => ohneZeile(z))}</ul>
         </div>
       )}

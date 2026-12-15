@@ -109,11 +109,23 @@ export function kuerzelDesKindes(fach: string, userId: string, env: Umgebung = p
 /** Kurzes Kennzeichen für die Protokollzeile (nie der Gruppenschlüssel selbst, nie eine ID) */
 export const protokollKuerzel = (text: string): string => crypto.createHash("sha256").update(text).digest("hex").slice(0, 8);
 
+/** So lange wartet ein Fach mit `KONTO_TEST_AUSFALL=<fach>:haengt`, bevor es antwortet: deutlich länger als die Teilfrist der Aufrufer (3 Sekunden) */
+const HAENGT_MS = 8_000;
+
 /**
- * Test-Haken (Übersichten Runde 2, Nr. 32): `KONTO_TEST_AUSFALL=<fach>` lässt die Teilaufrufe an dieses Fach mit 503 antworten. Wirkt nur im
+ * Test-Haken (Übersichten Runde 2, Nr. 32; Paket 17): `KONTO_TEST_AUSFALL=<fach>` lässt die Teilaufrufe an dieses Fach mit 503 antworten (Übersichten,
+ * Rollen und MCP der Verwaltung), `<fach>:haengt` erst nach Ablauf der Teilfrist. Löst mit true auf, wenn das Fach als ausgefallen gilt. Wirkt nur im
  * Testsystem (TESTSYSTEM_HINWEIS gesetzt), in der Produktion nie, auch wenn die Variable versehentlich dort steht.
  */
-export function testAusfall(fach: string, env: Umgebung = process.env): boolean {
-  if (!(env.TESTSYSTEM_HINWEIS ?? "").trim()) return false;
-  return (env.KONTO_TEST_AUSFALL ?? "").trim().toLowerCase() === fach.toLowerCase() && fach !== "";
+export async function testAusfall(fach: string, env: Umgebung = process.env): Promise<boolean> {
+  if (!(env.TESTSYSTEM_HINWEIS ?? "").trim() || fach === "") return false;
+  const wert = (env.KONTO_TEST_AUSFALL ?? "").trim().toLowerCase();
+  if (wert === `${fach.toLowerCase()}:haengt`) {
+    await new Promise((r) => setTimeout(r, HAENGT_MS));
+    return true;
+  }
+  return wert === fach.toLowerCase();
 }
+
+/** Antwort eines Fachs, das laut Test-Haken ausgefallen ist */
+export const TEST_AUSFALL_ANTWORT = { error: "Dieses Fach ist gerade nicht erreichbar.", code: "ausgefallen" } as const;

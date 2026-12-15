@@ -38,9 +38,9 @@ import { KlassenFehler } from "./klassenlehrkraft.ts";
 import { istRechtArt, vergibRecht } from "./recht.ts";
 import { plattformAdminDerAnfrage, verlangeFrisch, verlangePlattformAdmin, zweitbestaetigungAktiv, type PlattformAdminSicht } from "./plattform-admin.ts";
 import { datenOrdnerVon, protokolliereFachPersonen } from "./protokoll-betrieb.ts";
-import { faecherListe } from "./schalter.ts";
+import { faecherListe, kontoVerwaltungAn } from "./schalter.ts";
 import { leseZugriffe, ZUGRIFF_ARTEN, ZUGRIFF_TAGE, type ZugriffArt } from "./zugriff.ts";
-import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
+import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 import {
   namensMuster, pruefeVerknuepfen, probeVerknuepfen, sucheFachPersonen, SUCHE_MIN, verknuepfeFachPersonen,
   type FachGriff, type VerknuepfenErgebnis,
@@ -107,21 +107,21 @@ function vorschlagSeite(roh: KontoRoh, fach: string, userId: string | null): { f
 }
 
 /** Suchbegriff der Listen: höchstens 100 Zeichen, sonst 400; leer = keine Suche */
-function suchbegriff(c: Context): string {
+export function suchbegriff(c: Context): string {
   const roh = c.req.query("suche")?.trim() ?? "";
   if (roh.length > 100) throw new HttpError(400, "Ungültige Angabe: Suche.");
   return roh;
 }
 
 /** Ab dem wievielten Eintrag (Seiten zu je MAX_PERSONEN) */
-function startOffset(c: Context): number {
+export function startOffset(c: Context): number {
   const roh = c.req.query("offset");
   if (roh === undefined) return 0;
   if (!/^\d{1,7}$/.test(roh)) throw new HttpError(400, "Ungültige Angabe: Beginn der Liste.");
   return Number(roh);
 }
 
-const text = (wert: unknown, was: string, max = 200): string => {
+export const text = (wert: unknown, was: string, max = 200): string => {
   if (typeof wert !== "string" || !wert.trim() || wert.length > max) throw new HttpError(400, `Ungültige Angabe: ${was}.`);
   return wert.trim();
 };
@@ -137,6 +137,39 @@ function mitKontoFehlern<T>(f: () => T): T {
   } catch (e) {
     return alsHttp(e);
   }
+}
+
+/**
+ * Personen mit Zuordnung in EINEM Fach, für dessen Fach-Admin (im Fach und in der Verwaltung an der Wurzel, fach-zuordnungen-routen.ts). Nur Felder
+ * dieses Fachs: keine Quelle der Zuordnung, denn eine manuelle verriete eine Verknüpfung mit einem anderen Fach (2.5). Die Rechte prüft der Aufrufer.
+ */
+export function fachZuordnungen(roh: KontoRoh, fach: string, o: { suche: string; beginn: number }) {
+  // Suche nach Namen nur in den Fach-Zeilen dieses Fachs; ohne diese Tabelle gibt es keinen Treffer
+  const mitSuche = o.suche !== "" && FACH_NAME.test(fach) && tabelleDa(roh, `${fach}__users`);
+  const muster = o.suche ? namensMuster(o.suche) : [];
+  const teil = o.suche
+    ? (mitSuche ? `AND EXISTS (SELECT 1 FROM "${fach}__users" u WHERE u.id = z.user_id AND (${muster.map(() => "u.name LIKE ? ESCAPE '\\'").join(" OR ")}))` : "AND 0")
+    : "";
+  const args = mitSuche ? muster : [];
+  const gesamt = eine<{ n: number }>(roh, `SELECT count(*) AS n FROM konto__zuordnung z WHERE z.fach = ? ${teil}`, fach, ...args)!.n;
+  const zeilen = alle<{ user_id: string; rolle: string }>(
+    roh, `SELECT z.user_id, z.rolle FROM konto__zuordnung z WHERE z.fach = ? ${teil} ORDER BY z.user_id LIMIT ? OFFSET ?`, fach, ...args, MAX_PERSONEN, o.beginn,
+  );
+  return { personen: zeilen.map((z) => ({ userId: z.user_id, name: fachZeile(roh, fach, z.user_id)?.name ?? "", rolle: z.rolle })), gesamt, beginn: o.beginn };
+}
+
+/**
+ * Trennen durch den Fach-Admin eines Fachs. Immer dieselbe Antwort: Hat die Person keine weitere Fach-Person, gibt es nichts zu trennen („einzeln“),
+ * und das bleibt unsichtbar. 404 nur, wenn es die Person in diesem Fach nicht gibt. Rechte und frische Anmeldung prüft der Aufrufer.
+ */
+export function trenneAlsFachAdmin(k: KontoKontext, fach: string, userId: string, jetzt: string): { ok: true } {
+  if (!eine(k.roh, "SELECT 1 AS x FROM konto__zuordnung WHERE fach = ? AND user_id = ?", fach, userId)) throw new HttpError(404, "Diese Person gibt es hier nicht.");
+  try {
+    trennen(k.roh, { fach, userId }, { jetzt, von: "fach-admin", vorCommit: (r) => protokolliereFachPersonen(datenOrdnerVon(k.db), "abmeldung", r.betroffen) });
+  } catch (e) {
+    if (!(e instanceof KontoFehler && e.code === "einzeln")) alsHttp(e);
+  }
+  return { ok: true };
 }
 
 /** /api/konto/admin/* */
@@ -176,6 +209,17 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     }
   };
 
+  /**
+   * Hat die Lehrkraft dieser Anfrage auch eine Konto-Sitzung (dieselbe Person, nicht per Code)? Der Notfallzugang und andere Anmeldungen nur im Fach
+   * haben keine: Sie kommen nicht in die Verwaltung an der Wurzel und behalten deshalb die Reiter im Fach.
+   */
+  const mitKontoSitzung = (c: Context, k: KontoKontext): boolean => {
+    const u = deps.fachUser(c);
+    if (!k.sitzungAn || !u || u.role !== "teacher") return false;
+    const sitzung = kontoSitzungDesBrowsers(k, c, jetztMs());
+    return !!sitzung && !sitzung.perCode && personDerFachPerson(k.roh, k.fach, u.id) === sitzung.personId;
+  };
+
   // ---------------------------------------------------------------------------------------------------------------------------------
   // Status (für die Oberfläche; verrät nichts über andere Personen)
 
@@ -184,7 +228,11 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
       const k = kontoKontext(deps.db, deps.secure, env());
       if (!k) return { schicht: false, fachAdmin: false, plattformAdmin: false, frisch: false, zweitbestaetigung: false };
       const a = admin(c, k);
-      return { schicht: true, fachAdmin: deps.istFachAdmin(c), plattformAdmin: !!a, frisch: !!a?.frisch, zweitbestaetigung: !!a && zweitbestaetigungAktiv(env()) };
+      return {
+        schicht: true, fachAdmin: deps.istFachAdmin(c), plattformAdmin: !!a, frisch: !!a?.frisch, zweitbestaetigung: !!a && zweitbestaetigungAktiv(env()),
+        // nur mit der Verwaltung an der Wurzel: Erreicht diese Lehrkraft sie? Dann stehen „Konten“ und „Version“ dort statt im Fach
+        ...(kontoVerwaltungAn(env()) ? { kontoSitzung: mitKontoSitzung(c, k) } : {}),
+      };
     }));
   });
 
@@ -201,22 +249,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
   app.get("/fach/zuordnungen", (c) => kontoPruefung(() => {
     const k = kontext();
     fachAdmin(c);
-    const suche = suchbegriff(c);
-    const beginn = startOffset(c);
-    // Suche nach Namen nur in den Fach-Zeilen des eigenen Fachs; ohne diese Tabelle gibt es keinen Treffer
-    const mitSuche = suche !== "" && FACH_NAME.test(k.fach) && tabelleDa(k.roh, `${k.fach}__users`);
-    const muster = suche ? namensMuster(suche) : [];
-    const teil = suche
-      ? (mitSuche ? `AND EXISTS (SELECT 1 FROM "${k.fach}__users" u WHERE u.id = z.user_id AND (${muster.map(() => "u.name LIKE ? ESCAPE '\\'").join(" OR ")}))` : "AND 0")
-      : "";
-    const args = mitSuche ? muster : [];
-    const gesamt = eine<{ n: number }>(k.roh, `SELECT count(*) AS n FROM konto__zuordnung z WHERE z.fach = ? ${teil}`, k.fach, ...args)!.n;
-    const zeilen = alle<{ user_id: string; rolle: string }>(
-      k.roh, `SELECT z.user_id, z.rolle FROM konto__zuordnung z WHERE z.fach = ? ${teil} ORDER BY z.user_id LIMIT ? OFFSET ?`, k.fach, ...args, MAX_PERSONEN, beginn,
-    );
-    // nur Felder des eigenen Fachs: keine Quelle der Zuordnung (eine manuelle Zuordnung verriete eine Verknüpfung mit einem anderen Fach, 2.5)
-    const personen = zeilen.map((z) => ({ userId: z.user_id, name: fachZeile(k.roh, k.fach, z.user_id)?.name ?? "", rolle: z.rolle }));
-    return c.json({ personen, gesamt, beginn });
+    return c.json(fachZuordnungen(k.roh, k.fach, { suche: suchbegriff(c), beginn: startOffset(c) }));
   }));
 
   app.post("/fach/trennen", async (c) => {
@@ -228,14 +261,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
       if (!frischAngemeldet(fachSitzungAngelegt(deps.db, deps.fachCookie(c), jetztMs()), jetztMs())) {
         throw new HttpError(403, "Für diese Aktion ist eine frische Anmeldung nötig. Bitte erneut anmelden und es dann nochmal versuchen.", { code: "fach-frisch" });
       }
-      if (!eine(k.roh, "SELECT 1 AS x FROM konto__zuordnung WHERE fach = ? AND user_id = ?", k.fach, userId)) throw new HttpError(404, "Diese Person gibt es hier nicht.");
-      // Immer dieselbe Antwort: Hat die Person keine weitere Fach-Person, gibt es nichts zu trennen („einzeln“), und das bleibt unsichtbar
-      try {
-        trennen(k.roh, { fach: k.fach, userId }, { jetzt: jetztIso(), von: "fach-admin", vorCommit: (r) => protokoll("abmeldung", r.betroffen) });
-      } catch (e) {
-        if (!(e instanceof KontoFehler && e.code === "einzeln")) alsHttp(e);
-      }
-      return c.json({ ok: true as const });
+      return c.json(trenneAlsFachAdmin(k, k.fach, userId, jetztIso()));
     });
   });
 

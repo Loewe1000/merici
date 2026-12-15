@@ -36,6 +36,8 @@ export function useUebersichtVerfuegbar(): boolean {
 
 function Auswahl() {
   const { api: quelleApi, href: uebersichtHref, meinKonto } = useUebersichtQuelle();
+  // in der Verwaltung an der Wurzel führt der Link zu „Mein Zugang“
+  const kontoName = meinKonto === "#/konto" ? "Mein Konto" : "Mein Zugang";
   const [meine, setMeine] = useState<MeineUebersicht | null | undefined>(undefined);
   const [fehler, setFehler] = useState<ReturnType<typeof fehlerArt> | null>(null);
   useEffect(() => {
@@ -51,8 +53,8 @@ function Auswahl() {
     return (
       <Seite>
         {kopf}
-        <Empty icon={<Clock size={28} />} title="Dein Antrag ist eingegangen." text="Sobald er bestätigt ist, erscheint deine Klasse hier. Den Stand siehst du in „Mein Konto“.">
-          <a className="button secondary" href={meinKonto}>Zu Mein Konto</a>
+        <Empty icon={<Clock size={28} />} title="Der Antrag ist eingegangen." text="Sobald er bestätigt ist, erscheint die Klasse hier. Der Stand steht in jedem Fach in „Mein Konto“.">
+          <a className="button secondary" href={meinKonto}>Zu {kontoName}</a>
         </Empty>
       </Seite>
     );
@@ -61,8 +63,8 @@ function Auswahl() {
     return (
       <Seite>
         {kopf}
-        <Empty icon={<Users size={28} />} title="Diese Ansicht ist für Klassenleitungen." text="Du kannst die Klassenleitung in „Mein Konto“ beantragen.">
-          <a className="button secondary" href={meinKonto}>Zu Mein Konto</a>
+        <Empty icon={<Users size={28} />} title="Diese Ansicht ist für Klassenleitungen." text="Die Klassenleitung lässt sich in jedem Fach in „Mein Konto“ beantragen.">
+          <a className="button secondary" href={meinKonto}>Zu {kontoName}</a>
         </Empty>
       </Seite>
     );
@@ -73,7 +75,7 @@ function Auswahl() {
       {kopf}
       <section aria-labelledby="ue-l-klassen">
         <h2 id="ue-l-klassen" className="ue-h2 ue-kopf-abstand">Klassen</h2>
-        {meine.admin && <p className="ue-klein ue-admin-hinweis ue-kopf-abstand" role="note"><Lock size={14} aria-hidden="true" /> Als Admin siehst du alle Klassen. Jeder Aufruf wird protokolliert.</p>}
+        {meine.admin && <p className="ue-klein ue-admin-hinweis ue-kopf-abstand" role="note"><Lock size={14} aria-hidden="true" /> Als Admin sehen Sie alle Klassen. Jeder Aufruf wird protokolliert.</p>}
         {klassen.length === 0 ? <p className="muted">Keine Klassen mit bestätigter Klassenleitung.</p> : (
           <ul className="ue-auswahl">{klassen.map((k) => (
             <li key={k.gruppenKey}>
@@ -92,7 +94,7 @@ function Auswahl() {
             </li>
           ))}</ul>
         )}
-        {meine.antragOffen && <p className="ue-klein ue-kopf-abstand" role="note">Ein Antrag von dir ist noch offen. Den Stand siehst du in „Mein Konto“.</p>}
+        {meine.antragOffen && <p className="ue-klein ue-kopf-abstand" role="note">Ein eigener Antrag ist noch offen. Der Stand steht in jedem Fach in „Mein Konto“.</p>}
       </section>
       {meine.einzelkinder.length > 0 && (
         <section aria-labelledby="ue-l-kinder">

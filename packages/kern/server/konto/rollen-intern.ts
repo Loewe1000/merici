@@ -16,7 +16,7 @@
 
 import type { DatabaseSync } from "node:sqlite";
 import { Hono, type Context } from "hono";
-import { BELEG_KOPF, istInternerAufruf } from "../kennzahlen/intern.ts";
+import { BELEG_KOPF, istInternerAufruf, TEST_AUSFALL_ANTWORT, testAusfall } from "../kennzahlen/intern.ts";
 import { registrierteRollen, setzbareRollen, type RollenQuelle, type RollenZeile } from "../rollen-register.ts";
 import { eine, kontoFach } from "./db.ts";
 import { personDerFachPerson } from "./personen.ts";
@@ -60,6 +60,11 @@ export function rollenInternRouten(deps: RollenInternDeps): Hono {
   const app = new Hono();
   const nichts = (c: Context) => c.json({ error: "Nicht gefunden.", code: "nicht-gefunden" }, 404);
   const tuer = (c: Context): boolean => kontoVerwaltungAn(env()) && istInternerAufruf(c.req.header("x-konto-intern"), env());
+
+  app.use("*", async (c, next) => {
+    if (tuer(c) && await testAusfall(kontoFach(deps.db) ?? "", env())) return c.json(TEST_AUSFALL_ANTWORT, 503);
+    await next();
+  });
 
   /** Fach-Person einer Konto-Person in diesem Fach (users.id und users.role) oder null */
   const fachPerson = (k: KontoKontext, person: string): { id: string; role: string } | null => {

@@ -203,7 +203,7 @@ export function darfAnsichtenSehen(db: DatabaseSync, c: Context, opt: AnsichtOpt
 
 /**
  * Hat die Lehrkraft dieser Konto-Sitzung einen eigenen offenen Antrag auf Klassenleitung oder Einzelkind-Recht? Für den Leerzustand von „Alle Fächer“
- * („Dein Antrag ist eingegangen“), wenn sonst noch kein Recht besteht. Nur mit Übersicht an, gültiger Konto-Sitzung (nicht per Code) und Lehrkraft-Zuordnung.
+ * („Der Antrag ist eingegangen“), wenn sonst noch kein Recht besteht. Nur mit Übersicht an, gültiger Konto-Sitzung (nicht per Code) und Lehrkraft-Zuordnung.
  * Ein Fehler der Prüfung ergibt `false` (nur ein Hinweis, er öffnet nichts).
  */
 export function offenerAntragDerSitzung(db: DatabaseSync, c: Context, opt: AnsichtOptionen): boolean {

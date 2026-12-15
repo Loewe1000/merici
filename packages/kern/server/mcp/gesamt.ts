@@ -3,7 +3,7 @@
 // Schlüssel der Konto-Person (mmg_…, konto/mcp-schluessel.ts), fragt die Fächer des Schlüssels intern unter /<fach>/mcp und reicht die Antworten durch.
 //
 //   tools/list   alle Fächer des Schlüssels, 3 Sekunden je Fach. Ein Fach ohne Rolle „MCP“ (403), mit abgeschaltetem MCP (404) oder ohne Antwort fehlt in
-//                der Liste. Werkzeuge werden nach Name und Schema gruppiert (Texte zählen nicht zum Schema): eine Gruppe behält den Namen aus dem Fach,
+//                der Liste; ein Fach ohne Antwort nennt die Beschreibung von faecher_auflisten als „nicht erreichbar“. Werkzeuge werden nach Name und Schema gruppiert (Texte zählen nicht zum Schema): eine Gruppe behält den Namen aus dem Fach,
 //                bei mehreren heißt jede `<name>_<fach>[_<fach>]`. Immer kommt der Pflichtparameter `fach` dazu. Eigenes Werkzeug: faecher_auflisten.
 //   tools/call   Name und `fach` auflösen, `fach` entfernen, JSON-RPC an das Fach. Die Auflösung braucht keine Liste: Der Name ohne Fach-Zusatz geht an
 //                das genannte Fach, das ihn kennt oder nicht. So bleiben gemerkte Namen gültig, auch wenn beim Auflisten ein Fach fehlte.
@@ -211,9 +211,14 @@ export function mcpGesamtHandler(deps: McpGesamtDeps): Hono {
     server.setRequestHandler(ListToolsRequestSchema, async () => {
       const teile = await Promise.all(faecherVon(z).map(async (fach) => ({ fach, a: await frage(k, z, fach, "tools/list", {}, TEILFRIST_MS) })));
       const jeFach = teile.flatMap(({ fach, a }) => (a.art === "ok" && Array.isArray(a.ergebnis.tools) ? [{ fach, tools: a.ergebnis.tools as Tool[] }] : []));
+      // Ein Fach ohne Antwort steht ausdrücklich da, sonst sähe die kürzere Liste vollständig aus (fehlende Rolle und abgeschaltetes MCP sind Absicht)
+      const ausgefallen = teile.filter(({ a }) => a.art === "zeit" || a.art === "rpc-fehler" || a.art === "nicht-erreichbar").map(({ fach }) => fachName(fach));
+      const hinweis = ausgefallen.length
+        ? `Gerade nicht erreichbar: ${ausgefallen.join(", ")}. Die Werkzeuge dort fehlen in dieser Liste, bitte später neu abrufen.\n`
+        : "";
       const eigenes: Tool = {
         name: FAECHER_WERKZEUG,
-        description: "Fächer dieses Zugangs mit Stand (ok, keine-rolle, aus, gedrosselt, nicht-erreichbar) und den Hinweisen jedes Fachs (Begriffe, Vorgehen, Regeln). Zuerst aufrufen.",
+        description: hinweis + "Fächer dieses Zugangs mit Stand (ok, keine-rolle, aus, gedrosselt, nicht-erreichbar) und den Hinweisen jedes Fachs (Begriffe, Vorgehen, Regeln). Zuerst aufrufen.",
         inputSchema: { type: "object", properties: {} },
         annotations: { readOnlyHint: true },
       };
