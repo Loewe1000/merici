@@ -330,7 +330,7 @@ export function registerChallengeMcpTools({ tool, db, catalog, user, demo = fals
     gegner: z.array(idSchema).min(1).max(3),
     art: z.enum(mastery ? ["wer_uebt_mehr", "zuerst_sicher", "alle_zusammen"] : ["wer_uebt_mehr", "alle_zusammen"]),
     ...commonShape,
-    nur_aktive_kinder: z.boolean().optional().describe("nur wer_uebt_mehr: Nenner je Kind = nur Kinder mit mindestens einer zählenden Aufgabe (Standard aus)"),
+    nur_aktive_kinder: z.boolean().optional().describe("nur wer_uebt_mehr: je Tag geteilt nur durch die Kinder, die an dem Tag mindestens eine zählende Aufgabe lösen; die Tageswerte zählen zusammen (Standard aus)"),
     tageswertung: z.boolean().optional().describe("nur wer_uebt_mehr: jeden Tag ein Tagessieger, gewonnen hat die Klasse mit den meisten Tagessiegen (Standard aus)"),
     geheime_phase: secretSchema.optional().describe("nur wer_uebt_mehr, nur am letzten Abend"),
     tagesziel_je_kind: z.number().int().min(1).max(1000).optional().describe("nur alle_zusammen"),

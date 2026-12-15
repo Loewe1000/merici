@@ -936,7 +936,7 @@ test("Höchstmenge je Kind und Tag: neue Duelle 30 Punkte bzw. 12 Aufgaben, eins
   assert.match(((await res.json()) as { error: string }).error, /Höchstmenge je Kind und Tag/);
 });
 
-test("nur aktive Kinder: Nenner = Kinder mit mindestens einer zählenden Aufgabe (mindestens 1), festgeschrieben, Anzeige der Zahl in DuelClass.active", async () => {
+test("nur aktive Kinder: je Tag geteilt durch die Kinder dieses Tages, Tageswerte zusammengezählt, festgeschrieben, Anzeige der Zahl in DuelClass.active", async () => {
   const w = world();
   const d = today();
   const off = await practice(w, [w.k.b], { startsOn: addDays(d, -1), endsOn: addDays(d, 1) });
@@ -952,22 +952,25 @@ test("nur aktive Kinder: Nenner = Kinder mit mindestens einer zählenden Aufgabe
   const base = await w.json<DuelStanding>("t", `/api/duels/${off.duel.id}`);
   assert.equal(base.values[w.k.a], 3, "aus: 6 Punkte durch alle 2 Kinder");
   assert.equal(base.duel.classes[0]!.active, undefined, "aus: kein active");
-  round(w, "a2", berlinAt(d, 10), [ok(3)]);   // 3 Punkte, zweites Kind wird aktiv
+  round(w, "a2", berlinAt(d, 10), [ok(3)]);   // 3 Punkte, zweites Kind wird aktiv (heute übt nur es)
   s = await w.json<DuelStanding>("t", `/api/duels/${on.duel.id}`);
-  assert.equal(s.values[w.k.a], 4.5, "9 Punkte durch 2 aktive Kinder");
-  assert.deepEqual(s.days!.map((x) => x.values[w.k.a]), [6, 4.5], "Verlauf: gestern 6 durch 1, heute 9 durch 2");
+  assert.equal(s.values[w.k.a], 9, "gestern 6 durch 1 Kind, heute 3 durch 1 Kind");
+  assert.deepEqual(s.days!.map((x) => x.values[w.k.a]), [6, 9], "Verlauf steigt, auch wenn ein neues Kind einsteigt");
+  assert.deepEqual(s.days!.map((x) => x.gains?.[w.k.a]), [6, 3]);
+  assert.deepEqual(s.days!.map((x) => x.kids?.[w.k.a]), [1, 1]);
   assert.equal(s.duel.classes[0]!.active, 2);
+  assert.equal(s.duel.classes[0]!.points, 9, "Punkte der Klasse insgesamt");
   // Kinder sehen dieselben Werte und die Zahl der Mitmachenden (nie wer)
   const view = (await w.json<StudentDuelView[]>("a1", "/api/my-duels")).find((v) => v.standing.duel.id === on.duel.id)!;
-  assert.equal(view.standing.values[w.k.a], 4.5);
+  assert.equal(view.standing.values[w.k.a], 9);
   assert.equal(view.standing.duel.classes[0]!.active, 2);
   // Beenden schreibt Punkte und Mitmachende je Tag fest: spätere Änderungen der Runden ändern den Endstand nicht
   const ended = await w.json<DuelStanding>("t", `/api/duels/${on.duel.id}/end`, "POST");
-  assert.equal(ended.values[w.k.a], 4.5);
+  assert.equal(ended.values[w.k.a], 9);
   assert.equal(ended.winner?.classId, w.k.a);
   run(w.db, "DELETE FROM results WHERE user_id = ?", w.ids.a2);
   const after = await w.json<DuelStanding>("t", `/api/duels/${on.duel.id}`);
-  assert.equal(after.values[w.k.a], 4.5, "festgeschrieben");
+  assert.equal(after.values[w.k.a], 9, "festgeschrieben");
   assert.equal(after.duel.classes[0]!.active, 2);
 });
 

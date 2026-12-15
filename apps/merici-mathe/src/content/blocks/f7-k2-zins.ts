@@ -1,9 +1,9 @@
 // Klasse 7 · Kapitel 2, Abschnitt 2.5 Zinsrechnung (siehe f7-k2-prozent.ts).
 
-import type { Level, Rng, WorkedLine } from "../types";
+import type { Level, Mistake, Rng, WorkedLine } from "../types";
 import { pick, randInt, shuffle, text } from "./util-k1b";
 import { gcd, m } from "./util-k7b";
-import { NAMES, alsoPct, dreisatz, egap, eur, fmt, mc, mkStep as step, nf, pc, pgap } from "./util-f7-k2";
+import { NAMES, alsoPct, dreisatz, egap, eur, fmt, mc, mkStep as step, nf, pc, pgap, roundDiv } from "./util-f7-k2";
 import { Draft, draw, selM, matchM, isInt, r6, mr, saver } from "./f7-k2-basis";
 
 /** Auswahl-Lücke, bei der jede Fehlermeldung auf eine Lösungsweg-Zeile zeigt */
@@ -13,12 +13,12 @@ const selR = (options: string[], answer: number, msg: (i: number) => string | nu
 };
 
 // ===========================================================================
-// 2.5 Zinsrechnung (Jahreszinsen; Zinsen werden nie aufgerundet)
+// 2.5 Zinsrechnung (Jahreszinsen; Zinsen werden kaufmännisch auf Cent gerundet)
 // ===========================================================================
 
-interface ZCtx { key: string; kredit: boolean; t: (K: string, p: string, N: string) => string; K: [number, number] }
+export interface ZCtx { key: string; kredit: boolean; t: (K: string, p: string, N: string) => string; K: [number, number] }
 
-const ZCTX: ZCtx[] = [
+export const ZCTX: ZCtx[] = [
   { key: "sparbuch", kredit: false, t: (K, p, N) => `${N} zahlt ${K} auf ein Sparkonto ein. Die Bank zahlt ${p} Zinsen pro Jahr.`, K: [200, 5000] },
   { key: "konfirmation", kredit: false, t: (K, p, N) => `${N} legt ${K} Geldgeschenke für ein Jahr zu einem Zinssatz von ${p} an.`, K: [300, 3000] },
   { key: "opa", kredit: false, t: (K, p, N) => `Opa legt für ${N} ${K} auf einem Tagesgeldkonto an. Der Zinssatz beträgt ${p} p. a. (pro Jahr).`, K: [1000, 20000] },
@@ -33,22 +33,40 @@ const ZCTX: ZCtx[] = [
 
 const TWO_WAYS = "Dafür gibt es zwei Wege. Du brauchst nur einen davon.";
 /** Euro-Betrag (in Euro) ohne Einheit: ganze Euro ohne, sonst mit zwei Nachkommastellen; Bruchteile von Cent exakt */
-const eu = (x: number) => (isInt(r6(x) * 100) ? eur(Math.round(r6(x) * 100)).replace(" €", "") : nf(x));
+export const eu = (x: number) => (isInt(r6(x) * 100) ? eur(Math.round(r6(x) * 100)).replace(" €", "") : nf(x));
 /** Euro-Betrag (in Euro) als Text */
-const E = (x: number) => `${eu(x)} €`;
+export const E = (x: number) => `${eu(x)} €`;
 /** Cent → Text */
-const ec = (c: number) => E(c / 100);
+export const ec = (c: number) => E(c / 100);
 /** Zahlentext → TeX (Komma, Tausenderabstand, Minus) */
 const tx = (s: string) => s.replace(",", "{,}").replace(/[\s\u00a0\u202f\u2009]/g, "\\,").replace(/−/g, "-");
-const TE = (x: number) => `${tx(eu(x))}\\,\\text{€}`;
-const tn = (x: number) => tx(nf(x));
+export const TE = (x: number) => `${tx(eu(x))}\\,\\text{€}`;
+export const tn = (x: number) => tx(nf(x));
 const aligned = (rows: string[]) => `\\begin{aligned}${rows.join(" \\\\ ")}\\end{aligned}`;
 
+/** Merksatz zum kaufmännischen Runden auf Cent (Kapitelplan der Lehrkraft) */
+export const ROUND_RULE = "Ist die dritte Stelle nach dem Komma 5 oder größer, rundest du auf. Sonst rundest du ab.";
+/** Zinsen in Cent, kaufmännisch gerundet: K in Cent, pt in Zehntel-Prozent (ganzzahlig gerechnet) */
+export const zinsCent = (K: number, pt: number) => roundDiv(K * pt, 1000);
+/**
+ * Hinweise zur Rundung, wenn exact (Cent, mit Nachkommastellen) auf Z (Cent) gerundet wird: ungerundet, abgeschnitten, falsch
+ * aufgerundet. Der Rechenweg stimmt, darum nur Anmerkungen (kosten keinen Versuch). base wird zu jedem Wert addiert (Kontostand).
+ */
+export function roundMist(exact: number, Z: number, row?: number, base = 0): Mistake[] {
+  if (Z === exact) return [];
+  const at = (value: number, message: string): Mistake => ({ ...mc(base + value, message), remark: true, ...(row === undefined ? {} : { row }) });
+  const cut = Math.floor(exact);
+  return [
+    at(exact, "Richtig gerechnet. Runde noch auf Cent."),
+    ...(cut !== Z ? [at(cut, `Das ist abgeschnitten, nicht gerundet. ${ROUND_RULE}`)] : [at(cut + 1, `Das ist aufgerundet. Die dritte Stelle nach dem Komma ist kleiner als 5, also rundest du ab.`)]),
+  ];
+}
+
 /** Antwortsatz für Jahreszinsen */
-const zAns = (c: ZCtx, Zc: number) => (c.kredit ? `Nach einem Jahr sind ${ec(Zc)} Zinsen zu zahlen.` : `Nach einem Jahr gibt es ${ec(Zc)} Zinsen.`);
+export const zAns = (c: ZCtx, Zc: number) => (c.kredit ? `Nach einem Jahr sind ${ec(Zc)} Zinsen zu zahlen.` : `Nach einem Jahr gibt es ${ec(Zc)} Zinsen.`);
 
 /** Dreisatz für Z (Prozent | Wert): 100 % ≙ K, dann 1 %, dann p % (exact in Cent, ohne Abrunden) */
-const dsZ = (K: number, p: number, exact: number) => dreisatz(["Prozent", "Wert"], [
+export const dsZ = (K: number, p: number, exact: number) => dreisatz(["Prozent", "Wert"], [
   { left: ["100 %"], right: [ec(K)] },
   ...(p === 1 ? [{ left: ["1 %"], right: [ec(exact)], op: [": 100"] }] : [{ left: ["1 %"], right: [ec(K / 100)], op: [": 100"] }, { left: [pc(p)], right: [ec(exact)], op: [`· ${nf(p)}`] }]),
 ]);
@@ -73,7 +91,7 @@ const factorCalc = (Z: number, K: number, p: number) => ({
   calc: [`${ec(Z)} : ${ec(K / 100)} = ${nf(p)}`, `${nf(p)} · 1 % = ${nf(p)} %`],
 });
 /** Dreisatz für p (Wert | Prozent): K ≙ 100 %, dann 1 %, dann Z ≙ p % */
-const dsP = (K: number, Z: number, p: number) => dreisatz(["Wert", "Prozent"], [
+export const dsP = (K: number, Z: number, p: number) => dreisatz(["Wert", "Prozent"], [
   { left: [ec(K)], right: ["100 %"] },
   { left: [ec(K / 100)], right: ["1 %"], op: [": 100"] },
   { left: [ec(Z)], right: [pc(p)], op: [`· ${nf(p)}`] },
@@ -85,7 +103,7 @@ const fP = (K: number, Z: number, p: number) => aligned([
   `&= ${alsoPct(tn(p))}`,
 ]);
 /** Dreisatz für K (Prozent | Wert): s % ≙ W, dann 1 %, dann 100 % (s = p oder 100 + p) */
-const dsK = (s: number, W: number, K: number) => dreisatz(["Prozent", "Wert"], [
+export const dsK = (s: number, W: number, K: number) => dreisatz(["Prozent", "Wert"], [
   { left: [pc(s)], right: [ec(W)] },
   { left: ["1 %"], right: [ec(K / 100)], op: [`: ${nf(s)}`] },
   { left: ["100 %"], right: [ec(K)], op: ["· 100"] },
@@ -106,9 +124,9 @@ const fKE = (Ec: number, p: number, K: number) => aligned([
 ]);
 
 /** Kapital in Cent aus dem Bereich des Kontexts, Vielfaches von step Euro */
-const kIn = (rng: Rng, c: ZCtx, stepEur: number) => randInt(rng, Math.ceil(c.K[0] / stepEur), Math.floor(c.K[1] / stepEur)) * stepEur * 100;
+export const kIn = (rng: Rng, c: ZCtx, stepEur: number) => randInt(rng, Math.ceil(c.K[0] / stepEur), Math.floor(c.K[1] / stepEur)) * stepEur * 100;
 
-const zAnswer = (c: ZCtx) => (c.kredit ? "Zinsen, die zu zahlen sind: " : "Zinsen nach einem Jahr: ");
+export const zAnswer = (c: ZCtx) => (c.kredit ? "Zinsen, die zu zahlen sind: " : "Zinsen nach einem Jahr: ");
 
 
 // zins-begriffe ---------------------------------------------------------------
@@ -176,7 +194,7 @@ export function zinsBegriffe(level: Level, rng: Rng): Draft {
   if (level === 2) {
     const K = randInt(rng, 2, 90) * pick(rng, [10, 50, 100]);
     const p = pick(rng, [1, 1.5, 2, 2.5, 3, 4, 5, 0.5]);
-    const Z = Math.floor(K * p) ; // Cent
+    const Z = Math.round(K * p); // Cent (K in Euro ist ein Vielfaches von 10, p hat höchstens eine Nachkommastelle: ganzzahlig)
     const [a, b] = shuffle(rng, NAMES).slice(0, 2);
     const s = pick(rng, [
       { key: "geschwister", t: `${a} leiht ${b} ${eur(K * 100)} für ein Jahr. Nach einem Jahr gibt ${b} das Geld zurück und legt ${ec(Z)} dazu. Das sind ${pc(p)} des geliehenen Betrags.` },
@@ -203,7 +221,7 @@ export function zinsBegriffe(level: Level, rng: Rng): Draft {
   const Kc = randInt(rng, 20, 600) * 1000 / pick(rng, [1, 2, 10]);
   const K = Math.round(Kc);
   const p = pick(rng, [1, 1.5, 2, 2.5, 3, 0.5, 1.2]);
-  const Z = Math.floor((K * p) / 100);
+  const Z = zinsCent(K, Math.round(p * 10));
   const E_ = K + Z;
   const s = pick(rng, [
     `${N} hatte ${ec(K)} auf dem Sparkonto. Die Bank zahlt ${pc(p)} pro Jahr und schreibt nach einem Jahr ${ec(Z)} gut. Jetzt hat ${N} ${ec(E_)}.`,
@@ -241,21 +259,21 @@ export function jahreszinsen(level: Level, rng: Rng): Draft {
     pt = pick(rng, [5, 15, 23, 12, 8, 25, 17, 9, 35]);
   } else {
     pt = pick(rng, [5, 9, 12, 15, 21, 18, 23, 7, 13]);
-    const needFloor = rng() < 0.9;
+    const needRound = rng() < 0.9;
     const kStep = 1000 / gcd(pt, 1000);
-    K = needFloor ? draw(() => randInt(rng, c.K[0] * 100, c.K[1] * 100), (k) => (k * pt) % 1000 !== 0) : kStep * randInt(rng, Math.ceil((c.K[0] * 100) / kStep), Math.floor((c.K[1] * 100) / kStep));
+    K = needRound ? draw(() => randInt(rng, c.K[0] * 100, c.K[1] * 100), (k) => (k * pt) % 1000 !== 0) : kStep * randInt(rng, Math.ceil((c.K[0] * 100) / kStep), Math.floor((c.K[1] * 100) / kStep));
   }
   const exact = (K * pt) / 1000; // Cent
-  const Z = Math.floor(exact);
+  const Z = zinsCent(K, pt);
   const p = pt / 10;
   const twoWays = K % 100 === 0; // nur dann hat 1 % höchstens zwei Nachkommastellen: sonst nur die Formel
-  const floorRow = twoWays ? 3 : 2; // Zeile „Auf Cent abrunden“ im Lösungsweg (Stufe 3)
+  const floorRow = twoWays ? 3 : 2; // Zeile „Auf Cent runden“ im Lösungsweg (Stufe 3)
   const zMist = [
-    ...(Z !== Math.ceil(exact) ? [{ ...mc(Math.ceil(exact), "Hier wird auf Cent abgerundet. Die Stellen hinter den Cent werden abgeschnitten."), row: floorRow }] : []),
+    ...roundMist(exact, Z, floorRow),
     { ...mc(K + Z, c.kredit ? "Das ist schon der Rückzahlungsbetrag. Gefragt sind nur die Zinsen." : "Das ist schon der Kontostand. Gefragt sind nur die Zinsen."), row: 1 },
-    { ...mc(Math.floor((K * 10) / pt), `Du hast durch ${nf(p)} geteilt. Rechne erst 1 % (durch 100), dann mal ${nf(p)}.`), row: 1 },
+    { ...mc(roundDiv(K * 10, pt), `Du hast durch ${nf(p)} geteilt. Rechne erst 1 % (durch 100), dann mal ${nf(p)}.`), row: 1 },
   ];
-  const expl = `${pc(p)} von ${ec(K)} sind ${Z !== exact ? `${ec(exact)}. Auf Cent abgerundet sind das ${ec(Z)}.` : `${ec(Z)}.`}`;
+  const expl = `${pc(p)} von ${ec(K)} sind ${Z !== exact ? `${ec(exact)}. Auf Cent gerundet sind das ${ec(Z)}.` : `${ec(Z)}.`}`;
   if (level === 1) {
     return {
       context: "zinsen: " + c.key,
@@ -291,7 +309,7 @@ export function jahreszinsen(level: Level, rng: Rng): Draft {
       ],
     };
   }
-  const floorLine: WorkedLine[] = Z !== exact ? [{ title: "Auf Cent abrunden", text: "Zinsen werden auf Cent abgerundet. Die Stellen hinter den Cent fallen weg.", calc: [`Z ≈ ${ec(Z)}`] }] : [];
+  const floorLine: WorkedLine[] = Z !== exact ? [{ title: "Auf Cent runden", text: `Zinsen werden kaufmännisch auf Cent gerundet. ${ROUND_RULE}`, calc: [`Z ≈ ${ec(Z)}`] }] : [];
   const worked: WorkedLine[] = [
     { title: "Gegeben und gesucht", text: `Gegeben: K = ${ec(K)}, p % = ${pc(p)}. Gesucht: Z.${twoWays ? ` ${TWO_WAYS}` : ""}` },
     ...(twoWays ? [{ title: "Weg 1: Dreisatz", text: `Das Kapital ${ec(K)} entspricht 100 %. Du rechnest auf 1 % und dann mal ${nf(p)}, denn ${pc(p)} sind ${nf(p)} mal 1 %.`, show: [dsZ(K, p, exact)] }] : []),
@@ -304,8 +322,8 @@ export function jahreszinsen(level: Level, rng: Rng): Draft {
     intro: [text(c.t(eur(K), pc(p), N))],
     steps: [{
       ...step(
-        `Berechne die Jahreszinsen.${level === 3 ? " Runde auf Cent ab." : ""}`,
-        [text(zAnswer(c), egap(Z, level === 3 ? [...zMist, ...(Z !== exact ? [{ value: exact, message: "Richtig gerechnet, runde noch auf Cent ab.", remark: true, row: floorRow }] : [])] : zMist))],
+        `Berechne die Jahreszinsen.${level === 3 ? " Runde auf Cent." : ""}`,
+        [text(zAnswer(c), egap(Z, zMist))],
         `Was ist gegeben, was ist gesucht? Das Kapital ${eur(K)} entspricht 100 %.`,
         expl,
         level === 3
@@ -521,20 +539,20 @@ export function kontostand(level: Level, rng: Rng): Draft {
     const sv = saver(rng, N);
     const [p1, p2] = draw(() => [pick(rng, [10, 15, 20, 25, 30, 35, 40]), pick(rng, [10, 15, 20, 25, 30, 35, 40])], ([a, b]) => a !== b);
     const x1 = (K * p1) / 1000;
-    const Z1 = Math.floor(x1);
+    const Z1 = zinsCent(K, p1);
     const K1 = K + Z1;
     const x2 = (K1 * p2) / 1000;
-    const Z2 = Math.floor(x2);
+    const Z2 = zinsCent(K1, p2);
     const K2 = K1 + Z2;
     return {
       context: "zwei-jahre: " + sv.key,
       intro: [text(`${sv.who} legt ${eur(K)} für zwei Jahre an. Im 1. Jahr gibt es ${pc(p1 / 10)} Zinsen, im 2. Jahr ${pc(p2 / 10)}. Die Zinsen bleiben auf dem Konto.`)],
       steps: [{
         ...step(
-          "Berechne den Kontostand nach jedem Jahr. Runde die Zinsen auf Cent ab.",
+          "Berechne den Kontostand nach jedem Jahr. Runde die Zinsen auf Cent.",
           [
             text("nach dem 1. Jahr: ", egap(K1, [{ ...mc(Z1, "Das sind nur die Zinsen. Addiere sie zum Kapital."), row: 1 }])),
-            text("nach dem 2. Jahr: ", egap(K2, [{ ...mc(K1 + Math.floor((K * p2) / 1000), "Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam. Rechne die Zinsen vom Kontostand nach dem 1. Jahr."), row: 2 }, ...(Math.round((K1 * p2) / 1000) !== Z2 ? [{ ...mc(K1 + Math.round((K1 * p2) / 1000), "Die Zinsen werden auf Cent abgerundet, nicht aufgerundet."), row: 2 }] : []), { ...mc(K + Math.floor((K * (p1 + p2)) / 1000), "Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam. Rechne die Zinsen vom Kontostand nach dem 1. Jahr."), row: 2 }])),
+            text("nach dem 2. Jahr: ", egap(K2, [{ ...mc(K1 + zinsCent(K, p2), "Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam. Rechne die Zinsen vom Kontostand nach dem 1. Jahr."), row: 2 }, ...roundMist(x2, Z2, 2, K1), { ...mc(K + zinsCent(K, p1 + p2), "Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam. Rechne die Zinsen vom Kontostand nach dem 1. Jahr."), row: 2 }])),
           ],
           `Wie viel Euro Zinsen bringen ${eur(K)} bei ${pc(p1 / 10)}, und wie hoch ist dann der Kontostand?`,
           `Im 1. Jahr gibt es ${ec(Z1)} Zinsen, der Kontostand ist ${ec(K1)}. Im 2. Jahr gibt es ${ec(Z2)} Zinsen, der Kontostand ist ${ec(K2)}.`,
@@ -542,8 +560,8 @@ export function kontostand(level: Level, rng: Rng): Draft {
         ),
         worked: [
           { title: "Gegeben und gesucht", text: `Gegeben: K = ${ec(K)}, im 1. Jahr ${pc(p1 / 10)}, im 2. Jahr ${pc(p2 / 10)}. Gesucht: der Kontostand nach jedem Jahr.` },
-          { title: "1. Jahr, Zinsen und Kontostand", text: `Du rechnest die Zinsen vom Kapital und addierst sie.${Z1 !== x1 ? " Zinsen werden auf Cent abgerundet." : ""}`, math: fZ(K, p1 / 10, x1, Z1, true) },
-          { title: "2. Jahr, Zinsen und Kontostand", text: `Am Ende des 1. Jahres liegen ${ec(K1)} auf dem Konto. Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam.${Z2 !== x2 ? " Wieder wird auf Cent abgerundet." : ""}`, math: fZ(K1, p2 / 10, x2, Z2, true, true) },
+          { title: "1. Jahr, Zinsen und Kontostand", text: `Du rechnest die Zinsen vom Kapital und addierst sie.${Z1 !== x1 ? ` Zinsen werden auf Cent gerundet. ${ROUND_RULE}` : ""}`, math: fZ(K, p1 / 10, x1, Z1, true) },
+          { title: "2. Jahr, Zinsen und Kontostand", text: `Am Ende des 1. Jahres liegen ${ec(K1)} auf dem Konto. Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam.${Z2 !== x2 ? ` Wieder wird auf Cent gerundet. ${ROUND_RULE}` : ""}`, math: fZ(K1, p2 / 10, x2, Z2, true, true) },
           { title: "Antwort", text: `Nach dem 1. Jahr sind es ${ec(K1)}, nach dem 2. Jahr ${ec(K2)}.` },
         ],
       }],
@@ -554,18 +572,18 @@ export function kontostand(level: Level, rng: Rng): Draft {
     const K = randInt(rng, 10, 95) * 100;
     const pt = pick(rng, [10, 20, 30, 40, 50, 25, 15]);
     const exact = (K * pt) / 1000;
-    const Z = Math.floor(exact);
+    const Z = zinsCent(K, pt);
     const thing = pick(rng, ["einen Rucksack", "ein Konzertticket", "ein Videospiel", "neue Fußballschuhe", "ein Buch", "einen Kopfhörer"]);
     const p = pt / 10;
-    const floorLine: WorkedLine[] = Z !== exact ? [{ title: "Auf Cent abrunden", text: "Zinsen werden auf Cent abgerundet. Die Stellen hinter den Cent fallen weg.", calc: [`Z ≈ ${ec(Z)}`] }] : [];
+    const floorLine: WorkedLine[] = Z !== exact ? [{ title: "Auf Cent runden", text: `Zinsen werden kaufmännisch auf Cent gerundet. ${ROUND_RULE}`, calc: [`Z ≈ ${ec(Z)}`] }] : [];
     const addRow = 3 + floorLine.length;
     return {
       context: "leihen: " + thing,
       intro: [text(`${a} möchte ${thing} kaufen und leiht sich dafür ${eur(K)} von ${b} für ein Jahr. ${b} verlangt ${pc(pt / 10)} Zinsen.`)],
       steps: [{
         ...step(
-          `Wie viel Euro muss ${a} nach einem Jahr insgesamt zurückzahlen?${isInt((K * pt) / 1000) ? "" : " Runde die Zinsen auf Cent ab."}`,
-          [text("Rückzahlung: ", egap(K + Z, [{ ...mc(Z, "Das sind nur die Zinsen. Das geliehene Geld muss auch zurück."), row: addRow }, { ...mc(K + (pt / 10) * 100, `Du hast ${nf(pt / 10)} € addiert. Es sind ${pc(pt / 10)} von ${eur(K)}.`), row: 1 }, ...(isInt((K * pt) / 1000) ? [] : [{ ...mc(K + Math.ceil((K * pt) / 1000), "Hier wird auf Cent abgerundet. Zinsen werden nicht aufgerundet."), row: 3 }])]))],
+          `Wie viel Euro muss ${a} nach einem Jahr insgesamt zurückzahlen?${isInt((K * pt) / 1000) ? "" : " Runde die Zinsen auf Cent."}`,
+          [text("Rückzahlung: ", egap(K + Z, [{ ...mc(Z, "Das sind nur die Zinsen. Das geliehene Geld muss auch zurück."), row: addRow }, { ...mc(K + (pt / 10) * 100, `Du hast ${nf(pt / 10)} € addiert. Es sind ${pc(pt / 10)} von ${eur(K)}.`), row: 1 }, ...roundMist(exact, Z, 3, K)]))],
           `Was ist gegeben, was ist gesucht? Wie viel sind ${pc(p)} von ${eur(K)}, und was kommt dazu?`,
           `Die Zinsen sind ${ec(Z)}. Dazu kommt das geliehene Geld, zusammen ${ec(K + Z)}.`,
           pt === 10 ? `Der Zinssatz ist 1 %. Wie viel ist der hundertste Teil von ${eur(K)}?` : `Wie viel Euro sind 1 % von ${eur(K)}? Wie kommst du von 1 % auf ${pc(p)}?`,
@@ -631,8 +649,8 @@ function feeBlock(K: number, pHigh: number, pLow: number, fee: number, swap: boo
   const rB = swap ? pHigh : pLow;
   const gA = swap ? 0 : fee;
   const gB = swap ? fee : 0;
-  const zA = Math.floor((K * rA) / 1000);
-  const zB = Math.floor((K * rB) / 1000);
+  const zA = zinsCent(K, rA);
+  const zB = zinsCent(K, rB);
   const eA = zA - gA;
   const eB = zB - gB;
   const fb = swap ? "Bank B" : "Bank A";
@@ -674,27 +692,28 @@ export function angebote(level: Level, rng: Rng): Draft {
       // Angebote zufällig auf Bank A und B verteilen (sonst wäre beim Mittelwert-Angebot immer B besser)
       const [a, b, c, d] = variant !== "swap" && rng() < 0.5 ? [c0, d0, a0, b0] : [a0, b0, c0, d0];
       const end = (p1: number, p2: number) => {
-        const k1 = K + Math.floor((K * p1) / 1000);
-        return k1 + Math.floor((k1 * p2) / 1000);
+        const k1 = K + zinsCent(K, p1);
+        return k1 + zinsCent(k1, p2);
       };
       const eA = end(a, b);
       const eB = end(c, d);
-      const endR = (p1: number, p2: number) => {
-        const k1 = K + Math.round((K * p1) / 1000);
-        return k1 + Math.round((k1 * p2) / 1000);
+      /** Endbetrag, wenn die Zinsen jedes Jahr abgeschnitten statt gerundet werden */
+      const endCut = (p1: number, p2: number) => {
+        const k1 = K + Math.floor((K * p1) / 1000);
+        return k1 + Math.floor((k1 * p2) / 1000);
       };
-      const upMist = (e: number, p1: number, p2: number) => (endR(p1, p2) !== e ? [mc(endR(p1, p2), "Die Zinsen werden jedes Jahr auf Cent abgerundet, nicht aufgerundet.")] : []);
+      const upMist = (e: number, p1: number, p2: number): Mistake[] => (endCut(p1, p2) !== e ? [{ ...mc(endCut(p1, p2), `Das ist abgeschnitten, nicht gerundet. ${ROUND_RULE}`), remark: true }] : []);
       const cmp = eA > eB ? 0 : eB > eA ? 1 : 2;
       /** Zeilen für eine Bank: 1. Jahr, 2. Jahr */
       const bankLines = (bank: string, p1: number, p2: number): WorkedLine[] => {
         const x1 = (K * p1) / 1000;
-        const Z1 = Math.floor(x1);
+        const Z1 = zinsCent(K, p1);
         const k1 = K + Z1;
         const x2 = (k1 * p2) / 1000;
-        const Z2 = Math.floor(x2);
+        const Z2 = zinsCent(k1, p2);
         return [
-          { title: `${bank}, 1. Jahr`, text: `Du rechnest die Zinsen vom Kapital und addierst sie.${Z1 !== x1 ? " Zinsen werden auf Cent abgerundet." : ""}`, math: fZ(K, p1 / 10, x1, Z1, true, bank !== "Bank A") },
-          { title: `${bank}, 2. Jahr`, text: `Der Kontostand ${ec(k1)} ist jetzt das Kapital.${Z2 !== x2 ? " Wieder wird auf Cent abgerundet." : ""}`, math: fZ(k1, p2 / 10, x2, Z2, true, true) },
+          { title: `${bank}, 1. Jahr`, text: `Du rechnest die Zinsen vom Kapital und addierst sie.${Z1 !== x1 ? ` Zinsen werden auf Cent gerundet. ${ROUND_RULE}` : ""}`, math: fZ(K, p1 / 10, x1, Z1, true, bank !== "Bank A") },
+          { title: `${bank}, 2. Jahr`, text: `Der Kontostand ${ec(k1)} ist jetzt das Kapital.${Z2 !== x2 ? ` Wieder wird auf Cent gerundet. ${ROUND_RULE}` : ""}`, math: fZ(k1, p2 / 10, x2, Z2, true, true) },
         ];
       };
       return {
@@ -702,14 +721,14 @@ export function angebote(level: Level, rng: Rng): Draft {
         intro: [text(`${N} will ${eur(K)} für zwei Jahre anlegen. Die Zinsen bleiben auf dem Konto. Bank A zahlt im 1. Jahr ${pc(a / 10)}, im 2. Jahr ${pc(b / 10)}. Bank B zahlt im 1. Jahr ${pc(c / 10)}, im 2. Jahr ${pc(d / 10)}.`)],
         steps: [{
           ...step(
-            "Berechne das Guthaben nach zwei Jahren. Runde die Zinsen jedes Jahr auf Cent ab. Welche Bank ist besser?",
+            "Berechne das Guthaben nach zwei Jahren. Runde die Zinsen jedes Jahr auf Cent. Welche Bank ist besser?",
             [
-              text("Bank A: ", egap(eA, [{ ...mc(K + Math.floor((K * (a + b)) / 1000), "Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam."), row: 2 }, ...upMist(eA, a, b).map((x) => ({ ...x, row: 2 }))])),
-              text("Bank B: ", egap(eB, [{ ...mc(K + Math.floor((K * (c + d)) / 1000), "Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam."), row: 4 }, ...upMist(eB, c, d).map((x) => ({ ...x, row: 4 }))])),
+              text("Bank A: ", egap(eA, [{ ...mc(K + zinsCent(K, a + b), "Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam."), row: 2 }, ...upMist(eA, a, b).map((x) => ({ ...x, row: 2 }))])),
+              text("Bank B: ", egap(eB, [{ ...mc(K + zinsCent(K, c + d), "Im 2. Jahr bringt auch das Geld Zinsen, das im 1. Jahr dazukam."), row: 4 }, ...upMist(eB, c, d).map((x) => ({ ...x, row: 4 }))])),
               text("Besser ist ", selR(["Bank A", "Bank B", "keine, beide gleich"], cmp, (i) => (i === 2 ? "Die beiden Endbeträge sind nicht gleich hoch." : "Vergleiche die beiden Beträge nach zwei Jahren. Welcher ist größer?"), 5), "."),
             ],
             `Wie hoch ist der Kontostand bei Bank A nach dem 1. Jahr? Rechne erst nur dieses Jahr mit ${eur(K)}.`,
-            `Bank A hat nach dem 1. Jahr ${ec(K + Math.floor((K * a) / 1000))} und nach dem 2. Jahr ${ec(eA)}. Bank B hat nach dem 1. Jahr ${ec(K + Math.floor((K * c) / 1000))} und nach dem 2. Jahr ${ec(eB)}.${cmp === 2 ? " Die Reihenfolge der Zinssätze spielt keine Rolle." : ""}`,
+            `Bank A hat nach dem 1. Jahr ${ec(K + zinsCent(K, a))} und nach dem 2. Jahr ${ec(eA)}. Bank B hat nach dem 1. Jahr ${ec(K + zinsCent(K, c))} und nach dem 2. Jahr ${ec(eB)}.${cmp === 2 ? " Die Reihenfolge der Zinssätze spielt keine Rolle." : ""}`,
             `Im 2. Jahr rechnest du die Zinsen vom neuen Kontostand, nicht von ${eur(K)}.`,
           ),
           worked: [
@@ -724,8 +743,8 @@ export function angebote(level: Level, rng: Rng): Draft {
     const general = rng() < 0.3;
     const aWins = !general && rng() < 0.6; // Bank mit Gebühr gewinnt
     const { K, fee, pA, pB } = draw(() => ({ K: randInt(rng, 3, 100) * 10000, fee: pick(rng, [5, 8, 10, 12, 15, 20]) * 100, pA: pick(rng, [20, 25, 30, 35]), pB: pick(rng, [8, 10, 12, 15]) }), (x) => {
-      const a = Math.floor((x.K * x.pA) / 1000) - x.fee;
-      const b = Math.floor((x.K * x.pB) / 1000);
+      const a = zinsCent(x.K, x.pA) - x.fee;
+      const b = zinsCent(x.K, x.pB);
       return a >= 100 && Math.abs(a - b) >= 50 && (a > b) === aWins && (!general || x.K <= 200000);
     });
     const nK = K / 10000;
@@ -767,8 +786,8 @@ export function angebote(level: Level, rng: Rng): Draft {
   const K = randInt(rng, 4, 100) * 10000;
   if (level === 1) {
     const [pA, pB] = draw(() => [pick(rng, [5, 8, 10, 12, 15, 18, 20, 25]), pick(rng, [5, 8, 10, 12, 15, 18, 20, 25])], ([x, y]) => x !== y);
-    const zA = Math.floor((K * pA) / 1000);
-    const zB = Math.floor((K * pB) / 1000);
+    const zA = zinsCent(K, pA);
+    const zB = zinsCent(K, pB);
     return {
       context: "zinsvergleich: " + sv.key,
       intro: [text(`${N} will ${eur(K)} für ein Jahr anlegen. Bank A bietet ${pc(pA / 10)} Zinsen, Bank B ${pc(pB / 10)}.`)],
@@ -794,8 +813,8 @@ export function angebote(level: Level, rng: Rng): Draft {
   const kind = pick(rng, ["Provision", "Kontogebühr"]);
   const aWins = rng() < 0.5; // Bank mit Gebühr gewinnt
   const { pA, pB, fee } = draw(() => ({ pA: pick(rng, [15, 18, 20, 22, 25, 30]), pB: pick(rng, [8, 10, 12, 14]), fee: pick(rng, [3, 5, 8, 10, 12, 15, 20, 25, 30, 40]) * 100 }), (x) => {
-    const a = Math.floor((K * x.pA) / 1000) - x.fee;
-    const b = Math.floor((K * x.pB) / 1000);
+    const a = zinsCent(K, x.pA) - x.fee;
+    const b = zinsCent(K, x.pB);
     return Math.abs(a - b) >= 50 && a >= 100 && (a > b) === aWins;
   });
   const swap = (K / 10000) % 2 === 1; // aus dem gezogenen Kapital: welche Bank die Gebühr hat

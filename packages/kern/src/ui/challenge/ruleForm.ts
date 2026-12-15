@@ -90,7 +90,7 @@ export const capSentence = (cap: number | null, unit: ScoreUnit) =>
   cap === null ? "Keine Höchstmenge je Kind und Tag." : `Höchstens ${togetherCount(cap, unitWordOf(unit))} je Kind und Tag.`;
 
 export const denominatorSentence = (activeOnly: boolean, unit: ScoreUnit = "points") =>
-  activeOnly ? `${unitWordOf(unit)} geteilt nur durch die Kinder, die mitmachen.` : `${unitWordOf(unit)} geteilt durch alle Kinder der Klasse.`;
+  activeOnly ? `${unitWordOf(unit)} je Tag geteilt nur durch die Kinder, die an dem Tag üben.` : `${unitWordOf(unit)} geteilt durch alle Kinder der Klasse.`;
 
 export const DAY_WINS_TEXT = "Jeder Tag zählt einzeln.";
 export const GOAL_COUNTS_TEXT = "Wertung: Tagessieg 2 Punkte, geschafftes Tagesziel 1 Punkt.";
@@ -134,7 +134,7 @@ export const WHY = {
   secretDuel: "Am letzten Abend ab einer Uhrzeit sehen die Kinder nicht mehr, wie viel die Klassen üben. Gezählt wird weiter. Am nächsten Morgen wird automatisch aufgelöst, oder du löst vorher auf.",
   togetherTeam: "Je Tag zählt höchstens das Tagesziel der Klasse. Geschafft ist es, wenn das Gesamtziel erreicht ist und jedes Team an mindestens 2 Tagen seinen vollen Anteil gebracht hat.",
   togetherDuel: "Je Tag zählt höchstens das Tagesziel aller Klassen. Geschafft ist es, wenn das Gesamtziel erreicht ist und jede Klasse an mindestens 2 Tagen ihren vollen Anteil gebracht hat.",
-  denominator: "Standard sind alle Kinder der Klasse, so zählt auch, wer nicht mitmacht. Mit „Nur Kinder, die mitmachen“ zählen nur Kinder mit mindestens einer zählenden Aufgabe.",
+  denominator: "Standard sind alle Kinder der Klasse, so zählt auch, wer nicht mitmacht. Mit „Nur Kinder, die mitmachen“ wird jeden Tag nur durch die Kinder geteilt, die an dem Tag mindestens eine zählende Aufgabe lösen. Wer nicht jeden Tag üben kann, zieht die Klasse an den anderen Tagen nicht herunter.",
   dayWins: "Jeden Tag gewinnt die Klasse mit den meisten Punkten je Kind an diesem Tag. Am Ende gewinnt, wer die meisten Tage gewonnen hat. Ein Endspurt entscheidet nur den letzten Tag.",
   mastery: "Gemessen wird der Anteil der Übungen, die neu sicher sind. Wer das Ziel zuerst erreicht, gewinnt.",
 } as const;

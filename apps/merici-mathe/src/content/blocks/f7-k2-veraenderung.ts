@@ -16,15 +16,15 @@ const at = (mk: Mistake, row: number): Mistake => ({ ...mk, row });
 const TWO = "Dafür gibt es zwei Wege. Du brauchst nur einen davon.";
 
 /** Zahl für TeX: Dezimalkomma als {,}, Tausendertrenner als dünner Abstand */
-const tm = (s: string) => s.replace(/,/g, "{,}").replace(/\s/g, "\\,");
+export const tm = (s: string) => s.replace(/,/g, "{,}").replace(/\s/g, "\\,");
 
 /** Geld aus Cent (auch halbe Cent), ganze Euro ohne „,00“ */
-const em = (c: number) => (isInt(c) ? eur(Math.round(c)) : nf(c / 100) + " €");
+export const em = (c: number) => (isInt(c) ? eur(Math.round(c)) : nf(c / 100) + " €");
 
 /** Geld aus Cent als TeX mit Einheit */
-const tE = (cents: number) => tm(em(cents).replace(/\s€$/, "")) + "\\,\\text{€}";
+export const tE = (cents: number) => tm(em(cents).replace(/\s€$/, "")) + "\\,\\text{€}";
 
-const aligned = (rows: string[]) => `\\begin{aligned}${rows.join(" \\\\ ")}\\end{aligned}`;
+export const aligned = (rows: string[]) => `\\begin{aligned}${rows.join(" \\\\ ")}\\end{aligned}`;
 
 /** Dreisatz-Schema Prozentwert gesucht: 100 % ≙ G, 1 %, p % ≙ W (G und W in Cent) */
 const dsEuro = (G: number, p: number, W: number): Content => dreisatz(["Prozent", "Wert"], [
@@ -163,7 +163,7 @@ export function umAuf(level: Level, rng: Rng): Draft {
 
 // pveraend-neuer-wert ---------------------------------------------------------
 
-const UP_ITEMS = [
+export const UP_ITEMS = [
   { key: "monatskarte", t: (G: string, p: string) => `Eine Schülermonatskarte kostet ${G}. Im neuen Jahr wird sie um ${p} teurer.`, q: "Wie viel kostet die Monatskarte jetzt?", min: 20, max: 60 },
   { key: "verein", t: (G: string, p: string) => `Der Jahresbeitrag im Schwimmverein beträgt ${G}. Er wird um ${p} erhöht.`, q: "Wie hoch ist der Beitrag jetzt?", min: 60, max: 300 },
   { key: "handy", t: (G: string, p: string) => `Ein Handyvertrag kostet ${G} im Monat. Der Preis steigt um ${p}.`, q: "Wie viel kostet der Vertrag jetzt im Monat?", min: 10, max: 40 },
@@ -326,9 +326,9 @@ export function neuerWert(level: Level, rng: Rng): Draft {
 
 // pveraend-prozentsatz --------------------------------------------------------
 
-interface ChCtx { key: string; u: "€" | ""; un: string; one?: string; dat?: string; t: (a: string, b: string, first: "alt" | "neu") => string; what: string; G: [number, number, number]; upOnly?: boolean; pMax: number }
+export interface ChCtx { key: string; u: "€" | ""; un: string; one?: string; dat?: string; t: (a: string, b: string, first: "alt" | "neu") => string; what: string; G: [number, number, number]; upOnly?: boolean; pMax: number }
 
-const CH_CTX: ChCtx[] = [
+export const CH_CTX: ChCtx[] = [
   { key: "fahrschein", u: "€", un: "", t: (a, b, f) => (f === "alt" ? `Ein Busfahrschein kostete ${a}. Jetzt kostet er ${b}.` : `Ein Busfahrschein kostet jetzt ${b}. Vorher kostete er ${a}.`), what: "der Preis", G: [120, 400, 10], upOnly: true, pMax: 30 },
   { key: "eis", u: "€", un: "", t: (a, b, f) => (f === "alt" ? `Eine Kugel Eis kostete letzten Sommer ${a}, in diesem Sommer ${b}.` : `Eine Kugel Eis kostet in diesem Sommer ${b}, letzten Sommer waren es ${a}.`), what: "der Preis", G: [100, 200, 10], upOnly: true, pMax: 30 },
   { key: "verein", u: "", un: "Mitglieder", one: "Mitglied", dat: "Mitgliedern", t: (a, b, f) => (f === "alt" ? `Ein Gartenverein hatte ${a} Mitglieder. Jetzt sind es ${b}.` : `Ein Gartenverein hat jetzt ${b} Mitglieder. Vor einem Jahr waren es ${a}.`), what: "die Mitgliederzahl", G: [80, 400, 4], pMax: 50 },

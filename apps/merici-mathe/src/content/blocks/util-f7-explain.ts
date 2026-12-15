@@ -46,6 +46,8 @@ function topicOf(_instruction: string, _hint: string, _explanation: string, bloc
   if (blockId?.startsWith("gleichung-")) return "gleichung";
   if (blockId === "zins-begriffe") return "prozent-begriffe";
   if (blockId?.startsWith("zinseszins-")) return "zinseszins";
+  if (blockId?.startsWith("zins-") && blockId.endsWith("-dreisatz")) return "zins-dreisatz";
+  if (blockId?.startsWith("zins-") && blockId.endsWith("-formel")) return "zins-formel";
   if (blockId?.startsWith("zins-")) return "zins";
   if (blockId === "rat-sub-berechnen") return "vorzeichen-subtraktion";
   if (blockId === "thales-winkel") return "winkel";
@@ -60,8 +62,8 @@ function topicOf(_instruction: string, _hint: string, _explanation: string, bloc
   if (blockId === "pgrund-darstellungen") return "prozent-darstellung";
   if (blockId === "pveraend-faktor") return "prozent-faktor";
   if (blockId === "pgrund-bequeme-saetze" || blockId === "pgrund-ueberschlag" || blockId === "pgrund-plausibel" || blockId === "prozentwert-kopf" || blockId === "grundwert-kopf") return "prozent-kopf";
-  if (blockId === "prozentwert-dreisatz" || blockId === "grundwert-dreisatz" || blockId === "prozentsatz-dreisatz") return "prozent-dreisatz";
-  if (blockId === "prozentwert-formel" || blockId === "grundwert-formel" || blockId === "prozentsatz-formel") return "prozent-formel";
+  if (blockId === "prozentwert-dreisatz" || blockId === "grundwert-dreisatz" || blockId === "prozentsatz-dreisatz" || (blockId?.startsWith("pveraend-") && blockId.endsWith("-dreisatz"))) return "prozent-dreisatz";
+  if (blockId === "prozentwert-formel" || blockId === "grundwert-formel" || blockId === "prozentsatz-formel" || (blockId?.startsWith("pveraend-") && blockId.endsWith("-formel"))) return "prozent-formel";
   if (blockId === "prozentsatz-bruch") return "prozent-bruch";
   if (blockId?.startsWith("pgrund-") || blockId?.includes("prozent") || blockId?.includes("grundwert") || blockId?.includes("prozentsatz") || blockId?.startsWith("pveraend-")) return "prozent";
   if (blockId?.startsWith("rat-") || blockId?.startsWith("zustand-") || blockId?.startsWith("koord4-")) return "rational";
@@ -145,6 +147,16 @@ function topicText(topic: string): { why: string; rule: string; next: string } |
       why: "Zinsrechnung ist Prozentrechnung. Das Kapital K ist der Grundwert, die Zinsen Z sind der Prozentwert.",
       rule: "Das Kapital K ist das Ganze. Die Zinsen Z sind der Teil, der in einem Jahr dazukommt.",
       next: "Schreib zuerst auf, was gegeben und was gesucht ist. Rechne dann mit dem Dreisatz oder mit der Formel.",
+    };
+    case "zins-dreisatz": return {
+      why: "Im Dreisatz rechnest du immer über 1 % bzw. 1 €, links und rechts gleich.",
+      rule: "Was du auf der einen Seite rechnest, rechnest du auch auf der anderen Seite. Das Kapital K ist das Ganze.",
+      next: "Schau auf den Pfeil neben deiner Zeile. Rechne auf beiden Seiten genau das.",
+    };
+    case "zins-formel": return {
+      why: "In der Formel hat jede Größe ihren festen Platz.",
+      rule: "Setze K, Z und p an die richtige Stelle in der Formel. p ist die Zahl vor dem Prozentzeichen.",
+      next: "Prüfe, ob jede Zahl an der richtigen Stelle der Formel steht. Rechne dann Zähler und Nenner aus.",
     };
     case "bruch": return {
       why: "Bei Brüchen ist wichtig, welche Rolle Zähler und Nenner in der Aufgabe haben.",

@@ -56,8 +56,10 @@ export interface DuelClass {
   acceptedAt: string | null;
   /** Kinder der Klasse (Nenner, bzw. bei practice.activeOnly alle Kinder der Klasse) */
   kids: number;
-  /** nur bei practice.activeOnly: Kinder, die im Zeitraum mitgemacht haben (der tatsächliche Nenner) */
+  /** nur bei practice.activeOnly: Kinder, die im Zeitraum mindestens an einem Tag mitgemacht haben (geteilt wird je Tag durch die Kinder dieses Tages) */
   active?: number;
+  /** nur bei practice.activeOnly: Punkte der Klasse insgesamt (ungeteilt) */
+  points?: number;
 }
 
 export interface Duel {
@@ -85,7 +87,7 @@ export interface DuelStanding {
   /** mastery: Klasse, die das Ziel zuerst erreicht hat, mit Zeitpunkt; practice: nach Ende die Klasse mit dem höchsten Wert */
   winner: { classId: string; at: string | null } | null;
   /** practice: Verlauf je Tag (YYYY-MM-DD → Wert je Klasse), für eine kleine Kurve */
-  days?: { date: string; values: Record<string, number>; /** Wert je Klasse an diesem Tag allein (bei „nur aktive Kinder“: Punkte des Tages durch die bis dahin aktiven Kinder; nicht die Differenz der Gesamtwerte, die kann dann sinken) */ gains?: Record<string, number>; /** nur activeOnly: Kinder je Klasse, die an diesem Tag Punkte geholt haben */ kids?: Record<string, number>; /** nur dayWins: Tagessieger (null = keiner, z. B. alle 0 oder Gleichstand) */ winner?: string | null }[];
+  days?: { date: string; values: Record<string, number>; /** Wert je Klasse an diesem Tag allein (bei „nur aktive Kinder“: Punkte des Tages durch die Kinder, die an diesem Tag geübt haben) */ gains?: Record<string, number>; /** nur activeOnly: Kinder je Klasse, die an diesem Tag Punkte geholt haben */ kids?: Record<string, number>; /** nur dayWins: Tagessieger (null = keiner, z. B. alle 0 oder Gleichstand) */ winner?: string | null }[];
   /** nur practice mit dayWins: Tagessiege je Klasse und Tagessieger je Tag (days[].winner) */
   dayWins?: Record<string, number>;
   /** nur together: gemeinsamer Stand (values = Summe der gedeckelten Beiträge je Klasse) */

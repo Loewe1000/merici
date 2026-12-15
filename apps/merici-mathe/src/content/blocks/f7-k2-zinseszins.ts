@@ -3,8 +3,9 @@
 import type { Content, Inline, Level, Mistake, NumberGap, Rng, Step, WorkedLine } from "../types";
 import { pick, randInt, sel, shuffle, text } from "./util-k1b";
 import { m } from "./util-k7b";
-import { NAMES, egap, eur, eur2, mc, mkStep as step, nf, ngap, pc, powCents } from "./util-f7-k2";
+import { NAMES, egap, eur, eur2, mc, mkStep as step, nf, ngap, pc, powCents, roundDiv } from "./util-f7-k2";
 import { Draft, draw, isInt, r6, saver } from "./f7-k2-basis";
+import { ROUND_RULE } from "./f7-k2-zins";
 
 // ===========================================================================
 // Streifzug: Zinseszins
@@ -40,14 +41,13 @@ export function zzTabelle(level: Level, rng: Rng): Draft {
   const pt = level === 1 ? pick(rng, [50, 100]) : level === 2 ? pick(rng, [20, 30, 40]) : pick(rng, [15, 40, 25, 35, 12]);
   const K = level === 1 ? randInt(rng, 5, 50) * 10000 : level === 2 ? randInt(rng, 10, 100) * 10000 : randInt(rng, 20000, 200000);
   let k = K;
-  const yearly: { year: number; start: number; interest: number; end: number; simpleInterest: number; roundedInterest: number }[] = [];
-  let anyFloor = false;
+  const yearly: { year: number; start: number; interest: number; end: number; simpleInterest: number; cutInterest: number }[] = [];
+  let anyRound = false;
   for (let y = 1; y <= years; y++) {
     const exact = (k * pt) / 1000;
-    const z = Math.floor(exact);
-    if (z !== exact) anyFloor = true;
-    const zr = Math.round(exact);
-    yearly.push({ year: y, start: k, interest: z, end: k + z, simpleInterest: Math.floor((K * pt) / 1000), roundedInterest: zr });
+    const z = roundDiv(k * pt, 1000); // Zinsen kaufmännisch auf Cent gerundet
+    if (z !== exact) anyRound = true;
+    yearly.push({ year: y, start: k, interest: z, end: k + z, simpleInterest: roundDiv(K * pt, 1000), cutInterest: Math.floor(exact) });
     k += z;
   }
   const correctValues = new Set(yearly.flatMap(({ interest, end }) => [interest, end]));
@@ -56,8 +56,8 @@ export function zzTabelle(level: Level, rng: Rng): Draft {
     for (let offset = 1; offset <= 100; offset++) candidates.push(answer + offset, answer - offset);
     return candidates.find((value) => value >= 0 && value !== answer && !correctValues.has(value));
   };
-  const makeMistake = (values: Mistake[], answer: number, value: number, message: string) => {
-    if (value !== answer && !correctValues.has(value) && !values.some((mistake) => mistake.value === value)) values.push(mc(value, message));
+  const makeMistake = (values: Mistake[], answer: number, value: number, message: string, remark = false) => {
+    if (value !== answer && !correctValues.has(value) && !values.some((mistake) => mistake.value === value)) values.push({ ...mc(value, message), ...(remark ? { remark: true } : {}) });
   };
   const rows: Inline[][][] = [[["Beginn"], [""], [eur2(K)]]];
   const p = pt / 10;
@@ -67,20 +67,22 @@ export function zzTabelle(level: Level, rng: Rng): Draft {
   const yearLines: { y: number; text: string; calc: string[] }[] = [];
   const worked: WorkedLine[] = [{
     title: "Gegeben und gesucht",
-    text: `Gegeben: $K_{0}$ = ${eur(K)}, p % = ${pc(p)} pro Jahr. Gesucht: Zinsen Z und Kapital am Ende jedes Jahres. Z sind p % vom Kapital zu Jahresbeginn. Die Zinsen kommen zum Kapital und werden im nächsten Jahr mitverzinst, das nennt man Zinseszins.${anyFloor ? " Die Zinsen werden auf Cent abgerundet." : ""}`,
+    text: `Gegeben: $K_{0}$ = ${eur(K)}, p % = ${pc(p)} pro Jahr. Gesucht: Zinsen Z und Kapital am Ende jedes Jahres. Z sind p % vom Kapital zu Jahresbeginn. Die Zinsen kommen zum Kapital und werden im nächsten Jahr mitverzinst, das nennt man Zinseszins.${anyRound ? " Die Zinsen werden auf Cent gerundet. Ist die dritte Stelle nach dem Komma 5 oder größer, rundest du auf." : ""}`,
   }];
   for (const year of yearly) {
-    const { year: y, start, interest: z, end, simpleInterest, roundedInterest } = year;
+    const { year: y, start, interest: z, end, simpleInterest, cutInterest } = year;
     const interestMistakes: Mistake[] = [];
     if (y > 1 && simpleInterest !== z && !interestMistakes.some((mistake) => mistake.value === simpleInterest)) {
       interestMistakes.push(mc(simpleInterest, "Du hast mit dem Kapital vom Anfang gerechnet. Nimm das Kapital zu Beginn dieses Jahres."));
     }
-    if (roundedInterest !== z) {
-      makeMistake(interestMistakes, z, roundedInterest, "Die Zinsen werden auf Cent abgerundet, nicht aufgerundet.");
+    if (cutInterest !== z) {
+      makeMistake(interestMistakes, z, cutInterest, `Das ist abgeschnitten, nicht gerundet. ${ROUND_RULE}`, true);
+    } else if (z !== (start * pt) / 1000) {
+      makeMistake(interestMistakes, z, cutInterest + 1, "Das ist aufgerundet. Die dritte Stelle nach dem Komma ist kleiner als 5, also rundest du ab.", true);
     }
     if (!interestMistakes.length && z !== (start * pt) / 1000) {
       const nearbyWrongValue = unusedWrongValue(z, [z + 1, z - 1]);
-      if (nearbyWrongValue !== undefined) makeMistake(interestMistakes, z, nearbyWrongValue, nearbyWrongValue === z + 1 && z !== (start * pt) / 1000 ? "Die Zinsen werden auf Cent abgerundet, nicht aufgerundet." : "Rechne die Zinsen noch einmal vom Kapital zu Jahresbeginn und runde auf Cent ab.");
+      if (nearbyWrongValue !== undefined) makeMistake(interestMistakes, z, nearbyWrongValue, "Rechne die Zinsen noch einmal vom Kapital zu Jahresbeginn und runde auf Cent.");
     }
     const capitalMistakes: Mistake[] = [];
     const forgottenAddition = unusedWrongValue(end, [z, start, end - 1, end + 1]);
@@ -92,20 +94,19 @@ export function zzTabelle(level: Level, rng: Rng): Draft {
           : "Addiere das Kapital zu Jahresbeginn und die Zinsen dieses Jahres.";
       makeMistake(capitalMistakes, end, forgottenAddition, message);
     }
-    if (roundedInterest !== z) {
-      const roundedCapital = unusedWrongValue(end, [start + roundedInterest, end + 1, end - 1]);
-      if (roundedCapital !== undefined) makeMistake(capitalMistakes, end, roundedCapital, "Die Zinsen werden erst auf Cent abgerundet. Dann addierst du sie zum Kapital.");
+    if (cutInterest !== z) {
+      makeMistake(capitalMistakes, end, start + cutInterest, `Du hast die Zinsen abgeschnitten. Runde sie erst auf Cent, dann addierst du sie zum Kapital. ${ROUND_RULE}`, true);
     }
     const at = (list: Mistake[]): Mistake[] => list.map((mistake) => ({ ...mistake, row: y }));
     rows.push([[`${y}. Jahr`], [egap(z, at(interestMistakes))], [egap(end, at(capitalMistakes))]]);
     const exact = (start * pt) / 1000;
-    const floored = exact !== z;
+    const rounded = exact !== z;
     yearLines.push({
       y,
       text: `Das Kapital zu Beginn des Jahres ist ${eur(start)}.`,
       calc: [
         T(`Z = \\frac{${eT(start)} \\cdot ${tx(nf(p))}}{100} = ${tx(eurX(exact))}`),
-        ...(floored ? [T(`Z \\approx ${eT(z)}`)] : []),
+        ...(rounded ? [T(`Z \\approx ${eT(z)}`)] : []),
         T(`K_{${y}} = ${eT(start)} + ${eT(z)} = ${eT(end)}`),
       ],
     });
@@ -126,11 +127,11 @@ export function zzTabelle(level: Level, rng: Rng): Draft {
     context: "zinseszins: " + sv.key,
     intro: [text(`${N} legt ${eur2(K)} zu ${pc(pt / 10)} p. a. (pro Jahr) an. Die Zinsen werden am Jahresende gutgeschrieben und im nächsten Jahr mitverzinst.`)],
     steps: [{ ...step(
-      `Fülle die Tabelle aus.${anyFloor || level === 3 ? " Runde die Zinsen auf Cent ab." : ""}`,
+      `Fülle die Tabelle aus.${anyRound || level === 3 ? " Runde die Zinsen auf Cent." : ""}`,
       [{ t: "table", head: [["Jahr"], ["Zinsen"], ["Kapital am Jahresende"]], rows }],
       `Jedes Jahr rechnest du die Zinsen vom Kapital zu Jahresbeginn. Wie viel sind im 1. Jahr ${pc(p)} von ${eur(K)}?`,
-      `Die Zinsen jedes Jahres sind ${pc(p)} vom Kapital zu Jahresbeginn. Addiere sie zum Kapital. Im nächsten Jahr wird dieser neue Betrag verzinst.${anyFloor ? " Die Zinsen werden auf Cent abgerundet." : ""}`,
-      `Im 2. Jahr rechnest du die Zinsen vom neuen Kapital, nicht vom alten.${anyFloor ? " Runde nur die Zinsen ab." : ""}`,
+      `Die Zinsen jedes Jahres sind ${pc(p)} vom Kapital zu Jahresbeginn. Addiere sie zum Kapital. Im nächsten Jahr wird dieser neue Betrag verzinst.${anyRound ? " Die Zinsen werden auf Cent gerundet. Ist die dritte Stelle nach dem Komma 5 oder größer, rundest du auf." : ""}`,
+      `Im 2. Jahr rechnest du die Zinsen vom neuen Kapital, nicht vom alten.${anyRound ? " Runde nur die Zinsen auf Cent." : ""}`,
     ), worked }],
   };
 }
@@ -183,7 +184,7 @@ export function zzFaktor(level: Level, rng: Rng): Draft {
     };
   }
   const Kn = powCents(K, 1000 + pt, 3, n, "round");
-  const annualZ = Math.floor((K * pt) / 1000);
+  const annualZ = roundDiv(K * pt, 1000);
   const simple = K + n * annualZ;
   if (level === 2) {
     const KnFloor = powCents(K, 1000 + pt, 3, n, "floor");

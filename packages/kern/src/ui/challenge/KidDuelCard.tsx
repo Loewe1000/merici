@@ -122,7 +122,7 @@ function KidDuelCard({ view }: { view: StudentDuelView }) {
   const showSentence = ended || secret ? false : dayWins ? false : mastery ? true : berlinNow(clock).day <= duel.startsOn;
   const myClass = duel.classes.find((entry) => entry.classId === myClassId);
   // Nenner „je Kind“: bei „nur aktive Kinder“ die Mitmachenden der eigenen Klasse (nie wer)
-  const denom = duel.settings.practice?.activeOnly ? `je mitmachendem Kind (${myClass?.active ?? 0} von ${myClass?.kids ?? 0})` : "je Kind der Klasse";
+  const denom = duel.settings.practice?.activeOnly ? `je übendem Kind, Tag für Tag (${myClass?.active ?? 0} von ${myClass?.kids ?? 0} dabei)` : "je Kind der Klasse";
 
   return (
     <article className={`kid-card${ended ? " ended" : ""}${ended && iWon ? " won" : ""}`}>
@@ -254,8 +254,8 @@ function DuelResult({ view, winnerClass, iWon }: { view: StudentDuelView; winner
   const mastery = duel.kind === "mastery" ? duel.settings.mastery : undefined;
   const mine = duel.classes.find((entry) => entry.classId === myClassId);
   const value = values[myClassId] ?? 0;
-  // Üben: Punkte je Kind mal Kinderzahl = Leistung der ganzen Klasse; zuerst sicher: Prozent
-  const total = Math.round(value * (duel.settings.practice?.activeOnly ? mine?.active ?? 0 : mine?.kids ?? 0));
+  // Üben: Punkte der ganzen Klasse (nur aktive Kinder: vom Server, sonst Punkte je Kind mal Kinderzahl); zuerst sicher: Prozent
+  const total = duel.settings.practice?.activeOnly && mine?.points !== undefined ? mine.points : Math.round(value * (duel.settings.practice?.activeOnly ? mine?.active ?? 0 : mine?.kids ?? 0));
   const main = mastery
     ? value > 0 ? `Eure Klasse kann ${Math.round(value)} % sicher.` : null
     : total > 0 ? `Eure Klasse hat ${countText(total, practiceUnitTasks(duel) ? "tasks" : "points")} geschafft.` : value > 0 ? `Eure Klasse hat ${oneDecimal(value)} Punkte je Kind geschafft.` : null;

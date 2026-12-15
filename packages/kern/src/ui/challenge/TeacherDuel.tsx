@@ -149,7 +149,7 @@ export function TeacherDuel({ duelId, userId, classes, back }: { duelId: string;
   const secret = duel.kind === "practice" && standing.secret ? secretNow(standing.secret, berlinToday(), now, { result: true }) : null;
   const covered = !!secret && !peek;
   const activeOnly = !!duel.settings.practice?.activeOnly;
-  const denomText = (entry: DuelClass) => (activeOnly ? `je mitmachendem Kind (${entry.active ?? 0} von ${entry.kids} seit Beginn)` : "je Kind der Klasse");
+  const denomText = (entry: DuelClass) => (activeOnly ? `je übendem Kind, Tag für Tag (${entry.active ?? 0} von ${entry.kids} dabei)` : "je Kind der Klasse");
   const ceremonyButton = live && finished && duel.classes.length > 0 && !secret && duel.kind !== "together"
     ? <button type="button" className="button primary tch-big-button" onClick={() => setCeremony(true)}><PartyPopper size={22} aria-hidden="true" /> Siegerehrung starten</button>
     : null;
@@ -448,7 +448,7 @@ function Curve({ standing }: { standing: DuelStanding }) {
     practice?.activeOnly
       ? { icon: <Users size={18} />, text: `${duel.classes.map((entry) => `${entry.name}: ${entry.active ?? 0} von ${entry.kids}`).join(" · ")} Kindern dabei` }
       : { icon: <Users size={18} />, text: `${duel.classes.map((entry) => `${entry.name}: ${entry.kids}`).join(" · ")} Kinder` },
-    { icon: <Scale size={18} />, text: practice?.activeOnly ? "Punkte ÷ Kinder, die mindestens eine zählende Aufgabe gelöst haben" : "Punkte ÷ Kinder, faire Chancen bei jeder Klassengröße" },
+    { icon: <Scale size={18} />, text: practice?.activeOnly ? "Je Tag: Punkte ÷ Kinder, die an dem Tag geübt haben; die Tage zählen zusammen" : "Punkte ÷ Kinder, faire Chancen bei jeder Klassengröße" },
     ...(practice?.capPerBlock ? [{ icon: <Layers size={18} />, text: `je Kind und Übung höchstens ${practice.capPerBlock} Aufgaben am Tag` }] : []),
     ...(practice?.capPerKidDay ? [{ icon: <Gauge size={18} />, text: `je Kind höchstens ${practice.capPerKidDay} ${unitText(practice.unit)} am Tag` }] : []),
     ...(practice?.dayWins ? [{ icon: <CalendarCheck size={18} />, text: "Tageswertung: Jeder Tag zählt einzeln, ein Endspurt entscheidet nur den letzten Tag" }] : []),
@@ -547,7 +547,7 @@ function DuelCeremony({ standing, onClose, onDone }: { standing: DuelStanding; o
     let praise: string;
     if (mastery) praise = cls.kids > 0 ? `${Math.round((v / 100) * cls.kids)} von ${cls.kids} Kindern sicher` : "Mit dabei gewesen";
     else {
-      const total = Math.round((values[id] ?? 0) * (duel.settings.practice?.activeOnly ? cls.active ?? 0 : cls.kids));
+      const total = duel.settings.practice?.activeOnly && cls.points !== undefined ? cls.points : Math.round((values[id] ?? 0) * (duel.settings.practice?.activeOnly ? cls.active ?? 0 : cls.kids));
       const wins = dw[id] ?? 0;
       praise = total > 0 ? `${total} ${unit} gemeinsam geübt${wins > 0 ? `, ${wins} ${wins === 1 ? "Tagessieg" : "Tagessiege"}` : ""}` : "Mit dabei gewesen";
     }
