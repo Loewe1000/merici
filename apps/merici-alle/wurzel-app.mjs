@@ -168,5 +168,5 @@ export function startseiteWurzelTeile(html, apiFach) {
   return html
     .replace(/\s*<script src="mitteilungen\.js" defer><\/script>/, "")
     .replace(/\s*<section id="mitteilungen"[\s\S]*?<\/section>/, "")
-    .replace(/\s*<p class="app-wege">[\s\S]*?<\/p>/, "");
+    .replace(/\s*<p class="app-wege"[^>]*>[\s\S]*?<\/p>/, "");
 }

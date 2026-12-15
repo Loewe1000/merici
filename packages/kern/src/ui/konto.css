@@ -51,10 +51,30 @@
 .login-konto-hinweis { margin: 4px 0 0; text-wrap: balance; font-size: .9rem; color: var(--muted, #5b6672); text-align: center; }
 .login-fach-oeffnen { display: grid; gap: 8px; justify-items: center; margin: 4px 0 8px; padding: 14px; border-radius: 12px; background: var(--card-soft, rgba(0,0,0,.04)); }
 .login-fach-oeffnen p { margin: 0; text-align: center; }
-/* Benachrichtigungen für alle Fächer (KontoBenachrichtigungen.tsx): je Art der Schalter „In allen Fächern“, darunter je Fach „wie alle / an / aus“ */
+/* Mitteilungen für alle Fächer (KontoBenachrichtigungen.tsx): je Art eine Karte, darin eine feste Tabelle: links die Beschriftung
+   („Alle Fächer“, dann je Fach), rechts die Wahl; alle Wahlen beginnen auf derselben Linie. Schmal: Beschriftung über der Wahl. */
 .konto-mitteilungen-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.konto-mitteilung { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); }
-.konto-mitteilung-art { font-size: 1rem; }
-.konto-mitteilung-faecher { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-.konto-mitteilung-fach { display: inline-flex; align-items: center; gap: 8px; }
-.konto-mitteilung-name { min-width: 5.5rem; font-size: .95rem; }
+.konto-mitteilung { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); }
+.konto-seite h3.konto-mitteilung-art { font-size: 1rem; margin: 0; }
+.konto-mitteilung-tabelle { display: grid; grid-template-columns: minmax(6.5rem, max-content) minmax(0, 1fr); gap: 8px 16px; align-items: center; }
+.konto-mitteilung-zeile { display: contents; }
+.konto-mitteilung-zeile .seg { justify-self: start; }
+.konto-mitteilung-name { font-size: .95rem; }
+.konto-mitteilung-alle .konto-mitteilung-name { font-weight: 600; }
+.konto-mitteilung-hinweis { grid-column: 2; margin-top: -4px; }
+@media (max-width: 480px) {
+  .konto-mitteilung-tabelle { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .konto-mitteilung-hinweis { grid-column: 1; }
+  .konto-mitteilung-zeile .seg { margin-bottom: 8px; }
+}
+/* Nebentext (Hinweise, „Noch kein Konto“): mindestens 14 px und dunkel genug für 4,5:1 auf Weiß und Off-White */
+.konto-seite .konto-nebentext { margin: 0; font-size: .875rem; line-height: 1.45; color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); }
+.konto-seite .konto-fach-text .muted.small-print { font-size: .875rem; color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); }
+/* Antrag: Formular so breit wie die Karten darüber; deaktivierte Hauptknöpfe mit dunkler Schrift auf hellem Grund statt blassem Grün */
+.konto-seite .ka-antrag-form { max-width: none; }
+.konto-seite .button.primary:disabled, html[data-role] .konto-seite .button.primary:disabled {
+  opacity: 1; background: var(--surface-2, #eef0f3); color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); border-color: var(--line-strong, #c9cfdb);
+}
+/* Abmelden: beide Knöpfe gleich breit untereinander; „Überall abmelden“ mit Rückfrage */
+.konto-abmelden .button { min-width: 15rem; justify-content: flex-start; }
+.konto-abmelden-frage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }

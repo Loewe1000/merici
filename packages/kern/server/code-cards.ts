@@ -35,9 +35,11 @@ export interface CardSheetHead {
 export interface CardSheet {
   layout: CardLayout;
   cards: CodeCard[];
-  /** Adresse der App ohne Protokoll, unter dem QR-Code der A5-Blätter */
+  /** Adresse der Anmeldeseite ohne Protokoll, unter dem QR-Code der A5-Blätter und A6-Karten */
   adresse?: string;
   kopf?: CardSheetHead;
+  /** nur kleine Kärtchen: so viele Plätze am Anfang bleiben leer (angefangenes Blatt weiter nutzen), 0 bis 9 */
+  frei?: number;
 }
 
 export const MAX_CARDS = 60;
@@ -70,6 +72,10 @@ export function parseCardSheet(body: Record<string, unknown>): CardSheet {
   if (typeof layout !== "string" || !(CARD_LAYOUTS as readonly string[]).includes(layout)) throw new HttpError(400, "Dieses Drucklayout gibt es nicht.");
   const sheet: CardSheet = { layout: layout as CardLayout, cards: parseCards(body) };
   if (body.adresse !== undefined) sheet.adresse = text(body.adresse, 120, "adresse");
+  if (body.frei !== undefined && body.frei !== 0) {
+    if (sheet.layout !== "karten10" || typeof body.frei !== "number" || !Number.isInteger(body.frei) || body.frei < 0 || body.frei > 9) throw new HttpError(400, "Die erste freie Stelle ist ungültig.");
+    sheet.frei = body.frei;
+  }
   if (body.kopf !== undefined) {
     const kopf = (body.kopf && typeof body.kopf === "object" ? body.kopf : {}) as Record<string, unknown>;
     sheet.kopf = { titel: text(kopf.titel, 120, "kopf.titel"), datum: text(kopf.datum, 40, "kopf.datum"), gueltig: text(kopf.gueltig, 200, "kopf.gueltig") };
@@ -92,7 +98,7 @@ export function readLogo(files: string | string[] | undefined): string | null {
 
 /** PDF im gewählten Layout (A4); app und logo erscheinen im Kopf der Karten und der Übersicht */
 export async function renderCodeCards(sheet: CardSheet | CodeCard[], brand: { app?: string; logo?: string | null } = {}): Promise<Buffer> {
-  const { layout, cards, adresse, kopf } = Array.isArray(sheet) ? { layout: "karten10" as const, cards: sheet, adresse: undefined, kopf: undefined } : sheet;
+  const { layout, cards, adresse, kopf, frei } = Array.isArray(sheet) ? { layout: "karten10" as const, cards: sheet, adresse: undefined, kopf: undefined, frei: undefined } : sheet;
   if (running >= MAX_PARALLEL) throw new HttpError(503, "Gerade entstehen schon andere Karten. Bitte gleich noch einmal.");
   running++;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codekarten-"));
@@ -100,7 +106,7 @@ export async function renderCodeCards(sheet: CardSheet | CodeCard[], brand: { ap
     fs.copyFileSync(path.join(KERN_TYPST_DIR, "codekarten.typ"), path.join(dir, "karten.typ"));
     const karten = cards.map(({ url, ...card }) => ({ ...card, qr: qrSvg(url) }));
     fs.writeFileSync(path.join(dir, "daten.json"), JSON.stringify({
-      layout, karten, ...(adresse ? { adresse } : {}), ...(kopf ? { kopf } : {}),
+      layout, karten, ...(adresse ? { adresse } : {}), ...(kopf ? { kopf } : {}), ...(frei ? { frei } : {}),
       ...(brand.app ? { app: brand.app } : {}), ...(brand.logo ? { logo: brand.logo } : {}),
     }));
     const bin = process.env.TYPST_BIN || "typst";

@@ -144,7 +144,7 @@ export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) 
       <h2 id="kl-titel" className="konto-titel">Klassenleitung</h2>
       <p className="konto-text">
         {admin
-          ? "Als Administration siehst du alle Klassen. Die Klassenleitung brauchst du nur für Klassen, die du selbst als Klassenlehrkraft führst. Damit siehst du die Klasse in allen Fächern: Matrix, Hinweise der Woche und Zusammenfassung."
+          ? "Als Administration siehst du alle Klassen. Die Klassenleitung brauchst du nur für eine Klasse, die du selbst als Klassenlehrkraft führst."
           : "Mit der Klassenleitung siehst du deine Klasse in allen Fächern: Matrix, Hinweise der Woche und Zusammenfassung."}
       </p>
       {fehler && <ErrorBox message={fehler} />}
@@ -240,7 +240,7 @@ export function KlassenleitungMeinKonto({ admin = false }: { admin?: boolean }) 
           ))}
         </ul>
       )}
-      <KindAntrag busy={busy} mitTitel={mein.einzelkinder.length === 0} onSenden={(id, grund) => tun(() => klassenleitungApi.kindBeantragen(id, grund), "Der Antrag ist eingegangen.")} />
+      {!admin && <KindAntrag busy={busy} mitTitel={mein.einzelkinder.length === 0} onSenden={(id, grund) => tun(() => klassenleitungApi.kindBeantragen(id, grund), "Der Antrag ist eingegangen.")} />}
     </section>
   );
 }

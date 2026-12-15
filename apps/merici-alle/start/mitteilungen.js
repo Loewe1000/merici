@@ -6,6 +6,8 @@
 // Ist das Abo im Browser noch da, beim Server aber nicht mehr (aufgeräumt nach einer Abmeldung, neues Geheimnis), meldet die Seite das Gerät
 // für die angemeldete Person wieder an, mit der zuletzt hier gewählten Auswahl (localStorage) oder der Vorauswahl, wie syncPush bei den Fach-Abos.
 // Dazu der Zähler am Symbol: offene Hausaufgaben der gewählten Fächer (GET <fach>/api/mail/offen), wo der Browser es kann.
+// Im Safari-Tab auf iPad und iPhone ist der Abschnitt die Anleitung „Merici als App auf den Home-Bildschirm legen“ (drei Schritte, mit Grund);
+// sie lässt sich ausblenden (localStorage). Der kurze Tipp darunter (.app-wege) erscheint nur dort und nur, wenn der Abschnitt fehlt.
 // Klassisches Skript (CSP: script-src 'self'), ohne eigene Abhängigkeiten. Die reinen Teile sind über module.exports testbar.
 (function (global) {
   "use strict";
@@ -90,6 +92,14 @@
     }).finally(function () { if (uhr) clearTimeout(uhr); });
   }
 
+  /** Schritte der Anleitung zum Home-Bildschirm (iPad, iPhone im Safari-Tab) */
+  var SCHRITTE = [
+    "Tippe in Safari auf Teilen (das Quadrat mit dem Pfeil nach oben).",
+    "Wähle „Zum Home-Bildschirm“ und tippe auf „Hinzufügen“.",
+    "Öffne Merici über das neue Symbol und schalte hier die Mitteilungen ein.",
+  ];
+  var WEG = "merici-app-hinweis-weg";
+
   var SPEICHER = "merici-mitteilungen-faecher";
   function merke(faecher) { try { localStorage.setItem(SPEICHER, JSON.stringify(faecher)); } catch (e) { /* ohne Speicher */ } }
   function gemerkt() { try { return JSON.parse(localStorage.getItem(SPEICHER) || "null"); } catch (e) { return null; } }
@@ -99,6 +109,9 @@
     var apiFach = meta && FACH.test(meta.content || "") ? meta.content : null;
     var teil = dokument.getElementById("mitteilungen");
     if (!apiFach || !teil) return;
+    // kurzer Tipp zum Home-Bildschirm: nur im Safari-Tab auf iPad und iPhone, sonst ergibt er keinen Sinn (Laptop, App schon installiert)
+    var wege = dokument.querySelector(".app-wege");
+    if (wege && istIos() && !eigenstaendig()) wege.hidden = false;
     var basis = apiFach + "/api/konto/push";
     var el = function (id) { return dokument.getElementById("mitteilungen-" + id); };
     var text = el("text"), feld = el("faecher"), hinweis = el("hinweis"), meldung = el("meldung");
@@ -233,16 +246,43 @@
       var namen = stand.faecher.filter(function (f) { return mitFachAbo.indexOf(f.fach) >= 0; }).map(function (f) { return f.name; });
       hinweis.textContent = hinweisText(namen);
       hinweis.hidden = !namen.length;
-      teil.hidden = false;
       if (!kannPush()) {
-        text.textContent = istIos() && !eigenstaendig()
-          ? "Mitteilungen gehen auf dem iPad und iPhone nur in der App vom Home-Bildschirm. Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne Merici danach über das neue Symbol."
-          : "Dieser Browser kann keine Mitteilungen anzeigen.";
         hinweis.hidden = true;
+        if (istIos() && !eigenstaendig()) {
+          // Anleitung statt Mitteilungen: eigener Titel, drei Schritte, ausblendbar; der kurze Tipp darunter entfällt dann
+          var weg = false;
+          try { weg = localStorage.getItem(WEG) === "1"; } catch (e) { /* ohne Speicher */ }
+          if (weg) return;
+          dokument.getElementById("mitteilungen-titel").textContent = "Merici als App auf den Home-Bildschirm legen";
+          text.textContent = "Dann kommen Mitteilungen aus deinen Fächern auch auf dem iPad oder iPhone an, zum Beispiel zu neuen Hausaufgaben.";
+          var liste = el("schritte");
+          for (var nr = 0; nr < SCHRITTE.length; nr++) {
+            var punkt = dokument.createElement("li");
+            punkt.textContent = SCHRITTE[nr];
+            liste.appendChild(punkt);
+          }
+          liste.hidden = false;
+          var schliessen = el("weg");
+          schliessen.hidden = false;
+          schliessen.addEventListener("click", function () {
+            try { localStorage.setItem(WEG, "1"); } catch (e) { /* ohne Speicher */ }
+            teil.hidden = true;
+          });
+          teil.hidden = false;
+          if (wege) wege.hidden = true;
+          return;
+        }
+        text.textContent = "Dieser Browser kann keine Mitteilungen anzeigen.";
+        teil.hidden = false;
+        if (wege) wege.hidden = true;
         return;
       }
+      teil.hidden = false;
+      if (wege) wege.hidden = true;
       if (Notification.permission === "denied") {
-        text.textContent = "Mitteilungen sind für Merici blockiert. Erlaube sie in den Einstellungen (auf dem iPad: Einstellungen, Mitteilungen, dann Merici).";
+        text.textContent = istIos()
+          ? "Mitteilungen sind für Merici blockiert. Erlaube sie in den Einstellungen des Geräts: Einstellungen, Mitteilungen, dann Merici."
+          : "Mitteilungen sind für Merici blockiert. Erlaube sie in den Website-Einstellungen des Browsers (meist über das Schloss neben der Adresse).";
         return;
       }
       try {

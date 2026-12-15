@@ -3,14 +3,10 @@
 // (packages/kern/src/ui/lernstand/LernstandTab.tsx, Fachteil in lernstand.app.tsx) und „Einstellungen“ (Unterrichtsstunden, Klassenliste, teilen, Betreuung).
 import { useUebersichtVerfuegbar } from "@schule/kern/src/ui/uebersicht/UebersichtSeite";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import {
-  Award, CalendarDays, Check, Eye, Hammer, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers,
-  ListChecks, ListOrdered, LogOut, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
-  TriangleAlert, Upload, Users, Download, ClipboardList, Trophy, Bell, BookOpen, KeyRound, UserRound } from "lucide-react";
+import { Award, CalendarDays, Check, Eye, Hammer, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers, ListChecks, ListOrdered, LogOut, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2, TriangleAlert, Upload, Users, Download, ClipboardList, Trophy, Bell, BookOpen, KeyRound, UserRound, LayoutGrid } from "lucide-react";
 import { MailSettingsDialog } from "@schule/kern/src/ui/MailSettings";
 import { LoginCodesDialog } from "@schule/kern/src/ui/LoginCodes";
 import { startUrl } from "@schule/kern/src/shared/start";
-import { MericiMark } from "@schule/kern/src/ui/MericiMark";
 import { exportUrls } from "@schule/kern/src/ui/lernstand/api";
 import { LEVEL_LABELS, locateBlock } from "../content";
 import { hasLevels } from "./LevelChoice";
@@ -145,6 +141,8 @@ const initials = (name: string) => {
 /** Kopfzeile der Lehrkraft (eine Zeile): Start · Klassen · Aufgaben, rechts das Avatar-Menü („Ausprobieren“ steht an den Übungskarten) */
 export function TeacherHeader({ user, route, onLogout }: { user: User; route: Route; onLogout: () => void }) {
   const alleFaecher = useUebersichtVerfuegbar(); // Menüeintrag „Alle Fächer“: nur mit Konto-Sitzung, Übersicht an und etwas zu zeigen
+  // Menü in Gruppen: Person (Konto, Benachrichtigungen, Nachrichten, Anzeige), Klassen (Alle Fächer, Klassenleitung), Hilfe, Verwaltung, Fach und Abmelden
+  const klassenGruppe = alleFaecher || route.name === "alleFaecher" || (kontoSitzungAktiv() && kontoUebersichtAktiv());
   const area = areaOf(route);
   const newReports = useNewReportCount(!!user.isAdmin, route.name);
   const myUnread = useMyUnread(route.name);
@@ -166,6 +164,8 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
         {link("assign", "Aufgaben", href.teacherAssign())}
         <a className={"nav-link nav-challenges" + (area === "challenges" ? " active" : "")} href={href.teacherChallenges()} aria-current={area === "challenges" ? "page" : undefined}>Challenges</a>
         {canWorkshop && <a className={"nav-link nav-workshop" + (area === "workshop" ? " active" : "")} href={href.teacherWorkshop()} aria-current={area === "workshop" ? "page" : undefined}>Werkstatt</a>}
+        {/* „Alle Fächer“ gehört zu keinem Fach: auf der Seite selbst ein eigener, aktiver Reiter, damit die Kopfleiste nicht „Start“ meint */}
+        {route.name === "alleFaecher" && <a className="nav-link active" href={href.alleFaecher()} aria-current="page">Alle Fächer</a>}
       </nav>
       <div className="topbar-right">
         <Pop
@@ -180,23 +180,25 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
                 <span className="muted small-print">{role}</span>
               </div>
               <MenuItem icon={<Trophy size={18} />} label="Challenges" href={href.teacherChallenges()} onClick={close} narrowOnly />
-              <MenuItem icon={<Settings size={18} />} label={BEGRIFF.tastenfeldAnzeige} onClick={() => { close(); setPadSettings(true); }} />
-              <MenuItem icon={<Inbox size={18} />} label={BEGRIFF.meineNachrichten} href={href.myFeedback()} onClick={close} count={myUnread} />
+              {canWorkshop && <MenuItem icon={<Hammer size={18} />} label="Werkstatt" href={href.teacherWorkshop()} onClick={close} narrowOnly />}
               {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} active={route.name === "myKonto"} />}
+              <MenuItem icon={<Bell size={18} />} label="Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
+              <MenuItem icon={<Inbox size={18} />} label={BEGRIFF.meineNachrichten} href={href.myFeedback()} onClick={close} count={myUnread} />
+              <MenuItem icon={<Settings size={18} />} label={BEGRIFF.tastenfeldAnzeige} onClick={() => { close(); setPadSettings(true); }} />
+              {klassenGruppe && <hr className="menu-sep" />}
               {(alleFaecher || route.name === "alleFaecher") && <MenuItem icon={<Layers size={18} />} label="Alle Fächer" href={href.alleFaecher()} onClick={close} active={route.name === "alleFaecher"} />}
               {kontoSitzungAktiv() && kontoUebersichtAktiv() && <MenuItem icon={<Users size={18} />} label="Klassenleitung" href={href.myKonto()} onClick={close} />}
-              {canWorkshop && <MenuItem icon={<Hammer size={18} />} label="Werkstatt" href={href.teacherWorkshop()} onClick={close} narrowOnly />}
+              <hr className="menu-sep" />
               <MenuItem icon={<BookOpen size={18} />} label="Handbuch" href={href.teacherHandbook()} onClick={close} />
               <MenuItem icon={<Sparkles size={18} />} label="Touren" href={href.teacherTours()} onClick={close} />
               {(user.isAdmin || user.mcp || canReview) && (
                 <>
-                  {/* ein Eintrag – die Verwaltung hat eine Startseite mit ihren Bereichen (bei nur einem Bereich geht es gleich dorthin) */}
+                  <hr className="menu-sep" />
                   <MenuItem icon={<SlidersHorizontal size={18} />} label="Verwaltung" href={href.teacherAdmin()} onClick={close} count={user.isAdmin ? newReports : undefined} />
                 </>
               )}
-              <MenuItem icon={<Bell size={18} />} label="Benachrichtigungen" onClick={() => { close(); setMailSettings(true); }} />
               <hr className="menu-sep" />
-              <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={startUrl()} onClick={close} />
+              <MenuItem icon={<LayoutGrid size={18} />} label="Fach wechseln" href={startUrl()} onClick={close} />
               <MenuItem icon={<LogOut size={18} />} label="Abmelden" onClick={() => { close(); onLogout(); }} />
               <BuildStamp />
             </>

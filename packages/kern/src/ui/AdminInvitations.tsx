@@ -229,7 +229,8 @@ function InvitationTable({ entries, onChanged }: { entries: InvitationEntry[]; o
 /** Kartentexte für Einladungscodes (Druck: PrintCardsButton in LoginCodes.tsx) */
 function invitationCards(created: InvitationCreated, base: string): CardText[] {
   const zeile = created.role === "teacher" ? "Einladung für Lehrkräfte" : `Klasse ${created.className ?? ""}`;
-  const gueltig = `Gilt bis ${longDate(created.expiresAt)}. Nur für dich, gut aufbewahren und niemandem zeigen.`;
-  const hinweis = "QR-Code scannen und auf „Anmelden“ tippen. Oder auf der Anmeldeseite „Mit Einladungscode anmelden“ wählen und den Code eingeben.";
+  // kurz genug für die kleinen Kärtchen (Code, zwei Zeilen Gültigkeit, eine Zeile Anleitung); „\n“ = eigene Zeile
+  const gueltig = `Gilt bis ${longDate(created.expiresAt)}.\nNur für dich, gib ihn niemandem.`;
+  const hinweis = "Mit der Kamera scannen und auf „Anmelden“ tippen.";
   return created.codes.map((c) => ({ key: c.id, name: c.name ?? created.label, zeile, hinweis, code: c.code, gueltig, url: invitationUrl(base, c.code) }));
 }

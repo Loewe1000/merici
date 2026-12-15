@@ -905,7 +905,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
     <Bereich id="ka-personen" titel="Personen" zahl={zeilen ? liste.gesamt : undefined}>
       <p className="muted">
         Konten mit ihren Fächern. Für „Zusammenführen“ zwei Personen ankreuzen, der Dialog zeigt vorab, was das bedeutet.
-        Einzelne Verbindungen zeigt „Fächer anzeigen“.
+        Einzelne Verbindungen zeigt „Fächer anzeigen“. Offene Anmeldecodes stehen in der Zeile der Person und lassen sich dort zurückziehen.
       </p>
       {fehler && <ErrorBox message={fehler} onRetry={liste.neu} />}
       {!zeilen && !fehler && <Loading />}
@@ -950,7 +950,10 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
                           {p.zuordnungen[0]?.name || "ohne Namen"}
                           {p.gesperrt && <span className="badge ka-badge-gesperrt">gesperrt</span>}
                         </span>
-                        <span className="row-meta">{faecher.join(", ")} · {rollen.join(", ")}</span>
+                        <span className="row-meta">
+                          {faecher.join(", ")} · {rollen.join(", ")}
+                          {!!p.codes && <span className="badge ka-badge-codes">{p.codes === 1 ? "1 offener Anmeldecode" : `${p.codes} offene Anmeldecodes`}</span>}
+                        </span>
                         {p.zuordnungen.length > 1 && (
                           <details className="ka-details">
                             <summary>Fächer anzeigen</summary>
@@ -975,7 +978,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
                         )}
                         {p.gesperrt
                           ? <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrage({ art: "entsperren", person: p })}>Entsperren</button>
-                          : <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrage({ art: "sperren", person: p })}><Ban size={16} aria-hidden="true" /> Sperren</button>}
+                          : <button type="button" className="button small secondary ka-eingriff" disabled={busy} onClick={() => setFrage({ art: "sperren", person: p })}><Ban size={16} aria-hidden="true" /> Sperren</button>}
                       </span>
                     </li>
                   );
@@ -1002,7 +1005,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
       {frage?.art === "codes" && (
         <ConfirmDialog
           title="Anmeldecodes zurückziehen?"
-          text={`${personText(frage.person)}: ${frage.person.codes === 1 ? "Der Anmeldecode gilt" : `Alle ${frage.person.codes} Anmeldecodes gelten`} danach nicht mehr, die Codes für alle Fächer und die alten Codes einzelner Fächer, auch die anderer Lehrkräfte. Anmeldungen damit enden sofort.`}
+          text={`${personText(frage.person)}: ${frage.person.codes === 1 ? "Der offene Anmeldecode gilt" : `Alle ${frage.person.codes} offenen Anmeldecodes gelten`} danach nicht mehr, in allen Fächern (${[...new Set(frage.person.zuordnungen.map((z) => fachName(z.fach)))].join(", ")}): Codes für alle Fächer und alte Codes einzelner Fächer, auch die anderer Lehrkräfte. Anmeldungen damit enden sofort.`}
           confirmLabel="Zurückziehen" danger onCancel={() => setFrage(null)}
           onConfirm={() => { const p = frage.person; setFrage(null); onCodesZurueck(p); }}
         />

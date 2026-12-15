@@ -13,7 +13,8 @@ import { KlasseGesamtAnsicht } from "./KlasseGesamt";
 import { SchuleGesamtAnsicht } from "./SchuleGesamt";
 import { uebersichtHref, zielAusTeil } from "./adressen";
 import { Seite } from "./Seite";
-import { fehlerText, klasseUnterzeile, klassenAnzeige, sortiereKlassen } from "./text";
+import { fachName } from "../../shared/konto-types";
+import { fehlerText, kinderText, klasseUnterzeile, klassenAnzeige, sortiereKlassen } from "./text";
 import "./uebersicht.css";
 
 /** Soll der Menüeintrag „Alle Fächer“ erscheinen? Nur mit Konto-Sitzung und Übersicht an; danach fragt der Server (Klassenleitung, Einzelkind oder Admin). */
@@ -70,9 +71,24 @@ function Auswahl() {
       {kopf}
       <section aria-labelledby="ue-l-klassen">
         <h2 id="ue-l-klassen" className="ue-h2 ue-kopf-abstand">Klassen</h2>
-        {meine.admin && <p className="ue-teil ue-kopf-abstand" role="note"><Lock size={16} aria-hidden="true" />Du siehst als Admin alle Klassen. Jeder Aufruf einer Klasse wird protokolliert, ohne Inhalte.</p>}
+        {meine.admin && <p className="ue-klein ue-admin-hinweis ue-kopf-abstand" role="note"><Lock size={14} aria-hidden="true" /> Als Admin siehst du alle Klassen. Jeder Aufruf wird protokolliert.</p>}
         {klassen.length === 0 ? <p className="muted">Keine Klassen mit bestätigter Klassenleitung.</p> : (
-          <ul className="ue-auswahl">{klassen.map((k) => <li key={k.gruppenKey}><a className="ue-auswahl-knopf" href={uebersichtHref.klasse(k.gruppenKey)}><strong>{k.anzeige}</strong>{klasseUnterzeile(k) ? <span className="ue-klein">{klasseUnterzeile(k)}</span> : null}</a></li>)}</ul>
+          <ul className="ue-auswahl">{klassen.map((k) => (
+            <li key={k.gruppenKey}>
+              <a className="ue-auswahl-knopf" href={uebersichtHref.klasse(k.gruppenKey)}>
+                <strong>{k.anzeige}</strong>
+                {/* Fachmarken zeigen, in welchen Fächern die Klasse Kinder hat (nur eigene Klassen; Admins bekommen die Fächer nicht mitgeliefert) */}
+                {k.faecher && k.faecher.length > 0 ? (
+                  <>
+                    {typeof k.kinder === "number" && <span className="ue-klein">{kinderText(k.kinder)}</span>}
+                    <span className="ue-fachmarken" aria-label={`Fächer: ${k.faecher.map(fachName).join(", ")}`}>
+                      {k.faecher.map((f) => <span key={f} className="ue-fachmarke" aria-hidden="true">{fachName(f)}</span>)}
+                    </span>
+                  </>
+                ) : klasseUnterzeile(k) ? <span className="ue-klein">{klasseUnterzeile(k)}</span> : null}
+              </a>
+            </li>
+          ))}</ul>
         )}
         {meine.antragOffen && <p className="ue-klein ue-kopf-abstand" role="note">Ein Antrag von dir ist noch offen. Den Stand siehst du in „Mein Konto“.</p>}
       </section>
@@ -85,7 +101,7 @@ function Auswahl() {
       {(meine.schulzahlen || meine.admin) && (
         <section aria-labelledby="ue-l-schule">
           <h2 id="ue-l-schule" className="ue-h2 ue-kopf-abstand">Schule</h2>
-          <ul className="ue-auswahl"><li><a className="ue-auswahl-knopf" href={uebersichtHref.schule()}><strong>Schulübersicht</strong><span className="ue-klein">Nutzung in der ganzen Schule, nur Zahlen</span></a></li></ul>
+          <ul className="ue-auswahl"><li><a className="ue-auswahl-knopf" href={uebersichtHref.schule()}><strong>Schulübersicht</strong><span className="ue-klein">Nur Zahlen, ganze Schule</span></a></li></ul>
         </section>
       )}
     </Seite>

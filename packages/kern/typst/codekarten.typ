@@ -1,10 +1,13 @@
 // Anmelde- und Einladungscodes zum Drucken (kern/server/code-cards.ts), vier Layouts (daten.layout):
-//   karten10    A4 hoch, 2 × 5 Karten à 95 × 55 mm zum Ausschneiden (Standard, auch für Einladungen)
-//   a6          A4 hoch, 4 Karten im Format A6 (105 × 148 mm) zum Ausschneiden
+//   karten10    A4 hoch, 2 × 5 Karten à 95 × 55 mm zum Ausschneiden (Standard, auch für Einladungen), QR-Code 25 mm
+//   a6          A4 hoch, 4 Karten zu 100 × 143,5 mm (fast A6) mit 5 mm Rand zum Blattrand, zum Ausschneiden
 //   a5          A4 hoch, 2 Blätter im Format A5 quer (210 × 148 mm) mit Rand zum Lochen oder Einkleben
 //   uebersicht  A4 hoch, Liste für die Lehrkraft: Name und Code aller Kinder, mehrseitig
-// Daten (--input daten=daten.json): { layout, app, logo, adresse, kopf: { titel, datum, gueltig, dauer },
+// Daten (--input daten=daten.json): { layout, app, logo, adresse, frei, kopf: { titel, datum, gueltig, dauer },
 //   karten: [{ name, zeile, hinweis, code, gueltig, qr }] }; qr und logo sind SVG als Text, logo darf fehlen.
+// frei (nur karten10): so viele Plätze am Anfang der ersten Seite bleiben leer, damit ein angefangenes Blatt weiter genutzt werden kann.
+// Reihenfolge auf jeder Karte: Name, QR-Code, Code, Gültigkeit, Anleitung. Zeilenumbrüche („\n“) in gueltig bleiben erhalten.
+// Schrift mindestens 9 pt; Schnittlinien mindestens 5 mm vom Blattrand.
 // Alle Werte kommen als Text in die Vorlage, nie als Markup. Nur Schwarz, Grau und das App-Logo.
 
 #let daten = json(sys.inputs.daten)
@@ -12,6 +15,7 @@
 #let app = daten.at("app", default: none)
 #let logo-svg = daten.at("logo", default: none)
 #let adresse = daten.at("adresse", default: none)
+#let frei = calc.min(calc.max(int(daten.at("frei", default: 0)), 0), 9)
 #let kopf = daten.at("kopf", default: (:))
 #let karten = daten.karten
 
@@ -36,6 +40,8 @@
 #let code-text(code, groesse) = box(text(groesse, weight: "medium", tracking: 0.1em, number-width: "tabular", code))
 #let code-kasten(code, groesse, inset) = block(stroke: (paint: luma(140), thickness: 0.4mm), radius: 2mm, inset: inset, code-text(code, groesse))
 #let lang(code) = code.len() > 9
+// Text mit Zeilenumbrüchen aus „\n“
+#let zeilen(t) = t.split("\n").map(z => [#z]).join(linebreak())
 
 // Nummernkreis in der Textzeile (ohne eigene Höhe, Ziffer nach Versalhöhe zentriert)
 #let kreis-r = 2.5mm
@@ -51,21 +57,22 @@
 // karten10: 2 × 5 Karten mit Logo, auch für Einladungen
 
 #let karte10(k) = block(width: 95mm, height: 55mm, inset: (x: 5mm, y: 4.5mm), clip: true, {
+  if k == none { return }
   grid(
-    columns: (1fr, 29mm), rows: (29mm, 1fr), column-gutter: 3mm, row-gutter: 1mm,
+    columns: (1fr, 25mm), rows: (25mm, 1fr), column-gutter: 3mm, row-gutter: 1.5mm,
     grid(
-      rows: (auto, 1.2mm, auto, auto, 1fr), row-gutter: 1.1mm,
-      marke(5mm, 8.5pt),
+      rows: (auto, 1.2mm, auto, auto), row-gutter: 1.1mm,
+      marke(5mm, 9pt),
       [],
       text(13.5pt, weight: "medium", k.name),
       text(10pt, fill: grau, k.zeile),
-      align(bottom, text(9.5pt, k.hinweis)),
     ),
-    image(bytes(k.qr), format: "svg", width: 29mm, height: 29mm),
+    image(bytes(k.qr), format: "svg", width: 25mm, height: 25mm),
     grid.cell(colspan: 2, align(center + horizon, stack(
-      spacing: 2mm,
-      code-text(k.code, if lang(k.code) { 18pt } else { 22pt }),
-      text(9pt, k.gueltig),
+      spacing: 1.8mm,
+      code-text(k.code, if lang(k.code) { 17pt } else { 20pt }),
+      text(9pt, zeilen(k.gueltig)),
+      text(9pt, k.hinweis),
     ))),
   )
 })
@@ -80,9 +87,9 @@
 // ---------------------------------------------------------------------------
 // a6: 4 Karten je Seite, 105 × 148 mm
 
-#let karte-a6(k) = block(width: 105mm, height: 148mm, inset: (x: 10mm, top: 10mm, bottom: 9mm), clip: true, {
+#let karte-a6(k) = block(width: 100mm, height: 143.5mm, inset: (x: 9mm, top: 9mm, bottom: 8mm), clip: true, {
   grid(
-    rows: (auto, 6mm, auto, 1.8mm, auto, 1fr, auto, 1fr, auto, 2.5mm, auto, 1fr, auto),
+    rows: (auto, 5mm, auto, 1.8mm, auto, 1fr, auto, 2mm, auto, 1fr, auto, 2.5mm, auto, 1fr, auto),
     columns: 100%,
     marke(8mm, 11pt),
     [],
@@ -90,13 +97,15 @@
     [],
     text(12pt, fill: grau, k.zeile),
     [],
-    align(center, image(bytes(k.qr), format: "svg", width: 44mm, height: 44mm)),
+    align(center, image(bytes(k.qr), format: "svg", width: 42mm, height: 42mm)),
+    [],
+    align(center, text(10pt, fill: grau, if adresse != none { adresse } else { "" })),
     [],
     align(center, code-kasten(k.code, if lang(k.code) { 22pt } else { 30pt }, (x: 4mm, y: 3.4mm))),
     [],
-    align(center, text(11pt, k.gueltig)),
+    align(center, text(11pt, zeilen(k.gueltig))),
     [],
-    text(11.5pt, k.hinweis),
+    text(11pt, k.hinweis),
   )
 })
 
@@ -125,15 +134,15 @@
         [],
         code-kasten(k.code, if lang(k.code) { 27pt } else { 40pt }, (x: 5mm, y: 4.5mm)),
         [],
-        text(12pt, if k.gueltig.contains("aufbewahren") { k.gueltig } else { k.gueltig + " Gut aufbewahren und niemandem zeigen." }),
+        text(12pt, if k.gueltig.contains("niemandem") { zeilen(k.gueltig) } else { zeilen(k.gueltig + "\nGib ihn niemandem.") }),
         [],
         text(15pt, weight: "medium", "So meldest du dich an"),
         [],
-        text(14pt, schritt(1, [QR-Code rechts mit dem iPad scannen.])),
+        text(14pt, schritt(1, [QR-Code rechts mit der Kamera deines Geräts scannen.])),
         [],
         text(14pt, schritt(2, [Auf „Anmelden“ tippen. Fertig.])),
         [],
-        text(12pt, [Ohne Kamera: auf der Anmeldeseite „Mit Anmeldecode anmelden“ wählen und den Code eingeben.]),
+        text(12pt, [Ohne Kamera: die Adresse unter dem QR-Code im Browser öffnen und mit dem Code anmelden.]),
         [],
       )),
       // rechts: QR-Code
@@ -200,17 +209,22 @@
     }
   })
 } else if layout == "a6" {
-  set page(paper: "a4", margin: 0pt)
+  set page(paper: "a4", margin: 5mm)
   seiten(4, seite => grid(
-    columns: (105mm, 105mm), rows: 148.5mm,
+    columns: (100mm, 100mm), rows: 143.5mm,
     stroke: schnitt,
     ..seite.map(karte-a6),
   ))
 } else {
   set page(paper: "a4", margin: (x: (210mm - 2 * 95mm) / 2, y: (297mm - 5 * 55mm) / 2))
-  seiten(10, seite => grid(
-    columns: (95mm, 95mm), rows: 55mm,
-    stroke: schnitt,
-    ..seite.map(karte10),
-  ))
+  // angefangenes Blatt: die ersten `frei` Plätze leer und ohne Schnittlinie (dort ist schon ausgeschnitten)
+  let plaetze = range(frei).map(_ => none) + karten
+  for start in range(0, plaetze.len(), step: 10) {
+    if start > 0 { pagebreak() }
+    grid(
+      columns: (95mm, 95mm), rows: 55mm,
+      stroke: (x, y) => if start + y * 2 + x < frei { none } else { schnitt },
+      ..plaetze.slice(start, calc.min(start + 10, plaetze.len())).map(karte10),
+    )
+  }
 }

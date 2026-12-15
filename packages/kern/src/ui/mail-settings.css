@@ -1,0 +1,17 @@
+/* Dialog „Benachrichtigungen“ (MailSettings.tsx): Abstände wie in „Mein Konto“, je Art eine Karte mit Tabelle (Beschriftung links, Wahl rechts) */
+.mail-settings-inhalt { display: grid; gap: 14px; }
+.mail-settings-inhalt > p { margin: 0; }
+.mail-einleitung { line-height: 1.5; }
+.mail-hinweis { margin: 0; }
+.mail-karte { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); }
+.mail-settings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.mail-kind-titel { margin: 0; font-size: 1rem; }
+.mail-tabelle { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr); gap: 8px 16px; align-items: center; }
+.mail-tabelle > * { justify-self: start; }
+.mail-tabelle > .mail-tabelle-hinweis { grid-column: 2; margin-top: -4px; }
+.mail-zeit { display: inline-flex; align-items: center; gap: 8px; }
+.mail-schritte { margin: 6px 0 0; padding-left: 1.4em; display: grid; gap: 2px; }
+@media (max-width: 480px) {
+  .mail-tabelle { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .mail-tabelle > .mail-tabelle-hinweis { grid-column: 1; margin-top: 0; }
+}

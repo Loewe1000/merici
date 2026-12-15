@@ -1,5 +1,6 @@
-// Anmeldecodes (Klasse → Einstellungen → Schüler:innen): Kinder auswählen, Gültigkeit wählen (Tagescode einmal bis heute
-// Abend oder Dauercode bis zu einem Datum), Codes als Liste abschreiben oder als Karten mit QR-Code drucken (A4, 2×5,
+// Anmeldecodes (Klasse → Einstellungen → Schüler:innen): oben die offenen Codes (alle anzeigen, alle zurückziehen), dann 1. Kinder auswählen
+// (eigener Scrollbereich), 2. Gültigkeit wählen (zwei Vorgaben „Nur heute“ und „Bis Schuljahresende“ ohne Vorauswahl, weitere unter „Mehr
+// Möglichkeiten“; Tagescode einmal bis heute Abend oder Dauercode bis zu einem Datum), Codes als Liste abschreiben oder als Karten mit QR-Code drucken (A4, 2×5,
 // der QR-Code öffnet die Anmeldeseite mit ausgefülltem Code, siehe loginCodeFragment.ts); offene Codes
 // erneut anzeigen und nachdrucken (verloren), neu ausstellen oder zurückziehen. Server: kern/server/login-codes.ts (dort
 // verschlüsselt gespeichert; ältere Codes nur als Hash, die lassen sich nur neu ausstellen). Drucken als PDF in vier Layouts
@@ -16,6 +17,7 @@ import { apiRequest, errorMessage, userHeaders } from "@app/src/api";
 import type { KontoCodeKindSicht, LoginCodeClass, LoginCodeCreated, LoginCodeOpen, LoginCodeShown } from "../shared/login-code-types";
 import { fachName } from "../shared/konto-types";
 import { appBaseUrl, loginCodeUrl, qrShape } from "./qr-svg";
+import { Select } from "./Select";
 import "./login-codes.css";
 
 const timeText = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -52,10 +54,11 @@ function presetDay(v: Validity, today: Date): string | undefined {
 }
 const dayLabel = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" });
 
-function openText(o: LoginCodeOpen): string {
-  if (!o.reusable) return `Tagescode bis ${timeText(o.expiresAt)} Uhr`;
+function openText(o: LoginCodeOpen, nurHier: boolean): string {
+  const fach = nurHier ? "Nur dieses Fach, " : "";
+  if (!o.reusable) return `${fach}${nurHier ? "einmal" : "Einmal"} bis ${timeText(o.expiresAt)} Uhr`;
   const used = o.lastUsedAt ? `, zuletzt benutzt ${dayText(o.lastUsedAt)}` : ", noch nicht benutzt";
-  return `Dauercode bis ${shortDate(o.expiresAt)}${used}`;
+  return `${fach}${nurHier ? "bis" : "Bis"} ${shortDate(o.expiresAt)}${used}`;
 }
 
 /** Codes auf dem Ergebnis-Bildschirm: frisch erzeugt oder erneut angezeigt; alleFaecher: Code der Konto-Person (Paket 15) */
@@ -72,14 +75,17 @@ const shortValid = (c: Pick<ShownCode, "expiresAt" | "reusable" | "alleFaecher">
 /** Zeile zum Code für alle Fächer eines Kindes */
 function kontoText(k: NonNullable<KontoCodeKindSicht["eigener"]>): string {
   const used = k.zuletztGenutzt ? `, zuletzt benutzt ${dayText(k.zuletztGenutzt)}` : ", noch nicht benutzt";
-  return `Code für alle Fächer bis ${shortDate(k.laeuftAb)}${used}`;
+  return `Von dir: Code für alle Fächer, bis ${shortDate(k.laeuftAb)}${used}`;
 }
 
-/** „noch 1 weiterer Code (Physik)“: Codes anderer Lehrkräfte, nur Zahl und Fächer */
+/**
+ * „Dazu 1 Code einer anderen Lehrkraft (Physik)“: Codes anderer Lehrkräfte, nur Zahl und Fächer (wer sie ausgestellt hat, sieht die Lehrkraft
+ * nach der Datenschutz-Linie nicht); ändern kann sie nur, wer sie ausgestellt hat, oder die Administration
+ */
 export function weitereText(w: KontoCodeKindSicht["weitere"]): string | null {
   if (!w.anzahl) return null;
   const faecher = w.faecher.map(fachName).join(", ");
-  return `noch ${w.anzahl} ${w.anzahl === 1 ? "weiterer Code" : "weitere Codes"}${faecher ? ` (${faecher})` : ""}`;
+  return `Dazu ${w.anzahl === 1 ? "1 Code einer anderen Lehrkraft" : `${w.anzahl} Codes anderer Lehrkräfte`}${faecher ? ` (${faecher})` : ""}. ${w.anzahl === 1 ? "Den kann" : "Die können"} nur sie oder die Administration ändern.`;
 }
 
 /** Adresse der Startseite zum Einlösen der Codes für alle Fächer: das Fach ohne seinen Pfad, dazu /anmelden */
@@ -101,11 +107,9 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
   const [created, setCreated] = useState<ShownCodes | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [validity, setValidity] = useState<Validity>("today");
+  // keine Vorgabe: Die Lehrkraft wählt bewusst zwischen „nur heute“ und „bis Schuljahresende“ (der längste Code soll nicht still vorgewählt sein)
+  const [validity, setValidity] = useState<Validity | null>(null);
   const konto = data?.konto ?? null;
-  // Codes für alle Fächer: wenn es sie gibt, sind sie die Vorgabe (einmal gesetzt, sobald die Liste da ist)
-  const kontoVorgabe = useRef(false);
-  useEffect(() => { if (konto && !kontoVorgabe.current) { kontoVorgabe.current = true; setValidity("alle"); } }, [konto]);
   const [customDay, setCustomDay] = useState("");
   const [confirmAll, setConfirmAll] = useState(false);
   const [confirmShowAll, setConfirmShowAll] = useState(false);
@@ -113,8 +117,8 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
   const today = useMemo(() => new Date(), []);
   const minDay = isoDay(addDays(today, 1));
   const maxDay = isoDay(addDays(today, MAX_DAYS));
-  const until = validity === "date" ? customDay : presetDay(validity, today);
-  const untilOk = validity === "today" || validity === "alle" || (!!until && until >= minDay && until <= maxDay);
+  const until = validity === "date" ? customDay : validity ? presetDay(validity, today) : undefined;
+  const untilOk = validity !== null && (validity === "today" || validity === "alle" || (!!until && until >= minDay && until <= maxDay));
   const base = `/api/login-codes/classes/${encodeURIComponent(classId)}`;
 
   useEffect(() => {
@@ -235,92 +239,68 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
         </header>
 
         {!created ? (
-          <div className="dialog-body">
-            <p className="muted small-print">
-              Für Kinder ohne IServ-Zugang. Mit dem Code melden sie sich im eigenen Konto an, ohne IServ.
-              Die Anmeldung gilt danach 12 Stunden.
-              {konto && " Ein Code für alle Fächer öffnet jedes Fach, in dem das Kind schon ist."}
-            </p>
-            <fieldset className="lc-validity">
-              <legend>Der Code gilt</legend>
-              {([
-                ...(konto ? [["alle", `in allen Fächern, immer wieder bis Schuljahresende (${longDate(konto.ablauf)})`]] : []),
-                ["today", `${nurHier}einmal, bis heute Abend`],
-                ["week", `${nurHier}immer wieder, 1 Woche (bis ${dayLabel(presetDay("week", today)!)})`],
-                ["month", `${nurHier}immer wieder, 1 Monat (bis ${dayLabel(presetDay("month", today)!)})`],
-                ["schoolyear", `${nurHier}immer wieder, bis Schuljahresende (${dayLabel(presetDay("schoolyear", today)!)})`],
-                ["date", `${nurHier}immer wieder, bis zu einem Datum`],
-              ] as [Validity, string][]).map(([value, label]) => (
-                <label key={value} className="lc-row lc-radio">
-                  <input type="radio" name="lc-validity" value={value} checked={validity === value} onChange={() => setValidity(value)} />
-                  <span>{label}</span>
-                </label>
-              ))}
-              {validity === "date" && (
-                <input
-                  type="date"
-                  className="lc-date"
-                  aria-label="Gültig bis"
-                  min={minDay}
-                  max={maxDay}
-                  value={customDay}
-                  onChange={(e) => setCustomDay(e.target.value)}
-                />
-              )}
-            </fieldset>
-            {validity !== "today" && (
-              <p className="muted small-print">
-                Code verloren? Beim Kind „anzeigen“ tippen und den Code nachdrucken.
-              </p>
-            )}
-            {validity === "alle" && (
-              <p className="muted small-print">
-                Codes anderer Lehrkräfte gelten daneben weiter. „Neu ausstellen“ und „zurückziehen“ betreffen nur deinen eigenen Code.
-              </p>
+          <div className="dialog-body lc-body">
+            <p className="lc-intro">Für Kinder ohne IServ-Zugang: Mit dem Code melden sie sich in ihrem eigenen Konto an.</p>
+            <details className="lc-regeln">
+              <summary>So funktionieren Anmeldecodes</summary>
+              <ul>
+                <li>Nach der Anmeldung mit dem Code bleibt das Kind 12 Stunden angemeldet.</li>
+                {konto && <li>Ein Code für alle Fächer öffnet jedes Fach, in dem das Kind schon ist.</li>}
+                <li>Code verloren? Beim Kind „anzeigen“ tippen und nachdrucken. „Neu ausstellen“ macht den alten Code ungültig.</li>
+                {konto && <li>Codes anderer Lehrkräfte gelten daneben weiter. Ändern kannst du nur deine eigenen.</li>}
+              </ul>
+            </details>
+            {openCount > 0 && (
+              <section className="lc-offen" aria-labelledby="lc-offen-titel">
+                <h3 id="lc-offen-titel" className="lc-schritt">Offene Codes ({openCount})</h3>
+                {!confirmAll && !confirmShowAll && (
+                  <span className="lc-offen-knoepfe">
+                    {viewableCount > 0 && (
+                      <button type="button" className="button small secondary" disabled={busy} onClick={() => (umstellbar ? setConfirmShowAll(true) : void show())}>
+                        <Eye size={16} aria-hidden="true" /> {viewableCount === openCount ? "Alle anzeigen und drucken" : `${viewableCount} anzeigen und drucken`}
+                      </button>
+                    )}
+                    <button type="button" className="button small secondary lc-gefahr" disabled={busy} onClick={() => setConfirmAll(true)}>
+                      Alle zurückziehen
+                    </button>
+                  </span>
+                )}
+                {confirmShowAll && (
+                  <span className="lc-confirm" role="group" aria-label="Offene Codes anzeigen">
+                    <span className="small-print">
+                      {umstellbar === 1 ? "Ein älterer Code nur für dieses Fach wird" : `${umstellbar} ältere Codes nur für dieses Fach werden`} dabei durch
+                      {umstellbar === 1 ? " einen Code" : " Codes"} für alle Fächer ersetzt, {umstellbar === 1 ? "gültig" : "jeweils gültig"} bis {konto ? longDate(konto.ablauf) : "Schuljahresende"}.
+                      Die alten Karten gelten dann nicht mehr.
+                    </span>
+                    <button type="button" className="button primary small" disabled={busy} onClick={() => void show()}>Anzeigen</button>
+                    <button type="button" className="button ghost small" disabled={busy} onClick={() => setConfirmShowAll(false)}>Nein</button>
+                  </span>
+                )}
+                {confirmAll && (
+                  <span className="lc-confirm" role="group" aria-label="Alle offenen Codes zurückziehen">
+                    <span className="small-print">
+                      Alle {openCount} Codes ungültig machen?
+                      {konto && kontoEigene.length > 0 && (kontoEigene.length === 1
+                        ? " Auch dein Code für alle Fächer gilt dann nicht mehr, in keinem Fach."
+                        : ` Auch deine ${kontoEigene.length} Codes für alle Fächer gelten dann nicht mehr, in keinem Fach.`)}
+                      {konto && " Codes anderer Lehrkräfte für alle Fächer bleiben."}
+                    </span>
+                    <button type="button" className="button danger small" disabled={busy} onClick={() => void revoke()}>Ja, zurückziehen</button>
+                    <button type="button" className="button ghost small" disabled={busy} onClick={() => setConfirmAll(false)}>Nein</button>
+                  </span>
+                )}
+              </section>
             )}
             {!data && !error && <p className="muted">Wird geladen …</p>}
             {data && students.length === 0 && <p className="muted">In dieser Klasse sind noch keine Schüler:innen.</p>}
             {students.length > 0 && (
               <>
                 <div className="lc-tools">
+                  <h3 className="lc-schritt">1. Kinder auswählen</h3>
                   <label className="lc-row lc-all">
                     <input type="checkbox" checked={allPicked} onChange={(e) => setPicked(e.target.checked ? new Set(students.map((s) => s.id)) : new Set())} />
                     <span>Alle auswählen</span>
                   </label>
-                  {viewableCount > 0 && !confirmAll && !confirmShowAll && (
-                    <button type="button" className="link-button small" disabled={busy} onClick={() => (umstellbar ? setConfirmShowAll(true) : void show())}>
-                      <Eye size={14} aria-hidden="true" /> Offene Codes anzeigen ({viewableCount})
-                    </button>
-                  )}
-                  {confirmShowAll && (
-                    <span className="lc-confirm" role="group" aria-label="Offene Codes anzeigen">
-                      <span className="small-print">
-                        {umstellbar === 1 ? "Ein älterer Code nur für dieses Fach wird" : `${umstellbar} ältere Codes nur für dieses Fach werden`} dabei durch
-                        {umstellbar === 1 ? " einen Code" : " Codes"} für alle Fächer ersetzt, {umstellbar === 1 ? "gültig" : "jeweils gültig"} bis {konto ? longDate(konto.ablauf) : "Schuljahresende"}.
-                        Die alten Karten gelten dann nicht mehr.
-                      </span>
-                      <button type="button" className="button primary small" disabled={busy} onClick={() => void show()}>Anzeigen</button>
-                      <button type="button" className="button ghost small" disabled={busy} onClick={() => setConfirmShowAll(false)}>Nein</button>
-                    </span>
-                  )}
-                  {openCount > 0 && !confirmAll && !confirmShowAll && (
-                    <button type="button" className="link-button small" disabled={busy} onClick={() => setConfirmAll(true)}>
-                      Alle zurückziehen ({openCount})
-                    </button>
-                  )}
-                  {confirmAll && (
-                    <span className="lc-confirm" role="group" aria-label="Alle offenen Codes zurückziehen">
-                      <span className="small-print">
-                        Alle {openCount} Codes ungültig machen?
-                        {konto && kontoEigene.length > 0 && (kontoEigene.length === 1
-                          ? " Auch dein Code für alle Fächer gilt dann nicht mehr, in keinem Fach."
-                          : ` Auch deine ${kontoEigene.length} Codes für alle Fächer gelten dann nicht mehr, in keinem Fach.`)}
-                        {konto && " Codes anderer Lehrkräfte für alle Fächer bleiben."}
-                      </span>
-                      <button type="button" className="button danger small" disabled={busy} onClick={() => void revoke()}>Ja, zurückziehen</button>
-                      <button type="button" className="button ghost small" disabled={busy} onClick={() => setConfirmAll(false)}>Nein</button>
-                    </span>
-                  )}
                 </div>
                 <ul className="lc-list" aria-label="Schüler:innen">
                   {students.map((s) => {
@@ -336,7 +316,7 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
                         </label>
                         {open.map((o) => (
                           <span key={o.id} className="lc-open">
-                            <span className="muted small-print">{openText(o)}</span>
+                            <span className="lc-open-text">{openText(o, !!konto)}</span>
                             {confirmReissue === o.id ? (
                               <span className="lc-confirm" role="group" aria-label={`Code für ${s.name} neu ausstellen`}>
                                 <span className="small-print">
@@ -353,25 +333,25 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
                               <span className="lc-open-actions">
                                 {o.wirdKontoCode ? (
                                   <button type="button" className="link-button small" disabled={busy} onClick={() => setConfirmReissue(o.id)}>
-                                    <RotateCcw size={14} aria-hidden="true" /> durch Code für alle Fächer ersetzen
+                                    <RotateCcw size={16} aria-hidden="true" /> durch Code für alle Fächer ersetzen
                                   </button>
                                 ) : o.viewable ? (
                                   <button type="button" className="link-button small" disabled={busy} onClick={() => void show([o.id])}>
-                                    <Eye size={14} aria-hidden="true" /> anzeigen
+                                    <Eye size={16} aria-hidden="true" /> anzeigen
                                   </button>
                                 ) : (
-                                  <button type="button" className="link-button small" disabled={busy} onClick={() => setConfirmReissue(o.id)}>
-                                    <RotateCcw size={14} aria-hidden="true" /> neu ausstellen
+                                  <button type="button" className="link-button small" disabled={busy} title="Der alte Code wird ungültig" onClick={() => setConfirmReissue(o.id)}>
+                                    <RotateCcw size={16} aria-hidden="true" /> neu ausstellen
                                   </button>
                                 )}
-                                <button type="button" className="link-button small" disabled={busy} onClick={() => void revoke([o.id])}>zurückziehen</button>
+                                <button type="button" className="link-button small lc-gefahr" disabled={busy} onClick={() => void revoke([o.id])}>zurückziehen</button>
                               </span>
                             )}
                           </span>
                         ))}
                         {eigener && (
                           <span className="lc-open">
-                            <span className="muted small-print">{kontoText(eigener)}</span>
+                            <span className="lc-open-text">{kontoText(eigener)}</span>
                             {confirmReissue === eigener.id ? (
                               <span className="lc-confirm" role="group" aria-label={`Code für alle Fächer für ${s.name} neu ausstellen`}>
                                 <span className="small-print">Dein alter Code gilt dann nicht mehr.</span>
@@ -382,31 +362,73 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
                               <span className="lc-open-actions">
                                 {eigener.anzeigbar && (
                                   <button type="button" className="link-button small" disabled={busy} onClick={() => void show([eigener.id])}>
-                                    <Eye size={14} aria-hidden="true" /> anzeigen
+                                    <Eye size={16} aria-hidden="true" /> anzeigen
                                   </button>
                                 )}
-                                <button type="button" className="link-button small" disabled={busy} onClick={() => setConfirmReissue(eigener.id)}>
-                                  <RotateCcw size={14} aria-hidden="true" /> neu ausstellen
+                                <button type="button" className="link-button small" disabled={busy} title="Der alte Code wird ungültig" onClick={() => setConfirmReissue(eigener.id)}>
+                                  <RotateCcw size={16} aria-hidden="true" /> neu ausstellen
                                 </button>
-                                <button type="button" className="link-button small" disabled={busy} onClick={() => void revoke([eigener.id])}>zurückziehen</button>
+                                <button type="button" className="link-button small lc-gefahr" disabled={busy} onClick={() => void revoke([eigener.id])}>zurückziehen</button>
                               </span>
                             )}
                           </span>
                         )}
-                        {weitere && <span className="lc-open"><span className="muted small-print">{weitere}</span></span>}
+                        {weitere && <span className="lc-open"><span className="lc-open-text">{weitere}</span></span>}
                         {kk && !kk.moeglich && validity === "alle" && (
-                          <span className="lc-open"><span className="muted small-print">Code für alle Fächer erst nach der ersten Anmeldung mit dem Schulkonto</span></span>
+                          <span className="lc-open"><span className="lc-open-text">Code für alle Fächer erst nach der ersten Anmeldung mit dem Schulkonto</span></span>
                         )}
                       </li>
                     );
                   })}
                 </ul>
+                <fieldset className="lc-validity">
+                  <legend className="lc-schritt">2. Wie lange soll der Code gelten?</legend>
+                  <div className="lc-vorgaben">
+                    {([
+                      ["today", "Nur heute", konto ? "Einmal, nur in diesem Fach, bis heute Abend. Für eine Stunde im Unterricht." : "Einmal, bis heute Abend. Für eine Stunde im Unterricht."],
+                      konto
+                        ? ["alle", "Bis Schuljahresende", `In allen Fächern, immer wieder bis ${longDate(konto.ablauf)}. Für Kinder, die dauerhaft ohne IServ üben.`]
+                        : ["schoolyear", "Bis Schuljahresende", `Immer wieder bis ${dayLabel(presetDay("schoolyear", today)!)}. Für Kinder, die dauerhaft ohne IServ üben.`],
+                    ] as [Validity, string, string][]).map(([value, label, text]) => (
+                      <label key={value} className={"lc-vorgabe" + (validity === value ? " on" : "")}>
+                        <input type="radio" name="lc-validity" value={value} checked={validity === value} onChange={() => setValidity(value)} />
+                        <span><strong>{label}</strong><span className="lc-vorgabe-text">{text}</span></span>
+                      </label>
+                    ))}
+                  </div>
+                  <details className="lc-mehr" open={validity !== null && validity !== "today" && validity !== (konto ? "alle" : "schoolyear")}>
+                    <summary>Mehr Möglichkeiten</summary>
+                    {([
+                      ["week", `${nurHier}immer wieder, 1 Woche (bis ${dayLabel(presetDay("week", today)!)})`],
+                      ["month", `${nurHier}immer wieder, 1 Monat (bis ${dayLabel(presetDay("month", today)!)})`],
+                      ...(konto ? [["schoolyear", `${nurHier}immer wieder, bis Schuljahresende (${dayLabel(presetDay("schoolyear", today)!)})`]] : []),
+                      ["date", `${nurHier}immer wieder, bis zu einem Datum`],
+                    ] as [Validity, string][]).map(([value, label]) => (
+                      <label key={value} className="lc-row lc-radio">
+                        <input type="radio" name="lc-validity" value={value} checked={validity === value} onChange={() => setValidity(value)} />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                    {validity === "date" && (
+                      <input
+                        type="date"
+                        className="lc-date"
+                        aria-label="Gültig bis"
+                        min={minDay}
+                        max={maxDay}
+                        value={customDay}
+                        onChange={(e) => setCustomDay(e.target.value)}
+                      />
+                    )}
+                  </details>
+                </fieldset>
               </>
             )}
             {error && <p className="report-problem" role="alert">{error}</p>}
           </div>
         ) : (
           <div className="dialog-body">
+            <button type="button" className="link-button lc-zurueck" onClick={() => setCreated(null)}>Zurück zur Liste</button>
             {!common ? (
               <p className="lc-note">Wie lange jeder Code gilt, steht in der Liste. Gib jedem Kind nur seinen eigenen.</p>
             ) : common.alleFaecher ? (
@@ -459,7 +481,9 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
                 ))}
               </tbody>
             </table>
-            <p className="muted small-print">Offene Codes kannst du später hier wieder anzeigen und drucken.</p>
+            <p className="muted small-print">
+              Die PDF-Datei enthält die Codes. Lösche sie nach dem Drucken. Offene Codes kannst du später hier wieder anzeigen und drucken.
+            </p>
             {error && <p className="report-problem" role="alert">{error}</p>}
           </div>
         )}
@@ -467,16 +491,16 @@ export function LoginCodesDialog({ classId, className, onClose }: { classId: str
         <footer className="dialog-actions">
           {!created ? (
             <>
+              {students.length > 0 && (picked.size === 0 || !untilOk) && (
+                <span className="lc-fuss-hinweis" role="status">{picked.size === 0 ? "Wähle erst Kinder aus." : validity === "date" ? "Wähle ein Datum." : "Wähle, wie lange der Code gilt."}</span>
+              )}
               <button type="button" className="button ghost" disabled={busy} onClick={close}>Abbrechen</button>
               <button type="button" className="button primary" disabled={busy || picked.size === 0 || !untilOk} onClick={() => void create()}>
                 <KeyRound size={18} aria-hidden="true" /> {picked.size > 1 ? `${picked.size} Codes erzeugen` : "Code erzeugen"}
               </button>
             </>
           ) : (
-            <>
-              <button type="button" className="button ghost" onClick={() => setCreated(null)}>Zurück zur Liste</button>
-              <button type="button" className="button primary" onClick={onClose}>Fertig</button>
-            </>
+            <button type="button" className="button primary" onClick={onClose}>Fertig</button>
           )}
         </footer>
       </div>
@@ -524,11 +548,11 @@ function printSheet(sheetId?: string) {
  * Ist kein Tab da, wird die Datei heruntergeladen. Fehlt Typst auf dem Server, druckt der Browser die Karten selbst.
  */
 async function printCards(cards: CardText[], win: Window | null, sheet: PrintSheet = {}) {
-  const { layout = "karten10", adresse, kopf, filename = "karten.pdf", marke, sheetId } = sheet;
+  const { layout = "karten10", adresse, kopf, filename = "karten.pdf", marke, sheetId, frei } = sheet;
   const response = await fetch("/api/login-codes/cards.pdf", {
     method: "POST", credentials: "same-origin",
     headers: { Accept: "application/pdf", "Content-Type": "application/json", ...userHeaders() },
-    body: JSON.stringify({ layout, ...(adresse ? { adresse } : {}), ...(kopf ? { kopf } : {}), ...(marke ? { marke } : {}), cards: cards.map(({ key: _key, ...card }) => card) }),
+    body: JSON.stringify({ layout, ...(adresse ? { adresse } : {}), ...(kopf ? { kopf } : {}), ...(marke ? { marke } : {}), ...(frei ? { frei } : {}), cards: cards.map(({ key: _key, ...card }) => card) }),
   });
   if (!response.ok) {
     let message = "";
@@ -559,9 +583,12 @@ interface PrintSheet {
   marke?: "merici";
   /** id des Kartensatzes für den Browser-Druck (CardSheet), damit nur er gedruckt wird */
   sheetId?: string;
+  /** nur kleine Kärtchen: so viele Plätze am Anfang des Blatts bleiben frei (angefangenes Blatt) */
+  frei?: number;
 }
 
-const hostOf = (url: string) => { try { return new URL(url).host; } catch { return ""; } };
+/** Adresse ohne Protokoll und ohne Schrägstrich am Ende („schule.example/mathe“, „schule.example/anmelden“): steht unter dem QR-Code */
+const hostOf = (url: string) => { try { const u = new URL(url); return (u.host + u.pathname).replace(/\/+$/, ""); } catch { return ""; } };
 const fileSafe = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "Klasse";
 
 /** Kopf der Übersicht für die Lehrkraft */
@@ -576,26 +603,29 @@ function sheetHead(created: ShownCodes, className: string) {
   };
 }
 
-const PRINT_CHOICES: { layout: PrintLayout; label: string; text: string; file: string }[] = [
-  { layout: "uebersicht", label: "Übersicht für dich", text: "A4-Liste mit allen Namen und Codes", file: "Uebersicht" },
-  { layout: "a5", label: "Zum Einheften", text: "2 je A4-Seite (A5), mit Lochrand", file: "A5" },
+/** Druckformate, das meist genutzte zuerst und hervorgehoben */
+const PRINT_CHOICES: { layout: PrintLayout; label: string; text: string; file: string; empfohlen?: boolean }[] = [
+  { layout: "karten10", label: "Kleine Kärtchen", text: "Meist genutzt. 10 je A4-Seite zum Ausschneiden", file: "Kaertchen", empfohlen: true },
   { layout: "a6", label: "Karten A6", text: "4 je A4-Seite", file: "A6" },
-  { layout: "karten10", label: "Kleine Kärtchen", text: "10 je A4-Seite zum Ausschneiden", file: "Kaertchen" },
+  { layout: "a5", label: "Zum Einheften", text: "2 je A4-Seite (A5), mit Lochrand", file: "A5" },
+  { layout: "uebersicht", label: "Übersicht für dich", text: "A4-Liste mit allen Namen und Codes", file: "Uebersicht" },
 ];
 
-/** Hinweis auf der Karte je Layout (A5 bringt die Anleitung selbst mit) */
+/** Anleitung auf der Karte je Layout (A5 bringt die Anleitung selbst mit); nie nur „iPad“: auch Handy und Laptop */
 const LOGIN_HINT: Record<PrintLayout, string> = {
-  karten10: "QR-Code mit dem iPad scannen und auf „Anmelden“ tippen.",
-  a6: "QR-Code mit dem iPad scannen und auf „Anmelden“ tippen. Ohne Kamera: auf der Anmeldeseite den Code eingeben.",
+  karten10: "Mit der Kamera scannen und auf „Anmelden“ tippen.",
+  a6: "Mit der Kamera deines Geräts scannen und auf „Anmelden“ tippen. Ohne Kamera: die Adresse unter dem QR-Code im Browser öffnen und mit dem Code anmelden.",
   a5: "",
   uebersicht: "",
 };
 
-/** Vier PDF-Knöpfe für Anmeldecodes */
+/** Vier PDF-Knöpfe für Anmeldecodes; bei wenigen Kärtchen lässt sich ein angefangenes Blatt weiter nutzen (erste freie Stelle) */
 function PrintChoices({ cards, adresse, kopf, marke }: { cards: CardText[]; adresse: string; kopf?: PrintSheet["kopf"]; marke?: "merici" }) {
   const [busy, setBusy] = useState<PrintLayout | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [frei, setFrei] = useState(0);
   const sheetId = `lc-sheet-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const freiId = `${sheetId}-frei`;
   async function run(choice: (typeof PRINT_CHOICES)[number]) {
     setBusy(choice.layout);
     setError(null);
@@ -603,7 +633,9 @@ function PrintChoices({ cards, adresse, kopf, marke }: { cards: CardText[]; adre
     if (win) win.document.title = "PDF wird erstellt …";
     const filename = `Anmeldecodes-${fileSafe(kopf?.titel ?? "")}-${choice.file}.pdf`;
     try {
-      await printCards(cards.map((c) => ({ ...c, hinweis: LOGIN_HINT[choice.layout] })), win, { layout: choice.layout, adresse, kopf, filename, marke, sheetId });
+      await printCards(cards.map((c) => ({ ...c, hinweis: LOGIN_HINT[choice.layout] })), win, {
+        layout: choice.layout, adresse, kopf, filename, marke, sheetId, frei: choice.layout === "karten10" ? frei : 0,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -615,7 +647,7 @@ function PrintChoices({ cards, adresse, kopf, marke }: { cards: CardText[]; adre
       <h3 id="lc-print-title" className="lc-print-title">Als PDF drucken</h3>
       <div className="lc-print-grid">
         {PRINT_CHOICES.map((choice) => (
-          <button key={choice.layout} type="button" className="lc-print-choice" disabled={busy !== null} onClick={() => void run(choice)}>
+          <button key={choice.layout} type="button" className={"lc-print-choice" + (choice.empfohlen ? " lc-empfohlen" : "")} disabled={busy !== null} onClick={() => void run(choice)}>
             <Printer size={20} aria-hidden="true" />
             <span>
               <span className="lc-print-label">{busy === choice.layout ? "Einen Moment …" : choice.label}</span>
@@ -624,6 +656,12 @@ function PrintChoices({ cards, adresse, kopf, marke }: { cards: CardText[]; adre
           </button>
         ))}
       </div>
+      {cards.length < CARDS_PER_PAGE && (
+        <p className="lc-frei">
+          <span id={freiId}>Angefangenes Blatt mit kleinen Kärtchen? Erste freie Stelle:</span>
+          <Select size="sm" aria-labelledby={freiId} value={frei} onChange={setFrei} options={Array.from({ length: CARDS_PER_PAGE - cards.length + 1 }, (_, i) => ({ value: i, label: String(i + 1) }))} />
+        </p>
+      )}
       {error && <p className="report-problem" role="alert">{error}</p>}
       {createPortal(<CardSheet id={sheetId} cards={cards.map((c) => ({ ...c, hinweis: LOGIN_HINT.karten10 }))} />, document.body)}
     </section>
@@ -653,7 +691,7 @@ export function PrintCardsButton({ cards }: { cards: CardText[] }) {
   );
 }
 
-/** Druckansicht für den Browser-Druck: A4-Seiten mit je 2×5 Karten zum Ausschneiden */
+/** Druckansicht für den Browser-Druck: A4-Seiten mit je 2×5 Karten zum Ausschneiden; Reihenfolge wie im PDF: Name, QR-Code, Code, Gültigkeit, Anleitung */
 function CardSheet({ cards, id }: { cards: CardText[]; id?: string }) {
   const pages: CardText[][] = [];
   for (let i = 0; i < cards.length; i += CARDS_PER_PAGE) pages.push(cards.slice(i, i + CARDS_PER_PAGE));
@@ -666,12 +704,12 @@ function CardSheet({ cards, id }: { cards: CardText[]; id?: string }) {
               <div className="lc-slip-text">
                 <div className="lc-slip-name">{c.name}</div>
                 <div className="lc-slip-class">{c.zeile}</div>
-                <div className="lc-slip-hint">{c.hinweis}</div>
               </div>
               <QrCard url={c.url} />
               <div className="lc-slip-foot">
                 <div className="lc-slip-code">{c.code}</div>
                 <div className="lc-slip-valid">{c.gueltig}</div>
+                <div className="lc-slip-hint">{c.hinweis}</div>
               </div>
             </div>
           ))}
@@ -686,11 +724,12 @@ const classLabel = (className: string) => (/^klasse\b/i.test(className.trim()) ?
 
 function loginCards(created: ShownCodes, className: string, base: string): CardText[] {
   const zeile = classLabel(className);
+  // kindgerecht, „Gib ihn niemandem.“ als eigene Zeile (\n, Typst und Browser-Druck setzen sie um)
   const gueltig = (c: ShownCode) => (c.alleFaecher
-    ? `Gilt in allen Fächern immer wieder bis ${longDate(c.expiresAt)}. Gut aufbewahren und niemandem zeigen.`
+    ? `Dein Schlüssel für alle Fächer bis ${longDate(c.expiresAt)}.\nGib ihn niemandem.`
     : c.reusable
-      ? `Gilt immer wieder bis ${longDate(c.expiresAt)}. Gut aufbewahren und niemandem zeigen.`
-      : `Gilt einmal, bis ${validText(c.expiresAt)}.`);
+      ? `Dein Schlüssel bis ${longDate(c.expiresAt)}.\nGib ihn niemandem.`
+      : `Gilt nur einmal, bis ${validText(c.expiresAt)}.`);
   const hinweis = LOGIN_HINT.karten10;
   // Code für alle Fächer: QR-Code auf die Startseite (/anmelden#code=…), nicht auf das Fach
   return created.codes.map((c) => ({

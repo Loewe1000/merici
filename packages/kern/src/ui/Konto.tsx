@@ -19,6 +19,8 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
   const [me, setMe] = useState<KontoMe | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // „Überall abmelden“ ist folgenreicher (alle Fächer, alle Geräte): erst nach einer kurzen Rückfrage
+  const [frageUeberall, setFrageUeberall] = useState(false);
   const laden = useCallback(async () => {
     setError(null);
     try { setMe(await kontoMeLaden()); } catch (err) { setError(errorMessage(err)); }
@@ -46,7 +48,7 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
   }
 
   const kid = user.role === "student";
-  const faecher = me?.faecher.length ? me.faecher : [{ fach: profil.key, rolle: user.role === "teacher" ? "teacher" as const : "student" as const, hier: true, pfad: "./" }];
+  const faecher = me?.faecher.length ? me.faecher : [{ fach: profil.fach.toLowerCase(), rolle: user.role === "teacher" ? "teacher" as const : "student" as const, hier: true, pfad: "./" }];
   const mehrere = !!me?.schicht && me.sitzungAn;
   // gleiche Reihenfolge wie auf der Startseite „Fach wählen“
   const REIHENFOLGE = ["mathe", "physik", "informatik", "musik"];
@@ -64,6 +66,8 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
   };
   // Abmelden: Fächer, in denen die Person nach „Nur hier“ angemeldet bleibt
   const andere = me ? me.faecher.filter((f) => !f.hier).sort((a, b) => rang(a.fach) - rang(b.fach)).map((f) => fachName(f.fach)) : [];
+  // Name des Fachs für Kinder („Mathe“), nie der technische App-Name
+  const hierName = me?.faecher.find((f) => f.hier) ? fachName(me.faecher.find((f) => f.hier)!.fach) : profil.fach;
   const liste = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} und ${l[l.length - 1]}` : l[0] ?? "");
   return (
     <main className={"page konto-seite " + (kid ? "kid-page" : "teacher-page")}>
@@ -107,8 +111,8 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
             </section>
             {/* Benachrichtigungen für alle Fächer (Paket 16): nur mit gemeinsamem Konto; ohne es antwortet der Server mit 404 und der Abschnitt fehlt */}
             {me.schicht && me.sitzungAn && me.faecher.some((f) => f.hier) && <KontoBenachrichtigungen />}
-            {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin) */}
-            {user.role === "teacher" && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
+            {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin); Admins verbinden selbst in der Verwaltung */}
+            {user.role === "teacher" && !user.isAdmin && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
             {user.role === "teacher" && me.schicht && me.sitzungAn && kontoUebersichtAktiv() && <KlassenleitungMeinKonto admin={!!user.isAdmin} />}
             <section className="konto-aktionen" aria-labelledby="konto-abmelden-titel">
               <h2 id="konto-abmelden-titel" className="konto-titel">Abmelden</h2>
@@ -116,15 +120,23 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
                 <ul className="konto-abmelden">
                   <li>
                     <button type="button" className="button small secondary" disabled={busy} onClick={() => void hierAbmelden()}>
-                      <LogOut size={18} aria-hidden="true" /> Aus {fachName(profil.key)} abmelden
+                      <LogOut size={18} aria-hidden="true" /> Aus {hierName} abmelden
                     </button>
-                    <p className="konto-text">{andere.length > 0 ? `Du bleibst in ${liste(andere)} angemeldet.` : `Du wirst nur in ${fachName(profil.key)} abgemeldet.`}</p>
+                    <p className="konto-text">{andere.length > 0 ? `Du bleibst in ${liste(andere)} angemeldet.` : `Du wirst nur in ${hierName} abgemeldet.`}</p>
                   </li>
                   <li>
-                    <button type="button" className="button small secondary" disabled={busy} onClick={() => void ueberallAbmelden()}>
-                      <LogOut size={18} aria-hidden="true" /> {busy ? "Einen Moment …" : "Überall abmelden"}
+                    <button type="button" className="button small ghost" disabled={busy || frageUeberall} onClick={() => setFrageUeberall(true)}>
+                      <LogOut size={18} aria-hidden="true" /> Überall abmelden
                     </button>
-                    <p className="konto-text">Du bist danach in allen Fächern abgemeldet, auch auf anderen Geräten.</p>
+                    {frageUeberall ? (
+                      <div className="konto-abmelden-frage" role="group" aria-label="Überall abmelden">
+                        <span className="konto-text" style={{ margin: 0 }}>In allen Fächern und auf allen Geräten abmelden?</span>
+                        <button type="button" className="button small primary" disabled={busy} onClick={() => void ueberallAbmelden()}>{busy ? "Einen Moment …" : "Ja, überall"}</button>
+                        <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrageUeberall(false)}>Nein</button>
+                      </div>
+                    ) : (
+                      <p className="konto-text">Du bist danach in allen Fächern abgemeldet, auch auf anderen Geräten.</p>
+                    )}
                   </li>
                 </ul>
               ) : (

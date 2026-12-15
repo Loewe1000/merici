@@ -155,3 +155,8 @@
   .ka-knoepfe { justify-content: flex-start; margin-top: 4px; }
   .ka-karte-kopf .row-title { padding-top: 0; }
 }
+/* Personen: offene Anmeldecodes als Marke in der Zeile; „Sperren“ als eingreifende Aktion rot abgesetzt; das Kreuz zum Leeren der Suche in der
+   Textfarbe (Safari zeichnet es sonst blau, der Fokusring der Plattform ist grün) */
+.ka-badge-codes { margin-left: 8px; background: #fdf3d6; color: #6b4e00; border-color: #e5c867; }
+.ka-bereich .button.ka-eingriff, .button.ka-eingriff { color: var(--bad, #b42318); border-color: color-mix(in srgb, var(--bad, #b42318) 45%, var(--line)); }
+.field.ka-suche input::-webkit-search-cancel-button { filter: grayscale(1) brightness(.6); cursor: pointer; }

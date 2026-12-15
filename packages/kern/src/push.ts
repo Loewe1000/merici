@@ -12,6 +12,8 @@ export type PushState = "on" | "off" | "denied" | "ios-home" | "unsupported";
 
 const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+/** iPad oder iPhone (auch iPadOS mit Desktop-Kennung): dort gehen Mitteilungen nur über die App vom Home-Bildschirm */
+export const aufIos = isIos;
 const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 /** Hintergrunddienst holen (angemeldet beim Start, s. pwa.ts); notfalls jetzt anmelden. null = nicht verfügbar (z. B. unter Vite) */

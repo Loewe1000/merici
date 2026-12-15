@@ -259,3 +259,7 @@
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .ue-kopf-abstand { margin: 0 0 10px; }
+/* „Alle Fächer“, Auswahl: Fachmarken auf den Klassenkarten, Admin-Hinweis leise unter der Überschrift */
+.ue-fachmarken { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ue-fachmarke { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .875rem; font-weight: 600; line-height: 1.45; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+.ue-admin-hinweis { display: flex; align-items: center; gap: 6px; margin: 0; }
