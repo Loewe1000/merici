@@ -776,3 +776,40 @@ test("Paket 12: Export gedrosselt auf 30 je Stunde und Lehrkraft (429 mit Retry-
     } finally { w.close(); }
   });
 });
+
+test("Paket 18: Gesprächsbogen in der echten App: CSRF-Schutz, Fach-Admin allein 403, nicht verknüpftes Kind, nur gewählte Kinder, der Zwischenspeicher bleibt", async () => {
+  await mitUmgebung({ KONTO_VERWALTUNG: "an" }, async () => {
+    const w = await weltMitEinsatz();
+    const bogen = (cookie: string, body: unknown, kopf: Record<string, string> = { origin: "http://localhost:3000" }) =>
+      w.app.request("/api/verwaltung/uebersicht/bogen", { method: "POST", headers: { "content-type": "application/json", cookie, ...kopf }, body: JSON.stringify(body) });
+    try {
+      const body = { gruppenKey: w.KEY.a5, kinder: [w.p.anna, `${EIGENES}:${w.k.ulf}`] };
+      // fremde Herkunft: abgelehnt, bevor die Route etwas tut
+      const fremd = await bogen(w.cookie.lena, body, { origin: "https://fremd.example", "sec-fetch-site": "cross-site" });
+      assert.equal(fremd.status, 403);
+      assert.match((await json(fremd)).error, /fremden Seite/);
+      assert.equal(w.zaehler(w.p.lena, "bogen", `kind:${w.p.anna}`), 0);
+
+      const version = tagVersion(w.db, ALL_TAG);
+      const r = await bogen(w.cookie.lena, body);
+      const b = await json(r);
+      assert.equal(r.status, 200, JSON.stringify(b));
+      assert.equal(tagVersion(w.db, ALL_TAG), version, "ein Bogen leert den Zwischenspeicher der Lehrkräfte nicht");
+      assert.equal(fachCookies(r).length, 0, "nie eine Fach-Sitzung");
+      assert.deepEqual(b.boegen.map((x: { name: string; nurFach: string | null }) => [x.name, x.nurFach]), [["anna", null], ["ulf", EIGENES]]);
+      assert.doesNotMatch(JSON.stringify(b), /"(ben|cleo)"/);
+      assert.equal(w.zaehler(w.p.lena, "bogen", `kind:${w.p.anna}`), 1);
+      assert.equal(w.zaehler(w.p.lena, "bogen", `kind-fach:${EIGENES}:${w.k.ulf}`), 1);
+      // ein Kind der Parallelklasse (nicht verknüpft): nicht 200; die anderen Fächer laufen hier nicht, das eigene kennt es nicht in dieser Klasse
+      assert.equal((await bogen(w.cookie.lena, { gruppenKey: w.KEY.a5, kinder: [`${EIGENES}:${w.k.udo}`] })).status, 404);
+      assert.equal((await bogen(w.cookie.sven, body)).status, 404, "nur schulzahlen");
+      assert.equal((await bogen(w.cookie.anna, {})).status, 403, "Kind-Sitzung");
+      // Fach-Admin ohne Klassenleitung: das Recht im Fach zählt auf Konto-Ebene nicht
+      w.roh.prepare("DELETE FROM konto__klassenlehrkraft WHERE person_id = ?").run(w.p.lars);
+      const konten = config.adminAccounts as string[];
+      konten.push("lars");
+      try { assert.equal((await bogen(w.cookie.lars, body)).status, 403); } finally { konten.pop(); }
+      await mitUmgebung({ KONTO_VERWALTUNG: undefined }, async () => assert.equal((await bogen(w.cookie.lena, body)).status, 404));
+    } finally { w.close(); }
+  });
+});

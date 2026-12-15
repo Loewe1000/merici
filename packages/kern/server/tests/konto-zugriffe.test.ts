@@ -127,3 +127,13 @@ test("Zugriffsprotokoll: 180 Tage, danach gelöscht; die Abfrage reicht nie weit
   assert.equal(bereinigeZugriffe(w.roh, T0 + 179 * TAG), 0);
   assert.equal(bereinigeZugriffe(w.roh, T0 + 182 * TAG), 2);
 });
+
+test("Zugriffsprotokoll: die Art „bogen“ ist lesbar und filterbar, der Gegenstand ist das Kind", async () => {
+  const w = welt();
+  protokolliereZugriff(w.roh, w.p.l1, "bogen", `kind:${w.p.k1}`, T0);
+  protokolliereZugriff(w.roh, w.p.l1, "kind", `kind:${w.p.k1}`, T0);
+  const admin = await w.sitzung(w.p.ta, ADMIN_A);
+  const r = await w.lies("/plattform/zugriffe?art=bogen", { cookie: admin, user: "ta" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(liesZugriffe(r.json).map((z) => [z.art, z.gegenstand.art, z.gegenstand.name]), [["bogen", "kind", "Kim Kind"]]);
+});

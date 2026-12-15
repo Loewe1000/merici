@@ -102,6 +102,15 @@ wirksam, die Zuordnung endet am 30. September des folgenden Schuljahres und muss
 Fach über das Schulkonto in der Klasse stehen. Von Hand angelegte Klassen erweitern die Ansicht nicht. Einzelkind-Rechte (Kurs, Tutorium) vergibt
 nur die Plattform-Administration.
 
+*optional:* **Gesprächsbögen** (nur mit `KONTO_UEBERSICHT` und `KONTO_VERWALTUNG`)
+Für den Elternsprechtag können die bestätigte Klassenlehrkraft und die Plattform-Administration je Kind ihrer Klasse einen Gesprächsbogen über alle Fächer erstellen.
+Zweck: Vorbereitung und Führung von Elterngesprächen. Der Bogen nennt je Fach die Übungstage, die Hausaufgaben (pünktlich, spät, versäumt, offen), gelöste
+Kurs-Level, bis zu drei Themen, die schon klappen, bis zu drei Themen zum Weiterüben und den Verlauf der letzten 12 Wochen. Er enthält keine Noten, keine
+Vergleiche mit anderen Kindern, keine Uhrzeiten und keine einzelnen Antworten. Empfänger: die genannten Personen und, wenn der Bogen im Gespräch gezeigt oder
+ausgehändigt wird, das Kind und seine Eltern. Merici verschickt den Bogen nicht. Texte, die die Lehrkraft auf dem Bogen ergänzt (Bemerkung, Vereinbarungen),
+speichert Merici nicht. Jeder Abruf steht je Kind im Zugriffsprotokoll (Frist: 180 Tage). Für gedruckte oder als PDF gesicherte Bögen gelten die
+Aufbewahrungsregeln der Schule: [Regelung].
+
 *optional:* **Zugriffsprotokoll der Übersichten**
 Jeder Aufruf einer fachübergreifenden Ansicht wird je Lehrkraft, Art, Gegenstand (Klasse oder Kind als Kennung) und Tag gezählt, ohne Inhalte. Die Plattform-Administration
 kann die Zähler einsehen. Frist: 180 Tage.

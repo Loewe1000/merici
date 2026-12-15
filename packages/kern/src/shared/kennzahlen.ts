@@ -423,6 +423,55 @@ export interface KindGesamt {
   mitgliedschaftUnsicher: boolean;
 }
 
+// --- Gesprächsbogen für den Elternsprechtag (Paket 18, POST /api/verwaltung/uebersicht/bogen) ---
+// Bewusst schmal: keine Aufgabenzahlen, keine Hinweise A1 bis A8, kein Datum der letzten Übung, keine einzelnen Übungstage, keine Runden und Quoten.
+
+/** Ein Kind in einem Fach, das für das Kind im Einsatz ist */
+export interface GespraechsbogenFach {
+  fach: string;
+  /** Tage mit Aktivität im Zeitraum (Üben, Kurse, Spiele), dieselbe Zählung wie im Verlauf */
+  uebungstage: number;
+  hausaufgaben: { puenktlich: number; spaet: number; versaeumt: number; offen: number };
+  /** gelöste Kurs-Level; `null` in Fächern ohne Kurse und wenn das Kind dort keinen Kurs begonnen oder aufbekommen hat */
+  kursLevel: number | null;
+  /** „Das klappt schon“: höchstens 3 Themen aus den Stärken des Fachs */
+  klappt: string[];
+  /** „Daran weiter üben“: höchstens 3 Themen aus den Lücken des Fachs */
+  weiter: string[];
+}
+
+export interface Gespraechsbogen {
+  /** Schlüssel der Anfrage: Konto-Person oder „fach:users.id“ (wie `MatrixZeile.schluessel`) */
+  schluessel: string;
+  /** Name aus dem ersten Fach, das geantwortet hat; `null`, solange noch kein Fach Zahlen zu diesem Kind geliefert hat */
+  name: string | null;
+  /** nicht verknüpftes Kind: Der Bogen gilt nur für dieses Fach */
+  nurFach: string | null;
+  /** nur Fächer im Einsatz mit Zahlen zu diesem Kind */
+  faecher: GespraechsbogenFach[];
+  /** die letzten 12 Wochen (ab Beginn des Zeitraums) je Fach aus `faecher`; `ferien` markiert Wochen ohne Schultag */
+  verlauf: { ab: string; ferien: boolean; tage: Record<string, number> }[];
+  /** Alle Fächer haben Auskunft gegeben (Status `ok` oder `keine-daten`), und in keinem Fach im Einsatz gibt es Übungstage, Hausaufgaben oder Kurs-Level */
+  ohneDaten: boolean;
+}
+
+export interface GespraechsbogenAntwort {
+  klasse: { gruppenKey: string; name: string | null; jahrgang: number | null };
+  heute: string;
+  stand: number;
+  /** `null`, solange noch kein Fach Zahlen geliefert hat */
+  zeitraum: KennzahlenZeitraum | null;
+  /** Teilstatus je Fach: Bei `wird-gerechnet` fragt die Oberfläche mit derselben Auswahl erneut */
+  faecher: { fach: string; status: UebersichtStatus; stand?: number; veraltet?: boolean }[];
+  /** je gewähltem Kind genau ein Bogen, in der Reihenfolge der Anfrage */
+  boegen: Gespraechsbogen[];
+}
+
+/** Höchstens so viele Themen je Fach in „Das klappt schon“ und „Daran weiter üben“ */
+export const BOGEN_THEMEN = 3;
+/** Höchstens so viele Kinder je Anfrage */
+export const BOGEN_MAX_KINDER = 60;
+
 /** GET meine: was die angemeldete Lehrkraft in „Alle Fächer“ sehen darf */
 export interface MeineUebersicht {
   admin: boolean;

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { FachKind } from "../../src/shared/kennzahlen.ts";
 import { montag, plusTage } from "../kennzahlen/regeln.ts";
 import {
-  fristenleiste, fuehreKindZusammen, fuehreKlasseZusammen, inStuecke, kalenderAusFerien, vereinigeMitglieder, warZugewiesen, type FachTeil,
+  fristenleiste, fuehreBoegenZusammen, fuehreKindZusammen, fuehreKlasseZusammen, inStuecke, kalenderAusFerien, vereinigeMitglieder, warZugewiesen, type FachTeil,
 } from "../kennzahlen/zusammenfuehren.ts";
 import { HEUTE, kind, kz } from "./uebersicht-hilfe.ts";
 
@@ -213,4 +213,43 @@ test("Zusammenfassung je Fach: Wochen ohne Schultag tragen ferien, Schulwochen n
   assert.ok(wochen.filter((w) => w.ab !== vorwoche).every((w) => w.ferien === undefined), "Schulwochen ohne Feld");
   const ohne = klasse([teil("mathe", [kind("mathe", "m1", "p1", "Anna", { tage: [plusTage(vorwoche, 1)] })])]);
   assert.ok(ohne.zusammenfassung[0]!.wochen.every((w) => w.ferien === undefined), "ohne Ferien im Kalender nie");
+});
+
+test("Gesprächsbogen: nur Fächer im Einsatz, Kurs-Level nur mit Kursen, zwölf feste Wochen mit Ferienmarke ab Beginn des Zeitraums", () => {
+  const ferien = kalenderAusFerien([["2026-11-30", "2026-12-04"]]);
+  const boegen = (teile: FachTeil[], kinder: Parameters<typeof fuehreBoegenZusammen>[0]["kinder"]) =>
+    fuehreBoegenZusammen({ klasse: { gruppenKey: "g1", name: "7a", jahrgang: 7 }, heute: HEUTE, stand: 2_000, kalender: ferien, teile, kinder });
+  const p1 = { schluessel: "p1", personId: "p1", nurFach: null };
+  const teile = [
+    teil("mathe", [kind("mathe", "m1", "p1", "Anna", { tage: ["2026-12-10", "2026-12-11"] })]),
+    teil("physik", [kind("physik", "f1", "p1", "Anna", { tage: ["2026-12-10"], kurse: { levelGeloest: 3, levelGesamt: null, haengt: false, offeneKursHA: 0 } })]),
+    teil("musik", [kind("musik", "n1", "p1", "Anna", { tage: ["2026-12-10"] })], { genutzt: { genutzt: false, zuweisungen: 0, kinderMitAktivitaet: 0 } }),
+  ];
+  const a = boegen(teile, [p1]);
+  const b = a.boegen[0]!;
+  assert.deepEqual(b.faecher.map((f) => [f.fach, f.uebungstage, f.kursLevel]), [["mathe", 2, null], ["physik", 1, 3]]);
+  assert.deepEqual(b.faecher[0]!.hausaufgaben, { puenktlich: 1, spaet: 1, versaeumt: 0, offen: 0 });
+  assert.equal(b.verlauf.length, 12);
+  assert.deepEqual([b.verlauf[0]!.ab, b.verlauf[11]!.ab], ["2026-09-28", "2026-12-14"]);
+  assert.deepEqual(b.verlauf[10], { ab: "2026-12-07", ferien: false, tage: { mathe: 2, physik: 1 } });
+  assert.deepEqual(b.verlauf[9], { ab: "2026-11-30", ferien: true, tage: { mathe: 0, physik: 0 } }, "auch Wochen ohne Übung stehen da");
+  assert.deepEqual(a.zeitraum, { von: "2026-08-01", bis: HEUTE });
+  assert.equal(b.ohneDaten, false);
+  // der Verlauf beginnt nie vor dem Zeitraum
+  const spaet = boegen([teil("mathe", [kind("mathe", "m1", "p1", "Anna", { zeitraum: { von: "2026-12-02", bis: HEUTE } })])], [p1]);
+  assert.deepEqual(spaet.boegen[0]!.verlauf.map((w) => w.ab), ["2026-11-30", "2026-12-07", "2026-12-14"]);
+});
+
+test("Gesprächsbogen: „ohne Daten“ nur, wenn alle Fächer geantwortet haben; ein nicht verknüpftes Kind hängt nur an seinem Fach", () => {
+  const leer = { hausaufgaben: { faellig: 0, puenktlich: 0, spaet: 0, versaeumt: 0, laufend: 0, naechsteFrist: null } };
+  const rechnet = teil("physik", [], { status: "wird-gerechnet", genutzt: null });
+  const kinder = [{ schluessel: "p1", personId: "p1", nurFach: null }, { schluessel: "mathe:m2", personId: null, nurFach: { fach: "mathe", kindId: "m2" } }, { schluessel: "p9", personId: "p9", nurFach: null }];
+  const boegen = (t: FachTeil[]) => fuehreBoegenZusammen({ klasse: { gruppenKey: "g1", name: null, jahrgang: null }, heute: HEUTE, stand: 1, kalender: KAL, teile: t, kinder }).boegen;
+  const mathe = teil("mathe", [kind("mathe", "m1", "p1", "Anna", leer), kind("mathe", "m2", null, "Ben", leer), kind("mathe", "m3", "p3", "Cem", leer)]);
+  const halb = boegen([mathe, rechnet]);
+  assert.deepEqual(halb.map((b) => [b.name, b.nurFach, b.ohneDaten]), [["Anna", null, false], ["Ben", "mathe", true], [null, null, false]]);
+  assert.deepEqual(boegen([mathe, teil("physik", [], { status: "keine-daten", genutzt: null })]).map((b) => b.ohneDaten), [true, true, true]);
+  for (const status of ["keine-berechtigung", "konto-nicht-eingeschaltet", "nicht-erreichbar"] as const) {
+    assert.deepEqual(boegen([mathe, teil("physik", [], { status, genutzt: null })]).map((b) => b.ohneDaten), [false, true, false], status);
+  }
 });

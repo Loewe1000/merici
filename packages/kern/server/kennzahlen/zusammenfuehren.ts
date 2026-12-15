@@ -11,8 +11,8 @@
 
 import { feiertageNds } from "../../src/shared/schoolcalendar.ts";
 import {
-  MAX_LISTE, MIN_VERKNUEPFUNG,
-  type FachGenutzt, type FachHinweis, type FachKennzahlen, type FachKind, type FristZeile, type KindFachZeile, type KindGesamt, type KindZustand, type KlasseGesamt,
+  BOGEN_THEMEN, MAX_LISTE, MIN_VERKNUEPFUNG,
+  type FachGenutzt, type FachHinweis, type FachKennzahlen, type FachKind, type FristZeile, type Gespraechsbogen, type GespraechsbogenAntwort, type KindFachZeile, type KindGesamt, type KindZustand, type KlasseGesamt,
   type MatrixZelle, type MatrixZeile, type MitgliederAntwort, type UebersichtFach, type UebersichtHinweis, type UebersichtStatus, type ZusammenfassungFach,
 } from "../../src/shared/kennzahlen.ts";
 import {
@@ -382,5 +382,67 @@ export function fuehreKindZusammen(e: KindEingabeAnsicht): KindGesamt {
     },
     hinweise, hinweiseUnvollstaendig: luecke, verlauf,
     mitgliedschaftUnsicher: faecher.filter((f) => f.kennzahlen).length > 0 && faecher.filter((f) => f.kennzahlen).every((f) => unsicherVon(f.kennzahlen!)),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Gesprächsbogen (Paket 18)
+
+/** Ein gewähltes Kind: verknüpft (Konto-Person) oder nur in einem Fach (Fach, users.id) */
+export interface BogenKind {
+  /** Schlüssel der Anfrage, wie `zeilenSchluessel` */
+  schluessel: string;
+  personId: string | null;
+  nurFach: { fach: string; kindId: string } | null;
+}
+
+export interface BogenEingabe extends Omit<KlasseEingabe, "gruppenKey" | "name" | "jahrgang"> {
+  klasse: GespraechsbogenAntwort["klasse"];
+  kinder: readonly BogenKind[];
+}
+
+/**
+ * Die Daten der Gesprächsbögen: je gewähltem Kind genau ein Bogen. Die Felder werden einzeln übernommen (nie das ganze `FachKennzahlen`), damit ein neues Feld
+ * im Vertrag nicht von selbst auf dem Bogen landet. Liefert ein Fach mehr Kinder als gewählt, fallen sie hier weg.
+ */
+export function fuehreBoegenZusammen(e: BogenEingabe): GespraechsbogenAntwort {
+  const { teile, heute, kalender: kal } = e;
+  const zeitraeume: FachKennzahlen["zeitraum"][] = [];
+  const boegen = e.kinder.map((kind): Gespraechsbogen => {
+    // ein nicht verknüpftes Kind hängt nur an seinem Fach, die anderen Fächer gehen seinen Bogen nichts an
+    const eigene = kind.nurFach ? teile.filter((t) => t.fach === kind.nurFach!.fach) : teile;
+    const zeilen = eigene.flatMap((teil) => {
+      const k = teil.kinder.find((x) => (kind.nurFach ? x.kindId === kind.nurFach.kindId : x.personId === kind.personId));
+      return k ? [{ teil, k }] : [];
+    });
+    zeitraeume.push(...zeilen.map((z) => z.k.kennzahlen.zeitraum));
+    const eingesetzt = zeilen.filter((z) => imEinsatz(z.teil)).map((z) => ({ fach: z.teil.fach, kz: z.k.kennzahlen }));
+    const faecher = eingesetzt.map(({ fach, kz }) => ({
+      fach,
+      uebungstage: kz.aktivitaet.tage,
+      hausaufgaben: { puenktlich: kz.hausaufgaben.puenktlich, spaet: kz.hausaufgaben.spaet, versaeumt: kz.hausaufgaben.versaeumt, offen: kz.hausaufgaben.laufend },
+      kursLevel: kz.kurse ? kz.lerneinheiten.kursLevel : null,
+      klappt: kz.staerken.slice(0, BOGEN_THEMEN),
+      weiter: kz.luecken.slice(0, BOGEN_THEMEN),
+    }));
+    // feste Kalenderwochen statt der gelieferten: Auch eine Woche ohne Übung in irgendeinem Fach steht im Verlauf
+    const beginn = eingesetzt.map((f) => f.kz.zeitraum.von).sort()[0];
+    const wochen = beginn ? Array.from({ length: 12 }, (_, i) => plusTage(montag(heute), (i - 11) * 7)).filter((ab) => plusTage(ab, 6) >= beginn) : [];
+    return {
+      schluessel: kind.schluessel, name: zeilen[0]?.k.name ?? null, nurFach: kind.nurFach?.fach ?? null,
+      faecher,
+      verlauf: wochen.map((ab) => ({
+        ab, ferien: !istSchulwoche(kal, ab),
+        tage: Object.fromEntries(eingesetzt.map((f) => [f.fach, f.kz.aktivitaet.wochen.find((w) => w.ab === ab)?.tage ?? 0])),
+      })),
+      // auch ein Fach ohne Berechtigung oder ohne Schulkonto hat nichts geliefert: „keine Übungsdaten“ wäre dann nicht belegt
+      ohneDaten: eigene.every((t) => t.status === "ok" || t.status === "keine-daten") && faecher.every((f) => !f.uebungstage && !f.kursLevel && Object.values(f.hausaufgaben).every((n) => !n)),
+    };
+  });
+  return {
+    klasse: e.klasse, heute, stand: e.stand,
+    zeitraum: zeitraeume.length ? { von: zeitraeume.map((z) => z.von).sort()[0]!, bis: zeitraeume.map((z) => z.bis).sort().at(-1)! } : null,
+    faecher: teile.map((t) => ({ fach: t.fach, status: t.status, stand: t.stand, veraltet: t.veraltet })),
+    boegen,
   };
 }

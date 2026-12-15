@@ -10,20 +10,23 @@
 //   GET  /klasse/:gruppenKey/export     Klasse über alle Fächer als CSV oder XLSX (?format=csv|xlsx&pseudo=1: Nummern statt Namen)
 //   POST /druck                         Klick auf „Drucken“ zählt im Zugriffsprotokoll (Art „druck“); Strg+P lässt sich nicht erkennen
 //   POST /vorschlag                     „Verknüpfung vorschlagen“: Freitext-Antrag an die Plattform-Admins
+//   POST /bogen                         Daten der Gesprächsbögen für 1 bis 60 Kinder einer Klasse (Paket 18), nur unter /api/verwaltung/uebersicht.
+//                                       Nur über das Recht an der Klasse, je Kind eine Protokollzeile VOR der Antwort (sonst 503 ohne Daten)
 //
 // Der Koordinator ist der Fach-Worker, den der Browser anspricht (jedes der vier Fächer kann es sein). Die Routen prüfen das Recht auf Konto-Ebene
 // (konto/ansicht-recht.ts: Konto-Sitzung, Lehrkraft, Recht am Gegenstand; Kind-Sitzung 403, fremder Gegenstand 404, ohne Konto-Sitzung 403 mit Code
 // konto-anmeldung statt 401), drosseln über das erste Fach (20 Ansichten je Minute und Person), rufen die Fächer, schreiben einmal je Ansicht und Tag das
 // Zugriffsprotokoll (nicht bei Nachfragen zu „wird-gerechnet“) und antworten mit `faecher[]` samt Teilstatus. Alle Antworten sind JSON { error, code }
 // bei Fehlern. Die Routen stehen vor der Sitzungs-Middleware des Fachs (ein Fach-Cookie genügt nie, es entsteht nie eine Fach-Sitzung), aber hinter
-// dem CSRF-Schutz (die einzige ändernde Route ist /vorschlag).
+// dem CSRF-Schutz (/vorschlag legt einen Antrag an, /druck und /bogen schreiben nur das Zugriffsprotokoll).
 //
 // Ohne KONTO_UEBERSICHT oder ohne KONTO_INTERN (Einzelstart, Entwicklung) antworten die Routen mit 404 bzw. 503: Standard geschlossen.
 
+import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
-import { MAX_KLASSEN_KURZ, type MeineUebersicht } from "../../src/shared/kennzahlen.ts";
+import { BOGEN_MAX_KINDER, MAX_KLASSEN_KURZ, type GespraechsbogenAntwort, type MeineUebersicht } from "../../src/shared/kennzahlen.ts";
 import { profil } from "../../src/shared/profil.ts";
 import { BESETZT_SEKUNDEN, BESETZT_TEXT, istDatenbankBesetzt } from "../db-besetzt.ts";
 import { HttpError, readJson } from "../errors.ts";
@@ -33,8 +36,9 @@ import { kontoFach } from "../konto/db.ts";
 import { istAnkreuzbar } from "../konto/klasse.ts";
 import { kontoCookieName } from "../konto/schalter.ts";
 import { kontoJetzt } from "../konto/uhr.ts";
-import { alleKlassenInfos, klassenInfos, legeVerknuepfungsVorschlagAn, protokolliereAnsicht, protokolliereExport, VORSCHLAG_MAX_ZEICHEN } from "../konto/uebersicht-daten.ts";
-import { gegenstandKind, gegenstandKlasse } from "../konto/zugriff.ts";
+import { alleKlassenInfos, klassenInfos, legeVerknuepfungsVorschlagAn, protokolliereAnsicht, protokolliereBoegen, protokolliereExport, VORSCHLAG_MAX_ZEICHEN } from "../konto/uebersicht-daten.ts";
+import { gegenstandKind, gegenstandKindFach, gegenstandKlasse } from "../konto/zugriff.ts";
+import type { DrosselArt } from "./drossel.ts";
 import { Koordinator, erzeugeTor, type AnsichtAnfrage, type FachTor } from "./koordinator.ts";
 import { EXPORT_FORMATE, klasseBlaetter, schuleBlaetter, type ExportFormat } from "./export.ts";
 import { baueDatei } from "./export-datei.ts";
@@ -78,6 +82,13 @@ const text = (wert: unknown, was: string, max = 200): string => {
   return wert.trim();
 };
 
+/** Gewählte Kinder eines Gesprächsbogens: 1 bis 60 verschiedene Zeilenschlüssel (Konto-Person oder „fach:users.id“) */
+const schluesselListe = (wert: unknown): string[] => {
+  const liste = Array.isArray(wert) && wert.every((x) => typeof x === "string" && x !== "" && x.length <= 250) ? [...new Set(wert as string[])] : [];
+  if (!liste.length || liste.length > BOGEN_MAX_KINDER) throw new HttpError(400, `Ungültige Angabe: Kinder (1 bis ${BOGEN_MAX_KINDER}).`, { code: "ungueltig" });
+  return liste;
+};
+
 export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
   const { db, secure } = deps;
   const env = () => deps.env ?? process.env;
@@ -117,8 +128,8 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     koordinator.merkeAuftrag(a.b.personId, gegenstand, faecher.some((f) => f.status === "wird-gerechnet"), a.nachfrage);
 
   /** Drosselung über das erste Fach; Ergebnis ist eine fertige 429-Antwort oder null */
-  const gedrosselt = async (c: Context, a: AnsichtAnfrage): Promise<Response | null> => {
-    const d = await koordinator.drosseln(a.b.personId, "ansicht", a.nachfrage);
+  const gedrosselt = async (c: Context, a: AnsichtAnfrage, art: DrosselArt = "ansicht"): Promise<Response | null> => {
+    const d = await koordinator.drosseln(a.b.personId, art, a.nachfrage);
     return d ? c.json({ error: "Zu viele Anfragen, bitte kurz warten.", code: "gedrosselt", retryAfter: d.warteSek }, 429, { "Retry-After": String(d.warteSek) }) : null;
   };
 
@@ -266,7 +277,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
       const b = pruefe(c, { art: "klassen" });
       geoeffnet();
       if (!(await koordinator.kindEinesFachsErlaubt(anfrage(c, b, "druck"), fach, userId))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
-      protokolliereAnsicht(db, b.personId, "druck", `kind-fach:${fach}:${userId}`, jetzt());
+      protokolliereAnsicht(db, b.personId, "druck", gegenstandKindFach(fach, userId), jetzt());
       return c.json({ ok: true as const });
     }
     const gruppenKey = text(body.gruppenKey, "Klasse", 300);
@@ -304,7 +315,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     if (!FACH_NAME.test(fach) || userId.length > 200) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     const b = pruefe(c, { art: "klassen" });
     geoeffnet();
-    const gegenstand = `kind-fach:${fach}:${userId}`;
+    const gegenstand = gegenstandKindFach(fach, userId);
     const a = anfrage(c, b, gegenstand);
     const zu = await gedrosselt(c, a);
     if (zu) return zu;
@@ -312,6 +323,44 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     if (!a.nachfrage) protokolliereAnsicht(db, b.personId, "kind", gegenstand, jetzt());
     merke(a, gegenstand, gesamt.faecher);
     return c.json(gesamt);
+  });
+
+  // --- Gesprächsbögen (Paket 18): nur in der Verwaltung an der Wurzel -----------------------------------------------------------------------------
+  if (deps.verwaltung) r.post("/bogen", async (c) => {
+    c.header("Cache-Control", "no-store");
+    // zuerst das Recht an irgendeiner Klasse (eine Kind-Sitzung bekommt 403, nie 400 wegen des Körpers), danach der Körper und das Recht an dieser Klasse
+    pruefe(c, { art: "klassen" });
+    const body = await readJson(c);
+    const gruppenKey = text(body.gruppenKey, "Klasse", 300);
+    const kinder = schluesselListe(body.kinder);
+    const b = pruefe(c, { art: "klasse", gruppenKey });
+    if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+    geoeffnet();
+    // Eine Nachfrage gilt nur für dieselbe Klasse UND dieselbe Auswahl: Sonst ließen sich nach „wird-gerechnet“ weitere Kinder ohne Protokolleintrag laden
+    const gegenstand = `bogen:${gruppenKey}:${crypto.createHash("sha256").update(JSON.stringify([...kinder].sort())).digest("hex")}`;
+    const a = anfrage(c, b, gegenstand);
+    const art = kinder.length === 1 ? "ansicht" : "export";
+    const zu = await gedrosselt(c, a, art);
+    if (zu) return zu;
+    // kommt wegen eines Ausfalls nichts zustande, verbraucht der Versuch keinen der 30 Exporte je Stunde (eine Nachfrage hat nichts gezählt)
+    const erstatte = async () => { if (art === "export" && !a.nachfrage) await koordinator.erstatteDrossel(b.personId, art); };
+    const info = klassenInfos(db, [gruppenKey]).get(gruppenKey);
+    const ergebnis = await koordinator.bogen(a, gruppenKey, { name: info?.name ?? null, jahrgang: info?.jahrgang ?? null }, kinder).catch(async (fehler: unknown) => {
+      if (fehler instanceof HttpError && fehler.status === 503) await erstatte();
+      throw fehler;
+    });
+    // auch die erste Antwort mit „wird-gerechnet“ steht im Protokoll, sie kann schon Namen und Zahlen enthalten
+    if (!a.nachfrage) {
+      try {
+        protokolliereBoegen(db, b.personId, ergebnis.kinder.map((k) => (k.nurFach ? gegenstandKindFach(k.nurFach.fach, k.nurFach.kindId) : gegenstandKind(k.personId!))), jetzt());
+      } catch (fehler) {
+        console.error(`[konto] Gesprächsbogen nicht protokolliert, keine Daten: ${(fehler as Error).message}`);
+        await erstatte();
+        throw new HttpError(503, "Der Gesprächsbogen ist gerade nicht möglich. Bitte später erneut versuchen.", { code: "ueberlastet" });
+      }
+    }
+    merke(a, gegenstand, ergebnis.antwort.faecher);
+    return c.json<GespraechsbogenAntwort>(ergebnis.antwort);
   });
 
   // --- „Verknüpfung vorschlagen“ ---------------------------------------------------------------------------------------------------------------

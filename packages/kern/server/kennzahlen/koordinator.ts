@@ -21,7 +21,7 @@
 import type { Hono } from "hono";
 import {
   type FachKind, type KinderAntwort, type MitgliederAntwort, type AnkerAntwort, type FerienAntwort, type NamenAntwort, type UebersichtStatus,
-  type KindGesamt, type KlasseGesamt, type SchuleAntwort, type SchuleGesamt, MAX_LISTE,
+  type GespraechsbogenAntwort, type KindGesamt, type KlasseGesamt, type SchuleAntwort, type SchuleGesamt, MAX_LISTE,
 } from "../../src/shared/kennzahlen.ts";
 import { getFerien } from "../../src/shared/schoolcalendar.ts";
 import { HttpError } from "../errors.ts";
@@ -30,8 +30,8 @@ import { ankerErlaubt, vereinigeDauerpruefung } from "../konto/klassen-mitgliede
 import type { Berechtigung } from "../konto/ansicht-recht.ts";
 import { TEXT_KEIN_RECHT } from "../konto/ansicht-recht.ts";
 import { Drossel, type DrosselArt } from "./drossel.ts";
-import { ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, bildeBeleg, internesGeheimnis } from "./intern.ts";
-import { fuehreKindZusammen, fuehreKlasseZusammen, inStuecke, kalenderAusFerien, vereinigeMitglieder, type FachTeil } from "./zusammenfuehren.ts";
+import { ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, bildeBeleg, internesGeheimnis, kuerzelDesKindes } from "./intern.ts";
+import { fuehreBoegenZusammen, fuehreKindZusammen, fuehreKlasseZusammen, inStuecke, kalenderAusFerien, vereinigeMitglieder, type BogenKind, type FachTeil, type Vereinigung } from "./zusammenfuehren.ts";
 import { type Kalender } from "./regeln.ts";
 import { fuehreSchuleZusammen, vergleichsWoche, type SchuleTeil } from "./schule-zusammenfuehren.ts";
 
@@ -169,6 +169,9 @@ export interface KoordinatorDeps {
   uhr?: () => number;
 }
 
+/** Ergebnis der Runden 1 und 2: die Antworten der Fächer und die Vereinigung der Mitglieder */
+interface KlassenMitglieder { runde1: { fach: string; r: TorAntwort; status: UebersichtStatus }[]; v: Vereinigung }
+
 export class Koordinator {
   private readonly env: () => Umgebung;
   private readonly notzaehler = new Drossel();
@@ -269,15 +272,14 @@ export class Koordinator {
   // --- Klasse ----------------------------------------------------------------------------------------------------------------------------
 
   /**
-   * Klasse über alle Fächer: Runde 1 (Mitglieder), Runde 2 (Vereinigung), Runde 3 (Daten). Wirft 404, wenn kein Fach die Lehrkraft noch als Lehrkraft der
-   * Klasse sieht (Dauerprüfung) oder wenn gar kein Fach etwas zur Klasse weiß, und 503, wenn kein Fach antwortet.
+   * Runde 1 (Mitglieder) und Runde 2 (Vereinigung) der Klasse. Wirft 404, wenn kein Fach die Lehrkraft noch als Lehrkraft der Klasse sieht (Dauerprüfung)
+   * oder wenn gar kein Fach etwas zur Klasse weiß, und 503, wenn kein Fach antwortet.
    */
-  async klasse(a: AnsichtAnfrage, gruppenKey: string, info: { name: string | null; jahrgang: number | null }): Promise<KlasseGesamt> {
-    const faecher = this.faecher();
+  private async klassenMitglieder(a: AnsichtAnfrage, gruppenKey: string): Promise<KlassenMitglieder> {
     const kopf = this.kopf(a);
 
     // Runde 1
-    const runde1 = await this.parallel(faecher, async (fach) => {
+    const runde1 = await this.parallel(this.faecher(), async (fach) => {
       const r = await this.deps.tor(fach, { methode: "GET", pfad: `/mitglieder/${encodeURIComponent(gruppenKey)}`, header: kopf, fristMs: TEILFRIST_MS });
       return { fach, r, status: statusAusAntwort(r) };
     });
@@ -294,11 +296,14 @@ export class Koordinator {
     }
 
     // Runde 2
-    const v = vereinigeMitglieder(mitglieder);
+    return { runde1, v: vereinigeMitglieder(mitglieder) };
+  }
 
-    // Runde 3
-    const teile: FachTeil[] = await this.parallel(faecher, async (fach): Promise<FachTeil> => {
-      const r1 = runde1.find((x) => x.fach === fach)!;
+  /** Runde 3 (Daten) für die angegebenen Mitglieder: alle der Klasse oder eine Auswahl daraus. Wirft 503, wenn kein Fach antwortet. */
+  private async klassenDaten(a: AnsichtAnfrage, gruppenKey: string, runde1: KlassenMitglieder["runde1"], v: Pick<Vereinigung, "personen" | "kuerzel">): Promise<FachTeil[]> {
+    const kopf = this.kopf(a);
+    const teile: FachTeil[] = await Promise.all(runde1.map(async (r1): Promise<FachTeil> => {
+      const { fach } = r1;
       const nichtUeberIserv = (r1.r.body as MitgliederAntwort | null)?.nichtUeberIserv ?? 0;
       if (r1.status === "nicht-erreichbar") return { fach, status: "nicht-erreichbar", genutzt: null, kinder: [], nichtUeberIserv: 0 };
       if (r1.status === "keine-berechtigung") return { fach, status: "keine-berechtigung", genutzt: null, kinder: [], nichtUeberIserv: 0 };
@@ -315,12 +320,52 @@ export class Koordinator {
         });
       }));
       return teilAusAntworten(fach, antworten, nichtUeberIserv);
-    });
-
+    }));
     if (teile.every((t) => t.status === "nicht-erreichbar")) throw new HttpError(503, "Die Fächer sind gerade nicht erreichbar. Bitte später erneut versuchen.", { code: "ueberlastet" });
+    return teile;
+  }
+
+  /** Klasse über alle Fächer: Runde 1 (Mitglieder), Runde 2 (Vereinigung), Runde 3 (Daten). Wirft 404 und 503 wie die beiden Schritte. */
+  async klasse(a: AnsichtAnfrage, gruppenKey: string, info: { name: string | null; jahrgang: number | null }): Promise<KlasseGesamt> {
+    const { runde1, v } = await this.klassenMitglieder(a, gruppenKey);
+    const teile = await this.klassenDaten(a, gruppenKey, runde1, v);
     const kal = await this.kalender(a);
     const jetzt = this.uhr();
     return fuehreKlasseZusammen({ gruppenKey, name: info.name, jahrgang: info.jahrgang, heute: tagVon(jetzt), stand: jetzt, kalender: kal, teile });
+  }
+
+  /**
+   * Gesprächsbögen (Paket 18): dieselben Runden wie die Klasse, Daten nur für die gewählten Kinder (Beleg und Zwischenspeicher der Fächer gelten je Liste).
+   * Jeder Schlüssel muss in der Vereinigung stehen, sonst 404 für die ganze Anfrage, ohne zu sagen welcher. Lässt sich ein Schlüssel nur deshalb nicht
+   * prüfen, weil ein Fach nicht antwortet, 503. `kinder` nennt die geprüften Kinder für das Zugriffsprotokoll.
+   */
+  async bogen(a: AnsichtAnfrage, gruppenKey: string, info: { name: string | null; jahrgang: number | null }, schluessel: readonly string[]): Promise<{ antwort: GespraechsbogenAntwort; kinder: BogenKind[] }> {
+    const { runde1, v } = await this.klassenMitglieder(a, gruppenKey);
+    const ausgefallen = new Set(runde1.filter((x) => x.status === "nicht-erreichbar").map((x) => x.fach));
+    const personen = new Set(v.personen);
+    const kinder: BogenKind[] = [];
+    const kuerzel = new Map<string, string[]>();
+    let nichtPruefbar = false;
+    for (const s of schluessel) {
+      if (personen.has(s)) { kinder.push({ schluessel: s, personId: s, nurFach: null }); continue; }
+      // „fach:users.id“: Das Fach meldet nur das opake Kürzel, der Koordinator bildet es mit demselben Geheimnis nach
+      const trenner = s.indexOf(":");
+      const fach = trenner > 0 ? s.slice(0, trenner) : null;
+      const k = fach ? kuerzelDesKindes(fach, s.slice(trenner + 1), this.env()) : null;
+      if (fach && k && v.kuerzel.get(fach)?.includes(k)) {
+        kinder.push({ schluessel: s, personId: null, nurFach: { fach, kindId: s.slice(trenner + 1) } });
+        kuerzel.set(fach, [...(kuerzel.get(fach) ?? []), k]);
+        continue;
+      }
+      if (fach ? !ausgefallen.has(fach) : !ausgefallen.size) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+      nichtPruefbar = true;
+    }
+    if (nichtPruefbar) throw new HttpError(503, "Ein Fach ist gerade nicht erreichbar. Bitte später erneut versuchen.", { code: "ueberlastet" });
+
+    const teile = await this.klassenDaten(a, gruppenKey, runde1, { personen: kinder.flatMap((k) => (k.personId ? [k.personId] : [])), kuerzel });
+    const kal = await this.kalender(a);
+    const jetzt = this.uhr();
+    return { antwort: fuehreBoegenZusammen({ klasse: { gruppenKey, ...info }, heute: tagVon(jetzt), stand: jetzt, kalender: kal, teile, kinder }), kinder };
   }
 
   // --- Kurzangaben der eigenen Klassen (GET meine) -------------------------------------------------------------------------------

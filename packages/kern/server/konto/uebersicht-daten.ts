@@ -5,7 +5,7 @@
 
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { alle, eine, kontoRoh, schreibe } from "./db.ts";
+import { alle, eine, inTransaktion, kontoRoh, schreibe } from "./db.ts";
 import { protokolliereZugriff, protokolliereZugriffOffen, type ZugriffArt } from "./zugriff.ts";
 import { zielPerson } from "./personen.ts";
 
@@ -53,6 +53,18 @@ export function protokolliereExport(db: DatabaseSync, personId: string, art: Zug
   const roh = kontoRoh(db);
   if (!roh) throw new Error("Konto-Datenbank nicht erreichbar");
   protokolliereZugriff(roh, personId, art, zielGegenstand(roh, gegenstand), jetztMs);
+}
+
+/**
+ * Zählt Gesprächsbögen (Paket 18): je Kind eine Zeile, alle in einer Transaktion. Fail-closed wie der Export: Die Route ruft das VOR der Antwort, lässt sich
+ * eine Zeile nicht schreiben, gilt keine, und die Funktion wirft (503 ohne Daten).
+ */
+export function protokolliereBoegen(db: DatabaseSync, personId: string, gegenstaende: readonly string[], jetztMs: number): void {
+  const roh = kontoRoh(db);
+  if (!roh) throw new Error("Konto-Datenbank nicht erreichbar");
+  inTransaktion(roh, () => {
+    for (const g of new Set(gegenstaende.map((x) => zielGegenstand(roh, x)))) protokolliereZugriff(roh, personId, "bogen", g, jetztMs);
+  });
 }
 
 /** Ein Kind, das inzwischen in eine andere Konto-Person zusammengeführt wurde, steht unter der Zielperson (sonst fände die Löschkette die Zeile nicht) */

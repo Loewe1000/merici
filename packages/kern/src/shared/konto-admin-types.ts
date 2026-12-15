@@ -60,7 +60,7 @@ export interface AntragZeile {
 /** Eine Zeile des Zugriffsprotokolls (Plan 8.4): wer (Lehrkraft) wann welche Ansicht geöffnet hat, mit Zähler; keine Inhalte */
 export interface ZugriffsZeile {
   tag: string;
-  art: "klasse" | "kind" | "schule" | "export" | "druck";
+  art: "klasse" | "kind" | "schule" | "export" | "druck" | "bogen";
   zaehler: number;
   lehrkraft: { person: string; name: string };
   gegenstand: { art: "klasse" | "kind" | "schule" | "sonstige"; name: string; person?: string };
@@ -214,7 +214,7 @@ export function liesAntraege(w: unknown): AntragZeile[] {
   return aus;
 }
 
-const ZUGRIFFS_ARTEN = ["klasse", "kind", "schule", "export", "druck"] as const;
+const ZUGRIFFS_ARTEN = ["klasse", "kind", "schule", "export", "druck", "bogen"] as const;
 const GEGENSTANDS_ARTEN = ["klasse", "kind", "schule", "sonstige"] as const;
 export function liesZugriffe(w: unknown): ZugriffsZeile[] {
   const aus: ZugriffsZeile[] = [];

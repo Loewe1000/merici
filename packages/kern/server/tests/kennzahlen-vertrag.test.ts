@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { MAX_LISTE, MIN_VERKNUEPFUNG, MIN_ZELLE, VERBOTENE_FELDER } from "../../src/shared/kennzahlen.ts";
+import { BOGEN_MAX_KINDER, BOGEN_THEMEN, MAX_LISTE, MIN_VERKNUEPFUNG, MIN_ZELLE, VERBOTENE_FELDER } from "../../src/shared/kennzahlen.ts";
 
 const quelle = fs.readFileSync(path.join(import.meta.dirname, "../../src/shared/kennzahlen.ts"), "utf8");
 const felder = [...quelle.matchAll(/^\s{2,}(?:readonly )?([A-Za-z_][A-Za-z0-9_]*)\??:/gm)].map((m) => m[1]!);
@@ -31,4 +31,18 @@ test("Konstanten: Zellen unter 5 Kindern, Verknüpfung 80 Prozent, Liste höchst
   assert.equal(MIN_ZELLE, 5);
   assert.equal(MIN_VERKNUEPFUNG, 0.8);
   assert.equal(MAX_LISTE, 60);
+});
+
+test("Vertrag des Gesprächsbogens: genau die vereinbarten Felder, keine Aufgabenzahlen, Hinweise, Quoten oder einzelnen Übungstage", () => {
+  const felderVon = (name: string) => {
+    const block = new RegExp(`export interface ${name} \\{\\n([\\s\\S]*?)\\n\\}`).exec(quelle)?.[1];
+    assert.ok(block, name);
+    return [...block.matchAll(/^ {2}([A-Za-z]+)\??:/gm)].map((m) => m[1]!);
+  };
+  assert.deepEqual(felderVon("GespraechsbogenFach"), ["fach", "uebungstage", "hausaufgaben", "kursLevel", "klappt", "weiter"]);
+  assert.deepEqual(felderVon("Gespraechsbogen"), ["schluessel", "name", "nurFach", "faecher", "verlauf", "ohneDaten"]);
+  assert.deepEqual(felderVon("GespraechsbogenAntwort"), ["klasse", "heute", "stand", "zeitraum", "faecher", "boegen"]);
+  assert.match(quelle, /hausaufgaben: \{ puenktlich: number; spaet: number; versaeumt: number; offen: number \}/);
+  assert.equal(BOGEN_THEMEN, 3);
+  assert.equal(BOGEN_MAX_KINDER, 60);
 });

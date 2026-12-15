@@ -5,7 +5,7 @@
 //     kein users.id), mit Frist bis zum Ende des Schuljahres, höchstens 12 Monate (sperrmarkeGeloescht),
 //   - Zweifelsfälle und Sperrliste: Klartext und Griff der gelöschten Seite weg, nur der Hash bleibt (mit derselben Frist); Zeilen ohne
 //     Hash dieser Seite (Rang 3, ohne Identitätsschlüssel) und offene oder bestätigte Zeilen verschwinden ganz,
-//   - Verknüpfungsanträge für dieses Kind (konto__antrag),
+//   - Verknüpfungsanträge für dieses Kind (konto__antrag) und Zugriffszähler, die es über (Fach, users.id) nennen (Ansicht ohne Konto-Zuordnung),
 //   - bleibt keine Zuordnung, fällt die Person mit allem weg, was an ihr hängt (Konto-Sitzungen, Anmeldecodes, Push-Abos und Benachrichtigungen der
 //     Merici-App, Abmelde-Marke, Rechte, Klassenlehrkraft-Zeilen, Zugriffe, Anträge, offene Freigaben); konto__audit.person_id wird NULL, aufgegebene Personen verlieren merged_into,
 //   - bleibt die Person (weitere Fach-Person), verliert ihr Klarname im Einzelkind-Recht (kind_name) seinen Wert,
@@ -22,6 +22,7 @@ import { alle, eine, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type KontoRoh
 import { protokolliereFachPersonen, datenOrdnerVon } from "./protokoll-betrieb.ts";
 import type { FachPersonSicht } from "./operationen.ts";
 import { istGesperrtesPaar, schluesselVon, sperrmarkeGeloescht } from "./vorschlaege.ts";
+import { gegenstandKind, gegenstandKindFach } from "./zugriff.ts";
 
 export interface LoeschketteErgebnis {
   /** Person, zu der die gelöschte Fach-Person gehörte; null, wenn sie keine Zuordnung hatte */
@@ -58,7 +59,7 @@ export function entfernePerson(roh: KontoRoh, p: string): void {
   schreibe(roh, "DELETE FROM konto__klassenlehrkraft WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__klassenlehrkraft_kind WHERE lehrkraft_person_id = ? OR kind_person_id = ?", p, p);
   schreibe(roh, "DELETE FROM konto__recht WHERE person_id = ?", p);
-  schreibe(roh, "DELETE FROM konto__zugriff WHERE person_id = ? OR gegenstand = ?", p, `kind:${p}`);
+  schreibe(roh, "DELETE FROM konto__zugriff WHERE person_id = ? OR gegenstand = ?", p, gegenstandKind(p));
   schreibe(roh, "DELETE FROM konto__antrag WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__freigabe WHERE angefragt_von = ?", p);
   schreibe(roh, "UPDATE konto__freigabe SET entschieden_von = NULL WHERE entschieden_von = ?", p);
@@ -136,8 +137,9 @@ export function loescheKontoSpuren(roh: KontoRoh, fach: string, userId: string, 
     }
   }
 
-  // 3. Anträge für dieses Kind, Zuordnung und Identität dieses Fachs
+  // 3. Anträge für dieses Kind, Zugriffszähler aus der Zeit ohne Zuordnung (auch wenn es inzwischen eine hat), Zuordnung und Identität dieses Fachs
   const antraege = Number(schreibe(roh, "DELETE FROM konto__antrag WHERE fach = ? AND kind_user_id = ?", fach, userId).changes);
+  schreibe(roh, "DELETE FROM konto__zugriff WHERE gegenstand = ?", gegenstandKindFach(fach, userId));
   schreibe(roh, "DELETE FROM konto__identitaet WHERE fach = ? AND user_id = ?", fach, userId);
   schreibe(roh, "DELETE FROM konto__zuordnung WHERE fach = ? AND user_id = ?", fach, userId);
 

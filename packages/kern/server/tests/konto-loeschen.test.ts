@@ -15,6 +15,7 @@ import { loescheKontoSpuren, schuljahresEnde, sperrmarkenVerfall } from "../kont
 import { PROTOKOLL_DATEI, liesProtokoll } from "../konto/loeschprotokoll.ts";
 import { kontoNachLogin, personDerFachPerson, type KontoLogin } from "../konto/personen.ts";
 import { KontoFehler, sperren, trennen } from "../konto/operationen.ts";
+import { protokolliereZugriff } from "../konto/zugriff.ts";
 import { istGesperrtesPaar, legeVorschlagAn } from "../konto/vorschlaege.ts";
 import { kontenAuskunft, kontenLoeschen } from "../merge/konten-betrieb.ts";
 import type { FachDatabase } from "../fach-db/fach-database.ts";
@@ -276,4 +277,17 @@ test("trennen und Löschkette zusammen: nach dem Löschen eines getrennten Kinde
     w.roh.prepare("DELETE FROM mathe__users WHERE id = 'k1'").run();
   });
   assert.equal(istGesperrtesPaar(w.roh, { fach: "mathe", schluessel: ["u:u-k1"] }, { fach: "physik", schluessel: ["u:u-k1"] }, T0), true, "die Trennung gilt weiter, damit eine Neuanmeldung nicht wieder verknüpft");
+});
+
+test("Löschkette: Zugriffszähler über (Fach, users.id) verschwinden mit der Fach-Person, ob sie eine Zuordnung hat oder nicht; andere Zeilen bleiben", () => {
+  const w = welt();
+  legeFachPersonAn(w.mathe, "ohne", "Ohne Konto");
+  for (const g of ["kind-fach:mathe:ohne", "kind-fach:mathe:k1", "kind-fach:physik:ohne", "kind-fach:mathe:ohne2", `kind:${w.p.k1}`]) protokolliereZugriff(w.roh, w.p.t1, "bogen", g, JETZT.getTime());
+  protokolliereZugriff(w.roh, w.p.t1, "kind", "kind-fach:mathe:ohne", JETZT.getTime());
+  const gegenstaende = () => zeilen(w.roh, "SELECT gegenstand FROM konto__zugriff ORDER BY gegenstand").map((z) => z.gegenstand);
+  inTransaktion(w.roh, () => { loescheKontoSpuren(w.roh, "mathe", "ohne", { jetzt: T0, ordner: null }); });
+  assert.deepEqual(gegenstaende(), ["kind-fach:mathe:k1", "kind-fach:mathe:ohne2", "kind-fach:physik:ohne", `kind:${w.p.k1}`]);
+  // inzwischen verknüpft: Der alte Zähler geht mit der Fach-Person, der Zähler der Konto-Person bleibt, solange sie in Physik lebt
+  inTransaktion(w.roh, () => { loescheKontoSpuren(w.roh, "mathe", "k1", { jetzt: T0, ordner: null }); });
+  assert.deepEqual(gegenstaende(), ["kind-fach:mathe:ohne2", "kind-fach:physik:ohne", `kind:${w.p.k1}`]);
 });

@@ -1,17 +1,21 @@
 // Zugriffszähler der fachübergreifenden Ansichten (Plan 8.4, konto__zugriff): eine Zeile je (Lehrkraft, Art, Gegenstand, Tag) mit einem Zähler,
-// keine Inhalte, keine Kinderlisten, keine Namen. Art: „klasse“, „kind“, „schule“, „export“, „druck“ (Klick auf „Drucken“, nicht Strg+P). Gegenstand: „klasse:<gruppen_key>“, „kind:<konto-person>“,
-// „schule“. Nur der Koordinator schreibt (ein Teilaufruf eines Fachs nie), Frist 180 Tage (Aufräumlauf, bereinigen.ts). Die Zeilen eines Kindes
-// verschwinden mit der Löschkette des Kindes (gegenstand = kind:<person>), die der Lehrkraft mit ihrer Person.
-// Ausfall des Zählers: Ansichten laufen weiter (fail-open, `protokolliereZugriffOffen`), ein Export nicht (`protokolliereZugriff` wirft).
+// keine Inhalte, keine Kinderlisten, keine Namen. Art: „klasse“, „kind“, „schule“, „export“, „druck“ (Klick auf „Drucken“, nicht Strg+P),
+// „bogen“ (Gesprächsbogen, je Kind eine Zeile). Gegenstand: „klasse:<gruppen_key>“, „kind:<konto-person>“,
+// „kind-fach:<fach>:<users.id>“ (Kind ohne Konto), „schule“. Nur der Koordinator schreibt (ein Teilaufruf eines Fachs nie), Frist 180 Tage
+// (Aufräumlauf, bereinigen.ts). Die Zeilen eines Kindes verschwinden mit der Löschkette des Kindes (gegenstand = kind:<person> oder
+// kind-fach:<fach>:<users.id>), die der Lehrkraft mit ihrer Person.
+// Ausfall des Zählers: Ansichten laufen weiter (fail-open, `protokolliereZugriffOffen`), ein Export und ein Gesprächsbogen nicht (`protokolliereZugriff` wirft).
 
 import { alle, schreibe, type KontoRoh } from "./db.ts";
 import { zielPerson } from "./personen.ts";
 
 export const ZUGRIFF_TAGE = 180;
-export const ZUGRIFF_ARTEN = ["klasse", "kind", "schule", "export", "druck"] as const;
+export const ZUGRIFF_ARTEN = ["klasse", "kind", "schule", "export", "druck", "bogen"] as const;
 export type ZugriffArt = (typeof ZUGRIFF_ARTEN)[number];
 
 export const gegenstandKind = (personId: string) => `kind:${personId}`;
+/** Kind ohne Konto-Zuordnung: nur in einem Fach bekannt */
+export const gegenstandKindFach = (fach: string, userId: string) => `kind-fach:${fach}:${userId}`;
 export const gegenstandKlasse = (gruppenKey: string) => `klasse:${gruppenKey}`;
 
 const tagVon = (ms: number) => new Date(ms).toISOString().slice(0, 10);

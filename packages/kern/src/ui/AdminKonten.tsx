@@ -895,7 +895,7 @@ function Antraege({ liste, busy, onVerknuepfen, onErledigt, onAbgelehnt }: {
 
 // ---- Zugriffsprotokoll der fachübergreifenden Ansichten (Plan 8.4)
 
-const ZUGRIFF_ART_TEXT: Record<ZugriffsZeile["art"], string> = { klasse: "Klasse", kind: "Kind", schule: "Schule", export: "Export", druck: "Druck" };
+const ZUGRIFF_ART_TEXT: Record<ZugriffsZeile["art"], string> = { klasse: "Klasse", kind: "Kind", schule: "Schule", export: "Export", druck: "Druck", bogen: "Gesprächsbogen" };
 const ZUGRIFF_ART_OPTIONEN = [{ value: "", label: "alle Arten" }, ...Object.entries(ZUGRIFF_ART_TEXT).map(([value, label]) => ({ value, label }))];
 const ZUGRIFF_TAGE_OPTIONEN = [{ value: "7", label: "7 Tage" }, { value: "30", label: "30 Tage" }, { value: "180", label: "180 Tage" }];
 
@@ -967,7 +967,7 @@ function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
           </table>
         </div>
       ))}
-      {ohneTitel && zeilen && zeilen.length > 0 && <p className="muted">Klasse, Kind und Schule sind geöffnete Ansichten über alle Fächer. Export ist eine heruntergeladene Datei, Druck ein Klick auf „Drucken“.</p>}
+      {ohneTitel && zeilen && zeilen.length > 0 && <p className="muted">Klasse, Kind und Schule sind geöffnete Ansichten über alle Fächer. Export ist eine heruntergeladene Datei, Druck ein Klick auf „Drucken“. Gesprächsbogen steht für die abgerufenen Zahlen eines Kindes für ein Elterngespräch, mit einer Zeile je Kind.</p>}
     </Bereich>
   );
 }

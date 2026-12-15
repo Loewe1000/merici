@@ -3,7 +3,7 @@
 // Eine Ansicht ist fertig, wenn kein Fach mehr „wird-gerechnet“ meldet; solange fragt die Oberfläche mit ?nachfrage=1 erneut (zählt nicht gegen die
 // Drosselung und steht nicht im Zugriffsprotokoll).
 import { ApiError, request } from "./api-basis";
-import type { KindGesamt, KlasseGesamt, MeineUebersicht, SchuleGesamt, UebersichtFach } from "./shared/kennzahlen";
+import type { GespraechsbogenAntwort, KindGesamt, KlasseGesamt, MeineUebersicht, SchuleGesamt, UebersichtFach } from "./shared/kennzahlen";
 
 const enc = encodeURIComponent;
 
@@ -50,6 +50,12 @@ export function erzeugeUebersichtApi(BASIS = "/api/konto/uebersicht") {
   kindEinesFachs: (fach: string, userId: string, nachfrage = false, signal?: AbortSignal) => lesen<KindGesamt>(`/kind-fach/${enc(fach)}/${enc(userId)}${nachfrage ? "?nachfrage=1" : ""}`, signal),
   /** Schulübersicht über alle Fächer (Recht `schulzahlen` oder Plattform-Admin) */
   schule: (nachfrage = false, signal?: AbortSignal) => lesen<SchuleGesamt>(`/schule${nachfrage ? "?nachfrage=1" : ""}`, signal),
+  /**
+   * Daten der Gesprächsbögen für 1 bis 60 Kinder einer Klasse (Zeilenschlüssel der Matrix). Nur mit der Basis der Verwaltung, sonst 404. `nachfrage` gilt nur
+   * mit derselben Klasse und derselben Auswahl, sonst zählt der Aufruf wie ein neuer.
+   */
+  bogen: (gruppenKey: string, kinder: readonly string[], nachfrage = false, signal?: AbortSignal) =>
+    request<GespraechsbogenAntwort>("POST", `${BASIS}/bogen${nachfrage ? "?nachfrage=1" : ""}`, { gruppenKey, kinder }, { cache: "no-store", quiet401: true, signal }),
   /** Adressen der Exporte (CSV oder XLSX); `pseudo`: Nummern statt Namen */
   exportAdresse: {
     schule: (format: "csv" | "xlsx", pseudo: boolean) => `${BASIS}/schule/export?format=${format}${pseudo ? "&pseudo=1" : ""}`,
