@@ -18,7 +18,11 @@ export interface KontoAdminStatus {
 export interface FachPersonZeile { userId: string; name: string; rolle: string }
 /** Zuordnung einer Konto-Person in einem Fach (nur Plattform-Admins), mit Quelle (auto, manuell) */
 export interface ZuordnungZeile extends FachPersonZeile { fach: string; quelle: string }
-export interface PersonZeile { id: string; gesperrt: boolean; zuordnungen: ZuordnungZeile[] }
+export interface PersonZeile {
+  id: string; gesperrt: boolean; zuordnungen: ZuordnungZeile[];
+  /** gültige Anmeldecodes, die „Codes zurückziehen“ trifft: für alle Fächer und offene alte je Fach (Paket 15; fehlt bei älteren Servern) */
+  codes?: number;
+}
 
 export interface VorschlagSeite { fach: string; userId: string | null; name: string }
 export interface VorschlagZeile { id: string; angelegt: string; grund: string; a: VorschlagSeite; b: VorschlagSeite }

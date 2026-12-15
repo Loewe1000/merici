@@ -1,5 +1,7 @@
-// Konto-Sitzung (Plan einheitliche Anmeldung, 2.3): Cookie __Host-mer_session, Tabelle konto__sitzung. Nur der IServ-Login über den
-// Umgebungsanbieter stellt eine aus (kein Hochstufen alter Fach-Cookies); Code, Einladung, lokaler Admin und Demo löschen nur die alte.
+// Konto-Sitzung (Plan einheitliche Anmeldung, 2.3): Cookie __Host-mer_session, Tabelle konto__sitzung. Der IServ-Login über den
+// Umgebungsanbieter stellt eine aus (kein Hochstufen alter Fach-Cookies), seit Paket 15 auch die Anmeldung per Code einer Person mit Zuordnung
+// als Kind (Code-Sitzung: fest, höchstens 12 Stunden, nur Rolle Kind, in jedem Fach mit Zuordnung ohne Frische, endet mit dem Zurückziehen
+// des Codes). Einladung, lokaler Admin und Demo löschen nur die alte.
 //
 // Entscheidung je Anfrage (entscheideZugang, Tabelle 2.3 Nr. 1a):
 //
@@ -26,8 +28,9 @@ import { GESPERRT_TEXT } from "../../src/shared/anmelde-hinweise.ts";
 import { istDatenbankBesetzt } from "../db-besetzt.ts";
 import { eine, inTransaktion, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type KontoRoh } from "./db.ts";
 import { abmeldeMarke } from "./operationen.ts";
+import { codeFachPerson, codeFachSitzungVerworfen, hatLehrkraftZuordnung, kontoCodeGueltig, KONTO_CODE_SITZUNG_STUNDEN, raeumeKontoCodesAuf } from "./codes.ts";
 import { personDerFachPerson, zielPerson } from "./personen.ts";
-import { kontoCookieName, kontoSchichtAktiv, kontoSitzungAn, kontoSitzungTage } from "./schalter.ts";
+import { kontoCodeGeheimnis, kontoCookieName, kontoSchichtAktiv, kontoSitzungAn, kontoSitzungTage } from "./schalter.ts";
 
 const TAG = 24 * 60 * 60 * 1000;
 /** Frische der Zuordnung ohne Fach-Cookie (Plan 2.3 Nr. 2, Vorschlag, Frage 16): Kinder 7 Tage, Lehrkräfte und Admins 1 Tag */
@@ -44,6 +47,8 @@ export interface KontoKontext {
   /** nimmt dieses Fach Konto-Sitzungen an (KONTO_SITZUNG=an)? */
   sitzungAn: boolean;
   tage: number;
+  /** Geheimnis der Codes für alle Fächer (KONTO_CODE_GEHEIMNIS, nie aus der Datenbank) oder null: keine Codes für alle Fächer (Paket 15) */
+  codeGeheimnis: string | null;
 }
 
 const schemaDa = new WeakSet<object>();
@@ -61,12 +66,15 @@ export function kontoKontext(db: DatabaseSync, secure: boolean, env: Umgebung = 
     if (!kontoSchemaDa(roh)) return null;
     schemaDa.add(db);
   }
-  return { fach, db, roh, secure, sitzungAn: kontoSitzungAn(fach, env), tage: kontoSitzungTage(env) };
+  return { fach, db, roh, secure, sitzungAn: kontoSitzungAn(fach, env), tage: kontoSitzungTage(env), codeGeheimnis: kontoCodeGeheimnis(env) };
 }
 
 const hashId = (id: string) => crypto.createHash("sha256").update(id).digest("hex");
 
-interface SitzungRow { id_hash: string; person_id: string; created_at: string; expires_at: string; renewed_at: string; sliding: number; uuid: string | null }
+interface SitzungRow {
+  id_hash: string; person_id: string; created_at: string; expires_at: string; renewed_at: string; sliding: number; uuid: string | null;
+  per_code: number; code_id: string | null; fach_code: string | null;
+}
 
 function schreibeCookie(c: Context, k: Pick<KontoKontext, "secure">, id: string, tage: number) {
   setCookie(c, kontoCookieName(k.secure), id, { httpOnly: true, sameSite: "Lax", secure: k.secure, path: "/", maxAge: Math.round((tage * TAG) / 1000) });
@@ -109,6 +117,14 @@ export interface GeladeneKontoSitzung {
   idHash: string;
   /** iserv_uuid aus den Claims der Anmeldung, die diese Sitzung ausgestellt hat (unverändert, Groß- und Kleinschreibung wie geliefert), oder null */
   uuid: string | null;
+  /** entstanden aus einer Code-Anmeldung (Paket 15): nur Rolle Kind, keine stille Anmeldung, nie Plattform-Admin */
+  perCode: boolean;
+  /** der Code der Konto-Person, aus dem sie entstand (null: alter Fach-Code oder keine Code-Sitzung) */
+  codeId: string | null;
+  /** alter Fach-Code, aus dem sie entstand („fach:login_codes.id“), sonst null: endet mit seinem Zurückziehen im Fach */
+  fachCode: string | null;
+  /** Ablauf der Sitzung (bei Code-Sitzungen fest) */
+  ablauf: string;
 }
 
 /** Eine gültige Konto-Sitzung des Browsers (Ziel-Person, Zeitpunkt der Anmeldung, Schlüssel) oder null; räumt ungültige Zeilen und das Cookie auf, verlängert gleitend (höchstens stündlich) */
@@ -126,11 +142,15 @@ export function kontoSitzungDesBrowsers(k: KontoKontext, c: Context, jetzt: numb
   if (Date.parse(row.expires_at) <= jetzt) return weg();
   const personId = zielPerson(k.roh, row.person_id);
   if (sitzungsUrteil(k.roh, personId, row.created_at) !== "ok") return weg();
+  // Code zurückgezogen oder abgelaufen: die Sitzung daraus endet (Paket 15)
+  if (row.code_id && !kontoCodeGueltig(k.roh, row.code_id, jetzt)) return weg();
+  // Ein Code meldet nur als Kind an: Hat die Person inzwischen eine Lehrkraft-Zuordnung (Zusammenführen mit Rollen-Ausnahme), endet die Code-Sitzung
+  if (row.per_code === 1 && hatLehrkraftZuordnung(k.roh, personId)) return weg();
   if (row.sliding !== 0 && jetzt - Date.parse(row.renewed_at) > 60 * 60 * 1000) {
     schreibe(k.roh, "UPDATE konto__sitzung SET expires_at = ?, renewed_at = ? WHERE id_hash = ?", new Date(jetzt + k.tage * TAG).toISOString(), new Date(jetzt).toISOString(), h);
     schreibeCookie(c, k, id, k.tage);
   }
-  return { personId, angelegt: row.created_at, idHash: h, uuid: row.uuid };
+  return { personId, angelegt: row.created_at, idHash: h, uuid: row.uuid, perCode: row.per_code === 1, codeId: row.code_id, fachCode: row.fach_code, ablauf: row.expires_at };
 }
 
 /** Fach-Person der Person in diesem Fach, wenn die Zuordnung frisch genug ist (Plan 2.3 Nr. 2), sonst null */
@@ -149,13 +169,16 @@ export interface FachZeileInfo {
   userId: string;
   /** sessions.created_at */
   angelegt: string;
+  /** sessions.id_hash: damit eine Fach-Sitzung aus einem zurückgezogenen Code verworfen wird (Paket 15) */
+  idHash?: string;
 }
 
 export type Zugang =
   /** das Fach-Cookie gilt (nur, wenn eine Fach-Zeile übergeben wurde und sie nicht verworfen wurde) */
   | { verwende: "fach" }
-  /** die Konto-Sitzung gilt: im Fach ist (frisch) die Fach-Person userId zugeordnet, das Fach stellt eine Fach-Sitzung aus */
-  | { verwende: "konto"; userId: string; verwirfFach: boolean }
+  /** die Konto-Sitzung gilt: im Fach ist (frisch) die Fach-Person userId zugeordnet, das Fach stellt eine Fach-Sitzung aus. `code`: Code-Sitzung,
+   *  die Fach-Sitzung ist fest und endet spätestens mit ihr (bis), und sie wird zum Code vermerkt */
+  | { verwende: "konto"; userId: string; verwirfFach: boolean; code?: { codeId: string | null; fachCode: string | null; bis: string } }
   /** niemand: kein gültiges Fach-Cookie, keine nutzbare Konto-Sitzung (oder keine frische Zuordnung) */
   | { verwende: "keinen"; verwirfFach: boolean };
 
@@ -169,7 +192,7 @@ export function entscheideZugang(k: KontoKontext, c: Context, fachZeile: FachZei
   let zeile = fachZeile;
   if (zeile) {
     fachPerson = personDerFachPerson(k.roh, k.fach, zeile.userId);
-    if (fachPerson && sitzungsUrteil(k.roh, fachPerson, zeile.angelegt) !== "ok") {
+    if ((fachPerson && sitzungsUrteil(k.roh, fachPerson, zeile.angelegt) !== "ok") || (zeile.idHash && codeFachSitzungVerworfen(k, zeile.idHash, fachPerson))) {
       verwirfFach = true;
       zeile = null;
     }
@@ -182,16 +205,26 @@ export function entscheideZugang(k: KontoKontext, c: Context, fachZeile: FachZei
     if (fachPerson === null && Date.parse(zeile.angelegt) >= Date.parse(konto.angelegt)) return { verwende: "fach" };
     verwirfFach = true;
   }
+  if (konto.perCode) {
+    // Code-Sitzung (Paket 15): jedes Fach mit Zuordnung als Kind, ohne Frische; nie eine Lehrkraft-Zeile
+    const kind = codeFachPerson(k, konto.personId);
+    return kind ? { verwende: "konto", userId: kind, verwirfFach, code: { codeId: konto.codeId, fachCode: konto.fachCode, bis: konto.ablauf } } : { verwende: "keinen", verwirfFach };
+  }
   const userId = frischeFachPerson(k, konto.personId, jetzt);
   return userId ? { verwende: "konto", userId, verwirfFach } : { verwende: "keinen", verwirfFach };
 }
 
 /**
- * Stellt eine Konto-Sitzung aus (frische ID, Cookie). Nur für den IServ-Login über den Umgebungsanbieter (der Aufrufer prüft das und hat
- * die alte Sitzung vorher gelöscht). Liefert false, wenn das Fach keine Konto-Sitzungen ausstellt, es das Schema nicht gibt oder die
+ * Stellt eine Konto-Sitzung aus (frische ID, Cookie). Für den IServ-Login über den Umgebungsanbieter und die Anmeldung per Code (opt.code;
+ * der Aufrufer prüft das und hat die alte Sitzung vorher gelöscht). Liefert false, wenn das Fach keine Konto-Sitzungen ausstellt, es das Schema nicht gibt oder die
  * Person gesperrt ist.
  */
-export function legeKontoSitzungAn(db: DatabaseSync, c: Context, personId: string, opt: { secure: boolean; uuid?: string | null; env?: Umgebung; jetzt?: number }): boolean {
+export function legeKontoSitzungAn(db: DatabaseSync, c: Context, personId: string, opt: {
+  secure: boolean; uuid?: string | null; env?: Umgebung; jetzt?: number;
+  /** Anmeldung per Code (Paket 15): feste Sitzung von höchstens 12 Stunden, nicht länger als der Code gilt (bis); codeId null bei alten Fach-Codes,
+   *  dann fachCode („fach:login_codes.id“), damit die Sitzung mit dem Zurückziehen im Fach endet */
+  code?: { codeId: string | null; fachCode?: string | null; bis?: string };
+}): boolean {
   const k = kontoKontext(db, opt.secure, opt.env);
   if (!k || !k.sitzungAn) return false;
   const ziel = zielPerson(k.roh, personId);
@@ -200,12 +233,22 @@ export function legeKontoSitzungAn(db: DatabaseSync, c: Context, personId: strin
   const urteil = sitzungsUrteil(k.roh, ziel, iso);
   if (urteil === "gesperrt" || urteil === "unbekannt") return false;
   const id = crypto.randomBytes(32).toString("base64url");
+  let ablauf = jetzt + k.tage * TAG;
+  if (opt.code) {
+    // ein Code meldet nur als Kind an (Paket 15, Nr. 4): nie für eine Person mit Lehrkraft-Zuordnung
+    if (hatLehrkraftZuordnung(k.roh, ziel)) return false;
+    ablauf = jetzt + KONTO_CODE_SITZUNG_STUNDEN * 60 * 60 * 1000;
+    const bis = opt.code.bis ? Date.parse(opt.code.bis) : NaN;
+    if (Number.isFinite(bis)) ablauf = Math.min(ablauf, bis);
+    if (ablauf <= jetzt) return false;
+  }
   schreibe(
     k.roh,
-    "INSERT INTO konto__sitzung (id_hash, person_id, created_at, expires_at, renewed_at, sliding, stille_versuche, uuid) VALUES (?, ?, ?, ?, ?, 1, NULL, ?)",
-    hashId(id), ziel, iso, new Date(jetzt + k.tage * TAG).toISOString(), iso, opt.uuid ?? null,
+    "INSERT INTO konto__sitzung (id_hash, person_id, created_at, expires_at, renewed_at, sliding, stille_versuche, uuid, per_code, code_id, fach_code) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)",
+    hashId(id), ziel, iso, new Date(ablauf).toISOString(), iso, opt.code ? 0 : 1, opt.code ? null : opt.uuid ?? null, opt.code ? 1 : 0, opt.code?.codeId ?? null,
+    opt.code?.fachCode ?? null,
   );
-  schreibeCookie(c, k, id, k.tage);
+  schreibeCookie(c, k, id, (ablauf - jetzt) / TAG);
   return true;
 }
 
@@ -317,8 +360,11 @@ export function kontoAbmelden(k: KontoKontext, c: Context, fachUserId: string | 
   return [...personen];
 }
 
-/** Aufräumlauf (cleanupExpired): abgelaufene Konto-Sitzungen löschen. Ohne Schicht nichts. */
+/** Aufräumlauf (cleanupExpired): abgelaufene Konto-Sitzungen löschen, dazu erledigte Anmeldecodes und ihre Sitzungsvermerke. Ohne Schicht nichts. */
 export function loescheAbgelaufeneKontoSitzungen(db: DatabaseSync, jetzt = new Date(), env: Umgebung = process.env): number {
   const k = kontoKontext(db, true, env);
-  return k ? Number(schreibe(k.roh, "DELETE FROM konto__sitzung WHERE expires_at <= ?", jetzt.toISOString()).changes) : 0;
+  if (!k) return 0;
+  const zahl = Number(schreibe(k.roh, "DELETE FROM konto__sitzung WHERE expires_at <= ?", jetzt.toISOString()).changes);
+  raeumeKontoCodesAuf(k.roh, jetzt);
+  return zahl;
 }

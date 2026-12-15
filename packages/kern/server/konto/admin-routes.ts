@@ -25,7 +25,8 @@ import { HttpError, readJson } from "../errors.ts";
 import { wendeAbmeldungenAn } from "../merge/abmeldungen.ts";
 import { kontoAudit } from "./audit.ts";
 import { auskunftUeberPerson } from "./auskunft.ts";
-import { alle, eine, schreibe, type KontoRoh } from "./db.ts";
+import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
+import { gueltigeKontoCodes, zieheAlleKontoCodesZurueck } from "./codes.ts";
 import { freigabe, legeFreigabeAn, offeneFreigaben, schliesseFreigabe, type FreigabeArt, type FreigabeZeile } from "./freigabe.ts";
 import { fachSitzungAngelegt, frischAngemeldet } from "./mcp-ablauf.ts";
 import {
@@ -286,6 +287,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
       personen: personen.map((p) => ({
         id: p.id,
         gesperrt: p.state === "gesperrt",
+        codes: gueltigeKontoCodes(k.roh, p.id, jetztIso()),
         zuordnungen: alle<{ fach: string; user_id: string; rolle: string; quelle: string }>(k.roh, "SELECT fach, user_id, rolle, quelle FROM konto__zuordnung WHERE person_id = ? ORDER BY fach", p.id)
           .map((z) => ({ fach: z.fach, userId: z.user_id, name: fachZeile(k.roh, z.fach, z.user_id)?.name ?? "", rolle: z.rolle, quelle: z.quelle })),
       })),
@@ -533,6 +535,22 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
           ok: true as const, geaendert: e.geaendert, kontoSitzungen: e.sitzungen, fachPersonen: e.betroffen.length,
           faecher: faecher.map((f) => ({ fach: f.fach, sitzungen: f.sessionsGeloescht, schluessel: f.schluesselWiderrufen, pushAbos: f.pushAbosGeloescht })),
         });
+      });
+    });
+  });
+
+  // Alle Anmeldecodes einer Person zurückziehen (Paket 15): auch die anderer Lehrkräfte; die Sitzungen daraus enden, Audit mit der Zahl.
+  // Frische Anmeldung wie beim Sperren und Entsperren: Die Aktion sperrt zwar nur, trifft aber Codes vieler Lehrkräfte.
+  app.post("/plattform/codes-zurueckziehen", async (c) => {
+    const body = await readJson(c);
+    const person = text(body.person, "Person");
+    return kontoPruefung(() => {
+      const k = kontext();
+      plattform(c, k, { frisch: true });
+      return mitKontoFehlern(() => {
+        const ziel = waehlePerson(k.roh, person);
+        const zahl = inTransaktion(k.roh, () => zieheAlleKontoCodesZurueck(k.roh, ziel, { jetzt: jetztIso(), audit: true }));
+        return c.json({ ok: true as const, zurueckgezogen: zahl });
       });
     });
   });

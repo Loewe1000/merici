@@ -74,7 +74,10 @@ CREATE TABLE IF NOT EXISTS konto__sitzung (
   renewed_at      TEXT NOT NULL,
   sliding         INTEGER NOT NULL DEFAULT 1,
   stille_versuche TEXT,
-  uuid            TEXT
+  uuid            TEXT,
+  per_code        INTEGER NOT NULL DEFAULT 0,
+  code_id         TEXT,
+  fach_code       TEXT
 );
 CREATE INDEX IF NOT EXISTS konto__sitzung_person ON konto__sitzung(person_id);
 CREATE INDEX IF NOT EXISTS konto__sitzung_ablauf ON konto__sitzung(expires_at);
@@ -233,6 +236,40 @@ CREATE TABLE IF NOT EXISTS konto__antrag (
 );
 CREATE INDEX IF NOT EXISTS konto__antrag_status ON konto__antrag(status, created_at);
 CREATE INDEX IF NOT EXISTS konto__antrag_kind ON konto__antrag(fach, kind_user_id);
+
+-- Anmeldecodes der Konto-Person (Paket 15): ein Code öffnet alle Fächer, in denen die Person als Kind zugeordnet ist. Nur der HMAC
+-- (Geheimnis KONTO_CODE_GEHEIMNIS aus der Umgebung, gleich für alle Fächer, nie in der Datenbank) und der verschlüsselte Code für den
+-- Nachdruck, kein Name. Ausgestellt von
+-- einer Lehrkraft (Fach und users.id in diesem Fach); je Kind und Lehrkraft höchstens ein gültiger Code, Codes verschiedener Lehrkräfte
+-- gelten nebeneinander. Fällt mit der Person weg (Löschkette); Sperre und Zurückziehen setzen zurueckgezogen_am.
+CREATE TABLE IF NOT EXISTS konto__login_code (
+  id                TEXT PRIMARY KEY,
+  code_hash         TEXT NOT NULL UNIQUE,
+  code_enc          TEXT,
+  person_id         TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  ausgestellt_fach  TEXT NOT NULL,
+  ausgestellt_von   TEXT NOT NULL,
+  ausgestellt_am    TEXT NOT NULL,
+  laeuft_ab         TEXT NOT NULL,
+  zurueckgezogen_am TEXT,
+  zuletzt_genutzt   TEXT
+);
+CREATE INDEX IF NOT EXISTS konto__login_code_person ON konto__login_code(person_id);
+CREATE INDEX IF NOT EXISTS konto__login_code_von ON konto__login_code(ausgestellt_fach, ausgestellt_von);
+
+-- Fach-Sitzungen, die aus einer Code-Anmeldung entstanden sind (Fach, Hash der Fach-Sitzung, Code): Wird der Code zurückgezogen, verwirft
+-- jedes Fach seine Sitzung beim nächsten Laden. code_id: Code der Konto-Person; fach_code: alter Fach-Code („fach:login_codes.id“), sein
+-- Zurückziehen im Fach setzt verworfen. Nur bis zum Ablauf.
+CREATE TABLE IF NOT EXISTS konto__code_sitzung (
+  fach       TEXT NOT NULL,
+  id_hash    TEXT NOT NULL,
+  code_id    TEXT,
+  expires_at TEXT NOT NULL,
+  fach_code  TEXT,
+  verworfen  INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (fach, id_hash)
+);
+CREATE INDEX IF NOT EXISTS konto__code_sitzung_code ON konto__code_sitzung(code_id);
 `;
 
 /** Namen aller Konto-Tabellen (Reihenfolge der Anlage); die Abnahme prüft, dass genau diese entstehen */
@@ -253,7 +290,18 @@ export const KONTO_TABELLEN = [
   "konto__zugriff",
   "konto__freigabe",
   "konto__antrag",
+  "konto__login_code",
+  "konto__code_sitzung",
 ] as const;
+
+/** Spalten, die nach der ersten Fassung zu bestehenden Konto-Tabellen kamen (idempotent per ALTER TABLE) */
+const NACHGETRAGENE_SPALTEN: { tabelle: string; spalte: string; typ: string }[] = [
+  { tabelle: "konto__sitzung", spalte: "per_code", typ: "INTEGER NOT NULL DEFAULT 0" },
+  { tabelle: "konto__sitzung", spalte: "code_id", typ: "TEXT" },
+  { tabelle: "konto__sitzung", spalte: "fach_code", typ: "TEXT" },
+  { tabelle: "konto__code_sitzung", spalte: "fach_code", typ: "TEXT" },
+  { tabelle: "konto__code_sitzung", spalte: "verworfen", typ: "INTEGER NOT NULL DEFAULT 0" },
+];
 
 /**
  * Schema, Version und Salz der Sperrmarken, ohne eigene Transaktion: für Aufrufer, die schon eine halten (das Werkzeug legt das Schema und
@@ -261,7 +309,13 @@ export const KONTO_TABELLEN = [
  */
 export function kontoSchemaInTransaktion(roh: KontoRoh) {
   roh.exec(SCHEMA);
+  for (const { tabelle, spalte, typ } of NACHGETRAGENE_SPALTEN) {
+    const da = (roh.prepare(`PRAGMA table_info(${tabelle})`).all() as { name: string }[]).some((s) => s.name === spalte);
+    if (!da) roh.exec(`ALTER TABLE ${tabelle} ADD COLUMN ${spalte} ${typ}`);
+  }
   schreibe(roh, "INSERT OR IGNORE INTO konto__meta (key, value) VALUES ('schema_version', ?)", String(KONTO_SCHEMA_VERSION));
+  // Das Geheimnis der Codes für alle Fächer liegt nie in der Datenbank (KONTO_CODE_GEHEIMNIS, schalter.ts); ein Wert aus einer frühen Entwicklungsfassung fällt weg
+  schreibe(roh, "DELETE FROM konto__meta WHERE key = 'code_geheimnis'");
   // Salz der Sperrmarken: je Installation einmal, nie überschrieben (kein Fach-Geheimnis, sonst machte dessen Wechsel die Marken unlesbar)
   schreibe(roh, "INSERT OR IGNORE INTO konto__meta (key, value) VALUES ('sperr_salz', ?)", crypto.randomBytes(32).toString("hex"));
   const stand = Number(eine<{ value: string }>(roh, "SELECT value FROM konto__meta WHERE key = 'schema_version'")?.value);

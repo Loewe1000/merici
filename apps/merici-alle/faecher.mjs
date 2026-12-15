@@ -1,6 +1,7 @@
 // Die Fächer des gemeinsamen Containers und die Umgebung, mit der jedes Fach läuft. Gemeinsam für verteiler.mjs (Server)
 // und fach.mjs (Skripte wie admin-reset-password), damit beide dieselbe Datenbank und dieselbe Adresse sehen.
 
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -60,7 +61,50 @@ export const appOrdner = (fach) => path.join(REPO, "apps", ALLE[fach].app);
  * manchen Fächern (Schema, Identitätsabgleich und Löschkette müssen in allen gleich laufen). Liefert die verbotenen Variablen,
  * leer = in Ordnung. Der Verteiler und fach.mjs brechen mit einer Fehlerzeile ab, wenn die Liste nicht leer ist.
  */
-export const GLOBALE_KONTO_SCHALTER = ["KONTO_SCHICHT", "KONTO_ADMIN_UUIDS", "KONTO_UEBERSICHT", "KLASSENLEHRKRAFT_BESTAETIGUNG", "KONTO_KLASSENGRUPPEN", "OIDC_GEMEINSAMER_CALLBACK"];
+export const GLOBALE_KONTO_SCHALTER = [
+  "KONTO_SCHICHT", "KONTO_ADMIN_UUIDS", "KONTO_UEBERSICHT", "KLASSENLEHRKRAFT_BESTAETIGUNG", "KONTO_KLASSENGRUPPEN", "OIDC_GEMEINSAMER_CALLBACK",
+  // Geheimnis der Codes für alle Fächer (Paket 15): für alle Fächer gleich, sonst gälte ein Code nur im ausstellenden Fach
+  "KONTO_CODE_GEHEIMNIS",
+];
+
+/**
+ * Geheimnis der Codes für alle Fächer (KONTO_CODE_GEHEIMNIS, packages/kern/server/konto/schalter.ts): aus der .env, sonst abgeleitet aus dem
+ * gemeinsamen SESSION_SECRET (ohne Fach-Präfix; HMAC mit eigenem Zweck, der Wert selbst steht nirgends). Es liegt nie in der Datenbank, damit
+ * eine Kopie von merici.sqlite keinen Code öffnet. Ohne beides: undefined, dann gibt es nur Codes je Fach. Ein Wechsel des SESSION_SECRET
+ * macht die ausgegebenen Codes für alle Fächer ungültig.
+ */
+export function kontoCodeGeheimnisWert(env) {
+  const eigen = String(env.KONTO_CODE_GEHEIMNIS ?? "").trim();
+  if (eigen) return eigen;
+  const sitzung = String(env.SESSION_SECRET ?? "").trim();
+  return sitzung ? crypto.createHmac("sha256", sitzung).update("merici|konto-login-code").digest("hex") : undefined;
+}
+
+/** Mindestlänge des Geheimnisses (wie schalter.ts: kürzere Werte verwirft das Fach still) */
+export const KONTO_CODE_GEHEIMNIS_MIN = 32;
+const AN = ["an", "ein", "ja", "true", "1", "on"];
+const istAn = (wert) => AN.includes(String(wert ?? "").trim().toLowerCase());
+
+/**
+ * Prüfung des Geheimnisses beim Start (Verteiler und fach.mjs). `fehler`: KONTO_CODE_GEHEIMNIS ist gesetzt, aber kürzer als 32 Zeichen (das
+ * Fach verwürfe es still, es gäbe keine Codes für alle Fächer): Start abbrechen. `warnung`: Konto-Schicht an, aber weder KONTO_CODE_GEHEIMNIS
+ * noch ein gemeinsames SESSION_SECRET (Fach-Präfixe wie MATHE__SESSION_SECRET zählen dafür nicht): dann nur Codes je Fach.
+ */
+export function kontoCodeGeheimnisLage(env) {
+  const eigen = String(env.KONTO_CODE_GEHEIMNIS ?? "").trim();
+  if (eigen && eigen.length < KONTO_CODE_GEHEIMNIS_MIN) {
+    return { fehler: `KONTO_CODE_GEHEIMNIS ist kürzer als ${KONTO_CODE_GEHEIMNIS_MIN} Zeichen: Damit gäbe es keine Codes für alle Fächer. Längeren Wert setzen oder die Zeile entfernen (dann aus dem gemeinsamen SESSION_SECRET).` };
+  }
+  if (!kontoCodeGeheimnisWert(env) && istAn(env.KONTO_SCHICHT)) {
+    const nurPraefix = Object.keys(ALLE).filter((f) => String(env[`${f.toUpperCase()}__SESSION_SECRET`] ?? "").trim());
+    return {
+      warnung: "Keine Codes für alle Fächer: KONTO_CODE_GEHEIMNIS fehlt und es gibt kein gemeinsames SESSION_SECRET"
+        + (nurPraefix.length ? ` (${nurPraefix.map((f) => `${f.toUpperCase()}__SESSION_SECRET`).join(", ")} gilt nur für das eine Fach)` : "")
+        + ". Es gibt nur Codes je Fach.",
+    };
+  }
+  return {};
+}
 export function kontoSchalterFehler(env) {
   const fehler = [];
   for (const fach of Object.keys(ALLE)) {
@@ -72,6 +116,49 @@ export function kontoSchalterFehler(env) {
     }
   }
   return fehler;
+}
+
+/**
+ * Das Fach, an das die Startseite einen Code schickt (Paket 15): eines, in dem Codes für alle Fächer gelten, also mit KONTO_SITZUNG an (je Fach,
+ * MATHE__KONTO_SITZUNG vor KONTO_SITZUNG) und einem gültigen Geheimnis. Zuerst das Standardfach, dann die übrigen in der Reihenfolge von
+ * FAECHER. Null: keine Anmeldung mit Code auf der Startseite (Konto-Schicht aus, weniger als zwei Fächer, kein Geheimnis, kein Fach mit
+ * Konto-Sitzung). Sonst bekäme jeder Code für alle Fächer „Code passt nicht“, und der Fehlversuch zählte in der Drossel.
+ */
+export function codeZielFach(env, faecher, standard) {
+  if (!istAn(env.KONTO_SCHICHT) || faecher.length < 2) return null;
+  const geheim = kontoCodeGeheimnisWert(env);
+  if (!geheim || geheim.length < KONTO_CODE_GEHEIMNIS_MIN) return null;
+  const reihe = [...(faecher.includes(standard) ? [standard] : []), ...faecher.filter((f) => f !== standard)];
+  return reihe.find((f) => istAn(env[`${f.toUpperCase()}__KONTO_SITZUNG`] ?? env.KONTO_SITZUNG)) ?? null;
+}
+
+/**
+ * Fächer mit Konto-Sitzung (KONTO_SITZUNG an, je Fach vor gemeinsam): nur in diese springt die Startseite nach der Anmeldung mit Code direkt
+ * (Meta „merici-konto-faecher“). Ein Fach ohne Konto-Sitzung zeigte dem Kind nur wieder seine Anmeldeseite.
+ */
+export function kontoSitzungFaecher(env, faecher) {
+  return faecher.filter((f) => istAn(env[`${f.toUpperCase()}__KONTO_SITZUNG`] ?? env.KONTO_SITZUNG));
+}
+
+/** Gibt es die Anmeldung mit Code auf der Startseite (/anmelden)? Siehe codeZielFach. */
+export const codeAnmeldungAn = (env, faecher, standard = faecher[0]) => codeZielFach(env, faecher, standard) !== null;
+
+/**
+ * Startseite mit dem Ziel-Fach der Code-Anmeldung (`codeFach`, Meta „merici-code-fach“ für code.js) und den Fächern mit Konto-Sitzung
+ * (`sitzungFaecher`, Meta „merici-konto-faecher“, siehe kontoSitzungFaecher), ohne Ziel-Fach ohne die Teile der Code-Anmeldung (Formular,
+ * Verweis, Skript)
+ */
+export function startseiteCodeTeile(html, codeFach, sitzungFaecher = codeFach ? [codeFach] : []) {
+  if (codeFach) {
+    return html.replace(
+      /(<meta name="merici-standard"[^>]*>)/,
+      `$1\n    <meta name="merici-code-fach" content="${codeFach}" />\n    <meta name="merici-konto-faecher" content="${sitzungFaecher.join(",")}" />`,
+    );
+  }
+  return html
+    .replace(/\s*<script src="code\.js" defer><\/script>/, "")
+    .replace(/\s*<form id="code-anmeldung"[\s\S]*?<\/form>/, "")
+    .replace(/\s*<p class="code-link">[\s\S]*?<\/p>/, "");
 }
 
 /**
@@ -141,6 +228,8 @@ export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher,
     delete eigene[name];
     if (geteilt[name] !== undefined) global[name] = geteilt[name];
   }
+  const codeGeheimnis = kontoCodeGeheimnisWert(geteilt);
+  if (codeGeheimnis) global.KONTO_CODE_GEHEIMNIS = codeGeheimnis;
   return {
     ...geteilt,
     NODE_ENV: env.NODE_ENV ?? "production",

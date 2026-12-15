@@ -12,6 +12,7 @@ import { SSO_ADMIN_SQL } from "./sso-admins.ts";
 import { serverProfil } from "./profil.ts";
 import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { entscheideZugang, kontoKontext, kontoPruefung, loescheKontoSitzungDesBrowsers } from "./konto/sitzung.ts";
+import { merkeCodeFachSitzung } from "./konto/codes.ts";
 import { kontoAufraeumen } from "./konto/aufraeumen.ts";
 
 /** feste Kennung der Demo-Lehrkraft (Demo-Modus); die Demo-Daten jeder App (server/demo.ts) benutzen dieselbe */
@@ -41,15 +42,18 @@ function writeCookie(c: Context, id: string, options: SessionOptions) {
   });
 }
 
-export function createSession(db: Db, c: Context, userId: string, options: SessionOptions) {
+/** Legt eine Fach-Sitzung an und setzt das Cookie; liefert den Hash der Sitzungs-ID (Schlüssel in sessions) */
+export function createSession(db: Db, c: Context, userId: string, options: SessionOptions): string {
   const id = crypto.randomBytes(32).toString("base64url");
   const now = new Date();
+  const idHash = hashId(id);
   run(
     db,
     "INSERT INTO sessions (id_hash, user_id, created_at, expires_at, renewed_at, sliding) VALUES (?, ?, ?, ?, ?, ?)",
-    hashId(id), userId, now.toISOString(), new Date(now.getTime() + options.days * DAY).toISOString(), now.toISOString(), options.fixed ? 0 : 1,
+    idHash, userId, now.toISOString(), new Date(now.getTime() + options.days * DAY).toISOString(), now.toISOString(), options.fixed ? 0 : 1,
   );
   writeCookie(c, id, options);
+  return idHash;
 }
 
 const USER_SELECT = () => `u.*, ${ADMIN_ROLE_SQL} AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin`;
@@ -80,7 +84,7 @@ export function loadSession(db: Db, c: Context, options: SessionOptions): UserRo
   }
   const k = kontoPruefung(() => kontoKontext(db, options.secure));
   if (k) {
-    const zugang = kontoPruefung(() => entscheideZugang(k, c, row ? { userId: row.id, angelegt: row.session_created_at } : null));
+    const zugang = kontoPruefung(() => entscheideZugang(k, c, row && idHash ? { userId: row.id, angelegt: row.session_created_at, idHash } : null));
     if (zugang.verwende !== "fach" && zugang.verwirfFach && idHash) {
       run(db, "DELETE FROM sessions WHERE id_hash = ?", idHash);
       deleteCookie(c, SESSION_COOKIE, { path: "/", secure: options.secure });
@@ -92,6 +96,17 @@ export function loadSession(db: Db, c: Context, options: SessionOptions): UserRo
       // aus (gleitend wie bei IServ), damit Abmelde-Marke, Rückweg und Push-Prüfung an einer Fach-Zeile hängen
       const user = get<UserRow>(db, `SELECT ${USER_SELECT()} FROM users u WHERE u.id = ?`, zugang.userId);
       if (!user) return null;
+      const code = zugang.code;
+      if (code) {
+        // Code-Sitzung (Paket 15): fest, endet spätestens mit der Konto-Sitzung; zum Code vermerkt, damit sie mit seinem Zurückziehen endet
+        const rest = (Date.parse(code.bis) - Date.now()) / DAY;
+        if (!(rest > 0)) return null;
+        const fachHash = createSession(db, c, user.id, { ...options, days: rest, fixed: true });
+        kontoPruefung(() => merkeCodeFachSitzung(k, fachHash, code.codeId, code.bis, code.fachCode));
+        // wie die Anmeldung mit einem Code je Fach: „zuletzt angemeldet“ für die Lehrkräfte dieses Fachs
+        run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), user.id);
+        return user;
+      }
       createSession(db, c, user.id, options);
       return user;
     }

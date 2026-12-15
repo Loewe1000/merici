@@ -1,6 +1,8 @@
 // Merici in einem Container und EINEM Prozess: startet die Fach-Server (Mathe, Physik, Informatik, Musik) als Worker-Threads
 // (fach-worker.mjs) auf der einen Datenbank merici.sqlite und verteilt die Anfragen nach Pfad.
 //   /             Startseite „Fach wählen“ (start/index.html)
+//   /anmelden     dieselbe Seite mit dem Feld für einen Code für alle Fächer (Paket 15; Code im Fragment #code=…). Nur mit KONTO_SCHICHT und
+//                 einem Fach mit KONTO_SITZUNG=an und Geheimnis (codeZielFach): an dieses Fach schickt die Seite den Code
 //   /mathe/…      → Mathe-Server, ohne „/mathe“ (die App sieht weiter /api/…; PUBLIC_URL der App endet auf /mathe)
 //   /physik/…, /informatik/…, /musik/… ebenso
 // Ohne Abhängigkeiten (nur Node), läuft als Hauptprozess im Container (Dockerfile). Einstellungen über Umgebungsvariablen:
@@ -18,6 +20,10 @@
 //                   trägt das Fach als Präfix („mathe.<zufall>“); der Verteiler nimmt den Callback am Wurzelpfad an, prüft das Präfix gegen die laufenden
 //                   Fächer und reicht die Anfrage intern an /<fach>/auth/iserv/callback weiter (unbekannt oder fehlend: 400). Gilt für alle Fächer
 //                   gleich, ein Fach-Präfix (MATHE__OIDC_GEMEINSAMER_CALLBACK) bricht den Start ab
+//   KONTO_CODE_GEHEIMNIS  Geheimnis der Anmeldecodes für alle Fächer (Paket 15), für alle Fächer gleich, ein Fach-Präfix bricht den Start ab.
+//                   Ohne Angabe aus dem gemeinsamen SESSION_SECRET abgeleitet (faecher.mjs); ohne beides gibt es nur Codes je Fach. Liegt nie
+//                   in der Datenbank. Ein neuer Wert (auch ein neues SESSION_SECRET) macht die ausgegebenen Codes für alle Fächer ungültig.
+//                   Kürzer als 32 Zeichen bricht den Start ab; fehlt es bei KONTO_SCHICHT=an ganz, steht eine Warnzeile im Protokoll
 //   KONTO_INTERN    nicht einzustellen: Zufallsgeheimnis für die internen Kennzahlen-Routen der Fächer (Header x-konto-intern), der Verteiler erzeugt es
 //                   bei jedem Start und setzt es in jede Worker-Umgebung (eine Angabe in der .env gilt nie). Browser-Anfragen an
 //                   /api/konto/kennzahlen/… (auch /<fach>/…) beantwortet er mit 404
@@ -38,7 +44,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { ALLE, fachUmgebung, istKennzahlenPfad, kontoSchalterFehler } from "./faecher.mjs";
+import { ALLE, codeZielFach, fachUmgebung, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, startseiteCodeTeile } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
 import { gemeinsamerCallbackAn, waehleCallbackZiel } from "../../packages/kern/server/oidc-callback.mjs";
@@ -57,7 +63,11 @@ if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.e
 {
   // KONTO_SCHICHT gilt für den ganzen Container (ohne Fach-Präfix): sonst liefe das gemeinsame Konto nur in manchen Fächern
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
+  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
+  // Geheimnis der Codes für alle Fächer: zu kurz bricht ab (sonst still keine Codes), fehlt es bei Konto-Schicht an, eine Warnzeile
+  const geheimnis = kontoCodeGeheimnisLage(env);
+  if (geheimnis.fehler) { console.error(`[verteiler] ${geheimnis.fehler} Start abgebrochen.`); process.exit(1); }
+  if (geheimnis.warnung) console.warn(`[verteiler] ${geheimnis.warnung}`);
 }
 /** Eine Redirect-URI für alle Fächer (Paket 1C): nur mit dem Schalter nimmt der Verteiler Callbacks am Wurzelpfad an, sonst bleibt alles wie vorher */
 const gemeinsamerCallback = gemeinsamerCallbackAn(env);
@@ -183,8 +193,14 @@ process.on("SIGINT", () => beenden("SIGINT"));
 
 // ---------- Startseite ----------
 
+// Anmeldung mit Code auf der Startseite: nur, wenn ein Fach Codes für alle Fächer annimmt (KONTO_SITZUNG und Geheimnis); dorthin schickt code.js
+const codeFach = codeZielFach(env, faecher, standard);
+const codeAnmeldung = codeFach !== null;
+if (!codeAnmeldung && /^(an|ein|ja|true|1|on)$/i.test((env.KONTO_SCHICHT ?? "").trim()) && faecher.length > 1) {
+  console.warn("[verteiler] Anmeldung mit Code auf der Startseite aus: kein Fach mit KONTO_SITZUNG=an und Geheimnis der Codes für alle Fächer.");
+}
 const startHtml = () => {
-  let html = fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard);
+  let html = startseiteCodeTeile(fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard), codeFach, kontoSitzungFaecher(env, faecher));
   for (const f of Object.keys(ALLE)) if (!faecher.includes(f)) html = html.replace(new RegExp(`\\s*<li data-fach="${f}">.*?</li>`, "s"), "");
   // Fächer im Aufbau: Kachel heraus, dafür ein kleiner Verweis im Fuß (Name aus der Kachel); ohne solche Fächer kein Fuß
   let aufbau = "";
@@ -201,13 +217,14 @@ const START_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsa
 const sicherheit = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" };
 
 function startseite(req, res, pfad) {
-  if (pfad === "/" || pfad === "/index.html") {
+  if (pfad === "/" || pfad === "/index.html" || (codeAnmeldung && pfad === "/anmelden")) {
     res.writeHead(200, { "Content-Type": TYPEN[".html"], "Cache-Control": "no-cache", "Content-Security-Policy": START_CSP, ...sicherheit });
     res.end(req.method === "HEAD" ? undefined : startHtml());
     return true;
   }
   const name = pfad.slice(1);
   if (!/^[a-z0-9-]+\.(svg|png|js)$/.test(name)) return false;
+  if (name === "code.js" && !codeAnmeldung) return false;
   const datei = path.join(START, name);
   if (!fs.existsSync(datei)) return false;
   res.writeHead(200, { "Content-Type": TYPEN[path.extname(name)], "Cache-Control": "public, max-age=3600", ...sicherheit });
@@ -224,7 +241,7 @@ function ziel(req, pfad) {
   if (istKennzahlenPfad(pfad)) return null;
   const teil = pfad.split("/")[1];
   if (faecher.includes(teil)) return { fach: teil, pfad: pfad.slice(teil.length + 1) || "/" };
-  if (pfad === "/" || pfad === "/index.html") return null;
+  if (pfad === "/" || pfad === "/index.html" || (codeAnmeldung && pfad === "/anmelden")) return null;
   // Sicherheitsnetz: Die Apps schreiben manche Pfade absolut ("/bilder/x.webp", "/anteil/…"). Kommt die Anfrage von einer Seite
   // unter /mathe/, gehört sie zu Mathe. Referrer-Policy der Apps ist same-origin, der Referer ist also da.
   const referer = req.headers.referer;

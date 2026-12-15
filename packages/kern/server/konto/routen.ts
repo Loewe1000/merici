@@ -14,9 +14,9 @@ import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext
 
 type Umgebung = Record<string, string | undefined>;
 
-/** Fächer, in denen die Person ein Konto hat, in fester Reihenfolge des Fachschlüssels */
-export function faecherDerPerson(k: KontoKontext, personId: string): KontoFach[] {
-  return alle<{ fach: string; rolle: string }>(k.roh, "SELECT fach, rolle FROM konto__zuordnung WHERE person_id = ? ORDER BY fach", personId).map((z) => ({
+/** Fächer, in denen die Person ein Konto hat, in fester Reihenfolge des Fachschlüssels; nurKind: nur Zuordnungen als Kind (Code-Sitzung, Paket 15) */
+export function faecherDerPerson(k: KontoKontext, personId: string, nurKind = false): KontoFach[] {
+  return alle<{ fach: string; rolle: string }>(k.roh, "SELECT fach, rolle FROM konto__zuordnung WHERE person_id = ? ORDER BY fach", personId).filter((z) => !nurKind || z.rolle === "student").map((z) => ({
     fach: z.fach,
     rolle: z.rolle === "teacher" ? "teacher" : "student",
     hier: z.fach === k.fach,
@@ -33,8 +33,15 @@ export function kontoMe(db: DatabaseSync, c: Context, fachUserId: string | null,
     const k = kontoKontext(db, secure, env);
     if (!k) return { schicht: false, sitzungAn: false, angemeldet: fachUserId !== null, faecher: [] };
     let person = fachUserId ? personDerFachPerson(k.roh, k.fach, fachUserId) : null;
-    if (!person && k.sitzungAn) person = kontoSitzungDesBrowsers(k, c)?.personId ?? null;
-    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher: person ? faecherDerPerson(k, person) : [] };
+    // Code-Sitzung (Paket 15): nur die Fächer als Kind. Eine Fach-Sitzung aus einem Code gehört nie zu einer Person mit Lehrkraft-Zuordnung
+    // (entscheideZugang verwirft sie, codeFachSitzungVerworfen), deshalb reicht die Konto-Sitzung hier nur ohne Fach-Person.
+    let perCode = false;
+    if (!person && k.sitzungAn) {
+      const sitzung = kontoSitzungDesBrowsers(k, c);
+      person = sitzung?.personId ?? null;
+      perCode = !!sitzung?.perCode;
+    }
+    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher: person ? faecherDerPerson(k, person, perCode) : [] };
   });
 }
 
@@ -48,7 +55,8 @@ export function werfeKeineZuordnung(db: DatabaseSync, c: Context, secure: boolea
     const k = kontoKontext(db, secure, env);
     if (!k || !k.sitzungAn) return null;
     const sitzung = kontoSitzungDesBrowsers(k, c);
-    return sitzung ? faecherDerPerson(k, sitzung.personId) : null;
+    // Code-Sitzung (Paket 15): kein Fach ohne Zuordnung, also auch kein „Fach öffnen“; das Fach antwortet wie ohne Anmeldung
+    return sitzung && !sitzung.perCode ? faecherDerPerson(k, sitzung.personId) : null;
   });
   if (!faecher) return;
   const koerper: Omit<KeineZuordnung, "error" | "code"> = { faecher };

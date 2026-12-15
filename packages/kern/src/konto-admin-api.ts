@@ -66,6 +66,7 @@ export const kontoAdminApi = {
   verknuepfen: async (angaben: VerknuepfenAngaben): Promise<ZusammenErgebnis | null> => liesZusammenErgebnis(await senden("/plattform/verknuepfen", angaben)),
   trennen: (fach: string, userId: string) => senden<{ ok: true }>("/plattform/trennen", { fach, userId }),
   sperren: (person: string) => senden<{ ok: true }>("/plattform/sperren", { person }),
+  codesZurueckziehen: (person: string) => senden<{ ok: true; zurueckgezogen: number }>("/plattform/codes-zurueckziehen", { person }),
   /** mit zwei Plattform-Admins nur eine Anfrage (202, wartet), sonst sofort */
   entsperren: async (person: string): Promise<{ wartet: boolean; freigabe?: FreigabeZeile }> => {
     const antwort = await senden<Record<string, unknown>>("/plattform/entsperren", { person });

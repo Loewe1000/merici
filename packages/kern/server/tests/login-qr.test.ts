@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appBaseUrl, loginCodeUrl, qrShape, qrSvg, QR_QUIET } from "../../src/ui/qr-svg.ts";
-import { formatCodeInput, parseCodeFragment, takeCodeFragment } from "../../src/ui/loginCodeFragment.ts";
+import { formatCodeInput, parseCodeFragment, takeCodeFragment, zurStartseiteNachCode } from "../../src/ui/loginCodeFragment.ts";
 
 // ---------------------------------------------------------------------------
 // Minimaler QR-Decoder für saubere Matrizen (ohne Fehlerkorrektur)
@@ -142,4 +142,11 @@ test("Fragment wird sofort aus der Adresse entfernt (replaceState, kein neuer Ei
   // auch ein kaputter Code verschwindet aus der Adresse
   assert.equal(takeCodeFragment({ hash: "#code=%E0", pathname: "/app/", search: "?x=1" }, history), "E0");
   assert.deepEqual(calls, [{ state: { navPos: 3 }, url: "/app/?x=1" }]);
+});
+
+test("Anmeldeseite eines Fachs: Code für alle Fächer ohne Zugang hier (hier = false) führt zur Startseite, sonst bleibt es im Fach", () => {
+  assert.equal(zurStartseiteNachCode({ hier: false }), true);
+  assert.equal(zurStartseiteNachCode({ hier: true }), false);
+  assert.equal(zurStartseiteNachCode({}), false, "Code nur für dieses Fach (ohne Konto)");
+  assert.equal(zurStartseiteNachCode(null), false);
 });

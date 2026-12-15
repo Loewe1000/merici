@@ -74,3 +74,11 @@ export function onLoginCodeLink(listener: (code: string, kind: CodeKind) => void
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
+
+/**
+ * Antwort von POST /api/login-code (Paket 15): Ein Code für alle Fächer meldet an, das Kind hat in diesem Fach aber keinen Zugang (`hier: false`).
+ * Dann geht die Anmeldeseite zur Startseite mit seinen Fächern, statt hier „Die Anmeldung hat nicht geklappt“ zu zeigen.
+ */
+export function zurStartseiteNachCode(antwort: { hier?: boolean } | null | undefined): boolean {
+  return antwort?.hier === false;
+}

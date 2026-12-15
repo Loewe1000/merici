@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { ALLE, fachUmgebung, kontoSchalterFehler } from "./faecher.mjs";
+import { ALLE, fachUmgebung, kontoCodeGeheimnisLage, kontoSchalterFehler } from "./faecher.mjs";
 import { darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
@@ -35,7 +35,9 @@ const env = process.env;
 }
 {
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`✗ ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK) gelten für alle Fächer gleich und haben kein Fach-Präfix.`); process.exit(2); }
+  if (fehler.length) { console.error(`✗ ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS) gelten für alle Fächer gleich und haben kein Fach-Präfix.`); process.exit(2); }
+  const geheimnis = kontoCodeGeheimnisLage(env);
+  if (geheimnis.fehler) { console.error(`✗ ${geheimnis.fehler}`); process.exit(2); }
 }
 const port = Number(env.PORT ?? 8787);
 // dieselbe Fächerliste wie im Verteiler (Standard dort: ohne Musik), damit ein Skript dieselbe Konto-Lage sieht wie der Server

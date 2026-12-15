@@ -43,6 +43,10 @@ export const AUDIT_ARTEN = [
   /** Recht ansicht-admin oder schulzahlen (konto__recht): vergeben und widerrufen, die Person ist die Berechtigte */
   "recht-vergeben",
   "recht-widerrufen",
+  /** Anmeldecode der Konto-Person ausgestellt (Paket 15): Person ist das Kind, Fach das ausstellende Fach, keine Lehrkraft */
+  "code-ausgestellt",
+  /** alle Codes einer Person zurückgezogen (Plattform-Admins): Zahl der Codes */
+  "codes-zurueckgezogen",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
 

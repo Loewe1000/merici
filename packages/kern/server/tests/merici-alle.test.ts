@@ -193,6 +193,17 @@ test("KONTO_INTERN: der Verteiler setzt das Geheimnis der internen Kennzahlen-Ro
   assert.deepEqual(kontoSchalterFehler({ KONTO_INTERN: "x" }), [], "ohne Präfix ist es nur wirkungslos");
 });
 
+test("KONTO_CODE_GEHEIMNIS (Paket 15): für alle Fächer gleich, aus der .env oder aus dem gemeinsamen SESSION_SECRET abgeleitet, nie mit Fach-Präfix", () => {
+  const o = { publicUrl: "https://merici.example", hops: 1, datenOrdner: "/data", faecher: ["mathe", "physik"] };
+  const abgeleitet = fachUmgebung("mathe", { SESSION_SECRET: "s".repeat(40) }, o).KONTO_CODE_GEHEIMNIS;
+  assert.match(abgeleitet, /^[0-9a-f]{64}$/);
+  assert.notEqual(abgeleitet, "s".repeat(40), "nicht das Sitzungsgeheimnis selbst");
+  assert.equal(fachUmgebung("physik", { SESSION_SECRET: "s".repeat(40), PHYSIK__SESSION_SECRET: "p".repeat(40) }, o).KONTO_CODE_GEHEIMNIS, abgeleitet, "ein Fach-Geheimnis ändert es nicht");
+  assert.equal(fachUmgebung("mathe", { KONTO_CODE_GEHEIMNIS: "k".repeat(40), SESSION_SECRET: "s".repeat(40) }, o).KONTO_CODE_GEHEIMNIS, "k".repeat(40));
+  assert.ok(!("KONTO_CODE_GEHEIMNIS" in fachUmgebung("mathe", { MATHE__SESSION_SECRET: "m".repeat(40) }, o)), "nur Fach-Geheimnisse: keine Codes für alle Fächer");
+  assert.deepEqual(kontoSchalterFehler({ MATHE__KONTO_CODE_GEHEIMNIS: "x" }), ["MATHE__KONTO_CODE_GEHEIMNIS"]);
+});
+
 test("istKennzahlenPfad: die internen Routen sind für Browser nie erreichbar, auch nicht verkleidet (Fach-Präfix, Groß-/Kleinschreibung, Kodierung, Punkt-Segmente, Rückwärts-Schrägstrich)", () => {
   for (const p of [
     "/api/konto/kennzahlen", "/api/konto/kennzahlen/schule", "/mathe/api/konto/kennzahlen/schule", "/informatik/api/konto/kennzahlen/klasse/uuid:x",
@@ -456,6 +467,15 @@ test("Verteiler: Demo-Lage (mehrere Fächer, KONTO_SCHICHT=aus) legt keine konto
     const port = 18798;
     const v = verteiler(dir, port, { FAECHER: faecher, ...extra });
     assert.equal((await warteGesund(port, "musik")).musik, true, v.log());
+    try {
+      // Code-Anmeldung der Startseite (Paket 15) nur mit Schalter: /anmelden und code.js gibt es dann nicht, die Startseite hat kein Formular
+      assert.equal((await fetch(`http://127.0.0.1:${port}/anmelden`)).status, 404, "ohne Schalter kein /anmelden");
+      assert.equal((await fetch(`http://127.0.0.1:${port}/code.js`)).status, 404, "ohne Schalter kein code.js");
+      assert.doesNotMatch(await (await fetch(`http://127.0.0.1:${port}/`)).text(), /id="code-anmeldung"|src="code\.js"/);
+    } catch (e) {
+      v.kind.kill("SIGKILL");
+      throw e;
+    }
     v.kind.kill("SIGTERM");
     assert.equal(await v.ende, 0, v.log());
     assert.deepEqual(kontoTabellen(dir), [], `ohne Schalter keine konto__-Tabellen ${JSON.stringify(extra)}`);
@@ -466,6 +486,7 @@ test("Verteiler: Demo-Lage (mehrere Fächer, KONTO_SCHICHT=aus) legt keine konto
     const port = 18799;
     const v = verteiler(dir, port, { FAECHER: "musik", KONTO_SCHICHT: "an" });
     assert.equal((await warteGesund(port, "musik")).musik, true, v.log());
+    assert.equal((await fetch(`http://127.0.0.1:${port}/anmelden`)).status, 404, "ein Fach: kein /anmelden");
     v.kind.kill("SIGTERM");
     assert.equal(await v.ende, 0, v.log());
     assert.deepEqual(kontoTabellen(dir), []);
@@ -474,9 +495,17 @@ test("Verteiler: Demo-Lage (mehrere Fächer, KONTO_SCHICHT=aus) legt keine konto
   {
     const dir = tmp();
     const port = 18800;
-    const v = verteiler(dir, port, { FAECHER: faecher, KONTO_SCHICHT: "an" });
+    // Konto-Sitzung nur in Informatik (Fach-Präfix), Geheimnis gesetzt: die Startseite schickt Codes dorthin
+    const v = verteiler(dir, port, { FAECHER: faecher, KONTO_SCHICHT: "an", INFORMATIK__KONTO_SITZUNG: "an", KONTO_CODE_GEHEIMNIS: "g".repeat(40) });
     assert.equal((await warteGesund(port, "musik")).musik, true, v.log());
     assert.equal((await warteGesund(port, "informatik")).informatik, true, v.log());
+    // mit Schalter, zwei Fächern und einem Fach mit Konto-Sitzung: /anmelden zeigt die Startseite mit dem Formular, code.js wird ausgeliefert
+    const anmelden = await fetch(`http://127.0.0.1:${port}/anmelden`);
+    assert.equal(anmelden.status, 200);
+    const seite = await anmelden.text();
+    assert.match(seite, /<form id="code-anmeldung"/);
+    assert.match(seite, /<meta name="merici-code-fach" content="informatik" \/>/);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/code.js`)).status, 200);
     v.kind.kill("SIGTERM");
     assert.equal(await v.ende, 0, v.log());
     const namen = kontoTabellen(dir);

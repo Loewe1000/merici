@@ -108,6 +108,8 @@ export function pruefeAnsichtRecht(db: DatabaseSync, c: Context, gegenstand: Geg
     // Schritt 1: nur die Konto-Sitzung (unabhängig von KONTO_SITZUNG des Fachs), nie ein Fach-Cookie
     const sitzung = kontoSitzungDesBrowsers(k, c, jetztMs);
     if (!sitzung) throw new HttpError(403, TEXT_ANMELDUNG, { code: "konto-anmeldung" });
+    // Anmeldung per Code (Paket 15): nur Rolle Kind, nie Lehrkraft- oder Admin-Rechte, auch nicht bei einer Person mit gemischten Rollen
+    if (sitzung.perCode) throw new HttpError(403, TEXT_ANMELDUNG, { code: "konto-anmeldung" });
     const person = sitzung.personId;
     const zuordnungen = alle<ZeileZ>(k.roh, "SELECT rolle, claims_stand FROM konto__zuordnung WHERE person_id = ?", person);
     const iso = new Date(jetztMs).toISOString();

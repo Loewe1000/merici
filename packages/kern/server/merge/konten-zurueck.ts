@@ -2,6 +2,9 @@
 // Fach-Tabellen bleiben, wie sie sind (Hash vor und nach, sonst alles zurückgenommen). Verloren gehen damit die Entscheidungen von Menschen
 // (manuelle Verknüpfungen, bestätigte und abgelehnte Zweifelsfälle, Sperren, Sperrliste, Klassenlehrkraft und Rechte, Audit). Deshalb verlangt der
 // Befehl einen Export und die Passphrase dazu, und der Export bindet seinen Stand an das Entfernen.
+// Auch die Anmeldecodes für alle Fächer (konto__login_code, Paket 15) gehen verloren, und der Export nimmt sie nicht mit (nach
+// konten-wiederanwenden sind sie ebenfalls weg): Ausgeteilte Karten „Merici“ gelten danach still nicht mehr. Kinder ohne IServ brauchen dann
+// neue Codes je Fach. Vor dem Rückweg die Lehrkräfte informieren (Betriebsanleitung).
 //
 // Ablauf (Plan 4.4, Runde 6; nur bei gestopptem Container, die Datei wird gesperrt, läuft noch etwas, bricht der Befehl mit „laeuft“ ab):
 //   1. Export: Ohne `exportDatei` schreibt dieser Befehl den Export selbst, im selben Lauf bei gestoppten Workern (Name konten-export-<Zeit>.enc im

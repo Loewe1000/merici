@@ -7,8 +7,9 @@ import { mitBasis } from "../basis";
 import { ErrorBox, Loading, Logo } from "./common";
 import { MericiZeile } from "./MericiMark";
 import { profil } from "../shared/profil";
+import { startUrl } from "../shared/start";
 import { AnmeldeKnoepfe } from "./AnmeldeKnoepfe";
-import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingCodeKind, pendingLoginCode, type CodeKind } from "./loginCodeFragment";
+import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingCodeKind, pendingLoginCode, zurStartseiteNachCode, type CodeKind } from "./loginCodeFragment";
 import type { InvitationRedeemed, InvitationRole } from "../shared/invitation-types";
 import "./login-codes.css";
 import "./konto.css";
@@ -60,7 +61,9 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
         const answer = await apiRequest<InvitationRedeemed>("POST", "/api/invitation", nameFor ? { code, name } : { code });
         if ("needName" in answer) { setNameFor(answer.role); return; }
       } else {
-        await apiRequest<{ ok: true }>("POST", "/api/login-code", { code });
+        const answer = await apiRequest<{ ok: true; faecher?: string[]; hier?: boolean }>("POST", "/api/login-code", { code });
+        // Code für alle Fächer (Paket 15), aber in diesem Fach ist das Kind nicht: weiter zur Startseite mit seinen Fächern
+        if (zurStartseiteNachCode(answer)) { clearPendingLoginCode(); window.location.assign(startUrl()); return; }
       }
       const user = await api.me();
       if (user) { clearPendingLoginCode(); onLogin(user); }

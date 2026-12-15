@@ -25,6 +25,11 @@
 // KONTO_KLASSENGRUPPEN  global, ohne Fach-Präfix. Muster (regulärer Ausdruck, ohne Beachtung der Groß- und Kleinschreibung) für die
 //                Namen der IServ-Gruppen, die als Klasse im Sinne der Klassenleitung gelten (nicht Kurs- und Wahlgruppen). Geprüft wird gegen den
 //                Gruppennamen und den Gruppenkonto-Namen. Leer: der neutrale Standard (nackte Klasse wie „7b“, „Klasse 7b“, „Klasse11a“, „12“).
+// KONTO_CODE_GEHEIMNIS  global, ohne Fach-Präfix. Geheimnis der Anmeldecodes für alle Fächer (Paket 15: HMAC und verschlüsselte Ablage für den
+//                Nachdruck, konto/codes.ts). Liegt nie in der Datenbank: Wer nur eine Kopie von merici.sqlite hat, kann die Codes weder
+//                entschlüsseln noch prüfen. Der Verteiler setzt es für alle Fächer gleich (faecher.mjs: aus der .env, sonst aus dem gemeinsamen
+//                SESSION_SECRET abgeleitet). Fehlt es (oder ist kürzer als 32 Zeichen), gibt es keine Codes für alle Fächer, nur die je Fach.
+//                Ein neuer Wert macht alle ausgegebenen Codes für alle Fächer ungültig.
 // KONTO_TEST_DATUM  nur im Testsystem (TESTSYSTEM_HINWEIS gesetzt), siehe konto/uhr.ts.
 // FAECHER        setzt der Verteiler ausdrücklich in jeder Worker-Umgebung (ohne die Variable kennt ein Worker die Fächerliste
 //                nicht). Nur mit mindestens zwei Fächern entsteht ein Konto: bei einem einzelnen Fach gibt es nichts zu verknüpfen.
@@ -33,6 +38,12 @@ type Umgebung = Record<string, string | undefined>;
 
 /** Werte, die als „an“ gelten (alles andere, auch ein Tippfehler, gilt als aus: lieber zu wenig als ungewollt ein) */
 const AN = new Set(["an", "ein", "ja", "true", "1", "on"]);
+
+/** Geheimnis der Codes für alle Fächer (KONTO_CODE_GEHEIMNIS, mindestens 32 Zeichen) oder null: dann keine Codes für alle Fächer */
+export function kontoCodeGeheimnis(env: Umgebung = process.env): string | null {
+  const wert = (env.KONTO_CODE_GEHEIMNIS ?? "").trim();
+  return wert.length >= 32 ? wert : null;
+}
 
 /** Ist die Konto-Schicht eingeschaltet? Standard: nein. */
 export function kontoSchichtAn(env: Umgebung = process.env): boolean {

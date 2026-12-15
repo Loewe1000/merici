@@ -37,7 +37,7 @@ export const STILLE_PAUSE_MS = 60 * 60 * 1000;
 /** Antwort des Starts, wenn der stille Weg nicht möglich ist: Der Client fällt auf den normalen Klick „Mit IServ anmelden“ zurück */
 export const STILLE_NEIN_TEXT = "Das Öffnen ohne neue Anmeldung ist gerade nicht möglich. Bitte melde dich mit IServ an.";
 
-export type StilleNein = "aus" | "keine-spalten" | "keine-sitzung" | "ohne-uuid" | "pause";
+export type StilleNein = "aus" | "keine-spalten" | "keine-sitzung" | "code" | "ohne-uuid" | "pause";
 
 export type StilleStart =
   | { ok: true; k: KontoKontext; sitzung: GeladeneKontoSitzung }
@@ -116,6 +116,8 @@ export function stilleStartPruefen(db: DatabaseSync, secure: boolean, c: Context
   if (!stilleFlowSpaltenDa(db)) return { ok: false, grund: "keine-spalten" };
   const sitzung = kontoSitzungDesBrowsers(k, c, jetzt);
   if (!sitzung) return { ok: false, grund: "keine-sitzung" };
+  // Anmeldung per Code (Paket 15): kein Weg zum Anbieter, ein Code legt nie einen Zugang in einem Fach ohne Zuordnung an
+  if (sitzung.perCode) return { ok: false, grund: "code" };
   if (!uuidBekannt(k.roh, sitzung.personId, sitzung)) return { ok: false, grund: "ohne-uuid" };
   if (!stilleVersuchErlaubt(k, sitzung.idHash, jetzt)) return { ok: false, grund: "pause" };
   return { ok: true, k, sitzung };

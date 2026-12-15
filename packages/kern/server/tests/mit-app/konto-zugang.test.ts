@@ -3,6 +3,7 @@
 // Wechsel der Person auf einem Browser mit allen Anmeldeformen (Cookie-Glas). Mit dem echten openDatabase der App.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/konto-zugang.test.ts   (in einer App; läuft in allen vieren)
 
+import { kontoFach } from "../../konto/db.ts";
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -189,12 +190,15 @@ async function kontoPersonDurchLogin(w: Awaited<ReturnType<typeof welt>>, n = "k
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Sperre an allen Zugangsstellen
 
-test("Sperre: Anmeldecode eines gesperrten Kindes wird mit 403 abgewiesen, ohne Sitzung; entsperrt geht es wieder", async () => {
+test("Sperre: Anmeldecode eines gesperrten Kindes wird mit 403 abgewiesen, ohne Sitzung (ältere Codes zieht die Sperre zurück); entsperrt geht es wieder", async () => {
   await mitUmgebung(MIT, async () => {
     const w = await welt();
     const k = await kontoPersonDurchLogin(w, "kid");
-    const code = await w.codeFuer(k.userId);
+    const davor = await w.codeFuer(k.userId);
     sperren(w.roh(), k.person);
+    // die Sperre zieht offene Codes je Fach zugeordneter Kinder mit zurück (Paket 15); ein danach ausgestellter Code zeigt den Sperr-Hinweis
+    assert.equal((await w.json("POST", "/api/login-code", new Glas(), { code: davor })).status, 400, "Code von vor der Sperre zurückgezogen");
+    const code = await w.codeFuer(k.userId);
     const vorher = w.fachZeilen(k.userId);
     const glas = new Glas();
     const zu = await w.json("POST", "/api/login-code", glas, { code });
@@ -713,15 +717,33 @@ test("Tabelle 1a im Betrieb: ein älteres Fach-Cookie ohne Konto-Person verliert
   });
 });
 
-test("Code-Kind mit iserv_uuid in zwei Fächern: seine Code-Sitzung öffnet nie ein anderes Fach, kein Hochstufen zur Konto-Sitzung", async () => {
+test("Code-Kind mit Konto-Person (Paket 15, Nr. 6): ein alter Code je Fach stellt zusätzlich eine feste Code-Sitzung des Kontos aus", async () => {
   await mitUmgebung(MIT, async () => {
     const w = await welt();
-    // Kind kidc hat im Konto eine Person (IServ-Login früher), meldet sich jetzt aber nur per Code an
+    // Kind kidc hat im Konto eine Person (IServ-Login früher), meldet sich jetzt mit einem alten Code dieses Fachs an
     await w.iserv(new Glas(), KIND("kidc"));
     const g = new Glas();
-    await w.json("POST", "/api/login-code", g, { code: await w.codeFuer(w.ids.kidc) });
-    assert.equal(g.wert(KONTO), undefined, "eine Code-Anmeldung stellt keine Konto-Sitzung aus");
-    assert.equal(w.zahl("konto__sitzung"), 1, "nur die der früheren IServ-Anmeldung (anderer Browser)");
+    const r = await w.json("POST", "/api/login-code", g, { code: await w.codeFuer(w.ids.kidc) });
+    assert.deepEqual(await r.json(), { ok: true, faecher: [kontoFach(w.db as never)], hier: true }, "Fächer mit Zuordnung als Kind");
+    assert.ok(g.wert(KONTO), "der alte Code gibt jetzt auch eine Konto-Sitzung");
+    assert.equal(w.zahl("konto__sitzung"), 2, "die der früheren IServ-Anmeldung (anderer Browser) und die neue Code-Sitzung");
+    const neu = w.roh().prepare("SELECT sliding, per_code, code_id, uuid, expires_at, created_at FROM konto__sitzung WHERE per_code = 1").get() as Record<string, unknown>;
+    assert.equal(neu.sliding, 0, "fest");
+    assert.equal(neu.code_id, null, "alter Fach-Code: kein Code der Konto-Person");
+    assert.equal(neu.uuid, null, "nie Plattform-Admin über eine Code-Sitzung");
+    assert.ok(Date.parse(String(neu.expires_at)) - Date.parse(String(neu.created_at)) <= 12 * 3600_000 + 1000, "höchstens 12 Stunden");
+    assert.equal(await w.wer(g), w.ids.kidc);
+  });
+});
+
+test("Code-Kind ohne Konto-Person: der alte Code bleibt wie bisher nur im Fach, keine Konto-Sitzung", async () => {
+  await mitUmgebung(MIT, async () => {
+    const w = await welt();
+    const g = new Glas();
+    const r = await w.json("POST", "/api/login-code", g, { code: await w.codeFuer(w.ids.kidc) });
+    assert.deepEqual(await r.json(), { ok: true });
+    assert.equal(g.wert(KONTO), undefined);
+    assert.equal(w.zahl("konto__sitzung"), 0);
     assert.equal(await w.wer(g), w.ids.kidc);
   });
 });

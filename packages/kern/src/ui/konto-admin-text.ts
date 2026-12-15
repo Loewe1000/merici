@@ -19,6 +19,7 @@ export const grundText = (grund: string): string => GRUND_TEXT[grund] ?? "Unklar
 export const KONTO_ZAEHLER_TEXT: Record<string, string> = {
   identitaeten: "Identitäten (Kennungen je Fach)",
   sitzungen: "Konto-Sitzungen",
+  anmeldecodes: "Anmeldecodes (für alle Fächer)",
   abmeldeMarke: "Abmelde-Marke",
   zweifelsfaelleUndSperrliste: "Zweifelsfälle und Sperrliste",
   antraege: "Anträge",

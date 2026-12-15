@@ -447,6 +447,7 @@ function PlattformBereich({ status, neuStatus }: { status: KontoAdminStatus; neu
             onAuskunft={setAuskunftFuer}
             onSperren={(p) => void aktion.run(() => kontoAdminApi.sperren(p.id), "Gesperrt. Fach-Sitzungen, Konto-Sitzungen, MCP-Schlüssel und Mitteilungen der Person sind beendet.")}
             onEntsperren={(p) => void aktion.run(() => kontoAdminApi.entsperren(p.id), (e) => e.wartet ? "Entsperren wartet auf die Bestätigung einer zweiten Plattform-Admin-Person." : "Entsperrt.")}
+            onCodesZurueck={(p) => void aktion.run(() => kontoAdminApi.codesZurueckziehen(p.id), (e) => `${e.zurueckgezogen === 1 ? "1 Anmeldecode" : `${e.zurueckgezogen} Anmeldecodes`} zurückgezogen. Anmeldungen damit sind beendet.`)}
             onTrennen={(z) => void aktion.run(() => kontoAdminApi.trennen(z.fach, z.userId), "Getrennt. Die Fach-Person hat jetzt ein eigenes Konto, das Paar wird nie automatisch wieder verbunden.")}
             onZusammen={(a, b) => setZusammenFrage({ a: a.id, b: b.id, text: `${personText(a)} und ${personText(b)}` })}
           />
@@ -875,7 +876,7 @@ function Zugriffsprotokoll() {
 
 // ---- Personenliste
 
-type Frage = { art: "sperren" | "entsperren"; person: PersonZeile } | { art: "trennen"; zuordnung: PersonZeile["zuordnungen"][number] };
+type Frage = { art: "sperren" | "entsperren" | "codes"; person: PersonZeile } | { art: "trennen"; zuordnung: PersonZeile["zuordnungen"][number] };
 
 interface PersonenFilter {
   suche: string; setSuche: (s: string) => void; nurMehrere: boolean; setNurMehrere: (b: boolean) => void; fach: string; setFach: (f: string) => void;
@@ -883,9 +884,9 @@ interface PersonenFilter {
 
 const FACH_OPTIONEN = [{ value: "", label: "alle" }, ...Object.keys(FACH_NAMEN).map((f) => ({ value: f, label: fachName(f) }))];
 
-function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, onSperren, onEntsperren, onTrennen, onZusammen }: {
+function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, onSperren, onEntsperren, onCodesZurueck, onTrennen, onZusammen }: {
   liste: SeitenListe<PersonZeile>; busy: boolean; auswahlZuruecksetzen: number; filter: PersonenFilter; onAuskunft: (id: string) => void;
-  onSperren: (p: PersonZeile) => void; onEntsperren: (p: PersonZeile) => void; onTrennen: (z: PersonZeile["zuordnungen"][number]) => void; onZusammen: (a: PersonZeile, b: PersonZeile) => void;
+  onSperren: (p: PersonZeile) => void; onEntsperren: (p: PersonZeile) => void; onCodesZurueck: (p: PersonZeile) => void; onTrennen: (z: PersonZeile["zuordnungen"][number]) => void; onZusammen: (a: PersonZeile, b: PersonZeile) => void;
 }) {
   const { zeilen, fehler } = liste;
   // Die gewählten Personen selbst liegen im State (nicht nur ihre ids): Eine neue Suche oder ein anderer Fach-Filter nimmt sie aus der geladenen
@@ -966,6 +967,11 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
                       </span>
                       <span className="ka-knoepfe">
                         <button type="button" className="button small secondary" onClick={() => onAuskunft(p.id)}>Auskunft</button>
+                        {!!p.codes && (
+                          <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrage({ art: "codes", person: p })}>
+                            {p.codes === 1 ? "Code zurückziehen" : `${p.codes} Codes zurückziehen`}
+                          </button>
+                        )}
                         {p.gesperrt
                           ? <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrage({ art: "entsperren", person: p })}>Entsperren</button>
                           : <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrage({ art: "sperren", person: p })}><Ban size={16} aria-hidden="true" /> Sperren</button>}
@@ -990,6 +996,14 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
           text={`${personText(frage.person)}: Alle Fach-Sitzungen, Konto-Sitzungen, MCP-Schlüssel und Mitteilungen in allen Fächern werden beendet, jede Anmeldung wird abgelehnt, bis die Sperre aufgehoben ist.`}
           confirmLabel="Sperren" danger onCancel={() => setFrage(null)}
           onConfirm={() => { const p = frage.person; setFrage(null); onSperren(p); }}
+        />
+      )}
+      {frage?.art === "codes" && (
+        <ConfirmDialog
+          title="Anmeldecodes zurückziehen?"
+          text={`${personText(frage.person)}: ${frage.person.codes === 1 ? "Der Anmeldecode gilt" : `Alle ${frage.person.codes} Anmeldecodes gelten`} danach nicht mehr, die Codes für alle Fächer und die alten Codes einzelner Fächer, auch die anderer Lehrkräfte. Anmeldungen damit enden sofort.`}
+          confirmLabel="Zurückziehen" danger onCancel={() => setFrage(null)}
+          onConfirm={() => { const p = frage.person; setFrage(null); onCodesZurueck(p); }}
         />
       )}
       {frage?.art === "entsperren" && (

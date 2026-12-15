@@ -20,8 +20,20 @@
 // - Einlösen nur per POST mit JSON-Körper (nie in der URL), gedrosselt je Adresse und insgesamt (nur Fehlversuche zählen,
 //   code-throttle.ts; Admins können die Schul-Adresse für mehr Fehlversuche freischalten).
 // - Ergebnis: eine feste Sitzung von 12 Stunden ohne Verlängerung (sessions.sliding = 0), nie Lehrkraft- oder Admin-Rechte.
+//
+// Im gemeinsamen Container mit Konto-Schicht und KONTO_SITZUNG=an (Paket 15, konto/codes.ts) kommen Codes für alle Fächer dazu: Sie gehören
+// zur Konto-Person, gelten bis zum Ende des Schuljahres und öffnen jedes Fach, in dem das Kind zugeordnet ist (Karte „Merici“, QR-Code auf
+// /anmelden#code=…). POST /api/login-code nimmt beide Arten an; ein alter Code je Fach eines zugeordneten Kindes gibt zusätzlich eine
+// Konto-Sitzung (mit Verweis auf den Code: zieht die Lehrkraft ihn zurück, enden sie und die Fach-Sitzungen daraus). Nachdruck („anzeigen“)
+// und „neu ausstellen“ eines alten Codes eines zugeordneten Kindes ersetzen ihn durch einen Code für alle Fächer (Plan Nr. 6). „Alt“ heißt:
+// ausgestellt, bevor es in diesem Fach Codes für alle Fächer gab (kontoCodesSeit). Codes nur für dieses Fach (Tag, Woche, Monat, Schuljahr,
+// Datum) gibt es weiter, vor allem für Kinder ohne Zuordnung; später so ausgestellte hat die Lehrkraft bewusst gewählt, sie bleiben Fach-Codes.
+// Verlässt ein Kind die Klasse, sieht die Lehrkraft ihren Code für alle Fächer dort nicht mehr und kann ihn nicht mehr zurückziehen: Das kann
+// dann nur ein Plattform-Admin (Verwaltung der Konten, „Codes zurückziehen“); Sperre und Löschkette ziehen ihn ohnehin zurück.
+// Plattform-Admins stellen Codes nur über die Klassenseite eines Fachs aus (requireClassAccess), nicht in der Verwaltung der Konten.
+// Ohne Konto-Schicht oder ohne KONTO_CODE_GEHEIMNIS bleibt alles wie oben.
 
-import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import { all, get, run, newId, nowIso, transaction, type Db, type UserRow } from "@app/server/db.ts";
@@ -29,17 +41,20 @@ import { requireClassAccess } from "@app/server/access.ts";
 import { createSession, destroySession, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
-import { weigereGesperrte } from "./konto/sitzung.ts";
+import { GESPERRT_HINWEIS, kontoKontext, kontoPruefung, legeKontoSitzungAn, weigereGesperrte, type KontoKontext } from "./konto/sitzung.ts";
+import {
+  beendeFachCodeSitzungen, codeFachPerson, fachCodeVerweis, kindDesEigenenKontoCodes, kindPerson, kontoCodeAblauf, kontoCodesDerKinder, kontoCodesSeit,
+  loeseKontoCodeEin, merkeCodeFachSitzung, stelleKontoCodeAus, zeigeEigeneKontoCodes, zieheEigeneKontoCodesZurueck,
+} from "./konto/codes.ts";
+import { faecherDerPerson } from "./konto/routen.ts";
 import { clientIp } from "./reports.ts";
 import { parseCardSheet, readLogo, renderCodeCards } from "./code-cards.ts";
-import { secretBox } from "./secret-box.ts";
+import { berlinDate, berlinEndOfDay, codeHash, CODE_LENGTH, decryptCodeFor, encryptCodeFor, formatCode, generateCode, LONG_CODE_LENGTH, normalizeCode } from "./code-format.ts";
 import { noteFail, throttled } from "./code-throttle.ts";
 import { profil } from "../src/shared/profil.ts";
-import type { LoginCodeClass, LoginCodeCreated, LoginCodeShown } from "../src/shared/login-code-types.ts";
+import type { KontoCodesKlasse, LoginCodeClass, LoginCodeCreated, LoginCodeShown } from "../src/shared/login-code-types.ts";
 
-export const CODE_ALPHABET = "34679ACDEFHJKMNPRTWXY";
-export const CODE_LENGTH = 8;
-export const LONG_CODE_LENGTH = 12;
+export { CODE_ALPHABET, CODE_LENGTH, LONG_CODE_LENGTH, codeHash, formatCode, generateCode, normalizeCode } from "./code-format.ts";
 /** Dauercode: höchstens so viele Tage ab heute */
 export const MAX_VALID_DAYS = 400;
 /** Sitzung nach Anmeldung per Code (Stunden, fest) */
@@ -50,51 +65,13 @@ const MAX_PER_REQUEST = 40;
 // ---------------------------------------------------------------------------
 // Code, Hash, Ablauf
 
-export function generateCode(length = CODE_LENGTH): string {
-  let out = "";
-  // gleichverteilt: crypto.randomInt verwirft intern, was nicht passt
-  for (let i = 0; i < length; i++) out += CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)];
-  return out;
-}
-
-/** „abcd efgh“, „ABCD-EFGH“ → „ABCDEFGH“ (auch 12 Zeichen); null, wenn es so keinen Code geben kann */
-export function normalizeCode(input: unknown): string | null {
-  if (typeof input !== "string" || input.length > 40) return null;
-  const code = input.toUpperCase().replace(/[\s-]+/g, "");
-  if (code.length !== CODE_LENGTH && code.length !== LONG_CODE_LENGTH) return null;
-  for (const ch of code) if (!CODE_ALPHABET.includes(ch)) return null;
-  return code;
-}
-
-/** in Vierergruppen: „ACDE-FH34“, „ACDE-FH34-KMNP“ */
-export const formatCode = (code: string) => code.match(/.{1,4}/g)!.join("-");
-
-/** HMAC-SHA256 eines Codes; purpose trennt die Arten (Einladungscodes: „invitation“, kern/server/invitations.ts) */
-export const codeHash = (secret: string, code: string, purpose = "login-code") => crypto.createHmac("sha256", secret).update(`${purpose}|${code}`).digest("hex");
 const hashCode = (secret: string, code: string) => codeHash(secret, code);
 
 /** Verschlüsselte Ablage der Codes (secret-box.ts, eigener Zweck); nach dem Öffnen muss der Hash zur Zeile passen */
-export const encryptCode = (secret: string, code: string) => secretBox(secret, "login-code").seal(code);
+export const encryptCode = (secret: string, code: string) => encryptCodeFor(secret, "login-code", code);
 
 export function decryptCode(secret: string, enc: string | null, hash: string): string | null {
-  if (!enc) return null;
-  const code = secretBox(secret, "login-code").open(enc);
-  return code && normalizeCode(code) && hashCode(secret, code) === hash ? code : null;
-}
-
-const berlinParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
-
-function berlinDate(at: Date): { year: number; month: number; day: number; offset: number } {
-  const p = Object.fromEntries(berlinParts.formatToParts(at).map((part) => [part.type, part.value]));
-  // Abstand Berlin zu UTC zu diesem Zeitpunkt; reicht für das Tagesende (Umstellung ist nachts um 2 bzw. 3 Uhr)
-  const asUtc = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second));
-  return { year: Number(p.year), month: Number(p.month), day: Number(p.day), offset: asUtc - Math.floor(at.getTime() / 1000) * 1000 };
-}
-
-/** 23:59:59 Uhr Berlin an diesem Kalendertag (Monat 1 bis 12) */
-function berlinEndOfDay(year: number, month: number, day: number): Date {
-  const { offset } = berlinDate(new Date(Date.UTC(year, month - 1, day, 12)));
-  return new Date(Date.UTC(year, month - 1, day, 23, 59, 59) - offset);
+  return decryptCodeFor(secret, "login-code", enc, hash);
 }
 
 /** Heute 23:59:59 Uhr in Berlin (als Zeitpunkt), mindestens zwei Stunden ab jetzt */
@@ -249,18 +226,36 @@ export function showLoginCodes(db: Db, secret: string, classId: string, ids?: re
 
 /** Offene Codes der Klasse zurückziehen (ohne ids: alle); Zahl der zurückgezogenen */
 export function revokeLoginCodes(db: Db, classId: string, ids?: readonly string[]): number {
+  return revokeLoginCodeIds(db, classId, ids).length;
+}
+
+/** wie revokeLoginCodes, liefert die ids der zurückgezogenen Codes */
+export function revokeLoginCodeIds(db: Db, classId: string, ids?: readonly string[]): string[] {
   const now = nowIso();
-  if (!ids) return Number(db.prepare("UPDATE login_codes SET revoked_at = ? WHERE class_id = ? AND used_at IS NULL AND revoked_at IS NULL").run(now, classId).changes);
-  let count = 0;
-  for (const id of ids) {
-    count += Number(db.prepare("UPDATE login_codes SET revoked_at = ? WHERE id = ? AND class_id = ? AND used_at IS NULL AND revoked_at IS NULL").run(now, id, classId).changes);
-  }
-  return count;
+  const open = all<{ id: string }>(db, "SELECT id FROM login_codes WHERE class_id = ? AND used_at IS NULL AND revoked_at IS NULL", classId).map((r) => r.id);
+  const wanted = ids ? new Set(ids) : null;
+  return transaction(db, () => open.filter((id) => (!wanted || wanted.has(id))
+    && Number(db.prepare("UPDATE login_codes SET revoked_at = ? WHERE id = ? AND class_id = ? AND used_at IS NULL AND revoked_at IS NULL").run(now, id, classId).changes) === 1));
+}
+
+/** Offene Codes dieser Kinder (alle Klassen): für das Beenden der Sitzungen, wenn ein neuer Code sie ersetzt */
+function openCodeIdsOf(db: Db, studentIds: readonly string[]): string[] {
+  return studentIds.flatMap((id) => all<{ id: string }>(db, "SELECT id FROM login_codes WHERE student_id = ? AND used_at IS NULL AND revoked_at IS NULL", id).map((r) => r.id));
+}
+
+/** Von diesen ids die inzwischen zurückgezogenen */
+function revokedAmong(db: Db, ids: readonly string[]): string[] {
+  return ids.filter((id) => get(db, "SELECT 1 FROM login_codes WHERE id = ? AND revoked_at IS NOT NULL", id));
 }
 
 /** Code einlösen: Kinderkonto oder null (unbekannt, benutzt, abgelaufen, zurückgezogen, Kind nicht mehr in der Klasse).
  *  Ein Dauercode bleibt offen, nur last_used_at wird gesetzt. */
 export function redeemLoginCode(db: Db, secret: string, code: string, now = new Date()): UserRow | null {
+  return redeemLoginCodeRow(db, secret, code, now)?.user ?? null;
+}
+
+/** wie redeemLoginCode, dazu id und Art des Codes (für den Verweis der Konto-Sitzung) */
+function redeemLoginCodeRow(db: Db, secret: string, code: string, now = new Date()): { user: UserRow; codeId: string; reusable: boolean; expiresAt: string } | null {
   const hash = hashCode(secret, code);
   return transaction(db, () => {
     const row = get<CodeRow>(db, "SELECT id, student_id, class_id, expires_at, used_at, revoked_at, reusable FROM login_codes WHERE code_hash = ?", hash);
@@ -272,7 +267,7 @@ export function redeemLoginCode(db: Db, secret: string, code: string, now = new 
       ? db.prepare("UPDATE login_codes SET last_used_at = ? WHERE id = ? AND revoked_at IS NULL").run(now.toISOString(), row.id)
       : db.prepare("UPDATE login_codes SET used_at = ? WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL").run(now.toISOString(), row.id);
     if (Number(claimed.changes) !== 1) return null;
-    return user;
+    return { user, codeId: row.id, reusable: row.reusable === 1, expiresAt: row.expires_at };
   });
 }
 
@@ -289,6 +284,87 @@ function requireTeacher(c: Context<AppEnv>): UserRow {
 const WRONG = "Der Code passt nicht. Prüf ihn nochmal oder frag deine Lehrkraft nach einem neuen.";
 const SLOW = "Zu viele falsche Versuche. Bitte warte ein paar Minuten.";
 
+/**
+ * Codes für alle Fächer (Paket 15): nur im gemeinsamen Container mit laufender Konto-Schicht und Konto-Sitzung in diesem Fach, sonst null
+ * (dann gibt es nur die Codes je Fach wie bisher).
+ */
+function kontoCodesHier(db: Db, secure: boolean): (KontoKontext & { seit: string }) | null {
+  const k = kontoSitzungHier(db, secure);
+  if (!k?.codeGeheimnis) return null;
+  return Object.assign(k, { seit: kontoPruefung(() => kontoCodesSeit(k)) });
+}
+
+/** Alter Code je Fach (Plan Nr. 6): ausgestellt, bevor es hier Codes für alle Fächer gab; nur solche werden ersetzt */
+const istAlterCode = (seit: string, createdAt: string) => createdAt < seit;
+
+/** Konto-Sitzungen in diesem Fach (ohne Bedingung an das Geheimnis): für die Konto-Sitzung aus einem alten Code je Fach (Nr. 6) */
+function kontoSitzungHier(db: Db, secure: boolean): KontoKontext | null {
+  const k = kontoPruefung(() => kontoKontext(db, secure));
+  return k?.sitzungAn ? k : null;
+}
+
+/** Alte Codes je Fach wurden zurückgezogen oder ersetzt: Konto- und Fach-Sitzungen daraus enden (Paket 15). Ohne Konto-Schicht nichts. */
+function endeSitzungenAlterCodes(db: Db, secure: boolean, ids: readonly string[]) {
+  if (!ids.length) return;
+  const k = kontoPruefung(() => kontoKontext(db, secure));
+  if (k) kontoPruefung(() => beendeFachCodeSitzungen(k, ids));
+}
+
+/**
+ * Plan Nr. 6: Alte Codes je Fach (vor kontoCodesSeit ausgestellt) von Kindern mit Zuordnung (ids; ohne: alle offenen der Klasse) durch den
+ * eigenen Code für alle Fächer ersetzen. Gibt es schon einen eigenen gültigen, bleibt er, sonst wird einer ausgestellt; erst dann gilt der alte
+ * Code nicht mehr (samt Sitzungen). Klappt der Ersatz für ein Kind nicht, bleibt sein alter Code. Später bewusst „nur in diesem Fach“
+ * ausgestellte Codes bleiben immer. Liefert die ids der eigenen Codes für alle Fächer dieser Kinder und die Zahl der ersetzten alten Codes.
+ */
+function ersetzeAlteCodes(k: KontoKontext & { seit: string }, db: Db, secure: boolean, classId: string, teacherId: string, ids: readonly string[] | undefined): { kontoIds: string[]; ersetzt: number } {
+  const wanted = ids ? new Set(ids) : null;
+  const rows = listLoginCodes(db, classId).open.filter((o) => (!wanted || wanted.has(o.id)) && istAlterCode(k.seit, o.createdAt));
+  const kinder = new Map<string, string[]>();
+  for (const o of rows) {
+    if (!kontoPruefung(() => kindPerson(k, o.studentId))) continue;
+    kinder.set(o.studentId, [...(kinder.get(o.studentId) ?? []), o.id]);
+  }
+  if (!kinder.size) return { kontoIds: [], ersetzt: 0 };
+  const sicht = kontoPruefung(() => kontoCodesDerKinder(k, teacherId, [...kinder.keys()]));
+  const kontoIds: string[] = [];
+  const ersetzbar: string[] = [];
+  for (const [kind, alte] of kinder) {
+    const eigen = sicht.get(kind)?.eigener;
+    const id = eigen?.anzeigbar ? eigen.id : kontoPruefung(() => stelleKontoCodeAus(k, kind, teacherId))?.id;
+    if (!id) continue; // kein Ersatz: der alte Code bleibt gültig
+    kontoIds.push(id);
+    ersetzbar.push(...alte);
+  }
+  const revoked = revokeLoginCodeIds(db, classId, ersetzbar);
+  endeSitzungenAlterCodes(db, secure, revoked);
+  return { kontoIds, ersetzt: revoked.length };
+}
+
+/** Sicht der Lehrkraft auf die Codes für alle Fächer der Kinder dieser Klasse */
+function kontoSicht(k: KontoKontext, teacherId: string, studentIds: readonly string[], now = new Date()): KontoCodesKlasse {
+  const kinder = kontoPruefung(() => kontoCodesDerKinder(k, teacherId, studentIds, now));
+  return { ablauf: kontoCodeAblauf(now).toISOString(), kinder: Object.fromEntries(kinder) };
+}
+
+/** Codes für alle Fächer ausstellen; Kinder ohne Zuordnung (noch nie über den Anbieter angemeldet) bekommen keinen */
+function createKontoCodes(k: KontoKontext, db: Db, classId: string, teacherId: string, studentIds: readonly string[], now = new Date()): LoginCodeCreated {
+  const wanted = [...new Set(studentIds)];
+  if (!wanted.length) throw new HttpError(400, "Bitte mindestens ein Kind auswählen.");
+  if (wanted.length > MAX_PER_REQUEST) throw new HttpError(400, `Höchstens ${MAX_PER_REQUEST} Codes auf einmal.`);
+  const students = new Map(classStudents(db, classId).map((s) => [s.id, s.name]));
+  if (wanted.some((id) => !students.has(id))) throw new HttpError(400, "Codes gibt es nur für Kinder dieser Klasse.");
+  const codes: LoginCodeCreated["codes"] = [];
+  const ohneKonto: { studentId: string; name: string }[] = [];
+  let expiresAt = kontoCodeAblauf(now).toISOString();
+  for (const studentId of wanted) {
+    const result = kontoPruefung(() => stelleKontoCodeAus(k, studentId, teacherId, now));
+    if (!result) { ohneKonto.push({ studentId, name: students.get(studentId)! }); continue; }
+    expiresAt = result.laeuftAb;
+    codes.push({ studentId, name: students.get(studentId)!, code: result.code });
+  }
+  return { expiresAt, reusable: true, alleFaecher: true, codes, ohneKonto };
+}
+
 /** /api/login-codes (Lehrkräfte) und POST /api/login-code (Einlösen, ohne Anmeldung) */
 export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile }: {
   db: Db; secret: string; session: SessionOptions; trustProxyHops: number;
@@ -296,12 +372,19 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
   logoFile?: string | string[];
 }) {
   const app = new Hono<AppEnv>();
+  const studentIdsOf = (classId: string) => classStudents(db, classId).map((s) => s.id);
 
   app.get("/login-codes/classes/:id", (c) => {
     const user = requireTeacher(c);
     const classId = c.req.param("id");
     requireClassAccess(db, classId, user, "edit");
-    return c.json(listLoginCodes(db, classId));
+    const result: LoginCodeClass = listLoginCodes(db, classId);
+    const k = kontoCodesHier(db, session.secure);
+    if (k) {
+      result.konto = kontoSicht(k, user.id, result.students.map((s) => s.id));
+      for (const o of result.open) o.wirdKontoCode = result.konto.kinder[o.studentId]?.moeglich === true && istAlterCode(k.seit, o.createdAt);
+    }
+    return c.json(result);
   });
 
   app.post("/login-codes/classes/:id", async (c) => {
@@ -311,8 +394,20 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
     const body = await readJson(c);
     const ids = body.studentIds;
     if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string")) throw new HttpError(400, "studentIds fehlt.");
+    // auch vor einem Code nur für dieses Fach: hält fest, seit wann es Codes für alle Fächer gibt (danach so gewählte bleiben Fach-Codes)
+    const k = kontoCodesHier(db, session.secure);
+    if (body.alleFaecher === true) {
+      // Code für alle Fächer (Paket 15): gilt bis zum Ende des Schuljahres, ohne Wahl der Dauer
+      if (!k) throw new HttpError(400, "Codes für alle Fächer gibt es hier nicht.");
+      const result = createKontoCodes(k, db, classId, user.id, ids as string[]);
+      console.log(`[code] ${result.codes.length} Code(s) für alle Fächer erzeugt von Lehrkraft ${user.id.slice(0, 8)}…`);
+      return c.json(result, 201);
+    }
     if (body.until !== undefined && typeof body.until !== "string") throw new HttpError(400, "until muss ein Datum sein.");
+    // ein neuer Code je Fach ersetzt offene alte des Kindes: deren Sitzungen enden mit (nur mit Konto-Schicht)
+    const before = openCodeIdsOf(db, ids as string[]);
     const result = createLoginCodes(db, secret, classId, user.id, ids as string[], new Date(), body.until as string | undefined);
+    endeSitzungenAlterCodes(db, session.secure, revokedAmong(db, before));
     console.log(`[code] ${result.codes.length} ${result.reusable ? "Dauercode(s)" : "Anmeldecode(s)"} erzeugt von Lehrkraft ${user.id.slice(0, 8)}…`);
     return c.json(result, 201);
   });
@@ -324,7 +419,13 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
     const body = await readJson(c);
     const ids = body.ids;
     if (ids !== undefined && (!Array.isArray(ids) || ids.some((id) => typeof id !== "string"))) throw new HttpError(400, "ids muss eine Liste sein.");
-    return c.json({ revoked: revokeLoginCodes(db, classId, ids as string[] | undefined) });
+    const revokedIds = revokeLoginCodeIds(db, classId, ids as string[] | undefined);
+    endeSitzungenAlterCodes(db, session.secure, revokedIds);
+    let revoked = revokedIds.length;
+    // Codes für alle Fächer: nur die eigenen (fremde zieht nur ein Plattform-Admin zurück)
+    const k = kontoCodesHier(db, session.secure);
+    if (k) revoked += kontoPruefung(() => zieheEigeneKontoCodesZurueck(k, user.id, studentIdsOf(classId), ids as string[] | undefined));
+    return c.json({ revoked });
   });
 
   // offene Codes erneut anzeigen (zum Nachdrucken)
@@ -335,7 +436,22 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
     const body = await readJson(c);
     const ids = body.ids;
     if (ids !== undefined && (!Array.isArray(ids) || ids.some((id) => typeof id !== "string"))) throw new HttpError(400, "ids muss eine Liste sein.");
+    const k = kontoCodesHier(db, session.secure);
+    // Nachdruck nach dem neuen Modell (Plan Nr. 6): alte Codes zugeordneter Kinder werden vorher durch Codes für alle Fächer ersetzt
+    const ersetzung = k ? ersetzeAlteCodes(k, db, session.secure, classId, user.id, ids as string[] | undefined) : { kontoIds: [], ersetzt: 0 };
     const result = showLoginCodes(db, secret, classId, ids as string[] | undefined);
+    if (k) {
+      // eigene Codes für alle Fächer (nur die eigenen: den Code einer anderen Lehrkraft sieht niemand)
+      const names = new Map(classStudents(db, classId).map((s) => [s.id, s.name]));
+      const kontoIds = ids ? [...(ids as string[]), ...ersetzung.kontoIds] : undefined;
+      const konto = kontoPruefung(() => zeigeEigeneKontoCodes(k, user.id, [...names.keys()], kontoIds));
+      for (const code of konto.codes) {
+        result.codes.push({ id: code.id, studentId: code.kindUserId, name: names.get(code.kindUserId)!, code: code.code, expiresAt: code.laeuftAb, reusable: true, alleFaecher: true });
+      }
+      result.missing += konto.fehlen;
+      if (ersetzung.ersetzt) result.ersetzt = ersetzung.ersetzt;
+      result.codes.sort((a, b) => a.name.localeCompare(b.name, "de"));
+    }
     console.log(`[code] ${result.codes.length} Code(s) erneut angezeigt von ${user.id.slice(0, 8)}…`);
     return c.json(result);
   });
@@ -347,16 +463,37 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
     requireClassAccess(db, classId, user, "edit");
     const body = await readJson(c);
     if (typeof body.id !== "string") throw new HttpError(400, "id fehlt.");
-    const result = reissueLoginCode(db, secret, classId, user.id, body.id);
+    const k = kontoCodesHier(db, session.secure);
+    const kind = k ? kontoPruefung(() => kindDesEigenenKontoCodes(k, user.id, studentIdsOf(classId), body.id as string)) : null;
+    // alter Code je Fach (vor den Codes für alle Fächer ausgestellt) eines zugeordneten Kindes: wird durch einen Code für alle Fächer ersetzt
+    // (Plan Nr. 6). Ein später bewusst „nur in diesem Fach“ ausgestellter bleibt ein Fach-Code mit derselben Dauer.
+    const alt = kind ? undefined : listLoginCodes(db, classId).open.find((o) => o.id === body.id);
+    const altKind = k && alt && istAlterCode(k.seit, alt.createdAt) && kontoPruefung(() => kindPerson(k, alt.studentId)) ? alt.studentId : null;
+    const ersatz = k && altKind ? createKontoCodes(k, db, classId, user.id, [altKind]) : null;
+    let result: LoginCodeCreated;
+    if (k && kind) {
+      // Code für alle Fächer: nur der eigene, ein neuer zieht nur ihn zurück
+      result = createKontoCodes(k, db, classId, user.id, [kind]);
+    } else if (ersatz?.codes.length) {
+      result = ersatz;
+      endeSitzungenAlterCodes(db, session.secure, revokeLoginCodeIds(db, classId, [body.id]));
+    } else {
+      // Code nur für dieses Fach (auch, wenn der Ersatz eben nicht geklappt hat): reissueLoginCode ersetzt alle offenen Fach-Codes des Kindes
+      const before = openCodeIdsOf(db, alt ? [alt.studentId] : []);
+      result = reissueLoginCode(db, secret, classId, user.id, body.id);
+      endeSitzungenAlterCodes(db, session.secure, revokedAmong(db, before.length ? before : [body.id]));
+    }
     console.log(`[code] Code neu ausgestellt von Lehrkraft ${user.id.slice(0, 8)}…`);
     return c.json(result, 201);
   });
 
   // Codes zum Ausdrucken (Anmelde- und Einladungscodes, kern/server/code-cards.ts): der Browser schickt die fertigen Texte
-  // und das Layout (Kärtchen, A6, A5 zum Einheften, Übersicht für die Lehrkraft)
+  // und das Layout (Kärtchen, A6, A5 zum Einheften, Übersicht für die Lehrkraft). marke „merici“: Karte für alle Fächer (Paket 15)
   app.post("/login-codes/cards.pdf", async (c) => {
     requireTeacher(c);
-    const pdf = await renderCodeCards(parseCardSheet(await readJson(c)), { app: profil.name, logo: readLogo(logoFile) });
+    const body = await readJson(c);
+    const merici = body.marke === "merici" && kontoCodesHier(db, session.secure) !== null;
+    const pdf = await renderCodeCards(parseCardSheet(body), merici ? { app: "Merici", logo: readLogo(MERICI_LOGO) } : { app: profil.name, logo: readLogo(logoFile) });
     return c.body(new Uint8Array(pdf), 200, { "Content-Type": "application/pdf", "Content-Disposition": 'inline; filename="karten.pdf"' });
   });
 
@@ -367,18 +504,48 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
     if (throttled(db, ip, now)) throw new HttpError(429, SLOW);
     const body = await readJson(c);
     const code = normalizeCode(body.code);
-    const user = code ? redeemLoginCode(db, secret, code) : null;
-    if (!user) {
+    const k = kontoCodesHier(db, session.secure);
+    const ks = kontoSitzungHier(db, session.secure);
+    // zuerst der Code der Konto-Person (Paket 15): Konto-Sitzung, die Fach-Sitzungen entstehen in jedem Fach mit Zuordnung beim Laden
+    const konto = code && k ? kontoPruefung(() => loeseKontoCodeEin(k, code, new Date(now))) : null;
+    if (konto && k) {
+      destroySession(db, c, session);
+      if (!kontoPruefung(() => legeKontoSitzungAn(db, c, konto.personId, { secure: session.secure, code: { codeId: konto.codeId, bis: konto.laeuftAb } }))) {
+        throw new HttpError(403, GESPERRT_HINWEIS);
+      }
+      const faecher = kontoPruefung(() => faecherDerPerson(k, konto.personId, true)).map((f) => f.fach);
+      const hier = kontoPruefung(() => codeFachPerson(k, konto.personId)) !== null;
+      console.log(`[code] Anmeldung per Code für alle Fächer: Person ${konto.personId.slice(0, 8)}…`);
+      return c.json({ ok: true as const, faecher, hier });
+    }
+    const redeemed = code ? redeemLoginCodeRow(db, secret, code) : null;
+    const user = redeemed?.user ?? null;
+    if (!redeemed || !user) {
       noteFail(db, ip, now);
       throw new HttpError(400, WRONG);
     }
     weigereGesperrte(db, user.id); // Sperre der Konto-Person (nur mit Konto-Schicht und Zuordnung), vor jeder Änderung der Sitzung
     destroySession(db, c, session);
     run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), user.id);
-    createSession(db, c, user.id, { days: CODE_SESSION_HOURS / 24, secure: session.secure, fixed: true });
+    const fachHash = createSession(db, c, user.id, { days: CODE_SESSION_HOURS / 24, secure: session.secure, fixed: true });
+    // Alter Code je Fach einer Person mit Zuordnung (Paket 15, Nr. 6): zusätzlich eine Konto-Sitzung, damit die Karte gleich in allen Fächern gilt.
+    // Beide tragen den Verweis auf den Code: Zieht die Lehrkraft ihn zurück, enden sie (beendeFachCodeSitzungen).
+    const person = ks ? kontoPruefung(() => kindPerson(ks, user.id)) : null;
+    const verweis = ks ? fachCodeVerweis(ks.fach, redeemed.codeId) : null;
+    if (ks) {
+      const bis = new Date(now + CODE_SESSION_HOURS * 60 * 60 * 1000).toISOString();
+      kontoPruefung(() => merkeCodeFachSitzung(ks, fachHash, null, bis, verweis));
+    }
+    const kontoCode = { codeId: null, fachCode: verweis, ...(redeemed.reusable ? { bis: redeemed.expiresAt } : {}) };
+    const faecher = ks && person && kontoPruefung(() => legeKontoSitzungAn(db, c, person, { secure: session.secure, code: kontoCode }))
+      ? kontoPruefung(() => faecherDerPerson(ks, person, true)).map((f) => f.fach)
+      : undefined;
     console.log(`[code] Anmeldung per Code: Schüler:in ${user.id.slice(0, 8)}…`);
-    return c.json({ ok: true as const });
+    return c.json({ ok: true as const, ...(faecher ? { faecher, hier: true } : {}) });
   });
 
   return app;
 }
+
+/** Logo der Karten für alle Fächer (Startseite des gemeinsamen Containers) */
+const MERICI_LOGO = [fileURLToPath(new URL("../../../apps/merici-alle/start/merici-icon.svg", import.meta.url))];

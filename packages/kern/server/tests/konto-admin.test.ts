@@ -164,6 +164,8 @@ test("Frische Anmeldung: unter 15 Minuten gilt, danach 403 mit Code konto-frisch
     ["/plattform/zusammenfuehren", { a: w.p.k2, b: w.p.k2p }],
     ["/plattform/sperren", { person: w.p.k2 }],
     ["/plattform/entsperren", { person: w.p.k2 }],
+    // Paket 15: alle Codes einer Person zurückziehen (AdminKonten „Codes zurückziehen“)
+    ["/plattform/codes-zurueckziehen", { person: w.p.k2 }],
   ] as const) {
     const r = await w.aufruf("POST", pfad, { cookie: c, user: "t1", body });
     assert.equal(r.status, 403, pfad);

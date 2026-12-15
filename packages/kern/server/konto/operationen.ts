@@ -12,6 +12,7 @@ import crypto from "node:crypto";
 import { kontoAudit } from "./audit.ts";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
 import { zielPerson } from "./personen.ts";
+import { hatLehrkraftZuordnung, zieheAlleKontoCodesZurueck } from "./codes.ts";
 import { istGesperrtesPaar, schluesselVon, sperrmarkeSetzen } from "./vorschlaege.ts";
 
 export type KontoFehlerCode =
@@ -326,9 +327,13 @@ export function zusammenfuehrenInTransaktion(roh: KontoRoh, idA: string, idB: st
     const zuordnungen = schreibe(roh, "UPDATE konto__zuordnung SET person_id = ? WHERE person_id = ?", ziel.id, weg.id).changes as number;
     schreibe(roh, "UPDATE konto__identitaet SET person_id = ? WHERE person_id = ?", ziel.id, weg.id);
     const sitzungen = schreibe(roh, "UPDATE konto__sitzung SET person_id = ? WHERE person_id = ?", ziel.id, weg.id).changes as number;
+    // Anmeldecodes der Konto-Person (Paket 15) gehören danach der Zielperson
+    schreibe(roh, "UPDATE konto__login_code SET person_id = ? WHERE person_id = ?", ziel.id, weg.id);
 
     const neuGesperrt = ziel.state !== "gesperrt" && weg.state === "gesperrt";
     if (neuGesperrt) schreibe(roh, "UPDATE konto__person SET state = 'gesperrt' WHERE id = ?", ziel.id);
+    // Gesperrt, oder die Person hat jetzt (Rollen-Ausnahme) eine Lehrkraft-Zuordnung: ein Code meldet nur als Kind an, also alle zurück
+    if (neuGesperrt || ziel.state === "gesperrt" || hatLehrkraftZuordnung(roh, ziel.id)) zieheAlleKontoCodesZurueck(roh, ziel.id, { jetzt });
     const wegMarke = eine<{ zeit: string }>(roh, "SELECT zeit FROM konto__abmeldung WHERE person_id = ?", weg.id);
     if (wegMarke) marke(roh, ziel.id, wegMarke.zeit);
     schreibe(roh, "DELETE FROM konto__abmeldung WHERE person_id = ?", weg.id);
@@ -414,7 +419,8 @@ export interface SperrErgebnis {
 }
 
 /**
- * Sperrt eine Person in allen Fächern (2.3, 3.6): state „gesperrt“, Abmelde-Marke jetzt, Konto-Sitzungen gelöscht. Wiederholbar.
+ * Sperrt eine Person in allen Fächern (2.3, 3.6): state „gesperrt“, Abmelde-Marke jetzt, Konto-Sitzungen gelöscht, alle Anmeldecodes der
+ * Konto-Person zurückgezogen (Paket 15; ein Entsperren macht sie nicht wieder gültig). Wiederholbar.
  * Die Fach-Sitzungen und MCP-Schlüssel der Fach-Personen bereinigt merge/abmeldungen.ts (konten-abmeldungen-anwenden); bis dahin lehnen
  * die Fächer sie über Zustand und Marke ab.
  */
@@ -426,6 +432,7 @@ export function sperren(roh: KontoRoh, personId: string, opt: Basis<SperrErgebni
     schreibe(roh, "UPDATE konto__person SET state = 'gesperrt' WHERE id = ?", p.id);
     marke(roh, p.id, jetzt);
     const sitzungen = schreibe(roh, "DELETE FROM konto__sitzung WHERE person_id = ?", p.id).changes as number;
+    zieheAlleKontoCodesZurueck(roh, p.id, { jetzt });
     const betroffen = fachPersonenVon(roh, p.id);
     if (geaendert) kontoAudit(roh, "gesperrt", p.id, { zahl: betroffen.length, zeit: jetzt });
     const ergebnis: SperrErgebnis = { person: p.id, geaendert, sitzungen, betroffen };
