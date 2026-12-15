@@ -57,10 +57,15 @@ test("Änderungen: Tabelle mit sechs Spalten, Beschriftung je Zelle für die Kar
   assert.deepEqual([...html.matchAll(/<th [^>]*>([^<]+)</g)].map((m) => m[1]), ["Zeit", "Vorgang", "Betroffene Person", "Fach", "Einzelheit", "Wer"]);
   assert.equal(html.match(/data-label=/g)?.length, 18);
   for (const t of ["Konto gesperrt", "in 2 Fächern", "Anna Admin", ">ohne Person<", "gelöschte Person oder ohne Person", "automatisch", "nicht erfasst", "Physik"]) assert.ok(html.includes(t), t);
+  // leere Zellen tragen eine eigene Klasse: „ka-leer“ gehört den leeren Bereichen (display: flex) und würde die Spalten verschieben
+  assert.equal(html.match(/class="ka-ohne-angabe"/g)?.length, 3);
+  assert.doesNotMatch(html, /"ka-leer"/);
 });
 
 test("Druck: Links und Knöpfe der Verwaltung ausgeblendet, die Änderungen bleiben im Druck eine Tabelle", () => {
   const css = (d: string) => fs.readFileSync(new URL(`../../../src/ui/${d}`, import.meta.url), "utf8");
   assert.match(css("verwaltung/verwaltung.css"), /@media print \{[^}]*\.vw \.no-print[^}]*display: none !important/);
   assert.match(css("konto-admin.css"), /@media screen and \(max-width: 899px\) \{\s*\.ka-tabelle--karten/);
+  // die Klasse leerer Zellen kommt nur in den Karten vor, in Tabelle und Druck bleibt die Zelle eine Tabellenzelle
+  assert.deepEqual(css("konto-admin.css").match(/^.*ka-ohne-angabe.*$/gm), ["  .ka-tabelle--karten td.ka-ohne-angabe { display: none; }"]);
 });

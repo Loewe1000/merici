@@ -7,9 +7,10 @@ import crypto from "node:crypto";
 import { Hono } from "hono";
 import { HttpError } from "../errors.ts";
 import { kontoAdminRouten } from "../konto/admin-routes.ts";
-import { AUDIT_ARTEN, AUDIT_SYSTEM, auditVonDa, kontoAudit } from "../konto/audit.ts";
+import { AENDERUNGS_ARTEN, AUDIT_ARTEN, AUDIT_SYSTEM, auditVonDa, kontoAudit } from "../konto/audit.ts";
 import { auskunftUeberPerson } from "../konto/auskunft.ts";
 import { bereinigeKonto } from "../konto/bereinigen.ts";
+import { stelleKontoCodeAus, zieheAlleKontoCodesZurueck } from "../konto/codes.ts";
 import { bestaetigeKlasse, beantrageKlasse, trageKlasseEin, widerrufeKlasse } from "../konto/klassenlehrkraft.ts";
 import { kontoLoeschkette, loescheKontoSpuren } from "../konto/loeschkette.ts";
 import { sperren, zusammenfuehren } from "../konto/operationen.ts";
@@ -17,7 +18,7 @@ import { kontoNachLogin, personDerFachPerson, type KontoLogin } from "../konto/p
 import { vergibRecht, widerrufeRecht } from "../konto/recht.ts";
 import { ensureKontoSchema, KONTO_SCHEMA_VERSION } from "../konto/schema.ts";
 import { setzeSchulEinstellung } from "../konto/schul-einstellung.ts";
-import { legeKontoSitzungAn } from "../konto/sitzung.ts";
+import { kontoKontext, legeKontoSitzungAn } from "../konto/sitzung.ts";
 import { liesAenderungen, type AenderungsZeile } from "../../src/shared/konto-admin-types.ts";
 import { AENDERUNG_OPTIONEN, AENDERUNG_TEXT, betroffenText, einzelheitText, fachText, vorgangText, werText } from "../../src/ui/aenderungen-text.ts";
 import type { FachDatabase } from "../fach-db/fach-database.ts";
@@ -227,6 +228,20 @@ test("GET /plattform/aenderungen: nur Plattform-Admins, neueste zuerst, Namen au
   for (const q of ["?art=unfug", "?art=toString", "?tage=0", "?tage=x"]) assert.equal((await w.ruf("GET", `/plattform/aenderungen${q}`, admin)).status, 400, q);
 });
 
+test("GET /plattform/aenderungen: Anmeldecodes der Lehrkräfte (Unterricht) fehlen in Liste, Zahl und Filter, gespeichert bleiben sie; das Zurückziehen durch Plattform-Admins steht mit Person da", async () => {
+  const w = welt();
+  const admin = { cookie: await w.sitzung(w.p.t1, ADMIN_A), user: "t1" };
+  assert.ok(stelleKontoCodeAus(kontoKontext(w.mathe, false, { ...ENV, KONTO_CODE_GEHEIMNIS: "test-geheimnis-der-codes-0123456789abcdef" })!, "k1", "t3", new Date(T0)));
+  assert.deepEqual(w.audit(), [["code-ausgestellt", w.p.k1, null]]);
+  const hole = async () => { const r = await w.ruf("GET", "/plattform/aenderungen", admin); assert.equal(r.status, 200); const j = (await r.json()) as { gesamt: number }; return { gesamt: j.gesamt, zeilen: liesAenderungen(j) }; };
+  assert.deepEqual(await hole(), { gesamt: 0, zeilen: [] });
+  assert.equal((await w.ruf("GET", "/plattform/aenderungen?art=code-ausgestellt", admin)).status, 400);
+  zieheAlleKontoCodesZurueck(w.roh, w.p.k1, { jetzt: iso(T0), audit: true, handelnd: w.p.t1 });
+  const danach = await hole();
+  assert.equal(danach.gesamt, 1);
+  assert.deepEqual(danach.zeilen.map((z) => [z.art, werText(z)]), [["codes-zurueckgezogen", "Name t1"]]);
+});
+
 test("GET /plattform/aenderungen: 404 ohne KONTO_UEBERSICHT, ohne KONTO_VERWALTUNG und im Fach, auch für Plattform-Admins; die Zugriffe bleiben wie vorher", async () => {
   const faelle: [string, Parameters<typeof welt>[0], string][] = [
     ["KONTO_UEBERSICHT aus", { env: { KONTO_UEBERSICHT: "aus" } }, "uebersicht-aus"], ["KONTO_UEBERSICHT fehlt", { env: { KONTO_UEBERSICHT: "" } }, "uebersicht-aus"],
@@ -245,13 +260,14 @@ test("GET /plattform/aenderungen: 404 ohne KONTO_UEBERSICHT, ohne KONTO_VERWALTU
 });
 
 test("Klartext: jede Art hat einen eigenen Text ohne Gedankenstrich und einen Eintrag im Filter; Einzelheiten", () => {
-  const texte = AUDIT_ARTEN.map((a) => AENDERUNG_TEXT[a].text);
-  assert.equal(new Set(texte).size, AUDIT_ARTEN.length);
+  const texte = AENDERUNGS_ARTEN.map((a) => AENDERUNG_TEXT[a].text);
+  assert.equal(new Set(texte).size, AENDERUNGS_ARTEN.length);
   for (const t of texte) assert.match(t, /^[A-ZÄÖÜ][^–—"]+$/);
-  assert.deepEqual(new Set(AENDERUNG_OPTIONEN.map((o) => o.value)), new Set(["", ...AUDIT_ARTEN]));
+  assert.deepEqual(new Set(AENDERUNG_OPTIONEN.map((o) => o.value)), new Set(["", ...AENDERUNGS_ARTEN]));
+  assert.deepEqual(AUDIT_ARTEN.filter((a) => !(AENDERUNGS_ARTEN as readonly string[]).includes(a)), ["code-ausgestellt"], "nur Vorgänge aus dem Unterricht fehlen");
   const z = (x: Partial<AenderungsZeile>): AenderungsZeile => ({ id: 1, zeit: iso(T0), art: "gesperrt", person: null, fach: null, zahl: null, rolle: null, von: { art: "unbekannt", name: "" }, ...x });
   // ohne Angaben bleibt jede Einzelheit lesbar (kein „null“)
-  for (const art of AUDIT_ARTEN) assert.doesNotMatch(einzelheitText(z({ art })), /null|undefined/);
+  for (const art of AENDERUNGS_ARTEN) assert.doesNotMatch(einzelheitText(z({ art })), /null|undefined/);
   assert.equal(einzelheitText(z({ zahl: 1 })), "in 1 Fach");
   assert.equal(einzelheitText(z({ zahl: 3 })), "in 3 Fächern");
   const recht = z({ art: "recht-vergeben", fach: "schulzahlen" });

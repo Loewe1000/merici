@@ -13,7 +13,7 @@ import "./konto-admin.css";
 
 const TAGE_OPTIONEN = [{ value: "7", label: "7 Tage" }, { value: "30", label: "30 Tage" }, { value: "180", label: "180 Tage" }];
 /** Zelle ohne Angabe: in der Tabelle leer, in den Karten ausgelassen */
-const angabe = (label: string, text: string) => <td data-label={label} className={text ? undefined : "ka-leer"}>{text}</td>;
+const angabe = (label: string, text: string) => <td data-label={label} className={text ? undefined : "ka-ohne-angabe"}>{text}</td>;
 
 /** Die Tabelle allein (exportiert für Tests); auf schmalen Geräten je Eintrag eine Karte */
 export function AenderungsTabelle({ zeilen }: { zeilen: readonly AenderungsZeile[] }) {
@@ -63,7 +63,7 @@ export function Aenderungsprotokoll({ quelle }: { quelle: KontoQuelle }) {
       {zeilen && <Kuerzung liste={liste} was="Einträgen" />}
       {zeilen && (zeilen.length === 0 ? <p className="muted">Keine Änderungen in diesem Zeitraum.</p> : <AenderungsTabelle zeilen={zeilen} />)}
       {zeilen && zeilen.length > 0 && (
-        <p className="muted">„automatisch“ steht für Läufe ohne Anmeldung, etwa das Aufräumen oder ein Werkzeug des Betreibers. „nicht erfasst“ heißt: Zu diesem Eintrag ist keine handelnde Person gespeichert, etwa bei älteren Einträgen, nach dem Löschen der Person oder bei Anmeldecodes der Lehrkräfte.</p>
+        <p className="muted">„automatisch“ steht für Läufe ohne Anmeldung, etwa das Aufräumen oder ein Werkzeug des Betreibers. „nicht erfasst“ heißt: Zu diesem Eintrag ist keine handelnde Person gespeichert, etwa bei älteren Einträgen, nach dem Löschen der Person oder wenn ein lokales Administrationskonto gehandelt hat.</p>
       )}
     </Bereich>
   );

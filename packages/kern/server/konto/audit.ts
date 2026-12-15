@@ -5,10 +5,10 @@
 // Beim Zusammenführen bleiben beide IDs an der aufgegebenen Person stehen, erst das Anzeigen folgt merged_into (zielPerson).
 // Frist 180 Tage (Aufräumlauf, Plan 5.1, kommt mit dem Aufräumen der Konto-Sitzungen).
 
-import { AUDIT_ARTEN, type AuditArt } from "../../src/shared/konto-audit-arten.ts";
+import { AENDERUNGS_ARTEN, AUDIT_ARTEN, AUDIT_UNTERRICHT, type AenderungsArt, type AuditArt } from "../../src/shared/konto-audit-arten.ts";
 import { alle, eine, schreibe, type KontoRoh, type Wert } from "./db.ts";
 
-export { AUDIT_ARTEN, type AuditArt };
+export { AENDERUNGS_ARTEN, AUDIT_ARTEN, type AenderungsArt, type AuditArt };
 
 /** Handelnde Person eines automatischen Laufs oder eines Betreiberwerkzeugs */
 export const AUDIT_SYSTEM = "system";
@@ -33,13 +33,14 @@ export function kontoAudit(roh: KontoRoh, art: AuditArt, person: string | null, 
 /** Aufbewahrung des Protokolls in Tagen (bereinigen.ts) */
 export const AUDIT_TAGE = 180;
 
-export interface AuditZeile { id: number; zeit: string; art: AuditArt; personId: string | null; fach: string | null; zahl: number | null; rolle: string | null; von: string | null }
+export interface AuditZeile { id: number; zeit: string; art: AenderungsArt; personId: string | null; fach: string | null; zahl: number | null; rolle: string | null; von: string | null }
 
-/** Das Protokoll zum Lesen (nur Plattform-Admins, die Route prüft das): neueste zuerst, höchstens AUDIT_TAGE zurück, eine Seite und die Zahl aller Treffer */
-export function leseAudit(roh: KontoRoh, o: { jetztMs: number; tage?: number; art?: AuditArt; limit: number; offset: number }): { zeilen: AuditZeile[]; gesamt: number } {
+/** Das Protokoll zum Lesen (nur Plattform-Admins, die Route prüft das): neueste zuerst, höchstens AUDIT_TAGE zurück, eine Seite und die Zahl aller Treffer;
+ *  Vorgänge aus dem Unterricht (AUDIT_UNTERRICHT) fehlen in beidem */
+export function leseAudit(roh: KontoRoh, o: { jetztMs: number; tage?: number; art?: AenderungsArt; limit: number; offset: number }): { zeilen: AuditZeile[]; gesamt: number } {
   const ab = new Date(o.jetztMs - Math.min(o.tage ?? AUDIT_TAGE, AUDIT_TAGE) * 86_400_000).toISOString();
-  const wo = `zeit >= ?${o.art ? " AND art = ?" : ""}`;
-  const args: Wert[] = [ab, ...(o.art ? [o.art] : [])];
+  const wo = `zeit >= ? AND art NOT IN (${AUDIT_UNTERRICHT.map(() => "?").join(", ")})${o.art ? " AND art = ?" : ""}`;
+  const args: Wert[] = [ab, ...AUDIT_UNTERRICHT, ...(o.art ? [o.art] : [])];
   const gesamt = eine<{ n: number }>(roh, `SELECT count(*) AS n FROM konto__audit WHERE ${wo}`, ...args)!.n;
   const zeilen = alle<AuditZeile>(
     roh, `SELECT id, zeit, art, person_id AS personId, fach, zahl, rolle, ${auditVonDa(roh) ? "von_person_id" : "NULL"} AS von FROM konto__audit WHERE ${wo} ORDER BY zeit DESC, id DESC LIMIT ? OFFSET ?`,

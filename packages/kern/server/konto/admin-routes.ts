@@ -23,7 +23,7 @@ import { Hono, type Context } from "hono";
 import crypto from "node:crypto";
 import { HttpError, readJson } from "../errors.ts";
 import { wendeAbmeldungenAn } from "../merge/abmeldungen.ts";
-import { AUDIT_ARTEN, AUDIT_SYSTEM, AUDIT_TAGE, kontoAudit, leseAudit, type AuditArt } from "./audit.ts";
+import { AENDERUNGS_ARTEN, AUDIT_SYSTEM, AUDIT_TAGE, kontoAudit, leseAudit, type AenderungsArt } from "./audit.ts";
 import { auskunftUeberPerson } from "./auskunft.ts";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
 import { gueltigeKontoCodes, zieheAlleKontoCodesZurueck } from "./codes.ts";
@@ -778,20 +778,21 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     });
   }));
 
-  // Plattform-Admin: Änderungen an Konten und Rechten (Plan 18.6), aus konto__audit, 180 Tage, neueste zuerst. Nur Vorgänge der Verwaltung; der Name der
-  // handelnden und der betroffenen Person wird wie oben erst hier aus den Fach-Zeilen aufgelöst. Eine Kennung, zu der es keine Person mehr gibt, zählt als
-  // „nicht erfasst“. Nur unter /api/verwaltung und nur mit KONTO_UEBERSICHT und KONTO_VERWALTUNG (Plan 18.2), sonst 404, auch im Fach (/api/konto/admin).
+  // Plattform-Admin: Änderungen an Konten und Rechten (Plan 18.6), aus konto__audit, 180 Tage, neueste zuerst. Nur Vorgänge der Verwaltung, keine aus dem
+  // Unterricht (AUDIT_UNTERRICHT); der Name der handelnden und der betroffenen Person wird wie oben erst hier aus den Fach-Zeilen aufgelöst. Eine Kennung,
+  // zu der es keine Person mehr gibt, zählt als „nicht erfasst“. Nur unter /api/verwaltung und nur mit KONTO_UEBERSICHT und KONTO_VERWALTUNG (Plan 18.2),
+  // sonst 404, auch im Fach (/api/konto/admin).
   app.get("/plattform/aenderungen", (c) => kontoPruefung(() => {
     if (!deps.verwaltung || !kontoVerwaltungAn(env())) throw new HttpError(404, "Nicht gefunden.", { code: "verwaltung-aus" });
     if (!kontoUebersichtAn(env())) throw new HttpError(404, "Nicht gefunden.", { code: "uebersicht-aus" });
     const k = kontext();
     plattform(c, k);
     const art = c.req.query("art");
-    if (art && !(AUDIT_ARTEN as readonly string[]).includes(art)) throw new HttpError(400, "Ungültige Angabe: Art.");
+    if (art && !(AENDERUNGS_ARTEN as readonly string[]).includes(art)) throw new HttpError(400, "Ungültige Angabe: Art.");
     const tage = c.req.query("tage") ? Number(c.req.query("tage")) : undefined;
     if (tage !== undefined && (!Number.isFinite(tage) || tage < 1)) throw new HttpError(400, "Ungültige Angabe: Tage.");
     const beginn = startOffset(c);
-    const { zeilen, gesamt } = leseAudit(k.roh, { jetztMs: jetztMs(), tage, art: art as AuditArt | undefined, limit: MAX_PERSONEN, offset: beginn });
+    const { zeilen, gesamt } = leseAudit(k.roh, { jetztMs: jetztMs(), tage, art: art as AenderungsArt | undefined, limit: MAX_PERSONEN, offset: beginn });
     const namen = new Map<string, { name: string } | null>();
     /** Name einer Konto-Person (nach einer Zusammenführung der Zielperson), null, wenn es sie nicht mehr gibt */
     const person = (id: string): { name: string } | null => {

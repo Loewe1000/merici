@@ -1,8 +1,8 @@
 // Klartext der Änderungen an Konten und Rechten (Verwaltung an der Wurzel → Protokolle → Änderungen, Paket 18.6), ohne React und ohne Browser.
-// Der Record erzwingt für jede Art in AUDIT_ARTEN einen Text. Das Protokoll trägt keine Inhalte, deshalb nennt auch „Einzelheit“ nur Zahlen, Rollen,
+// Der Record erzwingt für jede Art in AENDERUNGS_ARTEN einen Text. Das Protokoll trägt keine Inhalte, deshalb nennt auch „Einzelheit“ nur Zahlen, Rollen,
 // Rechte und Namen von Einstellungen.
 import { fachName } from "../shared/konto-types";
-import { AUDIT_ARTEN, type AuditArt } from "../shared/konto-audit-arten";
+import { AENDERUNGS_ARTEN, type AenderungsArt } from "../shared/konto-audit-arten";
 import type { AenderungsZeile } from "../shared/konto-admin-types";
 import { rollenName } from "../shared/verwaltung-types";
 
@@ -15,7 +15,7 @@ const recht = (z: Angaben) => (z.fach ? RECHT_TEXT[z.fach] ?? z.fach : "");
 const rolle = (z: Angaben) => (z.rolle ? rollenName(z.rolle) : "");
 
 /** Vorgang und, wo der Eintrag mehr weiß, eine Einzelheit */
-export const AENDERUNG_TEXT: Record<AuditArt, { text: string; einzelheit?: (z: Angaben) => string }> = {
+export const AENDERUNG_TEXT: Record<AenderungsArt, { text: string; einzelheit?: (z: Angaben) => string }> = {
   "kennung-geaendert": { text: "Kennung aus dem Schulkonto übernommen", einzelheit: (z) => mal(z.zahl, "Angabe", "Angaben") },
   "zuordnung-ersetzt": { text: "Neue Fach-Person übernommen" },
   zusammengefuehrt: { text: "Konten zusammengeführt", einzelheit: (z) => (z.zahl ? mal(z.zahl, "Fach-Person übernommen", "Fach-Personen übernommen") : "") },
@@ -42,14 +42,13 @@ export const AENDERUNG_TEXT: Record<AuditArt, { text: string; einzelheit?: (z: A
   "einzelkind-recht-beendet": { text: "Recht für ein einzelnes Kind beendet" },
   "recht-vergeben": { text: "Recht für die Übersichten vergeben", einzelheit: recht },
   "recht-widerrufen": { text: "Recht für die Übersichten widerrufen", einzelheit: recht },
-  "code-ausgestellt": { text: "Anmeldecode für alle Fächer ausgestellt" },
   "codes-zurueckgezogen": { text: "Anmeldecodes zurückgezogen", einzelheit: (z) => mal(z.zahl, "Code", "Codes") },
   "rolle-vergeben": { text: "Rolle im Fach vergeben", einzelheit: rolle },
   "rolle-entzogen": { text: "Rolle im Fach entzogen", einzelheit: rolle },
   "schuleinstellung-geaendert": { text: "Schuleinstellung geändert", einzelheit: (z) => (z.rolle ? EINSTELLUNG_TEXT[z.rolle] ?? z.rolle : "") },
 };
 
-const eintrag = (art: string) => (Object.prototype.hasOwnProperty.call(AENDERUNG_TEXT, art) ? AENDERUNG_TEXT[art as AuditArt] : undefined);
+const eintrag = (art: string) => (Object.prototype.hasOwnProperty.call(AENDERUNG_TEXT, art) ? AENDERUNG_TEXT[art as AenderungsArt] : undefined);
 
 /** Vorgang im Klartext; eine Art, die diese Fassung der Seite noch nicht kennt, zeigt ihren Schlüssel */
 export const vorgangText = (art: string): string => eintrag(art)?.text ?? art;
@@ -63,7 +62,7 @@ export function fachText(z: AenderungsZeile): string {
 }
 
 /** Vorgänge, die nie eine Person betreffen: Dort steht nicht „gelöschte Person“ */
-const OHNE_PERSON: readonly string[] = ["schuleinstellung-geaendert", "bereinigt", "konten-import"] satisfies AuditArt[];
+const OHNE_PERSON: readonly string[] = ["schuleinstellung-geaendert", "bereinigt", "konten-import"] satisfies AenderungsArt[];
 export const betroffenText = (z: Pick<AenderungsZeile, "art" | "person">): string =>
   z.person ? z.person.name || "Person ohne Namen" : OHNE_PERSON.includes(z.art) ? "ohne Person" : "gelöschte Person oder ohne Person";
 
@@ -74,5 +73,5 @@ export const werText = (z: Pick<AenderungsZeile, "von">): string =>
 /** Auswahl der Arten für den Filter, nach dem Alphabet */
 export const AENDERUNG_OPTIONEN: { value: string; label: string }[] = [
   { value: "", label: "alle Vorgänge" },
-  ...AUDIT_ARTEN.map((art) => ({ value: art as string, label: AENDERUNG_TEXT[art].text })).sort((a, b) => a.label.localeCompare(b.label, "de")),
+  ...AENDERUNGS_ARTEN.map((art) => ({ value: art as string, label: AENDERUNG_TEXT[art].text })).sort((a, b) => a.label.localeCompare(b.label, "de")),
 ];

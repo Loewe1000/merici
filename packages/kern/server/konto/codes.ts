@@ -209,7 +209,7 @@ export function stelleKontoCodeAus(k: KontoKontext, kindUserId: string, lehrkraf
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         id, hash, encryptCodeFor(geheim, KONTO_CODE_ZWECK, code), person, k.fach, lehrkraftUserId, iso, laeuftAb,
       );
-      // ohne handelnde Person: Codes ausstellen gehört zum Unterricht, das Protokoll zeigt nur Vorgänge der Verwaltung
+      // ohne handelnde Person: Codes ausstellen gehört zum Unterricht und steht deshalb nicht im Änderungsprotokoll (AUDIT_UNTERRICHT)
       kontoAudit(k.roh, "code-ausgestellt", person, { fach: k.fach, zahl: 1, zeit: iso });
       return { id, kindUserId, code: formatCode(code), laeuftAb };
     }

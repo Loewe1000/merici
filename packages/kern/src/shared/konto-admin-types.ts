@@ -61,7 +61,7 @@ export interface AntragZeile {
 export interface AenderungsZeile {
   id: number;
   zeit: string;
-  /** Schlüssel aus AUDIT_ARTEN (shared/konto-audit-arten.ts); Klartext in ui/aenderungen-text.ts */
+  /** Schlüssel aus AENDERUNGS_ARTEN (shared/konto-audit-arten.ts); Klartext in ui/aenderungen-text.ts */
   art: string;
   /** betroffene Person; null: gelöscht oder ein Vorgang ohne Person */
   person: { name: string } | null;

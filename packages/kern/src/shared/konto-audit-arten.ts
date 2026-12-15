@@ -1,5 +1,5 @@
 // Arten der Einträge im Protokoll des Kontos (Audit), gemeinsam für Server (server/konto/audit.ts schreibt sie) und Oberfläche (Klartext je Art in
-// ui/aenderungen-text.ts, per Typ für jede Art erzwungen). Eine neue Art braucht also immer auch ihren Text.
+// ui/aenderungen-text.ts, per Typ für jede angezeigte Art erzwungen). Eine neue Art braucht also ihren Text oder gehört in AUDIT_UNTERRICHT.
 
 export const AUDIT_ARTEN = [
   "kennung-geaendert",
@@ -41,7 +41,7 @@ export const AUDIT_ARTEN = [
   "recht-vergeben",
   "recht-widerrufen",
   /** Anmeldecode der Konto-Person ausgestellt (Paket 15): Person ist das Kind, Fach das ausstellende Fach, keine Lehrkraft (auch nicht als handelnde
-   *  Person: Codes auszustellen gehört zum Unterricht, das Protokoll zeigt nur Vorgänge der Verwaltung) */
+   *  Person). Steht nicht in der Anzeige, siehe AUDIT_UNTERRICHT */
   "code-ausgestellt",
   /** alle Codes einer Person zurückgezogen (Plattform-Admins): Zahl der Codes */
   "codes-zurueckgezogen",
@@ -53,3 +53,10 @@ export const AUDIT_ARTEN = [
   "schuleinstellung-geaendert",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
+
+/** Vorgänge aus dem Unterricht der Lehrkräfte: gespeichert (ohne handelnde Person), aber nie im Änderungsprotokoll gezeigt, auch nicht im Filter und
+ *  nicht in der Zahl der Treffer (Plan 18.6: nur Vorgänge der Verwaltung) */
+export const AUDIT_UNTERRICHT = ["code-ausgestellt"] as const satisfies readonly AuditArt[];
+/** Arten, die das Änderungsprotokoll zeigt */
+export type AenderungsArt = Exclude<AuditArt, (typeof AUDIT_UNTERRICHT)[number]>;
+export const AENDERUNGS_ARTEN: readonly AenderungsArt[] = AUDIT_ARTEN.filter((a): a is AenderungsArt => !(AUDIT_UNTERRICHT as readonly string[]).includes(a));

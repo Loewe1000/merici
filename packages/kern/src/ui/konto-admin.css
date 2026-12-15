@@ -140,6 +140,11 @@
 @media print {
   .ka-reiter, .ka-rueck, .ka-werkzeuge, .ka-bereich button, .ka-zweit { display: none !important; }
   .ka-tabelle tr, .ka-zeile { break-inside: avoid; }
+  /* Änderungen: sechs Spalten passen auch auf A4 hoch, „Wer“ darf rechts nicht abgeschnitten werden */
+  .ka-tabelle--karten { font-size: 8.5pt; }
+  .ka-tabelle--karten th, .ka-tabelle--karten td { padding: 4px 6px; overflow-wrap: break-word; }
+  .ka-tabelle--karten thead th { font-size: 8pt; }
+  .ka-bereich .ka-tabelle--karten .muted { font-size: inherit; }
 }
 @media (max-width: 760px) {
   .ka-verknuepfen { grid-template-columns: minmax(0, 1fr); }
@@ -164,7 +169,7 @@
   .ka-tabelle--karten thead { display: none; }
   .ka-tabelle--karten tr { margin-bottom: 10px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
   .ka-tabelle--karten td { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0 12px; padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; white-space: normal; }
-  .ka-tabelle--karten td.ka-leer { display: none; }
+  .ka-tabelle--karten td.ka-ohne-angabe { display: none; }
   .ka-tabelle--karten td:last-child { border-bottom: 0; }
   .ka-tabelle--karten td::before { content: attr(data-label); font-weight: 600; font-size: .92rem; }
 }
