@@ -134,9 +134,9 @@ const schluesselWeg = (seite) => seite.evaluate(async (name) => {
   const liste = await (await fetch("/api/verwaltung/mcp/schluessel")).json();
   for (const s of liste.schluessel.filter((x) => x.name === name)) await fetch(`/api/verwaltung/mcp/schluessel/${s.id}`, { method: "DELETE", headers: { "Content-Type": "application/json" } });
 }, SCHLUESSEL_NAME);
-/** Einstellungen des Kindes im Fach, auf Wunsch mit anderem Reiter */
-const kindEinstellungen = (reiter) => async (seite) => {
-  await menueEintrag("Einstellungen")(seite);
+/** Einstellungen im Fach (Kind oder Lehrkraft), auf Wunsch mit anderem Reiter */
+const fachEinstellungen = (reiter, eintrag = "Einstellungen") => async (seite) => {
+  await menueEintrag(eintrag)(seite);
   if (reiter) { await seite.locator(".padset-tabs").getByRole("tab", { name: reiter }).click(); await seite.waitForTimeout(300); }
 };
 const leitung = personen.klasseLeitung;
@@ -204,6 +204,7 @@ const VERWALTUNG = [
   { id: "verwaltung", rolle: "lehrkraft", pfad: vw(), seite: "1 Verwaltung einer Lehrkraft ohne Sonderrecht" },
   { id: "startseite", rolle: "lehrkraft", pfad: "/", seite: "16 Startseite einer Lehrkraft mit Link „Verwaltung“" },
   { id: "mein-konto", rolle: "lehrkraft", pfad: hash("/konto"), seite: "13 Mein Konto einer Lehrkraft" },
+  { id: "fach-einstellungen-formeln", rolle: "admin", pfad: hash("/lehrkraft/klassen"), seite: "14 Einstellungen im Fach, Formel-Schreibweise (nur Lehrkräfte mit Werkstatt)", schritt: fachEinstellungen(/Werkstatt/, "Tastenfeld und Anzeige"), ansicht: true, hoehe: 1000 },
   // Lehrkraft mit der Rolle „MCP“
   { id: "mein-zugang", rolle: "mcp", pfad: vw("/mein-zugang"), seite: "8 Mein Zugang mit MCP-Schlüsseln" },
   { id: "mein-zugang-angelegt", rolle: "mcp", pfad: vw("/mein-zugang"), seite: "8 Neuer MCP-Schlüssel, einmalige Anzeige des Befehls", schritt: schluesselAnlegen, danach: schluesselWeg },
@@ -215,8 +216,8 @@ const VERWALTUNG = [
   { id: "verwaltung", rolle: "kind", pfad: vw(), seite: "1 Verwaltung, als Kind geöffnet" },
   { id: "mein-konto", rolle: "kind", pfad: hash("/konto"), seite: "13 Mein Konto eines Kindes" },
   { id: "mein-konto-einstellungen", rolle: "kind", pfad: hash("/konto"), seite: "13 Mein Konto eines Kindes, Abschnitt Einstellungen", element: ".konto-einstellungen" },
-  { id: "fach-einstellungen-tasten", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Tastenfeld", schritt: kindEinstellungen(), ansicht: true, hoehe: 1000 },
-  { id: "fach-einstellungen-schrift", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Schrift", schritt: kindEinstellungen(/Schrift/), ansicht: true, hoehe: 1000 },
+  { id: "fach-einstellungen-tasten", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Tastenfeld", schritt: fachEinstellungen(), ansicht: true, hoehe: 1000 },
+  { id: "fach-einstellungen-schrift", rolle: "kind", pfad: "/mathe/", seite: "14 Einstellungen im Fach, Schrift", schritt: fachEinstellungen(/Schrift/), ansicht: true, hoehe: 1000 },
   // Ein Fach (Physik) antwortet nicht
   { id: "ausfall-verwaltung", server: "ausfall", rolle: "admin", pfad: vw(), seite: "1 Verwaltung, Physik nicht erreichbar" },
   { id: "ausfall-faecher", server: "ausfall", rolle: "admin", pfad: vw("/fach"), seite: "1 und 7 Fächer, Physik nicht erreichbar" },
