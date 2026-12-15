@@ -199,7 +199,7 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
   }
   app.route("/konto/admin", kontoAdminRouten({
     db: deps.db, secure: deps.secure, env: deps.env, jetzt: deps.jetzt,
-    fachUser: () => null, istFachAdmin: () => false, fachCookie: () => undefined, pruefer,
+    fachUser: () => null, istFachAdmin: () => false, fachCookie: () => undefined, pruefer, verwaltung: true,
   }));
   app.route("/konto/fach", fachZuordnungenRouten({
     jetzt, kontext, sicht: (k, c) => sicht(k, c),

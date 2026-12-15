@@ -112,7 +112,27 @@ Vergleiche mit anderen Kindern, keine Uhrzeiten und keine einzelnen Antworten. E
 ausgehändigt wird, das Kind und seine Eltern. Merici verschickt den Bogen nicht. Texte, die die Lehrkraft auf dem Bogen ergänzt (Bemerkung, Vereinbarungen),
 speichert Merici nicht. Jeder Abruf steht je Kind im Zugriffsprotokoll (Frist: 180 Tage). Für gedruckte oder als PDF gesicherte Bögen gelten die
 Aufbewahrungsregeln der Schule: [Regelung].
-Für den Elternabend können dieselben Personen ein Blatt über die ganze Klasse drucken: Es enthält keine Namen, nur Fächer mit mindestens 5 Kindern, und kleine Zahlen nennt es nur als „weniger als 5“ oder „fast alle oder alle“.
+Vor dem ersten Einsatz muss die Schule Kinder und Eltern darüber informieren, dass es die Gesprächsbögen gibt, was darauf steht und wer sie sieht: [Weg und Datum der Information].
+
+*optional:* **Klassenblatt für den Elternabend** (nur mit `KONTO_UEBERSICHT` und `KONTO_VERWALTUNG`)
+Für den Elternabend können die bestätigte Klassenlehrkraft und die Plattform-Administration ein Blatt über die ganze Klasse drucken.
+Zweck: Eltern einen Überblick geben, wie die Klasse mit Merici übt. Das Blatt nennt je Fach, wie viele Kinder in den letzten 28 Tagen geübt haben, den Verlauf der
+letzten 12 Wochen und bis zu fünf Kapitel, an denen mindestens 5 Kinder geübt haben. Es enthält keine Namen und keine Hausaufgabenquote, nur Fächer mit mindestens
+5 Kindern, und kleine Zahlen nennt es nur als „weniger als 5“ oder „fast alle oder alle“. Empfänger: die genannten Personen und die Eltern der Klasse, denen das Blatt
+gezeigt oder ausgehändigt wird. Merici verschickt das Blatt nicht und speichert die Texte nicht, die die Lehrkraft darauf ändert. Jeder Abruf steht im
+Zugriffsprotokoll als Aufruf der Klasse (Art „klasse“), der Klick auf „Drucken“ zusätzlich als Druck (Art „druck“). Frist: 180 Tage.
+
+*optional:* **Seite „Schuljahr“** (nur mit `KONTO_UEBERSICHT` und `KONTO_VERWALTUNG`)
+Zweck: Die Plattform-Administration sieht, was zum Wechsel des Schuljahres noch offen ist. Die Seite nennt, ob die Ferien eingetragen sind, und zählt offene Anträge
+auf Klassenleitung, bald endende Klassenleitungen und Rechte an einzelnen Kindern sowie Klassen ohne Klassenleitung, auch mit den Namen der betroffenen Klassen. Dazu zählt sie die Konten ohne Anmeldung seit
+Beginn des Schuljahres, getrennt nach Lehrkräften und Kindern. Dafür wertet Merici die vorhandenen Anmeldezeitpunkte aus und zeigt nur die Zahl je Rolle, keine Namen und keine
+Zeitpunkte einzelner Personen. Empfänger: nur die Plattform-Administration. Die Seite ändert und speichert nichts. Weil sie keine Daten einzelner Personen zeigt, steht ihr Aufruf nicht im Zugriffsprotokoll.
+
+*optional:* **Änderungsprotokoll** (Anzeige nur mit `KONTO_UEBERSICHT` und `KONTO_VERWALTUNG`)
+Zweck: nachvollziehen, wer Konten, Rollen, Rechte und Schuleinstellungen geändert hat, Fehler und Missbrauch aufklären und die Rechenschaftspflicht der Schule erfüllen
+(Art. 5 Abs. 2 DSGVO). Es dient nicht der Kontrolle von Leistung oder Verhalten der Lehrkräfte und zeigt keine Vorgänge aus dem Unterricht. Inhalt: Zeitpunkt, Vorgang, betroffene und handelnde
+Person, Fach, Rolle oder Zahl. Empfänger: nur die Plattform-Administration. Gespeichert werden nur Kennungen, die Namen löst Merici erst beim Anzeigen auf. Frist: 180 Tage.
+Das Ansehen des Änderungsprotokolls wird nicht eigens protokolliert.
 
 *optional:* **Zugriffsprotokoll der Übersichten**
 Jeder Aufruf einer fachübergreifenden Ansicht wird je Lehrkraft, Art, Gegenstand (Klasse oder Kind als Kennung) und Tag gezählt, ohne Inhalte. Die Plattform-Administration
@@ -162,6 +182,7 @@ Stand: [Datum]
 | Drittland | nein, außer bei Push-Diensten bzw. OpenRouter (falls genutzt) |
 | Löschfristen | Lösungsprotokolle nach [365] Tagen (`ATTEMPT_LOG_DAYS`), übrige Daten [zum Schuljahresende / beim Abgang] |
 | *optional:* gemeinsames Konto | Zweck: einmalige Anmeldung und Klassenüberblick über Fächer; Datenkategorien: Kennung des Schulkontos, Zuordnung Fach-Person zu Konto-Person mit Rolle und Stand, Zweifelsfälle mit Kennungen (bei gelöschten Kindern nur ein Hash), Freitext von Anträgen bis zur Entscheidung, Protokoll (ohne Namen); Empfänger: [Plattform-Administration], Klassenlehrkräfte (nur Übersicht der eigenen Klasse); Fristen siehe Abschnitt „Wie lange die Daten bleiben“ (Protokolle 180 Tage, bestätigte Zweifelsfälle 180 Tage, abgelehnte und getrennte Paare, solange beide Fach-Personen bestehen, höchstens bis 24 Monate ohne Aktivität, Marken 400 Tage, Konto-Personen nach 24 Monaten ohne Aktivität) |
+| *optional:* Übersichten und Protokolle der Verwaltung | Zweck: Elterngespräche (Gesprächsbogen), Elternabend (Klassenblatt ohne Namen), Wechsel des Schuljahres (Seite „Schuljahr“, nur Zahlen und Klassennamen), Nachvollziehen von Änderungen an Konten und Rechten (Änderungsprotokoll); Datenkategorien: Übungstage, Hausaufgaben, Kurs-Level, Themen und Verlauf je Kind und Fach, Zahlen je Klasse, Zahl der Konten ohne Anmeldung je Rolle, Vorgänge mit Kennung der betroffenen und der handelnden Person; Empfänger: bestätigte Klassenlehrkraft (nur Gesprächsbogen und Klassenblatt der eigenen Klasse), [Plattform-Administration], Kind und Eltern beim Gespräch, Eltern der Klasse beim Elternabend; Fristen: Bögen und Blätter werden nicht gespeichert, Zugriffs- und Änderungsprotokoll 180 Tage |
 | Technische Maßnahmen | HTTPS, Sitzungs-Cookies HttpOnly/Secure, Passwörter als scrypt-Hash, Zugangsgeheimnisse verschlüsselt, Rechte je Klasse, [regelmäßige] Sicherung der Datenbank |
 
 ---

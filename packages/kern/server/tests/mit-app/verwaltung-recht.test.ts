@@ -395,8 +395,11 @@ test("Schuljahr und Änderungen: nur Plattform-Admins; Fach-Admin, Klassenlehrkr
   const cAus = await aus.sitzung(aus.p.admin, ADMIN_A);
   for (const pfad of pfade) assert.equal((await aus.aufruf("GET", pfad, { cookie: cAus })).status, 404, pfad);
   const ohne = welt({ env: { ...ENV, KONTO_UEBERSICHT: "aus" } });
-  const r = await ohne.aufruf("GET", pfade[0]!, { cookie: await ohne.sitzung(ohne.p.admin, ADMIN_A) });
-  assert.deepEqual([r.status, await code(r)], [404, "uebersicht-aus"]);
+  const cOhne = await ohne.sitzung(ohne.p.admin, ADMIN_A);
+  for (const pfad of pfade) {
+    const r = await ohne.aufruf("GET", pfad, { cookie: cOhne });
+    assert.deepEqual([r.status, await code(r)], [404, "uebersicht-aus"], pfad);
+  }
 });
 
 test("Schalter aus: /api/verwaltung, die interne Route und die Übersichten der Verwaltung antworten mit 404, die Menüs sind leer", async () => {

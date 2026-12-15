@@ -38,7 +38,7 @@ import { KlassenFehler } from "./klassenlehrkraft.ts";
 import { istRechtArt, vergibRecht } from "./recht.ts";
 import { plattformAdminDerAnfrage, verlangeFrisch, verlangePlattformAdmin, zweitbestaetigungAktiv, type PlattformAdminSicht } from "./plattform-admin.ts";
 import { datenOrdnerVon, protokolliereFachPersonen } from "./protokoll-betrieb.ts";
-import { faecherListe, kontoVerwaltungAn } from "./schalter.ts";
+import { faecherListe, kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
 import { leseZugriffe, ZUGRIFF_ARTEN, ZUGRIFF_TAGE, type ZugriffArt } from "./zugriff.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 import {
@@ -75,6 +75,8 @@ export interface KontoAdminAbhaengigkeiten {
    * plattformAdminDerAnfrage mit der Fach-Lehrkraft der Anfrage. Freigabe, Frische und Audit bleiben gleich.
    */
   pruefer?: (k: KontoKontext, c: Context, jetzt: number) => PlattformAdminSicht | null;
+  /** Routen der Verwaltung an der Wurzel (/api/verwaltung/konto/admin); im Fach ohne Angabe, dort gibt es /plattform/aenderungen nicht */
+  verwaltung?: boolean;
 }
 
 const tabelleDa = (roh: KontoRoh, name: string) => !!eine(roh, "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?", name);
@@ -778,9 +780,10 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
 
   // Plattform-Admin: Änderungen an Konten und Rechten (Plan 18.6), aus konto__audit, 180 Tage, neueste zuerst. Nur Vorgänge der Verwaltung; der Name der
   // handelnden und der betroffenen Person wird wie oben erst hier aus den Fach-Zeilen aufgelöst. Eine Kennung, zu der es keine Person mehr gibt, zählt als
-  // „nicht erfasst“. Wie /plattform/zugriffe hängt die Route an keinem eigenen Schalter (KONTO_UEBERSICHT, KONTO_VERWALTUNG): Sie antwortet
-  // Plattform-Admins auch über /api/konto/admin im Fach. Nur der Weg über /api/verwaltung ist mit KONTO_VERWALTUNG=aus weg (404).
+  // „nicht erfasst“. Nur unter /api/verwaltung und nur mit KONTO_UEBERSICHT und KONTO_VERWALTUNG (Plan 18.2), sonst 404, auch im Fach (/api/konto/admin).
   app.get("/plattform/aenderungen", (c) => kontoPruefung(() => {
+    if (!deps.verwaltung || !kontoVerwaltungAn(env())) throw new HttpError(404, "Nicht gefunden.", { code: "verwaltung-aus" });
+    if (!kontoUebersichtAn(env())) throw new HttpError(404, "Nicht gefunden.", { code: "uebersicht-aus" });
     const k = kontext();
     plattform(c, k);
     const art = c.req.query("art");

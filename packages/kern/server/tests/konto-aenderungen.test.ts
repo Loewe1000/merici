@@ -27,10 +27,11 @@ const T0 = Date.parse("2026-12-10T08:00:00.000Z");
 const TAG = 86_400_000;
 const ADMIN_A = "aaaaaaaa-1111-2222-3333-444444444444";
 const ADMIN_B = "bbbbbbbb-1111-2222-3333-444444444444";
-const ENV = { ...KONTO_AN, KONTO_SITZUNG: "an", KONTO_ADMIN_UUIDS: `${ADMIN_A}, ${ADMIN_B}` };
+const ENV = { ...KONTO_AN, KONTO_SITZUNG: "an", KONTO_UEBERSICHT: "an", KONTO_VERWALTUNG: "an", KONTO_ADMIN_UUIDS: `${ADMIN_A}, ${ADMIN_B}` };
 const iso = (ms: number) => new Date(ms).toISOString();
 
-function welt() {
+function welt(o: { env?: Record<string, string>; verwaltung?: boolean } = {}) {
+  const env = { ...ENV, ...o.env };
   const datei = neueGesamtdatei("aenderungen");
   const mathe = fachMitKonto(datei, "mathe");
   const physik = fachMitKonto(datei, "physik");
@@ -52,10 +53,10 @@ function welt() {
   app.onError((e, c) => (e instanceof HttpError ? c.json({ error: e.message, ...e.extra }, e.status) : c.json({ error: String(e) }, 500)));
   app.post("/anmelden", async (c) => {
     const b = await c.req.json();
-    return c.json({ ok: legeKontoSitzungAn(mathe, c, b.person, { secure: false, uuid: b.uuid ?? null, env: ENV, jetzt: T0 }) });
+    return c.json({ ok: legeKontoSitzungAn(mathe, c, b.person, { secure: false, uuid: b.uuid ?? null, env, jetzt: T0 }) });
   });
   app.route("/a", kontoAdminRouten({
-    db: mathe, secure: false, env: ENV, jetzt: () => T0,
+    db: mathe, secure: false, env, jetzt: () => T0, verwaltung: o.verwaltung ?? true,
     fachUser: (c) => { const id = c.req.header("x-user"); return (id ? (mathe.prepare("SELECT id, role FROM users WHERE id = ?").get(id) as { id: string; role: string } | undefined) : undefined) ?? null; },
     istFachAdmin: (c) => c.req.header("x-fach-admin") === "1",
     fachCookie: (c) => c.req.header("x-fach-cookie"),
@@ -224,6 +225,23 @@ test("GET /plattform/aenderungen: nur Plattform-Admins, neueste zuerst, Namen au
   assert.deepEqual((await hole("?art=gesperrt")).zeilen.map((z) => z.art), ["gesperrt"]);
   assert.deepEqual((await hole("?offset=3")).zeilen.map((z) => z.art), ["getrennt"]);
   for (const q of ["?art=unfug", "?art=toString", "?tage=0", "?tage=x"]) assert.equal((await w.ruf("GET", `/plattform/aenderungen${q}`, admin)).status, 400, q);
+});
+
+test("GET /plattform/aenderungen: 404 ohne KONTO_UEBERSICHT, ohne KONTO_VERWALTUNG und im Fach, auch für Plattform-Admins; die Zugriffe bleiben wie vorher", async () => {
+  const faelle: [string, Parameters<typeof welt>[0], string][] = [
+    ["KONTO_UEBERSICHT aus", { env: { KONTO_UEBERSICHT: "aus" } }, "uebersicht-aus"], ["KONTO_UEBERSICHT fehlt", { env: { KONTO_UEBERSICHT: "" } }, "uebersicht-aus"],
+    ["KONTO_VERWALTUNG aus", { env: { KONTO_VERWALTUNG: "aus" } }, "verwaltung-aus"],
+    ["im Fach, beide an", { verwaltung: false }, "verwaltung-aus"], ["im Fach, KONTO_VERWALTUNG aus", { verwaltung: false, env: { KONTO_VERWALTUNG: "aus" } }, "verwaltung-aus"],
+  ];
+  for (const [grund, o, code] of faelle) {
+    const w = welt(o);
+    kontoAudit(w.roh, "gesperrt", w.p.k1, { zeit: iso(T0), von: w.p.t2 });
+    const admin = { cookie: await w.sitzung(w.p.t1, ADMIN_A), user: "t1" };
+    const r = await w.ruf("GET", "/plattform/aenderungen", admin);
+    assert.equal(r.status, 404, grund);
+    assert.deepEqual(await r.json(), { error: "Nicht gefunden.", code }, grund);
+    assert.equal((await w.ruf("GET", "/plattform/zugriffe", admin)).status, 200, `${grund}: Zugriffe`);
+  }
 });
 
 test("Klartext: jede Art hat einen eigenen Text ohne Gedankenstrich und einen Eintrag im Filter; Einzelheiten", () => {
