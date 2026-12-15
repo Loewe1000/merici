@@ -323,11 +323,11 @@ export interface EingeloesterKontoCode {
 
 /**
  * Löst einen Code ein (Code schon normalisiert, ohne Bindestriche). Null: unbekannt, zurückgezogen, abgelaufen, Person gesperrt oder ohne
- * eine Zuordnung als Kind. Setzt zuletzt_genutzt. Der Code bleibt gültig (er gilt immer wieder bis zum Ablauf).
+ * eine Zuordnung als Kind. Setzt zuletzt_genutzt (mit `vermerken: false` nicht: dann der Aufrufer nach der Anmeldung über vermerkeKontoCodeNutzung).
+ * Der Code bleibt gültig (er gilt immer wieder bis zum Ablauf).
  */
-export function loeseKontoCodeEin(k: KontoKontext, code: string, jetzt = new Date()): EingeloesterKontoCode | null {
+export function loeseKontoCodeEin(k: KontoKontext, code: string, jetzt = new Date(), opt: { vermerken?: boolean } = {}): EingeloesterKontoCode | null {
   const roh = k.roh;
-  const iso = jetzt.toISOString();
   const zeile = eine<CodeZeile>(roh, "SELECT * FROM konto__login_code WHERE code_hash = ?", codeHash(geheimnis(k), code, KONTO_CODE_ZWECK));
   if (!zeile || zeile.zurueckgezogen_am || Date.parse(zeile.laeuft_ab) <= jetzt.getTime()) return null;
   const person = zielPerson(roh, zeile.person_id);
@@ -335,8 +335,13 @@ export function loeseKontoCodeEin(k: KontoKontext, code: string, jetzt = new Dat
   if (!p || p.state === "gesperrt") return null;
   if (!eine(roh, `${KETTE} SELECT 1 AS x FROM konto__zuordnung WHERE rolle = 'student' AND person_id IN (SELECT id FROM kette) LIMIT 1`, person)) return null;
   if (hatLehrkraftZuordnung(roh, person)) return null;
-  schreibe(roh, "UPDATE konto__login_code SET zuletzt_genutzt = ? WHERE id = ?", iso, zeile.id);
+  if (opt.vermerken !== false) vermerkeKontoCodeNutzung(k, zeile.id, jetzt);
   return { codeId: zeile.id, personId: person, laeuftAb: zeile.laeuft_ab };
+}
+
+/** Setzt zuletzt_genutzt eines Codes (für den Rückfall erst nach der gelungenen Anmeldung, sonst zeigte die Statistik eine Nutzung ohne Anmeldung) */
+export function vermerkeKontoCodeNutzung(k: KontoKontext, codeId: string, jetzt = new Date()) {
+  schreibe(k.roh, "UPDATE konto__login_code SET zuletzt_genutzt = ? WHERE id = ?", jetzt.toISOString(), codeId);
 }
 
 /** Gilt dieser Code noch (nicht zurückgezogen, nicht abgelaufen, nicht gelöscht)? */

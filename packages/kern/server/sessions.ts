@@ -14,6 +14,7 @@ import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { entscheideZugang, kontoKontext, kontoPruefung, loescheKontoSitzungDesBrowsers } from "./konto/sitzung.ts";
 import { merkeCodeFachSitzung } from "./konto/codes.ts";
 import { kontoAufraeumen } from "./konto/aufraeumen.ts";
+import { fachSitzungGedeckelt } from "./konto/deckel.ts";
 
 /** feste Kennung der Demo-Lehrkraft (Demo-Modus); die Demo-Daten jeder App (server/demo.ts) benutzen dieselbe */
 export const DEMO_TEACHER_ID = "demo-teacher";
@@ -62,7 +63,7 @@ type FachZeile = UserRow & { expires_at: string; renewed_at: string; sliding: nu
 /**
  * Liest die Sitzung; verlängert sie höchstens einmal pro Stunde. Ohne Konto-Schicht (Standard) allein über das Fach-Cookie, wie immer.
  * Mit laufender Konto-Schicht zusätzlich: Sperre und Abmelde-Marke der Person; mit KONTO_SITZUNG=an im Fach außerdem Konto-Sitzung gegen
- * Fach-Cookie nach Tabelle 2.3 Nr. 1a (konto/sitzung.ts). Eine Anfrage mit doppeltem Fach-Cookie (Cookie-Wächter) gilt als abgemeldet.
+ * Fach-Cookie nach Tabelle 2.3 Nr. 1a (konto/sitzung.ts) und der Deckel alter Fach-Sitzungen ohne Zuordnung (konto/deckel.ts). Eine Anfrage mit doppeltem Fach-Cookie (Cookie-Wächter) gilt als abgemeldet.
  */
 export function loadSession(db: Db, c: Context, options: SessionOptions): UserRow | null {
   if (istCookieDuplikat(c)) return null;
@@ -84,6 +85,15 @@ export function loadSession(db: Db, c: Context, options: SessionOptions): UserRo
   }
   const k = kontoPruefung(() => kontoKontext(db, options.secure));
   if (k) {
+    // Deckel alter Fach-Sitzungen (Plan 2.3 Nr. 4, konto/deckel.ts): nur mit KONTO_SITZUNG=an im Fach, nur ohne Zuordnung
+    if (row && idHash) {
+      const r = row;
+      if (kontoPruefung(() => fachSitzungGedeckelt(k, { userId: r.id, angelegt: r.session_created_at, sliding: r.sliding, user: r as unknown as Record<string, unknown> }))) {
+        run(db, "DELETE FROM sessions WHERE id_hash = ?", idHash);
+        deleteCookie(c, SESSION_COOKIE, { path: "/", secure: options.secure });
+        row = null;
+      }
+    }
     const zugang = kontoPruefung(() => entscheideZugang(k, c, row && idHash ? { userId: row.id, angelegt: row.session_created_at, idHash } : null));
     if (zugang.verwende !== "fach" && zugang.verwirfFach && idHash) {
       run(db, "DELETE FROM sessions WHERE id_hash = ?", idHash);

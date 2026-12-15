@@ -31,6 +31,7 @@ import { gemeinsamerCallback, stateGehoertZu, stateMitPraefix } from "./oidc-cal
 import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { kontoNachLogin } from "./konto/personen.ts";
 import { fachPersonGesperrt, fachPersonZugeordnet, kontoPruefung, kontoSchichtLaeuft, legeKontoSitzungAn } from "./konto/sitzung.ts";
+import { neuAnmeldenParameter } from "./konto/neu-anmelden.ts";
 import {
   STILLE_NEIN_TEXT, STILLE_ROUTE, istDiePerson, istStilleFlow, loescheStilleVersuch, merkeStilleFlow, notiereStilleVersuch, pruefeStilleAnfrage,
   stilleIdentitaetUrteil, stilleRueckkehrPruefen, stilleStartPruefen, type StilleFlowSpalten,
@@ -221,6 +222,8 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
   if (purpose === "test" && provider.kind === "oidc") params.prompt = "select_account";
   // stille Anmeldung: IServ zeigt nie ein Formular, sondern meldet die vorhandene Sitzung oder den Fehler login_required
   if (stille) params.prompt = "none";
+  // nach dem Abmelden in diesem Browser (OIDC_NACH_ABMELDEN, nur mit Konto-Schicht gesetzt): neue Anmeldung beim Anbieter verlangen (geteilte Geräte)
+  else if (purpose === "login") Object.assign(params, neuAnmeldenParameter(c, deps.session.secure) ?? {});
   const cookie = flowCookie(deps, provider);
   setCookie(c, cookie.name, flowId, {
     httpOnly: true,

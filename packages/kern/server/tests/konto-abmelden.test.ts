@@ -122,12 +122,30 @@ test("Abmelden eines Code-Kindes ohne Konto-Person: keine Marke, keine fremden C
   assert.deepEqual(e.reihenfolge, ["marke:0", "konto-sitzungen:0"]);
 });
 
-test("Abmelden mit KONTO_SITZUNG=aus: Marke ja (immer), Cookies der anderen Fächer nein", async () => {
+test("Abmelden mit KONTO_SITZUNG=aus: keine Marke (nur dieser Browser wie vorher), Cookies der anderen Fächer nein", async () => {
   const w = welt();
   const e = await melde(w.mathe, { userId: "a", env: SITZUNG_AUS, publicUrl: URL_MIT_DOMAIN });
-  assert.deepEqual(e.personen.personen, [w.personA]);
-  assert.equal(zahl(w.roh, "konto__abmeldung"), 1);
+  assert.deepEqual(e.personen.personen, []);
+  assert.equal(zahl(w.roh, "konto__abmeldung"), 0, "Stufe „Schicht an“: Abmelden erreicht weder andere Geräte noch andere Fächer");
+  assert.deepEqual(e.reihenfolge, ["marke:0", "konto-sitzungen:0"]);
   assert.deepEqual(e.cookies, []);
+});
+
+test("Abmelden mit KONTO_SITZUNG=aus: die Fach-Sitzung desselben Kindes in Physik (anderes Gerät) gilt weiter, eine alte Marke dagegen wirkt", async () => {
+  const w = welt();
+  const { entscheideZugang, kontoKontext } = await import("../konto/sitzung.ts");
+  const { abmeldeMarke } = await import("../konto/operationen.ts");
+  await melde(w.mathe, { userId: "a", env: SITZUNG_AUS });
+  const k = kontoKontext(w.physik, false, SITZUNG_AUS)!;
+  const a = new Hono();
+  let urteil = "";
+  a.get("/", (c) => { urteil = entscheideZugang(k, c, { userId: "a", angelegt: T0 }).verwende; return c.text("x"); });
+  await a.request("/");
+  assert.equal(urteil, "fach");
+  // eine Marke aus der Zeit mit KONTO_SITZUNG=an bleibt wirksam (Ausschalten hebt keine Abmeldung auf)
+  abmeldeMarke(w.roh, w.personA, "2026-12-02T08:00:00.000Z");
+  await a.request("/");
+  assert.equal(urteil, "keinen");
 });
 
 test("Abmelden ohne Konto-Schicht: genau `beende`, keine Zeile, kein Cookie", async () => {

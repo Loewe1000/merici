@@ -509,6 +509,8 @@ Rechte bleiben je Fach. Ohne den Schalter gibt es keine Tabelle und kein veränd
 |---|---|---|
 | `KONTO_SCHICHT` | aus | Tabellen, Konto-Personen, Zuordnung der Fach-Personen, Zweifelsfälle, Sperrliste |
 | `KONTO_SITZUNG` | aus | eine Konto-Sitzung (Cookie `__Host-mer_session`) für alle Fächer; `KONTO_SESSION_DAYS` (1 bis 365, Standard 30, gleitend) |
+| `KONTO_CODE_GEHEIMNIS` | leer | Schlüssel für Anmeldecodes über alle Fächer, Karten „Merici“ und Mitteilungen der Merici-App (mindestens 32 Zeichen, nie ändern). Leer: aus `SESSION_SECRET` abgeleitet; mit `KONTO_SITZUNG=an` bricht der Start dann ab |
+| `OIDC_NACH_ABMELDEN` | aus | `login` oder `max_age`: nach „Abmelden“ fragt der Anbieter beim nächsten Anmelden in diesem Browser wieder nach dem Passwort (`prompt=login` bzw. `max_age=0`) |
 | `KONTO_ADMIN_UUIDS` | leer | Plattform-Admins als `iserv_uuid`-Werte (Komma oder Leerzeichen), nie Anmeldenamen. Leer: niemand. Ab zwei Werten verlangen heikle Vorgänge eine zweite Person |
 | `KONTO_MCP_ABLAUF` | aus | MCP-Schlüssel laufen nach 90 Tagen ohne Benutzung ab, neue nur nach einer Anmeldung von höchstens 15 Minuten. Ein Schlüssel gilt immer nur für sein Fach |
 | `KONTO_UEBERSICHT`, `KLASSENLEHRKRAFT_BESTAETIGUNG`, `KONTO_KLASSENGRUPPEN` | aus, `an`, leer | Klassenleitung (nächster Abschnitt) |
@@ -522,8 +524,11 @@ Rechte bleiben je Fach. Ohne den Schalter gibt es keine Tabelle und kein veränd
    Fächern (Suche nach dem Namen, mindestens zwei Zeichen, nie eine Liste aller Personen). Das geht auch für Kinder, die sich nur mit Anmeldecode oder
    lokal anmelden und deshalb keine Konto-Person haben: **Die Konto-Person entsteht erst beim Verknüpfen**, in derselben Transaktion. Der Dialog zeigt
    vorher, was geschieht (Vorprüfung ohne Wirkung). Für ausdrückliche Bestätigungen (verschiedene Rollen, Einzelkind-Rechte, Sperrliste) und
-   die Zweitbestätigung gelten dieselben Regeln wie beim Zusammenführen. Ein Anmeldecode oder ein lokales Konto bekommt dadurch keine Konto-Sitzung:
-   Wer sich so anmeldet, öffnet kein zweites Fach. Auch für eine IServ-Person öffnet eine von Hand angelegte Zuordnung kein anderes Fach still: Sie gilt nicht als frisch bestätigt (kein `claims_stand`), das andere Fach verlangt dort weiter seine eigene Anmeldung. Das Verknüpfen ist im Audit ohne Namen vermerkt (nur Zahlen), Trennen macht es rückgängig, das Paar steht dann auf der Sperrliste.
+   die Zweitbestätigung gelten dieselben Regeln wie beim Zusammenführen. Ein lokales Konto bekommt dadurch keine Konto-Sitzung.
+   Ein alter Fach-Anmeldecode eines Kindes, das so einer Konto-Person zugeordnet ist, gibt dagegen in Fächern mit `KONTO_SITZUNG=an` eine
+   Konto-Sitzung, die alle Fächer öffnet, in denen es als Kind zugeordnet ist (Paket 15). Ebenso der Anmeldecode für alle Fächer (Karte „Merici“): Er gibt einem Kind eine
+   Konto-Sitzung, die nur die Fächer öffnet, in denen es als Kind zugeordnet ist (nie für Personen mit Lehrkraft-Zuordnung), und nur in Fächern mit
+   `KONTO_SITZUNG=an`. Auch für eine IServ-Person öffnet eine von Hand angelegte Zuordnung kein anderes Fach still: Sie gilt nicht als frisch bestätigt (kein `claims_stand`), das andere Fach verlangt dort weiter seine eigene Anmeldung. Das Verknüpfen ist im Audit ohne Namen vermerkt (nur Zahlen), Trennen macht es rückgängig, das Paar steht dann auf der Sperrliste.
 3. *Antrag einer Lehrkraft:* Lehrkräfte melden unter „Mein Konto“, dass ein Kind ihres Fachs auch in einem anderen Fach Zugang hat. Der Antrag
    verknüpft nichts. Ein Plattform-Admin übernimmt das Kind mit „Verknüpfen“ in die Auswahl, sucht die Gegenseite und prüft sie selbst.
 
@@ -536,8 +541,31 @@ hinweg, mit Einzelkind-Rechten oder gegen die Sperrliste, Entsperren, Rechte) er
 ein neues Anmelden der bestätigenden Person innerhalb von 15 Minuten ist nötig). Mit einem Wert in `KONTO_ADMIN_UUIDS` entfällt die zweite Bestätigung ausdrücklich, das Audit
 vermerkt es. Empfohlen sind zwei Personen.
 
+**Abmelden.** „Abmelden“ beendet die Fach-Sitzung dieses Browsers. Nur in Fächern mit `KONTO_SITZUNG=an` setzt es zusätzlich eine Abmelde-Marke
+für die Person: Dann gelten auch ihre Sitzungen auf anderen Geräten und in den anderen Fächern mit Konto-Sitzung nicht mehr. In einem Fach ohne
+Konto-Sitzung wirkt es wie vorher nur hier. Die IServ-Sitzung im Browser bleibt bestehen; mit `OIDC_NACH_ABMELDEN` fragt IServ beim nächsten
+Anmelden im selben Browser (8 Stunden lang gemerkt) wieder nach dem Passwort. Ohne den Schalter weist „Mein Konto“ darauf hin, aber nur nach
+einer Anmeldung über den IServ der `.env` (nicht bei Code-Kindern ohne IServ, lokalen Konten und Anbietern aus der Verwaltung). Mit
+Konto-Sitzung und Konto-Person zeigt „Mein Konto“ nur einen Knopf „Abmelden“ mit Rückfrage „In allen Fächern und auf allen Geräten
+abmelden?“, denn jedes Abmelden wirkt dann so. Ohne Konto-Person (etwa ein Code-Kind ohne Zuordnung) bleibt es beim einfachen Abmelden
+in diesem Fach. Das gilt auch für Lehrkräfte: Wer sich am Schul-PC abmeldet, ist auch zu Hause abgemeldet. Vor dem Einschalten von
+`KONTO_SITZUNG` ankündigen.
+
+**Deckel für alte Fach-Sitzungen.** Der erste Start mit `KONTO_SITZUNG=an` merkt sich je Fach den Tag (`konto__meta`, `einschaltstichtag:<fach>`).
+Ab 30 Tagen danach gilt eine gleitende Fach-Sitzung, die vor diesem Tag angelegt wurde, nicht mehr, wenn ihre Person über den IServ der `.env`
+angemeldet ist und noch keine Zuordnung hat. Die Person meldet sich einmal neu an und bekommt dabei die Zuordnung. Demo, lokale Konten,
+Anbieter aus der Verwaltung und Code-Sitzungen (feste Dauer) bleiben unberührt. Die Oberfläche warnt vorher nicht; jeder Start nennt bis
+dahin das Datum im Protokoll („Am … laufen alte Fach-Sitzungen ohne Zuordnung ab“), damit der Betrieb die Lehrkräfte vorher erinnern kann.
+
+**Zusätzliche Spalten in Fach-Tabellen.** Zwei Fach-Tabellen bekommen Spalten, nur hinzugefügt, nie geändert oder entfernt: `login_codes.code_enc`
+(verschlüsselter Code zum erneuten Drucken, auch ohne Konto-Schicht) und mit der Konto-Schicht `oidc_flows.stille`, `ruecksprung_fach`,
+`ruecksprung_pfad`, `erwartete_person` (stille Anmeldung über die Fächer). Ältere Versionen lesen die Tabellen weiter, die Spalten bleiben nach
+einem Rückweg leer stehen.
+
 **Rückweg.** Die Konto-Schicht lässt sich vollständig zurücknehmen (Export der Entscheidungen, `konten-zurueck`, `KONTO_SCHICHT=aus`), die Fach-Tabellen
-bleiben dabei unverändert. Ablauf und Befehle: `apps/merici-alle/README.md`, Abschnitt „Konten: Export und Rückweg“.
+bleiben dabei unverändert. Der Rückweg setzt eine Sperre, die ein leeres Neuanlegen des Schemas verhindert, bis ein Import (oder ausdrücklich
+`konten-rueckweg-aufheben`) sie aufhebt. Verloren gehen die Karten „Merici“ (danach neue Karten aus dem Fach), die Abos und Mitteilungs-Einstellungen
+der Merici-App, die Konto-Sitzungen und das Audit. Ablauf und Befehle: `apps/merici-alle/README.md`, Abschnitt „Konten: Export und Rückweg“.
 
 **Datenschutz.** Löschfristen, Zugriffsprotokoll, Backup-Fristen und Restrisiken stehen in `packages/kern/docs/DATENSCHUTZ-MUSTER.md`, Abschnitt
 „Gemeinsames Konto über die Fächer“. Vor dem Einschalten ist die Abstimmung mit der Datenschutzbeauftragten der Schule nötig.

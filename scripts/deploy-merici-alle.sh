@@ -67,6 +67,41 @@ remote "grep -qE '^PUBLIC_URL=.+' '$REMOTE_DIR/.env'" || { echo "✗ PUBLIC_URL 
 # Ohne SESSION_SECRET nutzt jedes Fach das selbst erzeugte Geheimnis aus seiner Datenbank (nach einer Übernahme mitgenommen)
 remote "grep -qE '^([A-Z]+__)?SESSION_SECRET=.+' '$REMOTE_DIR/.env'" || \
   echo "  Hinweis: kein SESSION_SECRET in $REMOTE_DIR/.env, die Fächer nutzen ihr Geheimnis aus der Datenbank."
+# Geheimnis der Codes für alle Fächer wie beim Start (faecher.mjs kontoCodeGeheimnisLage), aber VOR dem Bauen, damit der laufende Container bleibt:
+#   - KONTO_CODE_GEHEIMNIS gesetzt, aber kürzer als 32 Zeichen: der Start bräche ab.
+#   - KONTO_SCHICHT an, mindestens zwei Fächer, KONTO_SITZUNG in irgendeinem Fach an, aber weder KONTO_CODE_GEHEIMNIS noch ein gemeinsames
+#     SESSION_SECRET: der Start bräche ab.
+# Der Server liefert nur die Länge des Geheimnisses, ob es ein gemeinsames SESSION_SECRET gibt, und die Zeilen der Schalter, nie einen geheimen Wert.
+. scripts/konten-schicht.sh   # konto_env_wert, konto_schicht_an
+if [ "${MERICI_TROCKEN:-}" != 1 ]; then
+  lage="$(remote "bash -s -- '$REMOTE_DIR/.env'" <<'SERVER'
+f="$1"
+wert="$(grep -E '^[[:space:]]*(export[[:space:]]+)?KONTO_CODE_GEHEIMNIS[[:space:]]*=' "$f" | tail -n 1 | tr -d '\r' \
+  | sed -E 's/^[[:space:]]*(export[[:space:]]+)?KONTO_CODE_GEHEIMNIS[[:space:]]*=[[:space:]]*//' \
+  | sed -E "s/^\"([^\"]*)\".*\$/\1/; s/^'([^']*)'.*\$/\1/; s/^#.*\$//; s/[[:space:]]+#.*\$//; s/[[:space:]]+\$//")"
+echo "GEHEIMNIS_LAENGE=${#wert}"
+if grep -qE '^[[:space:]]*(export[[:space:]]+)?SESSION_SECRET[[:space:]]*=[[:space:]]*[^[:space:]#]' "$f"; then echo "SESSION_GEMEINSAM=1"; else echo "SESSION_GEMEINSAM=0"; fi
+grep -E '^[[:space:]]*(export[[:space:]]+)?(KONTO_SCHICHT|([A-Z]+__)?KONTO_SITZUNG|FAECHER)[[:space:]]*=' "$f" || true
+SERVER
+)" || { echo "✗ $REMOTE_DIR/.env ist nicht lesbar. Nichts geändert." >&2; exit 1; }
+  geheim_laenge="$(printf '%s\n' "$lage" | sed -n 's/^GEHEIMNIS_LAENGE=//p' | head -n 1)"
+  session_gemeinsam="$(printf '%s\n' "$lage" | sed -n 's/^SESSION_GEMEINSAM=//p' | head -n 1)"
+  schicht_an=0; sitzung_an=0
+  konto_schicht_an "$(printf '%s\n' "$lage" | konto_env_wert KONTO_SCHICHT)" && schicht_an=1
+  for n in $(printf '%s\n' "$lage" | sed -nE 's/^[[:space:]]*(export[[:space:]]+)?(([A-Z]+__)?KONTO_SITZUNG)[[:space:]]*=.*/\2/p' | sort -u); do
+    konto_schicht_an "$(printf '%s\n' "$lage" | konto_env_wert "$n")" && sitzung_an=1
+  done
+  faecher_wert="$(printf '%s\n' "$lage" | konto_env_wert FAECHER)"
+  faecher_zahl="$(printf '%s\n' "${faecher_wert:-mathe,physik,informatik}" | tr ',' '\n' | grep -c '[^[:space:]]' || true)"
+  if [ "${geheim_laenge:-0}" -gt 0 ] && [ "${geheim_laenge:-0}" -lt 32 ]; then
+    echo "✗ KONTO_CODE_GEHEIMNIS in $REMOTE_DIR/.env ist kürzer als 32 Zeichen: der neue Container startete nicht. Längeren Wert setzen (danach nie mehr ändern). Nichts geändert." >&2
+    exit 1
+  fi
+  if [ "$schicht_an" = 1 ] && [ "$sitzung_an" = 1 ] && [ "${faecher_zahl:-0}" -ge 2 ] && [ "${geheim_laenge:-0}" = 0 ] && [ "$session_gemeinsam" != 1 ]; then
+    echo "✗ KONTO_SCHICHT und KONTO_SITZUNG sind in $REMOTE_DIR/.env an, aber KONTO_CODE_GEHEIMNIS fehlt (und es gibt kein gemeinsames SESSION_SECRET). Erst KONTO_CODE_GEHEIMNIS setzen (mindestens 32 Zeichen, danach nie mehr ändern). Nichts geändert." >&2
+    exit 1
+  fi
+fi
 
 # Auf einem anderen Zweig als main nur für eine Testinstallation: der Server muss das bestätigen (vor jedem Schreibzugriff)
 deploy_testmarke_pruefen "$REMOTE_DIR"
@@ -151,6 +186,9 @@ echo "→ Sichere die Datenbank …"
 remote "set -e; cd '$REMOTE_DIR'; stempel=\$(date +%Y%m%d-%H%M%S); ziel=backup/vor-deploy-\$stempel; tmp=\$ziel.entsteht
   # eine Server-Sicherung (scripts/server/schulplattform-backup.sh) darf nicht dazwischen öffnen und schließen: als letzte
   # Verbindung legte SQLite den -wal in die Hauptdatei, mitten im Kopieren der Teile ergäbe das eine halbe Sicherung
+  # Produktion: unter der Sperre der Konto-Werkzeuge (scripts/konten-produktion.sh, Stillstand und neu-anlegen), immer vor der Sperre der
+  # Server-Sicherung genommen (gleiche Reihenfolge wie dort, sonst warteten beide aufeinander)
+  if [ '$NAME' = merici ] && command -v flock >/dev/null 2>&1; then exec 8>/tmp/merici-umstellung.lock; flock -w 900 8 || { echo '  ✗ Ein Konto-Schritt hält /tmp/merici-umstellung.lock (Stillstand oder neu-anlegen). Nichts geändert.' >&2; exit 1; }; fi
   if command -v flock >/dev/null 2>&1 && { [ -w /run ] || [ -w /run/schulplattform-backup.lock ]; }; then exec 7>>/run/schulplattform-backup.lock; flock -w 900 7; fi
   # Reste eines abgebrochenen Laufs zuerst weg (sonst verweigert merici-daten das Ziel, und halbe Ordner zählten als Sicherung)
   rm -rf backup/*.entsteht data/.deploy-sicherung.sqlite data/.deploy-sicherung.sqlite.entsteht; mkdir -p \"\$tmp\"
@@ -171,7 +209,10 @@ remote "set -e; cd '$REMOTE_DIR'; stempel=\$(date +%Y%m%d-%H%M%S); ziel=backup/v
 
 echo "→ Tausche den Container aus …"
 # Projektname = Containername: so kommen sich mehrere Installationen auf einem Host (z. B. Demo und Schule) nicht in die Quere
+# Produktion: Austausch unter /tmp/merici-umstellung.lock, damit kein Nacht-Deploy mitten in einen Stillstand oder ein neu-anlegen der
+# Konto-Werkzeuge (scripts/konten-produktion.sh) hinein das Image tauscht; die wartet sonst nur auf das Ende und tauscht danach
 remote "set -e; cd '$REMOTE_DIR/app'
+  if [ '$NAME' = merici ] && command -v flock >/dev/null 2>&1; then exec 8>/tmp/merici-umstellung.lock; flock -w 900 8 || { echo '  ✗ Ein Konto-Schritt hält /tmp/merici-umstellung.lock (Stillstand oder neu-anlegen). Kein Austausch.' >&2; exit 1; }; fi
   [ ! -e '$REMOTE_DIR/STILLGELEGT' ] || { echo '  ✗ $REMOTE_DIR ist stillgelegt (scripts/deploy-merici.sh zurueck lief), kein Austausch.' >&2; exit 1; }
   $DOCKER image inspect $NAME:kandidat >/dev/null 2>&1 || { echo '  ✗ Kein Kandidat gebaut (SCHRITTE=bauen zuerst).' >&2; exit 1; }
   $DOCKER tag $NAME:kandidat $NAME:latest

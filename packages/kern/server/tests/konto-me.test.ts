@@ -79,6 +79,7 @@ test("mit Konto-Sitzung: angemeldet, beide Fächer mit Pfad, hier nur für das a
     faecher: [{ fach: "mathe", rolle: "student", hier: true, pfad: "/mathe/" }, { fach: "physik", rolle: "student", hier: false, pfad: "/physik/" }],
     laufend: ["mathe", "physik", "informatik", "musik"],
     vorname: "Sara",
+    iservBleibt: true,
   });
   assert.ok(!JSON.stringify(me).includes("s1") && !JSON.stringify(me).includes("Beispiel") && !JSON.stringify(me).includes("Physik"), "keine Fachdaten, kein Nachname, nur der Name aus dem antwortenden Fach");
 });
@@ -94,6 +95,24 @@ test("Vorname: aus der Fach-Person der Anfrage, sonst aus der Zuordnung in diese
   assert.equal(vornameAus(null), null);
   // ohne Anmeldung: kein Vorname
   assert.equal(kontoMe(mathe, anfrage, null, false, KONTO_AN).vorname, undefined);
+});
+
+test("Hinweis „IServ-Sitzung bleibt“: nur mit Schicht, ohne OIDC_NACH_ABMELDEN und nur nach einer Anmeldung über IServ", () => {
+  setzeEnv(ENV);
+  const { mathe } = aufbau();
+  mathe.prepare("UPDATE users SET sub = 'sub-s' WHERE id = 's1'").run();
+  const anfrage = { req: { header: () => undefined } } as never;
+  assert.equal(kontoMe(mathe, anfrage, "s1", false, ENV).iservBleibt, true);
+  assert.equal(kontoMe(mathe, anfrage, "s1", false, { ...ENV, OIDC_NACH_ABMELDEN: "login" }).iservBleibt, undefined);
+  assert.equal(kontoMe(mathe, anfrage, "s1", false, {}).iservBleibt, undefined, "ohne Schicht kein Hinweis (wie vorher)");
+  // Fach-Person ohne IServ-Kennung (Code-Kind, lokaler Admin): kein Hinweis (niemand angemeldet: Test „ohne Konto-Sitzung“ oben)
+  legeFachPersonAn(mathe, "c1", "Code Kind");
+  const ohneCookie = { req: { header: () => undefined, raw: new Request("http://x/") } } as never;
+  assert.equal(kontoMe(mathe, ohneCookie, "c1", false, ENV).iservBleibt, undefined);
+  // Anmeldung über einen Anbieter aus der Verwaltung (sub „sso:…“, etwa Microsoft): nicht IServ, kein Hinweis
+  legeFachPersonAn(mathe, "m1", "Mia Beispiel");
+  mathe.prepare("UPDATE users SET sub = 'sso:microsoft:abc' WHERE id = 'm1'").run();
+  assert.equal(kontoMe(mathe, ohneCookie, "m1", false, ENV).iservBleibt, undefined);
 });
 
 test("angemeldete Fach-Person ohne Konto-Sitzung: angemeldet, Fächer aus der Zuordnung", () => {

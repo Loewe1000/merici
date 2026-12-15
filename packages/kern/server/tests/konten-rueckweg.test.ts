@@ -20,13 +20,14 @@ import { loescheKontoSpuren } from "../konto/loeschkette.ts";
 import { personDerFachPerson } from "../konto/personen.ts";
 import { liesProtokoll, protokollHash, spurenJeHash, wirksamerStand } from "../konto/loeschprotokoll.ts";
 import { schluesselHash, sperrSalz } from "../konto/vorschlaege.ts";
-import { kontoSchemaInTransaktion } from "../konto/schema.ts";
+import { ensureKontoSchema, kontoSchemaInTransaktion, rueckwegMarke } from "../konto/schema.ts";
+import { FachDatabase } from "../fach-db/fach-database.ts";
 import { inTransaktion } from "../konto/db.ts";
 import { fachHash, kontenVerknuepfen } from "../merge/konten-verknuepfen.ts";
 import { berechneStand, kontenExport, ladeExport, liesEntscheidungen } from "../merge/konten-export.ts";
 import { entschluessle, pruefePassphrase, verschluessle } from "../merge/konten-export-format.ts";
 import { kontenImport } from "../merge/konten-import.ts";
-import { kontenZurueck } from "../merge/konten-zurueck.ts";
+import { kontenRueckwegAufheben, kontenZurueck } from "../merge/konten-zurueck.ts";
 import { kontenWiederanwenden } from "../merge/konten-wiederanwenden.ts";
 import { liesPassphrase } from "../merge/konten-passphrase.ts";
 import { pruefeKonten } from "../merge/konten-pruefen.ts";
@@ -370,6 +371,49 @@ test("Rückweg ohne vorhandenen Export: schreibt ihn im selben Lauf, liest ihn z
   for (const r of db.prepare("SELECT fach_a, schluessel_a, hash_a FROM konto__verknuepfung_vorschlag WHERE schluessel_a IS NOT NULL").all() as { fach_a: string; schluessel_a: string; hash_a: string }[])
     assert.equal(r.hash_a, schluesselHash(salzVorher, r.fach_a, r.schluessel_a));
   db.close();
+});
+
+/** Start eines Fach-Workers mit eingeschalteter Schicht: legt er das Konto-Schema an? */
+function startMitSchicht(datei: string): { angelegt: boolean; zeilen: string[] } {
+  const db = new FachDatabase(datei, "mathe");
+  const zeilen: string[] = [];
+  try {
+    return { angelegt: ensureKontoSchema(db, { KONTO_SCHICHT: "an", FAECHER: FAECHER4.join(",") }, (z) => zeilen.push(z)), zeilen };
+  } finally {
+    db.close();
+  }
+}
+
+test("Rückweg-Sperre: Echtlauf mit KONTO_SCHICHT=an verweigert; danach legt ein Start mit Schicht kein leeres Schema an, bis der Import es tut", async () => {
+  const { ordner, datei } = await bereite();
+  const salzVorher = lesen<{ value: string }>(datei, "SELECT value FROM konto__meta WHERE key = 'sperr_salz'")[0].value;
+  assert.equal(await fehlerCode(() => kontenZurueck(ordner, { passphrase: PW, ausfuehren: true, ohneSicherung: true, env: { KONTO_SCHICHT: " AN " } })), "schicht-an");
+  assert.equal(hatKonto(datei), true, "nichts entfernt");
+  const z = await kontenZurueck(ordner, { passphrase: PW, ausfuehren: true, ohneSicherung: true, jetzt: JETZT, env: { KONTO_SCHICHT: "aus" } });
+  assert.equal(hatKonto(datei), false);
+  { const db = offen(datei); assert.equal(rueckwegMarke(db), JETZT); db.close(); }
+  // Neustart mit eingeschalteter Schicht (Fehler in der .env): kein leeres Schema, kein neues Salz, eine Zeile im Protokoll
+  const start = startMitSchicht(datei);
+  assert.equal(start.angelegt, false);
+  assert.equal(hatKonto(datei), false);
+  assert.match(start.zeilen.join(" "), /Rückweg/);
+  // der Import legt das Schema an und hebt die Sperre in derselben Transaktion auf
+  const im = await kontenImport(ordner, { datei: z.export.datei!, passphrase: PW, ohneSicherung: true, jetzt: "2026-12-15T10:00:00.000Z" });
+  assert.equal(im.personen.konflikte, 0);
+  assert.equal(hatKonto(datei), true);
+  { const db = offen(datei); assert.equal(sperrSalz(db), salzVorher, "das Salz aus der Datei"); db.close(); }
+  { const db = offen(datei); assert.equal(rueckwegMarke(db), null); db.close(); }
+  assert.equal(startMitSchicht(datei).angelegt, true);
+});
+
+test("Rückweg-Sperre: ein gescheiterter Import lässt sie stehen; konten-rueckweg-aufheben ist der bewusste Neubeginn", async () => {
+  const { ordner, datei } = await bereite();
+  await kontenZurueck(ordner, { passphrase: PW, ausfuehren: true, ohneSicherung: true, jetzt: JETZT, env: {} });
+  await assert.rejects(() => kontenImport(ordner, { datei: "gibt-es-nicht.enc", passphrase: PW, ohneSicherung: true }));
+  { const db = offen(datei); assert.equal(rueckwegMarke(db), JETZT); db.close(); }
+  assert.equal(kontenRueckwegAufheben(ordner), JETZT);
+  assert.equal(kontenRueckwegAufheben(ordner), null, "zweiter Aufruf: nichts mehr da");
+  assert.equal(startMitSchicht(datei).angelegt, true, "danach ein leeres Konto");
 });
 
 test("Import: Widerspruch zur Sperrliste bricht ab (nichts geändert), mit --widersprueche-hinnehmen läuft er und zählt; fremdes Salz mit Sperrmarken ohne Klartext bricht ab", async () => {

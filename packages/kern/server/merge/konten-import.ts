@@ -15,9 +15,10 @@
 // „rollen“, „kollision“, „doppelt-im-fach“), der Stand nicht gleich dem der Datei ist oder Zeilen verworfen wurden. Ein zweiter Versuch (nach
 // konten-trennen oder einer Korrektur) bleibt dann möglich; der Import ist wiederholbar (was schon da ist, zählt als „vorhanden“).
 //
-// Reihenfolge (Betrieb): konten-zurueck, KONTO_SCHICHT wieder an und die Fächer NEU STARTEN, dann sofort konten-import im Stillstand, und erst
-// danach die Fächer wieder für Nutzer freigeben. So liegen im Konto noch keine Sperrmarken gelöschter Kinder mit dem neuen Salz. Gibt es sie doch
-// (ein Kind wurde nach dem Wiedereinschalten gelöscht), bricht der Import mit „salz“ ab; ihr Klartext ist weg, sie lassen sich nicht auf das
+// Reihenfolge (Betrieb): konten-zurueck setzt die Sperre `konto_rueckweg` (konto/schema.ts): Kein Start legt danach das Schema neu an, auch mit
+// KONTO_SCHICHT=an nicht. Wiedereinschalten: konten-import im Stillstand (legt das Schema selbst an und hebt die Sperre in derselben Transaktion
+// auf), danach KONTO_SCHICHT=an und den Container neu anlegen. Damit gibt es keine Zeit, in der ein leeres Konto Anmeldungen annimmt. Liegen
+// trotzdem Sperrmarken gelöschter Kinder mit einem neuen Salz vor (die Sperre wurde von Hand aufgehoben), bricht der Import mit „salz“ ab; ihr Klartext ist weg, sie lassen sich nicht auf das
 // Salz der Datei umrechnen. Mit --sperrmarken-verlieren werden sie ausdrücklich verworfen (ihre Zahl steht im Bericht), sonst bleibt nur, den
 // Stand vor dem Import wiederherzustellen. Konto-Rechte: Hängt an einer Person, die zusammengeführt werden müsste, ein Einzelkind-Recht, das nicht
 // aus der Datei stammt, wird sie nicht zusammengeführt (Konflikt „kinderrechte“): Das Recht würde sonst ungefragt auf alle Fächer der Person übergehen.
@@ -36,7 +37,7 @@ import { kontoAudit } from "../konto/audit.ts";
 import { sperrmarkenVerfall } from "../konto/loeschkette.ts";
 import { abmeldeMarke, KontoFehler, zusammenfuehrenInTransaktion } from "../konto/operationen.ts";
 import { personDerFachPerson, zielPerson } from "../konto/personen.ts";
-import { KONTO_SCHEMA_VERSION, kontoSchemaInTransaktion } from "../konto/schema.ts";
+import { KONTO_SCHEMA_VERSION, hebeRueckwegMarkeAuf, kontoSchemaInTransaktion } from "../konto/schema.ts";
 import { schluesselHash, sperrSalz } from "../konto/vorschlaege.ts";
 import { wendeAbmeldungenAn, type AbmeldungenBericht } from "./abmeldungen.ts";
 import { existiert } from "./dateien.ts";
@@ -125,6 +126,8 @@ function haengeAn(db: DatabaseSync, personId: string, p: FachPerson, quelle: "au
 function spieleEin(db: DatabaseSync, ex: ExportDokument, opt: { jetzt: string; widerspruecheHinnehmen: boolean; sperrmarkenVerlieren: boolean }): Omit<ImportBericht, "trocken" | "abmeldungen" | "sicherung" | "dateiGeloescht" | "behaltenGruende" | "standGleich" | "abweichendeAbschnitte" | "warnungen"> {
   const jetzt = opt.jetzt;
   kontoSchemaInTransaktion(db);
+  // die Sperre nach konten-zurueck fällt mit dem Zurückspielen (in derselben Transaktion: scheitert der Import, bleibt sie stehen)
+  hebeRueckwegMarkeAuf(db);
 
   // 1. Salz der Sperrmarken: die Hashes der Datei gelten nur mit ihrem Salz
   let salz: "gleich" | "ersetzt" = "gleich";

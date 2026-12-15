@@ -11,7 +11,7 @@
 #                           drei braucht den Stillstand (das Werkzeug verweigert ihn ohnehin, solange die Datei offen ist; das Skript lässt ihn gar nicht erst durch)
 #   stillstand <befehl> …   Container anhalten, den Befehl in einem zweiten Gefäß mit demselben Datenordner ausführen (ohne Netz), Container
 #                           wieder starten (auch nach einem Fehler), Probe bis „gesund“: konten-verknuepfen, -zurueck, -export, -import,
-#                           -wiederanwenden, -abmeldungen-anwenden, -bereinigen, sichern, checkpoint
+#                           -wiederanwenden, -rueckweg-aufheben, -abmeldungen-anwenden, -bereinigen, sichern, checkpoint
 # konten-verknuepfen: Der Echtlauf braucht ausdrücklich --ausfuehren (Abweichung vom Plan, der „ohne --trocken“ nennt: sicherer, ohne das Flag läuft
 # immer nur der Trockenlauf auf einer Kopie). Beispiel: stillstand konten-verknuepfen --ausfuehren --vergleiche-mit <Bericht-des-Trockenlaufs>
 # --tty: interaktiv (Passphrase von konten-export, -import und -zurueck wird eingegeben, nie als Argument übergeben)
@@ -61,7 +61,7 @@ esac
 
 # Befehl: nur aus der Liste des Modus, Argumente ohne Shell-Zeichen
 ERLAUBT_LIVE=" konten-trennen konten-zusammenfuehren konten-sperren konten-entsperren konten-bereinigen konten-auskunft konten-loeschen konten-protokoll konten-abmeldungen-anwenden konten-inventar konten-pruefen konten-export konten-import konten-zurueck konten-wiederanwenden checkpoint sichern "
-ERLAUBT_STILLSTAND=" konten-verknuepfen konten-zurueck konten-export konten-import konten-wiederanwenden konten-abmeldungen-anwenden konten-bereinigen sichern checkpoint "
+ERLAUBT_STILLSTAND=" konten-verknuepfen konten-zurueck konten-export konten-import konten-wiederanwenden konten-rueckweg-aufheben konten-abmeldungen-anwenden konten-bereinigen sichern checkpoint "
 ARGS_TEXT=""
 if [ "$MODUS" != pruefen ]; then
   [ ${#BEFEHL[@]} -ge 1 ] || { echo "✗ Es fehlt der Befehl. $USAGE" >&2; exit 2; }
@@ -177,23 +177,7 @@ fi
 # Der Server liefert nur die Zeilen „KONTO_SCHICHT=…“ (nie die übrige Umgebung mit Geheimnissen), die Auswertung läuft hier und liest den Wert wie
 # schalter.ts (Menge AN: an, ein, ja, true, 1, on; Groß- und Kleinschreibung, Leerzeichen und Anführungszeichen egal) und wie dotenv (optionales
 # export, Anführungszeichen, Kommentarrest; bei Wiederholung gilt die letzte Zeile). Kann der Container oder die .env nicht gelesen werden, bricht das Skript ab.
-SCHICHT_AN=" an ein ja true 1 on "
-konto_schicht_wert() {  # stdin: Zeilen aus .env oder docker inspect; Ausgabe: Wert der letzten Zeile KONTO_SCHICHT, normalisiert (klein, ohne Rand und Anführungszeichen)
-  local zeile="" z
-  while IFS= read -r z || [ -n "$z" ]; do
-    z="${z%$'\r'}"
-    case "$z" in
-      *KONTO_SCHICHT*) if printf '%s\n' "$z" | grep -Eq '^[[:space:]]*(export[[:space:]]+)?KONTO_SCHICHT[[:space:]]*='; then zeile="$z"; fi ;;
-    esac
-  done
-  [ -n "$zeile" ] || return 0
-  printf '%s\n' "$zeile" | sed -E \
-    -e 's/^[[:space:]]*(export[[:space:]]+)?KONTO_SCHICHT[[:space:]]*=[[:space:]]*//' \
-    -e "s/^\"([^\"]*)\".*\$/\\1/" -e "s/^'([^']*)'.*\$/\\1/" \
-    -e 's/^#.*$//' -e 's/[[:space:]]+#.*$//' \
-    | tr -d "\"'" | tr '[:upper:]' '[:lower:]' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
-}
-konto_schicht_an() { case "$SCHICHT_AN" in *" $1 "*) [ -n "$1" ] ;; *) return 1 ;; esac; }
+. scripts/konten-schicht.sh   # konto_schicht_wert, konto_schicht_an (gemeinsam mit scripts/konten-produktion.sh)
 if [ "$ZURUECK_ECHT" = 1 ] && [ "$TROCKEN" = 0 ]; then
   zeilen_container="$(remote "e=\$($DOCKER inspect $NAME --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null) || exit 1; printf '%s\n' \"\$e\" | grep -E '^[[:space:]]*(export[[:space:]]+)?KONTO_SCHICHT[[:space:]]*=' || true")" || {
     echo "✗ Die Umgebung von $NAME ist nicht lesbar: die Schicht lässt sich nicht prüfen. Es wird nichts geändert." >&2; exit 1; }
@@ -207,17 +191,25 @@ if [ "$ZURUECK_ECHT" = 1 ] && [ "$TROCKEN" = 0 ]; then
   fi
 fi
 
-# stillstand: anhalten, im zweiten Gefäß ausführen, in jedem Fall wieder starten, Probe
+# stillstand: anhalten, im zweiten Gefäß ausführen, in jedem Fall wieder starten, Probe. HUP und PIPE ignoriert: auch nach abgerissener
+# Verbindung (besonders mit --tty) läuft der Ablauf bis zum Start durch.
 echo "→ $NAME wird angehalten (Stillstand aller Fächer), Befehl:${ARGS_TEXT}"
 ABLAUF="set +e; cd '$REMOTE_DIR'
+  trap '' HUP PIPE
+  trap 'echo \"  (Abbruch nicht möglich: der Ablauf startet $NAME in jedem Fall wieder)\" >&2' INT TERM QUIT
   IMG=\$($DOCKER inspect $NAME --format '{{.Config.Image}}' 2>/dev/null)
   [ -n \"\$IMG\" ] || { echo '✗ Container $NAME nicht gefunden.' >&2; exit 1; }
   uid=\$(stat -c %u data); gid=\$(stat -c %g data)
   src=\$($DOCKER inspect $NAME --format '{{range .Mounts}}{{if eq .Destination \"/data\"}}{{.Source}}{{end}}{{end}}' 2>/dev/null)
   [ -n \"\$src\" ] && [ \"\$(readlink -f \"\$src\")\" = \"\$(readlink -f \"\$PWD/data\")\" ] || { echo '✗ Der /data-Mount von $NAME ist nicht $REMOTE_DIR/data: es wird nichts angehalten.' >&2; exit 1; }
   $DOCKER stop $NAME >/dev/null 2>&1
-  $DOCKER run --rm ${RUN_FLAGS:+$RUN_FLAGS }--network none -u \$uid:\$gid -v \"\$PWD/data:/data\" -e DATA_DIR=/data \"\$IMG\" $TOOL${ARGS_TEXT} --ordner /data
+  if [ \"\$($DOCKER inspect $NAME --format '{{.State.Running}}' 2>/dev/null)\" != false ]; then
+    echo '✗ $NAME ließ sich nicht anhalten: der Befehl läuft nicht. Zustand prüfen: docker ps -a --filter name=$NAME' >&2; exit 1
+  fi
+  GEF=$NAME-konten-\$\$
+  $DOCKER run --rm ${RUN_FLAGS:+$RUN_FLAGS }--network none --name \"\$GEF\" -u \$uid:\$gid -v \"\$PWD/data:/data\" -e DATA_DIR=/data \"\$IMG\" $TOOL${ARGS_TEXT} --ordner /data
   rc=\$?
+  $DOCKER wait \"\$GEF\" >/dev/null 2>&1   # nach abgerissener Verbindung erst starten, wenn das Gefäß fertig ist
   $DOCKER start $NAME >/dev/null 2>&1 || { echo '✗ $NAME ließ sich nicht wieder starten.' >&2; exit 1; }
   ok=0
   for i in \$(seq 1 60); do

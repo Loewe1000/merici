@@ -191,6 +191,57 @@ test("zwei Lehrkräfte: beide Codes gelten, jede sieht und zieht nur die eigenen
   });
 });
 
+test("Rückfall KONTO_SITZUNG=aus: Karte „Merici“ gibt eine feste Fach-Sitzung nur in diesem Fach, ohne Konto-Cookie; Zurückziehen beendet sie", async () => {
+  let w!: ReturnType<typeof welt>;
+  let code = "";
+  await mitUmgebung(MIT, async () => {
+    w = welt();
+    code = (await w.alleFaecher(w.ids.t, [w.ids.kid])).codes[0]!.code;
+  });
+  await mitUmgebung({ ...MIT, KONTO_SITZUNG: "aus" }, async () => {
+    const g = new Glas();
+    const r = await w.json("POST", "/api/login-code", g, { code });
+    assert.equal(r.status, 200, await r.clone().text());
+    assert.deepEqual(await r.json(), { ok: true });
+    assert.equal(g.wert(KONTO), undefined, "keine Konto-Sitzung im Rückfall");
+    assert.ok(g.wert(SESSION_COOKIE), "Fach-Sitzung sofort");
+    assert.equal(await w.wer(g), w.ids.kid);
+    const sliding = get<{ sliding: number }>(w.db, "SELECT sliding FROM sessions ORDER BY created_at DESC LIMIT 1")!.sliding;
+    assert.equal(sliding, 0, "fest wie jede Code-Sitzung");
+    // die Lehrkraft zieht den Code zurück (auch im Rückfall möglich, über die Konto-Tabellen): die Fach-Sitzung endet
+    await mitUmgebung(MIT, async () => {
+      const liste = (await (await w.json("GET", w.basis, w.lehrer(w.ids.t))).json()) as LoginCodeClass;
+      await w.json("POST", `${w.basis}/revoke`, w.lehrer(w.ids.t), { ids: [liste.konto!.kinder[w.ids.kid]!.eigener!.id] });
+    });
+    assert.equal(await w.wer(g), null);
+  });
+});
+
+test("Rückfall: Kind ohne Zuordnung in diesem Fach bekommt 409 (kein Fehlversuch), ohne Schicht zählt der Code als falsch", async () => {
+  let w!: ReturnType<typeof welt>;
+  let code = "";
+  await mitUmgebung(MIT, async () => {
+    w = welt();
+    code = (await w.alleFaecher(w.ids.t, [w.ids.kid])).codes[0]!.code;
+  });
+  await mitUmgebung({ ...MIT, KONTO_SITZUNG: "aus" }, async () => {
+    // die Fach-Zeile des Kindes ist hier keine Kind-Zeile mehr (Rolle gewechselt): kein Zugang in diesem Fach
+    run(w.db, "UPDATE users SET role = 'teacher' WHERE id = ?", w.ids.kid);
+    for (let i = 0; i < FAILS_PER_IP + 2; i++) {
+      const r = await w.json("POST", "/api/login-code", null, { code });
+      assert.equal(r.status, 409);
+    }
+    const genutzt = () => w.roh().prepare("SELECT zuletzt_genutzt AS z FROM konto__login_code").get()?.z ?? null;
+    assert.equal(genutzt(), null, "abgewiesen: keine Nutzung in der Statistik");
+    run(w.db, "UPDATE users SET role = 'student' WHERE id = ?", w.ids.kid);
+    assert.equal((await w.json("POST", "/api/login-code", null, { code })).status, 200, "die Drossel hat nichts gezählt");
+    assert.ok(genutzt(), "nach der gelungenen Anmeldung vermerkt");
+  });
+  await mitUmgebung(OHNE, async () => {
+    assert.equal((await w.json("POST", "/api/login-code", null, { code })).status, 400, "Schalter aus: wie vorher");
+  });
+});
+
 test("Drossel: falsche Codes zählen wie bisher, auch mit Codes für alle Fächer", async () => {
   await mitUmgebung(MIT, async () => {
     const w = welt();

@@ -81,8 +81,8 @@
 .konto-seite .button.primary:disabled, html[data-role] .konto-seite .button.primary:disabled {
   opacity: 1; background: var(--surface-2, #eef0f3); color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); border-color: var(--line-strong, #c9cfdb);
 }
-/* Abmelden: beide Knöpfe gleich breit untereinander; „Überall abmelden“ mit Rückfrage */
+/* Abmelden: Knopf mit fester Mindestbreite; mit Konto-Sitzung (alle Fächer, alle Geräte) mit Rückfrage */
 .konto-abmelden .button { min-width: 15rem; justify-content: flex-start; margin: 0; }
-/* „Überall abmelden“: gleicher Knopf, nur die Schrift kräftiger und in Warnfarbe (folgenreicher), bündig mit dem Text */
+/* Abmelden für alle Fächer: gleicher Knopf, nur die Schrift kräftiger und in Warnfarbe (folgenreicher), bündig mit dem Text */
 .konto-abmelden .button.konto-ueberall { color: var(--accent-2-strong, #a3261b); font-weight: 700; }
 .konto-abmelden-frage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }

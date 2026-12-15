@@ -5,6 +5,7 @@
 #   STUB_KI=0|1 (KI_ANBIETER=aus fehlt/SMTP_HOST da)   STUB_PORT (Port der .env, Standard 8795)   STUB_MOUNT_GLEICH=1 (Ordner = Mount von merici)
 #   STUB_PUBLISHED (veröffentlichter Port von merici)   STUB_PORT_BELEGT=1 (ss zeigt den Port belegt)   STUB_TESTCONTAINER=1 (merici-test läuft)
 #   STUB_IMAGE_VORHER, STUB_IMAGE_NACHHER (Image-ID von merici, erster bzw. spätere Aufrufe)   STUB_FREI_KB (df)   STUB_DB_KB (du)
+#   STUB_LAEUFT (State.Running von merici, Standard true)
 #   STUB_MARKE_KOPIE=0 (data/.testkopie-geprueft fehlt)   STUB_SCHICHT=an (Kurzform: KONTO_SCHICHT=an im Testcontainer), STUB_SCHICHT_CONTAINER / STUB_SCHICHT_ENV (Zeilen), STUB_SCHICHT_FEHLER
 args=("$@")
 # ssh [-n] [-t] [-o X] HOST BEFEHL …: Optionen und Host überspringen
@@ -18,12 +19,15 @@ printf '%s\t%s\001' "$host" "$cmd" >> "${STUB_LOG:?STUB_LOG fehlt}"
 # Standardeingabe: wie das echte ssh: mit -n nichts (/dev/null), sonst alles lesen; mit STUB_STDIN=<Datei> wird sie dort angehängt (belegt, was ankommt)
 if [ "$KEIN_EIN" = 1 ]; then :; elif [ -n "${STUB_STDIN:-}" ]; then cat >> "$STUB_STDIN"; else [ -t 0 ] || cat >/dev/null; fi
 zaehler="${STUB_LOG}.image"
+# STUB_ABRISS=1: der Ablauf im Stillstand (docker stop) endet wie eine abgerissene Verbindung (Ausgang 255)
+[ "${STUB_ABRISS:-0}" = 1 ] && case "$cmd" in *"docker stop"*) exit 255 ;; esac
 case "$cmd" in
   "test -e '"*"STILLGELEGT'") exit 1 ;;
   *"inspect merici --format '{{.Image}}'"*)
     n=$(cat "$zaehler" 2>/dev/null || echo 0); echo $((n + 1)) > "$zaehler"
     if [ "$n" = 0 ]; then echo "${STUB_IMAGE_VORHER:-sha256:aaa}"; else echo "${STUB_IMAGE_NACHHER:-${STUB_IMAGE_VORHER:-sha256:aaa}}"; fi
     exit 0 ;;
+  *"inspect merici --format '{{.State.Running}}'"*) echo "${STUB_LAEUFT:-true}"; exit 0 ;;
   *"inspect merici --format '{{range .Mounts}}"*)
     [ "${STUB_MOUNT_GLEICH:-0}" = 1 ] && echo GLEICH; exit 0 ;;
   *"port merici 8787/tcp"*)

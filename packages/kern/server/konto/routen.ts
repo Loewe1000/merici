@@ -13,6 +13,8 @@ import { entferneKontoAbo, faecherAusText, kontoAboDerPerson, kontoPushKontext, 
 import { alle, eine } from "./db.ts";
 import { personDerFachPerson } from "./personen.ts";
 import { meldeAb } from "./abmelden.ts";
+import { zuordnungMoeglich } from "./deckel.ts";
+import { neuAnmeldenArt } from "./neu-anmelden.ts";
 import { faecherListe, kontoUebersichtAn } from "./schalter.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 
@@ -40,14 +42,19 @@ export function kontoMe(db: DatabaseSync, c: Context, fachUserId: string | null,
     // Code-Sitzung (Paket 15): nur die Fächer als Kind. Eine Fach-Sitzung aus einem Code gehört nie zu einer Person mit Lehrkraft-Zuordnung
     // (entscheideZugang verwirft sie, codeFachSitzungVerworfen), deshalb reicht die Konto-Sitzung hier nur ohne Fach-Person.
     let perCode = false;
-    if (!person && k.sitzungAn) {
-      const sitzung = kontoSitzungDesBrowsers(k, c);
-      person = sitzung?.personId ?? null;
-      perCode = !!sitzung?.perCode;
+    // Konto-Sitzung des Browsers nur ohne Fach-Person (wie vorher: kein Verlängern nebenbei)
+    const sitzung = !person && k.sitzungAn ? kontoSitzungDesBrowsers(k, c) : null;
+    if (sitzung) {
+      person = sitzung.personId;
+      perCode = sitzung.perCode;
     }
     const faecher = person ? faecherDerPerson(k, person, perCode) : [];
     const vorname = vornameImFach(db, k, fachUserId, person);
-    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher, laufend: faecherListe(env), ...(vorname ? { vorname } : {}) };
+    // Merici beendet die IServ-Sitzung nicht: ohne OIDC_NACH_ABMELDEN sagt „Mein Konto“ das beim Abmelden (geteilte Geräte, Plan 2.3). Nur nach
+    // einer Anmeldung über IServ: angemeldete Fach-Person mit IServ-Kennung, sonst eine Konto-Sitzung dieses Browsers, die nicht per Code
+    // entstand. Code-Kinder ohne IServ und lokale Admins sehen den Hinweis nicht.
+    const iservBleibt = neuAnmeldenArt(env) === null && (fachUserId ? fachPersonMitIserv(db, fachUserId) : !!sitzung && !sitzung.perCode);
+    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher, laufend: faecherListe(env), ...(vorname ? { vorname } : {}), ...(iservBleibt ? { iservBleibt } : {}) };
   });
 }
 
@@ -61,6 +68,20 @@ export function vornameAus(name: string | null | undefined): string | null {
  * Vorname der angemeldeten Person aus der Fach-Zeile DIESES Fachs (über die Fach-Verbindung): die Fach-Person der Anfrage, sonst die Zuordnung der
  * Konto-Person in diesem Fach. Ohne Zeile hier null (die Startseite fragt dann ein anderes Fach der Person).
  */
+/**
+ * Hat sich die Fach-Person über den IServ aus der .env angemeldet (Kennung sub oder iserv_uuid)? Dieselbe Abgrenzung wie der Deckel
+ * (zuordnungMoeglich): Anbieter aus der Verwaltung (sub „sso:…“, Zeile in user_identities, etwa Microsoft), lokale Admins und Demo zählen
+ * nicht, sonst läsen sie „Deine Anmeldung bei IServ bleibt …“. Ohne Fach-Person oder bei einem Fehler: nein.
+ */
+function fachPersonMitIserv(db: DatabaseSync, fachUserId: string | null): boolean {
+  if (!fachUserId) return false;
+  try {
+    // SELECT *: ältere Fach-Schemata haben die Spalte iserv_uuid nicht
+    const zeile = db.prepare("SELECT * FROM users WHERE id = ?").get(fachUserId) as Record<string, unknown> | undefined;
+    return !!zeile && zuordnungMoeglich(db, zeile);
+  } catch { return false; }
+}
+
 function vornameImFach(db: DatabaseSync, k: KontoKontext, fachUserId: string | null, person: string | null): string | null {
   const userId = fachUserId ?? (person ? eine<{ user_id: string }>(k.roh, "SELECT user_id FROM konto__zuordnung WHERE person_id = ? AND fach = ?", person, k.fach)?.user_id ?? null : null);
   if (!userId) return null;

@@ -552,7 +552,7 @@ interface UeSaat {
 }
 
 const ueUmgebung = (port: number, extra: Record<string, string> = {}): Record<string, string> => ({
-  FAECHER: UE_FAECHER.join(","), KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", KONTO_UEBERSICHT: "an", KONTO_ADMIN_UUIDS: UE_ADMIN_UUID,
+  FAECHER: UE_FAECHER.join(","), KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", KONTO_UEBERSICHT: "an", KONTO_ADMIN_UUIDS: UE_ADMIN_UUID, KONTO_CODE_GEHEIMNIS: "u".repeat(40),
   PUBLIC_URL: `http://localhost:${port}`, ...fachPortsUmgebung(port), ...extra,
 });
 

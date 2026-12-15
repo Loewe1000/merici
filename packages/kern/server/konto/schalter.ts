@@ -5,8 +5,10 @@
 //                Schema konto__*, Zuordnungen, Identitätsabgleich. Standard AUS: ohne den Schalter legt der Code nichts an und
 //                verhält sich wie vorher. Die Zahl der Fächer allein schaltet nie ein.
 // KONTO_SITZUNG  je Fach (MATHE__KONTO_SITZUNG …; der Verteiler gibt jedem Worker nur seinen eigenen Wert als KONTO_SITZUNG): Ausstellung und
-//                Annahme der Konto-Sitzung (Cookie __Host-mer_session) und der Cookie-Wächter. Standard AUS. Sperre, Abmelde-Marke und das
-//                Löschen einer alten Konto-Sitzung beim Login laufen unabhängig davon, sobald die Schicht an ist (Plan 2.3, Geltungsbereich).
+//                Annahme der Konto-Sitzung (Cookie __Host-mer_session) und der Cookie-Wächter. Standard AUS. Sperre, die Prüfung vorhandener
+//                Abmelde-Marken und das Löschen einer alten Konto-Sitzung beim Login laufen unabhängig davon, sobald die Schicht an ist (Plan 2.3,
+//                Geltungsbereich). Eine neue Abmelde-Marke (Abmelden auf allen Geräten und in allen Fächern) setzt nur ein Fach mit KONTO_SITZUNG=an
+//                (konto/abmelden.ts): Mit „aus“ gilt Abmelden wie vorher nur für den Browser. Dazu der Deckel alter Fach-Sitzungen (konto/deckel.ts).
 // KONTO_SESSION_DAYS  Dauer der Konto-Sitzung in Tagen (gleitend), ohne Fach-Präfix, Standard 30.
 // KONTO_MCP_ABLAUF  global, ohne Fach-Präfix. Ablauf der MCP-Schlüssel (90 Tage ab last_used_at, nie benutzt ab created_at) und frische
 //                Anmeldung (Fach-Sitzung jünger als 15 Minuten) für das Neuerzeugen eines Schlüssels (konto/mcp-ablauf.ts, Plan 2.3).

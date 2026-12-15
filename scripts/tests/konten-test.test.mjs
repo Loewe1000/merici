@@ -177,7 +177,8 @@ test("stillstand: Container anhalten, zweites Gefäß ohne Netz mit demselben Da
   assert.match(ablauf, /--network none/);
   assert.match(ablauf, /-v "\$PWD\/data:\/data"/);
   assert.match(ablauf, new RegExp(`konten-verknuepfen --trocken-lauf --ordner /data`));
-  assert.match(ablauf, /rc=\$\?\n\s+docker start/, "der Rückgabewert wird gemerkt, der Start folgt auch nach einem Fehler");
+  assert.match(ablauf, /rc=\$\?\n\s+docker wait "\$GEF"[^\n]*\n\s+docker start/, "der Rückgabewert wird gemerkt, nach dem Ende des Gefäßes folgt der Start auch nach einem Fehler");
+  assert.ok(ablauf.indexOf("trap '' HUP PIPE") >= 0 && ablauf.indexOf("trap '' HUP PIPE") < stop, "abgerissene Verbindung hält den Ablauf nicht an");
   assert.match(ablauf, /Health\.Status/);
   assert.match(ablauf, /exit \$rc/);
   assert.deepEqual(beruehrtProduktion(r.zeilen), []);

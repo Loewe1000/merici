@@ -25,7 +25,7 @@ import { inTransaktion, kontoSchemaDa } from "../konto/db.ts";
 import { MERICI_ANWENDUNG } from "../fach-db/fach-database.ts";
 import { KontoFehler } from "../konto/operationen.ts";
 import { zielPerson } from "../konto/personen.ts";
-import { kontoSchemaInTransaktion } from "../konto/schema.ts";
+import { hebeRueckwegMarkeAuf, kontoSchemaInTransaktion } from "../konto/schema.ts";
 import { istGesperrtesPaar, legeVorschlagAn, type Grund, type VorschlagSeite } from "../konto/vorschlaege.ts";
 import { existiert } from "./dateien.ts";
 import { FAECHER } from "./faecher.ts";
@@ -305,6 +305,9 @@ async function fuehreAus(db: DatabaseSync, opt: VerknuepfenOptionen, probelauf: 
   inTransaktion(db, () => {
     const schemaNeu = !kontoSchemaDa(db);
     kontoSchemaInTransaktion(db);
+    // Ein ausdrücklicher Echtlauf im Stillstand legt das Konto bewusst an: Die Sperre nach konten-zurueck (gegen das stille Neuanlegen beim Start)
+    // fällt damit. Der Import danach führt die Personen zusammen und setzt das alte Salz ein (konten-import.ts, Reihenfolge der Zuordnung).
+    hebeRueckwegMarkeAuf(db);
     const vorherLeer = zahlDa(db, "SELECT count(*) AS n FROM konto__zuordnung") === 0 && zahlDa(db, "SELECT count(*) AS n FROM konto__person") === 0;
 
     // Soll und Ist gelten streng nur auf leerem Konto ohne Sperrliste (sonst ist nicht alles verknüpfbar, was der Plan verknüpfbar nennt)

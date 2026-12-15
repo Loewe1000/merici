@@ -2,9 +2,14 @@
 // Fach-Tabellen bleiben, wie sie sind (Hash vor und nach, sonst alles zurückgenommen). Verloren gehen damit die Entscheidungen von Menschen
 // (manuelle Verknüpfungen, bestätigte und abgelehnte Zweifelsfälle, Sperren, Sperrliste, Klassenlehrkraft und Rechte, Audit). Deshalb verlangt der
 // Befehl einen Export und die Passphrase dazu, und der Export bindet seinen Stand an das Entfernen.
-// Auch die Anmeldecodes für alle Fächer (konto__login_code, Paket 15) gehen verloren, und der Export nimmt sie nicht mit (nach
-// konten-wiederanwenden sind sie ebenfalls weg): Ausgeteilte Karten „Merici“ gelten danach still nicht mehr. Kinder ohne IServ brauchen dann
-// neue Codes je Fach. Vor dem Rückweg die Lehrkräfte informieren (Betriebsanleitung).
+// Ebenso verloren und nicht im Export (nach konten-import und konten-wiederanwenden ebenfalls weg):
+//   - die Anmeldecodes für alle Fächer (konto__login_code, Paket 15): Ausgeteilte Karten „Merici“ gelten danach nicht mehr, der QR-Link
+//     /anmelden antwortet mit 404. Alte Fach-Codes, die beim Nachdruck durch Merici-Karten ersetzt wurden, bleiben zurückgezogen. Kinder ohne
+//     IServ brauchen dann neue Karten je Fach;
+//   - die Push-Abos der Merici-App an der Wurzel (konto__push_abo): Die installierte App bekommt still keine Mitteilungen mehr;
+//   - die Einstellungen „In allen Fächern“ der Mitteilungen (konto__benachrichtigung): Es gelten wieder die Einstellungen je Fach (push_prefs);
+//   - Konto-Sitzungen, Codes-Sitzungsvermerke und das Audit (bleibt nur in der Sicherung).
+// Vor dem Rückweg die Lehrkräfte informieren (apps/merici-alle/README.md, Abschnitt „Konten: Export und Rückweg“).
 //
 // Ablauf (Plan 4.4, Runde 6; nur bei gestopptem Container, die Datei wird gesperrt, läuft noch etwas, bricht der Befehl mit „laeuft“ ab):
 //   1. Export: Ohne `exportDatei` schreibt dieser Befehl den Export selbst, im selben Lauf bei gestoppten Workern (Name konten-export-<Zeit>.enc im
@@ -15,13 +20,18 @@
 //      widerrufen: Ohne das lebten die Fach-Cookies nach dem Entfernen wieder auf (die Fächer prüfen dann keine Marke mehr).
 //   3. Sicherung der Gesamtdatei (geprüft), außer `ohneSicherung`.
 //   4. Entfernen in einer Transaktion (Fremdschlüssel aus, damit die Reihenfolge keine Rolle spielt), danach Prüfung: keine konto__*-Tabelle, Fach-Hash gleich.
-// Das Löschprotokoll (.konten-loeschprotokoll) und die Exportdatei bleiben im Datenordner liegen. Das Aktivieren von KONTO_SCHICHT=aus vor dem
-// Neustart ist Sache des Betreibers (scripts/konten-test.sh prüft es für das Testsystem); sonst legt der Start das Schema leer neu an.
+// Das Löschprotokoll (.konten-loeschprotokoll) und die Exportdatei bleiben im Datenordner liegen. Im selben Schritt setzt der Befehl die Sperre
+// `konto_rueckweg` in merici_meta (konto/schema.ts): Solange sie steht, legt kein Start das Konto-Schema neu an, auch nicht mit KONTO_SCHICHT=an.
+// Sie fällt erst mit dem Echtlauf von konten-import oder ausdrücklich mit konten-rueckweg-aufheben. Zusätzlich verweigert merici-daten den
+// Echtlauf, wenn KONTO_SCHICHT in seiner eigenen Umgebung an ist, und scripts/konten-test.sh sowie scripts/deploy-merici.sh konten prüfen den
+// Container und seine .env vor dem Anhalten.
 // Ohne `ausfuehren` ein Trockenlauf auf einer Kopie (nichts geschrieben, auch keine Exportdatei), Ausgaben nur Zahlen.
 
 import fs from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { KontoFehler } from "../konto/operationen.ts";
+import { hebeRueckwegMarkeAuf, rueckwegMarke, setzeRueckwegMarke } from "../konto/schema.ts";
+import { kontoSchichtAn } from "../konto/schalter.ts";
 import { wendeAbmeldungenAn, type AbmeldungenBericht } from "./abmeldungen.ts";
 import { existiert } from "./dateien.ts";
 import { abweichendeAbschnitte, berechneStand, exportPfad, ladeExport, liesEntscheidungen, schreibeExport, vorhandenerExportPfad, zaehleExport, type ExportZahlen, type Stand } from "./konten-export.ts";
@@ -31,6 +41,8 @@ import { dateiGroesse, mitOnlineKopie, pruefePlatz, sichereGesamt, sicherungsNam
 
 export interface ZurueckOptionen {
   passphrase: string;
+  /** Umgebung des Werkzeugs (Standard process.env): Mit KONTO_SCHICHT=an verweigert der Echtlauf */
+  env?: Record<string, string | undefined>;
   /** vorhandener Export (Dateiname im Datenordner); ohne Angabe schreibt der Befehl den Export selbst */
   exportDatei?: string;
   /** Entfernen wirklich ausführen (die ausdrückliche Bestätigung); ohne: Trockenlauf */
@@ -120,6 +132,8 @@ async function entferne(db: DatabaseSync, ordner: string, opt: ZurueckOptionen, 
     try {
       for (const t of tabellen) db.exec(`DROP TABLE IF EXISTS ${q(t)}`);
       if (kontoTabellenNamen(db).length) throw new Error("Nach dem Entfernen gibt es noch konto__*-Tabellen. Alles zurückgenommen.");
+      // Sperre gegen ein leeres Neuanlegen beim nächsten Start mit KONTO_SCHICHT=an (konto/schema.ts, RUECKWEG_MARKE)
+      setzeRueckwegMarke(db, jetzt);
       const nachher = fachHash(db);
       if (nachher.sha256 !== vorher.sha256 || nachher.zeilen !== vorher.zeilen) throw new KontoFehler("nachweis", "Die Fach-Tabellen haben sich beim Entfernen verändert. Alles zurückgenommen.");
       db.exec(trocken ? "ROLLBACK" : "COMMIT");
@@ -160,6 +174,10 @@ export async function kontenZurueck(ordner: string, opt: ZurueckOptionen): Promi
       { schreibbar: true },
     );
   }
+  // Läuft das Werkzeug mit der Umgebung des Containers (docker compose run, docker exec), sieht es den Schalter: dann nie
+  if (kontoSchichtAn(opt.env ?? process.env)) {
+    throw new KontoFehler("schicht-an", "KONTO_SCHICHT ist an: Erst die Schicht in der .env ausschalten (KONTO_SCHICHT=aus) und den Container neu anlegen, dann den Rückweg im Stillstand ausführen. Nichts geändert.");
+  }
   const db = oeffneImStillstand(datei, opt.wartenMs);
   try {
     pruefeMarke(db, datei);
@@ -168,6 +186,25 @@ export async function kontenZurueck(ordner: string, opt: ZurueckOptionen): Promi
     if (checkpointBusy(db)) console.error("Hinweis: Der Checkpoint nach dem Entfernen war nicht vollständig; vor einem Kopieren der Datei den Befehl checkpoint ausführen.");
     if (fs.existsSync(datei) === false) throw new Error("Die Gesamtdatei fehlt nach dem Lauf.");
     return b;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * konten-rueckweg-aufheben (nur im Stillstand): hebt die Sperre `konto_rueckweg` auf, ohne einen Export zurückzuspielen. Ein bewusster Neubeginn:
+ * Der nächste Start mit KONTO_SCHICHT=an legt ein leeres Konto an (neues Salz, keine Sperrliste, keine Sperren). Liefert den Zeitpunkt des
+ * Rückwegs oder null, wenn keine Sperre stand.
+ */
+export function kontenRueckwegAufheben(ordner: string, wartenMs?: number): string | null {
+  const datei = gesamtPfad(ordner);
+  if (!existiert(datei)) throw new Error(`${datei} fehlt.`);
+  const db = oeffneImStillstand(datei, wartenMs);
+  try {
+    pruefeMarke(db, datei);
+    const zeit = rueckwegMarke(db);
+    if (zeit) hebeRueckwegMarkeAuf(db);
+    return zeit;
   } finally {
     db.close();
   }

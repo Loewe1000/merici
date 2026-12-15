@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 const WERKZEUG = path.join(ROOT, "apps/merici-alle/env-zusammenfuehren.mjs");
 const { leseEnv, fuehreZusammen } = (await import(WERKZEUG)) as {
   leseEnv: (t: string) => Map<string, string>;
-  fuehreZusammen: (q: Record<string, Map<string, string>>, o: { publicUrl: string; zusatz?: string[] }) => { zeilen: string[]; bericht: { name: string; art: string; faecher: string[] }[] };
+  fuehreZusammen: (q: Record<string, Map<string, string>>, o: { publicUrl: string; zusatz?: string[]; geheimnis?: () => string }) => { zeilen: string[]; bericht: { name: string; art: string; faecher: string[] }[] };
 };
 const { fachUmgebung } = (await import(path.join(ROOT, "apps/merici-alle/faecher.mjs"))) as {
   fachUmgebung: (fach: string, env: Record<string, string>, o: { publicUrl: string; hops: number; datenOrdner: string }) => Record<string, string>;
@@ -65,6 +65,19 @@ test("Zusammenführen: Gleiches einmal, Abweichendes und Geheimnisse je Fach, Al
   // weggelassen
   for (const n of ["DATABASE_PATH", "MERICIMATHE_PORT", "ANGELEKTRON_PORT", "MATHE__DATABASE_PATH"]) assert.equal(env[n], undefined, n);
   assert.deepEqual(bericht.filter((b) => b.art === "weggelassen").map((b) => b.name).sort(), ["ANGELEKTRON_PORT", "DATABASE_PATH", "MERICIMATHE_PORT", "PUBLIC_URL"]);
+});
+
+test("KONTO_CODE_GEHEIMNIS: ohne Wert in den Quellen ein neues, zufälliges (ohne gemeinsames SESSION_SECRET gäbe es sonst keines); vorhandenes bleibt", () => {
+  const { zeilen, bericht } = fuehreZusammen({ mathe: leseEnv(MATHE), physik: leseEnv(PHYSIK) }, { publicUrl: "https://merici.example", geheimnis: () => "x".repeat(43) });
+  const env = alsEnv(zeilen);
+  assert.equal(env.KONTO_CODE_GEHEIMNIS, "x".repeat(43));
+  assert.deepEqual(bericht.find((b) => b.name === "KONTO_CODE_GEHEIMNIS"), { name: "KONTO_CODE_GEHEIMNIS", art: "neu", faecher: [] });
+  const zufall = alsEnv(fuehreZusammen({ mathe: leseEnv(MATHE) }, { publicUrl: "https://m.example" }).zeilen).KONTO_CODE_GEHEIMNIS;
+  assert.ok(zufall.length >= 32, "mindestens 32 Zeichen (schalter.ts verwirft kürzere)");
+  assert.notEqual(zufall, alsEnv(fuehreZusammen({ mathe: leseEnv(MATHE) }, { publicUrl: "https://m.example" }).zeilen).KONTO_CODE_GEHEIMNIS);
+  const mit = leseEnv("KONTO_CODE_GEHEIMNIS=" + "g".repeat(40) + "\n");
+  const env2 = alsEnv(fuehreZusammen({ mathe: mit, physik: new Map(mit) }, { publicUrl: "https://m.example" }).zeilen);
+  assert.equal(env2.KONTO_CODE_GEHEIMNIS, "g".repeat(40));
 });
 
 test("Gleiches Geheimnis in beiden Fächern bleibt trotzdem je Fach (verschlüsselte Einstellungen hängen am Fach)", () => {

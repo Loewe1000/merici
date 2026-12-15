@@ -52,11 +52,14 @@
 //                                                  Transaktion); löscht die Datei danach nur, wenn nichts übrig blieb (nicht mit --behalten, nicht bei Konflikten, abweichendem
 //                                                  Stand oder verworfenen Zeilen: der Grund steht in der Ausgabe). Bricht ohne --widersprueche-hinnehmen ab, wenn die Sperrliste
 //                                                  einer bestehenden Verknüpfung widerspricht, und ohne --sperrmarken-verlieren, wenn im Konto schon Sperrmarken gelöschter
-//                                                  Kinder mit dem neuen Salz liegen. Reihenfolge: erst konten-import, dann die Fächer wieder für Nutzer freigeben
+//                                                  Kinder mit dem neuen Salz liegen. Hebt die Sperre nach konten-zurueck auf. Reihenfolge: erst konten-import, dann KONTO_SCHICHT=an und Neustart
 //   konten-zurueck [--export NAME] [--ausfuehren] [--ohne-sicherung] [--passphrase-stdin]
 //                                                  entfernt alle konto__*-Tabellen (Rückweg); Fach-Tabellen unverändert (Hash vorher/nachher). Ohne --ausfuehren ein Trockenlauf
 //                                                  auf einer Kopie. --ausfuehren NUR im Stillstand; ohne --export schreibt der Befehl den Export im selben Lauf, mit --export muss
 //                                                  dessen Stand dem aktuellen entsprechen (sonst Abbruch, nichts entfernt). Sitzungen gesperrter Personen werden vorher gelöscht
+//                                                  und setzt die Sperre `konto_rueckweg` (kein Start legt das Schema neu an, bis konten-import lief). Verweigert den Echtlauf,
+//                                                  wenn KONTO_SCHICHT in der eigenen Umgebung an ist
+//   konten-rueckweg-aufheben                       NUR im Stillstand: hebt die Sperre nach konten-zurueck ohne Import auf (bewusster Neubeginn mit leerem Konto)
 //   konten-wiederanwenden [--ausfuehren] [--auch-schluessel] [--ohne-sicherung]
 //                                                  wendet das Löschprotokoll nach einer Wiederherstellung der Datenbank erneut an (gelöschte Kinder und Personen, Sperren,
 //                                                  Abmelde-Marken). Löschen nur über (Fach, users.id); Treffer nur über einen Schlüssel nur mit --auch-schluessel. Ohne --ausfuehren
@@ -96,7 +99,7 @@ import { kontenExport } from "../server/merge/konten-export.ts";
 import { kontenImport } from "../server/merge/konten-import.ts";
 import { liesPassphrase } from "../server/merge/konten-passphrase.ts";
 import { kontenWiederanwenden } from "../server/merge/konten-wiederanwenden.ts";
-import { kontenZurueck } from "../server/merge/konten-zurueck.ts";
+import { kontenRueckwegAufheben, kontenZurueck } from "../server/merge/konten-zurueck.ts";
 import { kontenVerknuepfen, type PlanZahlen } from "../server/merge/konten-verknuepfen.ts";
 import {
   checkpoint,
@@ -369,7 +372,12 @@ async function main() {
       for (const [k, v] of Object.entries(b.export.zahlen)) log(`  ${k.padEnd(28)} ${typeof v === "object" ? JSON.stringify(v) : v}`);
       for (const f of b.abmeldungen) log(`  ${f.fach.padEnd(11)} ${f.sessionsGeloescht} Fach-Sitzung(en) gelöscht, ${f.schluesselWiderrufen} MCP-Schlüssel widerrufen`);
       log(`  ${b.tabellen} konto__-Tabelle(n) mit ${b.zeilen} Zeile(n) ${b.trocken ? "würden entfernt" : "entfernt"}; Fach-Tabellen vorher und nachher gleich (${b.fachTabellen?.tabellen} Tabellen, ${b.fachTabellen?.zeilen} Zeilen).`);
-      log(b.trocken ? "Trockenlauf auf einer Kopie: nichts geändert. Mit --ausfuehren (im Stillstand) anwenden." : "Konto-Schema entfernt. Vor dem Neustart KONTO_SCHICHT=aus lassen (sonst legt der Start das Schema leer neu an).");
+      log(b.trocken ? "Trockenlauf auf einer Kopie: nichts geändert. Mit --ausfuehren (im Stillstand) anwenden." : "Konto-Schema entfernt, Sperre gesetzt: Kein Start legt es neu an, bis konten-import (oder konten-rueckweg-aufheben) gelaufen ist. KONTO_SCHICHT=aus lassen.");
+      return;
+    }
+    case "konten-rueckweg-aufheben": {
+      const zeit = kontenRueckwegAufheben(ordner);
+      log(zeit ? `Sperre nach dem Rückweg vom ${zeit} aufgehoben: Der nächste Start mit KONTO_SCHICHT=an legt ein LEERES Konto an (ohne die alten Entscheidungen).` : "Es stand keine Sperre nach einem Rückweg: nichts geändert.");
       return;
     }
     case "konten-wiederanwenden": {

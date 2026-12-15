@@ -192,3 +192,46 @@ test("ohne Konto-Schicht ändert ein Konto-Schritt nichts: Anmeldung wie bisher,
     assert.equal(all(db, "SELECT * FROM sessions").length, 1);
   });
 });
+
+test("nach dem Abmelden (OIDC_NACH_ABMELDEN): Merkmal-Cookie, der nächste Start verlangt prompt=login einmal; Schalter aus und ohne Schicht wie vorher", async () => {
+  const mock = await startMockOidc(); mocks.push(mock);
+  const start = async (app: ReturnType<typeof createApp>, cookie?: string) => {
+    const r = await app.request("/auth/iserv/login", cookie ? { headers: { Cookie: cookie } } : {});
+    return { url: new URL(r.headers.get("location")!), cookies: r.headers.getSetCookie() };
+  };
+  const neuApp = (db: Db) => {
+    resetOidcCache();
+    const cfg = { ...config, demoMode: false, demoModeExplicit: false, logRequests: false, sso: { ...config.sso, enabled: true, iservUrl: undefined, issuer: mock.issuer, clientId: mock.clientId, clientSecret: mock.clientSecret, label: "Mit IServ anmelden", redirectUri: `${config.publicUrl}/auth/iserv/callback` } };
+    return createApp({ db, config: cfg, secret: "server-geheimnis", catalog });
+  };
+  const abmelden = async (app: ReturnType<typeof createApp>) => {
+    const r = await app.request("/api/logout", { method: "POST", headers: { Origin: config.publicUrl, "Content-Type": "application/json" } });
+    return r.headers.getSetCookie().filter((z) => z.startsWith("mer_neu_anmelden=1"));
+  };
+  await mitUmgebung({ ...MIT, OIDC_NACH_ABMELDEN: "login" }, async () => {
+    const app = neuApp(openDatabase(":memory:"));
+    const merkmal = await abmelden(app);
+    assert.equal(merkmal.length, 1, "Merkmal gesetzt");
+    assert.match(merkmal[0], /HttpOnly/i);
+    assert.match(merkmal[0], /Path=\//);
+    const erster = await start(app, "mer_neu_anmelden=1");
+    assert.equal(erster.url.searchParams.get("prompt"), "login");
+    assert.ok(erster.cookies.some((z) => /^mer_neu_anmelden=;/.test(z) && /Max-Age=0/i.test(z)), "einmal: das Merkmal wird gelöscht");
+    assert.equal((await start(app)).url.searchParams.get("prompt"), null, "ohne Merkmal wie vorher");
+  });
+  await mitUmgebung({ ...MIT, OIDC_NACH_ABMELDEN: "max_age" }, async () => {
+    const app = neuApp(openDatabase(":memory:"));
+    const s = await start(app, "mer_neu_anmelden=1");
+    assert.equal(s.url.searchParams.get("max_age"), "0");
+    assert.equal(s.url.searchParams.get("prompt"), null);
+  });
+  await mitUmgebung({ ...MIT, OIDC_NACH_ABMELDEN: undefined }, async () => {
+    const app = neuApp(openDatabase(":memory:"));
+    assert.deepEqual(await abmelden(app), [], "Schalter aus: kein Merkmal");
+    assert.equal((await start(app, "mer_neu_anmelden=1")).url.searchParams.get("prompt"), null, "ein altes Merkmal wirkt ohne Schalter nicht");
+  });
+  await mitUmgebung({ ...OHNE, OIDC_NACH_ABMELDEN: "login" }, async () => {
+    const app = neuApp(openDatabase(":memory:"));
+    assert.deepEqual(await abmelden(app), [], "ohne Konto-Schicht (Einzel-Container): kein Merkmal");
+  });
+});

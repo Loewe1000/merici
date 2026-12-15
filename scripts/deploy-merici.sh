@@ -6,6 +6,12 @@
 #   scripts/deploy-merici.sh umstellen   einmalig: einzelne Fach-Container → gemeinsamer Container (Ablauf unten)
 #   scripts/deploy-merici.sh             Update des gemeinsamen Containers (nach der Umstellung, wie deploy-app.sh)
 #   scripts/deploy-merici.sh zurueck     Rückweg: gemeinsamen Container stoppen, die alten Fach-Container wieder starten
+#   scripts/deploy-merici.sh konten [--trocken] [--tty] <pruefen|live|stillstand> [befehl …]
+#                                        Konto-Werkzeuge (merici-daten konten-*) gegen den laufenden Container oder im Stillstand aller Fächer,
+#                                        mit Schutzprüfungen und ausdrücklicher Zustimmung (Ablauf im Kopf von scripts/konten-produktion.sh)
+#   scripts/deploy-merici.sh neu-anlegen [--trocken]
+#                                        Rückfall in Minuten nach einer Änderung der .env (z. B. KONTO_SITZUNG=aus): sichern, Container ohne Bau
+#                                        neu anlegen (docker compose … up -d --no-build), Probe je Fach; mit Zustimmung „merici“
 #
 # Einstellungen in deploy.local.env (Vorlage: deploy.example.env):
 #   SCHULSERVER_HOST                         SSH-Ziel (wie für deploy-app.sh)
@@ -39,7 +45,8 @@
 set -euo pipefail
 
 MODUS="${1:-update}"
-case "$MODUS" in update|pruefen|umstellen|zurueck) ;; *) echo "Aufruf: scripts/deploy-merici.sh [pruefen|umstellen|zurueck]" >&2; exit 2 ;; esac
+case "$MODUS" in update|pruefen|umstellen|zurueck|konten|neu-anlegen) ;; *) echo "Aufruf: scripts/deploy-merici.sh [pruefen|umstellen|zurueck|konten …|neu-anlegen [--trocken]]" >&2; exit 2 ;; esac
+[ "$#" -eq 0 ] || shift
 
 cd "$(dirname "$0")/.."
 . scripts/deploy-sperre.sh
@@ -52,6 +59,18 @@ PUBLIC_URL="${MERICI_GESAMT_PUBLIC_URL%/}"
 PORT="$MERICI_GESAMT_PORT"
 NAME=merici
 DOCKER=docker
+
+# Konto-Werkzeuge in der Produktion: eigenes Skript mit den Schutzprüfungen von scripts/konten-test.sh (braucht die alten Ordner nicht)
+if [ "$MODUS" = konten ]; then
+  HOST="$HOST" NEU="$NEU" NAME="$NAME" DOCKER="$DOCKER" MERICI_KONTEN_AUS_DEPLOY=1 exec scripts/konten-produktion.sh "$@"
+fi
+# Rückfall in Minuten: Container mit der geänderten .env neu anlegen (ohne Bau), mit Sicherung vorher und Probe danach (scripts/konten-produktion.sh)
+if [ "$MODUS" = neu-anlegen ]; then
+  trocken=(); [ "${1:-}" != --trocken ] || { trocken=(--trocken); shift; }
+  [ "$#" -eq 0 ] || { echo "Aufruf: scripts/deploy-merici.sh neu-anlegen [--trocken]" >&2; exit 2; }
+  HOST="$HOST" NEU="$NEU" NAME="$NAME" DOCKER="$DOCKER" KI_NETZ="${ANGELEKTRON_KI_NETZ:-}" MERICI_KONTEN_AUS_DEPLOY=1 \
+    exec scripts/konten-produktion.sh ${trocken[@]+"${trocken[@]}"} neu-anlegen
+fi
 
 # Alte Fach-Container: fach:container:ordner (Container- und Dateinamen alt aus Kompatibilität)
 ALT=()
@@ -370,6 +389,11 @@ SERVER
         echo "✗ $fach läuft noch im alten Container ($ordner). Zuerst: scripts/deploy-merici.sh pruefen, dann umstellen." >&2; exit 1
       fi
     done
+    # TESTSYSTEM_HINWEIS öffnet die Messseite /spike-0b und das Callback-Präfix „spike.“ (spike-0b.mjs, verteiler.mjs): in der Produktion nie.
+    # Kopiert jemand die .env des Testsystems als Vorlage, bricht der Deploy hier ab, bevor gebaut wird (der Server liefert nur ja oder nein).
+    if remote "grep -qE '^[[:space:]]*(export[[:space:]]+)?TESTSYSTEM_HINWEIS[[:space:]]*=[[:space:]]*[^[:space:]#]' '$NEU/.env'" </dev/null; then
+      echo "✗ $NEU/.env setzt TESTSYSTEM_HINWEIS: Das öffnet in der Produktion die Messseite /spike-0b und das Callback-Präfix „spike.“. Zeile entfernen. Nichts geändert." >&2; exit 1
+    fi
     merici_alle "bauen starten"
     ;;
 esac

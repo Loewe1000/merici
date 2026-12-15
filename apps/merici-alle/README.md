@@ -110,8 +110,10 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 | `FAECHER_IM_AUFBAU` | laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard `musik`; leer = alle als Kachel |
 | `STANDARD_FACH` | Ziel alter Links ohne Fach, Standard: das erste Fach |
 | `KONTO_SCHICHT` | gemeinsames Konto über die Fächer (Tabellen `konto__*`, Personen, Zuordnungen), Standard `aus`; gilt für alle Fächer gleich (ohne Fach-Präfix, `MATHE__KONTO_SCHICHT` bricht den Start ab), wirkt erst nach Neustart des Containers und nur mit mindestens zwei Fächern in `FAECHER`. Der Verteiler setzt `FAECHER` und die internen Ports der laufenden Fächer (`FACH_PORTS`, Form `mathe:8801,physik:8802`, nicht einzustellen) sowie die Fächer mit Konto-Sitzung (`KONTO_SITZUNG_FAECHER`, nicht einzustellen) in jeder Fach-Umgebung ausdrücklich |
-| `KONTO_SITZUNG` | Konto-Sitzung (ein Cookie für alle Fächer), Standard `aus`, braucht `KONTO_SCHICHT`. Je Fach einstellbar (`MATHE__KONTO_SITZUNG=an`). Dauer in Tagen: `KONTO_SESSION_DAYS` (gleitend, 1 bis 365, Standard 30, ohne Fach-Präfix). Damit gibt es auch die Merici-App als Ganzes: `/manifest.webmanifest` und `/sw.js` an der Wurzel, Mitteilungen aus allen Fächern auf der Startseite (Schlüssel aus `KONTO_CODE_GEHEIMNIS`, ohne es keine Mitteilungen der Merici-App) und „Benachrichtigungen“ in „Mein Konto“ (dort nur Fächer mit Konto-Sitzung, die übrigen mit Hinweis). Ein neues `KONTO_CODE_GEHEIMNIS` (oder ein neues `SESSION_SECRET`, wenn es daraus abgeleitet ist) ergibt neue Schlüssel: Anmeldungen mit dem alten Schlüssel fallen vor dem nächsten Versand weg, jedes Gerät meldet sich beim nächsten Öffnen der Startseite von selbst neu an und bekommt bis dahin nichts |
-| `KONTO_ADMIN_UUIDS` | Plattform-Admins: `iserv_uuid`-Werte (nie Anmeldenamen) durch Komma oder Leerzeichen getrennt, ohne Fach-Präfix, wirkt nach Neustart. Leer: keine Plattform-Admins. Sie verknüpfen Fach-Personen von Hand, führen zusammen, trennen, sperren und lösen Zweifelsfälle. Ab zwei Werten verlangen heikle Vorgänge eine zweite Person (24 Stunden Frist), bei einem Wert entfällt sie ausdrücklich und das Audit vermerkt es |
+| `KONTO_SITZUNG` | Konto-Sitzung (ein Cookie für alle Fächer), Standard `aus`, braucht `KONTO_SCHICHT`. Je Fach einstellbar (`MATHE__KONTO_SITZUNG=an`). Dauer in Tagen: `KONTO_SESSION_DAYS` (gleitend, 1 bis 365, Standard 30, ohne Fach-Präfix). Damit gibt es auch die Merici-App als Ganzes: `/manifest.webmanifest` und `/sw.js` an der Wurzel, Mitteilungen aus allen Fächern auf der Startseite (Schlüssel aus `KONTO_CODE_GEHEIMNIS`, ohne es keine Mitteilungen der Merici-App) und „Benachrichtigungen“ in „Mein Konto“ (dort nur Fächer mit Konto-Sitzung, die übrigen mit Hinweis). Ein neues `KONTO_CODE_GEHEIMNIS` (oder ein neues `SESSION_SECRET`, wenn es daraus abgeleitet ist) ergibt neue Schlüssel: Anmeldungen mit dem alten Schlüssel fallen vor dem nächsten Versand weg, jedes Gerät meldet sich beim nächsten Öffnen der Startseite von selbst neu an und bekommt bis dahin nichts. „Abmelden“ setzt nur in Fächern mit `KONTO_SITZUNG=an` eine Abmelde-Marke für die Person (alle Geräte, alle Fächer mit Konto-Sitzung); in Fächern ohne Konto-Sitzung beendet es nur die Fach-Sitzung dieses Browsers wie vorher. **Deckel für alte Fach-Sitzungen:** Der erste Start mit `KONTO_SITZUNG=an` merkt sich je Fach den Tag (`konto__meta`, Schlüssel `einschaltstichtag:<fach>`). 30 Tage danach gelten gleitende Fach-Sitzungen, die vor diesem Tag angelegt wurden und deren Person noch keine Zuordnung hat, obwohl eine möglich wäre (IServ-Anmeldung mit `sub` oder `iserv_uuid`), nicht mehr; die Person meldet sich einmal neu an. Demo-, lokale und Code-Sitzungen bleiben unberührt |
+| `KONTO_CODE_GEHEIMNIS` | Schlüssel für die Anmeldecodes, die Merici-Karten und die Mitteilungen der Merici-App, mindestens 32 Zeichen, ohne Fach-Präfix. Erzeugen mit `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`; `env-zusammenfuehren.mjs` legt bei der Umstellung eines an, wenn keine Quelle eines hat. Fehlt es, leitet Merici es aus `SESSION_SECRET` ab (Warnung im Log); mit `KONTO_SCHICHT=an` und `KONTO_SITZUNG=an` (global oder in einem Fach) bricht der Start dann ab, `deploy-merici-alle.sh` prüft das vor dem Bau. **Nie ändern:** ein neuer Wert macht alle Karten und offenen Codes ungültig |
+| `OIDC_NACH_ABMELDEN` | nach „Abmelden“ fragt der Anmeldeanbieter beim nächsten Anmelden in diesem Browser wieder nach dem Passwort: `login` (Parameter `prompt=login`) oder `max_age` (`max_age=0`), Standard `aus`, ohne Fach-Präfix, wirkt nur mit `KONTO_SCHICHT`. Vor dem Einschalten im Testsystem prüfen, ob IServ den Parameter beachtet. Ohne den Schalter bleibt die IServ-Sitzung im Browser bestehen; „Mein Konto“ weist beim Abmelden darauf hin (geteilte Geräte: auch bei IServ abmelden) |
+| `KONTO_ADMIN_UUIDS` | Plattform-Admins: `iserv_uuid`-Werte (nie Anmeldenamen) durch Komma oder Leerzeichen getrennt, ohne Fach-Präfix, wirkt nach Neustart. Leer: keine Plattform-Admins. Sie verknüpfen Fach-Personen von Hand, führen zusammen, trennen, sperren und lösen Zweifelsfälle. Eine Änderung wirkt erst, wenn der Container neu angelegt ist (`docker compose … up -d --no-build`, ein bloßes `restart` liest die `.env` nicht). Ab zwei Werten verlangen heikle Vorgänge eine zweite Person (24 Stunden Frist), bei einem Wert entfällt sie ausdrücklich und das Audit vermerkt es |
 | `KONTO_UEBERSICHT`, `KLASSENLEHRKRAFT_BESTAETIGUNG`, `KONTO_KLASSENGRUPPEN` | Klassenleitung, Standard aus (siehe `packages/kern/docs/ANMELDUNG.md`, Abschnitt „Klassenleitung“) |
 | `KONTO_MCP_ABLAUF` | MCP-Schlüssel laufen 90 Tage nach der letzten Benutzung ab, ein neuer entsteht nur nach einer Anmeldung, die höchstens 15 Minuten zurückliegt. Standard `aus`, unabhängig von `KONTO_SCHICHT`. Ein Schlüssel gilt immer nur für sein Fach (`/<fach>/mcp`) |
 | `OIDC_GEMEINSAMER_CALLBACK` | eine einzige Redirect-URI beim Anmeldeanbieter für alle Fächer (`PUBLIC_URL/auth/iserv/callback`, siehe „Anmeldung mit dem Schulkonto“), Standard `aus`; gilt für alle Fächer gleich (ohne Fach-Präfix, `MATHE__OIDC_GEMEINSAMER_CALLBACK` bricht den Start ab), wirkt nach Neustart. Ohne den Schalter bleibt alles wie bisher (eine Redirect-URI je Fach) |
@@ -119,6 +121,30 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 | `FACH_PORT_BASIS` | nur für Tests: erster interner Fach-Port (Mathe, danach Physik, Informatik, Musik je +1), Standard 8801. Im Betrieb nicht setzen; parallele Testläufe auf einem Rechner geben jedem Verteiler einen eigenen Block |
 | `TRUST_PROXY_HOPS` | Proxys vor dem Container, Standard 1 (der Verteiler zählt sich selbst dazu) |
 | `MERICI_PORT`, `MERICI_UID`, `MERICI_GID`, `MERICI_NAME` | Port, Besitzer von `data/`, Name des Containers |
+
+### Hinweise für den Betrieb
+
+- **Merge auf main heißt Deploy:** Mit `NACHT_DEPLOY_MERICI=an` liefert der Nacht-Deploy jeden Stand von main aus. Konto-Änderungen erst
+  mergen, wenn sie ausgeliefert werden dürfen, und an Tagen mit Konto-Schritten den Nacht-Deploy ausschalten.
+- **Schalter wirken nach dem Neuanlegen:** Alle Konto-Schalter (`KONTO_*`, `OIDC_*`) liest der Container beim Start aus der `.env`. Ein
+  `docker restart` reicht nicht, es braucht `docker compose -p merici … up -d --no-build`.
+- **Anmeldeanbieter:** Die Konto-Schicht verknüpft nur Anmeldungen über den IServ aus der `.env` (`ISERV_*`). Wer sich über einen
+  Anbieter aus der Verwaltung eines Fachs anmeldet (Kennung `sso:` oder Zeile in `user_identities`), bekommt keine Zuordnung, keine
+  Klassenleitung und keinen Deckel; er bleibt bei seiner Fach-Sitzung. Fehlt einem Fach bei `KONTO_SCHICHT=an` der IServ aus der `.env`
+  (`ISERV_URL` oder `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, mit oder ohne Fach-Präfix), meldet der Verteiler das beim Start
+  mit einer Warnzeile. `OIDC_GEMEINSAMER_CALLBACK` ändert die Redirect-URI: vor dem Einschalten die
+  neue URI beim Anbieter eintragen, die alten bis zum Ende stehen lassen. Für einen anderen Anbieter als IServ gilt dasselbe.
+- **Reverse-Proxy:** Plesk muss `Host` unverändert durchreichen und `X-Forwarded-Host` selbst setzen, also einen Kopf `X-Forwarded-Host`
+  aus der Anfrage des Browsers **überschreiben, nie durchreichen**. Der Verteiler übernimmt einen vorhandenen Kopf (`??=` in `verteiler.mjs`),
+  und die Herkunftsprüfung für Formulare und der Rückfall über den Referer nehmen den Host aus diesem Kopf als eigene Adresse an. In nginx
+  (Plesk, „Zusätzliche nginx-Anweisungen“) heißt das `proxy_set_header X-Forwarded-Host $host;`. Einmal vor dem Einschalten der Schicht
+  gegen die Produktion prüfen: `curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Origin: https://boese.example' -H 'X-Forwarded-Host: boese.example' -H 'Content-Type: application/json' -d '{}' https://<adresse>/mathe/api/logout`
+  muss `403` liefern (mit durchgereichtem Kopf käme `200`). Hinter einem zweiten Proxy `TRUST_PROXY_HOPS` erhöhen.
+- **Testsystem:** `TESTSYSTEM_HINWEIS` zeigt das Banner und schaltet zugleich die Messseite `/spike-0b` und das Callback-Präfix `spike.`
+  frei. In der Produktion nie setzen: `scripts/deploy-merici.sh` (Update) und `neu-anlegen` brechen ab, wenn die `.env` der Produktion ihn setzt.
+- **Abmelden und IServ:** „Abmelden“ beendet nur die Sitzung in Merici, mit `KONTO_SITZUNG=an` in allen Fächern und auf allen Geräten
+  („Mein Konto“ hat dann nur diesen einen Knopf, mit Rückfrage). Ohne `OIDC_NACH_ABMELDEN` meldet der nächste Klick auf „Mit IServ
+  anmelden“ im selben Browser ohne Passwort wieder an, solange die IServ-Sitzung läuft.
 
 ## Speicher
 
@@ -141,7 +167,40 @@ Fächer nutzt, lässt die anderen mit `FAECHER` weg.
 | `konten-export` | schreibt die Entscheidungen von Menschen (manuelle Verknüpfungen, Zweifelsfälle samt Sperrliste, Sperren, Klassenlehrkraft, Rechte) verschlüsselt in `data/konten-export-<Zeit>.enc`, mit Schlüsseln statt Konto-IDs. Läuft im laufenden Betrieb |
 | `konten-zurueck` | entfernt alle `konto__*`-Tabellen (Rückweg), Fach-Tabellen unverändert. Ohne `--ausfuehren` ein Trockenlauf auf einer Kopie, der Echtlauf braucht den Stillstand und einen Export, dessen Stand dem aktuellen entspricht (ohne `--export` schreibt der Befehl ihn im selben Lauf) |
 | `konten-import --datei NAME` | spielt einen Export zurück (nach `konten-zurueck` und dem Wiedereinschalten). `--trocken` auf einer Kopie, der Echtlauf braucht den Stillstand. Die Datei wird nur gelöscht, wenn nichts übrig blieb; bei Konflikten, abweichendem Stand oder verworfenen Zeilen bleibt sie liegen und die Ausgabe nennt den Grund |
+| `konten-rueckweg-aufheben` | hebt die Sperre nach einem Rückweg ohne Import auf (Stillstand): danach legt der nächste Start mit `KONTO_SCHICHT=an` ein leeres Schema mit neuem Salz an. Nur, wenn der Export ausdrücklich verworfen wird |
 | `konten-wiederanwenden` | wendet das Löschprotokoll nach einer Wiederherstellung der Datenbank erneut an (gelöschte Kinder und Personen, Sperren, Abmelde-Marken). Ohne `--ausfuehren` ein Trockenlauf, der Echtlauf braucht den Stillstand. Wiederholbar |
+
+**In der Produktion** laufen diese Befehle nur über `scripts/deploy-merici.sh konten …` (Stand von main, `deploy.local.env`; Ablauf und
+Schutzprüfungen im Kopf von `scripts/konten-produktion.sh`):
+
+```bash
+scripts/deploy-merici.sh konten pruefen                                             # nur Schutzprüfungen, ändert nichts
+scripts/deploy-merici.sh konten live konten-verknuepfen                             # Trockenlauf bei laufendem Container
+scripts/deploy-merici.sh konten stillstand konten-verknuepfen --ausfuehren          # Stillstand aller Fächer
+scripts/deploy-merici.sh konten --tty stillstand konten-zurueck --ausfuehren        # Passphrase am Terminal
+scripts/deploy-merici.sh konten --trocken stillstand konten-import --datei NAME     # druckt nur die Aufrufe
+```
+
+`live` arbeitet im laufenden Container (`docker exec`), Echtläufe von `konten-verknuepfen`, `-zurueck`, `-wiederanwenden` und `-import`
+lehnt es ab. `stillstand` hält den Container „merici“ an (alle Fächer sind solange nicht erreichbar), schreibt zuerst eine Sicherung, führt
+den Befehl in einem zweiten Gefäß mit demselben Image und Datenordner ohne Netz aus, startet „merici“ **in jedem Fall** wieder (auch nach
+einem Fehler) und wartet, bis `/healthz` und jedes Fach antworten. Vorher prüft das Skript `UMGESTELLT`, den laufenden Container und seinen
+`/data`-Mount, beim Rückweg `KONTO_SCHICHT` im Container und in der `.env`, und verlangt die Zustimmung (das Wort „merici“ eintippen; ohne
+Terminal `MERICI_KONTEN_ZUSTIMMUNG=merici`). Während des Stillstands hält es die Sperren der Umstellung, des Baus und der Server-Sicherung
+(`/run/schulplattform-backup.lock`; fehlt `flock`, warnt es und läuft ohne Sperren). Reißt die Verbindung ab (auch mit `--tty`), läuft der
+Ablauf auf dem Server weiter und startet „merici“ trotzdem wieder; jeder Schritt steht mit Zeit und Ausgang in
+`<Ordner>/konten-stillstand.log` (letzte Zeile „Ende: …“). Danach `scripts/deploy-merici.sh konten pruefen`. Ein Update-Deploy der
+Produktion sichert und tauscht den Container ebenfalls unter `/tmp/merici-umstellung.lock`: er wartet, bis ein Stillstand oder `neu-anlegen`
+fertig ist, und tauscht erst danach. Den Nacht-Deploy (Repository-Variable `NACHT_DEPLOY_MERICI`) trotzdem für den Tag ausschalten: ein
+Merge auf main wird sonst nachts zwischen zwei Konto-Schritten ausgeliefert.
+
+**Vor dem Live-Tag:** `konten-bereinigen` einmal ohne `--ausfuehren` laufen lassen (zeigt, was weg würde), `konten-pruefen`, und in der
+`.env` `KONTO_CODE_GEHEIMNIS` setzen. `docker-compose.yml` setzt `cpus: ${MERICI_CPUS:-0}` und `mem_limit: ${MERICI_MEM:-0}`: Ohne die
+beiden Werte in der `.env` steht dort der Standard `0` (ohne Grenze). Ob Plesks `docker compose` diese `0` annimmt, ist auf dem Schulserver noch
+nicht belegt. Deshalb vor dem ersten Deploy dieses Stands einmal in `<Ordner>/app` ausführen (ändert nichts):
+`docker compose -p merici -f apps/merici-alle/docker-compose.yml --env-file ../.env config` (muss ohne Fehler durchlaufen und bei
+`cpus` und `mem_limit` den Wert 0 oder die gesetzte Grenze zeigen). Nach dem Deploy zeigt
+`docker inspect merici --format '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}'`, welche Grenzen gelten (`0 0` heißt ohne Grenze).
 
 ### Konten: Export und Rückweg
 
@@ -154,13 +213,38 @@ Die Konto-Schicht lässt sich zurücknehmen, ohne dass Entscheidungen verloren g
   die Sperrliste und die Marken gelöschter Kinder sind dann verloren (die Verknüpfungen entstehen als Vorschläge neu).
 - **Frist:** Exportdateien enthalten Entscheidungen über Personen. Höchstens 30 Tage aufbewahren; `konten-pruefen` warnt bei
   älteren Dateien. Nach dem Zurückspielen löschen (der Import tut es selbst, wenn alles zurückgespielt ist).
-- **Rückweg:** Container anhalten, `konten-zurueck --ausfuehren` (schreibt den Export im selben Lauf, entfernt das Schema).
-  **Danach `KONTO_SCHICHT=aus` lassen und den Container so neu anlegen.** Mit `KONTO_SCHICHT=an` legte der nächste Start das Schema
-  leer und mit neuem Salz wieder an; das Werkzeug lässt den Echtlauf deshalb nicht zu, solange die Schicht an ist.
-- **Wieder einschalten:** `KONTO_SCHICHT=an`, die Fächer neu starten, dann **sofort `konten-import` im Stillstand, erst danach die
-  Fächer wieder für Nutzer freigeben**. Gibt es vorher schon neue Sperrmarken gelöschter Kinder im Konto (ihr Klartext ist weg), bricht
-  der Import mit „salz“ ab; ausdrücklich verwerfen mit `--sperrmarken-verlieren` oder den Stand vor dem Import wiederherstellen.
-  Danach `konten-pruefen`.
+- **Rückweg:** zuerst `KONTO_SCHICHT=aus` in die `.env` und den Container neu anlegen (`scripts/deploy-merici.sh neu-anlegen`), dann
+  `scripts/deploy-merici.sh konten --tty stillstand konten-zurueck --ausfuehren` (schreibt den Export im selben Lauf, entfernt das Schema).
+  Das Werkzeug lehnt den Echtlauf ab, solange `KONTO_SCHICHT` in seiner Umgebung an ist (Fehler „schicht-an“). In der Produktion bekommt
+  das zweite Gefäß die `.env` aber nicht, diese Prüfung greift dort also nie: Es schützen das Skript (prüft den Container und die `.env`)
+  und die Sperre `konto_rueckweg`. Der Rückweg setzt in `merici_meta` die Sperre `konto_rueckweg`: Solange sie steht, legt kein Start das
+  Konto-Schema neu an, auch nicht mit `KONTO_SCHICHT=an` (Warnung im Log, die Fächer laufen ohne Konto weiter). So kann ein versehentlich
+  wieder eingeschalteter Schalter das alte Salz nicht durch ein neues ersetzen.
+- **Was der Rückweg verliert:** die Merici-Karten und alle Codes der Konto-Schicht (`konto__login_code` steht nicht im Export; `/anmelden`
+  antwortet ohne Schicht 404), die Abos der Merici-App (`push_abo`) und ihre Mitteilungs-Einstellungen (`benachrichtigung`), alle
+  Konto-Sitzungen und das Audit. Fach-Codes, die beim Drucken der Karten ersetzt wurden, bleiben zurückgezogen. **Jedes Kind braucht danach
+  eine neue Karte** aus seinem Fach (Fach-Code), auch nach einem späteren Import. Mitteilungen der Merici-App muss jedes Gerät nach dem
+  Wiedereinschalten neu erlauben.
+- **Karten beim schnellen Rückfall:** Mit `KONTO_SCHICHT=an`, `KONTO_SITZUNG=aus`, gültigem `KONTO_CODE_GEHEIMNIS` und mindestens zwei
+  Fächern bleiben die Merici-Karten brauchbar: `/anmelden` nimmt den Code an und meldet das Kind im Standard-Fach an (eine Fach-Sitzung
+  höchstens 12 Stunden, wie ein Fach-Code), in jedem Fach lässt sich der Code auch direkt eingeben. Hat das Kind in diesem Fach keine Zeile,
+  sagt die Anmeldung, dass der Code gerade nur in seinen Fächern geht.
+- **Wieder einschalten:** Container im Stillstand lassen (oder `stillstand`) und **zuerst `konten-import`** (legt das Schema mit dem alten
+  Salz an und hebt die Sperre `konto_rueckweg` auf), **danach** `KONTO_SCHICHT=an` in die `.env` und den Container neu anlegen. Gibt es
+  vorher schon neue Sperrmarken gelöschter Kinder im Konto (ihr Klartext ist weg), bricht der Import mit „salz“ ab; ausdrücklich verwerfen
+  mit `--sperrmarken-verlieren` oder den Stand vor dem Import wiederherstellen. Scheitert der Import, bleibt die Sperre stehen. Danach
+  `konten-pruefen`. Ohne Export: `konten-rueckweg-aufheben` und dann `konten-verknuepfen` (alles als neue Vorschläge).
+  Achtung: Auch `konten-verknuepfen --ausfuehren` hebt die Sperre auf und legt das Schema mit einem neuen Salz an. Ein späterer
+  `konten-import` setzt das alte Salz nur ein, solange keine neuen Sperrmarken gelöschter Kinder entstanden sind, sonst bricht er mit
+  „salz“ ab. Mit Export also immer zuerst `konten-import`, erst danach verknüpfen.
+- **Schneller Rückfall ohne Rückweg:** `KONTO_SITZUNG=aus` (global oder je Fach) in die `.env`, dann `scripts/deploy-merici.sh neu-anlegen`
+  (Prüfung der `.env` wie beim Start, Sicherung, `docker compose -p merici … up -d --no-build` mit dem vorhandenen Image, KI-Netz, Probe
+  bis jedes Fach antwortet; ohne Bau, in etwa einer Minute; `--trocken` druckt nur die Aufrufe). Die Prüfung läuft vor dem Neuanlegen in
+  einem eigenen Gefäß mit demselben Image (`docker compose … run --rm`): Bräche der Start ab (`KONTO_CODE_GEHEIMNIS` fehlt bei
+  `KONTO_SITZUNG=an` oder ist kürzer als 32 Zeichen, ein globaler Konto-Schalter mit Fach-Präfix, ein unbekanntes Fach in `FAECHER`,
+  `TESTSYSTEM_HINWEIS` gesetzt), endet `neu-anlegen` ohne Änderung, und der laufende Container bleibt. Die Fächer laufen dann
+  wieder mit ihren eigenen Sitzungen, Konto, Sperren und Abmelde-Marken bleiben erhalten und gelten weiter. **Nicht** `KONTO_SCHICHT=aus`
+  als Rückfall nehmen: damit fallen auch alle Sperren und Abmelde-Marken weg, gesperrte Kinder kommen mit ihrer Fach-Sitzung wieder hinein.
 - **Nach einer Wiederherstellung der Datenbank** (Sicherung zurückspielen): `konten-wiederanwenden` im Stillstand, erst als Trockenlauf.
   Das Löschprotokoll (`data/.konten-loeschprotokoll`) liegt bei einer Wiederherstellung unverändert daneben.
 - **Testsystem:** `scripts/konten-test.sh` führt diese Befehle gegen einen Testcontainer aus (Einstellungen in `deploy.test.env`, nie die

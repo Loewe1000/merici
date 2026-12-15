@@ -13,7 +13,8 @@
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { eine, inTransaktion, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type KontoRoh } from "./db.ts";
-import { kontoSchichtAktiv } from "./schalter.ts";
+import { kontoSchichtAktiv, kontoSitzungAn } from "./schalter.ts";
+import { deckelBevorstehend, merkeEinschaltstichtag } from "./deckel.ts";
 
 /** Stand des Konto-Schemas (konto__meta, Schlüssel schema_version) */
 export const KONTO_SCHEMA_VERSION = 1;
@@ -389,6 +390,36 @@ export function stilleFlowSpaltenDa(db: DatabaseSync): boolean {
 }
 
 /**
+ * Sperre nach dem Rückweg (Plan 4.4): konten-zurueck setzt in merici_meta (Plattform-Tabelle, kein Fach, kein konto__) den Schlüssel
+ * `konto_rueckweg`. Solange er steht, legt kein Start das Konto-Schema neu an, auch nicht mit KONTO_SCHICHT=an: Sonst entstünde ein leeres
+ * Schema mit neuem sperr_salz, Logins legten sofort neue Personen an, die Sperrliste fehlte und getrennte Paare würden über Rang 1 wieder
+ * verbunden, bevor konten-import die Entscheidungen zurückspielt (der dann mit „salz“ scheitern kann). Aufgehoben wird die Sperre nur von
+ * einem ausdrücklichen Echtlauf im Stillstand: konten-import (legt das Schema selbst an und spielt die Entscheidungen ein), konten-verknuepfen
+ * --ausfuehren (der Import danach führt zusammen) oder `merici-daten konten-rueckweg-aufheben` (ein bewusster Neubeginn ohne die alten Entscheidungen).
+ */
+export const RUECKWEG_MARKE = "konto_rueckweg";
+
+const metaDa = (roh: KontoRoh) => !!eine(roh, "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'merici_meta'");
+
+/** Zeitpunkt des Rückwegs, wenn die Sperre steht, sonst null */
+export function rueckwegMarke(roh: KontoRoh): string | null {
+  if (!metaDa(roh)) return null;
+  return eine<{ value: string }>(roh, "SELECT value FROM merici_meta WHERE key = ?", RUECKWEG_MARKE)?.value ?? null;
+}
+
+/** Setzt die Sperre (in der Transaktion des Aufrufers) */
+export function setzeRueckwegMarke(roh: KontoRoh, jetzt: string) {
+  roh.exec("CREATE TABLE IF NOT EXISTS merici_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+  schreibe(roh, "INSERT INTO merici_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", RUECKWEG_MARKE, jetzt);
+}
+
+/** Hebt die Sperre auf; liefert true, wenn sie stand */
+export function hebeRueckwegMarkeAuf(roh: KontoRoh): boolean {
+  if (!metaDa(roh)) return false;
+  return Number(schreibe(roh, "DELETE FROM merici_meta WHERE key = ?", RUECKWEG_MARKE).changes) > 0;
+}
+
+/**
  * Legt das Konto-Schema an, wenn die Schicht eingeschaltet ist (KONTO_SCHICHT=an, mindestens zwei Fächer in FAECHER, das eigene Fach
  * dabei) und die Verbindung eine Fach-Verbindung auf einer Gesamtdatei ist. Idempotent, bei jedem Öffnen aufrufbar.
  * Liefert true, wenn das Konto-Schema danach vorhanden und nutzbar ist.
@@ -398,6 +429,13 @@ export function ensureKontoSchema(db: DatabaseSync, env: Record<string, string |
   if (!fach || !kontoSchichtAktiv(fach, env)) return false;
   const roh = kontoRoh(db)!;
   const vorhanden = kontoSchemaDa(roh);
+  if (!vorhanden) {
+    const rueckweg = rueckwegMarke(roh);
+    if (rueckweg) {
+      log(`[konto] Nach dem Rückweg vom ${rueckweg} wird das Konto-Schema nicht neu angelegt, die Konto-Schicht bleibt aus. Erst konten-import im Stillstand (oder bewusst neu beginnen: merici-daten konten-rueckweg-aufheben), dann neu starten.`);
+      return false;
+    }
+  }
   try {
     lege(roh);
   } catch (fehler) {
@@ -405,6 +443,17 @@ export function ensureKontoSchema(db: DatabaseSync, env: Record<string, string |
     if (vorhanden) throw fehler;
     log(`[konto] Konto-Schema konnte nicht angelegt werden, die Konto-Schicht bleibt aus: ${(fehler as Error).message}`);
     return false;
+  }
+  // Stichtag des Deckels alter Fach-Sitzungen (konto/deckel.ts): beim ersten Start mit KONTO_SITZUNG=an, nie überschrieben
+  if (kontoSitzungAn(fach, env)) {
+    try {
+      const neu = merkeEinschaltstichtag(roh, fach);
+      const ab = deckelBevorstehend(roh, fach);
+      if (neu) log(`[konto] Einschaltstichtag für ${fach} gesetzt: Alte Fach-Sitzungen ohne Zuordnung laufen spätestens 30 Tage danach ab${ab ? ` (am ${ab})` : ""}.`);
+      else if (ab) log(`[konto] ${fach}: Am ${ab} laufen alte Fach-Sitzungen ohne Zuordnung ab (Deckel). Wer dann noch so angemeldet ist, meldet sich einmal neu an; Lehrkräfte vorher erinnern.`);
+    } catch (fehler) {
+      log(`[konto] Einschaltstichtag für ${fach} konnte nicht geschrieben werden (der Deckel alter Fach-Sitzungen beginnt beim nächsten Start): ${(fehler as Error).message}`);
+    }
   }
   // Die Spalten der stillen Anmeldung sind kein Teil der Sperr- und Abmelde-Prüfung: Scheitern sie, läuft die Schicht weiter, nur die
   // stille Anmeldung bleibt aus (wer sie nutzt, fragt stilleFlowSpaltenDa), und die Zeile im Protokoll sagt es.

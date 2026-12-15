@@ -47,7 +47,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { ALLE, codeZielFach, fachUmgebung, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, startseiteCodeTeile } from "./faecher.mjs";
+import { ALLE, codeRueckfallFach, codeZielFach, fachUmgebung, faecherOhneEnvIserv, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, startseiteCodeTeile } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
 import { startseiteWurzelTeile, wurzelAppFach, wurzelManifest, wurzelServiceWorker, WURZEL_MANIFEST, WURZEL_SW } from "./wurzel-app.mjs";
@@ -67,11 +67,14 @@ if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.e
 {
   // KONTO_SCHICHT gilt für den ganzen Container (ohne Fach-Präfix): sonst liefe das gemeinsame Konto nur in manchen Fächern
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
+  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS, OIDC_NACH_ABMELDEN) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
   // Geheimnis der Codes für alle Fächer: zu kurz bricht ab (sonst still keine Codes), fehlt es bei Konto-Schicht an, eine Warnzeile
   const geheimnis = kontoCodeGeheimnisLage(env);
   if (geheimnis.fehler) { console.error(`[verteiler] ${geheimnis.fehler} Start abgebrochen.`); process.exit(1); }
   if (geheimnis.warnung) console.warn(`[verteiler] ${geheimnis.warnung}`);
+  // Die Konto-Schicht verknüpft nur Anmeldungen über den IServ aus der .env: ohne ihn entsteht in diesem Fach still keine Konto-Person
+  const ohneIserv = faecherOhneEnvIserv(env, faecher);
+  if (ohneIserv.length) console.warn(`[verteiler] KONTO_SCHICHT ist an, aber ${ohneIserv.join(", ")} ${ohneIserv.length === 1 ? "hat" : "haben"} keinen IServ aus der .env (ISERV_URL, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET): Anmeldungen dort bekommen keine Konto-Person, auch wenn IServ in der Verwaltung des Fachs eingerichtet ist.`);
 }
 /** Eine Redirect-URI für alle Fächer (Paket 1C): nur mit dem Schalter nimmt der Verteiler Callbacks am Wurzelpfad an, sonst bleibt alles wie vorher */
 const gemeinsamerCallback = gemeinsamerCallbackAn(env);
@@ -200,14 +203,21 @@ process.on("SIGINT", () => beenden("SIGINT"));
 // Anmeldung mit Code auf der Startseite: nur, wenn ein Fach Codes für alle Fächer annimmt (KONTO_SITZUNG und Geheimnis); dorthin schickt code.js
 const codeFach = codeZielFach(env, faecher, standard);
 const codeAnmeldung = codeFach !== null;
+// Rückfall (Konto-Schicht an, Geheimnis da, kein Fach mit Konto-Sitzung): nur der QR-Link /anmelden mit dem Code an das Standardfach; die Startseite
+// unter / bleibt ohne Code-Teile wie vorher
+const rueckfallFach = codeAnmeldung ? null : codeRueckfallFach(env, faecher, standard);
+const anmeldenSeite = codeAnmeldung || rueckfallFach !== null;
 if (!codeAnmeldung && /^(an|ein|ja|true|1|on)$/i.test((env.KONTO_SCHICHT ?? "").trim()) && faecher.length > 1) {
-  console.warn("[verteiler] Anmeldung mit Code auf der Startseite aus: kein Fach mit KONTO_SITZUNG=an und Geheimnis der Codes für alle Fächer.");
+  console.warn(rueckfallFach
+    ? `[verteiler] Kein Fach mit KONTO_SITZUNG=an: Karten „Merici“ melden über /anmelden nur in ${rueckfallFach} an (Rückfall), auf den Fach-Seiten je Fach.`
+    : "[verteiler] Anmeldung mit Code auf der Startseite aus: kein Fach mit KONTO_SITZUNG=an und Geheimnis der Codes für alle Fächer.");
 }
 // Merici-App als Ganzes (Paket 16): nur mit Konto-Schicht und Konto-Sitzung; das Fach, über das die Startseite die Mitteilungen anmeldet
 const wurzelFach = wurzelAppFach(env, faecher, standard);
 const wurzelDateien = wurzelFach ? { manifest: wurzelManifest(), sw: wurzelServiceWorker() } : null;
-const startHtml = () => {
-  let html = startseiteCodeTeile(fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard), codeFach, kontoSitzungFaecher(env, faecher));
+const startHtml = (pfad = "/") => {
+  const fachDerCodes = codeFach ?? (pfad === "/anmelden" ? rueckfallFach : null);
+  let html = startseiteCodeTeile(fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard), fachDerCodes, codeFach ? kontoSitzungFaecher(env, faecher) : []);
   html = startseiteWurzelTeile(html, wurzelFach);
   for (const f of Object.keys(ALLE)) if (!faecher.includes(f)) html = html.replace(new RegExp(`\\s*<li data-fach="${f}">.*?</li>`, "s"), "");
   // Fächer im Aufbau: Kachel heraus, dafür ein kleiner Verweis im Fuß (Name aus der Kachel); ohne solche Fächer kein Fuß
@@ -225,14 +235,14 @@ const START_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsa
 const sicherheit = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" };
 
 function startseite(req, res, pfad) {
-  if (pfad === "/" || pfad === "/index.html" || (codeAnmeldung && pfad === "/anmelden")) {
+  if (pfad === "/" || pfad === "/index.html" || (anmeldenSeite && pfad === "/anmelden")) {
     res.writeHead(200, { "Content-Type": TYPEN[".html"], "Cache-Control": "no-cache", "Content-Security-Policy": START_CSP, ...sicherheit });
-    res.end(req.method === "HEAD" ? undefined : startHtml());
+    res.end(req.method === "HEAD" ? undefined : startHtml(pfad));
     return true;
   }
   const name = pfad.slice(1);
   if (!/^[a-z0-9-]+\.(svg|png|js)$/.test(name)) return false;
-  if (name === "code.js" && !codeAnmeldung) return false;
+  if (name === "code.js" && !anmeldenSeite) return false;
   if (name === "mitteilungen.js" && !wurzelFach) return false;
   const datei = path.join(START, name);
   if (!fs.existsSync(datei)) return false;
@@ -267,7 +277,7 @@ function ziel(req, pfad) {
   if (istKennzahlenPfad(pfad)) return null;
   const teil = pfad.split("/")[1];
   if (faecher.includes(teil)) return { fach: teil, pfad: pfad.slice(teil.length + 1) || "/" };
-  if (pfad === "/" || pfad === "/index.html" || (codeAnmeldung && pfad === "/anmelden")) return null;
+  if (pfad === "/" || pfad === "/index.html" || (anmeldenSeite && pfad === "/anmelden")) return null;
   // Sicherheitsnetz: Die Apps schreiben manche Pfade absolut ("/bilder/x.webp", "/anteil/…"). Kommt die Anfrage von einer Seite
   // unter /mathe/, gehört sie zu Mathe. Referrer-Policy der Apps ist same-origin, der Referer ist also da.
   const referer = req.headers.referer;

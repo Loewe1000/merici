@@ -26,6 +26,8 @@ export interface KontoMe {
   laufend?: string[];
   /** Vorname der angemeldeten Person aus der Fach-Zeile des antwortenden Fachs (nur das erste Wort), für „Angemeldet als …“ auf der Startseite */
   vorname?: string;
+  /** Konto-Schicht läuft, die Neuanmeldung beim Anbieter nach dem Abmelden ist aus (OIDC_NACH_ABMELDEN) und die Anmeldung kam über IServ: Hinweis, dass die IServ-Sitzung bleibt */
+  iservBleibt?: true;
 }
 
 /** Antwort 401 von /api/me mit code „no-assignment“: Konto-Sitzung da, im Fach aber (noch) keine frische Zuordnung */

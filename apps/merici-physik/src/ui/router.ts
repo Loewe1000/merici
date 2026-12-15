@@ -61,7 +61,7 @@ export type Route =
   /** Lehrkraft: Druckansicht des Lernstands der Klasse (Browser-PDF) */
   /** Schüler:in und Lehrkraft: „Meine Rückmeldungen“ (Stand und Antworten auf eigene Meldungen) */
   | { name: "myFeedback" }
-  /** „Mein Konto“: Fächer der Person, Überall abmelden */
+  /** „Mein Konto“: Fächer der Person, Abmelden (mit Konto-Sitzung für alle Fächer) */
   | { name: "myKonto" }
   /** Lehrkraft: „Alle Fächer“ (Klassen und Kinder über alle Fächer, kern/src/ui/uebersicht); `teil` ist der Pfad hinter „alle-faecher“ */
   | { name: "alleFaecher"; teil: string[] }

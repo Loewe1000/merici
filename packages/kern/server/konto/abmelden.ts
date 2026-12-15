@@ -1,9 +1,12 @@
 // Abmelden im Fach (Plan einheitliche Anmeldung, 2.3 „Abmelden“, Paket 6c). Gemeinsam für POST /api/logout und
 // POST /api/konto/abmelden-ueberall aller Apps. Reihenfolge:
 //
-//   1. Mit laufender Konto-Schicht: Marke setzen und alle Konto-Sitzungen der Person löschen (kontoAbmelden). Das MUSS vor dem Beenden der
-//      Fach-Sitzung geschehen, denn die Person wird aus der Konto-Sitzung dieses Browsers und aus der Fach-Zeile gelesen, die das Beenden
-//      gleich löscht. Die Marke läuft unabhängig von KONTO_SITZUNG (ein Ausschalten hebt keine Abmeldung auf).
+//   1. Nur wo dieses Fach Konto-Sitzungen annimmt (laufende Schicht und KONTO_SITZUNG=an): Marke setzen und alle Konto-Sitzungen der Person
+//      löschen (kontoAbmelden). Das MUSS vor dem Beenden der Fach-Sitzung geschehen, denn die Person wird aus der Konto-Sitzung dieses Browsers
+//      und aus der Fach-Zeile gelesen, die das Beenden gleich löscht. In Fächern mit KONTO_SITZUNG=aus (Stufe „Schicht an“, gestaffelter
+//      Rollout) entsteht keine Marke: Abmelden gilt dort wie vorher nur für diesen Browser (Plan 4.3 Nr. 2, E0/E1 ohne Verhaltensänderung;
+//      sonst wäre eine Lehrkraft nach dem Abmelden am Schul-PC auch zu Hause abgemeldet und die Push-Abos aller Geräte wären weg). Eine schon
+//      gesetzte Marke wirkt dagegen weiter, auch nach einem Ausschalten von KONTO_SITZUNG (sitzung.ts, sitzungsUrteil).
 //   2. `beende`: Fach-Zeile und Fach-Cookie dieses Browsers, Konto-Sitzung dieses Browsers samt Cookie (destroySession des Fachs).
 //   3. Nur wo dieses Fach Konto-Sitzungen annimmt (KONTO_SITZUNG=an) und die Abmeldung eine Konto-Person betraf: das Fach-Cookie zusätzlich
 //      auf den bekannten Unterpfaden und mit den Domain-Varianten löschen, und die Fach-Cookies ALLER anderen Fächer (Path=/) ebenso, auch
@@ -11,6 +14,11 @@
 //      alle Fächer, und der Server kann Fach-Cookie und Besitzer im Browser nicht unterscheiden). Wird dagegen ein Code-Kind ohne
 //      Konto-Person abgemeldet, entfällt Schritt 3 ganz: Zwei Code-Anmeldungen in zwei Fächern bleiben beide gültig. In Fächern mit
 //      KONTO_SITZUNG=aus bleiben fremde Fach-Cookies im Browser stehen; sie gelten trotzdem nicht mehr, wenn ihre Person eine Abmelde-Marke hat.
+//   `beende` löscht auch in Fächern mit KONTO_SITZUNG=aus die Konto-Sitzung DIESES Browsers (destroySession), damit sie nach dem Abmelden in
+//      den Fächern mit „an“ nicht weiter gilt.
+//
+//   4. Mit laufender Schicht und OIDC_NACH_ABMELDEN: Merkmal-Cookie, damit die nächste IServ-Anmeldung in diesem Browser eine neue Anmeldung beim
+//      Anbieter verlangt (konto/neu-anmelden.ts, geteilte Geräte).
 //
 // Ohne Konto-Schicht (Standard) ist das genau `beende(c)` wie vorher. Ohne Laufzeit-Import von @app.
 
@@ -18,6 +26,7 @@ import type { Context } from "hono";
 import type { DatabaseSync } from "node:sqlite";
 import { loescheCookieUeberall, loescheFremdeFachCookies } from "./cookie-waechter.ts";
 import { kontoAbmelden, kontoKontext, kontoPruefung } from "./sitzung.ts";
+import { merkeNeuAnmelden } from "./neu-anmelden.ts";
 
 type Umgebung = Record<string, string | undefined>;
 
@@ -34,11 +43,13 @@ export interface AbmeldenOptionen {
   env?: Umgebung;
 }
 
-/** Meldet die Person dieses Browsers ab. Liefert die Konto-Personen, für die eine Marke gesetzt wurde (leer ohne Schicht oder Zuordnung). */
+/** Meldet die Person dieses Browsers ab. Liefert die Konto-Personen, für die eine Marke gesetzt wurde (leer ohne Schicht, mit KONTO_SITZUNG=aus im Fach oder ohne Zuordnung). */
 export function meldeAb(db: DatabaseSync, c: Context, opt: AbmeldenOptionen): string[] {
   const k = kontoPruefung(() => kontoKontext(db, opt.secure, opt.env));
-  const personen = k ? kontoPruefung(() => kontoAbmelden(k, c, opt.userId)) : [];
+  const personen = k?.sitzungAn ? kontoPruefung(() => kontoAbmelden(k, c, opt.userId)) : [];
   opt.beende(c);
+  // Neu anmelden beim Anbieter nach dem Abmelden (OIDC_NACH_ABMELDEN, Standard aus, konto/neu-anmelden.ts): nur mit laufender Schicht
+  if (k) merkeNeuAnmelden(c, opt.secure, opt.env);
   if (k?.sitzungAn && personen.length && opt.fachCookie) {
     loescheCookieUeberall(c, opt.fachCookie, { publicUrl: opt.publicUrl, secure: opt.secure, wurzel: false });
     loescheFremdeFachCookies(c, opt.fachCookie, { publicUrl: opt.publicUrl, secure: opt.secure });

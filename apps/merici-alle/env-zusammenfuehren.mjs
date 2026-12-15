@@ -10,8 +10,11 @@
 // - Nicht übernommen: DATABASE_PATH (alle Fächer nutzen merici.sqlite), PORT, PUBLIC_URL, START_URL, TRUST_PROXY_HOPS, NODE_ENV
 //   (setzt der gemeinsame Container selbst), Compose-Variablen der alten Container (MERICIMATHE_PORT …) und schon vorhandene Fach-Präfixe.
 // - Neu: PUBLIC_URL (ohne Fach), FAECHER (die genannten Fächer), TRUST_PROXY_HOPS=1, dazu --zusatz KEY=WERT (mehrfach, z. B. MERICI_NAME).
+// - Neu, wenn keine Quelle es hat: KONTO_CODE_GEHEIMNIS (zufällig, 43 Zeichen). Ohne gemeinsames SESSION_SECRET (siehe oben: immer je Fach)
+//   gäbe es sonst mit KONTO_SITZUNG=an keine Codes für alle Fächer und keine Mitteilungen der Merici-App. Ohne die Konto-Schalter wirkt es nicht.
 // - Das Ziel wird nie überschrieben und mit Rechten 600 angelegt.
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,9 +37,10 @@ export function leseEnv(text) {
 
 /**
  * @param {Record<string, Map<string, string>>} quellen  Fach → gelesene .env
- * @returns {{ zeilen: string[], bericht: { name: string, art: "gleich" | "je Fach" | "weggelassen", faecher: string[] }[] }}
+ * @param {{ publicUrl: string, zusatz?: string[], geheimnis?: () => string }} optionen  geheimnis: nur für Tests (sonst zufällig)
+ * @returns {{ zeilen: string[], bericht: { name: string, art: "gleich" | "je Fach" | "weggelassen" | "neu", faecher: string[] }[] }}
  */
-export function fuehreZusammen(quellen, { publicUrl, zusatz = [] }) {
+export function fuehreZusammen(quellen, { publicUrl, zusatz = [], geheimnis }) {
   const faecher = Object.keys(quellen);
   const praefixe = Object.keys(ALLE).map((f) => f.toUpperCase() + "__");
   const namen = [...new Set(faecher.flatMap((f) => [...quellen[f].keys()]))].sort();
@@ -63,6 +67,12 @@ export function fuehreZusammen(quellen, { publicUrl, zusatz = [] }) {
       for (const f of mit) zeilen.push(`${f.toUpperCase()}__${name}=${quellen[f].get(name)}`);
       bericht.push({ name, art: "je Fach", faecher: mit });
     }
+  }
+  // Geheimnis der Codes für alle Fächer (faecher.mjs kontoCodeGeheimnisWert): ohne gemeinsames SESSION_SECRET gibt es sonst keines
+  if (!faecher.some((f) => quellen[f].has("KONTO_CODE_GEHEIMNIS"))) {
+    zeilen.push("# Geheimnis der Codes für alle Fächer und der Mitteilungen der Merici-App: NIE MEHR ÄNDERN (sonst gelten keine Karten mehr)");
+    zeilen.push(`KONTO_CODE_GEHEIMNIS=${(geheimnis ?? (() => crypto.randomBytes(32).toString("base64url")))()}`);
+    bericht.push({ name: "KONTO_CODE_GEHEIMNIS", art: "neu", faecher: [] });
   }
   return { zeilen, bericht };
 }

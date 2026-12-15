@@ -65,6 +65,8 @@ export const GLOBALE_KONTO_SCHALTER = [
   "KONTO_SCHICHT", "KONTO_ADMIN_UUIDS", "KONTO_UEBERSICHT", "KLASSENLEHRKRAFT_BESTAETIGUNG", "KONTO_KLASSENGRUPPEN", "OIDC_GEMEINSAMER_CALLBACK",
   // Geheimnis der Codes für alle Fächer (Paket 15): für alle Fächer gleich, sonst gälte ein Code nur im ausstellenden Fach
   "KONTO_CODE_GEHEIMNIS",
+  // Neu anmelden beim Anbieter nach dem Abmelden (konto/neu-anmelden.ts): das Merkmal-Cookie gilt für alle Fächer (Path=/)
+  "OIDC_NACH_ABMELDEN",
 ];
 
 /**
@@ -87,24 +89,42 @@ const istAn = (wert) => AN.includes(String(wert ?? "").trim().toLowerCase());
 
 /**
  * Prüfung des Geheimnisses beim Start (Verteiler und fach.mjs). `fehler`: KONTO_CODE_GEHEIMNIS ist gesetzt, aber kürzer als 32 Zeichen (das
- * Fach verwürfe es still, es gäbe keine Codes für alle Fächer): Start abbrechen. `warnung`: Konto-Schicht an, aber weder KONTO_CODE_GEHEIMNIS
- * noch ein gemeinsames SESSION_SECRET (Fach-Präfixe wie MATHE__SESSION_SECRET zählen dafür nicht): dann nur Codes je Fach.
+ * Fach verwürfe es still, es gäbe keine Codes für alle Fächer), oder es fehlt (samt gemeinsamem SESSION_SECRET), obwohl KONTO_SCHICHT und in
+ * mindestens einem Fach KONTO_SITZUNG an sind: Start abbrechen. `warnung`: Konto-Schicht an, Konto-Sitzung überall aus, aber weder
+ * KONTO_CODE_GEHEIMNIS noch ein gemeinsames SESSION_SECRET (Fach-Präfixe wie MATHE__SESSION_SECRET zählen dafür nicht): dann nur Codes je Fach.
+ * Mit weniger als zwei Fächern in FAECHER läuft keine Konto-Schicht: Dann gibt es für ein fehlendes Geheimnis weder Abbruch noch Warnung.
  */
 export function kontoCodeGeheimnisLage(env) {
   const eigen = String(env.KONTO_CODE_GEHEIMNIS ?? "").trim();
   if (eigen && eigen.length < KONTO_CODE_GEHEIMNIS_MIN) {
     return { fehler: `KONTO_CODE_GEHEIMNIS ist kürzer als ${KONTO_CODE_GEHEIMNIS_MIN} Zeichen: Damit gäbe es keine Codes für alle Fächer. Längeren Wert setzen oder die Zeile entfernen (dann aus dem gemeinsamen SESSION_SECRET).` };
   }
-  if (!kontoCodeGeheimnisWert(env) && istAn(env.KONTO_SCHICHT)) {
+  // Mit weniger als zwei Fächern (FAECHER, Standard wie im Verteiler) wirkt die Konto-Schicht nicht: dann weder Abbruch noch Warnung
+  const anzahl = String(env.FAECHER ?? "mathe,physik,informatik").split(",").map((f) => f.trim()).filter(Boolean).length;
+  if (!kontoCodeGeheimnisWert(env) && istAn(env.KONTO_SCHICHT) && anzahl >= 2) {
     const nurPraefix = Object.keys(ALLE).filter((f) => String(env[`${f.toUpperCase()}__SESSION_SECRET`] ?? "").trim());
-    return {
-      warnung: "Keine Codes für alle Fächer: KONTO_CODE_GEHEIMNIS fehlt und es gibt kein gemeinsames SESSION_SECRET"
-        + (nurPraefix.length ? ` (${nurPraefix.map((f) => `${f.toUpperCase()}__SESSION_SECRET`).join(", ")} gilt nur für das eine Fach)` : "")
-        + ". Es gibt nur Codes je Fach.",
-    };
+    const grund = "KONTO_CODE_GEHEIMNIS fehlt und es gibt kein gemeinsames SESSION_SECRET"
+      + (nurPraefix.length ? ` (${nurPraefix.map((f) => `${f.toUpperCase()}__SESSION_SECRET`).join(", ")} gilt nur für das eine Fach)` : "");
+    // Mit Konto-Sitzung in einem Fach fehlten sonst still die Codes für alle Fächer, /anmelden, die Merici-App an der Wurzel und ihre Mitteilungen
+    // (der Schlüssel der Mitteilungen hängt an diesem Geheimnis): Start abbrechen statt nur warnen
+    const sitzung = istAn(env.KONTO_SITZUNG) || Object.keys(ALLE).some((f) => istAn(env[`${f.toUpperCase()}__KONTO_SITZUNG`]));
+    if (sitzung) return { fehler: `${grund}: Mit KONTO_SITZUNG=an gäbe es keine Codes für alle Fächer, kein /anmelden, keine Merici-App an der Wurzel und keine Mitteilungen über das Konto. KONTO_CODE_GEHEIMNIS setzen (mindestens 32 Zeichen, danach nie mehr ändern).` };
+    return { warnung: `Keine Codes für alle Fächer: ${grund}. Es gibt nur Codes je Fach. Vor KONTO_SITZUNG=an KONTO_CODE_GEHEIMNIS setzen.` };
   }
   return {};
 }
+/**
+ * Fächer ohne IServ aus der .env (Startwarnung des Verteilers): Die Konto-Schicht verknüpft nur Anmeldungen über den Anbieter aus der .env
+ * (oidc.ts, provider.source === "env"). Fehlt einem Fach ISERV_URL oder OIDC_ISSUER, OIDC_CLIENT_ID oder OIDC_CLIENT_SECRET (mit Fach-Präfix
+ * oder ohne, der Wert mit Präfix gewinnt wie in fachUmgebung), entsteht dort bei einer Anmeldung still keine Konto-Person, etwa wenn IServ nur in
+ * der Verwaltung des Fachs eingerichtet ist. Nur mit KONTO_SCHICHT an und mindestens zwei Fächern, sonst leer.
+ */
+export function faecherOhneEnvIserv(env, faecher) {
+  if (!istAn(env.KONTO_SCHICHT) || faecher.length < 2) return [];
+  const wert = (fach, name) => String(env[`${fach.toUpperCase()}__${name}`] ?? env[name] ?? "").trim();
+  return faecher.filter((f) => !((wert(f, "ISERV_URL") || wert(f, "OIDC_ISSUER")) && wert(f, "OIDC_CLIENT_ID") && wert(f, "OIDC_CLIENT_SECRET")));
+}
+
 export function kontoSchalterFehler(env) {
   const fehler = [];
   for (const fach of Object.keys(ALLE)) {
@@ -130,6 +150,19 @@ export function codeZielFach(env, faecher, standard) {
   if (!geheim || geheim.length < KONTO_CODE_GEHEIMNIS_MIN) return null;
   const reihe = [...(faecher.includes(standard) ? [standard] : []), ...faecher.filter((f) => f !== standard)];
   return reihe.find((f) => istAn(env[`${f.toUpperCase()}__KONTO_SITZUNG`] ?? env.KONTO_SITZUNG)) ?? null;
+}
+
+/**
+ * Rückfall der Karten „Merici“ (Konto-Schicht an, Geheimnis da, aber kein Fach mit Konto-Sitzung, etwa nach dem schnellen Rückweg
+ * KONTO_SITZUNG=aus): Der QR-Link /anmelden bleibt erreichbar und schickt den Code an das Standardfach. Dort gibt er eine Fach-Sitzung nur in
+ * diesem Fach (login-codes.ts, kontoRueckfallHier). Null: kein Rückfall (dann gilt codeZielFach, oder es gibt keine Codes für alle Fächer).
+ */
+export function codeRueckfallFach(env, faecher, standard) {
+  if (!istAn(env.KONTO_SCHICHT) || faecher.length < 2) return null;
+  const geheim = kontoCodeGeheimnisWert(env);
+  if (!geheim || geheim.length < KONTO_CODE_GEHEIMNIS_MIN) return null;
+  if (codeZielFach(env, faecher, standard) !== null) return null;
+  return faecher.includes(standard) ? standard : faecher[0];
 }
 
 /**

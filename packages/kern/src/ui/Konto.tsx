@@ -1,4 +1,5 @@
-// „Mein Konto“ (#/konto, Kontomenü von Kindern und Lehrkräften): Fächer, in denen ich ein Konto habe, und „Überall abmelden“.
+// „Mein Konto“ (#/konto, Kontomenü von Kindern und Lehrkräften): Fächer, in denen ich ein Konto habe, und „Abmelden“ (mit Konto-Sitzung für
+// alle Fächer und alle Geräte, mit Rückfrage).
 // Spricht mit /api/konto/me und /api/konto/abmelden-ueberall, der Abschnitt „Mitteilungen“ mit /api/mail/konto (kern/server/konto/routen.ts). Ohne laufende Konto-Schicht zeigt die
 // Seite nur das aktuelle Fach und „Abmelden“ ist das gewohnte Abmelden.
 import { useCallback, useEffect, useState } from "react";
@@ -19,7 +20,7 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
   const [me, setMe] = useState<KontoMe | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // „Überall abmelden“ ist folgenreicher (alle Fächer, alle Geräte): erst nach einer kurzen Rückfrage
+  // Abmelden mit Konto-Sitzung ist folgenreicher (alle Fächer, alle Geräte): erst nach einer kurzen Rückfrage
   const [frageUeberall, setFrageUeberall] = useState(false);
   const laden = useCallback(async () => {
     setError(null);
@@ -49,7 +50,9 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
 
   const kid = user.role === "student";
   const faecher = me?.faecher.length ? me.faecher : [{ fach: profil.fach.toLowerCase(), rolle: user.role === "teacher" ? "teacher" as const : "student" as const, hier: true, pfad: "./" }];
-  const mehrere = !!me?.schicht && me.sitzungAn;
+  // Nur mit Konto-Person (me.faecher nicht leer): Für ein Code-Kind ohne Konto-Person setzt meldeAb keine Marke, eine Code-Anmeldung in einem
+  // anderen Fach bliebe gültig. Dann stimmte „in allen Fächern und auf allen Geräten“ nicht, es bleibt beim Abmelden in diesem Fach.
+  const mehrere = !!me?.schicht && me.sitzungAn && me.faecher.length > 0;
   // gleiche Reihenfolge wie auf der Startseite „Fach wählen“
   const REIHENFOLGE = ["mathe", "physik", "informatik", "musik"];
   const rang = (fach: string) => { const i = REIHENFOLGE.indexOf(fach); return i < 0 ? REIHENFOLGE.length : i; };
@@ -64,11 +67,6 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
     const vorlage = me?.faecher[0]?.pfad ?? "";
     return /^\/[^/]+\/$/.test(vorlage) ? `/${fach}/` : null;
   };
-  // Abmelden: Fächer, in denen die Person nach „Nur hier“ angemeldet bleibt
-  const andere = me ? me.faecher.filter((f) => !f.hier).sort((a, b) => rang(a.fach) - rang(b.fach)).map((f) => fachName(f.fach)) : [];
-  // Name des Fachs für Kinder („Mathe“), nie der technische App-Name
-  const hierName = me?.faecher.find((f) => f.hier) ? fachName(me.faecher.find((f) => f.hier)!.fach) : profil.fach;
-  const liste = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} und ${l[l.length - 1]}` : l[0] ?? "");
   return (
     <main className={"page konto-seite " + (kid ? "kid-page" : "teacher-page")}>
       <div className="konto-spalte">
@@ -117,25 +115,20 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
             <section className="konto-aktionen" aria-labelledby="konto-abmelden-titel">
               <h2 id="konto-abmelden-titel" className="konto-titel">Abmelden</h2>
               {mehrere ? (
+                // Mit Konto-Sitzung gilt jedes Abmelden für alle Fächer und alle Geräte (meldeAb, Plan E9): deshalb nur ein Knopf, mit Rückfrage
                 <ul className="konto-abmelden">
                   <li>
-                    <button type="button" className="button small secondary" disabled={busy} onClick={() => void hierAbmelden()}>
-                      <LogOut size={18} aria-hidden="true" /> Aus {hierName} abmelden
-                    </button>
-                    <p className="konto-text">{andere.length > 0 ? `Du bleibst in ${liste(andere)} angemeldet.` : `Du wirst nur in ${hierName} abgemeldet.`}</p>
-                  </li>
-                  <li>
                     <button type="button" className="button small secondary konto-ueberall" disabled={busy || frageUeberall} onClick={() => setFrageUeberall(true)}>
-                      <LogOut size={18} aria-hidden="true" /> Überall abmelden
+                      <LogOut size={18} aria-hidden="true" /> Abmelden
                     </button>
                     {frageUeberall ? (
-                      <div className="konto-abmelden-frage" role="group" aria-label="Überall abmelden">
+                      <div className="konto-abmelden-frage" role="group" aria-label="Abmelden">
                         <span className="konto-text" style={{ margin: 0 }}>In allen Fächern und auf allen Geräten abmelden?</span>
-                        <button type="button" className="button small primary" disabled={busy} onClick={() => void ueberallAbmelden()}>{busy ? "Einen Moment …" : "Ja, überall"}</button>
+                        <button type="button" className="button small primary" disabled={busy} onClick={() => void ueberallAbmelden()}>{busy ? "Einen Moment …" : "Ja, abmelden"}</button>
                         <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrageUeberall(false)}>Nein</button>
                       </div>
                     ) : (
-                      <p className="konto-text">Du bist danach in allen Fächern abgemeldet, auch auf anderen Geräten.</p>
+                      <p className="konto-text">Du wirst in allen Fächern und auf allen Geräten abgemeldet.</p>
                     )}
                   </li>
                 </ul>
@@ -143,6 +136,9 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
                 <button type="button" className="button small secondary" disabled={busy} onClick={() => void hierAbmelden()}>
                   <LogOut size={18} aria-hidden="true" /> {busy ? "Einen Moment …" : "Abmelden"}
                 </button>
+              )}
+              {me.iservBleibt && (
+                <p className="konto-text">Deine Anmeldung bei IServ bleibt in diesem Browser bestehen. Auf einem geteilten Gerät meldest du dich deshalb auch bei IServ ab.</p>
               )}
             </section>
           </>

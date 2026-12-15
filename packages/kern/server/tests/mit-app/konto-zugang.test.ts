@@ -514,7 +514,7 @@ test("Abmelden ohne Konto-Schicht: wie bisher, nur das eigene Cookie, keine Kont
   });
 });
 
-test("Abmelden mit KONTO_SITZUNG=aus im Fach: Marke und Konto-Sitzung ja, Fach-Cookies der anderen Fächer nicht", async () => {
+test("Abmelden mit KONTO_SITZUNG=aus im Fach: keine Marke (nur dieser Browser, nur dieses Fach), Fach-Cookies der anderen Fächer nicht", async () => {
   const k = await mitUmgebung(MIT, async () => {
     const w = await welt();
     const k = await kontoPersonDurchLogin(w, "kid");
@@ -522,8 +522,8 @@ test("Abmelden mit KONTO_SITZUNG=aus im Fach: Marke und Konto-Sitzung ja, Fach-C
   });
   await mitUmgebung(SITZUNG_AUS, async () => {
     const r = await k.w.json("POST", "/api/logout", k.k.glas, {});
-    assert.equal(k.w.zahl("konto__abmeldung"), 1, "die Marke läuft immer");
-    assert.equal(k.w.zahl("konto__sitzung"), 0);
+    assert.equal(r.status, 200);
+    assert.equal(k.w.zahl("konto__abmeldung"), 0, "ohne Konto-Sitzung im Fach keine Marke: andere Geräte und Fächer bleiben angemeldet");
     assert.ok(!FACH_COOKIES.filter((n) => n !== SESSION_COOKIE).some((n) => loescht(r, n)));
   });
 });
@@ -715,6 +715,49 @@ test("Tabelle 1a im Betrieb: ein älteres Fach-Cookie ohne Konto-Person verliert
     g2.setze(SESSION_COOKIE, sessionFuer(w.db, w.ids.kidc, new Date(Date.now() + 60_000).toISOString()));
     assert.equal(await w.wer(g2), w.ids.kidc);
   });
+});
+
+test("Deckel im Betrieb: eine alte gleitende Fach-Sitzung ohne Zuordnung endet 30 Tage nach dem Stichtag (Zeile und Cookie weg); eine Konto-Sitzung im selben Browser greift weiter", async () => {
+  await mitUmgebung(MIT, async () => {
+    const w = await welt();
+    const tag = 86_400_000;
+    // Stichtag (beim Start mit KONTO_SITZUNG=an geschrieben) 40 Tage zurück, die Fach-Sitzung von kidb (IServ-Kennung, keine Zuordnung) davor
+    const fach = kontoFach(w.db);
+    const geaendert = w.roh().prepare("UPDATE konto__meta SET value = ? WHERE key = ?") as unknown as { run(...p: unknown[]): { changes: number | bigint } };
+    assert.equal(Number(geaendert.run(new Date(Date.now() - 40 * tag).toISOString(), `einschaltstichtag:${fach}`).changes), 1, "Stichtag beim Start geschrieben");
+    assert.equal(w.person(w.ids.kidb), null, "kidb ohne Zuordnung");
+    const glas = new Glas();
+    glas.setze(SESSION_COOKIE, sessionFuer(w.db, w.ids.kidb, new Date(Date.now() - 60 * tag).toISOString()));
+    const r = await w.json("GET", "/api/me", glas);
+    assert.equal(r.status, 401, "gilt als abgemeldet");
+    assert.ok(loescht(r, SESSION_COOKIE), "das Fach-Cookie wird gelöscht");
+    assert.equal(w.fachZeilen(w.ids.kidb), 0, "die Fach-Zeile ist gelöscht");
+    assert.equal(glas.wert(SESSION_COOKIE), undefined);
+    // eine Fach-Sitzung nach dem Stichtag bleibt (der Deckel trifft nur ältere)
+    const neu = new Glas();
+    neu.setze(SESSION_COOKIE, sessionFuer(w.db, w.ids.kidb, new Date(Date.now() - 10 * tag).toISOString()));
+    assert.equal(await w.wer(neu), w.ids.kidb);
+    // derselbe Browser mit Konto-Sitzung einer Person mit Zuordnung: nach dem Deckel greift die Konto-Sitzung (Fach-Sitzung neu ausgestellt)
+    const k = await kontoPersonDurchLogin(w, "kid");
+    const beide = new Glas();
+    beide.setze(KONTO, k.glas.wert(KONTO)!);
+    beide.setze(SESSION_COOKIE, sessionFuer(w.db, w.ids.kidb, new Date(Date.now() - 60 * tag).toISOString()));
+    assert.equal(await w.wer(beide), k.userId, "die Konto-Sitzung greift");
+    assert.equal(w.fachZeilen(w.ids.kidb), 1, "die alte Fach-Zeile ist weg, nur die junge von oben bleibt");
+    assert.ok(beide.wert(SESSION_COOKIE), "neue Fach-Sitzung der Konto-Person");
+  });
+});
+
+test("Deckel: mit KONTO_SITZUNG=aus im Fach oder ohne Schicht wirkt er nicht (alte Fach-Sitzung bleibt)", async () => {
+  for (const env of [SITZUNG_AUS, OHNE]) {
+    await mitUmgebung(env, async () => {
+      const w = await welt();
+      const tag = 86_400_000;
+      const glas = new Glas();
+      glas.setze(SESSION_COOKIE, sessionFuer(w.db, w.ids.kidb, new Date(Date.now() - 400 * tag).toISOString()));
+      assert.equal(await w.wer(glas), w.ids.kidb, JSON.stringify(env));
+    });
+  }
 });
 
 test("Code-Kind mit Konto-Person (Paket 15, Nr. 6): ein alter Code je Fach stellt zusätzlich eine feste Code-Sitzung des Kontos aus", async () => {

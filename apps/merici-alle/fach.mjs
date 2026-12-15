@@ -35,7 +35,7 @@ const env = process.env;
 }
 {
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`✗ ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS) gelten für alle Fächer gleich und haben kein Fach-Präfix.`); process.exit(2); }
+  if (fehler.length) { console.error(`✗ ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS, OIDC_NACH_ABMELDEN) gelten für alle Fächer gleich und haben kein Fach-Präfix.`); process.exit(2); }
   const geheimnis = kontoCodeGeheimnisLage(env);
   if (geheimnis.fehler) { console.error(`✗ ${geheimnis.fehler}`); process.exit(2); }
 }

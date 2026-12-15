@@ -8,7 +8,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error reines JavaScript ohne Typen
-import { codeAnmeldungAn, codeZielFach, kontoCodeGeheimnisLage, kontoSitzungFaecher, startseiteCodeTeile } from "../../../../apps/merici-alle/faecher.mjs";
+import { codeAnmeldungAn, codeRueckfallFach, codeZielFach, faecherOhneEnvIserv, kontoCodeGeheimnisLage, kontoSitzungFaecher, startseiteCodeTeile } from "../../../../apps/merici-alle/faecher.mjs";
 
 const START = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps/merici-alle/start");
 
@@ -105,7 +105,39 @@ test("Geheimnis beim Start: zu kurz bricht ab, fehlt es bei Konto-Schicht an, ei
   assert.deepEqual(kontoCodeGeheimnisLage({ KONTO_CODE_GEHEIMNIS: GEHEIM, KONTO_SCHICHT: "an" }), {});
   assert.deepEqual(kontoCodeGeheimnisLage({ SESSION_SECRET: "s", KONTO_SCHICHT: "an" }), {});
   assert.deepEqual(kontoCodeGeheimnisLage({}), {}, "ohne Konto-Schicht still");
+  // ein Fach allein: die Schicht wirkt nicht, also kein Abbruch (auch nicht in fach.mjs) und keine Warnung
+  assert.deepEqual(kontoCodeGeheimnisLage({ KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", FAECHER: "mathe" }), {});
+  assert.match(kontoCodeGeheimnisLage({ KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", FAECHER: "mathe, physik" }).fehler ?? "", /KONTO_CODE_GEHEIMNIS fehlt/);
   const w = kontoCodeGeheimnisLage({ KONTO_SCHICHT: "an", MATHE__SESSION_SECRET: "m" }).warnung ?? "";
   assert.match(w, /Keine Codes für alle Fächer/);
   assert.match(w, /MATHE__SESSION_SECRET gilt nur für das eine Fach/);
+});
+
+test("Geheimnis beim Start: fehlt es bei eingeschalteter Konto-Sitzung (auch nur in einem Fach), bricht der Start ab; Schalter aus still", () => {
+  const live = { KONTO_SCHICHT: "an", MATHE__SESSION_SECRET: "m", PHYSIK__SESSION_SECRET: "p" };
+  assert.match(kontoCodeGeheimnisLage({ ...live, KONTO_SITZUNG: "an" }).fehler ?? "", /KONTO_CODE_GEHEIMNIS setzen/);
+  assert.match(kontoCodeGeheimnisLage({ ...live, PHYSIK__KONTO_SITZUNG: "an" }).fehler ?? "", /Merici-App/);
+  assert.deepEqual(kontoCodeGeheimnisLage({ ...live, KONTO_SITZUNG: "an", KONTO_CODE_GEHEIMNIS: GEHEIM }), {});
+  assert.equal(kontoCodeGeheimnisLage({ ...live, KONTO_SITZUNG: "aus" }).fehler, undefined);
+  assert.deepEqual(kontoCodeGeheimnisLage({ KONTO_SITZUNG: "an" }), {}, "ohne Schicht wirkt die Sitzung nicht: still");
+});
+
+test("Rückfall der Karten „Merici“: nur mit Schicht, Geheimnis und ohne Fach mit Konto-Sitzung; dann das Standardfach", () => {
+  const basis = { KONTO_SCHICHT: "an", KONTO_CODE_GEHEIMNIS: GEHEIM };
+  assert.equal(codeRueckfallFach({ ...basis, KONTO_SITZUNG: "aus" }, ["mathe", "physik"], "physik"), "physik");
+  assert.equal(codeRueckfallFach({ ...basis, KONTO_SITZUNG: "aus" }, ["mathe", "physik"], "musik"), "mathe", "Standardfach läuft nicht: das erste");
+  assert.equal(codeRueckfallFach({ ...basis, KONTO_SITZUNG: "an" }, ["mathe", "physik"], "mathe"), null, "mit Konto-Sitzung gilt codeZielFach");
+  assert.equal(codeRueckfallFach({ KONTO_SCHICHT: "an" }, ["mathe", "physik"], "mathe"), null, "ohne Geheimnis keine Karten");
+  assert.equal(codeRueckfallFach({ KONTO_CODE_GEHEIMNIS: GEHEIM }, ["mathe", "physik"], "mathe"), null, "Schalter aus: wie vorher");
+  assert.equal(codeRueckfallFach(basis, ["mathe"], "mathe"), null, "ein Fach");
+});
+
+test("Startwarnung: Fächer ohne IServ aus der .env nur mit Konto-Schicht und mindestens zwei Fächern; Fach-Präfix gewinnt", () => {
+  const iserv = { ISERV_URL: "https://iserv.example", OIDC_CLIENT_ID: "id", OIDC_CLIENT_SECRET: "geheim" };
+  assert.deepEqual(faecherOhneEnvIserv({ KONTO_SCHICHT: "an", ...iserv }, ["mathe", "physik"]), []);
+  assert.deepEqual(faecherOhneEnvIserv({ KONTO_SCHICHT: "an" }, ["mathe", "physik"]), ["mathe", "physik"]);
+  assert.deepEqual(faecherOhneEnvIserv({ KONTO_SCHICHT: "an", ISERV_URL: "https://iserv.example", MATHE__OIDC_CLIENT_ID: "m", MATHE__OIDC_CLIENT_SECRET: "g" }, ["mathe", "physik"]), ["physik"]);
+  assert.deepEqual(faecherOhneEnvIserv({ KONTO_SCHICHT: "an", ...iserv, PHYSIK__OIDC_CLIENT_ID: "" }, ["mathe", "physik"]), ["physik"], "leerer Wert mit Präfix gewinnt");
+  assert.deepEqual(faecherOhneEnvIserv({}, ["mathe", "physik"]), [], "ohne Schicht still");
+  assert.deepEqual(faecherOhneEnvIserv({ KONTO_SCHICHT: "an" }, ["mathe"]), [], "ein Fach: keine Konto-Schicht");
 });

@@ -44,7 +44,7 @@ import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { GESPERRT_HINWEIS, kontoKontext, kontoPruefung, legeKontoSitzungAn, weigereGesperrte, type KontoKontext } from "./konto/sitzung.ts";
 import {
   beendeFachCodeSitzungen, codeFachPerson, fachCodeVerweis, kindDesEigenenKontoCodes, kindPerson, kontoCodeAblauf, kontoCodesDerKinder, kontoCodesSeit,
-  loeseKontoCodeEin, merkeCodeFachSitzung, stelleKontoCodeAus, zeigeEigeneKontoCodes, zieheEigeneKontoCodesZurueck,
+  loeseKontoCodeEin, merkeCodeFachSitzung, stelleKontoCodeAus, vermerkeKontoCodeNutzung, zeigeEigeneKontoCodes, zieheEigeneKontoCodesZurueck,
 } from "./konto/codes.ts";
 import { faecherDerPerson } from "./konto/routen.ts";
 import { clientIp } from "./reports.ts";
@@ -294,6 +294,18 @@ function kontoCodesHier(db: Db, secure: boolean): (KontoKontext & { seit: string
   return Object.assign(k, { seit: kontoPruefung(() => kontoCodesSeit(k)) });
 }
 
+/**
+ * Rückfall der Codes für alle Fächer (Konto-Schicht läuft, Geheimnis da, aber KONTO_SITZUNG ist hier aus): Eine Karte „Merici“ meldet dann nur
+ * in diesem Fach an, als feste Fach-Sitzung ohne Konto-Sitzung. Ohne Schicht (Einzel-Container, Schalter aus) null: Verhalten wie vorher.
+ */
+function kontoRueckfallHier(db: Db, secure: boolean): KontoKontext | null {
+  const k = kontoPruefung(() => kontoKontext(db, secure));
+  return k && !k.sitzungAn && k.codeGeheimnis ? k : null;
+}
+
+/** Karte „Merici“ im Rückfall, aber in diesem Fach hat das Kind keinen Zugang (409: kein Fehlversuch für die Drossel) */
+export const NUR_EINZELNE_FAECHER = "Mit diesem Code geht die Anmeldung gerade nur in den Fächern, in denen du schon angemeldet warst. Tippe unten auf dein Fach und gib den Code dort ein.";
+
 /** Alter Code je Fach (Plan Nr. 6): ausgestellt, bevor es hier Codes für alle Fächer gab; nur solche werden ersetzt */
 const istAlterCode = (seit: string, createdAt: string) => createdAt < seit;
 
@@ -517,6 +529,27 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
       const hier = kontoPruefung(() => codeFachPerson(k, konto.personId)) !== null;
       console.log(`[code] Anmeldung per Code für alle Fächer: Person ${konto.personId.slice(0, 8)}…`);
       return c.json({ ok: true as const, faecher, hier });
+    }
+    // Rückfall (Konto-Schicht an, KONTO_SITZUNG hier aus, z. B. nach dem schnellen Rückweg): Eine Karte „Merici“ gibt eine Fach-Sitzung in
+    // diesem Fach, wenn das Kind hier eine Zuordnung hat. Sonst wären die Kinder nach dem Ersetzen ihrer alten Fach-Codes ausgesperrt.
+    const rk = code && !k ? kontoRueckfallHier(db, session.secure) : null;
+    // zuletzt_genutzt erst nach der gelungenen Anmeldung (ohne Zuordnung hier gäbe es sonst eine „Nutzung“ ohne Anmeldung in der Statistik)
+    const rueckfall = rk && code ? kontoPruefung(() => loeseKontoCodeEin(rk, code, new Date(now), { vermerken: false })) : null;
+    if (rk && rueckfall) {
+      const kind = kontoPruefung(() => codeFachPerson(rk, rueckfall.personId));
+      // Bewusst kein Fehlversuch: Die 409 verrät zwar, dass der Code gültig ist, aber nur jemandem, der ihn ohnehin hat (er gilt in den
+      // eigenen Fächern). Raten bleibt gedrosselt, denn ein ungültiger Code läuft weiter über noteFail.
+      if (!kind) throw new HttpError(409, NUR_EINZELNE_FAECHER);
+      weigereGesperrte(db, kind);
+      destroySession(db, c, session);
+      run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), kind);
+      const bis = Math.min(now + CODE_SESSION_HOURS * 60 * 60 * 1000, Date.parse(rueckfall.laeuftAb));
+      const fachHash = createSession(db, c, kind, { days: (bis - now) / (24 * 60 * 60 * 1000), secure: session.secure, fixed: true });
+      // zum Code vermerkt: Zieht die Lehrkraft ihn zurück, endet auch diese Fach-Sitzung (codeFachSitzungVerworfen)
+      kontoPruefung(() => merkeCodeFachSitzung(rk, fachHash, rueckfall.codeId, new Date(bis).toISOString()));
+      kontoPruefung(() => vermerkeKontoCodeNutzung(rk, rueckfall.codeId, new Date(now)));
+      console.log(`[code] Anmeldung per Code für alle Fächer im Rückfall (nur dieses Fach): Schüler:in ${kind.slice(0, 8)}…`);
+      return c.json({ ok: true as const });
     }
     const redeemed = code ? redeemLoginCodeRow(db, secret, code) : null;
     const user = redeemed?.user ?? null;

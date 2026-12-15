@@ -51,7 +51,9 @@ export type KontoFehlerCode =
   /** konten-import: das Salz der Sperrmarken im Konto lässt sich nicht durch das der Exportdatei ersetzen (Marken ohne Klartext liegen schon vor) */
   | "salz"
   /** konten-import: eine Sperrlisten-Zeile der Exportdatei widerspricht einer bestehenden Verknüpfung, ohne ausdrückliche Zustimmung */
-  | "widerspruch";
+  | "widerspruch"
+  /** konten-zurueck: KONTO_SCHICHT ist in der Umgebung des Werkzeugs an (der nächste Start legte sonst das Schema leer neu an) */
+  | "schicht-an";
 
 /** Eine Regel verbietet die Operation; es wurde nichts geändert. Der Code ist für Tests und Berichte fest. */
 export class KontoFehler extends Error {
