@@ -20,3 +20,10 @@
 .vw-abmelden { min-height: 44px; }
 .vw-abmelden-fehler { color: var(--danger, #b42318); font-size: 0.9rem; }
 .vw-anmelden { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Rollen je Fach (Paket 17.2) */
+.vw-rollen-tabelle td { text-align: left; }
+.vw-rollen-zelle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.vw-marken { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.vw-rollen-wahl { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 4px; }
+.vw-rollen-wahl li { display: flex; flex-direction: column; }
+.vw-meine-rollen { display: inline-flex; flex-wrap: wrap; gap: 4px; }

@@ -80,7 +80,7 @@ export interface KontoAdminAbhaengigkeiten {
 const tabelleDa = (roh: KontoRoh, name: string) => !!eine(roh, "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?", name);
 
 /** Name und Rolle einer Fach-Person aus ihrer Fach-Zeile (zur Anfragezeit), oder null */
-function fachZeile(roh: KontoRoh, fach: string, userId: string): { name: string; rolle: string } | null {
+export function fachZeile(roh: KontoRoh, fach: string, userId: string): { name: string; rolle: string } | null {
   if (!FACH_NAME.test(fach) || !tabelleDa(roh, `${fach}__users`)) return null;
   const r = eine<{ name: string | null; role: string | null }>(roh, `SELECT name, role FROM "${fach}__users" WHERE id = ?`, userId);
   return r ? { name: r.name ?? "", rolle: r.role ?? "" } : null;
@@ -632,7 +632,8 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
   app.get("/plattform/freigaben", (c) => kontoPruefung(() => {
     const k = kontext();
     const a = plattform(c, k);
-    return c.json({ freigaben: offeneFreigaben(k.roh, jetztIso()).map((f) => freigabeSicht(k, f, a.personId)) });
+    // Freigaben für Rollen je Fach (Paket 17.2) bestätigt die Rollen-Seite der Verwaltung: Sie ruft dazu das Fach auf (rollen-routes.ts)
+    return c.json({ freigaben: offeneFreigaben(k.roh, jetztIso()).filter((f) => f.art !== "rolle-vergeben").map((f) => freigabeSicht(k, f, a.personId)) });
   }));
 
   app.post("/plattform/freigaben/:id/bestaetigen", (c) => kontoPruefung(() => {
@@ -644,6 +645,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
       // die anfragende Person bestätigt nie selbst: das ist der Sinn der zweiten Person
       if (f.angefragtVon === a.personId) throw new HttpError(403, "Eine zweite Person muss bestätigen.", { code: "selbst-bestaetigen" });
       const art: FreigabeArt = f.art;
+      if (art === "rolle-vergeben") throw new HttpError(409, "Diese Freigabe bestätigen Sie in der Verwaltung unter „Rollen“.", { code: "freigabe-rollen" });
       if (art === "zusammenfuehren") {
         const p = f.parameter as unknown as ZusammenParam;
         const e = fuehreZusammen(k, a, p, { freigabe: f.id, entfaellt: false });
@@ -676,6 +678,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     const jetzt = jetztIso();
     const f = freigabe(k.roh, c.req.param("id"), jetzt);
     if (!f || f.status !== "offen") throw new HttpError(404, "Diese Freigabe gibt es nicht (mehr) oder sie ist abgelaufen.");
+    if (f.art === "rolle-vergeben") throw new HttpError(409, "Diese Freigabe bearbeiten Sie in der Verwaltung unter „Rollen“.", { code: "freigabe-rollen" });
     // die anfragende Person nimmt zurück, jede andere lehnt ab
     schliesseFreigabe(k.roh, f.id, f.angefragtVon === a.personId ? "zurueckgenommen" : "abgelehnt", a.personId, jetzt);
     return c.json({ ok: true as const });

@@ -5,6 +5,7 @@ import { kontoRouten, konfigZusaetze, werfeKeineZuordnung } from "@schule/kern/s
 import { kontoAdminRouten } from "@schule/kern/server/konto/admin-routes.ts";
 import { klassenlehrkraftRouten } from "@schule/kern/server/konto/klassenlehrkraft-routes.ts";
 import { verwaltungInternRouten } from "@schule/kern/server/konto/verwaltung-recht.ts";
+import { rollenInternRouten } from "@schule/kern/server/konto/rollen-intern.ts";
 import { userMitAdminFeldern } from "@schule/kern/server/sessions.ts";
 import { verwaltungsRouten } from "@schule/kern/server/konto/verwaltung-routen.ts";
 import { getCookie } from "hono/cookie";
@@ -43,7 +44,7 @@ import { nameGuardForClasses } from "@schule/kern/server/name-guard.ts";
 import { clientIp, reportRoutes } from "./reports.ts";
 import { calendarRoutes, ferienAdminRoutes } from "@schule/kern/server/ferien.ts";
 import { rosterAdminRoutes } from "@schule/kern/server/roster-admin.ts";
-import { rightsAdminRoutes, rolesAdminRoutes } from "./rights.ts";
+import { registriereRollen, rightsAdminRoutes, rolesAdminRoutes } from "./rights.ts";
 import { createFingerprinter, reviewAdminRoutes, reviewBadgeRoutes, type Fingerprinter } from "@schule/kern/server/reviews.ts";
 import { canSeeDrafts, contentAdminRoutes, contentPublishedRoutes } from "./entwurf.ts";
 import { assignRoutes, setClassGrade, setLessonDays } from "./assign.ts";
@@ -270,7 +271,11 @@ export function apiRoutes(deps: ApiDeps) {
   // Fachunabhängige Verwaltung (Paket 17, Schalter KONTO_VERWALTUNG): interne Rollenabfrage für die Wurzel (nur mit x-konto-intern) und /api/verwaltung/*
   const verwaltungIntern = verwaltungInternRouten({ db, istAdmin: (id) => isAdmin(userMitAdminFeldern(db, id), config) });
   app.route("/konto/intern/verwaltung", verwaltungIntern);
-  app.route("/verwaltung", verwaltungsRouten({ db, secure: session.secure, intern: verwaltungIntern, version: (pruefer) => versionRoutes({ config, pruefer }) }));
+  // Rollen je Fach für die Verwaltung (Paket 17.2): Einhängepunkt (rollen-register.ts) und interne Route (nur mit x-konto-intern und Beleg)
+  registriereRollen(db, config);
+  const rollenIntern = rollenInternRouten({ db, istAdmin: (id) => isAdmin(userMitAdminFeldern(db, id), config) });
+  app.route("/konto/intern/rollen", rollenIntern);
+  app.route("/verwaltung", verwaltungsRouten({ db, secure: session.secure, intern: verwaltungIntern, rollenIntern, version: (pruefer) => versionRoutes({ config, pruefer }) }));
 
   // Einstieg (Tour) für Schüler:innen und Lehrkräfte: Stand merken – 'later' (später wieder anbieten), 'never' (nicht mehr fragen), 'done'.
   // Gilt auch für Lehrkräfte (Basis-Tour beim ersten Anmelden); dieselbe Tabelle, je Person eine Zeile.

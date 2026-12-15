@@ -28,7 +28,7 @@ export interface PersonZeile {
 export interface VorschlagSeite { fach: string; userId: string | null; name: string; rolle: string | null; klassen: { name: string; jahrgang: number | null }[] }
 export interface VorschlagZeile { id: string; angelegt: string; grund: string; a: VorschlagSeite; b: VorschlagSeite }
 
-export type FreigabeArt = "zusammenfuehren" | "verknuepfen" | "entsperren" | "recht-vergeben";
+export type FreigabeArt = "zusammenfuehren" | "verknuepfen" | "entsperren" | "recht-vergeben" | "rolle-vergeben";
 export interface FreigabeZeile {
   id: string;
   art: FreigabeArt;

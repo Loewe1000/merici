@@ -335,6 +335,8 @@ const NACHGETRAGENE_SPALTEN: { tabelle: string; spalte: string; typ: string }[] 
   { tabelle: "konto__sitzung", spalte: "fach_code", typ: "TEXT" },
   { tabelle: "konto__code_sitzung", spalte: "fach_code", typ: "TEXT" },
   { tabelle: "konto__code_sitzung", spalte: "verworfen", typ: "INTEGER NOT NULL DEFAULT 0" },
+  // Rolle der Einträge rolle-vergeben und rolle-entzogen (Paket 17.2), sonst NULL
+  { tabelle: "konto__audit", spalte: "rolle", typ: "TEXT" },
 ];
 
 /**

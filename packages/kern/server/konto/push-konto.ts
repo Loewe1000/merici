@@ -28,6 +28,7 @@ import { kontoCodeGeheimnis, kontoSitzungFaecherListe } from "./schalter.ts";
 import { kontoKontext, type KontoKontext } from "./sitzung.ts";
 import { fachName } from "../../src/shared/konto-types.ts";
 import type { PushFachWahl } from "../../src/shared/mail-types.ts";
+import { sendPush, type PushMessage, type PushOutcome, type PushSubscriptionKeys, type VapidKeys } from "../push/webpush.ts";
 
 type Umgebung = Record<string, string | undefined>;
 
@@ -365,4 +366,45 @@ export function fachWahl(zeilen: readonly BenachrichtigungZeile[], art: string, 
 export function alleWahl(zeilen: readonly BenachrichtigungZeile[], art: string): boolean | null {
   const z = zeilen.find((x) => x.art === art && x.fach === null);
   return z ? z.an === 1 : null;
+}
+
+// --- Mitteilungen der Verwaltung ------------------------------------------------------------------------------------------
+
+export type KontoSender = (sub: PushSubscriptionKeys, message: PushMessage, keys: VapidKeys) => Promise<PushOutcome>;
+
+/**
+ * Mitteilung der Verwaltung an eine Konto-Person (Paket 17.2: „In Physik wurde Ihnen das Recht Prüfen erteilt.“) auf die Geräte der Merici-App,
+ * auf denen das Fach gewählt ist. Dieselben Regeln wie beim Versand eines Fachs: gesperrt heißt keine Mitteilung (und keine Abos mehr), Abos vor der
+ * Abmelde-Marke und mit altem Schlüssel fallen weg. Ohne Geheimnis (keine Schlüssel) nichts. Läuft an der Wurzel ohne Warteschlange: Wer Rollen
+ * vergibt, arbeitet am Tag, die Ruhezeit der Fach-Mitteilungen gilt hier nicht. Liefert die Zahl der zugestellten Geräte; wirft nie.
+ */
+export async function sendeKontoMitteilung(
+  roh: KontoRoh, personId: string, fach: string, nachricht: { title?: string; body: string; url?: string; tag?: string },
+  opt: { env?: Umgebung; send?: KontoSender } = {},
+): Promise<number> {
+  const env = opt.env ?? process.env;
+  try {
+    const keys = kontoVapid(env);
+    if (!keys || !FACH.test(fach)) return 0;
+    const p = eine<{ state: string }>(roh, "SELECT state FROM konto__person WHERE id = ?", personId);
+    if (!p) return 0;
+    if (p.state === "gesperrt") { schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ?", personId); return 0; }
+    const marke = eine<{ zeit: string }>(roh, "SELECT zeit FROM konto__abmeldung WHERE person_id = ?", personId);
+    if (marke) schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ? AND created_at < ?", personId, marke.zeit);
+    const kennung = schluesselKennung(keys.publicKey);
+    schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ? AND schluessel <> '' AND schluessel <> ?", personId, kennung);
+    const abos = alle<KontoAboZeile>(roh, `SELECT ${ABO_SPALTEN} FROM konto__push_abo WHERE person_id = ? AND (',' || faecher || ',') LIKE ? ORDER BY created_at`, personId, imText(fach));
+    const send = opt.send ?? sendPush;
+    const message = kontoMitteilung(fach, nachricht);
+    let zugestellt = 0;
+    for (const abo of abos) {
+      const r = await send(abo, message, keys);
+      if (r.ok) { zugestellt += 1; schreibe(roh, "UPDATE konto__push_abo SET last_ok_at = ? WHERE id = ?", new Date().toISOString(), abo.id); }
+      else if (r.gone) schreibe(roh, "DELETE FROM konto__push_abo WHERE id = ?", abo.id);
+    }
+    return zugestellt;
+  } catch (fehler) {
+    console.error(`[push] Mitteilung der Verwaltung nicht gesendet: ${(fehler as Error).message}`);
+    return 0;
+  }
 }

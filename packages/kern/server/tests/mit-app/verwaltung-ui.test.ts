@@ -7,6 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { anmeldeHref, fachVerwaltungHref, inVerwaltung, istVerwaltungsAdresse, verwaltungHref, verwaltungsZiel } from "../../../src/ui/verwaltung/adressen.ts";
 import { KLASSE_MERKEN_MS, klassenleitungDerKlasse } from "../../../src/ui/verwaltung/KlasseInAllenFaechern.tsx";
+import { meineRollenText, passt, rollenDerZelle, setzbar } from "../../../src/ui/verwaltung/rollen-logik.ts";
+import { rollenMitteilung, type RollenFach, type RollenPerson } from "../../../src/shared/verwaltung-types.ts";
 
 test("Hash-Routen der Verwaltung: alle Menüeinträge, Übersicht mit Pfad-Teilen, Unbekanntes führt zur Startseite", () => {
   assert.deepEqual(verwaltungsZiel(""), { art: "start" });
@@ -56,4 +58,26 @@ test("Klassenseite: „Diese Klasse in allen Fächern“ fragt den Server je Kla
   const wackelig = async () => { versuch++; if (versuch === 1) throw new Error("weg"); return "uuid:9a"; };
   assert.equal(await klassenleitungDerKlasse("c9a", wackelig, 0), null);
   assert.equal(await klassenleitungDerKlasse("c9a", wackelig, 1), "uuid:9a", "ein Fehler wird nicht gemerkt");
+});
+
+test("Rollen (Paket 17.2): Marken einer Zelle, setzbare Rollen je Recht, Filter nach Name, Fach und Rolle, Mitteilung in Sie-Form", () => {
+  const leer = { admin: false, adminQuelle: null, rechte: [] as string[], mcp: false };
+  assert.deepEqual(rollenDerZelle({ admin: true, adminQuelle: "betrieb", rechte: ["author", "review"], mcp: true }, ["review", "author"]), ["admin", "review", "author", "mcp"]);
+  assert.deepEqual(rollenDerZelle(leer, ["review"]), []);
+  assert.deepEqual(setzbar({ katalog: ["review"], darfAdmin: false }), ["review", "mcp"], "Fach-Admins vergeben nie Fach-Admin");
+  assert.deepEqual(setzbar({ katalog: ["review"], darfAdmin: true }), ["admin", "review", "mcp"]);
+  const faecher: RollenFach[] = [
+    { fach: "mathe", status: "ok", katalog: ["review", "author"], darfAdmin: true, adminZahl: 1, ohnePerson: 0 },
+    { fach: "physik", status: "ok", katalog: ["review"], darfAdmin: true, adminZahl: 1, ohnePerson: 0 },
+  ];
+  const p: RollenPerson = { person: "p1", name: "Frau Özdemir", gesperrt: false, zellen: { mathe: { ...leer, rechte: ["review"] }, physik: { ...leer, mcp: true } } };
+  assert.equal(passt(p, { suche: "oezd", fach: "", rolle: "" }, faecher), true, "Umlaute beim Suchen gefaltet");
+  assert.equal(passt(p, { suche: "", fach: "physik", rolle: "review" }, faecher), false, "Prüfen nur in Mathe");
+  assert.equal(passt(p, { suche: "", fach: "", rolle: "mcp" }, faecher), true);
+  assert.equal(passt(p, { suche: "", fach: "informatik", rolle: "" }, faecher), false, "keine Lehrkraft in Informatik");
+  assert.equal(meineRollenText({ lehrkraft: true, rollen: ["admin", "review", "mcp"] }), "Prüfen, MCP");
+  assert.equal(meineRollenText({ lehrkraft: true, rollen: [] }), "keine");
+  assert.equal(meineRollenText({ lehrkraft: false }), "–");
+  assert.equal(rollenMitteilung("Physik", "review", true), "In Physik wurde Ihnen das Recht Prüfen erteilt.");
+  assert.equal(rollenMitteilung("Mathe", "admin", false), "In Mathe wurde Ihnen das Recht Fach-Admin entzogen.");
 });

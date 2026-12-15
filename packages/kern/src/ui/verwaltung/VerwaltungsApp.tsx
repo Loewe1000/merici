@@ -15,6 +15,8 @@ import { PageHead } from "../layout";
 import { UebersichtSeite } from "../uebersicht/UebersichtSeite";
 import { anmeldeHref, fachVerwaltungHref, verwaltungHref, verwaltungsZiel, type VerwaltungsZiel } from "./adressen";
 import { verwaltungIch, VERWALTUNG_KONTO_QUELLE, VERWALTUNG_UEBERSICHT_QUELLE, VERWALTUNG_VERSION_QUELLE } from "./quelle";
+import { RollenSeite } from "./Rollen";
+import { meineRollenText } from "./rollen-logik";
 import "./verwaltung.css";
 
 /** Beschriftungen der Menüeinträge */
@@ -22,7 +24,7 @@ export const MENUE_TEXT: Record<VerwaltungsMenue, { label: string; text: string;
   konten: { label: "Konten", text: "Zuordnung von Personen zwischen den Fächern: Zweifelsfälle, Trennen, Zusammenführen, Sperren", href: verwaltungHref.konten() },
   klassenleitung: { label: "Klassenleitung", text: "Klassenlehrkräfte eintragen, Anträge bestätigen, Rechte für die Übersichten vergeben", href: verwaltungHref.klassenleitung() },
   uebersicht: { label: "Alle Fächer", text: "Klassen und Kinder über alle Fächer, Zahlen der ganzen Schule", href: verwaltungHref.uebersicht() },
-  fach: { label: "Fächer", text: "Meldungen, Rollen und Einstellungen der einzelnen Fächer", href: verwaltungHref.faecher() },
+  fach: { label: "Fächer", text: "Rollen je Fach über alle Fächer, Meldungen und Einstellungen der einzelnen Fächer", href: verwaltungHref.faecher() },
   "mein-zugang": { label: "Mein Zugang", text: "Ihre Rollen und Rechte in allen Fächern", href: verwaltungHref.meinZugang() },
   version: { label: "Version", text: "Installierte Version, neue Versionen und was sich geändert hat", href: verwaltungHref.version() },
 };
@@ -184,6 +186,7 @@ function FachTeil({ ich, fach, schwerpunkt }: { ich: VerwaltungIch; fach?: strin
     <main className="page teacher-page admin-page">
       <PageHead title={titel} crumbs={fach ? [{ label: "Fächer", href: MENUE_TEXT.fach.href }] : undefined} />
       <p className="muted">Was nur ein Fach betrifft, stellen Sie in der Verwaltung des Fachs ein. Die Zahlen zeigen offene Rückmeldungen und Prüfungen mit offenem Problem.</p>
+      {!fach && <p><a className="button small secondary" href={verwaltungHref.rollen()}>Rollen aller Fächer</a></p>}
       {liste.length === 0 ? <p className="muted">Kein Fach gefunden.</p> : (
         <ul className="vw-kacheln">
           {liste.map((f) => <FachKachel key={f.fach} f={f} schwerpunkt={schwerpunkt} plattformAdmin={ich.plattformAdmin} />)}
@@ -199,7 +202,7 @@ function MeinZugang({ ich }: { ich: VerwaltungIch }) {
   return (
     <main className="page teacher-page admin-page">
       <PageHead title="Mein Zugang" />
-      <p className="muted">Nur zum Lesen. Rollen in einem Fach vergibt die Verwaltung des Fachs, Rechte über alle Fächer ein Plattform-Admin.</p>
+      <p className="muted">Nur zum Lesen. Rollen in einem Fach vergeben Plattform-Admins und die Admins des Fachs unter „Rollen“, Rechte über alle Fächer ein Plattform-Admin.</p>
       <section className="section" aria-label="Rechte über alle Fächer">
         <h2 className="section-title">Über alle Fächer</h2>
         <dl className="vw-rechte">
@@ -213,12 +216,14 @@ function MeinZugang({ ich }: { ich: VerwaltungIch }) {
       <section className="section" aria-label="Rollen je Fach">
         <h2 className="section-title">Je Fach</h2>
         <table className="vw-tabelle">
-          <thead><tr><th scope="col">Fach</th><th scope="col">Lehrkraft</th><th scope="col">Admin</th></tr></thead>
+          <thead><tr><th scope="col">Fach</th><th scope="col">Lehrkraft</th><th scope="col">Admin</th><th scope="col">Rollen</th></tr></thead>
           <tbody>
             {ich.faecher.map((f) => (
               <tr key={f.fach}>
                 <th scope="row">{fachName(f.fach)}</th>
-                {f.status === "ok" ? <><td>{ja(f.lehrkraft)}</td><td>{ja(f.admin)}</td></> : <td colSpan={2} className="muted">gerade nicht erreichbar</td>}
+                {f.status === "ok"
+                  ? <><td>{ja(f.lehrkraft)}</td><td>{f.admin && f.adminBetrieb ? "ja (Betreibereinstellung)" : ja(f.admin)}</td><td>{meineRollenText(f)}</td></>
+                  : <td colSpan={3} className="muted">gerade nicht erreichbar</td>}
               </tr>
             ))}
           </tbody>
@@ -266,7 +271,7 @@ function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZiel }) {
       );
     case "uebersicht": return <UebersichtSeite teil={ziel.teil} quelle={VERWALTUNG_UEBERSICHT_QUELLE} />;
     case "fach": return <FachTeil ich={ich} fach={ziel.fach} />;
-    case "rollen": return <FachTeil ich={ich} schwerpunkt="rollen" />;
+    case "rollen": return <main className="page teacher-page admin-page page--wide"><PageHead title="Rollen" crumbs={[{ label: "Fächer", href: MENUE_TEXT.fach.href }]} /><RollenSeite /></main>;
     case "einstellungen": return <FachTeil ich={ich} schwerpunkt="einstellungen" />;
     case "mein-zugang": return <MeinZugang ich={ich} />;
     case "version": return <main className="page teacher-page admin-page"><PageHead title="Version" /><AdminVersion quelle={VERWALTUNG_VERSION_QUELLE} /></main>;

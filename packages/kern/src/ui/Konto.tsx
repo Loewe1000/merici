@@ -14,8 +14,40 @@ import { PageHead } from "./layout";
 import { KontoAntrag } from "./KontoAntrag";
 import { KlassenleitungMeinKonto } from "./KlassenleitungMeinKonto";
 import { KontoBenachrichtigungen } from "./KontoBenachrichtigungen";
-import { inVerwaltung } from "./verwaltung/adressen";
+import { inVerwaltung, verwaltungHref } from "./verwaltung/adressen";
+import { verwaltungIch } from "./verwaltung/quelle";
+import { rollenName, type FachRollen } from "../shared/verwaltung-types";
 import "./konto.css";
+
+/**
+ * Rollen je Fach (Paket 17.2), nur für Lehrkräfte mit Verwaltung an der Wurzel: aus GET /api/verwaltung/ich (Rollen-Abfrage in jedem Fach).
+ * Scheitert das Laden, fehlt der Abschnitt (Mein Konto bleibt bedienbar).
+ */
+function MeineRollen() {
+  const [faecher, setFaecher] = useState<FachRollen[] | null>(null);
+  useEffect(() => {
+    let weg = false;
+    verwaltungIch().then((ich) => { if (!weg) setFaecher(ich.faecher.filter((f) => f.status === "ok" && f.lehrkraft)); }).catch(() => undefined);
+    return () => { weg = true; };
+  }, []);
+  if (!faecher || faecher.length === 0) return null;
+  return (
+    <section aria-labelledby="konto-rollen-titel">
+      <h2 id="konto-rollen-titel" className="konto-titel">Deine Rollen</h2>
+      <ul className="konto-faecher">
+        {faecher.map((f) => (
+          <li key={f.fach} className="konto-fach">
+            <span className="konto-fach-text">
+              <span className="konto-fach-name">{fachName(f.fach)}</span>
+              <span className="muted small-print">{f.rollen === undefined ? (f.admin ? "Fach-Admin" : "Lehrkraft") : f.rollen.length ? f.rollen.map(rollenName).join(", ") : "Lehrkraft ohne weitere Rollen"}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="konto-text">Rollen vergeben Plattform-Admins und die Admins eines Fachs in der <a href={inVerwaltung(verwaltungHref.meinZugang())}>Verwaltung</a>.</p>
+    </section>
+  );
+}
 
 export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: () => void }) {
   const [me, setMe] = useState<KontoMe | null>(null);
@@ -113,11 +145,12 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
             {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin); Admins verbinden selbst in der Verwaltung */}
             {user.role === "teacher" && !user.isAdmin && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
             {user.role === "teacher" && me.schicht && me.sitzungAn && kontoUebersichtAktiv() && <KlassenleitungMeinKonto admin={!!user.isAdmin} />}
+            {user.role === "teacher" && me.verwaltung && <MeineRollen />}
             {/* Verwaltung an der Wurzel (Paket 17): nur für Lehrkräfte mit Konto-Sitzung, wenn der Server sie anbietet (KONTO_VERWALTUNG) */}
             {user.role === "teacher" && me.verwaltung && (
               <section aria-labelledby="konto-verwaltung-titel">
                 <h2 id="konto-verwaltung-titel" className="konto-titel">Verwaltung</h2>
-                <p className="konto-text">Konten, Klassenleitung und Übersichten über alle Fächer.</p>
+                <p className="konto-text">Konten, Klassenleitung, Rollen und Übersichten über alle Fächer.</p>
                 <p><a className="button small secondary" href={inVerwaltung()}>Verwaltung</a></p>
               </section>
             )}

@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 import type { RoleKey, RoleOverviewEntry, TeacherRight } from "../shared/api-types";
 import { api, errorMessage } from "../api";
 import { ConfirmDialog, ErrorBox, Loading } from "@schule/kern/src/ui/common";
+import { inVerwaltung, verwaltungHref, verwaltungZentral } from "@schule/kern/src/ui/verwaltung/adressen";
 import "@schule/kern/src/ui/roles.css";
 
 type SettableRole = Exclude<RoleKey, "admin">;
@@ -82,6 +83,8 @@ export function RolesPage({ selfId }: { selfId: string }) {
   return (
     <section className="section rl-page" aria-labelledby="rl-title">
       <h2 id="rl-title" className="section-title">Rollen der Lehrkräfte</h2>
+      {/* gemeinsamer Container mit Konto-Sitzung und Verwaltung an der Wurzel (Paket 17.2): dort alle Fächer auf einmal; diese Seite bleibt */}
+      {verwaltungZentral() && <p><a className="button small secondary" href={inVerwaltung(verwaltungHref.rollen())}>Rollen aller Fächer in der Verwaltung</a></p>}
       <ul className="rl-legend">
         <li><strong>Admin</strong> hat alle Rechte außer MCP; wird vom Serverbetreiber festgelegt und lässt sich hier nicht ändern.</li>
         {COLUMNS.map((c) => <li key={c.key}><strong>{c.label}</strong> {c.text}</li>)}

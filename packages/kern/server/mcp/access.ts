@@ -29,9 +29,9 @@ export function hasMcpRole(db: Db, userId: string): boolean {
 }
 
 /** Rolle vergeben (nur Lehrkräfte); schon vorhanden → unverändert */
-export function grantMcpRole(db: Db, target: UserRow, grantedBy: UserRow) {
+export function grantMcpRole(db: Db, target: UserRow, grantedBy: Pick<UserRow, "id"> | null) {
   if (target.role !== "teacher") throw new HttpError(400, "Die Rolle „MCP“ gibt es nur für Lehrkräfte.");
-  run(db, "INSERT INTO user_roles (user_id, role, granted_by, granted_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, role) DO NOTHING", target.id, MCP_ROLE, grantedBy.id, nowIso());
+  run(db, "INSERT INTO user_roles (user_id, role, granted_by, granted_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, role) DO NOTHING", target.id, MCP_ROLE, grantedBy?.id ?? null, nowIso());
 }
 
 /** Rolle entziehen: alle Schlüssel werden sofort ungültig */

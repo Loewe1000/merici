@@ -88,7 +88,8 @@ function useSeitenListe<T>(laden: (offset: number) => Promise<Seite<T>>, abhaeng
 }
 
 /** Suchfeld im Stil der übrigen Felder (Beschriftung darüber, runder Rahmen, feste Höhe) */
-function SuchFeld({ label, value, onChange, placeholder, hilfe }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; hilfe?: string }) {
+/** Suchfeld der Listen (auch Verwaltung → Rollen) */
+export function SuchFeld({ label, value, onChange, placeholder, hilfe }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; hilfe?: string }) {
   return (
     <label className="field ka-suche">
       <span>{label}</span>
@@ -740,7 +741,8 @@ function Vorschlaege({ liste, busy, onBestaetigen, onAblehnen }: {
 
 // ---- Zweitbestätigung
 
-function Freigaben({ zeilen, fehler, onRetry, busy, nameVon, onBestaetigen, onAblehnen }: {
+/** Liste der Zweitbestätigungen (auch Verwaltung → Rollen, Art rolle-vergeben) */
+export function Freigaben({ zeilen, fehler, onRetry, busy, nameVon, onBestaetigen, onAblehnen }: {
   zeilen: FreigabeZeile[] | null; fehler: string | null; onRetry: () => void; busy: boolean; nameVon: (id: string) => string;
   onBestaetigen: (f: FreigabeZeile) => void; onAblehnen: (f: FreigabeZeile) => void;
 }) {

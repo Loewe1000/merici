@@ -47,9 +47,17 @@ export const AUDIT_ARTEN = [
   "code-ausgestellt",
   /** alle Codes einer Person zurückgezogen (Plattform-Admins): Zahl der Codes */
   "codes-zurueckgezogen",
+  /** Rolle in einem Fach vergeben oder entzogen (Paket 17.2, Verwaltung an der Wurzel): Person ist die Berechtigte, Fach und Rolle, keine Namen */
+  "rolle-vergeben",
+  "rolle-entzogen",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
 
-export function kontoAudit(roh: KontoRoh, art: AuditArt, person: string | null, opt: { fach?: string; zahl?: number; zeit?: string } = {}) {
+export function kontoAudit(roh: KontoRoh, art: AuditArt, person: string | null, opt: { fach?: string; zahl?: number; zeit?: string; rolle?: string } = {}) {
+  if (opt.rolle !== undefined) {
+    // Spalte rolle (nachgetragen, schema.ts): nur die Einträge zu Rollen je Fach tragen sie
+    schreibe(roh, "INSERT INTO konto__audit (zeit, art, person_id, fach, zahl, rolle) VALUES (?, ?, ?, ?, ?, ?)", opt.zeit ?? new Date().toISOString(), art, person, opt.fach ?? null, opt.zahl ?? null, opt.rolle);
+    return;
+  }
   schreibe(roh, "INSERT INTO konto__audit (zeit, art, person_id, fach, zahl) VALUES (?, ?, ?, ?, ?)", opt.zeit ?? new Date().toISOString(), art, person, opt.fach ?? null, opt.zahl ?? null);
 }

@@ -36,6 +36,7 @@ import { aktiveRechte } from "./recht.ts";
 import { faecherListe, kontoVerwaltungAn } from "./schalter.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 import type { FachRollen, FachZahlen, RollenDerPerson } from "../../src/shared/verwaltung-types.ts";
+import { registrierteRollen, rollenDerZeile, type RollenQuelle } from "../rollen-register.ts";
 
 export type { FachRollen, FachRollenStatus, FachZahlen, RollenDerPerson } from "../../src/shared/verwaltung-types.ts";
 
@@ -126,7 +127,7 @@ export function alsPlattformAdmin(sicht: VerwaltungsSicht | null): PlattformAdmi
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Beleg der Verwaltung (Person, Art, Ziel-Fach, Ablauf 60 Sekunden). Eigener Zweck im Schlüssel: Ein Beleg der Kennzahlen gilt hier nie.
 
-export type BelegArt = "rollen" | "rollen-plattform" | "fach-admins";
+export type BelegArt = "rollen" | "rollen-plattform" | "fach-admins" | "rollen-liste" | "rollen-liste-plattform" | "rolle-setzen" | "rolle-setzen-plattform";
 export interface VerwaltungsBeleg { person: string; art: BelegArt; ziel: string }
 
 const schluessel = (geheimnis: string) => crypto.createHmac("sha256", geheimnis).update("verwaltung-beleg").digest();
@@ -161,6 +162,8 @@ export interface VerwaltungInternDeps {
   db: DatabaseSync;
   /** Ist die Fach-Person (users.id) Admin dieses Fachs? (isAdmin des Fachs) */
   istAdmin: (userId: string) => boolean;
+  /** Rollen des Fachs für „Mein Zugang“ (Standard: registrierte Quelle, rollen-register.ts) */
+  rollen?: () => RollenQuelle | null;
   env?: Umgebung;
   jetzt?: () => number;
 }
@@ -201,6 +204,17 @@ export function verwaltungInternRouten(deps: VerwaltungInternDeps): Hono {
       const admin = lehrkraft && deps.istAdmin(user!.id);
       const antwort: RollenDerPerson = { fach, zugeordnet: !!user, lehrkraft, admin };
       if (admin || art === "rollen-plattform") antwort.zahlen = fachZahlen(deps.db);
+      // eigene Rollen je Fach (Paket 17.2, „Mein Zugang“); fehlt die Quelle oder scheitert sie, bleibt das Feld weg
+      if (lehrkraft) {
+        try {
+          const q = deps.rollen ? deps.rollen() : registrierteRollen();
+          const zeile = q?.uebersicht().find((z) => z.userId === user!.id);
+          if (q) antwort.rollen = zeile ? rollenDerZeile(zeile, q.katalog()) : [];
+          if (zeile?.adminQuelle === "betrieb") antwort.adminBetrieb = true;
+        } catch (fehler) {
+          console.error(`[verwaltung] Rollen nicht lesbar: ${(fehler as Error).message}`);
+        }
+      }
       return c.json(antwort);
     });
   });
@@ -233,6 +247,8 @@ const liesRollen = (fach: string, body: Record<string, unknown> | null): FachRol
   const zahl = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
   return {
     fach, status: "ok", zugeordnet: body.zugeordnet === true, lehrkraft: body.lehrkraft === true, admin: body.admin === true,
+    ...(Array.isArray(body.rollen) ? { rollen: body.rollen.filter((r): r is string => typeof r === "string" && r.length <= 40).slice(0, 20) } : {}),
+    ...(body.adminBetrieb === true ? { adminBetrieb: true } : {}),
     ...(z && typeof z === "object" ? { zahlen: { meldungen: zahl(z.meldungen), vorschlaege: zahl(z.vorschlaege), feedback: zahl(z.feedback), pruefungen: zahl(z.pruefungen) } } : {}),
   };
 };

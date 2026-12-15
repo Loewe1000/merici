@@ -9,6 +9,7 @@
 //   /konto/klassenlehrkraft/*          ebenso die Klassenleitung (klassenlehrkraft-routes.ts), nur /plattform/* ist hier sinnvoll. Die Einmal-Übernahme
 //                                      bietet die Admins ALLER Fächer an (interne Route fach-admins je Fach).
 //   /version                           Version des Containers (version-routes.ts) für Plattform-Admins.
+//   /rollen                            Rollen je Fach über alle Fächer (rollen-routes.ts, Paket 17.2): Plattform-Admins alle Fächer, Fach-Admins ihre.
 // Plattform-Admin heißt hier zusätzlich: Mindestens ein Fach bestätigt über die interne Route eine lebende Fach-Person mit users.role = teacher
 // (konto__zuordnung.rolle allein reicht nie). Das Ergebnis gilt 60 Sekunden je Person (Zwischenspeicher im Prozess); fällt jedes Fach aus,
 // gilt die Person nicht als Plattform-Admin (fail-closed).
@@ -27,6 +28,8 @@ import { klassenlehrkraftRouten } from "./klassenlehrkraft-routes.ts";
 import { zweitbestaetigungAktiv } from "./plattform-admin.ts";
 import { kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
 import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
+import type { KontoSender } from "./push-konto.ts";
+import { rollenRouten, rollenTor } from "./rollen-routes.ts";
 import { ansichtRechtVorhanden } from "./ansicht-recht.ts";
 import { alsPlattformAdmin, fachAdminsAllerFaecher, lehrkraftBestaetigt, rollenAllerFaecher, verlangeVerwaltung, verwaltungsSicht, verwaltungsTor, type VerwaltungsSicht } from "./verwaltung-recht.ts";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../src/shared/verwaltung-types.ts";
@@ -71,6 +74,12 @@ export interface VerwaltungsRoutenDeps {
   jetzt?: () => number;
   /** eigenes Tor (Tests) */
   tor?: FachTor;
+  /** die internen Rollen-Routen dieses Fachs (rollen-intern.ts, Aufruf des eigenen Fachs im Prozess); ohne sie nur über das Netz */
+  rollenIntern?: Hono | null;
+  /** eigenes Tor zu den Rollen-Routen (Tests) */
+  rollenTor?: FachTor;
+  /** Versand der Mitteilungen an die Merici-App (Tests) */
+  sende?: KontoSender;
 }
 
 export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
@@ -141,6 +150,12 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
   app.use("/konto/*", bestaetigeAnfrage);
   app.use("/version", bestaetigeAnfrage);
   app.use("/version/*", bestaetigeAnfrage);
+  let torRollen: FachTor | null = deps.rollenTor ?? null;
+  app.route("/rollen", rollenRouten({
+    db: deps.db, env, jetzt, kontext, sicht: (k, c) => sicht(k, c), sende: deps.sende,
+    plattformBestaetigt: (k, s) => bestaetigt(k, s),
+    tor: (k) => (torRollen ??= rollenTor({ eigenesFach: k.fach, eigeneRouten: deps.rollenIntern ?? null, env: deps.env })),
+  }));
   app.route("/konto/admin", kontoAdminRouten({
     db: deps.db, secure: deps.secure, env: deps.env, jetzt: deps.jetzt,
     fachUser: () => null, istFachAdmin: () => false, fachCookie: () => undefined, pruefer,
