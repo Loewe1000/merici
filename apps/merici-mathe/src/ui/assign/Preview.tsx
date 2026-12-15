@@ -50,7 +50,6 @@ export function PlanPreview({ sheet: own, onClose }: { sheet: PracticeSheet; onC
           </header>
           {rows.length === 0 && <p className="calm-note">In diesem Plan gibt es noch keine Übungen.</p>}
           <PlanEntries
-            vorschau
             sheet={sheet}
             sections={sheet.sections}
             progress={null}

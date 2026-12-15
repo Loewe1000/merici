@@ -22,7 +22,6 @@ import {
 import { api } from "../api";
 import { aufgaben, Breadcrumb, daysUntil, ErrorBox, firstName, Loading, todayIso } from "@schule/kern/src/ui/common";
 import { isFreeDay } from "@schule/kern/src/shared/schoolcalendar";
-import { useNeueVersionBei } from "@schule/kern/src/ui/neueVersion";
 import { reloadWorkshopBlocks, useWorkshopFailed, useWorkshopPending, withdrawnTitle } from "@schule/luecken/src/ui/workshopLoader";
 import { WorkshopLoading } from "@schule/luecken/src/ui/WorkshopLoading";
 import { useUnavailableSeries } from "./seriesAvail";
@@ -1086,7 +1085,6 @@ function BlockPageView({ blockId, role, progress, back }: { blockId: string; rol
   const pending = useWorkshopPending();
   const failed = useWorkshopFailed();
   const location = locateBlock(blockId);
-  useNeueVersionBei(!location && !pending);
   // in der Klasse: ohne eigenes <main> (das hat die Klassenseite) und mit Rückweg statt Brotkrume
   const shell = (className: string, children: ReactNode) => (back ? <div className="block-in-class">{children}</div> : <main className={className}>{children}</main>);
   const crumbs = (items: Parameters<typeof Breadcrumb>[0]["items"]) => (back ? <BackLink href={back.href} label={back.label} /> : <Breadcrumb items={items} />);

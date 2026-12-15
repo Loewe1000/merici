@@ -4,9 +4,13 @@
 
 import { BASIS, mitBasis } from "./basis";
 import { autoSyncPush } from "./push";
+import { watchNeueVersion } from "./ui/neueVersion";
 
 export function registerServiceWorker(): void {
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+  if (!import.meta.env.PROD) return;
+  // veralteter Tab nach einem Deploy: lädt sich auf der nächsten Übersichtsseite selbst neu
+  watchNeueVersion();
+  if (!("serviceWorker" in navigator)) return;
   const register = () => {
     void navigator.serviceWorker.register(mitBasis("/sw.js"), { scope: BASIS + "/" }).catch(() => undefined);
     setTimeout(() => void autoSyncPush(), 8000);
