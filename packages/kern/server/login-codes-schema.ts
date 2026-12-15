@@ -2,6 +2,8 @@
 // jedem Öffnen der Datenbank (wie ensureMailSchema), unabhängig von der Schema-Version der App.
 // sessions.sliding = 0: feste Sitzung ohne Verlängerung (Anmeldung per Code).
 // login_codes.reusable = 1: Dauercode (mehrfach gültig bis zum Ablaufdatum), last_used_at = letzte Anmeldung damit.
+// login_codes.code_enc: der Code verschlüsselt (AES-256-GCM, Schlüssel aus dem Server-Geheimnis), damit die Lehrkraft ihn
+// erneut anzeigen und drucken kann; ältere Codes haben nur den Hash (NULL).
 
 import type { DatabaseSync } from "node:sqlite";
 
@@ -24,6 +26,7 @@ export function ensureLoginCodeSchema(db: DatabaseSync): void {
   const codeCols = db.prepare("PRAGMA table_info(login_codes)").all() as { name: string }[];
   if (!codeCols.some((col) => col.name === "reusable")) db.exec("ALTER TABLE login_codes ADD COLUMN reusable INTEGER NOT NULL DEFAULT 0");
   if (!codeCols.some((col) => col.name === "last_used_at")) db.exec("ALTER TABLE login_codes ADD COLUMN last_used_at TEXT");
+  if (!codeCols.some((col) => col.name === "code_enc")) db.exec("ALTER TABLE login_codes ADD COLUMN code_enc TEXT");
   const cols = db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[];
   if (cols.length && !cols.some((col) => col.name === "sliding")) {
     db.exec("ALTER TABLE sessions ADD COLUMN sliding INTEGER NOT NULL DEFAULT 1");

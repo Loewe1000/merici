@@ -14,6 +14,7 @@ import {
 } from "../shared/sso-types";
 import "./anmeldung.css";
 import { mitBasis } from "../basis";
+import { AdminCodeIps } from "./AdminCodeIps";
 
 const BASE = "/api/admin/sso";
 const templateName = (id: SsoTemplate) => SSO_TEMPLATES.find((t) => t.id === id)?.name ?? "OpenID Connect";
@@ -378,6 +379,8 @@ export function AdminAnmeldung() {
       ) : (
         <p><button type="button" className="button primary" onClick={() => setPicking(true)}><Plus size={18} aria-hidden="true" /> Anbieter hinzufügen</button></p>
       ))}
+
+      <AdminCodeIps />
 
       <details className="sso-more" onToggle={(event) => { if ((event.target as HTMLDetailsElement).open && !audit) void apiRequest<SsoAuditEntry[]>("GET", `${BASE}/audit`).then(setAudit).catch(() => setAudit([])); }}>
         <summary>Protokoll der Änderungen</summary>

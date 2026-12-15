@@ -21,6 +21,25 @@ export interface CodeCard {
   url: string;
 }
 
+/** Druck-Layouts (codekarten.typ): kleine Kärtchen, A6-Karten, A5-Blätter zum Einheften, Übersicht für die Lehrkraft */
+export const CARD_LAYOUTS = ["karten10", "a6", "a5", "uebersicht"] as const;
+export type CardLayout = (typeof CARD_LAYOUTS)[number];
+
+/** Kopf der Übersicht (nur Texte) */
+export interface CardSheetHead {
+  titel: string;
+  datum: string;
+  gueltig: string;
+}
+
+export interface CardSheet {
+  layout: CardLayout;
+  cards: CodeCard[];
+  /** Adresse der App ohne Protokoll, unter dem QR-Code der A5-Blätter */
+  adresse?: string;
+  kopf?: CardSheetHead;
+}
+
 export const MAX_CARDS = 60;
 const TIMEOUT_MS = 20_000;
 const MAX_PARALLEL = 2;
@@ -45,15 +64,45 @@ export function parseCards(body: Record<string, unknown>): CodeCard[] {
   });
 }
 
-/** PDF mit je 10 Karten pro A4-Seite */
-export async function renderCodeCards(cards: CodeCard[]): Promise<Buffer> {
+/** Layout, Kopf und Adresse aus dem Anfragekörper (ohne Angabe: kleine Kärtchen wie bisher) */
+export function parseCardSheet(body: Record<string, unknown>): CardSheet {
+  const layout = body.layout ?? "karten10";
+  if (typeof layout !== "string" || !(CARD_LAYOUTS as readonly string[]).includes(layout)) throw new HttpError(400, "Dieses Drucklayout gibt es nicht.");
+  const sheet: CardSheet = { layout: layout as CardLayout, cards: parseCards(body) };
+  if (body.adresse !== undefined) sheet.adresse = text(body.adresse, 120, "adresse");
+  if (body.kopf !== undefined) {
+    const kopf = (body.kopf && typeof body.kopf === "object" ? body.kopf : {}) as Record<string, unknown>;
+    sheet.kopf = { titel: text(kopf.titel, 120, "kopf.titel"), datum: text(kopf.datum, 40, "kopf.datum"), gueltig: text(kopf.gueltig, 200, "kopf.gueltig") };
+  }
+  return sheet;
+}
+
+/** App-Logo (SVG) für die Kopfzeile: die erste lesbare Datei der Liste; null, wenn keine passt oder zu groß ist */
+export function readLogo(files: string | string[] | undefined): string | null {
+  for (const file of typeof files === "string" ? [files] : files ?? []) {
+    try {
+      const svg = fs.readFileSync(file, "utf8");
+      if (svg.length <= 200_000 && /^\s*(<\?xml[^>]*>\s*)?<svg\b/i.test(svg)) return svg;
+    } catch {
+      /* nächste Datei */
+    }
+  }
+  return null;
+}
+
+/** PDF im gewählten Layout (A4); app und logo erscheinen im Kopf der Karten und der Übersicht */
+export async function renderCodeCards(sheet: CardSheet | CodeCard[], brand: { app?: string; logo?: string | null } = {}): Promise<Buffer> {
+  const { layout, cards, adresse, kopf } = Array.isArray(sheet) ? { layout: "karten10" as const, cards: sheet, adresse: undefined, kopf: undefined } : sheet;
   if (running >= MAX_PARALLEL) throw new HttpError(503, "Gerade entstehen schon andere Karten. Bitte gleich noch einmal.");
   running++;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codekarten-"));
   try {
     fs.copyFileSync(path.join(KERN_TYPST_DIR, "codekarten.typ"), path.join(dir, "karten.typ"));
     const karten = cards.map(({ url, ...card }) => ({ ...card, qr: qrSvg(url) }));
-    fs.writeFileSync(path.join(dir, "daten.json"), JSON.stringify({ karten }));
+    fs.writeFileSync(path.join(dir, "daten.json"), JSON.stringify({
+      layout, karten, ...(adresse ? { adresse } : {}), ...(kopf ? { kopf } : {}),
+      ...(brand.app ? { app: brand.app } : {}), ...(brand.logo ? { logo: brand.logo } : {}),
+    }));
     const bin = process.env.TYPST_BIN || "typst";
     const args = ["compile", "--root", dir, "--font-path", path.join(KERN_TYPST_DIR, "fonts"), "--ignore-system-fonts", "--input", "daten=daten.json", path.join(dir, "karten.typ"), path.join(dir, "karten.pdf")];
     await new Promise<void>((resolve, reject) => {

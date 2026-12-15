@@ -257,12 +257,12 @@ export function invitationRoutes({ db, secret, session, config, seedTeacher }: {
     weigereBeiCookieDuplikat(c); // vor dem Verbrauchen des Codes
     const ip = clientIp(c, config.trustProxyHops);
     const now = Date.now();
-    if (throttled(ip, now)) throw new HttpError(429, SLOW);
+    if (throttled(db, ip, now)) throw new HttpError(429, SLOW);
     const body = await readJson(c);
     const code = normalizeCode(body.code);
     const result = code && code.length === LONG_CODE_LENGTH ? redeemInvitation(db, secret, code, body.name, config, seedTeacher) : null;
     if (!result) {
-      noteFail(ip, now);
+      noteFail(db, ip, now);
       throw new HttpError(400, WRONG);
     }
     if (result.kind === "needName") return c.json({ needName: true, role: result.role } satisfies InvitationRedeemed);

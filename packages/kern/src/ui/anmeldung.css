@@ -43,3 +43,12 @@
 /* Anmeldeseite: mehrere Knöpfe untereinander */
 .sso-buttons { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .sso-setup { margin: 0; }
+
+/* Falsche Anmeldecodes: freigeschaltete Adressen (AdminCodeIps.tsx) */
+.code-ips-field { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 6px; font-weight: 600; }
+.code-ips-field textarea {
+  font: 1rem/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 400; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--line-strong, var(--line)); background: var(--surface, #fff); color: var(--ink); resize: vertical; max-width: 420px;
+}
+.code-ips-you { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.code-ips-you .link-button { display: inline-flex; align-items: center; gap: 4px; }

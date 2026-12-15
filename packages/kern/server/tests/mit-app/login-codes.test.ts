@@ -13,7 +13,8 @@ import { get, openDatabase, run, type Db } from "@app/server/db.ts";
 import { provisionUser, type ProvisioningOptions } from "@app/server/provisioning.ts";
 import { SESSION_COOKIE } from "@app/server/sessions.ts";
 import { CODE_ALPHABET, FAILS_PER_IP, MAX_VALID_DAYS, codeExpiry, longCodeExpiry, normalizeCode, redeemLoginCode, resetLoginCodeThrottle } from "../../login-codes.ts";
-import type { LoginCodeClass, LoginCodeCreated } from "../../../src/shared/login-code-types.ts";
+import type { CodeIpState, LoginCodeClass, LoginCodeCreated, LoginCodeShown } from "../../../src/shared/login-code-types.ts";
+import { isTrustedIp } from "../../code-throttle.ts";
 
 const options: ProvisioningOptions = {
   teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "s",
@@ -297,4 +298,129 @@ test("Karten als PDF: 11 Karten ergeben zwei A4-Seiten", { skip: hasTypst ? fals
   const text = Buffer.from(await res.arrayBuffer()).toString("latin1");
   assert.equal((text.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length, 2);
   assert.match(text, /\/MediaBox\s*\[\s*0 0 595\.27/);
+});
+
+test("Code neu ausstellen: alter gilt nicht mehr, neuer schon, gleiche Gültigkeit; fremde Klasse und verbrauchte Codes nicht", async () => {
+  const w = world();
+  const openList = async () => (await (await w.app.request(`/api/login-codes/classes/${w.k.a}`, { headers: { Cookie: w.cookie.t } })).json() as LoginCodeClass).open;
+  const reissue = (id: string, who = w.cookie.t, classId = w.k.a) => w.json("POST", `/api/login-codes/classes/${classId}/reissue`, { id }, { Cookie: who });
+  // Dauercode: neuer Code bis zum selben Tag
+  const first = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid], inDays(30))).json() as LoginCodeCreated;
+  const [open1] = await openList();
+  const res = await reissue(open1!.id);
+  assert.equal(res.status, 201);
+  const second = await res.json() as LoginCodeCreated;
+  assert.equal(second.reusable, true);
+  assert.equal(second.expiresAt, first.expiresAt);
+  assert.equal(second.codes[0]!.studentId, w.ids.kid);
+  assert.notEqual(second.codes[0]!.code, first.codes[0]!.code);
+  assert.equal((await w.redeem(first.codes[0]!.code)).status, 400);
+  assert.equal((await w.redeem(second.codes[0]!.code)).status, 200);
+  // der alte Eintrag ist weg, nur ein offener Code bleibt
+  const open2 = await openList();
+  assert.equal(open2.length, 1);
+  assert.equal((await reissue(open1!.id)).status, 404);
+  // fremde Lehrkraft und fremde Klasse
+  assert.equal((await reissue(open2[0]!.id, w.cookie.t2)).status, 404);
+  assert.equal((await reissue(open2[0]!.id, w.cookie.t2, w.k.c)).status, 404);
+  assert.equal((await reissue(open2[0]!.id, w.cookie.kid)).status, 403);
+  // Tagescode: neuer Tagescode; eingelöster Code lässt sich nicht neu ausstellen
+  const day = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid2])).json() as LoginCodeCreated;
+  const dayOpen = (await openList()).find((o) => o.studentId === w.ids.kid2)!;
+  const dayNew = await (await reissue(dayOpen.id)).json() as LoginCodeCreated;
+  assert.equal(dayNew.reusable, false);
+  assert.equal((await w.redeem(day.codes[0]!.code)).status, 400);
+  const dayNewOpen = (await openList()).find((o) => o.studentId === w.ids.kid2)!;
+  assert.equal((await w.redeem(dayNew.codes[0]!.code)).status, 200);
+  assert.equal((await reissue(dayNewOpen.id)).status, 404);
+  assert.equal((await w.json("POST", `/api/login-codes/classes/${w.k.a}/reissue`, {}, { Cookie: w.cookie.t })).status, 400);
+});
+
+test("Karten als PDF: Layout und Kopf werden geprüft", async () => {
+  const w = world();
+  const pdf = (body: unknown) => w.json("POST", "/api/login-codes/cards.pdf", body, { Cookie: w.cookie.t });
+  assert.equal((await pdf({ layout: "a3", cards: [card("ACDE-FH34")] })).status, 400);
+  assert.equal((await pdf({ layout: "uebersicht", kopf: { titel: "Klasse 5a" }, cards: [card("ACDE-FH34")] })).status, 400);
+  assert.equal((await pdf({ layout: "a5", adresse: "x".repeat(121), cards: [card("ACDE-FH34")] })).status, 400);
+});
+
+for (const layout of ["uebersicht", "a5", "a6", "karten10"] as const) {
+  test(`Karten als PDF: Layout ${layout}`, { skip: hasTypst ? false : "typst nicht installiert" }, async () => {
+    const w = world();
+    const res = await w.json("POST", "/api/login-codes/cards.pdf", {
+      layout, adresse: "mathe.example.de", kopf: { titel: "Klasse 5a", datum: "14.12.2026", gueltig: "Gilt einmal." },
+      cards: Array.from({ length: 5 }, (_, i) => ({ ...card(i % 2 ? "ACDE-FH34-KMNP" : "ACDE-FH34"), name: `Kind ${i} #strong[x]` })),
+    }, { Cookie: w.cookie.t });
+    assert.equal(res.status, 200);
+    const text = Buffer.from(await res.arrayBuffer()).toString("latin1");
+    const pages = (text.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
+    assert.equal(pages, { uebersicht: 1, a5: 3, a6: 2, karten10: 1 }[layout]);
+  });
+}
+
+test("offene Codes erneut anzeigen: verschlüsselt gespeichert, nur offene, nur mit Bearbeiten-Recht", async () => {
+  const w = world();
+  const list = async () => (await (await w.app.request(`/api/login-codes/classes/${w.k.a}`, { headers: { Cookie: w.cookie.t } })).json() as LoginCodeClass).open;
+  const show = (body: unknown, who = w.cookie.t, classId = w.k.a) => w.json("POST", `/api/login-codes/classes/${classId}/show`, body, { Cookie: who });
+  const day = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated;
+  const long = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid2], inDays(30))).json() as LoginCodeCreated;
+  // nicht im Klartext, aber verschlüsselt da
+  const rows = w.db.prepare("SELECT code_enc FROM login_codes").all() as { code_enc: string }[];
+  assert.ok(rows.every((r) => r.code_enc.startsWith("v1:") && !r.code_enc.includes(day.codes[0]!.code.replace("-", ""))));
+  const open = await list();
+  assert.ok(open.every((o) => o.viewable));
+  // alle offenen
+  const all = await (await show({})).json() as LoginCodeShown;
+  assert.deepEqual(all.codes.map((c) => [c.name, c.code, c.reusable]), [["Anna Eins", day.codes[0]!.code, false], ["Ben Zwei", long.codes[0]!.code, true]]);
+  assert.equal(all.codes[1]!.expiresAt, long.expiresAt);
+  assert.equal(all.missing, 0);
+  // einzeln
+  const one = await (await show({ ids: [open.find((o) => o.studentId === w.ids.kid2)!.id] })).json() as LoginCodeShown;
+  assert.deepEqual(one.codes.map((c) => c.code), [long.codes[0]!.code]);
+  // fremde Lehrkraft, Kind, fremde Klasse
+  assert.equal((await show({}, w.cookie.t2)).status, 404);
+  assert.equal((await show({}, w.cookie.kid)).status, 403);
+  assert.deepEqual(((await (await show({ ids: [open[0]!.id] }, w.cookie.t2, w.k.c)).json()) as LoginCodeShown).codes, []);
+  // eingelöster Tagescode und zurückgezogener Code erscheinen nicht mehr; Dauercode nach Benutzung schon
+  assert.equal((await w.redeem(day.codes[0]!.code)).status, 200);
+  assert.equal((await w.redeem(long.codes[0]!.code)).status, 200);
+  assert.deepEqual(((await (await show({})).json()) as LoginCodeShown).codes.map((c) => c.name), ["Ben Zwei"]);
+  await w.json("POST", `/api/login-codes/classes/${w.k.a}/revoke`, {}, { Cookie: w.cookie.t });
+  assert.deepEqual(((await (await show({})).json()) as LoginCodeShown).codes, []);
+  // ältere Codes nur mit Hash: nicht anzeigbar, gezählt; manipulierter Text wird nicht entschlüsselt
+  const again = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid, w.ids.kid2], inDays(30))).json() as LoginCodeCreated;
+  run(w.db, "UPDATE login_codes SET code_enc = NULL WHERE student_id = ? AND revoked_at IS NULL", w.ids.kid);
+  const kid2Row = get<{ code_enc: string }>(w.db, "SELECT code_enc FROM login_codes WHERE student_id = ? AND revoked_at IS NULL", w.ids.kid2)!;
+  const partial = await (await show({})).json() as LoginCodeShown;
+  assert.deepEqual(partial.codes.map((c) => c.code), [again.codes.find((c) => c.studentId === w.ids.kid2)!.code]);
+  assert.equal(partial.missing, 1);
+  assert.equal((await list()).find((o) => o.studentId === w.ids.kid)!.viewable, false);
+  run(w.db, "UPDATE login_codes SET code_enc = ? WHERE student_id = ? AND revoked_at IS NULL", kid2Row.code_enc.slice(0, -2) + "AA", w.ids.kid2);
+  assert.equal(((await (await show({})).json()) as LoginCodeShown).missing, 2);
+});
+
+test("freigeschaltete Schul-Adressen: nur Admins, Eingaben geprüft, mehr Fehlversuche, zählen nicht zur Gesamtgrenze", async () => {
+  const w = world();
+  const adminId = provisionUser(w.db, { sub: "admin", name: "Ada Admin", preferred_username: "admin", roles: ["Lehrer"], groups: {} }, options).user.id;
+  const admin = sessionFor(w.db, adminId);
+  const put = (ips: unknown, who = admin) => w.json("PUT", "/api/admin/code-ips", { ips }, { Cookie: who, "X-Forwarded-For": "10.1.2.3" });
+  assert.equal((await w.app.request("/api/admin/code-ips", { headers: { Cookie: w.cookie.t } })).status, 403);
+  assert.equal((await put(["10.1.0.0/16"], w.cookie.t)).status, 403);
+  for (const bad of [["0.0.0.0/0"], ["10.0.0.0/8"], ["2001:db8::/32"], ["abc"], ["1.2.3.4/33"], Array.from({ length: 51 }, (_, i) => `10.9.0.${i}`)]) {
+    assert.equal((await put(bad)).status, 400, JSON.stringify(bad).slice(0, 40));
+  }
+  const saved = await (await put([" 10.1.0.0/16 ", "10.1.0.0/16", "::ffff:192.0.2.7", "2001:db8:1::/48", ""])).json() as CodeIpState;
+  assert.deepEqual(saved.ips, ["10.1.0.0/16", "192.0.2.7", "2001:db8:1::/48"]);
+  assert.equal(saved.yourIp, "10.1.2.3");
+  assert.equal(saved.yourIpTrusted, true);
+  assert.equal(saved.yourIpLooksLikeProxy, false);
+  const proxy = await (await w.app.request("/api/admin/code-ips", { headers: { Cookie: admin, "X-Forwarded-For": "172.18.0.1" } })).json() as CodeIpState;
+  assert.equal(proxy.yourIpLooksLikeProxy, true);
+  assert.ok(isTrustedIp(w.db, "::ffff:10.1.200.4") && isTrustedIp(w.db, "2001:db8:1:5::9") && !isTrustedIp(w.db, "10.2.0.1"));
+  // die Schule darf mehr als FAILS_PER_IP Fehlversuche, ohne andere auszusperren
+  const { codes } = await (await w.create(w.cookie.t, w.k.a, [w.ids.kid])).json() as LoginCodeCreated;
+  for (let i = 0; i < FAILS_PER_IP + 5; i++) await w.redeem("XXXX-XXXX", "10.1.2.3");
+  assert.equal((await w.redeem(codes[0]!.code, "10.1.2.3")).status, 200);
+  for (let i = 0; i < FAILS_PER_IP; i++) await w.redeem("XXXX-XXXX", "10.2.0.1");
+  assert.equal((await w.redeem("XXXX-XXXX", "10.2.0.1")).status, 429);
 });
