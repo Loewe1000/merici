@@ -340,7 +340,8 @@ for (const [server, rolle] of gruppen) {
       const keineTour = seite.getByRole("button", { name: "Nicht mehr fragen" });
       if (await keineTour.count()) { await keineTour.first().click().catch(() => {}); await seite.waitForTimeout(300); }
       // Das angeheftete Band „Testsystem“ läge bei gescrollten Seiten mitten im Bild
-      await seite.addStyleTag({ content: ".testsystem-hinweis { position: static !important; }" }).catch(() => {});
+      // (nur das klebende der Apps, auf der Startseite ist es fest und braucht seine Lage)
+      await seite.evaluate(() => { for (const e of document.querySelectorAll(".testsystem-hinweis")) if (getComputedStyle(e).position === "sticky") e.style.position = "static"; }).catch(() => {});
       if (s.schritt) {
         try { await s.schritt(seite); } catch (e) { console.error(`  Schritt ${rolle}/${s.id} ${breite}: ${e.message.split("\n")[0]}`); fehler++; }
       }
