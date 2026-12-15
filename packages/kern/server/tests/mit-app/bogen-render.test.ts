@@ -55,15 +55,15 @@ test("Auswahl: anfangs nichts gewählt, Knopf gesperrt, Hinweis zum Protokoll, n
 test("Bogen: am Bildschirm Felder für Themen und Texte, Zahlen nie; im Druck nur Text, mit festem Satz, ohne Bedienelemente", () => {
   const { schirm, druck } = seite(antwort());
   assert.ok(schirm.includes(NICHTS_GESPEICHERT));
-  assert.match(schirm, /nicht Ihr Text\. Das Protokoll sieht nur die Plattform-Administration\./);
-  assert.doesNotMatch(druck, /Nichts wird gespeichert|Vorschlag aus dem Lernstand|Kein Vorschlag/);
+  assert.match(schirm, /Ihr Text steht nicht im Protokoll\. Das Protokoll sieht nur die Plattform-Administration\./);
+  assert.doesNotMatch(druck, /Nichts wird gespeichert|Vorschlag aus dem Lernstand|Übungen gefunden/);
   assert.match(schirm, /<textarea[^>]*aria-label="Das klappt schon, Mathe, Thema 1"[^>]*>Brüche kürzen<\/textarea>/);
   assert.equal((schirm.match(/type="(number|text|date)"/g) ?? []).length, 1, "nur das Datum des Gesprächs");
   assert.match(schirm, /placeholder="TT\.MM\.JJJJ"/);
   assert.doesNotMatch(druck, /<(textarea|input|button|select|a) /);
-  for (const t of ["Anna Muster", "13.08.2026 bis 15.12.2026", "nicht abgegeben", "Die Zahlen sind keine Note.", "Brüche kürzen", "Das klappt schon", "Daran weiter üben", "Tage mit Übung", "Kurs-Level gelöst", "ohne Kurs", FUSSZEILE]) assert.ok(druck.includes(t), t);
+  for (const t of ["Anna Muster", "13.08.2026 bis 15.12.2026", "ohne Abgabe", "Die Zahlen sind keine Note.", "Brüche kürzen", "Das klappt schon", "Daran weiter üben", "Tage mit Übung", "Kurs-Level gelöst", "ohne Kurs", FUSSZEILE]) assert.ok(druck.includes(t), t);
   assert.match(druck, /<th scope="row">Mathe<\/th><td>23<\/td><td>4<\/td><td>1<\/td><td>2<\/td><td>3<\/td>/);
-  assert.match(druck, /Schraffiert: Ferienwoche/);
+  assert.match(druck, /Schraffiert: Ferienwoche.*Heller Balken: laufende Woche/);
   assert.doesNotMatch(druck, /Stärken|Lücken|Bemerkung|Das sagt das Kind|Unterschriften|09:30|9:30/);
   assert.match(druck, /Vereinbarungen<\/h3><div class="gb-linien"/, "ohne Text Linien");
   assert.doesNotMatch(seite(antwort([bogen({ faecher: [fach("mathe")] })])).druck, /Kurs-Level/, "nur bei Fächern mit Kursen");
@@ -81,13 +81,13 @@ test("Bearbeiteter Bogen: Texte, Datum und Schalter stehen im Druck", () => {
   assert.match(seite(antwort()).schirm.match(/<button[^>]*gb-wieder[^>]*>/)![0], /disabled/, "ohne Änderung nichts wiederherzustellen");
 });
 
-test("Fächer ohne Thema stehen zusammen in einer Zeile, ein entfernter Vorschlag heißt nicht „Kein Vorschlag“", () => {
-  const b = bogen({ faecher: [fach("mathe"), fach("physik", { klappt: [] }), fach("musik", { klappt: [] })] });
+test("Fächer ohne Thema stehen in der Reihenfolge der Tabelle mit ihrem Grund und einem Knopf", () => {
+  const b = bogen({ faecher: [fach("physik", { klappt: [] }), fach("mathe"), fach("musik", { klappt: [], uebungstage: 0 })] });
   const klappt = (html: string) => html.match(/<h3>Das klappt schon<\/h3>.*?<\/section>/)![0];
   const schirm = klappt(seite(antwort([b])).schirm);
-  assert.equal((schirm.match(/<li/g) ?? []).length, 2, "Mathe und eine Zeile für die beiden anderen");
-  assert.match(schirm, /Kein Vorschlag.*Physik.*Musik/);
-  assert.match(klappt(seite(antwort([b]), { aenderungen: { p1: { themen: { "klappt:mathe": [] }, bemerkung: "", vereinbarungen: "" } } }).schirm), /Ohne Thema/);
+  assert.match(schirm, /Physik.*Keine sicheren Übungen gefunden.*Mathe.*Brüche kürzen.*Musik.*Im Zeitraum nicht geübt/);
+  assert.equal((schirm.match(/eigenes Thema hinzufügen/g) ?? []).length, 3);
+  assert.match(klappt(seite(antwort([b]), { aenderungen: { p1: { themen: { "klappt:mathe": [] }, bemerkung: "", vereinbarungen: "" } } }).schirm), /Thema entfernt/);
 });
 
 test("Mehrere Bögen: Liste, Zähler und beide Druckknöpfe; Strg+P druckt den aktuellen Bogen", () => {
@@ -119,6 +119,8 @@ test("Ausgefallenes Fach: Hinweis auf der Seite und Satz im Bogen, Druck möglic
   assert.match(schirm, /Physik ist gerade nicht erreichbar\./);
   assert.match(druck, /Für Physik liegen gerade keine Zahlen vor\./);
   assert.match(druck, /<th scope="row">Physik<\/th><td colSpan="6"[^>]*>zurzeit keine Zahlen</);
+  assert.match(druck, /<strong>Physik<\/strong><span class="gb-keine-zahlen">zurzeit keine Zahlen</, "auch im Verlauf");
+  assert.match(schirm, /Neu laden<\/button>/);
   for (const k of druckKnoepfe(schirm)) assert.doesNotMatch(k, /disabled/);
 });
 
@@ -151,6 +153,21 @@ test("Wege zum Bogen nur mit der Quelle der Verwaltung; der Druck der Kind-Ansic
   const quelltext = (datei: string) => fs.readFileSync(new URL(`../../../src/ui/uebersicht/${datei}`, import.meta.url), "utf8");
   assert.match(quelltext("KlasseGesamt.tsx"), /\{quelle\.verwaltung && !leer && <a [^\n]*uebersichtHref\.bogen\(gruppenKey\)/);
   assert.match(quelltext("KindGesamt.tsx"), /bogen=\{quelle\.verwaltung && rueck \?/);
+});
+
+test("Hausaufgaben lassen sich ausblenden, ohne Übung je Fach ist der Schalter gesperrt", () => {
+  const ohne = seite(antwort(), { bloecke: { ...anfangsBloecke(), hausaufgaben: false } }).druck;
+  assert.doesNotMatch(ohne, /Hausaufgaben|pünktlich|ohne Abgabe/);
+  assert.match(ohne, /<th scope="row">Mathe<\/th><td>23<\/td><td>ohne Kurs<\/td>/);
+  const schalter = (html: string) => html.match(/<input[^>]*aria-label="Hausaufgaben"[^>]*>/)![0];
+  assert.match(schalter(seite(antwort()).schirm), /checked/);
+  assert.match(schalter(seite(antwort(), { bloecke: { ...anfangsBloecke(), uebung: false } }).schirm), /disabled=""/);
+});
+
+test("Druck: je Kind eine eigene Fußzeile mit Namen, Sonderzeichen maskiert, Seitenzahl nur bei einem Bogen", () => {
+  const { druck } = seite(antwort([bogen({ name: 'O\'Neil "Jo" </style>' })]));
+  assert.match(druck, /@page gb-kind-0 \{[^\n]*@bottom-left \{ content: "O\\27 Neil \\22 Jo\\22 {2}\\3c \\2f style\\3e , Klasse 7a"; [^\n]*"Seite " counter\(page\)/);
+  assert.match(druck, /<article class="gb-blatt" style="page:gb-kind-0"/);
 });
 
 test("Nichts wird gespeichert: kein Browser-Speicher in den Dateien des Bogens", () => {

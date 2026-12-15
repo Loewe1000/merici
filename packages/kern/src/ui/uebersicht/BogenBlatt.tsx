@@ -5,7 +5,7 @@ import { Plus, X } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
 import type { Gespraechsbogen, GespraechsbogenAntwort } from "../../shared/kennzahlen";
 import { WochenDiagramm, WochenLegende } from "./charts";
-import { OHNE_DATEN_SATZ, TEXT_MAX_ZEICHEN, THEMA_MAX_ZEICHEN, THEMEN_MAX, fehlendeFaecher, fehltSatz, gedruckteThemen, hatVorschlag, liesDatum, nurFachSatz, themenJeFach, type BlockWahl, type BogenAenderung, type ThemenBlock } from "./bogen-logik";
+import { OHNE_DATEN_SATZ, TEXT_MAX_ZEICHEN, THEMA_MAX_ZEICHEN, THEMEN_MAX, fehlendeFaecher, fehltSatz, gedruckteThemen, liesDatum, nurFachSatz, ohneThemaText, themenJeFach, type BlockWahl, type BogenAenderung, type ThemenBlock } from "./bogen-logik";
 import { FUSSZEILE, datumVoll, klassenAnzeige, wocheLaeuft } from "./text";
 
 export interface BogenHandgriffe {
@@ -37,7 +37,7 @@ export function Block({ titel, children, zusammen = false, fuellt = false }: {
 }
 
 /**
- * Themen eines Blocks je Fach als Felder: ändern, entfernen, eigene ergänzen. Fächer ohne Thema stehen zusammen in einer Zeile. Der Fokus folgt dem Handgriff
+ * Themen eines Blocks je Fach als Felder: ändern, entfernen, eigene ergänzen. Alle Fächer stehen in der Reihenfolge der Tabelle, auch ohne Thema. Der Fokus folgt dem Handgriff
  * (neues Feld, sonst der Knopf des Fachs).
  */
 function ThemenFelder({ bogen, aenderung, block, h }: { bogen: Gespraechsbogen; aenderung: BogenAenderung; block: ThemenBlock; h: BogenHandgriffe }) {
@@ -49,14 +49,13 @@ function ThemenFelder({ bogen, aenderung, block, h }: { bogen: Gespraechsbogen; 
     fokus.current = null;
   });
   const titel = THEMEN_TITEL[block];
-  const alle = themenJeFach(bogen, aenderung, block);
-  const ohne = alle.filter((z) => z.themen.length === 0).map((z) => z.fach);
   return (
     <ul className="gb-themen" ref={rahmen}>
-      {alle.filter((z) => z.themen.length > 0).map(({ fach, themen }) => (
+      {themenJeFach(bogen, aenderung, block).map(({ fach, themen }) => (
         <li key={fach}>
           <strong>{fachName(fach)}</strong>
-          <div className="gb-themen-felder">
+          <div className={"gb-themen-felder" + (themen.length === 0 ? " gb-ohne-thema" : "")}>
+            {themen.length === 0 && <span>{ohneThemaText(bogen, block, fach)}</span>}
             {themen.map((t, i) => (
               <div key={i} className="gb-thema">
                 <textarea
@@ -69,24 +68,12 @@ function ThemenFelder({ bogen, aenderung, block, h }: { bogen: Gespraechsbogen; 
             ))}
             {/* am Höchstwert nur gesperrt statt weg, damit der Fokus nach dem Entfernen ein Ziel hat */}
             <button
-              type="button" className="link-button small gb-neu" data-fokus={`${fach}-neu`} aria-disabled={themen.length >= THEMEN_MAX || undefined} aria-label={`${titel}, ${fachName(fach)}: eigenes Thema hinzufügen`}
+              type="button" className="button small secondary gb-neu" data-fokus={`${fach}-neu`} aria-disabled={themen.length >= THEMEN_MAX || undefined} aria-label={`${titel}, ${fachName(fach)}: eigenes Thema hinzufügen`}
               onClick={() => { if (themen.length >= THEMEN_MAX) return; fokus.current = `${fach}-${themen.length}`; h.ergaenzen(block, fach); }}
             ><Plus size={16} aria-hidden="true" /> {themen.length >= THEMEN_MAX ? `Höchstens ${THEMEN_MAX} Themen` : "Thema"}</button>
           </div>
         </li>
       ))}
-      {ohne.length > 0 && (
-        <li className="gb-ohne-thema">
-          <span>{ohne.some((f) => hatVorschlag(bogen, block, f)) ? "Ohne Thema" : "Kein Vorschlag"}</span>
-          <div>
-            {ohne.map((fach) => (
-              <button key={fach} type="button" className="link-button small gb-neu" data-fokus={`${fach}-neu`} aria-label={`${titel}, ${fachName(fach)}: eigenes Thema hinzufügen`} onClick={() => { fokus.current = `${fach}-0`; h.ergaenzen(block, fach); }}>
-                <Plus size={16} aria-hidden="true" /> {fachName(fach)}
-              </button>
-            ))}
-          </div>
-        </li>
-      )}
     </ul>
   );
 }
@@ -97,12 +84,12 @@ export function TextFeld({ titel, hinweis, wert, aendern }: { titel: string; hin
     <div className="gb-textfeld">
       <label className="gb-h3" htmlFor={id}>{titel}</label>
       <textarea id={id} aria-describedby={`${id}-h`} rows={3} maxLength={TEXT_MAX_ZEICHEN} value={wert} onChange={(e) => aendern(e.target.value)} />
-      <small id={`${id}-h`}>{hinweis} Noch {TEXT_MAX_ZEICHEN - wert.length} Zeichen.</small>
+      <small id={`${id}-h`}>{hinweis}{wert.length * 2 > TEXT_MAX_ZEICHEN && ` Noch ${TEXT_MAX_ZEICHEN - wert.length} Zeichen.`}</small>
     </div>
   );
 }
 
-export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, bearbeiten }: {
+export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, bearbeiten, druckseite }: {
   antwort: GespraechsbogenAntwort;
   bogen: Gespraechsbogen;
   /** Name aus dem Bogen, sonst aus der Klassenliste; null, wenn ihn gerade niemand kennt */
@@ -112,10 +99,14 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
   bloecke: BlockWahl;
   aenderung: BogenAenderung;
   bearbeiten?: BogenHandgriffe;
+  /** Name der Druckseite (eigene Fußzeile je Kind) */
+  druckseite?: string;
 }) {
   const { klasse, zeitraum, heute } = antwort;
   const zahlen = bogen.faecher.length > 0 && !bogen.ohneDaten;
   const fehlend = fehlendeFaecher(antwort, bogen);
+  const mitHausaufgaben = bloecke.hausaufgaben;
+  const ohneZahlen = fehlend.filter((f) => !bogen.faecher.some((x) => x.fach === f));
   const mitKurs = bogen.faecher.some((f) => f.kursLevel !== null);
   const laeuft = bogen.verlauf.length > 0 && wocheLaeuft(bogen.verlauf[bogen.verlauf.length - 1]!.ab, heute);
   const max = Math.max(5, ...bogen.verlauf.flatMap((w) => bogen.faecher.map((f) => w.tage[f.fach] ?? 0)));
@@ -130,7 +121,7 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
     );
   };
   return (
-    <article className="gb-blatt" aria-label={`Gesprächsbogen ${name ?? "ohne Namen"}`}>
+    <article className="gb-blatt" style={druckseite ? { page: druckseite } : undefined} aria-label={`Gesprächsbogen ${name ?? "ohne Namen"}`}>
       <header className="gb-kopf">
         <div>
           <p className="gb-art">Gesprächsbogen</p>
@@ -153,21 +144,21 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
           <p className="gb-klein">So oft hat das Kind geübt. Die Zahlen sind keine Note.</p>
           <table>
             <thead>
-              <tr><th scope="col" rowSpan={2}>Fach</th><th scope="col" rowSpan={2}>Tage mit Übung</th><th scope="colgroup" colSpan={4} className="gb-gruppe">Hausaufgaben</th>{mitKurs && <th scope="col" rowSpan={2}>Kurs-Level gelöst</th>}</tr>
-              <tr><th scope="col">pünktlich</th><th scope="col">später</th><th scope="col">nicht abgegeben</th><th scope="col">noch offen</th></tr>
+              <tr><th scope="col" rowSpan={mitHausaufgaben ? 2 : 1}>Fach</th><th scope="col" rowSpan={mitHausaufgaben ? 2 : 1}>Tage mit Übung</th>{mitHausaufgaben && <th scope="colgroup" colSpan={4} className="gb-gruppe">Hausaufgaben</th>}{mitKurs && <th scope="col" rowSpan={mitHausaufgaben ? 2 : 1}>Kurs-Level gelöst</th>}</tr>
+              {mitHausaufgaben && <tr><th scope="col">pünktlich</th><th scope="col">später</th><th scope="col">ohne Abgabe</th><th scope="col">noch offen</th></tr>}
             </thead>
             <tbody>
               {bogen.faecher.map((f) => (
                 <tr key={f.fach}>
                   <th scope="row">{fachName(f.fach)}</th><td>{f.uebungstage}</td>
-                  <td>{f.hausaufgaben.puenktlich}</td><td>{f.hausaufgaben.spaet}</td><td>{f.hausaufgaben.versaeumt}</td><td>{f.hausaufgaben.offen}</td>
+                  {mitHausaufgaben && <><td>{f.hausaufgaben.puenktlich}</td><td>{f.hausaufgaben.spaet}</td><td>{f.hausaufgaben.versaeumt}</td><td>{f.hausaufgaben.offen}</td></>}
                   {mitKurs && <td>{f.kursLevel ?? "ohne Kurs"}</td>}
                 </tr>
               ))}
-              {fehlend.filter((f) => !bogen.faecher.some((x) => x.fach === f)).map((f) => <tr key={f}><th scope="row">{fachName(f)}</th><td colSpan={mitKurs ? 6 : 5} className="gb-keine-zahlen">zurzeit keine Zahlen</td></tr>)}
+              {ohneZahlen.map((f) => <tr key={f}><th scope="row">{fachName(f)}</th><td colSpan={1 + (mitHausaufgaben ? 4 : 0) + (mitKurs ? 1 : 0)} className="gb-keine-zahlen">zurzeit keine Zahlen</td></tr>)}
             </tbody>
           </table>
-          <p className="gb-klein gb-lesart">„Tage mit Übung“ sind Tage, an denen das Kind auf der Plattform geübt hat. „Später“ heißt: nach der Frist erledigt. „Noch offen“ heißt: Die Frist ist noch nicht abgelaufen.</p>
+          <p className="gb-klein gb-lesart">„Tage mit Übung“ sind Tage, an denen das Kind auf der Plattform geübt hat.{mitHausaufgaben && " Hausaufgaben: „später“ heißt nach der Frist erledigt, „ohne Abgabe“ heißt Frist vorbei und nicht erledigt, „noch offen“ heißt die Frist läuft noch."}</p>
         </Block>
       )}
       {themen("klappt")}
@@ -178,10 +169,11 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
           {bogen.faecher.map((f, i) => (
             <div key={f.fach} className="gb-verlauf">
               <strong>{fachName(f.fach)}</strong>
-              <WochenDiagramm punkte={bogen.verlauf.map((w) => ({ ab: w.ab, wert: w.tage[f.fach] ?? 0, ferien: w.ferien }))} max={max} einheit="Tage mit Übung" titel={`${fachName(f.fach)}, Tage mit Übung je Woche`} hoch={28} laufend={laeuft} achse={i === bogen.faecher.length - 1} breite={bearbeiten ? undefined : 590} />
+              <WochenDiagramm punkte={bogen.verlauf.map((w) => ({ ab: w.ab, wert: w.tage[f.fach] ?? 0, ferien: w.ferien }))} max={max} einheit="Tage mit Übung" titel={`${fachName(f.fach)}, Tage mit Übung je Woche`} hoch={28} blatt laufend={laeuft} achse={i === bogen.faecher.length - 1} breite={bearbeiten ? undefined : 590} />
             </div>
           ))}
-          <WochenLegende ferien={bogen.verlauf.some((w) => w.ferien && Object.values(w.tage).some((t) => t === 0))} laufend={laeuft} leer={bogen.verlauf.some((w) => !w.ferien && bogen.faecher.some((f) => (w.tage[f.fach] ?? 0) === 0))} />
+          {ohneZahlen.map((f) => <div key={f} className="gb-verlauf"><strong>{fachName(f)}</strong><span className="gb-keine-zahlen">zurzeit keine Zahlen</span></div>)}
+          <WochenLegende blatt ferien={bogen.verlauf.some((w) => w.ferien && Object.values(w.tage).some((t) => t === 0))} laufend={laeuft} leer={bogen.verlauf.some((w) => !w.ferien && bogen.faecher.some((f) => (w.tage[f.fach] ?? 0) === 0))} />
         </Block>
       )}
       {bloecke.kind && <Block titel="Das sagt das Kind" zusammen><Linien n={3} /></Block>}
@@ -190,7 +182,7 @@ export function BogenBlatt({ antwort, bogen, name, datum, bloecke, aenderung, be
         : aenderung.bemerkung.trim() && <Block titel="Bemerkung"><p className="gb-text">{aenderung.bemerkung.trim()}</p></Block>}
       {bloecke.vereinbarungen && (bearbeiten
         ? <TextFeld titel="Vereinbarungen" hinweis="Ohne Text stehen hier Linien zum Ausfüllen." wert={aenderung.vereinbarungen} aendern={(t) => bearbeiten.text("vereinbarungen", t)} />
-        : aenderung.vereinbarungen.trim() ? <Block titel="Vereinbarungen"><p className="gb-text">{aenderung.vereinbarungen.trim()}</p></Block> : <Block titel="Vereinbarungen" zusammen fuellt><Linien n={9} /></Block>)}
+        : aenderung.vereinbarungen.trim() ? <Block titel="Vereinbarungen" zusammen><p className="gb-text">{aenderung.vereinbarungen.trim()}</p></Block> : <Block titel="Vereinbarungen" zusammen fuellt><Linien n={9} /></Block>)}
       {bloecke.unterschriften && <Block titel="Unterschriften" zusammen><ul className="gb-unterschriften"><li>Kind</li><li>Eltern</li><li>Lehrkraft</li></ul></Block>}
       <footer className="gb-fuss">{FUSSZEILE}</footer>
     </article>

@@ -379,7 +379,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     if (zu) return zu;
     const info = klassenInfos(db, [gruppenKey]).get(gruppenKey);
     const blatt = await koordinator.elternabend(a, gruppenKey, { name: info?.name ?? null, jahrgang: info?.jahrgang ?? null });
-    if (!a.nachfrage) protokolliereAnsicht(db, b.personId, "klasse", gegenstandKlasse(gruppenKey), jetzt());
+    if (!a.nachfrage) protokolliereAnsicht(db, b.personId, "elternabend", gegenstandKlasse(gruppenKey), jetzt());
     merke(a, auftrag, blatt.faecher);
     return c.json<ElternabendAntwort>(blatt);
   });

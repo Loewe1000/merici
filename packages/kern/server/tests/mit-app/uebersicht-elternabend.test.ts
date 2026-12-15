@@ -83,7 +83,7 @@ async function welt() {
 }
 type Welt = Awaited<ReturnType<typeof welt>>;
 
-test("Elternabend: verdeckte Zahlen ohne Namen und Kennungen, ohne Zwischenspeicher, ein Eintrag der Art „klasse“", async () => {
+test("Elternabend: verdeckte Zahlen ohne Namen und Kennungen, ohne Zwischenspeicher, ein Eintrag der Art „elternabend“", async () => {
   const w = await welt();
   const r = await w.hole(await w.sitzung("l1"));
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -96,7 +96,7 @@ test("Elternabend: verdeckte Zahlen ohne Namen und Kennungen, ohne Zwischenspeic
     if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) { assert.doesNotMatch(k, /person|kindId|schluessel|hausaufgaben|aufgaben|genutzt/i); gehe(v); }
   };
   gehe(r.body);
-  assert.deepEqual(w.protokoll(), [{ person_id: w.p.l1, art: "klasse", gegenstand: `klasse:${KL7B}`, zaehler: 1 }]);
+  assert.deepEqual(w.protokoll(), [{ person_id: w.p.l1, art: "elternabend", gegenstand: `klasse:${KL7B}`, zaehler: 1 }]);
 });
 
 test("Elternabend: dieselben Rechte wie die Klassenansicht", async () => {

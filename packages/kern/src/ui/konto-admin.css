@@ -169,19 +169,24 @@
 .ka-arten > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 12px; }
 .ka-arten dt { font-weight: 650; }
 .ka-arten dd { margin: 0; }
+@media print {
+  .ka-arten { margin-top: 2mm; gap: 0; font-size: 8pt; line-height: 1.25; break-inside: avoid; }
+}
 @media screen { .ka-nur-druck { display: none; } }
-/* Änderungen: auf schmalen Geräten je Eintrag zwei Zeilen (Zeit und Vorgang mit Einzelheit, darunter wer betroffen ist und wer gehandelt hat), im Druck immer die Tabelle */
+/* Änderungen: auf schmalen Geräten je Eintrag eine Karte mit festen Zeilen (links die Zeit, rechts Vorgang, betroffene Person, wer gehandelt hat, Einzelheit), im Druck immer die Tabelle */
 @media screen and (max-width: 899px) {
   .ka-tabelle--karten, .ka-tabelle--karten tbody { display: block; }
   .ka-tabelle--karten thead { display: none; }
-  .ka-tabelle--karten tr:not(.ka-nur-druck) { display: grid; grid-template-columns: 9rem repeat(2, minmax(0, 1fr)); gap: 2px 16px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+  .ka-tabelle--karten tr:not(.ka-nur-druck) { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 2px 16px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
   .ka-tabelle--karten td { display: block; padding: 0; border: 0; overflow-wrap: anywhere; }
-  .ka-tabelle--karten td[data-label="Zeit"] { grid-area: 1 / 1 / 3 / 2; }
-  .ka-tabelle--karten td[data-label="Vorgang"] { grid-area: 1 / 2; font-weight: 650; }
-  .ka-tabelle--karten td[data-label="Einzelheit"] { grid-area: 1 / 3; }
-  .ka-tabelle--karten td[data-label="Betroffen"] { grid-area: 2 / 2; }
-  .ka-tabelle--karten td[data-label="Wer"] { grid-area: 2 / 3; }
-  .ka-tabelle--karten td:is([data-label="Betroffen"], [data-label="Wer"])::before { content: attr(data-label) ": "; color: var(--muted); }
+  .ka-tabelle--karten td[data-label="Zeit"] { grid-area: 1 / 1 / 5 / 2; white-space: normal; }
+  .ka-tabelle--karten td:not([data-label="Zeit"]) { grid-column: 2; }
+  .ka-tabelle--karten td[data-label="Vorgang"] { font-weight: 650; }
+  .ka-tabelle--karten td[data-label="Betroffen"] { grid-row: 2; }
+  .ka-tabelle--karten td[data-label="Wer"] { grid-row: 3; }
+  .ka-tabelle--karten td[data-label="Einzelheit"] { grid-row: 4; }
+  .ka-tabelle--karten td.ka-leere-zelle { display: none; }
+  .ka-tabelle--karten td:is([data-label="Betroffen"], [data-label="Wer"], [data-label="Einzelheit"])::before { content: attr(data-label) ":"; display: inline-block; width: 6.5rem; color: var(--muted); }
 }
 @media screen and (max-width: 559px) {
   .ka-tabelle--karten tr:not(.ka-nur-druck) { grid-template-columns: minmax(0, 1fr); }

@@ -118,9 +118,9 @@ Vor dem ersten Einsatz muss die Schule Kinder und Eltern darüber informieren, d
 Für den Elternabend können die bestätigte Klassenlehrkraft und die Plattform-Administration ein Blatt über die ganze Klasse drucken.
 Zweck: Eltern einen Überblick geben, wie die Klasse mit Merici übt. Das Blatt nennt je Fach, wie viele Kinder in den letzten 28 Tagen geübt haben, den Verlauf der
 letzten 12 Wochen und bis zu fünf Kapitel, an denen mindestens 5 Kinder geübt haben. Es enthält keine Namen und keine Hausaufgabenquote, nur Fächer mit mindestens
-5 Kindern, und es nennt nie die genaue Zahl der Kinder, die geübt haben, sondern nur Stufen (etwa „weniger als 5“, „mindestens die Hälfte“, „fast alle oder alle“). Empfänger: die genannten Personen und die Eltern der Klasse, denen das Blatt
+5 Kindern, und es nennt nie die genaue Zahl der Kinder, die geübt haben, sondern nur Stufen (etwa „weniger als 5“, „mindestens die Hälfte“, „die meisten oder alle“). Empfänger: die genannten Personen und die Eltern der Klasse, denen das Blatt
 gezeigt oder ausgehändigt wird. Merici verschickt das Blatt nicht und speichert die Texte nicht, die die Lehrkraft darauf ändert. Jeder Abruf steht im
-Zugriffsprotokoll als Aufruf der Klasse (Art „klasse“), der Klick auf „Drucken“ zusätzlich als Druck (Art „druck“). Frist: 180 Tage.
+Zugriffsprotokoll mit der Klasse (Art „elternabend“), der Klick auf „Drucken“ zusätzlich als Druck (Art „druck“). Frist: 180 Tage.
 
 *optional:* **Seite „Schuljahr“** (nur mit `KONTO_UEBERSICHT` und `KONTO_VERWALTUNG`)
 Zweck: Die Plattform-Administration sieht, was zum Wechsel des Schuljahres noch offen ist. Die Seite nennt, ob die Ferien eingetragen sind, und zählt offene Anträge

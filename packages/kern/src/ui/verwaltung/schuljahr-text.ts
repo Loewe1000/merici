@@ -40,7 +40,7 @@ export function linkText(p: SchuljahrPunkt): string {
     case "klassenleitung-endet": return leitung("prüfen");
     case "klassen-ohne-leitung": return leitung("eintragen");
     case "einzelkind-endet": return `${einsViele(n, "Recht", "Rechte")} prüfen`;
-    case "ohne-anmeldung": return `${einsViele(n, "Konto", "Konten")} prüfen`;
+    case "ohne-anmeldung": return `${(p.rollen?.lehrkraefte ?? 1) === 0 ? einsViele(n, "Kind", "Kinder") : einsViele(n, "Konto", "Konten")} ansehen`;
   }
 }
 

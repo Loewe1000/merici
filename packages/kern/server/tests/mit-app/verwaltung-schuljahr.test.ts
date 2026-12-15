@@ -32,6 +32,8 @@ test("Schuljahr: Offenes zuerst, dann nicht Prüfbares, dann Erledigtes; je Punk
   assert.deepEqual(geordnet(punkte).map((p) => p.schluessel), ["ferien-naechstes", "antraege", "klassen-ohne-leitung", "ohne-anmeldung", "einzelkind-endet", "ferien-laufend", "klassenleitung-endet"]);
   const html = renderToStaticMarkup(createElement(SchuljahrListe, { stand, heute: new Date(2026, 7, 5).getTime() }));
   assert.match(html, /<h2[^>]*>2026\/27<\/h2>/);
+  assert.match(html, /Merici Verwaltung, Schuljahr 2026\/27, gedruckt am /);
+  assert.match(html, /nicht prüfbar<\/span>.*<h3[^>]*>Erledigt<\/h3>.*Ferien im laufenden Schuljahr/);
   assert.match(html, /Stand: 05\.08\.2026\./);
   assert.match(html, /4 Punkte sind offen\.<\/strong>.*Klassen und Versetzung kommen aus dem Schulkonto/);
   for (const p of punkte) {
@@ -53,8 +55,9 @@ test("Schuljahr, Sätze: Einzahl und Mehrzahl, erledigt und offen, nicht prüfba
 });
 
 test("Schuljahr, Links: bei Offenem die Handlung, sonst der Weg zur Seite", () => {
-  assert.deepEqual(punkte.map(linkText), ["Zum Schulkalender", "Ferien eintragen", "3 Anträge entscheiden", "Zur Klassenleitung", "Klassenleitung für 8b eintragen", "Zur Klassenleitung", "5 Konten prüfen"]);
+  assert.deepEqual(punkte.map(linkText), ["Zum Schulkalender", "Ferien eintragen", "3 Anträge entscheiden", "Zur Klassenleitung", "Klassenleitung für 8b eintragen", "Zur Klassenleitung", "5 Konten ansehen"]);
   assert.equal(linkText({ schluessel: "klassenleitung-endet", stand: "offen", zahl: 2, klassen: ["Klasse6b"] }), "2 Klassenleitungen prüfen");
+  assert.equal(linkText({ schluessel: "ohne-anmeldung", stand: "offen", zahl: 4, rollen: { lehrkraefte: 0, kinder: 4 } }), "4 Kinder ansehen");
 });
 
 test("Änderungen: Tabelle mit fünf Spalten, Beschriftung je Zelle für die Karten, automatisch und nicht erfasst", () => {

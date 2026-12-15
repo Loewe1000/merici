@@ -7,12 +7,10 @@ import { Block, TextFeld } from "./BogenBlatt";
 import { fehltSatz } from "./bogen-logik";
 import { WochenDiagramm, WochenLegende } from "./charts";
 import {
-  BALKEN_SATZ, STUFEN, STUFEN_SATZ, UEBERSCHRIFT_MAX_ZEICHEN, UNTERSTUETZEN_TITEL, ausgefalleneFaecher, elternabendTitel, gedruckteUeberschrift, geuebtSatz, stufenHoehe, ueberschriftVon,
+  BALKEN_SATZ, STUFEN, UEBERSCHRIFT_MAX_ZEICHEN, UNTERSTUETZEN_TITEL, ausgefalleneFaecher, elternabendTitel, gedruckteUeberschrift, geuebtSatz, stufenHoehe, ueberschriftVon,
   unterstuetzenVon, type ElternabendTexte,
 } from "./elternabend-logik";
 import { FUSSZEILE, datumVoll, klassenAnzeige, wocheLaeuft } from "./text";
-
-const STUFEN_TEXTE = STUFEN.map((s) => s.text);
 
 export function ElternabendBlatt({ antwort, texte, bearbeiten }: {
   antwort: ElternabendAntwort;
@@ -51,8 +49,8 @@ export function ElternabendBlatt({ antwort, texte, bearbeiten }: {
           <div className="ea-verlauf">
             <p className="gb-klein">Kinder mit Übung je Woche</p>
             <WochenDiagramm
-              punkte={f.verlauf.map((w) => ({ ab: w.ab, wert: stufenHoehe(w.stufe), ferien: w.ferien }))} max={STUFEN.length - 1} stufen={STUFEN_TEXTE} einheit="" titel={`${fachName(f.fach)}, Kinder mit Übung je Woche`}
-              hoch={36} laufend={laeuft(f.verlauf)} breite={bearbeiten ? undefined : 440}
+              punkte={f.verlauf.map((w) => ({ ab: w.ab, wert: stufenHoehe(w.stufe), ferien: w.ferien }))} max={STUFEN.length - 1} stufen={STUFEN} blatt einheit="" titel={`${fachName(f.fach)}, Kinder mit Übung je Woche`}
+              hoch={54} laufend={laeuft(f.verlauf)} breite={bearbeiten ? undefined : 450}
             />
           </div>
           {f.kapitel.length > 0
@@ -61,8 +59,8 @@ export function ElternabendBlatt({ antwort, texte, bearbeiten }: {
         </section>
       ))}
       <div className="ea-legende">
-        <p className="gb-klein">{BALKEN_SATZ} {STUFEN_SATZ}</p>
-        <WochenLegende ferien={alleWochen.some((w) => w.ferien && w.stufe === "keine")} laufend={uebung.some((f) => laeuft(f.verlauf))} />
+        <p className="gb-klein">{BALKEN_SATZ}</p>
+        <WochenLegende ferien={alleWochen.some((w) => w.ferien && w.stufe === "keine")} laufend={uebung.some((f) => laeuft(f.verlauf))} blatt />
       </div>
       {bearbeiten
         ? <TextFeld titel={UNTERSTUETZEN_TITEL} hinweis="Ohne Text steht dieser Block nicht auf dem Blatt." wert={unterstuetzen} aendern={bearbeiten.unterstuetzen} />

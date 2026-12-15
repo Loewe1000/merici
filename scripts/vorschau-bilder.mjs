@@ -497,8 +497,8 @@ async function pruefe(seite, rolle) {
   if (/werden noch gerechnet|wird geladen|werden vorbereitet|wird vorbereitet|Lädt …/.test(text)) hinweise.push("lädt noch");
   if (erwartet === "rechnet") return /rechnet noch/.test(text) ? hinweise : [...hinweise, "zeigt kein rechnendes Fach"];
   if (/ein Fach rechnet noch|rechne[nt] noch\. Drucken/i.test(text)) hinweise.push("ein Fach rechnet noch");
-  const ohneZugriff = /fehlt die Berechtigung|fehlt Ihnen das Recht|kann nur die Klassenleitung der Klasse öffnen|gehört nicht zu Ihren Klassen|Dazu gibt es nichts zu sehen|Zu viele Anfragen|konnte nicht geladen werden|Fächer sind gerade nicht erreichbar/.exec(text)?.[0];
-  if (erwartet === "kein-zugriff") return /Berechtigung|fehlt Ihnen das Recht|nichts zu sehen|nur die Klassenleitung|nicht zu Ihren Klassen/.test(ohneZugriff ?? "") ? hinweise : [...hinweise, "zeigt nicht, dass das Recht fehlt"];
+  const ohneZugriff = /fehlt die Berechtigung|fehlt Ihnen das Recht|gibt es nur für die Klassenleitung der Klasse|Dazu gibt es nichts zu sehen|Zu viele Anfragen|konnte nicht geladen werden|Fächer sind gerade nicht erreichbar/.exec(text)?.[0];
+  if (erwartet === "kein-zugriff") return /Berechtigung|fehlt Ihnen das Recht|nichts zu sehen|nur für die Klassenleitung/.test(ohneZugriff ?? "") ? hinweise : [...hinweise, "zeigt nicht, dass das Recht fehlt"];
   if (ohneZugriff) hinweise.push(`zeigt „${ohneZugriff}“`);
   if (/nicht gefunden|404|(?:Etwas ist|ist etwas) schiefgelaufen|Fehler beim Laden|Unerwarteter Fehler/i.test(text)) hinweise.push("zeigt eine Fehlermeldung");
   return hinweise;

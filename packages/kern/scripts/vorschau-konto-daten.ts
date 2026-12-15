@@ -464,7 +464,7 @@ if (letztes === "letztes") {
     const kindPerson = personVonSub(kindClaims(demoKind, "mathe").sub)!;
     for (const [tage, wer, art, was] of [
       [0, "ada", "klasse", gegenstandKlasse(k7c)], [0, "ada", "kind", gegenstandKind(kindPerson)], [1, "ada", "schule", "schule"], [1, "mona", "klasse", gegenstandKlasse(k6b)],
-      [2, "kai", "klasse", gegenstandKlasse(k7a)], [2, "kai", "druck", gegenstandKlasse(k7a)], [4, "sabine", "schule", "schule"], [6, "ada", "export", gegenstandKlasse(k7c)],
+      [2, "kai", "klasse", gegenstandKlasse(k7a)], [2, "kai", "druck", gegenstandKlasse(k7a)], [3, "kai", "elternabend", gegenstandKlasse(k7a)], [4, "sabine", "schule", "schule"], [6, "ada", "export", gegenstandKlasse(k7c)],
     ] as const) protokolliereZugriff(roh as never, person(l[wer]!), art, was, jetzt - tage * TAG);
     // Gesprächsbögen: je Kind eine Zeile (Kai drei Kinder der Klasse7a, Ada das Kind der Vorschau)
     for (const k of kinder.filter((x) => x.klasse.name === "Klasse7a" && !x.ohneKonto.length && !x.zweitKennung.length).slice(0, 3)) {

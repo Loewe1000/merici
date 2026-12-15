@@ -53,6 +53,8 @@
   .vw-menue { grid-column: 1 / -1; grid-row: 2; margin-inline: -8px; }
 }
 @media (max-width: 899px) { .vw-menue a { font-size: .94rem; } }
+/* aktiver Eintrag auch als Fläche: in zwei Zeilen fällt eine dünne Linie kaum auf */
+@media (max-width: 1399px) { .vw-menue a[aria-current="page"] { border-radius: 8px 8px 0 0; background: var(--accent-soft); color: var(--accent-strong); } }
 /* Tablet: zwei Zeilen statt eines abgeschnittenen Eintrags am Rand; nur auf dem Telefon wischt das Menü seitlich */
 @media (min-width: 600px) and (max-width: 899px) {
   .vw-menue { flex-wrap: wrap; overflow: hidden; padding-bottom: 4px; }
@@ -273,11 +275,14 @@
 .vw-sj-stand { margin-left: 6px; font-size: .84rem; font-weight: 500; color: var(--muted); }
 .vw-sj-offen .vw-sj-stand { color: var(--accent-strong); font-weight: 650; }
 .vw-sj-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-block: -8px; font-weight: 600; white-space: nowrap; }
+.vw-sj-titel { margin: 24px 0 8px; font-size: 1rem; }
+.vw-sj-druckkopf { display: none; }
 @media (max-width: 640px) { .vw-sj-link { grid-column: 2; margin-block: 0; } }
 @media print {
   .vw-kopf, .vw .no-print, .testsystem-hinweis, .vw .page-actions, .vw .crumbs, .vw .tabs, .vw .button, .vw-stift, .vw .rl-tools, .vw details:not([open]), .ka-mehr-menue { display: none !important; }
   .vw .page { max-width: none; padding: 0; }
   .vw-rollen-rahmen, .ka-tabelle-rahmen { overflow: visible; }
   .vw-schuljahr .list { margin-right: 1mm; }
+  .vw .page .vw-sj-druckkopf { display: block; margin: 0 0 4mm; font-size: 9pt; }
   .vw tr, .vw .row, .vw-karte { break-inside: avoid; }
 }

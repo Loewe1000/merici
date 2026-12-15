@@ -9,10 +9,10 @@ import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { AusfallHinweis } from "../verwaltung/Ausfall";
 import { klassenNamen } from "./adressen";
 import { BlattHinweis, FelderHinweis } from "./BlattHinweis";
-import { Fehler } from "./Bogen";
+import { Fehler, HinweisKarte, keinZugriff } from "./Bogen";
 import { useDruckTitel } from "./druckTitel";
 import { ElternabendBlatt } from "./ElternabendBlatt";
-import { FACH_FEHLT_SATZ, OHNE_AENDERUNG, blattSperre, elternabendTitel, fachFehltAufBlatt, setzeUeberschrift, setzeUnterstuetzen, textGeaendert, type ElternabendTexte } from "./elternabend-logik";
+import { FACH_FEHLT_SATZ, OHNE_AENDERUNG, ZU_WENIGE_KINDER, blattSperre, elternabendTitel, fachFehltAufBlatt, setzeUeberschrift, setzeUnterstuetzen, textGeaendert, type ElternabendTexte } from "./elternabend-logik";
 import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { fehlerText, klassenAnzeige } from "./text";
 import { useAnsicht } from "./useAnsicht";
@@ -22,7 +22,8 @@ import "./bogen.css";
 import "./elternabend.css";
 
 /** Blatt ansehen, anpassen, drucken (ohne Laden, für Render-Tests exportiert) */
-export function ElternabendBearbeiten({ antwort, texte, setTexte, rechnet = false, nochmal, druckZaehlen }: {
+export function ElternabendBearbeiten({ gruppenKey = "", antwort, texte, setTexte, rechnet = false, nochmal, druckZaehlen }: {
+  gruppenKey?: string;
   antwort: ElternabendAntwort;
   texte: ElternabendTexte;
   setTexte: (aendern: (alt: ElternabendTexte) => ElternabendTexte) => void;
@@ -31,6 +32,7 @@ export function ElternabendBearbeiten({ antwort, texte, setTexte, rechnet = fals
   nochmal: () => void;
   druckZaehlen: () => void;
 }) {
+  const { href } = useUebersichtQuelle();
   const [rueckfrage, setRueckfrage] = useState(false);
   const sperre = blattSperre(antwort);
   const setzeTitel = useDruckTitel(elternabendTitel(klassenAnzeige(antwort.klasse.name, antwort.klasse.jahrgang)));
@@ -38,24 +40,22 @@ export function ElternabendBearbeiten({ antwort, texte, setTexte, rechnet = fals
   return (
     <>
       <div className="gb-schirm gb-arbeit">
-        {antwort.uebung.length === 0 ? <Datenschutzzeile /> : (
-          <BlattHinweis
-            sichern="Ihre Änderungen sind weg, sobald Sie die Seite verlassen. Drucken Sie das Blatt vorher oder sichern Sie es beim Drucken als PDF."
-            protokolliert="Protokolliert wird nur, dass Sie Zahlen dieser Klasse geöffnet oder gedruckt haben, nicht Ihr Text."
-          />
+        {antwort.uebung.length === 0 ? <Datenschutzzeile /> : <BlattHinweis />}
+        <AusfallHinweis faecher={antwort.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach)} folge={antwort.uebung.length > 0 ? (n) => `Sie können auch ohne ${n} drucken. Auf dem Blatt steht ein Satz dazu.` : undefined} neuLaden={nochmal} />
+        {sperre?.art === "zu-wenige" && (
+          <HinweisKarte zurueck={{ href: href.klasse(gruppenKey), label: "Zurück zur Klasse" }}><p><strong>{ZU_WENIGE_KINDER[0]}</strong></p><p>{ZU_WENIGE_KINDER[1]}</p></HinweisKarte>
         )}
-        <AusfallHinweis faecher={antwort.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach)} folge={antwort.uebung.length > 0 ? (n) => `Öffnen Sie die Seite später erneut oder drucken Sie ohne ${n}. Auf dem Blatt steht ein Satz dazu.` : undefined} />
-        {sperre && (
+        {sperre && sperre.art !== "zu-wenige" && (
           <p className="ue-teil" role="status" id="ea-sperre">
             {sperre.art === "rechnet" && rechnet && <span className="spinner" aria-hidden="true" />}{sperre.text}
-            {sperre.art !== "zu-wenige" && !rechnet && <button type="button" className="link-button small" onClick={nochmal}>Erneut versuchen</button>}
+            {!rechnet && <button type="button" className="link-button small" onClick={nochmal}>Erneut versuchen</button>}
           </p>
         )}
         {antwort.uebung.length > 0 && (
           <>
             {fachFehltAufBlatt(antwort) && <p className="ue-teil">{FACH_FEHLT_SATZ}</p>}
             <div className="gb-mitte">
-              <div className="gb-blaettern">
+              <div className="gb-druckknoepfe">
                 <button type="button" className="button primary" disabled={!!sperre} aria-describedby={sperre ? "ea-sperre" : undefined} onClick={drucke}><Printer size={18} aria-hidden="true" /> Blatt drucken</button>
                 <button type="button" className="link-button small gb-wieder" disabled={!textGeaendert(texte)} onClick={() => setRueckfrage(true)}><RotateCcw size={16} aria-hidden="true" /> Vorschlag wiederherstellen</button>
               </div>
@@ -91,15 +91,15 @@ export function ElternabendSeite({ gruppenKey }: { gruppenKey: string }) {
     <Seite klasse="gb-seite ea-seite">
       <div className="gb-schirm">
         <PageHead
-          crumbs={[...uebersichtKrumen(quelle), { label: klasse, href: href.klasse(gruppenKey) }]}
+          crumbs={[...uebersichtKrumen(quelle), ...(keinZugriff(fehler) ? [] : [{ label: klasse, href: href.klasse(gruppenKey) }])]}
           title="Blatt für den Elternabend"
-          meta="Eine Seite zum Zeigen oder Verteilen: wie die Klasse übt und woran sie arbeitet, ohne Namen. Die Zahlen sind keine Note und lassen sich nicht ändern. Überschrift und Elterntext können Sie anpassen."
+          meta={keinZugriff(fehler) ? undefined : "Eine Seite zum Zeigen oder Verteilen: wie die Klasse übt und woran sie arbeitet, ohne Namen. Überschrift und Elterntext können Sie anpassen."}
         />
         {fehler && <Fehler art={fehler} seite="elternabend" nochmal={neuLaden} />}
         {!fehler && !daten && (gedrosselt ? <ErrorBox message={fehlerText("gedrosselt")} /> : <Laden text="Das Blatt wird vorbereitet …" />)}
       </div>
       {daten && !ohneRecht && (
-        <ElternabendBearbeiten antwort={daten} texte={texte} setTexte={setTexte} rechnet={rechnet} nochmal={neuLaden} druckZaehlen={() => void api.druck({ gegenstand: "klasse", gruppenKey })} />
+        <ElternabendBearbeiten gruppenKey={gruppenKey} antwort={daten} texte={texte} setTexte={setTexte} rechnet={rechnet} nochmal={neuLaden} druckZaehlen={() => void api.druck({ gegenstand: "klasse", gruppenKey })} />
       )}
       {schutz}
     </Seite>

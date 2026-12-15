@@ -8,17 +8,18 @@ import { datumVoll } from "./text";
 
 // --- Blöcke ------------------------------------------------------------------------------------------------------------------------------
 
-export type BogenBlock = "uebung" | "klappt" | "weiter" | "verlauf" | "kind" | "vereinbarungen" | "unterschriften";
+export type BogenBlock = "uebung" | "hausaufgaben" | "klappt" | "weiter" | "verlauf" | "kind" | "vereinbarungen" | "unterschriften";
 
-/** Schalter für alle Bögen in der Reihenfolge des Drucks; `an`: anfangs eingeschaltet */
-export const BOGEN_BLOECKE: readonly { id: BogenBlock; label: string; an: boolean }[] = [
+/** Schalter für alle Bögen in der Reihenfolge des Drucks; `an`: anfangs eingeschaltet, `zusatz`: was der Block auf dem Papier ist, `braucht`: steht nur in diesem Block */
+export const BOGEN_BLOECKE: readonly { id: BogenBlock; label: string; an: boolean; zusatz?: string; braucht?: BogenBlock }[] = [
   { id: "uebung", label: "Übung je Fach", an: true },
+  { id: "hausaufgaben", label: "Hausaufgaben", an: true, zusatz: "Spalten in „Übung je Fach“", braucht: "uebung" },
   { id: "klappt", label: "Das klappt schon", an: true },
   { id: "weiter", label: "Daran weiter üben", an: true },
   { id: "verlauf", label: "Verlauf", an: true },
-  { id: "kind", label: "Das sagt das Kind", an: false },
-  { id: "vereinbarungen", label: "Vereinbarungen", an: true },
-  { id: "unterschriften", label: "Unterschriften", an: false },
+  { id: "kind", label: "Das sagt das Kind", an: false, zusatz: "Linien zum Schreiben" },
+  { id: "vereinbarungen", label: "Vereinbarungen", an: true, zusatz: "Text oder Linien" },
+  { id: "unterschriften", label: "Unterschriften", an: false, zusatz: "drei Linien" },
 ];
 
 export type BlockWahl = Readonly<Record<BogenBlock, boolean>>;
@@ -72,6 +73,13 @@ export function themenJeFach(bogen: Gespraechsbogen, a: BogenAenderung, block: T
 
 /** Hat das Fach in diesem Block einen Vorschlag des Servers? */
 export const hatVorschlag = (bogen: Gespraechsbogen, block: ThemenBlock, fach: string): boolean => vorschlag(bogen, block, fach).length > 0;
+
+/** Statt eines Themas am Bildschirm: warum das Fach in diesem Block keines hat */
+export function ohneThemaText(bogen: Gespraechsbogen, block: ThemenBlock, fach: string): string {
+  if (hatVorschlag(bogen, block, fach)) return "Thema entfernt";
+  if (bogen.faecher.find((f) => f.fach === fach)?.uebungstage === 0) return "Im Zeitraum nicht geübt";
+  return block === "klappt" ? "Keine sicheren Übungen gefunden" : "Keine schwierigen Übungen gefunden";
+}
 
 /** Was davon gedruckt wird: ohne leere Felder, ohne Fächer ohne Thema */
 export const gedruckteThemen = (bogen: Gespraechsbogen, a: BogenAenderung, block: ThemenBlock): { fach: string; themen: string[] }[] =>
@@ -176,6 +184,9 @@ export function liesDatum(text: string): string {
   const d = new Date(jahr, monat - 1, tag);
   return jahr >= 2000 && d.getMonth() === monat - 1 && d.getDate() === tag ? datumVoll(d.getTime()) : "";
 }
+
+/** Text als Zeichenkette in CSS (Name in der Fußzeile der Druckseiten): alles außer Buchstaben, Ziffern, Leerzeichen, Punkt, Komma und Bindestrich wird maskiert */
+export const cssText = (text: string): string => `"${text.replace(/[^\p{L}\p{N} .,-]/gu, (z) => `\\${z.codePointAt(0)!.toString(16)} `)}"`;
 
 /** Dokumenttitel beim Drucken (daraus wird der Name der PDF-Datei): nie ein Kindername */
 export const druckTitel = (klasse: string): string => `Gesprächsbogen ${klasse}`;

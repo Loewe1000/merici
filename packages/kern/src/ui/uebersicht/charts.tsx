@@ -96,7 +96,7 @@ function useBreite(standard: number): [React.RefObject<HTMLDivElement | null>, n
   return [ref, breite];
 }
 
-export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend = false, achse = true, breite: feste, stufen }: {
+export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend = false, achse = true, breite: feste, stufen, blatt = false }: {
   punkte: readonly WochenPunkt[];
   /** Höchstwert der Skala (mindestens 1) */
   max: number;
@@ -110,14 +110,18 @@ export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend
   achse?: boolean;
   /** Feste Breite statt der gemessenen: für den Druck, dessen Rahmen am Bildschirm verborgen ist */
   breite?: number;
-  /** Stufen statt Zahlen (Blatt für den Elternabend): `wert` ist die Stelle in dieser Liste, es steht nirgends eine Zahl und keine Skala */
-  stufen?: readonly string[];
+  /** Stufen statt Zahlen (Blatt für den Elternabend): `wert` ist die Stelle in dieser Liste. Links steht je Stufe ihr Name auf einer Hilfslinie, nirgends eine Zahl */
+  stufen?: readonly { text: string; achse: string }[];
+  /** Auf den Blättern für Eltern (Gesprächsbogen, Elternabend): grobe Schraffur, die auch ein Schwarzweißdrucker von einem hellen Balken trennt */
+  blatt?: boolean;
 }) {
   const muster = useId().replace(/:/g, "");
   const [rahmen, gemessen] = useBreite(360);
   const rahmenBreite = feste ?? gemessen;
-  const links = stufen ? 2 : 36;
-  const oben = 14;
+  const links = stufen ? 132 : 36;
+  const raster = blatt ? 9 : 5;
+  // Platz für die Zahlen über den Balken
+  const oben = stufen ? 5 : 14;
   const unten = achse ? 30 : 4;
   const n = Math.max(1, punkte.length);
   // Die Balken teilen sich die ganze gemessene Breite (keine Obergrenze), damit Linien und Balken gleich weit reichen
@@ -128,7 +132,7 @@ export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend
   // Beschriftung nur, wo Platz ist, bei mehr als 8 Wochen auf jeder Breite gleich: jede zweite Woche, von der letzten aus gezählt
   const schritt = Math.max(n > 8 ? 2 : 1, Math.ceil(46 / balken));
   const zeigeZahlen = balken >= 22 && !stufen;
-  const inWorten = (p: WochenPunkt) => (schraffiert(p) ? "Ferien" : stufen ? stufen[p.wert] ?? "" : `${p.wert} ${einheit}`);
+  const inWorten = (p: WochenPunkt) => (schraffiert(p) ? "Ferien" : stufen ? stufen[p.wert]?.text ?? "" : `${p.wert} ${einheit}`);
   /** Eine Ferienwoche ohne Übung ist schraffiert; hat ein Kind trotzdem geübt, zählt die Woche als normale Woche mit Balken */
   const schraffiert = (p: WochenPunkt) => !!p.ferien && p.wert === 0;
   const beschreibung = punkte.map((p, i) => `${kalenderwoche(p.ab)}${laufend && i === punkte.length - 1 ? " (laufend)" : ""}: ${inWorten(p)}`).join("; ");
@@ -136,10 +140,15 @@ export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend
     <div className="ue-diagramm-box" ref={rahmen}>
       <svg className="ue-diagramm" viewBox={`0 0 ${breite} ${gesamtHoch}`} width={breite} height={gesamtHoch} role="img" aria-label={`${titel}. ${stufen ? "" : `Skala 0 bis ${skala}. `}${beschreibung}`}>
         <defs>
-          <pattern id={muster} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" className="ue-schraffur" /></pattern>
+          <pattern id={muster} width={raster} height={raster} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2={raster} className="ue-schraffur" /></pattern>
         </defs>
         <g transform={`translate(0 ${oben})`}>
-          <line x1={links} x2={breite - 2} y1="2" y2="2" className="ue-gitter" />
+          {stufen
+            ? stufen.map((s, i) => {
+                const y = hoch + 2 - (i / skala) * (hoch - 2);
+                return <g key={s.achse}>{i > 0 && <line x1={links} x2={breite - 2} y1={y} y2={y} className="ue-gitter" />}<text x={links - 6} y={y + 4} textAnchor="end" className="ue-achse-text">{s.achse}</text></g>;
+              })
+            : <line x1={links} x2={breite - 2} y1="2" y2="2" className="ue-gitter" />}
           <line x1={links} x2={breite - 2} y1={hoch + 2} y2={hoch + 2} className="ue-gitter ue-null" />
           {!stufen && <text x={links - 5} y="11" textAnchor="end" className="ue-achse-text">{skala}</text>}
           {!stufen && <text x={links - 5} y={hoch + 6} textAnchor="end" className="ue-achse-text">0</text>}
@@ -171,14 +180,14 @@ export function WochenDiagramm({ punkte, max, einheit, titel, hoch = 56, laufend
 }
 
 /** Legende unter einem Wochendiagramm: kleine Muster mit Wort (als Text, damit sie auch gedruckt und vorgelesen wird) */
-export function WochenLegende({ ferien, laufend, leer = false }: { ferien: boolean; laufend: boolean; leer?: boolean }) {
+export function WochenLegende({ ferien, laufend, leer = false, blatt = false }: { ferien: boolean; laufend: boolean; leer?: boolean; /** wie im Wochendiagramm: helle statt gestrichelte laufende Woche */ blatt?: boolean }) {
   // Ohne Ferienschraffur, laufende Woche oder leere Wochen gibt es nichts zu erklären; „KW“ und Datum stehen an den Balken selbst
   if (!ferien && !laufend && !leer) return null;
   return (
     <ul className="ue-klein ue-legende ue-legende-liste" aria-label="Zeichenerklärung">
       <li><span className="ue-muster ue-muster-balken" aria-hidden="true" />Balken: eine Woche (KW mit Datum des Montags)</li>
       {ferien && <li><span className="ue-muster ue-muster-ferien" aria-hidden="true" />Schraffiert: Ferienwoche ohne Übung</li>}
-      {laufend && <li><span className="ue-muster ue-muster-laufend" aria-hidden="true" />Gestrichelt: laufende Woche, noch nicht zu Ende</li>}
+      {laufend && <li><span className="ue-muster ue-muster-laufend" aria-hidden="true" />{blatt ? "Heller Balken" : "Gestrichelt"}: laufende Woche, noch nicht zu Ende</li>}
       {leer && <li><span className="ue-muster ue-muster-leer" aria-hidden="true" />Flach: nichts geübt</li>}
     </ul>
   );

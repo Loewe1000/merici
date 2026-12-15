@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ElternabendAntwort, FachKind, KennzahlenKapitel, UebersichtStatus } from "../../src/shared/kennzahlen.ts";
-import { anteil, fuehreElternabendZusammen, stufe } from "../kennzahlen/elternabend.ts";
+import { fuehreElternabendZusammen, stufe } from "../kennzahlen/elternabend.ts";
 import { plusTage } from "../kennzahlen/regeln.ts";
 import { fuehreKlasseZusammen, kalenderAusFerien, type FachTeil } from "../kennzahlen/zusammenfuehren.ts";
 import {
@@ -25,18 +25,17 @@ const kap = (schluessel: string, geuebt: number, titel = `Kapitel ${schluessel}`
 test("Stufen an den Grenzen: 0, 1, 4, 5, unter und ab der Hälfte, n minus 5, n minus 4, n minus 1 und n", () => {
   const n = 27;
   const werte = [0, 1, 4, 5, 13, 14, n - 5, n - 4, n - 1, n];
-  assert.deepEqual(werte.map((w) => anteil(w, n)), ["keine", "wenige", "wenige", "mehrere", "mehrere", "haelfte", "haelfte", "fast-alle", "fast-alle", "fast-alle"]);
-  assert.deepEqual(werte.map((w) => stufe(w, n)), ["keine", "wenige", "wenige", "mehrere", "mehrere", "mehrere", "mehrere", "fast-alle", "fast-alle", "fast-alle"]);
+  assert.deepEqual(werte.map((w) => stufe(w, n)), ["keine", "wenige", "wenige", "mehrere", "mehrere", "haelfte", "haelfte", "fast-alle", "fast-alle", "fast-alle"]);
 });
 
 test("Stufen in Klassen mit 5 bis 10 Kindern: 1 bis 4 immer „wenige“, erst ab 10 Kindern gibt es eine mittlere Stufe, nie eine Zahl", () => {
   for (let n = 5; n <= 10; n++) {
-    const werte = Array.from({ length: n + 1 }, (_, w) => anteil(w, n));
+    const werte = Array.from({ length: n + 1 }, (_, w) => stufe(w, n));
     assert.deepEqual(werte.slice(0, 5), ["keine", "wenige", "wenige", "wenige", "wenige"], `n = ${n}`);
     assert.deepEqual(werte.slice(5), Array.from({ length: n - 4 }, (_, i) => (n === 10 && i === 0 ? "haelfte" : "fast-alle")), `n = ${n}`);
   }
   // In jeder Größe gilt: Eine mittlere Stufe lässt auf beiden Seiten mindestens 5 Kinder
-  for (let n = 5; n <= 40; n++) for (let w = 1; w <= n; w++) if (["mehrere", "haelfte"].includes(anteil(w, n))) assert.ok(w >= 5 && n - w >= 5, `${w} von ${n}`);
+  for (let n = 5; n <= 40; n++) for (let w = 1; w <= n; w++) if (["mehrere", "haelfte"].includes(stufe(w, n))) assert.ok(w >= 5 && n - w >= 5, `${w} von ${n}`);
 });
 
 test("28 Tage aus den Aktivitätsdaten, nicht aus „aktiv in 7 Schultagen“; der 28. Tag zählt, der 29. nicht", () => {
@@ -104,8 +103,8 @@ test("Texte: Satz zu den 28 Tagen, Vorschläge ohne Versprechen, Dokumenttitel",
   assert.equal(satz("wenige"), "In den letzten 28 Tagen haben weniger als 5 der 27 Kinder geübt.");
   assert.equal(satz("mehrere"), "In den letzten 28 Tagen haben mindestens 5 der 27 Kinder geübt.");
   assert.equal(satz("haelfte"), "In den letzten 28 Tagen haben mindestens die Hälfte der 27 Kinder geübt.");
-  assert.equal(satz("fast-alle"), "In den letzten 28 Tagen haben fast alle oder alle 27 Kinder geübt (höchstens 4 fehlen).");
-  assert.deepEqual((["keine", "wenige", "mehrere", "fast-alle"] as const).map(stufenHoehe), [0, 1, 2, 3]);
+  assert.equal(satz("fast-alle"), "In den letzten 28 Tagen haben die meisten oder alle 27 Kinder geübt.");
+  assert.deepEqual((["keine", "wenige", "mehrere", "haelfte", "fast-alle"] as const).map(stufenHoehe), [0, 1, 2, 3, 4]);
   assert.equal(UNTERSTUETZEN_VORSCHLAG.split(". ").length, 3);
   assert.doesNotMatch(UNTERSTUETZEN_VORSCHLAG, /Note|besser|garant|Erfolg/i);
   assert.equal(elternabendTitel("Klasse 7a"), "Elternabend Klasse 7a");
@@ -128,5 +127,5 @@ test("Sperre: rechnet, keine Zahlen wegen eines Ausfalls, zu wenige Kinder", () 
   assert.equal(blattSperre(a("wird-gerechnet", 20))!.art, "rechnet");
   assert.equal(blattSperre(a("nicht-erreichbar", 20)), null, "ein ausgefallenes Fach sperrt nicht");
   assert.deepEqual(blattSperre(a("nicht-erreichbar", 4)), { art: "keine-zahlen", text: KEINE_ZAHLEN }, "„zu wenige“ wäre hier nicht belegt");
-  assert.deepEqual(blattSperre(a("keine-daten", 4)), { art: "zu-wenige", text: ZU_WENIGE_KINDER });
+  assert.deepEqual(blattSperre(a("keine-daten", 4)), { art: "zu-wenige", text: ZU_WENIGE_KINDER.join(" ") });
 });

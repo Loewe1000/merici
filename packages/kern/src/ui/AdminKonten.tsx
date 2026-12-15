@@ -895,7 +895,7 @@ function Antraege({ liste, busy, onVerknuepfen, onErledigt, onAbgelehnt }: {
 
 // ---- Zugriffsprotokoll der fachübergreifenden Ansichten (Plan 8.4)
 
-const ZUGRIFF_ART_TEXT: Record<ZugriffsZeile["art"], string> = { klasse: "Klasse", kind: "Kind", schule: "Schule", export: "Export", druck: "Druck", bogen: "Gesprächsbogen" };
+const ZUGRIFF_ART_TEXT: Record<ZugriffsZeile["art"], string> = { klasse: "Klasse", kind: "Kind", schule: "Schule", export: "Export", druck: "Druck", bogen: "Gesprächsbogen", elternabend: "Elternabend" };
 const ZUGRIFF_ART_OPTIONEN = [{ value: "", label: "alle Arten" }, ...Object.entries(ZUGRIFF_ART_TEXT).map(([value, label]) => ({ value, label }))];
 const ZUGRIFF_TAGE_OPTIONEN = [{ value: "7", label: "7 Tage" }, { value: "30", label: "30 Tage" }, { value: "180", label: "180 Tage" }];
 
@@ -907,10 +907,11 @@ function zugriffGegenstand(z: ZugriffsZeile): string {
 
 /** Was eine Zeile je Art bedeutet, unter der Liste der Verwaltung */
 const ZUGRIFF_ART_ERKLAERUNG: [string, string][] = [
-  ["Klasse", "Klassenansicht über alle Fächer geöffnet, auch für das Blatt zum Elternabend"],
+  ["Klasse", "Klassenansicht über alle Fächer geöffnet, auch für die Auswahl der Gesprächsbögen"],
   ["Kind", "Ansicht eines Kindes über alle Fächer geöffnet"],
   ["Schule", "Schulübersicht geöffnet"],
   ["Gesprächsbogen", "Zahlen eines Kindes für ein Elterngespräch geöffnet, eine Zeile je Kind"],
+  ["Elternabend", "Blatt einer Klasse für den Elternabend geöffnet, ohne Namen"],
   ["Export", "Datei heruntergeladen"],
   ["Druck", "auf „Drucken“ geklickt, bei Bögen und beim Blatt zum Elternabend steht die Klasse"],
 ];
@@ -940,7 +941,7 @@ function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
   return (
     <Bereich id="ka-zugriffe" titel="Zugriffsprotokoll" ohneTitel={ohneTitel} zahl={zeilen ? liste.gesamt : undefined}>
       <p className="muted">
-        Je Lehrkraft, Art, Gegenstand und Tag eine Zeile mit der Zahl der Aufrufe, ohne Inhalte und Uhrzeiten. Nach 180 Tagen gelöscht.
+        Je Tag gezählt, ohne Uhrzeit und ohne Inhalte: eine Zeile je Lehrkraft, Art, Gegenstand und Tag.{!ohneTitel && " Nach 180 Tagen gelöscht."}
       </p>
       <div className={"ka-werkzeuge" + (ohneTitel ? " ka-filter" : "")}>
         <label className="field ka-fach">

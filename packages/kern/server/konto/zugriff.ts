@@ -1,6 +1,6 @@
 // Zugriffszähler der fachübergreifenden Ansichten (Plan 8.4, konto__zugriff): eine Zeile je (Lehrkraft, Art, Gegenstand, Tag) mit einem Zähler,
 // keine Inhalte, keine Kinderlisten, keine Namen. Art: „klasse“, „kind“, „schule“, „export“, „druck“ (Klick auf „Drucken“, nicht Strg+P),
-// „bogen“ (Gesprächsbogen, je Kind eine Zeile). Gegenstand: „klasse:<gruppen_key>“, „kind:<konto-person>“,
+// „bogen“ (Gesprächsbogen, je Kind eine Zeile), „elternabend“ (Blatt der Klasse für den Elternabend). Gegenstand: „klasse:<gruppen_key>“, „kind:<konto-person>“,
 // „kind-fach:<fach>:<users.id>“ (Kind ohne Konto), „schule“. Nur der Koordinator schreibt (ein Teilaufruf eines Fachs nie), Frist 180 Tage
 // (Aufräumlauf, bereinigen.ts). Die Zeilen eines Kindes verschwinden mit der Löschkette des Kindes (gegenstand = kind:<person> oder
 // kind-fach:<fach>:<users.id>), die der Lehrkraft mit ihrer Person.
@@ -10,7 +10,7 @@ import { alle, schreibe, type KontoRoh } from "./db.ts";
 import { zielPerson } from "./personen.ts";
 
 export const ZUGRIFF_TAGE = 180;
-export const ZUGRIFF_ARTEN = ["klasse", "kind", "schule", "export", "druck", "bogen"] as const;
+export const ZUGRIFF_ARTEN = ["klasse", "kind", "schule", "export", "druck", "bogen", "elternabend"] as const;
 export type ZugriffArt = (typeof ZUGRIFF_ARTEN)[number];
 
 export const gegenstandKind = (personId: string) => `kind:${personId}`;

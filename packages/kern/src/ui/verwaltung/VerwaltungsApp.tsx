@@ -329,7 +329,7 @@ function Protokolle({ teil }: { teil?: "aenderungen" }) {
         label="Protokolle" current={teil ?? "zugriffe"}
         items={[{ id: "zugriffe", label: "Zugriffe", href: verwaltungHref.zugriffe() }, { id: "aenderungen", label: "Änderungen", href: verwaltungHref.aenderungen() }]}
       />
-      <p className="muted vw-protokoll-satz">{teil === "aenderungen" ? "Änderungen: was an Konten, Rechten und Einstellungen geändert wurde. Wer Ansichten und Bögen geöffnet hat, steht unter „Zugriffe“." : "Zugriffe: wer Ansichten und Bögen geöffnet hat. Was an Konten, Rechten und Einstellungen geändert wurde, steht unter „Änderungen“."}</p>
+      <p className="muted vw-protokoll-satz">{teil === "aenderungen" ? "Was an Konten, Rechten und Einstellungen geändert wurde, ohne Inhalte und ohne den Unterricht der Lehrkräfte. Nach 180 Tagen gelöscht." : "Wer Ansichten und Bögen geöffnet, exportiert oder gedruckt hat. Nach 180 Tagen gelöscht."}</p>
       {teil === "aenderungen" ? <Aenderungsprotokoll quelle={VERWALTUNG_KONTO_QUELLE} /> : <Zugriffsprotokoll quelle={VERWALTUNG_KONTO_QUELLE} />}
     </div>
   );
@@ -362,7 +362,7 @@ export function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZie
   if (menue && !eintragErlaubt(menue, ich)) {
     // Gesprächsbogen und Klassenblatt nennen den Grund, alle anderen Bereiche nur das fehlende Recht
     const blatt = ziel.art === "uebersicht" ? ziel.teil[0] : undefined;
-    return <Hinweis titel="Kein Zugriff" text={blatt === "bogen" || blatt === "elternabend" ? NUR_KLASSENLEITUNG[blatt] : "Für diesen Bereich fehlt Ihnen das Recht."} />;
+    return <Hinweis titel="Kein Zugriff" text={blatt === "bogen" || blatt === "elternabend" ? `${NUR_KLASSENLEITUNG[blatt]} Sie sind für keine Klasse eingetragen. Wenn Sie die Klassenleitung haben, wenden Sie sich an die Administration.` : "Für diesen Bereich fehlt Ihnen das Recht."} />;
   }
   const reiter = {
     ...Object.fromEntries((Object.keys(MENUE_TEXT) as VerwaltungsMenue[]).map((m) => [m, { label: MENUE_TEXT[m].label, icon: SYMBOL[m], text: menueText(m, ich) }])),

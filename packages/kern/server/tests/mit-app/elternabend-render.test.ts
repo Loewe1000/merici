@@ -15,7 +15,7 @@ const { NICHTS_GESPEICHERT } = await import("../../../src/ui/uebersicht/BlattHin
 const { UebersichtSeite } = await import("../../../src/ui/uebersicht/UebersichtSeite.tsx");
 const { VERWALTUNG_UEBERSICHT_QUELLE } = await import("../../../src/ui/verwaltung/quelle.ts");
 const { FACH_UEBERSICHT_QUELLE } = await import("../../../src/ui/quellen.tsx");
-const { FACH_FEHLT_SATZ, OHNE_AENDERUNG, UNTERSTUETZEN_TITEL, UNTERSTUETZEN_VORSCHLAG, ZU_WENIGE_KINDER, KEINE_ZAHLEN } = await import("../../../src/ui/uebersicht/elternabend-logik.ts");
+const { FACH_FEHLT_SATZ, OHNE_AENDERUNG, UNTERSTUETZEN_TITEL, STUFEN, UNTERSTUETZEN_VORSCHLAG, ZU_WENIGE_KINDER, KEINE_ZAHLEN } = await import("../../../src/ui/uebersicht/elternabend-logik.ts");
 const { FUSSZEILE } = await import("../../../src/ui/uebersicht/text.ts");
 
 const fach = (name: string, o: Partial<ElternabendFach> = {}): ElternabendFach => ({
@@ -45,8 +45,10 @@ test("Vorschau mit genau zwei Feldern, Druck nur Text: Klasse, Zeitraum, Fächer
 
 test("Diagramm: Stufen in Worten, keine Zahlen und keine Skala", () => {
   const { druck } = seite(antwort([fach("mathe")]));
-  assert.match(druck, /aria-label="Mathe, Kinder mit Übung je Woche\. KW 49: Ferien; KW 50: weniger als 5 Kinder; KW 51 \(laufend\): fast alle oder alle"/);
+  assert.match(druck, /aria-label="Mathe, Kinder mit Übung je Woche\. KW 49: Ferien; KW 50: weniger als 5 Kinder; KW 51 \(laufend\): die meisten oder alle"/);
   assert.doesNotMatch(druck, /Skala|ue-balken-zahl/);
+  for (const s of STUFEN) assert.ok(druck.includes(`class="ue-achse-text">${s.achse}</text>`), s.achse);
+  assert.match(druck, /Heller Balken: laufende Woche/);
 });
 
 test("Geänderte Texte stehen im Druck, ein leerer Elterntext lässt den Block weg", () => {
@@ -66,12 +68,12 @@ test("Ein Fach rechnet noch: Druck gesperrt mit Grund, auch Strg+P druckt kein B
   assert.doesNotMatch(schirm, /Erneut versuchen/);
   assert.match(seite(a).schirm, /Erneut versuchen/);
   // noch gar kein Fach da: nicht „zu wenige Kinder“
-  assert.ok(!seite({ ...a, uebung: [] }, { rechnet: true }).schirm.includes(ZU_WENIGE_KINDER));
+  assert.ok(!seite({ ...a, uebung: [] }, { rechnet: true }).schirm.includes(ZU_WENIGE_KINDER[0]));
 });
 
 test("Ausgefallenes Fach: Hinweis auf der Seite und auf dem Blatt, Druck möglich", () => {
   const { schirm, druck } = seite(antwort([fach("mathe")], [{ fach: "mathe", status: "ok" }, { fach: "physik", status: "nicht-erreichbar" }]));
-  assert.match(schirm, /Physik ist gerade nicht erreichbar\./);
+  assert.match(schirm, /Physik ist gerade nicht erreichbar\..*Neu laden<\/button>/);
   assert.match(druck, /Für Physik liegen gerade keine Zahlen vor\./);
   assert.doesNotMatch(druckKnopf(schirm)!, /disabled/);
 });
@@ -84,11 +86,12 @@ test("Fach mit Auskunft, aber nicht auf dem Blatt: Satz nur auf der Seite, nie i
 
 test("Kein Fach mit genug Kindern: Satz statt Blatt, kein Druckknopf; mit ausgefallenem Fach ein anderer Satz", () => {
   const wenige = seite(antwort([]));
-  assert.ok(wenige.schirm.includes(ZU_WENIGE_KINDER) && wenige.druck.includes(ZU_WENIGE_KINDER));
+  assert.ok(wenige.schirm.includes(ZU_WENIGE_KINDER[0]) && wenige.druck.includes(ZU_WENIGE_KINDER[0]));
   assert.equal(druckKnopf(wenige.schirm), undefined);
+  assert.match(wenige.schirm, /Zurück zur Klasse<\/a>/);
   assert.doesNotMatch(wenige.schirm + wenige.druck, /<article|Erneut versuchen/);
   const ausfall = seite(antwort([], [{ fach: "mathe", status: "ok" }, { fach: "physik", status: "nicht-erreichbar" }])).schirm;
-  assert.ok(ausfall.includes(KEINE_ZAHLEN) && !ausfall.includes(ZU_WENIGE_KINDER));
+  assert.ok(ausfall.includes(KEINE_ZAHLEN) && !ausfall.includes(ZU_WENIGE_KINDER[0]));
   assert.match(ausfall, /Erneut versuchen/);
 });
 

@@ -24,7 +24,7 @@ export const AENDERUNG_TEXT: Record<AenderungsArt, { text: string; einzelheit?: 
   entsperrt: { text: "Konto entsperrt", einzelheit: (z) => (z.zahl ? `in ${mal(z.zahl, "Fach", "Fächern")}` : "") },
   "zusammengefuehrt-rollenausnahme": { text: "Trotz verschiedener Rollen zusammengeführt" },
   "manuell-verknuepft": { text: "Von Hand verbunden", einzelheit: (z) => mal(z.zahl, "Konto neu angelegt", "Konten neu angelegt") },
-  bereinigt: { text: "Alte Zuordnungen entfernt", einzelheit: (z) => mal(z.zahl, "Zuordnung", "Zuordnungen") },
+  bereinigt: { text: "Verbindungen inaktiver oder gelöschter Konten entfernt", einzelheit: (z) => mal(z.zahl, "Verbindung", "Verbindungen") },
   "einzelkind-rechte-umgehaengt": { text: "Rechte für einzelne Kinder übernommen", einzelheit: (z) => mal(z.zahl, "Recht", "Rechte") },
   "fach-person-geloescht": { text: "Kind in einem Fach gelöscht" },
   "zweitbestaetigung-entfallen": { text: "Ohne zweite Bestätigung ausgeführt", einzelheit: () => "nur eine Person in der Plattform-Administration" },

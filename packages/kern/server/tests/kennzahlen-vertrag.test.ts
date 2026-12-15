@@ -42,7 +42,7 @@ const felderVon = (name: string) => {
 test("Vertrag des Klassenblatts für den Elternabend: genau die vereinbarten Felder, nur Stufen statt Zahlen, Kapitel ohne Kinderzahl", () => {
   assert.deepEqual(felderVon("ElternabendFach"), ["fach", "kinder", "geuebt28", "verlauf", "kapitel"]);
   assert.deepEqual(felderVon("ElternabendAntwort"), ["klasse", "heute", "stand", "zeitraum", "faecher", "uebung"]);
-  assert.match(quelle, /geuebt28: ElternabendAnteil;/);
+  assert.match(quelle, /geuebt28: ElternabendStufe;/);
   assert.match(quelle, /verlauf: \{ ab: string; ferien: boolean; stufe: ElternabendStufe \}\[\];\n[^\n]*\n  kapitel: string\[\];/);
   assert.equal(ELTERNABEND_KAPITEL, 5);
 });

@@ -28,7 +28,8 @@ export const textGeaendert = (t: ElternabendTexte): boolean => t.ueberschrift !=
 /** Dokumenttitel beim Drucken (Name der PDF-Datei): „Elternabend Klasse 7a“ */
 export const elternabendTitel = (klasse: string): string => `Elternabend ${klasse}`;
 
-export const ZU_WENIGE_KINDER = "Für ein Blatt ohne Rückschluss auf einzelne Kinder sind es zu wenige Kinder.";
+/** Satz und Grund */
+export const ZU_WENIGE_KINDER = ["Für ein Blatt sind es zu wenige Kinder.", "Das Blatt zeigt nur genutzte Fächer mit mindestens 5 Kindern der Klasse, damit niemand zu erkennen ist."] as const;
 export const KEINE_ZAHLEN = "Zurzeit liegen keine Zahlen für ein Blatt vor. Bitte später erneut versuchen.";
 
 /** Fächer ohne Auskunft: Hinweis auf der Seite und auf dem Blatt */
@@ -47,7 +48,7 @@ export function blattSperre(a: Pick<ElternabendAntwort, "faecher" | "uebung">): 
   const rechnet = druckSperre(a);
   if (rechnet) return { art: "rechnet", text: rechnet };
   if (a.uebung.length > 0) return null;
-  return ausgefalleneFaecher(a).length > 0 ? { art: "keine-zahlen", text: KEINE_ZAHLEN } : { art: "zu-wenige", text: ZU_WENIGE_KINDER };
+  return ausgefalleneFaecher(a).length > 0 ? { art: "keine-zahlen", text: KEINE_ZAHLEN } : { art: "zu-wenige", text: ZU_WENIGE_KINDER.join(" ") };
 }
 
 /** Der Satz zu den letzten 28 Tagen: immer dieselbe Form, immer eine Stufe, nie die genaue Zahl der Kinder */
@@ -58,17 +59,17 @@ export function geuebtSatz(f: Pick<ElternabendFach, "kinder" | "geuebt28">): str
     case "wenige": return satz(`weniger als 5 der ${f.kinder} Kinder`);
     case "mehrere": return satz(`mindestens 5 der ${f.kinder} Kinder`);
     case "haelfte": return satz(`mindestens die Hälfte der ${f.kinder} Kinder`);
-    case "fast-alle": return satz(`fast alle oder alle ${f.kinder} Kinder`).replace(/\.$/, " (höchstens 4 fehlen).");
+    case "fast-alle": return satz(`die meisten oder alle ${f.kinder} Kinder`);
   }
 }
 
-/** Stufen im Wochendiagramm, Stelle = Höhe des Balkens */
-export const STUFEN: readonly { stufe: ElternabendStufe; text: string }[] = [
-  { stufe: "keine", text: "kein Kind" },
-  { stufe: "wenige", text: "weniger als 5 Kinder" },
-  { stufe: "mehrere", text: "mindestens 5 Kinder" },
-  { stufe: "fast-alle", text: "fast alle oder alle" },
+/** Stufen im Wochendiagramm, Stelle = Höhe des Balkens; `achse`: dieselben Worte kurz, links neben den Balken */
+export const STUFEN: readonly { stufe: ElternabendStufe; text: string; achse: string }[] = [
+  { stufe: "keine", text: "kein Kind", achse: "kein Kind" },
+  { stufe: "wenige", text: "weniger als 5 Kinder", achse: "weniger als 5" },
+  { stufe: "mehrere", text: "mindestens 5 Kinder", achse: "mindestens 5" },
+  { stufe: "haelfte", text: "mindestens die Hälfte", achse: "mindestens die Hälfte" },
+  { stufe: "fast-alle", text: "die meisten oder alle", achse: "die meisten oder alle" },
 ];
 export const stufenHoehe = (s: ElternabendStufe): number => STUFEN.findIndex((x) => x.stufe === s);
 export const BALKEN_SATZ = "Je höher der Balken, desto mehr Kinder haben in der Woche geübt.";
-export const STUFEN_SATZ = "Es gibt vier Stufen: kein Kind, weniger als 5 Kinder, mindestens 5 Kinder, fast alle oder alle Kinder.";

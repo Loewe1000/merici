@@ -1,24 +1,20 @@
 // Klassenblatt für den Elternabend (Paket 18, F2): je Fach nur Zahlen der ganzen Klasse, ohne Namen, Kennungen, Quoten und Aufgabenzahlen. Reine Funktion wie
 // zusammenfuehren.ts, mit denselben Bausteinen (Einsatz, 28 Tage, Wochen, Kalender). Das Blatt geht an Eltern: Kleine Zahlen verdeckt deshalb schon der
 // Server, die Antwort enthält nirgends den Rohwert. Die Felder werden einzeln gebaut, nie aus den Fach-Antworten durchgereicht.
-import { ELTERNABEND_KAPITEL, MIN_ZELLE, type ElternabendAntwort, type ElternabendFach, type ElternabendAnteil, type ElternabendStufe } from "../../src/shared/kennzahlen.ts";
+import { ELTERNABEND_KAPITEL, MIN_ZELLE, type ElternabendAntwort, type ElternabendFach, type ElternabendStufe } from "../../src/shared/kennzahlen.ts";
 import { istSchulwoche, plusTage } from "./regeln.ts";
 import { aktivSeit, imEinsatz, uebtenInWoche, verlaufWochen, zeitraumAus, type FachTeil, type KlasseEingabe } from "./zusammenfuehren.ts";
 
 /**
- * Stufe für `wert` von `n` Kindern: 1 bis 4 ist „wenige“, darüber „mehrere“, und „fast-alle“, wenn höchstens 4 fehlen. Unter 10 Kindern überschneiden oder
- * berühren sich die Grenzen: 1 bis 4 bleibt dann immer „wenige“. Sonst hieße etwa bei 6 Kindern „wenige“ genau ein Kind.
+ * Stufe für `wert` von `n` Kindern, für die letzten 28 Tage und für jede Woche dieselbe: 1 bis 4 ist „wenige“, „fast-alle“ heißt höchstens 4 fehlen, dazwischen
+ * „mehrere“ und ab der Hälfte „haelfte“ (auf beiden Seiten immer mindestens 5 Kinder). Unter 10 Kindern überschneiden oder berühren sich die Grenzen:
+ * 1 bis 4 bleibt dann immer „wenige“. Sonst hieße etwa bei 6 Kindern „wenige“ genau ein Kind.
  */
 export function stufe(wert: number, n: number): ElternabendStufe {
   if (wert <= 0) return "keine";
   if (wert < MIN_ZELLE) return "wenige";
-  return wert > n - MIN_ZELLE ? "fast-alle" : "mehrere";
-}
-
-/** Dieselbe Regel für die letzten 28 Tage: Die breite mittlere Stufe teilt sich noch einmal an der Hälfte der Klasse */
-export function anteil(wert: number, n: number): ElternabendAnteil {
-  const s = stufe(wert, n);
-  return s === "mehrere" && wert * 2 >= n ? "haelfte" : s;
+  if (wert > n - MIN_ZELLE) return "fast-alle";
+  return wert * 2 >= n ? "haelfte" : "mehrere";
 }
 
 /** Bis zu 5 Kapitel, an denen mindestens 5 Kinder geübt haben, nach Zahl der Kinder (bei Gleichstand nach Titel); die Zahl selbst bleibt hier */
@@ -41,7 +37,7 @@ export function fuehreElternabendZusammen(e: Omit<KlasseEingabe, "gruppenKey">):
     const beginn = t.kinder.map((k) => k.kennzahlen.zeitraum.von).sort()[0];
     return {
       fach: t.fach, kinder: n,
-      geuebt28: anteil(t.kinder.filter((k) => aktivSeit(k.kennzahlen, plusTage(heute, -27))).length, n),
+      geuebt28: stufe(t.kinder.filter((k) => aktivSeit(k.kennzahlen, plusTage(heute, -27))).length, n),
       verlauf: verlaufWochen(beginn, heute).map((ab) => ({ ab, ferien: !istSchulwoche(kalender, ab), stufe: stufe(uebtenInWoche(t.kinder, ab), n) })),
       kapitel: kapitelDerKlasse(t),
     };
