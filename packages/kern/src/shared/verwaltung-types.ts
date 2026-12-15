@@ -23,7 +23,7 @@ export type FachRollenStatus = "ok" | "nicht-erreichbar";
 export interface FachRollen extends Omit<RollenDerPerson, "fach"> { fach: string; status: FachRollenStatus }
 
 /** Einträge des Menüs der Verwaltung (Adressen in packages/kern/src/ui/verwaltung/adressen.ts) */
-export type VerwaltungsMenue = "konten" | "klassenleitung" | "uebersicht" | "fach" | "einstellungen" | "mein-zugang" | "version";
+export type VerwaltungsMenue = "konten" | "klassenleitung" | "uebersicht" | "fach" | "schuljahr" | "einstellungen" | "mein-zugang" | "version";
 
 /** Antwort von GET /api/verwaltung/ich */
 export interface VerwaltungIch {
@@ -41,6 +41,37 @@ export interface VerwaltungIch {
   zweitbestaetigung: boolean;
   menue: VerwaltungsMenue[];
   faecher: FachRollen[];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Schuljahreswechsel (Paket 18.5), nur lesend
+
+export type SchuljahrSchluessel = "ferien-laufend" | "ferien-naechstes" | "antraege" | "klassenleitung-endet" | "klassen-ohne-leitung" | "einzelkind-endet" | "ohne-anmeldung";
+export type SchuljahrPunktStand = "erledigt" | "offen" | "nicht-pruefbar";
+
+/** Ein Punkt der Liste: nur Zahlen, höchstens Klassennamen, nie Namen von Personen */
+export interface SchuljahrPunkt {
+  schluessel: SchuljahrSchluessel;
+  stand: SchuljahrPunktStand;
+  /** null nur bei `nicht-pruefbar` */
+  zahl: number | null;
+  /** Anfangsjahr des Schuljahres (nur Ferien) */
+  schuljahr?: number;
+  /** davon Verlängerungen (nur Anträge) */
+  verlaengerungen?: number;
+  klassen?: string[];
+  /** je Rolle (nur „ohne Anmeldung“) */
+  rollen?: { lehrkraefte: number; kinder: number };
+  /** warum nicht prüfbar; ohne Angabe ließ sich der Punkt nicht lesen */
+  grund?: "keine-klassen";
+}
+
+/** Antwort von GET /api/verwaltung/schuljahr */
+export interface SchuljahrStand {
+  /** Anfangsjahr des laufenden Schuljahres (ab 1.8.) */
+  schuljahr: number;
+  vorlaufTage: number;
+  punkte: SchuljahrPunkt[];
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------

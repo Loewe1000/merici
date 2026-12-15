@@ -5,7 +5,7 @@
 // Zurückgespielt wird (und nur das): manuelle Verknüpfungen (die Personen werden über ihre Schlüssel wiedergefunden und bestätigt zusammengeführt,
 // nicht als Vorschlag neu erzeugt), bestätigte und abgelehnte und getrennte Zweifelsfälle samt der Sperrliste und den Sperrmarken gelöschter Kinder,
 // Sperren (mit Abmelde-Marke), Klassenlehrkraft-Zeilen, Einzelkind-Rechte und Rechte der Plattform-Admins, das Salz der Sperrmarken und die
-// Einschaltstichtage je Fach. Nicht: das Audit der Ereignisse (es bleibt im Archiv der Datei), Sitzungen, offene Zweifelsfälle.
+// Einschaltstichtage je Fach. Nicht: das Audit der Ereignisse samt der handelnden Person (es bleibt im Archiv der Datei, ältere Dateien führen sie noch nicht), Sitzungen, offene Zweifelsfälle.
 //
 // Der Echtlauf braucht den Stillstand aller Fächer (die Datei wird gesperrt, läuft noch etwas, bricht er mit „laeuft“ ab), macht vorher einen
 // Checkpoint und eine Sicherung und läuft in EINER BEGIN-IMMEDIATE-Transaktion; scheitert eine Prüfung, wird alles zurückgenommen. Danach werden die
@@ -33,7 +33,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { inTransaktion } from "../konto/db.ts";
-import { kontoAudit } from "../konto/audit.ts";
+import { AUDIT_SYSTEM, kontoAudit } from "../konto/audit.ts";
 import { sperrmarkenVerfall } from "../konto/loeschkette.ts";
 import { abmeldeMarke, KontoFehler, zusammenfuehrenInTransaktion } from "../konto/operationen.ts";
 import { personDerFachPerson, zielPerson } from "../konto/personen.ts";
@@ -243,7 +243,7 @@ function spieleEin(db: DatabaseSync, ex: ExportDokument, opt: { jetzt: string; w
           // „kinderRechteBestaetigt“ nur, wenn alle Einzelkind-Rechte beider Seiten aus der Datei stammen; ein anderes Recht (nach dem
           // Wiedereinschalten neu entstanden) wird nicht ungefragt auf alle Fächer der Person ausgedehnt: dann Konflikt „kinderrechte“
           const rechteAusDatei = fremdeKinderRechte(ziel) + fremdeKinderRechte(andere.id) === 0;
-          const e = zusammenfuehrenInTransaktion(db, ziel, andere.id, { jetzt, von: "konten-import", rollenAusnahme: rollenGemischt, kinderRechteBestaetigt: rechteAusDatei });
+          const e = zusammenfuehrenInTransaktion(db, ziel, andere.id, { jetzt, von: "konten-import", handelnd: AUDIT_SYSTEM, rollenAusnahme: rollenGemischt, kinderRechteBestaetigt: rechteAusDatei });
           ziel = e.ziel;
           p.zusammengefuehrt++;
         } catch (e) {
@@ -267,7 +267,7 @@ function spieleEin(db: DatabaseSync, ex: ExportDokument, opt: { jetzt: string; w
     p.mitgliederAngehaengt += angehaengt;
     // von Hand zusammengestellte Gruppe: als solche kennzeichnen (die Prüfungen des Kontos unterscheiden Hand und Automatik am Audit)
     const mitglieder = Number(eine<{ n: number }>(db, "SELECT count(*) AS n FROM konto__zuordnung WHERE person_id = ?", ziel)!.n);
-    if (angehaengt && mitglieder >= 2) kontoAudit(db, "zusammengefuehrt", ziel, { zahl: angehaengt, zeit: jetzt });
+    if (angehaengt && mitglieder >= 2) kontoAudit(db, "zusammengefuehrt", ziel, { zahl: angehaengt, zeit: jetzt, von: AUDIT_SYSTEM });
     const ids = [ziel, ...uebrig];
     aufgeloest.set(ep.ref, { id: ziel, alle: ids });
     erwarteteMitglieder.push({ ep, ids });
@@ -444,7 +444,7 @@ function spieleEin(db: DatabaseSync, ex: ExportDokument, opt: { jetzt: string; w
   }
   // der Import ersetzt Zeilen eines früheren Migrationslaufs (offene Zweifelsfälle durch Entscheidungen, Sperrmarken kommen dazu): ein Ereignis,
   // nach dem der Nachweis dieses Laufs abweichen darf (konten-pruefen zählt es wie Zusammenführen und Trennen)
-  kontoAudit(db, "konten-import", null, { zahl: p.wiedergefunden, zeit: jetzt });
+  kontoAudit(db, "konten-import", null, { zahl: p.wiedergefunden, zeit: jetzt, von: AUDIT_SYSTEM });
   const pr = pruefeKonten(db);
   if (!pr.ok) throw new KontoFehler("nachweis", `Prüfung der Invarianten rot (${pr.fehler.map((f) => `${f.code}: ${f.anzahl}`).join(", ")}). Alles zurückgenommen.`);
 

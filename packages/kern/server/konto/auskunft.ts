@@ -15,11 +15,12 @@
 // Schritt vor dem COMMIT. Die Verbindung muss Fremdschlüssel eingeschaltet haben (PRAGMA foreign_keys = ON, oeffneKonten tut das).
 // Ohne Laufzeit-Import von @app.
 
-import { kontoAudit } from "./audit.ts";
+import { AUDIT_SYSTEM, auditVonDa, kontoAudit } from "./audit.ts";
 import { alle, eine, schreibe, type KontoRoh } from "./db.ts";
 import { entfernePerson, loescheKontoSpuren } from "./loeschkette.ts";
 import { fachPersonenVon, KontoFehler, type FachPersonSicht } from "./operationen.ts";
 import { MERKZEILEN } from "./person-einstellung.ts";
+import { KETTE } from "./personen.ts";
 import { protokolliereFachPersonen } from "./protokoll-betrieb.ts";
 import { schluesselHash, sperrSalz } from "./vorschlaege.ts";
 
@@ -106,7 +107,8 @@ export function auskunftUeberPerson(roh: KontoRoh, personId: string): Auskunft {
       klassenlehrkraft: zahl("SELECT count(*) AS n FROM konto__klassenlehrkraft WHERE person_id = ?", p.id),
       einzelkindRechte: zahl("SELECT count(*) AS n FROM konto__klassenlehrkraft_kind WHERE lehrkraft_person_id = ? OR kind_person_id = ?", p.id, p.id),
       zugriffe: zahl("SELECT count(*) AS n FROM konto__zugriff WHERE person_id = ?", p.id),
-      audit: zahl("SELECT count(*) AS n FROM konto__audit WHERE person_id = ?", p.id),
+      // als betroffene oder als handelnde Person, auch mit der Kennung einer in ihr aufgegangenen Person (wie entfernePerson)
+      audit: zahl(`${KETTE} SELECT count(*) AS n FROM konto__audit WHERE person_id IN (SELECT id FROM kette)${auditVonDa(roh) ? " OR von_person_id IN (SELECT id FROM kette)" : ""}`, p.id),
     },
   };
 }
@@ -140,14 +142,14 @@ export function loeschePersonUeberAlleFaecher(roh: KontoRoh, personId: string, o
   const ergebnis: LoeschenErgebnis = { person: p.id, faecher: [], eigeneInhalteMitgeloescht: eigene };
   const protokoll: FachPersonSicht[] = [];
   for (const f of fachPersonen) {
-    const kette = loescheKontoSpuren(roh, f.fach, f.userId, { jetzt, ohneSperrmarken: true, protokollArt: "person-geloescht" });
+    const kette = loescheKontoSpuren(roh, f.fach, f.userId, { jetzt, ohneSperrmarken: true, protokollArt: "person-geloescht", handelnd: AUDIT_SYSTEM });
     const n = Number(schreibe(roh, `DELETE FROM ${q(`${f.fach}__users`)} WHERE id = ?`, f.userId).changes);
     protokoll.push(kette.fachPerson);
     ergebnis.faecher.push({ fach: f.fach, rolle: f.rolle, fachZeileGeloescht: n === 1 });
   }
   // eine Person ohne Zuordnung (oder deren letzte Zuordnung eben fiel) ist weg; sonst jetzt entfernen
   if (eine(roh, "SELECT 1 AS x FROM konto__person WHERE id = ?", p.id)) entfernePerson(roh, p.id);
-  kontoAudit(roh, "person-geloescht", null, { zahl: fachPersonen.length, zeit: jetzt });
+  kontoAudit(roh, "person-geloescht", null, { zahl: fachPersonen.length, zeit: jetzt, von: AUDIT_SYSTEM });
   protokolliereFachPersonen(opt.ordner ?? null, "person-geloescht", protokoll);
   return ergebnis;
 }

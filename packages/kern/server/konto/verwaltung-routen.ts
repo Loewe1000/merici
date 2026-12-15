@@ -9,6 +9,8 @@
 //   /konto/klassenlehrkraft/*          ebenso die Klassenleitung (klassenlehrkraft-routes.ts), nur /plattform/* ist hier sinnvoll. Die Einmal-Übernahme
 //                                      bietet die Admins ALLER Fächer an (interne Route fach-admins je Fach).
 //   /version                           Version des Containers (version-routes.ts) für Plattform-Admins.
+//   GET  /schuljahr                    Was zum Wechsel des Schuljahres offen ist (schuljahr.ts, Paket 18.5): nur lesend, nur Plattform-Admins, nur mit
+//                                      KONTO_UEBERSICHT (sonst 404).
 //   /rollen                            Rollen je Fach über alle Fächer (rollen-routes.ts, Paket 17.2): Plattform-Admins alle Fächer, Fach-Admins ihre.
 //   /mcp/schluessel                    MCP-Schlüssel der Person für alle Fächer (mcp-schluessel-routen.ts, Paket 17.6): jede Lehrkraft ihre eigenen.
 //   /einstellungen                     Schuleinstellungen für alle Fächer (einstellungen-routen.ts, Paket 17.3): Plattform-Admins alles, Fach-Admins die
@@ -37,6 +39,8 @@ import { kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
 import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
 import type { KontoSender } from "./push-konto.ts";
 import { rollenRouten, rollenTor } from "./rollen-routes.ts";
+import { schuljahrStand } from "./schuljahr.ts";
+import { kontoJetzt } from "./uhr.ts";
 import { ansichtRechtVorhanden } from "./ansicht-recht.ts";
 import { mcpSchluesselRouten } from "./mcp-schluessel-routen.ts";
 import { einstellungenRouten, type EinstellungenQuelle } from "./einstellungen-routen.ts";
@@ -65,6 +69,8 @@ export function verwaltungsMenue(s: VerwaltungsSicht, faecher: readonly FachRoll
   if (s.plattformAdmin && uebersicht) m.push("klassenleitung");
   if (uebersicht && ansicht) m.push("uebersicht");
   if (s.plattformAdmin || faecher.some((f) => f.admin)) m.push("fach");
+  // Schuljahreswechsel: handelt vor allem von der Klassenleitung, die es nur mit den Übersichten gibt
+  if (s.plattformAdmin && uebersicht) m.push("schuljahr");
   if (s.plattformAdmin || faecher.some((f) => f.status === "ok" && f.admin)) m.push("einstellungen");
   m.push("mein-zugang");
   if (s.plattformAdmin) m.push("version");
@@ -174,6 +180,7 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
   });
 
   app.use("/konto/*", bestaetigeAnfrage);
+  app.use("/schuljahr", bestaetigeAnfrage);
   app.use("/version", bestaetigeAnfrage);
   app.use("/version/*", bestaetigeAnfrage);
   let torRollen: FachTor | null = deps.rollenTor ?? null;
@@ -208,12 +215,17 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
     env, jetzt, kontext, sicht: (k, c) => sicht(k, c), publicUrl: deps.publicUrl ?? "",
     rollen: (k, s) => rollenAllerFaecher(s, { tor: torHolen(k), env: env(), jetzt: jetzt() }),
   }));
-  if (deps.version) {
-    app.route("/version", deps.version((c) => kontoPruefung(() => {
-      const k = kontext();
-      const s = sicht(k, c);
-      verlangeVerwaltung(s && { ...s, plattformAdmin: s.plattformAdmin && bestaetigteAnfragen.has(c.req.raw) }, "plattform-admin");
-    })));
-  }
+  /** Plattform-Admin, den bestaetigeAnfrage bestätigt hat, sonst 403 */
+  const verlangePlattform = (k: KontoKontext, c: Context) => {
+    const s = sicht(k, c);
+    verlangeVerwaltung(s && { ...s, plattformAdmin: s.plattformAdmin && bestaetigteAnfragen.has(c.req.raw) }, "plattform-admin");
+  };
+  app.get("/schuljahr", (c) => kontoPruefung(() => {
+    if (!kontoUebersichtAn(env())) throw new HttpError(404, "Nicht gefunden.", { code: "uebersicht-aus" });
+    const k = kontext();
+    verlangePlattform(k, c);
+    return c.json(schuljahrStand(k.roh, { jetztMs: deps.jetzt ? deps.jetzt() : kontoJetzt(env()), fachFerien: deps.einstellungen?.fachFerien }));
+  }));
+  if (deps.version) app.route("/version", deps.version((c) => kontoPruefung(() => verlangePlattform(kontext(), c))));
   return app;
 }

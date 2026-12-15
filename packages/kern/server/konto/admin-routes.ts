@@ -23,7 +23,7 @@ import { Hono, type Context } from "hono";
 import crypto from "node:crypto";
 import { HttpError, readJson } from "../errors.ts";
 import { wendeAbmeldungenAn } from "../merge/abmeldungen.ts";
-import { kontoAudit } from "./audit.ts";
+import { AUDIT_ARTEN, AUDIT_SYSTEM, AUDIT_TAGE, kontoAudit, leseAudit, type AuditArt } from "./audit.ts";
 import { auskunftUeberPerson } from "./auskunft.ts";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
 import { gueltigeKontoCodes, zieheAlleKontoCodesZurueck } from "./codes.ts";
@@ -33,7 +33,7 @@ import {
   entsperren, fachPersonenVon, KontoFehler, pruefeZusammenfuehren, sperren, trennen, waehlePerson, zusammenfuehren,
   type FachPersonSicht, type ZusammenfuehrenErgebnis,
 } from "./operationen.ts";
-import { personDerFachPerson } from "./personen.ts";
+import { personDerFachPerson, zielPerson } from "./personen.ts";
 import { KlassenFehler } from "./klassenlehrkraft.ts";
 import { istRechtArt, vergibRecht } from "./recht.ts";
 import { plattformAdminDerAnfrage, verlangeFrisch, verlangePlattformAdmin, zweitbestaetigungAktiv, type PlattformAdminSicht } from "./plattform-admin.ts";
@@ -161,11 +161,12 @@ export function fachZuordnungen(roh: KontoRoh, fach: string, o: { suche: string;
 /**
  * Trennen durch den Fach-Admin eines Fachs. Immer dieselbe Antwort: Hat die Person keine weitere Fach-Person, gibt es nichts zu trennen („einzeln“),
  * und das bleibt unsichtbar. 404 nur, wenn es die Person in diesem Fach nicht gibt. Rechte und frische Anmeldung prüft der Aufrufer.
+ * `handelnd`: Konto-Person des Fach-Admins für das Protokoll, null ohne Konto-Person (etwa lokales Konto).
  */
-export function trenneAlsFachAdmin(k: KontoKontext, fach: string, userId: string, jetzt: string): { ok: true } {
+export function trenneAlsFachAdmin(k: KontoKontext, fach: string, userId: string, jetzt: string, handelnd: string | null): { ok: true } {
   if (!eine(k.roh, "SELECT 1 AS x FROM konto__zuordnung WHERE fach = ? AND user_id = ?", fach, userId)) throw new HttpError(404, "Diese Person gibt es hier nicht.");
   try {
-    trennen(k.roh, { fach, userId }, { jetzt, von: "fach-admin", vorCommit: (r) => protokolliereFachPersonen(datenOrdnerVon(k.db), "abmeldung", r.betroffen) });
+    trennen(k.roh, { fach, userId }, { jetzt, von: "fach-admin", handelnd, vorCommit: (r) => protokolliereFachPersonen(datenOrdnerVon(k.db), "abmeldung", r.betroffen) });
   } catch (e) {
     if (!(e instanceof KontoFehler && e.code === "einzeln")) alsHttp(e);
   }
@@ -257,11 +258,11 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     const userId = text(body.userId, "Person");
     return kontoPruefung(() => {
       const k = kontext();
-      fachAdmin(c);
+      const ich = fachAdmin(c);
       if (!frischAngemeldet(fachSitzungAngelegt(deps.db, deps.fachCookie(c), jetztMs()), jetztMs())) {
         throw new HttpError(403, "Für diese Aktion ist eine frische Anmeldung nötig. Bitte erneut anmelden und es dann nochmal versuchen.", { code: "fach-frisch" });
       }
-      return c.json(trenneAlsFachAdmin(k, k.fach, userId, jetztIso()));
+      return c.json(trenneAlsFachAdmin(k, k.fach, userId, jetztIso(), personDerFachPerson(k.roh, k.fach, ich.id)));
     });
   });
 
@@ -378,7 +379,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     const jetzt = jetztIso();
     // abgelehnt = Sperrliste: Der Login verknüpft dieses Paar nie automatisch (die Hashes stehen schon in der Zeile)
     schreibe(k.roh, "UPDATE konto__verknuepfung_vorschlag SET status = 'abgelehnt', entschieden_von = ?, entschieden_am = ? WHERE id = ? AND status = 'offen'", a.personId, jetzt, v.id);
-    kontoAudit(k.roh, "vorschlag-abgelehnt", v.user_a ? personDerFachPerson(k.roh, v.fach_a, v.user_a) : null, { fach: v.fach_a, zahl: 1, zeit: jetzt });
+    kontoAudit(k.roh, "vorschlag-abgelehnt", v.user_a ? personDerFachPerson(k.roh, v.fach_a, v.user_a) : null, { fach: v.fach_a, zahl: 1, zeit: jetzt, von: a.personId });
     return c.json({ ok: true as const });
   }));
 
@@ -396,10 +397,10 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
   const fuehreZusammen = (k: KontoKontext, a: PlattformAdminSicht, p: ZusammenParam, opt: { freigabe?: string; entfaellt: boolean }): ZusammenfuehrenErgebnis => {
     const jetzt = jetztIso();
     return zusammenfuehren(k.roh, p.a, p.b, {
-      rollenAusnahme: p.rollenAusnahme, kinderRechteBestaetigt: p.kinderRechteBestaetigt, trotzSperrliste: p.trotzSperrliste, von: a.personId, jetzt,
+      rollenAusnahme: p.rollenAusnahme, kinderRechteBestaetigt: p.kinderRechteBestaetigt, trotzSperrliste: p.trotzSperrliste, von: a.personId, handelnd: a.personId, jetzt,
       vorCommit: (r) => {
         if (r.neuGesperrt) protokoll("gesperrt", r.betroffen);
-        if (opt.entfaellt) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.ziel, { zahl: 1, zeit: jetzt });
+        if (opt.entfaellt) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.ziel, { zahl: 1, zeit: jetzt, von: a.personId });
         if (opt.freigabe) schliesseFreigabe(k.roh, opt.freigabe, "ausgefuehrt", a.personId, jetzt);
       },
     });
@@ -493,7 +494,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     return { a: g(p.a), b: g(p.b), rollenAusnahme: p.rollenAusnahme === true, kinderRechteBestaetigt: p.kinderRechteBestaetigt === true, trotzSperrliste: p.trotzSperrliste === true };
   };
   const verknuepfenOptionen = (p: VerknuepfenParam, von: string, jetzt: string) => ({
-    faecher: faecherListe(env()), von, jetzt,
+    faecher: faecherListe(env()), von, handelnd: von, jetzt,
     rollenAusnahme: p.rollenAusnahme, kinderRechteBestaetigt: p.kinderRechteBestaetigt, trotzSperrliste: p.trotzSperrliste,
   });
 
@@ -503,7 +504,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
       ...verknuepfenOptionen(p, a.personId, jetzt),
       vorCommit: (r) => {
         if (r.neuGesperrt) protokoll("gesperrt", r.betroffen);
-        if (opt.entfaellt) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.ziel, { zahl: 1, zeit: jetzt });
+        if (opt.entfaellt) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.ziel, { zahl: 1, zeit: jetzt, von: a.personId });
         if (opt.freigabe) schliesseFreigabe(k.roh, opt.freigabe, "ausgefuehrt", a.personId, jetzt);
       },
     });
@@ -564,9 +565,9 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     const userId = text(body.userId, "Person");
     return kontoPruefung(() => {
       const k = kontext();
-      plattform(c, k, { frisch: true });
+      const a = plattform(c, k, { frisch: true });
       return mitKontoFehlern(() => {
-        const e = trennen(k.roh, { fach, userId }, { jetzt: jetztIso(), von: "plattform-admin", vorCommit: (r) => protokoll("abmeldung", r.betroffen) });
+        const e = trennen(k.roh, { fach, userId }, { jetzt: jetztIso(), von: "plattform-admin", handelnd: a.personId, vorCommit: (r) => protokoll("abmeldung", r.betroffen) });
         return c.json({ ok: true as const, person: e.person, neuePerson: e.neuePerson, sperrmarken: e.sperrmarken });
       });
     });
@@ -581,7 +582,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
       return mitKontoFehlern(() => {
         const ziel = waehlePerson(k.roh, person);
         if (ziel === a.personId) throw new KontoFehler("gleiche-person", "Die eigene Person lässt sich nicht sperren.");
-        const e = sperren(k.roh, ziel, { jetzt: jetztIso(), von: a.personId, vorCommit: (r) => protokoll("gesperrt", r.betroffen) });
+        const e = sperren(k.roh, ziel, { jetzt: jetztIso(), von: a.personId, handelnd: a.personId, vorCommit: (r) => protokoll("gesperrt", r.betroffen) });
         const faecher = wendeAn(k);
         return c.json({
           ok: true as const, geaendert: e.geaendert, kontoSitzungen: e.sitzungen, fachPersonen: e.betroffen.length,
@@ -598,10 +599,10 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
     const person = text(body.person, "Person");
     return kontoPruefung(() => {
       const k = kontext();
-      plattform(c, k, { frisch: true });
+      const a = plattform(c, k, { frisch: true });
       return mitKontoFehlern(() => {
         const ziel = waehlePerson(k.roh, person);
-        const zahl = inTransaktion(k.roh, () => zieheAlleKontoCodesZurueck(k.roh, ziel, { jetzt: jetztIso(), audit: true }));
+        const zahl = inTransaktion(k.roh, () => zieheAlleKontoCodesZurueck(k.roh, ziel, { jetzt: jetztIso(), audit: true, handelnd: a.personId }));
         return c.json({ ok: true as const, zurueckgezogen: zahl });
       });
     });
@@ -627,10 +628,10 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
   const entsperreMitAudit = (k: KontoKontext, a: PlattformAdminSicht, ziel: string, opt: { freigabe?: string }) => {
     const jetzt = jetztIso();
     const e = entsperren(k.roh, ziel, {
-      jetzt, von: a.personId,
+      jetzt, von: a.personId, handelnd: a.personId,
       vorCommit: (r) => {
         if (r.geaendert) protokoll("entsperrt", r.betroffen);
-        if (!opt.freigabe) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.person, { zahl: 1, zeit: jetzt });
+        if (!opt.freigabe) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.person, { zahl: 1, zeit: jetzt, von: a.personId });
         else schliesseFreigabe(k.roh, opt.freigabe, "ausgefuehrt", a.personId, jetzt);
       },
     });
@@ -772,6 +773,44 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
               ? { art: "kind", name: gemerkt(z.gegenstand, () => kindImFach(z.gegenstand.slice(10))) }
               : { art: z.gegenstand === "schule" ? "schule" : "sonstige", name: "" },
       })),
+    });
+  }));
+
+  // Plattform-Admin: Änderungen an Konten und Rechten (Plan 18.6), aus konto__audit, 180 Tage, neueste zuerst. Nur Vorgänge der Verwaltung; der Name der
+  // handelnden und der betroffenen Person wird wie oben erst hier aus den Fach-Zeilen aufgelöst. Eine Kennung, zu der es keine Person mehr gibt, zählt als
+  // „nicht erfasst“. Wie /plattform/zugriffe hängt die Route an keinem eigenen Schalter (KONTO_UEBERSICHT, KONTO_VERWALTUNG): Sie antwortet
+  // Plattform-Admins auch über /api/konto/admin im Fach. Nur der Weg über /api/verwaltung ist mit KONTO_VERWALTUNG=aus weg (404).
+  app.get("/plattform/aenderungen", (c) => kontoPruefung(() => {
+    const k = kontext();
+    plattform(c, k);
+    const art = c.req.query("art");
+    if (art && !(AUDIT_ARTEN as readonly string[]).includes(art)) throw new HttpError(400, "Ungültige Angabe: Art.");
+    const tage = c.req.query("tage") ? Number(c.req.query("tage")) : undefined;
+    if (tage !== undefined && (!Number.isFinite(tage) || tage < 1)) throw new HttpError(400, "Ungültige Angabe: Tage.");
+    const beginn = startOffset(c);
+    const { zeilen, gesamt } = leseAudit(k.roh, { jetztMs: jetztMs(), tage, art: art as AuditArt | undefined, limit: MAX_PERSONEN, offset: beginn });
+    const namen = new Map<string, { name: string } | null>();
+    /** Name einer Konto-Person (nach einer Zusammenführung der Zielperson), null, wenn es sie nicht mehr gibt */
+    const person = (id: string): { name: string } | null => {
+      let p = namen.get(id);
+      if (p === undefined) {
+        const da = !!eine(k.roh, "SELECT 1 AS x FROM konto__person WHERE id = ?", id);
+        const z = da ? eine<{ fach: string; user_id: string }>(k.roh, "SELECT fach, user_id FROM konto__zuordnung WHERE person_id = ? ORDER BY fach LIMIT 1", zielPerson(k.roh, id)) : undefined;
+        namen.set(id, (p = da ? { name: z ? fachZeile(k.roh, z.fach, z.user_id)?.name ?? "" : "" } : null));
+      }
+      return p;
+    };
+    return c.json({
+      gesamt, beginn, tage: Math.min(tage ?? AUDIT_TAGE, AUDIT_TAGE),
+      aenderungen: zeilen.map((zeile) => {
+        // Schuleinstellungen betreffen keine Person: person_id nennt dort, wer geändert hat (auch in Einträgen von vor der Spalte von_person_id)
+        const z = zeile.art === "schuleinstellung-geaendert" ? { ...zeile, von: zeile.von ?? zeile.personId, personId: null } : zeile;
+        const von = z.von && z.von !== AUDIT_SYSTEM ? person(z.von) : null;
+        return {
+          id: z.id, zeit: z.zeit, art: z.art, person: z.personId ? person(z.personId) : null, fach: z.fach, zahl: z.zahl, rolle: z.rolle,
+          von: z.von === AUDIT_SYSTEM ? { art: "system" as const, name: "" } : von ? { art: "person" as const, name: von.name } : { art: "unbekannt" as const, name: "" },
+        };
+      }),
     });
   }));
 

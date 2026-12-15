@@ -315,8 +315,9 @@ test("Entzug von „mcp“ widerruft die Schlüssel; Audit und Mitteilung in Sie
   assert.equal(w.mathe.prepare("SELECT count(*) AS n FROM user_roles WHERE user_id = 'lk'").get()!.n, 0);
   assert.equal(w.gesendet[1]!.message.body, "In Mathe wurde Ihnen das Recht MCP entzogen.");
 
-  const audit = w.roh.prepare("SELECT art, person_id, fach, rolle FROM konto__audit WHERE art IN ('rolle-vergeben', 'rolle-entzogen') ORDER BY id").all() as Record<string, unknown>[];
+  const audit = w.roh.prepare("SELECT art, person_id, fach, rolle, von_person_id FROM konto__audit WHERE art IN ('rolle-vergeben', 'rolle-entzogen') ORDER BY id").all() as Record<string, unknown>[];
   assert.deepEqual(audit.map((a) => [a.art, a.person_id, a.fach, a.rolle]), [["rolle-vergeben", w.p.lehrkraft, "mathe", "mcp"], ["rolle-entzogen", w.p.lehrkraft, "mathe", "mcp"]]);
+  assert.ok(audit.every((a) => a.von_person_id === w.p.fachAdmin), "handelnde Person, hier der Fach-Admin");
 });
 
 test("Gesperrte Person: das Recht bleibt stehen, wirkt aber nicht (Sperre), keine Mitteilung; Matrix zeigt die Sperre", async () => {

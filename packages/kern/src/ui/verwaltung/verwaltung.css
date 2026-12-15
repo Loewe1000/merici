@@ -250,8 +250,18 @@
 .vw .admin-ferien > p.muted { max-width: none; }
 .vw-vorschau { padding: 16px; border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--surface-2); }
 .vw-vorschau .vw-vorschau-marke { margin: 0 0 8px; }
+/* Schuljahr (Paket 18.5): Stand als Symbol und Wort, der Link rechts, schmal unter dem Satz */
+.vw-schuljahr .row.vw-sj-punkt { align-items: start; grid-template-columns: 28px minmax(0, 1fr) auto; padding-block: 12px; }
+.vw-sj-punkt .row-icon { display: flex; margin: 2px 0 0; color: var(--muted); }
+.vw-sj-offen .row-icon { color: var(--accent-strong); }
+.vw-sj-erledigt .row-icon { color: var(--good); }
+.vw-sj-punkt .row-meta { display: block; color: var(--ink); overflow-wrap: anywhere; }
+.vw-sj-stand { margin-left: 6px; font-size: .84rem; font-weight: 500; color: var(--muted); }
+.vw-sj-offen .vw-sj-stand { color: var(--accent-strong); font-weight: 650; }
+.vw-sj-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-block: -8px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 640px) { .vw-sj-link { grid-column: 2; margin-block: 0; } }
 @media print {
-  .vw-kopf, .testsystem-hinweis, .vw .page-actions, .vw .crumbs, .vw .tabs, .vw .button, .vw-stift, .vw .rl-tools, .vw details:not([open]), .ka-mehr-menue { display: none !important; }
+  .vw-kopf, .vw .no-print, .testsystem-hinweis, .vw .page-actions, .vw .crumbs, .vw .tabs, .vw .button, .vw-stift, .vw .rl-tools, .vw details:not([open]), .ka-mehr-menue { display: none !important; }
   .vw .page { max-width: none; padding: 0; }
   .vw-rollen-rahmen, .ka-tabelle-rahmen { overflow: visible; }
   .vw tr, .vw .row, .vw-karte { break-inside: avoid; }

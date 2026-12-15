@@ -35,7 +35,8 @@ const WAHLEN: readonly StandardFachWahl[] = ["wie-alle", "an", "aus"];
 export interface EinstellungenQuelle {
   /** Arten der Mitteilungen und E-Mails mit Vorgabe im Code (mail/prefs.ts standardArten) */
   arten: () => StandardArt[];
-  /** Ferien des Wurzel-Fachs (school_holidays): Ausgangsstand, solange es keine Liste für alle Fächer gibt */
+  /** Ferien des Wurzel-Fachs (school_holidays): Ausgangsstand, solange es keine Liste für alle Fächer gibt. Wirft, wenn sie nicht lesbar
+   *  sind: Die Einstellungen zeigen dann eine leere Liste, die Seite „Schuljahr“ meldet „nicht prüfbar“ (schuljahr.ts) */
   fachFerien: () => FerienRow[];
   /** Schulname aus der Einrichtung des Wurzel-Fachs (app_settings), nur zur Anzeige als bisheriger Wert */
   schulnameFach: () => string | null;
@@ -105,6 +106,9 @@ export function einstellungenRouten(deps: EinstellungenRoutenDeps): Hono {
     return { k, s, plattform, faecher, bearbeitbar };
   };
 
+  /** Ferien des Wurzel-Fachs, leer, wenn sie nicht lesbar sind (Tabelle fehlt in einer sehr alten Datei): Die Seite bleibt bedienbar */
+  const fachFerien = (): FerienRow[] => { try { return deps.quelle.fachFerien(); } catch { return []; } };
+
   const stand = async (k: KontoKontext, s: VerwaltungsSicht, plattform: boolean, faecher: string[], bearbeitbar: string[]): Promise<SchulEinstellungen> => {
     const codeIps = plattform ? await deps.codeIps(k, s) : null;
     return kontoPruefung(() => {
@@ -112,7 +116,7 @@ export function einstellungenRouten(deps: EinstellungenRoutenDeps): Hono {
       const arten = deps.quelle.arten();
       const sichtbar = plattform ? faecher : bearbeitbar;
       const global = zeilen.find((z) => z.schluessel === "ferien" && z.fach === "")?.wert as { liste: FerienRow[] } | undefined;
-      const liste = global ? global.liste : deps.quelle.fachFerien();
+      const liste = global ? global.liste : fachFerien();
       const e = env();
       return {
         plattformAdmin: plattform, faecher, bearbeitbar,
@@ -136,7 +140,7 @@ export function einstellungenRouten(deps: EinstellungenRoutenDeps): Hono {
   /** Ausgangsliste der Ferien: die für alle Fächer, sonst die des Wurzel-Fachs */
   const aktuelleFerien = (k: KontoKontext): { liste: FerienRow[]; global: boolean } => {
     const g = schulZeilen(k.roh, "ferien").find((z) => z.fach === "")?.wert as { liste: FerienRow[] } | undefined;
-    return g ? { liste: g.liste, global: true } : { liste: deps.quelle.fachFerien(), global: false };
+    return g ? { liste: g.liste, global: true } : { liste: fachFerien(), global: false };
   };
 
   const setze = (k: KontoKontext, s: VerwaltungsSicht, a: { schluessel: "schulname" | "ferien" | "mitteilungen-standard" | "email-standard"; fach: string; wert: unknown }): boolean => {

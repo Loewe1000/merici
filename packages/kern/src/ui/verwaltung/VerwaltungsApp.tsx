@@ -3,16 +3,17 @@
 // Merici-Zeichen, Menü aus GET /api/verwaltung/ich, Seiten aus dem Kern mit der globalen Quelle (/api/verwaltung/…). Was nur ein Fach betrifft
 // (Meldungen, Rollen), bleibt in der Fach-Verwaltung; der Fach-Teil verlinkt dorthin. Schuleinstellungen für alle Fächer: „Einstellungen“ (Paket 17.3).
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarCog, ChevronRight, GraduationCap, KeyRound, LayoutGrid, Link2, PackageCheck, ScrollText, ShieldCheck, UsersRound } from "lucide-react";
+import { CalendarCog, CalendarRange, ChevronRight, GraduationCap, KeyRound, LayoutGrid, Link2, PackageCheck, ScrollText, ShieldCheck, UsersRound } from "lucide-react";
 import { request } from "../../api-basis";
 import { fachName } from "../../shared/konto-types";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../shared/verwaltung-types";
 import { AdminKlassenleitung } from "../AdminKlassenleitung";
 import { AdminKonten, FachBereich, Zugriffsprotokoll } from "../AdminKonten";
+import { Aenderungsprotokoll } from "../Aenderungsprotokoll";
 import { AdminVersion } from "../AdminVersion";
 import { ErrorBox, Loading } from "../common";
 import { MericiMark } from "../MericiMark";
-import { PageHead } from "../layout";
+import { PageHead, Tabs } from "../layout";
 import { UebersichtSeite } from "../uebersicht/UebersichtSeite";
 import { anmeldeHref, fachVerwaltungHref, verwaltungHref, verwaltungsZiel, type VerwaltungsZiel } from "./adressen";
 import { aufzaehlung } from "../KontoFachTabelle";
@@ -22,6 +23,7 @@ import { fachZuordnungenQuelle, verwaltungIch, VERWALTUNG_KONTO_QUELLE, VERWALTU
 import { RollenSeite } from "./Rollen";
 import { MeinZugang } from "./MeinZugang";
 import { EinstellungenSeite } from "./Einstellungen";
+import { SchuljahrSeite } from "./Schuljahr";
 import { Reiterleiste, sichtbareReiter, type Bereich, type ReiterInfo } from "./Reiterleiste";
 import { sichtbareFaecher } from "./rollen-logik";
 import "./verwaltung.css";
@@ -32,6 +34,7 @@ export const MENUE_TEXT: Record<VerwaltungsMenue, { label: string; text: string;
   klassenleitung: { label: "Klassenleitung", text: "Klassenlehrkräfte eintragen, Anträge bestätigen, Rechte für die Übersichten vergeben", href: verwaltungHref.klassenleitung() },
   uebersicht: { label: "Klassen und Kinder", text: "Eine Klasse oder ein Kind über alle Fächer ansehen, Zahlen der ganzen Schule", href: verwaltungHref.uebersicht() },
   fach: { label: "Fach-Verwaltung", text: "Meldungen und Einstellungen der einzelnen Fächer, Rollen der Lehrkräfte je Fach", href: verwaltungHref.faecher() },
+  schuljahr: { label: "Schuljahr", text: "Was zum Wechsel des Schuljahres offen ist: Ferien, Klassenleitungen, Rechte und Konten", href: verwaltungHref.schuljahr() },
   einstellungen: { label: "Einstellungen", text: "Schulname, Ferien, Mitteilungen und E-Mails für alle Fächer, Anmeldung und Version", href: verwaltungHref.einstellungen() },
   "mein-zugang": { label: "Mein Zugang", text: "Ihre Rollen und Rechte in allen Fächern", href: verwaltungHref.meinZugang() },
   version: { label: "Version", text: "Installierte Version, neue Versionen und was sich geändert hat", href: verwaltungHref.version() },
@@ -42,18 +45,19 @@ const SYMBOL: Record<VerwaltungsMenue, ReactNode> = {
   klassenleitung: <GraduationCap size={18} aria-hidden="true" />,
   uebersicht: <UsersRound size={18} aria-hidden="true" />,
   fach: <LayoutGrid size={18} aria-hidden="true" />,
+  schuljahr: <CalendarRange size={18} aria-hidden="true" />,
   einstellungen: <CalendarCog size={18} aria-hidden="true" />,
   "mein-zugang": <KeyRound size={18} aria-hidden="true" />,
   version: <PackageCheck size={18} aria-hidden="true" />,
 };
 
-/** Einträge der Startseite und des Menüs: die Menüeinträge des Servers und das Zugriffsprotokoll (eigene Seite) */
+/** Einträge der Startseite und des Menüs: die Menüeinträge des Servers und die Protokolle (eigene Seite) */
 export type Eintrag = VerwaltungsMenue | "zugriffe";
 
-const ZUGRIFFE = { label: "Zugriffsprotokoll", text: "Wer welche Klasse oder welches Kind über alle Fächer angesehen hat", href: verwaltungHref.zugriffe() };
+const ZUGRIFFE = { label: "Protokolle", text: "Wer Klassen und Kinder über alle Fächer angesehen und wer an Konten und Rechten etwas geändert hat", href: verwaltungHref.zugriffe() };
 const eintragInfo = (m: Eintrag) => (m === "zugriffe" ? ZUGRIFFE : MENUE_TEXT[m]);
 
-/** Darf die Person diesen Eintrag öffnen? Das Protokoll gibt es nur für Plattform-Admins und nur mit den Übersichten (rein, für Tests) */
+/** Darf die Person diesen Eintrag öffnen? Die Protokolle gibt es nur für Plattform-Admins und nur mit den Übersichten (rein, für Tests) */
 export const eintragErlaubt = (m: Eintrag, ich: Pick<VerwaltungIch, "menue" | "plattformAdmin">): boolean =>
   m === "zugriffe" ? ich.plattformAdmin && ich.menue.includes("klassenleitung") : ich.menue.includes(m);
 
@@ -61,7 +65,7 @@ export const eintragErlaubt = (m: Eintrag, ich: Pick<VerwaltungIch, "menue" | "p
 export const VERWALTUNG_BEREICHE: readonly Bereich<Eintrag>[] = [
   { title: "Überblick", tabs: ["uebersicht", "fach"] },
   { title: "Personen", tabs: ["konten", "klassenleitung", "zugriffe"] },
-  { title: "Schule", tabs: ["einstellungen", "version"] },
+  { title: "Schule", tabs: ["schuljahr", "einstellungen", "version"] },
   { title: "Eigener Zugang", tabs: ["mein-zugang"] },
 ];
 
@@ -111,6 +115,7 @@ export function menueDesZiels(ziel: VerwaltungsZiel): Eintrag | null {
     case "klassenleitung": return "klassenleitung";
     case "uebersicht": return "uebersicht";
     case "fach": case "rollen": return "fach";
+    case "schuljahr": return "schuljahr";
     case "einstellungen": return "einstellungen";
     case "mein-zugang": return "mein-zugang";
     case "version": return "version";
@@ -315,6 +320,19 @@ function KontenEinesFachs({ fach }: { fach: string }) {
   return <FachBereich fach={fach} api={api} />;
 }
 
+/** „Protokolle“: Zugriffe auf die Übersichten und Änderungen an Konten und Rechten, jeder Reiter mit eigener Adresse */
+function Protokolle({ teil }: { teil?: "aenderungen" }) {
+  return (
+    <div className="ka-seite">
+      <Tabs
+        label="Protokolle" current={teil ?? "zugriffe"}
+        items={[{ id: "zugriffe", label: "Zugriffe", href: verwaltungHref.zugriffe() }, { id: "aenderungen", label: "Änderungen", href: verwaltungHref.aenderungen() }]}
+      />
+      {teil === "aenderungen" ? <Aenderungsprotokoll quelle={VERWALTUNG_KONTO_QUELLE} /> : <Zugriffsprotokoll quelle={VERWALTUNG_KONTO_QUELLE} />}
+    </div>
+  );
+}
+
 function seite(m: Eintrag, ich: VerwaltungIch, ziel: VerwaltungsZiel): ReactNode {
   switch (m) {
     case "konten": return ich.plattformAdmin ? <AdminKonten quelle={VERWALTUNG_KONTO_QUELLE} /> : <KontenDerFaecher ich={ich} />;
@@ -326,7 +344,8 @@ function seite(m: Eintrag, ich: VerwaltungIch, ziel: VerwaltungsZiel): ReactNode
         : <FachTeil ich={ich} fach={ziel.art === "fach" ? ziel.fach : undefined} />;
     case "einstellungen": return <EinstellungenSeite teil={ziel.art === "einstellungen" ? ziel.teil : undefined} />;
     case "mein-zugang": return <MeinZugang ich={ich} />;
-    case "zugriffe": return <div className="ka-seite"><Zugriffsprotokoll quelle={VERWALTUNG_KONTO_QUELLE} /></div>;
+    case "schuljahr": return <SchuljahrSeite />;
+    case "zugriffe": return <Protokolle teil={ziel.art === "zugriffe" ? ziel.teil : undefined} />;
     case "version": return <AdminVersion quelle={VERWALTUNG_VERSION_QUELLE} />;
   }
 }

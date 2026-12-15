@@ -33,7 +33,7 @@ import { rollenQuelle } from "../../rights.ts";
 import { isAdmin, userMitAdminFeldern } from "../../sessions.ts";
 import { einstellungenQuelle } from "../../schul-einstellung-quelle.ts";
 import { getFerien, isSchoolDay, setFerien } from "../../../src/shared/schoolcalendar.ts";
-import type { SchulEinstellungen } from "../../../src/shared/verwaltung-types.ts";
+import type { SchulEinstellungen, SchuljahrStand } from "../../../src/shared/verwaltung-types.ts";
 import { ALLE_FAECHER, KONTO_AN, fachMitKonto, fachVerbindung, legeFachPersonAn, neueGesamtdatei, rohVon, zeilen } from "../konto-hilfe.ts";
 
 const T0 = Date.parse("2026-12-15T09:00:00.000Z");
@@ -323,6 +323,21 @@ function welt(env: Record<string, string> = ENV) {
   };
   return { mathe, physik, p, sitzung, aufruf, laden, geladen, netz };
 }
+
+test("Ferien des Wurzel-Fachs nicht lesbar: Die Seite „Schuljahr“ meldet „nicht prüfbar“ statt „fehlt“, die Einstellungen bleiben bedienbar", async () => {
+  const w = welt({ ...ENV, KONTO_UEBERSICHT: "an" });
+  const c = await w.sitzung(w.p.admin, ADMIN_A);
+  const ferien = async () => {
+    const r = await w.aufruf("GET", "/api/verwaltung/schuljahr", c);
+    assert.equal(r.status, 200, await r.clone().text());
+    return ((await r.json()) as SchuljahrStand).punkte.filter((p) => p.schluessel.startsWith("ferien-")).map((p) => [p.stand, p.zahl]);
+  };
+  assert.deepEqual(await ferien(), [["offen", 1], ["offen", 1]], "lesbar, aber unvollständig");
+  w.mathe.exec("DROP TABLE school_holidays");
+  assert.deepEqual(await ferien(), [["nicht-pruefbar", null], ["nicht-pruefbar", null]]);
+  const d = await w.laden(c);
+  assert.deepEqual([d.ferien?.global, d.ferien?.holidays], [false, []]);
+});
 
 test("Verwaltung: Plattform-Admin sieht und ändert alles, mit Audit; Anmeldung und Code-Adressen nur lesend", async () => {
   const w = welt();

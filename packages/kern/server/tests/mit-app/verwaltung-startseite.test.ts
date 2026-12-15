@@ -47,8 +47,8 @@ test("Plattform-Admin behält die vollen Beschreibungen", () => {
 });
 
 test("Menü im Kopf: Gruppen und Reihenfolge der Startseite, die Version nur in den Einstellungen; Protokoll als eigene Seite nur für Plattform-Admins", () => {
-  const admin: VerwaltungIch = { ...lehrkraft, plattformAdmin: true, menue: ["konten", "klassenleitung", "uebersicht", "fach", "einstellungen", "mein-zugang", "version"] };
-  assert.deepEqual(menueGruppen(admin), [["uebersicht", "fach"], ["konten", "klassenleitung", "zugriffe"], ["einstellungen"], ["mein-zugang"]]);
+  const admin: VerwaltungIch = { ...lehrkraft, plattformAdmin: true, menue: ["konten", "klassenleitung", "uebersicht", "fach", "schuljahr", "einstellungen", "mein-zugang", "version"] };
+  assert.deepEqual(menueGruppen(admin), [["uebersicht", "fach"], ["konten", "klassenleitung", "zugriffe"], ["schuljahr", "einstellungen"], ["mein-zugang"]]);
   assert.deepEqual(menueGruppen(fachAdmin), [["fach"], ["konten"], ["einstellungen"], ["mein-zugang"]]);
   const html = seite(admin);
   assert.match(html, /Klassen und Kinder/);
@@ -57,8 +57,18 @@ test("Menü im Kopf: Gruppen und Reihenfolge der Startseite, die Version nur in 
   assert.doesNotMatch(seite(fachAdmin), /#\/zugriffe/);
   assert.match(seite(fachAdmin), /Ihr Fach Physik/);
   assert.equal(menueDesZiels(verwaltungsZiel("#/zugriffe")), "zugriffe");
-  assert.match(seite(admin, "#/zugriffe"), /<h1[^>]*>Zugriffsprotokoll<\/h1>/);
+  assert.match(seite(admin, "#/zugriffe"), /<h1[^>]*>Protokolle<\/h1>/);
   assert.match(seite(fachAdmin, "#/zugriffe"), /Kein Zugriff/);
+  // zwei Reiter mit eigener Adresse, der aktive ist markiert
+  for (const [hash, titel] of [["#/zugriffe", "Zugriffe"], ["#/zugriffe/aenderungen", "Änderungen"]] as const) {
+    assert.match(seite(admin, hash), new RegExp(`aria-(?:current|selected)="(?:page|true)"[^>]*>(?:<[^>]*>)*${titel}<`), hash);
+    assert.equal(menueDesZiels(verwaltungsZiel(hash)), "zugriffe");
+  }
+  assert.match(seite(fachAdmin, "#/zugriffe/aenderungen"), /Kein Zugriff/);
+  assert.equal(menueDesZiels(verwaltungsZiel("#/schuljahr")), "schuljahr");
+  assert.match(seite(admin, "#/schuljahr"), /<h1[^>]*>Schuljahr<\/h1>/);
+  assert.match(seite(fachAdmin, "#/schuljahr"), /Kein Zugriff/);
+  assert.doesNotMatch(seite(fachAdmin), /#\/schuljahr/);
 });
 
 test("Block „Offen“: Zeilen nur mit Zahl, Fach-Admins nur ihre Fächer, ein einzelnes Fach direkt verlinkt", () => {
@@ -149,7 +159,7 @@ test("Ein Fach antwortet nicht: Hinweis über „Offen“ und in den Zeilen, gle
 });
 
 test("Startseite: Satz zur Rolle für alle, Plattform-Admins bekommen die Bereiche als kurze Reihe ohne Beschreibungen", () => {
-  const admin: VerwaltungIch = { ...lehrkraft, plattformAdmin: true, menue: ["konten", "klassenleitung", "uebersicht", "fach", "einstellungen", "mein-zugang", "version"] };
+  const admin: VerwaltungIch = { ...lehrkraft, plattformAdmin: true, menue: ["konten", "klassenleitung", "uebersicht", "fach", "schuljahr", "einstellungen", "mein-zugang", "version"] };
   assert.match(seite(admin), /Angemeldet als Plattform-Admin/);
   assert.doesNotMatch(seite(admin), new RegExp(MENUE_TEXT.konten.text));
   assert.equal(rollenSatz(fachAdmin), "Angemeldet als Fach-Admin. Sie sehen hier den Teil für Ihr Fach Physik.");

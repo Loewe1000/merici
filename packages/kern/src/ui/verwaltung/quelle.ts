@@ -4,7 +4,7 @@ import { ApiError, request } from "../../api-basis";
 import { erzeugeKlassenleitungApi } from "../../klassenleitung-api";
 import { erzeugeFachZuordnungenApi, erzeugeKontoAdminApi, type FachZuordnungenApi } from "../../konto-admin-api";
 import { erzeugeUebersichtApi } from "../../uebersicht-api";
-import type { RollenMatrix, RollenSetzenAntwort, SchulEinstellungAenderung, SchulEinstellungen, VerwaltungIch } from "../../shared/verwaltung-types";
+import type { RollenMatrix, RollenSetzenAntwort, SchulEinstellungAenderung, SchulEinstellungen, SchuljahrStand, VerwaltungIch } from "../../shared/verwaltung-types";
 import type { FerienApplied, FerienPreview } from "../../shared/ferien-types";
 import { erzeugeUebersichtHref } from "../uebersicht/adressen";
 import type { KontoQuelle, UebersichtQuelle } from "../quellen";
@@ -55,6 +55,9 @@ export const rollenApi = {
   ablehnen: (id: string): Promise<{ ok: true }> =>
     request<{ ok: true }>("POST", `${VERWALTUNG_API}/rollen/freigaben/${encodeURIComponent(id)}/ablehnen`, {}, { quiet401: true }),
 };
+
+/** Stand zum Schuljahreswechsel (Paket 18.5), nur Plattform-Admins */
+export const schuljahrLaden = (): Promise<SchuljahrStand> => request<SchuljahrStand>("GET", `${VERWALTUNG_API}/schuljahr`, undefined, { cache: "no-store", quiet401: true });
 
 /** Schuleinstellungen für alle Fächer (Paket 17.3) */
 export const einstellungenApi = {

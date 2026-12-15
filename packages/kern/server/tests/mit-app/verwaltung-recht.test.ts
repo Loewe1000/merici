@@ -14,6 +14,7 @@ import type { FachDatabase } from "../../fach-db/fach-database.ts";
 import { pruefeVerwaltungsAnsichtRecht } from "../../konto/ansicht-recht.ts";
 import { beantrageEinzelkind, bestaetigeEinzelkind, trageKlasseEin } from "../../konto/klassenlehrkraft.ts";
 import { sperren } from "../../konto/operationen.ts";
+import { vergibRecht } from "../../konto/recht.ts";
 import { kontoNachLogin, personDerFachPerson, type KontoLogin } from "../../konto/personen.ts";
 import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
 import { ART_KOPF, bildeVerwaltungsBeleg, PERSON_KOPF, pruefeVerwaltungsBeleg, verwaltungInternRouten, verwaltungsTor } from "../../konto/verwaltung-recht.ts";
@@ -129,7 +130,7 @@ test("Plattform-Admin, der nur in Physik Lehrkraft ist: Verwaltung im Wurzel-Fac
   assert.equal(ich.plattformAdmin, true, "Plattform-Admin ohne Fach-Person im Wurzel-Fach");
   assert.equal(ich.frisch, true);
   assert.equal(ich.zweitbestaetigung, true, "zwei Plattform-Admins");
-  assert.deepEqual(ich.menue, ["konten", "klassenleitung", "uebersicht", "fach", "einstellungen", "mein-zugang", "version"]);
+  assert.deepEqual(ich.menue, ["konten", "klassenleitung", "uebersicht", "fach", "schuljahr", "einstellungen", "mein-zugang", "version"]);
   const physik = ich.faecher.find((f) => f.fach === "physik")!;
   const mathe = ich.faecher.find((f) => f.fach === "mathe")!;
   assert.deepEqual([physik.status, physik.zugeordnet, physik.lehrkraft, physik.admin], ["ok", true, true, false]);
@@ -246,7 +247,7 @@ test("Rechte-Matrix: Plattform-Admin, Fach-Admin (auch außerhalb des Wurzel-Fac
   const einfache = legeLehrkraft(w);
   rollen.lehrkraft = await w.sitzung(einfache, "u-einfach");
   const menue = async (c: string) => { const i = await w.ich(c); return [i.menue, sichtbareFaecher(i).map((f) => f.fach)]; };
-  assert.deepEqual(await menue(rollen.plattform), [["konten", "klassenleitung", "uebersicht", "fach", "einstellungen", "mein-zugang", "version"], ["mathe", "physik"]]);
+  assert.deepEqual(await menue(rollen.plattform), [["konten", "klassenleitung", "uebersicht", "fach", "schuljahr", "einstellungen", "mein-zugang", "version"], ["mathe", "physik"]]);
   assert.deepEqual(await menue(rollen.fachMathe), [["konten", "fach", "einstellungen", "mein-zugang"], ["mathe"]]);
   assert.deepEqual(await menue(rollen.fachPhysik), [["konten", "fach", "einstellungen", "mein-zugang"], ["physik"]]);
   assert.deepEqual(await menue(rollen.klasse), [["uebersicht", "mein-zugang"], []]);
@@ -290,6 +291,8 @@ test("Fach-Zuordnungen in der Verwaltung: nur Felder des eigenen Fachs, Trennen 
   assert.deepEqual([verbunden.status, await verbunden.json()], [200, { ok: true }]);
   assert.deepEqual([einzeln.status, await einzeln.json()], [200, { ok: true }], "nichts zu trennen: dieselbe Antwort");
   assert.notEqual(person(w.mathe, "lk"), person(w.physik, "lkp"), "getrennt");
+  const eintraege = w.roh.prepare("SELECT von_person_id FROM konto__audit WHERE art = 'getrennt'").all() as { von_person_id: string | null }[];
+  assert.deepEqual(eintraege.map((z) => z.von_person_id), [w.p.fachAdmin], "im Protokoll steht der Fach-Admin");
   assert.equal((await trenne(c, "lkp")).status, 404, "Fach-Person eines anderen Fachs gibt es hier nicht");
   assert.equal((await trenne(c, 5)).status, 400);
 
@@ -367,6 +370,33 @@ test("Ausfall eines Fachs: die Rollenübersicht zeigt es als „nicht-erreichbar
   assert.ok(dauer < 4500, `${dauer} ms`);
   assert.deepEqual(ich.faecher.map((f) => [f.fach, f.status]), [["mathe", "ok"], ["physik", "nicht-erreichbar"]]);
   assert.deepEqual(ich.menue, ["mein-zugang"]);
+});
+
+test("Schuljahr und Änderungen: nur Plattform-Admins; Fach-Admin, Klassenlehrkraft, Schulleitung, Lehrkraft, Kind und ohne Sitzung nicht; Schalter aus: 404", async () => {
+  const pfade = ["/api/verwaltung/schuljahr", "/api/verwaltung/konto/admin/plattform/aenderungen"];
+  const w = welt();
+  vergibRecht(w.roh, { personId: w.p.lehrkraft, recht: "schulzahlen", von: w.p.admin2, jetzt: iso(T0) });
+  const cAdmin = await w.sitzung(w.p.admin, ADMIN_A);
+  const schritt = await w.aufruf("GET", pfade[0]!, { cookie: cAdmin });
+  assert.equal(schritt.status, 200, await schritt.clone().text());
+  assert.equal(schritt.headers.get("cache-control"), "no-store");
+  assert.equal(((await schritt.json()) as { punkte: unknown[] }).punkte.length, 7);
+  assert.equal((await w.aufruf("GET", pfade[1]!, { cookie: cAdmin })).status, 200);
+  const andere: [string, string | undefined, number][] = [
+    ["Fach-Admin", await w.sitzung(w.p.fachAdmin, "u-fa"), 403], ["Klassenlehrkraft", await w.sitzung(w.p.klassenleitung, "u-kl"), 403],
+    ["Schulleitung", await w.sitzung(w.p.lehrkraft, "u-lk"), 403], ["Lehrkraft", await w.sitzung(legeLehrkraft(w), "u-einfach"), 403],
+    ["Kind", await w.sitzung(w.p.kind, "u-k1"), 403], ["ohne Sitzung", undefined, 401],
+  ];
+  for (const [wer, cookie, status] of andere) for (const pfad of pfade) {
+    const r = await w.aufruf("GET", pfad, { cookie });
+    assert.ok(status === 403 ? r.status === 403 : r.status === 401 || r.status === 403, `${wer} ${pfad}: ${r.status}`);
+  }
+  const aus = welt({ env: { ...ENV, KONTO_VERWALTUNG: "aus" } });
+  const cAus = await aus.sitzung(aus.p.admin, ADMIN_A);
+  for (const pfad of pfade) assert.equal((await aus.aufruf("GET", pfad, { cookie: cAus })).status, 404, pfad);
+  const ohne = welt({ env: { ...ENV, KONTO_UEBERSICHT: "aus" } });
+  const r = await ohne.aufruf("GET", pfade[0]!, { cookie: await ohne.sitzung(ohne.p.admin, ADMIN_A) });
+  assert.deepEqual([r.status, await code(r)], [404, "uebersicht-aus"]);
 });
 
 test("Schalter aus: /api/verwaltung, die interne Route und die Übersichten der Verwaltung antworten mit 404, die Menüs sind leer", async () => {

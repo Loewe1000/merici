@@ -24,8 +24,12 @@ export const verwaltungHref = {
   rollen: () => "#/rollen",
   /** mit `teil` gleich der Reiter (EINSTELLUNGS_TEILE) */
   einstellungen: (teil?: EinstellungsTeil) => (teil ? `#/einstellungen/${teil}` : "#/einstellungen"),
-  /** Zugriffsprotokoll der fachübergreifenden Ansichten */
+  /** Protokolle: Zugriffe auf die fachübergreifenden Ansichten */
   zugriffe: () => "#/zugriffe",
+  /** Protokolle, Reiter „Änderungen“ an Konten und Rechten (Paket 18.6) */
+  aenderungen: () => "#/zugriffe/aenderungen",
+  /** Was zum Schuljahreswechsel offen ist (Paket 18.5) */
+  schuljahr: () => "#/schuljahr",
   faecher: () => "#/fach",
   fach: (fach: string) => `#/fach/${enc(fach)}`,
   meinZugang: () => "#/mein-zugang",
@@ -51,7 +55,8 @@ export type VerwaltungsZiel =
   | { art: "uebersicht"; teil: string[] }
   | { art: "rollen" }
   | { art: "einstellungen"; teil?: EinstellungsTeil }
-  | { art: "zugriffe" }
+  | { art: "zugriffe"; teil?: "aenderungen" }
+  | { art: "schuljahr" }
   | { art: "fach"; fach?: string }
   | { art: "mein-zugang" }
   | { art: "version" };
@@ -79,7 +84,8 @@ export function verwaltungsZiel(hash: string): VerwaltungsZiel {
       const teil = b === "schule" ? "anmeldung" as const : EINSTELLUNGS_TEILE.find((t) => t === b);
       return teil ? { art: "einstellungen", teil } : { art: "einstellungen" };
     }
-    case "zugriffe": return { art: "zugriffe" };
+    case "zugriffe": return b === "aenderungen" ? { art: "zugriffe", teil: b } : { art: "zugriffe" };
+    case "schuljahr": return { art: "schuljahr" };
     case "fach": return b === undefined ? { art: "fach" } : /^[a-z]{2,20}$/.test(b) && rest.length === 0 ? { art: "fach", fach: b } : { art: "start" };
     case "mein-zugang": return { art: "mein-zugang" };
     case "version": return { art: "version" };

@@ -2,8 +2,8 @@
 import { request } from "./api-basis";
 import { erzeugeStatusSpeicher } from "./shared/konto-admin-status";
 import {
-  liesAntraege, liesAuskunft, liesZugriffe, liesFachSuche, liesFachZuordnungen, liesFreigaben, liesGesamt, liesPersonen, liesStatus, liesVerknuepfenVorpruefung, liesVorpruefung, liesVorschlaege, liesZusammenErgebnis,
-  type AntragZeile, type AuskunftSicht, type FachGriff, type FachPersonZeile, type FachSuchZeile, type FreigabeZeile, type KontoAdminStatus, type PersonZeile, type Seite, type VorschlagZeile, type VerknuepfenVorpruefung, type ZugriffsZeile, type ZusammenErgebnis,
+  liesAenderungen, liesAntraege, liesAuskunft, liesZugriffe, liesFachSuche, liesFachZuordnungen, liesFreigaben, liesGesamt, liesPersonen, liesStatus, liesVerknuepfenVorpruefung, liesVorpruefung, liesVorschlaege, liesZusammenErgebnis,
+  type AenderungsZeile, type AntragZeile, type AuskunftSicht, type FachGriff, type FachPersonZeile, type FachSuchZeile, type FreigabeZeile, type KontoAdminStatus, type PersonZeile, type Seite, type VorschlagZeile, type VerknuepfenVorpruefung, type ZugriffsZeile, type ZusammenErgebnis,
   type ZusammenVorpruefung,
 } from "./shared/konto-admin-types";
 
@@ -103,6 +103,11 @@ export function erzeugeKontoAdminApi(basis = "/api/konto/admin") {
   zugriffe: async (filter: { tage?: number; art?: string; lehrkraft?: string; offset?: number } = {}): Promise<Seite<ZugriffsZeile>> => {
     const antwort = await lesen(`/plattform/zugriffe${abfrage({ tage: filter.tage, art: filter.art, lehrkraft: filter.lehrkraft, offset: filter.offset })}`);
     return seite(antwort, liesZugriffe(antwort));
+  },
+  /** Änderungen an Konten und Rechten (nur Plattform-Admins), 180 Tage, neueste zuerst */
+  aenderungen: async (filter: { tage?: number; art?: string; offset?: number } = {}): Promise<Seite<AenderungsZeile>> => {
+    const antwort = await lesen(`/plattform/aenderungen${abfrage({ tage: filter.tage, art: filter.art, offset: filter.offset })}`);
+    return seite(antwort, liesAenderungen(antwort));
   },
   antragErledigt: (id: string) => senden<{ ok: true }>(`/plattform/antraege/${enc(id)}/erledigt`),
   antragAbgelehnt: (id: string) => senden<{ ok: true }>(`/plattform/antraege/${enc(id)}/abgelehnt`),

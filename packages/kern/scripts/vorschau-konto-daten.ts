@@ -155,6 +155,7 @@ const { trageKlasseEin, beantrageKlasse } = await import("../server/konto/klasse
 const { legeVorschlagAn, schluesselVon } = await import("../server/konto/vorschlaege.ts");
 const { legeVerknuepfungsVorschlagAn } = await import("../server/konto/uebersicht-daten.ts");
 const { sperren } = await import("../server/konto/operationen.ts");
+const { schuljahrVon } = await import("../server/konto/uhr.ts");
 const { legeKontoSitzungAn } = await import("../server/konto/sitzung.ts");
 
 const options = { teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "vorschau" };
@@ -438,7 +439,7 @@ if (letztes === "letztes") {
 
   // gesperrte Personen: drei Kinder aus verschiedenen Klassen (nie das Kind der Vorschau)
   const gesperrt = kinder.filter((k) => k.nr !== demoKind.nr && !k.inaktiv && k.typ === "normal").filter((_, i) => i % 41 === 7).slice(0, 3);
-  for (const k of gesperrt) { const p = personVonSub(kindClaims(k, k.faecher[0]!).sub); if (p) sperren(roh as never, p); }
+  for (const k of gesperrt) { const p = personVonSub(kindClaims(k, k.faecher[0]!).sub); if (p) sperren(roh as never, p, { handelnd: person(l.ada!) }); }
 
   // Schulleitung: Recht „schulzahlen“. Selbstvergabe, die auf eine zweite Person wartet (Mona bittet um „MCP“ in Musik). Dazu ein
   // MCP-Schlüssel für alle Fächer von Nils, Schuleinstellungen mit Abweichungen und Zugriffe der letzten Tage für das Protokoll.
@@ -459,6 +460,36 @@ if (letztes === "letztes") {
       [0, "ada", "klasse", gegenstandKlasse(k7c)], [0, "ada", "kind", gegenstandKind(kindPerson)], [1, "ada", "schule", "schule"], [1, "mona", "klasse", gegenstandKlasse(k6b)],
       [2, "kai", "klasse", gegenstandKlasse(k7a)], [2, "kai", "druck", gegenstandKlasse(k7a)], [4, "sabine", "schule", "schule"], [6, "ada", "export", gegenstandKlasse(k7c)],
     ] as const) protokolliereZugriff(roh as never, person(l[wer]!), art, was, jetzt - tage * TAG);
+  }
+
+  // Protokolle, Reiter „Änderungen“: zu den Einträgen der Schritte oben (handelnde Person) automatische Läufe und Einträge von vor der Erfassung der Person
+  const { kontoAudit, AUDIT_SYSTEM } = await import("../server/konto/audit.ts");
+  {
+    const p = (k: Kind) => personVonSub(kindClaims(k, k.faecher[0]!).sub);
+    const [a, b, c] = kinder.filter((k) => k.klasse.name === "Klasse8b").map(p);
+    const zeit = (tage: number) => new Date(jetzt - tage * TAG).toISOString();
+    kontoAudit(roh as never, "entsperrt", a!, { zahl: 2, zeit: zeit(3), von: person(l.mona!) });
+    kontoAudit(roh as never, "rolle-vergeben", person(l.nils!), { fach: "physik", rolle: "mcp", zeit: zeit(9), von: person(l.ada!) });
+    kontoAudit(roh as never, "recht-widerrufen", person(l.kai!), { fach: "schulzahlen", zeit: zeit(11), von: person(l.mona!) });
+    kontoAudit(roh as never, "bereinigt", null, { zahl: 4, zeit: zeit(1), von: AUDIT_SYSTEM });
+    kontoAudit(roh as never, "person-geloescht", null, { zahl: 2, zeit: zeit(6), von: AUDIT_SYSTEM });
+    kontoAudit(roh as never, "getrennt", b!, { fach: "physik", zeit: zeit(20) });
+    kontoAudit(roh as never, "zusammengefuehrt", c!, { zahl: 1, zeit: zeit(24) });
+
+    // Seite „Schuljahr“: neben den offenen Anträgen und den Klassen ohne Klassenleitung endet eine Klassenleitung und ein Recht für ein Kind bald, und ein
+    // paar Kinder, die nie geübt haben, waren in diesem Schuljahr noch nicht angemeldet
+    const bald = new Date(jetzt + 40 * TAG).toISOString();
+    roh.prepare("UPDATE konto__klassenlehrkraft SET gueltig_bis = ? WHERE person_id = ? AND status = 'aktiv'").run(bald, person(l.mona!));
+    roh.prepare("INSERT INTO konto__klassenlehrkraft_kind (id, lehrkraft_person_id, kind_person_id, schuljahr, status, gesetzt_am, bestaetigt_von, gueltig_bis) VALUES ('vorschau-kk1', ?, ?, ?, 'aktiv', ?, ?, ?)")
+      .run(person(l.lars!), a!, schuljahrVon(jetzt), zeit(30), person(l.ada!), bald);
+    const frueher = new Date(Date.UTC(schuljahrVon(jetzt), 4, 20, 8)).toISOString();
+    for (const k of kinder.filter((x) => x.inaktiv && x !== neuesKind).slice(0, 6)) {
+      const id = p(k);
+      for (const z of roh.prepare("SELECT fach, user_id FROM konto__zuordnung WHERE person_id = ?").all(id) as { fach: Fach; user_id: string }[]) {
+        if (FAECHER.includes(z.fach)) roh.prepare(`UPDATE ${z.fach}__users SET last_login_at = ? WHERE id = ?`).run(frueher, z.user_id);
+      }
+      roh.prepare("UPDATE konto__zuordnung SET created_at = ? WHERE person_id = ?").run(frueher, id);
+    }
   }
 
   // Anmeldedaten der Rollen für das Vorschau-Skript (Claims des Mock-Anbieters) und die Schlüssel für die Adressen

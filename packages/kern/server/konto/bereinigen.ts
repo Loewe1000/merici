@@ -11,13 +11,14 @@
 // sie fällt mit dem Wegfall einer Fach-Person oder 24 Monate nach der letzten Aktivität beider. Sperrmarken gelöschter Kinder (ohne users.id)
 // fallen nur über verfaellt_am.
 // Zweitbestätigungen (konto__freigabe): offene nach verfaellt_am (24 Stunden) auf „verfallen“, entschiedene und verfallene 180 Tage nach der
-// Entscheidung; eine entscheidende Person, die es nicht mehr gibt, verliert ihre ID in entschieden_von. Verknüpfungsanträge (konto__antrag):
+// Entscheidung; eine entscheidende Person, die es nicht mehr gibt, verliert ihre ID in entschieden_von, eine handelnde in konto__audit.von_person_id.
+// Verknüpfungsanträge (konto__antrag):
 // offene 90 Tage nach dem Anlegen, entschiedene 30 Tage nach der Entscheidung (ihr Freitext ist dann schon NULL, hier zur Sicherheit erneut).
 // Klassenleitung (konto__klassenlehrkraft, _kind, Plan 8.1): aktive Zeilen enden am 30.9. (gueltig_bis), offene Anträge nach 30 Tagen (Namen weg), beendete
 // und abgelehnte Zeilen nach 180 Tagen gelöscht; konto__zugriff nach 180 Tagen.
 // Trocken: derselbe Lauf, am Ende zurückgenommen.
 
-import { kontoAudit } from "./audit.ts";
+import { AUDIT_SYSTEM, AUDIT_TAGE, auditVonDa, kontoAudit } from "./audit.ts";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
 import { bereinigeKlassenleitung } from "./klassenlehrkraft.ts";
 import { bereinigeZugriffe } from "./zugriff.ts";
@@ -72,8 +73,8 @@ const zahl = (r: { changes: number | bigint }) => Number(r.changes);
 
 const tabelleDa = (roh: KontoRoh, name: string) => !!eine(roh, "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?", name);
 
-/** Letzte Aktivität einer Fach-Person: der spätere von last_login_at und jüngstem renewed_at; null, wenn es sie nicht gibt */
-function aktivitaet(roh: KontoRoh, fach: string, userId: string, jetzt: string): { da: boolean; zuletzt: string | null; lebendeSitzung: boolean } {
+/** Letzte Aktivität einer Fach-Person: der spätere von last_login_at und jüngstem renewed_at; null, wenn es sie nicht gibt (auch für schuljahr.ts) */
+export function aktivitaet(roh: KontoRoh, fach: string, userId: string, jetzt: string): { da: boolean; zuletzt: string | null; lebendeSitzung: boolean } {
   const u = eine<{ last_login_at: string | null }>(roh, `SELECT last_login_at FROM ${q(`${fach}__users`)} WHERE id = ?`, userId);
   if (!u) return { da: false, zuletzt: null, lebendeSitzung: false };
   let zuletzt = u.last_login_at;
@@ -112,7 +113,7 @@ export function bereinigeKonto(roh: KontoRoh, opt: BereinigenOptionen = {}): Ber
         const fachDa = (fach: string) => (opt.faecher ? opt.faecher.includes(fach) : true) && tabelleDa(roh, `${fach}__users`);
 
         b.sitzungenAbgelaufen = zahl(schreibe(roh, "DELETE FROM konto__sitzung WHERE expires_at < ?", jetztIso));
-        b.auditAlt = zahl(schreibe(roh, "DELETE FROM konto__audit WHERE zeit < ?", vor(jetzt, 180)));
+        b.auditAlt = zahl(schreibe(roh, "DELETE FROM konto__audit WHERE zeit < ?", vor(jetzt, AUDIT_TAGE)));
         // Marke einer gesperrten Person bleibt: sie IST die Sperre der Fach-Sitzungen
         b.abmeldungenAlt = zahl(schreibe(roh, "DELETE FROM konto__abmeldung WHERE zeit < ? AND person_id NOT IN (SELECT id FROM konto__person WHERE state = 'gesperrt')", vor(jetzt, 400)));
         b.vorschlaegeAlt =
@@ -183,8 +184,10 @@ export function bereinigeKonto(roh: KontoRoh, opt: BereinigenOptionen = {}): Ber
 
         // entscheidende Personen, die es nicht mehr gibt (auch die eben entfernten): ID aus der entschiedenen Freigabe nehmen
         schreibe(roh, "UPDATE konto__freigabe SET entschieden_von = NULL WHERE entschieden_von IS NOT NULL AND entschieden_von NOT IN (SELECT id FROM konto__person)");
+        // dasselbe für die handelnde Person im Protokoll: Die Spalte hat keinen Fremdschlüssel (auch der feste Wert „system“ steht dort)
+        if (auditVonDa(roh)) schreibe(roh, "UPDATE konto__audit SET von_person_id = NULL WHERE von_person_id IS NOT NULL AND von_person_id <> ? AND von_person_id NOT IN (SELECT id FROM konto__person)", AUDIT_SYSTEM);
         const entfernt = b.zuordnungenFachPersonFehlt + b.zuordnungenInaktiv;
-        if (entfernt) kontoAudit(roh, "bereinigt", null, { zahl: entfernt, zeit: jetztIso });
+        if (entfernt) kontoAudit(roh, "bereinigt", null, { zahl: entfernt, zeit: jetztIso, von: AUDIT_SYSTEM });
         bericht = b;
         if (trocken) throw ROLLBACK;
       });

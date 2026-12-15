@@ -20,6 +20,12 @@ test("Hash-Routen der Verwaltung: alle Menüeinträge, Übersicht mit Pfad-Teile
   assert.deepEqual(verwaltungsZiel(verwaltungHref.einstellungen("kalender")), { art: "einstellungen", teil: "kalender" });
   assert.deepEqual(verwaltungsZiel("#/einstellungen/unbekannt"), { art: "einstellungen" });
   assert.deepEqual(verwaltungsZiel(verwaltungHref.zugriffe()), { art: "zugriffe" });
+  assert.equal(verwaltungHref.zugriffe(), "#/zugriffe", "die Adresse in Lesezeichen und Hinweisen bleibt");
+  assert.equal(verwaltungHref.aenderungen(), "#/zugriffe/aenderungen");
+  assert.deepEqual(verwaltungsZiel(verwaltungHref.aenderungen()), { art: "zugriffe", teil: "aenderungen" });
+  assert.deepEqual(verwaltungsZiel("#/zugriffe/unbekannt"), { art: "zugriffe" });
+  assert.equal(verwaltungHref.schuljahr(), "#/schuljahr");
+  assert.deepEqual(verwaltungsZiel(verwaltungHref.schuljahr()), { art: "schuljahr" });
   assert.deepEqual(verwaltungsZiel(verwaltungHref.meinZugang()), { art: "mein-zugang" });
   assert.deepEqual(verwaltungsZiel(verwaltungHref.version()), { art: "version" });
   assert.deepEqual(verwaltungsZiel(verwaltungHref.faecher()), { art: "fach" });

@@ -91,7 +91,9 @@ Musik) zu einer Konto-Person, damit sich die Person nur einmal anmelden muss und
   Ein Anmeldecode oder ein lokales Konto bekommt dadurch
   keinen Zugang zu einem anderen Fach.
 - Wer verknüpfen darf: nur [die benannten Plattform-Administratorinnen und -Administratoren]. Heikle Vorgänge (Lehrkräfte, verschiedene Rollen,
-  Sperren) bestätigt eine zweite Person, sobald es mindestens zwei gibt. Jeder Vorgang steht im Protokoll (nur Zahlen und Kennungen, keine Namen).
+  Sperren) bestätigt eine zweite Person, sobald es mindestens zwei gibt. Jeder Vorgang steht im Protokoll, mit der Kennung der betroffenen und der
+  handelnden Person (nur Zahlen und Kennungen, keine Namen; bei automatischen Läufen „system“ statt einer Person). Einsehen kann es nur die Plattform-Administration,
+  die Namen löst Merici erst beim Anzeigen auf. Frist: 180 Tage. Wird eine Person gelöscht, entfallen ihre Kennungen darin sofort.
 - Eltern, Kinder und Lehrkräfte können die Verknüpfung über [Kontakt] prüfen und lösen lassen. Gelöst wird sie von der Plattform-Administration, das Paar
   wird danach nie wieder automatisch verknüpft.
 
@@ -123,7 +125,7 @@ sobald sie bearbeitet sind.
 Mit gemeinsamem Konto kommen diese Fristen hinzu (der Aufräumlauf des Betreibers wendet sie an):
 
 - Konto-Sitzungen laufen nach [30] Tagen ab (gleitend) und werden beim Abmelden und beim Aufräumen entfernt.
-- Das Protokoll des Kontos (Verknüpfen, Trennen, Sperren) und das Zugriffsprotokoll der Übersichten werden nach 180 Tagen gelöscht.
+- Das Protokoll des Kontos (Verknüpfen, Trennen, Sperren, Klassenleitung, Rollen, Rechte, Schuleinstellungen, jeweils mit der Kennung der handelnden Person) und das Zugriffsprotokoll der Übersichten werden nach 180 Tagen gelöscht.
 - Abmelde-Marken (damit eine Abmeldung überall wirkt) werden nach 400 Tagen gelöscht.
 - Die Sperrmarke eines gelöschten Kindes im Vorschlags-Bestand (nur ein Hash, kein Klartext) bleibt bis zum Ende des Schuljahres, höchstens 12 Monate.
 - Zweifelsfälle (Vorschläge zur Verknüpfung): bestätigte 180 Tage nach der Entscheidung, offene nach einem Jahr.

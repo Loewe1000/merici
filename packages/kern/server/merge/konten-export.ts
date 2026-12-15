@@ -13,7 +13,7 @@
 // jede Fach-Person mit dem Griff (Fach, users.id) und ihren Identitätsschlüsseln (iserv_uuid, Aussteller und sub). Der Griff bleibt beim Rückweg
 // stabil, weil Fach-Tabellen nie angefasst werden (merge/kopieren.ts); er ist der einzige Schlüssel für Kinder ohne iserv_uuid und sub (Code,
 // Einladung, CSV). Zeilen verweisen auf Personen über „p1“, „p2“ … (nur Nummern in dieser Datei); wer entschieden hat (entschieden_von,
-// bestaetigt_von, vergeben_von), steht als Schlüssel der Person („u:<iserv_uuid>“), nie als Konto-ID. konten-import findet die Personen über diese
+// bestaetigt_von, vergeben_von, im Audit von_person_id), steht als Schlüssel der Person („u:<iserv_uuid>“), nie als Konto-ID. konten-import findet die Personen über diese
 // Schlüssel wieder.
 //
 // STAND: Die Datei trägt Zeilenzahl und SHA-256 je Abschnitt der Entscheidungen (ohne Audit) und einen Gesamt-Hash, so berechnet, dass er nur
@@ -28,6 +28,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { auditVonDa } from "../konto/audit.ts";
 import { KONTO_SCHEMA_VERSION } from "../konto/schema.ts";
 import { KontoFehler } from "../konto/operationen.ts";
 import { zielPerson } from "../konto/personen.ts";
@@ -132,6 +133,8 @@ export interface ExportAudit {
   person: string[] | null;
   fach: string | null;
   zahl: number | null;
+  /** handelnde Person: Schlüssel („u:<iserv_uuid>“), „system“ oder null (nicht erfasst); fehlt in Dateien vor Paket 18.6 und wird wie `person` nicht zurückgespielt */
+  von?: string | null;
 }
 /** Gültiger MCP-Schlüssel für alle Fächer (Paket 17.6): nur der SHA-256, nie der Schlüssel */
 export interface ExportMcpSchluessel {
@@ -369,10 +372,14 @@ export function liesEntscheidungen(db: DatabaseSync): { inhalt: Entscheidungen; 
     mcpListe.push({ person: p, id: z.id, hash: z.hash, scopes: z.scopes, faecher: z.faecher, name: z.name, created_at: z.created_at, last_used_at: z.last_used_at });
   }
 
-  const audit: ExportAudit[] = alle<{ zeit: string; art: string; person_id: string | null; fach: string | null; zahl: number | null }>(db, "SELECT zeit, art, person_id, fach, zahl FROM konto__audit ORDER BY id").map((a) => {
+  // eine Datei, die seit dem Wechsel des Codes noch kein Start geöffnet hat, kennt die Spalte der handelnden Person noch nicht
+  const mitVon = auditVonDa(db);
+  const audit: ExportAudit[] = alle<{ zeit: string; art: string; person_id: string | null; fach: string | null; zahl: number | null; von_person_id: string | null }>(
+    db, `SELECT zeit, art, person_id, fach, zahl, ${mitVon ? "von_person_id" : "NULL AS von_person_id"} FROM konto__audit ORDER BY id`,
+  ).map((a) => {
     const m = a.person_id ? (je.get(ziel(a.person_id)) ?? []) : [];
     const sch = [...new Set(m.flatMap((x) => x.schluessel))];
-    return { zeit: a.zeit, art: a.art, person: sch.length ? sch : null, fach: a.fach, zahl: a.zahl };
+    return { zeit: a.zeit, art: a.art, person: sch.length ? sch : null, fach: a.fach, zahl: a.zahl, von: von(a.von_person_id) };
   });
 
   const stichtage: Record<string, string> = {};

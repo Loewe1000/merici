@@ -158,6 +158,16 @@
   .ka-knoepfe { justify-content: flex-start; margin-top: 4px; }
   .ka-karte-kopf .row-title { padding-top: 0; }
 }
+/* Änderungen: auf schmalen Geräten je Eintrag eine Karte mit der Beschriftung links (wie die Rollen), im Druck immer die Tabelle */
+@media screen and (max-width: 899px) {
+  .ka-tabelle--karten, .ka-tabelle--karten tbody, .ka-tabelle--karten tr, .ka-tabelle--karten td { display: block; }
+  .ka-tabelle--karten thead { display: none; }
+  .ka-tabelle--karten tr { margin-bottom: 10px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+  .ka-tabelle--karten td { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0 12px; padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; white-space: normal; }
+  .ka-tabelle--karten td.ka-leer { display: none; }
+  .ka-tabelle--karten td:last-child { border-bottom: 0; }
+  .ka-tabelle--karten td::before { content: attr(data-label); font-weight: 600; font-size: .92rem; }
+}
 /* Personen: offene Anmeldecodes als Marke in der Zeile; „Sperren“ als eingreifende Aktion rot abgesetzt; das Kreuz zum Leeren der Suche in der
    Textfarbe (Safari zeichnet es sonst blau, der Fokusring der Plattform ist grün) */
 .ka-badge-codes { margin-left: 8px; background: #fdf3d6; color: #6b4e00; border-color: #e5c867; }

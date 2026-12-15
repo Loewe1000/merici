@@ -55,7 +55,7 @@ test("deleteStudent mit Konto: Fach-Zeile und Konto-Spuren weg, Sperrmarke gegen
     const db = openDatabase(datei);
     const person = aufbau(db);
     roh(db).prepare("INSERT INTO konto__antrag (id, created_at, person_id, fach, kind_user_id, ziel_fach, text, status) VALUES ('a1', ?, (SELECT person_id FROM konto__zuordnung WHERE user_id = 't'), ?, 'k1', ?, 'Anna M.', 'offen')").run(nowIso(), eigenesFach(db), anderesFach(db));
-    const name = deleteStudent(db, "k1").name;
+    const name = deleteStudent(db, "k1", null).name;
     assert.equal(name, "Name k1");
     assert.equal(get(db, "SELECT 1 AS x FROM users WHERE id = 'k1'"), undefined);
     assert.equal(konto(db, "SELECT * FROM konto__zuordnung WHERE user_id = 'k1'").length, 0);
@@ -67,7 +67,19 @@ test("deleteStudent mit Konto: Fach-Zeile und Konto-Spuren weg, Sperrmarke gegen
     assert.ok(prot.eintraege.some((e) => e.art === "kind-geloescht"));
     assert.ok(!fs.readFileSync(path.join(ordner, PROTOKOLL_DATEI), "utf8").includes("uuid-k1"), "kein Klartext im Protokoll");
     // die Lehrkraft lässt sich so nicht löschen, und das Löschen ist kein Entsperren der Sperrmarken-Kette
-    assert.throws(() => deleteStudent(db, "t"), /gibt es nicht/);
+    assert.throws(() => deleteStudent(db, "t", null), /gibt es nicht/);
+  });
+});
+
+test("deleteStudent mit Konto: Im Protokoll steht die Lehrkraft, die löscht, ohne Angabe oder ohne Konto-Person bleibt das Feld leer", async () => {
+  await mitUmgebung(MIT, () => {
+    for (const von of ["t", "ohne-konto", null]) {
+      const db = openDatabase(":memory:");
+      aufbau(db);
+      const t = konto(db, "SELECT person_id FROM konto__zuordnung WHERE user_id = 't'")[0].person_id as string;
+      deleteStudent(db, "k1", von);
+      assert.deepEqual(konto(db, "SELECT von_person_id FROM konto__audit WHERE art = 'fach-person-geloescht'").map((z) => z.von_person_id), [von === "t" ? t : null], String(von));
+    }
   });
 });
 
@@ -77,7 +89,7 @@ test("deleteStudent mit Konto: Löschprotokoll nicht schreibbar, dann 503 und al
     const db = openDatabase(datei);
     aufbau(db);
     fs.mkdirSync(path.join(ordner, PROTOKOLL_DATEI));
-    assert.throws(() => deleteStudent(db, "k1"), (e) => (e as { status?: number }).status === 503);
+    assert.throws(() => deleteStudent(db, "k1", null), (e) => (e as { status?: number }).status === 503);
     assert.ok(get(db, "SELECT 1 AS x FROM users WHERE id = 'k1'"), "Fach-Zeile noch da");
     assert.equal(konto(db, "SELECT * FROM konto__zuordnung WHERE user_id = 'k1'").length, 1);
     assert.equal(konto(db, "SELECT * FROM konto__identitaet WHERE user_id = 'k1'").length, 1);
@@ -92,13 +104,13 @@ test("deleteStudent mit dem letzten Fach-Konto: die Person fällt weg; ohne Kont
     roh(db).prepare("DELETE FROM konto__zuordnung WHERE fach = ?").run(anderesFach(db));
     roh(db).prepare("DELETE FROM konto__identitaet WHERE fach = ?").run(anderesFach(db));
     const vorher = konto(db, "SELECT count(*) AS n FROM konto__person")[0].n as number;
-    deleteStudent(db, "k1");
+    deleteStudent(db, "k1", null);
     assert.equal(konto(db, "SELECT count(*) AS n FROM konto__person")[0].n, vorher - 1);
   });
   await mitUmgebung(OHNE, () => {
     const db = openDatabase(":memory:");
     run(db, "INSERT INTO users (id, sub, name, role, origin, created_at) VALUES ('k1', 's', 'Kind', 'student', 'iserv', ?)", nowIso());
-    assert.equal(deleteStudent(db, "k1").name, "Kind");
+    assert.equal(deleteStudent(db, "k1", null).name, "Kind");
     assert.equal(get(db, "SELECT 1 AS x FROM users WHERE id = 'k1'"), undefined);
   });
 });

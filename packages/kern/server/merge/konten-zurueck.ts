@@ -16,7 +16,7 @@
 //     IServ brauchen dann neue Karten je Fach;
 //   - die Push-Abos der Merici-App an der Wurzel (konto__push_abo): Die installierte App bekommt still keine Mitteilungen mehr;
 //   - die Einstellungen „In allen Fächern“ der Mitteilungen (konto__benachrichtigung): Es gelten wieder die Einstellungen je Fach (push_prefs);
-//   - Konto-Sitzungen, Codes-Sitzungsvermerke und das Audit (bleibt nur in der Sicherung).
+//   - Konto-Sitzungen, Codes-Sitzungsvermerke und das Audit samt der handelnden Person (bleibt nur in der Sicherung und, mit Schlüsseln statt Konto-IDs, in der Exportdatei).
 // Vor dem Rückweg die Lehrkräfte informieren (apps/merici-alle/README.md, Abschnitt „Konten: Export und Rückweg“).
 //
 // Ablauf (Plan 4.4, Runde 6; nur bei gestopptem Container, die Datei wird gesperrt, läuft noch etwas, bricht der Befehl mit „laeuft“ ab):

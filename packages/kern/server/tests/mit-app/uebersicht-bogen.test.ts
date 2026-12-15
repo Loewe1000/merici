@@ -162,7 +162,7 @@ test("Bogen: Rechte. Fremd, beantragt, abgelaufen, widerrufen, Einzelkind und sc
   await fall("Recht an einer anderen Klasse", (w) => { trageKlasseEin(w.roh, { personId: w.p.l2, gruppenKey: KL8A, von: w.p.admin, jetzt: Date.now() }); }, 404, "nicht-gefunden");
   await fall("beantragt", (w) => { beantrageKlasse(w.roh, { personId: w.p.l2, gruppenKey: KL7B, antragstellerName: "L", jetzt: Date.now() }); }, 403, "keine-berechtigung");
   await fall("abgelaufen", (w) => { w.roh.prepare("UPDATE konto__klassenlehrkraft SET gueltig_bis = '2020-09-30T00:00:00.000Z'").run(); }, 403, "keine-berechtigung", "l1");
-  await fall("widerrufen", (w) => { widerrufeKlasse(w.roh, w.eintrag.id, Date.now()); }, 403, "keine-berechtigung", "l1");
+  await fall("widerrufen", (w) => { widerrufeKlasse(w.roh, w.eintrag.id, Date.now(), w.p.admin); }, 403, "keine-berechtigung", "l1");
   await fall("Einzelkind-Recht an genau diesem Kind", (w) => {
     w.roh.prepare("INSERT INTO konto__klassenlehrkraft_kind (id, lehrkraft_person_id, kind_person_id, schuljahr, status, gesetzt_am, gueltig_bis) VALUES ('e1', ?, ?, 2026, 'aktiv', ?, '2099-09-30T00:00:00.000Z')").run(w.p.l2, w.p.k1, new Date().toISOString());
   }, 404, "nicht-gefunden");

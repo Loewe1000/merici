@@ -43,12 +43,13 @@ export function restoreToClass(db: Db, classId: string, studentId: string): void
  * Kind mit allen Daten löschen (nur Schüler:innen-Konten; Admin-Prüfung im Aufrufer). Gibt es das gemeinsame Konto (seine Tabellen in der Gesamtdatei), läuft die
  * Löschkette in DERSELBEN Transaktion (konto/loeschkette.ts: Zuordnung, Identität, Sperrmarke, Vorschläge, Person) und schreibt zuletzt
  * das Löschprotokoll; scheitert eines davon, bleibt das Kind unverändert da. Ohne Konto-Schema genau wie vorher.
+ * `vonUserId`: die löschende Admin-Lehrkraft, für das Protokoll des Kontos; Pflicht, damit keine App sie vergisst (null: nicht bekannt).
  */
-export function deleteStudent(db: Db, studentId: string): { name: string } {
+export function deleteStudent(db: Db, studentId: string, vonUserId: string | null): { name: string } {
   const user = get<{ name: string; role: string }>(db, "SELECT name, role FROM users WHERE id = ?", studentId);
   if (!user || user.role !== "student") throw new HttpError(404, "Dieses Kind gibt es nicht (mehr).");
   transaction(db, () => {
-    const kette = kontoLoeschkette(db, studentId);
+    const kette = kontoLoeschkette(db, studentId, { vonUserId });
     run(db, "DELETE FROM users WHERE id = ? AND role = 'student'", studentId);
     if (kette) {
       try {

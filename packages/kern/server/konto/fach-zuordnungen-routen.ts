@@ -54,7 +54,7 @@ export function fachZuordnungenRouten(deps: FachZuordnungenDeps): Hono {
     const { k, s, fach } = await alsFachAdmin(c);
     if (!s.frisch) throw new HttpError(403, FRISCH_NOETIG, { code: "konto-frisch" });
     const userId = text((await readJson(c)).userId, "Person");
-    return kontoPruefung(() => c.json(trenneAlsFachAdmin(k, fach, userId, new Date(deps.jetzt()).toISOString())));
+    return kontoPruefung(() => c.json(trenneAlsFachAdmin(k, fach, userId, new Date(deps.jetzt()).toISOString(), s.personId)));
   });
 
   return app;

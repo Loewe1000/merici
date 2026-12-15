@@ -16,7 +16,7 @@
 
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { kontoAudit } from "./audit.ts";
+import { AUDIT_SYSTEM, kontoAudit } from "./audit.ts";
 import { alle, eine, inTransaktion, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type KontoRoh } from "./db.ts";
 import { klassenDerLehrkraft, schreibeKlassen } from "./klasse.ts";
 import { kontoSchichtAktiv } from "./schalter.ts";
@@ -59,6 +59,9 @@ export function zielPerson(roh: KontoRoh, id: string): string {
   }
   throw new Error("Zusammenführung von Personen ist zyklisch");
 }
+
+/** Gegenrichtung: die Person und alle in sie zusammengeführten (über merged_into, auch über mehrere Stufen), als SQL mit einem Parameter (Zielperson) */
+export const KETTE = "WITH RECURSIVE kette(id) AS (SELECT ? UNION SELECT p.id FROM konto__person p JOIN kette ON p.merged_into = kette.id)";
 
 /** Die Konto-Person einer Fach-Person (Zielperson) oder null, wenn sie keine Zuordnung hat */
 export function personDerFachPerson(roh: KontoRoh, fach: string, userId: string): string | null {
@@ -132,7 +135,7 @@ function kennungAbgleichen(roh: KontoRoh, personId: string, fach: string, l: { u
   }
   if (geaendert) {
     schreibe(roh, "UPDATE konto__identitaet SET sub = ?, iserv_uuid = ?, updated_at = ? WHERE fach = ? AND user_id = ?", sub, uuid, jetzt, fach, l.userId);
-    kontoAudit(roh, "kennung-geaendert", personId, { fach, zahl: geaendert, zeit: jetzt });
+    kontoAudit(roh, "kennung-geaendert", personId, { fach, zahl: geaendert, zeit: jetzt, von: AUDIT_SYSTEM });
   }
   return zweifel;
 }
@@ -153,7 +156,7 @@ function rolleAbgleichen(roh: KontoRoh, personId: string, fach: string, userId: 
 function ersetzeVerwaiste(roh: KontoRoh, alt: IdentRow, fach: string, neuUser: string, jetzt: string) {
   schreibe(roh, "UPDATE konto__zuordnung SET user_id = ? WHERE fach = ? AND user_id = ?", neuUser, fach, alt.user_id);
   schreibe(roh, "UPDATE konto__identitaet SET user_id = ?, updated_at = ? WHERE fach = ? AND user_id = ?", neuUser, jetzt, fach, alt.user_id);
-  kontoAudit(roh, "zuordnung-ersetzt", zielPerson(roh, alt.person_id), { fach, zeit: jetzt });
+  kontoAudit(roh, "zuordnung-ersetzt", zielPerson(roh, alt.person_id), { fach, zeit: jetzt, von: AUDIT_SYSTEM });
 }
 
 function fachPersonDa(db: DatabaseSync, userId: string): boolean {

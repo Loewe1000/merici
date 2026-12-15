@@ -10,7 +10,7 @@ import { standardArten } from "./mail/prefs.ts";
 export function einstellungenQuelle(db: Db): EinstellungenQuelle {
   return {
     arten: standardArten,
-    fachFerien: () => { try { return listFachFerien(db); } catch { return []; } },
+    fachFerien: () => listFachFerien(db),
     schulnameFach: () => getSetting(db, SETTING_SCHOOL_NAME),
     ferienGeaendert: () => loadFerien(db),
   };

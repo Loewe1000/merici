@@ -1,66 +1,49 @@
 // Prüfspur des Kontos: nur Ereignisse (Zusammenführen, Trennen, Sperren, geänderte Kennung), nie ein Eintrag je Anmeldung.
-// Nur person_id (wird beim Löschen der Person NULL), der Fachname und eine Zahl: keine Fach-user_id, keine Namen, keine Schlüsselwerte.
+// Nur Konto-IDs (person_id: die betroffene, von_person_id: die handelnde Person), der Fachname und eine Zahl: keine Fach-user_id, keine Namen, keine
+// Schlüsselwerte. Beide IDs werden beim Löschen der Person NULL (Löschkette, Aufräumlauf). von_person_id hat drei Zustände: eine Konto-Person, der feste
+// Wert `system` (automatischer Lauf oder Betreiberwerkzeug) und NULL (nicht erfasst: ältere Einträge und Vorgänge, deren Person nicht bekannt ist).
+// Beim Zusammenführen bleiben beide IDs an der aufgegebenen Person stehen, erst das Anzeigen folgt merged_into (zielPerson).
 // Frist 180 Tage (Aufräumlauf, Plan 5.1, kommt mit dem Aufräumen der Konto-Sitzungen).
 
-import { schreibe, type KontoRoh } from "./db.ts";
+import { AUDIT_ARTEN, type AuditArt } from "../../src/shared/konto-audit-arten.ts";
+import { alle, eine, schreibe, type KontoRoh, type Wert } from "./db.ts";
 
-export const AUDIT_ARTEN = [
-  "kennung-geaendert",
-  "zuordnung-ersetzt",
-  "zusammengefuehrt",
-  "getrennt",
-  "gesperrt",
-  "entsperrt",
-  /** Zusammenführen über Rollen hinweg mit zweiter Bestätigung (2.5, 2.6): ein eigener Eintrag zusätzlich zu „zusammengefuehrt“ */
-  "zusammengefuehrt-rollenausnahme",
-  /** Manuelle Verknüpfung durch Plattform-Admins (Paket 13): Zahl der Konto-Personen, die dabei erst entstanden sind (Fach-Personen ohne Konto-Person, etwa Code-Kinder), zusätzlich zu „zusammengefuehrt“ */
-  "manuell-verknuepft",
-  /** Aufräumlauf oder konten-bereinigen: Zahl der entfernten Zuordnungen */
-  "bereinigt",
-  /** Zusammenführen: Zahl der Einzelkind-Rechte, die auf die Zielperson übergingen (2.9, Bestätigung der Plattform-Admins) */
-  "einzelkind-rechte-umgehaengt",
-  /** Löschen einer Fach-Person (Löschkette in deleteStudent): nur Fach und Zahl, die Person selbst fällt meist mit weg */
-  "fach-person-geloescht",
-  /** Einzelbetrieb (weniger als zwei Plattform-Admins in KONTO_ADMIN_UUIDS): die Zweitbestätigung entfiel, die Operation lief mit einer Person (2.5) */
-  "zweitbestaetigung-entfallen",
-  /** Zweifelsfall abgelehnt: Paar kommt auf die Sperrliste (nur Fachname) */
-  "vorschlag-abgelehnt",
-  /** Auskunft und Löschen über alle Fächer (Betreiberwerkzeug): Person und alle ihre Fach-Personen gelöscht, Zahl der Fach-Personen */
-  "person-geloescht",
-  /** konten-import hat Entscheidungen zurückgespielt (Zahl der wiedergefundenen Personen): ersetzt Zeilen des letzten Migrationslaufs, sein Nachweis darf danach abweichen */
-  "konten-import",
-  /** Klassenleitung (Plan 8.1): Person ist die Lehrkraft, bzw. bei Einzelkind-Rechten die Lehrkraft des Rechts; keine Namen, keine Klasse */
-  "klassenlehrkraft-bestaetigt",
-  /** bestätigt durch eine bereits bestätigte Klassenlehrkraft derselben Klasse (KLASSENLEHRKRAFT_BESTAETIGUNG=zweite-lehrkraft, nur Kette) */
-  "klassenlehrkraft-kette",
-  "klassenlehrkraft-eingetragen",
-  "klassenlehrkraft-abgelehnt",
-  "klassenlehrkraft-beendet",
-  "klassenlehrkraft-widerrufen",
-  "einzelkind-recht-bestaetigt",
-  "einzelkind-recht-abgelehnt",
-  "einzelkind-recht-beendet",
-  /** Recht ansicht-admin oder schulzahlen (konto__recht): vergeben und widerrufen, die Person ist die Berechtigte */
-  "recht-vergeben",
-  "recht-widerrufen",
-  /** Anmeldecode der Konto-Person ausgestellt (Paket 15): Person ist das Kind, Fach das ausstellende Fach, keine Lehrkraft */
-  "code-ausgestellt",
-  /** alle Codes einer Person zurückgezogen (Plattform-Admins): Zahl der Codes */
-  "codes-zurueckgezogen",
-  /** Rolle in einem Fach vergeben oder entzogen (Paket 17.2, Verwaltung an der Wurzel): Person ist die Berechtigte, Fach und Rolle, keine Namen */
-  "rolle-vergeben",
-  "rolle-entzogen",
-  /** Schuleinstellung für alle Fächer oder eine Abweichung je Fach geändert (Paket 17.3): Person hat geändert, Fach (leer: alle Fächer), der Schlüssel
-   *  steht in der Spalte rolle (schulname, ferien, mitteilungen-standard, email-standard), nie der Wert */
-  "schuleinstellung-geaendert",
-] as const;
-export type AuditArt = (typeof AUDIT_ARTEN)[number];
+export { AUDIT_ARTEN, type AuditArt };
 
-export function kontoAudit(roh: KontoRoh, art: AuditArt, person: string | null, opt: { fach?: string; zahl?: number; zeit?: string; rolle?: string } = {}) {
-  if (opt.rolle !== undefined) {
-    // Spalte rolle (nachgetragen, schema.ts): nur die Einträge zu Rollen je Fach (Rolle) und zu Schuleinstellungen (Schlüssel) tragen sie
-    schreibe(roh, "INSERT INTO konto__audit (zeit, art, person_id, fach, zahl, rolle) VALUES (?, ?, ?, ?, ?, ?)", opt.zeit ?? new Date().toISOString(), art, person, opt.fach ?? null, opt.zahl ?? null, opt.rolle);
-    return;
-  }
-  schreibe(roh, "INSERT INTO konto__audit (zeit, art, person_id, fach, zahl) VALUES (?, ?, ?, ?, ?)", opt.zeit ?? new Date().toISOString(), art, person, opt.fach ?? null, opt.zahl ?? null);
+/** Handelnde Person eines automatischen Laufs oder eines Betreiberwerkzeugs */
+export const AUDIT_SYSTEM = "system";
+
+/**
+ * Hat die Datei schon die Spalte von_person_id? Sie kommt mit dem nächsten Start dazu (schema.ts). Das Werkzeug und die Löschkette laufen auch auf einer
+ * Datei, die seit dem Wechsel des Codes noch kein Start geöffnet hat (Konto-Schicht aus): Dort bleibt die handelnde Person weg, der Vorgang gelingt.
+ */
+export const auditVonDa = (roh: KontoRoh): boolean => alle<{ name: string }>(roh, "PRAGMA table_info(konto__audit)").some((s) => s.name === "von_person_id");
+
+/** `von`: Konto-Person, die den Vorgang ausgelöst (bei Zweitbestätigung: bestätigt) hat, oder AUDIT_SYSTEM; ohne Angabe „nicht erfasst“ */
+export interface AuditAngaben { fach?: string; zahl?: number; zeit?: string; rolle?: string; von?: string | null }
+
+export function kontoAudit(roh: KontoRoh, art: AuditArt, person: string | null, opt: AuditAngaben = {}) {
+  const spalten: [string, Wert][] = [["zeit", opt.zeit ?? new Date().toISOString()], ["art", art], ["person_id", person], ["fach", opt.fach ?? null], ["zahl", opt.zahl ?? null]];
+  // Spalte rolle (nachgetragen, schema.ts): nur die Einträge zu Rollen je Fach (Rolle) und zu Schuleinstellungen (Schlüssel) tragen sie
+  if (opt.rolle !== undefined) spalten.push(["rolle", opt.rolle]);
+  if (opt.von && auditVonDa(roh)) spalten.push(["von_person_id", opt.von]);
+  schreibe(roh, `INSERT INTO konto__audit (${spalten.map(([s]) => s).join(", ")}) VALUES (${spalten.map(() => "?").join(", ")})`, ...spalten.map(([, w]) => w));
+}
+
+/** Aufbewahrung des Protokolls in Tagen (bereinigen.ts) */
+export const AUDIT_TAGE = 180;
+
+export interface AuditZeile { id: number; zeit: string; art: AuditArt; personId: string | null; fach: string | null; zahl: number | null; rolle: string | null; von: string | null }
+
+/** Das Protokoll zum Lesen (nur Plattform-Admins, die Route prüft das): neueste zuerst, höchstens AUDIT_TAGE zurück, eine Seite und die Zahl aller Treffer */
+export function leseAudit(roh: KontoRoh, o: { jetztMs: number; tage?: number; art?: AuditArt; limit: number; offset: number }): { zeilen: AuditZeile[]; gesamt: number } {
+  const ab = new Date(o.jetztMs - Math.min(o.tage ?? AUDIT_TAGE, AUDIT_TAGE) * 86_400_000).toISOString();
+  const wo = `zeit >= ?${o.art ? " AND art = ?" : ""}`;
+  const args: Wert[] = [ab, ...(o.art ? [o.art] : [])];
+  const gesamt = eine<{ n: number }>(roh, `SELECT count(*) AS n FROM konto__audit WHERE ${wo}`, ...args)!.n;
+  const zeilen = alle<AuditZeile>(
+    roh, `SELECT id, zeit, art, person_id AS personId, fach, zahl, rolle, ${auditVonDa(roh) ? "von_person_id" : "NULL"} AS von FROM konto__audit WHERE ${wo} ORDER BY zeit DESC, id DESC LIMIT ? OFFSET ?`,
+    ...args, o.limit, o.offset,
+  );
+  return { zeilen, gesamt };
 }

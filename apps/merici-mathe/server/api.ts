@@ -817,7 +817,7 @@ export function apiRoutes(deps: ApiDeps) {
   app.delete("/admin/students/:studentId", (c) => {
     const user = requireTeacher(c);
     if (!isAdmin(user, config)) throw new HttpError(403, "Kinder mit allen Daten löschen können nur Admins.");
-    return c.json({ ok: true as const, ...deleteStudent(db, c.req.param("studentId")) });
+    return c.json({ ok: true as const, ...deleteStudent(db, c.req.param("studentId"), user.id) });
   });
 
   app.post("/classes/:id/roster", async (c) => {

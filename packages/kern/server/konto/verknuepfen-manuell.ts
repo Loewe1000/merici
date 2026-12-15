@@ -132,7 +132,7 @@ function innen(roh: KontoRoh, a: FachGriff, b: FachGriff, opt: VerknuepfenOption
   const { pa, pb } = vorbereiten(roh, a, b, { faecher: opt.faecher, von: opt.von, jetzt });
   const e = zusammenfuehrenInTransaktion(roh, pa.personId, pb.personId, { ...opt, jetzt });
   const neu = (pa.neu ? 1 : 0) + (pb.neu ? 1 : 0);
-  if (neu) kontoAudit(roh, "manuell-verknuepft", e.ziel, { zahl: neu, zeit: jetzt });
+  if (neu) kontoAudit(roh, "manuell-verknuepft", e.ziel, { zahl: neu, zeit: jetzt, von: opt.handelnd });
   return { ...e, neuAngelegt: neu };
 }
 

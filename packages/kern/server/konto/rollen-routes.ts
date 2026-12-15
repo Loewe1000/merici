@@ -122,9 +122,9 @@ export function rollenRouten(deps: RollenRoutenDeps): Hono {
     });
   };
 
-  /** Nach einer wirksamen Änderung: Audit und Mitteilung (die Mitteilung läuft nebenher, ein Fehler dort ändert nichts am Ergebnis) */
-  const nachher = (k: KontoKontext, a: { fach: string; person: string; rolle: string; vergeben: boolean }) => {
-    kontoAudit(k.roh, a.vergeben ? "rolle-vergeben" : "rolle-entzogen", a.person, { fach: a.fach, rolle: a.rolle, zeit: jetztIso() });
+  /** Nach einer wirksamen Änderung: Audit (`von`: wer gesetzt oder bestätigt hat) und Mitteilung (die Mitteilung läuft nebenher, ein Fehler dort ändert nichts am Ergebnis) */
+  const nachher = (k: KontoKontext, von: string, a: { fach: string; person: string; rolle: string; vergeben: boolean }) => {
+    kontoAudit(k.roh, a.vergeben ? "rolle-vergeben" : "rolle-entzogen", a.person, { fach: a.fach, rolle: a.rolle, zeit: jetztIso(), von });
     void sendeKontoMitteilung(k.roh, a.person, a.fach, { title: "Ihre Rechte", body: rollenMitteilung(fachName(a.fach), a.rolle, a.vergeben) }, { env: env(), send: deps.sende });
   };
 
@@ -203,7 +203,7 @@ export function rollenRouten(deps: RollenRoutenDeps): Hono {
     const r = await setzeImFach(k, s.personId, plattform, a);
     if (!r.ok) throw fachFehler(a.fach, r);
     const geaendert = r.body?.geaendert === true;
-    if (geaendert) kontoPruefung(() => nachher(k, a));
+    if (geaendert) kontoPruefung(() => nachher(k, s.personId, a));
     return c.json({ ok: true as const, geaendert });
   });
 
@@ -225,7 +225,7 @@ export function rollenRouten(deps: RollenRoutenDeps): Hono {
       throw fachFehler(a.fach, r);
     }
     const geaendert = r.body?.geaendert === true;
-    if (geaendert) kontoPruefung(() => nachher(k, a));
+    if (geaendert) kontoPruefung(() => nachher(k, s.personId, a));
     return c.json({ ok: true as const, geaendert });
   });
 

@@ -20,6 +20,7 @@ import { loescheKontoSpuren } from "../konto/loeschkette.ts";
 import { personDerFachPerson } from "../konto/personen.ts";
 import { liesProtokoll, protokollHash, spurenJeHash, wirksamerStand } from "../konto/loeschprotokoll.ts";
 import { schluesselHash, sperrSalz } from "../konto/vorschlaege.ts";
+import { AUDIT_SYSTEM, kontoAudit } from "../konto/audit.ts";
 import { ensureKontoSchema, kontoSchemaInTransaktion, rueckwegMarke } from "../konto/schema.ts";
 import { FachDatabase } from "../fach-db/fach-database.ts";
 import { inTransaktion } from "../konto/db.ts";
@@ -788,6 +789,30 @@ test("Export ohne Schuleinstellungen: leerer und fehlender Abschnitt ergeben den
   delete ohne.schulEinstellungen;
   assert.equal(berechneStand(ohne).gesamt, b.stand.gesamt);
   assert.equal("schulEinstellungen" in b.stand.abschnitte, false);
+});
+
+test("Handelnde Person im Protokoll (Paket 18.6): im Export als Schlüssel, „system“ bleibt; eine ältere Datei ohne das Feld hat denselben Stand und lässt sich einspielen", async () => {
+  const { ordner, datei } = await bereite();
+  const db = offen(datei);
+  const lena = personDerFachPerson(db, "mathe", "t1")!;
+  kontoAudit(db, "entsperrt", null, { zeit: SPAETER, von: lena });
+  kontoAudit(db, "bereinigt", null, { zeit: SPAETER, von: AUDIT_SYSTEM });
+  kontoAudit(db, "getrennt", null, { zeit: SPAETER });
+  db.close();
+  const z = await kontenZurueck(ordner, { passphrase: PW, ausfuehren: true, ohneSicherung: true, jetzt: JETZT });
+  const pfad = path.join(ordner, z.export.datei!);
+  const ex = ladeExport(pfad, PW);
+  assert.deepEqual(ex.audit.slice(-3).map((a) => [a.art, a.von]), [["entsperrt", "u:U8"], ["bereinigt", "system"], ["getrennt", null]]);
+  assert.ok(!JSON.stringify(ex).includes(lena), "nie die Konto-ID");
+  // so sah die Datei vor dieser Fassung aus
+  const alt = { ...ex, audit: ex.audit.map(({ von: _von, ...rest }) => rest) };
+  assert.equal(berechneStand(alt).gesamt, berechneStand(ex).gesamt);
+  fs.writeFileSync(path.join(ordner, "konten-export-alt.enc"), verschluessle(Buffer.from(JSON.stringify(alt)), PW), { mode: 0o600 });
+  await kontenVerknuepfen(ordner, { ausfuehren: true, jetzt: "2026-12-15T09:00:00.000Z", ohneSicherung: true });
+  const im = await kontenImport(ordner, { datei: "konten-export-alt.enc", passphrase: PW, ohneSicherung: true, jetzt: "2026-12-15T10:00:00.000Z" });
+  assert.equal(im.standGleich, true, `Abweichungen: ${im.abweichendeAbschnitte.join(",")}`);
+  const arten = lesen<{ art: string; von_person_id: string | null }>(datei, "SELECT art, von_person_id FROM konto__audit WHERE art = 'konten-import'");
+  assert.deepEqual(arten.map((a) => a.von_person_id), ["system"], "der Import selbst läuft automatisch");
 });
 
 test("Einstellungen der Personen (Paket 17.5): im Export mit Personen-Bezug statt Konto-ID, ohne Merkzeile; Import bringt sie zurück", async () => {

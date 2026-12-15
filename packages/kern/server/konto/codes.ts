@@ -27,7 +27,7 @@ import crypto from "node:crypto";
 import { berlinDate, berlinEndOfDay, codeHash, decryptCodeFor, encryptCodeFor, formatCode, generateCode, LONG_CODE_LENGTH } from "../code-format.ts";
 import { kontoAudit } from "./audit.ts";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
-import { personDerFachPerson, zielPerson } from "./personen.ts";
+import { KETTE, personDerFachPerson, zielPerson } from "./personen.ts";
 import type { KontoKontext } from "./sitzung.ts";
 
 /** Zweck für HMAC und Verschlüsselung (getrennt von den Codes je Fach „login-code“ und den Einladungen „invitation“) */
@@ -53,9 +53,6 @@ function geheimnis(k: Pick<KontoKontext, "codeGeheimnis">): string {
   if (!k.codeGeheimnis) throw new Error("KONTO_CODE_GEHEIMNIS fehlt");
   return k.codeGeheimnis;
 }
-
-/** Die Person und alle in sie zusammengeführten (über merged_into, auch über mehrere Stufen), als SQL mit einem Parameter (Zielperson) */
-const KETTE = "WITH RECURSIVE kette(id) AS (SELECT ? UNION SELECT p.id FROM konto__person p JOIN kette ON p.merged_into = kette.id)";
 
 /** Hat die (Ziel-)Person irgendeine Zuordnung als Lehrkraft? Dann gibt es für sie keine Codes (ein Code meldet nur als Kind an). */
 export function hatLehrkraftZuordnung(roh: KontoRoh, personId: string): boolean {
@@ -212,6 +209,7 @@ export function stelleKontoCodeAus(k: KontoKontext, kindUserId: string, lehrkraf
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         id, hash, encryptCodeFor(geheim, KONTO_CODE_ZWECK, code), person, k.fach, lehrkraftUserId, iso, laeuftAb,
       );
+      // ohne handelnde Person: Codes ausstellen gehört zum Unterricht, das Protokoll zeigt nur Vorgänge der Verwaltung
       kontoAudit(k.roh, "code-ausgestellt", person, { fach: k.fach, zahl: 1, zeit: iso });
       return { id, kindUserId, code: formatCode(code), laeuftAb };
     }
@@ -296,15 +294,15 @@ export function kindDesEigenenKontoCodes(k: KontoKontext, lehrkraftUserId: strin
  * Alle gültigen Codes einer Person zurückziehen (Plattform-Admins, Sperre), samt den Konto-Sitzungen daraus: die Codes für alle Fächer und
  * die offenen alten Codes je Fach ihrer Fach-Personen (die seit Nr. 6 ebenfalls eine Konto-Sitzung öffnen; sonst gäbe ein alter Dauercode
  * nach dem Entsperren sofort wieder Zugang zu allen Fächern). Läuft in der Transaktion des Aufrufers. `audit`: Eintrag „codes-zurueckgezogen“
- * mit der Zahl der noch gültigen (nur wenn es welche gab).
+ * mit der Zahl der noch gültigen (nur wenn es welche gab), `handelnd` ist darin die Person, die zurückzieht.
  */
-export function zieheAlleKontoCodesZurueck(roh: KontoRoh, personId: string, opt: { jetzt?: string; audit?: boolean } = {}): number {
+export function zieheAlleKontoCodesZurueck(roh: KontoRoh, personId: string, opt: { jetzt?: string; audit?: boolean; handelnd?: string | null } = {}): number {
   const jetzt = opt.jetzt ?? new Date().toISOString();
   const ziel = zielPerson(roh, personId);
   const ids = alle<{ id: string }>(roh, `${KETTE} SELECT id FROM konto__login_code WHERE zurueckgezogen_am IS NULL AND person_id IN (SELECT id FROM kette)`, ziel)
     .map((r) => r.id);
   const zahl = zieheZurueckIntern(roh, ids, jetzt) + zieheFachCodesZurueck(roh, ziel, jetzt);
-  if (zahl && opt.audit) kontoAudit(roh, "codes-zurueckgezogen", ziel, { zahl, zeit: jetzt });
+  if (zahl && opt.audit) kontoAudit(roh, "codes-zurueckgezogen", ziel, { zahl, zeit: jetzt, von: opt.handelnd });
   return zahl;
 }
 

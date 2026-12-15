@@ -229,7 +229,9 @@ const VERWALTUNG = [
   { id: "rollen", rolle: "admin", pfad: vw("/rollen"), seite: "5 Rollen aller Fächer mit offener Freigabe einer Selbstvergabe", druck: true },
   { id: "rollen-dialog", rolle: "admin", pfad: vw("/rollen"), seite: "5 Rollen bearbeiten (Lehrkraft in Mathe)", schritt: rollenDialog("Nils Amberg", "Mathe"), ansicht: true },
   { id: "rollen-dialog-selbst", rolle: "admin", pfad: vw("/rollen"), seite: "5 Eigene Rollen bearbeiten (Betreibereinstellung, Hinweis zur zweiten Person)", schritt: rollenDialog("Ada Weidenfeld", "Mathe"), ansicht: true },
-  { id: "zugriffe", rolle: "admin", pfad: vw("/zugriffe"), seite: "9 Zugriffsprotokoll (eigene Seite)" },
+  { id: "zugriffe", rolle: "admin", pfad: vw("/zugriffe"), seite: "9 Protokolle, Reiter Zugriffe", druck: true },
+  { id: "aenderungen", rolle: "admin", pfad: vw("/zugriffe/aenderungen"), seite: "9 Protokolle, Reiter Änderungen (mit Person, automatisch, nicht erfasst)", druck: true },
+  { id: "schuljahr", rolle: "admin", pfad: vw("/schuljahr"), seite: "6 Schuljahr, offene Punkte zuerst", druck: true },
   ...[["/kalender", "Schulkalender"], ["/mitteilungen", "Mitteilungen"], ["/email", "E-Mails"], ["/anmeldung", "Anmeldung mit Schulname"], ["/betrieb", "Betrieb"]]
     .map(([teil, name]) => ({ id: `einstellungen${teil.replace("/", "-")}`, rolle: "admin", pfad: vw(`/einstellungen${teil}`), seite: `6 Einstellungen, Reiter ${name}` })),
   { id: "einstellungen-ferien-vorschau", rolle: "admin", pfad: vw("/einstellungen/kalender"), seite: "6 Einstellungen, Schulkalender mit Vorschau des Ferien-Abrufs", antworten: FERIEN_VORSCHAU, schritt: knopf(/abrufen|OpenHolidays/i), element: "section[aria-labelledby=vw-kalender]" },

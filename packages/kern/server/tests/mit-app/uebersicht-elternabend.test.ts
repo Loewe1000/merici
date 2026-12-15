@@ -110,7 +110,7 @@ test("Elternabend: dieselben Rechte wie die Klassenansicht", async () => {
     ["kein Klassenschlüssel", () => undefined, "admin", "name:7b"],
     ["beantragt", (w) => { beantrageKlasse(w.roh, { personId: w.p.l2, gruppenKey: KL7B, antragstellerName: "L", jetzt: Date.now() }); }, "l2"],
     ["abgelaufen", (w) => { w.roh.prepare("UPDATE konto__klassenlehrkraft SET gueltig_bis = '2020-09-30T00:00:00.000Z'").run(); }, "l1"],
-    ["widerrufen", (w) => { widerrufeKlasse(w.roh, w.eintrag.id, Date.now()); }, "l1"],
+    ["widerrufen", (w) => { widerrufeKlasse(w.roh, w.eintrag.id, Date.now(), w.p.admin); }, "l1"],
     ["schulzahlen", (w) => { vergibRecht(w.roh, { personId: w.p.l2, recht: "schulzahlen", von: w.p.admin, jetzt: new Date().toISOString() }); }, "l2"],
     ["Anmeldung zu alt", (w) => { w.roh.prepare("UPDATE konto__zuordnung SET claims_stand = '2020-01-01T00:00:00.000Z'").run(); }, "l1"],
     ["Dauerprüfung", (w) => { w.verhalten.lehrkraftIn = []; }, "l1"],

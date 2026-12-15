@@ -154,6 +154,9 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
   `UPDATE konto__meta SET value = '3' WHERE key = 'schema_version'` im Stillstand. Das alte Image kennt `/mcp` an der Wurzel nicht, die
   Schlüssel ruhen dann. Achtung: Es widerruft sie beim Sperren einer Person und beim Entzug der Rolle „MCP“ nicht. Vor einem späteren Wechsel
   zurück auf Stand 4 deshalb `UPDATE konto__mcp_schluessel SET revoked_at = datetime('now') WHERE revoked_at IS NULL` ausführen.
+- **Handelnde Person im Protokoll des Kontos:** Der erste Start mit dieser Version ergänzt `konto__audit` um die leere Spalte `von_person_id`. `schema_version`
+  bleibt 4, ein älteres Image mit Stand 4 läuft damit ohne Eingriff weiter: Es schreibt seine Einträge ohne handelnde Person („nicht erfasst“). Löscht es eine Person, bleibt deren
+  Kennung als handelnde Person stehen, bis der Aufräumlauf der neuen Version sie leert.
 - **MCP für alle Fächer:** Der Verteiler reicht `<PUBLIC_URL>/mcp` an das Wurzel-Fach weiter, das die Fächer intern unter `/<fach>/mcp` fragt
   (Geheimnis `KONTO_INTERN` und signierter Beleg). Anfragen von außen mit `x-konto-intern` oder `x-konto-beleg` und der interne Pfad
   `/mcp-gesamt` antworten mit 404. Ein vorgeschalteter Proxy muss `/mcp` durchlassen. Ein Werkzeugaufruf darf bis zu 170 Sekunden dauern (Bilder
@@ -253,7 +256,7 @@ Die Konto-Schicht lässt sich zurücknehmen, ohne dass Entscheidungen verloren g
   wieder eingeschalteter Schalter das alte Salz nicht durch ein neues ersetzen.
 - **Was der Rückweg verliert:** die Merici-Karten und alle Codes der Konto-Schicht (`konto__login_code` steht nicht im Export; `/anmelden`
   antwortet ohne Schicht 404), die Abos der Merici-App (`push_abo`) und ihre Mitteilungs-Einstellungen (`benachrichtigung`), alle
-  Konto-Sitzungen und das Audit. Die gültigen MCP-Schlüssel für alle Fächer (`mcp_schluessel`, nur Hashes) stehen im Export, gelten bis zum
+  Konto-Sitzungen und das Audit (es steht samt der handelnden Person in der Exportdatei, der Import spielt es nicht zurück). Die gültigen MCP-Schlüssel für alle Fächer (`mcp_schluessel`, nur Hashes) stehen im Export, gelten bis zum
   Import nicht und kommen dann nur für Fächer zurück, in denen die Person die Rolle „MCP“ noch hat. Die Einstellungen der Personen (`person_einstellung`) stehen im Export und kommen mit `konten-import` zurück;
   bis dahin gilt in jedem Fach sein `user_prefs`. Nach dem Import vergleicht das erste Lesen je Person die Zeilen aus der Datei mit `user_prefs`:
   Wurde in einem Fach in der Zwischenzeit gewählt (jüngeres `user_prefs`), gilt diese Wahl, sonst der Wert aus der Datei. Grenze: `user_prefs`

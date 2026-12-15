@@ -332,7 +332,7 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
   app.post("/kind/:id/beenden", (c) => kontoPruefung(() => {
     const k = kontext();
     const l = lehrkraft(c, k);
-    mitFehlern(() => beendeEinzelkind(k.roh, c.req.param("id") ?? "", jetztMs(), l.person));
+    mitFehlern(() => beendeEinzelkind(k.roh, c.req.param("id") ?? "", jetztMs(), l.person, { nurEigene: true }));
     return c.json({ ok: true as const });
   }));
 
@@ -393,8 +393,8 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
 
   app.post("/plattform/antraege/:id/ablehnen", (c) => kontoPruefung(() => {
     const k = kontext();
-    plattform(c, k, { frisch: true });
-    mitFehlern(() => lehneKlasseAb(k.roh, c.req.param("id") ?? "", jetztMs()));
+    const a = plattform(c, k, { frisch: true });
+    mitFehlern(() => lehneKlasseAb(k.roh, c.req.param("id") ?? "", jetztMs(), a.personId));
     return c.json({ ok: true as const });
   }));
 
@@ -407,8 +407,8 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
 
   app.post("/plattform/kinder/:id/ablehnen", (c) => kontoPruefung(() => {
     const k = kontext();
-    plattform(c, k, { frisch: true });
-    mitFehlern(() => lehneEinzelkindAb(k.roh, c.req.param("id") ?? "", jetztMs()));
+    const a = plattform(c, k, { frisch: true });
+    mitFehlern(() => lehneEinzelkindAb(k.roh, c.req.param("id") ?? "", jetztMs(), a.personId));
     return c.json({ ok: true as const });
   }));
 
@@ -429,15 +429,15 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
 
   app.post("/plattform/eintraege/:id/widerrufen", (c) => kontoPruefung(() => {
     const k = kontext();
-    plattform(c, k, { frisch: true });
-    mitFehlern(() => widerrufeKlasse(k.roh, c.req.param("id") ?? "", jetztMs()));
+    const a = plattform(c, k, { frisch: true });
+    mitFehlern(() => widerrufeKlasse(k.roh, c.req.param("id") ?? "", jetztMs(), a.personId));
     return c.json({ ok: true as const });
   }));
 
   app.post("/plattform/kinder/:id/widerrufen", (c) => kontoPruefung(() => {
     const k = kontext();
-    plattform(c, k, { frisch: true });
-    mitFehlern(() => beendeEinzelkind(k.roh, c.req.param("id") ?? "", jetztMs()));
+    const a = plattform(c, k, { frisch: true });
+    mitFehlern(() => beendeEinzelkind(k.roh, c.req.param("id") ?? "", jetztMs(), a.personId));
     return c.json({ ok: true as const });
   }));
 
@@ -476,7 +476,7 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
     const jetzt = jetztIso();
     return vergibRecht(k.roh, {
       personId: person, recht, von: a.personId, jetzt,
-      vorCommit: (r) => { if (recht === "ansicht-admin" && r.vergeben) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.person, { zahl: 1, zeit: jetzt }); },
+      vorCommit: (r) => { if (recht === "ansicht-admin" && r.vergeben) kontoAudit(k.roh, "zweitbestaetigung-entfallen", r.person, { zahl: 1, zeit: jetzt, von: a.personId }); },
     }).vergeben;
   };
 
@@ -503,9 +503,9 @@ export function klassenlehrkraftRouten(deps: KlassenleitungAbhaengigkeiten) {
     const recht = rechtArt(body.recht);
     return kontoPruefung(() => {
       const k = kontext();
-      plattform(c, k, { frisch: true });
+      const a = plattform(c, k, { frisch: true });
       const person = rechtPerson(k, body.person);
-      const n = widerrufeRecht(k.roh, person, recht, jetztIso());
+      const n = widerrufeRecht(k.roh, person, recht, jetztIso(), a.personId);
       if (!n) throw new HttpError(404, "Dieses Recht gibt es nicht (mehr).", { code: "unbekannt" });
       return c.json({ ok: true as const });
     });

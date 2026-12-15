@@ -177,7 +177,7 @@ test("Antrag: immer beantragt, mit Namen bis zur Entscheidung; Bestätigung mach
   assert.equal(zeilen(w.roh, "SELECT art FROM konto__audit WHERE art LIKE 'klassenlehrkraft-%'").length, 1);
   // Ablehnung leert die Namen ebenfalls
   const c = beantrageKlasse(w.roh, { personId: w.p.l2, gruppenKey: KL7B, antragstellerName: "Lars Lehrer", jetzt: w.zeit.ms });
-  const abgelehnt = lehneKlasseAb(w.roh, c.id, w.zeit.ms);
+  const abgelehnt = lehneKlasseAb(w.roh, c.id, w.zeit.ms, w.p.l1);
   assert.equal(abgelehnt.status, "abgelehnt");
   assert.equal(abgelehnt.antragstellerName, null);
   // Rücknahme ebenfalls
@@ -217,7 +217,7 @@ test("Grenze: höchstens drei aktive Lehrkräfte je Klasse; offene Anträge zäh
   assert.equal(l5?.code, "klasse-voll");
   assert.match(l5!.message, /Bitte bei den Administratoren melden/);
   // nach dem Widerruf einer aktiven Zeile wird ein Platz frei
-  widerrufeKlasse(w.roh, antraege[0].id, w.zeit.ms);
+  widerrufeKlasse(w.roh, antraege[0].id, w.zeit.ms, w.p.l1);
   bestaetigeKlasse(w.roh, antraege[3].id, { von: w.p.ta, istPlattformAdmin: true, modus: "an", jetzt: w.zeit.ms });
   assert.deepEqual(aktiveKlassen(w.roh, w.p.l1, iso(w.zeit.ms)), [], "der Widerruf wirkt sofort");
   assert.deepEqual(aktiveKlassen(w.roh, w.p.l4, iso(w.zeit.ms)), [KL7B]);
@@ -341,7 +341,7 @@ test("Einzelkind: immer beantragt, nur Plattform-Admins bestätigen, Name des Ki
   assert.deepEqual(aktiveEinzelkinder(w.roh, w.p.l1, iso(w.zeit.ms)), [w.p.k2]);
   assert.equal(fehlerCode(() => beantrageEinzelkind(w.roh, { lehrkraftPersonId: w.p.l1, kindPersonId: w.p.k2, begruendung: "x", jetzt: w.zeit.ms })), "schon-aktiv");
   // Widerruf wirkt sofort
-  beendeEinzelkind(w.roh, a.id, w.zeit.ms);
+  beendeEinzelkind(w.roh, a.id, w.zeit.ms, w.p.l1);
   assert.deepEqual(aktiveEinzelkinder(w.roh, w.p.l1, iso(w.zeit.ms)), []);
   // eine zweite Konto-Person wird zusammengeführt: das Recht findet das Kind über merged_into
   const a2 = beantrageEinzelkind(w.roh, { lehrkraftPersonId: w.p.l1, kindPersonId: w.p.k3, begruendung: "Tutorin", jetzt: w.zeit.ms });
@@ -361,7 +361,7 @@ test("Recht ansicht-admin und schulzahlen: nur Personen ohne Schüler-Zuordnung,
   assert.equal(vergibRecht(w.roh, { personId: w.p.l1, recht: "ansicht-admin", von: w.p.ta, jetzt: iso(w.zeit.ms) }).vergeben, true);
   assert.equal(vergibRecht(w.roh, { personId: w.p.l1, recht: "ansicht-admin", von: w.p.ta, jetzt: iso(w.zeit.ms + 1) }).vergeben, false, "zweimal vergeben legt nichts doppelt an");
   assert.deepEqual(aktiveRechte(w.roh, w.p.l1), ["ansicht-admin"]);
-  assert.equal(widerrufeRecht(w.roh, w.p.l1, "ansicht-admin", iso(w.zeit.ms + 2)), 1);
+  assert.equal(widerrufeRecht(w.roh, w.p.l1, "ansicht-admin", iso(w.zeit.ms + 2), w.p.l1), 1);
   assert.deepEqual(aktiveRechte(w.roh, w.p.l1), []);
   assert.equal(zeilen(w.roh, "SELECT art, fach FROM konto__audit WHERE art LIKE 'recht-%' ORDER BY id").map((z) => z.art).join(), "recht-vergeben,recht-widerrufen");
   // schlägt die Vorbedingung in vorCommit fehl, bleibt nichts zurück (Zweitbestätigung schließt ihre Freigabe darin)
@@ -457,7 +457,7 @@ test("Rechte-Matrix: Plattform-Admin (Liste, fremde uuid, ohne Konto-Sitzung), R
   // Recht ansicht-admin ohne Neustart: wirkt bei der nächsten Anfrage, der Widerruf auch
   vergibRecht(w.roh, { personId: w.p.l3, recht: "ansicht-admin", von: w.p.ta, jetzt: iso(w.zeit.ms) });
   assert.equal((await frage(l3, "klasse", `?g=${KL7C}`)).status, 200);
-  widerrufeRecht(w.roh, w.p.l3, "ansicht-admin", iso(w.zeit.ms + 1));
+  widerrufeRecht(w.roh, w.p.l3, "ansicht-admin", iso(w.zeit.ms + 1), w.p.l1);
   assert.equal((await frage(l3, "klasse", `?g=${KL7C}`)).body.code, "keine-berechtigung", "der Entzug wirkt bei der nächsten Anfrage");
   // schulzahlen: nur die Schulübersicht, nie eine Klasse
   vergibRecht(w.roh, { personId: w.p.l2, recht: "schulzahlen", von: w.p.ta, jetzt: iso(w.zeit.ms) });

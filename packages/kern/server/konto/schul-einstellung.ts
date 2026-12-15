@@ -251,7 +251,7 @@ export function setzeSchulEinstellung(
        ON CONFLICT(schluessel, fach) DO UPDATE SET wert = excluded.wert, updated_at = excluded.updated_at, updated_by_person = excluded.updated_by_person`,
       a.schluessel, a.fach, neu, jetzt, a.person,
     );
-    kontoAudit(roh, "schuleinstellung-geaendert", a.person, { fach: a.fach || undefined, zeit: jetzt, rolle: a.schluessel });
+    kontoAudit(roh, "schuleinstellung-geaendert", a.person, { fach: a.fach || undefined, zeit: jetzt, rolle: a.schluessel, von: a.person });
     return true;
   });
 }

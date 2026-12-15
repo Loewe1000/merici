@@ -7,7 +7,7 @@
 //     Hash dieser Seite (Rang 3, ohne Identitätsschlüssel) und offene oder bestätigte Zeilen verschwinden ganz,
 //   - Verknüpfungsanträge für dieses Kind (konto__antrag) und Zugriffszähler, die es über (Fach, users.id) nennen (Ansicht ohne Konto-Zuordnung),
 //   - bleibt keine Zuordnung, fällt die Person mit allem weg, was an ihr hängt (Konto-Sitzungen, Anmeldecodes, Push-Abos und Benachrichtigungen der
-//     Merici-App, Abmelde-Marke, Rechte, Klassenlehrkraft-Zeilen, Zugriffe, Anträge, offene Freigaben); konto__audit.person_id wird NULL, aufgegebene Personen verlieren merged_into,
+//     Merici-App, Abmelde-Marke, Rechte, Klassenlehrkraft-Zeilen, Zugriffe, Anträge, offene Freigaben); konto__audit.person_id und von_person_id werden NULL, aufgegebene Personen verlieren merged_into,
 //   - bleibt die Person (weitere Fach-Person), verliert ihr Klarname im Einzelkind-Recht (kind_name) seinen Wert,
 //   - ein Audit-Eintrag (nur Fach und Zahl).
 // Das Löschprotokoll außerhalb der Datenbank (loeschprotokoll.ts) bekommt seinen Eintrag als LETZTEN Schritt vor dem COMMIT
@@ -17,10 +17,11 @@
 // Die Funktion läuft IN einer offenen Transaktion des Aufrufers (nicht schachtelbar). Ohne Laufzeit-Import von @app.
 
 import type { DatabaseSync } from "node:sqlite";
-import { kontoAudit } from "./audit.ts";
+import { auditVonDa, kontoAudit } from "./audit.ts";
 import { alle, eine, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type KontoRoh } from "./db.ts";
 import { protokolliereFachPersonen, datenOrdnerVon } from "./protokoll-betrieb.ts";
 import type { FachPersonSicht } from "./operationen.ts";
+import { KETTE, personDerFachPerson } from "./personen.ts";
 import { istGesperrtesPaar, schluesselVon, sperrmarkeGeloescht } from "./vorschlaege.ts";
 import { gegenstandKind, gegenstandKindFach } from "./zugriff.ts";
 
@@ -43,11 +44,14 @@ export interface LoeschketteErgebnis {
 
 /**
  * Entfernt eine Konto-Person mit allem, was an ihr hängt (Konto-Sitzungen, Anmeldecodes, Abmelde-Marke, Einstellungen, MCP-Schlüssel, Rechte, Klassenlehrkraft-Zeilen, Zugriffe, Anträge,
- * Freigaben, die sie angefragt hat). konto__audit.person_id wird NULL, aufgegebene Personen verlieren merged_into, eine ID in
+ * Freigaben, die sie angefragt hat). konto__audit.person_id und von_person_id werden NULL, auch die der Personen, die in ihr aufgegangen sind (beim
+ * Zusammenführen bleiben deren IDs im Protokoll stehen); diese aufgegebenen Personen verlieren merged_into, eine ID in
  * entschieden_von einer Freigabe wird NULL. Läuft in der Transaktion des Aufrufers.
  */
 export function entfernePerson(roh: KontoRoh, p: string): void {
-  schreibe(roh, "UPDATE konto__audit SET person_id = NULL WHERE person_id = ?", p);
+  for (const spalte of auditVonDa(roh) ? ["person_id", "von_person_id"] : ["person_id"]) {
+    schreibe(roh, `${KETTE} UPDATE konto__audit SET ${spalte} = NULL WHERE ${spalte} IN (SELECT id FROM kette)`, p);
+  }
   schreibe(roh, "UPDATE konto__person SET merged_into = NULL WHERE merged_into = ?", p);
   schreibe(roh, "DELETE FROM konto__sitzung WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__login_code WHERE person_id = ?", p);
@@ -90,9 +94,9 @@ function fachPersonSicht(roh: KontoRoh, fach: string, userId: string, rolle: str
 
 /**
  * Die Konto-Spuren einer Fach-Person entfernen (siehe Kopf). `roh`: rohe Verbindung (auch die des Werkzeugs, mit Fremdschlüsseln).
- * Der Aufrufer löscht danach die Fach-Zeile und ruft `schreibeProtokoll()`.
+ * Der Aufrufer löscht danach die Fach-Zeile und ruft `schreibeProtokoll()`. `handelnd`: Konto-Person, die löscht, oder AUDIT_SYSTEM (Protokoll).
  */
-export function loescheKontoSpuren(roh: KontoRoh, fach: string, userId: string, opt: { jetzt?: string; ordner?: string | null; rolle?: string; ohneSperrmarken?: boolean; protokollArt?: "kind-geloescht" | "person-geloescht" } = {}): LoeschketteErgebnis {
+export function loescheKontoSpuren(roh: KontoRoh, fach: string, userId: string, opt: { jetzt?: string; ordner?: string | null; rolle?: string; ohneSperrmarken?: boolean; protokollArt?: "kind-geloescht" | "person-geloescht"; handelnd?: string | null } = {}): LoeschketteErgebnis {
   const jetzt = opt.jetzt ?? new Date().toISOString();
   const z = eine<{ person_id: string; rolle: string }>(roh, "SELECT person_id, rolle FROM konto__zuordnung WHERE fach = ? AND user_id = ?", fach, userId);
   const eigen = fachPersonSicht(roh, fach, userId, z?.rolle ?? opt.rolle ?? "student");
@@ -156,7 +160,7 @@ export function loescheKontoSpuren(roh: KontoRoh, fach: string, userId: string, 
     }
   }
 
-  kontoAudit(roh, "fach-person-geloescht", z && !personGeloescht ? z.person_id : null, { fach, zahl: 1, zeit: jetzt });
+  kontoAudit(roh, "fach-person-geloescht", z && !personGeloescht ? z.person_id : null, { fach, zahl: 1, zeit: jetzt, von: opt.handelnd });
   return {
     person: z?.person_id ?? null,
     personGeloescht,
@@ -172,11 +176,11 @@ export function loescheKontoSpuren(roh: KontoRoh, fach: string, userId: string, 
 /**
  * Löschkette für eine Fach-Verbindung (deleteStudent): läuft nur, wenn es die Konto-Tabellen in der Gesamtdatei gibt (sonst null, das
  * Verhalten ist wie vorher). Sie hängt am Schema, nicht am Schalter: Wurde die Schicht später ausgeschaltet, dürfen Kennungen gelöschter
- * Kinder trotzdem nicht im Konto stehen bleiben.
+ * Kinder trotzdem nicht im Konto stehen bleiben. `vonUserId`: users.id der Admin-Lehrkraft dieses Fachs, die löscht (ohne Konto-Person bleibt sie unerfasst).
  */
-export function kontoLoeschkette(db: DatabaseSync, userId: string, opt: { jetzt?: string } = {}): LoeschketteErgebnis | null {
+export function kontoLoeschkette(db: DatabaseSync, userId: string, opt: { jetzt?: string; vonUserId?: string | null } = {}): LoeschketteErgebnis | null {
   const fach = kontoFach(db);
   const roh = kontoRoh(db);
   if (!fach || !roh || !kontoSchemaDa(roh)) return null;
-  return loescheKontoSpuren(roh, fach, userId, { jetzt: opt.jetzt, ordner: datenOrdnerVon(db) });
+  return loescheKontoSpuren(roh, fach, userId, { jetzt: opt.jetzt, ordner: datenOrdnerVon(db), handelnd: opt.vonUserId ? personDerFachPerson(roh, fach, opt.vonUserId) : null });
 }

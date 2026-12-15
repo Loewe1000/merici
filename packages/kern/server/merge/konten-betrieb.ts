@@ -2,11 +2,13 @@
 // Sperren, Entsperren, Anwenden der Abmeldungen, Aufräumen, Checkpoint und Auskunft über das Löschprotokoll. Diese Schicht öffnet die
 // Gesamtdatei (mit busy_timeout, bei laufenden Fach-Workern: WAL und kurze Transaktionen genügen), prüft Marke und Konto-Schema und
 // verbindet jede Operation mit dem Löschprotokoll. Die Regeln selbst stehen in server/konto/operationen.ts und bereinigen.ts.
+// Im Protokoll (konto__audit) steht als handelnde Person „system“: Das Werkzeug läuft ohne Anmeldung.
 // Ausgaben nur Zahlen und Codes: nie Namen, Kennungen oder Schlüsselwerte.
 
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { MERICI_ANWENDUNG } from "../fach-db/fach-database.ts";
+import { AUDIT_SYSTEM } from "../konto/audit.ts";
 import { bereinigeKonto, type BereinigenBericht, type BereinigenOptionen } from "../konto/bereinigen.ts";
 import { inTransaktion, kontoSchemaDa } from "../konto/db.ts";
 import { auskunftUeberPerson, loeschePersonUeberAlleFaecher, type Auskunft, type LoeschenErgebnis } from "../konto/auskunft.ts";
@@ -64,7 +66,7 @@ export interface KontenTrennenBericht extends Omit<TrennenErgebnis, "abgetrennt"
 /** Trennt eine Fach-Person von ihrer Konto-Person; Abmelde-Marken kommen ins Löschprotokoll */
 export function kontenTrennen(ordner: string, ziel: { fach: string; userId: string }, opt: { jetzt?: string } = {}): KontenTrennenBericht {
   return mitKonten(ordner, (db) => {
-    const e = trennen(db, ziel, { jetzt: opt.jetzt, vorCommit: (r) => protokoll(ordner, "abmeldung", r.betroffen) });
+    const e = trennen(db, ziel, { jetzt: opt.jetzt, handelnd: AUDIT_SYSTEM, vorCommit: (r) => protokoll(ordner, "abmeldung", r.betroffen) });
     return { person: e.person, neuePerson: e.neuePerson, sperrmarken: e.sperrmarken, verbleibendeFachPersonen: e.verbleibend.length };
   });
 }
@@ -76,7 +78,7 @@ export function kontenZusammenfuehren(ordner: string, a: string, b: string, opt:
   return mitKonten(ordner, (db) => {
     const pa = waehlePerson(db, a);
     const pb = waehlePerson(db, b);
-    const e = zusammenfuehren(db, pa, pb, { ...opt, vorCommit: (r) => { if (r.neuGesperrt) protokoll(ordner, "gesperrt", r.betroffen); } });
+    const e = zusammenfuehren(db, pa, pb, { ...opt, handelnd: AUDIT_SYSTEM, vorCommit: (r) => { if (r.neuGesperrt) protokoll(ordner, "gesperrt", r.betroffen); } });
     const { betroffen, ...rest } = e;
     return { ...rest, fachPersonen: betroffen.length };
   });
@@ -87,7 +89,7 @@ export interface KontenSperrBericht { person: string; geaendert: boolean; kontoS
 /** Sperrt eine Person in allen Fächern und bereinigt danach Fach-Sitzungen und MCP-Schlüssel (konten-abmeldungen-anwenden) */
 export function kontenSperren(ordner: string, person: string, opt: { jetzt?: string } = {}): KontenSperrBericht {
   return mitKonten(ordner, (db) => {
-    const e = sperren(db, waehlePerson(db, person), { jetzt: opt.jetzt, vorCommit: (r) => protokoll(ordner, "gesperrt", r.betroffen) });
+    const e = sperren(db, waehlePerson(db, person), { jetzt: opt.jetzt, handelnd: AUDIT_SYSTEM, vorCommit: (r) => protokoll(ordner, "gesperrt", r.betroffen) });
     const faecher = wendeAbmeldungenAn(db, { jetzt: opt.jetzt });
     return { person: e.person, geaendert: e.geaendert, kontoSitzungen: e.sitzungen, fachPersonen: e.betroffen.length, faecher };
   });
@@ -96,7 +98,7 @@ export function kontenSperren(ordner: string, person: string, opt: { jetzt?: str
 /** Hebt eine Sperre auf; das Löschprotokoll bekommt ein „entsperrt“, damit eine Wiederherstellung sie nicht wieder einsetzt */
 export function kontenEntsperren(ordner: string, person: string, opt: { jetzt?: string } = {}): Omit<KontenSperrBericht, "faecher" | "kontoSitzungen"> {
   return mitKonten(ordner, (db) => {
-    const e: SperrErgebnis = entsperren(db, waehlePerson(db, person), { jetzt: opt.jetzt, vorCommit: (r) => { if (r.geaendert) protokoll(ordner, "entsperrt", r.betroffen); } });
+    const e: SperrErgebnis = entsperren(db, waehlePerson(db, person), { jetzt: opt.jetzt, handelnd: AUDIT_SYSTEM, vorCommit: (r) => { if (r.geaendert) protokoll(ordner, "entsperrt", r.betroffen); } });
     return { person: e.person, geaendert: e.geaendert, fachPersonen: e.betroffen.length };
   });
 }

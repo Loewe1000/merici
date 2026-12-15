@@ -17,6 +17,7 @@ import { DatabaseSync } from "node:sqlite";
 import { markiereGesamtdatei } from "../fach-db/fach-database.ts";
 import { KontoFehler } from "../konto/operationen.ts";
 import { kontoAudit } from "../konto/audit.ts";
+import { schuljahrStand } from "../konto/schuljahr.ts";
 import { kontoSchemaInTransaktion } from "../konto/schema.ts";
 import { sperrmarkeSetzen } from "../konto/vorschlaege.ts";
 import { dateiStand } from "../merge/dateien.ts";
@@ -406,6 +407,22 @@ test("Wiederholbar: ein zweiter Lauf ändert nichts, was schon da ist, und die P
   const db = new DatabaseSync(datei, { readOnly: true });
   assert.equal(pruefeKonten(db).ok, true);
   db.close();
+});
+
+test("Seite „Schuljahr“ nach dem Lauf: Seine Zuordnungen gelten nicht als Anmeldung, wer zuletzt im alten Schuljahr da war, zählt als „ohne Anmeldung“", async () => {
+  const { ordner, datei } = fixture((db) => { for (const f of FAECHER4) db.exec(`UPDATE ${f}__users SET last_login_at = '2026-03-01T08:00:00.000Z'`); });
+  await kontenVerknuepfen(ordner, { ausfuehren: true, ohneSicherung: true, jetzt: JETZT });
+  const punkt = () => {
+    const db = new DatabaseSync(datei, { readOnly: true });
+    try { return schuljahrStand(db, { jetztMs: Date.parse("2026-12-15T08:00:00.000Z") }).punkte.find((x) => x.schluessel === "ohne-anmeldung")!; } finally { db.close(); }
+  };
+  const alle = zahl(datei, "SELECT count(*) AS n FROM konto__person");
+  assert.ok(alle > 0);
+  assert.deepEqual([punkt().stand, punkt().zahl], ["offen", alle]);
+  const db = new DatabaseSync(datei);
+  db.exec("UPDATE physik__users SET last_login_at = '2026-11-20T08:00:00.000Z' WHERE id = 'p1'");
+  db.close();
+  assert.equal(punkt().zahl, alle - 1, "eine Anmeldung in einem Fach genügt");
 });
 
 test("Sperrliste: ein getrenntes Paar wird nicht verknüpft und nicht erneut vorgeschlagen", async () => {

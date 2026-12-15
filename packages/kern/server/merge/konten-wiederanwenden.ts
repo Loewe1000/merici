@@ -23,7 +23,7 @@
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { inTransaktion, kontoSchemaDa } from "../konto/db.ts";
-import { kontoAudit } from "../konto/audit.ts";
+import { AUDIT_SYSTEM, kontoAudit } from "../konto/audit.ts";
 import { loescheKontoSpuren } from "../konto/loeschkette.ts";
 import { liesProtokoll, protokollHash, spurenJeHash, type HashSpur } from "../konto/loeschprotokoll.ts";
 import { abmeldeMarke, KontoFehler } from "../konto/operationen.ts";
@@ -120,7 +120,7 @@ function lauf(db: DatabaseSync, ordner: string, opt: WiederanwendenOptionen, jet
   inTransaktion(db, () => {
     // 1. Löschungen (Konto-Spuren zuerst, dann die Fach-Zeile; die Fremdschlüssel der Fach-Tabellen löschen mit)
     for (const { f, art } of zuLoeschen) {
-      if (konto) loescheKontoSpuren(db, f.fach, f.id, { jetzt, ohneSperrmarken: art === "person-geloescht" });
+      if (konto) loescheKontoSpuren(db, f.fach, f.id, { jetzt, ohneSperrmarken: art === "person-geloescht", handelnd: AUDIT_SYSTEM });
       const n = Number(db.prepare(`DELETE FROM "${f.fach}__users" WHERE id = ?`).run(f.id).changes);
       if (n) {
         bericht.geloescht.gesamt++;
@@ -151,12 +151,12 @@ function lauf(db: DatabaseSync, ordner: string, opt: WiederanwendenOptionen, jet
       if (p.sperre) {
         if (zeile.state !== "gesperrt") {
           db.prepare("UPDATE konto__person SET state = 'gesperrt' WHERE id = ?").run(person);
-          kontoAudit(db, "gesperrt", person, { zahl: 1, zeit: jetzt });
+          kontoAudit(db, "gesperrt", person, { zahl: 1, zeit: jetzt, von: AUDIT_SYSTEM });
           bericht.gesperrt.personen++;
         }
       } else if (p.entsperre && zeile.state === "gesperrt") {
         db.prepare("UPDATE konto__person SET state = 'aktiv' WHERE id = ?").run(person);
-        kontoAudit(db, "entsperrt", person, { zahl: 1, zeit: jetzt });
+        kontoAudit(db, "entsperrt", person, { zahl: 1, zeit: jetzt, von: AUDIT_SYSTEM });
         bericht.entsperrt++;
       }
       if (p.marke) {

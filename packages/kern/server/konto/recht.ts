@@ -53,7 +53,7 @@ export function vergibRecht(roh: KontoRoh, opt: { personId: string; recht: Recht
     const schon = aktiveRechte(roh, person).includes(opt.recht);
     if (!schon) {
       schreibe(roh, "INSERT INTO konto__recht (person_id, recht, vergeben_von, vergeben_am) VALUES (?, ?, ?, ?)", person, opt.recht, zielPerson(roh, opt.von), opt.jetzt);
-      kontoAudit(roh, "recht-vergeben", person, { fach: opt.recht, zahl: 1, zeit: opt.jetzt });
+      kontoAudit(roh, "recht-vergeben", person, { fach: opt.recht, zahl: 1, zeit: opt.jetzt, von: zielPerson(roh, opt.von) });
     }
     const ergebnis = { person, recht: opt.recht, vergeben: !schon };
     opt.vorCommit?.(ergebnis);
@@ -62,7 +62,7 @@ export function vergibRecht(roh: KontoRoh, opt: { personId: string; recht: Recht
 }
 
 /** Widerruft das Recht (sofort wirksam). Liefert die Zahl der widerrufenen Zeilen. */
-export function widerrufeRecht(roh: KontoRoh, personId: string, recht: RechtArt, jetzt: string): number {
+export function widerrufeRecht(roh: KontoRoh, personId: string, recht: RechtArt, jetzt: string, von: string): number {
   return inTransaktion(roh, () => {
     const ziel = zielPerson(roh, personId);
     let n = 0;
@@ -70,7 +70,7 @@ export function widerrufeRecht(roh: KontoRoh, personId: string, recht: RechtArt,
       if (zielPerson(roh, r.person_id) !== ziel) continue;
       n += Number(schreibe(roh, "UPDATE konto__recht SET widerrufen_am = ? WHERE person_id = ? AND recht = ? AND vergeben_am = ?", jetzt, r.person_id, recht, r.vergeben_am).changes);
     }
-    if (n) kontoAudit(roh, "recht-widerrufen", ziel, { fach: recht, zahl: n, zeit: jetzt });
+    if (n) kontoAudit(roh, "recht-widerrufen", ziel, { fach: recht, zahl: n, zeit: jetzt, von: zielPerson(roh, von) });
     return n;
   });
 }

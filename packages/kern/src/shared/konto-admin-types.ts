@@ -57,6 +57,22 @@ export interface AntragZeile {
   lehrkraft: { name: string };
 }
 
+/** Eine Zeile der Änderungen (Paket 18.6): Vorgang an Konten und Rechten mit betroffener und handelnder Person, ohne Inhalte */
+export interface AenderungsZeile {
+  id: number;
+  zeit: string;
+  /** Schlüssel aus AUDIT_ARTEN (shared/konto-audit-arten.ts); Klartext in ui/aenderungen-text.ts */
+  art: string;
+  /** betroffene Person; null: gelöscht oder ein Vorgang ohne Person */
+  person: { name: string } | null;
+  /** Fach, bei den Rechten für die Übersichten der Schlüssel des Rechts */
+  fach: string | null;
+  zahl: number | null;
+  /** Rolle im Fach oder Schlüssel der Schuleinstellung */
+  rolle: string | null;
+  von: { art: "person" | "system" | "unbekannt"; name: string };
+}
+
 /** Eine Zeile des Zugriffsprotokolls (Plan 8.4): wer (Lehrkraft) wann welche Ansicht geöffnet hat, mit Zähler; keine Inhalte */
 export interface ZugriffsZeile {
   tag: string;
@@ -209,6 +225,24 @@ export function liesAntraege(w: unknown): AntragZeile[] {
     aus.push({
       id, angelegt: str(a.angelegt) ?? "", fach, zielFach: str(a.zielFach), text: str(a.text),
       kind: { userId: str(kind.userId) ?? "", name: str(kind.name) ?? "" }, lehrkraft: { name: str(lehrkraft.name) ?? "" },
+    });
+  }
+  return aus;
+}
+
+const HANDELNDE = ["person", "system", "unbekannt"] as const;
+const name = (w: unknown): { name: string } | null => (istObjekt(w) ? { name: str(w.name) ?? "" } : null);
+/** Änderungen an Konten und Rechten (GET /plattform/aenderungen). Eine Art, die diese Fassung der Seite nicht kennt, bleibt stehen und zeigt ihren Schlüssel. */
+export function liesAenderungen(w: unknown): AenderungsZeile[] {
+  const aus: AenderungsZeile[] = [];
+  for (const z of liste(istObjekt(w) ? w.aenderungen : null)) {
+    const zeit = str(z.zeit);
+    const art = str(z.art);
+    if (!zeit || !art || typeof z.id !== "number") continue;
+    const von = istObjekt(z.von) ? z.von : {};
+    aus.push({
+      id: z.id, zeit, art, person: name(z.person), fach: str(z.fach), zahl: typeof z.zahl === "number" ? z.zahl : null, rolle: str(z.rolle),
+      von: { art: HANDELNDE.find((a) => a === von.art) ?? "unbekannt", name: str(von.name) ?? "" },
     });
   }
   return aus;

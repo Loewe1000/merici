@@ -38,8 +38,8 @@ test("Aus der Klasse nehmen: Daten bleiben, IServ-Anmeldung holt nicht zurück, 
   assert.equal(member(), true, "nach dem Wiederaufnehmen bleibt es auch nach der Anmeldung drin");
 
   // ganz löschen: Konto, Mitgliedschaft und Ergebnisse weg; Lehrkräfte lassen sich so nicht löschen
-  assert.throws(() => deleteStudent(db, t), /gibt es nicht/);
-  assert.equal(deleteStudent(db, kid).name, "kid");
+  assert.throws(() => deleteStudent(db, t, null), /gibt es nicht/);
+  assert.equal(deleteStudent(db, kid, null).name, "kid");
   assert.equal(get(db, "SELECT 1 AS x FROM users WHERE id = ?", kid), undefined);
   assert.equal(member(), false);
   assert.equal(results(), 0);

@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS konto__verknuepfung_vorschlag (
 CREATE INDEX IF NOT EXISTS konto__vorschlag_status ON konto__verknuepfung_vorschlag(status);
 CREATE INDEX IF NOT EXISTS konto__vorschlag_hash ON konto__verknuepfung_vorschlag(hash_a, hash_b);
 
--- Ereignisse (Zusammenführen, Trennen, Sperren, Kennung geändert); nur person_id, Fachname und eine Zahl
+-- Ereignisse (Zusammenführen, Trennen, Sperren, Kennung geändert); nur Konto-IDs (dazu von_person_id, unten nachgetragen), Fachname und eine Zahl
 CREATE TABLE IF NOT EXISTS konto__audit (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,
   zeit      TEXT NOT NULL,
@@ -386,6 +386,11 @@ const NACHGETRAGENE_SPALTEN: { tabelle: string; spalte: string; typ: string }[] 
   { tabelle: "konto__code_sitzung", spalte: "verworfen", typ: "INTEGER NOT NULL DEFAULT 0" },
   // Rolle der Einträge rolle-vergeben und rolle-entzogen (Paket 17.2), sonst NULL
   { tabelle: "konto__audit", spalte: "rolle", typ: "TEXT" },
+  // Handelnde Person eines Eintrags (Paket 18.6): Konto-Person, „system“ oder NULL (nicht erfasst). Kein Fremdschlüssel, denn „system“ ist keine Person.
+  // KONTO_SCHEMA_VERSION bleibt 4: Älterer Code kommt mit der zusätzlichen Spalte zurecht. Seine INSERTs in konto__audit nennen ihre Spalten (die neue
+  // bleibt NULL), er liest die Tabelle nie mit „SELECT *“. Löscht er eine Person, bliebe nur ihre Kennung als handelnde Person stehen; das holt
+  // der nächste Aufräumlauf dieses Codes nach (bereinigen.ts).
+  { tabelle: "konto__audit", spalte: "von_person_id", typ: "TEXT" },
 ];
 
 /**

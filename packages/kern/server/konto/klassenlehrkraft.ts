@@ -303,7 +303,7 @@ export function bestaetigeKlasse(roh: KontoRoh, id: string, opt: BestaetigenOpti
       von, jetzt, gueltigBisFuer(r.schuljahr), id,
     );
     beendeFrueherer(roh, r, jetzt);
-    kontoAudit(roh, kette ? "klassenlehrkraft-kette" : "klassenlehrkraft-bestaetigt", zielPerson(roh, r.person_id), { zahl: 1, zeit: jetzt });
+    kontoAudit(roh, kette ? "klassenlehrkraft-kette" : "klassenlehrkraft-bestaetigt", zielPerson(roh, r.person_id), { zahl: 1, zeit: jetzt, von });
     return { zeile: lies(holeKlasse(roh, id)), kette };
   });
 }
@@ -342,19 +342,19 @@ export function trageKlasseEin(roh: KontoRoh, opt: { personId: string; gruppenKe
       );
     }
     beendeFrueherer(roh, holeKlasse(roh, id), jetzt);
-    kontoAudit(roh, "klassenlehrkraft-eingetragen", person, { zahl: 1, zeit: jetzt });
+    kontoAudit(roh, "klassenlehrkraft-eingetragen", person, { zahl: 1, zeit: jetzt, von });
     return lies(holeKlasse(roh, id));
   });
 }
 
 /** Ablehnen durch Plattform-Admins: Namen weg, Status abgelehnt */
-export function lehneKlasseAb(roh: KontoRoh, id: string, jetztMs: number): KlassenZeile {
+export function lehneKlasseAb(roh: KontoRoh, id: string, jetztMs: number, von: string): KlassenZeile {
   return inTransaktion(roh, () => {
     const jetzt = iso(jetztMs);
     const r = holeKlasse(roh, id);
     if (r.status !== "beantragt") throw new KlassenFehler("unbekannt", "Dieser Antrag ist nicht mehr offen.");
     schreibe(roh, "UPDATE konto__klassenlehrkraft SET status = 'abgelehnt', gueltig_bis = ?, antragsteller_name = NULL, klasse_name = NULL WHERE id = ?", jetzt, id);
-    kontoAudit(roh, "klassenlehrkraft-abgelehnt", zielPerson(roh, r.person_id), { zahl: 1, zeit: jetzt });
+    kontoAudit(roh, "klassenlehrkraft-abgelehnt", zielPerson(roh, r.person_id), { zahl: 1, zeit: jetzt, von: zielPerson(roh, von) });
     return lies(holeKlasse(roh, id));
   });
 }
@@ -367,19 +367,19 @@ export function beendeEigene(roh: KontoRoh, id: string, personId: string, jetztM
     // fremde und fehlende Zeilen sehen gleich aus (kein Hinweis, ob es die Zeile gibt)
     if (!r || zielPerson(roh, r.person_id) !== zielPerson(roh, personId) || (r.status !== "beantragt" && r.status !== "aktiv")) throw new KlassenFehler("unbekannt", "Diesen Eintrag gibt es nicht.");
     schreibe(roh, "UPDATE konto__klassenlehrkraft SET status = 'beendet', gueltig_bis = ?, antragsteller_name = NULL, klasse_name = NULL WHERE id = ?", jetzt, id);
-    if (r.status === "aktiv") kontoAudit(roh, "klassenlehrkraft-beendet", zielPerson(roh, r.person_id), { zahl: 1, zeit: jetzt });
+    if (r.status === "aktiv") kontoAudit(roh, "klassenlehrkraft-beendet", zielPerson(roh, r.person_id), { zahl: 1, zeit: jetzt, von: zielPerson(roh, personId) });
     return lies(holeKlasse(roh, id));
   });
 }
 
 /** Widerruf durch Plattform-Admins: wirkt bei der nächsten Anfrage (die Rechteprüfung liest bei jeder Anfrage) */
-export function widerrufeKlasse(roh: KontoRoh, id: string, jetztMs: number): KlassenZeile {
+export function widerrufeKlasse(roh: KontoRoh, id: string, jetztMs: number, von: string): KlassenZeile {
   return inTransaktion(roh, () => {
     const jetzt = iso(jetztMs);
     const r = holeKlasse(roh, id);
     if (r.status !== "aktiv" && r.status !== "beantragt") throw new KlassenFehler("unbekannt", "Diesen Eintrag gibt es nicht (mehr).");
     schreibe(roh, "UPDATE konto__klassenlehrkraft SET status = 'beendet', gueltig_bis = ?, antragsteller_name = NULL, klasse_name = NULL WHERE id = ?", jetzt, id);
-    kontoAudit(roh, "klassenlehrkraft-widerrufen", zielPerson(roh, r.person_id), { zahl: 1, zeit: jetzt });
+    kontoAudit(roh, "klassenlehrkraft-widerrufen", zielPerson(roh, r.person_id), { zahl: 1, zeit: jetzt, von: zielPerson(roh, von) });
     return lies(holeKlasse(roh, id));
   });
 }
@@ -435,32 +435,32 @@ export function bestaetigeEinzelkind(roh: KontoRoh, id: string, von: string, jet
     const r = holeKind(roh, id);
     if (r.status !== "beantragt") throw new KlassenFehler("unbekannt", "Dieser Antrag ist nicht mehr offen.");
     schreibe(roh, "UPDATE konto__klassenlehrkraft_kind SET status = 'aktiv', bestaetigt_von = ?, gueltig_bis = ?, kind_name = NULL WHERE id = ?", zielPerson(roh, von), gueltigBisFuer(r.schuljahr), id);
-    kontoAudit(roh, "einzelkind-recht-bestaetigt", zielPerson(roh, r.lehrkraft_person_id), { zahl: 1, zeit: jetzt });
+    kontoAudit(roh, "einzelkind-recht-bestaetigt", zielPerson(roh, r.lehrkraft_person_id), { zahl: 1, zeit: jetzt, von: zielPerson(roh, von) });
     return liesKind(holeKind(roh, id));
   });
 }
 
-export function lehneEinzelkindAb(roh: KontoRoh, id: string, jetztMs: number): KindZeile {
+export function lehneEinzelkindAb(roh: KontoRoh, id: string, jetztMs: number, von: string): KindZeile {
   return inTransaktion(roh, () => {
     const jetzt = iso(jetztMs);
     const r = holeKind(roh, id);
     if (r.status !== "beantragt") throw new KlassenFehler("unbekannt", "Dieser Antrag ist nicht mehr offen.");
     schreibe(roh, "UPDATE konto__klassenlehrkraft_kind SET status = 'abgelehnt', gueltig_bis = ?, kind_name = NULL WHERE id = ?", jetzt, id);
-    kontoAudit(roh, "einzelkind-recht-abgelehnt", zielPerson(roh, r.lehrkraft_person_id), { zahl: 1, zeit: jetzt });
+    kontoAudit(roh, "einzelkind-recht-abgelehnt", zielPerson(roh, r.lehrkraft_person_id), { zahl: 1, zeit: jetzt, von: zielPerson(roh, von) });
     return liesKind(holeKind(roh, id));
   });
 }
 
-/** Widerruf (Plattform-Admins) oder Rücknahme und Rücktritt der Lehrkraft (`personId` gesetzt: nur die eigene Zeile) */
-export function beendeEinzelkind(roh: KontoRoh, id: string, jetztMs: number, personId?: string): KindZeile {
+/** Widerruf (Plattform-Admins) oder, mit `nurEigene`, Rücknahme und Rücktritt der Lehrkraft (nur die eigene Zeile); `von` ist die handelnde Person */
+export function beendeEinzelkind(roh: KontoRoh, id: string, jetztMs: number, von: string, opt: { nurEigene?: boolean } = {}): KindZeile {
   return inTransaktion(roh, () => {
     const jetzt = iso(jetztMs);
     const r = eine<KindRow>(roh, "SELECT * FROM konto__klassenlehrkraft_kind WHERE id = ?", id);
-    if (!r || (r.status !== "beantragt" && r.status !== "aktiv") || (personId !== undefined && zielPerson(roh, r.lehrkraft_person_id) !== zielPerson(roh, personId))) {
+    if (!r || (r.status !== "beantragt" && r.status !== "aktiv") || (opt.nurEigene && zielPerson(roh, r.lehrkraft_person_id) !== zielPerson(roh, von))) {
       throw new KlassenFehler("unbekannt", "Diesen Eintrag gibt es nicht (mehr).");
     }
     schreibe(roh, "UPDATE konto__klassenlehrkraft_kind SET status = 'beendet', gueltig_bis = ?, kind_name = NULL WHERE id = ?", jetzt, id);
-    if (r.status === "aktiv") kontoAudit(roh, "einzelkind-recht-beendet", zielPerson(roh, r.lehrkraft_person_id), { zahl: 1, zeit: jetzt });
+    if (r.status === "aktiv") kontoAudit(roh, "einzelkind-recht-beendet", zielPerson(roh, r.lehrkraft_person_id), { zahl: 1, zeit: jetzt, von: zielPerson(roh, von) });
     return liesKind(holeKind(roh, id));
   });
 }

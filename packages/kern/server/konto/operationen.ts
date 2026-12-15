@@ -74,7 +74,11 @@ export interface FachPersonSicht {
 }
 
 export type VorCommit<T> = (ergebnis: T) => void;
-interface Basis<T> { jetzt?: string; vorCommit?: VorCommit<T>; von?: string }
+/**
+ * `von` steht an Vorschlägen und Sperrmarken (auch Namen wie „werkzeug“ oder „fach-admin“), `handelnd` im Protokoll: die Konto-Person, die den Vorgang auslöst
+ * (bei Zweitbestätigung: bestätigt), oder AUDIT_SYSTEM. Ohne Angabe bleibt die handelnde Person dort leer.
+ */
+interface Basis<T> { jetzt?: string; vorCommit?: VorCommit<T>; von?: string; handelnd?: string | null }
 
 interface PersonRow { id: string; created_at: string; merged_into: string | null; state: "aktiv" | "gesperrt" }
 interface ZuordnungRow { fach: string; user_id: string; person_id: string; rolle: string }
@@ -180,7 +184,7 @@ export function trennen(roh: KontoRoh, ziel: { fach: string; userId: string }, o
     widerrufeAlleMcpSchluessel(roh, alt, jetzt);
     marke(roh, alt, jetzt);
     marke(roh, neu, jetzt);
-    kontoAudit(roh, "getrennt", alt, { fach: ziel.fach, zahl: 1, zeit: jetzt });
+    kontoAudit(roh, "getrennt", alt, { fach: ziel.fach, zahl: 1, zeit: jetzt, von: opt.handelnd });
 
     const ergebnis: TrennenErgebnis = { person: alt, neuePerson: neu, abgetrennt, verbleibend, sperrmarken: marken, betroffen: alle_ };
     opt.vorCommit?.(ergebnis);
@@ -400,9 +404,9 @@ export function zusammenfuehrenInTransaktion(roh: KontoRoh, idA: string, idB: st
 
     schreibe(roh, "UPDATE konto__person SET merged_into = ? WHERE id = ?", ziel.id, weg.id);
 
-    kontoAudit(roh, "zusammengefuehrt", ziel.id, { zahl: zuordnungen, zeit: jetzt });
-    if (f.rollenVerschieden) kontoAudit(roh, "zusammengefuehrt-rollenausnahme", ziel.id, { zahl: 1, zeit: jetzt });
-    if (kinderGesamt > 0) kontoAudit(roh, "einzelkind-rechte-umgehaengt", ziel.id, { zahl: kinderGesamt, zeit: jetzt });
+    kontoAudit(roh, "zusammengefuehrt", ziel.id, { zahl: zuordnungen, zeit: jetzt, von: opt.handelnd });
+    if (f.rollenVerschieden) kontoAudit(roh, "zusammengefuehrt-rollenausnahme", ziel.id, { zahl: 1, zeit: jetzt, von: opt.handelnd });
+    if (kinderGesamt > 0) kontoAudit(roh, "einzelkind-rechte-umgehaengt", ziel.id, { zahl: kinderGesamt, zeit: jetzt, von: opt.handelnd });
 
     const ergebnis: ZusammenfuehrenErgebnis = {
       ziel: ziel.id, aufgegeben: weg.id, zuordnungen, sitzungen, kinderRechte, rollenAusnahme: f.rollenVerschieden, neuGesperrt,
@@ -461,7 +465,7 @@ export function sperren(roh: KontoRoh, personId: string, opt: Basis<SperrErgebni
     schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ?", p.id);
     widerrufeAlleMcpSchluessel(roh, p.id, jetzt);
     const betroffen = fachPersonenVon(roh, p.id);
-    if (geaendert) kontoAudit(roh, "gesperrt", p.id, { zahl: betroffen.length, zeit: jetzt });
+    if (geaendert) kontoAudit(roh, "gesperrt", p.id, { zahl: betroffen.length, zeit: jetzt, von: opt.handelnd });
     const ergebnis: SperrErgebnis = { person: p.id, geaendert, sitzungen, betroffen };
     opt.vorCommit?.(ergebnis);
     return ergebnis;
@@ -479,7 +483,7 @@ export function entsperren(roh: KontoRoh, personId: string, opt: Basis<SperrErge
     const geaendert = p.state === "gesperrt";
     schreibe(roh, "UPDATE konto__person SET state = 'aktiv' WHERE id = ?", p.id);
     const betroffen = fachPersonenVon(roh, p.id);
-    if (geaendert) kontoAudit(roh, "entsperrt", p.id, { zahl: betroffen.length, zeit: jetzt });
+    if (geaendert) kontoAudit(roh, "entsperrt", p.id, { zahl: betroffen.length, zeit: jetzt, von: opt.handelnd });
     const ergebnis: SperrErgebnis = { person: p.id, geaendert, sitzungen: 0, betroffen };
     opt.vorCommit?.(ergebnis);
     return ergebnis;

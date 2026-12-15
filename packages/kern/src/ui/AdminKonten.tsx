@@ -60,8 +60,8 @@ function useVerzoegert<T>(wert: T, ms: number): T {
  * Eine Liste, die der Server seitenweise liefert: lädt die erste Seite neu, wenn sich `abhaengig` ändert (Filter) oder `neu` gerufen wird, und hängt mit
  * `mehrLaden` die nächste an. Alte Zeilen bleiben stehen, bis die neuen da sind (kein Aufblitzen). `gesamt` ist die Zahl aller Treffer.
  */
-interface SeitenListe<T> { zeilen: T[] | null; gesamt: number; fehler: string | null; neu: () => void; mehrLaden: () => void; ladeMehr: boolean }
-function useSeitenListe<T>(laden: (offset: number) => Promise<Seite<T>>, abhaengig: readonly unknown[]): SeitenListe<T> {
+export interface SeitenListe<T> { zeilen: T[] | null; gesamt: number; fehler: string | null; neu: () => void; mehrLaden: () => void; ladeMehr: boolean }
+export function useSeitenListe<T>(laden: (offset: number) => Promise<Seite<T>>, abhaengig: readonly unknown[]): SeitenListe<T> {
   const [zeilen, setZeilen] = useState<T[] | null>(null);
   const [gesamt, setGesamt] = useState(0);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -101,7 +101,7 @@ export function SuchFeld({ label, value, onChange, placeholder, hilfe }: { label
 }
 
 /** Hinweis auf eine gekürzte Liste mit „Weitere laden“ (Server liefert höchstens eine Seite je Anfrage) */
-function Kuerzung({ liste, was, weitere = true }: { liste: SeitenListe<unknown>; was: string; weitere?: boolean }) {
+export function Kuerzung({ liste, was, weitere = true }: { liste: SeitenListe<unknown>; was: string; weitere?: boolean }) {
   const text = liste.zeilen ? kuerzungText(liste.zeilen.length, liste.gesamt, was) : null;
   if (!text) return null;
   return (
@@ -910,7 +910,7 @@ export function Zugriffsprotokoll({ quelle }: { quelle: KontoQuelle }) {
   return <KontoQuelleRahmen quelle={quelle}><ProtokollBereich ohneTitel /></KontoQuelleRahmen>;
 }
 
-/** `ohneTitel`: eigene Seite, deren Überschrift schon „Zugriffsprotokoll“ heißt */
+/** `ohneTitel`: eigene Seite, deren Überschrift und Reiter („Protokolle“, „Zugriffe“) den Titel schon nennen */
 function ProtokollBereich({ ohneTitel = false }: { ohneTitel?: boolean }) {
   const kontoAdminApi = useKontoQuelle().kontoAdmin;
   const [tage, setTage] = useState("30");
