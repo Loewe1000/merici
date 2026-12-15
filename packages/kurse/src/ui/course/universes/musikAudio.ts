@@ -8,8 +8,10 @@
  * Die Lautstärke ist begrenzt: ein Kompressor und ein fester Höchstwert (`MASTER`) liegen vor dem Ausgang,
  * die Stufen 1 bis 5 liegen weit auseinander, aber nie über dem Höchstwert. Der AudioContext entsteht erst nach
  * einer Nutzeraktion (`entsperren`, Klick oder Taste), vorher bleibt alles stumm. Ton an oder stumm ist eine
- * Voreinstellung des Browsers (localStorage, in try/catch), Standard ist „an“.
+ * Voreinstellung des Browsers (localStorage, in try/catch). Ohne Wahl auf dem Gerät gilt der Ton aus dem Konto („Mein Konto“,
+ * Einstellungen für alle Fächer, Paket 17.5, kern/src/ui/geraetPrefs.ts), sonst „an“. Pegel bleibt ein Gerätewert.
  */
+import { beiKontoTon, kontoTon } from "@schule/kern/src/ui/geraetPrefs";
 import { pitchHz, type MusikInstrument, type MusikLane } from "../../../course/universes/musik";
 
 const KEY = "nutrotto:musik:ton"; // Speicher-Schlüssel: alter Name aus Kompatibilität
@@ -48,14 +50,17 @@ export const stufe = (vel: number) => STUFEN[Math.min(5, Math.max(1, Math.round(
 
 // ---------------------------------------------------------------- Ton an / stumm
 
-const lesen = (): boolean => {
+/** Wahl auf diesem Gerät: true, false oder null (keine Wahl, dann gilt der Ton aus dem Konto) */
+const lesen = (): boolean | null => {
   try {
-    return globalThis.localStorage?.getItem(KEY) !== "aus";
+    const wert = globalThis.localStorage?.getItem(KEY);
+    return wert === "aus" ? false : wert === "an" ? true : null;
   } catch {
-    return true;
+    return null;
   }
 };
-let an = lesen();
+let geraet = lesen();
+const tonAn = (): boolean => geraet ?? kontoTon() ?? true;
 const leseStufe = (): number => {
   try {
     const wert = Number(globalThis.localStorage?.getItem(PEGEL_KEY));
@@ -77,9 +82,9 @@ export function setPegel(stufeNeu: number) {
   hoerer.forEach((rufen) => rufen());
 }
 const hoerer = new Set<() => void>();
-export const istTonAn = () => an;
+export const istTonAn = () => tonAn();
 export function setTonAn(wert: boolean) {
-  an = wert;
+  geraet = wert;
   try {
     globalThis.localStorage?.setItem(KEY, wert ? "an" : "aus");
   } catch {
@@ -93,6 +98,12 @@ export function beiTonWechsel(rufen: () => void) {
   hoerer.add(rufen);
   return () => void hoerer.delete(rufen);
 }
+// Ton aus dem Konto geändert (Anmelden, „Mein Konto“): wirkt nur ohne Wahl auf diesem Gerät
+beiKontoTon(() => {
+  if (geraet !== null) return;
+  if (!tonAn()) alleStoppen();
+  hoerer.forEach((rufen) => rufen());
+});
 
 // ---------------------------------------------------------------- Audiokette
 
@@ -143,7 +154,7 @@ function frischerBus(): Kette | null {
 
 /** Nach einer Nutzeraktion aufrufen: legt den AudioContext an und lässt ihn laufen. */
 export function entsperren() {
-  if (!an) return;
+  if (!tonAn()) return;
   const c = kontext();
   if (c && c.state === "suspended") void c.resume().catch(() => undefined);
 }
@@ -289,7 +300,7 @@ function trommel({ ctx: c, bus: b, rauschen: buffer }: Kette, t: number, gross: 
  * oder ohne WebAudio passiert nichts: Alles Wichtige zeigt auch die Notenrolle.
  */
 export function spielen(treffer: Treffer, verzoegerung = 0, nochmal = true) {
-  if (!an) return;
+  if (!tonAn()) return;
   const kette = frischerBus();
   if (!kette) return;
   if (kette.ctx.state !== "running") {

@@ -37,12 +37,16 @@ import { kontoAudit } from "../konto/audit.ts";
 import { sperrmarkenVerfall } from "../konto/loeschkette.ts";
 import { abmeldeMarke, KontoFehler, zusammenfuehrenInTransaktion } from "../konto/operationen.ts";
 import { personDerFachPerson, zielPerson } from "../konto/personen.ts";
+import { liesBereiche } from "../konto/mcp-schluessel.ts";
 import { KONTO_SCHEMA_VERSION, hebeRueckwegMarkeAuf, kontoSchemaInTransaktion } from "../konto/schema.ts";
 import { hatAbweichung, istSchulSchluessel, pruefeWert } from "../konto/schul-einstellung.ts";
+import { TOUREN, gueltigerWert, tourenAusText } from "../konto/fach-prefs.ts";
+import { ERSTBEFUELLT, NACH_IMPORT } from "../konto/person-einstellung.ts";
+import { istPersonEinstellung } from "../../src/shared/person-einstellung-types.ts";
 import { schluesselHash, sperrSalz } from "../konto/vorschlaege.ts";
 import { wendeAbmeldungenAn, type AbmeldungenBericht } from "./abmeldungen.ts";
 import { existiert } from "./dateien.ts";
-import { abweichendeAbschnitte, berechneStand, ladeExport, liesEntscheidungen, vorhandenerExportPfad, type ExportDokument, type ExportMitglied, type ExportPerson } from "./konten-export.ts";
+import { abweichendeAbschnitte, berechneStand, ladeExport, liesEntscheidungen, vorhandenerExportPfad, type ExportDokument, type ExportMcpSchluessel, type ExportMitglied, type ExportPerson } from "./konten-export.ts";
 import { checkpointBusy, gesamtPfad, oeffneImStillstand, pruefeMarke } from "./konten-verknuepfen.ts";
 import { liesFachPersonen, type FachPerson } from "./konten-personen.ts";
 import { pruefeKonten, type Befund } from "./konten-pruefen.ts";
@@ -98,6 +102,10 @@ export interface ImportBericht {
   rechte: Zaehlung;
   /** Schuleinstellungen für alle Fächer (Paket 17.3); eine vorhandene Zeile bleibt (vorhanden) */
   schulEinstellungen: Zaehlung;
+  /** Einstellungen der Personen für alle Fächer (Paket 17.5); eine vorhandene Zeile bleibt (vorhanden) */
+  personEinstellungen: Zaehlung;
+  /** MCP-Schlüssel für alle Fächer (Paket 17.6); verworfen, wenn die Person gesperrt ist oder in keinem der Fächer mehr die Rolle „MCP“ hat */
+  mcpSchluessel: Zaehlung;
   salz: "gleich" | "ersetzt";
   einschaltstichtage: number;
   /** Stand (Entscheidungen) nach dem Import gleich dem der Datei? Sonst: Abschnitte, die abweichen (Namen) */
@@ -122,6 +130,28 @@ export function schulZeileGueltig(z: { schluessel: unknown; fach?: unknown; wert
   const fach = z.fach ?? "";
   if (typeof fach !== "string" || (fach !== "" && (!/^[a-z]{2,20}$/.test(fach) || !hatAbweichung(z.schluessel)))) return false;
   try { return pruefeWert(z.schluessel, JSON.parse(z.wert)) !== null; } catch { return false; }
+}
+
+/** Einstellung einer Person aus der Exportdatei gültig? (Schlüssel, Fach, Wert wie beim Speichern; Touren als Liste) */
+export function personEinstellungGueltig(z: { schluessel: unknown; fach?: unknown; wert: unknown; updated_at: unknown }): boolean {
+  if (typeof z.updated_at !== "string" || z.updated_at.length > 40) return false;
+  const fach = z.fach ?? "";
+  if (typeof fach !== "string" || (fach !== "" && !/^[a-z]{2,20}$/.test(fach))) return false;
+  if (z.schluessel === TOUREN) return fach === "" && typeof z.wert === "string" && tourenAusText(z.wert).length > 0;
+  return istPersonEinstellung(z.schluessel) && gueltigerWert(z.schluessel, z.wert);
+}
+
+/** MCP-Schlüssel aus der Exportdatei lesbar? (nur der Hash, nie ein Klartext-Schlüssel) */
+export function mcpSchluesselGueltig(z: Partial<Record<keyof ExportMcpSchluessel, unknown>>): z is ExportMcpSchluessel {
+  const zeit = (w: unknown) => typeof w === "string" && w.length <= 40 && Number.isFinite(Date.parse(w));
+  return typeof z.id === "string" && UUID.test(z.id) && typeof z.hash === "string" && /^[0-9a-f]{64}$/.test(z.hash) && typeof z.scopes === "string" && liesBereiche(z.scopes).length > 0
+    && typeof z.faecher === "string" && /^[a-z]{2,20}(,[a-z]{2,20})*$/.test(z.faecher) && typeof z.name === "string" && z.name.length >= 1 && z.name.length <= 60 && zeit(z.created_at) && (z.last_used_at === null || zeit(z.last_used_at));
+}
+
+/** Hat die Person in diesem Fach gerade die Rolle „MCP“? Sie kann zwischen Rückweg und Import entzogen worden sein. */
+function hatMcpRolle(db: DatabaseSync, person: string, fach: string): boolean {
+  if (!eine(db, "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?", `${fach}__user_roles`)) return false;
+  return !!eine(db, `SELECT 1 AS x FROM konto__zuordnung z JOIN "${fach}__user_roles" r ON r.user_id = z.user_id AND r.role = 'mcp' WHERE z.person_id = ? AND z.fach = ?`, person, fach);
 }
 
 /** Zuordnung und (wenn möglich) Identitätszeile einer Fach-Person unter einer Person anlegen (wie konten-verknuepfen) */
@@ -361,6 +391,37 @@ function spieleEin(db: DatabaseSync, ex: ExportDokument, opt: { jetzt: string; w
     else se.vorhanden++;
   }
 
+  // 5c. Einstellungen der Personen (Paket 17.5): nur fehlende Zeilen, eine inzwischen neu gesetzte Einstellung bleibt; Ungültiges wird verworfen.
+  // Bis zum Import ging jede Wahl nur in user_prefs: Merkzeile „nach-import“ und keine „erstbefuellt“, damit die nächste Erstbefüllung die Zeilen
+  // aus der Datei mit dem jüngeren user_prefs der Fächer vergleicht (person-einstellung.ts, Kopf).
+  const pe = nullZaehlung(ex.personEinstellungen?.length ?? 0);
+  const mitEinstellung = new Set<string>();
+  for (const z of ex.personEinstellungen ?? []) {
+    const person = aufgeloest.get(z.person)?.id;
+    if (!person || !personEinstellungGueltig(z)) { pe.verworfen++; continue; }
+    const r = db.prepare("INSERT OR IGNORE INTO konto__person_einstellung (person_id, schluessel, fach, wert, updated_at) VALUES (?, ?, ?, ?, ?)")
+      .run(person, z.schluessel, z.fach ?? "", z.wert, z.updated_at);
+    if (Number(r.changes)) { pe.geschrieben++; mitEinstellung.add(person); }
+    else pe.vorhanden++;
+  }
+  for (const person of mitEinstellung) {
+    db.prepare("DELETE FROM konto__person_einstellung WHERE person_id = ? AND schluessel = ? AND fach = ''").run(person, ERSTBEFUELLT);
+    db.prepare("INSERT OR REPLACE INTO konto__person_einstellung (person_id, schluessel, fach, wert, updated_at) VALUES (?, ?, '', ?, ?)").run(person, NACH_IMPORT, opt.jetzt, opt.jetzt);
+  }
+
+  // 5d. MCP-Schlüssel für alle Fächer (Paket 17.6): nie für eine gesperrte Person, nur Fächer, in denen sie die Rolle „MCP“ noch hat
+  const ms = nullZaehlung(ex.mcpSchluessel?.length ?? 0);
+  for (const z of ex.mcpSchluessel ?? []) {
+    const person = aufgeloest.get(z.person)?.id;
+    const aktiv = !!person && eine<{ state: string }>(db, "SELECT state FROM konto__person WHERE id = ?", person)?.state === "aktiv";
+    const faecher = aktiv && mcpSchluesselGueltig(z) ? z.faecher.split(",").filter((f) => hatMcpRolle(db, person, f)) : [];
+    if (!person || !faecher.length) { ms.verworfen++; continue; }
+    const r = db.prepare("INSERT OR IGNORE INTO konto__mcp_schluessel (id, person_id, hash, scopes, faecher, name, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(z.id, person, z.hash, z.scopes, faecher.join(","), z.name, z.created_at, z.last_used_at);
+    if (Number(r.changes)) ms.geschrieben++;
+    else ms.vorhanden++;
+  }
+
   // 6. Einschaltstichtage: der frühere gilt (der 30-Tage-Deckel beginnt nicht neu)
   let stichtage = 0;
   for (const [fach, zeit] of Object.entries(ex.meta.einschaltstichtage)) {
@@ -388,7 +449,7 @@ function spieleEin(db: DatabaseSync, ex: ExportDokument, opt: { jetzt: string; w
   if (!pr.ok) throw new KontoFehler("nachweis", `Prüfung der Invarianten rot (${pr.fehler.map((f) => `${f.code}: ${f.anzahl}`).join(", ")}). Alles zurückgenommen.`);
 
   void KONTO_SCHEMA_VERSION;
-  return { personen: p, vorschlaege: v, klassenlehrkraft: kl, klassenlehrkraftKind: kk, rechte: re, schulEinstellungen: se, salz, einschaltstichtage: stichtage };
+  return { personen: p, vorschlaege: v, klassenlehrkraft: kl, klassenlehrkraftKind: kk, rechte: re, schulEinstellungen: se, personEinstellungen: pe, mcpSchluessel: ms, salz, einschaltstichtage: stichtage };
 }
 
 /** Warum die Exportdatei nach dem Import nicht gelöscht werden darf: Es blieb etwas aus der Datei übrig (leer: alles zurückgespielt) */

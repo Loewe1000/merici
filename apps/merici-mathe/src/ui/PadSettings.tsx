@@ -7,6 +7,7 @@ import { setMathFont, useMathFont, type MathFont } from "@schule/luecken/src/ui/
 import { setTextFont, useTextFont, type TextFont } from "@schule/kern/src/ui/textFontPrefs";
 import { setFormulaNotation, useFormulaNotation } from "@schule/luecken/src/ui/workshop/notationPref";
 import { MathView } from "@schule/luecken/src/ui/content/MathView";
+import { GiltFuerAlleHinweis } from "@schule/kern/src/ui/GiltFuerAlleHinweis";
 import { MethodOptions } from "./MethodChooser";
 import { OP_TITLE, OP_WORD, setCalcMethod, shownMethod, useMethodPrefs } from "@schule/luecken/src/ui/methodPrefs";
 import { CALC_OPS, type CalcMethod } from "../content";
@@ -138,6 +139,7 @@ export function PadSettingsDialog({ onClose, title = "Einstellungen", workshop =
                   </button>
                 ))}
               </div>
+              <GiltFuerAlleHinweis feld="padLayout" onClose={onClose} />
             </>
           )}
           {section === "schrift" && (
@@ -152,6 +154,7 @@ export function PadSettingsDialog({ onClose, title = "Einstellungen", workshop =
                   </button>
                 ))}
               </div>
+              <GiltFuerAlleHinweis feld="mathFont" onClose={onClose} />
               <h3 className="padset-sub">Schrift für Aufgabentexte</h3>
               <div className="padset-options two" role="radiogroup" aria-label="Schrift für Aufgabentexte">
                 {TEXT_FONT_INFO.map((option) => (
@@ -162,6 +165,7 @@ export function PadSettingsDialog({ onClose, title = "Einstellungen", workshop =
                   </button>
                 ))}
               </div>
+              <GiltFuerAlleHinweis feld="textFont" onClose={onClose} />
             </>
           )}
           {section === "rechnen" && (
@@ -187,6 +191,7 @@ export function PadSettingsDialog({ onClose, title = "Einstellungen", workshop =
                 ))}
               </div>
               <p className="padset-note small-print muted">Neue Übungen starten so (ohne eigene Wahl mit Typst). Eine geöffnete Übung behält ihre Schreibweise.</p>
+              <GiltFuerAlleHinweis feld="formulaNotation" onClose={onClose} />
             </>
           )}
         </div>

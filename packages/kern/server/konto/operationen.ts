@@ -13,8 +13,10 @@ import { kontoAudit } from "./audit.ts";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
 import { zielPerson } from "./personen.ts";
 import { hatLehrkraftZuordnung, zieheAlleKontoCodesZurueck } from "./codes.ts";
+import { erstbefuellungNachZusammenfuehren, vereinigeTouren } from "./person-einstellung.ts";
 import { istGesperrtesPaar, schluesselVon, sperrmarkeSetzen } from "./vorschlaege.ts";
 import { MAX_KONTO_ABOS } from "./push-konto.ts";
+import { mcpSchluesselUmhaengen, widerrufeAlleMcpSchluessel } from "./mcp-schluessel.ts";
 
 export type KontoFehlerCode =
   | "unbekannt"
@@ -174,6 +176,8 @@ export function trennen(roh: KontoRoh, ziel: { fach: string; userId: string }, o
     }
 
     schreibe(roh, "DELETE FROM konto__sitzung WHERE person_id = ?", alt);
+    // MCP-Schlüssel für alle Fächer (Paket 17.6): Sie galten für beide Personen, welche sie angelegt hat, ist offen. Also alle widerrufen.
+    widerrufeAlleMcpSchluessel(roh, alt, jetzt);
     marke(roh, alt, jetzt);
     marke(roh, neu, jetzt);
     kontoAudit(roh, "getrennt", alt, { fach: ziel.fach, zahl: 1, zeit: jetzt });
@@ -342,9 +346,16 @@ export function zusammenfuehrenInTransaktion(roh: KontoRoh, idA: string, idB: st
     );
     schreibe(roh, "UPDATE OR IGNORE konto__benachrichtigung SET person_id = ? WHERE person_id = ?", ziel.id, weg.id);
     schreibe(roh, "DELETE FROM konto__benachrichtigung WHERE person_id = ?", weg.id);
+    // Einstellungen für alle Fächer (Paket 17.5): bei gleicher Einstellung gilt die der Zielperson, gesehene Touren werden vereinigt
+    vereinigeTouren(roh, ziel.id, weg.id);
+    erstbefuellungNachZusammenfuehren(roh, ziel.id, weg.id);
+    schreibe(roh, "UPDATE OR IGNORE konto__person_einstellung SET person_id = ? WHERE person_id = ?", ziel.id, weg.id);
+    schreibe(roh, "DELETE FROM konto__person_einstellung WHERE person_id = ?", weg.id);
 
     const neuGesperrt = ziel.state !== "gesperrt" && weg.state === "gesperrt";
     if (neuGesperrt) schreibe(roh, "UPDATE konto__person SET state = 'gesperrt' WHERE id = ?", ziel.id);
+    // MCP-Schlüssel für alle Fächer (Paket 17.6): gehen mit, höchstens fünf bleiben gültig, bei einer gesperrten Person keiner
+    mcpSchluesselUmhaengen(roh, ziel.id, weg.id, { gesperrt: neuGesperrt || ziel.state === "gesperrt", jetzt });
     // Gesperrt, oder die Person hat jetzt (Rollen-Ausnahme) eine Lehrkraft-Zuordnung: ein Code meldet nur als Kind an, also alle zurück
     if (neuGesperrt || ziel.state === "gesperrt" || hatLehrkraftZuordnung(roh, ziel.id)) zieheAlleKontoCodesZurueck(roh, ziel.id, { jetzt });
     const wegMarke = eine<{ zeit: string }>(roh, "SELECT zeit FROM konto__abmeldung WHERE person_id = ?", weg.id);
@@ -448,6 +459,7 @@ export function sperren(roh: KontoRoh, personId: string, opt: Basis<SperrErgebni
     zieheAlleKontoCodesZurueck(roh, p.id, { jetzt });
     // Mitteilungen der Merici-App (Paket 16): eine gesperrte Person bekommt auf keinem Gerät mehr etwas
     schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ?", p.id);
+    widerrufeAlleMcpSchluessel(roh, p.id, jetzt);
     const betroffen = fachPersonenVon(roh, p.id);
     if (geaendert) kontoAudit(roh, "gesperrt", p.id, { zahl: betroffen.length, zeit: jetzt });
     const ergebnis: SperrErgebnis = { person: p.id, geaendert, sitzungen, betroffen };

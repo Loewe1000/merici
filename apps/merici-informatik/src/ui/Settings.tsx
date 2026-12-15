@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Check, X } from "lucide-react";
 import "./settings.css";
 import { setTextFont, useTextFont, type TextFont } from "@schule/kern/src/ui/textFontPrefs";
+import { GiltFuerAlleHinweis } from "@schule/kern/src/ui/GiltFuerAlleHinweis";
 
 export const TEXT_FONT_INFO: { id: TextFont; name: string; text: string }[] = [
   { id: "standard", name: "Standard", text: "Die normale Schrift der App." },
@@ -41,6 +42,7 @@ export function SettingsDialog({ onClose, title = "Einstellungen" }: { onClose: 
               </button>
             ))}
           </div>
+          <GiltFuerAlleHinweis feld="textFont" onClose={onClose} />
         </div>
         <div className="padset-actions"><button type="button" className="button primary" onClick={onClose}>Fertig</button></div>
       </div>

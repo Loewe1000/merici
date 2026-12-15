@@ -21,6 +21,7 @@ import { kontoAudit } from "./audit.ts";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
 import { bereinigeKlassenleitung } from "./klassenlehrkraft.ts";
 import { bereinigeZugriffe } from "./zugriff.ts";
+import { bereinigeMcpSchluessel } from "./mcp-schluessel.ts";
 
 export interface BereinigenBericht {
   trocken: boolean;
@@ -134,6 +135,8 @@ export function bereinigeKonto(roh: KontoRoh, opt: BereinigenOptionen = {}): Ber
         b.klassenleitungVerfallen = kl.verfallen;
         b.klassenleitungGeloescht = kl.geloescht;
         b.zugriffeAlt = bereinigeZugriffe(roh, jetzt.getTime());
+        // MCP-Schlüssel für alle Fächer (Paket 17.6): abgelaufene widerrufen, seit 180 Tagen widerrufene löschen
+        bereinigeMcpSchluessel(roh, jetzt.getTime());
 
         // Zuordnungen
         const zuordnungen = alle<{ fach: string; user_id: string; person_id: string; created_at: string }>(roh, "SELECT fach, user_id, person_id, created_at FROM konto__zuordnung");

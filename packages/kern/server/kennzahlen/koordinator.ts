@@ -116,7 +116,8 @@ export function erzeugeTor(o: { eigenesFach: string; eigeneRouten: Hono | null; 
       } else {
         const port = fachPorts(env()).get(fach);
         if (!port) return { ok: false, status: 0, body: null, grund: "verbindung" };
-        anfrage = fetchFn(`http://127.0.0.1:${port}${basis}${ziel}`, { ...init, signal: AbortSignal.timeout(a.fristMs) });
+        // „/“ allein fällt weg: Die Basis selbst ist die Route, mit Schrägstrich am Ende fände Hono sie nicht (404)
+        anfrage = fetchFn(`http://127.0.0.1:${port}${basis}${ziel.replace(/^\/(?=$|\?)/, "")}`, { ...init, signal: AbortSignal.timeout(a.fristMs) });
       }
       anfrage.catch(() => undefined); // verspätete Fehler nach der Frist nicht als unbehandelt melden
       const res = await Promise.race([anfrage, zeit]);

@@ -35,6 +35,7 @@ import { kontoSitzungStartHinweis } from "@schule/kern/server/konto/sitzung.ts";
 import type { BlockCatalog, TaskFactory } from "./blocks.ts";
 import type { PracticeSheet } from "../src/shared/api-types.ts";
 import { mcpHandler } from "@schule/kern/server/mcp/http.ts";
+import { mcpGesamtHandler } from "@schule/kern/server/mcp/gesamt.ts";
 import { pwaRoutes } from "@schule/kern/server/pwa.ts";
 import { ferienAbgleich, loadFerien } from "@schule/kern/server/ferien.ts";
 import { activityRoutes } from "@schule/kern/server/activities.ts";
@@ -169,7 +170,10 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
       onError: (c) => c.json({ jsonrpc: "2.0", error: { code: -32600, message: "Die Anfrage ist zu groß." }, id: null }, 413),
     }),
   );
-  app.route("/mcp", mcpHandler({ db, config, secret, catalog, builtinSheets, makeTask, prints }));
+  const mcp = mcpHandler({ db, config, secret, catalog, builtinSheets, makeTask, prints });
+  app.route("/mcp", mcp);
+  // Ein MCP-Server für alle Fächer (nur im gemeinsamen Container mit KONTO_VERWALTUNG; der Verteiler reicht <Wurzel>/mcp hierher)
+  app.route("/mcp-gesamt", mcpGesamtHandler({ db, publicUrl: config.publicUrl, eigenerHandler: mcp }));
 
   // --- Anmeldung (OpenID Connect): .env-Anbieter unter /auth/iserv, Anbieter aus der Verwaltung unter /auth/sso/:id ---
   app.route("/auth/iserv", oidcRoutes({ db, config, provisioning, session, secret }));

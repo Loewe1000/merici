@@ -211,7 +211,7 @@ export function istKennzahlenPfad(pfad) {
       if (d === p) break;
       p = d;
     } catch {
-      return /kennzahlen|konto\/intern|konto%2fintern/i.test(p);
+      return /kennzahlen|konto\/intern|konto%2fintern|mcp-gesamt/i.test(p);
     }
   }
   const segmente = [];
@@ -222,7 +222,8 @@ export function istKennzahlenPfad(pfad) {
   const text = segmente.join("/");
   // ebenso die internen Routen der Verwaltung (/api/konto/intern/…, Paket 17): nur Fach zu Fach mit x-konto-intern
   const gesperrt = (basis) => text === basis || text.startsWith(basis + "/") || text.includes("/" + basis + "/") || text.endsWith("/" + basis);
-  return gesperrt("api/konto/kennzahlen") || gesperrt("api/konto/intern");
+  // der gemeinsame MCP-Server hängt im Wurzel-Fach unter /mcp-gesamt (Paket 17.6), von außen gibt es ihn nur als <Wurzel>/mcp (verteiler.mjs)
+  return gesperrt("api/konto/kennzahlen") || gesperrt("api/konto/intern") || gesperrt("mcp-gesamt");
 }
 
 /**

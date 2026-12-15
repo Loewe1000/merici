@@ -69,9 +69,14 @@
 .konto-mitteilung-name { font-size: .95rem; }
 .konto-email { margin-top: 8px; }
 .konto-email-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Einstellungen für alle Fächer (KontoEinstellungen.tsx, gleiche Tabelle): Wahl mit bis zu vier Werten, darf unter den Titel umbrechen */
+.konto-einstellungen .konto-mitteilung-kopf { flex-wrap: wrap; }
+.konto-einstellung-alle.seg { flex: 0 1 auto; max-width: 100%; }
+.konto-einstellung-wahl.seg { justify-self: start; width: min(100%, 32rem); }
 @media (max-width: 480px) {
   .konto-mitteilung-tabelle { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .konto-mitteilung-wahl.seg { margin-bottom: 8px; width: 100%; }
+  .konto-einstellung-wahl.seg, .konto-einstellung-alle.seg { margin-bottom: 8px; width: 100%; }
 }
 /* Nebentext (Hinweise, „Noch kein Konto“): mindestens 14 px und dunkel genug für 4,5:1 auf Weiß und Off-White */
 .konto-seite .konto-nebentext { margin: 0; font-size: .875rem; line-height: 1.45; color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); }

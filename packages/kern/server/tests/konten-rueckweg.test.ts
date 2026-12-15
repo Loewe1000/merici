@@ -789,3 +789,61 @@ test("Export ohne Schuleinstellungen: leerer und fehlender Abschnitt ergeben den
   assert.equal(berechneStand(ohne).gesamt, b.stand.gesamt);
   assert.equal("schulEinstellungen" in b.stand.abschnitte, false);
 });
+
+test("Einstellungen der Personen (Paket 17.5): im Export mit Personen-Bezug statt Konto-ID, ohne Merkzeile; Import bringt sie zurück", async () => {
+  const { ordner, datei } = await bereite();
+  const db = offen(datei);
+  const lena = personDerFachPerson(db, "mathe", "t1")!;
+  const zeile = db.prepare("INSERT INTO konto__person_einstellung (person_id, schluessel, fach, wert, updated_at) VALUES (?, ?, ?, ?, ?)");
+  zeile.run(lena, "pad_layout", "", "float", SPAETER);
+  zeile.run(lena, "text_font", "physik", "lexend", SPAETER);
+  zeile.run(lena, "tours_seen", "", JSON.stringify(["willkommen"]), SPAETER);
+  zeile.run(lena, "erstbefuellt", "", SPAETER, SPAETER);
+  db.close();
+
+  const z = await kontenZurueck(ordner, { passphrase: PW, ausfuehren: true, ohneSicherung: true, jetzt: JETZT });
+  assert.equal(z.export.zahlen.personEinstellungen, 3);
+  const ex = ladeExport(path.join(ordner, z.export.datei!), PW);
+  assert.equal(ex.personEinstellungen?.length, 3);
+  assert.ok(ex.personEinstellungen!.every((e) => e.person !== lena), "nie die Konto-ID");
+  assert.ok(!ex.personEinstellungen!.some((e) => e.schluessel === "erstbefuellt"), "ohne Merkzeile");
+  assert.equal(hatKonto(datei), false);
+
+  await kontenVerknuepfen(ordner, { ausfuehren: true, jetzt: "2026-12-15T09:00:00.000Z", ohneSicherung: true });
+  const im = await kontenImport(ordner, { datei: z.export.datei!, passphrase: PW, ohneSicherung: true, jetzt: "2026-12-15T10:00:00.000Z" });
+  assert.equal(im.personEinstellungen.geschrieben, 3);
+  assert.equal(im.standGleich, true, `Abweichungen: ${im.abweichendeAbschnitte.join(",")}`);
+  const neu = personVon(datei, "mathe", "t1");
+  const zurueck = lesen<{ person_id: string; schluessel: string; fach: string; wert: string }>(datei, "SELECT person_id, schluessel, fach, wert FROM konto__person_einstellung WHERE schluessel <> 'nach-import' ORDER BY schluessel");
+  assert.deepEqual(zurueck.map((r) => [r.schluessel, r.fach, r.wert]), [["pad_layout", "", "float"], ["text_font", "physik", "lexend"], ["tours_seen", "", '["willkommen"]']]);
+  // Merkzeile „nach-import“: die nächste Erstbefüllung vergleicht die Zeilen mit dem jüngeren user_prefs der Fächer (person-einstellung.ts)
+  assert.deepEqual(lesen<{ person_id: string; fach: string }>(datei, "SELECT person_id, fach FROM konto__person_einstellung WHERE schluessel = 'nach-import'").map((r) => [r.person_id, r.fach]), [[neu, ""]]);
+  assert.ok(zurueck.every((r) => r.person_id === neu), "Person über den Schlüssel wiedergefunden");
+});
+
+test("MCP-Schlüssel für alle Fächer (Paket 17.6): nur gültige im Export, die letzte Benutzung zählt nicht zum Stand; Import nur für Fächer mit Rolle", async () => {
+  const { ordner, datei } = await bereite();
+  const db = offen(datei);
+  const lena = personDerFachPerson(db, "mathe", "t1")!;
+  db.exec("CREATE TABLE IF NOT EXISTS mathe__user_roles (user_id TEXT NOT NULL, role TEXT NOT NULL, granted_by TEXT, granted_at TEXT NOT NULL, PRIMARY KEY (user_id, role))");
+  db.prepare("INSERT OR IGNORE INTO mathe__user_roles (user_id, role, granted_at) VALUES ('t1', 'mcp', ?)").run(SPAETER);
+  const zeile = db.prepare("INSERT INTO konto__mcp_schluessel (id, person_id, hash, scopes, faecher, name, created_at, last_used_at, revoked_at) VALUES (?, ?, ?, 'lesen', ?, 'Laptop', ?, ?, ?)");
+  const ids = [1, 2, 3].map((n) => `0000000${n}-0000-4000-8000-000000000000`);
+  zeile.run(ids[0]!, lena, "a".repeat(64), "mathe", SPAETER, SPAETER, null);
+  zeile.run(ids[1]!, lena, "b".repeat(64), "musik", SPAETER, null, null);
+  zeile.run(ids[2]!, lena, "c".repeat(64), "mathe", SPAETER, null, SPAETER);
+  db.close();
+
+  const z = await kontenZurueck(ordner, { passphrase: PW, ausfuehren: true, ohneSicherung: true, jetzt: JETZT });
+  assert.equal(z.export.zahlen.mcpSchluessel, 2, "ohne den widerrufenen");
+  const ex = ladeExport(path.join(ordner, z.export.datei!), PW);
+  assert.ok(ex.mcpSchluessel!.every((e) => e.person !== lena), "nie die Konto-ID");
+  assert.equal(berechneStand({ ...ex, mcpSchluessel: ex.mcpSchluessel!.map((e) => ({ ...e, last_used_at: JETZT })) }).gesamt, ex.stand.gesamt);
+  assert.equal(hatKonto(datei), false);
+
+  await kontenVerknuepfen(ordner, { ausfuehren: true, jetzt: "2026-12-15T09:00:00.000Z", ohneSicherung: true });
+  const im = await kontenImport(ordner, { datei: z.export.datei!, passphrase: PW, ohneSicherung: true, jetzt: "2026-12-15T10:00:00.000Z" });
+  assert.deepEqual([im.mcpSchluessel.geschrieben, im.mcpSchluessel.verworfen], [1, 1], "ohne Rolle „MCP“ im Fach kommt der Schlüssel nicht zurück");
+  const da = lesen<{ id: string; person_id: string; faecher: string; last_used_at: string }>(datei, "SELECT id, person_id, faecher, last_used_at FROM konto__mcp_schluessel");
+  assert.deepEqual(da.map((r) => [r.id, r.person_id, r.faecher, r.last_used_at]), [[ids[0], personVon(datei, "mathe", "t1"), "mathe", SPAETER]]);
+});

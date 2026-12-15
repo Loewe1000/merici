@@ -10,6 +10,9 @@
 //                 nur die Seite, /api/…, /auth/… und Dateien; andere Seiten-Pfade (/verwaltung/foo) antworten mit 404. Ein Referer
 //                 unter /verwaltung/ zählt im Referer-Rückfall als Wurzel-Fach. Nur mit KONTO_VERWALTUNG (Standard aus) und den Bedingungen der
 //                 Merici-App, sonst 404 wie vorher
+//   /mcp          ein MCP-Server für alle Fächer (Paket 17.6): geht an den Worker des Wurzel-Fachs unter /mcp-gesamt (dort 405 für alles außer POST).
+//                 Trägt die Anfrage x-konto-intern oder x-konto-beleg, antwortet der Verteiler mit 404. Nur mit KONTO_VERWALTUNG wie /verwaltung/,
+//                 sonst wie vorher. /mathe/mcp und die anderen Fach-Zugänge bleiben
 //   /mathe/…      → Mathe-Server, ohne „/mathe“ (die App sieht weiter /api/…; PUBLIC_URL der App endet auf /mathe)
 //   /physik/…, /informatik/…, /musik/… ebenso
 // Ohne Abhängigkeiten (nur Node), läuft als Hauptprozess im Container (Dockerfile). Einstellungen über Umgebungsvariablen:
@@ -459,6 +462,16 @@ const server = http.createServer(async (req, res) => {
       weiter(req, res, { fach: verwaltungFach, pfad: w.pfad, verwaltungSeite: w.seite && (req.method === "GET" || req.method === "HEAD") });
       return;
     }
+  }
+  // ein MCP-Server für alle Fächer: vor dem Referer-Rückfall. Interne Köpfe kommen nie von außen: 404 wie bei den internen Pfaden
+  if (verwaltungFach && pfad === "/mcp") {
+    if (req.headers["x-konto-intern"] !== undefined || req.headers["x-konto-beleg"] !== undefined) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", ...sicherheit });
+      res.end("Nicht gefunden.");
+      return;
+    }
+    weiter(req, res, { fach: verwaltungFach, pfad: "/mcp-gesamt" });
+    return;
   }
   const z = ziel(req, pfad);
   if (z) { weiter(req, res, z); return; }

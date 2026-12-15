@@ -512,7 +512,7 @@ Rechte bleiben je Fach. Ohne den Schalter gibt es keine Tabelle und kein veränd
 | `KONTO_CODE_GEHEIMNIS` | leer | Schlüssel für Anmeldecodes über alle Fächer, Karten „Merici“ und Mitteilungen der Merici-App (mindestens 32 Zeichen, nie ändern). Leer: aus `SESSION_SECRET` abgeleitet; mit `KONTO_SITZUNG=an` bricht der Start dann ab |
 | `OIDC_NACH_ABMELDEN` | aus | `login` oder `max_age`: nach „Abmelden“ fragt der Anbieter beim nächsten Anmelden in diesem Browser wieder nach dem Passwort (`prompt=login` bzw. `max_age=0`) |
 | `KONTO_ADMIN_UUIDS` | leer | Plattform-Admins als `iserv_uuid`-Werte (Komma oder Leerzeichen), nie Anmeldenamen. Leer: niemand. Ab zwei Werten verlangen heikle Vorgänge eine zweite Person |
-| `KONTO_MCP_ABLAUF` | aus | MCP-Schlüssel laufen nach 90 Tagen ohne Benutzung ab, neue nur nach einer Anmeldung von höchstens 15 Minuten. Ein Schlüssel gilt immer nur für sein Fach |
+| `KONTO_MCP_ABLAUF` | aus | MCP-Schlüssel laufen nach 90 Tagen ohne Benutzung ab, neue nur nach einer Anmeldung von höchstens 15 Minuten. Ein Schlüssel eines Fachs gilt immer nur für sein Fach. Der Ablauf gilt auch für die Schlüssel für alle Fächer (`KONTO_VERWALTUNG`, `<PUBLIC_URL>/mcp`) |
 | `KONTO_UEBERSICHT`, `KLASSENLEHRKRAFT_BESTAETIGUNG`, `KONTO_KLASSENGRUPPEN` | aus, `an`, leer | Klassenleitung (nächster Abschnitt) |
 | `OIDC_GEMEINSAMER_CALLBACK` | `aus` (Standard), `an` | eine einzige Redirect-URI für alle Fächer (`PUBLIC_URL/auth/iserv/callback`), nur global im Verteiler, nie mit Fach-Präfix (Abschnitt „Nur eine Redirect-URI“ oben) |
 

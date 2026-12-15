@@ -3,6 +3,7 @@
 // Ohne laufende Konto-Schicht (Standard) tut nichts davon etwas: /me liefert dann schicht=false, kein 401 mit besonderem Code.
 // Dazu /api/konto/push/* (Paket 16): Geräte der Merici-App als Ganzes (Startseite und Service Worker an der Wurzel) für die Konto-Person anmelden,
 // Fächer wählen, abmelden, Test-Mitteilung. Nur mit Konto-Sitzung in diesem Fach (KONTO_SITZUNG=an), sonst verfuegbar=false bzw. 404.
+// Dazu GET/PUT /api/konto/einstellungen (Paket 17.5): Einstellungen der Person für alle Fächer mit Abweichung je Fach (konto/person-einstellung.ts).
 
 import type { DatabaseSync } from "node:sqlite";
 import { Hono, type Context } from "hono";
@@ -13,6 +14,8 @@ import { entferneKontoAbo, faecherAusText, kontoAboDerPerson, kontoPushKontext, 
 import { alle, eine } from "./db.ts";
 import { personDerFachPerson } from "./personen.ts";
 import { meldeAb } from "./abmelden.ts";
+import { EinstellungFehler, kontoEinstellungsLage, setzeKontoEinstellung } from "./person-einstellung.ts";
+import type { KontoEinstellungAenderung } from "../../src/shared/person-einstellung-types.ts";
 import { zuordnungMoeglich } from "./deckel.ts";
 import { neuAnmeldenArt } from "./neu-anmelden.ts";
 import { faecherListe, kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
@@ -263,6 +266,26 @@ export function kontoRouten(deps: KontoRoutenAbhaengigkeiten) {
     return c.json({ ok: true as const });
   });
   app.route("/push", pushRouten(deps));
+  // Einstellungen für alle Fächer (Paket 17.5, „Mein Konto“ → Einstellungen): nur mit Zuordnung, Konto-Sitzung im Fach und KONTO_VERWALTUNG, sonst 404
+  app.get("/einstellungen", (c) => {
+    c.header("Cache-Control", "no-store");
+    const userId = deps.userId(c);
+    const lage = userId ? kontoPruefung(() => kontoEinstellungsLage(deps.db, userId)) : null;
+    if (!lage) throw new HttpError(404, "Einstellungen für alle Fächer gibt es hier nicht.");
+    return c.json(lage);
+  });
+  app.put("/einstellungen", async (c) => {
+    const userId = deps.userId(c);
+    if (!userId) throw new HttpError(404, "Einstellungen für alle Fächer gibt es hier nicht.");
+    const body = (await readJson(c)) as Partial<KontoEinstellungAenderung>;
+    const gesetzt = kontoPruefung(() => {
+      try { return setzeKontoEinstellung(deps.db, userId, body.schluessel, body.fach ?? null, body.wert); }
+      catch (fehler) { if (fehler instanceof EinstellungFehler) throw new HttpError(fehler.status, fehler.message); throw fehler; }
+    });
+    const lage = gesetzt ? kontoPruefung(() => kontoEinstellungsLage(deps.db, userId)) : null;
+    if (!lage) throw new HttpError(404, "Einstellungen für alle Fächer gibt es hier nicht.");
+    return c.json(lage);
+  });
   return app;
 }
 

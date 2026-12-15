@@ -9,7 +9,9 @@ import type { FerienApplied, FerienPreview } from "../../shared/ferien-types";
 import { erzeugeUebersichtHref } from "../uebersicht/adressen";
 import type { KontoQuelle, UebersichtQuelle } from "../quellen";
 import type { VersionQuelle } from "../AdminVersion";
-import { UEBERSICHT_PRAEFIX, verwaltungHref } from "./adressen";
+import type { McpQuelle } from "../McpAccess";
+import type { McpGesamtErstellt, McpGesamtListe, McpGesamtSchluessel } from "../../shared/mcp-gesamt-types";
+import { anmeldeHref, UEBERSICHT_PRAEFIX, verwaltungHref } from "./adressen";
 
 export const VERWALTUNG_API = "/api/verwaltung";
 
@@ -48,4 +50,21 @@ export const einstellungenApi = {
   ferienVorschau: (): Promise<FerienPreview> => request<FerienPreview>("GET", `${VERWALTUNG_API}/einstellungen/ferien/vorschau`, undefined, { cache: "no-store", quiet401: true }),
   ferienUebernehmen: (): Promise<SchulEinstellungen & { applied: FerienApplied["applied"] }> =>
     request<SchulEinstellungen & { applied: FerienApplied["applied"] }>("PUT", `${VERWALTUNG_API}/einstellungen`, { schluessel: "ferien", aktion: "uebernehmen" }, { quiet401: true }),
+};
+
+/** MCP-Schlüssel für alle Fächer (Paket 17.6) in der Form, die McpAccess.tsx zeigt */
+const MCP_API = `${VERWALTUNG_API}/mcp/schluessel`;
+const alsToken = (s: McpGesamtSchluessel) => ({ id: s.id, label: s.name, scopes: s.bereiche, createdAt: s.angelegt, lastUsedAt: s.zuletzt, faecher: s.faecher });
+export const VERWALTUNG_MCP_QUELLE: McpQuelle = {
+  laden: async () => {
+    const l = await request<McpGesamtListe>("GET", MCP_API, undefined, { cache: "no-store", quiet401: true });
+    return { tokens: l.schluessel.map(alsToken), url: l.adresse, enabled: true, faecher: l.faecher, frisch: l.frisch, ablauf: l.ablauf };
+  },
+  anlegen: async (name, bereiche, faecher) => {
+    const e = await request<McpGesamtErstellt>("POST", MCP_API, { name, bereiche, faecher }, { quiet401: true });
+    return { token: e.token, info: alsToken(e.info), command: e.befehl };
+  },
+  widerrufen: (id) => request("DELETE", `${MCP_API}/${encodeURIComponent(id)}`, undefined, { quiet401: true }),
+  alleWiderrufen: () => request("DELETE", MCP_API, undefined, { quiet401: true }),
+  anmelden: anmeldeHref(),
 };

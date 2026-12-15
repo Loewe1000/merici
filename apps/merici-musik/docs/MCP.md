@@ -27,6 +27,8 @@ claude mcp add --transport http merici-mathe https://merici.meine-schule.de/math
 
 Die Rolle „MCP“ wird ebenfalls je Fach vergeben. Das gemeinsame Konto verändert daran nichts: Es verknüpft Personen, aber keine Schlüssel und keine Rollen.
 
+Im gemeinsamen Container mit `KONTO_VERWALTUNG=an` gibt es zusätzlich einen Zugang für alle Fächer unter `PUBLIC_URL/mcp` mit eigenen Schlüsseln (`mmg_…`), siehe „Ein Zugang für alle Fächer“ in `apps/merici-mathe/docs/MCP.md`.
+
 ## Schlüssel anlegen, Rolle vergeben
 
 Wie in Mathe: Ein Admin des Fachs vergibt unter **MCP** die Rolle, die Lehrkraft legt dort Schlüssel an (Bereiche Lesen, Bearbeiten, Verteilen, Ergebnisse). Der Schlüssel wird nur einmal angezeigt, gespeichert wird nur der SHA-256-Hash. Höchstens 10 gültige Schlüssel je Lehrkraft, höchstens 120 Anfragen je Schlüssel und Minute. Das Entziehen der Rolle macht alle Schlüssel sofort ungültig.

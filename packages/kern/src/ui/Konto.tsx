@@ -1,6 +1,6 @@
 // „Mein Konto“ (#/konto, Kontomenü von Kindern und Lehrkräften): Fächer, in denen ich ein Konto habe, und „Abmelden“ (mit Konto-Sitzung für
 // alle Fächer und alle Geräte, mit Rückfrage).
-// Spricht mit /api/konto/me und /api/konto/abmelden-ueberall, der Abschnitt „Mitteilungen“ mit /api/mail/konto (kern/server/konto/routen.ts). Ohne laufende Konto-Schicht zeigt die
+// Spricht mit /api/konto/me und /api/konto/abmelden-ueberall, der Abschnitt „Mitteilungen“ mit /api/mail/konto, „Einstellungen“ mit /api/konto/einstellungen (kern/server/konto/routen.ts). Ohne laufende Konto-Schicht zeigt die
 // Seite nur das aktuelle Fach und „Abmelden“ ist das gewohnte Abmelden.
 import { useCallback, useEffect, useState } from "react";
 import { Check, LogOut } from "lucide-react";
@@ -14,6 +14,7 @@ import { PageHead } from "./layout";
 import { KontoAntrag } from "./KontoAntrag";
 import { KlassenleitungMeinKonto } from "./KlassenleitungMeinKonto";
 import { KontoBenachrichtigungen } from "./KontoBenachrichtigungen";
+import { KontoEinstellungen } from "./KontoEinstellungen";
 import { inVerwaltung, verwaltungHref } from "./verwaltung/adressen";
 import { verwaltungIch } from "./verwaltung/quelle";
 import { rollenName, type FachRollen } from "../shared/verwaltung-types";
@@ -142,6 +143,8 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
             </section>
             {/* Benachrichtigungen für alle Fächer (Paket 16): nur mit gemeinsamem Konto; ohne es antwortet der Server mit 404 und der Abschnitt fehlt */}
             {me.schicht && me.sitzungAn && me.faecher.some((f) => f.hier) && <KontoBenachrichtigungen faecher={sortiert} student={kid} />}
+            {/* Einstellungen für alle Fächer (Paket 17.5): nur mit gemeinsamem Konto und KONTO_VERWALTUNG; sonst antwortet der Server mit 404 und der Abschnitt fehlt */}
+            {me.schicht && me.sitzungAn && me.faecher.some((f) => f.hier) && <KontoEinstellungen />}
             {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin); Admins verbinden selbst in der Verwaltung */}
             {user.role === "teacher" && !user.isAdmin && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
             {user.role === "teacher" && me.schicht && me.sitzungAn && kontoUebersichtAktiv() && <KlassenleitungMeinKonto admin={!!user.isAdmin} />}

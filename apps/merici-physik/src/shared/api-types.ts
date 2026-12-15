@@ -126,6 +126,8 @@ export interface PrefsResponse {
   formulaNotation: FormulaNotation;
   /** nur Schüler:innen: gewählte Rechenverfahren; fehlende Rechenart = noch nicht gefragt (Standard) */
   calcMethods?: CalcMethodPrefs;
+  /** mit Konto-Zuordnung (Paket 17.5): Felder, die für alle Fächer gelten (keine Abweichung dieses Fachs); Schreiben trifft dann alle Fächer */
+  prefsGlobal?: string[];
 }
 /** Body von PUT /api/me/prefs: nur mitgeschickte Felder ändern sich; calcMethods nur mitgeschickte Rechenarten, null = zurücksetzen */
 export interface PrefsUpdate {
@@ -165,6 +167,10 @@ export interface User {
   formulaNotation?: FormulaNotation;
   /** Lehrkräfte: Kennungen der Touren, die schon gesehen wurden (geräteübergreifend); fehlt = keine */
   toursSeen?: string[];
+  /** mit Konto-Zuordnung (Paket 17.5): Felder, die für alle Fächer gelten (keine Abweichung dieses Fachs); Schreiben trifft dann alle Fächer */
+  prefsGlobal?: string[];
+  /** mit prefsGlobal: Kennung der Konto-Person (Hash) für die Marke „noch nicht gesendet“ der Werte für alle Fächer auf geteilten Geräten */
+  prefsKennung?: string;
   /**
    * nur Schüler:innen in Jahrgang 12/13: Kursniveau ("eA" gewinnt vor "gA", wenn mehrere Kurse); fehlt = nicht
    * festgelegt → alle Inhalte sichtbar. gA blendet eA-only-Inhalte aus (src/content/types.ts inNiveau).

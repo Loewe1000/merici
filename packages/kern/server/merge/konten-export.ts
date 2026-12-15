@@ -1,7 +1,10 @@
 // konten-export (Plan einheitliche Anmeldung, 3.4, 4.4, Paket 5b): schreibt die Entscheidungen von Menschen in eine verschlüsselte Datei, damit sie
 // den Rückweg (konten-zurueck) überleben: manuelle Verknüpfungen, bestätigte, abgelehnte und getrennte Zweifelsfälle samt der Sperrliste und den
 // Sperrmarken gelöschter Kinder, Sperren, die Entscheidungen der Plattform-Admins (konto__klassenlehrkraft, konto__klassenlehrkraft_kind,
-// konto__recht), die Schuleinstellungen für alle Fächer (konto__schul_einstellung, Paket 17.3), das Salz der Sperrmarken, die Einschaltstichtage je
+// konto__recht), die Schuleinstellungen für alle Fächer (konto__schul_einstellung, Paket 17.3), die Einstellungen der Personen für alle Fächer
+// (konto__person_einstellung, Paket 17.5, ohne die Merkzeilen der Erstbefüllung; bewusst vollständig samt Schrift, weil Abweichungen je Fach, Ton
+// und Werte aus „Mein Konto“ nicht in jedem user_prefs stehen; die Datei ist verschlüsselt und kurzlebig, siehe README „Frist“), die gültigen
+// MCP-Schlüssel für alle Fächer (konto__mcp_schluessel, Paket 17.6, nur der Hash, widerrufene nicht), das Salz der Sperrmarken, die Einschaltstichtage je
 // Fach (konto__meta) und das Audit der Ereignisse. Nicht: konto__zugriff (8.4),
 // Sitzungen, offene Zweifelsfälle (entstehen neu), Anträge und Freigaben.
 //
@@ -113,6 +116,15 @@ export interface ExportSchulEinstellung {
   updated_at: string;
   updated_by: string | null;
 }
+/** Eine Einstellung einer Person (Paket 17.5): Person als „p1“ … wie bei den Rechten */
+export interface ExportPersonEinstellung {
+  person: string;
+  schluessel: string;
+  /** leer: alle Fächer */
+  fach: string;
+  wert: string | null;
+  updated_at: string;
+}
 export interface ExportAudit {
   zeit: string;
   art: string;
@@ -120,6 +132,18 @@ export interface ExportAudit {
   person: string[] | null;
   fach: string | null;
   zahl: number | null;
+}
+/** Gültiger MCP-Schlüssel für alle Fächer (Paket 17.6): nur der SHA-256, nie der Schlüssel */
+export interface ExportMcpSchluessel {
+  person: string;
+  id: string;
+  hash: string;
+  scopes: string;
+  faecher: string;
+  name: string;
+  created_at: string;
+  /** letzte Benutzung, für den Ablauf; zählt nicht zum Stand (jeder Aufruf ändert sie, das ist keine Entscheidung) */
+  last_used_at: string | null;
 }
 export interface ExportMeta {
   sperrSalz: string;
@@ -138,6 +162,10 @@ export interface Entscheidungen {
   rechte: ExportRecht[];
   /** fehlt in Dateien vor dem Konto-Schema 2 */
   schulEinstellungen?: ExportSchulEinstellung[];
+  /** fehlt in Dateien vor dem Konto-Schema 3 */
+  personEinstellungen?: ExportPersonEinstellung[];
+  /** fehlt in Dateien vor dem Konto-Schema 4 */
+  mcpSchluessel?: ExportMcpSchluessel[];
   audit: ExportAudit[];
 }
 
@@ -165,6 +193,8 @@ export interface ExportZahlen {
   klassenlehrkraftKind: number;
   rechte: number;
   schulEinstellungen: number;
+  personEinstellungen: number;
+  mcpSchluessel: number;
   audit: number;
   einschaltstichtage: number;
   /** Einträge, deren Person keine Zuordnung mehr hatte und die deshalb nicht in die Datei kamen */
@@ -246,6 +276,17 @@ export function liesEntscheidungen(db: DatabaseSync): { inhalt: Entscheidungen; 
   for (const z of klassenlehrkraft) auswahl.add(ziel(String(z.person_id)));
   for (const z of kinder) { auswahl.add(ziel(String(z.lehrkraft_person_id))); auswahl.add(ziel(String(z.kind_person_id))); }
   for (const z of rechte) auswahl.add(ziel(String(z.person_id)));
+  // Einstellungen der Personen (Paket 17.5): ohne die Merkzeilen der Erstbefüllung (sie entstehen nach dem Import neu, person-einstellung.ts)
+  const einstellungDa = !!db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'konto__person_einstellung'").get();
+  const einstellungen = einstellungDa
+    ? alle<{ person_id: string; schluessel: string; fach: string; wert: string | null; updated_at: string }>(db, "SELECT person_id, schluessel, fach, wert, updated_at FROM konto__person_einstellung WHERE schluessel NOT IN ('erstbefuellt', 'nach-import') ORDER BY person_id, schluessel, fach")
+    : [];
+  for (const z of einstellungen) auswahl.add(ziel(z.person_id));
+  const mcpDa = !!db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'konto__mcp_schluessel'").get();
+  const mcpZeilen = mcpDa
+    ? alle<Omit<ExportMcpSchluessel, "person"> & { person_id: string }>(db, "SELECT person_id, id, hash, scopes, faecher, name, created_at, last_used_at FROM konto__mcp_schluessel WHERE revoked_at IS NULL ORDER BY id")
+    : [];
+  for (const z of mcpZeilen) auswahl.add(ziel(z.person_id));
 
   let verworfen = 0;
   const mitMitgliedern = [...auswahl].filter((id) => (je.get(id)?.length ?? 0) > 0);
@@ -314,6 +355,20 @@ export function liesEntscheidungen(db: DatabaseSync): { inhalt: Entscheidungen; 
       .map((z) => ({ schluessel: z.schluessel, fach: z.fach, wert: z.wert, updated_at: z.updated_at, updated_by: von(z.updated_by_person) }))
     : [];
 
+  const einstellungListe: ExportPersonEinstellung[] = [];
+  for (const z of einstellungen) {
+    const p = ref(z.person_id);
+    if (!p) { verworfen++; continue; }
+    einstellungListe.push({ person: p, schluessel: z.schluessel, fach: z.fach, wert: z.wert, updated_at: z.updated_at });
+  }
+
+  const mcpListe: ExportMcpSchluessel[] = [];
+  for (const z of mcpZeilen) {
+    const p = ref(z.person_id);
+    if (!p) { verworfen++; continue; }
+    mcpListe.push({ person: p, id: z.id, hash: z.hash, scopes: z.scopes, faecher: z.faecher, name: z.name, created_at: z.created_at, last_used_at: z.last_used_at });
+  }
+
   const audit: ExportAudit[] = alle<{ zeit: string; art: string; person_id: string | null; fach: string | null; zahl: number | null }>(db, "SELECT zeit, art, person_id, fach, zahl FROM konto__audit ORDER BY id").map((a) => {
     const m = a.person_id ? (je.get(ziel(a.person_id)) ?? []) : [];
     const sch = [...new Set(m.flatMap((x) => x.schluessel))];
@@ -332,6 +387,8 @@ export function liesEntscheidungen(db: DatabaseSync): { inhalt: Entscheidungen; 
       klassenlehrkraftKind: kindListe,
       rechte: sortiert(rechtListe, (r) => `${r.person}\u0000${r.recht}\u0000${r.vergeben_am}`),
       schulEinstellungen,
+      personEinstellungen: sortiert(einstellungListe, (r) => `${r.person}\u0000${r.schluessel}\u0000${r.fach}`),
+      mcpSchluessel: sortiert(mcpListe, (r) => `${r.person}\u0000${r.id}`),
       audit,
     },
     verworfen,
@@ -358,6 +415,10 @@ export function berechneStand(e: Entscheidungen): Stand {
   abschnitt("rechte", e.rechte);
   // erst ab Konto-Schema 2 und nur mit Zeilen: Ein leerer Abschnitt zählt wie ein fehlender, so bleiben ältere Exporte (ohne ihn) aktuell
   if (e.schulEinstellungen?.length) abschnitt("schulEinstellungen", e.schulEinstellungen);
+  // ebenso ab Konto-Schema 3
+  if (e.personEinstellungen?.length) abschnitt("personEinstellungen", e.personEinstellungen);
+  // ebenso ab Konto-Schema 4, ohne die letzte Benutzung
+  if (e.mcpSchluessel?.length) abschnitt("mcpSchluessel", e.mcpSchluessel.map(({ last_used_at: _zuletzt, ...rest }) => rest));
   abschnitte.meta.zeilen = 1 + Object.keys(e.meta.einschaltstichtage).length;
   return { abschnitte, gesamt: hashVon(Object.entries(abschnitte)) };
 }
@@ -388,6 +449,8 @@ export function zaehleExport(e: Entscheidungen, verworfen: number): ExportZahlen
     klassenlehrkraftKind: e.klassenlehrkraftKind.length,
     rechte: e.rechte.length,
     schulEinstellungen: e.schulEinstellungen?.length ?? 0,
+    personEinstellungen: e.personEinstellungen?.length ?? 0,
+    mcpSchluessel: e.mcpSchluessel?.length ?? 0,
     audit: e.audit.length,
     einschaltstichtage: Object.keys(e.meta.einschaltstichtage).length,
     verworfenOhnePerson: verworfen,
@@ -409,6 +472,8 @@ export function leseDokument(klartext: Buffer): ExportDokument {
   for (const k of ["personen", "vorschlaege", "klassenlehrkraft", "klassenlehrkraftKind", "rechte", "audit"] as const)
     if (!Array.isArray(d[k])) throw new KontoFehler("export", `Der Exportdatei fehlt der Abschnitt ${k}.`);
   if (d.schulEinstellungen !== undefined && !Array.isArray(d.schulEinstellungen)) throw new KontoFehler("export", "Der Abschnitt schulEinstellungen der Exportdatei ist unlesbar.");
+  if (d.personEinstellungen !== undefined && !Array.isArray(d.personEinstellungen)) throw new KontoFehler("export", "Der Abschnitt personEinstellungen der Exportdatei ist unlesbar.");
+  if (d.mcpSchluessel !== undefined && !Array.isArray(d.mcpSchluessel)) throw new KontoFehler("export", "Der Abschnitt mcpSchluessel der Exportdatei ist unlesbar.");
   if (!d.meta || typeof d.meta.sperrSalz !== "string" || d.meta.sperrSalz.length < 32) throw new KontoFehler("export", "Der Exportdatei fehlt das Salz der Sperrmarken.");
   if (d.meta.schemaVersion > KONTO_SCHEMA_VERSION) throw new KontoFehler("export", `Die Exportdatei stammt aus dem Konto-Schema ${d.meta.schemaVersion}, dieser Code kennt nur ${KONTO_SCHEMA_VERSION}.`);
   const neu = berechneStand(d);

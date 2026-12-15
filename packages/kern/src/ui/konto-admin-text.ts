@@ -28,6 +28,8 @@ export const KONTO_ZAEHLER_TEXT: Record<string, string> = {
   anmeldecodes: "Anmeldecodes (für alle Fächer)",
   pushAbos: "Geräte mit Mitteilungen der Merici-App",
   benachrichtigungen: "Einstellungen der Benachrichtigungen",
+  einstellungen: "Einstellungen für alle Fächer",
+  mcpSchluessel: "MCP-Schlüssel für alle Fächer (auch widerrufene)",
   abmeldeMarke: "Abmelde-Marke",
   zweifelsfaelleUndSperrliste: "Zweifelsfälle und Sperrliste",
   antraege: "Anträge",

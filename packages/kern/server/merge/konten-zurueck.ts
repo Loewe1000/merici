@@ -4,6 +4,12 @@
 // Befehl einen Export und die Passphrase dazu, und der Export bindet seinen Stand an das Entfernen.
 // Die Schuleinstellungen für alle Fächer (konto__schul_einstellung, Paket 17.3) stehen im Export und kommen mit konten-import zurück; bis dahin gelten
 // wieder Schulname und Ferien je Fach (app_settings, school_holidays, nie gelöscht) und die Standards der Mitteilungen und E-Mails im Code.
+// Ebenso die gültigen MCP-Schlüssel für alle Fächer (konto__mcp_schluessel, Paket 17.6): Ohne Konto-Schicht gibt es <PUBLIC_URL>/mcp nicht, sie gelten
+// erst nach dem Import wieder.
+// Ebenso die Einstellungen der Personen für alle Fächer (konto__person_einstellung, Paket 17.5); bis zum Import gilt in jedem Fach sein user_prefs
+// (wird immer mitgeschrieben), Abweichungen je Fach und der Ton aus dem Konto wirken bis dahin nicht. Eine Wahl bis zum Import geht nur in
+// user_prefs: Der Import setzt je Person die Merkzeile „nach-import“, und das erste Lesen danach ersetzt eine Zeile aus der Datei, wenn user_prefs
+// eines Fachs jünger ist (person-einstellung.ts, Kopf). Ohne diesen Vergleich gewänne still der ältere Wert aus der Datei.
 // Verloren und nicht im Export (nach konten-import und konten-wiederanwenden ebenfalls weg):
 //   - die Anmeldecodes für alle Fächer (konto__login_code, Paket 15): Ausgeteilte Karten „Merici“ gelten danach nicht mehr, der QR-Link
 //     /anmelden antwortet mit 404. Alte Fach-Codes, die beim Nachdruck durch Merici-Karten ersetzt wurden, bleiben zurückgezogen. Kinder ohne

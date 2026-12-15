@@ -41,7 +41,7 @@ export interface LoeschketteErgebnis {
 }
 
 /**
- * Entfernt eine Konto-Person mit allem, was an ihr hängt (Konto-Sitzungen, Anmeldecodes, Abmelde-Marke, Rechte, Klassenlehrkraft-Zeilen, Zugriffe, Anträge,
+ * Entfernt eine Konto-Person mit allem, was an ihr hängt (Konto-Sitzungen, Anmeldecodes, Abmelde-Marke, Einstellungen, MCP-Schlüssel, Rechte, Klassenlehrkraft-Zeilen, Zugriffe, Anträge,
  * Freigaben, die sie angefragt hat). konto__audit.person_id wird NULL, aufgegebene Personen verlieren merged_into, eine ID in
  * entschieden_von einer Freigabe wird NULL. Läuft in der Transaktion des Aufrufers.
  */
@@ -52,6 +52,8 @@ export function entfernePerson(roh: KontoRoh, p: string): void {
   schreibe(roh, "DELETE FROM konto__login_code WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__benachrichtigung WHERE person_id = ?", p);
+  schreibe(roh, "DELETE FROM konto__person_einstellung WHERE person_id = ?", p);
+  schreibe(roh, "DELETE FROM konto__mcp_schluessel WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__abmeldung WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__klassenlehrkraft WHERE person_id = ?", p);
   schreibe(roh, "DELETE FROM konto__klassenlehrkraft_kind WHERE lehrkraft_person_id = ? OR kind_person_id = ?", p, p);

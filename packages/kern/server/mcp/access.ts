@@ -8,16 +8,19 @@ import crypto from "node:crypto";
 import { MCP_SCOPES, type McpScope, type McpTokenInfo } from "@app/src/shared/api-types.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "../errors.ts";
+export { RateLimiter, REQUESTS_PER_MINUTE } from "./rate.ts";
 import { SSO_ADMIN_SQL } from "../sso-admins.ts";
-import { fachPersonGesperrt } from "../konto/sitzung.ts";
+import { fachPersonGesperrt, kontoKontext, kontoPruefung } from "../konto/sitzung.ts";
+import { kontoFach, kontoRoh } from "../konto/db.ts";
+import { fachZeileDerPerson, liesMcpBeleg, nimmFachAusMcpSchluesseln } from "../konto/mcp-schluessel.ts";
+import { kontoVerwaltungAn } from "../konto/schalter.ts";
+import { istInternerAufruf } from "../kennzahlen/intern.ts";
 import { mcpAblaufAktiv, mcpSchluesselAbgelaufen, widerrufeAbgelaufeneSchluessel } from "../konto/mcp-ablauf.ts";
 
 export const MCP_ROLE = "mcp";
 /** Präfix der Schlüssel (erkennbar in Konfigurationsdateien) */
 const TOKEN_PREFIX = "mmk_";
 export const MAX_TOKENS_PER_USER = 10;
-/** Anfragen je Schlüssel und Minute */
-export const REQUESTS_PER_MINUTE = 120;
 /** Rückgängig-Codes und Protokoll so lange aufbewahren */
 const UNDO_DAYS = 14;
 const AUDIT_DAYS = 180;
@@ -34,11 +37,14 @@ export function grantMcpRole(db: Db, target: UserRow, grantedBy: Pick<UserRow, "
   run(db, "INSERT INTO user_roles (user_id, role, granted_by, granted_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, role) DO NOTHING", target.id, MCP_ROLE, grantedBy?.id ?? null, nowIso());
 }
 
-/** Rolle entziehen: alle Schlüssel werden sofort ungültig */
+/** Rolle entziehen: alle Schlüssel werden sofort ungültig, und dieses Fach fällt aus den Schlüsseln für alle Fächer (Konto-Schicht) */
 export function revokeMcpRole(db: Db, userId: string) {
   transaction(db, () => {
     run(db, "DELETE FROM user_roles WHERE user_id = ? AND role = ?", userId, MCP_ROLE);
     run(db, "UPDATE mcp_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", nowIso(), userId);
+    const roh = kontoRoh(db);
+    const fach = kontoFach(db);
+    if (roh && fach) nimmFachAusMcpSchluesseln(roh, fach, userId);
   });
 }
 
@@ -98,6 +104,10 @@ export interface McpAuth {
   scopes: McpScope[];
 }
 
+/** Person mit admin_role (Rolle „admin“, lokales Admin-Konto) und sso_admin (Admin-Gruppe eines Anbieters), für isAdmin wie beim Laden der Sitzung */
+const ladeMcpPerson = (db: Db, userId: string) =>
+  get<UserRow>(db, `SELECT u.*, EXISTS (SELECT 1 FROM user_roles ar WHERE ar.user_id = u.id AND ar.role = 'admin') AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin FROM users u WHERE u.id = ?`, userId);
+
 /**
  * Prüft „Authorization: Bearer …“: Hash bekannt, nicht widerrufen, Lehrkraft mit Rolle „MCP“. Sonst null.
  * „zuletzt benutzt“ wird höchstens einmal pro Minute geschrieben. Mit KONTO_MCP_ABLAUF=an (Standard aus) läuft ein Schlüssel 90 Tage nach
@@ -123,31 +133,34 @@ export function authenticate(db: Db, header: string | undefined, opt: { env?: Re
   // Sperre der Konto-Person (Plan 2.3): nur über die Zuordnung (fach, users.id), nie über account; ohne Konto-Schicht oder Zuordnung ohne Wirkung.
   // Fail-closed: Scheitert die Prüfung, wirft sie einen HttpError 503 (der MCP-Handler antwortet damit).
   if (fachPersonGesperrt(db, row.user_id, opt.env)) return null;
-  // admin_role: Rolle „admin“ (lokales Admin-Konto), sso_admin: Admin-Gruppe eines Anbieters; für isAdmin, wie beim Laden der Sitzung
-  const user = get<UserRow>(db, `SELECT u.*, EXISTS (SELECT 1 FROM user_roles ar WHERE ar.user_id = u.id AND ar.role = 'admin') AS admin_role, ${SSO_ADMIN_SQL} AS sso_admin FROM users u WHERE u.id = ?`, row.user_id);
+  const user = ladeMcpPerson(db, row.user_id);
   if (!user) return null;
   const now = opt.jetzt ?? Date.now();
   if (!row.last_used_at || now - Date.parse(row.last_used_at) > 60_000) run(db, "UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?", new Date(now).toISOString(), row.id);
   return { user, tokenId: row.id, scopes: parseScopes(row.scopes) };
 }
 
-/** Gleitendes Fenster je Schlüssel (im Speicher; nach einem Neustart beginnt es neu) */
-export class RateLimiter {
-  private hits = new Map<string, number[]>();
-  constructor(private limit = REQUESTS_PER_MINUTE, private windowMs = 60_000) {}
+export type InternesUrteil = { art: "kein-beleg" | "ungueltig" | "verboten" } | { art: "ok"; auth: McpAuth };
 
-  /** true = erlaubt (und gezählt) */
-  take(key: string, now = Date.now()): boolean {
-    const list = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);
-    if (list.length >= this.limit) {
-      this.hits.set(key, list);
-      return false;
-    }
-    list.push(now);
-    this.hits.set(key, list);
-    if (this.hits.size > 1000) for (const [k, v] of this.hits) if (!v.some((t) => now - t < this.windowMs)) this.hits.delete(k);
-    return true;
-  }
+/**
+ * Zweiter Anmeldeweg (Paket 17.6): Aufruf des gemeinsamen MCP-Servers (mcp/gesamt.ts) mit x-konto-intern und signiertem Beleg (Person, Schlüssel-id,
+ * Bereiche, dieses Fach, 60 Sekunden). Nur mit KONTO_VERWALTUNG und laufender Konto-Schicht; ohne Beleg oder Schalter „kein-beleg“, dann gilt wie immer
+ * der Schlüssel des Fachs. Das Fach entscheidet selbst: Fach-Person über die Zuordnung des Kontos, Lehrkraft, Rolle „MCP“, nicht gesperrt. Bereiche sind der
+ * Schnitt aus Beleg und MCP_SCOPES. Im Protokoll steht der Schlüssel als `konto:<id>`.
+ */
+export function authenticateIntern(db: Db, kopf: { intern: string | undefined; beleg: string | undefined }, opt: { env?: Record<string, string | undefined>; jetzt?: number } = {}): InternesUrteil {
+  if (!kopf.beleg || !kontoVerwaltungAn(opt.env)) return { art: "kein-beleg" };
+  if (!istInternerAufruf(kopf.intern, opt.env)) return { art: "ungueltig" };
+  return kontoPruefung((): InternesUrteil => {
+    const k = kontoKontext(db, true, opt.env);
+    const beleg = k ? liesMcpBeleg(kopf.beleg, k.fach, opt.env, opt.jetzt) : null;
+    if (!k || !beleg) return { art: "ungueltig" };
+    const z = fachZeileDerPerson(k.roh, beleg.person, k.fach);
+    const user = z ? ladeMcpPerson(db, z.user_id) : undefined;
+    const scopes = MCP_SCOPES.filter((s) => (beleg.bereiche as readonly string[]).includes(s));
+    if (!user || user.role !== "teacher" || !hasMcpRole(db, user.id) || fachPersonGesperrt(db, user.id, opt.env) || scopes.length === 0) return { art: "verboten" };
+    return { art: "ok", auth: { user, tokenId: `konto:${beleg.schluessel}`, scopes } };
+  });
 }
 
 // ---------------------------------------------------------------------------

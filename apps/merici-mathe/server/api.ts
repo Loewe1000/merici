@@ -2,6 +2,7 @@
 
 import { meldeAb } from "@schule/kern/server/konto/abmelden.ts";
 import { kontoRouten, konfigZusaetze, werfeKeineZuordnung } from "@schule/kern/server/konto/routen.ts";
+import { erstbefuellung, kontoPrefs, merkeKontoTour, schreibeKontoPrefs, vereinigt } from "@schule/kern/server/konto/person-einstellung.ts";
 import { kontoAdminRouten } from "@schule/kern/server/konto/admin-routes.ts";
 import { klassenlehrkraftRouten } from "@schule/kern/server/konto/klassenlehrkraft-routes.ts";
 import { verwaltungInternRouten } from "@schule/kern/server/konto/verwaltung-recht.ts";
@@ -273,9 +274,11 @@ export function apiRoutes(deps: ApiDeps) {
     return c.json(body);
   });
 
-  app.get("/me", (c) => {
+  app.get("/me", async (c) => {
     // Konto-Sitzung ohne Zuordnung in diesem Fach: 401 mit Code no-assignment (kern/server/konto/routen.ts), sonst wie immer
     if (!c.get("user")) werfeKeineZuordnung(db, c, session.secure);
+    // Einstellungen für alle Fächer (Paket 17.5): beim ersten Lesen aus den Fächern der Person befüllen (ohne Konto-Schalter nichts)
+    await erstbefuellung(db, requireUser(c).id);
     return c.json(toApiUser(db, requireUser(c), config));
   });
   app.route("/konto", kontoRouten({ db, secure: session.secure, userId: (c) => c.get("user")?.id ?? null, beendeSitzung: (c) => destroySession(db, c, session), fachCookie: SESSION_COOKIE, publicUrl: config.publicUrl }));
@@ -299,7 +302,7 @@ export function apiRoutes(deps: ApiDeps) {
   registriereRollen(db, config);
   const rollenIntern = rollenInternRouten({ db, istAdmin: (id) => isAdmin(userMitAdminFeldern(db, id), config) });
   app.route("/konto/intern/rollen", rollenIntern);
-  app.route("/verwaltung", verwaltungsRouten({ db, secure: session.secure, intern: verwaltungIntern, rollenIntern, version: (pruefer) => versionRoutes({ config, pruefer }), einstellungen: einstellungenQuelle(db) }));
+  app.route("/verwaltung", verwaltungsRouten({ db, secure: session.secure, intern: verwaltungIntern, rollenIntern, version: (pruefer) => versionRoutes({ config, pruefer }), einstellungen: einstellungenQuelle(db), publicUrl: config.publicUrl }));
 
   // Einstieg (Tour) für Schüler:innen und Lehrkräfte: Stand merken – 'later' (später wieder anbieten), 'never' (nicht mehr fragen), 'done'.
   // Gilt auch für Lehrkräfte (Basis-Tour beim ersten Anmelden); dieselbe Tabelle, je Person eine Zeile.
@@ -312,7 +315,7 @@ export function apiRoutes(deps: ApiDeps) {
     return c.json({ ok: true as const });
   });
 
-  // Gesehene Touren (Lehrkräfte): Kennung einer Tour als „gesehen“ merken, geräteübergreifend (user_prefs.tours_seen).
+  // Gesehene Touren (Lehrkräfte): Kennung einer Tour als „gesehen“ merken, geräteübergreifend (user_prefs.tours_seen), mit Konto-Zuordnung auch für alle Fächer.
   app.put("/me/tours-seen", async (c) => {
     const user = requireUser(c);
     const body = await readJson(c);
@@ -323,21 +326,34 @@ export function apiRoutes(deps: ApiDeps) {
     try { const v = row?.tours_seen ? JSON.parse(row.tours_seen) : []; if (Array.isArray(v)) seen = v.filter((x): x is string => typeof x === "string"); } catch { /* leer */ }
     if (!seen.includes(id)) seen.push(id);
     run(db, "INSERT INTO user_prefs (user_id, pad_layout, tours_seen, updated_at) VALUES (?, NULL, ?, ?) ON CONFLICT(user_id) DO UPDATE SET tours_seen = excluded.tours_seen, updated_at = excluded.updated_at", user.id, JSON.stringify(seen), nowIso());
-    return c.json({ toursSeen: seen });
+    // Einstellungen für alle Fächer (Paket 17.5): gesehene Touren ohne Fach-Kennung gelten in allen Fächern der Lehrkraft
+    const konto = merkeKontoTour(db, user.id, id);
+    return c.json({ toursSeen: vereinigt(seen, konto ?? undefined) });
   });
 
   // Persönliche Einstellungen (Schüler:innen und Lehrkräfte): Anordnung des Tastenfelds (Standard „block“) und Formelschrift
   // (Standard „fira“). Nur Schüler:innen: selbst gewählte schriftliche Rechenverfahren (calcMethods, src/content/methods.ts;
   // fehlende Rechenart = noch nicht gefragt). PUT ändert nur die mitgeschickten Felder bzw. Rechenarten (null = zurücksetzen).
   type PrefsRow = { pad_layout: PadLayout | null; math_font: MathFont | null; text_font: TextFont | null; formula_notation: FormulaNotation | null; calc_methods: string | null };
+  // Mit Konto-Zuordnung (Paket 17.5, kern/server/konto/person-einstellung.ts) gelten Tastenfeld, Schriften und Formelschreibweise für alle Fächer:
+  // gelesen wird zuerst die Konto-Ebene, geschrieben dorthin und weiter in user_prefs (Rückfall). calcMethods bleiben je Fach.
   const prefsOf = (user: UserRow): PrefsResponse => {
     const row = get<PrefsRow>(db, "SELECT pad_layout, math_font, text_font, formula_notation, calc_methods FROM user_prefs WHERE user_id = ?", user.id);
+    const konto = kontoPrefs(db, user.id);
     return {
-      padLayout: row?.pad_layout ?? "block", mathFont: row?.math_font ?? "fira", textFont: row?.text_font ?? "standard", formulaNotation: row?.formula_notation ?? "tex",
+      padLayout: (konto?.werte.padLayout as PadLayout | undefined) ?? row?.pad_layout ?? "block",
+      mathFont: (konto?.werte.mathFont as MathFont | undefined) ?? row?.math_font ?? "fira",
+      textFont: (konto?.werte.textFont as TextFont | undefined) ?? row?.text_font ?? "standard",
+      formulaNotation: (konto?.werte.formulaNotation as FormulaNotation | undefined) ?? row?.formula_notation ?? "typst",
       ...(user.role === "student" ? { calcMethods: parseCalcMethods(row?.calc_methods) } : {}),
+      ...(konto?.prefsGlobal.length ? { prefsGlobal: konto.prefsGlobal } : {}),
     };
   };
-  app.get("/me/prefs", (c) => c.json(prefsOf(requireUser(c))));
+  app.get("/me/prefs", async (c) => {
+    const user = requireUser(c);
+    await erstbefuellung(db, user.id);
+    return c.json(prefsOf(user));
+  });
   app.put("/me/prefs", async (c) => {
     const user = requireUser(c);
     const body = await readJson(c);
@@ -372,6 +388,9 @@ export function apiRoutes(deps: ApiDeps) {
         run(db, "UPDATE user_prefs SET calc_methods = ?, updated_at = ? WHERE user_id = ?", Object.keys(next).length ? JSON.stringify(next) : null, nowIso(), user.id);
       }
     });
+    // Konto-Ebene nach der Fach-Transaktion, nicht in ihr: Scheitert sie (503), steht der Wert schon in user_prefs, der Client
+    // bekommt trotzdem einen Fehler und sendet über seine Marke „noch nicht gesendet“ erneut. Gleicher Wert, also unschädlich.
+    schreibeKontoPrefs(db, user.id, { pad_layout: padLayout, math_font: mathFont, text_font: textFont, formula_notation: formulaNotation });
     return c.json(prefsOf(user));
   });
 

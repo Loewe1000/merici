@@ -96,10 +96,10 @@ const GLOBALE_FERIEN = { land: "NI", liste: [
   { id: "g2", from: "2027-03-22", to: "2027-04-02", name: "Osterferien", source: "openholidays" as const, updatedAt: iso(T0) },
 ] };
 
-test("Schema: Version 2 mit konto__schul_einstellung", () => {
+test("Schema: ab Version 2 mit konto__schul_einstellung", () => {
   const { mathe } = vierFaecher();
-  assert.equal(KONTO_SCHEMA_VERSION, 2);
-  assert.deepEqual(zeilen(rohVon(mathe), "SELECT value FROM konto__meta WHERE key = 'schema_version'"), [{ value: "2" }]);
+  assert.ok(KONTO_SCHEMA_VERSION >= 2);
+  assert.deepEqual(zeilen(rohVon(mathe), "SELECT value FROM konto__meta WHERE key = 'schema_version'"), [{ value: String(KONTO_SCHEMA_VERSION) }]);
   assert.deepEqual(zeilen(rohVon(mathe), "SELECT count(*) AS n FROM konto__schul_einstellung"), [{ n: 0 }]);
 });
 

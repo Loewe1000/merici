@@ -17,6 +17,8 @@
 //                            Rückmeldungen und Prüfungen für Fach-Admins und (Art rollen-plattform) für Plattform-Admins. Zweite interne Route
 //                            GET …/fach-admins (Art fach-admins, nur für Plattform-Admins ausgestellt): Konto-Personen der Admins dieses Fachs für die
 //                            Einmal-Übernahme in der Klassenleitung.
+//                            Dritte interne Route GET …/prefs-der-person (Art prefs, Paket 17.5): user_prefs der Fach-Person für die Erstbefüllung der
+//                            Einstellungen für alle Fächer (konto/person-einstellung.ts); den Beleg stellt das Fach aus, in dem die Person gerade liest.
 //   rollenAllerFaecher       ruft alle Fächer parallel, 3 Sekunden je Fach (wie der Koordinator), ein ausgefallenes Fach steht als „nicht-erreichbar“.
 //
 // Ohne Laufzeit-Import von @app: Ob eine Fach-Person Admin ist, sagt die App über `istAdmin` (isAdmin des Fachs).
@@ -26,6 +28,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { Hono, type Context } from "hono";
 import { HttpError } from "../errors.ts";
 import { erzeugeTor, TEILFRIST_MS, type FachTor } from "../kennzahlen/koordinator.ts";
+import { liesFachPrefs } from "./fach-prefs.ts";
 import { BELEG_FRIST_MS, BELEG_KOPF, gleichZeitkonstant, internesGeheimnis, istInternerAufruf } from "../kennzahlen/intern.ts";
 import { alle, eine, kontoFach } from "./db.ts";
 import { aktiveEinzelkinder, aktiveKlassen, hatOffenenAntrag } from "./klassenlehrkraft.ts";
@@ -127,7 +130,7 @@ export function alsPlattformAdmin(sicht: VerwaltungsSicht | null): PlattformAdmi
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Beleg der Verwaltung (Person, Art, Ziel-Fach, Ablauf 60 Sekunden). Eigener Zweck im Schlüssel: Ein Beleg der Kennzahlen gilt hier nie.
 
-export type BelegArt = "rollen" | "rollen-plattform" | "fach-admins" | "rollen-liste" | "rollen-liste-plattform" | "rolle-setzen" | "rolle-setzen-plattform" | "code-ips";
+export type BelegArt = "rollen" | "rollen-plattform" | "fach-admins" | "rollen-liste" | "rollen-liste-plattform" | "rolle-setzen" | "rolle-setzen-plattform" | "code-ips" | "prefs";
 export interface VerwaltungsBeleg { person: string; art: BelegArt; ziel: string }
 
 const schluessel = (geheimnis: string) => crypto.createHmac("sha256", geheimnis).update("verwaltung-beleg").digest();
@@ -248,6 +251,21 @@ export function verwaltungInternRouten(deps: VerwaltungInternDeps): Hono {
       ips = Array.isArray(liste) ? liste.filter((x): x is string => typeof x === "string" && x.length <= 60).slice(0, 100) : [];
     } catch { /* Tabelle fehlt oder unlesbar: keine Einträge */ }
     return c.json({ fach, ips });
+  });
+  // Einstellungen (user_prefs) der Fach-Person einer Konto-Person in diesem Fach (Paket 17.5, Erstbefüllung der Einstellungen für alle Fächer, aufgerufen
+  // vom Fach, in dem die Person gerade liest). Nur Werte der Einstellungen für alle Fächer, nie calc_methods oder Wochenziel. Ohne Fach-Person: prefs null.
+  app.get("/prefs-der-person", (c) => {
+    if (!kontoVerwaltungAn(env()) || !istInternerAufruf(c.req.header("x-konto-intern"), env())) return nichts(c);
+    const fach = kontoFach(deps.db);
+    const person = c.req.header(PERSON_KOPF) ?? "";
+    if (!fach || !person || person.length > 100 || c.req.header(ART_KOPF) !== "prefs") return nichts(c);
+    if (pruefeVerwaltungsBeleg(c.req.header(BELEG_KOPF), { person, art: "prefs", ziel: fach }, env(), jetzt()) !== "ok") return nichts(c);
+    return kontoPruefung(() => {
+      const k = kontoKontext(deps.db, false, env());
+      if (!k) return nichts(c);
+      const z = eine<{ user_id: string }>(k.roh, "SELECT user_id FROM konto__zuordnung WHERE person_id = ? AND fach = ?", person, fach);
+      return c.json({ fach, prefs: z ? liesFachPrefs(deps.db, z.user_id) : null });
+    });
   });
   app.all("*", nichts);
   return app;

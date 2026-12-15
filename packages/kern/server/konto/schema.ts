@@ -17,11 +17,13 @@ import { kontoSchichtAktiv, kontoSitzungAn } from "./schalter.ts";
 import { deckelBevorstehend, merkeEinschaltstichtag } from "./deckel.ts";
 
 /**
- * Stand des Konto-Schemas (konto__meta, Schlüssel schema_version). 2: konto__schul_einstellung (Paket 17.3). Der Stand steigt beim Öffnen von selbst
- * (nur nach oben, auch ohne KONTO_VERWALTUNG); ein älterer Code bricht bei einem neueren Stand ab. Rückweg auf ein Image vor Stand 2 also nur, wenn
- * man vorher schema_version in konto__meta von Hand auf 1 setzt (die Tabelle darf bleiben, der alte Code kennt sie nicht).
+ * Stand des Konto-Schemas (konto__meta, Schlüssel schema_version). 2: konto__schul_einstellung (Paket 17.3). 3: konto__person_einstellung (Paket 17.5).
+ * 4: konto__mcp_schluessel (Paket 17.6).
+ * Der Stand steigt beim Öffnen von selbst (nur nach oben, auch ohne KONTO_VERWALTUNG); ein älterer Code bricht bei einem neueren Stand ab. Rückweg auf ein
+ * älteres Image also nur, wenn man vorher schema_version in konto__meta von Hand auf dessen Stand setzt (die Tabellen dürfen bleiben, der alte Code kennt
+ * sie nicht; die Einstellungen der Personen stehen zusätzlich in user_prefs jedes Fachs).
  */
-export const KONTO_SCHEMA_VERSION = 2;
+export const KONTO_SCHEMA_VERSION = 4;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS konto__meta (
@@ -319,6 +321,33 @@ CREATE TABLE IF NOT EXISTS konto__schul_einstellung (
   updated_by_person TEXT REFERENCES konto__person(id) ON DELETE SET NULL,
   PRIMARY KEY (schluessel, fach)
 );
+
+-- Einstellungen der Person für alle Fächer, je Fach abweichend (Paket 17.5, konto/person-einstellung.ts): fach '' = alle Fächer (kein NULL im Schlüssel).
+-- Schlüssel: pad_layout, text_font, math_font, formula_notation, ton, tours_seen (Liste als JSON) und die Merkzeile erstbefuellt. Die Werte stehen
+-- zusätzlich in user_prefs jedes Fachs (Rückfall, Rückweg). Fällt mit der Person weg (Löschkette); eine Sperre lässt sie stehen, liest sie aber nicht.
+CREATE TABLE IF NOT EXISTS konto__person_einstellung (
+  person_id  TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  schluessel TEXT NOT NULL,
+  fach       TEXT NOT NULL DEFAULT '',
+  wert       TEXT,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (person_id, schluessel, fach)
+);
+
+-- MCP-Schlüssel der Person für alle Fächer (Paket 17.6, konto/mcp-schluessel.ts): nur der SHA-256 des Schlüssels, Bereiche und Fächer mit Komma getrennt.
+-- Widerrufene Zeilen löscht der Aufräumlauf nach 180 Tagen. Sperren und Trennen widerrufen, das Löschen der Person nimmt sie mit.
+CREATE TABLE IF NOT EXISTS konto__mcp_schluessel (
+  id           TEXT PRIMARY KEY,
+  person_id    TEXT NOT NULL REFERENCES konto__person(id) ON DELETE CASCADE,
+  hash         TEXT NOT NULL UNIQUE,
+  scopes       TEXT NOT NULL,
+  faecher      TEXT NOT NULL,
+  name         TEXT NOT NULL,
+  created_at   TEXT NOT NULL,
+  last_used_at TEXT,
+  revoked_at   TEXT
+);
+CREATE INDEX IF NOT EXISTS konto__mcp_schluessel_person ON konto__mcp_schluessel(person_id);
 `;
 
 /** Namen aller Konto-Tabellen (Reihenfolge der Anlage); die Abnahme prüft, dass genau diese entstehen */
@@ -344,6 +373,8 @@ export const KONTO_TABELLEN = [
   "konto__push_abo",
   "konto__benachrichtigung",
   "konto__schul_einstellung",
+  "konto__person_einstellung",
+  "konto__mcp_schluessel",
 ] as const;
 
 /** Spalten, die nach der ersten Fassung zu bestehenden Konto-Tabellen kamen (idempotent per ALTER TABLE) */

@@ -10,6 +10,7 @@
 //                                      bietet die Admins ALLER Fächer an (interne Route fach-admins je Fach).
 //   /version                           Version des Containers (version-routes.ts) für Plattform-Admins.
 //   /rollen                            Rollen je Fach über alle Fächer (rollen-routes.ts, Paket 17.2): Plattform-Admins alle Fächer, Fach-Admins ihre.
+//   /mcp/schluessel                    MCP-Schlüssel der Person für alle Fächer (mcp-schluessel-routen.ts, Paket 17.6): jede Lehrkraft ihre eigenen.
 //   /einstellungen                     Schuleinstellungen für alle Fächer (einstellungen-routen.ts, Paket 17.3): Plattform-Admins alles, Fach-Admins die
 //                                      Abweichungen ihrer Fächer. Nur, wenn die App die Quelle hereinreicht (einstellungen).
 // Plattform-Admin heißt hier zusätzlich: Mindestens ein Fach bestätigt über die interne Route eine lebende Fach-Person mit users.role = teacher
@@ -33,6 +34,7 @@ import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
 import type { KontoSender } from "./push-konto.ts";
 import { rollenRouten, rollenTor } from "./rollen-routes.ts";
 import { ansichtRechtVorhanden } from "./ansicht-recht.ts";
+import { mcpSchluesselRouten } from "./mcp-schluessel-routen.ts";
 import { einstellungenRouten, type EinstellungenQuelle } from "./einstellungen-routen.ts";
 import { alsPlattformAdmin, codeIpsAllerFaecher, fachAdminsAllerFaecher, lehrkraftBestaetigt, rollenAllerFaecher, verlangeVerwaltung, verwaltungsSicht, verwaltungsTor, type VerwaltungsSicht } from "./verwaltung-recht.ts";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../src/shared/verwaltung-types.ts";
@@ -86,6 +88,8 @@ export interface VerwaltungsRoutenDeps {
   sende?: KontoSender;
   /** Schuleinstellungen (Paket 17.3): was nur die App weiß (Arten, Ferien und Schulname des Wurzel-Fachs); ohne Angabe gibt es /einstellungen nicht */
   einstellungen?: EinstellungenQuelle;
+  /** PUBLIC_URL dieses Fachs (für die Adresse des gemeinsamen MCP-Servers, Paket 17.6) */
+  publicUrl?: string;
 }
 
 export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
@@ -177,6 +181,11 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
   app.route("/konto/klassenlehrkraft", klassenlehrkraftRouten({
     db: deps.db, secure: deps.secure, env: deps.env, jetzt: deps.jetzt, fachUser: () => null, pruefer,
     fachAdminPersonen: (c) => uebernahmeJeAnfrage.get(c.req.raw) ?? [],
+  }));
+  // Ein MCP-Zugang für alle Fächer (Paket 17.6): eigene Schlüssel jeder Lehrkraft
+  app.route("/mcp/schluessel", mcpSchluesselRouten({
+    env, jetzt, kontext, sicht: (k, c) => sicht(k, c), publicUrl: deps.publicUrl ?? "",
+    rollen: (k, s) => rollenAllerFaecher(s, { tor: torHolen(k), env: env(), jetzt: jetzt() }),
   }));
   if (deps.version) {
     app.route("/version", deps.version((c) => kontoPruefung(() => {

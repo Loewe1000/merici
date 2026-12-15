@@ -59,6 +59,10 @@ export type TourState = "later" | "never" | "done";
 /** Antwort von GET/PUT /api/me/prefs */
 export interface PrefsResponse {
   textFont: TextFont;
+  /** mit Konto-Zuordnung (Paket 17.5): Felder, die für alle Fächer gelten (keine Abweichung dieses Fachs); Schreiben trifft dann alle Fächer */
+  prefsGlobal?: string[];
+  /** Ton der Musik-Welt aus dem Konto (Paket 17.5): Standard, ein Wert auf dem Gerät hat Vorrang; null = gilt nicht (mehr), das Gerät vergisst ihn */
+  ton?: "an" | "aus" | null;
 }
 /** Body von PUT /api/me/prefs: nur mitgeschickte Felder ändern sich */
 export interface PrefsUpdate {
@@ -89,6 +93,12 @@ export interface User {
   textFont?: TextFont;
   /** Lehrkräfte: Kennungen der Touren, die schon gesehen wurden (geräteübergreifend); fehlt = keine */
   toursSeen?: string[];
+  /** mit Konto-Zuordnung (Paket 17.5): Felder, die für alle Fächer gelten (keine Abweichung dieses Fachs); Schreiben trifft dann alle Fächer */
+  prefsGlobal?: string[];
+  /** mit prefsGlobal: Kennung der Konto-Person (Hash) für die Marke „noch nicht gesendet“ der Werte für alle Fächer auf geteilten Geräten */
+  prefsKennung?: string;
+  /** Ton der Musik-Welt aus dem Konto (Paket 17.5): Standard, ein Wert auf dem Gerät hat Vorrang; null = gilt nicht (mehr), das Gerät vergisst ihn */
+  ton?: "an" | "aus" | null;
 }
 
 export interface AppConfig {

@@ -1,6 +1,8 @@
 // MCP-Zugang (Reiter der Verwaltung, #/lehrkraft/verwaltung/mcp): Lehrkräfte mit der Rolle „MCP“ legen Schlüssel für
 // Claude Code an (einmal angezeigt, mit fertigem Befehl), sehen „zuletzt benutzt“ und widerrufen sie. Admins sehen hier,
 // wer die Rolle hat; vergeben wird sie nur unter Verwaltung › Rollen.
+// Mit `quelle` (McpZugang) zeigt derselbe Teil die Schlüssel für alle Fächer in „Mein Zugang“ der Verwaltung an der Wurzel (Paket 17.6): dazu Auswahl der
+// Fächer, „Alle Schlüssel widerrufen“ und der Hinweis auf die frische Anmeldung. Die Verwaltung spricht Lehrkräfte mit Sie an.
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Check, Copy, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 import { MCP_SCOPES, type McpRoleEntry, type McpScope, type McpTokenCreated, type McpTokenInfo, type McpTokenList, type User } from "@app/src/shared/api-types";
@@ -9,6 +11,25 @@ import { ConfirmDialog, ErrorBox, Loading } from "./common";
 import { Empty } from "./layout";
 import { href } from "@app/src/ui/router";
 import { dayLabel } from "@app/src/shared/lernstand";
+import { fachName } from "../shared/konto-types";
+import type { McpGesamtFach } from "../shared/mcp-gesamt-types";
+import { fehlerSicht } from "./konto-admin-text";
+import { inVerwaltung, verwaltungHref, verwaltungZentral } from "./verwaltung/adressen";
+
+/** Schlüssel in der Liste; `faecher` nur beim Zugang für alle Fächer */
+type Schluessel = McpTokenInfo & { faecher?: string[] };
+type Erstellt = McpTokenCreated & { info: Schluessel };
+interface SchluesselListe extends McpTokenList { tokens: Schluessel[]; faecher?: McpGesamtFach[]; frisch?: boolean; ablauf?: boolean }
+
+/** Woher die Schlüssel kommen, wenn nicht aus dem Fach selbst */
+export interface McpQuelle {
+  laden: () => Promise<SchluesselListe>;
+  anlegen: (name: string, bereiche: McpScope[], faecher: string[]) => Promise<Erstellt>;
+  widerrufen: (id: string) => Promise<unknown>;
+  alleWiderrufen: () => Promise<unknown>;
+  /** Adresse der erneuten Anmeldung */
+  anmelden: string;
+}
 
 const SCOPE_INFO: Record<McpScope, { label: string; text: string }> = {
   lesen: { label: "Lesen", text: "Katalog, Klassen, Aufgabenserien und Trainingspläne ansehen" },
@@ -41,11 +62,11 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-function CreatedKey({ created, onDone }: { created: McpTokenCreated; onDone: () => void }) {
+function CreatedKey({ created, onDone, sie }: { created: McpTokenCreated; onDone: () => void; sie: boolean }) {
   return (
     <section className="mcp-created" aria-label="Neuer Schlüssel">
       <p className="mcp-created-title"><KeyRound size={20} aria-hidden="true" /> Schlüssel „{created.info.label}“ ist angelegt</p>
-      <p className="small-print">Er wird <strong>nur jetzt</strong> angezeigt. Am einfachsten kopierst du gleich den ganzen Befehl und führst ihn im Terminal aus.</p>
+      <p className="small-print">Er wird <strong>nur jetzt</strong> angezeigt. {sie ? "Am einfachsten kopieren Sie gleich den ganzen Befehl und führen ihn im Terminal aus." : "Am einfachsten kopierst du gleich den ganzen Befehl und führst ihn im Terminal aus."}</p>
       <span className="mcp-code-label small-print muted">Befehl für Claude Code</span>
       <div className="mcp-code-row">
         <code className="mcp-code">{created.command}</code>
@@ -61,43 +82,65 @@ function CreatedKey({ created, onDone }: { created: McpTokenCreated; onDone: () 
   );
 }
 
-function KeysSection() {
-  const [data, setData] = useState<McpTokenList | null>(null);
+function KeysSection({ quelle }: { quelle?: McpQuelle }) {
+  const [data, setData] = useState<SchluesselListe | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [label, setLabel] = useState("Claude Code");
   const [scopes, setScopes] = useState<McpScope[]>([...MCP_SCOPES]);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [created, setCreated] = useState<McpTokenCreated | null>(null);
-  const [revoking, setRevoking] = useState<McpTokenInfo | null>(null);
+  const [created, setCreated] = useState<Erstellt | null>(null);
+  const [revoking, setRevoking] = useState<Schluessel | null>(null);
+  const [faecher, setFaecher] = useState<string[] | null>(null);
+  const [alle, setAlle] = useState(false);
+  const [anmelden, setAnmelden] = useState(false);
+  const sie = !!quelle;
+  /** Fächer mit der Rolle „MCP“ (nur beim Zugang für alle Fächer) */
+  const waehlbar = (data?.faecher ?? []).filter((f) => f.rolle === true).map((f) => f.fach);
+  const unklar = (data?.faecher ?? []).filter((f) => f.rolle === null).map((f) => fachName(f.fach));
+  const gewaehlt = (faecher ?? waehlbar).filter((f) => waehlbar.includes(f));
 
   const load = useCallback(async () => {
     setError(null);
-    try { setData(await api.mcpTokens()); } catch (err) { setError(errorMessage(err)); }
-  }, []);
+    try { setData(await (quelle ? quelle.laden() : api.mcpTokens())); } catch (err) { setError(errorMessage(err)); }
+  }, [quelle]);
   useEffect(() => { void load(); }, [load]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
-    if (!label.trim()) { setFormError("Bitte gib eine Bezeichnung ein, z. B. „Laptop“."); return; }
+    if (!label.trim()) { setFormError(sie ? "Bitte geben Sie eine Bezeichnung ein, z. B. „Laptop“." : "Bitte gib eine Bezeichnung ein, z. B. „Laptop“."); return; }
+    if (quelle && !gewaehlt.length) { setFormError("Bitte mindestens ein Fach wählen."); return; }
     if (!scopes.length) { setFormError("Bitte mindestens einen Bereich wählen."); return; }
     setBusy(true);
     setFormError(null);
     try {
-      const result = await api.createMcpToken(label.trim(), scopes);
+      const result = await (quelle ? quelle.anlegen(label.trim(), scopes, gewaehlt) : api.createMcpToken(label.trim(), scopes));
       setCreated(result);
       setData((current) => (current ? { ...current, tokens: [result.info, ...current.tokens] } : current));
     } catch (err) {
       setFormError(errorMessage(err));
+      if (quelle && fehlerSicht(err).frisch) setAnmelden(true);
     } finally {
       setBusy(false);
     }
   }
 
-  async function revoke(token: McpTokenInfo) {
+  async function revokeAll() {
+    setAlle(false);
+    if (!quelle) return;
+    try {
+      await quelle.alleWiderrufen();
+      setData((current) => (current ? { ...current, tokens: [] } : current));
+      setCreated(null);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  async function revoke(token: Schluessel) {
     setRevoking(null);
     try {
-      await api.revokeMcpToken(token.id);
+      await (quelle ? quelle.widerrufen(token.id) : api.revokeMcpToken(token.id));
       setData((current) => (current ? { ...current, tokens: current.tokens.filter((item) => item.id !== token.id) } : current));
       if (created?.info.id === token.id) setCreated(null);
     } catch (err) {
@@ -107,19 +150,43 @@ function KeysSection() {
 
   const toggle = (scope: McpScope) => setScopes((list) => (list.includes(scope) ? list.filter((item) => item !== scope) : MCP_SCOPES.filter((item) => item === scope || list.includes(item))));
 
+  const ohneRolle = !!quelle && !!data && waehlbar.length === 0;
+  const alt = !!quelle && !!data && (data.frisch === false || anmelden);
+
   return (
     <section className="section mcp-section" aria-labelledby="mcp-keys">
-      <h2 id="mcp-keys" className="section-title">Meine Schlüssel</h2>
-      <p className="muted">Mit einem Schlüssel plant und verteilt Claude Code in deinem Namen Aufgaben, mit genau deinen Rechten. Ergebnisse sieht es nur pseudonymisiert, ohne Namen.</p>
+      <h2 id="mcp-keys" className="section-title">{quelle ? "MCP-Zugang für alle Fächer" : "Meine Schlüssel"}</h2>
+      {quelle
+        ? <p className="muted">Mit einem Schlüssel plant und verteilt Claude Code in Ihrem Namen Aufgaben in mehreren Fächern, in jedem Fach mit genau Ihren Rechten. Ergebnisse sieht es nur pseudonymisiert, ohne Namen.</p>
+        : <p className="muted">Mit einem Schlüssel plant und verteilt Claude Code in deinem Namen Aufgaben, mit genau deinen Rechten. Ergebnisse sieht es nur pseudonymisiert, ohne Namen.</p>}
       {data && !data.enabled && <div className="notice notice-info"><p>Der MCP-Zugang ist auf dem Server gerade abgeschaltet. Schlüssel lassen sich trotzdem anlegen.</p></div>}
       {error && <ErrorBox message={error} onRetry={() => void load()} />}
 
-      {created ? <CreatedKey created={created} onDone={() => setCreated(null)} /> : (
+      {ohneRolle && !created && <p>{unklar.length ? `Gerade nicht erreichbar: ${unklar.join(", ")}. Bitte später noch einmal versuchen.` : "Für einen Schlüssel brauchen Sie in mindestens einem Fach die Rolle „MCP“. Die Admins des Fachs vergeben sie."}</p>}
+      {alt && !ohneRolle && !created && (
+        <div className="notice notice-info">
+          <p>Für einen neuen Schlüssel ist eine frische Anmeldung nötig (höchstens 15 Minuten alt). <a href={quelle.anmelden}>Neu anmelden</a></p>
+        </div>
+      )}
+
+      {created ? <CreatedKey created={created} onDone={() => setCreated(null)} sie={sie} /> : quelle && (!data || ohneRolle || alt) ? null : (
         <form className="form mcp-form" onSubmit={create}>
           <label className="field">
             <span>Bezeichnung</span>
             <input value={label} maxLength={60} onChange={(event) => setLabel(event.target.value)} placeholder="z. B. Laptop" />
           </label>
+          {quelle && (
+            <fieldset className="field mcp-scopes">
+              <legend>Für welche Fächer?</legend>
+              {waehlbar.map((fach) => (
+                <label key={fach} className={"mcp-scope" + (gewaehlt.includes(fach) ? " selected" : "")}>
+                  <input type="checkbox" checked={gewaehlt.includes(fach)} onChange={() => setFaecher(gewaehlt.includes(fach) ? gewaehlt.filter((f) => f !== fach) : waehlbar.filter((f) => f === fach || gewaehlt.includes(f)))} />
+                  <span className="mcp-scope-text"><strong>{fachName(fach)}</strong></span>
+                </label>
+              ))}
+              {unklar.length > 0 && <p className="muted small-print">Gerade nicht erreichbar: {unklar.join(", ")}</p>}
+            </fieldset>
+          )}
           <fieldset className="field mcp-scopes">
             <legend>Was darf der Schlüssel?</legend>
             {MCP_SCOPES.map((scope) => (
@@ -141,6 +208,7 @@ function KeysSection() {
             <li key={token.id} className="mcp-item">
               <div className="mcp-item-main">
                 <strong>{token.label}</strong>
+                {token.faecher && <span>{token.faecher.map(fachName).join(", ")}</span>}
                 <span className="mcp-chips">{token.scopes.map((scope) => <span key={scope} className="mcp-chip">{SCOPE_INFO[scope].label}</span>)}</span>
                 <span className="muted small-print">Angelegt {dateText(token.createdAt)} · zuletzt benutzt {dateText(token.lastUsedAt)}</span>
               </div>
@@ -149,9 +217,23 @@ function KeysSection() {
           ))}
         </ul>
       )}
-      {data && data.tokens.length === 0 && !created && <p className="muted">Noch kein Schlüssel.</p>}
+      {quelle && data && data.tokens.length > 1 && (
+        <p><button type="button" className="button secondary small mcp-revoke" onClick={() => setAlle(true)}><Trash2 size={18} aria-hidden="true" /> Alle Schlüssel widerrufen</button></p>
+      )}
+      {quelle && data?.ablauf && <p className="muted small-print">Ein Schlüssel läuft 90 Tage nach der letzten Benutzung ab.</p>}
+      {data && data.tokens.length === 0 && !ohneRolle && !created && <p className="muted">Noch kein Schlüssel.</p>}
       {data && <p className="muted small-print">Adresse des MCP-Servers: <code>{data.url}</code></p>}
 
+      {alle && (
+        <ConfirmDialog
+          title="Alle Schlüssel widerrufen?"
+          text="Alle Schlüssel für alle Fächer funktionieren danach sofort nicht mehr. Schlüssel, die in einem einzelnen Fach angelegt wurden, bleiben gültig."
+          confirmLabel="Alle widerrufen"
+          danger
+          onCancel={() => setAlle(false)}
+          onConfirm={() => void revokeAll()}
+        />
+      )}
       {revoking && (
         <ConfirmDialog
           title="Schlüssel widerrufen?"
@@ -164,6 +246,11 @@ function KeysSection() {
       )}
     </section>
   );
+}
+
+/** MCP-Zugang für alle Fächer („Mein Zugang“ in der Verwaltung an der Wurzel, Paket 17.6) */
+export function McpZugang({ quelle }: { quelle: McpQuelle }) {
+  return <div className="mcp-page"><KeysSection quelle={quelle} /></div>;
 }
 
 /** Nur Anzeige für Admins: wer die Rolle „MCP“ hat und wie viele Schlüssel; vergeben unter Verwaltung › Rollen */
@@ -208,6 +295,11 @@ function RoleHolders({ selfId }: { selfId: string }) {
 export function McpPage({ user }: { user: User }) {
   return (
     <div className="mcp-page">
+      {user.mcp && verwaltungZentral() && (
+        <div className="notice notice-info">
+          <p>Diese Schlüssel gelten nur für dieses Fach. Du arbeitest in mehreren Fächern? <a href={inVerwaltung(verwaltungHref.meinZugang())}>Ein Zugang für alle Fächer</a></p>
+        </div>
+      )}
       {user.mcp ? <KeysSection /> : (
         <Empty icon={<KeyRound size={28} />} title="Für Schlüssel brauchst du die Rolle „MCP“." text={user.isAdmin ? undefined : "Frag den Admin nach der Rolle."}>
           {user.isAdmin && <a className="button primary" href={href.teacherAdmin("rollen")}><ShieldCheck size={18} aria-hidden="true" /> Rolle unter Rollen vergeben</a>}

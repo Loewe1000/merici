@@ -12,7 +12,7 @@ Merici Mathe hat einen eingebauten MCP-Server. Damit kann eine Lehrkraft mit Cla
 2. `SESSION_SECRET` fest setzen. Aus ihm werden die Pseudonyme abgeleitet. Ändert es sich, ändern sich alle Pseudonyme.
 3. Server neu starten. Im Log steht `[mcp] MCP-Server AN: …/mcp`.
 
-Im gemeinsamen Container (`apps/merici-alle`) hat jedes Fach seinen eigenen Pfad: `PUBLIC_URL/mathe/mcp` (`PUBLIC_URL` ohne Fach). Aktiviert wird MCP dort für alle Fächer mit `MCP_ENABLED=true` oder nur für dieses Fach mit `MATHE__MCP_ENABLED=true`. **Ein Schlüssel gilt nur für dieses Fach**, auch mit gemeinsamem Konto (`KONTO_SCHICHT=an`): Wer MCP in mehreren Fächern nutzt, legt je Fach einen Schlüssel an und trägt je Fach einen Server ein. Dasselbe gilt für die Rolle „MCP“. Mit `KONTO_MCP_ABLAUF=an` (Standard aus) läuft ein Schlüssel 90 Tage nach der letzten Benutzung ab, und ein neuer entsteht nur nach einer Anmeldung, die höchstens 15 Minuten zurückliegt.
+Im gemeinsamen Container (`apps/merici-alle`) hat jedes Fach seinen eigenen Pfad: `PUBLIC_URL/mathe/mcp` (`PUBLIC_URL` ohne Fach). Aktiviert wird MCP dort für alle Fächer mit `MCP_ENABLED=true` oder nur für dieses Fach mit `MATHE__MCP_ENABLED=true`. **Ein hier angelegter Schlüssel (`mmk_…`) gilt nur für dieses Fach**, auch mit gemeinsamem Konto (`KONTO_SCHICHT=an`): Wer MCP in mehreren Fächern nutzt, legt je Fach einen Schlüssel an und trägt je Fach einen Server ein. Dasselbe gilt für die Rolle „MCP“. Mit `KONTO_MCP_ABLAUF=an` (Standard aus) läuft ein Schlüssel 90 Tage nach der letzten Benutzung ab, und ein neuer entsteht nur nach einer Anmeldung, die höchstens 15 Minuten zurückliegt.
 
 Hinter einem Reverse-Proxy muss `/mcp` wie `/api` an den Node-Server weitergereicht werden. Es gibt nur POST-Anfragen mit JSON-Antworten, SSE oder Websockets braucht der Proxy nicht.
 
@@ -42,6 +42,27 @@ Zugang haben nur Lehrkräfte mit der Rolle „MCP“. Die Rolle vergibt ein Admi
 4. In der Liste stehen alle gültigen Schlüssel mit „zuletzt benutzt“. **Widerrufen** sperrt einen Schlüssel sofort.
 
 Gespeichert wird nur der SHA-256-Hash des Schlüssels. Höchstens 10 gültige Schlüssel je Lehrkraft, höchstens 120 Anfragen je Schlüssel und Minute.
+
+## Ein Zugang für alle Fächer
+
+Im gemeinsamen Container mit der fachunabhängigen Verwaltung (`KONTO_VERWALTUNG=an`, siehe `apps/merici-alle/README.md`) gibt es zusätzlich einen MCP-Server für alle Fächer unter `PUBLIC_URL/mcp` (`PUBLIC_URL` ohne Fach). Die Zugänge der einzelnen Fächer bleiben daneben bestehen. Ohne den Schalter antwortet die Adresse wie vorher mit 404.
+
+1. In der Verwaltung auf **Mein Zugang** gehen. Für einen neuen Schlüssel darf die Anmeldung höchstens 15 Minuten alt sein.
+2. Bezeichnung, Fächer und Bereiche wählen. Zur Wahl stehen nur Fächer, in denen man die Rolle „MCP“ hat.
+3. **Schlüssel erstellen** und den Befehl einmal im Terminal ausführen:
+   ```
+   claude mcp add --transport http merici https://lernen.meine-schule.de/mcp --header "Authorization: Bearer mmg_…"
+   ```
+
+So arbeitet der gemeinsame Server:
+
+- Jedes Werkzeug hat den Pflichtparameter `fach`. `faecher_auflisten` nennt die Fächer des Schlüssels, ihren Stand und die Hinweise jedes Fachs.
+- Unterscheiden sich die Parameter eines Werkzeugs zwischen den Fächern, stehen die Fächer im Namen, zum Beispiel `katalog_lesen_mathe_physik` und `katalog_lesen_informatik_musik`. Beim Aufruf geht auch der Name ohne Zusatz.
+- Klassen, Serien, Pläne, Pseudonyme und Rückgängig-Codes gelten nur in ihrem Fach.
+- Rechte prüft bei jedem Aufruf das Fach selbst. Fehlt dort die Rolle „MCP“, ist MCP dort ausgeschaltet oder antwortet das Fach gerade nicht, fehlen seine Werkzeuge, die anderen Fächer gehen weiter.
+- Im Protokoll (`mcp_audit`) steht im Fach `konto:<Schlüssel-id>` als Schlüssel.
+
+Ein Schlüssel wird ungültig durch **Widerrufen** (einzeln oder alle), das Sperren der Person und das Trennen ihrer Konten. Wird die Rolle „MCP“ in einem Fach entzogen, fällt dieses Fach aus dem Schlüssel und kommt auch nach erneuter Vergabe nicht zurück; dann einen neuen Schlüssel anlegen. Mit `KONTO_MCP_ABLAUF=an` läuft er 90 Tage nach der letzten Benutzung ab. Gespeichert wird nur der SHA-256-Hash. Höchstens 5 gültige Schlüssel je Person, höchstens 120 Anfragen je Schlüssel und Minute. Eine Anmeldung über OAuth gibt es nicht.
 
 ## Werkzeuge
 
