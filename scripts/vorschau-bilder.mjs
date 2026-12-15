@@ -271,7 +271,10 @@ const elternabendAnpassen = async (seite) => {
 };
 /** Grenzfall für die eine Druckseite: je Fach fünf lange Kapitel, ein ausgefallenes Fach, Elterntext bis zur Grenze */
 const langeKapitel = async (route) => {
-  const d = await (await route.fetch()).json();
+  const echt = await route.fetch();
+  // Fehler des Servers (etwa 429 der Drosselung) unverändert weitergeben, sonst bekäme die Seite sie als Daten
+  if (!echt.ok()) return route.fulfill({ response: echt });
+  const d = await echt.json();
   for (const f of d.uebung ?? []) f.kapitel = [1, 2, 3, 4, 5].map((n) => `Terme und Gleichungen mit Brüchen und Klammern, Teil ${n}`);
   while (d.uebung?.length && d.uebung.length < 4) d.uebung.push({ ...d.uebung[0], fach: ["mathe", "physik", "informatik", "musik"].find((f) => !d.uebung.some((u) => u.fach === f)) });
   return route.fulfill({ json: d });
@@ -308,7 +311,9 @@ const waehle = async (seite, feld, eintrag) => {
 };
 /** Antwort der Seite „Schuljahr“, wenn alles erledigt ist (in der Vorschau sind immer Punkte offen) */
 const SCHULJAHR_ERLEDIGT = async (route) => {
-  const d = await (await route.fetch()).json();
+  const echt = await route.fetch();
+  if (!echt.ok()) return route.fulfill({ response: echt });
+  const d = await echt.json();
   d.punkte = d.punkte.map((p) => ({ schluessel: p.schluessel, ...(p.schuljahr ? { schuljahr: p.schuljahr } : {}), stand: "erledigt", zahl: 0 }));
   return route.fulfill({ json: d });
 };
@@ -495,7 +500,7 @@ async function pruefe(seite, rolle) {
   const ohneZugriff = /fehlt die Berechtigung|fehlt Ihnen das Recht|kann nur die Klassenleitung der Klasse öffnen|gehört nicht zu Ihren Klassen|Dazu gibt es nichts zu sehen|Zu viele Anfragen|konnte nicht geladen werden|Fächer sind gerade nicht erreichbar/.exec(text)?.[0];
   if (erwartet === "kein-zugriff") return /Berechtigung|fehlt Ihnen das Recht|nichts zu sehen|nur die Klassenleitung|nicht zu Ihren Klassen/.test(ohneZugriff ?? "") ? hinweise : [...hinweise, "zeigt nicht, dass das Recht fehlt"];
   if (ohneZugriff) hinweise.push(`zeigt „${ohneZugriff}“`);
-  if (/nicht gefunden|404|Etwas ist schiefgelaufen|Fehler beim Laden|Unerwarteter Fehler/i.test(text)) hinweise.push("zeigt eine Fehlermeldung");
+  if (/nicht gefunden|404|(?:Etwas ist|ist etwas) schiefgelaufen|Fehler beim Laden|Unerwarteter Fehler/i.test(text)) hinweise.push("zeigt eine Fehlermeldung");
   return hinweise;
 }
 
