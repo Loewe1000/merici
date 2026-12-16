@@ -274,6 +274,7 @@ test("Startseite: dieselbe Person bleibt stehen, eine andere oder niemand lädt 
   const antworten: Record<string, object> = { "mathe/api/konto/me": ME, "mathe/api/konto/aktivitaet": STAND };
   const s = await startseite({ fach: "mathe", antwort: ME }, antworten);
   try {
+    assert.equal(await (s.w as unknown as { mericiVorAbmelden(): Promise<boolean> }).mericiVorAbmelden(), true, "nichts offen: keine Rückfrage vor dem Abmelden");
     s.w.dispatchEvent(new s.w.Event("focus"));
     await s.ruhe();
     assert.equal(s.neuGeladen(), 0);

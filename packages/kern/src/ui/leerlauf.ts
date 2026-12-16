@@ -3,14 +3,14 @@
 // einem anderen Tab oder Fach abgemeldet oder gewechselt wurde. Jede Anfrage trägt X-MM-User: Gehört die Anmeldung inzwischen jemand anderem, lehnt der Server ab.
 import { useEffect, useRef } from "react";
 import { navigate, parseHash } from "@app/src/ui/router";
-import { istApp, merkeHaken, rufeAndereTabs, sichere, starteWaechter, type Antwort, type EndeGrund, type Waechter } from "../leerlauf/leerlauf-kern.mjs";
+import { istApp, merkeHaken, rufeAndereTabs, sichere, starteWaechter, vorAbmelden, type Antwort, type EndeGrund, type Waechter } from "../leerlauf/leerlauf-kern.mjs";
 import "../leerlauf/leerlauf.css";
 import { abmeldenUeberall, ApiError, faecherAusKeineZuordnung, kontoSitzungAktiv, KONFIG_GELADEN, leerlaufMinuten, meldeSitzungsende, request } from "../api-basis";
 import type { AktivitaetMeldung, AktivitaetStand } from "../shared/konto-types";
 import { flushEditorAutosaves } from "./editor/autosave";
 import { vergissVerlauf } from "./returnTo";
 
-export { rufeAndereTabs };
+export { rufeAndereTabs, vorAbmelden };
 
 const PFAD = "/api/konto/aktivitaet";
 export const LEERLAUF_HINWEIS = "Du warst länger nicht aktiv und wurdest abgemeldet.";
@@ -103,6 +103,9 @@ export function raeumeTab() {
     vergissVerlauf();
   }, 50);
 }
+
+/** Vor dem Abmelden im Fach (vorAbmelden). false: Die Person will doch angemeldet bleiben. Ohne Konto-Sitzung geht es sofort weiter wie immer. */
+export const darfAbmelden = async (): Promise<boolean> => !kontoSitzungAktiv() || vorAbmelden();
 
 /**
  * Abmelden im Fach bis zur Antwort des Servers, gemeinsam für alle Apps. Mit Konto-Sitzung wirft es, wenn der Server nicht abgemeldet hat: Sonst stünde die

@@ -20,6 +20,7 @@ import { Anmeldehinweis } from "./Anmeldehinweis";
 import { ExportKnoepfe } from "./ExportKnoepfe";
 import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, SORTIERUNGEN, fehlerText, prozent, fussnoten, hinweiseZaehlung, klassenAnzeige, sortiere, tagMitWochentag, teilstatus, wocheLaeuft, type Sortierung } from "./text";
 import { useAnsicht } from "./useAnsicht";
+import { useUngespeichert } from "../ungespeichert";
 import "./uebersicht.css";
 
 type Ansicht = "hinweise" | "matrix" | "zusammenfassung";
@@ -31,6 +32,7 @@ function VorschlagDialog({ zeile, gruppenKey, onClose }: { zeile: MatrixZeile; g
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [fertig, setFertig] = useState(false);
+  useUngespeichert(!fertig && text.trim() !== "");
   async function senden() {
     if (!zeile.nurFach) return;
     setBusy(true);

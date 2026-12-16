@@ -3,9 +3,12 @@
 // Die Werkstatt hat einen eigenen Schutz, der am Router der Fächer hängt (packages/luecken/…/leaveGuard.tsx); die Verwaltung hat keinen Router.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "../common";
+import { useUngespeichert } from "../ungespeichert";
 
 export function useVerlassenSchutz(aktiv: boolean, text: string): ReactNode {
   const [ziel, setZiel] = useState<string | null>(null);
+  // Abmelden: Hinweis in „Noch da?“ und Rückfrage am Knopf. Beides hängt die Seite aus, dann fragt der Browser nicht mehr.
+  useUngespeichert(aktiv, text);
   const aktivRef = useRef(aktiv);
   aktivRef.current = aktiv;
   const gewollt = useRef(false);

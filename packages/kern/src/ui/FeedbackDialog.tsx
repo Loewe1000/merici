@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CircleCheck, X } from "lucide-react";
 import { FEEDBACK_CATEGORIES, type FeedbackCategory, type NewFeedback, type Role } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
+import { useUngespeichert } from "./ungespeichert";
 
 export const FEEDBACK_MIN = 3;
 export const FEEDBACK_MAX = 1000;
@@ -34,6 +35,7 @@ export function FeedbackDialog({ role, onClose }: { role: Role; onClose: () => v
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  useUngespeichert(!sent && comment.trim() !== "");
   const student = role === "student";
 
   useEffect(() => {

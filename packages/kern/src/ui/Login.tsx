@@ -10,7 +10,7 @@ import { profil } from "../shared/profil";
 import { startUrl } from "../shared/start";
 import { AnmeldeKnoepfe } from "./AnmeldeKnoepfe";
 import { GeraetHaken, useHaken } from "./GeraetHaken";
-import { frageStandOhneFach, geraetWert, LEERLAUF_HINWEIS, mitGeraet, rufeAndereTabs, useLeerlauf } from "./leerlauf";
+import { frageStandOhneFach, geraetWert, LEERLAUF_HINWEIS, mitGeraet, rufeAndereTabs, useLeerlauf, vorAbmelden } from "./leerlauf";
 import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingCodeKind, pendingLoginCode, zurStartseiteNachCode, type CodeKind } from "./loginCodeFragment";
 import type { InvitationRedeemed, InvitationRole } from "../shared/invitation-types";
 import "./login-codes.css";
@@ -40,9 +40,16 @@ export function LoginScreen({ config, configError, notice: hinweis, onRetryConfi
   // Auch hier ist jemand angemeldet (nur nicht in diesem Fach): Frage „Bist du noch da?“ und Ende wie in den Fächern. Danach lädt die Seite neu.
   const [ohneFach] = useState(() => ({ liste: "" }));
   if (keineZuordnung && !ohneFach.liste) ohneFach.liste = JSON.stringify(keineZuordnung);
+  // Gerätewahl dieser laufenden Anmeldung: Eine erneute Anmeldung ersetzt sie und soll Haken oder App behalten. Der Haken fehlt hier, deshalb geht sie still mit.
+  const [laufendesGeraet, setLaufendesGeraet] = useState<string | null>(null);
+  const geraetFuerIserv = (keineZuordnung && laufendesGeraet) || geraetWert(bleiben);
   useLeerlauf(config?.kontoSitzung && keineZuordnung ? { id: "konto", lehrkraft: keineZuordnung.some((f) => f.rolle === "teacher") } : null, {
-    frage: (meldung) => frageStandOhneFach(ohneFach.liste, meldung),
-    abmelden: async () => { await apiRequest("POST", "/api/logout", {}); rufeAndereTabs(); window.location.reload(); },
+    frage: async (meldung) => {
+      const stand = await frageStandOhneFach(ohneFach.liste, meldung);
+      if ("an" in stand && stand.an) setLaufendesGeraet(stand.geraet);
+      return stand;
+    },
+    abmelden: async () => { if (!(await vorAbmelden())) return; await apiRequest("POST", "/api/logout", {}); rufeAndereTabs(); window.location.reload(); },
     ende: () => window.location.reload(),
   });
   const [codeKind, setCodeKind] = useState<CodeKind | null>(() => (fromQr !== null ? pendingCodeKind() : null));
@@ -95,7 +102,7 @@ export function LoginScreen({ config, configError, notice: hinweis, onRetryConfi
     if (url) { window.location.assign(url); return; }
     // Automatischer Versuch abgelehnt (Schleifenbremse, Anbieter aus): kein Sprung zur IServ-Anmeldung, der Knopf bleibt
     if (automatisch) { setOeffnet(false); return; }
-    window.location.assign(mitBasis(mitGeraet(ISERV_LOGIN_URL, geraetWert(bleiben))));
+    window.location.assign(mitBasis(mitGeraet(ISERV_LOGIN_URL, geraetFuerIserv)));
   }
 
   // Konto-Sitzung da, im Fach noch ohne Zugang: das Fach öffnet sich von selbst (stille Anmeldung). Nicht nach einem
@@ -146,7 +153,7 @@ export function LoginScreen({ config, configError, notice: hinweis, onRetryConfi
         {/* ein Knopf je Anmeldeanbieter, ohne Anbieter der Hinweis mit Link zur Einrichtung (AnmeldeKnoepfe.tsx);
             mit Einladungen ohne Anbieter (schon eingerichtet) steht statt des Hinweises nur „Mit Einladungscode anmelden“ */}
         {config && codeKind === null && !(config.invitations && !config.sso.enabled && !config.demo && config.setupUrl !== "/einrichtung") && (
-          <AnmeldeKnoepfe sso={config.sso} setupUrl={config.setupUrl} demo={config.demo} fallbackHref={ISERV_LOGIN_URL} geraet={geraetWert(bleiben)} />
+          <AnmeldeKnoepfe sso={config.sso} setupUrl={config.setupUrl} demo={config.demo} fallbackHref={ISERV_LOGIN_URL} geraet={geraetFuerIserv} />
         )}
         {config && codeKind === null && (config.sso.enabled || config.invitations) && !keineZuordnung && <GeraetHaken an={bleiben} setze={setBleiben} />}
         {config?.sso.enabled && config.kontoSitzung && codeKind === null && !keineZuordnung && (

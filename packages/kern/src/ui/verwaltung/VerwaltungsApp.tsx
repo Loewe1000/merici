@@ -13,7 +13,7 @@ import { Aenderungsprotokoll } from "../Aenderungsprotokoll";
 import { AdminVersion } from "../AdminVersion";
 import { ConfirmDialog, ErrorBox, Loading } from "../common";
 import { GeraetHaken, useHaken } from "../GeraetHaken";
-import { durchLeerlauf, geraetWert, rufeAndereTabs, useLeerlauf } from "../leerlauf";
+import { durchLeerlauf, geraetWert, rufeAndereTabs, useLeerlauf, vorAbmelden } from "../leerlauf";
 import { MericiMark } from "../MericiMark";
 import { PageHead, Tabs } from "../layout";
 import { NUR_KLASSENLEITUNG } from "../uebersicht/Bogen";
@@ -144,7 +144,7 @@ function Abmelden({ abmelden }: { abmelden: (ueberall?: boolean) => Promise<void
     setFrage(false);
     setBusy(true);
     setFehler(false);
-    abmelden(ueberall).catch(() => { setBusy(false); setFehler(true); });
+    abmelden(ueberall).then(() => setBusy(false), () => { setBusy(false); setFehler(true); });
   };
   return (
     <>
@@ -441,6 +441,8 @@ export default function VerwaltungsApp({ wechsle = (ziel) => location.replace(zi
   const verlasse = (wohin: string) => setBeendet((schon) => schon ?? wohin);
   /** über das Wurzel-Fach (POST mit JSON wie auf der Startseite): dieser Browser in allen Fächern oder alle Geräte */
   const abmelden = async (ueberall = false) => {
+    // geänderte Gesprächsbögen und andere ungespeicherte Texte: erst nachfragen, danach hängt `verlasse` die Seite ohne Rückfrage aus
+    if (!(await vorAbmelden())) return;
     if (ueberall) await abmeldenUeberall(); else await request<unknown>("POST", "/api/logout", {});
     verlasse("/");
     rufeAndereTabs();

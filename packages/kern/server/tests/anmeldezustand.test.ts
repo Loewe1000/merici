@@ -17,7 +17,7 @@ interface Modul {
   ermittle(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<string[] | null>;
   ermittleZustand(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<Zustand | null>;
   ermittleTestsystem(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<string | null>;
-  zeige(dokument: unknown, z: string[] | Zustand, optionen?: { abmelden?: (fach: string, ueberall?: boolean) => Promise<void>; neuLaden?: () => void }): void;
+  zeige(dokument: unknown, z: string[] | Zustand, optionen?: { abmelden?: (fach: string, ueberall?: boolean) => Promise<unknown>; neuLaden?: () => void }): void;
 }
 function lade(): Modul {
   const modul = { exports: {} as unknown };
@@ -157,6 +157,29 @@ test("Abmelden schickt POST <fach>/api/logout mit JSON (der Weg der Fächer mit 
   assert.equal(anfragen[0]!.init.headers["Content-Type"], "application/json");
   assert.equal(anfragen[0]!.init.credentials, "same-origin");
   assert.equal(anfragen[0]!.init.body, "{}");
+});
+
+test("Abmelden mit Rückfrage der Seite (sitzung.js): bleibt die Person angemeldet, geht nichts hinaus und der Knopf ist wieder da", async () => {
+  const anfragen: string[] = [];
+  const modul = { exports: {} as { abmelden(fach: string, ueberall?: boolean): Promise<unknown> } };
+  let ja = false;
+  vm.runInNewContext(fs.readFileSync(path.join(START, "anmeldezustand.js"), "utf8"), {
+    module: modul, globalThis: { mericiVorAbmelden: async () => ja }, fetch: async (url: string) => { anfragen.push(url); return { ok: true }; },
+  });
+  assert.equal(await modul.exports.abmelden("mathe"), false);
+  assert.deepEqual(anfragen, []);
+  ja = true;
+  assert.notEqual(await modul.exports.abmelden("mathe", true), false);
+  assert.deepEqual(anfragen, ["mathe/api/konto/abmelden-ueberall"]);
+
+  const d = dokumentMit(["mathe"]);
+  let geladen = 0;
+  m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe" }, { abmelden: async () => false, neuLaden: () => { geladen++; } });
+  const knopf = d.kopf[0]!.kinder.find((k) => k.tag === "button")!;
+  knopf.klick!();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual([geladen, knopf.disabled, knopf.textContent], [0, false, "Abmelden"]);
+  assert.doesNotMatch(d.zeilenText(), /nicht geklappt/);
 });
 
 test("zustand: Vorname nur ein Wort, ohne Zeichen für HTML; Lehrkraft aus der Rolle in irgendeinem Fach", () => {

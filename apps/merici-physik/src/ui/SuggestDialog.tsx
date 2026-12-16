@@ -7,6 +7,7 @@ import { books, chapterIsDraft, draftsVisible } from "../content";
 import type { SuggestionContext, SuggestionInput } from "../shared/api-types";
 import { api, errorMessage } from "../api";
 import { Dialog } from "@schule/kern/src/ui/common";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { Select } from "@schule/kern/src/ui/Select";
 import { profil } from "@schule/kern/src/shared/profil";
 import { SuggestAttachments, useSuggestAttachments } from "@schule/kern/src/ui/SuggestAttachments";
@@ -56,6 +57,7 @@ export function SuggestDialog({ preset, fromBlockId, onClose }: { preset?: Topic
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const files = useSuggestAttachments();
+  useUngespeichert(!sent && (competence + example + newTopic).trim() !== "", "Der Vorschlag für einen Aufgabentyp ist noch nicht gesendet und geht verloren.");
   /** Abbrechen: schon hochgeladene Dateien wieder löschen */
   const cancel = () => { if (!sent) files.discard(); onClose(); };
 

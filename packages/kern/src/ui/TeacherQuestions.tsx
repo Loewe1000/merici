@@ -15,6 +15,7 @@ import { StaffThread } from "./Tickets";
 import { REPORTS_CHANGED, SOURCE_LABEL, STATE_LABEL } from "@app/src/ui/TeacherReports";
 import { ReportBody, ReportFacts, ReportHead } from "./reports/ReportCard";
 import { FilterChips } from "./controls";
+import { useUngespeichert } from "./ungespeichert";
 
 type Counts = Pick<TeacherReportList, "newCount" | "byClass">;
 
@@ -102,6 +103,7 @@ function QuestionItem({ report, backTo, onChanged }: { report: Report; /** „Ü
   const [noteOpen, setNoteOpen] = useState(false);
   const [replyOpen, setReplyOpen] = useState(report.messages?.at(-1)?.side === "reporter");
   const [note, setNote] = useState(report.teacherNote ?? "");
+  useUngespeichert(noteOpen && note.trim() !== (report.teacherNote ?? ""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const status = report.teacherStatus ?? "neu";

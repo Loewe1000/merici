@@ -68,7 +68,8 @@ export function KontoSeite({ user, onLogout }: { user: User; onLogout: Abmelder 
   async function abmelden(ueberall: boolean) {
     setBusy(true);
     setAbmeldeFehler(null);
-    try { await onLogout(ueberall); } catch (err) { setAbmeldeFehler(errorMessage(err)); setBusy(false); }
+    try { await onLogout(ueberall); } catch (err) { setAbmeldeFehler(errorMessage(err)); }
+    setBusy(false);
   }
 
   const kid = user.role === "student";

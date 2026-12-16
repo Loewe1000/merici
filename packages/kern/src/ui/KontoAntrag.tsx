@@ -10,6 +10,7 @@ import { fachName } from "../shared/konto-types";
 import { ErrorBox, Loading } from "./common";
 import { Select } from "./Select";
 import { ANTRAG_MAX_ZEICHEN, antragZielFaecher, fehlerSicht } from "./konto-admin-text";
+import { useUngespeichert } from "./ungespeichert";
 import "./konto-admin.css";
 
 interface KlasseKurz { id: string; name: string; studentCount: number; access?: string }
@@ -25,6 +26,7 @@ export function KontoAntrag({ eigenesFach }: { eigenesFach: string }) {
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [gesendet, setGesendet] = useState(false);
+  useUngespeichert(text.trim() !== "");
 
   useEffect(() => {
     let weg = false;

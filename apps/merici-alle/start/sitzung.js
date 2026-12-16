@@ -2,7 +2,7 @@
 // Frage „Bist du noch da?“, Hinweis nach dem Ablauf und Abgleich mit Tabs der Fächer und der Verwaltung. Der Ablauf selbst steht in leerlauf-kern.js
 // (packages/kern/src/leerlauf, dieselbe Datei wie in den Fächern). Den Anmeldezustand hat anmeldezustand.js schon geholt (Ereignis „merici-konto“).
 // Der Verteiler liefert Skript, Stil und Haken nur, wenn ein Fach Konto-Sitzungen annimmt.
-import { istApp, merkeHaken, rufeAndereTabs, starteWaechter } from "./leerlauf-kern.js";
+import { istApp, merkeHaken, rufeAndereTabs, starteWaechter, vorAbmelden } from "./leerlauf-kern.js";
 
 const JSON_KOPF = { "Content-Type": "application/json", Accept: "application/json" };
 
@@ -43,6 +43,8 @@ function starte({ antwort, fach }) {
     window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
     return;
   }
+  // „Abmelden“ im Kopf (anmeldezustand.js): andere Tabs erst sichern lassen, bei ungespeicherten Texten nachfragen
+  window.mericiVorAbmelden = () => vorAbmelden(window);
   const vorher = merkmal(antwort);
   starteWaechter({
     name: antwort.vorname ?? null,
@@ -55,7 +57,12 @@ function starte({ antwort, fach }) {
       if (neu === null) return { weg: jetzt.abgelaufen === true ? "leerlauf" : "abgemeldet" };
       return neu === vorher ? stand : { weg: "anderes-konto" };
     },
-    abmelden: () => hole(`${fach}/api/logout`, { method: "POST", headers: JSON_KOPF, body: "{}" }).then(() => { rufeAndereTabs(); location.reload(); }),
+    async abmelden() {
+      if (!(await vorAbmelden(window))) return;
+      await hole(`${fach}/api/logout`, { method: "POST", headers: JSON_KOPF, body: "{}" });
+      rufeAndereTabs();
+      location.reload();
+    },
     ende: () => location.reload(),
   });
   rufeAndereTabs();

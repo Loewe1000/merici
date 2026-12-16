@@ -8,6 +8,7 @@ import {
   type PraiseGround, type PraiseTemplateSet,
 } from "@app/src/shared/praise";
 import { Dialog, ErrorBox, Loading } from "./common";
+import { useUngespeichert } from "./ungespeichert";
 import "./praise.css";
 
 export const praiseTemplatesApi = {
@@ -24,6 +25,7 @@ export function PraiseTemplatesDialog({ onClose, onSaved }: { onClose: () => voi
   const [set, setSet] = useState<PraiseTemplateSet | null>(null);
   const [drafts, setDrafts] = useState<Record<PraiseGround, Draft[]> | null>(null);
   const [dirty, setDirty] = useState<Set<PraiseGround>>(new Set());
+  useUngespeichert(dirty.size > 0);
   const [reset, setReset] = useState<Set<PraiseGround>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

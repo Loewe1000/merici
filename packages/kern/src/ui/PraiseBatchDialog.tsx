@@ -8,6 +8,7 @@ import { composePraise, PRAISE_QUIET_DAYS, praiseFirstName, renderPraiseTemplate
 import { Dialog, ErrorBox, Loading } from "./common";
 import { dayText, PraiseReasonText, praiseApi, useTemplatesDialog } from "./Praise";
 import { useClassShortNames } from "./kidNames";
+import { useUngespeichert } from "./ungespeichert";
 import "./praise.css";
 
 type Done = "geschickt" | "uebersprungen";
@@ -29,6 +30,7 @@ export function PraiseBatchDialog({ classId, startWith, onClose, onSent }: { cla
   const [done, setDone] = useState<Map<string, Done>>(new Map());
   const [picked, setPicked] = useState<Map<string, Set<string>>>(new Map());
   const [texts, setTexts] = useState<Map<string, string>>(new Map());
+  useUngespeichert([...texts].some(([kind, text]) => text.trim() !== "" && !done.has(kind)));
   const [snippets, setSnippets] = useState<Map<string, string[]>>(new Map());
   const [busy, setBusy] = useState(false);
   // je Kind: wie oft „anderer Satz“ gedrückt wurde (dreht die Auswahl der Vorlagen weiter); der Start ist je Kind verschieden

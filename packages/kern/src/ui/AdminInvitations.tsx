@@ -10,6 +10,7 @@ import { Select } from "./Select";
 import { PrintCardsButton, useAppBase, type CardText } from "./LoginCodes";
 import { invitationUrl } from "./qr-svg";
 import type { InvitationCreated, InvitationEntry, InvitationList, InvitationRole, InvitationStatus } from "../shared/invitation-types";
+import { useUngespeichert } from "./ungespeichert";
 import "./login-codes.css";
 import "./invitations.css";
 
@@ -56,6 +57,7 @@ function CreateForm({ data, onCreated }: { data: InvitationList; onCreated: (cre
   const [until, setUntil] = useState(() => isoDay(addDays(today, 30)));
   const [classId, setClassId] = useState<string | null>(null);
   const [names, setNames] = useState("");
+  useUngespeichert(names.trim() !== "");
   const [count, setCount] = useState("1");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

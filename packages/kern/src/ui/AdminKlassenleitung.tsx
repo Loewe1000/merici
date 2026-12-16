@@ -7,6 +7,7 @@ import type { PersonZeile } from "../shared/konto-admin-types";
 import { ConfirmDialog, ErrorBox, Loading } from "./common";
 import { Select } from "./Select";
 import { FACHSUCHE_MIN, FRISCH_HINWEIS, fehlerSicht } from "./konto-admin-text";
+import { useUngespeichert } from "./ungespeichert";
 import "./konto-admin.css";
 
 /** Ein Datumsformat für die ganze Verwaltung: 15.12.2026 (ISO-Zeitpunkt oder Tag „2026-12-15“) */
@@ -200,6 +201,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
   const [klasse, setKlasse] = useState<string | null>(null);
   const [listeText, setListeText] = useState("");
   const [liste, setListe] = useState<ListenErgebnis | null>(null);
+  useUngespeichert(!liste && listeText.trim() !== "");
   /** Rückfrage vor dem Widerruf: Das Recht endet sofort */
   const [widerruf, setWiderruf] = useState<{ text: string; los: () => void } | null>(null);
 

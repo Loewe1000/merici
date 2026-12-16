@@ -6,6 +6,7 @@ import { verdictsFor, type ReportCategory, type ReportVerdict } from "@app/src/s
 import { api, errorMessage } from "@app/src/api";
 import { CATEGORY_LABEL, REPORT_PRIVACY_NOTE, reportExcerpt } from "@app/src/ui/reportDraft.app";
 import { COMMENT_MAX, COMMENT_MIN, type ReportDraft } from "./reportBasis";
+import { useUngespeichert } from "./ungespeichert";
 import "./report-dialog.css";
 
 export { COMMENT_MAX, COMMENT_MIN, MAX_TASK_CHARS, sourceOf, type ReportDraft } from "./reportBasis";
@@ -29,6 +30,7 @@ export function ReportDialog({ draft, onClose }: { draft: ReportDraft; onClose: 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  useUngespeichert(!sent && comment.trim() !== "");
 
   useEffect(() => {
     const dialog = ref.current;

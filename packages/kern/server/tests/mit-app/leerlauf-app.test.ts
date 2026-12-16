@@ -38,6 +38,9 @@ const React = await import("react");
 const { act } = React;
 (globalThis as { React?: unknown }).React = React;
 const { createRoot } = await import("react-dom/client");
+const dialogProto = dom.window.HTMLDialogElement.prototype as HTMLDialogElement;
+dialogProto.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+dialogProto.close ??= function (this: HTMLDialogElement) { this.open = false; };
 const { default: App } = await import("@app/src/App");
 const { navigate } = await import("@app/src/ui/router");
 const { profil } = await import("../../../src/shared/profil.ts");
@@ -48,8 +51,13 @@ const verlauf = () => sessionStorage.getItem(`${profil.storage.dot}.nav`) ?? "";
 const seite = () => document.body.textContent ?? "";
 const knopf = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent!.trim() === text) as HTMLButtonElement | undefined;
 
+/** Klassenblatt für den Elternabend, erfunden */
+const blatt = {
+  klasse: { name: "Klasse7a", jahrgang: 7 }, heute: "2026-12-15", stand: Date.UTC(2026, 11, 15), zeitraum: { von: "2026-08-13", bis: "2026-12-15" }, faecher: [{ fach: "mathe", status: "ok" }],
+  uebung: [{ fach: "mathe", kinder: 27, geuebt28: "haelfte", kapitel: ["Brüche"], verlauf: [{ ab: "2026-12-07", ferien: false, stufe: "wenige" }] }],
+};
 /** Server: person = wer laut Cookie angemeldet ist; alles Übrige antwortet mit 503 (die Seiten zeigen dann ihren Fehlerkasten) */
-const server = { person: "anna" as string | null, konto: true, ohneNetz: false, abgemeldet: 0, stand: { an: false } as object, anfragen: [] as string[] };
+const server = { person: "anna" as string | null, konto: true, ohneNetz: false, abgemeldet: 0, stand: { an: false } as object, leitung: false, anfragen: [] as string[] };
 globalThis.fetch = (async (u: string, i?: RequestInit) => {
   const url = String(u);
   const wer = ((i?.headers ?? {}) as Record<string, string>)["X-MM-User"];
@@ -60,7 +68,8 @@ globalThis.fetch = (async (u: string, i?: RequestInit) => {
   if (wer && wer !== server.person) return json(401, { error: "x", code: server.person ? "other-account" : "signed-out" });
   if (url.endsWith("/api/logout")) { server.person = null; server.abgemeldet += 1; return json(200, { ok: true }); }
   if (url.endsWith("/api/konto/aktivitaet")) return json(200, server.stand);
-  if (url.endsWith("/api/verwaltung/ich")) return json(200, { angemeldet: true, lehrkraft: true, plattformAdmin: false, ansichtAdmin: false, schulzahlen: false, klassenleitungen: [], einzelkinder: 0, frisch: true, zweitbestaetigung: false, menue: ["mein-zugang"], faecher: [] });
+  if (url.endsWith("/api/verwaltung/ich")) return json(200, { angemeldet: true, lehrkraft: true, plattformAdmin: false, ansichtAdmin: false, schulzahlen: false, klassenleitungen: server.leitung ? ["g1"] : [], einzelkinder: 0, frisch: true, zweitbestaetigung: false, menue: server.leitung ? ["uebersicht", "mein-zugang"] : ["mein-zugang"], faecher: [] });
+  if (url.endsWith("/elternabend")) return json(200, blatt);
   if (url.includes("/api/paused")) { await new Promise((r) => setTimeout(r, 60)); server.anfragen.push(`fertig ${url}`); return json(200, { ok: true }); }
   if (url.endsWith("/api/konto/me")) return json(200, { schicht: true, sitzungAn: true, angemeldet: true, faecher: [] });
   return json(503, { error: "gerade nicht" });
@@ -100,7 +109,7 @@ test("Abmelden ohne Verbindung: Fehler auf „Mein Konto“, die Seite bleibt an
   await oeffne();
   server.ohneNetz = true;
   await act(async () => { knopf("Abmelden")!.click(); });
-  await warte(100);
+  await warte(400);
   assert.equal(location.hash, "#/konto");
   assert.ok(knopf("Abmelden") && !knopf("Abmelden")!.disabled, "noch einmal möglich");
   assert.match(document.querySelector(".konto-aktionen [role=alert]")?.textContent ?? "", /\S/, "der Fehler steht bei den Knöpfen");
@@ -159,11 +168,12 @@ test("Verwaltung: „Abmelden“ führt zur Startseite, auch wenn andere Tabs gl
   assert.equal(gefragt(), 2);
   server.ohneNetz = true;
   await act(async () => { knopf("Abmelden")!.click(); });
-  await warte(60);
+  await warte(300);
   assert.deepEqual(ziele, []);
   assert.match(seite(), /Abmelden hat nicht geklappt/);
   server.ohneNetz = false;
   await act(async () => { knopf("Abmelden")!.click(); });
+  await warte(220);
   await andererTab();
   assert.deepEqual(ziele, ["/"]);
   await act(async () => { wurzel!.unmount(); });
@@ -249,5 +259,209 @@ test("Anmeldeseite eines Fachs ohne Zuordnung: erkennt Ablauf, Abmelden und eine
     assert.deepEqual(await frage(), { weg: "abgemeldet" });
     me = json(503, {});
     await assert.rejects(frage(), "Ausfall ist kein Ende der Anmeldung");
+  } finally { globalThis.fetch = echt; }
+});
+
+const verlust = () => document.querySelector("dialog.leerlauf-verlust");
+
+test("Verwaltung: geänderte Texte eines Blatts stehen in „Noch da?“; beide Knöpfe „Abmelden“ fragen nach, „Zurück“ lässt alles stehen", async () => {
+  const { default: VerwaltungsApp } = await import("../../../src/ui/verwaltung/VerwaltungsApp.tsx");
+  const { configLaden } = await import("../../../src/api-basis.ts");
+  const ziele: string[] = [];
+  Object.assign(server, { person: "anna", konto: true, ohneNetz: false, abgemeldet: 0, leitung: true, stand: frist(100), anfragen: [] });
+  try {
+    await configLaden();
+    await act(async () => { navigate("#/uebersicht/elternabend/g1"); });
+    wurzel = createRoot(document.getElementById("root")!);
+    await act(async () => { wurzel!.render(React.createElement(VerwaltungsApp, { wechsle: (z: string) => void ziele.push(z) })); });
+    await warte(300);
+    const frage = () => document.querySelector("dialog.leerlauf-frage:not(.leerlauf-verlust)")!;
+    assert.equal(frage().querySelector(".leerlauf-offen")!.textContent, "", "ohne Änderung kein Hinweis");
+    server.stand = frist(2000);
+    await act(async () => { (frage().querySelector(".leerlauf-weiter") as HTMLButtonElement).click(); });
+    await warte(50);
+    assert.equal(frage(), null);
+
+    const feld = document.querySelector(".gb-schirm textarea, .gb-seite textarea") as HTMLTextAreaElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype, "value")!.set!.call(feld, "Mein eigener Text");
+      feld.dispatchEvent(new w.Event("input", { bubbles: true }));
+    });
+    await act(async () => { knopf("Abmelden")!.click(); });
+    await warte(300);
+    assert.match(verlust()!.textContent!, /Trotzdem abmelden\?Die geänderten Texte des Blatts sind nirgends gespeichert und gehen verloren\./);
+    assert.equal(document.activeElement!.textContent, "Zurück");
+    await act(async () => { knopf("Zurück")!.click(); });
+    await warte(20);
+    assert.deepEqual([verlust(), server.abgemeldet, ziele.length, feld.value], [null, 0, 0, "Mein eigener Text"]);
+    assert.equal(knopf("Abmelden")!.disabled, false, "noch einmal möglich");
+
+    server.stand = frist(100);
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    await warte(300);
+    if (!frage()) { await warte(3000); await act(async () => { window.dispatchEvent(new Event("focus")); }); await warte(300); }
+    assert.match(frage().querySelector(".leerlauf-offen")!.textContent!, /Texte des Blatts sind nirgends gespeichert.*zuerst „Angemeldet bleiben“ wählen, dann drucken/);
+    await act(async () => { (frage().querySelector(".leerlauf-ab") as HTMLButtonElement).click(); });
+    await warte(300);
+    assert.ok(verlust() && server.abgemeldet === 0);
+    await act(async () => { knopf("Trotzdem abmelden")!.click(); });
+    await warte(50);
+    assert.deepEqual([server.abgemeldet, ziele], [1, ["/"]]);
+    assert.doesNotMatch(JSON.stringify([{ ...localStorage }, { ...sessionStorage }]), /Mein eigener Text/, "nirgends gespeichert");
+  } finally { server.leitung = false; }
+});
+
+test("Endet die Anmeldung während der Rückfrage, verschwindet sie und meldet niemanden ab", async () => {
+  const { starteWaechter, meldeUngespeichert, vorAbmelden } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
+  const weg = meldeUngespeichert("Ein Text geht verloren.");
+  let stand: object = frist(2000);
+  const enden: string[] = [];
+  const wa = starteWaechter({ frage: async () => stand as never, abmelden() {}, ende: (g) => void enden.push(g) });
+  await warte(20);
+  const antwort = vorAbmelden();
+  await warte(250);
+  assert.ok(verlust());
+  stand = { weg: "leerlauf" };
+  const k = new BroadcastChannel("merici-anmeldung");
+  k.postMessage("anderer-tab");
+  assert.equal(await antwort, false);
+  k.close();
+  assert.deepEqual([enden, verlust()], [["leerlauf"], null]);
+  wa.stopp();
+  weg();
+});
+
+test("Abmelden in einem anderen Tab oder auf der Startseite: offene Übungen sichern vorher, ungespeicherte Texte dort werden genannt", async () => {
+  const { starteWaechter, beiSichern, fragAndereTabs, meldeUngespeichert, KANAL } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
+  assert.deepEqual(await fragAndereTabs(), [], "ohne andere Tabs");
+  let gesichert = 0;
+  const ab = beiSichern(() => new Promise<void>((r) => setTimeout(() => { gesichert += 1; r(); }, 300)));
+  let gefragt = 0;
+  const wa = starteWaechter({ frage: async () => { gefragt += 1; return frist(2000) as never; }, abmelden() {}, ende() {} });
+  await warte(20);
+  const texte: string[] = [];
+  // der andere Tab: dieselbe Nachricht, aber mit fremder Kennung
+  const anderer = async (sichern: boolean) => {
+    const k = new BroadcastChannel(KANAL);
+    const log: string[] = [];
+    k.onmessage = (e) => { if (e.data.an === "n1") { log.push(e.data.art); if (e.data.offen) texte.push(...e.data.offen); } };
+    k.postMessage({ art: "sichern", nr: "n1", von: "fremd", sichern });
+    await warte(50);
+    const frueh = [...log];
+    await warte(350);
+    k.close();
+    return [frueh, log];
+  };
+  assert.deepEqual(await anderer(true), [["da"], ["da", "fertig"]], "„fertig“ erst nach dem Sichern");
+  assert.equal(gesichert, 1);
+  const weg = meldeUngespeichert("Ein Text geht verloren.");
+  assert.deepEqual(await anderer(false), [["da", "fertig"], ["da", "fertig"]]);
+  assert.deepEqual([gesichert, texte], [1, ["Ein Text geht verloren."]], "nur gefragt: nichts gesichert");
+  assert.equal(gefragt, 1, "die Nachricht gilt nicht als Ruf zum Nachsehen");
+  weg();
+  wa.stopp();
+  ab();
+
+  // Gegenseite: wartet auf das Sichern, höchstens die gesetzte Zeit
+  const k = new BroadcastChannel(KANAL);
+  k.onmessage = (e) => { if (e.data.art !== "sichern") return; k.postMessage({ art: "da", an: e.data.nr, von: "b", offen: ["Dort."] }); setTimeout(() => k.postMessage({ art: "fertig", an: e.data.nr, von: "b" }), 400); };
+  let t = Date.now();
+  assert.deepEqual(await fragAndereTabs(), ["Dort."]);
+  assert.ok(Date.now() - t >= 390);
+  t = Date.now();
+  await fragAndereTabs({ hoechstens: 250 });
+  assert.ok(Date.now() - t < 390);
+  k.close();
+});
+
+test("Gerät wird zugeklappt: Mit Frist sichert die Seite schon beim Verschwinden, ohne Frist (Haken, App, Schalter aus) wie vorher nicht", async () => {
+  const { starteWaechter, beiSichern } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
+  let gesichert = 0;
+  const ab = beiSichern(() => { gesichert += 1; });
+  const verstecke = (wert: string) => { Object.defineProperty(document, "visibilityState", { configurable: true, value: wert }); document.dispatchEvent(new Event("visibilitychange")); };
+  for (const [stand, erwartet] of [[frist(2000), 1], [{ ...frist(0), geraet: "bleiben", restSekunden: null }, 0], [{ an: false }, 0]] as const) {
+    gesichert = 0;
+    const wa = starteWaechter({ frage: async () => stand as never, abmelden() {}, ende() {} });
+    await warte(20);
+    verstecke("hidden");
+    verstecke("visible");
+    await warte(20);
+    assert.equal(gesichert, erwartet, JSON.stringify(stand));
+    wa.stopp();
+    verstecke("hidden");
+    assert.equal(gesichert, erwartet, "nach dem Ende hört niemand mehr zu");
+    verstecke("visible");
+  }
+  ab();
+});
+
+test("Gerät meldet das Zuklappen nicht: 30 Sekunden nach der letzten Eingabe ist gesichert, jede Eingabe verschiebt das, ohne Frist nie", async () => {
+  const { starteWaechter, beiSichern, PAUSE_MS } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
+  let gesichert = 0;
+  const ab = beiSichern(() => { gesichert += 1; });
+  // echte Eingaben (isTrusted) kann jsdom nicht auslösen: Hörer und Wecker abgreifen
+  const echt = { add: w.addEventListener, set: w.setTimeout, clear: w.clearTimeout };
+  const wecker = new Map<number, () => void>();
+  let nr = 1e6;
+  let tippe = (_e: unknown) => {};
+  w.addEventListener = ((art: string, f: never, o: never) => { if (art === "keydown") tippe = f; echt.add.call(w, art, f, o); }) as never;
+  w.setTimeout = ((f: () => void, ms: number) => { if (ms !== PAUSE_MS) return echt.set.call(w, f, ms); wecker.set(++nr, f); return nr; }) as never;
+  w.clearTimeout = ((t: number) => { if (!wecker.delete(t)) echt.clear.call(w, t); }) as never;
+  try {
+    for (const [stand, erwartet] of [[frist(2000), 1], [{ an: false }, 0]] as const) {
+      gesichert = 0;
+      const wa = starteWaechter({ frage: async () => stand as never, abmelden() {}, ende() {} });
+      await warte(20);
+      tippe({ isTrusted: true });
+      tippe({ isTrusted: true });
+      tippe({ isTrusted: false });
+      assert.equal(wecker.size, erwartet);
+      for (const f of [...wecker.values()]) f();
+      wecker.clear();
+      assert.equal(gesichert, erwartet);
+      tippe({ isTrusted: true });
+      wa.stopp();
+      assert.equal(wecker.size, 0, "mit dem Wächter endet auch der Wecker");
+    }
+  } finally { Object.assign(w, { addEventListener: echt.add, setTimeout: echt.set, clearTimeout: echt.clear }); ab(); }
+});
+
+test("Anmeldeseite eines Fachs ohne Zuordnung: „Mit IServ anmelden“ behält Haken oder App der laufenden Anmeldung", async () => {
+  const { LoginScreen } = await import("../../../src/ui/Login.tsx");
+  const basis = await import("../../../src/api-basis.ts");
+  const echt = globalThis.fetch;
+  const konfig = { schoolName: "Testschule", sso: { enabled: true, label: "Mit IServ anmelden" }, demo: false, kontoSitzung: true, leerlaufMinuten: 45 };
+  let geraet: string | null = null;
+  let liste: object[] | null = [{ fach: "mathe", rolle: "student", hier: false, pfad: "/mathe/" }];
+  globalThis.fetch = (async (u: string) => {
+    const url = String(u);
+    if (url.endsWith("/api/config")) return json(200, konfig);
+    if (url.endsWith("/api/me")) return json(401, liste ? { error: "x", code: "no-assignment", faecher: liste } : { error: "x", code: "signed-out" });
+    if (url.endsWith("/api/konto/aktivitaet")) return json(200, { ...frist(2000), geraet, restSekunden: geraet ? null : 2000 });
+    return json(503, {});
+  }) as typeof fetch;
+  const adresse = async () => {
+    await basis.configLaden();
+    await basis.meLaden();
+    wurzel = createRoot(document.getElementById("root")!);
+    // Hinweis wie nach einer gescheiterten stillen Anmeldung: kein automatischer Versuch
+    await act(async () => { wurzel!.render(React.createElement(LoginScreen, { config: konfig, configError: null, notice: "Bitte melde dich an.", onRetryConfig() {}, onLogin() {} } as never)); });
+    await warte(50);
+    const href = document.querySelector(".login-button")!.getAttribute("href")!;
+    const haken = document.querySelectorAll(".geraet-haken").length;
+    await act(async () => { wurzel!.unmount(); });
+    return [href.replace(/^.*\/auth/, "/auth"), haken];
+  };
+  try {
+    geraet = "bleiben";
+    assert.deepEqual(await adresse(), ["/auth/iserv/login?geraet=bleiben", 0]);
+    geraet = "app";
+    assert.deepEqual(await adresse(), ["/auth/iserv/login?geraet=app", 0]);
+    geraet = null;
+    assert.deepEqual(await adresse(), ["/auth/iserv/login", 0], "ohne Haken bleibt es dabei");
+    // niemand angemeldet: Haken steht da, nichts geht still mit
+    liste = null;
+    geraet = "bleiben";
+    assert.deepEqual(await adresse(), ["/auth/iserv/login", 1]);
   } finally { globalThis.fetch = echt; }
 });

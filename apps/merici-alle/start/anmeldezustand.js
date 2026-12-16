@@ -87,9 +87,13 @@
 
   /**
    * Abmelden über das Fach, das geantwortet hat: dieser Browser in allen Fächern, mit `ueberall` alle Geräte der Person. POST mit JSON (CSRF-Schutz der
-   * Fächer), danach lädt die Seite neu
+   * Fächer), danach lädt die Seite neu. Liefert false, wenn die Person nach der Rückfrage zu ungespeicherten Texten doch angemeldet bleibt (sitzung.js).
    */
   function abmelden(fach, ueberall) {
+    if (typeof global.mericiVorAbmelden !== "function") return sendeAbmelden(fach, ueberall);
+    return global.mericiVorAbmelden().then(function (ja) { return ja ? sendeAbmelden(fach, ueberall) : false; });
+  }
+  function sendeAbmelden(fach, ueberall) {
     return fetch(fach + (ueberall ? "/api/konto/abmelden-ueberall" : "/api/logout"), {
       method: "POST", credentials: "same-origin", cache: "no-store",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -162,7 +166,11 @@
       var los = function (ueberall) {
         knopf.disabled = true;
         knopf.textContent = "Einen Moment …";
-        (ueberall ? abmelder(abmeldeFach, true) : abmelder(abmeldeFach)).then(neuLaden, function () {
+        (ueberall ? abmelder(abmeldeFach, true) : abmelder(abmeldeFach)).then(function (ab) {
+          if (ab !== false) return neuLaden();
+          knopf.disabled = false;
+          knopf.textContent = "Abmelden";
+        }, function () {
           knopf.disabled = false;
           knopf.textContent = "Abmelden";
           zeile.setAttribute("data-fehler", "");

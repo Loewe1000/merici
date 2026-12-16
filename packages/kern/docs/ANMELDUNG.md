@@ -575,11 +575,16 @@ Lehrkräfte, nach einer Anmeldung über IServ ebenso wie mit Anmeldecode. Das wi
   Wer sich wieder anmeldet, macht dort weiter. Einer anderen Person zeigt der Tab nichts davon, auch Adresse und Verlauf der App sind geleert.
   Das gilt auch, wenn sich in einem anderen Tab jemand anderes angemeldet hat: Die Seite räumt auf und bittet dann um ein Neuladen.
   Eine Runde, in der noch nichts geprüft war, verwirft „Aufhören“ wieder.
-- *Abmelden im Fach* sendet vorher Runden, Ergebnisse und offene Editoren (höchstens 3 Sekunden). Antwortet der Server nicht, bleibt die Person angemeldet
-  und sieht einen Fehler. *Abmelden auf der Startseite oder in einem anderen Fach* beendet eine offene Übung dagegen sofort: Eingaben seit der letzten
-  Sicherung sind dann verloren, in einer Runde ohne geprüfte Aufgabe alle.
-- *Nicht gesichert:* Texte, die es nur im Formular gibt (Rückmeldungen, Formulare der Verwaltung). Davor schützt nur die Frage.
-  Ebenso eine erste, noch ungeprüfte Aufgabe, wenn das Gerät vor der Frage zugeklappt wird und erst nach der Frist aufwacht.
+- *Sichern vorab:* Solange eine Frist läuft, sichert die Seite auch, wenn sie in den Hintergrund geht, und 30 Sekunden nach der letzten Eingabe. So geht auch
+  die erste, noch ungeprüfte Aufgabe nicht verloren, wenn das Gerät zugeklappt wird und erst nach der Frist aufwacht. Verloren ist, was seit der
+  letzten Sicherung eingegeben wurde, wenn das Gerät das Zuklappen nicht meldet oder keine Verbindung hat. Mit Haken, in der
+  installierten App und ohne Frist bleibt es beim bisherigen Sichern.
+- *Abmelden von Hand* sendet vorher Runden, Ergebnisse und offene Editoren, im eigenen Tab und in allen anderen Tabs und Fächern dieses Browsers, auch beim
+  Abmelden auf der Startseite und in der Verwaltung (zusammen wenige Sekunden). Antwortet der Server nicht, bleibt die Person angemeldet und sieht
+  einen Fehler. „Überall abmelden“ erreicht offene Seiten auf anderen Geräten nicht vorher: Dort gilt der zuletzt gesicherte Stand.
+- *Nirgends gespeichert* sind Texte, die es nur auf der offenen Seite gibt: geänderte Gesprächsbögen, das Blatt für den Elternabend, Rückmeldungen, Anträge,
+  Lob und Textfelder der Verwaltung (`useUngespeichert`). Sie werden absichtlich nicht gesichert, weil Geräte geteilt werden. „Bist du noch da?“ nennt sie in allen
+  Tabs, und vor dem Abmelden von Hand fragt die Seite nach. Wer nicht antwortet, verliert sie mit dem Ablauf.
 - *Vor dem Einschalten* muss diese Oberfläche in allen Fächern ausgeliefert sein. Sonst endet jede Anmeldung ohne Haken nach der Frist, auch mitten in der
   Arbeit. Offene Tabs mit einem älteren Stand melden keine Eingaben.
 - *Beim Einschalten* gelten laufende Anmeldungen als Browser ohne Haken, ihre Frist beginnt mit der nächsten Anfrage. Eine installierte App meldet sich

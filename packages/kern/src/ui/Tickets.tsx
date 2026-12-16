@@ -24,6 +24,7 @@ import { SuggestDialog } from "@app/src/ui/SuggestDialog";
 import { TryoutDialog } from "@app/src/ui/Tryout";
 import { Select } from "./Select";
 import { profil } from "../shared/profil";
+import { useUngespeichert } from "./ungespeichert";
 
 /** Andere Teile (Menü-Zähler) über Änderungen informieren – gleiches Ereignis wie bei den Meldungen der Admins */
 const CHANGED = `${profil.storage.dash}-reports-changed`;
@@ -99,6 +100,7 @@ export function StaffThread({ report, mode, onChanged, open: controlled, onOpenC
   const setOpen = (value: boolean) => { if (controlled === undefined) setOwn(value); onOpenChange?.(value); };
   const [text, setText] = useState("");
   const [status, setStatus] = useState<ReporterStatus>(report.reporterStatus ?? "neu");
+  useUngespeichert(text.trim() !== "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const current = report.reporterStatus ?? "neu";
@@ -372,6 +374,7 @@ function MyItemBody({ item, kid, onList }: { item: MyReport; kid: boolean; onLis
   const [trying, setTrying] = useState<Task | null>(null);
   const [tried, setTried] = useState(false);
   const [confirmText, setConfirmText] = useState("");
+  useUngespeichert(text.trim() !== "" || (item.retestPending && confirmText.trim() !== ""));
   const [asking, setAsking] = useState(false);
   const [comparing, setComparing] = useState(false);
   const shell = useMemo(() => asReport(item, kid), [item, kid]);

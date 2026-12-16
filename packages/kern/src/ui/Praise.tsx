@@ -14,6 +14,7 @@ import { Nutrotto, plainCards, showNutrotto } from "@schule/kern/src/ui/Nutrotto
 import "@schule/kern/src/ui/praise.css";
 import { profil } from "@schule/kern/src/shared/profil";
 import { activityPraiseHead } from "@schule/kern/src/ui/activities";
+import { useUngespeichert } from "./ungespeichert";
 
 const enc = encodeURIComponent;
 const PRAISE_CHANGED = `${profil.storage.dash}-praise-changed`;
@@ -166,6 +167,7 @@ export function PraiseDialog({ classId, studentId, name, onClose }: { classId: s
   const [custom, setCustom] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<PraiseCard | null>(null);
+  useUngespeichert(!sent && !!custom?.trim());
   // „anderer Satz“ dreht die Auswahl der Vorlagen weiter; der Start ist zufällig
   const [shift, setShift] = useState(() => Math.floor(Math.random() * 1000));
   const tpl = useTemplatesDialog(info?.templates ?? null);

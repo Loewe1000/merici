@@ -16,6 +16,8 @@ export const HAKEN_SCHLUESSEL = "merici.geraet-bleibt";
 const HAKEN_GILT = 10 * 60_000;
 
 export const WARNUNG_MS = 120_000;
+/** So lange nach der letzten Eingabe sichert die Seite, wenn eine Frist läuft */
+export const PAUSE_MS = 30_000;
 /** Eingaben, die als „da“ zählen. Scrollen zählt über Rad und Finger: Das Ereignis „scroll“ löst die Seite auch selbst aus. Mausbewegung zählt nicht. */
 export const EINGABEN = ["pointerdown", "keydown", "wheel", "touchmove"];
 const LAENGSTER_TIMER = 12 * 3_600_000;
@@ -41,6 +43,40 @@ export function beiSichern(f, fenster = globalThis.window) {
   const hoerer = (e) => { const p = f(); if (p) e.warteAuf?.(p); };
   fenster.addEventListener(SICHERN, hoerer);
   return () => fenster.removeEventListener(SICHERN, hoerer);
+}
+
+/** Texte, die es nur auf der offenen Seite gibt (Gesprächsbögen, Formulare): je Stelle ein Satz für die Rückfrage, nie der Inhalt */
+const ungespeichert = new Set();
+/** `satz` gilt, bis die gelieferte Funktion aufgerufen wird */
+export function meldeUngespeichert(satz) {
+  const eintrag = { satz };
+  ungespeichert.add(eintrag);
+  return () => { ungespeichert.delete(eintrag); };
+}
+export const offeneTexte = () => [...new Set([...ungespeichert].map((e) => e.satz))];
+
+/**
+ * Andere Tabs und Fächer dieses Browsers sichern lassen, solange die Anmeldung gilt (`sichern`), und hören, welche ungespeicherten Texte dort offen sind.
+ * Wartet `antwort` ms auf Lebenszeichen und höchstens `hoechstens` ms auf das Sichern. Ältere Stände sehen bei dieser Nachricht nur beim Server nach.
+ */
+export function fragAndereTabs({ sichern = true, antwort = 200, hoechstens = 3000 } = {}) {
+  let k;
+  try { k = new BroadcastChannel(KANAL); } catch { return Promise.resolve([]); }
+  return new Promise((fertig) => {
+    const nr = HIER + Math.random().toString(36).slice(2);
+    const laufend = new Set();
+    const texte = new Set();
+    let gehoert = false;
+    const ende = () => { clearTimeout(erst); clearTimeout(spaetestens); k.close(); fertig([...texte]); };
+    const erst = setTimeout(() => { gehoert = true; if (laufend.size === 0) ende(); }, antwort);
+    const spaetestens = setTimeout(ende, hoechstens);
+    k.onmessage = ({ data }) => {
+      if (data?.an !== nr) return;
+      if (data.art === "da") { laufend.add(data.von); for (const t of data.offen) texte.add(t); }
+      if (data.art === "fertig") { laufend.delete(data.von); if (gehoert && laufend.size === 0) ende(); }
+    };
+    k.postMessage({ art: "sichern", nr, von: HIER, sichern });
+  });
 }
 
 export function merkeHaken(speicher, an, jetzt = Date.now()) {
@@ -188,6 +224,8 @@ export function erzeugeAblauf(o) {
     vorbei,
     warnt: () => warnt,
     geraet: () => (stand?.an ? stand.geraet : null),
+    /** Läuft eine Frist, die noch nicht um ist? */
+    befristet: () => !beendet && endeAm !== null && !vorbei(),
     stopp() { beendet = true; ruhe(); if (warnt) o.zeige(null); warnt = false; },
   };
 }
@@ -195,9 +233,64 @@ export function erzeugeAblauf(o) {
 // ---------- Dialog und Anschluss an die Seite ----------
 
 const TEXTE = {
-  kind: { titel: "Bist du noch da?", wer: (n) => `Hier ist ${n} angemeldet.`, text: "Du warst länger nicht aktiv. Gleich wirst du abgemeldet.", weiter: "Weiter üben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Prüfe die Internetverbindung und versuch es nochmal." },
-  lehrkraft: { titel: "Noch da?", wer: (n) => `Angemeldet: ${n}`, text: "Seit längerer Zeit keine Eingabe. Gleich endet die Anmeldung.", weiter: "Angemeldet bleiben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Bitte die Internetverbindung prüfen und erneut versuchen." },
+  kind: { titel: "Bist du noch da?", wer: (n) => `Hier ist ${n} angemeldet.`, text: "Du warst länger nicht aktiv. Gleich wirst du abgemeldet.", weiter: "Weiter üben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Prüfe die Internetverbindung und versuch es nochmal.", offen: "Brauchst du das noch? Dann tippe auf „Weiter üben“." },
+  lehrkraft: { titel: "Noch da?", wer: (n) => `Angemeldet: ${n}`, text: "Seit längerer Zeit keine Eingabe. Gleich endet die Anmeldung.", weiter: "Angemeldet bleiben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Bitte die Internetverbindung prüfen und erneut versuchen.", offen: "Wird das noch gebraucht: zuerst „Angemeldet bleiben“ wählen, dann drucken, speichern oder senden." },
 };
+
+/** offene Rückfrage vor dem Abmelden: schließt sich, wenn die Anmeldung inzwischen endet */
+let rueckfrageZu = null;
+/** Rückfrage vor dem Abmelden von Hand: `texte` gehen verloren. Liefert true für „Trotzdem abmelden“; Fokus und Esc bleiben auf der sicheren Seite. */
+export function frageVerlust(dokument, texte) {
+  rueckfrageZu?.();
+  return new Promise((antwort) => {
+    const el = (art, text) => { const e = dokument.createElement(art); e.textContent = text; return e; };
+    const d = dokument.createElement("dialog");
+    d.className = "leerlauf-frage leerlauf-verlust";
+    d.setAttribute("role", "alertdialog");
+    d.setAttribute("aria-labelledby", "verlust-titel");
+    d.setAttribute("aria-describedby", "verlust-text");
+    const titel = el("h2", "Trotzdem abmelden?");
+    titel.id = "verlust-titel";
+    const text = dokument.createElement("div");
+    text.id = "verlust-text";
+    text.append(...texte.map((t) => el("p", t)));
+    const knoepfe = dokument.createElement("div");
+    knoepfe.className = "leerlauf-knoepfe";
+    const zurueck = el("button", "Zurück");
+    const ab = el("button", "Trotzdem abmelden");
+    zurueck.className = "leerlauf-weiter";
+    ab.className = "leerlauf-ab";
+    zurueck.type = ab.type = "button";
+    zurueck.autofocus = true;
+    const zu = (ja) => {
+      if (rueckfrageZu === schliesse) rueckfrageZu = null;
+      if (d.open) d.close();
+      d.remove();
+      antwort(ja);
+    };
+    const schliesse = () => zu(false);
+    rueckfrageZu = schliesse;
+    zurueck.addEventListener("click", schliesse);
+    ab.addEventListener("click", () => zu(true));
+    d.addEventListener("cancel", (e) => { e.preventDefault(); schliesse(); });
+    d.addEventListener("keydown", (e) => e.stopPropagation());
+    knoepfe.append(ab, zurueck);
+    d.append(titel, text, knoepfe);
+    dokument.body.append(d);
+    d.showModal();
+    zurueck.focus();
+  });
+}
+
+/**
+ * Vor jedem Abmelden von Hand, nur mit Konto-Sitzung: Die anderen Tabs und Fächer sichern ihre begonnene Arbeit (auch sie sind gleich abgemeldet). Sind
+ * hier oder dort Texte offen, die nirgends gespeichert sind, fragt die Seite nach. false: doch nicht abmelden.
+ */
+export async function vorAbmelden(fenster = globalThis.window) {
+  const andere = await fragAndereTabs();
+  const texte = [...new Set([...offeneTexte(), ...andere])];
+  return texte.length === 0 || frageVerlust(fenster.document, texte);
+}
 
 /**
  * Frage als <dialog>: über allem, auch über offenen Dialogen; Fokus auf „Weiter“, Esc heißt auch „Weiter“ (beides macht nur, wer da ist). Der Name steht
@@ -209,11 +302,13 @@ export function erzeugeFrage(dokument, o) {
   const d = el("dialog", "leerlauf-frage");
   d.setAttribute("role", "alertdialog");
   d.setAttribute("aria-labelledby", "leerlauf-titel");
-  d.setAttribute("aria-describedby", "leerlauf-text");
+  d.setAttribute("aria-describedby", "leerlauf-text leerlauf-offen");
   const titel = el("h2", "", t.titel);
   titel.id = "leerlauf-titel";
   const text = el("p", "", t.text);
   text.id = "leerlauf-text";
+  const offen = el("div", "leerlauf-offen");
+  offen.id = "leerlauf-offen";
   const zeit = el("p", "leerlauf-zeit");
   zeit.setAttribute("aria-hidden", "true");
   const vorlesen = el("p", "leerlauf-vorlesen");
@@ -228,7 +323,7 @@ export function erzeugeFrage(dokument, o) {
   knoepfe.append(ab, weiter);
   d.append(titel);
   if (o.name) d.append(el("p", "leerlauf-wer", t.wer(o.name)));
-  d.append(text, zeit, vorlesen, fehler, knoepfe);
+  d.append(text, offen, zeit, vorlesen, fehler, knoepfe);
   let takt = null;
   let endeAm = 0;
   let titelVorher = null;
@@ -266,6 +361,8 @@ export function erzeugeFrage(dokument, o) {
       dokument.title = t.titel;
       takt = setInterval(male, 1000);
     },
+    /** Sätze zu ungespeicherten Texten, hier oder in einem anderen Tab */
+    offen(texte) { offen.replaceChildren(...(texte.length ? [...texte, t.offen] : []).map((satz) => el("p", "", satz))); },
     schliesse() {
       if (takt !== null) clearInterval(takt);
       takt = null;
@@ -290,18 +387,40 @@ export function starteWaechter(o, fenster = globalThis.window) {
   const frage = erzeugeFrage(dokument, { name: o.name, lehrkraft: o.lehrkraft, weiter: () => ablauf.weiter(), abmelden: o.abmelden });
   const verdecke = (an) => { dokument.documentElement.classList.toggle("leerlauf-verdeckt", an); };
   let kanal = null;
+  let fragt = false;
   const rufe = () => { try { kanal?.postMessage(HIER); } catch { /* Kanal schon zu */ } };
   const ablauf = erzeugeAblauf({
     frage: o.frage, app: istApp(fenster), rufe, verdecke,
-    zeige: (endeAm) => (endeAm === null ? frage.schliesse() : frage.zeige(endeAm)),
+    zeige(endeAm) {
+      if (endeAm === null) { fragt = false; frage.schliesse(); return; }
+      if (!fragt) {
+        fragt = true;
+        frage.offen(offeneTexte());
+        void fragAndereTabs({ sichern: false }).then((andere) => { if (fragt) frage.offen([...new Set([...offeneTexte(), ...andere])]); });
+      }
+      frage.zeige(endeAm);
+    },
     sichern: () => { void sichere(fenster); },
     // erst räumt die Seite, dann fällt die Abdeckung (zwei Bilder später ist gezeichnet)
     ende: (grund) => { aufraeumen(); o.ende(grund); fenster.setTimeout(() => verdecke(false), 100); },
   });
   let zuletzt = 0;
-  const eingabe = (e) => { if (e.isTrusted) ablauf.eingabe(); };
+  // Klappt das Gerät zu, kommt die Frage nie: deshalb mit Frist schon sichern, wenn die Seite verschwindet oder eine Weile keine Eingabe kam (nicht jedes
+  // Gerät meldet das Zuklappen). Nach dem Aufwachen ist die Frist um, dann nimmt der Server nichts mehr an.
+  let pause = null;
+  const sichereBefristet = () => {
+    if (pause !== null) fenster.clearTimeout(pause);
+    pause = null;
+    if (ablauf.befristet()) void sichere(fenster);
+  };
+  const eingabe = (e) => {
+    if (!e.isTrusted) return;
+    ablauf.eingabe();
+    if (pause !== null) fenster.clearTimeout(pause);
+    pause = ablauf.befristet() ? fenster.setTimeout(sichereBefristet, PAUSE_MS) : null;
+  };
   const sichtbar = () => {
-    if (dokument.visibilityState !== "visible") return;
+    if (dokument.visibilityState !== "visible") { if (dokument.visibilityState === "hidden") sichereBefristet(); return; }
     // sichtbar und Fokus kommen fast zusammen: einmal fragen genügt, ist die Frist um aber immer
     if (!ablauf.vorbei() && Date.now() - zuletzt < 3000) return;
     zuletzt = Date.now();
@@ -313,8 +432,18 @@ export function starteWaechter(o, fenster = globalThis.window) {
   dokument.addEventListener("visibilitychange", sichtbar);
   fenster.addEventListener("focus", sichtbar);
   fenster.addEventListener("pageshow", zurueck);
-  try { kanal = new fenster.BroadcastChannel(KANAL); kanal.onmessage = (e) => { if (e.data !== HIER) void ablauf.sehNach(); }; } catch { /* ohne Kanal: beim Sichtbarwerden */ }
+  try { kanal = new fenster.BroadcastChannel(KANAL); kanal.onmessage = (e) => { if (typeof e.data === "object") antworte(e.data); else if (e.data !== HIER) void ablauf.sehNach(); }; } catch { /* ohne Kanal: beim Sichtbarwerden */ }
+  /** Ein anderer Tab will abmelden oder fragt nach offenen Texten (fragAndereTabs); Antworten auf solche Fragen gehen diesen Wächter nichts an */
+  function antworte(d) {
+    if (d?.art !== "sichern" || d.von === HIER) return;
+    const sende = (nachricht) => { try { kanal?.postMessage({ ...nachricht, an: d.nr, von: HIER }); } catch { /* Kanal schon zu */ } };
+    sende({ art: "da", offen: offeneTexte() });
+    void (d.sichern ? sichere(fenster) : Promise.resolve()).then(() => sende({ art: "fertig" }));
+  }
   function aufraeumen() {
+    if (pause !== null) fenster.clearTimeout(pause);
+    pause = null;
+    rueckfrageZu?.();
     for (const art of EINGABEN) fenster.removeEventListener(art, eingabe, { capture: true });
     dokument.removeEventListener("visibilitychange", sichtbar);
     fenster.removeEventListener("focus", sichtbar);

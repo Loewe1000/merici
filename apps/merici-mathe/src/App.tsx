@@ -17,7 +17,7 @@ import { UNTIL_SURE_ROUND } from "./ui/untilSure";
 import { DEFAULT_START_COUNT } from "@schule/kern/src/ui/starts";
 import { href, navigate, useRoute, type ClassTab, type Route } from "./ui/router";
 import "@schule/kern/src/ui/returnTo";
-import { hinweisNachEnde, meldeAbImFach, raeumeTab, useLeerlauf } from "@schule/kern/src/ui/leerlauf";
+import { darfAbmelden, hinweisNachEnde, meldeAbImFach, raeumeTab, useLeerlauf } from "@schule/kern/src/ui/leerlauf";
 import { kontoSitzungAktiv } from "@schule/kern/src/api-basis";
 import { loadWithdrawnTitles, refreshWorkshop, reloadWorkshopBlocks, useWorkshopFailed, useWorkshopPending, useWorkshopRefresh, useWorkshopVersion } from "@schule/luecken/src/ui/workshopLoader";
 import { WorkshopLoading } from "@schule/luecken/src/ui/WorkshopLoading";
@@ -162,6 +162,8 @@ export default function App() {
 
   /** Dieser Browser in allen Fächern, mit `ueberall` alle Geräte. Mit Konto-Sitzung bleibt ein Fehler stehen, statt ein Abmelden vorzutäuschen (meldeAbImFach). */
   async function logout(ueberall = false) {
+    // andere Tabs sichern lassen, bei ungespeicherten Texten nachfragen
+    if (user && !(await darfAbmelden())) return;
     loggingOut.current = true;
     const ab = await meldeAbImFach({ ueberall, angemeldet: !!user, ergebnisse: () => flushPendingResults(user!.id), hier: () => api.logout() })
       .catch((error: unknown) => { loggingOut.current = false; throw error; });

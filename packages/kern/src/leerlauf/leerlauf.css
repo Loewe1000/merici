@@ -9,6 +9,7 @@ dialog.leerlauf-frage::backdrop { background: rgb(10 20 18 / .6); }
 .leerlauf-frage h2 { margin: 0 0 8px; font-size: 1.4rem; }
 .leerlauf-frage p { margin: 0 0 8px; line-height: 1.45; }
 .leerlauf-frage .leerlauf-wer { font-weight: 700; }
+.leerlauf-frage .leerlauf-offen:not(:empty) { margin: 12px 0; padding: 10px 14px 2px; border: 1px solid var(--line-strong, var(--line, #8b95a3)); border-radius: 12px; }
 .leerlauf-frage .leerlauf-zeit { margin: 12px 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .leerlauf-frage .leerlauf-vorlesen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .leerlauf-frage .leerlauf-fehler { color: var(--danger, #b42318); }

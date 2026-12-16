@@ -30,7 +30,8 @@ export function AbmeldenEintraege({ onLogout, close, lehrkraft = false }: { onLo
     if (!alle && !kontoSitzungAktiv()) { close(); void onLogout(); return; }
     setBusy(true);
     setFehler(null);
-    onLogout(alle).catch((e: unknown) => { setBusy(false); setFehler(errorMessage(e)); });
+    // Danach ist das Menü weg, außer die Person bleibt nach der Rückfrage zu ungespeicherten Texten doch angemeldet
+    onLogout(alle).then(() => setBusy(false), (e: unknown) => { setBusy(false); setFehler(errorMessage(e)); });
   };
   return (
     <>

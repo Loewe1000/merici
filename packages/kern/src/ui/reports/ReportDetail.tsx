@@ -18,6 +18,7 @@ import { formatBytes } from "../SuggestAttachments";
 import { ComparePanel, compareFor } from "./Compare";
 import { artOf, exerciseName, isClosed, lastConfirm, pillOf, reporterName, seesText, stageOf, stageSub, titleOf } from "./stage";
 import { deviceText, SOURCE_LABEL, stampTime, STATE_TEXT } from "./labels";
+import { useUngespeichert } from "../ungespeichert";
 
 /** Bearbeitungsstand als Marke (immer gleiche Farben) */
 export function StagePill({ report }: { report: Report }) {
@@ -138,6 +139,7 @@ export function ReportDetail({ report, related, onChanged, onDelete, onSelect, o
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState(report.adminNote ?? "");
   const [text, setText] = useState("");
+  useUngespeichert(text.trim() !== "" || (noteOpen && note.trim() !== (report.adminNote ?? "")));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [whole, setWhole] = useState(false);

@@ -15,6 +15,7 @@ import {
 import "./anmeldung.css";
 import { mitBasis } from "../basis";
 import { AdminCodeIps } from "./AdminCodeIps";
+import { useUngespeichert } from "./ungespeichert";
 
 const BASE = "/api/admin/sso";
 const templateName = (id: SsoTemplate) => SSO_TEMPLATES.find((t) => t.id === id)?.name ?? "OpenID Connect";
@@ -75,6 +76,7 @@ function ProviderForm({ view, template, state, onSaved, onCancel }: {
   onCancel: () => void;
 }) {
   const [form, setForm] = useState<FormState>(() => formFrom(view, template));
+  useUngespeichert(JSON.stringify(form) !== JSON.stringify(formFrom(view, template)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const info = SSO_TEMPLATES.find((t) => t.id === form.template)!;
