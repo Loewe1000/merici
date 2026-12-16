@@ -1,5 +1,5 @@
-/* Klassenblatt für den Elternabend (Paket 18, F2): baut auf dem Blatt der Gesprächsbögen auf (bogen.css, Seite gb-hoch). Der Druck passt mit vier Fächern,
-   fünf langen Kapiteln je Fach und vollem Elterntext auf eine Seite A4 hoch. */
+/* Klassenblatt für den Elternabend (Paket 18, F2): baut auf dem Blatt der Gesprächsbögen auf (bogen.css). Gedruckt wird ein PDF vom Server
+   (typst/uebersicht-elternabend.typ). */
 /* Kopf: Klasse links, Zeitraum und Stand rechts, darunter die Überschrift über die ganze Breite */
 .ea-blatt .gb-kopf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; }
 .ea-titel { display: contents; }
@@ -18,16 +18,3 @@
 .ea-kapitel li:first-child::before { content: ": "; }
 .ea-legende { display: grid; gap: 4px; }
 @media (max-width: 599px) { .ea-fach, .ea-blatt .gb-kopf { grid-template-columns: minmax(0, 1fr); } }
-
-@media print {
-  .ea-blatt { font-size: 10pt; line-height: 1.3; }
-  .ea-blatt h3 { font-size: 11.5pt; }
-  .ea-blatt :is(.gb-klein, .ue-legende) { font-size: 9pt; }
-  .ea-blatt .gb-kopf { gap: 1mm 6mm; }
-  .ea-blatt .gb-kopf h2 { font-size: 15pt; }
-  .ea-blatt > * + * { margin-top: 2.1mm; }
-  .ea-fach { display: grid; gap: .4mm 5mm; padding-top: 1.6mm; break-inside: avoid; }
-  .ea-fach-text { gap: .8mm; }
-  .ea-legende { gap: .5mm; }
-  .ea-blatt .ue-achse-text { font-size: 11.5px; }
-}

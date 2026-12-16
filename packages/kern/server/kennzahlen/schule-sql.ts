@@ -97,9 +97,14 @@ export async function berechneSchuleSql(db: Db, opt: SchuleSqlOptionen): Promise
   // ---- Fach-weit (Kinder je users.id einmal, auch wenn sie in zwei Klassen stehen) ----
   const einsatzKinder = [...kinderTage.keys()];
   const schluessel = (id: string) => opakerSchluessel(fach, id);
+  // Klassen im Einsatz und ohne getrennt zusammenfassen, damit keine Zelle beide Arten mischt
+  const einsatzZellen = fasseKleineZellen(klassen.filter((k) => k.imEinsatz));
+  // Woche und Monate zählen dieselben Kinder wie der Verlauf: Entfällt eine zu kleine Gruppe dort, fehlt sie auch hier, sonst verriete der Unterschied sie
+  const inZellen = new Set(einsatzZellen.flatMap((k) => k.alle ?? []));
+  const gezaehlt = einsatzKinder.filter((id) => inZellen.has(schluessel(id)));
   const fenster = (vonTag: string, bisTag: string): FachFenster => {
     const f = leeresFenster(vonTag, bisTag);
-    for (const id of einsatzKinder) {
+    for (const id of gezaehlt) {
       const t = kinderTage.get(id)!;
       let aktiv = false;
       for (const tag of t.aktiv) if (tag >= vonTag && tag <= bisTag) aktiv = true;
@@ -116,7 +121,7 @@ export async function berechneSchuleSql(db: Db, opt: SchuleSqlOptionen): Promise
 
   // Monate seit der Einführung (höchstens 13 Monate, V7)
   const monate = new Map<string, Set<string>>();
-  for (const id of einsatzKinder) for (const tag of kinderTage.get(id)!.aktiv) { const m = tag.slice(0, 7); (monate.get(m) ?? monate.set(m, new Set()).get(m)!).add(id); }
+  for (const id of gezaehlt) for (const tag of kinderTage.get(id)!.aktiv) { const m = tag.slice(0, 7); (monate.get(m) ?? monate.set(m, new Set()).get(m)!).add(id); }
   const monatsListe = [...monate.keys()].sort();
   const ersterMonat = monatsListe[0] ?? heute.slice(0, 7);
   const monateAusgabe: { monat: string; aktiveKinder: number }[] = [];
@@ -138,8 +143,7 @@ export async function berechneSchuleSql(db: Db, opt: SchuleSqlOptionen): Promise
   const lehrkraefte = lehrkraefteImFenster(db, fach, von, heute);
   return {
     fach, zeitraum: { von, bis: heute }, stufe: 1, wochenAb,
-    // Klassen im Einsatz und ohne getrennt zusammenfassen, damit keine Zelle beide Arten mischt
-    klassen: [...fasseKleineZellen(klassen.filter((k) => k.imEinsatz)), ...fasseKleineZellen(klassen.filter((k) => !k.imEinsatz))],
+    klassen: [...einsatzZellen, ...fasseKleineZellen(klassen.filter((k) => !k.imEinsatz))],
     klassenZahl: { gesamt: klassenZeilen.filter((k) => alleKlassenKinder.has(k.id)).length, imEinsatz: klassenImEinsatz },
     woche: { diese, vorher },
     monate: monateAusgabe.slice(-13),

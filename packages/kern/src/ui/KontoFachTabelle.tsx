@@ -3,9 +3,7 @@
 // oder ein eigener Wert) stehen eingeklappt unter „Für einzelne Fächer anders einstellen“ und nur, wenn es die Zeile in mehr als einem Fach gibt;
 // aufgeklappt, sobald ein Fach abweicht. Welche Wahl (Schalter, Auswahl) in den Zellen steht, bestimmt der Aufrufer.
 import type { ReactNode } from "react";
-
-/** „Physik“, „Physik und Musik“, „Physik, Informatik und Musik“ */
-export const aufzaehlung = (namen: readonly string[]) => (namen.length <= 1 ? (namen[0] ?? "") : `${namen.slice(0, -1).join(", ")} und ${namen[namen.length - 1]}`);
+import { aufzaehlung } from "../shared/aufzaehlung";
 
 export interface FachTabellenZeile {
   key: string;

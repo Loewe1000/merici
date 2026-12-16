@@ -1,6 +1,6 @@
 // „Klasse über alle Fächer“ (Paket 11, Plan 8.3 B): Matrix, Hinweise der Woche (Standardansicht), Zusammenfassung je Fach, Fristenleiste, Verknüpfung.
 // Sortierung nur nach Name, zuletzt aktiv oder Hinweisen (nie nach Menge oder Leistung). Gesamtzahlen über Fächer sind „vorläufig“ unter 80 Prozent
-// Verknüpfung, die Reichweite fehlt dann. Druck: Matrix quer. Texte an Lehrkräfte: sachlich, ohne Anrede.
+// Verknüpfung, die Reichweite fehlt dann. Gedruckt wird ein PDF vom Server (pdfDruck.tsx), unter den Hinweisen mit der Matrix. Texte an Lehrkräfte: sachlich, ohne Anrede.
 import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, FileText, Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
@@ -8,22 +8,22 @@ import type { KlasseGesamt, MatrixZeile } from "../../shared/kennzahlen";
 import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { Dialog, ErrorBox } from "../common";
 import { PageHead, Tabs } from "../layout";
+import { PDF_WIRD_ERSTELLT, usePdfDruck } from "../pdfDruck";
 import { Select } from "../Select";
-import { WochenDiagramm, WochenLegende, ohneLeerenAnfang } from "./charts";
+import { WochenDiagramm, WochenLegende } from "./charts";
 import { HinweisListe } from "./HinweisListe";
 import { Matrix, MatrixLegende } from "./Matrix";
 import { AusfallHinweis } from "../verwaltung/Ausfall";
 import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { klassenNamen } from "./adressen";
-import { Abschnitt } from "./Abschnitt";
+import { Abschnitt, useAusgeblendeteAbschnitte } from "./Abschnitt";
+import { FRISTEN_SATZ, FRISTEN_TITEL, KEINE_HINWEISE, anzahlNichtVerknuepft, fristenZeilen, nichtVerknuepftSatz, reichweiteSatz, reiheLaeuft, zusammenfassungReihen, type KlassenAnsicht } from "./klasse-logik";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { ExportKnoepfe } from "./ExportKnoepfe";
-import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, SORTIERUNGEN, fehlerText, prozent, fussnoten, hinweiseZaehlung, klassenAnzeige, sortiere, tagMitWochentag, teilstatus, wocheLaeuft, type Sortierung } from "./text";
+import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, SORTIERUNGEN, fehlerText, prozent, fussnoten, hinweiseZaehlung, klassenAnzeige, sortiere, teilstatus, type Sortierung } from "./text";
 import { useAnsicht } from "./useAnsicht";
 import { useUngespeichert } from "../ungespeichert";
 import "./uebersicht.css";
-
-type Ansicht = "hinweise" | "matrix" | "zusammenfassung";
 
 /** „Verknüpfung vorschlagen“: Freitext an die Plattform-Admins; der Server prüft, ob das Kind zu dieser Klasse gehört */
 function VorschlagDialog({ zeile, gruppenKey, onClose }: { zeile: MatrixZeile; gruppenKey: string; onClose: () => void }) {
@@ -74,10 +74,12 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
   const quelle = useUebersichtQuelle();
   const { api: uebersichtApi, href: uebersichtHref } = quelle;
   const { daten, fehler, rechnet, neuLaden } = useAnsicht<KlasseGesamt>((nachfrage, signal) => uebersichtApi.klasse(gruppenKey, nachfrage, signal), (k) => k.faecher, `klasse:${gruppenKey}`);
-  const [ansicht, setAnsicht] = useState<Ansicht>("hinweise");
+  const [ansicht, setAnsicht] = useState<KlassenAnsicht>("hinweise");
   const [sortierung, setSortierung] = useState<Sortierung>("name");
   const [nurAuffaellig, setNurAuffaellig] = useState(false);
   const [alleHinweise, setAlleHinweise] = useState(false);
+  const ausgeblendet = useAusgeblendeteAbschnitte();
+  const { laeuft: druckLaeuft, drucke, meldung } = usePdfDruck(() => ({ gruppenKey, ansicht, sortierung, nurAuffaellig, ausgeblendet }));
   const [vorschlag, setVorschlag] = useState<MatrixZeile | null>(null);
   const zeilen = useMemo(() => (daten ? sortiere(daten.zeilen, sortierung) : []), [daten, sortierung]);
   const ohneKonto = useMemo(() => (daten ? sortiere(daten.ohneKonto, sortierung) : []), [daten, sortierung]);
@@ -106,17 +108,11 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
   const imEinsatz = k.faecher.filter((f) => f.imEinsatz);
   const sichtbar = alleHinweise ? k.hinweise : k.hinweise.slice(0, k.hinweiseSichtbar);
   const leer = k.zeilen.length + k.ohneKonto.length === 0;
-  const nichtVerknuepft = k.nichtVerknuepft.reduce((n, x) => n + x.n, 0);
-  const fachReihe = (fach: string) => { const i = k.faecher.findIndex((f) => f.fach === fach); return i < 0 ? 99 : i; };
-  const kinderJeFach = new Map(k.zusammenfassung.map((z) => [z.fach, z.kinder]));
-  // „läuft noch“: Die letzte Woche der Reihen ist die Woche von heute
-  const laufendDiagramm = (wochen: readonly { ab: string }[]) => wochen.length > 0 && wocheLaeuft(wochen[wochen.length - 1]!.ab, k.heute);
-  const druck = () => { void uebersichtApi.druck({ gegenstand: "klasse", gruppenKey }); window.print(); };
-  const reichweiteSumme = k.reichweite ? k.reichweite.keinFach + k.reichweite.einFach + k.reichweite.mehrere : 0;
-  // Übersteigt die Summe die Kinderzahl der Klasse (Doppelzählungen, solange Konten nicht verbunden sind), steht der Satz nicht da: Er wäre nicht aufzulösen
-  const reichweiteSatz = k.reichweite && reichweiteSumme > 0 && reichweiteSumme <= k.bekannteKinder
-    ? `${k.reichweite.mehrere} von ${reichweiteSumme} Kindern haben in den letzten 28 Tagen in mindestens zwei Fächern geübt, ${k.reichweite.einFach} in einem Fach und ${k.reichweite.keinFach} in keinem.`
-    : null;
+  const nichtVerknuepft = anzahlNichtVerknuepft(k);
+  const laufendDiagramm = (wochen: readonly { ab: string }[]) => reiheLaeuft(wochen, k.heute);
+  const druck = () => void drucke(uebersichtApi.druckAdresse("klasse"));
+  const zusammen = zusammenfassungReihen(k);
+  const reichweite = reichweiteSatz(k);
   return (
     <Seite klasse="ue-klasse">
       <PageHead
@@ -125,12 +121,13 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
         meta={<>{k.bekannteKinder} {k.bekannteKinder === 1 ? "Kind" : "Kinder"}, {imEinsatz.length} {imEinsatz.length === 1 ? "Fach" : "Fächer"} im Einsatz{k.vorlaeufig && k.verknuepfungsgrad !== null ? <>, <span className="badge draft">vorläufig</span></> : null}{nichtVerknuepft > 0 && <button type="button" className="ue-sprungmarke" title="Zur Liste der Konten, die noch nicht über die Fächer verbunden sind" onClick={zeigeOhneKonto}>{nichtVerknuepft} {nichtVerknuepft === 1 ? "Konto" : "Konten"} ohne Verknüpfung</button>}</>}
         actions={<>
           {!leer && ansicht === "matrix" && <ExportKnoepfe adresse={(format, pseudo) => uebersichtApi.exportAdresse.klasse(gruppenKey, format, pseudo)} mitPseudo />}
-          {quelle.verwaltung && !leer && <a className="button secondary no-print" href={uebersichtHref.bogen(gruppenKey)}><ClipboardList size={18} aria-hidden="true" /> Gesprächsbögen</a>}
-          {quelle.verwaltung && !leer && <a className="button secondary no-print" href={uebersichtHref.elternabend(gruppenKey)}><FileText size={18} aria-hidden="true" /> Blatt für den Elternabend</a>}
-          <button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Drucken</button>
+          {quelle.verwaltung && !leer && <a className="button secondary" href={uebersichtHref.bogen(gruppenKey)}><ClipboardList size={18} aria-hidden="true" /> Gesprächsbögen</a>}
+          {quelle.verwaltung && !leer && <a className="button secondary" href={uebersichtHref.elternabend(gruppenKey)}><FileText size={18} aria-hidden="true" /> Blatt für den Elternabend</a>}
+          <button type="button" className="button secondary" disabled={leer || !!druckLaeuft} onClick={druck}><Printer size={18} aria-hidden="true" /> {druckLaeuft ? PDF_WIRD_ERSTELLT : "Drucken"}</button>
         </>}
-        tabs={<Tabs className="no-print" label="Ansicht der Klasse" current={ansicht} onSelect={(id) => setAnsicht(id as Ansicht)} items={[{ id: "hinweise", label: "Hinweise der Woche" }, { id: "matrix", label: "Matrix" }, { id: "zusammenfassung", label: "Zusammenfassung" }]} />}
+        tabs={<Tabs label="Ansicht der Klasse" current={ansicht} onSelect={(id) => setAnsicht(id as KlassenAnsicht)} items={[{ id: "hinweise", label: "Hinweise der Woche" }, { id: "matrix", label: "Matrix" }, { id: "zusammenfassung", label: "Zusammenfassung" }]} />}
       />
+      {meldung}
       <Datenschutzzeile />
       {rechnet && <p className="ue-teil" role="status"><span className="spinner" aria-hidden="true" />Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
       <AusfallHinweis faecher={ausgefallen} folge={(n) => `Zahlen über mehrere Fächer sind ohne ${n} gerechnet, die übrigen Fächer sind vollständig.`} />
@@ -140,46 +137,42 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
         <>
           <Abschnitt id="hinweise" titel="Hinweise der Woche">
             {k.hinweiseUnvollstaendig && <p className="ue-klein" role="status">{HINWEISE_UNVOLLSTAENDIG}</p>}
-            {k.hinweise.length === 0 ? (k.hinweiseUnvollstaendig ? null : <p className="muted">Zurzeit gibt es keine Hinweise für diese Klasse.</p>) : (
+            {k.hinweise.length === 0 ? (k.hinweiseUnvollstaendig ? null : <p className="muted">{KEINE_HINWEISE}</p>) : (
               <>
                 <p className="ue-klein" style={{ margin: "0 0 8px" }}>{hinweiseZaehlung(k.hinweise, k.bekannteKinder)}.</p>
                 <HinweisListe hinweise={sichtbar} />
-                {k.hinweise.length > sichtbar.length && <button type="button" className="link-button small no-print ue-mehr-link" onClick={() => setAlleHinweise(true)}>Weitere anzeigen ({k.hinweise.length - sichtbar.length})</button>}
+                {k.hinweise.length > sichtbar.length && <button type="button" className="link-button small ue-mehr-link" onClick={() => setAlleHinweise(true)}>Weitere anzeigen ({k.hinweise.length - sichtbar.length})</button>}
               </>
             )}
           </Abschnitt>
           {k.fristen.length > 0 && (
-            <Abschnitt id="fristen" titel="Hausaufgaben mit Frist in den nächsten 14 Tagen">
-              <p className="ue-klein" style={{ margin: "0 0 8px" }}>Kinder, die bis zur Frist noch nicht abgegeben haben, nach nächster Frist geordnet. „Heute“ gilt bis zum Ende des Tages. Ein Kind zählt in jedem Fach, in dem es fehlt.</p>
+            <Abschnitt id="fristen" titel={FRISTEN_TITEL}>
+              <p className="ue-klein" style={{ margin: "0 0 8px" }}>{FRISTEN_SATZ}</p>
               <div className="ue-tabelle-wrap ue-fristen">
                 <table className="ue-tabelle">
                   <thead><tr><th scope="col">Frist</th><th scope="col">Fach</th><th scope="col" className="zahl">Noch nicht abgegeben</th></tr></thead>
                   <tbody>
-                    {[...k.fristen].sort((a, b) => (a.naechste ?? "9").localeCompare(b.naechste ?? "9") || fachReihe(a.fach) - fachReihe(b.fach)).map((f, i, alle) => {
-                      const frist = !f.naechste ? "ohne Frist" : f.naechste === k.heute ? "heute" : tagMitWochentag(f.naechste);
-                      const folge = i > 0 && (alle[i - 1]!.naechste ?? "") === (f.naechste ?? "");
-                      return <tr key={f.woche + f.fach} className={folge ? "folge" : ""}><th scope="row" className="ue-nb">{folge ? <span className="sr-only">{frist}</span> : frist}</th><td>{fachName(f.fach)}</td><td className="zahl">{f.offen}{kinderJeFach.get(f.fach) ? <small className="ue-von"> von {kinderJeFach.get(f.fach)}</small> : null}</td></tr>;
-                    })}
+                    {fristenZeilen(k).map((f) => (
+                      <tr key={f.schluessel} className={f.folge ? "folge" : ""}><th scope="row" className="ue-nb">{f.folge ? <span className="sr-only">{f.frist}</span> : f.frist}</th><td>{fachName(f.fach)}</td><td className="zahl">{f.offen}{f.von !== null && <small className="ue-von"> von {f.von}</small>}</td></tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
             </Abschnitt>
           )}
           {nichtVerknuepft > 0 && (
-            <p className="ue-teil no-print-bg" role="note">
-              <span>Noch nicht über die Fächer verbunden: {nichtVerknuepft} {nichtVerknuepft === 1 ? "Konto" : "Konten"} ({k.nichtVerknuepft.map((n) => `${n.n} in ${fachName(n.fach)}`).join(", ")}). Zahlen über mehrere Fächer sind deshalb ungenau. In der Matrix lassen sie sich zur Verknüpfung vorschlagen.</span>
-              <button type="button" className="link-button small no-print" onClick={zeigeOhneKonto}>In der Matrix anzeigen</button>
+            <p className="ue-teil" role="note">
+              <span>{nichtVerknuepftSatz(k)} In der Matrix lassen sie sich zur Verknüpfung vorschlagen.</span>
+              <button type="button" className="link-button small" onClick={zeigeOhneKonto}>In der Matrix anzeigen</button>
             </p>
           )}
-          {/* Im Druck steht die Matrix auch dann dabei, wenn der Reiter „Hinweise der Woche“ offen ist (Querformat, eigene Seite) */}
-          <div className="ue-nur-druck" aria-hidden="true"><Matrix klasse={k} zeilen={zeilen} ohneKonto={ohneKonto} onVorschlag={setVorschlag} /></div>
         </>
       )}
 
       {!leer && ansicht === "matrix" && (
         <section aria-label="Matrix" className="ue-inhalt">
           <MatrixLegende />
-          <div className="ue-werkzeuge no-print">
+          <div className="ue-werkzeuge">
             <span id="ue-sort">Sortieren nach</span>
             <Select aria-labelledby="ue-sort" size="sm" value={sortierung} onChange={(v) => setSortierung(v as Sortierung)} options={SORTIERUNGEN.map((s) => ({ value: s.id, label: s.label }))} />
             <label className="ue-nur-auffaellig"><input type="checkbox" checked={nurAuffaellig} onChange={(e) => setNurAuffaellig(e.target.checked)} /> Nur Kinder mit Hinweis</label>
@@ -193,15 +186,15 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
           <h2 id="ue-zus" className="ue-h2 ue-kopf-abstand">Zusammenfassung je Fach</h2>
           <ul className="ue-streifen ue-streifen-zwei">
             {k.zusammenfassung.filter((z) => z.imEinsatz).map((z) => {
-              const punkte = ohneLeerenAnfang(z.wochen.map((w) => ({ ab: w.ab, wert: w.aktiveKinder, ferien: w.ferien })));
+              const punkte = zusammen.reihen.get(z.fach)!;
               const laeuft = laufendDiagramm(punkte);
               return (
                 <li key={z.fach}>
                   <section className="ue-karte" aria-labelledby={`ue-z-${z.fach}`}>
                     <h3 id={`ue-z-${z.fach}`}>{fachName(z.fach)}, {z.kinder} {z.kinder === 1 ? "Kind" : "Kinder"}</h3>
                     <dl className="ue-werte">
-                      <div><dt>Aktiv in 7 Schultagen</dt><dd>{z.aktiveKinder} von {z.kinder}</dd></div>
                       <div><dt>Hausaufgaben pünktlich</dt><dd>{z.hausaufgabenPuenktlich === null ? "keine fällig" : prozent(z.hausaufgabenPuenktlich)}</dd></div>
+                      <div><dt>Aktiv in 7 Schultagen</dt><dd>{z.aktiveKinder} von {z.kinder}</dd></div>
                     </dl>
                     <div className="ue-anteil" role="img" aria-label={`${z.aktiveKinder} von ${z.kinder} Kindern`}><span style={{ width: `${z.kinder > 0 ? Math.min(100, Math.round((z.aktiveKinder / z.kinder) * 100)) : 0}%` }} /></div>
                     <div className="ue-diagramm-fuss">
@@ -213,13 +206,13 @@ export function KlasseGesamtAnsicht({ gruppenKey }: { gruppenKey: string }) {
               );
             })}
           </ul>
-          <p className="ue-klein ue-abstand-oben">Die Skala der Balken reicht bis zur Zahl der Kinder im Fach. Ein flacher Strich heißt: in dieser Woche hat kein Kind geübt.{k.zusammenfassung.some((z) => z.imEinsatz && laufendDiagramm(z.wochen)) ? " Die letzte Woche läuft noch und ist gestrichelt." : ""}</p>
-          <WochenLegende ferien={k.zusammenfassung.some((z) => z.imEinsatz && z.wochen.some((w) => w.ferien && w.aktiveKinder === 0))} laufend={k.zusammenfassung.some((z) => z.imEinsatz && laufendDiagramm(z.wochen))} />
+          <p className="ue-klein ue-abstand-oben">Die Skala der Balken reicht bis zur Zahl der Kinder im Fach. Ein flacher Strich heißt: in dieser Woche hat kein Kind geübt.{zusammen.legende.laufend ? " Die letzte Woche läuft noch und ist gestrichelt." : ""}</p>
+          <WochenLegende {...zusammen.legende} />
           {k.zusammenfassung.every((z) => !z.imEinsatz) && <p className="muted">In dieser Klasse ist zurzeit kein Fach im Einsatz.</p>}
-          {reichweiteSatz && (
+          {reichweite && (
             <>
               <h2 className="ue-h2 ue-reichweite-kopf">Reichweite</h2>
-              <p className="ue-reichweite ue-abstand-oben">{reichweiteSatz}</p>
+              <p className="ue-reichweite ue-abstand-oben">{reichweite}</p>
             </>
           )}
         </section>

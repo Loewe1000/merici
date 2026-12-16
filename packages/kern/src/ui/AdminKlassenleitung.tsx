@@ -8,6 +8,7 @@ import { ConfirmDialog, ErrorBox, Loading } from "./common";
 import { Select } from "./Select";
 import { FACHSUCHE_MIN, FRISCH_HINWEIS, fehlerSicht } from "./konto-admin-text";
 import { useUngespeichert } from "./ungespeichert";
+import { klassenName } from "./uebersicht/text";
 import "./konto-admin.css";
 
 /** Ein Datumsformat für die ganze Verwaltung: 15.12.2026 (ISO-Zeitpunkt oder Tag „2026-12-15“) */
@@ -24,8 +25,7 @@ export function datumZeitText(iso: string): string {
   if (Number.isNaN(d.getTime())) return "";
   return `${datumText(iso)}, ${d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
 }
-/** „Klasse7c“ und „Klasse 7c“ werden zu „7c“ (der Gruppenname trägt das Wort schon) */
-export const klassenName = (name: string): string => name.replace(/^Klasse\s*/i, "").trim() || name;
+/** „Klasse 7c“ im Satz, auch wenn der Gruppenname das Wort schon trägt; ohne Namen „eine Klasse“ */
 const klasseText = (name: string | null, ohne = "eine Klasse"): string => (name ? `Klasse ${klassenName(name)}` : ohne);
 
 /**

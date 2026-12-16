@@ -462,7 +462,7 @@ export interface GespraechsbogenAntwort {
   /** `null`, solange noch kein Fach Zahlen geliefert hat */
   zeitraum: KennzahlenZeitraum | null;
   /** Teilstatus je Fach: Bei `wird-gerechnet` fragt die Oberfläche mit derselben Auswahl erneut */
-  faecher: { fach: string; status: UebersichtStatus; stand?: number; veraltet?: boolean }[];
+  faecher: { fach: string; status: UebersichtStatus; stand?: number; veraltet?: boolean; /** die Klasse nutzt das Fach: Fehlt es auf einem Bogen, steht dort ein Satz dazu */ imEinsatz?: boolean }[];
   /** je gewähltem Kind genau ein Bogen, in der Reihenfolge der Anfrage */
   boegen: Gespraechsbogen[];
 }

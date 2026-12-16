@@ -4,3 +4,8 @@ Fira Math: Copyright 2018-2019 Xiangdong Zeng, mit Glyphen aus Fira Sans und Fir
 Lizenz: SIL Open Font License, Version 1.1 (https://openfontlicense.org)
 Verwendet für die Abbildungen der Erklär-Level (typst/bild.typ). Die Schrift steckt in den erzeugten SVGs nur als Umrisse,
 im Browser wird keine Schriftdatei geladen.
+
+Source Sans 3 (SourceSans3-VariableFont_wght.ttf)
+Copyright 2010-2024 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+Lizenz: SIL Open Font License, Version 1.1 (https://openfontlicense.org)
+Verwendet für die Druckvorlagen der Verwaltung (typst/uebersicht-*.typ), dieselbe Schrift wie im Gesprächsbogen der Fächer.

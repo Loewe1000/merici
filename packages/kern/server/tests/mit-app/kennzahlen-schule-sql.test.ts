@@ -165,3 +165,22 @@ test("Stufe 1: results wird je Kind über den Index (user_id, created_at) gelese
     assert.doesNotMatch(plan, /SCAN results(?! USING)/i, plan);
   } finally { w.close(); }
 });
+
+test("Kleine Gruppe unter 5 Kindern: Woche und Monate zählen dieselben Kinder wie der Verlauf, der Unterschied verrät sie nicht", async () => {
+  const w = welt();
+  try {
+    befuelle(w);
+    // Klasse 7a mit zwei übenden Kindern: als Zelle zu klein, entfällt im Verlauf
+    for (const sub of ["r1", "r2"]) {
+      const id = provisionUser(w.db, { sub, name: sub, groups: { "3": { id: 3, uuid: "u7a", act: "klasse.7a", name: "Klasse 7a" } } }, options).user.id;
+      runde(w.db, id, heute);
+    }
+    run(w.db, "INSERT INTO assignments (id, class_id, kind, block_id, level, count, created_by, created_at) SELECT 'as7', id, 'block', 'a', 1, 6, ?, ? FROM classes WHERE name = 'Klasse 7a'", w.lehrkraft, new Date().toISOString());
+    const s = await sql(w);
+    assert.equal(s.klassenZahl?.imEinsatz, 2);
+    const i = wochenIndex(s.wochenAb!, heute);
+    const verlauf = new Set(s.klassen.flatMap((k) => Object.entries(k.wochenmaske).filter(([, m]) => m[i]).map(([key]) => key)));
+    assert.deepEqual(new Set(s.woche!.diese.aktive), verlauf);
+    assert.ok(s.monate!.at(-1)!.aktiveKinder <= 5);
+  } finally { w.close(); }
+});

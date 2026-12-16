@@ -1,8 +1,7 @@
-/* Gesprächsbögen (Paket 18, F1): Auswahl, Bearbeiten und Druck. Der Druck hat eine eigene benannte Seite A4 hoch (gb-hoch); die anderen Ansichten drucken
-   weiter quer (ue-quer in uebersicht.css). Das Blatt (.gb-blatt) sieht am Bildschirm aus wie im Druck, dort mit Feldern, hier mit Text. */
+/* Gesprächsbögen (Paket 18, F1): Auswahl und Bearbeiten. Das Blatt (.gb-blatt) steht am Bildschirm mit Feldern; gedruckt wird ein PDF vom Server
+   (typst/uebersicht-bogen.typ). */
 .gb-schirm { display: grid; gap: 16px; min-width: 0; }
 .gb-schirm > * { min-width: 0; }
-.gb-druck { display: none; }
 .gb-seite :is(input, textarea, button):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Schritt 1: Auswahl */
@@ -104,7 +103,6 @@
 .gb-themen { display: grid; gap: 8px; }
 .gb-themen > li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 4px 12px; }
 .gb-mitte .gb-themen > li > strong { padding-top: 10px; }
-.gb-themen ul { display: grid; gap: 2px; }
 .gb-themen-felder { display: grid; gap: 6px; justify-items: start; }
 .gb-thema { display: flex; align-items: center; gap: 4px; width: 100%; }
 .gb-blatt textarea { box-sizing: border-box; width: 100%; padding: 9px 38px 9px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; resize: vertical; field-sizing: content; }
@@ -124,62 +122,18 @@
 .gb-textfeld small { color: var(--ink); font-size: .875rem; }
 .gb-verlauf { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; }
 .gb-blatt .ue-legende { margin: 2px 0 0; }
-/* Auf dem Papier zählt der Unterschied auch ohne Farbe: laufende Woche heller Balken mit glattem Rand, Ferien grob schraffiert ohne Rand, Zahlen frei von der Hilfslinie */
+/* Wie auf dem Papier, wo der Unterschied auch ohne Farbe zählt: laufende Woche heller Balken mit glattem Rand, Ferien grob schraffiert ohne Rand, Zahlen frei von der Hilfslinie */
 .gb-blatt .ue-bar.laufend { fill: color-mix(in srgb, var(--accent) 30%, var(--surface)); stroke-dasharray: none; }
 .gb-blatt .ue-muster-laufend { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); border-style: solid; }
 .gb-blatt .ue-muster-ferien { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--muted) 55%, var(--surface)) 0 1.5px, transparent 1.5px 6px); border: 0; }
 .gb-blatt .ue-balken-zahl { font-size: 12px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .gb-linien { display: grid; }
 .gb-linien > span { height: 2.1rem; border-bottom: 1px solid var(--muted); }
-.gb-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .gb-unterschriften { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 2.8rem !important; }
 .gb-unterschriften li { padding-top: 4px; border-top: 1px solid var(--muted); font-size: .9rem; }
 .gb-fuss { padding-top: 10px; border-top: 1px solid var(--line-strong); font-size: .9rem; }
 @media (max-width: 599px) {
   .gb-mitte .gb-blatt { padding: 16px; }
   .gb-themen > li, .gb-verlauf { grid-template-columns: minmax(0, 1fr); }
-  .gb-blatt .gb-zusammen { overflow-x: auto; }
-}
-
-@page gb-hoch { size: A4 portrait; margin: 14mm 15mm; }
-@media print {
-  /* feste Farben: auch aus dem dunklen Design und in Schwarzweiß lesbar */
-  .ue-seite.gb-seite { page: gb-hoch; display: block; margin: 0; --ink: #000; --muted: #333; --line: #bbb; --line-strong: #888; --surface: #fff; --surface-2: #fff; --accent: #444; color: #000; background: none; }
-  /* sonst druckt der Browser im dunklen Design den Seitenrand schwarz */
-  :root:has(.gb-seite) { color-scheme: light !important; }
-  .gb-schirm { display: none !important; }
-  .gb-druck { display: block; }
-  /* eine Seite hoch: Die Linien der Vereinbarungen füllen den freien Platz, der feste Satz steht unten (Seite 297 mm ohne Ränder 269 mm, mit Reserve) */
-  .gb-blatt { display: flex; flex-direction: column; gap: 0; min-height: 264mm; font-size: 10pt; line-height: 1.35; }
-  .gb-blatt > * { flex: none; }
-  .gb-blatt > .gb-fuellt { flex: 1 0 auto; display: flex; flex-direction: column; }
-  /* mindestens vier Linien, sonst so viele, wie auf die Seite passen (der Rest ist abgeschnitten) */
-  .gb-fuellt > .gb-linien { display: block; contain: size; flex: 1 0 auto; min-height: 33mm; overflow: hidden; }
-  .gb-blatt + .gb-blatt { break-before: page; }
-  .gb-blatt > * + * { margin-top: 3.5mm; }
-  .gb-blatt p { max-width: none; }
-  .gb-block { display: block; }
-  .gb-block > h3 { margin-bottom: 1.5mm; break-after: avoid; }
-  .gb-blatt h3 { font-size: 11.5pt; }
-  .gb-kopf { padding-bottom: 2.5mm; }
-  .gb-kopf h2 { font-size: 16pt; }
-  .gb-zusammen, .gb-verlauf, .gb-themen > li, .gb-kopf, .gb-fuss, .gb-blatt tr { break-inside: avoid; }
-  .gb-blatt :is(th, td) { padding: .8mm 2mm; }
-  .gb-blatt :is(.gb-klein, .gb-art, thead th, .ue-legende, .gb-unterschriften li) { font-size: 9pt; }
-  .gb-blatt .ue-legende { gap: 0 4mm; }
-  .gb-themen { display: block; }
-  .gb-themen > li + li { margin-top: 1.2mm; }
-  .gb-themen ul { display: block; }
-  .gb-text { orphans: 2; widows: 2; }
-  .gb-linien > span { display: block; height: 8mm; }
-  .gb-unterschriften { padding-top: 12mm !important; }
-  /* Unterschriften stehen nie allein auf der zweiten Seite */
-  .gb-block:has(> .gb-unterschriften) { break-before: avoid; }
-  .gb-blatt .ue-achse-text, .gb-blatt .ue-balken-zahl { fill: #000; }
-  .gb-blatt .ue-achse-text, .gb-blatt .ue-balken-zahl { font-size: 12.5px; }
-  .gb-hinweis { padding: 1.5mm 3mm; border: .3mm solid #555; }
-  .gb-kopf + .gb-hinweis { margin-top: 5mm; }
-  .gb-blatt .gb-lesart { margin-top: 1.5mm; font-size: 8.5pt; }
-  .gb-blatt > .gb-fuss { margin-top: auto; padding-top: 2mm; border-top: 0; font-size: 9pt; }
-  .gb-blatt > :not(.gb-fuss):nth-last-child(2) { margin-bottom: 5mm; }
+  .gb-blatt .gb-breit { overflow-x: auto; }
 }

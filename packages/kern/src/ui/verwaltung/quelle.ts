@@ -59,6 +59,8 @@ export const rollenApi = {
 
 /** Stand zum Schuljahreswechsel (Paket 18.5), nur Plattform-Admins */
 export const schuljahrLaden = (): Promise<SchuljahrStand> => request<SchuljahrStand>("GET", `${VERWALTUNG_API}/schuljahr`, undefined, { cache: "no-store", quiet401: true });
+/** Dieselbe Liste als PDF (POST, ui/pdfDruck.tsx) */
+export const SCHULJAHR_DRUCK = `${VERWALTUNG_API}/schuljahr/druck`;
 
 /** Schuleinstellungen für alle Fächer (Paket 17.3) */
 export const einstellungenApi = {

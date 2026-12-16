@@ -2,6 +2,7 @@
 // Abweichungen vom Vorschlag, nur im Arbeitsspeicher der Seite: kein Server, kein localStorage, kein sessionStorage.
 import type { ElternabendAntwort, ElternabendFach, ElternabendStufe } from "../../shared/kennzahlen";
 import { begrenzeText, druckSperre, fehlendeFaecher } from "./bogen-logik";
+import { wocheLaeuft } from "./text";
 
 export const UEBERSCHRIFT_MAX_ZEICHEN = 60;
 export const UEBERSCHRIFT_VORSCHLAG = "So übt unsere Klasse";
@@ -25,7 +26,7 @@ export const setzeUeberschrift = (t: ElternabendTexte, neu: string): Elternabend
 export const setzeUnterstuetzen = (t: ElternabendTexte, neu: string): ElternabendTexte => ({ ...t, unterstuetzen: abweichung(begrenzeText(neu), UNTERSTUETZEN_VORSCHLAG) });
 export const textGeaendert = (t: ElternabendTexte): boolean => t.ueberschrift !== null || t.unterstuetzen !== null;
 
-/** Dokumenttitel beim Drucken (Name der PDF-Datei): „Elternabend Klasse 7a“ */
+/** „Elternabend Klasse 7a“ */
 export const elternabendTitel = (klasse: string): string => `Elternabend ${klasse}`;
 
 /** Satz und Grund */
@@ -72,4 +73,11 @@ export const STUFEN: readonly { stufe: ElternabendStufe; text: string; achse: st
   { stufe: "fast-alle", text: "die meisten oder alle", achse: "die meisten oder alle" },
 ];
 export const stufenHoehe = (s: ElternabendStufe): number => STUFEN.findIndex((x) => x.stufe === s);
+export const verlaufLaeuft = (wochen: readonly { ab: string }[], heute: string): boolean => wochen.length > 0 && wocheLaeuft(wochen[wochen.length - 1]!.ab, heute);
+/** Was die Zeichenerklärung nennt: nur, was in einem der Diagramme zu sehen ist */
+export const blattLegende = (a: Pick<ElternabendAntwort, "uebung" | "heute">): { ferien: boolean; laufend: boolean } => ({
+  ferien: a.uebung.some((f) => f.verlauf.some((w) => w.ferien && w.stufe === "keine")),
+  laufend: a.uebung.some((f) => verlaufLaeuft(f.verlauf, a.heute) && f.verlauf.at(-1)!.stufe !== "keine"),
+});
+export const OHNE_KAPITEL_SATZ = "Noch an keinem Kapitel haben mindestens 5 Kinder geübt.";
 export const BALKEN_SATZ = "Je höher der Balken, desto mehr Kinder haben in der Woche geübt.";

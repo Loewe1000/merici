@@ -2,9 +2,9 @@
 // Gemerkt werden nur die Abweichungen vom Vorschlag, je Kind, Block und Fach. So kommen nachgelieferte Zahlen und Vorschläge überall an, wo nichts geändert
 // wurde, und überschreiben nie einen geänderten Text. Alles lebt nur im Arbeitsspeicher der Seite: kein Server, kein localStorage, kein sessionStorage.
 import { BOGEN_MAX_KINDER, type Gespraechsbogen, type GespraechsbogenAntwort, type KlasseGesamt } from "../../shared/kennzahlen";
+import { aufzaehlung } from "../../shared/aufzaehlung";
 import { fachName } from "../../shared/konto-types";
-import { aufzaehlung } from "../KontoFachTabelle";
-import { datumVoll } from "./text";
+import { datumVoll, klassenAnzeige } from "./text";
 
 // --- Blöcke ------------------------------------------------------------------------------------------------------------------------------
 
@@ -33,6 +33,15 @@ export const THEMA_MAX_ZEICHEN = 80;
 export const THEMEN_MAX = 4;
 export const TEXT_MAX_ZEICHEN = 500;
 export const TEXT_MAX_ZEILEN = 5;
+
+/**
+ * Was die Schriften der Druckvorlagen nicht kennen (es stünde als leeres Kästchen auf dem Papier): Emoji mit ihren Verbindungszeichen und Schriften außer der
+ * lateinischen, griechischen und kyrillischen.
+ */
+const NICHT_DRUCKBAR = /(?![©®™↔‼])\p{Extended_Pictographic}|[\p{Emoji_Presentation}\p{Emoji_Modifier}\u200d\u20e3\ufe0e\ufe0f]|[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Inherited}\u0000-\u2bff]|(?=[\u0000-\u2bff])[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}\p{Script=Inherited}]/gu;
+export const druckbar = (text: string): string => text.replace(NICHT_DRUCKBAR, "");
+/** Steht neben den Feldern, sobald ein Text solche Zeichen enthält */
+export const NICHT_DRUCKBAR_SATZ = "Emoji und Zeichen aus anderen Schriften (etwa arabisch oder chinesisch) stehen nicht im PDF.";
 
 /** Mehrzeiliger Text in den Grenzen: höchstens so viele Zeichen und Zeilen (weitere Umbrüche werden zu Leerzeichen, kein Wort geht verloren) */
 export function begrenzeText(text: string): string {
@@ -168,9 +177,42 @@ export const fehlendeFaecher = (a: Pick<GespraechsbogenAntwort, "faecher">, boge
 
 export const fehltSatz = (fach: string): string => `Für ${fachName(fach)} liegen gerade keine Zahlen vor.`;
 /** Steht auf dem Bogen, also vor den Eltern: ohne den Grund (die fehlende Verbindung ist Sache der Schule, NUR_FACH_GRUND steht nur am Bildschirm) */
-export const nurFachSatz = (fach: string): string => `In diesem Bogen sind nur Zahlen aus ${fachName(fach)} enthalten.`;
+export const nurFaecherSatz = (faecher: readonly string[]): string => `In diesem Bogen sind nur Zahlen aus ${aufzaehlung(faecher.map(fachName))} enthalten.`;
+/**
+ * Der Satz, wenn der Bogen nur einen Teil der Fächer enthält: beim nicht verknüpften Kind immer, sonst wenn ein in der Klasse genutztes Fach zu diesem Kind nichts
+ * geliefert hat (etwa zwei Konten mit demselben Namen). Ausgefallene Fächer haben ihren eigenen Satz (fehltSatz).
+ */
+export function teilSatz(a: Pick<GespraechsbogenAntwort, "faecher">, bogen: Pick<Gespraechsbogen, "nurFach" | "faecher">): string | null {
+  if (bogen.nurFach) return nurFaecherSatz([bogen.nurFach]);
+  const drin = bogen.faecher.map((f) => f.fach);
+  return drin.length > 0 && a.faecher.some((f) => f.imEinsatz && !drin.includes(f.fach)) ? nurFaecherSatz(drin) : null;
+}
+/** Zeilen in der Reihenfolge der Plattform, auch ein ausgefallenes Fach steht an seiner Stelle */
+export const nachPlattform = <T extends { fach: string }>(a: Pick<GespraechsbogenAntwort, "faecher">, zeilen: readonly T[]): T[] => {
+  const stelle = (fach: string) => a.faecher.findIndex((f) => f.fach === fach);
+  return [...zeilen].sort((x, y) => stelle(x.fach) - stelle(y.fach));
+};
 export const NUR_FACH_GRUND = "Die Verbindung zu den anderen Fächern fehlt noch.";
 export const OHNE_DATEN_SATZ = "In diesem Zeitraum gibt es keine Übungsdaten.";
+export const KEINE_ZAHLEN_FACH = "zurzeit keine Zahlen";
+
+export const THEMEN_TITEL: Record<ThemenBlock, string> = { klappt: "Das klappt schon", weiter: "Daran weiter üben" };
+export const UEBUNG_SATZ = "So oft hat das Kind geübt. Die Zahlen sind keine Note.";
+export const VERLAUF_SATZ = "Tage mit Übung in jeder Woche, in den letzten 12 Wochen.";
+/** Unter der Tabelle: was die Spalten heißen */
+export const lesartSatz = (mitHausaufgaben: boolean): string =>
+  `„Tage mit Übung“ sind Tage, an denen das Kind auf der Plattform geübt hat.${mitHausaufgaben ? " Hausaufgaben: „später“ heißt nach der Frist erledigt, „ohne Abgabe“ heißt Frist vorbei und nicht erledigt, „noch offen“ heißt die Frist läuft noch." : ""}`;
+
+/** Skala aller Wochendiagramme eines Bogens: gleich für alle Fächer, mindestens 5 Tage */
+export const verlaufMax = (bogen: Pick<Gespraechsbogen, "verlauf" | "faecher">): number => Math.max(5, ...bogen.verlauf.flatMap((w) => bogen.faecher.map((f) => w.tage[f.fach] ?? 0)));
+/** Was die Zeichenerklärung unter dem Verlauf nennt: nur, was zu sehen ist. `laeuft`: die letzte Woche ist noch nicht zu Ende */
+export const verlaufLegende = (bogen: Pick<Gespraechsbogen, "verlauf" | "faecher">, laeuft: boolean): { ferien: boolean; leer: boolean; laufend: boolean } => ({
+  laufend: laeuft && bogen.faecher.some((f) => (bogen.verlauf.at(-1)?.tage[f.fach] ?? 0) > 0),
+  ferien: bogen.verlauf.some((w) => w.ferien && Object.values(w.tage).some((t) => t === 0)),
+  leer: bogen.verlauf.some((w) => !w.ferien && bogen.faecher.some((f) => (w.tage[f.fach] ?? 0) === 0)),
+});
+/** Klasse im Kopf des Bogens: „7a“ statt „Klasse 7a“ */
+export const klasseKurz = (klasse: GespraechsbogenAntwort["klasse"]): string => klassenAnzeige(klasse.name, klasse.jahrgang).replace(/^Klasse (?=\d)/, "");
 
 /**
  * Getipptes Datum des Gesprächs als „20.01.2027“, sonst leer (dann bleibt die Zeile auf dem Bogen frei). Auch „20.1.27“ und „20012027“ gelten. Ein Datumsfeld des
@@ -184,9 +226,3 @@ export function liesDatum(text: string): string {
   const d = new Date(jahr, monat - 1, tag);
   return jahr >= 2000 && d.getMonth() === monat - 1 && d.getDate() === tag ? datumVoll(d.getTime()) : "";
 }
-
-/** Text als Zeichenkette in CSS (Name in der Fußzeile der Druckseiten): alles außer Buchstaben, Ziffern, Leerzeichen, Punkt, Komma und Bindestrich wird maskiert */
-export const cssText = (text: string): string => `"${text.replace(/[^\p{L}\p{N} .,-]/gu, (z) => `\\${z.codePointAt(0)!.toString(16)} `)}"`;
-
-/** Dokumenttitel beim Drucken (daraus wird der Name der PDF-Datei): nie ein Kindername */
-export const druckTitel = (klasse: string): string => `Gesprächsbogen ${klasse}`;

@@ -46,7 +46,7 @@ test("Matrix: Zustand als Wort und Symbol, Kind ohne Verknüpfung mit Vermerk, a
   assert.equal(tabellen.length, 1);
   assert.match(html, /<ul class="ue-ohne-liste"/);
   for (const [i, t] of tabellen.entries()) {
-    const spaltenKopf = (t.match(/<thead>[\s\S]*?<\/thead>/)![0].replace(/<tr class="ue-druck-zeile">[\s\S]*?<\/tr>/, "").match(/<th /g) ?? []).length;
+    const spaltenKopf = (t.match(/<thead>[\s\S]*?<\/thead>/)![0].match(/<th /g) ?? []).length;
     const zellen = (t.match(/<tbody>[\s\S]*?<tr[^>]*>([\s\S]*?)<\/tr>/)![1]!.match(/<t[dh][ >]/g) ?? []).length;
     assert.equal(spaltenKopf, 7, `Tabelle ${i}`);
     assert.equal(zellen, spaltenKopf, "jede Zeile hat so viele Zellen wie die Kopfzeile Spalten");

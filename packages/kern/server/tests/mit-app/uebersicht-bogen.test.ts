@@ -16,6 +16,7 @@ import { kontoNachLogin, personDerFachPerson } from "../../konto/personen.ts";
 import { vergibRecht } from "../../konto/recht.ts";
 import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
 import { KONTO_AN, fachMitKonto, legeFachPersonAn, neueGesamtdatei, rohVon } from "../konto-hilfe.ts";
+import { echtesTypst, mitTypst, seitenZahl } from "../typst-attrappe.ts";
 import { kind as fachKind } from "../uebersicht-hilfe.ts";
 
 const ADMIN_UUID = "aaaaaaaa-1111-2222-3333-444444444444";
@@ -99,9 +100,14 @@ async function welt() {
     });
     return { status: r.status, kopf: r.headers, body: (await r.json()) as Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
   };
+  const druck = async (cookie: string | undefined, body: unknown, was = "bogen", basis = "verwaltung") => {
+    const r = await app.request(`/api/${basis}/uebersicht/druck/${was}`, { method: "POST", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+    const pdf = r.headers.get("content-type") === "application/pdf";
+    return { status: r.status, kopf: r.headers, pdf: pdf ? new Uint8Array(await r.arrayBuffer()) : null, body: (r.headers.get("content-type")?.includes("json") ? await r.json() : {}) as Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  };
   const protokoll = () => (roh.prepare("SELECT person_id, art, gegenstand, zaehler FROM konto__zugriff ORDER BY gegenstand").all() as { person_id: string; art: string; gegenstand: string; zaehler: number }[]).map((z) => ({ ...z }));
   const datenAufrufe = () => aufrufe.filter((x) => x.a.pfad === "/personen");
-  return { app, env, mathe, roh, p, eintrag, verhalten, aufrufe, sitzung, bogen, protokoll, datenAufrufe };
+  return { app, env, mathe, roh, p, eintrag, verhalten, aufrufe, sitzung, bogen, druck, protokoll, datenAufrufe };
 }
 
 type Welt = Awaited<ReturnType<typeof welt>>;
@@ -144,7 +150,7 @@ test("Bogen: Feldnamen genau wie im Vertrag, keine verbotenen Felder, keine Aufg
   assert.deepEqual(felder(b.faecher[0]), ["fach", "hausaufgaben", "klappt", "kursLevel", "uebungstage", "weiter"]);
   assert.deepEqual(felder(b.faecher[0].hausaufgaben), ["offen", "puenktlich", "spaet", "versaeumt"]);
   assert.deepEqual(felder(b.verlauf[0]), ["ab", "ferien", "tage"]);
-  assert.deepEqual(felder(r.body.faecher[0]), ["fach", "stand", "status"]);
+  assert.deepEqual(felder(r.body.faecher[0]), ["fach", "imEinsatz", "stand", "status"]);
   const alle: string[] = [];
   JSON.stringify(r.body, (k, v) => { if (k) alle.push(k); return v; });
   assert.deepEqual(alle.filter((k) => VERBOTENE_FELDER.test(k) || /^(aufgaben|hinweise|runden|richtig|letzte|kennzahlen)/.test(k)), []);
@@ -290,3 +296,137 @@ test("Bogen: Drosselung. Ein Kind zählt als Ansicht, mehrere einmal als Export;
   assert.deepEqual([zu.status, zu.body.code], [429, "gedrosselt"]);
   assert.ok(Number(zu.kopf.get("retry-after")) >= 1);
 });
+
+// --- Druck als PDF (POST /druck/…) ------------------------------------------------------------------------------------------------------------------------
+
+/** Zeichen mit Bedeutung in Typst, dazu Umbruch und Anführungszeichen */
+const SONDER = '# $ [ ] * _ @ \\ ` < > ~ " #panic("x") #read("daten.json") // /* $x^2$ <a> @b';
+
+test("Druck: Zahlen kommen vom Server, vom Browser nur Auswahl, Schalter und Texte; genau ein Eintrag „druck“, nichts bleibt liegen", () => mitTypst("attrappe", async (typst) => {
+  const w = await welt();
+  const l1 = await w.sitzung("l1");
+  const bemerkung = `${SONDER}\nZweite Zeile`;
+  const r = await w.druck(l1, {
+    gruppenKey: KL7B, kinder: [w.p.k1], bloecke: { verlauf: false, kind: true }, datum: "20.1.27", boegen: [{ name: "Erfunden", uebungstage: 99 }],
+    aenderungen: { [w.p.k1]: { themen: { "klappt:mathe": ["Rechnet *sicher* [#x]"] }, bemerkung, vereinbarungen: "" } },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(["content-type", "cache-control", "content-disposition", "x-content-type-options"].map((k) => r.kopf.get(k)), ["application/pdf", "no-store", 'inline; filename="Gespraechsbogen-7b.pdf"', "nosniff"]);
+  const d = typst.daten(), b = d.boegen[0];
+  assert.equal(d.boegen.length, 1);
+  assert.deepEqual([b.name, b.kopf.at(-1), b.kind, b.verlauf], [`Kind ${w.p.k1}`.replace(/\S{15}(?=\S)/g, "$&\u200b"), ["Gespräch am", "20.01.2027"], true, null]);
+  assert.equal(b.bemerkung.replaceAll("\u200b", ""), bemerkung, "Sonderzeichen bleiben Text");
+  assert.deepEqual(b.themen[0].faecher.map((f: { fach: string; themen: string[] }) => [f.fach, f.themen]), [["Mathe", ["Rechnet *sicher* [#x]"]], ["Physik", ["A", "B", "C"]]]);
+  assert.doesNotMatch(JSON.stringify(d), /Erfunden|"99"/);
+  // ohne vorherigen Aufruf der Seite kommt die Zeile des Bogens dazu, beim zweiten Druck zählt nur der Druck
+  const zeilen = (n: number) => [{ person_id: w.p.l1, art: "bogen", gegenstand: `kind:${w.p.k1}`, zaehler: 1 }, { person_id: w.p.l1, art: "druck", gegenstand: `klasse:${KL7B}`, zaehler: n }];
+  assert.deepEqual(w.protokoll(), zeilen(1));
+  assert.equal((await w.druck(l1, { gruppenKey: KL7B, kinder: [w.p.k1] })).status, 200);
+  assert.deepEqual(w.protokoll(), zeilen(2));
+  assert.deepEqual(typst.reste(), []);
+  // mehrere Kinder: ein PDF, ein Eintrag
+  const alle = await w.druck(l1, { gruppenKey: KL7B, kinder: ["mathe:u1", w.p.k1] });
+  assert.equal(alle.kopf.get("content-disposition"), 'inline; filename="Gespraechsboegen-7b.pdf"');
+  assert.equal(typst.daten().boegen.length, 2);
+  assert.equal(w.protokoll().find((z) => z.art === "druck")!.zaehler, 3);
+}));
+
+test("Druck: dieselben Rechte wie die Seite, ungültige Angaben und der Fach-Pfad ergeben nie ein PDF", () => mitTypst("attrappe", async (typst) => {
+  const w = await welt();
+  const l1 = await w.sitzung("l1"), k1 = w.p.k1;
+  const nie = async (was: string, r: ReturnType<Welt["druck"]>, status: number) => { const x = await r; assert.deepEqual([x.status, x.pdf], [status, null], `${was}: ${JSON.stringify(x.body)}`); return x; };
+  const gut = { gruppenKey: KL7B, kinder: [k1] };
+  for (const was of ["bogen", "elternabend", "klasse"]) {
+    await nie(`${was} ohne Sitzung`, w.druck(undefined, gut, was), 403);
+    await nie(`${was} Kind-Sitzung`, w.druck(await w.sitzung("k1"), gut, was), 403);
+    await nie(`${was} Lehrkraft ohne Recht`, w.druck(await w.sitzung("l2"), gut, was), 403);
+    await nie(`${was} fremde Klasse`, w.druck(l1, { ...gut, gruppenKey: KL8A }, was), 404);
+  }
+  await nie("Kind einer anderen Klasse", w.druck(l1, { ...gut, kinder: [w.p.fremd] }), 404);
+  await nie("Schule ohne Recht", w.druck(l1, {}, "schule"), 404);
+  assert.equal((await w.druck(l1, gut, "bogen", "konto")).status, 404, "Gesprächsbögen nur in der Verwaltung");
+  assert.equal((await w.druck(l1, gut, "elternabend", "konto")).status, 404);
+  assert.equal((await w.druck(l1, { gegenstand: "klasse", gruppenKey: KL7B }, "")).status, 404, "die alte Zählroute gibt es nicht mehr");
+  for (const [was, mehr] of Object.entries({
+    "Bemerkung zu lang": { aenderungen: { [k1]: { bemerkung: "x".repeat(501) } } }, "Thema zu lang": { aenderungen: { [k1]: { themen: { "klappt:mathe": ["x".repeat(241)] } } } },
+    "zu viele Themen": { aenderungen: { [k1]: { themen: { "klappt:mathe": ["a", "b", "c", "d", "e"] } } } }, "unbekanntes Fach": { aenderungen: { [k1]: { themen: { "klappt:kunst": ["a"] } } } },
+    "Text für ein nicht gewähltes Kind": { aenderungen: { [w.p.k2]: { bemerkung: "x" } } }, "unbekannter Block": { bloecke: { geheim: true } }, "Text ist keine Zeichenkette": { aenderungen: { [k1]: { bemerkung: { a: 1 } } } },
+    "Name für ein nicht gewähltes Kind": { namen: { [w.p.k2]: "x" } }, "keine Kinder": { kinder: [] }, "zu viele Kinder": { kinder: Array.from({ length: 61 }, (_, i) => `p${i}`) },
+  })) await nie(was, w.druck(l1, { ...gut, ...mehr }), 400);
+  await nie("unbekannte Ansicht", w.druck(l1, { gruppenKey: KL7B, ansicht: "alles" }, "klasse"), 400);
+  await nie("Überschrift zu lang", w.druck(l1, { gruppenKey: KL7B, ueberschrift: "x".repeat(61) }, "elternabend"), 400);
+  w.env.KONTO_VERWALTUNG = "";
+  w.env.KONTO_UEBERSICHT = "";
+  for (const was of ["bogen", "elternabend", "klasse", "kind", "schule"]) await nie(`Schalter aus, ${was}`, w.druck(l1, gut, was), 404);
+  assert.equal(typst.laeufe(), 0);
+  assert.deepEqual(w.protokoll(), []);
+}));
+
+test("Druck: rechnet ein Fach, sind es zu wenige Kinder oder scheitert Typst, gibt es kein PDF und keinen Eintrag; der Text steht nie im Protokoll des Servers", async () => {
+  const w = await welt();
+  const l1 = await w.sitzung("l1");
+  const gut = { gruppenKey: KL7B, kinder: [w.p.k1, w.p.k2], aenderungen: { [w.p.k1]: { bemerkung: "Geheimer Text" } } };
+  await mitTypst("attrappe", async (typst) => {
+    w.verhalten.rechnet.add("physik");
+    assert.deepEqual([(await w.druck(l1, gut)).status, (await w.druck(l1, gut, "klasse")).status], [409, 409]);
+    w.verhalten.rechnet.clear();
+    // Schutzschwelle des Klassenblatts: die Klasse hat hier nur zwei, drei Kinder je Fach
+    const wenige = await w.druck(l1, { gruppenKey: KL7B }, "elternabend");
+    assert.deepEqual([wenige.status, wenige.body.code], [409, "zu-wenige"]);
+    assert.equal(typst.laeufe(), 0);
+  });
+  await mitTypst("fehler", async (typst) => {
+    const echt = console.error, zeilen: string[] = [];
+    console.error = (...x: unknown[]) => { zeilen.push(x.join(" ")); };
+    try {
+      const r = await w.druck(l1, gut);
+      assert.deepEqual([r.status, r.body.error], [500, "Das PDF konnte nicht erstellt werden. Bitte später noch einmal versuchen."]);
+    } finally { console.error = echt; }
+    assert.deepEqual(zeilen.filter((z) => z.includes("uebersichtdruck")), ["[uebersichtdruck] Typst fehlgeschlagen: uebersicht-bogen.typ:3:4"]);
+    assert.doesNotMatch(zeilen.join("\n"), /Geheim/);
+    assert.deepEqual(typst.reste(), []);
+  });
+  assert.deepEqual(w.protokoll(), []);
+  // kein Eintrag möglich: kein PDF
+  await mitTypst("attrappe", async () => {
+    w.roh.exec("CREATE TRIGGER zu BEFORE INSERT ON konto__zugriff BEGIN SELECT RAISE(ABORT, 'zu'); END");
+    const echt = console.error;
+    console.error = () => undefined;
+    try { assert.deepEqual([(await w.druck(l1, gut)).status, (await w.druck(l1, gut)).pdf], [503, null]); } finally { console.error = echt; }
+  });
+});
+
+test("Druck mehrerer Bögen: Anfragen mit einem fremden Kind zählen zu den 30 Exporten je Stunde, „wird gerechnet“ und Fehler des Servers nicht", () => mitTypst("attrappe", async () => {
+  const w = await welt();
+  const l1 = await w.sitzung("l1");
+  const gut = { gruppenKey: KL7B, kinder: [w.p.k1, w.p.k2] };
+  w.verhalten.rechnet.add("physik");
+  for (let i = 0; i < 31; i++) assert.equal((await w.druck(l1, gut)).status, 409);
+  w.verhalten.rechnet.clear();
+  w.verhalten.ausfall = new Set(["mathe", "physik"]);
+  for (let i = 0; i < 31; i++) assert.equal((await w.druck(l1, gut)).status, 503);
+  w.verhalten.ausfall.clear();
+  for (let i = 0; i < 30; i++) assert.equal((await w.druck(l1, { ...gut, kinder: [w.p.k1, w.p.fremd] })).status, 404, String(i));
+  assert.equal((await w.druck(l1, gut)).status, 429);
+}));
+
+test("Druck: höchstens zwei PDFs zugleich, das dritte bekommt eine Meldung", () => mitTypst("attrappe", async () => {
+  const w = await welt();
+  const l1 = await w.sitzung("l1");
+  const stand = (await Promise.all([1, 2, 3, 4].map(() => w.druck(l1, { gruppenKey: KL7B, kinder: [w.p.k1] })))).map((r) => r.status);
+  assert.ok(stand.filter((x) => x === 200).length >= 2 && stand.every((x) => x === 200 || x === 503), stand.join());
+  assert.ok(stand.includes(503), stand.join());
+  assert.equal((await w.druck(l1, { gruppenKey: KL7B, kinder: [w.p.k1] })).status, 200, "danach ist wieder Platz");
+}));
+
+test("Druck mit echtem Typst: Seiten je Kind, Sonderzeichen und Zeichen ohne Sinn brechen nichts, alle Ansichten", { skip: echtesTypst ? false : "typst nicht installiert" }, () => mitTypst("echt", async (typst) => {
+  const w = await welt();
+  const l1 = await w.sitzung("l1");
+  const voll = (kind: string) => ({ [kind]: { bemerkung: SONDER, vereinbarungen: "\u202eabc\u0000 \ud800 😀", themen: { "weiter:mathe": [SONDER.slice(0, 80)] } } });
+  const einer = await w.druck(l1, { gruppenKey: KL7B, kinder: [w.p.k1], aenderungen: voll(w.p.k1) });
+  assert.deepEqual([einer.status, seitenZahl(einer.pdf!)], [200, 1]);
+  const drei = await w.druck(l1, { gruppenKey: KL7B, kinder: [w.p.k1, w.p.k2, "mathe:u1"] });
+  assert.deepEqual([drei.status, seitenZahl(drei.pdf!)], [200, 3]);
+  for (const ansicht of ["hinweise", "matrix", "zusammenfassung"]) assert.equal((await w.druck(l1, { gruppenKey: KL7B, ansicht }, "klasse")).status, 200, ansicht);
+  assert.deepEqual(typst.reste(), []);
+}));

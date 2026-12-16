@@ -434,14 +434,6 @@ export class Koordinator {
     return { kopf: beleg ? { [BELEG_KOPF]: beleg, [KOORDINATOR_KOPF]: this.deps.eigenesFach, [ANKER_KOPF]: ja } : {}, klasse: rueckKlasse(bestaetigt, antworten.map((x) => x.a)) };
   }
 
-  /** Darf diese Lehrkraft das Kind (Konto-Person) sehen? Dieselbe Prüfung wie die Ansicht, ohne Zahlen; für den Druck-Eintrag. Nicht erreichbar: 503 */
-  async kindErlaubt(a: AnsichtAnfrage, personId: string): Promise<boolean> {
-    try { await this.pruefeKindAnker(a, personId); return true; } catch (fehler) {
-      if (fehler instanceof HttpError && fehler.status === 404) return false;
-      throw fehler;
-    }
-  }
-
   /**
    * Kind über alle Fächer. Klassenweg: erst die Anker-Runde (jedes Fach sagt, ob das Kind bei ihm zu einer Klasse der Lehrkraft gehört), sagt kein Fach
    * „ja“, gibt es 404. Einzelkind-Recht und Plattform-Admin brauchen keine Anker-Runde. Danach die Daten aller Fächer, mit dem Beleg „Anker: Fach X“.

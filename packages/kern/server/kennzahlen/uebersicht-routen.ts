@@ -8,7 +8,10 @@
 //   GET  /schule                        Schulübersicht über alle Fächer (Recht `schulzahlen` oder Plattform-Admin, Paket 12; ohne Namen)
 //   GET  /schule/export                 dieselbe Ansicht als CSV oder XLSX (?format=csv|xlsx&pseudo=1), 30 Exporte je Stunde und Lehrkraft
 //   GET  /klasse/:gruppenKey/export     Klasse über alle Fächer als CSV oder XLSX (?format=csv|xlsx&pseudo=1: Nummern statt Namen)
-//   POST /druck                         Klick auf „Drucken“ zählt im Zugriffsprotokoll (Art „druck“); Strg+P lässt sich nicht erkennen
+//   POST /druck/klasse, /druck/kind, /druck/schule  dieselben Ansichten als PDF zum Drucken (Typst, druck.ts): im Körper nur Auswahl und Schalter, die Zahlen kommen
+//                                       neu aus den Fächern. Ein Eintrag der Art „druck“ im Zugriffsprotokoll je PDF, VOR der Antwort (sonst 503 ohne PDF)
+//   POST /druck/bogen, /druck/elternabend  Gesprächsbögen und Klassenblatt als PDF, nur unter /api/verwaltung/uebersicht: dazu die Texte der Lehrkraft und Namen aus der Klassenliste, falls gerade kein Fach einen liefert
+//                                       (Länge begrenzt, nur im Speicher und im Temp-Verzeichnis des Laufs, nie gespeichert oder protokolliert)
 //   POST /vorschlag                     „Verknüpfung vorschlagen“: Freitext-Antrag an die Plattform-Admins
 //   POST /bogen                         Daten der Gesprächsbögen für 1 bis 60 Kinder einer Klasse (Paket 18), nur unter /api/verwaltung/uebersicht.
 //                                       Nur über das Recht an der Klasse, je Kind eine Protokollzeile VOR der Antwort (sonst 503 ohne Daten)
@@ -20,7 +23,7 @@
 // konto-anmeldung statt 401), drosseln über das erste Fach (20 Ansichten je Minute und Person), rufen die Fächer, schreiben einmal je Ansicht und Tag das
 // Zugriffsprotokoll (nicht bei Nachfragen zu „wird-gerechnet“) und antworten mit `faecher[]` samt Teilstatus. Alle Antworten sind JSON { error, code }
 // bei Fehlern. Die Routen stehen vor der Sitzungs-Middleware des Fachs (ein Fach-Cookie genügt nie, es entsteht nie eine Fach-Sitzung), aber hinter
-// dem CSRF-Schutz (/vorschlag legt einen Antrag an, /druck und /bogen schreiben nur das Zugriffsprotokoll).
+// dem CSRF-Schutz (/vorschlag legt einen Antrag an, /druck/… und /bogen schreiben nur das Zugriffsprotokoll).
 //
 // Ohne KONTO_UEBERSICHT oder ohne KONTO_INTERN (Einzelstart, Entwicklung) antworten die Routen mit 404 bzw. 503: Standard geschlossen.
 
@@ -28,8 +31,10 @@ import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
-import { BOGEN_MAX_KINDER, MAX_KLASSEN_KURZ, type ElternabendAntwort, type GespraechsbogenAntwort, type MeineUebersicht } from "../../src/shared/kennzahlen.ts";
+import { BOGEN_MAX_KINDER, MAX_KLASSEN_KURZ, type ElternabendAntwort, type GespraechsbogenAntwort, type KindGesamt, type MeineUebersicht } from "../../src/shared/kennzahlen.ts";
 import { profil } from "../../src/shared/profil.ts";
+import { klasseKurz } from "../../src/ui/uebersicht/bogen-logik.ts";
+import { blattSperre } from "../../src/ui/uebersicht/elternabend-logik.ts";
 import { BESETZT_SEKUNDEN, BESETZT_TEXT, istDatenbankBesetzt } from "../db-besetzt.ts";
 import { HttpError, readJson } from "../errors.ts";
 import { fachSchluessel } from "../fach-db/fach-database.ts";
@@ -38,9 +43,11 @@ import { kontoFach } from "../konto/db.ts";
 import { istAnkreuzbar } from "../konto/klasse.ts";
 import { kontoCookieName } from "../konto/schalter.ts";
 import { kontoJetzt } from "../konto/uhr.ts";
-import { alleKlassenInfos, klassenInfos, legeVerknuepfungsVorschlagAn, protokolliereAnsicht, protokolliereBoegen, protokolliereExport, VORSCHLAG_MAX_ZEICHEN } from "../konto/uebersicht-daten.ts";
+import { alleKlassenInfos, klassenInfos, legeVerknuepfungsVorschlagAn, protokolliereAnsicht, protokolliereBoegen, protokolliereDruck, protokolliereExport, VORSCHLAG_MAX_ZEICHEN } from "../konto/uebersicht-daten.ts";
 import { gegenstandKind, gegenstandKindFach, gegenstandKlasse } from "../konto/zugriff.ts";
 import type { DrosselArt } from "./drossel.ts";
+import { druckPdf, pdfAntwort, type DruckVorlage } from "./druck.ts";
+import { bogenDruck, druckDatei, elternabendDruck, kindDruck, klasseDruck, liesAusgeblendet, liesBogenEingabe, liesElternabendTexte, liesKlasseEingabe, liesSchuleEingabe, schuleDruck } from "./druck-daten.ts";
 import { Koordinator, erzeugeTor, type AnsichtAnfrage, type FachTor } from "./koordinator.ts";
 import { EXPORT_FORMATE, klasseBlaetter, schuleBlaetter, type ExportFormat } from "./export.ts";
 import { baueDatei } from "./export-datei.ts";
@@ -253,40 +260,126 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
       (g, pseudo) => klasseBlaetter(g, { pseudo }));
   });
 
-  // --- Druck: der Klick auf „Drucken“ zählt im Zugriffsprotokoll (window.print() im Browser) --------------------------------------------------------
-  r.post("/druck", async (c) => {
+  // --- Druck als PDF ------------------------------------------------------------------------------------------------------------------------------------
+  /**
+   * Gemeinsamer Ablauf: über das erste Fach drosseln, die Zahlen wie für die Ansicht neu holen (vom Browser kommen nur Auswahl, Schalter und Texte), nur
+   * vollständige Zahlen drucken (rechnet noch ein Fach: 409), das PDF setzen und den Druck genau einmal protokollieren, VOR der Antwort (gelingt das nicht: 503
+   * ohne PDF). Rechnet noch ein Fach oder liegt es am Server, verbraucht der Versuch keinen der 30 Exporte je Stunde.
+   */
+  const drucke = async <T>(c: Context, b: Berechtigung, o: {
+    art?: DrosselArt; gegenstand: string; vorlage: DruckVorlage; datei: string;
+    holen: (a: AnsichtAnfrage) => Promise<T>;
+    /** Status der Fächer, auf die es ankommt */
+    status: (g: T) => readonly string[];
+    daten: (g: T) => unknown;
+    /** Gesprächsbögen: die Kinder dieses Drucks (Gegenstände des Protokolls) */
+    boegen?: (g: T) => readonly string[];
+  }): Promise<Response> => {
+    const art = o.art ?? "ansicht";
+    const a: AnsichtAnfrage = { b, kontoCookie: kontoCookie(c), nachfrage: false, jetzt: jetzt() };
+    const zu = await gedrosselt(c, a, art);
+    if (zu) return zu;
+    try {
+      const g = await o.holen(a);
+      if (o.status(g).includes("wird-gerechnet")) throw new HttpError(409, "Die Zahlen werden noch gerechnet. Bitte in einer Minute noch einmal drucken.", { code: "wird-gerechnet" });
+      const pdf = await druckPdf(o.vorlage, o.daten(g));
+      try { protokolliereDruck(db, b.personId, o.gegenstand, o.boegen?.(g) ?? [], jetzt()); } catch (fehler) {
+        console.error(`[konto] Druck nicht protokolliert, kein PDF: ${(fehler as Error).message}`);
+        throw new HttpError(503, "Das Drucken ist gerade nicht möglich. Bitte später erneut versuchen.", { code: "ueberlastet" });
+      }
+      return pdfAntwort(c, pdf, o.datei);
+    } catch (fehler) {
+      // nur was nicht an der Anfrage liegt: Sonst ließe sich die Abfrage aller Fächer mit einem fremden Kind in der Auswahl beliebig oft auslösen
+      const unverschuldet = !(fehler instanceof HttpError) || fehler.status >= 500 || fehler.extra?.code === "wird-gerechnet";
+      if (art === "export" && unverschuldet) await koordinator.erstatteDrossel(b.personId, art);
+      throw fehler;
+    }
+  };
+  const infoVon = (gruppenKey: string) => {
+    const info = klassenInfos(db, [gruppenKey]).get(gruppenKey);
+    return { name: info?.name ?? null, jahrgang: info?.jahrgang ?? null };
+  };
+  /** Recht an der Klasse aus dem Körper; zuerst das Recht an irgendeiner Klasse (eine Kind-Sitzung bekommt 403, nie 400 wegen des Körpers) */
+  const klasseAusKoerper = async (c: Context) => {
+    pruefe(c, { art: "klassen" });
     const body = await readJson(c);
-    if (body.gegenstand === "schule") {
-      const b = pruefe(c, { art: "schule" });
-      protokolliereAnsicht(db, b.personId, "druck", "schule", jetzt());
-      return c.json({ ok: true as const });
-    }
-    if (body.gegenstand === "kind") {
-      // Druck der Ansicht eines Kindes (Konto-Person): dasselbe Recht wie die Ansicht, eingetragen wird die Konto-Person-ID (Pseudonym, kein Name)
-      const personId = text(body.personId, "Kind", 200);
-      const b = pruefe(c, { art: "kind", personId });
-      geoeffnet();
-      // wie die Ansicht: Auf dem Klassenweg sagt erst die Anker-Runde der Fächer, ob das Kind zu einer Klasse dieser Lehrkraft gehört
-      if (!(await koordinator.kindErlaubt(anfrage(c, b, "druck"), personId))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
-      protokolliereAnsicht(db, b.personId, "druck", gegenstandKind(personId), jetzt());
-      return c.json({ ok: true as const });
-    }
-    if (body.gegenstand === "kind-fach") {
-      // Kind ohne Konto-Zuordnung (nur ein Fach): wie die Ansicht, Recht an den Klassen, Eintrag mit demselben Gegenstand wie beim Öffnen
+    const gruppenKey = text(body.gruppenKey, "Klasse", 300);
+    const b = pruefe(c, { art: "klasse", gruppenKey });
+    if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+    geoeffnet();
+    const info = infoVon(gruppenKey);
+    return { b, body, gruppenKey, info, kurz: klasseKurz({ gruppenKey, ...info }) };
+  };
+
+  r.post("/druck/schule", async (c) => {
+    const b = pruefe(c, { art: "schule" });
+    const eingabe = liesSchuleEingabe(await readJson(c));
+    geoeffnet();
+    return drucke(c, b, {
+      gegenstand: "schule", vorlage: "ansicht", datei: druckDatei("Schuluebersicht"),
+      holen: (a) => koordinator.schule(a, (keys) => new Map([...klassenInfos(db, keys)].map(([k, i]) => [k, { name: i.name, jahrgang: i.jahrgang }]))),
+      // die Stufe 2 sieht nur der Plattform-Admin
+      status: (g) => g.faecher.flatMap((f) => [f.status, ...(g.admin ? [f.stufe2] : [])]), daten: (g) => schuleDruck(g, eingabe),
+    });
+  });
+
+  r.post("/druck/klasse", async (c) => {
+    const { b, body, gruppenKey, info, kurz } = await klasseAusKoerper(c);
+    const eingabe = liesKlasseEingabe(body);
+    return drucke(c, b, {
+      gegenstand: gegenstandKlasse(gruppenKey), vorlage: "ansicht", datei: druckDatei(/^klasse/i.test(kurz) ? "" : "Klasse", kurz, { hinweise: "Hinweise", matrix: "Matrix", zusammenfassung: "Zusammenfassung" }[eingabe.ansicht]),
+      holen: (a) => koordinator.klasse(a, gruppenKey, info), status: (g) => g.faecher.map((f) => f.status), daten: (g) => klasseDruck(g, eingabe),
+    });
+  });
+
+  r.post("/druck/kind", async (c) => {
+    pruefe(c, { art: "irgendeine" });
+    const body = await readJson(c);
+    const ausgeblendet = liesAusgeblendet(body.ausgeblendet);
+    const gemeinsam = { vorlage: "ansicht" as const, datei: druckDatei("Kind-alle-Faecher"), status: (g: KindGesamt) => g.faecher.map((f) => f.status), daten: (g: KindGesamt) => kindDruck(g, ausgeblendet) };
+    if (body.personId === undefined) {
+      // Kind ohne Konto-Zuordnung (nur ein Fach): wie die Ansicht, Recht an den Klassen
       const fach = text(body.fach, "Fach", 20);
       const userId = text(body.userId, "Kind", 200);
       if (!FACH_NAME.test(fach)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
       const b = pruefe(c, { art: "klassen" });
       geoeffnet();
-      if (!(await koordinator.kindEinesFachsErlaubt(anfrage(c, b, "druck"), fach, userId))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
-      protokolliereAnsicht(db, b.personId, "druck", gegenstandKindFach(fach, userId), jetzt());
-      return c.json({ ok: true as const });
+      return drucke(c, b, { ...gemeinsam, gegenstand: gegenstandKindFach(fach, userId), holen: (a) => koordinator.kindEinesFachs(a, fach, userId) });
     }
-    const gruppenKey = text(body.gruppenKey, "Klasse", 300);
-    const b = pruefe(c, { art: "klasse", gruppenKey });
-    if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
-    protokolliereAnsicht(db, b.personId, "druck", gegenstandKlasse(gruppenKey), jetzt());
-    return c.json({ ok: true as const });
+    const personId = text(body.personId, "Kind", 200);
+    const b = pruefe(c, { art: "kind", personId });
+    geoeffnet();
+    return drucke(c, b, {
+      ...gemeinsam, gegenstand: gegenstandKind(personId),
+      holen: async (a) => { const g = await koordinator.kind(a, personId, null); return g.klasse ? { ...g, klasse: { ...g.klasse, ...infoVon(g.klasse.gruppenKey) } } : g; },
+    });
+  });
+
+  if (deps.verwaltung) r.post("/druck/bogen", async (c) => {
+    const { b, body, gruppenKey, info, kurz } = await klasseAusKoerper(c);
+    const kinder = schluesselListe(body.kinder);
+    const eingabe = liesBogenEingabe(body, kinder, koordinator.faecher());
+    return drucke(c, b, {
+      art: kinder.length === 1 ? "ansicht" : "export", gegenstand: gegenstandKlasse(gruppenKey), vorlage: "bogen", datei: druckDatei(kinder.length === 1 ? "Gespraechsbogen" : "Gespraechsboegen", kurz),
+      holen: (a) => koordinator.bogen(a, gruppenKey, info, kinder), status: (g) => g.antwort.faecher.map((f) => f.status), daten: (g) => bogenDruck(g.antwort, eingabe),
+      boegen: (g) => g.kinder.map((k) => (k.nurFach ? gegenstandKindFach(k.nurFach.fach, k.nurFach.kindId) : gegenstandKind(k.personId!))),
+    });
+  });
+
+  if (deps.verwaltung) r.post("/druck/elternabend", async (c) => {
+    const { b, body, gruppenKey, info, kurz } = await klasseAusKoerper(c);
+    const texte = liesElternabendTexte(body);
+    return drucke(c, b, {
+      gegenstand: gegenstandKlasse(gruppenKey), vorlage: "elternabend", datei: druckDatei("Elternabend", kurz),
+      holen: async (a) => {
+        const blatt = await koordinator.elternabend(a, gruppenKey, info);
+        // dieselben Gründe wie am Bildschirm: zu wenige Kinder oder zurzeit keine Zahlen
+        const sperre = blattSperre(blatt);
+        if (sperre && sperre.art !== "rechnet") throw new HttpError(409, sperre.text, { code: sperre.art });
+        return blatt;
+      },
+      status: (g) => g.faecher.map((f) => f.status), daten: (g) => elternabendDruck(g, texte),
+    });
   });
 
   // --- Kind (Konto-Person) ---------------------------------------------------------------------------------------------------------------------

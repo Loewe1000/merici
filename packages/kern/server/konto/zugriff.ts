@@ -1,12 +1,12 @@
 // Zugriffszähler der fachübergreifenden Ansichten (Plan 8.4, konto__zugriff): eine Zeile je (Lehrkraft, Art, Gegenstand, Tag) mit einem Zähler,
-// keine Inhalte, keine Kinderlisten, keine Namen. Art: „klasse“, „kind“, „schule“, „export“, „druck“ (Klick auf „Drucken“, nicht Strg+P),
+// keine Inhalte, keine Kinderlisten, keine Namen. Art: „klasse“, „kind“, „schule“, „export“, „druck“ (PDF zum Drucken erstellt, nicht Strg+P),
 // „bogen“ (Gesprächsbogen, je Kind eine Zeile), „elternabend“ (Blatt der Klasse für den Elternabend). Gegenstand: „klasse:<gruppen_key>“, „kind:<konto-person>“,
 // „kind-fach:<fach>:<users.id>“ (Kind ohne Konto), „schule“. Nur der Koordinator schreibt (ein Teilaufruf eines Fachs nie), Frist 180 Tage
 // (Aufräumlauf, bereinigen.ts). Die Zeilen eines Kindes verschwinden mit der Löschkette des Kindes (gegenstand = kind:<person> oder
 // kind-fach:<fach>:<users.id>), die der Lehrkraft mit ihrer Person.
-// Ausfall des Zählers: Ansichten laufen weiter (fail-open, `protokolliereZugriffOffen`), ein Export und ein Gesprächsbogen nicht (`protokolliereZugriff` wirft).
+// Ausfall des Zählers: Ansichten laufen weiter (fail-open, `protokolliereZugriffOffen`), ein Export, ein Druck und ein Gesprächsbogen nicht (`protokolliereZugriff` wirft).
 
-import { alle, schreibe, type KontoRoh } from "./db.ts";
+import { alle, eine, schreibe, type KontoRoh } from "./db.ts";
 import { zielPerson } from "./personen.ts";
 
 export const ZUGRIFF_TAGE = 180;
@@ -29,6 +29,10 @@ export function protokolliereZugriff(roh: KontoRoh, personId: string, art: Zugri
     zielPerson(roh, personId), art, gegenstand, tagVon(jetztMs),
   );
 }
+
+/** Gibt es heute schon eine Zeile dieser Art zu diesem Gegenstand? */
+export const hatZugriff = (roh: KontoRoh, personId: string, art: ZugriffArt, gegenstand: string, jetztMs: number): boolean =>
+  !!eine(roh, "SELECT 1 AS x FROM konto__zugriff WHERE person_id = ? AND art = ? AND gegenstand = ? AND tag = ?", zielPerson(roh, personId), art, gegenstand, tagVon(jetztMs));
 
 /** Wie protokolliereZugriff, schluckt aber einen Fehler (die Ansicht läuft weiter) und meldet ihn in der Rückgabe: false = nicht gezählt */
 export function protokolliereZugriffOffen(roh: KontoRoh, personId: string, art: ZugriffArt, gegenstand: string, jetztMs: number): boolean {

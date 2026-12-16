@@ -14,7 +14,8 @@ import type { KontoBenachrichtigungAenderung, KontoBenachrichtigungen as Liste, 
 import { fachName } from "../shared/konto-types";
 import { Segment, Toggle } from "./controls";
 import { MailSettingsDialog } from "./MailSettings";
-import { aufzaehlung, KontoFachTabelle, type FachTabellenZeile } from "./KontoFachTabelle";
+import { aufzaehlung } from "../shared/aufzaehlung";
+import { KontoFachTabelle, type FachTabellenZeile } from "./KontoFachTabelle";
 
 const FACH_WAHLEN: { value: PushFachWahl; label: string }[] = [
   { value: "wie-alle", label: "wie alle Fächer" },

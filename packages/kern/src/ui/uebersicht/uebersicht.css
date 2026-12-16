@@ -113,7 +113,6 @@
 .ue-matrix thead th { font-size: .84rem; }
 .ue-matrix tr.ue-markiert > * { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 .ue-matrix th.ue-name .ue-plakette { text-decoration: none; }
-.ue-matrix tr.ue-druck-zeile { display: none; }
 .ue-zelle { font-size: .92rem; white-space: nowrap; }
 .ue-zelle .ue-plakette { margin: 0; }
 .ue-platz { color: color-mix(in srgb, var(--muted) 35%, var(--surface)); font-size: 1.1rem; }
@@ -123,7 +122,7 @@
 @media screen and (min-width: 900px) {
   .ue-matrix tbody :is(th, td) { padding-block: 5px; }
   .ue-matrix td.ue-zelle { padding-inline: 7px 1px; font-size: .84rem; }
-  /* „gesamt“ steht hier einmal im Spaltenkopf statt in jeder Zelle (auf schmalen Geräten und im Druck in der Zelle) */
+  /* „gesamt“ steht hier einmal im Spaltenkopf statt in jeder Zelle (auf schmalen Geräten in der Zelle) */
   .ue-matrix .ue-aufgaben .ue-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ue-matrix td.ue-zelle { position: relative; }
   .ue-matrix .ue-spalte-was { display: block; font-size: .78rem; }
@@ -134,7 +133,7 @@
   .ue-matrix .ue-aufgaben > span:not(:last-child)::after { content: "·"; margin: 0 3px; }
 }
 .ue-nur-schmal { display: none; }
-.ue-nur-druck-inline, .ue-seite span.ue-nur-karte.ue-nur-karte, .ue-klappe, .link-button.ue-alle-karten { display: none; }
+.ue-seite span.ue-nur-karte.ue-nur-karte, .ue-klappe, .link-button.ue-alle-karten { display: none; }
 .ue-matrix .ue-zusatz > .link-button { margin: 0; padding-inline: 0; text-align: left; }
 /* Konten ohne Verknüpfung: Zählmarke im Seitenkopf, springt zur Liste unter der Matrix */
 .ue-sprungmarke { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
@@ -203,7 +202,6 @@
 .ue-aufklapper-text { margin: -6px 0 0; }
 .ue-rechnet { display: inline-flex; align-items: center; gap: 6px; }
 .ue-ohne-konto { margin-top: 20px; display: grid; gap: 6px; }
-.ue-nur-druck { display: none; }
 .ue-mehr-knopf { margin: 4px 0; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
 .ue-laden { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 14rem; text-align: center; }
 .ue-laden .loading { display: grid; justify-items: center; gap: 10px; }
@@ -304,54 +302,6 @@
   .ue-hinweise li > .ue-hin-text { grid-column: 2; }
 }
 
-/* Druck: Klasse, Kind und Schule quer, ohne Bedienelemente, Zahlen bleiben lesbar. Die Matrix hat feste, prozentuale Spaltenbreiten und passt auf die Seite,
-   Namen sind größer als die Zahlen, Hintergründe entfallen. Die Kopfzeile mit Klasse und Stand wiederholt sich auf jeder Seite (thead). */
-@page ue-quer { size: A4 landscape; margin: 12mm; @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-size: 8pt; } }
-@media print {
-  html, body { background: #fff !important; }
-  .topbar, .teacher-bar, .no-print, .page-actions, .crumbs, .tabs { display: none !important; }
-  .ue-seite { page: ue-quer; gap: 8px; max-width: none !important; padding: 0 !important; }
-  .ue-kachel, .ue-karte { box-shadow: none; break-inside: avoid; }
-  .ue-matrix-wrap, .ue-tabelle-wrap { overflow: visible; border: 0; background: none; }
-  .ue-teil, .notice { background: none !important; border: 1px solid #999; }
-  .ue-matrix { min-width: 0 !important; width: 100% !important; table-layout: fixed; font-size: 8pt; }
-  .ue-matrix col.c-kind { width: 16% !important; }
-  .ue-matrix col.c-fach { width: 13% !important; }
-  .ue-matrix col.c-zahl { width: 8.5% !important; }
-  .ue-matrix col.c-hin { width: 6.5% !important; }
-  .ue-zelle, .ue-zahl-spalte, .ue-hin, .ue-matrix .ue-plakette, .ue-matrix .ue-zusatz { font-size: 8pt; }
-  .ue-schmal-aus { display: table-cell !important; }
-  .ue-matrix col.ue-schmal-aus { display: table-column !important; }
-  .ue-nur-schmal { display: none !important; }
-  .ue-matrix tr.ue-druck-zeile { display: table-row; }
-  .ue-matrix tr.ue-druck-zeile th { background: none; font-size: 11pt; border-bottom: 1px solid #000; position: static; }
-  .ue-seite a { color: inherit; text-decoration: none; }
-  .ue-matrix th.ue-name { font-size: 9pt; font-weight: 700; }
-  .ue-matrix th.ue-name > a:not(.ue-plakette) { white-space: normal; overflow: visible; }
-  .ue-matrix th.ue-name { overflow-wrap: anywhere; }
-  .ue-matrix thead { display: table-header-group; }
-  .ue-matrix thead th { background: none; font-size: 7.5pt; white-space: normal; overflow-wrap: normal; }
-  .ue-matrix tr, .ue-tabelle tr, .ue-karte, .ue-kachel, .ue-ohne-zeile { break-inside: avoid; }
-  .ue-matrix thead th, .ue-matrix th.ue-name { position: static; }
-  .ue-matrix th, .ue-matrix td { padding: 3px 5px; }
-  .ue-matrix .ue-zelle { white-space: normal; }
-  .ue-zust { flex-wrap: wrap; }
-  .ue-matrix .ue-aufgaben { font-size: 8pt; }
-  .ue-matrix-wrap { background: none; }
-  .ue-ohne-zeile { grid-template-columns: 1.2fr 1.4fr 2fr; font-size: 8pt; }
-  .ue-ohne-info, .ue-ohne-wie { grid-column: auto; }
-  .ue-ohne-zeile :is(.ue-ohne-name, .ue-ohne-info, .ue-ohne-wie, .ue-plakette) { font-size: 9pt; }
-  .ue-nur-druck-inline { display: inline; }
-  .ue-nur-druck { display: block; margin-top: 12px; break-before: page; }
-  .ue-bar.leer { fill: #bbb; }
-  .ue-schule .ue-tabelle-wrap, .ue-schule .ue-tabelle { width: 100%; max-width: none; }
-  .ue-schule #ue-abschnitt-s-verlauf { break-before: page; }
-  .ue-schule .ue-verlauf-zeile { break-inside: avoid; grid-template-columns: 210px minmax(0, 1fr); }
-  .ue-schule .ue-verlauf-zeile small { white-space: nowrap; }
-  .ue-schule .ue-tabelle :is(th, td):first-child { padding-left: 0; }
-  .ue-druck-stand { margin: 0; font-size: 8pt; color: #555; }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
 .ue-kopf-abstand { margin: 0 0 10px; }
 /* „Alle Fächer“, Auswahl: Fachmarken auf den Klassenkarten, Admin-Hinweis leise unter der Überschrift */
 .ue-fachmarken { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }

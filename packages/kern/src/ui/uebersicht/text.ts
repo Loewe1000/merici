@@ -106,6 +106,9 @@ export function klassenAnzeige(name: string | null | undefined, jahrgang?: numbe
   return n;
 }
 
+/** „7a“ aus „7a“, „Klasse 7a“ und „Klasse7a“ */
+export const klassenName = (name: string): string => name.replace(/^Klasse\s*/i, "").trim() || name;
+
 /**
  * Unterzeile einer Klasse in der Auswahl von „Alle Fächer“: „24 Kinder · Mathe, Physik“, ohne Zahlen der Jahrgang; ohne beides leer.
  * `kinder` und `faecher` kommen nur für eigene Klassen und nur, wenn alle Fächer geantwortet haben.
@@ -285,11 +288,12 @@ export function wochentageKurz(z: { von: string; bis: string } | null): string {
  * „19 Hinweise zu 11 Kindern“ (Kinder nach Zeile gezählt, Klassenhinweise ohne Kind zählen als Hinweis). Liegt die Zahl der Kinder über der Klassengröße
  * (Konten ohne Verbindung zählen einzeln), steht sie nicht da, sondern der Grund.
  */
-export function hinweiseZaehlung(hinweise: readonly { zeile: string | null }[], klassenGroesse?: number): string {
+export function hinweiseZaehlung(hinweise: readonly { zeile: string | null; name?: string | null }[], klassenGroesse?: number): string {
   const kinder = new Set(hinweise.map((h) => h.zeile).filter((z): z is string => !!z)).size;
   const n = hinweise.length;
   const wort = `${n} ${n === 1 ? "Hinweis" : "Hinweise"}`;
-  if (klassenGroesse !== undefined && kinder > klassenGroesse) return `${wort} (Konten ohne Verbindung zählen einzeln)`;
+  const namen = new Map(hinweise.filter((h) => h.zeile && h.name).map((h) => [h.zeile, h.name]));
+  if ((klassenGroesse !== undefined && kinder > klassenGroesse) || new Set(namen.values()).size < namen.size) return `${wort}. Ein Name kann mehrmals vorkommen: Konten, die noch nicht verbunden sind, zählen einzeln, jeweils mit den Zahlen des genannten Fachs`;
   return `${wort}${kinder > 0 ? ` zu ${kinder} ${kinder === 1 ? "Kind" : "Kindern"}` : ""}`;
 }
 
@@ -317,4 +321,25 @@ export function unterschiedProzent(jetzt: number, vorher: number | null): string
   if (vorher === null || vorher < 20 || jetzt === vorher) return "";
   const p = Math.round(((jetzt - vorher) / vorher) * 100);
   return p > 0 ? `+${p} %` : `−${-p} %`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Wochendiagramme am Bildschirm (charts.tsx) und im PDF (server/kennzahlen/druck-daten.ts)
+
+/** Wochen vor der ersten Übung weglassen, aber mindestens `mindestens` Wochen behalten (die letzten) */
+export function ohneLeerenAnfang<T extends { wert: number }>(punkte: readonly T[], mindestens = 8): T[] {
+  const erste = punkte.findIndex((p) => p.wert > 0);
+  const ab = Math.max(0, Math.min(erste < 0 ? 0 : erste, punkte.length - mindestens));
+  return punkte.slice(ab);
+}
+
+/** Zeichenerklärung unter einem Wochendiagramm; leer, wenn es nichts zu erklären gibt („KW“ und Datum stehen an den Balken). `blatt`: helle statt gestrichelte laufende Woche */
+export function legendenZeilen({ ferien, laufend, leer = false, blatt = false }: { ferien: boolean; laufend: boolean; leer?: boolean; blatt?: boolean }): { art: "balken" | "ferien" | "laufend" | "leer"; text: string }[] {
+  if (!ferien && !laufend && !leer) return [];
+  return [
+    { art: "balken", text: "Balken: eine Woche (KW mit Datum des Montags)" },
+    ...(ferien ? [{ art: "ferien" as const, text: "Schraffiert: Ferienwoche ohne Übung (mit Übung steht dort ein Balken)" }] : []),
+    ...(laufend ? [{ art: "laufend" as const, text: `${blatt ? "Heller Balken" : "Gestrichelt"}: laufende Woche, noch nicht zu Ende` }] : []),
+    ...(leer ? [{ art: "leer" as const, text: "Flach: nichts geübt" }] : []),
+  ];
 }

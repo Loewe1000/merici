@@ -1,7 +1,7 @@
 // Hinweis „Physik ist gerade nicht erreichbar.“: auf allen Seiten der Verwaltung mit Daten der Fächer gleich gestaltet (Startseite, Fach-Verwaltung,
 // Rollen, Mein Zugang, Konten, Klassen und Kinder). `folge` sagt, was das für die Zahlen oder Knöpfe darunter heißt, mit den Namen der Fächer.
 import { CloudOff } from "lucide-react";
-import { aufzaehlung } from "../KontoFachTabelle";
+import { aufzaehlung } from "../../shared/aufzaehlung";
 import { fachName } from "../../shared/konto-types";
 import "./ausfall.css";
 

@@ -112,7 +112,8 @@ Zweck: Vorbereitung und Führung von Elterngesprächen. Der Bogen nennt je Fach 
 Kurs-Level, bis zu drei Themen, die schon klappen, bis zu drei Themen zum Weiterüben und den Verlauf der letzten 12 Wochen. Er enthält keine Noten, keine
 Vergleiche mit anderen Kindern, keine Uhrzeiten und keine einzelnen Antworten. Empfänger: die genannten Personen und, wenn der Bogen im Gespräch gezeigt oder
 ausgehändigt wird, das Kind und seine Eltern. Merici verschickt den Bogen nicht. Texte, die die Lehrkraft auf dem Bogen ergänzt (Bemerkung, Vereinbarungen),
-speichert Merici nicht. Jeder Abruf steht je Kind im Zugriffsprotokoll (Frist: 180 Tage). Für gedruckte oder als PDF gesicherte Bögen gelten die
+speichert Merici nicht: Beim Drucken gehen sie an den Server, stehen im PDF und in einem Arbeitsordner, der gleich danach gelöscht wird, und in keinem
+Protokoll. Jeder Abruf steht je Kind im Zugriffsprotokoll, jeder Druck zusätzlich mit der Klasse (Art „druck“, Frist: 180 Tage). Für gedruckte oder als PDF gesicherte Bögen gelten die
 Aufbewahrungsregeln der Schule: [Regelung].
 Vor dem ersten Einsatz muss die Schule Kinder und Eltern darüber informieren, dass es die Gesprächsbögen gibt, was darauf steht und wer sie sieht: [Weg und Datum der Information].
 
@@ -122,7 +123,7 @@ Zweck: Eltern einen Überblick geben, wie die Klasse mit Merici übt. Das Blatt 
 letzten 12 Wochen und bis zu fünf Kapitel, an denen mindestens 5 Kinder geübt haben. Es enthält keine Namen und keine Hausaufgabenquote, nur Fächer mit mindestens
 5 Kindern, und es nennt nie die genaue Zahl der Kinder, die geübt haben, sondern nur Stufen (etwa „weniger als 5“, „mindestens die Hälfte“, „die meisten oder alle“). Empfänger: die genannten Personen und die Eltern der Klasse, denen das Blatt
 gezeigt oder ausgehändigt wird. Merici verschickt das Blatt nicht und speichert die Texte nicht, die die Lehrkraft darauf ändert. Jeder Abruf steht im
-Zugriffsprotokoll mit der Klasse (Art „elternabend“), der Klick auf „Drucken“ zusätzlich als Druck (Art „druck“). Frist: 180 Tage.
+Zugriffsprotokoll mit der Klasse (Art „elternabend“), jedes erstellte PDF zusätzlich als Druck (Art „druck“). Frist: 180 Tage.
 
 *optional:* **Seite „Schuljahr“** (nur mit `KONTO_UEBERSICHT` und `KONTO_VERWALTUNG`)
 Zweck: Die Plattform-Administration sieht, was zum Wechsel des Schuljahres noch offen ist. Die Seite nennt, ob die Ferien eingetragen sind, und zählt offene Anträge

@@ -150,9 +150,10 @@ const unsicherVon = (k: FachKennzahlen): boolean => k.anmeldung.letzteAnmeldung 
 
 const maxTag = (tage: readonly (string | null)[]): string | null => tage.filter((t): t is string => !!t).sort().at(-1) ?? null;
 
-function uebersichtHinweis(h: FachHinweis, zeilen: ReadonlyMap<string, { schluessel: string; name: string }>): UebersichtHinweis {
+/** Ein Hinweis über alle Fächer nennt bei einer Zeile mit nur einem Konto dessen Fach (`einFach`), denn nur daraus stammen seine Zahlen */
+function uebersichtHinweis(h: FachHinweis, zeilen: ReadonlyMap<string, { schluessel: string; name: string; einFach?: string | null }>): UebersichtHinweis {
   const z = h.kindId ? zeilen.get(h.kindId) : undefined;
-  return { regel: h.regel, zeile: z?.schluessel ?? null, name: z?.name ?? null, fach: h.fach, positiv: h.positiv, text: h.text };
+  return { regel: h.regel, zeile: z?.schluessel ?? null, name: z?.name ?? null, fach: h.fach ?? z?.einFach ?? null, positiv: h.positiv, text: h.text };
 }
 
 // ---------------------------------------------------------------------------
@@ -203,7 +204,7 @@ export function fuehreKlasseZusammen(e: KlasseEingabe): KlasseGesamt {
 
   const eingaben = new Map<string, KindEingabe>();
   const zeilen: MatrixZeile[] = [];
-  const nachKey = new Map<string, { schluessel: string; name: string }>();
+  const nachKey = new Map<string, { schluessel: string; name: string; einFach: string | null }>();
   for (const z of rohe.values()) {
     const faecherDesKindes: KindFach[] = teile.map((t) => {
       const k = z.je.get(t.fach) ?? null;
@@ -213,7 +214,7 @@ export function fuehreKlasseZusammen(e: KlasseEingabe): KlasseGesamt {
       return { fach: t.fach, imEinsatz: einsatz, verknuepft, kennzahlen: k?.kennzahlen ?? null, zugewiesen: k ? warZugewiesen(k.kennzahlen) : false };
     });
     eingaben.set(z.schluessel, { kindId: z.schluessel, faecher: faecherDesKindes });
-    nachKey.set(z.schluessel, { schluessel: z.schluessel, name: z.name });
+    nachKey.set(z.schluessel, { schluessel: z.schluessel, name: z.name, einFach: z.je.size === 1 ? [...z.je.keys()][0]! : null });
     const zellen = faecherDesKindes.map((f) => matrixZelle(f.fach, f.kennzahlen, zustandImFach(f, heute, kal), heute, kal));
     const aktiv = zellen.filter((c) => c?.zustand === "aktiv").length;
     const unsichere = [...z.je.values()].map((k) => unsicherVon(k.kennzahlen));
@@ -454,7 +455,7 @@ export function fuehreBoegenZusammen(e: BogenEingabe): GespraechsbogenAntwort {
   return {
     klasse: e.klasse, heute, stand: e.stand,
     zeitraum: zeitraumAus(zeitraeume),
-    faecher: teile.map((t) => ({ fach: t.fach, status: t.status, stand: t.stand, veraltet: t.veraltet })),
+    faecher: teile.map((t) => ({ fach: t.fach, status: t.status, stand: t.stand, veraltet: t.veraltet, imEinsatz: imEinsatz(t) })),
     boegen,
   };
 }

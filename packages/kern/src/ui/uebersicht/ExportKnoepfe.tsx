@@ -32,7 +32,7 @@ export function ExportKnoepfe({ adresse, mitPseudo, pseudoStandard = false }: { 
     }
   }
   return (
-    <div className="ue-export no-print" ref={huelle}>
+    <div className="ue-export" ref={huelle}>
       <button type="button" className="button secondary" aria-expanded={offen} aria-haspopup="true" onClick={() => setOffen(!offen)}><Download size={18} aria-hidden="true" /> Exportieren <ChevronDown size={16} aria-hidden="true" /></button>
       {offen && (
         <div className="ue-export-menue" role="group" aria-label="Exportieren">

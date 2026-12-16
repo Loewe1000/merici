@@ -14,7 +14,7 @@ mitgelieferten Schriften und die wichtigsten Bibliotheken mit ihren Lizenzen. Di
 | [OpenDyslexic](https://opendyslexic.org/) | wählbare Lesehilfe | SIL Open Font License 1.1 | `apps/*/src/assets/fonts/OpenDyslexic-*.woff2` |
 | [STIX Two Math](https://github.com/stipub/stixfonts) | Formelsatz (Mathe, Physik) | SIL Open Font License 1.1 | `apps/merici-mathe`, `apps/merici-physik`: `src/assets/fonts/STIXTwoMath-Regular.woff2` |
 | [Fira Math](https://github.com/firamath/firamath) | Formelsatz (Alternative) | SIL Open Font License 1.1 | `apps/merici-mathe`, `apps/merici-physik`: `src/assets/fonts/FiraMath-Regular.woff2` |
-| [Source Sans 3](https://github.com/adobe-fonts/source-sans) | PDF-Ausgabe (Typst) | SIL Open Font License 1.1 | `apps/*/server/typst/fonts/SourceSans3-VariableFont_wght.ttf` |
+| [Source Sans 3](https://github.com/adobe-fonts/source-sans) | PDF-Ausgabe (Typst) | SIL Open Font License 1.1 | `apps/*/server/typst/fonts/` und `packages/kern/typst/fonts/`: `SourceSans3-VariableFont_wght.ttf` |
 | [New Computer Modern Sans Math](https://ctan.org/pkg/newcomputermodern) | Formelsatz (Alternative) | GUST Font License (LPPL-nah) | `apps/merici-mathe`, `apps/merici-physik`: `src/assets/fonts/NewCMSansMath-Regular.woff2` |
 
 Die SIL Open Font License 1.1 erlaubt die freie Nutzung, Weitergabe und Einbettung der Schriften, solange die Schriften

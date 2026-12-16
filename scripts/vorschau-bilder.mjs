@@ -1,15 +1,17 @@
 // Screenshots der neuen Seiten der einheitlichen Anmeldung aus der lokalen Vorschau (scripts/vorschau-konto.sh start), mit erfundenen Daten.
-//   node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|abmelden|alle] [--nur <muster>] [--breiten 1280,1024,768]
+//   node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|abmelden|druck|alle] [--nur <muster>] [--breiten 1280,1024,768]
 // Sätze: „verwaltung“ (Standard: Verwaltung an der Wurzel und was sich dafür in den Fächern, der Startseite und „Mein Konto“ ändert) und
 // „anmeldung“ (Anmeldeseiten, Anmeldecodes, Mitteilungen); --satz alle nimmt beide. „abmelden“ ist der Teil von „verwaltung“ zum Abmelden nach
-// Inaktivität (Paket 19) allein.
+// Inaktivität (Paket 19) allein, „druck“ der Teil mit einem PDF vom Server (`pdf`).
 // Je Rolle (personen.json der Vorschau, dazu abgemeldet) wird neu angemeldet (ohne Passwort, über den Steuer-Port der Vorschau), dann entstehen
 // ganzseitige PNGs in 1280 (Laptop), 1024 (iPad quer) und 768 (iPad hoch), ohne --breiten die Seiten der Kinder (Rolle „kind“ oder `schmal`) dazu in
 // 390 (Telefon). `server` wählt einen der Vergleiche der Vorschau: „ausfall“ (Physik
 // antwortet nicht) oder „einzel“ (Mathe als Einzel-Container ohne Konto-Schalter).
 // Druckansichten (`druck`) kommen als PDF (A4 quer, mit `druck: "hoch"` A4 hoch; eine eigene @page-Größe der Seite gilt wie im Browser) und als PNG
 // (Druckmedium), mit „hoch“ oder `druckSchritt` nach `schritt`. Hochformat zusätzlich je Druckseite in Graustufen (pdftoppm, wenn vorhanden).
-// `seitenzahl` prüft die Zahl der Druckseiten. `erwartet` nennt einen gewollten Zustand („kein-zugriff“, „rechnet“): Er gilt nicht als Fehler, sein
+// `pdf` (Gesprächsbögen, Elternabend, Kind, Klasse, Schule, Schuljahr) klickt nach `schritt` auf den Druckknopf der Seite und sichert das PDF, das der
+// Server setzt (Typst), dazu jede Seite in Farbe und in Graustufen; `pdf: /…/` wählt den Knopf. Nachgestellte Antworten kennt der Server nicht, solche
+// Bilder haben kein PDF. `seitenzahl` prüft die Zahl der Druckseiten. `erwartet` nennt einen gewollten Zustand („kein-zugriff“, „rechnet“): Er gilt nicht als Fehler, sein
 // Fehlen schon. `antworten` ersetzt Antworten des Servers, als Objekt oder als Funktion der Route. Am Ende steht index.md im Zielordner.
 // Abmelden nach Inaktivität (Paket 19): Die Frist ist echt, der Steuer-Port der Vorschau kürzt nur die verbleibende Zeit (`bald`); vor jeder Seite gilt
 // wieder die volle Frist. Nach einem abgelaufenen Bild (`erwartet: "abgelaufen"`) meldet sich die Rolle neu an. `zeigt` nennt Text, der im Bild stehen muss.
@@ -29,7 +31,7 @@ import { createRequire } from "node:module";
 const argumente = process.argv.slice(2);
 const wert = (name) => { const i = argumente.indexOf(name); return i >= 0 ? argumente[i + 1] : undefined; };
 const ziel = wert("--ziel");
-if (!ziel) { console.error("Aufruf: node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|abmelden|alle] [--nur <muster>] [--breiten 1280,1024,768]"); process.exit(2); }
+if (!ziel) { console.error("Aufruf: node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|abmelden|druck|alle] [--nur <muster>] [--breiten 1280,1024,768]"); process.exit(2); }
 const nur = wert("--nur") ? new RegExp(wert("--nur"), "i") : null;
 const satz = wert("--satz") ?? "verwaltung";
 const BREITEN = (wert("--breiten") ?? "1280,1024,768").split(",").map(Number).filter(Boolean);
@@ -211,7 +213,7 @@ const kinderAnkreuzen = (n) => async (seite) => {
   await seite.locator(".gb-kinder input").first().waitFor({ timeout: 90000 });
   for (let i = 0; i < n; i++) await seite.locator(".gb-kinder input").nth(i).check();
 };
-/** Drei Kinder auswählen, Bögen laden, zum zweiten blättern und „Alle drucken“ wählen (der Druckdialog selbst bleibt aus, das PDF macht das Skript) */
+/** Drei Kinder auswählen, Bögen laden, zum zweiten blättern (das PDF aller drei holt `pdf`) */
 const bogenMehrere = async (seite) => {
   await kinderAnkreuzen(3)(seite);
   await seite.getByRole("button", { name: /Bögen vorbereiten/ }).click();
@@ -219,8 +221,6 @@ const bogenMehrere = async (seite) => {
   // breit steht die Liste der Kinder da, schmal „Weiter“
   const weiter = seite.getByRole("button", { name: "Weiter", exact: true });
   await (await weiter.isVisible() ? weiter : seite.locator(".gb-liste button").nth(1)).click();
-  await seite.evaluate(() => { window.print = () => {}; });
-  await seite.getByRole("button", { name: /^Alle \d+ Bögen drucken/ }).click();
   await seite.waitForTimeout(300);
 };
 /**
@@ -247,19 +247,39 @@ const rechnetNoch = (fach) => {
 };
 const BOGEN_API = "**/api/verwaltung/uebersicht/bogen*";
 const sperreDa = (blatt, sperre) => async (seite) => { await seite.locator(blatt).waitFor({ timeout: 90000 }); await seite.locator(sperre).waitFor(); await seite.waitForTimeout(300); };
+/** Ein Kind mit genau so vielen Fächern öffnen (die Schlüssel wechseln je Vorschau): einmal alle Bögen der Klasse laden, dann den Bogen dieses Kindes */
+const kindMitFaechern = {};
+const bogenMitFaechern = (anzahl, danach = bogenDa) => async (seite) => {
+  if (!kindMitFaechern[anzahl]) {
+    const felder = seite.locator(".gb-kinder input");
+    await felder.first().waitFor({ timeout: 90000 });
+    await kinderAnkreuzen(await felder.count())(seite);
+    const antwort = seite.waitForResponse((r) => r.ok() && r.request().method() === "POST" && new URL(r.url()).pathname.endsWith("/uebersicht/bogen"), { timeout: 90000 });
+    await seite.getByRole("button", { name: /Bögen vorbereiten/ }).click();
+    for (const b of (await (await antwort).json()).boegen) if (!b.ohneDaten) kindMitFaechern[b.faecher.length] ??= b.schluessel;
+    if (!kindMitFaechern[anzahl]) throw new Error(`kein Kind mit ${anzahl} Fächern`);
+  }
+  await seite.goto("about:blank");
+  await seite.goto(`${ADRESSE}${bogenIn(leitung.key, kindMitFaechern[anzahl])}`, { waitUntil: "load" });
+  await danach(seite);
+};
+const boegenVorbereiten = (n) => async (seite) => { await kinderAnkreuzen(n)(seite); await seite.getByRole("button", { name: /Bögen vorbereiten/ }).click(); await bogenDa(seite); };
 const BOEGEN = [["klassenleitung", leitung, leitung.kind], ["admin", klasseVorschau, personen.kindMitKonto]].flatMap(([rolle, klasse, kind]) => [
   { id: "bogen-auswahl", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen, Auswahl der Kinder (leer)" },
   { id: "bogen-auswahl-gewaehlt", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen, fünf Kinder gewählt", schritt: kinderAnkreuzen(5) },
-  { id: "bogen-kind", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen eines Kindes, unverändert", schritt: bogenDa, druck: "hoch" },
-  { id: "bogen-bearbeitet", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, bearbeitet (Thema entfernt, Texte ausgefüllt)", schritt: bogenAnpassen, druck: "hoch" },
-  { id: "bogen-mehrere", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen für drei Kinder, zweiter Bogen", schritt: bogenMehrere, druck: "hoch" },
-  ...(klasse.ohneVerknuepfung ? [{ id: "bogen-nicht-verknuepft", rolle, pfad: bogenIn(klasse.key, klasse.ohneVerknuepfung), seite: "18 Gesprächsbogen eines nicht verknüpften Kindes", schritt: bogenDa, druck: "hoch" }] : []),
+  { id: "bogen-kind", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen eines Kindes, unverändert", schritt: bogenDa, pdf: true, seitenzahl: 1 },
+  { id: "bogen-bearbeitet", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, bearbeitet (Thema entfernt, Texte ausgefüllt)", schritt: bogenAnpassen, pdf: true, seitenzahl: 1 },
+  { id: "bogen-mehrere", rolle, pfad: bogenIn(klasse.key), seite: "18 Gesprächsbögen für drei Kinder, zweiter Bogen", schritt: bogenMehrere, pdf: /^Alle \d+ Bögen drucken/, seitenzahl: 3 },
+  ...(klasse.ohneVerknuepfung ? [{ id: "bogen-nicht-verknuepft", rolle, pfad: bogenIn(klasse.key, klasse.ohneVerknuepfung), seite: "18 Gesprächsbogen eines nicht verknüpften Kindes", schritt: bogenDa, pdf: true, seitenzahl: 1 }] : []),
   // das Kind ohne Daten gibt es nur in Klasse 7a (Plattform-Admins sehen alle Klassen)
-  { id: "bogen-ohne-daten", rolle, pfad: bogenIn(leitung.key, leitung.ohneDaten), seite: "18 Gesprächsbogen eines Kindes ohne Daten", schritt: bogenDa, druck: "hoch" },
-  { id: "bogen-ausfall", server: "ausfall", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, Physik nicht erreichbar", schritt: bogenDa, druck: "hoch" },
+  { id: "bogen-ohne-daten", rolle, pfad: bogenIn(leitung.key, leitung.ohneDaten), seite: "18 Gesprächsbogen eines Kindes ohne Daten", schritt: bogenDa, pdf: true, seitenzahl: 1 },
+  { id: "bogen-ausfall", server: "ausfall", rolle, pfad: bogenIn(klasse.key, kind), seite: "18 Gesprächsbogen, Physik nicht erreichbar", schritt: bogenDa, pdf: true, seitenzahl: 1 },
 ]).concat([
-  { id: "bogen-alle-bloecke", rolle: "klassenleitung", pfad: bogenIn(leitung.key, leitung.kind), seite: "18 Gesprächsbogen, alle Blöcke an, sonst unverändert", schritt: bogenAlleBloecke, druck: "hoch" },
-  { id: "bogen-lang", rolle: "klassenleitung", pfad: bogenIn(leitung.key, leitung.kind), seite: "18 Gesprächsbogen, alle Blöcke und lange Texte", schritt: bogenLang, druck: "hoch" },
+  { id: "bogen-alle-bloecke", rolle: "klassenleitung", pfad: bogenIn(leitung.key, leitung.kind), seite: "18 Gesprächsbogen, alle Blöcke an, sonst unverändert", schritt: bogenAlleBloecke, pdf: true },
+  { id: "bogen-lang", rolle: "klassenleitung", pfad: bogenIn(leitung.key, leitung.kind), seite: "18 Gesprächsbogen, alle Blöcke und lange Texte", schritt: bogenLang, pdf: true },
+  ...[2, 3, 4].map((n) => ({ id: `bogen-${n}-faecher`, rolle: "klassenleitung", pfad: bogenIn(leitung.key), seite: `18 Gesprächsbogen eines Kindes mit ${n} Fächern, unverändert`, schritt: bogenMitFaechern(n), pdf: true, seitenzahl: 1 })),
+  { id: "bogen-4-faecher-lang", rolle: "klassenleitung", pfad: bogenIn(leitung.key), seite: "18 Gesprächsbogen mit 4 Fächern, alle Blöcke und lange Texte", schritt: bogenMitFaechern(4, (seite) => bogenLang(seite)), pdf: true },
+  { id: "bogen-28-kinder", rolle: "klassenleitung", pfad: bogenIn(leitung.key), seite: "18 Gesprächsbögen für 28 Kinder", schritt: boegenVorbereiten(28), pdf: /^Alle \d+ Bögen drucken/, seitenzahl: 28 },
   { id: "bogen-verlassen", rolle: "klassenleitung", pfad: bogenIn(leitung.key, leitung.kind), seite: "18 Gesprächsbogen, Rückfrage vor dem Verlassen mit Änderungen", schritt: bogenVerlassen, ansicht: true },
   { id: "bogen-rechnet", rolle: "admin", pfad: bogenIn(klasseVorschau.key, personen.kindMitKonto), seite: "18 Gesprächsbogen, Informatik rechnet noch (nachgestellt)", antworten: () => ({ [BOGEN_API]: rechnetNoch("informatik") }), schritt: sperreDa(".gb-mitte .gb-blatt", "#gb-sperre"), erwartet: "rechnet" },
 ]);
@@ -288,17 +308,18 @@ const langeKapitel = async (route) => {
 };
 const elternabendVoll = async (seite) => {
   await elternabendDa(seite);
-  await seite.locator(".ea-blatt textarea").fill("Kurze Übungszeiten an mehreren Tagen passen gut in den Alltag.\n".repeat(4) + "Fragen Sie gern nach, woran Ihr Kind gerade arbeitet und was schon gut gelingt. ".repeat(4));
+  await seite.locator(".ea-blatt textarea").fill("Kurze Übungszeiten an mehreren Tagen passen gut in den Alltag.\n".repeat(4) + "Fragen Sie gern nach, woran Ihr Kind gerade arbeitet und was schon gut gelingt. ".repeat(3));
   await seite.waitForTimeout(300);
 };
 const elternabendIn = (key) => vw(`/uebersicht/elternabend/${enc(key)}`);
 const ELTERNABEND = [["klassenleitung", leitung], ["admin", klasseVorschau]].flatMap(([rolle, klasse]) => [
-  { id: "elternabend", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, vier Fächer, unverändert", schritt: elternabendDa, druck: "hoch", seitenzahl: 1 },
-  { id: "elternabend-bearbeitet", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, bearbeitet", schritt: elternabendAnpassen, druck: "hoch", seitenzahl: 1 },
-  { id: "elternabend-ausfall", server: "ausfall", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, Physik nicht erreichbar", schritt: elternabendDa, druck: "hoch", seitenzahl: 1 },
+  { id: "elternabend", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, vier Fächer, unverändert", schritt: elternabendDa, pdf: true, seitenzahl: 1 },
+  { id: "elternabend-bearbeitet", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, bearbeitet", schritt: elternabendAnpassen, pdf: true, seitenzahl: 1 },
+  { id: "elternabend-ausfall", server: "ausfall", rolle, pfad: elternabendIn(klasse.key), seite: "18 Blatt für den Elternabend, Physik nicht erreichbar", schritt: elternabendDa, pdf: true, seitenzahl: 1 },
 ]).concat([
-  { id: "elternabend-lang", rolle: "admin", pfad: elternabendIn(klasseVorschau.key), seite: "18 Blatt für den Elternabend, vier Fächer mit fünf langen Kapiteln und vollem Elterntext (nachgestellt)", antworten: () => ({ "**/api/verwaltung/uebersicht/klasse/*/elternabend*": langeKapitel }), schritt: elternabendVoll, druck: "hoch", seitenzahl: 1 },
-  { id: "elternabend-ein-fach", rolle: "admin", pfad: elternabendIn(klasseKey("Klasse5b")), seite: "18 Blatt für den Elternabend, Klasse 5b mit einem Fach", schritt: elternabendDa, druck: "hoch", seitenzahl: 1 },
+  { id: "elternabend-lang", rolle: "admin", pfad: elternabendIn(klasseVorschau.key), seite: "18 Blatt für den Elternabend, vier Fächer mit fünf langen Kapiteln und vollem Elterntext (nachgestellt)", antworten: () => ({ "**/api/verwaltung/uebersicht/klasse/*/elternabend*": langeKapitel }), schritt: elternabendVoll },
+  { id: "elternabend-text-lang", rolle: "admin", pfad: elternabendIn(klasseVorschau.key), seite: "18 Blatt für den Elternabend, vier Fächer und voller Elterntext", schritt: elternabendVoll, pdf: true, seitenzahl: 1 },
+  { id: "elternabend-ein-fach", rolle: "admin", pfad: elternabendIn(klasseKey("Klasse5b")), seite: "18 Blatt für den Elternabend, Klasse 5b mit einem Fach", schritt: elternabendDa, pdf: true, seitenzahl: 1 },
   { id: "elternabend-zu-wenige", rolle: "admin", pfad: elternabendIn(klasseKey("Klasse6d")), seite: "18 Blatt für den Elternabend, Klasse 6d mit zu wenigen Kindern", schritt: (seite) => seite.getByText(/zu wenige Kinder/).first().waitFor({ timeout: 90000 }) },
   { id: "elternabend-rechnet", rolle: "admin", pfad: elternabendIn(klasseVorschau.key), seite: "18 Blatt für den Elternabend, Musik rechnet noch (nachgestellt)", antworten: () => ({ "**/api/verwaltung/uebersicht/klasse/*/elternabend*": rechnetNoch("musik") }), schritt: sperreDa(".gb-mitte .ea-blatt", "#ea-sperre"), erwartet: "rechnet" },
 ]);
@@ -425,18 +446,18 @@ const VERWALTUNG = [
   { id: "konten-person-codes", rolle: "admin", pfad: vw("/konten"), seite: "2 Konten, Personen: ein Kind gesucht (zwei Anmeldecodes)", schritt: personSuchen, element: "section[aria-labelledby=ka-personen]" },
   { id: "klassenleitung", rolle: "admin", pfad: vw("/klassenleitung"), seite: "3 Klassenleitung (Anträge, Eintragen, Rechte)" },
   { id: "uebersicht", rolle: "admin", pfad: vw("/uebersicht"), seite: "4 Klassen und Kinder, Start" },
-  { id: "uebersicht-schule", rolle: "admin", pfad: vw("/uebersicht/schule"), seite: "4 Klassen und Kinder, Schule", druck: true },
-  { id: "uebersicht-klasse-hinweise", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Hinweise der Woche", druck: true },
-  { id: "uebersicht-klasse-matrix", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Matrix", schritt: wartenAufReiter("Matrix"), druck: true, druckSchritt: true },
+  { id: "uebersicht-schule", rolle: "admin", pfad: vw("/uebersicht/schule"), seite: "4 Klassen und Kinder, Schule", pdf: true },
+  { id: "uebersicht-klasse-hinweise", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Hinweise der Woche", pdf: true },
+  { id: "uebersicht-klasse-matrix", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Matrix", schritt: wartenAufReiter("Matrix"), pdf: true },
   { id: "uebersicht-klasse-matrix-offen", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Matrix: schmal mit einem aufgeklappten Kind, nach dem Sprung zu den Konten ohne Verknüpfung", schritt: async (p) => {
     await wartenAufReiter("Matrix")(p);
     const klappe = p.locator(".ue-klappe").first();
     if (await klappe.isVisible()) await klappe.click();
     await p.locator(".ue-sprungmarke").click();
   } },
-  { id: "uebersicht-klasse-zusammenfassung", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Zusammenfassung", schritt: wartenAufReiter("Zusammenfassung") },
+  { id: "uebersicht-klasse-zusammenfassung", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Klasse 7c, Zusammenfassung", schritt: wartenAufReiter("Zusammenfassung"), pdf: true },
   { id: "uebersicht-klasse-10c-matrix", rolle: "admin", pfad: klasseIn(klasseKey("Klasse10c")), seite: "4 Klasse 10c (zwei Fächer, eines ohne Zuweisung), Matrix", schritt: wartenAufReiter("Matrix") },
-  { id: "uebersicht-kind", rolle: "admin", pfad: vw(`/uebersicht/kind/${enc(personen.kindMitKonto)}`), seite: "4 Ein Kind über alle Fächer", druck: true },
+  { id: "uebersicht-kind", rolle: "admin", pfad: vw(`/uebersicht/kind/${enc(personen.kindMitKonto)}`), seite: "4 Ein Kind über alle Fächer", pdf: true },
   { id: "uebersicht-kind-aus-klasse", rolle: "admin", pfad: klasseIn(klasseVorschau.key), seite: "4 Ein Kind, über die Klasse geöffnet (Knopf „Gesprächsbogen“)", schritt: async (seite) => {
     await wartenAufReiter("Matrix")(seite);
     await seite.locator("a[href*='/uebersicht/kind/']:visible").first().click();
@@ -453,8 +474,8 @@ const VERWALTUNG = [
   { id: "aenderungen", rolle: "admin", pfad: vw("/zugriffe/aenderungen"), seite: "9 Protokolle, Reiter Änderungen (mit Person, automatisch, nicht erfasst)", druck: "hoch" },
   { id: "aenderungen-gefiltert", rolle: "admin", pfad: vw("/zugriffe/aenderungen"), seite: "9 Protokolle, Reiter Änderungen, nach einem Vorgang gefiltert", schritt: (seite) => waehle(seite, "Vorgang", "Rolle im Fach vergeben") },
   { id: "aenderungen-leer", rolle: "admin", pfad: vw("/zugriffe/aenderungen"), seite: "9 Protokolle, Reiter Änderungen ohne Einträge", schritt: async (seite) => { await waehle(seite, "Vorgang", "Person in allen Fächern gelöscht"); await waehle(seite, "Vorgang", "Ohne zweite Bestätigung ausgeführt"); await seite.getByText("Keine Änderungen in diesem Zeitraum.").waitFor(); } },
-  { id: "schuljahr", rolle: "admin", pfad: vw("/schuljahr"), seite: "6 Schuljahr, offene Punkte zuerst", druck: "hoch" },
-  { id: "schuljahr-erledigt", rolle: "admin", pfad: vw("/schuljahr"), seite: "6 Schuljahr, alles erledigt (nachgestellt)", antworten: { "**/api/verwaltung/schuljahr": SCHULJAHR_ERLEDIGT }, druck: "hoch" },
+  { id: "schuljahr", rolle: "admin", pfad: vw("/schuljahr"), seite: "6 Schuljahr, offene Punkte zuerst", pdf: true },
+  { id: "schuljahr-erledigt", rolle: "admin", pfad: vw("/schuljahr"), seite: "6 Schuljahr, alles erledigt (nachgestellt)", antworten: { "**/api/verwaltung/schuljahr": SCHULJAHR_ERLEDIGT } },
   ...[["/kalender", "Schulkalender"], ["/mitteilungen", "Mitteilungen"], ["/email", "E-Mails"], ["/anmeldung", "Anmeldung mit Schulname"], ["/betrieb", "Betrieb"]]
     .map(([teil, name]) => ({ id: `einstellungen${teil.replace("/", "-")}`, rolle: "admin", pfad: vw(`/einstellungen${teil}`), seite: `6 Einstellungen, Reiter ${name}` })),
   { id: "einstellungen-ferien-vorschau", rolle: "admin", pfad: vw("/einstellungen/kalender"), seite: "6 Einstellungen, Schulkalender mit Vorschau des Ferien-Abrufs", antworten: FERIEN_VORSCHAU, schritt: knopf(/abrufen|OpenHolidays/i), element: "section[aria-labelledby=vw-kalender]" },
@@ -485,7 +506,7 @@ const VERWALTUNG = [
   // Klassenlehrkraft
   { id: "verwaltung", rolle: "klassenleitung", pfad: vw(), seite: "1 Verwaltung, Startansicht einer Klassenlehrkraft" },
   { id: "uebersicht", rolle: "klassenleitung", pfad: vw("/uebersicht"), seite: "4 Klassen und Kinder, Start einer Klassenlehrkraft" },
-  { id: "uebersicht-klasse", rolle: "klassenleitung", pfad: klasseIn(leitung.key), seite: "4 Eigene Klasse 7a, Hinweise der Woche", druck: true },
+  { id: "uebersicht-klasse", rolle: "klassenleitung", pfad: klasseIn(leitung.key), seite: "4 Eigene Klasse 7a, Hinweise der Woche", pdf: true },
   { id: "uebersicht-klasse-matrix", rolle: "klassenleitung", pfad: klasseIn(leitung.key), seite: "4 Eigene Klasse 7a, Matrix", schritt: wartenAufReiter("Matrix") },
   { id: "uebersicht-kind", rolle: "klassenleitung", pfad: vw(`/uebersicht/kind/${enc(leitung.kind)}`), seite: "4 Ein Kind der eigenen Klasse" },
   { id: "klasse-im-fach", rolle: "klassenleitung", pfad: hash(`/lehrkraft/klasse/${enc(leitung.matheId)}/uebersicht`), seite: "15 Klassenseite in Mathe mit „Diese Klasse in allen Fächern“" },
@@ -494,7 +515,7 @@ const VERWALTUNG = [
   // Schulleitung
   { id: "verwaltung", rolle: "schulleitung", pfad: vw(), seite: "1 Verwaltung, Startansicht der Schulleitung" },
   { id: "uebersicht", rolle: "schulleitung", pfad: vw("/uebersicht"), seite: "4 Klassen und Kinder, Start der Schulleitung" },
-  { id: "uebersicht-schule", rolle: "schulleitung", pfad: vw("/uebersicht/schule"), seite: "4 Schulübersicht in der engen Fassung", druck: true },
+  { id: "uebersicht-schule", rolle: "schulleitung", pfad: vw("/uebersicht/schule"), seite: "4 Schulübersicht in der engen Fassung", pdf: true },
   // Lehrkraft ohne Sonderrecht
   { id: "verwaltung", rolle: "lehrkraft", pfad: vw(), seite: "1 Verwaltung einer Lehrkraft ohne Sonderrecht" },
   { id: "startseite", rolle: "lehrkraft", pfad: "/", seite: "16 Startseite einer Lehrkraft mit Link „Verwaltung“" },
@@ -558,7 +579,7 @@ const ANMELDUNG = [
   { id: "start-ohne-fach-ipad", rolle: "kind", pfad: "/", seite: "Startseite ohne Fach auf dem iPad in Safari: Hinweis zum Installieren der Merici-App", ua: IPAD },
 ];
 
-const SEITEN = satz === "abmelden" ? ABMELDEN : satz === "alle" ? [...VERWALTUNG, ...ANMELDUNG] : satz === "anmeldung" ? ANMELDUNG : VERWALTUNG;
+const SEITEN = satz === "abmelden" ? ABMELDEN : satz === "druck" ? VERWALTUNG.filter((s) => s.pdf) : satz === "alle" ? [...VERWALTUNG, ...ANMELDUNG] : satz === "anmeldung" ? ANMELDUNG : VERWALTUNG;
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 
@@ -610,6 +631,16 @@ async function anmelden(kontext, rolle, server) {
   await seite.waitForURL((u) => u.href.startsWith(basis) && !u.pathname.includes("/auth/"), { timeout: 20000 });
   await ruhe(seite);
   await seite.close();
+}
+
+/** jede Druckseite als PNG, in Farbe oder in Graustufen wie aus einem Schwarzweißdrucker */
+function seitenBilder(pdf, s, rolle, format, art) {
+  const dir = path.dirname(pdf);
+  const stamm = `${s.id}-druck-${art}`;
+  for (const alt of fs.readdirSync(dir)) if (alt.startsWith(`${stamm}-`)) fs.rmSync(path.join(dir, alt));
+  const r = spawnSync("pdftoppm", ["-r", "100", ...(art === "grau" ? ["-gray"] : []), "-png", pdf, path.join(dir, stamm)], { encoding: "utf8" });
+  if (r.status !== 0) { console.log("  ohne Seitenbilder (pdftoppm fehlt oder scheitert)"); return; }
+  for (const n of fs.readdirSync(dir).filter((x) => x.startsWith(`${stamm}-`)).sort()) zeilen.push({ seite: `${s.seite} (${art === "grau" ? "Graustufen" : "Farbe"}, Seite ${/(\d+)\.png$/.exec(n)[1]})`, rolle, breite: format, datei: path.relative(ziel, path.join(dir, n)), hinweise: [] });
 }
 
 const gruppen = [...new Set(SEITEN.map((s) => `${s.server ?? "haupt"} ${s.rolle}`))].map((g) => g.split(" "));
@@ -714,6 +745,41 @@ for (const [server, rolle] of gruppen) {
         }
       }
     }
+    if (s.pdf) {
+      // PDF vom Server: Knopf der Seite, Antwort der Druckroute abfangen. Die Seite öffnet dafür einen Tab, er wird gleich wieder geschlossen.
+      try {
+        await setzeRest();
+        await seite.setViewportSize({ width: 1280, height: 800 });
+        await seite.goto("about:blank");
+        await seite.goto(`${ADRESSE}${s.pfad}`, { waitUntil: "load" });
+        await ruhe(seite);
+        if (s.schritt) await s.schritt(seite);
+        const drucke = async () => (await Promise.all([
+          seite.waitForResponse((r) => r.request().method() === "POST" && /\/druck(\/|$)/.test(new URL(r.url()).pathname), { timeout: 60000 }),
+          seite.getByRole("button", { name: s.pdf === true ? /drucken$/i : s.pdf }).first().click({ timeout: 10000 }),
+        ]))[0];
+        let antwort = await drucke();
+        // viele Bilder in kurzer Zeit: die Drosselung der Ansichten abwarten
+        for (let i = 0; i < 4 && antwort.status() === 429; i++) { await seite.waitForTimeout(16000); antwort = await drucke(); }
+        if (!antwort.ok()) throw new Error(`Antwort ${antwort.status()}: ${(await antwort.text()).slice(0, 200)}`);
+        const dir = path.join(ziel, rolle);
+        const pdf = path.join(dir, `${s.id}-druck.pdf`);
+        fs.writeFileSync(pdf, await antwort.body());
+        await seite.getByText(/Das PDF ist/).first().waitFor({ timeout: 10000 });
+        for (const p of kontext.pages()) if (p !== hauptseite && p !== seite) await p.close().catch(() => {});
+        const anzahl = (fs.readFileSync(pdf, "latin1").match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length;
+        const name = /filename="([^"]+)"/.exec(antwort.headers()["content-disposition"] ?? "")?.[1] ?? "ohne Namen";
+        const pdfHinweise = [name, `${anzahl} ${anzahl === 1 ? "Seite" : "Seiten"}`];
+        if (s.seitenzahl && anzahl !== s.seitenzahl) { pdfHinweise.push(`erwartet: ${s.seitenzahl}`); fehler++; }
+        zeilen.push({ seite: `${s.seite} (PDF vom Server)`, rolle, breite: "A4", datei: path.relative(ziel, pdf), hinweise: pdfHinweise });
+        console.log(`${rolle}/${s.id} PDF (${pdfHinweise.join(", ")})`);
+        seitenBilder(pdf, s, rolle, "A4", "farbe");
+        seitenBilder(pdf, s, rolle, "A4", "grau");
+      } catch (e) {
+        console.error(`  PDF ${rolle}/${s.id}: ${e.message.split("\n")[0]}`);
+        fehler++;
+      }
+    }
     if (s.druck) {
       // Druckansicht: A4 quer oder hoch, Druckmedium wie beim Drucken aus dem Browser
       const hoch = s.druck === "hoch";
@@ -736,14 +802,7 @@ for (const [server, rolle] of gruppen) {
       zeilen.push({ seite: `${s.seite} (Druckmedium, PNG)`, rolle, breite: format, datei: path.relative(ziel, png), hinweise: [] });
       zeilen.push({ seite: `${s.seite} (PDF)`, rolle, breite: format, datei: path.relative(ziel, pdf), hinweise: druckHinweise });
       console.log(`${rolle}/${s.id} Druck (${druckHinweise.join(", ")})`);
-      if (hoch) {
-        // je Druckseite in Graustufen, wie aus einem Schwarzweißdrucker
-        const grau = `${s.id}-druck-grau`;
-        for (const alt of fs.readdirSync(dir)) if (alt.startsWith(`${grau}-`)) fs.rmSync(path.join(dir, alt));
-        const r = spawnSync("pdftoppm", ["-r", "110", "-gray", "-png", pdf, path.join(dir, grau)], { encoding: "utf8" });
-        if (r.status !== 0) console.log("  ohne Graustufen (pdftoppm fehlt oder scheitert)");
-        else for (const n of fs.readdirSync(dir).filter((x) => x.startsWith(`${grau}-`)).sort()) zeilen.push({ seite: `${s.seite} (Graustufen, Seite ${/(\d+)\.png$/.exec(n)[1]})`, rolle, breite: format, datei: path.relative(ziel, path.join(dir, n)), hinweise: [] });
-      }
+      if (hoch) seitenBilder(pdf, s, rolle, format, "grau");
       await seite.emulateMedia({ media: "screen" });
     }
     for (const muster of Object.keys(antworten)) await seite.unroute(muster);

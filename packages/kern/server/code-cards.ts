@@ -1,13 +1,9 @@
 // Karten für Anmelde- und Einladungscodes als PDF (Typst, packages/kern/typst/codekarten.typ). Der Browser schickt die
 // fertigen Kartentexte samt Code (die Codes stehen nur dort im Klartext, in der Datenbank liegt nur ihr HMAC), der Server
-// baut daraus QR-Codes und das PDF und vergisst beides sofort wieder. Typst läuft wie beim Gesprächsbogen: eigenes
-// Arbeitsverzeichnis als --root, nur mitgelieferte Schriften, Zeitlimit, ohne Shell; Eingaben nur als JSON-Werte.
-import { execFile } from "node:child_process";
+// baut daraus QR-Codes und das PDF und vergisst beides sofort wieder (typst-lauf.ts).
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { HttpError } from "./errors.ts";
-import { KERN_TYPST_DIR } from "./typst-vorlagen.ts";
+import { typstPdf } from "./typst-lauf.ts";
 import { qrSvg } from "../src/ui/qr-svg.ts";
 
 export interface CodeCard {
@@ -101,31 +97,17 @@ export async function renderCodeCards(sheet: CardSheet | CodeCard[], brand: { ap
   const { layout, cards, adresse, kopf, frei } = Array.isArray(sheet) ? { layout: "karten10" as const, cards: sheet, adresse: undefined, kopf: undefined, frei: undefined } : sheet;
   if (running >= MAX_PARALLEL) throw new HttpError(503, "Gerade entstehen schon andere Karten. Bitte gleich noch einmal.");
   running++;
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codekarten-"));
   try {
-    fs.copyFileSync(path.join(KERN_TYPST_DIR, "codekarten.typ"), path.join(dir, "karten.typ"));
     const karten = cards.map(({ url, ...card }) => ({ ...card, qr: qrSvg(url) }));
-    fs.writeFileSync(path.join(dir, "daten.json"), JSON.stringify({
-      layout, karten, ...(adresse ? { adresse } : {}), ...(kopf ? { kopf } : {}), ...(frei ? { frei } : {}),
-      ...(brand.app ? { app: brand.app } : {}), ...(brand.logo ? { logo: brand.logo } : {}),
-    }));
-    const bin = process.env.TYPST_BIN || "typst";
-    const args = ["compile", "--root", dir, "--font-path", path.join(KERN_TYPST_DIR, "fonts"), "--ignore-system-fonts", "--input", "daten=daten.json", path.join(dir, "karten.typ"), path.join(dir, "karten.pdf")];
-    await new Promise<void>((resolve, reject) => {
-      execFile(
-        bin, args,
-        { timeout: TIMEOUT_MS, killSignal: "SIGKILL", maxBuffer: 1024 * 1024, env: { PATH: process.env.PATH ?? "", HOME: dir, TYPST_PACKAGE_CACHE_PATH: dir } },
-        (error, _stdout, stderr) => {
-          if (!error) return resolve();
-          const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
-          if (!missing) console.error(`[codekarten] Typst fehlgeschlagen: ${String(stderr).slice(0, 600)}`);
-          reject(new HttpError(missing ? 503 : 500, missing ? "Das PDF für die Karten ist auf diesem Server nicht eingerichtet (Typst fehlt)." : "Die Karten konnten nicht erzeugt werden."));
-        },
-      );
+    return await typstPdf({
+      kennung: "codekarten", vorlagen: ["codekarten.typ"], fristMs: TIMEOUT_MS,
+      daten: {
+        layout, karten, ...(adresse ? { adresse } : {}), ...(kopf ? { kopf } : {}), ...(frei ? { frei } : {}),
+        ...(brand.app ? { app: brand.app } : {}), ...(brand.logo ? { logo: brand.logo } : {}),
+      },
+      texte: { fehlt: "Das PDF für die Karten ist auf diesem Server nicht eingerichtet (Typst fehlt).", fehler: "Die Karten konnten nicht erzeugt werden." },
     });
-    return fs.readFileSync(path.join(dir, "karten.pdf"));
   } finally {
     running--;
-    fs.rmSync(dir, { recursive: true, force: true });
   }
 }

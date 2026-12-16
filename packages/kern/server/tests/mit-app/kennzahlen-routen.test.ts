@@ -24,6 +24,7 @@ import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
 import { bildeBeleg } from "../../kennzahlen/intern.ts";
 import { profil } from "../../../src/shared/profil.ts";
 import { MIN_ZELLE } from "../../../src/shared/kennzahlen.ts";
+import { mitTypst } from "../typst-attrappe.ts";
 
 const GEHEIM = "geheimnis-fuer-den-test-0123456789abcdef";
 const ADMIN_UUID = "aaaaaaaa-1111-2222-3333-444444444444";
@@ -658,39 +659,47 @@ test("Paket 12: Zugriffsprotokoll am Koordinator: eine Zeile je Lehrkraft, Art, 
       assert.equal(w.zaehler(w.p.sven, "schule", "schule"), 2, "zwei Aufrufe am selben Tag sind eine Zeile mit Zähler 2");
       assert.equal((await w.uebersicht("/schule/export?format=csv", w.cookie.sven)).status, 200);
       assert.equal(w.zaehler(w.p.sven, "export", "schule"), 1);
-      // Druck: der Klick zählt, Art „druck“; ohne das Recht nichts
-      assert.equal((await json(await w.uebersicht("/druck", w.cookie.sven, { methode: "POST", body: { gegenstand: "schule" } }))).ok, true);
-      assert.equal(w.zaehler(w.p.sven, "druck", "schule"), 1);
-      assert.equal((await w.uebersicht("/druck", w.cookie.lena, { methode: "POST", body: { gegenstand: "schule" } })).status, 404);
-      assert.equal(w.zaehler(w.p.lena, "druck", "schule"), 0);
-      const key = encodeURIComponent(w.KEY.a5);
-      assert.equal((await w.uebersicht("/druck", w.cookie.lena, { methode: "POST", body: { gegenstand: "klasse", gruppenKey: w.KEY.a5 } })).status, 200);
-      assert.equal(w.zaehler(w.p.lena, "druck", `klasse:${w.KEY.a5}`), 1);
-      assert.equal((await w.uebersicht("/druck", w.cookie.lena, { methode: "POST", body: { gegenstand: "klasse", gruppenKey: w.KEY.b5 } })).status, 404, "fremde Klasse");
-      assert.equal((await w.uebersicht(`/klasse/${key}/export?format=csv`, w.cookie.lena)).status, 200);
-      assert.equal(w.zaehler(w.p.lena, "export", `klasse:${w.KEY.a5}`), 1);
-      // Druck des Gesprächsbogens eines Kindes (Konto-Person): Art „druck“, Gegenstand `kind:<Person>`, dasselbe Recht wie die Ansicht
-      const druckKind = (cookie: string | undefined, personId: string | null) => w.uebersicht("/druck", cookie, { methode: "POST", body: { gegenstand: "kind", personId } });
-      assert.equal((await json(await druckKind(w.cookie.lena, w.p.anna))).ok, true);
-      assert.equal(w.zaehler(w.p.lena, "druck", `kind:${w.p.anna}`), 1);
-      assert.equal((await druckKind(w.cookie.lena, w.p.anna)).status, 200);
-      assert.equal(w.zaehler(w.p.lena, "druck", `kind:${w.p.anna}`), 2, "zwei Klicks am selben Tag sind eine Zeile mit Zähler 2");
-      assert.equal((await druckKind(w.cookie.lena, w.p.dora)).status, 404, "Kind einer fremden Klasse");
-      assert.equal(w.zaehler(w.p.lena, "druck", `kind:${w.p.dora}`), 0);
-      assert.equal((await druckKind(w.cookie.sven, w.p.anna)).status, 404, "schulzahlen allein öffnet kein Kind");
-      assert.equal(w.zaehler(w.p.sven, "druck", `kind:${w.p.anna}`), 0);
-      assert.equal((await druckKind(w.cookie.anna, w.p.anna)).status, 403, "Kind-Sitzung");
-      assert.equal((await druckKind(undefined, w.p.anna)).status, 403, "ohne Konto-Sitzung");
-      assert.equal((await druckKind(w.cookie.lena, "gibt-es-nicht")).status, 404);
-      assert.equal((await druckKind(w.cookie.lena, null)).status, 400, "ohne Kind");
-      assert.equal((await druckKind(w.cookie.ada, w.p.dora)).status, 200, "Plattform-Admins dürfen");
-      assert.equal(w.zaehler(w.p.ada, "druck", `kind:${w.p.dora}`), 1);
-      // Kind ohne Konto-Zuordnung (nur ein Fach): dasselbe Recht wie die Ansicht, Gegenstand wie beim Öffnen
-      const druckEinFach = (cookie: string | undefined, userId: string) => w.uebersicht("/druck", cookie, { methode: "POST", body: { gegenstand: "kind-fach", fach: EIGENES, userId } });
-      assert.equal((await druckEinFach(w.cookie.lena, w.k.ulf)).status, 200);
-      assert.equal(w.zaehler(w.p.lena, "druck", `kind-fach:${EIGENES}:${w.k.ulf}`), 1);
-      assert.equal((await druckEinFach(w.cookie.anna, w.k.ulf)).status, 403, "Kind-Sitzung");
-      assert.equal((await druckEinFach(w.cookie.sven, w.k.ulf)).status, 404, "schulzahlen allein");
+      // Druck: ein PDF zählt einmal, Art „druck“; ohne das Recht nichts, auch kein Lauf von Typst
+      await mitTypst("attrappe", async (typst) => {
+        const druck = (was: string, cookie: string | undefined, body: Record<string, unknown>) => w.uebersicht(`/druck/${was}`, cookie, { methode: "POST", body });
+        const r = await druck("schule", w.cookie.sven, {});
+        assert.deepEqual([r.status, r.headers.get("content-type"), r.headers.get("cache-control"), r.headers.get("content-disposition")], [200, "application/pdf", "no-store", 'inline; filename="Schuluebersicht.pdf"']);
+        assert.equal(w.zaehler(w.p.sven, "druck", "schule"), 1);
+        assert.equal((await druck("schule", w.cookie.lena, {})).status, 404);
+        assert.equal(w.zaehler(w.p.lena, "druck", "schule"), 0);
+        const key = encodeURIComponent(w.KEY.a5);
+        assert.equal((await druck("klasse", w.cookie.lena, { gruppenKey: w.KEY.a5, ansicht: "matrix" })).status, 200);
+        assert.equal(w.zaehler(w.p.lena, "druck", `klasse:${w.KEY.a5}`), 1);
+        assert.equal((await druck("klasse", w.cookie.lena, { gruppenKey: w.KEY.b5 })).status, 404, "fremde Klasse");
+        assert.equal((await w.uebersicht(`/klasse/${key}/export?format=csv`, w.cookie.lena)).status, 200);
+        assert.equal(w.zaehler(w.p.lena, "export", `klasse:${w.KEY.a5}`), 1);
+        // ein Kind (Konto-Person): Gegenstand `kind:<Person>`, dasselbe Recht wie die Ansicht
+        const druckKind = (cookie: string | undefined, personId: string | null) => druck("kind", cookie, { personId });
+        const kind = await druckKind(w.cookie.lena, w.p.anna);
+        assert.deepEqual([kind.status, kind.headers.get("content-disposition")], [200, 'inline; filename="Kind-alle-Faecher.pdf"'], "nie der Name des Kindes");
+        assert.equal(w.zaehler(w.p.lena, "druck", `kind:${w.p.anna}`), 1);
+        assert.equal((await druckKind(w.cookie.lena, w.p.anna)).status, 200);
+        assert.equal(w.zaehler(w.p.lena, "druck", `kind:${w.p.anna}`), 2, "zwei Drucke am selben Tag sind eine Zeile mit Zähler 2");
+        const laeufe = typst.laeufe();
+        assert.equal((await druckKind(w.cookie.lena, w.p.dora)).status, 404, "Kind einer fremden Klasse");
+        assert.equal(w.zaehler(w.p.lena, "druck", `kind:${w.p.dora}`), 0);
+        assert.equal((await druckKind(w.cookie.sven, w.p.anna)).status, 404, "schulzahlen allein öffnet kein Kind");
+        assert.equal(w.zaehler(w.p.sven, "druck", `kind:${w.p.anna}`), 0);
+        assert.equal((await druckKind(w.cookie.anna, w.p.anna)).status, 403, "Kind-Sitzung");
+        assert.equal((await druckKind(undefined, w.p.anna)).status, 403, "ohne Konto-Sitzung");
+        assert.equal((await druckKind(w.cookie.lena, "gibt-es-nicht")).status, 404);
+        assert.equal((await druckKind(w.cookie.lena, null)).status, 400, "ohne Kind");
+        assert.equal(typst.laeufe(), laeufe, "Abgelehntes setzt kein PDF");
+        assert.equal((await druckKind(w.cookie.ada, w.p.dora)).status, 200, "Plattform-Admins dürfen");
+        assert.equal(w.zaehler(w.p.ada, "druck", `kind:${w.p.dora}`), 1);
+        // Kind ohne Konto-Zuordnung (nur ein Fach): dasselbe Recht wie die Ansicht, Gegenstand wie beim Öffnen
+        const druckEinFach = (cookie: string | undefined, userId: string) => druck("kind", cookie, { fach: EIGENES, userId });
+        assert.equal((await druckEinFach(w.cookie.lena, w.k.ulf)).status, 200);
+        assert.equal(w.zaehler(w.p.lena, "druck", `kind-fach:${EIGENES}:${w.k.ulf}`), 1);
+        assert.equal((await druckEinFach(w.cookie.anna, w.k.ulf)).status, 403, "Kind-Sitzung");
+        assert.equal((await druckEinFach(w.cookie.sven, w.k.ulf)).status, 404, "schulzahlen allein");
+        assert.deepEqual(typst.reste(), []);
+      });
       // ohne Inhalte: die Tabelle kennt nur Person, Art, Gegenstand, Tag und Zähler
       const spalten = (w.roh.prepare("PRAGMA table_info(konto__zugriff)").all() as { name: string }[]).map((c) => c.name).sort();
       assert.deepEqual(spalten, ["art", "gegenstand", "person_id", "tag", "zaehler"]);
@@ -780,14 +789,18 @@ test("Paket 12: Export gedrosselt auf 30 je Stunde und Lehrkraft (429 mit Retry-
 test("Paket 18: Gesprächsbogen in der echten App: CSRF-Schutz, Fach-Admin allein 403, nicht verknüpftes Kind, nur gewählte Kinder, der Zwischenspeicher bleibt", async () => {
   await mitUmgebung({ KONTO_VERWALTUNG: "an" }, async () => {
     const w = await weltMitEinsatz();
-    const bogen = (cookie: string, body: unknown, kopf: Record<string, string> = { origin: "http://localhost:3000" }) =>
-      w.app.request("/api/verwaltung/uebersicht/bogen", { method: "POST", headers: { "content-type": "application/json", cookie, ...kopf }, body: JSON.stringify(body) });
+    const bogen = (cookie: string, body: unknown, kopf: Record<string, string> = { origin: "http://localhost:3000" }, pfad = "bogen") =>
+      w.app.request(`/api/verwaltung/uebersicht/${pfad}`, { method: "POST", headers: { "content-type": "application/json", cookie, ...kopf }, body: JSON.stringify(body) });
     try {
       const body = { gruppenKey: w.KEY.a5, kinder: [w.p.anna, `${EIGENES}:${w.k.ulf}`] };
       // fremde Herkunft: abgelehnt, bevor die Route etwas tut
       const fremd = await bogen(w.cookie.lena, body, { origin: "https://fremd.example", "sec-fetch-site": "cross-site" });
       assert.equal(fremd.status, 403);
       assert.match((await json(fremd)).error, /fremden Seite/);
+      await mitTypst("attrappe", async (typst) => {
+        for (const was of ["bogen", "elternabend", "klasse", "kind", "schule"]) assert.equal((await bogen(w.cookie.lena, body, { origin: "https://fremd.example", "sec-fetch-site": "cross-site" }, `druck/${was}`)).status, 403, was);
+        assert.equal(typst.laeufe(), 0);
+      });
       assert.equal(w.zaehler(w.p.lena, "bogen", `kind:${w.p.anna}`), 0);
 
       const version = tagVersion(w.db, ALL_TAG);

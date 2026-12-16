@@ -9,7 +9,8 @@ import { apiRequest, errorMessage } from "@app/src/api";
 import { ApiError } from "../api-basis";
 import { FELD_DER_EINSTELLUNG, type KontoEinstellungAenderung, type KontoEinstellungen as Lage, type PersonEinstellung } from "../shared/person-einstellung-types";
 import { Segment } from "./controls";
-import { aufzaehlung, KontoFachTabelle, type FachTabellenZeile } from "./KontoFachTabelle";
+import { aufzaehlung } from "../shared/aufzaehlung";
+import { KontoFachTabelle, type FachTabellenZeile } from "./KontoFachTabelle";
 import { meldeKontoWerte } from "./globalePrefs";
 
 /** wirksame Werte dieses Fachs an die Einstellungen auf diesem Gerät melden (Feldnamen wie am User) */

@@ -1,18 +1,18 @@
-// Klassenblatt für den Elternabend (Paket 18, F2): #/uebersicht/elternabend/<Klasse>, nur in der Verwaltung an der Wurzel. Vorschau wie im Druck, bearbeitbar
-// sind nur Überschrift und Elterntext. Nichts wird gespeichert. Bausteine (Druckbereich, Sperre, Textfeld, Schutz beim Verlassen) wie beim Gesprächsbogen.
+// Klassenblatt für den Elternabend (Paket 18, F2): #/uebersicht/elternabend/<Klasse>, nur in der Verwaltung an der Wurzel. Bearbeitbar sind
+// nur Überschrift und Elterntext, gedruckt wird ein PDF vom Server. Nichts wird gespeichert. Bausteine (Sperre, Textfeld, Schutz beim Verlassen) wie beim Gesprächsbogen.
 import { useEffect, useState } from "react";
 import { Printer, RotateCcw } from "lucide-react";
 import type { ElternabendAntwort } from "../../shared/kennzahlen";
 import { ConfirmDialog, ErrorBox } from "../common";
 import { PageHead } from "../layout";
+import { PDF_WIRD_ERSTELLT, usePdfDruck } from "../pdfDruck";
 import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { AusfallHinweis } from "../verwaltung/Ausfall";
 import { klassenNamen } from "./adressen";
-import { BlattHinweis, FelderHinweis } from "./BlattHinweis";
+import { BlattHinweis, DruckbarHinweis, FelderHinweis } from "./BlattHinweis";
 import { Fehler, HinweisKarte, keinZugriff } from "./Bogen";
-import { useDruckTitel } from "./druckTitel";
 import { ElternabendBlatt } from "./ElternabendBlatt";
-import { FACH_FEHLT_SATZ, OHNE_AENDERUNG, ZU_WENIGE_KINDER, blattSperre, elternabendTitel, fachFehltAufBlatt, setzeUeberschrift, setzeUnterstuetzen, textGeaendert, type ElternabendTexte } from "./elternabend-logik";
+import { FACH_FEHLT_SATZ, OHNE_AENDERUNG, ZU_WENIGE_KINDER, blattSperre, fachFehltAufBlatt, setzeUeberschrift, setzeUnterstuetzen, textGeaendert, type ElternabendTexte } from "./elternabend-logik";
 import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { fehlerText, klassenAnzeige } from "./text";
 import { useAnsicht } from "./useAnsicht";
@@ -22,7 +22,7 @@ import "./bogen.css";
 import "./elternabend.css";
 
 /** Blatt ansehen, anpassen, drucken (ohne Laden, für Render-Tests exportiert) */
-export function ElternabendBearbeiten({ gruppenKey = "", antwort, texte, setTexte, rechnet = false, nochmal, druckZaehlen }: {
+export function ElternabendBearbeiten({ gruppenKey = "", antwort, texte, setTexte, rechnet = false, nochmal }: {
   gruppenKey?: string;
   antwort: ElternabendAntwort;
   texte: ElternabendTexte;
@@ -30,50 +30,46 @@ export function ElternabendBearbeiten({ gruppenKey = "", antwort, texte, setText
   /** Es wird noch nachgefragt; meldet ein Fach „wird gerechnet“ und ist `rechnet` falsch, hat die Oberfläche aufgegeben */
   rechnet?: boolean;
   nochmal: () => void;
-  druckZaehlen: () => void;
 }) {
-  const { href } = useUebersichtQuelle();
+  const { api, href } = useUebersichtQuelle();
   const [rueckfrage, setRueckfrage] = useState(false);
   const sperre = blattSperre(antwort);
-  const setzeTitel = useDruckTitel(elternabendTitel(klassenAnzeige(antwort.klasse.name, antwort.klasse.jahrgang)));
-  const drucke = () => { druckZaehlen(); setzeTitel(); window.print(); };
+  const { laeuft, drucke, meldung } = usePdfDruck(() => ({ gruppenKey, ...texte }));
   return (
-    <>
-      <div className="gb-schirm gb-arbeit">
-        {antwort.uebung.length === 0 ? <Datenschutzzeile /> : <BlattHinweis />}
-        <AusfallHinweis faecher={antwort.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach)} folge={antwort.uebung.length > 0 ? (n) => `Sie können auch ohne ${n} drucken. Auf dem Blatt steht ein Satz dazu.` : undefined} neuLaden={nochmal} />
-        {sperre?.art === "zu-wenige" && (
-          <HinweisKarte zurueck={{ href: href.klasse(gruppenKey), label: "Zurück zur Klasse" }}><p><strong>{ZU_WENIGE_KINDER[0]}</strong></p><p>{ZU_WENIGE_KINDER[1]}</p></HinweisKarte>
-        )}
-        {sperre && sperre.art !== "zu-wenige" && (
-          <p className="ue-teil" role="status" id="ea-sperre">
-            {sperre.art === "rechnet" && rechnet && <span className="spinner" aria-hidden="true" />}{sperre.text}
-            {!rechnet && <button type="button" className="link-button small" onClick={nochmal}>Erneut versuchen</button>}
-          </p>
-        )}
-        {antwort.uebung.length > 0 && (
-          <>
-            {fachFehltAufBlatt(antwort) && <p className="ue-teil">{FACH_FEHLT_SATZ}</p>}
-            <div className="gb-mitte">
-              <div className="gb-druckknoepfe">
-                <button type="button" className="button primary" disabled={!!sperre} aria-describedby={sperre ? "ea-sperre" : undefined} onClick={drucke}><Printer size={18} aria-hidden="true" /> Blatt drucken</button>
-                <button type="button" className="link-button small gb-wieder" disabled={!textGeaendert(texte)} onClick={() => setRueckfrage(true)}><RotateCcw size={16} aria-hidden="true" /> Vorschlag wiederherstellen</button>
-              </div>
-              <FelderHinweis />
-              <ElternabendBlatt antwort={antwort} texte={texte} bearbeiten={{ ueberschrift: (t) => setTexte((alt) => setzeUeberschrift(alt, t)), unterstuetzen: (t) => setTexte((alt) => setzeUnterstuetzen(alt, t)) }} />
+    <div className="gb-schirm gb-arbeit">
+      {antwort.uebung.length === 0 ? <Datenschutzzeile /> : <BlattHinweis />}
+      <AusfallHinweis faecher={antwort.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach)} folge={antwort.uebung.length > 0 ? (n) => `Sie können auch ohne ${n} drucken. Auf dem Blatt steht ein Satz dazu.` : undefined} neuLaden={nochmal} />
+      {sperre?.art === "zu-wenige" && (
+        <HinweisKarte zurueck={{ href: href.klasse(gruppenKey), label: "Zurück zur Klasse" }}><p><strong>{ZU_WENIGE_KINDER[0]}</strong></p><p>{ZU_WENIGE_KINDER[1]}</p></HinweisKarte>
+      )}
+      {sperre && sperre.art !== "zu-wenige" && (
+        <p className="ue-teil" role="status" id="ea-sperre">
+          {sperre.art === "rechnet" && rechnet && <span className="spinner" aria-hidden="true" />}{sperre.text}
+          {!rechnet && <button type="button" className="link-button small" onClick={nochmal}>Erneut versuchen</button>}
+        </p>
+      )}
+      {antwort.uebung.length > 0 && (
+        <>
+          {fachFehltAufBlatt(antwort) && <p className="ue-teil">{FACH_FEHLT_SATZ}</p>}
+          <div className="gb-mitte">
+            <div className="gb-druckknoepfe">
+              <button type="button" className="button primary" disabled={!!sperre || !!laeuft} aria-describedby={sperre ? "ea-sperre" : undefined} onClick={() => void drucke(api.druckAdresse("elternabend"))}><Printer size={18} aria-hidden="true" /> {laeuft ? PDF_WIRD_ERSTELLT : "Blatt drucken"}</button>
+              <button type="button" className="link-button small gb-wieder" disabled={!textGeaendert(texte)} onClick={() => setRueckfrage(true)}><RotateCcw size={16} aria-hidden="true" /> Vorschlag wiederherstellen</button>
             </div>
-          </>
-        )}
-        {rueckfrage && (
-          <ConfirmDialog
-            title="Vorschlag wiederherstellen?" text="Die geänderte Überschrift und der geänderte Text gehen verloren." confirmLabel="Wiederherstellen" safeDefault
-            onCancel={() => setRueckfrage(false)} onConfirm={() => { setRueckfrage(false); setTexte(() => OHNE_AENDERUNG); }}
-          />
-        )}
-      </div>
-      {/* Nur im Druck: dasselbe Blatt als Text. Auch Strg+P druckt es nie, solange Zahlen fehlen oder es zu wenige Kinder sind. */}
-      <div className="gb-druck" aria-hidden="true">{sperre ? <p>{sperre.text}</p> : <ElternabendBlatt antwort={antwort} texte={texte} />}</div>
-    </>
+            {meldung}
+            <FelderHinweis />
+            <DruckbarHinweis texte={[texte.ueberschrift ?? "", texte.unterstuetzen ?? ""]} />
+            <ElternabendBlatt antwort={antwort} texte={texte} bearbeiten={{ ueberschrift: (t) => setTexte((alt) => setzeUeberschrift(alt, t)), unterstuetzen: (t) => setTexte((alt) => setzeUnterstuetzen(alt, t)) }} />
+          </div>
+        </>
+      )}
+      {rueckfrage && (
+        <ConfirmDialog
+          title="Vorschlag wiederherstellen?" text="Die geänderte Überschrift und der geänderte Text gehen verloren." confirmLabel="Wiederherstellen" safeDefault
+          onCancel={() => setRueckfrage(false)} onConfirm={() => { setRueckfrage(false); setTexte(() => OHNE_AENDERUNG); }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -99,7 +95,7 @@ export function ElternabendSeite({ gruppenKey }: { gruppenKey: string }) {
         {!fehler && !daten && (gedrosselt ? <ErrorBox message={fehlerText("gedrosselt")} /> : <Laden text="Das Blatt wird vorbereitet …" />)}
       </div>
       {daten && !ohneRecht && (
-        <ElternabendBearbeiten gruppenKey={gruppenKey} antwort={daten} texte={texte} setTexte={setTexte} rechnet={rechnet} nochmal={neuLaden} druckZaehlen={() => void api.druck({ gegenstand: "klasse", gruppenKey })} />
+        <ElternabendBearbeiten gruppenKey={gruppenKey} antwort={daten} texte={texte} setTexte={setTexte} rechnet={rechnet} nochmal={neuLaden} />
       )}
       {schutz}
     </Seite>

@@ -21,7 +21,7 @@ import { MenuItem, PageHead, Pop, Tabs } from "../layout";
 import { NUR_KLASSENLEITUNG } from "../uebersicht/Bogen";
 import { UebersichtSeite } from "../uebersicht/UebersichtSeite";
 import { anmeldeHref, fachVerwaltungHref, verwaltungHref, verwaltungsZiel, type VerwaltungsZiel } from "./adressen";
-import { aufzaehlung } from "../KontoFachTabelle";
+import { aufzaehlung } from "../../shared/aufzaehlung";
 import { AusfallHinweis } from "./Ausfall";
 import { Offen } from "./Offen";
 import { fachZuordnungenQuelle, verwaltungIch, VERWALTUNG_KONTO_QUELLE, VERWALTUNG_UEBERSICHT_QUELLE, VERWALTUNG_UEBERSICHT_QUELLE_ADMIN, VERWALTUNG_VERSION_QUELLE } from "./quelle";

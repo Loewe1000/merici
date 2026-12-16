@@ -6,7 +6,7 @@
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { alle, eine, inTransaktion, kontoRoh, schreibe } from "./db.ts";
-import { protokolliereZugriff, protokolliereZugriffOffen, type ZugriffArt } from "./zugriff.ts";
+import { hatZugriff, protokolliereZugriff, protokolliereZugriffOffen, type ZugriffArt } from "./zugriff.ts";
 import { zielPerson } from "./personen.ts";
 
 export interface KlasseInfo { gruppenKey: string; name: string; jahrgang: number | null }
@@ -46,7 +46,7 @@ export function protokolliereAnsicht(db: DatabaseSync, personId: string, art: Zu
 }
 
 /**
- * Zählt einen Export oder Druck im Zugriffsprotokoll. Anders als die Ansicht fail-closed: Lässt sich der Zugriff nicht eintragen, wirft die Funktion
+ * Zählt einen Export im Zugriffsprotokoll. Anders als die Ansicht fail-closed: Lässt sich der Zugriff nicht eintragen, wirft die Funktion
  * (die Route antwortet 503 und gibt keine Datei heraus), damit nie Daten ohne Spur herausgehen.
  */
 export function protokolliereExport(db: DatabaseSync, personId: string, art: ZugriffArt, gegenstand: string, jetztMs: number): void {
@@ -64,6 +64,19 @@ export function protokolliereBoegen(db: DatabaseSync, personId: string, gegensta
   if (!roh) throw new Error("Konto-Datenbank nicht erreichbar");
   inTransaktion(roh, () => {
     for (const g of new Set(gegenstaende.map((x) => zielGegenstand(roh, x)))) protokolliereZugriff(roh, personId, "bogen", g, jetztMs);
+  });
+}
+
+/**
+ * Zählt ein PDF zum Drucken: genau eine Zeile der Art „druck“. Auf Gesprächsbögen stehen Kinder; wer sie heute noch nicht geöffnet hat (der Aufruf kam ohne die
+ * Seite oder nach Mitternacht), bekommt dazu die fehlenden Zeilen der Art „bogen“. Fail-closed wie der Export, alles in einer Transaktion.
+ */
+export function protokolliereDruck(db: DatabaseSync, personId: string, gegenstand: string, boegen: readonly string[], jetztMs: number): void {
+  const roh = kontoRoh(db);
+  if (!roh) throw new Error("Konto-Datenbank nicht erreichbar");
+  inTransaktion(roh, () => {
+    protokolliereZugriff(roh, personId, "druck", zielGegenstand(roh, gegenstand), jetztMs);
+    for (const g of new Set(boegen.map((x) => zielGegenstand(roh, x)))) if (!hatZugriff(roh, personId, "bogen", g, jetztMs)) protokolliereZugriff(roh, personId, "bogen", g, jetztMs);
   });
 }
 

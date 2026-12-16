@@ -13,6 +13,7 @@ import { vergibRecht } from "../../konto/recht.ts";
 import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
 import { KONTO_AN, fachMitKonto, legeFachPersonAn, neueGesamtdatei, rohVon } from "../konto-hilfe.ts";
 import { kind as fachKind } from "../uebersicht-hilfe.ts";
+import { mitTypst } from "../typst-attrappe.ts";
 
 const ADMIN_UUID = "aaaaaaaa-1111-2222-3333-444444444444";
 const KL7B = "uuid:k7b";
@@ -78,8 +79,9 @@ async function welt() {
     const r = await app.request(`/api/${o.basis ?? "verwaltung"}/uebersicht/klasse/${encodeURIComponent(o.gruppe ?? KL7B)}${o.ende ?? "/elternabend"}`, { headers: cookie ? { cookie } : {} });
     return { status: r.status, kopf: r.headers, body: (r.headers.get("content-type")?.includes("json") ? await r.json() : {}) as Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
   };
+  const druck = (cookie: string | undefined, body: unknown) => app.request("/api/verwaltung/uebersicht/druck/elternabend", { method: "POST", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
   const protokoll = () => (roh.prepare("SELECT person_id, art, gegenstand, zaehler FROM konto__zugriff ORDER BY gegenstand").all() as Record<string, unknown>[]).map((z) => ({ ...z }));
-  return { app, env, roh, p, personen, eintrag, verhalten, aufrufe, sitzung, hole, protokoll };
+  return { app, env, roh, p, personen, eintrag, verhalten, aufrufe, sitzung, hole, druck, protokoll };
 }
 type Welt = Awaited<ReturnType<typeof welt>>;
 
@@ -175,3 +177,15 @@ test("Elternabend: gedrosselt als Ansicht, zusammen mit der Klassenansicht", asy
   assert.deepEqual([letzte.status, letzte.body.code], [429, "gedrosselt"]);
   assert.deepEqual([...new Set(w.aufrufe.filter((x) => x.a.pfad === "/drossel").map((x) => (x.a.body as { art: string }).art))], ["ansicht"]);
 });
+
+test("Elternabend als PDF: verdeckte Zahlen wie auf der Seite, keine Namen und Kennungen in den Daten der Vorlage, genau ein Eintrag „druck“", () => mitTypst("attrappe", async (typst) => {
+  const w = await welt();
+  const r = await w.druck(await w.sitzung("l1"), { gruppenKey: KL7B, ueberschrift: "Unser #Halbjahr [x]", unterstuetzen: "", uebung: [{ fach: "mathe", kinder: 99 }] });
+  assert.deepEqual([r.status, r.headers.get("content-disposition"), r.headers.get("cache-control")], [200, 'inline; filename="Elternabend-7b.pdf"', "no-store"]);
+  const d = typst.daten(), text = JSON.stringify(d);
+  assert.deepEqual([d.ueberschrift, d.unterstuetzen], ["Unser #Halbjahr [x]", ""]);
+  assert.deepEqual(d.faecher.map((f: { name: string; satz: string }) => [f.name, f.satz]), [["Mathe", "In den letzten 28 Tagen haben mindestens die Hälfte der 12 Kinder geübt."], ["Physik", "In den letzten 28 Tagen haben weniger als 5 der 11 Kinder geübt."]]);
+  for (const geheim of [...w.personen, ...Object.values(w.p), "geheim", "Kindname", "Name l1", KL7B]) assert.ok(!text.includes(geheim), geheim);
+  assert.deepEqual(w.protokoll(), [{ person_id: w.p.l1, art: "druck", gegenstand: `klasse:${KL7B}`, zaehler: 1 }]);
+  assert.deepEqual(typst.reste(), []);
+}));

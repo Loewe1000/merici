@@ -10,8 +10,8 @@ export function Seite({ klasse = "", children }: { klasse?: string; children: Re
 }
 
 /**
- * Nur in der Verwaltung an der Wurzel, auf Klasse, Kind und Schule direkt unter der Überschrift: der Zugriff steht im Protokoll (Link nur für Plattform-Admins), im Druck
- * der Vermerk zur Vertraulichkeit.
+ * Nur in der Verwaltung an der Wurzel, auf Klasse, Kind und Schule direkt unter der Überschrift: der Zugriff steht im Protokoll (Link nur für
+ * Plattform-Admins).
  */
 export function Datenschutzzeile() {
   const { verwaltung } = useUebersichtQuelle();
@@ -19,8 +19,7 @@ export function Datenschutzzeile() {
   return (
     <p className="ue-klein ue-datenschutz" role="note">
       <ShieldCheck size={16} aria-hidden="true" />
-      <span className="no-print">Dieser Zugriff wird protokolliert.{verwaltung.protokoll && <> <a href={verwaltung.protokoll}>Zugriffsprotokoll öffnen</a></>}</span>
-      <strong className="ue-nur-druck-inline">Vertraulich, nur für Lehrkräfte.</strong>
+      <span>Dieser Zugriff wird protokolliert.{verwaltung.protokoll && <> <a href={verwaltung.protokoll}>Zugriffsprotokoll öffnen</a></>}</span>
     </p>
   );
 }

@@ -152,7 +152,8 @@ test("Zeiträume, laufende Woche, Prozent beim Unterschied und Hinweiszahl über
   assert.equal(unterschiedProzent(12, 10), "", "bei kleinen Ausgangswerten keine Prozente");
   assert.equal(unterschiedProzent(50, 25), "+100 %");
   assert.equal(unterschiedProzent(20, 40), "−50 %");
-  assert.equal(hinweiseZaehlung([{ zeile: "a" }, { zeile: "b" }, { zeile: "c" }], 2), "3 Hinweise (Konten ohne Verbindung zählen einzeln)");
+  assert.equal(hinweiseZaehlung([{ zeile: "a" }, { zeile: "b" }, { zeile: "c" }], 2), "3 Hinweise. Ein Name kann mehrmals vorkommen: Konten, die noch nicht verbunden sind, zählen einzeln, jeweils mit den Zahlen des genannten Fachs");
+  assert.match(hinweiseZaehlung([{ zeile: "a", name: "Mila Beispiel" }, { zeile: "b", name: "Mila Beispiel" }], 26), /^2 Hinweise\. Ein Name kann mehrmals/);
   assert.equal(hinweiseZaehlung([{ zeile: "a" }, { zeile: "b" }], 26), "2 Hinweise zu 2 Kindern");
 });
 

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Gespraechsbogen, MatrixZeile } from "../../src/shared/kennzahlen.ts";
 import {
-  BOGEN_BLOECKE, TEXT_MAX_ZEICHEN, TEXT_MAX_ZEILEN, THEMEN_MAX, aenderungVon, aendereThema, anfangsBloecke, begrenzeText, cssText, druckSperre, druckTitel, entferneThema, ergaenzeThema, etwasGeaendert,
+  BOGEN_BLOECKE, TEXT_MAX_ZEICHEN, TEXT_MAX_ZEILEN, THEMEN_MAX, aenderungVon, aendereThema, anfangsBloecke, begrenzeText, druckSperre, entferneThema, ergaenzeThema, etwasGeaendert,
   fehlendeFaecher, gedruckteThemen, istGeaendert, schalteBlock, setzeText, stelleWiederHer, themenJeFach, vorbereitenText, wahlListe, zuVieleKinder, type Aenderungen,
 } from "../../src/ui/uebersicht/bogen-logik.ts";
 
@@ -84,11 +84,6 @@ test("Blockschalter: anfangs an und aus wie im Plan, jeder schaltet nur sich", (
   assert.equal(wahl.kind, false);
 });
 
-test("Fußzeile des Drucks: Namen als Zeichenkette in CSS, alles Verdächtige maskiert", () => {
-  assert.equal(cssText("Zoë Müller-Lüdenscheidt, Klasse 7a"), '"Zoë Müller-Lüdenscheidt, Klasse 7a"');
-  assert.equal(cssText('a"\\}\n<'), '"a\\22 \\5c \\7d \\a \\3c "');
-});
-
 test("Auswahl: alphabetisch, nicht verknüpfte Kinder mit ihrem Fach, höchstens 60", () => {
   const z = (schluessel: string, name: string, nurFach: MatrixZeile["nurFach"] = null) => ({ schluessel, name, nurFach }) as MatrixZeile;
   const liste = wahlListe({ zeilen: [z("p2", "Zoe"), z("p1", "Ödön")], ohneKonto: [z("mathe:u1", "Ben", { fach: "mathe", kindId: "u1" })] });
@@ -108,5 +103,4 @@ test("Druck gesperrt nur, solange ein Fach rechnet; ausgefallene Fächer betreff
   assert.equal(druckSperre({ faecher: a.faecher.slice(1) }), null);
   assert.deepEqual(fehlendeFaecher(a, bogen()), ["physik"]);
   assert.deepEqual(fehlendeFaecher(a, bogen({ nurFach: "mathe" })), []);
-  assert.equal(druckTitel("Klasse 7a"), "Gesprächsbogen Klasse 7a");
 });

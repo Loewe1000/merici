@@ -63,9 +63,11 @@ export function erzeugeUebersichtApi(BASIS = "/api/konto/uebersicht") {
     schule: (format: "csv" | "xlsx", pseudo: boolean) => `${BASIS}/schule/export?format=${format}${pseudo ? "&pseudo=1" : ""}`,
     klasse: (gruppenKey: string, format: "csv" | "xlsx", pseudo: boolean) => `${BASIS}/klasse/${enc(gruppenKey)}/export?format=${format}${pseudo ? "&pseudo=1" : ""}`,
   },
-  /** Der Klick auf „Drucken“ zählt im Zugriffsprotokoll (Art „druck“); ein Fehler hält das Drucken nie auf */
-  druck: (gegenstand: { gegenstand: "schule" } | { gegenstand: "klasse"; gruppenKey: string } | { gegenstand: "kind"; personId: string } | { gegenstand: "kind-fach"; fach: string; userId: string }): Promise<unknown> =>
-    request<{ ok: true }>("POST", `${BASIS}/druck`, gegenstand, { quiet401: true }).catch(() => undefined),
+  /**
+   * Adressen der PDFs zum Drucken (POST, ui/pdfDruck.tsx): Im Körper stehen nur Auswahl, Schalter und Texte, die Zahlen rechnet der Server selbst neu. Er trägt den
+   * Druck im Zugriffsprotokoll ein. „bogen“ und „elternabend“ gibt es nur mit der Basis der Verwaltung.
+   */
+  druckAdresse: (was: "schule" | "klasse" | "kind" | "bogen" | "elternabend") => `${BASIS}/druck/${was}`,
   /** „Verknüpfung vorschlagen“: Freitext-Antrag an die Plattform-Admins */
   vorschlagen: (gruppenKey: string, fach: string, kindId: string, text: string) => request<{ ok: true }>("POST", `${BASIS}/vorschlag`, { gruppenKey, fach, kindId, text }, { quiet401: true }),
   };

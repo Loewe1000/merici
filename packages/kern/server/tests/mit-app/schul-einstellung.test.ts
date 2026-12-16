@@ -35,6 +35,7 @@ import { einstellungenQuelle } from "../../schul-einstellung-quelle.ts";
 import { getFerien, isSchoolDay, setFerien } from "../../../src/shared/schoolcalendar.ts";
 import type { SchulEinstellungen, SchuljahrStand } from "../../../src/shared/verwaltung-types.ts";
 import { ALLE_FAECHER, KONTO_AN, fachMitKonto, fachVerbindung, legeFachPersonAn, neueGesamtdatei, rohVon, zeilen } from "../konto-hilfe.ts";
+import { mitTypst } from "../typst-attrappe.ts";
 
 const T0 = Date.parse("2026-12-15T09:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -338,6 +339,25 @@ test("Ferien des Wurzel-Fachs nicht lesbar: Die Seite „Schuljahr“ meldet „
   const d = await w.laden(c);
   assert.deepEqual([d.ferien?.global, d.ferien?.holidays], [false, []]);
 });
+
+test("Schuljahr als PDF: nur Plattform-Admins, Schalter aus 404, dieselben Punkte wie auf der Seite, ohne Eintrag im Zugriffsprotokoll", () => mitTypst("attrappe", async (typst) => {
+  const w = welt({ ...ENV, KONTO_UEBERSICHT: "an" });
+  const c = await w.sitzung(w.p.admin, ADMIN_A);
+  const druck = (x: typeof w, cookie: string) => x.aufruf("POST", "/api/verwaltung/schuljahr/druck", cookie, {});
+  const r = await druck(w, c);
+  assert.equal(r.status, 200, await r.clone().text());
+  assert.deepEqual([r.headers.get("content-type"), r.headers.get("cache-control")], ["application/pdf", "no-store"]);
+  assert.match(r.headers.get("content-disposition")!, /^inline; filename="Schuljahr-\d{4}-\d{2}\.pdf"$/);
+  const punkte = ((await (await w.aufruf("GET", "/api/verwaltung/schuljahr", c)).json()) as SchuljahrStand).punkte;
+  const listen = typst.daten().seiten[0].bloecke.filter((b: { art: string }) => b.art === "checkliste").flatMap((b: { zeilen: unknown[] }) => b.zeilen);
+  assert.equal(listen.length, punkte.length);
+  assert.deepEqual(zeilen(rohVon(w.mathe), "SELECT count(*) AS n FROM konto__zugriff"), [{ n: 0 }]);
+  assert.equal((await druck(w, await w.sitzung(w.p.lehrkraft, "u-lk"))).status, 403);
+  const aus = welt({ ...ENV, KONTO_UEBERSICHT: "" });
+  assert.equal((await druck(aus, await aus.sitzung(aus.p.admin, ADMIN_A))).status, 404);
+  assert.equal(typst.laeufe(), 1);
+  assert.deepEqual(typst.reste(), []);
+}));
 
 test("Verwaltung: Plattform-Admin sieht und ändert alles, mit Audit; Anmeldung und Code-Adressen nur lesend", async () => {
   const w = welt();

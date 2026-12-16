@@ -1,7 +1,7 @@
 // „Schulübersicht“ über alle Fächer (Paket 12, Plan 8.3 C): Standardansicht „Diese Woche gegen letzte Schulwoche“ und Verlauf, der Rest hinter „Weitere Auswertungen“.
 // Nur Zahlen, nie Namen von Kindern oder Lehrkräften, nie ein Rang. Das Recht `schulzahlen` sieht Wochenvergleich, Verlauf (aktive Kinder je Woche und Fach), Reichweite und Jahrgangszeilen;
 // Plattform-Admins zusätzlich die Tabelle „Fächer im Einsatz“ (Kinder, aktiv, aktive Wochen, Veränderung, Hausaufgaben, Zuweisungen), Heatmap, Klassen, V3, V4 und Lehrkräfte-Zahlen. Aufgaben verschiedener Fächer
-// werden nie addiert. Stufe 2 (Hausaufgaben, Zuweisungen) rechnet länger und erscheint nach. Druck über den Knopf zählt im Zugriffsprotokoll.
+// werden nie addiert. Stufe 2 (Hausaufgaben, Zuweisungen) rechnet länger und erscheint nach. Gedruckt wird ein PDF vom Server (pdfDruck.tsx).
 // Kennzahlen stehen als Tabelle oder Kachel mit der Zahl vorn, nie als Satz mit mehreren Zahlen. Tabellen liegen in einer waagerecht scrollbaren Hülle.
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Printer } from "lucide-react";
@@ -10,13 +10,15 @@ import type { SchuleGesamt } from "../../shared/kennzahlen";
 import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { ErrorBox } from "../common";
 import { PageHead } from "../layout";
+import { PDF_WIRD_ERSTELLT, usePdfDruck } from "../pdfDruck";
 import { Heatmap, Spanne, WochenDiagramm, WochenLegende } from "./charts";
-import { Abschnitt } from "./Abschnitt";
+import { Abschnitt, useAusgeblendeteAbschnitte } from "./Abschnitt";
+import { REICHWEITE_ZEILEN, SCHULE_SAETZE, einFachKachel, einmalSatz, faecherDerKlassen, reichweiteKopf, rekordText, schuleVerlauf, v1Kacheln, vergleichSatz } from "./schule-logik";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { ExportKnoepfe } from "./ExportKnoepfe";
 import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { AusfallHinweis } from "../verwaltung/Ausfall";
-import { SCHULE_FUSSZEILE, standText, fehlerText, kalenderwoche, kinderText, klassenAnzeige, prozent, prozentpunkte, schuleFussnote, sortiereKlassen, statusHinweis, unterschiedProzent, unterschiedZahl, wochentageKurz, zeitraumKurz } from "./text";
+import { SCHULE_FUSSZEILE, fehlerText, kalenderwoche, kinderText, klassenAnzeige, prozent, prozentpunkte, schuleFussnote, sortiereKlassen, statusHinweis, unterschiedProzent, unterschiedZahl, zeitraumKurz } from "./text";
 import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
 
@@ -41,6 +43,8 @@ export function SchuleGesamtAnsicht() {
     "schule",
   );
   const [mehr, setMehr] = useState(false);
+  const ausgeblendet = useAusgeblendeteAbschnitte();
+  const { laeuft: druckLaeuft, drucke, meldung } = usePdfDruck(() => ({ mehr, ausgeblendet }));
   const crumbs = uebersichtKrumen(quelle);
   const titel = "Schulübersicht";
   if (fehler) {
@@ -56,31 +60,13 @@ export function SchuleGesamtAnsicht() {
   const ausgefallen = g.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach);
   const probleme = g.faecher.filter((f) => f.status !== "nicht-erreichbar").map((f) => statusHinweis(f.fach, f.status)).filter((t): t is string => !!t && !t.includes("wird noch gerechnet"));
   const stufe2Rechnet = g.admin && g.faecher.some((f) => f.stufe2 === "wird-gerechnet");
-  const druck = () => { void uebersichtApi.druck({ gegenstand: "schule" }); window.print(); };
+  const druck = () => void drucke(uebersichtApi.druckAdresse("schule"));
   const imEinsatz = g.faecher.filter((f) => f.klassenImEinsatz > 0).length;
 
-  // Verlauf: Wochen vor der ersten Aktivität werden nicht gezeichnet (es bleiben mindestens 4 Wochen). „Alle Fächer“ hat eine eigene Skala, die Fächer teilen
-  // eine, damit sie untereinander vergleichbar sind; jede Reihe nennt den Wert der letzten vollen Woche als Zahl.
-  const erste = g.verlauf.gesamt.findIndex((n) => n > 0);
-  const ab = Math.max(0, Math.min(erste < 0 ? 0 : erste, g.verlauf.wochen.length - 4));
-  const wochen = g.verlauf.wochen.slice(ab);
-  const reihe = (werte: readonly number[]) => wochen.map((w, i) => ({ ab: w.ab, wert: werte[ab + i] ?? 0, ferien: w.ferien }));
-  const laufend = !!g.woche && wochen.length > 0 && wochen[wochen.length - 1]!.ab === g.woche.diese.von;
-  const maxVon = (werte: readonly number[]) => Math.max(1, ...werte.slice(ab));
-  const maxFaecher = Math.max(1, ...g.verlauf.faecher.map((f) => maxVon(f.aktiveKinder)));
-  const letzterWert = (werte: readonly number[]) => {
-    for (let i = wochen.length - 1 - (laufend ? 1 : 0); i >= 0; i--) if (!wochen[i]!.ferien || (werte[ab + i] ?? 0) > 0) return werte[ab + i] ?? 0;
-    return null;
-  };
-  const reihen = [
-    { name: "Alle Fächer", werte: g.verlauf.gesamt, hoch: 72, max: maxVon(g.verlauf.gesamt) },
-    ...g.verlauf.faecher.map((f) => ({ name: fachName(f.fach), werte: f.aktiveKinder, hoch: 48, max: maxFaecher })),
-  ];
-  const summeFaecher = g.woche ? g.woche.faecher.reduce((n, f) => n + f.aktiveKinder.diese, 0) : 0;
+  const { reihen, laufend, ferien, leer } = schuleVerlauf(g);
   const klassen = g.klassen ? sortiereKlassen(g.klassen) : [];
-  const klassenFaecher = [...new Set(klassen.flatMap((k) => k.faecher.map((f) => f.fach)))].sort();
+  const klassenFaecher = faecherDerKlassen(klassen);
   const kinderJeFach = new Map(g.faecherZeilen.map((f) => [f.fach, f.kinder]));
-  const ferienSchraffur = wochen.some((w, i) => w.ferien && (g.verlauf.gesamt[ab + i] ?? 0) === 0);
   const sprung = [
     g.reichweite && ["s-reichweite", "Wie viele Fächer nutzt ein Kind?"], g.jahrgaenge.length > 0 && ["s-jahrgaenge", "Wie aktiv sind die Jahrgänge?"], g.faecherZeilen.length > 0 && ["s-faecher", "Wie läuft es in den Fächern?"],
     g.v1 && ["s-v1", "Üben die Kinder verteilt?"], g.v3 && (g.v3.genauEinFach !== null || g.v3.klassen) && ["s-v3", "Welches Fach ist das Hauptfach?"], g.v4 && g.v4.length > 0 && ["s-v4", "Klassen im Vergleich innerhalb des Jahrgangs"],
@@ -94,10 +80,10 @@ export function SchuleGesamtAnsicht() {
         meta={<>{imEinsatz} {imEinsatz === 1 ? "Fach" : "Fächer"} im Einsatz{g.reichweite ? <> · {kinderText(g.reichweite.kinder)} in diesen Klassen</> : null}{g.vorlaeufig ? <> · <span className="badge draft">vorläufig</span></> : null}{rechnet ? <> · <span className="ue-rechnet" role="status"><span className="spinner" aria-hidden="true" />Zahlen werden noch gerechnet</span></> : null}</>}
         actions={<>
           <ExportKnoepfe adresse={uebersichtApi.exportAdresse.schule} mitPseudo={g.admin} pseudoStandard />
-          <button type="button" className="button secondary no-print" onClick={druck}><Printer size={18} aria-hidden="true" /> Drucken</button>
+          <button type="button" className="button secondary" disabled={!!druckLaeuft} onClick={druck}><Printer size={18} aria-hidden="true" /> {druckLaeuft ? PDF_WIRD_ERSTELLT : "Drucken"}</button>
         </>}
       />
-      <p className="ue-nur-druck-inline ue-druck-stand">{quelle.verwaltung ? "Merici Verwaltung, " : ""}{standText(g.stand)}</p>
+      {meldung}
       <Datenschutzzeile />
       <AusfallHinweis faecher={ausgefallen} folge={(n) => `Zahlen über mehrere Fächer sind ohne ${n} gerechnet, die übrigen Fächer sind vollständig.`} />
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind gezeigt. Gesamtzahlen sind ohne das fehlende Fach gerechnet.</p></div>}
@@ -106,7 +92,7 @@ export function SchuleGesamtAnsicht() {
         <Abschnitt id="s-woche" titel="Diese Woche gegen letzte Schulwoche">
           {g.woche.hinweis && <p className="muted" role="status">{g.woche.hinweis}</p>}
           <p className="ue-klein" style={{ margin: "0 0 8px" }}>
-            Aktive Kinder. Verglichen werden die gleichen Wochentage ({wochentageKurz(g.woche.diese)}).{laufend ? " Die Woche läuft noch." : ""}
+            {vergleichSatz(g.woche, laufend)}
           </p>
           <Wrap kompakt>
             <table className="ue-tabelle">
@@ -129,51 +115,48 @@ export function SchuleGesamtAnsicht() {
               </tbody>
             </table>
           </Wrap>
-          <p className="ue-klein" style={{ margin: "8px 0 0" }}>* Jedes Kind ist einmal gezählt. Die Fächer ergeben zusammen {summeFaecher}, weil Kinder in mehreren Fächern üben.</p>
-          {g.woche.lehrkraefteMitZuweisung && <p className="ue-klein" style={{ margin: "2px 0 0" }}>** Lehrkräfte, die für eine Klasse Aufgaben oder Hausaufgaben gestellt haben.</p>}
+          <p className="ue-klein" style={{ margin: "8px 0 0" }}>{einmalSatz(g.woche)}</p>
+          {g.woche.lehrkraefteMitZuweisung && <p className="ue-klein" style={{ margin: "2px 0 0" }}>{SCHULE_SAETZE.lehrkraefte}</p>}
         </Abschnitt>
       )}
 
       <Abschnitt id="s-verlauf" titel="Verlauf">
-        <p className="ue-klein" style={{ margin: "0 0 8px" }}>Aktive Kinder je Woche seit Schuljahresbeginn. Das sind volle Wochen und deshalb mehr als im Vergleich oben. Die Fächer haben dieselbe Skala, „Alle Fächer“ eine eigene.</p>
+        <p className="ue-klein" style={{ margin: "0 0 8px" }}>{SCHULE_SAETZE.verlauf}</p>
         <div className="ue-verlaeufe">
-          {reihen.map((r, i) => {
-            const zuletzt = letzterWert(r.werte);
-            return (
-              <div key={r.name} className="ue-verlauf-zeile">
-                <span>{r.name}{i === 0 && <small className="ue-nur-druck-inline">eigene Skala, 0 bis {r.max}</small>}{zuletzt !== null && <small>zuletzt <strong className="ue-wert">{zuletzt}</strong> {zuletzt === 1 ? "Kind" : "Kinder"}</small>}</span>
-                <WochenDiagramm punkte={reihe(r.werte)} max={r.max} einheit="Kinder" titel={`${r.name}, aktive Kinder je Woche`} hoch={r.hoch} laufend={laufend} achse={i === reihen.length - 1} />
-              </div>
-            );
-          })}
+          {reihen.map((r, i) => (
+            <div key={r.name} className="ue-verlauf-zeile">
+              <span>{r.name}{r.zuletzt !== null && <small>zuletzt <strong className="ue-wert">{r.zuletzt}</strong> {r.zuletzt === 1 ? "Kind" : "Kinder"}</small>}</span>
+              <WochenDiagramm punkte={r.punkte} max={r.max} einheit="Kinder" titel={`${r.name}, aktive Kinder je Woche`} hoch={i === 0 ? 72 : 48} laufend={laufend} achse={i === reihen.length - 1} />
+            </div>
+          ))}
         </div>
-        <WochenLegende ferien={ferienSchraffur} laufend={laufend} leer={wochen.some((w, i) => !w.ferien && (g.verlauf.gesamt[ab + i] ?? 0) === 0)} />
-        <details className="ue-details no-print">
+        <WochenLegende ferien={ferien} laufend={laufend} leer={leer} />
+        <details className="ue-details">
           <summary>Zahlen als Tabelle anzeigen</summary>
           <Wrap>
             <table className="ue-tabelle">
               <thead><tr><th scope="col">Woche</th>{reihen.map((r) => <th key={r.name} scope="col" className="zahl">{r.name}</th>)}</tr></thead>
-              <tbody>{wochen.map((w, i) => { const leerFerien = w.ferien && (g.verlauf.gesamt[ab + i] ?? 0) === 0; return <tr key={w.ab}><th scope="row">{kalenderwoche(w.ab)}{leerFerien ? " (Ferien)" : ""}</th>{reihen.map((r) => <td key={r.name} className="zahl">{leerFerien ? "" : r.werte[ab + i] ?? 0}</td>)}</tr>; })}</tbody>
+              <tbody>{reihen[0]!.punkte.map((w, i) => { const leerFerien = w.ferien && w.wert === 0; return <tr key={w.ab}><th scope="row">{kalenderwoche(w.ab)}{leerFerien ? " (Ferien)" : ""}</th>{reihen.map((r) => <td key={r.name} className="zahl">{leerFerien ? "" : r.punkte[i]!.wert}</td>)}</tr>; })}</tbody>
             </table>
           </Wrap>
         </details>
       </Abschnitt>
 
-      <button type="button" className="ue-aufklapper no-print" aria-expanded={mehr} onClick={() => setMehr(!mehr)}>{mehr ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}Weitere Auswertungen ({sprung.length})</button>
-      {!mehr && sprung.length > 0 && <p className="ue-klein no-print ue-aufklapper-text">Zum Beispiel {[...sprung.filter(([id]) => id === "s-v1" || id === "s-klassen"), ...sprung.filter(([id]) => id !== "s-v1" && id !== "s-klassen")].slice(0, 3).map(([, t]) => `„${t}“`).join(", ")}.</p>}
+      <button type="button" className="ue-aufklapper" aria-expanded={mehr} onClick={() => setMehr(!mehr)}>{mehr ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}Weitere Auswertungen ({sprung.length})</button>
+      {!mehr && sprung.length > 0 && <p className="ue-klein ue-aufklapper-text">Zum Beispiel {[...sprung.filter(([id]) => id === "s-v1" || id === "s-klassen"), ...sprung.filter(([id]) => id !== "s-v1" && id !== "s-klassen")].slice(0, 3).map(([, t]) => `„${t}“`).join(", ")}.</p>}
 
       {mehr && (
         <>
-          {sprung.length > 0 && <nav aria-label="Weitere Auswertungen" className="no-print"><ul className="ue-sprung">{sprung.map(([id, t]) => <li key={id}><a href={`#ue-abschnitt-${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(`ue-abschnitt-${id}`)?.scrollIntoView({ block: "start" }); }}>{t}</a></li>)}</ul></nav>}
+          {sprung.length > 0 && <nav aria-label="Weitere Auswertungen"><ul className="ue-sprung">{sprung.map(([id, t]) => <li key={id}><a href={`#ue-abschnitt-${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(`ue-abschnitt-${id}`)?.scrollIntoView({ block: "start" }); }}>{t}</a></li>)}</ul></nav>}
 
           {g.reichweite && (
             <Abschnitt id="s-reichweite" titel="Wie viele Fächer nutzt ein Kind?">
-              <p className="ue-klein" style={{ margin: "0 0 8px" }}>{kinderText(g.reichweite.kinder)} in Klassen mit Fächern im Einsatz, gezählt in den letzten 28 Tagen. Ein Wert unter 5 steht als „weniger als 5“.</p>
+              <p className="ue-klein" style={{ margin: "0 0 8px" }}>{reichweiteKopf(g.reichweite.kinder)}</p>
               <Wrap>
                 <table className="ue-tabelle">
                   <thead><tr><th scope="col">Genutzte Fächer</th><th scope="col" className="zahl">Kinder</th><th scope="col" className="zahl">Anteil</th></tr></thead>
                   <tbody>
-                    {(["in keinem Fach", "in einem Fach", "in zwei Fächern", "in drei oder mehr Fächern"] as const).map((t, i) => {
+                    {REICHWEITE_ZEILEN.map((t, i) => {
                       const n = g.reichweite!.nachFaechern[i] ?? null;
                       return <tr key={t}><th scope="row">{t}</th><td className="zahl">{zelle(n)}</td><td className="zahl">{n === null || g.reichweite!.kinder === 0 ? "" : prozent(n / g.reichweite!.kinder)}</td></tr>;
                     })}
@@ -182,7 +165,7 @@ export function SchuleGesamtAnsicht() {
               </Wrap>
             </Abschnitt>
           )}
-          {g.vorlaeufig && <p className="ue-klein" role="note">Reichweite und Fachprofil fehlen, solange weniger als 80 Prozent der Kinder über die Fächer verknüpft sind.</p>}
+          {g.vorlaeufig && <p className="ue-klein" role="note">{SCHULE_SAETZE.vorlaeufig}</p>}
 
           {g.jahrgaenge.length > 0 && (
             <Abschnitt id="s-jahrgaenge" titel="Jahrgänge">
@@ -192,7 +175,7 @@ export function SchuleGesamtAnsicht() {
                   <tbody>{g.jahrgaenge.map((j) => <tr key={String(j.jahrgang)}><th scope="row">{j.jahrgang === null ? "weitere Jahrgänge" : j.jahrgang}</th><td className="zahl">{j.kinder}</td><td className="zahl">{prozent(j.aktivAnteil)}</td><td className="zahl">{j.aktiveWochenMedian}</td></tr>)}</tbody>
                 </table>
               </Wrap>
-              <p className="ue-klein" style={{ margin: "8px 0 0" }}>„Aktiv, 28 Tage“: Anteil der Kinder, die in den letzten 28 Tagen geübt haben. „Wochen je Kind“: aktive Wochen, mittlerer Wert (Median). Alle Fächer zusammen, jedes Kind einmal gezählt. Gruppen unter 5 Kindern sind zusammengefasst oder fehlen.</p>
+              <p className="ue-klein" style={{ margin: "8px 0 0" }}>{SCHULE_SAETZE.jahrgaenge}</p>
             </Abschnitt>
           )}
 
@@ -219,27 +202,16 @@ export function SchuleGesamtAnsicht() {
                   </tbody>
                 </table>
               </Wrap>
-              <p className="ue-klein" style={{ margin: "8px 0 0" }}>„Veränderung (Pp.)“: Prozentpunkte gegenüber den 4 Wochen davor. „Wochen je Kind“: aktive Wochen, mittlerer Wert (Median). Die Fächer stehen nebeneinander, ohne Reihenfolge nach Menge. Aufgaben verschiedener Fächer werden nie addiert.</p>
+              <p className="ue-klein" style={{ margin: "8px 0 0" }}>{SCHULE_SAETZE.faecher}</p>
             </Abschnitt>
           )}
 
           {g.v1 && (
             <Abschnitt id="s-v1" titel="Verteiltes Üben">
               <ul className="ue-kacheln">
-                <li className="ue-kachel">
-                  <span className="ue-zahl">{g.v1.regelmaessig === null ? "offen" : prozent(g.v1.regelmaessig)}</span>
-                  <span className="ue-label">der Kinder üben regelmäßig</span>
-                  <span className="ue-klein">{g.v1.regelmaessig === null ? "Es gibt noch zu wenige Schulwochen mit Daten. " : ""}Gemeint sind {g.v1.kinder} Kinder in Klassen mit Fächern im Einsatz. Regelmäßig heißt: an mindestens 2 Tagen pro Woche, in mindestens 4 der letzten 6 Schulwochen.</span>
-                </li>
-                {g.v1.vorFrist !== null && (
-                  <li className="ue-kachel">
-                    <span className="ue-zahl">{prozent(g.v1.vorFrist)}</span>
-                    <span className="ue-label">der Aufgaben kurz vor der Frist</span>
-                    <span className="ue-klein">Anteil der Aufgaben dieser Klassen, die in den 2 Tagen vor einer Hausaufgaben-Frist gelöst wurden.</span>
-                  </li>
-                )}
+                {v1Kacheln(g.v1).map((z) => <li key={z.label} className="ue-kachel"><span className="ue-zahl">{z.zahl}</span><span className="ue-label">{z.label}</span><span className="ue-klein">{z.klein}</span></li>)}
               </ul>
-              <p className="ue-klein" style={{ margin: "8px 0 0" }}>Übungstage ohne Spiele. Gezählt ist der Tag mit dem meisten Üben in einem Fach, ein Tag in zwei Fächern zählt einmal.</p>
+              <p className="ue-klein" style={{ margin: "8px 0 0" }}>{SCHULE_SAETZE.v1}</p>
             </Abschnitt>
           )}
 
@@ -247,12 +219,12 @@ export function SchuleGesamtAnsicht() {
             <Abschnitt id="s-v3" titel="Hauptfach der Kinder">
               {g.v3.genauEinFach !== null && (
                 <ul className="ue-kacheln">
-                  <li className="ue-kachel"><span className="ue-zahl">{prozent(g.v3.genauEinFach)}</span><span className="ue-label">der aktiven Kinder nutzen nur ein Fach</span><span className="ue-klein">Aktiv heißt: in den letzten 28 Tagen geübt. Gemeint ist ein einziges Fach in dieser Zeit.</span></li>
+                  {[einFachKachel(g.v3.genauEinFach)].map((z) => <li key={z.label} className="ue-kachel"><span className="ue-zahl">{z.zahl}</span><span className="ue-label">{z.label}</span><span className="ue-klein">{z.klein}</span></li>)}
                 </ul>
               )}
               {g.v3.schwerpunkt.length > 0 && (
                 <>
-                  <p className="ue-klein" style={{ margin: "8px 0 4px" }}>Hauptfach ist das Fach, in dem ein aktives Kind die meisten Wochen geübt hat. Bei Gleichstand zählt das Kind nicht mit.</p>
+                  <p className="ue-klein" style={{ margin: "8px 0 4px" }}>{SCHULE_SAETZE.hauptfach}</p>
                   <Wrap>
                     <table className="ue-tabelle">
                       <thead><tr><th scope="col">Hauptfach</th><th scope="col" className="zahl">Kinder</th></tr></thead>
@@ -264,10 +236,10 @@ export function SchuleGesamtAnsicht() {
               {g.v3.klassen && g.v3.klassen.length > 0 && (
                 <Wrap>
                   <table className="ue-tabelle">
-                    <caption className="ue-klein">Anteil der Kinder je Klasse, die in den letzten 28 Tagen im Fach geübt haben</caption>
-                    <thead><tr><th scope="col">Klasse</th><th scope="col" className="zahl">Kinder</th>{[...new Set(g.v3.klassen.flatMap((k) => k.faecher.map((f) => f.fach)))].sort().map((f) => <th key={f} scope="col" className="zahl">{fachName(f)}</th>)}<th scope="col" className="zahl">nur ein Fach</th></tr></thead>
+                    <caption className="ue-klein">{SCHULE_SAETZE.v3Klassen}</caption>
+                    <thead><tr><th scope="col">Klasse</th><th scope="col" className="zahl">Kinder</th>{faecherDerKlassen(g.v3.klassen).map((f) => <th key={f} scope="col" className="zahl">{fachName(f)}</th>)}<th scope="col" className="zahl">nur ein Fach</th></tr></thead>
                     <tbody>{sortiereKlassen(g.v3.klassen).map((k) => (
-                      <tr key={k.gruppenKey}><th scope="row">{klassenAnzeige(k.name, k.jahrgang)}</th><td className="zahl">{k.kinder}</td>{[...new Set(g.v3!.klassen!.flatMap((x) => x.faecher.map((f) => f.fach)))].sort().map((f) => { const z = k.faecher.find((x) => x.fach === f); return <td key={f} className="zahl">{z ? prozent(z.aktivAnteil) : ""}</td>; })}<td className="zahl">{prozent(k.genauEinFach)}</td></tr>
+                      <tr key={k.gruppenKey}><th scope="row">{klassenAnzeige(k.name, k.jahrgang)}</th><td className="zahl">{k.kinder}</td>{faecherDerKlassen(g.v3!.klassen!).map((f) => { const z = k.faecher.find((x) => x.fach === f); return <td key={f} className="zahl">{z ? prozent(z.aktivAnteil) : ""}</td>; })}<td className="zahl">{prozent(k.genauEinFach)}</td></tr>
                     ))}</tbody>
                   </table>
                 </Wrap>
@@ -277,7 +249,7 @@ export function SchuleGesamtAnsicht() {
 
           {g.v4 && g.v4.length > 0 && (
             <Abschnitt id="s-v4" titel="Klassen im Jahrgang">
-              <p className="ue-klein" style={{ margin: "0 0 8px" }}>Wie viele Wochen hat ein Kind geübt? Der helle Balken zeigt die mittlere Hälfte der Kinder des Jahrgangs, der Strich den mittleren Wert, die Punkte die Klassen. Die Klassen stehen nach Namen geordnet, nicht nach Leistung.</p>
+              <p className="ue-klein" style={{ margin: "0 0 8px" }}>{SCHULE_SAETZE.v4}</p>
               <ul className="ue-verlaeufe" style={{ listStyle: "none", margin: 0, padding: 0 }}>
                 {g.v4.map((j) => (
                   <li key={String(j.jahrgang)} className="ue-verlauf-zeile">
@@ -295,7 +267,7 @@ export function SchuleGesamtAnsicht() {
 
           {g.v7 && (
             <Abschnitt id="s-v7" titel="Einführung der Fächer">
-              <p className="ue-klein" style={{ margin: "0 0 8px" }}>Aktive Kinder je Monat seit dem ersten Monat mit Aktivität.</p>
+              <p className="ue-klein" style={{ margin: "0 0 8px" }}>{SCHULE_SAETZE.v7}</p>
               <Wrap>
                 <table className="ue-tabelle">
                   <thead><tr><th scope="col">Monat</th>{g.v7.faecher.map((f) => <th scope="col" className="zahl" key={f.fach}>{fachName(f.fach)}</th>)}</tr></thead>
@@ -310,7 +282,7 @@ export function SchuleGesamtAnsicht() {
 
           {klassen.length > 0 && (
             <Abschnitt id="s-klassen" titel="Klassen">
-              <p className="ue-klein" style={{ margin: "0 0 8px" }}>Je Fach: Kinder, die in den letzten 28 Tagen geübt haben, und die aktiven Wochen je Kind. Klassen stehen nach Jahrgang und Name geordnet, Klassen unter 5 Kindern fehlen.</p>
+              <p className="ue-klein" style={{ margin: "0 0 8px" }}>{SCHULE_SAETZE.klassen}</p>
               <Wrap>
                 <table className="ue-tabelle">
                   <thead><tr><th scope="col">Klasse</th><th scope="col" className="zahl">Kinder</th>{klassenFaecher.map((f) => <th key={f} scope="col">{fachName(f)}</th>)}<th scope="col">Hinweis</th></tr></thead>
@@ -337,12 +309,12 @@ export function SchuleGesamtAnsicht() {
               <p style={{ margin: "0 0 8px" }}>{kinderText(g.rekorde.kinder)} waren aktiv. Aufgaben und Runden je Fach, nie addiert:</p>
               <ul className="ue-liste-schlicht">
                 {g.rekorde.faecher.map((f) => (
-                  <li key={f.fach}>{fachName(f.fach)}: {f.aufgaben} Aufgaben in {f.runden} Runden{f.lob > 0 ? `, ${f.lob} Lob-Karten` : ""}{f.hausaufgabenFaellig ? `, ${f.hausaufgabenPuenktlich ?? 0} von ${f.hausaufgabenFaellig} Hausaufgaben pünktlich` : ""}</li>
+                  <li key={f.fach}>{rekordText(f)}</li>
                 ))}
               </ul>
             </Abschnitt>
           )}
-          <button type="button" className="ue-aufklapper no-print" onClick={() => { setMehr(false); window.scrollTo({ top: 0 }); }}><ChevronDown size={18} aria-hidden="true" />Weitere Auswertungen schließen</button>
+          <button type="button" className="ue-aufklapper" onClick={() => { setMehr(false); window.scrollTo({ top: 0 }); }}><ChevronDown size={18} aria-hidden="true" />Weitere Auswertungen schließen</button>
         </>
       )}
 

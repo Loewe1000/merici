@@ -10,6 +10,17 @@ zu SVG übersetzt. Die SVGs liegen im Repo; der Server-Build braucht weder Typst
 - Farben: Die Abbildung zeichnet mit Platzhalterfarben (`ink`, `muted`, `strahl`, …). Das Skript ersetzt sie durch CSS-Variablen
   der App (`var(--ink)` …), damit die Bilder im hellen und dunklen Modus passen.
 
+## Druck vom Server (PDF)
+
+Daneben liegen Vorlagen, die der Server bei jedem Druck übersetzt (im Image liegt dafür Typst): `codekarten.typ` (Anmeldecodes), `gespraechsbogen-ideal.typ` (Fächer)
+und `uebersicht-*.typ` für die Verwaltung und „Alle Fächer“. `uebersicht-basis.typ` hält die gemeinsamen Bausteine (Kopf, Tabelle, Wochendiagramm, gezeichnete Zeichen,
+Fußzeile), `uebersicht-bogen.typ` den Gesprächsbogen, `uebersicht-elternabend.typ` das Klassenblatt, `uebersicht-ansicht.typ` Kind, Klasse, Schule und Schuljahr.
+Die Daten baut `server/kennzahlen/druck-daten.ts` und übergibt sie als JSON; Texte von Personen stehen nie im Quelltext einer Vorlage. Den Lauf (eigenes
+Verzeichnis, immer gelöscht, Zeitlimit) macht `server/typst-lauf.ts`. Schrift: Source Sans 3 aus `fonts/`. Ansehen: PDF bauen und mit `pdftoppm` prüfen, für alle
+Seiten `scripts/vorschau-bilder.mjs`.
+
+## Abbildungen übersetzen
+
 Übersetzen (in der App): `npx tsx ../../packages/kern/scripts/typst-bilder.ts <ordner-mit-typ> <ausgabe-ordner>`,
 mit `--pruefen` nur vergleichen (Fehler, wenn ein SVG nicht zur `.typ`-Datei passt).
 

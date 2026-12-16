@@ -19,6 +19,7 @@ import { HttpError } from "../../errors.ts";
 import type { FachDatabase } from "../../fach-db/fach-database.ts";
 import { KONTO_AN, fachMitKonto, legeFachPersonAn, neueGesamtdatei, rohVon } from "../konto-hilfe.ts";
 import { kind as fachKind } from "../uebersicht-hilfe.ts";
+import { mitTypst } from "../typst-attrappe.ts";
 
 const ADMIN_UUID = "aaaaaaaa-1111-2222-3333-444444444444";
 const KL7B = "uuid:k7b";
@@ -475,10 +476,10 @@ test("Export: fällt ein Fach aus (nicht erreichbar), nennt die Kopfzeile das fe
   assert.match(await schule.text(), /ohne Fach Physik/);
 });
 
-test("Druck des Gesprächsbogens: der Eintrag „druck“ mit kind:<Person> folgt demselben Recht wie die Ansicht (Anker-Runde, Dauerprüfung), Kind-Sitzung 403", async () => {
+test("Druck eines Kindes: der Eintrag „druck“ mit kind:<Person> folgt demselben Recht wie die Ansicht (Anker-Runde, Dauerprüfung), Kind-Sitzung 403", () => mitTypst("attrappe", async () => {
   const w = await welt();
   const konto = await w.sitzung(w.p.l1, "u-l1");
-  const druck = (cookie: string | undefined, personId: string) => w.ruf("/druck", { cookie, methode: "POST", body: { gegenstand: "kind", personId } });
+  const druck = (cookie: string | undefined, personId: string) => w.ruf("/druck/kind", { cookie, methode: "POST", body: { personId } });
   w.stub.verhalten.anker = { mathe: "nein", physik: "nein" };
   assert.equal((await druck(konto, w.p.k1)).status, 404, "gehört in keinem Fach zur Klasse: kein Eintrag, kein Orakel");
   assert.equal(w.zaehler(w.p.l1, "druck", `kind:${w.p.k1}`), 0);
@@ -495,7 +496,7 @@ test("Druck des Gesprächsbogens: der Eintrag „druck“ mit kind:<Person> folg
   assert.equal((await druck(await w.sitzung(w.p.k1, "u-k1"), w.p.k1)).status, 403, "Kind-Sitzung");
   // Plattform-Admins brauchen keine Anker-Runde
   assert.equal((await druck(await w.sitzung(w.p.ta, ADMIN_UUID), w.p.k1)).status, 200);
-});
+}));
 
 test("Rückweg zur Klasse: die erste bestätigte Klasse, die ein Fach mit „ja“ meldet; Fächer mit „nein“ oder ohne Feld zählen nicht", () => {
   assert.equal(rueckKlasse([KL7B, "uuid:k8a"], [{ anker: "nein", gruppen: ["uuid:k8a"] }, { anker: "ja", gruppen: [KL7B] }]), KL7B);

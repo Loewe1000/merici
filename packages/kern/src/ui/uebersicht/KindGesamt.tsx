@@ -1,5 +1,5 @@
 // „Kind über alle Fächer“ (Paket 11, Plan 8.3 A): Kopf, Kacheln, Gesprächsanlässe (mit Stärken und Lücken je Fach), Fächerstreifen, Kapitel je Fach, Hausaufgaben, Verlauf.
-// Aufgaben und Kurs-Level stehen getrennt und werden nie addiert. Kein Rang, kein Vergleich, keine Übungszeit. Druck: diese Ansicht quer (Browser-Druck).
+// Aufgaben und Kurs-Level stehen getrennt und werden nie addiert. Kein Rang, kein Vergleich, keine Übungszeit. Gedruckt wird ein PDF vom Server (pdfDruck.tsx).
 // Der Gesprächsbogen für Eltern ist eine eigene Seite (Bogen.tsx), der Weg dorthin steht nur in der Verwaltung und nur, wenn die Klasse bekannt ist.
 import { ClipboardList, Printer } from "lucide-react";
 import { fachName } from "../../shared/konto-types";
@@ -7,24 +7,26 @@ import type { KindGesamt } from "../../shared/kennzahlen";
 import { uebersichtKrumen, useUebersichtQuelle } from "../quellen";
 import { ErrorBox } from "../common";
 import { PageHead } from "../layout";
+import { PDF_WIRD_ERSTELLT, usePdfDruck } from "../pdfDruck";
 import { WochenDiagramm, WochenLegende } from "./charts";
 import { AusfallHinweis } from "../verwaltung/Ausfall";
 import { HinweisListe } from "./HinweisListe";
 import { Datenschutzzeile, Laden, Seite } from "./Seite";
 import { FaecherStreifen } from "./FaecherStreifen";
 import { klassenNamen } from "./adressen";
-import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, datumKurz, fehlerText, klassenAnzeige, standText, teilstatus, wocheLaeuft } from "./text";
-import { Abschnitt } from "./Abschnitt";
+import { FUSSZEILE, HINWEISE_UNVOLLSTAENDIG, datumKurz, fehlerText, klassenAnzeige, standText, teilstatus } from "./text";
+import { NICHT_UEBERALL_SATZ, SICHER_SATZ, UNSICHER_SATZ, kindAuswertung, nurFachKindSatz } from "./kind-logik";
+import { Abschnitt, useAusgeblendeteAbschnitte } from "./Abschnitt";
 import { Anmeldehinweis } from "./Anmeldehinweis";
 import { useAnsicht } from "./useAnsicht";
 import "./uebersicht.css";
 
 /** Knöpfe im Kopf: der Gesprächsbogen nur mit Adresse (Verwaltung, Klasse bekannt), der Druck der Ansicht immer (für Render-Tests exportiert) */
-export function KindAktionen({ bogen, drucken }: { bogen: string | null; drucken: () => void }) {
+export function KindAktionen({ bogen, drucken, laeuft = false }: { bogen: string | null; drucken: () => void; laeuft?: boolean }) {
   return (
     <>
-      {bogen && <a className="button secondary no-print" href={bogen}><ClipboardList size={18} aria-hidden="true" /> Gesprächsbogen</a>}
-      <button type="button" className="button secondary no-print" onClick={drucken} title="Druckt Kacheln, Gesprächsanlässe, Fächer, Kapitel, Hausaufgaben und Verlauf"><Printer size={18} aria-hidden="true" /> Ansicht drucken</button>
+      {bogen && <a className="button secondary" href={bogen}><ClipboardList size={18} aria-hidden="true" /> Gesprächsbogen</a>}
+      <button type="button" className="button secondary" disabled={laeuft} onClick={drucken} title="Druckt Kacheln, Gesprächsanlässe, Fächer, Kapitel, Hausaufgaben und Verlauf"><Printer size={18} aria-hidden="true" /> {laeuft ? PDF_WIRD_ERSTELLT : "Ansicht drucken"}</button>
     </>
   );
 }
@@ -38,11 +40,9 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
     (k) => k.faecher,
     schluessel,
   );
-  /** Der Klick zählt im Zugriffsprotokoll (Art „druck“, Gegenstand wie beim Öffnen), danach öffnet sich der Druckdialog */
-  const druck = () => {
-    void uebersichtApi.druck(personId ? { gegenstand: "kind", personId } : { gegenstand: "kind-fach", fach: nurFach!.fach, userId: nurFach!.userId });
-    window.print();
-  };
+  const ausgeblendet = useAusgeblendeteAbschnitte();
+  const { laeuft, drucke, meldung } = usePdfDruck(() => ({ ...(personId ? { personId } : { fach: nurFach!.fach, userId: nurFach!.userId }), ausgeblendet }));
+  const druck = () => void drucke(uebersichtApi.druckAdresse("kind"));
   // Rückweg: die zuletzt geöffnete Klasse, sonst die Klasse, die der Server nennt (Kind direkt geöffnet, etwa aus einem Lesezeichen)
   const serverKlasse = daten?.klasse ?? null;
   const rueck = rueckKlasse ?? serverKlasse?.gruppenKey ?? null;
@@ -60,59 +60,39 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
   const k = daten;
   const ausgefallen = k.faecher.filter((f) => f.status === "nicht-erreichbar").map((f) => f.fach);
   const probleme = teilstatus(k.faecher.filter((f) => f.status !== "nicht-erreichbar"));
-  const mitDaten = k.faecher.filter((f) => f.kennzahlen);
-  const aktiveNamen = k.faecher.filter((f) => f.zustand === "aktiv").map((f) => fachName(f.fach));
-  // Hausaufgaben: Kachel und Tabelle rechnen aus denselben Spalten (pünktlich, spät, versäumt; offene stehen daneben)
-  const haSumme = (feld: "puenktlich" | "spaet" | "versaeumt" | "laufend") => mitDaten.reduce((n, f) => n + f.kennzahlen!.hausaufgaben[feld], 0);
-  const haAbgelaufen = haSumme("puenktlich") + haSumme("spaet") + haSumme("versaeumt");
-  const haKachelVonTabelle = mitDaten.length > 0;
-  const ohneKonten = k.faecher.filter((f) => !f.kennzahlen && f.status !== "nicht-erreichbar").map((f) => fachName(f.fach));
-  const verlaufLaeuft = k.verlauf.length > 0 && wocheLaeuft(k.verlauf[k.verlauf.length - 1]!.ab, k.heute);
-  // Stärken und Lücken je Fach ohne die Themen, die schon in einem Gesprächsanlass stehen (sonst stünde „Kette für den Körper“ zweimal da)
-  const schonGenannt = (thema: string) => k.hinweise.some((h) => h.text.includes(thema));
-  const staerkenLuecken = mitDaten
-    .map((f) => ({ fach: f.fach, sicher: f.kennzahlen!.staerken.filter((t) => !schonGenannt(t)), offen: f.kennzahlen!.luecken.filter((t) => !schonGenannt(t)) }))
-    .filter((z) => z.sicher.length + z.offen.length > 0);
-  const verlaufMax = Math.max(5, ...k.verlauf.flatMap((w) => mitDaten.map((f) => w.tage[f.fach] ?? 0)));
+  const { mitDaten, haSumme, kacheln, staerkenLuecken, ansprechen, laeuftGut, verlaufLaeuft, verlaufMax, verlaufLegende } = kindAuswertung(k);
   return (
     <Seite klasse="ue-kind">
       <PageHead
         crumbs={crumbs}
         title={`${k.name || "Kind"} über alle Fächer`}
         meta={<>{standText(k.stand)}. Letzte Aktivität: {k.kacheln.letzteAktivitaet ? datumKurz(k.kacheln.letzteAktivitaet, true) : "keine"}.</>}
-        actions={<KindAktionen bogen={quelle.verwaltung && rueck ? uebersichtHref.bogen(rueck, personId ?? `${nurFach!.fach}:${nurFach!.userId}`) : null} drucken={druck} />}
+        actions={<KindAktionen bogen={quelle.verwaltung && rueck ? uebersichtHref.bogen(rueck, personId ?? `${nurFach!.fach}:${nurFach!.userId}`) : null} drucken={druck} laeuft={!!laeuft} />}
       />
+      {meldung}
       <Datenschutzzeile />
       {rechnet && <p className="ue-teil" role="status"><span className="spinner" aria-hidden="true" />Ein Fach rechnet noch. Die Zahlen kommen gleich dazu.</p>}
       <AusfallHinweis faecher={ausgefallen} folge={(n) => `Zahlen über mehrere Fächer sind ohne ${n} gerechnet, die übrigen Fächer sind vollständig.`} />
       {probleme.length > 0 && <div className="notice" role="status"><ul className="ue-liste-schlicht">{probleme.map((t) => <li key={t}>{t}</li>)}</ul><p className="muted small-print">Die übrigen Fächer sind vollständig. Zahlen über mehrere Fächer sind ohne das fehlende Fach gerechnet.</p></div>}
-      {k.nurFach && <p className="ue-teil" role="note">Wir kennen dieses Kind nur in {fachName(k.nurFach.fach)}. Es ist noch nicht mit seinen anderen Fächern verbunden, deshalb fehlen Zahlen aus den anderen Fächern. {rueck ? <>In der Matrix der <a href={uebersichtHref.klasse(rueck)}>{rueckName}</a> lässt sich bei diesem Kind „Verknüpfung vorschlagen“ wählen.</> : <>Dazu in der Klasse des Kindes in der Matrix bei diesem Kind „Verknüpfung vorschlagen“ wählen.</>}</p>}
-      {!k.vollstaendig && !k.nurFach && <p className="ue-klein">Nicht in allen Fächern verknüpft: Hinweise über mehrere Fächer entfallen.</p>}
-      {k.mitgliedschaftUnsicher && <p className="ue-klein">Seit dem Beginn des Schuljahres keine Anmeldung: Die Klassenzugehörigkeit kann veraltet sein.</p>}
+      {k.nurFach && <p className="ue-teil" role="note">{nurFachKindSatz(k.nurFach.fach)} {rueck ? <>In der Matrix der <a href={uebersichtHref.klasse(rueck)}>{rueckName}</a> lässt sich bei diesem Kind „Verknüpfung vorschlagen“ wählen.</> : <>Dazu in der Klasse des Kindes in der Matrix bei diesem Kind „Verknüpfung vorschlagen“ wählen.</>}</p>}
+      {!k.vollstaendig && !k.nurFach && <p className="ue-klein">{NICHT_UEBERALL_SATZ}</p>}
+      {k.mitgliedschaftUnsicher && <p className="ue-klein">{UNSICHER_SATZ}</p>}
 
       <section aria-label="Überblick">
         <ul className="ue-kacheln">
-          <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.aufgabenJahr}</span><span className="ue-label">Aufgaben im Schuljahr</span><span className="ue-klein">davon {k.kacheln.aufgaben4Wochen} in den letzten 4 Wochen</span></li>
-          <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.aktiveTage28}</span><span className="ue-label">Übungstage in 28 Tagen</span><span className="ue-klein">alle Fächer zusammen, jeder Tag einmal</span></li>
-          <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.aktiveWochen} <small>von 12</small></span><span className="ue-label">Wochen mit Übung</span><span className="ue-klein">in den letzten 12 Wochen</span></li>
-          <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.aktiveFaecher} <small>von {Math.max(k.kacheln.eingesetzteFaecher, k.faecher.length)}</small></span><span className="ue-label">Fächer aktiv</span><span className="ue-klein">{aktiveNamen.length > 0 ? aktiveNamen.join(", ") : "kein Fach aktiv"}{ohneKonten.length > 0 ? `. ${ohneKonten.join(", ")}: kein Konto gefunden` : ""}</span></li>
-          <li className="ue-kachel">
-            <span className="ue-zahl">{haKachelVonTabelle ? (haAbgelaufen > 0 ? <>{haSumme("puenktlich")} <small>von {haAbgelaufen}</small></> : "0") : (k.kacheln.hausaufgaben.faellig > 0 ? <>{k.kacheln.hausaufgaben.puenktlich} <small>von {k.kacheln.hausaufgaben.faellig}</small></> : "0")}</span>
-            <span className="ue-label">Hausaufgaben pünktlich</span><span className="ue-klein">{haKachelVonTabelle ? (haAbgelaufen > 0 ? `von ${haAbgelaufen} Hausaufgaben, deren Frist vorbei ist${haSumme("laufend") > 0 ? ` (${haSumme("laufend")} noch offen)` : ""}` : "keine abgelaufen") : (k.kacheln.hausaufgaben.faellig > 0 ? "von den fälligen Hausaufgaben" : "keine fällig")}</span>
-          </li>
-          {k.kacheln.kursLevel > 0 && <li className="ue-kachel"><span className="ue-zahl">{k.kacheln.kursLevel}</span><span className="ue-label">Kurs-Level gelöst</span><span className="ue-klein">getrennt von den Aufgaben</span></li>}
+          {kacheln.map((z) => <li key={z.label} className="ue-kachel"><span className="ue-zahl">{z.zahl}{z.von && <> <small>{z.von}</small></>}</span><span className="ue-label">{z.label}</span><span className="ue-klein">{z.klein}</span></li>)}
         </ul>
       </section>
 
       {(k.hinweise.length > 0 || k.hinweiseUnvollstaendig || staerkenLuecken.length > 0) && (
         <Abschnitt id="k-hinweise" titel="Gesprächsanlässe">
           {k.hinweiseUnvollstaendig && <p className="ue-klein" role="status">{HINWEISE_UNVOLLSTAENDIG}</p>}
-          {k.hinweise.some((h) => !h.positiv) && k.hinweise.some((h) => h.positiv) && <h3 className="ue-h3 ue-hinweise-gruppe">Zum Ansprechen</h3>}
-          {k.hinweise.some((h) => !h.positiv) && <HinweisListe hinweise={k.hinweise.filter((h) => !h.positiv).slice(0, 5)} mitName={false} beschriftung="Gesprächsanlässe" />}
-          {k.hinweise.some((h) => h.positiv) && (
+          {ansprechen.length > 0 && laeuftGut.length > 0 && <h3 className="ue-h3 ue-hinweise-gruppe">Zum Ansprechen</h3>}
+          {ansprechen.length > 0 && <HinweisListe hinweise={ansprechen} mitName={false} beschriftung="Gesprächsanlässe" />}
+          {laeuftGut.length > 0 && (
             <>
               <h3 className="ue-h3 ue-hinweise-gruppe">Das läuft gut</h3>
-              <HinweisListe hinweise={k.hinweise.filter((h) => h.positiv)} mitName={false} beschriftung="Das läuft gut" />
+              <HinweisListe hinweise={laeuftGut} mitName={false} beschriftung="Das läuft gut" />
             </>
           )}
           {/* Stärken und Lücken je Fach (früher eigener Abschnitt): nur, was die Gesprächsanlässe nicht schon nennen */}
@@ -121,10 +101,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
               <h3 className="ue-h3 ue-hinweise-gruppe">Je Fach</h3>
               <ul className="ue-liste-schlicht ue-sl">
                 {staerkenLuecken.map((z) => (
-                  <li key={z.fach}>
-                    <strong>{fachName(z.fach)}:</strong>{" "}
-                    {[z.sicher.length > 0 ? `sicher in ${z.sicher.join(", ")}` : "", z.offen.length > 0 ? `noch offen: ${z.offen.join(", ")}` : ""].filter(Boolean).join(". ")}
-                  </li>
+                  <li key={z.fach}><strong>{fachName(z.fach)}:</strong> {z.text}</li>
                 ))}
               </ul>
             </>
@@ -136,33 +113,33 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
         <FaecherStreifen faecher={k.faecher} />
       </Abschnitt>
 
-      {mitDaten.some((f) => f.kennzahlen!.kapitel.length > 0) && (
+      {mitDaten.some((f) => f.kennzahlen.kapitel.length > 0) && (
         <Abschnitt id="k-kapitel" titel="Übungen je Kapitel">
-          {mitDaten.filter((f) => f.kennzahlen!.kapitel.length > 0).map((f) => (
+          {mitDaten.filter((f) => f.kennzahlen.kapitel.length > 0).map((f) => (
             <details key={f.fach} className="ue-details" open>
               <summary>{fachName(f.fach)}</summary>
               <div className="ue-tabelle-wrap">
                 <table className="ue-tabelle ue-kapitel">
                   <thead><tr><th scope="col">Kapitel</th><th scope="col" className="zahl">Übungen geübt (von gesamt)</th><th scope="col" className="zahl">davon sicher</th></tr></thead>
                   <tbody>
-                    {f.kennzahlen!.kapitel.map((c) => <tr key={c.schluessel}><th scope="row">{c.titel}</th><td className="zahl">{c.geuebt} von {c.gesamt}</td><td className="zahl">{c.sicher}</td></tr>)}
-                    {f.kennzahlen!.kapitel.length > 1 && <tr className="ue-summe"><th scope="row">Alle Kapitel</th><td className="zahl">{f.kennzahlen!.kapitel.reduce((n, c) => n + c.geuebt, 0)} von {f.kennzahlen!.kapitel.reduce((n, c) => n + c.gesamt, 0)}</td><td className="zahl">{f.kennzahlen!.kapitel.reduce((n, c) => n + c.sicher, 0)}</td></tr>}
+                    {f.kennzahlen.kapitel.map((c) => <tr key={c.schluessel}><th scope="row">{c.titel}</th><td className="zahl">{c.geuebt} von {c.gesamt}</td><td className="zahl">{c.sicher}</td></tr>)}
+                    {f.kennzahlen.kapitel.length > 1 && <tr className="ue-summe"><th scope="row">Alle Kapitel</th><td className="zahl">{f.kennzahlen.kapitel.reduce((n, c) => n + c.geuebt, 0)} von {f.kennzahlen.kapitel.reduce((n, c) => n + c.gesamt, 0)}</td><td className="zahl">{f.kennzahlen.kapitel.reduce((n, c) => n + c.sicher, 0)}</td></tr>}
                   </tbody>
                 </table>
               </div>
             </details>
           ))}
-          <p className="ue-klein" style={{ margin: "6px 0 0" }}>„Sicher“ heißt: Die letzten Aufgaben dieser Übung auf der Zielstufe hat das Kind fast alle geschafft, so wie es auch der Lernstand im Fach zeigt.</p>
+          <p className="ue-klein" style={{ margin: "6px 0 0" }}>{SICHER_SATZ}</p>
         </Abschnitt>
       )}
 
-      {mitDaten.some((f) => f.kennzahlen!.hausaufgaben.faellig + f.kennzahlen!.hausaufgaben.laufend > 0) && (
+      {mitDaten.some((f) => f.kennzahlen.hausaufgaben.faellig + f.kennzahlen.hausaufgaben.laufend > 0) && (
         <Abschnitt id="k-ha" titel="Hausaufgaben">
           <div className="ue-tabelle-wrap">
             <table className="ue-tabelle">
               <thead><tr><th scope="col">Fach</th><th scope="col" className="zahl">pünktlich</th><th scope="col" className="zahl">spät</th><th scope="col" className="zahl">versäumt</th><th scope="col" className="zahl">offen</th><th scope="col" className="zahl">nächste Frist</th></tr></thead>
               <tbody>
-                {mitDaten.map((f) => { const h = f.kennzahlen!.hausaufgaben; return <tr key={f.fach}><th scope="row">{fachName(f.fach)}</th><td className="zahl">{h.puenktlich}</td><td className="zahl">{h.spaet}</td><td className="zahl">{h.versaeumt}</td><td className="zahl">{h.laufend}</td><td className="zahl">{datumKurz(h.naechsteFrist)}</td></tr>; })}
+                {mitDaten.map((f) => { const h = f.kennzahlen.hausaufgaben; return <tr key={f.fach}><th scope="row">{fachName(f.fach)}</th><td className="zahl">{h.puenktlich}</td><td className="zahl">{h.spaet}</td><td className="zahl">{h.versaeumt}</td><td className="zahl">{h.laufend}</td><td className="zahl">{datumKurz(h.naechsteFrist)}</td></tr>; })}
                 {mitDaten.length > 1 && <tr className="ue-summe"><th scope="row">Alle Fächer</th>{(["puenktlich", "spaet", "versaeumt", "laufend"] as const).map((feld) => <td key={feld} className="zahl">{haSumme(feld)}</td>)}<td className="zahl" /></tr>}
               </tbody>
             </table>
@@ -181,7 +158,7 @@ export function KindGesamtAnsicht({ personId, nurFach, rueckKlasse }: { personId
               </div>
             ))}
           </div>
-          <WochenLegende ferien={k.verlauf.some((w) => w.ferien && Object.values(w.tage).every((t) => t === 0))} laufend={verlaufLaeuft} leer={k.verlauf.some((w) => !w.ferien && mitDaten.some((f) => (w.tage[f.fach] ?? 0) === 0))} />
+          <WochenLegende laufend={verlaufLaeuft} {...verlaufLegende} />
         </Abschnitt>
       )}
 

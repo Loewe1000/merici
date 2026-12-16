@@ -29,6 +29,8 @@
 import type { DatabaseSync } from "node:sqlite";
 import { Hono, type Context } from "hono";
 import { HttpError } from "../errors.ts";
+import { druckPdf, pdfAntwort } from "../kennzahlen/druck.ts";
+import { druckDatei, schuljahrDruck } from "../kennzahlen/druck-daten.ts";
 import type { FachTor } from "../kennzahlen/koordinator.ts";
 import { kontoAdminRouten } from "./admin-routes.ts";
 import { alle } from "./db.ts";
@@ -46,6 +48,7 @@ import { mcpSchluesselRouten } from "./mcp-schluessel-routen.ts";
 import { einstellungenRouten, type EinstellungenQuelle } from "./einstellungen-routen.ts";
 import { alsPlattformAdmin, codeIpsAllerFaecher, fachAdminsAllerFaecher, lehrkraftBestaetigt, lehrkraftBestaetigtRasch, rollenAllerFaecher, verlangeVerwaltung, verwaltungsSicht, verwaltungsTor, type VerwaltungsSicht } from "./verwaltung-recht.ts";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../src/shared/verwaltung-types.ts";
+import { schuljahrName } from "../../src/ui/verwaltung/schuljahr-saetze.ts";
 
 export type { VerwaltungIch, VerwaltungsMenue } from "../../src/shared/verwaltung-types.ts";
 
@@ -181,6 +184,7 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
 
   app.use("/konto/*", bestaetigeAnfrage);
   app.use("/schuljahr", bestaetigeAnfrage);
+  app.use("/schuljahr/druck", bestaetigeAnfrage);
   app.use("/version", bestaetigeAnfrage);
   app.use("/version/*", bestaetigeAnfrage);
   let torRollen: FachTor | null = deps.rollenTor ?? null;
@@ -220,12 +224,20 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
     const s = sicht(k, c);
     verlangeVerwaltung(s && { ...s, plattformAdmin: s.plattformAdmin && bestaetigteAnfragen.has(c.req.raw) }, "plattform-admin");
   };
-  app.get("/schuljahr", (c) => kontoPruefung(() => {
+  const schuljahr = (c: Context, jetztMs: number) => kontoPruefung(() => {
     if (!kontoUebersichtAn(env())) throw new HttpError(404, "Nicht gefunden.", { code: "uebersicht-aus" });
     const k = kontext();
     verlangePlattform(k, c);
-    return c.json(schuljahrStand(k.roh, { jetztMs: deps.jetzt ? deps.jetzt() : kontoJetzt(env()), fachFerien: deps.einstellungen?.fachFerien }));
-  }));
+    return schuljahrStand(k.roh, { jetztMs, fachFerien: deps.einstellungen?.fachFerien });
+  });
+  const uhrzeit = () => (deps.jetzt ? deps.jetzt() : kontoJetzt(env()));
+  app.get("/schuljahr", (c) => c.json(schuljahr(c, uhrzeit())));
+  // dieselbe Liste als PDF, POST wie die anderen Drucke (Herkunftsprüfung); sie nennt keine Personen und steht wie die Seite nicht im Zugriffsprotokoll
+  app.post("/schuljahr/druck", async (c) => {
+    const jetztMs = uhrzeit();
+    const stand = schuljahr(c, jetztMs);
+    return pdfAntwort(c, await druckPdf("ansicht", schuljahrDruck(stand, jetztMs)), druckDatei("Schuljahr", schuljahrName(stand.schuljahr)));
+  });
   if (deps.version) app.route("/version", deps.version((c) => kontoPruefung(() => verlangePlattform(kontext(), c))));
   return app;
 }

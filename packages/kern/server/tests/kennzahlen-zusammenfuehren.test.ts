@@ -253,3 +253,15 @@ test("Gesprächsbogen: „ohne Daten“ nur, wenn alle Fächer geantwortet haben
     assert.deepEqual(boegen([mathe, teil("physik", [], { status, genutzt: null })]).map((b) => b.ohneDaten), [false, true, false], status);
   }
 });
+
+test("Klasse: Ein Hinweis zu einer Zeile mit nur einem Konto nennt dessen Fach, nicht „Alle Fächer“", () => {
+  const wochen = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [plusTage(gestern, -7 * i), plusTage(gestern, -7 * i - 1)]);
+  const uebung = [...new Set(wochen.map(montag))].map((ab) => ({ ab, aufgaben: 5, uebungstage: 2 }));
+  const andere = (fach: string) => [1, 2, 3].map((i) => kind(fach, `${fach}${i}`, `x${i}`, `Kind ${i}`));
+  const k = klasse([
+    teil("mathe", [kind("mathe", "m1", "p1", "Anna", { tage: wochen, wochen: uebung }), kind("mathe", "m2", "p2", "Ben", { tage: wochen, wochen: uebung }), ...andere("mathe")]),
+    teil("physik", [kind("physik", "f1", "p1", "Anna", { tage: wochen, wochen: uebung }), ...andere("physik")]),
+  ]);
+  const a8 = k.hinweise.filter((h) => h.regel === "A8").map((h) => [h.name, h.fach]);
+  assert.deepEqual(a8, [["Anna", null], ["Ben", "mathe"]]);
+});
