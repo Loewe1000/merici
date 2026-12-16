@@ -1,6 +1,7 @@
 // Testseite des Kindes (docs/TEST-MODUS.md, „Durchführen“): Kopf mit Titel, Restzeit und „Abgeben“, Leiste 1 2 3 …, die Aufgabe
 // ohne jede Rückmeldung (ExamTask aus dem Lücken-Player), Zurück/Weiter, laufendes Speichern und Abgabe (auch bei Zeitende).
 // Gerendert wird nur diese Seite (ExamGate), keine Navigation.
+import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, CloudOff, Send } from "lucide-react";
 import { ConfirmDialog } from "@schule/kern/src/ui/common";
@@ -90,10 +91,12 @@ function useSaver(examId: string, onRefused: () => void) {
     window.addEventListener("online", again);
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("pagehide", again);
+    const abbestellen = beiSichern(() => (dirty.current.size ? flush() : undefined)); // kurz vor dem Abmelden durch Inaktivität
     return () => {
       window.removeEventListener("online", again);
       document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("pagehide", again);
+      abbestellen();
       window.clearTimeout(timer.current);
     };
   }, [flush]);

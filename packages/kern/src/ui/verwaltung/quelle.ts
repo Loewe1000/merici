@@ -11,6 +11,7 @@ import type { KontoQuelle, UebersichtQuelle } from "../quellen";
 import type { VersionQuelle } from "../AdminVersion";
 import type { McpQuelle } from "../McpAccess";
 import type { McpGesamtErstellt, McpGesamtListe, McpGesamtSchluessel } from "../../shared/mcp-gesamt-types";
+import { geraetDerAnmeldung } from "../leerlauf";
 import { anmeldeHref, UEBERSICHT_PRAEFIX, verwaltungHref } from "./adressen";
 
 export const VERWALTUNG_API = "/api/verwaltung";
@@ -82,5 +83,6 @@ export const VERWALTUNG_MCP_QUELLE: McpQuelle = {
   },
   widerrufen: (id) => request("DELETE", `${MCP_API}/${encodeURIComponent(id)}`, undefined, { quiet401: true }),
   alleWiderrufen: () => request("DELETE", MCP_API, undefined, { quiet401: true }),
-  anmelden: anmeldeHref(),
+  // beim Öffnen gelesen: Die neue Anmeldung behält Haken oder App der laufenden
+  get anmelden() { return anmeldeHref(geraetDerAnmeldung()); },
 };

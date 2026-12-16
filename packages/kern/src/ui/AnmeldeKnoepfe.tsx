@@ -5,20 +5,23 @@
 import type { SsoLoginButton } from "../shared/sso-types";
 import "./anmeldung.css";
 import { mitBasis } from "../basis";
+import { mitGeraet } from "./leerlauf";
 
-export function AnmeldeKnoepfe({ sso, setupUrl, demo, fallbackHref }: {
+export function AnmeldeKnoepfe({ sso, setupUrl, demo, fallbackHref, geraet }: {
   sso: { enabled: boolean; label: string; providers?: SsoLoginButton[] };
   setupUrl?: string;
   demo: boolean;
   /** Adresse des einen Knopfs ohne sso.providers (/auth/iserv/login) */
   fallbackHref: string;
+  /** „bleiben“ oder „app“ (GeraetHaken.tsx), sonst nichts */
+  geraet?: string;
 }) {
   const buttons = sso.providers ?? (sso.enabled ? [{ id: "env", label: sso.label || "Mit IServ anmelden", href: fallbackHref }] : []);
   if (buttons.length) {
     return (
       <div className="sso-buttons">
         {buttons.map((button, index) => (
-          <a key={button.id} className={"button big login-button " + (index === 0 ? "primary" : "secondary")} href={mitBasis(button.href)}>{button.label}</a>
+          <a key={button.id} className={"button big login-button " + (index === 0 ? "primary" : "secondary")} href={mitBasis(mitGeraet(button.href, geraet))}>{button.label}</a>
         ))}
       </div>
     );

@@ -59,9 +59,18 @@ export function userHeaders(user: string | null = requestUser): Record<string, s
 export const currentSessionEpoch = () => sessionEpoch;
 export function bumpSessionEpoch() { sessionEpoch += 1; }
 
-/** Handler für 401; `code` aus der Server-Antwort: "other-account" (anderes Konto am Gerät), "signed-out" oder "no-assignment" */
+/**
+ * Handler für 401; `code` aus der Server-Antwort: "other-account" (anderes Konto am Gerät), "signed-out" oder "no-assignment". Vom Wächter der Anmeldung
+ * (ui/leerlauf.ts, Paket 19): "leerlauf" (Inaktivität) und "abgemeldet" (in einem anderen Tab oder Fach abgemeldet).
+ */
 export function setUnauthorizedHandler(handler: ((code?: string) => void) | null) {
   unauthorizedHandler = handler;
+}
+
+/** Die Anmeldung dieses Tabs gilt nicht mehr (Wächter, Paket 19): derselbe Weg wie ein 401 */
+export function meldeSitzungsende(code: "leerlauf" | "abgemeldet" | "other-account") {
+  bumpSessionEpoch();
+  unauthorizedHandler?.(code);
 }
 
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -142,6 +151,10 @@ export function faecherAusKeineZuordnung(body: Record<string, unknown> | undefin
   return (body as unknown as KeineZuordnung).faecher.filter((f) => f && typeof f.fach === "string" && typeof f.pfad === "string");
 }
 
+/** Endete die Anmeldung dieses Browsers durch Inaktivität (zuletzt 401 von /api/me mit Code leerlauf, Paket 19)? Dann zeigt die Anmeldeseite den Hinweis. */
+let abgelaufenDurchLeerlauf = false;
+export const endeteDurchLeerlauf = () => abgelaufenDurchLeerlauf;
+
 /**
  * GET /api/me: die angemeldete Person oder null. Bei 401 mit Code no-assignment merkt sich der Client die Fächerliste
  * (aktuelleKeineZuordnung), die Anmeldeseite zeigt dann „Fach öffnen“ statt „Mit IServ anmelden“. Alte Tabs sehen weiter nur das 401.
@@ -150,9 +163,11 @@ export async function meLaden<U>(): Promise<U | null> {
   try {
     const user = await request<U>("GET", "/api/me", undefined, { quiet401: true });
     setzeKeineZuordnung(null);
+    abgelaufenDurchLeerlauf = false;
     return user;
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
+      abgelaufenDurchLeerlauf = error.body?.code === "leerlauf";
       setzeKeineZuordnung(faecherAusKeineZuordnung(error.body));
       return null;
     }
@@ -186,6 +201,10 @@ export const kontoSitzungAktiv = () => kontoSitzungAn;
 /** Ist die Klassenleitung (KONTO_UEBERSICHT) eingeschaltet? Dann zeigt „Mein Konto“ den Abschnitt für Klassenlehrkräfte und die Verwaltung die Klassenleitungen. */
 export const kontoUebersichtAktiv = () => kontoUebersichtAn;
 
+let leerlaufMin = 0;
+/** Frist für das Abmelden nach Inaktivität in Minuten (KONTO_LEERLAUF_MINUTEN, Paket 19), 0 = keine: dann auch kein Haken und keine Warnung */
+export const leerlaufMinuten = () => leerlaufMin;
+
 let verwaltungAn = false;
 /** Gibt es die fachunabhängige Verwaltung (KONTO_VERWALTUNG, nur mit Konto-Sitzung in diesem Fach)? Dann leiten alte Adressen dorthin um (Paket 17). */
 export const verwaltungAktiv = () => verwaltungAn;
@@ -193,11 +212,12 @@ export const verwaltungAktiv = () => verwaltungAn;
 export const KONFIG_GELADEN = "merici-konfig-geladen";
 
 /** GET /api/config; merkt sich kontoSitzung und startUrl (die Startseite der Fächer gilt zur Laufzeit statt zur Bauzeit) */
-export async function configLaden<C extends { kontoSitzung?: boolean; kontoUebersicht?: boolean; verwaltung?: boolean; startUrl?: string }>(): Promise<C> {
+export async function configLaden<C extends { kontoSitzung?: boolean; kontoUebersicht?: boolean; verwaltung?: boolean; leerlaufMinuten?: number; startUrl?: string }>(): Promise<C> {
   const config = await request<C>("GET", "/api/config");
   kontoSitzungAn = config.kontoSitzung === true;
   kontoUebersichtAn = config.kontoUebersicht === true;
   verwaltungAn = config.verwaltung === true;
+  leerlaufMin = config.kontoSitzung === true && typeof config.leerlaufMinuten === "number" && config.leerlaufMinuten > 0 ? config.leerlaufMinuten : 0;
   setzeStartUrl(config.startUrl);
   if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") window.dispatchEvent(new Event(KONFIG_GELADEN));
   return config;

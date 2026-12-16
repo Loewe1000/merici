@@ -46,15 +46,19 @@
 .vw-menue a { padding: 0 8px; min-height: 44px; display: inline-flex; align-items: center; flex: none; color: inherit; font-size: .96rem; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
 .vw-menue a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 650; }
 @media (hover: hover) { .vw-menue a:hover { color: var(--accent-strong); } }
-/* Schmaler als eine Zeile: das Menü steht in einer eigenen Zeile unter Marke und Abmelden */
-@media (max-width: 1399px) {
-  .vw-kopf { padding-bottom: 0; }
-  .vw-kopf-rechts { grid-column: 2 / -1; }
-  .vw-menue { grid-column: 1 / -1; grid-row: 2; margin-inline: -8px; }
+/* Das Menü steht in einer eigenen Zeile unter Marke und Abmelden: daneben passt es bei vielen Bereichen in keiner Breite (--vw-max) */
+.vw-kopf { padding-bottom: 0; }
+.vw-kopf-rechts { grid-column: 2 / -1; }
+.vw-menue { grid-column: 1 / -1; grid-row: 2; margin-inline: -8px; }
+/* Telefon: die drei Knöpfe nebeneinander unter der Marke statt untereinander daneben */
+@media (max-width: 599px) {
+  .vw-kopf-rechts { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 0; margin-inline: -6px; }
+  .vw-kopf-knopf, .vw-kopf-knopf:last-child { margin-right: 0; padding: 0 6px; }
+  .vw-menue { grid-row: 3; }
 }
 @media (max-width: 899px) { .vw-menue a { font-size: .94rem; } }
 /* aktiver Eintrag auch als Fläche: in zwei Zeilen fällt eine dünne Linie kaum auf */
-@media (max-width: 1399px) { .vw-menue a[aria-current="page"] { border-radius: 8px 8px 0 0; background: var(--accent-soft); color: var(--accent-strong); } }
+.vw-menue a[aria-current="page"] { border-radius: 8px 8px 0 0; background: var(--accent-soft); color: var(--accent-strong); }
 /* Tablet: zwei Zeilen statt eines abgeschnittenen Eintrags am Rand; nur auf dem Telefon wischt das Menü seitlich */
 @media (min-width: 600px) and (max-width: 899px) {
   .vw-menue { flex-wrap: wrap; overflow: hidden; padding-bottom: 4px; }

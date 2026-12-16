@@ -1,6 +1,7 @@
 // Probearbeit bearbeiten (Bildschirme 4 und 5): Leiste mit Aufgabennummern (Haken bei beantworteten), die Aufgabe ohne jede
 // Rückmeldung (ExamTask), „Später weitermachen“, Abgabe-Übersicht. Aufbau wie StudentExam (der Test der Lehrkraft, unverändert).
 // Speichern: entprellt per PUT, zusätzlich lokal gepuffert, bis es geklappt hat; bei Fehler (auch 423) der Hinweis aus dem Entwurf.
+import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, CloudOff } from "lucide-react";
 import { ExamTask } from "@schule/luecken/src/ui/ExamTask";
@@ -111,10 +112,12 @@ function Runner({ user, test, run, onSaved }: { user: User; test: ProbeTest; run
     window.addEventListener("online", again);
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("pagehide", again);
+    const abbestellen = beiSichern(() => (savedVersion.current < version.current ? flush() : undefined)); // kurz vor dem Abmelden durch Inaktivität
     return () => {
       window.removeEventListener("online", again);
       document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("pagehide", again);
+      abbestellen();
       window.clearTimeout(timer.current);
     };
   }, [flush]);

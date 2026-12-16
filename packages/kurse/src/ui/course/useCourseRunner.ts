@@ -1,6 +1,7 @@
 // Läuft ein Level: Welt vom Server holen, Entwurf laden und sichern, Programm lokal animiert ausführen, zum Prüfen
 // abgeben, Rückmeldung/Tipps/Verständnisfrage. Ersetzt den Level-Teil des App.tsx-Monoliths aus Nutrotto; die Ansicht
 // (TaskScreen) bekommt alles als Props. Die Prüfung gilt nur auf dem Server (POST /api/course/submit, Welt-Token).
+import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import {
   createExecution,
@@ -295,7 +296,12 @@ export function useCourseRunner({ taskId, version, userId, onResult }: RunnerArg
   useEffect(() => {
     const flush = () => { snapshot(); };
     window.addEventListener("pagehide", flush);
-    return () => window.removeEventListener("pagehide", flush);
+    // vor dem Abmelden: eine noch wartende Änderung gleich ins Konto senden, das Abmelden wartet darauf
+    const abbestellen = beiSichern(() => {
+      const value = snapshot();
+      return value && saver.current?.pending ? saver.current.flush(value) : undefined;
+    });
+    return () => { window.removeEventListener("pagehide", flush); abbestellen(); };
   }, [snapshot]);
 
   const touch = useCallback(() => {

@@ -4,14 +4,16 @@
 // (Meldungen, Rollen), bleibt in der Fach-Verwaltung; der Fach-Teil verlinkt dorthin. Schuleinstellungen für alle Fächer: „Einstellungen“ (Paket 17.3).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarCog, CalendarRange, ChevronRight, GraduationCap, KeyRound, LayoutGrid, Link2, PackageCheck, ScrollText, ShieldCheck, UsersRound } from "lucide-react";
-import { request } from "../../api-basis";
+import { abmeldenUeberall, meLaden, request, setRequestUser } from "../../api-basis";
 import { fachName } from "../../shared/konto-types";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../shared/verwaltung-types";
 import { AdminKlassenleitung } from "../AdminKlassenleitung";
 import { AdminKonten, FachBereich, Zugriffsprotokoll } from "../AdminKonten";
 import { Aenderungsprotokoll } from "../Aenderungsprotokoll";
 import { AdminVersion } from "../AdminVersion";
-import { ErrorBox, Loading } from "../common";
+import { ConfirmDialog, ErrorBox, Loading } from "../common";
+import { GeraetHaken, useHaken } from "../GeraetHaken";
+import { durchLeerlauf, geraetWert, rufeAndereTabs, useLeerlauf } from "../leerlauf";
 import { MericiMark } from "../MericiMark";
 import { PageHead, Tabs } from "../layout";
 import { NUR_KLASSENLEITUNG } from "../uebersicht/Bogen";
@@ -134,28 +136,32 @@ function useHash(): string {
   return hash;
 }
 
-/** Abmelden über das Wurzel-Fach (POST /api/logout mit JSON wie auf der Startseite), danach zur Startseite */
-function Abmelden() {
+function Abmelden({ abmelden }: { abmelden: (ueberall?: boolean) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState(false);
+  const [frage, setFrage] = useState(false);
+  const los = (ueberall: boolean) => {
+    setFrage(false);
+    setBusy(true);
+    setFehler(false);
+    abmelden(ueberall).catch(() => { setBusy(false); setFehler(true); });
+  };
   return (
     <>
-      <button
-        type="button" className="vw-kopf-knopf" disabled={busy}
-        onClick={() => {
-          setBusy(true);
-          setFehler(false);
-          request<unknown>("POST", "/api/logout", {})
-            .then(() => { location.href = "/"; })
-            .catch(() => { setBusy(false); setFehler(true); });
-        }}
-      >Abmelden</button>
+      <button type="button" className="vw-kopf-knopf" disabled={busy} onClick={() => los(false)}>Abmelden</button>
+      <button type="button" className="vw-kopf-knopf" disabled={busy} onClick={() => setFrage(true)}>Überall abmelden</button>
+      {frage && (
+        <ConfirmDialog
+          title="Überall abmelden?" text="Die Anmeldung endet in allen Fächern und auf allen Geräten." confirmLabel="Überall abmelden"
+          onConfirm={() => los(true)} onCancel={() => setFrage(false)}
+        />
+      )}
       {fehler && <span className="vw-abmelden-fehler" role="alert">Abmelden hat nicht geklappt. Bitte erneut versuchen.</span>}
     </>
   );
 }
 
-function Kopf({ ich, aktiv }: { ich: VerwaltungIch | null; aktiv: Eintrag | null }) {
+function Kopf({ ich, aktiv, abmelden }: { ich: VerwaltungIch | null; aktiv: Eintrag | null; abmelden: (ueberall?: boolean) => Promise<void> }) {
   const gruppen = ich ? menueGruppen(ich) : [];
   const markiert = aktiv === "version" ? "einstellungen" : aktiv;
   // Auf dem Telefon wischt das Menü seitlich: den aktiven Eintrag ins Bild holen. Auf dem Tablet bricht es in zwei Zeilen um, breiter steht alles in einer.
@@ -174,7 +180,7 @@ function Kopf({ ich, aktiv }: { ich: VerwaltungIch | null; aktiv: Eintrag | null
       <div className="vw-kopf-rechts">
         {/* Ohne Sitzung und für Kinder steht der Weg zurück auf der Seite selbst, nicht zweimal */}
         {(!ich || (ich.angemeldet && ich.lehrkraft)) && <a className="vw-kopf-knopf" href="/">Zur Startseite</a>}
-        {ich?.angemeldet && <Abmelden />}
+        {ich?.angemeldet && <Abmelden abmelden={abmelden} />}
       </div>
       {/* Ein einzelner Eintrag („Mein Zugang“) braucht keine Menüzeile: Die Seite ist schon offen */}
       {gruppen.flat().length > 1 && (
@@ -291,12 +297,17 @@ const ZUR_STARTSEITE = { href: "/", label: "Zurück zur Startseite" };
 
 /** Ohne Konto-Sitzung: Anmeldung über IServ im Wurzel-Fach, danach zurück in die Verwaltung (Ziel aus einer festen Liste des Servers) */
 function Anmelden() {
+  const [bleiben, setBleiben] = useHaken();
+  const [abgelaufen, setAbgelaufen] = useState(false);
+  useEffect(() => { void durchLeerlauf().then(setAbgelaufen); }, []);
   return (
     <main className="page vw-mitte-seite">
       <div className="vw-karte vw-mitte">
         <PageHead title="Bitte anmelden" />
+        {abgelaufen && <p className="notice notice-info" role="status">Die Anmeldung ist beendet, weil es längere Zeit keine Eingabe gab.</p>}
         <p>Die Verwaltung ist für Lehrkräfte, Kinder brauchen sie nicht. Die Anmeldung läuft über das IServ‑Konto der Schule, danach öffnet sich die Verwaltung wieder hier.</p>
-        <p><a className="button primary" href={anmeldeHref()}>Mit IServ anmelden</a></p>
+        <GeraetHaken an={bleiben} setze={setBleiben} lehrkraft />
+        <p><a className="button primary" href={anmeldeHref(geraetWert(bleiben))}>Mit IServ anmelden</a></p>
         <p><a className="vw-textlink vw-textlink--leise" href={ZUR_STARTSEITE.href}>{ZUR_STARTSEITE.label}</a></p>
       </div>
     </main>
@@ -395,7 +406,8 @@ export function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZie
   );
 }
 
-export default function VerwaltungsApp() {
+/** `wechsle`: Seite verlassen (Tests setzen es selbst) */
+export default function VerwaltungsApp({ wechsle = (ziel) => location.replace(ziel) }: { wechsle?: (ziel: string) => void }) {
   const hash = useHash();
   const ziel = verwaltungsZiel(hash);
   const [ich, setIch] = useState<VerwaltungIch | null>(null);
@@ -407,10 +419,40 @@ export default function VerwaltungsApp() {
     return () => { weg = true; };
   }, [runde]);
   useEffect(() => { document.title = "Merici Verwaltung"; }, []);
+  // Person dieses Tabs (Konto im Wurzel-Fach): Jede Anfrage nennt sie, der Server lehnt ab, wenn inzwischen jemand anderes angemeldet ist. Ohne Konto dort
+  // läuft der Wächter der Anmeldung trotzdem, nur ohne diese Prüfung.
+  const [person, setPerson] = useState<{ id: string; name: string | null; lehrkraft: boolean } | null>(null);
+  const angemeldet = ich?.angemeldet === true;
+  useEffect(() => {
+    if (!angemeldet) return;
+    let weg = false;
+    meLaden<{ id: string; name: string }>().catch(() => null).then((u) => {
+      if (weg) return;
+      setRequestUser(u?.id ?? null);
+      setPerson({ id: u?.id ?? "konto", name: u?.name ?? null, lehrkraft: ich?.lehrkraft === true });
+    });
+    return () => { weg = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [angemeldet]);
+  // Ende der Anmeldung: erst alles aushängen (auch den Wächter), dann die Seite wechseln. Nach „Abmelden“ zur Startseite, sonst (Inaktivität, anderswo
+  // abgemeldet, andere Person) hierher zurück; das erste Ziel gilt, auch wenn ein anderer Tab gleich danach ruft.
+  // So fragt keine offene Seite mehr nach ungespeicherten Eingaben (beforeunload) und nichts bleibt im Speicher des Tabs.
+  const [beendet, setBeendet] = useState<string | null>(null);
+  const verlasse = (wohin: string) => setBeendet((schon) => schon ?? wohin);
+  /** über das Wurzel-Fach (POST mit JSON wie auf der Startseite): dieser Browser in allen Fächern oder alle Geräte */
+  const abmelden = async (ueberall = false) => {
+    if (ueberall) await abmeldenUeberall(); else await request<unknown>("POST", "/api/logout", {});
+    verlasse("/");
+    rufeAndereTabs();
+  };
+  useLeerlauf(beendet ? null : person, { abmelden: () => abmelden(), ende: () => verlasse("/verwaltung/") });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- genau einmal je Ziel
+  useEffect(() => { if (beendet) wechsle(beendet); }, [beendet]);
+  if (beendet) return <div className="vw"><main className="page"><Loading /></main></div>;
 
   return (
     <div className="vw">
-      <Kopf ich={ich} aktiv={menueDesZiels(ziel)} />
+      <Kopf ich={ich} aktiv={menueDesZiels(ziel)} abmelden={abmelden} />
       {fehler ? <main className="page narrow"><ErrorBox message={fehler} onRetry={() => setRunde((n) => n + 1)} /></main>
         : !ich ? <main className="page"><Loading /></main>
         : !ich.angemeldet ? <Anmelden />

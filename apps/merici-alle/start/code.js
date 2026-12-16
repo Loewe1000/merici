@@ -70,7 +70,8 @@
     return fetch(fach + "/api/login-code", {
       method: "POST", credentials: "same-origin", cache: "no-store",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ code: code }),
+      // Haken „Auf diesem Gerät angemeldet bleiben“ oder installierte App (sitzung.js); ohne Frist fehlt das Feld
+      body: JSON.stringify({ code: code, geraet: typeof global.mericiGeraet === "function" ? global.mericiGeraet() : undefined }),
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (daten) {
         if (!r.ok) {
@@ -108,6 +109,9 @@
       knopf.disabled = true;
       meldung.textContent = "Einen Moment …";
       sendeAn(fach, code).then(function (antwort) {
+        // Der Haken galt für diese Anmeldung: nicht für die nächste Person im Tab stehen lassen (HAKEN_SCHLUESSEL in leerlauf-kern)
+        try { fenster.sessionStorage.removeItem("merici.geraet-bleibt"); } catch (e) { /* ohne Speicher gibt es ihn nicht */ }
+        if (typeof global.mericiRufe === "function") global.mericiRufe();
         fenster.location.replace(ziel(antwort.daten.faecher, antwort.fach, faecherMitSitzung(dokument)));
       }, function (fehler) {
         knopf.disabled = false;

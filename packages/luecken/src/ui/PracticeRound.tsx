@@ -56,6 +56,7 @@ function kernPause(pause: RoundPause | undefined): KernPause | undefined {
     begin: () => pause.begin(),
     watchStale: (onStale) => pause.watchStale(onStale),
     homework: pause.homework,
+    ...(pause.gesendet ? { gesendet: () => pause.gesendet!() } : {}),
     ...(pause.isSaved ? { isSaved: () => pause.isSaved!() } : {}),
     ...(pause.watchSaved ? { watchSaved: (listener: () => void) => pause.watchSaved!(listener) } : {}),
   };

@@ -2,20 +2,22 @@ import { Check } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { AppConfig, Role, User } from "@app/src/shared/api-types";
 import { api, apiRequest, errorMessage, ISERV_LOGIN_URL } from "@app/src/api";
-import { aktuelleKeineZuordnung, onKeineZuordnung, starteStilleAnmeldung } from "../api-basis";
+import { aktuelleKeineZuordnung, endeteDurchLeerlauf, leerlaufMinuten, onKeineZuordnung, starteStilleAnmeldung } from "../api-basis";
 import { mitBasis } from "../basis";
 import { ErrorBox, Loading, Logo } from "./common";
 import { MericiZeile } from "./MericiMark";
 import { profil } from "../shared/profil";
 import { startUrl } from "../shared/start";
 import { AnmeldeKnoepfe } from "./AnmeldeKnoepfe";
+import { GeraetHaken, useHaken } from "./GeraetHaken";
+import { frageStandOhneFach, geraetWert, LEERLAUF_HINWEIS, mitGeraet, rufeAndereTabs, useLeerlauf } from "./leerlauf";
 import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingCodeKind, pendingLoginCode, zurStartseiteNachCode, type CodeKind } from "./loginCodeFragment";
 import type { InvitationRedeemed, InvitationRole } from "../shared/invitation-types";
 import "./login-codes.css";
 import "./konto.css";
 const codeComplete = (code: string, kind: CodeKind) => (kind === "invite" ? [12] : [8, 12]).includes(code.replace(/-/g, "").length);
 
-export function LoginScreen({ config, configError, notice, onRetryConfig, onLogin }: {
+export function LoginScreen({ config, configError, notice: hinweis, onRetryConfig, onLogin }: {
   config: AppConfig | null;
   configError: string | null;
   /** Hinweis nach einer abgebrochenen/fehlgeschlagenen IServ-Anmeldung */
@@ -23,6 +25,9 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
   onRetryConfig: () => void;
   onLogin: (user: User) => void;
 }) {
+  // Endete die Anmeldung durch Inaktivität (Paket 19), sagt die Seite das auch nach einem Neuladen und öffnet kein Fach von selbst
+  const notice = hinweis ?? (endeteDurchLeerlauf() ? LEERLAUF_HINWEIS : null);
+  const [bleiben, setBleiben] = useHaken();
   const [busy, setBusy] = useState<Role | null>(null);
   // angemeldet (Konto-Sitzung), in diesem Fach aber noch ohne Zugang: „Fach öffnen“ statt neuer Anmeldung (Plan 2.4)
   const keineZuordnung = useSyncExternalStore(onKeineZuordnung, aktuelleKeineZuordnung);
@@ -32,6 +37,14 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
   // Feld ausfüllen, Absenden bleibt bei der Person
   const [fromQr, setFromQr] = useState(() => pendingLoginCode());
   // Eingabe offen: Anmeldecode (Lehrkraft) oder Einladungscode (Admin, nur mit EINLADUNGEN=true)
+  // Auch hier ist jemand angemeldet (nur nicht in diesem Fach): Frage „Bist du noch da?“ und Ende wie in den Fächern. Danach lädt die Seite neu.
+  const [ohneFach] = useState(() => ({ liste: "" }));
+  if (keineZuordnung && !ohneFach.liste) ohneFach.liste = JSON.stringify(keineZuordnung);
+  useLeerlauf(config?.kontoSitzung && keineZuordnung ? { id: "konto", lehrkraft: keineZuordnung.some((f) => f.rolle === "teacher") } : null, {
+    frage: (meldung) => frageStandOhneFach(ohneFach.liste, meldung),
+    abmelden: async () => { await apiRequest("POST", "/api/logout", {}); rufeAndereTabs(); window.location.reload(); },
+    ende: () => window.location.reload(),
+  });
   const [codeKind, setCodeKind] = useState<CodeKind | null>(() => (fromQr !== null ? pendingCodeKind() : null));
   const [code, setCode] = useState(fromQr ?? "");
   const [codeBusy, setCodeBusy] = useState(false);
@@ -58,10 +71,10 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
     try {
       // Code nur im Körper der Anfrage, nie in der Adresse
       if (codeKind === "invite") {
-        const answer = await apiRequest<InvitationRedeemed>("POST", "/api/invitation", nameFor ? { code, name } : { code });
+        const answer = await apiRequest<InvitationRedeemed>("POST", "/api/invitation", { code, ...(nameFor ? { name } : {}), geraet: geraetWert(bleiben) });
         if ("needName" in answer) { setNameFor(answer.role); return; }
       } else {
-        const answer = await apiRequest<{ ok: true; faecher?: string[]; hier?: boolean }>("POST", "/api/login-code", { code });
+        const answer = await apiRequest<{ ok: true; faecher?: string[]; hier?: boolean }>("POST", "/api/login-code", { code, geraet: geraetWert(bleiben) });
         // Code für alle Fächer (Paket 15), aber in diesem Fach ist das Kind nicht: weiter zur Startseite mit seinen Fächern
         if (zurStartseiteNachCode(answer)) { clearPendingLoginCode(); window.location.assign(startUrl()); return; }
       }
@@ -82,7 +95,7 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
     if (url) { window.location.assign(url); return; }
     // Automatischer Versuch abgelehnt (Schleifenbremse, Anbieter aus): kein Sprung zur IServ-Anmeldung, der Knopf bleibt
     if (automatisch) { setOeffnet(false); return; }
-    window.location.assign(mitBasis(ISERV_LOGIN_URL));
+    window.location.assign(mitBasis(mitGeraet(ISERV_LOGIN_URL, geraetWert(bleiben))));
   }
 
   // Konto-Sitzung da, im Fach noch ohne Zugang: das Fach öffnet sich von selbst (stille Anmeldung). Nicht nach einem
@@ -133,10 +146,11 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
         {/* ein Knopf je Anmeldeanbieter, ohne Anbieter der Hinweis mit Link zur Einrichtung (AnmeldeKnoepfe.tsx);
             mit Einladungen ohne Anbieter (schon eingerichtet) steht statt des Hinweises nur „Mit Einladungscode anmelden“ */}
         {config && codeKind === null && !(config.invitations && !config.sso.enabled && !config.demo && config.setupUrl !== "/einrichtung") && (
-          <AnmeldeKnoepfe sso={config.sso} setupUrl={config.setupUrl} demo={config.demo} fallbackHref={ISERV_LOGIN_URL} />
+          <AnmeldeKnoepfe sso={config.sso} setupUrl={config.setupUrl} demo={config.demo} fallbackHref={ISERV_LOGIN_URL} geraet={geraetWert(bleiben)} />
         )}
+        {config && codeKind === null && (config.sso.enabled || config.invitations) && !keineZuordnung && <GeraetHaken an={bleiben} setze={setBleiben} />}
         {config?.sso.enabled && config.kontoSitzung && codeKind === null && !keineZuordnung && (
-          <p className="login-konto-hinweis">Mit IServ bleibst du in allen Fächern angemeldet.</p>
+          <p className="login-konto-hinweis">{leerlaufMinuten() > 0 ? "Mit IServ bist du gleich in allen Fächern angemeldet." : "Mit IServ bleibst du in allen Fächern angemeldet."}</p>
         )}
         {config?.invitations && codeKind === null && (
           <button type="button" className={"login-code-link " + (config.sso.enabled || config.demo ? "link-button login-code-alt" : "button primary login-invite-main")} onClick={() => { setCodeKind("invite"); setError(null); }}>
@@ -189,6 +203,7 @@ export function LoginScreen({ config, configError, notice, onRetryConfig, onLogi
                 />
               </>
             )}
+            <GeraetHaken an={bleiben} setze={setBleiben} />
             <div className="login-code-actions">
               <button type="submit" className="button primary" autoFocus={!!fromQr && !nameFor} disabled={codeBusy || !ready}>{codeBusy ? "Einen Moment …" : "Anmelden"}</button>
               {!(fromQr && code === fromQr) && (

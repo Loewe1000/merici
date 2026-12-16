@@ -2,6 +2,7 @@
 // über IServ (ohne Eingabe von Zugangsdaten in der Plattform), sonst den normalen Weg. Texte an Lehrkräfte: sachlich, ohne Anrede.
 import { useState } from "react";
 import { ISERV_LOGIN_URL, starteStilleAnmeldung } from "../../api-basis";
+import { geraetDerAnmeldung, mitGeraet } from "../leerlauf";
 import { fehlerText } from "./text";
 
 export function Anmeldehinweis() {
@@ -9,7 +10,7 @@ export function Anmeldehinweis() {
   async function los() {
     setBusy(true);
     const url = await starteStilleAnmeldung();
-    window.location.assign(url ?? ISERV_LOGIN_URL);
+    window.location.assign(url ?? mitGeraet(ISERV_LOGIN_URL, geraetDerAnmeldung()));
   }
   return (
     <div className="notice" role="alert">

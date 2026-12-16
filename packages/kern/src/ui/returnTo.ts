@@ -137,6 +137,13 @@ function sync(): "same" | "push" | "traverse" {
   return "push";
 }
 
+/** Ende der Anmeldung am gemeinsamen Gerät (Paket 19): alles Gemerkte dieses Tabs vergessen, der Verlauf beginnt neu */
+export function vergissVerlauf() {
+  if (!installed) return;
+  store = { gens: {}, order: [] };
+  startGen();
+}
+
 // ---------------------------------------------------------------------------
 // Welche Seiten führen „zurück zum Ursprung“?
 

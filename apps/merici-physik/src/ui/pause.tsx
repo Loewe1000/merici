@@ -245,8 +245,15 @@ export class Pauser {
       if (JSON.stringify(body).length < room) void this.send("PUT", "/api/paused/draft", body, true).catch(() => { /* dann ohne Eingaben */ });
       return;
     }
-    const go = () => { void this.send("PUT", "/api/paused/draft", body).catch(() => { /* nächstes Mal */ }); };
-    if (this.running) void this.running.then(go); else go();
+    const go = () => this.send("PUT", "/api/paused/draft", body).then(() => undefined, () => { /* nächstes Mal */ });
+    this.entwurf = this.running ? this.running.then(go) : go();
+  }
+  /** zuletzt gesendete Eingaben (gehen erst nach dem Stand hinaus) */
+  private entwurf: Promise<void> | null = null;
+
+  /** warten, bis Stand und Eingaben beim Server sind (höchstens `ms`): Nach dem Abmelden nähme er sie nicht mehr an */
+  async gesendet(ms = 2500) {
+    await Promise.race([Promise.all([this.running, this.entwurf]), new Promise((resolve) => window.setTimeout(resolve, ms))]);
   }
 
   /** warten, bis alles gesendet ist (höchstens `ms`) */

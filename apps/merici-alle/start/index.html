@@ -7,7 +7,8 @@
      Unter /anmelden (QR-Code der Karte „Merici“, #code=…) zeigt code.js das Feld für einen Code für alle Fächer (Paket 15).
      Merici-App als Ganzes (Paket 16, wurzel-app.mjs): Mit Konto-Sitzung setzt der Verteiler den Verweis auf das Manifest und das Fach der
      Anmeldung (Meta „merici-push-fach“) ein; mitteilungen.js zeigt dann den Abschnitt „Mitteilungen“. Ohne sie fallen Skript, Abschnitt und
-     der Hinweis zu den beiden Wegen weg. -->
+     der Hinweis zu den beiden Wegen weg.
+     Abmelden nach Inaktivität (Paket 19): sitzung.js und leerlauf.css mit Haken, Hinweis und Frage „Bist du noch da?“; ohne Konto-Sitzung fallen sie weg. -->
 <html lang="de">
   <head>
     <meta charset="utf-8" />
@@ -23,6 +24,8 @@
     <script src="anmeldezustand.js" defer></script>
     <script src="code.js" defer></script>
     <script src="mitteilungen.js" defer></script>
+    <link rel="stylesheet" href="leerlauf.css" />
+    <script src="sitzung.js" type="module"></script>
     <style>
       :root {
         --bg: #f6f5f2; --card: #fff; --fg: #1f2421; --muted: #555a57; --line: #e3e1dc; --focus: #1f7a63; --konto: #1f7a63;
@@ -76,6 +79,13 @@
       .anmeldezustand a:hover, .anmeldezustand button.abmelden:hover { border-color: var(--konto); }
       .anmeldezustand button.abmelden:disabled { opacity: .6; cursor: default; }
       .anmeldezustand a:focus-visible, .anmeldezustand button.abmelden:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+      .abmelden-frage { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; flex-basis: 100%; }
+      #leerlauf-hinweis { margin: 14px auto 0; padding: 12px 16px; max-width: 480px; border: 1px solid var(--konto); border-radius: 12px; background: var(--card); color: var(--fg); }
+      #leerlauf-hinweis[hidden] { display: none; }
+      form.code label.geraet-haken { margin: 0; max-width: none; font-weight: 400; font-size: 1rem; }
+      form.code .geraet-haken input { flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; }
+      main > .geraet-haken { margin: -12px auto; }
+      body.mit-code main > .geraet-haken { display: none; }
       .idee[hidden] { display: none; }
       li.hat-konto a.fach { border-color: var(--konto); position: relative; }
       li.hat-konto a.fach::after { content: "\2713  Dein Konto"; font-size: .875rem; font-weight: 700; color: var(--konto); }
@@ -159,6 +169,7 @@
           </picture>
         </h1>
         <p>Üben in deinem Tempo.<span class="wahl-satz"> Wähle dein Fach.</span></p>
+        <p id="leerlauf-hinweis" role="status" hidden>Du warst länger nicht aktiv und wurdest abgemeldet.</p>
       </header>
       <form id="code-anmeldung" class="code" hidden autocomplete="off">
         <label for="code-eingabe">Anmeldecode von deiner Lehrkraft</label>
@@ -166,6 +177,7 @@
           <input id="code-eingabe" name="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" maxlength="14" />
           <button type="submit">Anmelden</button>
         </span>
+        <label class="geraet-haken" hidden><input type="checkbox" /><span>Auf diesem Gerät angemeldet bleiben<small>Nur auf deinem eigenen Gerät.</small></span></label>
         <p class="code-geltung">Der Code gilt für alle Fächer, in denen du ein Konto hast.</p>
         <p id="code-meldung" role="status"></p>
       </form>
@@ -176,6 +188,7 @@
         <li data-fach="informatik"><a class="fach" href="informatik/"><img src="informatik/icon.svg" alt="" /><strong>Informatik</strong></a></li>
         <li data-fach="musik"><a class="fach" href="musik/"><img src="musik/icon.svg" alt="" /><strong>Musik</strong></a></li>
       </ul>
+      <label class="geraet-haken" hidden><input type="checkbox" /><span>Auf diesem Gerät angemeldet bleiben<small>Nur auf deinem eigenen Gerät.</small></span></label>
       <p class="code-link"><a href="anmelden"><strong>Ich habe einen Anmeldecode</strong><span>Ohne IServ: mit dem Code von deiner Lehrkraft anmelden</span></a></p>
       <section id="mitteilungen" class="mitteilungen" hidden aria-labelledby="mitteilungen-titel">
         <h2 id="mitteilungen-titel">Mitteilungen aus allen Fächern</h2>

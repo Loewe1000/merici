@@ -1,5 +1,6 @@
 // Verbindung der Lücken-Ansicht zum Rahmen des Kerns: Bereich unten (Tastenfeld, Rückmeldung, Hauptknopf), Zustand für die Pause,
 // Eingaben als Entwurf, „Aufgabe melden“, „schon etwas getan“.
+import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { DockStatus } from "@schule/kern/src/ui/kit/DockStatus";
 import { type Round } from "./useRound";
@@ -92,6 +93,11 @@ export function useEmbedBridge(r: Round, original: Task, onViewState: (state: un
   // „Aufhören?“ fragt nach, sobald etwas eingetragen oder ein Schritt weiter ist
   const begun = !recorded && (r.stepIdx > 0 || r.runs.some((item) => item.errors > 0 || item.inputs.some((input) => inputEmpty(input) === false)));
   useEffect(() => { embed.host.setBegun(begun); }, [embed, begun]);
+
+  // Kurz vor dem Abmelden durch Inaktivität: auch Eingaben, die noch nie geprüft wurden
+  const ungeprueft = useRef<() => void>(() => {});
+  ungeprueft.current = () => { if (onDraft && begun && r.editing) onDraft(latest.current.run.inputs); };
+  useEffect(() => beiSichern(() => ungeprueft.current()), []);
 
   // breite Einleitung neben der Aufgabe: Klasse am Hauptbereich des Rahmens
   useLayoutEffect(() => {

@@ -2,6 +2,7 @@
 // Ansicht der Übungsart), der Bereich unten (Weiter, Vorschlag „schwerer/leichter“, „Ähnliche probieren“, Tastenfeld der Ansicht),
 // Zwischenkarten einer Aufgabenserie, Pausieren/Fortsetzen (PlayerSnapshot v2) und Aufhören.
 // Wie viele Versuche eine Aufgabe hat, entscheidet die Ansicht selbst (ExerciseViewProps.onResult).
+import { beiSichern } from "../../leerlauf/leerlauf-kern.mjs";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
 import { Check, ChevronRight, Info, X } from "lucide-react";
 import { ConfirmDialog, Dialog } from "../common";
@@ -328,11 +329,14 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
     nextTask();
   };
 
+  /** Vor der Frage „Bist du noch da?“ gesichert, obwohl noch nichts geprüft war: Wer dann doch weitermacht und aufhört, soll keine Runde zum Fortsetzen vorfinden */
+  const nurGesichert = useRef(false);
+  const quitUnchecked = () => { if (pause && nurGesichert.current) pause.onDiscard(); else onQuit(); };
   /** Aufhören: mit Rückfrage – bei quietQuit nur, wenn die laufende Aufgabe begonnen und nicht fertig ist */
   const requestQuit = () => {
     const did = acted || begun;
     const begunNow = result === null && did;
-    if (pause && !touched) { if (did) setConfirmQuit(true); else onQuit(); return; }
+    if (pause && !touched) { if (did) setConfirmQuit(true); else quitUnchecked(); return; }
     if (quietQuit && !begunNow) onQuit();
     else setConfirmQuit(true);
   };
@@ -392,7 +396,19 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
     };
     document.addEventListener("visibilitychange", away);
     window.addEventListener("pagehide", away);
-    return () => { document.removeEventListener("visibilitychange", away); window.removeEventListener("pagehide", away); away(); };
+    // Kurz vor dem Abmelden durch Inaktivität auch Eingaben der ersten Aufgabe, die noch nie geprüft wurde (sonst gäbe es dafür keine gesicherte Runde).
+    // Erst nach den anderen Hörern: Die Ansicht meldet ihre Eingaben auf dasselbe Ereignis hin (onDraft).
+    const sichern = async () => {
+      await Promise.resolve();
+      const { snapshot, pos, draft } = snapshotRef.current();
+      if (draft != null) {
+        if (!touchedRef.current) { pause.save(snapshot, pos); nurGesichert.current = true; }
+        pause.draftInputs(draft, pos, false);
+      }
+      await pause.gesendet?.();
+    };
+    const abbestellen = beiSichern(sichern);
+    return () => { document.removeEventListener("visibilitychange", away); window.removeEventListener("pagehide", away); abbestellen(); away(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -629,7 +645,7 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
           confirmLabel="Aufhören"
           safeDefault
           onCancel={() => setConfirmQuit(false)}
-          onConfirm={() => { setConfirmQuit(false); onQuit(); }}
+          onConfirm={() => { setConfirmQuit(false); if (pause) quitUnchecked(); else onQuit(); }}
         />
       )}
     </div>

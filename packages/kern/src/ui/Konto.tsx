@@ -1,16 +1,17 @@
-// „Mein Konto“ (#/konto, Kontomenü von Kindern und Lehrkräften): Fächer, in denen ich ein Konto habe, und „Abmelden“ (mit Konto-Sitzung für
-// alle Fächer und alle Geräte, mit Rückfrage).
+// „Mein Konto“ (#/konto, Kontomenü von Kindern und Lehrkräften): Fächer, in denen ich ein Konto habe, „Abmelden“ (dieser
+// Browser, alle Fächer) und mit Konto-Sitzung „Überall abmelden“ (alle Geräte, mit Rückfrage).
 // Spricht mit /api/konto/me und /api/konto/abmelden-ueberall, der Abschnitt „Mitteilungen“ mit /api/mail/konto, „Einstellungen“ mit /api/konto/einstellungen (kern/server/konto/routen.ts). Ohne laufende Konto-Schicht zeigt die
 // Seite nur das aktuelle Fach und „Abmelden“ ist das gewohnte Abmelden.
 import { useCallback, useEffect, useState } from "react";
-import { Check, LogOut } from "lucide-react";
+import { Check, LogOut, MonitorSmartphone } from "lucide-react";
 import type { User } from "@app/src/shared/api-types";
-import { api, errorMessage } from "@app/src/api";
-import { abmeldenUeberall, kontoMeLaden, kontoUebersichtAktiv } from "./../api-basis";
+import { errorMessage } from "@app/src/api";
+import { kontoMeLaden, kontoUebersichtAktiv } from "./../api-basis";
 import { fachName, type KontoMe } from "../shared/konto-types";
 import { profil } from "../shared/profil";
 import { ErrorBox, Loading } from "./common";
 import { PageHead } from "./layout";
+import { kannUeberall, type Abmelder } from "./AbmeldenEintraege";
 import { KontoAntrag } from "./KontoAntrag";
 import { KlassenleitungMeinKonto } from "./KlassenleitungMeinKonto";
 import { KontoBenachrichtigungen } from "./KontoBenachrichtigungen";
@@ -50,11 +51,12 @@ function MeineRollen() {
   );
 }
 
-export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: () => void }) {
+export function KontoSeite({ user, onLogout }: { user: User; onLogout: Abmelder }) {
   const [me, setMe] = useState<KontoMe | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [abmeldeFehler, setAbmeldeFehler] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Abmelden mit Konto-Sitzung ist folgenreicher (alle Fächer, alle Geräte): erst nach einer kurzen Rückfrage
+  // „Überall abmelden“ ist folgenreicher (alle Geräte): erst nach einer kurzen Rückfrage
   const [frageUeberall, setFrageUeberall] = useState(false);
   const laden = useCallback(async () => {
     setError(null);
@@ -62,31 +64,18 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
   }, []);
   useEffect(() => { void laden(); }, [laden]);
 
-  async function ueberallAbmelden() {
+  // Derselbe Weg wie im Kontomenü: offene Runden und Editoren werden vorher gesichert, persönliche Reste dieses Browsers gelöscht
+  async function abmelden(ueberall: boolean) {
     setBusy(true);
-    setError(null);
-    try {
-      // Mitteilungen dieses Geräts zuerst abmelden (geteiltes iPad), dann alle Konto-Sitzungen der Person beenden
-      await (await import("../push")).forgetPushDevice();
-      await abmeldenUeberall();
-      window.location.hash = "#/";
-      onLoggedOut?.();
-      window.location.reload();
-    } catch (err) {
-      setError(errorMessage(err));
-      setBusy(false);
-    }
-  }
-  async function hierAbmelden() {
-    setBusy(true);
-    try { await api.logout(); window.location.hash = "#/"; window.location.reload(); } catch (err) { setError(errorMessage(err)); setBusy(false); }
+    setAbmeldeFehler(null);
+    try { await onLogout(ueberall); } catch (err) { setAbmeldeFehler(errorMessage(err)); setBusy(false); }
   }
 
   const kid = user.role === "student";
   const faecher = me?.faecher.length ? me.faecher : [{ fach: profil.fach.toLowerCase(), rolle: user.role === "teacher" ? "teacher" as const : "student" as const, hier: true, pfad: "./" }];
   // Nur mit Konto-Person (me.faecher nicht leer): Für ein Code-Kind ohne Konto-Person setzt „Überall abmelden“ keine Marke, eine Code-Anmeldung in einem
   // anderen Fach bliebe gültig. Dann stimmte „in allen Fächern und auf allen Geräten“ nicht, es bleibt beim Abmelden in diesem Fach.
-  const mehrere = !!me?.schicht && me.sitzungAn && me.faecher.length > 0;
+  const mehrere = kannUeberall(me);
   // gleiche Reihenfolge wie auf der Startseite „Fach wählen“
   const REIHENFOLGE = ["mathe", "physik", "informatik", "musik"];
   const rang = (fach: string) => { const i = REIHENFOLGE.indexOf(fach); return i < 0 ? REIHENFOLGE.length : i; };
@@ -159,29 +148,32 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
             )}
             <section className="konto-aktionen" aria-labelledby="konto-abmelden-titel">
               <h2 id="konto-abmelden-titel" className="konto-titel">Abmelden</h2>
-              {mehrere ? (
-                // Mit Konto-Sitzung gilt jedes Abmelden für alle Fächer und alle Geräte (meldeAb, Plan E9): deshalb nur ein Knopf, mit Rückfrage
-                <ul className="konto-abmelden">
+              {/* bei den Knöpfen, nicht oben auf der langen Seite: dort sähe man ihn nach dem Tippen nicht */}
+              {abmeldeFehler && <ErrorBox message={abmeldeFehler} />}
+              <ul className="konto-abmelden">
+                <li>
+                  <button type="button" className="button small secondary" disabled={busy} onClick={() => void abmelden(false)}>
+                    <LogOut size={18} aria-hidden="true" /> {busy && !frageUeberall ? "Einen Moment …" : "Abmelden"}
+                  </button>
+                  {mehrere && <p className="konto-text">{kid ? "Du wirst in diesem Browser in allen Fächern abgemeldet." : "In diesem Browser, in allen Fächern."}</p>}
+                </li>
+                {mehrere && (
                   <li>
                     <button type="button" className="button small secondary konto-ueberall" disabled={busy || frageUeberall} onClick={() => setFrageUeberall(true)}>
-                      <LogOut size={18} aria-hidden="true" /> Abmelden
+                      <MonitorSmartphone size={18} aria-hidden="true" /> Überall abmelden
                     </button>
                     {frageUeberall ? (
-                      <div className="konto-abmelden-frage" role="group" aria-label="Abmelden">
+                      <div className="konto-abmelden-frage" role="group" aria-label="Überall abmelden">
                         <span className="konto-text" style={{ margin: 0 }}>In allen Fächern und auf allen Geräten abmelden?</span>
-                        <button type="button" className="button small primary" disabled={busy} onClick={() => void ueberallAbmelden()}>{busy ? "Einen Moment …" : "Ja, abmelden"}</button>
+                        <button type="button" className="button small primary" disabled={busy} onClick={() => void abmelden(true)}>{busy ? "Einen Moment …" : "Ja, überall abmelden"}</button>
                         <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrageUeberall(false)}>Nein</button>
                       </div>
                     ) : (
-                      <p className="konto-text">Du wirst in allen Fächern und auf allen Geräten abgemeldet.</p>
+                      <p className="konto-text">{kid ? "Auch auf allen anderen Geräten. Gut, wenn du irgendwo vergessen hast, dich abzumelden." : "Auch auf allen anderen Geräten, etwa nach einer vergessenen Abmeldung."}</p>
                     )}
                   </li>
-                </ul>
-              ) : (
-                <button type="button" className="button small secondary" disabled={busy} onClick={() => void hierAbmelden()}>
-                  <LogOut size={18} aria-hidden="true" /> {busy ? "Einen Moment …" : "Abmelden"}
-                </button>
-              )}
+                )}
+              </ul>
               {me.iservBleibt && (
                 <p className="konto-text">Deine Anmeldung bei IServ bleibt in diesem Browser bestehen. Auf einem geteilten Gerät meldest du dich deshalb auch bei IServ ab.</p>
               )}

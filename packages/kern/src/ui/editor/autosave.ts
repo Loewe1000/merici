@@ -4,6 +4,7 @@
 // – hat ein anderes Fenster (oder die App) inzwischen gespeichert, gibt es einen Konflikt statt Überschreiben.
 // Zusätzlich liegt jeder noch nicht gespeicherte Stand lokal (localStorage) als Sicherung – beim Öffnen wird er
 // angeboten. Leere Entwürfe werden nicht angelegt bzw. beim Verlassen gelöscht.
+import { beiSichern } from "../../leerlauf/leerlauf-kern.mjs";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, errorMessage } from "@app/src/api";
 import { localUserKey } from "@app/src/ui/localData";
@@ -53,6 +54,9 @@ const flushers = new Set<() => Promise<void>>();
 export async function flushEditorAutosaves(): Promise<void> {
   await Promise.allSettled([...flushers].map((flush) => flush()));
 }
+
+// Kurz vor dem Abmelden durch Inaktivität (Paket 19): senden, solange die Anmeldung gilt
+if (typeof window !== "undefined") beiSichern(flushEditorAutosaves);
 
 export function useAutoSave<D>({ kind, draft, empty, problem, create, update, remove, onCreated }: {
   kind: "series" | "plan";

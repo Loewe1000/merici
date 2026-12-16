@@ -5,6 +5,7 @@
 //      Wiederkehr zum Tab) mit; beim Verlassen der Seite wird noch einmal gesendet.
 //   3. Lokaler Fortschritt (localStorage) wird beim ersten Laden einmal hochgeladen; danach benutzt ihn niemand mehr.
 //   Gäste und jeder Fehler beim Laden: Status „lokal“, die Kurse laufen wie bisher mit dem lokalen Speicher.
+import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
 import { profil } from "@schule/kern/src/shared/profil";
 import { currentSessionEpoch } from "../../api";
 import { localUserKey } from "../../ui/localData";
@@ -100,6 +101,7 @@ async function sende(): Promise<void> {
 if (typeof window !== "undefined") {
   const jetzt = () => { if (wartend.size > 0) void sende(); };
   window.addEventListener("pagehide", jetzt);
+  beiSichern(() => (wartend.size > 0 ? sende() : undefined)); // kurz vor dem Abmelden durch Inaktivität
   window.addEventListener("online", jetzt);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" || document.visibilityState === "visible") jetzt(); });
 }

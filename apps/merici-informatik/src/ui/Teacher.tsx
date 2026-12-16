@@ -1,10 +1,11 @@
 // Lehrkraft-Ansicht: Kopfzeile mit Avatar-Menü und die Klassenseite mit den Reitern „Überblick“ (ClassOverview.tsx), „Aufgaben“ (alles, was die
 // Klasse bekommen hat, einmal je Ding: offene Hausaufgaben mit „fehlt: …“, frei zum Üben, vorbei), „Lernstand“
 // (packages/kern/src/ui/lernstand/LernstandTab.tsx, Fachteil in lernstand.app.tsx) und „Einstellungen“ (Unterrichtsstunden, Klassenliste, teilen, Betreuung).
+import { AbmeldenEintraege, type Abmelder } from "@schule/kern/src/ui/AbmeldenEintraege";
 import { useUebersichtVerfuegbar } from "@schule/kern/src/ui/uebersicht/UebersichtSeite";
 import { ChallengePrefs } from "@schule/kern/src/ui/challenge/TeacherChallengePrefs";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Award, CalendarDays, Check, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers, ListChecks, ListOrdered, LogOut, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2, TriangleAlert, Upload, Users, Trophy, Bell, Eye, KeyRound, UserRound, LayoutGrid } from "lucide-react";
+import { Award, CalendarDays, Check, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers, ListChecks, ListOrdered, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2, TriangleAlert, Upload, Users, Trophy, Bell, Eye, KeyRound, UserRound, LayoutGrid } from "lucide-react";
 import { MailSettingsDialog } from "@schule/kern/src/ui/MailSettings";
 import { LoginCodesDialog } from "@schule/kern/src/ui/LoginCodes";
 import { startUrl } from "@schule/kern/src/shared/start";
@@ -130,7 +131,7 @@ const initials = (name: string) => {
 };
 
 /** Kopfzeile der Lehrkraft (eine Zeile): Start · Klassen · Aufgaben, rechts das Avatar-Menü („Ausprobieren“ steht an den Übungskarten) */
-export function TeacherHeader({ user, route, onLogout }: { user: User; route: Route; onLogout: () => void }) {
+export function TeacherHeader({ user, route, onLogout }: { user: User; route: Route; onLogout: Abmelder }) {
   const alleFaecher = useUebersichtVerfuegbar(); // Menüeintrag „Alle Fächer“: nur mit Konto-Sitzung, Übersicht an und etwas zu zeigen
   // Menü in Gruppen: Person (Konto, Benachrichtigungen, Nachrichten, Anzeige), Klassen (Alle Fächer, Klassenleitung), Hilfe, Verwaltung, Fach und Abmelden
   const klassenGruppe = alleFaecher || route.name === "alleFaecher" || (kontoSitzungAktiv() && kontoUebersichtAktiv());
@@ -184,7 +185,7 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
               )}
               <hr className="menu-sep" />
               <MenuItem icon={<LayoutGrid size={18} />} label="Fach wechseln" href={startUrl()} onClick={close} />
-              <MenuItem icon={<LogOut size={18} />} label="Abmelden" onClick={() => { close(); onLogout(); }} />
+              <AbmeldenEintraege onLogout={onLogout} close={close} lehrkraft />
               <BuildStamp />
             </>
           )}

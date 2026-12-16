@@ -100,6 +100,8 @@ export interface RoundPause<S = PlayerSnapshot> {
   begin: () => void;
   /** der Server ist weiter (anderes Fenster): Meldung abonnieren; liefert das Abbestellen */
   watchStale: (onStale: () => void) => () => void;
+  /** wartet, bis Stand und Eingaben beim Server sind (kurz begrenzt): für das Abmelden */
+  gesendet?: () => Promise<void>;
   /** Hausaufgabe („Die Hausaufgabe bleibt offen.“) */
   homework?: boolean;
   /** Server hat den Stand bestätigt? (Ohne Angabe: ja) */

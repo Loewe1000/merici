@@ -3,6 +3,7 @@
 //
 // iPad/iPhone: Mitteilungen gibt es nur in der Web-App vom Home-Bildschirm (iPadOS 16.4+), nicht im Safari-Tab.
 
+import { istApp } from "./leerlauf/leerlauf-kern.mjs";
 import { apiRequest } from "@app/src/api";
 import { BASIS, mitBasis } from "./basis";
 import type { MailSettings, PushDeviceBody } from "./shared/mail-types";
@@ -11,7 +12,7 @@ import type { KontoPushAboStand } from "./shared/konto-types";
 export type PushState = "on" | "off" | "denied" | "ios-home" | "unsupported";
 
 const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
-const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+const isStandalone = () => istApp(window);
 /** iPad oder iPhone (auch iPadOS mit Desktop-Kennung): dort gehen Mitteilungen nur über die App vom Home-Bildschirm */
 export const aufIos = isIos;
 const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;

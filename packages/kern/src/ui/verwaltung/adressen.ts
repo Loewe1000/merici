@@ -41,9 +41,10 @@ export const inVerwaltung = (hash = "#/"): string => VERWALTUNG_WURZEL + hash;
 
 /**
  * Anmeldung über IServ aus der Verwaltung: Der Verteiler reicht /verwaltung/auth/… an das Wurzel-Fach weiter, „nach=verwaltung“ wählt das Ziel nach der
- * Rückkehr aus einer festen Liste des Servers (konto/anmelde-ruecksprung.ts); unbekannte Werte führen wie immer in das Fach.
+ * Rückkehr aus einer festen Liste des Servers (konto/anmelde-ruecksprung.ts); unbekannte Werte führen wie immer in das Fach. `geraet`: Haken oder App
+ * (Paket 19).
  */
-export const anmeldeHref = (): string => `${VERWALTUNG_WURZEL}auth/iserv/login?nach=verwaltung`;
+export const anmeldeHref = (geraet?: string | null): string => `${VERWALTUNG_WURZEL}auth/iserv/login?nach=verwaltung${geraet ? `&geraet=${geraet}` : ""}`;
 
 /** Adresse der Fach-Verwaltung eines Fachs (Links aus dem Fach-Teil) */
 export const fachVerwaltungHref = (fach: string, tab?: string): string => `/${enc(fach)}/#/lehrkraft/verwaltung${tab ? `/${enc(tab)}` : ""}`;

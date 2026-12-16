@@ -568,7 +568,20 @@ Lehrkräfte, nach einer Anmeldung über IServ ebenso wie mit Anmeldecode. Das wi
 - *Danach:* `/api/me` antwortet mit 401 und Code `leerlauf`, `/api/konto/me` nennt `abgelaufen`, beides bis zur nächsten Anmeldung (höchstens 8
   Stunden). Eine stille Anmeldung gibt es nicht. Mit `OIDC_NACH_ABMELDEN` fragt IServ bei der nächsten Anmeldung wieder nach dem Passwort. Ohne diesen
   Schalter kann ein Klick auf „Mit IServ anmelden“ ins vorige Konto führen, solange IServ im selben Browser noch offen ist.
-- *Erst einschalten*, wenn die Oberfläche Eingaben meldet. Sonst endet jede Anmeldung ohne Haken nach der Frist, auch mitten in der Arbeit.
+- *Was die Seiten tun:* Fächer, Verwaltung und Startseite nutzen denselben Baustein (`packages/kern/src/leerlauf/leerlauf-kern.mjs`). Er meldet Tippen,
+  Klicken und Scrollen gedrosselt und fragt den Stand sonst nur ab. Zwei Minuten vor dem Ende (bei kurzen Fristen später) erscheint „Bist du noch da?“
+  in allen offenen Tabs und Fächern, „Weiter“ in einem schließt die Frage überall. Nach dem Ende steht auf der Anmeldeseite, dass man länger nicht aktiv war.
+- *Begonnene Arbeit:* Vor der Frage sichert die Seite laufende Runden samt Eingaben, Kursstände, Klassenarbeiten und Entwürfe im Konto der Person.
+  Wer sich wieder anmeldet, macht dort weiter. Einer anderen Person zeigt der Tab nichts davon, auch Adresse und Verlauf der App sind geleert.
+  Das gilt auch, wenn sich in einem anderen Tab jemand anderes angemeldet hat: Die Seite räumt auf und bittet dann um ein Neuladen.
+  Eine Runde, in der noch nichts geprüft war, verwirft „Aufhören“ wieder.
+- *Abmelden im Fach* sendet vorher Runden, Ergebnisse und offene Editoren (höchstens 3 Sekunden). Antwortet der Server nicht, bleibt die Person angemeldet
+  und sieht einen Fehler. *Abmelden auf der Startseite oder in einem anderen Fach* beendet eine offene Übung dagegen sofort: Eingaben seit der letzten
+  Sicherung sind dann verloren, in einer Runde ohne geprüfte Aufgabe alle.
+- *Nicht gesichert:* Texte, die es nur im Formular gibt (Rückmeldungen, Formulare der Verwaltung). Davor schützt nur die Frage.
+  Ebenso eine erste, noch ungeprüfte Aufgabe, wenn das Gerät vor der Frage zugeklappt wird und erst nach der Frist aufwacht.
+- *Vor dem Einschalten* muss diese Oberfläche in allen Fächern ausgeliefert sein. Sonst endet jede Anmeldung ohne Haken nach der Frist, auch mitten in der
+  Arbeit. Offene Tabs mit einem älteren Stand melden keine Eingaben.
 - *Beim Einschalten* gelten laufende Anmeldungen als Browser ohne Haken, ihre Frist beginnt mit der nächsten Anfrage. Eine installierte App meldet sich
   selbst (`{ "app": true }`).
 

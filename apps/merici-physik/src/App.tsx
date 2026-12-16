@@ -6,7 +6,6 @@ import { rememberNutrottoUser } from "@schule/kern/src/ui/Nutrotto";
 import { ArrowLeft, Info } from "lucide-react";
 import { clearPersonalLocalData, setLocalUser } from "./ui/localData";
 import { resumeMarkerPrefix } from "./ui/pause";
-import { flushEditorAutosaves } from "@schule/kern/src/ui/editor/autosave";
 import type { AppConfig, BlockProgress, ClassInfo, ClassSeries, ClassSheet, ProgressSummary, StudentAssignment, StudentGroup, User } from "./shared/api-types";
 import { isReady, isViewable, locateBlock, setDraftViewer, setNameGuard } from "./content";
 import { KidNiveauProvider } from "@schule/kern/src/ui/niveau";
@@ -21,6 +20,8 @@ import { UNTIL_SURE_ROUND } from "./ui/untilSure";
 import { DEFAULT_START_COUNT } from "@schule/kern/src/ui/starts";
 import { href, navigate, useRoute, type ClassTab, type Route } from "./ui/router";
 import "@schule/kern/src/ui/returnTo";
+import { hinweisNachEnde, meldeAbImFach, raeumeTab, useLeerlauf } from "@schule/kern/src/ui/leerlauf";
+import { kontoSitzungAktiv } from "@schule/kern/src/api-basis";
 import { loadWithdrawnTitles, refreshWorkshop, reloadWorkshopBlocks, useWorkshopFailed, useWorkshopPending, useWorkshopRefresh, useWorkshopVersion } from "@schule/luecken/src/ui/workshopLoader";
 import { WorkshopLoading } from "@schule/luecken/src/ui/WorkshopLoading";
 import { BlockPage, blockPlace, blockTitle, ChapterPage, DEFAULT_COUNT, progressFor, StudentFreePracticePage, StudentHome, StudentHomeworkPage, StudentToPracticePage, useFreiBlock } from "./ui/Book";
@@ -47,6 +48,7 @@ import { syncFormulaNotationFromUser } from "@schule/luecken/src/ui/workshop/not
 import { KidMenu, MyProgressPage } from "@schule/kern/src/ui/lernstand/MyProgress";
 import { MyFeedbackPage } from "@schule/kern/src/ui/Tickets";
 import { KontoSeite } from "@schule/kern/src/ui/Konto";
+import type { Abmelder } from "@schule/kern/src/ui/AbmeldenEintraege";
 import { UebersichtSeite } from "@schule/kern/src/ui/uebersicht/UebersichtSeite";
 import { useStudentTour } from "./ui/tour/StudentTour";
 import { useTeacherTour } from "@schule/kern/src/ui/tour/teacher/TeacherTourHost";
@@ -73,7 +75,7 @@ function hasUnsavedRound(userId: string): boolean {
   return false;
 }
 const EXPIRED_NOTICE = "Deine Anmeldung ist abgelaufen. Bitte melde dich wieder an.";
-const SECURED_NOTICE = "Deine Runde ist gesichert – melde dich wieder an, dann wird sie gespeichert.";
+const SECURED_NOTICE = "Deine Runde ist gesichert. Melde dich wieder an, dann wird sie gespeichert.";
 
 /**
  * Namenssperre für Aufgaben (src/content/names.ts) – gesetzt, BEVOR Aufgaben erzeugt werden: Kinder bekommen die Liste
@@ -132,9 +134,9 @@ export default function App() {
       // Person, deren Sitzung ablief (vor dem Abmelden gemerkt); nach absichtlichem Abmelden kein Hinweis (spätes 401 einer laufenden Anfrage)
       const who = currentRequestUser();
       // am selben Gerät hat sich in einem anderen Tab jemand anderes angemeldet: nicht zur Anmeldung, sondern Seite neu laden
-      if (!loggingOut.current && code === "other-account") { setOtherAccount(who ? hasUnsavedRound(who) : false); return; }
+      if (code === "other-account" && (!loggingOut.current || kontoSitzungAktiv())) { setOtherAccount(who ? hasUnsavedRound(who) : false); raeumeTab(); return; }
       syncPadLayoutFromUser(null); syncMethodPrefsFromUser(null); syncMathFontFromUser(null); syncTextFontFromUser(null);
-      if (!loggingOut.current && who) setLoginNotice(hasUnsavedRound(who) ? SECURED_NOTICE : EXPIRED_NOTICE);
+      if (!loggingOut.current && who) hinweisNachEnde(code, EXPIRED_NOTICE, hasUnsavedRound(who) ? SECURED_NOTICE : null, setLoginNotice);
       setUser(null);
     });
     return () => setUnauthorizedHandler(null);
@@ -151,17 +153,22 @@ export default function App() {
   if (sessionUser.current !== undefined && sessionUser.current !== (user?.id ?? null)) bumpSessionEpoch();
   sessionUser.current = user?.id ?? null;
 
-  async function logout() {
+  // Abmelden nach Inaktivität (Paket 19): Frage „Bist du noch da?“, Abgleich mit anderen Tabs und Fächern. Nur mit Konto-Sitzung.
+  useLeerlauf(user ? { id: user.id, name: user.name, lehrkraft: user.role === "teacher" } : null, { abmelden: () => logout() });
+
+  /** Dieser Browser in allen Fächern, mit `ueberall` alle Geräte. Mit Konto-Sitzung bleibt ein Fehler stehen, statt ein Abmelden vorzutäuschen (meldeAbImFach). */
+  async function logout(ueberall = false) {
     loggingOut.current = true;
-    // liegengebliebene Ergebnisse noch senden, solange die Sitzung gilt (kurz, ohne die Abmeldung aufzuhalten)
-    // dazu ausstehende Autospeicherung offener Editoren (Serie, Plan) – sonst ginge die letzte Änderung verloren
-    if (user) await Promise.race([Promise.allSettled([flushPendingResults(user.id), flushEditorAutosaves()]), new Promise((resolve) => setTimeout(resolve, 3000))]);
-    try { await api.logout(); } catch { /* lokal trotzdem abmelden */ }
+    const ab = await meldeAbImFach({ ueberall, angemeldet: !!user, ergebnisse: () => flushPendingResults(user!.id), hier: () => api.logout() })
+      .catch((error: unknown) => { loggingOut.current = false; throw error; });
     clearPersonalLocalData();
+    // inzwischen ist jemand anderes angemeldet: Die Karte dazu steht schon da
+    if (!ab) { loggingOut.current = false; return; }
     applyUserNameGuard(null);
     syncPadLayoutFromUser(null); syncMethodPrefsFromUser(null); syncMathFontFromUser(null); syncTextFontFromUser(null);
+    setLoginNotice(null);
     setUser(null);
-    navigate(href.home(), { replace: true });
+    if (kontoSitzungAktiv()) raeumeTab(); else navigate(href.home(), { replace: true });
   }
 
   if (route.name === "dev" && route.page === "eingabe" && InputLab) {
@@ -196,7 +203,7 @@ export default function App() {
       <main className="login">
         <div className="card login-card" role="alertdialog" aria-labelledby="other-account-title">
           <p id="other-account-title" className="notice notice-info" role="status">
-            Auf diesem Gerät ist inzwischen ein anderes Konto angemeldet.{otherAccount ? " Deine Runde ist gesichert – sie wird gespeichert, wenn du dich wieder anmeldest." : ""}
+            Auf diesem Gerät ist inzwischen ein anderes Konto angemeldet.{otherAccount ? " Deine Runde ist gesichert. Sie wird gespeichert, wenn du dich wieder anmeldest." : ""}
           </p>
           <button type="button" className="button primary big" onClick={() => window.location.reload()} autoFocus>Seite neu laden</button>
         </div>
@@ -215,8 +222,8 @@ export default function App() {
     );
   }
   return user.role === "student"
-    ? <KidNiveauProvider niveau={user.niveau}><FreiRegelProvider regel={user.freiUeben}><StudentApp user={user} route={route} onLogout={() => void logout()} /></FreiRegelProvider></KidNiveauProvider>
-    : <TeacherApp user={user} route={route} manualClasses={config?.manualClasses ?? false} invitations={!!config?.invitations} onLogout={() => void logout()} />;
+    ? <KidNiveauProvider niveau={user.niveau}><FreiRegelProvider regel={user.freiUeben}><StudentApp user={user} route={route} onLogout={logout} /></FreiRegelProvider></KidNiveauProvider>
+    : <TeacherApp user={user} route={route} manualClasses={config?.manualClasses ?? false} invitations={!!config?.invitations} onLogout={logout} />;
 }
 
 function NotFound({ backHref }: { backHref: string }) {
@@ -281,7 +288,7 @@ function GoneAssignment({ id, onActive }: { id: string; onActive: () => void }) 
   );
 }
 
-function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLogout: () => void }) {
+function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLogout: Abmelder }) {
   const [assignments, setAssignments] = useState<StudentAssignment[] | null>(null);
   const [progress, setProgress] = useState<BlockProgress[] | null>(null);
   const [summary, setSummary] = useState<ProgressSummary | null>(null);
@@ -514,7 +521,7 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   else if (route.name === "block") content = <BlockPage key={route.blockId} blockId={route.blockId} role="student" progress={progress} />;
   else if (route.name === "myProgress") content = <MyProgressPage user={user} />;
   else if (route.name === "myFeedback") content = <MyFeedbackPage user={user} />;
-  else if (route.name === "myKonto") content = <KontoSeite user={user} />;
+  else if (route.name === "myKonto") content = <KontoSeite user={user} onLogout={onLogout} />;
   else if (route.name === "kurs") content = <Suspense fallback={<Loading />}><KursSeite kurs={route.kurs} level={route.level} grades={user.grades ?? []} /></Suspense>;
   else content = <NotFound backHref={href.home()} />;
   return (
@@ -554,7 +561,7 @@ function useClassNameGuard(classId: string | null | undefined) {
   useEffect(() => () => setNameGuard(null), []);
 }
 
-function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { user: User; route: Route; manualClasses: boolean; invitations: boolean; onLogout: () => void }) {
+function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { user: User; route: Route; manualClasses: boolean; invitations: boolean; onLogout: Abmelder }) {
   const { classes, error, reload, setClasses } = useClasses();
   const [newClass, setNewClass] = useState(false);
   /** Einstieg der Lehrkraft: Basis-Tour beim ersten Anmelden (Startseite), alle Touren per Ereignis */
@@ -619,7 +626,7 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
       content = <MyFeedbackPage user={user} />;
       break;
     case "myKonto":
-      content = <KontoSeite user={user} />;
+      content = <KontoSeite user={user} onLogout={onLogout} />;
       break;
     case "alleFaecher":
       content = <UebersichtSeite teil={route.teil} />;

@@ -36,7 +36,10 @@
       if (f.rolle === "teacher") lehrkraft = true;
     }
     // Link „Verwaltung“ (Paket 17): nur wenn das Fach ihn für eine Lehrkraft mit Konto-Sitzung meldet; ohne das Feld wie vorher
-    return { faecher: faecher, lehrkraft: lehrkraft, vorname: vornameAus(antwort.vorname), verwaltung: lehrkraft && antwort.verwaltung === true };
+    var z = { faecher: faecher, lehrkraft: lehrkraft, vorname: vornameAus(antwort.vorname), verwaltung: lehrkraft && antwort.verwaltung === true };
+    // „Überall abmelden“ (Paket 19): nur mit Konto-Sitzung und Konto-Person, sonst gäbe es auf anderen Geräten nichts zu beenden
+    if (antwort.sitzungAn === true && faecher.length) z.ueberall = true;
+    return z;
   }
 
   /**
@@ -82,13 +85,20 @@
       .finally(function () { if (uhr) clearTimeout(uhr); });
   }
 
-  /** Abmelden über das Fach, das geantwortet hat: POST mit JSON (CSRF-Schutz der Fächer), danach lädt die Seite neu */
-  function abmelden(fach) {
-    return fetch(fach + "/api/logout", {
+  /**
+   * Abmelden über das Fach, das geantwortet hat: dieser Browser in allen Fächern, mit `ueberall` alle Geräte der Person. POST mit JSON (CSRF-Schutz der
+   * Fächer), danach lädt die Seite neu
+   */
+  function abmelden(fach, ueberall) {
+    return fetch(fach + (ueberall ? "/api/konto/abmelden-ueberall" : "/api/logout"), {
       method: "POST", credentials: "same-origin", cache: "no-store",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: "{}",
-    }).then(function (r) { if (!r.ok) throw new Error("status"); });
+    }).then(function (r) {
+      if (!r.ok) throw new Error("status");
+      // offene Tabs der Fächer und der Verwaltung sehen sofort nach (sitzung.js)
+      if (typeof global.mericiRufe === "function") global.mericiRufe();
+    });
   }
 
   /**
@@ -149,10 +159,10 @@
       knopf.textContent = "Abmelden";
       var abmelder = (optionen && optionen.abmelden) || abmelden;
       var neuLaden = (optionen && optionen.neuLaden) || function () { if (global.location) global.location.reload(); };
-      knopf.addEventListener("click", function () {
+      var los = function (ueberall) {
         knopf.disabled = true;
         knopf.textContent = "Einen Moment …";
-        abmelder(abmeldeFach).then(neuLaden, function () {
+        (ueberall ? abmelder(abmeldeFach, true) : abmelder(abmeldeFach)).then(neuLaden, function () {
           knopf.disabled = false;
           knopf.textContent = "Abmelden";
           zeile.setAttribute("data-fehler", "");
@@ -161,8 +171,10 @@
           hinweis.textContent = " Abmelden hat nicht geklappt. Bitte versuch es nochmal.";
           zeile.appendChild(hinweis);
         });
-      });
+      };
+      knopf.addEventListener("click", function () { los(false); });
       zeile.appendChild(knopf);
+      if (z.ueberall) zeile.appendChild(ueberallKnopf(dokument, zeile, los));
     }
     kopf.appendChild(zeile);
     // „Dein Fach fehlt?“ richtet sich an Lehrkräfte (Ideen-Board): nur für sie sichtbar
@@ -170,6 +182,39 @@
       var idee = dokument.querySelector(".idee");
       if (idee) idee.removeAttribute("hidden");
     }
+  }
+
+  /** „Überall abmelden“ mit kurzer Rückfrage darunter (folgenreicher: alle Geräte) */
+  function ueberallKnopf(dokument, zeile, los) {
+    var knopf = dokument.createElement("button");
+    knopf.setAttribute("type", "button");
+    knopf.className = "abmelden ueberall";
+    knopf.textContent = "Überall abmelden";
+    knopf.addEventListener("click", function () {
+      knopf.disabled = true;
+      var frage = dokument.createElement("span");
+      frage.className = "abmelden-frage";
+      frage.setAttribute("role", "group");
+      frage.setAttribute("aria-label", "Überall abmelden");
+      var satz = dokument.createElement("span");
+      satz.textContent = "Auf allen Geräten und in allen Fächern abmelden?";
+      var ja = dokument.createElement("button");
+      var nein = dokument.createElement("button");
+      ja.setAttribute("type", "button");
+      nein.setAttribute("type", "button");
+      ja.className = nein.className = "abmelden";
+      ja.textContent = "Ja, überall";
+      nein.textContent = "Nein";
+      var weg = function () { zeile.removeChild(frage); knopf.disabled = false; };
+      ja.addEventListener("click", function () { weg(); los(true); });
+      nein.addEventListener("click", function () { weg(); knopf.focus(); });
+      frage.appendChild(satz);
+      frage.appendChild(ja);
+      frage.appendChild(nein);
+      zeile.appendChild(frage);
+      ja.focus();
+    });
+    return knopf;
   }
 
   function text(dokument, inhalt) {
@@ -213,7 +258,18 @@
       if (f && FACH.test(f) && faecher.indexOf(f) < 0) faecher.push(f);
     }
     ermittleTestsystem(faecher, holeJson).then(function (hinweis) { if (hinweis) zeigeTestsystem(dokument, hinweis); }, function () { /* ohne Banner */ });
-    ermittleZustand(faecher, holeJson).then(function (z) { if (z && z.faecher.length) zeige(dokument, z); }, function () { /* bleibt „nicht angemeldet“ */ });
+    // erste brauchbare Antwort samt Fach für sitzung.js (Haken, Hinweis nach dem Ablauf, Frage „Bist du noch da?“), auch wenn niemand angemeldet ist
+    var holen = function (url) {
+      return holeJson(url).then(function (antwort) {
+        var m = /^([a-z-]+)\/api\/konto\/me$/.exec(url);
+        if (m && !global.mericiKonto && antwort && typeof antwort === "object" && antwort.schicht === true) {
+          global.mericiKonto = { fach: m[1], antwort: antwort };
+          global.dispatchEvent(new Event("merici-konto"));
+        }
+        return antwort;
+      });
+    };
+    ermittleZustand(faecher, holen).then(function (z) { if (z && z.faecher.length) zeige(dokument, z); }, function () { /* bleibt „nicht angemeldet“ */ });
   }
 
   var api = { auswerten: auswerten, zustand: zustand, ermittle: ermittle, ermittleZustand: ermittleZustand, ermittleTestsystem: ermittleTestsystem, zeige: zeige, zeigeTestsystem: zeigeTestsystem, abmelden: abmelden };

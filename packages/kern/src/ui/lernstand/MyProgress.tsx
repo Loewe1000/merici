@@ -1,12 +1,13 @@
 // „Mein Fortschritt“ für Kinder (KONZEPT 6, Mockup 4): was geschafft ist, worin das Kind besser geworden ist, was es
 // noch üben könnte, Kapitel mit Trios (Tooltip in Worten), Wochensäulen. Keine Prozente, kein Vergleich mit anderen.
+import { AbmeldenEintraege, type Abmelder } from "../AbmeldenEintraege";
 import { PraiseList, useMyPraise } from "../Praise";
 import type { PraiseCard } from "@app/src/shared/praise";
 import { Sk } from "../Skeleton";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { lernstandApp } from "@app/src/ui/lernstand.app";
 import { FREI_GESPERRT_TEXT } from "../freiRegel";
-import { Award, Bell, BookOpen, CalendarDays, ChevronRight, CircleCheck, EyeOff, Heart, Inbox, Lightbulb, LogOut, Settings, Sparkles, Sprout, Target, TreePalm, UserRound } from "lucide-react";
+import { Award, Bell, BookOpen, CalendarDays, ChevronRight, CircleCheck, EyeOff, Heart, Inbox, Lightbulb, Settings, Sparkles, Sprout, Target, TreePalm, UserRound } from "lucide-react";
 import { MailSettingsDialog } from "../MailSettings";
 import { startUrl } from "../../shared/start";
 import { MericiMark } from "../MericiMark";
@@ -382,7 +383,7 @@ function KidChapters({ chapters, current, later }: { chapters: readonly KidChapt
 /** Kopfzeile der Kinder: Avatar mit Menü (Abmelden) wie bei der Lehrkraft – bleibt auf dem Handy in einer Zeile */
 const KidSettings = lernstandApp.KidSettings;
 
-export function KidMenu({ user, onLogout, onTour }: { user: User; onLogout: () => void; /** Tour starten (Einstieg) */ onTour?: () => void }) {
+export function KidMenu({ user, onLogout, onTour }: { user: User; onLogout: Abmelder; /** Tour starten (Einstieg) */ onTour?: () => void }) {
   const parts = user.name.trim().split(/\s+/).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
   const [padSettings, setPadSettings] = useState(false);
@@ -406,7 +407,7 @@ export function KidMenu({ user, onLogout, onTour }: { user: User; onLogout: () =
             <MenuItem icon={<Bell size={18} />} label="Mitteilungen und E-Mails" onClick={() => { close(); setMailSettings(true); }} />
             <hr className="menu-sep" />
             <MenuItem icon={<MericiMark size={18} />} label="Fach wechseln" href={startUrl()} onClick={close} />
-            <MenuItem icon={<LogOut size={18} />} label="Abmelden" onClick={() => { close(); onLogout(); }} />
+            <AbmeldenEintraege onLogout={onLogout} close={close} />
           </>
         )}
       </Pop>

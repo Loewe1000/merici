@@ -60,7 +60,7 @@ import { Worker } from "node:worker_threads";
 import { ALLE, codeRueckfallFach, codeZielFach, fachUmgebung, faecherOhneEnvIserv, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, startseiteCodeTeile } from "./faecher.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
-import { istVerwaltungsHerkunft, startseiteWurzelTeile, verwaltungAn, verwaltungSeite, verwaltungsSymbol, verwaltungsWeg, wurzelAppFach, wurzelManifest, wurzelServiceWorker, WURZEL_MANIFEST, WURZEL_SW } from "./wurzel-app.mjs";
+import { istVerwaltungsHerkunft, startseiteSitzungTeile, startseiteWurzelTeile, verwaltungAn, verwaltungSeite, verwaltungsSymbol, verwaltungsWeg, wurzelAppFach, wurzelManifest, wurzelServiceWorker, WURZEL_MANIFEST, WURZEL_SW } from "./wurzel-app.mjs";
 import { gemeinsamerCallbackAn, waehleCallbackZiel } from "../../packages/kern/server/oidc-callback.mjs";
 import { ABLAUF_DATEI, darfLaufen, pruefeAblauf } from "../../packages/kern/server/merge/ablauf.mjs";
 
@@ -227,10 +227,14 @@ const wurzelFach = wurzelAppFach(env, faecher, standard);
 const wurzelDateien = wurzelFach ? { manifest: wurzelManifest(), sw: wurzelServiceWorker() } : null;
 // Fachunabhängige Verwaltung (Paket 17): nur mit KONTO_VERWALTUNG und der Merici-App; ihr Bundle und ihre Routen kommen vom Wurzel-Fach
 const verwaltungFach = verwaltungAn(env, faecher, standard);
+// Abmelden nach Inaktivität (Paket 19): Dateien der Startseite, zwei davon aus dem Kern (dieselben wie in den Fächern)
+const sitzungStart = kontoSitzungFaecher(env, faecher).length > 0;
+const KERN_LEERLAUF = path.join(HIER, "../../packages/kern/src/leerlauf");
+const SITZUNG_DATEIEN = { "sitzung.js": path.join(START, "sitzung.js"), "leerlauf-kern.js": path.join(KERN_LEERLAUF, "leerlauf-kern.mjs"), "leerlauf.css": path.join(KERN_LEERLAUF, "leerlauf.css") };
 const startHtml = (pfad = "/") => {
   const fachDerCodes = codeFach ?? (pfad === "/anmelden" ? rueckfallFach : null);
   let html = startseiteCodeTeile(fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard), fachDerCodes, codeFach ? kontoSitzungFaecher(env, faecher) : []);
-  html = startseiteWurzelTeile(html, wurzelFach);
+  html = startseiteSitzungTeile(startseiteWurzelTeile(html, wurzelFach), sitzungStart);
   for (const f of Object.keys(ALLE)) if (!faecher.includes(f)) html = html.replace(new RegExp(`\\s*<li data-fach="${f}">.*?</li>`, "s"), "");
   // Fächer im Aufbau: Kachel heraus, dafür ein kleiner Verweis im Fuß (Name aus der Kachel); ohne solche Fächer kein Fuß
   let aufbau = "";
@@ -242,7 +246,7 @@ const startHtml = (pfad = "/") => {
   }
   return aufbau ? html.replace("Im Aufbau:{{AUFBAU}}", `Im Aufbau:${aufbau}`) : html.replace(/\s*<footer class="aufbau">.*?<\/footer>/s, "");
 };
-const TYPEN = { ".svg": "image/svg+xml", ".png": "image/png", ".js": "text/javascript; charset=utf-8", ".html": "text/html; charset=utf-8" };
+const TYPEN = { ".svg": "image/svg+xml", ".png": "image/png", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8" };
 const START_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 const sicherheit = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" };
 
@@ -253,10 +257,11 @@ function startseite(req, res, pfad) {
     return true;
   }
   const name = pfad.slice(1);
-  if (!/^[a-z0-9-]+\.(svg|png|js)$/.test(name)) return false;
+  if (!/^[a-z0-9-]+\.(svg|png|js|css)$/.test(name)) return false;
   if (name === "code.js" && !anmeldenSeite) return false;
   if (name === "mitteilungen.js" && !wurzelFach) return false;
-  const datei = path.join(START, name);
+  if (name in SITZUNG_DATEIEN && !sitzungStart) return false;
+  const datei = SITZUNG_DATEIEN[name] ?? path.join(START, name);
   if (!fs.existsSync(datei)) return false;
   res.writeHead(200, { "Content-Type": TYPEN[path.extname(name)], "Cache-Control": "public, max-age=3600", ...sicherheit });
   if (req.method === "HEAD") res.end();

@@ -426,6 +426,8 @@ async function startseite(extra: Record<string, string>, port: number) {
   const v = verteiler(tmp(), port, extra);
   try {
     assert.equal((await warteGesund(port, "musik")).musik, true, v.log());
+    // ohne Konto-Sitzung liefert der Verteiler auch die Dateien von Paket 19 nicht aus
+    for (const name of ["sitzung.js", "leerlauf-kern.js", "leerlauf.css"]) assert.doesNotMatch(await (await fetch(`http://127.0.0.1:${port}/${name}`)).text(), /starteWaechter|leerlauf-frage/, name);
     return await (await fetch(`http://127.0.0.1:${port}/`)).text();
   } finally {
     v.kind.kill("SIGTERM");
@@ -443,6 +445,7 @@ test("Startseite: Musik als Fach im Aufbau (Standard) nur klein im Fuß, nicht a
 test("Startseite: FAECHER_IM_AUFBAU leer zeigt Musik als Kachel und keinen Fuß", async () => {
   const start = await startseite({ FAECHER_IM_AUFBAU: "" }, 18798);
   assert.match(start, /<li data-fach="musik"><a class="fach" href="musik\/">/);
+  assert.doesNotMatch(start, /(src|href)="(sitzung\.js|leerlauf\.css)"|class="geraet-haken/, "ohne Konto-Sitzung nichts von Paket 19");
   assert.doesNotMatch(start, /class="aufbau">|\{\{/);
 });
 
@@ -851,6 +854,14 @@ test("Verwaltung an der Wurzel: Umleitung, Wurzel-Fach ohne Präfix, Manifest un
       assert.match(html, /<title>Merici Verwaltung<\/title>/);
       assert.doesNotMatch(html.slice(0, html.indexOf("</head>")), /Merici Informatik|icon\.svg" type="image\/svg\+xml" \/>[\s\S]*icon\.svg"/, "keine Kennzeichen des Fachs");
       assert.equal(Number(seite.headers.get("content-length") ?? Buffer.byteLength(html)), Buffer.byteLength(html), "Länge passt zur geänderten Seite");
+    }
+
+    // Abmelden nach Inaktivität (Paket 19): Skript und Stil der Startseite, der Ablauf kommt aus dem Kern
+    for (const [name, art, inhalt] of [["sitzung.js", "text/javascript", /starteWaechter/], ["leerlauf-kern.js", "text/javascript", /export function starteWaechter/], ["leerlauf.css", "text/css", /leerlauf-frage/]] as const) {
+      const r = await hole(`/${name}`);
+      assert.equal(r.status, 200, name);
+      assert.ok(r.headers.get("content-type")!.startsWith(art), name);
+      assert.match(await r.text(), inhalt);
     }
 
     // /verwaltung/api/… geht ohne das Präfix an das Wurzel-Fach

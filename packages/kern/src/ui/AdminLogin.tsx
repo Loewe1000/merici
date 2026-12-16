@@ -6,12 +6,15 @@ import { ErrorBox, Loading, Logo } from "./common";
 import type { AdminLoginStatus } from "../shared/local-admin-types";
 import "./local-admin.css";
 import { mitBasis } from "../basis";
+import { GeraetHaken, useHaken } from "./GeraetHaken";
+import { geraetWert } from "./leerlauf";
 
 export function AdminLoginPage() {
   const [status, setStatus] = useState<AdminLoginStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
+  const [bleiben, setBleiben] = useHaken();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +30,7 @@ export function AdminLoginPage() {
     setError(null);
     try {
       // Passwort nur im Körper der Anfrage, nie in der Adresse
-      await apiRequest<{ ok: true }>("POST", "/api/admin-login", { login, password });
+      await apiRequest<{ ok: true }>("POST", "/api/admin-login", { login, password, geraet: geraetWert(bleiben) });
       location.replace(mitBasis("/#/lehrkraft/verwaltung"));
     } catch (err) {
       setError(errorMessage(err));
@@ -60,6 +63,7 @@ export function AdminLoginPage() {
               <span>Passwort</span>
               <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
             </label>
+            <GeraetHaken an={bleiben} setze={setBleiben} lehrkraft />
             {error && <ErrorBox message={error} />}
             <button type="submit" className="button primary big" disabled={busy || !login.trim() || !password}>{busy ? "Einen Moment …" : "Anmelden"}</button>
           </form>

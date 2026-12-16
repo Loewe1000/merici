@@ -171,6 +171,16 @@ export function startseiteWurzelTeile(html, apiFach) {
     .replace(/\s*<p class="app-wege"[^>]*>[\s\S]*?<\/p>/, "");
 }
 
+/** Abmelden nach Inaktivität (Paket 19): Skript, Stil, Haken und Hinweis nur, wenn ein laufendes Fach Konto-Sitzungen annimmt; sonst ist die Seite wie vorher */
+export function startseiteSitzungTeile(html, an) {
+  if (an) return html;
+  return html
+    .replace(/\s*<link rel="stylesheet" href="leerlauf\.css" \/>/, "")
+    .replace(/\s*<script src="sitzung\.js" type="module"><\/script>/, "")
+    .replace(/\s*<p id="leerlauf-hinweis"[\s\S]*?<\/p>/, "")
+    .replace(/\s*<label class="geraet-haken"[\s\S]*?<\/label>/g, "");
+}
+
 // ---------- Fachunabhängige Verwaltung (Paket 17) ----------
 // <PUBLIC_URL>/verwaltung/ zeigt die Schale „Merici Verwaltung“ aus dem Bundle des Wurzel-Fachs (wurzelAppFach): Der Verteiler reicht /verwaltung/…
 // ohne das Präfix an dessen Worker weiter, die Seite erkennt den Modus am Pfad und an der Marke „merici-verwaltung“ (die nur der Verteiler setzt).

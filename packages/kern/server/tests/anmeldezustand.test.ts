@@ -10,14 +10,14 @@ import { fileURLToPath } from "node:url";
 
 const START = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps/merici-alle/start");
 
-interface Zustand { faecher: string[]; lehrkraft: boolean; vorname: string | null; fach?: string | null; verwaltung?: boolean }
+interface Zustand { faecher: string[]; lehrkraft: boolean; vorname: string | null; fach?: string | null; verwaltung?: boolean; ueberall?: boolean }
 interface Modul {
   auswerten(antwort: unknown): string[] | null;
   zustand(antwort: unknown): Zustand | null;
   ermittle(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<string[] | null>;
   ermittleZustand(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<Zustand | null>;
   ermittleTestsystem(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<string | null>;
-  zeige(dokument: unknown, z: string[] | Zustand, optionen?: { abmelden?: (fach: string) => Promise<void>; neuLaden?: () => void }): void;
+  zeige(dokument: unknown, z: string[] | Zustand, optionen?: { abmelden?: (fach: string, ueberall?: boolean) => Promise<void>; neuLaden?: () => void }): void;
 }
 function lade(): Modul {
   const modul = { exports: {} as unknown };
@@ -76,6 +76,7 @@ function dokumentMit(faecherDerSeite: string[]) {
       tag, className: "", textContent: "", attrs: {} as Record<string, string>, kinder: [] as El[],
       setAttribute(k: string, v: string) { e.attrs[k] = v; },
       appendChild(k: El) { e.kinder.push(k); },
+      focus() { /* ohne Wirkung */ },
       addEventListener(_t: string, f: () => void) { e.klick = f; },
     };
     return e as never;
@@ -159,7 +160,7 @@ test("Abmelden schickt POST <fach>/api/logout mit JSON (der Weg der Fächer mit 
 });
 
 test("zustand: Vorname nur ein Wort, ohne Zeichen für HTML; Lehrkraft aus der Rolle in irgendeinem Fach", () => {
-  assert.deepEqual(m.zustand(antwort({ vorname: "Anna Maria Beispiel" })), { faecher: ["mathe", "physik"], lehrkraft: false, vorname: "Anna", verwaltung: false });
+  assert.deepEqual(m.zustand(antwort({ vorname: "Anna Maria Beispiel" })), { faecher: ["mathe", "physik"], lehrkraft: false, vorname: "Anna", verwaltung: false, ueberall: true });
   assert.equal(m.zustand(antwort({ vorname: "<b>x" }))!.vorname, "bx");
   assert.equal(m.zustand(antwort({ vorname: 5 }))!.vorname, null);
   assert.equal(m.zustand(antwort({ faecher: [{ fach: "mathe", rolle: "student" }, { fach: "musik", rolle: "teacher" }] }))!.lehrkraft, true);
@@ -174,7 +175,7 @@ test("ermittleZustand: kennt das antwortende Fach den Vornamen nicht, fragt es n
     if (url.startsWith("physik/")) throw new Error("503");
     return antwort({ vorname: "Lena Lehrer" });
   });
-  assert.deepEqual(z, { faecher: ["physik", "musik"], lehrkraft: true, vorname: "Lena", fach: "mathe", verwaltung: false });
+  assert.deepEqual(z, { faecher: ["physik", "musik"], lehrkraft: true, vorname: "Lena", fach: "mathe", verwaltung: false, ueberall: true });
   assert.deepEqual(gefragt, ["mathe/api/konto/me", "physik/api/konto/me", "musik/api/konto/me"], "Informatik (kein Konto) wird nicht gefragt");
 });
 
@@ -220,4 +221,26 @@ test("Verwaltung (Paket 17): Link nur für Lehrkräfte, deren Konto-Antwort „v
   m.zeige(ohne.dokument, { faecher: ["mathe"], lehrkraft: true, vorname: "Anna", fach: "mathe" });
   assert.ok(!ohne.kopf[0]!.kinder.some((k) => k.textContent === "Verwaltung"), "ohne Schalter wie vorher");
   assert.equal(ohne.zeilenText(), "Angemeldet als Anna. Mein Konto · Abmelden");
+});
+
+test("Überall abmelden: zweiter Knopf nur mit Konto-Sitzung, erst nach Rückfrage, dann der Weg für alle Geräte", async () => {
+  const ohne = dokumentMit(["mathe"]);
+  m.zeige(ohne.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe" });
+  assert.equal(ohne.kopf[0]!.kinder.filter((k) => k.tag === "button").length, 1);
+  assert.equal(m.zustand(antwort({ sitzungAn: false }))!.ueberall, undefined);
+
+  const d = dokumentMit(["mathe"]);
+  const gerufen: unknown[][] = [];
+  m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe", ueberall: true }, { abmelden: async (...a) => { gerufen.push(a); }, neuLaden: () => {} });
+  const zeile = d.kopf[0]!;
+  (zeile as unknown as { removeChild(e: unknown): void }).removeChild = (e) => { zeile.kinder.splice(zeile.kinder.indexOf(e as never), 1); };
+  const [hier, ueberall] = zeile.kinder.filter((k) => k.tag === "button");
+  assert.deepEqual([hier!.textContent, ueberall!.textContent], ["Abmelden", "Überall abmelden"]);
+  ueberall!.klick!();
+  assert.deepEqual(gerufen, [], "erst die Rückfrage");
+  const frage = zeile.kinder.at(-1)!;
+  assert.deepEqual(frage.kinder.map((k) => k.textContent), ["Auf allen Geräten und in allen Fächern abmelden?", "Ja, überall", "Nein"]);
+  frage.kinder[1]!.klick!();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(gerufen, [["mathe", true]]);
 });
