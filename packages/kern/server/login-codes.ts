@@ -41,7 +41,8 @@ import { requireClassAccess } from "@app/server/access.ts";
 import { createSession, destroySession, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
-import { GESPERRT_HINWEIS, kontoKontext, kontoPruefung, legeKontoSitzungAn, weigereGesperrte, type KontoKontext } from "./konto/sitzung.ts";
+import { geraetAus } from "./konto/leerlauf.ts";
+import { codeBleibt, GESPERRT_HINWEIS, kontoKontext, kontoPruefung, legeKontoSitzungAn, merkeFachAnmeldung, weigereGesperrte, type KontoKontext } from "./konto/sitzung.ts";
 import {
   beendeFachCodeSitzungen, codeFachPerson, fachCodeVerweis, kindDesEigenenKontoCodes, kindPerson, kontoCodeAblauf, kontoCodesDerKinder, kontoCodesSeit,
   loeseKontoCodeEin, merkeCodeFachSitzung, stelleKontoCodeAus, vermerkeKontoCodeNutzung, zeigeEigeneKontoCodes, zieheEigeneKontoCodesZurueck,
@@ -516,13 +517,15 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
     if (throttled(db, ip, now)) throw new HttpError(429, SLOW);
     const body = await readJson(c);
     const code = normalizeCode(body.code);
+    // Haken „Auf diesem Gerät angemeldet bleiben“ oder installierte App (Paket 19)
+    const geraet = geraetAus(body.geraet);
     const k = kontoCodesHier(db, session.secure);
     const ks = kontoSitzungHier(db, session.secure);
     // zuerst der Code der Konto-Person (Paket 15): Konto-Sitzung, die Fach-Sitzungen entstehen in jedem Fach mit Zuordnung beim Laden
     const konto = code && k ? kontoPruefung(() => loeseKontoCodeEin(k, code, new Date(now))) : null;
     if (konto && k) {
       destroySession(db, c, session);
-      if (!kontoPruefung(() => legeKontoSitzungAn(db, c, konto.personId, { secure: session.secure, code: { codeId: konto.codeId, bis: konto.laeuftAb } }))) {
+      if (!kontoPruefung(() => legeKontoSitzungAn(db, c, konto.personId, { secure: session.secure, geraet, code: { codeId: konto.codeId, bis: konto.laeuftAb } }))) {
         throw new HttpError(403, GESPERRT_HINWEIS);
       }
       const faecher = kontoPruefung(() => faecherDerPerson(k, konto.personId, true)).map((f) => f.fach);
@@ -560,17 +563,21 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
     weigereGesperrte(db, user.id); // Sperre der Konto-Person (nur mit Konto-Schicht und Zuordnung), vor jeder Änderung der Sitzung
     destroySession(db, c, session);
     run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), user.id);
-    const fachHash = createSession(db, c, user.id, { days: CODE_SESSION_HOURS / 24, secure: session.secure, fixed: true });
+    // 12 Stunden; mit Leerlauf-Frist, Haken oder App und einem Dauercode so lange wie eine Konto-Sitzung, nie länger als der Code (Paket 19)
+    const bis = ks && redeemed.reusable && codeBleibt(ks, geraet, redeemed.expiresAt)
+      ? Math.min(now + ks.tage * 24 * 60 * 60 * 1000, Date.parse(redeemed.expiresAt))
+      : now + CODE_SESSION_HOURS * 60 * 60 * 1000;
+    const fachHash = createSession(db, c, user.id, { days: (bis - now) / (24 * 60 * 60 * 1000), secure: session.secure, fixed: true });
+    merkeFachAnmeldung(db, fachHash, geraet);
     // Alter Code je Fach einer Person mit Zuordnung (Paket 15, Nr. 6): zusätzlich eine Konto-Sitzung, damit die Karte gleich in allen Fächern gilt.
     // Beide tragen den Verweis auf den Code: Zieht die Lehrkraft ihn zurück, enden sie (beendeFachCodeSitzungen).
     const person = ks ? kontoPruefung(() => kindPerson(ks, user.id)) : null;
     const verweis = ks ? fachCodeVerweis(ks.fach, redeemed.codeId) : null;
     if (ks) {
-      const bis = new Date(now + CODE_SESSION_HOURS * 60 * 60 * 1000).toISOString();
-      kontoPruefung(() => merkeCodeFachSitzung(ks, fachHash, null, bis, verweis));
+      kontoPruefung(() => merkeCodeFachSitzung(ks, fachHash, null, new Date(bis).toISOString(), verweis));
     }
     const kontoCode = { codeId: null, fachCode: verweis, ...(redeemed.reusable ? { bis: redeemed.expiresAt } : {}) };
-    const faecher = ks && person && kontoPruefung(() => legeKontoSitzungAn(db, c, person, { secure: session.secure, code: kontoCode }))
+    const faecher = ks && person && kontoPruefung(() => legeKontoSitzungAn(db, c, person, { secure: session.secure, geraet, fachSitzung: fachHash, code: kontoCode }))
       ? kontoPruefung(() => faecherDerPerson(ks, person, true)).map((f) => f.fach)
       : undefined;
     console.log(`[code] Anmeldung per Code: Schüler:in ${user.id.slice(0, 8)}…`);

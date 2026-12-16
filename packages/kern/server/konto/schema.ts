@@ -13,7 +13,7 @@
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { eine, inTransaktion, kontoFach, kontoRoh, kontoSchemaDa, schreibe, type KontoRoh } from "./db.ts";
-import { kontoSchichtAktiv, kontoSitzungAn } from "./schalter.ts";
+import { kontoLeerlaufUngueltig, kontoSchichtAktiv, kontoSitzungAn } from "./schalter.ts";
 import { deckelBevorstehend, merkeEinschaltstichtag } from "./deckel.ts";
 
 /**
@@ -84,12 +84,41 @@ CREATE TABLE IF NOT EXISTS konto__sitzung (
   uuid            TEXT,
   per_code        INTEGER NOT NULL DEFAULT 0,
   code_id         TEXT,
-  fach_code       TEXT
+  fach_code       TEXT,
+  aktiv_am        TEXT,
+  geraet          TEXT
 );
 CREATE INDEX IF NOT EXISTS konto__sitzung_person ON konto__sitzung(person_id);
 CREATE INDEX IF NOT EXISTS konto__sitzung_ablauf ON konto__sitzung(expires_at);
 
--- Marke für „Abmelden überall“ und „Sperren“: eine Zeile je Person (Upsert, kein Protokoll)
+-- Herkunft der Fach-Sitzungen (Paket 19, konto/leerlauf.ts): sitzung ist die Konto-Sitzung (id_hash), aus der die Fach-Sitzung entstand oder zu der
+-- sie gehört. Endet die Konto-Sitzung (Abmelden, Leerlauf, Ablauf), gilt die Fach-Sitzung nicht mehr. sitzung NULL: Anmeldung ohne Konto-Person (Code nur
+-- für ein Fach, Einladung, lokaler Admin) oder aus der Zeit vor der Konto-Sitzung; dann stehen die letzte Eingabe (aktiv_am) und das Gerät hier. Bewusst
+-- kein Fremdschlüssel: Die Zeile muss die gelöschte Konto-Sitzung überdauern, sonst gälte die Fach-Sitzung wieder. Nur Hashes, kein Personenbezug;
+-- jedes Fach räumt die Zeilen seiner verschwundenen Fach-Sitzungen im Aufräumlauf weg.
+CREATE TABLE IF NOT EXISTS konto__fach_sitzung (
+  fach     TEXT NOT NULL,
+  id_hash  TEXT NOT NULL,
+  sitzung  TEXT,
+  aktiv_am TEXT,
+  geraet   TEXT,
+  PRIMARY KEY (fach, id_hash)
+);
+
+-- Push-Abo und die Anmeldung, in der es zuletzt angemeldet wurde (Paket 19): Endet sie durch Abmelden oder Leerlauf, endet das Abo dieses Geräts vor dem
+-- nächsten Versand (konto/push-pruefung.ts, push-konto.ts), auch in den Fächern, deren Abo der Browser beim Abmelden nicht erreicht. fach '' = Merici-App.
+-- anmeldung: id_hash der Konto-Sitzung oder „<fach>:<id_hash>“ einer Fach-Sitzung ohne Konto-Sitzung. endpoint_hash: SHA-256 des Endpunkts.
+CREATE TABLE IF NOT EXISTS konto__abo_anmeldung (
+  fach          TEXT NOT NULL,
+  endpoint_hash TEXT NOT NULL,
+  anmeldung     TEXT NOT NULL,
+  beendet       INTEGER NOT NULL DEFAULT 0,
+  updated_at    TEXT NOT NULL,
+  PRIMARY KEY (fach, endpoint_hash)
+);
+CREATE INDEX IF NOT EXISTS konto__abo_anmeldung_anmeldung ON konto__abo_anmeldung(anmeldung);
+
+-- Marke für „Überall abmelden“ und „Sperren“: eine Zeile je Person (Upsert, kein Protokoll)
 CREATE TABLE IF NOT EXISTS konto__abmeldung (
   person_id TEXT PRIMARY KEY REFERENCES konto__person(id) ON DELETE CASCADE,
   zeit      TEXT NOT NULL
@@ -357,6 +386,8 @@ export const KONTO_TABELLEN = [
   "konto__zuordnung",
   "konto__identitaet",
   "konto__sitzung",
+  "konto__fach_sitzung",
+  "konto__abo_anmeldung",
   "konto__abmeldung",
   "konto__verknuepfung_vorschlag",
   "konto__audit",
@@ -382,6 +413,11 @@ const NACHGETRAGENE_SPALTEN: { tabelle: string; spalte: string; typ: string }[] 
   { tabelle: "konto__sitzung", spalte: "per_code", typ: "INTEGER NOT NULL DEFAULT 0" },
   { tabelle: "konto__sitzung", spalte: "code_id", typ: "TEXT" },
   { tabelle: "konto__sitzung", spalte: "fach_code", typ: "TEXT" },
+  // Leerlauf (Paket 19): letzte echte Eingabe (NULL: noch keine Frist begonnen, sie beginnt mit der nächsten Anfrage) und Gerät („bleiben“ Haken „Auf
+  // diesem Gerät angemeldet bleiben“, „app“ installierte App, NULL Browser ohne Haken). KONTO_SCHEMA_VERSION bleibt 4, auch mit konto__fach_sitzung und
+  // konto__abo_anmeldung: Älterer Code nennt beim Einfügen seine Spalten und kennt die Tabellen nicht, er läuft nach einem Rückweg ohne Handgriff weiter.
+  { tabelle: "konto__sitzung", spalte: "aktiv_am", typ: "TEXT" },
+  { tabelle: "konto__sitzung", spalte: "geraet", typ: "TEXT" },
   { tabelle: "konto__code_sitzung", spalte: "fach_code", typ: "TEXT" },
   { tabelle: "konto__code_sitzung", spalte: "verworfen", typ: "INTEGER NOT NULL DEFAULT 0" },
   // Rolle der Einträge rolle-vergeben und rolle-entzogen (Paket 17.2), sonst NULL
@@ -427,10 +463,16 @@ function lege(roh: KontoRoh) {
  */
 export const STILLE_FLOW_SPALTEN = ["stille", "ruecksprung_fach", "ruecksprung_pfad", "erwartete_person"] as const;
 
+/**
+ * Spalte der Wahl „Auf diesem Gerät angemeldet bleiben“ (oder installierte App) in oidc_flows (Paket 19): Sie überdauert so den Umweg über den Anbieter.
+ * Nicht Teil von STILLE_FLOW_SPALTEN: Die stille Anmeldung hängt nicht an ihr.
+ */
+export const GERAET_FLOW_SPALTE = "geraet";
+
 function legeFlowSpaltenAn(db: DatabaseSync) {
   const vorhanden = (db.prepare("PRAGMA table_info(oidc_flows)").all() as { name: string }[]).map((s) => s.name);
   if (!vorhanden.length) return;
-  for (const name of STILLE_FLOW_SPALTEN) {
+  for (const name of [...STILLE_FLOW_SPALTEN, GERAET_FLOW_SPALTE]) {
     if (vorhanden.includes(name)) continue;
     try {
       db.exec(`ALTER TABLE oidc_flows ADD COLUMN ${name} ${name === "stille" ? "INTEGER" : "TEXT"}`);
@@ -501,6 +543,9 @@ export function ensureKontoSchema(db: DatabaseSync, env: Record<string, string |
     if (vorhanden) throw fehler;
     log(`[konto] Konto-Schema konnte nicht angelegt werden, die Konto-Schicht bleibt aus: ${(fehler as Error).message}`);
     return false;
+  }
+  if (kontoSitzungAn(fach, env) && kontoLeerlaufUngueltig(env)) {
+    log(`[konto] KONTO_LEERLAUF_MINUTEN ist keine ganze Zahl von 1 bis 1440: Das Abmelden nach Inaktivität bleibt aus.`);
   }
   // Stichtag des Deckels alter Fach-Sitzungen (konto/deckel.ts): beim ersten Start mit KONTO_SITZUNG=an, nie überschrieben
   if (kontoSitzungAn(fach, env)) {

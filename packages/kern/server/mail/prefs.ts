@@ -280,7 +280,7 @@ export function recipientsWith(db: Db, role: Role, kind: MailKind): { id: string
 
 /**
  * Arten für die Schuleinstellungen der Verwaltung (Paket 17.3): Name, für wen, Vorgabe der E-Mail im Code (Mitteilungen sind im Code immer aus). Die
- * Tabelle der E-Mails lässt die Kinder-Arten weg (einstellungen-routen.ts standardTabelle): E-Mails an Kinder schalten nur die Kinder selbst ein.
+ * Tabellen lassen die Kinder-Arten weg (einstellungen-routen.ts artenDerTabelle): E-Mails und Mitteilungen an Kinder schalten nur die Kinder selbst ein.
  */
 export function standardArten(): StandardArt[] {
   return MAIL_KINDS.map((kind) => {

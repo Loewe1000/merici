@@ -425,7 +425,7 @@ export function apiRoutes(deps: ApiDeps) {
   });
 
   app.post("/logout", (c) => {
-    // mit gemeinsamem Konto zuerst die Abmelde-Marke, dann Fach-Zeile und Cookies (kern/server/konto/abmelden.ts); sonst wie bisher
+    // mit gemeinsamem Konto zuerst die Konto-Sitzung dieses Browsers (ohne Abmelde-Marke), dann Fach-Zeile und Cookies (kern/server/konto/abmelden.ts); sonst wie bisher
     meldeAb(db, c, { userId: c.get("user")?.id ?? null, secure: session.secure, beende: (ctx) => destroySession(db, ctx, session), fachCookie: SESSION_COOKIE, publicUrl: config.publicUrl });
     return c.json({ ok: true as const });
   });

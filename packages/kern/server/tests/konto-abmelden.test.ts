@@ -5,14 +5,16 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import { Hono } from "hono";
 import { HttpError } from "../errors.ts";
 import { meldeAb } from "../konto/abmelden.ts";
+import { aboAnmeldungBeendet, merkeAboAnmeldung } from "../konto/leerlauf.ts";
 import { kontoNachLogin } from "../konto/personen.ts";
 import { sperren } from "../konto/operationen.ts";
 import { FACH_COOKIES, kontoCookieName } from "../konto/schalter.ts";
 import {
-  GESPERRT_HINWEIS, entzieheKontoSitzungen, fachPersonGesperrt, kontoPruefung, legeKontoSitzungAn, loescheAbgelaufeneKontoSitzungen, weigereGesperrte,
+  GESPERRT_HINWEIS, entzieheKontoSitzungen, fachPersonGesperrt, kontoKontext, kontoPruefung, legeKontoSitzungAn, loescheAbgelaufeneKontoSitzungen, weigereGesperrte,
 } from "../konto/sitzung.ts";
 import { KONTO_AN, fachMitKonto, fachVerbindung, legeFachPersonAn, neueGesamtdatei, rohVon, zahl, zeilen } from "./konto-hilfe.ts";
 import type { FachDatabase } from "../fach-db/fach-database.ts";
@@ -42,15 +44,15 @@ async function konto(db: FachDatabase, personId: string, env: Record<string, str
   return (await a.request("/", { method: "POST" })).headers.get("set-cookie")!.split(";")[0];
 }
 
-interface Aufruf { userId: string | null; env: Record<string, string>; secure?: boolean; publicUrl?: string; fachCookie?: string | undefined; cookie?: string }
+interface Aufruf { userId: string | null; env: Record<string, string>; secure?: boolean; publicUrl?: string; fachCookie?: string | undefined; cookie?: string; ueberall?: boolean }
 
-/** meldeAb in einer Mini-App; `beende` löscht die Fach-Zeile wie destroySession und merkt sich, ob die Marke schon stand */
+/** meldeAb („Überall abmelden“, mit ueberall: false „Abmelden“) in einer Mini-App; `beende` löscht die Fach-Zeile wie destroySession und merkt sich, ob die Marke schon stand */
 async function melde(db: FachDatabase, o: Aufruf) {
   const reihenfolge: string[] = [];
   const a = new Hono();
   a.post("/logout", (c) => {
     const personen = meldeAb(db, c, {
-      userId: o.userId, secure: o.secure ?? false, env: o.env, publicUrl: o.publicUrl, fachCookie: "fachCookie" in o ? o.fachCookie : FACH_COOKIE,
+      userId: o.userId, secure: o.secure ?? false, env: o.env, ueberall: o.ueberall ?? true, publicUrl: o.publicUrl, fachCookie: "fachCookie" in o ? o.fachCookie : FACH_COOKIE,
       beende: () => {
         const schema = rohVon(db).prepare("SELECT 1 AS x FROM sqlite_master WHERE name = 'konto__abmeldung'").get();
         if (!schema) reihenfolge.push("ohne-konto");
@@ -122,6 +124,18 @@ test("Abmelden eines Code-Kindes ohne Konto-Person: keine Marke, keine fremden C
   assert.deepEqual(e.reihenfolge, ["marke:0", "konto-sitzungen:0"]);
 });
 
+test("„Überall abmelden“ ohne Konto-Person beendet die Push-Abos dieses Geräts wie „Abmelden“", async () => {
+  for (const ueberall of [true, false]) {
+    const w = welt();
+    const k = kontoKontext(w.mathe, false, SITZUNG_AN)!;
+    const abo = (wert: string) => `https://push.example/${wert}`;
+    for (const wert of ["hier", "anderes"]) merkeAboAnmeldung(k, "mathe", abo(wert), { sitzung: null, fachSitzung: crypto.createHash("sha256").update(wert).digest("hex") });
+    await melde(w.mathe, { userId: "code", env: SITZUNG_AN, cookie: `${FACH_COOKIE}=hier`, ueberall });
+    assert.deepEqual([aboAnmeldungBeendet(k, "mathe", abo("hier")), aboAnmeldungBeendet(k, "mathe", abo("anderes"))], [true, false], `ueberall: ${ueberall}`);
+    assert.equal(zahl(w.roh, "konto__abmeldung"), 0);
+  }
+});
+
 test("Abmelden mit KONTO_SITZUNG=aus: keine Marke (nur dieser Browser wie vorher), Cookies der anderen Fächer nein", async () => {
   const w = welt();
   const e = await melde(w.mathe, { userId: "a", env: SITZUNG_AUS, publicUrl: URL_MIT_DOMAIN });
@@ -175,7 +189,7 @@ test("Abmelden: eine gestörte Prüfung gibt 503, ohne `beende` (fail-closed) un
   w.roh.exec("PRAGMA foreign_keys = OFF; DROP TABLE konto__abmeldung");
   const a = new Hono();
   let beendet = false;
-  a.post("/logout", (c) => { meldeAb(w.mathe, c, { userId: "a", secure: false, env: SITZUNG_AN, beende: () => { beendet = true; } }); return c.text("x"); });
+  a.post("/logout", (c) => { meldeAb(w.mathe, c, { userId: "a", secure: false, ueberall: true, env: SITZUNG_AN, beende: () => { beendet = true; } }); return c.text("x"); });
   a.onError((e, c) => c instanceof Object && e instanceof HttpError ? c.json({ error: e.message }, e.status) : c.json({ error: "?" }, 500));
   const r = await a.request("/logout", { method: "POST" });
   assert.equal(r.status, 503);

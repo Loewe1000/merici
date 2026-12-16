@@ -210,7 +210,7 @@ export function EinstellungenSeite({ teil }: { teil?: EinstellungsTeil } = {}) {
       )}
       {aktiv === "mitteilungen" && (
         <StandardTabelle {...tabelle} titel="Mitteilungen" schluessel="mitteilungen-standard" zeilen={daten.mitteilungen} gespeichert={art("mitteilungen-standard")}
-          text="Mitteilungen erscheinen auf den Geräten, auf denen sie eingeschaltet sind, bei Kindern und Lehrkräften." />
+          text="Mitteilungen erscheinen auf den Geräten, auf denen sie eingeschaltet sind. Mitteilungen an Kinder schalten nur die Kinder selbst ein, deshalb fehlen ihre Arten hier." />
       )}
       {aktiv === "email" && (
         <StandardTabelle {...tabelle} titel="E-Mails" schluessel="email-standard" zeilen={daten.email} gespeichert={art("email-standard")}

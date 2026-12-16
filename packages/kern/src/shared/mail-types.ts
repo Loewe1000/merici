@@ -5,7 +5,8 @@ export type MailKind = "meldungen" | "duelle" | "duellverlauf" | "antworten" | "
 
 /**
  * Arten nur für Kinder. Bei ihnen schaltet allein das Kind die E-Mail ein (Datenschutz: ohne eigene Zustimmung wird weder die IServ-Adresse
- * gespeichert noch etwas verschickt). Die Schuleinstellung „email-standard“ (Paket 17.3) darf sie deshalb nie auf „an“ stellen. Muss zu den
+ * gespeichert noch etwas verschickt). Die Schuleinstellung „email-standard“ (Paket 17.3) darf sie deshalb nie auf „an“ stellen, und in
+ * „mitteilungen-standard“ kommen sie gar nicht vor (Paket 19). Muss zu den
  * Vorgaben in packages/kern/server/mail/prefs.ts passen (MAIL_KIND_INFO, defaults.student; Test in tests/mit-app/schul-einstellung.test.ts).
  */
 export const KINDER_MAIL_ARTEN: readonly MailKind[] = ["antworten", "hausaufgaben", "uebung"];

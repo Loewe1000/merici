@@ -509,6 +509,7 @@ Rechte bleiben je Fach. Ohne den Schalter gibt es keine Tabelle und kein veränd
 |---|---|---|
 | `KONTO_SCHICHT` | aus | Tabellen, Konto-Personen, Zuordnung der Fach-Personen, Zweifelsfälle, Sperrliste |
 | `KONTO_SITZUNG` | aus | eine Konto-Sitzung (Cookie `__Host-mer_session`) für alle Fächer; `KONTO_SESSION_DAYS` (1 bis 365, Standard 30, gleitend) |
+| `KONTO_LEERLAUF_MINUTEN` | aus (leer oder 0) | Abmelden nach so vielen Minuten ohne Eingabe (1 bis 1440) in einem Browser ohne den Haken „Auf diesem Gerät angemeldet bleiben“ (Abschnitt „Abmelden nach Inaktivität“ unten). Wirkt nur mit `KONTO_SITZUNG=an` |
 | `KONTO_CODE_GEHEIMNIS` | leer | Schlüssel für Anmeldecodes über alle Fächer, Karten „Merici“ und Mitteilungen der Merici-App (mindestens 32 Zeichen, nie ändern). Leer: aus `SESSION_SECRET` abgeleitet; mit `KONTO_SITZUNG=an` bricht der Start dann ab |
 | `OIDC_NACH_ABMELDEN` | aus | `login` oder `max_age`: nach „Abmelden“ fragt der Anbieter beim nächsten Anmelden in diesem Browser wieder nach dem Passwort (`prompt=login` bzw. `max_age=0`) |
 | `KONTO_ADMIN_UUIDS` | leer | Plattform-Admins als `iserv_uuid`-Werte (Komma oder Leerzeichen), nie Anmeldenamen. Leer: niemand. Ab zwei Werten verlangen heikle Vorgänge eine zweite Person |
@@ -542,15 +543,34 @@ hinweg, mit Einzelkind-Rechten oder gegen die Sperrliste, Entsperren, Rechte) er
 ein neues Anmelden der bestätigenden Person innerhalb von 15 Minuten ist nötig). Mit einem Wert in `KONTO_ADMIN_UUIDS` entfällt die zweite Bestätigung ausdrücklich, das Audit
 vermerkt es. Empfohlen sind zwei Personen.
 
-**Abmelden.** „Abmelden“ beendet die Fach-Sitzung dieses Browsers. Nur in Fächern mit `KONTO_SITZUNG=an` setzt es zusätzlich eine Abmelde-Marke
-für die Person: Dann gelten auch ihre Sitzungen auf anderen Geräten und in den anderen Fächern mit Konto-Sitzung nicht mehr. In einem Fach ohne
-Konto-Sitzung wirkt es wie vorher nur hier. Die IServ-Sitzung im Browser bleibt bestehen; mit `OIDC_NACH_ABMELDEN` fragt IServ beim nächsten
+**Abmelden.** Es gibt zwei Wege. „Abmelden“ (`POST /api/logout`) gilt für diesen Browser: Mit `KONTO_SITZUNG=an` endet die Konto-Sitzung dieses
+Browsers und mit ihr jede Fach-Sitzung, die daraus entstanden ist, also in allen Fächern. Andere Geräte bleiben angemeldet, und nur die Push-Abos
+dieses Geräts enden. „Überall abmelden“ (`POST /api/konto/abmelden-ueberall`) setzt zusätzlich eine Abmelde-Marke für die Person: Dann gelten auch ihre
+Sitzungen und Push-Abos auf allen anderen Geräten nicht mehr. In einem Fach ohne Konto-Sitzung wirkt beides wie vorher nur hier. Die IServ-Sitzung im Browser bleibt bestehen; mit `OIDC_NACH_ABMELDEN` fragt IServ beim nächsten
 Anmelden im selben Browser (8 Stunden lang gemerkt) wieder nach dem Passwort. Ohne den Schalter weist „Mein Konto“ darauf hin, aber nur nach
-einer Anmeldung über den IServ der `.env` (nicht bei Code-Kindern ohne IServ, lokalen Konten und Anbietern aus der Verwaltung). Mit
-Konto-Sitzung und Konto-Person zeigt „Mein Konto“ nur einen Knopf „Abmelden“ mit Rückfrage „In allen Fächern und auf allen Geräten
-abmelden?“, denn jedes Abmelden wirkt dann so. Ohne Konto-Person (etwa ein Code-Kind ohne Zuordnung) bleibt es beim einfachen Abmelden
-in diesem Fach. Das gilt auch für Lehrkräfte: Wer sich am Schul-PC abmeldet, ist auch zu Hause abgemeldet. Vor dem Einschalten von
-`KONTO_SITZUNG` ankündigen.
+einer Anmeldung über den IServ der `.env` (nicht bei Code-Kindern ohne IServ, lokalen Konten und Anbietern aus der Verwaltung). Ohne Konto-Person
+(etwa ein Code-Kind ohne Zuordnung) bleibt es beim einfachen Abmelden in diesem Fach.
+
+**Abmelden nach Inaktivität.** Nur mit `KONTO_LEERLAUF_MINUTEN`. In einem Browser endet die Anmeldung nach dieser Zeit ohne Eingabe, für Kinder und
+Lehrkräfte, nach einer Anmeldung über IServ ebenso wie mit Anmeldecode. Das wirkt wie „Abmelden“ in diesem Browser, nie wie „Überall abmelden“.
+
+- *Ausnahmen:* Mit dem Haken „Auf diesem Gerät angemeldet bleiben“ und in der installierten App bleibt es bei `KONTO_SESSION_DAYS` (gleitend). Die
+  Seite gibt die Wahl beim Anmelden mit: `?geraet=bleiben` oder `?geraet=app` an `/auth/iserv/login` und `/auth/sso/<id>/login` (der Server merkt sie
+  im Anmeldeablauf, sie steht nie in der Redirect-URI), `geraet` im Körper von `/api/login-code`, `/api/invitation`, `/api/admin-login` und `/api/setup`.
+- *Anmeldecodes:* Ohne Haken höchstens 12 Stunden wie bisher. Mit Haken oder in der App gilt ein Code für alle Fächer bis zu `KONTO_SESSION_DAYS` gleitend,
+  ein Dauercode eines Fachs ebenso lange fest, beide nie länger als der Code. Ein Tagescode, der nur einmal gilt, bleibt bei 12 Stunden.
+- *Was als Eingabe zählt:* nur, was die Oberfläche an `POST /api/konto/aktivitaet` meldet (`{ "eingabe": true }`, gedrosselt, nur JSON und nur von der eigenen
+  Adresse). Andere Anfragen verlängern nie. Die Antwort nennt die Restzeit, `GET` auf dieselbe Adresse liest sie ohne Verlängerung.
+  Nach dem Ablauf nennt sie `abgelaufen`, aber nur ohne den Kopf `X-MM-User`: Mit ihm antwortet das Fach wie überall mit 401 (`signed-out` oder `other-account`),
+  den Grund nennt dann `/api/me`.
+- *Wer entscheidet:* der Server, bei jeder Anfrage. Ein geschlossener Tab oder zugeklappter Laptop meldet deshalb auch ab. Die Frist steht an der
+  Konto-Sitzung und gilt für alle Fächer dieses Browsers zusammen. Anmeldungen ohne Konto-Sitzung haben ihre eigene Frist im Fach.
+- *Danach:* `/api/me` antwortet mit 401 und Code `leerlauf`, `/api/konto/me` nennt `abgelaufen`, beides bis zur nächsten Anmeldung (höchstens 8
+  Stunden). Eine stille Anmeldung gibt es nicht. Mit `OIDC_NACH_ABMELDEN` fragt IServ bei der nächsten Anmeldung wieder nach dem Passwort. Ohne diesen
+  Schalter kann ein Klick auf „Mit IServ anmelden“ ins vorige Konto führen, solange IServ im selben Browser noch offen ist.
+- *Erst einschalten*, wenn die Oberfläche Eingaben meldet. Sonst endet jede Anmeldung ohne Haken nach der Frist, auch mitten in der Arbeit.
+- *Beim Einschalten* gelten laufende Anmeldungen als Browser ohne Haken, ihre Frist beginnt mit der nächsten Anfrage. Eine installierte App meldet sich
+  selbst (`{ "app": true }`).
 
 **Deckel für alte Fach-Sitzungen.** Der erste Start mit `KONTO_SITZUNG=an` merkt sich je Fach den Tag (`konto__meta`, `einschaltstichtag:<fach>`).
 Ab 30 Tagen danach gilt eine gleitende Fach-Sitzung, die vor diesem Tag angelegt wurde, nicht mehr, wenn ihre Person über den IServ der `.env`
@@ -560,7 +580,7 @@ dahin das Datum im Protokoll („Am … laufen alte Fach-Sitzungen ohne Zuordnun
 
 **Zusätzliche Spalten in Fach-Tabellen.** Zwei Fach-Tabellen bekommen Spalten, nur hinzugefügt, nie geändert oder entfernt: `login_codes.code_enc`
 (verschlüsselter Code zum erneuten Drucken, auch ohne Konto-Schicht) und mit der Konto-Schicht `oidc_flows.stille`, `ruecksprung_fach`,
-`ruecksprung_pfad`, `erwartete_person` (stille Anmeldung über die Fächer). Ältere Versionen lesen die Tabellen weiter, die Spalten bleiben nach
+`ruecksprung_pfad`, `erwartete_person` (stille Anmeldung über die Fächer) und `geraet` (Haken „Auf diesem Gerät angemeldet bleiben“). Ältere Versionen lesen die Tabellen weiter, die Spalten bleiben nach
 einem Rückweg leer stehen.
 
 **Rückweg.** Die Konto-Schicht lässt sich vollständig zurücknehmen (Export der Entscheidungen, `konten-zurueck`, `KONTO_SCHICHT=aus`), die Fach-Tabellen

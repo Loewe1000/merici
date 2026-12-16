@@ -444,7 +444,7 @@ test("Aufräumen: abgelaufene Konto-Sitzungen weg, gültige bleiben; wirft nie; 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Abmelden
 
-test("Abmelden: Marke vor dem Beenden, Konto-Sitzung weg, Fach-Cookie auf allen Pfaden, Fach-Cookies der anderen Fächer und Domain-Varianten gelöscht", async () => {
+test("Abmelden: keine Marke, Konto-Sitzung weg, Fach-Cookie auf allen Pfaden, Fach-Cookies der anderen Fächer und Domain-Varianten gelöscht", async () => {
   await mitUmgebung(MIT, async () => {
     const w = await welt();
     const k = await kontoPersonDurchLogin(w, "kid");
@@ -452,7 +452,7 @@ test("Abmelden: Marke vor dem Beenden, Konto-Sitzung weg, Fach-Cookie auf allen 
     const r = await w.json("POST", "/api/logout", k.glas, {});
     assert.equal(r.status, 200);
     assert.equal(w.zahl("konto__sitzung"), 0);
-    assert.equal(w.zahl("konto__abmeldung"), 1, "Marke gesetzt (nur so erreicht das Abmelden die Fach-Zeilen anderer Fächer)");
+    assert.equal(w.zahl("konto__abmeldung"), 0, "nur dieser Browser: keine Marke");
     assert.equal(w.fachZeilen(k.userId), 0);
     assert.ok(loescht(r, SESSION_COOKIE) && loescht(r, KONTO));
     for (const fremd of FACH_COOKIES.filter((n) => n !== SESSION_COOKIE)) assert.ok(loescht(r, fremd), `${fremd} gelöscht`);
@@ -464,7 +464,7 @@ test("Abmelden: Marke vor dem Beenden, Konto-Sitzung weg, Fach-Cookie auf allen 
   });
 });
 
-test("Abmelden: die alte Fach-Zeile gilt nach dem Wiederanmelden nicht wieder; eine Zeile aus der Zeit davor ist durch die Marke ungültig", async () => {
+test("Überall abmelden: die alte Fach-Zeile gilt nach dem Wiederanmelden nicht wieder; eine Zeile aus der Zeit davor ist durch die Marke ungültig", async () => {
   await mitUmgebung(MIT, async () => {
     const w = await welt();
     const k = await kontoPersonDurchLogin(w, "kid");
@@ -473,8 +473,8 @@ test("Abmelden: die alte Fach-Zeile gilt nach dem Wiederanmelden nicht wieder; e
     const anderes = new Glas();
     anderes.setze(SESSION_COOKIE, altesCookie);
     assert.equal(await w.wer(anderes), k.userId, "vor dem Abmelden gültig");
-    await w.json("POST", "/api/logout", k.glas, {});
-    // „Abmelden überall“: das andere Gerät ist durch die Marke draußen, ohne dass der Worker seine Zeile löschen musste
+    await w.json("POST", "/api/konto/abmelden-ueberall", k.glas, {});
+    // „Überall abmelden“: das andere Gerät ist durch die Marke draußen, ohne dass der Worker seine Zeile löschen musste
     assert.equal(await w.wer(anderes), null);
     const wieder = await w.iserv(k.glas, KIND("kid"));
     assert.equal(wieder.headers.get("location"), "/");

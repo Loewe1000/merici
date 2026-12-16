@@ -42,6 +42,7 @@ Gedacht ist der Test für kleine Tests und Ersatzleistungen ohne Note.
   - `/api/exams/:id/*`
   - `/api/logout`
   - `/api/client-error`
+  - `/api/konto/aktivitaet` (Abmelden nach Inaktivität)
 
   Der Client zeigt dann nur die Testseite, ohne Navigation.
 - **Die Testseite:**

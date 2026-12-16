@@ -30,7 +30,22 @@ export interface KontoMe {
   iservBleibt?: true;
   /** fachunabhängige Verwaltung an (KONTO_VERWALTUNG) und die Person ist Lehrkraft mit Konto-Sitzung dieses Browsers: Link „Verwaltung“ der Startseite */
   verwaltung?: true;
+  /** Abmelden nach Inaktivität an (KONTO_LEERLAUF_MINUTEN, Paket 19): Frist in Minuten; dann gibt es auch den Haken „Auf diesem Gerät angemeldet bleiben“ */
+  leerlaufMinuten?: number;
+  /** niemand angemeldet, weil die Anmeldung durch Inaktivität endete: Hinweis zeigen, kein Fach von selbst öffnen, keine stille Anmeldung */
+  abgelaufen?: true;
 }
+
+/**
+ * GET und POST /api/konto/aktivitaet (Paket 19). `an: false`: keine Frist auf diesem Server. `restSekunden` null: keine Frist für diese Anmeldung (Haken oder
+ * installierte App) oder niemand angemeldet. `meldeAbstandSekunden`: so oft höchstens eine Eingabe melden. `abgelaufen`: durch Inaktivität beendet.
+ */
+export type AktivitaetStand =
+  | { an: false }
+  | { an: true; angemeldet: boolean; abgelaufen?: true; restSekunden: number | null; minuten: number; geraet: "bleiben" | "app" | null; meldeAbstandSekunden: number };
+
+/** Körper von POST /api/konto/aktivitaet: echte Eingabe und/oder die Seite läuft als installierte App (standalone) */
+export interface AktivitaetMeldung { eingabe?: boolean; app?: boolean }
 
 /** Antwort 401 von /api/me mit code „no-assignment“: Konto-Sitzung da, im Fach aber (noch) keine frische Zuordnung */
 export interface KeineZuordnung {

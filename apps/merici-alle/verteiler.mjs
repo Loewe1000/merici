@@ -77,7 +77,7 @@ if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.e
 {
   // KONTO_SCHICHT gilt für den ganzen Container (ohne Fach-Präfix): sonst liefe das gemeinsame Konto nur in manchen Fächern
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS, OIDC_NACH_ABMELDEN, KONTO_VERWALTUNG) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
+  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS, OIDC_NACH_ABMELDEN, KONTO_LEERLAUF_MINUTEN, KONTO_VERWALTUNG) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
   // Geheimnis der Codes für alle Fächer: zu kurz bricht ab (sonst still keine Codes), fehlt es bei Konto-Schicht an, eine Warnzeile
   const geheimnis = kontoCodeGeheimnisLage(env);
   if (geheimnis.fehler) { console.error(`[verteiler] ${geheimnis.fehler} Start abgebrochen.`); process.exit(1); }

@@ -25,6 +25,7 @@
 import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
+import { aboAnmeldungBeendet, vergissAboAnmeldung } from "./leerlauf.ts";
 import { personDerFachPerson } from "./personen.ts";
 import { kontoCodeGeheimnis, kontoSitzungFaecherListe } from "./schalter.ts";
 import { kontoKontext, type KontoKontext } from "./sitzung.ts";
@@ -208,12 +209,25 @@ export function kontoAbosFuerVersand(db: DatabaseSync, userId: string, env: Umge
   // mit einem alten Schlüssel angemeldet (neues KONTO_CODE_GEHEIMNIS): der Push-Dienst nähme nichts mehr an, die Startseite meldet neu an
   const kennung = aktuelleSchluesselKennung(env);
   if (kennung) schreibe(k.roh, "DELETE FROM konto__push_abo WHERE person_id = ? AND schluessel <> '' AND schluessel <> ?", person, kennung);
+  loescheBeendeteAbos(k, person);
   const abos = alle<KontoAboZeile>(
     k.roh,
     `SELECT ${ABO_SPALTEN} FROM konto__push_abo WHERE person_id = ? AND (',' || faecher || ',') LIKE ? ORDER BY created_at`,
     person, imText(k.fach),
   );
   return { fach: k.fach, abos };
+}
+
+/** Geräte der Merici-App, deren Anmeldung durch „Abmelden“ oder Inaktivität endete (Paket 19, konto/leerlauf.ts); ohne Person: alle. Liefert die Zahl. */
+function loescheBeendeteAbos(k: KontoKontext, person: string | null): number {
+  if (!k.sitzungAn) return 0;
+  let n = 0;
+  for (const { id, endpoint } of alle<{ id: string; endpoint: string }>(k.roh, "SELECT id, endpoint FROM konto__push_abo WHERE ? IS NULL OR person_id = ?", person, person)) {
+    if (!aboAnmeldungBeendet(k, "", endpoint)) continue;
+    n += Number(schreibe(k.roh, "DELETE FROM konto__push_abo WHERE id = ?", id).changes);
+    vergissAboAnmeldung(k, "", endpoint);
+  }
+  return n;
 }
 
 /** Rückmeldung des Push-Dienstes für ein Konto-Abo: zugestellt (Zeit merken) oder Gerät weg (löschen). Wirft nie. */
@@ -241,6 +255,7 @@ export function raeumeKontoAbosAuf(db: DatabaseSync, jetzt = new Date(), env: Um
     let n = Number(schreibe(k.roh, "DELETE FROM konto__push_abo WHERE COALESCE(last_ok_at, created_at) < ?", grenze).changes);
     n += Number(schreibe(k.roh, "DELETE FROM konto__push_abo WHERE person_id IN (SELECT id FROM konto__person WHERE state = 'gesperrt')").changes);
     n += Number(schreibe(k.roh, "DELETE FROM konto__push_abo WHERE created_at < (SELECT zeit FROM konto__abmeldung m WHERE m.person_id = konto__push_abo.person_id)").changes);
+    n += loescheBeendeteAbos(k, null);
     const kennung = aktuelleSchluesselKennung(env);
     if (kennung) n += Number(schreibe(k.roh, "DELETE FROM konto__push_abo WHERE schluessel <> '' AND schluessel <> ?", kennung).changes);
     return n;

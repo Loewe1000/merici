@@ -62,16 +62,15 @@ export interface EinstellungenRoutenDeps {
 }
 
 /**
- * Arten einer Tabelle: Bei den E-Mails fehlen die Kinder-Arten. E-Mails an Kinder schaltet nur das Kind selbst ein (Datenschutz: ohne eigene Zustimmung
- * keine gespeicherte Adresse und kein Versand). Bei den Mitteilungen bleiben sie: Mitteilungen kommen nur auf Geräte, die das Kind selbst angemeldet hat.
+ * Arten der Tabellen: Die Kinder-Arten fehlen in beiden. E-Mails an Kinder schaltet nur das Kind selbst ein (Datenschutz: ohne eigene Zustimmung keine
+ * gespeicherte Adresse und kein Versand), Mitteilungen ebenso (Paket 19, Entscheidung Nr. 2).
  */
-export const artenDerTabelle = (s: "mitteilungen-standard" | "email-standard", arten: readonly StandardArt[]): StandardArt[] =>
-  s === "email-standard" ? arten.filter((a) => a.fuer !== "Kinder" && !istKinderMailArt(a.art)) : [...arten];
+export const artenDerTabelle = (arten: readonly StandardArt[]): StandardArt[] => arten.filter((a) => a.fuer !== "Kinder" && !istKinderMailArt(a.art));
 
 /** Tabelle der Standards (rein, testbar): Art × alle Fächer und die sichtbaren Fächer */
 export function standardTabelle(zeilen: readonly SchulZeile[], s: "mitteilungen-standard" | "email-standard", arten: readonly StandardArt[], faecher: readonly string[]): StandardZeile[] {
   const alle = (zeilen.find((z) => z.schluessel === s && z.fach === "")?.wert ?? {}) as StandardWert;
-  return artenDerTabelle(s, arten).map((a) => {
+  return artenDerTabelle(arten).map((a) => {
     const je: Record<string, StandardFachWahl> = {};
     for (const fach of faecher) {
       const w = (zeilen.find((z) => z.schluessel === s && z.fach === fach)?.wert ?? {}) as StandardWert;
@@ -202,9 +201,9 @@ export function einstellungenRouten(deps: EinstellungenRoutenDeps): Hono {
     const art = body.art;
     const wahl = body.wahl as StandardFachWahl;
     if (typeof fach !== "string" || (fach !== "" && (!FACH_NAME.test(fach) || !faecher.includes(fach)))) throw new HttpError(400, "Dieses Fach gibt es nicht.", { code: "fach-unbekannt" });
-    if (typeof art !== "string" || !ART.test(art) || !artenDerTabelle(schluessel, deps.quelle.arten()).some((a) => a.art === art)) {
-      // Kinder-Arten bei den E-Mails: eigener Hinweis statt „gibt es nicht“
-      if (schluessel === "email-standard" && typeof art === "string" && istKinderMailArt(art)) throw new HttpError(400, "E-Mails an Kinder schalten nur die Kinder selbst ein.", { code: "kinder-selbst" });
+    if (typeof art !== "string" || !ART.test(art) || !artenDerTabelle(deps.quelle.arten()).some((a) => a.art === art)) {
+      // Kinder-Arten: eigener Hinweis statt „gibt es nicht“
+      if (typeof art === "string" && istKinderMailArt(art)) throw new HttpError(400, `${schluessel === "email-standard" ? "E-Mails" : "Mitteilungen"} an Kinder schalten nur die Kinder selbst ein.`, { code: "kinder-selbst" });
       throw new HttpError(400, "Diese Art gibt es nicht.", { code: "art-unbekannt" });
     }
     if (!WAHLEN.includes(wahl)) throw new HttpError(400, "Erlaubt sind „wie-alle“, „an“ und „aus“.");

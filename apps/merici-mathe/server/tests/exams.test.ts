@@ -97,6 +97,7 @@ test("Ablauf: anlegen, Code, Sperre 423, speichern, abgeben, kein zweiter Versuc
   const locked = await w.call("s", "/api/my-exams");
   assert.equal(locked.status, 423);
   assert.deepEqual(await locked.json(), { error: "Du bearbeitest gerade einen Test. Gib ihn ab, dann geht es hier weiter.", code: "exam-active", examId: exam.id });
+  assert.equal((await w.call("s", "/api/konto/aktivitaet")).status, 200, "Eingaben melden geht auch während eines Tests (Abmelden nach Inaktivität)");
   assert.equal((await w.call("s", "/api/me")).status, 200);
   assert.equal((await w.call("s", "/api/config")).status, 200);
   assert.equal((await w.call("s", `/api/exams/${exam.id}/run`)).status, 200);

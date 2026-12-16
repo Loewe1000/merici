@@ -3,6 +3,8 @@
 // Versand vor jeder Mitteilung die Abmelde-Marke und die Sperre der Konto-Person der Empfängerin oder des Empfängers:
 //
 //   - Abos, die älter sind als die Abmelde-Marke, werden gelöscht (das Gerät gehörte zur Sitzung vor dem Abmelden).
+//   - Abos, deren Anmeldung durch „Abmelden“ oder Inaktivität endete, werden gelöscht (Paket 19, konto/leerlauf.ts): nur das Abo dieses Geräts, auch bei
+//     Personen ohne Zuordnung.
 //   - Gehört die Person zu einer gesperrten Konto-Person, werden alle ihre Abos gelöscht und es wird nichts gesendet.
 //
 // Ohne laufende Konto-Schicht oder ohne Zuordnung der Person: nichts zu prüfen, alles erlaubt (verhält sich wie vorher). Scheitert die
@@ -13,7 +15,8 @@
 import type { DatabaseSync } from "node:sqlite";
 import { eine, kontoFach, kontoRoh } from "./db.ts";
 import { personDerFachPerson } from "./personen.ts";
-import { kontoKontext } from "./sitzung.ts";
+import { aboAnmeldungBeendet, vergissAboAnmeldung } from "./leerlauf.ts";
+import { kontoKontext, type KontoKontext } from "./sitzung.ts";
 
 type Umgebung = Record<string, string | undefined>;
 
@@ -29,7 +32,7 @@ export function pruefePushAbos(db: DatabaseSync, userId: string, env: Umgebung =
   const k = kontoKontext(db, true, env);
   if (!k) return { erlaubt: true, geloescht: 0 };
   const person = personDerFachPerson(k.roh, k.fach, userId);
-  if (!person) return { erlaubt: true, geloescht: 0 };
+  if (!person) return { erlaubt: true, geloescht: loescheBeendete(k, userId) };
   const p = eine<{ state: string }>(k.roh, "SELECT state FROM konto__person WHERE id = ?", person);
   if (!p) throw new Error("Konto-Person der Zuordnung fehlt");
   if (p.state === "gesperrt") {
@@ -37,9 +40,22 @@ export function pruefePushAbos(db: DatabaseSync, userId: string, env: Umgebung =
     return { erlaubt: false, geloescht: weg };
   }
   const marke = eine<{ zeit: string }>(k.roh, "SELECT zeit FROM konto__abmeldung WHERE person_id = ?", person);
-  if (!marke) return { erlaubt: true, geloescht: 0 };
-  const weg = Number(db.prepare("DELETE FROM push_subscriptions WHERE user_id = ? AND created_at < ?").run(userId, marke.zeit).changes);
+  const beendet = loescheBeendete(k, userId);
+  if (!marke) return { erlaubt: true, geloescht: beendet };
+  const weg = beendet + Number(db.prepare("DELETE FROM push_subscriptions WHERE user_id = ? AND created_at < ?").run(userId, marke.zeit).changes);
   return { erlaubt: true, geloescht: weg };
+}
+
+/** Abos der Fach-Person, deren Anmeldung endete (nur mit KONTO_SITZUNG=an im Fach) */
+function loescheBeendete(k: KontoKontext, userId: string): number {
+  if (!k.sitzungAn) return 0;
+  let weg = 0;
+  for (const { endpoint } of k.db.prepare("SELECT endpoint FROM push_subscriptions WHERE user_id = ?").all(userId) as { endpoint: string }[]) {
+    if (!aboAnmeldungBeendet(k, k.fach, endpoint)) continue;
+    weg += Number(k.db.prepare("DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?").run(userId, endpoint).changes);
+    vergissAboAnmeldung(k, k.fach, endpoint);
+  }
+  return weg;
 }
 
 /** Aufräumlauf (purgePush): prüft alle Personen mit Abos. Wirft nie (ein Fehler bei einer Person hält die anderen nicht auf). Liefert die Zahl gelöschter Abos. */

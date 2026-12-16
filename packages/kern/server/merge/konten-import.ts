@@ -39,7 +39,7 @@ import { abmeldeMarke, KontoFehler, zusammenfuehrenInTransaktion } from "../kont
 import { personDerFachPerson, zielPerson } from "../konto/personen.ts";
 import { liesBereiche } from "../konto/mcp-schluessel.ts";
 import { KONTO_SCHEMA_VERSION, hebeRueckwegMarkeAuf, kontoSchemaInTransaktion } from "../konto/schema.ts";
-import { hatAbweichung, istSchulSchluessel, pruefeWert } from "../konto/schul-einstellung.ts";
+import { hatAbweichung, istSchulSchluessel, ohneKinderArten, pruefeWert } from "../konto/schul-einstellung.ts";
 import { TOUREN, gueltigerWert, tourenAusText } from "../konto/fach-prefs.ts";
 import { ERSTBEFUELLT, NACH_IMPORT } from "../konto/person-einstellung.ts";
 import { istPersonEinstellung } from "../../src/shared/person-einstellung-types.ts";
@@ -384,9 +384,12 @@ function spieleEin(db: DatabaseSync, ex: ExportDokument, opt: { jetzt: string; w
   // (Schlüssel, Fach nur bei Schlüsseln mit Abweichung, Wert); Ungültiges wird verworfen statt eingespielt.
   const se = nullZaehlung(ex.schulEinstellungen?.length ?? 0);
   for (const z of ex.schulEinstellungen ?? []) {
+    // Kinder-Arten der Mitteilungen aus älteren Dateien (Paket 19): nicht einspielen, der Rest der Zeile schon
     if (!schulZeileGueltig(z)) { se.verworfen++; continue; }
+    const wert = ohneKinderArten(z.schluessel, z.wert);
+    if (wert === null) { se.verworfen++; continue; }
     const r = db.prepare("INSERT OR IGNORE INTO konto__schul_einstellung (schluessel, fach, wert, updated_at, updated_by_person) VALUES (?, ?, ?, ?, ?)")
-      .run(z.schluessel, z.fach ?? "", z.wert, z.updated_at, vonPerson(z.updated_by));
+      .run(z.schluessel, z.fach ?? "", wert, z.updated_at, vonPerson(z.updated_by));
     if (Number(r.changes)) se.geschrieben++;
     else se.vorhanden++;
   }
@@ -475,7 +478,10 @@ function laufe(db: DatabaseSync, ex: ExportDokument, opt: ImportOptionen, jetzt:
   }
   const abmeldungen = wendeAbmeldungenAn(db, { jetzt });
   const pr = pruefeKonten(db);
-  return { ...kern, standGleich: nach.gesamt === ex.stand.gesamt, abweichendeAbschnitte: abweichendeAbschnitte(nach, ex.stand), abmeldungen, warnungen: pr.warnungen };
+  // eine ältere Datei mit Kinder-Arten in den Mitteilungen zählt ohne sie (sie gelten nicht mehr, es fehlt also nichts)
+  const schul = ex.schulEinstellungen?.flatMap((z) => { const wert = ohneKinderArten(z.schluessel, z.wert); return wert === null ? [] : [{ ...z, wert }]; });
+  const soll = schul?.some((z, i) => z.wert !== ex.schulEinstellungen![i]?.wert) || schul?.length !== ex.schulEinstellungen?.length ? berechneStand({ ...ex, schulEinstellungen: schul }) : ex.stand;
+  return { ...kern, standGleich: nach.gesamt === soll.gesamt, abweichendeAbschnitte: abweichendeAbschnitte(nach, soll), abmeldungen, warnungen: pr.warnungen };
 }
 
 /**

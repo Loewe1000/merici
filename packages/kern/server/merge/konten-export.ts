@@ -30,6 +30,7 @@ import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { auditVonDa } from "../konto/audit.ts";
 import { KONTO_SCHEMA_VERSION } from "../konto/schema.ts";
+import { ohneKinderArten } from "../konto/schul-einstellung.ts";
 import { KontoFehler } from "../konto/operationen.ts";
 import { zielPerson } from "../konto/personen.ts";
 import { schluesselVon } from "../konto/vorschlaege.ts";
@@ -355,7 +356,10 @@ export function liesEntscheidungen(db: DatabaseSync): { inhalt: Entscheidungen; 
   const schulDa = !!db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'konto__schul_einstellung'").get();
   const schulEinstellungen: ExportSchulEinstellung[] = schulDa
     ? alle<{ schluessel: string; fach: string; wert: string; updated_at: string; updated_by_person: string | null }>(db, "SELECT schluessel, fach, wert, updated_at, updated_by_person FROM konto__schul_einstellung ORDER BY schluessel, fach")
-      .map((z) => ({ schluessel: z.schluessel, fach: z.fach, wert: z.wert, updated_at: z.updated_at, updated_by: von(z.updated_by_person) }))
+      .flatMap((z) => {
+        const wert = ohneKinderArten(z.schluessel, z.wert); // Kinder-Arten der Mitteilungen gelten nicht mehr (Paket 19)
+        return wert === null ? [] : [{ schluessel: z.schluessel, fach: z.fach, wert, updated_at: z.updated_at, updated_by: von(z.updated_by_person) }];
+      })
     : [];
 
   const einstellungListe: ExportPersonEinstellung[] = [];

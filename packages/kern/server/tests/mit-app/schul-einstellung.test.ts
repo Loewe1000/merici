@@ -24,7 +24,7 @@ import { mitteilungStandard } from "../../push/store.ts";
 import { kontoNachLogin, personDerFachPerson } from "../../konto/personen.ts";
 import { KONTO_SCHEMA_VERSION } from "../../konto/schema.ts";
 import {
-  artStandard, liesSchulEinstellung, SchulEinstellungFehler, schulEinstellungGlobal, schulnameAusEinrichtung, setzeSchulEinstellung, zeilenWert, schulZeilen,
+  artStandard, liesSchulEinstellung, ohneKinderArten, SchulEinstellungFehler, schulEinstellungGlobal, schulnameAusEinrichtung, setzeSchulEinstellung, zeilenWert, schulZeilen,
 } from "../../konto/schul-einstellung.ts";
 import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
 import { verwaltungInternRouten, verwaltungsTor } from "../../konto/verwaltung-recht.ts";
@@ -119,11 +119,11 @@ test("Vorrang: Umgebung vor Fach-Zeile vor alle Fächer vor dem Wert des Fachs",
   assert.equal(zeilenWert(schulZeilen(roh), "schulname", "mathe")?.quelle, "alle");
 
   // Standards je Art: Fach-Zeile vor alle Fächer, sonst undefined (dann gilt der Code)
-  assert.equal(artStandard(mathe, "mitteilungen-standard", "hausaufgaben", AN), undefined);
-  setzeSchulEinstellung(roh, { schluessel: "mitteilungen-standard", fach: "", wert: { hausaufgaben: true, duelle: true }, person: null, env: AN });
-  setzeSchulEinstellung(roh, { schluessel: "mitteilungen-standard", fach: "physik", wert: { hausaufgaben: false }, person: null, env: AN });
-  assert.equal(artStandard(mathe, "mitteilungen-standard", "hausaufgaben", AN), true);
-  assert.equal(artStandard(physik, "mitteilungen-standard", "hausaufgaben", AN), false, "Abweichung des Fachs");
+  assert.equal(artStandard(mathe, "mitteilungen-standard", "duellverlauf", AN), undefined);
+  setzeSchulEinstellung(roh, { schluessel: "mitteilungen-standard", fach: "", wert: { duellverlauf: true, duelle: true }, person: null, env: AN });
+  setzeSchulEinstellung(roh, { schluessel: "mitteilungen-standard", fach: "physik", wert: { duellverlauf: false }, person: null, env: AN });
+  assert.equal(artStandard(mathe, "mitteilungen-standard", "duellverlauf", AN), true);
+  assert.equal(artStandard(physik, "mitteilungen-standard", "duellverlauf", AN), false, "Abweichung des Fachs");
   assert.equal(artStandard(physik, "mitteilungen-standard", "duelle", AN), true, "andere Art: alle Fächer");
   assert.equal(artStandard(physik, "mitteilungen-standard", "meldungen", AN), undefined);
   // unbekanntes Fach, ungültige Werte
@@ -144,13 +144,13 @@ test("Fach liest die Werte für alle Fächer: Schulname, Standards der Mitteilun
   const { mathe, physik } = vierFaecher();
   const roh = rohVon(mathe);
   setzeSchulEinstellung(roh, { schluessel: "schulname", fach: "", wert: "Gemeinsame Schule", person: null, env: AN });
-  setzeSchulEinstellung(roh, { schluessel: "mitteilungen-standard", fach: "", wert: { hausaufgaben: true }, person: null, env: AN });
+  setzeSchulEinstellung(roh, { schluessel: "mitteilungen-standard", fach: "", wert: { duellverlauf: true }, person: null, env: AN });
   setzeSchulEinstellung(roh, { schluessel: "email-standard", fach: "physik", wert: { meldungen: false }, person: null, env: AN });
   const admin = { role: "teacher" as const, account: null, admin_role: 1, sso_admin: 0 };
   mitEnv(AN, () => {
     assert.equal(schoolNameOf(mathe, "Merici"), "Gemeinsame Schule");
     assert.equal(schoolNameOf(physik, "Merici"), "Gemeinsame Schule");
-    assert.equal(mitteilungStandard(mathe, "hausaufgaben"), true);
+    assert.equal(mitteilungStandard(mathe, "duellverlauf"), true);
     assert.equal(mitteilungStandard(mathe, "duelle"), false, "ohne Einstellung: aus wie bisher");
     assert.equal(standardFor(physik, "meldungen", admin), false, "Abweichung Physik");
     assert.equal(standardFor(mathe, "meldungen", admin), true, "Code-Vorgabe");
@@ -161,7 +161,7 @@ test("Fach liest die Werte für alle Fächer: Schulname, Standards der Mitteilun
     mitEnv(env, () => {
       assert.equal(schoolNameOf(mathe, "Merici"), "Schule mathe", JSON.stringify(env));
       assert.equal(schoolNameOf(physik, "Merici"), "Schule physik");
-      assert.equal(mitteilungStandard(mathe, "hausaufgaben"), false);
+      assert.equal(mitteilungStandard(mathe, "duellverlauf"), false);
       assert.equal(standardFor(physik, "meldungen", admin), true);
       assert.equal(schulEinstellungGlobal(mathe), false);
     });
@@ -350,24 +350,24 @@ test("Verwaltung: Plattform-Admin sieht und ändert alles, mit Audit; Anmeldung 
   assert.deepEqual(d.ferien?.holidays.map((h) => h.name), ["Ferien mathe"]);
   assert.equal(d.anmeldung?.anbieter.adresse, "https://iserv.example.org");
   assert.deepEqual(d.codeIps, [{ fach: "mathe", ips: [] }, { fach: "physik", ips: ["10.0.0.0/8"] }]);
-  assert.ok(d.mitteilungen.some((z) => z.art === "hausaufgaben"));
+  assert.ok(d.mitteilungen.some((z) => z.art === "duellverlauf"));
   assert.ok(!JSON.stringify(d).includes(GEHEIM));
 
   let r = await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "schulname", wert: "Gemeinsame Schule" });
   assert.equal(r.status, 200, await r.clone().text());
   assert.equal(((await r.json()) as SchulEinstellungen).schulname?.wert, "Gemeinsame Schule");
-  r = await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "mitteilungen-standard", fach: null, art: "hausaufgaben", wahl: "an" });
+  r = await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "mitteilungen-standard", fach: null, art: "duellverlauf", wahl: "an" });
   assert.equal(r.status, 200);
   r = await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "email-standard", fach: "physik", art: "meldungen", wahl: "aus" });
   const nach = (await r.json()) as SchulEinstellungen;
   assert.equal(nach.email.find((z) => z.art === "meldungen")?.faecher.physik, "aus");
-  assert.equal(nach.mitteilungen.find((z) => z.art === "hausaufgaben")?.alle, true);
+  assert.equal(nach.mitteilungen.find((z) => z.art === "duellverlauf")?.alle, true);
   // „wie alle Fächer“ nimmt die Abweichung zurück, die leere Zeile verschwindet
   r = await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "email-standard", fach: "physik", art: "meldungen", wahl: "wie-alle" });
   assert.equal(r.status, 200);
   assert.deepEqual(zeilen(rohVon(w.mathe), "SELECT count(*) AS n FROM konto__schul_einstellung WHERE schluessel = 'email-standard'"), [{ n: 0 }]);
   // ungültig
-  assert.equal((await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "mitteilungen-standard", fach: "chemie", art: "hausaufgaben", wahl: "an" })).status, 400);
+  assert.equal((await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "mitteilungen-standard", fach: "chemie", art: "duellverlauf", wahl: "an" })).status, 400);
   assert.equal((await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "geheim", wert: 1 })).status, 400);
 
   // Ferien: Vorschau und Übernehmen, einmal für alle Fächer; Physik liest dieselbe Liste
@@ -402,21 +402,21 @@ test("Verwaltung: Fach-Admin ändert nur die Abweichung seines Fachs; Lehrkraft 
   assert.equal(d.anmeldung, null);
   assert.equal(d.codeIps, null);
   const put = (body: unknown) => w.aufruf("PUT", "/api/verwaltung/einstellungen", c, body);
-  assert.equal((await put({ schluessel: "mitteilungen-standard", fach: "mathe", art: "hausaufgaben", wahl: "an" })).status, 200);
+  assert.equal((await put({ schluessel: "mitteilungen-standard", fach: "mathe", art: "duellverlauf", wahl: "an" })).status, 200);
   assert.equal((await put({ schluessel: "email-standard", fach: "mathe", art: "meldungen", wahl: "aus" })).status, 200);
-  assert.equal((await put({ schluessel: "mitteilungen-standard", fach: "physik", art: "hausaufgaben", wahl: "an" })).status, 403, "fremdes Fach (dort nur Lehrkraft)");
-  assert.equal((await put({ schluessel: "mitteilungen-standard", fach: null, art: "hausaufgaben", wahl: "an" })).status, 403, "alle Fächer");
+  assert.equal((await put({ schluessel: "mitteilungen-standard", fach: "physik", art: "duellverlauf", wahl: "an" })).status, 403, "fremdes Fach (dort nur Lehrkraft)");
+  assert.equal((await put({ schluessel: "mitteilungen-standard", fach: null, art: "duellverlauf", wahl: "an" })).status, 403, "alle Fächer");
   assert.equal((await put({ schluessel: "schulname", wert: "Meine Schule" })).status, 403);
   assert.equal((await put({ schluessel: "ferien", aktion: "uebernehmen" })).status, 403);
   assert.equal((await w.aufruf("GET", "/api/verwaltung/einstellungen/ferien/vorschau", c)).status, 403);
   assert.deepEqual(zeilen(rohVon(w.mathe), "SELECT schluessel, fach, wert FROM konto__schul_einstellung ORDER BY schluessel"), [
     { schluessel: "email-standard", fach: "mathe", wert: '{"meldungen":false}' },
-    { schluessel: "mitteilungen-standard", fach: "mathe", wert: '{"hausaufgaben":true}' },
+    { schluessel: "mitteilungen-standard", fach: "mathe", wert: '{"duellverlauf":true}' },
   ]);
   for (const [person, uuid] of [[w.p.lehrkraft, "u-lk"], [w.p.kind, "u-k1"]] as const) {
     const ck = await w.sitzung(person, uuid);
     assert.equal((await w.aufruf("GET", "/api/verwaltung/einstellungen", ck)).status, 403, person);
-    assert.equal((await w.aufruf("PUT", "/api/verwaltung/einstellungen", ck, { schluessel: "mitteilungen-standard", fach: "mathe", art: "hausaufgaben", wahl: "an" })).status, 403);
+    assert.equal((await w.aufruf("PUT", "/api/verwaltung/einstellungen", ck, { schluessel: "mitteilungen-standard", fach: "mathe", art: "duellverlauf", wahl: "an" })).status, 403);
   }
 });
 
@@ -440,7 +440,7 @@ test("Fach-Admin: ein nicht erreichbares Fach ist nicht bearbeitbar, auch wenn e
   const d = await w.laden(c);
   assert.deepEqual(d.bearbeitbar, ["mathe"], "Physik gerade nicht erreichbar");
   assert.deepEqual(Object.keys(d.mitteilungen[0]!.faecher), ["mathe"]);
-  const r = await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "mitteilungen-standard", fach: "physik", art: "hausaufgaben", wahl: "an" });
+  const r = await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "mitteilungen-standard", fach: "physik", art: "duellverlauf", wahl: "an" });
   assert.equal(r.status, 403);
   assert.deepEqual(zeilen(rohVon(w.mathe), "SELECT count(*) AS n FROM konto__schul_einstellung"), [{ n: 0 }]);
 });
@@ -449,8 +449,7 @@ test("E-Mails an Kinder: keine Vorgabe „an“ ohne eigene Zustimmung (Speicher
   // dieselben Kinder-Arten wie die Vorgaben in prefs.ts
   assert.deepEqual([...KINDER_MAIL_ARTEN].sort(), MAIL_KINDS.filter((k) => MAIL_KIND_INFO[k].defaults.student !== undefined).sort());
   assert.deepEqual(standardArten().filter((a) => a.fuer === "Kinder").map((a) => a.art).sort(), [...KINDER_MAIL_ARTEN].sort());
-  assert.deepEqual(artenDerTabelle("email-standard", standardArten()).filter((a) => a.fuer === "Kinder"), [], "E-Mail-Tabelle ohne Kinder-Arten");
-  assert.ok(artenDerTabelle("mitteilungen-standard", standardArten()).some((a) => a.fuer === "Kinder"), "Mitteilungen behalten sie (bewusst, Plan 17.3)");
+  assert.deepEqual(artenDerTabelle(standardArten()).filter((a) => a.fuer === "Kinder"), [], "Tabellen ohne Kinder-Arten");
 
   const { mathe } = vierFaecher();
   const roh = rohVon(mathe);
@@ -481,13 +480,43 @@ test("E-Mails an Kinder: keine Vorgabe „an“ ohne eigene Zustimmung (Speicher
   const c = await w.sitzung(w.p.admin, ADMIN_A);
   const d = await w.laden(c);
   assert.equal(d.email.some((z) => z.fuer === "Kinder"), false);
-  assert.ok(d.mitteilungen.some((z) => z.fuer === "Kinder"));
+  assert.equal(d.mitteilungen.some((z) => z.fuer === "Kinder"), false);
   for (const fach of [null, "mathe"]) {
     const r = await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "email-standard", fach, art: "hausaufgaben", wahl: "an" });
     assert.equal(r.status, 400);
     assert.equal(((await r.json()) as { code?: string }).code, "kinder-selbst");
   }
   assert.deepEqual(zeilen(rohVon(w.mathe), "SELECT count(*) AS n FROM konto__schul_einstellung WHERE schluessel = 'email-standard'"), [{ n: 0 }]);
+});
+
+test("Mitteilungen an Kinder (Paket 19): Speichern weder an noch aus, gespeicherte Werte werden übergangen, der Rest der Zeile gilt", async () => {
+  const { mathe } = vierFaecher();
+  const roh = rohVon(mathe);
+  for (const art of KINDER_MAIL_ARTEN) for (const an of [true, false]) {
+    assert.throws(() => setzeSchulEinstellung(roh, { schluessel: "mitteilungen-standard", fach: "", wert: { [art]: an, duelle: true }, person: null, env: AN }), SchulEinstellungFehler, art);
+  }
+  const alt = (fach: string, wert: object) => roh.prepare("INSERT INTO konto__schul_einstellung (schluessel, fach, wert, updated_at) VALUES ('mitteilungen-standard', ?, ?, ?)").run(fach, JSON.stringify(wert), iso(T0));
+  alt("", { hausaufgaben: true, duelle: true });
+  alt("mathe", { hausaufgaben: true, uebung: false });
+  assert.equal(artStandard(mathe, "mitteilungen-standard", "hausaufgaben", AN), undefined);
+  assert.equal(artStandard(mathe, "mitteilungen-standard", "uebung", AN), undefined);
+  assert.equal(artStandard(mathe, "mitteilungen-standard", "duelle", AN), true, "andere Arten der Zeile gelten weiter");
+  mitEnv(AN, () => assert.equal(mitteilungStandard(mathe, "hausaufgaben"), false, "es gilt der Standard der App"));
+  assert.equal(ohneKinderArten("mitteilungen-standard", '{"hausaufgaben":true,"duelle":true}'), '{"duelle":true}');
+  assert.equal(ohneKinderArten("mitteilungen-standard", '{"hausaufgaben":true}'), null);
+  assert.equal(ohneKinderArten("email-standard", '{"hausaufgaben":false}'), '{"hausaufgaben":false}');
+
+  const w = welt();
+  const c = await w.sitzung(w.p.admin, ADMIN_A);
+  for (const fach of [null, "mathe"]) for (const wahl of ["an", "aus"]) {
+    const r = await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "mitteilungen-standard", fach, art: "hausaufgaben", wahl });
+    assert.equal(r.status, 400);
+    assert.equal(((await r.json()) as { code?: string }).code, "kinder-selbst");
+  }
+  // Ändert jemand eine andere Art, verschwinden alte Kinder-Arten aus der Zeile
+  rohVon(w.mathe).prepare("INSERT INTO konto__schul_einstellung (schluessel, fach, wert, updated_at) VALUES ('mitteilungen-standard', '', ?, ?)").run('{"hausaufgaben":true,"duelle":true}', iso(T0));
+  assert.equal((await w.aufruf("PUT", "/api/verwaltung/einstellungen", c, { schluessel: "mitteilungen-standard", fach: null, art: "meldungen", wahl: "an" })).status, 200);
+  assert.deepEqual(zeilen(rohVon(w.mathe), "SELECT wert FROM konto__schul_einstellung WHERE schluessel = 'mitteilungen-standard'"), [{ wert: '{"duelle":true,"meldungen":true}' }]);
 });
 
 test("Fach-Routen der Ferien: mit Schaltern 409 (Code verwaltung), die Liste kommt aus der Verwaltung", async () => {

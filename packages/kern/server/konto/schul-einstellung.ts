@@ -42,7 +42,10 @@ const TAG = /^\d{4}-\d{2}-\d{2}$/;
 export const SCHULNAME_MAX = 120;
 export const FERIEN_MAX = 200;
 
-/** E-Mail-Arten nur für Kinder: in „email-standard“ nie „an“ (Datenschutz, siehe KINDER_MAIL_ARTEN) */
+/**
+ * Arten nur für Kinder: in „email-standard“ nie „an“ (Datenschutz, siehe KINDER_MAIL_ARTEN), in „mitteilungen-standard“ gar nicht (Paket 19: Admins
+ * schalten Mitteilungen an Kinder weder ein noch aus, ohne eigene Wahl gilt der Standard der App). Gespeicherte Werte von früher werden übergangen.
+ */
 export const istKinderMailArt = (art: string): boolean => KINDER_MAIL_ARTEN.includes(art as MailKind);
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -92,6 +95,7 @@ export function pruefeWert<S extends SchulSchluessel>(s: S, wert: unknown): Schu
         if (!ART.test(art) || typeof an !== "boolean") return null;
         // E-Mails an Kinder schaltet nur das Kind selbst ein: eine Vorgabe „an“ ist ungültig (beim Lesen wird die Zeile übergangen)
         if (s === "email-standard" && an && istKinderMailArt(art)) return null;
+        if (s === "mitteilungen-standard" && istKinderMailArt(art)) continue;
         aus[art] = an;
       }
       return aus as SchulWerte[S];
@@ -99,6 +103,21 @@ export function pruefeWert<S extends SchulSchluessel>(s: S, wert: unknown): Schu
     default:
       return null;
   }
+}
+
+/**
+ * Gespeicherter Wert (JSON) ohne die Kinder-Arten der Mitteilungen, für Export und Import: unverändert, wenn keine darin steht, null, wenn danach nichts
+ * übrig bleibt (die Zeile entfällt). Unlesbares bleibt, wie es ist (darüber entscheidet die Prüfung des Imports).
+ */
+export function ohneKinderArten(schluessel: string, wert: string): string | null {
+  if (schluessel !== "mitteilungen-standard") return wert;
+  try {
+    const alt = JSON.parse(wert) as unknown;
+    if (!alt || typeof alt !== "object" || Array.isArray(alt)) return wert;
+    const eintraege = Object.entries(alt);
+    const neu = eintraege.filter(([art]) => !istKinderMailArt(art));
+    return neu.length === eintraege.length ? wert : neu.length ? JSON.stringify(Object.fromEntries(neu)) : null;
+  } catch { return wert; }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -237,6 +256,9 @@ export function setzeSchulEinstellung(
   if (a.fach !== "") {
     if (!FACH.test(a.fach) || !faecherListe(env).includes(a.fach)) throw new SchulEinstellungFehler("Dieses Fach gibt es nicht.", "fach-unbekannt");
     if (!hatAbweichung(a.schluessel)) throw new SchulEinstellungFehler("Diese Einstellung gilt für alle Fächer gleich.", "ohne-abweichung");
+  }
+  if (a.schluessel === "mitteilungen-standard" && a.wert && typeof a.wert === "object" && Object.keys(a.wert).some(istKinderMailArt)) {
+    throw new SchulEinstellungFehler("Mitteilungen an Kinder schalten nur die Kinder selbst ein.", "kinder-selbst");
   }
   const wert = a.wert === null ? null : pruefeWert(a.schluessel, a.wert);
   if (a.wert !== null && wert === null) throw new SchulEinstellungFehler("Der Wert ist ungültig.", "wert-ungueltig");

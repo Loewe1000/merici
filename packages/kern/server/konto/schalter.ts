@@ -7,9 +7,12 @@
 // KONTO_SITZUNG  je Fach (MATHE__KONTO_SITZUNG …; der Verteiler gibt jedem Worker nur seinen eigenen Wert als KONTO_SITZUNG): Ausstellung und
 //                Annahme der Konto-Sitzung (Cookie __Host-mer_session) und der Cookie-Wächter. Standard AUS. Sperre, die Prüfung vorhandener
 //                Abmelde-Marken und das Löschen einer alten Konto-Sitzung beim Login laufen unabhängig davon, sobald die Schicht an ist (Plan 2.3,
-//                Geltungsbereich). Eine neue Abmelde-Marke (Abmelden auf allen Geräten und in allen Fächern) setzt nur ein Fach mit KONTO_SITZUNG=an
+//                Geltungsbereich). Eine neue Abmelde-Marke („Überall abmelden“) setzt nur ein Fach mit KONTO_SITZUNG=an
 //                (konto/abmelden.ts): Mit „aus“ gilt Abmelden wie vorher nur für den Browser. Dazu der Deckel alter Fach-Sitzungen (konto/deckel.ts).
 // KONTO_SESSION_DAYS  Dauer der Konto-Sitzung in Tagen (gleitend), ohne Fach-Präfix, Standard 30.
+// KONTO_LEERLAUF_MINUTEN  global, ohne Fach-Präfix (Paket 19). Nach so vielen Minuten ohne Eingabe endet die Anmeldung in einem Browser ohne den
+//                Haken „Auf diesem Gerät angemeldet bleiben“ (konto/leerlauf.ts); mit Haken und in der installierten App bleibt es bei der gleitenden
+//                Dauer. Ganze Zahl von 1 bis 1440. Standard AUS (leer, 0 oder ungültig). Wirkt nur in Fächern mit KONTO_SITZUNG=an.
 // KONTO_MCP_ABLAUF  global, ohne Fach-Präfix. Ablauf der MCP-Schlüssel (90 Tage ab last_used_at, nie benutzt ab created_at) und frische
 //                Anmeldung (Fach-Sitzung jünger als 15 Minuten) für das Neuerzeugen eines Schlüssels (konto/mcp-ablauf.ts, Plan 2.3).
 //                Standard AUS: ohne den Schalter laufen Schlüssel wie bisher unbegrenzt. Unabhängig von KONTO_SCHICHT.
@@ -99,6 +102,22 @@ export function kontoSitzungFaecherListe(fach: string, env: Umgebung = process.e
 export function kontoSitzungTage(env: Umgebung = process.env): number {
   const roh = Number((env.KONTO_SESSION_DAYS ?? "").trim());
   return Number.isFinite(roh) && roh >= 1 && roh <= 365 ? roh : 30;
+}
+
+/** Längste einstellbare Leerlauf-Frist in Minuten (ein Tag) */
+const LEERLAUF_MAX_MINUTEN = 24 * 60;
+
+/** Leerlauf-Frist in Minuten (KONTO_LEERLAUF_MINUTEN, ganze Zahl von 1 bis 1440) oder 0: aus (Standard, auch bei einem ungültigen Wert) */
+export function kontoLeerlaufMinuten(env: Umgebung = process.env): number {
+  const roh = (env.KONTO_LEERLAUF_MINUTEN ?? "").trim();
+  const wert = /^\d{1,5}$/.test(roh) ? Number(roh) : 0;
+  return wert <= LEERLAUF_MAX_MINUTEN ? wert : 0;
+}
+
+/** Ist KONTO_LEERLAUF_MINUTEN gesetzt, aber unbrauchbar? Dann ist die Frist aus, und der Start sagt es im Protokoll. */
+export function kontoLeerlaufUngueltig(env: Umgebung = process.env): boolean {
+  const roh = (env.KONTO_LEERLAUF_MINUTEN ?? "").trim();
+  return roh !== "" && !/^0+$/.test(roh) && kontoLeerlaufMinuten(env) === 0;
 }
 
 /**

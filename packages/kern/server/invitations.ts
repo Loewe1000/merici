@@ -23,7 +23,8 @@ import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from
 import { createSession, destroySession, isAdmin, type AdminOptions, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
-import { entzieheKontoSitzungen, weigereGesperrte } from "./konto/sitzung.ts";
+import { geraetAus } from "./konto/leerlauf.ts";
+import { entzieheKontoSitzungen, merkeFachAnmeldung, weigereGesperrte } from "./konto/sitzung.ts";
 import { clientIp } from "./reports.ts";
 import { CODE_SESSION_HOURS, LONG_CODE_LENGTH, MAX_VALID_DAYS, codeHash, formatCode, generateCode, longCodeExpiry, normalizeCode, noteFail, throttled } from "./login-codes.ts";
 import { audit, cleanName, hasAdminRole } from "./local-admin.ts";
@@ -273,7 +274,7 @@ export function invitationRoutes({ db, secret, session, config, seedTeacher }: {
     // fest, nie länger als der Code gilt
     const left = (Date.parse(result.expiresAt) - Date.now()) / 86_400_000;
     const days = Math.min(user.role === "teacher" ? config.sessionDays : CODE_SESSION_HOURS / 24, left);
-    createSession(db, c, user.id, { days, secure: session.secure, fixed: true });
+    merkeFachAnmeldung(db, createSession(db, c, user.id, { days, secure: session.secure, fixed: true }), geraetAus(body.geraet));
     audit(db, user.id, "invitation-login");
     console.log(`[einladung] Anmeldung per Einladung: ${user.role === "teacher" ? "Lehrkraft" : "Schüler:in"} ${user.id.slice(0, 8)}…${result.created ? " (neues Konto)" : ""}`);
     return c.json({ ok: true, created: result.created } satisfies InvitationRedeemed);

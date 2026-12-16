@@ -26,7 +26,8 @@ import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from
 import { createSession, destroySession, isAdmin, type SessionOptions } from "./sessions.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { weigereBeiCookieDuplikat } from "./konto/cookie-waechter.ts";
-import { entzieheKontoSitzungen, weigereGesperrte } from "./konto/sitzung.ts";
+import { geraetAus } from "./konto/leerlauf.ts";
+import { entzieheKontoSitzungen, merkeFachAnmeldung, weigereGesperrte } from "./konto/sitzung.ts";
 import { clientIp } from "./reports.ts";
 import { adminConfiguredByChecks } from "./admin-checks.ts";
 import { liesSchulEinstellung, schulEinstellungGlobal, schulnameAusEinrichtung } from "./konto/schul-einstellung.ts";
@@ -352,11 +353,11 @@ export function localAdminRoutes({ db, config, session }: { db: Db; config: Loca
   const app = new Hono<AppEnv>();
   announceSetup(db, config);
 
-  const startSession = (c: Context<AppEnv>, userId: string) => {
+  const startSession = (c: Context<AppEnv>, userId: string, geraet: unknown) => {
     weigereGesperrte(db, userId); // Sperre der Konto-Person (lokale Admins haben meist keine Zuordnung, dann ohne Wirkung)
     destroySession(db, c, session);
     run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), userId);
-    createSession(db, c, userId, { days: LOCAL_ADMIN_SESSION_HOURS / 24, secure: session.secure, fixed: true });
+    merkeFachAnmeldung(db, createSession(db, c, userId, { days: LOCAL_ADMIN_SESSION_HOURS / 24, secure: session.secure, fixed: true }), geraetAus(geraet));
   };
 
   const requireAdmin = (c: Context<AppEnv>): UserRow => {
@@ -381,7 +382,7 @@ export function localAdminRoutes({ db, config, session }: { db: Db; config: Loca
     }
     const userId = await completeSetup(db, config, { name: body.name, login: body.login, password: body.password, schoolName: body.schoolName });
     setupTokens.delete(db);
-    startSession(c, userId);
+    startSession(c, userId, body.geraet);
     console.log(`[einrichtung] Server eingerichtet, lokales Admin-Konto ${userId.slice(0, 8)}…`);
     return c.json({ ok: true as const });
   });
@@ -409,7 +410,7 @@ export function localAdminRoutes({ db, config, session }: { db: Db; config: Loca
       audit(db, null, "local-login-failed");
       throw new HttpError(400, WRONG);
     }
-    startSession(c, user.id);
+    startSession(c, user.id, body.geraet);
     audit(db, user.id, "local-login", `Anmeldename ${login}`);
     console.log(`[admin] Lokale Admin-Anmeldung: ${user.id.slice(0, 8)}…`);
     return c.json({ ok: true as const });

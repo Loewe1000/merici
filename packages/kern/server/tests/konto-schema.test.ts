@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { TABELLEN_REGISTER } from "../fach-db/register.ts";
-import { KONTO_SCHEMA_VERSION, KONTO_TABELLEN, STILLE_FLOW_SPALTEN, ensureKontoSchema, kontoSchemaBereit, stilleFlowSpaltenDa } from "../konto/schema.ts";
+import { GERAET_FLOW_SPALTE, KONTO_SCHEMA_VERSION, KONTO_TABELLEN, STILLE_FLOW_SPALTEN, ensureKontoSchema, kontoSchemaBereit, stilleFlowSpaltenDa } from "../konto/schema.ts";
 import { kontoSchichtAktiv, kontoSchichtAn, faecherListe } from "../konto/schalter.ts";
 import { ALLE_FAECHER, KONTO_AN, fachMitKonto, fachVerbindung, neueGesamtdatei } from "./konto-hilfe.ts";
 
@@ -188,13 +188,13 @@ test("oidc_flows: ohne eingeschaltete Schicht entstehen die vier Spalten nicht (
   mathe.close();
 });
 
-test("oidc_flows: mit eingeschalteter Schicht entstehen die vier Spalten mit den richtigen Typen, die alten bleiben", () => {
+test("oidc_flows: mit eingeschalteter Schicht entstehen die Spalten der stillen Anmeldung und die des Geräts mit den richtigen Typen, die alten bleiben", () => {
   const datei = neueGesamtdatei();
   const mathe = fachVerbindung(datei, "mathe");
   mathe.exec(OIDC_FLOWS);
   mathe.prepare("INSERT INTO oidc_flows (id, state, nonce, created_at) VALUES ('f1', 's', 'n', 'x')").run();
   assert.equal(ensureKontoSchema(mathe, KONTO_AN), true);
-  assert.deepEqual(flowSpalten(datei, "mathe"), [...BASIS_SPALTEN, ...STILLE_FLOW_SPALTEN]);
+  assert.deepEqual(flowSpalten(datei, "mathe"), [...BASIS_SPALTEN, ...STILLE_FLOW_SPALTEN, GERAET_FLOW_SPALTE]);
   const db = new DatabaseSync(datei, { readOnly: true });
   const typen = Object.fromEntries((db.prepare("PRAGMA table_info(mathe__oidc_flows)").all() as { name: string; type: string }[]).map((s) => [s.name, s.type]));
   assert.deepEqual([typen.stille, typen.ruecksprung_fach, typen.ruecksprung_pfad, typen.erwartete_person], ["INTEGER", "TEXT", "TEXT", "TEXT"]);
@@ -215,11 +215,11 @@ test("oidc_flows: ein zweiter Aufruf ändert nichts, jedes Fach bekommt nur sein
   const nachErstem = flowSpalten(datei, "mathe");
   assert.equal(ensureKontoSchema(mathe, KONTO_AN), true);
   assert.deepEqual(flowSpalten(datei, "mathe"), nachErstem, "zweiter Aufruf, gleiche Spalten");
-  assert.equal(nachErstem.length, BASIS_SPALTEN.length + STILLE_FLOW_SPALTEN.length, "keine doppelten Spalten");
+  assert.equal(nachErstem.length, BASIS_SPALTEN.length + STILLE_FLOW_SPALTEN.length + 1, "keine doppelten Spalten");
   assert.deepEqual(flowSpalten(datei, "physik"), BASIS_SPALTEN, "Physik noch unberührt, solange sein Worker nicht öffnete");
   assert.equal(stilleFlowSpaltenDa(physik), false);
   assert.equal(ensureKontoSchema(physik, KONTO_AN), true);
-  assert.deepEqual(flowSpalten(datei, "physik"), [...BASIS_SPALTEN, ...STILLE_FLOW_SPALTEN]);
+  assert.deepEqual(flowSpalten(datei, "physik"), [...BASIS_SPALTEN, ...STILLE_FLOW_SPALTEN, GERAET_FLOW_SPALTE]);
   mathe.close();
   physik.close();
 });

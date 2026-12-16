@@ -30,7 +30,8 @@ import { basisPfad, mitBasis } from "./basis.ts";
 import { gemeinsamerCallback, stateGehoertZu, stateMitPraefix } from "./oidc-callback.mjs";
 import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { kontoNachLogin } from "./konto/personen.ts";
-import { fachPersonGesperrt, fachPersonZugeordnet, kontoPruefung, kontoSchichtLaeuft, legeKontoSitzungAn } from "./konto/sitzung.ts";
+import { fachPersonGesperrt, fachPersonZugeordnet, kontoKontext, kontoPruefung, kontoSchichtLaeuft, legeKontoSitzungAn, merkeFachAnmeldung } from "./konto/sitzung.ts";
+import { flowGeraet, geraetAus, merkeFlowGeraet, verknuepfeFachSitzung } from "./konto/leerlauf.ts";
 import { neuAnmeldenParameter } from "./konto/neu-anmelden.ts";
 import { anmeldeRuecksprung, merkeAnmeldeRuecksprung } from "./konto/anmelde-ruecksprung.ts";
 import {
@@ -182,10 +183,10 @@ const canLogin = (provider: RuntimeProvider) => provider.enabled && !!provider.c
 
 /**
  * Beginnt einen Anmeldeablauf. Mit `stille` (nur der Klick-Dialog „Fach öffnen“, Plan 2.4): prompt=none, die Flow-Zeile trägt Rücksprung und
- * erwartete Person, und die Antwort ist JSON mit der IServ-Adresse statt einer Weiterleitung (ein Formular-POST mit 302 nach IServ scheitert an
+ * erwartete Person, `opt.geraet` (Haken „Auf diesem Gerät angemeldet bleiben“ oder installierte App) steht ebenfalls dort, und die Antwort ist JSON mit der IServ-Adresse statt einer Weiterleitung (ein Formular-POST mit 302 nach IServ scheitert an
  * form-action der CSP).
  */
-async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, purpose: "login" | "test", actorId: string | null, stille?: { fach: string; personId: string }, nach?: string) {
+async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, purpose: "login" | "test", actorId: string | null, stille?: { fach: string; personId: string }, opt: { nach?: string; geraet?: string } = {}) {
   let configuration: client.Configuration;
   try {
     configuration = await getConfiguration(provider, deps.config.isProduction);
@@ -209,7 +210,10 @@ async function startFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider, 
   );
   if (stille) merkeStilleFlow(deps.db, flowId, stille.fach, stille.personId);
   // Ziel nach der Rückkehr aus einer festen Liste (Verwaltung an der Wurzel, nur mit KONTO_VERWALTUNG)
-  else if (purpose === "login") merkeAnmeldeRuecksprung(deps.db, flowId, nach);
+  else if (purpose === "login") {
+    merkeAnmeldeRuecksprung(deps.db, flowId, opt.nach);
+    kontoPruefung(() => merkeFlowGeraet(kontoKontext(deps.db, deps.session.secure), flowId, geraetAus(opt.geraet)));
+  }
 
   const params: Record<string, string> = {
     redirect_uri: provider.redirectUri,
@@ -383,8 +387,12 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
     // Stille Anmeldung: dieselbe Person bleibt, nur die Fach-Zeile dieses Browsers wird ersetzt und die Konto-Sitzung nicht berührt.
     if (stilleAktiv) destroyFachSession(db, c, session);
     else if (kontoSchichtLaeuft(db, session.secure)) destroySession(db, c, session);
-    createSession(db, c, result.user.id, session);
+    const fachHash = createSession(db, c, result.user.id, session);
+    const geraet = flowGeraet(flow);
+    // eigene Leerlauf-Frist im Fach (Paket 19); entsteht gleich eine Konto-Sitzung oder gibt es sie schon (still), gilt deren Frist
+    merkeFachAnmeldung(db, fachHash, geraet);
     if (stilleAktiv) {
+      kontoPruefung(() => verknuepfeFachSitzung(stille!.k, fachHash, stille!.sitzung.idHash));
       // gelungen: der Zähler der Schleifenbremse für dieses Fach entfällt (Fehler hier ändern am Login nichts)
       try { loescheStilleVersuch(stille!.k, stille!.sitzung.idHash); }
       catch (error) { console.warn(`[konto] Zähler der stillen Anmeldung nicht zurückgesetzt: ${(error as Error).message}`); }
@@ -392,7 +400,7 @@ async function finishFlow(c: Context, deps: OidcDeps, provider: RuntimeProvider)
     // Nur dieser Login (Umgebungs-IServ, Person im Konto) stellt eine Konto-Sitzung aus; ohne KONTO_SITZUNG=an im Fach tut das nichts.
     // Ein Fehler hier bricht die Anmeldung im Fach nicht ab (die Person bleibt dann nur im Fach angemeldet).
     if (kontoPerson && !stilleAktiv) {
-      try { legeKontoSitzungAn(db, c, kontoPerson, { secure: session.secure, uuid: result.user.iserv_uuid }); }
+      try { legeKontoSitzungAn(db, c, kontoPerson, { secure: session.secure, uuid: result.user.iserv_uuid, geraet, fachSitzung: fachHash }); }
       catch (error) { console.warn(`[konto] Konto-Sitzung nicht ausgestellt: ${(error as Error).message}`); }
     }
     return c.redirect(anmeldeRuecksprung(flow) ?? ziel(deps, "/"), 302);
@@ -421,9 +429,10 @@ export function oidcRoutes(deps: OidcDeps) {
 
   app.get("/login", async (c) => {
     const p = provider();
-    if (p && canLogin(p)) return startFlow(c, deps, p, "login", null, undefined, c.req.query("nach"));
+    if (p && canLogin(p)) return startFlow(c, deps, p, "login", null, undefined, { nach: c.req.query("nach"), geraet: c.req.query("geraet") });
     const first = authState(db, config).buttons[0];
-    if (first && first.href !== "/auth/iserv/login") return c.redirect(ziel(deps, first.href), 302);
+    const geraet = geraetAus(c.req.query("geraet"));
+    if (first && first.href !== "/auth/iserv/login") return c.redirect(ziel(deps, first.href) + (geraet ? `?geraet=${geraet}` : ""), 302);
     return c.json({ error: "Die Anmeldung über IServ ist auf diesem Server nicht eingerichtet." }, 404);
   });
 
@@ -463,7 +472,7 @@ export function ssoRoutes(deps: OidcDeps) {
   app.get("/:id/login", async (c) => {
     const p = provider(c.req.param("id"));
     if (!p || !canLogin(p)) return c.json({ error: "Diese Anmeldung ist auf diesem Server nicht eingerichtet." }, 404);
-    return startFlow(c, deps, p, "login", null);
+    return startFlow(c, deps, p, "login", null, undefined, { geraet: c.req.query("geraet") });
   });
 
   app.get("/:id/test", (c) => startTest(c, deps, provider(c.req.param("id"))));

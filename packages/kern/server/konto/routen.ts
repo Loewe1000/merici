@@ -1,5 +1,6 @@
 // Konto-Schnittstelle je Fach (Plan 3.5): GET /api/konto/me (ohne Fachdaten, für die Startseite des Verteilers und „Mein Konto“),
 // POST /api/konto/abmelden-ueberall und der Zustand „Konto-Sitzung ohne Zuordnung“ für GET /api/me (401 mit Code no-assignment).
+// Dazu GET/POST /api/konto/aktivitaet (Paket 19): Restzeit bis zum Abmelden nach Inaktivität und Melden echter Eingaben (konto/aktivitaet.ts).
 // Ohne laufende Konto-Schicht (Standard) tut nichts davon etwas: /me liefert dann schicht=false, kein 401 mit besonderem Code.
 // Dazu /api/konto/push/* (Paket 16): Geräte der Merici-App als Ganzes (Startseite und Service Worker an der Wurzel) für die Konto-Person anmelden,
 // Fächer wählen, abmelden, Test-Mitteilung. Nur mit Konto-Sitzung in diesem Fach (KONTO_SITZUNG=an), sonst verfuegbar=false bzw. 404.
@@ -14,11 +15,14 @@ import { entferneKontoAbo, faecherAusText, kontoAboDerPerson, kontoPushKontext, 
 import { alle, eine } from "./db.ts";
 import { personDerFachPerson } from "./personen.ts";
 import { meldeAb } from "./abmelden.ts";
+import { aktivitaet, merkeAboDerAnfrage } from "./aktivitaet.ts";
+import { endeteDurchLeerlauf } from "./leerlauf.ts";
+import { pruefeStilleAnfrage } from "./stille-anmeldung.ts";
 import { EinstellungFehler, kontoEinstellungsLage, setzeKontoEinstellung } from "./person-einstellung.ts";
 import type { KontoEinstellungAenderung } from "../../src/shared/person-einstellung-types.ts";
 import { zuordnungMoeglich } from "./deckel.ts";
 import { neuAnmeldenArt } from "./neu-anmelden.ts";
-import { faecherListe, kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
+import { faecherListe, kontoLeerlaufMinuten, kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 
 type Umgebung = Record<string, string | undefined>;
@@ -60,7 +64,9 @@ export function kontoMe(db: DatabaseSync, c: Context, fachUserId: string | null,
     // Link „Verwaltung“ der Startseite (Paket 17): nur mit Schalter, für Lehrkräfte mit Konto-Sitzung dieses Browsers (nicht per Code)
     const verwaltung = kontoVerwaltungAn(env) && k.sitzungAn && faecher.some((f) => f.rolle === "teacher")
       && (() => { const s = sitzung ?? kontoSitzungDesBrowsers(k, c); return !!s && !s.perCode && s.personId === person; })();
-    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher, laufend: faecherListe(env), ...(vorname ? { vorname } : {}), ...(iservBleibt ? { iservBleibt } : {}), ...(verwaltung ? { verwaltung: true as const } : {}) };
+    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher, laufend: faecherListe(env), ...(vorname ? { vorname } : {}), ...(iservBleibt ? { iservBleibt } : {}), ...(verwaltung ? { verwaltung: true as const } : {}),
+      ...(k.leerlaufMs > 0 ? { leerlaufMinuten: k.leerlaufMs / 60_000 } : {}),
+      ...(k.leerlaufMs > 0 && fachUserId === null && person === null && endeteDurchLeerlauf(c) ? { abgelaufen: true as const } : {}) };
   });
 }
 
@@ -98,20 +104,25 @@ function vornameImFach(db: DatabaseSync, k: KontoKontext, fachUserId: string | n
 /**
  * Für GET /api/me, wenn niemand im Fach angemeldet ist: Hat dieser Browser eine gültige Konto-Sitzung, aber keine frische Zuordnung in
  * diesem Fach, antwortet das Fach 401 mit Code no-assignment und der Liste der Fächer. Alte Tabs und Service Worker sehen weiter das
- * gewohnte 401. Ohne Konto-Sitzung (oder ohne Schicht) tut die Funktion nichts.
+ * gewohnte 401. Endete die Anmeldung durch Leerlauf (Paket 19), kommt 401 mit Code leerlauf und dem Hinweis. Sonst tut die Funktion nichts.
  */
 export function werfeKeineZuordnung(db: DatabaseSync, c: Context, secure: boolean, env: Umgebung = process.env): void {
   const faecher = kontoPruefung(() => {
     const k = kontoKontext(db, secure, env);
     if (!k || !k.sitzungAn) return null;
     const sitzung = kontoSitzungDesBrowsers(k, c);
+    if (!sitzung && k.leerlaufMs > 0 && endeteDurchLeerlauf(c)) return "leerlauf" as const;
     // Code-Sitzung (Paket 15): kein Fach ohne Zuordnung, also auch kein „Fach öffnen“; das Fach antwortet wie ohne Anmeldung
     return sitzung && !sitzung.perCode ? faecherDerPerson(k, sitzung.personId) : null;
   });
   if (!faecher) return;
+  if (faecher === "leerlauf") throw new HttpError(401, LEERLAUF_TEXT, { code: "leerlauf" });
   const koerper: Omit<KeineZuordnung, "error" | "code"> = { faecher };
   throw new HttpError(401, "Du bist angemeldet, hast in diesem Fach aber noch keinen Zugang. Öffne das Fach mit „Fach öffnen“.", { code: "no-assignment", ...koerper });
 }
+
+/** Hinweis nach dem Abmelden wegen Inaktivität (Plan Paket 19 Nr. 6) */
+export const LEERLAUF_TEXT = "Du warst länger nicht aktiv und wurdest abgemeldet.";
 
 export interface KontoRoutenAbhaengigkeiten {
   db: DatabaseSync;
@@ -224,6 +235,7 @@ function pushRouten(deps: KontoRoutenAbhaengigkeiten) {
     const faecher = gewaehlt(body.faecher, p.faecher);
     const endpoint = body.endpoint;
     kontoPruefung(() => speichereKontoAbo(p.k.roh, p.person, { endpoint, p256dh: keys.p256dh as string, auth: keys.auth as string, device: typeof body.device === "string" ? body.device : null, schluessel: schluesselKennung(kontoVapid()!.publicKey) }, faecher));
+    merkeAboDerAnfrage(deps.db, c, endpoint, { userId: deps.userId(c), secure: deps.secure, fachCookie: deps.fachCookie, merici: true });
     const abo = kontoPruefung(() => kontoAboDerPerson(p.k.roh, p.person, endpoint));
     const stand: KontoPushAboStand = { abo: abo ? { faecher: faecherAusText(abo.faecher) } : null };
     return c.json(stand);
@@ -260,9 +272,23 @@ export function kontoRouten(deps: KontoRoutenAbhaengigkeiten) {
     c.header("Cache-Control", "no-store");
     return c.json(kontoMe(deps.db, c, deps.userId(c), deps.secure));
   });
-  // „Abmelden überall“: alle Konto-Sitzungen der Person weg, Abmelde-Marke gesetzt (jedes Fach verwirft ältere Fach-Zeilen beim Laden)
+  // Abmelden nach Inaktivität (Paket 19): Restzeit, ohne zu verlängern, und Melden echter Eingaben. Ohne Schalter { an: false }, auch ohne Anmeldung 200.
+  app.get("/aktivitaet", (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(aktivitaet(deps.db, c, { userId: deps.userId(c), secure: deps.secure, fachCookie: deps.fachCookie }));
+  });
+  app.post("/aktivitaet", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const abgelehnt = deps.publicUrl ? pruefeStilleAnfrage(c, deps.publicUrl) : null;
+    if (abgelehnt) return c.json({ error: abgelehnt.error }, abgelehnt.status);
+    // immer JSON, auch ohne Längenangabe: Ein Formular einer fremden Seite geht nie durch
+    if (!/^application\/json\b/i.test(c.req.header("content-type") ?? "")) return c.json({ error: "Bitte als JSON senden (Content-Type: application/json)." }, 415);
+    const body = await readJson(c);
+    return c.json(aktivitaet(deps.db, c, { userId: deps.userId(c), secure: deps.secure, fachCookie: deps.fachCookie, melde: { eingabe: body.eingabe === true, app: body.app === true } }));
+  });
+  // „Überall abmelden“: alle Konto-Sitzungen der Person weg, Abmelde-Marke gesetzt (jedes Fach verwirft ältere Fach-Zeilen beim Laden)
   app.post("/abmelden-ueberall", (c) => {
-    meldeAb(deps.db, c, { userId: deps.userId(c), secure: deps.secure, beende: deps.beendeSitzung, fachCookie: deps.fachCookie, publicUrl: deps.publicUrl });
+    meldeAb(deps.db, c, { userId: deps.userId(c), secure: deps.secure, ueberall: true, beende: deps.beendeSitzung, fachCookie: deps.fachCookie, publicUrl: deps.publicUrl });
     return c.json({ ok: true as const });
   });
   app.route("/push", pushRouten(deps));
@@ -292,14 +318,15 @@ export function kontoRouten(deps: KontoRoutenAbhaengigkeiten) {
 /**
  * Zusätze für GET /api/config: `kontoSitzung` (nur wenn dieses Fach Konto-Sitzungen annimmt, für den Hinweis „Du bleibst in allen Fächern
  * angemeldet“), `kontoUebersicht` (nur wenn KONTO_UEBERSICHT an ist und die Konto-Schicht läuft: der Menüeintrag „Klassenleitung“ und der Abschnitt
- * in „Mein Konto“) und `startUrl` (START_URL der Laufzeit, wirkt statt VITE_START_URL, wenn gesetzt). Ohne alles davon: leeres Objekt.
+ * in „Mein Konto“), `leerlaufMinuten` (nur mit Leerlauf-Frist: Haken „Auf diesem Gerät angemeldet bleiben“ und Warnung) und `startUrl` (START_URL der Laufzeit, wirkt statt VITE_START_URL, wenn gesetzt). Ohne alles davon: leeres Objekt.
  * Keine Prüfung auf Fehler der Datenbank: Scheitert sie, fehlt das Feld (die Konfiguration muss immer antworten).
  */
-export function konfigZusaetze(db: DatabaseSync, secure: boolean, env: Umgebung = process.env): { kontoSitzung?: true; kontoUebersicht?: true; verwaltung?: true; startUrl?: string } {
-  const aus: { kontoSitzung?: true; kontoUebersicht?: true; verwaltung?: true; startUrl?: string } = {};
+export function konfigZusaetze(db: DatabaseSync, secure: boolean, env: Umgebung = process.env): { kontoSitzung?: true; kontoUebersicht?: true; verwaltung?: true; leerlaufMinuten?: number; startUrl?: string } {
+  const aus: { kontoSitzung?: true; kontoUebersicht?: true; verwaltung?: true; leerlaufMinuten?: number; startUrl?: string } = {};
   try {
     const k = kontoKontext(db, secure, env);
     if (k?.sitzungAn) aus.kontoSitzung = true;
+    if (k?.sitzungAn && kontoLeerlaufMinuten(env) > 0) aus.leerlaufMinuten = kontoLeerlaufMinuten(env);
     // fachunabhängige Verwaltung (Paket 17): nur mit Konto-Sitzung in diesem Fach, dann gibt es auch das Wurzel-Fach des Verteilers
     if (k?.sitzungAn && kontoVerwaltungAn(env)) aus.verwaltung = true;
     if (k && kontoUebersichtAn(env)) aus.kontoUebersicht = true;

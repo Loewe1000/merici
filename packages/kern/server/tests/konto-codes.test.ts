@@ -69,7 +69,7 @@ async function codeSitzung(db: FachDatabase, personId: string, code: { codeId: s
 /** entscheideZugang im Fach `db` für das Cookie und eine optionale Fach-Zeile */
 async function zugang(db: FachDatabase, cookie: string, zeile: FachZeileInfo | null = null, jetzt = T0.getTime() + 1000): Promise<Zugang> {
   const a = new Hono();
-  a.get("/z", (c) => c.json(entscheideZugang(kontoKontext(db, false, ENV)!, c, zeile, jetzt)));
+  a.get("/z", (c) => c.json({ ...entscheideZugang(kontoKontext(db, false, ENV)!, c, zeile, jetzt), sitzung: undefined }));
   return (await (await a.request("/z", { headers: cookie ? { cookie } : {} })).json()) as Zugang;
 }
 

@@ -32,7 +32,7 @@ gibt es nicht. Welche IServ-Gruppen als Klasse gelten (nicht Kurs- und Wahlgrupp
 wie `7b`, `Klasse 7b` und `Klasse11a`.
 
 Alles Weitere zum gemeinsamen Konto steht in `packages/kern/docs/ANMELDUNG.md` (Abschnitt „Gemeinsames Konto“): Konto-Sitzung
-(`KONTO_SITZUNG`, `KONTO_SESSION_DAYS`), Plattform-Admins (`KONTO_ADMIN_UUIDS`, `iserv_uuid`-Werte statt Anmeldenamen) und der Ablauf der
+(`KONTO_SITZUNG`, `KONTO_SESSION_DAYS`, Abmelden nach Inaktivität mit `KONTO_LEERLAUF_MINUTEN`), Plattform-Admins (`KONTO_ADMIN_UUIDS`, `iserv_uuid`-Werte statt Anmeldenamen) und der Ablauf der
 MCP-Schlüssel (`KONTO_MCP_ABLAUF`). Alle drei stehen auf `aus` beziehungsweise leer. Wer das Konto nicht einschaltet, sieht keinen Unterschied.
 Wer es einschaltet, braucht vorher die Abstimmung zum Datenschutz (Vorlage: `packages/kern/docs/DATENSCHUTZ-MUSTER.md`).
 

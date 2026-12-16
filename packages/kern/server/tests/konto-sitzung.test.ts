@@ -51,7 +51,9 @@ function entscheider(db: FachDatabase, env: Record<string, string>, secure = fal
   a.get("/z", (c) => {
     k = kontoKontext(db, secure, env);
     assert.ok(k, "Konto-Schicht läuft");
-    return c.json(entscheideZugang(k, c, zustand.zeile, zustand.jetzt));
+    const z = entscheideZugang(k, c, zustand.zeile, zustand.jetzt);
+    // `sitzung` (Schlüssel der Konto-Sitzung) ist hier zufällig, konto-leerlauf.test.ts prüft die Verknüpfung
+    return c.json({ ...z, sitzung: undefined });
   });
   const frage = async (cookie?: string): Promise<Zugang> => (await (await a.request("/z", { headers: cookie ? { cookie } : {} })).json()) as Zugang;
   return { frage, zustand };

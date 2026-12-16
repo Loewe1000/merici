@@ -139,6 +139,8 @@ export function activeExamOf(db: Db, studentId: string, now = new Date()): strin
 /** Pfade, die ein Kind mit offenem Versuch weiter aufrufen darf (Pfad mit „/api“) */
 export function examLockAllows(path: string, examId: string): boolean {
   if (path === "/api/me" || path === "/api/config" || path === "/api/logout" || path === "/api/client-error") return true;
+  // Eingaben melden und Restzeit lesen (Abmelden nach Inaktivität): sonst endete die Anmeldung mitten im Test
+  if (path === "/api/konto/aktivitaet") return true;
   const match = /^\/api\/exams\/([^/]+)\/[^/]+$/.exec(path);
   return !!match && match[1] === examId;
 }

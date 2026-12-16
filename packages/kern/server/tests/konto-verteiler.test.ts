@@ -150,23 +150,27 @@ test("Verteiler mit zwei Workern, beide mit KONTO_SITZUNG=an: Abmelden, Weg 2, F
   assert.deepEqual([gesund.informatik, gesund.musik], [true, true], v.log());
   const d = datei(dir);
   try {
-    // ---- 1. Beide Fach-Cookies der Person gelten; Abmelden im einen Fach macht das andere über die Marke ungültig
+    // ---- 1. Beide Fach-Cookies der Person gelten; „Abmelden“ im einen Fach beendet das andere in diesem Browser, ein zweites Gerät bleibt; „Überall abmelden“ nicht
     const a = await d.kindInBeidenFaechern("a");
     const br = new Browser(port).setze(FACH_COOKIE.informatik, a.fach.informatik).setze(FACH_COOKIE.musik, a.fach.musik).setze(KONTO_COOKIE, a.konto);
     assert.equal(await br.wer("informatik"), a.informatik);
     assert.equal(await br.wer("musik"), a.musik);
-    const andereGeraet = new Browser(port).setze(FACH_COOKIE.musik, a.fach.musik); // ein zweites Gerät mit nur dem Musik-Cookie
+    // ein zweites Gerät mit eigener Anmeldung
+    const andereGeraet = new Browser(port).setze(FACH_COOKIE.musik, d.fachSitzung("musik", a.musik, new Date(Date.now() - 5000).toISOString())).setze(KONTO_COOKIE, await d.kontoSitzung("musik", a.person));
     assert.equal(await andereGeraet.wer("musik"), a.musik);
-    const wieder = d.fachSitzung("musik", a.musik, new Date(Date.now() - 5000).toISOString());
     const abm = await br.anfrage("informatik", "POST", "/api/logout", {});
     assert.equal(abm.status, 200, v.log());
     const gelöscht = abm.setCookies.filter((z) => /Max-Age=0/i.test(z)).map((z) => z.split("=")[0]);
     for (const n of [FACH_COOKIE.informatik, FACH_COOKIE.musik, KONTO_COOKIE]) assert.ok(gelöscht.includes(n), `${n} im Browser gelöscht`);
-    assert.equal(d.zahl("konto__sitzung"), 0, "Konto-Sitzungen weg");
-    assert.equal(d.zahl("konto__abmeldung"), 1, "Marke gesetzt");
+    assert.equal(d.zahl("konto__sitzung"), 1, "nur die Konto-Sitzung dieses Browsers ist weg");
+    assert.equal(d.zahl("konto__abmeldung"), 0, "keine Marke");
     assert.equal(d.fachZeilen("musik", a.musik), 2, "der Informatik-Worker hat die Musik-Zeilen nicht angefasst (er schreibt nur sein Präfix)");
+    assert.equal(await new Browser(port).setze(FACH_COOKIE.musik, a.fach.musik).wer("musik"), null, "das Musik-Cookie dieses Browsers gilt nicht mehr");
+    assert.equal(await andereGeraet.wer("musik"), a.musik, "das zweite Gerät bleibt angemeldet");
+    const ueberall = await new Browser(port).setze(FACH_COOKIE.informatik, d.fachSitzung("informatik", a.informatik)).anfrage("informatik", "POST", "/api/konto/abmelden-ueberall", {});
+    assert.equal(ueberall.status, 200, v.log());
+    assert.equal(d.zahl("konto__abmeldung"), 1, "Marke gesetzt");
     assert.equal(await andereGeraet.wer("musik"), null, "die Musik-Sitzung vom anderen Gerät ist durch die Marke ungültig");
-    assert.equal(await new Browser(port).setze(FACH_COOKIE.musik, wieder).wer("musik"), null, "auch eine ältere Zeile");
     assert.equal(d.fachZeilen("musik", a.musik), 0, "der Musik-Worker hat sie beim Laden gelöscht");
     assert.equal(await br.wer("informatik"), null);
     // neue Anmeldung nach der Marke gilt

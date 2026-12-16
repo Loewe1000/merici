@@ -43,6 +43,8 @@ Die Anmeldung erfolgt über [IServ / Microsoft 365 / …] *oder* über einen Zug
 Merici übernimmt dabei Name, Rolle (Schüler:in oder Lehrkraft) und Klassen. Passwörter des Schulkontos erhält Merici nicht.
 Eigene Merici-Passwörter werden nur als nicht umkehrbarer Hash gespeichert.
 Für die Anmeldung setzt Merici ein technisch notwendiges Sitzungs-Cookie. Es gilt [30] Tage ab der letzten Nutzung und endet sofort beim Abmelden.
+*optional, mit Abmelden nach Inaktivität:* Ohne den Haken „Auf diesem Gerät angemeldet bleiben“ endet die Anmeldung im Browser nach [45] Minuten ohne Eingabe. Danach zeigt ein
+technisch notwendiges Cookie (`mer_leerlauf`, höchstens 8 Stunden) den Hinweis darauf auf der Anmeldeseite.
 
 **Was gespeichert wird**
 
@@ -144,7 +146,9 @@ und werden [zum Ende des Schuljahres / beim Verlassen der Schule] gelöscht. Rü
 sobald sie bearbeitet sind.
 Mit gemeinsamem Konto kommen diese Fristen hinzu (der Aufräumlauf des Betreibers wendet sie an):
 
-- Konto-Sitzungen laufen nach [30] Tagen ab (gleitend) und werden beim Abmelden und beim Aufräumen entfernt.
+- Konto-Sitzungen laufen nach [30] Tagen ab (gleitend) und werden beim Abmelden und beim Aufräumen entfernt. Mit Abmelden nach Inaktivität enden sie im Browser ohne den Haken schon nach [45] Minuten ohne Eingabe; gespeichert wird dafür nur der Zeitpunkt der letzten Eingabe.
+- Die Zuordnung der Fach-Sitzungen zur Konto-Sitzung (`konto__fach_sitzung`) wird beim Aufräumen gelöscht, sobald es die Fach-Sitzung nicht mehr gibt.
+- Der Vermerk, in welcher Anmeldung ein Gerät Mitteilungen eingeschaltet hat (`konto__abo_anmeldung`, nur Hashes, kein Name), wird mit dem Abo gelöscht, sonst nach 400 Tagen.
 - Das Protokoll des Kontos (Verknüpfen, Trennen, Sperren, Klassenleitung, Rollen, Rechte, Schuleinstellungen, jeweils mit der Kennung der handelnden Person) und das Zugriffsprotokoll der Übersichten werden nach 180 Tagen gelöscht.
 - Abmelde-Marken (damit eine Abmeldung überall wirkt) werden nach 400 Tagen gelöscht.
 - Die Sperrmarke eines gelöschten Kindes im Vorschlags-Bestand (nur ein Hash, kein Klartext) bleibt bis zum Ende des Schuljahres, höchstens 12 Monate.
@@ -194,7 +198,7 @@ Diese Punkte bleiben auch mit der Umsetzung bestehen und gehören offen in die A
 1. **Alle Fächer laufen im selben Prozess und in derselben Datei.** Die Trennung der Fächer ist eine Frage der Programmierung, nicht des Betriebssystems.
    Ein Fehler in einem Fach kann Daten eines anderen betreffen. Gemildert durch Zugriff auf das Konto nur über eine Schicht mit Prüftest, getrennte Tabellen je Fach und die Möglichkeit, das Konto vollständig zurückzubauen.
 2. **Die IServ-Sitzung bleibt nach dem Abmelden bei Merici bestehen.** Merici meldet nur sich selbst ab. Wer an einem fremden Gerät IServ nicht abmeldet, kann sich dort mit einem Klick wieder anmelden.
-   Die Abmeldung in Merici wirkt in allen Fächern sofort (Abmelde-Marke), die Sitzung bei IServ liegt außerhalb.
+   Die Abmeldung in Merici wirkt in allen Fächern dieses Browsers sofort, „Überall abmelden“ auf allen Geräten (Abmelde-Marke), die Sitzung bei IServ liegt außerhalb.
 3. **Folgeschaden bei einer Sicherheitslücke in der Oberfläche (XSS).** Mit einer gültigen Sitzung kann ein Angreifer in einem Fach vieles tun. Das gemeinsame Konto verlängert diese Reichweite
    auf die verknüpften Fächer, soweit die Konto-Sitzung gilt. Gemildert durch kurze Frische für heikle Aktionen (15 Minuten), Ablauf der MCP-Schlüssel (`KONTO_MCP_ABLAUF`) und die Zweitbestätigung.
 4. **Falsche Verknüpfung durch Menschen.** Eine von Hand verknüpfte Person kann die falsche sein. Jeder Vorgang steht im Protokoll und lässt sich trennen (das Paar bleibt danach gesperrt).

@@ -15,6 +15,8 @@ import { activePushKeys, pushSwitchedOn, setPushSwitch, vapidKeys } from "../pus
 import { offeneHausaufgaben } from "../push/offen.ts";
 import { alleWahl, fachWahl, kontoBenachrichtigungsLage, setzeBenachrichtigungFuer } from "../konto/push-konto.ts";
 import { kontoPruefung } from "../konto/sitzung.ts";
+import { merkeAboDerAnfrage } from "../konto/aktivitaet.ts";
+import { SESSION_COOKIE } from "../sessions.ts";
 import { fachName } from "../../src/shared/konto-types.ts";
 import { PUSH_FACH_WAHLEN, type KontoBenachrichtigungen, type MailKind, type MailSettings, type PushFachWahl } from "../../src/shared/mail-types.ts";
 
@@ -195,6 +197,8 @@ export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; liv
     const b64 = (v: unknown, min: number, max: number): v is string => typeof v === "string" && /^[A-Za-z0-9_-]+={0,2}$/.test(v) && v.length >= min && v.length <= max;
     if (!plausibleEndpoint(body.endpoint) || !b64(keys.p256dh, 80, 100) || !b64(keys.auth, 16, 30)) throw new HttpError(400, "Dieses Gerät lässt sich nicht anmelden.");
     addDevice(db, user.id, { endpoint: body.endpoint, p256dh: keys.p256dh, auth: keys.auth, device: typeof body.device === "string" ? body.device : null });
+    // das Abo endet mit der Anmeldung, in der es entstand (Abmelden, Inaktivität; konto/leerlauf.ts), gefunden über die Fach-Sitzung
+    merkeAboDerAnfrage(db, c, body.endpoint, { userId: user.id, secure: true, fachCookie: SESSION_COOKIE });
     return c.json(settingsOf(user));
   });
   app.delete("/geraet", async (c) => {

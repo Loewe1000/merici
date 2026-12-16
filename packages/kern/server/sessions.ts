@@ -12,6 +12,7 @@ import { SSO_ADMIN_SQL } from "./sso-admins.ts";
 import { serverProfil } from "./profil.ts";
 import { istCookieDuplikat } from "./konto/cookie-waechter.ts";
 import { entscheideZugang, kontoKontext, kontoPruefung, loescheKontoSitzungDesBrowsers } from "./konto/sitzung.ts";
+import { verknuepfeFachSitzung } from "./konto/leerlauf.ts";
 import { merkeCodeFachSitzung } from "./konto/codes.ts";
 import { kontoAufraeumen } from "./konto/aufraeumen.ts";
 import { fachSitzungGedeckelt } from "./konto/deckel.ts";
@@ -68,7 +69,7 @@ type FachZeile = UserRow & { expires_at: string; renewed_at: string; sliding: nu
 /**
  * Liest die Sitzung; verlängert sie höchstens einmal pro Stunde. Ohne Konto-Schicht (Standard) allein über das Fach-Cookie, wie immer.
  * Mit laufender Konto-Schicht zusätzlich: Sperre und Abmelde-Marke der Person; mit KONTO_SITZUNG=an im Fach außerdem Konto-Sitzung gegen
- * Fach-Cookie nach Tabelle 2.3 Nr. 1a (konto/sitzung.ts) und der Deckel alter Fach-Sitzungen ohne Zuordnung (konto/deckel.ts). Eine Anfrage mit doppeltem Fach-Cookie (Cookie-Wächter) gilt als abgemeldet.
+ * Fach-Cookie nach Tabelle 2.3 Nr. 1a (konto/sitzung.ts), das Ende mit der Konto-Sitzung und nach Leerlauf (konto/leerlauf.ts) und der Deckel alter Fach-Sitzungen ohne Zuordnung (konto/deckel.ts). Eine Anfrage mit doppeltem Fach-Cookie (Cookie-Wächter) gilt als abgemeldet.
  */
 export function loadSession(db: Db, c: Context, options: SessionOptions): UserRow | null {
   if (istCookieDuplikat(c)) return null;
@@ -118,11 +119,13 @@ export function loadSession(db: Db, c: Context, options: SessionOptions): UserRo
         if (!(rest > 0)) return null;
         const fachHash = createSession(db, c, user.id, { ...options, days: rest, fixed: true });
         kontoPruefung(() => merkeCodeFachSitzung(k, fachHash, code.codeId, code.bis, code.fachCode));
+        kontoPruefung(() => verknuepfeFachSitzung(k, fachHash, zugang.sitzung));
         // wie die Anmeldung mit einem Code je Fach: „zuletzt angemeldet“ für die Lehrkräfte dieses Fachs
         run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), user.id);
         return user;
       }
-      createSession(db, c, user.id, options);
+      const fachHash = createSession(db, c, user.id, options);
+      kontoPruefung(() => verknuepfeFachSitzung(k, fachHash, zugang.sitzung));
       return user;
     }
   }

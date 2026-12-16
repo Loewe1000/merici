@@ -84,7 +84,7 @@ export function KontoSeite({ user, onLoggedOut }: { user: User; onLoggedOut?: ()
 
   const kid = user.role === "student";
   const faecher = me?.faecher.length ? me.faecher : [{ fach: profil.fach.toLowerCase(), rolle: user.role === "teacher" ? "teacher" as const : "student" as const, hier: true, pfad: "./" }];
-  // Nur mit Konto-Person (me.faecher nicht leer): Für ein Code-Kind ohne Konto-Person setzt meldeAb keine Marke, eine Code-Anmeldung in einem
+  // Nur mit Konto-Person (me.faecher nicht leer): Für ein Code-Kind ohne Konto-Person setzt „Überall abmelden“ keine Marke, eine Code-Anmeldung in einem
   // anderen Fach bliebe gültig. Dann stimmte „in allen Fächern und auf allen Geräten“ nicht, es bleibt beim Abmelden in diesem Fach.
   const mehrere = !!me?.schicht && me.sitzungAn && me.faecher.length > 0;
   // gleiche Reihenfolge wie auf der Startseite „Fach wählen“

@@ -756,7 +756,8 @@ test("Schuleinstellungen (Paket 17.3): im Export mit Schlüssel statt Konto-ID, 
   const lena = personDerFachPerson(db, "mathe", "t1")!;
   const zeile = db.prepare("INSERT INTO konto__schul_einstellung (schluessel, fach, wert, updated_at, updated_by_person) VALUES (?, ?, ?, ?, ?)");
   zeile.run("schulname", "", JSON.stringify("Schule für alle"), SPAETER, lena);
-  zeile.run("mitteilungen-standard", "physik", JSON.stringify({ "neue-aufgabe": false }), SPAETER, null);
+  zeile.run("mitteilungen-standard", "physik", JSON.stringify({ "neue-aufgabe": false, hausaufgaben: true }), SPAETER, null);
+  zeile.run("mitteilungen-standard", "", JSON.stringify({ uebung: true }), SPAETER, null); // nur Kinder-Arten (gelten nicht mehr): nicht im Export
   db.close();
 
   const z = await kontenZurueck(ordner, { passphrase: PW, ausfuehren: true, ohneSicherung: true, jetzt: JETZT });

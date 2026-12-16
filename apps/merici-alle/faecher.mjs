@@ -67,6 +67,8 @@ export const GLOBALE_KONTO_SCHALTER = [
   "KONTO_CODE_GEHEIMNIS",
   // Neu anmelden beim Anbieter nach dem Abmelden (konto/neu-anmelden.ts): das Merkmal-Cookie gilt für alle Fächer (Path=/)
   "OIDC_NACH_ABMELDEN",
+  // Abmelden nach Inaktivität (konto/leerlauf.ts): eine Konto-Sitzung gilt für alle Fächer, also auch ihre Frist
+  "KONTO_LEERLAUF_MINUTEN",
   // fachunabhängige Verwaltung an der Wurzel (Paket 17, wurzel-app.mjs): es gibt sie für den ganzen Container oder gar nicht
   "KONTO_VERWALTUNG",
 ];
