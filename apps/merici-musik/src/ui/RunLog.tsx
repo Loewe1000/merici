@@ -240,7 +240,8 @@ function RunItem({ run, showTitle = false, other = false, plain = false }: { run
   );
 }
 
-function TaskReview({ number, entry, showBlock = false }: { number: number; entry: TaskLog; showBlock?: boolean }) {
+/** Eine Aufgabe aus dem Protokoll mit allen Versuchen (Lehrkraft; Kinder in „Fehler und Runden“) */
+export function TaskReview({ number, entry, showBlock = false }: { number: number; entry: TaskLog; showBlock?: boolean }) {
   const outcome = OUTCOME[entry.outcome];
   return (
     <section className="review-task">

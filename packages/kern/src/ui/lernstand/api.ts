@@ -3,6 +3,8 @@ import { apiRequest } from "@app/src/api";
 import type {
   BlockHistoryDetail, BlockStand, ClassErrorList, ClassGrid, TeacherLernstandOverview, ClassLernstand, ClassStudents, MyProgress, ProblemDetail, RangePreset, StudentMistakes, StudentProfile, TalkSheetOptions,
 } from "@app/src/shared/lernstand";
+import type { RunDetail } from "@app/src/shared/api-types";
+import type { MyMistakeExample, MyRounds } from "../../shared/my-rounds";
 import { mitBasis } from "../../basis";
 
 
@@ -33,6 +35,10 @@ export const lernstandApi = {
   /** Startseite: Zeitraum der häufigen Fehler wie im Lernstand (gemerkt, nicht fest „jahr“) */
   overview: (preset: RangePreset) => apiRequest<TeacherLernstandOverview>("GET", `/api/lernstand/uebersicht${q(preset)}`),
   myProgress: (preset: RangePreset) => apiRequest<MyProgress>("GET", `/api/me/progress${q(preset)}`),
+  /** Kinder: „Fehler und Runden“ (kern/server/my-rounds.ts), nur eigene Daten */
+  myRounds: () => apiRequest<MyRounds>("GET", "/api/me/rounds"),
+  myRound: (id: string) => apiRequest<RunDetail>("GET", `/api/me/rounds/${enc(id)}`),
+  myMistake: (blockId: string, code: string) => apiRequest<{ example: MyMistakeExample | null }>("GET", `/api/me/mistakes/${enc(blockId)}/${enc(code)}`),
   /** Kindersicht der Lehrkraft: „Mein Fortschritt“ eines neutralen Beispielkindes der Klasse (nur lesen) */
   classPreviewProgress: (classId: string, preset: RangePreset, niveau?: "gA" | "eA") => apiRequest<MyProgress>("GET", `/api/classes/${enc(classId)}/preview/progress${q(preset, { niveau })}`),
 };

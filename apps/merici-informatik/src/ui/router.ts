@@ -29,6 +29,9 @@ export type AdminTab = "start" | "anmeldung" | "benutzer" | "meldungen" | "vorsc
 const CLASS_TABS: readonly string[] = ["uebersicht", "aufgaben", "lernstand", "fragen", "lob", "einstellungen"];
 const ADMIN_TABS: readonly string[] = ["anmeldung", "benutzer", "meldungen", "vorschlaege", "feedback", "mcp", "rollen", "ferien", "schule", "pruefung", "notfall", "einladungen", "benachrichtigungen", "version"];
 
+/** Offenes Fenster in „Fehler und Runden“ */
+export type MyRoundsDialog = { run: string } | { blockId: string; code: string };
+
 export type Route =
   | { name: "home" }
   /** Kind: Unterseiten der Startseite (Hausaufgaben, Zum Üben, Frei üben) */
@@ -60,7 +63,8 @@ export type Route =
   /** Schüler:in und Lehrkraft: „Meine Rückmeldungen“ (Stand und Antworten auf eigene Meldungen) */
   | { name: "myFeedback" }
   /** Schüler:in: „Mein Fortschritt“ */
-  | { name: "myProgress" }
+  /** „Mein Fortschritt“; runden = Reiter „Fehler und Runden“, dialog = offenes Fenster (eine Runde oder ein Fehler) */
+  | { name: "myProgress"; view?: "runden"; dialog?: MyRoundsDialog }
   /** Lehrkraft: Stand einer Klasse in einem Trainingsplan bzw. einer Aufgabenserie (Kinder × Zeilen/Aufgaben) */
   | { name: "teacherPlanOverview"; classId: string; sheetId: string }
   | { name: "teacherSeriesOverview"; classId: string; worksheetId: string }
@@ -200,6 +204,10 @@ export function parseHash(hash: string): Route {
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "kind" && parts[4] && parts[5] === "gespraech" && parts.length === 6) return { name: "teacherTalkSheet", classId: third, studentId: parts[4], ...kidShow, ...(from ? { from } : {}), ...(["fuersgespraech", "hausaufgaben", "runden"].includes(query.get("bereich") ?? "") ? { tab: query.get("bereich") as StudentTab } : {}) };
   if (first === "rueckmeldungen" && parts.length === 1) return { name: "myFeedback" };
   if (first === "fortschritt" && parts.length === 1) return { name: "myProgress" };
+  if (first === "fortschritt" && second === "runden" && parts.length === 2) {
+    const run = query.get("runde"), blockId = query.get("uebung"), code = query.get("fehler");
+    return { name: "myProgress", view: "runden", ...(run ? { dialog: { run } } : blockId && code ? { dialog: { blockId, code } } : {}) };
+  }
   if (first === "kurse" && parts.length === 1) return { name: "courses" };
   if (first === "kurse" && second && parts.length === 2) return { name: "courseWorld", world: second };
   if (first === "kurse" && second && third && parts.length === 3) return { name: "courseChapter", world: second, chapterId: third };
@@ -342,6 +350,8 @@ export const href = {
   teacherStudent: (classId: string, studentId: string, tab: StudentTab = "kapitel", show: KidListFilter = "alle", extra: { from?: StudentFrom | null; history?: string | null } = {}) =>
     `#/lehrkraft/klasse/${enc(classId)}/kind/${enc(studentId)}${tab === "kapitel" ? "" : "/" + tab}` + queryOf([["zeigen", show === "alle" ? null : show], ["von", extra.from ? fromParam(extra.from) : null], ["uebung", extra.history]]),
   myProgress: () => "#/fortschritt",
+  /** Reiter „Fehler und Runden“; mit dialog das Fenster einer Runde oder eines Fehlers */
+  myRounds: (dialog?: MyRoundsDialog) => "#/fortschritt/runden" + (dialog ? "run" in dialog ? `?runde=${enc(dialog.run)}` : `?uebung=${enc(dialog.blockId)}&fehler=${enc(dialog.code)}` : ""),
   kurse: () => "#/kurse",
   kurseWelt: (world: string) => `#/kurse/${enc(world)}`,
   kurseKapitel: (world: string, chapterId: string) => `#/kurse/${enc(world)}/${enc(chapterId)}`,

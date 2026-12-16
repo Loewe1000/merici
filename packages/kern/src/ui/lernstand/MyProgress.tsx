@@ -3,7 +3,7 @@
 import { PraiseList, useMyPraise } from "../Praise";
 import type { PraiseCard } from "@app/src/shared/praise";
 import { Sk } from "../Skeleton";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { lernstandApp } from "@app/src/ui/lernstand.app";
 import { FREI_GESPERRT_TEXT } from "../freiRegel";
 import { Award, Bell, BookOpen, CalendarDays, ChevronRight, CircleCheck, EyeOff, Heart, Inbox, Lightbulb, LogOut, Settings, Sparkles, Sprout, Target, TreePalm } from "lucide-react";
@@ -18,8 +18,8 @@ import type { Level } from "@app/src/content/types";
 import { isSchoolDay } from "../../shared/schoolcalendar";
 import { StageChips } from "@app/src/ui/kid";
 import { errorMessage } from "@app/src/api";
-import { Dialog, ErrorBox, firstName } from "../common";
-import { href } from "@app/src/ui/router";
+import { Dialog, ErrorBox, firstName, Loading } from "../common";
+import { href, type MyRoundsDialog } from "@app/src/ui/router";
 import { useMyUnread } from "../Tickets";
 import { usePraiseFresh } from "../Praise";
 import { setCodec, useEntryState } from "../returnTo";
@@ -29,12 +29,39 @@ import { wdm } from "./parts";
 import { LeichtDavon } from "./leicht";
 import "./lernstand.css";
 import "./myprogress.css";
+import "./myrounds.css";
+
+// Rückschau mit allen Übungsansichten: erst laden, wenn der Reiter offen ist
+const MyRoundsView = lazy(() => import("./MyRounds").then((module) => ({ default: module.MyRoundsView })));
 
 /**
  * „Mein Fortschritt“ für Kinder. preview = Klasse (Kindersicht der Lehrkraft): Daten eines neutralen Beispielkindes,
  * kein Lob-Abruf, keine Kinder-Endpunkte.
  */
-export function MyProgressPage({ user, preview }: { user: User; preview?: { classId: string; niveau?: "gA" | "eA" } }) {
+export function MyProgressPage({ user, preview, view, dialog }: { user: User; preview?: { classId: string; niveau?: "gA" | "eA" }; /** Reiter aus der Adresse */ view?: "runden"; dialog?: MyRoundsDialog }) {
+  // Kindersicht der Lehrkraft: Links sind dort stillgelegt, der Reiter wechselt ohne Adresse
+  const [previewView, setPreviewView] = useState<"runden" | undefined>(undefined);
+  const runden = (preview ? previewView : view) === "runden";
+  return (
+    <main className="page kid-page ls ls-kid">
+      <div className="ls-kid-head">
+        <h1 className="hello">Hallo {firstName(user.name)}!</h1>
+      </div>
+      <nav className="mr-tabs" aria-label="Mein Fortschritt">
+        {([[undefined, "Überblick"], ["runden", "Fehler und Runden"]] as const).map(([key, label]) => {
+          const current = (key === "runden") === runden ? "page" : undefined;
+          return preview
+            ? <button key={label} type="button" aria-current={current} onClick={() => setPreviewView(key)}>{label}</button>
+            : <a key={label} aria-current={current} href={key ? href.myRounds() : href.myProgress()}>{label}</a>;
+        })}
+      </nav>
+      {runden ? <Suspense fallback={<Loading />}><MyRoundsView preview={!!preview} dialog={dialog} /></Suspense> : <Overview preview={preview} />}
+      <p className="ls-kid-foot"><EyeOff size={16} aria-hidden="true" /> Diese Seite sehen nur du und die Lehrkräfte deiner Klasse.</p>
+    </main>
+  );
+}
+
+function Overview({ preview }: { preview?: { classId: string; niveau?: "gA" | "eA" } }) {
   const [preset, setPreset] = useEntryState<RangePreset>("myProgress.preset", "jahr");
   const [data, setData] = useState<MyProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,12 +77,9 @@ export function MyProgressPage({ user, preview }: { user: User; preview?: { clas
   const praise = useMyPraise(!previewClassId);
   const ready = !!data && praise !== null;
   return (
-    <main className="page kid-page ls ls-kid">
+    <>
       <div className="ls-kid-head">
-        <div>
-          <h1 className="hello">Hallo {firstName(user.name)}!</h1>
-          <p className="muted">{preset === "jahr" ? "Das hast du seit den Sommerferien geschafft." : "Das hast du in den letzten 4 Wochen geschafft."}</p>
-        </div>
+        <p className="muted">{preset === "jahr" ? "Das hast du seit den Sommerferien geschafft." : "Das hast du in den letzten 4 Wochen geschafft."}</p>
         <div className="ls-kid-seg" role="radiogroup" aria-label="Zeitraum">
           <button type="button" role="radio" aria-checked={preset === "jahr"} onClick={() => setPreset("jahr")}>seit den Sommerferien</button>
           <button type="button" role="radio" aria-checked={preset === "4w"} onClick={() => setPreset("4w")}>letzte 4 Wochen</button>
@@ -64,8 +88,7 @@ export function MyProgressPage({ user, preview }: { user: User; preview?: { clas
       {error && <ErrorBox message={error} onRetry={() => void load()} />}
       {!ready && !error && <MyProgressSkeleton />}
       {data && praise && <Content data={data} praise={praise} />}
-      {(ready || error) && <p className="ls-kid-foot"><EyeOff size={16} aria-hidden="true" /> Diese Seite sehen nur du und die Lehrkräfte deiner Klasse.</p>}
-    </main>
+    </>
   );
 }
 

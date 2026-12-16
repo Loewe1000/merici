@@ -3,6 +3,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type { RangePreset } from "@app/src/shared/lernstand";
 import type { ClassInfo } from "@app/src/shared/api-types";
+import type { MyMistakeExample } from "../../shared/my-rounds";
 import type { StudentFrom } from "@app/src/ui/router";
 
 export interface LernstandApp {
@@ -21,6 +22,8 @@ export interface LernstandApp {
     /** „Häufige Fehler in dieser Übung“ auf der Übungsseite (BlockLevel) */
     BlockErrors: ComponentType<{ classId: string; classes: readonly ClassInfo[]; blockId: string; preset: RangePreset; kidFrom: StudentFrom }>;
   };
+  /** Eigenes Beispiel eines Kindes zu einem häufigen Fehler („Fehler und Runden“); fehlt: Karte ohne Beispiel */
+  MistakeExample?: ComponentType<{ example: MyMistakeExample }>;
   /** Reiter „Kurse“ (Kurs-Lernstand der Klasse); fehlt: kein Reiter */
   courses?: {
     icon: ReactNode;

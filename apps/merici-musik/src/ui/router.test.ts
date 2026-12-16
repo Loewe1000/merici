@@ -226,3 +226,12 @@ test("Kindersicht: Hausaufgaben öffnen (einzeln mit Anzahl und Stufe, aus mehre
   assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kindersicht/hausaufgabe/a1/x"), { name: "notFound" });
   assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/kindersicht/hausaufgabe/a1/5/9"), { name: "notFound" });
 });
+
+test("„Fehler und Runden“: Reiter und Fenster haben eigene Adressen", () => {
+  assert.equal(href.myRounds(), "#/fortschritt/runden");
+  assert.deepEqual(parseHash(href.myProgress()), { name: "myProgress" });
+  assert.deepEqual(parseHash(href.myRounds()), { name: "myProgress", view: "runden" });
+  assert.deepEqual(parseHash(href.myRounds({ run: "12" })), { name: "myProgress", view: "runden", dialog: { run: "12" } });
+  const fehler = { blockId: "runden-stelle", code: "nur die & ziffer" };
+  assert.deepEqual(parseHash(href.myRounds(fehler)), { name: "myProgress", view: "runden", dialog: fehler });
+});

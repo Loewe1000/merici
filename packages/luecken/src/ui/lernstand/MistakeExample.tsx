@@ -1,0 +1,41 @@
+// Eigenes Beispiel zu einem häufigen Fehler (Kinder, „Fehler und Runden“): der Schritt mit den eigenen Eingaben, was dabei
+// passiert ist, und auf Wunsch die richtige Lösung. Die Rückmeldung wird wie im Player neu berechnet, nicht gespeichert.
+import { useMemo, useState } from "react";
+import { Eye } from "lucide-react";
+import { checkStep, collectGaps } from "@app/src/content";
+import type { TaskLog } from "@app/src/shared/api-types";
+import { ContentView } from "@app/src/ui/content/ContentView";
+import { RichText } from "@app/src/ui/content/richText";
+import { StepSolution } from "@app/src/ui/RunLog";
+import type { MyMistakeExample } from "@schule/kern/src/shared/my-rounds";
+import { GapProvider } from "../content/gaps";
+
+export function MistakeExample({ example }: { example: MyMistakeExample }) {
+  const entry = example.entry as TaskLog;
+  const step = entry.task.steps[example.step];
+  const log = entry.steps[example.step];
+  const check = log?.checks[example.check];
+  const [solution, setSolution] = useState(false);
+  const gaps = useMemo(() => (step ? collectGaps(step) : []), [step]);
+  const indexOf = useMemo(() => { const map = new Map<object, number>(gaps.map((gap, index) => [gap, index])); return (gap: object) => map.get(gap) ?? -1; }, [gaps]);
+  const verdict = useMemo(() => {
+    if (!step || !check) return null;
+    try { const found = checkStep(step, check.inputs)[example.gap]; return found?.status === "error" ? found : null; } catch { return null; }
+  }, [step, check, example.gap]);
+  if (!step || !check) return null;
+  return (
+    <div className="mr-example">
+      <p className="mr-example-task"><RichText text={step.instruction} formulas /></p>
+      <p className="muted">Das hast du geantwortet:</p>
+      <div className="review-content">
+        <GapProvider value={{ indexOf, inputs: check.inputs, set: () => {}, active: null, activate: () => {}, marks: [], mode: "done", review: check.status }}>
+          <ContentView content={step.content} />
+        </GapProvider>
+      </div>
+      {verdict && (verdict.why || verdict.message) && <p className="mr-example-why"><b>Woran lag es?</b> <RichText text={verdict.why || verdict.message || ""} /></p>}
+      {solution
+        ? <div className="mr-example-solution"><h4>So ist es richtig</h4><StepSolution step={step} log={log} /></div>
+        : <button type="button" className="button secondary small" onClick={() => setSolution(true)}><Eye size={18} aria-hidden="true" /> Richtige Lösung zeigen</button>}
+    </div>
+  );
+}

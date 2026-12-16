@@ -266,3 +266,12 @@ test("Probearbeit: Liste, neu (mit und ohne Plan), Bearbeiten, Auswertung, Falsc
   assert.deepEqual(parseHash("#/probe/t1/ergebnis/x"), { name: "notFound" });
   assert.deepEqual(parseHash("#/probe/t1/etwas"), { name: "notFound" });
 });
+
+test("„Fehler und Runden“: Reiter und Fenster haben eigene Adressen", () => {
+  assert.equal(href.myRounds(), "#/fortschritt/runden");
+  assert.deepEqual(parseHash(href.myProgress()), { name: "myProgress" });
+  assert.deepEqual(parseHash(href.myRounds()), { name: "myProgress", view: "runden" });
+  assert.deepEqual(parseHash(href.myRounds({ run: "12" })), { name: "myProgress", view: "runden", dialog: { run: "12" } });
+  const fehler = { blockId: "runden-stelle", code: "nur die & ziffer" };
+  assert.deepEqual(parseHash(href.myRounds(fehler)), { name: "myProgress", view: "runden", dialog: fehler });
+});
