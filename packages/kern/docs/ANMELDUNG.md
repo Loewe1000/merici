@@ -572,6 +572,8 @@ Lehrkräfte, nach einer Anmeldung über IServ ebenso wie mit Anmeldecode. Das wi
   Klicken und Scrollen gedrosselt und fragt den Stand sonst nur ab. Zwei Minuten vor dem Ende (bei kurzen Fristen später) erscheint „Bist du noch da?“
   in allen offenen Tabs und Fächern, „Weiter“ in einem schließt die Frage überall. Nach dem Ende steht auf der Anmeldeseite, dass man länger nicht aktiv war.
 - *Begonnene Arbeit:* Vor der Frage sichert die Seite laufende Runden samt Eingaben, Kursstände, Klassenarbeiten und Entwürfe im Konto der Person.
+  Dazu gehören auch begonnene, noch ungeprüfte Level der Simulations-Kurse in Physik (Regler, Messtabelle, eingetippte Antwort, gewählte Antworten, Tipps).
+  Die Lehrkraft sieht davon nur „begonnen“, nicht die Eingaben. Sie werden gelöscht, sobald das Level geschafft ist. Ohne Konto-Sitzung gibt es diese Entwürfe nicht.
   Wer sich wieder anmeldet, macht dort weiter. Einer anderen Person zeigt der Tab nichts davon, auch Adresse und Verlauf der App sind geleert.
   Das gilt auch, wenn sich in einem anderen Tab jemand anderes angemeldet hat: Die Seite räumt auf und bittet dann um ein Neuladen.
   Eine Runde, in der noch nichts geprüft war, verwirft „Aufhören“ wieder.
@@ -583,7 +585,7 @@ Lehrkräfte, nach einer Anmeldung über IServ ebenso wie mit Anmeldecode. Das wi
   Abmelden auf der Startseite und in der Verwaltung (zusammen wenige Sekunden). Antwortet der Server nicht, bleibt die Person angemeldet und sieht
   einen Fehler. „Überall abmelden“ erreicht offene Seiten auf anderen Geräten nicht vorher: Dort gilt der zuletzt gesicherte Stand.
 - *Nirgends gespeichert* sind Texte, die es nur auf der offenen Seite gibt: geänderte Gesprächsbögen, das Blatt für den Elternabend, Rückmeldungen, Anträge,
-  Lob, Notizen und Kommentare, Hinweise zu Hausaufgaben, eingefügte Listen und Textfelder der Verwaltung (`useUngespeichert`). Sie werden absichtlich nicht gesichert, weil Geräte geteilt werden. „Bist du noch da?“ nennt sie in allen
+  Lob, Notizen und Kommentare, Hinweise zu Hausaufgaben, eingefügte Listen, Textfelder der Verwaltung und Messwerte aus dem freien Experimentieren (`useUngespeichert`). Sie werden absichtlich nicht gesichert, weil Geräte geteilt werden. „Bist du noch da?“ nennt sie in allen
   Tabs, und vor dem Abmelden von Hand fragt die Seite nach. Wer nicht antwortet, verliert sie mit dem Ablauf.
 - *Nur in diesem Browser* liegen ungespeicherte Änderungen der Werkstatt und Serien oder Pläne, die sich nicht speichern ließen (gesperrt, Konflikt, Fehler).
   Läuft die Anmeldung ab, bleiben sie für dieselbe Person liegen, andere sehen sie nicht. Jedes Abmelden von Hand löscht sie im Fach, auch die

@@ -1,0 +1,57 @@
+// Entwurf eines begonnenen Levels: was das Kind eingestellt, gemessen, gewählt und getippt hat, bevor es fertig ist. Reine Logik ohne React.
+// Gelesen wird streng: Der Entwurf kann aus einer älteren Fassung stammen, Unbrauchbares fällt weg, gesperrte Regler stehen immer auf dem Startwert.
+import { levelStart, type Auswahl, type ErklaerLevel, type KursLevel } from "../kern/kurs";
+import { tabelleAusJson } from "../kern/messtabelle";
+import type { Messtabelle, SimDef, SimZustand } from "../kern/typen";
+
+export interface LevelEntwurf {
+  zustand: SimZustand;
+  /** alle Zeilen, auch die eines anderen Aufbaus */
+  tabelle: Messtabelle;
+  /** eingetippte Antwort */
+  text: string;
+  wahl: number | null;
+  wahlFest: boolean;
+  begruendung: number | null;
+  ursache: number | null;
+  tipps: number;
+}
+
+/** Entwurf zum Sichern oder null, wenn noch nichts begonnen ist */
+export function levelEntwurf(def: SimDef, level: KursLevel, e: LevelEntwurf): LevelEntwurf | null {
+  const start = levelStart(def, level);
+  const verstellt = Object.keys(start).some((id) => e.zustand[id] !== start[id]);
+  const begonnen = verstellt || e.tabelle.zeilen.length > 0 || e.text.trim() !== "" || e.wahl !== null || e.begruendung !== null || e.ursache !== null || e.tipps > 0;
+  return begonnen ? e : null;
+}
+
+const option = (v: unknown, a: Auswahl | undefined): number | null => (a && Number.isInteger(v) && (v as number) >= 0 && (v as number) < a.optionen.length ? (v as number) : null);
+const objekt = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+
+export function levelAusEntwurf(def: SimDef, level: KursLevel, roh: unknown): LevelEntwurf | null {
+  const e = objekt(roh);
+  if (!e) return null;
+  const start = levelStart(def, level);
+  const gesperrt = new Set(level.setup.gesperrt);
+  const werte = objekt(e.zustand) ?? {};
+  const eigene = Object.entries(werte).filter((kv): kv is [string, number | boolean] => kv[0] in start && !gesperrt.has(kv[0]) && typeof kv[1] === typeof start[kv[0]]);
+  const ziel = level.ziel;
+  const wahl = option(e.wahl, ziel.typ === "vorhersage" ? ziel.vorhersage : undefined);
+  return levelEntwurf(def, level, {
+    zustand: def.normalisiere({ ...start, ...Object.fromEntries(eigene) }),
+    tabelle: tabelleAusJson(e.tabelle, def),
+    text: typeof e.text === "string" ? e.text.slice(0, 100) : "",
+    wahl,
+    wahlFest: wahl !== null && e.wahlFest === true,
+    begruendung: option(e.begruendung, ziel.typ === "vorhersage" ? ziel.begruendung : undefined),
+    ursache: option(e.ursache, ziel.typ === "fehlersuche" ? ziel.ursache : undefined),
+    tipps: typeof e.tipps === "number" ? Math.max(0, Math.min(level.tipps.length, Math.floor(e.tipps))) : 0,
+  });
+}
+
+/** Erklär-Level: gewählte Antworten je Frage */
+export const erklaerEntwurf = (wahl: (number | null)[]): { wahl: (number | null)[] } | null => (wahl.some((w) => w !== null) ? { wahl } : null);
+export function erklaerAusEntwurf(level: ErklaerLevel, roh: unknown): (number | null)[] | null {
+  const wahl = objekt(roh)?.wahl;
+  return Array.isArray(wahl) ? level.fragen.map((f, i) => option(wahl[i], f)) : null;
+}

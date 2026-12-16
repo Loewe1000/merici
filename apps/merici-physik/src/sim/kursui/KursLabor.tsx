@@ -1,6 +1,8 @@
 // Freies Experimentieren eines Kurses (#/kurs/<id>/labor): der Versuch ohne Aufgabe, alle Regler frei, Messtabelle und Auswertung an.
 // Die Lehrkraft schaltet es je Klasse frei (Server: course_labs, Zugang openLabCourseIds); es zählt keinen Fortschritt und meldet nichts.
+import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { RichText } from "../../ui/content/richText";
 import { istErklaer } from "../kern/kurs";
 import type { KursEintrag } from "../kurse";
@@ -15,6 +17,8 @@ function anregungen(kurs: KursEintrag): string[] {
 
 export function KursLabor({ kurs, vorschau = false }: { kurs: KursEintrag; /** Lehrkraft sieht die Seite, auch wenn sie für Kinder noch nicht freigeschaltet ist */ vorschau?: boolean }) {
   const ideen = anregungen(kurs);
+  const [messwerte, setMesswerte] = useState(false);
+  useUngespeichert(messwerte, "Messwerte aus dem freien Experimentieren sind nicht gespeichert und gehen verloren.");
   const navigation = (
     <>
       <a className="labor-chip" href={`#/kurs/${kurs.id}`}><ChevronLeft size={18} aria-hidden="true" /> Kurs</a>
@@ -29,6 +33,7 @@ export function KursLabor({ kurs, vorschau = false }: { kurs: KursEintrag; /** L
         tabelle
         auswertung
         spulendaten
+        onTabelle={(_, alle) => setMesswerte(alle.zeilen.length > 0)}
         levelId={`${kurs.id}:labor`}
         anzeigen={[]}
         labor={{

@@ -4,13 +4,14 @@
 //      Klappt das Senden nicht, bleibt der Stand in der Warteschlange und geht beim nächsten Versuch (Zeitgeber, nächstes Schreiben,
 //      Wiederkehr zum Tab) mit; beim Verlassen der Seite wird noch einmal gesendet.
 //   3. Lokaler Fortschritt (localStorage) wird beim ersten Laden einmal hochgeladen; danach benutzt ihn niemand mehr.
+//   4. Entwürfe begonnener Level (useEntwurf.ts) gehen nur auf Verlangen hinaus (beiSichern, Verlassen des Levels), und nur wenn der Server sie annimmt.
 //   Gäste und jeder Fehler beim Laden: Status „lokal“, die Kurse laufen wie bisher mit dem lokalen Speicher.
 import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
 import { profil } from "@schule/kern/src/shared/profil";
 import { currentSessionEpoch } from "../../api";
 import { localUserKey } from "../../ui/localData";
 import { KURSE } from "../kurse";
-import { ladeKursStand, sendeLevelStand, type KursZugang, type ServerLevelStand, type StandMeldung } from "./api";
+import { ladeKursStand, sendeEntwurf, sendeLevelStand, type KursZugang, type ServerLevelStand, type StandMeldung } from "./api";
 import type { FortschrittSpeicher, KursStand, LevelStand } from "./fortschritt";
 
 export type KursStatus = "neu" | "laedt" | "server" | "lokal";
@@ -24,10 +25,12 @@ interface Zustand {
   zugang: KursZugang | null;
   /** Level-id → Stand */
   stand: Map<string, LevelStand>;
+  /** Level-id → Entwurf als JSON, so wie er auf dem Server liegt; null = der Server sichert keine Entwürfe */
+  entwuerfe: Map<string, string> | null;
   laden: Promise<void> | null;
 }
 
-const neuerZustand = (person: string): Zustand => ({ person, status: "neu", zugang: null, stand: new Map(), laden: null });
+const neuerZustand = (person: string): Zustand => ({ person, status: "neu", zugang: null, stand: new Map(), entwuerfe: null, laden: null });
 
 let z: Zustand = neuerZustand(localUserKey());
 let version = 0;
@@ -146,12 +149,44 @@ export function ladeKursZustand(lokal: FortschrittSpeicher): Promise<void> {
     // noch nicht gesendete Änderungen gehen vor
     for (const [id, w] of wartend) zustand.stand.set(id, vereinige(zustand.stand.get(id), w.stand));
     zustand.zugang = antwort.access;
+    zustand.entwuerfe = antwort.entwuerfe ? new Map(antwort.entwuerfe.map((e) => [e.taskId, JSON.stringify(e.stand)])) : null;
     try { await ladeLokalesHoch(lokal, zustand); } catch { /* nächstes Mal */ }
     if (z !== zustand) return;
     zustand.status = "server";
     melde();
   })();
   return zustand.laden;
+}
+
+// ---- Entwürfe begonnener Level ----
+
+/** Gesicherter Entwurf der angemeldeten Person, ungeprüft (entwurf.ts prüft ihn) */
+export function leseEntwurf(levelId: string): unknown {
+  const json = aktuell().entwuerfe?.get(levelId);
+  return json ? (JSON.parse(json) as unknown) : null;
+}
+
+/** eine Sendung nach der anderen: Ein älterer Entwurf darf einen neueren nicht überholen */
+let kette: Promise<void> = Promise.resolve();
+
+/** Sicherung eines offenen Levels, gebunden an die Person und Anmeldung, mit der es geöffnet wurde: Danach sendet sie nichts mehr */
+export function entwurfSicherung(levelId: string): { sichere(stand: object | null): Promise<void> | undefined; offen(stand: object | null): boolean } {
+  const zustand = aktuell();
+  const epoche = currentSessionEpoch();
+  const liegt = (json: string) => (zustand.entwuerfe?.get(levelId) ?? "") === json;
+  return {
+    sichere(stand) {
+      if (!zustand.entwuerfe) return undefined;
+      const json = stand ? JSON.stringify(stand) : "";
+      kette = kette.then(async () => {
+        if (liegt(json) || aktuell() !== zustand || epoche !== currentSessionEpoch()) return;
+        if ((await sendeEntwurf(levelId, stand, epoche)) !== "ok") return; // bleibt offen, der nächste Anlass versucht es wieder
+        if (json) zustand.entwuerfe!.set(levelId, json); else zustand.entwuerfe!.delete(levelId);
+      });
+      return kette;
+    },
+    offen: (stand) => stand !== null && !liegt(JSON.stringify(stand)),
+  };
 }
 
 export function serverSpeicher(): FortschrittSpeicher {

@@ -61,8 +61,10 @@ export interface SimPlayerProps {
   /** Auswertung ohne fertiges Ergebnis (nur Steigung und Achsenabschnitt) */
   ergebnisVerbergen?: boolean;
   onZustand?: (z: SimZustand) => void;
-  /** Messtabelle des Kindes (für Kurs-Ziele „messreihe“) */
-  onTabelle?: (t: Messtabelle) => void;
+  /** Messtabelle zu Beginn (gesicherter Entwurf eines Levels) */
+  startTabelle?: Messtabelle;
+  /** Messtabelle des Kindes (für Kurs-Ziele „messreihe“): Zeilen des aktuellen Aufbaus, dazu alle Zeilen (auch ausgeblendete) */
+  onTabelle?: (t: Messtabelle, alle: Messtabelle) => void;
   /** Fehlersuche: Statuszeile und Messmeldungen nennen die Ursache nicht (das Kind soll sie finden) */
   fehlersuche?: boolean;
   /** als Laborplatz über den ganzen Bildschirm (Kurs-Level, Entwicklerseite) */
@@ -139,7 +141,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const def = simDef(props.simId)!;
   const gesperrt = props.gesperrt ?? [];
   const [z, setZ] = useState<SimZustand>(() => def.normalisiere({ ...def.start, ...props.start }));
-  const [tab, setTab] = useState<Messtabelle>(leereTabelle);
+  const [tab, setTab] = useState<Messtabelle>(() => props.startTabelle ?? leereTabelle());
   const [meldung, setMeldung] = useState("");
   const meldungSeit = useRef(0);
   const [modus, setModus] = useState<Modus>(props.modus ?? "real");
@@ -309,7 +311,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const sichtbar = useMemo(() => nurAufbau(tab, kennung), [tab, kennung]);
   const ausgeblendet = tab.zeilen.length - sichtbar.zeilen.length;
   // Kurs-Ziele sehen nur die Zeilen des aktuellen Aufbaus
-  useEffect(() => { onTabelle.current?.(sichtbar); }, [sichtbar]);
+  useEffect(() => { onTabelle.current?.(sichtbar, tab); }, [sichtbar, tab]);
   const spalten = def.spaltenFuer?.(z) ?? def.spalten;
   const angebot = useMemo(() => (props.auswertungen ? def.auswertungen.filter((a) => props.auswertungen!.includes(a.id)) : def.auswertungen).filter((a) => def.auswertungGilt?.(a.id, z) ?? true), [def, props.auswertungen, z]);
   const daten = def.datenFuer?.(z) ?? def.daten;

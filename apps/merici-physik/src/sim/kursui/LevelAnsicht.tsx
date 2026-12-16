@@ -13,6 +13,9 @@ import { SIMS } from "../registry";
 import type { Messtabelle, SimZustand } from "../kern/typen";
 import { SimPlayer } from "../ui/SimPlayer";
 import { Auswahl } from "./Auswahl";
+import { levelAusEntwurf, levelEntwurf } from "./entwurf";
+import { leseEntwurf } from "./serverSpeicher";
+import { useEntwurf } from "./useEntwurf";
 import { parseZahl } from "./zahl";
 import "./kursui.css";
 
@@ -21,17 +24,21 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   const ziel = level.ziel;
   const speicher = fortschrittSpeicher();
   const [alt] = useState<LevelStand | null>(() => speicher.lesen(kurs.id)[level.id] ?? null);
+  /** begonnenes Level von vorhin (nach dem Abmelden durch Inaktivität) */
+  const [entwurf] = useState(() => levelAusEntwurf(def, level, leseEntwurf(level.id)));
   const [neustart, setNeustart] = useState(0);
-  const [z, setZ] = useState<SimZustand>(() => levelStart(def, level));
-  const [tab, setTab] = useState<Messtabelle>({ zeilen: [] });
-  const [tipps, setTipps] = useState(0);
+  const [z, setZ] = useState<SimZustand>(() => entwurf?.zustand ?? levelStart(def, level));
+  const [tab, setTab] = useState<Messtabelle>(entwurf?.tabelle ?? { zeilen: [] });
+  /** auch Zeilen eines anderen Aufbaus, die gerade ausgeblendet sind */
+  const alleZeilen = useRef<Messtabelle>(tab);
+  const [tipps, setTipps] = useState(entwurf?.tipps ?? 0);
   const [pruefung, setPruefung] = useState<Pruefung | null>(null);
-  const [text, setText] = useState("");
-  const [wahl, setWahl] = useState<number | null>(null);
-  const [wahlFest, setWahlFest] = useState(false);
+  const [text, setText] = useState(entwurf?.text ?? "");
+  const [wahl, setWahl] = useState<number | null>(entwurf?.wahl ?? null);
+  const [wahlFest, setWahlFest] = useState(entwurf?.wahlFest ?? false);
   const [vorherErinnern, setVorherErinnern] = useState(false);
-  const [begruendung, setBegruendung] = useState<number | null>(null);
-  const [ursache, setUrsache] = useState<number | null>(null);
+  const [begruendung, setBegruendung] = useState<number | null>(entwurf?.begruendung ?? null);
+  const [ursache, setUrsache] = useState<number | null>(entwurf?.ursache ?? null);
   /** Auswahl, die beim letzten Prüfen galt: nur dann wird sie als richtig oder falsch markiert */
   const [geprueft, setGeprueft] = useState<{ begruendung: number | null; ursache: number | null } | null>(null);
   const [verstanden, setVerstanden] = useState<number | null>(null);
@@ -39,6 +46,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   const zBeimPruefen = useRef<SimZustand | null>(null);
   useEffect(() => { if (pruefung && !pruefung.ok && zBeimPruefen.current && zBeimPruefen.current !== z) setPruefung(null); }, [z, pruefung]);
   const geschafft = pruefung?.ok === true;
+  useEntwurf(level.id, () => (geschafft ? null : levelEntwurf(def, level, { zustand: z, tabelle: alleZeilen.current, text, wahl, wahlFest, begruendung, ursache, tipps })));
   const werkzeuge = level.setup.werkzeuge ?? [];
   const folge = useMemo(() => folgeLevel(kurs.kapitel, level.id), [kurs, level.id]);
   const nummer = nr ?? kurs.kapitel.flatMap((k) => k.level).findIndex((l) => l.id === level.id) + 1;
@@ -217,7 +225,8 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
       <SimPlayer
         key={neustart}
         simId={level.sim}
-        start={level.setup.start}
+        start={neustart === 0 && entwurf ? entwurf.zustand : level.setup.start}
+        startTabelle={neustart === 0 ? entwurf?.tabelle : undefined}
         gesperrt={vorhersagePhase ? alleRegler : level.setup.gesperrt}
         modus={level.setup.schema ? "schema" : "real"}
         tabelle={zeigeTabelle && !vorhersagePhase}
@@ -228,7 +237,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
         mindestMessungen={ziel.typ === "messreihe" || ziel.typ === "kontrollreihe" ? ziel.n : ziel.typ === "ergebnis" ? ziel.mindest : undefined}
         ergebnisVerbergen={level.setup.ergebnisVerbergen}
         onZustand={setZ}
-        onTabelle={setTab}
+        onTabelle={(t, alle) => { setTab(t); alleZeilen.current = alle; }}
         fehlersuche={ziel.typ === "fehlersuche"}
         anzeigen={level.anzeigen}
         levelId={level.id}

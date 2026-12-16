@@ -79,13 +79,21 @@ export const zeileLoeschen = (tab: Messtabelle, i: number): Messtabelle => ({ ze
 export function tabelleAusJson(roh: unknown, def: SimDef): Messtabelle {
   const zeilen = (roh as { zeilen?: unknown })?.zeilen;
   if (!Array.isArray(zeilen)) return leereTabelle();
-  const ids = def.spalten.map((s) => s.id);
-  const ableseIds = new Set(def.spalten.filter((s) => s.modus === "ablesen").map((s) => s.id));
   const zahl = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
   const out: Messtabelle["zeilen"] = [];
   for (const z of zeilen.slice(0, 30)) {
     const w = (z as { werte?: Record<string, unknown> })?.werte;
     if (!w || typeof w !== "object") continue;
+    const rohE = (z as { einstellung?: unknown }).einstellung;
+    let einstellung: Record<string, number | boolean> | undefined;
+    if (rohE && typeof rohE === "object" && !Array.isArray(rohE)) {
+      const e = Object.entries(rohE as Record<string, unknown>).filter((kv): kv is [string, number | boolean] => typeof kv[1] === "boolean" || zahl(kv[1]));
+      if (e.length > 0) einstellung = Object.fromEntries(e);
+    }
+    // Spalten wie beim Messen: Welche abgelesen werden, hängt von der Einstellung der Zeile ab (spaltenFuer)
+    const spalten = einstellung ? def.spaltenFuer?.(def.normalisiere({ ...def.start, ...einstellung })) ?? def.spalten : def.spalten;
+    const ids = spalten.map((s) => s.id);
+    const ableseIds = spalten.filter((s) => s.modus === "ablesen").map((s) => s.id);
     // Soll und Toleranz der Ablese-Spalten
     const rohAb = (z as { ablesen?: unknown }).ablesen;
     const ablesen: Record<string, AbleseSoll> = {};
@@ -98,14 +106,8 @@ export function tabelleAusJson(roh: unknown, def: SimDef): Messtabelle {
     // Ohne Ablese-Daten muss jede Spalte da sein; mit ihnen darf eine Ablese-Spalte noch fehlen (offene Zeile)
     if (ids.some((id) => !zahl(w[id]) && !(ablesen[id] && w[id] === undefined))) continue;
     const aufbau = (z as { aufbau?: unknown }).aufbau;
-    const rohE = (z as { einstellung?: unknown }).einstellung;
-    let einstellung: Record<string, number | boolean> | undefined;
-    if (rohE && typeof rohE === "object" && !Array.isArray(rohE)) {
-      const e = Object.entries(rohE as Record<string, unknown>).filter((kv): kv is [string, number | boolean] => typeof kv[1] === "boolean" || zahl(kv[1]));
-      if (e.length > 0) einstellung = Object.fromEntries(e);
-    }
     out.push({
-      werte: Object.fromEntries(ids.filter((id) => zahl(w[id])).map((id) => [id, w[id] as number])),
+      werte: Object.fromEntries([...new Set([...def.spalten.map((x) => x.id), ...ids])].filter((id) => zahl(w[id])).map((id) => [id, w[id] as number])),
       ...(typeof aufbau === "string" ? { aufbau } : {}),
       ...(einstellung ? { einstellung } : {}),
       ...(Object.keys(ablesen).length > 0 ? { ablesen } : {}),

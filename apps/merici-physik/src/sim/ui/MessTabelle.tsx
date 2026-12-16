@@ -8,6 +8,7 @@ import { SymbolMath } from "../../ui/content/symbolMath";
 import { auswerten, offeneAblesungen, zahlText, zahlTex, zeileGueltig } from "../kern/messtabelle";
 import { lupenTipp, type AbleseUrteil } from "../kern/ablese";
 import { parseZahl } from "../kursui/zahl";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { maxTicks, useSkala } from "./skala";
 import type { AuswertungDef, Messtabelle, SpaltenDef, Zeile } from "../kern/typen";
 import { klartext } from "./klartext";
@@ -39,6 +40,7 @@ const zeileOffen = (z: Zeile, spalten: readonly SpaltenDef[]): boolean => {
 /** Eingabefeld für eine Ablese-Spalte: leer, Komma erlaubt, Enter trägt ein; fokussiert, wenn die Zeile neu ist */
 function AbleseFeld({ spalte, fokus, onEintragen }: { spalte: SpaltenDef; fokus: boolean; onEintragen: (text: string) => void }) {
   const [text, setText] = useState("");
+  useUngespeichert(text.trim() !== "", "Ein abgelesener Wert ist noch nicht in die Messtabelle eingetragen und geht verloren.");
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { if (fokus) ref.current?.focus({ preventScroll: false }); }, [fokus]);
   return (

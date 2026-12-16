@@ -11,7 +11,7 @@ Die App erreicht alles mit `@schule/kurse/...`; das Paket erreicht Hubs der App 
 
 Der fachunabhängige Teil steht in `server/course-activity-core.ts` (`registerCourseActivity({ kidRoutes?, praise? })`). Die Datei `server/course-activity.ts` gibt die
 Programmier-Routen (`/api/course`) und das Lob „Kapitel geschafft“ dazu; Physik (`apps/merici-physik/server/activities.app.ts`) die Routen für im Browser geprüfte Kurse
-(`server/course-client-progress.ts`, `/api/simkurs/progress`) und `praise: false`. Tabellen für Apps ohne eigene Kurs-Migration: `courseSchemaSql` in `server/course-schema.ts`.
+(`server/course-client-progress.ts`, `/api/simkurs/progress`, mit Konto-Sitzung auch Entwürfe begonnener Level) und `praise: false`. Tabellen für Apps ohne eigene Kurs-Migration: `courseSchemaSql` in `server/course-schema.ts`.
 
 `server/course-activity.ts` ruft `registerActivity` (Kern: `server/activity-registry.ts`) auf: Routen (`/api/course`, Freigaben/Hausaufgaben/Lernstand der Lehrkraft),
 Kurs-Abgaben in „Zuletzt geübt“, aktive Kinder, Wochentage, gelöste Level, hängende Kinder, Live-Ansicht, Schulzahlen und das Lob „Kapitel geschafft“.

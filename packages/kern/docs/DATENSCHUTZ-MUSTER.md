@@ -147,6 +147,7 @@ sobald sie bearbeitet sind.
 Mit gemeinsamem Konto kommen diese Fristen hinzu (der Aufräumlauf des Betreibers wendet sie an):
 
 - Konto-Sitzungen laufen nach [30] Tagen ab (gleitend) und werden beim Abmelden und beim Aufräumen entfernt. Mit Abmelden nach Inaktivität enden sie im Browser ohne den Haken schon nach [45] Minuten ohne Eingabe; gespeichert wird dafür nur der Zeitpunkt der letzten Eingabe.
+- Begonnene Kurs-Level (Einstellungen, Messwerte, noch ungeprüfte Antworten) werden in Physik im Konto des Kindes gesichert, damit nach dem Abmelden nichts verloren geht. Sie werden gelöscht, sobald das Level geschafft ist, sonst mit dem Lernstand. Die Lehrkraft sieht nur, dass ein Level begonnen ist.
 - Die Zuordnung der Fach-Sitzungen zur Konto-Sitzung (`konto__fach_sitzung`) wird beim Aufräumen gelöscht, sobald es die Fach-Sitzung nicht mehr gibt.
 - Der Vermerk, in welcher Anmeldung ein Gerät Mitteilungen eingeschaltet hat (`konto__abo_anmeldung`, nur Hashes, kein Name), wird mit dem Abo gelöscht, sonst nach 400 Tagen.
 - Das Protokoll des Kontos (Verknüpfen, Trennen, Sperren, Klassenleitung, Rollen, Rechte, Schuleinstellungen, jeweils mit der Kennung der handelnden Person) und das Zugriffsprotokoll der Übersichten werden nach 180 Tagen gelöscht.

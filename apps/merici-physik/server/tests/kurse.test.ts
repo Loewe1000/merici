@@ -13,7 +13,7 @@ import { all, get, openDatabase, run, type Db } from "../db.ts";
 import { provisionUser, type ProvisioningOptions } from "../provisioning.ts";
 import { catalog as kursKatalog } from "../course-catalog.app.ts";
 import { KURSE } from "../../src/sim/kurse.ts";
-import { MAX_ATTEMPTS } from "@schule/kurse/server/course-client-progress.ts";
+import { MAX_ATTEMPTS, MAX_DRAFT_CHARS } from "@schule/kurse/server/course-client-progress.ts";
 import type { Level } from "../../src/content/types.ts";
 
 const options: ProvisioningOptions = {
@@ -363,4 +363,66 @@ test("Freies Experimentieren: fehlt course_labs auf einer bestehenden Datenbank,
   const on = await v.json<{ labs: string[] }>("t", "POST", `/api/classes/${v.k5a}/course/labs`, { courseId: kurs.id }, 201);
   assert.deepEqual(on.labs, [kurs.id]);
   assert.equal(all<{ name: string }>(v.db, "SELECT name FROM sqlite_master WHERE name = 'course_labs'").length, 1);
+});
+
+// ---- Entwürfe begonnener Level (Abmelden nach Inaktivität) ----
+
+const MIT_KONTO = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", FAECHER: "mathe,physik,informatik,musik" };
+async function mitUmgebung(env: Record<string, string | undefined>, f: () => Promise<void>) {
+  const alt = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  const setze = (e: Record<string, string | undefined>) => { for (const [k, v] of Object.entries(e)) if (v === undefined) delete process.env[k]; else process.env[k] = v; };
+  setze(env);
+  try { await f(); } finally { setze(alt); }
+}
+type MitEntwurf = Standing & { entwuerfe?: { taskId: string; stand: unknown }[] };
+const entwurfUrl = (level: string) => `/api/simkurs/progress/${level}/entwurf`;
+
+test("Entwurf: gesichert nur für die eigene Person und nur in freigegebenen Leveln; null löscht, Schaffen löscht", () => mitUmgebung(MIT_KONTO, async () => {
+  const w = world();
+  const lies = async (who: "s" | "s2" | "t") => (await w.json<MitEntwurf>(who, "GET", "/api/simkurs/progress")).entwuerfe;
+  const sichere = async (who: "s" | "s2" | "t", level: string, stand: unknown) => (await w.req(who, "PUT", entwurfUrl(level), { stand })).status;
+  assert.deepEqual(await lies("s"), []);
+  assert.equal(await sichere("s", L1, { text: "1,76" }), 403, "nicht freigegeben");
+  await w.release("course", [kurs.id], [w.ids.s]);
+  assert.equal(await sichere("s", L1, { text: "1,7" }), 200);
+  assert.equal(await sichere("s", L1, { text: "1,76" }), 200);
+  assert.equal(await sichere("s", FREMD, { text: "1" }), 403, "anderer Kurs bleibt zu");
+  assert.equal(await sichere("s2", L1, { text: "9" }), 403, "Freigabe gilt nur für das andere Kind");
+  assert.deepEqual(await lies("s"), [{ taskId: L1, stand: { text: "1,76" } }]);
+  assert.deepEqual(await lies("s2"), []);
+  assert.deepEqual(await lies("t"), []);
+  // Lehrkraft: „begonnen“, aber nie die ungeprüften Eingaben
+  const detail = await (await w.req("t", "GET", `/api/classes/${w.k5a}/course/student/${w.ids.s}/task/${L1}`)).text();
+  assert.equal((JSON.parse(detail) as { draft: unknown }).draft, null);
+  assert.ok(!detail.includes("1,76"));
+  // ein Versuch ohne Erfolg lässt den Entwurf stehen, ein geschafftes Level braucht ihn nicht mehr
+  await w.put("s", L1, { geschafft: false, versuche: 1, tipps: 0 });
+  assert.equal((await lies("s"))!.length, 1);
+  await w.put("s", L1, { geschafft: true, versuche: 2, tipps: 0 });
+  assert.deepEqual(await lies("s"), []);
+  assert.equal(await sichere("s", L2, { text: "1" }), 200);
+  assert.equal(await sichere("s", L2, null), 200);
+  assert.deepEqual(await lies("s"), []);
+  // ältere Fassung des Levels: nicht mehr ausgeliefert
+  await sichere("s", L2, { text: "1" });
+  run(w.db, "UPDATE course_drafts SET version = 99");
+  assert.deepEqual(await lies("s"), []);
+  for (const stand of [undefined, "x", 3, ["x"]]) assert.equal(await sichere("s", L2, stand), 400);
+  assert.equal(await sichere("s", L2, { text: "x".repeat(MAX_DRAFT_CHARS) }), 413);
+  assert.equal(await sichere("s", "gibt-es-nicht", { text: "1" }), 404);
+  // Person gelöscht: Entwürfe weg
+  run(w.db, "DELETE FROM users WHERE id = ?", w.ids.s);
+  assert.equal(get<{ n: number }>(w.db, "SELECT COUNT(*) AS n FROM course_drafts")!.n, 0);
+}));
+
+test("Entwurf: ohne Konto-Sitzung und im Einzel-Container wie vorher, keine Route, kein Feld", async () => {
+  for (const env of [{ ...MIT_KONTO, KONTO_SITZUNG: undefined }, { ...MIT_KONTO, FAECHER: undefined }, { ...MIT_KONTO, FAECHER: "physik" }, { ...MIT_KONTO, FAECHER: "mathe,musik" }]) {
+    await mitUmgebung(env, async () => {
+      const w = world();
+      await w.release("course", [kurs.id]);
+      assert.equal((await w.req("s", "PUT", entwurfUrl(L1), { stand: { text: "1" } })).status, 404);
+      assert.ok(!("entwuerfe" in (await w.json<MitEntwurf>("s", "GET", "/api/simkurs/progress"))));
+      assert.equal(get<{ n: number }>(w.db, "SELECT COUNT(*) AS n FROM course_drafts")!.n, 0);
+    });
+  }
 });

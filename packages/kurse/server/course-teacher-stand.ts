@@ -214,7 +214,8 @@ export function studentTaskDetail(db: Db, classId: string, studentId: string, ta
     task: { id: task.id, title: task.title, concept: task.concept, version: task.version ?? 1, chapterId: task.chapterId, chapterTitle: chapter?.title, course: WORLD_OF_TASK.get(task.id) ?? "garten", pflicht: catalog.isPflicht(task), tipCount: tipCountOf(task.id) },
     cell: state === "none" ? null : cell,
     state,
-    draft: draftRow && draftRow.version === versionOf(taskId)
+    // Simulations-Level: ungeprüfte Eingaben bleiben beim Kind, die Lehrkraft sieht nur „begonnen“ (state)
+    draft: draftRow && draftRow.version === versionOf(taskId) && draftRow.language !== "sim"
       ? { language: draftRow.language, source: draftRow.source, program: parseJson(draftRow.program_json), workspace: parseJson(draftRow.workspace_json), worldSeed: draftRow.world_seed, updatedAt: draftRow.updated_at, version: draftRow.version }
       : null,
     attempts,

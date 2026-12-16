@@ -12,6 +12,9 @@ import type { KursEintrag } from "../kurse";
 import { aktualisiere, folgeLevel, type LevelStand } from "./fortschritt";
 import { fortschrittSpeicher } from "./speicher";
 import { Auswahl } from "./Auswahl";
+import { erklaerAusEntwurf, erklaerEntwurf } from "./entwurf";
+import { leseEntwurf } from "./serverSpeicher";
+import { useEntwurf } from "./useEntwurf";
 import "./kursui.css";
 import "./erklaer.css";
 
@@ -68,11 +71,12 @@ function Block({ b }: { b: ErklaerBlock }) {
 export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = false }: { kurs: KursEintrag; kapitel: KursKapitel; level: ErklaerLevel; /** Nummer im ganzen Kurs (über alle Kapitel gezählt) */ nummer?: number; /** Lehrkraft sieht die Seite als Vorschau */ vorschau?: boolean }) {
   const speicher = fortschrittSpeicher();
   const [alt] = useState<LevelStand | null>(() => speicher.lesen(kurs.id)[level.id] ?? null);
-  const [wahl, setWahl] = useState<(number | null)[]>(() => level.fragen.map(() => null));
+  const [wahl, setWahl] = useState<(number | null)[]>(() => erklaerAusEntwurf(level, leseEntwurf(level.id)) ?? level.fragen.map(() => null));
   /** Auswahl beim letzten Prüfen: nur sie wird als richtig oder falsch markiert, bis das Kind etwas ändert */
   const [geprueft, setGeprueft] = useState<(number | null)[] | null>(null);
   const [meldung, setMeldung] = useState<"leer" | "nein" | null>(null);
   const [geschafft, setGeschafft] = useState(false);
+  useEntwurf(level.id, () => (geschafft ? null : erklaerEntwurf(wahl)));
   const folge = useMemo(() => folgeLevel(kurs.kapitel, level.id), [kurs, level.id]);
   const nummer = nr ?? kurs.kapitel.flatMap((k) => k.level).findIndex((l) => l.id === level.id) + 1;
   const fertigEl = useRef<HTMLElement>(null);
