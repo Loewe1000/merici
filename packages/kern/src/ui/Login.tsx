@@ -10,7 +10,8 @@ import { profil } from "../shared/profil";
 import { startUrl } from "../shared/start";
 import { AnmeldeKnoepfe } from "./AnmeldeKnoepfe";
 import { GeraetHaken, useHaken } from "./GeraetHaken";
-import { frageStandOhneFach, geraetWert, LEERLAUF_SEITE, mitGeraet, rufeAndereTabs, useLeerlauf, vorAbmelden } from "./leerlauf";
+import { LeerlaufHinweis } from "./LeerlaufHinweis";
+import { frageStandOhneFach, geraetWert, LEERLAUF_HINWEIS, LEERLAUF_SEITE, mitGeraet, rufeAndereTabs, useLeerlauf, vorAbmelden } from "./leerlauf";
 import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingCodeKind, pendingLoginCode, zurStartseiteNachCode, type CodeKind } from "./loginCodeFragment";
 import type { InvitationRedeemed, InvitationRole } from "../shared/invitation-types";
 import "./login-codes.css";
@@ -135,7 +136,9 @@ export function LoginScreen({ config, configError, notice: hinweis, onRetryConfi
         {config && config.schoolName && config.schoolName !== profil.name && <p className="login-school">{config.schoolName}</p>}
         <p className="login-lead">{profil.loginLead}</p>
 
-        {notice && <p className="notice notice-info" role="status">{notice}</p>}
+        {notice && (notice.startsWith(LEERLAUF_HINWEIS)
+          ? <LeerlaufHinweis erster={LEERLAUF_HINWEIS}>{notice.slice(LEERLAUF_HINWEIS.length).trim()}</LeerlaufHinweis>
+          : <p className="notice notice-info" role="status">{notice}</p>)}
         {!config && !configError && <Loading />}
         {configError && <ErrorBox message={configError} onRetry={onRetryConfig} />}
 
@@ -150,12 +153,13 @@ export function LoginScreen({ config, configError, notice: hinweis, onRetryConfi
           </div>
         )}
 
+        {/* vor den Knöpfen: Der Haken muss sitzen, bevor man auf „Anmelden“ tippt */}
+        {config && codeKind === null && (config.sso.enabled || config.invitations) && !keineZuordnung && <GeraetHaken an={bleiben} setze={setBleiben} />}
         {/* ein Knopf je Anmeldeanbieter, ohne Anbieter der Hinweis mit Link zur Einrichtung (AnmeldeKnoepfe.tsx);
             mit Einladungen ohne Anbieter (schon eingerichtet) steht statt des Hinweises nur „Mit Einladungscode anmelden“ */}
         {config && codeKind === null && !(config.invitations && !config.sso.enabled && !config.demo && config.setupUrl !== "/einrichtung") && (
           <AnmeldeKnoepfe sso={config.sso} setupUrl={config.setupUrl} demo={config.demo} fallbackHref={ISERV_LOGIN_URL} geraet={geraetFuerIserv} />
         )}
-        {config && codeKind === null && (config.sso.enabled || config.invitations) && !keineZuordnung && <GeraetHaken an={bleiben} setze={setBleiben} />}
         {config?.sso.enabled && config.kontoSitzung && codeKind === null && !keineZuordnung && (
           <p className="login-konto-hinweis">{leerlaufMinuten() > 0 ? "Mit IServ bist du gleich in allen Fächern angemeldet." : "Mit IServ bleibst du in allen Fächern angemeldet."}</p>
         )}
@@ -213,6 +217,8 @@ export function LoginScreen({ config, configError, notice: hinweis, onRetryConfi
             <GeraetHaken an={bleiben} setze={setBleiben} />
             <div className="login-code-actions">
               <button type="submit" className="button primary" autoFocus={!!fromQr && !nameFor} disabled={codeBusy || !ready}>{codeBusy ? "Einen Moment …" : "Anmelden"}</button>
+              {/* warum der Knopf noch grau ist (nur mit gemeinsamer Anmeldung, sonst bleibt die Seite wie vorher) */}
+              {config.kontoSitzung && !ready && !nameFor && !fromQr && <p className="login-code-fehlt">Gib zuerst den ganzen Code ein.</p>}
               {!(fromQr && code === fromQr) && (
                 <button type="button" className="link-button login-code-alt login-code-zurueck" disabled={codeBusy} onClick={closeCode}>
                   {!invite && config.sso.enabled ? "Mit IServ anmelden" : "Zurück"}

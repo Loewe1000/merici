@@ -166,18 +166,22 @@
       knopf.setAttribute("type", "button");
       knopf.className = "abmelden";
       knopf.textContent = "Abmelden";
+      if (z.ueberall) symbol(dokument, knopf, ABMELDEN);
       var abmelder = (optionen && optionen.abmelden) || abmelden;
       var neuLaden = (optionen && optionen.neuLaden) || function () { if (global.location) global.location.reload(); };
+      var ruhe = function () {
+        knopf.disabled = false;
+        knopf.textContent = "Abmelden";
+        if (z.ueberall) symbol(dokument, knopf, ABMELDEN);
+      };
       var los = function (ueberall) {
         knopf.disabled = true;
         knopf.textContent = "Einen Moment …";
         (ueberall ? abmelder(abmeldeFach, true) : abmelder(abmeldeFach)).then(function (ab) {
           if (ab !== false) return neuLaden();
-          knopf.disabled = false;
-          knopf.textContent = "Abmelden";
+          ruhe();
         }, function () {
-          knopf.disabled = false;
-          knopf.textContent = "Abmelden";
+          ruhe();
           zeile.setAttribute("data-fehler", "");
           var hinweis = dokument.createElement("span");
           hinweis.className = "abmelden-fehler";
@@ -203,12 +207,31 @@
     }
   }
 
-  /** „Überall abmelden“ (folgenreicher: alle Geräte), als Link unauffälliger als „Abmelden“; fragt vorher nach (Dialog aus sitzung.js, sonst der des Browsers) */
+  // dieselben Symbole wie in Mein Konto und im Menü der Fächer (lucide: log-out, monitor-smartphone)
+  var ABMELDEN = ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "m16 17 5-5-5-5", "M21 12H9"];
+  var UEBERALL = ["M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8", "M10 19v-3.96 3.15", "M7 19h5", "M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"];
+  /** Symbol vor die Beschriftung eines Knopfs setzen */
+  function symbol(dokument, knopf, pfade) {
+    if (!dokument.createElementNS) return;
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = dokument.createElementNS(NS, "svg");
+    var werte = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" };
+    for (var k in werte) svg.setAttribute(k, werte[k]);
+    for (var i = 0; i < pfade.length; i++) {
+      var p = dokument.createElementNS(NS, "path");
+      p.setAttribute("d", pfade[i]);
+      svg.appendChild(p);
+    }
+    knopf.insertBefore(svg, knopf.firstChild);
+  }
+
+  /** „Überall abmelden“ (folgenreicher: alle Geräte), Symbol und Warnfarbe wie in Mein Konto; fragt vorher nach (Dialog aus sitzung.js, sonst der des Browsers) */
   function ueberallKnopf(dokument, z, los, frage) {
     var knopf = dokument.createElement("button");
     knopf.setAttribute("type", "button");
     knopf.className = "abmelden ueberall";
     knopf.textContent = "Überall abmelden";
+    symbol(dokument, knopf, UEBERALL);
     knopf.addEventListener("click", function () {
       // erst beim Tippen nachsehen: Der Knopf steht manchmal schon da, bevor sitzung.js geladen ist
       var frag = frage || global.mericiFrageUeberall || function () { return Promise.resolve(global.confirm("Überall abmelden? Die Anmeldung endet in allen Fächern und auf allen Geräten.")); };

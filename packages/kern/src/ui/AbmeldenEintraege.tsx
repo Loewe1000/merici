@@ -46,7 +46,8 @@ export function AbmeldenEintraege({ onLogout, close, lehrkraft = false }: { onLo
         </span>
       )}
       {fehler && <p className="konto-menue-text" role="alert">{fehler}</p>}
-      {iserv && kontoSitzungAktiv() && <p className="konto-menue-text muted">{iservText(lehrkraft)}</p>}
+      {/* bleibt auch im Menü: „Abmelden“ fragt nicht nach, sonst stünde der Hinweis fürs geteilte Gerät nirgends auf diesem Weg */}
+      {iserv && kontoSitzungAktiv() && <><hr className="menu-sep" /><p className="konto-menue-text konto-menue-iserv muted">{iservText(lehrkraft)}</p></>}
     </>
   );
 }

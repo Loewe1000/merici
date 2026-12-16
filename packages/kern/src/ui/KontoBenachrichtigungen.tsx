@@ -57,8 +57,8 @@ export function KontoBenachrichtigungen({ faecher = [], student = false }: { fae
     <section aria-labelledby="konto-mitteilungen-titel" className="konto-mitteilungen">
       <h2 id="konto-mitteilungen-titel" className="konto-titel">Mitteilungen</h2>
       <p className="konto-text">
-        Mitteilungen erscheinen auf deinen Geräten wie bei anderen Apps. Ein Schalter gilt für alle deine Fächer.
-        {nochOffen && " Solange du einen Schalter nicht umlegst, gilt in jedem Fach dessen eigene Einstellung."}
+        Ein Schalter gilt für alle deine Fächer.{(liste?.faecher.length ?? 0) > 1 && " Einzelne Fächer kannst du anders einstellen."}
+        {nochOffen && " Ohne deine Wahl gilt die Einstellung im Fach."}
       </p>
       {liste && liste.ohneKonto.length > 0 && (
         <p className="konto-text konto-nebentext">

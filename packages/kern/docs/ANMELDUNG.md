@@ -549,7 +549,7 @@ dieses Geräts enden. „Überall abmelden“ (`POST /api/konto/abmelden-ueberal
 Sitzungen und Push-Abos auf allen anderen Geräten nicht mehr. In einem Fach ohne Konto-Sitzung wirkt beides wie vorher nur hier. Die IServ-Sitzung im Browser bleibt bestehen; mit `OIDC_NACH_ABMELDEN` fragt IServ beim nächsten
 Anmelden im selben Browser (8 Stunden lang gemerkt) wieder nach dem Passwort. Ohne den Schalter weist „Mein Konto“ darauf hin, aber nur nach
 einer Anmeldung über den IServ der `.env` (nicht bei Code-Kindern ohne IServ, lokalen Konten und Anbietern aus der Verwaltung). „Überall abmelden“ fragt
-in Mein Konto, im Menü, auf der Startseite und in der Verwaltung mit demselben Dialog nach (`frageUeberall` in `leerlauf-kern.mjs`); Menü, Startseite und Dialog nennen
+in Mein Konto, im Menü, auf der Startseite und in der Verwaltung (dort im Menü „Mehr“ neben „Abmelden“) mit demselben Dialog nach (`frageUeberall` in `leerlauf-kern.mjs`); Menü, Startseite und Dialog nennen
 unter derselben Bedingung, dass IServ angemeldet bleibt. Ohne Konto-Person
 (etwa ein Code-Kind ohne Zuordnung) bleibt es beim einfachen Abmelden in diesem Fach.
 
@@ -572,7 +572,7 @@ Lehrkräfte, nach einer Anmeldung über IServ ebenso wie mit Anmeldecode. Das wi
   Schalter kann ein Klick auf „Mit IServ anmelden“ ins vorige Konto führen, solange IServ im selben Browser noch offen ist.
 - *Was die Seiten tun:* Fächer, Verwaltung und Startseite nutzen denselben Baustein (`packages/kern/src/leerlauf/leerlauf-kern.mjs`). Er meldet Tippen,
   Klicken und Scrollen gedrosselt und fragt den Stand sonst nur ab. Zwei Minuten vor dem Ende (bei kurzen Fristen später) erscheint „Bist du noch da?“
-  in allen offenen Tabs und Fächern, „Weiter“ in einem schließt die Frage überall. Nach dem Ende steht auf der Anmeldeseite, dass man länger nicht aktiv war und dass Angefangenes gesichert ist. Standen noch Texte offen, die nirgends
+  in allen offenen Tabs und Fächern, „Weiter“ in einem schließt die Frage überall. Nach dem Ende steht auf der Anmeldeseite, dass man länger nicht aktiv war, dass Angefangenes gesichert ist und dass die letzten Eingaben fehlen können. Standen noch Texte offen, die nirgends
   gespeichert werden, sagt der Hinweis im Fach auch das. Der Haken nennt die eingestellte Frist.
 - *Begonnene Arbeit:* Vor der Frage sichert die Seite laufende Runden samt Eingaben, Kursstände, Klassenarbeiten und Entwürfe im Konto der Person.
   Dazu gehören auch begonnene, noch ungeprüfte Level der Simulations-Kurse in Physik (Regler, Messtabelle, eingetippte Antwort, gewählte Antworten, Tipps).

@@ -356,6 +356,8 @@ const insBild = (seite, ort) => seite.locator(ort).first().evaluate((e) => e.scr
 const ueberallFragen = (bereich) => async (seite) => { await seite.locator(bereich).getByText("Überall abmelden", { exact: true }).first().click(); await seite.locator("dialog.leerlauf-ueberall").waitFor({ timeout: 10000 }); await seite.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await seite.waitForTimeout(600); };
 /** Text der gemeinsamen Rückfrage (frageUeberall in leerlauf-kern.mjs) */
 const RUECKFRAGE = /Überall abmelden\?[\s\S]*auf allen Geräten/;
+/** Menü neben „Abmelden“ im Kopf der Verwaltung */
+const mehrOeffnen = (seite) => seite.locator(".vw-kopf .vw-mehr .pop-button").click();
 const menueUeberall = async (seite) => { await menueOeffnen(seite); await ueberallFragen(".user-menu .pop")(seite); };
 const beideKnoepfe = /Abmelden[\s\S]*Überall abmelden/;
 /** angefangene Übung (Runde mit Stufe 1) mit einer Eingabe, die noch nicht geprüft ist */
@@ -397,17 +399,17 @@ const ABMELDEN = [
   { id: "abmelden-startseite", rolle: "kind", pfad: "/", seite: "19 Startseite eines Kindes, beide Abmelde-Knöpfe", zeigt: beideKnoepfe },
   { id: "abmelden-startseite-frage", rolle: "kind", pfad: "/", seite: "19 Startseite eines Kindes, Rückfrage „Überall abmelden“", schritt: ueberallFragen(".anmeldezustand"), ansicht: true, zeigt: RUECKFRAGE },
   // Lehrkraft
-  { id: "frage-lehrkraft", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 „Noch da?“ auf der Lehrkraft-Seite", schritt: frageDa(), ansicht: true, zeigt: /Noch da\?/ },
+  { id: "frage-lehrkraft", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 „Bist du noch da?“ auf der Lehrkraft-Seite", schritt: frageDa(), ansicht: true, zeigt: /Bist du noch da\?/ },
   { id: "abgelaufen-lehrkraft", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 Hinweis nach dem Ablauf, von der Lehrkraft-Seite", schritt: abgelaufen(), erwartet: "abgelaufen" },
   { id: "abmelden-menue", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 Menü der Lehrkraft mit „Abmelden“ und „Überall abmelden“", schritt: menueOeffnen, ansicht: true, zeigt: beideKnoepfe },
   { id: "abmelden-menue-frage", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 Menü der Lehrkraft, Rückfrage „Überall abmelden“", schritt: menueUeberall, ansicht: true, zeigt: RUECKFRAGE },
   { id: "abmelden-konto", rolle: "lehrkraft", pfad: hash("/konto"), seite: "19 Mein Konto einer Lehrkraft, beide Abmelde-Knöpfe", schritt: (seite) => insBild(seite, ".konto-aktionen"), ansicht: true, zeigt: beideKnoepfe },
   { id: "abmelden-startseite", rolle: "lehrkraft", pfad: "/", seite: "19 Startseite einer Lehrkraft, beide Abmelde-Knöpfe", zeigt: beideKnoepfe },
   // Verwaltung
-  { id: "frage-verwaltung", rolle: "admin", pfad: vw(), seite: "19 „Noch da?“ in der Verwaltung", schritt: frageDa(), ansicht: true, zeigt: /Noch da\?/ },
+  { id: "frage-verwaltung", rolle: "admin", pfad: vw(), seite: "19 „Sind Sie noch da?“ in der Verwaltung", schritt: frageDa(), ansicht: true, zeigt: /Sind Sie noch da\?/ },
   { id: "abgelaufen-verwaltung", rolle: "admin", pfad: vw(), seite: "19 Hinweis nach dem Ablauf in der Verwaltung", schritt: abgelaufen(), erwartet: "abgelaufen" },
-  { id: "abmelden-verwaltung", rolle: "admin", pfad: vw(), seite: "19 Verwaltung, beide Abmelde-Knöpfe im Kopf", ansicht: true, zeigt: beideKnoepfe },
-  { id: "abmelden-verwaltung-frage", rolle: "admin", pfad: vw(), seite: "19 Verwaltung, Rückfrage „Überall abmelden“", schritt: ueberallFragen(".vw-kopf"), ansicht: true, zeigt: RUECKFRAGE },
+  { id: "abmelden-verwaltung", rolle: "admin", pfad: vw(), seite: "19 Verwaltung, „Abmelden“ im Kopf und „Überall abmelden“ im Menü daneben", schritt: mehrOeffnen, ansicht: true, zeigt: beideKnoepfe },
+  { id: "abmelden-verwaltung-frage", rolle: "admin", pfad: vw(), seite: "19 Verwaltung, Rückfrage „Überall abmelden“", schritt: async (seite) => { await mehrOeffnen(seite); await ueberallFragen(".vw-mehr .pop")(seite); }, ansicht: true, zeigt: RUECKFRAGE },
   { id: "mitteilungen-ohne-kinder", rolle: "admin", pfad: vw("/einstellungen/mitteilungen"), seite: "19 Einstellungen, Mitteilungen ohne die Arten der Kinder", zeigt: /schalten nur die Kinder selbst ein/ },
 ];
 

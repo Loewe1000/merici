@@ -15,8 +15,8 @@ export { rufeAndereTabs, vorAbmelden };
 
 const PFAD = "/api/konto/aktivitaet";
 export const LEERLAUF_HINWEIS = "Du warst länger nicht aktiv und wurdest abgemeldet.";
-/** Zweiter Satz nach dem Ablauf, gleich auf der Startseite (apps/merici-alle/start/index.html). Die Fächer sichern Runden und Entwürfe vor dem Ende. */
-const ANGEFANGENES = "Was du angefangen hast, ist gesichert. Melde dich wieder an, dann kannst du weitermachen.";
+/** Zweiter Teil nach dem Ablauf, gleich auf der Startseite (apps/merici-alle/start/index.html). Die Fächer sichern Runden und Entwürfe vor dem Ende; was danach noch kam (Gerät zugeklappt, keine Verbindung), kann fehlen. */
+const ANGEFANGENES = "Angefangenes ist gesichert. Was du ganz zuletzt eingegeben hast, kann fehlen. Melde dich wieder an, dann kannst du weitermachen.";
 /** Ganzer Hinweis, wenn über eine Runde nichts Genaueres bekannt ist (auch nach dem Neuladen) */
 export const LEERLAUF_SEITE = `${LEERLAUF_HINWEIS} ${ANGEFANGENES}`;
 /** Auf der Seite standen noch Texte, die nirgends gespeichert werden (useUngespeichert) */
@@ -67,9 +67,9 @@ const ENDE_CODE: Record<EndeGrund, "leerlauf" | "abgemeldet" | "other-account"> 
 
 /**
  * Läuft, solange eine Person angemeldet ist. `abmelden`: Knopf in der Frage. `ende`: was die Seite am Ende tut (Standard: der 401-Weg der App, der zur
- * Anmeldeseite führt und alles Persönliche aushängt). `frage`: Stand holen (Standard: frageStand).
+ * Anmeldeseite führt und alles Persönliche aushängt). `frage`: Stand holen (Standard: frageStand). `verwaltung`: Anrede „Sie“.
  */
-export function useLeerlauf(person: { id: string; name?: string | null; lehrkraft: boolean } | null, o: { abmelden: () => unknown; ende?: (grund: EndeGrund) => void; frage?: typeof frageStand }) {
+export function useLeerlauf(person: { id: string; name?: string | null; lehrkraft: boolean } | null, o: { abmelden: () => unknown; verwaltung?: boolean; ende?: (grund: EndeGrund) => void; frage?: typeof frageStand }) {
   const aktuell = useRef(o);
   aktuell.current = o;
   const { id, name, lehrkraft } = person ?? { id: null, name: null, lehrkraft: false };
@@ -79,7 +79,7 @@ export function useLeerlauf(person: { id: string; name?: string | null; lehrkraf
     const starte = () => {
       if (w || !kontoSitzungAktiv()) return;
       w = waechter = starteWaechter({
-        frage: (meldung) => (aktuell.current.frage ?? frageStand)(meldung), name, lehrkraft,
+        frage: (meldung) => (aktuell.current.frage ?? frageStand)(meldung), name, lehrkraft, verwaltung: aktuell.current.verwaltung,
         abmelden: () => aktuell.current.abmelden(),
         ende: (grund) => (aktuell.current.ende ?? ((g: EndeGrund) => meldeSitzungsende(ENDE_CODE[g])))(grund),
       });

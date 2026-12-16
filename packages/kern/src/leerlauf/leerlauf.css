@@ -10,7 +10,11 @@ dialog.leerlauf-frage::backdrop { background: rgb(10 20 18 / .6); }
 .leerlauf-frage p { margin: 0 0 8px; max-width: none; line-height: 1.45; text-wrap: pretty; }
 .leerlauf-frage .leerlauf-wer { font-weight: 700; }
 .leerlauf-frage .leerlauf-offen:not(:empty) { margin: 12px 0; padding: 10px 14px 2px; border: 1px solid var(--line-strong, var(--line, #8b95a3)); border-radius: 12px; }
-.leerlauf-frage .leerlauf-zeit { margin: 12px 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.leerlauf-frage .leerlauf-wichtig { font-weight: 700; }
+/* Restzeit: Textgröße, damit sie nicht mit der Überschrift konkurriert; der Balken zeigt, wie viel von den zwei Minuten bleibt */
+.leerlauf-frage .leerlauf-zeit { margin: 16px 0 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.leerlauf-balken { height: 6px; border-radius: 3px; overflow: hidden; background: var(--line, #ddd); }
+.leerlauf-balken > span { display: block; height: 100%; border-radius: inherit; background: var(--ll-knopf); }
 .leerlauf-frage .leerlauf-vorlesen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .leerlauf-frage .leerlauf-fehler { color: var(--danger, #b42318); }
 .leerlauf-frage .leerlauf-fehler:empty { display: none; }
@@ -19,19 +23,22 @@ dialog.leerlauf-frage::backdrop { background: rgb(10 20 18 / .6); }
 .leerlauf-knoepfe .leerlauf-weiter { border-color: transparent; background: var(--ll-knopf); color: var(--on-accent, #fff); }
 /* bestätigt eine folgenreiche Handlung: Warnfarbe wie ihr Auslöser */
 .leerlauf-knoepfe .leerlauf-warn { border-color: transparent; background: var(--ll-warn, var(--bad, #a3261b)); color: var(--on-bad, #fff); }
-.leerlauf-knoepfe button:focus-visible { outline: 2px solid var(--focus, var(--ll-knopf)); outline-offset: 2px; box-shadow: none; }
+/* auch :focus: Nach einem Klick mit der Maus zeigte der Browser sonst nicht, dass der sichere Knopf vorgewählt ist */
+.leerlauf-frage .leerlauf-knoepfe button:focus { outline: 3px solid var(--focus, var(--ll-knopf)); outline-offset: 3px; box-shadow: none; }
 .leerlauf-knoepfe button:disabled { opacity: .6; cursor: default; }
-@media (max-width: 420px) { .leerlauf-knoepfe button { flex: 1 1 100%; } .leerlauf-knoepfe :is(.leerlauf-weiter, .leerlauf-warn) { order: -1; } }
+@media (max-width: 420px) { .leerlauf-knoepfe button { flex: 1 1 100%; } .leerlauf-knoepfe .leerlauf-weiter { order: -1; } }
 @media print { dialog.leerlauf-frage { display: none; } }
 
 /* Haken „Auf diesem Gerät angemeldet bleiben“ */
-/* so breit wie der Knopf darüber und mit ihm bündig; in linksbündigen Karten (Verwaltung) ohnehin am Textrand */
+/* so breit wie der Knopf darunter und mit ihm bündig; in linksbündigen Karten (Verwaltung) ohnehin am Textrand */
 .geraet-haken { box-sizing: border-box; width: 100%; display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin: 4px 0; padding: 8px 0; text-align: left; cursor: pointer; }
-.geraet-haken input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--accent, var(--konto, #1f7a63)); }
+.geraet-haken input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--accent, var(--konto, #1f7a63)); }
 .geraet-haken span { display: flex; flex-direction: column; gap: 2px; line-height: 1.35; }
 .geraet-haken small { font-size: .9rem; font-weight: 400; color: var(--muted, #5b6672); }
 .geraet-haken[hidden] { display: none; }
 
-/* Hinweis nach dem Ablauf: überall derselbe gelbe Kasten (Fach, Verwaltung, Startseite) */
-.leerlauf-hinweis { box-sizing: border-box; display: block; width: 100%; margin: 16px 0; padding: 12px 16px; border: 2px solid var(--hint-line, #e5c867); border-radius: 14px; background: var(--hint-soft, #fdf3d6); color: var(--ink, var(--fg, #1f2421)); font-size: 1rem; line-height: 1.45; text-align: left; text-wrap: pretty; }
+/* Hinweis nach dem Ablauf: überall derselbe gelbe Kasten (Fach, Verwaltung, Startseite) mit Uhr und fettem ersten Satz */
+.leerlauf-hinweis { box-sizing: border-box; display: flex; align-items: flex-start; gap: 12px; width: 100%; margin: 16px 0; padding: 12px 16px; border: 2px solid var(--hint-line, #e5c867); border-radius: 14px; background: var(--hint-soft, #fdf3d6); color: var(--ink, var(--fg, #1f2421)); font-size: 1rem; line-height: 1.45; text-align: left; text-wrap: pretty; }
+.leerlauf-hinweis svg { flex: none; margin-top: 1px; }
+.leerlauf-hinweis strong { display: block; margin-bottom: 2px; }
 .leerlauf-hinweis[hidden] { display: none; }

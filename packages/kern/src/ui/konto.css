@@ -26,11 +26,10 @@
 .konto-spalte > .konto-aktionen { padding-top: 20px; border-top: 1px solid var(--line, #d8dde3); }
 /* je Abmelden ein Paar aus Knopf und Erklärsatz: 6 px dazwischen, 24 px zwischen den Paaren; nebeneinander, sobald zwei Spalten passen */
 .konto-abmelden { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px 20px; }
-.konto-abmelden .konto-text { margin: 6px 0 0; }
+.konto-seite .konto-abmelden .konto-nebentext { margin: 8px 0 0; }
 .konto-spalte > .konto-aktionen { padding-bottom: 32px; }
-/* Folge für geteilte Geräte: eigener Kasten, nicht noch ein Satz unter den Knöpfen */
-.konto-iserv { box-sizing: border-box; display: flex; align-items: flex-start; gap: 10px; margin: 24px 0 0; padding: 12px 16px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--surface-2, #eef0f3); font-size: .95rem; line-height: 1.5; }
-.konto-iserv svg { flex: none; margin-top: 2px; }
+/* Folge für geteilte Geräte: gilt für beide Knöpfe, gleicher Stil wie ihre Erklärsätze */
+.konto-seite .konto-nebentext.konto-iserv { margin-top: 20px; }
 /* Klassenleitung: Zeilen gleich hoch, Knöpfe nebeneinander in einer Spalte rechts, Status als Marke */
 .konto-seite .row.ka-zeile { grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 64px; padding-inline: 16px; }
 @media (max-width: 560px) {
@@ -52,7 +51,8 @@
 @media (prefers-reduced-motion: reduce) { .ka-sogehts summary::before { transition: none; } }
 .ka-ablauf { margin: 0 0 14px; padding-left: 1.2em; font-size: .95rem; line-height: 1.5; color: var(--ink, inherit); text-wrap: pretty; }
 .ka-ablauf li { margin: 2px 0; }
-.login-konto-hinweis { margin: 4px 0 0; text-wrap: balance; font-size: .9rem; color: var(--muted, #5b6672); text-align: center; }
+/* gehört zum Knopf darüber */
+.login-konto-hinweis { margin: -8px 0 0; text-wrap: pretty; font-size: .9rem; color: var(--muted, #5b6672); text-align: center; }
 .login-fach-oeffnen { display: grid; gap: 8px; justify-items: center; margin: 4px 0 8px; padding: 14px; border-radius: 12px; background: var(--card-soft, rgba(0,0,0,.04)); }
 .login-fach-oeffnen p { margin: 0; text-align: center; }
 /* Mitteilungen für alle Fächer (KontoBenachrichtigungen.tsx): je Art eine Karte, oben Titel und EIN Schalter (rechts), darunter eingeklappt
@@ -80,7 +80,8 @@
 @media (max-width: 480px) {
   .konto-mitteilung-tabelle { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .konto-mitteilung-wahl.seg { margin-bottom: 8px; width: 100%; }
-  .konto-einstellung-wahl.seg, .konto-einstellung-alle.seg { margin-bottom: 8px; width: 100%; }
+  /* lange Beschriftungen („Schwebend am Feld“, „OpenDyslexic“) passen nicht zu dritt oder viert nebeneinander: zwei je Zeile */
+  .konto-einstellung-wahl.seg, .konto-einstellung-alle.seg { margin-bottom: 8px; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Nebentext (Hinweise, „Noch kein Konto“): mindestens 14 px und dunkel genug für 4,5:1 auf Weiß und Off-White */
 .konto-seite .konto-nebentext { margin: 0; font-size: .875rem; line-height: 1.45; color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); }
@@ -95,7 +96,8 @@
 /* Überall abmelden: gleicher Knopf, Schrift kräftiger und in Warnfarbe (folgenreicher) */
 .konto-abmelden .button.konto-ueberall { color: var(--bad, #a3261b); font-weight: 700; }
 .konto-aktionen .notice { margin-bottom: 14px; }
-/* „Überall abmelden“ im Kontomenü (AbmeldenEintraege.tsx): etwas Abstand gegen Fehltipps, darunter die kurze Zeile zu IServ oder ein Fehler */
+/* „Überall abmelden“ im Kontomenü (AbmeldenEintraege.tsx): etwas Abstand gegen Fehltipps, darunter ein Fehler und, mit Trennlinie, die Zeile zu IServ */
 .konto-menue-ueberall { display: block; margin-top: 8px; }
 .konto-menue-ueberall .menu-item { width: 100%; }
 .konto-menue-text { margin: 4px 0 0; padding: 4px 10px 8px; max-width: 280px; font-size: .88rem; line-height: 1.4; white-space: normal; }
+.konto-menue-iserv { margin: 0; font-size: .84rem; }

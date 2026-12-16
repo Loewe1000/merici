@@ -3,7 +3,7 @@
 // Merici-Zeichen, Menü aus GET /api/verwaltung/ich, Seiten aus dem Kern mit der globalen Quelle (/api/verwaltung/…). Was nur ein Fach betrifft
 // (Meldungen, Rollen), bleibt in der Fach-Verwaltung; der Fach-Teil verlinkt dorthin. Schuleinstellungen für alle Fächer: „Einstellungen“ (Paket 17.3).
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarCog, CalendarRange, ChevronRight, GraduationCap, KeyRound, LayoutGrid, Link2, LogOut, MonitorSmartphone, PackageCheck, ScrollText, ShieldCheck, UsersRound } from "lucide-react";
+import { CalendarCog, CalendarRange, ChevronDown, ChevronRight, GraduationCap, KeyRound, LayoutGrid, Link2, LogOut, MonitorSmartphone, PackageCheck, ScrollText, ShieldCheck, UsersRound } from "lucide-react";
 import { abmeldenUeberall, kontoMeLaden, meLaden, request, setRequestUser } from "../../api-basis";
 import { fachName } from "../../shared/konto-types";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../shared/verwaltung-types";
@@ -13,10 +13,11 @@ import { Aenderungsprotokoll } from "../Aenderungsprotokoll";
 import { AdminVersion } from "../AdminVersion";
 import { ErrorBox, Loading } from "../common";
 import { GeraetHaken, useHaken } from "../GeraetHaken";
+import { LeerlaufHinweis } from "../LeerlaufHinweis";
 import { durchLeerlauf, geraetWert, rufeAndereTabs, useLeerlauf, vorAbmelden } from "../leerlauf";
 import { frageUeberall, iservText } from "../../leerlauf/leerlauf-kern.mjs";
 import { MericiMark } from "../MericiMark";
-import { PageHead, Tabs } from "../layout";
+import { MenuItem, PageHead, Pop, Tabs } from "../layout";
 import { NUR_KLASSENLEITUNG } from "../uebersicht/Bogen";
 import { UebersichtSeite } from "../uebersicht/UebersichtSeite";
 import { anmeldeHref, fachVerwaltungHref, verwaltungHref, verwaltungsZiel, type VerwaltungsZiel } from "./adressen";
@@ -137,6 +138,7 @@ function useHash(): string {
   return hash;
 }
 
+/** „Abmelden“ immer sichtbar, das seltene „Überall abmelden“ daneben im Menü (wie im Kontomenü der Fächer): So passt der Kopf auch auf dem Tablet in eine Zeile */
 function Abmelden({ abmelden }: { abmelden: (ueberall?: boolean) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState(false);
@@ -155,7 +157,15 @@ function Abmelden({ abmelden }: { abmelden: (ueberall?: boolean) => Promise<void
   return (
     <>
       <button type="button" className="vw-kopf-knopf vw-ab" disabled={busy} title={"In diesem Browser, in allen Fächern." + (iserv ? ` ${iservText(true)}` : "")} onClick={() => los(false)}><LogOut size={16} aria-hidden="true" />Abmelden</button>
-      <button type="button" className="vw-kopf-knopf vw-ab vw-ab--ueberall" disabled={busy} title="In allen Fächern und auf allen Geräten, mit Rückfrage" onClick={() => void frageUeberall(document, { lehrkraft: true, iserv }).then((ja) => { if (ja) los(true); })}><MonitorSmartphone size={16} aria-hidden="true" />Überall abmelden</button>
+      <Pop label="Mehr zum Abmelden" className="vw-mehr" disabled={busy} button={<>Mehr <ChevronDown size={16} aria-hidden="true" /></>}>
+        {(close) => (
+          <>
+            <MenuItem icon={<MonitorSmartphone size={18} />} label="Überall abmelden" danger onClick={() => { close(); void frageUeberall(document, { lehrkraft: true, iserv }).then((ja) => { if (ja) los(true); }); }} />
+            <p className="vw-mehr-text muted">In allen Fächern und auf allen Geräten, etwa nach einer vergessenen Abmeldung.</p>
+            {iserv && <><hr className="menu-sep" /><p className="vw-mehr-text muted">{iservText(true)}</p></>}
+          </>
+        )}
+      </Pop>
       {fehler && <span className="vw-abmelden-fehler" role="alert">Abmelden hat nicht geklappt. Bitte erneut versuchen.</span>}
     </>
   );
@@ -304,10 +314,10 @@ function Anmelden() {
     <main className="page vw-mitte-seite">
       <div className="vw-karte vw-mitte">
         <PageHead title="Bitte anmelden" />
-        {abgelaufen && <p className="leerlauf-hinweis" role="status">Sie waren länger nicht aktiv und wurden abgemeldet. Gespeicherte Änderungen sind noch da, offene Eingaben in der Verwaltung nicht. Nach der Anmeldung geht es hier weiter.</p>}
-        <p>Die Verwaltung ist für Lehrkräfte, Kinder brauchen sie nicht. Die Anmeldung läuft über das IServ‑Konto der Schule, danach öffnet sich die Verwaltung wieder hier.</p>
+        {abgelaufen && <LeerlaufHinweis erster="Sie waren länger nicht aktiv und wurden abgemeldet.">Gespeicherte Änderungen sind noch da, offene Eingaben in der Verwaltung nicht.</LeerlaufHinweis>}
+        <p>Nur für Lehrkräfte. Die Anmeldung läuft über Ihr IServ‑Konto, danach geht es hier weiter.</p>
         <GeraetHaken an={bleiben} setze={setBleiben} lehrkraft />
-        <p><a className="button primary" href={anmeldeHref(geraetWert(bleiben))}>Mit IServ anmelden</a></p>
+        <p><a className="button primary vw-anmelden" href={anmeldeHref(geraetWert(bleiben))}>Mit IServ anmelden</a></p>
         <p><a className="vw-textlink vw-textlink--leise" href={ZUR_STARTSEITE.href}>{ZUR_STARTSEITE.label}</a></p>
       </div>
     </main>
@@ -447,7 +457,7 @@ export default function VerwaltungsApp({ wechsle = (ziel) => location.replace(zi
     verlasse("/");
     rufeAndereTabs();
   };
-  useLeerlauf(beendet ? null : person, { abmelden: () => abmelden(), ende: () => verlasse("/verwaltung/") });
+  useLeerlauf(beendet ? null : person, { verwaltung: true, abmelden: () => abmelden(), ende: () => verlasse("/verwaltung/") });
   // eslint-disable-next-line react-hooks/exhaustive-deps -- genau einmal je Ziel
   useEffect(() => { if (beendet) wechsle(beendet); }, [beendet]);
   if (beendet) return <div className="vw"><main className="page"><Loading /></main></div>;

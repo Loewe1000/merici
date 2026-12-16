@@ -63,7 +63,9 @@ test("Ende: Grund kommt vom Server, auch wenn zuerst eine gewöhnliche Anfrage 4
   ui.hinweisNachEnde("leerlauf", "Abgelaufen.", "Deine Runde ist gesichert.", (t) => texte.push(t));
   weg();
   assert.deepEqual(texte, [ui.LEERLAUF_SEITE, `${ui.LEERLAUF_HINWEIS} Deine Runde ist gesichert. Texte, die noch nicht gespeichert oder gesendet waren, können fehlen.`]);
-  assert.ok(readFileSync(new URL("../../../../../apps/merici-alle/start/index.html", import.meta.url), "utf8").includes(`hidden>${ui.LEERLAUF_SEITE}</p>`), "Startseite: gleicher Wortlaut");
+  const start = new JSDOM(readFileSync(new URL("../../../../../apps/merici-alle/start/index.html", import.meta.url), "utf8"));
+  const hinweis = start.window.document.getElementById("leerlauf-hinweis")!;
+  assert.deepEqual([hinweis.textContent, hinweis.querySelector("strong")!.textContent], [ui.LEERLAUF_SEITE, ui.LEERLAUF_HINWEIS], "Startseite: gleicher Wortlaut");
   stub(() => json(401, { error: "x", code: "other-account" }));
   assert.deepEqual(await ui.frageStand({ eingabe: true }), { weg: "anderes-konto" });
   stub(() => json(503, { error: "x" }));
@@ -90,7 +92,7 @@ test("Frage: Name der angemeldeten Person, Fokus auf „Weiter üben“, Esc gil
   const d = dom.window.document.querySelector("dialog")!;
   assert.equal(d.getAttribute("role"), "alertdialog");
   assert.match(d.textContent!, /Bist du noch da\?Hier ist Anna angemeldet\./);
-  assert.match(d.textContent!, /Noch (2:00|1:59)/);
+  assert.match(d.textContent!, /Noch (2 Minuten|1 Minute 59 Sekunden)/);
   assert.equal(dom.window.document.activeElement!.textContent, "Weiter üben");
   assert.equal(dom.window.document.title, "Bist du noch da?");
   d.dispatchEvent(new dom.window.Event("cancel", { cancelable: true }));
@@ -105,8 +107,13 @@ test("Frage: Name der angemeldeten Person, Fokus auf „Weiter üben“, Esc gil
   assert.equal(dom.window.document.title, "App");
   const l = erzeugeFrage(dom.window.document, { name: "Frau Muster", lehrkraft: true, weiter: () => true, abmelden: () => true });
   l.zeige(Date.now() + 1000);
-  assert.ok(!/\b(du|dich|dein|bist)\b/i.test(dom.window.document.querySelector("dialog")!.textContent!), "Lehrkräfte neutral");
+  assert.match(dom.window.document.querySelector("dialog")!.textContent!, /^Bist du noch da\?Hier ist Frau Muster angemeldet\..*offene Notizen und Kommentare nicht\./);
   l.schliesse();
+  const v = erzeugeFrage(dom.window.document, { name: "Frau Muster", lehrkraft: true, verwaltung: true, weiter: () => true, abmelden: () => true });
+  v.zeige(Date.now() + 1000);
+  assert.match(dom.window.document.querySelector("dialog")!.textContent!, /^Sind Sie noch da\?/);
+  assert.ok(!/\b(du|dich|dein|bist)\b/i.test(dom.window.document.querySelector("dialog")!.textContent!), "Verwaltung: Sie");
+  v.schliesse();
 });
 
 test("Rückfrage „Überall abmelden?“: Abbrechen zuerst und mit Fokus, IServ nur wenn es angemeldet bleibt, Tippen schließt kein Menü darunter", async () => {

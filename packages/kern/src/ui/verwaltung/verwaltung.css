@@ -38,13 +38,16 @@
 .vw-kopf-knopf:last-child { margin-right: -10px; }
 @media (hover: hover) { .vw-kopf-knopf:hover { background: var(--surface-2); color: var(--ink); } }
 .vw-kopf-knopf:disabled { opacity: .6; cursor: default; }
-/* Abmelden als Knöpfe mit Symbol und Rand, abgesetzt vom Link daneben; „Überall abmelden“ in Warnfarbe und mit etwas Abstand gegen Fehltipps */
-.vw-kopf-knopf.vw-ab { gap: 6px; margin-left: 4px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); color: var(--ink); }
-.vw-kopf-knopf.vw-ab--ueberall { margin: 0 0 0 12px; color: var(--bad); }
+/* Abmelden als Knopf mit Symbol und Rand, abgesetzt vom Link daneben; „Mehr“ klappt das Menü mit „Überall abmelden“ auf */
+.vw-kopf-knopf.vw-ab { gap: 6px; margin-left: 4px; padding: 0 12px; border: 1px solid var(--line-strong); color: var(--ink); }
+.vw-kopf .vw-mehr .pop-button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--muted); font-size: .94rem; font-weight: 600; cursor: pointer; }
+.vw-mehr > .pop { width: 300px; }
+.vw-mehr-text { margin: 0; padding: 2px 10px 8px; font-size: .88rem; line-height: 1.4; }
+@media (hover: hover) { .vw-kopf .vw-mehr .pop-button:hover { background: var(--surface-2); color: var(--ink); } }
 .vw-menue { grid-column: 2; grid-row: 1; display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .vw-menue::-webkit-scrollbar { display: none; }
 .vw-menue-gruppe { display: flex; flex: none; }
-/* Trennstriche zwischen den Gruppen, wo alles in eine Zeile passt, und auf dem Tablet (unten); dazwischen eine gleichmäßige Leiste */
+/* Trennstriche zwischen den Gruppen, wo alles in eine Zeile passt; dazwischen eine gleichmäßige Leiste */
 @media (min-width: 1100px) { .vw-menue-gruppe + .vw-menue-gruppe { margin-left: 6px; padding-left: 6px; background: linear-gradient(var(--line-strong), var(--line-strong)) left center / 1px 18px no-repeat; } }
 .vw-menue a { padding: 0 8px; min-height: 44px; display: inline-flex; align-items: center; flex: none; color: inherit; font-size: .96rem; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
 .vw-menue a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 650; }
@@ -53,11 +56,11 @@
 .vw-kopf { padding-bottom: 0; }
 .vw-kopf-rechts { grid-column: 2 / -1; }
 .vw-menue { grid-column: 1 / -1; grid-row: 2; margin-inline: -8px; }
-/* Telefon: die drei Knöpfe nebeneinander unter der Marke statt untereinander daneben */
+/* Telefon: die Knöpfe nebeneinander unter der Marke statt untereinander daneben */
 @media (max-width: 599px) {
   .vw-kopf-rechts { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 0; margin-inline: -6px; }
   .vw-kopf-knopf, .vw-kopf-knopf:last-child { margin-right: 0; padding: 0 6px; }
-  .vw-kopf-knopf.vw-ab { min-height: 44px; margin-left: 6px; padding: 0 8px; }
+  .vw-kopf-knopf.vw-ab { margin-left: 6px; padding: 0 8px; }
   .vw-ab > svg { display: none; }
   .vw-menue { grid-row: 3; }
 }
@@ -67,8 +70,8 @@
 /* Tablet: zwei Zeilen statt eines abgeschnittenen Eintrags am Rand; nur auf dem Telefon wischt das Menü seitlich */
 @media (min-width: 600px) and (max-width: 899px) {
   .vw-menue { flex-wrap: wrap; overflow: hidden; padding-bottom: 4px; }
-  /* jede Gruppe bleibt zusammen und hat links einen Strich; am Zeilenanfang liegt er außerhalb der Leiste und fällt weg */
-  .vw-menue-gruppe { margin: 0 12px 0 -7px; padding-left: 7px; background: linear-gradient(var(--line-strong), var(--line-strong)) left center / 1px 18px no-repeat; }
+  /* jede Gruppe bleibt zusammen, dazwischen nur Abstand: Ein Strich stünde beim Umbruch mal am Ende, mal am Anfang der Zeile */
+  .vw-menue-gruppe { margin-right: 20px; }
   .vw-menue a:focus-visible { outline-offset: -3px; }
   .vw-menue a { min-height: 40px; }
 }
@@ -154,8 +157,9 @@
 .vw .page .vw-mitte { width: 100%; max-width: 480px; margin: 24px auto 0; padding: 24px; }
 .vw-mitte .page-head { margin-top: 0; }
 .vw .page .vw-karte.vw-mitte > p:nth-child(n) { margin: 16px 0 0; }
-/* Anmelden und „Nur für Lehrkräfte“: in der Höhe des Fensters, leicht über der Mitte */
-.vw .page.vw-mitte-seite { display: grid; align-content: center; min-height: calc(100dvh - 180px); padding-bottom: 12vh; }
+/* Anmelden und „Nur für Lehrkräfte“: feste Höhe von oben, damit die Karte nicht springt, wenn der Hinweis nach dem Ablauf dazukommt */
+.vw .page.vw-mitte-seite { padding-top: clamp(16px, 10vh, 96px); }
+.vw .button.vw-anmelden { width: 100%; justify-content: center; min-height: 52px; font-size: 1.05rem; }
 .vw-textlink--leise { font-size: .94rem; font-weight: 500; color: var(--muted); }
 .vw-textlink { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 /* Marken, Platzhalter und Knöpfe: gut lesbar und überall gleich (auch in Dialogen an <body>) */
@@ -256,13 +260,14 @@
 .vw .vw-einstellungen h3.konto-mitteilung-art { font-size: 1rem; margin: 0; }
 .vw-einstellungen .konto-mitteilung { background: var(--surface); }
 /* Regeln als kurze Punkte, darunter der Hinweis, warum die Arten der Kinder fehlen */
-.vw-regeln { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 4px; font-size: .94rem; line-height: 1.45; }
-.vw .page .vw-kinder-hinweis { display: flex; align-items: flex-start; gap: 10px; max-width: none; margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); font-size: .94rem; line-height: 1.45; }
-.vw-kinder-hinweis svg { flex: none; margin-top: 1px; }
+.vw-regeln { margin: 0 0 16px; padding-left: 1.2em; display: grid; gap: 4px; font-size: .94rem; line-height: 1.45; }
+/* Karten nur so breit, dass der Schalter nah am Text bleibt; am Ende der Liste der Satz, warum die Arten der Kinder fehlen */
+.vw-einstellungen .konto-mitteilungen-liste, .vw .page .vw-kinder-hinweis { max-width: 720px; }
+.vw .page .vw-kinder-hinweis { margin: 16px 0 0; }
+.vw-je-fach { margin: 0 0 8px; }
 /* „Je Fach“ als Knopf erkennbar; Schalter im Zustand „aus“ dunkel genug (mindestens 3:1 zur Karte) */
-.vw-einstellungen .konto-abweichen summary { width: fit-content; padding: 0 14px 0 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
-@media (hover: hover) { .vw-einstellungen .konto-abweichen summary:hover { background: var(--surface-2); } }
-.vw-einstellungen .konto-abweichen[open] summary { margin-bottom: 8px; }
+.vw-einstellungen .konto-abweichen summary { width: fit-content; min-height: 44px; }
+@media (hover: hover) { .vw-einstellungen .konto-abweichen summary:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .vw-einstellungen .tgl:not(.on) .tgl-track { background: var(--muted); }
 .vw-einstellungen .konto-mitteilung-text { flex: 1; }
 .vw-einstellungen .konto-abweichen summary .rl-implicit { margin-left: 0; }

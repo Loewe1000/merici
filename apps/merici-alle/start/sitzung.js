@@ -33,7 +33,8 @@ function starte({ antwort, fach }) {
     if (!frist || app) return;
     for (const h of haken) {
       h.hidden = false;
-      h.querySelector("small").textContent = hakenText(Number(antwort.leerlaufMinuten));
+      // der Haken über den Fachkarten gilt nicht für „Ich habe einen Anmeldecode“ (dort steht ein eigener)
+      h.querySelector("small").textContent = (h.closest("form") ? "" : "Setz ihn, bevor du ein Fach wählst. ") + hakenText(Number(antwort.leerlaufMinuten));
       const feld = h.querySelector("input");
       feld.checked = false;
       feld.addEventListener("change", () => {

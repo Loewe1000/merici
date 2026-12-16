@@ -265,7 +265,7 @@ test("Anmeldeseite eines Fachs ohne Zuordnung: erkennt Ablauf, Abmelden und eine
 
 const verlust = () => document.querySelector("dialog.leerlauf-verlust");
 
-test("Verwaltung: geänderte Texte eines Blatts stehen in „Noch da?“; beide Knöpfe „Abmelden“ fragen nach, „Zurück“ lässt alles stehen", async () => {
+test("Verwaltung: geänderte Texte eines Blatts stehen in „Sind Sie noch da?“; beide Knöpfe „Abmelden“ fragen nach, „Zurück“ lässt alles stehen", async () => {
   const { default: VerwaltungsApp } = await import("../../../src/ui/verwaltung/VerwaltungsApp.tsx");
   const { configLaden } = await import("../../../src/api-basis.ts");
   const ziele: string[] = [];
@@ -301,7 +301,7 @@ test("Verwaltung: geänderte Texte eines Blatts stehen in „Noch da?“; beide 
     await act(async () => { window.dispatchEvent(new Event("focus")); });
     await warte(300);
     if (!frage()) { await warte(3000); await act(async () => { window.dispatchEvent(new Event("focus")); }); await warte(300); }
-    assert.match(frage().querySelector(".leerlauf-offen")!.textContent!, /Texte des Blatts sind nirgends gespeichert.*zuerst „Angemeldet bleiben“ wählen, dann drucken/);
+    assert.match(frage().querySelector(".leerlauf-offen")!.textContent!, /Texte des Blatts sind nirgends gespeichert.*zuerst „Angemeldet bleiben“ wählen, danach drucken/);
     await act(async () => { (frage().querySelector(".leerlauf-ab") as HTMLButtonElement).click(); });
     await warte(300);
     assert.ok(verlust() && server.abgemeldet === 0);

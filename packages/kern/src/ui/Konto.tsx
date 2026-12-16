@@ -3,7 +3,7 @@
 // Spricht mit /api/konto/me und /api/konto/abmelden-ueberall, der Abschnitt „Mitteilungen“ mit /api/mail/konto, „Einstellungen“ mit /api/konto/einstellungen (kern/server/konto/routen.ts). Ohne laufende Konto-Schicht zeigt die
 // Seite nur das aktuelle Fach und „Abmelden“ ist das gewohnte Abmelden.
 import { useCallback, useEffect, useState } from "react";
-import { Check, Info, LogOut, MonitorSmartphone } from "lucide-react";
+import { Check, LogOut, MonitorSmartphone } from "lucide-react";
 import type { User } from "@app/src/shared/api-types";
 import { errorMessage } from "@app/src/api";
 import { kontoMeLaden, kontoUebersichtAktiv } from "./../api-basis";
@@ -156,18 +156,18 @@ export function KontoSeite({ user, onLogout }: { user: User; onLogout: Abmelder 
                   <button type="button" className="button small secondary" disabled={busy !== null} onClick={() => void abmelden(false)}>
                     <LogOut size={18} aria-hidden="true" /> {busy === "hier" ? "Einen Moment …" : "Abmelden"}
                   </button>
-                  {mehrere && <p className="konto-text">{kid ? "Du wirst in diesem Browser in allen Fächern abgemeldet." : "In diesem Browser, in allen Fächern."}</p>}
+                  {mehrere && <p className="konto-nebentext">{kid ? "Du wirst in diesem Browser in allen Fächern abgemeldet." : "In diesem Browser, in allen Fächern."}</p>}
                 </li>
                 {mehrere && (
                   <li>
                     <button type="button" className="button small secondary konto-ueberall" disabled={busy !== null} onClick={() => void frageUeberall(document, { lehrkraft: !kid, iserv: me.iservBleibt }).then((ja) => { if (ja) void abmelden(true); })}>
                       <MonitorSmartphone size={18} aria-hidden="true" /> {busy === "ueberall" ? "Einen Moment …" : "Überall abmelden"}
                     </button>
-                    <p className="konto-text">{kid ? "Auch auf allen anderen Geräten. Gut, wenn du irgendwo vergessen hast, dich abzumelden." : "Auch auf allen anderen Geräten, etwa nach einer vergessenen Abmeldung."}</p>
+                    <p className="konto-nebentext">{kid ? "Auch auf allen anderen Geräten. Gut, wenn du irgendwo vergessen hast, dich abzumelden." : "Auch auf allen anderen Geräten, etwa nach einer vergessenen Abmeldung."}</p>
                   </li>
                 )}
               </ul>
-              {me.iservBleibt && <div className="konto-iserv"><Info size={18} aria-hidden="true" /> <span>{iservText(!kid)}</span></div>}
+              {me.iservBleibt && <p className="konto-nebentext konto-iserv">{iservText(!kid)}</p>}
             </section>
           </>
         )}

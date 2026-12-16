@@ -7,7 +7,7 @@
 // (mit eigener Adresse und Speichern) und ließe sich nur lesend und je Fach schlecht wiederverwenden. Bearbeitet werden sie weiter im Fach unter „Anmeldung“.
 // Server: /api/verwaltung/einstellungen (konto/einstellungen-routen.ts).
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Info } from "lucide-react";
+import { Check } from "lucide-react";
 import { errorMessage } from "@app/src/api";
 import { fachName } from "../../shared/konto-types";
 import type { SchulEinstellungen, StandardFachWahl, StandardZeile } from "../../shared/verwaltung-types";
@@ -46,7 +46,7 @@ type Tabelle = "mitteilungen-standard" | "email-standard";
 /** Eine Tabelle der Standards (Art × alle Fächer und je Fach), dieselbe Gestalt wie „Mitteilungen“ in „Mein Konto“ */
 function StandardTabelle({ titel, text, kinder, schluessel, zeilen, daten, busy, gespeichert, aendern }: {
   titel: string; text: string;
-  /** warum die Arten der Kinder fehlen, als eigener Hinweis */
+  /** warum die Arten der Kinder fehlen, am Ende der Liste */
   kinder: string; schluessel: Tabelle; zeilen: StandardZeile[]; daten: SchulEinstellungen; busy: boolean;
   /** Art, deren Änderung gerade gespeichert wurde */
   gespeichert: string | null;
@@ -64,14 +64,12 @@ function StandardTabelle({ titel, text, kinder, schluessel, zeilen, daten, busy,
   );
   return (
     <section className="section" aria-labelledby={`vw-${schluessel}`}>
-      <h2 id={`vw-${schluessel}`} className="section-title">{titel}</h2>
-      <p className="muted">{text}</p>
+      {/* Der aktive Reiter nennt den Abschnitt schon sichtbar */}
+      <h2 id={`vw-${schluessel}`} className="visually-hidden">{titel}</h2>
       <ul className="vw-regeln">
-        <li>{daten.plattformAdmin ? "Der Schalter gilt für alle Fächer. Unter „Je Fach“ lässt sich ein Fach anders einstellen." : "Ein Fach mit „wie alle Fächer“ folgt der Einstellung für die ganze Schule."}</li>
-        <li>Änderungen sind sofort gespeichert.</li>
+        <li>{text} {daten.plattformAdmin ? "Ein Schalter gilt für alle Fächer und wirkt sofort." : "Änderungen wirken sofort."}</li>
         <li>Wer in „Mein Konto“ oder im Fach selbst gewählt hat, behält seine Wahl.</li>
       </ul>
-      <p className="vw-kinder-hinweis"><Info size={18} aria-hidden="true" /> <span>{kinder}</span></p>
       <ul className="konto-mitteilungen-liste">
         {zeilen.map((z) => {
           const an = z.alle ?? z.code;
@@ -84,9 +82,9 @@ function StandardTabelle({ titel, text, kinder, schluessel, zeilen, daten, busy,
                   <h3 id={titelId} className="konto-mitteilung-art">{z.label}</h3>
                   {ANLASS[z.art] && <span className="konto-nebentext">{ANLASS[z.art]}</span>}
                   <span className="konto-nebentext">
-                    Für {z.fuer}. {!daten.plattformAdmin ? `Schulweit: ${an ? "an" : "aus"}.` : z.alle === null ? `Vorgabe: ${z.code ? "an" : "aus"}.` : "Für alle Fächer festgelegt."}
+                    Für {z.fuer}. {!daten.plattformAdmin ? `Schulweit: ${an ? "an" : "aus"}.` : z.alle === null ? `Solange nichts festgelegt ist: ${z.code ? "an" : "aus"}.` : "Für alle Fächer festgelegt."}
                     {z.alle !== null && daten.plattformAdmin && (
-                      <> <button type="button" className="link-button small" disabled={busy} onClick={() => aendern(schluessel, null, z.art, "wie-alle")}>Zur Vorgabe zurück</button></>
+                      <> <button type="button" className="link-button small" disabled={busy} onClick={() => aendern(schluessel, null, z.art, "wie-alle")}>Festlegung aufheben</button></>
                     )}
                   </span>
                 </span>
@@ -108,6 +106,7 @@ function StandardTabelle({ titel, text, kinder, schluessel, zeilen, daten, busy,
                       ? <span className="rl-implicit rl-admin" title={abweichend.map(fachName).join(", ")}>{abweichend.length === 1 ? `${fachName(abweichend[0]!)} abweichend` : `${abweichend.length} Fächer abweichend`}</span>
                       : <span className="konto-nebentext">alle gleich</span>}
                   </summary>
+                  <p className="konto-nebentext vw-je-fach">„wie alle Fächer“ folgt {daten.plattformAdmin ? "dem Schalter oben" : "der Einstellung für die ganze Schule"}, „an“ und „aus“ gelten nur in diesem Fach.</p>
                   <div className="konto-mitteilung-tabelle">
                     {faecher.map((f) => {
                       const id = `${titelId}-${f}`;
@@ -125,6 +124,7 @@ function StandardTabelle({ titel, text, kinder, schluessel, zeilen, daten, busy,
           );
         })}
       </ul>
+      <p className="muted vw-kinder-hinweis">{kinder}</p>
     </section>
   );
 }

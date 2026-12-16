@@ -13,7 +13,7 @@ export interface Ablauf {
   start(): Promise<void>; eingabe(): void; weiter(): Promise<boolean>; sehNach(): Promise<void>;
   vorbei(): boolean; warnt(): boolean; geraet(): "bleiben" | "app" | null; befristet(): boolean; stopp(): void;
 }
-export interface WaechterOptionen { frage: Frage; ende(grund: EndeGrund): void; abmelden(): unknown; name?: string | null; lehrkraft?: boolean }
+export interface WaechterOptionen { frage: Frage; ende(grund: EndeGrund): void; abmelden(): unknown; name?: string | null; lehrkraft?: boolean; verwaltung?: boolean }
 export interface Waechter { geraet(): "bleiben" | "app" | null; stopp(): void }
 type Speicher = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -35,13 +35,12 @@ export function frageUeberall(dokument: Document, o?: { lehrkraft?: boolean; ise
 export function vorAbmelden(fenster?: Window, weitere?: () => readonly string[]): Promise<boolean>;
 export function merkeHaken(speicher: Speicher, an: boolean, jetzt?: number): void;
 export function holeHaken(speicher: Speicher, jetzt?: number): boolean;
-export function restText(ms: number): string;
 export function restZeile(ms: number): string;
 export function ansage(ms: number): string;
 export function dauerText(minuten: number): string;
 export function hakenText(minuten: number, lehrkraft?: boolean): string;
 export function iservText(lehrkraft?: boolean): string;
 export function erzeugeAblauf(o: AblaufOptionen): Ablauf;
-export function erzeugeFrage(dokument: Document, o: { name?: string | null; lehrkraft?: boolean; weiter(): unknown; abmelden(): unknown }): { zeige(ende: number): void; offen(texte: readonly string[]): void; schliesse(): void };
+export function erzeugeFrage(dokument: Document, o: { name?: string | null; lehrkraft?: boolean; verwaltung?: boolean; weiter(): unknown; abmelden(): unknown }): { zeige(ende: number): void; offen(texte: readonly string[]): void; schliesse(): void };
 export function rufeAndereTabs(): void;
 export function starteWaechter(o: WaechterOptionen, fenster?: Window): Waechter;

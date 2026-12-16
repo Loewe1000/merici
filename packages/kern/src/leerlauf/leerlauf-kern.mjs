@@ -93,15 +93,12 @@ export function holeHaken(speicher, jetzt = Date.now()) {
   } catch { return false; }
 }
 
-/** „1:05“, nie unter 0:00 */
-export function restText(ms) {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-/** Sichtbare Restzeit mit Einheit: „Noch 1:45 Minuten“, in der letzten Minute „Noch 45 Sekunden“ */
+/** Sichtbare Restzeit in Worten: „Noch 1 Minute 45 Sekunden“, in der letzten Minute „Noch 45 Sekunden“, nie unter 0 */
 export function restZeile(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
-  return s > 60 ? `Noch ${restText(ms)} Minuten` : `Noch ${s} ${s === 1 ? "Sekunde" : "Sekunden"}`;
+  const teil = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+  if (s <= 60) return `Noch ${teil(s, "Sekunde", "Sekunden")}`;
+  return `Noch ${teil(Math.floor(s / 60), "Minute", "Minuten")}${s % 60 ? ` ${teil(s % 60, "Sekunde", "Sekunden")}` : ""}`;
 }
 /** Für Vorleser: nur wenige feste Ansagen statt jeder Sekunde */
 export function ansage(ms) {
@@ -119,8 +116,8 @@ export function dauerText(minuten) {
 }
 /** Zweite Zeile am Haken: für wen er gedacht ist und was ohne ihn passiert (Frist des Servers) */
 export const hakenText = (minuten, lehrkraft = false) => (lehrkraft
-  ? `Nur auf dem eigenen Gerät. Ohne Haken endet die Anmeldung nach ${dauerText(minuten)} ohne Eingabe.`
-  : `Nur auf deinem eigenen Gerät. Ohne Haken wirst du nach ${dauerText(minuten)} ohne Eingabe abgemeldet.`);
+  ? `Nur auf dem eigenen Gerät, nicht auf geteilten Geräten. Ohne Haken endet die Anmeldung nach ${dauerText(minuten)} ohne Eingabe.`
+  : `Nur auf deinem eigenen Gerät, nicht auf geteilten Geräten in der Schule. Ohne Haken wirst du nach ${dauerText(minuten)} ohne Eingabe abgemeldet.`);
 /** Die IServ-Anmeldung im Browser überlebt jedes Abmelden: wichtig am geteilten Gerät. Nur zeigen, wenn /api/konto/me `iservBleibt` nennt. */
 export const iservText = (lehrkraft = false) => `IServ bleibt in diesem Browser angemeldet. ${lehrkraft ? "Auf einem geteilten Gerät dort auch abmelden." : "Melde dich dort auch ab, wenn das Gerät nicht dir gehört."}`;
 
@@ -251,10 +248,12 @@ export function erzeugeAblauf(o) {
 
 // ---------- Dialog und Anschluss an die Seite ----------
 
-// Lehrkräfte ohne Anrede: Dieselbe Frage erscheint in den Fächern („du“) und in der Verwaltung („Sie“)
+// Ein Aufbau für alle: Titel, wer angemeldet ist, was gleich geschieht, was gesichert wird und was nicht, Restzeit. In den Fächern und auf der Startseite
+// steht „du“, in der Verwaltung „Sie“.
 const TEXTE = {
-  kind: { titel: "Bist du noch da?", wer: (n) => `Hier ist ${n} angemeldet.`, text: "Du warst länger nicht aktiv. Gleich wirst du abgemeldet.", gesichert: "Eine angefangene Runde wird vorher gesichert. Mit „Weiter üben“ bleibt alles, wie es ist.", weiter: "Weiter üben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Prüfe die Internetverbindung und versuch es nochmal.", offen: "Brauchst du das noch? Dann tippe auf „Weiter üben“." },
-  lehrkraft: { titel: "Noch da?", wer: (n) => `Angemeldet: ${n}`, text: "Es gab längere Zeit keine Eingabe. Gleich endet die Anmeldung in diesem Browser.", gesichert: "Entwürfe in den Fächern werden vorher gesichert.", weiter: "Angemeldet bleiben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Bitte die Internetverbindung prüfen und erneut versuchen.", offen: "Wird das noch gebraucht: zuerst „Angemeldet bleiben“ wählen, dann drucken, speichern oder senden." },
+  kind: { titel: "Bist du noch da?", wer: (n) => `Hier ist ${n} angemeldet.`, text: "Du warst länger nicht aktiv. Gleich wirst du abgemeldet.", gesichert: "Eine angefangene Runde wird mit deinen Eingaben gesichert, auch wenn du dich jetzt abmeldest.", weiter: "Weiter üben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Prüfe die Internetverbindung und versuch es nochmal.", offen: "Brauchst du das noch? Dann tippe auf „Weiter üben“." },
+  lehrkraft: { titel: "Bist du noch da?", wer: (n) => `Hier ist ${n} angemeldet.`, text: "Du warst länger nicht aktiv. Gleich wirst du abgemeldet.", gesichert: "Entwürfe aus Werkstatt, Serien und Plänen werden vorher gesichert, offene Notizen und Kommentare nicht.", weiter: "Angemeldet bleiben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Prüfe die Internetverbindung und versuch es nochmal.", offen: "Brauchst du das noch? Dann wähle zuerst „Angemeldet bleiben“ und drucke, speichere oder sende es danach." },
+  verwaltung: { titel: "Sind Sie noch da?", wer: (n) => `Hier ist ${n} angemeldet.`, text: "Sie waren länger nicht aktiv. Gleich werden Sie abgemeldet.", gesichert: "Entwürfe in den Fächern werden vorher gesichert, offene Eingaben in der Verwaltung nicht.", weiter: "Angemeldet bleiben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Bitte prüfen Sie die Internetverbindung und versuchen Sie es erneut.", offen: "Brauchen Sie das noch? Dann zuerst „Angemeldet bleiben“ wählen, danach drucken, speichern oder senden." },
 };
 
 /** offene Rückfrage vor dem Abmelden: schließt sich, wenn die Anmeldung inzwischen endet */
@@ -267,12 +266,15 @@ export const frageUeberall = (dokument, { lehrkraft = false, iserv = false } = {
   klasse: "leerlauf-ueberall", titel: "Überall abmelden?", ja: "Überall abmelden", nein: "Abbrechen", warnfarbe: true,
   texte: [
     lehrkraft ? "Die Anmeldung endet in allen Fächern und auf allen Geräten." : "Du wirst in allen Fächern und auf allen Geräten abgemeldet.",
-    "Was auf einem anderen Gerät noch nicht gespeichert ist, geht verloren.",
+    { wichtig: lehrkraft ? "Was auf einem anderen Gerät noch nicht gespeichert ist, geht verloren." : "Was du auf einem anderen Gerät gerade erst eingegeben hast, kann dann fehlen." },
     ...(iserv ? [iservText(lehrkraft)] : []),
   ],
 });
 
-/** Ja oder Nein als <dialog>: Abbrechen zuerst, Bestätigen zuletzt (bei Verlust hebt die Farbe den sicheren Knopf hervor); Fokus und Esc bleiben auf der sicheren Seite. */
+/**
+ * Ja oder Nein als <dialog>: Abbrechen zuerst, Bestätigen zuletzt (bei Verlust hebt die Farbe den sicheren Knopf hervor), auf dem Telefon steht immer der
+ * sichere Knopf oben. Fokus (mit sichtbarem Ring) und Esc bleiben auf der sicheren Seite. `texte`: Sätze oder { wichtig: Satz } für den fett gesetzten.
+ */
 function frageNach(dokument, { klasse, titel: ueberschrift, texte, ja: jaText, nein: neinText, warnfarbe = false }) {
   rueckfrageZu?.();
   return new Promise((antwort) => {
@@ -286,7 +288,7 @@ function frageNach(dokument, { klasse, titel: ueberschrift, texte, ja: jaText, n
     titel.id = "verlust-titel";
     const text = dokument.createElement("div");
     text.id = "verlust-text";
-    text.append(...texte.map((t) => el("p", t)));
+    text.append(...texte.map((t) => { const p = el("p", t.wichtig ?? t); if (t.wichtig) p.className = "leerlauf-wichtig"; return p; }));
     const knoepfe = dokument.createElement("div");
     knoepfe.className = "leerlauf-knoepfe";
     const zurueck = el("button", neinText);
@@ -333,7 +335,7 @@ export async function vorAbmelden(fenster = globalThis.window, weitere = () => [
  * dabei, damit die nächste Person am Gerät nicht unter fremdem Namen weitermacht; „Abmelden“ daneben.
  */
 export function erzeugeFrage(dokument, o) {
-  const t = TEXTE[o.lehrkraft ? "lehrkraft" : "kind"];
+  const t = TEXTE[!o.lehrkraft ? "kind" : o.verwaltung ? "verwaltung" : "lehrkraft"];
   const el = (art, klasse, text) => { const e = dokument.createElement(art); if (klasse) e.className = klasse; if (text) e.textContent = text; return e; };
   const d = el("dialog", "leerlauf-frage");
   d.setAttribute("role", "alertdialog");
@@ -349,6 +351,10 @@ export function erzeugeFrage(dokument, o) {
   offen.id = "leerlauf-offen";
   const zeit = el("p", "leerlauf-zeit");
   zeit.setAttribute("aria-hidden", "true");
+  const balken = el("div", "leerlauf-balken");
+  balken.setAttribute("aria-hidden", "true");
+  const fuellung = el("span", "");
+  balken.append(fuellung);
   const vorlesen = el("p", "leerlauf-vorlesen");
   vorlesen.setAttribute("aria-live", "polite");
   const fehler = el("p", "leerlauf-fehler");
@@ -361,7 +367,7 @@ export function erzeugeFrage(dokument, o) {
   knoepfe.append(ab, weiter);
   d.append(titel);
   if (o.name) d.append(el("p", "leerlauf-wer", t.wer(o.name)));
-  d.append(text, gesichert, offen, zeit, vorlesen, fehler, knoepfe);
+  d.append(text, gesichert, offen, zeit, balken, vorlesen, fehler, knoepfe);
   let takt = null;
   let endeAm = 0;
   let titelVorher = null;
@@ -384,6 +390,7 @@ export function erzeugeFrage(dokument, o) {
   const male = () => {
     const rest = endeAm - Date.now();
     zeit.textContent = restZeile(rest);
+    fuellung.style.width = `${Math.min(100, Math.max(0, (rest / WARNUNG_MS) * 100))}%`;
     const neu = ansage(rest);
     if (vorlesen.textContent !== neu) vorlesen.textContent = neu;
   };
@@ -418,11 +425,11 @@ export function rufeAndereTabs() {
 }
 
 /**
- * Alles zusammen für eine Seite mit angemeldeter Person; liefert { stopp, geraet }. o: frage(meldung), ende(grund), abmelden() (Knopf in der Frage), name?, lehrkraft?
+ * Alles zusammen für eine Seite mit angemeldeter Person; liefert { stopp, geraet }. o: frage(meldung), ende(grund), abmelden() (Knopf in der Frage), name?, lehrkraft?, verwaltung? (Anrede „Sie“)
  */
 export function starteWaechter(o, fenster = globalThis.window) {
   const dokument = fenster.document;
-  const frage = erzeugeFrage(dokument, { name: o.name, lehrkraft: o.lehrkraft, weiter: () => ablauf.weiter(), abmelden: o.abmelden });
+  const frage = erzeugeFrage(dokument, { name: o.name, lehrkraft: o.lehrkraft, verwaltung: o.verwaltung, weiter: () => ablauf.weiter(), abmelden: o.abmelden });
   const verdecke = (an) => { dokument.documentElement.classList.toggle("leerlauf-verdeckt", an); };
   let kanal = null;
   let fragt = false;

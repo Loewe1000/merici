@@ -79,19 +79,27 @@
       .anmeldezustand a:hover, .anmeldezustand button.abmelden:hover { border-color: var(--konto); }
       .anmeldezustand button.abmelden:disabled { opacity: .6; cursor: default; }
       .anmeldezustand a:focus-visible, .anmeldezustand button.abmelden:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-      /* „Überall abmelden“ ist selten: Textlink statt dritter gleicher Knopf */
-      .anmeldezustand button.abmelden.ueberall { padding: 8px; border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 3px; }
+      /* „Überall abmelden“ wie in Mein Konto und im Menü: Symbol und Warnfarbe */
+      .anmeldezustand button.abmelden svg { flex: none; width: 18px; height: 18px; margin-right: 8px; }
+      .anmeldezustand button.abmelden.ueberall { color: var(--bad); }
       .anmeldezustand .iserv-bleibt { flex-basis: 100%; font-size: .9rem; }
-      /* Telefon: erst der Name, dann die Knöpfe gleich breit, darunter der Link */
+      /* mit „Überall abmelden“ sind es drei bis vier Knöpfe: der Name in einer eigenen Zeile darüber */
+      .anmeldezustand:has(.ueberall) .wer { flex: 1 1 100%; }
+      /* Telefon: erst der Name, dann die Knöpfe gleich breit; mit „Überall abmelden“ die beiden Abmelde-Knöpfe in einer eigenen Zeile */
       @media (max-width: 600px) {
-        .anmeldezustand .wer, .anmeldezustand button.abmelden.ueberall { flex: 1 1 100%; justify-content: center; }
-        .anmeldezustand a, .anmeldezustand button.abmelden:not(.ueberall) { flex: 1 1 0; justify-content: center; padding-inline: 8px; white-space: nowrap; }
+        .anmeldezustand .wer { flex: 1 1 100%; }
+        .anmeldezustand a, .anmeldezustand button.abmelden { flex: 1 1 0; justify-content: center; padding-inline: 8px; white-space: nowrap; }
+        .anmeldezustand:has(.ueberall) :is(a, button.abmelden) { flex: 1 1 40%; }
+        .anmeldezustand:has(.ueberall) a:only-of-type { flex-basis: 100%; }
+        .anmeldezustand button.abmelden svg { margin-right: 6px; }
       }
       header .leerlauf-hinweis { max-width: 560px; margin: 16px auto 0; color: var(--fg); font-size: 1rem; }
+      /* mit Hinweis kommt keine Zeile „Angemeldet als …“: kein Platz dafür, sonst klafft darunter eine Lücke */
+      body header:has(.leerlauf-hinweis:not([hidden]))::after { display: none; }
       form.code label.geraet-haken { margin: 0; font-weight: 400; font-size: 1rem; }
-      form.code .geraet-haken input { flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; }
+      form.code .geraet-haken input { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; }
       /* über den Fachkarten: Er wird vor dem Tippen auf ein Fach gesetzt */
-      main > .geraet-haken { width: fit-content; max-width: 480px; margin: -14px auto -12px; }
+      main > .geraet-haken { width: fit-content; max-width: 480px; margin: -4px auto; }
       body.mit-code main > .geraet-haken { display: none; }
       .idee[hidden] { display: none; }
       li.hat-konto a.fach { border-color: var(--konto); position: relative; }
@@ -178,7 +186,7 @@
           </picture>
         </h1>
         <p>Üben in deinem Tempo.<span class="wahl-satz"> Wähle dein Fach.</span></p>
-        <p id="leerlauf-hinweis" class="leerlauf-hinweis" role="status" hidden>Du warst länger nicht aktiv und wurdest abgemeldet. Was du angefangen hast, ist gesichert. Melde dich wieder an, dann kannst du weitermachen.</p>
+        <p id="leerlauf-hinweis" class="leerlauf-hinweis" role="status" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg><span><strong>Du warst länger nicht aktiv und wurdest abgemeldet.</strong> Angefangenes ist gesichert. Was du ganz zuletzt eingegeben hast, kann fehlen. Melde dich wieder an, dann kannst du weitermachen.</span></p>
       </header>
       <form id="code-anmeldung" class="code" hidden autocomplete="off">
         <label for="code-eingabe">Anmeldecode von deiner Lehrkraft</label>
