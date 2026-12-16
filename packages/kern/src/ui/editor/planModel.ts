@@ -54,7 +54,7 @@ export function toSections(rows: readonly PlanRow[]): SheetSection[] {
       if (row.text.trim()) current.items.push({ kind: "note", text: row.text.trim(), blockIds: [] });
       continue;
     }
-    const { worksheetTitle: _t, worksheetCount: _c, ...item } = row.item;
+    const { worksheetTitle: _t, worksheetCount: _c, worksheetBlocks: _b, ...item } = row.item;
     const out: SheetItem = { ...item, text: item.text.trim() || (row.item.worksheetTitle ?? "Eintrag") };
     if (out.worksheetId) out.blockIds = [];
     if (!out.note?.trim()) delete out.note;

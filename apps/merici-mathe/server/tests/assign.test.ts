@@ -441,6 +441,8 @@ test("Trainingsplan mit Aufgabenserie: freigeben, als Hausaufgabe (jeder Eintrag
   const [shared] = await json<ClassSheet[]>("s", "GET", "/api/my-sheets");
   assert.equal(shared.sheet.sections[1].items[0].worksheetId, worksheetId);
   assert.equal(shared.sheet.sections[1].items[0].worksheetTitle, "Runden-Serie");
+  assert.deepEqual(shared.sheet.sections[1].items[0].worksheetBlocks, ["c", "c"], "Übung je Aufgabe, für die Schwerter");
+  assert.equal(created.sections[1].items[0].worksheetBlocks, undefined, "Lehrkraft bekommt sie nicht");
   assert.equal((await req("s", "GET", `/api/worksheets/${worksheetId}`)).status, 200, "Serie im freigegebenen Plan darf geöffnet werden");
   const publicSheet = await req("s", "GET", "/api/sheets/public/ka1-5a");
   assert.equal(publicSheet.status, 404, "unveröffentlicht");

@@ -44,7 +44,7 @@ function copyAsTemplate(sheet: PracticeSheet) {
     legacy: !sheet.rules,
     sections: sheet.sections.map((section) => ({
       title: section.title,
-      items: section.items.map(({ worksheetTitle: _t, worksheetCount: _c, ...item }) => ({ ...item, blockIds: item.blockIds.filter(isReady) })),
+      items: section.items.map(({ worksheetTitle: _t, worksheetCount: _c, worksheetBlocks: _b, ...item }) => ({ ...item, blockIds: item.blockIds.filter(isReady) })),
     })),
   });
 }

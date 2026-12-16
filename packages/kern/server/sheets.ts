@@ -228,16 +228,18 @@ export function withSeries(db: Db, sheet: PracticeSheet, forStudent: boolean, ca
       let items: { blockId?: unknown }[] = [];
       try { items = (JSON.parse(row.data_json) as { items?: { blockId?: unknown }[] }).items ?? []; } catch { /* kaputt: 0 */ }
       // Kinder (mit Katalog): nur spielbare Aufgaben zählen; ist alles zurückgezogen, nur noch die Stelle halten
-      const count = forStudent && catalog ? items.filter((entry) => !(typeof entry.blockId === "string" && catalog.get(entry.blockId)?.withdrawn)).length : items.length;
+      const playable = forStudent && catalog ? items.filter((entry) => !(typeof entry.blockId === "string" && catalog.get(entry.blockId)?.withdrawn)) : items;
+      const count = playable.length;
       if (forStudent && catalog && items.length > 0 && count === 0) return [placeholder()];
-      return [{ ...item, worksheetTitle: row.title, worksheetCount: count }];
+      // Kinder: Übung je Aufgabe, für das Zeichen „zählt für die Challenge“ (ChallengeMark)
+      return [{ ...item, worksheetTitle: row.title, worksheetCount: count, ...(forStudent ? { worksheetBlocks: playable.map((entry) => String(entry.blockId ?? "")) } : {}) }];
     }),
   }));
   return { ...sheet, sections };
 }
 
 /** Nur gespeicherte Felder (keine Anzeige-Ergänzungen) */
-const storedItem = ({ worksheetTitle: _t, worksheetCount: _c, ...item }: SheetItem): SheetItem => item;
+const storedItem = ({ worksheetTitle: _t, worksheetCount: _c, worksheetBlocks: _b, ...item }: SheetItem): SheetItem => item;
 
 function toData(sheet: NewPracticeSheet): string {
   const data: SheetData = { title: sheet.title, sections: sheet.sections.map((section) => ({ ...section, items: section.items.map(storedItem) })) };

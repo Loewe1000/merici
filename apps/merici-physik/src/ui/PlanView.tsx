@@ -217,7 +217,7 @@ export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesF
                   <li key={i} className={"pe-row" + (state.done ? " done" : "") + (isNext ? " next" : "")}>
                     <span className="pe-text">
                       {isNext && <span className="pe-next">Als Nächstes</span>}
-                      <span className="pe-title"><Layers size={18} aria-hidden="true" className="pe-icon" /> {item.worksheetTitle ?? item.text}</span>
+                      <span className="pe-title"><Layers size={18} aria-hidden="true" className="pe-icon" /> {item.worksheetTitle ?? item.text}{!!item.worksheetBlocks?.length && <ChallengeMark blockId={item.worksheetBlocks} />}</span>
                       <span className="pe-meta">Aufgabenserie{item.note ? <> · <TeacherText text={item.note} /></> : ""}</span>
                     </span>
                     <EntryActions rules={rules} state={state} go={go} fixedCount={item.worksheetCount ?? 0} next={isNext} level={null} paused={pausedOf?.(s, i, item, null)} />
@@ -250,7 +250,7 @@ export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesF
                         <li key={blockId ?? "e"} className={"pe-row" + (state.done ? " done" : "") + (isNext ? " next" : "") + (sure && !isNext ? " sure" : "")}>
                           <span className="pe-text">
                             {isNext && <span className="pe-next">Als Nächstes</span>}
-                            <span className="pe-title">{title}<KidEaTag blockId={single} />{single && <ToolBadge blockId={single} />}{single && <ChallengeMark blockId={single} />}</span>
+                            <span className="pe-title">{title}<KidEaTag blockId={single} />{single && <ToolBadge blockId={single} />}<ChallengeMark blockId={single ?? ids} unit="Übungen" /></span>
                             <span className="pe-meta">
                               {/* gemischter Eintrag: kein Stand der einzelnen Übung daneben – er zählt als eigener Eintrag („Sicher bis …“ neben „Üben“ verwirrte) */}
                               {single && !item.mix && <StandDots progress={own} levels={levels} withText={state.done} />}

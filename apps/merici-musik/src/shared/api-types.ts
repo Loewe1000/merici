@@ -499,6 +499,8 @@ export interface SheetItem {
   /** nur Anzeige, vom Server ergänzt: Titel und Anzahl Aufgaben der Aufgabenserie */
   worksheetTitle?: string;
   worksheetCount?: number;
+  /** nur Anzeige für Kinder, vom Server ergänzt: Übung je Aufgabe der Serie (für das Zeichen „zählt für die Challenge“) */
+  worksheetBlocks?: string[];
   /** nur Anzeige, vom Server gesetzt: gerade nicht verfügbar (Übungen zurückgezogen, Serie gelöscht) – bleibt an seiner Stelle, damit Adressen nicht wandern */
   unavailable?: boolean;
   /** Aufgaben je Übung für diesen Eintrag (3–20; fehlt = Vorgabe des Plans bzw. der Verteilung bzw. 6) */

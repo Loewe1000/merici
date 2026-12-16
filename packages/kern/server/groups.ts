@@ -174,7 +174,9 @@ function studentGroupOf(
       ...section,
       items: section.items.map((item) => {
         const series = item.worksheetId ? seriesOf(item.worksheetId) : undefined;
-        return series ? { ...item, worksheetCount: series.filter((id) => !catalog.get(id)?.withdrawn).length } : item;
+        if (!series) return item;
+        const playable = series.filter((id) => !catalog.get(id)?.withdrawn);
+        return { ...item, worksheetCount: playable.length, worksheetBlocks: playable };
       }),
     })) };
   }

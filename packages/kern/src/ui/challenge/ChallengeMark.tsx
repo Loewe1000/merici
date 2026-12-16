@@ -1,6 +1,7 @@
 // Übungslisten (Kapitelübersicht, Trainingsplan): kleines animiertes Symbol (brennende Flamme in Teamfarbe = Team-Challenge,
 // brennende Schwerter = Klasse gegen Klasse; Platz und Ausrichtung in challenge-mark.css), wenn die Übung gerade für eine laufende
 // Challenge bzw. „Klasse gegen Klasse“ zählt (Thema passt, Zeitfenster offen, heute noch nicht voll, Tagesmaximum nicht erreicht).
+// Zeilen mit mehreren Übungen (Aufgabenserie, gemischter Eintrag): zählt nur ein Teil, steht „3 von 5 zählen“ daneben.
 // Sonst nichts: die Liste bleibt ruhig. Gründe, warum es nicht zählt, zeigt erst der Player. Daten gebündelt über blockCounts.ts.
 import { useEffect, useState } from "react";
 import swordsAnimated from "./bilder/schwerter-feuer.webp";
@@ -24,31 +25,47 @@ const flames = [flame0, flame1, flame2, flame3, flame4, flame5];
 const flamesStill = [flame0Still, flame1Still, flame2Still, flame3Still, flame4Still, flame5Still];
 const flameOf = (color: number) => { const i = ((Math.trunc(color) % 6) + 6) % 6; return { moving: flames[i], still: flamesStill[i] }; };
 import type { KidBlockCount } from "../../shared/challenge-types";
+import { markCounts, partText } from "./markCount";
 import { loadBlockCounts, peekBlockCounts } from "./blockCounts";
 import { berlinNow, useMinuteClock } from "./kidChallengeUtil";
 import "./challenge-mark.css";
 
-function countingFor(now: Date, list: readonly KidBlockCount[], blockId: string): KidBlockCount[] {
-  const { day, hour } = berlinNow(now);
-  return list.filter((e) => e.blocks[blockId] === "zaehlt" && !e.dayCapReached && day >= e.rule.startsOn && day <= e.rule.endsOn && hour >= e.rule.fromHour && hour < e.rule.toHour);
-}
+const peekAll = (ids: readonly string[]): KidBlockCount[][] | undefined => {
+  const lists = ids.map(peekBlockCounts);
+  return lists.every((list) => !!list) ? lists as KidBlockCount[][] : undefined;
+};
 
-/** `enabled`: nur für angemeldete Kinder (Lehrkräfte und öffentliche Seiten fragen gar nicht erst) */
-export function ChallengeMark({ blockId, enabled = true }: { blockId: string; enabled?: boolean }) {
+/**
+ * `blockId`: eine Übung, oder mehrere: bei einer Aufgabenserie je Aufgabe ihre Übung (mehrfach möglich), bei einem gemischten
+ * Eintrag seine Übungen. `unit` = was dabei gezählt wird (steht im Hinweis und im Vorlesetext).
+ * `enabled`: nur für angemeldete Kinder (Lehrkräfte und öffentliche Seiten fragen gar nicht erst)
+ */
+export function ChallengeMark({ blockId, unit = "Aufgaben", enabled = true }: { blockId: string | readonly string[]; unit?: "Aufgaben" | "Übungen"; enabled?: boolean }) {
   const now = useMinuteClock();
-  const [list, setList] = useState<KidBlockCount[] | undefined>(() => (enabled ? peekBlockCounts(blockId) : undefined));
+  const key = typeof blockId === "string" ? blockId : blockId.join(",");
+  const ids = key ? key.split(",") : [];
+  const [loaded, setLoaded] = useState<{ key: string; lists: KidBlockCount[][] } | undefined>(() => { const lists = enabled ? peekAll(ids) : undefined; return lists && { key, lists }; });
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !key) return;
     let alive = true;
-    loadBlockCounts(blockId).then((next) => { if (alive) setList(next); }, () => undefined);
+    Promise.all(key.split(",").map(loadBlockCounts)).then((lists) => { if (alive) setLoaded({ key, lists }); }, () => undefined);
     return () => { alive = false; };
-  }, [blockId, enabled]);
-  if (!enabled || !list) return null;
-  const on = countingFor(now, list, blockId);
+  }, [key, enabled]);
+  if (!enabled || loaded?.key !== key) return null;
+  const on = markCounts(berlinNow(now), loaded.lists, ids);
   if (!on.length) return null;
-  const label = `Zählt für ${on.map((e) => (e.kind === "challenge" ? e.title : `Klasse gegen Klasse (${e.team.name})`)).join(" und ")}`;
-  const team = on.find((e) => e.kind === "challenge");
-  const duel = on.find((e) => e.kind === "duel");
+  const label = on.map((m) => {
+    const name = m.entry.kind === "challenge" ? m.entry.title : `Klasse gegen Klasse (${m.entry.team.name})`;
+    return m.counting < m.total ? `${m.counting} von ${m.total} ${unit} ${m.counting === 1 ? "zählt" : "zählen"} für ${name}` : `Zählt für ${name}`;
+  }).join(". ");
+  const teamMark = on.find((m) => m.entry.kind === "challenge");
+  const duelMark = on.find((m) => m.entry.kind === "duel");
+  const team = teamMark?.entry;
+  const duel = duelMark?.entry;
+  const teamPart = teamMark ? partText(teamMark, unit) : null;
+  const duelPart = duelMark ? partText(duelMark, unit) : null;
+  // beide gleich: einmal sagen, hinter den Schwertern
+  const sameHint = !!team && !!duel && teamPart === duelPart;
   return (
     <span className={"challenge-mark" + (team && duel ? " two" : "")} title={label} aria-label={label} role="img">
       {team && (
@@ -57,6 +74,7 @@ export function ChallengeMark({ blockId, enabled = true }: { blockId: string; en
           <img src={flameOf(team.team.color).moving} width={20} height={20} alt="" />
         </picture>
       )}
+      {teamPart && !sameHint && <span className="cm-part">{teamPart}</span>}
       {duel && (
         // brennende Schwerter (gpt-image-2.6, 12.11.2026): animiert, bei „Bewegung reduzieren“ das ruhige erste Bild
         <picture className="cm-icon cm-duel">
@@ -64,6 +82,7 @@ export function ChallengeMark({ blockId, enabled = true }: { blockId: string; en
           <img src={swordsAnimated} width={20} height={20} alt="" />
         </picture>
       )}
+      {duelPart && <span className="cm-part">{duelPart}</span>}
     </span>
   );
 }
