@@ -2,7 +2,7 @@
 // Frage „Bist du noch da?“, Hinweis nach dem Ablauf und Abgleich mit Tabs der Fächer und der Verwaltung. Der Ablauf selbst steht in leerlauf-kern.js
 // (packages/kern/src/leerlauf, dieselbe Datei wie in den Fächern). Den Anmeldezustand hat anmeldezustand.js schon geholt (Ereignis „merici-konto“).
 // Der Verteiler liefert Skript, Stil und Haken nur, wenn ein Fach Konto-Sitzungen annimmt.
-import { istApp, merkeHaken, rufeAndereTabs, starteWaechter, vorAbmelden } from "./leerlauf-kern.js";
+import { frageUeberall, hakenText, istApp, merkeHaken, rufeAndereTabs, starteWaechter, vorAbmelden } from "./leerlauf-kern.js";
 
 const JSON_KOPF = { "Content-Type": "application/json", Accept: "application/json" };
 
@@ -14,6 +14,9 @@ async function hole(url, init) {
   if (!r.ok) throw new Error("status");
   return r.json();
 }
+
+// „Überall abmelden“ im Kopf (anmeldezustand.js): dieselbe Rückfrage wie in den Fächern
+window.mericiFrageUeberall = (o) => frageUeberall(document, o);
 
 function starte({ antwort, fach }) {
   const haken = [...document.querySelectorAll(".geraet-haken")];
@@ -30,6 +33,7 @@ function starte({ antwort, fach }) {
     if (!frist || app) return;
     for (const h of haken) {
       h.hidden = false;
+      h.querySelector("small").textContent = hakenText(Number(antwort.leerlaufMinuten));
       const feld = h.querySelector("input");
       feld.checked = false;
       feld.addEventListener("change", () => {

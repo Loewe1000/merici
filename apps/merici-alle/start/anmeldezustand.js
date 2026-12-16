@@ -39,6 +39,8 @@
     var z = { faecher: faecher, lehrkraft: lehrkraft, vorname: vornameAus(antwort.vorname), verwaltung: lehrkraft && antwort.verwaltung === true };
     // „Überall abmelden“ (Paket 19): nur mit Konto-Sitzung und Konto-Person, sonst gäbe es auf anderen Geräten nichts zu beenden
     if (antwort.sitzungAn === true && faecher.length) z.ueberall = true;
+    // IServ bleibt im Browser angemeldet: Hinweis für geteilte Geräte (Paket 19), nur mit Konto-Sitzung
+    if (antwort.sitzungAn === true && antwort.iservBleibt === true) z.iserv = true;
     return z;
   }
 
@@ -125,7 +127,10 @@
     var zeile = dokument.createElement("p");
     zeile.className = "anmeldezustand";
     zeile.setAttribute("role", "status");
-    zeile.appendChild(text(dokument, z.vorname ? "Angemeldet als " + z.vorname + ". " : "Du bist angemeldet. "));
+    var wer = dokument.createElement("span");
+    wer.className = "wer";
+    wer.textContent = z.vorname ? "Angemeldet als " + z.vorname + ". " : "Du bist angemeldet. ";
+    zeile.appendChild(wer);
     // „Mein Konto“ im antwortenden Fach, wenn die Person dort ein Konto hat, sonst im ersten Fach mit Konto
     var kontoFach = z.fach && z.faecher.indexOf(z.fach) >= 0 ? z.fach : z.faecher[0];
     if (kontoFach) {
@@ -182,7 +187,13 @@
       };
       knopf.addEventListener("click", function () { los(false); });
       zeile.appendChild(knopf);
-      if (z.ueberall) zeile.appendChild(ueberallKnopf(dokument, zeile, los));
+      if (z.ueberall) zeile.appendChild(ueberallKnopf(dokument, z, los, optionen && optionen.frage));
+      if (z.iserv) {
+        var iserv = dokument.createElement("span");
+        iserv.className = "iserv-bleibt";
+        iserv.textContent = z.lehrkraft ? "IServ bleibt angemeldet. Auf einem geteilten Gerät dort auch abmelden." : "IServ bleibt angemeldet. Ist das Gerät nicht deins, melde dich dort auch ab.";
+        zeile.appendChild(iserv);
+      }
     }
     kopf.appendChild(zeile);
     // „Dein Fach fehlt?“ richtet sich an Lehrkräfte (Ideen-Board): nur für sie sichtbar
@@ -192,41 +203,18 @@
     }
   }
 
-  /** „Überall abmelden“ mit kurzer Rückfrage darunter (folgenreicher: alle Geräte) */
-  function ueberallKnopf(dokument, zeile, los) {
+  /** „Überall abmelden“ (folgenreicher: alle Geräte), als Link unauffälliger als „Abmelden“; fragt vorher nach (Dialog aus sitzung.js, sonst der des Browsers) */
+  function ueberallKnopf(dokument, z, los, frage) {
     var knopf = dokument.createElement("button");
     knopf.setAttribute("type", "button");
     knopf.className = "abmelden ueberall";
     knopf.textContent = "Überall abmelden";
     knopf.addEventListener("click", function () {
-      knopf.disabled = true;
-      var frage = dokument.createElement("span");
-      frage.className = "abmelden-frage";
-      frage.setAttribute("role", "group");
-      frage.setAttribute("aria-label", "Überall abmelden");
-      var satz = dokument.createElement("span");
-      satz.textContent = "Auf allen Geräten und in allen Fächern abmelden?";
-      var ja = dokument.createElement("button");
-      var nein = dokument.createElement("button");
-      ja.setAttribute("type", "button");
-      nein.setAttribute("type", "button");
-      ja.className = nein.className = "abmelden";
-      ja.textContent = "Ja, überall";
-      nein.textContent = "Nein";
-      var weg = function () { zeile.removeChild(frage); knopf.disabled = false; };
-      ja.addEventListener("click", function () { weg(); los(true); });
-      nein.addEventListener("click", function () { weg(); knopf.focus(); });
-      frage.appendChild(satz);
-      frage.appendChild(ja);
-      frage.appendChild(nein);
-      zeile.appendChild(frage);
-      ja.focus();
+      // erst beim Tippen nachsehen: Der Knopf steht manchmal schon da, bevor sitzung.js geladen ist
+      var frag = frage || global.mericiFrageUeberall || function () { return Promise.resolve(global.confirm("Überall abmelden? Die Anmeldung endet in allen Fächern und auf allen Geräten.")); };
+      frag({ lehrkraft: z.lehrkraft === true, iserv: z.iserv === true }).then(function (ja) { if (ja) los(true); });
     });
     return knopf;
-  }
-
-  function text(dokument, inhalt) {
-    return dokument.createTextNode ? dokument.createTextNode(inhalt) : Object.assign(dokument.createElement("span"), { textContent: inhalt });
   }
 
   /** Testsystem-Hinweis (wie TestsystemHinweis.tsx in den Apps): Text aus GET <fach>/api/config, Feld testsystemHinweis; ohne Wert bleibt die Seite wie sie ist */

@@ -16,9 +16,9 @@ import http from "node:http";
 import https from "node:https";
 import os from "node:os";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { startMockOidc } from "../server/tests/mit-app/mock-oidc.ts";
+import { setzeRest } from "./vorschau-konto-daten-rest.ts";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const ORDNER = path.resolve(process.env.VORSCHAU_ORDNER?.trim() || path.join(os.tmpdir(), "merici-vorschau-konto"));
@@ -106,18 +106,8 @@ tls = https.createServer({ key: fs.readFileSync(SCHLUESSEL), cert: fs.readFileSy
 await new Promise<void>((r) => tls!.listen(TLS_PORT, "127.0.0.1", r));
 // Der Mock schreibt seinen Aussteller aus diesem Feld in Discovery und ID-Token: ab jetzt die https-Adresse
 mock.issuer = `https://127.0.0.1:${TLS_PORT}`;
-/** Letzte Eingabe aller laufenden Anmeldungen ohne Gerät so setzen, dass `sekunden` bis zum Abmelden bleiben (beide Verteiler) */
-function setzeRest(sekunden: number) {
-  const aktivAm = new Date(Date.now() - (LEERLAUF_MINUTEN * 60 - sekunden) * 1000).toISOString();
-  for (const ordner of [DATEN, DATEN_AUSFALL]) {
-    const db = new DatabaseSync(path.join(ordner, "merici.sqlite"));
-    try {
-      db.exec("PRAGMA busy_timeout = 5000");
-      db.prepare("UPDATE konto__sitzung SET aktiv_am = ? WHERE geraet IS NULL").run(aktivAm);
-      db.prepare("UPDATE konto__fach_sitzung SET aktiv_am = ? WHERE sitzung IS NULL AND geraet IS NULL").run(aktivAm);
-    } finally { db.close(); }
-  }
-}
+/** beide Verteiler */
+const GESAMTDATEIEN = [DATEN, DATEN_AUSFALL].map((d) => path.join(d, "merici.sqlite"));
 steuer = http.createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${STEUER}`);
   const m = /^\/als\/([a-z]+)$/.exec(url.pathname);
@@ -126,7 +116,7 @@ steuer = http.createServer((req, res) => {
     mock!.user = personen.rollen[m[1]!]!.claims;
     res.end(JSON.stringify({ ok: true, rolle: m[1] }));
   } else if (/^\/rest(\/\d{1,4})?$/.test(url.pathname)) {
-    try { setzeRest(Math.min(LEERLAUF_MINUTEN * 60, Number(url.pathname.split("/")[2] ?? Infinity))); res.end(JSON.stringify({ ok: true })); }
+    try { setzeRest(GESAMTDATEIEN, LEERLAUF_MINUTEN, Math.min(LEERLAUF_MINUTEN * 60, Number(url.pathname.split("/")[2] ?? Infinity))); res.end(JSON.stringify({ ok: true })); }
     catch (e) { res.statusCode = 500; res.end(JSON.stringify({ ok: false, fehler: String(e) })); }
   } else if (url.pathname === "/rollen") {
     res.end(JSON.stringify(Object.keys(personen.rollen)));

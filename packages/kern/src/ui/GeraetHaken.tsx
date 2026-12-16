@@ -1,7 +1,7 @@
 // Haken „Auf diesem Gerät angemeldet bleiben“ auf den Anmeldeseiten (Paket 19): nur mit Frist (KONTO_LEERLAUF_MINUTEN), nicht in der installierten App
 // (dort bleibt die Anmeldung ohnehin). Anfangs nicht gesetzt; nur der Haken der Startseite kommt einmal mit (holeHaken).
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { holeHaken, istApp } from "../leerlauf/leerlauf-kern.mjs";
+import { hakenText, holeHaken, istApp } from "../leerlauf/leerlauf-kern.mjs";
 import { KONFIG_GELADEN, leerlaufMinuten } from "../api-basis";
 import "../leerlauf/leerlauf.css";
 
@@ -24,7 +24,7 @@ export function GeraetHaken({ an, setze, lehrkraft = false }: { an: boolean; set
   return (
     <label className="geraet-haken">
       <input type="checkbox" checked={an} onChange={(e) => setze(e.target.checked)} />
-      <span>Auf diesem Gerät angemeldet bleiben<small>{lehrkraft ? "Nur auf dem eigenen Gerät." : "Nur auf deinem eigenen Gerät."}</small></span>
+      <span>Auf diesem Gerät angemeldet bleiben<small>{hakenText(frist, lehrkraft)}</small></span>
     </label>
   );
 }

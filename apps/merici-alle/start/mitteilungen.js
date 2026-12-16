@@ -166,7 +166,8 @@
       zaehlerAuffrischen();
     }
     function zeigeAus(vorschlag) {
-      text.textContent = "Mitteilungen erscheinen wie bei anderen Apps, auch wenn Merici geschlossen ist. Wähle, aus welchen Fächern sie kommen sollen.";
+      text.textContent = "Mitteilungen erscheinen wie bei anderen Apps, auch wenn Merici geschlossen ist. Wähle, aus welchen Fächern sie kommen sollen."
+        + (typeof Notification !== "undefined" && Notification.permission === "default" ? " Danach fragt dich dein Browser noch einmal." : "");
       baueFaecher(vorschlag);
       zeigeKnoepfe(["an"]);
     }

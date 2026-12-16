@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 // @ts-expect-error ohne Typen
 import { JSDOM } from "jsdom";
-import { ansage, erzeugeAblauf, holeHaken, istApp, merkeHaken, restText, warnungVor, type Ablauf, type Antwort } from "../../src/leerlauf/leerlauf-kern.mjs";
+import { ansage, dauerText, erzeugeAblauf, hakenText, holeHaken, istApp, merkeHaken, restText, restZeile, warnungVor, type Ablauf, type Antwort } from "../../src/leerlauf/leerlauf-kern.mjs";
 // @ts-expect-error reines JavaScript ohne Typen
 import { startseiteSitzungTeile } from "../../../../apps/merici-alle/wurzel-app.mjs";
 
@@ -189,7 +189,11 @@ test("Kurze Fristen fragen nach der Hälfte; Zeit und Ansagen", () => {
   assert.equal(warnungVor(1), 30_000);
   assert.equal(restText(65_000), "1:05");
   assert.equal(restText(-5), "0:00");
-  assert.deepEqual([119_000, 60_000, 29_000, 3000].map(ansage), ["", "Noch eine Minute.", "Noch 30 Sekunden.", "Noch 10 Sekunden."]);
+  assert.deepEqual([119_000, 60_000, 29_000, 3000].map(ansage), ["Noch höchstens zwei Minuten.", "Noch eine Minute.", "Noch 30 Sekunden.", "Noch 10 Sekunden."]);
+  assert.deepEqual([105_000, 60_000, 900, -5].map(restZeile), ["Noch 1:45 Minuten", "Noch 60 Sekunden", "Noch 1 Sekunde", "Noch 0 Sekunden"]);
+  assert.deepEqual([1, 30, 60, 90, 120].map(dauerText), ["einer Minute", "30 Minuten", "einer Stunde", "90 Minuten", "2 Stunden"]);
+  assert.match(hakenText(30), /Ohne Haken wirst du nach 30 Minuten ohne Eingabe abgemeldet\.$/);
+  assert.doesNotMatch(hakenText(30, true), /\b(du|dein\w*)\b/i);
 });
 
 test("Haken der Startseite gilt einmal und nur kurz, damit er nie für die nächste Person gesetzt ist", () => {
@@ -259,6 +263,7 @@ test("Startseite: Haken gilt für Code und Fachkarten, ist anfangs leer und wand
   try {
     const felder = [...s.w.document.querySelectorAll<HTMLInputElement>(".geraet-haken input")];
     assert.equal(felder.length, 2);
+    assert.ok(felder.every((f) => /nach 45 Minuten ohne Eingabe/.test(f.closest("label")!.textContent!)), "Frist des Servers");
     assert.ok(felder.every((f) => !f.checked && !f.closest("label")!.hidden));
     assert.equal(s.w.document.getElementById("leerlauf-hinweis")!.hidden, false);
     assert.equal(s.w.mericiGeraet!(), undefined);

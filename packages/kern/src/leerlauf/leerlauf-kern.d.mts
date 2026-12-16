@@ -31,11 +31,16 @@ export function meldeUngespeichert(satz: string | (() => string | null)): () => 
 export function offeneTexte(): string[];
 export function fragAndereTabs(o?: { sichern?: boolean; antwort?: number; hoechstens?: number }): Promise<string[]>;
 export function frageVerlust(dokument: Document, texte: readonly string[]): Promise<boolean>;
+export function frageUeberall(dokument: Document, o?: { lehrkraft?: boolean; iserv?: boolean }): Promise<boolean>;
 export function vorAbmelden(fenster?: Window, weitere?: () => readonly string[]): Promise<boolean>;
 export function merkeHaken(speicher: Speicher, an: boolean, jetzt?: number): void;
 export function holeHaken(speicher: Speicher, jetzt?: number): boolean;
 export function restText(ms: number): string;
+export function restZeile(ms: number): string;
 export function ansage(ms: number): string;
+export function dauerText(minuten: number): string;
+export function hakenText(minuten: number, lehrkraft?: boolean): string;
+export function iservText(lehrkraft?: boolean): string;
 export function erzeugeAblauf(o: AblaufOptionen): Ablauf;
 export function erzeugeFrage(dokument: Document, o: { name?: string | null; lehrkraft?: boolean; weiter(): unknown; abmelden(): unknown }): { zeige(ende: number): void; offen(texte: readonly string[]): void; schliesse(): void };
 export function rufeAndereTabs(): void;

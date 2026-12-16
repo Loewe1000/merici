@@ -24,9 +24,13 @@
 .konto-ohne { margin-top: 8px; }
 .konto-fach-neu .konto-fach-text { gap: 2px; }
 .konto-spalte > .konto-aktionen { padding-top: 20px; border-top: 1px solid var(--line, #d8dde3); }
-/* je Abmelden ein Paar aus Knopf und Erklärsatz: 6 px dazwischen, 20 px zwischen den Paaren */
-.konto-abmelden { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+/* je Abmelden ein Paar aus Knopf und Erklärsatz: 6 px dazwischen, 24 px zwischen den Paaren; nebeneinander, sobald zwei Spalten passen */
+.konto-abmelden { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px 20px; }
 .konto-abmelden .konto-text { margin: 6px 0 0; }
+.konto-spalte > .konto-aktionen { padding-bottom: 32px; }
+/* Folge für geteilte Geräte: eigener Kasten, nicht noch ein Satz unter den Knöpfen */
+.konto-iserv { box-sizing: border-box; display: flex; align-items: flex-start; gap: 10px; margin: 24px 0 0; padding: 12px 16px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--surface-2, #eef0f3); font-size: .95rem; line-height: 1.5; }
+.konto-iserv svg { flex: none; margin-top: 2px; }
 /* Klassenleitung: Zeilen gleich hoch, Knöpfe nebeneinander in einer Spalte rechts, Status als Marke */
 .konto-seite .row.ka-zeile { grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 64px; padding-inline: 16px; }
 @media (max-width: 560px) {
@@ -86,15 +90,12 @@
 .konto-seite .button.primary:disabled, html[data-role] .konto-seite .button.primary:disabled {
   opacity: 1; background: var(--surface-2, #eef0f3); color: color-mix(in srgb, var(--ink, #1f2421) 78%, transparent); border-color: var(--line-strong, #c9cfdb);
 }
-/* Abmelden: Knopf mit fester Mindestbreite; mit Konto-Sitzung (alle Fächer, alle Geräte) mit Rückfrage */
-.konto-abmelden .button { min-width: 15rem; justify-content: flex-start; margin: 0; }
-/* Abmelden für alle Fächer: gleicher Knopf, nur die Schrift kräftiger und in Warnfarbe (folgenreicher), bündig mit dem Text */
-.konto-abmelden .button.konto-ueberall { color: var(--accent-2-strong, #a3261b); font-weight: 700; }
+/* Abmelden: Knöpfe so breit wie ihre Spalte (auf dem Telefon die ganze Breite) */
+.konto-abmelden .button { width: 100%; min-height: 48px; justify-content: center; margin: 0; }
+/* Überall abmelden: gleicher Knopf, Schrift kräftiger und in Warnfarbe (folgenreicher) */
+.konto-abmelden .button.konto-ueberall { color: var(--bad, #a3261b); font-weight: 700; }
 .konto-aktionen .notice { margin-bottom: 14px; }
-.konto-abmelden-frage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-
-.konto-abmelden + .konto-text { margin-top: 20px; }
-/* Rückfrage „Überall abmelden“ im Kontomenü (AbmeldenEintraege.tsx) */
-.konto-menue-frage { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px 12px; max-width: 280px; }
-.konto-menue-frage p { flex: 1 1 100%; margin: 0; font-size: .95rem; line-height: 1.4; }
-.konto-menue-frage .button.small { min-height: 44px; }
+/* „Überall abmelden“ im Kontomenü (AbmeldenEintraege.tsx): etwas Abstand gegen Fehltipps, darunter die kurze Zeile zu IServ oder ein Fehler */
+.konto-menue-ueberall { display: block; margin-top: 8px; }
+.konto-menue-ueberall .menu-item { width: 100%; }
+.konto-menue-text { margin: 4px 0 0; padding: 4px 10px 8px; max-width: 280px; font-size: .88rem; line-height: 1.4; white-space: normal; }

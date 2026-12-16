@@ -3,7 +3,7 @@
 // einem anderen Tab oder Fach abgemeldet oder gewechselt wurde. Jede Anfrage trägt X-MM-User: Gehört die Anmeldung inzwischen jemand anderem, lehnt der Server ab.
 import { useEffect, useRef } from "react";
 import { navigate, parseHash } from "@app/src/ui/router";
-import { istApp, merkeHaken, rufeAndereTabs, sichere, starteWaechter, vorAbmelden, type Antwort, type EndeGrund, type Waechter } from "../leerlauf/leerlauf-kern.mjs";
+import { istApp, merkeHaken, offeneTexte, rufeAndereTabs, sichere, starteWaechter, vorAbmelden, type Antwort, type EndeGrund, type Waechter } from "../leerlauf/leerlauf-kern.mjs";
 import "../leerlauf/leerlauf.css";
 import { abmeldenUeberall, ApiError, faecherAusKeineZuordnung, kontoSitzungAktiv, KONFIG_GELADEN, leerlaufMinuten, meldeSitzungsende, request } from "../api-basis";
 import type { AktivitaetMeldung, AktivitaetStand } from "../shared/konto-types";
@@ -15,6 +15,12 @@ export { rufeAndereTabs, vorAbmelden };
 
 const PFAD = "/api/konto/aktivitaet";
 export const LEERLAUF_HINWEIS = "Du warst länger nicht aktiv und wurdest abgemeldet.";
+/** Zweiter Satz nach dem Ablauf, gleich auf der Startseite (apps/merici-alle/start/index.html). Die Fächer sichern Runden und Entwürfe vor dem Ende. */
+const ANGEFANGENES = "Was du angefangen hast, ist gesichert. Melde dich wieder an, dann kannst du weitermachen.";
+/** Ganzer Hinweis, wenn über eine Runde nichts Genaueres bekannt ist (auch nach dem Neuladen) */
+export const LEERLAUF_SEITE = `${LEERLAUF_HINWEIS} ${ANGEFANGENES}`;
+/** Auf der Seite standen noch Texte, die nirgends gespeichert werden (useUngespeichert) */
+const TEXTE_FEHLEN = "Texte, die noch nicht gespeichert oder gesendet waren, können fehlen.";
 const ANDERSWO_HINWEIS = "Du wurdest in einem anderen Tab oder Fach abgemeldet.";
 
 /** Stand ohne Kopf der Person (nach dem Ende): endete die Anmeldung durch Inaktivität? */
@@ -143,12 +149,15 @@ export async function meldeAbImFach(o: { ueberall: boolean; angemeldet: boolean;
  */
 export function hinweisNachEnde(code: string | undefined, sonst: string, gesichert: string | null, setze: (text: string) => void) {
   const text = (satz: string) => (gesichert ? `${satz} ${gesichert}` : satz);
+  // jetzt bestimmen: Gleich ist die Seite mit ihren offenen Texten ausgehängt
+  const fehlt = offeneTexte().length > 0 ? ` ${TEXTE_FEHLEN}` : "";
+  const leerlauf = (gesichert ? text(LEERLAUF_HINWEIS) : LEERLAUF_SEITE) + fehlt;
   if (!kontoSitzungAktiv()) { setze(gesichert ?? sonst); return; }
   raeumeTab();
-  if (code === "leerlauf") { setze(text(LEERLAUF_HINWEIS)); return; }
+  if (code === "leerlauf") { setze(leerlauf); return; }
   if (code === "abgemeldet") { setze(text(ANDERSWO_HINWEIS)); return; }
   setze(gesichert ?? sonst);
-  if (leerlaufMinuten() > 0) void durchLeerlauf().then((ja) => { if (ja) setze(text(LEERLAUF_HINWEIS)); });
+  if (leerlaufMinuten() > 0) void durchLeerlauf().then((ja) => { if (ja) setze(leerlauf); });
 }
 
 /** Wert für `geraet` der Anmeldung: installierte App, Haken oder nichts. Ohne Frist nie etwas (Anfragen wie vorher). */

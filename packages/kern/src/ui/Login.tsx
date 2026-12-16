@@ -10,7 +10,7 @@ import { profil } from "../shared/profil";
 import { startUrl } from "../shared/start";
 import { AnmeldeKnoepfe } from "./AnmeldeKnoepfe";
 import { GeraetHaken, useHaken } from "./GeraetHaken";
-import { frageStandOhneFach, geraetWert, LEERLAUF_HINWEIS, mitGeraet, rufeAndereTabs, useLeerlauf, vorAbmelden } from "./leerlauf";
+import { frageStandOhneFach, geraetWert, LEERLAUF_SEITE, mitGeraet, rufeAndereTabs, useLeerlauf, vorAbmelden } from "./leerlauf";
 import { clearPendingLoginCode, formatCodeInput, onLoginCodeLink, pendingCodeKind, pendingLoginCode, zurStartseiteNachCode, type CodeKind } from "./loginCodeFragment";
 import type { InvitationRedeemed, InvitationRole } from "../shared/invitation-types";
 import "./login-codes.css";
@@ -26,7 +26,7 @@ export function LoginScreen({ config, configError, notice: hinweis, onRetryConfi
   onLogin: (user: User) => void;
 }) {
   // Endete die Anmeldung durch Inaktivität (Paket 19), sagt die Seite das auch nach einem Neuladen und öffnet kein Fach von selbst
-  const notice = hinweis ?? (endeteDurchLeerlauf() ? LEERLAUF_HINWEIS : null);
+  const notice = hinweis ?? (endeteDurchLeerlauf() ? LEERLAUF_SEITE : null);
   const [bleiben, setBleiben] = useHaken();
   const [busy, setBusy] = useState<Role | null>(null);
   // angemeldet (Konto-Sitzung), in diesem Fach aber noch ohne Zugang: „Fach öffnen“ statt neuer Anmeldung (Plan 2.4)

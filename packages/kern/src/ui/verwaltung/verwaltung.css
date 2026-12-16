@@ -38,6 +38,9 @@
 .vw-kopf-knopf:last-child { margin-right: -10px; }
 @media (hover: hover) { .vw-kopf-knopf:hover { background: var(--surface-2); color: var(--ink); } }
 .vw-kopf-knopf:disabled { opacity: .6; cursor: default; }
+/* Abmelden als Knöpfe mit Symbol und Rand, abgesetzt vom Link daneben; „Überall abmelden“ in Warnfarbe und mit etwas Abstand gegen Fehltipps */
+.vw-kopf-knopf.vw-ab { gap: 6px; margin-left: 4px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); color: var(--ink); }
+.vw-kopf-knopf.vw-ab--ueberall { margin: 0 0 0 12px; color: var(--bad); }
 .vw-menue { grid-column: 2; grid-row: 1; display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .vw-menue::-webkit-scrollbar { display: none; }
 .vw-menue-gruppe { display: flex; flex: none; }
@@ -54,6 +57,8 @@
 @media (max-width: 599px) {
   .vw-kopf-rechts { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 0; margin-inline: -6px; }
   .vw-kopf-knopf, .vw-kopf-knopf:last-child { margin-right: 0; padding: 0 6px; }
+  .vw-kopf-knopf.vw-ab { min-height: 44px; margin-left: 6px; padding: 0 8px; }
+  .vw-ab > svg { display: none; }
   .vw-menue { grid-row: 3; }
 }
 @media (max-width: 899px) { .vw-menue a { font-size: .94rem; } }
@@ -250,6 +255,15 @@
 .vw-einstellungen .section > .section-title { margin: 0 0 8px; }
 .vw .vw-einstellungen h3.konto-mitteilung-art { font-size: 1rem; margin: 0; }
 .vw-einstellungen .konto-mitteilung { background: var(--surface); }
+/* Regeln als kurze Punkte, darunter der Hinweis, warum die Arten der Kinder fehlen */
+.vw-regeln { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 4px; font-size: .94rem; line-height: 1.45; }
+.vw .page .vw-kinder-hinweis { display: flex; align-items: flex-start; gap: 10px; max-width: none; margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); font-size: .94rem; line-height: 1.45; }
+.vw-kinder-hinweis svg { flex: none; margin-top: 1px; }
+/* „Je Fach“ als Knopf erkennbar; Schalter im Zustand „aus“ dunkel genug (mindestens 3:1 zur Karte) */
+.vw-einstellungen .konto-abweichen summary { width: fit-content; padding: 0 14px 0 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
+@media (hover: hover) { .vw-einstellungen .konto-abweichen summary:hover { background: var(--surface-2); } }
+.vw-einstellungen .konto-abweichen[open] summary { margin-bottom: 8px; }
+.vw-einstellungen .tgl:not(.on) .tgl-track { background: var(--muted); }
 .vw-einstellungen .konto-mitteilung-text { flex: 1; }
 .vw-einstellungen .konto-abweichen summary .rl-implicit { margin-left: 0; }
 .vw .vw-einstellungen .vw-karte > .konto-titel { margin-top: 0; }

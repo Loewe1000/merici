@@ -3,7 +3,7 @@
 // Spricht mit /api/konto/me und /api/konto/abmelden-ueberall, der Abschnitt „Mitteilungen“ mit /api/mail/konto, „Einstellungen“ mit /api/konto/einstellungen (kern/server/konto/routen.ts). Ohne laufende Konto-Schicht zeigt die
 // Seite nur das aktuelle Fach und „Abmelden“ ist das gewohnte Abmelden.
 import { useCallback, useEffect, useState } from "react";
-import { Check, LogOut, MonitorSmartphone } from "lucide-react";
+import { Check, Info, LogOut, MonitorSmartphone } from "lucide-react";
 import type { User } from "@app/src/shared/api-types";
 import { errorMessage } from "@app/src/api";
 import { kontoMeLaden, kontoUebersichtAktiv } from "./../api-basis";
@@ -19,6 +19,8 @@ import { KontoEinstellungen } from "./KontoEinstellungen";
 import { inVerwaltung, verwaltungHref } from "./verwaltung/adressen";
 import { verwaltungIch } from "./verwaltung/quelle";
 import { rollenName, type FachRollen } from "../shared/verwaltung-types";
+import { frageUeberall, iservText } from "../leerlauf/leerlauf-kern.mjs";
+import "../leerlauf/leerlauf.css";
 import "./konto.css";
 
 /**
@@ -55,9 +57,7 @@ export function KontoSeite({ user, onLogout }: { user: User; onLogout: Abmelder 
   const [me, setMe] = useState<KontoMe | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [abmeldeFehler, setAbmeldeFehler] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // „Überall abmelden“ ist folgenreicher (alle Geräte): erst nach einer kurzen Rückfrage
-  const [frageUeberall, setFrageUeberall] = useState(false);
+  const [busy, setBusy] = useState<"hier" | "ueberall" | null>(null);
   const laden = useCallback(async () => {
     setError(null);
     try { setMe(await kontoMeLaden()); } catch (err) { setError(errorMessage(err)); }
@@ -66,10 +66,10 @@ export function KontoSeite({ user, onLogout }: { user: User; onLogout: Abmelder 
 
   // Derselbe Weg wie im Kontomenü: offene Runden und Editoren werden vorher gesichert, persönliche Reste dieses Browsers gelöscht
   async function abmelden(ueberall: boolean) {
-    setBusy(true);
+    setBusy(ueberall ? "ueberall" : "hier");
     setAbmeldeFehler(null);
     try { await onLogout(ueberall); } catch (err) { setAbmeldeFehler(errorMessage(err)); }
-    setBusy(false);
+    setBusy(null);
   }
 
   const kid = user.role === "student";
@@ -153,31 +153,21 @@ export function KontoSeite({ user, onLogout }: { user: User; onLogout: Abmelder 
               {abmeldeFehler && <ErrorBox message={abmeldeFehler} />}
               <ul className="konto-abmelden">
                 <li>
-                  <button type="button" className="button small secondary" disabled={busy} onClick={() => void abmelden(false)}>
-                    <LogOut size={18} aria-hidden="true" /> {busy && !frageUeberall ? "Einen Moment …" : "Abmelden"}
+                  <button type="button" className="button small secondary" disabled={busy !== null} onClick={() => void abmelden(false)}>
+                    <LogOut size={18} aria-hidden="true" /> {busy === "hier" ? "Einen Moment …" : "Abmelden"}
                   </button>
                   {mehrere && <p className="konto-text">{kid ? "Du wirst in diesem Browser in allen Fächern abgemeldet." : "In diesem Browser, in allen Fächern."}</p>}
                 </li>
                 {mehrere && (
                   <li>
-                    <button type="button" className="button small secondary konto-ueberall" disabled={busy || frageUeberall} onClick={() => setFrageUeberall(true)}>
-                      <MonitorSmartphone size={18} aria-hidden="true" /> Überall abmelden
+                    <button type="button" className="button small secondary konto-ueberall" disabled={busy !== null} onClick={() => void frageUeberall(document, { lehrkraft: !kid, iserv: me.iservBleibt }).then((ja) => { if (ja) void abmelden(true); })}>
+                      <MonitorSmartphone size={18} aria-hidden="true" /> {busy === "ueberall" ? "Einen Moment …" : "Überall abmelden"}
                     </button>
-                    {frageUeberall ? (
-                      <div className="konto-abmelden-frage" role="group" aria-label="Überall abmelden">
-                        <span className="konto-text" style={{ margin: 0 }}>In allen Fächern und auf allen Geräten abmelden?</span>
-                        <button type="button" className="button small primary" disabled={busy} onClick={() => void abmelden(true)}>{busy ? "Einen Moment …" : "Ja, überall abmelden"}</button>
-                        <button type="button" className="button small secondary" disabled={busy} onClick={() => setFrageUeberall(false)}>Nein</button>
-                      </div>
-                    ) : (
-                      <p className="konto-text">{kid ? "Auch auf allen anderen Geräten. Gut, wenn du irgendwo vergessen hast, dich abzumelden." : "Auch auf allen anderen Geräten, etwa nach einer vergessenen Abmeldung."}</p>
-                    )}
+                    <p className="konto-text">{kid ? "Auch auf allen anderen Geräten. Gut, wenn du irgendwo vergessen hast, dich abzumelden." : "Auch auf allen anderen Geräten, etwa nach einer vergessenen Abmeldung."}</p>
                   </li>
                 )}
               </ul>
-              {me.iservBleibt && (
-                <p className="konto-text">Deine Anmeldung bei IServ bleibt in diesem Browser bestehen. Auf einem geteilten Gerät meldest du dich deshalb auch bei IServ ab.</p>
-              )}
+              {me.iservBleibt && <div className="konto-iserv"><Info size={18} aria-hidden="true" /> <span>{iservText(!kid)}</span></div>}
             </section>
           </>
         )}

@@ -2,6 +2,7 @@
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/leerlauf-ui.test.ts   (in einer App)
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { JSDOM } from "jsdom";
 
@@ -11,7 +12,7 @@ Object.assign(globalThis, { window: dom.window, document: dom.window.document, l
 
 const basis = await import("../../../src/api-basis.ts");
 const ui = await import("../../../src/ui/leerlauf.ts");
-const { erzeugeFrage } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
+const { erzeugeFrage, frageUeberall, meldeUngespeichert } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
 const { kannUeberall } = await import("../../../src/ui/AbmeldenEintraege.tsx");
 const { createElement } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
@@ -55,6 +56,14 @@ test("Ende: Grund kommt vom Server, auch wenn zuerst eine gewöhnliche Anfrage 4
   ui.hinweisNachEnde("signed-out", "Abgelaufen.", "Deine Runde ist gesichert.", (t) => texte.push(t));
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(texte, ["Deine Runde ist gesichert.", `${ui.LEERLAUF_HINWEIS} Deine Runde ist gesichert.`]);
+  // ohne gesicherte Runde (Lehrkraft, Übersicht) derselbe Satz wie auf der Startseite; offene Texte werden ehrlich genannt
+  texte.length = 0;
+  ui.hinweisNachEnde("leerlauf", "Abgelaufen.", null, (t) => texte.push(t));
+  const weg = meldeUngespeichert("Ein Text geht verloren.");
+  ui.hinweisNachEnde("leerlauf", "Abgelaufen.", "Deine Runde ist gesichert.", (t) => texte.push(t));
+  weg();
+  assert.deepEqual(texte, [ui.LEERLAUF_SEITE, `${ui.LEERLAUF_HINWEIS} Deine Runde ist gesichert. Texte, die noch nicht gespeichert oder gesendet waren, können fehlen.`]);
+  assert.ok(readFileSync(new URL("../../../../../apps/merici-alle/start/index.html", import.meta.url), "utf8").includes(`hidden>${ui.LEERLAUF_SEITE}</p>`), "Startseite: gleicher Wortlaut");
   stub(() => json(401, { error: "x", code: "other-account" }));
   assert.deepEqual(await ui.frageStand({ eingabe: true }), { weg: "anderes-konto" });
   stub(() => json(503, { error: "x" }));
@@ -98,6 +107,26 @@ test("Frage: Name der angemeldeten Person, Fokus auf „Weiter üben“, Esc gil
   l.zeige(Date.now() + 1000);
   assert.ok(!/\b(du|dich|dein|bist)\b/i.test(dom.window.document.querySelector("dialog")!.textContent!), "Lehrkräfte neutral");
   l.schliesse();
+});
+
+test("Rückfrage „Überall abmelden?“: Abbrechen zuerst und mit Fokus, IServ nur wenn es angemeldet bleibt, Tippen schließt kein Menü darunter", async () => {
+  const doc = dom.window.document;
+  let getippt = 0;
+  const hoerer = () => { getippt += 1; };
+  doc.addEventListener("pointerdown", hoerer);
+  for (const [knopf, erwartet] of [["Abbrechen", false], ["Überall abmelden", true]] as const) {
+    const antwort = frageUeberall(doc, { iserv: erwartet });
+    const d = doc.querySelector("dialog")!;
+    assert.deepEqual([...d.querySelectorAll("button")].map((b) => b.textContent), ["Abbrechen", "Überall abmelden"]);
+    assert.equal(doc.activeElement!.textContent, "Abbrechen");
+    assert.equal(/IServ bleibt/.test(d.textContent!), erwartet);
+    d.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
+    [...d.querySelectorAll("button")].find((b) => b.textContent === knopf)!.click();
+    assert.equal(await antwort, erwartet);
+    assert.equal(doc.querySelector("dialog"), null);
+  }
+  assert.equal(getippt, 0);
+  doc.removeEventListener("pointerdown", hoerer);
 });
 
 test("„Überall abmelden“ nur mit Konto-Person und Konto-Sitzung", () => {

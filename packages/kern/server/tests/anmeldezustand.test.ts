@@ -10,14 +10,14 @@ import { fileURLToPath } from "node:url";
 
 const START = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps/merici-alle/start");
 
-interface Zustand { faecher: string[]; lehrkraft: boolean; vorname: string | null; fach?: string | null; verwaltung?: boolean; ueberall?: boolean }
+interface Zustand { faecher: string[]; lehrkraft: boolean; vorname: string | null; fach?: string | null; verwaltung?: boolean; ueberall?: boolean; iserv?: boolean }
 interface Modul {
   auswerten(antwort: unknown): string[] | null;
   zustand(antwort: unknown): Zustand | null;
   ermittle(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<string[] | null>;
   ermittleZustand(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<Zustand | null>;
   ermittleTestsystem(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<string | null>;
-  zeige(dokument: unknown, z: string[] | Zustand, optionen?: { abmelden?: (fach: string, ueberall?: boolean) => Promise<unknown>; neuLaden?: () => void }): void;
+  zeige(dokument: unknown, z: string[] | Zustand, optionen?: { abmelden?: (fach: string, ueberall?: boolean) => Promise<unknown>; neuLaden?: () => void; frage?: (o: object) => Promise<boolean> }): void;
 }
 function lade(): Modul {
   const modul = { exports: {} as unknown };
@@ -254,16 +254,19 @@ test("Überall abmelden: zweiter Knopf nur mit Konto-Sitzung, erst nach Rückfra
 
   const d = dokumentMit(["mathe"]);
   const gerufen: unknown[][] = [];
-  m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe", ueberall: true }, { abmelden: async (...a) => { gerufen.push(a); }, neuLaden: () => {} });
+  const gefragt: object[] = [];
+  let ja = false;
+  m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe", ueberall: true, iserv: true }, { abmelden: async (...a) => { gerufen.push(a); }, neuLaden: () => {}, frage: async (o) => { gefragt.push(kopie(o)); return ja; } });
   const zeile = d.kopf[0]!;
-  (zeile as unknown as { removeChild(e: unknown): void }).removeChild = (e) => { zeile.kinder.splice(zeile.kinder.indexOf(e as never), 1); };
   const [hier, ueberall] = zeile.kinder.filter((k) => k.tag === "button");
   assert.deepEqual([hier!.textContent, ueberall!.textContent], ["Abmelden", "Überall abmelden"]);
+  assert.match(d.zeilenText(), /IServ bleibt angemeldet\. Ist das Gerät nicht deins, melde dich dort auch ab\.$/);
+  assert.deepEqual([m.zustand(antwort({ iservBleibt: true }))!.iserv, m.zustand(antwort())!.iserv, m.zustand(antwort({ iservBleibt: true, sitzungAn: false }))!.iserv], [true, undefined, undefined]);
   ueberall!.klick!();
-  assert.deepEqual(gerufen, [], "erst die Rückfrage");
-  const frage = zeile.kinder.at(-1)!;
-  assert.deepEqual(frage.kinder.map((k) => k.textContent), ["Auf allen Geräten und in allen Fächern abmelden?", "Ja, überall", "Nein"]);
-  frage.kinder[1]!.klick!();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual([gerufen, gefragt], [[], [{ lehrkraft: false, iserv: true }]], "erst die Rückfrage; „Abbrechen“ lässt alles stehen");
+  ja = true;
+  ueberall!.klick!();
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(gerufen, [["mathe", true]]);
 });

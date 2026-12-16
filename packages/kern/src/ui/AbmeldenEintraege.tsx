@@ -1,9 +1,11 @@
 // „Abmelden“ (dieser Browser, alle Fächer) und „Überall abmelden“ (alle Geräte) im Kontomenü von Kindern und Lehrkräften (Paket 19). Der zweite Eintrag
-// erscheint nur mit Konto-Sitzung und Konto-Person (ohne sie gäbe es nichts auf anderen Geräten zu beenden) und fragt im Menü kurz nach.
+// erscheint nur mit Konto-Sitzung und Konto-Person (ohne sie gäbe es nichts auf anderen Geräten zu beenden) und fragt vorher nach (frageUeberall).
 import { useEffect, useState } from "react";
 import { LogOut, MonitorSmartphone } from "lucide-react";
 import { errorMessage } from "@app/src/api";
 import { kontoMeLaden, kontoSitzungAktiv } from "../api-basis";
+import { frageUeberall, iservText } from "../leerlauf/leerlauf-kern.mjs";
+import "../leerlauf/leerlauf.css";
 import type { KontoMe } from "../shared/konto-types";
 import { MenuItem } from "./layout";
 import "./konto.css";
@@ -16,13 +18,13 @@ export const kannUeberall = (me: Pick<KontoMe, "schicht" | "sitzungAn" | "faeche
 
 export function AbmeldenEintraege({ onLogout, close, lehrkraft = false }: { onLogout: Abmelder; close: () => void; lehrkraft?: boolean }) {
   const [ueberall, setUeberall] = useState(false);
-  const [frage, setFrage] = useState(false);
+  const [iserv, setIserv] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   useEffect(() => {
     if (!kontoSitzungAktiv()) return;
     let weg = false;
-    kontoMeLaden().then((me) => { if (!weg) setUeberall(kannUeberall(me)); }).catch(() => undefined);
+    kontoMeLaden().then((me) => { if (!weg) { setUeberall(kannUeberall(me)); setIserv(!!me.iservBleibt); } }).catch(() => undefined);
     return () => { weg = true; };
   }, []);
   // Mit Konto-Sitzung bleibt das Menü offen, bis es geklappt hat: Scheitert es, ist die Person weiter in allen Fächern angemeldet und muss es erfahren
@@ -35,17 +37,16 @@ export function AbmeldenEintraege({ onLogout, close, lehrkraft = false }: { onLo
   };
   return (
     <>
-      <MenuItem icon={<LogOut size={18} />} label={busy && !frage ? "Einen Moment …" : "Abmelden"} disabled={busy} onClick={() => los(false)} />
-      {fehler && !frage && <div className="konto-menue-frage"><p role="alert">{fehler}</p></div>}
-      {ueberall && !frage && <MenuItem icon={<MonitorSmartphone size={18} />} label="Überall abmelden" disabled={busy} onClick={() => { setFehler(null); setFrage(true); }} />}
-      {ueberall && frage && (
-        <div className="konto-menue-frage" role="group" aria-label="Überall abmelden">
-          <p>{lehrkraft ? "Auf allen Geräten und in allen Fächern abmelden?" : "Dich auf allen Geräten und in allen Fächern abmelden?"}</p>
-          {fehler && <p role="alert">{fehler}</p>}
-          <button type="button" className="button small primary" disabled={busy} autoFocus onClick={() => los(true)}>{busy ? "Einen Moment …" : "Ja, überall"}</button>
-          <button type="button" className="button small secondary" disabled={busy} onClick={() => { setFehler(null); setFrage(false); }}>Nein</button>
-        </div>
+      {/* vom Rest des Menüs abgesetzt, nur mit Konto-Sitzung (sonst bleibt das Menü, wie es war) */}
+      {kontoSitzungAktiv() && <hr className="menu-sep" />}
+      <MenuItem icon={<LogOut size={18} />} label={busy ? "Einen Moment …" : "Abmelden"} disabled={busy} onClick={() => los(false)} />
+      {ueberall && (
+        <span className="konto-menue-ueberall">
+          <MenuItem icon={<MonitorSmartphone size={18} />} label="Überall abmelden" danger disabled={busy} onClick={() => { setFehler(null); void frageUeberall(document, { lehrkraft, iserv }).then((ja) => { if (ja) los(true); }); }} />
+        </span>
       )}
+      {fehler && <p className="konto-menue-text" role="alert">{fehler}</p>}
+      {iserv && kontoSitzungAktiv() && <p className="konto-menue-text muted">{iservText(lehrkraft)}</p>}
     </>
   );
 }

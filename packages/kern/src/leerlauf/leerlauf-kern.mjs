@@ -98,13 +98,31 @@ export function restText(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+/** Sichtbare Restzeit mit Einheit: „Noch 1:45 Minuten“, in der letzten Minute „Noch 45 Sekunden“ */
+export function restZeile(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return s > 60 ? `Noch ${restText(ms)} Minuten` : `Noch ${s} ${s === 1 ? "Sekunde" : "Sekunden"}`;
+}
 /** Für Vorleser: nur wenige feste Ansagen statt jeder Sekunde */
 export function ansage(ms) {
   const s = Math.ceil(ms / 1000);
   if (s <= 10) return "Noch 10 Sekunden.";
   if (s <= 30) return "Noch 30 Sekunden.";
-  return s <= 60 ? "Noch eine Minute." : "";
+  return s <= 60 ? "Noch eine Minute." : "Noch höchstens zwei Minuten.";
 }
+
+/** Frist in Worten, passend nach „nach“: „30 Minuten“, „einer Stunde“ */
+export function dauerText(minuten) {
+  if (minuten === 1) return "einer Minute";
+  if (minuten % 60 !== 0) return `${minuten} Minuten`;
+  return minuten === 60 ? "einer Stunde" : `${minuten / 60} Stunden`;
+}
+/** Zweite Zeile am Haken: für wen er gedacht ist und was ohne ihn passiert (Frist des Servers) */
+export const hakenText = (minuten, lehrkraft = false) => (lehrkraft
+  ? `Nur auf dem eigenen Gerät. Ohne Haken endet die Anmeldung nach ${dauerText(minuten)} ohne Eingabe.`
+  : `Nur auf deinem eigenen Gerät. Ohne Haken wirst du nach ${dauerText(minuten)} ohne Eingabe abgemeldet.`);
+/** Die IServ-Anmeldung im Browser überlebt jedes Abmelden: wichtig am geteilten Gerät. Nur zeigen, wenn /api/konto/me `iservBleibt` nennt. */
+export const iservText = (lehrkraft = false) => `IServ bleibt in diesem Browser angemeldet. ${lehrkraft ? "Auf einem geteilten Gerät dort auch abmelden." : "Melde dich dort auch ab, wenn das Gerät nicht dir gehört."}`;
 
 /**
  * Ablauf ohne DOM (prüfbar). `frage(meldung)`: meldung null = nur nachsehen, sonst { eingabe?, app? }; liefert den Stand des Servers oder { weg: grund }, wenn
@@ -233,34 +251,48 @@ export function erzeugeAblauf(o) {
 
 // ---------- Dialog und Anschluss an die Seite ----------
 
+// Lehrkräfte ohne Anrede: Dieselbe Frage erscheint in den Fächern („du“) und in der Verwaltung („Sie“)
 const TEXTE = {
-  kind: { titel: "Bist du noch da?", wer: (n) => `Hier ist ${n} angemeldet.`, text: "Du warst länger nicht aktiv. Gleich wirst du abgemeldet.", weiter: "Weiter üben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Prüfe die Internetverbindung und versuch es nochmal.", offen: "Brauchst du das noch? Dann tippe auf „Weiter üben“." },
-  lehrkraft: { titel: "Noch da?", wer: (n) => `Angemeldet: ${n}`, text: "Seit längerer Zeit keine Eingabe. Gleich endet die Anmeldung.", weiter: "Angemeldet bleiben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Bitte die Internetverbindung prüfen und erneut versuchen.", offen: "Wird das noch gebraucht: zuerst „Angemeldet bleiben“ wählen, dann drucken, speichern oder senden." },
+  kind: { titel: "Bist du noch da?", wer: (n) => `Hier ist ${n} angemeldet.`, text: "Du warst länger nicht aktiv. Gleich wirst du abgemeldet.", gesichert: "Eine angefangene Runde wird vorher gesichert. Mit „Weiter üben“ bleibt alles, wie es ist.", weiter: "Weiter üben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Prüfe die Internetverbindung und versuch es nochmal.", offen: "Brauchst du das noch? Dann tippe auf „Weiter üben“." },
+  lehrkraft: { titel: "Noch da?", wer: (n) => `Angemeldet: ${n}`, text: "Es gab längere Zeit keine Eingabe. Gleich endet die Anmeldung in diesem Browser.", gesichert: "Entwürfe in den Fächern werden vorher gesichert.", weiter: "Angemeldet bleiben", ab: "Abmelden", fehler: "Das hat nicht geklappt. Bitte die Internetverbindung prüfen und erneut versuchen.", offen: "Wird das noch gebraucht: zuerst „Angemeldet bleiben“ wählen, dann drucken, speichern oder senden." },
 };
 
 /** offene Rückfrage vor dem Abmelden: schließt sich, wenn die Anmeldung inzwischen endet */
 let rueckfrageZu = null;
-/** Rückfrage vor dem Abmelden von Hand: `texte` gehen verloren. Liefert true für „Trotzdem abmelden“; Fokus und Esc bleiben auf der sicheren Seite. */
-export function frageVerlust(dokument, texte) {
+/** Rückfrage vor dem Abmelden von Hand: `texte` gehen verloren. Liefert true für „Trotzdem abmelden“. */
+export const frageVerlust = (dokument, texte) => frageNach(dokument, { klasse: "leerlauf-verlust", titel: "Trotzdem abmelden?", texte, ja: "Trotzdem abmelden", nein: "Zurück" });
+
+/** Rückfrage „Überall abmelden?“, überall dieselbe: Mein Konto, Menü, Verwaltung und Startseite. `iserv`: die IServ-Anmeldung bleibt im Browser bestehen. */
+export const frageUeberall = (dokument, { lehrkraft = false, iserv = false } = {}) => frageNach(dokument, {
+  klasse: "leerlauf-ueberall", titel: "Überall abmelden?", ja: "Überall abmelden", nein: "Abbrechen", warnfarbe: true,
+  texte: [
+    lehrkraft ? "Die Anmeldung endet in allen Fächern und auf allen Geräten." : "Du wirst in allen Fächern und auf allen Geräten abgemeldet.",
+    "Was auf einem anderen Gerät noch nicht gespeichert ist, geht verloren.",
+    ...(iserv ? [iservText(lehrkraft)] : []),
+  ],
+});
+
+/** Ja oder Nein als <dialog>: Abbrechen zuerst, Bestätigen zuletzt (bei Verlust hebt die Farbe den sicheren Knopf hervor); Fokus und Esc bleiben auf der sicheren Seite. */
+function frageNach(dokument, { klasse, titel: ueberschrift, texte, ja: jaText, nein: neinText, warnfarbe = false }) {
   rueckfrageZu?.();
   return new Promise((antwort) => {
     const el = (art, text) => { const e = dokument.createElement(art); e.textContent = text; return e; };
     const d = dokument.createElement("dialog");
-    d.className = "leerlauf-frage leerlauf-verlust";
+    d.className = `leerlauf-frage ${klasse}`;
     d.setAttribute("role", "alertdialog");
     d.setAttribute("aria-labelledby", "verlust-titel");
     d.setAttribute("aria-describedby", "verlust-text");
-    const titel = el("h2", "Trotzdem abmelden?");
+    const titel = el("h2", ueberschrift);
     titel.id = "verlust-titel";
     const text = dokument.createElement("div");
     text.id = "verlust-text";
     text.append(...texte.map((t) => el("p", t)));
     const knoepfe = dokument.createElement("div");
     knoepfe.className = "leerlauf-knoepfe";
-    const zurueck = el("button", "Zurück");
-    const ab = el("button", "Trotzdem abmelden");
-    zurueck.className = "leerlauf-weiter";
-    ab.className = "leerlauf-ab";
+    const zurueck = el("button", neinText);
+    const ab = el("button", jaText);
+    zurueck.className = warnfarbe ? "leerlauf-ab" : "leerlauf-weiter";
+    ab.className = warnfarbe ? "leerlauf-warn" : "leerlauf-ab";
     zurueck.type = ab.type = "button";
     zurueck.autofocus = true;
     const zu = (ja) => {
@@ -275,7 +307,9 @@ export function frageVerlust(dokument, texte) {
     ab.addEventListener("click", () => zu(true));
     d.addEventListener("cancel", (e) => { e.preventDefault(); schliesse(); });
     d.addEventListener("keydown", (e) => e.stopPropagation());
-    knoepfe.append(ab, zurueck);
+    // ein offenes Menü darunter bleibt stehen (es schließt bei Tippen daneben) und kann einen Fehler beim Abmelden zeigen
+    d.addEventListener("pointerdown", (e) => e.stopPropagation());
+    knoepfe.append(...(warnfarbe ? [zurueck, ab] : [ab, zurueck]));
     d.append(titel, text, knoepfe);
     dokument.body.append(d);
     d.showModal();
@@ -304,11 +338,13 @@ export function erzeugeFrage(dokument, o) {
   const d = el("dialog", "leerlauf-frage");
   d.setAttribute("role", "alertdialog");
   d.setAttribute("aria-labelledby", "leerlauf-titel");
-  d.setAttribute("aria-describedby", "leerlauf-text leerlauf-offen");
+  d.setAttribute("aria-describedby", "leerlauf-text leerlauf-gesichert leerlauf-offen");
   const titel = el("h2", "", t.titel);
   titel.id = "leerlauf-titel";
   const text = el("p", "", t.text);
   text.id = "leerlauf-text";
+  const gesichert = el("p", "", t.gesichert);
+  gesichert.id = "leerlauf-gesichert";
   const offen = el("div", "leerlauf-offen");
   offen.id = "leerlauf-offen";
   const zeit = el("p", "leerlauf-zeit");
@@ -325,7 +361,7 @@ export function erzeugeFrage(dokument, o) {
   knoepfe.append(ab, weiter);
   d.append(titel);
   if (o.name) d.append(el("p", "leerlauf-wer", t.wer(o.name)));
-  d.append(text, offen, zeit, vorlesen, fehler, knoepfe);
+  d.append(text, gesichert, offen, zeit, vorlesen, fehler, knoepfe);
   let takt = null;
   let endeAm = 0;
   let titelVorher = null;
@@ -347,7 +383,7 @@ export function erzeugeFrage(dokument, o) {
   d.addEventListener("keydown", (e) => e.stopPropagation());
   const male = () => {
     const rest = endeAm - Date.now();
-    zeit.textContent = `Noch ${restText(rest)}`;
+    zeit.textContent = restZeile(rest);
     const neu = ansage(rest);
     if (vorlesen.textContent !== neu) vorlesen.textContent = neu;
   };

@@ -7,7 +7,7 @@
 // (mit eigener Adresse und Speichern) und ließe sich nur lesend und je Fach schlecht wiederverwenden. Bearbeitet werden sie weiter im Fach unter „Anmeldung“.
 // Server: /api/verwaltung/einstellungen (konto/einstellungen-routen.ts).
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Info } from "lucide-react";
 import { errorMessage } from "@app/src/api";
 import { fachName } from "../../shared/konto-types";
 import type { SchulEinstellungen, StandardFachWahl, StandardZeile } from "../../shared/verwaltung-types";
@@ -28,6 +28,13 @@ const FACH_WAHLEN: { value: StandardFachWahl; label: string }[] = [
   { value: "aus", label: "aus" },
 ];
 
+/** Wann etwas kommt, je Art (Arten aus server/mail/prefs.ts); eine Art ohne Eintrag steht ohne diese Zeile da */
+const ANLASS: Record<string, string> = {
+  meldungen: "Zum Beispiel, wenn ein Kind einen Fehler in einer Aufgabe meldet.",
+  duelle: "Zum Beispiel, wenn eine andere Klasse zu einem Duell einlädt oder zusagt.",
+  duellverlauf: "Wenn ein Duell beginnt und wenn das Ergebnis feststeht.",
+};
+
 const TEIL_NAME: Record<EinstellungsTeil, string> = { kalender: "Schulkalender", mitteilungen: "Mitteilungen", email: "E-Mails", anmeldung: "Anmeldung", betrieb: "Betrieb" };
 
 /** Reiter, die die Person sieht: Fach-Admins nur Mitteilungen und E-Mails (rein, für Tests) */
@@ -37,8 +44,10 @@ export const einstellungsTeile = (d: Pick<SchulEinstellungen, "plattformAdmin" |
 type Tabelle = "mitteilungen-standard" | "email-standard";
 
 /** Eine Tabelle der Standards (Art × alle Fächer und je Fach), dieselbe Gestalt wie „Mitteilungen“ in „Mein Konto“ */
-function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, gespeichert, aendern }: {
-  titel: string; text: string; schluessel: Tabelle; zeilen: StandardZeile[]; daten: SchulEinstellungen; busy: boolean;
+function StandardTabelle({ titel, text, kinder, schluessel, zeilen, daten, busy, gespeichert, aendern }: {
+  titel: string; text: string;
+  /** warum die Arten der Kinder fehlen, als eigener Hinweis */
+  kinder: string; schluessel: Tabelle; zeilen: StandardZeile[]; daten: SchulEinstellungen; busy: boolean;
   /** Art, deren Änderung gerade gespeichert wurde */
   gespeichert: string | null;
   aendern: (schluessel: Tabelle, fach: string | null, art: string, wahl: StandardFachWahl) => void;
@@ -56,7 +65,13 @@ function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, gespeic
   return (
     <section className="section" aria-labelledby={`vw-${schluessel}`}>
       <h2 id={`vw-${schluessel}`} className="section-title">{titel}</h2>
-      <p className="muted">{text} {daten.plattformAdmin ? "Der Schalter gilt für alle Fächer." : ""} Änderungen sind sofort gespeichert. Wer in „Mein Konto“ oder im Fach selbst etwas gewählt hat, behält seine Wahl. „wie alle Fächer“ heißt: Das Fach folgt {daten.plattformAdmin ? "dem Schalter darüber" : "der Einstellung für alle Fächer"}.</p>
+      <p className="muted">{text}</p>
+      <ul className="vw-regeln">
+        <li>{daten.plattformAdmin ? "Der Schalter gilt für alle Fächer. Unter „Je Fach“ lässt sich ein Fach anders einstellen." : "Ein Fach mit „wie alle Fächer“ folgt der Einstellung für die ganze Schule."}</li>
+        <li>Änderungen sind sofort gespeichert.</li>
+        <li>Wer in „Mein Konto“ oder im Fach selbst gewählt hat, behält seine Wahl.</li>
+      </ul>
+      <p className="vw-kinder-hinweis"><Info size={18} aria-hidden="true" /> <span>{kinder}</span></p>
       <ul className="konto-mitteilungen-liste">
         {zeilen.map((z) => {
           const an = z.alle ?? z.code;
@@ -67,6 +82,7 @@ function StandardTabelle({ titel, text, schluessel, zeilen, daten, busy, gespeic
               <div className="konto-mitteilung-kopf">
                 <span className="konto-mitteilung-text">
                   <h3 id={titelId} className="konto-mitteilung-art">{z.label}</h3>
+                  {ANLASS[z.art] && <span className="konto-nebentext">{ANLASS[z.art]}</span>}
                   <span className="konto-nebentext">
                     Für {z.fuer}. {!daten.plattformAdmin ? `Schulweit: ${an ? "an" : "aus"}.` : z.alle === null ? `Vorgabe: ${z.code ? "an" : "aus"}.` : "Für alle Fächer festgelegt."}
                     {z.alle !== null && daten.plattformAdmin && (
@@ -210,11 +226,13 @@ export function EinstellungenSeite({ teil }: { teil?: EinstellungsTeil } = {}) {
       )}
       {aktiv === "mitteilungen" && (
         <StandardTabelle {...tabelle} titel="Mitteilungen" schluessel="mitteilungen-standard" zeilen={daten.mitteilungen} gespeichert={art("mitteilungen-standard")}
-          text="Mitteilungen erscheinen auf den Geräten, auf denen sie eingeschaltet sind. Mitteilungen an Kinder schalten nur die Kinder selbst ein, deshalb fehlen ihre Arten hier." />
+          text="Mitteilungen erscheinen auf den Geräten, auf denen sie eingeschaltet sind."
+          kinder="Mitteilungen an Kinder schalten nur die Kinder selbst ein, jedes in „Mein Konto“. Deshalb fehlen ihre Arten hier." />
       )}
       {aktiv === "email" && (
         <StandardTabelle {...tabelle} titel="E-Mails" schluessel="email-standard" zeilen={daten.email} gespeichert={art("email-standard")}
-          text="E-Mails gehen an die IServ-Adresse von Lehrkräften. E-Mails an Kinder schalten nur die Kinder selbst ein, deshalb fehlen ihre Arten hier." />
+          text="E-Mails gehen an die IServ-Adresse von Lehrkräften."
+          kinder="E-Mails an Kinder schalten nur die Kinder selbst ein, jedes in „Mein Konto“. Deshalb fehlen ihre Arten hier." />
       )}
       {/* Der Name steht auf der Anmeldeseite aller Fächer, deshalb gehört er hierher statt in einen eigenen Reiter mit einem einzigen Feld */}
       {aktiv === "anmeldung" && schulname && (

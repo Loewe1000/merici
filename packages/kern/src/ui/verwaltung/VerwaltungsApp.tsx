@@ -3,17 +3,18 @@
 // Merici-Zeichen, Menü aus GET /api/verwaltung/ich, Seiten aus dem Kern mit der globalen Quelle (/api/verwaltung/…). Was nur ein Fach betrifft
 // (Meldungen, Rollen), bleibt in der Fach-Verwaltung; der Fach-Teil verlinkt dorthin. Schuleinstellungen für alle Fächer: „Einstellungen“ (Paket 17.3).
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarCog, CalendarRange, ChevronRight, GraduationCap, KeyRound, LayoutGrid, Link2, PackageCheck, ScrollText, ShieldCheck, UsersRound } from "lucide-react";
-import { abmeldenUeberall, meLaden, request, setRequestUser } from "../../api-basis";
+import { CalendarCog, CalendarRange, ChevronRight, GraduationCap, KeyRound, LayoutGrid, Link2, LogOut, MonitorSmartphone, PackageCheck, ScrollText, ShieldCheck, UsersRound } from "lucide-react";
+import { abmeldenUeberall, kontoMeLaden, meLaden, request, setRequestUser } from "../../api-basis";
 import { fachName } from "../../shared/konto-types";
 import type { FachRollen, VerwaltungIch, VerwaltungsMenue } from "../../shared/verwaltung-types";
 import { AdminKlassenleitung } from "../AdminKlassenleitung";
 import { AdminKonten, FachBereich, Zugriffsprotokoll } from "../AdminKonten";
 import { Aenderungsprotokoll } from "../Aenderungsprotokoll";
 import { AdminVersion } from "../AdminVersion";
-import { ConfirmDialog, ErrorBox, Loading } from "../common";
+import { ErrorBox, Loading } from "../common";
 import { GeraetHaken, useHaken } from "../GeraetHaken";
 import { durchLeerlauf, geraetWert, rufeAndereTabs, useLeerlauf, vorAbmelden } from "../leerlauf";
+import { frageUeberall, iservText } from "../../leerlauf/leerlauf-kern.mjs";
 import { MericiMark } from "../MericiMark";
 import { PageHead, Tabs } from "../layout";
 import { NUR_KLASSENLEITUNG } from "../uebersicht/Bogen";
@@ -139,23 +140,22 @@ function useHash(): string {
 function Abmelden({ abmelden }: { abmelden: (ueberall?: boolean) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState(false);
-  const [frage, setFrage] = useState(false);
+  // Für den Hinweis am geteilten Gerät; ohne Antwort fehlt er nur
+  const [iserv, setIserv] = useState(false);
+  useEffect(() => {
+    let weg = false;
+    kontoMeLaden().then((me) => { if (!weg) setIserv(!!me.iservBleibt); }).catch(() => undefined);
+    return () => { weg = true; };
+  }, []);
   const los = (ueberall: boolean) => {
-    setFrage(false);
     setBusy(true);
     setFehler(false);
     abmelden(ueberall).then(() => setBusy(false), () => { setBusy(false); setFehler(true); });
   };
   return (
     <>
-      <button type="button" className="vw-kopf-knopf" disabled={busy} onClick={() => los(false)}>Abmelden</button>
-      <button type="button" className="vw-kopf-knopf" disabled={busy} onClick={() => setFrage(true)}>Überall abmelden</button>
-      {frage && (
-        <ConfirmDialog
-          title="Überall abmelden?" text="Die Anmeldung endet in allen Fächern und auf allen Geräten." confirmLabel="Überall abmelden"
-          onConfirm={() => los(true)} onCancel={() => setFrage(false)}
-        />
-      )}
+      <button type="button" className="vw-kopf-knopf vw-ab" disabled={busy} title={"In diesem Browser, in allen Fächern." + (iserv ? ` ${iservText(true)}` : "")} onClick={() => los(false)}><LogOut size={16} aria-hidden="true" />Abmelden</button>
+      <button type="button" className="vw-kopf-knopf vw-ab vw-ab--ueberall" disabled={busy} title="In allen Fächern und auf allen Geräten, mit Rückfrage" onClick={() => void frageUeberall(document, { lehrkraft: true, iserv }).then((ja) => { if (ja) los(true); })}><MonitorSmartphone size={16} aria-hidden="true" />Überall abmelden</button>
       {fehler && <span className="vw-abmelden-fehler" role="alert">Abmelden hat nicht geklappt. Bitte erneut versuchen.</span>}
     </>
   );
@@ -304,7 +304,7 @@ function Anmelden() {
     <main className="page vw-mitte-seite">
       <div className="vw-karte vw-mitte">
         <PageHead title="Bitte anmelden" />
-        {abgelaufen && <p className="notice notice-info" role="status">Die Anmeldung ist beendet, weil es längere Zeit keine Eingabe gab.</p>}
+        {abgelaufen && <p className="leerlauf-hinweis" role="status">Sie waren länger nicht aktiv und wurden abgemeldet. Gespeicherte Änderungen sind noch da, offene Eingaben in der Verwaltung nicht. Nach der Anmeldung geht es hier weiter.</p>}
         <p>Die Verwaltung ist für Lehrkräfte, Kinder brauchen sie nicht. Die Anmeldung läuft über das IServ‑Konto der Schule, danach öffnet sich die Verwaltung wieder hier.</p>
         <GeraetHaken an={bleiben} setze={setBleiben} lehrkraft />
         <p><a className="button primary" href={anmeldeHref(geraetWert(bleiben))}>Mit IServ anmelden</a></p>
