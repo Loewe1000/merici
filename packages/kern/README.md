@@ -178,3 +178,13 @@ Für alle Fächer gleich: `src/shared/kurs-namen.ts` (`parseGrade`, `parseLevel`
 `src/content/niveau.ts` (`Niveau`, `isEaOnly`, `inNiveau`), `src/shared/grades.ts` (`hasNiveau`, `bookGradeOf`, `gradeLabel`) und die Oberfläche `src/ui/niveau.tsx` (Filter „Alle · gA · eA“, Abzeichen),
 `src/ui/assign/GradePicker.tsx`, `OtherGrades.tsx`. Sie erscheinen nur, wo der Katalog Jahrgänge (`Book.grade`, Weiche `assign/catalog`: `GRADES`, `bookForGrade`) bzw. `level: "eA"` kennt;
 Merici Informatik hat beides leer, also keine sichtbare Änderung. Die Spalte `classes.level` (Schema 27) gibt es nur in Merici Mathe und Merici Physik (Hub `access.ts`); beschrieben wird sie vom gemeinsamen `server/provisioning.ts` im Kern, gesteuert über das Profilfeld `kursniveau` (Mathe und Physik an, Informatik und Musik aus).
+
+## „Fehler und Runden“ (Kinder)
+
+Zweiter Reiter in „Mein Fortschritt“ (`#/fortschritt/runden`): was schon klappt, wiederkehrende Fehler mit eigenem Beispiel und Üben-Knopf, was zuletzt nicht mehr vorkam, die letzten Runden bis zur einzelnen Aufgabe.
+
+- Server `server/my-rounds.ts` (`myRoundsRoutes`, gemountet in `server/api.ts` jeder App): `GET /me/rounds`, `/me/rounds/:id`, `/me/mistakes/:blockId/:code`. Nur Schüler:innen, jede Abfrage an die eigene Sitzung gebunden. Probearbeiten nur mit Ergebnis, Tests der Lehrkraft stehen nicht in `results` und erscheinen nicht. Es wird nichts Neues gespeichert.
+- Regeln in `src/shared/my-rounds.ts` (`MY_RULES`): „öfter“ ab 2 Runden derselben Übung; „nicht mehr dabei“ erst nach 2 Runden ohne den Fehler auf mindestens derselben Stufe mit zusammen 8 Aufgaben. Gemischte Runden zählen dafür nicht.
+- Optional je App: `mayPractice` („Frei üben“-Regel, sonst kein Üben-Knopf), `tagOf` (lesbares Stichwort), `canonical` (alte Fehlerkennungen), `lernstandApp.MistakeExample` (eigenes Beispiel; Lücken-Fächer: `@schule/luecken/src/ui/lernstand/MistakeExample`).
+- Oberfläche `src/ui/lernstand/MyRounds.tsx`; `src/ui/kidReview.ts` stellt die Rückschau der App auf Kindersprache um.
+- Tests: `server/tests/mit-app/my-rounds.test.ts` (läuft in allen Apps).

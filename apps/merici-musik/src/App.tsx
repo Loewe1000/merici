@@ -451,7 +451,7 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   else if (route.name === "classSheet") content = <ClassSheetPage key={route.sheetId} sheetId={route.sheetId} progress={progress} />;
   else if (route.name === "chapter") content = <ChapterPage chapterId={route.chapterId} role="student" progress={progress} summary={summary} />;
   else if (route.name === "block") content = <BlockPage key={route.blockId} blockId={route.blockId} role="student" progress={progress} />;
-  else if (route.name === "myProgress") content = <MyProgressPage user={user} />;
+  else if (route.name === "myProgress") content = <MyProgressPage user={user} view={route.view} dialog={route.dialog} />;
   else if (route.name === "myFeedback") content = <MyFeedbackPage user={user} />;
   else if (route.name === "myKonto") content = <KontoSeite user={user} onLogout={onLogout} />;
   else content = <NotFound backHref={href.home()} />;

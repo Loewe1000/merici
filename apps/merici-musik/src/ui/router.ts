@@ -30,6 +30,9 @@ export type AdminTab = "start" | "anmeldung" | "benutzer" | "meldungen" | "vorsc
 const CLASS_TABS: readonly string[] = ["uebersicht", "aufgaben", "lernstand", "fragen", "lob", "einstellungen"];
 const ADMIN_TABS: readonly string[] = ["anmeldung", "benutzer", "meldungen", "vorschlaege", "feedback", "mcp", "rollen", "ferien", "schule", "pruefung", "notfall", "einladungen", "benachrichtigungen", "version", "konto"];
 
+/** Offenes Fenster in „Fehler und Runden“ */
+export type MyRoundsDialog = { run: string } | { blockId: string; code: string };
+
 export type Route =
   | { name: "home" }
   /** Kind: Unterseiten der Startseite (Hausaufgaben, Zum Üben, Frei üben) */
@@ -65,7 +68,8 @@ export type Route =
   /** Lehrkraft: „Alle Fächer“ (Klassen und Kinder über alle Fächer, kern/src/ui/uebersicht); `teil` ist der Pfad hinter „alle-faecher“ */
   | { name: "alleFaecher"; teil: string[] }
   /** Schüler:in: „Mein Fortschritt“ */
-  | { name: "myProgress" }
+  /** „Mein Fortschritt“; runden = Reiter „Fehler und Runden“, dialog = offenes Fenster (eine Runde oder ein Fehler) */
+  | { name: "myProgress"; view?: "runden"; dialog?: MyRoundsDialog }
   /** Lehrkraft: Stand einer Klasse in einem Trainingsplan bzw. einer Aufgabenserie (Kinder × Zeilen/Aufgaben) */
   | { name: "teacherPlanOverview"; classId: string; sheetId: string }
   | { name: "teacherSeriesOverview"; classId: string; worksheetId: string }
@@ -199,6 +203,10 @@ export function parseHash(hash: string): Route {
   if (first === "konto" && parts.length === 1) return { name: "myKonto" };
   { const teil = teilAusPfad(parts); if (teil) return { name: "alleFaecher", teil }; }
   if (first === "fortschritt" && parts.length === 1) return { name: "myProgress" };
+  if (first === "fortschritt" && second === "runden" && parts.length === 2) {
+    const run = query.get("runde"), blockId = query.get("uebung"), code = query.get("fehler");
+    return { name: "myProgress", view: "runden", ...(run ? { dialog: { run } } : blockId && code ? { dialog: { blockId, code } } : {}) };
+  }
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "plan" && parts[4] && parts.length === 5) return { name: "teacherPlanOverview", classId: third, sheetId: parts[4] };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "serie" && parts[4] && parts.length === 5) return { name: "teacherSeriesOverview", classId: third, worksheetId: parts[4] };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "aufgabe" && parts[4] && parts.length === 5) return { name: "teacherHomework", classId: third, assignmentId: parts[4] };
@@ -335,6 +343,8 @@ export const href = {
   teacherStudent: (classId: string, studentId: string, tab: StudentTab = "kapitel", show: KidListFilter = "alle", extra: { from?: StudentFrom | null; history?: string | null } = {}) =>
     `#/lehrkraft/klasse/${enc(classId)}/kind/${enc(studentId)}${tab === "kapitel" ? "" : "/" + tab}` + queryOf([["zeigen", show === "alle" ? null : show], ["von", extra.from ? fromParam(extra.from) : null], ["uebung", extra.history]]),
   myProgress: () => "#/fortschritt",
+  /** Reiter „Fehler und Runden“; mit dialog das Fenster einer Runde oder eines Fehlers */
+  myRounds: (dialog?: MyRoundsDialog) => "#/fortschritt/runden" + (dialog ? "run" in dialog ? `?runde=${enc(dialog.run)}` : `?uebung=${enc(dialog.blockId)}&fehler=${enc(dialog.code)}` : ""),
   myFeedback: () => "#/rueckmeldungen",
   myKonto: () => "#/konto",
   /** immer im Fach; mit Konto-Sitzung und KONTO_VERWALTUNG leitet die Seite selbst in die Verwaltung an der Wurzel um (UebersichtSeite) */

@@ -45,7 +45,7 @@ import { MAX_ROSTER_ROWS, importRoster, parseRoster } from "@schule/kern/server/
 import { deleteStudent, listRemoved, removeFromClass, restoreToClass } from "@schule/kern/server/class-members.ts";
 import { SESSION_COOKIE, createSession, destroySession, isAdmin, loadSession, parseCalcMethods, toApiUser, type SessionOptions } from "./sessions.ts";
 import { nameGuardForClasses } from "@schule/kern/server/name-guard.ts";
-import { canonicalMistakes } from "@schule/luecken/server/legacy-codes.ts";
+import { canonicalMistakes, legacyCode } from "@schule/luecken/server/legacy-codes.ts";
 import { clientIp, reportRoutes } from "./reports.ts";
 import { verknuepfeSaetze } from "./ki/satz-ergebnis.ts";
 import { errorRoutes, indexNewResult } from "@schule/luecken/server/fehler.ts";
@@ -61,6 +61,7 @@ import type { TaskFactory } from "./blocks.ts";
 import { mcpAccessRoutes, mcpAdminRoutes } from "@schule/kern/server/mcp/http.ts";
 import { folderRoutes } from "@schule/kern/server/folders.ts";
 import { lernstandRoutes } from "./lernstand-routes.ts";
+import { myRoundsRoutes } from "@schule/kern/server/my-rounds.ts";
 import { cachedJson, cachedKidJson, classTag, userTag } from "@schule/kern/server/cache.ts";
 import { homeCardRoutes } from "@schule/kern/server/home-cards.ts";
 import { adminSchoolRoutes } from "@schule/kern/server/admin-school.ts";
@@ -75,7 +76,7 @@ import { freiDarf, freiUebenRoutes, FREI_GESPERRT } from "@schule/kern/server/cl
 import { duelRoutes } from "@schule/kern/server/challenge/duels.ts";
 import { afterRoundSaved } from "@schule/kern/server/challenge/guards.ts";
 import { aiAdminRoutes, workshopAiRoutes, workshopImageRoutes } from "@schule/luecken/server/workshop-ai.ts";
-import { buildPlanStand, classChapters, classCtx, classProgressPreview, focusChoices, kidStand, sureState } from "./lernstand.ts";
+import { buildPlanStand, classChapters, classCtx, classProgressPreview, focusChoices, kidStand, sureState, teacherTag } from "./lernstand.ts";
 import { pausedByAssignment, pausedRoutes, planDoneRoutes, resultSource, settlePaused } from "./paused.ts";
 import { appliesTo, loadRecipients, recipientCountSql, recipientList, recipientsOf, setRecipients, visibleSql } from "@schule/kern/server/audience.ts";
 import { profil } from "@schule/kern/src/shared/profil.ts";
@@ -1474,6 +1475,7 @@ export function apiRoutes(deps: ApiDeps) {
 
   // Lernstand kapitelweise, Seite eines Kindes, „Mein Fortschritt“, Export (server/lernstand-routes.ts)
   app.route("/", lernstandRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], makeTask: deps.makeTask }));
+  app.route("/", myRoundsRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], mayPractice: (userId, block) => freiDarf(db, { id: userId, role: "student" }, block, catalog, blockAssignedToStudent), canonical: (blockId, code) => legacyCode([blockId], code), tagOf: teacherTag })); // Kinder: „Fehler und Runden“
   app.route("/", challengeRoutes({ db, catalog, demo: config.demoMode }));
   app.route("/", freiUebenRoutes({ db, catalog, assigned: blockAssignedToStudent }));
   app.route("/", duelRoutes({ db, catalog, demo: config.demoMode }));

@@ -54,6 +54,7 @@ import type { TaskFactory } from "./blocks.ts";
 import { mcpAccessRoutes, mcpAdminRoutes } from "@schule/kern/server/mcp/http.ts";
 import { folderRoutes } from "@schule/kern/server/folders.ts";
 import { lernstandRoutes } from "./lernstand-routes.ts";
+import { myRoundsRoutes } from "@schule/kern/server/my-rounds.ts";
 import { cachedJson, cachedKidJson, classTag, userTag } from "@schule/kern/server/cache.ts";
 import { homeCardRoutes } from "@schule/kern/server/home-cards.ts";
 import { adminSchoolRoutes } from "@schule/kern/server/admin-school.ts";
@@ -1391,6 +1392,7 @@ export function apiRoutes(deps: ApiDeps) {
 
   // Lernstand kapitelweise, Seite eines Kindes, „Mein Fortschritt“, Export (server/lernstand-routes.ts)
   app.route("/", lernstandRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [] }));
+  app.route("/", myRoundsRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [] })); // Kinder: „Fehler und Runden“
   app.route("/", challengeRoutes({ db, catalog, demo: config.demoMode }));
   app.route("/", duelRoutes({ db, catalog, demo: config.demoMode }));
   // Startseite der Kinder: Challenges, Duelle in einem Abruf (kern/server/home-cards.ts)

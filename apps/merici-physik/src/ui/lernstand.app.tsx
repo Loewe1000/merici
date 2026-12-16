@@ -3,6 +3,7 @@ import { Rocket } from "lucide-react";
 import type { LernstandApp } from "@schule/kern/src/ui/lernstand/lernstandApp";
 import { CourseLernstand } from "@schule/kurse/src/ui/teacher-course/CourseLernstand";
 import { ClassErrors } from "@schule/luecken/src/ui/lernstand/ClassErrors";
+import { MistakeExample } from "@schule/luecken/src/ui/lernstand/MistakeExample";
 import { BlockErrors } from "@schule/luecken/src/ui/lernstand/HomeworkErrors";
 import { PadSettingsDialog } from "./PadSettings";
 import { href } from "./router";
@@ -17,4 +18,5 @@ export const lernstandApp: LernstandApp = {
   },
   courses: { icon: <Rocket size={15} aria-hidden="true" />, View: CourseLernstand },
   KidSettings: ({ onClose }) => <PadSettingsDialog onClose={onClose} />,
+  MistakeExample,
 };

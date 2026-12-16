@@ -1,6 +1,7 @@
 // Mathe-Besonderheiten der Lernstand-Oberfläche (Weiche des Kerns: packages/kern/src/ui/lernstand/lernstandApp.ts).
 import type { LernstandApp } from "@schule/kern/src/ui/lernstand/lernstandApp";
 import { ClassErrors } from "@schule/luecken/src/ui/lernstand/ClassErrors";
+import { MistakeExample } from "@schule/luecken/src/ui/lernstand/MistakeExample";
 import { BlockErrors } from "@schule/luecken/src/ui/lernstand/HomeworkErrors";
 import { PadSettingsDialog } from "./PadSettings";
 import { href } from "./router";
@@ -15,4 +16,5 @@ export const lernstandApp: LernstandApp = {
   },
   // Tastenfeld, Formel- und Textschrift, Rechenwege in einem Dialog (Wunsch Lehrkraft 28.10.: Menü aufräumen)
   KidSettings: ({ onClose }) => <PadSettingsDialog methods onClose={onClose} />,
+  MistakeExample,
 };

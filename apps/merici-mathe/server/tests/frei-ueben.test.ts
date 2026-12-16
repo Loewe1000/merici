@@ -231,3 +231,13 @@ test("Eingebauter Plan: seine Übungen bleiben trotz Einschränkung erreichbar, 
   assert.equal((await w.req("s", "PUT", "/api/paused", pause("block:a7"))).status, 200);
   assert.equal((await w.result("s", "a6")).status, 403, "andere Übungen bleiben gesperrt");
 });
+
+test("„Fehler und Runden“: gesperrte Übung bleibt sichtbar, aber ohne Üben-Knopf", async () => {
+  const w = world();
+  const add = (blockId: string, hoursAgo: number) => run(w.db, "INSERT INTO results (user_id, block_id, level, correct, total, score, created_at, items_json, mistakes_json) VALUES (?, ?, 1, 1, 3, 1, ?, ?, ?)",
+    w.ids.s, blockId, new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), JSON.stringify([{ level: 1, outcome: "first" }, { level: 1, outcome: "failed" }, { level: 1, outcome: "failed" }]), JSON.stringify([{ code: "x", tag: "Fehler", n: 2, fixed: 0 }]));
+  for (const id of ["a6", "c6"]) { add(id, 50); add(id, 26); }
+  assert.equal((await w.set(w.k6, FRUEHERE_KAP1)).status, 200);
+  const { mistakes } = await w.json<{ mistakes: { blockId: string; practice: boolean }[] }>("s", "GET", "/api/me/rounds");
+  assert.deepEqual(Object.fromEntries(mistakes.map((m) => [m.blockId, m.practice])), { a6: true, c6: false });
+});

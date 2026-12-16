@@ -294,3 +294,12 @@ test("Verwaltung im Einzel-Container: Reiterliste unverändert (Admin sieht alle
   for (const [id, a] of Object.entries(REITER.angaben)) assert.ok(a.label && a.text && a.icon, id);
   assert.equal(REITER.alias("kifreitext"), "ki", "alte Adresse der KI-Einstellungen");
 });
+
+test("„Fehler und Runden“: Reiter und Fenster haben eigene Adressen", () => {
+  assert.equal(href.myRounds(), "#/fortschritt/runden");
+  assert.deepEqual(parseHash(href.myProgress()), { name: "myProgress" });
+  assert.deepEqual(parseHash(href.myRounds()), { name: "myProgress", view: "runden" });
+  assert.deepEqual(parseHash(href.myRounds({ run: "12" })), { name: "myProgress", view: "runden", dialog: { run: "12" } });
+  const fehler = { blockId: "runden-stelle", code: "nur die & ziffer" };
+  assert.deepEqual(parseHash(href.myRounds(fehler)), { name: "myProgress", view: "runden", dialog: fehler });
+});
