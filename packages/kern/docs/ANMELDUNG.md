@@ -572,7 +572,7 @@ Lehrkräfte, nach einer Anmeldung über IServ ebenso wie mit Anmeldecode. Das wi
   Schalter kann ein Klick auf „Mit IServ anmelden“ ins vorige Konto führen, solange IServ im selben Browser noch offen ist.
 - *Was die Seiten tun:* Fächer, Verwaltung und Startseite nutzen denselben Baustein (`packages/kern/src/leerlauf/leerlauf-kern.mjs`). Er meldet Tippen,
   Klicken und Scrollen gedrosselt und fragt den Stand sonst nur ab. Zwei Minuten vor dem Ende (bei kurzen Fristen später) erscheint „Bist du noch da?“
-  in allen offenen Tabs und Fächern, „Weiter“ in einem schließt die Frage überall. Nach dem Ende steht auf der Anmeldeseite, dass man länger nicht aktiv war, dass Angefangenes gesichert ist und dass die letzten Eingaben fehlen können. Standen noch Texte offen, die nirgends
+  (in der Verwaltung „Sind Sie noch da?“) in allen offenen Tabs und Fächern. „Weiter üben“ oder „Angemeldet bleiben“ in einem schließt die Frage überall. Nach dem Ende steht auf der Anmeldeseite, dass man länger nicht aktiv war, dass Angefangenes gesichert ist und dass die letzten Eingaben fehlen können. Standen noch Texte offen, die nirgends
   gespeichert werden, sagt der Hinweis im Fach auch das. Der Haken nennt die eingestellte Frist.
 - *Begonnene Arbeit:* Vor der Frage sichert die Seite laufende Runden samt Eingaben, Kursstände, Klassenarbeiten und Entwürfe im Konto der Person.
   Dazu gehören auch begonnene, noch ungeprüfte Level der Simulations-Kurse in Physik (Regler, Messtabelle, eingetippte Antwort, gewählte Antworten, Tipps).
