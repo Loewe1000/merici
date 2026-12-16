@@ -50,16 +50,27 @@ export const ROUND_RULE = "Ist die dritte Stelle nach dem Komma 5 oder größer,
 export const zinsCent = (K: number, pt: number) => roundDiv(K * pt, 1000);
 /**
  * Hinweise zur Rundung, wenn exact (Cent, mit Nachkommastellen) auf Z (Cent) gerundet wird: ungerundet, abgeschnitten, falsch
- * aufgerundet. Der Rechenweg stimmt, darum nur Anmerkungen (kosten keinen Versuch). base wird zu jedem Wert addiert (Kontostand).
+ * aufgerundet, Null nach dem Komma verloren (323,064 → 323,64). Der Rechenweg stimmt, darum nur Anmerkungen (kosten keinen Versuch). base wird zu jedem Wert addiert (Kontostand).
  */
 export function roundMist(exact: number, Z: number, row?: number, base = 0): Mistake[] {
   if (Z === exact) return [];
   const at = (value: number, message: string): Mistake => ({ ...mc(base + value, message), remark: true, ...(row === undefined ? {} : { row }) });
   const cut = Math.floor(exact);
+  const lost = lostZero(exact);
   return [
     at(exact, "Richtig gerechnet. Runde noch auf Cent."),
     ...(cut !== Z ? [at(cut, `Das ist abgeschnitten, nicht gerundet. ${ROUND_RULE}`)] : [at(cut + 1, `Das ist aufgerundet. Die dritte Stelle nach dem Komma ist kleiner als 5, also rundest du ab.`)]),
+    ...(lost === null || [Z, cut, cut + 1].includes(lost) ? [] : [at(lost, "Fast! Schau noch einmal auf den Taschenrechner: Nach dem Komma steht dort eine Null. Sie fehlt in deiner Zahl.")]),
   ];
+}
+
+/** Betrag (Cent), wenn beim Abschreiben die Null direkt nach dem Komma (323,064 → 323,64) oder an der zweiten Stelle (323,604 → 323,64) fehlt; null = keine Null */
+function lostZero(exact: number): number | null {
+  const tenths = r6(exact * 10); // Zehntel-Cent: drei Nachkommastellen in Euro
+  if (!isInt(tenths)) return null;
+  const places = tenths % 1000, first = Math.floor(places / 100), second = Math.floor(places / 10) % 10, third = places % 10;
+  if (first && second) return null;
+  return (tenths - places) / 10 + (first ? first * 10 + third : second * 10 + third);
 }
 
 /** Antwortsatz für Jahreszinsen */

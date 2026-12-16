@@ -116,7 +116,10 @@ function EvalChainView({ node }: { node: EqChain }) {
             </span>
             <button type="button" className="button primary small ec-go" onClick={() => set(chainSubmit(node, input))} disabled={!text.trim()}><CornerDownLeft size={18} aria-hidden="true" /> Zeile eintragen</button>
           </div>
-          {note}
+          {/* vor der ersten Zeile: Kinder suchten das „=“ und den Weg in die nächste Zeile */}
+          {note ?? (input.steps.length === 0 && (
+            <p className="ec-label ec-start">{head && <>Das „=“ steht schon da.<br /></>}Mit „Zeile eintragen“ kommst du in die nächste Zeile.</p>
+          ))}
           {input.steps.length > 0 && <div className="ec-tools">{undo}</div>}
         </div>
       )}
