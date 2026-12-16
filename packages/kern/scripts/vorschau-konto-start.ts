@@ -1,7 +1,8 @@
 // Lokale Vorschau der einheitlichen Anmeldung mit erfundenen Daten (Aufruf über scripts/vorschau-konto.sh):
 //   1. erzeugt die Gesamtdatei mit vorschau-konto-daten.ts (je Fach ein Prozess im Ordner der App),
 //   2. startet einen Anmeldeanbieter nur für die Vorschau (der Mock der Tests) mit einem kleinen Steuer-Port, über den man ohne Passwort
-//      als eine der erfundenen Personen angemeldet wird: GET http://127.0.0.1:<steuer>/als/<rolle> (Rollen: GET /rollen),
+//      als eine der erfundenen Personen angemeldet wird: GET http://127.0.0.1:<steuer>/als/<rolle> (Rollen: GET /rollen); GET /rest/<sekunden> lässt
+//      jeder laufenden Anmeldung nur noch so viel Zeit bis zum Abmelden nach Inaktivität (ohne Zahl: wieder die volle Frist),
 //   3. startet den echten Verteiler (apps/merici-alle/verteiler.mjs) mit allen Konto-Schaltern, nur auf 127.0.0.1,
 //   4. startet dazu zwei Vergleiche: denselben Verteiler mit einer Kopie der Daten, in dem Physik ausfällt (KONTO_TEST_AUSFALL), und Mathe als
 //      Einzel-Container ohne Konto-Schalter mit leerer Datenbank.
@@ -15,6 +16,7 @@ import http from "node:http";
 import https from "node:https";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { startMockOidc } from "../server/tests/mit-app/mock-oidc.ts";
 
@@ -27,9 +29,12 @@ const FACH_BASIS = PORT + 3;
 const AUSFALL_PORT = PORT + 10;
 const EINZEL_PORT = PORT + 20;
 const AUSFALL_FACH = "physik";
+/** Abmelden nach Inaktivität (Paket 19): Frist der Vorschau in Minuten */
+const LEERLAUF_MINUTEN = 30;
 const FAECHER = ["mathe", "physik", "informatik", "musik"];
 const behalten = process.argv.includes("--behalten");
 const DATEN = path.join(ORDNER, "daten");
+const DATEN_AUSFALL = path.join(ORDNER, "daten-ausfall");
 const PERSONEN = path.join(ORDNER, "personen.json");
 const BEREIT = path.join(ORDNER, "bereit.json");
 
@@ -60,6 +65,7 @@ fs.mkdirSync(ORDNER, { recursive: true });
 fs.rmSync(BEREIT, { force: true });
 const umgebung = {
   FAECHER: FAECHER.join(","), KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", KONTO_UEBERSICHT: "an", KONTO_VERWALTUNG: "an", MCP_ENABLED: "true", KLASSENLEHRKRAFT_BESTAETIGUNG: "an", OIDC_GEMEINSAMER_CALLBACK: "an",
+  KONTO_LEERLAUF_MINUTEN: String(LEERLAUF_MINUTEN),
   // Geheimnis der Anmeldecodes für alle Fächer: fest, damit die Daten (Codes) und der Verteiler denselben Wert haben
   KONTO_CODE_GEHEIMNIS: "vorschau-nur-lokal-codes-0123456789abcdef0123456789abcdef",
 };
@@ -100,6 +106,18 @@ tls = https.createServer({ key: fs.readFileSync(SCHLUESSEL), cert: fs.readFileSy
 await new Promise<void>((r) => tls!.listen(TLS_PORT, "127.0.0.1", r));
 // Der Mock schreibt seinen Aussteller aus diesem Feld in Discovery und ID-Token: ab jetzt die https-Adresse
 mock.issuer = `https://127.0.0.1:${TLS_PORT}`;
+/** Letzte Eingabe aller laufenden Anmeldungen ohne Gerät so setzen, dass `sekunden` bis zum Abmelden bleiben (beide Verteiler) */
+function setzeRest(sekunden: number) {
+  const aktivAm = new Date(Date.now() - (LEERLAUF_MINUTEN * 60 - sekunden) * 1000).toISOString();
+  for (const ordner of [DATEN, DATEN_AUSFALL]) {
+    const db = new DatabaseSync(path.join(ordner, "merici.sqlite"));
+    try {
+      db.exec("PRAGMA busy_timeout = 5000");
+      db.prepare("UPDATE konto__sitzung SET aktiv_am = ? WHERE geraet IS NULL").run(aktivAm);
+      db.prepare("UPDATE konto__fach_sitzung SET aktiv_am = ? WHERE sitzung IS NULL AND geraet IS NULL").run(aktivAm);
+    } finally { db.close(); }
+  }
+}
 steuer = http.createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${STEUER}`);
   const m = /^\/als\/([a-z]+)$/.exec(url.pathname);
@@ -107,6 +125,9 @@ steuer = http.createServer((req, res) => {
   if (m && personen.rollen[m[1]!]) {
     mock!.user = personen.rollen[m[1]!]!.claims;
     res.end(JSON.stringify({ ok: true, rolle: m[1] }));
+  } else if (/^\/rest(\/\d{1,4})?$/.test(url.pathname)) {
+    try { setzeRest(Math.min(LEERLAUF_MINUTEN * 60, Number(url.pathname.split("/")[2] ?? Infinity))); res.end(JSON.stringify({ ok: true })); }
+    catch (e) { res.statusCode = 500; res.end(JSON.stringify({ ok: false, fehler: String(e) })); }
   } else if (url.pathname === "/rollen") {
     res.end(JSON.stringify(Object.keys(personen.rollen)));
   } else { res.statusCode = 404; res.end(JSON.stringify({ ok: false })); }
@@ -137,7 +158,6 @@ const starteVerteiler = (name: string, port: number, fachBasis: number, daten: s
   });
 
 // Kopie der Daten, solange kein Server sie offen hat
-const DATEN_AUSFALL = path.join(ORDNER, "daten-ausfall");
 const DATEN_EINZEL = path.join(ORDNER, "daten-einzel");
 for (const d of [DATEN_AUSFALL, DATEN_EINZEL]) fs.rmSync(d, { recursive: true, force: true });
 fs.cpSync(DATEN, DATEN_AUSFALL, { recursive: true });

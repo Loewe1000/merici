@@ -1,14 +1,18 @@
 // Screenshots der neuen Seiten der einheitlichen Anmeldung aus der lokalen Vorschau (scripts/vorschau-konto.sh start), mit erfundenen Daten.
-//   node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|alle] [--nur <muster>] [--breiten 1280,1024,768]
-// Zwei Sätze: „verwaltung“ (Standard: Verwaltung an der Wurzel und was sich dafür in den Fächern, der Startseite und „Mein Konto“ ändert) und
-// „anmeldung“ (Anmeldeseiten, Anmeldecodes, Mitteilungen); --satz alle nimmt beide.
+//   node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|abmelden|alle] [--nur <muster>] [--breiten 1280,1024,768]
+// Sätze: „verwaltung“ (Standard: Verwaltung an der Wurzel und was sich dafür in den Fächern, der Startseite und „Mein Konto“ ändert) und
+// „anmeldung“ (Anmeldeseiten, Anmeldecodes, Mitteilungen); --satz alle nimmt beide. „abmelden“ ist der Teil von „verwaltung“ zum Abmelden nach
+// Inaktivität (Paket 19) allein.
 // Je Rolle (personen.json der Vorschau, dazu abgemeldet) wird neu angemeldet (ohne Passwort, über den Steuer-Port der Vorschau), dann entstehen
-// ganzseitige PNGs in 1280 (Laptop), 1024 (iPad quer) und 768 (iPad hoch). `server` wählt einen der Vergleiche der Vorschau: „ausfall“ (Physik
+// ganzseitige PNGs in 1280 (Laptop), 1024 (iPad quer) und 768 (iPad hoch), ohne --breiten die Seiten der Kinder (Rolle „kind“ oder `schmal`) dazu in
+// 390 (Telefon). `server` wählt einen der Vergleiche der Vorschau: „ausfall“ (Physik
 // antwortet nicht) oder „einzel“ (Mathe als Einzel-Container ohne Konto-Schalter).
 // Druckansichten (`druck`) kommen als PDF (A4 quer, mit `druck: "hoch"` A4 hoch; eine eigene @page-Größe der Seite gilt wie im Browser) und als PNG
 // (Druckmedium), mit „hoch“ oder `druckSchritt` nach `schritt`. Hochformat zusätzlich je Druckseite in Graustufen (pdftoppm, wenn vorhanden).
 // `seitenzahl` prüft die Zahl der Druckseiten. `erwartet` nennt einen gewollten Zustand („kein-zugriff“, „rechnet“): Er gilt nicht als Fehler, sein
 // Fehlen schon. `antworten` ersetzt Antworten des Servers, als Objekt oder als Funktion der Route. Am Ende steht index.md im Zielordner.
+// Abmelden nach Inaktivität (Paket 19): Die Frist ist echt, der Steuer-Port der Vorschau kürzt nur die verbleibende Zeit (`bald`); vor jeder Seite gilt
+// wieder die volle Frist. Nach einem abgelaufenen Bild (`erwartet: "abgelaufen"`) meldet sich die Rolle neu an. `zeigt` nennt Text, der im Bild stehen muss.
 // Seiten mit `schritt` öffnen vorher etwas (Reiter, Hauptmenü, Dialog Anmeldecodes); `ansicht` nimmt nur den sichtbaren Bereich (Menü, Dialog),
 // `hoehe` setzt dafür die Fensterhöhe, `element` nimmt nur einen Bereich der Seite, `ua` lädt die Seite als anderes Gerät (iPad in Safari).
 // `druckkarte` holt die Karten der Anmeldecodes als PDF vom Server (Typst) und legt die erste Seite als PNG daneben (sips).
@@ -25,13 +29,16 @@ import { createRequire } from "node:module";
 const argumente = process.argv.slice(2);
 const wert = (name) => { const i = argumente.indexOf(name); return i >= 0 ? argumente[i + 1] : undefined; };
 const ziel = wert("--ziel");
-if (!ziel) { console.error("Aufruf: node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|alle] [--nur <muster>] [--breiten 1280,1024,768]"); process.exit(2); }
+if (!ziel) { console.error("Aufruf: node scripts/vorschau-bilder.mjs --ziel <ordner> [--satz verwaltung|anmeldung|abmelden|alle] [--nur <muster>] [--breiten 1280,1024,768]"); process.exit(2); }
 const nur = wert("--nur") ? new RegExp(wert("--nur"), "i") : null;
 const satz = wert("--satz") ?? "verwaltung";
 const BREITEN = (wert("--breiten") ?? "1280,1024,768").split(",").map(Number).filter(Boolean);
-const HOEHEN = { 1280: 800, 1024: 768, 768: 1024 };
+const SCHMAL = 390;
+/** Kinder üben auch am Telefon: ihre Seiten zusätzlich schmal, außer die Breiten sind vorgegeben */
+const breitenVon = (s) => (!wert("--breiten") && (s.rolle === "kind" || s.schmal) ? [...BREITEN, SCHMAL] : BREITEN);
+const HOEHEN = { 1280: 800, 1024: 768, 768: 1024, 390: 844 };
 const MAX_HOEHE = 9000;
-const BREITEN_NAMEN = { 1280: "Laptop", 1024: "iPad quer", 768: "iPad hoch" };
+const BREITEN_NAMEN = { 1280: "Laptop", 1024: "iPad quer", 768: "iPad hoch", 390: "Telefon, nur Seiten der Kinder" };
 
 const ordner = path.resolve(process.env.VORSCHAU_ORDNER?.trim() || path.join(os.tmpdir(), "merici-vorschau-konto"));
 const bereitDatei = path.join(ordner, "bereit.json");
@@ -318,7 +325,92 @@ const SCHULJAHR_ERLEDIGT = async (route) => {
   return route.fulfill({ json: d });
 };
 
+/** Den laufenden Anmeldungen bleiben nur noch so viele Sekunden (ohne Zahl: die volle Frist) */
+const setzeRest = async (sekunden) => { const r = await fetch(`${bereit.steuer}/rest${sekunden === undefined ? "" : `/${sekunden}`}`); if (!r.ok) throw new Error(`Frist nicht gesetzt (${r.status})`); };
+/** Restzeit kürzen und die Seite nachsehen lassen, wie wenn der Tab wieder in den Vordergrund kommt, bis `da` sichtbar ist */
+const bald = async (seite, sekunden, da) => {
+  await setzeRest(sekunden);
+  const ziel = seite.locator(da).first();
+  for (let i = 0; i < 40 && !(await ziel.isVisible().catch(() => false)); i++) {
+    await seite.evaluate(() => window.dispatchEvent(new Event("focus"))).catch(() => {});
+    await seite.waitForTimeout(500);
+  }
+  await ziel.waitFor({ timeout: 5000 });
+  await seite.waitForTimeout(400);
+};
+const FRAGE = "dialog.leerlauf-frage[open]";
+const frageDa = (vorher) => async (seite) => { if (vorher) await vorher(seite); await bald(seite, 106, FRAGE); };
+/** Frist ganz verstreichen lassen: Frage erscheint kurz, danach räumt die Seite von selbst */
+const abgelaufen = (vorher) => async (seite) => {
+  if (vorher) await vorher(seite);
+  await bald(seite, 3, FRAGE);
+  await seite.locator(FRAGE).waitFor({ state: "detached", timeout: 20000 });
+  await seite.getByText(ABGELAUFEN).first().waitFor({ timeout: 20000 });
+  await ruhe(seite);
+};
+const ABGELAUFEN = /wurdest abgemeldet|abgemeldet, weil|automatisch abgemeldet|Anmeldung (?:ist|wurde).*beendet/;
+const hakenSetzen = async (seite) => { await seite.locator(".geraet-haken input:visible").first().check(); await seite.waitForTimeout(200); };
+const hakenDa = async (seite) => { await seite.locator(".geraet-haken:visible").first().waitFor({ timeout: 15000 }); };
+const insBild = (seite, ort) => seite.locator(ort).first().evaluate((e) => e.scrollIntoView({ block: "center" }));
+/** „Überall abmelden“ anklicken, nur bis zur Rückfrage */
+const ueberallFragen = (bereich) => async (seite) => { await seite.locator(bereich).getByText("Überall abmelden", { exact: true }).first().click(); await seite.waitForTimeout(300); };
+const menueUeberall = async (seite) => { await menueOeffnen(seite); await ueberallFragen(".user-menu .pop")(seite); };
+const beideKnoepfe = /Abmelden[\s\S]*Überall abmelden/;
+/** angefangene Übung (Runde mit Stufe 1) mit einer Eingabe, die noch nicht geprüft ist */
+const UEBUNG = hash("/ueben/dreisatz-anti-berechnen/1");
+const angefangen = async (seite) => {
+  // eigenes Tastenfeld der App, das Feld der Aufgabe ist schon aktiv
+  const eins = seite.getByRole("button", { name: "1", exact: true });
+  // nach einer neuen Anmeldung bietet die Übung die gesicherte Runde an
+  const weiter = seite.getByRole("button", { name: /^Weiter, wo du aufgehört hast/ });
+  await eins.or(weiter).first().waitFor({ timeout: 20000 });
+  if (await weiter.count()) await weiter.click();
+  await eins.waitFor({ timeout: 20000 });
+  await seite.waitForTimeout(500);
+  // die Runde des vorigen Bildes kommt samt Eingabe zurück: erst leeren
+  for (let i = 0; i < 8; i++) await seite.keyboard.press("Backspace");
+  for (const ziffer of ["1", "2"]) await seite.getByRole("button", { name: ziffer, exact: true }).click({ timeout: 20000 });
+  await seite.waitForTimeout(300);
+};
+
+/** Abmelden nach Inaktivität (Paket 19): Haken, Frage, Hinweis nach dem Ablauf, beide Abmelde-Knöpfe */
+const ABMELDEN = [
+  // Abgemeldet: Anmeldeseite und Startseite sind für Kinder und Lehrkräfte dieselbe Seite, die Verwaltung hat ihre eigene
+  { id: "haken-login-fach", rolle: "abgemeldet", schmal: true, pfad: "/mathe/", seite: "19 Anmeldeseite eines Fachs mit Haken (Kind und Lehrkraft)", schritt: hakenDa, zeigt: /Auf diesem Gerät angemeldet bleiben/ },
+  { id: "haken-login-fach-gesetzt", rolle: "abgemeldet", schmal: true, pfad: "/mathe/", seite: "19 Anmeldeseite eines Fachs, Haken gesetzt", schritt: hakenSetzen, zeigt: /Auf diesem Gerät angemeldet bleiben/ },
+  { id: "haken-login-code", rolle: "abgemeldet", schmal: true, pfad: "/mathe/", seite: "19 Anmeldeseite eines Fachs, Code-Eingabe mit Haken", schritt: async (seite) => { await seite.getByRole("button", { name: /Mit Code anmelden/ }).click(); await hakenDa(seite); }, zeigt: /Auf diesem Gerät angemeldet bleiben/ },
+  { id: "haken-startseite", rolle: "abgemeldet", schmal: true, pfad: "/", seite: "19 Startseite mit Haken (Kind und Lehrkraft)", schritt: hakenDa, zeigt: /Auf diesem Gerät angemeldet bleiben/ },
+  { id: "haken-startseite-gesetzt", rolle: "abgemeldet", schmal: true, pfad: "/", seite: "19 Startseite, Haken gesetzt", schritt: hakenSetzen, zeigt: /Auf diesem Gerät angemeldet bleiben/ },
+  { id: "haken-startseite-code", rolle: "abgemeldet", schmal: true, pfad: "/anmelden", seite: "19 Startseite mit Code-Eingabe und Haken", schritt: hakenDa, zeigt: /Auf diesem Gerät angemeldet bleiben/ },
+  { id: "haken-verwaltung", rolle: "abgemeldet", pfad: vw(), seite: "19 Anmeldung der Verwaltung mit Haken (Lehrkraft)", schritt: hakenDa, zeigt: /Auf diesem Gerät angemeldet bleiben/ },
+  // Kind
+  { id: "frage-uebung", rolle: "kind", pfad: UEBUNG, seite: "19 „Bist du noch da?“ in einer laufenden Übung", schritt: frageDa(angefangen), ansicht: true, zeigt: /Bist du noch da\?/ },
+  { id: "frage-startseite", rolle: "kind", pfad: "/", seite: "19 „Bist du noch da?“ auf der Startseite (Kind)", schritt: frageDa(), ansicht: true, zeigt: /Bist du noch da\?/ },
+  { id: "abgelaufen-uebung", rolle: "kind", pfad: UEBUNG, seite: "19 Hinweis nach dem Ablauf, aus einer laufenden Übung", schritt: abgelaufen(angefangen), erwartet: "abgelaufen" },
+  { id: "abgelaufen-startseite", rolle: "kind", pfad: "/", seite: "19 Hinweis nach dem Ablauf auf der Startseite", schritt: abgelaufen(), erwartet: "abgelaufen" },
+  { id: "abmelden-menue", rolle: "kind", pfad: "/mathe/", seite: "19 Menü des Kindes mit „Abmelden“ und „Überall abmelden“", schritt: menueOeffnen, ansicht: true, zeigt: beideKnoepfe },
+  { id: "abmelden-menue-frage", rolle: "kind", pfad: "/mathe/", seite: "19 Menü des Kindes, Rückfrage „Überall abmelden“", schritt: menueUeberall, ansicht: true, zeigt: /Ja, überall/ },
+  { id: "abmelden-konto", rolle: "kind", pfad: hash("/konto"), seite: "19 Mein Konto eines Kindes, beide Abmelde-Knöpfe", schritt: (seite) => insBild(seite, ".konto-aktionen"), ansicht: true, zeigt: beideKnoepfe },
+  { id: "abmelden-konto-frage", rolle: "kind", pfad: hash("/konto"), seite: "19 Mein Konto eines Kindes, Rückfrage „Überall abmelden“", schritt: async (seite) => { await ueberallFragen(".konto-aktionen")(seite); await insBild(seite, ".konto-aktionen"); }, ansicht: true, zeigt: /Ja, überall abmelden/ },
+  { id: "abmelden-startseite", rolle: "kind", pfad: "/", seite: "19 Startseite eines Kindes, beide Abmelde-Knöpfe", zeigt: beideKnoepfe },
+  { id: "abmelden-startseite-frage", rolle: "kind", pfad: "/", seite: "19 Startseite eines Kindes, Rückfrage „Überall abmelden“", schritt: ueberallFragen(".anmeldezustand"), zeigt: /Ja, überall/ },
+  // Lehrkraft
+  { id: "frage-lehrkraft", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 „Noch da?“ auf der Lehrkraft-Seite", schritt: frageDa(), ansicht: true, zeigt: /Noch da\?/ },
+  { id: "abgelaufen-lehrkraft", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 Hinweis nach dem Ablauf, von der Lehrkraft-Seite", schritt: abgelaufen(), erwartet: "abgelaufen" },
+  { id: "abmelden-menue", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 Menü der Lehrkraft mit „Abmelden“ und „Überall abmelden“", schritt: menueOeffnen, ansicht: true, zeigt: beideKnoepfe },
+  { id: "abmelden-menue-frage", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 Menü der Lehrkraft, Rückfrage „Überall abmelden“", schritt: menueUeberall, ansicht: true, zeigt: /Ja, überall/ },
+  { id: "abmelden-konto", rolle: "lehrkraft", pfad: hash("/konto"), seite: "19 Mein Konto einer Lehrkraft, beide Abmelde-Knöpfe", schritt: (seite) => insBild(seite, ".konto-aktionen"), ansicht: true, zeigt: beideKnoepfe },
+  { id: "abmelden-startseite", rolle: "lehrkraft", pfad: "/", seite: "19 Startseite einer Lehrkraft, beide Abmelde-Knöpfe", zeigt: beideKnoepfe },
+  // Verwaltung
+  { id: "frage-verwaltung", rolle: "admin", pfad: vw(), seite: "19 „Noch da?“ in der Verwaltung", schritt: frageDa(), ansicht: true, zeigt: /Noch da\?/ },
+  { id: "abgelaufen-verwaltung", rolle: "admin", pfad: vw(), seite: "19 Hinweis nach dem Ablauf in der Verwaltung", schritt: abgelaufen(), erwartet: "abgelaufen" },
+  { id: "abmelden-verwaltung", rolle: "admin", pfad: vw(), seite: "19 Verwaltung, beide Abmelde-Knöpfe im Kopf", ansicht: true, zeigt: beideKnoepfe },
+  { id: "abmelden-verwaltung-frage", rolle: "admin", pfad: vw(), seite: "19 Verwaltung, Rückfrage „Überall abmelden“", schritt: ueberallFragen(".vw-kopf"), ansicht: true, zeigt: /Überall abmelden\?/ },
+  { id: "mitteilungen-ohne-kinder", rolle: "admin", pfad: vw("/einstellungen/mitteilungen"), seite: "19 Einstellungen, Mitteilungen ohne die Arten der Kinder", zeigt: /schalten nur die Kinder selbst ein/ },
+];
+
 const VERWALTUNG = [
+  ...ABMELDEN,
   // abgemeldet
   { id: "verwaltung", rolle: "abgemeldet", pfad: vw(), seite: "1 Verwaltung ohne Konto-Sitzung („Mit IServ anmelden“)" },
   { id: "startseite", rolle: "abgemeldet", pfad: "/", seite: "16 Startseite, nicht angemeldet" },
@@ -462,7 +554,7 @@ const ANMELDUNG = [
   { id: "start-ohne-fach-ipad", rolle: "kind", pfad: "/", seite: "Startseite ohne Fach auf dem iPad in Safari: Hinweis zum Installieren der Merici-App", ua: IPAD },
 ];
 
-const SEITEN = satz === "alle" ? [...VERWALTUNG, ...ANMELDUNG] : satz === "anmeldung" ? ANMELDUNG : VERWALTUNG;
+const SEITEN = satz === "abmelden" ? ABMELDEN : satz === "alle" ? [...VERWALTUNG, ...ANMELDUNG] : satz === "anmeldung" ? ANMELDUNG : VERWALTUNG;
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 
@@ -493,6 +585,7 @@ async function pruefe(seite, rolle) {
   const text = (await seite.evaluate(() => document.body.innerText).catch(() => "")) ?? "";
   const hinweise = [];
   if (text.trim().length < 80) hinweise.push("fast leer");
+  if (erwartet === "abgelaufen") return ABGELAUFEN.test(text) ? hinweise : [...hinweise, "zeigt keinen Hinweis auf das Abmelden"];
   if (rolle !== "abgemeldet" && /Mit IServ anmelden/.test(text) && !/Überall abmelden|Abmelden/.test(text)) hinweise.push("zeigt die Anmeldeseite");
   if (/werden noch gerechnet|wird geladen|werden vorbereitet|wird vorbereitet|Lädt …/.test(text)) hinweise.push("lädt noch");
   if (erwartet === "rechnet") return /rechnet noch/.test(text) ? hinweise : [...hinweise, "zeigt kein rechnendes Fach"];
@@ -546,7 +639,9 @@ for (const [server, rolle] of gruppen) {
     erwartet = s.erwartet ?? null;
     const antworten = typeof s.antworten === "function" ? s.antworten() : s.antworten ?? {};
     for (const [muster, antwort] of Object.entries(antworten)) await seite.route(muster, typeof antwort === "function" ? antwort : (route) => route.fulfill({ json: antwort }));
-    for (const breite of BREITEN) {
+    for (const breite of breitenVon(s)) {
+      // Frist wieder voll: Ohne echte Eingaben liefe sie während langer Läufe ab
+      await setzeRest();
       await seite.setViewportSize({ width: breite, height: s.hoehe ?? HOEHEN[breite] ?? 900 });
       await seite.emulateMedia({ media: "screen" });
       await seite.goto("about:blank");
@@ -574,12 +669,14 @@ for (const [server, rolle] of gruppen) {
       else if (s.ansicht) await seite.screenshot({ path: datei });
       else await seite.screenshot({ path: datei, fullPage: true, ...(hoehe > MAX_HOEHE || start ? { clip: { x: 0, y: start, width: breite, height: Math.min(hoehe, MAX_HOEHE) } } : {}) });
       const hinweise = await pruefe(seite, rolle);
-      if (erwartet) hinweise.push(`gewollt: ${erwartet === "rechnet" ? "ein Fach rechnet noch" : "kein Zugriff"}`);
+      if (s.zeigt && !s.zeigt.test(await seite.evaluate(() => document.body.innerText).catch(() => ""))) hinweise.push(`zeigt nicht ${s.zeigt}`);
+      if (erwartet) hinweise.push(`gewollt: ${{ rechnet: "ein Fach rechnet noch", "kein-zugriff": "kein Zugriff", abgelaufen: "nach dem Ablauf abgemeldet" }[erwartet]}`);
       if (hoehe > MAX_HOEHE && !s.ansicht && !s.element) hinweise.push(`gekürzt (Seite ${Math.round(hoehe)} px hoch, Bild ${MAX_HOEHE} px)`);
       // Umleitung in eine andere Seite (alte Adressen)
       const jetzt = seite.url().replace(ADRESSE, "");
       if (decodeURIComponent(jetzt.split("#")[0]) !== s.pfad.split("#")[0]) hinweise.push(`umgeleitet von ${s.pfad} nach ${jetzt}`);
       if (s.danach) await s.danach(seite).catch((e) => { console.error(`  Aufräumen ${rolle}/${s.id}: ${e.message.split("\n")[0]}`); fehler++; });
+      if (erwartet === "abgelaufen") await anmelden(kontext, rolle, server);
       zeilen.push({ seite: s.seite, rolle, breite, datei: path.relative(ziel, datei), hinweise });
       console.log(`${rolle}/${s.id} ${breite}${hinweise.length ? `  ACHTUNG: ${hinweise.join(", ")}` : ""}`);
       if (hinweise.some((h) => !/^(gekürzt|umgeleitet|gewollt)/.test(h))) fehler++;
@@ -655,7 +752,7 @@ await browser.close();
 const md = [
   "# Bilder der Vorschau der einheitlichen Anmeldung",
   "",
-  `Erzeugt mit erfundenen Daten. Breiten: ${BREITEN.map((b) => `${b} (${BREITEN_NAMEN[b] ?? "frei"})`).join(", ")}.`,
+  `Erzeugt mit erfundenen Daten. Breiten: ${[...new Set(SEITEN.flatMap(breitenVon))].map((b) => `${b} (${BREITEN_NAMEN[b] ?? "frei"})`).join(", ")}.`,
   "",
   "| Seite | Rolle | Breite | Pfad | Hinweis |",
   "| --- | --- | --- | --- | --- |",
