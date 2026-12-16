@@ -8,6 +8,7 @@ import { Check, CircleCheck, Download, Minus, Pencil, Plus, Send, TriangleAlert,
 import { ConfirmDialog, ErrorBox } from "@schule/kern/src/ui/common";
 import { ListSkeleton } from "@schule/kern/src/ui/Skeleton";
 import { Hint, Tabs } from "@schule/kern/src/ui/layout";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { TaskHead } from "@schule/kern/src/ui/AssignmentPage";
 import { shortNames } from "@schule/kern/src/shared/names";
 import { errorMessage } from "../../api";
@@ -45,6 +46,7 @@ function PointsEditor({ max, value, note: initialNote, saveLabel, onSave, onCanc
 }) {
   const [text, setText] = useState(fmtPoints(value));
   const [note, setNote] = useState(initialNote ?? "");
+  useUngespeichert(note.trim() !== (initialNote ?? "").trim());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const parsed = parseQuarter(text, max);

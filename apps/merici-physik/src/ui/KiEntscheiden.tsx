@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Undo2, X } from "lucide-react";
 import { errorMessage } from "../api";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import type { KiSatzLernstand } from "../shared/api-types";
 import "./ki-freitext.css";
 
@@ -56,6 +57,7 @@ export function Entscheiden({ richtigAus, falschAus, anfang, gruende, vorschau, 
 }) {
   const [warum, setWarum] = useState(false);
   const [text, setText] = useState(anfang);
+  useUngespeichert(warum && text.trim() !== "" && text !== anfang && !gruende.includes(text));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function senden(v: "richtig" | "falsch") {

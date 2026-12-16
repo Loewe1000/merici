@@ -10,7 +10,9 @@ import type { TemplateLevel, WorkshopTemplate } from "../../content/workshop/tem
 import type { User, WorkshopBlockDetail, WorkshopConflict, WorkshopTestReport, WorkshopUsage } from "@app/src/shared/api-types";
 import { api, ApiError, errorMessage } from "@app/src/api";
 import { ConfirmDialog, Dialog, ErrorBox, Loading } from "@schule/kern/src/ui/common";
+import { WERKSTATT_OFFEN } from "@schule/kern/src/ui/entwuerfe";
 import { MenuItem, PageHead, Pop, Tabs } from "@schule/kern/src/ui/layout";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { href, navigate } from "@app/src/ui/router";
 import { reloadWorkshopBlocks } from "../workshopLoader";
 import { clearWorkshopChat, WorkshopChat } from "./ai";
@@ -176,6 +178,9 @@ export function WorkshopEditor({ user, blockId }: { user: User; blockId: string 
   }, [tpl, tplJson, dirty, jsonDirty, detail, viewing, draft, blockId, user.id, base]);
   const unsaved = dirty || (jsonDirty && !viewing);
   const guard = useLeaveGuard(unsaved);
+  // Vor dem Abmelden nennen: Das Abmelden von Hand löscht den Entwurf im Browser. Auch während eine alte Version gezeigt wird oder ein gefundener
+  // Entwurf noch auf „Wiederherstellen“ wartet.
+  useUngespeichert(!!draft || jsonDirty || (!!detail && !!tpl && tplJson !== savedJson), WERKSTATT_OFFEN);
 
   // Vorschau: nach kurzer Ruhe neu erzeugen (nicht bei jedem Tastendruck)
   const settledRaw = useDebounced(shown, 150);

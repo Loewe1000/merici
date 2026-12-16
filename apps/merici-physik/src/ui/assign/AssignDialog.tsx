@@ -15,6 +15,7 @@ import { CheckChips, Segment } from "@schule/kern/src/ui/controls";
 import { CalendarDays, Check, ChevronRight, ClipboardCheck, Info, LockOpen, Plus } from "lucide-react";
 import { CHILD_COUNTS, type ClassInfo, type ClassUse, type DistributeMode, type DistributeRequest, type SheetCountBy, type StudentInfo } from "../../shared/api-types";
 import { Dialog, ErrorBox, formatClassName, notifyClassesChanged, todayIso } from "@schule/kern/src/ui/common";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { api, errorMessage } from "../../api";
 import { SCHOOL_WEEKDAYS, WEEKDAY_SHORT } from "@schule/kern/src/shared/schedule";
 import { CountPicker } from "@schule/kern/src/ui/editor/count";
@@ -207,6 +208,7 @@ export function AssignDialog({ what, classes: classesProp, classIds: preselected
   // Beispiele („So geht’s“): Standard an; aus z. B. kurz vor einer Klassenarbeit (nur bei Übungen; im Plan gilt dessen Einstellung)
   const [examples, setExamples] = useState(true);
   const [note, setNote] = useState(initialNote ?? "");
+  useUngespeichert(note.trim() !== (initialNote ?? "").trim());
   const [noteOpen, setNoteOpen] = useState(!!initialNote);
   const [uses, setUses] = useState<ClassUse[] | null>(null);
   const [busy, setBusy] = useState(false);

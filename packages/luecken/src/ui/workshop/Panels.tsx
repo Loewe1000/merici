@@ -6,6 +6,7 @@ import { formErrors } from "@app/src/content/workshop/validate";
 import type { WorkshopBlockReport, WorkshopComment, WorkshopVersionInfo } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { CATEGORY_LABEL } from "@app/src/ui/ReportDialog";
 import { VERDICT_LABEL } from "@schule/kern/src/shared/reports";
 import { whenText } from "./util";
@@ -274,6 +275,7 @@ export function ReportsTab({ blockId, onRead }: { blockId: string; /** nach „a
 
 export function CommentsTab({ comments, busy, onSend }: { comments: WorkshopComment[]; busy: boolean; onSend: (text: string) => Promise<void> }) {
   const [text, setText] = useState("");
+  useUngespeichert(text.trim() !== "");
   const send = async () => { const t = text.trim(); if (!t) return; await onSend(t); setText(""); };
   return (
     <div className="ws-comments-tab">

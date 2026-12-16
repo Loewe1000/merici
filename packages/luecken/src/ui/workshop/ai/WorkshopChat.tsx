@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Send, Sparkles, Square, Trash2, X } from "lucide-react";
 import type { AiUsageInfo, WorkshopChatEvent, WorkshopTestReport } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { describeChanges } from "./diff";
 import "./ai.css";
 import { profil } from "@schule/kern/src/shared/profil";
@@ -147,6 +148,7 @@ export function WorkshopChat({ template, report, onApply, storageKey, userId }: 
 }) {
   const [entries, setEntries] = useState<ChatEntry[]>(() => load(storageKey, userId));
   const [text, setText] = useState("");
+  useUngespeichert(text.trim() !== "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aborted, setAborted] = useState(false);

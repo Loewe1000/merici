@@ -4,11 +4,12 @@
 // – hat ein anderes Fenster (oder die App) inzwischen gespeichert, gibt es einen Konflikt statt Überschreiben.
 // Zusätzlich liegt jeder noch nicht gespeicherte Stand lokal (localStorage) als Sicherung – beim Öffnen wird er
 // angeboten. Leere Entwürfe werden nicht angelegt bzw. beim Verlassen gelöscht.
-import { beiSichern } from "../../leerlauf/leerlauf-kern.mjs";
+import { beiSichern, meldeUngespeichert } from "../../leerlauf/leerlauf-kern.mjs";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, errorMessage } from "@app/src/api";
 import { localUserKey } from "@app/src/ui/localData";
 import { profil } from "../../shared/profil";
+import { EDITOR_OFFEN } from "../entwuerfe";
 
 /** Titel, unter dem ein Entwurf ohne eigenen Titel gespeichert wird (in Listen mit Marke „Entwurf“) */
 export const UNTITLED = "Ohne Titel";
@@ -73,6 +74,9 @@ export function useAutoSave<D>({ kind, draft, empty, problem, create, update, re
   onCreated: (id: string) => void;
 }) {
   const [status, setStatus] = useState<SaveStatus>({ kind: "new" });
+  /** derselbe Stand sofort lesbar: Vor dem Abmelden zählt er, bevor React neu gezeichnet hat */
+  const jetzt = useRef<SaveStatus["kind"]>("new");
+  const zeige = (next: SaveStatus) => { jetzt.current = next.kind; setStatus(next); };
   /** Stand auf dem Server (bzw. beim Laden) – ungleich draft = ungespeichert */
   const base = useRef<D | null>(null);
   const target = useRef<SavedRef | null>(null);
@@ -83,6 +87,7 @@ export function useAutoSave<D>({ kind, draft, empty, problem, create, update, re
   const timer = useRef<number | undefined>(undefined);
   const createdHere = useRef(false);
   const halted = useRef(false);
+  const stopped = useRef(false);
   const untitled = useRef(false);
   const fns = useRef({ empty, problem, create, update, remove, onCreated });
   fns.current = { empty, problem, create, update, remove, onCreated };
@@ -98,13 +103,13 @@ export function useAutoSave<D>({ kind, draft, empty, problem, create, update, re
       if (!current || current === base.current || halted.current) return;
       const f = fns.current;
       if (f.empty(current)) {
-        setStatus(target.current ? { kind: "blocked", message: "Leer, nicht gespeichert" } : { kind: "new" });
+        zeige(target.current ? { kind: "blocked", message: "Leer, nicht gespeichert" } : { kind: "new" });
         dropBackup(kind, target.current?.id ?? null);
         return;
       }
       const reason = f.problem(current);
-      if (reason) { setStatus({ kind: "blocked", message: reason }); return; }
-      setStatus({ kind: "saving" });
+      if (reason) { zeige({ kind: "blocked", message: reason }); return; }
+      zeige({ kind: "saving" });
       try {
         if (target.current) {
           target.current = await f.update(target.current.id, current, target.current.version);
@@ -115,11 +120,11 @@ export function useAutoSave<D>({ kind, draft, empty, problem, create, update, re
           if (alive.current) { f.onCreated(target.current.id); setTick((n) => n + 1); }
         }
         base.current = current;
-        if (latest.current === current) { setStatus({ kind: "saved" }); dropBackup(kind, target.current.id); }
+        if (latest.current === current) { zeige({ kind: "saved" }); dropBackup(kind, target.current.id); }
         else again.current = true;
       } catch (err) {
-        if (err instanceof ApiError && err.status === 409) { halted.current = true; setStatus({ kind: "conflict" }); return; }
-        setStatus({ kind: "error", message: errorMessage(err) });
+        if (err instanceof ApiError && err.status === 409) { halted.current = true; zeige({ kind: "conflict" }); return; }
+        zeige({ kind: "error", message: errorMessage(err) });
       }
     })().finally(() => {
       running.current = null;
@@ -147,6 +152,13 @@ export function useAutoSave<D>({ kind, draft, empty, problem, create, update, re
     return () => { flushers.delete(flushMe); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Was sich nicht speichern lässt (gesperrt, Konflikt, Fehler), liegt nur als lokale Sicherung hier: vor dem Abmelden nennen
+  useEffect(() => meldeUngespeichert(() => {
+    const current = latest.current;
+    if (!current || current === base.current || stopped.current || fns.current.empty(current)) return null;
+    return jetzt.current === "blocked" || jetzt.current === "conflict" || jetzt.current === "error" ? EDITOR_OFFEN : null;
+  }), []);
 
   // jede Änderung: lokal sichern, dann speichern (neu: gleich beim ersten Eintrag, sonst entprellt)
   useEffect(() => {
@@ -198,7 +210,7 @@ export function useAutoSave<D>({ kind, draft, empty, problem, create, update, re
       base.current = loaded;
       target.current = saved;
       untitled.current = !!options.untitled;
-      setStatus(saved ? { kind: "saved" } : { kind: "new" });
+      zeige(saved ? { kind: "saved" } : { kind: "new" });
     },
     /** lokale Sicherung, falls es eine gibt (vom letzten Mal nicht gespeichert) */
     backup(): Backup<D> | null { return readBackup<D>(kind, target.current?.id ?? null); },
@@ -215,6 +227,6 @@ export function useAutoSave<D>({ kind, draft, empty, problem, create, update, re
     /** nach einem Fehler nochmal */
     retry() { halted.current = false; void run(); },
     /** nichts mehr speichern (z. B. gelöscht) */
-    stop() { halted.current = true; window.clearTimeout(timer.current); },
+    stop() { halted.current = stopped.current = true; window.clearTimeout(timer.current); },
   };
 }

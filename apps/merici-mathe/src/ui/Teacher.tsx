@@ -57,6 +57,7 @@ import { ChallengePrefs } from "@schule/kern/src/ui/challenge/TeacherChallengePr
 import { FreiUebenEinstellung, KnobelnEinstellung } from "@schule/kern/src/ui/FreiUebenEinstellung";
 import { DueDialog } from "@schule/kern/src/ui/DueDialog";
 import { profil } from "@schule/kern/src/shared/profil";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { BuildStamp } from "@schule/kern/src/ui/BuildStamp";
 import { KlasseInAllenFaechern } from "@schule/kern/src/ui/verwaltung/KlasseInAllenFaechern";
 
@@ -1341,6 +1342,7 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
 
 function RosterDialog({ classId, onClose, onImported }: { classId: string; onClose: () => void; onImported: (added: number) => void }) {
   const [csv, setCsv] = useState("");
+  useUngespeichert(csv.trim() !== "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

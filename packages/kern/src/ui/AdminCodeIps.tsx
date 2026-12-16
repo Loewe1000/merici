@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Check, Plus, ShieldCheck } from "lucide-react";
 import { apiRequest, errorMessage } from "@app/src/api";
 import type { CodeIpState } from "../shared/login-code-types";
+import { useUngespeichert } from "./ungespeichert";
 
 const CODE_IPS = "/api/admin/code-ips";
 
@@ -33,9 +34,11 @@ export function AdminCodeIps() {
     }
   }
 
-  if (!state) return error ? <p className="report-problem" role="alert">{error}</p> : null;
   const lines = text.split(/[\n,]+/).map((line) => line.trim()).filter(Boolean);
-  const changed = lines.join("\n") !== state.ips.join("\n");
+  const changed = !!state && lines.join("\n") !== state.ips.join("\n");
+  useUngespeichert(changed);
+
+  if (!state) return error ? <p className="report-problem" role="alert">{error}</p> : null;
   const { limits } = state;
 
   return (

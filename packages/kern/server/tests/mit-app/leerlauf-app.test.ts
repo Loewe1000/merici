@@ -3,6 +3,7 @@
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/leerlauf-app.test.ts   (in einer App)
 import { after, afterEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { JSDOM } from "jsdom";
 
@@ -344,7 +345,7 @@ test("Abmelden in einem anderen Tab oder auf der Startseite: offene Übungen sic
   const anderer = async (sichern: boolean) => {
     const k = new BroadcastChannel(KANAL);
     const log: string[] = [];
-    k.onmessage = (e) => { if (e.data.an === "n1") { log.push(e.data.art); if (e.data.offen) texte.push(...e.data.offen); } };
+    k.onmessage = (e) => { if (e.data.an === "n1") { log.push(e.data.art); if (e.data.art === "da") texte.push(...e.data.offen); } };
     k.postMessage({ art: "sichern", nr: "n1", von: "fremd", sichern });
     await warte(50);
     const frueh = [...log];
@@ -464,4 +465,138 @@ test("Anmeldeseite eines Fachs ohne Zuordnung: „Mit IServ anmelden“ behält 
     geraet = "bleiben";
     assert.deepEqual(await adresse(), ["/auth/iserv/login", 1]);
   } finally { globalThis.fetch = echt; }
+});
+
+test("Sicherung im Browser (Werkstatt, Serie, Plan), auch bei geschlossenem Editor: Abmelden von Hand fragt nach, „Zurück“ lässt sie liegen; die einer anderen Person wird nicht genannt", async () => {
+  // die Werkstatt gibt es nur in Mathe und Physik
+  const werkstatt = existsSync("src/content/workshop");
+  const schluessel = (person: string) => [`${profil.storage.dash}-editor-${person}-series-s1`, `${profil.storage.dash}-editor-${person}-plan-neu`, ...(werkstatt ? [`${profil.storage.dash}-ws-draft:${person}:b1`] : [])];
+  for (const k of schluessel("anna")) localStorage.setItem(k, JSON.stringify({ draft: { titel: "Geheimer Titel" }, at: 1 }));
+  await oeffne();
+  await act(async () => { knopf("Abmelden")!.click(); });
+  await warte(400);
+  assert.match(verlust()?.textContent ?? "", /Aufgabenserie oder einem Trainingsplan/);
+  assert.equal(/Übung in der Werkstatt/.test(verlust()!.textContent!), werkstatt);
+  assert.doesNotMatch(verlust()!.textContent!, /Geheimer Titel/, "nie der Inhalt");
+  assert.equal(server.abgemeldet, 0);
+  await act(async () => { knopf("Zurück")!.click(); });
+  await warte(50);
+  assert.equal(server.abgemeldet, 0);
+  assert.ok(schluessel("anna").every((k) => localStorage.getItem(k)), "alles liegt noch da");
+  await act(async () => { knopf("Abmelden")!.click(); });
+  await warte(400);
+  await act(async () => { knopf("Trotzdem abmelden")!.click(); });
+  await warte(300);
+  assert.equal(server.abgemeldet, 1);
+  assert.ok(schluessel("anna").every((k) => localStorage.getItem(k) === null), "geteiltes Gerät: nichts bleibt liegen");
+  await act(async () => { wurzel!.unmount(); });
+
+  for (const k of schluessel("ben")) localStorage.setItem(k, "{}");
+  await oeffne();
+  await act(async () => { knopf("Abmelden")!.click(); });
+  await warte(600);
+  assert.deepEqual([verlust(), server.abgemeldet], [null, 1]);
+  await act(async () => { wurzel!.unmount(); });
+
+  // Schalter aus: keine Rückfrage, wie vorher
+  localStorage.setItem(schluessel("anna")[0]!, "{}");
+  await oeffne(false);
+  await act(async () => { knopf("Abmelden")!.click(); });
+  await warte(100);
+  assert.deepEqual([verlust(), server.abgemeldet, localStorage.getItem(schluessel("anna")[0]!)], [null, 1, null]);
+});
+
+test("Serie oder Plan: Nur was sich nicht speichern lässt, wird genannt (gesperrt, Fehler, Konflikt); was beim Abmelden noch gespeichert wird, nicht", async () => {
+  const { useAutoSave } = await import("../../../src/ui/editor/autosave.ts");
+  const { offeneTexte, vorAbmelden } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
+  const { ApiError } = await import("@app/src/api");
+  type D = { text: string };
+  let antwort: () => Promise<{ id: string; version: string }> = async () => ({ id: "s1", version: "2" });
+  let auto!: ReturnType<typeof useAutoSave<D>>;
+  let setze!: (d: D) => void;
+  const Editor = () => {
+    const [draft, setDraft] = React.useState<D | null>(null);
+    setze = setDraft;
+    auto = useAutoSave<D>({ kind: "series", draft, empty: (d) => d.text === "", problem: (d) => (d.text === "gesperrt" ? "Adresse ungültig" : null), create: () => antwort(), update: () => antwort(), remove: async () => undefined, onCreated() {} });
+    return null;
+  };
+  const zeige = async () => {
+    wurzel = createRoot(document.getElementById("root")!);
+    await act(async () => { wurzel!.render(React.createElement(Editor)); });
+    const geladen = { text: "alt" };
+    await act(async () => { auto.load(geladen, { id: "s1", version: "1" }); setze(geladen); });
+  };
+  /** gleich nach der Eingabe abmelden, lange bevor die verzögerte Speicherung läuft */
+  const abmelden = async (text: string) => {
+    await act(async () => { setze({ text }); });
+    let ja: boolean | null = null;
+    await act(async () => { void vorAbmelden().then((j) => { ja = j; }); await new Promise((r) => setTimeout(r, 300)); });
+    const gefragt = verlust()?.textContent ?? "";
+    if (gefragt) await act(async () => { knopf("Zurück")!.click(); });
+    await warte(0);
+    return [/Aufgabenserie oder einem Trainingsplan/.test(gefragt), ja];
+  };
+  await zeige();
+  assert.deepEqual(offeneTexte(), []);
+  assert.deepEqual(await abmelden("neu"), [false, true], "gespeichert, keine Frage");
+  assert.deepEqual(await abmelden("gesperrt"), [true, false]);
+  assert.deepEqual(await abmelden(""), [false, true], "leer: nichts zu verlieren");
+  antwort = async () => { throw new TypeError("fetch failed"); };
+  assert.deepEqual(await abmelden("ohne Netz"), [true, false]);
+  antwort = async () => { throw new ApiError("x", 409); };
+  assert.deepEqual(await abmelden("Konflikt"), [true, false]);
+  await act(async () => { auto.stop(); });
+  assert.deepEqual(offeneTexte(), [], "gelöscht: nichts mehr offen");
+  await act(async () => { wurzel!.unmount(); });
+  wurzel = null;
+  assert.deepEqual(offeneTexte(), []);
+  localStorage.clear();
+});
+
+test("Anderer Tab: Nach dem Sichern gilt sein neuer Stand, ein älterer Stand ohne ihn behält den ersten", async () => {
+  const { starteWaechter, beiSichern, fragAndereTabs, meldeUngespeichert, KANAL } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
+  for (const [spaeter, erwartet] of [[{ offen: ["Neu."] }, ["Neu."]], [{ offen: [] }, []], [{}, ["Alt."]]] as const) {
+    const k = new BroadcastChannel(KANAL);
+    k.onmessage = (e) => { if (e.data.art !== "sichern") return; k.postMessage({ art: "da", an: e.data.nr, von: "b", offen: ["Alt."] }); k.postMessage({ art: "fertig", an: e.data.nr, von: "b", ...spaeter }); };
+    assert.deepEqual(await fragAndereTabs(), erwartet);
+    k.close();
+  }
+  // dieser Tab antwortet selbst: erst beim Sichern zeigt sich, dass etwas nicht zu speichern ist
+  let gescheitert = false;
+  const ab = beiSichern(() => { gescheitert = true; });
+  const weg = meldeUngespeichert(() => (gescheitert ? "Nicht zu speichern." : null));
+  const wa = starteWaechter({ frage: async () => frist(2000) as never, abmelden() {}, ende() {} });
+  await warte(20);
+  const gehoert: unknown[] = [];
+  const k = new BroadcastChannel(KANAL);
+  k.onmessage = (e) => { if (e.data.an === "n2") gehoert.push([e.data.art, e.data.offen]); };
+  k.postMessage({ art: "sichern", nr: "n2", von: "fremd", sichern: true });
+  await warte(60);
+  k.close();
+  assert.deepEqual(gehoert, [["da", []], ["fertig", ["Nicht zu speichern."]]]);
+  wa.stopp();
+  weg();
+  ab();
+});
+
+test("Verwaltung, freigeschaltete Adressen: geändert = genannt, gespeichert oder zurückgenommen = nicht", async () => {
+  const { AdminCodeIps } = await import("../../../src/ui/AdminCodeIps.tsx");
+  const { offeneTexte } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
+  const vorher = globalThis.fetch;
+  let ips = ["203.0.113.7"];
+  globalThis.fetch = (async (_u: string, i?: RequestInit) => {
+    if (i?.method === "PUT") ips = (JSON.parse(String(i.body)) as { ips: string[] }).ips;
+    return json(200, { ips, yourIp: "203.0.113.9", yourIpTrusted: false, yourIpLooksLikeProxy: false, limits: { perIp: 10, perTrustedIp: 100, minutes: 10 } });
+  }) as typeof fetch;
+  try {
+    wurzel = createRoot(document.getElementById("root")!);
+    await act(async () => { wurzel!.render(React.createElement(AdminCodeIps)); });
+    await warte(20);
+    assert.deepEqual(offeneTexte(), []);
+    await act(async () => { knopf("hinzufügen")!.click(); });
+    assert.equal(offeneTexte().length, 1);
+    await act(async () => { knopf("Speichern")!.click(); });
+    await warte(20);
+    assert.deepEqual([offeneTexte(), ips], [[], ["203.0.113.7", "203.0.113.9"]]);
+  } finally { globalThis.fetch = vorher; }
 });

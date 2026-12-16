@@ -5,6 +5,7 @@ import { Check, ImagePlus, Images, Sparkles, Trash2, Upload } from "lucide-react
 import type { AiUsageInfo, WorkshopImageInfo } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
 import { ConfirmDialog, Dialog, ErrorBox, Loading } from "@schule/kern/src/ui/common";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { UsageLine } from "./WorkshopChat";
 import "./ai.css";
 
@@ -186,6 +187,7 @@ function GenerateTab({ onDone, onError }: { onDone: (image: WorkshopImageInfo) =
   const [busy, setBusy] = useState(false);
   const [usage, setUsage] = useState<AiUsageInfo | null>(null);
   const [made, setMade] = useState<WorkshopImageInfo | null>(null);
+  useUngespeichert(!made && prompt.trim() !== "");
   useEffect(() => { api.workshopAiUsage().then(setUsage).catch(() => undefined); }, []);
   /** laufende Erzeugung: beim Schließen des Dialogs abbrechen (der Server stoppt den KI-Aufruf) */
   const control = useRef<AbortController | null>(null);

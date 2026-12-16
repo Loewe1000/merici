@@ -8,6 +8,7 @@ import { Dialog, ErrorBox, formatClassName, todayIso } from "@schule/kern/src/ui
 import { DueChips, dueFor, type DueChoice } from "@app/src/ui/assign/AssignDialog";
 import { kidsText } from "@schule/kern/src/ui/assign/KidPicker";
 import { shortDue } from "@schule/kern/src/ui/assign/service";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { courseTeacherApi } from "./api";
 import { AudienceChoice, ClassChips, useClassKids } from "./CourseReleaseDialog";
 
@@ -38,6 +39,7 @@ export function CourseHomeworkDialog({ source, classes, classId, onClose, onDone
   const [due, setDue] = useState<DueChoice>({ slot: "next" });
   const [saved, setSaved] = useState<Record<string, ClassInfo>>({});
   const [note, setNote] = useState("");
+  useUngespeichert((title + note).trim() !== "");
   const [kidsMode, setKidsMode] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);

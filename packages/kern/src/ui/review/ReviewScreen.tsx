@@ -17,6 +17,7 @@ import { ErrorBoundary } from "../ErrorBoundary";
 import { href, navigate } from "@app/src/ui/router";
 import { TryoutDialog } from "@app/src/ui/Tryout";
 import { reviewParts } from "@app/src/ui/review.app";
+import { useUngespeichert } from "../ungespeichert";
 import { reviewFilter, StateChip } from "./AdminReviews";
 import { invalidateReviewBadges } from "./badges";
 import "./review.css";
@@ -176,6 +177,7 @@ export function ReviewScreen({ blockId, level, admin }: { blockId: string; level
   const [answers, setAnswers] = useState<Record<number, Verdict>>({});
   const [problemOpen, setProblemOpen] = useState(false);
   const [note, setNote] = useState("");
+  useUngespeichert(problemOpen && note.trim() !== "");
   const area = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {

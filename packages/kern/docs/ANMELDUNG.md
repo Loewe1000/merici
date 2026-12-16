@@ -583,8 +583,12 @@ Lehrkräfte, nach einer Anmeldung über IServ ebenso wie mit Anmeldecode. Das wi
   Abmelden auf der Startseite und in der Verwaltung (zusammen wenige Sekunden). Antwortet der Server nicht, bleibt die Person angemeldet und sieht
   einen Fehler. „Überall abmelden“ erreicht offene Seiten auf anderen Geräten nicht vorher: Dort gilt der zuletzt gesicherte Stand.
 - *Nirgends gespeichert* sind Texte, die es nur auf der offenen Seite gibt: geänderte Gesprächsbögen, das Blatt für den Elternabend, Rückmeldungen, Anträge,
-  Lob und Textfelder der Verwaltung (`useUngespeichert`). Sie werden absichtlich nicht gesichert, weil Geräte geteilt werden. „Bist du noch da?“ nennt sie in allen
+  Lob, Notizen und Kommentare, Hinweise zu Hausaufgaben, eingefügte Listen und Textfelder der Verwaltung (`useUngespeichert`). Sie werden absichtlich nicht gesichert, weil Geräte geteilt werden. „Bist du noch da?“ nennt sie in allen
   Tabs, und vor dem Abmelden von Hand fragt die Seite nach. Wer nicht antwortet, verliert sie mit dem Ablauf.
+- *Nur in diesem Browser* liegen ungespeicherte Änderungen der Werkstatt und Serien oder Pläne, die sich nicht speichern ließen (gesperrt, Konflikt, Fehler).
+  Läuft die Anmeldung ab, bleiben sie für dieselbe Person liegen, andere sehen sie nicht. Jedes Abmelden von Hand löscht sie im Fach, auch die
+  Sicherungen anderer Personen an diesem Gerät (ohne Hinweis auf diese). Deshalb sichert die Seite erst und fragt dann nach, solange dort noch
+  etwas liegt, auch wenn der Editor schon geschlossen ist (`packages/kern/src/ui/entwuerfe.ts`).
 - *Vor dem Einschalten* muss diese Oberfläche in allen Fächern ausgeliefert sein. Sonst endet jede Anmeldung ohne Haken nach der Frist, auch mitten in der
   Arbeit. Offene Tabs mit einem älteren Stand melden keine Eingaben.
 - *Beim Einschalten* gelten laufende Anmeldungen als Browser ohne Haken, ihre Frist beginnt mit der nächsten Anfrage. Eine installierte App meldet sich

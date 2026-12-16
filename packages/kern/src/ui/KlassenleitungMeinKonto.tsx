@@ -10,6 +10,7 @@ import type { KlassenleitungMein, MeineKlasse } from "../shared/konto-klassenlei
 import { ErrorBox, Loading } from "./common";
 import { Select } from "./Select";
 import { fehlerSicht } from "./konto-admin-text";
+import { useUngespeichert } from "./ungespeichert";
 import { uebersichtHref } from "./uebersicht/adressen";
 import "./konto-admin.css";
 
@@ -40,6 +41,7 @@ function KindAntrag({ busy, mitTitel, onSenden }: { busy: boolean; mitTitel: boo
   const [klasse, setKlasse] = useState<string | null>(null);
   const [kind, setKind] = useState<string | null>(null);
   const [grund, setGrund] = useState("");
+  useUngespeichert(grund.trim() !== "");
   useEffect(() => {
     let weg = false;
     apiRequest<KlasseKurz[]>("GET", "/api/classes").then((l) => { if (!weg) setKlassen(l.filter((k) => k.access === "owner" && k.studentCount > 0)); }).catch(() => { if (!weg) setKlassen([]); });

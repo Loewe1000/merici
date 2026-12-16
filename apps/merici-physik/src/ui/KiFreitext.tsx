@@ -11,6 +11,7 @@ import type { EnergyForm } from "../content/types";
 import { ConfirmDialog, ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { Empty } from "@schule/kern/src/ui/layout";
 import { Select } from "@schule/kern/src/ui/Select";
+import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { KiSaetze } from "./KiSaetze";
 import { Entscheiden, UndoLeiste, type UndoInfo } from "./KiEntscheiden";
 import "@schule/luecken/src/ui/workshop/ai/ai.css";
@@ -74,6 +75,7 @@ function Anweisungen({ data, onSaved }: { data: KiAdminAntwort; onSaved: (d: KiA
   const gespeichert = JSON.stringify(texteVon(data));
   // nach dem Speichern (auch in einem anderen Abschnitt) gelten die Texte vom Server
   useEffect(() => { setEntwurf(JSON.parse(gespeichert) as Record<KiAnweisungArt, string>); }, [gespeichert]);
+  useUngespeichert(JSON.stringify(entwurf) !== gespeichert);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [beispiel, setBeispiel] = useState(PROBE_BEISPIEL);

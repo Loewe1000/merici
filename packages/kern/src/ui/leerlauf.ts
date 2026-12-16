@@ -8,6 +8,7 @@ import "../leerlauf/leerlauf.css";
 import { abmeldenUeberall, ApiError, faecherAusKeineZuordnung, kontoSitzungAktiv, KONFIG_GELADEN, leerlaufMinuten, meldeSitzungsende, request } from "../api-basis";
 import type { AktivitaetMeldung, AktivitaetStand } from "../shared/konto-types";
 import { flushEditorAutosaves } from "./editor/autosave";
+import { liegendeEntwuerfe } from "./entwuerfe";
 import { vergissVerlauf } from "./returnTo";
 
 export { rufeAndereTabs, vorAbmelden };
@@ -104,8 +105,8 @@ export function raeumeTab() {
   }, 50);
 }
 
-/** Vor dem Abmelden im Fach (vorAbmelden). false: Die Person will doch angemeldet bleiben. Ohne Konto-Sitzung geht es sofort weiter wie immer. */
-export const darfAbmelden = async (): Promise<boolean> => !kontoSitzungAktiv() || vorAbmelden();
+/** Vor dem Abmelden im Fach (vorAbmelden), auch mit den Sicherungen, die das Fach dabei löscht. false: Die Person will doch angemeldet bleiben. Ohne Konto-Sitzung geht es sofort weiter wie immer. */
+export const darfAbmelden = async (): Promise<boolean> => !kontoSitzungAktiv() || vorAbmelden(window, liegendeEntwuerfe);
 
 /**
  * Abmelden im Fach bis zur Antwort des Servers, gemeinsam für alle Apps. Mit Konto-Sitzung wirft es, wenn der Server nicht abgemeldet hat: Sonst stünde die

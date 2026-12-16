@@ -47,13 +47,13 @@ export function beiSichern(f, fenster = globalThis.window) {
 
 /** Texte, die es nur auf der offenen Seite gibt (Gesprächsbögen, Formulare): je Stelle ein Satz für die Rückfrage, nie der Inhalt */
 const ungespeichert = new Set();
-/** `satz` gilt, bis die gelieferte Funktion aufgerufen wird */
+/** `satz` gilt, bis die gelieferte Funktion aufgerufen wird. Als Funktion: wird bei jeder Frage neu bestimmt, null = gerade nichts offen. */
 export function meldeUngespeichert(satz) {
   const eintrag = { satz };
   ungespeichert.add(eintrag);
   return () => { ungespeichert.delete(eintrag); };
 }
-export const offeneTexte = () => [...new Set([...ungespeichert].map((e) => e.satz))];
+export const offeneTexte = () => [...new Set([...ungespeichert].map((e) => (typeof e.satz === "function" ? e.satz() : e.satz)).filter(Boolean))];
 
 /**
  * Andere Tabs und Fächer dieses Browsers sichern lassen, solange die Anmeldung gilt (`sichern`), und hören, welche ungespeicherten Texte dort offen sind.
@@ -65,15 +65,16 @@ export function fragAndereTabs({ sichern = true, antwort = 200, hoechstens = 300
   return new Promise((fertig) => {
     const nr = HIER + Math.random().toString(36).slice(2);
     const laufend = new Set();
-    const texte = new Set();
+    const texte = new Map();
     let gehoert = false;
-    const ende = () => { clearTimeout(erst); clearTimeout(spaetestens); k.close(); fertig([...texte]); };
+    const ende = () => { clearTimeout(erst); clearTimeout(spaetestens); k.close(); fertig([...new Set([...texte.values()].flat())]); };
     const erst = setTimeout(() => { gehoert = true; if (laufend.size === 0) ende(); }, antwort);
     const spaetestens = setTimeout(ende, hoechstens);
     k.onmessage = ({ data }) => {
       if (data?.an !== nr) return;
-      if (data.art === "da") { laufend.add(data.von); for (const t of data.offen) texte.add(t); }
-      if (data.art === "fertig") { laufend.delete(data.von); if (gehoert && laufend.size === 0) ende(); }
+      if (data.art === "da") { laufend.add(data.von); texte.set(data.von, data.offen); }
+      // nach dem Sichern gilt der neue Stand: Manches ist jetzt gespeichert, anderes ließ sich nicht speichern (ältere Stände nennen ihn nicht)
+      if (data.art === "fertig") { if (data.offen) texte.set(data.von, data.offen); laufend.delete(data.von); if (gehoert && laufend.size === 0) ende(); }
     };
     k.postMessage({ art: "sichern", nr, von: HIER, sichern });
   });
@@ -284,11 +285,12 @@ export function frageVerlust(dokument, texte) {
 
 /**
  * Vor jedem Abmelden von Hand, nur mit Konto-Sitzung: Die anderen Tabs und Fächer sichern ihre begonnene Arbeit (auch sie sind gleich abgemeldet). Sind
- * hier oder dort Texte offen, die nirgends gespeichert sind, fragt die Seite nach. false: doch nicht abmelden.
+ * hier oder dort Texte offen, die nirgends gespeichert sind, fragt die Seite nach. false: doch nicht abmelden. Auch dieser Tab sichert zuerst (höchstens
+ * drei Sekunden): Erst danach steht fest, was sich nicht speichern ließ. `weitere()` nennt dann, was sonst noch verloren ginge.
  */
-export async function vorAbmelden(fenster = globalThis.window) {
-  const andere = await fragAndereTabs();
-  const texte = [...new Set([...offeneTexte(), ...andere])];
+export async function vorAbmelden(fenster = globalThis.window, weitere = () => []) {
+  const [andere] = await Promise.all([fragAndereTabs(), Promise.race([sichere(fenster), new Promise((r) => { setTimeout(r, 3000); })])]);
+  const texte = [...new Set([...offeneTexte(), ...weitere(), ...andere])];
   return texte.length === 0 || frageVerlust(fenster.document, texte);
 }
 
@@ -438,7 +440,7 @@ export function starteWaechter(o, fenster = globalThis.window) {
     if (d?.art !== "sichern" || d.von === HIER) return;
     const sende = (nachricht) => { try { kanal?.postMessage({ ...nachricht, an: d.nr, von: HIER }); } catch { /* Kanal schon zu */ } };
     sende({ art: "da", offen: offeneTexte() });
-    void (d.sichern ? sichere(fenster) : Promise.resolve()).then(() => sende({ art: "fertig" }));
+    void (d.sichern ? sichere(fenster) : Promise.resolve()).then(() => sende({ art: "fertig", offen: offeneTexte() }));
   }
   function aufraeumen() {
     if (pause !== null) fenster.clearTimeout(pause);
