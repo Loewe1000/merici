@@ -196,7 +196,8 @@ export interface AnkerAntwort {
   lehrkraftIn: string[] | null;
   /**
    * Bei „ja“ über den Klassenweg: die Klassen des Rechts, in denen das Kind in diesem Fach Mitglied ist (nur Schlüssel aus der Anfrage, also nichts,
-   * was die Lehrkraft nicht schon kennt). Der Koordinator nennt damit den Rückweg „Klasse 7c“. Fehlt bei Admin und Einzelkind-Recht.
+   * was die Lehrkraft nicht schon kennt). Nur diese Klassen zählen beim Koordinator für die Dauerprüfung, und er nennt damit
+   * den Rückweg „Klasse 7c“. Fehlt bei Admin und Einzelkind-Recht.
    */
   gruppen?: string[];
 }

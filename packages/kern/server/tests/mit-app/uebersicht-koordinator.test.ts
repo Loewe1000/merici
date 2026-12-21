@@ -10,7 +10,7 @@ import { Hono } from "hono";
 import type { FachKind, FachSchule, KinderAntwort, MitgliederAntwort, AnkerAntwort, UebersichtStatus } from "../../../src/shared/kennzahlen.ts";
 import { Drossel } from "../../kennzahlen/drossel.ts";
 import { ANKER_KOPF, BELEG_KOPF, INTERN_KOPF, KOORDINATOR_KOPF, pruefeBeleg } from "../../kennzahlen/intern.ts";
-import { Koordinator, NACHFRAGE_FRIST_MS, NACHFRAGE_MAX, erzeugeTor, rueckKlasse, type FachTor, type TorAnfrage, type TorAntwort } from "../../kennzahlen/koordinator.ts";
+import { Koordinator, NACHFRAGE_FRIST_MS, NACHFRAGE_MAX, erzeugeTor, klassenDesKindes, type FachTor, type TorAnfrage, type TorAntwort } from "../../kennzahlen/koordinator.ts";
 import { uebersichtRouten } from "../../kennzahlen/uebersicht-routen.ts";
 import { kontoNachLogin, personDerFachPerson, type KontoLogin } from "../../konto/personen.ts";
 import { beantrageKlasse, trageKlasseEin } from "../../konto/klassenlehrkraft.ts";
@@ -38,7 +38,7 @@ interface Verhalten {
   lehrkraftIn: Record<string, string[]>;
   /** Antwort der Anker-Runde je Fach */
   anker: Record<string, "ja" | "nein" | "keine-daten">;
-  /** Klassen, die das Fach in der Anker-Runde zum Kind meldet (fehlt: Feld fehlt, wie bei älteren Fächern) */
+  /** Klassen, die das Fach in der Anker-Runde zum Kind meldet (fehlt: Feld fehlt; echte Fächer senden es bei „ja“ über den Klassenweg immer) */
   ankerGruppen: Record<string, string[]>;
   /** Der Zähler der Drosselung (erstes Fach) antwortet nicht */
   zaehlerAus: boolean;
@@ -48,7 +48,7 @@ function stubTor(personVonKind: string, uhr: () => number) {
   const aufrufe: Aufruf[] = [];
   const drossel = new Drossel(uhr);
   const verhalten: Verhalten = {
-    ausfall: new Set(), rechnet: new Set(), lehrkraftIn: { mathe: [KL7B], physik: [KL7B] }, anker: { mathe: "ja", physik: "ja" }, ankerGruppen: {}, zaehlerAus: false,
+    ausfall: new Set(), rechnet: new Set(), lehrkraftIn: { mathe: [KL7B], physik: [KL7B] }, anker: { mathe: "ja", physik: "ja" }, ankerGruppen: { mathe: [KL7B], physik: [KL7B] }, zaehlerAus: false,
   };
   const antwort = (status: number, body: Record<string, unknown> | null, extra: Partial<TorAntwort> = {}): TorAntwort => ({ ok: status >= 200 && status < 300, status, body, ...extra });
   const kinder = (fach: string, personen: readonly string[]): FachKind[] => personen.map((p) => fachKind(fach, `${fach}-${p}`, p, "Kim Kind", { tage: ["2026-12-10"] }));
@@ -240,6 +240,34 @@ test("Dauerprüfung: sieht kein Fach die Lehrkraft noch als Lehrkraft der Klasse
   w.stub.verhalten.lehrkraftIn = { mathe: [], physik: [] };
   assert.equal((await w.ruf(KLASSE_PFAD, { cookie: admin })).status, 200);
 });
+
+test("Verknüpftes Kind, Lehrkraft mit zwei Klassenleitungen: aus der Klasse des Kindes entfernt gibt es 404 für Ansicht und Druck, die andere Klasse zählt nicht; Mitgliedschaft nur in einem anderen Fach genügt", () => mitTypst("attrappe", async () => {
+  const w = await welt();
+  const KL7C = "uuid:k7c";
+  w.mathe.exec(`INSERT INTO classes (id, name, grade, iserv_key) VALUES ('c7c', '7c', 7, '${KL7C}')`);
+  w.mathe.exec("INSERT INTO memberships (class_id, user_id, role, source) VALUES ('c7c', 'l1', 'teacher', 'iserv')");
+  kontoNachLogin(w.mathe, { userId: "l1", rolle: "teacher", sub: "s-l1", uuid: "u-l1" }, { env: KONTO_AN, jetzt: new Date().toISOString() });
+  trageKlasseEin(w.roh, { personId: w.p.l1, gruppenKey: KL7C, von: w.p.ta, jetzt: Date.now() });
+  const konto = await w.sitzung(w.p.l1, "u-l1");
+  const ansicht = () => w.ruf(`/kind/${w.p.k1}`, { cookie: konto });
+  const druck = () => w.ruf("/druck/kind", { cookie: konto, methode: "POST", body: { personId: w.p.k1 } });
+  // das Kind ist nur in Mathe Mitglied der 7b, die Lehrkraft leitet überall nur noch die 7c
+  w.stub.verhalten.anker = { mathe: "ja", physik: "nein" };
+  w.stub.verhalten.ankerGruppen = { mathe: [KL7B] };
+  w.stub.verhalten.lehrkraftIn = { mathe: [KL7C], physik: [KL7C] };
+  const weg = await status(await ansicht());
+  assert.equal(weg.status, 404);
+  assert.equal(weg.body.code, "nicht-gefunden");
+  assert.equal((await druck()).status, 404);
+  assert.equal(w.stub.aufrufe.filter((x) => x.a.pfad.startsWith("/kind/") && x.a.query?.modus !== "anker").length, 0, "es werden keine Daten geholt");
+  assert.equal(w.zaehler(w.p.l1, "druck", `kind:${w.p.k1}`), 0);
+  // Lehrkraft der 7b nur noch in Physik, wo das Kind nicht Mitglied ist
+  w.stub.verhalten.lehrkraftIn = { mathe: [KL7C], physik: [KL7B, KL7C] };
+  const da = await status(await ansicht());
+  assert.equal(da.status, 200, JSON.stringify(da.body));
+  assert.equal(da.body.klasse.gruppenKey, KL7B);
+  assert.equal((await druck()).status, 200);
+}));
 
 test("Kind nur eines Fachs: dieselbe Dauerprüfung; ohne bestätigte Klasse 404 für Ansicht und Vorschlag, eine Mitgliedschaft nur in einem anderen Fach genügt", async () => {
   const w = await welt();
@@ -521,11 +549,12 @@ test("Druck eines Kindes: der Eintrag „druck“ mit kind:<Person> folgt demsel
   assert.equal((await druck(await w.sitzung(w.p.ta, ADMIN_UUID), w.p.k1)).status, 200);
 }));
 
-test("Rückweg zur Klasse: die erste bestätigte Klasse, die ein Fach mit „ja“ meldet; Fächer mit „nein“ oder ohne Feld zählen nicht", () => {
-  assert.equal(rueckKlasse([KL7B, "uuid:k8a"], [{ anker: "nein", gruppen: ["uuid:k8a"] }, { anker: "ja", gruppen: [KL7B] }]), KL7B);
-  assert.equal(rueckKlasse([KL7B], [{ anker: "ja" }]), null, "ältere Fächer ohne Feld");
-  assert.equal(rueckKlasse([KL7B], [{ anker: "ja", gruppen: ["uuid:fremd"] }]), null, "nur Klassen des eigenen Rechts");
-  assert.equal(rueckKlasse([], [{ anker: "ja", gruppen: [KL7B] }]), null);
+test("Klassen des Kindes: nur Klassen des Rechts, die ein Fach mit „ja“ meldet; Fächer mit „nein“ oder ohne Feld zählen nicht", () => {
+  assert.deepEqual(klassenDesKindes([KL7B, "uuid:k8a"], [{ anker: "nein", gruppen: ["uuid:k8a"] }, { anker: "ja", gruppen: [KL7B] }]), [KL7B]);
+  assert.deepEqual(klassenDesKindes([KL7B, "uuid:k8a"], [{ anker: "ja", gruppen: ["uuid:k8a"] }, { anker: "ja", gruppen: [KL7B] }]), [KL7B, "uuid:k8a"], "Reihenfolge des Rechts");
+  assert.deepEqual(klassenDesKindes([KL7B], [{ anker: "ja" }]), [], "ohne Feld");
+  assert.deepEqual(klassenDesKindes([KL7B], [{ anker: "ja", gruppen: ["uuid:fremd"] }]), [], "nur Klassen des eigenen Rechts");
+  assert.deepEqual(klassenDesKindes([], [{ anker: "ja", gruppen: [KL7B] }]), []);
 });
 
 test("Kind über den Klassenweg: die Antwort nennt die Klasse für den Rückweg („Klasse 7b“), der Plattform-Admin bekommt keine", async () => {
@@ -536,7 +565,7 @@ test("Kind über den Klassenweg: die Antwort nennt die Klasse für den Rückweg 
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(r.body.klasse, { gruppenKey: KL7B, name: "7b", jahrgang: 7 });
   w.stub.verhalten.ankerGruppen = {};
-  assert.equal((await status(await w.ruf(`/kind/${w.p.k1}`, { cookie: konto }))).body.klasse, null, "ohne Meldung der Fächer kein Rückweg");
+  assert.equal((await w.ruf(`/kind/${w.p.k1}`, { cookie: konto })).status, 404, "ohne gemeldete Klasse ist nichts bestätigt");
   const admin = await w.sitzung(w.p.ta, ADMIN_UUID);
   assert.equal((await status(await w.ruf(`/kind/${w.p.k1}`, { cookie: admin }))).body.klasse, null);
 });

@@ -413,9 +413,9 @@ export class Koordinator {
   // --- Kind (Konto-Person) --------------------------------------------------------------------------------------------------------
 
   /**
-   * Anker-Runde für ein Kind (Plan 8.2, Klassenweg): Mindestens ein Fach muss „ja“ sagen, und eine der Klassen des Rechts muss noch eine
-   * Lehrkraft-Mitgliedschaft dieser Person haben. Wirft 404 (kein Recht, dieselbe Antwort wie „gibt es nicht“) oder 503 (kein Fach erreichbar) und gibt sonst
-   * die Beleg-Kopfzeilen für die Folgeaufrufe zurück. Plattform-Admins (`ohneAnker`) brauchen keine Runde.
+   * Anker-Runde für ein Kind (Plan 8.2, Klassenweg): Mindestens ein Fach muss „ja“ sagen, und eine der Klassen des Rechts, in denen das Kind Mitglied ist,
+   * muss noch eine Lehrkraft-Mitgliedschaft dieser Person haben. Wirft 404 (kein Recht, dieselbe Antwort wie „gibt es nicht“) oder 503 (kein Fach
+   * erreichbar) und gibt sonst die Beleg-Kopfzeilen für die Folgeaufrufe zurück. Plattform-Admins (`ohneAnker`) brauchen keine Runde.
    */
   private async pruefeKindAnker(a: AnsichtAnfrage, personId: string): Promise<{ kopf: Record<string, string>; klasse: string | null }> {
     if (a.b.ohneAnker) return { kopf: {}, klasse: null };
@@ -428,13 +428,14 @@ export class Koordinator {
     const antworten = runde.filter((x) => x.r.status === 200).map((x) => ({ fach: x.fach, a: x.r.body as unknown as AnkerAntwort }));
     if (!antworten.length && runde.some((x) => x.status === "nicht-erreichbar")) throw new HttpError(503, "Die Fächer sind gerade nicht erreichbar. Bitte später erneut versuchen.", { code: "ueberlastet" });
     if (!ankerErlaubt(antworten.map((x) => x.a.anker))) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
-    // Dauerprüfung: eine der Klassen des Rechts hat noch eine Lehrkraft-Mitgliedschaft dieser Person in irgendeinem Fach
+    // Dauerprüfung: eine Klasse des Kindes hat noch eine Lehrkraft-Mitgliedschaft dieser Person in irgendeinem Fach. Eine andere Klasse der Lehrkraft
+    // zählt nicht (wie bei pruefeKindEinesFachs); `lehrkraftIn` nennt schon alle Klassen des Rechts, eine weitere Runde ist nicht nötig
     const meldungen = antworten.map((x) => x.a.lehrkraftIn).filter((l): l is string[] => Array.isArray(l));
-    const bestaetigt = vereinigeDauerpruefung(a.b.ankerKlassen, meldungen);
+    const bestaetigt = vereinigeDauerpruefung(klassenDesKindes(a.b.ankerKlassen, antworten.map((x) => x.a)), meldungen);
     if (!bestaetigt.length) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     const ja = antworten.find((x) => x.a.anker === "ja")!.fach;
     const beleg = bildeBeleg({ art: "anker", koordinator: this.deps.eigenesFach, gruppen: a.b.ankerKlassen, personen: [personId], anker: ja }, this.env());
-    return { kopf: beleg ? { [BELEG_KOPF]: beleg, [KOORDINATOR_KOPF]: this.deps.eigenesFach, [ANKER_KOPF]: ja } : {}, klasse: rueckKlasse(bestaetigt, antworten.map((x) => x.a)) };
+    return { kopf: beleg ? { [BELEG_KOPF]: beleg, [KOORDINATOR_KOPF]: this.deps.eigenesFach, [ANKER_KOPF]: ja } : {}, klasse: bestaetigt[0]! };
   }
 
   /**
@@ -558,12 +559,12 @@ export class Koordinator {
 const tagVon = (ms: number): string => new Date(ms).toLocaleDateString("sv-SE");
 
 /**
- * Klasse für den Rückweg eines Kindes (Klassenweg): die erste Klasse des Rechts, die die Dauerprüfung bestätigt und in der ein Fach das Kind als Mitglied
- * meldet (`gruppen` der Anker-Antworten). Nur Schlüssel aus dem eigenen Recht, nie eine fremde Klasse; ohne Meldung `null`.
+ * Klassen des Rechts, in denen ein Fach mit Anker „ja“ das Kind als Mitglied meldet (`gruppen` der Anker-Antworten), in der Reihenfolge des Rechts. Nur sie
+ * zählen für die Dauerprüfung, die erste bestätigte ist der Rückweg der Ansicht. Nie eine fremde Klasse; ohne Meldung leer (dann kein Recht).
  */
-export function rueckKlasse(bestaetigt: readonly string[], antworten: readonly Pick<AnkerAntwort, "anker" | "gruppen">[]): string | null {
+export function klassenDesKindes(ankerKlassen: readonly string[], antworten: readonly Pick<AnkerAntwort, "anker" | "gruppen">[]): string[] {
   const gemeldet = new Set(antworten.filter((x) => x.anker === "ja").flatMap((x) => (Array.isArray(x.gruppen) ? x.gruppen : [])));
-  return bestaetigt.find((g) => gemeldet.has(g)) ?? null;
+  return ankerKlassen.filter((g) => gemeldet.has(g));
 }
 
 /** Das Teilergebnis eines Fachs aus den Antworten (eine oder mehrere, wenn die Liste in Stücke ging): schlechtester Status gewinnt, Kinder werden vereinigt */
