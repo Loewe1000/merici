@@ -212,6 +212,8 @@ function toInfo(row: ClassListRow, user: UserRow): ClassInfo {
     hidden: row.hidden === 1,
     canDelete: access === "owner" && row.source === "manual",
     ...(adminAccess ? { adminAccess: true } : {}),
+    // Admin darf jede Klasse teilen und übergeben, auch eine nur zur Einsicht geteilte (kern/server/class-sharing.ts)
+    ...(user.admin === true && access !== "owner" ? { manageAsAdmin: true } : {}),
     // Unterrichtstage nur mit Zugriff bzw. Recht zum Aufgabenstellen (die IServ-Gruppe allein zeigt nichts)
     ...(access !== "none" || canAssign ? { lessonDays: parseLessonDays(row.lesson_days) } : {}),
     // Jahrgang automatisch (aus dem Namen) bzw. von Hand – wie die Unterrichtstage nur für Lehrkräfte mit Zugriff

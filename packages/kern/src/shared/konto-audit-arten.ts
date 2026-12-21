@@ -51,6 +51,12 @@ export const AUDIT_ARTEN = [
   /** Schuleinstellung für alle Fächer oder eine Abweichung je Fach geändert (Paket 17.3): Person hat geändert, Fach (leer: alle Fächer), der Schlüssel
    *  steht in der Spalte rolle (schulname, ferien, mitteilungen-standard, email-standard), nie der Wert */
   "schuleinstellung-geaendert",
+  /** Admin teilt oder übergibt eine fremde Klasse in einem Fach (server/class-sharing.ts): Person ist die betroffene Lehrkraft (bei „abgenommen“ die
+   *  bisher betreuende), der Name der Klasse steht in der Spalte rolle. Was die betreuende Lehrkraft selbst tut, steht nicht hier */
+  "klasse-uebergeben",
+  "klasse-abgenommen",
+  "klasse-geteilt",
+  "klasse-teilen-beendet",
 ] as const;
 export type AuditArt = (typeof AUDIT_ARTEN)[number];
 

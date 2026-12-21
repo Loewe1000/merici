@@ -108,8 +108,8 @@ test("Admin: liest und bearbeitet jede Klasse, andere Lehrkräfte weiterhin nich
   run(w.db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) VALUES (?, ?, 'teacher', 'manual', ?)", w.k6b, w.ids.viewer, new Date().toISOString());
   assert.equal((await w.req("viewer", "GET", `/api/classes/${w.k6b}/progress`)).status, 403);
   assert.equal((await w.req("viewer", "POST", "/api/assignments", { classId: w.k6b, blockId: "daten-a", level: 1, count: 5, dueDate: null })).status, 403);
-  // Owner-Dinge bleiben beim Owner: Freigaben, Abgeben, Löschen
-  assert.equal((await w.req("admin", "GET", `/api/classes/${w.k6b}/sharing`)).status, 403);
+  // Teilen und Übergeben darf auch der Admin (kern: class-sharing.test.ts), Betreuung beenden und selbst übernehmen nicht
+  assert.equal((await w.req("admin", "GET", `/api/classes/${w.k6b}/sharing`)).status, 200);
   assert.equal((await w.req("admin", "POST", `/api/classes/${w.k6b}/release`)).status, 403);
   assert.equal((await w.req("admin", "POST", `/api/classes/${w.k6b}/claim`)).status, 404, "Admin übernimmt keine fremde Klasse");
   // Schüler:innen bleiben draußen

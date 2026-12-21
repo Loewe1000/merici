@@ -13,7 +13,7 @@ import { einstellungenQuelle } from "@schule/kern/server/schul-einstellung-quell
 import { getCookie } from "hono/cookie";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type {
-  AppConfig, Assignment, AssignmentRoundState, ClassProgress, ClassSharing, NewAssignment, SessionResult, SessionResultNotSaved, StudentAssignment,
+  AppConfig, Assignment, AssignmentRoundState, ClassProgress, NewAssignment, SessionResult, SessionResultNotSaved, StudentAssignment,
   StudentInfo, TeacherAssignment, BlockProgress, RoundStandSide, RunDetail, ItemResult, PracticeSheet, BlockHistory, HistoryRun, ProgressSummary, RoundMistake,
 } from "../src/shared/api-types.ts";
 import { FORMULA_NOTATIONS, MATH_FONTS, PAD_LAYOUTS, SHEET_MIX_BLOCKS, TEXT_FONTS, type FormulaNotation, type MathFont, type PadLayout, type PrefsResponse, type TextFont } from "../src/shared/api-types.ts";
@@ -85,6 +85,7 @@ import { pausedByAssignment, pausedRoutes, planDoneRoutes, resultSource, settleP
 import { appliesTo, loadRecipients, recipientCountSql, recipientList, recipientsOf, setRecipients, visibleSql } from "@schule/kern/server/audience.ts";
 import { profil } from "@schule/kern/src/shared/profil.ts";
 import { setFocusChapter } from "@schule/kern/server/class-focus.ts";
+import { classSharingRoutes } from "@schule/kern/server/class-sharing.ts";
 
 /** Netz einer Adresse: IPv4 /24, IPv6 /64 (IPv4-gemappte IPv6 wie IPv4); Unbekanntes bleibt unverändert */
 export function clientNet(ip: string): string {
@@ -578,74 +579,8 @@ export function apiRoutes(deps: ApiDeps) {
     return c.json(classInfoFor(db, classId, user));
   });
 
-  const sharingFor = (classId: string, ownerId: string): ClassSharing => {
-    const owner = get<{ id: string; name: string }>(db, "SELECT id, name FROM users WHERE id = ?", ownerId)!;
-    const shares = all<{ teacher_id: string; name: string; access: "view" | "edit" }>(
-      db,
-      "SELECT s.teacher_id, u.name, s.access FROM class_shares s JOIN users u ON u.id = s.teacher_id WHERE s.class_id = ? ORDER BY u.name COLLATE NOCASE",
-      classId,
-    );
-    const candidates = all<{ id: string; name: string; in_group: number }>(
-      db,
-      `SELECT u.id, u.name,
-         EXISTS (SELECT 1 FROM memberships m WHERE m.class_id = ? AND m.user_id = u.id AND m.role = 'teacher') AS in_group
-       FROM users u WHERE u.role = 'teacher' AND u.id <> ?
-       ORDER BY in_group DESC, u.name COLLATE NOCASE`,
-      classId, ownerId,
-    );
-    return {
-      owner: { teacherId: owner.id, name: owner.name },
-      shares: shares.map((s) => ({ teacherId: s.teacher_id, name: s.name, access: s.access })),
-      candidates: candidates.map((u) => ({ teacherId: u.id, name: u.name, inClassGroup: u.in_group === 1 })),
-    };
-  };
-
-  const requireOtherTeacher = (teacherId: unknown, self: UserRow): UserRow => {
-    const target = typeof teacherId === "string" ? get<UserRow>(db, "SELECT * FROM users WHERE id = ?", teacherId) : undefined;
-    if (!target || target.role !== "teacher") throw new HttpError(400, "Das geht nur für Lehrkräfte.");
-    if (target.id === self.id) throw new HttpError(400, "Das geht nicht für dich selbst.");
-    return target;
-  };
-
-  app.get("/classes/:id/sharing", (c) => {
-    const user = requireTeacher(c);
-    const classId = c.req.param("id");
-    requireClassAccess(db, classId, user, "owner");
-    return c.json(sharingFor(classId, user.id));
-  });
-
-  app.put("/classes/:id/sharing", async (c) => {
-    const user = requireTeacher(c);
-    const classId = c.req.param("id");
-    requireClassAccess(db, classId, user, "owner");
-    const body = await readJson(c);
-    const target = requireOtherTeacher(body.teacherId, user);
-    if (body.access === null) {
-      run(db, "DELETE FROM class_shares WHERE class_id = ? AND teacher_id = ?", classId, target.id);
-    } else if (body.access === "view" || body.access === "edit") {
-      run(
-        db,
-        `INSERT INTO class_shares (class_id, teacher_id, access, granted_by, created_at) VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT(class_id, teacher_id) DO UPDATE SET access = excluded.access, granted_by = excluded.granted_by`,
-        classId, target.id, body.access, user.id, nowIso(),
-      );
-    } else {
-      throw new HttpError(400, "access muss \"view\", \"edit\" oder null sein.");
-    }
-    return c.json(sharingFor(classId, user.id));
-  });
-
-  app.post("/classes/:id/transfer", async (c) => {
-    const user = requireTeacher(c);
-    const classId = c.req.param("id");
-    requireClassAccess(db, classId, user, "owner");
-    const target = requireOtherTeacher((await readJson(c)).teacherId, user);
-    transaction(db, () => {
-      run(db, "UPDATE classes SET owner_id = ? WHERE id = ? AND owner_id = ?", target.id, classId, user.id);
-      run(db, "DELETE FROM class_shares WHERE class_id = ? AND teacher_id = ?", classId, target.id);
-    });
-    return c.json(classInfoFor(db, classId, user));
-  });
+  // Teilen und Übergeben (betreuende Lehrkraft, Admin): kern/server/class-sharing.ts
+  app.route("/", classSharingRoutes(db));
 
   // Kinder einer Klasse (Namen, alphabetisch) – für die Auswahl „Einzelne Kinder“ im Verteilen-Dialog
   app.get("/classes/:id/students", (c) => {

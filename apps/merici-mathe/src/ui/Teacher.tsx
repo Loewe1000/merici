@@ -344,7 +344,7 @@ function ClassDetail({ classId, tab, sub, show, kapitel, errorBlocks, chapterPag
 
   const load = useCallback(async () => {
     setError(null);
-    try { const next = await api.classProgress(classId, todayIso()); classProgressCache.set(classId, next); setData(next); } catch (err) { setError(accessError(err)); }
+    try { const next = await api.classProgress(classId, todayIso()); classProgressCache.set(classId, next); setData(next); return next; } catch (err) { setError(accessError(err)); return null; }
   }, [classId]);
   useEffect(() => { setData(classProgressCache.get(classId) ?? null); setNotice(null); void load(); }, [load, classId]);
 
@@ -457,7 +457,7 @@ function ClassDetail({ classId, tab, sub, show, kapitel, errorBlocks, chapterPag
 
 
       {dialog === "share" && classInfo && (
-        <SharingDialog item={{ ...classInfo, access }} onClose={() => setDialog(null)} onChanged={() => setSharingVersion((n) => n + 1)} />
+        <SharingDialog item={{ ...classInfo, access }} asAdmin={classInfo.manageAsAdmin === true} onClose={() => setDialog(null)} onChanged={() => { setSharingVersion((n) => n + 1); if (classInfo.manageAsAdmin) void load().then((next) => { if (next) onClassChanged(next.classInfo); }); }} />
       )}
       {dialog === "roster" && (
         <RosterDialog
@@ -1145,9 +1145,9 @@ function SettingsRow({ label, children, action }: { label: string; children: Rea
   );
 }
 
-function sharingText(data: ClassSharing | null): string {
+function sharingText(data: ClassSharing | null, asAdmin: boolean): string {
   if (!data) return "…";
-  if (!data.shares.length) return "Nur du";
+  if (!data.shares.length) return asAdmin ? "Mit niemandem" : "Nur du";
   return data.shares.map((entry) => `${entry.name} (${entry.access === "edit" ? "Einsicht + Aufgaben" : "nur Einsicht"})`).join(", ");
 }
 
@@ -1170,11 +1170,14 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
 }) {
   const canEdit = access === "owner" || access === "shared-edit";
   const isOwner = access === "owner";
+  const asAdmin = !isOwner && classInfo.manageAsAdmin === true;
+  /** teilen geht erst, wenn jemand die Klasse betreut */
+  const mayShare = isOwner || (asAdmin && !!classInfo.ownerName);
   const { days, state, save } = useLessonDays(classInfo, onClassChanged);
   const grade = useClassGrade(classInfo, onGradeChanged);
   const level = useClassLevel(classInfo, onGradeChanged);
   const gradeAuto = classInfo.gradeAuto ?? null;
-  const sharing = useSharing(classInfo.id, isOwner);
+  const sharing = useSharing(classInfo.id, mayShare);
   const [dialog, setDialog] = useState<null | "transfer" | "release" | "delete" | "codes">(null);
   const [error, setError] = useState<string | null>(null);
   const name = formatClassName(classInfo.name);
@@ -1286,12 +1289,12 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
 
       <SettingsRow
         label="Geteilt mit"
-        action={isOwner ? <button type="button" className="button secondary small" onClick={onShare}><Share2 size={18} aria-hidden="true" /> Klasse teilen …</button> : undefined}
+        action={mayShare ? <button type="button" className="button secondary small" onClick={onShare}><Share2 size={18} aria-hidden="true" /> Klasse teilen …</button> : undefined}
       >
-        {isOwner ? (
+        {mayShare ? (
           <>
-            <span>{sharingText(sharing.data)}</span>
-            <span className="muted small-print">Andere Lehrkräfte sehen Namen und Ergebnisse erst, wenn du die Klasse mit ihnen teilst.</span>
+            <span>{sharingText(sharing.data, asAdmin)}</span>
+            <span className="muted small-print">{asAdmin ? "Fällt die Lehrkraft nur kurz aus, teile die Klasse mit der Vertretung. Das steht mit deinem Namen im Protokoll." : "Andere Lehrkräfte sehen Namen und Ergebnisse erst, wenn du die Klasse mit ihnen teilst."}</span>
           </>
         ) : (
           <span className="access-line"><AccessBadge access={access} /> {classInfo.ownerName ? (access === "admin" ? `Lehrkraft: ${classInfo.ownerName}` : `geteilt von ${classInfo.ownerName}`) : (access === "admin" ? "" : "geteilt")}</span>
@@ -1305,7 +1308,7 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
             <button type="button" className="button secondary small" onClick={() => setDialog("transfer")}>Übergeben …</button>
             <button type="button" className="button ghost small danger-text" onClick={() => setDialog("release")}>Betreuung beenden …</button>
           </>
-        ) : undefined}
+        ) : asAdmin ? <button type="button" className="button secondary small" onClick={() => setDialog("transfer")}>Übergeben …</button> : undefined}
       >
         <span>{isOwner ? `Du betreust ${name}.` : classInfo.ownerName ? `${classInfo.ownerName} betreut ${name}.` : "noch niemand"}</span>
         <span className="muted small-print">Wer betreut, entscheidet, mit wem die Klasse geteilt wird.</span>
@@ -1323,7 +1326,7 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
         <span className="muted small-print">Zugriff, Aufgaben und Ergebnisse bleiben bestehen.</span>
       </SettingsRow>
 
-      {dialog === "transfer" && <TransferDialog item={classInfo} onClose={() => setDialog(null)} onChanged={(item) => { setDialog(null); onGone(item); }} />}
+      {dialog === "transfer" && <TransferDialog item={classInfo} asAdmin={asAdmin} onClose={() => setDialog(null)} onChanged={(item) => { setDialog(null); if (asAdmin) { onClassChanged(item); void sharing.reload(); } else onGone(item); }} />}
       {dialog === "release" && (
         <ConfirmDialog
           title="Betreuung beenden?"

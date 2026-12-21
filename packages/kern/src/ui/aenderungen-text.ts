@@ -13,6 +13,8 @@ const EINSTELLUNG_TEXT: Record<string, string> = { schulname: "Schulname", ferie
 type Angaben = Pick<AenderungsZeile, "fach" | "zahl" | "rolle">;
 const recht = (z: Angaben) => (z.fach ? RECHT_TEXT[z.fach] ?? z.fach : "");
 const rolle = (z: Angaben) => (z.rolle ? rollenName(z.rolle) : "");
+/** Name der Klasse (steht in der Spalte rolle) */
+const klasse = (z: Angaben) => z.rolle ?? "";
 
 /** Vorgang und, wo der Eintrag mehr weiß, eine Einzelheit */
 export const AENDERUNG_TEXT: Record<AenderungsArt, { text: string; einzelheit?: (z: Angaben) => string }> = {
@@ -46,6 +48,10 @@ export const AENDERUNG_TEXT: Record<AenderungsArt, { text: string; einzelheit?: 
   "rolle-vergeben": { text: "Rolle im Fach vergeben", einzelheit: rolle },
   "rolle-entzogen": { text: "Rolle im Fach entzogen", einzelheit: rolle },
   "schuleinstellung-geaendert": { text: "Schuleinstellung geändert", einzelheit: (z) => (z.rolle ? EINSTELLUNG_TEXT[z.rolle] ?? z.rolle : "") },
+  "klasse-uebergeben": { text: "Klasse an Lehrkraft übergeben", einzelheit: klasse },
+  "klasse-abgenommen": { text: "Betreuung einer Klasse beendet", einzelheit: klasse },
+  "klasse-geteilt": { text: "Klasse mit Lehrkraft geteilt", einzelheit: klasse },
+  "klasse-teilen-beendet": { text: "Klasse nicht mehr mit Lehrkraft geteilt", einzelheit: klasse },
 };
 
 const eintrag = (art: string) => (Object.prototype.hasOwnProperty.call(AENDERUNG_TEXT, art) ? AENDERUNG_TEXT[art as AenderungsArt] : undefined);
@@ -63,12 +69,15 @@ export function fachText(z: AenderungsZeile): string {
 
 /** Vorgänge, die nie eine Person betreffen: Dort steht nicht „gelöschte Person“ */
 const OHNE_PERSON: readonly string[] = ["schuleinstellung-geaendert", "bereinigt", "konten-import"] satisfies AenderungsArt[];
+/** Klasse durch einen Admin geteilt oder übergeben: Die Lehrkraft kann ohne Konto-Person sein (Einladungskonto), dann steht ihr Name im Protokoll des Fachs */
+const KLASSEN_ARTEN: readonly string[] = ["klasse-uebergeben", "klasse-abgenommen", "klasse-geteilt", "klasse-teilen-beendet"] satisfies AenderungsArt[];
 /**
  * Betroffene Person oder warum keine dasteht: „ohne Person“ (der Vorgang betrifft nie eine) oder „gelöschte Person“ (die Löschkette leert den Verweis). Ein
  * abgelehnter Zweifelsfall kann schon beim Eintragen ohne Konto-Person gewesen sein: „nicht erfasst“.
  */
 export const betroffenText = (z: Pick<AenderungsZeile, "art" | "person">): string =>
-  z.person ? z.person.name || "Person ohne Namen" : OHNE_PERSON.includes(z.art) ? "ohne Person" : z.art === "vorschlag-abgelehnt" ? "nicht erfasst" : "gelöschte Person";
+  z.person ? z.person.name || "Person ohne Namen" : OHNE_PERSON.includes(z.art) ? "ohne Person" : z.art === "vorschlag-abgelehnt" ? "nicht erfasst"
+    : KLASSEN_ARTEN.includes(z.art) ? "ohne Konto oder gelöscht" : "gelöschte Person";
 
 /** Eine Spalte für Fach und Einzelheit: allein wäre die Spalte „Fach“ meist leer */
 export const mehrText = (z: AenderungsZeile): string => [fachText(z), einzelheitText(z)].filter(Boolean).join(", ");

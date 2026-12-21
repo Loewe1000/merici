@@ -271,7 +271,7 @@ export function useSharing(classId: string, enabled: boolean) {
   return { data, error, reload: load, setData };
 }
 
-export function SharingDialog({ item, onClose, onChanged }: { item: ClassInfo; onClose: () => void; onChanged: (data: ClassSharing) => void }) {
+export function SharingDialog({ item, asAdmin = false, onClose, onChanged }: { item: ClassInfo; /** Admin in einer Klasse, die er nicht selbst betreut */ asAdmin?: boolean; onClose: () => void; onChanged: (data: ClassSharing) => void }) {
   const { data, error: loadError, setData } = useSharing(item.id, true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -289,7 +289,7 @@ export function SharingDialog({ item, onClose, onChanged }: { item: ClassInfo; o
   };
 
   const shared = new Set(data?.shares.map((entry) => entry.teacherId));
-  const candidates = (data?.candidates ?? []).filter((entry) => !shared.has(entry.teacherId) && entry.teacherId !== data?.owner?.teacherId);
+  const candidates = (data?.candidates ?? []).filter((entry) => !shared.has(entry.teacherId) && entry.teacherId !== data?.owner?.teacherId && !entry.self);
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   // aus der Klassengruppe zuerst; ohne Suche höchstens 8
@@ -298,7 +298,7 @@ export function SharingDialog({ item, onClose, onChanged }: { item: ClassInfo; o
   const appUrl = `${window.location.origin}${window.location.pathname}`;
 
   return (
-    <Dialog title={`${formatClassName(item.name)} teilen`} subtitle="Namen und Ergebnisse sieht sonst nur, wer die Klasse betreut." onClose={onClose} wide>
+    <Dialog title={`${formatClassName(item.name)} teilen`} subtitle={`Namen und Ergebnisse sieht sonst nur, wer die Klasse betreut.${asAdmin ? " Änderungen stehen mit deinem Namen im Protokoll." : ""}`} onClose={onClose} wide>
       {(error || loadError) && <ErrorBox message={(error ?? loadError)!} />}
       {!data && !loadError && <Loading />}
       {data && (
@@ -355,7 +355,13 @@ export function SharingDialog({ item, onClose, onChanged }: { item: ClassInfo; o
 }
 
 /** Betreuung an eine andere Lehrkraft übergeben – mit dem Satz, was danach passiert */
-export function TransferDialog({ item, onClose, onChanged }: { item: ClassInfo; onClose: () => void; onChanged: (item: ClassInfo) => void }) {
+export function TransferDialog({ item, asAdmin = false, onClose, onChanged }: {
+  item: ClassInfo;
+  /** Admin in einer Klasse, die er nicht selbst betreut */
+  asAdmin?: boolean;
+  onClose: () => void;
+  onChanged: (item: ClassInfo) => void;
+}) {
   const { data, error: loadError } = useSharing(item.id, true);
   const [transferId, setTransferId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -396,8 +402,11 @@ export function TransferDialog({ item, onClose, onChanged }: { item: ClassInfo; 
           </label>
           <p className="dialog-text">
             {name ? `${name} betreut dann ${className} und sieht alle Ergebnisse.` : "Die neue Lehrkraft betreut die Klasse dann und sieht alle Ergebnisse."}{" "}
-            Du selbst siehst die Klasse danach nicht mehr, außer sie wird mit dir geteilt. Aufgaben und Ergebnisse der Schüler:innen bleiben erhalten.
+            {!asAdmin ? "Du selbst siehst die Klasse danach nicht mehr, außer sie wird mit dir geteilt."
+              : data.owner ? `${data.owner.name} sieht die Klasse danach nicht mehr, außer du teilst sie danach wieder.` : ""}{" "}
+            Aufgaben und Ergebnisse der Schüler:innen bleiben erhalten.
           </p>
+          {asAdmin && <p className="muted small-print">Die Übergabe steht mit deinem Namen im Protokoll.</p>}
         </div>
       )}
     </Dialog>

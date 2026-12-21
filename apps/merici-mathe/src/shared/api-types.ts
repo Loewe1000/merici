@@ -248,6 +248,8 @@ export interface ClassInfo {
   canAssign: boolean;
   /** nur Admins: voller Zugriff auf diese Klasse als Admin (access bleibt „none“, solange sie keine eigene Klasse ist); wird protokolliert */
   adminAccess?: boolean;
+  /** nur Admins: darf diese fremde Klasse teilen und übergeben (steht im Protokoll) */
+  manageAsAdmin?: boolean;
   /** Lehrkraft hat die Klasse aus ihrer Liste ausgeblendet (nur Anzeige; Rechte und Daten bleiben) */
   hidden?: boolean;
   /** von Hand angelegte Klasse, die die Lehrkraft betreut → darf gelöscht werden (IServ-Klassen nicht) */
@@ -286,7 +288,7 @@ export interface ClassSharing {
   owner: { teacherId: string; name: string } | null;
   shares: ClassShare[];
   /** Lehrkräfte, für die freigegeben werden kann (zuerst Mitglieder der IServ-Gruppe, dann weitere angemeldete Lehrkräfte) */
-  candidates: { teacherId: string; name: string; inClassGroup: boolean }[];
+  candidates: { teacherId: string; name: string; inClassGroup: boolean; /** Admin selbst: kann die Klasse übernehmen, aber nicht mit sich teilen */ self?: boolean }[];
 }
 
 export interface StudentInfo {

@@ -525,7 +525,16 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
     return () => { live = false; };
   }, [user.isAdmin, !!classes, routeClassId, inOwnList]);
   const shownClasses = classes && foreignClass && !inOwnList ? [...classes, foreignClass] : classes;
-  const updateClass = (item: ClassInfo) => setClasses((classes ?? []).map((entry) => (entry.id === item.id ? item : entry)));
+  const updateClass = (item: ClassInfo) => {
+    // fremde Klasse eines Admins: steht nicht in der eigenen Liste; hat er sie sich selbst übergeben, gehört sie ab jetzt dazu
+    if (!inOwnList && item.id === foreignClass?.id) {
+      if (item.access === "owner") setClasses([...(classes ?? []), item]); else setForeignClass(item);
+      return;
+    }
+    setClasses((classes ?? []).map((entry) => (entry.id === item.id ? item : entry)));
+    // eigene Freigabe beendet (Admin): Ob die Klasse noch in der eigenen Liste steht, weiß der Server
+    if (item.adminAccess && classes?.some((entry) => entry.id === item.id && !entry.adminAccess)) void reload();
+  };
 
   if (route.name === "practice") {
     // Entwürfe dürfen Admins hier testen
