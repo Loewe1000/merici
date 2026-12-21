@@ -133,6 +133,27 @@ test("Lehrkraft: erstes Einlösen fragt den Namen, legt das Konto an; danach wie
   assert.equal((await w.redeem(code)).status, 400);
 });
 
+test("Sitzung endet genau mit dem Code, auch wenn beim Einlösen Zeit vergeht", async (t) => {
+  const w = world();
+  const [{ code }] = await w.codesOf({ role: "teacher", until: dayIn(2) }); // kürzer als jede Sitzung einer Lehrkraft
+  // jeder Blick auf die Uhr ist 5 ms später: Früher galt die Sitzung dadurch länger als der Code (nur nachts zwischen 0 und 1 Uhr zu sehen)
+  const start = Date.now();
+  let blick = 0;
+  const Echt = Date;
+  class Uhr extends Echt {
+    constructor(...args: unknown[]) { super(...((args.length ? args : [Uhr.now()]) as [number])); }
+    static now() { return start + 5 * blick++; }
+  }
+  globalThis.Date = Uhr as DateConstructor;
+  t.after(() => { globalThis.Date = Echt; });
+  const res = await w.redeem(code, "Frau Muster");
+  globalThis.Date = Echt;
+  assert.equal(res.status, 200);
+  const me = await w.me(w.sid(res)!);
+  const session = get<{ expires_at: string }>(w.db, "SELECT expires_at FROM sessions WHERE user_id = ?", me.id)!;
+  assert.equal(session.expires_at, (await w.list()).invitations[0]!.expiresAt);
+});
+
 test("Lehrkraft bekommt ihre Beispielklasse (App-Weiche); Kinder nur dort, nichts vom Demo-Modus", async () => {
   const w = world();
   const [{ code }] = await w.codesOf({ role: "teacher" });

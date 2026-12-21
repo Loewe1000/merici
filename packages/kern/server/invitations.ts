@@ -272,9 +272,8 @@ export function invitationRoutes({ db, secret, session, config, seedTeacher }: {
     destroySession(db, c, session);
     run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), user.id);
     // fest, nie länger als der Code gilt
-    const left = (Date.parse(result.expiresAt) - Date.now()) / 86_400_000;
-    const days = Math.min(user.role === "teacher" ? config.sessionDays : CODE_SESSION_HOURS / 24, left);
-    merkeFachAnmeldung(db, createSession(db, c, user.id, { days, secure: session.secure, fixed: true }), geraetAus(body.geraet));
+    const days = user.role === "teacher" ? config.sessionDays : CODE_SESSION_HOURS / 24;
+    merkeFachAnmeldung(db, createSession(db, c, user.id, { days, bis: Date.parse(result.expiresAt), secure: session.secure, fixed: true }), geraetAus(body.geraet));
     audit(db, user.id, "invitation-login");
     console.log(`[einladung] Anmeldung per Einladung: ${user.role === "teacher" ? "Lehrkraft" : "Schüler:in"} ${user.id.slice(0, 8)}…${result.created ? " (neues Konto)" : ""}`);
     return c.json({ ok: true, created: result.created } satisfies InvitationRedeemed);
