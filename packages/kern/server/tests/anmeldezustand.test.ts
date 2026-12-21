@@ -10,14 +10,16 @@ import { fileURLToPath } from "node:url";
 
 const START = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../apps/merici-alle/start");
 
-interface Zustand { faecher: string[]; lehrkraft: boolean; vorname: string | null; fach?: string | null; verwaltung?: boolean; ueberall?: boolean; iserv?: boolean }
+interface Zustand { faecher: string[]; lehrkraft: boolean; vorname: string | null; fach?: string | null; verwaltung?: boolean; iserv?: boolean }
 interface Modul {
   auswerten(antwort: unknown): string[] | null;
   zustand(antwort: unknown): Zustand | null;
   ermittle(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<string[] | null>;
   ermittleZustand(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<Zustand | null>;
   ermittleTestsystem(faecher: string[], holen: (url: string) => Promise<unknown>): Promise<string | null>;
-  zeige(dokument: unknown, z: string[] | Zustand, optionen?: { abmelden?: (fach: string, ueberall?: boolean) => Promise<unknown>; neuLaden?: () => void; frage?: (o: object) => Promise<boolean> }): void;
+  zeige(dokument: unknown, z: string[] | Zustand, optionen?: { abmelden?: (fach: string) => Promise<unknown>; neuLaden?: () => void }): void;
+  zeigeIserv(dokument: unknown, ablage: unknown, angemeldet: boolean): void;
+  merkeIserv(ablage: unknown): void;
 }
 function lade(): Modul {
   const modul = { exports: {} as unknown };
@@ -30,6 +32,7 @@ const kopie = <T,>(w: T): T => (w === null ? w : JSON.parse(JSON.stringify(w)));
 const m: Modul = {
   auswerten: (a) => kopie(roh.auswerten(a)), zustand: (a) => kopie(roh.zustand(a)), ermittle: async (f, h) => kopie(await roh.ermittle(f, h)),
   ermittleZustand: async (f, h) => kopie(await roh.ermittleZustand(f, h)), ermittleTestsystem: (f, h) => roh.ermittleTestsystem(f, h), zeige: (d, z, o) => roh.zeige(d, z, o),
+  zeigeIserv: (d, a, w) => roh.zeigeIserv(d, a, w), merkeIserv: (a) => roh.merkeIserv(a),
 };
 const antwort = (extra: object = {}) => ({ schicht: true, sitzungAn: true, angemeldet: true, faecher: [{ fach: "mathe" }, { fach: "physik" }], ...extra });
 
@@ -63,7 +66,7 @@ test("ermittle: Schicht aus im ersten antwortenden Fach heißt nicht angemeldet,
   assert.equal(await m.ermittle([], async () => antwort()), null);
 });
 
-/** Kleines Dokument für zeige(): Kacheln, Kopf, die Zeile „Dein Fach fehlt?“ und Elemente mit Kindern und Klick */
+/** Kleines Dokument für zeige(): Kacheln, Gruß, die Zeile unter den Kacheln mit dem Knopf „Mitteilungen“, die Zeile „Dein Fach fehlt?“ und Elemente mit Kindern und Klick */
 function dokumentMit(faecherDerSeite: string[]) {
   const klassen = new Set<string>();
   const kacheln = faecherDerSeite.map((fach) => ({
@@ -76,49 +79,56 @@ function dokumentMit(faecherDerSeite: string[]) {
       tag, className: "", textContent: "", attrs: {} as Record<string, string>, kinder: [] as El[],
       setAttribute(k: string, v: string) { e.attrs[k] = v; },
       appendChild(k: El) { e.kinder.push(k); },
+      insertBefore(k: El, vor: El | null) { const i = vor ? e.kinder.indexOf(vor) : -1; e.kinder.splice(i < 0 ? e.kinder.length : i, 0, k); },
       focus() { /* ohne Wirkung */ },
       addEventListener(_t: string, f: () => void) { e.klick = f; },
     };
     return e as never;
   };
-  const kopf: El[] = [];
+  const gruss = neu("p");
+  const zeile = neu("nav");
+  const mitteilungen = Object.assign(neu("button"), { textContent: "Mitteilungen" });
+  zeile.appendChild(mitteilungen);
   const idee = { versteckt: true, removeAttribute(k: string) { if (k === "hidden") idee.versteckt = false; } };
   const dokument = {
     body: { classList: { add: (k: string) => { klassen.add(`body:${k}`); } } },
     querySelectorAll: () => kacheln,
-    querySelector: (s: string) => (s === "header" ? { appendChild: (e: El) => kopf.push(e) } : s === ".idee" ? idee : null),
+    querySelector: (s: string) => (s === ".gruss" ? gruss : s === ".konto-zeile" ? zeile : s === ".idee" ? idee : null),
+    getElementById: (id: string) => (id === "mitteilungen-oeffnen" ? mitteilungen : null),
     createElement: (tag: string) => neu(tag),
     createTextNode: (t: string) => ({ tag: "#text", className: "", textContent: t, attrs: {}, kinder: [] }),
   };
-  /** sichtbarer Text der Zeile (Text, Verweis, Knopf) */
-  const zeilenText = () => kopf[0]!.kinder.map((k) => k.textContent).join("");
-  return { dokument, klassen, kopf, idee, zeilenText };
+  /** Text der Zeile (Verweis, Knopf) */
+  const zeilenText = () => zeile.kinder.map((k) => k.textContent).join(" · ");
+  const knopf = () => zeile.kinder.find((k) => k.tag === "button" && k !== mitteilungen)!;
+  return { dokument, klassen, gruss, zeile, idee, zeilenText, knopf };
 }
 
-test("zeige: Kacheln mit Konto markiert, im Kopf „Angemeldet als <Vorname>. Mein Konto · Abmelden“, Text nur über textContent", () => {
+test("zeige: Kacheln mit Konto markiert, Gruß mit Vorname, darunter „Mein Konto · Mitteilungen · Abmelden“, Text nur über textContent", () => {
   const d = dokumentMit(["mathe", "physik", "musik"]);
   m.zeige(d.dokument, { faecher: ["mathe", "physik"], lehrkraft: false, vorname: "Anna", fach: "physik" });
   assert.deepEqual([...d.klassen].filter((k) => !k.startsWith("body:")).sort(), ["mathe:hat-konto", "physik:hat-konto"]);
-  assert.equal(d.kopf.length, 1);
-  assert.equal(d.zeilenText(), "Angemeldet als Anna. Mein Konto · Abmelden");
-  const konto = d.kopf[0]!.kinder.find((k) => k.tag === "a")!;
+  assert.equal(d.gruss.textContent, "Hallo Anna, wähle dein Fach.");
+  assert.equal(d.zeilenText(), "Mein Konto · Mitteilungen · Abmelden");
+  const konto = d.zeile.kinder.find((k) => k.tag === "a")!;
   assert.equal(konto.attrs.href, "physik/#/konto", "Mein Konto im antwortenden Fach");
   assert.ok(!/[–—]|\s–\s/.test(d.zeilenText()), "keine Gedankenstriche");
   assert.equal(d.idee.versteckt, true, "„Dein Fach fehlt?“ nur für Lehrkräfte");
 });
 
-test("zeige: ohne Vorname „Du bist angemeldet.“; Lehrkräfte sehen „Dein Fach fehlt?“; die alte Form (nur Fächer) geht weiter", () => {
+test("zeige: ohne Vorname nur „Hallo“; Lehrkräfte sehen „Dein Fach fehlt?“; die alte Form (nur Fächer) geht weiter", () => {
   const d = dokumentMit(["mathe", "physik"]);
   m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: true, vorname: null, fach: "physik" });
-  assert.equal(d.zeilenText(), "Du bist angemeldet. Mein Konto · Abmelden");
-  assert.equal(d.kopf[0]!.kinder.find((k) => k.tag === "a")!.attrs.href, "mathe/#/konto", "das antwortende Fach kennt die Person nicht: erstes Fach mit Konto");
+  assert.equal(d.zeilenText(), "Mein Konto · Mitteilungen · Abmelden");
+  assert.equal(d.zeile.kinder.find((k) => k.tag === "a")!.attrs.href, "mathe/#/konto", "das antwortende Fach kennt die Person nicht: erstes Fach mit Konto");
+  assert.equal(d.gruss.textContent, "Hallo, wähle dein Fach.");
   assert.equal(d.idee.versteckt, false);
   const alt = dokumentMit(["mathe"]);
   m.zeige(alt.dokument, ["mathe"]);
-  assert.equal(alt.zeilenText(), "Du bist angemeldet. Mein Konto · Abmelden");
+  assert.equal(alt.zeilenText(), "Mein Konto · Mitteilungen · Abmelden");
   const keins = dokumentMit(["mathe"]);
   m.zeige(keins.dokument, { faecher: ["physik"], lehrkraft: true, vorname: "Anna", fach: "mathe" });
-  assert.equal(keins.kopf.length, 0, "kein Fach dieser Seite: keine Zeile");
+  assert.deepEqual([keins.gruss.textContent, keins.zeile.kinder.length], ["", 1], "kein Fach dieser Seite: Seite bleibt, wie sie ist");
   assert.equal(keins.idee.versteckt, true);
 });
 
@@ -127,7 +137,7 @@ test("Abmelden: über das antwortende Fach, danach neu laden; scheitert es, blei
   const gerufen: string[] = [];
   let geladen = 0;
   m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe" }, { abmelden: async (f) => { gerufen.push(f); }, neuLaden: () => { geladen++; } });
-  const knopf = d.kopf[0]!.kinder.find((k) => k.tag === "button")!;
+  const knopf = d.knopf();
   knopf.klick!();
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(gerufen, ["mathe"]);
@@ -135,7 +145,7 @@ test("Abmelden: über das antwortende Fach, danach neu laden; scheitert es, blei
 
   const f = dokumentMit(["mathe"]);
   m.zeige(f.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe" }, { abmelden: async () => { throw new Error("403"); }, neuLaden: () => { geladen++; } });
-  const k2 = f.kopf[0]!.kinder.find((k) => k.tag === "button")!;
+  const k2 = f.knopf();
   k2.klick!();
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(geladen, 1, "kein Neuladen nach Fehler");
@@ -161,7 +171,7 @@ test("Abmelden schickt POST <fach>/api/logout mit JSON (der Weg der Fächer mit 
 
 test("Abmelden mit Rückfrage der Seite (sitzung.js): bleibt die Person angemeldet, geht nichts hinaus und der Knopf ist wieder da", async () => {
   const anfragen: string[] = [];
-  const modul = { exports: {} as { abmelden(fach: string, ueberall?: boolean): Promise<unknown> } };
+  const modul = { exports: {} as { abmelden(fach: string): Promise<unknown> } };
   let ja = false;
   vm.runInNewContext(fs.readFileSync(path.join(START, "anmeldezustand.js"), "utf8"), {
     module: modul, globalThis: { mericiVorAbmelden: async () => ja }, fetch: async (url: string) => { anfragen.push(url); return { ok: true }; },
@@ -169,13 +179,13 @@ test("Abmelden mit Rückfrage der Seite (sitzung.js): bleibt die Person angemeld
   assert.equal(await modul.exports.abmelden("mathe"), false);
   assert.deepEqual(anfragen, []);
   ja = true;
-  assert.notEqual(await modul.exports.abmelden("mathe", true), false);
-  assert.deepEqual(anfragen, ["mathe/api/konto/abmelden-ueberall"]);
+  assert.notEqual(await modul.exports.abmelden("mathe"), false);
+  assert.deepEqual(anfragen, ["mathe/api/logout"]);
 
   const d = dokumentMit(["mathe"]);
   let geladen = 0;
   m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe" }, { abmelden: async () => false, neuLaden: () => { geladen++; } });
-  const knopf = d.kopf[0]!.kinder.find((k) => k.tag === "button")!;
+  const knopf = d.knopf();
   knopf.klick!();
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual([geladen, knopf.disabled, knopf.textContent], [0, false, "Abmelden"]);
@@ -183,7 +193,7 @@ test("Abmelden mit Rückfrage der Seite (sitzung.js): bleibt die Person angemeld
 });
 
 test("zustand: Vorname nur ein Wort, ohne Zeichen für HTML; Lehrkraft aus der Rolle in irgendeinem Fach", () => {
-  assert.deepEqual(m.zustand(antwort({ vorname: "Anna Maria Beispiel" })), { faecher: ["mathe", "physik"], lehrkraft: false, vorname: "Anna", verwaltung: false, ueberall: true });
+  assert.deepEqual(m.zustand(antwort({ vorname: "Anna Maria Beispiel" })), { faecher: ["mathe", "physik"], lehrkraft: false, vorname: "Anna", verwaltung: false });
   assert.equal(m.zustand(antwort({ vorname: "<b>x" }))!.vorname, "bx");
   assert.equal(m.zustand(antwort({ vorname: 5 }))!.vorname, null);
   assert.equal(m.zustand(antwort({ faecher: [{ fach: "mathe", rolle: "student" }, { fach: "musik", rolle: "teacher" }] }))!.lehrkraft, true);
@@ -198,7 +208,7 @@ test("ermittleZustand: kennt das antwortende Fach den Vornamen nicht, fragt es n
     if (url.startsWith("physik/")) throw new Error("503");
     return antwort({ vorname: "Lena Lehrer" });
   });
-  assert.deepEqual(z, { faecher: ["physik", "musik"], lehrkraft: true, vorname: "Lena", fach: "mathe", verwaltung: false, ueberall: true });
+  assert.deepEqual(z, { faecher: ["physik", "musik"], lehrkraft: true, vorname: "Lena", fach: "mathe", verwaltung: false });
   assert.deepEqual(gefragt, ["mathe/api/konto/me", "physik/api/konto/me", "musik/api/konto/me"], "Informatik (kein Konto) wird nicht gefragt");
 });
 
@@ -236,37 +246,31 @@ test("Verwaltung (Paket 17): Link nur für Lehrkräfte, deren Konto-Antwort „v
 
   const d = dokumentMit(["mathe"]);
   m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: true, vorname: "Anna", fach: "mathe", verwaltung: true });
-  const link = d.kopf[0]!.kinder.find((k) => k.tag === "a" && k.textContent === "Verwaltung");
+  const link = d.zeile.kinder.find((k) => k.tag === "a" && k.textContent === "Verwaltung");
   assert.ok(link, d.zeilenText());
   assert.equal(link!.attrs.href, "verwaltung/");
   assert.ok(!/[–—]|\s–\s/.test(d.zeilenText()), "keine Gedankenstriche");
   const ohne = dokumentMit(["mathe"]);
   m.zeige(ohne.dokument, { faecher: ["mathe"], lehrkraft: true, vorname: "Anna", fach: "mathe" });
-  assert.ok(!ohne.kopf[0]!.kinder.some((k) => k.textContent === "Verwaltung"), "ohne Schalter wie vorher");
-  assert.equal(ohne.zeilenText(), "Angemeldet als Anna. Mein Konto · Abmelden");
+  assert.ok(!ohne.zeile.kinder.some((k) => k.textContent === "Verwaltung"), "ohne Schalter wie vorher");
+  assert.equal(ohne.zeilenText(), "Mein Konto · Mitteilungen · Abmelden");
 });
 
-test("Überall abmelden: zweiter Knopf nur mit Konto-Sitzung, erst nach Rückfrage, dann der Weg für alle Geräte", async () => {
-  const ohne = dokumentMit(["mathe"]);
-  m.zeige(ohne.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe" });
-  assert.equal(ohne.kopf[0]!.kinder.filter((k) => k.tag === "button").length, 1);
-  assert.equal(m.zustand(antwort({ sitzungAn: false }))!.ueberall, undefined);
-
+test("Startseite bleibt schlicht: kein „Überall abmelden“ (steht in Mein Konto), der Satz zu IServ erst nach dem Abmelden und nur einmal", () => {
   const d = dokumentMit(["mathe"]);
-  const gerufen: unknown[][] = [];
-  const gefragt: object[] = [];
-  let ja = false;
-  m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe", ueberall: true, iserv: true }, { abmelden: async (...a) => { gerufen.push(a); }, neuLaden: () => {}, frage: async (o) => { gefragt.push(kopie(o)); return ja; } });
-  const zeile = d.kopf[0]!;
-  const [hier, ueberall] = zeile.kinder.filter((k) => k.tag === "button");
-  assert.deepEqual([hier!.textContent, ueberall!.textContent], ["Abmelden", "Überall abmelden"]);
-  assert.match(d.zeilenText(), /IServ bleibt angemeldet\. Ist das Gerät nicht deins, melde dich dort auch ab\.$/);
+  m.zeige(d.dokument, { faecher: ["mathe"], lehrkraft: false, vorname: "Kim", fach: "mathe", iserv: true });
+  assert.equal(d.zeilenText(), "Mein Konto · Mitteilungen · Abmelden");
   assert.deepEqual([m.zustand(antwort({ iservBleibt: true }))!.iserv, m.zustand(antwort())!.iserv, m.zustand(antwort({ iservBleibt: true, sitzungAn: false }))!.iserv], [true, undefined, undefined]);
-  ueberall!.klick!();
-  await new Promise((r) => setTimeout(r, 0));
-  assert.deepEqual([gerufen, gefragt], [[], [{ lehrkraft: false, iserv: true }]], "erst die Rückfrage; „Abbrechen“ lässt alles stehen");
-  ja = true;
-  ueberall!.klick!();
-  await new Promise((r) => setTimeout(r, 0));
-  assert.deepEqual(gerufen, [["mathe", true]]);
+
+  const werte = new Map<string, string>();
+  const ablage = { getItem: (k: string) => werte.get(k) ?? null, setItem: (k: string, w: string) => { werte.set(k, w); }, removeItem: (k: string) => { werte.delete(k); } };
+  const seite = () => { const satz = { da: false, removeAttribute() { satz.da = true; } }; return { satz, getElementById: () => satz }; };
+  const laden = (angemeldet: boolean, a: unknown = ablage) => { const s = seite(); m.zeigeIserv(s, a, angemeldet); return s.satz.da; };
+  assert.equal(laden(false), false, "ohne Abmelden kein Satz");
+  m.merkeIserv(ablage);
+  assert.deepEqual([laden(false), laden(false)], [true, false]);
+  m.merkeIserv(ablage);
+  assert.deepEqual([laden(true), laden(false)], [false, false], "wieder angemeldet: der Satz ist erledigt");
+  m.merkeIserv(null);
+  assert.equal(laden(false, null), false, "ohne Speicher");
 });

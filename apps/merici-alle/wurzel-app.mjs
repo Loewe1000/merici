@@ -157,7 +157,7 @@ self.addEventListener("message", (event) => {
 
 /**
  * Startseite mit oder ohne die Teile der Merici-App: mit `apiFach` der Verweis auf das Manifest und das Fach der Anmeldung (Meta
- * „merici-push-fach“ für mitteilungen.js); ohne ihn verschwinden Skript, Abschnitt „Mitteilungen“ und der Hinweis zu den beiden Wegen.
+ * „merici-push-fach“ für mitteilungen.js); ohne ihn verschwinden Skript und Abschnitt „Mitteilungen“ (der Knopf dazu bleibt versteckt).
  */
 export function startseiteWurzelTeile(html, apiFach) {
   if (apiFach) {
@@ -167,8 +167,7 @@ export function startseiteWurzelTeile(html, apiFach) {
   }
   return html
     .replace(/\s*<script src="mitteilungen\.js" defer><\/script>/, "")
-    .replace(/\s*<section id="mitteilungen"[\s\S]*?<\/section>/, "")
-    .replace(/\s*<p class="app-wege"[^>]*>[\s\S]*?<\/p>/, "");
+    .replace(/\s*<section id="mitteilungen"[\s\S]*?<\/section>/, "");
 }
 
 /** Abmelden nach Inaktivität (Paket 19): Skript, Stil, Haken und Hinweis nur, wenn ein laufendes Fach Konto-Sitzungen annimmt; sonst ist die Seite wie vorher */

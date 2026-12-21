@@ -417,15 +417,12 @@ const ABMELDEN = [
   { id: "abmelden-menue-frage", rolle: "kind", pfad: "/mathe/", seite: "19 Menü des Kindes, Rückfrage „Überall abmelden“", schritt: menueUeberall, ansicht: true, zeigt: RUECKFRAGE },
   { id: "abmelden-konto", rolle: "kind", pfad: hash("/konto"), seite: "19 Mein Konto eines Kindes, beide Abmelde-Knöpfe", schritt: (seite) => insBild(seite, ".konto-aktionen"), ansicht: true, zeigt: beideKnoepfe },
   { id: "abmelden-konto-frage", rolle: "kind", pfad: hash("/konto"), seite: "19 Mein Konto eines Kindes, Rückfrage „Überall abmelden“", schritt: async (seite) => { await ueberallFragen(".konto-aktionen")(seite); await insBild(seite, ".konto-aktionen"); }, ansicht: true, zeigt: RUECKFRAGE },
-  { id: "abmelden-startseite", rolle: "kind", pfad: "/", seite: "19 Startseite eines Kindes, beide Abmelde-Knöpfe", zeigt: beideKnoepfe },
-  { id: "abmelden-startseite-frage", rolle: "kind", pfad: "/", seite: "19 Startseite eines Kindes, Rückfrage „Überall abmelden“", schritt: ueberallFragen(".anmeldezustand"), ansicht: true, zeigt: RUECKFRAGE },
   // Lehrkraft
   { id: "frage-lehrkraft", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 „Bist du noch da?“ auf der Lehrkraft-Seite", schritt: frageDa(), ansicht: true, zeigt: /Bist du noch da\?/ },
   { id: "abgelaufen-lehrkraft", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 Hinweis nach dem Ablauf, von der Lehrkraft-Seite", schritt: abgelaufen(), erwartet: "abgelaufen" },
   { id: "abmelden-menue", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 Menü der Lehrkraft mit „Abmelden“ und „Überall abmelden“", schritt: menueOeffnen, ansicht: true, zeigt: beideKnoepfe },
   { id: "abmelden-menue-frage", rolle: "lehrkraft", pfad: hash("/lehrkraft/klassen"), seite: "19 Menü der Lehrkraft, Rückfrage „Überall abmelden“", schritt: menueUeberall, ansicht: true, zeigt: RUECKFRAGE },
   { id: "abmelden-konto", rolle: "lehrkraft", pfad: hash("/konto"), seite: "19 Mein Konto einer Lehrkraft, beide Abmelde-Knöpfe", schritt: (seite) => insBild(seite, ".konto-aktionen"), ansicht: true, zeigt: beideKnoepfe },
-  { id: "abmelden-startseite", rolle: "lehrkraft", pfad: "/", seite: "19 Startseite einer Lehrkraft, beide Abmelde-Knöpfe", zeigt: beideKnoepfe },
   // Verwaltung
   { id: "frage-verwaltung", rolle: "admin", pfad: vw(), seite: "19 „Sind Sie noch da?“ in der Verwaltung", schritt: frageDa(), ansicht: true, zeigt: /Sind Sie noch da\?/ },
   { id: "abgelaufen-verwaltung", rolle: "admin", pfad: vw(), seite: "19 Hinweis nach dem Ablauf in der Verwaltung", schritt: abgelaufen(), erwartet: "abgelaufen" },

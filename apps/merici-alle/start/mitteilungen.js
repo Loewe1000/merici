@@ -6,8 +6,8 @@
 // Ist das Abo im Browser noch da, beim Server aber nicht mehr (aufgeräumt nach einer Abmeldung, neues Geheimnis), meldet die Seite das Gerät
 // für die angemeldete Person wieder an, mit der zuletzt hier gewählten Auswahl (localStorage) oder der Vorauswahl, wie syncPush bei den Fach-Abos.
 // Dazu der Zähler am Symbol: offene Hausaufgaben der gewählten Fächer (GET <fach>/api/mail/offen), wo der Browser es kann.
-// Im Safari-Tab auf iPad und iPhone ist der Abschnitt die Anleitung „Merici als App auf den Home-Bildschirm legen“ (drei Schritte, mit Grund);
-// sie lässt sich ausblenden (localStorage). Der kurze Tipp darunter (.app-wege) erscheint nur dort und nur, wenn der Abschnitt fehlt.
+// Der Abschnitt ist zu, bis man unter den Fachkacheln auf „Mitteilungen“ tippt. Im Safari-Tab auf iPad und iPhone heißt der Knopf „Als App nutzen“ und
+// öffnet die Anleitung „Merici als App auf den Home-Bildschirm legen“ (drei Schritte, mit Grund). Kann der Browser keine Mitteilungen, fehlt der Knopf.
 // Klassisches Skript (CSP: script-src 'self'), ohne eigene Abhängigkeiten. Die reinen Teile sind über module.exports testbar.
 (function (global) {
   "use strict";
@@ -96,9 +96,8 @@
   var SCHRITTE = [
     "Tippe in Safari auf Teilen (das Quadrat mit dem Pfeil nach oben).",
     "Wähle „Zum Home-Bildschirm“ und tippe auf „Hinzufügen“.",
-    "Öffne Merici über das neue Symbol. Tippe dort auf dieser Seite auf „Mitteilungen erlauben“.",
+    "Öffne Merici über das neue Symbol. Tippe dort unter den Fächern auf „Mitteilungen“.",
   ];
-  var WEG = "merici-app-hinweis-weg";
 
   var SPEICHER = "merici-mitteilungen-faecher";
   function merke(faecher) { try { localStorage.setItem(SPEICHER, JSON.stringify(faecher)); } catch (e) { /* ohne Speicher */ } }
@@ -109,22 +108,33 @@
     var apiFach = meta && FACH.test(meta.content || "") ? meta.content : null;
     var teil = dokument.getElementById("mitteilungen");
     if (!apiFach || !teil) return;
-    // kurzer Tipp zum Home-Bildschirm: nur im Safari-Tab auf iPad und iPhone, sonst ergibt er keinen Sinn (Laptop, App schon installiert)
-    var wege = dokument.querySelector(".app-wege");
-    if (wege && istIos() && !eigenstaendig()) wege.hidden = false;
+    var oeffnen = dokument.getElementById("mitteilungen-oeffnen");
+    if (!oeffnen) return;
+    oeffnen.addEventListener("click", function () {
+      teil.hidden = !teil.hidden;
+      oeffnen.setAttribute("aria-expanded", String(!teil.hidden));
+      if (!teil.hidden) teil.scrollIntoView({ block: "nearest" });
+    });
+    function biete(name) { oeffnen.textContent = name; oeffnen.hidden = false; }
     var basis = apiFach + "/api/konto/push";
     var el = function (id) { return dokument.getElementById("mitteilungen-" + id); };
     var text = el("text"), feld = el("faecher"), hinweis = el("hinweis"), meldung = el("meldung");
-    var knopf = { an: el("an"), speichern: el("speichern"), probe: el("probe"), aus: el("aus") };
+    var knopf = { an: el("an"), probe: el("probe"), aus: el("aus") };
     var stand = null, abo = null, registrierung = null, beschaeftigt = false;
 
     function zeigeKnoepfe(liste) { for (var k in knopf) if (knopf[k]) knopf[k].hidden = liste.indexOf(k) < 0; }
-    function melde(t, fehler) { meldung.textContent = t || ""; meldung.style.color = fehler ? "#b42318" : ""; }
+    function melde(t, fehler) { meldung.textContent = t || ""; meldung.style.color = fehler ? "var(--bad)" : ""; }
     function gewaehlt() {
       var aus = [];
       var kaestchen = feld.querySelectorAll("input[type=checkbox]");
       for (var i = 0; i < kaestchen.length; i++) if (kaestchen[i].checked) aus.push(kaestchen[i].value);
       return aus;
+    }
+    /** Doppelt kommt nur, was hier gewählt ist und im Fach schon eine eigene App hat */
+    function zeigeHinweis() {
+      var wahl = gewaehlt();
+      hinweis.textContent = hinweisText(stand.faecher.filter(function (f) { return wahl.indexOf(f.fach) >= 0 && stand.mitFachAbo.indexOf(f.fach) >= 0; }).map(function (f) { return f.name; }));
+      hinweis.hidden = !hinweis.textContent;
     }
     function baueFaecher(auswahl) {
       var alt = feld.querySelectorAll("label");
@@ -141,6 +151,7 @@
         feld.appendChild(label);
       }
       feld.hidden = false;
+      zeigeHinweis();
     }
     function aboKoerper(sub, faecher) {
       var j = sub.toJSON();
@@ -160,13 +171,13 @@
     }
     function zeigeAn() {
       merke(abo.faecher);
-      text.textContent = "Eingeschaltet. Mitteilungen aus den gewählten Fächern kommen auch, wenn Merici geschlossen ist (nicht zwischen 21 und 7 Uhr).";
+      text.textContent = "Eingeschaltet. Sie kommen auch, wenn Merici geschlossen ist, aber nicht zwischen 21 und 7 Uhr.";
       baueFaecher(abo.faecher);
-      zeigeKnoepfe(["speichern", "probe", "aus"]);
+      zeigeKnoepfe(["probe", "aus"]);
       zaehlerAuffrischen();
     }
     function zeigeAus(vorschlag) {
-      text.textContent = "Mitteilungen erscheinen wie bei anderen Apps, auch wenn Merici geschlossen ist. Wähle, aus welchen Fächern sie kommen sollen."
+      text.textContent = "Zum Beispiel bei neuen Hausaufgaben, auch wenn Merici geschlossen ist."
         + (typeof Notification !== "undefined" && Notification.permission === "default" ? " Danach fragt dich dein Browser noch einmal." : "");
       baueFaecher(vorschlag);
       zeigeKnoepfe(["an"]);
@@ -175,10 +186,15 @@
       return function () {
         if (beschaeftigt) return;
         beschaeftigt = true;
+        // gesperrt verliert das Kästchen den Fokus (Tastatur, Vorleser): danach zurückgeben
+        var fokus = feld.contains(dokument.activeElement) ? dokument.activeElement.value : null;
+        feld.disabled = true;
         for (var k in knopf) if (knopf[k]) knopf[k].disabled = true;
         melde("");
         Promise.resolve().then(aktion).catch(function (e) { melde((e && e.message) || "Das hat nicht geklappt.", true); }).finally(function () {
           beschaeftigt = false;
+          feld.disabled = false;
+          feld.querySelectorAll("input").forEach(function (i) { if (fokus !== null && i.value === fokus) i.focus(); });
           for (var k in knopf) if (knopf[k]) knopf[k].disabled = false;
         });
       };
@@ -200,15 +216,25 @@
       zeigeAn();
       melde("Mitteilungen sind auf diesem Gerät eingeschaltet.");
     }));
-    knopf.speichern.addEventListener("click", sicher(async function () {
+    // Eingeschaltet wird jede Änderung der Auswahl gleich gespeichert
+    var speichere = sicher(async function () {
       var faecher = gewaehlt();
-      if (!faecher.length) { melde("Wähle mindestens ein Fach oder schalte die Mitteilungen aus.", true); return; }
-      var sub = registrierung && await registrierung.pushManager.getSubscription();
-      if (!sub) throw new Error("Dieses Gerät ist nicht mehr angemeldet. Lade die Seite neu.");
-      abo = (await anfrage("POST", basis + "/abo", aboKoerper(sub, faecher))).abo;
-      zeigeAn();
+      try {
+        if (!faecher.length) throw new Error("Mindestens ein Fach muss gewählt sein. Sonst tippe auf „Ausschalten“.");
+        var sub = registrierung && await registrierung.pushManager.getSubscription();
+        if (!sub) throw new Error("Dieses Gerät ist nicht mehr angemeldet. Lade die Seite neu.");
+        var neu = (await anfrage("POST", basis + "/abo", aboKoerper(sub, faecher))).abo;
+        if (!neu) throw new Error("Das hat nicht geklappt.");
+        abo = neu;
+      } catch (e) {
+        baueFaecher(abo.faecher); // zurück auf das, was wirklich gilt
+        throw e;
+      }
+      merke(abo.faecher);
+      zaehlerAuffrischen();
       melde("Gespeichert.");
-    }));
+    });
+    feld.addEventListener("change", function () { zeigeHinweis(); if (abo) speichere(); });
     knopf.probe.addEventListener("click", sicher(async function () {
       var sub = registrierung && await registrierung.pushManager.getSubscription();
       if (!sub) throw new Error("Dieses Gerät ist nicht angemeldet.");
@@ -244,16 +270,9 @@
         return anfrage("GET", f.fach + "/api/mail").then(function (d) { if (d && d.push && d.push.devices > 0) mitFachAbo.push(f.fach); }, function () { /* unbekannt */ });
       }));
       stand.mitFachAbo = mitFachAbo;
-      var namen = stand.faecher.filter(function (f) { return mitFachAbo.indexOf(f.fach) >= 0; }).map(function (f) { return f.name; });
-      hinweis.textContent = hinweisText(namen);
-      hinweis.hidden = !namen.length;
       if (!kannPush()) {
-        hinweis.hidden = true;
         if (istIos() && !eigenstaendig()) {
-          // Anleitung statt Mitteilungen: eigener Titel, drei Schritte, ausblendbar; der kurze Tipp darunter entfällt dann
-          var weg = false;
-          try { weg = localStorage.getItem(WEG) === "1"; } catch (e) { /* ohne Speicher */ }
-          if (weg) return;
+          // Anleitung statt Mitteilungen: eigener Titel, drei Schritte
           dokument.getElementById("mitteilungen-titel").textContent = "Merici als App auf den Home-Bildschirm legen";
           text.textContent = "Dann kommen Mitteilungen aus deinen Fächern auch auf dem iPad oder iPhone an, zum Beispiel zu neuen Hausaufgaben.";
           var liste = el("schritte");
@@ -263,25 +282,11 @@
             liste.appendChild(punkt);
           }
           liste.hidden = false;
-          var schliessen = el("weg");
-          schliessen.hidden = false;
-          schliessen.addEventListener("click", function () {
-            try { localStorage.setItem(WEG, "1"); } catch (e) { /* ohne Speicher */ }
-            teil.hidden = true;
-            // statt der Anleitung der kurze Tipp: So bleibt sichtbar, wo es weitergeht
-            if (wege) wege.hidden = false;
-          });
-          teil.hidden = false;
-          if (wege) wege.hidden = true;
-          return;
+          biete("Als App nutzen");
         }
-        text.textContent = "Dieser Browser kann keine Mitteilungen anzeigen.";
-        teil.hidden = false;
-        if (wege) wege.hidden = true;
         return;
       }
-      teil.hidden = false;
-      if (wege) wege.hidden = true;
+      biete("Mitteilungen");
       // Verweis auf „Mein Konto“ (welche Mitteilungen, je Fach abweichen): im Fach der Anmeldung
       var verweis = el("konto");
       var verweisLink = verweis && verweis.querySelector("a");

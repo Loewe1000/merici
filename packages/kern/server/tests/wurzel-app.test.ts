@@ -47,18 +47,18 @@ test("Merici-App nur im gemeinsamen Container mit KONTO_SITZUNG=an: sonst kein W
   assert.equal(wurzelAppFach({ KONTO_SCHICHT: "anschalten", KONTO_SITZUNG: "an" }, FAECHER, "mathe"), null, "Tippfehler gilt als aus");
 });
 
-test("Startseite: mit Merici-App Verweis aufs Manifest und Fach der Anmeldung, ohne sie fehlen Skript, Abschnitt und Hinweis", () => {
+test("Startseite: mit Merici-App Verweis aufs Manifest und Fach der Anmeldung, ohne sie fehlen Skript und Abschnitt", () => {
   const html = fs.readFileSync(path.join(START, "index.html"), "utf8");
   const mit = startseiteWurzelTeile(html, "physik");
   assert.match(mit, /<link rel="manifest" href="manifest\.webmanifest" \/>/);
   assert.match(mit, /<meta name="merici-push-fach" content="physik" \/>/);
   assert.match(mit, /<section id="mitteilungen"/);
-  assert.match(mit, /class="app-wege"/, "die Startseite erklärt beide Wege");
+  assert.match(mit, /<section id="mitteilungen"[^>]* hidden/, "zu, bis man auf „Mitteilungen“ tippt");
+  assert.match(mit, /<button id="mitteilungen-oeffnen"[^>]* hidden>/);
   const ohne = startseiteWurzelTeile(html, null);
   assert.doesNotMatch(ohne, /<link rel="manifest"/);
   assert.doesNotMatch(ohne, /<script src="mitteilungen\.js"/);
   assert.doesNotMatch(ohne, /<section id="mitteilungen"/);
-  assert.doesNotMatch(ohne, /<p class="app-wege"/);
   assert.match(ohne, /<li data-fach="mathe">/, "die Übersicht bleibt");
   assert.doesNotMatch(html + fs.readFileSync(path.join(START, "mitteilungen.js"), "utf8"), / – |—/, "keine Gedankenstriche");
 });

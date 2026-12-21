@@ -261,7 +261,7 @@ let rueckfrageZu = null;
 /** Rückfrage vor dem Abmelden von Hand: `texte` gehen verloren. Liefert true für „Trotzdem abmelden“. */
 export const frageVerlust = (dokument, texte) => frageNach(dokument, { klasse: "leerlauf-verlust", titel: "Trotzdem abmelden?", texte, ja: "Trotzdem abmelden", nein: "Zurück" });
 
-/** Rückfrage „Überall abmelden?“, überall dieselbe: Mein Konto, Menü, Verwaltung und Startseite. `iserv`: die IServ-Anmeldung bleibt im Browser bestehen. */
+/** Rückfrage „Überall abmelden?“, überall dieselbe: Mein Konto, Menü und Verwaltung. `iserv`: die IServ-Anmeldung bleibt im Browser bestehen. */
 export const frageUeberall = (dokument, { lehrkraft = false, iserv = false } = {}) => frageNach(dokument, {
   klasse: "leerlauf-ueberall", titel: "Überall abmelden?", ja: "Überall abmelden", nein: "Abbrechen", warnfarbe: true,
   texte: [
