@@ -290,3 +290,20 @@ test("ki_satz_entscheiden: Urteil und Stand ändern sich, das Kind bekommt eine 
   const a = await (await w.connect("admin")).call("ki_satz_entscheiden", { id: fremd, urteil: "richtig" });
   assert.equal(a.error, false, a.text);
 });
+
+test("KI_FREITEXT=aus sperrt nur die Auswertung: MCP bleibt an, Lesen und Entscheiden gehen weiter", async () => {
+  const w = world();
+  await mitAntworten(w);
+  const vorher = process.env.KI_FREITEXT;
+  process.env.KI_FREITEXT = "aus";
+  try {
+    // die echte Konfiguration, frisch geladen mit der Sperre in der Umgebung
+    const { execFileSync } = await import("node:child_process");
+    const aus = execFileSync(process.execPath, ["--import", "tsx", "-e", 'import("./server/config.ts").then((m) => console.log("mcp=" + (m.config ?? m.default.config).mcpEnabled))'],
+      { cwd: new URL("../..", import.meta.url), env: { ...process.env, MCP_ENABLED: "true" }, encoding: "utf8" });
+    assert.match(aus, /mcp=true/);
+    const t = await w.connect("t");
+    assert.ok((await t.client.listTools()).tools.length > 20);
+    for (const name of ["klassen_auflisten", "ki_antworten_lesen"]) { const r = await t.call(name); assert.equal(r.error, false, r.text); }
+  } finally { if (vorher === undefined) delete process.env.KI_FREITEXT; else process.env.KI_FREITEXT = vorher; }
+});

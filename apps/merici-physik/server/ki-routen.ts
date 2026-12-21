@@ -20,6 +20,7 @@ import {
 } from "../src/shared/api-types.ts";
 import { bereinige } from "../src/content/physik/freitext-vorfilter.ts";
 import { enthaeltPersoenliches, TEXT_PERSOENLICH } from "../src/content/physik/freitext-datenschutz.ts";
+import { kiFreitextGesperrt, TEXT_KI_GESPERRT } from "./ki/sperre.ts";
 import { aufgabeGueltig, aufgabeSchluessel, rulingAusMerkmalen, type SatzRuling } from "../src/content/physik/satz-wissen.ts";
 import { satzVorfilter } from "../src/content/physik/satz-vorfilter.ts";
 import { normalisiere } from "../src/content/physik/geraete-wissen.ts";
@@ -87,9 +88,10 @@ export function kiDienst({ db, config, secret }: KiDeps) {
     return { geraet: anweisungGeraet(e.geraet), satz: { wandler: anweisungSatz("wandler", e.wandler), erhaltung: anweisungSatz("erhaltung", e.erhaltung) } };
   }
 
-  /** Anbieter der Art `art` mit den gespeicherten Einstellungen; null = Schlüssel fehlt. `zeitMs` kürzt das Zeitlimit.
+  /** Anbieter der Art `art` mit den gespeicherten Einstellungen; null = Schlüssel fehlt oder KI-Freitext auf dem Server gesperrt. `zeitMs` kürzt das Zeitlimit.
    *  OpenRouter: das Zeitlimit gilt je Runde (bis zu drei Modelle), alle Runden zusammen höchstens `zeitMs` bzw. KI_GESAMT_MAX_MS. */
   function bauen(art: KiAnbieterArt, zeitMs?: number, anweisung = anweisungen().geraet): { art: KiAnbieterArt; basis: KiAnbieter; signatur: string; zeitMs: number } | null {
+    if (kiFreitextGesperrt()) return null;
     const k = leseEinstellungen(db);
     const key = leseSchluessel(db, secret, art);
     if (!key) return null;
@@ -123,6 +125,7 @@ export function kiDienst({ db, config, secret }: KiDeps) {
 
   /** Läuft der Freitext (allgemein, ohne Blick auf ein bestimmtes Kind)? Sonst der Grund für die Verwaltung. */
   function allgemeinerGrund(): string | null {
+    if (kiFreitextGesperrt()) return TEXT_KI_GESPERRT;
     const k = leseEinstellungen(db);
     if (k.anbieter === "aus") return "KI-Freitext ist aus, weil der Anbieter auf „Aus“ steht. Die Kinder wählen dann aus vier Karten.";
     const arten = kette();
@@ -605,6 +608,7 @@ export function kiDienst({ db, config, secret }: KiDeps) {
   async function testen(user: UserRow, art: unknown): Promise<KiTestAntwort> {
     if (art !== "schul" && art !== "openrouter") throw new HttpError(400, "Unbekannter Anbieter.");
     rateLimit(`ki-test:${user.id}`, 10, 60_000, "Das geht gerade zu schnell. Warte einen Moment.");
+    if (kiFreitextGesperrt()) throw new HttpError(403, TEXT_KI_GESPERRT);
     const eingabe = "Wasserkocher";
     const a = bauen(art);
     if (!a) throw new HttpError(400, `Für ${art === "schul" ? "die Schul-KI-API" : "OpenRouter"} ist noch kein Schlüssel eingetragen.`);
@@ -626,6 +630,7 @@ export function kiDienst({ db, config, secret }: KiDeps) {
     const a = art as KiAnweisungArt;
     if (typeof body.text !== "string" || !body.text.trim() || body.text.length > 500) throw new HttpError(400, "Schreib ein Beispiel, wie ein Kind es tippen würde.");
     rateLimit(`ki-test:${user.id}`, 10, 60_000, "Das geht gerade zu schnell. Warte einen Moment.");
+    if (kiFreitextGesperrt()) throw new HttpError(403, TEXT_KI_GESPERRT);
     const entwurf = body.anweisung === undefined ? undefined : anweisungEntwurf(a, body.anweisung);
     const eigene = leseEigeneAnweisungen(db);
     const teil = (x: KiAnweisungArt) => (entwurf !== undefined && x === a ? entwurf : eigene[x]);

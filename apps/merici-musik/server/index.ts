@@ -1,5 +1,6 @@
 // Einstieg: npm run dev:server (Entwicklung) bzw. npm start (Produktion, liefert auch dist/ aus).
 
+import { loescheInaktiveKinder } from "@schule/kern/server/inaktive-kinder.ts";
 import { createFingerprinter, warmReviewPrints } from "@schule/kern/server/reviews.ts";
 import { serve } from "@hono/node-server";
 import { config } from "./config.ts";
@@ -84,6 +85,8 @@ function housekeeping() {
   purgePausedRounds(db);
   // erledigte Meldungen ohne Anmeldung nach 90 Tagen
   purgeOldAnonymousReports(db);
+  // Konten von Kindern ohne Aktivität nach KINDER_LOESCHEN_TAGE (Standard aus)
+  loescheInaktiveKinder(db);
   // ATTEMPT_LOG_DAYS=0: keine Protokolle speichern → auch vorhandene löschen
   const purged = purgeOldLogs(db, config.attemptLogDays);
   if (purged) console.log(`[server] ${purged} Lösungsprotokoll(e) älter als ${config.attemptLogDays} Tage gelöscht.`);

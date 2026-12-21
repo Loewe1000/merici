@@ -10,6 +10,7 @@ import { config, DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "../config.ts
 import { all, get, openDatabase, run, type Db } from "../db.ts";
 import { provisionUser, type ProvisioningOptions } from "../provisioning.ts";
 import { leseEinstellungen } from "../ki/daten.ts";
+import { kiFreitextGesperrt } from "../ki/sperre.ts";
 import { checkTarget } from "@schule/luecken/server/workshop-safety.ts";
 import type { Level } from "../../src/content/types.ts";
 import type { GeraeteFrage, KiAdminAntwort, KiAntwortenListe, KiEntscheidungErgebnis, KiStatus, KiUrteilAntwort, KindMitteilung } from "../../src/shared/api-types.ts";
@@ -638,4 +639,38 @@ test("Kontingent des Hauptanbieters erschöpft: Ersatz übernimmt sofort, Verwal
   const a2 = await w2.json<KiAdminAntwort>("admin", "GET", "/api/admin/ki");
   assert.match(a2.grund ?? "", /Kontingent/);
   assert.equal((await status(w2, "s")).freitext, false);
+});
+
+/** setzt KI_FREITEXT für die Dauer von `fn` */
+async function mitSperre(wert: string, fn: () => Promise<void>) {
+  const vorher = process.env.KI_FREITEXT;
+  process.env.KI_FREITEXT = wert;
+  try { await fn(); } finally { if (vorher === undefined) delete process.env.KI_FREITEXT; else process.env.KI_FREITEXT = vorher; }
+}
+
+test("KI_FREITEXT: ohne Wert und mit „an“ offen, „aus“ und Tippfehler sperren", () => {
+  for (const x of [undefined, "", " ", "an", "AN", "true", "1"]) assert.equal(kiFreitextGesperrt({ KI_FREITEXT: x }), false, String(x));
+  for (const x of ["aus", "Aus", "nein", "false", "0", "auss"]) assert.equal(kiFreitextGesperrt({ KI_FREITEXT: x }), true, x);
+});
+
+test("KI_FREITEXT=aus: nichts geht an eine KI (Schul-KI und OpenRouter), Kinder bekommen Rückfall statt Fehler, Verwaltung sieht den Grund", async () => {
+  const w = world();
+  await einrichten(w, { ersatz: "openrouter", schluesselOpenrouter: KEY });
+  const fake = fakeKi(reiskocher);
+  await mitSperre("aus", async () => {
+    assert.equal((await status(w, "s")).freitext, false, "Karten statt Freitext");
+    // ein schon offener Tab schickt noch Text: Antwort 200 mit Hinweis bzw. „unklar“ (Satzbausteine), kein Fehler
+    const u = await urteil(w, "s", "Reiskocher");
+    assert.equal(u.ruling, undefined);
+    assert.ok(u.hinweis);
+    const satz = await w.json<{ ruling?: { v: string } }>("s", "POST", "/api/ki/satz", { aufgabe: { art: "wandler", kennung: "foehn" }, text: "Der Föhn wandelt elektrische Energie in Wärme um." });
+    assert.equal(satz.ruling?.v, "unklar");
+    const admin = await w.json<KiAdminAntwort>("admin", "GET", "/api/admin/ki");
+    assert.match(admin.grund ?? "", /KI_FREITEXT/);
+    assert.equal(admin.einstellungen.anbieter, "schul", "die Einstellung bleibt erhalten");
+    await w.json("admin", "POST", "/api/admin/ki/test", { anbieter: "schul" }, 403);
+    await w.json("admin", "POST", "/api/admin/ki/probe", { art: "geraet", text: "Föhn" }, 403);
+    assert.equal(fake.urls.length, 0, "kein Aufruf");
+  });
+  assert.equal((await status(w, "s")).freitext, true, "ohne Sperre wieder wie eingestellt");
 });

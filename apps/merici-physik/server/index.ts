@@ -10,6 +10,7 @@ import { seedDemoData } from "./demo.ts";
 import { syncInputErrors } from "@schule/luecken/server/fehler.ts";
 import type { DemoLogger, DemoMistakes } from "./demo-logs.ts";
 import { cleanupExpired } from "./sessions.ts";
+import { loescheInaktiveKinder } from "@schule/kern/server/inaktive-kinder.ts";
 import { cleanupMcp } from "@schule/kern/server/mcp/access.ts";
 import { createApp } from "./app.ts";
 import { ISERV_BASE, authState, redirectUriFuer } from "@schule/kern/server/sso-providers.ts";
@@ -95,6 +96,8 @@ function housekeeping() {
   purgePausedRounds(db);
   // erledigte Meldungen ohne Anmeldung nach 90 Tagen
   purgeOldAnonymousReports(db);
+  // Konten von Kindern ohne Aktivität nach KINDER_LOESCHEN_TAGE (Standard aus)
+  loescheInaktiveKinder(db);
   // ATTEMPT_LOG_DAYS=0: keine Protokolle speichern → auch vorhandene löschen
   const purged = purgeOldLogs(db, config.attemptLogDays);
   if (purged) console.log(`[server] ${purged} Lösungsprotokoll(e) älter als ${config.attemptLogDays} Tage gelöscht.`);

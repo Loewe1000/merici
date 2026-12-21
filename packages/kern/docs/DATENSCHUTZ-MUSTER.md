@@ -62,7 +62,8 @@ Nicht gespeichert werden: Tastatur- oder Mausverläufe, Standortdaten, IP-Adress
 
 - Schülerinnen und Schüler sehen nur ihre eigenen Ergebnisse.
 - Lehrkräfte sehen Ergebnisse nur für Klassen, die sie selbst betreuen oder die ihnen freigegeben wurden.
-- Rückmeldungen zu Aufgaben lesen nur die Administratorinnen und Administratoren von Merici an der Schule.
+- Administratorinnen und Administratoren von Merici an der Schule können alle Klassen ihres Fachs einsehen und bearbeiten. Das sind: [Namen oder Funktion].
+- Fragen und Rückmeldungen zu Aufgaben lesen die Lehrkräfte der Klasse und die Administratorinnen und Administratoren.
 - Ranglisten oder Wettbewerbe zwischen Klassen zeigen [keine Namen / nur Vornamen bzw. Spitznamen].
 
 *optional:* **E-Mail-Benachrichtigungen**
@@ -143,7 +144,7 @@ kann die Zähler einsehen. Frist: 180 Tage.
 
 **Wie lange die Daten bleiben**
 Lösungsprotokolle werden nach [365] Tagen gelöscht. Ergebnisse und Lernstand bleiben, solange jemand die Schule besucht,
-und werden [zum Ende des Schuljahres / beim Verlassen der Schule] gelöscht. Rückmeldungen löschen die Administratoren,
+und werden [nach 400 Tagen ohne Aktivität automatisch (`KINDER_LOESCHEN_TAGE`) / beim Verlassen der Schule von Hand] gelöscht. Rückmeldungen löschen die Administratoren,
 sobald sie bearbeitet sind.
 Mit gemeinsamem Konto kommen diese Fristen hinzu (der Aufräumlauf des Betreibers wendet sie an):
 

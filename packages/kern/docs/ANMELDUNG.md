@@ -365,7 +365,8 @@ Eine Vorlage für die Datenschutzhinweise der Schule (mit Angaben fürs Verarbei
   Klasse, Block/Stufe/Aufgabe (die Aufgabe selbst, höchstens 60 KB), die Versuche und Eingaben im aktuellen Schritt,
   der Stand (bearbeiten/falsch/Lösung gezeigt), Adresse und Quelle (Block, Zuweisung, Übungsseite, öffentliche Seite).
   **Keine IP-Adressen** (sie werden nur kurz im Arbeitsspeicher zum Drosseln genutzt: höchstens 20 Meldungen je
-  Person bzw. IP und Stunde). Lesen, erledigen, kommentieren und löschen können **nur Admins** (`ADMIN_ACCOUNTS`).
+  Person bzw. IP und Stunde). Alles lesen und löschen können **nur Admins** (`ADMIN_ACCOUNTS`). Lehrkräfte lesen die Meldungen der Kinder
+  aus ihren Klassen, mit eigenem Status und kurzer Notiz.
   Wird ein Konto gelöscht, bleibt die Meldung ohne Personenbezug erhalten.
 - **Vorschläge „Aufgabentyp vorschlagen“:** Lehrkräfte können auf der Übersicht, auf Kapitel-/Blockseiten und in der
   Übungsauswahl einen neuen Aufgabentyp vorschlagen (Thema, was geübt werden soll, optional Beispiel und Eingabeform).
@@ -383,8 +384,11 @@ Eine Vorlage für die Datenschutzhinweise der Schule (mit Angaben fürs Verarbei
   mit dem Hoster nötig; der Schulträger bzw. die Schulleitung ist Verantwortliche:r.
 - Die Verarbeitung gehört ins **Verzeichnis der Verarbeitungstätigkeiten** der Schule; die Datenschutzbeauftragten
   vorher einbinden. Rechtsgrundlage ist in der Regel das jeweilige Landesschulgesetz (Unterrichtszweck).
-- **Löschen:** Die Daten liegen in einer einzigen SQLite-Datei (`DATABASE_PATH`). Am Schuljahresende kann sie
-  gesichert und neu begonnen werden. (Eine Löschfunktion pro Person in der Oberfläche fehlt noch.)
+- **Löschen:** Admins löschen ein Kind mit allen Daten in der Klassenansicht („Ganz löschen“). Mit `KINDER_LOESCHEN_TAGE` (Standard aus, ab 180)
+  löscht Merici Konten von Kindern ohne Aktivität selbst, mit `KINDER_LOESCHEN_NUR_ZAEHLEN=an` zuerst als Probelauf. Konten von Lehrkräften
+  haben noch keine Löschfrist. Gelöschte Daten bleiben in den Sicherungen bis zum Ende ihrer Aufbewahrung.
+- **KI bei Freitextaufgaben (Physik):** `KI_FREITEXT=aus` sperrt die Auswertung durch OpenRouter und Schul-KI. MCP-Zugang (`MCP_ENABLED`) und
+  Werkstatt-KI (Verwaltung) haben eigene Einstellungen und bleiben davon unberührt.
 - Sitzungs-Cookies sind HttpOnly, SameSite=Lax und – mit HTTPS – Secure; die Sitzung gilt 30 Tage ab letzter Nutzung
   (damit Schüler:innen auf Schul-iPads angemeldet bleiben; `SESSION_DAYS` anpassbar). Abmelden beendet sie sofort.
 
@@ -419,14 +423,14 @@ IServ-Klassengruppen enthalten **alle** Lehrkräfte einer Klasse – auch die an
 
 | Rolle | melden | lesen (Kommentar, Aufgabe, Name, Klasse) | erledigen / Notiz / löschen |
 |---|---|---|---|
-| **Admin** (`ADMIN_ACCOUNTS`, nur Lehrkraft-Konten; im Demo-Modus die Demo-Lehrkraft) | ja | ja – als einzige | ja |
-| **Andere Lehrkräfte** (auch Owner der Klasse) | ja (Meldungen und Vorschläge) | **nein** (die Liste gibt es für sie nicht) | nein |
+| **Admin** (`ADMIN_ACCOUNTS`, nur Lehrkraft-Konten; im Demo-Modus die Demo-Lehrkraft) | ja | ja, alle | ja |
+| **Andere Lehrkräfte** | ja (Meldungen und Vorschläge) | nur Meldungen der Kinder aus Klassen, auf die sie Zugriff haben | eigener Status und Notiz mit Bearbeitungsrecht in der Klasse, nicht löschen |
 | **Schüler:innen** | ja (nur Meldungen, keine Vorschläge) | nein (nur die eigene Bestätigung „Danke!“) | nein |
 | **Ohne Anmeldung** (öffentliche Übungsseite/-blatt) | ja (ohne Personenbezug) | nein | nein |
 
 - Admins tragen ihren IServ-Accountnamen in `ADMIN_ACCOUNTS` ein (Kommaliste, z. B. `ADMIN_ACCOUNTS=vorname.nachname`);
   danach erscheint in ihrer Kopfzeile „Rückmeldungen“ mit der Zahl neuer Meldungen.
-- Kommentare können Namen enthalten, wenn ein Kind sie hineinschreibt – deshalb nur für Admins und löschbar. Erledigte
+- Kommentare können Namen enthalten, wenn ein Kind sie hineinschreibt. Admins können sie löschen. Erledigte
   Meldungen regelmäßig löschen.
 
 ## A6. Mögliche Erweiterung: Klassenlisten direkt aus IServ

@@ -1,0 +1,14 @@
+# Meldet bekannte Schwachstellen und neue Versionen der Abhängigkeiten als Pull Request (einmal je Woche, gebündelt).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      kleine-updates:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
