@@ -6,7 +6,7 @@ import { weekGoal } from "@schule/kern/server/weekgoal.ts";
 import type { KennzahlenFassade, KindRoh, QuelleZeitraum } from "@schule/kern/server/kennzahlen/quelle.ts";
 import { get } from "./db.ts";
 import {
-  chapterBlocks, classChapters, homeworkCounts, homeworkEntries, itemsOf, kidBlockStatus, kidChapterDefs, kidChapters, mondayOf, roundsOf, type Ctx,
+  addDays, chapterBlocks, classChapters, homeworkCounts, homeworkEntries, itemsOf, kidBlockStatus, kidChapterDefs, kidChapters, mondayOf, roundsOf, type Ctx,
 } from "./lernstand.ts";
 
 const tag = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("sv-SE") : null);
@@ -41,6 +41,9 @@ export function kindRoh(ctx: Ctx, kidId: string, range: QuelleZeitraum): KindRoh
 
   const eintraege = homeworkEntries(ctx, kidId, lsRange);
   const zaehler = homeworkCounts(ctx, kidId, lsRange);
+  // die letzten 4 Wochen für den Hinweis A4, wie oben höchstens im Zeitraum; nur mit Ergebnis (heute fällige, noch offene laufen)
+  const vor4Wochen = addDays(ctx.today, -27);
+  const mitErgebnis = eintraege.filter((e) => e.due && e.due >= vor4Wochen && e.due <= ctx.today && e.state !== "laeuft");
   const naechste = eintraege.filter((e) => e.state === "laeuft" && e.due && e.due >= ctx.today).map((e) => e.due!).sort()[0] ?? null;
 
   const wocheAufgaben: Record<string, number> = {};
@@ -63,6 +66,7 @@ export function kindRoh(ctx: Ctx, kidId: string, range: QuelleZeitraum): KindRoh
     staerken: stand.filter((s) => s.status === "sicher").slice(0, 3).map((s) => s.title),
     luecken: stand.filter((s) => s.status === "hilfe").slice(0, 3).map((s) => s.title),
     hausaufgaben: { faellig: zaehler.due, puenktlich: zaehler.onTime, spaet: zaehler.late, versaeumt: zaehler.missed, laufend: zaehler.running, naechsteFrist: naechste },
+    hausaufgaben4Wochen: { faellig: mitErgebnis.length, versaeumt: mitErgebnis.filter((e) => e.state === "versaeumt").length },
     wocheAufgaben,
     wochenziel: { ziel: ziel.goal, erreicht: ziel.done, serie: ziel.streak },
     anmeldung: { nieAngemeldet: konto ? konto.has_logged_in !== 1 : true, letzteAnmeldung: tag(konto?.last_login_at) },

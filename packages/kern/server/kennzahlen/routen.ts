@@ -61,6 +61,10 @@ type Umgebung = Record<string, string | undefined>;
 export const WARTE_MS = 2500;
 const WARTE_MAX_MS = 3000;
 const FACH_NAME = /^[a-z]{2,20}$/;
+/** Eine andere Lerngruppe (Kurs, AG) sagt erst ab so vielen Kindern der Klasse etwas darüber, ob das Fach für die Klasse im Einsatz ist */
+const LERNGRUPPE_KINDER = 5;
+const MAX_KLASSEN = 12;
+const MAX_KLASSENPERSONEN = 200;
 
 export interface KennzahlenRoutenDeps {
   db: DatabaseSync;
@@ -172,18 +176,33 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     return liste.map((k) => ({ ...k, personId: personen.get(k.kindId) ?? null }));
   };
 
-  /** Ist das Fach für die Klassen dieser Kinder (und die Fach-Klassen mit Schlüssel `gruppe`) im Einsatz? Höchstens 12 Klassen, billige Zählungen */
-  const genutztFuer = (userIds: readonly string[], gruppe: string | null): FachGenutzt => {
-    const klassen = new Set<string>();
-    if (gruppe) for (const k of db.prepare("SELECT id FROM classes WHERE iserv_key = ?").all(gruppe) as { id: string }[]) klassen.add(k.id);
-    for (let i = 0; i < userIds.length && klassen.size < 12; i += 400) {
+  /** Summe von `fachGenutzt` über höchstens 12 Klassen (billige Zählungen): im Einsatz, wenn es eine davon ist */
+  const genutztIn = (klassen: readonly string[]): FachGenutzt => klassen.slice(0, MAX_KLASSEN).map((id) => fachGenutzt(db, id)).reduce<FachGenutzt>(
+    (summe, g) => ({ genutzt: summe.genutzt || g.genutzt, zuweisungen: summe.zuweisungen + g.zuweisungen, kinderMitAktivitaet: summe.kinderMitAktivitaet + g.kinderMitAktivitaet }),
+    { genutzt: false, zuweisungen: 0, kinderMitAktivitaet: 0 },
+  );
+
+  /** Fach-Klassen, in denen diese Kinder Mitglied sind, mit ihrer Zahl, die mit den meisten zuerst */
+  const klassenDerKinder = (userIds: readonly string[]): { id: string; kinder: number }[] => {
+    const zahl = new Map<string, number>();
+    for (let i = 0; i < userIds.length; i += 400) {
       const stueck = userIds.slice(i, i + 400);
-      for (const k of db.prepare(`SELECT DISTINCT class_id AS id FROM memberships WHERE role = 'student' AND user_id IN (${stueck.map(() => "?").join(",")})`).all(...stueck) as { id: string }[]) klassen.add(k.id);
+      for (const k of db.prepare(`SELECT class_id AS id, COUNT(DISTINCT user_id) AS n FROM memberships WHERE role = 'student' AND user_id IN (${stueck.map(() => "?").join(",")}) GROUP BY class_id`).all(...stueck) as { id: string; n: number }[]) zahl.set(k.id, (zahl.get(k.id) ?? 0) + k.n);
     }
-    return [...klassen].slice(0, 12).map((id) => fachGenutzt(db, id)).reduce<FachGenutzt>(
-      (summe, g) => ({ genutzt: summe.genutzt || g.genutzt, zuweisungen: summe.zuweisungen + g.zuweisungen, kinderMitAktivitaet: summe.kinderMitAktivitaet + g.kinderMitAktivitaet }),
-      { genutzt: false, zuweisungen: 0, kinderMitAktivitaet: 0 },
-    );
+    return [...zahl].map(([id, kinder]) => ({ id, kinder })).sort((a, b) => b.kinder - a.kinder || a.id.localeCompare(b.id));
+  };
+
+  /**
+   * Ist das Fach im Einsatz? Für einzelne Kinder (`gruppe` null) zählen alle ihre Klassen. Für eine Klasse zählen zuerst nur ihre Fach-Klassen, andere
+   * Lerngruppen erst, wenn genug Kinder der Klasse darin sind: Ein Kind in einer AG macht das Fach nicht zum Fach der Klasse. `userIds` sind dann alle
+   * bekannten Kinder der Klasse, nicht nur die gewählten.
+   */
+  const genutztFuer = (userIds: readonly string[], gruppe: string | null): FachGenutzt => {
+    if (!gruppe) return genutztIn(klassenDerKinder(userIds).map((k) => k.id));
+    const eigene = (db.prepare("SELECT id FROM classes WHERE iserv_key = ?").all(gruppe) as { id: string }[]).map((k) => k.id);
+    const ausKlasse = genutztIn(eigene);
+    if (ausKlasse.genutzt) return ausKlasse;
+    return genutztIn([...eigene, ...klassenDerKinder(userIds).filter((k) => k.kinder >= LERNGRUPPE_KINDER && !eigene.includes(k.id)).map((k) => k.id)]);
   };
 
   const kinderAntwort = (c: Context, fach: string, a: KennzahlenAbfrage, lehrkraftIn?: string[] | null, genutztVon?: { userIds: readonly string[]; gruppe: string | null }) => {
@@ -254,7 +273,11 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     const erlaubt = nurKinder([userId]).length === 1 && (b.admin || (b.klassen.length > 0 && ankerAntwort(db, userId, b.klassen) === "ja"));
     if (!erlaubt) throw nichtGefunden();
     // ?modus=anker: nur die Zugehörigkeit (ohne zu rechnen), für „Verknüpfung vorschlagen“
-    if (c.req.query("modus") === "anker") return c.json<AnkerAntwort>({ fach, status: "ok", anker: "ja", lehrkraftIn: b.admin ? null : dauerpruefung(b, b.klassen, fach) });
+    // mit den Klassen des Rechts, in denen das Kind hier Mitglied ist: Für sie holt der Koordinator die Dauerprüfung aller Fächer
+    if (c.req.query("modus") === "anker") {
+      const gruppen = b.admin ? [] : b.klassen.filter((g) => ankerAntwort(db, userId, [g]) === "ja");
+      return c.json<AnkerAntwort>({ fach, status: "ok", anker: "ja", lehrkraftIn: b.admin ? null : dauerpruefung(b, b.klassen, fach), ...(gruppen.length ? { gruppen } : {}) });
+    }
     return kinderAntwort(c, fach, await listeHolen([userId], null, zeitraum(c.req.query()), warte(c.req.query("warte"))), b.admin ? null : dauerpruefung(b, b.klassen, fach), { userIds: [userId], gruppe: null });
   }));
 
@@ -289,6 +312,8 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     if (!FACH_NAME.test(koordinator) || (faecherListe(env()).length > 0 && !faecherListe(env()).includes(koordinator))) throw new HttpError(400, "Ungültige Angabe: koordinator.", { code: "ungueltig" });
     const personenIds = textListe(body.personen, "personen");
     const kuerzelListe = textListe(body.kuerzel, "kuerzel");
+    // alle Konto-Personen der Klasse, nur für „im Einsatz“ (eine Auswahl für Gesprächsbögen sagt darüber nichts)
+    const klassenPersonen = textListe(body.klasse, "klasse").slice(0, MAX_KLASSENPERSONEN);
     if (personenIds.length + kuerzelListe.length > MAX_LISTE) throw new HttpError(400, `Die Liste ist zu lang (höchstens ${MAX_LISTE}).`, { code: "liste-zu-lang" });
 
     const b = pruefeAnsichtRecht(db, c, { art: "klasse", gruppenKey: gruppe }, opt());
@@ -304,6 +329,9 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
       for (const k of kinderDerKlassen(db, istAnkreuzbar(gruppe) ? [gruppe] : []).kinder) if (gesucht.has(kuerzelDesKindes(fach, k.userId, env()) ?? "")) userIds.push(k.userId);
     }
     const kinder = [...new Set(userIds)].sort();
+    const klassenKinder = (): string[] => [...new Set([
+      ...kinder, ...nurKinder(klassenPersonen.flatMap((p) => userIdsDerPerson(db, fach, p))), ...kinderDerKlassen(db, istAnkreuzbar(gruppe) ? [gruppe] : []).kinder.map((k) => k.userId),
+    ])];
     const dauer = dauerpruefung(b, [gruppe], fach);
 
     // Zugehörigkeit (8.2, zweistufig): in einer Fach-Klasse aus G ODER ein gültiger Beleg des Koordinators über die ganze Liste
@@ -313,7 +341,7 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
     }
     if (!erlaubt) return c.json<KinderAntwort>({ fach, status: "keine-berechtigung", kinder: [], lehrkraftIn: dauer });
     if (!kinder.length) return c.json<KinderAntwort>({ fach, status: "keine-daten", kinder: [], lehrkraftIn: dauer });
-    return kinderAntwort(c, fach, await listeHolen(kinder, gruppe, zeitraum(body), warte(body.warte)), dauer, { userIds: kinder, gruppe });
+    return kinderAntwort(c, fach, await listeHolen(kinder, gruppe, zeitraum(body), warte(body.warte)), dauer, { userIds: klassenKinder(), gruppe });
   }));
 
   // --- Schule: Stufe 1 (SQL) und Stufe 2 (Teilaufträge je Fach-Klasse) -------------------------------------------------------------

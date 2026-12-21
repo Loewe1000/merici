@@ -5,6 +5,7 @@
 // keiner Datei stehen Konto-Personen, Schlüssel oder Fach-IDs. Jede Datei nennt den Zeitraum und „vertraulich“. Ohne `@app`, ohne Datenbank.
 import type { KlasseGesamt, MatrixZeile, SchuleGesamt, UebersichtHinweis } from "../../src/shared/kennzahlen.ts";
 import { fachName } from "../../src/shared/konto-types.ts";
+import { klassenAnzeige } from "../../src/ui/uebersicht/text.ts";
 import type { XCell, XSheet } from "../xlsx.ts";
 
 export const EXPORT_VERTRAULICH = "Vertraulich: nur für den dienstlichen Gebrauch, nicht weitergeben.";
@@ -61,7 +62,8 @@ export function klasseBlaetter(g: KlasseGesamt, o: ExportOptionen): XSheet[] {
   const nummern = kindNummern(alleZeilen);
   const name = (z: MatrixZeile) => (o.pseudo ? nummern.get(z.schluessel) ?? "Kind" : z.name);
   const fehlt = fehlendeFaecher(g.faecher, { stufe1: ["nicht-erreichbar"] });
-  const zeitraum = `Klasse ${g.name ?? ""}, Stand ${datum(g.heute)}, Zeitraum: Schuljahr bis ${datum(g.heute)}`.replace("Klasse , ", "") + (fehlt ? `, ${fehlt}` : "");
+  const klasse = g.name ? klassenAnzeige(g.name, g.jahrgang) : null;
+  const zeitraum = `${klasse ? `${klasse}, ` : ""}Stand ${datum(g.heute)}, Zeitraum: Schuljahr bis ${datum(g.heute)}` + (fehlt ? `, ${fehlt}` : "");
   const spalten: XCell[] = [kopfzelle("Kind"), kopfzelle("Verknüpfung"), kopfzelle("Zuletzt aktiv"), kopfzelle("Hausaufgaben offen")];
   for (const { f } of faecher) for (const t of ["Zustand", "Aufgaben im Schuljahr", "Aufgaben letzte 4 Wochen", "Kurs-Level", "Spieltage"]) spalten.push(kopfzelle(`${fachName(f.fach)}: ${t}`));
   const zeile = (z: MatrixZeile): XCell[] => {
@@ -73,7 +75,7 @@ export function klasseBlaetter(g: KlasseGesamt, o: ExportOptionen): XSheet[] {
     return aus;
   };
   const sortiert = (liste: readonly MatrixZeile[]) => (o.pseudo ? [...liste].sort((a, b) => name(a).localeCompare(name(b))) : liste);
-  const rows: XCell[][] = [...kopf(`Fächerübergreifende Ansicht${g.name ? `, Klasse ${g.name}` : ""}`, zeitraum, o.pseudo), spalten, ...sortiert(g.zeilen).map(zeile), ...sortiert(g.ohneKonto).map(zeile)];
+  const rows: XCell[][] = [...kopf(`Fächerübergreifende Ansicht${klasse ? `, ${klasse}` : ""}`, zeitraum, o.pseudo), spalten, ...sortiert(g.zeilen).map(zeile), ...sortiert(g.ohneKonto).map(zeile)];
   const hinweise: XCell[][] = [...kopf("Hinweise", zeitraum, o.pseudo), [kopfzelle("Kind"), kopfzelle("Fach"), kopfzelle("Hinweis")]];
   const kindName = (h: UebersichtHinweis) => {
     if (!h.zeile) return "Klasse";

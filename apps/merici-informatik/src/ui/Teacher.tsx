@@ -1073,7 +1073,7 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
       >
         <span>{studentCount}{classInfo.source === "iserv" ? " · aus IServ" : classInfo.source === "demo" ? " · Beispieldaten" : ""}</span>
         {canEdit && <RemovedStudents classId={classInfo.id} onRestored={onStudentsChanged} />}
-        {canEdit && studentCount > 0 && (
+        {(canEdit || access === "admin") && studentCount > 0 && (
           <p className="lc-entry">
             <button type="button" className="button secondary small" onClick={() => setDialog("codes")}><KeyRound size={18} aria-hidden="true" /> Anmeldecodes …</button>
             <span className="muted small-print">für Kinder ohne IServ-Zugang</span>

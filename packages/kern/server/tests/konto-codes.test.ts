@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { Hono } from "hono";
 import { kontoNachLogin } from "../konto/personen.ts";
-import { abmeldeMarke, sperren, zusammenfuehren } from "../konto/operationen.ts";
+import { abmeldeMarke, sperren, trennen, zusammenfuehren } from "../konto/operationen.ts";
 import { zielPerson } from "../konto/personen.ts";
 import { HttpError } from "../errors.ts";
 import { loescheKontoSpuren } from "../konto/loeschkette.ts";
@@ -387,4 +387,20 @@ test("alter Fach-Code: Zurückziehen im Fach beendet die Konto-Sitzung daraus un
   assert.equal(codeFachSitzungVerworfen(w.k(w.mathe), "hm"), true, "auch im eigenen Fach");
   assert.equal(codeFachSitzungVerworfen(w.k(w.mathe), "andere"), false, "ein anderer Code bleibt");
   assert.equal(beendeFachCodeSitzungen(w.k(w.physik), ["alt1"]), 0, "der Verweis gilt nur im Fach des Codes");
+});
+
+test("Trennen zieht alle Codes beider Seiten zurück: Die Karte des einen Kindes öffnet danach nicht das Konto des anderen", async () => {
+  const w = welt();
+  const ausMathe = stelleKontoCodeAus(w.k(w.mathe), "kid", "t1", T0)!;
+  const ausPhysik = stelleKontoCodeAus(w.k(w.physik), "kid-p", "t2", T0)!;
+  const { cookie } = await anmelden(w, w.mathe, ausMathe.code);
+  const e = trennen(w.roh, { fach: "physik", userId: "kid-p" }, { jetzt: new Date(T0.getTime() + 1000).toISOString(), handelnd: "admin" });
+  const danach = new Date(T0.getTime() + 2000);
+  for (const c of [ausMathe, ausPhysik]) for (const db of [w.mathe, w.physik]) assert.equal(loeseKontoCodeEin(w.k(db), c.code.replace(/-/g, ""), danach), null);
+  for (const p of [e.person, e.neuePerson]) assert.equal(gueltigeKontoCodes(w.roh, p, danach.toISOString()), 0);
+  assert.deepEqual(await zugang(w.mathe, cookie, null, danach.getTime()), { verwende: "keinen", verwirfFach: false }, "die Sitzung aus dem Code endet");
+  assert.deepEqual(zeilen(w.roh, "SELECT person_id, zahl FROM konto__audit WHERE art = 'codes-zurueckgezogen'").map((z) => [z.person_id, z.zahl]), [[e.person, 2]]);
+  // neue Codes gelten je für das eigene Kind
+  const neu = stelleKontoCodeAus(w.k(w.physik), "kid-p", "t2", danach)!;
+  assert.equal(loeseKontoCodeEin(w.k(w.physik), neu.code.replace(/-/g, ""), danach)!.personId, e.neuePerson);
 });

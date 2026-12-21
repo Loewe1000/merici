@@ -73,6 +73,10 @@ function stubTor(personVonKind: string, uhr: () => number) {
       const k: KinderAntwort = rechnet ? { fach, status: "wird-gerechnet", kinder: [] } : { fach, status: "ok", genutzt: { genutzt: true, zuweisungen: 2, kinderMitAktivitaet: 1 }, stand: 1_000, kinder: kinder(fach, personen) };
       return antwort(rechnet ? 202 : 200, k as unknown as Record<string, unknown>);
     }
+    if (a.pfad.startsWith("/kind-fach/")) {
+      if (a.query?.modus === "anker") return antwort(200, { fach, status: "ok", anker: "ja", lehrkraftIn: verhalten.lehrkraftIn[fach] ?? [], gruppen: [KL7B] });
+      return antwort(200, { fach, status: "ok", genutzt: { genutzt: true, zuweisungen: 2, kinderMitAktivitaet: 1 }, stand: 1_000, kinder: kinder(fach, ["x"]) });
+    }
     if (a.pfad.startsWith("/kind/")) {
       const person = decodeURIComponent(a.pfad.slice("/kind/".length));
       if (a.query?.modus === "anker") {
@@ -235,6 +239,25 @@ test("Dauerprüfung: sieht kein Fach die Lehrkraft noch als Lehrkraft der Klasse
   const admin = await w.sitzung(w.p.ta, ADMIN_UUID);
   w.stub.verhalten.lehrkraftIn = { mathe: [], physik: [] };
   assert.equal((await w.ruf(KLASSE_PFAD, { cookie: admin })).status, 200);
+});
+
+test("Kind nur eines Fachs: dieselbe Dauerprüfung; ohne bestätigte Klasse 404 für Ansicht und Vorschlag, eine Mitgliedschaft nur in einem anderen Fach genügt", async () => {
+  const w = await welt();
+  const konto = await w.sitzung(w.p.l1, "u-l1");
+  const pfad = "/kind-fach/mathe/k9";
+  const vorschlag = () => w.ruf("/vorschlag", { cookie: konto, methode: "POST", body: { gruppenKey: KL7B, fach: "mathe", kindId: "k9" } });
+  // die Lehrkraft leitet noch eine andere Klasse: Die zählt für dieses Kind nicht
+  w.stub.verhalten.lehrkraftIn = { mathe: ["uuid:andere"], physik: [] };
+  assert.equal((await w.ruf(pfad, { cookie: konto })).status, 404);
+  assert.equal((await vorschlag()).status, 404);
+  assert.equal(w.stub.aufrufe.filter((x) => x.a.pfad.startsWith("/kind-fach/") && x.a.query?.modus !== "anker").length, 0, "es werden keine Daten geholt");
+  w.stub.verhalten.lehrkraftIn = { mathe: [], physik: [KL7B] };
+  assert.equal((await w.ruf(pfad, { cookie: konto })).status, 200);
+  assert.notEqual((await vorschlag()).status, 404);
+  w.stub.verhalten.lehrkraftIn = { mathe: [], physik: [] };
+  assert.equal((await w.ruf(pfad, { cookie: await w.sitzung(w.p.ta, ADMIN_UUID) })).status, 200, "Plattform-Admins ausgenommen");
+  w.stub.verhalten.ausfall = new Set(["mathe"]);
+  assert.equal((await w.ruf(pfad, { cookie: konto })).status, 503);
 });
 
 test("Kind über den Klassenweg: Anker-Runde, gehört das Kind in keinem Fach dazu, 404; sonst der Beleg „Anker: Fach X“ mit dem Fach, das „ja“ sagte", async () => {

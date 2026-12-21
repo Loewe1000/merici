@@ -19,6 +19,8 @@ export function datumText(iso: string | null): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
+/** Ende einer Gültigkeit: Es liegt auf 23:59:59 UTC, also in UTC lesen (in Ortszeit stünde dort der Tag danach) */
+export const endeText = (iso: string | null): string => datumText(iso ? iso.slice(0, 10) : null);
 /** Datum mit Uhrzeit, nur wo die Uhrzeit zählt (Gültigkeit einer Anfrage): 15.12.2026, 01:54 */
 export function datumZeitText(iso: string): string {
   const d = new Date(iso);
@@ -268,7 +270,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
             <li key={z.id} className="row compact ka-zeile">
               <span className="row-main">
                 <span className="row-title">{z.name || "Lehrkraft"}, {klasseText(z.klasseName)}</span>
-                <span className="row-meta">bis {datumText(z.gueltigBis)}, {QUELLE_TEXT[z.quelle] ?? z.quelle}</span>
+                <span className="row-meta">bis {endeText(z.gueltigBis)}, {QUELLE_TEXT[z.quelle] ?? z.quelle}</span>
               </span>
               <button type="button" className="button small secondary" disabled={busy}
                 onClick={() => setWiderruf({ text: `${z.name || "Die Lehrkraft"} verliert sofort den Zugriff auf ${klasseText(z.klasseName)}.`, los: () => void tun(() => klassenleitungApi.eintragWiderrufen(z.id), "Widerrufen. Das Recht endet sofort.") })}>Widerrufen</button>
@@ -278,7 +280,7 @@ function KlassenleitungSeite({ teil = "verwalten", onAntraege }: { teil?: KlTeil
             <li key={z.id} className="row compact ka-zeile">
               <span className="row-main">
                 <span className="row-title">{z.lehrkraft || "Lehrkraft"}, Kind {z.kind || "ohne Namen"}</span>
-                <span className="row-meta">Einzelkind, bis {datumText(z.gueltigBis)}</span>
+                <span className="row-meta">Einzelkind, bis {endeText(z.gueltigBis)}</span>
               </span>
               <button type="button" className="button small secondary" disabled={busy}
                 onClick={() => setWiderruf({ text: `${z.lehrkraft || "Die Lehrkraft"} verliert sofort den Zugriff auf das Kind ${z.kind || "ohne Namen"}.`, los: () => void tun(() => klassenleitungApi.kindWiderrufen(z.id), "Widerrufen. Das Recht endet sofort.") })}>Widerrufen</button>

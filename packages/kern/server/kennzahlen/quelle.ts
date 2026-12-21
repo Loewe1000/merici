@@ -26,6 +26,8 @@ export interface KindRoh {
   staerken: string[];
   luecken: string[];
   hausaufgaben: KennzahlenHausaufgaben;
+  /** Hausaufgaben mit Termin in den letzten 4 Wochen (28 Tage): erledigt oder versäumt, ohne laufende; davon versäumt */
+  hausaufgaben4Wochen: { faellig: number; versaeumt: number };
   /** Aufgaben je Woche (Montag → Zahl) */
   wocheAufgaben: Record<string, number>;
   wochenziel: { ziel: number; erreicht: number; serie: number };

@@ -31,7 +31,7 @@ function kennzahlen(teil: Partial<FachKennzahlen> & { tage?: string[]; uebung?: 
     ohneHilfe: 5, richtig: 8, aktiveTage: uebung.length, letzteAktivitaet: uebung.at(-1) ?? null,
     aktivitaet: { tage: tage.length, letzterTag: [...tage].sort().at(-1) ?? null, wochen: [...wochen].sort().map((ab) => ({ ab, tage: tage.filter((t) => montag(t) === ab).length })) },
     wochenziel: { ziel: 2, erreicht: 0, serie: 0 }, themen: { geuebt: 1, sicher: 0, hilfe: 0, offen: 1 }, kapitel: [], staerken: [], luecken: [],
-    hausaufgaben: { faellig: 0, puenktlich: 0, spaet: 0, versaeumt: 0, laufend: 0, naechsteFrist: null },
+    hausaufgaben: { faellig: 0, puenktlich: 0, spaet: 0, versaeumt: 0, laufend: 0, naechsteFrist: null }, hausaufgaben4Wochen: { faellig: 0, versaeumt: 0 },
     wochen: [...wochen].sort().map((ab) => ({ ab, aufgaben: 0, uebungstage: uebung.filter((t) => montag(t) === ab).length })),
     lob: { gesendet: 0 }, anmeldung: { nieAngemeldet: false, letzteAnmeldung: null }, lerneinheiten: { aufgaben: 10, kursLevel: 0 },
     ...Object.fromEntries(Object.entries(teil).filter(([k]) => k !== "tage" && k !== "uebung")),
@@ -95,13 +95,16 @@ test("A3: noch schwierig braucht mindestens 2 Runden", () => {
 });
 
 test("A4: Hausaufgaben versäumt als Quote über alle Fächer, nicht „spät“", () => {
-  const ha = (faellig: number, versaeumt: number, spaet = 0) => ({ hausaufgaben: { faellig, puenktlich: 0, spaet, versaeumt, laufend: 0, naechsteFrist: null } });
+  const ha = (faellig: number, versaeumt: number, spaet = 0) => ({ hausaufgaben: { faellig, puenktlich: 0, spaet, versaeumt, laufend: 0, naechsteFrist: null }, hausaufgaben4Wochen: { faellig, versaeumt } });
   assert.equal(a4(kind(fach("mathe", { kz: ha(4, 1) }))), null);
   assert.equal(a4(kind(fach("mathe", { kz: ha(3, 3) }))), null, "unter 4 fällige");
   assert.equal(a4(kind(fach("mathe", { kz: ha(4, 2) })))!.regel, "A4");
   assert.equal(a4(kind(fach("mathe", { kz: ha(4, 1, 3) }))), null, "spät allein löst nichts aus");
   // über zwei Fächer zusammen: 2+2 von 4+4 = 50 Prozent
   assert.ok(a4(kind(fach("mathe", { kz: ha(2, 1) }), fach("physik", { kz: ha(6, 3) }))));
+  // nur die letzten 4 Wochen: ein schlechter Herbst bleibt nicht das ganze Schuljahr in den Hinweisen
+  assert.equal(a4(kind(fach("mathe", { kz: { ...ha(10, 8), hausaufgaben4Wochen: { faellig: 4, versaeumt: 0 } } }))), null);
+  assert.equal(a4(kind(fach("mathe", { kz: { ...ha(20, 3), hausaufgaben4Wochen: { faellig: 4, versaeumt: 3 } } })))!.text, "3 von 4 fälligen Hausaufgaben in den letzten 4 Wochen versäumt");
 });
 
 test("A5: Rückgang nur über Schulwochen, unter 30 Prozent des Mittels, mindestens 6 aktive Tage davor", () => {

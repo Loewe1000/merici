@@ -16,6 +16,7 @@ const { verwaltungsZiel } = await import("../../../src/ui/verwaltung/adressen.ts
 const { offeneZeilen } = await import("../../../src/ui/verwaltung/offen-logik.ts");
 const { angabenNebenVerwaltung, fachReiter } = await import("../../../src/ui/verwaltung/fachReiter.ts");
 const { nachSchuljahren, zusammengefasst } = await import("../../../src/ui/AdminFerien.tsx");
+const { endeText } = await import("../../../src/ui/AdminKlassenleitung.tsx");
 const { eigeneRechte } = await import("../../../src/ui/verwaltung/MeinZugang.tsx");
 const { einstellungsTeile } = await import("../../../src/ui/verwaltung/Einstellungen.tsx");
 const { einstellungenTexte } = await import("../../../src/ui/KontoEinstellungen.tsx");
@@ -126,6 +127,25 @@ test("Mein Zugang: Plattform-Admins lesen kein „nein“ bei Rechten, die sie d
   assert.match(seite(lehrkraft, "#/mein-zugang"), /Keine Sonderrechte\..*Fragen Sie die Schulleitung/);
 });
 
+test("Mein Zugang: Lehrkräfte ohne Klassenleitung kommen direkt zum Antrag in „Mein Konto“ eines Fachs, in dem sie Lehrkraft sind (nur mit den Übersichten)", async () => {
+  assert.doesNotMatch(seite(lehrkraft, "#/mein-zugang"), /Leiten Sie eine Klasse/, "ohne den Schalter gibt es den Antrag nicht");
+  const { configLaden } = await import("../../../src/api-basis.ts");
+  const altesFetch = globalThis.fetch;
+  const laden = async (kontoUebersicht: boolean) => { globalThis.fetch = (async () => Response.json({ kontoUebersicht })) as typeof fetch; try { await configLaden(); } finally { globalThis.fetch = altesFetch; } };
+  await laden(true);
+  try {
+    const nurPhysik = { ...lehrkraft, faecher: lehrkraft.faecher.map((f) => ({ ...f, lehrkraft: f.fach === "physik" })) };
+    assert.match(seite(nurPhysik, "#/mein-zugang"), /Leiten Sie eine Klasse\? Beantragen Sie die Klassenleitung in <a href="\/physik\/#\/konto">„Mein Konto“<\/a>\./);
+    const ohneSatz: VerwaltungIch[] = [{ ...lehrkraft, plattformAdmin: true }, { ...lehrkraft, klassenleitungen: ["g"] }, { ...lehrkraft, antragOffen: true }, { ...lehrkraft, faecher: lehrkraft.faecher.map((f) => ({ ...f, lehrkraft: false })) }];
+    for (const ich of ohneSatz) assert.doesNotMatch(seite(ich, "#/mein-zugang"), /Leiten Sie eine Klasse/);
+  } finally { await laden(false); }
+});
+
+test("Klassenleitung: Das Ende steht als 30.9. da, auch wenn es in Ortszeit schon der 1.10. ist", () => {
+  assert.equal(endeText("2027-09-30T23:59:59.999Z"), "30.09.2027");
+  assert.equal(endeText(null), "");
+});
+
 test("Schulkalender der Verwaltung: kommende Ferien dieses und des nächsten Schuljahres, sonst alle", () => {
   const f = (from: string, to: string) => ({ from, to });
   const alle = [f("2025-07-03", "2025-08-13"), f("2026-10-12", "2026-10-24"), f("2026-12-23", "2027-01-09"), f("2027-07-22", "2027-09-01"), f("2028-01-31", "2028-02-01"), f("2028-10-23", "2028-11-04")];
@@ -185,6 +205,7 @@ test("Lehrkraft: Startseite nur mit „Mein Zugang“; offener Antrag als Hinwei
   assert.match(seite(offen, "#/mein-zugang"), /Offener Antrag/);
   assert.doesNotMatch(seite(lehrkraft, "#/mein-zugang"), /Offener Antrag/);
   assert.match(seite(offen, "#/konten"), /Kein Zugriff/);
+  for (const ort of ["#/uebersicht", "#/mein-zugang"]) assert.match(seite(offen, ort), /<a href="\/mathe\/#\/konto">„Mein Konto“<\/a>/, ort);
 });
 
 test("Einstellungen in „Mein Konto“: Kinder in Du-Form, Lehrkräfte ohne Du, keine Gedankenstriche", () => {

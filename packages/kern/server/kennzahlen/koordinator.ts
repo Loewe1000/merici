@@ -300,8 +300,11 @@ export class Koordinator {
     return { runde1, v: vereinigeMitglieder(mitglieder) };
   }
 
-  /** Runde 3 (Daten) für die angegebenen Mitglieder: alle der Klasse oder eine Auswahl daraus. Wirft 503, wenn kein Fach antwortet. */
-  private async klassenDaten(a: AnsichtAnfrage, gruppenKey: string, runde1: KlassenMitglieder["runde1"], v: Pick<Vereinigung, "personen" | "kuerzel">): Promise<FachTeil[]> {
+  /**
+   * Runde 3 (Daten) für die angegebenen Mitglieder: alle der Klasse oder eine Auswahl daraus. `klasse` sind immer alle Konto-Personen der Klasse: Ob das Fach
+   * im Einsatz ist, darf nicht von der Auswahl abhängen. Wirft 503, wenn kein Fach antwortet.
+   */
+  private async klassenDaten(a: AnsichtAnfrage, gruppenKey: string, runde1: KlassenMitglieder["runde1"], v: Pick<Vereinigung, "personen" | "kuerzel">, klasse: readonly string[] = v.personen): Promise<FachTeil[]> {
     const kopf = this.kopf(a);
     const teile: FachTeil[] = await Promise.all(runde1.map(async (r1): Promise<FachTeil> => {
       const { fach } = r1;
@@ -317,7 +320,7 @@ export class Koordinator {
         const beleg = bildeBeleg({ art: "liste", koordinator: this.deps.eigenesFach, gruppen: [gruppenKey], personen: [...personen, ...kuerzel] }, this.env());
         return this.deps.tor(fach, {
           methode: "POST", pfad: "/personen", fristMs: TEILFRIST_MS, header: kopf,
-          body: { gruppe: gruppenKey, koordinator: this.deps.eigenesFach, personen, kuerzel, beleg, warte: WARTE_FACH_MS },
+          body: { gruppe: gruppenKey, koordinator: this.deps.eigenesFach, personen, kuerzel, klasse, beleg, warte: WARTE_FACH_MS },
         });
       }));
       return teilAusAntworten(fach, antworten, nichtUeberIserv);
@@ -373,7 +376,7 @@ export class Koordinator {
     }
     if (nichtPruefbar) throw new HttpError(503, "Ein Fach ist gerade nicht erreichbar. Bitte später erneut versuchen.", { code: "ueberlastet" });
 
-    const teile = await this.klassenDaten(a, gruppenKey, runde1, { personen: kinder.flatMap((k) => (k.personId ? [k.personId] : [])), kuerzel });
+    const teile = await this.klassenDaten(a, gruppenKey, runde1, { personen: kinder.flatMap((k) => (k.personId ? [k.personId] : [])), kuerzel }, v.personen);
     const kal = await this.kalender(a);
     const jetzt = this.uhr();
     return { antwort: fuehreBoegenZusammen({ klasse: { gruppenKey, ...info }, heute: tagVon(jetzt), stand: jetzt, kalender: kal, teile, kinder }), kinder };
@@ -454,9 +457,32 @@ export class Koordinator {
     return { ...fuehreKindZusammen({ personId, nurFach: null, heute: tagVon(jetzt), stand: jetzt, kalender: kal, name, teile }), klasse: klasse ? { gruppenKey: klasse, name: null, jahrgang: null } : null };
   }
 
-  /** Kind ohne Konto-Zuordnung: (Fach, users.id), das Recht prüft das Fach (Mitglied einer Klasse der Lehrkraft oder Plattform-Admin) */
+  /**
+   * Recht auf ein Kind ohne Konto-Zuordnung: Sein Fach sagt, in welchen Klassen des Rechts es Mitglied ist (ohne zu rechnen), und mindestens ein Fach sieht die
+   * Lehrkraft noch als Lehrkraft einer dieser Klassen (Dauerprüfung wie bei Klasse und Kind; gefragt werden alle Fächer, sie muss nicht in dem des Kindes
+   * Mitglied sein). Plattform-Admins brauchen nur die Antwort des Fachs.
+   */
+  private async pruefeKindEinesFachs(a: AnsichtAnfrage, fach: string, userId: string): Promise<"ja" | "nein" | "nicht-erreichbar"> {
+    if (!this.faecher().includes(fach)) return "nein";
+    const kopf = this.kopf(a);
+    const r = await this.deps.tor(fach, { methode: "GET", pfad: `/kind-fach/${encodeURIComponent(userId)}`, query: { modus: "anker" }, header: kopf, fristMs: TEILFRIST_MS });
+    if (statusAusAntwort(r) === "nicht-erreichbar") return "nicht-erreichbar";
+    const anker = r.status === 200 ? (r.body as unknown as AnkerAntwort | null) : null;
+    if (anker?.anker !== "ja") return "nein";
+    if (a.b.admin) return "ja";
+    for (const g of anker.gruppen ?? []) {
+      const runde = await this.parallel(this.faecher(), (f) => this.deps.tor(f, { methode: "GET", pfad: `/mitglieder/${encodeURIComponent(g)}`, header: kopf, fristMs: TEILFRIST_MS }));
+      const meldungen = runde.map((x) => (x.status === 200 ? (x.body as unknown as MitgliederAntwort | null)?.lehrkraftIn : null)).filter((l): l is string[] => Array.isArray(l));
+      if (vereinigeDauerpruefung([g], meldungen).length) return "ja";
+    }
+    return "nein";
+  }
+
+  /** Kind ohne Konto-Zuordnung: (Fach, users.id), das Recht prüft `pruefeKindEinesFachs` */
   async kindEinesFachs(a: AnsichtAnfrage, fach: string, userId: string): Promise<KindGesamt> {
-    if (!this.faecher().includes(fach)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
+    const recht = await this.pruefeKindEinesFachs(a, fach, userId);
+    if (recht === "nicht-erreichbar") throw new HttpError(503, "Das Fach ist gerade nicht erreichbar. Bitte später erneut versuchen.", { code: "ueberlastet" });
+    if (recht === "nein") throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     const r = await this.deps.tor(fach, { methode: "GET", pfad: `/kind-fach/${encodeURIComponent(userId)}`, query: { warte: String(WARTE_FACH_MS) }, header: this.kopf(a), fristMs: TEILFRIST_MS });
     const teil = teilAusAntworten(fach, [r], 0);
     if (teil.status === "nicht-erreichbar") throw new HttpError(503, "Das Fach ist gerade nicht erreichbar. Bitte später erneut versuchen.", { code: "ueberlastet" });
@@ -466,11 +492,9 @@ export class Koordinator {
     return fuehreKindZusammen({ personId: null, nurFach: { fach, kindId: userId }, heute: tagVon(jetzt), stand: jetzt, kalender: kal, name: null, teile: [teil] });
   }
 
-  /** Gehört das Kind ohne Konto-Zuordnung zu einer Klasse der Lehrkraft (oder ist sie Plattform-Admin)? Das Fach entscheidet, ohne zu rechnen. */
+  /** Gehört das Kind ohne Konto-Zuordnung zu einer Klasse der Lehrkraft (oder ist sie Plattform-Admin)? Ohne zu rechnen. */
   async kindEinesFachsErlaubt(a: AnsichtAnfrage, fach: string, userId: string): Promise<boolean> {
-    if (!this.faecher().includes(fach)) return false;
-    const r = await this.deps.tor(fach, { methode: "GET", pfad: `/kind-fach/${encodeURIComponent(userId)}`, query: { modus: "anker" }, header: this.kopf(a), fristMs: TEILFRIST_MS });
-    return r.status === 200 && (r.body as AnkerAntwort | null)?.anker === "ja";
+    return (await this.pruefeKindEinesFachs(a, fach, userId)) === "ja";
   }
 
   // --- Schule (Paket 12) ----------------------------------------------------------------------------------------------------------

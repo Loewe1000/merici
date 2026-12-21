@@ -23,6 +23,7 @@ export interface KennzahlenKapitel {
 }
 
 export interface KennzahlenHausaufgaben {
+  /** pünktlich, spät und versäumt zusammen; heute fällige, noch offene zählen erst morgen (sie stehen in `laufend`) */
   faellig: number;
   puenktlich: number;
   spaet: number;
@@ -61,6 +62,8 @@ export interface FachKennzahlen {
   staerken: string[];
   luecken: string[];
   hausaufgaben: KennzahlenHausaufgaben;
+  /** Hausaufgaben mit Termin in den letzten 4 Wochen des Zeitraums, gezählt wie `hausaufgaben` (Grundlage von A4) */
+  hausaufgaben4Wochen: { faellig: number; versaeumt: number };
   /** Verlauf: Aufgaben je Woche (Montag) */
   wochen: { ab: string; aufgaben: number; uebungstage: number }[];
   kurse?: KennzahlenKurse;

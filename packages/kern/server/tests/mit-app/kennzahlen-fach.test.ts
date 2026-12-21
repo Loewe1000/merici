@@ -14,6 +14,7 @@ import { provisionUser, type ProvisioningOptions } from "@app/server/provisionin
 import { buildStudents, classCtx, kidCtx, listCtx, resolveRange } from "@app/server/lernstand.ts";
 import { ALL_CHAPTERS } from "@app/src/shared/lernstand.ts";
 import "@app/server/kennzahlen.app.ts";
+import { fuehreKlasseZusammen, kalenderAusFerien } from "../../kennzahlen/zusammenfuehren.ts";
 import { berechneKind, berechneKlasse, berechneListe, berechneSchule, berechneSchuleKlasse, einsatzBeginn, fachGenutzt, opakerSchluessel } from "../../kennzahlen/fach.ts";
 import { kennzahlenQuellen } from "../../kennzahlen/quelle.ts";
 import { MIN_ZELLE } from "../../../src/shared/kennzahlen.ts";
@@ -81,7 +82,7 @@ test("berechneKlasse stimmt mit buildStudents überein (Aufgaben, sicher, geübt
       assert.equal(z.themen.geuebt, zeile.practiced, `geübt von ${zeile.name}`);
       assert.equal(z.themen.geuebt + z.themen.offen, zeile.total);
       assert.deepEqual(z.hausaufgaben, {
-        faellig: zeile.homework.due, puenktlich: zeile.homework.onTime, spaet: zeile.homework.late, versaeumt: zeile.homework.missed, laufend: zeile.homework.running,
+        faellig: zeile.homework.onTime + zeile.homework.late + zeile.homework.missed, puenktlich: zeile.homework.onTime, spaet: zeile.homework.late, versaeumt: zeile.homework.missed, laufend: zeile.homework.running,
         naechsteFrist: z.hausaufgaben.naechsteFrist,
       }, `Hausaufgaben von ${zeile.name}`);
       assert.equal(z.lerneinheiten.aufgaben, zeile.tasks);
@@ -104,6 +105,34 @@ test("berechneKlasse stimmt mit buildStudents überein (Aufgaben, sicher, geübt
     assert.equal(klasse.kinder.find((k) => k.kindId === w.ids.cleo)!.kennzahlen.letzteAktivitaet, null);
     assert.ok(klasse.genutzt.genutzt, "Zuweisungen vorhanden: Fach im Einsatz");
     assert.equal(klasse.verknuepfungsgrad, null, "ohne Konto-Zuordnung nicht ermittelt");
+  } finally { w.close(); }
+});
+
+test("Hausaufgaben: heute fällige, noch offene senken keine Quote; die letzten 4 Wochen stehen getrennt vom Schuljahr", () => {
+  const w = welt();
+  try {
+    const tag = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("sv-SE");
+    const range = { from: tag(100), to: tag(0) };
+    zuweisung(w.db, "heute", w.k.a, "a", w.teacher, tag(0));
+    zuweisung(w.db, "neu", w.k.a, "b", w.teacher, tag(4));
+    zuweisung(w.db, "grenze", w.k.a, "b", w.teacher, tag(27));
+    zuweisung(w.db, "alt", w.k.a, "c", w.teacher, tag(40));
+    runde(w.db, w.ids.anna, "b", tageZurueck(5), { zuweisung: "neu", korrekt: 6, gesamt: 6 });
+    const klasse = berechneKlasse(classCtx(w.db, catalog, [], w.k.a), range, { fach: FACH });
+    const anna = klasse.kinder.find((k) => k.kindId === w.ids.anna)!.kennzahlen;
+    const { naechsteFrist, ...zahlen } = anna.hausaufgaben;
+    assert.deepEqual(zahlen, { faellig: 3, puenktlich: 1, spaet: 0, versaeumt: 2, laufend: 1 }, "„heute“ läuft noch");
+    assert.equal(naechsteFrist, tag(0));
+    assert.deepEqual(anna.hausaufgaben4Wochen, { faellig: 2, versaeumt: 1 }, "ohne „alt“ und ohne „heute“");
+    // dieselbe Quote in der Zusammenfassung der Klasse und in den Schulzahlen
+    const kinder = klasse.kinder.filter((k) => k.kindId === w.ids.anna);
+    const gesamt = fuehreKlasseZusammen({
+      gruppenKey: "g", name: "5a", jahrgang: 5, heute: tag(0), stand: 1, kalender: kalenderAusFerien([]),
+      teile: [{ fach: FACH, status: "ok", genutzt: { genutzt: true, zuweisungen: 4, kinderMitAktivitaet: 1 }, kinder, nichtUeberIserv: 0 }],
+    });
+    assert.equal(gesamt.zusammenfassung[0]!.hausaufgabenPuenktlich, 1 / 3);
+    const schule = berechneSchuleKlasse(classCtx(w.db, catalog, [], w.k.a), range, { fach: FACH, iservKey: null, jahrgang: 5 });
+    assert.deepEqual(schule.haKind![opakerSchluessel(FACH, w.ids.anna)], [3, 1, 0, 2]);
   } finally { w.close(); }
 });
 

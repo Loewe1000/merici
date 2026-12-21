@@ -353,6 +353,13 @@ test("Export der Klasse mit pseudo: Nummern statt Namen, die Nummern folgen dem 
   assert.equal(nr.get("p-3"), "Kind 03");
   const ohne = alsCsv(klasseBlaetter(klasse, { pseudo: false }));
   assert.match(ohne, /Anna Zander/);
+  // die Gruppe heißt oft schon „Klasse7a“: im Kopf wie im Druck „Klasse 7a“, nie „Klasse Klasse7a“
+  for (const name of ["7a", "Klasse7a", "Klasse 7a"]) {
+    const kopf = alsCsv(klasseBlaetter({ ...klasse, name }, { pseudo: false }));
+    assert.match(kopf, /Fächerübergreifende Ansicht, Klasse 7a\r\n"?Klasse 7a, Stand /, name);
+    assert.doesNotMatch(kopf, /Klasse ?Klasse|Klasse7a/, name);
+  }
+  assert.match(alsCsv(klasseBlaetter({ ...klasse, name: null }, { pseudo: false })), /Fächerübergreifende Ansicht\r\n"?Stand /);
   assert.doesNotMatch(ohne, /\n=HYPERLINK|;=HYPERLINK|^=HYPERLINK/m, "Formelanfänge werden entschärft");
   assert.equal(csvFeld("=1+1"), "'=1+1");
   assert.equal(csvFeld("a;b"), '"a;b"');

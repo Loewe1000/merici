@@ -17,7 +17,7 @@ export const REGELN = {
   a2Schultage: 20,
   /** A3: mindestens so viele sichere „noch schwierig“-Übungen in einem Fach (Regel „noch schwierig“ aus dem Fach) */
   a3Luecken: 1,
-  /** A4: Quote versäumt/fällig mindestens 50 Prozent bei mindestens 4 fälligen */
+  /** A4: Quote versäumt/fällig mindestens 50 Prozent bei mindestens 4 fälligen in den letzten 4 Wochen */
   a4Quote: 0.5,
   a4Faellig: 4,
   /** A5: aktive Tage der letzten 2 Schulwochen unter 30 Prozent des Mittels der 6 davor (mindestens 6 aktive Tage davor) */
@@ -131,14 +131,13 @@ export function a3(e: KindEingabe): FachHinweis[] {
     .map((f) => hinweis("A3", e.kindId, f.fach, false, `Noch schwierig: ${f.kennzahlen!.luecken[0]}`));
 }
 
-/** A4: Hausaufgaben versäumt, über alle eingesetzten Fächer als Quote (nie absolute Zahl) */
+/** A4: Hausaufgaben der letzten 4 Wochen versäumt, über alle eingesetzten Fächer als Quote (nie absolute Zahl) */
 export function a4(e: KindEingabe): FachHinweis | null {
   const fs = eingesetzt(e).filter((f) => f.kennzahlen);
-  const summe = (feld: keyof KennzahlenHausaufgaben) => fs.reduce((n, f) => n + (Number(f.kennzahlen!.hausaufgaben[feld]) || 0), 0);
-  const faellig = summe("faellig");
-  const versaeumt = summe("versaeumt");
+  const faellig = fs.reduce((n, f) => n + f.kennzahlen!.hausaufgaben4Wochen.faellig, 0);
+  const versaeumt = fs.reduce((n, f) => n + f.kennzahlen!.hausaufgaben4Wochen.versaeumt, 0);
   if (faellig < REGELN.a4Faellig || versaeumt / faellig < REGELN.a4Quote) return null;
-  return hinweis("A4", e.kindId, null, false, `${versaeumt} von ${faellig} fälligen Hausaufgaben versäumt`);
+  return hinweis("A4", e.kindId, null, false, `${versaeumt} von ${faellig} fälligen Hausaufgaben in den letzten 4 Wochen versäumt`);
 }
 
 /** aktive Tage der Schulwochen `wochen` (Montage) eines Fachs, alle Arten */
@@ -190,7 +189,7 @@ const KLASSENTEXT: Record<string, string> = {
   A1: "Seit längerem in keinem Fach geübt, in der ganzen Klasse",
   A2: "Ein Fach ruht in der ganzen Klasse",
   A3: "In der ganzen Klasse in einem Thema noch schwierig",
-  A4: "Hausaufgaben in der ganzen Klasse oft versäumt",
+  A4: "Hausaufgaben in den letzten 4 Wochen in der ganzen Klasse oft versäumt",
   A5: "Rückgang in der ganzen Klasse",
   A6: "In einem Fach haben sich viele Kinder noch nicht angemeldet",
   A8: "Viele Kinder üben jede Woche",

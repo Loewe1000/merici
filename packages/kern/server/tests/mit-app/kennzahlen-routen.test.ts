@@ -344,6 +344,28 @@ test("Runde 3: Liste mit Beleg, ohne Beleg nur eigene Mitglieder (keine-berechti
   });
 });
 
+test("Fach im Einsatz für eine Klasse: Ein Kind in einer fremden Lerngruppe zählt nicht, ab 5 Kindern der Klasse zählt sie, auch bei einer Auswahl; einzelne Kinder wie bisher", async () => {
+  await mitUmgebung({}, async () => {
+    const w = await welt();
+    try {
+      // eine AG mit einer Zuweisung; in 6a hat das Fach selbst nichts zugewiesen und nur ein Kind war aktiv
+      run(w.db, "INSERT INTO classes (id, name, grade, source, created_at) VALUES ('ag', 'AG', 6, 'manual', ?)", new Date().toISOString());
+      run(w.db, "INSERT INTO assignments (id, class_id, block_id, level, count, created_by, created_at) VALUES ('ag1', 'ag', 'a', 1, 6, ?, ?)", w.t.ada, new Date().toISOString());
+      const inAg = (id: string) => run(w.db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) VALUES ('ag', ?, 'student', 'iserv', ?)", id, new Date().toISOString());
+      const alle = [w.p.f1!, w.p.f2!, w.p.f3!, w.p.f4!, w.p.f5!];
+      const genutzt = async (personen: string[]) => (await json(await w.ruf("/personen", { methode: "POST", cookie: w.cookie.ada, body: { gruppe: w.KEY.a6, koordinator: EIGENES, personen, klasse: alle } }))).genutzt.genutzt as boolean;
+      inAg(w.k.f1);
+      assert.equal(await genutzt(alle), false, "ein Kind der Klasse in der AG");
+      assert.equal((await json(await w.ruf(`/kind/${w.p.f1}`, { cookie: w.cookie.ada }))).genutzt.genutzt, true, "für das Kind selbst zählt die AG");
+      for (const id of [w.k.f2, w.k.f3, w.k.f4]) inAg(id);
+      assert.equal(await genutzt(alle), false, "vier Kinder");
+      inAg(w.k.f5);
+      assert.equal(await genutzt(alle), true, "fünf Kinder");
+      assert.equal(await genutzt([w.p.f1!]), true, "die Auswahl eines Kindes ändert daran nichts");
+    } finally { w.close(); }
+  });
+});
+
 test("Schule: nur Plattform-Admin und schulzahlen, Zellen unter 5 Kindern zusammengefasst, Mengen nur mit opaken Schlüsseln, zweite Abfrage aus der Speicherschicht", async () => {
   await mitUmgebung({}, async () => {
     const w = await welt();

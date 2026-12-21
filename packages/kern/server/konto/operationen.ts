@@ -140,7 +140,8 @@ export interface TrennenErgebnis {
  * und die der übrigen Fach-Personen kommen als „getrennt“ auf die Sperrliste, der Login verknüpft sie nie wieder. Beide Personen bekommen
  * die Abmelde-Marke, und die Konto-Sitzungen der alten Person werden gelöscht: Eine Sitzung, die ausgestellt wurde, als beide Fach-Personen
  * als eine galten, soll nicht weiter in beide Fächer führen (sonst bliebe genau der Zugriff, den das Trennen beenden soll). Die Fach-Sitzungen
- * im Fach selbst gelten bis zur Marke weiter und enden mit ihr beim nächsten Laden. Fach-Tabellen bleiben unberührt.
+ * im Fach selbst gelten bis zur Marke weiter und enden mit ihr beim nächsten Laden. Auch alle Anmeldecodes beider Seiten werden zurückgezogen
+ * (für alle Fächer und alte je Fach): Die Karte des einen Kindes öffnete sonst danach das Konto des anderen. Sonst bleiben Fach-Tabellen unberührt.
  */
 export function trennen(roh: KontoRoh, ziel: { fach: string; userId: string }, opt: Basis<TrennenErgebnis> = {}): TrennenErgebnis {
   const jetzt = opt.jetzt ?? new Date().toISOString();
@@ -153,6 +154,9 @@ export function trennen(roh: KontoRoh, ziel: { fach: string; userId: string }, o
     const abgetrennt = alle_.find((f) => f.fach === ziel.fach && f.userId === ziel.userId)!;
     const verbleibend = alle_.filter((f) => f !== abgetrennt);
     const altRow = person(roh, alt)!;
+
+    // vor dem Umhängen, solange beide Seiten an dieser Person hängen: So sind auch die alten Codes je Fach beider Fach-Personen erfasst
+    zieheAlleKontoCodesZurueck(roh, alt, { jetzt, audit: true, handelnd: opt.handelnd });
 
     // neue Person erbt den Zustand (eine gesperrte Person wird durch Trennen nicht frei)
     const neu = crypto.randomUUID();

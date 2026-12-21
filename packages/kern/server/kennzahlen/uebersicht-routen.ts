@@ -35,6 +35,7 @@ import { BOGEN_MAX_KINDER, MAX_KLASSEN_KURZ, type ElternabendAntwort, type Gespr
 import { profil } from "../../src/shared/profil.ts";
 import { klasseKurz } from "../../src/ui/uebersicht/bogen-logik.ts";
 import { blattSperre } from "../../src/ui/uebersicht/elternabend-logik.ts";
+import { klassenAnzeige } from "../../src/ui/uebersicht/text.ts";
 import { BESETZT_SEKUNDEN, BESETZT_TEXT, istDatenbankBesetzt } from "../db-besetzt.ts";
 import { HttpError, readJson } from "../errors.ts";
 import { fachSchluessel } from "../fach-db/fach-database.ts";
@@ -255,7 +256,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     if (!istAnkreuzbar(gruppenKey)) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "nicht-gefunden" });
     geoeffnet();
     const info = klassenInfos(db, [gruppenKey]).get(gruppenKey);
-    return exportiere(c, b, gegenstandKlasse(gruppenKey), `Klasse ${info?.name ?? "ohne Namen"}`,
+    return exportiere(c, b, gegenstandKlasse(gruppenKey), info?.name ? klassenAnzeige(info.name, info.jahrgang) : "Klasse ohne Namen",
       (a) => koordinator.klasse(a, gruppenKey, { name: info?.name ?? null, jahrgang: info?.jahrgang ?? null }),
       (g, pseudo) => klasseBlaetter(g, { pseudo }));
   });

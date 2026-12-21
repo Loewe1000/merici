@@ -26,7 +26,7 @@ import { AusfallHinweis } from "./Ausfall";
 import { Offen } from "./Offen";
 import { fachZuordnungenQuelle, verwaltungIch, VERWALTUNG_KONTO_QUELLE, VERWALTUNG_UEBERSICHT_QUELLE, VERWALTUNG_UEBERSICHT_QUELLE_ADMIN, VERWALTUNG_VERSION_QUELLE } from "./quelle";
 import { RollenSeite } from "./Rollen";
-import { MeinZugang } from "./MeinZugang";
+import { MeinKontoLink, MeinZugang } from "./MeinZugang";
 import { EinstellungenSeite } from "./Einstellungen";
 import { SchuljahrSeite } from "./Schuljahr";
 import { Reiterleiste, sichtbareReiter, type Bereich, type ReiterInfo } from "./Reiterleiste";
@@ -292,7 +292,7 @@ function FachTeil({ ich, fach }: { ich: VerwaltungIch; fach?: string }) {
   );
 }
 
-function Hinweis({ titel, text, zurueck = { href: verwaltungHref.start(), label: "Zur Verwaltung" } }: { titel: string; text: string; zurueck?: { href: string; label: string } }) {
+function Hinweis({ titel, text, zurueck = { href: verwaltungHref.start(), label: "Zur Verwaltung" } }: { titel: string; text: ReactNode; zurueck?: { href: string; label: string } }) {
   return (
     <main className="page vw-mitte-seite">
       <div className="vw-karte vw-mitte">
@@ -378,7 +378,7 @@ export function Inhalt({ ich, ziel }: { ich: VerwaltungIch; ziel: VerwaltungsZie
   const menue = menueDesZiels(ziel);
   // Der Antrag allein öffnet die Übersichten nicht und steht nicht im Menü. Wer über die alte Adresse „Alle Fächer“ im Fach kommt, liest hier den Stand.
   if (menue === "uebersicht" && !ich.menue.includes(menue) && ich.antragOffen) {
-    return <Hinweis titel="Der Antrag ist eingegangen" text="Sobald er bestätigt ist, steht „Klassen und Kinder“ hier im Menü. Der Stand steht in jedem Fach in „Mein Konto“." />;
+    return <Hinweis titel="Der Antrag ist eingegangen" text={<>Sobald er bestätigt ist, steht „Klassen und Kinder“ hier im Menü. Der Stand steht in jedem Fach in <MeinKontoLink ich={ich} />.</>} />;
   }
   if (menue && !eintragErlaubt(menue, ich)) {
     // Gesprächsbogen und Klassenblatt nennen den Grund, alle anderen Bereiche nur das fehlende Recht

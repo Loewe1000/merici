@@ -13,7 +13,7 @@ export function kz(fach: string, teil: Partial<FachKennzahlen> & { tage?: string
     ohneHilfe: 5, richtig: 8, aktiveTage: tage.length, letzteAktivitaet: [...tage].sort().at(-1) ?? null,
     aktivitaet: { tage: tage.length, letzterTag: [...tage].sort().at(-1) ?? null, wochen: [...wochen].sort().map((ab) => ({ ab, tage: tage.filter((t) => montag(t) === ab).length })), letzteTage: [...tage].sort() },
     wochenziel: { ziel: 2, erreicht: 0, serie: 0 }, themen: { geuebt: 1, sicher: 0, hilfe: 0, offen: 1 }, kapitel: [], staerken: [], luecken: [],
-    hausaufgaben: { faellig: 2, puenktlich: 1, spaet: 1, versaeumt: 0, laufend: 0, naechsteFrist: null },
+    hausaufgaben: { faellig: 2, puenktlich: 1, spaet: 1, versaeumt: 0, laufend: 0, naechsteFrist: null }, hausaufgaben4Wochen: { faellig: 2, versaeumt: 0 },
     wochen: [...wochen].sort().map((ab) => ({ ab, aufgaben: 5, uebungstage: 1 })),
     lob: { gesendet: 0 }, anmeldung: { nieAngemeldet: false, letzteAnmeldung: "2026-10-01T08:00:00Z" }, lerneinheiten: { aufgaben: 40, kursLevel: 3 },
     ...rest,

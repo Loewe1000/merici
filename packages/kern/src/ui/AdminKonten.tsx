@@ -1170,7 +1170,7 @@ function PersonenListe({ liste, busy, auswahlZuruecksetzen, filter, onAuskunft, 
       {frage?.art === "trennen" && (
         <ConfirmDialog
           title="Fach-Person trennen?"
-          text={`${zuordnungText(frage.zuordnung)} wird von diesem Konto gelöst und bekommt ein eigenes. Das Paar wird nie wieder automatisch verbunden. Die Daten in den Fächern bleiben unverändert.`}
+          text={`${zuordnungText(frage.zuordnung)} wird von diesem Konto gelöst und bekommt ein eigenes. Das Paar wird nie wieder automatisch verbunden. Anmeldecodes beider Seiten gelten danach nicht mehr, bitte neue ausstellen. Die Daten in den Fächern bleiben unverändert.`}
           confirmLabel="Trennen" danger onCancel={() => setFrage(null)}
           onConfirm={() => { const z = frage.zuordnung; setFrage(null); setAuswahl([]); onTrennen(z); }}
         />

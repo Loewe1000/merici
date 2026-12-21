@@ -76,7 +76,9 @@ export function berechneKind(ctx: Ctx, kidId: string, range: QuelleZeitraum, opt
     aktivitaet: { tage: sortiert.length, letzterTag: sortiert.at(-1) ?? null, wochen: aktiv, letzteTage: sortiert.filter((t) => t >= plusTage(range.to, -27)) },
     wochenziel: roh.wochenziel,
     themen: roh.themen, kapitel: roh.kapitel, staerken: roh.staerken, luecken: roh.luecken,
-    hausaufgaben: roh.hausaufgaben, wochen,
+    // Nenner aller Quoten: Hausaufgaben mit Ergebnis. Die Fächer zählen auch heute fällige, noch laufende als fällig, das senkte „pünktlich“ vor der Zeit
+    hausaufgaben: { ...roh.hausaufgaben, faellig: roh.hausaufgaben.puenktlich + roh.hausaufgaben.spaet + roh.hausaufgaben.versaeumt },
+    hausaufgaben4Wochen: roh.hausaufgaben4Wochen, wochen,
     lob: roh.lob, anmeldung: roh.anmeldung,
     // Kurs-Level getrennt von den Aufgaben, nie in `aufgaben`
     lerneinheiten: { aufgaben: roh.aufgabenZugewiesen + roh.aufgabenFrei, kursLevel: opt.zusatz?.kursLevel ?? 0 },
