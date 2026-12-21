@@ -28,6 +28,8 @@ export interface SessionOptions {
   secure: boolean;
   /** feste Sitzung ohne Verlängerung (Anmeldung per Code, kern/server/login-codes.ts) */
   fixed?: boolean;
+  /** spätestes Ende (Zeitpunkt in ms), z. B. Ablauf des Codes: genau, unabhängig davon, wie viel Zeit seit der Rechnung vergangen ist */
+  bis?: number;
 }
 
 function hashId(id: string): string {
@@ -48,13 +50,14 @@ function writeCookie(c: Context, id: string, options: SessionOptions) {
 export function createSession(db: Db, c: Context, userId: string, options: SessionOptions): string {
   const id = crypto.randomBytes(32).toString("base64url");
   const now = new Date();
+  const ende = Math.min(now.getTime() + options.days * DAY, options.bis ?? Infinity);
   const idHash = hashId(id);
   run(
     db,
     "INSERT INTO sessions (id_hash, user_id, created_at, expires_at, renewed_at, sliding) VALUES (?, ?, ?, ?, ?, ?)",
-    idHash, userId, now.toISOString(), new Date(now.getTime() + options.days * DAY).toISOString(), now.toISOString(), options.fixed ? 0 : 1,
+    idHash, userId, now.toISOString(), new Date(ende).toISOString(), now.toISOString(), options.fixed ? 0 : 1,
   );
-  writeCookie(c, id, options);
+  writeCookie(c, id, options.bis === undefined ? options : { ...options, days: Math.max(0, ende - now.getTime()) / DAY });
   return idHash;
 }
 

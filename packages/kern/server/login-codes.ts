@@ -547,7 +547,7 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
       destroySession(db, c, session);
       run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), kind);
       const bis = Math.min(now + CODE_SESSION_HOURS * 60 * 60 * 1000, Date.parse(rueckfall.laeuftAb));
-      const fachHash = createSession(db, c, kind, { days: (bis - now) / (24 * 60 * 60 * 1000), secure: session.secure, fixed: true });
+      const fachHash = createSession(db, c, kind, { days: (bis - now) / (24 * 60 * 60 * 1000), bis: Date.parse(rueckfall.laeuftAb), secure: session.secure, fixed: true });
       // zum Code vermerkt: Zieht die Lehrkraft ihn zurück, endet auch diese Fach-Sitzung (codeFachSitzungVerworfen)
       kontoPruefung(() => merkeCodeFachSitzung(rk, fachHash, rueckfall.codeId, new Date(bis).toISOString()));
       kontoPruefung(() => vermerkeKontoCodeNutzung(rk, rueckfall.codeId, new Date(now)));
@@ -564,10 +564,11 @@ export function loginCodeRoutes({ db, secret, session, trustProxyHops, logoFile 
     destroySession(db, c, session);
     run(db, "UPDATE users SET has_logged_in = 1, last_login_at = ? WHERE id = ?", nowIso(), user.id);
     // 12 Stunden; mit Leerlauf-Frist, Haken oder App und einem Dauercode so lange wie eine Konto-Sitzung, nie länger als der Code (Paket 19)
-    const bis = ks && redeemed.reusable && codeBleibt(ks, geraet, redeemed.expiresAt)
-      ? Math.min(now + ks.tage * 24 * 60 * 60 * 1000, Date.parse(redeemed.expiresAt))
+    const codeEnde = ks && redeemed.reusable && codeBleibt(ks, geraet, redeemed.expiresAt) ? Date.parse(redeemed.expiresAt) : undefined;
+    const bis = ks && codeEnde !== undefined
+      ? Math.min(now + ks.tage * 24 * 60 * 60 * 1000, codeEnde)
       : now + CODE_SESSION_HOURS * 60 * 60 * 1000;
-    const fachHash = createSession(db, c, user.id, { days: (bis - now) / (24 * 60 * 60 * 1000), secure: session.secure, fixed: true });
+    const fachHash = createSession(db, c, user.id, { days: (bis - now) / (24 * 60 * 60 * 1000), bis: codeEnde, secure: session.secure, fixed: true });
     merkeFachAnmeldung(db, fachHash, geraet);
     // Alter Code je Fach einer Person mit Zuordnung (Paket 15, Nr. 6): zusätzlich eine Konto-Sitzung, damit die Karte gleich in allen Fächern gilt.
     // Beide tragen den Verweis auf den Code: Zieht die Lehrkraft ihn zurück, enden sie (beendeFachCodeSitzungen).
