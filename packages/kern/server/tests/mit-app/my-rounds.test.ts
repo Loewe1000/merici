@@ -136,12 +136,12 @@ test("Stärken: mindestens fünf Aufgaben und fast alle sofort richtig", async (
 
 test("Probearbeit: nur das Ergebnis, auch in der Einzelansicht kein Inhalt; Tests der Lehrkraft erscheinen nicht", async () => {
   const w = world();
-  const id = w.add("anna", { daysAgo: 1, items: mixedResult, codes: ["geheim"], log: logWith("geheim", "99"), mixed: true, title: OWN_TEST_ROUND_TITLE });
+  const id = w.add("anna", { daysAgo: 1, items: mixedResult, codes: ["geheim"], log: logWith("geheim", "eingabe-geheim"), mixed: true, title: OWN_TEST_ROUND_TITLE });
   const data = await w.rounds("anna");
   assert.deepEqual(data.rounds[0].probe, { correct: 3, total: 5 });
   assert.deepEqual([data.rounds[0].items, data.rounds[0].tags], [[], []]);
   const text = await (await w.req("anna", `/api/me/rounds/${id}`)).text();
-  assert.ok(!text.includes("geheim") && !text.includes("99"), text);
+  assert.ok(!text.includes("geheim"), text); // auch „eingabe-geheim“ aus dem Protokoll; keine Zahl suchen, die in einem Zeitstempel stehen kann
   assert.deepEqual(await (await w.req("anna", "/api/me/mistakes/a/geheim")).json(), { example: null });
 
   // Klassentests gibt es nicht in jedem Fach
