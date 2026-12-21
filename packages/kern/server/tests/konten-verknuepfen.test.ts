@@ -38,6 +38,8 @@ const JETZT = "2026-12-14T10:00:00.000Z";
 
 /** Zeichenketten der Testdaten, die in keiner Ausgabe vorkommen dürfen */
 const GEHEIM = ["U1", "U2", "U3", "U8", "U9", "U10", "U11", "U12", "SX", "S4", "sm1", "sp1", "Anna", "Müller", "Mueller", "Meier", "anna.mueller", "Carla", "Schmidt", "Fischer", "demo-teacher", "lokal1", "m1", "p1", "i1", "s1"];
+/** Ausgabe ohne den Pfad des Temp-Ordners: Sein zufälliger Name kann selbst „U8“ oder „s1“ enthalten */
+const ohnePfad = (text: string, ordner: string) => text.replaceAll(ordner, "");
 
 interface Nutzer { fach: string; id: string; sub?: string | null; uuid?: string | null; account?: string | null; name?: string; rolle?: "teacher" | "student"; origin?: string; login?: string | null }
 
@@ -188,7 +190,7 @@ test("konten-inventar: erwartete Zahlen, schreibt nichts, Ausgabe ohne Testdaten
   assert.equal(inv.quer.gruppenMitVerschiedenerSub, 4, "Anna, Ben, Lena und Rolf haben je Fach eine andere sub");
   assert.equal(inv.quer.rang2Paare, 1);
   assert.deepEqual(stand(datei), vorher, "Hauptdatei und -wal bleiben byte-gleich");
-  const text = JSON.stringify(inv);
+  const text = ohnePfad(JSON.stringify(inv), ordner);
   for (const g of GEHEIM) assert.ok(!text.includes(g), `Ausgabe enthält „${g}“`);
 });
 
@@ -218,7 +220,7 @@ test("Trockenlauf: dieselbe Rechnung wie der Echtlauf auf einer Kopie, die Datei
   assert.equal(b.kontoVorherLeer, true);
   assert.equal(b.schemaNeuAngelegt, true);
   assert.deepEqual({ v: b.gegenpruefung.verknuepft, g: b.gegenpruefung.getrennt, t: b.gegenpruefung.teilweise, o: b.gegenpruefung.ohneZuordnung, s: b.gegenpruefung.sollGruppen, z: b.gegenpruefung.zweifelGruppen }, { v: 3, g: 0, t: 0, o: 0, s: 3, z: 1 });
-  const text = JSON.stringify(b);
+  const text = ohnePfad(JSON.stringify(b), ordner);
   for (const g of GEHEIM) assert.ok(!text.includes(g), `Bericht enthält „${g}“`);
 });
 
@@ -299,7 +301,7 @@ test("Echtlauf im Stillstand: Personen, Zuordnungen, Identitäten, Nachweise, Si
   assert.ok(m.every((r) => r.probelauf === 0 && /^[0-9a-f]{64}$/.test(r.tripel_hash)));
   assert.deepEqual(m.map((r) => [r.fach, r.soll_personen, r.zuordnungen, r.verknuepft, r.vorschlaege]), [[null, 11, 16, 3, 2], ["informatik", 1, 1, 1, 0], ["mathe", 3, 7, 3, 2], ["musik", 1, 1, 1, 0], ["physik", 3, 7, 3, 2]]);
   assert.ok(m.every((r) => r.tripel_hash !== undefined));
-  const text = JSON.stringify(b);
+  const text = ohnePfad(JSON.stringify(b), ordner);
   for (const g of GEHEIM) assert.ok(!text.includes(g), `Bericht enthält „${g}“`);
 });
 
@@ -472,7 +474,7 @@ test("konten-pruefen: ohne Konto nichts zu prüfen; nach dem Lauf grün; Nachwei
   assert.ok(g.nachweis && g.nachweis.vergleiche.length === 5 && g.nachweis.vergleiche.every((v) => v.gleich && v.hashGleich));
   assert.deepEqual({ v: g.gegenpruefung.verknuepft, g: g.gegenpruefung.getrennt, t: g.gegenpruefung.teilweise, o: g.gegenpruefung.ohneZuordnung }, { v: 3, g: 0, t: 0, o: 0 });
   assert.equal(g.gegenpruefung.sollFachPersonen, 8);
-  const text = JSON.stringify(g);
+  const text = ohnePfad(JSON.stringify(g), ordner);
   for (const x of GEHEIM) assert.ok(!text.includes(x), `Prüfbericht enthält „${x}“`);
 });
 
@@ -584,7 +586,8 @@ test("merici-daten: konten-inventar, konten-verknuepfen (Trocken- und Echtlauf),
   const inv = cli(ordner, "konten-inventar");
   assert.equal(inv.status, 0, inv.stderr);
   assert.equal(JSON.parse(inv.stdout).quer.kandidaten, 16);
-  for (const g of GEHEIM) assert.ok(!inv.stdout.includes(g), `Inventar enthält „${g}“`);
+  const inventar = ohnePfad(inv.stdout, ordner);
+  for (const g of GEHEIM) assert.ok(!inventar.includes(g), `Inventar enthält „${g}“`);
 
   const bericht = path.join(ordner, "trocken.json");
   const t = cli(ordner, "konten-verknuepfen", "--bericht", bericht);
@@ -609,8 +612,7 @@ test("merici-daten: konten-inventar, konten-verknuepfen (Trocken- und Echtlauf),
   assert.equal(echt.status, 0, echt.stderr);
   assert.match(echt.stdout, /Echtlauf abgeschlossen: 11 Person/);
   assert.ok(fs.readdirSync(path.join(ordner, "backups")).some((n) => n.startsWith("merici-vor-verknuepfen")));
-  // der zufällige Name des Temp-Ordners steht im Bericht und kann selbst „s1“ enthalten
-  const ohneOrdner = echt.stdout.replaceAll(ordner, "");
+  const ohneOrdner = ohnePfad(echt.stdout, ordner);
   for (const g of GEHEIM) assert.ok(!ohneOrdner.includes(g), `Bericht enthält „${g}“`);
 
   const p = cli(ordner, "konten-pruefen");
