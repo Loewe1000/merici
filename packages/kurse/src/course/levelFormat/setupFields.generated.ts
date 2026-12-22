@@ -840,9 +840,10 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "form": "string",
       "werte": [
         "web",
-        "dns"
+        "dns",
+        "dhcp"
       ],
-      "typ": "\"web\" | \"dns\"",
+      "typ": "\"web\" | \"dns\" | \"dhcp\"",
       "doku": ""
     },
     "dnsMax": {
@@ -851,11 +852,23 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "number",
       "doku": ""
     },
+    "eigenerCache": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": ""
+    },
     "erwartet": {
       "pflicht": false,
       "form": "array",
       "typ": "Value[]",
       "doku": "Erwartete Ausgabe (write)."
+    },
+    "frei": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "DHCP: freie Adressen"
     },
     "gesamt": {
       "pflicht": false,
@@ -886,6 +899,12 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "form": "string",
       "typ": "string",
       "doku": ""
+    },
+    "originale": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "number[][]",
+      "doku": "Empfang mit Prüfsumme: die heilen Werte je Paketnummer"
     },
     "pakete": {
       "pflicht": false,
@@ -923,6 +942,12 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "NetzSeite[]",
       "doku": ""
     },
+    "tracker": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Gesperrte Ziele (Filterregel), zugleich die Eingabe des Programms"
+    },
     "unbekannt": {
       "pflicht": false,
       "form": "string",
@@ -934,6 +959,12 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "form": "array",
       "typ": "number[]",
       "doku": ""
+    },
+    "verluste": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "(\"paket\" | \"quittung\")[][]",
+      "doku": "Je Paketnummer: was bei den ersten Sendeversuchen verloren geht"
     },
     "ziele": {
       "pflicht": false,

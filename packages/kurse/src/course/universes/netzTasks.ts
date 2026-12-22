@@ -19,6 +19,7 @@ const routerZwei: NetzZufall = { kind: "router", netze: 2, pakete: 3, paketeMax:
 const routerDrei: NetzZufall = { kind: "router", netze: 3, pakete: 4, paketeMax: 9 };
 const routerNetz: NetzZufall = { kind: "router", netze: 2, pakete: 4, paketeMax: 9, internet: true };
 const routerSperre: NetzZufall = { kind: "router", netze: 2, pakete: 6, paketeMax: 10, internet: true, sperre: true };
+const routerTtl: NetzZufall = { kind: "router", netze: 2, pakete: 6, paketeMax: 9, internet: true, ttl: true };
 const routerTabelle: NetzZufall = { kind: "router", netze: 4, pakete: 6, paketeMax: 10, internet: true, tabelle: true };
 
 const switchProgramm = prog(
@@ -85,7 +86,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     title: "Das erste Paket",
     subtitle: "Absender, Ziel und ein Switch",
     description:
-      "Eine Nachricht reist durchs Netz als Paket mit Absender und Ziel, beide als IP-Adresse wie 192.168.1.20. Du programmierst einen Switch: An jedem Anschluss hängt ein Rechner. Leite das Paket an den Anschluss seines Ziels. 192.168.1.20 ist Ben an Anschluss 2. Ein echter Switch nutzt dafür die MAC-Adresse der Netzwerkkarte, wir nehmen vereinfacht die IP-Adresse.",
+      "Eine Nachricht reist durchs Netz als Paket mit Absender und Ziel, beide als IP-Adresse wie 192.168.1.20. Du programmierst einen Switch, an jedem Anschluss hängt ein Rechner. Leite das Paket an den Anschluss seines Ziels: Es geht an Ben, 192.168.1.20.",
     concept: "Paket, Absender, Ziel, Anschluss",
     difficulty: 1,
     setups: runden(switchZwei, 1, 2, 3),
@@ -115,7 +116,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     title: "Wohin damit?",
     subtitle: "Das Ziel eines Pakets lesen",
     description:
-      "Jetzt wartet ein Paket, und du weißt noch nicht, zu wem es soll. Frage das Ziel mit ziel() ab. Das Ergebnis ist ein Text, zum Beispiel „192.168.1.11“. Mia hängt an Anschluss 1 und hat die Adresse 192.168.1.11. Ben hängt an Anschluss 2 und hat 192.168.1.20. Entscheide mit „wenn … sonst“, welchen Anschluss das Paket bekommt.",
+      "Jetzt weißt du vorher nicht, an wen das Paket geht. Mia (192.168.1.11) hängt an Anschluss 1, Ben (192.168.1.20) an Anschluss 2. Vergleiche „Ziel des Pakets“ und leite es mit „wenn … sonst“ richtig weiter.",
     concept: "Ziel abfragen und vergleichen",
     difficulty: 1,
     setups: runden(switchEins, 4, 5, 6, 7),
@@ -135,7 +136,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     ],
     check: {
       prompt: "Was vergleichst du in der Bedingung?",
-      answer: "Den Text aus ziel() mit der Adresse eines Rechners.",
+      answer: "Das Ziel des Pakets mit der Adresse eines Rechners.",
       distractors: [
         "Die Nummer des Anschlusses mit der Paketnummer.",
         "Den Absender des Pakets mit dem Namen des Rechners.",
@@ -151,7 +152,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     title: "Viele Pakete",
     subtitle: "Eine Warteschlange abarbeiten",
     description:
-      "Im Netz kommen Pakete laufend an und warten in einer Schlange. paket_da() sagt dir, ob noch eins wartet. Nach weiterleiten() rückt das nächste vor. Nun hängen vier Rechner am Switch: Mia (192.168.1.11) an Anschluss 1, Ben (192.168.1.20) an 2, Lea (192.168.1.35) an 3 und Can (192.168.1.42) an 4. Arbeite die ganze Schlange ab.",
+      "Jetzt warten viele Pakete in einer Schlange, und vier Rechner hängen am Switch: Mia (192.168.1.11) an Anschluss 1, Ben (192.168.1.20) an 2, Lea (192.168.1.35) an 3, Can (192.168.1.42) an 4. Leite alle Pakete weiter, solange „Wartet ein Paket?“ wahr ist.",
     concept: "Schleife über wartende Pakete",
     difficulty: 2,
     setups: runden(switchQueue, 8, 9, 10, 11),
@@ -165,8 +166,8 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     solution: switchProgramm,
     hint: "Die Schleife läuft, solange ein Paket wartet. In ihr entscheidest du für jedes Paket einzeln.",
     tips: [
-      "Wiederhole den Entscheidungsteil für jedes Paket, solange paket_da() wahr ist.",
-      "Hole das Ziel am besten einmal in eine Variable und vergleiche sie nacheinander mit den vier Adressen.",
+      "Wiederhole den Entscheidungsteil für jedes Paket, solange „Wartet ein Paket?“ wahr ist.",
+      "Hole das Ziel einmal in eine Variable und vergleiche sie mit den vier Adressen. Nach dem Weiterleiten meint „Ziel des Pakets“ schon das nächste Paket.",
       "Mia 192.168.1.11 geht an Anschluss 1, Ben 192.168.1.20 an 2, Lea 192.168.1.35 an 3 und Can 192.168.1.42 an 4.",
     ],
     check: {
@@ -187,7 +188,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     title: "Adressen zerlegen",
     subtitle: "Netzanteil und Gerätenummer",
     description:
-      "Eine IP-Adresse hat zwei Teile. Der Netzanteil sagt, in welchem Netz ein Rechner steht, die Gerätenummer, welcher Rechner im Netz gemeint ist. Wir nehmen für alle Adressen hier die ersten drei Zahlen als Netzanteil und die letzte als Gerätenummer. Bei 192.168.2.17 ist 192.168.2 das Netz und 17 der Rechner. Lies eine Adresse und gib erst ihren Netzanteil, dann ihre Gerätenummer aus.",
+      "Eine IP-Adresse hat zwei Teile: Bei 192.168.2.17 nennt 192.168.2 das Netz (Netzanteil) und 17 den Rechner darin (Gerätenummer). Lies eine Adresse und gib erst ihren Netzanteil, dann ihre Gerätenummer aus.",
     concept: "Netzanteil und Gerätenummer einer IP-Adresse",
     difficulty: 1,
     setups: runden({ kind: "adresse", aufgabe: "zerlegen" }, 12, 13, 14),
@@ -197,7 +198,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     hint: "Beide Teile gibt es als fertige Bausteine. Du musst nur in der richtigen Reihenfolge ausgeben.",
     tips: [
       "Lies die Adresse einmal in eine Variable und benutze sie für beide Teile.",
-      "Der Baustein für das Netz heißt netzanteil(), der für den Rechner geraeteteil().",
+      "Für das Netz gibt es den Block „Netzanteil von“, für den Rechner „Gerätenummer von“.",
       "Es kommen zwei Ausgaben, der Netzanteil zuerst und die Gerätenummer danach.",
     ],
     check: {
@@ -218,7 +219,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     title: "Switch oder Router?",
     subtitle: "Liegen zwei Rechner im selben Netz?",
     description:
-      "Zwei Rechner im selben Netz erreichen sich über einen Switch. Liegen sie in verschiedenen Netzen, muss ein Router vermitteln. Du bekommst zwei Adressen. Wie eben gilt hier für alle Adressen: Die ersten drei Zahlen sind der Netzanteil. Gib „Switch“ aus, wenn beide denselben Netzanteil haben, sonst „Router“.",
+      "Rechner im selben Netz erreichen sich über einen Switch, zwischen verschiedenen Netzen vermittelt ein Router. Du bekommst zwei Adressen. Gib „Switch“ aus, wenn ihr Netzanteil (die ersten drei Zahlen) gleich ist, sonst „Router“.",
     concept: "Gleiches Netz oder anderes Netz",
     difficulty: 2,
     setups: runden({ kind: "adresse", aufgabe: "gleich" }, 13, 10, 14, 19),
@@ -256,7 +257,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     title: "Der Router",
     subtitle: "Pakete ins richtige Netz schicken",
     description:
-      "Ein Router verbindet Netze. Jeder Anschluss führt in ein anderes Netz. Er liest das Ziel, sieht sich den Netzanteil an und schickt das Paket in das Netz, zu dem dieser Netzanteil gehört. Anschluss 1 führt ins Büro (Netz 192.168.1), Anschluss 2 ins Labor (Netz 192.168.2). Arbeite die ganze Schlange ab.",
+      "Ein Router verbindet Netze: Er liest beim Ziel den Netzanteil und wählt danach den Anschluss. Anschluss 1 führt ins Büro (Netz 192.168.1), Anschluss 2 ins Labor (Netz 192.168.2). Leite alle Pakete der Schlange weiter.",
     concept: "Router wählt den Anschluss nach dem Netzanteil",
     difficulty: 2,
     setups: runden(routerZwei, 19, 20, 21, 22),
@@ -297,7 +298,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     title: "Drei Netze",
     subtitle: "Mehr Anschlüsse, mehr Fälle",
     description:
-      "Der Router bekommt einen dritten Anschluss. Anschluss 1 führt ins Büro (192.168.1), 2 ins Labor (192.168.2) und 3 in die Bibliothek (192.168.3). Jedes Paket in der Schlange gehört in eines dieser drei Netze.",
+      "Der Router bekommt einen dritten Anschluss: 1 führt ins Büro (192.168.1), 2 ins Labor (192.168.2), 3 in die Bibliothek (192.168.3). Leite alle Pakete der Schlange in ihr Netz.",
     concept: "Mehrere Fälle unterscheiden",
     difficulty: 2,
     setups: runden(routerDrei, 23, 24, 25, 26),
@@ -317,14 +318,14 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     ],
     check: {
       prompt: "Warum steht der Netzanteil in einer Variablen?",
-      answer: "Er wird nur einmal berechnet und mehrfach verglichen.",
+      answer: "Sie behält das Netz des Pakets für alle drei Vergleiche.",
       distractors: [
-        "Der Router vergisst ihn sonst nach dem ersten Vergleich.",
-        "Ohne Variable kann ein Paket nicht weitergeleitet werden.",
+        "Der Router vergisst ihn sonst schon beim ersten Vergleich.",
+        "Ohne Variable darf ein Router keine Pakete weiterleiten.",
       ],
       explanation:
-        "Du könntest in jeder Bedingung neu rechnen. Eine Variable macht das Programm kürzer und leichter lesbar. Das Ergebnis ist in beiden Fällen gleich.",
-      misconception: "Variablen sind für das Weiterleiten nötig",
+        "Nach dem Weiterleiten meint „Ziel des Pakets“ schon das nächste Paket. Die Variable hält das Netz des aktuellen Pakets für alle drei Vergleiche fest.",
+      misconception: "„Ziel des Pakets“ meint immer dasselbe Paket",
     },
     requirements: { types: ["while", "if"], extraRounds: 2 },
   },
@@ -333,7 +334,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     title: "Ab ins Internet",
     subtitle: "Die Standardroute",
     description:
-      "Pakete mit unbekanntem Ziel gehen über die Standardroute ins Internet. Anschluss 1 führt ins Büro (192.168.1), Anschluss 2 ins Labor (192.168.2), Anschluss 3 ins Internet. Adressen wie 192.168.x.y sind privat. Geht ein Paket ins Internet, ersetzt der Router den Absender durch seine öffentliche Adresse (NAT). Das musst du hier nicht programmieren.",
+      "Alles, was in kein eigenes Netz gehört, geht über die Standardroute ins Internet. Anschluss 1 führt ins Büro (192.168.1), 2 ins Labor (192.168.2), 3 ins Internet. Leite alle Pakete richtig weiter.",
     concept: "Standardroute für unbekannte Ziele",
     difficulty: 2,
     setups: runden(routerNetz, 27, 28, 29, 30),
@@ -362,7 +363,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
         "Das Internet besteht nur aus einem einzigen Netz.",
       ],
       explanation:
-        "Der Router muss nicht jede Adresse der Welt kennen. Er reicht alles Unbekannte an den nächsten Router weiter, und der macht es genauso, bis das Paket am Ziel ist.",
+        "Der Router muss nicht jede Adresse der Welt kennen. Er reicht alles Unbekannte an den nächsten Router weiter, bis das Paket am Ziel ist. Adressen wie 192.168.x.y sind privat. Nach draußen ersetzt der Router sie durch seine öffentliche Adresse (NAT). Bei Antworten von außen hat er sie in dieser Welt schon auf die private Adresse zurückübersetzt.",
       misconception: "Der Router kennt das ganze Internet",
     },
     requirements: { types: ["while", "if"], extraRounds: 2 },
@@ -372,7 +373,7 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     title: "Gesperrte Absender",
     subtitle: "Pakete verwerfen",
     description:
-      "Ein Router kann Pakete auch aufhalten. Der Absender 203.0.113.66 steht auf der Sperrliste. Seine Pakete verwirfst du mit verwerfen(), egal wohin sie wollen. Alle anderen leitest du wie bisher weiter. Anschluss 1 führt ins Büro (192.168.1), 2 ins Labor (192.168.2) und 3 ins Internet.",
+      "Ein Router kann Pakete auch aufhalten: Der Absender 203.0.113.66 steht auf der Sperrliste, seine Pakete verwirfst du. Alle anderen leitest du weiter, 1 ins Büro (192.168.1), 2 ins Labor (192.168.2), 3 ins Internet.",
     concept: "Absender prüfen und Pakete verwerfen",
     difficulty: 3,
     setups: runden(routerSperre, 31, 32, 33, 34),
@@ -423,14 +424,51 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
     requirements: { types: ["while", "if"], extraRounds: 2 },
   },
   {
+    id: "netz-ttl",
+    title: "Lebenszeit",
+    subtitle: "Die TTL herunterzählen",
+    description:
+      "Jedes Paket hat eine TTL, eine Zahl, die jeder Router um 1 senkt. Bei 0 wirft er es weg, damit kein Paket ewig im Kreis läuft. Verwirf Pakete mit TTL 1 und leite die anderen weiter, 1 ins Büro (192.168.1), 2 ins Labor (192.168.2), 3 ins Internet.",
+    concept: "TTL, Pakete mit begrenzter Lebenszeit",
+    difficulty: 2,
+    setups: runden(routerTtl, 151, 152, 153, 154),
+    available: ["routePacket", "dropPacket", "packetWaiting", "packetTarget", "packetTtl", "netPart", "while", "if", "logic", "set"],
+    starter: prog("while packet_waiting():", "    netz = net_part(packet_target())", ...internetKette),
+    solution: prog(
+      "while packet_waiting():",
+      "    if packet_ttl() == 1:",
+      "        drop_packet()",
+      "    else:",
+      "        netz = net_part(packet_target())",
+      ...internetKette.map((zeile) => "    " + zeile),
+    ),
+    hint: "Prüfe zuerst, ob das Paket hier noch weiterleben darf.",
+    tips: [
+      "Jedes Paket braucht genau eine Aktion, verwerfen oder weiterleiten.",
+      "Der Router zählt die TTL um 1 herunter. Überlege, bei welchem Wert dabei 0 herauskommt.",
+      "Setze die Prüfung mit „TTL des Pakets“ vor die Wahl des Anschlusses und lege das Weiterleiten in das „sonst“.",
+    ],
+    check: {
+      prompt: "Wozu gibt es die TTL?",
+      answer: "Damit kein Paket endlos im Netz herumläuft.",
+      distractors: [
+        "Damit wichtige Pakete schneller ankommen.",
+        "Damit der Inhalt nach einer Zeit geheim ist.",
+      ],
+      explanation:
+        "Sind Routingtabellen falsch eingestellt, kann ein Paket im Kreis laufen. Weil jeder Router die TTL um 1 senkt, ist nach endlich vielen Schritten Schluss. Der Router, der es verwirft, meldet das dem Absender.",
+      misconception: "Die TTL ist eine Zeit in Sekunden bis zur Zustellung",
+    },
+    requirements: { types: ["while", "if"], extraRounds: 2 },
+  },
+  {
     id: "netz-routingtabelle",
     title: "Die Routingtabelle",
     subtitle: "Netze nachschlagen statt festschreiben",
     description:
-      "Jetzt wechseln die Netze an den Anschlüssen in jeder Runde. Der Router hat dafür eine Routingtabelle. Zeile 0 gehört zu Anschluss 1, Zeile 1 zu Anschluss 2 und so weiter. Der letzte Anschluss führt ins Internet. Suche für jedes Paket die passende Zeile. Passt keine, geht es ins Internet.",
+      "Jetzt wechseln die Netze in jeder Runde, der Router liest sie aus seiner Routingtabelle: Zeile 0 gehört zu Anschluss 1, Zeile 1 zu Anschluss 2 und so weiter. Suche für jedes Paket die passende Zeile. Passt keine, geht es ins Internet (letzter Anschluss).",
     concept: "Routingtabelle auslesen",
     difficulty: 3,
-    role: "transfer",
     setups: runden(routerTabelle, 35, 36, 37, 38),
     available: [
       "routePacket",
@@ -478,14 +516,14 @@ const kapitel1 = worldTasks("netz", "welt-netz", [
         "Echte Router lesen ihre Weiterleitung aus einer Tabelle. Ändert ein Administrator die Netze, bekommt der Router neue Zeilen, ohne dass jemand die Software umschreibt.",
       misconception: "Feste Zahlen im Programm sind immer die beste Lösung",
     },
-    requirements: { types: ["while", "for"], extraRounds: 2 },
+    requirements: { types: ["while"], extraRounds: 2 },
   },
   {
     id: "netz-switch-lernt",
     title: "Der Switch lernt",
     subtitle: "Adressen merken, bei Unbekanntem fluten",
     description:
-      "Ein Switch lernt beim Arbeiten, wer wo hängt. Kommt ein Paket an, merkt er sich: Der Absender hängt am Anschluss eingang(). Kennt er das Ziel schon, schickt er das Paket nur dorthin, sonst mit an_alle_weiterleiten() an alle anderen. Baue das mit zwei Listen. Vereinfacht merkt er sich IP-Adressen, ein echter Switch lernt MAC-Adressen.",
+      "Ein Switch lernt selbst, wer wo hängt: Der Absender eines Pakets sitzt am „Eingangsanschluss des Pakets“. Merke dir das in zwei Listen. Kennst du das Ziel schon, schicke das Paket nur dorthin, sonst an alle anderen Anschlüsse.",
     concept: "Adresstabelle lernen, Fluten",
     difficulty: 3,
     role: "challenge",
@@ -554,6 +592,7 @@ const cacheProgramm = prog(
   "        write(server_result())",
 );
 
+const eigenerCache: NetzZufall = { kind: "client", aufgabe: "cache", eigenerCache: true };
 const clientBefehle = ["read", "set", "askDns", "dnsResult", "askServer", "serverResult", "write"];
 
 const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
@@ -562,16 +601,16 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     title: "Das Telefonbuch des Netzes",
     subtitle: "Einen Namen auflösen",
     description:
-      "Rechner finden sich über IP-Adressen, Menschen merken sich Namen. Der DNS-Server ist das Telefonbuch des Netzes. Du fragst ihn nach einem Namen und bekommst die IP-Adresse. Dein Programm ist ein Client, also ein Gerät, das etwas anfragt. Frage mit dns_fragen() nach „www.schule.de“ und gib die Antwort mit dns_antwort() aus.",
+      "Menschen merken sich Namen, Rechner finden sich über IP-Adressen: Der DNS-Server ist das Telefonbuch dazwischen. Dein Programm ist ein Client, also ein Gerät, das etwas anfragt. Frage den DNS-Server nach „www.schule.example“ und gib seine Antwort aus.",
     concept: "DNS, Client",
     difficulty: 1,
     setups: runden({ kind: "client", aufgabe: "dns" }, 43, 44, 45),
     available: ["askDns", "dnsResult", "write"],
-    solution: prog('ask_dns("www.schule.de")', "write(dns_result())"),
+    solution: prog('ask_dns("www.schule.example")', "write(dns_result())"),
     hint: "Erst fragen, dann die Antwort ablesen. Die Antwort gibt es erst nach der Frage.",
     tips: [
-      "dns_fragen() schickt die Frage ab. Dein Name kommt als Text hinein.",
-      "Die Adresse steht danach in dns_antwort(). Gib sie mit „gib … aus“ aus.",
+      "„DNS-Server fragen“ schickt die Frage ab. Der Name kommt als Text hinein.",
+      "Die Adresse steht danach in „Antwort des DNS-Servers“. Gib sie mit „gib … aus“ aus.",
       "Erst die Frage mit dem Namen abschicken, danach die Antwort ausgeben.",
     ],
     check: {
@@ -592,17 +631,17 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     title: "Eine Seite abrufen",
     subtitle: "Erst DNS, dann der Webserver",
     description:
-      "Mit der IP-Adresse kannst du den Webserver anfragen. Du schickst eine Anfrage und bekommst eine Antwort mit dem Inhalt der Seite. Hole die Seite „start“ von „www.schule.de“. Frage zuerst den DNS-Server, dann mit anfragen() den Webserver und gib am Ende die Antwort des Servers aus. Sie steht in antwort().",
+      "Mit der IP-Adresse kannst du den Webserver anfragen, er antwortet mit dem Inhalt der Seite. Hole die Seite „start“ von „www.schule.example“ und gib die Antwort des Servers aus.",
     concept: "Anfrage und Antwort",
     difficulty: 1,
     setups: runden({ kind: "client", aufgabe: "seite" }, 46, 47, 48),
     available: ["askDns", "dnsResult", "askServer", "serverResult", "write"],
-    starter: prog('ask_dns("www.schule.de")'),
-    solution: prog('ask_dns("www.schule.de")', 'ask_server(dns_result(), "start")', "write(server_result())"),
+    starter: prog('ask_dns("www.schule.example")'),
+    solution: prog('ask_dns("www.schule.example")', 'ask_server(dns_result(), "start")', "write(server_result())"),
     hint: "Die Adresse für die Anfrage an den Webserver kommt vom DNS-Server.",
     tips: [
       "Es sind zwei Schritte nacheinander, die Adresse holen und dann die Seite anfragen.",
-      "anfragen() braucht zwei Angaben, die Adresse des Servers und den Namen der Seite.",
+      "„Server … nach Seite … fragen“ braucht zwei Angaben, die Adresse des Servers und den Namen der Seite.",
       "Drei Schritte nacheinander: DNS fragen, mit der Adresse den Webserver anfragen, die Antwort des Servers ausgeben.",
     ],
     check: {
@@ -623,7 +662,7 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     title: "Adresse aus der Leiste",
     subtitle: "Name und Seite kommen vom Nutzer",
     description:
-      "Der Nutzer tippt den Namen und die gewünschte Seite ein. Du bekommst beides als Eingaben, zuerst den Namen, dann die Seite. Hole die Seite und gib sie aus. Die IP-Adresse kennst du erst, nachdem der DNS-Server geantwortet hat.",
+      "Jetzt tippt der Nutzer ein, was er sehen will: Du bekommst als Eingaben zuerst den Namen des Servers, dann die Seite. Hole die Seite und gib sie aus.",
     concept: "Eingaben an Anfragen weitergeben",
     difficulty: 2,
     setups: runden({ kind: "client", aufgabe: "eingabe" }, 49, 50, 51, 52),
@@ -660,46 +699,54 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     title: "Einmal fragen genügt",
     subtitle: "Die Adresse merken",
     description:
-      "Der Nutzer will zwei Seiten vom selben Server sehen. Du bekommst den Namen und danach die beiden Seiten. Die IP-Adresse eines Servers ändert sich dabei nicht. Merke sie dir in einer Variablen und frage den DNS-Server nur einmal. Jede überflüssige Frage kostet Zeit.",
+      "Du bekommst zwei Servernamen und drei Seiten: Die erste und dritte liegen beim ersten Server, die zweite beim anderen. Gib die drei Seiten in dieser Reihenfolge aus. Frage den DNS-Server nur einmal je Name.",
     concept: "Antworten wiederverwenden",
     difficulty: 2,
     setups: runden({ kind: "client", aufgabe: "zweiSeiten" }, 53, 54, 55, 56),
     available: clientBefehle,
     starter: prog(
-      "name = read()",
+      "name_a = read()",
+      "name_b = read()",
       "erste = read()",
       "zweite = read()",
-      "ask_dns(name)",
+      "dritte = read()",
+      "ask_dns(name_a)",
       "ask_server(dns_result(), erste)",
       "write(server_result())",
     ),
     solution: prog(
-      "name = read()",
+      "name_a = read()",
+      "name_b = read()",
       "erste = read()",
       "zweite = read()",
-      "ask_dns(name)",
-      "ip = dns_result()",
-      "ask_server(ip, erste)",
+      "dritte = read()",
+      "ask_dns(name_a)",
+      "ip_a = dns_result()",
+      "ask_dns(name_b)",
+      "ip_b = dns_result()",
+      "ask_server(ip_a, erste)",
       "write(server_result())",
-      "ask_server(ip, zweite)",
+      "ask_server(ip_b, zweite)",
+      "write(server_result())",
+      "ask_server(ip_a, dritte)",
       "write(server_result())",
     ),
-    hint: "Wenn die Adresse einmal da ist, brauchst du den DNS-Server nicht noch einmal.",
+    hint: "„Antwort des DNS-Servers“ enthält immer nur die letzte Antwort.",
     tips: [
-      "Frage den DNS-Server einmal und halte die Adresse in einer Variablen fest.",
-      "Beide Anfragen an den Webserver benutzen dieselbe Variable.",
-      "Nach dem DNS-Schritt kommen zwei Paare aus anfragen() und Ausgabe, jeweils mit ip.",
+      "Eine zweite DNS-Frage überschreibt die erste Antwort. Halte jede Adresse gleich fest.",
+      "Frage beide Namen einmal und merke dir die zwei Adressen in zwei Variablen.",
+      "Danach folgen drei Anfragen mit Ausgabe. Überlege bei jeder, welche der beiden Adressen zu der Seite gehört.",
     ],
     check: {
-      prompt: "Was bringt die Variable für die IP-Adresse?",
-      answer: "Du fragst den DNS-Server nur einmal statt vor jeder Seite.",
+      prompt: "Warum brauchst du für jede Adresse eine eigene Variable?",
+      answer: "Die zweite DNS-Frage überschreibt die erste Antwort.",
       distractors: [
-        "Der Server antwortet dadurch schneller auf jede Seite.",
-        "Die Seiten werden dadurch kleiner und laden schneller.",
+        "Der DNS-Server vergisst den ersten Namen gleich wieder.",
+        "Eine Variable kann nur ein einziges Mal gefüllt werden.",
       ],
       explanation:
-        "Der Name wird nur einmal aufgelöst, die Adresse bleibt in der Variablen. Das spart DNS-Fragen. Wie schnell der Webserver antwortet, bleibt davon unberührt.",
-      misconception: "Gemerkte Werte beschleunigen den Server",
+        "„Antwort des DNS-Servers“ enthält nur die letzte Antwort. Was du später noch brauchst, legst du in einer eigenen Variablen ab. So fragst du jeden Namen nur einmal.",
+      misconception: "Alte Antworten bleiben von allein erhalten",
     },
     requirements: { types: ["write"], extraRounds: 2 },
   },
@@ -708,7 +755,7 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     title: "Viele Seiten",
     subtitle: "Eine Liste abrufen",
     description:
-      "Diesmal sind es mehr Seiten. Die erste Eingabe ist der Name des Servers, die zweite eine Liste der Seiten. Hole alle Seiten der Liste der Reihe nach und gib ihre Inhalte aus. Auch hier genügt eine DNS-Frage.",
+      "Diesmal willst du viele Seiten: Die erste Eingabe ist der Name des Servers, die zweite eine Liste der Seiten. Hole alle der Reihe nach und gib ihre Inhalte aus, mit nur einer DNS-Frage.",
     concept: "Schleife über Anfragen",
     difficulty: 2,
     setups: runden({ kind: "client", aufgabe: "liste" }, 57, 58, 59, 60),
@@ -727,7 +774,7 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     tips: [
       "Eine Zählschleife läuft über alle Stellen der Liste.",
       "Frage den DNS-Server vor der Schleife, die Anfragen an den Webserver gehören hinein.",
-      "In der Schleife fragst du den Server nach seiten[i] und gibst dann antwort() aus.",
+      "In der Schleife fragst du den Server nach dem Element der Liste an Stelle i und gibst dann die Antwort des Servers aus.",
     ],
     check: {
       prompt: "Wo gehört die DNS-Frage in diesem Programm hin?",
@@ -747,7 +794,7 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     title: "Der Zwischenspeicher",
     subtitle: "Was schon da ist, nicht noch einmal holen",
     description:
-      "Wer eine Seite oft besucht, muss sie nicht jedes Mal neu anfragen. Der Browser legt Antworten im Zwischenspeicher ab, im Cache. Vor jeder Anfrage schaut er mit im_cache() nach, ob die Seite schon da ist. Dann holt er sie mit aus_cache(). Sonst fragt er den Server und merkt sich die Antwort mit im_cache_merken(). Die Liste enthält manche Seiten mehrfach. Frage jede Seite höchstens einmal an.",
+      "Ein Browser legt Antworten im Zwischenspeicher (Cache) ab, damit er sie nicht noch einmal holen muss. Die Liste enthält manche Seiten mehrfach. Gib alle Inhalte aus und frage den Server für jede Seite höchstens einmal.",
     concept: "Cache spart Anfragen",
     difficulty: 3,
     setups: runden({ kind: "client", aufgabe: "cache" }, 61, 62, 63, 64),
@@ -786,7 +833,7 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     title: "Den Namen gibt es nicht",
     subtitle: "Wenn DNS keine Adresse kennt",
     description:
-      "Nicht jeder Name existiert, zum Beispiel nach einem Tippfehler. Dann antwortet der DNS-Server „unbekannt“ statt mit einer Adresse. Du bekommst eine Liste von Namen. Hole von jedem die Seite „start“. Kennt der DNS-Server einen Namen nicht, gibst du „unbekannt“ aus und fragst den Webserver gar nicht erst.",
+      "Nach einem Tippfehler kennt der DNS-Server einen Namen nicht und antwortet „unbekannt“. Hole von jedem Namen der Liste die Seite „start“ und gib sie aus. Bei „unbekannt“ gibst du „unbekannt“ aus und fragst den Webserver nicht.",
     concept: "Fehlerfall: unbekannter Name",
     difficulty: 3,
     setups: runden({ kind: "client", aufgabe: "unbekannt" }, 65, 66, 67, 68),
@@ -833,7 +880,7 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     title: "Jetzt bist du der Server",
     subtitle: "Anfragen beantworten",
     description:
-      "Ein Server wartet auf Anfragen und antwortet. anfrage_da() sagt, ob eine Anfrage wartet, gefragt() nennt die Seite. Ist sie gespeichert (gespeichert()), antwortest du mit nachschlagen(), sonst mit „404 Seite nicht gefunden“. Danach rückt die nächste Anfrage vor. Webserver nehmen Anfragen an einem Port an, bei https meist 443. Den brauchst du hier nicht.",
+      "Jetzt bist du der Server: Solange „Wartet eine Anfrage?“ wahr ist, beantwortest du die gefragte Seite. Hat der Server einen Eintrag, sendest du ihn, sonst „404 Seite nicht gefunden“.",
     concept: "Server beantwortet Anfragen",
     difficulty: 2,
     setups: runden({ kind: "server", dienst: "web", anfragen: 6 }, 69, 70, 71, 72),
@@ -850,8 +897,8 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     hint: "Schlage nur nach, wenn es einen Eintrag gibt. Sonst gibt es eine Fehlerantwort.",
     tips: [
       "Jede Anfrage bekommt genau eine Antwort.",
-      "Frage mit gespeichert(), ob der Server die Seite hat, bevor du nachschlägst.",
-      "Gibt es den Eintrag, antworte mit nachschlagen(seite). Sonst antworte mit dem Text 404 Seite nicht gefunden.",
+      "Frage mit „Server hat Eintrag?“, ob es die Seite gibt, bevor du den Eintrag holst.",
+      "Gibt es den Eintrag, sende den „Eintrag des Servers“. Sonst sende den Fehlertext genau wie im Auftrag.",
     ],
     check: {
       prompt: "Wer schickt bei einem Seitenaufruf die Anfrage, wer die Antwort?",
@@ -861,7 +908,7 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
         "Beide schicken immer gleichzeitig beides.",
       ],
       explanation:
-        "Ein Client beginnt das Gespräch mit einer Anfrage, ein Server wartet darauf und antwortet. Gibt es die Seite nicht, antwortet der Server trotzdem, nämlich mit einer Fehlermeldung wie 404.",
+        "Ein Client beginnt das Gespräch mit einer Anfrage, ein Server wartet darauf und antwortet. Gibt es die Seite nicht, antwortet er trotzdem, mit einer Fehlermeldung wie 404. Echte Webserver warten an einem Port auf Anfragen, bei https meist 443.",
       misconception: "Der Server meldet sich von allein beim Client",
     },
     requirements: { types: ["while", "if"], extraRounds: 2 },
@@ -871,7 +918,7 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     title: "Der DNS-Server",
     subtitle: "Auch DNS ist ein Server",
     description:
-      "Auch der DNS-Server ist ein Server. Seine Tabelle ordnet Namen IP-Adressen zu. Die Anfragen fragen hier nach Namen. Antworte mit der gespeicherten Adresse. Kennt der Server den Namen nicht, antwortest du „unbekannt“.",
+      "Auch der DNS-Server ist ein Server, seine Einträge ordnen Namen IP-Adressen zu. Beantworte jede Anfrage mit der gespeicherten Adresse. Kennt der Server den Namen nicht, antwortest du „unbekannt“.",
     concept: "DNS als Server",
     difficulty: 2,
     role: "transfer",
@@ -906,15 +953,70 @@ const kapitel2 = worldTasks("netz", "welt-netz-dienste", [
     requirements: { types: ["while", "if"], extraRounds: 2 },
   },
   {
+    id: "netz-dhcp",
+    title: "Wer bekommt welche Adresse?",
+    subtitle: "Der DHCP-Server",
+    description:
+      "Ein neues Gerät im Netz bittet den DHCP-Server um eine IP-Adresse. Die freien Adressen bekommst du als Liste. Antworte jedem Gerät mit einer freien Adresse, und fragt dasselbe Gerät noch einmal, bekommt es wieder dieselbe.",
+    concept: "DHCP vergibt Adressen",
+    difficulty: 3,
+    setups: runden({ kind: "server", dienst: "dhcp", anfragen: 7 }, 155, 156, 157, 158),
+    available: ["read", "requestWaiting", "requested", "replyWith", "while", "for", "if", "logic", "set", "math", "lists", "append", "item", "length"],
+    starter: prog(
+      "frei = read()",
+      "naechste = 0",
+      "while request_waiting():",
+      "    reply_with(frei[naechste])",
+      "    naechste = naechste + 1",
+    ),
+    solution: prog(
+      "frei = read()",
+      "geraete = []",
+      "adressen = []",
+      "naechste = 0",
+      "while request_waiting():",
+      "    geraet = requested()",
+      "    stelle = -1",
+      "    for i in range(length(geraete)):",
+      "        if geraete[i] == geraet:",
+      "            stelle = i",
+      "    if stelle == -1:",
+      "        reply_with(frei[naechste])",
+      "        geraete.append(geraet)",
+      "        adressen.append(frei[naechste])",
+      "        naechste = naechste + 1",
+      "    else:",
+      "        reply_with(adressen[stelle])",
+    ),
+    hint: "Der Server muss sich merken, welches Gerät welche Adresse bekommen hat.",
+    tips: [
+      "Zwei Listen an gleicher Stelle halten fest, welches Gerät welche Adresse hat.",
+      "Suche das Gerät zuerst in der Geräteliste. Ein Zähler merkt sich, welche freie Adresse als nächste dran ist.",
+      "Ein neues Gerät bekommt die nächste freie Adresse, und beide Listen wachsen. Ein bekanntes bekommt die Adresse an seiner Stelle.",
+    ],
+    check: {
+      prompt: "Was erledigt ein DHCP-Server?",
+      answer: "Er gibt neuen Geräten eine freie IP-Adresse.",
+      distractors: [
+        "Er übersetzt Namen in passende IP-Adressen.",
+        "Er leitet Pakete zwischen den Netzen weiter.",
+      ],
+      explanation:
+        "DHCP vergibt beim Verbinden automatisch eine Adresse, meist nur für eine begrenzte Zeit. Echte Server erkennen ein Gerät an seiner MAC-Adresse und nennen ihm auch Router und DNS-Server. Namen übersetzt DNS, Pakete leitet der Router weiter.",
+      misconception: "Jedes Gerät hat seine IP-Adresse fest eingebaut",
+    },
+    requirements: { types: ["while", "if"], extraRounds: 2 },
+  },
+  {
     id: "netz-cache-selbst",
     title: "Zwischenspeicher selbst gebaut",
     subtitle: "Mit zwei Listen",
     description:
-      "Diesmal gibt es keinen fertigen Zwischenspeicher. Baue ihn selbst aus zwei Listen. In der einen stehen die Namen der schon geholten Seiten, in der anderen deren Inhalte an derselben Stelle. Frage jede Seite höchstens einmal an. Die Eingaben sind wie vorher der Name des Servers und die Liste der Seiten.",
+      "Diesmal gibt es keinen fertigen Zwischenspeicher: Baue ihn aus zwei Listen, eine für die Namen der Seiten, eine für ihre Inhalte an derselben Stelle. Eingaben sind wieder Servername und Seitenliste. Frage jede Seite höchstens einmal an.",
     concept: "Cache mit Listen",
     difficulty: 3,
     role: "challenge",
-    setups: runden({ kind: "client", aufgabe: "cache" }, 77, 78, 79, 80),
+    setups: runden(eigenerCache, 77, 78, 79, 80),
     available: [...clientBefehle, "for", "if", "logic", "length", "lists", "append", "item"],
     starter: prog("name = read()", "seiten = read()", "ask_dns(name)", "ip = dns_result()", "gemerkt = []", "texte = []"),
     solution: prog(
@@ -979,7 +1081,7 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
     title: "Zwei Pakete",
     subtitle: "Eine Nachricht zerlegen",
     description:
-      "Lange Nachrichten passen nicht in ein Paket. Sie werden in Stücke zerlegt, und jedes Stück reist als eigenes Paket mit einer Nummer. Die Nummer hilft dem Empfänger, die Stücke wieder richtig zusammenzusetzen. Deine Nachricht hat sechs Zeichen, ein Paket trägt drei. Sende Paket 1 mit den ersten drei Zeichen und Paket 2 mit den letzten drei.",
+      "Lange Nachrichten werden in Stücke zerlegt, jedes reist als Paket mit einer Nummer. Deine Nachricht hat sechs Zeichen, ein Paket trägt drei. Sende Paket 1 mit den ersten und Paket 2 mit den letzten drei Zeichen.",
     concept: "Nachricht in nummerierte Pakete zerlegen",
     difficulty: 1,
     setups: runden({ kind: "senden", aufgabe: "kurz" }, 81, 82, 83),
@@ -1014,7 +1116,7 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
     title: "Beliebig lange Nachrichten",
     subtitle: "Zerlegen mit einer Schleife",
     description:
-      "Jetzt wechselt die Länge. Die erste Eingabe ist die Nachricht, die zweite die Größe eines Pakets. Die Nachricht lässt sich hier immer ganz aufteilen. Wie viele Pakete es sind, rechnest du aus Länge und Größe aus. Nummeriere die Pakete ab 1 und sende alle.",
+      "Jetzt wechselt die Länge: Eingaben sind die Nachricht und die Größe eines Pakets, es geht immer glatt auf. Sende mit einer Zählschleife alle Pakete, nummeriert ab 1.",
     concept: "Zerlegen in gleich große Stücke",
     difficulty: 2,
     setups: runden({ kind: "senden", aufgabe: "teilbar" }, 84, 85, 86, 87),
@@ -1052,7 +1154,7 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
     title: "Das letzte Paket ist kürzer",
     subtitle: "Wenn die Länge nicht aufgeht",
     description:
-      "Meist geht die Länge nicht auf. Dann bleibt am Ende ein Rest, und das letzte Paket ist kürzer als die anderen. Die Eingaben sind wie vorher die Nachricht und die Größe eines Pakets. Gehe die Nachricht Stück für Stück durch, bis nichts mehr übrig ist. Das Ende eines Stücks darf nie hinter dem Ende der Nachricht liegen.",
+      "Meist bleibt ein Rest, dann ist das letzte Paket kürzer. Eingaben sind wieder Nachricht und Paketgröße. Sende die ganze Nachricht, ohne dass ein Stück über ihr Ende hinausreicht.",
     concept: "Rest beim Zerlegen",
     difficulty: 3,
     setups: runden({ kind: "senden", aufgabe: "rest" }, 88, 89, 90, 91),
@@ -1106,7 +1208,7 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
     title: "Pakete empfangen",
     subtitle: "Die Stücke zusammensetzen",
     description:
-      "Jetzt bist du der Empfänger. Die Pakete einer Nachricht kommen in einer Warteschlange an. paket_da() sagt, ob eins wartet, inhalt() liest sein Stück, naechstes_paket() holt das nächste. Setze die Stücke zu einer Nachricht zusammen und gib sie einmal aus. Diesmal kommen alle Pakete in der richtigen Reihenfolge an.",
+      "Jetzt bist du der Empfänger, die Pakete warten in einer Schlange und kommen diesmal der Reihe nach. Setze die Inhalte aller Pakete zu einer Nachricht zusammen und gib sie einmal aus.",
     concept: "Empfangen und zusammensetzen",
     difficulty: 1,
     setups: runden({ kind: "empfangen", aufgabe: "ordnung" }, 92, 93, 94),
@@ -1122,18 +1224,18 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
     hint: "Lies den Inhalt, bevor du zum nächsten Paket gehst. Ausgegeben wird erst, wenn alle da sind.",
     tips: [
       "Baue die Nachricht in einer Variablen auf, die mit einem leeren Text beginnt.",
-      "In der Schleife hängst du den Inhalt des wartenden Pakets hinten an.",
-      "Hänge inhalt() an nachricht an, gehe zum nächsten Paket und gib nachricht nach der Schleife aus.",
+      "In der Schleife hängst du den „Inhalt des Pakets“ hinten an, bevor du das nächste annimmst.",
+      "Jeder Durchlauf verlängert die Nachricht um ein Stück und nimmt das nächste Paket an. Überlege, an welcher Stelle die Ausgabe stehen muss, damit sie nur einmal kommt.",
     ],
     check: {
-      prompt: "Wann reicht es, die Stücke in Ankunftsreihenfolge zusammenzufügen?",
-      answer: "Wenn die Pakete der Reihe nach angekommen sind.",
+      prompt: "Erst kommt Paket 2 „LO“, dann Paket 1 „HAL“. Was gibt dein Programm aus?",
+      answer: "LOHAL, in der Reihenfolge der Ankunft.",
       distractors: [
-        "Immer, das Netz sortiert die Pakete selbst.",
-        "Nie, Pakete kommen immer in falscher Reihenfolge an.",
+        "HALLO, sortiert nach den Paketnummern.",
+        "Nichts, es meldet einen Fehler.",
       ],
       explanation:
-        "Das Netz garantiert keine Reihenfolge. Meistens kommen Pakete geordnet an, aber nicht immer. Wer sich auf die Ankunftsreihenfolge verlässt, setzt die Nachricht irgendwann falsch zusammen.",
+        "Dein Programm hängt die Stücke so aneinander, wie sie ankommen, und liest die Nummern nicht. Das Netz garantiert keine Reihenfolge. Deshalb setzt du im nächsten Level nach Paketnummern zusammen.",
       misconception: "Das Netz liefert Pakete immer geordnet",
     },
     requirements: { types: ["while", "write"], extraRounds: 2 },
@@ -1143,7 +1245,7 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
     title: "Durcheinander angekommen",
     subtitle: "Nach Paketnummer sortieren",
     description:
-      "Im Netz nehmen Pakete verschiedene Wege. Deshalb kommen sie oft in anderer Reihenfolge an. Setze die Nachricht mit Hilfe der Paketnummern wieder richtig zusammen und gib sie aus. Lege dazu jedes Stück an die Stelle seiner Nummer in eine Liste. pakete_gesamt() sagt dir, wie viele Pakete es gibt. nummer() liefert die Nummer des wartenden Pakets.",
+      "Pakete nehmen verschiedene Wege und kommen oft durcheinander an. Lege jedes Stück an die Stelle seiner Nummer in eine Liste mit „Pakete insgesamt“ Plätzen und gib die richtige Nachricht aus.",
     concept: "Pakete nach Nummer sortieren",
     difficulty: 2,
     setups: runden({ kind: "empfangen", aufgabe: "durcheinander" }, 95, 96, 97, 98),
@@ -1173,14 +1275,14 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
         "Die Nummer sagt, wo das Stück in der Nachricht steht. Wann es ankommt, spielt keine Rolle. In der Liste liegt es deshalb an Stelle 2, weil Listen bei 0 zu zählen beginnen.",
       misconception: "Die Ankunftsreihenfolge bestimmt die Nachricht",
     },
-    requirements: { types: ["for", "while", "setItem"], extraRounds: 2 },
+    requirements: { types: ["while", "setItem"], extraRounds: 2 },
   },
   {
     id: "netz-fehlendes-paket",
     title: "Welches Paket fehlt?",
     subtitle: "Eine Lücke in den Nummern finden",
     description:
-      "Manchmal geht ein Paket unterwegs verloren. Du erkennst es an den Nummern. Von 1 bis zur Zahl der Pakete muss jede Nummer genau einmal da sein. Hier fehlt genau ein Paket. Gib seine Nummer aus. Hilfreich ist: Die Nummern von 1 bis n ergeben zusammen n mal (n plus 1) geteilt durch 2.",
+      "Genau ein Paket ist unterwegs verloren gegangen. Gib seine Nummer aus. Tipp zum Rechnen: Die Nummern von 1 bis n ergeben zusammen n mal (n plus 1) geteilt durch 2.",
     concept: "Verlust an Lücken erkennen",
     difficulty: 3,
     setups: runden({ kind: "empfangen", aufgabe: "fehlt" }, 99, 100, 101, 102),
@@ -1205,7 +1307,7 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
     tips: [
       "Die Summe der angekommenen Nummern ist um die fehlende Nummer zu klein.",
       "Die Summe aller Nummern von 1 bis n rechnest du mit dem Tipp aus.",
-      "Gib die Summe aller Nummern minus die Summe der angekommenen aus. Im Starter fehlt dieser Teil.",
+      "Berechne nach der Schleife, wie groß die Summe aller Nummern sein müsste. Vergleiche sie mit deiner Summe: Der Unterschied ist die gesuchte Nummer.",
     ],
     check: {
       prompt: "Die Pakete 1, 2, 4 und 5 sind angekommen. Woran erkennst du den Verlust?",
@@ -1225,7 +1327,7 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
     title: "Nachfordern",
     subtitle: "Das fehlende Paket noch einmal anfordern",
     description:
-      "Fehlt ein Paket, fordert der Empfänger es beim Absender nach. Dein Programm sucht die Lücke und ruft nachfordern(nummer) auf. Das neue Paket kommt hinten in der Warteschlange an und wird wie jedes andere angenommen. Setze am Ende die ganze Nachricht zusammen und gib sie aus.",
+      "Fehlt ein Paket, fordert der Empfänger es nach, dann kommt es hinten in der Warteschlange an. Suche die Lücke, fordere das Paket nach und gib am Ende die ganze Nachricht aus.",
     concept: "Verlorene Pakete nachfordern",
     difficulty: 3,
     setups: runden({ kind: "empfangen", aufgabe: "nachfordern" }, 103, 104, 105, 106),
@@ -1264,14 +1366,14 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
         "Eine fehlende Nummer ist das Zeichen für Verlust. Späte Ankunft allein ist normal, sie wird durch Sortieren behoben.",
       misconception: "Späte Pakete gelten sofort als verloren",
     },
-    requirements: { types: ["for", "while", "if", "write"], extraRounds: 2 },
+    requirements: { types: ["while", "if", "write"], extraRounds: 2 },
   },
   {
     id: "netz-bestaetigen",
     title: "Bestätigung",
     subtitle: "Dem Absender melden, was angekommen ist",
     description:
-      "Damit der Absender weiß, was angekommen ist, bestätigt der Empfänger jedes Paket mit bestaetigen(nummer). Ohne Bestätigung schickt der Absender manche Pakete vorsichtshalber noch einmal, deshalb kommen Pakete hier auch doppelt an. Bestätige jedes angekommene Paket, setze die Nachricht richtig zusammen und gib sie aus. Ein doppeltes Paket darf nicht doppelt in der Nachricht stehen.",
+      "Der Empfänger bestätigt jedes Paket, sobald es da ist. Geht eine Bestätigung verloren, schickt der Absender das Paket noch einmal, deshalb kommen manche doppelt. Bestätige jedes Paket, bevor du zum nächsten gehst, und gib die Nachricht ohne Doppeltes aus.",
     concept: "Bestätigung und doppelte Pakete",
     difficulty: 3,
     setups: runden({ kind: "empfangen", aufgabe: "bestaetigen" }, 107, 108, 109, 110),
@@ -1293,7 +1395,7 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
     solution: prog(...sortierRahmen, ...annehmen(true), ...zusammensetzen),
     hint: "Bestätigt wird jedes angekommene Paket. Ein Paket mit gleicher Nummer ersetzt einfach den Platz.",
     tips: [
-      "Hole die Nummer des Pakets in eine Variable, bevor du zum nächsten Paket gehst.",
+      "Hole die „Nummer des Pakets“ in eine Variable, bevor du zum nächsten Paket gehst.",
       "Bestätige die Nummer und lege das Stück an die Stelle dieser Nummer. Eine doppelte Nummer überschreibt dieselbe Stelle.",
       "Die Bestätigung gehört in die Annahmeschleife, bevor du zum nächsten Paket wechselst.",
     ],
@@ -1308,14 +1410,92 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
         "Weil jedes Stück an der Stelle seiner Nummer liegt, überschreibt ein doppeltes Paket nur denselben Platz mit demselben Inhalt. Die Nummer macht Doppelte harmlos.",
       misconception: "Doppelte Pakete verändern die Nachricht",
     },
-    requirements: { types: ["for", "while", "setItem"], extraRounds: 2 },
+    requirements: { types: ["while", "setItem"], extraRounds: 2 },
+  },
+  {
+    id: "netz-pruefsumme",
+    title: "Heil angekommen?",
+    subtitle: "Die Prüfsumme",
+    description:
+      "Unterwegs kann sich ein Paket verändern. Deshalb schickt der Absender zu den Zahlen ihre Summe mit, die Prüfsumme. Rechne jedes Paket nach: Stimmt die Summe, bestätige es, sonst fordere es noch einmal an.",
+    concept: "Prüfsumme, beschädigte Pakete erkennen",
+    difficulty: 3,
+    setups: runden({ kind: "empfangen", aufgabe: "pruefsumme" }, 159, 160, 161, 162),
+    available: ["packetWaiting", "packetNo", "valueCount", "valueAt", "checksum", "nextPacket", "ackPacket", "askAgain", "set", "math", "for", "while", "if", "logic"],
+    starter: prog("while packet_waiting():", "    ack_packet(packet_no())", "    next_packet()"),
+    solution: prog(
+      "while packet_waiting():",
+      "    summe = 0",
+      "    for i in range(value_count()):",
+      "        summe = summe + value_at(i)",
+      "    if summe == checksum():",
+      "        ack_packet(packet_no())",
+      "    else:",
+      "        ask_again(packet_no())",
+      "    next_packet()",
+    ),
+    hint: "Vergleiche deine eigene Summe mit der mitgeschickten.",
+    tips: [
+      "Für jedes Paket beginnt die Summe wieder bei 0.",
+      "Eine innere Schleife läuft über alle Stellen von 0 bis „Anzahl Zahlen im Paket“ und addiert „Zahl … im Paket“.",
+      "Nach der inneren Schleife entscheidet ein „wenn … sonst“ über Bestätigen oder Nachfordern. Erst danach nimmst du das nächste Paket an.",
+    ],
+    check: {
+      prompt: "Was bedeutet es, wenn die Prüfsumme nicht stimmt?",
+      answer: "Das Paket wurde unterwegs verändert.",
+      distractors: [
+        "Das Paket wurde heimlich mitgelesen.",
+        "Das Paket kam in falscher Reihenfolge.",
+      ],
+      explanation:
+        "Passt die Summe nicht zum Inhalt, ist etwas beschädigt, und das Paket wird neu gebraucht. Eine einfache Summe findet nicht jeden Fehler, zwei Fehler können sich aufheben. Gegen Mitlesen oder absichtliches Fälschen hilft sie nicht.",
+      misconception: "Eine Prüfsumme schützt vor Mitlesen und Fälschen",
+    },
+    requirements: { types: ["while", "if"], extraRounds: 2 },
+  },
+  {
+    id: "netz-zeitueberschreitung",
+    title: "Keine Antwort",
+    subtitle: "Wiederholen bis zur Quittung",
+    description:
+      "Du sendest die Stücke einer Liste (Eingabe) als Pakete ab Nummer 1, doch Pakete oder Quittungen gehen unterwegs verloren. Ist „Quittung für Paket … da?“ falsch, ist die Wartezeit abgelaufen. Sende jedes Paket neu, bis seine Quittung da ist.",
+    concept: "Zeitüberschreitung und Wiederholung",
+    difficulty: 3,
+    setups: runden({ kind: "senden", aufgabe: "wiederholen" }, 163, 164, 165, 166),
+    available: ["read", "set", "length", "math", "item", "logic", "for", "while", "sendPacket", "ackReceived"],
+    starter: prog("stuecke = read()", "for i in range(length(stuecke)):", "    send_packet(i + 1, stuecke[i])"),
+    solution: prog(
+      "stuecke = read()",
+      "for i in range(length(stuecke)):",
+      "    send_packet(i + 1, stuecke[i])",
+      "    while not ack_received(i + 1):",
+      "        send_packet(i + 1, stuecke[i])",
+    ),
+    hint: "Wie oft ein Paket verloren geht, weißt du vorher nicht.",
+    tips: [
+      "Nach dem Senden fragst du, ob die Quittung da ist.",
+      "Solange sie fehlt, sendest du dasselbe Paket noch einmal. Dafür passt eine Schleife mit Bedingung.",
+      "In die Schleife über die Liste gehört eine zweite Schleife. Sie läuft, solange die Quittung für diese Nummer nicht da ist.",
+    ],
+    check: {
+      prompt: "Warum sendet der Absender ein Paket noch einmal?",
+      answer: "Die Quittung blieb in der Wartezeit aus.",
+      distractors: [
+        "Der Router verlangt jedes Paket zweimal.",
+        "Zwei Sendungen kommen sicher schneller an.",
+      ],
+      explanation:
+        "Der Absender sieht nicht, was verloren ging, das Paket oder die Quittung. In beiden Fällen sendet er neu. War nur die Quittung weg, bekommt der Empfänger das Paket doppelt und erkennt das an der Nummer. So arbeitet auch TCP.",
+      misconception: "Ohne Quittung ist sicher das Paket selbst verloren",
+    },
+    requirements: { extraRounds: 2 },
   },
   {
     id: "netz-alles-zusammen",
     title: "Alles zusammen",
     subtitle: "Durcheinander, Verlust, Doppelte",
     description:
-      "Jetzt kommt alles auf einmal vor. Die Pakete kommen durcheinander an, zwei Pakete sind verloren, ein paar kommen doppelt. Bestätige jedes angekommene Paket, fordere fehlende nach und gib am Ende die vollständige Nachricht einmal aus. Auch die nachgeforderten Pakete werden bestätigt.",
+      "Jetzt kommt alles auf einmal: Pakete sind durcheinander, zwei fehlen, manche kommen doppelt. Bestätige jedes angekommene Paket, fordere fehlende nach und gib am Ende die vollständige Nachricht aus.",
     concept: "Zuverlässig übertragen",
     difficulty: 3,
     role: "challenge",
@@ -1353,10 +1533,10 @@ const kapitel3 = worldTasks("netz", "welt-netz-transport", [
         "Nur das Bestätigen, der Rest braucht keine Nummer.",
       ],
       explanation:
-        "Die Nummer ist der Schlüssel der ganzen Übertragung. Sie ordnet die Stücke, zeigt Lücken, sagt beim Bestätigen, welches Paket gemeint ist, und macht Doppelte unschädlich. Das Transportprotokoll TCP arbeitet ähnlich, zählt aber Bytes statt Pakete.",
+        "Die Nummer ordnet die Stücke, zeigt Lücken, sagt beim Bestätigen, welches Paket gemeint ist, und macht Doppelte unschädlich. Nachfordern ist hier vereinfacht: Beim Transportprotokoll TCP sendet der Absender von sich aus neu, wenn die Bestätigung ausbleibt.",
       misconception: "Die Nummer dient nur dem Sortieren",
     },
-    requirements: { types: ["for", "while", "if", "setItem", "write"], extraRounds: 2 },
+    requirements: { types: ["while", "if", "setItem", "write"], extraRounds: 2 },
   },
 ]);
 
@@ -1368,7 +1548,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
     title: "Das Verbindungsprotokoll",
     subtitle: "Einträge zählen",
     description:
-      "Ein Netz führt oft Buch, das Verbindungsprotokoll hält fest, wer wann mit wem verbunden war. Absender, Ziel und Uhrzeit stehen darin, der Inhalt nicht. Du wertest so ein Protokoll aus. Lies es Eintrag für Eintrag mit paket_da() und naechstes_paket() und gib aus, wie viele Verbindungen es sind.",
+      "Ein Netz führt oft Buch: Das Verbindungsprotokoll hält fest, wer wann mit wem verbunden war, aber nicht den Inhalt. Geh es Eintrag für Eintrag mit „Nächstes Paket annehmen“ durch und gib aus, wie viele Verbindungen es sind.",
     concept: "Verbindungsdaten, Protokoll auswerten",
     difficulty: 1,
     setups: runden({ kind: "protokoll", aufgabe: "zaehlen" }, 115, 116, 117),
@@ -1405,7 +1585,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
     title: "Wie oft besucht?",
     subtitle: "Ziele zählen",
     description:
-      "Jede Verbindung geht zu einem Ziel, einer IP-Adresse. Wer die Ziele zählt, sieht, welche Dienste jemand oft nutzt. Zähle, wie oft das Gerät das Ziel besucht hat, das du als Eingabe bekommst, und gib die Zahl aus. Die Tabelle zeigt, welcher Dienst hinter welcher Adresse steckt.",
+      "Wer die Ziele zählt, sieht, welche Dienste jemand oft nutzt. Zähle, wie oft das Ziel aus der Eingabe im Protokoll steht, und gib die Zahl aus.",
     concept: "Ziele im Protokoll zählen",
     difficulty: 2,
     setups: runden({ kind: "protokoll", aufgabe: "besuche" }, 118, 119, 120, 121),
@@ -1444,7 +1624,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
     title: "Die Lieblingsseite",
     subtitle: "Zwei Ziele vergleichen",
     description:
-      "Wer öfter wohin geht, verrät Vorlieben. Vergleiche zwei Ziele und finde heraus, welches das Gerät häufiger besucht hat. Beide Adressen kommen als Eingaben. Gib die Adresse aus, die öfter im Protokoll steht. Es gibt immer einen klaren Sieger.",
+      "Vorlieben zeigen sich daran, wohin jemand öfter geht. Du bekommst zwei Zieladressen als Eingaben. Gib die aus, die häufiger im Protokoll steht.",
     concept: "Häufigkeiten vergleichen, Profile",
     difficulty: 2,
     setups: runden({ kind: "protokoll", aufgabe: "lieblingZwei" }, 122, 123, 124, 125),
@@ -1499,7 +1679,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
     title: "Wann ist jemand wach?",
     subtitle: "Der Tagesrhythmus",
     description:
-      "Die Uhrzeit verrät den Tagesrhythmus. Das Protokoll umfasst mehrere Tage. Finde die früheste und die späteste Stunde, in der das Gerät aktiv war. stunde() liefert die Stunde des Eintrags von 0 bis 23. Gib erst die früheste, dann die späteste Stunde aus.",
+      "Die Uhrzeiten verraten den Tagesrhythmus. Das Protokoll umfasst drei Tage. Gib erst die früheste, dann die späteste „Stunde des Pakets“ aus, die darin vorkommt.",
     concept: "Minimum und Maximum der Uhrzeiten",
     difficulty: 2,
     setups: runden({ kind: "protokoll", aufgabe: "frueh" }, 126, 127, 128, 129),
@@ -1550,7 +1730,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
     title: "Nachts online",
     subtitle: "Aus Zahlen werden Vermutungen",
     description:
-      "Profile entstehen oft aus Zählungen. Zähle die Verbindungen in der Nacht, also ab 22 Uhr oder vor 6 Uhr. Gib die Zahl aus. Danach überlegst du, was sich daraus ableiten lässt und was nicht.",
+      "Zähle die Verbindungen in der Nacht, also ab 22 Uhr oder vor 6 Uhr, und gib die Zahl aus. Überlege danach, was sich daraus ableiten lässt und was nicht.",
     concept: "Bedingung mit oder, Profil",
     difficulty: 2,
     setups: runden({ kind: "protokoll", aufgabe: "nacht" }, 130, 131, 132, 133),
@@ -1577,7 +1757,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
     tips: [
       "Die Nacht reicht über Mitternacht. Zwei Stundenbereiche gehören dazu.",
       "Die Stunden 22 und 23 erfasst „größer gleich 22“, die Stunden 0 bis 5 erfasst „kleiner als 6“.",
-      "Die Bedingung heißt Stunde größer gleich 22 oder Stunde kleiner als 6. Der Starter prüft nur die erste Hälfte.",
+      "Verbinde in einer Bedingung beide Bereiche mit „oder“. Der Starter prüft bisher nur den späten Abend.",
     ],
     check: {
       prompt: "Jemand hat 5 Verbindungen nachts. Was ist daraus sicher?",
@@ -1597,24 +1777,24 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
     title: "Offenes WLAN",
     subtitle: "Unverschlüsselt mitlesen",
     description:
-      "In einem offenen WLAN ohne Verschlüsselung kann jeder mitlesen, was durch die Luft geht. Du siehst jetzt auch den Inhalt der Pakete. Gib den Inhalt aller Pakete aus, die zum Login-Server gehen. Die Adresse des Login-Servers bekommst du als Eingabe. Das zeigt, warum man in fremden Netzen nichts Wichtiges unverschlüsselt sendet.",
+      "Du prüfst mit Erlaubnis euer Test-WLAN ohne Verschlüsselung, fremde Netze mitzulesen ist verboten. Gib für jedes Paket, das ein Passwort offen an den Login-Server (Eingabe) schickt, „Warnung: “ und die Uhrzeit aus, nie das Passwort selbst.",
     concept: "Inhalt unverschlüsselter Pakete",
     difficulty: 2,
     setups: runden({ kind: "protokoll", aufgabe: "mitlesen" }, 134, 135, 136, 137),
-    available: ["read", "packetWaiting", "packetTarget", "packetData", "nextPacket", "set", "while", "if", "logic", "write"],
+    available: ["read", "packetWaiting", "packetTarget", "packetData", "clockTime", "textPart", "nextPacket", "set", "math", "while", "if", "logic", "write"],
     starter: prog("login = read()", "while packet_waiting():", "    next_packet()"),
     solution: prog(
       "login = read()",
       "while packet_waiting():",
-      "    if packet_target() == login:",
-      "        write(packet_data())",
+      '    if packet_target() == login and text_part(packet_data(), 0, 9) == "Passwort:":',
+      '        write("Warnung: " + clock_time())',
       "    next_packet()",
     ),
-    hint: "Lies den Inhalt eines Pakets, bevor du zum nächsten gehst.",
+    hint: "Ein Passwort erkennst du am Anfang des Inhalts. Und nicht jedes Paket an den Login-Server enthält eins.",
     tips: [
-      "Prüfe das Ziel jedes Pakets und gib nur bei einem Treffer etwas aus.",
-      "Der Inhalt des wartenden Pakets heißt inhalt().",
-      "Ist das Ziel gleich login, gib inhalt() aus. Gehe danach in jedem Fall zum nächsten Paket.",
+      "Zwei Dinge müssen stimmen, das Ziel und der Inhalt.",
+      "Mit „in … von … bis vor …“ schneidest du die ersten 9 Zeichen aus dem Inhalt und vergleichst sie mit „Passwort:“.",
+      "Verbinde beide Prüfungen mit „und“. Gib dann den Text „Warnung: “ zusammen mit der „Uhrzeit des Pakets“ aus.",
     ],
     check: {
       prompt: "Was lässt sich in einem unverschlüsselten Paket mitlesen?",
@@ -1624,7 +1804,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
         "Nur der Inhalt, die Adressen sind nicht lesbar.",
       ],
       explanation:
-        "Ohne Verschlüsselung liegt alles offen, Absender, Ziel und Inhalt. Dazu kommt die Uhrzeit, die der Mitschnitt zu jedem Paket festhält. Deshalb ist ein offenes WLAN für Passwörter ungeeignet, wenn die Seiten selbst nicht verschlüsselt sind.",
+        "Ohne Verschlüsselung liegt alles offen, Absender, Ziel und Inhalt. Deshalb ist ein offenes WLAN für Passwörter ungeeignet, wenn die Seiten selbst nicht verschlüsselt sind. Fremde Daten mitzulesen ist strafbar, geprüft wird nur mit Erlaubnis.",
       misconception: "Der Inhalt ist im Netz immer geschützt",
     },
     requirements: { types: ["while", "if", "write"], extraRounds: 2 },
@@ -1634,7 +1814,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
     title: "Mit Verschlüsselung",
     subtitle: "Was bleibt sichtbar?",
     description:
-      "Die meisten Verbindungen sind jetzt verschlüsselt wie bei https, ihr Inhalt ist Zeichensalat. Einige Seiten haben noch kein https. Zähle, wie viele Pakete du noch lesen kannst (verschluesselt() ist falsch), und wie viele zum Login-Server gehen, dessen Adresse du als Eingabe bekommst. Gib erst die erste, dann die zweite Zahl aus.",
+      "Die meisten Verbindungen sind jetzt verschlüsselt wie bei https, ihr Inhalt ist Zeichensalat. Gib erst aus, wie viele Pakete noch lesbar sind, dann wie viele zum Login-Server (Eingabe) gehen.",
     concept: "Verschlüsselung schützt den Inhalt, nicht Absender und Ziel",
     difficulty: 3,
     setups: runden({ kind: "protokoll", aufgabe: "verschluesselt" }, 138, 139, 140, 141),
@@ -1661,7 +1841,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
       "write(lesbar)",
       "write(zum_login)",
     ),
-    hint: "Beide Zähler laufen im selben Durchgang. Ziel und Absender sind auch verschlüsselt lesbar.",
+    hint: "Beide Zähler laufen im selben Durchgang. Ziel und Absender sind auch bei Verschlüsselung lesbar.",
     tips: [
       "Du brauchst zwei Zähler und eine Schleife.",
       "Das Ziel eines Pakets kannst du auch bei Verschlüsselung abfragen.",
@@ -1682,64 +1862,53 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
   },
   {
     id: "netz-zwei-geraete",
-    title: "Zwei Geräte im WLAN",
-    subtitle: "Absender auseinanderhalten",
+    title: "Tracker blockieren",
+    subtitle: "Eine eigene Filterregel",
     description:
-      "Das Protokoll gehört zu einem ganzen WLAN. Mehrere Geräte schicken Pakete, und der Absender trennt sie voneinander. Du bekommst zwei Absender-Adressen. Zähle für jede, wie viele Verbindungen von ihr ausgingen. Gib erst die Zahl der ersten, dann die der zweiten Adresse aus.",
-    concept: "Nach Absender trennen",
+      "Tracker sind Server, die mitschreiben, was du online tust. Dein Programm filtert am Router, was aus dem WLAN hinausgeht, die Tracker-Adressen bekommst du als Liste. Verwirf Pakete an diese Adressen, alle anderen leitest du an Anschluss 1 weiter.",
+    concept: "Filterregel, Tracker blockieren",
     difficulty: 2,
-    role: "transfer",
-    setups: runden({ kind: "protokoll", aufgabe: "zweiGeraete" }, 142, 143, 144, 145),
-    available: ["read", "packetWaiting", "packetFrom", "nextPacket", "set", "math", "while", "if", "logic", "write"],
-    starter: prog(
-      "a = read()",
-      "b = read()",
-      "zahl_a = 0",
-      "zahl_b = 0",
-      "while packet_waiting():",
-      "    if packet_from() == a:",
-      "        zahl_a = zahl_a + 1",
-      "    next_packet()",
-    ),
+    setups: runden({ kind: "filter" }, 142, 143, 144, 145),
+    available: ["read", "set", "length", "item", "packetWaiting", "packetTarget", "routePacket", "dropPacket", "while", "for", "if", "logic"],
+    starter: prog("tracker = read()", "while packet_waiting():", "    route_packet(1)"),
     solution: prog(
-      "a = read()",
-      "b = read()",
-      "zahl_a = 0",
-      "zahl_b = 0",
+      "tracker = read()",
       "while packet_waiting():",
-      "    if packet_from() == a:",
-      "        zahl_a = zahl_a + 1",
-      "    if packet_from() == b:",
-      "        zahl_b = zahl_b + 1",
-      "    next_packet()",
-      "write(zahl_a)",
-      "write(zahl_b)",
+      "    ziel = packet_target()",
+      "    gesperrt = 0",
+      "    for i in range(length(tracker)):",
+      "        if tracker[i] == ziel:",
+      "            gesperrt = 1",
+      "    if gesperrt == 1:",
+      "        drop_packet()",
+      "    else:",
+      "        route_packet(1)",
     ),
-    hint: "Das Muster kennst du von den beiden Zielen. Hier trennt der Absender statt des Ziels.",
+    hint: "Ob ein Ziel gesperrt ist, weißt du erst, wenn du die ganze Liste angesehen hast.",
     tips: [
-      "Frage statt des Ziels den Absender des Pakets ab.",
-      "Zwei Zähler, zwei Bedingungen, eine Schleife.",
-      "Gib nach der Schleife zuerst zahl_a, dann zahl_b aus.",
+      "Jedes Paket braucht genau eine Aktion, verwerfen oder weiterleiten.",
+      "Gehe für das Ziel des Pakets die ganze Liste durch und merke dir in einer Variablen, ob du es gefunden hast.",
+      "Setze die Merk-Variable bei jedem Paket zuerst zurück. Erst nach der inneren Schleife entscheidest du mit „wenn … sonst“.",
     ],
     check: {
-      prompt: "Warum kann man ein Gerät auch ohne Namen wiedererkennen?",
-      answer: "Seine IP-Adresse steht in jedem Paket als Absender.",
+      prompt: "Wie schützt du dich selbst am besten vor Trackern?",
+      answer: "App-Rechte prüfen und Tracker blockieren.",
       distractors: [
-        "Jedes Gerät trägt den Namen seines Besitzers im Paket.",
-        "Der Router sortiert die Geräte nach ihrem Alter.",
+        "Nur noch nachts ins Internet verbinden.",
+        "Jeder App alle Rechte auf einmal geben.",
       ],
       explanation:
-        "Die Absenderadresse bleibt über viele Pakete gleich. Wer sie kennt, kann das Verhalten eines Geräts über die Zeit zusammenführen, ganz ohne Namen. Deshalb sind auch Adressen schützenswerte Daten.",
-      misconception: "Ohne Namen bleibt man unerkannt",
+        "Schau nach, welche Rechte deine Apps wirklich brauchen, und schalte den Trackerschutz im Browser ein. In offenen WLANs gibst du nichts Wichtiges ein. Eine Filterliste hält nur bekannte Adressen auf.",
+      misconception: "Gegen das Mitschreiben kann man selbst nichts tun",
     },
-    requirements: { types: ["while", "if", "write"], extraRounds: 2 },
+    requirements: { types: ["while", "if"], extraRounds: 2 },
   },
   {
     id: "netz-lieblingsseite-liste",
     title: "Die Lieblingsseite unter vielen",
     subtitle: "Häufigkeiten mit zwei Listen",
     description:
-      "Diesmal bekommst du die Ziele nicht als Eingabe. Finde das Ziel, das im Protokoll am häufigsten vorkommt, und gib seine Adresse aus. Es gibt immer genau einen Sieger. Zähle mit zwei Listen. In der einen stehen die Ziele, in der anderen an derselben Stelle, wie oft sie schon vorkamen.",
+      "Finde ohne Vorgabe das Ziel, das am häufigsten im Protokoll steht, und gib seine Adresse aus. Zähle mit zwei Listen, eine für die Ziele und eine für ihre Anzahl an derselben Stelle.",
     concept: "Häufigkeitsanalyse mit parallelen Listen",
     difficulty: 3,
     role: "challenge",
@@ -1797,7 +1966,7 @@ const kapitel4 = worldTasks("netz", "welt-netz-spuren", [
         "Parallele Listen verbinden zwei Werte über die Stelle. Wer die Stelle eines Ziels kennt, kennt auch dessen Zähler. Sortiert werden die Listen dadurch nicht.",
       misconception: "Parallele Listen sortieren sich selbst",
     },
-    requirements: { types: ["while", "for", "if", "append", "write"], extraRounds: 2 },
+    requirements: { types: ["while", "if", "append", "write"], extraRounds: 2 },
   },
 ]);
 

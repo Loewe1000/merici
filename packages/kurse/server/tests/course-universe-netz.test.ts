@@ -175,7 +175,7 @@ test("netz: Fehlprogramme und Konstanten scheitern in den gewerteten Runden", ()
   assert.ok(failures("netz-warteschlange", 'while packet_waiting():\n    route_packet(1)\n') > 6);
   assert.ok(failures("netz-zwei-netze", 'while packet_waiting():\n    route_packet(2)\n') > 6);
   assert.ok(failures("netz-internet", 'while packet_waiting():\n    route_packet(3)\n') > 6);
-  assert.ok(failures("netz-dns-fragen", 'ask_dns("www.schule.de")\nwrite("10.0.0.1")\n') > 6);
+  assert.ok(failures("netz-dns-fragen", 'ask_dns("www.schule.example")\nwrite("10.0.0.1")\n') > 6);
   assert.ok(failures("netz-gleiches-netz", 'write("Switch")\n') > 3);
   assert.ok(failures("netz-gleiches-netz", 'write("Router")\n') > 3);
   assert.ok(failures("netz-fehlendes-paket", "write(3)\n") > 6);
@@ -212,19 +212,50 @@ test("netz: der Cache spart Anfragen, die Liste ohne Cache scheitert am Anfragen
   assert.match(result.message, /angefragt|Server/);
   const dns = task("netz-adresse-merken");
   const mehrfach = prog(
-    "name = read()",
+    "name_a = read()",
+    "name_b = read()",
     "erste = read()",
     "zweite = read()",
-    "ask_dns(name)",
+    "dritte = read()",
+    "ask_dns(name_a)",
     "ask_server(dns_result(), erste)",
     "write(server_result())",
-    "ask_dns(name)",
+    "ask_dns(name_b)",
     "ask_server(dns_result(), zweite)",
+    "write(server_result())",
+    "ask_dns(name_a)",
+    "ask_server(dns_result(), dritte)",
     "write(server_result())",
   );
   const r2 = evaluateProgram(dns, fromCode(mehrfach, "python", dns));
   assert.equal(r2.status, "error");
   assert.match(r2.message, /DNS-Server .*-mal gefragt/);
+});
+
+test("netz: Umgehungen scheitern, hängende Schleifen werden gleich gemeldet", () => {
+  assert.equal(
+    failures("netz-frueh-spaet", prog("frueh = 23", "spaet = 0", "while packet_waiting():", "    h = clock_hour()", "    if h < 8:", "        frueh = h", "    if h > 21:", "        spaet = h", "    next_packet()", "write(frueh)", "write(spaet)")),
+    12,
+  );
+  const t = task("netz-internet");
+  const liegt = runProgram(instantiateWorld(t, 1), fromCode("while packet_waiting():\n    x = 1\n", "python", t));
+  assert.match(liegt.message, /Paket 1 wurde weder weitergeleitet noch verworfen/);
+  const cache = netzRunde({ kind: "client", aufgabe: "cache", eigenerCache: true }, seededNetz(1));
+  assert.throws(() => netz.run(netz.create(cache), "cacheStore", ["a", "b"], cache), /selbst/);
+  const emp = netzRunde({ kind: "empfangen", aufgabe: "bestaetigen" }, seededNetz(1));
+  const state = netz.create(emp);
+  netz.run(state, "nextPacket", [], emp);
+  assert.throws(() => netz.run(state, "ackPacket", [emp.pakete![0].nr!], emp), /bevor du zum nächsten gehst/);
+});
+
+test("netz: alle Adressen draußen stammen aus den Beispielbereichen", () => {
+  const erlaubt = /^(10\.|192\.168\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)/;
+  for (const t of netzTasks)
+    for (const seed of seeds.slice(0, 10)) {
+      const text = JSON.stringify(instantiateWorld(t, seed, { testRound: true }).universeSetup);
+      for (const ip of text.match(/\b\d{1,3}(\.\d{1,3}){3}\b/g) ?? []) assert.match(ip, erlaubt, `${t.id}: ${ip}`);
+      assert.ok(!/\.(de|com)\b/.test(text), t.id);
+    }
 });
 
 function prog(...lines: string[]) {
@@ -249,7 +280,7 @@ test("netz: Fehlermeldungen nennen Paket, Ziel und gewählten Anschluss", () => 
     state.pos = 99;
     return () => netz.run(state, name, args, setupOf(world));
   };
-  assert.throws(ex("routePacket", 1), /Es wartet kein Paket/);
+  assert.throws(ex("routePacket", 1), /Das Paket ist schon weg/);
   const s2 = netz.create(setupOf(world));
   assert.throws(() => netz.run(s2, "routePacket", [9], setupOf(world)), /Anschluss 9 gibt es nicht/);
 });

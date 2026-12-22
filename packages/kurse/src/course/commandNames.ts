@@ -288,6 +288,11 @@ const TABLE: Record<NameWorld, [string, string][]> = {
     ["clockHour", "stunde"],
     ["clockTime", "paketZeit"],
     ["isEncrypted", "verschluesselt"],
+    ["packetTtl", "ttl"],
+    ["valueCount", "anzahlZahlen"],
+    ["valueAt", "zahlImPaket"],
+    ["checksum", "pruefsumme"],
+    ["ackReceived", "quittungDa"],
   ],
   ki: [
     ["rowCount", "anzahlDaten"],
