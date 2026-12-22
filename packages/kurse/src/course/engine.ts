@@ -4359,11 +4359,14 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
   for (const type of rules?.types ?? []) {
     // Expression features (comparisons, and/or/not, arithmetic) count when an executed
     // instruction itself computes with them.
-    if (type === "logic" || type === "math") {
+    // „item“ (liste[i]) ist ebenfalls ein Ausdruck: Listen müssen dann auch gelesen werden.
+    if (type === "logic" || type === "math" || type === "item") {
       const ops =
         type === "logic"
           ? ["and", "or", "==", "!=", "<", ">", "<=", ">="]
-          : ["+", "-", "*", "/", "%"];
+          : type === "math"
+            ? ["+", "-", "*", "/", "%"]
+            : [];
       const own = (node: Instruction) =>
         JSON.stringify({
           ...node,
@@ -4375,7 +4378,8 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
         const text = own(node);
         return (
           ops.some((op) => text.includes(`"op":${JSON.stringify(op)}`)) ||
-          (type === "logic" && text.includes('"kind":"not"'))
+          (type === "logic" && text.includes('"kind":"not"')) ||
+          (type === "item" && text.includes('"name":"item"'))
         );
       });
       if (!computes) {

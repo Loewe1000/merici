@@ -76,7 +76,8 @@ export type NameWorld =
   | "haus"
   | "netz"
   | "ki"
-  | "kueche";
+  | "kueche"
+  | "kitz";
 
 /** [englischer camelCase-Name, deutscher camelCase-Name]; Python leitet beide mit snake_case ab. */
 const TABLE: Record<NameWorld, [string, string][]> = {
@@ -311,6 +312,19 @@ const TABLE: Record<NameWorld, [string, string][]> = {
     ["minutesLeft", "restzeit"],
     ["hobFree", "herdFrei"],
     ["durationOf", "dauer"],
+  ],
+  kitz: [
+    ["flyTo", "fliegeZu"],
+    ["placeFlag", "markiere"],
+    ["landDrone", "lande"],
+    ["climbUp", "steige"],
+    ["descend", "sinke"],
+    ["heat", "waerme"],
+    ["battery", "akku"],
+    ["droneColumn", "spalte"],
+    ["droneRow", "reihe"],
+    ["fieldColumns", "spalten"],
+    ["fieldRows", "reihen"],
   ],
 };
 

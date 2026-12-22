@@ -1,0 +1,217 @@
+/* Kitzrettung: Wiese am frühen Morgen von oben. Schrift und Bedienfarben aus den Tokens der App, die Wiese hat eigene. */
+.kitz-view {
+  container: kitz / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--ink);
+  --kitz-hell: #e2df86;
+  --kitz-mittel: #a9c563;
+  --kitz-tief: #6c9648;
+  --kitz-halm: #47702a;
+  --kitz-weg: #d9c59a;
+}
+:root[data-theme="dark"] .kitz-view {
+  --kitz-hell: #6a6b33;
+  --kitz-mittel: #45602c;
+  --kitz-tief: #2a4020;
+  --kitz-halm: #8fae60;
+  --kitz-weg: #6e6045;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kitz-view {
+    --kitz-hell: #6a6b33;
+    --kitz-mittel: #45602c;
+    --kitz-tief: #2a4020;
+    --kitz-halm: #8fae60;
+    --kitz-weg: #6e6045;
+  }
+}
+
+/* Akku */
+.kitz-akku {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  font-size: clamp(0.875rem, 0.5rem + 1.2cqw, 1.375rem);
+  font-weight: var(--fw-bold, 700);
+  font-variant-numeric: tabular-nums;
+}
+.kitz-akku-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.kitz-akku-text svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kitz-akku-balken {
+  flex: 0 1 16em;
+  min-width: 4em;
+  height: 0.75em;
+  border: 2px solid var(--line-strong);
+  border-radius: 1em;
+  background: var(--surface);
+  overflow: hidden;
+}
+.kitz-akku-balken > span {
+  display: block;
+  height: 100%;
+  background: var(--good);
+  transition: width 0.25s ease;
+}
+.kitz-akku.is-knapp .kitz-akku-text {
+  color: var(--warn);
+}
+.kitz-akku.is-knapp .kitz-akku-balken > span {
+  background: var(--warn);
+}
+.kitz-heimweg {
+  font-weight: var(--fw-semi, 600);
+  color: var(--muted);
+}
+
+/* Wiese */
+.kitz-buehne {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.kitz-svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: block;
+  overflow: visible;
+}
+.kitz-svg text {
+  font-family: var(--font);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kitz-morgen-hell { stop-color: var(--kitz-hell); }
+.kitz-morgen-mitte { stop-color: var(--kitz-mittel); }
+.kitz-morgen-tief { stop-color: var(--kitz-tief); }
+.kitz-weg { fill: none; stroke: var(--kitz-weg); }
+.kitz-gras { fill: none; stroke: var(--kitz-halm); stroke-linecap: round; opacity: 0.75; }
+.kitz-linie { fill: none; stroke: #16260a; stroke-width: 1; opacity: 0.25; shape-rendering: crispEdges; }
+.kitz-linie.is-grob { stroke-width: 2; opacity: 0.65; }
+.kitz-mitte { fill: #16260a; opacity: 0.45; }
+.kitz-achse { fill: var(--muted); }
+
+/* Wärmebild: kalt blaugrau, warm orange, ab 33 °C rot mit doppeltem Rahmen. Die Zahl steht immer dabei. */
+.kitz-kachel { opacity: 0.86; }
+.kitz-kachel.is-kalt { fill: #56718c; }
+.kitz-kachel.is-warm { fill: #c2610c; }
+.kitz-kachel.is-heiss { fill: #b3261e; opacity: 0.95; }
+.kitz-doppel { fill: none; stroke: #fff; }
+.kitz-fleck { stroke: #fff; stroke-width: 1; stroke-opacity: 0.6; fill-opacity: 0.3; }
+.kitz-fleck.is-kalt { fill: #56718c; }
+.kitz-fleck.is-warm { fill: #e0700f; fill-opacity: 0.4; }
+.kitz-fleck.is-heiss { fill: #c22a20; fill-opacity: 0.75; }
+.kitz-zahl {
+  fill: #fff;
+  stroke: #1b1f27;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.kitz-spur {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 1px #0008);
+}
+.kitz-spur.is-oben { stroke-dasharray: 0.1 8; }
+.kitz-spur.is-alt { opacity: 0.4; }
+
+/* Landeplatz, Meldestelle, Fahne */
+.kitz-platz { fill: #f4f1e4; stroke: #2b3140; }
+.kitz-h { fill: #2b3140; text-anchor: middle; dominant-baseline: central; }
+.kitz-stab-rand { stroke: #fff; stroke-width: 11; stroke-linecap: round; }
+.kitz-stab { stroke: #2b2218; stroke-width: 6; stroke-linecap: round; fill: none; }
+.kitz-verdacht circle { fill: #1b1f27; fill-opacity: 0.35; stroke: #fff; stroke-width: 2; stroke-dasharray: 5 4; }
+.kitz-verdacht text {
+  fill: #fff;
+  stroke: #1b1f27;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.kitz-fahne { fill: #d11f2d; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
+.kitz-fahne.is-klein { stroke-width: 7; paint-order: stroke; }
+
+/* Funde */
+.kitz-tier { fill: #9a5b2b; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
+.kitz-tier .kitz-auge { fill: #1b120a; stroke: none; }
+.kitz-punkte { fill: #fff3dd; stroke: none; }
+.kitz-kopf { fill: #9a5b2b; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.kitz-kopf .kitz-auge { fill: #1b120a; stroke: none; }
+.kitz-stein { fill: #a7adb5; stroke: #3c424b; stroke-width: 5; stroke-linejoin: round; }
+.kitz-huegel { fill: #7a5536; stroke: #f1e3cf; stroke-width: 4; stroke-linejoin: round; }
+.kitz-huegel circle { fill: #4e3420; stroke: none; }
+
+/* Blick von oben */
+.kitz-blick { fill: #fff; fill-opacity: 0.1; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 7 6; }
+.kitz-schild rect { fill: #fff; stroke: #2b3140; stroke-width: 1.5; }
+.kitz-schild text { fill: #1b1f27; text-anchor: middle; dominant-baseline: central; }
+.kitz-schild.is-heiss rect { fill: #b3261e; stroke: #fff; }
+.kitz-schild.is-heiss .kitz-schild-innen { fill: none; stroke-width: 1; }
+.kitz-schild.is-heiss text { fill: #fff; }
+
+/* Drohne */
+.kitz-schatten { fill: #000; }
+.kitz-arm-rand { stroke: #fff; stroke-width: 15; stroke-linecap: round; }
+.kitz-arm { stroke: #2b3140; stroke-width: 8; stroke-linecap: round; }
+.kitz-rotor { fill: #dbe7ff; fill-opacity: 0.55; stroke: #2b3140; stroke-width: 4; }
+.kitz-blatt { stroke: #2b3140; stroke-width: 6; stroke-linecap: round; transform: rotate(35deg); }
+.kitz-drohne.is-fliegt .kitz-blatt { animation: kitz-dreht 0.18s linear infinite; }
+.kitz-drohne.is-gelandet .kitz-blatt { transform: rotate(0deg); }
+.kitz-rumpf { fill: #27509b; stroke: #fff; stroke-width: 5; }
+.kitz-linse { fill: #ffcf33; stroke: #2b3140; stroke-width: 3; }
+.kitz-haken circle { fill: #17603b; stroke: #fff; stroke-width: 1.5; }
+.kitz-haken path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.kitz-svg .kitz-oben {
+  fill: #1b1f27;
+  stroke: #fff;
+  stroke-width: 3px;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+@keyframes kitz-dreht {
+  to { transform: rotate(395deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kitz-drohne .kitz-blatt { animation: none !important; }
+  .kitz-akku-balken > span { transition: none; }
+}
+
+.kitz-nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

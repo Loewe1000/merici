@@ -25,6 +25,7 @@ const META: Record<string, WorldMeta> = {
   netz: { title: "Netzwerkzentrale", tagline: "Pakete, Adressen und Router: Bring Nachrichten sicher durchs Netz.", image: "netz" },
   ki: { title: "KI-Labor", tagline: "Daten auswerten, Regeln finden und ein Perzeptron trainieren.", image: "ki" },
   kueche: { title: "Nutrottos Küche", tagline: "Während der Topf kocht, geht noch etwas anderes: Abläufe planen.", image: "kueche" },
+  kitz: { title: "Kitzrettung", tagline: "Finde mit der Wärmekamera die Rehkitze, bevor die Wiese gemäht wird.", image: "kitz" },
   fraktale: { title: "Fraktale", tagline: "Figuren, die aus sich selbst entstehen: Rekursion mit der Schildkröte.", image: "turtle" },
   funk: { title: "Funk und Codes", tagline: "Funksprüche auswerten, Texte codieren und wieder decodieren.", image: "rakete" },
   dunkel: { title: "Im Dunkeln", tagline: "Nur Nutrottos Sicht: Programme mit Sensoren, die in jeder Welt zum Ziel kommen.", image: "garten" },
