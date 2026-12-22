@@ -11,6 +11,8 @@ const OBEN = 16;
 const KNOPF = 40;
 /** Breite der Spalte am rechten Rand, die nur den Knöpfen gehört: Die Arbeitsfläche endet davor. */
 const SPALTE = KNOPF + 6;
+/** So viel Breite braucht man neben einem offenen Vorrat mindestens zum Bauen (etwa ein Befehlsblock). */
+const BAUPLATZ = 140;
 
 const handy = () => !!window.matchMedia?.("(max-width: 520px)").matches;
 
@@ -43,7 +45,7 @@ export function programmRahmen(ws: Ws) {
 /**
  * Entscheidet über den Blockvorrat. Er liegt über der Arbeitsfläche, darum gilt für alle Aufgaben: Offen ist er nur, wenn das
  * Programm in voller Breite daneben sichtbar bleibt. `oeffnen` (Level geöffnet, Programm geladen) darf ihn aufklappen, sonst wird
- * er höchstens geschlossen. Ein kleiner Vorrat bleibt nur dauerhaft offen, wenn daneben auch Platz zum Bauen ist.
+ * er höchstens geschlossen. Ein kleiner Vorrat bleibt dauerhaft offen, wenn daneben außerdem `BAUPLATZ` zum Bauen bleibt.
  * Gemessen und umgestellt wird in einem Zug, es ist also kein Auf- und Zuklappen zu sehen.
  */
 export function ordneVorrat(ws: Ws, { oeffnen, klein }: { oeffnen: boolean; klein: boolean }) {
@@ -60,7 +62,7 @@ export function ordneVorrat(ws: Ws, { oeffnen, klein }: { oeffnen: boolean; klei
   const platz = innen.width - toolbox.getWidth() - vorrat - LINKS - randRechts();
   const programm = programmRahmen(ws)?.width ?? 0;
   const offen = platz >= programm;
-  const dauerhaft = offen && klein && platz >= Math.max(programm, vorrat);
+  const dauerhaft = offen && klein && platz >= Math.max(programm, BAUPLATZ);
   if (oeffnen || !offen || (!flyout.autoClose && !dauerhaft)) {
     flyout.autoClose = !dauerhaft;
     if (!offen) toolbox.clearSelection();

@@ -1,6 +1,8 @@
 import Blockly from "../../course/blockly";
 import type * as BlocklyTypes from "blockly/core";
 import { variableId } from "../../course/variables";
+import { programFromWorkspace, workspaceForProgram, type BlockWorkspace } from "../../course/blockProgram";
+import type { Program } from "../../course/engine";
 import { NutVariableField } from "./variableField";
 
 /**
@@ -48,12 +50,58 @@ export function setFunctionNotifier(fn: typeof notifier) {
 }
 type FunctionOptions = {
   allowParams: boolean;
-  /** „befehl/parameter“, die schon im Startprogramm unbenutzt sind: So ist die Aufgabe gestellt, dort keine Warnung. */
-  vorgegeben?: ReadonlySet<string>;
+  /**
+   * Startprogramm der Aufgabe. Ein Parameter, den ein vorgegebener Befehl dort noch nicht benutzt, ist so gestellt:
+   * keine Warnung, solange der Körper des Befehls unverändert ist.
+   */
+  start?: Program;
 };
-const options = new WeakMap<Workspace, FunctionOptions>();
+/** Je vorgegebenem Befehl: die im Start unbenutzten Parameter und der Start-Körper. */
+type StartBefehle = ReadonlyMap<string, { unbenutzt: ReadonlySet<string>; koerper: string }>;
+const options = new WeakMap<Workspace, { allowParams: boolean; start: StartBefehle }>();
+
+/** Körper der ersten Definition im Programm, ohne Block-Kennungen (nur der Inhalt zählt). */
+function koerper(data: BlockWorkspace): { name: string; params: string[]; text: string } | undefined {
+  const node = programFromWorkspace(data, { allowLoose: true }).find((item) => item.type === "define");
+  if (node?.type !== "define") return undefined;
+  return {
+    name: node.name,
+    params: node.params,
+    text: JSON.stringify(node.body, (key, value) => (key === "id" ? undefined : value)),
+  };
+}
+
+function startBefehle(start: Program): StartBefehle {
+  const result = new Map<string, { unbenutzt: Set<string>; koerper: string }>();
+  for (const node of start) {
+    if (node.type !== "define") continue;
+    // Derselbe Weg wie beim laufenden Stand (über die Arbeitsfläche), damit beide gleich geschrieben sind.
+    const stand = koerper(workspaceForProgram([node]));
+    if (!stand) continue;
+    const unbenutzt = new Set(
+      stand.params.filter((name) => !stand.text.includes(JSON.stringify({ kind: "var", name }))),
+    );
+    if (unbenutzt.size) result.set(node.name, { unbenutzt, koerper: stand.text });
+  }
+  return result;
+}
+
+/** Steht im Körper dieser Definition noch genau das, was die Aufgabe vorgegeben hat? */
+function wieImStart(ws: Workspace, define: Block, text: string): boolean {
+  const block = Blockly.serialization.blocks.save(define, { addNextBlocks: false });
+  const data = {
+    blocks: { blocks: [{ type: "nut_start", inputs: { BODY: { block } } }] },
+    variables: Blockly.serialization.workspaces.save(ws).variables,
+  } as unknown as BlockWorkspace;
+  try {
+    return koerper(data)?.text === text;
+  } catch {
+    return false; // halb umgebaut (z. B. ein leerer Eingang): nicht mehr wie vorgegeben
+  }
+}
+
 export function setFunctionOptions(ws: Workspace, value: FunctionOptions) {
-  options.set(ws, value);
+  options.set(ws, { allowParams: value.allowParams, start: startBefehle(value.start ?? []) });
 }
 
 /** Beschriftung des Blocks, der die Lernsprache unter diesem Namen anbietet (nur Text, ohne Eingaben). */
@@ -164,15 +212,16 @@ export function refreshFunctionCalls(ws: Workspace) {
   try {
     // Parameter, die im Körper nicht vorkommen, bekommen am Definitionsblock eine Warnung (Symbol mit Hinweis).
     for (const info of definitions.values()) {
+      // Nur der Körper zählt: getDescendants am Definitionsblock nähme auch alles mit, was darunter im Stapel hängt.
       const used = new Set(
-        info.block
-          .getDescendants(false)
+        (info.block.getInputTargetBlock("BODY")?.getDescendants(false) ?? [])
           .filter((item) => item.type === "nut_var")
           .map((item) => item.getFieldValue("NAME")),
       );
-      const unused = info.params.filter(
-        (param, i) => !used.has(info.paramIds[i]) && !options.get(ws)?.vorgegeben?.has(`${info.name}/${param}`),
-      );
+      let unused = info.params.filter((_, i) => !used.has(info.paramIds[i]));
+      const vorgabe = options.get(ws)?.start.get(info.name);
+      if (vorgabe && unused.some((param) => vorgabe.unbenutzt.has(param)) && wieImStart(ws, info.block, vorgabe.koerper))
+        unused = unused.filter((param) => !vorgabe.unbenutzt.has(param));
       const note = unused.length
         ? `${unused.length === 1 ? "Der Parameter" : "Die Parameter"} „${unused.join("“, „")}“ ${unused.length === 1 ? "wird" : "werden"} im Befehl nicht benutzt. Ziehe ${unused.length === 1 ? "ihn" : "sie"} aus der Definition in den Körper.`
         : null;

@@ -112,19 +112,6 @@ function dynamicToolbox(
   };
 }
 
-/** Parameter, die ein vorgegebener Befehl noch gar nicht benutzt („befehl/parameter“). */
-function unbenutztImStart(starter: Program): Set<string> {
-  return new Set(
-    starter.flatMap((node) => {
-      if (node.type !== "define") return [];
-      const body = JSON.stringify(node.body);
-      return node.params
-        .filter((name) => !body.includes(JSON.stringify({ kind: "var", name })))
-        .map((name) => `${node.name}/${name}`);
-    }),
-  );
-}
-
 /** Namen für Zoom, Zentrieren und Papierkorb: Blockly liefert sie nicht mit. */
 function labelWorkspaceControls(svg: SVGElement) {
   const names: [string, string][] = [
@@ -498,7 +485,7 @@ const BlockEditor = forwardRef<
       });
     });
     // Eigene Funktionen entstehen im Dialog „Neuer Befehl“; der Vorrat öffnet sich danach neu.
-    setFunctionOptions(ws, { allowParams: taskAllowsParameters(task), vorgegeben: unbenutztImStart(task.starter) });
+    setFunctionOptions(ws, { allowParams: taskAllowsParameters(task), start: task.starter });
     setFunctionDialogOpener((functionRequest) =>
       setRequest({ kind: "function", ...functionRequest }),
     );
@@ -740,7 +727,7 @@ const BlockEditor = forwardRef<
   return (
     <>
       <div
-        className={`block-editor ${disabled ? "editor-disabled" : ""}`}
+        className={`block-editor ${disabled ? "editor-disabled" : ""} ${drawer ? "editor-drawer" : ""}`}
         ref={element}
         aria-label="Blockly-Editor: Verbinde Befehle mit dem Startblock"
         inert={disabled || undefined}
