@@ -17,11 +17,13 @@ import {
   CANVAS_W,
   STATE_R,
   addState,
+  blockers,
   clearCell,
   edgeGeometry,
   findCell,
   groupEdges,
   moveState,
+  nameLines,
   parseValue,
   pushHistory,
   type EditorSetup,
@@ -30,6 +32,7 @@ import {
   removeState,
   removeTransition,
   renameState,
+  segmentsCross,
   serialize,
   setCell,
   setStart,
@@ -67,9 +70,19 @@ type Selection =
   | { kind: "edge"; from: string; to: string }
   | null;
 
-/** Font size that keeps a state name inside its circle. */
-const nameSize = (name: string) =>
-  Math.max(11, Math.min(22, Math.round((2 * STATE_R - 12) / (Math.max(1, name.length) * 0.58))));
+/** Font size that keeps a state name (in one or two lines) inside its circle. */
+const nameSize = (lines: string[]) =>
+  Math.max(
+    12,
+    Math.min(
+      lines.length > 1 ? 15 : 22,
+      Math.round((2 * STATE_R - 8) / (Math.max(1, ...lines.map((l) => l.length)) * 0.58)),
+    ),
+  );
+const squeeze = (line: string, size: number) =>
+  line.length * size * 0.58 > 2 * STATE_R - 6
+    ? { textLength: 2 * STATE_R - 8, lengthAdjust: "spacingAndGlyphs" as const }
+    : {};
 
 const KIND_LABEL = {
   dea: "DEA",
@@ -106,6 +119,8 @@ function GraphEditor({
   const [aspect, setAspect] = useState(CANVAS_W / CANVAS_H);
   const [completing, setCompleting] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const [low, setLow] = useState(false);
+  const [help, setHelp] = useState<boolean | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [connect, setConnect] = useState<{ from: string | null } | null>(null);
   const [preview, setPreview] = useState<{
@@ -178,6 +193,18 @@ function GraphEditor({
     target?.focus();
   });
 
+  // Locked and squeezed (next to the question): only the graph, so it stays fully visible.
+  const compact = disabled && low;
+  const shownView = compact ? "graph" : view;
+  useEffect(() => {
+    const element = root.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      setLow(element.clientHeight > 0 && element.clientHeight < 420),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => onTrace(setTrace), []);
   useEffect(() => {
     sendDef(def);
@@ -198,7 +225,7 @@ function GraphEditor({
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [view]);
+  }, [shownView]);
 
   const symbols = useMemo(() => {
     const list = [...setup.alphabet];
@@ -414,12 +441,17 @@ function GraphEditor({
     }
   };
 
+  // On touch screens the click that follows a tap is hit-tested again, after the
+  // canvas may have been resized. Only trust where the pointer went down.
+  const pressed = useRef<EventTarget | null>(null);
   const backgroundDoubleClick = (event: React.MouseEvent<SVGSVGElement>) => {
     if (disabled || event.target !== event.currentTarget) return;
+    if (pressed.current !== event.currentTarget) return;
     addAt(toCanvas(event.clientX, event.clientY));
   };
   const backgroundClick = (event: React.MouseEvent<SVGSVGElement>) => {
     if (event.target !== event.currentTarget) return;
+    if (pressed.current !== event.currentTarget) return;
     if (connect) setConnect(null);
     setSelection(null);
   };
@@ -502,6 +534,42 @@ function GraphEditor({
   const edgeKey = (from: string, to: string) => `${from}\u0000${to}`;
   const edgeSet = new Set(edges.map((edge) => edgeKey(edge.from, edge.to)));
 
+  const obstacle = (state: AutomatonDef["states"][number]) => ({
+    x: state.x,
+    y: state.y,
+    loop: edgeSet.has(edgeKey(state.id, state.id)),
+  });
+  const straight = edges.filter(
+    ({ from, to }) =>
+      from !== to &&
+      !edgeSet.has(edgeKey(to, from)) &&
+      !blockers(
+        position(from)!,
+        position(to)!,
+        def.states.filter((s) => s.id !== from && s.id !== to),
+      ).length,
+  );
+  const geometry = (from: string, to: string, lines: string[], curved: boolean) => {
+    const a = position(from)!,
+      b = position(to)!;
+    const crosses =
+      straight.some((e) => e.from === from && e.to === to) &&
+      straight.some((e) =>
+        segmentsCross(a, b, position(e.from)!, position(e.to)!),
+      );
+    return edgeGeometry(
+      obstacle(a),
+      obstacle(b),
+      from === to,
+      curved,
+      STATE_R,
+      def.states.filter((s) => s.id !== from && s.id !== to).map(obstacle),
+      crosses ? 0.3 : 0.5,
+      lines.length,
+      Math.max(1, ...lines.map((line) => line.length)),
+    );
+  };
+
   const renderEdge = (
     from: string,
     to: string,
@@ -516,7 +584,7 @@ function GraphEditor({
       !loop &&
       (edgeSet.has(edgeKey(to, from)) ||
         (draft && edgeSet.has(edgeKey(to, from))));
-    const geo = edgeGeometry(a, b, loop, curved);
+    const geo = geometry(from, to, lines, curved);
     const selected =
       selection?.kind === "edge" &&
       selection.from === from &&
@@ -537,6 +605,8 @@ function GraphEditor({
         aria-pressed={selected}
         onClick={(event) => {
           event.stopPropagation();
+          const down = pressed.current;
+          if (down && !event.currentTarget.contains(down as Node)) return;
           open();
         }}
         onKeyDown={(event) => {
@@ -558,9 +628,9 @@ function GraphEditor({
         {lines.length > 0 && (
           <text
             x={geo.labelX}
-            y={geo.labelY - (lines.length - 1) * 11}
+            y={geo.labelY}
             className="automat-edge-label"
-            textAnchor="middle"
+            textAnchor={geo.anchor}
           >
             {lines.map((line, i) => (
               <tspan key={i} x={geo.labelX} dy={i === 0 ? 0 : 22}>
@@ -580,12 +650,23 @@ function GraphEditor({
     else {
       const xs = def.states.map((state) => state.x),
         ys = def.states.map((state) => state.y);
-      const hasLoop = def.transitions.some((t) => t.from === t.to);
       const pad = 95;
       let left = Math.min(...xs) - pad,
-        top = Math.min(...ys) - (hasLoop ? 140 : pad),
-        width = Math.max(...xs) - Math.min(...xs) + 2 * pad,
-        height = Math.max(...ys) - top + pad;
+        top = Math.min(...ys) - pad,
+        right = Math.max(...xs) + pad,
+        bottom = Math.max(...ys) + pad;
+      // Arcs around states and stacked loop labels may reach further.
+      for (const edge of edges) {
+        const curved = edge.from !== edge.to && edgeSet.has(edgeKey(edge.to, edge.from));
+        const geo = geometry(edge.from, edge.to, edge.lines, curved);
+        const loop = edge.from === edge.to;
+        left = Math.min(left, geo.apex.x - 50);
+        right = Math.max(right, geo.apex.x + 50);
+        top = Math.min(top, geo.labelY - (loop ? 30 : 40));
+        bottom = Math.max(bottom, geo.labelY + edge.lines.length * 22 + 8, geo.apex.y + 30);
+      }
+      let width = right - left,
+        height = bottom - top;
       const targetWidth = Math.max(width, height * aspect, 480);
       const targetHeight = targetWidth / aspect;
       left -= (targetWidth - width) / 2;
@@ -601,6 +682,7 @@ function GraphEditor({
         viewBox={viewBox.current}
         role="group"
         aria-label={`Zustandsgraph mit ${def.states.length} Zuständen. Taste N fügt einen Zustand hinzu.`}
+        onPointerDownCapture={(event) => (pressed.current = event.target)}
         onDoubleClick={backgroundDoubleClick}
         onClick={backgroundClick}
       >
@@ -694,17 +776,28 @@ function GraphEditor({
                 className={`automat-circle ${isStart ? "is-start" : ""}`}
               />
               {accepting && <circle r={STATE_R - 7} className="automat-ring" />}
-              <text
-                className="automat-name"
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={nameSize(state.name)}
-                {...(state.name.length * nameSize(state.name) * 0.58 > 2 * STATE_R - 10
-                  ? { textLength: 2 * STATE_R - 10, lengthAdjust: "spacingAndGlyphs" as const }
-                  : {})}
-              >
-                {state.name}
-              </text>
+              {((lines) => {
+                const size = nameSize(lines);
+                return (
+                  <text
+                    className="automat-name"
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={size}
+                  >
+                    {lines.map((line, i) => (
+                      <tspan
+                        key={i}
+                        x={0}
+                        y={(i - (lines.length - 1) / 2) * (size + 2)}
+                        {...squeeze(line, size)}
+                      >
+                        {line}
+                      </tspan>
+                    ))}
+                  </text>
+                );
+              })(nameLines(state.name))}
             </g>
           );
         })}
@@ -849,15 +942,14 @@ function GraphEditor({
     return null;
   };
 
+  // Open until the first change, afterwards behind the "?" button.
+  const showHelp = help ?? history.length === 0;
   const renderHowTo = () =>
-    disabled ? null : (
+    disabled || !showHelp ? null : (
       <div className="automat-howto" role="note">
-        <ol>
-          <li>Doppelklick auf die freie Fläche (oder „+ Zustand“): neuer Zustand</li>
-          <li>„Übergang“ wählen, dann Start- und Zielzustand antippen</li>
-          {def.kind !== "mealy" && <li>Zustand antippen, dann „Endzustand“ ankreuzen (Doppelkreis)</li>}
-        </ol>
-        {def.kind !== "mealy" && <p className="automat-legend">Doppelkreis = Endzustand (Wort wird akzeptiert)</p>}
+        Doppelt tippen oder „+ Zustand“: neuer Zustand. „Übergang“: erst Start,
+        dann Ziel antippen.
+        {def.kind !== "mealy" && " Zustand antippen, dann „Endzustand“ (Doppelkreis)."}
       </div>
     );
 
@@ -947,7 +1039,7 @@ function GraphEditor({
           </button>
         </>
       )}
-      {missing.length > 0 && !disabled && view !== "definition" && (
+      {missing.length > 0 && !setup.complete && !disabled && view !== "definition" && (
         <button
           type="button"
           className={`automat-btn ${completing ? "is-on" : ""}`}
@@ -967,6 +1059,17 @@ function GraphEditor({
       >
         ↶ Rückgängig
       </button>
+      {view === "graph" && !disabled && (
+        <button
+          type="button"
+          className="automat-btn"
+          aria-expanded={showHelp}
+          aria-label="Hilfe zur Bedienung"
+          onClick={() => setHelp(!showHelp)}
+        >
+          ?
+        </button>
+      )}
     </div>
   );
 
@@ -976,6 +1079,7 @@ function GraphEditor({
       ref={root}
       onKeyDown={rootKey}
       data-kind={def.kind}
+      data-compact={compact || undefined}
     >
       <div className="automat-head">
         <strong
@@ -989,7 +1093,7 @@ function GraphEditor({
         >
           {KIND_LABEL[def.kind]}
         </strong>
-        <span className="automat-alphabet">
+        <span className="automat-alphabet is-detail">
           Eingabe: {setup.alphabet.map(describe).join("  ")}
           {def.kind === "mealy" &&
             ` · Ausgabe: ${setup.outputs.map(describe).join("  ")}`}
@@ -997,19 +1101,19 @@ function GraphEditor({
             ` · Keller: ${setup.stackAlphabet.join(" ")} (unten: ${setup.startStack})`}
         </span>
         {setup.maxStates && (
-          <span className="automat-alphabet">
+          <span className="automat-alphabet is-detail">
             höchstens {setup.maxStates} Zustände
           </span>
         )}
         {setup.complete && (
-          <span className="automat-alphabet">
+          <span className="automat-alphabet is-detail">
             vollständig: für jedes Zeichen ein Pfeil
           </span>
         )}
-        {disabled && <span className="automat-lock">gesperrt</span>}
+        {disabled && <span className="automat-lock">nicht änderbar</span>}
       </div>
-      {toolbar}
-      {completing && missing.length > 0 && (
+      {!compact && toolbar}
+      {completing && !setup.complete && !compact && missing.length > 0 && (
         <div className="automat-complete" role="group" aria-label="Fehlende Übergänge ergänzen">
           <p>
             Es fehlen {missing.length} {missing.length === 1 ? "Übergang" : "Übergänge"}:{" "}
@@ -1031,13 +1135,13 @@ function GraphEditor({
           </div>
         </div>
       )}
-      {view === "graph" ? (
+      {shownView === "graph" ? (
         <>
           {renderHowTo()}
           {renderGraph()}
-          {renderInspector()}
+          {!compact && <div className="automat-slot">{renderInspector()}</div>}
         </>
-      ) : view === "definition" ? (
+      ) : shownView === "definition" ? (
         <DefinitionView def={def} setup={setup} />
       ) : (
         <TableView

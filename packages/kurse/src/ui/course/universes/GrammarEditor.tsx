@@ -161,7 +161,7 @@ export default function GrammarEditor({
             höchstens {info.maxRules} Regeln
           </span>
         )}
-        {disabled && <span className="automat-lock">gesperrt</span>}
+        {disabled && <span className="automat-lock">nicht änderbar</span>}
       </div>
 
       {info.aufgabe === "entwerfen" && (
@@ -176,7 +176,7 @@ export default function GrammarEditor({
               autoCapitalize="off"
               autoCorrect="off"
               disabled={disabled}
-              placeholder={`${info.start} -> a${info.start}b | ε`}
+              placeholder="Nichtterminal -> rechte Seite | andere Seite"
               onChange={(event) =>
                 commit({ ...doc, regeln: event.target.value })
               }

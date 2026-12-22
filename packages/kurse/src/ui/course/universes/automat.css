@@ -78,8 +78,10 @@
   font-size: 0.85rem;
   cursor: pointer;
 }
-.automat-btn:hover:not(:disabled) {
-  background: #e7edf8;
+@media (hover: hover) {
+  .automat-btn:hover:not(:disabled, .is-on, [aria-pressed="true"]) {
+    background: #e7edf8;
+  }
 }
 .automat-btn.is-on,
 .automat-btn[aria-pressed="true"] {
@@ -91,8 +93,10 @@
   color: #a8352b;
   border-color: #e3b4ae;
 }
-.automat-btn.is-danger:hover:not(:disabled) {
-  background: #fbeceb;
+@media (hover: hover) {
+  .automat-btn.is-danger:hover:not(:disabled, .is-on, [aria-pressed="true"]) {
+    background: #fbeceb;
+  }
 }
 .automat-btn:disabled {
   opacity: 0.45;
@@ -235,6 +239,21 @@
   stroke-width: 3;
   stroke-dasharray: 8 6;
   pointer-events: none;
+}
+
+/* Feste Höhe für Inspektor und Hinweis, damit der Graph beim Antippen nicht springt. */
+.automat-editor > .automat-slot {
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.automat-editor[data-compact] > .automat-canvas-wrap {
+  flex: 1 1 0;
+  min-height: 110px;
+}
+.automat-editor[data-compact] .is-detail {
+  display: none;
 }
 
 /* Inspector */
@@ -643,8 +662,10 @@
   border-color: #27509b;
   color: #fff;
 }
-.automat-btn.is-primary:hover:not(:disabled) {
-  background: #1d3f7d;
+@media (hover: hover) {
+  .automat-btn.is-primary:hover:not(:disabled) {
+    background: #1d3f7d;
+  }
 }
 .automat-tester {
   display: flex;
@@ -736,8 +757,10 @@
   font-weight: 700;
   cursor: pointer;
 }
-.automat-chip:hover {
-  background: #e7edf8;
+@media (hover: hover) {
+  .automat-chip:hover:not(:disabled, .is-on, [aria-pressed="true"]) {
+    background: #e7edf8;
+  }
 }
 .automat-chip:focus-visible {
   outline: 3px solid #c06a2b;
@@ -990,5 +1013,4 @@
 .automat-ownwrap[hidden] { display: none; }
 
 .automat-howto { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); background: var(--surface-2); font-size: var(--fs-sm); }
-.automat-howto ol { list-style: decimal; margin: 0; padding-left: 1.3em; display: grid; gap: 2px; }
-.automat-legend { margin: var(--sp-1) 0 0; color: var(--muted); font-weight: var(--fw-semi); }
+

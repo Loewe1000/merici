@@ -254,7 +254,7 @@ const q7old: WorldTaskSpec[] = [
     title: "Das Drehkreuz im Freibad",
     subtitle: "Zustände und Übergänge",
     description:
-      "Das Drehkreuz am Eingang des Freibads kennt zwei Zustände: gesperrt und frei. Eine Münze (m) gibt es frei, ein Durchgang (d) sperrt es wieder. Ein Wort wie „mdm“ ist eine Folge solcher Ereignisse. Ergänze die fehlenden Pfeile, sodass von jedem Zustand für m und d genau einer ausgeht. Das Wort wird akzeptiert, wenn das Drehkreuz am Ende frei ist.",
+      "Am Freibad ist das Drehkreuz gesperrt oder frei: Eine Münze (m) gibt es frei, ein Durchgang (d) sperrt es. Ergänze die Pfeile, bis von jedem Zustand für m und für d genau einer ausgeht. Akzeptiert wird eine Folge wie „mdm“, wenn das Drehkreuz danach frei ist.",
     concept: "Zustände und Übergänge",
     difficulty: 1,
     language: "automaton",
@@ -282,8 +282,8 @@ const q7old: WorldTaskSpec[] = [
     hint: "Prüfe für jeden Zustand: Gibt es für m und für d einen Pfeil?",
     tips: [
       "Spiele ein Wort von Hand durch: Starte im Startzustand und folge für jedes Zeichen dem passenden Pfeil.",
-      "Wirft jemand eine Münze ein, obwohl das Drehkreuz schon frei ist, ändert sich nichts. Der Pfeil führt in denselben Zustand zurück.",
-      "Drei Pfeile fehlen noch: gesperrt –d→ gesperrt, frei –m→ frei und frei –d→ gesperrt.",
+      "Zwei Zustände und zwei Zeichen ergeben vier Fälle. Prüfe bei jedem fehlenden, ob sich am Drehkreuz überhaupt etwas ändert.",
+      "Ein Pfeil darf in denselben Zustand zurückführen: Eine Münze bei frei ändert nichts. Was bewirkt ein Durchgang bei frei, und was bei gesperrt?",
     ],
     check: {
       prompt:
@@ -304,7 +304,7 @@ const q7old: WorldTaskSpec[] = [
     title: "Das Codeschloss 2-7-1",
     subtitle: "Einen DEA entwerfen",
     description:
-      "Am Fahrradschuppen sitzt ein Codeschloss mit den Tasten 1, 2 und 7. Es öffnet genau dann, wenn nacheinander 2, 7, 1 gedrückt wird, bei jeder anderen Eingabe bleibt es zu. Entwirf den Automaten selbst: Lege Zustände an, zeichne die Übergänge und markiere den Endzustand „offen“. Fehlt ein Pfeil, bleibt der Automat stecken und lehnt das Wort ab.",
+      "Das Codeschloss am Fahrradschuppen hat die Tasten 1, 2 und 7 und öffnet genau dann, wenn nacheinander 2, 7, 1 gedrückt wird. Entwirf den DEA mit einem Endzustand für „offen“. Wo ein Pfeil fehlt, bleibt der Automat stecken und lehnt ab.",
     concept: "Endzustände",
     difficulty: 2,
     language: "automaton",
@@ -328,9 +328,9 @@ const q7old: WorldTaskSpec[] = [
     solution: json(codeschloss),
     hint: "Jeder richtige Tastendruck bringt dich einen Schritt weiter. Wie viele Schritte gibt es?",
     tips: [
-      "Jeder richtige Tastendruck führt in einen neuen Zustand. Vier Zustände, drei Pfeile.",
-      "Nur der letzte Zustand ist ein Endzustand: Das Schloss ist offen.",
-      "Die Pfeile: z0 –2→ z1, z1 –7→ z2 und z2 –1→ z3. Markiere z3 als Endzustand.",
+      "Jeder richtige Tastendruck bringt dich einen Schritt näher ans Ziel. Wie viele Schritte sind es bis „offen“?",
+      "Lege für jeden Fortschritt einen eigenen Zustand an und verbinde sie in der Reihenfolge der Tasten. Für falsche Tasten brauchst du keinen Pfeil.",
+      "Der erste Pfeil ist z0 –2→ z1. Setze die Kette fort. Welcher Zustand muss am Ende ein Endzustand sein?",
     ],
     check: {
       prompt: "Das Schloss bekommt die Tasten 2, 7, 1, 1. Was passiert?",
@@ -350,7 +350,7 @@ const q7old: WorldTaskSpec[] = [
     title: "Gerade Anzahl Einsen",
     subtitle: "Der Zustand als Gedächtnis",
     description:
-      "Die Funkanlage der Werkstatt schickt Bits (0 und 1). Eine Nachricht gilt als unverfälscht, wenn die Anzahl der Einsen gerade ist (null Einsen zählen auch als gerade). Der Empfänger darf sich nur wenig merken. Baue den DEA so, dass er nach jedem Zeichen weiß, ob die Nachricht noch unverfälscht aussieht.",
+      "Die Funkanlage schickt Bits, und eine Nachricht gilt als unverfälscht, wenn sie gerade viele Einsen enthält (auch keine). Baue den DEA, der genau diese Nachrichten akzeptiert und sich dabei so wenig wie möglich merkt.",
     concept: "Zustand als Gedächtnis",
     difficulty: 3,
     language: "automaton",
@@ -376,7 +376,7 @@ const q7old: WorldTaskSpec[] = [
     tips: [
       "Spiele die Nachrichten „1“, „11“ und „101“ durch: Was musst du dir nach jedem Zeichen merken?",
       "Musst du dir die Anzahl der Einsen merken oder nur eine Eigenschaft davon? Wie viele Fälle gibt es dann?",
-      "Zwei Zustände: gerade (Start, Endzustand) und ungerade. Eine 0 führt in denselben Zustand zurück, eine 1 wechselt. Prüfe mit „1“, „11“ und „101“.",
+      "Nimm je einen Zustand für „bisher gerade“ und „bisher ungerade“. Welches Bit wechselt zwischen ihnen, und wo darf eine Nachricht enden?",
     ],
     check: {
       prompt:
@@ -396,7 +396,7 @@ const q7old: WorldTaskSpec[] = [
     title: "Endet auf „ab“",
     subtitle: "Rücksprünge im Graphen",
     description:
-      "Die Funkzentrale beendet jede Nachricht mit dem Signal „ab“ (a = kurz, b = lang). Der Automat soll alle Wörter aus a und b akzeptieren, die auf „ab“ enden, zum Beispiel „bab“ und „aab“, aber nicht „abb“ oder „ba“. Nach jedem Zeichen kann das Ende ja noch kommen. Überlege, wohin jeder Pfeil zurückführen muss.",
+      "Die Funkzentrale beendet jede Nachricht mit dem Signal „ab“ (a = kurz, b = lang). Baue den DEA, der genau die Wörter akzeptiert, die auf „ab“ enden, also „bab“ und „aab“, aber nicht „abb“ oder „ba“.",
     concept: "Rücksprünge",
     difficulty: 4,
     language: "automaton",
@@ -420,9 +420,9 @@ const q7old: WorldTaskSpec[] = [
     solution: json(endetAufAb),
     hint: "Frage dich bei jedem Zustand: Wie viel vom Ende „ab“ habe ich gerade geschafft?",
     tips: [
-      "Zustand 1 heißt: Das letzte Zeichen war ein a. Zustand 2 heißt: Die letzten beiden waren „ab“ (Endzustand).",
-      "Auch aus dem Endzustand geht es weiter: Nach „ab“ beginnt mit einem a schon wieder ein neuer Anfang.",
-      "Ein b im Startzustand bringt dich nicht weiter und bleibt dort. Ein b im Endzustand zerstört das „ab“: Es beginnt wieder von vorn.",
+      "Jeder Zustand soll sich merken, wie viel vom Ende „ab“ gerade geschafft ist.",
+      "Drei Stufen reichen: noch nichts davon, ein „a“, ganz „ab“ (Endzustand). Zeichne zuerst den geraden Weg.",
+      "Auch aus dem Endzustand geht es weiter. Überlege für jeden Zustand beide Zeichen: Auf welche Stufe fällt das Ende jeweils zurück?",
     ],
     check: {
       prompt:
@@ -442,7 +442,7 @@ const q7old: WorldTaskSpec[] = [
     title: "Die Ampel am Werkstatttor",
     subtitle: "Mealy-Automat: Eingabe und Ausgabe",
     description:
-      "Die Ampel am Werkstatttor reagiert auf t (Fußgänger drückt die Taste) und z (Zeittakt). Taste bei grün schaltet auf gelb, Takt bei gelb auf rot, Takt bei rot auf grün, alles andere ändert nichts. Ausgegeben wird das Fußgängersignal, nur beim Wechsel: „gehen“, sobald die Autos rot haben, „stopp“, sobald sie wieder grün haben, sonst „-“. Schreibe an jeden Pfeil Eingabe / Ausgabe, z. B. z / stopp.",
+      "Die Ampel am Werkstatttor reagiert auf t (Taste) und z (Zeittakt): Taste bei grün schaltet auf gelb, Takt bei gelb auf rot, Takt bei rot auf grün, alles andere ändert nichts. Ausgegeben wird das Fußgängersignal: „gehen“ beim Wechsel auf rot, „stopp“ beim Wechsel auf grün, sonst „-“. Baue den Mealy-Automaten.",
     concept: "Mealy-Automat",
     difficulty: 5,
     language: "automaton",
@@ -470,9 +470,9 @@ const q7old: WorldTaskSpec[] = [
     solution: json(ampel),
     hint: "Die Ausgabe hängt vom Pfeil ab, also von Zustand und Eingabe zusammen. Nicht jeder Wechsel gibt etwas aus.",
     tips: [
-      "Zustände sind die Farben der Ampel. Ein Pfeil bekommt die Eingabe und, nach dem Schrägstrich, die Ausgabe.",
-      "Nur zwei Pfeile geben etwas aus: der Takt bei gelb (die Fußgänger dürfen gehen) und der Takt bei rot (sie müssen wieder stehen). Alle anderen Pfeile geben „-“ aus.",
-      "Bei grün ändert ein Takt nichts, bei gelb und rot ändert eine Taste nichts: Der Pfeil führt in denselben Zustand und gibt „-“ aus. Grün mit t führt zu gelb, ebenfalls mit „-“.",
+      "Die Zustände sind die Farben der Ampel. Jeder Pfeil bekommt die Eingabe und nach dem Schrägstrich die Ausgabe, zum Beispiel t / -.",
+      "Jede Farbe braucht einen Pfeil für t und für z. Zeichne zuerst die drei Wechsel und dann die Fälle, in denen sich nichts ändert.",
+      "Nur zwei der sechs Pfeile geben etwas anderes als „-“ aus. Welche Wechsel bemerken die Fußgänger?",
     ],
     check: {
       prompt: "Was unterscheidet einen Mealy-Automaten von einem DEA?",
@@ -492,7 +492,7 @@ const q7old: WorldTaskSpec[] = [
     title: "Was erkennt dieser Automat?",
     subtitle: "Analysieren und vereinfachen",
     description:
-      "Die Prüfstation meldet, sobald ein Werkstück nachgearbeitet werden muss. Wörter aus a (Teil in Ordnung) und b (Teil fehlerhaft) laufen durch den Automaten, der im Editor schon steht. Er hat sechs Zustände. Teste Wörter und finde heraus, was er akzeptiert. Baue dann einen Automaten, der genau dasselbe erkennt, mit höchstens 3 Zuständen.",
+      "Die Prüfstation meldet, wann ein Werkstück nachgearbeitet werden muss: Ein Automat mit sechs Zuständen liest a (Teil in Ordnung) und b (Teil fehlerhaft). Finde heraus, was er akzeptiert. Baue dann mit höchstens 3 Zuständen einen Automaten, der genau dasselbe erkennt.",
     concept: "Automaten analysieren",
     difficulty: 3,
     role: "challenge",
@@ -544,9 +544,9 @@ const q7old: WorldTaskSpec[] = [
     ),
     hint: "Zustände, die sich bei allen Fortsetzungen gleich verhalten, kannst du zusammenfassen.",
     tips: [
-      "Probiere kurze Wörter aus und achte darauf, wann der Automat akzeptiert.",
+      "Probiere kurze Wörter unter „Eigenes Wort“ aus und achte darauf, wann der Automat akzeptiert.",
       "Teste Wörter mit null, einem und zwei b. Ab wann akzeptiert der Automat, und ändern die a etwas?",
-      "Der Automat akzeptiert genau die Wörter mit mindestens zwei b. Du brauchst drei Zustände: noch kein b, ein b, mindestens zwei b (Endzustand). Im Endzustand bleiben a und b dort.",
+      "Dein Automat braucht je einen Zustand für jede Anzahl an b, die er unterscheiden muss. Was bewirkt a in diesen Zuständen, und ab wann ändern weitere b nichts mehr?",
     ],
     check: {
       prompt:
@@ -567,7 +567,7 @@ const q7old: WorldTaskSpec[] = [
     title: "Der Getränkeautomat",
     subtitle: "Mealy mit Münzen und Rückgeld",
     description:
-      "Eine Flasche kostet 3 €. Der Automat nimmt Münzen zu 1 € (e) und 2 € (z). Bei jedem Einwurf gibt er etwas aus: „-“ (noch nichts), „G“ (Getränk) oder „G+R“ (Getränk und 1 € Rückgeld). Nach der Ausgabe ist der Automat wieder bei 0 €. Zeichne den Mealy-Automaten, dessen Zustände den bisher eingeworfenen Betrag merken.",
+      "Eine Flasche kostet 3 €, der Automat nimmt Münzen zu 1 € (e) und 2 € (z) und ist nach jeder Ausgabe wieder bei 0 €. Baue den Mealy-Automaten, der bei jedem Einwurf „-“ (noch nichts), „G“ (Getränk) oder „G+R“ (Getränk und 1 € Rückgeld) ausgibt.",
     concept: "Mealy mit Gedächtnis",
     difficulty: 4,
     role: "challenge",
@@ -599,9 +599,9 @@ const q7old: WorldTaskSpec[] = [
     solution: json(getraenke),
     hint: "Die Zustände heißen 0 €, 1 € und 2 €. Denke an die Summe, wenn sie 3 € erreicht.",
     tips: [
-      "Ein Pfeil bekommt Eingabe / Ausgabe. Bleibt die Summe unter 3 €, lautet die Ausgabe „-“.",
-      "Genau 3 € ergeben „G“, 4 € ergeben „G+R“ (3 € für das Getränk, 1 € zurück).",
-      "Nach „G“ und „G+R“ kehrt der Automat in den Zustand 0 € zurück.",
+      "Ein Pfeil bekommt Eingabe / Ausgabe. Jeder Zustand steht für den bisher eingeworfenen Betrag.",
+      "Rechne für jeden Zustand beide Münzen durch: Welche Summe entsteht, und reicht sie für eine Flasche?",
+      "Bleibt die Summe unter 3 €, gibst du „-“ aus und merkst dir den neuen Betrag. Wohin führt der Pfeil nach einer Ausgabe, und wann gibt es Rückgeld?",
     ],
     check: {
       prompt:
@@ -622,7 +622,7 @@ const q7old: WorldTaskSpec[] = [
     title: "Der Automat im Code",
     subtitle: "Vom Zustandsgraphen zum Programm",
     description:
-      "Der Etikettenleser prüft Strichcodes aus a (Strich) und b (Lücke). Ungültig ist ein Code mit zwei Lücken (bb) hintereinander. Programmiere den Automaten: Die Variable zustand merkt sich, wo er steht. Lies das Band mit symbol und next_symbol, urteile danach einmal mit „Wort akzeptieren“ (accept) oder „Wort ablehnen“ (reject). Das Band ist jedes Mal ein anderes.",
+      "Der Etikettenleser prüft Strichcodes aus a (Strich) und b (Lücke), und ungültig ist ein Code mit zwei Lücken (bb) hintereinander. Programmiere den Automaten mit der Variablen zustand. Nach dem letzten Zeichen urteilt er einmal mit „Wort akzeptieren“ (accept) oder „Wort ablehnen“ (reject).",
     concept: "Zustand in einer Variablen",
     difficulty: 4,
     role: "challenge",
@@ -710,9 +710,9 @@ const q7old: WorldTaskSpec[] = [
     ].join("\n"),
     hint: "Was muss sich der Automat merken, um „bb“ zu erkennen: nur das letzte Zeichen oder mehr?",
     tips: [
-      "Setze zustand vor der Schleife auf 0. In der Schleife schaust du dir das „Zeichen unter dem Lesekopf“ an und änderst zustand, danach geht es mit „Band ein Zeichen weiter“.",
-      "Zwei b hintereinander gibt es nur, wenn zustand schon 1 ist und wieder ein b kommt. Dann ist zustand 2, und dabei bleibt es.",
-      "Urteile erst nach der Schleife: Bei zustand 2 „Wort ablehnen“, sonst „Wort akzeptieren“.",
+      "Setze zustand vor der Schleife auf 0. In der Schleife schaust du dir das „Zeichen unter dem Lesekopf“ an, änderst zustand und gehst mit „Band ein Zeichen weiter“ voran.",
+      "Drei Werte reichen: nichts Auffälliges, gerade ein b gelesen, schon „bb“ gesehen. Was passiert bei jedem Wert mit einem a und mit einem b?",
+      "Aus „bb gesehen“ führt nichts mehr zurück, nach nur einem b hilft ein a dagegen. Urteile erst nach der Schleife anhand von zustand.",
     ],
     check: {
       prompt:
@@ -732,7 +732,7 @@ const q7old: WorldTaskSpec[] = [
     title: "Gleich viele a und b?",
     subtitle: "Die Grenze endlicher Automaten",
     description:
-      "Die Zählstation soll Wörter akzeptieren, die gleich viele a wie b enthalten, zum Beispiel „ab“, „ba“ und „abab“. Baue einen DEA, der alle Wörter bis Länge 4 richtig beurteilt. Es geht, aber nur für kurze Wörter, und du brauchst mehrere Zustände. Probiere dann die längeren Wörter unten aus, die nur zur Probe laufen und nicht zählen.",
+      "Die Zählstation soll Wörter mit gleich vielen a wie b akzeptieren, zum Beispiel „ab“, „ba“ und „abab“. Baue einen DEA, der alle Wörter bis Länge 4 richtig beurteilt. Sieh dir dann die längeren Probewörter an, die nicht zählen.",
     concept: "Grenzen von DEAs",
     difficulty: 5,
     role: "challenge",
@@ -744,7 +744,15 @@ const q7old: WorldTaskSpec[] = [
         alphabet: ["a", "b"],
         language: { name: "gleich-ab" },
         exhaustive: 4,
-        probe: ["aaabbb", "ababab", "aaaabbbb", "aaaaaaaabbbbbbbb"],
+        probe: [
+          "aaaaa",
+          "aaaaaa",
+          "aaaaaaa",
+          "aaabbb",
+          "ababab",
+          "aaaabbbb",
+          "aaaaaaaabbbbbbbb",
+        ],
         machineLabels: { a: "Teil A", b: "Teil B" },
       },
       { count: 3, minLength: 5, maxLength: 8, extra: true },
@@ -756,9 +764,9 @@ const q7old: WorldTaskSpec[] = [
     solution: json(gleichAbBis4),
     hint: "Was musst du dir nach jedem Zeichen merken, um am Ende zu wissen, ob a und b gleich oft vorkamen?",
     tips: [
-      "Merke dir den Unterschied (Anzahl a minus Anzahl b). Ein Wort mit höchstens 4 Zeichen kann nur dann wieder bei 0 enden, wenn der Unterschied nie über 2 oder unter −2 geht.",
-      "Dann reichen fünf Zustände für die Unterschiede −2 bis 2. Ein a erhöht den Unterschied, ein b senkt ihn. Wo kein passendes Wort mehr möglich ist, bekommt der Zustand keinen Pfeil.",
-      "Start- und einziger Endzustand ist der Zustand für den Unterschied 0. Probiere dann „aaabbb“ aus: Der Unterschied 3 fehlt deinem Automaten, genau da liegt die Grenze.",
+      "Merke dir den Unterschied: Anzahl a minus Anzahl b. Von welchen Unterschieden kommt ein Wort bis Länge 4 noch zu 0 zurück?",
+      "Jeder sinnvolle Unterschied bekommt einen Zustand. Ein a erhöht ihn, ein b senkt ihn. Wo kein passendes Wort mehr möglich ist, darf der Pfeil fehlen.",
+      "Du brauchst fünf Zustände, der mittlere ist Start und Endzustand. Probiere danach „aaabbb“: Welcher Unterschied fehlt deinem Automaten?",
     ],
     check: {
       prompt:
@@ -909,7 +917,7 @@ const a5old: WorldTaskSpec[] = [
     title: "Grammatik zum Funkprotokoll",
     subtitle: "Reguläre Grammatik und DEA",
     description:
-      "Die Regeln des Funkprotokolls lauten: S → aS | bT | ε,  T → aU,  U → aS. Das Startsymbol ist S, ε steht für das leere Wort. Jedes Nichtterminal wird zu einem Zustand, jede Regel wie S → bT zu einem Pfeil S –b→ T. Baue den DEA, der genau die Wörter dieser Grammatik akzeptiert.",
+      "Das Funkprotokoll hat die Regeln S → aS | bT | ε, T → aU und U → aS. S, T und U sind Nichtterminale (Platzhalter, die noch ersetzt werden), ε ist das leere Wort. Baue den DEA für genau diese Wörter: Jedes Nichtterminal wird ein Zustand, jede Regel wie S → bT ein Pfeil S –b→ T.",
     concept: "Grammatik und Automat",
     difficulty: 2,
     language: "automaton",
@@ -930,9 +938,9 @@ const a5old: WorldTaskSpec[] = [
     solution: json(gramRegulaer),
     hint: "Wann darf ein Wort enden? Das verrät dir die Regel mit ε.",
     tips: [
-      "Zähle die Regeln, in denen ein Zeichen vor einem Nichtterminal steht: Jede ergibt genau einen Pfeil.",
-      "Spiele „baa“ mit deinen Pfeilen durch: Kommst du wieder bei S an? Dann darf das Wort dort enden.",
-      "Vier Pfeile: S –a→ S, S –b→ T, T –a→ U, U –a→ S. Markiere S als Endzustand, denn nur S hat die Regel S → ε.",
+      "Jede Regel, in der ein Zeichen vor einem Nichtterminal steht, ergibt genau einen Pfeil.",
+      "Übertrage eine Regel nach der anderen, S → bT wird zum Beispiel S –b→ T. Die Regel mit ε ist kein Pfeil.",
+      "Es sind vier Pfeile. Überlege zum Schluss, was S → ε für den Zustand S bedeutet: Darf ein Wort dort enden?",
     ],
     check: {
       prompt:
@@ -952,7 +960,7 @@ const a5old: WorldTaskSpec[] = [
     title: "Klammern mit Keller",
     subtitle: "Kellerautomat für Klammerausdrücke",
     description:
-      "Der Klammerprüfer liest Zeilen wie (()()) und meldet, ob jede Klammer richtig geschlossen wird. Er hat einen Keller, unten liegt #. Eine öffnende Klammer legst du auf den Keller, eine schließende nimmt eine weg. Ein Übergang liest ein Zeichen, nimmt oben ein Symbol weg (oder keines) und legt neue auf. Ein ε-Übergang liest kein Zeichen. Am Ende darf nur # übrig sein. Höchstens 3 Zustände.",
+      "Der Klammerprüfer legt offene Klammern auf einen Keller, unten liegt #. Ergänze ihn (höchstens 3 Zustände) so, dass er bei richtig geklammerten Zeilen wie (()()) und nur bei diesen am Ende im Endzustand ist, denn dann akzeptiert er. Ein ε-Übergang liest kein Zeichen. Er wird erst genommen, wenn kein lesender passt.",
     concept: "Kellerautomat",
     difficulty: 3,
     language: "automaton",
@@ -1003,9 +1011,9 @@ const a5old: WorldTaskSpec[] = [
     solution: json(klammern),
     hint: "Der Keller zählt, wie viele Klammern noch offen sind.",
     tips: [
-      "Der Übergang für „(“ steht schon da. Überlege, was bei „)“ mit dem Keller passieren muss.",
-      "Bei „)“ muss oben eine „(“ liegen, die du wegnimmst und durch nichts ersetzt. Liegt oben keine, gibt es keinen passenden Übergang: Der Automat bleibt stecken, und das Wort wird abgelehnt.",
-      "Es fehlt noch der ε-Übergang von q0 nach q1: Er nimmt # vom Keller, liest kein Zeichen und bringt den Automaten in den Endzustand.",
+      "Ein Übergang liest ein Zeichen, nimmt oben ein Symbol weg (oder keines) und legt neue auf. Der Übergang für „(“ steht schon da.",
+      "Bei „)“ muss oben eine „(“ liegen, die du wegnimmst und durch nichts ersetzt. Liegt keine da, passt nichts, und das Wort ist falsch.",
+      "Am Schluss fehlt der Weg in den Endzustand: ein ε-Übergang. Welches Symbol muss dabei oben liegen?",
     ],
     check: {
       prompt:
@@ -1026,7 +1034,7 @@ const a5old: WorldTaskSpec[] = [
     title: "a hoch n, b hoch n",
     subtitle: "Was der DEA nicht konnte",
     description:
-      "Die Hydraulikpresse fährt n Takte hoch (a) und muss danach genau n Takte wieder herunter (b), mit n ≥ 1. Akzeptiert werden also ab, aabb und aaabbb, aber nicht aab oder abab. Ein DEA kann nicht beliebig weit mitzählen. Mit einem Keller klappt es: Zähle die a im Keller und baue sie bei den b wieder ab. Dein Automat darf höchstens 4 Zustände haben.",
+      "Die Hydraulikpresse fährt n Takte hoch (a) und muss danach genau n Takte wieder herunter (b), mit n ≥ 1. Ein DEA kann nicht beliebig weit mitzählen. Baue einen Kellerautomaten mit höchstens 4 Zuständen, der genau ab, aabb, aaabbb und so weiter akzeptiert.",
     concept: "Zählen mit dem Keller",
     difficulty: 4,
     language: "automaton",
@@ -1072,9 +1080,9 @@ const a5old: WorldTaskSpec[] = [
     solution: json(anbn),
     hint: "Was muss der Automat sich beim Lesen der a merken, damit er später die b abzählen kann?",
     tips: [
-      "Drei Zustände: a lesen, b lesen, fertig. Beim ersten b wechselst du vom ersten in den zweiten Zustand.",
-      "Im zweiten Zustand nimmt jedes b ein A weg. Gibt es kein A mehr, bleibt der Automat stecken.",
-      "Ist das Wort zu Ende und liegt oben nur noch #, nimmst du einen ε-Übergang in den Endzustand.",
+      "Zähle die a im Keller und baue sie bei den b wieder ab.",
+      "Drei Phasen: a lesen, b lesen, fertig. Jede Phase ist ein Zustand, und mit dem ersten b wechselst du von der ersten in die zweite.",
+      "Jedes b nimmt ein A weg, auch schon das erste. Was muss oben liegen, damit der ε-Übergang in den Endzustand genommen werden darf?",
     ],
     check: {
       prompt: "Warum akzeptiert dein Kellerautomat „aab“ nicht?",
@@ -1093,7 +1101,7 @@ const a5old: WorldTaskSpec[] = [
     title: "Grammatik für Rechenausdrücke",
     subtitle: "Ein Keller für E → n | (E+E)",
     description:
-      "Der Taschenrechner der Werkstatt akzeptiert vollständig geklammerte Summen wie n, (n+n) und ((n+n)+n). Die Grammatik lautet E → n | (E+E). Baue einen Kellerautomaten, der genau diese Ausdrücke akzeptiert. Der Keller enthält, was noch erzeugt werden muss. Das Gerüst legt E schon auf den Keller. Das nächste Zeichen zeigt, welche Regel gilt. Höchstens 4 Zustände.",
+      "Der Taschenrechner akzeptiert vollständig geklammerte Summen wie n, (n+n) und ((n+n)+n), also die Sprache der Grammatik E → n | (E+E). Baue einen Kellerautomaten mit höchstens 4 Zuständen, dessen Keller enthält, was noch erzeugt werden muss. Das Gerüst legt E schon auf den Keller.",
     concept: "Kontextfreie Grammatik als Keller",
     difficulty: 5,
     role: "challenge",
@@ -1143,9 +1151,9 @@ const a5old: WorldTaskSpec[] = [
     solution: json(ausdruck),
     hint: "Welche zwei Regeln hat E, und woran erkennst du am nächsten Zeichen, welche gilt?",
     tips: [
-      "Zwei Regeln für E: Liest du n, verschwindet E. Liest du „(“, ersetzt du E durch E+E) (E zuoberst, danach „+“, danach E, danach „)“).",
-      "Die Zeichen + und ) stehen im Keller für das, was noch gelesen werden muss. Liest du sie, nimmst du sie weg.",
-      "Das Gerüst akzeptiert am Ende bei #. Es fehlen vier Übergänge in q1: für n, (, + und ).",
+      "E hat zwei Regeln. Das nächste gelesene Zeichen zeigt dir, welche gilt.",
+      "Liest du n, ist E erledigt. Liest du „(“, tritt an die Stelle von E der Rest der Regel. Was als Nächstes dran ist, liegt oben.",
+      "Es fehlen vier Übergänge in q1, einer je Eingabezeichen. „+“ und „)“ stehen im Keller für sich selbst. Was legst du bei „(“ ab?",
     ],
     check: {
       prompt:
@@ -1622,7 +1630,7 @@ const kapitel1: WorldTaskSpec[] = [
     title: "Das Treppenhauslicht",
     subtitle: "Einen Zustandsgraphen lesen und reparieren",
     description:
-      "Das Licht im Treppenhaus hat zwei Zustände: aus (Start) und an. Der Taster (t) schaltet um. Meldet der Helligkeitssensor Tageslicht (h), ist das Licht danach aus. Ein Wort wird akzeptiert, wenn das Licht am Ende an ist. Im Editor steht schon ein Graph, aber zwei Pfeile führen ins falsche Ziel. Spiele einige Wörter durch und korrigiere sie.",
+      "Das Treppenhauslicht ist aus (Start) oder an: Der Taster (t) schaltet um, und meldet der Sensor Tageslicht (h), ist es danach aus. Im Graphen führen zwei Pfeile ins falsche Ziel. Korrigiere sie, sodass ein Wort akzeptiert wird, wenn das Licht am Ende an ist.",
     concept: "Zustandsgraph lesen",
     difficulty: 1,
     language: "automaton",
@@ -1655,8 +1663,8 @@ const kapitel1: WorldTaskSpec[] = [
     hint: "Prüfe jeden Pfeil einzeln: Passt sein Ziel zur Beschreibung des Lichts?",
     tips: [
       "Spiele „t“ und „th“ von Hand durch. Welches Ergebnis passt nicht zum Text?",
-      "Der Taster schaltet um. Wohin muss also ein t aus dem Zustand an führen? Und was macht h im Zustand aus?",
-      "Zwei Pfeile sind falsch: an –t→ soll nach aus führen, aus –h→ soll im Zustand aus bleiben.",
+      "Prüfe jeden der vier Pfeile einzeln: Passt sein Ziel zu dem, was Taster und Sensor tun?",
+      "Einer der falschen Pfeile beginnt in an: Was macht der Taster, wenn das Licht schon brennt? Den zweiten findest du beim Sensor.",
     ],
     check: {
       prompt: "Das Licht ist aus und das Wort „tht“ kommt an. Was geschieht?",
@@ -1676,7 +1684,7 @@ const kapitel1: WorldTaskSpec[] = [
     title: "Vom Papier in den Automaten",
     subtitle: "Die Übergangstabelle eintragen",
     description:
-      "Der Prüfer für Funksprüche liegt als Übergangstabelle vor. Zeile z0 (Start): a → z1, b → z0. Zeile z1: a → z1, b → z2. Zeile z2 (Endzustand): a → z2, b → z2. Die drei Zustände stehen schon im Editor. Wechsle auf die Ansicht „Tabelle“, trage alle Übergänge ein und markiere den Endzustand. Teste danach Wörter und überlege, was der Prüfer erkennt.",
+      "Der Prüfer für Funksprüche liegt als Übergangstabelle vor:\nz0 (Start): a → z1, b → z0\nz1: a → z1, b → z2\nz2 (Endzustand): a → z2, b → z2\nTrage die Tabelle ein und finde heraus, was der Prüfer erkennt.",
     concept: "Übergangstabelle",
     difficulty: 2,
     language: "automaton",
@@ -1697,9 +1705,9 @@ const kapitel1: WorldTaskSpec[] = [
     solution: json(enthaeltAb),
     hint: "Jede Zeile der Tabelle ist ein Zustand, jede Spalte ein Zeichen: Das Feld nennt den Zielzustand.",
     tips: [
-      "Lies die Tabelle Zeile für Zeile: Aus z0 führt a nach z1, also zeichnest du einen Pfeil z0 –a→ z1.",
-      "Sechs Felder, sechs Pfeile. Zusätzlich muss z2 als Endzustand markiert sein.",
-      "Probiere „ba“, „ab“ und „bbab“: Nur wenn das Wort irgendwo „ab“ enthält, landet der Prüfer in z2 und bleibt dort.",
+      "Die drei Zustände stehen schon im Editor. Wechsle auf die Ansicht „Tabelle“ und fülle sie Zeile für Zeile aus.",
+      "Jede Zeile der Tabelle ist ein Zustand, jede Spalte ein Zeichen: Das Feld nennt den Zielzustand. Vergiss den Endzustand nicht.",
+      "Teste „ab“, „ba“ und „bbab“. Welches Stück muss ein Wort enthalten, damit der Prüfer in z2 landet?",
     ],
     check: {
       prompt: "Welche Wörter akzeptiert der Prüfer?",
@@ -1720,7 +1728,7 @@ const kapitel1: WorldTaskSpec[] = [
     title: "Der Lastenaufzug",
     subtitle: "Randfälle brauchen eigene Pfeile",
     description:
-      "Der Lastenaufzug im Lagerhaus fährt zwischen EG, 1. OG und 2. OG. Mit h fährt er ein Stockwerk hoch, mit r eines hinunter. Ganz oben bewirkt h nichts, ganz unten bewirkt r nichts: Er bleibt stehen. Er startet im EG. Ein Wort wird akzeptiert, wenn er am Ende im 2. OG steht. Zeichne den Automaten so, dass er auf jedes Zeichen reagiert.",
+      "Der Lastenaufzug fährt zwischen EG (Start), 1. OG und 2. OG: h ein Stockwerk hoch, r eines hinunter, und ganz oben bzw. ganz unten bleibt er stehen. Zeichne den Automaten, der auf jedes Zeichen reagiert und akzeptiert, wenn der Aufzug am Ende im 2. OG steht.",
     concept: "Zustand als Position",
     difficulty: 2,
     language: "automaton",
@@ -1742,8 +1750,8 @@ const kapitel1: WorldTaskSpec[] = [
     hint: "Was passiert am obersten und am untersten Stockwerk mit dem Zeichen, das nicht weiterfahren kann?",
     tips: [
       "Die Zustände sind die Stockwerke. Zeichne zuerst die Pfeile, bei denen der Aufzug wirklich fährt.",
-      "Jeder Zustand braucht Pfeile für h und für r. Wo der Aufzug nicht weiterfahren kann, führt der Pfeil in denselben Zustand zurück.",
-      "Sechs Pfeile: EG –h→ 1. OG, 1. OG –h→ 2. OG, 2. OG –r→ 1. OG, 1. OG –r→ EG sowie die Schleifen EG –r→ EG und 2. OG –h→ 2. OG.",
+      "Jeder Zustand braucht Pfeile für h und für r. Wo der Aufzug nicht weiterfahren kann, bleibt er, wo er ist.",
+      "Es sind sechs Pfeile, zwei davon Schleifen. An welchen Stockwerken liegen sie, und für welches Zeichen jeweils?",
     ],
     check: {
       prompt:
@@ -1764,7 +1772,7 @@ const kapitel1: WorldTaskSpec[] = [
     title: "Welche Zustände zählen?",
     subtitle: "Endzustände bestimmen die Sprache",
     description:
-      "Der Zähler am Fließband merkt sich die Anzahl der fehlerhaften Teile (b) nur als Rest bei Division durch 3: Rest 0, Rest 1 oder Rest 2. Gute Teile (a) ändern nichts. Alle Pfeile stehen schon im Editor, nur die Endzustände fehlen. Der Automat soll alle Wörter akzeptieren, in denen die Anzahl der b nicht durch 3 teilbar ist. Null b gilt als durch 3 teilbar.",
+      "Der Zähler am Fließband merkt sich von den fehlerhaften Teilen (b) nur den Rest bei Division durch 3, gute Teile (a) ändern nichts. Alle Pfeile stehen schon da. Markiere die Endzustände so, dass genau die Wörter akzeptiert werden, in denen die Anzahl der b nicht durch 3 teilbar ist.",
     concept: "Endzustände und Sprache",
     difficulty: 3,
     language: "automaton",
@@ -1793,8 +1801,8 @@ const kapitel1: WorldTaskSpec[] = [
     hint: "Welche Reste führen zu einem akzeptierten Wort, und welche Zustände stehen für diese Reste?",
     tips: [
       "Die Pfeile bleiben, wie sie sind. Welchen Zustand erreichst du nach null, nach einem und nach zwei b?",
-      "Das leere Wort hat null b. Soll es akzeptiert werden? Das entscheidet, ob der Startzustand ein Endzustand ist.",
-      "Markiere „Rest 1“ und „Rest 2“ als Endzustände, „Rest 0“ bleibt ohne Markierung.",
+      "Das leere Wort hat null b, und 0 ist durch 3 teilbar. Was heißt das für den Startzustand?",
+      "Endzustand wird jeder Rest, bei dem die Anzahl nicht durch 3 teilbar ist. Wie viele der drei Zustände sind das?",
     ],
     check: {
       prompt:
@@ -1815,7 +1823,7 @@ const kapitel1: WorldTaskSpec[] = [
     title: "Das Gegenteil melden",
     subtitle: "Die Sprache umkehren",
     description:
-      "Der Zugangsprüfer akzeptiert alle Wörter, die mit a beginnen. Nach einem Umbau soll er genau die übrigen Wörter akzeptieren, auch das leere Wort. Der Automat im Editor ist vollständig: Er hat für jedes Zeichen in jedem Zustand einen Pfeil. Probiere zuerst Wörter aus und entscheide dann, was du ändern musst. Der Automat darf höchstens 3 Zustände haben.",
+      "Der Zugangsprüfer akzeptiert alle Wörter, die mit a beginnen. Nach dem Umbau soll er genau die übrigen akzeptieren, auch das leere Wort. Baue den vollständigen DEA im Editor um, er muss vollständig bleiben und darf höchstens 3 Zustände haben.",
     concept: "Wortproblem und Komplement",
     difficulty: 3,
     language: "automaton",
@@ -1830,6 +1838,7 @@ const kapitel1: WorldTaskSpec[] = [
         reference: beginntNichtMitA,
         given: beginntMitA,
         maxStates: 3,
+        complete: true,
         machineLabels: { a: "Signal A", b: "Signal B" },
       },
       { count: 4, maxLength: 6 },
@@ -1842,8 +1851,8 @@ const kapitel1: WorldTaskSpec[] = [
     hint: "Welche Wörter endeten bisher in einem Endzustand, welche nicht? Das Urteil soll sich bei allen umkehren.",
     tips: [
       "Teste „a“, „b“ und das leere Wort. Welches Urteil fällt der Automat, welches soll er fällen?",
-      "Die Pfeile sind richtig, sie führen jedes Wort zu demselben Zustand wie vorher. Es geht nur um das Urteil am Ende.",
-      "Tausche die Endzustände: Wer bisher Endzustand war, ist es nicht mehr, und umgekehrt. Vergiss den Startzustand nicht.",
+      "Die Pfeile führen jedes Wort weiterhin in den richtigen Zustand. Was allein bestimmt das Urteil am Ende?",
+      "Jeder Zustand muss künftig anders urteilen. Prüfe alle drei, auch den Startzustand.",
     ],
     check: {
       prompt:
@@ -1863,7 +1872,7 @@ const kapitel1: WorldTaskSpec[] = [
     title: "Die Passwortregel",
     subtitle: "Zwei Bedingungen im Gedächtnis",
     description:
-      "Ein Passwort besteht aus Buchstaben (b) und Ziffern (z). Es ist gültig, wenn es mindestens einen Buchstaben und mindestens eine Ziffer enthält, in beliebiger Reihenfolge und Anzahl. Baue den DEA, der genau die gültigen Passwörter akzeptiert. Überlege, was er sich nach jedem Zeichen merken muss.",
+      "Ein Passwort aus Buchstaben (b) und Ziffern (z) ist gültig, wenn es mindestens einen Buchstaben und mindestens eine Ziffer enthält, in beliebiger Reihenfolge. Baue den DEA, der genau die gültigen Passwörter akzeptiert.",
     concept: "Mehrere Bedingungen im Zustand",
     difficulty: 3,
     role: "transfer",
@@ -1895,9 +1904,9 @@ const kapitel1: WorldTaskSpec[] = [
     solution: json(passwort),
     hint: "Welche zwei Fragen muss der Automat nach jedem Zeichen beantworten können?",
     tips: [
-      "Er muss wissen, ob schon ein Buchstabe vorkam und ob schon eine Ziffer vorkam. Wie viele Kombinationen gibt es?",
-      "Vier Zustände: noch nichts, nur Buchstaben, nur Ziffern, beides (Endzustand). Aus „beides“ bleibt jedes Zeichen dort.",
-      "Das erste b führt von „leer“ zu „nur Buchstaben“, danach führt ein z zu „gültig“. Zeichne dieselbe Struktur mit vertauschten Rollen für die Ziffer.",
+      "Er muss wissen, ob schon ein Buchstabe und ob schon eine Ziffer vorkam. Wie viele Kombinationen gibt es?",
+      "Gib jeder Kombination einen Zustand, der Startzustand steht für „noch nichts“. Nur eine Kombination ist Endzustand.",
+      "Das erste b führt von „leer“ zu „nur Buchstaben“. Zeichne das Gegenstück für Ziffern. Wie geht es von beiden weiter?",
     ],
     check: {
       prompt: "Warum braucht der Automat vier Zustände und nicht zwei?",
@@ -1917,7 +1926,7 @@ const kapitel1: WorldTaskSpec[] = [
     title: "Die Waschmaschine",
     subtitle: "Erlaubte Reihenfolgen als Automat",
     description:
-      "Eine Waschmaschine nimmt vier Ereignisse wahr: z (Tür zugedrückt), o (Tür geöffnet), s (Start-Taste), f (Programm fertig). Erlaubt ist: z in „offen“, dann o zurück oder s zum Waschen, dann f, danach o zum Entladen. Jedes andere Ereignis ist in diesem Zustand nicht möglich. Akzeptiert werden Abläufe, die mit „fertig“ enden.",
+      "Bei der Waschmaschine wird die offene Tür zugedrückt (z), dann wieder geöffnet (o) oder gestartet (s). Nach dem Programmende (f) wird zum Entladen geöffnet (o). Baue den DEA, der genau die erlaubten Abläufe akzeptiert, die im Zustand „fertig“ enden.",
     concept: "Abläufe modellieren",
     difficulty: 3,
     role: "transfer",
@@ -1960,9 +1969,9 @@ const kapitel1: WorldTaskSpec[] = [
     solution: json(waschmaschine),
     hint: "Welche Ereignisse sind in welchem Zustand überhaupt möglich? Nur dafür brauchst du Pfeile.",
     tips: [
-      "Vier Zustände: offen (Start), zu, läuft, fertig. Lege sie zuerst an und markiere „fertig“ als Endzustand.",
-      "Zeichne nur, was erlaubt ist. Alle anderen Ereignisse haben keinen Pfeil: Der Automat bleibt stecken und lehnt das Wort ab.",
-      "Pfeile: offen –z→ zu, zu –o→ offen, zu –s→ läuft, läuft –f→ fertig, fertig –o→ offen.",
+      "Welche Lagen kann die Maschine haben? Vier Zustände reichen, „offen“ ist der Start und „fertig“ der Endzustand.",
+      "Zeichne nur, was erlaubt ist. Alle anderen Ereignisse haben keinen Pfeil: Der Automat bleibt stecken und lehnt ab.",
+      "Der Ablauf beginnt mit offen –z→ zu. Von „zu“ gehen zwei Pfeile aus, und auch nach „fertig“ geht es weiter. Wohin?",
     ],
     check: {
       prompt:
@@ -1990,7 +1999,7 @@ const kapitel2: WorldTaskSpec[] = [
     title: "Der Türsteher",
     subtitle: "Der Fehlerzustand fängt alles Falsche",
     description:
-      "Der Türsteher lässt nur Codes durch, die mit „ab“ beginnen. Danach darf beliebig viel folgen, zum Beispiel „abba“ oder „ab“. Beginnt ein Code anders, ist er für immer ungültig, auch wenn später noch „ab“ kommt. Baue einen vollständigen DEA: In jedem Zustand muss es für a und für b genau einen Pfeil geben.",
+      "Der Türsteher lässt nur Codes durch, die mit „ab“ beginnen. Danach darf beliebig viel folgen, ein falscher Anfang bleibt für immer ungültig. Baue einen vollständigen DEA: In jedem Zustand genau ein Pfeil für a und für b.",
     concept: "Fehlerzustand",
     difficulty: 2,
     language: "automaton",
@@ -2012,9 +2021,9 @@ const kapitel2: WorldTaskSpec[] = [
     solution: json(praefixAb),
     hint: "Was passiert mit einem Wort, sobald klar ist, dass es nicht mit „ab“ beginnt?",
     tips: [
-      "Drei Zustände zählen den richtigen Anfang: noch nichts, „a“ gelesen, „ab“ gelesen (Endzustand).",
-      "Ein falsches Zeichen darf nie wieder gutgemacht werden. Dafür brauchst du einen vierten Zustand, aus dem es keinen Weg zurück gibt.",
-      "Der Fehlerzustand hat für a und b eine Schleife auf sich selbst. Aus s0 führt b dorthin, aus „a gelesen“ führt ein weiteres a dorthin. Im Endzustand bleibt jedes Zeichen dort.",
+      "Welche Stufen gibt es auf dem Weg zu „ab“, und was passiert, wenn der Anfang schon falsch ist?",
+      "Drei Zustände zählen den richtigen Anfang. Ein falsches Zeichen darf nie wieder gutgemacht werden: Dafür brauchst du einen Zustand ohne Rückweg.",
+      "Aus dem Start führt b in diesen Fehlerzustand. Welche weiteren Pfeile enden dort, und was geschieht im Endzustand mit jedem Zeichen?",
     ],
     check: {
       prompt: "Wozu dient der Fehlerzustand in diesem Automaten?",
@@ -2034,7 +2043,7 @@ const kapitel2: WorldTaskSpec[] = [
     title: "Den Automaten vollständig machen",
     subtitle: "Für jedes Zeichen ein Pfeil",
     description:
-      "Der Strichcode-Leser der Packstraße akzeptiert Folgen aus „ab“: das leere Wort, „ab“, „abab“ und so weiter. Der Automat im Editor erkennt diese Wörter, ist aber unvollständig: Manche Zustände haben nicht für beide Zeichen einen Pfeil. Mache ihn vollständig, mit derselben Sprache und höchstens drei Zuständen. Die Ansicht „Tabelle“ zeigt dir die leeren Felder.",
+      "Der Strichcode-Leser akzeptiert das leere Wort, „ab“, „abab“ und so weiter, aber dem Automaten im Editor fehlen Pfeile. Mache ihn vollständig, mit derselben Sprache und höchstens drei Zuständen. Die Ansicht „Tabelle“ zeigt dir die leeren Felder.",
     concept: "Vollständigkeit",
     difficulty: 3,
     language: "automaton",
@@ -2062,8 +2071,8 @@ const kapitel2: WorldTaskSpec[] = [
     hint: "Welcher Zustand hat für welches Zeichen noch keinen Pfeil, und wohin sollen diese Wörter führen?",
     tips: [
       "Gehe die Zustände einzeln durch: Wo fehlt ein Pfeil für a oder für b?",
-      "Ein Wort, das nicht mehr zum Muster passt, soll nie wieder akzeptiert werden. Lege dafür einen neuen Zustand an, der kein Endzustand ist.",
-      "Der neue Zustand heißt etwa „fehler“ und hat Schleifen für a und b. z0 –b→ fehler und z1 –a→ fehler.",
+      "Ein Wort, das nicht mehr zum Muster passt, soll nie wieder akzeptiert werden. Wohin also mit den fehlenden Pfeilen?",
+      "Lege einen dritten Zustand an, der kein Endzustand ist, und führe die fehlenden Pfeile dorthin. Was passiert in ihm mit weiteren Zeichen?",
     ],
     check: {
       prompt:
@@ -2084,7 +2093,7 @@ const kapitel2: WorldTaskSpec[] = [
     title: "Erst a, dann b",
     subtitle: "Die Reihenfolge prüfen",
     description:
-      "Die Sortierweiche verlangt: Alle Teile A (a) kommen vor allen Teilen B (b). Akzeptiert werden also „aabbb“, „bb“ oder „aaa“ und das leere Wort, nicht aber „aba“ oder „ba“. Wie viele a und b es gibt, ist egal. Baue den DEA und achte auf den Fall, in dem die Reihenfolge verletzt wird.",
+      "Die Sortierweiche verlangt, dass alle Teile A (a) vor allen Teilen B (b) kommen: „aabbb“, „bb“, „aaa“ und das leere Wort sind richtig, „aba“ und „ba“ nicht. Baue dafür einen vollständigen DEA.",
     concept: "Reihenfolge prüfen",
     difficulty: 3,
     language: "automaton",
@@ -2097,6 +2106,7 @@ const kapitel2: WorldTaskSpec[] = [
         kind: "dea",
         alphabet: ["a", "b"],
         reference: reihenfolge,
+        complete: true,
         machineLabels: { a: "Teil A", b: "Teil B" },
       },
       { count: 4, maxLength: 8 },
@@ -2108,9 +2118,9 @@ const kapitel2: WorldTaskSpec[] = [
     solution: json(reihenfolge),
     hint: "Woran erkennt der Automat, dass die a-Phase vorbei ist, und was passiert danach mit einem a?",
     tips: [
-      "Es gibt zwei Phasen: noch a lesen und schon b lesen. Beide Phasen sind Endzustände.",
-      "Nach dem ersten b darf kein a mehr kommen. Ein a in der b-Phase führt in einen Zustand, der alles ablehnt.",
-      "Drei Zustände: sa (Start, a bleibt dort, b wechselt zu sb), sb (b bleibt, a führt zu „fehler“) und „fehler“ mit Schleifen.",
+      "Es gibt zwei Phasen: noch a lesen und schon b lesen. In welcher darf ein Wort enden?",
+      "Nach dem ersten b darf kein a mehr kommen. Vollständig heißt: Auch dieses verbotene a braucht einen Pfeil.",
+      "Ein dritter Zustand, aus dem es keinen Weg zurück gibt, fängt das verspätete a auf. Welche Pfeile bekommt er selbst?",
     ],
     check: {
       prompt:
@@ -2131,7 +2141,7 @@ const kapitel2: WorldTaskSpec[] = [
     title: "Kein dreifaches a",
     subtitle: "Zählen bis zum Fehler",
     description:
-      "Die Lichtschranke zählt Impulse (a). Drei Impulse unmittelbar hintereinander („aaa“) lösen den Alarm aus und sperren die Anlage dauerhaft. Ein b (Pause) setzt die Zählung zurück. Der Automat akzeptiert alle Wörter, in denen „aaa“ nirgends vorkommt, zum Beispiel „aabaab“, aber nicht „baaab“. Baue den DEA mit höchstens 4 Zuständen.",
+      "Die Lichtschranke zählt Impulse (a), ein b (Pause) setzt die Zählung zurück, und drei Impulse direkt hintereinander sperren die Anlage dauerhaft. Baue einen vollständigen DEA mit höchstens 4 Zuständen, der genau die Wörter ohne „aaa“ akzeptiert.",
     concept: "Fehlerzustand mit Zählung",
     difficulty: 3,
     language: "automaton",
@@ -2142,6 +2152,7 @@ const kapitel2: WorldTaskSpec[] = [
         alphabet: ["a", "b"],
         reference: ohneAaa,
         maxStates: 4,
+        complete: true,
         machineLabels: { a: "Impuls", b: "Pause" },
       },
       { count: 4, maxLength: 8 },
@@ -2153,9 +2164,9 @@ const kapitel2: WorldTaskSpec[] = [
     solution: json(ohneAaa),
     hint: "Wie viele a in Folge hast du gerade gesehen, und was geschieht beim dritten?",
     tips: [
-      "Der Zustand zählt die a am Ende des bisherigen Wortes: keines, eines, zwei.",
-      "Ein b setzt die Zählung zurück, die Pfeile mit b führen darum immer in den Startzustand. Das dritte a führt in einen Alarmzustand.",
-      "Der Alarmzustand ist der einzige Zustand ohne Endmarkierung und hat Schleifen für a und b. Alle anderen drei sind Endzustände.",
+      "Was muss der Zustand über die a am Ende des bisherigen Wortes wissen?",
+      "Zähle keines, eines, zwei. Das dritte a führt in einen Alarmzustand, aus dem es kein Zurück gibt.",
+      "Der Startzustand führt mit a zum Zustand für ein a. Wohin führt b aus den Zählzuständen, und welche Zustände sind Endzustände?",
     ],
     check: {
       prompt: "Was passiert im Alarmzustand mit weiteren Zeichen?",
@@ -2175,7 +2186,7 @@ const kapitel2: WorldTaskSpec[] = [
     title: "Unnötige Zustände",
     subtitle: "Minimalität durch Verschmelzen",
     description:
-      "Der Endschalter soll alle Wörter aus a und b akzeptieren, die auf b enden. Der Automat im Editor tut das schon, benutzt dafür aber vier Zustände. Je zwei davon verhalten sich gleich. Finde sie und verschmelze sie, sodass der Automat dieselbe Sprache mit nur noch zwei Zuständen erkennt.",
+      "Der Endschalter am Förderband arbeitet richtig, benutzt dafür aber vier Zustände. Finde heraus, was er akzeptiert, und verschmelze gleichwertige Zustände, bis er nur noch zwei Zustände hat.",
     concept: "Minimalität",
     difficulty: 4,
     language: "automaton",
@@ -2206,9 +2217,9 @@ const kapitel2: WorldTaskSpec[] = [
     solution: json(endetAufB2),
     hint: "Zwei Zustände sind gleich, wenn von beiden aus jede Fortsetzung zum selben Urteil führt.",
     tips: [
-      "Schaue, welche Zustände Endzustände sind. Nur Zustände mit gleichem Urteil kommen zum Verschmelzen in Frage.",
-      "Prüfe bei zwei solchen Zuständen: Führen a und b jeweils wieder in Zustände mit gleichem Urteil? Dann sind sie gleich.",
-      "Es bleiben zwei Zustände: einer für „letztes Zeichen war b“ (Endzustand) und einer für alles andere. a führt immer in den zweiten, b immer in den ersten.",
+      "Schau, welche Zustände Endzustände sind. Nur Zustände mit gleichem Urteil kommen zum Verschmelzen in Frage.",
+      "Prüfe bei zwei solchen Zuständen: Führen a und b jeweils wieder in Zustände mit gleichem Urteil? Dann sind sie gleichwertig.",
+      "Es bleiben ein Endzustand und ein anderer. Lies für jeden der beiden in der Vorgabe ab, wohin a und b führen.",
     ],
     check: {
       prompt:
@@ -2230,7 +2241,7 @@ const kapitel2: WorldTaskSpec[] = [
     title: "Zwei Schalter",
     subtitle: "Zwei Zustandsmerkmale kombinieren",
     description:
-      "Eine Lichterkette hat zwei Schalter. Jedes a legt Schalter A um, jedes b legt Schalter B um; anfangs sind beide aus. Die Kette brennt nur, wenn A aus und B an ist. Baue den DEA, der genau die Wörter akzeptiert, nach denen A aus und B an ist. Null Umschaltungen lassen den Schalter aus.",
+      "Eine Lichterkette hat zwei Schalter, die anfangs aus sind: a legt Schalter A um, b Schalter B. Baue den DEA, der genau die Wörter akzeptiert, nach denen die Kette brennt, also A aus und B an ist.",
     concept: "Produktzustände",
     difficulty: 4,
     role: "transfer",
@@ -2255,9 +2266,9 @@ const kapitel2: WorldTaskSpec[] = [
     solution: json(zweiSchalter),
     hint: "Jeder Zustand beschreibt die Stellung beider Schalter. Wie viele Kombinationen gibt es?",
     tips: [
-      "Zwei Schalter mit je zwei Stellungen ergeben vier Zustände. Der Startzustand ist „A aus, B aus“.",
-      "Ein a ändert nur die Stellung von A, ein b nur die von B. Beide Zeichen wechseln immer in einen anderen Zustand.",
-      "Endzustand ist „A aus, B an“. Aus ihm führt a nach „A an, B an“ und b zurück nach „A aus, B aus“.",
+      "Jeder Zustand beschreibt die Stellung beider Schalter. Wie viele Kombinationen gibt es?",
+      "Ein a ändert nur die Stellung von A, ein b nur die von B. Beide Zeichen führen immer in einen anderen Zustand.",
+      "Aus dem Start „A aus, B aus“ führt b nach „A aus, B an“, dem Endzustand. Ergänze die übrigen Pfeile nach derselben Regel.",
     ],
     check: {
       prompt: "Warum genügt ein Zähler für alle a und b zusammen nicht?",
@@ -2277,7 +2288,7 @@ const kapitel2: WorldTaskSpec[] = [
     title: "Durch 3 teilbar?",
     subtitle: "Der Rest als Zustand",
     description:
-      "Eine Binärzahl kommt Bit für Bit, das höchste Bit zuerst. Der Automat akzeptiert, wenn die bisher gelesene Zahl durch 3 teilbar ist, zum Beispiel „11“ (3), „110“ (6) und „1001“ (9). Das leere Wort und „0“ zählen als 0 und werden akzeptiert. Merke dir nur den Rest der bisherigen Zahl bei Division durch 3. Hängt man ein Bit an, wird aus dem Wert w der Wert 2w + Bit.",
+      "Eine Binärzahl kommt Bit für Bit, das höchste zuerst: Aus dem Wert w wird mit jedem Bit 2w + Bit. Baue den DEA, der akzeptiert, wenn die gelesene Zahl durch 3 teilbar ist. Das leere Wort zählt als 0.",
     concept: "Rest als Zustand",
     difficulty: 5,
     role: "transfer",
@@ -2299,9 +2310,9 @@ const kapitel2: WorldTaskSpec[] = [
     solution: json(durchDrei),
     hint: "Aus dem Rest r und dem neuen Bit b ergibt sich der neue Rest (2r + b) mod 3.",
     tips: [
-      "Drei Zustände für die Reste 0, 1 und 2. Der Startzustand hat Rest 0 und ist Endzustand.",
-      "Rechne für jeden Rest und jedes Bit nach: Rest 1 und Bit 0 ergeben 2 · 1 + 0 = 2, also Rest 2. Rest 1 und Bit 1 ergeben 3, also Rest 0.",
-      "Pfeile: Rest 0 –0→ Rest 0, Rest 0 –1→ Rest 1, Rest 1 –0→ Rest 2, Rest 1 –1→ Rest 0, Rest 2 –0→ Rest 1, Rest 2 –1→ Rest 2.",
+      "Du musst dir nicht die Zahl merken, nur ihren Rest bei Division durch 3. Wie viele Reste gibt es?",
+      "Aus dem Rest r und dem neuen Bit b wird der Rest von 2r + b. Der Startzustand hat Rest 0 und ist Endzustand.",
+      "Ein Beispiel: Rest 1 und Bit 1 ergeben 3, also Rest 0. Rechne die anderen fünf Kombinationen genauso aus.",
     ],
     check: {
       prompt:
@@ -2335,7 +2346,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     title: "Bits umdrehen",
     subtitle: "Mealy-Automat: Ausgabe an jedem Pfeil",
     description:
-      "Ein Datenkabel soll jedes Bit umdrehen: Aus 0 wird 1, aus 1 wird 0. Ein Mealy-Automat urteilt nicht am Ende, sondern gibt bei jedem Übergang etwas aus. Du schreibst an jeden Pfeil Eingabe / Ausgabe, zum Beispiel 0 / 1. Zu jeder Eingabe soll die umgedrehte Bitfolge entstehen. Baue den Automaten mit dem einen Zustand, der im Editor steht.",
+      "Ein Datenkabel soll jedes Bit umdrehen, aus 0 wird 1 und aus 1 wird 0. Baue den Mealy-Automaten mit dem einen Zustand, der im Editor steht. An jedem Pfeil steht Eingabe / Ausgabe.",
     concept: "Mealy-Automat",
     difficulty: 1,
     language: "automaton",
@@ -2361,9 +2372,9 @@ const kapitel3Roh: WorldTaskSpec[] = [
     solution: json(invertierer),
     hint: "Die Ausgabe hängt hier nur vom gelesenen Bit ab. Wohin soll jeder Pfeil führen?",
     tips: [
-      "Es gibt zwei Eingaben, also zwei Pfeile. Jeder bekommt Eingabe und Ausgabe.",
-      "Der Automat muss sich nichts merken: Beide Pfeile führen in denselben Zustand zurück.",
-      "0 / 1 und 1 / 0, beide als Schleife am Zustand.",
+      "Ein Mealy-Automat urteilt nicht am Ende, sondern gibt bei jedem Übergang etwas aus. Wie viele verschiedene Eingaben gibt es?",
+      "Der Automat muss sich nichts merken: Jeder Pfeil führt in denselben Zustand zurück.",
+      "Zeichne eine Schleife mit 0 / 1. Welche zweite fehlt noch?",
     ],
     check: {
       prompt: "Was gibt der Invertierer bei der Eingabe „0110“ aus?",
@@ -2384,7 +2395,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     title: "Flankenmelder",
     subtitle: "Mealy mit Gedächtnis",
     description:
-      "Der Sensor an der Lichtschranke liefert Bits. Der Flankenmelder gibt 1 aus, wenn das aktuelle Bit sich vom vorigen unterscheidet, sonst 0. Vor dem ersten Bit gilt das vorige als 0. Aus 0110 wird so 0101. Baue den Mealy-Automaten mit dem Bit-Gedächtnis als Zustand.",
+      "Der Flankenmelder an der Lichtschranke gibt 1 aus, wenn das Bit anders ist als das vorige, sonst 0 (vor dem ersten Bit gilt 0). Aus 0110 wird so 0101. Baue den Mealy-Automaten.",
     concept: "Mealy mit Gedächtnis",
     difficulty: 3,
     language: "automaton",
@@ -2410,8 +2421,8 @@ const kapitel3Roh: WorldTaskSpec[] = [
     hint: "Die Ausgabe hängt vom neuen und vom vorigen Bit ab. Was muss der Zustand festhalten?",
     tips: [
       "Spiele 0110 durch und schreibe auf, was du jedes Mal vom vorigen Bit wissen musst.",
-      "Zwei Zustände: „vorher 0“ und „vorher 1“. Das gelesene Bit ist der neue Zustand.",
-      "In „vorher 0“ gibt 0 die Ausgabe 0 und 1 die Ausgabe 1. In „vorher 1“ ist es umgekehrt.",
+      "Zwei Zustände: „vorher 0“ und „vorher 1“. Das gelesene Bit bestimmt, in welchen du wechselst.",
+      "In „vorher 0“ führt das Bit 0 mit Ausgabe 0 zurück in denselben Zustand. Welche Ausgaben haben die drei anderen Pfeile?",
     ],
     check: {
       prompt: "Warum reicht ein einziger Zustand für den Flankenmelder nicht?",
@@ -2431,7 +2442,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     title: "Die Parkhausschranke",
     subtitle: "Zählen im Mealy-Automaten",
     description:
-      "Eine Parkhausetage hat zwei Plätze. Ein Auto will einfahren (e) oder fährt aus (a). Bei jedem Ereignis zeigt die Schranke „auf“ oder „zu“: Einfahrt ist nur erlaubt, wenn noch ein Platz frei ist, die Ausfahrt öffnet die Schranke, wenn ein Auto drin ist. In allen anderen Fällen bleibt sie „zu“ und die Belegung ändert sich nicht. Die Etage startet leer.",
+      "Eine Parkhausetage mit zwei Plätzen startet leer, e ist eine Einfahrt, a eine Ausfahrt. Die Schranke geht „auf“, wenn die Einfahrt noch Platz findet oder ein Auto hinausfährt, sonst bleibt sie „zu“ und nichts ändert sich. Baue den Mealy-Automaten.",
     concept: "Mealy für Anwendungen",
     difficulty: 3,
     language: "automaton",
@@ -2458,9 +2469,9 @@ const kapitel3Roh: WorldTaskSpec[] = [
     solution: json(parkhaus),
     hint: "Die Zustände zählen die belegten Plätze. Welche Ausgabe gehört zu den Randfällen?",
     tips: [
-      "Drei Zustände: leer, 1 Auto, voll. Zeichne zuerst die Pfeile, bei denen sich die Belegung wirklich ändert.",
-      "Die Randfälle sind Einfahrt bei „voll“ und Ausfahrt bei „leer“. Dort bleibt der Zustand gleich und die Ausgabe ist „zu“.",
-      "Bei jeder echten Änderung lautet die Ausgabe „auf“: leer –e→ 1 Auto, 1 Auto –e→ voll, voll –a→ 1 Auto, 1 Auto –a→ leer.",
+      "Die Zustände zählen die belegten Plätze. Zeichne zuerst die Pfeile, bei denen sich die Belegung wirklich ändert.",
+      "Dann die Randfälle: Was passiert bei einer Einfahrt auf voller Etage oder einer Ausfahrt aus leerer?",
+      "Bei jeder echten Änderung lautet die Ausgabe „auf“, zum Beispiel leer –e→ 1 Auto. In den Randfällen bleibt der Zustand gleich. Welche Ausgabe gehört dorthin?",
     ],
     check: {
       prompt:
@@ -2497,7 +2508,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     title: "Jedes Etikett quittieren",
     subtitle: "Eine Schleife über das Eingabeband",
     description:
-      "Der Quittungsgeber piept für jedes Etikett auf dem Band einmal. Jetzt schreibst du ein Programm statt eines Graphen: Mit „Band hat noch ein Zeichen“ (has_symbol) fragst du, ob noch Etiketten kommen, mit „Band ein Zeichen weiter“ (next_symbol) schiebst du das Band vor, mit „Ausgabe“ (emit) gibst du einen Ton aus. Gib für jedes Zeichen einen Ton aus. Das Band ist jedes Mal anders lang.",
+      "Der Quittungsgeber an der Packstraße bestätigt jedes Etikett auf dem Band, und jetzt schreibst du ein Programm statt eines Graphen. Gib für jedes Zeichen mit „Ausgabe“ (emit) das Wort „ton“ aus. Das Band ist jedes Mal anders lang.",
     concept: "Schleife über das Eingabeband",
     difficulty: 2,
     language: "python",
@@ -2535,9 +2546,9 @@ const kapitel3Roh: WorldTaskSpec[] = [
     solution: 'while has_symbol():\n    emit("ton")\n    next_symbol()\n',
     hint: "Die Schleife läuft, solange noch ein Zeichen unter dem Lesekopf liegt. Was muss in jedem Durchlauf geschehen, damit sie irgendwann endet?",
     tips: [
-      "Die Bedingung der Schleife ist „Band hat noch ein Zeichen“. Im Starter fehlt noch die Ausgabe.",
-      "In jedem Durchlauf gibst du einen Ton aus und schiebst das Band ein Zeichen weiter.",
-      "Ohne „Band ein Zeichen weiter“ liegt immer dasselbe Zeichen unter dem Lesekopf und die Schleife endet nie.",
+      "Mit „Band hat noch ein Zeichen“ (has_symbol) fragst du, ob noch Etiketten kommen, mit „Band ein Zeichen weiter“ (next_symbol) schiebst du das Band vor.",
+      "In jedem Durchlauf passiert zweierlei: etwas ausgeben und weiterschieben. Ohne Weiterschieben endet die Schleife nie.",
+      "Die Schleife steht schon. Was muss vor dem Weiterschieben passieren, und welches Wort gehört in die Ausgabe?",
     ],
     check: {
       prompt: "Was geschieht bei einem leeren Band?",
@@ -2557,7 +2568,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     title: "Die Schranke als Programm",
     subtitle: "Eine Zustandsvariable statt Graph",
     description:
-      "Dieselbe Parkhausetage mit zwei Plätzen, nun als Programm. Statt Zustände zu zeichnen, merkt sich die Variable belegt, wie viele Autos drin sind. Lies das Band mit „Zeichen unter dem Lesekopf“ (symbol) und „Band ein Zeichen weiter“ (next_symbol). Für jedes Zeichen gibst du genau eine Ausgabe mit „Ausgabe“ (emit) aus: „auf“ oder „zu“, nach den Regeln der Schranke. Das Band ist jedes Mal anders.",
+      "Dieselbe Parkhausetage mit zwei Plätzen, nun als Programm: Die Variable belegt merkt sich, wie viele Autos drin sind. Gib für jedes Zeichen auf dem Band (e Einfahrt, a Ausfahrt) genau einmal „auf“ oder „zu“ aus, nach den Regeln der Schranke.",
     concept: "Zustandsvariable und Ausgabe",
     difficulty: 4,
     language: "python",
@@ -2620,20 +2631,19 @@ const kapitel3Roh: WorldTaskSpec[] = [
     hint: "Was passiert bei e und bei a, wenn die Etage voll beziehungsweise leer ist?",
     tips: [
       "Setze belegt vor der Schleife auf 0. In der Schleife unterscheidest du mit „Zeichen unter dem Lesekopf“ zwischen e und a und gehst danach mit „Band ein Zeichen weiter“ voran.",
-      "Bei e: Ist belegt kleiner als 2, wird belegt größer und die Ausgabe ist „auf“, sonst „zu“. Bei a gilt dasselbe Muster mit belegt größer als 0.",
-      "Gib in jedem der vier Fälle genau einmal etwas aus. Änderungen von belegt gibt es nur in den „auf“-Fällen.",
+      "Bei e: Ist noch ein Platz frei, wird belegt größer und die Ausgabe ist „auf“, sonst „zu“.",
+      "Bei a gilt dasselbe Muster mit einer anderen Bedingung. Welche, und wie ändert sich belegt dann?",
     ],
     check: {
-      prompt: "Worin besteht der Zustand dieses Automaten im Programm?",
-      answer:
-        "Im Wert der Variablen belegt, die die Belegung der Etage festhält.",
+      prompt: "Welchen Wert hat belegt nach dem Band „eeeae“?",
+      answer: "2, denn die dritte Einfahrt ändert nichts.",
       distractors: [
-        "Im Zeichen unter dem Lesekopf, das der Automat gerade gelesen hat.",
-        "In der Ausgabefolge, die das Programm bis jetzt ausgegeben hat.",
+        "3, denn vier Einfahrten minus eine Ausfahrt.",
+        "1, denn nach der Ausfahrt zählt nichts mehr.",
       ],
       explanation:
-        "Das Programm merkt sich nur den Wert von belegt. Dieser Wert entspricht den Zuständen leer, 1 Auto und voll im Graphen.",
-      misconception: "Der Zustand ist das gelesene Zeichen",
+        "Bei voller Etage bleibt belegt auf 2. Die Ausfahrt macht daraus 1, die letzte Einfahrt wieder 2. Dieser Wert entspricht dem Zustand „voll“ im Graphen.",
+      misconception: "Jede Einfahrt erhöht die Belegung",
     },
   },
   {
@@ -2641,7 +2651,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     title: "Bezeichner prüfen",
     subtitle: "Ein Compiler liest zeichenweise",
     description:
-      "Ein Compiler prüft Namen aus Buchstaben (b) und Ziffern (z). Gültig ist ein nichtleerer Name, der mit einem Buchstaben beginnt; danach darf beides folgen. Die Variable zustand merkt sich, ob noch nichts gelesen wurde, der Name bisher gültig oder schon ungültig ist. Urteile am Ende einmal mit „Wort akzeptieren“ (accept) oder „Wort ablehnen“ (reject). Der Name ist jedes Mal ein anderer.",
+      "Ein Compiler prüft Namen aus Buchstaben (b) und Ziffern (z): Gültig ist ein nichtleerer Name, der mit einem Buchstaben beginnt. Merke dir in der Variablen zustand, wie der Name bisher aussieht. Nach dem letzten Zeichen urteilst du einmal mit „Wort akzeptieren“ (accept) oder „Wort ablehnen“ (reject).",
     concept: "Anwendung: Bezeichner prüfen",
     difficulty: 3,
     role: "transfer",
@@ -2704,9 +2714,9 @@ const kapitel3Roh: WorldTaskSpec[] = [
     ].join("\n"),
     hint: "Nur das erste Zeichen entscheidet, ob der Name ungültig wird. Was passiert danach mit den weiteren Zeichen?",
     tips: [
-      "Setze zustand vor der Schleife auf 0 („noch nichts gelesen“). Prüfe in der Schleife nur beim ersten Zeichen, ob es ein Buchstabe ist.",
-      "Ist das erste Zeichen ein Buchstabe, wird zustand 1 („bisher gültig“), sonst 2 („ungültig“). Für spätere Zeichen ändert sich zustand nicht mehr.",
-      "Nach der Schleife wird nur bei zustand 1 akzeptiert. Das leere Band lässt zustand bei 0, es wird abgelehnt.",
+      "Drei Fälle musst du unterscheiden: noch nichts gelesen, bisher gültig, schon ungültig. Setze zustand vor der Schleife auf den ersten.",
+      "Nur das erste Zeichen entscheidet. Prüfe in der Schleife mit zustand, ob du gerade beim ersten bist.",
+      "Nach der Schleife wird nur in einem der drei Fälle akzeptiert. Was passiert beim leeren Band?",
     ],
     check: {
       prompt: "Warum wird das leere Band abgelehnt und nicht akzeptiert?",
@@ -2725,7 +2735,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     title: "Eins addieren",
     subtitle: "Der Übertrag als Zustand",
     description:
-      "Das Rechenwerk addiert 1 zu einer Binärzahl. Die Bits kommen mit dem niedrigsten Bit zuerst, die Ausgabe hat gleich viele Bits. Aus 110 (das ist 3) wird 001 (das ist 4). Ein Übertrag am Ende wird ignoriert. Baue den Mealy-Automaten, dessen Zustand sich merkt, ob noch ein Übertrag offen ist. Er startet mit Übertrag.",
+      "Das Rechenwerk addiert 1 zu einer Binärzahl, die mit dem niedrigsten Bit zuerst ankommt: Aus 110 (drei) wird 001 (vier), ein Übertrag am Ende fällt weg. Baue den Mealy-Automaten, dessen Zustand sich merkt, ob noch ein Übertrag offen ist. Er startet mit Übertrag.",
     concept: "Übertrag als Zustand",
     difficulty: 4,
     language: "automaton",
@@ -2747,9 +2757,9 @@ const kapitel3Roh: WorldTaskSpec[] = [
     solution: json(inkrement),
     hint: "Mit Übertrag macht eine 1 eine 0 und trägt weiter; eine 0 wird zur 1 und beendet den Übertrag.",
     tips: [
-      "Zwei Zustände: noch ein Übertrag offen (Start) oder keiner mehr. Rechne 110 + 1 von Hand, Bit für Bit.",
-      "Mit Übertrag: 1 wird zu 0 und der Übertrag bleibt, 0 wird zu 1 und der Übertrag ist weg. Ohne Übertrag wird jedes Bit unverändert ausgegeben.",
-      "Übertrag –1/0→ Übertrag, Übertrag –0/1→ kein Übertrag, kein Übertrag –0/0→ und –1/1→ jeweils kein Übertrag.",
+      "Rechne 110 + 1 von Hand, Bit für Bit. Was musst du vom vorigen Schritt noch wissen?",
+      "Zwei Zustände: Übertrag offen (Start) oder nicht mehr. Ohne Übertrag wird jedes Bit unverändert ausgegeben.",
+      "Mit Übertrag wird eine 1 zu 0 und der Übertrag bleibt. Was wird aus einer 0, und wohin führt ihr Pfeil?",
     ],
     check: {
       prompt:
@@ -2769,7 +2779,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     title: "Der Addierer als Programm",
     subtitle: "Mealy-Automat mit Übertragsvariable",
     description:
-      "Schreibe den Addierer aus „Eins addieren“ als Programm. Die Variable uebertrag merkt sich, ob noch ein Übertrag offen ist. Lies das Band Bit für Bit mit symbol und next_symbol. Gib für jedes Bit ein Ergebnisbit mit „Ausgabe“ (emit) aus. Das niedrigste Bit kommt zuerst, ein Übertrag am Ende wird ignoriert. Die Zahl ist jedes Mal anders lang.",
+      "Schreibe den Addierer aus „Eins addieren“ als Programm: Die Variable uebertrag merkt sich, ob noch ein Übertrag offen ist. Gib für jedes Bit des Bands mit „Ausgabe“ (emit) ein Ergebnisbit aus, das niedrigste kommt zuerst.",
     concept: "Mealy-Automat als Programm",
     difficulty: 5,
     role: "challenge",
@@ -2830,9 +2840,9 @@ const kapitel3Roh: WorldTaskSpec[] = [
     ].join("\n"),
     hint: "Unterscheide vier Fälle: Bit 0 oder 1, Übertrag da oder nicht. Wann endet der Übertrag?",
     tips: [
-      "Der Wert von uebertrag startet bei 1. Pro Bit gibst du genau eine Ziffer aus, danach geht es mit „Band ein Zeichen weiter“ voran.",
-      "Bei Übertrag wird aus der 1 eine 0 (der Übertrag bleibt), aus der 0 eine 1 (der Übertrag endet).",
-      "Ohne Übertrag gibst du das Bit unverändert aus. Setze uebertrag nur in einem Fall auf 0 und nie wieder auf 1.",
+      "uebertrag startet bei 1. Pro Bit gibst du genau eine Ziffer aus, dann geht es mit „Band ein Zeichen weiter“ voran. Ein Übertrag am Ende fällt weg.",
+      "Unterscheide zuerst, ob noch ein Übertrag offen ist: Ohne ihn gibst du das Bit unverändert aus.",
+      "Mit Übertrag wird aus der 1 eine 0 und er bleibt. Was passiert bei einer 0, und was ändert sich an uebertrag?",
     ],
     check: {
       prompt: "Wann darf das Programm uebertrag wieder auf 1 setzen?",
@@ -2902,7 +2912,7 @@ const kapitel4: WorldTaskSpec[] = [
     title: "Was erzeugt diese Grammatik?",
     subtitle: "Wörter einer Grammatik beurteilen",
     description:
-      "Die Regelwerk-Maschine kennt die Grammatik S → aSb | T und T → bT | ε. Startsymbol ist S, ε steht für das leere Wort. Ein Wort gehört zur erzeugten Sprache, wenn es sich von S aus mit diesen Regeln ableiten lässt. Entscheide für jedes Wort der Liste, ob die Grammatik es erzeugt, und überlege dir, welche Sprache die Grammatik insgesamt beschreibt.",
+      "Die Grammatik S → aSb | T, T → bT | ε erzeugt Wörter, indem man bei S beginnt und immer wieder ein Nichtterminal (S oder T) durch eine rechte Seite ersetzt. Das heißt ableiten, ε ist das leere Wort. Entscheide für jedes Wort der Liste, ob die Grammatik es erzeugt.",
     concept: "Erzeugte Sprache einer Grammatik",
     difficulty: 2,
     language: "automaton",
@@ -2925,9 +2935,9 @@ const kapitel4: WorldTaskSpec[] = [
     }),
     hint: "Leite ein Wort von S aus ab: Welche Regel erzeugt das erste Zeichen?",
     tips: [
-      "Beginnt ein Wort mit a, bleibt nur die Regel S → aSb. Beginnt es mit b oder ist es leer, hilft T weiter.",
-      "S → aSb setzt außen ein a und ein b um ein Teilwort. T → bT | ε erzeugt nur b, auch gar keins.",
-      "Schreibe jedes Wort als n mal a, gefolgt von m mal b. Prüfe, ob für jedes a mindestens ein b folgt.",
+      "Beginne jede Ableitung bei S. Welche Regel erzeugt das erste Zeichen des Wortes?",
+      "S → aSb setzt außen ein a und ein b um ein Teilwort. T erzeugt nur b, auch gar keins.",
+      "Schreibe jedes Wort als n mal a, gefolgt von m mal b. Wie müssen n und m zueinander stehen? Teste das an „aab“ und „abb“.",
     ],
     check: {
       prompt: "Welche Sprache erzeugt die Grammatik S → aSb | T, T → bT | ε?",
@@ -2948,7 +2958,7 @@ const kapitel4: WorldTaskSpec[] = [
     title: "Wörter ableiten",
     subtitle: "Schritt für Schritt von S aus",
     description:
-      "Die Grammatik S → aSbb | c erzeugt Wörter wie c, acbb und aacbbbb. Eine Ableitung beginnt beim Startsymbol S. In jedem Schritt wird genau ein Nichtterminal durch die rechte Seite einer seiner Regeln ersetzt. Schreibe die Satzformen mit ⇒ hintereinander, bis kein Nichtterminal mehr übrig ist. Leite die drei Wörter im Editor ab.",
+      "Die Grammatik S → aSbb | c erzeugt Wörter wie c, acbb und aacbbbb. Leite diese drei im Editor ab: In jedem Schritt (⇒) wird genau ein Nichtterminal durch eine rechte Seite ersetzt. Jede Zwischenzeile heißt Satzform.",
     concept: "Ableitung in einer Grammatik",
     difficulty: 3,
     language: "automaton",
@@ -2980,20 +2990,19 @@ const kapitel4: WorldTaskSpec[] = [
     }),
     hint: "Wie oft du zuerst S → aSbb wählst, verrät dir die Zahl der a im Wort.",
     tips: [
-      "Jeder Schritt ersetzt das S entweder durch aSbb oder durch c. Das c beendet die Ableitung, denn danach steht kein S mehr da.",
-      "Für acbb wendest du S → aSbb genau einmal an und danach S → c. Die Satzform wächst vorn um ein a und hinten um zwei b.",
-      "Für aacbbbb: S ⇒ aSbb ⇒ aaSbbbb und dann S → c. Schreibe in jedem Schritt die ganze Satzform hin, nicht nur die Änderung.",
+      "Jede Ableitung beginnt beim Startsymbol S und endet, wenn kein Nichtterminal mehr da ist. Schreibe jedes Mal die ganze Satzform hin.",
+      "Für acbb wendest du S → aSbb genau einmal an und danach S → c.",
+      "Für aacbbbb wächst die Satzform zweimal vorn um ein a und hinten um zwei b. Erst danach kommt das c.",
     ],
     check: {
-      prompt: "Was geschieht in einem einzelnen Ableitungsschritt?",
-      answer:
-        "Genau ein Nichtterminal wird durch die rechte Seite einer seiner Regeln ersetzt.",
+      prompt: "Welcher Schritt ist von aaSbbbb aus nicht erlaubt?",
+      answer: "aaSbbbb ⇒ aaaSbbbbb",
       distractors: [
-        "Alle Nichtterminale der Satzform werden zugleich durch ihre rechten Seiten ersetzt.",
-        "Ein Nichtterminal wird durch ein beliebiges Wort aus den Zeichen des Alphabets ersetzt.",
+        "aaSbbbb ⇒ aacbbbb",
+        "aaSbbbb ⇒ aaaSbbbbbb",
       ],
       explanation:
-        "Eine Regel A → β darf ein einzelnes A durch genau β ersetzen. So bleibt jeder Schritt nachprüfbar. Zwei Ersetzungen auf einmal sind zwei Schritte, und ein beliebiges Wort gibt keine Regel her.",
+        "S darf nur durch aSbb oder durch c ersetzt werden. aSbb bringt ein a und zwei b dazu, also entsteht aaaSbbbbbb. Ein Schritt mit nur einem neuen b passt zu keiner Regel.",
       misconception:
         "In einem Schritt dürfen mehrere Nichtterminale ersetzt werden",
     },
@@ -3003,7 +3012,7 @@ const kapitel4: WorldTaskSpec[] = [
     title: "Erst a, dann b",
     subtitle: "Eine reguläre Grammatik entwerfen",
     description:
-      "Das Funksignal besteht aus mindestens einem a, gefolgt von mindestens einem b: ab, aab, abb, aabb und so weiter. Schreibe eine reguläre Grammatik mit dem Startsymbol S, die genau diese Wörter erzeugt. Reguläre Regeln haben rechts nur ε, ein Zeichen oder ein Zeichen mit einem Nichtterminal dahinter (A → aB). Du darfst höchstens 8 Regeln verwenden. Im Editor kannst du Wörter ausprobieren.",
+      "Das Funksignal besteht aus mindestens einem a, gefolgt von mindestens einem b, etwa ab, aab oder abb. Schreibe eine reguläre Grammatik mit dem Startsymbol S und höchstens 8 Regeln. Rechts steht dabei nur ε, ein Zeichen oder ein Zeichen mit einem Nichtterminal dahinter (A → aB).",
     concept: "Reguläre Grammatik entwerfen",
     difficulty: 3,
     language: "automaton",
@@ -3031,9 +3040,9 @@ const kapitel4: WorldTaskSpec[] = [
     solution: grammarDoc({ regeln: "S -> aA\nA -> aA | bB\nB -> bB | ε" }),
     hint: "Jedes Nichtterminal steht dafür, was als Nächstes noch kommen darf. Wann darf das Wort enden?",
     tips: [
-      "Überlege, in welchen Phasen das Signal sein kann: erst a, dann b. Jede Phase bekommt ein Nichtterminal.",
-      "Das erste a muss sein: S → aA. A darf weitere a erzeugen oder zu den b wechseln. Wann endet das Wort?",
-      "Fünf Regeln: S → aA, A → aA, A → bB, B → bB und B → ε. Alternativ darf A direkt enden: A → aA | bB | b und B → bB | b.",
+      "Überlege, in welchen Phasen das Signal sein kann. Jede Phase bekommt ein Nichtterminal. Wörter kannst du im Editor ausprobieren.",
+      "Das erste a muss sein, deshalb erzeugt die Regel für S genau ein a und führt weiter.",
+      "Die erste Regel ist S → aA. A darf weitere a erzeugen oder zu den b wechseln. Wann darf das Wort enden?",
     ],
     check: {
       prompt: "Wann endet eine Ableitung in einer regulären Grammatik?",
@@ -3053,7 +3062,7 @@ const kapitel4: WorldTaskSpec[] = [
     title: "Grammatik für aⁿbⁿ",
     subtitle: "Kontextfrei statt regulär",
     description:
-      "Die Hydraulikpresse fährt n Takte hoch (a) und danach genau n Takte herunter (b), mit n ≥ 1: ab, aabb, aaabbb. Schreibe eine kontextfreie Grammatik mit dem Startsymbol S, die genau diese Wörter erzeugt. Ein Nichtterminal darf in einer Regel an beliebiger Stelle stehen. Du darfst höchstens 4 Regeln verwenden. Probiere Wörter im Editor aus.",
+      "Die Hydraulikpresse fährt n Takte hoch (a) und danach genau n Takte herunter (b), mit n ≥ 1: ab, aabb, aaabbb. Schreibe eine kontextfreie Grammatik mit dem Startsymbol S und höchstens 4 Regeln, die genau diese Wörter erzeugt.",
     concept: "Kontextfreie Grammatik entwerfen",
     difficulty: 4,
     language: "automaton",
@@ -3084,9 +3093,9 @@ const kapitel4: WorldTaskSpec[] = [
     solution: grammarDoc({ regeln: "S -> aSb | ab" }),
     hint: "Wie entsteht aus einem Wort der Sprache das nächstlängere?",
     tips: [
-      "Das kürzeste Wort ist ab. Das nächste, aabb, entsteht, indem man um ab außen ein a und ein b setzt.",
-      "Das Nichtterminal steht dafür in der Mitte der Regel: links ein a, dann S, rechts ein b. So kannst du innen weiter ableiten.",
-      "Zwei Regeln reichen: S → aSb und S → ab. Mit S → aSb | ε würdest du auch das leere Wort erzeugen, das gehört nicht dazu.",
+      "Was ist das kürzeste Wort der Sprache, und wie entsteht daraus das nächstlängere?",
+      "Kontextfrei heißt: Ein Nichtterminal darf an beliebiger Stelle stehen, auch in der Mitte einer rechten Seite.",
+      "Eine Regel lässt das Wort außen wachsen: S → aSb. Welche zweite beendet die Ableitung, ohne das leere Wort zu erlauben?",
     ],
     check: {
       prompt: "Warum erzeugt keine reguläre Grammatik die Sprache aⁿbⁿ?",
@@ -3108,7 +3117,7 @@ const kapitel4: WorldTaskSpec[] = [
     title: "Runde und eckige Klammern",
     subtitle: "Der Keller merkt sich die Art",
     description:
-      "Der Formelprüfer liest Ausdrücke mit zwei Klammerarten, ( ) und [ ]. Jede Klammer muss von ihrer eigenen Art geschlossen werden: „([])“ und „[()]“ sind richtig, „([)]“ und „(]“ nicht. Im Editor stehen die Übergänge für die runden Klammern. Ergänze die eckigen, sodass der Kellerautomat genau die richtig geklammerten Ausdrücke akzeptiert. Höchstens 3 Zustände.",
+      "Der Formelprüfer liest ( ) und [ ], und jede Klammer muss von ihrer eigenen Art geschlossen werden: „([])“ ist richtig, „([)]“ nicht. Ergänze im Kellerautomaten die eckigen Klammern (höchstens 3 Zustände), die runden stehen schon da.",
     concept: "Keller mit mehreren Symbolen",
     difficulty: 4,
     role: "transfer",
@@ -3164,9 +3173,9 @@ const kapitel4: WorldTaskSpec[] = [
     solution: json(klammern2),
     hint: "Die eckigen Klammern verhalten sich wie die runden. Was muss der Keller zusätzlich unterscheiden?",
     tips: [
-      "Schaue dir die Übergänge der runden Klammern an: Eine öffnende legt ein Symbol ab, eine schließende nimmt genau dieses Symbol weg.",
-      "Für „[“ legst du ein anderes Symbol auf den Keller. Bei „]“ muss oben dieses Symbol liegen, sonst bleibt der Automat stecken.",
-      "Zwei neue Übergänge im Zustand q0: „[“ legt „[“ auf den Keller, „]“ nimmt „[“ weg.",
+      "Schau dir die Übergänge der runden Klammern an: Was legt „(“ ab, und was nimmt „)“ weg?",
+      "Für „[“ legst du ein anderes Symbol auf den Keller, damit der Automat die Art nicht vergisst.",
+      "Es fehlen zwei Übergänge in q0, einer je eckiger Klammer. Welches Symbol muss bei „]“ oben liegen?",
     ],
     check: {
       prompt:
@@ -3178,7 +3187,7 @@ const kapitel4: WorldTaskSpec[] = [
         "Der Keller würde bei mehr als vier offenen Klammern überlaufen und abbrechen.",
       ],
       explanation:
-        "Mit nur einem Symbol zählt der Keller die offenen Klammern, aber vergisst die Art. „([)]“ wäre dann fälschlich in Ordnung. Dieser Kellerautomat ist deterministisch: In jeder Lage passt höchstens ein Übergang.",
+        "Mit nur einem Symbol zählt der Keller die offenen Klammern, aber vergisst die Art. „([)]“ wäre dann fälschlich in Ordnung.",
       misconception: "Der Keller zählt nur, er merkt sich keine Reihenfolge",
     },
   },
@@ -3187,7 +3196,7 @@ const kapitel4: WorldTaskSpec[] = [
     title: "Gespiegelt aus der Grammatik",
     subtitle: "Eine kontextfreie Grammatik für w c wᴿ",
     description:
-      "Der Code des Schließfachs ist gespiegelt: erst ein Wort w aus a und b, dann das Trennzeichen c, dann w rückwärts. Richtig sind „c“, „abcba“ und „aacaa“, falsch sind „abcab“ und „abc“. Schreibe eine kontextfreie Grammatik mit dem Startsymbol S, die genau diese Codes erzeugt. Du darfst höchstens 5 Regeln verwenden. Im Editor kannst du Wörter ausprobieren.",
+      "Der Code des Schließfachs ist gespiegelt: ein Wort w aus a und b, dann c, dann w rückwärts, also „c“, „abcba“ oder „aacaa“, aber nicht „abcab“. Schreibe eine kontextfreie Grammatik mit dem Startsymbol S und höchstens 5 Regeln, die genau diese Codes erzeugt.",
     concept: "Grammatik entwerfen und spiegeln",
     difficulty: 4,
     role: "transfer",
@@ -3225,9 +3234,9 @@ const kapitel4: WorldTaskSpec[] = [
     solution: grammarDoc({ regeln: "S -> aSa | bSb | c" }),
     hint: "Jeder längere Code entsteht aus einem kürzeren, indem du außen ein Zeichen und sein Spiegelbild ergänzt.",
     tips: [
-      "Das kürzeste Wort ist c. Jeder längere Code entsteht, indem du um einen kürzeren außen ein Zeichen links und das gleiche rechts setzt.",
-      "Außen kann ein a-Paar oder ein b-Paar stehen. Beide Fälle brauchen eine eigene Regel, in der S in der Mitte bleibt.",
-      "Drei Regeln: S → aSa, S → bSb und S → c. Die c-Regel beendet die Ableitung, ohne sie wird kein Wort fertig.",
+      "Das kürzeste Wort ist c. Wie entsteht aus einem kürzeren Code ein längerer?",
+      "Außen kommen links und rechts gleichzeitig dieselben Zeichen dazu, das Nichtterminal bleibt in der Mitte.",
+      "Für ein a außen passt S → aSa. Welche Regeln fehlen noch für die b und für das Ende?",
     ],
     check: {
       prompt: "Warum erzeugt S → aSa | bSb | c das Wort „abcab“ nicht?",
@@ -3245,7 +3254,7 @@ const kapitel4: WorldTaskSpec[] = [
   pick(a5old, "gram-kontextfrei"),
 ];
 
-/** Verteilt die richtige Antwort gleichmäßig auf die drei Positionen (Reihenfolge der Distraktoren bleibt). */
+/** Setzt die richtige Antwort an die Position (Reihenfolge der Distraktoren bleibt). */
 function placeAnswer(task: Task, position: number): Task {
   const check = task.check;
   if (!check) return task;
@@ -3267,9 +3276,12 @@ function placeAnswer(task: Task, position: number): Task {
  * Programmaufgaben lesen ein Band unbekannter Länge und Zusammensetzung: Ihre Welt ist variabel.
  * Alle Automaten- und Grammatikaufgaben haben dagegen eine feste Aufgabe (eine Welt für alle).
  */
-const spread = (tasks: Task[], offset: number) =>
-  tasks.map((task, k) => {
-    const placed = placeAnswer(task, (offset + k) % 3);
+const answerPosition = (id: string) =>
+  [...id].reduce((hash, c) => (Math.imul(hash, 37) + c.charCodeAt(0)) >>> 0, 7) %
+  3;
+const spread = (tasks: Task[]) =>
+  tasks.map((task) => {
+    const placed = placeAnswer(task, answerPosition(task.id));
     return (task.universeSetup as AutomatSetup).mode === "program"
       ? { ...placed, variableWorld: true }
       : placed;
@@ -3277,19 +3289,15 @@ const spread = (tasks: Task[], offset: number) =>
 
 export const automatKapitel1 = spread(
   worldTasks("automat", "welt-automat", kapitel1),
-  0,
 );
 export const automatKapitel2 = spread(
   worldTasks("automat", "welt-automat-bauen", kapitel2),
-  10,
 );
 export const automatKapitel3 = spread(
   worldTasks("automat", "welt-automat-ausgabe", kapitel3),
-  20,
 );
 export const automatKapitel4 = spread(
   worldTasks("automat", "welt-automat-keller", kapitel4),
-  30,
 );
 
 export const automatTasks = [

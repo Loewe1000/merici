@@ -16,7 +16,7 @@ import {
   type Verdict,
   type Workshop,
 } from "./automat3d";
-import { readSetup } from "./automatonModel";
+import { parseValue, readSetup } from "./automatonModel";
 import { latestDef, onDef, onPlay, sendTrace } from "./automatBus";
 import AutomatTester from "./AutomatTester";
 import "./automat.css";
@@ -151,6 +151,12 @@ export default function AutomatView({
     text(universe?.error) ||
     (state.status === "error" ? text(state.error?.message) : "");
   const counterexample = text(universe?.counterexample);
+  const startName = useMemo(() => {
+    const call = task.starter?.[0] as { args?: unknown[] } | undefined;
+    const value = call?.args?.[0];
+    const start = typeof value === "string" ? parseValue(value, setup).def : null;
+    return start?.states.find((s) => s.id === start.start)?.name;
+  }, [task, setup]);
   const defRef = useRef(definition);
   defRef.current = definition;
   const runsRef = useRef(runs);
@@ -171,8 +177,8 @@ export default function AutomatView({
       return;
     }
     setNoGl(false);
-    const shop = buildWorkshop(stage, machine, kind);
-    shop.reset(program ? undefined : defRef.current);
+    const shop = buildWorkshop(stage, machine, kind, setup.startStack);
+    shop.reset(program ? undefined : defRef.current, startName);
     let compact = element.clientWidth < COMPACT_WIDTH;
     stage.fit(compact ? WORKSHOP_BOX_COMPACT : WORKSHOP_BOX, VIEW, 0.2);
     // Re-frame only when the width crosses the threshold, so the learner's zoom and tilt survive resizing.
@@ -212,6 +218,19 @@ export default function AutomatView({
     for (let i = 1; i < run.steps.length; i++) shop.stepFrame(i)(1);
     shop.verdict(verdictOf(run, kind).state)(1);
     stage.render();
+  };
+
+  /** Stops on the first wrong word, so the sign never shows ✓ above a failed test. */
+  const showFailure = () => {
+    const index = runsRef.current.findIndex((run) => {
+      const { state } = verdictOf(run, kind);
+      return state === "wrong" || state === "stuck";
+    });
+    if (index < 0) return false;
+    setSelected(index);
+    setCursor({ word: index, step: lastStep(runsRef.current[index]) });
+    showFinal(index);
+    return true;
   };
 
   // Show a new result: play the words one after another.
@@ -278,15 +297,17 @@ export default function AutomatView({
       return () => stop.current();
     }
     if (!runs.length) {
-      shop.reset(defRef.current);
+      shop.reset(defRef.current, startName);
       shop.showTape(tapeText, 0);
       stage.render();
       return;
     }
     if (firstTime && state.steps === 0) {
-      setSelected(0);
-      setCursor({ word: 0, step: lastStep(runs[0]) });
-      showFinal(0);
+      if (!showFailure()) {
+        setSelected(0);
+        setCursor({ word: 0, step: lastStep(runs[0]) });
+        showFinal(0);
+      }
       return;
     }
     let dead = false;
@@ -307,6 +328,7 @@ export default function AutomatView({
     const playWord = (index: number) => {
       if (dead) return;
       if (index >= runs.length) {
+        showFailure();
         finish();
         return;
       }
@@ -479,7 +501,11 @@ export default function AutomatView({
               {wordText(item.word)}
             </code>
           </button>
-          {item.extra && <small className="automat-extra">Probe</small>}
+          {item.extra && (
+            <small className="automat-extra">
+              {item.ok === false ? "Probe: falsch" : "Probe"}
+            </small>
+          )}
         </td>
         <td>{verdict.expected !== "" ? said(verdict.expected) : "–"}</td>
         <td>
@@ -517,8 +543,7 @@ export default function AutomatView({
         <span key={i} className="automat-strip-item">
           {i > 0 && (
             <span className="automat-strip-arrow" aria-hidden="true">
-              –{step.symbol || "ε"}
-              {step.output ? `/${step.output}` : ""}→
+              {grammar ? "⇒" : `–${step.symbol || "ε"}${step.output ? `/${step.output}` : ""}→`}
             </span>
           )}
           <span
@@ -542,7 +567,7 @@ export default function AutomatView({
           id: "tests",
           name: judged > 0 ? `Tests (${passed}/${judged})` : "Tests",
         },
-        { id: "own", name: "Eigenes Wort" },
+        ...(grammar ? [] : [{ id: "own" as const, name: "Eigenes Wort" }]),
       ];
   const activeTab = program ? "run" : tab;
 
@@ -550,9 +575,9 @@ export default function AutomatView({
     <table className="automat-config">
       <thead>
         <tr>
-          <th scope="col">Zustand</th>
-          <th scope="col">gelesen</th>
-          <th scope="col">Rest</th>
+          <th scope="col">{grammar ? "Satzform" : "Zustand"}</th>
+          {!grammar && <th scope="col">gelesen</th>}
+          {!grammar && <th scope="col">Rest</th>}
           {kind === "mealy" && <th scope="col">Ausgabe</th>}
           {kind === "keller" && <th scope="col">Keller</th>}
         </tr>
@@ -565,12 +590,16 @@ export default function AutomatView({
             aria-current={i === stepNow ? "step" : undefined}
           >
             <td>{nameOf(step.state)}</td>
-            <td>
-              <code>{i === 0 ? "–" : step.symbol || "ε"}</code>
-            </td>
-            <td>
-              <code>{wordText(run.word.slice(readAt(i)))}</code>
-            </td>
+            {!grammar && (
+              <td>
+                <code>{i === 0 ? "–" : step.symbol || "ε"}</code>
+              </td>
+            )}
+            {!grammar && (
+              <td>
+                <code>{wordText(run.word.slice(readAt(i)))}</code>
+              </td>
+            )}
             {kind === "mealy" && <td>{step.output ?? ""}</td>}
             {kind === "keller" && (
               <td>
@@ -597,9 +626,11 @@ export default function AutomatView({
           aria-label={label}
           hidden={noGl}
         />
-        {run && !program && (
+        {run && !program && (!grammar || run.steps.length > 1) && (
           <span className="automat-tapelabel" aria-live="polite">
-            Zeichen {read} von {run.word.length}
+            {grammar
+              ? `Schritt ${stepNow} von ${run.steps.length - 1}`
+              : `Zeichen ${read} von ${run.word.length}`}
           </span>
         )}
       </div>
