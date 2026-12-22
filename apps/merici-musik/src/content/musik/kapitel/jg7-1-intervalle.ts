@@ -864,7 +864,7 @@ function umkehrenAufgabe(seed: number, stufe: Level): AufgabeS {
     auftrag: paar ? "Der untere Ton wird eine Oktave höher gesetzt. Welches Intervall entsteht?" : "Welches Intervall entsteht bei dieser Umkehrung?",
     tipps: [
       "Beim Umkehren wandert der untere Ton eine Oktave nach oben. Setze ihn gedanklich über den oberen Ton und zähle neu.",
-      "Die beiden Zahlen ergeben zusammen 9. Aus groß wird klein, aus klein wird groß, aus rein bleibt rein.",
+      "Die beiden Zahlen ergeben zusammen 9. Aus groß wird klein, aus klein wird groß, rein bleibt rein.",
       unten && oben
         ? `Aus ${tonName(unten)} bis ${tonName(oben)} wird ${tonName(oben)} bis ${tonName({ ...unten, oktave: unten.oktave + 1 })}. Zähle die Töne und die Halbtonschritte dieses neuen Paars.`
         : "Stell dir ein Notenpaar mit diesem Intervall vor und setze den unteren Ton eine Oktave höher. Zähle dann die Töne und Halbtonschritte des neuen Paars.",

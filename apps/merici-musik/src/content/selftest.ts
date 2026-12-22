@@ -75,6 +75,7 @@ const VORRAT: Record<string, { max: number; grund: string }> = {
   "mu5-note-setzen": { max: 8, grund: "Stufe 1: acht Töne von c′ bis c″" },
   "mu5-note-auf-position": { max: 9, grund: "Stufe 1: neun Lagen im System (fünf Linien, vier Zwischenräume)" },
   "mu5-taste-zur-note": { max: 8, grund: "Stufe 1: acht Töne von c′ bis c″" },
+  "mu7-dk-schritte": { max: 6, grund: "Stufe 1: sechs weiße Dreiklänge" },
   "mu5-takt-vervollstaendigen": { max: 9, grund: "Stufe 1: nur Viertel und halbe Noten, Lücke am Ende" },
 };
 
