@@ -1,5 +1,6 @@
 /** A bounded, deterministic teaching language shared by browser and server. */
 import { localizeText } from "./commandNames.ts";
+import { flagTarget } from "./flag.ts";
 import { MENU_ONLY_ENTRIES } from "./sensorMenus.ts";
 import {
   hasHeights,
@@ -878,11 +879,15 @@ export function validateProgram(
           id,
         );
         break;
-      case "not":
+      case "not": {
         exact(node, ["kind", "value"], id);
         expression(node.value, depth + 1, id);
-        enabled("logic", id);
+        // „nicht“ vor einem Sensor kennt jedes Level mit „solange“ (dort als „solange nicht“).
+        const inner = node.value as { kind?: unknown } | null;
+        if (!(inner?.kind === "sensor" && task?.available.includes("while")))
+          enabled("logic", id);
         break;
+      }
       case "sensor":
         if (
           task &&
@@ -2341,6 +2346,8 @@ function* execution(
   >();
   /** Welten mit `errorAt`: Welcher Befehl hat wie viel zur Welt beigetragen (für die Markierung der falschen Zeile). */
   const doTrail: { id: string; progress: number }[] = [];
+  /** Der Befehl, mit dem eine benötigte Karotte plattgetreten wurde. */
+  let crushedBy: string | undefined;
   const fail = (message: string, code: string, node?: Instruction): never => {
     throw new ProgramValidationError(message, code, node?.id ?? state.activeId);
   };
@@ -3085,6 +3092,8 @@ function* execution(
             if (carrotAt(task, state, point)) {
               (state.crushed ??= []).push(pointKey(point));
               state.message = "Nutrotto tritt eine Karotte platt.";
+              if (!crushedBy && requiredCarrotLost(task, state))
+                crushedBy = node.id;
             }
             // Ein Bau führt zum Partnerloch; Nutrotto schaut dort in die Richtung, in die sich dieser Eingang öffnet.
             if (burrowAt(task, point)) {
@@ -3320,11 +3329,26 @@ function* execution(
   try {
     validateProgram(program, task);
     yield* execute(program);
-    const errors = goalErrors(task, state);
+    const errors = goalErrors(
+      task,
+      state,
+      allNodes(program).some((node) => node.type === "while"),
+    );
     // Eine Welt kann „[[Zeile]]“ in ihre Meldung schreiben: Mit Textcode steht dort „Zeile 3: “, mit Blöcken nichts.
-    const place = errors.length ? goalNode(task, state, doTrail) : {};
+    const crushedLine = Number(crushedBy?.match(/^line:(\d+)$/)?.[1]) || undefined;
+    const place = !errors.length
+      ? {}
+      : crushedBy
+        ? { nodeId: crushedBy, ...(crushedLine ? { line: crushedLine } : {}) }
+        : goalNode(task, state, doTrail);
     const joined = errors
       .join(" ")
+      .replace(
+        "[[Zertreten]]",
+        crushedLine
+          ? `Zeile ${crushedLine}: Hier hat Nutrotto eine benötigte Karotte plattgetreten.`
+          : "Der markierte Block hat eine benötigte Karotte plattgetreten.",
+      )
       .replace("[[Zeile]]", place.line ? `Zeile ${place.line}: ` : "")
       .replace("[[Dein Block]]", place.line ? "Deine Zeile" : "Dein Block");
     state = {
@@ -3387,22 +3411,30 @@ function requiredCarrotLost(task: Task, state: WorldState): boolean {
  * Concrete output feedback without revealing the expected values: what was
  * written, how many values are wanted and where the first difference is.
  */
+/** Name einer Testwelt, wie ihn Kinder verstehen; „Startrunde“ und „Runde 2“ sind nur Zählnamen. */
+function worldLabel(name: string): string {
+  if (name === "Startrunde") return "Testwelt 1";
+  const round = /^Runde (\d+)$/.exec(name);
+  if (round) return `Testwelt ${round[1]}`;
+  return /^Zufallswelt \d+$/.test(name) ? name : `die Welt „${name}“`;
+}
 /**
- * The visible world is solved, a further graded case is not: name the edge
- * case, and suspect a fixed answer only when the output did not change.
+ * The visible world is solved, a further graded case is not: the cause of that
+ * world comes first, the last sentence names it and counts (the card shows it
+ * as a small line). Suspect a fixed answer only when the output did not change.
  */
-function hiddenFailure(results: Evaluation["results"]): string {
+function hiddenFailure(results: Evaluation["results"], passed: number): string {
   const failed = results.find((result) => result.result.status !== "success")!;
-  if (failed.id.startsWith("fall-"))
-    return `In deiner Welt stimmt alles, aber der Sonderfall „${failed.name}“ klappt noch nicht: ${failed.result.message}`;
-  const sameOutput =
+  const fixedAnswer =
+    !failed.id.startsWith("fall-") &&
+    failed.result.output.length > 0 &&
     JSON.stringify(failed.result.output) ===
-    JSON.stringify(results[0].result.output);
-  return `In deiner Welt stimmt alles, in einer weiteren Zufallswelt aber nicht: ${failed.result.message} ${
-    sameOutput && failed.result.output.length
+      JSON.stringify(results[0].result.output);
+  return `${failed.result.message} ${
+    fixedAnswer
       ? "Dein Programm gibt dort dasselbe aus wie in deiner Welt. Hast du ein Ergebnis fest eingetragen, statt es zu berechnen?"
       : "Prüfe auch Fälle, die in deiner Welt nicht vorkamen."
-  }`;
+  } Deine Welt klappt, ${worldLabel(failed.name)} noch nicht (${passed} von ${results.length} Welten gelöst).`;
 }
 /** A counted loop whose count is literally 1: the classic way around a loop requirement. */
 function onePassLoop(node: Instruction): boolean {
@@ -3427,7 +3459,7 @@ function outputMismatch(actual: Value[], expected: Value[]): string {
   if (actual.length !== expected.length)
     return `Ausgegeben: ${shown(actual)}. Erwartet ${expected.length === 1 ? "wird genau ein Wert" : `werden ${expected.length} Werte`}. Prüfe, wie oft und an welcher Stelle „gib … aus“ läuft.`;
   const first = actual.findIndex((value, i) => !equal(value, expected[i]));
-  return `Ausgegeben: ${shown(actual)}. Der ${first + 1}. Wert stimmt noch nicht. Prüfe seine Berechnung.`;
+  return `Der ${first + 1}. ausgegebene Wert stimmt noch nicht. Ausgegeben: ${shown(actual)}. Prüfe, wie dieser Wert berechnet wird.`;
 }
 /**
  * Warum steht Nutrotto nicht am Ziel? Der wahrscheinlichste Grund zuerst: zu weit gelaufen,
@@ -3437,6 +3469,8 @@ function positionHint(
   state: WorldState,
   position: Point,
   directionMatters: boolean,
+  flag: boolean,
+  loop: boolean,
 ): string {
   const dx = position.x - state.x,
     dz = position.z - state.z;
@@ -3448,11 +3482,12 @@ function positionHint(
   const [fx, fz] = vectors[state.direction];
   const towards =
     (dx === 0 || dz === 0) && Math.sign(dx) === fx && Math.sign(dz) === fz;
+  const goal = flag ? "von der Fahne" : "vom Ziel";
   if (passed)
-    return `Nutrotto ist zu weit gelaufen und steht jetzt ${away} von der Fahne entfernt. Prüfe die Anzahl der Schritte.`;
+    return `Nutrotto ist zu weit gelaufen und steht jetzt ${away} ${goal} entfernt. ${loop ? "Prüfe, wann deine Schleife enden soll." : "Prüfe die Anzahl der Schritte."}`;
   if (towards)
-    return `Das Programm endet zu früh: Nutrotto steht noch ${away} von der Fahne entfernt und schaut schon in ihre Richtung. Es fehlen Schritte.`;
-  return `Nutrotto steht noch ${away} von der Fahne entfernt. Prüfe die Schritte und die Drehungen${directionMatters ? ", auch die letzte" : ""}.`;
+    return `Das Programm endet zu früh: Nutrotto steht noch ${away} ${goal} entfernt und schaut schon in die richtige Richtung. ${loop ? "Prüfe, wann deine Schleife enden soll." : "Es fehlen Schritte."}`;
+  return `Nutrotto steht noch ${away} ${goal} entfernt. Prüfe die Schritte und die Drehungen${directionMatters ? ", auch die letzte" : ""}.`;
 }
 /** Die Zeile (oder der Block), die den ersten Fehler einer Welt erzeugt hat, falls die Welt sie benennen kann. */
 function goalNode(
@@ -3468,7 +3503,12 @@ function goalNode(
   const match = entry.id.match(/^line:(\d+)$/);
   return { nodeId: entry.id, ...(match ? { line: Number(match[1]) } : {}) };
 }
-function goalErrors(task: Task, state: WorldState): string[] {
+function goalErrors(
+  task: Task,
+  state: WorldState,
+  /** Enthält das Programm eine Solange-Schleife? Dann passt „Anzahl der Schritte“ nicht. */
+  loop = false,
+): string[] {
   const universe = getUniverse(task.universe);
   if (universe) {
     const errors = universe.goal(state.universe, task.universeSetup, {
@@ -3492,7 +3532,7 @@ function goalErrors(task: Task, state: WorldState): string[] {
       state.steps > task.requirements.maxActions
     )
       errors.push(
-        `Dein Programm hat ${state.steps} Aktionen ausgeführt. Höchstens ${task.requirements.maxActions} sind erlaubt.`,
+        `Dein Programm hat ${state.steps} Schritte ausgeführt. Höchstens ${task.requirements.maxActions} sind erlaubt.`,
       );
     return errors;
   }
@@ -3506,12 +3546,20 @@ function goalErrors(task: Task, state: WorldState): string[] {
   const errors: string[] = [];
   if (requiredCarrotLost(task, state))
     return [
-      "Eine benötigte Karotte wurde plattgetreten. Dieser Auftrag ist so nicht mehr lösbar. Setze die Welt zurück und sammle die Karotte, bevor Nutrotto auf ihr Feld geht.",
+      "[[Zertreten]] Sammle sie, bevor Nutrotto auf ihr Feld geht.",
     ];
   const offGoal =
     !!position && (state.x !== position.x || state.z !== position.z);
   if (position && offGoal)
-    errors.push(positionHint(state, position, expected.direction !== undefined));
+    errors.push(
+      positionHint(
+        state,
+        position,
+        expected.direction !== undefined,
+        !!flagTarget(task),
+        loop,
+      ),
+    );
   const collected = expected.collected ?? "all";
   const target = collected === "all" ? task.carrots.length : collected;
   if (state.collected.length !== target) {
@@ -3547,7 +3595,7 @@ function goalErrors(task: Task, state: WorldState): string[] {
     )
   )
     errors.push(
-      "Die gesammelten Karotten passen noch nicht zu den einzelnen Beetaufträgen. Prüfe Menge und Beet für jeden Auftrag.",
+      "Du hast noch nicht die richtigen Karotten gesammelt. Lies in der Aufgabe nach, welche verlangt sind.",
     );
   for (const point of expected.visited ?? [])
     if (
@@ -3598,7 +3646,7 @@ function goalErrors(task: Task, state: WorldState): string[] {
     state.steps > task.requirements.maxActions
   )
     errors.push(
-      `Dein Programm hat ${state.steps} Aktionen ausgeführt. Höchstens ${task.requirements.maxActions} sind erlaubt.`,
+      `Dein Programm hat ${state.steps} Schritte ausgeführt. Höchstens ${task.requirements.maxActions} sind erlaubt.`,
     );
   return errors;
 }
@@ -3811,6 +3859,50 @@ function editDistance(a: unknown, b: unknown): number {
 /** Counterfactual parameter checks compare a called function's observable actions/output,
  * ignoring unused locals, timing and control-only checkpoints. Each probe uses the same
  * bounded interpreter; no foreign language is executed. */
+/** Die Funktion dreht nur hin und wieder zurück (links, rechts): Sie bewirkt nichts. */
+function onlyTurnsBack(
+  definition: Instruction,
+  evidence: RuntimeEvidence,
+): boolean {
+  const calls = evidence.callRecords.filter(
+    (record) => record.definition === definition,
+  );
+  return (
+    calls.length > 0 &&
+    calls.every((record) => {
+      const turns = record.effects.map((effect) => {
+        const action = (JSON.parse(effect) as { action: string }).action;
+        return action === "right" ? 1 : action === "left" ? 3 : 0;
+      });
+      return (
+        turns.length > 0 &&
+        turns.every(Boolean) &&
+        turns.reduce<number>((sum, turn) => sum + turn, 0) % 4 === 0
+      );
+    })
+  );
+}
+
+/** Die Funktion reicht nur unverändert einen ihrer Parameter zurück. */
+function returnsParameterOnly(
+  definition: Instruction,
+  executed: ReadonlySet<Instruction>,
+): boolean {
+  if (definition.type !== "define") return false;
+  const nodes = allNodes(definition.body).filter((node) => executed.has(node));
+  return (
+    nodes.length > 0 &&
+    nodes.every(
+      (node) =>
+        node.type === "return" &&
+        typeof node.value === "object" &&
+        !Array.isArray(node.value) &&
+        node.value.kind === "var" &&
+        definition.params.includes(node.value.name),
+    )
+  );
+}
+
 function parameterChangesEffects(
   program: Program,
   evidence: RuntimeEvidence,
@@ -3824,7 +3916,11 @@ function parameterChangesEffects(
     );
   };
   for (const definition of evidence.parameterFunctions) {
-    if (definition.type !== "define") continue;
+    if (
+      definition.type !== "define" ||
+      returnsParameterOnly(definition, evidence.executed)
+    )
+      continue;
     const nodes = allNodes(definition.body).filter((node) =>
       evidence.executed.has(node),
     );
@@ -4434,7 +4530,7 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
       if (!present) missingStructures.push(type);
       requirements.push(
         type === "define" && present && !functionCalled
-          ? "Du hast eine Funktion definiert, aber nie aufgerufen. Erst ein Aufruf („rufe …“) führt sie aus."
+          ? "Du hast eine Funktion definiert, aber nie aufgerufen. Rufe sie auf, erst dann läuft sie."
           : present && !ran && !["define", "call"].includes(type)
             ? `Dein Programm hört auf, bevor ${featureLabel(type)} drankommt. Prüfe, was vorher passiert.`
             : [...evidence.executed].some(
@@ -4473,10 +4569,14 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
   }
   if (
     rules?.minFunctions !== undefined &&
-    evidence.effectiveFunctions.size < rules.minFunctions
+    [...evidence.effectiveFunctions].filter(
+      (definition) => !onlyTurnsBack(definition, evidence),
+    ).length < rules.minFunctions
   )
     requirements.push(
-      `Definiere und benutze mindestens ${rules.minFunctions} Funktionen, die Aktionen oder geforderte Ausgaben ausführen.`,
+      rules.minFunctions === 1
+        ? "Definiere und benutze eine Funktion, die etwas bewirkt."
+        : `Definiere und benutze mindestens ${rules.minFunctions} Funktionen, die etwas bewirken.`,
     );
   if (rules?.minCalls !== undefined) {
     const calls = evidence.callRecords.filter((call) => call.effects.length > 0);
@@ -4508,7 +4608,11 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
     );
   if (rules?.parameter && !parameterChangesEffects(program, evidence))
     requirements.push(
-      "Nutze einen Funktionsparameter im tatsächlich ausgeführten Funktionsrumpf.",
+      [...evidence.parameterFunctions].some((definition) =>
+        returnsParameterOnly(definition, evidence.executed),
+      )
+        ? "Deine Funktion gibt nur ihren Parameter unverändert zurück. Lass sie das Ergebnis selbst ausrechnen."
+        : "Nutze einen Funktionsparameter im tatsächlich ausgeführten Funktionsrumpf.",
     );
   if (
     rules?.editLimit !== undefined &&
@@ -4516,7 +4620,7 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
       rules.editLimit
   )
     requirements.push(
-      `Ändere höchstens ${rules.editLimit} Stellen des vorgegebenen Programms.`,
+      `Ändere höchstens ${rules.editLimit === 1 ? "eine Stelle" : `${rules.editLimit} Stellen`} des vorgegebenen Programms.`,
     );
   const passed = results.filter(
     (result) => result.result.status === "success",
@@ -4524,6 +4628,30 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
   if (rules?.tragend?.length && valid && passed === results.length)
     requirements.push(...tragendProblems(task, program, rules.tragend, evidence));
   const success = passed === results.length && requirements.length === 0;
+  // Die Ursache steht immer vorn, die Zählung als letzter Satz.
+  const failureMessage = (): string => {
+    const several = results.length > 1;
+    if (several && results[0].result.status === "success")
+      return hiddenFailure(results, passed);
+    const cause = results.find((result) => result.result.status !== "success")!
+      .result.message;
+    const count = several
+      ? ` ${passed} von ${results.length} ${results[0].id === "deine-welt" ? "Welten" : "Testwelten"} gelöst.`
+      : "";
+    // Eine geschriebene, aber nie aufgerufene Funktion ist die eigentliche Ursache.
+    if (
+      !functionCalled &&
+      nodes.some((node) => node.type === "define" && node.body.length > 0)
+    )
+      return `Du hast eine Funktion definiert, aber nie aufgerufen. Rufe sie auf, erst dann läuft sie. ${cause}${count}`;
+    const also =
+      nodes.some((node) => node.type === "define") && !functionCalled
+        ? " Außerdem: Du hast eine Funktion definiert, aber nie aufgerufen."
+        : missingStructures.length
+          ? ` Außerdem: Die Aufgabe verlangt ${featureLabel(missingStructures[0])}.`
+          : "";
+    return `${cause}${count}${also}`;
+  };
   return {
     status: success ? "success" : "error",
     passed,
@@ -4532,25 +4660,12 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
     message: success
       ? results.length === 1
         ? "Geschafft!"
-        : `Geschafft! Alle ${results.length} Testwelten sind gelöst.`
+        : `Geschafft! Alle ${results.length} ${results[0].id === "deine-welt" ? "Welten" : "Testwelten"} sind gelöst.`
       : !program.length
         ? "Dein Programm ist noch leer. Setze einen ersten Befehl ein."
-      : passed < results.length
-        ? results.length > 1 && results[0].result.status === "success"
-            ? hiddenFailure(results)
-            : // The concrete world feedback comes first; a missing construct follows.
-              `${
-                results.length === 1
-                  ? results[0].result.message
-                  : `${passed} von ${results.length} Testwelten gelöst. ${results.find((result) => result.result.status !== "success")?.result.message ?? ""}`
-              }${
-                nodes.some((node) => node.type === "define") && !functionCalled
-                  ? " Außerdem: Du hast eine Funktion definiert, aber nie aufgerufen."
-                  : missingStructures.length
-                    ? ` Außerdem: Die Aufgabe verlangt ${featureLabel(missingStructures[0])}.`
-                    : ""
-              }`
-        : requirements[0],
+        : passed < results.length
+          ? failureMessage()
+          : requirements[0],
     requirements,
   };
 }
