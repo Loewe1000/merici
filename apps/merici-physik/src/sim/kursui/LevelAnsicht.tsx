@@ -5,7 +5,7 @@ import { ArrowRight, Check, ChevronLeft, Lightbulb, RotateCcw, X } from "lucide-
 import { UnitMath } from "@schule/luecken/src/ui/content/unitMath";
 import { RichText } from "../../ui/content/richText";
 import { SymbolMath } from "../../ui/content/symbolMath";
-import { levelStart, messwerteFuerZiel, pruefeLevel, type Eingabe, type KursKapitel, type KursLevel, type Pruefung } from "../kern/kurs";
+import { levelStart, messplanStimmt, messwerteFuerZiel, pruefeLevel, type Eingabe, type KursKapitel, type KursLevel, type Pruefung } from "../kern/kurs";
 import type { KursEintrag } from "../kurse";
 import { folgeLevel, aktualisiere, type LevelStand } from "./fortschritt";
 import { fortschrittSpeicher } from "./speicher";
@@ -13,6 +13,7 @@ import { SIMS } from "../registry";
 import type { Messtabelle, SimZustand } from "../kern/typen";
 import { SimPlayer } from "../ui/SimPlayer";
 import { Auswahl } from "./Auswahl";
+import { Kapitelschluss } from "./Kapitelschluss";
 import { levelAusEntwurf, levelEntwurf } from "./entwurf";
 import { leseEntwurf } from "./serverSpeicher";
 import { useEntwurf } from "./useEntwurf";
@@ -37,6 +38,12 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   const [wahl, setWahl] = useState<number | null>(entwurf?.wahl ?? null);
   const [wahlFest, setWahlFest] = useState(entwurf?.wahlFest ?? false);
   const [vorherErinnern, setVorherErinnern] = useState(false);
+  const messplan = level.messplan;
+  const [planWahl, setPlanWahl] = useState<(number | null)[]>(() => entwurf?.plan ?? messplan?.map(() => null) ?? []);
+  const [planFest, setPlanFest] = useState(entwurf?.planFest ?? false);
+  /** Wahl beim letzten Prüfen des Plans: nur sie wird markiert und erklärt, bis das Kind neu wählt */
+  const [planGeprueft, setPlanGeprueft] = useState<(number | null)[] | null>(null);
+  const [planErinnern, setPlanErinnern] = useState(false);
   const [begruendung, setBegruendung] = useState<number | null>(entwurf?.begruendung ?? null);
   const [ursache, setUrsache] = useState<number | null>(entwurf?.ursache ?? null);
   /** Auswahl, die beim letzten Prüfen galt: nur dann wird sie als richtig oder falsch markiert */
@@ -46,11 +53,15 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   const zBeimPruefen = useRef<SimZustand | null>(null);
   useEffect(() => { if (pruefung && !pruefung.ok && zBeimPruefen.current && zBeimPruefen.current !== z) setPruefung(null); }, [z, pruefung]);
   const geschafft = pruefung?.ok === true;
-  useEntwurf(level.id, () => (geschafft ? null : levelEntwurf(def, level, { zustand: z, tabelle: alleZeilen.current, text, wahl, wahlFest, begruendung, ursache, tipps })));
+  useEntwurf(level.id, () => (geschafft ? null : levelEntwurf(def, level, { zustand: z, tabelle: alleZeilen.current, text, wahl, wahlFest, begruendung, ursache, tipps, ...(messplan ? { plan: planWahl, planFest } : {}) })));
   const werkzeuge = level.setup.werkzeuge ?? [];
   const folge = useMemo(() => folgeLevel(kurs.kapitel, level.id), [kurs, level.id]);
   const nummer = nr ?? kurs.kapitel.flatMap((k) => k.level).findIndex((l) => l.id === level.id) + 1;
   const vorhersagePhase = ziel.typ === "vorhersage" && !wahlFest;
+  /** Messplan noch offen (nach der Vorhersage, falls es eine gibt) */
+  const planPhase = !!messplan && !planFest && !vorhersagePhase;
+  /** vor dem Versuch: zu sehen, aber noch nicht bedienbar */
+  const gesperrtVorab = vorhersagePhase || planPhase;
   const zeigeTabelle = werkzeuge.includes("tabelle") || ziel.typ === "ergebnis" || ziel.typ === "messreihe" || ziel.typ === "kontrollreihe";
   const anzeige = ziel.typ === "ergebnis" ? ziel.anzeige : undefined;
 
@@ -75,6 +86,14 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
     setPruefung(null); setGeprueft(null); setTab({ zeilen: [] }); setZ(levelStart(def, level)); setText("");
   };
 
+  const planPruefen = () => {
+    if (!messplan) return;
+    if (planWahl.some((w) => w === null)) { setPlanErinnern(true); return; }
+    setPlanErinnern(false);
+    setPlanGeprueft(planWahl);
+    if (messplanStimmt(messplan, planWahl)) setPlanFest(true);
+  };
+
   /** Markierung der gewählten Antwort, solange sie beim letzten Prüfen gewählt war */
   const urteil = (richtig: number, aktuell: number | null, beimPruefen: number | null | undefined): "richtig" | "falsch" | null =>
     aktuell !== null && beimPruefen === aktuell ? (aktuell === richtig ? "richtig" : "falsch") : null;
@@ -88,6 +107,9 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   useEffect(() => { if (pruefung && !pruefung.ok) rueckEl.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [pruefung]);
   useEffect(() => { if (tipps > 0) tippsEl.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [tipps]);
   useEffect(() => { if (geschafft) geschafftEl.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [geschafft]);
+  const planEl = useRef<HTMLElement>(null);
+  // nach dem Prüfen des Plans zur ersten falschen Antwort und ihrer Erklärung rollen
+  useEffect(() => { planEl.current?.querySelector(".kurs-plan-erklaerung")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [planGeprueft]);
   /** In der Vorhersage ist der Versuch schon zu sehen, aber noch nicht bedienbar */
   const alleRegler = useMemo(() => def.regler.map((r) => r.id), [def]);
 
@@ -115,7 +137,14 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
     inhalt: (
       <div className="kurs-labor-aufgabe">
         <p className="kurs-kapitelname">{kapitel.titel}</p>
+        {level.anknuepfung && <p className="kurs-anknuepfung"><RichText text={level.anknuepfung} /></p>}
         <p className="kurs-aufgabe-text"><RichText text={level.aufgabe} /></p>
+        {messplan && planFest && (
+          <div className="kurs-plan-fest">
+            <strong>Dein Messplan:</strong>
+            <ul>{messplan.map((f, i) => <li key={i}><RichText text={f.optionen[f.richtig]!} /></li>)}</ul>
+          </div>
+        )}
       </div>
     ),
   };
@@ -126,6 +155,22 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
       {/* nicht gesperrt (blasse Knöpfe sind schlecht lesbar): ohne Wahl erinnert der Knopf an die Wahl */}
       <button type="button" className="button primary big" aria-describedby="kurs-vorher-hinweis" onClick={() => { if (wahl === null) setVorherErinnern(true); else setWahlFest(true); }}>Festlegen und ausprobieren</button>
       <p id="kurs-vorher-hinweis" className={"kurs-labor-hinweis" + (vorherErinnern && wahl === null ? " erinnern" : "")} role={vorherErinnern ? "status" : undefined}>{vorherErinnern && wahl === null ? "Wähle zuerst, was du erwartest. Danach kannst du den Versuch bedienen." : ""}</p>
+    </section>
+  ) : planPhase && messplan ? (
+    <section ref={planEl} className="kurs-labor-teil kurs-plan" aria-label="Messplan">
+      <h2>Erst planen, dann messen</h2>
+      {messplan.map((f, i) => {
+        const w = planWahl[i] ?? null;
+        const geprueftW = w !== null && planGeprueft?.[i] === w;
+        return (
+          <div key={i} className="kurs-plan-frage">
+            <Auswahl def={f} saat={`${level.id}:plan:${i}`} wahl={w} urteil={geprueftW ? (w === f.richtig ? "richtig" : "falsch") : null} onWahl={(neu) => setPlanWahl((alt2) => messplan.map((_, j) => (j === i ? neu : alt2[j] ?? null)))} />
+            {geprueftW && w !== f.richtig && <p className="kurs-plan-erklaerung" role="status">{f.erklaerung ? <RichText text={f.erklaerung} /> : "Das passt noch nicht. Wähle neu."}</p>}
+          </div>
+        );
+      })}
+      <p className={"kurs-labor-hinweis" + (planErinnern && planWahl.some((w) => w === null) ? " erinnern" : "")} role={planErinnern ? "status" : undefined}>{planErinnern && planWahl.some((w) => w === null) ? "Beantworte zuerst alle Fragen. Danach kannst du den Versuch bedienen." : ""}</p>
+      <button type="button" className="button primary big" onClick={planPruefen}>Plan prüfen und messen</button>
     </section>
   ) : (
     <>
@@ -209,6 +254,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
               )}
             </div>
           )}
+          <Kapitelschluss kurs={kurs} levelId={level.id} />
           <div className="kurs-knoepfe">
             {folge
               ? <a className="button primary big" href={`#/kurs/${kurs.id}/${folge}`}>Nächstes Level <ArrowRight size={20} aria-hidden="true" /></a>
@@ -227,9 +273,9 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
         simId={level.sim}
         start={neustart === 0 && entwurf ? entwurf.zustand : level.setup.start}
         startTabelle={neustart === 0 ? entwurf?.tabelle : undefined}
-        gesperrt={vorhersagePhase ? alleRegler : level.setup.gesperrt}
+        gesperrt={gesperrtVorab ? alleRegler : level.setup.gesperrt}
         modus={level.setup.schema ? "schema" : "real"}
-        tabelle={zeigeTabelle && !vorhersagePhase}
+        tabelle={zeigeTabelle && !gesperrtVorab}
         auswertung={werkzeuge.includes("auswertung")}
         auswertungen={level.setup.auswertungen}
         fehlerquellen={ziel.typ === "fehlersuche" || werkzeuge.includes("fehlerquellen")}
@@ -241,8 +287,8 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
         fehlersuche={ziel.typ === "fehlersuche"}
         anzeigen={level.anzeigen}
         levelId={level.id}
-        vorhersage={vorhersagePhase}
-        labor={{ navigation, aufgabe: aufgabeKopf, antwort, antwortGross: vorhersagePhase }}
+        vorhersage={gesperrtVorab}
+        labor={{ navigation, aufgabe: aufgabeKopf, antwort, antwortGross: gesperrtVorab }}
       />
     </main>
   );

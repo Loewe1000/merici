@@ -4,6 +4,7 @@
 import type { ComponentType, LazyExoticComponent } from "react";
 import type { ErklaerBildId } from "./bildIds";
 import { BEUGUNG_BILDER } from "../beugung/erklaer.register";
+import { FOTOEFFEKT_BILDER } from "../fotoeffekt/erklaer.register";
 import { FADENSTRAHL_BILDER } from "../fadenstrahl/erklaer.register";
 import { INTERFERENZ_BILDER } from "../interferenz/erklaer.register";
 import { SCHWINGKREIS_BILDER } from "../schwingkreis/erklaer.register";
@@ -14,4 +15,4 @@ import { INDUKTION_BILDER } from "../induktion/erklaer.register";
 export type ErklaerBild = LazyExoticComponent<ComponentType>;
 
 /** Zu jeder id aus bildIds.ts gehört genau eine Komponente (der Typ prüft das) */
-export const ERKLAER_BILDER: Record<ErklaerBildId, ErklaerBild> = { ...BEUGUNG_BILDER, ...FADENSTRAHL_BILDER, ...INTERFERENZ_BILDER, ...SCHWINGKREIS_BILDER, ...RC_BILDER, ...KONDENSATOR_BILDER, ...INDUKTION_BILDER };
+export const ERKLAER_BILDER: Record<ErklaerBildId, ErklaerBild> = { ...FOTOEFFEKT_BILDER, ...BEUGUNG_BILDER, ...FADENSTRAHL_BILDER, ...INTERFERENZ_BILDER, ...SCHWINGKREIS_BILDER, ...RC_BILDER, ...KONDENSATOR_BILDER, ...INDUKTION_BILDER };

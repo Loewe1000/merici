@@ -1,6 +1,6 @@
 // Entwurf eines begonnenen Levels: was das Kind eingestellt, gemessen, gewählt und getippt hat, bevor es fertig ist. Reine Logik ohne React.
 // Gelesen wird streng: Der Entwurf kann aus einer älteren Fassung stammen, Unbrauchbares fällt weg, gesperrte Regler stehen immer auf dem Startwert.
-import { levelStart, type Auswahl, type ErklaerLevel, type KursLevel } from "../kern/kurs";
+import { levelStart, messplanStimmt, type Auswahl, type ErklaerLevel, type KursLevel } from "../kern/kurs";
 import { tabelleAusJson } from "../kern/messtabelle";
 import type { Messtabelle, SimDef, SimZustand } from "../kern/typen";
 
@@ -15,14 +15,21 @@ export interface LevelEntwurf {
   begruendung: number | null;
   ursache: number | null;
   tipps: number;
+  /** Messplan: Wahl je Frage und ob er stimmt (nur, wenn schon etwas gewählt ist) */
+  plan?: (number | null)[];
+  planFest?: boolean;
 }
 
 /** Entwurf zum Sichern oder null, wenn noch nichts begonnen ist */
 export function levelEntwurf(def: SimDef, level: KursLevel, e: LevelEntwurf): LevelEntwurf | null {
   const start = levelStart(def, level);
   const verstellt = Object.keys(start).some((id) => e.zustand[id] !== start[id]);
-  const begonnen = verstellt || e.tabelle.zeilen.length > 0 || e.text.trim() !== "" || e.wahl !== null || e.begruendung !== null || e.ursache !== null || e.tipps > 0;
-  return begonnen ? e : null;
+  const geplant = e.plan?.some((w) => w !== null) ?? false;
+  const begonnen = verstellt || e.tabelle.zeilen.length > 0 || e.text.trim() !== "" || e.wahl !== null || e.begruendung !== null || e.ursache !== null || e.tipps > 0 || geplant;
+  if (!begonnen) return null;
+  if (geplant) return e;
+  const { plan: _plan, planFest: _fest, ...ohnePlan } = e;
+  return ohnePlan;
 }
 
 const option = (v: unknown, a: Auswahl | undefined): number | null => (a && Number.isInteger(v) && (v as number) >= 0 && (v as number) < a.optionen.length ? (v as number) : null);
@@ -37,7 +44,11 @@ export function levelAusEntwurf(def: SimDef, level: KursLevel, roh: unknown): Le
   const eigene = Object.entries(werte).filter((kv): kv is [string, number | boolean] => kv[0] in start && !gesperrt.has(kv[0]) && typeof kv[1] === typeof start[kv[0]]);
   const ziel = level.ziel;
   const wahl = option(e.wahl, ziel.typ === "vorhersage" ? ziel.vorhersage : undefined);
+  const roherPlan = Array.isArray(e.plan) ? e.plan : [];
+  const plan = level.messplan?.map((f, i) => option(roherPlan[i], f));
   return levelEntwurf(def, level, {
+    // „fest“ nur, wenn der Plan auch zur jetzigen Fassung des Levels passt
+    ...(plan ? { plan, planFest: e.planFest === true && messplanStimmt(level.messplan!, plan) } : {}),
     zustand: def.normalisiere({ ...start, ...Object.fromEntries(eigene) }),
     tabelle: tabelleAusJson(e.tabelle, def),
     text: typeof e.text === "string" ? e.text.slice(0, 100) : "",

@@ -1,7 +1,8 @@
-// Kurs „Elektronen im Magnetfeld“ am Fadenstrahlrohr (Plan, Abschnitt S1, Kurs „e/m bestimmen“): drei Kapitel, vierzehn Level.
-//   1 Strahl und Kreisbahn (gA): Strahl sichtbar machen, Kreisbahn erzeugen, Vorhersage Spulenstrom, Fehlersuche Kolben gedreht (alle Aufbauregler frei)
-//   2 Den Radius einstellen (gA, Übergang zu eA): Marke über U_B oder I (beide frei), Marke über I, Vorhersage U_B verdoppeln, Ablesen üben (Skala, Lupe)
-//   3 Messen und auswerten (eA): Fehlersuche Heizung aus (alles frei), Wovon hängt r ab (Plan), Messreihe als Kontrollreihe, e/m aus der Steigung, Masse des Elektrons, Schräg zum Feld starten
+// Kurs „Elektronen im Magnetfeld“ am Fadenstrahlrohr: eine Untersuchung zur Frage, wie man die Masse eines Elektrons bestimmt.
+//   1 Strahl und Kreisbahn (gA): Strahl, Kreisbahn, Fehlersuche Kolben gedreht, Lorentzkraft
+//   2 Was die Größe des Kreises bestimmt (gA): Vorhersage Strom, Untersuchung, Vorhersage Spannung, Kreisbahn, Energiesatz, Marke
+//   3 Vom Kreis zur Masse (gA): Ablesen, eigene Messreihe (Messauftrag), Auswertungsweg, andere Teilchen
+//   4 Die Masse selbst bestimmen (eA): schräger Start, e/m aus der Steigung (Messauftrag), Masse, Zusammenfassung mit Genauigkeit
 // Messen heißt hier ablesen: In den Leveln mit Zustand `ablesen` (1 mit Hilfslinie, 2 ohne) liest das Kind den Durchmesser an der Skala, rechnet r = d : 2 und trägt r ein.
 // Jedes Level hat Lernziel, drei Tipps (vom Allgemeinen zum Konkreten), meist eine Verständnisfrage und eine Musterlösung, die der Selbsttest gegen das Ziel prüft.
 // Statuszeile und Ziel-Beschreibungen ohne $…$: sie erscheinen auch in der Rückmeldung als reiner Text.
@@ -19,14 +20,15 @@ const L_MARKE_U: KursLevel = {
   titel: "Strahl auf die 8-cm-Marke legen",
   sim: "fadenstrahlrohr",
   lernziel: "Du erkennst, dass sich der Kreis über die Spannung und über den Spulenstrom auf eine Marke legen lässt, und erklärst, was bei beiden Wegen mit den Elektronen geschieht (gA).",
-  aufgabe: "Lege den Strahl auf einen Kreis, der oben die 8-cm-Marke der Skala berührt. Dazu kannst du die Beschleunigungsspannung $U_B$ und den Spulenstrom $I$ verändern.",
-  setup: { start: { heizung: true, U: 150, I: 1, umgepolt: false, winkel: 90 }, gesperrt: ["heizung", "umgepolt", "winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: ["tabelle"] },
-  anzeigen: ["fs-lupe"],
+  anknuepfung: "Du weißt jetzt, was den Radius bestimmt. Damit kannst du einen Kreis gezielt herstellen.",
+  aufgabe: "Lege den Strahl auf einen Kreis mit dem Durchmesser $8\\,\\mathsf{cm}$: Er berührt dann oben die 8-cm-Marke. Dafür darfst du die Spannung $U_B$ oder den Spulenstrom $I$ verändern.",
+  setup: { start: { heizung: true, U: 150, I: 1, umgepolt: false, winkel: 90 }, gesperrt: ["heizung", "umgepolt", "winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
+  anzeigen: [],
   ziel: {
     typ: "zustand",
     bedingungen: [
-      { groesse: "typ", ist: "kreis", beschreibung: "Der Strahl läuft auf einem Kreis" },
-      { groesse: "d", wert: 0.08, tol: 0.002, beschreibung: "Der Durchmesser ist 8 cm (auf 2 mm genau)" },
+      { groesse: "typ", ist: "kreis", beschreibung: "Der Strahl soll auf einem Kreis laufen" },
+      { groesse: "d", wert: 0.08, tol: 0.002, beschreibung: "Der Durchmesser soll 8 cm sein (auf 2 mm genau)" },
     ],
   },
   tipps: [
@@ -54,17 +56,33 @@ const L_EM: KursLevel = {
   id: "faden-6-em",
   titel: "e/m aus der Steigung bestimmen",
   sim: "fadenstrahlrohr",
-  lernziel: "Du bestimmst die spezifische Ladung des Elektrons: Du liest Radien an der Skala ab und wertest $r^{2}$ gegen $U_B$ aus (eA).",
-  aufgabe: "Bestimme die spezifische Ladung des Elektrons. Miss dazu den Radius der Kreisbahn bei mindestens fünf Spannungen. Übernimm jede Einstellung in die Tabelle, lies den Durchmesser $d$ an der Skala ab, rechne $r = \\frac{d}{2}$ und trage $r$ in cm ein. Wähle den Spulenstrom selbst und halte ihn bei allen Messungen gleich. Trage dann $r^{2}$ gegen $U_B$ auf und berechne aus der Steigung die spezifische Ladung.",
-  setup: { start: { heizung: true, U: 100, I: 1.3, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["umgepolt", "winkel", "erdfeld", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten", "auswertung"], ergebnisVerbergen: true },
+  lernziel: "Du bestimmst die spezifische Ladung des Elektrons mit einer eigenen Messreihe: Du planst, liest Radien an der Skala ab und wertest $r^{2}$ gegen $U_B$ aus (eA).",
+  anknuepfung: "Du weißt, wie aus Spannung, Feld und Radius die spezifische Ladung $\\frac{e}{m}$ folgt. Jetzt bestimmst du sie selbst.",
+  aufgabe: "Wie groß ist die spezifische Ladung $\\frac{e}{m}$ des Elektrons? Miss mindestens fünfmal, werte die Messreihe aus und gib $\\frac{e}{m}$ an. Rechne vorher in Grundeinheiten um.",
+  messauftrag: true,
+  messplan: [
+    {
+      frage: "Wie sieht eine brauchbare Messreihe aus?",
+      optionen: ["Ich ändere $U_B$ oder $I$ und halte die andere Größe fest.", "Ich ändere $U_B$ und $I$ bei jeder Messung gemeinsam.", "Ich messe fünfmal genau dieselbe Einstellung."],
+      richtig: 0,
+      erklaerung: "Änderst du $U_B$ und $I$ gemeinsam, vermischen sich zwei Wirkungen. Fünfmal dieselbe Einstellung zeigt nur, wie genau du abliest, aber keinen Zusammenhang.",
+    },
+    {
+      frage: "Was trägst du auf, damit die Punkte auf einer Ursprungsgeraden liegen?",
+      optionen: ["$r$ gegen $U_B$ oder $r$ gegen $B$", "$r^{2}$ gegen $U_B$ oder $\\frac{1}{r}$ gegen $B$", "$r$ gegen $U_B^{2}$ oder $r$ gegen $B^{2}$"],
+      richtig: 1,
+      erklaerung: "Aus Energiesatz und Kreisbahn folgt $r \\sim \\frac{\\sqrt{U_B}}{B}$. Gerade wird es, wenn du $r^{2}$ gegen $U_B$ oder $\\frac{1}{r}$ gegen $B$ aufträgst. Die anderen Auftragungen ergeben gekrümmte Kurven.",
+    },
+  ],
+  setup: { start: { heizung: true, U: 100, I: 1.3, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["umgepolt", "winkel", "erdfeld", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten", "auswertung"], auswertungen: ["r2-U", "1r-B"], ergebnisVerbergen: true },
   anzeigen: ["fs-lupe"],
-  ziel: { typ: "ergebnis", groesse: "e/m", wert: FADEN_E_MIT_M, relTol: 0.06, einheit: "C/kg", auswertung: "r2-U" },
+  ziel: { typ: "ergebnis", groesse: "e/m", wert: FADEN_E_MIT_M, relTol: 0.06, einheit: "C/kg", auswertung: "r2-U", mindest: 5 },
   tipps: [
     "Nimm mehrere Messungen mit verschiedenen Spannungen auf. Lies jedes Mal den Durchmesser an der Skala ab (die Lupe hilft), halbiere ihn und trage den Radius ein. Unter etwa 3 cm Radius wird die Ablesung ungenau.",
-    "Mit dem Spulenstrom ist das Magnetfeld bei allen Messungen gleich. Du findest es in der Tabelle, berechnet aus dem Strom. Die Formel für Helmholtzspulen steht unter „Spulendaten anzeigen“.",
-    "Aus $r^{2} = \\frac{2}{\\frac{e}{m} \\cdot B^{2}} \\cdot U_B$ folgt $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$, wobei $a$ die Steigung der Geraden ist.",
+    "Das Magnetfeld $B$ steht in der Tabelle, berechnet aus dem Spulenstrom. Die Formel für Helmholtzspulen steht unter „Spulendaten anzeigen“.",
+    "Bei $r^{2}$ gegen $U_B$ mit der Steigung $a$ gilt $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$, bei $\\frac{1}{r}$ gegen $B$ mit der Steigung $s$ gilt $\\frac{e}{m} = 2 \\cdot U_B \\cdot s^{2}$. Rechne zuerst um: $1\\,\\mathsf{cm^{2}} = 0{,}0001\\,\\mathsf{m^{2}}$ und $1\\,\\mathsf{mT} = 0{,}001\\,\\mathsf{T}$.",
   ],
-  fragen: { vorher: "Wie ändert sich $r^{2}$, wenn du die Spannung verdoppelst?" },
+  fragen: { nachher: "Notiere dir deinen Wert für $\\frac{e}{m}$, du brauchst ihn gleich. Welche abgelesene oder eingestellte Größe macht bei deinem Ergebnis die größte Unsicherheit? Bedenke, dass $r$ quadratisch eingeht." },
   verstaendnis: {
     frage: "Warum liegen die Punkte von $r^{2}$ gegen $U_B$ auf einer Ursprungsgeraden?",
     optionen: [
@@ -84,10 +102,11 @@ const L_SICHTBAR: KursLevel = {
   titel: "Den Strahl sichtbar machen",
   sim: "fadenstrahlrohr",
   lernziel: "Du erkennst, dass ein Strahl nur entsteht, wenn Elektronen austreten und schnell genug sind, um das Restgas zum Leuchten zu bringen (gA).",
-  aufgabe: "Das Fadenstrahlrohr ist aufgebaut, aber im Kolben ist nichts zu sehen. Stelle den Versuch so ein, dass ein Strahl leuchtet. Der Spulenstrom ist fest.",
-  setup: { start: { heizung: false, U: 0, I: 1, umgepolt: false, winkel: 90 }, gesperrt: ["I", "umgepolt", "winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
+  anknuepfung: "Ein Elektron passt auf keine Waage. Vielleicht verrät es seine Masse, wenn du es in Bewegung bringst und ablenkst: Dafür brauchst du zuerst einen Strahl.",
+  aufgabe: "Vor dir steht das Fadenstrahlrohr: ein Glaskolben mit wenig Wasserstoffgas, darin eine Elektronenkanone. Noch ist nichts zu sehen. Stelle den Versuch so ein, dass ein Strahl leuchtet.",
+  setup: { start: { heizung: false, U: 0, I: 0, umgepolt: false, winkel: 90 }, gesperrt: ["I", "umgepolt", "winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
-  ziel: { typ: "zustand", bedingungen: [{ groesse: "sichtbar", ist: true, beschreibung: "Im Kolben leuchtet ein Strahl" }] },
+  ziel: { typ: "zustand", bedingungen: [{ groesse: "sichtbar", ist: true, beschreibung: "Im Kolben soll ein Strahl leuchten" }] },
   tipps: [
     "Ein Strahl entsteht in zwei Schritten: Zuerst müssen Elektronen aus der Glühkathode austreten, dann müssen sie schnell werden.",
     "Welche Regler gehören zu diesen beiden Schritten? Einer macht die Kathode glühend, ein anderer beschleunigt die Elektronen zur Anode.",
@@ -114,14 +133,15 @@ const L_KREIS: KursLevel = {
   titel: "Eine Kreisbahn erzeugen",
   sim: "fadenstrahlrohr",
   lernziel: "Du findest heraus, dass die Richtung der Ablenkung von der Stromrichtung in den Spulen abhängt und ein genügend starkes Feld den Strahl auf einen geschlossenen Kreis zwingt (gA).",
-  aufgabe: "Die Spulen erzeugen ein Magnetfeld, das den Strahl ablenkt. Im Moment biegt er nicht so ab, dass sich ein Kreis im Kolben schließt. Bringe den Strahl auf einen Kreis, der den Kolben nicht verlässt. Du darfst den Spulenstrom $I$ und den Polwender verstellen.",
+  anknuepfung: "Der Strahl lief geradeaus. Jetzt sind Spulen eingeschaltet, aber noch nicht passend: Du musst den Strahl gezielt ablenken.",
+  aufgabe: "Zwei Spulen erzeugen ein Magnetfeld, doch der Strahl schließt sich noch nicht zu einem Kreis. Bringe ihn mit dem Spulenstrom $I$ und dem Polwender (er kehrt die Stromrichtung um) auf einen Kreis, der den Kolben nicht verlässt.",
   setup: { start: { heizung: true, U: 120, I: 0.3, umgepolt: true, winkel: 90 }, gesperrt: ["U", "winkel", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
     typ: "zustand",
     bedingungen: [
-      { groesse: "typ", ist: "kreis", beschreibung: "Der Strahl läuft auf einem Kreis" },
-      { groesse: "geschlossen", ist: true, beschreibung: "Der Kreis schließt sich, ohne das Glas zu treffen" },
+      { groesse: "typ", ist: "kreis", beschreibung: "Der Strahl soll auf einem Kreis laufen" },
+      { groesse: "geschlossen", ist: true, beschreibung: "Der Kreis soll sich schließen, ohne das Glas zu treffen" },
     ],
   },
   tipps: [
@@ -149,17 +169,18 @@ const L_VORHERSAGE_I: KursLevel = {
   titel: "Vorhersage: Doppelter Spulenstrom",
   sim: "fadenstrahlrohr",
   lernziel: "Du sagst vorher, wie sich der Kreis bei stärkerem Magnetfeld verändert, und begründest es mit der Kraft auf die Elektronen (gA).",
+  anknuepfung: "Du kannst den Strahl auf einen Kreis zwingen. Aber wie ändert sich dieser Kreis, wenn das Feld stärker wird?",
   aufgabe: "Der Strahl läuft bei $U_B = 100\\,\\mathsf{V}$ und $I = 0{,}8\\,\\mathsf{A}$ auf einem Kreis. Du verdoppelst den Spulenstrom. Entscheide zuerst, was mit dem Kreis passiert. Probiere es dann in der Simulation aus und begründe.",
   setup: { start: { heizung: true, U: 100, I: 0.8, umgepolt: false, winkel: 90 }, gesperrt: ["U", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
     typ: "vorhersage",
     vorhersage: {
-      frage: "Was passiert mit dem Kreis, wenn du den Spulenstrom verdoppelst?",
-      optionen: ["Der Kreis wird größer", "Der Kreis bleibt gleich groß", "Der Kreis wird kleiner"],
+      frage: "Der Kreis hat jetzt einen Radius von etwa $5{,}4\\,\\mathsf{cm}$. Wie groß ist der Radius, wenn du den Spulenstrom verdoppelst?",
+      optionen: ["größer: etwa $10{,}8\\,\\mathsf{cm}$", "gleich: etwa $5{,}4\\,\\mathsf{cm}$", "kleiner: etwa $2{,}7\\,\\mathsf{cm}$", "kleiner: etwa $1{,}4\\,\\mathsf{cm}$"],
       richtig: 2,
     },
-    versuch: [{ groesse: "I", wert: 1.6, tol: 0.02, beschreibung: "Du hast den Spulenstrom auf 1,6 A gestellt" }],
+    versuch: [{ groesse: "I", wert: 1.6, tol: 0.02, beschreibung: "Stelle den Spulenstrom auf 1,6 A" }],
     begruendung: {
       frage: "Wie erklärst du, was du gesehen hast?",
       optionen: [
@@ -168,7 +189,7 @@ const L_VORHERSAGE_I: KursLevel = {
         "Das stärkere Feld lenkt die gleich schnellen Elektronen stärker ab, der Kreis wird enger.",
       ],
       richtig: 2,
-      erklaerung: "Das Magnetfeld ändert nur die Richtung der Geschwindigkeit, nicht ihren Betrag. Bei doppeltem $B$ ist die Lorentzkraft doppelt so groß, und der Radius $r = \\frac{m \\cdot v}{e \\cdot B}$ halbiert sich.",
+      erklaerung: "Das Magnetfeld ändert nur die Richtung der Geschwindigkeit, nicht ihren Betrag. Bei doppeltem Strom ist das Feld doppelt so stark und damit auch die Lorentzkraft. Dieselben schnellen Elektronen laufen nun auf einem halb so großen Kreis.",
     },
   },
   tipps: [
@@ -191,6 +212,7 @@ const L_FEHLER_KOLBEN: KursLevel = {
   titel: "Fehlersuche: Der Strahl läuft geradeaus",
   sim: "fadenstrahlrohr",
   lernziel: "Du erkennst, dass auf Elektronen, die sich längs der Feldlinien bewegen, keine Kraft wirkt, und dass die Kraft am größten ist, wenn die Geschwindigkeit senkrecht zum Feld steht (gA).",
+  anknuepfung: "Du hast den Strahl zum Kreis gebogen. Bei diesem Aufbau ist davon nichts zu sehen, obwohl er leuchtet.",
   aufgabe: "Der Strahl leuchtet, läuft aber geradeaus durch den Kolben, statt sich zu krümmen. Etwas am Aufbau stimmt nicht. Finde den Fehler, behebe ihn und nenne ihn.",
   // Alle Aufbauregler sind frei: Das Kind probiert, was den Strahl nicht verändert. Der Eindeutigkeitstest im Selbsttest sichert, dass nur der Winkel zum Kreis führt.
   setup: { start: { heizung: true, U: 120, I: 1.2, umgepolt: false, winkel: 0 }, gesperrt: [...FEHLERQUELLEN], schema: false, werkzeuge: [] },
@@ -198,8 +220,8 @@ const L_FEHLER_KOLBEN: KursLevel = {
   ziel: {
     typ: "fehlersuche",
     bedingungen: [
-      { groesse: "typ", ist: "kreis", beschreibung: "Der Strahl läuft auf einem Kreis" },
-      { groesse: "geschlossen", ist: true, beschreibung: "Der Kreis schließt sich, ohne das Glas zu treffen" },
+      { groesse: "typ", ist: "kreis", beschreibung: "Der Strahl soll auf einem Kreis laufen" },
+      { groesse: "geschlossen", ist: true, beschreibung: "Der Kreis soll sich schließen, ohne das Glas zu treffen" },
     ],
     ursache: {
       frage: "Was war falsch eingestellt?",
@@ -210,7 +232,7 @@ const L_FEHLER_KOLBEN: KursLevel = {
         "Der Spulenstrom war zu klein, deshalb war die Kraft zu schwach.",
       ],
       richtig: 2,
-      erklaerung: "Fliegen die Elektronen parallel zum Magnetfeld ($\\alpha = 0^{\\circ}$), wirkt keine Lorentzkraft, egal wie groß $U_B$ und $I$ sind. Ein falscher Polwender würde den Strahl in die andere Richtung ablenken, nicht gar nicht. Ein kleiner Strom würde den Kreis größer machen, eine kleine Spannung ihn kleiner. In beiden Fällen wäre der Strahl gekrümmt und nicht gerade.",
+      erklaerung: "Fliegen die Elektronen parallel zum Magnetfeld ($\\alpha = 0^{\\circ}$), wirkt keine Kraft des Magnetfelds, egal wie groß $U_B$ und $I$ sind. Ein falscher Polwender würde den Strahl in die andere Richtung ablenken, nicht gar nicht. Ein kleiner Strom würde den Kreis größer machen, eine kleine Spannung ihn kleiner. In beiden Fällen wäre der Strahl gekrümmt und nicht gerade.",
     },
   },
   tipps: [
@@ -234,20 +256,21 @@ const L_MARKE_I: KursLevel = {
   titel: "Strahl mit dem Spulenstrom auf die 6-cm-Marke legen",
   sim: "fadenstrahlrohr",
   lernziel: "Du erkennst, dass der Kreis mit wachsendem Spulenstrom kleiner wird, und erreichst dieselbe Marke auf einem zweiten Weg (gA).",
-  aufgabe: "Diesmal bleibt die Spannung fest. Lege den Strahl mit dem Spulenstrom $I$ auf einen Kreis, der oben die 6-cm-Marke berührt.",
-  setup: { start: { heizung: true, U: 120, I: 1, umgepolt: false, winkel: 90 }, gesperrt: ["U", "umgepolt", "winkel", "heizung", "erdfeld"], schema: false, werkzeuge: ["tabelle"] },
-  anzeigen: ["fs-lupe"],
+  anknuepfung: "Eine Marke hast du durch Probieren getroffen. Jetzt rechnest du vorher aus, wohin du drehen musst.",
+  aufgabe: "Die Spannung bleibt fest. Bei $I = 1{,}00\\,\\mathsf{A}$ hat der Kreis einen Durchmesser von etwa $9{,}5\\,\\mathsf{cm}$. Rechne zuerst aus, bei welchem Strom er $6\\,\\mathsf{cm}$ hat, und stelle ihn dann ein.",
+  setup: { start: { heizung: true, U: 120, I: 1, umgepolt: false, winkel: 90 }, gesperrt: ["U", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
+  anzeigen: [],
   ziel: {
     typ: "zustand",
     bedingungen: [
-      { groesse: "typ", ist: "kreis", beschreibung: "Der Strahl läuft auf einem Kreis" },
-      { groesse: "d", wert: 0.06, tol: 0.002, beschreibung: "Der Durchmesser ist 6 cm (auf 2 mm genau)" },
+      { groesse: "typ", ist: "kreis", beschreibung: "Der Strahl soll auf einem Kreis laufen" },
+      { groesse: "d", wert: 0.06, tol: 0.002, beschreibung: "Der Durchmesser soll 6 cm sein (auf 2 mm genau)" },
     ],
   },
   tipps: [
-    "Ein stärkeres Magnetfeld lenkt die Elektronen stärker ab. Was bedeutet das für den Kreis?",
-    "Der Kreis ist jetzt größer als die Marke. Du musst ihn verkleinern, also das Feld verändern. Welcher Regler macht das?",
-    "Verändere den Strom in kleinen Schritten und beobachte den Kreis an den Marken. Lege den Kreis so, dass er oben die 6-cm-Marke berührt.",
+    "Bei fester Spannung bestimmt nur der Spulenstrom die Größe des Kreises. Wie hängen Radius und Strom zusammen?",
+    "Es gilt $r \\sim \\frac{1}{I}$, also auch $d \\sim \\frac{1}{I}$. Das Produkt $d \\cdot I$ bleibt deshalb gleich.",
+    "Setze $9{,}5\\,\\mathsf{cm} \\cdot 1{,}00\\,\\mathsf{A} = 6\\,\\mathsf{cm} \\cdot I$ an und löse nach $I$ auf.",
   ],
   fragen: { vorher: "Muss der Strom größer oder kleiner werden, damit der Kreis kleiner wird?", nachher: "Du hast die Marke jetzt über den Strom erreicht, vorher über die Spannung. Welchen Weg kannst du genauer einstellen, und woran liegt das?" },
   kriterien: "Zweiter Weg zum Radius: $r \\sim \\frac{1}{I}$ bei festem $U_B$. Musterlösung bei $U_B = 120\\,\\mathsf{V}$ ist $I = 1{,}58\\,\\mathsf{A}$. Eine Verständnisfrage gibt es nicht mehr: Den Vergleich der beiden Wege stellt die Verständnisfrage von „Strahl auf die 8-cm-Marke legen“.",
@@ -258,8 +281,9 @@ const L_VORHERSAGE_U: KursLevel = {
   id: "faden-7-vorhersage-spannung",
   titel: "Vorhersage: Doppelte Beschleunigungsspannung",
   sim: "fadenstrahlrohr",
-  lernziel: "Du sagst vorher, wie der Radius von $U_B$ abhängt, und begründest es mit dem Energieerhalt $e \\cdot U_B = \\frac{1}{2} m v^{2}$ (eA).",
-  aufgabe: "Bei $U_B = 100\\,\\mathsf{V}$ und $I = 1{,}5\\,\\mathsf{A}$ läuft der Strahl auf einem Kreis. Du verdoppelst die Beschleunigungsspannung. Entscheide zuerst, wie sich der Radius verändert. Probiere es dann in der Simulation aus und begründe.",
+  lernziel: "Du sagst vorher, wie der Radius von $U_B$ abhängt, und begründest es mit dem Energieerhalt $e \\cdot U_B = \\frac{1}{2} m v^{2}$ (gA).",
+  anknuepfung: "Mehr Spannung macht den Kreis größer. Aber um wie viel?",
+  aufgabe: "Bei $U_B = 100\\,\\mathsf{V}$ und $I = 1{,}5\\,\\mathsf{A}$ läuft der Strahl auf einem Kreis. Die Zahlen an den Marken im Kolben geben den Durchmesser an, der Radius ist die Hälfte. Du verdoppelst die Spannung. Entscheide zuerst, wie sich der Radius verändert. Probiere es dann in der Simulation aus und begründe.",
   setup: { start: { heizung: true, U: 100, I: 1.5, umgepolt: false, winkel: 90 }, gesperrt: ["I", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
@@ -269,13 +293,13 @@ const L_VORHERSAGE_U: KursLevel = {
       optionen: ["etwa $5{,}8\\,\\mathsf{cm}$", "etwa $4{,}1\\,\\mathsf{cm}$", "etwa $2{,}9\\,\\mathsf{cm}$", "etwa $1{,}4\\,\\mathsf{cm}$"],
       richtig: 1,
     },
-    versuch: [{ groesse: "U", wert: 200, tol: 3, beschreibung: "Du hast die Beschleunigungsspannung auf 200 V gestellt" }],
+    versuch: [{ groesse: "U", wert: 200, tol: 3, beschreibung: "Stelle die Beschleunigungsspannung auf 200 V" }],
     begruendung: {
       frage: "Wie erklärst du, was du gesehen hast?",
       optionen: [
-        "Die Elektronen haben nach der Verdopplung die doppelte Geschwindigkeit, deshalb ist der Radius doppelt so groß.",
+        "Aus $e \\cdot U_B = m \\cdot v$ folgt: Bei doppeltem $U_B$ wird $v$ doppelt so groß, und $r$ ist proportional zu $v$.",
         "Aus $e \\cdot U_B = \\frac{1}{2} m v^{2}$ folgt: Bei doppeltem $U_B$ wächst $v$ nur um $\\sqrt{2}$, und $r$ ist proportional zu $v$.",
-        "Mit der Spannung wächst auch das Magnetfeld der Spulen, deshalb wird der Kreis kleiner.",
+        "Aus $B \\sim U_B$ folgt: Bei doppeltem $U_B$ wird auch das Feld stärker, und $r = \\frac{m \\cdot v}{e \\cdot B}$ wird kleiner.",
       ],
       richtig: 1,
       erklaerung: "Aus $e \\cdot U_B = \\frac{1}{2} m v^{2}$ folgt $v = \\sqrt{\\frac{2 \\cdot e \\cdot U_B}{m}}$. Wegen $r = \\frac{m \\cdot v}{e \\cdot B}$ gilt $r \\sim \\sqrt{U_B}$, und $\\sqrt{2} \\approx 1{,}4$. Der Kreis wächst also nicht auf das Doppelte, und der Spulenstrom und damit das Magnetfeld bleiben gleich.",
@@ -301,32 +325,33 @@ const L_FEHLER_HEIZUNG: KursLevel = {
   titel: "Fehlersuche: Der Messaufbau zeigt nichts",
   sim: "fadenstrahlrohr",
   lernziel: "Du prüfst einen Aufbau systematisch und erkennst, dass ohne glühende Kathode keine Elektronen austreten (gA).",
-  aufgabe: "Du willst messen. Im Kolben ist kein Strahl zu sehen, und die Messtabelle nimmt keinen Wert an. Finde den Fehler, behebe ihn und nenne ihn.",
+  anknuepfung: "Im Radius steckt die Masse, also willst du ihn jetzt messen. Vor jeder Messung prüfst du den Aufbau.",
+  aufgabe: "Du willst messen, aber im Kolben ist kein Strahl zu sehen. Prüfe den ganzen Aufbau: Es kann mehr als ein Fehler sein. Am Ende soll ein Kreis stehen, den du an der Skala messen kannst.",
   // Alle Aufbauregler sind frei; der Eindeutigkeitstest im Selbsttest sichert, dass nur die Heizung zum Strahl führt.
-  setup: { start: { heizung: false, U: 150, I: 1.5, umgepolt: false, winkel: 90 }, gesperrt: [...FEHLERQUELLEN], schema: false, werkzeuge: ["tabelle"] },
+  setup: { start: { heizung: false, U: 150, I: 1.5, umgepolt: true, winkel: 90 }, gesperrt: [...FEHLERQUELLEN], schema: false, werkzeuge: ["tabelle"] },
   anzeigen: [],
   ziel: {
     typ: "fehlersuche",
     bedingungen: [
-      { groesse: "sichtbar", ist: true, beschreibung: "Im Kolben leuchtet ein Strahl" },
-      { groesse: "geschlossen", ist: true, beschreibung: "Der Strahl läuft auf einem geschlossenen Kreis" },
+      { groesse: "sichtbar", ist: true, beschreibung: "Im Kolben soll ein Strahl leuchten" },
+      { groesse: "d", mindest: 0.01, beschreibung: "Der Kreis soll sich nach oben schließen, sodass du ihn messen kannst" },
     ],
     ursache: {
       frage: "Was war falsch eingestellt?",
       optionen: [
-        "Die Spannung war zu klein, deshalb leuchtete das Gas nicht.",
-        "Die Kathode wurde nicht beheizt, deshalb traten keine Elektronen aus.",
-        "Der Spulenstrom war zu klein, deshalb zeigte sich kein Strahl.",
-        "Der Polwender stand falsch, deshalb wurde der Strahl nicht erzeugt.",
+        "Die Spannung war zu klein, und der Polwender lenkte den Strahl nach unten.",
+        "Die Kathode war nicht beheizt, und der Polwender lenkte den Strahl nach unten.",
+        "Die Kathode war nicht beheizt, und der Spulenstrom war viel zu klein.",
+        "Die Spannung war zu klein, und der Spulenstrom war viel zu groß.",
       ],
       richtig: 1,
-      erklaerung: "Ohne Heizung treten keine Elektronen aus der Kathode aus. Dann kann auch eine hohe Spannung nichts beschleunigen. Die Spulen und der Polwender lenken einen vorhandenen Strahl nur ab, sie erzeugen ihn nicht, und schon ab etwa $30\\,\\mathsf{V}$ leuchtet das Gas.",
+      erklaerung: "Ohne Heizung treten keine Elektronen aus. Der Polwender stand so, dass die Kraft nach unten zeigte, weg von der Skala. Die Spannung von $150\\,\\mathsf{V}$ reicht aus, denn das Gas leuchtet schon ab etwa $30\\,\\mathsf{V}$, und mit $1{,}5\\,\\mathsf{A}$ hat der Kreis eine gut messbare Größe.",
     },
   },
   tipps: [
     "Im Kolben ist nichts zu sehen. Was braucht ein Strahl, damit er überhaupt entsteht? Schau dir die Regler der Reihe nach an und beobachte, ob sich im Bild etwas verändert.",
     "Die Kathode in der Kanone glüht, wenn sie heizt. Wie sieht sie jetzt aus? Ändert sich etwas, wenn du $U_B$, $I$ oder den Polwender verstellst?",
-    "Elektronen treten nur aus einer glühenden Kathode aus. Sieh nach, ob dafür alles eingeschaltet ist.",
+    "Sieh zuerst nach, ob die Kathode glüht. Ist der Strahl dann da, prüfe, in welche Richtung er abbiegt.",
   ],
   verstaendnis: {
     frage: "Warum muss die Kathode glühen?",
@@ -338,16 +363,17 @@ const L_FEHLER_HEIZUNG: KursLevel = {
     richtig: 0,
     erklaerung: "Im heißen Metall haben manche Elektronen so viel Energie, dass sie die Kathode verlassen können (Glühemission). Erst die Spannung zieht sie dann zur Anode und beschleunigt sie, und erst die schnellen Elektronen bringen das Restgas zum Leuchten.",
   },
-  kriterien: "Fehler: Heizung aus. Alle Aufbauregler sind frei (nur die Fehlerquellen sind gesperrt). Der Eindeutigkeitstest sichert, dass kein anderer Regler allein zum Strahl führt. Typische Fehlentscheidung: zu kleines $U_B$, dagegen spricht, dass $150\\,\\mathsf{V}$ ausreicht (Strahl leuchtet ab etwa $30\\,\\mathsf{V}$).",
-  musterloesung: { zustand: { heizung: true }, ursache: 1 },
+  kriterien: "Zwei Fehler: Heizung aus und Polwender umgelegt. Alle Aufbauregler sind frei (nur die Fehlerquellen sind gesperrt). Der Eindeutigkeitstest sichert, dass kein Regler allein zum messbaren Kreis führt. Typische Fehlentscheidung: zu kleines $U_B$, dagegen spricht, dass $150\\,\\mathsf{V}$ ausreicht (Strahl leuchtet ab etwa $30\\,\\mathsf{V}$).",
+  musterloesung: { zustand: { heizung: true, umgepolt: false }, ursache: 1 },
 };
 
 const L_WOVON: KursLevel = {
   id: "faden-12-wovon-haengt-r-ab",
   titel: "Wovon hängt der Radius ab?",
   sim: "fadenstrahlrohr",
-  lernziel: "Du planst eine Untersuchung: Du änderst eine Größe, hältst die anderen fest und findest so heraus, wovon der Radius der Kreisbahn abhängt (eA).",
-  aufgabe: "Der Strahl läuft auf einem Kreis. Du willst herausfinden, wovon der Radius dieses Kreises abhängt. Plane zuerst, wie du vorgehst. Untersuche dann mit den Reglern, was den Radius verändert. Die Tabelle merkt sich deine Messungen. Erkläre am Ende, was du herausgefunden hast.",
+  lernziel: "Du planst eine Untersuchung: Du änderst eine Größe, hältst die anderen fest und findest so heraus, wovon der Radius der Kreisbahn abhängt (gA).",
+  anknuepfung: "Der Spulenstrom ändert die Größe des Kreises. Ist er der einzige Regler, der das kann?",
+  aufgabe: "Welche Regler ändern die Größe des Kreises? Plane zuerst. Ändere dann nur $U_B$ und übernimm Messwerte, danach nur $I$. Gehe dabei bis mindestens $220\\,\\mathsf{V}$ und $2\\,\\mathsf{A}$. Erkläre am Ende, was du gesehen hast.",
   setup: { start: { heizung: true, U: 150, I: 1.5, umgepolt: false, winkel: 90 }, gesperrt: ["winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: ["tabelle", "spulendaten"] },
   anzeigen: [],
   ziel: {
@@ -363,7 +389,11 @@ const L_WOVON: KursLevel = {
       richtig: 1,
       erklaerung: "Um die Wirkung einer Größe zu erkennen, änderst du nur sie und hältst alles andere fest. Änderst du $U_B$ und $I$ zugleich, weißt du nicht, welche der beiden Größen den Kreis verändert hat. Mit einem einzelnen Wert lässt sich keine Abhängigkeit erkennen.",
     },
-    versuch: [{ groesse: "geschlossen", ist: true, beschreibung: "Am Ende läuft der Strahl auf einem geschlossenen Kreis" }],
+    versuch: [
+        { groesse: "U", mindest: 220, beschreibung: "Stelle die Spannung auf mindestens 220 V" },
+        { groesse: "I", mindest: 2, beschreibung: "Stelle den Spulenstrom auf mindestens 2 A" },
+        { groesse: "geschlossen", ist: true, beschreibung: "Am Ende soll der Strahl auf einem geschlossenen Kreis laufen" },
+      ],
     begruendung: {
       frage: "Was hast du herausgefunden? Wovon hängt der Radius ab?",
       optionen: [
@@ -373,7 +403,7 @@ const L_WOVON: KursLevel = {
         "Von beiden gleich: Mehr Spannung und mehr Strom vergrößern den Kreis.",
       ],
       richtig: 2,
-      erklaerung: "$U_B$ bestimmt die Geschwindigkeit $v$ der Elektronen, $I$ bestimmt das Feld $B$. Beides steckt in $r = \\frac{m \\cdot v}{e \\cdot B}$: Bei festem $I$ wächst $r$ mit $\\sqrt{U_B}$, bei festem $U_B$ sinkt $r$ mit wachsendem $I$.",
+      erklaerung: "$U_B$ beschleunigt die Elektronen: Schnellere Elektronen laufen auf einem größeren Kreis. $I$ bestimmt das Magnetfeld: Ein stärkeres Feld lenkt stärker ab und macht den Kreis kleiner.",
     },
   },
   tipps: [
@@ -381,18 +411,34 @@ const L_WOVON: KursLevel = {
     "Ändere nur $U_B$ und beobachte den Kreis an der Skala. Stelle $U_B$ dann zurück und ändere nur $I$. Wie verändert sich der Kreis jeweils?",
     "Die Tabelle hält deine Einstellungen und die Radien fest. Vergleiche Zeilen, in denen sich nur eine Größe unterscheidet.",
   ],
-  fragen: { vorher: "Welche Größen könnten den Radius des Kreises verändern? Schreibe deine Vermutungen auf." },
+  fragen: { vorher: "Welche Größen könnten den Radius des Kreises verändern? Nenne dir selbst zwei Vermutungen." },
   kriterien: "Planungslevel (Stufe F4): Die Aufbauregler $U_B$, $I$, Polwender und Heizung sind frei, gesperrt sind nur Winkel und Fehlerquellen. Zuerst wählt das Kind den Plan (nur eine Größe ändern, die andere festhalten), dann untersucht es frei und begründet. Gewertet wird die Begründung. Musterlösung: $r \\sim \\frac{\\sqrt{U_B}}{I}$, beide Größen wirken, in verschiedene Richtungen.",
-  musterloesung: { zustand: { U: 200, I: 1.5 }, vorhersage: { wahl: 1, begruendung: 2 } },
+  musterloesung: { zustand: { U: 220, I: 2 }, vorhersage: { wahl: 1, begruendung: 2 } },
 };
 
 const L_MESSREIHE: KursLevel = {
   id: "faden-9-messreihe",
   titel: "Messreihe: Radius bei verschiedenen Spannungen",
   sim: "fadenstrahlrohr",
-  lernziel: "Du nimmst eine Messreihe auf, liest die Radien an der Skala ab und änderst dabei nur $U_B$, alles andere lässt du gleich (eA).",
-  aufgabe: "Untersuche, wie der Radius $r$ der Kreisbahn von der Beschleunigungsspannung $U_B$ abhängt. Miss dazu mindestens fünfmal den Radius bei verschiedenen Spannungen. Übernimm jede Einstellung in die Tabelle, lies den Durchmesser $d$ an der Skala ab, rechne $r = \\frac{d}{2}$ und trage $r$ in cm ein. Alles, was du nicht untersuchst, soll bei allen Messungen gleich bleiben.",
-  setup: { start: { heizung: true, U: 100, I: 1.5, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["heizung", "umgepolt", "winkel", ...FEHLERQUELLEN, "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten"] },
+  lernziel: "Du nimmst eine Messreihe auf, liest die Radien an der Skala ab und änderst dabei nur $U_B$, alles andere lässt du gleich (gA).",
+  anknuepfung: "Die Theorie behauptet eine bestimmte Regel, nach der $r$ mit $U_B$ wächst. Hält sie deinen eigenen Messwerten stand?",
+  aufgabe: "Wie hängt der Radius $r$ von der Spannung $U_B$ ab, und wie genau? Nimm eine Messreihe mit mindestens fünf abgelesenen Radien auf. Prüfe dann in der Auswertung unter der Tabelle, ob $r^{2}$ gegen $U_B$ eine Ursprungsgerade ergibt.",
+  messauftrag: true,
+  messplan: [
+    {
+      frage: "Was veränderst du von Messung zu Messung?",
+      optionen: ["nur die Spannung $U_B$", "nur den Spulenstrom $I$", "Spannung und Strom zugleich"],
+      richtig: 0,
+      erklaerung: "Du untersuchst die Abhängigkeit von $U_B$, also muss sich $U_B$ ändern. Änderst du nur $I$, erfährst du nichts über $U_B$. Änderst du beides, weißt du nicht, was gewirkt hat.",
+    },
+    {
+      frage: "Was hältst du bei allen Messungen gleich?",
+      optionen: ["den abgelesenen Durchmesser", "den Spulenstrom und damit das Feld", "die Beschleunigungsspannung"],
+      richtig: 1,
+      erklaerung: "Der Durchmesser ist das, was du misst, er soll sich ändern dürfen. Die Spannung ist die Größe, die du untersuchst. Fest bleibt das Feld, also der Spulenstrom.",
+    },
+  ],
+  setup: { start: { heizung: true, U: 100, I: 1.5, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["heizung", "umgepolt", "winkel", ...FEHLERQUELLEN, "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten", "auswertung"], auswertungen: ["r2-U"], ergebnisVerbergen: true },
   anzeigen: ["fs-lupe"],
   // gezählt wird der abgelesene Radius (die Spalte U steht schon in der Zeile, bevor das Kind abliest): bei konstantem Spulenstrom ändert U_B den Radius
   ziel: { typ: "kontrollreihe", spalte: "r", von: 0.025, bis: 0.075, n: 5, konstant: ["I"], beschreibung: "Mindestens fünf abgelesene Radien bei verschiedenen Spannungen und gleichem Spulenstrom" },
@@ -401,7 +447,7 @@ const L_MESSREIHE: KursLevel = {
     "Ändere von Messung zu Messung nur $U_B$. Wenn sich auch der Spulenstrom ändert, weißt du nicht, welche Größe den Radius verändert hat.",
     "Verteile die Spannungen über den ganzen Bereich. Kleine Spannungen geben kleine Kreise von weniger als etwa 3 cm Radius, die sich schlecht ablesen lassen.",
   ],
-  fragen: { vorher: "Warum ist es klug, bei einer Messreihe immer nur eine Größe zu verändern?" },
+  fragen: { nachher: "Wie weit liegen deine Punkte von der Geraden weg? Welcher Ablesewert ist relativ am unsichersten, der des kleinsten oder des größten Kreises?" },
   verstaendnis: {
     frage: "Du erhöhst bei jeder Messung $U_B$ und gleichzeitig den Spulenstrom $I$. Der Radius bleibt dabei immer etwa gleich. Dein Nachbar sagt: „$U_B$ hat keinen Einfluss auf den Radius.“ Was stimmt?",
     optionen: [
@@ -412,7 +458,7 @@ const L_MESSREIHE: KursLevel = {
     richtig: 1,
     erklaerung: "Der Radius hängt von $U_B$ und von $I$ ab, $r \\sim \\frac{\\sqrt{U_B}}{I}$. Änderst du beide zugleich, kann sich ihre Wirkung aufheben. Deshalb ändert man in einer Messreihe nur eine Größe und hält die anderen fest.",
   },
-  kriterien: "Kontrollreihe: mindestens fünf abgelesene Radien (3 bis 7,5 cm) bei gleichem Spulenstrom, Spannung beliebig. Der Spulenstrom ist frei; wechselt er zwischen den Zeilen, zählt nur die größte Gruppe mit gleichem Strom und die Meldung nennt die gewechselte Größe. Die Auswertung folgt im nächsten Level.",
+  kriterien: "Kontrollreihe: mindestens fünf abgelesene Radien (3 bis 7,5 cm) bei gleichem Spulenstrom, Spannung beliebig. Der Spulenstrom ist frei; wechselt er zwischen den Zeilen, zählt nur die größte Gruppe mit gleichem Strom und die Meldung nennt die gewechselte Größe. Die Auswertung zeigt die Steigung, das Ergebnis für die spezifische Ladung folgt erst im nächsten Schritt.",
   musterloesung: { messreihe: [{ U: 100 }, { U: 150 }, { U: 200 }, { U: 250 }, { U: 300 }] },
 };
 
@@ -421,17 +467,23 @@ const L_MASSE: KursLevel = {
   titel: "Die Masse des Elektrons bestimmen",
   sim: "fadenstrahlrohr",
   lernziel: "Du verbindest die spezifische Ladung mit der Elementarladung und berechnest die Masse des Elektrons (eA).",
-  aufgabe: "Das Fadenstrahlrohr liefert nur das Verhältnis $\\frac{e}{m}$. Die Elementarladung $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$ ist aus einem anderen Versuch bekannt. Miss den Radius der Kreisbahn bei mindestens fünf Spannungen. Lies dazu jedes Mal den Durchmesser an der Skala ab, rechne $r = \\frac{d}{2}$ und trage $r$ in cm ein. Wähle den Spulenstrom selbst und halte ihn gleich. Werte $r^{2}$ gegen $U_B$ aus und bestimme daraus die Masse $m$ des Elektrons.",
-  setup: { start: { heizung: true, U: 100, I: 1.3, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["umgepolt", "winkel", "erdfeld", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten", "auswertung"], ergebnisVerbergen: true },
+  anknuepfung: "Du hast $\\frac{e}{m}$ gemessen, aber noch nicht die Masse allein. Was fehlt?",
+  aufgabe: "Berechne die Masse $m$ des Elektrons. Die Elementarladung $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$ stammt aus einem anderen Versuch. Nimm deinen notierten Wert für $\\frac{e}{m}$. Hast du ihn nicht mehr, dann miss noch einmal.",
+  setup: { start: { heizung: true, U: 100, I: 1.3, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["umgepolt", "winkel", "erdfeld", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten", "auswertung"], auswertungen: ["masse"], ergebnisVerbergen: true },
   anzeigen: ["fs-lupe"],
   ziel: { typ: "ergebnis", groesse: "m", wert: K.m, relTol: 0.06, einheit: "kg", auswertung: "masse" },
+  verstaendnis: {
+    frage: "Du hast jeden Radius um 2 % zu groß abgelesen. Wie wirkt sich das auf deine Masse aus?",
+    optionen: ["$m$ wird etwa 4 % zu groß.", "$m$ wird etwa 2 % zu groß.", "$m$ wird etwa 4 % zu klein."],
+    richtig: 0,
+    erklaerung: "Es gilt $m = \\frac{e \\cdot r^{2} \\cdot B^{2}}{2 \\cdot U_B}$, also $m \\sim r^{2}$. Ein um 2 % zu großer Radius gibt $1{,}02^{2} \\approx 1{,}04$, also etwa 4 %. Deshalb lohnt sich sorgfältiges Ablesen besonders.",
+  },
   tipps: [
-    "Das Fadenstrahlrohr kann nur $\\frac{e}{m}$ liefern, nicht $e$ und $m$ einzeln. Überlege, was du zusätzlich brauchst.",
-    "Bestimme zuerst $\\frac{e}{m}$ aus der Steigung von $r^{2}$ gegen $U_B$ wie im Level davor. Das Magnetfeld $B$ rechnest du aus dem Strom (Spulendaten).",
-    "Löse $\\frac{e}{m}$ nach $m$ auf und setze $e$ ein. Rechne sorgfältig mit Zehnerpotenzen, denn die Masse eines Elektrons ist winzig.",
+    "Das Fadenstrahlrohr liefert nur das Verhältnis $\\frac{e}{m}$, nicht $e$ und $m$ einzeln. Welche der beiden Größen ist aus einem anderen Versuch bekannt?",
+    "Es gilt $\\frac{e}{m} = e : m$. Stelle diese Gleichung nach $m$ um.",
+    "$m = \\frac{e}{e/m}$ mit $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$. Setze im Nenner deinen Wert ein, er liegt in der Größenordnung $10^{11}\\,\\mathsf{\\frac{C}{kg}}$. Achte auf die Vorzeichen der Zehnerpotenzen.",
   ],
-  fragen: { vorher: "Warum reicht ein Versuch allein nicht, um die Masse des Elektrons zu bestimmen?" },
-  kriterien: "Ergebnis innerhalb von 6 % von $m = 9{,}11 \\cdot 10^{-31}\\,\\mathsf{kg}$ (derselbe relative Fehler wie bei $\\frac{e}{m}$). Rechnung: $m = \\frac{e}{e/m}$ mit $\\frac{e}{m}$ aus der Steigung $a$ als $\\frac{2}{a \\cdot B^{2}}$. Die Verständnisfrage entfällt, denn die Aufgabe nennt den Gedanken schon.",
+  kriterien: "Ergebnis innerhalb von 6 % von $m = 9{,}11 \\cdot 10^{-31}\\,\\mathsf{kg}$ (derselbe relative Fehler wie bei $\\frac{e}{m}$). Rechnung: $m = \\frac{e}{e/m}$. Der Wert für $\\frac{e}{m}$ aus dem vorigen Level darf weiterverwendet werden, eine neue Messreihe ist möglich, aber nicht nötig. Die Frage danach greift die Fehlerfortpflanzung auf.",
   musterloesung: { messreihe: [{ U: 100 }, { U: 140 }, { U: 180 }, { U: 220 }, { U: 260 }, { U: 300 }] },
 };
 
@@ -440,8 +492,9 @@ const L_SCHRAUBE: KursLevel = {
   titel: "Vorhersage: Schräg zum Feld starten",
   sim: "fadenstrahlrohr",
   lernziel: "Du zerlegst die Geschwindigkeit in einen Anteil senkrecht und einen parallel zum Feld und erklärst damit die Bahn bei schrägem Start (eA).",
-  aufgabe: "Du drehst den Kolben so, dass die Elektronen schräg zum Magnetfeld starten. Der Winkel $\\alpha$ zwischen Geschwindigkeit und Feld ist dann kleiner als $90^{\\circ}$. Entscheide zuerst, welche Bahn du erwartest. Stelle dann $\\alpha$ auf etwa $60^{\\circ}$ und schau dir die Bahn an. Im Seitenblick siehst du sie von der Seite. Begründe dann.",
-  setup: { start: { heizung: true, U: 100, I: 2.5, umgepolt: false, winkel: 90 }, gesperrt: ["U", "I", "umgepolt", "heizung", ...FEHLERQUELLEN], schema: true, werkzeuge: [] },
+  anknuepfung: "Bisher flogen die Elektronen senkrecht zum Feld, und bei $0^{\\circ}$ liefen sie geradeaus. Was geschieht dazwischen?",
+  aufgabe: "Du drehst den Kolben, sodass die Elektronen schräg zum Magnetfeld starten. Entscheide zuerst, welche Bahn du erwartest. Stelle dann $\\alpha$ auf etwa $60^{\\circ}$, sieh im Seitenblick nach und begründe.",
+  setup: { start: { heizung: true, U: 100, I: 2.5, umgepolt: false, winkel: 90 }, gesperrt: ["U", "I", "umgepolt", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
     typ: "vorhersage",
@@ -456,8 +509,8 @@ const L_SCHRAUBE: KursLevel = {
       richtig: 0,
     },
     versuch: [
-      { groesse: "winkel", wert: 60, tol: 15, beschreibung: "Du hast den Winkel zwischen 45° und 75° gestellt" },
-      { groesse: "typ", ist: "schraube", beschreibung: "Der Strahl läuft nicht mehr auf einem Kreis in der Bildebene" },
+      { groesse: "winkel", wert: 60, tol: 15, beschreibung: "Stelle den Winkel zwischen 45° und 75°" },
+      { groesse: "typ", ist: "schraube", beschreibung: "Der Strahl soll den Kreis in der Bildebene verlassen" },
     ],
     begruendung: {
       frage: "Wie erklärst du, was du gesehen hast?",
@@ -491,7 +544,8 @@ const L_ABLESEN: KursLevel = {
   titel: "Ablesen üben: Radius an der Skala",
   sim: "fadenstrahlrohr",
   lernziel: "Du liest den Durchmesser des Kreises an einer Skala mit Millimeterteilung ab und rechnest daraus den Radius (gA).",
-  aufgabe: "Hinter dem Strahl steht eine Skala. Sie beginnt an der Kanone bei 0, die Zahlen sind in cm, ein kleiner Strich ist 1 mm. Stelle nacheinander drei verschiedene Spannungen ein. Übernimm jede Einstellung in die Tabelle und lies den Durchmesser $d$ des Kreises ab. Rechne dann $r = \\frac{d}{2}$ und trage $r$ in cm ein.",
+  anknuepfung: "Der Aufbau läuft. Für die Masse musst du den Radius genau messen, und die Marken im Kolben reichen dafür nicht: Du brauchst eine Skala.",
+  aufgabe: "Hinter dem Strahl steht eine Skala in cm, ein kleiner Strich ist 1 mm. Übernimm drei verschiedene Spannungen in die Tabelle, lies jeweils den Durchmesser $d$ ab und trage den Radius $r = \\frac{d}{2}$ in cm ein.",
   setup: { start: { heizung: true, U: 100, I: 1.5, umgepolt: false, winkel: 90, ablesen: 1 }, gesperrt: ["I", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN, "ablesen"], schema: false, werkzeuge: ["tabelle"] },
   anzeigen: ["fs-lupe"],
   ziel: { typ: "messreihe", spalte: "r", von: 0.02, bis: 0.07, n: 3, beschreibung: "Drei abgelesene Radien bei verschiedenen Spannungen" },
@@ -523,12 +577,13 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     id: "fadenstrahl-e-lorentz",
     titel: "Die Kraft auf bewegte Elektronen",
     lernziel: "Du erklärst, dass die Lorentzkraft senkrecht auf der Geschwindigkeit und senkrecht auf dem Magnetfeld steht, bestimmst ihre Richtung mit der Drei-Finger-Regel und weißt, dass sie die Elektronen nur ablenkt.",
+    anknuepfung: "Bei $0^{\\circ}$ lief der Strahl geradeaus, bei $90^{\\circ}$ im Kreis. Welche Kraft steckt dahinter, und wovon hängt sie ab?",
     bloecke: [
-      { typ: "text", text: "Du hast gesehen, dass der Strahl abbiegt, sobald die Spulen ein Magnetfeld erzeugen, und dass der Polwender die Richtung umkehrt. Die Kraft, die das bewirkt, heißt Lorentzkraft. Sie wirkt auf jede bewegte Ladung im Magnetfeld, solange sie nicht genau längs der Feldlinien fliegt. Auf eine ruhende Ladung wirkt sie nicht.\nDie Lorentzkraft steht immer senkrecht auf der Geschwindigkeit $\\vec{v}$ und senkrecht auf dem Magnetfeld $\\vec{B}$. Ihre Richtung findest du mit der Drei-Finger-Regel: Der Daumen zeigt in die Bewegungsrichtung der positiven Ladung, der Zeigefinger in die Richtung des Feldes, der Mittelfinger in die Richtung der Kraft. Für positive Ladungen nimmst du die rechte Hand.\nElektronen sind negativ, ihre Kraft zeigt entgegengesetzt. Darum nimmst du für Elektronen die linke Hand, mit dem Daumen in Flugrichtung der Elektronen. Oder du nimmst die rechte Hand und hältst den Daumen gegen die Flugrichtung, also in die technische Stromrichtung." },
+      { typ: "text", text: "Die Kraft auf bewegte Ladungen im Magnetfeld heißt Lorentzkraft. Sie steht immer senkrecht auf der Geschwindigkeit $\\vec{v}$ und senkrecht auf dem Magnetfeld $\\vec{B}$.\nDie Richtung liefert die Drei-Finger-Regel: Daumen in Bewegungsrichtung einer positiven Ladung, Zeigefinger in Feldrichtung. Der Mittelfinger der rechten Hand zeigt dann die Kraft.\nElektronen sind negativ, ihre Kraft zeigt genau andersherum. Nimm für sie die linke Hand, mit dem Daumen in Flugrichtung." },
       { typ: "bild", bild: "fadenstrahl-kraftrichtung", unterschrift: "Gleiche Geschwindigkeit, gleiches Feld: Bei der positiven Ladung zeigt die Kraft nach rechts, beim Elektron nach links. Das Magnetfeld zeigt aus der Zeichenebene heraus, dargestellt durch Kreise mit Punkt." },
       { typ: "formel", tex: "F = e \\cdot v \\cdot B \\cdot \\sin(\\alpha)", text: "Betrag der Lorentzkraft auf ein Elektron. $e$ ist die Elementarladung, $v$ der Betrag der Geschwindigkeit, $B$ die magnetische Flussdichte und $\\alpha$ der Winkel zwischen $\\vec{v}$ und $\\vec{B}$. Nur der Anteil von $\\vec{v}$ senkrecht zum Feld erzeugt eine Kraft." },
-      { typ: "bild", bild: "fadenstrahl-bahnpunkt", unterschrift: "Wähle verschiedene Orte auf der Bahn, das Elektron läuft gegen den Uhrzeigersinn. An jedem Ort steht die Kraft senkrecht auf der Geschwindigkeit und zeigt zum Mittelpunkt. Deshalb dreht sich nur die Richtung von $\\vec{v}$, ihr Betrag bleibt gleich." },
-      { typ: "merke", text: "Die Lorentzkraft steht senkrecht auf $\\vec{v}$ und senkrecht auf $\\vec{B}$. Sie lenkt die Elektronen nur ab und ändert den Betrag von $v$ nicht.\nBei $\\alpha = 90^{\\circ}$ ist die Kraft am größten. Fliegt ein Elektron längs der Feldlinien ($\\alpha = 0^{\\circ}$), ist $F = 0$, und es fliegt geradeaus weiter." },
+      { typ: "bild", bild: "fadenstrahl-bahnpunkt", unterschrift: "Wähle verschiedene Orte auf der Bahn, das Elektron läuft gegen den Uhrzeigersinn. Überall zeigt die Kraft zum Mittelpunkt." },
+      { typ: "merke", text: "Der Strahl: Die geheizte Kathode setzt Elektronen frei, die Spannung $U_{B}$ beschleunigt sie, und die schnellen Elektronen regen das Restgas zum Leuchten an.\nDrei-Finger-Regel für Elektronen: linke Hand, Daumen in Flugrichtung, Zeigefinger in Richtung von $\\vec{B}$, der Mittelfinger zeigt die Kraft.\nDie Lorentzkraft steht senkrecht auf $\\vec{v}$ und senkrecht auf $\\vec{B}$. Sie lenkt die Elektronen nur ab und ändert den Betrag von $v$ nicht.\nBei $\\alpha = 90^{\\circ}$ ist die Kraft am größten. Fliegt ein Elektron längs der Feldlinien ($\\alpha = 0^{\\circ}$), ist $F = 0$, und es fliegt geradeaus weiter." },
     ],
     fragen: [
       {
@@ -552,18 +607,19 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
         erklaerung: "Eine Kraft senkrecht zur Bewegung beschleunigt nicht in Flugrichtung und bremst auch nicht. Sie dreht nur die Geschwindigkeit. Dabei kann sie sehr stark sein, wie der enge Kreis zeigt, und sie wirkt auf der ganzen Bahn.",
       },
     ],
-    kriterien: "Lorentzkraft qualitativ und als Betrag: Richtung mit der Drei-Finger-Regel (rechte Hand für positive Ladung, linke Hand für Elektronen), $F = e \\cdot v \\cdot B \\cdot \\sin(\\alpha)$, Kraft senkrecht zu $\\vec{v}$ ändert nur die Richtung. Das Bild zeigt das Feld aus der Zeichenebene heraus. Bereitet die Vorhersage zum Spulenstrom und die Fehlersuche mit $\\alpha = 0^{\\circ}$ vor.",
+    kriterien: "Lorentzkraft qualitativ und als Betrag: Richtung mit der Drei-Finger-Regel (rechte Hand für positive Ladung, linke Hand für Elektronen), $F = e \\cdot v \\cdot B \\cdot \\sin(\\alpha)$, Kraft senkrecht zu $\\vec{v}$ ändert nur die Richtung. Das Bild zeigt das Feld aus der Zeichenebene heraus. Typische Fehlvorstellungen: Die Kraft zeige in Richtung der Feldlinien oder das Magnetfeld mache die Elektronen schneller. Erklärt, was die Fehlersuche mit $\\alpha = 0^{\\circ}$ gezeigt hat.",
   },
   {
     art: "erklaeren",
     id: "fadenstrahl-e-kreisbahn",
     titel: "Warum läuft der Strahl auf einem Kreis?",
     lernziel: "Du erklärst, dass die Lorentzkraft als Zentripetalkraft den Strahl auf eine Kreisbahn zwingt, und leitest den Radius $r = \\frac{m \\cdot v}{e \\cdot B}$ her.",
+    anknuepfung: "Mehr Spulenstrom macht den Kreis enger, mehr Spannung macht ihn weiter. Warum läuft der Strahl überhaupt auf einem Kreis?",
     bloecke: [
-      { typ: "text", text: "Bei der Vorhersage hast du gesehen: Doppelter Spulenstrom, halber Radius. Jetzt klären wir, warum.\nDie Lorentzkraft steht senkrecht auf der Geschwindigkeit und senkrecht auf dem Feld. Sie liegt also in der Bahnebene, zeigt immer zum Mittelpunkt und hat überall denselben Betrag. Genau das braucht eine Kreisbewegung: eine Zentripetalkraft. Hier liefert die Lorentzkraft sie. Die Elektronen fliegen senkrecht zu den Feldlinien ($\\alpha = 90^{\\circ}$), also setzt du die beiden Kräfte gleich:" },
+      { typ: "text", text: "Beim Fliegen senkrecht zum Feld zeigt die Lorentzkraft immer zum selben Mittelpunkt und ist überall gleich groß.\nZentripetalkraft heißt die Kraft zur Mitte, die jeder Körper auf einem Kreis braucht. Die Lorentzkraft liefert sie, also setzt du beide gleich:" },
       { typ: "formel", tex: "e \\cdot v \\cdot B = \\frac{m \\cdot v^{2}}{r}", text: "Links die Lorentzkraft, rechts die Zentripetalkraft für einen Kreis mit dem Radius $r$. $m$ ist die Masse des Elektrons." },
-      { typ: "formel", tex: "r = \\frac{m \\cdot v}{e \\cdot B}", text: "Radius der Kreisbahn: Du teilst die Gleichung durch $v$ und löst nach $r$ auf. Schnellere Elektronen (größeres $v$) laufen auf einem größeren Kreis, ein stärkeres Feld (größeres $B$) macht den Kreis kleiner." },
-      { typ: "bild", bild: "fadenstrahl-kreisbahn", unterschrift: "Verstelle $U_{B}$ und $I$. Ein größerer Strom macht das Feld $B$ stärker und den Kreis kleiner. Eine größere Spannung macht die Elektronen schneller und den Kreis größer. Welche Geschwindigkeit zu welcher Spannung gehört, erklärt das Level „Von der Spannung zur Geschwindigkeit“. Die Bahn ist verkleinert, aber maßstäblich gezeichnet." },
+      { typ: "formel", tex: "r = \\frac{m \\cdot v}{e \\cdot B}", text: "Radius der Kreisbahn in zwei Schritten: Teile erst durch $v$, das ergibt $e \\cdot B = \\frac{m \\cdot v}{r}$. Stelle dann nach $r$ um. Schnellere Elektronen (größeres $v$) laufen auf einem größeren Kreis, ein stärkeres Feld (größeres $B$) macht den Kreis kleiner." },
+      { typ: "bild", bild: "fadenstrahl-kreisbahn", unterschrift: "Verstelle $U_{B}$ und $I$. Ein größerer Strom macht das Feld $B$ stärker und den Kreis kleiner. Eine größere Spannung macht die Elektronen schneller und den Kreis größer. Die Bahn ist verkleinert, aber maßstäblich gezeichnet." },
       { typ: "merke", text: "Bei festem $v$ gilt $r \\sim \\frac{1}{B}$: Doppeltes $B$ gibt den halben Radius. Weil $B$ proportional zum Spulenstrom $I$ ist, gilt auch $r \\sim \\frac{1}{I}$.\nBei festem $B$ gilt $r \\sim v$." },
     ],
     fragen: [
@@ -595,11 +651,10 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     id: "fadenstrahl-e-spannung",
     titel: "Von der Spannung zur Geschwindigkeit",
     lernziel: "Du berechnest die Geschwindigkeit der Elektronen aus der Beschleunigungsspannung und erklärst damit, warum $r \\sim \\sqrt{U_{B}}$ und $r^{2} \\sim U_{B}$ gilt.",
+    anknuepfung: "Der Radius wächst mit dem Tempo $v$. Bei doppelter Spannung wurde er aber nicht doppelt so groß: Wie schnell sind die Elektronen also?",
     bloecke: [
-      { typ: "text", text: "Bei der Vorhersage hast du gesehen: Bei doppelter Spannung wird der Kreis nicht doppelt so groß. Warum?\nDie Elektronen treten fast ohne Geschwindigkeit aus der Glühkathode aus. Die Spannung $U_{B}$ zwischen Kathode und Anode beschleunigt sie, und jedes Elektron nimmt dabei die Energie $e \\cdot U_{B}$ auf. Sie wird zu kinetischer Energie:" },
-      { typ: "formel", tex: "e \\cdot U_{B} = \\frac{1}{2} \\cdot m \\cdot v^{2}", text: "Energiesatz für ein Elektron, das ohne Anfangsgeschwindigkeit startet. Löst du ihn nach $v$ auf, bekommst du die Geschwindigkeit." },
-      { typ: "formel", tex: "v = \\sqrt{\\frac{2 \\cdot e \\cdot U_{B}}{m}}", text: "$e$ ist die Elementarladung, $m$ die Masse des Elektrons. Bei $U_{B} = 100\\,\\mathsf{V}$ ergibt das etwa $5{,}9 \\cdot 10^{6}\\,\\frac{\\mathsf{m}}{\\mathsf{s}}$, rund 2 % der Lichtgeschwindigkeit. Die klassische Rechnung reicht." },
-      { typ: "text", text: "Setzt du $v$ in $r = \\frac{m \\cdot v}{e \\cdot B}$ ein, erhältst du den Radius in Abhängigkeit von der Spannung und vom Feld:" },
+      { typ: "text", text: "Die Elektronen treten fast ohne Geschwindigkeit aus der Glühkathode aus. Die Spannung $U_{B}$ zwischen Kathode und Anode beschleunigt sie.\nJedes Elektron nimmt dabei die Energie $e \\cdot U_{B}$ auf, und daraus wird Bewegungsenergie:" },
+      { typ: "formel", tex: "e \\cdot U_{B} = \\frac{1}{2} \\cdot m \\cdot v^{2}", text: "Energiesatz für ein Elektron der Masse $m$ und der Ladung $e$. Aufgelöst: $v = \\sqrt{\\frac{2 \\cdot e \\cdot U_{B}}{m}}$. Bei $100\\,\\mathsf{V}$ sind das etwa $5{,}9 \\cdot 10^{6}\\,\\frac{\\mathsf{m}}{\\mathsf{s}}$, rund 2 % der Lichtgeschwindigkeit." },
       { typ: "formel", tex: "r = \\frac{1}{B} \\cdot \\sqrt{\\frac{2 \\cdot m \\cdot U_{B}}{e}}", text: "Bei festem $B$ (festem Spulenstrom) gilt $r \\sim \\sqrt{U_{B}}$. Quadrieren gibt $r^{2} = \\frac{2 \\cdot m}{e \\cdot B^{2}} \\cdot U_{B}$. Trägst du $r^{2}$ gegen $U_{B}$ auf, liegen die Punkte auf einer Ursprungsgeraden." },
       { typ: "bild", bild: "fadenstrahl-spannung", unterschrift: "Verstelle $U_{B}$. Links wächst $r$ immer langsamer, rechts liegen die Werte von $r^{2}$ auf einer Ursprungsgeraden. Der Spulenstrom ist fest bei $1{,}5\\,\\mathsf{A}$." },
       { typ: "merke", text: "Es gilt $r \\sim \\sqrt{U_{B}}$ und $r^{2} \\sim U_{B}$. Verdoppelst du $U_{B}$, wächst $r$ nur um den Faktor $\\sqrt{2} \\approx 1{,}4$.\nDas Verhältnis $\\frac{r^{2}}{U_{B}}$ ist bei festem Strom konstant: Es ist die Steigung der Geraden." },
@@ -633,14 +688,15 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     id: "fadenstrahl-e-auswertung",
     titel: "Von den Messwerten zu e/m",
     lernziel: "Du bestimmst das Feld der Helmholtzspulen aus dem Spulenstrom, liest den Radius an der Skala ab und berechnest daraus die spezifische Ladung $\\frac{e}{m}$.",
+    anknuepfung: "Du hast Radien bei mehreren Spannungen gemessen. Für die Masse fehlt noch die Größe des Magnetfelds $B$.",
     bloecke: [
-      { typ: "text", text: "In der Messreihe hast du Radien bei verschiedenen Spannungen gemessen. Für $\\frac{e}{m}$ fehlt noch das Magnetfeld $B$.\nDas Feld erzeugen zwei gleiche Spulen im Abstand ihres Radius $R$, sogenannte Helmholtzspulen. Zwischen ihnen ist das Feld fast homogen, also überall gleich stark und parallel. Der Kolben liegt in diesem Bereich. Deshalb hat $B$ auf der ganzen Kreisbahn denselben Wert." },
+      { typ: "text", text: "Zwei gleiche Spulen im Abstand ihres Radius $R$ heißen Helmholtzspulen. Zwischen ihnen ist das Feld fast homogen, deshalb hat $B$ auf der ganzen Kreisbahn denselben Wert." },
       { typ: "bild", bild: "fadenstrahl-spulen", unterschrift: "Helmholtzspulen von der Seite gesehen, schematisch. Die Feldlinien im Kolben sind parallel und gleich dicht." },
-      { typ: "formel", tex: "B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot n \\cdot I}{R}", text: "Feld in der Mitte zwischen den Spulen. $\\mu_{0}$ ist die magnetische Feldkonstante, $n = 130$ die Windungszahl jeder Spule, $R = 15\\,\\mathsf{cm}$ ihr Radius und $I$ der Spulenstrom. Es gilt $B \\sim I$. Bei $I = 1\\,\\mathsf{A}$ ist $B$ etwa $0{,}78\\,\\mathsf{mT}$." },
-      { typ: "bild", bild: "fadenstrahl-radius", unterschrift: "So liest du den Radius ab. Die Skala steht hinter dem Strahl, die Null liegt an der Kanone. Du liest den Durchmesser $d$ ab, wo der Strahl die Skala oben berührt, und rechnest $r = \\frac{d}{2}$." },
-      { typ: "formel", tex: "\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}", text: "Das folgt aus $r^{2} = \\frac{2 \\cdot m}{e \\cdot B^{2}} \\cdot U_{B}$. Aus der Steigung $a$ der Geraden von $r^{2}$ gegen $U_{B}$ wird $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$. Die Gerade nutzt alle Messpunkte und ist genauer als ein einzelner Punkt." },
-      { typ: "bild", bild: "fadenstrahl-em", unterschrift: "Wähle einen Messpunkt. Der Radius ist auf 1 mm gerundet, wie bei einer Ablesung an der Skala, und daraus berechnest du $\\frac{e}{m}$. Bei jeder Einstellung kommt etwa derselbe Wert heraus, nur die Ablesung streut. Je größer der Kreis, desto kleiner die Streuung." },
-      { typ: "merke", text: "So wertest du aus.\n1. Berechne $B$ aus dem Spulenstrom.\n2. Lies $d$ an der Skala ab und rechne $r = \\frac{d}{2}$.\n3. Trage $r^{2}$ gegen $U_{B}$ auf. Die Punkte liegen auf einer Ursprungsgeraden mit der Steigung $a$.\n4. Berechne $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$. Der Literaturwert ist $1{,}76 \\cdot 10^{11}\\,\\frac{\\mathsf{C}}{\\mathsf{kg}}$." },
+      { typ: "formel", tex: "B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot n \\cdot I}{R}", text: "Feld zwischen den Spulen mit $\\mu_{0} = 1{,}26 \\cdot 10^{-6}\\,\\mathsf{\\frac{V \\cdot s}{A \\cdot m}}$, $n = 130$ Windungen je Spule, Radius $R = 0{,}15\\,\\mathsf{m}$ und Spulenstrom $I$. Bei $I = 1\\,\\mathsf{A}$ ist $B$ etwa $0{,}78\\,\\mathsf{mT}$." },
+      { typ: "formel", tex: "\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}", text: "$U_{B}$ ist die Beschleunigungsspannung, $r$ der Radius und $B$ das Feld. Mit der Steigung $a$ der Geraden von $r^{2}$ gegen $U_{B}$ wird daraus $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$. Die Gerade nutzt alle Messpunkte." },
+      { typ: "bild", bild: "fadenstrahl-em", unterschrift: "Wähle einen Messpunkt. Der Radius ist auf 1 mm gerundet, wie bei einer Ablesung. Je größer der Kreis, desto weniger streut das Ergebnis." },
+      { typ: "text", text: "Am echten Rohr liegt die Skala hinter dem Strahl. Schaust du schräg darauf, liest du falsch ab: Das heißt Parallaxe. Ein Spiegel hinter der Skala hilft, wenn du den Strahl mit seinem Spiegelbild zur Deckung bringst." },
+      { typ: "merke", text: "So wird aus einem Kreis eine Masse. Rechne mit Metern und Tesla.\n1. Berechne $B$ aus dem Spulenstrom.\n2. Lies den Durchmesser $d$ ab und rechne $r = \\frac{d}{2}$.\n3. Trage $r^{2}$ gegen $U_{B}$ auf und bestimme die Steigung $a$.\n4. Berechne $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$.\n5. Teile die bekannte Elementarladung $e = 1{,}60 \\cdot 10^{-19}\\,\\mathsf{C}$ durch $\\frac{e}{m}$. Das Ergebnis ist die Masse $m$." },
     ],
     fragen: [
       {
@@ -666,31 +722,99 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     ],
     kriterien: "Helmholtzfeld $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot n \\cdot I}{R}$, Radius an der Skala ablesen ($r = \\frac{d}{2}$) und $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$ aus der Steigung von $r^{2}$ gegen $U_{B}$. Bereitet das Level „e/m aus der Steigung bestimmen“ vor; die Rechnung dort bleibt dem Kind überlassen. Das Widget rechnet nur einen Einzelpunkt und zeigt den Einfluss der Ablesegenauigkeit.",
   },
+  {
+    art: "erklaeren",
+    id: "fadenstrahl-e-teilchen",
+    titel: "Andere Teilchen, andere Kreise",
+    lernziel: "Du überträgst die Überlegungen zum Elektron auf andere geladene Teilchen und erklärst, wie man Teilchen nach ihrer Masse trennen kann (gA).",
+    anknuepfung: "Aus dem Kreis folgt die Masse des Elektrons. Klappt das auch mit anderen geladenen Teilchen?",
+    bloecke: [
+      { typ: "text", text: "Für jedes geladene Teilchen gilt dasselbe: Die Spannung beschleunigt es, das Magnetfeld zwingt es auf einen Kreis. Nur seine Ladung $q$ und seine Masse $m$ sind andere." },
+      { typ: "formel", tex: "r = \\frac{1}{B} \\cdot \\sqrt{\\frac{2 \\cdot m \\cdot U_{B}}{q}}", text: "Radius für ein Teilchen der Masse $m$ und der Ladung $q$, das mit der Spannung $U_{B}$ beschleunigt wurde und senkrecht in das Feld $B$ fliegt." },
+      { typ: "text", text: "Bei gleicher Spannung und gleichem Feld läuft ein schwereres Teilchen mit gleicher Ladung auf einem größeren Kreis. So trennt ein Massenspektrometer Teilchen nach ihrer Masse." },
+      { typ: "merke", text: "Bei gleichem $U_{B}$ und gleichem $B$ gilt $r \\sim \\sqrt{\\frac{m}{q}}$: Der Radius verrät das Verhältnis von Masse und Ladung." },
+    ],
+    fragen: [
+      {
+        frage: "Ein Proton hat die gleich große Ladung wie ein Elektron und die 1836-fache Masse. Es wird mit derselben Spannung beschleunigt und fliegt in dasselbe Feld. Wie groß ist sein Radius im Vergleich?",
+        optionen: ["etwa 43-mal so groß", "etwa 1836-mal so groß", "genau gleich groß"],
+        richtig: 0,
+        erklaerung: "Der Radius wächst mit $\\sqrt{m}$, und $\\sqrt{1836} \\approx 43$. Die 1836-fache Größe gäbe es nur, wenn beide gleich schnell wären, aber das schwere Proton ist bei derselben Spannung viel langsamer. Gleich groß wäre der Kreis nur bei gleicher Masse. Außerdem biegt das positive Proton zur anderen Seite ab.",
+      },
+      {
+        frage: "Ein Alphateilchen hat die vierfache Masse und die doppelte Ladung eines Protons. Spannung und Feld sind gleich. Wie groß ist sein Radius im Vergleich zum Proton?",
+        optionen: ["etwa 1,4-mal so groß", "doppelt so groß", "genau gleich groß"],
+        richtig: 0,
+        erklaerung: "Es kommt auf $\\frac{m}{q}$ an: $\\frac{4}{2} = 2$, und $\\sqrt{2} \\approx 1{,}4$. Doppelt so groß wäre der Kreis, wenn nur die Masse zählte. Gleich groß wäre er, wenn sich Masse und Ladung im gleichen Verhältnis änderten.",
+      },
+    ],
+    kriterien: "Übertragung auf andere geladene Teilchen: $r \\sim \\sqrt{\\frac{m}{q}}$ bei gleichem $U_{B}$ und $B$. Typische Fehlvorstellung: Der Radius sei proportional zur Masse, weil nicht bedacht wird, dass schwere Teilchen bei gleicher Spannung langsamer sind.",
+  },
+  {
+    art: "erklaeren",
+    id: "fadenstrahl-e-genau",
+    titel: "Schraubenbahn, Masse und Genauigkeit",
+    lernziel: "Du fasst die Schraubenbahn und die Bestimmung der Masse zusammen und schätzt ab, wie sich Messfehler auf das Ergebnis auswirken (eA).",
+    anknuepfung: "Du hast die Masse selbst bestimmt. Wie sehr kannst du deinem Wert trauen?",
+    bloecke: [
+      { typ: "text", text: "Startet ein Elektron schräg zum Feld, zerlegst du $v$ in zwei Anteile. Der Anteil senkrecht zum Feld ergibt den Kreis, der Anteil längs des Feldes bleibt unverändert." },
+      { typ: "formel", tex: "r = \\frac{m \\cdot v \\cdot \\sin(\\alpha)}{e \\cdot B}", text: "Radius der Schraubenbahn. $\\alpha$ ist der Winkel zwischen der Geschwindigkeit $v$ und dem Feld $B$. Längs des Feldes kommt das Elektron mit $v \\cdot \\cos(\\alpha)$ voran." },
+      { typ: "formel", tex: "m = \\frac{e \\cdot r^{2} \\cdot B^{2}}{2 \\cdot U_{B}}", text: "Masse des Elektrons beim senkrechten Start mit der Elementarladung $e = 1{,}60 \\cdot 10^{-19}\\,\\mathsf{C}$, dem Radius $r$, dem Feld $B$ und der Spannung $U_{B}$." },
+      { typ: "bild", bild: "fadenstrahl-radius", unterschrift: "Der Radius geht quadratisch in die Masse ein. Deshalb lohnt sich genaues Ablesen besonders." },
+      { typ: "merke", text: "Schräg zum Feld entsteht eine Schraubenbahn mit $r \\sim \\sin(\\alpha)$.\nBei der Masse zählen $r$ und $B$ quadratisch: $1\\,\\%$ Fehler in $r$ oder $B$ gibt etwa $2\\,\\%$ Fehler in $m$. Ein Fehler in $U_{B}$ geht nur einfach ein." },
+    ],
+    fragen: [
+      {
+        frage: "Dein Spannungsmesser zeigt $2\\,\\%$ zu wenig an, alles andere stimmt. Wie wirkt sich das auf deine Masse aus?",
+        optionen: ["$m$ wird etwa $2\\,\\%$ zu groß.", "$m$ wird etwa $4\\,\\%$ zu groß.", "$m$ wird etwa $2\\,\\%$ zu klein."],
+        richtig: 0,
+        erklaerung: "$U_{B}$ steht im Nenner und geht nur einfach ein. Setzt du eine zu kleine Spannung ein, kommt eine um etwa $2\\,\\%$ zu große Masse heraus. $4\\,\\%$ wären es bei einer quadratisch eingehenden Größe wie $r$ oder $B$.",
+      },
+    ],
+    kriterien: "Zusammenfassung für eA: Schraubenbahn mit $r \\sim \\sin(\\alpha)$, $m = \\frac{e \\cdot r^{2} \\cdot B^{2}}{2 \\cdot U_{B}}$ und Fehlerfortpflanzung. Parallaxe und Strahlbreite begrenzen das Ablesen.",
+  },
 ];
 
 const erkl = (id: string) => ERKLAER_LEVEL.find((l) => l.id === id)!;
 
 /** Der Kurs „Elektronen im Magnetfeld“: Reihenfolge der Kapitel und Level */
 export const KURS: KursDef = {
-  beschreibung: "Wie bewegen sich Elektronen im Magnetfeld? Du erzeugst einen Strahl, lenkst ihn auf eine Kreisbahn, sagst Änderungen voraus, suchst Fehler, liest Radien an einer Skala ab und bestimmst zuletzt die spezifische Ladung und die Masse des Elektrons.",
+  beschreibung: "Du erzeugst einen Elektronenstrahl, lenkst ihn im Magnetfeld auf eine Kreisbahn und bestimmst aus dem Kreis die Masse des Elektrons.",
+  leitfrage: "Wie bestimmt man die Masse eines Elektrons, das man auf keine Waage legen kann?",
+  antwort: "Man beschleunigt Elektronen mit einer bekannten Spannung $U_{B}$ und zwingt sie mit einem bekannten Magnetfeld $B$ auf einen Kreis. Je träger ein Elektron ist, desto größer wird dieser Kreis, und aus $U_{B}$, $B$ und dem gemessenen Radius $r$ folgt die spezifische Ladung $\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}$. Die Ladung $e$ kennt man aus einem anderen Versuch, damit ergibt sich die Masse: nur etwa $10^{-30}\\,\\mathsf{kg}$.",
   kapitel: [
     {
       id: "faden-kreisbahn",
       titel: "Strahl und Kreisbahn",
-      lernziel: "Du erzeugst einen Elektronenstrahl, lenkst ihn mit einem Magnetfeld auf eine Kreisbahn und erklärst, wovon die Ablenkung abhängt (gA).",
-      level: [L_SICHTBAR, L_KREIS, erkl("fadenstrahl-e-lorentz"), L_VORHERSAGE_I, erkl("fadenstrahl-e-kreisbahn"), L_FEHLER_KOLBEN],
+      lernziel: "Du erzeugst einen Elektronenstrahl, lenkst ihn mit einem Magnetfeld auf eine Kreisbahn und erklärst die Lorentzkraft (gA).",
+      frage: "Wie bringt man Elektronen auf eine Kreisbahn?",
+      fazit: "Schnelle Elektronen, die senkrecht zu einem Magnetfeld fliegen, zwingt die Lorentzkraft auf einen Kreis. Offen ist noch, wovon die Größe des Kreises abhängt.",
+      level: [L_SICHTBAR, L_KREIS, L_FEHLER_KOLBEN, erkl("fadenstrahl-e-lorentz")],
     },
     {
       id: "faden-radius",
-      titel: "Den Radius gezielt einstellen",
-      lernziel: "Du legst den Kreis auf eine Marke, auf zwei Wegen über $U_B$ oder $I$, sagst vorher, wie der Radius von $U_B$ abhängt, und liest den Radius an einer Skala ab (gA, Übergang zu eA).",
-      level: [L_MARKE_U, L_MARKE_I, L_VORHERSAGE_U, erkl("fadenstrahl-e-spannung"), L_ABLESEN],
+      titel: "Was die Größe des Kreises bestimmt",
+      lernziel: "Du findest heraus, wie der Radius von $I$ und $U_B$ abhängt, erklärst das mit Kräften und Energie und stellst Kreise gezielt ein (gA).",
+      frage: "Wovon hängt es ab, wie groß der Kreis ist?",
+      fazit: "Der Radius ist $r = \\frac{m \\cdot v}{e \\cdot B}$, und das Tempo $v$ folgt aus $U_B$: Die Masse $m$ steckt also im Kreis. Um sie herauszuholen, musst du den Radius genau messen.",
+      level: [L_VORHERSAGE_I, L_WOVON, L_VORHERSAGE_U, erkl("fadenstrahl-e-kreisbahn"), erkl("fadenstrahl-e-spannung"), L_MARKE_U, L_MARKE_I],
     },
     {
       id: "faden-messen",
-      titel: "Messen, auswerten und deuten",
-      lernziel: "Du planst eine Untersuchung, misst Radien bei mehreren Spannungen, bestimmst daraus die spezifische Ladung und die Masse des Elektrons und deutest die Bahn bei schrägem Start (eA).",
-      level: [L_FEHLER_HEIZUNG, L_WOVON, L_MESSREIHE, erkl("fadenstrahl-e-auswertung"), L_EM, L_MASSE, L_SCHRAUBE],
+      titel: "Vom Kreis zur Masse",
+      lernziel: "Du prüfst den Aufbau, liest Radien an der Skala ab, nimmst eine Messreihe auf, erklärst, wie daraus die Masse folgt, und überträgst das auf andere Teilchen (gA).",
+      frage: "Wie wird aus einem Kreis eine Masse?",
+      fazit: "Aus Spannung, Feld und abgelesenem Radius folgt $\\frac{e}{m}$, und mit der Elementarladung $e$ die Masse. Deine Messreihe liefert dafür die Steigung, und dasselbe Prinzip trennt auch andere Teilchen nach ihrer Masse.",
+      level: [L_FEHLER_HEIZUNG, L_ABLESEN, L_MESSREIHE, erkl("fadenstrahl-e-auswertung"), erkl("fadenstrahl-e-teilchen")],
+    },
+    {
+      id: "faden-masse",
+      titel: "Die Masse selbst bestimmen",
+      lernziel: "Du deutest die Bahn bei schrägem Start, bestimmst mit einer eigenen Messreihe die spezifische Ladung und die Masse des Elektrons und schätzt die Genauigkeit ab (eA).",
+      niveau: "eA",
+      frage: "Was passiert bei schrägem Start, und wie genau kannst du die Masse selbst bestimmen?",
+      fazit: "Schräg gestartete Elektronen laufen auf einer Schraubenbahn und folgen denselben Regeln. Eine Ausgleichsgerade über mehrere Radien liefert die Masse auf wenige Prozent.",
+      level: [L_SCHRAUBE, L_EM, L_MASSE, erkl("fadenstrahl-e-genau")],
     },
   ],
 };

@@ -38,7 +38,7 @@ const zahlenAus = (zeilen: readonly Zeile[], id: string) => zeilen.map((z) => z.
 const AUSW_R2_U: AuswertungDef = {
   id: "r2-U",
   titel: "$r^{2}$ gegen $U_{B}$",
-  hinweis: "Bei festem Strom gilt $r^{2} = \\frac{2}{\\frac{e}{m} \\cdot B^{2}} \\cdot U_B$. Die Steigung der Ursprungsgeraden liefert $\\frac{e}{m}$.",
+  hinweis: "Bei festem Strom liegen die Punkte auf einer Ursprungsgeraden, wenn $r^{2} \\sim U_B$ gilt. Willst du mit der Steigung weiterrechnen, rechne in Grundeinheiten um: $1\\,\\mathsf{cm^{2}} = 0{,}0001\\,\\mathsf{m^{2}}$.",
   x: { symbol: "U_B", einheit: "V", faktor: 1 },
   y: { symbol: "r²", tex: "r^{2}", einheit: "cm²", faktor: 1e4 },
   modell: "proportional",
@@ -167,12 +167,13 @@ export const FADENSTRAHL: SimDef = {
       rTheorie: b.r === null ? 0 : radiusTheorie(z.U, b.B, z.winkel),
     };
   },
+  // Nur die Teile des Geräts: Der Kasten steht in jedem Versuch offen und darf nichts vorwegnehmen, was dort erst beobachtet wird.
   erklaerung: {
-    titel: "Warum läuft der Strahl auf einem Kreis?",
+    titel: "Die Teile des Fadenstrahlrohrs",
     absaetze: [
-      "Das Magnetfeld beschleunigt die Elektronen nicht. Die Kraft steht immer senkrecht zur Geschwindigkeit $v$. Sie ändert nur die Richtung, nicht den Betrag von $v$. Deshalb werden die Elektronen nicht schneller, sondern laufen auf einem Kreis. Schneller werden sie nur durch die Beschleunigungsspannung $U_{B}$.",
-      "Bei normaler Polung zeigt das Magnetfeld $B$ im Messblick aus dem Bild heraus auf dich zu und lenkt die Elektronen nach oben ab. Beim Umpolen zeigt $B$ in die andere Richtung, dann biegt der Strahl nach unten ab.",
-      "Hand-Regel für Elektronen: Halte die linke Hand so, dass die Feldlinien in die Handfläche laufen und die vier Finger gegen die Bewegungsrichtung der Elektronen zeigen (das ist die technische Stromrichtung). Der abgespreizte Daumen zeigt dann die Richtung der Kraft $F_{L}$.",
+      "Im Glaskolben ist wenig Wasserstoffgas. Unten sitzt die Elektronenkanone mit der Kathode, ihrer Heizung und der Anode. Zwischen Kathode und Anode liegt die Beschleunigungsspannung $U_{B}$.",
+      "Vor und hinter dem Kolben steht je eine Spule. Der Spulenstrom $I$ erzeugt ihr Magnetfeld, der Polwender kehrt die Stromrichtung um.",
+      "Die Skala hinter dem Strahl beginnt an der Kanone bei null.",
     ],
   },
   status: (zs) => { const z = normalisiere(zs); return statusText(z, bahn(z)); },

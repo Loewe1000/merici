@@ -162,7 +162,7 @@ function fotoTest(fail: Fail, w: string) {
   if (!(duenn > dicht * 3)) fail(w, "geringere Intensität gibt nicht weniger Photonen");
   // Level
   levelTest(def, FOTO_LEVEL, fail, w);
-  const [l1] = FOTO_LEVEL;
+  const l1 = FOTO_LEVEL.find((l) => l.id === "foto-2-grenzspannung");
   const ok1 = (u: number) => pruefeZustand(l1!, def, { ...levelStart(def, l1!), Uc: u }).ok;
   if (!ok1(0.34) || ok1(0) || ok1(0.2) || ok1(1.5) || ok1(2)) fail(w, "Level Grenzspannung: falsche Gegenspannungen gelten oder die richtige nicht");
   if (pruefeZustand(l1!, def, { ...levelStart(def, l1!), Uc: 0.34, kathode: 1 }).ok) fail(w, "Level Grenzspannung: gesperrte Kathode verstellt gilt");
@@ -519,7 +519,7 @@ function einzelTest(fail: Fail, w: string) {
 function verzeichnisTest(fail: Fail, w: string) {
   const lies = (rel2: string) => readFileSync(fileURLToPath(new URL(rel2, import.meta.url)), "utf8");
   const szenen = lies("./ui/szenentyp.ts"), panele = lies("./ui/panelTyp.ts");
-  for (const [id, ordner, mitSzene] of [["fotoeffekt", "fotoeffekt", false], ["franck-hertz", "franckhertz", true], ["spektrometer", "spektrometer", false], ["potenzialtopf", "potenzialtopf", false], ["einzelobjekte", "einzelobjekte", false]] as const) {
+  for (const [id, ordner, mitSzene] of [["fotoeffekt", "fotoeffekt", true], ["franck-hertz", "franckhertz", true], ["spektrometer", "spektrometer", false], ["potenzialtopf", "potenzialtopf", false], ["einzelobjekte", "einzelobjekte", false]] as const) {
     const e = SIMS[id];
     if (!e) { fail(w, `${id} fehlt im Verzeichnis`); continue; }
     if (e.def.id !== id) fail(w, `${id}: falsche Kennung`);
@@ -541,10 +541,11 @@ function verzeichnisTest(fail: Fail, w: string) {
     // Simulationen mit Uhr: Zeitschritt, Dauer
     if (e.def.zeit) { const zt = e.def.zeit; if (!(zt.ds(z) > 0) || !(zt.tempo(z) > 0) || !(zt.dauer(z) > 0)) fail(w, `${id}: Zeitverlauf unbrauchbar`); }
   }
-  // Szenen und Panele laden three.js bzw. React: hier nur lesen. Die Szene des Franck-Hertz-Versuchs ist die einzige mit three.js.
+  // Szenen und Panele laden three.js bzw. React: hier nur lesen. Franck-Hertz und Fotoeffekt haben Szenen mit three.js.
+  if (/from "three"/.test(lies("./fotoeffekt/panel.tsx") + lies("./fotoeffekt/physik.ts"))) fail(w, "fotoeffekt: three.js nur in der Szene");
   const szeneDatei = lies("./franckhertz/szene.ts");
   if (!/from "three"/.test(szeneDatei)) fail(w, "Franck-Hertz-Szene ohne three.js");
-  for (const o of ["fotoeffekt", "spektrometer", "potenzialtopf", "einzelobjekte"]) if (/from "three"/.test(lies(`./${o}/panel.tsx`) + lies(`./${o}/physik.ts`))) fail(w, `${o}: three.js nur in Szenen`);
+  for (const o of ["spektrometer", "potenzialtopf", "einzelobjekte"]) if (/from "three"/.test(lies(`./${o}/panel.tsx`) + lies(`./${o}/physik.ts`))) fail(w, `${o}: three.js nur in Szenen`);
 }
 
 // ---------------------------------------------------------------- Texte

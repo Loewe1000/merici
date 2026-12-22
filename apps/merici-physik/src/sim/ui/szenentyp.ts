@@ -42,4 +42,5 @@ export const SZENEN: Record<string, () => Promise<SzenenModul>> = {
   kondensator: () => import("../kondensator/szene"),
   induktion: () => import("../induktion/szene"),
   "franck-hertz": () => import("../franckhertz/szene"),
+  fotoeffekt: () => import("../fotoeffekt/szene"),
 };

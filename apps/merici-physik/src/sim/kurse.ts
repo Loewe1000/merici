@@ -13,6 +13,7 @@ import * as schwingkreis from "./schwingkreis/kurs";
 import * as rc from "./rc/kurs";
 import * as kondensator from "./kondensator/kurs";
 import * as induktion from "./induktion/kurs";
+import * as fotoeffekt from "./fotoeffekt/kurs";
 
 export interface KursEintrag {
   /** Adresse: #/kurs/<id> */
@@ -22,6 +23,9 @@ export interface KursEintrag {
   titel: string;
   beschreibung: string;
   kapitel: KursKapitel[];
+  /** Leitfrage des Kurses und ihre Antwort (aus KursDef) */
+  leitfrage?: string;
+  antwort?: string;
   /** Jahrgang (12 oder 13); 12 und 13 bilden im Aufgaben-Katalog ein Buch („Klasse 12/13“, bookGradeOf) */
   jahrgang: number;
   /** Thema: Kapitel-ID im Aufgaben-Katalog (z. B. „phy12-magfeld“); ohne: noch kein passendes Kapitel */
@@ -36,7 +40,7 @@ const istLevelListe = (v: unknown): v is KursLevel[] => Array.isArray(v) && v.le
 function kurs(id: string, sim: string, titel: string, modul: object, ordnung: { jahrgang: number; thema?: string }): KursEintrag {
   const m = modul as Record<string, unknown>;
   const def = m.KURS as KursDef | undefined;
-  if (def && Array.isArray(def.kapitel)) return { id, sim, titel, beschreibung: def.beschreibung ?? "", kapitel: def.kapitel, ...ordnung, platzhalter: false };
+  if (def && Array.isArray(def.kapitel)) return { id, sim, titel, beschreibung: def.beschreibung ?? "", kapitel: def.kapitel, ...(def.leitfrage ? { leitfrage: def.leitfrage } : {}), ...(def.antwort ? { antwort: def.antwort } : {}), ...ordnung, platzhalter: false };
   const level = Object.entries(m).filter(([n, v]) => n.endsWith("_LEVEL") && istLevelListe(v)).flatMap(([, v]) => v as KursLevel[]);
   const kapitel: KursKapitel[] = level.length ? [{ id: `${id}-erste-level`, titel: "Erste Level", lernziel: "Du probierst die Simulation aus und löst die ersten Aufgaben.", level }] : [];
   return { id, sim, titel, beschreibung: level.length ? "Die ersten Level. Der ganze Kurs folgt." : "", kapitel, ...ordnung, platzhalter: true };
@@ -50,6 +54,7 @@ export const KURSE: KursEintrag[] = [
   kurs("rc", "rc-kreis", "Laden und Entladen eines Kondensators", rc, { jahrgang: 12, thema: "phy12-elfeld" }),
   kurs("kondensator", "kondensator", "Plattenkondensator", kondensator, { jahrgang: 12, thema: "phy12-elfeld" }),
   kurs("induktion", "induktion", "Induktion: Spannung durch Magnetfeld", induktion, { jahrgang: 12, thema: "phy12-induktion" }),
+  kurs("fotoeffekt", "fotoeffekt", "Fotoeffekt: Licht in Portionen", fotoeffekt, { jahrgang: 13 }),
 ];
 
 /** Kurse eines Jahrgangs des Katalogs (12 und 13 zusammen); ohne Angabe (null) alle */

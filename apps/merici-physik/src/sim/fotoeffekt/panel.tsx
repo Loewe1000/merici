@@ -1,27 +1,25 @@
-// Hauptfläche des Fotoeffekts (2D, ohne 3D-Bühne): Aufbau je Versuch (Hallwachs mit Elektroskop, Fotozelle mit Messgeräten, LED-Schaltung),
-// Teilchen-Ansicht (Photonen treffen die Kathode, Elektronen mit Energieverteilung), Kennlinie mit Markierung und Energiebilanz. Rechnet nur mit physik.ts.
-import { useEffect, useRef, useState, type ReactElement } from "react";
+// Anzeige des Fotoeffekts unter der 3D-Bühne (szene.ts): Messgeräte groß (mit Lupe zum Ablesen), Schaltbild bzw. Elektroskop, Teilchen-Ansicht
+// (Photonen treffen die Kathode, Elektronen mit Energieverteilung), Kennlinien mit Energiebilanz. Beim Ablesen (Zustand `ablesen`) stehen keine Zahlen
+// der Spannung und keine Kennlinien da. Rechnet nur mit physik.ts.
+import { useState, type ReactElement } from "react";
 import { RichText } from "../../ui/content/richText";
 import { spektralRgb } from "../kern/welle";
 import { Kurvenbild, type Marke, type Punkte } from "../ui/Kurvenbild";
 import type { PanelProps } from "../ui/panelTyp";
+import { AbleseLupe } from "../ui/AbleseLupe";
+import { lupenFenster } from "../kern/ablese";
 import { useUhr } from "../ui/useUhr";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import {
-  K, ausgeloest, eMaxEv, entladeRate, ereignis, fotostrom, grenzspannung, kathode, ledBegrenzt, ledSpannung, ledStrom, ledVon, lichtFrequenz, linie, normalisiere, photonEv, stromAblesen,
+  K, ausgeloest, eMaxEv, ereignis, fotostrom, grenzspannung, kathode, ledBegrenzt, ledSpannung, ledStrom, ledVon, lichtFrequenz, linie, normalisiere, photonEv, spannungAblesen, stromAblesen,
   uvAmPlatte, type FotoZustand,
 } from "./physik";
+import { elektroskopLadung } from "./elektroskop";
+import "./fotoeffekt.css";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
 const tex = (v: number, stellen: number) => de(v, stellen).replace(",", "{,}");
 const css = (nm: number, hell = 1): string => { const c = spektralRgb(nm * 1e-9); return `rgb(${Math.round(c[0] * 255 * hell)}, ${Math.round(c[1] * 255 * hell)}, ${Math.round(c[2] * 255 * hell)})`; };
-
-/** Ladung des Elektroskops: nimmt mit der Entladerate ab (fester Zeitschritt der Uhr) */
-class Elektroskop {
-  q = 1;
-  constructor(readonly epoche: number) {}
-  schritt(ds: number, rate: number) { this.q *= Math.exp(-rate * ds); if (this.q < 0.002) this.q = 0; }
-}
 
 export default function FotoPanel({ zustand, uhr }: PanelProps) {
   const z = normalisiere(zustand);
@@ -29,29 +27,27 @@ export default function FotoPanel({ zustand, uhr }: PanelProps) {
   const t = uhr.t;
   const [vergleich, setVergleich] = useState(false);
   const [bilanz, setBilanz] = useState(false);
-
-  const rateRef = useRef(0);
-  rateRef.current = entladeRate(z);
-  const el = useRef<Elektroskop | null>(null);
-  const keyEl = `${uhr.epoche}|${z.negativ}|${z.versuch}`;
-  const letzterKey = useRef("");
-  if (!el.current || letzterKey.current !== keyEl) { el.current = new Elektroskop(uhr.epoche); letzterKey.current = keyEl; }
-  useEffect(() => {
-    uhr.schritt = (ds) => el.current?.schritt(ds, rateRef.current);
-    return () => { uhr.schritt = null; };
-  }, [uhr]);
+  const liest = z.ablesen === 1;
+  const q = z.versuch === 0 ? elektroskopLadung(uhr, z) : 1;
 
   return (
     <div className="sim-panel s6">
+      {z.versuch !== 0 && (
+        <section className="sp-karte" aria-labelledby="ft-messer">
+          <h3 id="ft-messer">Messgeräte</h3>
+          <Messgeraete z={z} />
+        </section>
+      )}
+
       <section className="sp-karte" aria-labelledby="ft-aufbau">
-        <h3 id="ft-aufbau">{z.versuch === 0 ? "Hallwachs-Versuch" : z.versuch === 1 ? "Fotozelle mit Gegenspannung" : "LED-Schaltung"}</h3>
-        {z.versuch === 0 && <HallwachsBild z={z} q={el.current.q} t={t} />}
+        <h3 id="ft-aufbau">{z.versuch === 0 ? "Elektroskop mit Zinkplatte" : "Schaltbild"}</h3>
+        {z.versuch === 0 && <HallwachsBild z={z} q={q} t={t} />}
         {z.versuch === 1 && <FotozelleBild z={z} />}
         {z.versuch === 2 && <LedBild z={z} />}
         {z.versuch === 0 && <ZeitSteuerung uhr={uhr} schritt={0.2} extra={null} />}
         {z.versuch === 0 && (
           <p className="sp-hinweis" role="status" aria-live="polite">
-            {el.current.q < 0.02 ? "Das Elektroskop ist entladen. Mit „Neustart“ lädst du es neu auf." : el.current.q < 0.98 ? "Der Zeiger sinkt: Das Elektroskop verliert Ladung." : "Der Zeiger ist weit ausgeschlagen: Das Elektroskop ist geladen."}
+            {q < 0.02 ? "Das Elektroskop ist entladen. Mit „Neustart“ lädst du es neu auf." : q < 0.98 ? "Der Zeiger sinkt: Das Elektroskop verliert Ladung." : "Der Zeiger ist weit ausgeschlagen: Das Elektroskop ist geladen."}
           </p>
         )}
       </section>
@@ -61,15 +57,15 @@ export default function FotoPanel({ zustand, uhr }: PanelProps) {
           <h3 id="ft-teilchen">Teilchen-Ansicht</h3>
           <TeilchenBild z={z} t={t} />
           <ZeitSteuerung uhr={uhr} schritt={0.2} />
-          <p className="sp-hinweis"><RichText text="Ein Photon ist keine kleine Kugel, sondern eine Portion Lichtenergie $E = h \cdot f$. Die Kugeln im Bild zeigen nur, wo eine Portion ankommt. Hat ein Photon genug Energie, löst es mit einer Wahrscheinlichkeit von etwa 55 Prozent ein Elektron aus (ein grauer Ring bedeutet: nichts passiert); es gibt seine Energie dabei auf einmal an ein einziges Elektron ab. Die Elektronen haben verschieden viel Energie, die meisten weniger als $E_{\mathrm{max}}$. Nur die schnellsten kommen gegen das Gegenfeld an." /></p>
+          <p className="sp-hinweis"><RichText text="Die Kugeln zeigen, wo eine Portion Licht ankommt. Löst sie ein Elektron aus, fliegt es mit mehr oder weniger Energie los, ein grauer Ring heißt: nichts passiert." /></p>
         </section>
       )}
 
-      {z.versuch === 1 && (
+      {z.versuch === 1 && !liest && (
         <section className="sp-karte" aria-labelledby="ft-kennlinie">
           <h3 id="ft-kennlinie">Strom über der Gegenspannung</h3>
           <Kennlinie z={z} vergleich={vergleich} />
-          <div className="sp-knoepfe" role="group" aria-label="Darstellung">
+          <div className="sp-knoepfe nach-vorhersage" role="group" aria-label="Darstellung">
             <button type="button" className={"sp-knopf" + (vergleich ? " gewaehlt" : "")} aria-pressed={vergleich} onClick={() => setVergleich(!vergleich)}>Vergleich mit halber Helligkeit</button>
             <button type="button" className={"sp-knopf" + (bilanz ? " gewaehlt" : "")} aria-pressed={bilanz} onClick={() => setBilanz(!bilanz)}>Energiebilanz zeigen</button>
           </div>
@@ -77,14 +73,48 @@ export default function FotoPanel({ zustand, uhr }: PanelProps) {
         </section>
       )}
 
-      {z.versuch === 2 && (
+      {z.versuch === 2 && !liest && (
         <section className="sp-karte" aria-labelledby="ft-led">
           <h3 id="ft-led">Kennlinie der LED</h3>
           <LedKennlinie z={z} />
-          <p className="sp-hinweis"><RichText text="Die LED leuchtet erst, wenn die Spannung groß genug ist, damit die Elektronen beim Übergang so viel Energie abgeben können wie ein Photon des abgestrahlten Lichts hat. Bei der Einsatzspannung $U_{\mathrm{E}}$ setzt der Strom ein." /></p>
+          <p className="sp-hinweis"><RichText text="Unterhalb einer bestimmten Spannung fließt praktisch kein Strom. Die Einsatzspannung $U_{\mathrm{E}}$ liest du dort ab, wo die LED gerade eben leuchtet." /></p>
         </section>
       )}
     </div>
+  );
+}
+
+/** Die Anzeigen der Geräte groß. Beim Ablesen zeigt die Fotozelle den Spannungsmesser als vergrößerte Skala mit Zeiger statt einer Zahl */
+function Messgeraete({ z }: { z: FotoZustand }) {
+  const liest = z.ablesen === 1;
+  if (z.versuch === 1) {
+    const I = stromAblesen(fotostrom(z));
+    const u = spannungAblesen(z);
+    return (
+      <>
+        <div className="sp-kasten" aria-label="Anzeigen">
+          <div><b>Strom am Messverstärker</b><RichText text={`$I = ${tex(I, 3)}\\,\\mathsf{nA}$`} /></div>
+          {!liest && <div><b>Gegenspannung</b><RichText text={`$U_{\\mathrm{G}} = ${tex(u, 2)}\\,\\mathsf{V}$`} /></div>}
+        </div>
+        {liest && (
+          <>
+            <p className="sp-hinweis">Spannungsmesser, Skala vergrößert. Die Striche haben den Abstand 0,02 V.</p>
+            <AbleseLupe fenster={lupenFenster(u, 0.3, K.ucMin, K.ucMax, 0.02)} teil={0.02} zahlenJe={5} skalaVon={K.ucMin} marke={u} einheit="V" markenName="Zeiger" beschreibung="Vergrößerter Ausschnitt der Skala des Spannungsmessers mit Zeiger" />
+          </>
+        )}
+      </>
+    );
+  }
+  const I = ledStrom(z);
+  const u = z.ablesefehler ? spannungAblesen(z) : ledSpannung(z);
+  return (
+    <>
+      <svg className="sp-svg" viewBox="0 0 440 112" role="img" aria-label={`Zwei Vielfachmessgeräte. Spannung an der LED ${de(u, 2)} Volt, Strom ${de(I, I < 9.995 ? 2 : 1)} Milliampere${ledBegrenzt(z) ? ", die Strombegrenzung der Quelle greift" : ""}.`}>
+        <Anzeige x={20} y={36} w={190} text={de(u, 2)} einheit="V" titel="Spannung an der LED" />
+        <Anzeige x={230} y={36} w={190} text={de(I, I < 9.995 ? 2 : 1)} einheit="mA" titel="Stromstärke" />
+        {ledBegrenzt(z) && <text x={325} y={104} textAnchor="middle" className="t19" style={{ fill: "#b45309" }}>Strom begrenzt</text>}
+      </svg>
+    </>
   );
 }
 
@@ -129,7 +159,6 @@ function HallwachsBild({ z, q, t }: { z: FotoZustand; q: number; t: number }) {
       {z.glas && <text x={glasX + 1} y={146} textAnchor="middle" className="t19">Glas</text>}
       {elektronen.map((e, i) => <circle key={"e" + i} cx={e.x} cy={e.y} r={4.5} fill="#2563eb" opacity={e.a} />)}
       {zurueck.map((e, i) => <circle key={"r" + i} cx={e.x} cy={e.y} r={4.5} fill="#2563eb" opacity={0.85} />)}
-      {uv && <text x={196} y={176} className="t19">{z.negativ ? "Elektronen verlassen die Platte" : "Elektronen kehren zurück"}</text>}
       <text x={196} y={210} className="t19" style={{ fill: "var(--muted)" }}>Zeigerausschlag = Ladung</text>
     </svg>
   );
@@ -142,8 +171,8 @@ function Anzeige({ x, y, w, text, einheit, titel }: { x: number; y: number; w: n
   return (
     <g>
       <rect x={x} y={y} width={w} height={42} rx={6} fill="#10151b" stroke="#4b5563" strokeWidth={2} />
-      <text x={x + w - 8} y={y + 28} textAnchor="end" style={{ fill: "#8ef0b0", fontFamily: "ui-monospace, Menlo, monospace" }} className="t20">{text}</text>
-      <text x={x + 6} y={y + 15} style={{ fill: "#9aa3ae" }} className="t19">{einheit}</text>
+      <text x={x + w - 52} y={y + 28} textAnchor="end" style={{ fill: "#8ef0b0", fontFamily: "ui-monospace, Menlo, monospace" }} className="t20">{text}</text>
+      <text x={x + w - 44} y={y + 28} style={{ fill: "#9aa3ae" }} className="t19">{einheit}</text>
       <text x={x + w / 2} y={y - 6} textAnchor="middle" className="t19">{titel}</text>
     </g>
   );
@@ -151,30 +180,40 @@ function Anzeige({ x, y, w, text, einheit, titel }: { x: number; y: number; w: n
 
 function FotozelleBild({ z }: { z: FotoZustand }) {
   const lin = linie(z);
-  const I = stromAblesen(fotostrom(z));
   const farbe = css(lin.nm);
+  const geraet = (x: number, y: number, zeichen: string) => (
+    <g>
+      <circle cx={x} cy={y} r={19} fill="var(--surface)" stroke="var(--ink)" strokeWidth={2} />
+      <text x={x} y={y + 7} textAnchor="middle" className="t19">{zeichen}</text>
+    </g>
+  );
   return (
-    <svg className="sp-svg" viewBox="0 0 460 320" role="img" aria-label={`Fotozelle mit ${kathode(z).name}-Kathode, beleuchtet mit der Linie bei ${lin.nm} Nanometer. Gegenspannung ${de(z.Uc, 2)} Volt, Fotostrom ${de(I, 3)} Nanoampere.`}>
-      <text x={10} y={24} className="t19" style={{ fill: "var(--muted)" }}>Linie: {lin.name}, {de(lin.nm, 1)} nm</text>
-      <rect x={8} y={118} width={60} height={44} rx={6} fill="#6d28d9" stroke="#10151b" strokeWidth={2} />
-      <text x={38} y={186} textAnchor="middle" className="t19">Lampe</text>
-      <rect x={86} y={110} width={10} height={60} fill={farbe} stroke="#10151b" strokeWidth={1.5} />
-      <text x={91} y={100} textAnchor="middle" className="t19">Filter</text>
-      <ellipse cx={240} cy={140} rx={104} ry={62} fill="#cfe8ff" fillOpacity={0.18} stroke="#4b5563" strokeWidth={2.5} />
-      <path d="M 168 100 Q 154 140 168 180" fill="none" stroke="#8a8f98" strokeWidth={8} strokeLinecap="round" />
-      <text x={160} y={212} textAnchor="end" className="t19">Kathode</text>
-      <line x1={312} y1={110} x2={312} y2={170} stroke="#4b5563" strokeWidth={5} />
-      <text x={324} y={196} className="t19">Anode</text>
-      {[0, 1, 2].map((i) => <line key={i} x1={100} y1={128 + i * 12} x2={158} y2={112 + i * 28} stroke={farbe} strokeWidth={3} strokeDasharray="6 4" />)}
-      <polyline points="312,170 312,274 270,274" fill="none" stroke="var(--ink)" strokeWidth={2} />
-      <polyline points="168,180 168,274 210,274" fill="none" stroke="var(--ink)" strokeWidth={2} />
-      <line x1={210} y1={260} x2={210} y2={288} stroke="var(--ink)" strokeWidth={3} /><line x1={220} y1={266} x2={220} y2={282} stroke="var(--ink)" strokeWidth={5} />
-      <line x1={210} y1={274} x2={220} y2={274} stroke="var(--ink)" strokeWidth={2} /><line x1={220} y1={274} x2={270} y2={274} stroke="var(--ink)" strokeWidth={2} />
-      <polyline points="312,110 312,76" fill="none" stroke="var(--ink)" strokeWidth={2} />
-      <polyline points="250,56 168,56 168,98" fill="none" stroke="var(--ink)" strokeWidth={2} />
-      <text x={240} y={312} textAnchor="middle" className="t19">{z.Uc > 0 ? "Quelle, bremst die Elektronen" : z.Uc < 0 ? "Quelle, beschleunigt die Elektronen" : "Quelle, keine Spannung"}</text>
-      <Anzeige x={250} y={34} w={130} text={de(I, 3)} einheit="nA" titel="Strom" />
-      <Anzeige x={322} y={236} w={128} text={de(z.Uc, 2)} einheit="V" titel="Spannung" />
+    <svg className="sp-svg" viewBox="0 0 460 320" role="img" aria-label={`Schaltbild der Fotozelle mit ${kathode(z).name}-Kathode, beleuchtet mit der Linie bei ${lin.nm} Nanometer. Strommesser in Reihe, Spannungsmesser parallel zur Spannungsquelle.`}>
+      <text x={10} y={24} className="t19" style={{ fill: "var(--muted)" }}>Linie: {lin.name}, {de(lin.nm, 1)} nm, Kathode: {kathode(z).name}</text>
+      <rect x={8} y={98} width={60} height={44} rx={6} fill="#6d28d9" stroke="#10151b" strokeWidth={2} />
+      <text x={38} y={166} textAnchor="middle" className="t19">Lampe</text>
+      <rect x={86} y={90} width={10} height={60} fill={farbe} stroke="#10151b" strokeWidth={1.5} />
+      <text x={91} y={80} textAnchor="middle" className="t19">Filter</text>
+      <ellipse cx={240} cy={120} rx={104} ry={60} fill="#cfe8ff" fillOpacity={0.18} stroke="#4b5563" strokeWidth={2.5} />
+      <path d="M 168 80 Q 154 120 168 160" fill="none" stroke="#8a8f98" strokeWidth={8} strokeLinecap="round" />
+      <text x={158} y={196} textAnchor="end" className="t19">Kathode</text>
+      <line x1={312} y1={90} x2={312} y2={150} stroke="#4b5563" strokeWidth={5} />
+      <text x={326} y={172} className="t19">Anode</text>
+      {[0, 1, 2].map((i) => <line key={i} x1={100} y1={108 + i * 12} x2={158} y2={92 + i * 28} stroke={farbe} strokeWidth={3} strokeDasharray="6 4" />)}
+      <polyline points="312,150 312,240 252,240" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      <polyline points="168,160 168,240 196,240" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      {/* Spannungsquelle (einstellbar) */}
+      <line x1={218} y1={226} x2={218} y2={254} stroke="var(--ink)" strokeWidth={3} /><line x1={230} y1={232} x2={230} y2={248} stroke="var(--ink)" strokeWidth={5} />
+      <line x1={196} y1={240} x2={218} y2={240} stroke="var(--ink)" strokeWidth={2} /><line x1={230} y1={240} x2={252} y2={240} stroke="var(--ink)" strokeWidth={2} />
+      <path d="M 206 262 L 244 222" stroke="var(--ink)" strokeWidth={2} /><path d="M 244 222 l -9 3 m 9 -3 l -2 9" stroke="var(--ink)" strokeWidth={2} fill="none" />
+      {/* Spannungsmesser parallel */}
+      <polyline points="182,240 182,290 205,290" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      <polyline points="268,240 268,290 243,290" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      {geraet(224, 290, "V")}
+      {/* Strommesser in Reihe zwischen Anode und Kathode */}
+      <polyline points="312,90 312,52 262,52" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      <polyline points="224,52 168,52 168,80" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      {geraet(243, 52, "A")}
     </svg>
   );
 }
@@ -269,25 +308,29 @@ function Energiebilanz({ z }: { z: FotoZustand }) {
 function LedBild({ z }: { z: FotoZustand }) {
   const led = ledVon(z);
   const I = ledStrom(z);
-  const U = ledSpannung(z);
-  const begrenzt = ledBegrenzt(z);
   const glimmen = Math.max(0, Math.min(1, Math.log10(Math.max(I, 1e-6) / 0.02) / 2.2));
   const farbe = css(led.nm);
   return (
-    <svg className="sp-svg" viewBox="0 0 460 250" role="img" aria-label={`Schaltung: Quelle, ${led.name}e LED und Strommesser in Reihe. Spannung ${de(U, 2)} Volt, Strom ${de(I, 3)} Milliampere${begrenzt ? ", die Strombegrenzung der Quelle greift" : ""}. Die LED ${glimmen > 0.15 ? "leuchtet" : "ist dunkel"}.`}>
-      <polyline points="70,70 70,40 190,40" fill="none" stroke="var(--ink)" strokeWidth={2} />
-      <polyline points="260,40 400,40 400,210 70,210 70,130" fill="none" stroke="var(--ink)" strokeWidth={2} />
+    <svg className="sp-svg" viewBox="0 0 460 250" role="img" aria-label={`Schaltbild: Quelle, Vorwiderstand, ${led.name}e LED und Strommesser in Reihe, Spannungsmesser parallel zur LED. Die LED ${glimmen > 0.05 ? "leuchtet" : "ist dunkel"}.`}>
+      <polyline points="70,70 70,40 120,40" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      <rect x={120} y={30} width={48} height={20} fill="var(--surface)" stroke="var(--ink)" strokeWidth={2} />
+      <polyline points="168,40 205,40" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      <polyline points="240,40 400,40 400,100" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      <polyline points="400,140 400,210 70,210 70,130" fill="none" stroke="var(--ink)" strokeWidth={2} />
       <line x1={50} y1={92} x2={90} y2={92} stroke="var(--ink)" strokeWidth={3} /><line x1={58} y1={108} x2={82} y2={108} stroke="var(--ink)" strokeWidth={5} />
       <line x1={70} y1={70} x2={70} y2={92} stroke="var(--ink)" strokeWidth={2} /><line x1={70} y1={108} x2={70} y2={130} stroke="var(--ink)" strokeWidth={2} />
       <text x={100} y={105} className="t19">Quelle</text>
-      {glimmen > 0 && <circle cx={225} cy={40} r={34} fill={farbe} opacity={0.08 + 0.55 * glimmen} />}
+      {glimmen > 0 && <circle cx={222} cy={40} r={34} fill={farbe} opacity={0.08 + 0.55 * glimmen} />}
       <polygon points="205,22 205,58 240,40" fill="var(--surface)" stroke="var(--ink)" strokeWidth={2.5} />
       <line x1={240} y1={20} x2={240} y2={60} stroke="var(--ink)" strokeWidth={3} />
-      <circle cx={225} cy={40} r={12} fill={farbe} opacity={glimmen} />
-      <text x={225} y={92} textAnchor="middle" className="t19">LED ({led.name})</text>
-      <Anzeige x={300} y={140} w={120} text={de(I, I < 10 ? 3 : 1)} einheit="mA" titel="Strommesser" />
-      <Anzeige x={150} y={150} w={120} text={de(U, 2)} einheit="V" titel="Spannungsmesser" />
-      {begrenzt && <text x={360} y={236}textAnchor="middle" className="t19" style={{ fill: "#b45309" }}>Strom begrenzt</text>}
+      <circle cx={222} cy={40} r={11} fill={farbe} opacity={glimmen} />
+      <text x={222} y={160} textAnchor="middle" className="t19">LED ({led.name})</text>
+      <polyline points="186,40 186,110 206,110" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      <polyline points="260,40 260,110 242,110" fill="none" stroke="var(--ink)" strokeWidth={2} />
+      <circle cx={224} cy={110} r={19} fill="var(--surface)" stroke="var(--ink)" strokeWidth={2} />
+      <text x={224} y={117} textAnchor="middle" className="t19">V</text>
+      <circle cx={400} cy={120} r={20} fill="var(--surface)" stroke="var(--ink)" strokeWidth={2} />
+      <text x={400} y={127} textAnchor="middle" className="t19">A</text>
     </svg>
   );
 }

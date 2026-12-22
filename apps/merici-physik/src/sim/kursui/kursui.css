@@ -227,8 +227,9 @@ p.kurs-rueck { display: block; }
 .kurs-aktionen-hinweis { flex-basis: 100%; font-size: .85rem; color: var(--muted); }
 
 .kurs-kapitel { gap: 6px; }
-.kurs-kapitel-kopf { align-items: baseline; flex-wrap: nowrap; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+.kurs-kapitel-kopf { align-items: baseline; justify-content: flex-start; flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
 .kurs-kapitel-kopf h2 { font-size: 1.2rem; overflow-wrap: anywhere; }
+.kurs-kapitel-kopf .kurs-zaehler { margin-left: auto; }
 .kurs-zaehler { flex: none; font-weight: 500; font-size: .88rem; color: var(--muted); }
 .kurs-levels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 24px; }
 @media (min-width: 900px) { .kurs-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -247,3 +248,27 @@ a.kurs-level-kachel:focus-visible { outline: 3px solid var(--focus); outline-off
 .kurs-level-kachel.gesperrt { color: var(--muted); cursor: default; }
 .kurs-level-kachel.gesperrt .kurs-level-titel { font-weight: 500; }
 .kurs-level-sperre { font-size: .85rem; line-height: 1.3; color: var(--muted); }
+
+/* ---------- Roter Faden: Leitfrage, Kapitelfragen, Fazit, Anknüpfung, Messplan ---------- */
+.kurs-leitfrage { margin: 0; max-width: 34ch; font-size: 1.55rem; font-weight: 600; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; }
+@media (max-width: 599px) { .kurs-leitfrage { font-size: 1.3rem; } }
+.kurs-antwort { padding: 10px 14px; border-radius: 12px; border: 2px solid var(--good); background: var(--good-soft); color: var(--ink); line-height: 1.5; }
+.kurs-antwort p { margin: 0; }
+.kurs-antwort p + p { margin-top: 6px; }
+.kurs-antwort .kurs-antwort-frage { font-weight: 700; }
+.kurs-kapitelfrage { flex-basis: 100%; margin: 0; color: var(--muted); line-height: 1.4; }
+.kurs-ea { flex: none; align-self: center; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); font-size: .78rem; font-weight: 650; white-space: nowrap; }
+.kurs-fazit { margin: 0; padding: 8px 12px; border-left: 4px solid var(--good); border-radius: 4px 10px 10px 4px; background: var(--good-soft); line-height: 1.45; }
+.kurs-anknuepfung { margin: 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--accent); color: var(--muted); line-height: 1.45; }
+.kurs-schluss { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; line-height: 1.5; }
+.kurs-schluss > p { margin: 0; }
+.erkl-weiter .kurs-schluss { margin-bottom: 12px; }
+.kurs-plan-frage { display: flex; flex-direction: column; gap: 8px; }
+.labor-antwort .kurs-plan { gap: 14px; }
+/* Messplan: Der Antwortbereich darf schrumpfen und scrollt innen, statt die ganze Spalte zu verlängern */
+.labor[data-form] .labor-antwort.nach-inhalt.gross:has(> .kurs-plan) { flex-shrink: 1; }
+/* der Knopf bleibt im Antwortbereich unten stehen, auch wenn die Fragen scrollen */
+.kurs-plan > .button { flex: none; position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 12px var(--surface-2); }
+.kurs-plan-erklaerung { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--bad-soft); line-height: 1.45; scroll-margin-bottom: 84px; }
+.kurs-plan-fest { line-height: 1.45; }
+.kurs-plan-fest ul { margin: 4px 0 0; padding-left: 1.2em; }

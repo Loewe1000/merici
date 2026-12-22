@@ -12,6 +12,7 @@ import type { KursEintrag } from "../kurse";
 import { aktualisiere, folgeLevel, type LevelStand } from "./fortschritt";
 import { fortschrittSpeicher } from "./speicher";
 import { Auswahl } from "./Auswahl";
+import { Kapitelschluss } from "./Kapitelschluss";
 import { erklaerAusEntwurf, erklaerEntwurf } from "./entwurf";
 import { leseEntwurf } from "./serverSpeicher";
 import { useEntwurf } from "./useEntwurf";
@@ -36,7 +37,7 @@ function Absaetze({ text }: { text: string }) {
   return <>{teile}</>;
 }
 
-function Block({ b }: { b: ErklaerBlock }) {
+export function Block({ b }: { b: ErklaerBlock }) {
   switch (b.typ) {
     case "text":
       return <div className="erkl-text"><Absaetze text={b.text} /></div>;
@@ -119,6 +120,7 @@ export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fa
           <h1>{level.titel}</h1>
           {alt?.geschafft && <span className="kurs-schon-schild"><Check size={14} aria-hidden="true" /> schon geschafft</span>}
         </header>
+        {level.anknuepfung && <p className="kurs-anknuepfung"><RichText text={level.anknuepfung} /></p>}
         {level.bloecke.map((b, i) => <Block key={i} b={b} />)}
 
         <section className="erkl-pruefen" aria-labelledby="erkl-pruefen-h">
@@ -146,6 +148,7 @@ export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fa
 
         {geschafft && (
           <section ref={fertigEl} className="erkl-weiter" aria-label="Weiter">
+            <Kapitelschluss kurs={kurs} levelId={level.id} />
             <div className="kurs-knoepfe">
               {folge
                 ? <a className="button primary big" href={`#/kurs/${kurs.id}/${folge}`}>Nächstes Level <ArrowRight size={20} aria-hidden="true" /></a>

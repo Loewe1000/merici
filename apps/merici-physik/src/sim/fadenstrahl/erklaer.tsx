@@ -66,7 +66,7 @@ export function KreisbahnWidget() {
         <ErklaerRegler label="Spulenstrom $I$ =" wert={strom} text={`${de(strom, 1)} A`} min={1.5} max={3} schritt={0.5} onChange={setStrom} />
       </div>
       <ul className="sp-werte erkl-werte">
-        <li><span className="sp-bez"><RichText text="Geschwindigkeit aus $e \cdot U_{B} = \frac{1}{2} \cdot m \cdot v^{2}$" /></span><RichText text={`$v = ${zehn(v, 2)}\\,${MS}$`} /></li>
+        <li><span className="sp-bez">Geschwindigkeit der Elektronen</span><RichText text={`$v = ${zehn(v, 2)}\\,${MS}$`} /></li>
         <li><span className="sp-bez">Feld der Spulen, proportional zu <RichText text="$I$" /></span><RichText text={`$B = ${tex(B * 1000, 2)}\\,\\mathsf{mT}$`} /></li>
         <li><span className="sp-bez"><RichText text="Radius aus $r = \frac{m \cdot v}{e \cdot B}$" /></span><RichText text={`$r = ${tex(r, 2)}\\,\\mathsf{cm}$`} /></li>
       </ul>
@@ -128,7 +128,7 @@ export function EmWidget() {
       </div>
       <p className="erkl-zeile"><RichText text={`Das Feld ist $B = ${tex(B * 1000, 2)}\\,\\mathsf{mT}$. Du liest den Radius an der Skala auf $1\\,\\mathsf{mm}$ genau ab: $r = ${tex(rLies, 1)}\\,\\mathsf{cm}$.`} /></p>
       <div className="erkl-rechnung">
-        <MathView tex={`\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}} = \\frac{2 \\cdot ${uV}\\,\\mathsf{V}}{(${tex(rLies / 100, 3)}\\,\\mathsf{m})^{2} \\cdot (${tex(B * 1000, 2)}\\,\\mathsf{mT})^{2}}`} align="left" />
+        <MathView tex={`\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}} = \\frac{2 \\cdot ${uV}\\,\\mathsf{V}}{(${tex(rLies / 100, 3)}\\,\\mathsf{m})^{2} \\cdot (${tex(B * 1000, 2)} \\cdot 10^{-3}\\,\\mathsf{T})^{2}}`} align="left" />
         <MathView tex={`\\frac{e}{m} = ${zehn(em, 2)}\\,\\frac{\\mathsf{C}}{\\mathsf{kg}}`} align="left" />
       </div>
       <p className="erkl-zeile"><RichText text={`Der Literaturwert ist $1{,}76 \\cdot 10^{11}\\,\\frac{\\mathsf{C}}{\\mathsf{kg}}$. Dein Wert liegt um ${de(Math.abs(abw), 1)} % ${abw >= 0 ? "darüber" : "darunter"}.${klein ? " Bei einem so kleinen Kreis macht die Rundung auf 1 mm relativ viel aus." : ""}`} /></p>

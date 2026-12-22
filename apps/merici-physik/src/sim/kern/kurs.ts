@@ -59,6 +59,12 @@ export interface KursLevel {
   sim: string;
   /** Aufgabentext für das Kind (Du-Form) */
   aufgabe: string;
+  /** Höchstens zwei kurze Sätze, die aus dem vorigen Schritt folgen; stehen leicht abgesetzt über der Aufgabe (höchstens 220 Zeichen) */
+  anknuepfung?: string;
+  /** Messauftrag wie im Praktikum: eigener Knopf „Selbst messen“ auf der Übersicht und kleines Symbol in der Levelliste */
+  messauftrag?: boolean;
+  /** 1 bis 3 Fragen zum Messplan VOR dem Messen: Bis alle richtig beantwortet sind, sind die Regler gesperrt. `erklaerung` erscheint bei falscher Wahl */
+  messplan?: Auswahl[];
   setup: LevelSetup;
   ziel: Ziel;
   /** drei Tipps, vom Allgemeinen zum Konkreten */
@@ -108,6 +114,8 @@ export interface ErklaerLevel {
   id: string;
   titel: string;
   lernziel?: string;
+  /** wie KursLevel.anknuepfung: erster Satz der Seite */
+  anknuepfung?: string;
   bloecke: ErklaerBlock[];
   /** 1 bis 2 Abschlussfragen; alle richtig = geschafft */
   fragen: Auswahl[];
@@ -124,12 +132,22 @@ export interface KursKapitel {
   titel: string;
   /** Lernziel des Kapitels in einem Satz */
   lernziel: string;
+  /** Teilfrage auf dem Weg zur Leitfrage */
+  frage?: string;
+  /** 1 bis 2 Sätze: was jetzt geklärt ist und was offen bleibt; erscheint nach dem geschafften Kapitel */
+  fazit?: string;
+  /** „eA“: Kapitel nur für erhöhtes Niveau (kleines Schild). Ohne Angabe oder „gA“: für alle */
+  niveau?: "gA" | "eA";
   level: KursSchritt[];
 }
 
 /** Inhalt eines Kurses: geordnete Kapitel mit Leveln. Der Titel steht im Register (src/sim/kurse.ts), der Inhalt in <sim>/kurs.ts als `KURS` */
 export interface KursDef {
   beschreibung?: string;
+  /** Die Frage, die der Kurs beantwortet; steht groß auf der Übersicht. Mit ihr müssen Antwort, Kapitelfragen, Fazite, Anknüpfungen und ein Messauftrag vorhanden sein (kurse.selftest.ts) */
+  leitfrage?: string;
+  /** Antwort auf die Leitfrage in 2 bis 4 Sätzen */
+  antwort?: string;
   kapitel: KursKapitel[];
 }
 
@@ -294,6 +312,9 @@ export function pruefeMessreihe(level: KursLevel, tabelle: Messtabelle): Pruefun
   return { ok, meldung: ok ? "Die Messreihe reicht." : `Bisher ${n} von ${z.n} Messwerten: ${z.beschreibung}.`, teile: [{ text: `${z.beschreibung} (${n < z.n ? `${n} von ${z.n}` : `${n} Messwerte, ${z.n} nötig`})`, ok }] };
 }
 
+/** Sind alle Fragen des Messplans richtig beantwortet? */
+export const messplanStimmt = (messplan: Auswahl[], wahl: (number | null)[]): boolean => messplan.every((a, i) => wahl[i] === a.richtig);
+
 const gueltig = (a: Auswahl, i: number | undefined): i is number => typeof i === "number" && Number.isInteger(i) && i >= 0 && i < a.optionen.length;
 
 export function pruefeVorhersage(level: KursLevel, def: SimDef, e: Eingabe): Pruefung {
@@ -373,6 +394,7 @@ export function levelHinweise(level: KursLevel): string[] {
   const z = level.ziel;
   return [
     ...auswahlHinweise(level.verstaendnis, "Verständnisfrage"),
+    ...(level.messplan ?? []).flatMap((a, i) => auswahlHinweise(a, `Messplan ${i + 1}`)),
     ...(z.typ === "vorhersage" ? [...auswahlHinweise(z.vorhersage, "Vorhersage"), ...auswahlHinweise(z.begruendung, "Begründung")] : []),
     ...(z.typ === "fehlersuche" ? auswahlHinweise(z.ursache, "Ursache") : []),
   ];
@@ -393,6 +415,10 @@ export function levelFehler(level: KursLevel, def: SimDef): string[] {
   const f: string[] = [];
   const z = level.ziel;
   f.push(...auswahlFehler(level.verstaendnis, "Verständnisfrage"));
+  if (level.messplan) {
+    if (level.messplan.length < 1 || level.messplan.length > 3) f.push("Messplan: 1 bis 3 Fragen");
+    level.messplan.forEach((a, i) => f.push(...auswahlFehler(a, `Messplan ${i + 1}`)));
+  }
   if (z.typ === "vorhersage") f.push(...auswahlFehler(z.vorhersage, "Vorhersage"), ...auswahlFehler(z.begruendung, "Begründung"));
   if (z.typ === "fehlersuche") f.push(...auswahlFehler(z.ursache, "Ursache"));
   if (z.typ === "messreihe" || z.typ === "kontrollreihe") {
