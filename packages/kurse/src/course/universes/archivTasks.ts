@@ -236,7 +236,7 @@ const existing: Spec[] = [
     tips: [
       "Eine Gruppe besteht aus allen Zeilen mit demselben Wert. COUNT(*) zählt die Zeilen jeder Gruppe.",
       "GROUP BY steht hinter FROM und nennt die Spalte, deren Werte die Gruppen bilden.",
-      "SELECT gehege_id, COUNT(*) FROM tiere GROUP BY …",
+      "SELECT …, COUNT(*) FROM tiere GROUP BY …",
     ],
     check: {
       prompt:
@@ -524,7 +524,7 @@ const added: Spec[] = [
     tips: [
       "DISTINCT entfernt doppelte Zeilen aus dem Ergebnis. Ohne DISTINCT bekommst du eine Zeile pro Fütterung.",
       "Gesucht ist eine Zeile pro Sorte. DISTINCT steht direkt hinter SELECT.",
-      "SELECT DISTINCT … FROM fuetterungen",
+      "SELECT DISTINCT … FROM …",
     ],
     check: {
       prompt:
@@ -681,7 +681,7 @@ const added: Spec[] = [
     tips: [
       "Eine Gruppe besteht aus allen Zeilen mit demselben Wert in einer Spalte. Nach welcher Spalte sollen die Zeilen zusammengefasst werden?",
       "Die Spalte, nach der du gruppierst, darf neben dem Aggregat in SELECT stehen.",
-      "SELECT art, AVG(tagesration) FROM tiere GROUP BY …",
+      "SELECT …, AVG(…) FROM tiere GROUP BY …",
     ],
     check: {
       prompt:
@@ -743,7 +743,7 @@ const added: Spec[] = [
     tips: [
       "COUNT(art) zählt jede Zeile, in der art gefüllt ist, auch Wiederholungen.",
       "DISTINCT steht in der Klammer von COUNT.",
-      "SELECT gehege_id, COUNT(DISTINCT …) FROM tiere GROUP BY gehege_id",
+      "SELECT …, COUNT(DISTINCT …) FROM … GROUP BY …",
     ],
     check: {
       prompt: "Was zählt COUNT(DISTINCT art) in einer Gruppe?",
@@ -1046,7 +1046,7 @@ const added: Spec[] = [
     title: "Gehege und ihre Tiere",
     subtitle: "ER-Diagramm lesen: Kardinalitäten",
     description:
-      "Das ER-Modell zeigt, wie die Tabellen zusammenhängen: Lies ab, wie viele Tiere zu einem Gehege gehören können und welche Spalte beide verbindet. Gib den Namen jedes Geheges und die Zahl seiner Tiere aus, nur bei mindestens 5 Tieren (Spaltenname frei wählbar).",
+      "Lies im ER-Modell ab, wie viele Tiere zu einem Gehege gehören können, und sieh unter „Als Tabellen umgesetzt“ nach, welche Spalte beide verbindet. Gib den Namen jedes Geheges und die Zahl seiner Tiere aus, nur bei mindestens 5 Tieren (Spaltenname frei wählbar).",
     concept: "Kardinalität 1:n lesen und belegen",
     difficulty: 3,
     version: 2,
@@ -1093,16 +1093,15 @@ const added: Spec[] = [
     ],
     check: {
       prompt:
-        "Name und Adresse eines Paten stehen nur in patenschaften. Seine letzte Patenschaft wird gelöscht. Was passiert?",
-      answer:
-        "Name und Adresse des Paten gehen mit der Zeile verloren.",
+        "Die Paten bekommen eine eigene Tabelle. Welche Angabe taugt dort als Primärschlüssel?",
+      answer: "Eine eigene Spalte pate_id, weil sie nie doppelt vorkommt.",
       distractors: [
-        "Der Pate bleibt gespeichert, nur die tier_id wird leer.",
-        "Die Adresse steht danach doppelt und kann sich widersprechen.",
+        "Die Spalte mit dem Namen, weil jeder Pate nur einen hat.",
+        "Die Spalte mit der Adresse, an der jeder Pate wohnt.",
       ],
       explanation:
-        "Das heißt Löschanomalie: Mit einer Zeile verschwindet mehr, als gelöscht werden sollte. Eine eigene Tabelle für Paten mit eigenem Primärschlüssel verhindert das.",
-      misconception: "Beim Löschen einer Zeile geht nur eine Angabe verloren",
+        "Ein Primärschlüssel muss in jeder Zeile einen eigenen Wert haben. Zwei Paten können gleich heißen oder zusammen wohnen, und eine Adresse kann sich ändern. Eine eigene Nummer bleibt eindeutig.",
+      misconception: "Ein Name ist als Schlüssel eindeutig genug",
     },
   },
   {

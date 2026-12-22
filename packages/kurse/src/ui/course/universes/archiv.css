@@ -342,6 +342,7 @@
   }
 }
 .archiv-target {
+  order: -2;
   margin: 0;
   text-align: center;
   font-size: 1.1em;
@@ -364,7 +365,7 @@
 
 /* Weitere Tabellen; der Kopf mit Fehler und Schritten bleibt immer darüber. */
 .archiv-head {
-  order: -2;
+  order: -3;
 }
 .archiv-schema.is-first {
   order: -1;
