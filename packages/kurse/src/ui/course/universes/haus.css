@@ -365,6 +365,13 @@
   }
 }
 
+/* Hochkant: Die Bühne wird höher, sonst lässt die Zeitleiste dem Haus kaum Platz. */
+@media (max-width: 999px) and (orientation: portrait) {
+  .st-stage:has(.universe-haus) {
+    height: clamp(400px, 46dvh, 560px);
+  }
+}
+
 /* Zeitleiste */
 .haus-zeit {
   overflow-x: auto;
@@ -421,6 +428,25 @@
   color: var(--bad);
   background: var(--bad-soft);
   border-color: var(--bad);
+}
+
+/* Zweispaltig und niedrig (iPad quer): Kette und Zeitleiste enger, damit das Haus lesbar bleibt. */
+@media (min-width: 1000px) and (max-height: 900px) {
+  .haus-eva {
+    display: flex;
+  }
+  .haus-box {
+    flex: 1 1 auto;
+  }
+  .haus-zeit-grid {
+    gap: 1px;
+    font-size: 0.85em;
+    line-height: 1.15;
+  }
+  .haus-th,
+  .haus-td {
+    padding-block: 0;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
