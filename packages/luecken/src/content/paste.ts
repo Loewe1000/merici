@@ -4,8 +4,8 @@
 // Liest einzelne Zahlen (Punkt oder Komma, −/-, 1.2E-3) und ganze Gleichungen wie „f(x) = 1.23x + 4.56“,
 // „y = -0.5x + 2“, „0.5 · 1.2^x“, „a = 1.23“. Was nicht eindeutig lesbar ist, ergibt null (dann wird nichts eingetragen).
 
-import type { AnyGap } from "@app/src/content/check";
-import type { GapInput, NumberGap, Step } from "@app/src/content/types";
+import type { AnyGap } from "./check";
+import type { GapInput, NumberGap, Step } from "./types";
 
 export type Pasted =
   | { kind: "number"; value: string }

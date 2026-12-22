@@ -1,5 +1,5 @@
 // Textform der Zufallsgeräte, Verteilungen und Pfeildiagramme für Gutachter-Auszüge (scripts/dump-tasks.ts) und MCP (tasktext.ts).
-import type { ArrowDiagContent, ChanceContent, ChanceDevice, DistContent, DistSeries } from "@app/src/content/types";
+import type { ArrowDiagContent, ChanceContent, ChanceDevice, DistContent, DistSeries } from "./types";
 
 const de = (value: number) => String(value).replace(".", ",").replace("-", "−");
 

@@ -7,7 +7,7 @@
 //                         nach, ist es ein neues Objekt und bekommt eine neue Hülle)
 import { buildTask, contentKey, presentTask, retryableGeneration, taskKey } from "@app/src/content/blocks/registry";
 import { blockDefs, dynamicDefs, getBlockDef } from "@app/src/content/blocks/index";
-import type { BlockDef, Task } from "@app/src/content/types";
+import type { BlockDef, Task } from "./content/types";
 import { lueckenDef, type LueckenExerciseDef, type LueckenOps } from "./adapter";
 
 export const lueckenOps: LueckenOps<BlockDef, Task> = {

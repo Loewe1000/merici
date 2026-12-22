@@ -4,8 +4,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, Search, Trash2 } from "lucide-react";
 import type { TextFixInfo, User } from "@app/src/shared/api-types";
-import type { Level, Task } from "@app/src/content/types";
-import { applyTextFixes, books, countTextFixHits, getBlockDef, locateBlock, withoutTextFixes, type TextFix } from "@app/src/content/index";
+import type { Level, Task } from "../../content/types";
+import { applyTextFixes, countTextFixHits, withoutTextFixes, type TextFix } from "../../content/textfix";
+import { books, getBlockDef, locateBlock } from "@app/src/content/index";
 import { generateTask } from "@app/src/content/blocks/registry";
 import { createRng } from "@app/src/content/rng";
 import { api, errorMessage } from "@app/src/api";

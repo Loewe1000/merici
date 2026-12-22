@@ -1,7 +1,7 @@
 // Säulendiagramm einer diskreten Verteilung (Binomialverteilung, Wahrscheinlichkeitsverteilung einer Zufallsgröße):
 // Säulen der Breite 1 um k, mehrere Reihen übereinander an einer gemeinsamen x-Achse, hervorgehobene Bereiche und
 // Ränder k ± 0,5 (Stetigkeitskorrektur). Nur Anzeige.
-import type { DistContent, DistSeries } from "@app/src/content";
+import type { DistContent, DistSeries } from "../../content/types";
 import { distPmf } from "../../content/dist";
 import { clamp, fmt, textWidth, useWidth } from "./geometry";
 import { svgName } from "./mathName";

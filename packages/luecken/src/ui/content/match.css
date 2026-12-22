@@ -92,6 +92,8 @@
 .has-cards .match-x svg { width: 14px; height: 14px; }
 
 /* Bild der Karte: feste Höhe, Bild eingepasst */
+/* Karte ohne Namen darunter (cardNames: false, noch nicht gelöst): Bild oder Text mittig */
+.has-cards .match-chip.with-card:not(:has(.choice-text)) { justify-content: center; }
 .has-cards .match-card-wrap { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; }
 .has-cards .match-card { display: flex; align-items: center; justify-content: center; width: 100%; height: var(--mc-img); overflow: hidden; }
 .has-cards .match-card > .ct { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 0; }

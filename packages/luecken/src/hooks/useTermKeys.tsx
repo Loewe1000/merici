@@ -1,5 +1,5 @@
 // Term-, Intervall- und Kettenfeld: Taste ins Feld (MathLive-Befehl oder Text an der Cursorstelle).
-import { stepTermVars } from "@app/src/content";
+import { stepTermVars } from "../content/check";
 import { MAX_TERM, type TermKey, applyIntervalKey, applyTermKey } from "../ui/TermPad";
 import { caretAt, deleteAt, insertAt } from "../ui/content/caret";
 import { deleteStructured, templateKey } from "../ui/content/termEdit";

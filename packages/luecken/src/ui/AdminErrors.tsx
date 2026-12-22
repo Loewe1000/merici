@@ -3,16 +3,16 @@
 // Aufklappen zeigt eine Beispielaufgabe so, wie das Kind sie gesehen hat (StepReview aus dem Rundenprotokoll).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, SearchX } from "lucide-react";
-import { LEVEL_LABELS, type Level } from "@app/src/content";
+import { LEVEL_LABELS, type Level } from "../content/types";
 import type { InputErrorFilter, InputErrorGroup, InputErrorList, StepLog } from "@app/src/shared/api-types";
 import { gradeLabel } from "@schule/kern/src/shared/grades";
 import { variantLabel } from "@app/src/shared/method-codes";
 import { api, errorMessage } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
-import { ContentView } from "@app/src/ui/content/ContentView";
+import { ContentView } from "./content/ContentView";
 import { TermText } from "./content/gaps";
 import { TermMath } from "./content/mathLive";
-import { RichText } from "@app/src/ui/content/richText";
+import { RichText } from "./content/richText";
 import { ErrorBoundary } from "@schule/kern/src/ui/ErrorBoundary";
 import { Empty } from "@schule/kern/src/ui/layout";
 import { StepReview } from "@app/src/ui/RunLog";

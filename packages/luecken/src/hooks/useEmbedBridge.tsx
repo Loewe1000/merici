@@ -7,7 +7,7 @@ import { type Round } from "./useRound";
 import { inputEmpty } from "../logic/inputEmpty";
 import { PadArea } from "../parts/PadArea";
 import { type LueckenViewState } from "../ui/snapshotCompat";
-import { type Task } from "@app/src/content";
+import { type Task } from "../content/types";
 
 /** Vorgabe zum Pausieren: schon geprüft (erst dann wird gesichert) */
 const checkedOf = (r: Round) => r.stepIdx > 0 || r.runs.some((item) => item.errors > 0 || item.mode !== "edit");

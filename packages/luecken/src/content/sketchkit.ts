@@ -6,7 +6,7 @@
 // Koordinaten: Ursprung links unten, y nach oben. Phase 2 baut die Aufgaben mit diesen Funktionen (oder mit eigenen Elementen).
 import { vesselOutline } from "./sketch";
 import { SCALE_PIC_ASPECT, type ScalePicName } from "./scalePics";
-import type { Pt, SketchContent, SketchFill, SketchIconName, SketchItem, SketchTone, VesselShape } from "@app/src/content/types";
+import type { Pt, SketchContent, SketchFill, SketchIconName, SketchItem, SketchTone, VesselShape } from "./types";
 
 /** Maß/Winkel/Name: undefined = weglassen, string = Beschriftung, true = ohne Text zeigen */
 export type L = string | true | undefined;

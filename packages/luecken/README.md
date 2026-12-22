@@ -1,9 +1,9 @@
 # @schule/luecken: Lückenaufgaben-Player
 
-**English:** Fill-in-the-gap exercise player used by the maths and physics apps: content model, answer checking, input pads,
+**English:** Fill-in-the-gap exercise player used by all subject apps: content model, answer checking, input pads,
 renderers and the task workshop. Status: work in progress.
 
-Lückenaufgaben (Mathe-App, Physik-App) als Aufgabenart „luecken“: Adapter zum Aufgabenmodell des Kerns (`src/adapter.ts`, `src/exercise.ts`),
+Das gemeinsame Aufgabenformat aller Fächer (Mathe, Physik, Informatik, Musik) als Aufgabenart „luecken“: Adapter zum Aufgabenmodell des Kerns (`src/adapter.ts`, `src/exercise.ts`),
 Lesen alter und neuer Protokolle (`server/log-compat.ts`) und der Aufgaben-Player (`src/ui`, `src/parts`, `src/hooks`, `src/logic`).
 Dateien der Apps (Inhalte, Tastenfelder, Renderer) erreicht das Paket über die Weiche `@app/...` (siehe README des Kerns).
 
@@ -11,9 +11,26 @@ Dateien der Apps (Inhalte, Tastenfelder, Renderer) erreicht das Paket über die 
 
 Seit Schritt 3 liegt alles, was in Merici Mathe und Merici Physik gleich ist und zur Lücken-Aufgabe oder zur Werkstatt gehört, hier: `src/content` (Bausteine des Inhaltsmodells, Werkstatt-Format `workshop/`),
 `src/ui/content` (Darstellungen: Formeln, Zeichnungen, Lücken), `src/ui/workshop`, `src/ui/review`, `src/ui/inputlab`, Tastenfelder (`NumberPad`, `TermPad`, `FloatingPad`), `server/workshop*.ts`,
-`reviews`, `textfix`, `fehler*`. Was je App anders ist (Katalog `blocks/`, `types.ts`, `index.ts`, `ContentView`, Knoten-Registrierung, Server-Hubs) bleibt in der App und wird über `@app/...` erreicht.
+`reviews`, `textfix`, `fehler*`. Was je App anders ist (Katalog `blocks/`, `index.ts`, Knoten-Registrierung, Server-Hubs) bleibt in der App und wird über `@app/...` erreicht.
 Tests, die die Hubs der App brauchen, liegen in `server/tests/mit-app/` und laufen mit `npm run test:luecken` in Merici Mathe und Merici Physik.
 Generatoren (`scripts/gen-common-words.ts`, `gen-builtin-templates.ts`) schreiben in dieses Paket.
+
+## Ein Format für alle Fächer
+
+Inhaltsmodell (`src/content/types.ts`), Prüfung (`src/content/check.ts`), `ContentView`, `StaticTask`, `HintLadder`, Textfassung und Protokoll (`src/shared/logs.ts`) liegen
+hier. Die gleichnamigen Dateien der Apps sind nur noch Weiterleitungen. Was es nur in einem Fach gibt, meldet das Fach an:
+
+| Anschluss | Datei der App | Inhalt |
+| --- | --- | --- |
+| Typen | Modulerweiterung von `FachInhalte`, `FachLuecken`, `FachEingaben` | eigene Knoten, Lücken und Eingaben |
+| `registerFachPruefung` | `src/content/check.ts` | Lücken eines Knotens, leere Eingabe, Lösung, Urteil |
+| `registerFachAnsicht` | `src/ui/content/nodeViews.app.tsx` | Darstellung der eigenen Knoten |
+| `registerLuecken` | `src/ui/luecken.app.tsx` | Tastenfelder, Hinweis bei leerer Eingabe |
+
+**Informatik und Musik** erzeugen ihre Aufgaben weiter in der Form des Fachs und übersetzen sie danach (`alsLuecken` in `src/content/kodier/luecken.ts` und
+`src/content/musik/luecken.ts`): Auswahl → `choice`, Zuordnen → `match`, Ordnen → `sort`, alles andere → ein Fach-Feld. Der Fingerabdruck (`taskKey`) kommt aus der Form des Fachs und
+bleibt dadurch gleich. Früher gespeicherte Aufgaben, Protokolle und Pausen werden beim Anzeigen umgewandelt, in der Datenbank ändert sich nichts.
+`src/content/gemeinsam.selftest.ts` der App prüft, dass die Übersetzung jede Antwort genauso beurteilt wie die Prüfung des Fachs.
 
 ## Player (Schritt 2B)
 

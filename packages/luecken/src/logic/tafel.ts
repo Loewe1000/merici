@@ -1,5 +1,6 @@
 // Tafeln und Rechenschemata: Lücke zwischen Ziffern, führende leere Felder, vertauschte statt verschobene Ziffern.
-import { type AnyGap, type GapInput, type GapVerdict, type NumberGap, type Step } from "@app/src/content";
+import { type AnyGap } from "../content/check";
+import { type GapInput, type GapVerdict, type NumberGap, type Step } from "../content/types";
 import { inputEmpty } from "./inputEmpty";
 
 /**

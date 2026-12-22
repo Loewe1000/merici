@@ -10,7 +10,7 @@
 // Regel für Generatoren: verfahrensabhängiger Code zieht keine Zufallszahlen und hat keine verfahrensabhängigen
 // Wiederholungen (continue) – sonst laufen die Fassungen auseinander (MethodDivergence).
 
-import type { Content, Step, Task } from "@app/src/content/types";
+import type { Content, Step, Task } from "./types";
 
 /** Rechenart mit wählbarem schriftlichem Verfahren */
 export type CalcOp = "add" | "sub" | "mul" | "div";

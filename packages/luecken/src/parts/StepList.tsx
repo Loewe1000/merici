@@ -1,10 +1,10 @@
 // Die Schritte der Aufgabe bis zum aktuellen: Anweisung, Felder, Hinweise, Hilfe-Leiste.
 import { CircleHelp, MapPin } from "lucide-react";
-import { collectGaps } from "@app/src/content";
-import { ContentView } from "@app/src/ui/content/ContentView";
+import { collectGaps } from "../content/check";
+import { ContentView } from "../ui/content/ContentView";
 import { MathMarks } from "../ui/content/MathView";
 import { type GapMark, GapProvider } from "../ui/content/gaps";
-import { RichText } from "@app/src/ui/content/richText";
+import { RichText } from "../ui/content/richText";
 import { FieldNote } from "@schule/kern/src/ui/kit/FeedbackCard";
 import { type Round } from "../hooks/useRound";
 import { cardDetail } from "../logic/cardDetail";
@@ -75,6 +75,7 @@ export function StepList({ r, attempts }: { r: Round; attempts: Attempts }) {
                     inputs: attempt ? attempt.inputs : itemRun.inputs,
                     set: isCurrent ? setInput : () => {},
                     compact: true,
+                    hintLevel: isCurrent ? r.hintLevel : undefined,
                     ...(attempt ? { review: attempt.verdicts.map((verdict) => (verdict.status === "empty" ? "error" : verdict.status)), frozen: false } : {}),
                     active: isCurrent && !dim ? active : null,
                     activate: (gapIndex) => { if (isCurrent) { if (gapIndex !== active || dim) unfold(); setDim(false); setActive(gapIndex); } },

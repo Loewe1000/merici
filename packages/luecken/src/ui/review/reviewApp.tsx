@@ -3,15 +3,18 @@
 // das über src/ui/review.app.tsx ein. ReviewPanels (alles auf einmal) bleibt für den Test reviewRender.harness.tsx.
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, Lightbulb, ListChecks, Route } from "lucide-react";
-import { collectGaps, formatNumber, type Content, type Step, type Task } from "@app/src/content";
-import { ContentView } from "@app/src/ui/content/ContentView";
-import { RichText } from "@app/src/ui/content/richText";
+import { collectGaps, formatNumber } from "../../content/check";
+import { type Content, type Step, type Task } from "../../content/types";
+import { ContentView } from "../content/ContentView";
+import { RichText } from "../content/richText";
 import { textWithMath } from "../../content/math";
 import { ErrorBoundary } from "@schule/kern/src/ui/ErrorBoundary";
 import { FeedbackCard } from "@schule/kern/src/ui/kit/FeedbackCard";
 import type { ReviewAppParts, ReviewFeedbackEntry } from "@schule/kern/src/ui/review/ReviewScreen";
 import { ReviewBodyView, TaskBodyView } from "../TaskBody";
 import { gapOptionLists } from "./gapOptions";
+import type { Task as CoreTask } from "@schule/kern/src/content/exercise";
+import { toLegacyTask } from "../../adapter";
 
 // ---------------------------------------------------------------------------
 // Rückmeldungen einer Aufgabe (alle mistakes, wo auch immer sie im Inhalt stehen)
@@ -229,7 +232,13 @@ function TipsView({ task }: { task: Task }) {
               <span className="rv-tip-label"><Lightbulb size={16} aria-hidden="true" /> Tipp (auf Wunsch)</span>
               <span><RichText text={step.hint} formulas /></span>
             </div>
-            {step.hintRetry ? (
+            {(step.hintMore ?? []).map((hint, i, all) => (
+              <div key={i} className="rv-tip">
+                <span className="rv-tip-label"><Lightbulb size={16} aria-hidden="true" /> {i === all.length - 1 && all.length > 1 ? `Tipp ${i + 2} (erst nach einem Fehlversuch)` : `Tipp ${i + 2}`}</span>
+                <span><RichText text={hint} formulas /></span>
+              </div>
+            ))}
+            {step.hintMore?.length ? null : step.hintRetry ? (
               <div className="rv-tip">
                 <span className="rv-tip-label"><Lightbulb size={16} aria-hidden="true" /> Zweiter Tipp (nach dem ersten Fehlversuch)</span>
                 <span><RichText text={step.hintRetry} formulas /></span>
@@ -248,7 +257,8 @@ function TipsView({ task }: { task: Task }) {
   );
 }
 
-export const reviewParts: ReviewAppParts = {
+export const reviewParts = {
+  // die Aufgabe hat je App eine andere Form (Mathe und Physik: Schritte flach, wie hier); der Rahmen reicht sie nur durch
   TaskView,
   SolutionView,
   TipsView,
@@ -256,4 +266,22 @@ export const reviewParts: ReviewAppParts = {
   matchFeedback,
   FeedbackView,
   noFeedbackNote: "Keine gezielten Rückmeldungen. Bei Fehlern sehen Schüler:innen nur „Deine … stimmt noch nicht.“",
-};
+} as unknown as ReviewAppParts;
+
+/**
+ * Prüfansicht für Fächer, deren Aufgaben im Kern-Modell vorliegen (Musik, Informatik): dieselben Teile, die Aufgabe wird vorher in die
+ * Schritte-Form gebracht. `gemeinsameForm` kennt auch die frühere Form des Fachs.
+ */
+export function coreReviewParts(gemeinsameForm: (task: CoreTask) => CoreTask, eigene: Partial<ReviewAppParts>): ReviewAppParts {
+  const lies = (task: unknown): Task => toLegacyTask(gemeinsameForm(task as CoreTask)) as unknown as Task;
+  return {
+    ...reviewParts,
+    TaskView: ({ task }: { task: unknown }) => <TaskView task={lies(task)} />,
+    SolutionView: ({ task }: { task: unknown }) => <SolutionView task={lies(task)} />,
+    TipsView: ({ task }: { task: unknown }) => <TipsView task={lies(task)} />,
+    feedback: (task: unknown) => feedback(lies(task)),
+    matchFeedback: (task: unknown, primary: unknown, entry: ReviewFeedbackEntry) => matchFeedback(lies(task), lies(primary), entry),
+    FeedbackView: ({ task, entry }: { task: unknown; entry: ReviewFeedbackEntry }) => <FeedbackView task={lies(task)} entry={entry} />,
+    ...eigene,
+  } as unknown as ReviewAppParts;
+}

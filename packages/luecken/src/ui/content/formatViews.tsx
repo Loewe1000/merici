@@ -2,12 +2,13 @@
 // Die Felder darin sind die bekannten Zahlen-/Bruchfelder (Ziffernblock, Prüfung, Fehlerkarten bleiben gleich).
 import { Fragment, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import type { AnyGap, Content, FourfoldContent, GapInput, Inline, SolutionSet, TreeBranch, TreeContent } from "@app/src/content";
+import type { AnyGap } from "../../content/check";
+import type { Content, FourfoldContent, GapInput, Inline, SolutionSet, TreeBranch, TreeContent } from "../../content/types";
 import { solsetParts, treeLeaves, treePick } from "../../content/formats";
 import { CompactSelectContext, ErrorFlag, NumberField, useGap } from "./gaps";
 import { useWidth } from "./geometry";
-import { RichText } from "@app/src/ui/content/richText";
-import "@app/src/ui/content/formats.css";
+import { RichText } from "./richText";
+import "./formats.css";
 
 type RenderInline = (parts: readonly Inline[]) => ReactNode;
 

@@ -7,9 +7,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { chipBox, dropZiel, type DropZone } from "@schule/kern/src/shared/dropZiel";
-import type { Content, GapInput } from "@app/src/content";
+import type { Content, GapInput } from "../../content/types";
 import { ErrorFlag, useGap } from "./gaps";
-import { RichText } from "@app/src/ui/content/richText";
+import { RichText } from "./richText";
 import "./match.css";
 import "./venn.css";
 

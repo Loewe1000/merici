@@ -1,5 +1,5 @@
 /* Bausteine der Codierwerkstatt für alle Informatik-Themen: Info-Kasten (Erarbeitung), Programmtext, Struktogramm,
-   Tabelle, Graph, Reihenfolge, Tabelle ausfüllen, Mehrfachauswahl. Farben kommen aus den Tokens (theme.css), die
+   Tabelle, Graph, Tabelle ausfüllen. Farben kommen aus den Tokens (theme.css), die
    Einfärbung des Programmtexts aus eigenen Variablen (hell und dunkel). Zustände zeigen sich nie allein durch Farbe:
    Rahmen, Zeichen oder Text stehen immer dabei. Schrift und Tippflächen sind für iPad und Beamer großzügig. */
 .kd-comp {
@@ -21,38 +21,6 @@
   --kd-code-str: #7fe0b0;
   --kd-code-num: #f0997b;
   --kd-code-komm: #a3b0c6;
-}
-
-/* ---------- Info-Kasten (Erarbeitung) ---------- */
-.kd-info {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  box-sizing: border-box;
-  width: 100%;
-  padding: 12px 16px;
-  border: 1px solid var(--accent);
-  border-left-width: 6px;
-  border-radius: 10px;
-  background: var(--accent-soft);
-  color: var(--ink);
-}
-.kd-info p {
-  margin: 0;
-  line-height: var(--lh);
-}
-.kd-info__titel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  color: var(--accent-strong);
-}
-.kd-info__anzeige {
-  display: flex;
-  justify-content: center;
-  padding-top: 4px;
-  overflow-x: auto;
 }
 
 /* ---------- Programmtext ---------- */
@@ -505,47 +473,6 @@
 }
 @media (max-width: 420px) {
   .kd-reihe__knopf { width: 40px; }
-}
-
-/* ---------- Mehrfachauswahl ---------- */
-.kd-mehr {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.kd-mehr .kd-option {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-}
-.kd-mehr__kasten {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border: 2px solid var(--line-strong);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--on-accent);
-}
-.kd-mehr .kd-option[aria-checked="true"] .kd-mehr__kasten {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-.kd-mehr .kd-option[data-stand="richtig"] .kd-mehr__kasten {
-  border-color: var(--good);
-  background: var(--good);
-}
-.kd-mehr .kd-option[data-stand="falsch"] .kd-mehr__kasten {
-  border-color: var(--bad);
-}
-@media (max-width: 480px) {
-  .kd-mehr { grid-template-columns: 1fr; }
 }
 
 /* ---------- Lösungsweg zu den neuen Formaten ---------- */

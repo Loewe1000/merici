@@ -2,9 +2,9 @@
 // Vielfalt je Stufe. Ein Klick auf eine Fundstelle zeigt genau diese Aufgabe (Stufe und Zufallsstart) in der Vorschau.
 import { useMemo, useState } from "react";
 import { Check, CircleAlert, TriangleAlert } from "lucide-react";
-import type { Level } from "@app/src/content";
+import type { Level } from "../../content/types";
 import type { WorkshopTestReport } from "@app/src/shared/api-types";
-import { LEVEL_LABELS } from "@app/src/content";
+import { LEVEL_LABELS } from "../../content/types";
 
 /** Zufallsstart, mit dem der Prüflauf „Beispiel n“ der Stufe l erzeugt hat (siehe validate.ts) */
 const reportSeed = (example: number, level: number) => example * 7919 + level;

@@ -3,7 +3,7 @@
 // Koordinaten: Skizzen-Einheiten, Ursprung links unten, y nach OBEN; Winkel in Grad gegen den Uhrzeigersinn.
 import { compileFn } from "./fn";
 import { SCALE_PIC_NAMES, isScalePic } from "./scalePics";
-import type { Pt, SketchContent, SketchIconName, SketchItem, VesselShape } from "@app/src/content/types";
+import type { Pt, SketchContent, SketchIconName, SketchItem, VesselShape } from "./types";
 
 type Item<K extends SketchItem["k"]> = Extract<SketchItem, { k: K }>;
 

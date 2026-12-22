@@ -1,7 +1,7 @@
 /**
  * Weitere Aufgabentypen der Codierwerkstatt für die noch offenen Kompetenzen aus docs/KODIERWELT.md.
  * Bewusst ohne Programmieren: Die Kartenformate üben das Codieren und Decodieren, nicht das Schreiben von Programmen.
- * Jeder Generator ist rein (Seed → Aufgabe) und wird in `KodierRunde` mit denselben Ansichten und Prüfregeln gezeigt.
+ * Jeder Generator ist rein (Seed → Aufgabe) und wird in der Aufgabenansicht mit denselben Ansichten und Prüfregeln gezeigt.
  */
 import type { Aufgabe, AufgabeB, AufgabeE, AufgabeF, AufgabeR, AufgabeS, AufgabeT, AufgabeZ, Format } from "./aufgaben";
 import { nachbarZellen } from "./brailleHilfe";

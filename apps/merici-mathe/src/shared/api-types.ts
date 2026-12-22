@@ -7,7 +7,9 @@ import type { GapInput, GapVerdict, Level, Task } from "../content/types";
 import type { LsStatus } from "./lernstand";
 import type { RecentItem } from "@schule/kern/src/shared/goal";
 import type { ExamSettings } from "./exam-types";
+import type { CheckLog, ExampleLog, StepLog } from "@schule/luecken/src/shared/logs";
 import type { CalcMethodPrefs, CalcOp } from "@schule/luecken/src/content/methods";
+import type { PadLayout } from "@schule/luecken/src/shared/padLayout";
 import type { FreiRegel } from "@schule/kern/src/shared/frei-ueben";
 import type { FeedbackCategory, FeedbackContext, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportMessage, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus, ReportAttachment } from "@schule/kern/src/shared/reports";
 // Gemeinsame Konstanten und Typen der Rückmeldungen liegen im Kern und werden hier weitergereicht
@@ -16,53 +18,7 @@ export type { FeedbackCategory, FeedbackContext, NewFeedback, ReportCategory, Re
 
 export type { BlockState, ItemResult, RoundMistake };
 
-/** Eine abgeschickte Prüfung eines Schritts: was das Kind eingegeben hatte und wie jede Lücke bewertet wurde. */
-export interface CheckLog {
-  /** Eingaben je Lücke (Reihenfolge wie collectGaps) */
-  inputs: GapInput[];
-  /** Bewertung je Lücke */
-  status: GapVerdict["status"][];
-  /** ISO-Zeitstempel */
-  at: string;
-  /** Fehlerart je Lücke (mistakeCode: code bzw. normalisiertes Stichwort; null = kein Fehler bzw. unbekannt) */
-  codes?: (string | null)[];
-  /** je Lücke: falsch mit gezielter Meldung (true) bzw. nur die allgemeine „Deine … stimmt noch nicht.“ (false); fehlt bei älteren Protokollen */
-  targeted?: boolean[];
-  /** Stimmt, aber noch nicht fertig (z. B. nicht zusammengefasst): diese Zeile blieb stehen, das Kind rechnete in einer neuen Zeile weiter */
-  newLine?: boolean;
-}
-
-export interface StepLog {
-  /** alle Prüfungen in Reihenfolge – auch unvollständige und Hinweise (remark) */
-  checks: CheckLog[];
-  /** Tipp von Hand geöffnet (vor dem ersten Fehler) */
-  hintOpened: boolean;
-  /** Lösung wurde gezeigt (nach dem 2. Fehlversuch) */
-  solutionShown: boolean;
-  /** Erklärung „Warum?“ zu einem Fehler geöffnet */
-  whyOpened?: boolean;
-  /** Tipp-Stufe: 1 = Satz, 2 = auch „Noch ein Tipp“ (Bild); hintOpened = hintLevel ≥ 1 */
-  hintLevel?: 0 | 1 | 2;
-  /** nach dem 1. Fehlversuch wurde der zweite Tipp (hintRetry) gezeigt statt S1 */
-  hintRetryShown?: boolean;
-}
-
-/**
- * „So geht’s“ – ein Beispiel: das Kind hat vor dieser Aufgabe eine ähnliche Aufgabe mit Musterlösung angesehen.
- * Nur eine Marke für die Lehrkraft – ohne Wirkung auf Ergebnis und Lernstand.
- */
-export interface ExampleLog {
-  /** Zeitpunkt (ISO) des Ansehens */
-  at: string;
-  /** aufgedeckte Schritte (bei „Noch ein Beispiel“ beider Beispiele zusammen) */
-  steps: number;
-  /** alle Schritte der angesehenen Beispiele */
-  total: number;
-  /** „Alles zeigen“ benutzt */
-  all?: boolean;
-  /** „Noch ein Beispiel“ angesehen */
-  again?: boolean;
-}
+export type { CheckLog, ExampleLog, StepLog };
 
 /** Protokoll einer Aufgabe: die Aufgabe selbst (so wie das Kind sie gesehen hat) und jeder Versuch. */
 export interface TaskLog {
@@ -109,8 +65,7 @@ export type Role = "teacher" | "student";
 
 /** Einstieg für Schüler:innen: 'later' = später noch einmal anbieten, 'never' = nicht mehr fragen, 'done' = angesehen */
 /** Anordnung des Tastenfelds: Kompakt-Block (Standard), Zwei Ebenen, Schwebend am Feld */
-export type PadLayout = "block" | "layers" | "float";
-export const PAD_LAYOUTS: readonly PadLayout[] = ["block", "layers", "float"];
+export { PAD_LAYOUTS, type PadLayout } from "@schule/luecken/src/shared/padLayout";
 /** Formelschrift (Einstellung je Person): Fira Math (serifenlos, Standard) oder New Computer Modern Sans Math */
 export type MathFont = "fira" | "ncm";
 export const MATH_FONTS: readonly MathFont[] = ["fira", "ncm"];

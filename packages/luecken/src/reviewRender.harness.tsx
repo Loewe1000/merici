@@ -7,10 +7,10 @@ import { createRoot } from "react-dom/client";
 import { createRng } from "@schule/kern/src/content/rng";
 import { generateTask, getBlockDef } from "@app/src/content";
 import { reviewSeed } from "./shared/review";
-import type { Level, Task } from "@app/src/content";
+import type { Level, Task } from "./content/types";
 import { ReviewPanels } from "./ui/review/ReviewScreen";
 import { gapOptionLists } from "./ui/review/gapOptions";
-import { collectGaps } from "@app/src/content";
+import { collectGaps } from "./content/check";
 
 const BROKEN = /ct-broken|notice-error|Diese Darstellung lässt sich|Diese Aufgabe lässt sich/;
 

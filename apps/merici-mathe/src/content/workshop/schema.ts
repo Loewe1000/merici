@@ -45,7 +45,10 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
   ],
   "choice": [
     "answer",
+    "cardNames",
     "cards",
+    "egal",
+    "free",
     "keyAs",
     "mistakes",
     "multiple",
@@ -236,9 +239,17 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
     "caption",
     "frame",
     "keyAs",
+    "side",
     "src",
     "t",
     "width"
+  ],
+  "info": [
+    "keyAs",
+    "show",
+    "t",
+    "text",
+    "title"
   ],
   "map": [
     "from",
@@ -253,9 +264,12 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
   ],
   "match": [
     "answer",
+    "cardNames",
+    "heads",
     "keyAs",
     "layout",
     "left",
+    "leftCards",
     "mistakes",
     "right",
     "rightCards",
@@ -321,6 +335,12 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
     "keyAs",
     "rows",
     "t"
+  ],
+  "rule": [
+    "keyAs",
+    "steps",
+    "t",
+    "title"
   ],
   "share": [
     "common",
@@ -391,6 +411,7 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
     "items",
     "keyAs",
     "mistakes",
+    "placeHints",
     "t"
   ],
   "strip": [
@@ -427,6 +448,7 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
     "title"
   ],
   "text": [
+    "bubble",
     "keyAs",
     "parts",
     "t"
@@ -614,7 +636,10 @@ export const GAP_KEYS: Record<string, readonly string[]> = {
     "tolerance"
   ],
   "select": [
+    "accept",
     "answer",
+    "differs",
+    "follows",
     "gap",
     "mistakes",
     "options"
@@ -722,6 +747,7 @@ export const NAMED_KEYS: Record<string, readonly string[]> = {
     "hintRetry",
     "explanation",
     "hintShow",
+    "hintMore",
     "worked",
     "fullWay"
   ],
@@ -931,6 +957,11 @@ export const REQUIRED_KEYS: Record<string, readonly string[]> = {
     "src",
     "t"
   ],
+  "t:info": [
+    "t",
+    "text",
+    "title"
+  ],
   "t:map": [
     "from",
     "lengthCm",
@@ -972,6 +1003,11 @@ export const REQUIRED_KEYS: Record<string, readonly string[]> = {
     "columns",
     "rows",
     "t"
+  ],
+  "t:rule": [
+    "steps",
+    "t",
+    "title"
   ],
   "t:share": [
     "shape",
@@ -1178,6 +1214,7 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "tolerance": "number"
   },
   "gap:select": {
+    "accept": "array",
     "answer": "number",
     "gap": "string",
     "mistakes": "array",
@@ -1282,7 +1319,10 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
   },
   "t:choice": {
     "answer": "array",
+    "cardNames": "boolean",
     "cards": "array",
+    "egal": "array",
+    "free": "boolean",
     "keyAs": "array",
     "mistakes": "array",
     "multiple": "boolean",
@@ -1472,9 +1512,17 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "caption": "string",
     "frame": "boolean",
     "keyAs": "array",
+    "side": "boolean",
     "src": "string",
     "t": "string",
     "width": "number"
+  },
+  "t:info": {
+    "keyAs": "array",
+    "show": "array",
+    "t": "string",
+    "text": "array",
+    "title": "string"
   },
   "t:map": {
     "from": "string",
@@ -1489,9 +1537,12 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
   },
   "t:match": {
     "answer": "array",
+    "cardNames": "boolean",
+    "heads": "array",
     "keyAs": "array",
     "layout": "string",
     "left": "array",
+    "leftCards": "array",
     "mistakes": "array",
     "right": "array",
     "rightCards": "array",
@@ -1558,6 +1609,12 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "rows": "array",
     "t": "string"
   },
+  "t:rule": {
+    "keyAs": "array",
+    "steps": "array",
+    "t": "string",
+    "title": "string"
+  },
   "t:share": {
     "common": "boolean",
     "keyAs": "array",
@@ -1623,6 +1680,7 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "items": "array",
     "keyAs": "array",
     "mistakes": "array",
+    "placeHints": "array",
     "t": "string"
   },
   "t:strip": {
@@ -1659,6 +1717,7 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "title": "string"
   },
   "t:text": {
+    "bubble": "boolean",
     "keyAs": "array",
     "parts": "array",
     "t": "string"

@@ -24,6 +24,8 @@ export interface Eingaben {
   paar?: number[];
   /** Mehrzeichen-Einstellen: je Zeichen die Eingabe (Arme, Punkte oder Morse-Text) */
   folge?: (number[] | string)[];
+  /** Mehrzeichen-Einstellen: welche Zeichen das Kind schon eingestellt hat (fehlt: alle) */
+  gesetzt?: boolean[];
   text?: string;
   /** gewählte Stelle (Format F), ab 0 */
   zeile?: number;
@@ -963,7 +965,7 @@ export function fehlerArt(a: Pick<Aufgabe, "kompetenz">, p: Pruefung): KodierFeh
 
 const ERGEBNIS_WORT = { first: "im 1. Versuch richtig", second: "im 2. Versuch richtig", failed: "nicht gelöst" } as const;
 
-/** Wann die Aufgabe gelöst wurde; „second“ heißt: nach einem Fehlversuch, bei Programmen auch erst im 3. Versuch (`versuche` im Protokoll). */
+/** Wann die Aufgabe gelöst wurde; „second“ heißt: nach einem Fehlversuch (in früher gespeicherten Runden bei Programmen auch erst im 3. Versuch). */
 export function ergebnisWort(ergebnis: keyof typeof ERGEBNIS_WORT, versuche?: number): string {
   return ergebnis === "second" && typeof versuche === "number" && versuche > 2 ? `im ${versuche}. Versuch richtig` : ERGEBNIS_WORT[ergebnis];
 }

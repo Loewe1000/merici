@@ -1,20 +1,6 @@
-/* Rahmen der Aufgaben der Codierwerkstatt (docs/KODIERWELT_UI.md). Nur Tokens und die Variablen aus kodier.css. */
-.kd-aufgabe {
-  /* Karte, Rahmen und Titel kommen von .step-box (wie in Mathe); hier nur Breite und Raster */
-  flex: none;
-  max-width: 1040px;
-  width: 100%;
-  box-sizing: border-box;
-  container-type: inline-size;
-}
-.kd-aufgabe__koerper {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  min-width: 0;
-}
+/* Bausteine der Informatik im gemeinsamen Aufgabenformat (docs/KODIERWELT_UI.md). Karte, Titel, Auftrag, Rückmeldung und Tipps kommen
+   aus packages/luecken; hier nur Bühne, Eingaben und Kästen. Nur Tokens und die Variablen aus kodier.css. */
 .kd-aufgabe__buehne {
-  grid-area: buehne;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -26,67 +12,17 @@
   border-radius: var(--radius-md);
   min-width: 0;
 }
-.kd-aufgabe__auftragsteil {
-  grid-area: auftrag;
+/* Bild oder Eingabe als Baustein der Aufgabe */
+.kd-knoten,
+.kd-knoten-hilfe,
+.kd-feldrahmen {
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
 }
-.kd-aufgabe__antwort {
-  grid-area: antwort;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-/* Ohne Bühne oder untereinander: Auftrag, Bühne, Antwort in einer Spalte */
-.kd-aufgabe__koerper {
-  grid-template-areas: "auftrag" "buehne" "antwort";
-}
-.kd-aufgabe__koerper:not(:has(.kd-aufgabe__buehne)) {
-  grid-template-areas: "auftrag" "antwort";
-}
-.kd-aufgabe__titel {
-  margin: 0;
-  /* Wörter des Titels werden nie getrennt (Mathe darf überall umbrechen) */
-  hyphens: none;
-  -webkit-hyphens: none;
-  overflow-wrap: normal;
-}
-.kd-aufgabe__auftrag {
-  margin: 0;
-  font-size: var(--fs-lg);
-  line-height: var(--lh);
-  max-width: none;
-  text-wrap: pretty;
-}
-@container (min-width: 700px) {
-  .kd-aufgabe__koerper[data-buehne="ja"][data-anordnung="nebeneinander"] {
-    grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas: "buehne auftrag" "buehne antwort";
-    column-gap: 18px;
-  }
-}
-
-/* Großer Bildschirm / Beamer: die ganze Karte vergrößern (Schrift, Geräte, Tippflächen gemeinsam) */
-@media (min-width: 1600px) {
-  .kd-aufgabe {
-    zoom: 1.25;
-  }
-  /* Der Seitenrahmen (sonst 880 px) darf die vergrößerte Karte aufnehmen: 1040 px · 1,25 */
-  .player-main:has(> .kd-aufgabe) {
-    max-width: 1340px;
-  }
-  /* Kleine Kopfzeile außerhalb der Karte („Aufgabe 1 von 6“, „Aufgabe melden“) am Beamer etwas größer */
-  .player-main:has(> .kd-aufgabe) > .task-foot { font-size: 1.2rem; }
-  .player-main:has(> .kd-aufgabe) > .task-foot .report-button { font-size: inherit; }
-  /* Die Leiste unten (Rückmeldung, Prüfen) wächst mit der Karte */
-  .player:has(.kd-aufgabe) .player-dock { zoom: 1.25; }
-  .player:has(.kd-aufgabe) .player-progress { font-size: 1.2rem; }
-  .player:has(.kd-aufgabe) .progress-title { font-size: 1rem; }
-}
+.kd-knoten { align-items: center; }
+.kd-knoten--klein { gap: 4px; }
 
 .kd-erklaerung {
   padding: 12px 16px;
@@ -95,11 +31,6 @@
   border: 1px solid var(--good);
   line-height: var(--lh);
 }
-
-/* Rückmeldung in der Leiste unten des Rahmens (dock-status wie in Mathe): Zeilenumbrüche der Generatoren bleiben erhalten */
-.kd-status .dock-text { white-space: pre-line; }
-/* Schmale Leiste (Spalte): die Rückmeldung nimmt die ganze Breite, nicht nur die Breite des Zeichens */
-.kd-status { width: 100%; box-sizing: border-box; }
 
 /* Antwortfelder der Formate T und S */
 .kd-eingabe {
@@ -247,12 +178,7 @@
 .kd-aufgabe__buehne { gap: 10px; }
 .kd-aufgabe__buehnelabel { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semi); color: var(--muted); text-align: center; }
 
-/* Zeilenumbrüche in Texten der Generatoren (z. B. eine Rechnung nach dem Doppelpunkt in eigener Zeile) bleiben erhalten */
-.kd-aufgabe__auftrag,
-.help-bar .note-line.hint,
-.kd-erklaerung {
-  white-space: pre-line;
-}
+.kd-erklaerung { white-space: pre-line; }
 
 /* Regel oder Verfahren zum Auftrag: eigener Kasten mit nummerierten Schritten statt Fließtext */
 .kd-regel {
@@ -282,13 +208,40 @@
   line-height: var(--lh);
 }
 
-/* Der Lösungsweg steht im Feld der Hilfe-Leiste: Das Feld ist schon der Kasten, darum hier kein zweiter Rahmen */
-.help-bar .help-panel-in > .kd-loesung,
-.help-bar .help-panel-in > .kd-erklaerung {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
+/* ---------- Bilder der Informatik auf den Kärtchen des gemeinsamen Formats (Auswahl, Zuordnen, Ordnen) ---------- */
+/* Programme, Tabellen und Struktogramme brauchen Breite: höchstens zwei nebeneinander, Höhe nach dem Inhalt */
+.ct-choice.cards:has(.kd-code, .kd-pw, .kd-nsd, .kd-tab, .kd-graph, .kd-winker-folge, .kd-morse) { grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); }
+.ct-choice.cards .kd-knoten { width: 100%; }
+.ct-match.has-cards:has(.kd-code, .kd-nsd) { --mc-w: 100%; }
+.ct-match.has-cards:has(.kd-code, .kd-nsd) .match-rows { grid-template-columns: minmax(0, 1fr); }
+.ct-match.has-cards:has(.kd-code, .kd-nsd) .match-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.ct-match.has-cards:has(.kd-code, .kd-nsd) .match-slot { width: 100%; margin-left: 0; }
+.ct-match.has-cards:has(.kd-code, .kd-nsd) .match-pool { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.has-cards .match-card:has(.kd-code, .kd-nsd) { height: auto; overflow-x: auto; }
+/* Ordnen von Programmzeilen: eine Zeile je Platz, die Karte so breit wie ihr Text; der Name steht schon im Bild (bleibt für die Vorlesehilfe) */
+.ct-sort:has(.ct-card .kd-code) .ct-sort-target.cards .ct-sort-slot { flex: 0 0 100%; }
+.ct-sort:has(.ct-card .kd-code) .ct-card.with-card { width: auto !important; max-width: 100%; }
+.ct-sort:has(.ct-card .kd-code) .ct-sort-target.cards .ct-card.with-card { width: 100% !important; align-items: flex-start; }
+.ct-sort:has(.ct-card .kd-code) .ct-sort-empty.with-card { height: 56px; }
+.ct-card:has(.kd-code) .choice-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ct-card .kd-code { border: 0; background: transparent; padding: 2px 0; }
+/* Farbkarten füllen die Karte, der Rand bleibt rundum sichtbar */
+.has-cards .match-card:has(.kd-farbfeld) { height: auto; }
+.has-cards .match-card .kd-knoten { width: 100%; }
+.has-cards .match-card .kd-farbfeld { width: 100%; text-align: center; }
+.has-cards .match-card .kd-farbfeld .kd-farbfeld__flaeche { box-sizing: border-box; width: 100%; height: 64px; }
+/* Morsefolgen, Winker- und Punktzeilen stehen links in einer Zeile: mehr Breite als das Ablagefeld */
+.ct-match:not(.has-cards) .match-row:has(.kd-morse, .kd-winker-folge, .kd-braille-zeile) { grid-template-columns: minmax(0, 1.7fr) auto minmax(0, 1fr); }
 
-/* Programme (Format P) haben kein „Prüfen“ im Rahmen: Ohne Rückmeldung und ohne Knopf bleibt der Bereich unten ganz weg */
-.player-dock:not(:has(button)):has(> .dock-bar > .kd-status:empty) { display: none; }
+/* Großer Bildschirm / Beamer: Aufgabe und Leiste unten gemeinsam vergrößern (Schrift, Geräte, Tippflächen) */
+@media (min-width: 1600px) {
+  .player-main:has(.step-box) { zoom: 1.25; }
+  .player:has(.step-box) .player-dock { zoom: 1.25; }
+  .player:has(.step-box) .player-progress { font-size: 1.2rem; }
+  .player:has(.step-box) .progress-title { font-size: 1rem; }
+}
+/* Handy: Bildkarten untereinander, damit Punktschrift und Morsezeichen ganz zu sehen sind */
+@media (max-width: 560px) {
+  .ct-choice.cards:has(.kd-braille, .kd-braille-zeile, .kd-morse) { grid-template-columns: minmax(0, 1fr) !important; }
+  .ct-choice.cards .kd-morse { flex-wrap: wrap; }
+}

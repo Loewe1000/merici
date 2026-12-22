@@ -215,6 +215,18 @@ export class BlockSession {
   }
 
   /** Fingerabdrücke dieser Runde (zum Merken für die nächste). */
+  /**
+   * „Ähnliche Aufgabe“ nach einem Lösungsweg: gleiche Übung, gleiche Stufe wie die gerade gelöste Aufgabe, neues
+   * Beispiel. Zählt nicht (kein record), das Ergebnis trägt die Oberfläche als twin ein.
+   */
+  twin(level: Level): Task {
+    const chosen = clampLevel(level, this.block.levels);
+    const task = drawFresh(() => generateTask(this.block, chosen, this.rng, this.seen), this.asked[this.asked.length - 1], this.seenContent, 40, this.contexts);
+    this.seen.add(task.key);
+    this.asked.push(task.key);
+    return task;
+  }
+
   askedKeys(): string[] {
     return [...this.asked];
   }

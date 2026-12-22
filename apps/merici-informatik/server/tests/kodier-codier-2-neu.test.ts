@@ -14,9 +14,10 @@ import { eingabeZellen } from "../../src/content/kodier/pruefen.ts";
 import { pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { COMMON_LOWERCASE_WORDS } from "../../../../packages/luecken/server/common-words.ts";
 import { unmoeglich, WOERTER } from "../../src/content/kodier/kapitel/codier-2-kryptologie.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i * 7 + 3);
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 
 // --- unabhängige Rechnung ---
 const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";

@@ -2,7 +2,8 @@
 // Bewusst keine <input>-Felder, damit die iPad-Systemtastatur nicht aufklappt.
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, Delete } from "lucide-react";
-import { formatNumber, formatTerm } from "@app/src/content";
+import { formatNumber } from "../content/check";
+import { formatTerm } from "../content/term";
 import { isWorkExpr } from "../content/work";
 import "./pad.css";
 

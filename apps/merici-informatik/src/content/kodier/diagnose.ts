@@ -1,5 +1,5 @@
 /**
- * Die Prüfung einer Aufgabe mit allen themenspezifischen Rückmeldungen an einer Stelle. Die Oberfläche (KodierRunde),
+ * Die Prüfung einer Aufgabe mit allen themenspezifischen Rückmeldungen an einer Stelle. Die Übersetzung ins gemeinsame Format (luecken.ts),
  * die Auswertung ohne Oberfläche (`pruefeEingaben` in antworten.ts: Tests, Demo-Protokolle, Server) und alle, die eine
  * Eingabe prüfen wollen, rufen dieselbe Funktion auf. Ob eine Antwort richtig ist, entscheidet allein `pruefen.ts`;
  * die Hilfen (Braille, Hex, Farbe, Winker, Unbekannte Kodierungen) machen nur Fehlercode und Hinweis einer falschen

@@ -1,5 +1,7 @@
 // Fehlerkarte: Inhalt zu einer falschen Lücke, welche Lücke die Karte bekommt, welche Felder dazugehören; Tipp-Bild.
-import { type AnyGap, type Content, type GapInput, type GapVerdict, type Step, type TermGap, mistakeCode } from "@app/src/content";
+import { type AnyGap } from "../content/check";
+import { type Content, type GapInput, type GapVerdict, type Step, type TermGap } from "../content/types";
+import { mistakeCode } from "../content/mistakeCode";
 import { type GapMark } from "../ui/content/gaps";
 import { hitPrefix, ownText, repeats } from "../ui/worked";
 import { type CardDetail } from "@schule/kern/src/ui/kit/FeedbackCard";

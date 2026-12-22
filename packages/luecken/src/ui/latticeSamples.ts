@@ -2,7 +2,7 @@
 // Entwickler-Vorschau (#/dev, Abschnitt „Gittermethode“). Zeigen: ausgefülltes Gitter, Kästchen ausfüllen, Diagonalen mit
 // Überträgen, einstelliger zweiter Faktor (Gittermethode einheitlich), 4 Stellen am Handy, 5 Stellen (scrollt), eigene
 // Eingabereihenfolge (entry). Reine Daten, ohne Browser prüfbar.
-import type { Content, NumberGap, Step } from "@app/src/content";
+import type { Content, NumberGap, Step } from "../content/types";
 import type { SampleSpec } from "./devSamples";
 
 type Lattice = Extract<Content, { t: "lattice" }>;

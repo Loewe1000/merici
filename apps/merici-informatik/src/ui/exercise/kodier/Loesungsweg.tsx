@@ -22,6 +22,8 @@ import "./kodier.css";
  * Der ausführliche Satz aus den Aufgabendaten bleibt für Screenreader erhalten.
  */
 export default function Loesungsweg({ aufgabe }: { aufgabe: Aufgabe }) {
+  // Im gemeinsamen Aufgabenformat stehen Überschrift und Erklärung schon im Lösungsweg des Schritts: nur das Bild
+  if (!aufgabe.erklaerung) return <div className="kd-comp kd-loesung kd-loesung--bild">{weg(aufgabe)}</div>;
   return (
     <section className="kd-loesung" aria-label="So geht es">
       <p className="kd-loesung__kopf">

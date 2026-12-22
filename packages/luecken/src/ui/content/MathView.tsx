@@ -9,7 +9,8 @@
 //   Mit narrowTex (z. B. Koordinatengleichung) wird statt starker Verkleinerung die zweizeilige Fassung gesetzt.
 import { createContext, Fragment, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { renderMath, type MathSlot } from "@app/src/content";
+import { renderMath } from "../../content/math";
+import { type MathSlot } from "../../content/types";
 import { NumberField, SelectField, TermField, type FieldVariant } from "./gaps";
 import "./math.css";
 

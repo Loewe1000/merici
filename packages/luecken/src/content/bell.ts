@@ -1,7 +1,7 @@
 // Glockenkurve (Normalverteilung) als Koordinatensystem-Knoten: Dichtekurve, Flächen zwischen Grenzen (auch einseitig),
 // μ/σ-Markierungen, σ-Bänder. Baut nur ein `coord` aus den vorhandenen Möglichkeiten (graphs, areas, vlines, xTicks) –
 // es gibt keinen eigenen Zeichner. Die Kurve ist auf Höhe 1 am Scheitel skaliert (die y-Achse fehlt: Dichtewerte sind nie gefragt).
-import type { Content, DrawColor } from "@app/src/content/types";
+import type { Content, DrawColor } from "./types";
 
 type Coord = Extract<Content, { t: "coord" }>;
 

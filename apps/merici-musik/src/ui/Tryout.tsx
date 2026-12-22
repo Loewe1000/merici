@@ -23,9 +23,9 @@ function freshTask(blockId: string, level: Level): Task | null {
   }
 }
 
-/** genau eine Aufgabe; danach kommt über „Neue Aufgabe“ eine frische */
-function tryoutSource(task: Task): RoundSource {
-  return new FixedTaskSource([task]);
+/** genau eine Aufgabe; nach dem Lösungsweg darf eine ähnliche probiert werden (wie bei Kindern) */
+function tryoutSource(task: Task, fresh: (level: Level) => Task | null): RoundSource {
+  return Object.assign(new FixedTaskSource([task]), { twin: (level: Level) => fresh(level) });
 }
 
 /** kleiner Knopf „Ausprobieren“ (Karte, Katalog-Vorschau) */
@@ -65,7 +65,7 @@ export function TryoutDialog({ task: first, onClose, title: ownTitle, levels: ow
   const fresh = ownFresh ?? ((level: Level) => freshTask(blockId, level));
   const freshRef = useRef(fresh);
   freshRef.current = fresh;
-  const source = useMemo(() => tryoutSource(task), [task]);
+  const source = useMemo(() => tryoutSource(task, (level) => freshRef.current(level)), [task]);
   const title = ownTitle ?? blockTitle(blockId);
   const levels = ownLevels ?? getBlockDef(blockId)?.levels ?? [task.level];
   const layerRef = useRef<HTMLDivElement>(null);

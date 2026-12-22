@@ -13,10 +13,11 @@ import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/conte
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { CODIER_3_EINTRAEGE, CODIER_TRACE_ID } from "../../src/content/kodier/kapitel/codier-3-textprogrammierung.ts";
 import { laufe, wertVon } from "../../src/content/kodier/kapitel/codier-3-python.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7 + 1);
 const PY_SEEDS = SEEDS.filter((_, i) => i % 2 === 0);
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 const schluessel = (id: string, seed: number): string => taskFromSeed(getBlockDef(id)!, 1, seed).key;
 
 const IDS = CODIER_3_EINTRAEGE.map((e) => e.id);

@@ -4,7 +4,7 @@
 // oben nach unten, rückwärts rechts von unten nach oben. Die Felder sind gewöhnliche Lücken (NumberField, SelectField, TermField);
 // im DOM stehen sie von rechts nach links (Tab-Reihenfolge), die Lage kommt aus dem Gitter.
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { OpChain, SelectGap } from "@app/src/content";
+import type { OpChain, SelectGap } from "../../content/types";
 import { CHAIN_INV, chainNumTex, chainOpTex, chainOpText } from "../../content/opchain";
 import { NumberField, SelectField, TermField, useGap } from "./gaps";
 import { MathView } from "./MathView";

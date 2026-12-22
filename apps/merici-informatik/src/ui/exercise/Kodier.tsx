@@ -1,28 +1,22 @@
-// Ansicht der Übungsart „kodier“ (Codierwerkstatt): zeigt die Aufgabe (Task.data = Aufgabe aus content/kodier), prüft sie
-// im Browser mit den Regeln aus pruefen.ts und meldet nach höchstens zwei Versuchen first, second oder failed.
-import { KODIER_KIND } from "../../content/kodier/defs";
+// Übungsart „luecken“ (gemeinsames Aufgabenformat, packages/luecken). Dazu die frühere Art „kodier“, die es nur noch in gespeicherten
+// Aufgaben gibt (Protokolle, Serien, Meldungen, pausierte Runden): Sie wird beim Anzeigen in die gemeinsame Form gebracht.
+import { useMemo } from "react";
+import { LUECKEN_KIND } from "@schule/luecken/src/adapter";
+import { LueckenExerciseView } from "@schule/luecken/src/ui/LueckenExerciseView";
 import type { Aufgabe } from "../../content/kodier/aufgaben";
-import KodierRunde from "./kodier/KodierRunde";
-import { KodierHostContext } from "./kodier/KodierAufgabe";
+import { alsEntwurf, alsProtokoll, gemeinsameForm, KODIER_KIND } from "../../content/kodier/luecken";
 import { registerExerciseView, type ExerciseViewProps } from "./registry";
+import "../content/ContentView";
 
-function KodierAnsicht({ task, mode, onResult, log, draft, onDraft, autoHint, onTouched, host }: ExerciseViewProps) {
-  const aufgabe = task.data as Aufgabe;
-  return (
-    // Der Rahmen der Runde gibt der Aufgabe den Bereich unten (Prüfen, Rückmeldung), wie bei den Aufgaben in Mathe
-    <KodierHostContext.Provider value={host ?? null}>
-      <KodierRunde
-        aufgabe={aufgabe}
-        modus={mode}
-        onErgebnis={(outcome, protokoll, mistakes) => onResult(outcome, protokoll, mistakes)}
-        log={log}
-        draft={draft}
-        onDraft={onDraft}
-        autoHint={autoHint}
-        onTouched={onTouched}
-      />
-    </KodierHostContext.Provider>
-  );
+function FruehereAnsicht(props: ExerciseViewProps) {
+  const { task, log, draft, viewState } = props;
+  const a = task.data as Aufgabe;
+  const neu = useMemo(() => gemeinsameForm(task), [task]);
+  const protokoll = useMemo(() => (log === undefined ? undefined : alsProtokoll(a, log)), [a, log]);
+  // Entwurf einer Runde, die vor der Umstellung pausiert wurde: Eingaben, Versuche und Tipps gehen weiter
+  const stand = useMemo(() => viewState ?? alsEntwurf(a, draft), [a, draft, viewState]);
+  return <LueckenExerciseView {...props} task={neu} log={protokoll} draft={Array.isArray(draft) ? draft : undefined} viewState={stand} />;
 }
 
-registerExerciseView(KODIER_KIND, KodierAnsicht);
+registerExerciseView(LUECKEN_KIND, LueckenExerciseView);
+registerExerciseView(KODIER_KIND, FruehereAnsicht);

@@ -1,0 +1,5 @@
+/* Auswahl für Fächer mit langen Wörtern (Physik, Informatik, Musik); Mathe bleibt bei zwei festen Spalten. Nach content.css laden. */
+/* zweispaltig nur, wo jede Spalte für ein langes Wort wie „Bewegungsenergie“ breit genug ist (nicht nach der Fensterbreite: neben einer Szene ist die Spalte schmal) */
+@supports (width: min(100%, 19rem)) { .ct-choice { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); } }
+/* ungerade Zahl von Textantworten (3, 5): untereinander statt zwei oben und eine allein darunter */
+.ct-choice:not(.cards):has(> :nth-child(3)):has(> :last-child:nth-child(odd)) { grid-template-columns: minmax(0, 1fr); }

@@ -2,7 +2,9 @@
 // Früheres grau – oder nur der Schritt selbst (Sortierkarten). Alle Punkte, Bögen und Geraden kommen aus constrResolve (berechnet).
 import type { ReactNode } from "react";
 import { svgName } from "./mathName";
-import { constrResolve, constrStepText, formatNumber, type ConstrAt, type ConstrContent, type RItem } from "@app/src/content";
+import { constrResolve, constrStepText, type RItem } from "../../content/constr";
+import { formatNumber } from "../../content/check";
+import { type ConstrAt, type ConstrContent } from "../../content/types";
 
 type Node = ConstrContent;
 type Style = "prior" | "given" | "new" | "end";

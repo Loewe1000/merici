@@ -5,7 +5,7 @@ import { SvgLabel } from "./vecLabel";
 import { svgName } from "./mathName";
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { RotateCcw, TriangleRight } from "lucide-react";
-import type { Content, FigureItem, GapInput, Pt, ShadeGap } from "@app/src/content";
+import type { Content, FigureItem, GapInput, Pt, ShadeGap } from "../../content/types";
 import { clamp, useWidth } from "./geometry";
 import { ErrorFlag, okFlag, useGap } from "./gaps";
 import { AngleLayer, Geodreieck, wedgePath } from "./tools";

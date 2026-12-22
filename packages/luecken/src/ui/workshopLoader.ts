@@ -4,11 +4,15 @@
 // Gerendert wird immer sofort; wo eine Werkstatt-Übung noch fehlt, zeigt die Seite „Lädt …“ (useWorkshopPending).
 // Alles in try/catch – die App läuft auch ohne.
 
-import { useEffect, useSyncExternalStore } from "react";
-import { isWorkshopManaged, setTemplateVersionResolver, setTextFixes, registerWorkshopBlock, registerWorkshopSection, unregisterWorkshopBlock, unregisterWorkshopSection } from "@app/src/content/index";
+import { useEffect } from "react";
+import { isWorkshopManaged, setTemplateVersionResolver, registerWorkshopBlock, registerWorkshopSection, unregisterWorkshopBlock, unregisterWorkshopSection } from "@app/src/content/index";
+import { setTextFixes } from "../content/textfix";
 import { normalizeTemplate, type WorkshopTemplate } from "../content/workshop/template";
 import type { WorkshopPublishedBundle } from "@app/src/shared/api-types";
 import { api } from "@app/src/api";
+import { bump, deferWorkshop, useWorkshopVersion, workshopHeld } from "./workshopStore";
+
+export { holdWorkshop, useWorkshopHold, useWorkshopVersion, workshopVersion } from "./workshopStore";
 import { profil } from "@schule/kern/src/shared/profil";
 
 const CACHE_KEY = `${profil.storage.dot}.workshop.published`;
@@ -29,17 +33,6 @@ let withdrawn = new Map<string, string>();
 // ---------------------------------------------------------------------------
 // Kleiner Speicher: Versionszähler, den Seiten abonnieren, wenn sie vom Katalog abhängen
 
-let version = 0;
-const listeners = new Set<() => void>();
-const bump = () => { version++; for (const listener of [...listeners]) listener(); };
-const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
-const getVersion = () => version;
-
-/** Zähler des Werkstatt-Stands: ändert sich, sobald Übungen oder Abschnitte neu eingehängt wurden (Seiten rendern dann neu) */
-export const workshopVersion = getVersion;
-export function useWorkshopVersion(): number {
-  return useSyncExternalStore(subscribe, getVersion, getVersion);
-}
 /** Hat der Server den Werkstatt-Stand schon geliefert? (Vorher kann eine unbekannte w-…-Übung noch kommen.) */
 export const workshopFresh = () => fresh;
 /** Seite abonnieren, solange der frische Werkstatt-Stand noch aussteht: true = „Lädt …“ statt „gibt es nicht“ zeigen */
@@ -78,28 +71,9 @@ export async function loadWithdrawnTitles(): Promise<void> {
   } catch { /* dann bleibt die ID stehen */ }
 }
 
-/** Laufende Runden: solange eine Runde gespielt wird, bleibt der eingehängte Stand, wie er ist (ein Zurückziehen mitten in der Runde soll die Seite nicht ersetzen) */
-let holds = 0;
-let deferred: WorkshopPublishedBundle | null = null;
-/** Stand einfrieren, bis die zurückgegebene Funktion aufgerufen wird; ein inzwischen eingetroffener neuer Stand wird dann eingehängt */
-export function holdWorkshop(): () => void {
-  holds++;
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    holds--;
-    if (holds === 0 && deferred) { const next = deferred; deferred = null; applyWorkshopBundle(next); }
-  };
-}
-/** Eine Runde (Üben, Serie, Hausaufgabe) läuft, solange die Komponente eingehängt ist: der Stand bleibt stehen */
-export function useWorkshopHold() {
-  useEffect(() => holdWorkshop(), []);
-}
-
 /** Stand einhängen (ersetzt vorher eingehängte Werkstatt-Übungen und -Abschnitte) */
 export function applyWorkshopBundle(bundle: WorkshopPublishedBundle, serialized?: string) {
-  if (holds > 0) { deferred = bundle; return; }
+  if (workshopHeld()) { deferWorkshop(() => applyWorkshopBundle(bundle)); return; }
   const key = serialized ?? JSON.stringify(bundle);
   if (key === appliedKey) return;
   for (const id of applied.blocks) unregisterWorkshopBlock(id);

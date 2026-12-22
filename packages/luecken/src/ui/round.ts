@@ -1,6 +1,7 @@
 // Was eine Runde des Lücken-Players von außen braucht: Quelle der Aufgaben, Rundenergebnis, Serienteile, Pausen-Stand.
-import { type Adjustment, type GapInput, type Level, type LevelSuggestion, type Outcome, type RoundMistake, type Task } from "@app/src/content";
-import { type ExampleLog, type StepLog } from "@app/src/shared/api-types";
+import { type Adjustment, type LevelSuggestion, type Outcome, type RoundMistake } from "@app/src/content";
+import { type GapInput, type Level, type Task } from "../content/types";
+import type { ExampleLog, StepLog } from "../shared/logs";
 import type { PlayerSnapshot as PlayerSnapshotV2 } from "@schule/kern/src/ui/player/types";
 
 export interface RoundSource {
@@ -64,7 +65,7 @@ export interface PlayerSnapshotV1 {
   cardsSeen: number;
   stepIdx: number;
   runs: unknown[];
-  hintLevel: 0 | 1 | 2;
+  hintLevel: 0 | 1 | 2 | 3;
   marks: { outcomes: Outcome[]; twins: Record<number, Outcome> };
   record: { outcomes: Outcome[]; levels: Level[]; twins: Outcome[]; mistakes: RoundMistake[]; fixedSteps: number };
   suggested: { harder: boolean; easier: boolean };

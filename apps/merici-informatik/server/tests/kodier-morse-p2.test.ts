@@ -10,9 +10,10 @@ import { MORSE } from "../../src/content/kodier/codes.ts";
 import { DAUER_REGELN, dauerVon } from "../../src/content/kodier/morseDauerHilfe.ts";
 import { DAUER_BUCHSTABEN, DAUER_KURZ, DAUER_LANG, DOPPELGAENGER, WOERTER_POOL } from "../../src/content/kodier/morseGeneratoren3.ts";
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
-const holS = (id: string, seed: number) => taskFromSeed(getBlockDef(id)!, 1, seed).data as AufgabeS;
-const holT = (seed: number) => taskFromSeed(getBlockDef("zc3-morse-dauer")!, 1, seed).data as AufgabeT;
+const holS = (id: string, seed: number) => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as AufgabeS;
+const holT = (seed: number) => kodierAufgabeVon(taskFromSeed(getBlockDef("zc3-morse-dauer")!, 1, seed)) as AufgabeT;
 const S = (a: AufgabeS, wahl: string) => pruefeAufgabe(a, { wahl });
 const T = (a: AufgabeT, text: string) => pruefeAufgabe(a, { text });
 const tag = (a: AufgabeS | AufgabeT, fehlercode: string | undefined) => fehlerArt(a, { richtig: false, fehlercode })?.tag;

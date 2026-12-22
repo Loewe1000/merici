@@ -3,7 +3,7 @@
 // Seiten) in beliebiger Lage, Strahlensatzfigur (V- und X-Figur).
 
 import { chainTex, type ChainLine, type TexArg } from "./math";
-import type { Content, DrawColor, FigureItem, MathContent, Pt } from "@app/src/content/types";
+import type { Content, DrawColor, FigureItem, MathContent, Pt } from "./types";
 
 // ---------------------------------------------------------------------------
 // Lineare Gleichungssysteme

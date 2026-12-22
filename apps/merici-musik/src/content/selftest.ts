@@ -39,6 +39,8 @@ import { fehlerArt, SCHRITT_VORSATZ } from "./musik/zusammenfassung";
 import type { Level } from "./types";
 import { changeScope } from "./selftest-config";
 import { formatBefunde, pruefeFormate } from "./formate.selftest";
+import { pruefeGemeinsamesFormat } from "./gemeinsam.selftest";
+import { musikAufgabeVon } from "./musik/defs";
 import { musterBefunde } from "./muster.selftest";
 import { HINWEIS_SAETZE_MAX, interneWoerter, saetze } from "./texte.selftest";
 
@@ -182,25 +184,25 @@ function pruefeUebung(eintrag: Katalogeintrag): { befunde: Befunde; verschieden:
   for (const stufe of def.levels) for (let i = 0; i < SEEDS; i++) {
     const seed = seedOf(i);
     const ort = `Stufe ${stufe}, Seed ${seed}`;
-    let task: Task<Aufgabe>;
+    let task: Task;
+    let a: Aufgabe;
     try {
-      task = taskFromSeed(def, stufe, seed) as Task<Aufgabe>;
+      task = taskFromSeed(def, stufe, seed);
+      a = eintrag.generator(seed, stufe);
     } catch (error) {
       befunde.add("Generator wirft einen Fehler", `${ort}: ${(error as Error).message}`);
       continue;
     }
-    const a = task.data;
-    // 1. Generator
+    // 1. Generator (direkt aufgerufen, defs.ts merkt sich die letzten Aufgaben)
     try {
-      const noch = taskFromSeed(def, stufe, seed) as Task<Aufgabe>;
-      if (noch.key !== task.key) befunde.add("gleicher Seed, anderer Fingerabdruck", ort);
-      else if (JSON.stringify(noch.data) !== JSON.stringify(a)) befunde.add("gleicher Seed, andere Aufgabe (gleicher Fingerabdruck)", ort);
+      if (JSON.stringify(musikAufgabeVon(task)) !== JSON.stringify(a)) befunde.add("Musik-Aufgabe nicht aus der Aufgabe wiederzufinden", ort);
+      if (JSON.stringify(eintrag.generator(seed, stufe)) !== JSON.stringify(a)) befunde.add("gleicher Seed, andere Aufgabe", ort);
     } catch (error) { befunde.add("Generator wirft beim zweiten Aufruf", `${ort}: ${(error as Error).message}`); }
     const kaputt = kaputteWerte(a);
     if (kaputt.length) befunde.add("Feld undefined/NaN/unendlich", `${ort}: ${kaputt.slice(0, 3).join(", ")}`);
-    const back = JSON.parse(JSON.stringify(task)) as Task<Aufgabe>;
+    const back = JSON.parse(JSON.stringify(task)) as Task;
     if (taskKey(back, def) !== task.key) befunde.add("Fingerabdruck ändert sich im JSON-Roundtrip", ort);
-    if (JSON.stringify(back.data) !== JSON.stringify(a)) befunde.add("Aufgabe ändert sich im JSON-Roundtrip", ort);
+    if (JSON.stringify(back.data) !== JSON.stringify(task.data)) befunde.add("Aufgabe ändert sich im JSON-Roundtrip", ort);
     if (a.id !== eintrag.id) befunde.add("Aufgabe-id passt nicht zum Katalogeintrag", `${ort}: ${a.id}`);
     if (a.format !== eintrag.format) befunde.add("Format passt nicht zum Katalogeintrag", `${ort}: ${a.format} statt ${eintrag.format}`);
     if (a.kompetenz !== eintrag.kompetenz || a.station !== eintrag.station) befunde.add("Station/Kompetenz passt nicht zum Katalogeintrag", `${ort}: ${a.station}/${a.kompetenz}`);
@@ -317,7 +319,8 @@ function main() {
 
   const started = performance.now();
   const rows: string[] = [];
-  const errors = [...kopfFehler, ...pruefeFormate()];
+  // Übersetzer ins gemeinsame Aufgabenformat (gemeinsam.selftest.ts): immer alle Übungen
+  const errors = [...kopfFehler, ...pruefeFormate(), ...pruefeGemeinsamesFormat().fehler];
   const warnings: string[] = [];
   const zeiten: { id: string; ms: number }[] = [];
   for (const eintrag of eintraege) {

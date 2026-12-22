@@ -42,7 +42,7 @@ export const EXTERNAL: Record<string, { file: string; cssStub?: boolean }> = {
   tippRegel: { file: "src/ui/content/tippRegel.selftest.ts" },
 };
 /** Prüflogik, an der jede Übung hängt */
-export const HARNESS = ["src/content/check.ts", "src/content/taskcheck.ts", "src/content/session.ts", "../../packages/luecken/src/content/lint.selftest.ts", "../../packages/luecken/src/content/names.selftest.ts"];
+export const HARNESS = ["../../packages/luecken/src/content/check.ts", "../../packages/luecken/src/content/fach.ts", "src/content/check.ts", "src/content/taskcheck.ts", "src/content/session.ts", "../../packages/luecken/src/content/lint.selftest.ts", "../../packages/luecken/src/content/names.selftest.ts"];
 /** Knoten, über die der Graph nicht weitergeht (sie importieren alle Übungen) */
 export const HUBS = ["apps/merici-physik/src/content/blocks/registry.ts", "apps/merici-physik/src/content/blocks/index.ts", "apps/merici-physik/src/content/index.ts"];
 /** Änderung = voller Lauf */

@@ -6,8 +6,8 @@
 //         suggestion, pendingEasier, pendingLevel, recorded, log:{key,steps,example?} }
 //   v2: { v:2, current:{task: Kern-Aufgabe,…}, cardsSeen, result:{outcome,log:{steps,example?,task?}}|null, marks, record, suggested,
 //         suggestion, pendingEasier, pendingLevel, recorded, log:{key}, view:{ state: LueckenViewState, pos:{step,tries} } }
-import type { Task } from "@app/src/content";
-import type { ExampleLog, StepLog } from "@app/src/shared/api-types";
+import type { Task } from "../content/types";
+import type { ExampleLog, StepLog } from "../shared/logs";
 import { toCore } from "../adapter";
 import { taskOutcome, type StepRun } from "../logic/stepRun";
 import type { PlayerSnapshot, PlayerSnapshotV1, PlayerSnapshotV2 } from "./round";
@@ -16,7 +16,7 @@ import type { PlayerSnapshot, PlayerSnapshotV1, PlayerSnapshotV2 } from "./round
 export interface LueckenViewState {
   stepIdx: number;
   runs: StepRun[];
-  hintLevel: 0 | 1 | 2;
+  hintLevel: 0 | 1 | 2 | 3;
   /** Protokoll der Schritte, solange die Aufgabe offen ist (danach steht es im Ergebnis des Rahmens: result.log.steps) */
   steps?: StepLog[];
   example?: ExampleLog;

@@ -91,8 +91,8 @@ export function PublicSheet({ slug, blockId, level, entry, config, user }: {
           progress={null}
           exitHref={href.sheet(slug)}
           onRoundDone={remember}
-          publicSingle={(id, startAt, preselect, locked) => (
-            <SheetRound slug={slug} blockId={id} level={startAt} locked={locked} preselect={preselect} count={entry.n} onRoundDone={remember} />
+          publicSingle={(id, startAt, preselect, locked, examples) => (
+            <SheetRound slug={slug} blockId={id} level={startAt} locked={locked} preselect={preselect} count={entry.n} onRoundDone={remember} examples={examples} />
           )}
         />
       );
@@ -200,7 +200,7 @@ function SheetOverview({ sheet, target, user }: { sheet: PracticeSheet; target: 
 // ---------------------------------------------------------------------------
 // Eine Runde (6 Aufgaben) – nichts wird gesendet
 
-function SheetRound({ slug, blockId, level, locked = false, preselect, count = 6, onRoundDone }: {
+function SheetRound({ slug, blockId, level, locked = false, preselect, count = 6, onRoundDone, examples = true }: {
   slug: string;
   blockId: string;
   /** gewählt bzw. fest → gleich los; null → erst Stufe wählen (preselect vorausgewählt) */
@@ -210,6 +210,8 @@ function SheetRound({ slug, blockId, level, locked = false, preselect, count = 6
   preselect?: Level;
   count?: number;
   onRoundDone?: (tasks: number) => void;
+  /** Beispiele („So geht’s“) erlaubt (Standard: ja) */
+  examples?: boolean;
 }) {
   const block = getBlockDef(blockId)!;
   const title = locateBlock(blockId)?.block.title ?? blockId;
@@ -239,6 +241,7 @@ function SheetRound({ slug, blockId, level, locked = false, preselect, count = 6
   if (!session) {
     return (
       <LevelStart
+        examples={examples}
         blockId={blockId}
         title={title}
         count={n}
@@ -260,6 +263,7 @@ function SheetRound({ slug, blockId, level, locked = false, preselect, count = 6
         title={title}
         autoHint={autoHint}
         levelLocked={locked}
+        examples={examples}
         onQuit={back}
         onFinish={(result) => { writeRecent(PUBLIC_USER, blockId, session.askedKeys()); onRoundDone?.(session.items.length); setRecord(result); }}
       />

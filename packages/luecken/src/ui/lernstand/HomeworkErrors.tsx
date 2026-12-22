@@ -9,7 +9,7 @@ import { Flag } from "lucide-react";
 import type { ClassInfo } from "@app/src/shared/api-types";
 import { getBlockDef, practiceNote } from "@app/src/content";
 import { LEVEL_NAME, type ClassErrorGroup, type ClassErrorList, type RangePreset } from "@app/src/shared/lernstand";
-import type { Level } from "@app/src/content";
+import type { Level } from "../../content/types";
 import { errorMessage } from "@app/src/api";
 import type { StudentFrom } from "@app/src/ui/router";
 import { ErrorBox } from "@schule/kern/src/ui/common";

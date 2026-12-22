@@ -1,9 +1,9 @@
 // Selbsttest für Formeln (von selftest.ts aufgerufen): jede Formel einer Aufgabe mit throwOnError setzen, Lücken-Nummern
 // prüfen, keine Fehlerstelle (\err) in Aufgaben – sie würde die Lösung verraten.
 
-import { collectGaps, type AnyGap } from "@app/src/content/check";
+import { collectGaps, type AnyGap } from "./check";
 import { renderMath } from "./math";
-import type { Content, MathContent, Task } from "@app/src/content/types";
+import type { Content, MathContent, Task } from "./types";
 
 const DOLLAR = /\$([^$\n]+)\$/g;
 

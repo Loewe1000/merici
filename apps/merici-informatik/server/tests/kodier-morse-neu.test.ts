@@ -11,9 +11,10 @@ import { MORSE } from "../../src/content/kodier/codes.ts";
 import { istMehrzeichen, zeichenAnzahl, zeichenNamen } from "../../src/content/kodier/mehrzeichen.ts";
 import { FUNKSPRUECHE, SATZ_PLATZHALTER, SPRUECHE_KURZ, satzCode } from "../../src/content/kodier/morseGeneratoren2.ts";
 import { antwortText, fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
-const lesen = (seed: number) => taskFromSeed(getBlockDef("zc2-morse-satz-lesen")!, 1, seed).data as AufgabeT;
-const funken = (seed: number) => taskFromSeed(getBlockDef("zc1-morse-satz-funken")!, 1, seed).data as AufgabeE;
+const lesen = (seed: number) => kodierAufgabeVon(taskFromSeed(getBlockDef("zc2-morse-satz-lesen")!, 1, seed)) as AufgabeT;
+const funken = (seed: number) => kodierAufgabeVon(taskFromSeed(getBlockDef("zc1-morse-satz-funken")!, 1, seed)) as AufgabeE;
 const T = (a: AufgabeT, text: string) => pruefeAufgabe(a, { text });
 const E = (a: AufgabeE, folge: string[]) => pruefeAufgabe(a, { folge });
 const tag = (a: AufgabeT | AufgabeE, fehlercode: string) => fehlerArt(a, { richtig: false, fehlercode })?.tag;

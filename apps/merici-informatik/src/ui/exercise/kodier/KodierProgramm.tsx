@@ -1,12 +1,11 @@
 // Format P (Programmieren) in der Codierwerkstatt: ein Python-Editor (derselbe wie im Kurs) mit der Welt der Aufgabe,
 // geprüft im Browser mit der Kurs-Engine (derselbe Interpreter, dieselben Randfälle wie im Kurs). Der Lauf wird Schritt für
-// Schritt auf der Schalterreihe (Welt „kodier“) oder an der Ausgabe (Welt „werkstatt“) abgespielt. Wie bei den anderen
-// Formaten zählt jede Prüfung als Versuch; ein Schreibfehler im Programm zählt nicht: Er wird nur gemeldet.
+// Schritt auf der Schalterreihe (Welt „kodier“) oder an der Ausgabe (Welt „werkstatt“) abgespielt. „Ausprobieren“ zählt nie als
+// Versuch; geprüft wird mit dem Prüfen-Knopf der Aufgabe (content/kodier/programm.ts).
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Play } from "lucide-react";
-import type { AufgabeP, Pruefung } from "../../../content/kodier/aufgaben";
+import type { AufgabeP } from "../../../content/kodier/aufgaben";
 import { aufgabeTask } from "../../../content/kodier/programm";
-import { hexProgrammHinweis } from "../../../content/kodier/hexPruefen";
 import { CodeError, fromCode } from "@schule/kurse/src/course/code";
 import { evaluateProgram, type WorldState } from "@schule/kurse/src/course/engine";
 import { kodier, type KodierState } from "@schule/kurse/src/course/universes/kodier";
@@ -33,19 +32,16 @@ export interface KodierProgrammProps {
   onCode: (code: string) => void;
   /** Rückschau oder schon abgeschlossen: nur ansehen */
   gesperrt: boolean;
-  /** Das Ergebnis eines Laufs: zählt als Versuch */
-  onPruefung: (pruefung: Pruefung) => void;
-  /** Ein Schreibfehler im Programm: kein Versuch, nur ein Hinweis */
-  onHinweis: (text: string) => void;
+  /** richtig gelöst: Die Datenkarte zeigt die decodierte Botschaft */
+  geloest: boolean;
 }
 
-export default function KodierProgramm({ aufgabe, code, onCode, gesperrt, onPruefung, onHinweis }: KodierProgrammProps) {
+export default function KodierProgramm({ aufgabe, code, onCode, gesperrt, geloest }: KodierProgrammProps) {
   const task = useMemo(() => aufgabeTask(aufgabe), [aufgabe]);
   const werkstatt = aufgabe.welt === "werkstatt";
-  // Codebuch- und Verdoppeln-Aufgaben (Unbekannte Kodierungen): Daten der Runde sichtbar, Probelauf, Laufzeitfehler zählen nicht
+  // Codebuch- und Verdoppeln-Aufgaben (Unbekannte Kodierungen): Daten der Runde sichtbar
   const ck = werkstatt && aufgabe.id.startsWith("ck");
   const ckSetup = (aufgabe.setup ?? {}) as { art?: string; code?: string; klar?: string; codeAlphabet?: string; zielText?: string };
-  const [fertig, setFertig] = useState(false);
   const [probe, setProbe] = useState("");
   const [bits, setBits] = useState<number[]>(() =>
     task && !werkstatt ? bitsLinks(kodier.create(task.universeSetup as never), aufgabe.stellen) : [],
@@ -64,35 +60,30 @@ export default function KodierProgramm({ aufgabe, code, onCode, gesperrt, onPrue
     setZeile(zeileVon(zustand.activeId));
   };
 
-  const ausfuehren = (zaehlt = true) => {
+  const ausprobieren = () => {
     if (!task || laeuft || gesperrt) return;
     window.clearInterval(timer.current);
     let spur: WorldState[] = [];
-    let status = "";
-    let text = "";
-    let laufzeitfehler = false;
+    let fehler = "";
     try {
       const auswertung = evaluateProgram(task, fromCode(code, "python", task));
       const erste = auswertung.results[0];
       spur = erste?.trace ?? [];
       if (!spur.length && erste) spur = [erste.result];
-      status = auswertung.status;
-      // Ein Fehler beim Ablauf (zum Beispiel ein Text, wo eine Zahl gebraucht wird) ist kein falsches Ergebnis: kein Versuch
-      const misslungen = auswertung.results.find((r) => r.result.status !== "success");
-      laufzeitfehler = ck && !!misslungen?.result.error && !["goal", "carrot_crushed"].includes(misslungen.result.error.code);
-      text = auswertung.message || erste?.result.message || "";
+      // Ein Fehler beim Ablauf (zum Beispiel ein Text, wo eine Zahl gebraucht wird) wird gemeldet, ein falsches Ergebnis nicht
+      if (erste?.result.error && !["goal", "carrot_crushed"].includes(erste.result.error.code)) fehler = erste.result.message || erste.result.error.message || "";
       // Nur die Schritte zeigen, bei denen sich die Welt ändert, sonst dauert der Lauf zu lang.
       const gleich = (a?: WorldState, b?: WorldState) => JSON.stringify(a?.universe) === JSON.stringify(b?.universe);
       const geaendert = spur.filter((z, i) => i === 0 || !gleich(z, spur[i - 1]));
       const letzter = spur[spur.length - 1];
       spur = gleich(geaendert[geaendert.length - 1], letzter) ? geaendert : [...geaendert, letzter];
-    } catch (fehler) {
-      const t = fehler instanceof CodeError || fehler instanceof Error ? fehler.message : String(fehler);
-      setMeldung(t);
-      onHinweis(t);
+    } catch (f) {
+      setProbe("");
+      setMeldung(f instanceof CodeError || f instanceof Error ? f.message : String(f));
       return;
     }
     setMeldung("");
+    setProbe("");
     if (reduzierteBewegung()) spur = spur.slice(-1);
     setLaeuft(true);
     let i = 0;
@@ -103,30 +94,8 @@ export default function KodierProgramm({ aufgabe, code, onCode, gesperrt, onPrue
       window.clearInterval(timer.current);
       setLaeuft(false);
       setZeile(null);
-      const letzte = spur[spur.length - 1];
-      if (!zaehlt) {
-        const fehler = laufzeitfehler ? text || letzte?.error?.message || "" : "";
-        setMeldung(fehler);
-        setProbe(fehler ? "" : "Probelauf fertig. Das zählt nicht als Versuch.");
-        return;
-      }
-      setProbe("");
-      if (status === "success") {
-        if (ck) setFertig(true);
-        onPruefung({ richtig: true });
-      } else if (laufzeitfehler) {
-        const grund = text || letzte?.error?.message || "";
-        setMeldung(grund);
-        onHinweis(`${grund} Das zählt nicht als Versuch.`);
-      } else {
-        let grund = text || letzte?.error?.message || letzte?.message || "";
-        // Häufigster Grund für eine Schleife ohne Ende: eine ungerade Zahl wird mit / geteilt und wird zur Kommazahl
-        if (/Programmschritten wurde angehalten/.test(grund) && !/Kommazahl/.test(grund))
-          grund += " Tipp: Teilst du eine ungerade Zahl mit / durch 2, entsteht eine Kommazahl und die Zahl wird nie genau 0. Ziehe vorher den Rest ab.";
-        grund = hexProgrammHinweis(aufgabe.id, grund);
-        setMeldung(grund);
-        onPruefung({ richtig: false, fehlercode: "programm", hinweis: grund });
-      }
+      setMeldung(fehler);
+      setProbe(fehler ? "" : "Probelauf fertig. Vergleiche mit der Aufgabe, dann prüfe.");
     };
     schritt();
     if (spur.length > 1) timer.current = window.setInterval(schritt, 320);
@@ -193,11 +162,11 @@ export default function KodierProgramm({ aufgabe, code, onCode, gesperrt, onPrue
           code={ckSetup.code}
           klar={ckSetup.klar}
           codeAlphabet={ckSetup.codeAlphabet}
-          botschaft={fertig ? ckSetup.zielText : undefined}
+          botschaft={geloest ? ckSetup.zielText : undefined}
         />
       )}
       <details className="kd-programm__hilfe">
-        <summary>Befehle und Sensoren</summary>
+        <summary data-keep-enter>Befehle und Sensoren</summary>
         {hilfe}
       </details>
       <div
@@ -213,25 +182,18 @@ export default function KodierProgramm({ aufgabe, code, onCode, gesperrt, onPrue
             value={code}
             disabled={gesperrt || laeuft}
             activeLine={zeile}
-            onChange={onCode}
+            onChange={(neu) => { setMeldung(""); setProbe(""); onCode(neu); }}
           />
         </Suspense>
       </div>
-      <div className="kd-programm__leiste">
-        <button type="button" className="kd-knopf" onClick={() => ausfuehren()} disabled={laeuft || gesperrt}>
-          <Play size={16} aria-hidden="true" /> Ausführen und prüfen
-        </button>
-        {ck && (
-          <button type="button" className="kd-knopf kd-knopf--leise" onClick={() => ausfuehren(false)} disabled={laeuft || gesperrt}>
-            Nur ausprobieren
+      {!gesperrt && (
+        <div className="kd-programm__leiste">
+          <button type="button" className="kd-knopf" onClick={ausprobieren} disabled={laeuft}>
+            <Play size={16} aria-hidden="true" /> Ausprobieren
           </button>
-        )}
-        <span className="kd-klein">
-          {ck
-            ? "Einrücken: 4 Leerzeichen. Nur „Ausführen und prüfen“ zählt als Versuch."
-            : "Einrücken: 4 Leerzeichen. Der Lauf zählt als Versuch, ein Schreibfehler nicht."}
-        </span>
-      </div>
+          <span className="kd-klein">Einrücken: 4 Leerzeichen. Ausprobieren zählt nicht als Versuch.</span>
+        </div>
+      )}
       {probe && !meldung && <p className="kd-klein" role="status">{probe}</p>}
       {meldung && <p className="kd-programm__fehler" role="alert">{meldung}</p>}
     </div>

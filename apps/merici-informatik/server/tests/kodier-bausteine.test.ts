@@ -8,7 +8,7 @@ import crypto from "node:crypto";
 import { blockDefs, books, getBlockDef, locateBlock, taskFromSeed, taskKey, contentKey, KODIER_BOOK_ID } from "../../src/content/index.ts";
 import { KATALOG } from "../../src/content/kodier/katalog.ts";
 import { GLIEDERUNG, ALLE_ORTE, ortVon } from "../../src/content/kodier/gliederung.ts";
-import { kodierAbschnitt, kodierKopf, kodierKeyOf } from "../../src/content/kodier/defs.ts";
+import { kodierAbschnitt, kodierKopf, kodierKeyOf, kodierAufgabeVon, KODIER_KIND } from "../../src/content/kodier/defs.ts";
 import type { Anzeige, Aufgabe, AufgabeK, AufgabeO, AufgabeS, GraphKnoten, StruktoKnoten } from "../../src/content/kodier/aufgaben.ts";
 import { eingabeZellen, pruefeK, pruefeO, pruefeSMehrfach, reihenfolgeRichtigBis, zelleNormal, zellenErgebnis } from "../../src/content/kodier/pruefen.ts";
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
@@ -19,7 +19,7 @@ import { BEISPIEL_GENERATOREN } from "../../src/content/kodier/generatoren.ts";
 const SEEDS = Array.from({ length: 50 }, (_, i) => i * 7 + 1);
 const neue = KATALOG.filter((e) => e.ort);
 const alte = KATALOG.filter((e) => !e.ort);
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 /** Schnappschuss von Kapitel 1 (siehe der Test „Kapitel 1 Kodierungen … bleibt gleich“) */
 const STRUKTUR_PRUEFSUMME = "a3b6b82b8f3c7363c9a0668f87441ffbb7de693a";
 const FINGERABDRUCK_PRUEFSUMME = "81480cb9d091f59cf9a780b4b1cc643c49475c8e";
@@ -162,9 +162,9 @@ test("Kapitel 1 Kodierungen der Einführungsphase bleibt gleich: ids, Nummern, R
 test("Fingerabdruck: Info-Kasten, Sprache, Zeilennummern und Unterschriften gehören nicht dazu, Inhalt schon", () => {
   const def = getBlockDef("jg10-struktogramm-ausgabe")!;
   const task = taskFromSeed(def, 1, 3);
-  const a = structuredClone(task.data) as any;
+  const a = structuredClone(kodierAufgabeVon(task)) as any;
   assert.ok(a.info?.titel && a.info.absaetze.length >= 1, "Erarbeitung vorhanden");
-  const key = (x: unknown) => taskKey({ kind: task.kind, data: x }, def);
+  const key = (x: unknown) => taskKey({ kind: KODIER_KIND, data: x }, def);
   a.info = { titel: "Anders", absaetze: ["Ganz anders."] };
   assert.equal(key(a), task.key, "info darf den Schlüssel nicht ändern");
   delete a.info;
@@ -175,17 +175,17 @@ test("Fingerabdruck: Info-Kasten, Sprache, Zeilennummern und Unterschriften geh�
   assert.notEqual(key(a), task.key, "der Inhalt des Struktogramms zählt");
 
   const code = taskFromSeed(getBlockDef("codier-tracetabelle")!, 1, 2);
-  const c = structuredClone(code.data) as any;
-  const k2 = (x: unknown) => taskKey({ kind: code.kind, data: x }, getBlockDef("codier-tracetabelle")!);
+  const c = structuredClone(kodierAufgabeVon(code)) as any;
+  const k2 = (x: unknown) => taskKey({ kind: KODIER_KIND, data: x }, getBlockDef("codier-tracetabelle")!);
   c.reiz.sprache = "pseudocode";
   c.reiz.zeilennummern = false;
   assert.equal(k2(c), code.key, "sprache und zeilennummern zählen nicht");
   c.reiz.text += "\nx = 1";
   assert.notEqual(k2(c), code.key, "der Programmtext zählt");
-  const d = structuredClone(code.data) as any;
+  const d = structuredClone(kodierAufgabeVon(code)) as any;
   d.reiz.markiert = [1];
   assert.notEqual(k2(d), code.key, "markierte Zeilen zählen");
-  const e = structuredClone(code.data) as any;
+  const e = structuredClone(kodierAufgabeVon(code)) as any;
   e.zeilen[1][1].erwartet = ["999"];
   assert.notEqual(k2(e), code.key, "die erwartete Zelle zählt");
 });
@@ -391,8 +391,8 @@ test("S Mehrfachauswahl: Beispielübung mit zwei oder drei richtigen unter fünf
   // anderer Schlüssel bei anderer richtiger Auswahl, gleicher Inhalt bei anderer Mischung
   const def = getBlockDef("jg9-hardware-eingabegeraete")!;
   const task = taskFromSeed(def, 1, 5);
-  const a = structuredClone(task.data) as AufgabeS;
-  const key = (x: unknown) => taskKey({ kind: task.kind, data: x }, def);
+  const a = structuredClone(kodierAufgabeVon(task)) as AufgabeS;
+  const key = (x: unknown) => taskKey({ kind: KODIER_KIND, data: x }, def);
   const anders = structuredClone(a) as any;
   anders.richtigMehrere = [anders.richtigMehrere[0], a.optionen.find((o) => !a.richtigMehrere!.includes(o.id))!.id];
   assert.notEqual(key(anders), task.key, "andere richtige Optionen ändern den Schlüssel");

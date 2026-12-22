@@ -6,12 +6,16 @@
 // • Ohne Titel (ältere Kapitel): nummerierte Liste wie bisher; ohne worked die Kurzfassung (explanation).
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Check, Route } from "lucide-react";
-import { collectGaps, formatMoney, formatNumber, shownAnswer, formatTerm, formatInterval, intervalInputText, mistakeCode, termInputText, type AnyGap, type Content, type GapInput, type GapVerdict, type Inline, type NumberGap, type Step } from "@app/src/content";
+import { collectGaps, formatMoney, formatNumber, shownAnswer, type AnyGap } from "../content/check";
+import { formatTerm, termInputText } from "../content/term";
+import { formatInterval, intervalInputText } from "../content/interval";
+import { mistakeCode } from "@app/src/content";
+import { type Content, type GapInput, type GapVerdict, type Inline, type NumberGap, type Step } from "../content/types";
 import { formatRaw } from "./NumberPad";
 import { roundedText } from "../content/formats";
-import { chainPlain } from "@app/src/content/eqchain";
-import { ContentView } from "@app/src/ui/content/ContentView";
-import { RichText } from "@app/src/ui/content/richText";
+import { chainPlain } from "../content/eqchain";
+import { ContentView } from "./content/ContentView";
+import { RichText } from "./content/richText";
 import { FormulaBlock } from "./content/formulaText";
 import { MathView } from "./content/MathView";
 import { TermText } from "./content/gaps";

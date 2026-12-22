@@ -1,5 +1,5 @@
 // Einfacher Text mit **fett** und Zeilenumbrüchen (Hinweise, Rückmeldungen, Titel). Keine Formeln.
-import "./content.css";
+import "@schule/luecken/src/ui/content/content.css";
 import type { ReactNode } from "react";
 import { Check, X } from "lucide-react";
 

@@ -1,6 +1,6 @@
 // Textfassung der Bild-Erweiterungen (P0 Phase 2) für scripts/dump-tasks.ts und die MCP-Aufgabentexte (server/mcp/tasktext.ts):
 // Winkelbögen/rechte Winkel im Koordinatensystem, Hilfslinien/Punkte am Einheitskreis, Bildspalte der Tabelle, Bildreihe, Bildkarten.
-import type { Content } from "@app/src/content/types";
+import type { Content } from "./types";
 import { objectText } from "./objects";
 
 type Coord = Extract<Content, { t: "coord" }>;

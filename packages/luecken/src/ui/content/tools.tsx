@@ -3,7 +3,7 @@
 // Grundsatz: Nichts zeigt einen Gradwert an – gemessen wird mit dem Geodreieck, wie im Heft.
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { svgName } from "./mathName";
-import type { AngleGap, GapInput, Pt } from "@app/src/content";
+import type { AngleGap, GapInput, Pt } from "../../content/types";
 import { clamp } from "./geometry";
 import { useGap } from "./gaps";
 

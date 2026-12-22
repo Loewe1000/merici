@@ -10,8 +10,9 @@ import { BRAILLE, MORSE } from "../../src/content/kodier/codes.ts";
 import { BRAILLE_ZAHLZEICHEN, brailleZahl } from "../../src/content/kodier/tafeln.ts";
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { morseGegenstueck } from "../../src/content/kodier/zifferHilfe.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
-const hol = (id: string, seed: number) => taskFromSeed(getBlockDef(id)!, 1, seed).data as AufgabeT;
+const hol = (id: string, seed: number) => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as AufgabeT;
 const T = (a: AufgabeT, text: string) => pruefeAufgabe(a, { text });
 const tag = (a: AufgabeT, fehlercode: string) => fehlerArt(a, { richtig: false, fehlercode })?.tag;
 const SEEDS = Array.from({ length: 400 }, (_, i) => i + 1);

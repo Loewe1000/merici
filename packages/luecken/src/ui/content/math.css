@@ -1,22 +1,21 @@
 /* Formeln (MathView): natives MathML aus Temml, Schrift STIX Two Math (selbst gehostet, OFL, mit OpenType-MATH-Tabelle).
    Die vollständige Datei ist nötig – Auszüge ohne MATH-Tabelle setzen Brüche und Klammern falsch.
-   Pfad über die Weiche @app (Wurzel der jeweiligen App): Die Schriftdateien liegen je App in src/assets/fonts. Ein relativer Pfad von hier aus
-   (../../assets/fonts) zeigte nach dem Umzug ins Paket ins Leere: Vite ließ ihn unaufgelöst, der Browser bekam die index.html statt der Schrift. */
+   Die Schriftdateien liegen für alle Apps gemeinsam in packages/luecken/src/assets/fonts. */
 @font-face {
   font-family: "MM Math";
-  src: url("@app/src/assets/fonts/STIXTwoMath-Regular.woff2") format("woff2");
+  src: url("../../assets/fonts/STIXTwoMath-Regular.woff2") format("woff2");
   font-display: block;
 }
 /* Formelschrift nach Wahl (Kontomenü „Tastenfeld & Formeln“, html[data-mathfont]): Fira Math (Standard, OFL) bzw.
    New Computer Modern Sans Math (GUST-Lizenz). STIX Two bleibt Rückfall, solange die Schrift lädt. */
 @font-face {
   font-family: "MM Math Fira";
-  src: url("@app/src/assets/fonts/FiraMath-Regular.woff2") format("woff2");
+  src: url("../../assets/fonts/FiraMath-Regular.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "MM Math NCM Sans";
-  src: url("@app/src/assets/fonts/NewCMSansMath-Regular.woff2") format("woff2");
+  src: url("../../assets/fonts/NewCMSansMath-Regular.woff2") format("woff2");
   font-display: swap;
 }
 

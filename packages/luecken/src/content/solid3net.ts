@@ -1,7 +1,7 @@
 // 3D-Baustein, Teil 2: Netze. Ein Netz besteht aus Flächen in der Ebene; jede Fläche außer der ersten hängt mit einer
 // Faltkante (hinge) an einer anderen. Gefaltet wird, indem jede Fläche um ihre Faltkante um den Winkel `angle` aufgeklappt
 // wird (0 = flach). Reines Modul.
-import type { Solid3Net, Vec2, Vec3 } from "@app/src/content/types";
+import type { Solid3Net, Vec2, Vec3 } from "./types";
 import { add, baseCorners, centroid2, circlePts, cross, dot, mul, norm, sub, type V3 } from "./solid3geom";
 
 export interface NetFace {

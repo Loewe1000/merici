@@ -16,6 +16,7 @@
 // Was formulaParts im Fließtext ohnehin als Formel setzt („a = 4 m“), bleibt unberührt, ebenso $…$ und **fett**.
 
 import { formulaParts, formulaRanges as formulaRangesRaw } from "@schule/luecken/src/content/formula";
+import { ABBR, LABEL_BEFORE, ROMAN, UNIT_LETTERS } from "@schule/luecken/src/content/nameRegeln";
 import type { Content, Task } from "./types";
 
 // Zwischenspeicher (nur Tempo, gleiche Ausgabe): formulaRanges ist eine reine Funktion des Textes und kostet den größten
@@ -35,8 +36,6 @@ const GREEK_TEX: Record<string, string> = {
   π: "\\pi", ρ: "\\rho", σ: "\\sigma", τ: "\\tau", φ: "\\varphi", ϕ: "\\varphi", ω: "\\omega", ψ: "\\psi", χ: "\\chi", ξ: "\\xi", ν: "\\nu", κ: "\\kappa", ζ: "\\zeta",
 };
 const SUBS = "₀₁₂₃₄₅₆₇₈₉";
-/** Kleinbuchstaben, die auch Einheiten sind (Ar, Tag, Gramm, Stunde, Liter, Meter, Sekunde, Tonne) */
-export const UNIT_LETTERS = new Set(["a", "d", "g", "h", "l", "m", "s", "t"]);
 const UNITS = "mm|cm|dm|km|m|µm|ha|a|ml|cl|dl|hl|l|ℓ|mg|kg|g|t|min|h|s|ms|d|€|ct";
 /** Einheiten aus mehreren Buchstaben (eindeutig keine Namen) – Nachbarn in „km und m“, „t und kg“ */
 const UNITS2 = "mm|cm|dm|km|µm|ha|ml|cl|dl|hl|mg|kg|min|ms|ct|€";
@@ -45,12 +44,6 @@ const UNITS2 = "mm|cm|dm|km|µm|ha|ml|cl|dl|hl|mg|kg|min|ms|ct|€";
 const CUE_LOWER = new RegExp(String.raw`(?:^|[^\p{L}])(?:Geraden?|Strecken?|Seiten?|Grundseite|Seitenlängen?|Kanten?|Linien?|Sehnen?|Tangenten?|Sekanten?|Passanten?|Normalen?|Variablen?|Parametern?|Parameters|Höhen?|Längen?|Radius|Durchmesser|Funktion(?:en)?|Funktionen|Graphen?(?: von| zu)?|Schaubild(?: von)?|Kathete|Katheten|Hypotenuse|Achsen?|Spiegelachse|Symmetrieachse|Drehachse|Schenkel|Faktor|Streckfaktor|Kreis(?:es)?|Kreisbogen|Bogens?|Zahlen?|Stelle|Exponenten?|Basis|Koeffizienten?|Terms?|Werte?(?: von| für)|Wertes von|Ebenen?|Folge|Gleichung|Abstand|Mittelsenkrechte|Winkelhalbierende|Seitenhalbierende|Tangente|Strahl|Halbgerade|Vektors?|Vektoren)\s+$`, "u");
 /** Nomen vor Großbuchstaben: Punkte, Figuren, Ereignisse */
 const CUE_UPPER = new RegExp(String.raw`(?:^|[^\p{L}])(?:Punkte?n?|Punkts|Eckpunkte?n?|Ecken?|Mittelpunkt(?:es|s)?|Schnittpunkte?n?|Scheitel(?:punkt)?s?|Fußpunkt|Lotfußpunkt|Berührpunkt|Hochpunkt|Tiefpunkt|Wendepunkt|Sattelpunkt|Extrempunkt|Bildpunkte?|Spiegelpunkt|Drehzentrum|Zentrum|Streckzentrum|Ereignis(?:se|ses)?|Gegenereignis|Zufallsgröße|Zufallsvariable|Dreiecke?s?|Vierecke?s?|Vielecke?s?|Fünfecke?s?|Sechsecke?s?|Rechtecke?s?|Quadrate?s?|Parallelogramme?s?|Trapeze?s?|Rauten?|Drachen|Drachenvierecke?s?|Strecken?|Seiten?|Geraden?|Halbgeraden?|Strahl|Diagonalen?|Pyramiden?|Prismas?|Quaders?|Tetraeders?|Ebenen?|Winkel(?:s)?|Kanten?|Flächen?|Kreis(?:es)? um|Kreise um|Kreisbogen um|Bogen um|Winkel bei|Winkelscheitel|Ursprung)\s+$`, "u");
-/** Wörter davor, hinter denen ein Großbuchstabe eine Beschriftung ist (bleibt aufrecht) */
-export const LABEL_BEFORE = new RegExp(String.raw`(?:^|[^\p{L}])(?:Spalten?|Stellen?|Zeilen?|Planquadrate?s?|Feld(?:er)?|Note|Plan|Typ|Gruppen?|Klassen?|Variante|Antwort|Option|Tabelle|Liste|Karten?|Team|Urnen?|Glücksrad|Rad|Tarife?s?|Angebote?s?|Firma|Anbieter|Sorten?|Spieler(?:in)?|Weg|Route|Strategie|Methode|Fall|Bild|Abbildung|Figur(?:en)?|Körper|Netz|Laden|Geschäft|Haus|Gebäude|Schule|Stadt|Ort|Dorf|Insel|Station|Haltestelle|Maschine|Kurs|Vitamin|Blutgruppe|Größe|Format|Modell|Version|Produkt|Paket|Fahrzeug|Auto|Zug|Bus|Linie|Gleis|Box|Kiste|Beutel|Säule|Würfel|Münze|Kandidat(?:in)?|Partei|Verein|Mannschaft|Kategorie|Stufe|Niveau|Abschnitt|Teil|Aufgabe|Satz|Regel|Bereich|Zone|Halle|Raum|Saal|Block|Reihe|Sektor|Feld)\s+$`, "u");
-/** Großbuchstaben-Gruppen, die Abkürzungen/Wörter sind */
-export const ABBR = new Set(["LE", "FE", "VE", "ME", "GE", "DIN", "GPS", "EU", "USA", "TV", "CD", "PC", "ICE", "KI", "ID", "OK", "PS", "LED", "DNA", "UV", "SMS", "BMI", "IQ", "PIN", "MB", "GB", "KB", "TB", "AG", "CO", "UFO", "WC", "PKW", "LKW", "BRD", "DDR", "MINT", "NRW", "UN", "UNO", "WM", "EM", "FC", "VfB", "TSV", "BVB", "HSV", "DB", "ZDF", "ARD", "RTL", "JPG", "PDF", "HTML", "URL", "WLAN", "USB", "CPU", "RAM", "MP", "EG", "OG", "UG", "DG"]);
-/** römische Zahlen (Quadrant II, Regel III) */
-export const ROMAN = /^(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)$/;
 
 /** Trenner in einer Aufzählung von Namen („a, b und c“) – nicht „bis“ („Spalten A bis E“) */
 /** Einheit ohne Zahl davor („Rechne in cm um“, „km und m“) oder Rede über Einheiten */

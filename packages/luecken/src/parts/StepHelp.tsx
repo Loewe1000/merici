@@ -1,6 +1,6 @@
 // Hilfe-Leiste unter den Feldern eines Schritts: Reiter (Deine Eingabe, Versuche, Tipp, Lösungsweg) und ihr Inhalt.
 import { type ReactNode } from "react";
-import { type Step } from "@app/src/content";
+import { type Step } from "../content/types";
 import { WorkedWay } from "../ui/worked";
 import { FullWayList } from "../ui/content/fullway";
 import { HelpBar, type HelpTab } from "@schule/kern/src/ui/kit/HelpBar";

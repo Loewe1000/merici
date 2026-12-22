@@ -18,9 +18,11 @@ const WORKSHOP_EXCLUDED_TASK_KEYS = new Set(["alt", "verfahren"]);
 /** Quelltext von schema.ts (ohne etwas zu schreiben) und die Zahl der Knoten- und Lückenarten */
 export function generateSchemaSource(): { source: string; nodes: number; gaps: number } {
   const file = path.join(root, "src/content/types.ts");
-  const program = ts.createProgram([file], { strict: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext });
+  // gemeinsames Format (packages/luecken) und die Bausteine des Fachs
+  const shared = path.join(root, "../../packages/luecken/src/content/types.ts");
+  const program = ts.createProgram([shared, file], { strict: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, allowImportingTsExtensions: true, noEmit: true });
   const checker = program.getTypeChecker();
-  const source = program.getSourceFile(file)!;
+  const sources = [...new Set([shared, file])].map((name) => program.getSourceFile(name)!);
   const nodes = new Map<string, Set<string>>();
   const gaps = new Map<string, Set<string>>();
   const named = new Map<string, string[]>();
@@ -80,7 +82,7 @@ export function generateSchemaSource(): { source: string; nodes: number; gaps: n
       }
     }
   };
-  ts.forEachChild(source, (node) => {
+  for (const source of sources) ts.forEachChild(source, (node) => {
     if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) {
       const type = checker.getTypeAtLocation(node.name);
       collect(type);

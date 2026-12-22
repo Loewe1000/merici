@@ -3,7 +3,7 @@
 // Reine Lage-Berechnung der Zeichnung (figure) ohne React: Rahmen, Maßstab, Beschriftungen.
 // FigureView (drawings.tsx) zeichnet damit; Generatoren/Selbsttest prüfen damit Beschriftungs-Überdeckungen
 // (figureLabelBoxes, figureLabelCollisions) – dieselbe Formel wie die Darstellung.
-import type { Content, FigureItem, Pt } from "@app/src/content";
+import type { Content, FigureItem, Pt } from "../../content/types";
 import { solidPoints, drawSolid } from "../../content/solids";
 
 type FigureNode = Extract<Content, { t: "figure" }>;

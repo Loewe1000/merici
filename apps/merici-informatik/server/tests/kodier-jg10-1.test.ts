@@ -13,11 +13,12 @@ import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/conte
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { struktoText } from "../../src/content/kodier/anzeigen.ts";
 import { JG10_1_EINTRAEGE } from "../../src/content/kodier/kapitel/jg10-1-algorithmen-vertiefen.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 13 + 1);
 const PY_SEEDS = SEEDS.slice(0, 30);
 const IDS = JG10_1_EINTRAEGE.map((e) => e.id);
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 
 // ---------------------------------------------------------------------------
 // Hilfen: Struktogramm auswerten (eigene Auswertung aus Baum und Text), Python ausführen

@@ -12,10 +12,11 @@ import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/conte
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { zufall } from "../../src/content/kodier/zufall.ts";
 import { deaAkzeptiert, deaLauf, mealyLauf, minimaleZustaende, wortText, woerterVonBis, zaehlAutomat, zufallsDea, zufallsMealy } from "../../src/content/kodier/kapitel/q2-1-automaten.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 5 + 1);
 const eintraege = KATALOG.filter((e) => e.ort?.startsWith("q2-1-"));
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 
 type Graph = Extract<Anzeige, { art: "graph" }>;
 const graphVon = (a: Aufgabe): Graph => {

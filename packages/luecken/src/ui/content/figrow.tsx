@@ -2,9 +2,9 @@
 // Gegenstandsbild (t: "object"): Illustration eines Alltagsgegenstands auf hellem Bildgrund (public/gegenstand/…).
 // Bildspalte einer Tabelle (table.figs) nutzt FigCell.
 import { useState, type ReactNode } from "react";
-import type { Content } from "@app/src/content";
+import type { Content } from "../../content/types";
 import { OBJECTS_INFO, objectSrc } from "../../content/objects";
-import { RichText } from "@app/src/ui/content/richText";
+import { RichText } from "./richText";
 import "./figrow.css";
 
 type FigRowNode = Extract<Content, { t: "figrow" }>;

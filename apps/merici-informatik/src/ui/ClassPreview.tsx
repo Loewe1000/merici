@@ -257,6 +257,7 @@ function PreviewHomework({ teacher, classId, assignment, count: chosenCount, lev
         levelBy={assignment.levelBy ?? "child"}
         startLevel={fixed ? assignment.level : chosenLevel ?? assignment.level}
         autoStart={!!chosenLevel}
+        examples={assignment.examples !== false}
         exitHref={exitHref}
       />
     );
@@ -271,6 +272,7 @@ function PreviewHomework({ teacher, classId, assignment, count: chosenCount, lev
       note={assignment.note}
       level={fixed ? assignment.level : chosenLevel ?? null}
       levelLocked={fixed}
+      examples={assignment.examples !== false}
       preselect={assignment.level}
       count={count}
       progress={null}

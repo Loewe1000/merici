@@ -36,12 +36,12 @@ test("Sammeldatei mit vielen ids: ihre Übungen und die, die sie importieren, ab
 });
 
 test("Prüflogik und Sammel-/Registry-Dateien: alle Übungen", () => {
-  for (const datei of ["pruefen", "diagnose", "antworten", "aufgaben", "zusammenfassung", "defs", "katalog"]) {
+  for (const datei of ["pruefen", "diagnose", "antworten", "aufgaben", "zusammenfassung", "defs", "katalog", "luecken"]) {
     const s = scope(K + datei + ".ts");
     assert.equal(s.all, true, datei);
     assert.deepEqual([...s.ids].sort(), alleIds, datei);
   }
-  for (const datei of ["registry", "blocks", "index", "selftest", "selftest-config"]) {
+  for (const datei of ["registry", "blocks/index", "index", "selftest", "selftest-config"]) {
     assert.equal(scope(`apps/merici-informatik/src/content/${datei}.ts`).all, true, datei);
   }
 });

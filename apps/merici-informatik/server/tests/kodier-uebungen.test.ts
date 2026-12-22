@@ -11,6 +11,7 @@ import type { Aufgabe } from "../../src/content/kodier/aufgaben.ts";
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { pruefeProgramm } from "../../src/content/kodier/programm.ts";
 import { anzeigeText, antwortText, fehlerArt, kodierSummary, type KodierLog } from "../../src/content/kodier/zusammenfassung.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 50 }, (_, i) => i * 7 + 1);
 const MISTAKE_CODE = /^[a-z0-9._-]{1,60}$/; // wie server/blocks.ts
@@ -64,7 +65,7 @@ test("Format P (Programmieren): vier Programm-Übungen im passenden Unterkapitel
     assert.ok(getBlockDef(id), id);
     assert.equal(locateBlock(id)?.section.title, abschnitt, id);
     for (const seed of SEEDS.slice(0, 12)) {
-      const a = taskFromSeed(getBlockDef(id)!, 1, seed).data as Aufgabe & { format: "P" };
+      const a = kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as Aufgabe & { format: "P" };
       assert.equal(a.format, "P");
       const richtig = pruefeProgramm(a, a.loesung);
       assert.ok(richtig.richtig, `${id} seed ${seed}: ${richtig.hinweis}`);
@@ -76,15 +77,15 @@ test("Format P (Programmieren): vier Programm-Übungen im passenden Unterkapitel
     }
   }
   // Die Schalter-Aufgabe nennt die Zielzahl der gewerteten Runde, nicht irgendeine
-  const bi = taskFromSeed(getBlockDef("bi2-programm")!, 1, 5).data as Aufgabe & { format: "P" };
+  const bi = kodierAufgabeVon(taskFromSeed(getBlockDef("bi2-programm")!, 1, 5)) as Aufgabe & { format: "P" };
   assert.match(bi.auftrag, new RegExp(`Zahl ${bi.ziel} `));
   assert.equal(pruefeProgramm(bi, `schalte(0)\n`).richtig, false, "nur die genannte Zahl einzustellen besteht nicht");
 });
 
-test("Jede Übung: Art „kodier“, eine Stufe, 50 Seeds deterministisch, Fingerabdruck stabil", () => {
+test("Jede Übung: gemeinsames Aufgabenformat, eine Stufe, 50 Seeds deterministisch, Fingerabdruck stabil", () => {
   assert.equal(blockDefs.length, eintraege.length);
   for (const def of blockDefs) {
-    assert.equal(def.kind, KODIER_KIND);
+    assert.equal(def.kind, "luecken");
     assert.deepEqual(def.levels, [1]);
     const keys = new Set<string>();
     for (const seed of SEEDS) {
@@ -106,7 +107,7 @@ test("Jede Übung: Art „kodier“, eine Stufe, 50 Seeds deterministisch, Finge
 test("Jede Übung: die richtige Antwort besteht die Prüfung, eine falsche fällt durch (50 Seeds)", () => {
   for (const def of blockDefs) {
     for (const seed of SEEDS) {
-      const a = taskFromSeed(def, 1, seed).data as Aufgabe;
+      const a = kodierAufgabeVon(taskFromSeed(def, 1, seed)) as Aufgabe;
       assert.ok(pruefeEingaben(a, richtigeAntwort(a)).richtig, `${def.id} seed ${seed}: richtige Antwort`);
       for (const variante of [0, 1, 2]) {
         const falsch = falscheAntwort(a, variante);
@@ -122,7 +123,7 @@ test("Fehlerarten: stabiler Code im erlaubten Format mit deutschem Stichwort, Ko
   const codes = new Set<string>();
   for (const def of blockDefs) {
     for (const seed of SEEDS.slice(0, 20)) {
-      const a = taskFromSeed(def, 1, seed).data as Aufgabe;
+      const a = kodierAufgabeVon(taskFromSeed(def, 1, seed)) as Aufgabe;
       for (const variante of [0, 1, 2]) {
         const art = fehlerArt(a, pruefeEingaben(a, falscheAntwort(a, variante)));
         assert.ok(art, `${def.id}: Fehlerart fehlt`);
@@ -135,7 +136,7 @@ test("Fehlerarten: stabiler Code im erlaubten Format mit deutschem Stichwort, Ko
   }
   assert.ok(codes.size >= 20, `nur ${codes.size} verschiedene Fehlerarten`);
   // fehlende Eingaben sind keine Fehlvorstellung
-  const a = taskFromSeed(getBlockDef("zc2-morse-wort-waehlen")!, 1, 3).data as Aufgabe;
+  const a = kodierAufgabeVon(taskFromSeed(getBlockDef("zc2-morse-wort-waehlen")!, 1, 3)) as Aufgabe;
   assert.equal(fehlerArt(a, pruefeEingaben(a, {})), null);
   assert.equal(fehlerArt(a, pruefeEingaben(a, richtigeAntwort(a))), null);
 });
@@ -143,7 +144,7 @@ test("Fehlerarten: stabiler Code im erlaubten Format mit deutschem Stichwort, Ko
 test("Protokoll und Kurzfassung: Auftrag, Antwort und Ergebnis, auch für Rückschau-Texte", () => {
   for (const def of blockDefs) {
     const task = taskFromSeed(def, 1, 11);
-    const a = task.data as Aufgabe;
+    const a = kodierAufgabeVon(task) as Aufgabe;
     const antwort = richtigeAntwort(a);
     assert.ok(antwortText(a, antwort).length > 0, `${def.id}: Antworttext`);
     const log: KodierLog = { v: 1, ergebnis: "second", versuche: 2, tipps: 1, antwort };
@@ -157,13 +158,14 @@ test("Protokoll und Kurzfassung: Auftrag, Antwort und Ergebnis, auch für Rücks
   assert.equal(anzeigeText({ art: "bits", bits: [1, 0, 1] }), "101");
 });
 
-test("Ansicht: „kodier“ ist in der Ansichten-Registry eingetragen, jede Übungsart hat eine Ansicht", () => {
+test("Ansicht: „luecken“ und die frühere Art „kodier“ (gespeicherte Aufgaben) sind in der Ansichten-Registry eingetragen", () => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../src/ui/exercise");
   const index = fs.readFileSync(path.join(dir, "index.ts"), "utf8");
   const kodier = fs.readFileSync(path.join(dir, "Kodier.tsx"), "utf8");
   assert.match(index, /import "\.\/Kodier";/);
+  assert.match(kodier, /registerExerciseView\(LUECKEN_KIND, /);
   assert.match(kodier, /registerExerciseView\(KODIER_KIND, /);
   assert.equal(KODIER_KIND, "kodier");
   assert.ok(!fs.existsSync(path.join(dir, "DemoAuswahl.tsx")), "Platzhalter-Ansicht ist entfernt");
-  assert.deepEqual([...new Set(blockDefs.map((def) => def.kind))], ["kodier"]);
+  assert.deepEqual([...new Set(blockDefs.map((def) => def.kind))], ["luecken"]);
 });

@@ -2,7 +2,7 @@
 // Reines Metadatum (gehört NICHT zur Aufgabe): ändert weder Generatoren noch taskKey. Festgelegt je Übung und Stufe –
 // die Lehrkraft wählt beim Freigeben nicht um. Standard ohne Eintrag: „ohne“.
 // Die Tabelle steht in tools-table.ts (aus der Einstufung erzeugt, zum Gegenlesen sortiert nach Block-ID).
-import { LEVEL_LABELS, type Level } from "@app/src/content/types";
+import { LEVEL_LABELS, type Level } from "./types";
 import { TOOLS_TABLE } from "@app/src/content/tools-table";
 import { getBlockDef } from "@app/src/content/blocks/index";
 

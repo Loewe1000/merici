@@ -1,6 +1,6 @@
 // Zwischenrechnung in Zahlenfeldern („144 + 0 + 25“): Auswertung der getippten Rechnung (+ − · : ², Klammern) und
 // die Liste der Felder, die sie annehmen (WeakSet, gesetzt von markWork in lines.ts – verändert weder Aufgabe noch Fingerabdruck).
-import type { NumberGap } from "@app/src/content/types";
+import type { NumberGap } from "./types";
 
 /** Felder, die eine Rechnung annehmen (zusätzlich zu gap.work === true) */
 export const workGaps = new WeakSet<NumberGap>();

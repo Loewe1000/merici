@@ -4,7 +4,7 @@
 // mehrere Schritte, jede Skizze im Inhalt ihres Schritts); was die Aufgabe erfragt, steht nicht im Bild (nur „?“); was maßstäblich
 // wirkt, ist maßstäblich gezeichnet (size bzw. Zahlen in den Beschriftungen); der Lösungsweg zeigt die Skizze mit dem Ergebnis.
 // Reine Daten, ohne Browser prüfbar.
-import type { Content, NumberGap, Pt, Step, WorkedLine } from "@app/src/content";
+import type { Content, NumberGap, Pt, Step, WorkedLine } from "../content/types";
 import {
   arch, calcTree, candle, circleScene, course, fall, fan, ferrisWheel, fillGraphs, gableRoof, heightProfile, ladderOnWall,
   pendulum, planGrid, ramp, rectChange, rectangle, relief, route, shadow, springLoad, tank, throwPath, vesselCard, vesselCards, vesselRow, wheel,

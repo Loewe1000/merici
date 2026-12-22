@@ -2,7 +2,7 @@
 // Zahl unter der Marke), Karte. Reines SVG/HTML, Pointer Events, Rastung.
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Minus, Plus } from "lucide-react";
-import type { BarGap, Content, GapInput, NumberGap, PointGap } from "@app/src/content";
+import type { BarGap, Content, GapInput, NumberGap, PointGap } from "../../content/types";
 import { clamp, fmt, isMultiple, lineGeometry, snapTo, textWidth, useWidth, FONT, type LineGeometry } from "./geometry";
 import { ScrollX } from "./ScrollX";
 import { MapSceneLayer, hashText } from "./mapScene";

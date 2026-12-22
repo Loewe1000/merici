@@ -1,7 +1,8 @@
 // Frühere Zeilen eines Schritts („Stimmt, aber noch nicht fertig“): Kürzungen, Ausrichtung, gesperrte und aktuelle Zeile.
 import { type ReactNode } from "react";
-import { type AnyGap, type Step } from "@app/src/content";
-import { ContentNode, type LineAlign, type LineSwap, LineUp } from "@app/src/ui/content/ContentView";
+import { type AnyGap } from "../content/check";
+import { type Step } from "../content/types";
+import { ContentNode, type LineAlign, type LineSwap, LineUp } from "../ui/content/ContentView";
 import { type Trimmed, lineTrims } from "../content/lines";
 import { GapProvider } from "../ui/content/gaps";
 import { type StepRun } from "./stepRun";

@@ -2,7 +2,8 @@
 // Uhr, Glücksrad und Waage (nur Anzeige). Reines SVG, Pointer Events.
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { svgName } from "./mathName";
-import { formatNumber, partsSnap, startParts, type BalancePan, type Content, type GapInput, type PartColor, type PieGap, type StripGap } from "@app/src/content";
+import { formatNumber, partsSnap, startParts } from "../../content/check";
+import { type BalancePan, type Content, type GapInput, type PartColor, type PieGap, type StripGap } from "../../content/types";
 import { clamp, snapTo, textWidth, useWidth } from "./geometry";
 import { ErrorFlag, okFlag, useGap } from "./gaps";
 

@@ -1,7 +1,7 @@
 // Zeichenrollen (Farbkonzept B): g1 blau · g2 orange (lang gestrichelt) · g3 violett (Strich-Punkt) · aux Hilfslinie ·
 // mark gesucht (gelb hinterlegt) · ink Tinte. Alte Farbnamen bleiben gültig (accent = g1, coral = g2, muted = aux);
 // die CSS-Klassen beider Namen sind gleich gestaltet (content.css, „Zeichenrollen“).
-import type { DrawColor, DrawRole } from "@app/src/content";
+import type { DrawColor, DrawRole } from "../../content/types";
 
 const ALIAS: Record<string, DrawRole> = { accent: "g1", coral: "g2", muted: "aux", blue: "g1", gold: "mark" };
 

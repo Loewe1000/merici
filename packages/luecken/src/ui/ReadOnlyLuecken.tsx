@@ -2,11 +2,11 @@
 // (StepReview aus dem Protokoll, StaticTaskBody für Vorschau und Lösung), aber über die registrierte Ansicht (ExerciseBody).
 import { useMemo } from "react";
 import type { ExerciseViewProps } from "@schule/kern/src/ui/player/types";
-import type { Task } from "@app/src/content";
+import type { Task } from "../content/types";
 import type { CalcMethodPrefs } from "../content/methods";
-import { ContentView } from "@app/src/ui/content/ContentView";
-import { StepReview } from "@app/src/ui/RunLog";
-import { StaticTaskBody } from "@app/src/ui/TaskPreview";
+import { ContentView } from "./content/ContentView";
+import { StepReview } from "./StepReview";
+import { StaticTaskBody } from "./StaticTask";
 import { fromCore } from "../adapter";
 import { introInCard } from "../logic/situation";
 import { SituationBand } from "../parts/Situation";

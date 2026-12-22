@@ -4,13 +4,18 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { introInCard } from "../logic/situation";
 import { SituationBand } from "../parts/Situation";
 import { Lightbulb } from "lucide-react";
-import { collectGaps, emptyInput, exampleAvailable, generateTask, createRng, getBlockDef, makeExample, resolveMethods, solutionInput, type Level, type Step, type Task } from "@app/src/content";
+import { collectGaps, emptyInput, solutionInput } from "../content/check";
+import { exampleAvailable, makeExample } from "../content/example";
+import { generateTask, createRng, getBlockDef } from "@app/src/content";
+import { toLegacyTask } from "../adapter";
+import { resolveMethods } from "../content/methods";
+import { type Level, type Step, type Task } from "../content/types";
 import { nextShownStep } from "../content/steps";
-import type { ExampleLog } from "@app/src/shared/api-types";
+import type { ExampleLog } from "../shared/logs";
 import { Dialog } from "@schule/kern/src/ui/common";
-import { ContentView } from "@app/src/ui/content/ContentView";
+import { ContentView } from "./content/ContentView";
 import { GapProvider } from "./content/gaps";
-import { RichText } from "@app/src/ui/content/richText";
+import { RichText } from "./content/richText";
 import { WorkedWay } from "./worked";
 import { useMethodPrefs } from "./methodPrefs";
 import "./example.css";
@@ -25,7 +30,7 @@ export function sampleTask(blockId: string, level: Level): Task | null {
   if (!samples.has(key)) {
     const block = getBlockDef(blockId);
     let task: Task | null = null;
-    try { task = block ? generateTask(block, level, createRng((Math.random() * 4294967296) >>> 0)) : null; } catch { task = null; }
+    try { task = block ? (toLegacyTask(generateTask(block, level, createRng((Math.random() * 4294967296) >>> 0))) as unknown as Task) : null; } catch { task = null; }
     samples.set(key, task);
   }
   return samples.get(key) ?? null;
@@ -194,7 +199,7 @@ export function ExampleSheet({ blockId, level, own, avoid = [], store, onClose }
   return (
     <Dialog
       title="So geht’s: ein Beispiel"
-      subtitle={<span role="status" aria-live="polite">{atEnd ? `Alle ${total} ${total === 1 ? "Zeile" : "Zeilen"} gezeigt` : `Zeile ${k} von ${total}`}{count > 1 ? " · zweites Beispiel" : ""}</span>}
+      subtitle={<span role="status" aria-live="polite">{atEnd ? (total === 1 ? "Alles gezeigt" : `Alle ${total} Zeilen gezeigt`) : `Zeile ${k} von ${total}`}{count > 1 ? " · zweites Beispiel" : ""}</span>}
       onClose={() => close(false)}
       full
       className="example-dialog"

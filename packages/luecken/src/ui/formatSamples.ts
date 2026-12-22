@@ -1,6 +1,6 @@
 // Handgebaute Beispiele für die neuen Formate Klasse 8–10 (Welle 2) – Entwickler-Vorschau (#/dev, Abschnitt
 // „Neue Formate 8–10“) und Selbsttest. Eigene Aufgaben, keine Schulbuch-Aufgaben. Reine Daten.
-import type { Content, CurveGap, FracInline, Inline, NumberGap, Pt, Step, TermGap, TreeBranch } from "@app/src/content";
+import type { Content, CurveGap, FracInline, Inline, NumberGap, Pt, Step, TermGap, TreeBranch } from "../content/types";
 import { lgsTex, rightTriangle, interceptFigure } from "../content/helpers";
 import { box3 } from "../content/vec";
 import { buildOpChain, backwardText, chainValues } from "@app/src/content/blocks/util-opchain";

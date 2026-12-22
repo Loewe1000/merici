@@ -1,6 +1,7 @@
 // Hardware-Tastatur (Ziffern, Funktionswörter, Pfeile, Tab, Enter, Esc), Tippen neben das Tastenfeld, Strg+V.
 import { useEffect, useRef } from "react";
-import { type Content, stepTermVars } from "@app/src/content";
+import { type Content } from "../content/types";
+import { stepTermVars } from "../content/check";
 import { isDigitKey } from "../ui/NumberPad";
 import { type WordBuffer, intervalKeyFromKeyboard, keyboardWord, termKeyFromKeyboard } from "../ui/TermPad";
 import { deleteAt } from "../ui/content/caret";
@@ -27,6 +28,8 @@ export function useHardwareKeys(s: ReturnType<typeof useRoundState> & ReturnType
     if (target instanceof Element && target.closest("dialog, input, textarea, select, .pop")) return;
     // MathLive-Feld: Cursor-Tasten und Löschen erledigt das Feld selbst; Zeichen, Enter, Tab, Esc schickt es neu ans Fenster
     if (target instanceof Element && target.closest("math-field")) return;
+    // Programmier-Editor der Informatik: Er bekommt jede Taste selbst
+    if (target instanceof HTMLElement && target.isContentEditable) return;
     const key = event.key;
     if ((key === "Enter" || key === " ") && target instanceof Element && target.closest("[data-keep-enter]")) return;
     if (key === "Enter") { event.preventDefault(); if (!event.repeat) primary(true); return; }

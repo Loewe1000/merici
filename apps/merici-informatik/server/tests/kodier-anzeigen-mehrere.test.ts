@@ -7,10 +7,10 @@ import type { Anzeige, Aufgabe, AufgabeK, AufgabeO, AufgabeS } from "../../src/c
 import { alsAnzeigeListe } from "../../src/content/kodier/anzeigen.ts";
 import { anzeigeText, gegebenText, kodierSummary } from "../../src/content/kodier/zusammenfassung.ts";
 import { FM_GITTER_LINIEN, FM_GRUPPEN, FM_KEILE, fmBuchstabe, fmBuchstaben, fmZeichen, freimaurerText } from "../../src/content/kodier/freimaurer.ts";
-import { kodierInhaltOf } from "../../src/content/kodier/defs.ts";
+import { kodierInhaltOf, kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const schluessel = (blockId: string, daten: unknown): string => taskKey({ kind: KODIER_KIND, data: daten }, getBlockDef(blockId)!);
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 
 const BEISPIEL_S: AufgabeS = {
   id: "q1-db-sql-werte", seed: 1, format: "S", station: "s", kompetenz: "k", titel: "t", auftrag: "a", tipps: ["1", "2", "3"], erklaerung: "e",

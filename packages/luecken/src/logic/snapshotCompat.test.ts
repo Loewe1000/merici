@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createRng } from "@schule/kern/src/content/rng";
 import { generateTask } from "@app/src/content/blocks/registry";
 import { blockDefs } from "@app/src/content/blocks/index";
-import { type Task } from "@app/src/content";
+import { type Task } from "../content/types";
 import { pausePosOf } from "@app/server/paused.ts";
 import { newRun, type StepRun } from "./stepRun";
 import { type PlayerSnapshotV1 } from "../ui/round";

@@ -12,10 +12,11 @@ import { eingabeZellen } from "../../src/content/kodier/pruefen.ts";
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { WOERTER } from "../../src/content/kodier/kapitel/codier-2-kryptologie.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 5 + 1);
 const eintraege = KATALOG.filter((e) => e.ort?.startsWith("codier-2-"));
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 
 // --- unabhängige Rechnung (bewusst anders geschrieben als im Generator) ---
 const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";

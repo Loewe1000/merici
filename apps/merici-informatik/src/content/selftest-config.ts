@@ -23,9 +23,12 @@ export const ALLE_DATEIEN = [
   "src/content/kodier/aufgaben.ts",
   "src/content/kodier/zusammenfassung.ts",
   "src/content/kodier/defs.ts",
+  "src/content/kodier/luecken.ts",
+  "src/content/check.ts",
+  "src/content/gemeinsam.selftest.ts",
   "src/content/kodier/katalog.ts",
   "src/content/registry.ts",
-  "src/content/blocks.ts",
+  "src/content/blocks/index.ts",
   "src/content/catalog.ts",
   "src/content/index.ts",
   "src/content/types.ts",
@@ -35,7 +38,7 @@ export const ALLE_DATEIEN = [
 ];
 
 /** Knoten, über die der Graph nicht weitergeht (sie importieren alle Generatoren) */
-const HUBS = ["src/content/kodier/katalog.ts", "src/content/kodier/defs.ts", "src/content/blocks.ts", "src/content/catalog.ts", "src/content/index.ts"];
+const HUBS = ["src/content/kodier/katalog.ts", "src/content/kodier/defs.ts", "src/content/blocks/index.ts", "src/content/catalog.ts", "src/content/index.ts"];
 
 /** Nur die Programmier-Übungen (Format P) betreffen diese Dateien (zusätzlich alles unter packages/kurse/src) */
 const P_DATEIEN = ["src/content/kodier/programm.ts"];
@@ -117,7 +120,7 @@ export function changeScope(opts: {
     return c;
   };
   // Prüflogik: alles, was sie importiert (ohne Knoten, ohne P-Teil)
-  const harness = closure([...alle].filter((f) => !hubs.has(f) && !/selftest/.test(f)).concat(["src/content/registry.ts", "src/content/blocks.ts", "src/content/types.ts"].map(own)));
+  const harness = closure([...alle].filter((f) => !hubs.has(f) && !/selftest/.test(f)).concat(["src/content/registry.ts", "src/content/blocks/index.ts", "src/content/types.ts"].map(own)));
   const inKurse = (f: string) => f.startsWith("packages/kurse/src/");
 
   const ids = new Set<string>();

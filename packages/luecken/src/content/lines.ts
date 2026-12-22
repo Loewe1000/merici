@@ -2,8 +2,8 @@
 // verlangten Form („fasse noch zusammen“, „löse die Klammern noch auf“, „kürze noch“ …), bleibt die Zeile des Kindes so
 // stehen, wie sie ist, und darunter beginnt eine neue Zeile mit denselben Feldern. Fertige Seiten werden übernommen, nur
 // die noch nicht fertigen Felder sind leer. Kostet keinen Versuch (wie jede Anmerkung).
-import { collectGaps, digitTableGaps, type AnyGap } from "@app/src/content/check";
-import type { Content, GapInput, GapVerdict, Inline, Step } from "@app/src/content/types";
+import { collectGaps, digitTableGaps, type AnyGap } from "./check";
+import type { Content, GapInput, GapVerdict, Inline, Step } from "./types";
 import { workGaps } from "./work";
 
 /** höchstens so viele frühere Zeilen; danach bleibt es bei der Anmerkung am Feld */

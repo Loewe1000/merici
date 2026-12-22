@@ -6,7 +6,7 @@
 // - Notizen sind nie ein Fehler. Ist das Ergebnis einer Spalte falsch und steht in der Übertrags-Notiz eine andere Zahl als
 //   die nötige, steht das leise im „Warum?“ der Fehlerkarte (Frage 4 der Lehrkraft, 23.10.2026).
 
-import type { Content, GapInput, GapVerdict, NumberGap } from "@app/src/content/types";
+import type { Content, GapInput, GapVerdict, NumberGap } from "./types";
 
 type ColumnNode = Extract<Content, { t: "column" }>;
 type LatticeNode = Extract<Content, { t: "lattice" }>;

@@ -3,7 +3,8 @@
 // der aktuellen Ziehung. Fehler beim Erzeugen erscheinen als freundliche Meldung mit Ort in der Vorlage.
 import { useEffect, useRef, useState } from "react";
 import { Dices, Eye, EyeOff, Play, TriangleAlert } from "lucide-react";
-import { createRng, generateTask, type Level, type Task } from "@app/src/content";
+import { createRng, generateTask } from "@app/src/content";
+import { type Level, type Task } from "../../content/types";
 import { drawVars, normalizeTemplate, shapeErrors, templateBlockDef, templateLevels, type WorkshopTemplate } from "../../content/workshop/template";
 import type { Env } from "../../content/workshop/expr";
 import { LevelSeg } from "@app/src/ui/kid";

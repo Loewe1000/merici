@@ -1,5 +1,6 @@
 // Reihenfolge und Art der Tastenfeld-Felder eines Schritts (rein, ohne Oberfläche).
-import { type AnyGap, type NumberGap, type Step, type TermGap, collectGaps } from "@app/src/content";
+import { type AnyGap, collectGaps } from "../content/check";
+import { type NumberGap, type Step, type TermGap } from "../content/types";
 import { columnGapOrder } from "../ui/content/column";
 import { latticeGapOrder } from "../ui/content/lattice";
 

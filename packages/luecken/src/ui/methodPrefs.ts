@@ -5,10 +5,15 @@
 // Lehrkräfte: Die Wahl bleibt nur auf diesem Gerät (Vorschau, „Ansicht als …“) und wird nie gesendet. Ohne Anmeldung
 // (öffentliche Übungsseiten) gilt nur die lokale Wahl.
 import { useSyncExternalStore } from "react";
-import { CALC_OPS, cleanMethodPrefs, DEFAULT_METHODS, parseComboKey, setMethodPrefs, type CalcMethod, type CalcMethodPrefs, type CalcOp, type Task } from "@app/src/content";
-import type { User } from "@app/src/shared/api-types";
+import { CALC_OPS, cleanMethodPrefs, DEFAULT_METHODS, parseComboKey, setMethodPrefs, type CalcMethod, type CalcMethodPrefs, type CalcOp } from "../content/methods";
+import { type Task } from "../content/types";
+import type { User as AppUser } from "@app/src/shared/api-types";
 import { api } from "@app/src/api";
 import { profil } from "@schule/kern/src/shared/profil";
+
+/** Rechenverfahren gibt es nur in Mathe und Physik; die übrigen Fächer haben das Feld nicht */
+type User = AppUser & { calcMethods?: CalcMethodPrefs };
+const setPrefs = api.setPrefs as (prefs: { calcMethods: Partial<Record<CalcOp, string | null>> }) => Promise<unknown>;
 
 export type { CalcMethod, CalcMethodPrefs, CalcOp };
 
@@ -50,7 +55,7 @@ function push(userId: string, ops: CalcOp[]) {
   if (!ops.length) return;
   const body: Partial<Record<CalcOp, string | null>> = {};
   for (const op of ops) body[op] = current[op] ?? null;
-  api.setPrefs({ calcMethods: body })
+  setPrefs({ calcMethods: body })
     .then(() => {
       if (who?.id !== userId) return;
       // nur, was inzwischen nicht wieder geändert wurde, gilt als gesendet

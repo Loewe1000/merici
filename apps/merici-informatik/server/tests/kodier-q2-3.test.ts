@@ -12,11 +12,12 @@ import { pruefeS, pruefeSMehrfach, pruefeT } from "../../src/content/kodier/prue
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { Q2_3_EINTRAEGE } from "../../src/content/kodier/kapitel/q2-3-sortieren-datenstrukturen.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 13 + 1);
 const PY_SEEDS = SEEDS.slice(0, 24);
 const IDS = Q2_3_EINTRAEGE.map((e) => e.id);
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 
 // ---------------------------------------------------------------------------
 // Hilfen

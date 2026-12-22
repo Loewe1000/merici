@@ -1,5 +1,5 @@
 // Reine Fortschreibungen eines Schrittlaufs durch Eingaben (Zustand -> neuer Zustand).
-import { type GapInput } from "@app/src/content";
+import { type GapInput } from "../content/types";
 import { type Edit } from "../ui/content/caret";
 import { type StepRun } from "./stepRun";
 

@@ -3,7 +3,7 @@
 // 2. Versuch (optional): ein Schritt mit eigener Lücke, z. B. eine Szene, in der das Kind selbst ausprobiert.
 // 3. Erklärung: zwei bedingte Schritte (showIf) mit derselben Beobachtung und derselben Erklär-Frage; der eine lobt die richtige Vermutung,
 //    der andere nennt als „Überraschung“, was stattdessen passiert. Bewertet wird nur die Erklärung (und der Versuch).
-import type { Content, Step } from "@app/src/content/types";
+import type { Content, Step } from "./types";
 
 export interface VorhersageSpec {
   /** Frage der Vermutung, z. B. „Was passiert mit dem Schatten, wenn die Lampe näher rückt?“ */

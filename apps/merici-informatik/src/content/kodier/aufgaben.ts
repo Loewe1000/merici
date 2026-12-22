@@ -447,4 +447,6 @@ export interface Pruefung {
   fehlercode?: string;
   /** Nur für das Kind, in „du“-Form, nie „Falsch“ */
   hinweis?: string;
+  /** Das Programm (Format P) bricht mit einem Fehler ab: kein Versuch, nur die Meldung */
+  laeuftNicht?: boolean;
 }

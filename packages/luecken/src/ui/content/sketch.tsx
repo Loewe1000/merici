@@ -3,7 +3,7 @@
 // (hell/dunkel); Skalierung: für die gemessene Breite angelegt (Schrift bleibt lesbar), in Bildkarten für die Kartenbreite.
 import { useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { svgName } from "./mathName";
-import type { Pt, SketchContent, SketchFill } from "@app/src/content";
+import type { Pt, SketchContent, SketchFill } from "../../content/types";
 import { SCALE_PIC_NAMES, isScalePic, scalePicSrc } from "../../content/scalePics";
 import { curvePoints, describeSketch, vesselOutline } from "../../content/sketch";
 import { arrowHeadPath } from "./arrow";

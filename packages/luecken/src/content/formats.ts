@@ -11,7 +11,7 @@ import { evaluateCondition } from "./term";
 import type {
   Content, CurveGap, FourfoldContent, GapInput, GapVerdict, Inline, MathContent, MathGroup, MistakeDetail, NumberGap, Pt, SelectGap,
   SolutionSet, TreeBranch, TreeContent, FracTexts,
-} from "@app/src/content/types";
+} from "./types";
 
 const same = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) <= eps * Math.max(1, Math.abs(a), Math.abs(b));
 const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));

@@ -1,7 +1,8 @@
 // Handgebaute Beispiele für „Konstruktion als Bildfolge“ (t: "constr") – Entwickler-Vorschau (#/dev, Abschnitt „Konstruktionen“)
 // und Selbsttest. Eigene Aufgaben nach den Funden zu Zirkel und Lineal. Alle Punkte entstehen aus Schnitten (constr.ts), nichts ist
 // von Hand geschätzt. Reine Daten.
-import { constrCards, type Content, type ConstrContent, type ConstrElem, type NumberGap, type Step } from "@app/src/content";
+import { constrCards } from "../content/constr";
+import { type Content, type ConstrContent, type ConstrElem, type NumberGap, type Step } from "../content/types";
 import type { SampleSpec } from "./devSamples";
 
 const num = (answer: number, extra: Partial<NumberGap> = {}): NumberGap => ({ gap: "number", answer, ...extra });

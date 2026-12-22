@@ -9,7 +9,7 @@ import { KATALOG } from "../../src/content/kodier/katalog.ts";
 import type { Anzeige, Aufgabe, AufgabeS, AufgabeT } from "../../src/content/kodier/aufgaben.ts";
 import { pruefeS, pruefeT } from "../../src/content/kodier/pruefen.ts";
 import { anzeigeText } from "../../src/content/kodier/zusammenfassung.ts";
-import { KODIER_KEY_OHNE } from "../../src/content/kodier/defs.ts";
+import { KODIER_KEY_OHNE, kodierAufgabeVon, KODIER_KIND } from "../../src/content/kodier/defs.ts";
 import {
   gartenwelt,
   karteFuerProgramm,
@@ -30,7 +30,7 @@ import {
 import { JG9_2_EINTRAEGE } from "../../src/content/kodier/kapitel/jg9-2-algorithmen.ts";
 
 const SEEDS = Array.from({ length: 80 }, (_, i) => i * 7 + 1);
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 const ID = { endfeld: "jg9-programm-endfeld", karotten: "jg9-programm-karotten", schleife: "jg9-programm-schleife", fahne: "jg9-programm-fahne" };
 
 // ---------------------------------------------------------------------------
@@ -299,10 +299,10 @@ test("Fingerabdruck: Programm und Welt sind Inhalt, die Darstellung nicht", () =
   for (const id of [ID.endfeld, ID.karotten, ID.fahne]) {
     const def = getBlockDef(id)!;
     const task = taskFromSeed(def, 1, 5);
-    const key = (x: unknown) => taskKey({ kind: task.kind, data: x }, def);
-    const grund = key(task.data);
+    const key = (x: unknown) => taskKey({ kind: KODIER_KIND, data: x }, def);
+    const grund = key(kodierAufgabeVon(task));
     // Blöcke oder Python, Feldnummern, Beschriftung: gleicher Schlüssel
-    const darstellung = structuredClone(task.data) as Aufgabe;
+    const darstellung = structuredClone(kodierAufgabeVon(task)) as Aufgabe;
     for (const an of programmAnzeigen(darstellung)) {
       an.darstellung = an.darstellung === "python" ? "bloecke" : "python";
       an.koordinaten = false;
@@ -310,11 +310,11 @@ test("Fingerabdruck: Programm und Welt sind Inhalt, die Darstellung nicht", () =
     }
     assert.equal(key(darstellung), grund, `${id}: Darstellung ändert den Schlüssel nicht`);
     // ein Schritt mehr im Programm oder ein Feld anders in der Welt: anderer Schlüssel
-    const programm = structuredClone(task.data) as Aufgabe;
+    const programm = structuredClone(kodierAufgabeVon(task)) as Aufgabe;
     const mitProgramm = programmAnzeigen(programm).find((an) => an.programm)!;
     mitProgramm.programm = [...mitProgramm.programm!, vor()];
     assert.notEqual(key(programm), grund, `${id}: anderes Programm`);
-    const welt = structuredClone(task.data) as Aufgabe;
+    const welt = structuredClone(kodierAufgabeVon(task)) as Aufgabe;
     const mitWelt = programmAnzeigen(welt).find((an) => an.welt)!;
     mitWelt.welt = { karte: mitWelt.welt!.karte.map((z, i) => (i === 0 ? (z[0] === "#" ? "~" : "#") + z.slice(1) : z)) };
     assert.notEqual(key(welt), grund, `${id}: andere Welt`);

@@ -2,11 +2,12 @@
 // Ansicht der Übungsart (ExerciseBody, ui/ReadOnlyLuecken).
 import { useMemo, type ReactNode } from "react";
 import { ExerciseBody } from "@schule/kern/src/ui/player/registry";
-import type { StepLog } from "@app/src/shared/api-types";
+import type { StepLog } from "../shared/logs";
 import type { CalcMethodPrefs } from "../content/methods";
-import type { Task } from "@app/src/content";
+import type { Task } from "../content/types";
 import { toCore } from "../adapter";
-import "../frameSlots";
+// Ansicht der Übungsart und Rahmen der App anmelden (Mathe und Physik: frameSlots.tsx, sonst ui/exercise der App)
+import "@app/src/ui/ansichten.app";
 
 const noop = () => {};
 

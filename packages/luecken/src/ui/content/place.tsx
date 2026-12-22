@@ -3,7 +3,7 @@
 // Optional werden die gesetzten Punkte der Reihe nach verbunden (Bildfigur).
 import { SvgFlag, flagOf } from "./svgFlag";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import type { GapInput, GridPointGap, Pt } from "@app/src/content";
+import type { GapInput, GridPointGap, Pt } from "../../content/types";
 import { useGap, type GapView } from "./gaps";
 
 type XY = [number, number];

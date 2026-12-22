@@ -1,6 +1,8 @@
 // Prüfung der Aufgaben (@schule/kern/server/reviews.ts): Textform einer Beispielaufgabe für Vorher/Nachher. Die Übungen
-// der Informatik haben je Art eigene Daten (Task.data); verglichen wird deshalb die Nutzlast als eingerückte Liste.
+// der Informatik haben je Art eigene Daten; verglichen wird deshalb die Kodier-Aufgabe (Form der Generatoren) als eingerückte Liste. So bleibt
+// der Text gleich wie vor der Umstellung auf das gemeinsame Aufgabenformat, und nichts gilt dadurch als geändert.
 import type { Task } from "../src/content/types.ts";
+import { KODIER_KIND, kodierAufgabeVon } from "../src/content/kodier/defs.ts";
 
 export function reviewSampleText(task: Task): string | null {
   const lines: string[] = [];
@@ -10,6 +12,7 @@ export function reviewSampleText(task: Task): string | null {
     if (typeof value === "object") { for (const [key, item] of Object.entries(value)) walk(item, path ? `${path}.${key}` : key); return; }
     lines.push(`${path}: ${String(value)}`);
   };
-  walk(task.data, "");
-  return lines.length ? [`Aufgabe (${task.kind}):`, ...lines].join("\n") : null;
+  const aufgabe = kodierAufgabeVon(task);
+  walk(aufgabe ?? task.data, "");
+  return lines.length ? [`Aufgabe (${aufgabe ? KODIER_KIND : task.kind}):`, ...lines].join("\n") : null;
 }

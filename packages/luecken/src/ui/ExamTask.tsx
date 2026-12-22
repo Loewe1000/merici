@@ -7,11 +7,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MapPin } from "lucide-react";
-import { type ChainInput, chainDraft, chainSubmit } from "@app/src/content/eqchain";
-import { type GapInput, type Step, type Task, collectGaps, emptyInput } from "@app/src/content";
+import { type ChainInput, chainDraft, chainSubmit } from "../content/eqchain";
+import { type GapInput, type Step, type Task } from "../content/types";
+import { collectGaps, emptyInput } from "../content/check";
 import { type CheckLog } from "@app/src/shared/api-types";
-import { ContentView } from "@app/src/ui/content/ContentView";
-import { RichText } from "@app/src/ui/content/richText";
+import { ContentView } from "./content/ContentView";
+import { RichText } from "./content/richText";
 import { type EmbedLink } from "../hooks/embed";
 import { useGapFocus } from "../hooks/useGapFocus";
 import { useHardwareKeys } from "../hooks/useHardwareKeys";

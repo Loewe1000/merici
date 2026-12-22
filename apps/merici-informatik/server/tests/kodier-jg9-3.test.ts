@@ -10,9 +10,10 @@ import type { Anzeige, Aufgabe, AufgabeK, AufgabeO, AufgabeS, AufgabeT, AufgabeZ
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { JG9_3_EINTRAEGE } from "../../src/content/kodier/kapitel/jg9-3-sensoren-aktoren.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7 + 1);
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 const code = (a: Anzeige) => (a as Extract<Anzeige, { art: "code" }>).text;
 
 const ID = {

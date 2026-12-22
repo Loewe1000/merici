@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { svgName } from "./mathName";
 import { Box, RotateCcw } from "lucide-react";
-import type { Coord3Content, Solid3Content } from "@app/src/content";
+import type { Coord3Content, Solid3Content } from "../../content/types";
 import { buildScene, stateScenes, type Scene3 } from "../../content/solid3";
 import { solid3Alt, solid3Text } from "../../content/solid3text";
 import { fitPoints, plainLabel, projFromView, svgModel, unionBox, type SvgModel } from "../../content/solid3proj";

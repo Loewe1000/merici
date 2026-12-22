@@ -1,7 +1,7 @@
 // Gegenstandsbilder (t: "object"): Illustrationen von Alltagsgegenständen, lokal mit Qwen-Image erzeugt und freigestellt
 // (public/gegenstand/<name>.webp, 384 × 384, weißer Grund). Je Bild der Name im Satz (Vorlesen, Textfassung) und der
 // Grundkörper, dem der Gegenstand ähnelt (nur Hinweis für Generatoren – steht nie im Bild).
-import type { ObjectContent, ObjectName } from "@app/src/content/types";
+import type { ObjectContent, ObjectName } from "./types";
 
 export const OBJECTS_INFO: Record<ObjectName, { name: string; body: string }> = {
   satteldach: { name: "ein Satteldach", body: "dreiseitiges Prisma" },

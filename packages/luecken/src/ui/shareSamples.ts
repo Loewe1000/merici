@@ -1,6 +1,6 @@
 // Beispiele für das Anteilmodell (t: "share") – Entwickler-Vorschau (#/dev, Abschnitt „Anteilmodell“) und Selbsttest.
 // Eigene Aufgaben nach den Funden aus der Darstellungs-Runde (Paket C). Reine Daten.
-import type { Content, FracInline, NumberGap, SelectGap, Step } from "@app/src/content";
+import type { Content, FracInline, NumberGap, SelectGap, Step } from "../content/types";
 import type { SampleSpec } from "./devSamples";
 
 const num = (answer: number, extra: Partial<NumberGap> = {}): NumberGap => ({ gap: "number", answer, ...extra });

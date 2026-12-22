@@ -1,7 +1,7 @@
 // Sicherung vor dem Zeichnen: Darstellungen mit riesigen Maßen (Millionen Markierungen/Kästchen) oder Schrittweite ≤ 0 würden
 // den Tab hängen. Dieselbe Logik wie die Werkstatt-Prüfung (src/content/workshop/limits.ts), nur mit großzügigen Grenzen
 // (eingebaute Aufgaben liegen weit darunter); gezeichnet wird auch alles, was die strenge Werkstatt-Grenze überschreitet.
-import { DRAW_LIMITS, limitsProblem } from "@app/src/content/workshop/limits";
+import { DRAW_LIMITS, limitsProblem } from "../../content/workshop/limits";
 
 /** Meldung (für die Werkstatt), wenn die Darstellung nicht gezeichnet werden soll; sonst null */
 export function drawProblem(node: { t: string } & Record<string, any>): string | null {

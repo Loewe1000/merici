@@ -5,7 +5,7 @@
 import { SvgFlag, flagOf } from "./svgFlag";
 import { svgName } from "./mathName";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import type { CurveGap, GapInput, Pt } from "@app/src/content";
+import type { CurveGap, GapInput, Pt } from "../../content/types";
 import { CURVE_HANDLES, curveFn, curveParams, curveSolution, isOriginLine } from "../../content/formats";
 import { interpolate, isPolyGap, polyHandleCount, polyNames } from "../../content/curvepoly";
 import { sampleFn } from "../../content/fn";

@@ -1,6 +1,6 @@
 // Nur für Tests: Pausen-Stand v2 → v1 (die Form, die der frühere Player schrieb). Gespeicherte v1-Stände werden nur noch gelesen
 // (ui/snapshotCompat.ts upgradeSnapshot); dies erzeugt Muster dafür und prüft, dass die Umwandlung verlustfrei ist.
-import type { Task } from "@app/src/content";
+import type { Task } from "../content/types";
 import { fromCore } from "../adapter";
 import { newRun } from "../logic/stepRun";
 import type { PlayerSnapshotV1, PlayerSnapshotV2 } from "../ui/round";

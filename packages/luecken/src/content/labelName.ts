@@ -3,7 +3,7 @@
 // ABC, A′B′C′, α) werden kursiv; Zahlen, Maße mit Einheit („5 cm“, „71°“), Wörter („Hafen“, „Lkw“), Funktionsnamen wie sin/cos,
 // Abkürzungen, römische Zahlen und Beschriftungen nach „Figur“, „Weg“ … („Figur A“) bleiben aufrecht.
 
-import { ABBR, LABEL_BEFORE, ROMAN, UNIT_LETTERS } from "@app/src/content/varmark";
+import { ABBR, LABEL_BEFORE, ROMAN, UNIT_LETTERS } from "./nameRegeln";
 
 export interface LabelPart { text: string; name: boolean }
 

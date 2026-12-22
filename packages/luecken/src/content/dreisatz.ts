@@ -9,7 +9,7 @@
 //  · Folgefehler: Ein Wert passt zum eigenen (falschen) Wert davor bzw. zum eigenen falschen Zeichen rechts → gelbe Anmerkung
 //    („dreisatz.folge“), der Fehler liegt weiter oben. Der Weg zum Ziel wird mit den richtig gerechneten Werten geprüft.
 // Folgt das Kind genau dem Musterweg, bleiben die gezielten Fehlerhinweise der Felder (mistakes) erhalten.
-import type { Content, DreisatzChain, GapInput, GapVerdict, Inline, NumberGap, SelectGap } from "@app/src/content/types";
+import type { Content, DreisatzChain, GapInput, GapVerdict, Inline, NumberGap, SelectGap } from "./types";
 
 type Table = Extract<Content, { t: "table" }>;
 type Op = ":" | "·";

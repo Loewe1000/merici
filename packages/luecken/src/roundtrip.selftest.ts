@@ -9,7 +9,7 @@ import { createRng } from "@schule/kern/src/content/rng";
 import { generateTask as coreGenerate, taskFromSeed as coreFromSeed } from "@schule/kern/src/content/exerciseRegistry";
 import { generateTask as legacyGenerate, taskFromSeed as legacyFromSeed } from "@app/src/content/blocks/registry";
 import { blockDefs } from "@app/src/content/blocks/index";
-import type { BlockDef, Level, Task } from "@app/src/content/types";
+import type { BlockDef, Level, Task } from "./content/types";
 import { fromCore, normalizeTask, toCore, toLegacyTask } from "./adapter";
 import { exerciseDefOf } from "./exercise";
 

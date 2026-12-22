@@ -4,7 +4,7 @@
 // Entbündeln (sub=ae): strike = durchgestrichene Ziffern einer Zeile; Notizzeilen (carry) ÜBER dem Minuenden:
 // die obere für die verringerten Ziffern, die untere für die kleine „10“ (Zeile mit „10“ = Zehnerzeile).
 import { useContext, useState } from "react";
-import type { Content, GapInput, NumberGap, SelectGap } from "@app/src/content";
+import type { Content, GapInput, NumberGap, SelectGap } from "../../content/types";
 import { ErrorFlag, okFlag, markClass, NumberField, useGap } from "./gaps";
 import { GapContext } from "./gapContext";
 import { clamp, useWidth } from "./geometry";

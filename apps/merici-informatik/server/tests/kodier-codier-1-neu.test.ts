@@ -33,9 +33,10 @@ import {
 import type { Aufgabe, AufgabeK, AufgabeO, AufgabeS, AufgabeT, AufgabeZ } from "../../src/content/kodier/aufgaben.ts";
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7 + 1);
-const hol = (id: string, seed: number): Aufgabe => taskFromSeed(getBlockDef(id)!, 1, seed).data as Aufgabe;
+const hol = (id: string, seed: number): Aufgabe => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as Aufgabe;
 const E = CODIER_1_NEU_EINTRAEGE;
 const ORTE = ["codier-1-11", "codier-1-12", "codier-1-13", "codier-1-14", "codier-1-15"];
 

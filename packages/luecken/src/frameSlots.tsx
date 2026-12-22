@@ -2,16 +2,17 @@
 // und die Ansicht der Übungsart „luecken“. Wird mit dem Player geladen.
 import { registerExerciseView } from "@schule/kern/src/ui/player/registry";
 import { registerFrame } from "@schule/kern/src/ui/player/slots";
-import { LEVEL_LABELS, getBlockDef } from "@app/src/content";
-import { RichText } from "@app/src/ui/content/richText";
+import { LEVEL_LABELS } from "./content/types";
+import { getBlockDef } from "@app/src/content";
+import { RichText } from "./ui/content/richText";
 import { TeacherText } from "@app/src/ui/content/TeacherText";
 import { LevelSeg, RunStrip } from "@app/src/ui/kid";
 import { KidEaTag } from "@schule/kern/src/ui/niveau";
 import { ReportDialog, reportDraft } from "@app/src/ui/ReportDialog";
-import { useWorkshopHold, useWorkshopVersion } from "./ui/workshopLoader";
+import { useWorkshopHold, useWorkshopVersion } from "./ui/workshopStore";
 import { fromCore, LUECKEN_KIND } from "./adapter";
 import { LueckenExerciseView } from "./ui/LueckenExerciseView";
-import type { Task } from "@app/src/content";
+import type { Task } from "./content/types";
 
 type ReportCtx = Omit<Parameters<typeof reportDraft>[0], "task" | "title" | "taskNumber" | "taskCount">;
 

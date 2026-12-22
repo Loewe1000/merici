@@ -1,6 +1,6 @@
 // Histogramm und Boxplot (Klasse 11): Prüfung der gezogenen Säulen bzw. Marken, Startlagen, Musterlösungen.
 // Reine Logik ohne React (auch vom Selbsttest genutzt).
-import type { BoxplotGap, GapVerdict, HistGap } from "@app/src/content/types";
+import type { BoxplotGap, GapVerdict, HistGap } from "./types";
 
 const EPS = 1e-9;
 

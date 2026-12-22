@@ -3,7 +3,7 @@
 // die statische SVG-Fassung (solid3proj.ts: Parallelprojektion, verdeckte Kanten) und die drehbare three.js-Ansicht.
 // Reines Modul ohne React und three.js.
 import { compileFn } from "./fn";
-import type { Coord3Content, Coord3Plane, Solid3Color, Solid3Content, Solid3Cut, Solid3Globe, Solid3Part, Solid3Revolve, Vec2, Vec3 } from "@app/src/content/types";
+import type { Coord3Content, Coord3Plane, Solid3Color, Solid3Content, Solid3Cut, Solid3Globe, Solid3Part, Solid3Revolve, Vec2, Vec3 } from "./types";
 import {
   add, baseCorners, centroid2, circlePts, coneP, cross, cuboid, cuboidWithHole, cubeBuild, cylinderP, dot, faceInfo, frustumP, lathe, len, lerp, mean, MeshBuilder,
   mul, norm, platonic, polyhedron, prism, pyramid, pyramidFrustum, spherePoint, sphereP, sub, type Built, type FaceInfo, type V3,
@@ -489,7 +489,7 @@ function revolvePart(p: Solid3Revolve, t: Tone, edgeTone: Tone, ghost: boolean, 
 const LABEL_TONES: Tone[] = ["coral", "accent", "violet", "gold"];
 
 /** Netz in der Ebene (Faltstand fold) */
-function netPart(p: import("@app/src/content/types").Solid3Net, fold: number, t: Tone): PartOut | null {
+function netPart(p: import("./types").Solid3Net, fold: number, t: Tone): PartOut | null {
   const model = buildNet(p);
   if (!model) return null;
   const o = emptyOut();
@@ -1068,6 +1068,6 @@ export function solid3Lint(node: Node): string[] {
   }
   return out;
 }
-const baseOk = (b: import("@app/src/content/types").Solid3Base): boolean => (Array.isArray(b) ? b.length >= 3 && b.every((q) => q.length === 2 && q.every(Number.isFinite)) : b.n >= 3 && (b.a ?? b.r ?? 1) > 0);
+const baseOk = (b: import("./types").Solid3Base): boolean => (Array.isArray(b) ? b.length >= 3 && b.every((q) => q.length === 2 && q.every(Number.isFinite)) : b.n >= 3 && (b.a ?? b.r ?? 1) > 0);
 
 export { circlePts, faceInfo };

@@ -1,6 +1,6 @@
 // Ist eine Eingabe leer? (Art ohne „leer“: null)
-import { type GapInput } from "@app/src/content";
-import { chainEmpty } from "@app/src/content/eqchain";
+import { type GapInput } from "../content/types";
+import { chainEmpty } from "../content/eqchain";
 import { lueckenNodes } from "../registry";
 
 /** ist die Eingabe leer? (Text leer, Punkt/Säule/Wahl nicht gesetzt); null = Art ohne „leer“ (Sortieren, Zuordnen …) */

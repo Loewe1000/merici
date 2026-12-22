@@ -3,7 +3,7 @@
 // Neubau. Die Regeln liegen in der Datenbank (server/textfix.ts) und kommen mit dem Werkstatt-Paket zur Laufzeit.
 // Angewendet wird NACH dem Fingerabdruck (registry.ts buildTask): Aufgaben-Schlüssel und Statistik bleiben gleich.
 
-import type { Level, Task } from "@app/src/content/types";
+import type { Level, Task } from "./types";
 
 export interface TextFix {
   id: number;

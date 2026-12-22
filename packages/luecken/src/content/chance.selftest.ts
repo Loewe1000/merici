@@ -5,7 +5,7 @@ import { bellAt, bellCoord, bellFn } from "./bell";
 import { distPmf } from "./dist";
 import { renderLimitsProblem } from "@app/src/content/workshop/limits";
 import { CHANCE_SAMPLE_SPECS } from "../ui/chanceSamples";
-import type { Content, DistSeries } from "@app/src/content/types";
+import type { Content, DistSeries } from "./types";
 
 type Fail = (where: string, message: string) => void;
 

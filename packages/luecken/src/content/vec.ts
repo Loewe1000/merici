@@ -1,7 +1,7 @@
 // Vektorrechnung für Prüfung und Generatoren (Kapitel Vektoren, Geraden, Ebenen): reine Zahlenfunktionen ohne Oberfläche.
 // check.ts/formats.ts prüfen damit offene Vektor-Antworten (VecGroup); Generatoren nutzen box3 u. a. für Schrägbilder.
 
-import type { Coord3Content, Vec3 } from "@app/src/content/types";
+import type { Coord3Content, Vec3 } from "./types";
 import {
   eq as eqR, fromNumber, lineRelation, mul as mulR, planeContainsPoint, planeLineRelation, planePlaneRelation, rat, ratEqProportional, rvCollinear, rvDot, rvEq, rvFactor, rvFrom, rvInSpan, rvIsZero, rvOnLine, rvOnPlane, rvRank, toNumber,
   type LineRelation, type PlaneLineRelation, type PlanePlaneRelation,

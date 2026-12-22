@@ -17,7 +17,7 @@ import {
   triSides, triSSS, triWSW, W, type Konstr, type KonstrKind, type Names, type Piece, type Poly, type Satz, type Tri,
 } from "./util-f7-k45";
 import { keyless, keyLike } from "@schule/luecken/src/content/helpers";
-import { ABBR } from "../varmark";
+import { ABBR } from "@schule/luecken/src/content/nameRegeln";
 import { constrCards, constrResolve } from "@schule/luecken/src/content/constr";
 import { multiChoice } from "./util-common";
 

@@ -4,12 +4,12 @@
 import { SvgLabel } from "./vecLabel";
 import { svgName } from "./mathName";
 import { useId } from "react";
-import type { Content, NumberGap, Pt } from "@app/src/content";
+import type { Content, NumberGap, Pt } from "../../content/types";
 import { areaPieces, compileFn, sampleFn } from "../../content/fn";
 import { NumberField } from "./gaps";
 import { CurveChips, CurveNote, CurvesLayer, useCurves, type CurveGeometry } from "./curves";
 import { SliderControls, SliderGraphs, useSliders } from "./params";
-import "@app/src/ui/content/formats.css";
+import "./formats.css";
 import { arrowHeadPath } from "./arrow";
 import { seriesRoles } from "./drawRole";
 import { clamp, fmt, isMultiple, textWidth, useWidth } from "./geometry";

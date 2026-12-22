@@ -4,7 +4,7 @@
 import { SvgFlag, flagOf } from "./svgFlag";
 import { svgName } from "./mathName";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import type { CircleGap, GapInput, GridPointGap, Pt } from "@app/src/content";
+import type { CircleGap, GapInput, GridPointGap, Pt } from "../../content/types";
 import { useGap, type GapView } from "./gaps";
 
 type XY = [number, number];

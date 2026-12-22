@@ -1,6 +1,6 @@
 // Handgebaute Beispiele für die neuen Darstellungen (Bruch, Potenz, Zeichnung, Kästchenpapier, Koordinatensystem,
 // schriftliches Rechnen) – für die Entwickler-Vorschau (#/dev). Reine Daten, damit sie auch ohne Browser prüfbar sind.
-import type { Content, FracInline, NumberGap, Pt, SelectGap, Step } from "@app/src/content";
+import type { Content, FracInline, NumberGap, Pt, SelectGap, Step } from "../content/types";
 
 const num = (answer: number, extra: Partial<NumberGap> = {}): NumberGap => ({ gap: "number", answer, ...extra });
 const sel = (options: string[], answer: number): SelectGap => ({ gap: "select", options, answer });

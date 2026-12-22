@@ -4,7 +4,7 @@
 // Eckige Körper: Schrägbild nach der Karo-Regel (Tiefe unter 45°, halbe Länge), verdeckte Kanten über Flächen-Normalen.
 // Runde Körper: Grund- und Deckkreis als flache Ellipse (Schulzeichnung), hintere Hälfte gestrichelt.
 
-import type { Pt, SolidItem } from "@app/src/content/types";
+import type { Pt, SolidItem } from "./types";
 
 export interface SolidDrawing {
   faces: Pt[][];

@@ -1,7 +1,7 @@
 // Beispiele für den 3D-Baustein (t:"solid3d" und coord3 mit Körpern/rotatable) – Entwickler-Vorschau (#/dev, Abschnitt „3D-Körper und Raumgeometrie“)
 // und Selbsttest. Aufgaben nach den Funden der Gutachter-Runde (Paket A: Körper, Raumgeometrie, Kugel/Gradnetz, Netze); jedes Beispiel zeigt
 // eine Variante und, was bewusst fehlt (z. B. der gesuchte Wert). Reine Daten.
-import type { Content, NumberGap, Step } from "@app/src/content";
+import type { Content, NumberGap, Step } from "../content/types";
 import { circlePts, spherePoint } from "../content/solid3geom";
 import type { SampleSpec } from "./devSamples";
 

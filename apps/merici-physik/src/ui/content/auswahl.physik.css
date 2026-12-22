@@ -1,0 +1,2 @@
+/* Abbildungen ohne Rahmen und ohne Kachel: nur das Bild (im dunklen Modus bekommen die Zeichnungen eine schlichte helle Fläche, sonst verschwindet die dunkle Tinte) */
+.ct-image img { display: block; width: 100%; height: auto; border-radius: 0; border: 0; background: transparent; }

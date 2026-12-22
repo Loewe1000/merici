@@ -1,6 +1,7 @@
 // Gemeinsame Hilfen für die SVG-Darstellungen (Diagramme, Zahlenstrahl, Karte).
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { formatNumber, type NumberLineSpec } from "@app/src/content";
+import { formatNumber } from "../../content/check";
+import { type NumberLineSpec } from "../../content/types";
 
 export const fmt = formatNumber;
 

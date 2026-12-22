@@ -33,6 +33,7 @@ import { useEntryState } from "@schule/kern/src/ui/returnTo";
 import { LevelChoice, preselectLevel } from "./LevelChoice";
 import { GoalBarFor, hasGoalBlocks, untilSureOfferedFor } from "./untilSure";
 import { UNTIL_SURE_LABEL } from "../shared/goal";
+import { ExampleOpener } from "@schule/luecken/src/ui/ExampleSheet";
 import { TaskPreview } from "./TaskPreview";
 import { SuggestButton } from "./SuggestDialog";
 import { TeacherText } from "./content/TeacherText";
@@ -692,6 +693,7 @@ function AssignmentCard({ assignment, progress, main, paused, partial = false }:
               {assignment.countBy === "child" && <CountSeg counts={CHILD_COUNTS} value={count} onChange={setCount} />}
             </span>
             <span className="kid-card-go">
+              {single && assignment.examples !== false && <ExampleOpener blockId={single} level={level} variant="button" />}
               <a className={"button lg " + (main ? "primary" : "secondary")} href={go}>Üben <ChevronRight size={20} aria-hidden="true" /></a>
             </span>
           </div>
@@ -970,6 +972,7 @@ export function BlockPage({ blockId, role, progress, back }: { blockId: string; 
           )}
           <LevelChoice blockId={blockId} value={level} onChange={setLevel} mastered={sureTop(own) as Level | 0} label={paused ? "Neue Runde: wie schwer?" : "Wie schwer?"} />
           {role === "student" && <GoalBarFor blockId={blockId} progress={own} />}
+          {role === "student" && <div className="example-row"><ExampleOpener blockId={blockId} level={level} /></div>}
           {role === "student" ? (
             <div className={"start-row" + (paused ? "" : " sticky-start")}>
               <span className="start-count"><span className="start-count-label">Wie viele Aufgaben?</span><CountSeg counts={CHILD_COUNTS} value={count} onChange={(n) => { setCount(n); setUntil(false); }} open={untilSureOfferedFor(blockId, own) ? { label: UNTIL_SURE_LABEL, on: until, onPick: () => setUntil(true) } : undefined} /></span>

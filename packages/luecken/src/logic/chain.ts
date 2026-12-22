@@ -1,6 +1,6 @@
 
-import { type EqChain } from "@app/src/content";
-import { chainVar } from "@app/src/content/eqchain";
+import { type EqChain } from "../content/types";
+import { chainVar } from "../content/eqchain";
 import { lueckenNodes } from "../registry";
 
 /** Umformungs-/Termwert-Kette: was das Fach dazu meldet (ohne Anmeldung: eine Variable, keine Termwert-Kette) */

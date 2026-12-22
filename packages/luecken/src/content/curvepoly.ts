@@ -2,7 +2,7 @@
 // das Polynom vom Grad n − 1 durch alle Punkte (Lagrange). Geprüft wird die Kurve gegen die Zielfunktion im Fenster.
 // Keine Koordinaten, Parameter oder Gleichungen in der Anzeige (Regel der Lehrkraft).
 import { compileFn, type Fn } from "./fn";
-import type { CurveGap, GapInput, GapVerdict, Pt } from "@app/src/content/types";
+import type { CurveGap, GapInput, GapVerdict, Pt } from "./types";
 
 export type PolyGap = Extract<CurveGap, { kind: "poly" }>;
 export const isPolyGap = (gap: CurveGap): gap is PolyGap => gap.kind === "poly";

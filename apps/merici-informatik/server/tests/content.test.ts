@@ -9,6 +9,7 @@ import {
 import type { Aufgabe } from "../../src/content/kodier/aufgaben.ts";
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import type { KodierLog } from "../../src/content/kodier/zusammenfassung.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = [0, 1, 2, 7, 42, 1234, 99999, 4294967295];
 
@@ -96,11 +97,11 @@ test("generateTask meidet Fingerabdrücke aus avoid", () => {
 
 test("Codier-Aufgaben sind gültig: Art, Kennung, Lösung besteht, falsche Antwort fällt durch", () => {
   for (const def of blockDefs) {
-    assert.equal(def.kind, "kodier");
+    assert.equal(def.kind, "luecken", `${def.id}: gemeinsames Aufgabenformat`);
     assert.deepEqual(def.levels, [1], `${def.id}: die Generatoren kennen keine Stufen`);
     for (let seed = 1; seed <= 30; seed++) {
       const task = taskFromSeed(def, 1, seed);
-      const aufgabe = task.data as Aufgabe;
+      const aufgabe = kodierAufgabeVon(task) as Aufgabe;
       const where = `${def.id} seed ${seed}`;
       assert.equal(aufgabe.id, def.id, where);
       assert.equal(aufgabe.seed, seed, where);
@@ -160,7 +161,7 @@ test("summarize liefert nicht leeren Text und nennt Antwort und Ergebnis", () =>
   for (const def of blockDefs) {
     for (const level of def.levels) {
       const task = taskFromSeed(def, level, 5);
-      const aufgabe = task.data as Aufgabe;
+      const aufgabe = kodierAufgabeVon(task) as Aufgabe;
       const text = def.summarize?.(task);
       assert.ok(typeof text === "string" && text.includes(aufgabe.auftrag), `${def.id}: Text ohne Protokoll nennt den Auftrag`);
       const richtig: KodierLog = { v: 1, ergebnis: "first", versuche: 1, tipps: 0, antwort: richtigeAntwort(aufgabe) };

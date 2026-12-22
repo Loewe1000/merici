@@ -14,7 +14,8 @@ import { provisionUser, type ProvisioningOptions } from "../provisioning.ts";
 import { DEVICE_TEXT_MARK, pseudonyms } from "../mcp/anon.ts";
 import type { Level, Task } from "../../src/content/types.ts";
 import { getBlockDef, taskFromSeed } from "../../src/content/index.ts";
-import type { Aufgabe } from "../../src/content/kodier/aufgaben.ts";
+import type { LueckenData } from "@schule/luecken/src/adapter.ts";
+import type { Content, Step } from "@schule/luecken/src/content/types.ts";
 import type { ClassInfo, McpRoleEntry, McpTokenCreated, McpTokenList, TaskLog, User, Worksheet } from "../../src/shared/api-types.ts";
 
 const options: ProvisioningOptions = {
@@ -716,12 +717,14 @@ test("Datenschutz: Texte aus Kinder-Protokollen (Stichwort, Regel, Aufgabe, Opti
   // eine Übung mit echtem Generator (Textfassung aus src/content), damit Aufgabentext und Protokoll der Ansicht ausgegeben werden
   (catalog as Map<string, unknown>).set("zc2-morse-wort-waehlen", { ...catalog.get("a")!, id: "zc2-morse-wort-waehlen", title: "Wort Tier" });
   const real = taskFromSeed(getBlockDef("zc2-morse-wort-waehlen")!, 1, 1);
-  const evil = structuredClone(real.data) as Aufgabe & { auftrag: string; optionen: { id: string; text: string }[]; richtig: string };
-  const wrong = evil.optionen.find((o) => o.id !== evil.richtig)!;
-  evil.auftrag = `${INJECT}. Lina Kranich`;
-  wrong.text = `${INJECT} Mats Beispielmann`;
+  const evil = structuredClone(real.data) as LueckenData<Content, Step>;
+  const wahl = evil.steps[0].content.find((node) => node.t === "choice")!;
+  if (wahl.t !== "choice") throw new Error("Auswahl erwartet");
+  const wrong = wahl.options.findIndex((_, i) => !wahl.answer.includes(i));
+  evil.steps[0].instruction = `${INJECT}. Lina Kranich`;
+  wahl.options[wrong] = `${INJECT} Mats Beispielmann`;
   const evilTask = { ...real, key: "evil-1", data: evil } as unknown as Task;
-  const log: TaskLog[] = [{ task: evilTask, outcome: "failed", log: { v: 1, ergebnis: "failed", versuche: 2, tipps: 0, antwort: { wahl: wrong.id } } }];
+  const log: TaskLog[] = [{ task: evilTask, outcome: "failed", log: { steps: [{ checks: [{ inputs: [{ kind: "choice", indices: [wrong] }], status: ["error"], codes: [null], at: "" }], hintOpened: false, solutionShown: true }] } }];
   const hw = await call("verteilen", { was: { uebungen: ["zc2-morse-wort-waehlen"] }, klassen: [w.k5a], art: "hausaufgabe", termin: "2030-01-10" });
   assert.equal(hw.error, false, hw.text);
   const ref = hw.data.verteilungen[0] as string;

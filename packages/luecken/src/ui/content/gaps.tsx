@@ -3,10 +3,13 @@ import { mathItalic } from "./mathItalic";
 import { createContext, useContext, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
-import { checkGap, shownAnswer, isBlankInSolution, formatMoney, formatNumber, formatTerm, formatInterval, intervalInputText, parseNumber, termInputText, type AnyGap, type GapInput, type NumberGap, type SelectGap, type TermGap, type EquationGap, type IntervalGap } from "@app/src/content";
+import { checkGap, shownAnswer, isBlankInSolution, formatMoney, formatNumber, parseNumber, type AnyGap } from "../../content/check";
+import { formatTerm, termInputText } from "../../content/term";
+import { formatInterval, intervalInputText } from "../../content/interval";
+import { type GapInput, type NumberGap, type SelectGap, type TermGap, type EquationGap, type IntervalGap } from "../../content/types";
 import { formatRaw } from "../NumberPad";
 import { isSolsetLine, roundedText, roundName } from "../../content/formats";
-import { RichText } from "@app/src/ui/content/richText";
+import { RichText } from "./richText";
 import { textWithMath } from "../../content/math";
 
 import { GapContext, type GapMark, type GapState, type StepMode } from "./gapContext";
@@ -94,6 +97,9 @@ export function useGap<I extends GapInput>(gap: AnyGap, fallback: I): GapView<I>
     submit: state.submit,
   };
 }
+
+/** Höchste geöffnete Tippstufe des Schritts (0, wenn kein Tipp offen ist oder die Aufgabe nur angesehen wird) */
+export const useHintLevel = (): number => useContext(GapContext)?.hintLevel ?? 0;
 
 /**
  * Tippen/Klicken ins Feld setzt den Cursor zwischen die nächsten Zeichen, Ziehen wählt aus (waagerecht; senkrecht

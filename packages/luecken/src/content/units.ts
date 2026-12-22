@@ -16,7 +16,7 @@
 //   • Wert: jede Stufe ergibt (ohne approx) das Ergebnis; mit approx bis auf 1 % (gerundete Zwischenwerte).
 // Gemischte Längeneinheiten in einem Produkt (cm · m) sind ein Fehler: erst umrechnen.
 
-import { formatNumber } from "@app/src/content/check";
+import { formatNumber } from "./check";
 
 /** Größe: Maßzahl und Einheit („cm“, „cm²“, „m³“, „€“, „%“, „kg“ …); ohne Einheit eine reine Zahl */
 export interface Qty { v: number; u?: string }

@@ -6,6 +6,9 @@ import { TeacherText } from "../content/TeacherText";
 import { RichText } from "../content/richText";
 import { LevelSeg, RunStrip } from "../kid";
 import { ReportDialog, reportDraft, type ReportDraft } from "../ReportDialog";
+import { stepsOf } from "@schule/luecken/src/logic/textfassung";
+import type { LueckenReportContext } from "@schule/luecken/src/ui/reports/reportDraft";
+import { gemeinsameForm } from "../../content/musik/luecken";
 import "./Musik";
 
 registerFrame({
@@ -15,11 +18,12 @@ registerFrame({
   RunStrip: ({ outcomes, size }) => createElement(RunStrip, { outcomes, size }),
   levelLabel: (level) => LEVEL_LABELS[level],
   blockLevels: (blockId) => getBlockDef(blockId)?.levels,
+  stepCount: (task) => stepsOf(gemeinsameForm(task))?.length ?? 1,
   report: {
     Dialog: ReportDialog as React.ComponentType<{ draft: ReportDraft; onClose: () => void }>,
-    draft: ({ task, result, draft, hintShown, title, taskNumber, taskCount }) => reportDraft({
-      task, log: result ? result.log : draft,
-      state: result ? (result.outcome === "failed" ? "solution" : "done") : "edit",
+    draft: ({ task, result, hintShown, context, title, taskNumber, taskCount }) => reportDraft({
+      task: gemeinsameForm(task), context: context as LueckenReportContext | null, log: result?.log,
+      solved: result ? (result.outcome === "failed" ? "solution" : "done") : undefined,
       hintShown, title, taskNumber, taskCount,
     }),
   },

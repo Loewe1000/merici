@@ -15,6 +15,8 @@ import { DEVICE_TEXT_MARK, pseudonyms } from "../mcp/anon.ts";
 import type { Level, Task } from "../../src/content/types.ts";
 import { getBlockDef, registerBuiltinDef, taskFromSeed } from "../../src/content/index.ts";
 import type { AufgabeS } from "../../src/content/musik/aufgaben.ts";
+import type { LueckenData } from "@schule/luecken/src/adapter.ts";
+import type { Content, Step } from "@schule/luecken/src/content/types.ts";
 import { musikDef } from "../../src/content/musik/defs.ts";
 import type { Katalogeintrag } from "../../src/content/musik/katalog.ts";
 
@@ -733,12 +735,14 @@ test("Datenschutz: Texte aus Kinder-Protokollen (Stichwort, Regel, Aufgabe, Opti
   // eine Übung mit echtem Generator (Textfassung aus src/content), damit Aufgabentext und Protokoll der Ansicht ausgegeben werden
   (catalog as Map<string, unknown>).set("test-musik-wahl", { ...catalog.get("a")!, id: "test-musik-wahl", title: "Notenwert wählen" });
   const real = taskFromSeed(getBlockDef("test-musik-wahl")!, 1, 1);
-  const evil = structuredClone(real.data) as AufgabeS;
-  const wrong = evil.optionen.find((o) => o.id !== evil.richtig)!;
-  evil.auftrag = `${INJECT}. Lina Kranich`;
-  wrong.text = `${INJECT} Mats Beispielmann`;
+  const evil = structuredClone(real.data) as LueckenData<Content, Step>;
+  const wahl = evil.steps[0].content.find((node) => node.t === "choice")!;
+  if (wahl.t !== "choice") throw new Error("Auswahl erwartet");
+  const wrong = wahl.options.findIndex((_, i) => !wahl.answer.includes(i));
+  evil.steps[0].instruction = `${INJECT}. Lina Kranich`;
+  wahl.options[wrong] = `${INJECT} Mats Beispielmann`;
   const evilTask = { ...real, key: "evil-1", data: evil } as unknown as Task;
-  const log: TaskLog[] = [{ task: evilTask, outcome: "failed", log: { v: 1, ergebnis: "failed", versuche: 2, tipps: 0, antwort: { wahl: wrong.id } } }];
+  const log: TaskLog[] = [{ task: evilTask, outcome: "failed", log: { steps: [{ checks: [{ inputs: [{ kind: "choice", indices: [wrong] }], status: ["error"], codes: [null], at: "" }], hintOpened: false, solutionShown: true }] } }];
   const hw = await call("verteilen", { was: { uebungen: ["test-musik-wahl"] }, klassen: [w.k5a], art: "hausaufgabe", termin: "2030-01-10" });
   assert.equal(hw.error, false, hw.text);
   const ref = hw.data.verteilungen[0] as string;

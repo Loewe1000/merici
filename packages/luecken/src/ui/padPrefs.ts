@@ -4,11 +4,16 @@
 // älterem Stand überschrieben zu werden. Ohne Anmeldung (öffentliche Übungsseiten) gilt nur die lokale Wahl.
 // Mit Konto-Zuordnung (Paket 17.5) gilt die Wahl für alle Fächer: dann zusätzlich unter „merici-pad-layout“ (kern/src/ui/geraetPrefs.ts).
 import { useSyncExternalStore } from "react";
-import { PAD_LAYOUTS, type PadLayout, type User } from "@app/src/shared/api-types";
+import type { User as AppUser } from "@app/src/shared/api-types";
+import { PAD_LAYOUTS, type PadLayout } from "../shared/padLayout";
 import { api } from "@app/src/api";
 import { profil } from "@schule/kern/src/shared/profil";
 import { gesendet, merkeWert, startWert, wartenderWert, wartet } from "@schule/kern/src/ui/geraetPrefs";
 import { feldOrt, geraetSpeicher, registriereKontoFeld, syncGlobalePrefs } from "@schule/kern/src/ui/globalePrefs";
+
+/** Fächer ohne eigene Tastenfeld-Einstellung (Musik) haben das Feld nicht: dann gilt der Standard */
+type User = AppUser & { padLayout?: PadLayout };
+const setPrefs = api.setPrefs as (prefs: { padLayout: PadLayout }) => Promise<unknown>;
 
 export type { PadLayout };
 export const DEFAULT_PAD_LAYOUT: PadLayout = "block";
@@ -46,7 +51,7 @@ export const usePadOffer = (): PadOffer => useSyncExternalStore(
 const emit = () => listeners.forEach((listener) => listener());
 
 function push(layout: PadLayout) {
-  api.setPrefs({ padLayout: layout }).then(() => { if (current === layout) gesendet(geraetSpeicher(), ORT); }).catch(() => { /* bleibt unsynchronisiert */ });
+  setPrefs({ padLayout: layout }).then(() => { if (current === layout) gesendet(geraetSpeicher(), ORT); }).catch(() => { /* bleibt unsynchronisiert */ });
 }
 
 // in „Mein Konto“ geändert: sofort übernehmen (der Server hat den Wert schon)

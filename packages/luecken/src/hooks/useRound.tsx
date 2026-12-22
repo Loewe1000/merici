@@ -1,9 +1,10 @@
 // Zustand und Abläufe einer Runde des Lücken-Players: setzt die Runden-Hooks zusammen und gibt alles, was die Ansicht braucht, in einer Tasche zurück.
 import { useEffect, useMemo } from "react";
-import { type GapInput, type Step, solutionInput } from "@app/src/content";
+import { type GapInput, type Step } from "../content/types";
+import { solutionInput } from "../content/check";
 import { useFloatingPad } from "../ui/FloatingPad";
 import { usePadLayout, usePadOffer } from "../ui/padPrefs";
-import { chainDraft } from "@app/src/content/eqchain";
+import { chainDraft } from "../content/eqchain";
 import { fullWayAvailable } from "../ui/content/fullway";
 import { useGapFocus } from "./useGapFocus";
 import { useHardwareKeys } from "./useHardwareKeys";

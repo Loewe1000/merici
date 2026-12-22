@@ -152,11 +152,13 @@ export function falscheAntwort(a: Aufgabe, variante = 0): Eingaben {
       break;
     }
     case "P":
-      // das Gerüst ohne den Kern der Lösung (und ein Programm, das nur schreibt, nie rechnet)
-      kandidaten.push({ programm: a.starter }, { programm: `${a.starter}\npass\n` });
+      // das Gerüst ohne den Kern der Lösung, mit einer Zeile mehr: Das unveränderte Gerüst ist noch keine Antwort
+      kandidaten.push({ programm: `${a.starter.trimEnd()}\nprobe = 1\n` }, { programm: a.starter });
       break;
   }
-  const gefunden = kandidaten.find((k) => !pruefeEingaben(a, k).richtig);
+  const falsch = kandidaten.filter((k) => !pruefeEingaben(a, k).richtig);
+  // ein Programm, das läuft und nicht ans Ziel kommt: Was gar nicht läuft, zählt nicht als Versuch
+  const gefunden = falsch.find((k) => !pruefeEingaben(a, k).laeuftNicht) ?? falsch[0];
   if (!gefunden) throw new Error(`Keine falsche Antwort gefunden: ${a.id}`);
   return gefunden;
 }

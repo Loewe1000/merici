@@ -2,8 +2,8 @@
 // Warnungen für TeX-Rohtext außerhalb $…$, „−6²“, Bindestrich statt Minus, richtige Option immer an derselben Stelle,
 // Richtig-Quote in Fehler-Blöcken, Antwort = gegebene Zahl. Fehler: ein Fehlerwert, der als richtig gilt.
 
-import { checkGap, collectGaps, formatInput } from "@app/src/content/check";
-import type { Content, Inline, MistakeDetail, Task } from "@app/src/content/types";
+import { checkGap, collectGaps, formatInput } from "./check";
+import type { Content, Inline, MistakeDetail, Task } from "./types";
 import { toolFor } from "./tools";
 import { figureLint } from "../ui/content/figureLayout";
 import { sketchLint } from "../ui/content/sketchLayout";

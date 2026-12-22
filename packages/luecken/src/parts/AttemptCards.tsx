@@ -1,9 +1,10 @@
 // Rückmeldungskarten eines Schritts: Fehlerkarte, Karte zu einem früheren Versuch, Anmerkung und Tipp.
+import { HintLadder } from "../ui/HintLadder";
 import { type ReactNode } from "react";
-import { collectGaps } from "@app/src/content";
-import { ContentView } from "@app/src/ui/content/ContentView";
+import { collectGaps } from "../content/check";
+import { ContentView } from "../ui/content/ContentView";
 import { type GapMark } from "../ui/content/gaps";
-import { RichText } from "@app/src/ui/content/richText";
+import { RichText } from "../ui/content/richText";
 import { FeedbackCard } from "@schule/kern/src/ui/kit/FeedbackCard";
 import { TwoStepHint } from "@schule/kern/src/ui/kit/TwoStepHint";
 import { type Round } from "../hooks/useRound";
@@ -124,8 +125,9 @@ export function attemptCards(r: Round) {
   /** Tipp (Satz, auf Wunsch mit Bild): nach dem 1. Fehler hintRetry, bei gleicher Eingabe S2 */
   const hintBody = (): ReactNode => {
     if (remarkKept) return <TwoStepHint level={0} text={<RichText text={run.feedback?.next ?? ""} formulas />} />;
+    if (step.hintMore?.length) return <HintLadder step={step} level={hintLevel} errors={run.errors} onMore={() => openHint(Math.min(hintLevel + 1, 3) as 1 | 2 | 3)} />;
     const choice = hintChoice(step, { errors: run.errors, sameAgain: unchanged, level: hintLevel, hasPicture: !!picture });
-    return <TwoStepHint level={choice.level} text={<RichText text={choice.text} formulas />} picture={picture ? <ContentView content={picture} /> : null} onMore={() => openHint(2)} />;
+    return <TwoStepHint level={choice.level as 0 | 1 | 2} text={<RichText text={choice.text} formulas />} picture={picture ? <ContentView content={picture} /> : null} onMore={() => openHint(2)} />;
   };
   return { attemptInfo, attemptCardNode, failedCardNode, remarkNode, hintBody };
 }

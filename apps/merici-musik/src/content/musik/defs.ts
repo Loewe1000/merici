@@ -6,9 +6,13 @@ import { musikSummary } from "./zusammenfassung";
 import { GLIEDERUNG, type GliederungKapitel } from "./gliederung";
 import { spielAbschnittFuer } from "./spielkatalog";
 import type { BlockDef, BlockInfo, Book, Chapter, Level, Section } from "../types";
-import { dataKey } from "../registry";
+import { dataKey, taskKey } from "../registry";
+import type { Task } from "@schule/kern/src/content/exercise";
+import { LUECKEN_KIND } from "@schule/luecken/src/adapter";
+import { lueckenKurztext } from "@schule/luecken/src/logic/textfassung";
+import { alsLuecken, alsMusikLog, istFruehere, MUSIK_KIND } from "./luecken";
 
-export const MUSIK_KIND = "musik";
+export { MUSIK_KIND };
 /** Erstes Buch (Jahrgang 5); weitere Bücher kommen über gliederung.ts dazu */
 export const MUSIK_BOOK_ID = "jg5";
 
@@ -91,19 +95,62 @@ function ordneOptionen(kopie: Record<string, unknown>, richtig: string) {
   kopie.richtig = gefunden ? ohneId(gefunden) : richtig;
 }
 
+/** alle Übungen nach Kennung (Katalog und die der Tests), von musikDef gefüllt */
+const eintraege = new Map<string, Katalogeintrag>();
+/** zuletzt erzeugte Aufgaben in der Form der Generatoren (Textfassung und Wiederholungssperre fragen sie gleich nach dem Erzeugen ab) */
+const zuletzt = new Map<string, Aufgabe>();
+function erzeuge(eintrag: Katalogeintrag, seed: number, level: Level): Aufgabe {
+  const schluessel = `${eintrag.id}|${level}|${seed}`;
+  let a = zuletzt.get(schluessel);
+  if (!a) {
+    a = eintrag.generator(seed, level);
+    if (zuletzt.size >= 200) zuletzt.delete(zuletzt.keys().next().value!);
+    zuletzt.set(schluessel, a);
+  }
+  return a;
+}
+
+/** Fingerabdruck wie vor der Umstellung auf das gemeinsame Format (Art „musik“ und Inhalt der Generator-Form): Statistik und Lernstand bleiben */
+const fingerabdruck = (a: Aufgabe): string => taskKey({ kind: MUSIK_KIND, data: a as unknown }, { keyOf: (data) => musikKeyOf(data as Aufgabe) });
+
+/**
+ * Die Musik-Aufgabe zu einer Aufgabe der Runde: aus einer früheren Speicherung direkt, sonst aus Seed und Stufe neu erzeugt.
+ * null, wenn der Generator dazu heute etwas anderes liefert (Fingerabdruck anders) oder es die Übung nicht mehr gibt.
+ */
+export function musikAufgabeVon(task: Pick<Task, "blockId" | "kind" | "level" | "seed" | "data"> & { key?: string }): Aufgabe | null {
+  if (istFruehere(task)) return task.data as Aufgabe;
+  const eintrag = eintraege.get(task.blockId);
+  if (!eintrag) return null;
+  try {
+    const a = erzeuge(eintrag, task.seed, task.level);
+    return !task.key || fingerabdruck(a) === task.key ? a : null;
+  } catch {
+    return null;
+  }
+}
+
 export function musikDef(eintrag: Katalogeintrag): BlockDef {
+  eintraege.set(eintrag.id, eintrag);
   const levels = (Object.keys(eintrag.stufen).map(Number) as Level[]).sort();
   return {
     id: eintrag.id,
-    kind: MUSIK_KIND,
+    kind: LUECKEN_KIND,
     levels,
     generate(level, _rng, seed) {
-      return { data: eintrag.generator(seed, level), title: eintrag.titel };
+      const a = erzeuge(eintrag, seed, level);
+      return { data: alsLuecken(a), title: eintrag.titel, key: fingerabdruck(a) };
     },
-    keyOf: (data) => musikKeyOf(data as Aufgabe),
-    contentKey: (task) => dataKey(task.kind, musikInhaltOf(task.data as Aufgabe)),
+    keyFn: (task) => {
+      const a = musikAufgabeVon(task as Task);
+      return a ? fingerabdruck(a) : dataKey(task.kind, task.data);
+    },
+    contentKey: (task) => {
+      const a = musikAufgabeVon(task as Task);
+      return a ? dataKey(MUSIK_KIND, musikInhaltOf(a)) : dataKey(task.kind, task.data);
+    },
     summarize(task, log) {
-      return musikSummary(task.data as Aufgabe, log);
+      const a = musikAufgabeVon(task);
+      return a ? musikSummary(a, alsMusikLog(a, log)) : lueckenKurztext(task, log);
     },
   };
 }

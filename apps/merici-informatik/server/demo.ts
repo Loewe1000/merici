@@ -7,7 +7,7 @@
 
 import crypto from "node:crypto";
 import type { Level } from "../src/content/types.ts";
-import { getBlockDef } from "../src/content/blocks.ts";
+import { getBlockDef } from "../src/content/blocks/index.ts";
 import { practiceNote, applyOutcome, applyRun, clampLevel, DEFAULT_RUN_LENGTH, initialBlockState, runScore, suggestLevel, type ItemResult, type Outcome, type RoundMistake } from "../src/content/progress.ts";
 import { getMeta, run, setMeta, transaction, type Db } from "./db.ts";
 import { saveBlockState, type BlockCatalog, type CatalogBlock, type StoredBlockState } from "./blocks.ts";

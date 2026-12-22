@@ -410,6 +410,7 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
           levelBy={assignment.levelBy ?? "child"}
           startLevel={assignment.levelBy === "fixed" ? assignment.level : route.level ?? assignment.level}
           autoStart={!!route.level}
+          examples={assignment.examples !== false}
           assignmentId={assignment.id}
           exitHref={exitHref}
           onSaved={onSaved}
@@ -432,6 +433,7 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
         level={assignment.levelBy === "fixed" ? assignment.level : route.level ?? null}
         levelLocked={assignment.levelBy === "fixed"}
         noRepeat={gone}
+        examples={assignment.examples !== false}
         preselect={assignment.level}
         count={count}
         assignmentId={assignment.id}

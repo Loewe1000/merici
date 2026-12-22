@@ -9,6 +9,8 @@ export { createRng } from "./rng";
 export { activeNameGuard, blockedFictionalNames, guardTask, setNameGuard } from "@schule/kern/src/content/names";
 export { books } from "./catalog";
 export { KODIER_BOOK_ID, KODIER_KIND } from "./kodier/defs";
+export * from "./check";
+export type { Content, GapInput, GapVerdict, Step } from "@schule/luecken/src/content/types";
 
 import { books } from "./catalog";
 import { getBlockDef } from "./blocks";

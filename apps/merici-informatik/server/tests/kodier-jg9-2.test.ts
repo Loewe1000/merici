@@ -14,9 +14,10 @@ import { feldText, laufe, laufeMitVariablen } from "../../src/content/kodier/pro
 import { JG9_2_EINTRAEGE } from "../../src/content/kodier/kapitel/jg9-2-algorithmen.ts";
 import { workspaceForProgram } from "@schule/kurse/src/course/blockProgram.ts";
 import type { Program } from "@schule/kurse/src/course/engine.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7 + 1);
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 const schluessel = (id: string, seed: number): string => taskFromSeed(getBlockDef(id)!, 1, seed).key;
 
 const IDS = JG9_2_EINTRAEGE.map((e) => e.id);

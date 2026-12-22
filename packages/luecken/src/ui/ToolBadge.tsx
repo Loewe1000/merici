@@ -1,7 +1,9 @@
 // Hilfsmittel einer Übung: „ohne Hilfsmittel“ · „WTR“ · „CAS“ (aus src/content/tools.ts, je Übung und Stufe festgelegt).
 // „Ohne Hilfsmittel“ ist der Normalfall und wird nirgends gezeigt; nur WTR (grüner Rahmen) und CAS (korallfarbener) erscheinen, als kleines Wort mit Symbol.
 import { Calculator } from "lucide-react";
-import { getBlockDef, toolFor, toolSet, toolsSummary, TOOL_NAME, TOOL_SHORT, TOOL_TEXT, type Level, type Tool } from "@app/src/content";
+import { getBlockDef } from "@app/src/content";
+import { toolFor, toolSet, toolsSummary, TOOL_NAME, TOOL_SHORT, TOOL_TEXT, type Tool } from "../content/tools";
+import { type Level } from "../content/types";
 
 /** Ein abweichendes Hilfsmittel als Marke; bei „ohne Hilfsmittel“ nichts. */
 export function ToolChip({ tool, bare = false, full = false, className = "" }: { tool: Tool; /** Langform („Taschenrechner“), auf dem Handy trotzdem kurz */ full?: boolean; /** Teil einer Gruppe: Klartext steht am Umschlag */ bare?: boolean; className?: string }) {

@@ -1,13 +1,14 @@
 // Plausible Protokolle für Demo-Runden: echte Aufgabe aus dem Generator der Übung, dazu das Protokoll der Ansicht
-// (src/ui/exercise/Musik.tsx, Form MusikLog in src/content/musik/aufgaben.ts): die letzte Eingabe, Zahl der Versuche und die
-// Fehlercodes. „first“ = gleich richtig, „second“ = erst falsch, dann richtig, „failed“ = zweimal falsch.
+// (gemeinsames Aufgabenformat, StepLog in packages/luecken/src/shared/logs.ts): je Schritt die Eingaben aller Versuche.
+// „first“ = gleich richtig, „second“ = erst falsch, dann richtig, „failed“ = zweimal falsch.
 // Wird nur dynamisch geladen (index.ts), weil es die Aufgaben-Generatoren braucht.
 
 import type { Level, Rng } from "../src/content/types.ts";
 import type { Outcome } from "../src/content/progress.ts";
 import type { TaskLog } from "../src/shared/api-types.ts";
-import { generateTask, getBlockDef } from "../src/content/index.ts";
-import type { Aufgabe, MusikLog } from "../src/content/musik/aufgaben.ts";
+import { generateTask, getBlockDef, taskFromSeed } from "../src/content/index.ts";
+import { musikAufgabeVon } from "../src/content/musik/defs.ts";
+import { protokollAus, teile } from "../src/content/musik/luecken.ts";
 import { falscheAntwort, richtigeAntwort } from "../src/content/musik/antworten.ts";
 import { pruefeAufgabe } from "../src/content/musik/pruefen.ts";
 import { fehlerArt } from "../src/content/musik/zusammenfassung.ts";
@@ -15,23 +16,22 @@ import { fehlerArt } from "../src/content/musik/zusammenfassung.ts";
 export type DemoLogger = (blockId: string, level: Level, outcome: Outcome, rng: Rng, at: string) => TaskLog | null;
 
 export function createDemoLogger(): DemoLogger {
-  return (blockId, level, outcome, rng) => {
+  return (blockId, level, outcome, rng, at) => {
     const def = getBlockDef(blockId);
     if (!def) return null;
     const task = generateTask(def, level, rng);
-    const aufgabe = task.data as Aufgabe;
+    const aufgabe = musikAufgabeVon(task);
+    if (!aufgabe) return null;
     const variante = Math.floor(rng() * 4);
-    const falsch = falscheAntwort(aufgabe, variante);
-    const code = pruefeAufgabe(aufgabe, falsch).fehlercode;
-    const codes = code ? [code] : [];
-    const log: MusikLog = {
-      v: 1,
-      ergebnis: outcome,
-      versuche: outcome === "first" ? 1 : 2,
-      tipps: 0,
-      antwort: outcome === "failed" ? falsch : richtigeAntwort(aufgabe),
-      ...(outcome !== "first" && codes.length ? { fehler: outcome === "failed" ? [...codes, ...codes] : codes } : {}),
-    };
+    const liste = teile(aufgabe);
+    // Kette: der Fehler passiert in einem der Schritte
+    const stelle = variante % liste.length;
+    const log = protokollAus(aufgabe, liste.map((teil, i) => {
+      const richtig = richtigeAntwort(teil);
+      if (i !== stelle || outcome === "first") return [richtig];
+      const falsch = falscheAntwort(teil, variante);
+      return outcome === "second" ? [falsch, richtig] : [falsch, falsch];
+    }), at);
     return { task, outcome, log };
   };
 }
@@ -49,8 +49,8 @@ export function createDemoMistakes(): DemoMistakes {
     const found = new Map<string, { code: string; tag: string }>();
     // Fehler, wie sie beim Üben vorkommen: ein paar Aufgaben, je eine typische falsche Antwort
     for (let seed = 1; seed <= 6 && found.size < 3; seed++) {
-      const task = def.generate(level, () => 0.5, seed);
-      const a = task.data as Aufgabe;
+      const a = musikAufgabeVon(taskFromSeed(def, level, seed));
+      if (!a) continue;
       const art = fehlerArt(a, pruefeAufgabe(a, falscheAntwort(a, seed)));
       if (art) found.set(art.code, art);
     }

@@ -2,7 +2,7 @@
 import { formatRaw, applyKey, type PadKey as NumKey } from "../NumberPad";
 import { applyTermKey } from "../TermPad";
 import { formatTerm, parseTerm, type TermNode } from "../../content/term";
-import { renderMath } from "@app/src/content";
+import { renderMath } from "../../content/math";
 
 export type Mode = "number" | "term";
 

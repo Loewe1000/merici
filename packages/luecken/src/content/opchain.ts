@@ -3,8 +3,8 @@
 // rufen dieselben Funktionen. Die Felder sind gewöhnliche Lücken (Zahl, Auswahl, Termlücke mit cmd); hier steht ihre Reihenfolge
 // (von rechts nach links) und die gemeinsame Rückmeldung, die mehrere Felder zusammen betrifft.
 
-import { parseOp } from "@app/src/content/eqchain";
-import type { ChainSign, GapInput, GapVerdict, NumberGap, OpChain, SelectGap, TermGap } from "@app/src/content/types";
+import { parseOp } from "./eqchain";
+import type { ChainSign, GapInput, GapVerdict, NumberGap, OpChain, SelectGap, TermGap } from "./types";
 
 export const CHAIN_INV: Record<ChainSign, ChainSign> = { "+": "−", "−": "+", "·": ":", ":": "·" };
 

@@ -4,7 +4,7 @@
 import { generateTask } from "@app/src/content/blocks/registry";
 import { createRng } from "@app/src/content/rng";
 import { blockedFictionalNames, FICTIONAL_NAMES, genitive, guardTask, namesInTask, setNameGuard, similarNames } from "@schule/kern/src/content/names";
-import type { BlockDef, Task } from "@app/src/content/types";
+import type { BlockDef, Task } from "./types";
 
 type Fail = (where: string, message: string) => void;
 

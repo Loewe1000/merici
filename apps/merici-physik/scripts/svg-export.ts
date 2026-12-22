@@ -23,7 +23,7 @@ function setup() {
 function styles(): string {
   const main = readFileSync(join(root, "src/styles.css"), "utf8");
   const rootVars = /:root\s*{[^}]*}/.exec(main)?.[0] ?? "";
-  const css = ["src/ui/content/content.css", "src/ui/content/formats.css", "src/ui/content/sketch.css"].map((file) => readFileSync(join(root, file), "utf8")).join("\n");
+  const css = ["../../packages/luecken/src/ui/content/content.css", "../../packages/luecken/src/ui/content/formats.css", "../../packages/luecken/src/ui/content/sketch.css"].map((file) => readFileSync(join(root, file), "utf8")).join("\n");
   return `${rootVars}\nsvg { background: var(--surface); font-family: system-ui, sans-serif; }\n${css}`;
 }
 

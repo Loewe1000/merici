@@ -1,7 +1,8 @@
 // Anteilmodell (Anzeige, ohne Lücken): Balken, Strecke, Kreis, Rechteck/Raster; Klammern, Maßzahlen, Teilen-Situation.
 // Reines SVG, Breite wird gemessen (Schrift bleibt groß). Was nicht angegeben ist, wird nicht gezeichnet.
 import { cloneElement, useId, type ReactElement, type ReactNode, type SVGProps } from "react";
-import { isCellGrid, shareText, wholeTotal, type Content, type PartColor, type ShareBrace, type ShareSeg, type ShareWhole } from "@app/src/content";
+import { isCellGrid, shareText, wholeTotal } from "../../content/share";
+import { type Content, type PartColor, type ShareBrace, type ShareSeg, type ShareWhole } from "../../content/types";
 import { textWidth, useWidth } from "./geometry";
 import { clockPoint, sectorPath } from "./diagrams";
 

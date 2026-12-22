@@ -21,9 +21,12 @@ export const ALLE_DATEIEN = [
   "src/content/musik/aufgaben.ts",
   "src/content/musik/zusammenfassung.ts",
   "src/content/musik/defs.ts",
+  "src/content/musik/luecken.ts",
+  "src/content/check.ts",
+  "src/content/gemeinsam.selftest.ts",
   "src/content/musik/katalog.ts",
   "src/content/registry.ts",
-  "src/content/blocks.ts",
+  "src/content/blocks/index.ts",
   "src/content/catalog.ts",
   "src/content/index.ts",
   "src/content/types.ts",
@@ -33,7 +36,7 @@ export const ALLE_DATEIEN = [
 ];
 
 /** Knoten, über die der Graph nicht weitergeht (sie importieren alle Generatoren) */
-const HUBS = ["src/content/musik/katalog.ts", "src/content/musik/defs.ts", "src/content/blocks.ts", "src/content/catalog.ts", "src/content/index.ts"];
+const HUBS = ["src/content/musik/katalog.ts", "src/content/musik/defs.ts", "src/content/blocks/index.ts", "src/content/catalog.ts", "src/content/index.ts"];
 
 export interface ScopeBlock {
   id: string;
@@ -108,7 +111,7 @@ export function changeScope(opts: {
     return c;
   };
   // Prüflogik: alles, was sie importiert (ohne Knoten)
-  const harness = closure([...alle].filter((f) => !hubs.has(f) && !/selftest/.test(f)).concat(["src/content/registry.ts", "src/content/blocks.ts", "src/content/types.ts"].map(own)));
+  const harness = closure([...alle].filter((f) => !hubs.has(f) && !/selftest/.test(f)).concat(["src/content/registry.ts", "src/content/blocks/index.ts", "src/content/types.ts"].map(own)));
 
   const ids = new Set<string>();
   const gruende: ScopeGrund[] = [];

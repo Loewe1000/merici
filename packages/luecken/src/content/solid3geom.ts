@@ -1,7 +1,7 @@
 // 3D-Baustein, Teil 1: Vektorrechnung und Netze aus Dreiecken für die Körperarten (reines Modul, ohne React und three.js).
 // Raumkoordinaten [x, y, z] mit z nach oben. Alle Körper stehen mit der Mitte der Grundfläche bei x = y = 0 auf z = 0
 // (Kugel: Mittelpunkt im Ursprung). Jede Fläche hat eigene Eckpunkte (flache Schattierung); runde Körper teilen die Ringe.
-import type { Solid3Base, Vec2, Vec3 } from "@app/src/content/types";
+import type { Solid3Base, Vec2, Vec3 } from "./types";
 
 export type V3 = Vec3;
 export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

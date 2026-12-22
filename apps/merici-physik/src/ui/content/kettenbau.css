@@ -127,7 +127,6 @@ button.kb-place.filled { touch-action: none; }
   100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
 }
 .kb-demo-text { margin: 0 0 .6rem; padding: .45rem .7rem; border-radius: 10px; background: var(--accent-soft); font-weight: 650; text-align: center; }
-.ct-flow.kb-ghost { position: fixed; left: 0; top: 0; width: auto; z-index: 3000; pointer-events: none; }
 .kb-ghost .kb-card.ghost { position: absolute; left: 0; top: 0; translate: -50% -135%; margin: 0; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); background: var(--surface); }
 .kb-ghost .fl-opt.ghost { position: absolute; left: 0; top: 0; translate: -50% -135%; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); background: var(--surface); }
 

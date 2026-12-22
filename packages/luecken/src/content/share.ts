@@ -1,5 +1,5 @@
 // Anteilmodell (t: "share"): Größe des Ganzen, Prüfung der Daten, Text für Vorlesen/Export. Ohne Oberfläche.
-import type { Content, ShareWhole } from "@app/src/content/types";
+import type { Content, ShareWhole } from "./types";
 
 type ShareNode = Extract<Content, { t: "share" }>;
 

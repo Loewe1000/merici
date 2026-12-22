@@ -20,11 +20,12 @@ import {
 } from "../../src/content/kodier/raster.ts";
 import { anzeigeText, antwortText, fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { zufall } from "../../src/content/kodier/zufall.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 5 + 1);
 const IDS = ["bk1-bild-ausmalen", "bk1-bitfolge-schreiben", "bk1-breite-waehlen", "bk2-graustufen-ausmalen", "bk3-bildgroesse-luecken"] as const;
 
-const aufgabe = (id: string, seed: number): Aufgabe => taskFromSeed(getBlockDef(id)!, 1, seed).data as Aufgabe;
+const aufgabe = (id: string, seed: number): Aufgabe => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as Aufgabe;
 const ohneSeed = (a: Aufgabe): string => JSON.stringify({ ...a, seed: 0 });
 
 /** Findet jedes Feld mit dem Wert undefined (Aufgaben-Daten müssen JSON-tauglich und vollständig sein) */

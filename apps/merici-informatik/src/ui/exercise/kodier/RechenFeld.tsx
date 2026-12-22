@@ -125,6 +125,7 @@ export default function RechenFeld({
   quotientSteller = false,
   restKette = false,
   ergebnis: gezeigtesErgebnis,
+  start,
   onChange,
   gesperrt,
 }: {
@@ -149,11 +150,13 @@ export default function RechenFeld({
   quotientSteller?: boolean;
   /** Eingabe: die Restkette als Hilfe zeigen (nur die Reihenfolge oder mit Ziffern) */
   restKette?: RestKettenModus;
+  /** Eingabe: mit diesem Stand weiterrechnen (pausierte Runde, Rückschau) */
+  start?: RechenStand;
   onChange?: (stand: RechenStand) => void;
   gesperrt?: boolean;
 }) {
   const richtig = useMemo(() => divisionsZeilen(zahl, basis), [zahl, basis]);
-  const [zeilen, setZeilen] = useState<EingabeZeile[]>(() => [
+  const [zeilen, setZeilen] = useState<EingabeZeile[]>(() => start?.zeilen?.length ? start.zeilen : [
     {
       dividend: huelle === "leer" ? "" : String(zahl),
       divisor: huelle === "leer" ? "" : undefined,
@@ -161,7 +164,7 @@ export default function RechenFeld({
       rest: "",
     },
   ]);
-  const [ergebnis, setErgebnis] = useState("");
+  const [ergebnis, setErgebnis] = useState(start?.ergebnis ?? "");
   const bereich = useRef<HTMLDivElement>(null);
 
   const pruefung = useMemo(() => pruefeRechenweg(zahl, basis, zeilen), [zahl, basis, zeilen]);

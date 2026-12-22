@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { createPortal } from "react-dom";
 import { chipBox, dropZiel } from "@schule/kern/src/shared/dropZiel";
 import { GripVertical, X } from "lucide-react";
-import type { Content, GapInput } from "@app/src/content";
+import type { Content, GapInput } from "../../content/types";
 import { ErrorFlag, useGap } from "./gaps";
-import { RichText } from "@app/src/ui/content/richText";
+import { RichText } from "./richText";
 import { spoken } from "./spoken";
 import { CardZoom } from "./zoom";
 import "./match.css";
@@ -54,7 +54,7 @@ export function MatchView({ node, renderCard, renderLeft }: { node: MatchNode; r
 
   const plain = (index: number) => spoken(node.right[index]);
   const rightView = (index: number) => (cards
-    ? <span className="match-card-wrap"><span className="match-card" aria-hidden="true">{renderCard(cards[index])}</span><span className="choice-text small"><RichText text={node.right[index]} fractions /></span></span>
+    ? <span className="match-card-wrap"><span className="match-card" aria-hidden="true">{renderCard(cards[index])}</span>{(node.cardNames !== false || reveal) && <span className="choice-text small"><RichText text={node.right[index]} fractions /></span>}</span>
     : <RichText text={node.right[index]} fractions />);
 
   /** Lösung/Ansicht: Bildkarte mit eigener Lupe */
@@ -225,6 +225,7 @@ export function MatchView({ node, renderCard, renderLeft }: { node: MatchNode; r
   return (
     <div className={"ct-match" + (cards ? " has-cards" : "")} ref={rootRef} data-keep-enter>
       {editable && <p className="ct-note">Ziehe die Kärtchen auf die Felder. Antippen geht auch.</p>}
+      {node.heads && <div className="match-heads" aria-hidden="true"><span>{node.heads[0]}</span><span>{node.heads[1]}</span></div>}
       <div className={"match-rows" + (dragging ? " is-dragging" : "")} role="list">
         {node.left.map((left, index) => {
           const own = pairs[index];

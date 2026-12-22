@@ -196,7 +196,7 @@ npx tsx src/content/selftest.ts --changed      # nur geänderte Blöcke prüfen
 | Ordner | Inhalt |
 |---|---|
 | [`packages/kern`](packages/kern/README.md) | Plattform: Server (Anmeldung, Klassen, Rechte, Verteilen, Lernstand, Lob, Challenges) und Oberfläche |
-| [`packages/luecken`](packages/luecken/README.md) | Lückenaufgaben: Inhaltsmodell, Prüfung, Tastenfelder, Darstellungen, Aufgaben-Werkstatt |
+| [`packages/luecken`](packages/luecken/README.md) | Aufgabenformat aller Fächer: Inhaltsmodell, Prüfung, Tastenfelder, Darstellungen, Aufgaben-Werkstatt |
 | [`packages/kurse`](packages/kurse/README.md) | Kurse mit Levels (Programmieren, im Browser geprüfte Simulationen) |
 | [`apps/merici-mathe`](apps/merici-mathe/README.md) | Mathematik, Klasse 5 bis 13 |
 | [`apps/merici-physik`](apps/merici-physik/README.md) | Physik mit interaktiven Simulationen |

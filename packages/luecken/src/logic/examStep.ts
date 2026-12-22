@@ -1,6 +1,8 @@
 // Stille Prüfung eines Schritts für die Testansicht (ui/ExamTask.tsx): bewertet die Eingaben, zeigt dem Kind aber nichts davon.
 // Gleiche Prüf-Logik wie der Übungsablauf (checkStep, reorderGuard, evaluateStep), nur ohne Rückfragen, Marken und Versuche.
-import { type GapInput, type GapVerdict, type NumberGap, type Step, chainOptionalGaps, checkStep, collectGaps, mistakeCode } from "@app/src/content";
+import { type GapInput, type GapVerdict, type NumberGap, type Step } from "../content/types";
+import { chainOptionalGaps, checkStep, collectGaps } from "../content/check";
+import { mistakeCode } from "../content/mistakeCode";
 import { type CheckLog } from "@app/src/shared/api-types";
 import { evaluateStep } from "./evaluateStep";
 import { inputEmpty } from "./inputEmpty";

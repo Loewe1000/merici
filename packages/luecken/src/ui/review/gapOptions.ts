@@ -1,7 +1,8 @@
 // Auswahl-Lücken (SelectGap) einer Aufgabe mit allen Antwortmöglichkeiten, für die Prüfansicht: In Aufgabe und Lösung stehen die Lücken
 // leer („…“) bzw. nur mit der richtigen Antwort, die Lehrkraft muss aber die Ablenker sehen. Gilt für jede Auswahl-Lücke, auch im
 // Energieflussdiagramm (Kästchen, Pfeil) und in Formeln.
-import { collectGaps, type Step } from "@app/src/content";
+import { collectGaps } from "../../content/check";
+import { type Step } from "../../content/types";
 
 export interface GapOptionList {
   /** Nummer des Felds im Schritt (wie bei den Rückmeldungen), null wenn der Schritt nur eine Lücke hat */

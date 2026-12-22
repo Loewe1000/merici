@@ -63,6 +63,7 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
   ],
   "choice": [
     "answer",
+    "cardNames",
     "cards",
     "egal",
     "free",
@@ -212,6 +213,7 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
   ],
   "eqchain": [
     "decimals",
+    "eval",
     "frac",
     "input",
     "keyAs",
@@ -312,6 +314,13 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
     "t",
     "width"
   ],
+  "info": [
+    "keyAs",
+    "show",
+    "t",
+    "text",
+    "title"
+  ],
   "kaestchen": [
     "cells",
     "draw",
@@ -395,9 +404,12 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
   ],
   "match": [
     "answer",
+    "cardNames",
+    "heads",
     "keyAs",
     "layout",
     "left",
+    "leftCards",
     "mistakes",
     "right",
     "rightCards",
@@ -503,6 +515,12 @@ export const NODE_KEYS: Record<string, readonly string[]> = {
     "keyAs",
     "rows",
     "t"
+  ],
+  "rule": [
+    "keyAs",
+    "steps",
+    "t",
+    "title"
   ],
   "sankey": [
     "bild",
@@ -974,6 +992,7 @@ export const GAP_KEYS: Record<string, readonly string[]> = {
   ],
   "number": [
     "accept",
+    "acceptMessage",
     "answer",
     "blank",
     "blankMessage",
@@ -996,6 +1015,7 @@ export const GAP_KEYS: Record<string, readonly string[]> = {
     "sample",
     "signed",
     "stamp",
+    "sum",
     "tolerance",
     "unit",
     "width",
@@ -1192,6 +1212,7 @@ export const NAMED_KEYS: Record<string, readonly string[]> = {
     "hintRetry",
     "explanation",
     "hintShow",
+    "hintMore",
     "worked",
     "fullWay"
   ],
@@ -1202,6 +1223,7 @@ export const NAMED_KEYS: Record<string, readonly string[]> = {
     "steps",
     "key",
     "context",
+    "parts",
     "seed",
     "rngState",
     "templateVersion"
@@ -1539,6 +1561,11 @@ export const REQUIRED_KEYS: Record<string, readonly string[]> = {
     "src",
     "t"
   ],
+  "t:info": [
+    "t",
+    "text",
+    "title"
+  ],
   "t:kaestchen": [
     "t"
   ],
@@ -1627,6 +1654,11 @@ export const REQUIRED_KEYS: Record<string, readonly string[]> = {
     "columns",
     "rows",
     "t"
+  ],
+  "t:rule": [
+    "steps",
+    "t",
+    "title"
   ],
   "t:sankey": [
     "t"
@@ -1965,6 +1997,7 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
   },
   "gap:number": {
     "accept": "string",
+    "acceptMessage": "string",
     "answer": "number",
     "blank": "boolean",
     "blankMessage": "string",
@@ -1985,6 +2018,7 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "sample": "number",
     "signed": "boolean",
     "stamp": "string",
+    "sum": "object",
     "tolerance": "number",
     "unit": "string",
     "width": "number",
@@ -2193,6 +2227,7 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
   },
   "t:choice": {
     "answer": "array",
+    "cardNames": "boolean",
     "cards": "array",
     "egal": "array",
     "free": "boolean",
@@ -2341,6 +2376,7 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
   },
   "t:eqchain": {
     "decimals": "boolean",
+    "eval": "object",
     "frac": "boolean",
     "input": "string",
     "keyAs": "array",
@@ -2441,6 +2477,13 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "t": "string",
     "width": "number"
   },
+  "t:info": {
+    "keyAs": "array",
+    "show": "array",
+    "t": "string",
+    "text": "array",
+    "title": "string"
+  },
   "t:kaestchen": {
     "cells": "array",
     "draw": "object",
@@ -2524,9 +2567,12 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
   },
   "t:match": {
     "answer": "array",
+    "cardNames": "boolean",
+    "heads": "array",
     "keyAs": "array",
     "layout": "string",
     "left": "array",
+    "leftCards": "array",
     "mistakes": "array",
     "right": "array",
     "rightCards": "array",
@@ -2632,6 +2678,12 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "keyAs": "array",
     "rows": "array",
     "t": "string"
+  },
+  "t:rule": {
+    "keyAs": "array",
+    "steps": "array",
+    "t": "string",
+    "title": "string"
   },
   "t:sankey": {
     "bild": "object",

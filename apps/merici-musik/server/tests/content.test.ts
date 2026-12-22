@@ -6,11 +6,11 @@ import {
   BlockSession, blockDefs, books, createRng, generateTask, getBlockDef, isDraftBlockId, isReady, locateBlock, taskFromSeed, taskKey,
   type Task,
 } from "../../src/content/index.ts";
-import type { Aufgabe, MusikLog } from "../../src/content/musik/aufgaben.ts";
+import { musikAufgabeVon } from "../../src/content/musik/defs.ts";
+import { protokollAus, teile } from "../../src/content/musik/luecken.ts";
 import { falscheAntwort, richtigeAntwort } from "../../src/content/musik/antworten.ts";
 import { pruefeAufgabe } from "../../src/content/musik/pruefen.ts";
 import { KATALOG } from "../../src/content/musik/katalog.ts";
-import { MUSIK_KIND } from "../../src/content/musik/defs.ts";
 
 /** Solange der Katalog leer ist, gibt es keine Übung zum Prüfen: die Tests, die eine Übung brauchen, werden übersprungen */
 const LEER = KATALOG.length === 0 ? "Katalog noch leer" : false;
@@ -102,12 +102,12 @@ test("generateTask meidet Fingerabdrücke aus avoid", { skip: LEER }, () => {
 
 test("Musik-Aufgaben sind gültig: Art, Kennung, Lösung besteht, falsche Antworten fallen durch", { skip: LEER }, () => {
   for (const def of blockDefs) {
-    assert.equal(def.kind, MUSIK_KIND);
+    assert.equal(def.kind, "luecken", `${def.id}: gemeinsames Aufgabenformat`);
     assert.ok(def.levels.length > 0 && def.levels.every((level) => [1, 2, 3].includes(level)), `${def.id}: Stufen`);
     for (const level of def.levels) {
       for (let seed = 1; seed <= 30; seed++) {
         const task = taskFromSeed(def, level, seed);
-        const aufgabe = task.data as Aufgabe;
+        const aufgabe = musikAufgabeVon(task)!;
         const where = `${def.id} L${level} seed ${seed}`;
         assert.equal(aufgabe.id, def.id, where);
         assert.equal(aufgabe.seed, seed, where);
@@ -170,11 +170,13 @@ test("summarize liefert nicht leeren Text und nennt Antwort und Ergebnis", { ski
   for (const def of blockDefs) {
     for (const level of def.levels) {
       const task = taskFromSeed(def, level, 5);
-      const aufgabe = task.data as Aufgabe;
+      const aufgabe = musikAufgabeVon(task)!;
       const text = def.summarize?.(task);
       assert.ok(typeof text === "string" && text.includes(aufgabe.auftrag), `${def.id}: Text ohne Protokoll nennt den Auftrag`);
-      const richtig: MusikLog = { v: 1, ergebnis: "first", versuche: 1, tipps: 0, antwort: richtigeAntwort(aufgabe) };
-      const falsch: MusikLog = { v: 1, ergebnis: "failed", versuche: 2, tipps: 2, antwort: falscheAntwort(aufgabe, 0) };
+      const liste = teile(aufgabe);
+      const richtig = protokollAus(aufgabe, liste.map((teil) => [richtigeAntwort(teil)]));
+      const falsch = protokollAus(aufgabe, liste.map((teil) => [falscheAntwort(teil, 0), falscheAntwort(teil, 1)]));
+      falsch.steps[0].hintLevel = 2;
       assert.ok(def.summarize!(task, richtig).includes("1. Versuch richtig"), `${def.id}: richtig`);
       const failed = def.summarize!(task, falsch);
       assert.ok(failed.includes("nicht gelöst") && failed.includes("Tipps: 2") && failed.length > text.length, `${def.id}: nicht gelöst`);

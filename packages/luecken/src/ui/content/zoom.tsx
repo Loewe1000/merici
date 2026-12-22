@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Maximize2, Minus, Plus, RotateCcw, X } from "lucide-react";
-import type { Content } from "@app/src/content";
+import type { Content } from "../../content/types";
 import { Solid3View } from "./solid3";
 import { Coord3View } from "./coord3";
 

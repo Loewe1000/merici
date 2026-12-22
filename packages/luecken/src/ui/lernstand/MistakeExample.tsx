@@ -2,10 +2,10 @@
 // passiert ist, und auf Wunsch die richtige Lösung. Die Rückmeldung wird wie im Player neu berechnet, nicht gespeichert.
 import { useMemo, useState } from "react";
 import { Eye } from "lucide-react";
-import { checkStep, collectGaps } from "@app/src/content";
+import { checkStep, collectGaps } from "../../content/check";
 import type { TaskLog } from "@app/src/shared/api-types";
-import { ContentView } from "@app/src/ui/content/ContentView";
-import { RichText } from "@app/src/ui/content/richText";
+import { ContentView } from "../content/ContentView";
+import { RichText } from "../content/richText";
 import { StepSolution } from "@app/src/ui/RunLog";
 import type { MyMistakeExample } from "@schule/kern/src/shared/my-rounds";
 import { GapProvider } from "../content/gaps";

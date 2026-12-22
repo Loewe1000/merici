@@ -1,14 +1,17 @@
 // Zustand, Refs und Ableitungen einer Runde (Grundlage der übrigen Runden-Hooks).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardPaste } from "lucide-react";
-import { useWorkshopHold, useWorkshopVersion } from "../ui/workshopLoader";
-import { type CalcMethodPrefs, type CalcOp, type Content, type EqChain, type EquationGap, type GapInput, type IntervalGap, type NumberGap, type Task, type TermGap, collectGaps, getBlockDef, locateBlock, resolveMethods, stepBroken } from "@app/src/content";
-import { type ExampleLog, type StepLog } from "@app/src/shared/api-types";
+import { useWorkshopHold, useWorkshopVersion } from "../ui/workshopStore";
+import { type CalcMethodPrefs, type CalcOp, resolveMethods } from "../content/methods";
+import { type Content, type EqChain, type EquationGap, type GapInput, type IntervalGap, type NumberGap, type Task, type TermGap } from "../content/types";
+import { collectGaps, stepBroken } from "../content/check";
+import { getBlockDef, locateBlock } from "@app/src/content";
+import type { ExampleLog, StepLog } from "../shared/logs";
 import { setErrorContext } from "@schule/kern/src/ui/ErrorBoundary";
 import { type Edit, type Sel, caretAt, moveSel, snapCaret } from "../ui/content/caret";
 import { markWork } from "../content/lines";
 import { isWork } from "../content/work";
-import { type ChainInput, SIMPLIFY, chainFinished } from "@app/src/content/eqchain";
+import { type ChainInput, SIMPLIFY, chainFinished } from "../content/eqchain";
 import { parsePasted, pasteAllowed, pasteInputs } from "../content/paste";
 import { conditionInputs as conditionInputsFor, nextShownStep } from "../content/steps";
 import { useMediaQuery } from "../ui/autoFit";
@@ -67,7 +70,7 @@ export function useRoundState({ source, autoHint = false, examples = false, embe
   const padGaps = useMemo(() => (hiddenGaps.size ? plan.order.filter((index) => !hiddenGaps.has(index)) : plan.order), [plan, hiddenGaps]);
   const [active, setActive] = useState<number | null>(() => firstField(padGaps, gaps));
   /** Tipp: 0 = zu, 1 = Satz, 2 = auch Bild („Noch ein Tipp“) */
-  const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(() => resumed?.hintLevel ?? 0);
+  const [hintLevel, setHintLevel] = useState<0 | 1 | 2 | 3>(() => resumed?.hintLevel ?? 0);
   /** A: gewählter Reiter der Leiste je Schritt und Zustand (fehlt = Vorgabe) */
   const [barSel, setBarSel] = useState<Record<string, string | null>>({});
   const recordedRef = useRef<string | null>(resumed?.recorded ?? null);

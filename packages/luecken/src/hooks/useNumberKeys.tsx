@@ -1,5 +1,5 @@
 // Ziffernfeld: Taste im Zahlfeld (Ziffer, Komma, Minus, Löschen, Weiterspringen im Rechenschema).
-import { type NumberGap } from "@app/src/content";
+import { type NumberGap } from "../content/types";
 import { MAX_DIGITS, type PadKey, applyKey } from "../ui/NumberPad";
 import { type Edit, caretAt, deleteAt, insertAt } from "../ui/content/caret";
 import { useRoundState } from "./useRoundState";

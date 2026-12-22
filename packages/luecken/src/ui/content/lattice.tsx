@@ -13,7 +13,7 @@
 // Wischhinweis (ScrollX), bis das Kind einmal gewischt hat. ✗/✓ an den Ergebnisziffern sitzen außen (links bzw. unten),
 // nicht über dem Übertragsstreifen.
 // Vorlesen: role=table mit Zeilen, Feldnamen mit den Faktorziffern; Linien und Diagonalen sind aria-hidden.
-import type { Content, NumberGap } from "@app/src/content";
+import type { Content, NumberGap } from "../../content/types";
 import { NumberField } from "./gaps";
 import { clamp, useWidth } from "./geometry";
 import { ScrollX } from "./ScrollX";

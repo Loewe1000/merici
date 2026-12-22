@@ -8,7 +8,7 @@ import type { Level } from "../src/content/types.ts";
 import { ferienAt } from "@schule/kern/src/shared/schoolcalendar.ts";
 import type { ItemResult, RoundMistake } from "../src/content/progress.ts";
 import { clampLevel, practiceNote } from "../src/content/progress.ts";
-import { getBlockDef } from "../src/content/blocks.ts";
+import { getBlockDef } from "../src/content/blocks/index.ts";
 import {
   ALL_CHAPTERS, LEVEL_NAME, homeworkTally, type ClassLernstand, type ClassStudents, type Homework, type HomeworkCounts, type HomeworkEntry,
   type KidChapterRow, type LsChapterRow, type LsClassTasks, type LsKennzahlen, type LsRange, type LsSectionRow, type LsStatus, type LsStudentRow,

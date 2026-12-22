@@ -2,7 +2,7 @@
 // Regel der Lehrkraft: Es werden nie Parameterwerte, Winkel oder Koordinaten angezeigt – nur die Wirkung.
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { svgName } from "./mathName";
-import type { Content, GapInput, Pt, SliderGap, UnitPointGap } from "@app/src/content";
+import type { Content, GapInput, Pt, SliderGap, UnitPointGap } from "../../content/types";
 import { compileFn, sampleFn } from "../../content/fn";
 import { ErrorFlag, okFlag, markClass, useGap, type GapView } from "./gaps";
 import { useWidth } from "./geometry";

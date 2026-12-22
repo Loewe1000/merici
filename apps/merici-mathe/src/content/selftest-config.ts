@@ -14,11 +14,11 @@ export const UNIT_FILES: Record<string, string[]> = {
   koerper: ["../../packages/luecken/src/content/solid3.selftest.ts"],
 };
 /** Prüflogik, an der jede Übung hängt (Ausnahme: FORMAT_FILES) */
-export const HARNESS = ["src/content/check.ts", "src/content/taskcheck.ts", "src/content/session.ts", "../../packages/luecken/src/content/lint.selftest.ts", "../../packages/luecken/src/content/names.selftest.ts"];
+export const HARNESS = ["../../packages/luecken/src/content/check.ts", "../../packages/luecken/src/content/fach.ts", "src/content/check.ts", "src/content/taskcheck.ts", "src/content/session.ts", "../../packages/luecken/src/content/lint.selftest.ts", "../../packages/luecken/src/content/names.selftest.ts"];
 /** Format-Dateien der Prüflogik (relativ zur Repo-Wurzel) → Inhaltsarten (Content.t bzw. gap): betreffen nur Übungen mit dieser Inhaltsart */
 export const FORMAT_FILES: Record<string, string[]> = {
-  "apps/merici-mathe/src/content/eqchain.ts": ["eqchain"],
-  "apps/merici-mathe/src/content/evalchain.ts": ["eqchain"],
+  "packages/luecken/src/content/eqchain.ts": ["eqchain"],
+  "packages/luecken/src/content/evalchain.ts": ["eqchain"],
   "packages/luecken/src/content/opchain.ts": ["opchain"],
 };
 /** Knoten, über die der Graph nicht weitergeht (sie importieren alle Übungen) */

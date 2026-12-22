@@ -1,7 +1,7 @@
 // Zufallsgeräte (nur Anzeige): Urne/Dose mit Kugeln, Würfel, Münze, Kartenstapel, Ergebnisraster und Plätze.
 // Je Gerät ein kleines SVG; mehrere stehen nebeneinander und brechen um. Die Kugeln liegen gemischt (festes Muster aus den Daten,
 // ohne Zufall – Server und Browser zeichnen gleich), damit die Anteile nicht an der Anordnung hängen.
-import type { ChanceContent, ChanceDevice, PartColor } from "@app/src/content";
+import type { ChanceContent, ChanceDevice, PartColor } from "../../content/types";
 import { COLOR_DE, PART_ORDER } from "./diagrams";
 import { textWidth } from "./geometry";
 

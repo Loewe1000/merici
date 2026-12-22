@@ -1,6 +1,6 @@
 // Pfeildiagramm: zwei Mengen als Ovale mit ihren Elementen, Pfeile von links nach rechts (Zuordnung/Relation). Nur Anzeige.
 // Alle Pfeile sehen gleich aus – doppelte Pfeile oder fehlende Zuordnungen werden nicht hervorgehoben.
-import type { ArrowDiagContent } from "@app/src/content";
+import type { ArrowDiagContent } from "../../content/types";
 import { useId } from "react";
 import { textWidth, useWidth } from "./geometry";
 import { svgName } from "./mathName";

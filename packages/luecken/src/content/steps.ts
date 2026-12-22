@@ -1,8 +1,8 @@
 // Bedingte Schritte: Ein Schritt mit `showIf` erscheint nur, wenn in einem früheren Schritt eine bestimmte Auswahl
 // getroffen wurde (z. B. nur nach „falsch“: „Korrigiere den Fehler“). Sonst wird er übersprungen und zählt als erledigt.
 
-import { collectGaps, solutionInput } from "@app/src/content/check";
-import type { GapInput, Step, Task } from "@app/src/content/types";
+import { collectGaps, solutionInput } from "./check";
+import type { GapInput, Step, Task } from "./types";
 
 /** Ist die Bedingung eines Schritts erfüllt? inputsOf(i) = Eingaben von Schritt i (undefined = noch nicht bearbeitet) */
 export function stepShown(task: Pick<Task, "steps">, index: number, inputsOf: (step: number) => readonly GapInput[] | undefined): boolean {

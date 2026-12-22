@@ -117,6 +117,17 @@ export class MixSession implements RoundSource {
     return this.finished ? null : suggestLevel(this.state, this.items.map((entry) => entry.outcome), { levels: ALL_LEVELS });
   }
 
+  /** ähnliche Aufgabe zur gerade gelösten (gleiche Übung, gleiche Stufe), zählt nicht */
+  twin(level: Level, blockId?: string): Task | null {
+    const def = getBlockDef(blockId ?? this.order[Math.max(0, this.items.length - 1)]);
+    if (!def) return null;
+    const chosen = clampLevel(level, def.levels);
+    const task = drawFresh(() => generateTask(def, chosen, this.rng, this.seen), this.asked[this.asked.length - 1], this.seenContent, 40, this.contexts);
+    this.seen.add(task.key);
+    this.asked.push(task.key);
+    return task;
+  }
+
   askedKeys(): string[] {
     return [...this.asked];
   }

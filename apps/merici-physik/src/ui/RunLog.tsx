@@ -1,27 +1,21 @@
 // Lehrkraft: Runden eines Kindes in einem Block mit jedem Lösungsversuch – die Aufgabe genau so, wie das Kind
 // sie gesehen hat, mit den abgeschickten Eingaben (rot = falsch, grün = richtig, gelb = Hinweis) und der Lösung.
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Check, Lightbulb, RotateCcw, SeparatorVertical, X } from "lucide-react";
-import { useKidReview } from "@schule/kern/src/ui/kidReview";
+import { useEffect,useRef,useState } from "react";
+import { BookOpen,Check,Lightbulb,RotateCcw,SeparatorVertical } from "lucide-react";
 import { multiLevel } from "@schule/kern/src/ui/levelWord";
 import { hasLevels } from "./LevelChoice";
-import { checkStep, collectGaps, LEVEL_LABELS, locateBlock, solutionInput, type GapInput, type Level, type Outcome, type Step } from "../content";
-import type { CheckLog, RunDetail, StepLog, TaskLog } from "../shared/api-types";
-import { api, errorMessage } from "../api";
-import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
-import { FilterChips, Toggle } from "@schule/kern/src/ui/controls";
-import { ContentView } from "./content/ContentView";
+import { LEVEL_LABELS,locateBlock,type Level,type Outcome } from "../content";
+import type { RunDetail,TaskLog } from "../shared/api-types";
+import { api,errorMessage } from "../api";
+import { ErrorBox,Loading } from "@schule/kern/src/ui/common";
+import { FilterChips,Toggle } from "@schule/kern/src/ui/controls";
 import { ReviewBodyView } from "@schule/luecken/src/ui/TaskBody";
-import { GapProvider } from "@schule/luecken/src/ui/content/gaps";
-import { hitsOf, ownText, WorkedWay } from "@schule/luecken/src/ui/worked";
-import { hintPicture } from "@schule/luecken/src/logic/cardDetail";
-import { TwoStepHint } from "@schule/kern/src/ui/kit/TwoStepHint";
-import { RichText } from "./content/richText";
 import { GlossaryLink } from "@schule/kern/src/ui/lernstand/Status";
 import { comboLabel } from "@schule/luecken/src/ui/methodPrefs";
 import { dayLabel } from "../shared/lernstand";
 import "@schule/kern/src/ui/lernstand/studentpage.css";
 import "@schule/luecken/src/ui/example.css";
+export { CheckFeedback, hasCheckFeedback, StepHint, StepReview, StepSolution } from "@schule/luecken/src/ui/StepReview";
 
 // ✓ voll = sofort richtig · ↺ hell = selbst verbessert (2. Versuch) · Buch grau = mit Lösungsweg (kein „falsch“)
 const OUTCOME: Record<Outcome, { text: string; short: string }> = {
@@ -66,16 +60,6 @@ export function OutcomeLegend() {
 
 
 const dateTime = (iso: string) => `${dayLabel(iso)} ${new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
-const time = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
-/** Bewertung einer Prüfung als Wort (so, wie das Kind sie erlebt hat) */
-function checkVerdict(check: CheckLog): { word: string; tone: "ok" | "error" | "remark" | "empty"; note: string } {
-  if (check.status.some((status) => status === "empty")) return { word: "unvollständig", tone: "empty", note: "Nicht alle Felder ausgefüllt. Das zählt nicht als Versuch." };
-  if (check.status.some((status) => status === "error")) return { word: "falsch", tone: "error", note: "Zählt als Fehlversuch." };
-  if (check.newLine) return { word: "Zwischenzeile", tone: "remark", note: "Richtig, aber noch nicht fertig (z. B. nicht zusammengefasst), weiter ging es in einer neuen Zeile. Zählt nicht als Fehlversuch." };
-  if (check.status.some((status) => status === "remark")) return { word: "Hinweis", tone: "remark", note: "Fast richtig (z. B. Schreibweise). Zählt nicht als Fehlversuch." };
-  return { word: "richtig", tone: "ok", note: "" };
-}
 
 type RunsTarget = { blockId: string } | { worksheetId: string } | { planId: string; entry: string };
 const RUNS_CACHE = new Map<string, RunDetail[]>();
@@ -282,144 +266,5 @@ export function TaskReview({ number, entry, showBlock = false }: { number: numbe
       </header>
       <ReviewBodyView task={entry.task} steps={entry.steps} />
     </section>
-  );
-}
-
-function safeCheck(step: Step, inputs: readonly GapInput[]) {
-  try { return checkStep(step, inputs); } catch { return []; }
-}
-
-type FeedbackItem = { verdict: Extract<ReturnType<typeof checkStep>[number], { status: "error" | "remark" }>; own: string | undefined };
-
-/** Rückmeldungen (Fehler, Hinweis) einer Prüfung, gleiche Texte nur einmal */
-function feedbackItems(step: Step, inputs: readonly GapInput[]): FeedbackItem[] {
-  const gaps = collectGaps(step);
-  const verdicts = safeCheck(step, inputs);
-  const seen = new Set<string>();
-  return verdicts.flatMap((verdict, index) => {
-    if (verdict.status !== "error" && verdict.status !== "remark") return [];
-    const key = [verdict.message, verdict.why, verdict.tag].join("|");
-    if (seen.has(key) || (!verdict.message && !verdict.why)) return [];
-    seen.add(key);
-    return [{ verdict, own: ownText(gaps[index], inputs[index]) }];
-  });
-}
-
-/** Gab es bei dieser Prüfung eine Rückmeldung? */
-export const hasCheckFeedback = (step: Step, inputs: readonly GapInput[]): boolean => feedbackItems(step, inputs).length > 0;
-
-/** Rückmeldung, die das Kind bei dieser Prüfung bekommen hat (Fehlerkarte am Feld: Meldung, Stichwort, Warum, Regel, nächster Schritt) – in normaler Schrift */
-export function CheckFeedback({ step, inputs }: { step: Step; inputs: readonly GapInput[] }) {
-  const items = feedbackItems(step, inputs);
-  const kid = useKidReview();
-  if (!items.length) return null;
-  // Kind: nur, was passiert ist und wie es weitergeht; die Regel auf Wunsch
-  if (kid) return (
-    <div className="review-feedback">
-      {items.map(({ verdict }, index) => (
-        <div key={index} className="review-fb">
-          {(verdict.why || verdict.message) && <p><RichText text={verdict.why || verdict.message || ""} /></p>}
-          {verdict.next && <p><strong>So kommst du weiter:</strong> <RichText text={verdict.next} /></p>}
-          {verdict.rule && <details className="review-rule"><summary>Regel zeigen</summary><p><RichText text={verdict.rule} /></p></details>}
-        </div>
-      ))}
-    </div>
-  );
-  return (
-    <div className="review-feedback">
-      {items.map(({ verdict, own }, index) => (
-        <div key={index} className="review-fb">
-          <p>
-            <strong>{verdict.status === "remark" ? "Hinweis" : "Rückmeldung"}{own ? ` zu ${own}` : ""}:</strong>{" "}
-            {verdict.message && <RichText text={verdict.message} />}
-            {verdict.tag && <span className="review-fb-tag"> · {verdict.tag}</span>}
-          </p>
-          {verdict.why && <p><strong>Was ist passiert:</strong> <RichText text={verdict.why} /></p>}
-          {verdict.rule && <p><strong>Regel:</strong> <RichText text={verdict.rule} /></p>}
-          {verdict.next && <p><strong>So kommst du weiter:</strong> <RichText text={verdict.next} /></p>}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Tipp, wie ihn das Kind geöffnet hatte: Stufe 1 der Satz, Stufe 2 zusätzlich das Bild */
-export function StepHint({ step, level }: { step: Step; level: 1 | 2 }) {
-  const gaps = useMemo(() => collectGaps(step), [step]);
-  const picture = useMemo(() => hintPicture(step, gaps), [step, gaps]);
-  if (!step.hint.trim()) return null;
-  return <TwoStepHint level={level} text={<RichText text={step.hint} formulas />} picture={picture ? <ContentView content={picture} /> : null} />;
-}
-
-/** Lösung des Schritts (ausgefüllt) mit Lösungsweg; war die Lösung angezeigt, mit den Zeilen markiert, die falsch waren */
-export function StepSolution({ step, log }: { step: Step; log: StepLog | undefined }) {
-  const gaps = useMemo(() => collectGaps(step), [step]);
-  const indexOf = useMemo(() => { const map = new Map<object, number>(gaps.map((gap, index) => [gap, index])); return (gap: object) => map.get(gap) ?? -1; }, [gaps]);
-  const solution = useMemo<GapInput[]>(() => gaps.map(solutionInput), [gaps]);
-  const lastFailed = [...(log?.checks ?? [])].reverse().find((item) => item.status.includes("error"));
-  return (
-    <>
-      <div className="review-content" role="tabpanel">
-        <GapProvider value={{ indexOf, inputs: solution, set: () => {}, active: null, activate: () => {}, marks: [], mode: "done" }}>
-          <ContentView content={step.content} />
-        </GapProvider>
-      </div>
-      {step.worked?.length
-        ? <WorkedWay step={step} className="review-worked" hits={lastFailed && log?.solutionShown ? hitsOf(gaps, lastFailed.inputs, safeCheck(step, lastFailed.inputs)) : []} />
-        : step.explanation && <p className="review-explanation"><RichText text={step.explanation} /></p>}
-    </>
-  );
-}
-
-export function StepReview({ step, log, number, total, initialView }: { step: Step; log: StepLog | undefined; number: number | null; total: number; /** „solution“: der Reiter „Lösung“ ist vorgewählt (Meldung zum Lösungsweg) */ initialView?: "solution" }) {
-  const kid = useKidReview();
-  const checks = log?.checks ?? [];
-  const gaps = useMemo(() => collectGaps(step), [step]);
-  const indexOf = useMemo(() => { const map = new Map<object, number>(gaps.map((gap, index) => [gap, index])); return (gap: object) => map.get(gap) ?? -1; }, [gaps]);
-  /** Nummer der gezeigten Prüfung; checks.length = Lösung */
-  const [view, setView] = useState(initialView === "solution" || !checks.length ? checks.length : 0);
-  const check = checks[view];
-  const verdict = check ? checkVerdict(check) : null;
-  const hintLevel: 0 | 1 | 2 = log?.hintLevel === 2 ? 2 : log?.hintOpened ? 1 : 0;
-  return (
-    <div className="review-step">
-      {number !== null && <p className="step-number">Schritt {number} von {total}</p>}
-      <p className="review-instruction"><RichText text={step.instruction} formulas /></p>
-      {!kid && (log?.hintOpened || log?.whyOpened || log?.solutionShown || !log) && (
-        <p className="review-tags">
-          {log?.hintOpened && <span className="review-tag hint">{log.hintLevel === 2 ? "Tipp mit Bild geöffnet" : "Tipp geöffnet"}</span>}
-          {log?.whyOpened && <span className="review-tag hint">„Warum?“ geöffnet</span>}
-          {log?.solutionShown && <span className="review-tag solution">Lösung angezeigt</span>}
-          {!log && <span className="review-tag">nicht bearbeitet</span>}
-        </p>
-      )}
-      {!kid && hintLevel !== 0 && <StepHint step={step} level={hintLevel} />}
-      <div className="review-tabs" role="tablist" aria-label="Versuche">
-        {checks.map((item, index) => {
-          const tone = checkVerdict(item);
-          return (
-            <button key={index} type="button" role="tab" aria-selected={view === index} className={"review-tab t-" + tone.tone + (view === index ? " selected" : "")} onClick={() => setView(index)}>
-              {kid ? <>{tone.tone === "ok" ? <Check size={16} strokeWidth={3} role="img" aria-label="richtig" /> : tone.tone === "error" ? <X size={16} strokeWidth={3} role="img" aria-label="noch nicht richtig" /> : null} Versuch {index + 1}</> : `${index + 1}. ${tone.word}`}
-            </button>
-          );
-        })}
-        <button type="button" role="tab" aria-selected={view === checks.length} className={"review-tab t-solution" + (view === checks.length ? " selected" : "")} onClick={() => setView(checks.length)}>
-          Lösung
-        </button>
-      </div>
-      {!kid && check && verdict && (
-        <p className="review-when muted small-print">Abgeschickt um {time(check.at)}{verdict.note ? " · " + verdict.note : ""}</p>
-      )}
-      {check ? (
-        <>
-          <div className="review-content" role="tabpanel">
-            <GapProvider value={{ indexOf, inputs: check.inputs, set: () => {}, active: null, activate: () => {}, marks: [], mode: "done", review: check.status }}>
-              <ContentView content={step.content} />
-            </GapProvider>
-          </div>
-          <CheckFeedback step={step} inputs={check.inputs} />
-        </>
-      ) : <StepSolution step={step} log={log} />}
-    </div>
   );
 }

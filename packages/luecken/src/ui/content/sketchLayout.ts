@@ -1,7 +1,7 @@
 // Reine Lage-Berechnung der Sachskizze (sketch) ohne React: Rahmen/Maßstab, Beschriftungen mit Ausweichen, Linien für die
 // Prüfung. SketchView (sketch.tsx) zeichnet damit; der Selbsttest prüft damit Beschriftungs-Überdeckungen (sketchLint).
 // Koordinaten der Elemente: Skizzen-Einheiten, y nach oben; Bildschirm-Koordinaten (px) haben y nach unten.
-import type { Pt, SketchContent, SketchItem } from "@app/src/content";
+import type { Pt, SketchContent, SketchItem } from "../../content/types";
 import { curvePoints, itemExtent, sketchProblems, vesselOutline } from "../../content/sketch";
 import { ICONS } from "./sketchIcons";
 

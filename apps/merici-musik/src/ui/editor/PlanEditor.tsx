@@ -74,6 +74,19 @@ function LevelRuleOptions({ levelBy, startLevel, inherit, onPick }: {
   );
 }
 
+/** Beispiele („So geht’s“) erlauben: ein Knopf im Spieler, der vor dem Lösen eine ähnliche Aufgabe mit Musterlösung zeigt */
+function ExampleRuleOption({ on, onPick }: { on: boolean; onPick: (on: boolean) => void }) {
+  return (
+    <div className="ed-count-options">
+      <p className="pop-title">Beispiele („So geht’s“)</p>
+      <span className="seg" role="radiogroup" aria-label="Beispiele erlauben">
+        <button type="button" role="radio" aria-checked={on} className={on ? "on" : ""} onClick={() => onPick(true)}>Erlauben</button>
+        <button type="button" role="radio" aria-checked={!on} className={!on ? "on" : ""} onClick={() => onPick(false)}>Aus</button>
+      </span>
+    </div>
+  );
+}
+
 export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
   sheetId: string;
   classes: ClassInfo[] | null;
@@ -452,11 +465,12 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
 
   const setRules = (change: Partial<EntryRules>) => commit({ rules: { ...draft.rules, ...change }, rulesSaved: true });
   const forAll = (
-    <ForAll prefix="Für jeden Eintrag" summary={`${countPlainText(draft.rules)} · ${levelRuleText(draft.rules.levelBy, draft.rules.startLevel)}`}>
+    <ForAll prefix="Für jeden Eintrag" summary={`${countPlainText(draft.rules)} · ${levelRuleText(draft.rules.levelBy, draft.rules.startLevel)}${draft.rules.examples === false ? " · ohne Beispiele" : ""}`}>
       {() => (
         <>
           <CountOptions value={draft.rules} onPick={(countBy, count) => setRules({ countBy, count })} />
           <LevelRuleOptions levelBy={draft.rules.levelBy} startLevel={draft.rules.startLevel} onPick={setRules} />
+          <ExampleRuleOption on={draft.rules.examples !== false} onPick={(on) => setRules(on ? { examples: undefined } : { examples: false })} />
         </>
       )}
     </ForAll>

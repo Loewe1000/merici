@@ -1,5 +1,5 @@
 // Wahrscheinlichkeiten einer Verteilungsreihe (Binomialverteilung oder Wertetabelle) für das Säulendiagramm t:"dist".
-import type { DistSeries } from "@app/src/content/types";
+import type { DistSeries } from "./types";
 
 /** Wahrscheinlichkeiten P(X = k) für k = start, start + 1, … */
 export function distPmf(series: DistSeries): { start: number; p: number[] } {

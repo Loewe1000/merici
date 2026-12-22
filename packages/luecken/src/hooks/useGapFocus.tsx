@@ -1,7 +1,8 @@
 // Welches Feld ist dran: nächstes leeres Feld, Pfeile/Tab, „Trag zuerst etwas ein“, „Weiter eintragen“.
 import { useMemo, useState } from "react";
-import { type EquationGap, type IntervalGap, type NumberGap, type TermGap, chainOptionalGaps } from "@app/src/content";
-import { chainEmpty } from "@app/src/content/eqchain";
+import { type EquationGap, type IntervalGap, type NumberGap, type TermGap } from "../content/types";
+import { chainOptionalGaps } from "../content/check";
+import { chainEmpty } from "../content/eqchain";
 import { useRoundState } from "./useRoundState";
 import { inputEmpty } from "../logic/inputEmpty";
 import { leadingEmpty } from "../logic/tafel";

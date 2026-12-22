@@ -1,7 +1,7 @@
 // Beschreibung der 3D-Bausteine als Text: für den Text-Export (dump-tasks, MCP), für Bildschirmleser (aria-label) und
 // für Gutachter. Nennt, was im Bild zu sehen ist – Körperart, Beschriftungen, Schnitte –, aber nur beschriftete Maße
 // (ein nicht beschrifteter Wert bleibt auch im Text weg, damit nichts verraten wird, was das Bild nicht zeigt).
-import type { Coord3Content, Solid3Content, Solid3Part, Vec3 } from "@app/src/content/types";
+import type { Coord3Content, Solid3Content, Solid3Part, Vec3 } from "./types";
 
 type Node = Solid3Content | Coord3Content;
 

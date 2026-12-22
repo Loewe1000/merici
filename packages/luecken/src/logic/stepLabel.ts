@@ -1,5 +1,5 @@
 // Beschriftung eines Schritts.
-import { type Task } from "@app/src/content";
+import { type Task } from "../content/types";
 
 /**
  * „Schritt 2 von 3“ – bei Aufgaben mit bedingten Schritten (showIf) ohne Gesamtzahl und ohne übersprungene Schritte

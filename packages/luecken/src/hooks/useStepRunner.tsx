@@ -1,8 +1,10 @@
 // Ablauf einer Aufgabe: Prüfen, Weiter zum nächsten Schritt, Ergebnis an den Rahmen melden, Tipp öffnen.
 import { useEffect, useRef, useState } from "react";
-import { type Content, type EqChain, type GapInput, collectGaps, mistakeCode, stepStatus } from "@app/src/content";
+import { type Content, type EqChain, type GapInput } from "../content/types";
+import { collectGaps, stepStatus } from "../content/check";
+import { mistakeCode } from "@app/src/content";
 import { nextLine, remarkNext } from "../content/lines";
-import { type ChainInput, chainDraft, chainSubmit } from "@app/src/content/eqchain";
+import { type ChainInput, chainDraft, chainSubmit } from "../content/eqchain";
 import { nextShownStep } from "../content/steps";
 import { type GapMark } from "../ui/content/gaps";
 import { hitsOf } from "../ui/worked";
@@ -209,15 +211,15 @@ export function useStepRunner(s: ReturnType<typeof useRoundState> & ReturnType<t
     embed.host.advance();
   }
 
-  const openHint = (level: 1 | 2) => {
+  const openHint = (level: 1 | 2 | 3) => {
     const log = stepLog(stepIdx);
     log.hintOpened = true;
-    log.hintLevel = Math.max(log.hintLevel ?? 0, level) as 1 | 2;
+    log.hintLevel = Math.max(log.hintLevel ?? 0, level) as 1 | 2 | 3;
     setHintLevel(level);
   };
   // „Mit Tipp“: Tipp gleich offen (auch im Protokoll)
   useEffect(() => {
-    if (autoHint && editing && hintLevel >= 1) { const log = stepLog(stepIdx); log.hintOpened = true; log.hintLevel = Math.max(log.hintLevel ?? 0, 1) as 1 | 2; }
+    if (autoHint && editing && hintLevel >= 1) { const log = stepLog(stepIdx); log.hintOpened = true; log.hintLevel = Math.max(log.hintLevel ?? 0, 1) as 1 | 2 | 3; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskKey, stepIdx]);
   useEffect(() => { if (autoHint) setHintLevel(1); /* erste Aufgabe */ }, [autoHint]);

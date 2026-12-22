@@ -11,10 +11,11 @@ import type { Anzeige, Aufgabe, AufgabeK, AufgabeO, AufgabeS, AufgabeT, AufgabeZ
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { anzeigeText, fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { Q1_CHANCEN, Q1_EINGABEN_KRITISCH, Q1_RISIKEN, Q1_UMGANG_FAELLE } from "../../src/content/kodier/kapitel/q1-1-datenanalyse-ki.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 5 + 1);
 const eintraege = KATALOG.filter((e) => e.ort?.startsWith("q1-1-"));
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 
 type Tabelle = Extract<Anzeige, { art: "tabelle" }>;
 type Graph = Extract<Anzeige, { art: "graph" }>;

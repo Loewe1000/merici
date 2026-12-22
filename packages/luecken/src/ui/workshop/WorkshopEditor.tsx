@@ -4,7 +4,7 @@
 // gebunden). Rückgängig/Wiederholen für alle Änderungen an der Vorlage.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Eye, ExternalLink, FlaskConical, FolderInput, MoreHorizontal, Redo2, RotateCcw, Save, Send, Trash2, Undo2, Upload, Undo } from "lucide-react";
-import type { Level } from "@app/src/content";
+import type { Level } from "../../content/types";
 import { convertTemplate, NotationError, notationOf } from "../../content/workshop/notation";
 import type { TemplateLevel, WorkshopTemplate } from "../../content/workshop/template";
 import type { User, WorkshopBlockDetail, WorkshopConflict, WorkshopTestReport, WorkshopUsage } from "@app/src/shared/api-types";

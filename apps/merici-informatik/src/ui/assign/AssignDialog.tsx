@@ -204,6 +204,8 @@ export function AssignDialog({ what, classes: classesProp, classIds: preselected
   const [due, setDue] = useState<DueChoice>({ slot: "next" });
   // Anzahl je Übung wie im Plan; Vorgabe bei Hausaufgaben: mindestens 6 (sichere Menge, mehr darf)
   const [countRule, setCountRule] = useState<{ countBy: SheetCountBy; count: number }>({ countBy: "min", count: 6 });
+  // Beispiele („So geht’s“): Standard an; aus z. B. kurz vor einer Klassenarbeit (nur bei Übungen; im Plan gilt dessen Einstellung)
+  const [examples, setExamples] = useState(true);
   const [note, setNote] = useState(initialNote ?? "");
   useUngespeichert(note.trim() !== (initialNote ?? "").trim());
   const [noteOpen, setNoteOpen] = useState(!!initialNote);
@@ -344,6 +346,7 @@ export function AssignDialog({ what, classes: classesProp, classIds: preselected
       count: countRule.count,
       ...(what.type === "blocks" ? { countBy: countRule.countBy } : {}),
       note: note.trim() || undefined,
+      ...(what.type === "blocks" && !examples ? { examples: false } : {}),
       ...(what.type === "blocks" && what.blockIds.length > 1 ? { title: groupTitle(what.label, what.blockIds) } : {}),
       ...(kidsMode ? { studentIds: kids, onOverlap } : {}),
     } : {}),
@@ -506,6 +509,12 @@ export function AssignDialog({ what, classes: classesProp, classIds: preselected
                 <div className="vt-row vt-count-row">
                   <span className="vt-label">Anzahl</span>
                   <CountPicker perBlock value={countRule} choices={HOMEWORK_COUNTS} onPick={(countBy, count) => setCountRule({ countBy, count })} />
+                </div>
+              )}
+              {what.type === "blocks" && (
+                <div className="vt-row vt-examples-row">
+                  <span className="vt-label">Beispiele</span>
+                  <label className="vt-confirm"><input type="checkbox" checked={examples} onChange={(event) => setExamples(event.target.checked)} /> <span>„So geht’s“ erlauben<span className="muted">, ein ähnliches Beispiel vor dem Lösen</span></span></label>
                 </div>
               )}
               {noteOpen

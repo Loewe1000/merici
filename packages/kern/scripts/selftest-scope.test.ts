@@ -61,7 +61,7 @@ const matheScope = (files: string[], asked: string[][] = []) => changeScope({
 });
 test("Mathe: Format-Datei betrifft nur Übungen mit dieser Inhaltsart", () => {
   const asked: string[][] = [];
-  const s = matheScope(["apps/merici-mathe/src/content/eqchain.ts"], asked);
+  const s = matheScope(["packages/luecken/src/content/eqchain.ts"], asked);
   assert.deepEqual(asked, [["eqchain"]]);
   assert.deepEqual(sorted(s.blocks as Set<string>), ["d1"]);
 });

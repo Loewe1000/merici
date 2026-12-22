@@ -8,9 +8,10 @@ import { JG9_1_EINTRAEGE } from "../../src/content/kodier/kapitel/jg9-1-informat
 import type { Aufgabe, AufgabeK, AufgabeO, AufgabeS, AufgabeZ } from "../../src/content/kodier/aufgaben.ts";
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7 + 1);
-const hol = (id: string, seed: number): Aufgabe => taskFromSeed(getBlockDef(id)!, 1, seed).data as Aufgabe;
+const hol = (id: string, seed: number): Aufgabe => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as Aufgabe;
 
 test("Kapitel: je Unterkapitel fünf bis sieben Übungen, Erarbeitung zuerst, Formate gemischt", () => {
   for (const ort of ["jg9-1-1", "jg9-1-2", "jg9-1-3"]) {

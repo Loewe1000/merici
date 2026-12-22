@@ -100,7 +100,7 @@ const CLIENT_SENKEN: Record<string, string> = {
   "packages/luecken/src/ui/inputlab/InputLab.tsx": "Anzeige der eigenen Eingabe aus MathLive (Probierseite)",
   "packages/luecken/src/ui/content/MathView.tsx": "Markup aus MathLive in einen eigenen Container",
   "apps/merici-mathe/src/ui/handbuch/HandbuchPage.tsx": "Handbuchtexte aus dem Repo, kein Nutzerinhalt",
-  "apps/merici-physik/src/ui/content/ContentView.tsx": "SVG-Markup aus den Inhaltsdateien im Repo",
+  "packages/luecken/src/ui/content/ContentView.tsx": "SVG-Markup aus den Inhaltsdateien im Repo",
   "apps/merici-physik/src/ui/content/flow.tsx": "SVG-Markup aus den Inhaltsdateien im Repo",
 };
 

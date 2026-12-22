@@ -12,10 +12,11 @@ import type { Anzeige, Aufgabe, AufgabeK, AufgabeO, AufgabeS, AufgabeT } from ".
 import { eingabeZellen } from "../../src/content/kodier/pruefen.ts";
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 5 + 1);
 const eintraege = KATALOG.filter((e) => e.ort?.startsWith("q1-2-"));
-const hol = <A extends Aufgabe>(id: string, seed: number): A => taskFromSeed(getBlockDef(id)!, 1, seed).data as A;
+const hol = <A extends Aufgabe>(id: string, seed: number): A => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as A;
 
 type Tabelle = Extract<Anzeige, { art: "tabelle" }>;
 type Code = Extract<Anzeige, { art: "code" }>;

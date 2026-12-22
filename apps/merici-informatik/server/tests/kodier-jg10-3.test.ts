@@ -12,6 +12,7 @@ import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/conte
 import { fehlerArt } from "../../src/content/kodier/zusammenfassung.ts";
 import { normalisiere, zelleNormal } from "../../src/content/kodier/pruefen.ts";
 import { JG10_3_EINTRAEGE, NAMEN, passwortArten, passwortStark } from "../../src/content/kodier/kapitel/jg10-3-internet-datenschutz.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7 + 1);
 const ORTE = ["jg10-3-1", "jg10-3-2", "jg10-3-3", "jg10-3-4", "jg10-3-5", "jg10-3-6"];
@@ -83,7 +84,7 @@ for (const e of JG10_3_EINTRAEGE) {
 test("über die Registrierung als Block erzeugbar (taskFromSeed)", () => {
   for (const e of JG10_3_EINTRAEGE) {
     const t = taskFromSeed(getBlockDef(e.id)!, 1, 5);
-    assert.equal((t.data as Aufgabe).id, e.id);
+    assert.equal((kodierAufgabeVon(t) as Aufgabe).id, e.id);
   }
 });
 

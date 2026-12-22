@@ -1,6 +1,6 @@
 // Selbsttest des 3D-Bausteins (von selftest.ts aufgerufen): Körpergitter (Volumen, Außenseite), verdeckte Kanten, Netze (Falten ergibt
 // den Körper), Schnitte, Prüfungen ungültiger Daten, Textfassung (zeigt nur Beschriftetes) und die statische Zeichnung ohne NaN.
-import type { Content, Solid3Content } from "@app/src/content/types";
+import type { Content, Solid3Content } from "./types";
 import { axisLabelStep, buildScene, partColors, rightMark, sectionLines, solid3Lint, stateScenes, type S3Mesh } from "./solid3";
 import { dot, len, sub, type V3 } from "./solid3geom";
 import { CUBE_NETS, buildNet, foldFaces, foldedVertexCount } from "./solid3net";

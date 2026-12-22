@@ -1,5 +1,5 @@
 // Situation (Einleitung) einer Aufgabe: reine Textsituationen stehen in der Karte von Schritt 1, ab Schritt 2 erinnert eine Kurzzeile daran.
-import { type Content } from "@app/src/content";
+import { type Content } from "../content/types";
 
 /** Einleitung nur aus Text (keine Bilder, Tabellen, Simulationen): gehört in die Karte von Schritt 1 */
 export function introInCard(intro: readonly Content[] | undefined): boolean {

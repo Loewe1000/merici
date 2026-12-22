@@ -1,10 +1,11 @@
 // Fachbezogenes für den Lücken-Player: jede App meldet es einmal an (apps/<app>/src/ui/luecken.app.tsx, vom Player geladen).
 // Alles Optionale fehlt = der Player verhält sich wie ohne diese Fachsache.
 import type { ComponentType } from "react";
-import type { AnyGap, CalcMethodPrefs, CalcOp, EqChain, GapInput, Step, Task } from "@app/src/content";
+import type { AnyGap } from "./content/check";
+import type { CalcMethodPrefs, CalcOp } from "./content/methods";
+import type { EqChain, GapInput, Step, Task } from "./content/types";
 import type { FloatingPad } from "./ui/FloatingPad";
 import type { NumberCardPad, NumberPad } from "./ui/NumberPad";
-import type { PadLayoutButton } from "@app/src/ui/PadSettings";
 import type { IntervalPad, TermPad } from "./ui/TermPad";
 
 /** Verhalten besonderer Inhaltsknoten (Eingabearten, die nur ein Fach kennt; Termwert-Kette der Mathe) */
@@ -16,7 +17,7 @@ export interface LueckenNodes {
   /** Eingabe ist ein Punkt/eine Zeichnung (Hinweis „Setz erst einen Punkt.“) */
   pointish?(input: GapInput | undefined): boolean;
   /** eigener Satz für „alles leer“ (null = der allgemeine); bekommt die Eingaben der leeren Felder */
-  emptyHint?(inputs: readonly (GapInput | undefined)[]): string | null;
+  emptyHint?(inputs: readonly (GapInput | undefined)[], gaps?: readonly AnyGap[]): string | null;
   /** „Deine …“ für Lückenarten, die der Player nicht kennt (z. B. Physik: „Deine Säulen“); undefined = keine Angabe */
   hitPrefix?(gap: AnyGap, input: GapInput | undefined): string | undefined;
   /** Umformungs-/Termwert-Kette: Buchstaben des Tastenfelds; ist es eine Termwert-Kette; deren Sondertasten */
@@ -45,7 +46,8 @@ export interface LueckenPads {
   TermPad: typeof TermPad;
   IntervalPad: typeof IntervalPad;
   FloatingPad: typeof FloatingPad;
-  PadLayoutButton: typeof PadLayoutButton;
+  /** Knopf „Tastenfeld ändern“ (Fächer ohne diese Einstellung: nichts) */
+  PadLayoutButton: ComponentType<{ className?: string }>;
 }
 
 /** Ergebnis der Auflösung vor dem Prüfen: Eingaben (z. B. mit Urteil), oder nur ein Hinweis (hint: kein Versuch, nichts wird geprüft) */

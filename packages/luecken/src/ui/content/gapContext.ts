@@ -1,7 +1,7 @@
 // Kontext für den Lücken-Zustand eines Schritts – bewusst in einem eigenen Modul ohne Abhängigkeiten zum Inhalt:
 // So bleibt beim Entwickeln (Vite-HMR) dieselbe Kontext-Instanz erhalten, auch wenn sich Block-Dateien ändern.
 import { createContext } from "react";
-import type { GapInput } from "@app/src/content/types";
+import type { GapInput } from "../../content/types";
 import type { Sel } from "./caret";
 
 /** Markierung nach dem Prüfen */
@@ -43,6 +43,8 @@ export interface GapState {
   submit?: () => void;
   /** abgeschlossene Auswahl-Schritte kompakt zeigen (nur die richtige Antwort als Chip) – Aufgaben-Player */
   compact?: boolean;
+  /** höchste geöffnete Tippstufe des Schritts (0 = keine): Geräte der Informatik zeigen damit Stützen wie die Stellenwerte */
+  hintLevel?: number;
 }
 
 export const GapContext = createContext<GapState | null>(null);

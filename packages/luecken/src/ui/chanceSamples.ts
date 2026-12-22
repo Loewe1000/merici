@@ -2,7 +2,7 @@
 // Darstellungs-Bausteine) – Entwickler-Vorschau (#/dev, Abschnitt „Zufall und Verteilungen“) und Selbsttest.
 // Vorlagen für Übungen: In der Aufgabe steht nur, was zum Lösen gegeben ist (keine Färbung nach dem Ergebnis, kein
 // eingezeichneter Bereich, kein Pfeil zum Ziel) – Markierungen, Färbungen und Ränder kommen erst im Lösungsweg (worked.show).
-import type { Content, NumberGap, Step, WorkedLine } from "@app/src/content";
+import type { Content, NumberGap, Step, WorkedLine } from "../content/types";
 import { bellCoord } from "../content/bell";
 import type { SampleSpec } from "./devSamples";
 

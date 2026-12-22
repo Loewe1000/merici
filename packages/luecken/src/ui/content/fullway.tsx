@@ -1,7 +1,7 @@
 // Gesamtlösung einer mehrschrittigen Aufgabe: nach Abschluss auf Knopfdruck alle Schritte nacheinander mit ihren
 // Lösungswegen (Step.worked bzw. explanation); Schritte mit fullWay (Umformungsketten) stehen als eine durchgehende Formel.
-import type { Step } from "@app/src/content";
-import { RichText } from "@app/src/ui/content/richText";
+import type { Step } from "../../content/types";
+import { RichText } from "./richText";
 import { MathView } from "./MathView";
 import { WorkedWay } from "../worked";
 import "./fullway.css";

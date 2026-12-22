@@ -2,7 +2,9 @@
 // Eine Übung passt, wenn mindestens eine ihrer Stufen dieses Hilfsmittel hat. Übungen ohne Aufgaben fallen bei gesetztem Filter weg.
 import { useCallback, useSyncExternalStore } from "react";
 import { Calculator } from "lucide-react";
-import { getBlockDef, matchesTool, TOOL_LABEL, type Book, type Chapter, type Tool } from "@app/src/content";
+import { getBlockDef } from "@app/src/content";
+import { matchesTool, TOOL_LABEL, type Tool } from "../content/tools";
+import { type Book, type Chapter } from "../content/types";
 import { Select } from "@schule/kern/src/ui/Select";
 import { profil } from "@schule/kern/src/shared/profil";
 

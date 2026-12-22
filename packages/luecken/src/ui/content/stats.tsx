@@ -1,7 +1,7 @@
 // Histogramm (t: "hist") und Boxplot (t: "boxplot") für die Einführungsphase. Anzeige mit Zahlenlücken; Säulen bzw. Marken
 // ziehen ohne Zahlanzeige (rastend). Es erscheint nie ein Wert der Lösung – nur die Achsenbeschriftung.
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
-import type { BoxplotStats, Content, GapInput, HistGap, BoxplotGap } from "@app/src/content";
+import type { BoxplotStats, Content, GapInput, HistGap, BoxplotGap } from "../../content/types";
 import { BOX_NAMES, boxSnap, boxStart, histFixed, histSnap, histWrong } from "../../content/stats11";
 import { ErrorFlag, okFlag, markClass, useGap } from "./gaps";
 import { NumberField } from "./gaps";

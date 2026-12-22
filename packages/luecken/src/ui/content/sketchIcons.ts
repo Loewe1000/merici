@@ -1,6 +1,6 @@
 // Piktogramme der Sachskizze (reine Daten, ohne React): Formen in Einheiten der Höhe – x von der Mitte aus, y von unten nach
 // oben, Höhe 1. Gezeichnet in sketch.tsx (Strichstärke bleibt in Pixeln, die Formen wachsen mit h).
-import type { SketchIconName } from "@app/src/content";
+import type { SketchIconName } from "../../content/types";
 
 export type IconTone = "soft" | "ink" | "accent" | "coral" | "water" | "muted" | "leaf" | "none" | "signred" | "signink";
 export type IconShape =

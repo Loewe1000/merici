@@ -2,6 +2,7 @@
 // den Generatoren), EIN Durchgang mit festem Ende. Können Klassen als Hausaufgabe zugewiesen (kind "worksheet"), zum
 // freiwilligen Üben freigegeben (worksheet_releases), in Trainingspläne aufgenommen und öffentlich geteilt werden.
 
+import { gemeinsameForm } from "../src/content/kodier/luecken.ts";
 import { Hono, type Context } from "hono";
 import type { ClassSeries, NewWorksheet, Worksheet, WorksheetItem, WorksheetMark, WorksheetMode } from "../src/shared/api-types.ts";
 import type { Level, Task } from "../src/content/types.ts";
@@ -13,6 +14,11 @@ import { isLevel } from "@schule/kern/server/domain.ts";
 import { all, get, newId, nowIso, run, type Db, type UserRow } from "./db.ts";
 import { SLUG_PATTERN } from "@schule/kern/server/sheets.ts";
 import { visibleSql } from "@schule/kern/server/audience.ts";
+
+/** frühere Aufgabe (kind „kodier“) umwandeln; ist sie kaputt, bleibt sie, wie sie ist, und die Prüfung lehnt sie ab */
+function inGemeinsamerForm(task: unknown): unknown {
+  try { return isObject(task) ? gemeinsameForm(task as unknown as Task) : task; } catch { return task; }
+}
 
 export const MAX_WORKSHEET_BYTES = 400_000;
 export const MAX_WORKSHEET_ITEMS = 30;
@@ -83,7 +89,8 @@ export function validateWorksheet(raw: unknown, catalog: BlockCatalog): NewWorks
     if (!isLevel(entry.level) || !block.levels.includes(entry.level)) {
       throw new HttpError(400, `${where}: Stufe ${String(entry.level)} gibt es bei diesem Block nicht (${block.levels.join(", ")}).`);
     }
-    const task = entry.task;
+    // Serien aus der Zeit vor dem gemeinsamen Aufgabenformat: beim Speichern in die neue Form bringen
+    const task = inGemeinsamerForm(entry.task);
     if (!isObject(task) || typeof task.kind !== "string" || !task.kind || task.kind.length > 60 || task.data === undefined) throw new HttpError(400, `${where}: Die Aufgabe fehlt.`);
     const def = getBlockDef(block.id);
     if (def && def.kind !== task.kind) throw new HttpError(400, `${where}: Die Aufgabe passt nicht zur Übung.`);

@@ -1,6 +1,8 @@
 // Lauf eines Schritts (Eingaben, Marken, Rückmeldung) und seine reinen Fortschreibungen: neu, fortgesetzt, Ergebnis der Aufgabe.
-import { type Adjustment, type GapInput, type GapVerdict, type Outcome, type Step, type Task, collectGaps, emptyInput } from "@app/src/content";
-import { type StepLog } from "@app/src/shared/api-types";
+import { type Adjustment, type Outcome } from "@app/src/content";
+import { type GapInput, type GapVerdict, type Step, type Task } from "../content/types";
+import { collectGaps, emptyInput } from "../content/check";
+import type { StepLog } from "../shared/logs";
 import { type GapMark, type StepMode } from "../ui/content/gaps";
 import { type WorkedHit } from "../ui/worked";
 import { type Tone } from "@schule/kern/src/ui/kit/DockStatus";

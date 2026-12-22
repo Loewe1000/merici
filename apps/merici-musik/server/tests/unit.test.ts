@@ -9,8 +9,9 @@ import type { Level } from "../../src/content/types.ts";
 import { buildCatalog, ItemValidationError, loadBlockStates, MAX_LOG_BYTES, readyBlock, saveBlockState, validateItems, validateLog, type StoredBlockState } from "../blocks.ts";
 import { purgeOldLogs } from "../db.ts";
 import { createDemoLogger } from "../demo-logs.ts";
-import type { Aufgabe, MusikLog } from "../../src/content/musik/aufgaben.ts";
-import { pruefeAufgabe } from "../../src/content/musik/pruefen.ts";
+import type { StepLog } from "@schule/luecken/src/shared/logs.ts";
+import { musikAufgabeVon } from "../../src/content/musik/defs.ts";
+import { teile } from "../../src/content/musik/luecken.ts";
 import type { PracticeSheet, RunDetail, StudentAssignment, TaskLog, TeacherDashboard, Worksheet } from "../../src/shared/api-types.ts";
 import { localDate } from "@schule/kern/server/dashboard.ts";
 import crypto from "node:crypto";
@@ -487,17 +488,14 @@ test("Demo-Protokolle mit echten Aufgaben sind in sich stimmig", async () => {
         assert.equal(log.outcome, outcome);
         assert.equal(log.task.blockId, def.id);
         assert.equal(log.task.level, level);
-        const aufgabe = log.task.data as Aufgabe;
-        const protokoll = log.log as MusikLog;
-        assert.equal(protokoll.ergebnis, outcome);
-        assert.equal(protokoll.versuche, outcome === "first" ? 1 : 2);
-        const pruefung = pruefeAufgabe(aufgabe, protokoll.antwort);
-        if (outcome === "failed") {
-          assert.equal(pruefung.richtig, false, `${def.id}: gespeicherte Antwort ist falsch`);
-          assert.ok(protokoll.fehler?.length, `${def.id}: Fehlerart im Protokoll`);
-        } else {
-          assert.equal(pruefung.richtig, true, `${def.id} ${outcome}: letzte Antwort richtig`);
-        }
+        const aufgabe = musikAufgabeVon(log.task)!;
+        const { steps } = log.log as { steps: StepLog[] };
+        assert.equal(steps.length, teile(aufgabe).length);
+        const falsche = steps.flatMap((s) => s.checks).filter((c) => c.status[0] === "error");
+        assert.equal(falsche.length, outcome === "first" ? 0 : outcome === "second" ? 1 : 2, `${def.id} ${outcome}: Zahl der falschen Versuche`);
+        assert.ok(falsche.every((c) => c.codes?.[0]), `${def.id}: Fehlerart im Protokoll`);
+        const letzte = steps.map((s) => s.checks.at(-1)!.status[0]);
+        assert.equal(letzte.every((s) => s === "ok"), outcome !== "failed", `${def.id} ${outcome}: letzte Antwort`);
         assert.ok(def.summarize!(log.task, log.log).includes(aufgabe.auftrag), `${def.id}: Kurzfassung`);
       }
     }
@@ -508,7 +506,7 @@ test("Demo-Protokolle mit echten Aufgaben sind in sich stimmig", async () => {
   seedDemoData(db, realCatalog, makeLog);
   assert.ok(get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM results WHERE log_json IS NOT NULL")!.n > 0);
   const logs = all<{ log_json: string }>(db, "SELECT log_json FROM results WHERE log_json IS NOT NULL").flatMap((row) => JSON.parse(row.log_json) as TaskLog[]);
-  assert.ok(logs.some((entry) => (entry.log as MusikLog).versuche === 2), "enthält falsche Versuche");
+  assert.ok(logs.some((entry) => (entry.log as { steps: StepLog[] }).steps.some((s) => s.checks.length === 2)), "enthält falsche Versuche");
 });
 
 // ---------------------------------------------------------------------------
@@ -695,7 +693,7 @@ test("API: Übungsseiten (öffentlich ohne Login, Rechte, Slug-Kollision, Demo-S
 // Übungsblätter, Zuweisungen darauf, Ergebnisse, Dashboard
 
 const wsTask = (blockId: string, level: number): Task =>
-  ({ blockId, kind: "musik", level: level as Level, seed: 7, key: `k-${blockId}-${level}`, data: { auftrag: "Welcher Notenwert ist gemeint?" } });
+  ({ blockId, kind: "luecken", level: level as Level, seed: 7, key: `k-${blockId}-${level}`, data: { auftrag: "Welcher Notenwert ist gemeint?" } });
 const newWorksheet = (over: Record<string, unknown> = {}) => ({
   title: "Blatt 1",
   intro: "Viel Erfolg",

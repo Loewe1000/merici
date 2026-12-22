@@ -2,7 +2,7 @@
 // Layout und Beschriftung: coord3Layout.ts (reines Modul). Farben über CSS-Variablen (hell/dunkel).
 import { useMemo } from "react";
 import { svgName } from "./mathName";
-import type { Content } from "@app/src/content";
+import type { Content } from "../../content/types";
 import { arrowHeadPath } from "./arrow";
 import { coord3Layout, hasExtras, type C3Layout } from "./coord3Layout";
 import { projSchrag, type SvgModel } from "../../content/solid3proj";

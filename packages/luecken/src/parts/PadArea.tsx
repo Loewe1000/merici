@@ -1,6 +1,6 @@
 // Tastenfeld(er) im Eingabebereich unten (die Ansicht setzt sie über host.setDock in den Bereich des Rahmens).
 import { ChevronUp } from "lucide-react";
-import { stepTermVars } from "@app/src/content";
+import { stepTermVars } from "../content/check";
 import { type Round } from "../hooks/useRound";
 import { chainIsEval, chainKeys, chainLetters } from "../logic/chain";
 import { lueckenPads } from "../registry";

@@ -5,8 +5,8 @@
 import { BudgetError, evaluate, ExprError, isTruthy, mathNum, output, RESERVED_NAMES, spend, textNum, TimeBudgetError, TOO_COSTLY, withBudget, type Env, type Value } from "./expr";
 import { asTex } from "./notation";
 import type { Tool } from "../tools";
-import { sortMatches } from "@app/src/content/check";
-import type { BlockDef, Level, Rng, Task } from "@app/src/content/types";
+import { sortMatches } from "../check";
+import type { BlockDef, Level, Rng, Task } from "../types";
 
 /** Rechenschritte je Aufgabe (Ziehen der Zufallswerte + Einsetzen). Übliche Vorlagen brauchen wenige Hundert bis Tausend. */
 export const TASK_BUDGET = 200_000;

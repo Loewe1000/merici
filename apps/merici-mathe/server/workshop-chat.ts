@@ -21,7 +21,7 @@ const readFile = (rel: string) => { try { return fs.readFileSync(path.join(root,
 // Typen nachschlagen: Ausschnitte aus types.ts zu Knoten (t: "table"), Lücken (gap: "number") oder Typnamen (NumberGap)
 
 let typesSource: string | null = null;
-const typesLines = () => (typesSource ??= readFile("src/content/types.ts")).split("\n");
+const typesLines = () => (typesSource ??= readFile("../../packages/luecken/src/content/types.ts") + "\n" + readFile("src/content/types.ts")).split("\n");
 
 /** Anfang des Kommentarblocks direkt über Zeile i (oder i selbst) */
 function commentStart(lines: string[], i: number): number {

@@ -3,7 +3,7 @@
 // die Festung auf der Insel, die Burg auf dem Hügel, die Mühle am Fluss und der Bahnhof an der Bahnlinie liegen –
 // und alle anderen Orte sicher an Land.
 import { useId, type ReactNode } from "react";
-import type { MapScene, MapSpot } from "@app/src/content";
+import type { MapScene, MapSpot } from "../../content/types";
 
 export type P = { x: number; y: number };
 export type Box = { x0: number; y0: number; x1: number; y1: number };

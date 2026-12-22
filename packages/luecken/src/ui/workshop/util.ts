@@ -1,5 +1,6 @@
 // Gemeinsame Kleinigkeiten der Werkstatt-Oberfläche: Status-Texte, Ort im Katalog, Beispiel-Vorlage zum Start.
-import { books, type Book, type Chapter, type Section } from "@app/src/content";
+import { books } from "@app/src/content";
+import { type Book, type Chapter, type Section } from "../../content/types";
 import type { WorkshopTemplate } from "../../content/workshop/template";
 import type { WorkshopStatus } from "@app/src/shared/api-types";
 import prozentwert from "../../content/workshop/examples/prozentwert.json";

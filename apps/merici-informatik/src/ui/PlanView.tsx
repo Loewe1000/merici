@@ -386,7 +386,7 @@ export function MixPractice(props: Omit<Parameters<typeof MixPracticeBody>[0], "
   );
 }
 
-function MixPracticeBody({ user, blockIds, title, place, note, count, levelBy, startLevel, autoStart = false, assignmentId, sheetId, entryKey, exitHref, onSaved, onRoundDone, resume, pauser }: {
+function MixPracticeBody({ user, blockIds, title, place, note, count, levelBy, startLevel, autoStart = false, assignmentId, sheetId, entryKey, exitHref, onSaved, onRoundDone, examples = true, resume, pauser }: {
   resume: PausedRound<MixSnapshot> | null;
   pauser: Pauser | null;
   user: User | null;
@@ -406,6 +406,8 @@ function MixPracticeBody({ user, blockIds, title, place, note, count, levelBy, s
   exitHref: string;
   onSaved?: (progress: BlockProgress) => void;
   onRoundDone?: (tasks: number) => void;
+  /** Beispiele („So geht’s“) erlaubt (Standard: ja) */
+  examples?: boolean;
 }) {
   const ids = blockIds.filter((id) => getBlockDef(id));
   const recentId = "mix-" + ids.join(",").slice(0, 120);
@@ -433,6 +435,7 @@ function MixPracticeBody({ user, blockIds, title, place, note, count, levelBy, s
         context={assignmentId ? "Hausaufgabe" : "Übungsplan"}
         autoHint={autoHint}
         levelLocked={fixed}
+        examples={examples}
         onQuit={leave}
         onLog={user ? (entry) => { logRef.current = [...logRef.current, entry]; } : undefined}
         onFinish={(result) => { pauser?.finished(); writeRecent(recentUser, recentId, session.askedKeys()); onRoundDone?.(session.items.length); setRecord(result); }}
@@ -496,7 +499,7 @@ export function EntryPractice({ user, blockIds, mix, title, place, note, count, 
   place?: string;
   note?: string;
   count: number;
-  rules: Pick<EntryRules, "levelBy" | "startLevel">;
+  rules: Pick<EntryRules, "levelBy" | "startLevel" | "examples">;
   level?: Level | null;
   progress: BlockProgress | null;
   assignmentId?: string | null;
@@ -505,7 +508,7 @@ export function EntryPractice({ user, blockIds, mix, title, place, note, count, 
   exitHref: string;
   onSaved?: (progress: BlockProgress) => void;
   onRoundDone?: (tasks: number) => void;
-  publicSingle?: (blockId: string, level: Level | null, preselect: Level, locked: boolean) => ReactNode;
+  publicSingle?: (blockId: string, level: Level | null, preselect: Level, locked: boolean, examples: boolean) => ReactNode;
 }) {
   const ids = blockIds.filter(isReady);
   if (!ids.length) {
@@ -513,11 +516,11 @@ export function EntryPractice({ user, blockIds, mix, title, place, note, count, 
   }
   const fixedLevel = rules.levelBy === "fixed" ? rules.startLevel : null;
   if (mix && ids.length > 1) {
-    return <MixPractice user={user} blockIds={ids} title={title} place={place} note={note} count={count} levelBy={rules.levelBy} startLevel={fixedLevel ?? level ?? rules.startLevel} autoStart={!!level} assignmentId={assignmentId} sheetId={sheetId} entryKey={entryKey} exitHref={exitHref} onSaved={onSaved} onRoundDone={onRoundDone} />;
+    return <MixPractice user={user} blockIds={ids} title={title} place={place} note={note} count={count} levelBy={rules.levelBy} startLevel={fixedLevel ?? level ?? rules.startLevel} autoStart={!!level} assignmentId={assignmentId} sheetId={sheetId} entryKey={entryKey} exitHref={exitHref} onSaved={onSaved} onRoundDone={onRoundDone} examples={rules.examples !== false} />;
   }
   const blockId = ids[0];
   const startAt = fixedLevel ?? level;
-  if (!user) return <>{publicSingle?.(blockId, startAt, rules.startLevel, fixedLevel !== null)}</>;
+  if (!user) return <>{publicSingle?.(blockId, startAt, rules.startLevel, fixedLevel !== null, rules.examples !== false)}</>;
   return (
     <PracticeSession
       user={user}
@@ -537,6 +540,7 @@ export function EntryPractice({ user, blockIds, mix, title, place, note, count, 
       onSaved={onSaved}
       onRoundDone={onRoundDone}
       levelLocked={fixedLevel !== null}
+      examples={rules.examples !== false}
     />
   );
 }

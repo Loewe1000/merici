@@ -2,7 +2,8 @@
 // Stand und Rahmen (Bereich unten, Weiter, Ergebnis) erreicht.
 import type { RefObject } from "react";
 import type { ExerciseHost, ExerciseMistake } from "@schule/kern/src/ui/player/types";
-import type { GapInput, Outcome } from "@app/src/content";
+import type { GapInput } from "../content/types";
+import type { Outcome } from "@app/src/content";
 import type { Current } from "../logic/stepRun";
 import type { PlayerSnapshotV1 } from "../ui/round";
 

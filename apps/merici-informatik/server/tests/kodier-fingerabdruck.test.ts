@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blockDefs, getBlockDef, taskFromSeed, taskKey, KODIER_KIND } from "../../src/content/index.ts";
-import { KODIER_KEY_OHNE } from "../../src/content/kodier/defs.ts";
+import { KODIER_KEY_OHNE, kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 import type { Aufgabe } from "../../src/content/kodier/aufgaben.ts";
 
 const SEEDS = [1, 2, 3, 7, 11, 42, 99, 123];
-const uebungen = blockDefs.filter((d) => d.kind === KODIER_KIND);
+const uebungen = blockDefs;
 
 function schluessel(blockId: string, daten: unknown): string {
   const def = getBlockDef(blockId)!;
@@ -33,7 +33,7 @@ test("Fingerabdruck: Text- und Darstellungsfelder ändern den Schlüssel nie (al
   for (const def of uebungen) {
     for (const seed of SEEDS) {
       const task = taskFromSeed(def, 1, seed);
-      const a = task.data as Aufgabe;
+      const a = kodierAufgabeVon(task) as Aufgabe;
       const kopie = aendereDarstellung(a) as Record<string, unknown>;
       // Felder, die die Aufgabe nicht hatte, werden zusätzlich ergänzt
       Object.assign(kopie, { auftrag: "Ganz anderer Auftrag.", tipps: ["a", "b", "c"], erklaerung: "x", hinweis: "y", titel: "Anderer Titel", tafel: "hex", tafelOffen: true, ohneBuehne: true });
@@ -47,7 +47,7 @@ test("Fingerabdruck: Hinweise je Option, Etiketten und Eingabebeschriftung gehö
   for (const def of uebungen) {
     for (const seed of SEEDS) {
       const task = taskFromSeed(def, 1, seed);
-      const a = structuredClone(task.data) as any;
+      const a = structuredClone(kodierAufgabeVon(task)) as any;
       if (a.format === "S") { a.optionen.forEach((o: any) => (o.hinweis = "ganz neu")); optionen++; }
       if (a.format === "T") { a.eingabe.label = "Neu"; a.eingabe.platzhalter = "neu"; eingaben++; }
       if (a.format === "E" && a.zielName !== undefined) { a.zielName = "Neu"; farben++; }
@@ -61,7 +61,7 @@ test("Fingerabdruck: eine Inhaltsänderung ändert den Schlüssel (je Format)", 
   const gesehen = new Set<string>();
   for (const def of uebungen) {
     const task = taskFromSeed(def, 1, 5);
-    const a = task.data as any;
+    const a = kodierAufgabeVon(task) as any;
     const aender: [string, (x: any) => void][] = [];
     if (a.format === "S") {
       aender.push(["Option", (x) => (x.optionen[0].text += "!")], ["richtig", (x) => (x.richtig = x.optionen.find((o: any) => o.id !== x.richtig).id)]);
@@ -96,7 +96,7 @@ test("Fingerabdruck: eine Inhaltsänderung ändert den Schlüssel (je Format)", 
 test("Fingerabdruck: das Codebuch zählt zum Inhalt", () => {
   const def = getBlockDef("ck1-codebuch-zuordnen")!;
   const task = taskFromSeed(def, 1, 3);
-  const a = structuredClone(task.data) as any;
+  const a = structuredClone(kodierAufgabeVon(task)) as any;
   assert.match(a.hilfeText, /^Codebuch:/);
   a.hilfeText = a.hilfeText.replace("→", "→Q");
   assert.notEqual(schluessel(def.id, a), task.key);
@@ -108,7 +108,7 @@ test("Fingerabdruck: verschiedene Seeds mit verschiedenem Inhalt haben verschied
     const schluesselVonInhalt = new Map<string, string>();
     for (let seed = 1; seed <= 40; seed++) {
       const task = taskFromSeed(def, 1, seed);
-      const { auftrag, tipps, erklaerung, hinweis, ...rest } = task.data as any;
+      const { auftrag, tipps, erklaerung, hinweis, ...rest } = kodierAufgabeVon(task) as any;
       void auftrag; void tipps; void erklaerung; void hinweis;
       nachInhalt.set(task.key, JSON.stringify(rest));
       schluesselVonInhalt.set(JSON.stringify(rest), task.key);
@@ -117,7 +117,7 @@ test("Fingerabdruck: verschiedene Seeds mit verschiedenem Inhalt haben verschied
     for (const [k, inhalt] of nachInhalt) assert.equal(schluesselVonInhalt.get(inhalt), k, def.id);
   }
   // gleicher Inhalt, anderer Seed: Der Seed gehört zur Identität, die Schlüssel unterscheiden sich
-  const z = taskFromSeed(getBlockDef("bi2-schalter-einstellen")!, 1, 1).data as any;
+  const z = kodierAufgabeVon(taskFromSeed(getBlockDef("bi2-schalter-einstellen")!, 1, 1)) as any;
   assert.notEqual(schluessel("bi2-schalter-einstellen", z), schluessel("bi2-schalter-einstellen", { ...z, seed: z.seed + 1 }));
   // Stichprobe: einfache Übung, viele verschiedene Aufgaben
   const def = getBlockDef("bi2-schalter-einstellen")!;

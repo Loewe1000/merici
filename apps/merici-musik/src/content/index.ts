@@ -9,6 +9,8 @@ export { createRng } from "./rng";
 export { activeNameGuard, blockedFictionalNames, guardTask, setNameGuard } from "@schule/kern/src/content/names";
 export { books } from "./catalog";
 export { MUSIK_BOOK_ID, MUSIK_KIND } from "./musik/defs";
+export * from "./check";
+export type { Content, GapInput, GapVerdict, Step } from "@schule/luecken/src/content/types";
 
 import { spielZuBlock } from "@schule/kern/src/spiele";
 import "../spiele";

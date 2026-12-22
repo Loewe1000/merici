@@ -1,6 +1,6 @@
 // Konstruktionen mit Zirkel und Lineal (t: "constr"): aus den Elementen werden Punkte, Bögen und Geraden berechnet (Schnittpunkte,
 // Lote, Parallelen) – nichts wird von Hand geschätzt. Reine Rechnung ohne React; gezeichnet wird in ui/content/constr.tsx.
-import type { ConstrAt, ConstrContent, ConstrElem, ConstrStep, Pt } from "@app/src/content/types";
+import type { ConstrAt, ConstrContent, ConstrElem, ConstrStep, Pt } from "./types";
 
 interface Base { step: number; id?: string; deps: string[] }
 /** Berechnetes Element; step −1 = von Anfang an gegeben */

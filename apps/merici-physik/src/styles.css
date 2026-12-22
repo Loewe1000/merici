@@ -1474,15 +1474,8 @@ html[data-role="teacher"] .icon-button.small { width: 44px; height: 44px; }
 }
 .task-intro .ct { gap: 12px; }
 .task-intro .ct-text { font-size: 1.22rem; font-weight: 550; line-height: 1.45; max-width: 65ch; text-wrap: pretty; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: break-word; }
-/* reine Textsituation in der Karte von Schritt 1, über dem Auftrag; ab Schritt 2 als Kurzzeile oben in der Karte */
-.step-situation { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px 12px; border-radius: 10px; background: var(--accent-2-soft); border: 1px solid color-mix(in srgb, var(--accent-2) 35%, transparent); border-left: 5px solid var(--accent-2); }
-.step-situation-label { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-2-strong); }
-.step-situation .ct { gap: 10px; }
-.step-situation .ct-text { font-size: 1.28rem; font-weight: 600; line-height: 1.45; max-width: 65ch; text-wrap: pretty; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: break-word; }
-.step-box.past .step-situation .ct-text { font-size: 1.12rem; }
-.step-situation-ref { display: flex; align-items: baseline; gap: 6px; margin: 0; font-size: .95rem; color: var(--muted); line-height: 1.35; }
-.step-situation-ref svg { flex: none; align-self: center; }
-@media (max-width: 560px) { .step-situation .ct-text { font-size: 1.1rem; } .step-situation { padding: 8px 12px 10px; } }
+/* Band „Worum es geht“ (Grundregeln: packages/luecken): keine automatische Silbentrennung */
+:root .step-situation .ct-text { -webkit-hyphens: manual; hyphens: manual; }
 .step-instruction { text-wrap: balance; -webkit-hyphens: manual; hyphens: manual; }
 .player-main .ct-text { text-wrap: pretty; }
 /* Felder nie bündig am Rand (Scrollen zum aktiven Feld) */

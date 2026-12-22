@@ -145,8 +145,8 @@ Anbindung einer App, Beispiel Mathe (`apps/merici-mathe`): Typen `entwurf?` in `
 Fachunabhängige Bausteine des Aufgaben-Players: `FeedbackCard` und `FieldNote` (Fehlerkarte, Hinweis am Feld), `HelpBar` (Reiter-Leiste, mit `helpviews.css`),
 `TwoStepHint` (Tipp in zwei Stufen), `DockStatus` (Rückmeldungszeile), `TwinOffer` („Ähnliche probieren“), `LevelPop` (Stufenwahl), `ReportButton`,
 `nextPraise` (Lob-Reihenfolge). Nur Darstellung bzw. Ablauf; was gezeigt wird, kommt vom Player.
-Texte mit Formeln, Aufgabenbilder und gesetzte Terme laufen über `kit/slots.tsx` (`registerKit`; ohne Anmeldung einfacher Text). Merici Mathe und Merici Physik melden ihre
-Renderer in `src/ui/luecken.app.tsx` an. Merici Informatik nutzt das Kit noch nicht (eigene Karten).
+Texte mit Formeln, Aufgabenbilder und gesetzte Terme laufen über `kit/slots.tsx` (`registerKit`; ohne Anmeldung einfacher Text). Alle Fächer melden ihre
+Renderer in `src/ui/luecken.app.tsx` an.
 
 ## Aufgaben-Rahmen (`src/ui/player`, Schritt 2C)
 

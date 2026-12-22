@@ -7,7 +7,7 @@
  *   Morse   `zielCodes`  (je Zeichen ".-" usw.)          Antwort `folge`: string[]   (je Zeichen der Code)
  * Geprüft wird Zeichen für Zeichen; die Rückmeldung nennt das erste falsche Zeichen. Die genauen Hinweise zu diesem
  * einen Zeichen kommen aus den Einzel-Hilfen (winkerHilfe, brailleHilfe); der Fehlercode ist je Gerät einer.
- * Die Oberfläche (Zeichenleiste in KodierRunde.tsx) hält pro Zeichen eine Eingabe und springt frei zwischen den Zeichen.
+ * Die Oberfläche (Zeichenleiste in ui/content/kodierfeld.tsx) hält pro Zeichen eine Eingabe und springt frei zwischen den Zeichen.
  */
 import type { AufgabeE, Pruefung } from "./aufgaben";
 import type { BraillePunkte, Winkerpaar } from "./codes";

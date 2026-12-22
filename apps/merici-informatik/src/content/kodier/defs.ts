@@ -1,14 +1,18 @@
 // Die Codierwerkstatt als Buch und als Übungen: Stationen = Kapitel, Kompetenzen = Abschnitte, Katalogeinträge = Übungen.
-// Jede Übung ist ein Generator aus katalog.ts (Seed → Aufgabe); die Aufgabe steht unverändert in `data`.
+// Jede Übung ist ein Generator aus katalog.ts (Seed → Aufgabe); luecken.ts bringt die Aufgabe ins gemeinsame Aufgabenformat.
 import type { Aufgabe, Format } from "./aufgaben";
 import { KATALOG, KATALOG_THEMEN, reihenfolgeSchluessel, type Katalogeintrag } from "./katalog";
 import { kodierSummary } from "./zusammenfassung";
 import { liesCodebuch } from "./unbekannteHilfen";
 import { GLIEDERUNG, ortVon, type GliederungKapitel } from "./gliederung";
 import type { BlockDef, BlockInfo, Book, Chapter, Section } from "../types";
-import { dataKey } from "../registry";
+import { dataKey, taskKey } from "../registry";
+import type { Task } from "@schule/kern/src/content/exercise";
+import { LUECKEN_KIND } from "@schule/luecken/src/adapter";
+import { lueckenKurztext } from "@schule/luecken/src/logic/textfassung";
+import { alsKodierLog, alsLuecken, istFruehere, KODIER_KIND } from "./luecken";
 
-export const KODIER_KIND = "kodier";
+export { KODIER_KIND };
 export const KODIER_BOOK_ID = "codier";
 
 const FORMAT_BESCHREIBUNG: Record<Format, string> = {
@@ -126,20 +130,62 @@ export function kodierInhaltOf(aufgabe: Aufgabe): unknown {
   return kopie;
 }
 
+/** alle Übungen nach Kennung (Katalog und die der Tests), von kodierDef gefüllt */
+const eintraege = new Map<string, Katalogeintrag>();
+/** zuletzt erzeugte Aufgaben in der Form der Generatoren (Textfassung und Wiederholungssperre fragen sie gleich nach dem Erzeugen ab) */
+const zuletzt = new Map<string, Aufgabe>();
+function erzeuge(eintrag: Katalogeintrag, seed: number): Aufgabe {
+  const schluessel = `${eintrag.id}|${seed}`;
+  let a = zuletzt.get(schluessel);
+  if (!a) {
+    a = eintrag.generator(seed);
+    if (zuletzt.size >= 200) zuletzt.delete(zuletzt.keys().next().value!);
+    zuletzt.set(schluessel, a);
+  }
+  return a;
+}
+
+/** Fingerabdruck wie vor der Umstellung auf das gemeinsame Format (Art „kodier“ und Inhalt der Generator-Form): Statistik und Lernstand bleiben */
+const fingerabdruck = (a: Aufgabe): string => taskKey({ kind: KODIER_KIND, data: a as unknown }, { keyOf: (data) => kodierKeyOf(data as Aufgabe) });
+
+/**
+ * Die Kodier-Aufgabe zu einer Aufgabe der Runde: aus einer früheren Speicherung direkt, sonst aus dem Seed neu erzeugt.
+ * null, wenn der Generator dazu heute etwas anderes liefert (Fingerabdruck anders) oder es die Übung nicht mehr gibt.
+ */
+export function kodierAufgabeVon(task: Pick<Task, "blockId" | "kind" | "seed" | "data"> & { key?: string }): Aufgabe | null {
+  if (istFruehere(task)) return task.data as Aufgabe;
+  const eintrag = eintraege.get(task.blockId);
+  if (!eintrag) return null;
+  try {
+    const a = erzeuge(eintrag, task.seed);
+    return !task.key || fingerabdruck(a) === task.key ? a : null;
+  } catch {
+    return null;
+  }
+}
+
 export function kodierDef(eintrag: Katalogeintrag): BlockDef {
+  eintraege.set(eintrag.id, eintrag);
   return {
     id: eintrag.id,
-    kind: KODIER_KIND,
+    kind: LUECKEN_KIND,
     // Die Generatoren kennen keine Schwierigkeitsstufen: eine Stufe, jedes Mal eine neue Aufgabe
     levels: [1],
     generate(_level, _rng, seed) {
-      const aufgabe: Aufgabe = eintrag.generator(seed);
-      return { data: aufgabe, title: eintrag.titel };
+      const a = erzeuge(eintrag, seed);
+      return { data: alsLuecken(a), title: eintrag.titel, key: fingerabdruck(a) };
     },
-    keyOf: (data) => kodierKeyOf(data as Aufgabe),
-    contentKey: (task) => dataKey(task.kind, kodierInhaltOf(task.data as Aufgabe)),
+    keyFn: (task) => {
+      const a = kodierAufgabeVon(task as Task);
+      return a ? fingerabdruck(a) : dataKey(task.kind, task.data);
+    },
+    contentKey: (task) => {
+      const a = kodierAufgabeVon(task as Task);
+      return a ? dataKey(KODIER_KIND, kodierInhaltOf(a)) : dataKey(task.kind, task.data);
+    },
     summarize(task, log) {
-      return kodierSummary(task.data as Aufgabe, log);
+      const a = kodierAufgabeVon(task);
+      return a ? kodierSummary(a, alsKodierLog(a, log)) : lueckenKurztext(task, log);
     },
   };
 }

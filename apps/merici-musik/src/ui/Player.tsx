@@ -18,6 +18,7 @@ import type { OpenRound } from "./untilSure";
 import { api, ApiError, errorMessage, forgetPendingResult, rememberPendingResult } from "../api";
 import { aufgaben, ConfirmDialog } from "@schule/kern/src/ui/common";
 import { RichText } from "./content/richText";
+import { ExampleOpener } from "@schule/luecken/src/ui/ExampleSheet";
 import { LevelChoice, preselectLevel } from "./LevelChoice";
 import { CountSeg, History, RunCounts, RunMark, RunStrip, sureTop } from "./kid";
 import type { OpenCount } from "@schule/kern/src/ui/CountSegOpen";
@@ -289,7 +290,7 @@ export const snapCount = (count: number): number => (CHILD_COUNTS as readonly nu
 const isOpen = (session: BlockSession): boolean => session.openEnd;
 
 /** Startseite einer Übung: Stufe (und ggf. Anzahl) wählen, dann „Los geht’s“ */
-export function LevelStart({ blockId, title, place, note, count, value, mastered, backHref, backLabel = "Zurück", onChange, onStart, onCount, open, levelExtra }: {
+export function LevelStart({ blockId, title, place, note, count, value, mastered, backHref, backLabel = "Zurück", onChange, onStart, onCount, examples = false, open, levelExtra }: {
   blockId: string;
   title: string;
   place?: string;
@@ -303,6 +304,8 @@ export function LevelStart({ blockId, title, place, note, count, value, mastered
   onStart: () => void;
   /** Anzahl frei wählbar (CHILD_COUNTS) */
   onCount?: (count: number) => void;
+  /** Zweitknopf „Erst ein Beispiel ansehen“ (Beispiele erlaubt) */
+  examples?: boolean;
   /** weiterer Knopf in der Anzahl-Auswahl („bis ich sicher bin“); nur zusammen mit onCount */
   open?: OpenCount;
   /** unter der Stufenwahl (Punkteleiste des Ziels) */
@@ -318,6 +321,7 @@ export function LevelStart({ blockId, title, place, note, count, value, mastered
       {note && <p className="assignment-note"><b>Deine Lehrkraft schreibt:</b> {note}</p>}
       <LevelChoice blockId={blockId} value={value} onChange={onChange} mastered={mastered} label="Wie schwer?" />
       {levelExtra}
+      {examples && <div className="example-row"><ExampleOpener blockId={blockId} level={value} /></div>}
       <div className="start-row">
         {onCount ? <span className="start-count"><span className="start-count-label">Wie viele?</span><CountSeg counts={CHILD_COUNTS} value={count} onChange={onCount} open={open} /></span> : <span className="muted">{aufgaben(count)}</span>}
         <button type="button" className="button primary big practice-button" onClick={onStart}>Üben <ChevronRight size={22} aria-hidden="true" /></button>
@@ -328,7 +332,7 @@ export function LevelStart({ blockId, title, place, note, count, value, mastered
 
 /** Stufe fest (Vorgabe der Lehrkraft): dieselbe Runde, aber ohne Vorschläge „schwerer?/leichter?“ */
 export function lockLevel(session: BlockSession): RoundSource {
-  return { count: session.count, next: () => session.next(), record: (outcome) => { session.record(outcome); return null; }, askedKeys: () => session.askedKeys() };
+  return { count: session.count, next: () => session.next(), record: (outcome) => { session.record(outcome); return null; }, twin: (level) => session.twin(level), askedKeys: () => session.askedKeys() };
 }
 
 /** Übung üben – mit pausierter Runde (Kinder): erst fragen bzw. direkt an derselben Stelle weiter */
@@ -389,7 +393,7 @@ export function roundPause<S>({ pauser, resume, round, kind, title, count, done,
   };
 }
 
-function PracticeSessionBody({ user, blockId, title, place, note, level, preselect, count: initialCount, countChoice = false, openRound, untilSure = false, assignmentId, sheetId, entryKey, mixEntry, progress, exitHref, onSaved, onRoundDone, levelLocked = false, noRepeat = false, resume, pauser }: {
+function PracticeSessionBody({ user, blockId, title, place, note, level, preselect, count: initialCount, countChoice = false, openRound, untilSure = false, assignmentId, sheetId, entryKey, mixEntry, progress, exitHref, onSaved, onRoundDone, levelLocked = false, noRepeat = false, examples = true, resume, pauser }: {
   /** pausierte Runde, an der es weitergeht (null = neu) */
   resume: PausedRound<BlockSessionSnapshot> | null;
   /** Sichern (null = nicht pausierbar: Lehrkraft) */
@@ -428,6 +432,8 @@ function PracticeSessionBody({ user, blockId, title, place, note, level, presele
   levelLocked?: boolean;
   /** Hausaufgabe inzwischen nicht mehr verfügbar: am Ende nur „Fertig“ (keine weitere Runde, keine andere Stufe) */
   noRepeat?: boolean;
+  /** Beispiele („So geht’s“) erlaubt; die Lehrkraft kann sie bei einer Hausaufgabe ausschalten (Standard: ja) */
+  examples?: boolean;
 }) {
   const block = getBlockDef(blockId)!;
   /** Stand vor der laufenden Runde (für „Nochmal“, „gemeistert“ und die Häkchen bei der Stufenwahl) */
@@ -505,6 +511,7 @@ function PracticeSessionBody({ user, blockId, title, place, note, level, presele
         onCount={countChoice ? (n) => { setCount(n); setUntil(false); } : undefined}
         open={countChoice && openRound?.offered(blockId, before) ? { label: openRound.label, on: until, onPick: () => setUntil(true) } : undefined}
         levelExtra={openRound ? openRound.bar({ blockId, progress: before, session: null, compact: false }) : undefined}
+        examples={examples}
         onStart={() => start(before, chosen, count)}
       />
     );
@@ -519,6 +526,7 @@ function PracticeSessionBody({ user, blockId, title, place, note, level, presele
         context={assignmentId ? "Hausaufgabe" : sheetId ? "Übungsplan" : undefined}
         autoHint={autoHint}
         levelLocked={levelLocked}
+        examples={examples}
         aboveTask={openRound && isOpen(session) ? () => openRound.bar({ blockId, progress: before, session, compact: true }) : undefined}
         onQuit={leave}
         onLog={(entry) => { logRef.current = [...logRef.current, entry]; }}

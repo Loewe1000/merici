@@ -1,5 +1,6 @@
 // Prüfung eines Schritts vor dem Eintragen: leere Felder nachfragen oder Befunde je Lücke (rein).
-import { type AnyGap, type Content, type EqChain, type GapInput, type GapVerdict, type Step, checkStep } from "@app/src/content";
+import { type AnyGap, checkStep } from "../content/check";
+import { type Content, type EqChain, type GapInput, type GapVerdict, type Step } from "../content/types";
 import { solsetParts } from "../content/formats";
 import { chainIsEval } from "./chain";
 import { inputEmpty } from "./inputEmpty";
@@ -31,7 +32,7 @@ export function evaluateStep(step: Step, gaps: readonly AnyGap[], inputs: readon
       const emptySolset = step.content.some((node) => node.t === "solset" && !node.noEmpty && solsetParts(node).fields.every((gap) => { const index = gaps.indexOf(gap); return index >= 0 && inputEmpty(inputs[index]) === true; }));
       const emptyChain = emptyFields.some((index) => inputs[index]?.kind === "eqchain");
       const termChain = emptyFields.some((index) => (gaps[index] as Content).t === "eqchain" && chainIsEval(gaps[index] as EqChain));
-      text = emptySolset ? "Trag Lösungen ein oder wähle „L = { }“." : emptyChain ? (termChain ? "Schreib die erste Zeile." : "Fang mit der ersten Umformung an.") : lueckenNodes().emptyHint?.(emptyFields.map((index) => inputs[index])) ?? (pointish ? "Setz erst einen Punkt." : null) ?? `Noch ${emptyFields.length} ${emptyFields.length === 1 ? "Feld" : "Felder"} leer.`;
+      text = emptySolset ? "Trag Lösungen ein oder wähle „L = { }“." : emptyChain ? (termChain ? "Schreib die erste Zeile." : "Fang mit der ersten Umformung an.") : lueckenNodes().emptyHint?.(emptyFields.map((index) => inputs[index]), emptyFields.map((index) => gaps[index])) ?? (pointish ? "Setz erst einen Punkt." : null) ?? `Noch ${emptyFields.length} ${emptyFields.length === 1 ? "Feld" : "Felder"} leer.`;
     }
     if (text) {
       return { kind: "ask", text, empty: { count: emptyFields.length, blankish } };

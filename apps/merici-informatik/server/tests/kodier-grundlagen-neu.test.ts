@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { books, getBlockDef, locateBlock, taskFromSeed } from "../../src/content/index.ts";
-import { kodierAbschnitt } from "../../src/content/kodier/defs.ts";
+import { kodierAbschnitt, kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 import { KATALOG, KATALOG_THEMEN } from "../../src/content/kodier/katalog.ts";
 import type { Aufgabe, AufgabeR, AufgabeT } from "../../src/content/kodier/aufgaben.ts";
 import { ohneTausenderpunkte, hexLesenSoll, pruefeRStellen, pruefeT, stellenSoll } from "../../src/content/kodier/pruefen.ts";
@@ -53,7 +53,7 @@ test("ck2-programm-verdoppeln: Kompetenz CK4, Unterkapitel Fehler erkennen, Fing
   assert.equal(eintrag.kompetenz, "CK4");
   assert.equal(locateBlock("ck2-programm-verdoppeln")?.section.title, "Fehler erkennen");
   assert.equal(kodierAbschnitt(eintrag), "Fehler erkennen");
-  const a = taskFromSeed(getBlockDef("ck2-programm-verdoppeln")!, 1, 5).data as Aufgabe;
+  const a = kodierAufgabeVon(taskFromSeed(getBlockDef("ck2-programm-verdoppeln")!, 1, 5)) as Aufgabe;
   assert.equal(a.kompetenz, "CK4");
   const text = [a.titel, a.auftrag, ...a.tipps, a.erklaerung].join(" ");
   assert.ok(!/—| – /.test(text));

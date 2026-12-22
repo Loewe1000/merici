@@ -10,8 +10,9 @@ import { BRAILLE, BUCHSTABEN, punktNummern } from "../../src/content/kodier/code
 import { bitsSpaltenweise, nummernZeilenweise, spaltenFolge, zeilenFolge } from "../../src/content/kodier/brailleHilfe.ts";
 import { falscheAntwort, pruefeEingaben, richtigeAntwort } from "../../src/content/kodier/antworten.ts";
 import { fehlerArt, kodierSummary } from "../../src/content/kodier/zusammenfassung.ts";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
-const hol = <T extends Aufgabe>(id: string, seed: number) => taskFromSeed(getBlockDef(id)!, 1, seed).data as T;
+const hol = <T extends Aufgabe>(id: string, seed: number) => kodierAufgabeVon(taskFromSeed(getBlockDef(id)!, 1, seed)) as T;
 const SEEDS = Array.from({ length: 400 }, (_, i) => i + 1);
 const E = (a: AufgabeE, punkte: readonly number[]) => pruefeAufgabe(a, { punkte: [...punkte] });
 const tag = (a: Aufgabe, fehlercode: string) => fehlerArt(a, { richtig: false, fehlercode })?.tag;

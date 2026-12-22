@@ -2,7 +2,7 @@
 // (wird von der Ansicht, vom Lint und von Selbsttests benutzt).
 // Projektion (Schulbild): x₂ nach rechts, x₃ nach oben, x₁ nach vorn-links unter 45° um den Faktor `depth` (Standard √2/2: eine Einheit = Kästchendiagonale) verkürzt.
 import { labelChars } from "./vecLabelParse";
-import type { Compass8, Coord3Content, Coord3Plane, Solid3Color, Vec3 } from "@app/src/content/types";
+import type { Compass8, Coord3Content, Coord3Plane, Solid3Color, Vec3 } from "../../content/types";
 import { axisLabelStep, buildScene, solid3Lint } from "../../content/solid3";
 import { planeOccluders, projSchrag, splitBehindPlanes } from "../../content/solid3proj";
 

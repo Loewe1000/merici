@@ -7,7 +7,7 @@
 // Bedingung a ? b : c, Listen [1, 2, 3] mit Zugriff liste[0], Texte "…" oder '…' (+ hängt Texte an).
 
 import { namesOfGroup, type NameGroup } from "@schule/kern/src/content/names";
-import type { Rng } from "@app/src/content/types";
+import type { Rng } from "../types";
 
 const NAME_GROUPS: readonly NameGroup[] = ["f", "m", "u", "adult-f", "adult-m", "surname"];
 

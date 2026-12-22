@@ -10,8 +10,7 @@ import { buildCatalog, ItemValidationError, loadBlockStates, MAX_LOG_BYTES, read
 import { purgeOldLogs } from "../db.ts";
 import { createDemoLogger } from "../demo-logs.ts";
 import type { Aufgabe } from "../../src/content/kodier/aufgaben.ts";
-import { pruefeEingaben } from "../../src/content/kodier/antworten.ts";
-import type { KodierLog } from "../../src/content/kodier/zusammenfassung.ts";
+import type { StepLog } from "@schule/luecken/src/shared/logs.ts";
 import type { PracticeSheet, RunDetail, StudentAssignment, TaskLog, TeacherDashboard, Worksheet } from "../../src/shared/api-types.ts";
 import { localDate } from "@schule/kern/server/dashboard.ts";
 import crypto from "node:crypto";
@@ -27,6 +26,7 @@ import { config } from "../config.ts";
 import { importRoster, parseRoster } from "@schule/kern/server/roster.ts";
 import { isTeacher, parseClaims, provisionUser, selectClassGroups, type ProvisioningOptions } from "../provisioning.ts";
 import { parseGrade } from "@schule/kern/src/shared/kurs-namen";
+import { kodierAufgabeVon } from "../../src/content/kodier/defs.ts";
 
 const options: ProvisioningOptions = {
   teacherRoles: ["Lehrer", "ROLE_TEACHER"].map(normalizeName),
@@ -488,17 +488,13 @@ test("Demo-Protokolle mit echten Aufgaben sind in sich stimmig", async () => {
         assert.equal(log.outcome, outcome);
         assert.equal(log.task.blockId, def.id);
         assert.equal(log.task.level, level);
-        const aufgabe = log.task.data as Aufgabe;
-        const protokoll = log.log as KodierLog;
-        assert.equal(protokoll.ergebnis, outcome);
-        assert.equal(protokoll.versuche, outcome === "first" ? 1 : 2);
-        const pruefung = pruefeEingaben(aufgabe, protokoll.antwort);
-        if (outcome === "failed") {
-          assert.equal(pruefung.richtig, false, `${def.id}: gespeicherte Antwort ist falsch`);
-          assert.ok(protokoll.fehler?.length, `${def.id}: Fehlerart im Protokoll`);
-        } else {
-          assert.equal(pruefung.richtig, true, `${def.id} ${outcome}: letzte Antwort richtig`);
-        }
+        const aufgabe = kodierAufgabeVon(log.task) as Aufgabe;
+        const { steps } = log.log as { steps: StepLog[] };
+        assert.equal(steps.length, 1);
+        const falsche = steps[0].checks.filter((c) => c.status[0] === "error");
+        assert.equal(falsche.length, outcome === "first" ? 0 : outcome === "second" ? 1 : 2, `${def.id} ${outcome}: Zahl der falschen Versuche`);
+        assert.ok(falsche.every((c) => c.codes?.[0]), `${def.id}: Fehlerart im Protokoll`);
+        assert.equal(steps[0].checks.at(-1)!.status[0] === "ok", outcome !== "failed", `${def.id} ${outcome}: letzte Antwort`);
         assert.ok(def.summarize!(log.task, log.log).includes(aufgabe.auftrag), `${def.id}: Kurzfassung`);
       }
     }
@@ -509,7 +505,7 @@ test("Demo-Protokolle mit echten Aufgaben sind in sich stimmig", async () => {
   seedDemoData(db, realCatalog, makeLog);
   assert.ok(get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM results WHERE log_json IS NOT NULL")!.n > 0);
   const logs = all<{ log_json: string }>(db, "SELECT log_json FROM results WHERE log_json IS NOT NULL").flatMap((row) => JSON.parse(row.log_json) as TaskLog[]);
-  assert.ok(logs.some((entry) => (entry.log as KodierLog).versuche === 2), "enthält falsche Versuche");
+  assert.ok(logs.some((entry) => (entry.log as { steps: StepLog[] }).steps.some((s) => s.checks.length === 2)), "enthält falsche Versuche");
 });
 
 // ---------------------------------------------------------------------------
@@ -696,7 +692,7 @@ test("API: Übungsseiten (öffentlich ohne Login, Rechte, Slug-Kollision, Demo-S
 // Übungsblätter, Zuweisungen darauf, Ergebnisse, Dashboard
 
 const wsTask = (blockId: string, level: number): Task =>
-  ({ blockId, kind: "kodier", level: level as Level, seed: 7, key: `k-${blockId}-${level}`, data: { auftrag: "Welches Wort ist ein Tier?" } });
+  ({ blockId, kind: "luecken", level: level as Level, seed: 7, key: `k-${blockId}-${level}`, data: { auftrag: "Welches Wort ist ein Tier?" } });
 const newWorksheet = (over: Record<string, unknown> = {}) => ({
   title: "Blatt 1",
   intro: "Viel Erfolg",

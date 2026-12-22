@@ -7,7 +7,7 @@
 // Plan B (falls Safari MathML zu ungenau setzt): dieselben TeX-Strings mit KaTeX als HTML setzen – nur renderMath/MathView tauschen.
 
 import temml from "temml";
-import type { FracInline, Inline, MathContent, MathInline, MathSlot, NumberGap, PowInline } from "@app/src/content/types";
+import type { FracInline, Inline, MathContent, MathInline, MathSlot, NumberGap, PowInline } from "./types";
 
 /** eigene Befehle – nur über \data und \class, beide per trust freigeschaltet (kein \href, kein \style) */
 export const MATH_MACROS: Readonly<Record<string, string>> = {

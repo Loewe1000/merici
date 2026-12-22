@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import { PracticeRound as KernRound, type RoundFrameProps } from "@schule/kern/src/ui/player/RoundFrame";
 import type { FrameLog, RoundPause as KernPause, RoundSource as KernSource } from "@schule/kern/src/ui/player/types";
-import type { GapInput } from "@app/src/content";
+import type { GapInput } from "../content/types";
 import type { TaskLog } from "@app/src/shared/api-types";
 import { fromCore, toCore } from "../adapter";
 import { type PlayerSnapshot, type RoundPause, type RoundSource } from "./round";
