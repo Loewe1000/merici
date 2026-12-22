@@ -10,6 +10,7 @@ import { frontPosition, heightPassage, type Task, type WorldState } from "./engi
 import { figurText } from "./figur.ts";
 import { hasHeights, heightStep } from "./heights.ts";
 import { ICE_LABEL, REED_SITE_LABEL, nutriaCell, usesNutriaLook } from "./nutriaCell.ts";
+import { flagTarget } from "./flag.ts";
 
 export interface SichtFeld {
   /** Beschriftung für Bildschirmleser und Tooltip */
@@ -48,13 +49,8 @@ export function feldInfo(task: Task, state: WorldState, x: number, z: number): S
   const site = task.bridges?.some((p) => p.x === x && p.z === z);
   const carrot =
     task.carrots.some((p) => p.x === x && p.z === z) && !state.collected.includes(key) && !crushed;
-  const target =
-    task.expected?.position === "start"
-      ? task.start
-      : task.expected?.position && typeof task.expected.position === "object"
-        ? task.expected.position
-        : task.goal;
-  const goal = task.expected?.position !== false && target.x === x && target.z === z;
+  const target = flagTarget(task);
+  const goal = target?.x === x && target.z === z;
   const tile: SichtFeld["tile"] =
     tileChar === "~" ? "wasser" : tileChar === "#" ? "fels" : tileChar === "i" ? "eis" : "land";
   let label: string;

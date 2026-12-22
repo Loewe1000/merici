@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Point, Task } from "../../../course/engine";
 import { STEP_HEIGHT, heightAt } from "../../../course/heights";
+import { OHNE_FAHNE } from "../../../course/flag";
 
 /**
  * Zeichen im Boden: Auf jedem Feld, auf dem Nutrotto etwas tut (Jungtier, Nest, Riegelrübe, Schilfstelle, Start, Ziel),
@@ -147,7 +148,7 @@ export function marksOf(task: Task): Mark[] {
     if (land(p) && !out.some((m) => m.x === p.x && m.z === p.z)) out.push({ kind, x: p.x, z: p.z });
   };
   add("start", task.start);
-  if (task.goal) add("goal", task.goal);
+  if (task.goal && !OHNE_FAHNE.has(task.id)) add("goal", task.goal);
   task.babies?.forEach((baby) => add("paw", baby.position));
   if (task.nest) add("nest", task.nest);
   // Das Steintor bekommt kein Zeichen: Es ist selbst gut sichtbar und per Seil mit seiner Rübe verbunden.

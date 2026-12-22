@@ -14,9 +14,9 @@ import { instantiateWorld } from "../../src/course/worldVariants.ts";
 
 const garden = tasks.filter((task) => /^kapitel-\d+$/.test(task.chapterId ?? ""));
 
-test("Der Garten-Kurs: 121 Level nach der Zusammenlegung, jedes ein gültiges Level-Dokument", async () => {
-  assert.equal(kursLevel.length, 121);
-  assert.equal(kursLevelIds.size, 121);
+test("Der Garten-Kurs: 122 Level nach der Zusammenlegung, jedes ein gültiges Level-Dokument", async () => {
+  assert.equal(kursLevel.length, 122);
+  assert.equal(kursLevelIds.size, 122);
   for (const { doc } of kursLevel) {
     const report = await pruefeLevel(doc, { eingebauteIds: false });
     const errors = report.befunde.filter((b) => b.stufe === "fehler");

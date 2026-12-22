@@ -12,9 +12,9 @@ import { evaluateProgram, type Task } from "../../src/course/engine.ts";
 const garden = tasks.filter((task) => /^kapitel-\d+$/.test(task.chapterId ?? ""));
 const task = (id: string): Task => getTask(id)!;
 
-test("the garden course has 121 tasks in 11 chapters, with the required, transfer and Knobel mix of the two-part entry", () => {
+test("the garden course has 122 tasks in 11 chapters, with the required, transfer and Knobel mix of the two-part entry", () => {
   assert.equal(new Set(tasks.map((item) => item.id)).size, tasks.length);
-  assert.equal(garden.length, 121);
+  assert.equal(garden.length, 122);
   assert.equal(coreTasks().length, 88);
   const gardenChapters = chapters.filter((chapter) => !chapter.universe && !chapter.thema);
   assert.equal(gardenChapters.length, 11);

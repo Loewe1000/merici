@@ -12,7 +12,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "karotten-zaehlen",
       "title": "Wie groß ist die Ernte?",
-      "description": "Erreiche die Fahne und sammle unterwegs jede Karotte. Nutrotto startet links und schaut nach rechts; die Fahne steht am Ende des Wegs. Auf dem Weg liegen 0 bis 3 Karotten. Eine Variable ist ein Platz mit Namen für eine Zahl. Zähle in der Variablen „anzahl“ mit, wie viele Karotten Nutrotto sammelt. Der Zähler startet bei 0; zähle nur dann eins dazu, wenn Nutrotto eine Karotte sammelt.",
+      "description": "Sammle auf dem Weg zur Fahne alle Karotten, es sind 0 bis 3. Zähle sie in der Variablen „anzahl“ mit: Das ist ein Platz mit Namen für eine Zahl.",
       "concept": "Eine Variable merkt sich eine Zahl; der Zähler wächst nur beim Sammeln.",
       "difficulty": 2,
       "blocks": [
@@ -88,8 +88,7 @@ export const kapitel7bis9: KursLevel[] = [
         }
       ],
       "requirements": {
-        "types": [
-          "set",
+        "tragend": [
           "change"
         ],
         "authoredCases": true
@@ -118,7 +117,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "jungtiere-zaehlen",
       "title": "Wie viele Jungtiere?",
-      "description": "Gehe bis zur Fahne und nimm unterwegs jedes Jungtier auf den Rücken. Nutrotto startet links und schaut nach rechts; hinter der Fahne steht das Nest. Am Weg sitzen 1 bis 3 Jungtiere; der Weg ist sechs Felder lang. Bringe die Jungtiere ins Nest und lege sie am Ende dort ab. Zähle in „anzahl“ mit, wie viele Jungtiere Nutrotto aufnimmt, und gib den Zähler am Ende aus.",
+      "description": "Nimm alle 1 bis 3 Jungtiere am Weg mit und lege sie im Nest hinter der Fahne ab. Zähle sie in „anzahl“ und gib die Zahl am Ende aus.",
       "concept": "Gezählt wird das Ereignis „Jungtier aufnehmen“, nicht jeder Schritt.",
       "difficulty": 2,
       "blocks": [
@@ -197,10 +196,11 @@ export const kapitel7bis9: KursLevel[] = [
       ],
       "requirements": {
         "types": [
-          "set",
-          "change",
           "while",
           "write"
+        ],
+        "tragend": [
+          "change"
         ],
         "authoredCases": true
       },
@@ -227,7 +227,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "rueckenplatz-bilanz",
       "title": "Platz auf dem Rücken",
-      "description": "Hole die Jungtiere ins Nest. Nutrotto startet links vom ersten Jungtier und schaut nach rechts; das Nest steht am Ende des Wegs. Auf Nutrottos Rücken ist am Anfang Platz für 3 Jungtiere. Führe in „platz“ Buch über den freien Platz: Jedes aufgenommene Jungtier macht einen Platz weniger frei. Gib „platz“ aus, kurz bevor Nutrotto im Nest ablegt.",
+      "description": "Bringe die Jungtiere ins Nest; auf Nutrottos Rücken ist Platz für 3. Führe in „platz“ Buch über den freien Platz und gib ihn aus, kurz bevor du im Nest ablegst.",
       "concept": "Eine Variable beschreibt den freien Platz; jedes Jungtier verkleinert sie um 1.",
       "difficulty": 2,
       "blocks": [
@@ -288,9 +288,10 @@ export const kapitel7bis9: KursLevel[] = [
       ],
       "requirements": {
         "types": [
-          "set",
-          "change",
           "write"
+        ],
+        "tragend": [
+          "change"
         ],
         "authoredCases": true
       },
@@ -317,7 +318,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "energie-kosten",
       "title": "Energie für die Brücken",
-      "description": "Gehe zur Fahne und baue auf jedem Wasserfeld mit Schilf eine Brücke. Nutrotto startet links und schaut nach rechts; die Fahne steht am Ende. Es gibt Wege mit 3 oder 5 Brücken. Jede Brücke kostet 3 Energie. Zähle die gebauten Brücken in „anzahl“ und gib zuerst die Kosten und danach die Energie aus, die von 20 übrig bleibt.",
+      "description": "Gehe zur Fahne und baue über jedes Wasserfeld eine Brücke, jede kostet 3 Energie. Zähle die Brücken in „anzahl“ und gib erst die Kosten aus, dann die Energie, die von 20 übrig bleibt.",
       "concept": "Erst Brücken zählen, dann Kosten und Restenergie ausrechnen.",
       "difficulty": 2,
       "blocks": [
@@ -425,7 +426,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "zielmenge",
       "title": "Genau genug",
-      "description": "Sammle genau so viele Karotten, wie in „ziel“ stehen. Zu Beginn steht in „ziel“ eine Zahl von 0 bis 5. Auf dem Weg liegen fünf Karotten mit Lücken. Zähle in „anzahl“ mit und höre auf, sobald „anzahl“ gleich „ziel“ ist. Die Fahne am Ende musst du nicht erreichen.",
+      "description": "Sammle genau so viele Karotten, wie in „ziel“ stehen (0 bis 5). Zähle in „anzahl“ mit und höre auf, sobald „anzahl“ gleich „ziel“ ist.",
       "concept": "Der Zähler selbst ist die Bedingung: Die Wiederholung läuft, solange der Zähler kleiner als das Ziel ist.",
       "difficulty": 3,
       "blocks": [
@@ -520,10 +521,11 @@ export const kapitel7bis9: KursLevel[] = [
       ],
       "requirements": {
         "types": [
-          "set",
           "while",
-          "change",
           "logic"
+        ],
+        "tragend": [
+          "change"
         ],
         "authoredCases": true
       },
@@ -550,7 +552,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "ruecken-mit-platz",
       "title": "Nur solange Platz ist",
-      "description": "Gehe zur Fahne und dann ins Nest dahinter. Nutrotto startet links und schaut nach rechts. Am Weg sitzen fünf Jungtiere; auf den Rücken passen 3. Nimm ein Jungtier nur auf, wenn auf dem Feld ein Jungtier sitzt und auf dem Rücken noch Platz ist. Prüfe das mit „hier ist Jungtier?“ und „Jungtiere auf dem Rücken“; höchstens 7 Blöcke.",
+      "description": "Bringe Jungtiere ins Nest hinter der Fahne, höchstens 3 passen auf den Rücken. Mal sitzen dort mehr, mal weniger Jungtiere, nicht auf jedem Feld. Prüfe mit „hier ist Jungtier?“ und „Jungtiere auf dem Rücken“, mit höchstens 7 Blöcken.",
       "concept": "Der Sensor „Jungtiere auf dem Rücken“ kennt den freien Platz; eine zweite Bedingung verhindert das vierte Jungtier.",
       "difficulty": 3,
       "blocks": [
@@ -582,6 +584,30 @@ export const kapitel7bis9: KursLevel[] = [
             "position": false,
             "babiesInNest": 3
           }
+        },
+        {
+          "name": "Fünf Jungtiere mit Lücken",
+          "karte": [
+            "~~~~~~~~~~~~",
+            "~>12.34.5FN~",
+            "~~~~~~~~~~~~"
+          ],
+          "erwartet": {
+            "position": false,
+            "babiesInNest": 3
+          }
+        },
+        {
+          "name": "Zwei Jungtiere",
+          "karte": [
+            "~~~~~~~~~~~",
+            "~>.1..2.FN~",
+            "~~~~~~~~~~~"
+          ],
+          "erwartet": {
+            "position": false,
+            "babiesInNest": "all"
+          }
         }
       ],
       "requirements": {
@@ -590,7 +616,11 @@ export const kapitel7bis9: KursLevel[] = [
           "if",
           "logic"
         ],
-        "maxBlocks": 7
+        "maxBlocks": 7,
+        "authoredCases": true
+      },
+      "zufall": {
+        "generator": "runden.auswahl"
       },
       "version": 1,
       "check": {
@@ -612,7 +642,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "baue-zaehlen",
       "title": "Wie oft durch den Bau?",
-      "description": "Sammle alle Karotten und gehe zur Fahne. Nutrotto startet oben links und schaut nach rechts. Jede Reihe endet an einem Bau, die letzte an der Fahne; es gibt 2 oder 4 Baue. Der Sensor „hier ist Bau?“ meldet erst das Ausgangsfeld. Zähle in „baue“, wie oft Nutrotto aus einem Bau herauskommt, und in „karotten“, wie viele Karotten Nutrotto sammelt. Gib zuerst „baue“ und danach „karotten“ aus.",
+      "description": "Sammle alle Karotten und gehe zur Fahne; jede Reihe davor endet an einem Bau. Zähle in „baue“, wie oft du aus einem Bau kommst („hier ist Bau?“ meldet erst den Ausgang), und in „karotten“ die Karotten. Gib erst „baue“ aus, dann „karotten“.",
       "concept": "Zwei Zähler laufen gleichzeitig: einer für die Baue, einer für die Karotten.",
       "difficulty": 3,
       "blocks": [
@@ -774,18 +804,20 @@ export const kapitel7bis9: KursLevel[] = [
         "types": [
           "while",
           "if",
-          "change",
           "write"
+        ],
+        "tragend": [
+          "change"
         ],
         "authoredCases": true
       },
       "version": 1,
       "check": {
         "prompt": "Warum zählt „baue“ erst am Ausgang des Baus?",
-        "answer": "Weil Nutrotto nach dem Schritt durch den Bau auf dem Ausgangsfeld steht und „hier ist Bau?“ dort meldet.",
+        "answer": "Weil Nutrotto erst am Ausgang auf dem Feld „Bau“ steht.",
         "distractors": [
           "Weil der Eingang des Baus nur mit der Riegelrübe geöffnet wird.",
-          "Weil Nutrotto vor dem Bau eine Karotte sammelt."
+          "Weil Nutrotto vor dem Bau erst eine Karotte sammeln muss."
         ],
         "explanation": "Der Sensor „hier ist Bau?“ meldet das Baufeld. Nach dem Schritt in den Bau steht Nutrotto aber schon am Ausgang; deshalb wird der Zähler dort erhöht.",
         "misconception": "Der Bau wird am Eingang gezählt; der Schritt durch den Bau endet aber erst am Ausgang."
@@ -802,7 +834,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "jungtier-ringlauf",
       "title": "Der Rundweg",
-      "description": "Bringe alle Jungtiere ins Nest und bleibe dort stehen. Nutrotto startet auf dem Rundweg; Start und Form sind jedes Mal anders. An jeder Ecke geht es nach rechts weiter. Auf den Rücken passen 3 Jungtiere. Zu Beginn steht in „gesamt“, wie viele Jungtiere es gibt (3 bis 7). „abgelegt“ zählt die Jungtiere im Nest: Beim Ablegen kommt die Zahl der Jungtiere auf dem Rücken dazu, nicht nur 1.",
+      "description": "Bringe alle Jungtiere ins Nest und bleibe dort stehen; an jeder Ecke geht es rechts weiter, und 3 passen auf den Rücken. In „gesamt“ steht, wie viele Jungtiere es gibt. Zähle in „abgelegt“ mit, wie viele schon im Nest sind.",
       "concept": "Die Variable „abgelegt“ merkt sich den Fortschritt über mehrere Umrundungen; der Rückenplatz begrenzt jede Fahrt.",
       "difficulty": 4,
       "blocks": [
@@ -937,8 +969,10 @@ export const kapitel7bis9: KursLevel[] = [
       "requirements": {
         "types": [
           "while",
-          "if",
-          "set"
+          "if"
+        ],
+        "tragend": [
+          "change"
         ],
         "authoredCases": true
       },
@@ -960,12 +994,98 @@ export const kapitel7bis9: KursLevel[] = [
   },
   {
     "kapitel": 7,
+    "doc": {
+      "format": 1,
+      "welt": "garten",
+      "id": "wasser-oder-fels",
+      "title": "Wasser oder Fels",
+      "description": "An jeder Ecke auf dem Weg zur Fahne liegt mal Wasser, mal ein Fels vor dir, und es geht rechts weiter. Prüfe beides in einer Bedingung: Dreh dich, wenn vorne Wasser oder ein Fels ist.",
+      "concept": "Mit „oder“ genügt es, wenn eine der beiden Prüfungen wahr ist.",
+      "difficulty": 2,
+      "blocks": [
+        "move",
+        "right",
+        "senseAhead",
+        "rock",
+        "if",
+        "while",
+        "logic",
+        "senseHere",
+        "build"
+      ],
+      "solution": "while not am_ziel():\n    if wasser_vorne() or fels_vorne():\n        rechts()\n    vorwaerts()",
+      "tips": [
+        "Was liegt an den Ecken vor Nutrotto, und ist es immer dasselbe?",
+        "Beide Fälle verlangen dieselbe Drehung. Verbinde die zwei Prüfungen mit „oder“.",
+        "Setze in die Wiederholung zuerst einen „wenn“-Block mit „Wasser vorne oder Fels vorne“, darunter „vorwärts“."
+      ],
+      "runden": [
+        {
+          "name": "Erst Fels, dann Wasser",
+          "karte": [
+            "~~~~~~~",
+            "~>..#~~",
+            "~~~.~~~",
+            "~F..~~~",
+            "~~~~~~~"
+          ]
+        },
+        {
+          "name": "Erst Wasser, dann Fels",
+          "karte": [
+            "~~~~~~~",
+            "~>...~~",
+            "~~~~.~~",
+            "~~~~.~~",
+            "~~F..~~",
+            "~~~~#~~",
+            "~~~~~~~"
+          ]
+        },
+        {
+          "name": "Drei Ecken",
+          "karte": [
+            "~~~~~~~",
+            "~>...#~",
+            "~F~~.~~",
+            "#....~~",
+            "~~~~~~~"
+          ]
+        }
+      ],
+      "rolle": "transfer",
+      "requirements": {
+        "types": [
+          "while",
+          "if",
+          "logic"
+        ],
+        "authoredCases": true
+      },
+      "version": 1,
+      "check": {
+        "prompt": "Wann ist „Wasser vorne oder Fels vorne“ wahr?",
+        "answer": "Sobald mindestens eine der beiden Prüfungen wahr ist.",
+        "distractors": [
+          "Nur wenn Wasser und Fels gleichzeitig vor Nutrotto liegen.",
+          "Nur bei der Prüfung, die im Block zuerst steht, also bei Wasser."
+        ],
+        "explanation": "„oder“ verlangt nur eine wahre Prüfung. An einer Ecke ist entweder Wasser oder ein Fels vorne, beides führt zur selben Drehung.",
+        "misconception": "„oder“ wird wie „und“ gelesen."
+      },
+      "zufall": {
+        "generator": "runden.auswahl"
+      }
+    }
+  },
+  {
+    "kapitel": 7,
     "knobel": true,
     "doc": {
       "format": 1,
       "id": "zwei-bedingungen",
       "title": "Nur solange Bedarf besteht",
-      "description": "Gehe bis zur Fahne; Nutrotto startet links und schaut nach rechts. Am Weg liegen drei Karotten. Sammle nur dann eine Karotte, wenn vor Nutrotto eine liegt und „anzahl“ noch kleiner als „bedarf“ ist. Zu Beginn steht in „bedarf“ eine Zahl von 0 bis 8. Gib am Ende „rest“ aus: „bedarf“ minus „anzahl“; reicht die Zahl der Karotten am Weg nicht, ist „rest“ größer als 0.",
+      "description": "Gehe zur Fahne und sammle so viele Karotten, wie in „bedarf“ steht, aber nicht mehr; am Weg liegen drei. Zähle in „anzahl“ mit. Gib am Ende aus, wie viele Karotten noch fehlen (bedarf minus anzahl).",
       "concept": "Sensor und Zahl werden mit „und“ verknüpft: Es wird nur gesammelt, solange Bedarf besteht.",
       "difficulty": 2,
       "blocks": [
@@ -1002,8 +1122,10 @@ export const kapitel7bis9: KursLevel[] = [
         "types": [
           "if",
           "while",
-          "change",
           "write"
+        ],
+        "tragend": [
+          "change"
         ],
         "authoredCases": true
       },
@@ -1028,8 +1150,7 @@ export const kapitel7bis9: KursLevel[] = [
             "collected": 0,
             "variables": {
               "bedarf": 0,
-              "anzahl": 0,
-              "rest": 0
+              "anzahl": 0
             },
             "output": [
               0
@@ -1054,8 +1175,7 @@ export const kapitel7bis9: KursLevel[] = [
             "collected": 2,
             "variables": {
               "bedarf": 2,
-              "anzahl": 2,
-              "rest": 0
+              "anzahl": 2
             },
             "output": [
               0
@@ -1080,8 +1200,7 @@ export const kapitel7bis9: KursLevel[] = [
             "collected": 3,
             "variables": {
               "bedarf": 3,
-              "anzahl": 3,
-              "rest": 0
+              "anzahl": 3
             },
             "output": [
               0
@@ -1106,8 +1225,7 @@ export const kapitel7bis9: KursLevel[] = [
             "collected": 3,
             "variables": {
               "bedarf": 8,
-              "anzahl": 3,
-              "rest": 5
+              "anzahl": 3
             },
             "output": [
               5
@@ -1129,7 +1247,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "schrittbudget",
       "title": "Nicht weiter als erlaubt",
-      "description": "Gehe von links nach rechts, bis vor Nutrotto ein Wasserfeld liegt oder das Budget verbraucht ist, je nachdem, was zuerst eintritt. Zu Beginn steht in „budget“ eine Zahl von 3 bis 5; der Weg ist 2, 4 oder 6 Felder lang. Zähle in „schritte“, wie oft Nutrotto vorwärtsgeht. Eine Fahne gibt es nicht; am Ende steht Nutrotto vor dem Wasserfeld oder hat das Budget genau aufgebraucht.",
+      "description": "Gehe, bis vor Nutrotto Wasser liegt oder das Budget verbraucht ist; eine Fahne gibt es nicht. In „budget“ steht, wie viele Schritte Nutrotto höchstens gehen darf. Zähle in „schritte“, wie oft du vorwärtsgehst.",
       "concept": "Zwei Bedingungen in einer Wiederholung: Der Weg und das Budget müssen beide noch frei sein.",
       "difficulty": 3,
       "blocks": [
@@ -1164,7 +1282,6 @@ export const kapitel7bis9: KursLevel[] = [
             },
             "collected": 0,
             "variables": {
-              "budget": 5,
               "schritte": 2
             }
           }
@@ -1186,7 +1303,6 @@ export const kapitel7bis9: KursLevel[] = [
             },
             "collected": 0,
             "variables": {
-              "budget": 4,
               "schritte": 4
             }
           }
@@ -1208,7 +1324,6 @@ export const kapitel7bis9: KursLevel[] = [
             },
             "collected": 0,
             "variables": {
-              "budget": 3,
               "schritte": 3
             }
           }
@@ -1217,7 +1332,9 @@ export const kapitel7bis9: KursLevel[] = [
       "rolle": "transfer",
       "requirements": {
         "types": [
-          "while",
+          "while"
+        ],
+        "tragend": [
           "change"
         ],
         "authoredCases": true
@@ -1229,7 +1346,7 @@ export const kapitel7bis9: KursLevel[] = [
         "answer": "Weil das Budget nach drei Feldern aufgebraucht ist.",
         "distractors": [
           "Weil nach drei Feldern das Wasserfeld beginnt.",
-          "Weil die Fahne nach drei Feldern erreicht ist."
+          "Weil „budget“ von selbst bei jedem Schritt um 1 kleiner wird."
         ],
         "explanation": "Die Wiederholung prüft beide Bedingungen. Bei Budget 3 endet sie nach drei Feldern, auch wenn der Weg noch weitergeht.",
         "misconception": "Nur eine der beiden Bedingungen wird geprüft; das Budget oder das Wasserfeld wird ignoriert."
@@ -1247,7 +1364,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "ringlauf-unbekannt",
       "title": "Der Rundweg: Einbuchtungen",
-      "description": "Bringe alle Jungtiere ins Nest und bleibe dort stehen. Der Rundweg hat Ecken nach links und rechts; die Form wechselt. Eine Einbuchtung ist eine Ecke, an der es nach links weitergeht. Auf den Rücken passen 3 Jungtiere. In „gesamt“ steht die Zahl der Jungtiere (4 bis 6). „abgelegt“ zählt die Jungtiere im Nest und wächst beim Ablegen um die Zahl auf dem Rücken. Ein Programm löst alle vier Formen.",
+      "description": "Bringe alle Jungtiere ins Nest und bleibe dort stehen; dieser Rundweg hat auch Einbuchtungen, also Ecken nach links. In „gesamt“ steht die Zahl der Jungtiere, auf den Rücken passen 3. Zähle in „abgelegt“ mit; ein Programm löst alle vier Formen.",
       "concept": "An jeder Ecke entscheidet der Sensor „Weg vorne frei“, ob Nutrotto rechts abbiegt oder sich umdreht.",
       "difficulty": 5,
       "blocks": [
@@ -1402,7 +1519,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "mitlaufender-zaehler",
       "title": "Die Nummer des Durchlaufs",
-      "description": "Gehe bis zur Fahne; Nutrotto startet links und schaut nach rechts. Zu Beginn steht in „n“, wie viele Felder der Weg lang ist (3, 4 oder 6). Ein Durchlauf führt die Blöcke im „für“-Block einmal aus; die Zählvariable ist ein Platz mit Namen für die Nummer des Durchlaufs. Gib vor jedem Feld 0, 1, … bis n − 1 aus: Die Zählvariable beginnt bei 0, die Grenze „bis vor n“ zählt nicht mit.",
+      "description": "Der „für“-Block zählt selbst mit: In der Zählvariable steht die Nummer des Durchlaufs. Gib auf dem Weg zur Fahne vor jedem Feld 0, 1, … bis n − 1 aus; „n“ ist die Länge des Wegs.",
       "concept": "Der „für“-Block zählt selbst: Die Zählvariable hat in jedem Durchlauf den nächsten Wert.",
       "difficulty": 2,
       "blocks": [
@@ -1415,7 +1532,7 @@ export const kapitel7bis9: KursLevel[] = [
       "tips": [
         "Welche Zahl steht im ersten Durchlauf in der Zählvariable?",
         "Die Zählvariable beginnt bei 0 und wird vor jedem Durchlauf um 1 größer. Die Ausgabe soll genau diesen Wert zeigen.",
-        "Setze den Wert nach „von“ im „für“-Block auf 0."
+        "Setze in den „für“-Block zuerst die Ausgabe der Zählvariable."
       ],
       "runden": [
         {
@@ -1497,6 +1614,9 @@ export const kapitel7bis9: KursLevel[] = [
           "for",
           "write"
         ],
+        "tragend": [
+          "for"
+        ],
         "authoredCases": true
       },
       "starter": "for i in range(0, n):\n    pass",
@@ -1523,7 +1643,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "jungtiere-mit-nummern",
       "title": "Die Jungtiere bekommen Nummern",
-      "description": "Bringe alle Jungtiere ins Nest am Ende des Wegs. Nutrotto startet links und schaut nach rechts. Zu Beginn steht in „n“, wie viele Jungtiere am Weg sitzen (2 oder 3). Gib vor jedem Sammeln die Nummer des Jungtiers aus: 1, 2, … bis n. Nutze den „für“-Block und beginne die Zählvariable bei 1.",
+      "description": "Bringe alle Jungtiere ins Nest; in „n“ steht, wie viele am Weg sitzen. Gib mit dem „für“-Block vor jedem Sammeln die Nummer des Jungtiers aus, von 1 bis n.",
       "concept": "Die Zählvariable liefert die Nummer: Sie beginnt bei 1 und läuft bis n.",
       "difficulty": 2,
       "blocks": [
@@ -1613,7 +1733,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "countdown-am-steg",
       "title": "Countdown bis zur Fahne",
-      "description": "Gehe bis zur Fahne. Nutrotto startet links und schaut nach rechts. Zu Beginn steht in „n“, wie viele Felder Nutrotto bis zur Fahne geht (3 oder 5). Gib vor jedem Feld eine Zahl aus: zuerst n, dann n − 1, zuletzt 1. Nutze den „für“-Block und trage bei „in Schritten von“ die Zahl −1 ein; die Zählvariable beginnt bei n, die Grenze 0 zählt nicht mit.",
+      "description": "Gehe zur Fahne, „n“ Felder weit, und gib vor jedem Feld eine Zahl aus: erst n, dann n − 1, zuletzt 1. Im „für“-Block zählst du mit „in Schritten von“ −1 rückwärts, die Grenze 0 zählt nicht mit.",
       "concept": "Rückwärts zählen: Der „für“-Block läuft von n bis vor 0 in Schritten von −1.",
       "difficulty": 2,
       "blocks": [
@@ -1707,7 +1827,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "jede-zweite-karotte",
       "title": "Jede zweite Karotte",
-      "description": "Gehe zur Fahne und sammle nur die Karotten mit geraden Nummern: die 2., 4., 6. …, von Nutrotto aus gezählt. Zu Beginn steht in „n“, wie viele Karotten am Weg liegen (6 oder 7). Die anderen Karotten zählen nicht. Zum Beispiel bleibt bei 6 ÷ 2 kein Rest.",
+      "description": "Gehe zur Fahne und sammle nur die Karotten mit geraden Nummern, also die 2., 4., 6. und so weiter. In „n“ steht, wie viele Karotten am Weg liegen: 4, 7 oder 9.",
       "concept": "Die Zählvariable entscheidet mit: Nur bei geraden Nummern wird gesammelt.",
       "difficulty": 3,
       "blocks": [
@@ -1727,21 +1847,21 @@ export const kapitel7bis9: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Sechs Karotten",
+          "name": "Vier Karotten",
           "karte": [
-            "~~~~~~~~~~",
-            "~>kkkkkkF~",
-            "~~~~~~~~~~"
+            "~~~~~~~~",
+            "~>kkkkF~",
+            "~~~~~~~~"
           ],
           "startwerte": {
-            "n": 6
+            "n": 4
           },
           "erwartet": {
             "position": {
-              "x": 8,
+              "x": 6,
               "z": 1
             },
-            "collected": 3,
+            "collected": 2,
             "collectedPoints": [
               {
                 "x": 3,
@@ -1749,10 +1869,6 @@ export const kapitel7bis9: KursLevel[] = [
               },
               {
                 "x": 5,
-                "z": 1
-              },
-              {
-                "x": 7,
                 "z": 1
               }
             ]
@@ -1789,6 +1905,42 @@ export const kapitel7bis9: KursLevel[] = [
               }
             ]
           }
+        },
+        {
+          "name": "Neun Karotten",
+          "karte": [
+            "~~~~~~~~~~~~~",
+            "~>kkkkkkkkkF~",
+            "~~~~~~~~~~~~~"
+          ],
+          "startwerte": {
+            "n": 9
+          },
+          "erwartet": {
+            "position": {
+              "x": 11,
+              "z": 1
+            },
+            "collected": 4,
+            "collectedPoints": [
+              {
+                "x": 3,
+                "z": 1
+              },
+              {
+                "x": 5,
+                "z": 1
+              },
+              {
+                "x": 7,
+                "z": 1
+              },
+              {
+                "x": 9,
+                "z": 1
+              }
+            ]
+          }
         }
       ],
       "requirements": {
@@ -1796,6 +1948,9 @@ export const kapitel7bis9: KursLevel[] = [
           "for",
           "if",
           "math"
+        ],
+        "tragend": [
+          "for"
         ],
         "authoredCases": true
       },
@@ -1822,7 +1977,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "erst-oben-dann-unten",
       "title": "Die Terrasse",
-      "description": "Sammle alle Karotten und gehe zur Fahne. Nutrotto startet oben links auf der Terrasse und schaut nach rechts. Oben liegen n Karotten, unten n + 1. Zwischen den Ebenen liegt eine Kante: Mit „vorwärts“ hüpft Nutrotto eine Stufe hinunter; hinauf kommt Nutrotto nicht mehr. Die Fahne steht unten links; höchstens 14 Blöcke.",
+      "description": "Sammle alle Karotten und gehe zur Fahne; oben liegen n Karotten, unten n + 1. An der Kante hüpft Nutrotto mit „vorwärts“ hinunter und kommt nicht wieder hinauf. Nutze höchstens 14 Blöcke.",
       "concept": "Erst oben ernten, dann hinunterhüpfen; die Einbahn zwingt zur richtigen Reihenfolge.",
       "difficulty": 3,
       "blocks": [
@@ -1891,22 +2046,19 @@ export const kapitel7bis9: KursLevel[] = [
         }
       ],
       "requirements": {
-        "types": [
-          "for"
-        ],
         "maxBlocks": 14,
         "authoredCases": true
       },
       "version": 1,
       "check": {
-        "prompt": "Warum muss Nutrotto zuerst die obere Terrasse ernten?",
-        "answer": "Weil Nutrotto nach dem Hinunterhüpfen nicht wieder hinaufkommt.",
+        "prompt": "Wie oft läuft „für i von 0 bis vor n“ bei n = 3?",
+        "answer": "Dreimal, mit i = 0, 1 und 2.",
         "distractors": [
-          "Weil die Fahne oben auf der Terrasse steht.",
-          "Weil unten mehr Karotten als oben liegen."
+          "Viermal, mit i = 0, 1, 2 und 3.",
+          "Zweimal, mit i = 1 und 2."
         ],
-        "explanation": "Die Kante ist eine Einbahn nach unten. Wer zu früh hüpft, lässt die oberen Karotten liegen und kann nicht zurück.",
-        "misconception": "Es wird der kürzeste Weg zur Fahne genommen; die obere Reihe bleibt ungeerntet."
+        "explanation": "Die Zählvariable beginnt bei 0, und die Grenze 3 zählt nicht mit. Das sind die drei Werte 0, 1 und 2.",
+        "misconception": "Die Grenze wird als letzter Wert mitgezählt."
       },
       "zufall": {
         "generator": "runden.auswahl"
@@ -1920,7 +2072,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "kante-und-wand",
       "title": "Kante und Wand",
-      "description": "Sammle alle Karotten auf der Terrasse und gehe bis an die Wand; Nutrotto startet in der Mitte und schaut nach rechts. Der Block „vorne ist Kante?“ meldet, dass vor Nutrotto eine Stufe tiefer liegt; „vorne ist Wand?“ meldet, dass vor Nutrotto eine Stufe höher liegt. „Weg vorne frei“ ist an der Kante auch wahr. Die Terrasse ist 6 bis 10 Felder lang. Es gibt keine Fahne.",
+      "description": "Sammle alle Karotten auf der Terrasse und gehe bis an die Wand; du startest in der Mitte, eine Fahne gibt es nicht. „vorne ist Kante?“ meldet eine Stufe nach unten, „vorne ist Wand?“ eine Stufe nach oben. An der Kante ist auch „Weg frei“ wahr.",
       "concept": "Kante und Wand sind zwei verschiedene Sensoren; „Weg vorne frei“ reicht hier nicht.",
       "difficulty": 3,
       "blocks": [
@@ -2031,7 +2183,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "rampe-nur-von-vorne",
       "title": "Die Rampe",
-      "description": "Gehe zur Fahne oben. Nutrotto startet unten links und schaut nach rechts. Oben liegen n + 2 Karotten (n ist 2 oder 4); Nutrotto nimmt nur die ersten n mit und gibt ihre Nummern 1 bis n aus. Die Riegelrübe liegt ein Feld vor Nutrotto; frisst Nutrotto sie, kippt das zugehörige Steintor als Rampe um. Auf die Rampe kommt Nutrotto nur von vorne, nie von der Seite.",
+      "description": "Gehe zur Fahne oben: Friss die Riegelrübe, dann kippt das Steintor zur Rampe, die du nur von vorne betreten kannst. Oben nimmst du nur die ersten n Karotten mit und gibst ihre Nummern 1 bis n aus.",
       "concept": "Die Riegelrübe macht das Steintor zur Rampe; die Zählschleife nimmt genau n Karotten.",
       "difficulty": 3,
       "blocks": [
@@ -2149,18 +2301,21 @@ export const kapitel7bis9: KursLevel[] = [
           "for",
           "write"
         ],
+        "tragend": [
+          "for"
+        ],
         "authoredCases": true
       },
       "version": 1,
       "check": {
-        "prompt": "Warum kommt Nutrotto nicht von der Seite auf die obere Terrasse?",
-        "answer": "Weil die Terrasse dort eine Wand ist und nur die Rampe hinaufführt.",
+        "prompt": "Welche Nummern gibt „für i von 1 bis vor n + 1“ bei n = 4 aus?",
+        "answer": "1, 2, 3, 4",
         "distractors": [
-          "Weil die Rampe nur von der Seite betreten werden darf.",
-          "Weil Nutrotto auf der unteren Terrasse die Fahne verfehlt."
+          "1, 2, 3",
+          "1, 2, 3, 4, 5"
         ],
-        "explanation": "Die Terrasse ist an der Seite eine Wand. Das Steintor kippt erst durch die Riegelrübe zur Rampe; sie ist der einzige Übergang nach oben.",
-        "misconception": "Die Rampe wird von der Seite betreten; der Anlauf von unten fehlt."
+        "explanation": "Die Grenze ist n + 1 = 5 und zählt nicht mit. Die letzte Nummer ist deshalb 4.",
+        "misconception": "Die Grenze wird mitgezählt oder das „+ 1“ übersehen."
       },
       "zufall": {
         "generator": "runden.auswahl"
@@ -2174,7 +2329,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "terrassen-ernte",
       "title": "Aufzug, Ernte, Rutschpartie",
-      "description": "Sammle alle Karotten und erreiche die Fahne oben rechts; Nutrotto startet unten links mit Blick nach rechts. Zu Beginn steht in „n“, wie viele Karotten je Ebene liegen (4 oder 6). Gib vor jedem Sammeln die Nummer aus: 1 bis n, auf jeder Ebene neu. Unten führt ein Bau nach oben, der Ausgang öffnet sich nach rechts; am Ende rutscht Nutrotto über das Eis an der Kante zur Fahne. Höchstens 7 Blöcke.",
+      "description": "Sammle alle Karotten und erreiche die Fahne oben; jede Ebene hat „n“ Karotten. Gib vor jedem Sammeln die Nummer aus, auf jeder Ebene neu von 1 bis n. Der Bau führt hinauf, das Eis an der Kante zur Fahne; höchstens 7 Blöcke.",
       "concept": "Zwei gleiche Zählschleifen in zwei Ebenen; die Nummer kommt aus der Zählvariable.",
       "difficulty": 4,
       "blocks": [
@@ -2322,7 +2477,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "gestuftes-feld",
       "title": "Der Stufengarten",
-      "description": "Ernte die Reihen und erreiche die Fahne. Nutrotto startet oben links und schaut nach rechts. Zu Beginn steht in „n“, wie viele Reihen es gibt (3 oder 4). Die erste Reihe hat 1 Karotte, die zweite 2, und so weiter; die n-te Reihe hat n Karotten. Zwischen den Reihen liegt eine freie Zeile; die Fahne steht unten links.",
+      "description": "Ernte alle „n“ Reihen und erreiche die Fahne. Reihe 1 hat 1 Karotte, Reihe 2 hat 2 und so weiter; dazwischen liegt eine freie Zeile.",
       "concept": "Die Zählvariable der äußeren Schleife ist die Länge der inneren Reihe.",
       "difficulty": 3,
       "blocks": [
@@ -2382,8 +2537,11 @@ export const kapitel7bis9: KursLevel[] = [
       "rolle": "transfer",
       "requirements": {
         "types": [
-          "for",
-          "repeat"
+          "for"
+        ],
+        "nested": true,
+        "tragend": [
+          "for"
         ],
         "authoredCases": true
       },
@@ -2416,7 +2574,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "wachsende-spirale",
       "title": "Eine Spirale nach außen",
-      "description": "Laufe alle Wegfelder der Spirale ab und erreiche die Fahne. Nutrotto startet in der Mitte und schaut nach rechts. Zu Beginn steht in „n“, wie viele Teilstücke die Spirale hat (4 oder 6). Das erste Teilstück ist 1 Feld lang; jedes folgende ist ein Feld länger. Die Fahne liegt am Ende; nutze höchstens 4 Blöcke.",
+      "description": "Laufe die Spirale von innen nach außen ab bis zur Fahne; sie hat „n“ Teilstücke. Das erste ist 1 Feld lang, jedes folgende ein Feld länger. Nutze höchstens 4 Blöcke.",
       "concept": "Die Zählvariable ist zugleich die Schrittzahl des Teilstücks; eine innere Schleife läuft i-mal.",
       "difficulty": 4,
       "blocks": [
@@ -2620,11 +2778,11 @@ export const kapitel7bis9: KursLevel[] = [
       "rolle": "herausforderung",
       "requirements": {
         "types": [
-          "for",
-          "repeat"
+          "for"
         ],
-        "authoredCases": true,
-        "maxBlocks": 4
+        "nested": true,
+        "maxBlocks": 4,
+        "authoredCases": true
       },
       "version": 1,
       "check": {
@@ -2650,7 +2808,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "hochland",
       "title": "Das Hochland",
-      "description": "Ernte alle sechs Karotten und erreiche die Fahne ganz oben. Nutrotto startet unten links und schaut nach rechts. Unten und in der Mitte liegen je zwei Karotten, oben zwei weitere. Unten versperrt ein Steintor den Weg; erst wenn Nutrotto die Riegelrübe frisst, kippt das Tor als Rampe um. Die Rampe führt in die Mitte, das Eis am rechten Rand zum Bau nach oben; höchstens 28 Blöcke.",
+      "description": "Ernte alle sechs Karotten, je zwei pro Ebene, und erreiche die Fahne ganz oben. Unten kippt ein Steintor zur Rampe, wenn du die Riegelrübe frisst; in der Mitte führen Eis und Bau weiter hinauf. Nutze höchstens 28 Blöcke.",
       "concept": "Alle Mechaniken in der richtigen Reihenfolge: Rübe, Rampe, Eis, Bau und Karotten.",
       "difficulty": 5,
       "blocks": [
@@ -2708,14 +2866,14 @@ export const kapitel7bis9: KursLevel[] = [
       },
       "version": 1,
       "check": {
-        "prompt": "Warum muss Nutrotto zuerst die Riegelrübe fressen?",
-        "answer": "Weil sonst das Steintor den Weg zur Rampe versperrt.",
+        "prompt": "Auf jeder Ebene liegen zwei Karotten. Welcher „für“-Block läuft genau zweimal?",
+        "answer": "„für i von 0 bis vor 2“",
         "distractors": [
-          "Weil die Riegelrübe die Fahne oben öffnet.",
-          "Weil die zwei unteren Karotten sonst nicht erreichbar sind."
+          "„für i von 1 bis vor 2“",
+          "„für i von 0 bis vor 3“"
         ],
-        "explanation": "Das Steintor steht als geschlossene Wand vor der Rampe. Erst die Riegelrübe kippt es um und macht den Aufstieg möglich.",
-        "misconception": "Die Rampe wird ohne Riegelrübe gesucht oder von der Seite betreten."
+        "explanation": "Von 0 bis vor 2 nimmt i die Werte 0 und 1 an. Von 1 bis vor 2 gibt es nur den Wert 1, von 0 bis vor 3 sind es drei Werte.",
+        "misconception": "Um eins verzählt: Die Grenze wird mitgezählt."
       }
     }
   },

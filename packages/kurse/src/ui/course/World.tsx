@@ -88,6 +88,7 @@ import {
 } from "./worldCamera";
 import "./world-camera.css";
 import { SLOW_MOTION } from "../../course/slowMotion";
+import { flagTarget } from "../../course/flag";
 
 type WorldProps = {
   task: Task;
@@ -620,17 +621,11 @@ export default function World({
         });
       });
 
-      const target =
-        task.expected?.position === "start"
-          ? task.start
-          : task.expected?.position &&
-              typeof task.expected.position === "object"
-            ? task.expected.position
-            : task.goal;
+      const target = flagTarget(task);
       const flagRig = build(ASSETS.flag)(kit, {});
       const destination = flagRig.group;
-      destination.visible = task.expected?.position !== false;
-      setAside(flagRig, target, "flag");
+      destination.visible = !!target;
+      setAside(flagRig, target ?? task.goal, "flag");
       const wind = new WorldWind(reedStems, flagRig.cloths);
 
       const nutria = buildNutrotto();
@@ -1278,17 +1273,8 @@ export default function World({
                   ) &&
                   !state.collected.includes(key) &&
                   !crushed;
-                const target =
-                  task.expected?.position === "start"
-                    ? task.start
-                    : task.expected?.position &&
-                        typeof task.expected.position === "object"
-                      ? task.expected.position
-                      : task.goal;
-                const goal =
-                  task.expected?.position !== false &&
-                  target.x === x &&
-                  target.z === z;
+                const target = flagTarget(task);
+                const goal = target?.x === x && target.z === z;
                 const nutria = nutriaCell(task, state, x, z);
                 const label = here
                   ? `${figurName(figur)}, Blick nach ${facing}`
