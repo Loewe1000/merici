@@ -55,6 +55,7 @@ import { mcpAccessRoutes, mcpAdminRoutes } from "@schule/kern/server/mcp/http.ts
 import { folderRoutes } from "@schule/kern/server/folders.ts";
 import { lernstandRoutes } from "./lernstand-routes.ts";
 import { myRoundsRoutes } from "@schule/kern/server/my-rounds.ts";
+import { indexNewResult } from "@schule/luecken/server/fehler.ts";
 import { cachedJson, cachedKidJson, classTag, userTag } from "@schule/kern/server/cache.ts";
 import { homeCardRoutes } from "@schule/kern/server/home-cards.ts";
 import { adminSchoolRoutes } from "@schule/kern/server/admin-school.ts";
@@ -1206,6 +1207,8 @@ export function apiRoutes(deps: ApiDeps) {
       if (roundKey) run(db, "UPDATE results SET response_json = ? WHERE id = ?", JSON.stringify(answer), resultId);
       return answer;
     });
+    // Häufige Fehler der Klasse: falsche Eingaben gleich mitzählen
+    if (logJson && resultId) indexNewResult(db, resultId, JSON.parse(logJson), now);
     afterRoundSaved(db, catalog, user.id, now);
     return c.json(saved);
   });
@@ -1325,7 +1328,7 @@ export function apiRoutes(deps: ApiDeps) {
   app.route("/admin", mcpAdminRoutes({ db, config }));
 
   // Lernstand kapitelweise, Seite eines Kindes, „Mein Fortschritt“, Export (server/lernstand-routes.ts)
-  app.route("/", lernstandRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [] }));
+  app.route("/", lernstandRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], secret }));
   app.route("/", myRoundsRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [] })); // Kinder: „Fehler und Runden“
   app.route("/", challengeRoutes({ db, catalog, demo: config.demoMode }));
   app.route("/", duelRoutes({ db, catalog, demo: config.demoMode }));

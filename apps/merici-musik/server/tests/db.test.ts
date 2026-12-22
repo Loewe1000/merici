@@ -7,16 +7,16 @@ import os from "node:os";
 import path from "node:path";
 import { get, getMeta, migrate, openDatabase, run, SCHEMA_VERSION, setMeta, all } from "../db.ts";
 
-test("frische Datenbank steht auf Schema 6 und enthält die Tabellen der Plattform", () => {
+test("frische Datenbank steht auf Schema 7 und enthält die Tabellen der Plattform", () => {
   const db = openDatabase(":memory:");
-  assert.equal(SCHEMA_VERSION, 6);
+  assert.equal(SCHEMA_VERSION, 7);
   assert.equal(getMeta(db, "schema_version"), String(SCHEMA_VERSION));
   const tables = new Set(all<{ name: string }>(db, "SELECT name FROM sqlite_master WHERE type = 'table'").map((row) => row.name));
-  for (const name of ["users", "classes", "memberships", "local_logins", "auth_audit", "assignments", "results", "block_states", "user_roles", "paused_rounds", "school_holidays", "mcp_tokens", "challenges", "challenge_teams", "challenge_members", "class_challenge_prefs", "duels", "duel_classes", "teacher_rights", "task_reviews", "task_review_samples", "task_review_log"]) {
+  for (const name of ["users", "classes", "memberships", "local_logins", "auth_audit", "assignments", "results", "input_errors", "block_states", "user_roles", "paused_rounds", "school_holidays", "mcp_tokens", "challenges", "challenge_teams", "challenge_members", "class_challenge_prefs", "duels", "duel_classes", "teacher_rights", "task_reviews", "task_review_samples", "task_review_log"]) {
     assert.ok(tables.has(name), name);
   }
   // gestrichene Funktionen und Kurse haben keine Tabellen
-  for (const name of ["input_errors", "workshop_blocks", "ai_usage", "builtin_text_fixes", "course_progress", "course_attempts"]) {
+  for (const name of ["workshop_blocks", "ai_usage", "builtin_text_fixes", "course_progress", "course_attempts"]) {
     assert.ok(!tables.has(name), name);
   }
   const classCols = all<{ name: string }>(db, "PRAGMA table_info(classes)").map((c) => c.name);

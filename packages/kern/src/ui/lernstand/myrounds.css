@@ -33,7 +33,7 @@
 .mr-own > h4 .muted { font-weight: 400; font-size: .9rem; margin-left: 4px; }
 .mr-example { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
 /* Platz für das ✕ an der Ecke eines falschen Feldes (overflow-x schneidet sonst ab) */
-.mr-example > .review-content { max-width: 100%; padding: 12px 14px 6px 2px; }
+.mr-example > .review-content { width: 100%; box-sizing: border-box; padding: 12px 14px 6px 2px; }
 .mr-example-task { font-weight: 650; }
 .mr-example-solution { width: 100%; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
 .mr-example-solution h4 { margin: 0 0 6px; color: var(--good-strong); }

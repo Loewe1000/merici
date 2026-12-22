@@ -12,6 +12,7 @@ import { assignableClasses, useDistribute } from "@schule/kern/src/ui/assign/use
 import { useClassShortNames } from "@schule/kern/src/ui/kidNames";
 import { Empty } from "@schule/kern/src/ui/layout";
 import { hereHash } from "@schule/kern/src/ui/classBack";
+import { hasLevels } from "@app/src/ui/LevelChoice";
 import { href, navigate, type StudentFrom } from "@app/src/ui/router";
 import { Select } from "@schule/kern/src/ui/Select";
 import { lernstandApi } from "@schule/kern/src/ui/lernstand/api";
@@ -150,7 +151,7 @@ export function ErrorItem({ classId, group, open, onToggle, kidName, kidFrom, on
   /** „Übung ansehen ›“ (nicht auf der Übungs-Ebene, dort steht der Knopf schon im Kopf) */ blockLink?: boolean }) {
   return (
     <ErrorEntry id={`lse-${group.id}`} open={open} onToggle={onToggle} title={group.code ? `„${group.tag}“` : group.tag}
-      sub={`${showBlock ? `${group.blockTitle} · ` : ""}Stufe ${LEVEL_NAME[group.level]}${showBlock ? ` · ${group.place}` : ""}`}
+      sub={`${showBlock ? `${group.blockTitle} · ` : ""}${hasLevels(group.blockId) ? `Stufe ${LEVEL_NAME[group.level]}` : ""}${showBlock ? `${hasLevels(group.blockId) ? " · " : ""}${group.place}` : ""}`}
       count={`${errorKidsWord(group.kids.length)} · ${group.count}-mal`}>
       {group.rule && <p className="ls-mistake-rule">{group.rule}</p>}
       {!group.code && <p className="ls-mistake-rule">Zu dieser Eingabe hat die App keine eigene Rückmeldung.</p>}
@@ -166,7 +167,7 @@ export function ErrorItem({ classId, group, open, onToggle, kidName, kidFrom, on
           <li key={kid.id}><a href={href.teacherStudent(classId, kid.id, "kapitel", "alle", { from: kidFrom })} title={`${kid.name} · ${kid.count}-mal`}>{kidName(kid.id) ?? kid.name} <ChevronRight size={15} aria-hidden="true" /></a></li>
         ))}
       </ul>
-      <p className="muted small-print">Zuletzt {dayText(group.lastAt)}{group.example ? ` · Beispiel aus dem Aufgabengenerator${group.code ? "" : " bzw. von einer Schüler:in"}` : ""}.</p>
+      <p className="muted small-print">Zuletzt {dayText(group.lastAt)}{group.example ? ` · ${group.example.own ? "Beispiel von einer Schüler:in" : "Beispiel aus dem Aufgabengenerator"}` : ""}.</p>
       {(blockLink || onPractice) && (
         <div className="lse-actions">
           {blockLink && <a className="button secondary small" href={href.block(group.blockId, hereHash())}><Eye size={16} aria-hidden="true" /> Übung ansehen ›</a>}

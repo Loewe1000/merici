@@ -4,11 +4,11 @@
 import { AbmeldenEintraege, type Abmelder } from "@schule/kern/src/ui/AbmeldenEintraege";
 import { useUebersichtVerfuegbar } from "@schule/kern/src/ui/uebersicht/UebersichtSeite";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Award, CalendarDays, Check, Eye, Hammer, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers, ListChecks, ListOrdered, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2, TriangleAlert, Upload, Users, Download, ClipboardList, Trophy, Bell, BookOpen, KeyRound, UserRound, LayoutGrid } from "lucide-react";
+import { Award, CalendarDays, Check, Eye, Hammer, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers, ListChecks, ListOrdered, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2, TriangleAlert, Upload, Users, ClipboardList, Trophy, Bell, BookOpen, KeyRound, UserRound, LayoutGrid } from "lucide-react";
 import { MailSettingsDialog } from "@schule/kern/src/ui/MailSettings";
 import { LoginCodesDialog } from "@schule/kern/src/ui/LoginCodes";
 import { startUrl } from "@schule/kern/src/shared/start";
-import { exportUrls } from "@schule/kern/src/ui/lernstand/api";
+import { ClassCodesLink } from "@schule/kern/src/ui/ClassCodesLink";
 import { LEVEL_LABELS, locateBlock } from "../content";
 import { hasLevels } from "./LevelChoice";
 import type { Assignment, ClassAccess, ClassGroupSummary, ClassInfo, ClassProgress, ClassSharing, PausedBy, StudentInfo, User } from "../shared/api-types";
@@ -1275,12 +1275,7 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
             <span className="muted small-print">für Kinder ohne IServ-Zugang</span>
           </p>
         )}
-        {studentCount > 0 && (
-          <p className="muted small-print">
-            <a href={exportUrls.classCodes(classInfo.id)} download><Download size={15} aria-hidden="true" /> Liste mit Codes herunterladen</a>
-            {" "}(Name und Code je Schüler:in. Der Code bleibt für jedes Kind gleich, deshalb ist die Liste auch ohne Namen nicht anonym.)
-          </p>
-        )}
+        {studentCount > 0 && <ClassCodesLink classId={classInfo.id} />}
       </SettingsRow>
 
       <SettingsRow label="Challenges">

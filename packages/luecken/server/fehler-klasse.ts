@@ -6,13 +6,13 @@
 
 import crypto from "node:crypto";
 import type { ClassErrorGroup, ClassErrorList, ClassErrorScope, LsRange } from "@app/src/shared/lernstand.ts";
-import type { Level } from "@app/src/content/types.ts";
+import type { Level } from "../src/content/types.ts";
 import { all, type Db } from "@app/server/db.ts";
 import type { BlockCatalog } from "@app/server/blocks.ts";
 import { loadExample, syncInputErrors } from "./fehler.ts";
 import { addDays, classChapters, roundsOf, startIso, teacherTag, type Ctx } from "@app/server/lernstand.ts";
 import { inputText, taskShort } from "@app/server/mcp/tasktext.ts";
-import type { TaskLog } from "@app/src/shared/api-types.ts";
+import type { LueckenLog as TaskLog } from "../src/shared/logs.ts";
 
 /** Eingabe ohne Fehlerart erst ab so vielen Kindern zeigen */
 const MIN_KIDS_UNCODED = 2;
@@ -126,11 +126,13 @@ export function classErrors(ctx: Ctx, catalog: BlockCatalog, range: LsRange, blo
     const known = acc.code ? info.get(`${acc.block}|${acc.code}`) ?? info.get(`|${acc.code}`) : undefined;
     let tag = known?.tag ?? (acc.code ? teacherTag(acc.code, acc.code) : "");
     let ex: ClassErrorGroup["example"] = acc.code && example ? example(acc.block, acc.level, acc.code) : null;
-    if (!acc.code || !ex) {
+    if (!acc.code || !ex || !known) {
       const real = loadExample(db, acc.row.ex, cache);
       const text = real ? inputText(real.gap, real.inputs[acc.row.gap_idx]) : null;
       if (!acc.code) tag = text ? `Eingabe ${text}` : "Eingabe ohne eigene Rückmeldung";
-      if (real && !ex) ex = { task: taskShort(real.task, 420).replace(/\s*\[\d+\]\s*/g, " … "), wrong: text, right: null };
+      // Runde mit sehr vielen Fehlerarten: die Kurzstatistik nennt nicht alle, das Stichwort steht dann in der nachgeholten Prüfung
+      else if (!known && real?.verdict?.status === "error" && real.verdict.tag) tag = teacherTag(acc.code, real.verdict.tag);
+      if (real && !ex) ex = { own: true, task: taskShort(real.task, 420).replace(/\s*\[\d+\]\s*/g, " … "), wrong: text, right: null };
     }
     return {
       id: crypto.createHash("sha1").update(key).digest("hex").slice(0, 16),

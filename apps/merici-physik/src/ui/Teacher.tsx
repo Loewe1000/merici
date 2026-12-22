@@ -8,6 +8,7 @@ import { FreiUebenEinstellung } from "@schule/kern/src/ui/FreiUebenEinstellung";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Award, CalendarDays, Check, Hammer, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers, ListChecks, ListOrdered, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2, TriangleAlert, Upload, Users, Trophy, Bell, Eye, KeyRound, UserRound, LayoutGrid } from "lucide-react";
 import { MailSettingsDialog } from "@schule/kern/src/ui/MailSettings";
+import { ClassCodesLink } from "@schule/kern/src/ui/ClassCodesLink";
 import { LoginCodesDialog } from "@schule/kern/src/ui/LoginCodes";
 import { startUrl } from "@schule/kern/src/shared/start";
 import { LEVEL_LABELS, locateBlock } from "../content";
@@ -1166,6 +1167,7 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
             <span className="muted small-print">für Kinder ohne IServ-Zugang</span>
           </p>
         )}
+        {studentCount > 0 && <ClassCodesLink classId={classInfo.id} />}
       </SettingsRow>
 
       <SettingsRow label="Challenges">

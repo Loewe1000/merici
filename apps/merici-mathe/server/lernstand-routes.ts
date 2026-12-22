@@ -26,6 +26,7 @@ import { classYearStats } from "@schule/kern/server/admin-school.ts";
 import { checkPreviewLimit, classBlockCsv, classChapterCsv, compileTypst, logExport, templatePath, parseTalkOptions, previewKey, renderTalkSheet, slug, studentCsv, talkExample, talkSheetData, talkSheetPreview } from "./export.ts";
 import { taskShort } from "./mcp/tasktext.ts";
 import { classExportData, classWorkbook } from "@schule/kern/server/export-class.ts";
+import { classCodesXlsx } from "@schule/kern/server/class-codes.ts";
 import { buildXlsx } from "@schule/kern/server/xlsx.ts";
 import { pseudonyms } from "./mcp/anon.ts";
 import { classStudentIds } from "./mcp/results.ts";
@@ -205,28 +206,14 @@ export function lernstandRoutes({ db, catalog, builtinSheets, makeTask, secret }
     return c.body(new Uint8Array(file), 200, { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": attachment(name), "Cache-Control": "no-store" });
   });
 
-  // Liste mit Codes: Name und Pseudonym (K-7QX2) je Kind, wie sie der Merici-Zugang für KI-Assistenten nutzt. Die Lehrkraft
-  // trägt z. B. Punkte einer Klassenarbeit daneben ein, löscht die Namensspalte und gibt nur Code und Punkte weiter.
+  // Liste mit Codes (Name und Pseudonym je Kind; Aufbau: packages/kern/server/class-codes.ts)
   app.get("/classes/:id/codes.xlsx", (c) => {
     const { user, classId, ctx } = withClass(c);
     if (!secret) throw new HttpError(500, "Die Codes sind auf diesem Server nicht eingerichtet.");
     const today = localDate(new Date());
     logExport(db, { teacherId: user.id, classId, format: "csv", level: "codes", range: { from: today, to: today, preset: "frei" } });
-    const codes = pseudonyms(secret, classId, classStudentIds(db, classId));
-    const kids = [...ctx.students].sort((a, b) => a.name.localeCompare(b.name, "de"));
-    const file = buildXlsx([{
-      name: "Codes",
-      widths: [32, 12],
-      rows: [
-        [{ v: `Codes der Klasse ${ctx.className}`, s: "title" }],
-        [{ v: "Vor dem Weitergeben die Spalte Name löschen. Der Code bleibt für dieses Kind in dieser Klasse immer gleich.", s: "muted" }],
-        [],
-        [{ v: "Name", s: "head" }, { v: "Code", s: "head" }],
-        ...kids.map((kid) => [kid.name, codes.get(kid.id) ?? ""]),
-      ],
-    }], `Codes ${ctx.className}`);
-    const name = `${slug(ctx.className)}_codes.xlsx`;
-    return c.body(new Uint8Array(file), 200, { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": attachment(name), "Cache-Control": "no-store" });
+    const file = classCodesXlsx(ctx.className, ctx.students, pseudonyms(secret, classId, classStudentIds(db, classId)));
+    return c.body(new Uint8Array(file), 200, { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": attachment(`${slug(ctx.className)}_codes.xlsx`), "Cache-Control": "no-store" });
   });
 
   app.get("/classes/:id/students/:sid/export.csv", (c) => {

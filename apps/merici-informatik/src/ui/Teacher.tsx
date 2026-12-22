@@ -2,11 +2,13 @@
 // Klasse bekommen hat, einmal je Ding: offene Hausaufgaben mit „fehlt: …“, frei zum Üben, vorbei), „Lernstand“
 // (packages/kern/src/ui/lernstand/LernstandTab.tsx, Fachteil in lernstand.app.tsx) und „Einstellungen“ (Unterrichtsstunden, Klassenliste, teilen, Betreuung).
 import { AbmeldenEintraege, type Abmelder } from "@schule/kern/src/ui/AbmeldenEintraege";
+import { HomeworkErrors } from "@schule/luecken/src/ui/lernstand/HomeworkErrors";
 import { useUebersichtVerfuegbar } from "@schule/kern/src/ui/uebersicht/UebersichtSeite";
 import { ChallengePrefs } from "@schule/kern/src/ui/challenge/TeacherChallengePrefs";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Award, CalendarDays, Check, ChevronRight, ClipboardCheck, EyeOff, GraduationCap, Inbox, LayoutDashboard, Settings, Layers, ListChecks, ListOrdered, MessageCircleQuestion, MoreHorizontal, Pencil, Send, Share2, SlidersHorizontal, Sparkles, Target, Trash2, Undo2, TriangleAlert, Upload, Users, Trophy, Bell, Eye, KeyRound, UserRound, LayoutGrid } from "lucide-react";
 import { MailSettingsDialog } from "@schule/kern/src/ui/MailSettings";
+import { ClassCodesLink } from "@schule/kern/src/ui/ClassCodesLink";
 import { LoginCodesDialog } from "@schule/kern/src/ui/LoginCodes";
 import { startUrl } from "@schule/kern/src/shared/start";
 import { LEVEL_LABELS, locateBlock } from "../content";
@@ -398,7 +400,8 @@ function ClassDetail({ classId, tab, sub, world, show, kapitel, chapterPage, toF
       )}
       {!inner && data && tab === "aufgaben" && task?.kind === "assignment" && (() => {
         const item = data.assignments.find((a) => a.id === task.id);
-        return item ? <AssignmentPage classId={classId} item={item} students={data.students} progress={data.progress} /> : <ErrorBox message="Diese Aufgabe gibt es in der Klasse nicht mehr." />;
+        return item ? <AssignmentPage classId={classId} item={item} students={data.students} progress={data.progress}
+          errors={item.blockId ? <HomeworkErrors classId={classId} classes={classes ?? []} assignmentId={item.id} blockId={item.blockId} level={item.level} since={new Date(item.createdAt).toLocaleDateString("sv-SE")} kids={item.recipients ?? undefined} /> : undefined} /> : <ErrorBox message="Diese Aufgabe gibt es in der Klasse nicht mehr." />;
       })()}
       {!inner && data && classInfo && tab === "aufgaben" && !task && (
         <ClassTasks classId={classId} data={data} classInfo={classInfo} canEdit={canEdit} onReload={() => void load()} />
@@ -1082,6 +1085,7 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
             <span className="muted small-print">für Kinder ohne IServ-Zugang</span>
           </p>
         )}
+        {studentCount > 0 && <ClassCodesLink classId={classInfo.id} />}
       </SettingsRow>
 
       <SettingsRow label="Challenges">

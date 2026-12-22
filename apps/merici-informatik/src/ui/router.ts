@@ -9,7 +9,7 @@ export interface EntryRef { s: number; i: number; n: number; blockId: string | n
 
 export type ClassTab = "uebersicht" | "aufgaben" | "lernstand" | "fragen" | "lob" | "einstellungen";
 /** Unter-Reiter des Lernstands: Kapitel (Standard, mit der Kapitelseite …/lernstand/kapitel/:cid) · Schüler:innen · weitere */
-export type LernstandSub = "kapitel" | "kinder" | "kurse";
+export type LernstandSub = "kapitel" | "kinder" | "fehler" | "kurse";
 /** Filter der Kapitelseite (Adresse „…/lernstand/kapitel/:cid?zeigen=schwierig“): alle · nur Schüler:innen mit „noch schwierig“ · nur Übungen mit offener Hausaufgabe */
 export type ChapterFilter = "alle" | "schwierig" | "ha";
 const CHAPTER_FILTERS: readonly string[] = ["schwierig", "ha"];
@@ -51,7 +51,7 @@ export type Route =
   /** Klassenseite mit Reitern Übersicht (Standard, auch die Adresse ohne Reiter) · Aufgaben · Lernstand · Fragen · Lob · Einstellungen – je eigene Adresse */
   /** Lehrkraft: Vorschau „So sieht es ein Kind“ (neutrales Beispielkind dieser Klasse, nur lesen); page: Startseite oder eine Unterseite */
   | { name: "teacherClassPreview"; classId: string; page?: "fortschritt" | "hausaufgaben" | "zum-ueben" | "frei-ueben" | "plan" | "serie" | "hausaufgabe" | "gruppe"; /** Plan, Serie, Hausaufgabe bzw. Hausaufgabe aus mehreren Teilen */ item?: string; /** Hausaufgabe: gewählte Anzahl und Stufe (wie #/zuweisung/…) */ count?: number; level?: Level }
-  | { name: "teacherClass"; classId: string; tab: ClassTab; sub?: LernstandSub; /** Lernstand › Kurse: gewählte Welt */ world?: string; /** Reiter Fragen/Lob: nur dieses Kind */ studentId?: string; /** Schülerliste im Lernstand: gesetzter Filter */ show?: KidListFilter; /** Schülerliste: Kapitelwahl („?kapitel=alle“ oder ein Kapitelschlüssel; sonst das Kapitel im Blick) */ kapitel?: string;
+  | { name: "teacherClass"; classId: string; tab: ClassTab; sub?: LernstandSub; /** Lernstand › Kurse: gewählte Welt */ world?: string; /** Reiter Fragen/Lob: nur dieses Kind */ studentId?: string; /** Schülerliste im Lernstand: gesetzter Filter */ show?: KidListFilter; /** Schülerliste: Kapitelwahl („?kapitel=alle“ oder ein Kapitelschlüssel; sonst das Kapitel im Blick) */ kapitel?: string; /** Häufige Fehler: nur diese Übungen (Warnzahl auf der Startseite) */ blocks?: string[];
       /** Kapitelseite (Tabelle Schüler:innen × Übungen): Kapitel, Filter, offenes Verlauf-Fenster; block = Übungs-Ebene darunter */ chapter?: { key: string; filter: ChapterFilter; history?: HistoryRef; block?: string };
       /** alte Adresse „…/lernstand/raster“ bzw. „…/tabelle“: weiter zur Kapitelseite des Kapitels im Blick */ toFocus?: true;
       /** Kapitelliste: offenes Fenster „Häufiger Fehler“ dieser Übung („?fehler=<blockId>“); Häufige Fehler: offener Eintrag („?offen=<id>“) */ open?: { problem?: string; error?: string } }
@@ -200,8 +200,8 @@ export function parseHash(hash: string): Route {
   // alte Adressen „Raster“/„Tabelle“: leiten zur Kapitelseite des Kapitels im Blick weiter (LernstandTab)
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "lernstand" && (parts[4] === "raster" || parts[4] === "tabelle") && parts.length === 5) return { name: "teacherClass", classId: third, tab: "lernstand", sub: "kapitel", toFocus: true };
   // ohne „Häufige Fehler“ in dieser App: alte Adresse öffnet die Kapitel
-  if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "lernstand" && parts[4] === "fehler" && parts.length === 5) return { name: "teacherClass", classId: third, tab: "lernstand", sub: "kapitel" };
-  if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "lernstand" && (parts[4] === "kinder" || parts[4] === "kapitel") && parts.length === 5) return { name: "teacherClass", classId: third, tab: "lernstand", sub: parts[4] as LernstandSub };
+  if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "lernstand" && parts[4] === "fehler" && parts.length === 5 && (query.get("uebung") || query.get("offen"))) return { name: "teacherClass", classId: third, tab: "lernstand", sub: "fehler", ...(query.get("uebung") ? { blocks: query.get("uebung")!.split(",").filter(Boolean) } : {}), ...(query.get("offen") ? { open: { error: query.get("offen")! } } : {}) };
+  if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "lernstand" && (parts[4] === "kinder" || parts[4] === "fehler" || parts[4] === "kapitel") && parts.length === 5) return { name: "teacherClass", classId: third, tab: "lernstand", sub: parts[4] as LernstandSub };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "kind" && parts[4] && parts.length === 5) return { name: "teacherStudent", classId: third, studentId: parts[4], tab: "kapitel", ...kidExtra };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "kind" && parts[4] && (parts[5] === "fuersgespraech" || parts[5] === "hausaufgaben" || parts[5] === "runden") && parts.length === 6) return { name: "teacherStudent", classId: third, studentId: parts[4], tab: parts[5] as StudentTab, ...kidExtra };
   // alte Adresse des Segments „Überblick“ (heute „Kapitel“)
@@ -344,6 +344,7 @@ export const href = {
   /** Schülerliste im Lernstand mit gesetztem Filter (Lange nicht geübt, Lob fällig) */
   /** kapitel: „alle“ (Alle Kapitel) oder ein Kapitelschlüssel; ohne: das Kapitel im Blick */
   lernstandKids: (id: string, show: KidListFilter = "alle", kapitel?: string | null) => `#/lehrkraft/klasse/${enc(id)}/lernstand/kinder` + queryOf([["zeigen", show === "alle" ? null : show], ["kapitel", kapitel]]),
+  lernstandErrors: (id: string, blockIds: readonly string[] = [], open?: string | null) => `#/lehrkraft/klasse/${enc(id)}/lernstand/fehler${blockIds.length ? "?uebung=" + blockIds.map(enc).join(",") : ""}${open ? (blockIds.length ? "&" : "?") + "offen=" + enc(open) : ""}`,
   lernstand: (id: string, sub: LernstandSub = "kapitel", world?: string) => `#/lehrkraft/klasse/${enc(id)}/lernstand${sub === "kapitel" ? "" : "/" + sub}${sub === "kurse" && world ? "/" + enc(world) : ""}`,
   /** Kapitelliste mit offenem Fenster „Häufiger Fehler“ einer Übung (eigene Adresse: Browser-Zurück schließt es) */
   lernstandProblem: (id: string, blockId: string) => `#/lehrkraft/klasse/${enc(id)}/lernstand?fehler=${enc(blockId)}`,

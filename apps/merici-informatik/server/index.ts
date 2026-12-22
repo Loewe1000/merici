@@ -20,6 +20,7 @@ import { loadBlockCatalog, loadBuiltinSheets, loadTaskFactory, type BlockCatalog
 import type { PracticeSheet } from "../src/shared/api-types.ts";
 import { profil } from "@schule/kern/src/shared/profil.ts";
 import { startMail } from "@schule/kern/server/mail/index.ts";
+import { syncInputErrors } from "@schule/luecken/server/fehler.ts";
 
 const db = openDatabase(config.databasePath);
 const secret = resolveSecret(db, config.sessionSecret);
@@ -90,6 +91,13 @@ function housekeeping() {
 housekeeping();
 const cleanupTimer = setInterval(housekeeping, 60 * 60 * 1000);
 cleanupTimer.unref();
+// Häufige Fehler: ältere Runden im Hintergrund in kleinen Portionen auswerten (20 ms Rechenzeit, dann 300 ms Pause)
+const backfillErrors = () => {
+  let more = false;
+  try { more = syncInputErrors(db, 20); } catch (error) { console.error("[fehler] Nachziehen fehlgeschlagen:", error); }
+  if (more) setTimeout(backfillErrors, 300).unref();
+};
+setTimeout(backfillErrors, 5000).unref();
 // Lösungsprotokolle älter als 120 Tage verdichten (gzip, luecken/server/log-pack.ts): gedrosselt in Portionen (20 ms Rechenzeit,
 // dann 250 ms Pause), nach dem Start und danach alle 6 Stunden; die Ansichten lesen sie unverändert weiter
 const compactOldLogs = () => {

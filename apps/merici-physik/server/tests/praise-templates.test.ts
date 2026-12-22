@@ -106,13 +106,13 @@ test("Vorlagen: zu langer Satz lässt hintere Gründe weg (280 Zeichen), Grund o
   assert.deepEqual(made.used, ["x"]);
   assert.ok(made.text.length <= 280);
   templates.besser = [];
-  assert.equal(composePraise({ reasons: [{ blockId: "@besser", kind: "besser", title: "Runden", titles: ["Runden"] }], templates, name: "A" }).text, "Bei „Runden“ bist du deutlich besser geworden – stark!");
+  assert.equal(composePraise({ reasons: [{ blockId: "@besser", kind: "besser", title: "Runden", titles: ["Runden"] }], templates, name: "A" }).text, "Bei „Runden“ bist du deutlich besser geworden, stark!");
 });
 
 test("praiseSentence: neue Gründe und zusammengefasste Übungen, alte Karten wie bisher", () => {
-  assert.equal(praiseSentence([{ title: "2 Übungen jetzt sicher", kind: "sicher", titles: ["A", "B"] }]), "Bei 2 Übungen bist du jetzt sicher – super!");
-  assert.equal(praiseSentence([{ title: "x", kind: "tage", days: 5 }]), "In den letzten 7 Tagen hast du an 5 Tagen geübt – so bleibt es hängen!");
-  assert.equal(praiseSentence([{ title: "x", kind: "aufgaben", tasks: 61 }]), "Du hast 61 Aufgaben geübt – toll drangeblieben!");
+  assert.equal(praiseSentence([{ title: "2 Übungen jetzt sicher", kind: "sicher", titles: ["A", "B"] }]), "Bei 2 Übungen bist du jetzt sicher, super!");
+  assert.equal(praiseSentence([{ title: "x", kind: "tage", days: 5 }]), "In den letzten 7 Tagen hast du an 5 Tagen geübt, so bleibt es hängen!");
+  assert.equal(praiseSentence([{ title: "x", kind: "aufgaben", tasks: 61 }]), "Du hast 61 Aufgaben geübt, toll drangeblieben!");
   assert.ok(praiseSentence([{ title: "x", kind: "streak", weeks: 6 }]).includes("6 Wochen"));
   assert.equal(groundOfReason({ kind: "fleiss", title: "52 Aufgaben in den letzten 7 Tagen geübt" }), "aufgaben");
   assert.equal(groundOfReason({ kind: "fleiss", title: "an 4 der letzten 7 Tage geübt" }), "tage");

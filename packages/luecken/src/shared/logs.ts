@@ -1,5 +1,5 @@
 // Protokoll einer Lückenaufgabe: jede Prüfung eines Schritts, geöffnete Hilfen, angesehenes Beispiel. Gleich in allen Fächern.
-import type { GapInput, GapVerdict } from "../content/types";
+import type { GapInput, GapVerdict, Task } from "../content/types";
 
 /** Eine abgeschickte Prüfung eines Schritts: was das Kind eingegeben hatte und wie jede Lücke bewertet wurde. */
 export interface CheckLog {
@@ -48,3 +48,6 @@ export interface ExampleLog {
   /** „Noch ein Beispiel“ angesehen */
   again?: boolean;
 }
+
+/** Protokoll einer Aufgabe, wie es die Leser des Servers bekommen (server/log-compat.ts) */
+export interface LueckenLog { task: Task; outcome: string; steps: StepLog[]; example?: ExampleLog; twin?: boolean }

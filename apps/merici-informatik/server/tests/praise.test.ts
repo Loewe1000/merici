@@ -134,17 +134,17 @@ test("Loben: ein Anlass, für den in den letzten 14 Tagen schon eine Karte ging,
 
 test("praiseSentence: Standardsatz aus den Anlässen, Karten ohne Satz lesen ihn auch", () => {
   assert.equal(praiseSentence([]), "");
-  assert.equal(praiseSentence([{ title: "Runden", kind: "sicher" }]), "Bei „Runden“ bist du jetzt sicher – super!");
-  assert.equal(praiseSentence([{ title: "Runden", kind: "besser" }]), "Bei „Runden“ bist du deutlich besser geworden – stark!");
+  assert.equal(praiseSentence([{ title: "Runden", kind: "sicher" }]), "Bei „Runden“ bist du jetzt sicher, super!");
+  assert.equal(praiseSentence([{ title: "Runden", kind: "besser" }]), "Bei „Runden“ bist du deutlich besser geworden, stark!");
   assert.equal(
     praiseSentence([{ title: "A", kind: "sicher" }, { title: "B", kind: "sicher" }, { title: "C", kind: "sicher" }, { title: "D", kind: "besser" }]),
-    "Bei 3 Übungen bist du jetzt sicher – super! Bei „D“ bist du deutlich besser geworden – stark!",
+    "Bei 3 Übungen bist du jetzt sicher, super! Bei „D“ bist du deutlich besser geworden, stark!",
     "mehrere Übungen nur als Anzahl, eine mit Titel",
   );
   const many = Array.from({ length: 12 }, (_, i) => ({ title: "Eine ziemlich lange Übung Nummer " + i, kind: "sicher" as const }));
   assert.ok(praiseSentence(many).length <= 280);
   assert.equal(praiseCardText({ message: "Eigener Satz", reasons: [{ blockId: "a", title: "A", kind: "sicher" }] }), "Eigener Satz");
-  assert.equal(praiseCardText({ message: null, reasons: [{ blockId: "a", title: "A", kind: "sicher" }] }), "Bei „A“ bist du jetzt sicher – super!");
+  assert.equal(praiseCardText({ message: null, reasons: [{ blockId: "a", title: "A", kind: "sicher" }] }), "Bei „A“ bist du jetzt sicher, super!");
 });
 
 test("Loben „viel geübt“: 5 Tage oder 100 Aufgaben in den letzten 7 Tagen, Satz und 14-Tage-Sperre", async () => {
@@ -157,9 +157,9 @@ test("Loben „viel geübt“: 5 Tage oder 100 Aufgaben in den letzten 7 Tagen, 
   assert.equal(diligenceOf(ctxOf([["2026-10-21", 50], ["2026-10-21", 49]]), "k"), null, "99 Aufgaben");
   assert.equal(diligenceOf(ctxOf([["2026-10-21", 50], ["2026-10-21", 52]]), "k"), "102 Aufgaben in den letzten 7 Tagen geübt");
 
-  assert.equal(praiseSentence([{ title: "an 4 der letzten 7 Tage geübt", kind: "fleiss" }]), "In den letzten 7 Tagen hast du an 4 Tagen geübt – so bleibt es hängen!");
-  assert.equal(praiseSentence([{ title: "52 Aufgaben in den letzten 7 Tagen geübt", kind: "fleiss" }]), "Du hast 52 Aufgaben geübt – toll drangeblieben!");
-  assert.equal(praiseSentence([{ title: "A", kind: "sicher" }, { title: "an 3 der letzten 7 Tage geübt", kind: "fleiss" }]), "Bei „A“ bist du jetzt sicher – super! In den letzten 7 Tagen hast du an 3 Tagen geübt – so bleibt es hängen!");
+  assert.equal(praiseSentence([{ title: "an 4 der letzten 7 Tage geübt", kind: "fleiss" }]), "In den letzten 7 Tagen hast du an 4 Tagen geübt, so bleibt es hängen!");
+  assert.equal(praiseSentence([{ title: "52 Aufgaben in den letzten 7 Tagen geübt", kind: "fleiss" }]), "Du hast 52 Aufgaben geübt, toll drangeblieben!");
+  assert.equal(praiseSentence([{ title: "A", kind: "sicher" }, { title: "an 3 der letzten 7 Tage geübt", kind: "fleiss" }]), "Bei „A“ bist du jetzt sicher, super! In den letzten 7 Tagen hast du an 3 Tagen geübt, so bleibt es hängen!");
 
   const w = world();
   run(w.db, "INSERT INTO praise_cards (id, class_id, student_id, teacher_id, reasons_json, motif, created_at) VALUES (?, ?, ?, ?, ?, 'sonne', ?)", crypto.randomUUID(), w.k5a, w.ids.s, w.ids.t,

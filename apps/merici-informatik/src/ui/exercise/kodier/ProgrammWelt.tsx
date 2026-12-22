@@ -41,7 +41,7 @@ export default function ProgrammWelt({ anzeige }: { anzeige: Extract<Anzeige, { 
           ) : (
             <div className="kd-pw__bloecke" inert aria-hidden="true" style={{ height: blockHoehe(programm) }}>
               <Suspense fallback={<span className="kd-klein" role="status">Blöcke laden …</span>}>
-                <BlockPreview program={programm} />
+                <BlockPreview program={programm} nurBild />
               </Suspense>
             </div>
           )}

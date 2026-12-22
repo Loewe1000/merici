@@ -16,8 +16,10 @@
 
 import { Hono, type Context } from "hono";
 import crypto from "node:crypto";
-import type { GapInput, GapVerdict, Level, Task } from "@app/src/content/types.ts";
-import type { InputErrorFilter, InputErrorGroup, InputErrorList, TaskLog } from "@app/src/shared/api-types.ts";
+import type { GapInput, GapVerdict, Level, Task } from "../src/content/types.ts";
+import type { InputErrorFilter, InputErrorGroup, InputErrorList } from "../src/shared/fehler.ts";
+import type { LueckenLog as TaskLog } from "../src/shared/logs.ts";
+// über die App: ihre check.ts meldet die Prüfung der Fach-Bausteine an
 import { checkStep, collectGaps, emptyInput, formatNumber, parseNumber, type AnyGap } from "@app/src/content/check.ts";
 import { mistakeCode } from "@app/src/content/progress.ts";
 import { comboKey, parseComboKey } from "../src/content/methods.ts";
@@ -82,7 +84,7 @@ interface EventRow {
 export function eventsOf(log: unknown, createdAt: string): EventRow[] {
   if (!Array.isArray(log)) return [];
   const out: EventRow[] = [];
-  (readLog(log) ?? []).forEach((entry, taskIdx) => {
+  ((readLog(log) ?? []) as unknown as TaskLog[]).forEach((entry, taskIdx) => {
     if (!entry || typeof entry !== "object" || entry.twin) return;
     const task = entry.task;
     if (!task || typeof task.blockId !== "string" || !Array.isArray(task.steps) || !isLevel(task.level)) return;
@@ -243,7 +245,7 @@ export function loadExample(db: Db, rowid: number, cache: Map<number, TaskLog[] 
   let log = cache.get(ref.result_id);
   if (log === undefined) {
     const row = get<{ log_json: string | null }>(db, "SELECT log_json FROM results WHERE id = ?", ref.result_id);
-    log = parseLog(row?.log_json);
+    log = parseLog(row?.log_json) as unknown as TaskLog[] | null;
     cache.set(ref.result_id, log);
   }
   const entry = log?.[ref.task_idx];

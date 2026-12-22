@@ -52,54 +52,54 @@ export const PRAISE_GROUND_KEYS = ["sicher", "besser", "tage", "aufgaben", "tren
 export type PraiseGround = (typeof PRAISE_GROUND_KEYS)[number];
 export const PRAISE_GROUND_IDS: Record<Exclude<PraiseGround, "allgemein">, string> = { sicher: "@sicher", besser: "@besser", tage: "@tage", aufgaben: "@aufgaben", trend: "@trend", streak: "@streak", kapitel: "@kapitel", dran: "@dran", kapitelsicher: "@kapitelsicher" };
 
-/** Schwellen der Gründe (Server: server/praise.ts, lernstand-rules.ts) – hier nur zur Anzeige */
+/** Schwellen der Gründe (Server: server/praise.ts, lernstand-rules.ts), hier nur zur Anzeige */
 export interface PraiseGroundInfo { key: PraiseGround; label: string; hint: string; placeholders: string[]; defaults: string[] }
 
 /** Text-Bausteine zum Antippen: konkret, verdient, auf den Lernweg bezogen (nicht „du bist schlau“) */
 export const PRAISE_SNIPPETS = [
-  "Du bist drangeblieben – das sieht man.",
+  "Du bist drangeblieben, das sieht man.",
   "Du hast dir Zeit genommen und genau gearbeitet.",
   "Du hast aus deinen Fehlern gelernt und es nochmal versucht.",
   "Deine Übung von dieser Woche hat sich gelohnt.",
   "Du hast eine schwierigere Stufe gewagt.",
-  "Du hast regelmäßig geübt – das zahlt sich aus.",
+  "Du hast regelmäßig geübt, das zahlt sich aus.",
 ] as const;
 
 export const PRAISE_GROUNDS: readonly PraiseGroundInfo[] = [
   {
     key: "sicher", label: "Übungen jetzt sicher", hint: "Seit Montag der letzten Woche in mindestens 5 Übungen sicher geworden, alle zusammen in einem Satz.",
     placeholders: ["name", "anzahl", "übungen", "übung"],
-    defaults: ["{anzahl} Übungen kannst du jetzt sicher – stark!", "Bei {übungen} bist du jetzt sicher – super!", "Das Üben hat sich gelohnt: {übungen} kannst du jetzt sicher."],
+    defaults: ["{anzahl} Übungen kannst du jetzt sicher, stark!", "Bei {übungen} bist du jetzt sicher, super!", "Das Üben hat sich gelohnt: {übungen} kannst du jetzt sicher."],
   },
   {
     key: "besser", label: "Deutlich besser geworden", hint: "In einer Übung auf derselben Stufe deutlich öfter ohne Scheitern gelöst. Wird nicht mehr vorgeschlagen, gilt nur noch für ältere Karten.",
     placeholders: ["name", "anzahl", "übungen", "übung"],
-    defaults: ["Bei {übungen} bist du deutlich besser geworden – stark!", "{name}, bei {übungen} sieht man, dass sich das Üben lohnt."],
+    defaults: ["Bei {übungen} bist du deutlich besser geworden, stark!", "{name}, bei {übungen} sieht man, dass sich das Üben lohnt."],
   },
   {
     key: "tage", label: "An vielen Tagen geübt", hint: "In den letzten 7 Tagen an mindestens 5 verschiedenen Tagen geübt.",
     placeholders: ["name", "tage"],
-    defaults: ["In den letzten 7 Tagen hast du an {tage} Tagen geübt – so bleibt es hängen!", "An {tage} Tagen diese Woche drangeblieben – das zahlt sich aus."],
+    defaults: ["In den letzten 7 Tagen hast du an {tage} Tagen geübt, so bleibt es hängen!", "An {tage} der letzten 7 Tage geübt, das zahlt sich aus."],
   },
   {
     key: "aufgaben", label: "Viele Aufgaben geübt", hint: "In den letzten 7 Tagen mindestens 100 Aufgaben geübt.",
     placeholders: ["name", "aufgaben"],
-    defaults: ["Du hast {aufgaben} Aufgaben geübt – toll drangeblieben!", "{aufgaben} Aufgaben in einer Woche – das ist richtig viel Übung."],
+    defaults: ["Du hast {aufgaben} Aufgaben geübt, toll drangeblieben!", "{aufgaben} Aufgaben in den letzten 7 Tagen, das ist richtig viel Übung."],
   },
   {
     key: "trend", label: "Positiver Trend", hint: "In den letzten 14 Tagen deutlich mehr Aufgaben gleich richtig gelöst als in den 14 Tagen davor (mindestens 15 Prozentpunkte, je mindestens 20 Aufgaben).",
     placeholders: ["name"],
-    defaults: ["Du wirst von Woche zu Woche besser – das sieht man!", "Dein Üben wirkt: Du löst immer mehr Aufgaben gleich beim ersten Versuch."],
+    defaults: ["Du wirst von Woche zu Woche besser, das sieht man!", "Dein Üben wirkt: Du löst immer mehr Aufgaben gleich beim ersten Versuch."],
   },
   {
-    key: "streak", label: "Langer Wochenziel-Streak", hint: "Das Wochenziel seit mindestens 4 Wochen in Folge erreicht.",
+    key: "streak", label: "Langer Wochenziel-Streak", hint: "Das Wochenziel in mindestens 4 Wochen erreicht (Ferien zählen nicht, eine verpasste Woche je 4 Wochen wird überbrückt).",
     placeholders: ["name", "wochen"],
-    defaults: ["Seit {wochen} Wochen erreichst du dein Wochenziel – das ist stark!", "{wochen} Wochen in Folge am Ball geblieben – Respekt!"],
+    defaults: ["Seit {wochen} Wochen erreichst du dein Wochenziel, das ist stark!", "{wochen} Wochen am Ball geblieben, Respekt!"],
   },
   {
     key: "kapitel", label: "Kapitel geschafft", hint: "In den letzten 14 Tagen alle Pflicht-Level eines Kurs-Kapitels gelöst (Kurse, nicht Übungen).",
     placeholders: ["name", "anzahl", "kapitel"],
-    defaults: ["{kapitel} hast du geschafft – das war viel Knobelarbeit!", "Du hast {kapitel} komplett gelöst – stark drangeblieben!", "Geschafft: {kapitel}. Auf zum nächsten Schritt!"],
+    defaults: ["{kapitel} hast du geschafft, das war viel Knobelarbeit!", "Du hast {kapitel} komplett gelöst, stark drangeblieben!", "Geschafft: {kapitel}. Auf zum nächsten Schritt!"],
   },
   {
     key: "dran", label: "Drangeblieben", hint: "Eine Übung fiel in der ersten Runde schwer (unter 60 % ohne Lösungsweg) und ist nach mindestens 4 Runden jetzt sicher. Besonderer Anlass: wird auch vorgeschlagen, wenn das Kind kürzlich gelobt wurde.",
@@ -107,7 +107,7 @@ export const PRAISE_GROUNDS: readonly PraiseGroundInfo[] = [
     defaults: ["Bei {übung} hast du nicht aufgegeben, und jetzt kannst du es sicher. Stark!", "{übung} war am Anfang schwer. Du bist drangeblieben und kannst es jetzt sicher!", "{name}, du hast bei {übungen} so lange geübt, bis es sicher sitzt. Das ist echtes Durchhalten!"],
   },
   {
-    key: "kapitelsicher", label: "Kapitel sicher", hint: "Seit Montag der letzten Woche in allen verteilten Übungen eines Kapitels sicher (mindestens 2 Übungen). Ist nicht das ganze Kapitel verteilt, nennt die Karte stattdessen das Unterkapitel oder die verteilten Übungen, ohne diese Vorlagen. Besonderer Anlass: wird auch vorgeschlagen, wenn das Kind kürzlich gelobt wurde.",
+    key: "kapitelsicher", label: "Ganzes Kapitel sicher", hint: "Seit Montag der letzten Woche in allen verteilten Übungen eines Kapitels sicher (mindestens 2 Übungen). Ist nicht das ganze Kapitel verteilt, nennt die Karte stattdessen das Unterkapitel oder die verteilten Übungen, ohne diese Vorlagen. Besonderer Anlass: wird auch vorgeschlagen, wenn das Kind kürzlich gelobt wurde.",
     placeholders: ["name", "kapitel"],
     defaults: ["Im ganzen Kapitel {kapitel} bist du jetzt sicher. Großartig!", "{kapitel}: Alle Übungen kannst du jetzt sicher. Darauf kannst du stolz sein!"],
   },
@@ -140,7 +140,7 @@ export function groundOfReason(r: Pick<PraiseReason, "kind" | "title">): Exclude
 }
 
 /**
- * Übungen im Lobsatz: eine wird genannt („„Runden““), mehrere nur gezählt („3 Übungen“) – eine Liste von Übungstiteln
+ * Übungen im Lobsatz: eine wird genannt („„Runden““), mehrere nur gezählt („3 Übungen“), eine Liste von Übungstiteln
  * liest sich wie vom Programm geschrieben, nicht von der Lehrkraft
  */
 const exercisesText = (titles: readonly string[]): string =>
@@ -181,7 +181,7 @@ export function unknownPlaceholders(text: string, allowed: readonly string[]): s
 
 /**
  * Satz aus den Vorlagen der gewählten Anlässe: je Anlass eine Vorlage des passenden Grundes. `avoid` = zuletzt für dieses Kind
- * verwendete Vorlagen-IDs (neueste zuerst) – die kommen nur, wenn es nichts anderes gibt (dann die am längsten nicht benutzte);
+ * verwendete Vorlagen-IDs (neueste zuerst), die kommen nur, wenn es nichts anderes gibt (dann die am längsten nicht benutzte);
  * `shift` dreht die Auswahl weiter („anderer Satz“). Ohne Vorlage für den Grund: der Standardsatz (praiseSentence).
  */
 /** Vorlagen zu „Kapitel sicher“ sprechen vom ganzen Kapitel: bei Unterkapitel oder nur Verteiltem gilt der eigene Satz */
@@ -256,7 +256,7 @@ export interface PraiseQueueKid {
   due: boolean;
   /** mit besonderem Anlass (drangeblieben, Kapitel sicher): fällig auch in der Ruhezeit */
   special: boolean;
-  /** zuletzt für dieses Kind verwendete Vorlagen der Lehrkraft (neueste zuerst) – für den Wechsel der Sätze */
+  /** zuletzt für dieses Kind verwendete Vorlagen der Lehrkraft (neueste zuerst), für den Wechsel der Sätze */
   recentTemplateIds: string[];
 }
 
@@ -273,7 +273,7 @@ export interface PraiseQueue {
 
 /**
  * Standardsatz aus den Anlässen (Vorbelegung für die Lehrkraft; bei alten Karten ohne Satz auch das, was das Kind liest):
- * „Bei „Morsezeichen lesen“ bist du jetzt sicher – super!“ bzw. „… bist du deutlich besser geworden – stark!“;
+ * „Bei „Morsezeichen lesen“ bist du jetzt sicher, super!“ bzw. „… bist du deutlich besser geworden, stark!“;
  * mehrere Übungen nur als Anzahl („Bei 3 Übungen …“). Leer ohne Anlass. Zu lang (über 280 Zeichen, Grenze des Textfelds) → nur die Anzahl.
  */
 export function praiseSentence(reasons: readonly Pick<PraiseReason, "title" | "kind" | "titles" | "scopes" | "count" | "days" | "tasks" | "weeks">[]): string {
@@ -283,9 +283,9 @@ export function praiseSentence(reasons: readonly Pick<PraiseReason, "title" | "k
   const better = titlesOf("besser");
   const fleiss = reasons.find((r) => r.kind === "fleiss" || r.kind === "tage" || r.kind === "aufgaben");
   const extra = [
-    reasons.some((r) => r.kind === "trend") ? "Du wirst von Woche zu Woche besser – das sieht man!" : "",
+    reasons.some((r) => r.kind === "trend") ? "Du wirst von Woche zu Woche besser, das sieht man!" : "",
     reasons.find((r) => r.kind === "kapitel") ? chapterSentence(reasons.find((r) => r.kind === "kapitel")!) : "",
-    reasons.find((r) => r.kind === "streak") ? `Seit ${reasons.find((r) => r.kind === "streak")?.weeks ?? "mehreren"} Wochen erreichst du dein Wochenziel – stark!` : "",
+    reasons.find((r) => r.kind === "streak") ? `Seit ${reasons.find((r) => r.kind === "streak")?.weeks ?? "mehreren"} Wochen erreichst du dein Wochenziel, stark!` : "",
   ].filter(Boolean);
   const fleissText = () => !fleiss ? "" : fleiss.kind === "tage" ? fleissSentence(`an ${fleiss.days ?? ""} der letzten`) : fleiss.kind === "aufgaben" ? fleissSentence(`${fleiss.tasks ?? ""} Aufgaben`) : fleissSentence(fleiss.title);
   const special = [
@@ -294,8 +294,8 @@ export function praiseSentence(reasons: readonly Pick<PraiseReason, "title" | "k
   ];
   const parts = [
     ...special,
-    sure.length ? `Bei ${exercisesText(sure)} bist du jetzt sicher – super!` : "",
-    better.length ? `Bei ${exercisesText(better)} bist du deutlich besser geworden – stark!` : "",
+    sure.length ? `Bei ${exercisesText(sure)} bist du jetzt sicher, super!` : "",
+    better.length ? `Bei ${exercisesText(better)} bist du deutlich besser geworden, stark!` : "",
     fleissText(),
     ...extra,
   ].filter(Boolean);
@@ -303,25 +303,25 @@ export function praiseSentence(reasons: readonly Pick<PraiseReason, "title" | "k
   if (text.length <= 280) return text;
   return [
     ...special,
-    sure.length ? `Bei ${sure.length} ${sure.length === 1 ? "Übung" : "Übungen"} bist du jetzt sicher – super!` : "",
-    better.length ? `Bei ${better.length} ${better.length === 1 ? "Übung" : "Übungen"} bist du deutlich besser geworden – stark!` : "",
+    sure.length ? `Bei ${sure.length} ${sure.length === 1 ? "Übung" : "Übungen"} bist du jetzt sicher, super!` : "",
+    better.length ? `Bei ${better.length} ${better.length === 1 ? "Übung" : "Übungen"} bist du deutlich besser geworden, stark!` : "",
     fleissText(),
     ...extra,
   ].filter(Boolean).join(" ");
 }
 
-/** „Das Kapitel „Feste Wiederholungen“ hast du geschafft – stark!“ bzw. „Du hast 3 Kapitel geschafft – stark!“ */
+/** „Das Kapitel „Feste Wiederholungen“ hast du geschafft, stark!“ bzw. „Du hast 3 Kapitel geschafft, stark!“ */
 function chapterSentence(r: Pick<PraiseReason, "title" | "titles" | "count">): string {
   const titles = r.titles?.length ? r.titles : [r.title];
-  return titles.length === 1 ? `Das Kapitel „${titles[0]}“ hast du geschafft – stark!` : `Du hast ${r.count ?? titles.length} Kapitel geschafft – stark!`;
+  return titles.length === 1 ? `Das Kapitel „${titles[0]}“ hast du geschafft, stark!` : `Du hast ${r.count ?? titles.length} Kapitel geschafft, stark!`;
 }
 
 /** Fleiß-Teil aus dem Anlass-Titel: „… an 4 Tagen geübt“ → Tage; „… 52 Aufgaben geübt“ → Aufgaben */
 function fleissSentence(title: string): string {
   const days = /an (\d+) der letzten/.exec(title)?.[1];
-  if (days) return `In den letzten 7 Tagen hast du an ${days} Tagen geübt – so bleibt es hängen!`;
+  if (days) return `In den letzten 7 Tagen hast du an ${days} Tagen geübt, so bleibt es hängen!`;
   const tasks = /(\d+) Aufgaben/.exec(title)?.[1];
-  return tasks ? `Du hast ${tasks} Aufgaben geübt – toll drangeblieben!` : "Du hast viel geübt – toll drangeblieben!";
+  return tasks ? `Du hast ${tasks} Aufgaben geübt, toll drangeblieben!` : "Du hast viel geübt, toll drangeblieben!";
 }
 
 /** Was das Kind auf der Karte liest: der Satz der Lehrkraft, sonst der aus den Anlässen gebildete */

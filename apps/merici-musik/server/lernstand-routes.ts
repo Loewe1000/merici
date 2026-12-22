@@ -10,6 +10,9 @@ import { HttpError } from "@schule/kern/server/errors.ts";
 import { listClassesFor, requireClassAccess } from "./access.ts";
 import { get, type Db, type UserRow } from "./db.ts";
 import type { BlockCatalog } from "./blocks.ts";
+import { classErrors, errorBlockIds } from "@schule/luecken/server/fehler-klasse.ts";
+import { pseudonyms } from "./mcp/anon.ts";
+import { classStudentIds } from "./mcp/results.ts";
 import {
   buildBlockStand, cachedClassCtx, buildHistory, buildMistakes, buildMyProgress, buildProblem, buildProfile, kidCtx,
   resolveRange,
@@ -22,12 +25,15 @@ import { kidListIds, parseKidListShow, stepsWithin } from "@schule/kern/server/k
 import { classYearStats } from "@schule/kern/server/admin-school.ts";
 import { checkPreviewLimit, classBlockCsv, classChapterCsv, compileTypst, logExport, templatePath, parseTalkOptions, previewKey, renderTalkSheet, slug, studentCsv, talkSheetData, talkSheetPreview } from "./export.ts";
 import { classExportData, classWorkbook } from "@schule/kern/server/export-class.ts";
+import { classCodesXlsx } from "@schule/kern/server/class-codes.ts";
 import { buildXlsx } from "@schule/kern/server/xlsx.ts";
 
 export interface LernstandDeps {
   db: Db;
   catalog: BlockCatalog;
   builtinSheets: readonly PracticeSheet[];
+  /** für die Codes der Kinder (dieselben Pseudonyme wie im Merici-Zugang für KI-Assistenten, mcp/anon.ts) */
+  secret?: string;
 }
 
 function teacher(c: Context<AppEnv>): UserRow {
@@ -45,7 +51,7 @@ function requireMember(db: Db, classId: string, studentId: string) {
 
 const attachment = (name: string) => `attachment; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 
-export function lernstandRoutes({ db, catalog, builtinSheets }: LernstandDeps) {
+export function lernstandRoutes({ db, catalog, builtinSheets, secret }: LernstandDeps) {
   const app = new Hono<AppEnv>();
   // Rechenhaus der Klassen-Auswertungen (Worker-Thread; kern/server/class-compute.ts), von createApp angelegt
   const compute = classComputeOf(db) ?? createClassCompute({ db, catalog, builtinSheets, useWorker: false });
@@ -106,6 +112,17 @@ export function lernstandRoutes({ db, catalog, builtinSheets }: LernstandDeps) {
     const stand = buildBlockStand(ctx, c.req.param("blockId"), range(c), c.req.query("kinder")?.split(",").filter(Boolean));
     if (!stand) throw new HttpError(404, "Diese Übung gibt es nicht.");
     return c.json(stand);
+  });
+
+  // Häufige Fehler der Klasse (packages/luecken/server/fehler-klasse.ts), Abfrage wie in Mathe: „?kapitel=“, „?abschnitt=“, „?uebung=“,
+  // „?kinder=a,b“ (nur diese Schüler:innen), „?aufgabe=<id>“ (nur Runden dieser Hausaufgabe)
+  app.get("/classes/:id/lernstand/fehler", (c) => {
+    const { ctx, classId } = withClass(c);
+    const blockIds = errorBlockIds(ctx, { chapter: c.req.query("kapitel"), section: c.req.query("abschnitt"), blockId: c.req.query("uebung") });
+    const only = c.req.query("kinder")?.split(",").filter(Boolean);
+    const assignmentId = c.req.query("aufgabe") || undefined;
+    if (assignmentId && !get(db, "SELECT 1 AS x FROM assignments WHERE id = ? AND class_id = ?", assignmentId, classId)) throw new HttpError(404, "Diese Hausaufgabe gibt es in der Klasse nicht.");
+    return c.json(classErrors(ctx, catalog, range(c), blockIds, undefined, only?.length ? only : undefined, assignmentId));
   });
 
   app.get("/classes/:id/problems/:blockId", (c) => {
@@ -178,6 +195,16 @@ export function lernstandRoutes({ db, catalog, builtinSheets }: LernstandDeps) {
     const file = buildXlsx(classWorkbook(classExportData(ctx, r, pseudo)), `Lernstand ${ctx.className}`);
     const name = `${slug(ctx.className)}_lernstand_${r.from}_${r.to}.xlsx`;
     return c.body(new Uint8Array(file), 200, { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": attachment(name), "Cache-Control": "no-store" });
+  });
+
+  // Liste mit Codes (Name und Pseudonym je Kind; Aufbau: packages/kern/server/class-codes.ts)
+  app.get("/classes/:id/codes.xlsx", (c) => {
+    const { user, classId, ctx } = withClass(c);
+    if (!secret) throw new HttpError(500, "Die Codes sind auf diesem Server nicht eingerichtet.");
+    const today = localDate(new Date());
+    logExport(db, { teacherId: user.id, classId, format: "csv", level: "codes", range: { from: today, to: today, preset: "frei" } });
+    const file = classCodesXlsx(ctx.className, ctx.students, pseudonyms(secret, classId, classStudentIds(db, classId)));
+    return c.body(new Uint8Array(file), 200, { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": attachment(`${slug(ctx.className)}_codes.xlsx`), "Cache-Control": "no-store" });
   });
 
   app.get("/classes/:id/students/:sid/export.csv", (c) => {

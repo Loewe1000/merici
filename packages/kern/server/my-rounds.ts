@@ -138,7 +138,9 @@ function kidRun(row: Row, title: (id: string) => string | undefined): RunDetail 
   return { ...rest, items: [], log: null, probe: true, correct: Number(row.correct), total: Number(row.total) } as RunDetail;
 }
 
-interface LogLike { steps?: { checks?: { codes?: (string | null)[]; status?: string[] }[] }[] }
+interface StepLike { checks?: { codes?: (string | null)[]; status?: string[] }[] }
+/** Protokoll einer Aufgabe: Schritte flach (Mathe, Physik) oder in der Kern-Form unter `log` (Informatik, Musik) */
+interface LogLike { steps?: StepLike[]; log?: { steps?: StepLike[] } }
 
 /** jüngstes eigenes Beispiel zu einem Fehler aus den gespeicherten Protokollen (null: keines gespeichert) */
 export function myExample(db: Db, kidId: string, blockId: string, code: string, now: Date, canonical: (blockId: string, code: string) => string = (_b, c) => c): MyMistakeExample | null {
@@ -147,7 +149,7 @@ export function myExample(db: Db, kidId: string, blockId: string, code: string, 
     const run = kidRun(row, () => undefined);
     if (!run.mistakes?.some((m) => canonical(blockId, m.code) === code)) continue;
     for (const entry of (run.log ?? []) as unknown as LogLike[]) {
-      for (const [step, log] of (entry.steps ?? []).entries()) {
+      for (const [step, log] of (entry.steps ?? entry.log?.steps ?? []).entries()) {
         for (const [check, c] of (log?.checks ?? []).entries()) {
           const gap = (c.codes ?? []).findIndex((value, i) => value !== null && c.status?.[i] === "error" && canonical(blockId, value) === code);
           if (gap >= 0) return { runId: run.id, at: run.createdAt, entry, step, check, gap };

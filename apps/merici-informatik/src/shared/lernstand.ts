@@ -667,7 +667,7 @@ export function homeworkTally(entries: readonly { due: string | null; state: str
 }
 
 // ---------------------------------------------------------------------------
-// Häufige Fehler der Klasse (in Informatik ohne Reiter, nur für die gemeinsame Oberfläche im Kern; GET /api/classes/:id/lernstand/fehler, server/fehler-klasse.ts)
+// Häufige Fehler der Klasse (GET /api/classes/:id/lernstand/fehler, server/fehler-klasse.ts)
 
 /** Eine Fehlerart (oder eine immer wieder gleiche Eingabe ohne eigene Rückmeldung) in einer Übung auf einer Stufe */
 export interface ClassErrorGroup {
@@ -689,7 +689,7 @@ export interface ClassErrorGroup {
   kids: { id: string; name: string; count: number }[];
   lastAt: string;
   /** Beispiel: Aufgabe, falsche und richtige Eingabe (aus dem Generator; bei Eingaben ohne Fehlerart die Eingabe eines Kindes) */
-  example: { task: string; wrong: string | null; right: string | null } | null;
+  example: { task: string; wrong: string | null; right: string | null; /** Aufgabe und Eingabe eines Kindes, nicht aus dem Generator */ own?: true } | null;
   /** true = die App gibt dazu eine gezielte Rückmeldung */
   caught: boolean;
 }

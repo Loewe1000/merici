@@ -3,17 +3,21 @@
 import { useMemo, useState } from "react";
 import { Eye } from "lucide-react";
 import { checkStep, collectGaps } from "../../content/check";
-import type { TaskLog } from "@app/src/shared/api-types";
+import { fromCore, isCoreLuecken } from "../../adapter";
+import type { Task } from "../../content/types";
+import type { StepLog } from "../../shared/logs";
 import { ContentView } from "../content/ContentView";
 import { RichText } from "../content/richText";
-import { StepSolution } from "@app/src/ui/RunLog";
+import { StepSolution } from "../StepReview";
 import type { MyMistakeExample } from "@schule/kern/src/shared/my-rounds";
 import { GapProvider } from "../content/gaps";
 
 export function MistakeExample({ example }: { example: MyMistakeExample }) {
-  const entry = example.entry as TaskLog;
-  const step = entry.task.steps[example.step];
-  const log = entry.steps[example.step];
+  const { step, log } = useMemo(() => {
+    const entry = example.entry as { task: unknown; steps?: StepLog[]; log?: { steps?: StepLog[] } };
+    const task = (isCoreLuecken(entry.task) ? fromCore(entry.task) : entry.task) as Partial<Task> | undefined;
+    return { step: task?.steps?.[example.step], log: (entry.steps ?? entry.log?.steps)?.[example.step] };
+  }, [example]);
   const check = log?.checks[example.check];
   const [solution, setSolution] = useState(false);
   const gaps = useMemo(() => (step ? collectGaps(step) : []), [step]);

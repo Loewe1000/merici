@@ -203,9 +203,9 @@ export function ClassPreviewPage({ teacher, classId, page = "start", item, count
               {page === "fortschritt"
                 ? <MyProgressPage user={beispielkind} preview={{ classId, ...(niveau ? { niveau } : {}) }} />
                 : data && page === "hausaufgaben" ? (
-                  <StudentHomeworkPage user={beispielkind} assignments={data.assignments} groups={data.groups} progress={[] as BlockProgress[]} error={null} onRetry={() => void load()} />
+                  <StudentHomeworkPage user={beispielkind} assignments={data.assignments} groups={data.groups} progress={[] as BlockProgress[]} error={null} onRetry={() => void load()} preview />
                 ) : data && page === "zum-ueben" ? (
-                  <StudentToPracticePage user={beispielkind} sheets={data.sheets} series={data.series} progress={[] as BlockProgress[]} error={null} onRetry={() => void load()} />
+                  <StudentToPracticePage user={beispielkind} sheets={data.sheets} series={data.series} progress={[] as BlockProgress[]} error={null} onRetry={() => void load()} preview />
                 ) : data && page === "plan" ? (
                   planSheet ? <PreviewSheetPage sheet={planSheet} /> : <main className="page narrow"><p className="calm-note">Diesen Plan hat die Klasse gerade nicht.</p></main>
                 ) : data && page === "gruppe" && item ? (
@@ -215,7 +215,7 @@ export function ClassPreviewPage({ teacher, classId, page = "start", item, count
                 ) : data && page === "hausaufgabe" ? (
                   <main className="page narrow"><p className="calm-note">Diese Hausaufgabe hat die Klasse gerade nicht.</p></main>
                 ) : data && page === "frei-ueben" ? (
-                  <StudentFreePracticePage user={beispielkind} progress={[] as BlockProgress[]} />
+                  <StudentFreePracticePage user={beispielkind} progress={[] as BlockProgress[]} preview />
                 ) : data ? (
                   <StudentHome
                     user={beispielkind}

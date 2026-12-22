@@ -12,10 +12,13 @@ export default function BlockPreview({
   workspace: savedWorkspace,
   program,
   activeId,
+  nurBild = false,
 }: {
   workspace?: unknown;
   program?: Program | null;
   activeId?: string | null;
+  /** ohne Knöpfe und ohne Tastaturziel, z. B. in einer Antwortkarte, die selbst ein Knopf ist */
+  nurBild?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const workspace = useRef<BlocklyTypes.WorkspaceSvg | null>(null);
@@ -74,7 +77,7 @@ export default function BlockPreview({
   }, [activeId, data]);
   return (
     <div className="block-preview">
-      <div className="block-preview-tools" aria-label="Blockansicht vergrößern">
+      {!nurBild && <div className="block-preview-tools" aria-label="Blockansicht vergrößern">
         <span>
           {savedWorkspace !== undefined ? "Originale Blöcke" : "Programmblick"}{" "}
           · nur ansehen
@@ -96,7 +99,7 @@ export default function BlockPreview({
         <button type="button" onClick={() => workspace.current?.zoomToFit()}>
           Alle zeigen
         </button>
-      </div>
+      </div>}
       {error && (
         <p role="status" className="block-preview-error">
           {error}
@@ -112,7 +115,7 @@ export default function BlockPreview({
         className="block-preview-canvas"
         role="region"
         aria-label="Gespeicherte Schülerblöcke, schreibgeschützt"
-        tabIndex={0}
+        tabIndex={nurBild ? undefined : 0}
       />
     </div>
   );

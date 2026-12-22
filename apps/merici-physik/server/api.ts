@@ -1409,7 +1409,7 @@ export function apiRoutes(deps: ApiDeps) {
   app.route("/admin", mcpAdminRoutes({ db, config }));
 
   // Lernstand kapitelweise, Seite eines Kindes, „Mein Fortschritt“, Export (server/lernstand-routes.ts)
-  app.route("/", lernstandRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], makeTask: deps.makeTask }));
+  app.route("/", lernstandRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], makeTask: deps.makeTask, secret }));
   app.route("/", myRoundsRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], mayPractice: (userId, block) => freiDarf(db, { id: userId, role: "student" }, block, catalog, blockAssignedToStudent), canonical: (blockId, code) => legacyCode([blockId], code), tagOf: teacherTag })); // Kinder: „Fehler und Runden“
   app.route("/", challengeRoutes({ db, catalog, demo: config.demoMode }));
   app.route("/", freiUebenRoutes({ db, catalog, assigned: blockAssignedToStudent }));

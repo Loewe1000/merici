@@ -21,6 +21,7 @@ import { ensureLocalAdminSchema, migrateUsersForLocalAdmin } from "@schule/kern/
 import { ensureSsoSchema } from "@schule/kern/server/sso-schema.ts";
 import { ensureKontoSchema } from "@schule/kern/server/konto/schema.ts";
 import { invitationSchemaSql } from "@schule/kern/server/invitations-schema.ts";
+import { inputErrorsSchemaSql, purgeInputErrors } from "@schule/luecken/server/fehler-schema.ts";
 
 export type Db = DatabaseSync;
 
@@ -47,6 +48,8 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 7, up: (db) => migrateUsersForLocalAdmin(db, "Migration 7"), ownTransaction: true },
   // Einladungen (packages/kern/server/invitations.ts; Tabelle: invitationSchemaSql im Kern)
   { version: 8, up: (db) => db.exec(invitationSchemaSql) },
+  // Häufige Fehler der Klasse (packages/luecken/server/fehler.ts)
+  { version: 9, up: (db) => db.exec(inputErrorsSchemaSql) },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
@@ -982,6 +985,7 @@ export function purgeOldLogs(db: Db, days: number): number {
   // längere zweite Datenhaltung entsteht – höchstens 365 Tage (auch bei ATTEMPT_LOG_DAYS=0 bleiben sie bis dahin).
   const statsCutoff = new Date(Date.now() - Math.max(1, Math.min(days || STATS_DAYS, STATS_DAYS)) * 24 * 60 * 60 * 1000).toISOString();
   db.prepare("UPDATE results SET mistakes_json = NULL WHERE mistakes_json IS NOT NULL AND created_at < ?").run(statsCutoff);
+  purgeInputErrors(db);
   db.prepare("DELETE FROM export_log WHERE created_at < ?").run(new Date(Date.now() - STATS_DAYS * 24 * 60 * 60 * 1000).toISOString());
   return Number(result.changes);
 }

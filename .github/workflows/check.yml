@@ -116,8 +116,10 @@ jobs:
         if: matrix.app == 'merici-mathe'
         run: npm run test:order
       - name: test:ui
-        if: matrix.app == 'merici-musik'
         run: npm run test:ui
+      - name: test:spiele
+        if: matrix.app == 'merici-mathe' || matrix.app == 'merici-musik'
+        run: npm run test:spiele
       - name: audit:content
         if: matrix.app == 'merici-informatik'
         run: npm run audit:content

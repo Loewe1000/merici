@@ -37,8 +37,9 @@ test("Lernstand: ohne oder mit unbekanntem Filter die ganze Liste", () => {
 test("Lernstand: der Reiter öffnet immer die Kapitel", () => {
   assert.equal(href.lernstand("k1"), "#/lehrkraft/klasse/k1/lernstand");
   assert.deepEqual(parseHash(href.lernstand("k1")), { name: "teacherClass", classId: "k1", tab: "lernstand" });
-  // Informatik hat keinen Unterreiter „Häufige Fehler“: die alte Adresse öffnet die Kapitel
-  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/lernstand/fehler"), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kapitel" });
+  assert.deepEqual(parseHash("#/lehrkraft/klasse/k1/lernstand/fehler"), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "fehler" });
+  assert.equal(href.lernstandErrors("k1", ["a", "b"]), "#/lehrkraft/klasse/k1/lernstand/fehler?uebung=a,b");
+  assert.deepEqual(parseHash(href.lernstandErrors("k1", ["a", "b"])), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "fehler", blocks: ["a", "b"] });
 });
 
 test("Seite eines Kindes aus der gefilterten Liste: Filter bleibt in der Adresse", () => {
