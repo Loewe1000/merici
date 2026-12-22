@@ -491,7 +491,7 @@ export const kitz: Universe<KitzState, KitzSetup> = {
   },
   stats(state, setup) {
     return [
-      { label: "Akku", value: `${state.akku} von ${setup.akku}` },
+      // Der Akku steht als Balken in der Ansicht selbst.
       ...(setup.steigkosten !== undefined ? [{ label: "Höhe", value: state.hoch ? "oben" : "unten" }] : []),
       { label: "Fahnen", value: String(state.fahnen.length) },
     ];
