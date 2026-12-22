@@ -184,7 +184,7 @@ export function ClassPreviewPage({ teacher, classId, page = "start", item, count
       {beispielkind && (
         <div onClickCapture={intercept}>
           <KidNiveauProvider niveau={niveau}>
-            <FreiRegelProvider regel={data?.freiUeben ?? null}>
+            <FreiRegelProvider regel={data?.freiUeben ?? null} knobeln={data?.knobelFrei}>
               {page === "fortschritt"
                 ? <MyProgressPage user={beispielkind} preview={{ classId }} />
                 : data && page === "hausaufgaben" ? (

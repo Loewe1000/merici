@@ -1,6 +1,7 @@
 // Sitzungen dieser App. Sitzung, Cookie, Admin-Prüfung (`createSession`, `loadSession`, `destroySession`, `isAdmin` …) sind in allen
 // vier Apps gleich und liegen im Kern (packages/kern/server/sessions.ts); hier bleibt, was je App verschieden ist: `toApiUser`.
 
+import { freiRegelFuerUser } from "@schule/kern/server/class-free-practice.ts";
 import { all, get, type Db, type UserRow } from "./db.ts";
 import type { TeacherRight, TextFont, TourState, User } from "../src/shared/api-types.ts";
 import { nameGuardForClasses } from "@schule/kern/server/name-guard.ts";
@@ -30,5 +31,7 @@ export function toApiUser(db: Db, user: UserRow, admin?: AdminOptions): User {
   try { const v = seenRaw ? JSON.parse(seenRaw) : []; if (Array.isArray(v)) toursSeen = v.filter((x): x is string => typeof x === "string"); } catch { /* leer */ }
   if (user.role === "teacher") toursSeen = vereinigt(toursSeen, konto?.toursSeen);
   // Ton aus dem Konto immer mitschicken (null = gilt nicht oder nicht mehr): sonst bliebe ein früherer Wert auf dem Gerät stehen (globalePrefs.ts)
-  return { id: user.id, name: user.name, role: user.role, classIds, grades, ...(textFont && textFont !== "standard" ? { textFont } : {}), ...(toursSeen.length ? { toursSeen } : {}), ...(konto?.prefsGlobal.length ? { prefsGlobal: konto.prefsGlobal, prefsKennung: konto.kennung } : {}), ton: (konto?.werte.ton as "an" | "aus" | undefined) ?? null, tour, ...(admin && isAdmin(user, admin) ? { isAdmin: true } : {}), ...(rights.length ? { rights } : {}), ...(mcp ? { mcp: true } : {}), ...(nameGuard.length ? { nameGuard } : {}) };
+  // „Frei üben“ je Klasse: nur Kinder, nur wenn die Klasse etwas einschränkt
+  const freiUeben = freiRegelFuerUser(db, user);
+  return { id: user.id, name: user.name, role: user.role, classIds, grades, ...(freiUeben ? { freiUeben } : {}), ...(textFont && textFont !== "standard" ? { textFont } : {}), ...(toursSeen.length ? { toursSeen } : {}), ...(konto?.prefsGlobal.length ? { prefsGlobal: konto.prefsGlobal, prefsKennung: konto.kennung } : {}), ton: (konto?.werte.ton as "an" | "aus" | undefined) ?? null, tour, ...(admin && isAdmin(user, admin) ? { isAdmin: true } : {}), ...(rights.length ? { rights } : {}), ...(mcp ? { mcp: true } : {}), ...(nameGuard.length ? { nameGuard } : {}) };
 }

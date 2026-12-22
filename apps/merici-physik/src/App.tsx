@@ -24,7 +24,8 @@ import { darfAbmelden, hinweisNachEnde, meldeAbImFach, raeumeTab, useLeerlauf } 
 import { kontoSitzungAktiv } from "@schule/kern/src/api-basis";
 import { loadWithdrawnTitles, refreshWorkshop, reloadWorkshopBlocks, useWorkshopFailed, useWorkshopPending, useWorkshopRefresh, useWorkshopVersion } from "@schule/luecken/src/ui/workshopLoader";
 import { WorkshopLoading } from "@schule/luecken/src/ui/WorkshopLoading";
-import { BlockPage, blockPlace, blockTitle, ChapterPage, DEFAULT_COUNT, progressFor, StudentFreePracticePage, StudentHome, StudentHomeworkPage, StudentToPracticePage, useFreiBlock } from "./ui/Book";
+import { BlockPage, blockPlace, blockTitle, ChapterPage, DEFAULT_COUNT, progressFor, StudentFreePracticePage, StudentHome, StudentHomeworkPage, StudentToPracticePage } from "./ui/Book";
+import { useFreiBlock } from "@schule/kern/src/ui/freiBlock";
 import { ClassView, NewClassDialog, TeacherHeader, useClasses } from "./ui/Teacher";
 import { ClassPreviewPage } from "./ui/ClassPreview";
 import { ClassesPage } from "@schule/kern/src/ui/ClassAccess";

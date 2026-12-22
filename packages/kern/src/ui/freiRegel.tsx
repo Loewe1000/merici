@@ -1,5 +1,6 @@
 // „Frei üben“ je Klasse, Kinderseite: wirksame Regel des Kindes (user.freiUeben) über einen Kontext, wie das Kursniveau.
 // Regel: src/shared/frei-ueben.ts. Lehrkräfte sehen immer alles (kein Provider bzw. null).
+import { profil } from "../shared/profil";
 import { createContext, useContext, type ReactNode } from "react";
 import { freiBuchSichtbar, freiErlaubt, knobelnFrei, type FreiRegel } from "../shared/frei-ueben";
 
@@ -23,7 +24,7 @@ export function useFrei(role: "student" | "teacher") {
   const knobelListe = useContext(KnobelContext);
   return {
     /** „Knobeln und Spielen“ dieses Kapitels freigeschaltet? (Lehrkräfte immer) */
-    knobeln: (grade: number | undefined, chapterNumber: string) => role !== "student" || grade == null || knobelnFrei(knobelListe, grade, chapterNumber),
+    knobeln: (grade: number | undefined, chapterNumber: string) => role !== "student" || !!profil.knobelnOffen || grade == null || knobelnFrei(knobelListe, grade, chapterNumber),
     regel,
     buch: (grade: number | undefined) => grade == null || freiBuchSichtbar(regel, grade),
     kapitel: (grade: number | undefined, chapterNumber: string) => grade == null || freiErlaubt(regel, grade, chapterNumber),

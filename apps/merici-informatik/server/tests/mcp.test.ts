@@ -169,7 +169,7 @@ test("Werkzeuge: Katalog, Serie, Plan, Verteilen, Ergebnisse, Rückgängig – m
   const w = world();
   const { token } = await w.tokenFor("t");
   const { client, call } = await w.connect(token);
-  assert.equal((await client.listTools()).tools.length, 51);
+  assert.equal((await client.listTools()).tools.length, 52);
 
   // Katalog
   const chapters = await call("katalog_lesen", { buch: "b5" });

@@ -7,6 +7,7 @@ export const profil: AppProfil = {
   slug: "merici-musik",
   key: "mericimusik",
   fach: "Musik",
+  knobelnOffen: true,
   gerechnet: "gelöst",
   // Wörter für „Aufgabe klappte / klappte nicht“ in den Texten zum Ziel „sicher“ (Kern: shared/goal.ts); Standard wäre „ohne Lösungsweg“
   geklappt: { ok: "nicht gescheitert", miss: "gescheitert", gut: "geschaffte" },

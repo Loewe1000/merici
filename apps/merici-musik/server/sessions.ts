@@ -1,6 +1,7 @@
 // Sitzungen dieser App. Sitzung, Cookie, Admin-Prüfung (`createSession`, `loadSession`, `destroySession`, `isAdmin` …) sind in allen
 // vier Apps gleich und liegen im Kern (packages/kern/server/sessions.ts); hier bleibt, was je App verschieden ist: `toApiUser`.
 
+import { freiRegelFuerUser, knobelFreiFuerUser } from "@schule/kern/server/class-free-practice.ts";
 import { all, get, type Db, type UserRow } from "./db.ts";
 import type { TeacherRight, TextFont, TourState, User } from "../src/shared/api-types.ts";
 import { nameGuardForClasses } from "@schule/kern/server/name-guard.ts";
@@ -29,5 +30,8 @@ export function toApiUser(db: Db, user: UserRow, admin?: AdminOptions): User {
   let toursSeen: string[] = [];
   try { const v = seenRaw ? JSON.parse(seenRaw) : []; if (Array.isArray(v)) toursSeen = v.filter((x): x is string => typeof x === "string"); } catch { /* leer */ }
   if (user.role === "teacher") toursSeen = vereinigt(toursSeen, konto?.toursSeen);
-  return { id: user.id, name: user.name, role: user.role, classIds, grades, ...(textFont && textFont !== "standard" ? { textFont } : {}), ...(toursSeen.length ? { toursSeen } : {}), ...(konto?.prefsGlobal.length ? { prefsGlobal: konto.prefsGlobal, prefsKennung: konto.kennung } : {}), tour, ...(admin && isAdmin(user, admin) ? { isAdmin: true } : {}), ...(rights.length ? { rights } : {}), ...(mcp ? { mcp: true } : {}), ...(nameGuard.length ? { nameGuard } : {}) };
+  // „Frei üben“ je Klasse: nur Kinder, nur wenn die Klasse etwas einschränkt
+  const freiUeben = freiRegelFuerUser(db, user);
+  const knobelFrei = knobelFreiFuerUser(db, user);
+  return { id: user.id, name: user.name, role: user.role, classIds, grades, ...(freiUeben ? { freiUeben } : {}), ...(knobelFrei ? { knobelFrei } : {}), ...(textFont && textFont !== "standard" ? { textFont } : {}), ...(toursSeen.length ? { toursSeen } : {}), ...(konto?.prefsGlobal.length ? { prefsGlobal: konto.prefsGlobal, prefsKennung: konto.kennung } : {}), tour, ...(admin && isAdmin(user, admin) ? { isAdmin: true } : {}), ...(rights.length ? { rights } : {}), ...(mcp ? { mcp: true } : {}), ...(nameGuard.length ? { nameGuard } : {}) };
 }

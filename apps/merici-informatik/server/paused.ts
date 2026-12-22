@@ -17,6 +17,8 @@ import { pausedCounts } from "@schule/kern/server/paused-open.ts";
 import { all, get, nowIso, run, type Db, type UserRow } from "./db.ts";
 import { readyBlock, seriesBlockIds, type BlockCatalog } from "./blocks.ts";
 import { sheetSharedWithStudent } from "@schule/kern/server/sheets.ts";
+import { freiDarf, FREI_GESPERRT } from "@schule/kern/server/class-free-practice.ts";
+import { blockAssignedToStudent } from "@schule/kern/server/assigned.ts";
 import { studentCanOpenWorksheet } from "./worksheets.ts";
 import type { ItemResult, Outcome } from "../src/content/progress.ts";
 import { visibleSql } from "@schule/kern/server/audience.ts";
@@ -188,7 +190,10 @@ function checkSource(db: Db, catalog: BlockCatalog | undefined, userId: string, 
     return rest;
   }
   if (source.startsWith("block:")) {
-    if (catalog && !readyBlock(catalog, rest)) throw new HttpError(404, "Diese Übung gibt es nicht.");
+    const block = catalog ? readyBlock(catalog, rest) : undefined;
+    if (catalog && !block) throw new HttpError(404, "Diese Übung gibt es nicht.");
+    // „Frei üben“ je Klasse: gesperrte Übungen nehmen keine freie Runde an (Zugewiesenes bleibt erreichbar)
+    if (catalog && block && !freiDarf(db, { id: userId, role: "student" }, block, catalog, blockAssignedToStudent)) throw new HttpError(403, FREI_GESPERRT);
     return null;
   }
   if (source.startsWith("plan:")) {

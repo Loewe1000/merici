@@ -107,7 +107,7 @@ test("Rückmeldungen per MCP: nur Admins sehen die Werkzeuge", async () => {
   const w = world();
   const teacher = await w.connect("teacher");
   const names = (await teacher.listTools()).tools.map((t) => t.name);
-  assert.equal(names.length, 49); // ohne Kurs-Werkzeuge; + 6 ordner_*/in_ordner_legen (910209f3)
+  assert.equal(names.length, 50); // + frei_ueben_setzen; ohne Kurs-Werkzeuge; + 6 ordner_*/in_ordner_legen (910209f3)
   assert.ok(!names.includes("rueckmeldungen_lesen") && !names.includes("rueckmeldung_bearbeiten") && !names.includes("rueckmeldung_anhang"));
   assert.ok(names.includes("meldungen_lesen") && names.includes("meldung_bearbeiten"));
   const refused = await call(teacher, "rueckmeldungen_lesen").catch((e: Error) => ({ error: true, text: String(e.message), data: null }));

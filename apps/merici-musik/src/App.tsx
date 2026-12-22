@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { TeacherChallenges } from "@schule/kern/src/ui/challenge/TeacherChallenges";
 import { TeacherChallenge } from "@schule/kern/src/ui/challenge/TeacherChallenge";
 import { TeacherDuel } from "@schule/kern/src/ui/challenge/TeacherDuel";
@@ -17,6 +17,9 @@ import { MixPractice } from "./ui/PlanView";
 import { PracticeSession } from "./ui/Player";
 import { UNTIL_SURE_ROUND } from "./ui/untilSure";
 import { DEFAULT_START_COUNT } from "@schule/kern/src/ui/starts";
+import { FreiRegelProvider, FREI_GESPERRT_TEXT } from "@schule/kern/src/ui/freiRegel";
+import { setReviewViewer } from "@schule/kern/src/ui/review/badges";
+import { useFreiBlock } from "@schule/kern/src/ui/freiBlock";
 import { href, navigate, useRoute, type ClassTab, type Route } from "./ui/router";
 import "@schule/kern/src/ui/returnTo";
 import { darfAbmelden, hinweisNachEnde, meldeAbImFach, raeumeTab, useLeerlauf } from "@schule/kern/src/ui/leerlauf";
@@ -181,7 +184,7 @@ export default function App() {
     );
   }
   return user.role === "student"
-    ? <StudentApp user={user} route={route} onLogout={logout} />
+    ? <FreiRegelProvider regel={user.freiUeben} knobeln={user.knobelFrei}><StudentApp user={user} route={route} onLogout={logout} /></FreiRegelProvider>
     : <TeacherApp user={user} route={route} manualClasses={config?.manualClasses ?? false} invitations={!!config?.invitations} onLogout={logout} />;
 }
 
@@ -204,6 +207,17 @@ function NotReady({ backHref, text, blockId }: { backHref: string; text?: string
       <p><a className="button primary" href={backHref}>{backHref === href.home() ? "Zur Startseite" : "Zurück"}</a></p>
     </main>
   );
+}
+
+/**
+ * „Frei üben“ je Klasse: Ist die Übung laut Regel der Klasse nicht frei, fragt der Server vor dem Start, ob sie dem Kind
+ * zugewiesen oder freigegeben ist. Nur für die freie Übungsroute; Hausaufgaben, Pläne und Serien bleiben immer offen.
+ */
+function FreiGate({ blockId, children }: { blockId: string; children: ReactNode }) {
+  const state = useFreiBlock(blockId, "student");
+  if (state === "loading") return <div className="center-screen"><Loading /></div>;
+  if (state === "no") return <NotReady backHref={href.home()} text={FREI_GESPERRT_TEXT} />;
+  return <>{children}</>;
 }
 
 /** Hausaufgabe, die es für das Kind nicht (mehr) gibt: je nach Zustand „gerade nicht“ (Übung zurückgezogen) oder „nicht mehr“ */
@@ -320,21 +334,23 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
     // Auf den gespeicherten Stand warten, damit die Runde auf der richtigen Stufe beginnt.
     if (!progress && !error) return <div className="center-screen"><Loading /></div>;
     return (
-      <PracticeSession
-        key={route.blockId + (route.level ?? "") + (route.count ?? "") + (route.untilSure ? "s" : "")}
-        user={user}
-        blockId={route.blockId}
-        title={blockTitle(route.blockId)}
-        place={blockPlace(route.blockId)}
-        level={route.level}
-        count={route.count ?? DEFAULT_START_COUNT}
-        countChoice
-        openRound={UNTIL_SURE_ROUND}
-        untilSure={route.untilSure}
-        progress={progressFor(progress, route.blockId) ?? null}
-        exitHref={href.block(route.blockId)}
-        onSaved={onSaved}
-      />
+      <FreiGate key={route.blockId} blockId={route.blockId}>
+        <PracticeSession
+          key={route.blockId + (route.level ?? "") + (route.count ?? "") + (route.untilSure ? "s" : "")}
+          user={user}
+          blockId={route.blockId}
+          title={blockTitle(route.blockId)}
+          place={blockPlace(route.blockId)}
+          level={route.level}
+          count={route.count ?? DEFAULT_START_COUNT}
+          countChoice
+          openRound={UNTIL_SURE_ROUND}
+          untilSure={route.untilSure}
+          progress={progressFor(progress, route.blockId) ?? null}
+          exitHref={href.block(route.blockId)}
+          onSaved={onSaved}
+        />
+      </FreiGate>
     );
   }
 
@@ -499,6 +515,8 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
   /** Einstieg der Lehrkraft: Basis-Tour beim ersten Anmelden (Startseite), alle Touren per Ereignis */
   const tourNode = useTeacherTour(user, route.name === "home");
   useClassNameGuard("classId" in route ? route.classId : null);
+  // „Geprüft“-Abzeichen beim Verteilen laden (nur Lehrkräfte)
+  useEffect(() => { setReviewViewer({ admin: !!user.isAdmin || !!user.rights?.includes("review") }); return () => setReviewViewer(null); }, [user.isAdmin, user.rights]);
   // alte Adresse „Selbst ausprobieren“ (#/ausprobieren): ausprobiert wird jetzt direkt an den Übungskarten unter „Aufgaben“
   useEffect(() => {
     if (route.name === "tryout") navigate(href.teacherAssign(), { replace: true });

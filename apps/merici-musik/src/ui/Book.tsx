@@ -11,7 +11,7 @@ import { KidHello } from "@schule/kern/src/ui/WeekGoal";
 import { PraiseTeaser } from "@schule/kern/src/ui/PraiseTeaser";
 import { useEffect, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Calendar, Pause, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Compass, Gamepad2, ListChecks, ListOrdered, Repeat, TrendingUp } from "lucide-react";
+import { BookOpen, Calendar, Pause, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Compass, Gamepad2, ListChecks, ListOrdered, Lock, Repeat, TrendingUp } from "lucide-react";
 import { books, chapterForDrafts, chapterIsDraft, draftsVisible, EMPTY_BOOK, getBlockDef, isDraftBlockId, isGameBlock, isReady, isViewable, LEVEL_LABELS, locateBlock, type BlockInfo, type Book, type Chapter, type Level, type Section } from "../content";
 import { EntwurfBadge, EntwurfLeiste } from "@schule/kern/src/ui/EntwurfUi";
 import {
@@ -26,6 +26,8 @@ import { useUnavailableSeries } from "./seriesAvail";
 import { groupTitle } from "@schule/kern/src/ui/groupTitle";
 import { shortDue } from "@schule/kern/src/shared/schedule";
 import { kidStandLine, type LsStatus } from "../shared/lernstand";
+import { FREI_GESPERRT_TEXT, FREI_KAPITEL_GESPERRT_TEXT, KNOBELN_GESPERRT_TEXT, useFrei } from "@schule/kern/src/ui/freiRegel";
+import { KEIN_FREI_TEXT, useFreiBlock, useFreiBlocks } from "@schule/kern/src/ui/freiBlock";
 import { href } from "./router";
 import { useEntryState } from "@schule/kern/src/ui/returnTo";
 import { LevelChoice, preselectLevel } from "./LevelChoice";
@@ -239,6 +241,8 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
   const done = todos.filter((todo) => todo.item.done);
   /** pausierte Runden („Weiter bei Aufgabe 4 von 6“) */
   const paused = usePausedList(preview ? null : user);
+  /** „Frei üben“ je Klasse: nur Übungen aus freien Kapiteln als freie Vorschläge */
+  const freiBlock = useFreiBlocks();
   const loading = (assignments === null || groups === null) && !error;
   // Karten (Challenges, Duelle) und Hausaufgaben erscheinen zusammen: bis alles da ist, graue Flächen an den Endplätzen
   // (kein Nachrücken von Karten); ein hängender Abruf hält die Seite höchstens 3 Sekunden auf
@@ -258,7 +262,7 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
   // angefangene freie Runden (nicht aus Hausaufgabe/Plan); ist die Übung schon eine offene Hausaufgabe, gilt die Hausaufgabe
   // Übungen erledigter Hausaufgaben: eine angefangene freie Runde derselben Übung wird zur Zeile der Hausaufgabe (nicht noch einmal „Angefangen“)
   const doneBlocks = new Set(done.flatMap((todo) => (todo.kind === "single" && todo.item.blockId ? [todo.item.blockId] : [])));
-  const freeRounds = [...paused.values()].filter((item) => item.source.startsWith("block:") && !hwOpenBlocks.has(item.source.slice("block:".length)));
+  const freeRounds = [...paused.values()].filter((item) => item.source.startsWith("block:") && !hwOpenBlocks.has(item.source.slice("block:".length)) && (freiBlock(item.source.slice("block:".length)) || doneBlocks.has(item.source.slice("block:".length))));
   const started = freeRounds.filter((item) => !doneBlocks.has(item.source.slice("block:".length))).slice(0, 3);
   for (const item of started) claimed.add(item.source.slice("block:".length));
   // Freigegebene Pläne und Serien als Zeilen; das Icon sagt die Art, keine Typ-Wörter im Text
@@ -426,12 +430,13 @@ export function StudentToPracticePage({ user, sheets, series, progress, error, o
 /** Unterseite „Frei üben“: angefangene und wieder fällige Runden, Lücken, Kapitel */
 export function StudentFreePracticePage({ user, progress, preview = false }: { user: User; progress: BlockProgress[] | null; /** Vorschau: keine pausierten Runden, Jahrgangswahl wird nicht gemerkt */ preview?: boolean }) {
   const paused = usePausedList(preview ? null : user);
-  const freeRounds = [...paused.values()].filter((item) => item.source.startsWith("block:"));
+  const freiBlock = useFreiBlocks();
+  const freeRounds = [...paused.values()].filter((item) => item.source.startsWith("block:") && freiBlock(item.source.slice("block:".length)));
   const started = freeRounds.slice(0, 3);
   const claimed = new Set(started.map((item) => item.source.slice("block:".length)));
-  const gaps = myGaps(progress, { ready: isReady, exclude: claimed, max: 3 });
+  const gaps = myGaps(progress, { ready: (blockId) => isReady(blockId) && freiBlock(blockId), exclude: claimed, max: 3 });
   for (const gap of gaps) claimed.add(gap.blockId);
-  const refresh = useRefresh(user, progress, claimed);
+  const refresh = useRefresh(user, progress, claimed, freiBlock);
   return (
     <StudentPage title="Frei üben" backHref={href.home()}>
       {started.length > 0 && (
@@ -553,7 +558,7 @@ function homeworkEntry(todo: Todo, progress: BlockProgress[] | null, paused: Map
  * „Mal wieder dran?“: sichere Übungen (Lernstand-Regel, vom Server: sure), seit 21 Tagen nicht geübt – höchstens 2; nie eine
  * Übung, die schon als offene Hausaufgabe dasteht. Eine Woche ausblendbar.
  */
-function useRefresh(user: User, progress: BlockProgress[] | null, exclude: ReadonlySet<string>) {
+function useRefresh(user: User, progress: BlockProgress[] | null, exclude: ReadonlySet<string>, allowed: (blockId: string) => boolean) {
   const [hiddenAt, setHiddenAt] = useState<number>(() => { try { return Number(localStorage.getItem(REFRESH_KEY(user.id)) ?? 0); } catch { return 0; } });
   // in den Ferien (und an Feiertagen) kein „Mal wieder dran?“, sondern ein freundliches Angebot
   const holiday = isFreeDay(todayIso());
@@ -565,7 +570,7 @@ function useRefresh(user: User, progress: BlockProgress[] | null, exclude: Reado
   if (!progress || Date.now() - hiddenAt < REFRESH_HIDE_DAYS * 86_400_000) return { items: [] as BlockProgress[], hide, holiday };
   const limit = Date.now() - REFRESH_DAYS * 86_400_000;
   const items = progress
-    .filter((item) => isReady(item.blockId) && !exclude.has(item.blockId) && item.lastPracticed && new Date(item.lastPracticed).getTime() <= limit && !!item.sure)
+    .filter((item) => isReady(item.blockId) && allowed(item.blockId) && !exclude.has(item.blockId) && item.lastPracticed && new Date(item.lastPracticed).getTime() <= limit && !!item.sure)
     .sort((a, b) => (b.lastPracticed ?? "").localeCompare(a.lastPracticed ?? ""))
     .slice(0, 2);
   return { items, hide, holiday };
@@ -711,7 +716,8 @@ const bookReady = (book: Book, asTeacher = false) => book.chapters.some((chapter
 /** Kapitel-Kacheln; bei mehreren Jahrgängen ein Umschalter „Klasse 5 · 6 · 7“, vorgewählt nach dem eigenen Jahrgang, bei nur einem gleich die Kapitel */
 export function ChapterGrid({ role, grades = [], progress = null, persist = true }: { role: Role; grades?: number[]; progress?: BlockProgress[] | null; persist?: boolean }) {
   // Bücher ohne fertige Übung (im Aufbau) sehen auch Lehrkräfte nicht – sonst nur „kommt noch“-Kacheln
-  const shown = books.filter((book) => bookReady(book, role === "teacher"));
+  const frei = useFrei(role);
+  const shown = books.filter((book) => bookReady(book, role === "teacher")).filter((book) => frei.buch(book.grade));
   // Vorwahl für Kinder: das Buch ihres Jahrgangs. Eine eigene Wahl bleibt nur,
   // solange sich der eigene Jahrgang nicht ändert (gespeichert als „eigenerJahrgang|gewählt“, wie in Merici Mathe).
   const ownBook = role === "student" ? [...grades].sort((a, b) => b - a).map((grade) => shown.find((book) => book.grade === bookGradeOf(grade))).find(Boolean) : undefined;
@@ -724,6 +730,7 @@ export function ChapterGrid({ role, grades = [], progress = null, persist = true
     if (chosen && storedOwn === ownId && shown.some((book) => book.id === chosen)) return chosen;
     return (ownBook ?? shown[0] ?? books[0] ?? EMPTY_BOOK).id;
   });
+  if (role === "student" && frei.regel && shown.length === 0) return <p className="calm-note">{KEIN_FREI_TEXT}</p>;
   if (shown.length <= 1) return <BookChapters book={shown[0] ?? books[0] ?? EMPTY_BOOK} role={role} progress={progress} />;
   const book = shown.find((item) => item.id === bookId) ?? shown[0];
   const choose = (id: string) => {
@@ -745,8 +752,10 @@ export function ChapterGrid({ role, grades = [], progress = null, persist = true
 }
 
 function BookChapters({ book, role, progress }: { book: Book; role: Role; progress: BlockProgress[] | null }) {
+  const frei = useFrei(role);
   // Entwurfs-Kapitel: für Kinder, die Kindersicht und Lehrkräfte ohne Admin-Recht gar nicht da, für Admins mit Abzeichen „Entwurf“
-  const chapters = book.chapters.map((chapter) => chapterForDrafts(chapter, role === "teacher")).filter((chapter): chapter is Chapter => !!chapter);
+  const chapters = book.chapters.map((chapter) => chapterForDrafts(chapter, role === "teacher")).filter((chapter): chapter is Chapter => !!chapter).filter((chapter) => frei.kapitel(book.grade, chapter.number));
+  if (chapters.length === 0 && role === "student" && frei.regel && book.chapters.length > 0) return <p className="calm-note">{KEIN_FREI_TEXT}</p>;
   if (chapters.length === 0) return <p className="calm-note">Noch keine Übungen. Sobald es {profil.uebungen} gibt, erscheinen sie hier.</p>;
   return (
     <div className="chapter-grid">
@@ -780,6 +789,7 @@ function BookChapters({ book, role, progress }: { book: Book; role: Role; progre
 const OPEN_KEY = (chapterId: string) => `${profil.storage.dot}.kapitel.${chapterId}`;
 
 export function ChapterPage({ chapterId, role, progress, summary }: { chapterId: string; role: Role; progress: BlockProgress[] | null; summary?: ProgressSummary | null }) {
+  const frei = useFrei(role);
   // Entwurfs-Kapitel gibt es für Kinder und Lehrkräfte ohne Admin-Recht nicht (wie ein unbekanntes Kapitel)
   const chapter = ((found) => (found ? chapterForDrafts(found, role === "teacher") : undefined))(chapterById(chapterId));
   const paused = usePausedList(role === "student" ? { role } : null);
@@ -789,6 +799,9 @@ export function ChapterPage({ chapterId, role, progress, summary }: { chapterId:
     try { const stored = JSON.parse(localStorage.getItem(OPEN_KEY(chapter.id)) ?? "null"); if (Array.isArray(stored)) return stored.filter((item): item is string => typeof item === "string"); } catch { /* ohne Speicher */ }
     return null;
   });
+  // „Frei üben“ je Klasse: Kapitel, die die Lehrkraft nicht freigegeben hat
+  const chapterBook = chapter ? books.find((item) => item.chapters.some((entry) => entry.id === chapter.id)) : undefined;
+  if (role === "student" && chapter && !frei.kapitel(chapterBook?.grade, chapter.number)) return <main className="page narrow"><Breadcrumb items={[{ label: "Übungen", href: href.home() }]} /><p className="calm-note">{FREI_KAPITEL_GESPERRT_TEXT}</p><p><a className="button primary" href={href.home()}>Zur Startseite</a></p></main>;
   if (!chapter) return <main className="page narrow"><Breadcrumb items={[{ label: "Übungen", href: href.home() }]} /><p className="calm-note">Dieses Kapitel gibt es nicht.</p></main>;
   const hidden = chapter.sections.length - sections.length;
   // Vorgabe: der Abschnitt mit der zuletzt geübten Übung, sonst der erste
@@ -819,6 +832,7 @@ export function ChapterPage({ chapterId, role, progress, summary }: { chapterId:
         {sections.map((section) => (
           <SectionItem
             key={section.id}
+            chapter={chapter}
             section={section}
             role={role}
             progress={progress}
@@ -839,7 +853,20 @@ export function ChapterPage({ chapterId, role, progress, summary }: { chapterId:
   );
 }
 
-function SectionItem({ section, role, progress, summary, open, onToggle, paused }: { section: Section; role: Role; progress: BlockProgress[] | null; summary?: ProgressSummary | null; open: boolean; onToggle?: (open: boolean) => void; paused?: Map<string, PausedSummary> }) {
+function SectionItem({ chapter, section, role, progress, summary, open, onToggle, paused }: { chapter: Chapter; section: Section; role: Role; progress: BlockProgress[] | null; summary?: ProgressSummary | null; open: boolean; onToggle?: (open: boolean) => void; paused?: Map<string, PausedSummary> }) {
+  const frei = useFrei(role);
+  const grade = books.find((book) => book.chapters.some((item) => item.id === chapter.id))?.grade;
+  if (section.knobeln && !frei.knobeln(grade, chapter.number)) {
+    return (
+      <div className="section-item knobel-zu">
+        <div className="section-summary-static">
+          <span className="section-number"><Lock size={20} aria-label="gesperrt" /></span>
+          <span className="section-title">{section.title}<span className="badge">Extra</span></span>
+          <span className="section-count">{KNOBELN_GESPERRT_TEXT}</span>
+        </div>
+      </div>
+    );
+  }
   const blocks = role === "teacher" ? section.blocks : readyBlocks(section);
   const ready = readyBlocks(section, role).length;
   const sum = role === "student" && !section.knobeln ? tally(section.blocks, progress) : null;
@@ -945,6 +972,10 @@ function StandCard({ own, history, levels }: { own: BlockProgress | undefined; h
 
 /** Übungsseite: Spiele zweigen vor dem Player und vor allen Pause-Aufrufen ab (SpielSeite), alles andere ist die Stufenwahl der Übung */
 export function BlockPage(props: { blockId: string; role: Role; progress: BlockProgress[] | null; back?: { href: string; label: string } }) {
+  // „Frei üben“ je Klasse: nicht freie Übungen nur, wenn sie dem Kind zugewiesen oder freigegeben sind
+  const freiState = useFreiBlock(props.blockId, props.role);
+  if (freiState === "loading") return <div className="center-screen"><Loading /></div>;
+  if (freiState === "no") return <FreiGesperrt />;
   return isGameBlock(props.blockId) ? <SpielSeite blockId={props.blockId} role={props.role} back={props.back} /> : <UebungsSeite {...props} />;
 }
 
@@ -1037,4 +1068,14 @@ function UebungsSeite({ blockId, role, progress, back }: { blockId: string; role
       )}
     </>
   ));
+}
+
+function FreiGesperrt() {
+  return (
+    <main className="page narrow kid-page">
+      <Breadcrumb items={[{ label: "Übungen", href: href.home() }]} />
+      <p className="calm-note">{FREI_GESPERRT_TEXT}</p>
+      <p><a className="button primary" href={href.home()}>Zur Startseite</a></p>
+    </main>
+  );
 }

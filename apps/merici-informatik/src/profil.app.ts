@@ -1,5 +1,9 @@
 // App-Profil von Merici Informatik (Typ und Zugriff: src/shared/profil.ts). Browser und Server lesen daraus.
 import type { AppProfil } from "@schule/kern/src/shared/profil";
+import { jahrgang13HatEigenesBuch } from "@schule/kern/src/shared/grades";
+
+// Q1 (12) und Q2 (13) sind zwei Bücher
+jahrgang13HatEigenesBuch();
 
 export const profil: AppProfil = {
   name: "Merici Informatik",

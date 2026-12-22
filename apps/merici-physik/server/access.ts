@@ -150,26 +150,7 @@ export function personNiveau(db: Db, userId: string): Niveau | null {
   return levels.every((l) => l === "gA") ? "gA" : null;
 }
 
-/**
- * Ist diese Übung dem Kind zugewiesen oder freigegeben (Hausaufgabe, Zum Üben, Hausaufgaben-Gruppe/Plan, Aufgabenserie
- * mit dieser Übung)? Dann darf sie auch ein gA-Kind üben, obwohl sie nur eA ist (eA-Übung an gA-Kurs verteilt).
- */
-export function blockAssignedToStudent(db: Db, studentId: string, blockId: string): boolean {
-  const quoted = `%"${blockId.replace(/[%_\\"]/g, "")}"%`;
-  const row = get(
-    db,
-    `SELECT 1 FROM memberships m WHERE m.user_id = ? AND m.role = 'student' AND (
-       EXISTS (SELECT 1 FROM assignments a WHERE a.class_id = m.class_id AND a.block_id = ?)
-       OR EXISTS (SELECT 1 FROM class_releases r WHERE r.class_id = m.class_id AND r.block_id = ?)
-       OR EXISTS (SELECT 1 FROM assignment_groups g WHERE g.class_id = m.class_id AND g.data_json LIKE ?)
-       OR EXISTS (SELECT 1 FROM assignments a JOIN worksheets w ON w.id = a.worksheet_id WHERE a.class_id = m.class_id AND w.data_json LIKE ?)
-       OR EXISTS (SELECT 1 FROM worksheet_releases wr JOIN worksheets w ON w.id = wr.worksheet_id WHERE wr.class_id = m.class_id AND w.data_json LIKE ?)
-       OR EXISTS (SELECT 1 FROM sheet_classes sc JOIN practice_sheets p ON p.id = sc.sheet_id WHERE sc.class_id = m.class_id AND p.data_json LIKE ?)
-     ) LIMIT 1`,
-    studentId, blockId, blockId, quoted, quoted, quoted, quoted,
-  );
-  return !!row;
-}
+export { blockAssignedToStudent } from "@schule/kern/server/assigned.ts";
 
 /** SQL-Ausdruck für das wirksame Kursniveau (Tabellen-Alias c) */
 export const EFFECTIVE_LEVEL_SQL = "COALESCE(c.level_override, c.level)";

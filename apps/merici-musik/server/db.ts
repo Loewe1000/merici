@@ -14,6 +14,7 @@ import { FERIEN_BUILTIN } from "@schule/kern/src/shared/schoolcalendar.ts";
 import type { ReportVerdict } from "@schule/kern/src/shared/reports.ts";
 import { challengeSchemaSql, duelSchemaSql, ensureDuelFreezeColumns } from "@schule/kern/server/challenge/challenge-schema.ts";
 import { ensureClassFocusColumn } from "@schule/kern/server/class-focus-schema.ts";
+import { ensureClassFreePracticeColumn } from "@schule/kern/server/class-free-practice-schema.ts";
 import { ensureMailSchema } from "@schule/kern/server/mail/schema.ts";
 import { ensureLoginCodeSchema } from "@schule/kern/server/login-codes-schema.ts";
 import { ensureSuggestionAttachmentSchema } from "@schule/kern/server/suggestion-attachments.ts";
@@ -69,6 +70,7 @@ export function openDatabase(file: string, options: { targetVersion?: number } =
   migrate(db, options.targetVersion ?? SCHEMA_VERSION);
   ensureDuelFreezeColumns(db);
   ensureClassFocusColumn(db);
+  ensureClassFreePracticeColumn(db);
   ensureMailSchema(db);
   ensureLoginCodeSchema(db);
   ensureSuggestionAttachmentSchema(db);
@@ -784,6 +786,8 @@ export interface ClassRow {
   lesson_days?: string | null;
   /** „Kapitel im Blick“ fest gewählt (kern/server/class-focus.ts, nachgerüstet), NULL = automatisch */
   focus_chapter?: string | null;
+  /** „Frei üben“ je Klasse (kern/server/class-free-practice.ts, nachgerüstet), NULL = alle Jahrgänge */
+  free_practice?: string | null;
   /** Jahrgang von Hand, NULL = automatisch aus grade */
   grade_override?: number | null;
 }

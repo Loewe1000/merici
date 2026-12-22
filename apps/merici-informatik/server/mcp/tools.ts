@@ -3,6 +3,8 @@
 // über dieselben Service-Funktionen wie die App (worksheets.ts, sheets.ts, assign.ts; Rechte aus access.ts).
 // Ausgaben entstehen ausschließlich in anon.ts. Keine Werkzeuge für Namen oder Kinderverwaltung. Rückmeldungen an die Admins nur zum Senden (feedback_senden); lesen darf die Lehrkraft nur die Fragen der Kinder aus den eigenen Klassen (meldungen_lesen, pseudonymisiert) und ihnen antworten (meldung_bearbeiten: antwort/kind_stand). Admins (ADMIN_ACCOUNTS) haben in jeder Klasse die Rechte einer Lehrkraft und lesen/beantworten ALLE Rückmeldungen (rueckmeldungen_lesen/rueckmeldung_bearbeiten, Dateien an Vorschlägen über rueckmeldung_anhang: Aufgaben-Meldungen auch von Lehrkräften, App-Feedback, Vorschläge; keine Namen).
 
+import { freePracticeInfo, setFreePractice } from "@schule/kern/server/class-free-practice.ts";
+import { freiKapitelKey, type FreiEinstellung } from "@schule/kern/src/shared/frei-ueben.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -429,11 +431,17 @@ export function buildMcpServer(deps: McpDeps, auth: McpAuth): McpServer {
 
   // --- Klassen ------------------------------------------------------------------------------------------------------
 
+  /** „Frei üben“ der Klasse als Zusammenfassung (nur wenn eingestellt; fehlt = alle Jahrgänge) */
+  const freiUebenDto = (classId: string) => {
+    const info = freePracticeInfo(db, classId, catalog);
+    return info.einstellung && info.einstellung.modus !== "alle" ? { frei_ueben: info.zusammenfassung } : {};
+  };
+
   tool("klassen_auflisten", "lesen", {
     readOnly: true,
-    description: "Eigene Klassen (Admin mit alle=true: alle Klassen der Schule): ID, Name, Jahrgang, Anzahl Kinder (nur bei Zugriff), Zugriff (betreut / geteilt-bearbeiten / geteilt-ansehen / kein-zugriff), ob du dort verteilen darfst, kapitel_fest_gewaehlt (Schlüssel des fest gewählten „Kapitels im Blick“; fehlt = automatisch) und die Unterrichtstage (z. B. [\"Di\", \"Do\"]; [] = nicht eingestellt) – ein Hausaufgaben-Termin ist sinnvollerweise so ein Tag.",
+    description: "Eigene Klassen (Admin mit alle=true: alle Klassen der Schule): ID, Name, Jahrgang, Anzahl Kinder (nur bei Zugriff), Zugriff (betreut / geteilt-bearbeiten / geteilt-ansehen / kein-zugriff), ob du dort verteilen darfst, kapitel_fest_gewaehlt (Schlüssel des fest gewählten „Kapitels im Blick“; fehlt = automatisch), frei_ueben (was die Kinder frei üben dürfen; fehlt = alles) und die Unterrichtstage (z. B. [\"Di\", \"Do\"]; [] = nicht eingestellt) – ein Hausaufgaben-Termin ist sinnvollerweise so ein Tag.",
   }, { alle: z.boolean().optional().describe("nur Admin: ALLE Klassen der Schule (Zugriff „admin-fremde-klasse“ bei fremden Klassen)") }, ({ alle }) => {
-    const classes = (alle ? listAllClassesForAdmin(db, user) : listClassesFor(db, user).filter((c) => !c.hidden)).map((info) => ({ ...classDto(info), name: classNameShown(info.id, info.name), ...festesKapitel(info) }));
+    const classes = (alle ? listAllClassesForAdmin(db, user) : listClassesFor(db, user).filter((c) => !c.hidden)).map((info) => ({ ...classDto(info), name: classNameShown(info.id, info.name), ...freiUebenDto(info.id), ...festesKapitel(info) }));
     return { text: `${classes.length} Klasse(n).`, data: { klassen: classes } };
   });
 
@@ -493,6 +501,28 @@ export function buildMcpServer(deps: McpDeps, auth: McpAuth): McpServer {
     const status = classStatusDto(classStatus(db, catalog, user, klasse, today()), catalog);
     const data = { klasse: ref, unterrichtstage: lessonDaysDto(classInfoFor(db, klasse, user).lessonDays ?? []), ...status };
     return { text: `${ref.name}: ${data.offene_hausaufgaben} offene Hausaufgabe(n), ${data.freigegebene_uebungen} freigegebene Übung(en).`, data };
+  });
+
+  tool("frei_ueben_setzen", "bearbeiten", {
+    description: "Einstellen, was die Kinder einer Klasse unter „Frei üben“ sehen und starten dürfen (gilt für alle Lehrkräfte der Klasse; nur mit Bearbeitungsrecht): modus \"alle\" = alle Jahrgänge (Standard), \"bis-eigener\" = eigener und frühere Jahrgänge, \"fruehere\" = frühere Jahrgänge plus die Kapitel des eigenen Jahrgangs aus kapitel (Kapitelnummern wie in katalog_lesen; ohne Liste nur frühere Jahrgänge). Nicht Freigegebenes ist für die Kinder ausgeblendet. Hausaufgaben, Pläne, Serien und „Zum Üben“-Freigaben bleiben immer erreichbar, Ergebnisse und Lernstand ändern sich nicht.",
+  }, {
+    klasse: idSchema.describe("Klassen-ID (klassen_auflisten)"),
+    modus: z.enum(["alle", "bis-eigener", "fruehere"]).describe("\"alle\", \"bis-eigener\" oder \"fruehere\""),
+    kapitel: z.array(z.string().min(1).max(20)).max(60).optional().describe("nur bei \"fruehere\": Kapitelnummern des eigenen Jahrgangs der Klasse, z. B. [\"3\", \"4\"]"),
+  }, ({ klasse, modus, kapitel }) => {
+    const ref = classRef(klasse);
+    if (kapitel?.length && modus !== "fruehere") throw new HttpError(400, "kapitel gibt es nur beim Modus „fruehere“.");
+    // „alle“ bewusst gesetzt: zählt bei Kindern in mehreren Klassen (nicht eingestellte Klassen zählen nicht)
+    let einstellung: FreiEinstellung | null = { modus: "alle" };
+    if (modus === "bis-eigener") einstellung = { modus };
+    if (modus === "fruehere") {
+      const own = freePracticeInfo(db, klasse, catalog).ownBook;
+      if (kapitel?.length && own == null) throw new HttpError(400, "Die Klasse hat keinen Jahrgang mit einem Buch, deshalb lassen sich keine Kapitel wählen.");
+      einstellung = { modus, kapitel: (kapitel ?? []).map((number) => freiKapitelKey(own!, number)) };
+    }
+    setFreePractice(db, user, klasse, einstellung, catalog);
+    const info = freePracticeInfo(db, klasse, catalog);
+    return { text: `${ref.name}: ${info.zusammenfassung}`, data: { klasse: ref, modus: info.einstellung?.modus ?? "alle", kapitel: info.einstellung?.kapitel ?? [], zusammenfassung: info.zusammenfassung } };
   });
 
   tool("unterrichtstage_setzen", "bearbeiten", {

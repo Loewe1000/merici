@@ -184,3 +184,8 @@
 .kid-tile-empty { margin: 2px 0 6px; font-size: .9rem; }
 .kid-tile-all { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; margin-top: 2px; color: var(--muted); font-size: .85rem; font-weight: 600; text-decoration: none; }
 @media (hover: hover) { .kid-tile-all:hover { color: var(--ink); } }
+
+/* „Knobeln und Spielen“, für die Klasse (noch) nicht freigeschaltet (Mathe, Musik) */
+.section-item.knobel-zu { background: var(--surface-muted, var(--surface)); }
+.section-item.knobel-zu .section-summary-static { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 14px 18px; color: var(--muted); }
+.section-item.knobel-zu .section-count { grid-column: 2; font-size: .92rem; }

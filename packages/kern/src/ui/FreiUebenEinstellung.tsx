@@ -1,4 +1,4 @@
-// Klasseneinstellungen (Reiter „Einstellungen“): was die Kinder unter „Frei üben“ sehen (Mathe, Physik).
+// Klasseneinstellungen (Reiter „Einstellungen“): was die Kinder unter „Frei üben“ sehen (alle Fächer).
 // Regel: src/shared/frei-ueben.ts, Server: server/class-free-practice.ts. Lädt und speichert selbst (wie ChallengePrefs).
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";

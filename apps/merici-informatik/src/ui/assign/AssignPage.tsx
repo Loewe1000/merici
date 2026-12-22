@@ -20,6 +20,7 @@ import { exampleTask, TaskSnippet, useSeen } from "../TaskSnippet";
 import { TryButton, TryoutDialog } from "../Tryout";
 import { openSeriesWith } from "../editor/SeriesEditor";
 import { Crumbs, FreeTag, HomeworkTag, PageHead, Pop } from "@schule/kern/src/ui/layout";
+import { ReviewBadge } from "@schule/kern/src/ui/review/badges";
 import { AssignTabs } from "./AssignTabs";
 import {
   catalogBook, groupStatus, inBookOrder, plural, readyChapterIds, readySectionIds, search, sectionName,
@@ -126,6 +127,7 @@ function BlockCard({ id, on, statuses, onToggle, onTry }: { id: string; on: bool
       <div className="bc-head">
         <CheckButton state={on ? "all" : "none"} label={`${title} auswählen`} onClick={onToggle} />
         <h4 className="bc-title"><RichText text={title} /></h4>
+        <span className="bc-badges"><ReviewBadge blockId={id} levels={getBlockDef(id)?.levels ?? []} compact /></span>
               </div>
       <div ref={ref} className="snip-slot">
         {task

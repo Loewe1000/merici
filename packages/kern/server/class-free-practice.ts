@@ -1,4 +1,4 @@
-// „Frei üben“ je Klasse (Mathe, Physik): Einstellung lesen und setzen, wirksame Regel für ein Kind, Sperre beim Speichern.
+// „Frei üben“ je Klasse (alle Fächer): Einstellung lesen und setzen, wirksame Regel für ein Kind, Sperre beim Speichern.
 // Regel und Wortlaut: src/shared/frei-ueben.ts. Spalte classes.free_practice (class-free-practice-schema.ts).
 // Rechte wie bei den Unterrichtstagen (owner/shared-edit, Admin). Zugewiesenes (Hausaufgaben, Pläne, Serien, „Zum Üben“)
 // bleibt erreichbar: Die App reicht ihre Prüfung `assigned` (access.ts blockAssignedToStudent) herein.
@@ -13,6 +13,7 @@ import {
   type FreiEinstellung, type FreiRegel,
 } from "../src/shared/frei-ueben.ts";
 import { bookGradeOf } from "../src/shared/grades.ts";
+import { profil } from "../src/shared/profil.ts";
 import type { BlockCatalog } from "@app/server/blocks.ts";
 import { catalogOf, registerCatalog } from "./challenge/catalog-registry.ts";
 
@@ -178,7 +179,7 @@ export function freiRegelFuerKind(db: Db, userId: string, catalog: FreiKatalog):
  */
 export function freiDarf(db: Db, user: Pick<UserRow, "id" | "role">, block: FreiKatalogBlock, catalog: FreiKatalog, assigned: (db: Db, userId: string, blockId: string) => boolean): boolean {
   if (user.role !== "student") return true;
-  if (block.knobeln && !knobelnFrei(knobelKapitelFuerKind(db, user.id), block.grade, block.chapter)) return assigned(db, user.id, block.id);
+  if (block.knobeln && !profil.knobelnOffen && !knobelnFrei(knobelKapitelFuerKind(db, user.id), block.grade, block.chapter)) return assigned(db, user.id, block.id);
   const regel = freiRegelFuerKind(db, user.id, catalog);
   if (freiErlaubt(regel, block.grade, block.chapter)) return true;
   return assigned(db, user.id, block.id);

@@ -3249,6 +3249,3 @@ html[data-role="teacher"] .ed-entry-icon, html[data-role="teacher"] .ed-cat-icon
 .class-title-link:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 3px; }
 
 /* Knobeln und Spielen, für die Klasse noch nicht freigeschaltet */
-.section-item.knobel-zu { background: var(--surface-muted, var(--surface)); }
-.section-item.knobel-zu .section-summary-static { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 14px 18px; color: var(--muted); }
-.section-item.knobel-zu .section-count { grid-column: 2; font-size: .92rem; }

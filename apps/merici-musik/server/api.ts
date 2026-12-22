@@ -21,6 +21,8 @@ import type { Config } from "./config.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
 import { weigereBeiCookieDuplikat } from "@schule/kern/server/konto/cookie-waechter.ts";
 import { herkunftsPruefer } from "@schule/kern/server/sicherheit.ts";
+import { freiDarf, freiUebenRoutes, FREI_GESPERRT } from "@schule/kern/server/class-free-practice.ts";
+import { blockAssignedToStudent } from "@schule/kern/server/assigned.ts";
 import { mySheetRoutes, sheetRoutes, sheetSharedWithStudent, studentPlanView } from "@schule/kern/server/sheets.ts";
 import { classPlanUses, classSeriesUses, classDistributedBlocks, entryKeyFits, planCellRuns, planOverview, seriesOverview, toRunDetail } from "./overview.ts";
 import { localDate } from "@schule/kern/server/dashboard.ts";
@@ -1047,6 +1049,13 @@ export function apiRoutes(deps: ApiDeps) {
         // Entwürfe darf nur testen, wer Entwürfe sehen darf (Admins)
         const block = readyBlock(catalog, input.blockId) ?? withdrawnBlock(catalog, input.blockId) ?? (user.role === "teacher" ? viewableBlock(catalog, input.blockId, canSeeDrafts(db, config, user)) : undefined);
         if (!block) throw new HttpError(400, NOT_READY);
+        // „Frei üben“ je Klasse: Zugewiesenes bleibt erreichbar. Plan-Runden (sheetId, auch eingebaute Pläne) nur für Übungen, die wirklich
+        // im freigegebenen Plan stehen (sonst wäre die Sperre mit einer fremden sheetId umgehbar)
+        const planView = user.role === "student" && typeof input.sheetId === "string" && input.sheetId !== "" && sheetSharedWithStudent(db, input.sheetId, user.id)
+          ? studentPlanView(db, catalog, deps.builtinSheets ?? [], user.id, input.sheetId)
+          : undefined;
+        const inPlan = (id: string) => !!planView && planView.sections.some((section) => section.items.some((item) => item.kind !== "note" && item.blockIds.includes(id)));
+        if (!inPlan(block.id) && !freiDarf(db, user, block, catalog, blockAssignedToStudent)) throw new HttpError(403, FREI_GESPERRT);
         blockId = block.id;
         if (input.mix !== undefined && input.mix !== null) {
           if (!Array.isArray(input.mix) || input.mix.length < 2 || input.mix.length > SHEET_MIX_BLOCKS || !input.mix.every((id) => typeof id === "string")) {
@@ -1054,6 +1063,10 @@ export function apiRoutes(deps: ApiDeps) {
           }
           if (input.mix[0] !== block.id) throw new HttpError(400, "mix: die erste Übung muss blockId sein.");
           mix = [...new Set(input.mix as string[])];
+          for (const id of mix) {
+            const part = catalog.get(id);
+            if (part && !inPlan(id) && !freiDarf(db, user, part, catalog, blockAssignedToStudent)) throw new HttpError(403, FREI_GESPERRT);
+          }
           items = validateWorksheetItems(rawItems, catalog);
           if (items.some((item) => !mix!.includes(item.blockId!))) throw new HttpError(400, "Die Aufgaben passen nicht zu den Übungen der Runde (mix).");
           if (typeof input.title === "string" && input.title.trim()) mixTitle = input.title.replace(/\s+/g, " ").trim().slice(0, 120);
@@ -1329,7 +1342,9 @@ export function apiRoutes(deps: ApiDeps) {
 
   // Lernstand kapitelweise, Seite eines Kindes, „Mein Fortschritt“, Export (server/lernstand-routes.ts)
   app.route("/", lernstandRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], secret }));
-  app.route("/", myRoundsRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [] })); // Kinder: „Fehler und Runden“
+  app.route("/", myRoundsRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], mayPractice: (userId, block) => freiDarf(db, { id: userId, role: "student" }, block, catalog, blockAssignedToStudent) })); // Kinder: „Fehler und Runden“
+  // „Frei üben“ je Klasse (Einstellung der Lehrkraft, Prüfung vor dem Start)
+  app.route("/", freiUebenRoutes({ db, catalog, assigned: blockAssignedToStudent }));
   app.route("/", challengeRoutes({ db, catalog, demo: config.demoMode }));
   app.route("/", duelRoutes({ db, catalog, demo: config.demoMode }));
   // Startseite der Kinder: Challenges, Duelle in einem Abruf (kern/server/home-cards.ts)

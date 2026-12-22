@@ -30,7 +30,7 @@ import { gradeLabel } from "@schule/kern/src/shared/grades";
 import { ToolBadge, ToolChip } from "@schule/luecken/src/ui/ToolBadge";
 import { chapterForTool, ToolFilter, useToolFilter } from "@schule/luecken/src/ui/toolFilter";
 import { FREI_GESPERRT_TEXT, FREI_KAPITEL_GESPERRT_TEXT, useFrei } from "@schule/kern/src/ui/freiRegel";
-import { freiUebenApi } from "@schule/kern/src/ui/FreiUebenEinstellung";
+import { KEIN_FREI_TEXT, useFreiBlock, useFreiBlocks } from "@schule/kern/src/ui/freiBlock";
 import { chapterFor, EaBadge, KidEaTag, NiveauSeg, useVisibleNiveau, eaSection } from "@schule/kern/src/ui/niveau";
 import { href } from "./router";
 import { useEntryState } from "@schule/kern/src/ui/returnTo";
@@ -63,37 +63,6 @@ export type Role = "student" | "teacher";
 /** alle Kapitel aller Bücher (Kapitel-IDs sind buchübergreifend eindeutig zu halten) */
 export const allChapters: Chapter[] = books.flatMap((item) => item.chapters);
 export const DEFAULT_COUNT = 6;
-
-const KEIN_FREI_TEXT = "Deine Lehrkraft hat gerade keine Kapitel zum freien Üben freigegeben.";
-
-/** „Frei üben“ je Klasse (nur Kinder): Ist die Übung laut Regel der Klasse frei? Übungen ohne Fundort (Werkstatt, noch nicht geladen) zählen als frei. */
-function useFreiBlocks() {
-  const frei = useFrei("student");
-  return (blockId: string): boolean => {
-    const place = locateBlock(blockId);
-    return !place || frei.kapitel(place.book.grade, place.chapter.number);
-  };
-}
-
-/**
- * Darf das Kind diese Übung öffnen? Ist ihr Kapitel nicht frei, fragt der Server, ob sie zugewiesen oder freigegeben ist
- * (Hausaufgabe, Plan, Serie, „Zum Üben“). Lehrkräfte: immer. Fehler beim Fragen: ja (der Server lehnt Runden ohnehin ab).
- */
-export function useFreiBlock(blockId: string, role: Role): "loading" | "yes" | "no" {
-  const frei = useFrei(role);
-  const place = locateBlock(blockId);
-  const free = role !== "student" || !place || frei.kapitel(place.book.grade, place.chapter.number);
-  const [state, setState] = useState<{ blockId: string; erlaubt: boolean } | null>(null);
-  useEffect(() => {
-    if (free) return;
-    let live = true;
-    freiUebenApi.check(blockId).then((result) => { if (live) setState({ blockId, erlaubt: result.erlaubt }); }).catch(() => { if (live) setState({ blockId, erlaubt: true }); });
-    return () => { live = false; };
-  }, [blockId, free]);
-  if (free) return "yes";
-  if (state?.blockId !== blockId) return "loading";
-  return state.erlaubt ? "yes" : "no";
-}
 
 export const chapterById = (id: string): Chapter | undefined => allChapters.find((chapter) => chapter.id === id);
 /** Übungen eines Abschnitts, die diese Ansicht als fertig zeigt (Lehrkraft-Ansicht: Berechtigte zählen auch Entwürfe mit) */

@@ -3,6 +3,8 @@
 // Die Regeln stehen in lernstand-rules.ts; hier werden nur Daten geladen, gefiltert und zusammengestellt. Bildschirm,
 // CSV und Gesprächsbogen benutzen dieselben Funktionen (keine zweite Rechenlogik).
 
+import { freiDarf, type FreiKatalog } from "@schule/kern/server/class-free-practice.ts";
+import { blockAssignedToStudent } from "@schule/kern/server/assigned.ts";
 import { weekGoal } from "@schule/kern/server/weekgoal.ts";
 import type { Level } from "../src/content/types.ts";
 import { ferienAt } from "@schule/kern/src/shared/schoolcalendar.ts";
@@ -1769,10 +1771,24 @@ export function buildMyProgress(ctx: Ctx, range: LsRange): MyProgress {
     };
   });
   // Das könntest du noch üben – dieselbe Funktion wie Gesprächsbogen und Vorschlag der Lehrkraft
-  const practice: MyProgress["practice"] = nextSteps(ctx, kid.id, 3).map((n) => ({ blockId: n.blockId, title: n.title, level: n.level, reason: n.reason, tip: n.tip, assignmentId: n.assignmentId, primary: n.homework, about: ctx.catalog.get(n.blockId)?.description ?? null }));
+  // „Frei üben“ je Klasse: Übungen, die das Kind nicht (mehr) frei üben darf und die ihm nicht zugewiesen sind, bekommen
+  // keinen Üben-Link (Lernstand bleibt sichtbar); Empfehlungen enthalten sie nicht
+  const freiKatalog = ctx.catalog as unknown as FreiKatalog;
+  const gesperrt = new Map<string, boolean>();
+  const isLocked = (id: string): boolean => {
+    let locked = gesperrt.get(id);
+    if (locked === undefined) {
+      const entry = freiKatalog.get(id);
+      locked = !!entry && !freiDarf(ctx.db, { id: kid.id, role: "student" }, entry, freiKatalog, blockAssignedToStudent);
+      gesperrt.set(id, locked);
+    }
+    return locked;
+  };
+  const practice: MyProgress["practice"] = nextSteps(ctx, kid.id, 6).filter((n) => !isLocked(n.blockId)).slice(0, 3).map((n) => ({ blockId: n.blockId, title: n.title, level: n.level, reason: n.reason, tip: n.tip, assignmentId: n.assignmentId, primary: n.homework, about: ctx.catalog.get(n.blockId)?.description ?? null }));
   const weeks = weekBars(ctx, kid.id, range, 8).map((w) => ({ start: w.start, tasks: w.homework + w.free }));
   const later = laterChapters(ctx, defs);
   const chapters = kidChapters(ctx, kid.id, defs, range);
+  for (const chapter of chapters) for (const section of chapter.sections) for (const b of section.blocks) if (isLocked(b.id)) b.locked = true;
   const hwCount = homeworkSummary(homeworkEntries(ctx, kid.id, range), ctx.today);
   return {
     name: kid.name, range,

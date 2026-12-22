@@ -1,6 +1,7 @@
 // Gemeinsamer Vertrag zwischen Server (server/) und Oberfläche (src/).
 // Änderungen hier immer auf beiden Seiten nachziehen.
 
+import type { FreiRegel } from "@schule/kern/src/shared/frei-ueben";
 import type { SsoLoginButton } from "@schule/kern/src/shared/sso-types";
 import type { BlockState, ItemResult, Outcome, RoundMistake } from "../content/progress";
 import type { Level, Task } from "../content/types";
@@ -71,6 +72,10 @@ export interface User {
   name: string;
   role: Role;
   classIds: string[];
+  /** „Frei üben“ je Klasse: wirksame Regel des Kindes; fehlt = alles frei */
+  freiUeben?: FreiRegel;
+  /** „Knobeln und Spielen“: für das Kind freigeschaltete Kapitel („5-1“); nur Kinder */
+  knobelFrei?: string[];
   /** Jahrgänge der eigenen Klassen (z. B. [5]) – nur Anzeige */
   grades?: number[];
   /** nur true für Admins (ADMIN_ACCOUNTS bzw. Demo-Lehrkraft): sieht die Rückmeldungen „Ergibt keinen Sinn?“ */

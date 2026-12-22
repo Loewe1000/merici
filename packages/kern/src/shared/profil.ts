@@ -19,6 +19,8 @@ export interface AppProfil {
    * Fehlt der Eintrag: „ohne Lösungsweg“ / „mit Lösungsweg“ (Mathe, Physik). Informatik: „nicht gescheitert“ / „gescheitert“.
    */
   readonly geklappt?: { readonly ok: string; readonly miss: string; readonly gut?: string };
+  /** „Knobeln und Spielen“ ist für alle Kinder offen (Musik). Fehlt der Eintrag: Die Lehrkraft schaltet je Klasse und Kapitel frei (Mathe). */
+  readonly knobelnOffen?: true;
   /** Wort in „Aufgaben gerechnet“ / „Aufgaben gelöst“ (Zähler, Kacheln) */
   readonly gerechnet: string;
   /** Partizip für „keine Runde … hat“ (Schulüberblick: Klasse „ruhig“): „gerechnet“ / „geübt“ */
