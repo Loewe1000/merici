@@ -151,7 +151,8 @@ test("Spiel-Zweig: BlockPage zweigt in Book.tsx vor der Stufenwahl ab (isGameBlo
   const book = fs.readFileSync(path.join(WURZEL, "src/ui/Book.tsx"), "utf8");
   const i = book.indexOf("export function BlockPage(");
   assert.ok(i > 0);
-  const kopf = book.slice(i, i + 400);
+  // ganze Funktion bis zur schließenden Klammer am Zeilenanfang
+  const kopf = book.slice(i, book.indexOf("\n}", i));
   assert.ok(kopf.includes("isGameBlock(props.blockId)") && kopf.includes("<SpielSeite"), "Spiel-Zweig steht im Wrapper");
   const uebung = book.slice(book.indexOf("function UebungsSeite("));
   assert.ok(uebung.includes("usePausedList"), "die Übungsseite behält ihre Pause-Liste");
