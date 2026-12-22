@@ -75,7 +75,8 @@ export type NameWorld =
   | "automat"
   | "haus"
   | "netz"
-  | "ki";
+  | "ki"
+  | "kitz";
 
 /** [englischer camelCase-Name, deutscher camelCase-Name]; Python leitet beide mit snake_case ab. */
 const TABLE: Record<NameWorld, [string, string][]> = {
@@ -298,6 +299,19 @@ const TABLE: Record<NameWorld, [string, string][]> = {
     ["markRow", "markiere"],
     ["showLine", "zeigeGerade"],
   ],
+  kitz: [
+    ["flyTo", "fliegeZu"],
+    ["placeFlag", "markiere"],
+    ["landDrone", "lande"],
+    ["climbUp", "steige"],
+    ["descend", "sinke"],
+    ["heat", "waerme"],
+    ["battery", "akku"],
+    ["droneColumn", "spalte"],
+    ["droneRow", "reihe"],
+    ["fieldColumns", "spalten"],
+    ["fieldRows", "reihen"],
+  ],
 };
 
 export const snake = (name: string): string =>
@@ -343,17 +357,26 @@ const inWorld = (entry: NameEntry, universe: string | undefined) =>
   universe === undefined ||
   entry.world === (universe === "garten" ? "garten" : universe);
 
-/** Jede bekannte Schreibweise (deutsch/englisch, camelCase/snake_case) → Eintrag und Sprache. */
-const forms = new Map<string, { entry: NameEntry; language: CommandLanguage }>();
+/**
+ * Jede bekannte Schreibweise (deutsch/englisch, camelCase/snake_case) → Eintrag und Sprache. Derselbe deutsche Name
+ * kann in zwei Welten Verschiedenes bedeuten („markiere“, „spalte“); darum mehrere Einträge je Schreibweise.
+ */
+type Form = { entry: NameEntry; language: CommandLanguage };
+const forms = new Map<string, Form[]>();
+const addForm = (form: string, hit: Form) => {
+  const list = forms.get(form);
+  if (!list) forms.set(form, [hit]);
+  else if (!list.some((item) => item.entry === hit.entry)) list.push(hit);
+};
 for (const entry of NAME_ENTRIES) {
-  for (const form of [entry.en, snake(entry.en)])
-    forms.set(form, { entry, language: "en" });
-  for (const form of [entry.de, snake(entry.de)])
-    if (!forms.has(form)) forms.set(form, { entry, language: "de" });
+  for (const form of [entry.en, snake(entry.en)]) addForm(form, { entry, language: "en" });
+  for (const form of [entry.de, snake(entry.de)]) addForm(form, { entry, language: "de" });
 }
 for (const [alias, canonical] of Object.entries(ENGLISH_ALIASES))
-  for (const form of [alias, snake(alias)])
-    forms.set(form, { entry: byEnglish.get(canonical)!, language: "en" });
+  for (const form of [alias, snake(alias)]) addForm(form, { entry: byEnglish.get(canonical)!, language: "en" });
+/** Der Eintrag, den eine Schreibweise in dieser Welt meint (ohne Welt: der zuerst eingetragene). */
+const lookupForm = (form: string, universe: string | undefined) =>
+  forms.get(form)?.find((hit) => inWorld(hit.entry, universe));
 
 /** Einzelne Wörter („links“, „row“) sind auch gewöhnliche Variablennamen; sie zählen nur mit folgender Klammer. */
 const isWeak = (form: string) => !/[A-Z_]/.test(form);
@@ -435,8 +458,8 @@ export function normalizeSource(
     [...source.matchAll(/\b(?:def|function)\s+([A-Za-z_][A-Za-z_0-9]*)/g)].map((m) => m[1]),
   );
   return rewrite(source, code, (name, paren) => {
-    const hit = forms.get(name);
-    if (!hit || hit.language !== "de" || own.has(name) || !inWorld(hit.entry, universe))
+    const hit = lookupForm(name, universe);
+    if (!hit || hit.language !== "de" || own.has(name))
       return undefined;
     if (isWeak(name) && !paren) return undefined;
     return spell(hit.entry.en, code);
@@ -454,8 +477,8 @@ export function translateNames(
   universe?: string,
 ): string {
   return rewrite(source, code, (name, paren) => {
-    const hit = forms.get(name);
-    if (!hit || !inWorld(hit.entry, universe)) return undefined;
+    const hit = lookupForm(name, universe);
+    if (!hit) return undefined;
     if (isWeak(name) && !paren) return undefined;
     return codeName(hit.entry.en, code, language);
   });
@@ -472,8 +495,8 @@ export function localizeText(
 ): string {
   if (!text || !text.includes("(")) return text;
   return text.replace(/\b([A-Za-z][A-Za-z0-9_]*)(?=\()/g, (whole, name: string) => {
-    const hit = forms.get(name);
-    if (!hit || !inWorld(hit.entry, universe)) return whole;
+    const hit = lookupForm(name, universe);
+    if (!hit) return whole;
     return codeName(hit.entry.en, name.includes("_") ? "python" : "javascript", language);
   });
 }

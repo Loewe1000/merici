@@ -72,8 +72,10 @@ test("Namenstabelle: deutsche Namen sind ASCII, eindeutig und kollidieren nicht 
     assert.ok(!KEYWORDS.has(entry.de) && !KEYWORDS.has(snake(entry.de)), entry.de);
     if (entry.de !== entry.en) {
       assert.ok(!english.has(entry.de), `${entry.de} ist schon ein englischer Name`);
-      assert.equal(german.get(entry.de), undefined, `${entry.de} kommt doppelt vor`);
-      german.set(entry.de, entry.en);
+      // Eindeutig je Welt: „markiere“ und „spalte“ bedeuten in der Kitzrettung etwas anderes als anderswo.
+      for (const welt of entry.world === "sprache" ? ["sprache"] : ["sprache", entry.world])
+        assert.equal(german.get(`${welt}:${entry.de}`), undefined, `${entry.de} kommt doppelt vor`);
+      german.set(`${entry.world}:${entry.de}`, entry.en);
     }
   }
 });

@@ -492,6 +492,33 @@ const worldChapters: Omit<Chapter, "number">[] = [
       "Ein künstliches Neuron gewichtet Eingaben, summiert und entscheidet. Mit der Lernregel passt es seine Gewichte selbst an, und an XOR stößt es an seine Grenze.",
     concepts: ["Gewicht", "Schwellenwert", "Aktivierung", "Lernregel", "Grenzen"],
   },
+  {
+    id: "welt-kitz",
+    stufe: "Jg. 9",
+    universe: "kitz",
+    title: "Streifen für Streifen",
+    description:
+      "Vor der Mahd liegen Rehkitze unsichtbar im hohen Gras. Eine Drohne sucht die Wiese früh am Morgen mit der Wärmekamera ab, die Helfer tragen die markierten Kitze in Sicherheit.",
+    concepts: ["Koordinaten", "Schleife", "Schwellenwert", "verschachtelte Schleife", "Zähler"],
+  },
+  {
+    id: "welt-kitz-akku",
+    stufe: "Jg. 9/10",
+    universe: "kitz",
+    title: "Der Akku zählt",
+    description:
+      "Die Drohne muss mit ihrem Akku zurück zum Landeplatz kommen. Plane den Weg, merke dir den höchsten Messwert und kehre rechtzeitig um.",
+    concepts: ["Flugmuster", "Rest beim Teilen", "while", "Maximum", "Planen"],
+  },
+  {
+    id: "welt-kitz-fein",
+    stufe: "Jg. 10/11",
+    universe: "kitz",
+    title: "Von grob nach fein",
+    description:
+      "Von oben sieht die Kamera viele Felder auf einmal. Suche erst grob, dann genau, mit eigenen Funktionen und Listen.",
+    concepts: ["Funktion", "Parameter", "Liste", "grob nach fein", "Aufwand"],
+  },
 ];
 chapters.push(
   ...worldChapters.map((chapter, i) => ({

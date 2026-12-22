@@ -19,7 +19,8 @@ export type UniverseId =
   | "automat"
   | "haus"
   | "netz"
-  | "ki";
+  | "ki"
+  | "kitz";
 
 export interface UniverseParam {
   /** Short German label shown in tooltips. */
