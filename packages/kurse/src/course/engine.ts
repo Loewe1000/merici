@@ -1992,13 +1992,17 @@ function* execution(
   let callProofs = 0;
   /** > 0 while a function runs inside an expression: no world effects allowed. */
   let pureDepth = 0;
-  const worldQuery = (name: string, args: Value[]): Value => {
+  const worldQuery = (
+    name: string,
+    args: Value[],
+    world = state.universe,
+  ): Value => {
     if (!universe)
       throw new ProgramValidationError(
         "Diese Welt hat keine Sensoren.",
         "universe",
       );
-    return universe.ask(state.universe, name, args, task.universeSetup);
+    return universe.ask(world, name, args, task.universeSetup);
   };
   let symbols = new Map<string, ControlProof>(
     Object.entries(task.initialVariables ?? {}).map(([name, value]) => [
@@ -2081,11 +2085,14 @@ function* execution(
         id: `query:${value.name}:${JSON.stringify(state.universe)}:${JSON.stringify(value.args)}`,
         value: (() => {
           try {
+            // A proof only reads: it runs on a copy, so that looks are not counted
+            // for operands which the program itself never evaluates.
             return worldQuery(
               value.name,
               value.args.map((item) =>
                 proofValue(proof(item, cursor, bindings)),
               ),
+              structuredClone(state.universe),
             );
           } catch {
             return 0;
@@ -3928,7 +3935,12 @@ function parameterChangesEffects(
           nested: false,
           nestedOuters: new Set(),
         };
-        const iterator = execution(record.task, replace(program), probe);
+        // Der veränderte Listenwert steht als Listenliteral im Probelauf, auch wenn das Level keine Listen anbietet.
+        const probeTask = {
+          ...record.task,
+          available: [...record.task.available, "lists"],
+        };
+        const iterator = execution(probeTask, replace(program), probe);
         let next = iterator.next();
         while (!next.done) next = iterator.next();
         // A perturbed argument causing an unrelated type/index/size fault is not
@@ -4083,6 +4095,44 @@ function replaceReads(value: unknown, name: string): unknown {
     Object.entries(value).map(([key, item]) => [key, replaceReads(item, name)]),
   );
 }
+/** Das Programm ohne Selbstaufrufe: Anweisungen entfallen, Aufrufe in Ausdrücken werden 0. */
+function withoutSelfCalls(program: Program): { program: Program; found: boolean } {
+  let found = false;
+  const strip = (value: unknown, own: ReadonlySet<string>): unknown => {
+    if (!value || typeof value !== "object") return value;
+    if (Array.isArray(value))
+      return value
+        .filter((item) => {
+          const self = item?.type === "call" && own.has(item.name);
+          if (self) found = true;
+          return !self;
+        })
+        .map((item) => strip(item, own));
+    const node = value as { kind?: unknown; type?: unknown; name?: unknown };
+    if (node.kind === "call" && own.has(node.name as string)) {
+      found = true;
+      return 0;
+    }
+    const inner =
+      node.type === "define" ? new Set([...own, node.name as string]) : own;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, strip(item, inner)]),
+    );
+  };
+  return { program: strip(program, new Set()) as Program, found };
+}
+/**
+ * Die Rekursion trägt die Arbeit, wenn das Programm ohne seine Selbstaufrufe scheitert. Eine wirkungslose
+ * Scheinfunktion neben einer Schleife genügt nicht. Rekursion über mehrere Funktionen gilt immer.
+ */
+function recursionCarries(task: Task, program: Program): boolean {
+  const { program: flat, found } = withoutSelfCalls(program);
+  if (!found) return true;
+  const total = task.cases?.length ?? 1;
+  for (let index = 0; index < total; index++)
+    if (runProgram(taskForCase(task, index), flat).status !== "success") return true;
+  return false;
+}
 /**
  * `requirements.tragend`: Je Merkmal muss ein Kandidat die Arbeit tragen.
  * Entfernungsprobe (ohne den Knoten löst das Programm nicht mehr alle Welten),
@@ -4106,6 +4156,19 @@ function tragendProblems(
   };
   const carries = (node: Instruction): boolean => {
     if (solves(withoutInstruction(program, node))) return false;
+    // A returned value must matter, not merely exist: a dummy `x = f(1)` breaks
+    // without its return, but not when the returned number changes.
+    if (node.type === "return" && node.value !== undefined) {
+      const shifted = mapInstruction(program, node, (back) =>
+        back.type === "return" && back.value !== undefined
+          ? {
+              ...back,
+              value: { kind: "binary", op: "+", left: back.value, right: 1 },
+            }
+          : back,
+      );
+      if (solves(shifted)) return false;
+    }
     if (node.type === "for" && node.name && node.name !== "_") {
       const blind = mapInstruction(program, node, (loop) =>
         loop.type === "for"
@@ -4532,6 +4595,16 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
   const passed = results.filter(
     (result) => result.result.status === "success",
   ).length;
+  if (
+    rules?.recursive &&
+    evidence.recursive &&
+    valid &&
+    passed === results.length &&
+    !recursionCarries(task, program)
+  )
+    requirements.push(
+      "Deine Funktion ruft sich selbst auf, aber die Aufgabe wird auch ohne diese Aufrufe gelöst. Lass die Selbstaufrufe die Arbeit machen.",
+    );
   if (rules?.tragend?.length && valid && passed === results.length)
     requirements.push(...tragendProblems(task, program, rules.tragend, evidence));
   const success = passed === results.length && requirements.length === 0;

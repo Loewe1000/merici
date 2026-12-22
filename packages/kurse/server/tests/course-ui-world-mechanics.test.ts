@@ -372,7 +372,7 @@ test("single random rounds preserve required zero iterations, empty data, sorted
       const world = instantiateWorld(task, seed);
       for (const program of representationsOf(world.solution)) {
         // `tragend` und `nested` gelten über alle Runden einer Bewertung, nicht für eine einzelne Welt (etwa ohne Karotte).
-        const result = evaluateProgram({ ...world, requirements: { ...world.requirements, tragend: undefined, nested: undefined } }, program);
+        const result = evaluateProgram({ ...world, requirements: { ...world.requirements, tragend: undefined, nested: undefined, recursive: undefined } }, program);
         assert.equal(result.total, 1, `${task.id}/${seed}: one played world`);
         assert.equal(
           result.status,

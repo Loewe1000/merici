@@ -57,7 +57,8 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
         "pairReverse",
         "reverseRow",
         "gaps",
-        "firstGap"
+        "firstGap",
+        "bubblePasses"
       ],
       "typ": "LagerAnswer",
       "doku": "The program must write the expected values of this property."
@@ -113,6 +114,12 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "\"max\"",
       "doku": "The program must write this property of the row."
     },
+    "fillInOrder": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "The shelf (all other places) is filled from left to right and nothing leaves it."
+    },
     "inputs": {
       "pflicht": false,
       "form": "array",
@@ -143,11 +150,29 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "number",
       "doku": "At most this many arm moves."
     },
+    "merge": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Mergesort: no swaps, and each range is put down on the auxiliary shelf."
+    },
     "noBiggerOnSmaller": {
       "pflicht": false,
       "form": "boolean",
       "typ": "boolean",
       "doku": "Hanoi rule: a crate may not be put on a smaller one."
+    },
+    "occupiedOnly": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "The gripper may only drive down to a node which holds a crate."
+    },
+    "pivotFirst": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Quicksort: at some moment the last crate stands on its final place, the smaller ones still unsorted before it."
     },
     "random": {
       "pflicht": false,
@@ -232,6 +257,12 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "form": "object",
       "typ": "LagerTower",
       "doku": ""
+    },
+    "viaStack": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "A crate reaches the shelf only by way of the stack, after the belt is empty."
     }
   },
   "rakete": {

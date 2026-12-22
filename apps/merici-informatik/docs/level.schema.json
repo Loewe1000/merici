@@ -1483,7 +1483,8 @@
                             "pairReverse",
                             "reverseRow",
                             "gaps",
-                            "firstGap"
+                            "firstGap",
+                            "bubblePasses"
                           ],
                           "description": "The program must write the expected values of this property. [Typ: LagerAnswer]"
                         },
@@ -1522,6 +1523,10 @@
                           ],
                           "description": "The program must write this property of the row. [Typ: \"max\"]"
                         },
+                        "fillInOrder": {
+                          "type": "boolean",
+                          "description": "The shelf (all other places) is filled from left to right and nothing leaves it. [Typ: boolean]"
+                        },
                         "inputs": {
                           "type": "array",
                           "description": "read() values of the round. [Typ: Value[]]"
@@ -1542,9 +1547,21 @@
                           "type": "number",
                           "description": "At most this many arm moves. [Typ: number]"
                         },
+                        "merge": {
+                          "type": "boolean",
+                          "description": "Mergesort: no swaps, and each range is put down on the auxiliary shelf. [Typ: boolean]"
+                        },
                         "noBiggerOnSmaller": {
                           "type": "boolean",
                           "description": "Hanoi rule: a crate may not be put on a smaller one. [Typ: boolean]"
+                        },
+                        "occupiedOnly": {
+                          "type": "boolean",
+                          "description": "The gripper may only drive down to a node which holds a crate. [Typ: boolean]"
+                        },
+                        "pivotFirst": {
+                          "type": "boolean",
+                          "description": "Quicksort: at some moment the last crate stands on its final place, the smaller ones still unsorted before it. [Typ: boolean]"
                         },
                         "random": {
                           "type": "object",
@@ -1601,6 +1618,10 @@
                         "tower": {
                           "type": "object",
                           "description": "[Typ: LagerTower]"
+                        },
+                        "viaStack": {
+                          "type": "boolean",
+                          "description": "A crate reaches the shelf only by way of the stack, after the belt is empty. [Typ: boolean]"
                         }
                       },
                       "required": [

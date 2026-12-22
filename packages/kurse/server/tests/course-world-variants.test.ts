@@ -8,7 +8,7 @@ import { evaluateProgram, type Task } from "../../src/course/engine.ts";
  * Ob ein Merkmal die Arbeit trägt oder eine Schachtelung mehrmals läuft, entscheidet die Bewertung über alle Runden
  * (gradedRound, geprüft im Inhalts-Audit K1). In einer einzelnen Welt kann beides untätig sein, etwa ohne Karotte.
  */
-const einzelneWelt = (task: Task): Task => ({ ...task, requirements: { ...task.requirements, tragend: undefined, nested: undefined } });
+const einzelneWelt = (task: Task): Task => ({ ...task, requirements: { ...task.requirements, tragend: undefined, nested: undefined, recursive: undefined } });
 
 test("a world seed reproduces one independent play world without mutating the course", () => {
   for (const source of tasks) {
