@@ -4,6 +4,7 @@ import {
   DEFAULT_PALETTE,
   PIXEL_COLOUR_NAMES,
   markedAt,
+  startColour,
   numberAt,
   targetOf,
   type PixelSetup,
@@ -40,7 +41,9 @@ const ruleNote = (setup: PixelSetup): string => {
     case "picture":
       return setup.output
         ? "Das Bild bleibt unverändert. Die gesuchten Werte gibst du mit „gib … aus“ aus."
-        : "Das Zielbild entsteht aus den Eingaben, die du mit „nächste Eingabe“ liest.";
+        : setup.inputs?.length
+          ? "Das Zielbild entsteht aus den Eingaben, die du mit „nächste Eingabe“ liest."
+          : "";
     case "bars":
       return "Die Eingaben bestimmen die Größe der Balken.";
     default:
@@ -221,7 +224,7 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
               ))}
             </ul>
           ) : (
-            <p>{ruleNote(setup)}</p>
+            ruleNote(setup) && <p>{ruleNote(setup)}</p>
           )}
         </div>
       </div>
@@ -276,7 +279,13 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
                     </>
                   )}
                   {flowing && !next && <rect x={x} y={y} width={U} height={U} fill="#fff" opacity={e} />}
-                  {marked && <rect x={x} y={y} width={U} height={U} fill={`url(#${uid}-hatch)`} />}
+                  {marked &&
+                    (shownColour === startColour(setup, col, row) ? (
+                      <rect x={x} y={y} width={U} height={U} fill={`url(#${uid}-hatch)`} />
+                    ) : (
+                      // Schon bemalt: nur ein dünner Rand, damit die Farbe unverfälscht bleibt.
+                      <rect x={x + 2} y={y + 2} width={U - 4} height={U - 4} fill="none" stroke="#c2477a" strokeWidth="1.5" />
+                    ))}
                   {number > 0 && (
                     <text
                       className="pixel-number"

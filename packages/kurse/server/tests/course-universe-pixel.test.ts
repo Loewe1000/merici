@@ -345,7 +345,7 @@ test("Weltmechanik: Rand, Farben, Sensoren, Löschen und Zielprüfung", () => {
   );
   assert.deepEqual(
     pixel.stats!(state, setup).map((item) => item.value),
-    ["3 / 3", "1", "(2, 1)"],
+    ["5 / 6", "(2, 1)"],
   );
 });
 

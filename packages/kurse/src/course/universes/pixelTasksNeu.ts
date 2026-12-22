@@ -594,7 +594,7 @@ const zaun: WorldTaskSpec = {
       "Bei jedem Durchgang der äußeren Wiederholung startet die innere neu und läuft zweimal. Bei drei Durchgängen sind das 2 mal 3 gleich 6 Durchläufe.",
     misconception: "Die innere Wiederholung läuft nur einmal so oft wie ihre Zahl",
   },
-  maxBlocks: 10,
+  maxBlocks: 9,
   requirements: { types: ["repeat"], nested: true },
 };
 
@@ -635,7 +635,7 @@ const fleckenLoeschen: WorldTaskSpec = {
   tips: [
     "Der Roboter besucht jedes Feld einmal. An jedem Feld musst du entscheiden, ob gelöscht wird.",
     "Die Bedingung führt ihre Befehle nur aus, wenn „Feld ist markiert“ wahr ist. Auf allen anderen Feldern bleibt sie still.",
-    "Setze in die Wiederholung vor „zum nächsten Feld“ einen Block „wenn … dann“ mit dem Befehl „Feld löschen“.",
+    "Setze in die Wiederholung vor „zum nächsten Feld“ den Block „wenn … dann“. Welche Bedingung und welcher Befehl gehören hinein?",
   ],
   check: {
     prompt:
@@ -659,7 +659,7 @@ const rotBlau: WorldTaskSpec = {
   title: "Rot oder blau",
   subtitle: "Zwei Möglichkeiten mit „sonst“",
   description:
-    "Male alle markierten Felder rot und alle anderen Felder blau. Die Leinwand ist 5 Felder breit und 4 hoch. Der Roboter fährt schon über alle 20 Felder. Ergänze die Entscheidung mit „wenn … dann … sonst“.",
+    "Male alle markierten Felder rot und alle anderen Felder blau. Die Leinwand ist 5 Felder breit und 4 hoch. Der Roboter fährt schon über alle 20 Felder. Ergänze die Entscheidung mit „wenn … dann … sonst“. Male jedes Feld nur einmal.",
   concept: "Bedingung mit zwei Wegen",
   difficulty: 2,
   setups: [
@@ -683,7 +683,7 @@ const rotBlau: WorldTaskSpec = {
   tips: [
     "Jedes der 20 Felder bekommt eine Farbe. Es gibt kein Feld, das leer bleibt.",
     "Der Block „wenn … dann … sonst“ hat zwei Teile. Der Teil nach „dann“ läuft bei wahr, der Teil nach „sonst“ bei falsch.",
-    "Setze als Bedingung „Feld ist markiert“. Nach „dann“ malst du rot, nach „sonst“ malst du blau.",
+    "Setze „wenn … dann … sonst“ vor „zum nächsten Feld“. Welche Farbe gehört in welchen Teil?",
   ],
   check: {
     prompt:
@@ -698,7 +698,7 @@ const rotBlau: WorldTaskSpec = {
     misconception: "Beide Teile von „wenn … sonst“ laufen nacheinander",
   },
   maxBlocks: 6,
-  requirements: { types: ["repeat", "if"] },
+  requirements: { types: ["repeat", "if"], maxActions: 40 },
 };
 
 // ------------------------------------------------------------ Gartenkapitel 7
@@ -727,7 +727,7 @@ const markierterStreifen: WorldTaskSpec = {
   tips: [
     "Der Streifen ist jedes Mal anders lang. Eine feste Zahl in einer Wiederholung passt deshalb nicht.",
     "Der Block „solange“ wiederholt, solange seine Bedingung gilt. Der Sensor „Feld ist markiert“ sagt dem Roboter, ob er noch auf dem Streifen steht.",
-    "Setze den Sensor „Feld ist markiert“ in den Block „solange“. Innen malst du das Feld rot und fährst nach rechts.",
+    "Setze den Sensor „Feld ist markiert“ in den Block „solange“. Welche zwei Befehle braucht der Roboter auf jedem Feld des Streifens?",
   ],
   check: {
     prompt: "Wann hört „solange Feld ist markiert“ auf, den Roboter fahren zu lassen?",
@@ -902,7 +902,7 @@ const wachsendeSaeulen: WorldTaskSpec = {
     misconception: "Die Zählvariable beginnt immer bei 0",
   },
   maxBlocks: 9,
-  requirements: { types: ["for", "repeat"], nested: true },
+  requirements: { types: ["for"], nested: true, tragend: ["for"] },
 };
 
 const wachsendeAbstaende: WorldTaskSpec = {
@@ -947,7 +947,7 @@ const wachsendeAbstaende: WorldTaskSpec = {
     misconception: "Jeder Durchgang fährt gleich weit",
   },
   maxBlocks: 7,
-  requirements: { types: ["for", "repeat"], nested: true },
+  requirements: { types: ["for"], nested: true, tragend: ["for"] },
 };
 
 // ----------------------------------------------------------- Gartenkapitel 10
@@ -1011,6 +1011,7 @@ const stempel: WorldTaskSpec = {
       "Die Befehle zum Malen stehen nur einmal in der Funktion. Wer die Funktion aufruft, führt sie aus, ohne sie noch einmal zu schreiben. Das spart Blöcke und Fehler.",
     misconception: "Jeder Aufruf braucht eine eigene Kopie der Befehle",
   },
+  maxBlocks: 24,
   requirements: { types: ["define"] },
 };
 
@@ -1059,6 +1060,7 @@ const dreiBalken: WorldTaskSpec = {
       "Beide Wiederholungen der Funktion laufen „laenge“-mal: die erste malt und fährt nach rechts, die zweite fährt zurück. Bei 3 sind das 3 plus 3 gleich 6 Fahrten.",
     misconception: "Der Parameter gilt nur für eine Wiederholung der Funktion",
   },
+  maxBlocks: 14,
   requirements: { types: ["define", "repeat"], parameter: true },
 };
 
@@ -1129,6 +1131,7 @@ const zweiRechtecke: WorldTaskSpec = {
       "Die äußere Wiederholung läuft viermal, bei jeder Zeile malt die innere dreimal. Das sind 4 mal 3 gleich 12 Felder. Die Parameter wirken wie Maße: Breite mal Höhe.",
     misconception: "Die Zahl der Felder ist die Summe aus Breite und Höhe",
   },
+  maxBlocks: 17,
   requirements: { types: ["define", "repeat"], parameter: true, nested: true },
 };
 
@@ -1204,7 +1207,7 @@ const linieNachAuftrag: WorldTaskSpec = {
     misconception: "Ein Programm kann nur mit Zahlen entscheiden",
   },
   maxBlocks: 12,
-  requirements: { types: ["repeat", "if"], extraRounds: 2 },
+  requirements: { types: ["if"], extraRounds: 2 },
 };
 
 const wortSetup = (word: string): PixelSetup => ({

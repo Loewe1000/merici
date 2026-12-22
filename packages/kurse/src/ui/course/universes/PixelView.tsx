@@ -5,6 +5,7 @@ import {
   DEFAULT_PALETTE,
   PIXEL_COLOUR_NAMES,
   markedAt,
+  startColour,
   numberAt,
   targetOf,
   type PixelSetup,
@@ -46,6 +47,8 @@ type Tile = {
   body: THREE.Mesh;
   number: THREE.Mesh | null;
   hatch: THREE.Mesh | null;
+  /** Material der Schraffur im Ausgangszustand und des Rands nach dem Bemalen. */
+  hatchLooks: { colour: string; full: THREE.Material; rim: THREE.Material } | null;
   value: number;
 };
 
@@ -77,21 +80,22 @@ const liftOf = (colour: string) => (colour ? LIFT : 0);
 const px = (world: World, col: number) => col - (world.cols - 1) / 2;
 const pz = (world: World, row: number) => row - (world.rows - 1) / 2;
 
-function hatchTexture() {
+/** Schraffur mit Rahmen; `rimOnly` nur ein dünner Rand für schon bemalte Felder. */
+function hatchTexture(rimOnly = false) {
   const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   ctx.strokeStyle = "rgba(194,71,122,.55)";
   ctx.lineWidth = 9;
-  for (let i = -size; i < size * 2; i += 26) {
+  for (let i = -size; !rimOnly && i < size * 2; i += 26) {
     ctx.beginPath();
     ctx.moveTo(i, size);
     ctx.lineTo(i + size, 0);
     ctx.stroke();
   }
   ctx.strokeStyle = "rgba(194,71,122,.95)";
-  ctx.lineWidth = 12;
+  ctx.lineWidth = rimOnly ? 5 : 12;
   ctx.strokeRect(6, 6, size - 12, size - 12);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -162,10 +166,16 @@ function showCells(world: World, state: PixelState, skip?: { col: number; row: n
   );
 }
 
+function showHatch(tile: Tile, colour: string) {
+  if (tile.hatch && tile.hatchLooks)
+    tile.hatch.material = colour === tile.hatchLooks.colour ? tile.hatchLooks.full : tile.hatchLooks.rim;
+}
+
 function setTile(world: World, col: number, row: number, colour: string, lift: number) {
   const tile = world.tiles[row][col];
   tile.body.material = fillMaterial(world, colour);
   tile.group.position.y = lift;
+  showHatch(tile, colour);
   if (tile.number) {
     const m = tile.number.material as THREE.MeshBasicMaterial;
     const wanted = numberMaterial(world, tile.value, !!colour && dark.has(colour));
@@ -252,6 +262,11 @@ function build(element: HTMLElement, setup: PixelSetup, initial: PixelState): Wo
     transparent: true,
     depthWrite: false,
   });
+  const rimMaterial = new THREE.MeshBasicMaterial({
+    map: hatchTexture(true),
+    transparent: true,
+    depthWrite: false,
+  });
   for (let row = 0; row < rows; row++) {
     const line: Tile[] = [];
     for (let col = 0; col < cols; col++) {
@@ -266,6 +281,7 @@ function build(element: HTMLElement, setup: PixelSetup, initial: PixelState): Wo
         hatch.renderOrder = 1;
         group.add(hatch);
       }
+      const hatchLooks = hatch ? { colour: startColour(setup, col, row), full: hatchMaterial, rim: rimMaterial } : null;
       let number: THREE.Mesh | null = null;
       const value = numberAt(setup, col, row);
       if (value > 0) {
@@ -275,7 +291,7 @@ function build(element: HTMLElement, setup: PixelSetup, initial: PixelState): Wo
         group.add(number);
       }
       scene.add(group);
-      line.push({ group, body, number, hatch, value });
+      line.push({ group, body, number, hatch, hatchLooks, value });
     }
     world.tiles.push(line);
   }
@@ -368,7 +384,9 @@ const ruleNote = (setup: PixelSetup): string => {
     case "picture":
       return setup.output
         ? "Das Bild bleibt unverändert. Die gesuchten Werte gibst du mit „gib … aus“ aus."
-        : "Das Zielbild entsteht aus den Eingaben, die du mit „nächste Eingabe“ liest.";
+        : setup.inputs?.length
+          ? "Das Zielbild entsteht aus den Eingaben, die du mit „nächste Eingabe“ liest."
+          : "";
     case "bars":
       return "Die Eingaben bestimmen die Größe der Balken.";
     default:
@@ -531,7 +549,10 @@ export default function PixelView(props: UniverseViewProps) {
           w.disc.visible = spread > 0 && spread < 1;
           w.disc.position.set(x, lift + 0.014, z);
           w.disc.scale.setScalar(Math.max(0.001, Math.sqrt(spread) * 0.8));
-          if (spread >= 0.55) tile.body.material = fillMaterial(w, next);
+          if (spread >= 0.55) {
+            tile.body.material = fillMaterial(w, next);
+            showHatch(tile, next);
+          }
           if (tile.number) {
             const wanted = numberMaterial(w, tile.value, !!next && spread >= 0.5 ? dark.has(next) : !!old && dark.has(old));
             tile.number.material = wanted;
@@ -568,7 +589,7 @@ export default function PixelView(props: UniverseViewProps) {
               ))}
             </ul>
           ) : (
-            <p>{ruleNote(setup)}</p>
+            ruleNote(setup) && <p>{ruleNote(setup)}</p>
           )}
         </div>
       </div>

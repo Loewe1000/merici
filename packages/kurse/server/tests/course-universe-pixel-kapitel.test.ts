@@ -363,8 +363,8 @@ const mutants: Record<string, string[]> = {
     gerust('if (column() + row()) % 2 == 1:\n    paint("black")\n'),
   ],
   "pixel-diagonale": [
-    gerust('if column() <= row():\n    paint("red")\n'),
-    gerust('if column() == row() + 1:\n    paint("red")\n'),
+    'for _ in range(25):\n    if column() <= row():\n        paint("red")\n    next_field()\n',
+    'for _ in range(25):\n    if column() == row() + 1:\n        paint("red")\n    next_field()\n',
   ],
   "pixel-rand-bedingung": [
     gerust(

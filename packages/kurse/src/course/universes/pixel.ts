@@ -139,6 +139,9 @@ const LETTERS: Record<string, string> = {
 };
 export const colourOfLetter = (letter: string | undefined): string =>
   (letter && LETTERS[letter]) || "";
+/** Farbe eines Feldes vor dem ersten Befehl. */
+export const startColour = (setup: PixelSetup, col: number, row: number) =>
+  setup.fill ?? colourOfLetter(setup.image?.[row]?.[col]);
 const rowsToCells = (
   rows: string[] | undefined,
   width: number,
@@ -331,8 +334,9 @@ export function pixelRound(
       return {
         ...base,
         width: 3,
-        height: top + 1,
-        start: { col: 0, row: top },
+        // Feste Höhe: sonst verrät die Leinwand die Eingabe (Werte 1 bis 6).
+        height: 7,
+        start: { col: 0, row: 6 },
         bars: [values[0]],
         inputs: [values[0]],
       };
@@ -792,22 +796,10 @@ export const pixel: Universe<PixelState, PixelSetup> = {
     return setup;
   },
   stats(state, setup) {
-    const { wrong, target } = wrongFields(state, setup);
-    const goalFields = target.flat().filter(Boolean).length;
-    const right = target
-      .flat()
-      .filter(
-        (colour, i) =>
-          colour &&
-          state.cells[Math.floor(i / state.cols)][i % state.cols] === colour,
-      ).length;
-    return [
-      { label: "Richtig", value: `${right} / ${goalFields}` },
-      {
-        label: "Falsch",
-        value: String(wrong.filter((item) => item.has).length),
-      },
-      { label: "Position", value: `(${state.x}, ${state.y})` },
-    ];
+    const position = { label: "Position", value: `(${state.x}, ${state.y})` };
+    if (setup.output) return [position];
+    const total = state.cols * state.rows;
+    const right = total - wrongFields(state, setup).wrong.length;
+    return [{ label: "Wie im Zielbild", value: `${right} / ${total}` }, position];
   },
 };

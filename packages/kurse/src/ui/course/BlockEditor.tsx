@@ -441,6 +441,17 @@ const BlockEditor = forwardRef<
       if (drawerRef.current) applyDrawerRef.current(ws);
       else toolbox.selectItemByPosition(0);
     }, 50);
+    // Nur Malroboter: Verdeckt der anfangs geöffnete Vorrat das Startprogramm, klappt er wieder zu.
+    if (task.universe === "pixel" && !kleinerVorrat && initial.length)
+      window.setTimeout(() => {
+        if (workspace.current !== ws || drawerRef.current) return;
+        const toolbox = ws.getToolbox() as BlocklyTypes.Toolbox | null;
+        const flyout = ws.getFlyout();
+        const stack = ws.getTopBlocks(true).find((block) => block.type === "nut_start");
+        if (!toolbox || !flyout?.isVisible() || !stack) return;
+        const covered = ws.getInjectionDiv().getBoundingClientRect().left + toolbox.getWidth() + flyout.getWidth();
+        if (stack.getSvgRoot().getBoundingClientRect().left < covered) toolbox.clearSelection();
+      }, 400);
     // Die Sensor-Menüs zeigen nur, was bis zu dieser Aufgabe eingeführt ist.
     setSensorMenus(ws, sensorMenus(task.toolbox ?? task.available, task));
     registerFlyouts(ws);
