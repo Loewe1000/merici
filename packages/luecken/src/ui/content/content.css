@@ -958,6 +958,7 @@ pattern.hatch-mark line { stroke: var(--ink); stroke-width: 1.2; }
 .geo-rim { fill: none; stroke: transparent; stroke-width: 30; stroke-linejoin: round; pointer-events: stroke; cursor: grab; }
 .geo-corner { fill: transparent; cursor: alias; }
 .fig-tools { gap: 8px; }
+.fig-tool-hint { margin: 0 0 6px; font-size: 15px; line-height: 1.35; text-align: right; color: var(--muted); }
 .angle-leg.start { stroke: var(--muted); stroke-dasharray: 6 6; opacity: .8; }
 .angle-knob.start { fill: var(--surface); stroke: var(--muted); stroke-width: 3; }
 

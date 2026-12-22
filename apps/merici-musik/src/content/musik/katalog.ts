@@ -15,6 +15,7 @@ import { JG6_5_EINTRAEGE } from "./kapitel/jg6-5-rhythmus-vertiefen";
 import { JG7_1_EINTRAEGE } from "./kapitel/jg7-1-intervalle";
 import { JG7_2_EINTRAEGE } from "./kapitel/jg7-2-quintenzirkel";
 import { JG7_3_EINTRAEGE } from "./kapitel/jg7-3-dreiklaenge";
+import { JG7_3_SCHRITTE_EINTRAEGE } from "./kapitel/jg7-3-schritte";
 import { JG7_4_EINTRAEGE } from "./kapitel/jg7-4-kadenz";
 import { JG7_5_EINTRAEGE } from "./kapitel/jg7-5-synkope";
 
@@ -47,6 +48,7 @@ export const KATALOG: readonly Katalogeintrag[] = [
   ...JG7_1_EINTRAEGE,
   ...JG7_2_EINTRAEGE,
   ...JG7_3_EINTRAEGE,
+  ...JG7_3_SCHRITTE_EINTRAEGE,
   ...JG7_4_EINTRAEGE,
   ...JG7_5_EINTRAEGE,
 ];
