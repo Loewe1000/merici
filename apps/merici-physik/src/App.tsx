@@ -736,7 +736,8 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
       content = <TeacherChallenge key={route.challengeId} challengeId={route.challengeId} classes={shownClasses} back={route.back} />;
       break;
     case "teacherAdmin":
-      content = user.isAdmin || user.mcp || user.rights?.includes("review") ? <AdminPage key={route.tab} user={user} tab={route.tab} review={route.review ?? null} invitations={invitations} /> : <NotFound backHref={href.home()} />;
+      // jede Lehrkraft: „KI-Antworten“ ist für alle (AdminPage zeigt nur erlaubte Bereiche, Server prüft selbst)
+      content = <AdminPage key={route.tab} user={user} tab={route.tab} review={route.review ?? null} invitations={invitations} />;
       break;
     case "kurs":
       content = <Suspense fallback={<Loading />}><KursSeite kurs={route.kurs} level={route.level} grades={null} lehrkraft /></Suspense>;
