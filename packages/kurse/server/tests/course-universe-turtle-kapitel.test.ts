@@ -341,7 +341,8 @@ test("Rekursion: eine Schleife statt Selbstaufruf genügt nicht, ohne Basisfall 
     fromCode(loop, "python", loopy),
   );
   assert.equal(result.status, "error");
-  assert.match(result.message, /sich selbst aufrufen|Funktion selbst/i);
+  // Die Aufrufzahl wird zuerst gemeldet, die fehlende Rekursion steht in derselben Liste.
+  assert.match((result.requirements ?? []).join(" "), /sich selbst aufrufen|Funktion selbst/i);
   // ohne Basisfall: Schrittgrenze statt Endlosschleife
   const noBase =
     "def treppe(n):\n    forward(20)\n    turn_right(90)\n    forward(20)\n    turn_left(90)\n    treppe(n - 1)\n\ntreppe(5)\n";

@@ -134,18 +134,20 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
     title: "Die Treppe, rekursiv",
     subtitle: "Eine Funktion ruft sich selbst auf",
     description:
-      "Ruft sich eine Funktion selbst auf, heißt das Rekursion. Schreibe treppe(n), die eine Treppe mit n Stufen zeichnet: Jede Stufe geht 20 geradeaus und 20 nach rechts, danach schaut die Schildkröte wieder wie vorher. Statt einer Wiederholung ruft treppe sich nach einer Stufe selbst für die restlichen Stufen auf. Bei n gleich 0 ist nichts mehr zu tun, das ist der Basisfall. Rufe treppe(5) auf.",
+      "Ruft sich eine Funktion selbst auf, heißt das Rekursion. Schreibe treppe(n), die eine Stufe zeichnet (20 geradeaus, 20 nach rechts) und sich für die restlichen Stufen selbst aufruft, bei n gleich 0 passiert nichts (Basisfall). Rufe treppe(5) auf.",
     concept: "Rekursion mit Basisfall",
     difficulty: 4,
     setups: fixed(stairsFigure),
-    available: [...drawing, ...recursion],
+    available: [...drawing, ...recursion, "return"],
+    // „if n == 0: return“ ist ein üblicher Basisfall; ohne Ablenker-Eintrag blendet der Vorrat den Block aus.
+    distractors: ["return"],
     starter:
       "def treppe(n):\n    forward(20)\n    turn_right(90)\n    forward(20)\n    turn_left(90)\n",
     solution:
       "def treppe(n):\n    if n > 0:\n        forward(20)\n        turn_right(90)\n        forward(20)\n        turn_left(90)\n        treppe(n - 1)\n\ntreppe(5)\n",
     hint: "Was muss in der Funktion stehen, damit sie irgendwann aufhört, sich selbst aufzurufen?",
     tips: [
-      "Zeichne eine Stufe und lass die Funktion den Rest der Treppe selbst zeichnen.",
+      "Zeichne eine Stufe, nach der die Schildkröte wieder wie vorher schaut, und lass die Funktion den Rest der Treppe selbst zeichnen.",
       "Der Rest der Treppe hat eine Stufe weniger. Ist keine Stufe mehr übrig, soll nichts mehr passieren.",
       "Wenn n größer als 0 ist: Stufe zeichnen, dann treppe mit n minus 1 aufrufen.",
     ],
@@ -162,14 +164,14 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
       misconception:
         "Der erste Aufruf einer rekursiven Funktion zeichnet immer etwas",
     },
-    requirements: requires,
+    requirements: { ...requires, minCalls: 5 },
   },
   {
     id: "turtle-spirale-rekursiv",
     title: "Die Spirale, rekursiv",
     subtitle: "Der Basisfall hängt vom Parameter ab",
     description:
-      "Schreibe spirale(laenge): Sie zeichnet eine Seite der Länge laenge, dreht sich um 90 Grad nach rechts und ruft sich dann selbst mit einer um 10 größeren Länge auf. Ist die Länge 120 oder mehr, endet die Rekursion und es wird nichts mehr gezeichnet. Starte mit spirale(10).",
+      "Schreibe spirale(laenge): Zeichne eine Seite der Länge laenge, drehe 90 Grad nach rechts und rufe spirale mit einer um 10 größeren Länge auf. Ab Länge 120 wird nichts mehr gezeichnet. Starte mit spirale(10).",
     concept: "Rekursion mit wachsendem Parameter, Basisfall durch Vergleich",
     difficulty: 4,
     setups: fixed(spiralFigure),
@@ -197,14 +199,14 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
       misconception:
         "Rekursion endet von allein, wenn sich der Parameter ändert",
     },
-    requirements: requires,
+    requirements: { ...requires, minCalls: 11 },
   },
   {
     id: "turtle-baum",
     title: "Ein Baum aus Bäumen",
     subtitle: "Zwei Selbstaufrufe pro Funktion",
     description:
-      "Ein Baum besteht aus einem Stamm und zwei kleineren Bäumen als Ästen. Die Äste zweigen 30 Grad nach links und 30 Grad nach rechts vom Stamm ab und sind 0,7-mal so lang. Schreibe baum(laenge, tiefe) und rufe baum(60, 3) auf. Bei tiefe 0 wird nichts gezeichnet. Am Ende jedes Baumes steht die Schildkröte wieder am Fuß des Stammes und schaut in die alte Richtung.",
+      "Ein Baum ist ein Stamm mit zwei 0,7-mal so langen Bäumen als Ästen, 30 Grad nach links und 30 Grad nach rechts. Schreibe baum(laenge, tiefe), die bei tiefe 0 nichts zeichnet und am Ende wieder am Fuß des Stammes in die alte Richtung schaut. Rufe baum(60, 3) auf.",
     concept: "Rekursion mit zwei Selbstaufrufen, Rückkehr zur Ausgangslage",
     difficulty: 4,
     setups: fixed(treeFigure),
@@ -218,24 +220,25 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
       "Wenn tiefe größer als 0 ist: Stamm gehen, 30 links, Teilbaum, 60 rechts, Teilbaum, 30 links, Stamm zurück.",
     ],
     check: {
-      prompt: "Wie viele Linien hat der Baum von baum(60, 3)?",
-      answer: "Sieben, denn es gibt einen Stamm, zwei Äste und vier Zweige.",
+      prompt:
+        "Wie oft wird baum bei baum(60, 3) insgesamt aufgerufen, die Aufrufe mit tiefe 0 mitgezählt?",
+      answer: "15-mal, denn die Ebenen haben 1, 2, 4 und 8 Aufrufe.",
       distractors: [
-        "Sechs, denn mit jeder Ebene kommt eine Linie mehr dazu: eins, zwei, drei.",
-        "Drei, denn gezeichnet werden nur Stamm und die beiden Äste.",
+        "7-mal, denn gezählt werden nur die Aufrufe, die zeichnen.",
+        "8-mal, denn gezählt werden nur die Aufrufe der letzten Ebene.",
       ],
       explanation:
-        "Auf jeder Ebene verdoppelt sich die Zahl der Linien: 1, 2, 4. Das sind sieben Linien, weil jeder Baum zwei Teilbäume hat.",
-      misconception: "Die Zahl der Linien wächst mit jeder Ebene nur um eine",
+        "Im Aufrufbaum ruft jeder Aufruf mit tiefe größer als 0 zwei weitere auf. Von tiefe 3 bis tiefe 0 sind es 1 + 2 + 4 + 8 = 15 Aufrufe, 7 davon zeichnen eine Linie.",
+      misconception: "Aufrufe, die nichts zeichnen, zählen nicht mit",
     },
-    requirements: requires,
+    requirements: { ...requires, minCalls: 7 },
   },
   {
     id: "turtle-baum-fehler",
     title: "Fehlersuche: der Basisfall",
     subtitle: "Eine Ebene zu viel",
     description:
-      "Der Baum soll vier Ebenen haben (Stamm, 2 Äste, 4 Zweige, 8 Spitzen), aber das Programm zeichnet eine Ebene zu viel mit winzigen Linien an den Spitzen. Die Rekursion hört zu spät auf. Sage zuerst voraus, wie viele Linien das Startprogramm zeichnet (Verständnisfrage), und führe es dann aus. Finde die Stelle und korrigiere sie.",
+      "Der Baum soll vier Ebenen haben, das Programm zeichnet aber eine zu viel mit winzigen Linien an den Spitzen. Zähle vorher auf Papier, wie viele Linien das Startprogramm zeichnet, und führe es dann aus. Der Aufruf baum(50, 4) bleibt, der Fehler steckt in der Funktion.",
     concept: "Basisfall prüfen: Ungleichung genau setzen",
     difficulty: 4,
     setups: fixed(bigTreeFigure),
@@ -244,13 +247,13 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
     solution: `${treeCode("tiefe > 0")}\nbaum(50, 4)\n`,
     hint: "Bei welcher Tiefe soll nichts mehr gezeichnet werden, und bei welcher Tiefe passiert es im Programm noch?",
     tips: [
-      "Zähle die Ebenen im Bild und in der Zielfigur. Es ist genau eine zu viel.",
+      "Zähle die Ebenen im Bild und in der Zielfigur (Stamm, 2 Äste, 4 Zweige, 8 Spitzen). Die Rekursion hört zu spät auf.",
       "Die Stelle liegt in der Bedingung am Anfang der Funktion, nicht in den Aufrufen.",
       "Der Rumpf darf nur laufen, wenn tiefe größer als 0 ist.",
     ],
     check: {
       prompt:
-        "Die Zielfigur hat 15 Linien. Wie viele Linien zeichnet das Startprogramm mit einer Ebene mehr?",
+        "Wie viele Linien hat das Startprogramm gezeichnet?",
       answer: "31 Linien, denn die zusätzliche Ebene hat 16 Linien.",
       distractors: [
         "16 Linien, denn nur eine einzelne Linie kommt dazu.",
@@ -260,14 +263,14 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
         "Auf jeder Ebene verdoppelt sich die Zahl der Linien: 1, 2, 4, 8 sind 15, mit einer Ebene mehr kommen 16 dazu und es sind 31.",
       misconception: "Eine zusätzliche Ebene fügt nur wenige Linien hinzu",
     },
-    requirements: requires,
+    requirements: { ...requires, minCalls: 15 },
   },
   {
     id: "turtle-koch",
     title: "Die Koch-Kurve",
     subtitle: "Selbstähnlichkeit",
     description:
-      "Die Koch-Kurve ersetzt jede gerade Strecke durch vier Strecken, die je ein Drittel so lang sind und in der Mitte eine Spitze bilden. Jede dieser vier Strecken wird bei größerer Tiefe wieder genauso ersetzt. Schreibe koch(laenge, tiefe) und rufe koch(180, 2) auf. Bei tiefe 0 ist die Kurve eine einfache Strecke. Die Spitze zeigt zur linken Seite der Laufrichtung.",
+      "Die Koch-Kurve ersetzt jede Strecke durch vier Strecken von je einem Drittel der Länge, mit einer Spitze zur linken Seite der Laufrichtung. Schreibe koch(laenge, tiefe), die bei tiefe 0 eine einfache Strecke zeichnet und sonst aus vier kleineren Koch-Kurven besteht. Rufe koch(180, 2) auf.",
     concept: "Rekursion mit vier Selbstaufrufen, Selbstähnlichkeit",
     difficulty: 5,
     setups: fixed(kochFigure),
@@ -291,14 +294,14 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
         "Bei Tiefe 0 gibt es eine Strecke, bei Tiefe 1 vier und bei Tiefe 2 vier mal vier gleich 16. Die Zahl der Strecken wird mit jeder Tiefe mit 4 multipliziert.",
       misconception: "Bei jeder Tiefe kommen nur wenige Strecken dazu",
     },
-    requirements: requires,
+    requirements: { ...requires, minCalls: 21 },
   },
   {
     id: "turtle-schneeflocke",
     title: "Die Schneeflocke",
     subtitle: "Eine Kurve als Baustein",
     description:
-      "Setze drei Koch-Kurven der Länge 120 und Tiefe 2 zu einer Schneeflocke zusammen. Die Kurven bilden ein Dreieck, und die Spitzen zeigen nach außen. Du brauchst die Funktion koch(laenge, tiefe) wie in der Aufgabe davor und eine Wiederholung, die sie dreimal aufruft.",
+      "Setze drei Koch-Kurven der Länge 120 und Tiefe 2 zu einer Schneeflocke zusammen, einem Dreieck mit den Spitzen nach außen. Nutze koch(laenge, tiefe) aus der Aufgabe davor und rufe die Funktion in einer Wiederholung dreimal auf.",
     concept: "Rekursive Funktion als Baustein in einer Schleife",
     difficulty: 5,
     setups: fixed(snowflakeFigure),
@@ -324,14 +327,14 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
         "Die Koch-Kurve endet in derselben Richtung, in der sie begonnen hat. Die 120 Grad gehören zur Ecke des Dreiecks, wie beim gleichseitigen Dreieck.",
       misconception: "Eine rekursive Kurve ändert die Gesamtrichtung",
     },
-    requirements: { ...requires, types: ["define", "call", "if", "repeat"] },
+    requirements: { ...requires, types: ["define", "call", "if", "repeat"], minCalls: 21 },
   },
   {
     id: "turtle-sierpinski",
     title: "Das Sierpinski-Dreieck",
     subtitle: "Drei Teile, jeder wieder drei Teile",
     description:
-      "Das Sierpinski-Dreieck besteht aus einem Dreieck, an dessen drei Ecken je ein halb so großes sitzt. In jedem davon sitzen wieder drei halb so große und so weiter. Schreibe sierpinski(seite, tiefe) und rufe sierpinski(160, 3) auf. Bei tiefe 0 wird nichts gezeichnet. Die Schildkröte läuft die Seiten im Uhrzeigersinn ab.",
+      "Beim Sierpinski-Dreieck sitzt an jeder Ecke eines Dreiecks ein halb so großes Sierpinski-Dreieck. Schreibe sierpinski(seite, tiefe), die bei tiefe 0 nichts zeichnet und die Seiten im Uhrzeigersinn abläuft. Rufe sierpinski(160, 3) auf.",
     concept: "Rekursion mit drei Selbstaufrufen in einer Schleife",
     difficulty: 5,
     setups: fixed(sierpinskiFigure),
@@ -359,14 +362,14 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
         "Jedes Dreieck zeichnet seinen Umriss und ruft dreimal die nächste Tiefe auf. Das ergibt 1 plus 3 plus 9 gleich 13 Dreiecke. Die 27 Aufrufe der letzten Ebene zeichnen nichts.",
       misconception: "Nur die letzte Rekursionsebene zeichnet etwas",
     },
-    requirements: { ...requires, types: ["define", "call", "if", "repeat"] },
+    requirements: { ...requires, types: ["define", "call", "if", "repeat"], minCalls: 13 },
   },
   {
     id: "turtle-baum-dreifach",
     title: "Baum mit drei Ästen",
     subtitle: "Übertragen: andere Verzweigung",
     description:
-      "Zeichne einen Baum, bei dem jeder Stamm drei Teilbäume trägt: einen 40 Grad nach links, einen geradeaus und einen 40 Grad nach rechts. Die Teilbäume sind 0,6-mal so lang. Schreibe baum(laenge, tiefe) und rufe baum(50, 3) auf. Am Ende jedes Baumes steht die Schildkröte wieder am Fuß des Stammes und schaut in die alte Richtung.",
+      "Jetzt trägt jeder Stamm drei 0,6-mal so lange Teilbäume, 40 Grad nach links, geradeaus und 40 Grad nach rechts. Schreibe baum(laenge, tiefe), die bei tiefe 0 nichts zeichnet und am Ende wieder am Fuß des Stammes in die alte Richtung schaut. Rufe baum(50, 3) auf.",
     concept: "Rekursion mit drei Selbstaufrufen und Rückkehr zur Ausgangslage",
     difficulty: 5,
     role: "transfer",
@@ -395,14 +398,14 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
       misconception:
         "Eine Funktion muss ihren Ausgangszustand nicht wiederherstellen",
     },
-    requirements: requires,
+    requirements: { ...requires, minCalls: 13 },
   },
   {
     id: "turtle-treppe-marke",
-    title: "Treppe bis zur Marke",
+    title: "Treppe bis zur Höhe 100",
     subtitle: "Der Basisfall liest die y-Position",
     description:
-      "Schreibe treppe(ziel): Sie zeichnet Stufen, bis die Schildkröte mindestens auf der Höhe ziel steht. Das Ziel ist die feste Höhe y = 100, der Startpunkt liegt aber in jeder Welt anders. Eine Stufe geht 30 geradeaus und 20 nach rechts, danach schaut die Schildkröte wieder nach oben. Wie viele Stufen nötig sind, entscheidet kein Zähler, sondern der Sensor „y-Position“ (die Höhe der Schildkröte).",
+      "Schreibe treppe(ziel), die Stufen zeichnet (30 geradeaus, 20 nach rechts, danach wieder Blick nach oben), bis die Schildkröte mindestens auf der Höhe ziel steht, und rufe treppe(100) auf. Der Startpunkt liegt in jeder Welt anders. Zähle keine Stufen, sondern prüfe im Basisfall den Sensor „y-Position“.",
     concept: "Rekursion mit Basisfall aus einem Sensor (Position)",
     difficulty: 5,
     role: "transfer",
@@ -435,14 +438,14 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
         "Jede Stufe hebt die Schildkröte um 30: von 10 über 40 und 70 auf 100. Dann ist die Bedingung „y kleiner als 100“ falsch und die Rekursion endet. Wer weiter unten startet, braucht mehr Stufen, derselbe Parameter passt zu jedem Startpunkt.",
       misconception: "Eine Treppe hat in jeder Runde dieselbe Stufenzahl",
     },
-    requirements: requires,
+    requirements: { ...requires, minCalls: 3 },
   },
   {
     id: "turtle-baum-gruen",
     title: "Baum mit grünen Blättern",
     subtitle: "Der Basisfall zeichnet in anderer Farbe",
     description:
-      "Zeichne baum(50, 4) wie in der Aufgabe zum ersten Baum: Stamm, zwei Äste im Winkel von 30 Grad, Länge je 0,7-mal so lang. Diesmal ist die Linie der letzten Ebene (tiefe gleich 1) grün und alles andere schwarz. Die Blätter sind einfache Linien ohne weitere Äste. Setze die Stiftfarbe selbst, die Voreinstellung ist Schwarz.",
+      "Zeichne baum(50, 4) wie beim ersten Baum (30 Grad, 0,7-mal so lang), diesmal mit Blättern. Die Linien der letzten Ebene (tiefe gleich 1) sind grün und haben keine weiteren Äste, alles andere ist schwarz. Setze die Stiftfarbe selbst, die Voreinstellung ist Schwarz.",
     concept: "Basisfall mit eigener Aufgabe, Farbe im rekursiven Aufruf",
     difficulty: 5,
     role: "challenge",
@@ -470,11 +473,11 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
         "Eine Stiftfarbe gilt, bis eine andere gewählt wird. Ohne das Zurücksetzen würden alle Linien nach dem ersten Blatt grün gezeichnet.",
       misconception: "Die Stiftfarbe gilt nur für die nächste Linie",
     },
-    requirements: requires,
+    requirements: { ...requires, minCalls: 15 },
   },
 ]);
 
-// Die Treppe bis zur Marke ist die einzige variable Welt der Fraktale: Der Basisfall muss auf einen
+// Die Treppe bis zur Höhe 100 ist die einzige variable Welt der Fraktale: Der Basisfall muss auf einen
 // unbekannten Startpunkt reagieren, deshalb gilt jede Runde als Testfall.
 export const turtleFraktaleTasks = fraktale.map((task) =>
   task.id === "turtle-treppe-marke" ? { ...task, variableWorld: true } : task,
