@@ -345,6 +345,21 @@ export function zaehlung(state: MusikState, setup: MusikSetup): { right: number;
   return extra > 1e-9 ? { right, total: wanted + 1 } : { right, total: wanted };
 }
 
+const gleich = (a: MusikNote | undefined, b: MusikNote | undefined) =>
+  !!a && !!b && a.lane === b.lane && a.pitch === b.pitch;
+
+/**
+ * Ab `i` um eine Stelle verschoben? 1: ein Schlag zu viel, -1: einer fehlt, 0: weder noch (oder nicht eindeutig,
+ * etwa bei vertauschten Tönen). Nur wenn auch die Länge der Folge dazu passt.
+ */
+function verschoben(played: readonly MusikNote[], target: readonly MusikNote[], i: number): -1 | 0 | 1 {
+  const passt = (p: number, t: number) =>
+    gleich(played[p], target[t]) && (!played[p + 1] || !target[t + 1] || gleich(played[p + 1], target[t + 1]));
+  const zuViel = played.length > target.length && passt(i + 1, i);
+  const fehlt = played.length < target.length && passt(i, i + 1);
+  return zuViel ? 1 : fehlt ? -1 : 0;
+}
+
 /** Der Vergleich der gespielten Folge mit der Vorlage: Problem-Text oder `undefined`. Trommelschläge zählen ohne Dauer. */
 export function firstProblem(
   played: readonly MusikNote[],
@@ -379,10 +394,28 @@ export function firstProblem(
         if (played[k].lane !== target[k].lane || played[k].pitch !== target[k].pitch) more++;
       const noun = (n: number) => (want.lane === "ton" ? (n === 1 ? "Ton" : "Töne") : n === 1 ? "Schlag" : "Schläge");
       const laterText = more > 0 ? `Danach ${more === 1 ? `ist noch 1 weiterer ${noun(1)}` : `sind noch ${more} weitere ${noun(2)}`} falsch. ` : "";
-      if (want.lane === "ton" && got.lane === "ton")
+      if (want.lane !== got.lane)
         return {
           index: i,
-          text: `${where}: Gespielt wird ${shortName(got)} (Zahl ${got.pitch}), das Ziel ist ${shortName(want)} (Zahl ${want.pitch}). [[Zeile]]Ändere die ${got.pitch} in eine ${want.pitch}. ${laterText}Takt und Schlag stehen oben an der Rolle, die Zahl im Block.`,
+          text:
+            want.lane === "ton"
+              ? `${where}: Hier gehört der Ton ${shortName(want)} hin, keine Trommel. [[Zeile]]Prüfe, wo dein Trommel-Block steht.`
+              : `${where}: Hier gehört die ${drumName(want.pitch)} hin, kein Ton. [[Zeile]]Prüfe, wo dein Ton-Block steht.`,
+        };
+      const shift = verschoben(played, target, i);
+      if (shift)
+        return {
+          index: i,
+          text: `${where}: Gespielt wird ${shortName(got)}, das Ziel ist ${shortName(want)}. [[Zeile]]${
+            shift > 0
+              ? `Bei dir ist hier ein ${noun(1)} zu viel.`
+              : `Bei dir fehlt hier ein ${noun(1)}.`
+          } Prüfe, wie oft die Wiederholung läuft und wie viele Blöcke du gesetzt hast.`,
+        };
+      if (want.lane === "ton")
+        return {
+          index: i,
+          text: `${where}: Gespielt wird ${shortName(got)} (Zahl ${got.pitch}), das Ziel ist ${shortName(want)} (Zahl ${want.pitch}). [[Zeile]]Hier kommt die ${got.pitch} an, gebraucht wird die ${want.pitch}. Prüfe, welche Zahl der Ton-Block bekommt. ${laterText}`.trim(),
         };
       return {
         index: i,
@@ -493,6 +526,8 @@ function karte(setup: MusikSetup, rule: MusikRandom, random: () => number): Musi
 // ---------------------------------------------------------------- Befehle
 
 const UNITS = "Töne sind Zahlen von 0 (c1) bis 14 (c3, das höchste c)";
+
+const NO_CARD = "Hier gibt es keine Notenkarte. Lies mit „nächste Eingabe“.";
 
 function toDuration(value: Value | undefined, what: string): number {
   if (typeof value !== "number" || !Number.isFinite(value))
@@ -642,6 +677,8 @@ export const musik: Universe<MusikState, MusikSetup> = {
   },
   run(state, name, args, setup) {
     if (name === "play") {
+      if (args[0] === -1 && setup.random?.form === "ende")
+        throw new UniverseError("−1 ist das Stoppzeichen, kein Ton.", "pitch");
       const pitch = toPitch(args[0]);
       if (pitch === undefined)
         throw new UniverseError(
@@ -690,6 +727,7 @@ export const musik: Universe<MusikState, MusikSetup> = {
       return `Lautstärke ${level}.`;
     }
     if (name === "playCard") {
+      if (!setup.card) throw new UniverseError(NO_CARD, "card_empty");
       const card = cardOf(setup);
       if (state.cardPos >= card.length)
         throw new UniverseError(
@@ -714,7 +752,10 @@ export const musik: Universe<MusikState, MusikSetup> = {
     if (name === "beat") return Math.floor((state.time % state.beatsPerBar) + 1e-9) + 1;
     if (name === "isAccent") return near(state.time % state.beatsPerBar, 0);
     if (name === "isUnaccented") return !near(state.time % state.beatsPerBar, 0);
-    if (name === "cardHasNotes") return state.cardPos < cardOf(setup).length;
+    if (name === "cardHasNotes") {
+      if (!setup.card) throw new UniverseError(NO_CARD, "card_empty");
+      return state.cardPos < cardOf(setup).length;
+    }
     throw new UniverseError("Diesen Sensor der Spieluhr gibt es nicht.");
   },
   goal(state, setup, run) {

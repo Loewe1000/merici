@@ -70,7 +70,7 @@ export const musikMelodien = worldTasks("musik", "welt-musik", [
     id: "musik-erste-toene",
     title: "Die ersten vier Töne",
     subtitle: "Befehle laufen der Reihe nach ab",
-    description: `Spiele die ersten vier Töne von „Alle meine Entchen“: c, d, e, f. Nimm den Block „Ton spielen“ mit der Dauer 1 (ein Schlag). Unter der Notenrolle steht, welche Zahl zu welchem Ton gehört. Das Ziel sind die gestrichelten Kästchen: Sie zeigen die Melodie.`,
+    description: `Spiele die ersten vier Töne von „Alle meine Entchen“: c, d, e, f. Nimm den Block „Ton spielen“ mit der Dauer 1 (ein Schlag). Über der Notenrolle steht, welche Zahl zu welchem Ton gehört. Das Ziel sind die gestrichelten Kästchen: Sie zeigen die Melodie.`,
     concept: "Sequenz: Befehle laufen nacheinander ab",
     difficulty: 1,
     setups: song("0:1 1:1 2:1 3:1", { name: "Alle meine Entchen" }),

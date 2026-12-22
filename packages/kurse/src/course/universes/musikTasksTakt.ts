@@ -35,10 +35,11 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
   // ------------------------------------------------------------------ Gartenkapitel 6
   {
     id: "musik-eins-gross",
+    version: 2,
     title: "Groß auf dem ersten Schlag",
     subtitle: "Der erste Schlag im Takt ist betont",
     description:
-      "Trommle 8-mal, jeder Ton dauert 1 Schlag. Der erste Schlag jedes Takts ist betont: Dort schlägst du die große Trommel, sonst die kleine. Der Block „Schlag ist betont“ meldet wahr, wenn die Spieluhr am Anfang eines Takts steht. Nimm „wenn … dann … sonst“.",
+      "Trommle 8-mal, jeder Ton dauert 1 Schlag. Der erste Schlag jedes Takts ist betont: Dort schlägst du die große Trommel, sonst die kleine. Der Block „Schlag ist betont“ meldet wahr, wenn die Spieluhr am Anfang eines Takts steht. Nimm „wenn … dann … sonst“. Du darfst höchstens 4 Blöcke benutzen.",
     concept: "Bedingung: auf den Takt reagieren",
     difficulty: 2,
     setups: song("T:1 t:1 t:1 t:1 | T:1 t:1 t:1 t:1", { name: "Groß auf Eins" }),
@@ -68,15 +69,16 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
         "„Schlag ist betont“ fragt nur nach der Stelle im Takt: Steht die Spieluhr auf Schlag 1, ist die Antwort wahr, sonst falsch.",
       misconception: "Betont heißt: etwas wurde schon gespielt",
     },
-    maxBlocks: 6,
+    maxBlocks: 4,
     requirements: { types: ["if"] },
   },
   {
     id: "musik-marsch",
+    version: 2,
     title: "Der Marsch",
     subtitle: "Laut auf Eins, sonst leise",
     description:
-      "Spiele 8-mal den Ton c (Zahl 0), jeder Ton dauert 1 Schlag. Je dicker das Kästchen auf der Rolle, desto lauter der Ton: Der erste Schlag jedes Takts ist betont und laut (Lautstärke 5), alle anderen sind leise (Lautstärke 2). „Lautstärke setzen“ gilt für alle Töne danach.",
+      "Spiele 8-mal den Ton c (Zahl 0), jeder Ton dauert 1 Schlag. Je dicker das Kästchen auf der Rolle, desto lauter der Ton: Der erste Schlag jedes Takts ist betont und laut (Lautstärke 5), alle anderen sind leise (Lautstärke 2). „Lautstärke setzen“ gilt für alle Töne danach. Du darfst höchstens 6 Blöcke benutzen.",
     concept: "Bedingung: Betonung durch Lautstärke",
     difficulty: 2,
     setups: song("0:1@5 0:1@2 0:1@2 0:1@2 | 0:1@5 0:1@2 0:1@2 0:1@2", { name: "Der Marsch", checkVolume: true }),
@@ -107,7 +109,7 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
         "Die Lautstärke gilt für alle Töne danach. Erst wird sie eingestellt, dann klingt der Ton. Stünde er davor, hätte er noch die alte Lautstärke.",
       misconception: "Die Reihenfolge von Lautstärke und Ton ist egal",
     },
-    maxBlocks: 8,
+    maxBlocks: 6,
     requirements: { types: ["if"] },
   },
   {
@@ -115,8 +117,8 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
     title: "Der Walzer",
     subtitle: "Drei Schläge im Takt",
     description:
-      "Ein Walzer hat 3 Schläge im Takt. Trommle 12-mal, jeder Ton dauert 1 Schlag: auf dem ersten Schlag jedes Takts die große Trommel, auf den anderen beiden die kleine. „Schlag ist betont“ meldet wahr am Anfang jedes Takts, auch wenn der Takt nur 3 Schläge hat.",
-    concept: "Bedingung: der Takt bestimmt, was wahr ist",
+      "Ein Walzer hat 3 Schläge im Takt. Trommle 12-mal, jeder Ton dauert 1 Schlag: auf dem ersten Schlag jedes Takts die große Trommel, auf den anderen beiden die kleine. „Schlag ist betont“ meldet wahr am Anfang jedes Takts, auch wenn der Takt nur 3 Schläge hat. Du kannst danach fragen oder den Takt fest nachbauen.",
+    concept: "Takt mit 3 Schlägen: fragen oder fest nachbauen",
     difficulty: 3,
     setups: song("T:1 t:1 t:1 | T:1 t:1 t:1 | T:1 t:1 t:1 | T:1 t:1 t:1", { name: "Der Walzer", beatsPerBar: 3 }),
     available: [...SPIELEN, "drum", "repeat", "if", "isAccent"],
@@ -185,10 +187,11 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
   },
   {
     id: "musik-bis-zum-taktstrich",
+    version: 2,
     title: "Bis zum Taktstrich",
     subtitle: "Den Takt auffüllen",
     description:
-      "Die Spieluhr hat schon einen Ton gespielt (das c, es liegt auf der Rolle) und steht mitten im Takt. Der Taktstrich ist die senkrechte Linie zwischen zwei Takten. Fülle den Rest des Takts mit der kleinen Trommel, jeder Ton dauert 1 Schlag. „Schlag ist unbetont“ ist wahr, solange die Spieluhr mitten im Takt steht, und falsch am Taktstrich.",
+      "Die Spieluhr hat schon einen Ton gespielt (das c, es liegt auf der Rolle) und steht mitten im Takt. Der Taktstrich ist die senkrechte Linie zwischen zwei Takten. Fülle den Rest des Takts mit der kleinen Trommel, jeder Ton dauert 1 Schlag. „Schlag ist unbetont“ ist wahr, solange die Spieluhr mitten im Takt steht, und falsch am Taktstrich. Du darfst höchstens 2 Blöcke benutzen.",
     concept: "Bedingte Wiederholung: bis eine Stelle erreicht ist",
     difficulty: 2,
     setups: song("t:1 t:1 t:1", { name: "Bis zum Taktstrich", given: "0:1" }),
@@ -205,14 +208,14 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
       prompt: "Warum nimmst du „Schlag ist unbetont“ und nicht „Schlag ist betont“?",
       answer: "Die Schleife soll laufen, solange der Takt noch nicht voll ist.",
       distractors: [
-        "Die Spieluhr steht am Anfang im ersten Takt.",
+        "„solange“ läuft, bis die Bedingung wahr wird.",
         "Die Bedingung „betont“ ist in einer Schleife nicht erlaubt.",
       ],
       explanation:
-        "„solange“ läuft, solange seine Bedingung wahr ist. Am Taktstrich soll die Schleife aufhören, also muss die Bedingung dort falsch werden: „unbetont“ ist es dort.",
+        "„solange“ läuft, solange seine Bedingung wahr ist. Am Taktstrich soll die Schleife aufhören. Dort ist „Schlag ist unbetont“ falsch.",
       misconception: "Die solange-Bedingung beschreibt das Ende, nicht das Weiterlaufen",
     },
-    maxBlocks: 5,
+    maxBlocks: 2,
   },
   {
     id: "musik-karte-und-schlussschlag",
@@ -279,14 +282,15 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
       misconception: "Der Anfangswert gehört in die Wiederholung",
     },
     maxBlocks: 6,
-    requirements: { types: ["set", "change"] },
+    requirements: { types: ["set"], tragend: ["change"] },
   },
   {
     id: "musik-schlag-drei-still",
+    version: 2,
     title: "Schlag drei bleibt still",
     subtitle: "Den Schlag mit einer Zahl vergleichen",
     description:
-      "Spiele zwei Takte (8 Schläge) mit dem Ton c (Zahl 0), jeder Ton dauert 1 Schlag. Auf dem 3. Schlag jedes Takts ist stattdessen eine Pause von 1 Schlag. „Schlag im Takt“ sagt dir die Nummer des Schlags, an dem die Spieluhr steht. Vergleiche sie mit der Zahl 3.",
+      "Spiele zwei Takte (8 Schläge) mit dem Ton c (Zahl 0), jeder Ton dauert 1 Schlag. Auf dem 3. Schlag jedes Takts ist stattdessen eine Pause von 1 Schlag. „Schlag im Takt“ sagt dir die Nummer des Schlags, an dem die Spieluhr steht. Vergleiche sie mit der Zahl 3. Du darfst höchstens 5 Blöcke benutzen.",
     concept: "Vergleichen: eine Zahl mit einer Zahl",
     difficulty: 3,
     setups: song("0:1 0:1 r:1 0:1 | 0:1 0:1 r:1 0:1", { name: "Schlag drei bleibt still" }),
@@ -307,7 +311,7 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
         "Mit „=“ vergleichst du die Nummer des Schlags mit 3. „betont“ gilt nur auf dem ersten Schlag, und „größer als 3“ erst ab Schlag 4.",
       misconception: "Der dritte Schlag lässt sich mit „betont“ fragen",
     },
-    maxBlocks: 6,
+    maxBlocks: 5,
     requirements: { types: ["if", "logic"] },
   },
   {
@@ -337,6 +341,47 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
       misconception: "„ändere um −1“ setzt die Variable auf 1",
     },
     maxBlocks: 5,
-    requirements: { types: ["set", "change"] },
+    requirements: { types: ["set"], tragend: ["change"] },
+  },
+  {
+    id: "musik-jeder-dritte",
+    title: "Jeder dritte Ton ist laut",
+    subtitle: "Mit dem Rest beim Teilen zählen",
+    description:
+      "Spiele 12-mal den Ton c (Zahl 0): Jeder dritte ist laut (Lautstärke 5), die anderen sind leise (2). Zähle die Töne in einer Variablen mit, beginnend bei 1. Der Block „Rest“ sagt, was beim Teilen übrig bleibt: 7 Rest 3 ist 1, bei 3, 6 oder 9 ist der Rest 0. Du darfst höchstens 7 Blöcke benutzen.",
+    concept: "Rest beim Teilen: jedes dritte Mal",
+    difficulty: 4,
+    setups: song("0:1@2 0:1@2 0:1@5 0:1@2 | 0:1@2 0:1@5 0:1@2 0:1@2 | 0:1@5 0:1@2 0:1@2 0:1@5", {
+      name: "Jeder dritte Ton",
+      checkVolume: true,
+    }),
+    available: [...SPIELEN, "setVolume", "repeat", "if", "set", "change", "logic", "math"],
+    starter: "",
+    solution: py(
+      "nummer = 1",
+      "for _ in range(12):",
+      "    if nummer % 3 == 0:",
+      "        set_volume(5)",
+      "    else:",
+      "        set_volume(2)",
+      "    play(0, 1)",
+      "    nummer += 1",
+    ),
+    hint: "Ob ein Ton laut ist, hängt von seiner Nummer ab, nicht von seinem Platz im Takt.",
+    tips: [
+      "Welche Nummern haben die lauten Töne, und was ist bei ihnen gleich?",
+      "Teile die Nummer des Tons durch 3 und frage nach dem Rest. Danach stellst du die Lautstärke ein und spielst.",
+      "Setze die Variable vor der Wiederholung auf 1. Frage in der Wiederholung, ob „Nummer Rest 3“ gleich 0 ist, und zähle nach dem Ton um 1 weiter.",
+    ],
+    check: {
+      prompt: "Die Variable steht auf 8. Was ergibt „8 Rest 3“?",
+      answer: "2, denn nach zwei Dreiern bleiben 2 übrig.",
+      distractors: ["0, denn 8 gehört zur Dreierreihe.", "3, denn geteilt wird durch die 3."],
+      explanation:
+        "8 sind zwei Dreier und noch 2. Diese 2 ist der Rest. Nur bei 3, 6, 9 und 12 bleibt nichts übrig, dort ist der Ton laut.",
+      misconception: "Der Rest ist die Zahl, durch die geteilt wird",
+    },
+    maxBlocks: 7,
+    requirements: { types: ["if", "math"], tragend: ["if", "change"] },
   },
 ] satisfies WorldTaskSpec[]);

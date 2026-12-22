@@ -197,6 +197,7 @@ export const ANWENDEN_NACH: Readonly<Record<string, number>> = {
   "musik-crescendo": 7, // welt-musik-takt, core
   "musik-schlag-drei-still": 7, // welt-musik-takt, core
   "musik-tonleiter-hinunter": 7, // welt-musik-takt, core
+  "musik-jeder-dritte": 7, // welt-musik-takt, core
   "musik-tonleiter": 8, // welt-musik-bausteine, core
   "musik-arpeggio": 8, // welt-musik-bausteine, core
   "musik-terzenleiter": 8, // welt-musik-bausteine, core

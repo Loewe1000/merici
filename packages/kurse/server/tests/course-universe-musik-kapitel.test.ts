@@ -16,7 +16,7 @@ import { musik, targetOf, MAX_BEATS, type MusikSetup } from "../../src/course/un
 import { musikTasks, VERGLEICH, ZWEITE_LOESUNG } from "../../src/course/universes/musikTasks.ts";
 
 /**
- * Musikwerkstatt: 37 Anwenden-Aufgaben zu den Gartenkapiteln 1 bis 12. Geprüft werden Aufbau, Lösbarkeit in allen
+ * Musikwerkstatt: 38 Anwenden-Aufgaben zu den Gartenkapiteln 1 bis 12. Geprüft werden Aufbau, Lösbarkeit in allen
  * Sprachen (Python, JavaScript, Blöcke), die zweiten Lösungen, falsche Programme, die Texte und die Musik.
  */
 const LANGUAGE = [
@@ -35,7 +35,7 @@ const PRO_KAPITEL: Record<number, string[]> = {
   4: ["musik-rhythmus-strophe", "musik-schaukel", "musik-trommel-takte"],
   5: ["musik-eins-gross", "musik-marsch", "musik-walzer"],
   6: ["musik-notenkarte", "musik-bis-zum-taktstrich", "musik-karte-und-schlussschlag"],
-  7: ["musik-crescendo", "musik-schlag-drei-still", "musik-tonleiter-hinunter"],
+  7: ["musik-crescendo", "musik-schlag-drei-still", "musik-tonleiter-hinunter", "musik-jeder-dritte"],
   8: ["musik-tonleiter", "musik-arpeggio", "musik-terzenleiter"],
   9: ["musik-begleitung", "musik-motiv-transponieren", "musik-quinte-ergebnis"],
   10: ["musik-karte-lesen", "musik-karte-bis-stopp", "musik-karte-verschieben"],
@@ -45,10 +45,10 @@ const VARIABEL = ["musik-karte-lesen", "musik-karte-bis-stopp", "musik-karte-ver
 
 // ---------------------------------------------------------------- Aufbau
 
-test("Aufbau: 37 Pflichtaufgaben in drei Kapiteln, im Katalog, mit Gartenkapitel aus den Daten", () => {
-  assert.equal(musikTasks.length, 37);
-  assert.equal(new Set(musikTasks.map((t) => t.id)).size, 37);
-  assert.equal(new Set(musikTasks.map((t) => t.title)).size, 37, "Titel sind eindeutig");
+test("Aufbau: 38 Pflichtaufgaben in drei Kapiteln, im Katalog, mit Gartenkapitel aus den Daten", () => {
+  assert.equal(musikTasks.length, 38);
+  assert.equal(new Set(musikTasks.map((t) => t.id)).size, 38);
+  assert.equal(new Set(musikTasks.map((t) => t.title)).size, 38, "Titel sind eindeutig");
   for (const task of musikTasks) {
     assert.equal(task.universe, "musik", task.id);
     assert.equal(task.role, "core", task.id);
@@ -243,6 +243,7 @@ const WRONG: Record<string, string[]> = {
   "musik-crescendo": ["for _ in range(5):\n    set_volume(5)\n    play(0, 1)\n", "stufe = 1\nfor _ in range(5):\n    set_volume(stufe)\n    play(0, 1)\n"],
   "musik-schlag-drei-still": ["for _ in range(8):\n    if beat() == 2:\n        rest(1)\n    else:\n        play(0, 1)\n", "for _ in range(8):\n    play(0, 1)\n"],
   "musik-tonleiter-hinunter": ["ton = 7\nfor _ in range(8):\n    play(ton, 1)\n    ton += 1\n", "ton = 7\nfor _ in range(7):\n    play(ton, 1)\n    ton -= 1\n"],
+  "musik-jeder-dritte": ["for _ in range(12):\n    play(0, 1)\n", "nummer = 1\nfor _ in range(12):\n    if nummer % 4 == 0:\n        set_volume(5)\n    else:\n        set_volume(2)\n    play(0, 1)\n    nummer += 1\n"],
   "musik-tonleiter": ["for ton in range(0, 7):\n    play(ton, 1)\n", "for ton in range(1, 8):\n    play(ton, 1)\n"],
   "musik-arpeggio": ["for ton in range(0, 15):\n    play(ton, 0.5)\n", "for ton in range(0, 14, 2):\n    play(ton, 0.5)\n"],
   "musik-terzenleiter": ["for i in range(0, 5):\n    play(i, 0.5)\n    play(i + 1, 0.5)\n", "for i in range(0, 4):\n    play(i, 0.5)\n    play(i + 2, 0.5)\n"],

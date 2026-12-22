@@ -425,7 +425,10 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
   const toneRows = hasTone ? hi - lo + 1 : 0;
   const beatW = Math.max(26, Math.min(72, Math.floor((width - 2 * PAD) / beats)));
   const rollW = beats * beatW + 2 * PAD;
-  const minRow = volumeShown ? 22 : 17;
+  // Tablet quer: wenig Höhe. Bei Notenkarte oder vielen Zeilen rückt die Bühne unter die Rolle.
+  const flach = typeof window !== "undefined" && !!window.matchMedia?.("(min-width: 1000px) and (max-height: 900px)").matches;
+  const eng = card.length > 0 || toneRows + (hasDrum ? 2 : 0) >= 7;
+  const minRow = volumeShown ? 22 : flach && toneRows > 10 ? 15 : 17;
   const gapDrum = hasTone && hasDrum ? 10 : 0;
   const fixed = TOP + 8 + gapDrum;
   const minHeight = fixed + toneRows * minRow + (hasDrum ? 2 * 22 : 0);
@@ -544,6 +547,29 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
   const thick = (vel: number) => (ROW_H - (width < 460 ? 8 : 6)) * (volumeShown ? 0.36 + 0.128 * vel : 1);
   const noteY = (note: MusikNote) => yTone(note.pitch) + 2 + (ROW_H - 4 - thick(note.vel)) / 2;
   const anyFloete = [...target, ...played].some((note) => note.inst === "floete");
+  const sameSpot = (p: MusikNote, note: MusikNote) =>
+    p.lane === note.lane && p.pitch === note.pitch && Math.abs(p.start - note.start) < 1e-6 && Math.abs(p.dur - note.dur) < 1e-6;
+  /** Ein gespielter Ton, der alles Geprüfte trifft, verdeckt sein Ziel. */
+  const deckt = (note: MusikNote) =>
+    played.some(
+      (p) => sameSpot(p, note) && (!setup.checkVolume || p.vel === note.vel) && (!setup.checkInstrument || p.inst === note.inst),
+    );
+  const zielKasten = (note: MusikNote, key: string, more: string) => {
+    const h = thick(note.vel);
+    const box = {
+      x: x(note.start) + inset,
+      y: noteY(note),
+      width: Math.max(6, note.dur * beatW - 2 * inset),
+      height: h,
+      rx: Math.min(h / 2, 9),
+    };
+    return (
+      <g key={key}>
+        <rect {...box} className={`musik-ziel t${note.pitch % 7}${more}`} />
+        {note.inst === "floete" && <rect {...box} fill={`url(#${uid}-floete)`} />}
+      </g>
+    );
+  };
 
   // Figur an der Kurbel (3D, in der Maschine)
   const pose: MusikPose =
@@ -555,7 +581,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
 
 
   return (
-    <div className="musik-view" role="group" aria-label={`Nutrottos Spieluhr${setup.name ? `: ${setup.name}` : ""}`}>
+    <div className={`musik-view${eng ? " is-eng" : ""}${toneRows >= 12 ? " is-hoch" : ""}`} role="group" aria-label={`Nutrottos Spieluhr${setup.name ? `: ${setup.name}` : ""}`}>
       <div className="musik-hud">
         <p className="musik-aufgabe">
           <strong>{task.title}</strong> {firstSentence(task.description)}{" "}
@@ -625,6 +651,24 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
       <div className={`musik-maschine${ready3d ? "" : " is-leer"}`} aria-hidden="true" ref={stageBox}>
         <div className="musik-3d" ref={stage3dEl} />
       </div>
+
+      {card.length > 0 && (
+        <div className="musik-karte">
+          <strong>Notenkarte (Ton, Dauer)</strong>
+          <ol className="musik-card" aria-label="Notenkarte">
+            {card.map((entry, i) => (
+              <li
+                key={i}
+                className={i < current.cardPos ? "is-done" : i === current.cardPos ? "is-next" : undefined}
+                aria-label={`${entry.pause ? "Pause" : toneName(entry.pitch)}, ${entry.dur} ${entry.dur === 1 ? "Schlag" : "Schläge"}${i < current.cardPos ? ", schon gespielt" : ""}`}
+              >
+                <span aria-hidden="true">{entry.pause ? "–" : toneName(entry.pitch)}</span>
+                <small aria-hidden="true">{entry.dur}</small>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
 
       {/* Arbeitsblatt: die abgewickelte Notenrolle */}
       <div className="musik-blatt">
@@ -813,22 +857,8 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                     );
                   }
                   // Ein richtig gespielter Ton deckt sein Ziel: Das gestrichelte Ziel darunter schimmerte sonst als welliger Rand um den Chip.
-                  const gespielt = played.some(
-                    (p) => p.lane === note.lane && p.pitch === note.pitch && Math.abs(p.start - note.start) < 1e-6 && Math.abs(p.dur - note.dur) < 1e-6,
-                  );
-                  if (gespielt && !isLit) return null;
-                  const h = thick(note.vel);
-                  return (
-                    <rect
-                      key={`z${i}`}
-                      x={x(note.start) + inset}
-                      y={noteY(note)}
-                      width={Math.max(6, note.dur * beatW - 2 * inset)}
-                      height={h}
-                      rx={Math.min(h / 2, 9)}
-                      className={`musik-ziel t${note.pitch % 7}${note.inst === "floete" ? " floete" : ""}${note.fest ? " is-fest" : ""}${isLit ? " is-lit" : ""}`}
-                    />
-                  );
+                  if (deckt(note) && !isLit) return null;
+                  return zielKasten(note, `z${i}`, `${note.fest ? " is-fest" : ""}${isLit ? " is-lit" : ""}`);
                 })}
 
                 {/* Gespielt: farbige Stifte mit Metallkopf */}
@@ -894,6 +924,12 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                     </g>
                   );
                 })}
+                {/* Lautstärke oder Instrument falsch: Die Ziel-Kontur liegt über dem Stift, sonst wäre sie verdeckt. */}
+                {target.map((note, i) =>
+                  note.lane === "ton" && !deckt(note) && played.some((p) => sameSpot(p, note))
+                    ? zielKasten(note, `u${i}`, " is-drueber")
+                    : null,
+                )}
                 {/* Abspielstrich */}
                 <line x1={x(headShown)} x2={x(headShown)} y1={TOP - 2} y2={height} className="musik-strich" />
                 <path d={width < 460 ? `M ${x(headShown) - 4} ${TOP - 1} L ${x(headShown) + 4} ${TOP - 1} L ${x(headShown)} ${TOP + 5} Z` : `M ${x(headShown) - 6} ${TOP - 2} L ${x(headShown) + 6} ${TOP - 2} L ${x(headShown)} ${TOP + 7} Z`} className="musik-strich-kopf" />
@@ -998,21 +1034,6 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
           {live ? `Zuletzt gespielt: ${live}` : ""}
         </p>
       </div>
-
-      {card.length > 0 && (
-        <ol className="musik-card" aria-label="Notenkarte">
-          {card.map((entry, i) => (
-            <li
-              key={i}
-              className={i < current.cardPos ? "is-done" : i === current.cardPos ? "is-next" : undefined}
-              aria-label={`${entry.pause ? "Pause" : toneName(entry.pitch)}, ${entry.dur} ${entry.dur === 1 ? "Schlag" : "Schläge"}${i < current.cardPos ? ", schon gespielt" : ""}`}
-            >
-              <span aria-hidden="true">{entry.pause ? "–" : toneName(entry.pitch)}</span>
-              <small aria-hidden="true">{entry.dur}</small>
-            </li>
-          ))}
-        </ol>
-      )}
 
       <button
         type="button"
