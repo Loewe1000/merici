@@ -1244,11 +1244,13 @@ export function checkStep(step: Pick<Step, "content">, inputs: readonly GapInput
     });
   });
   // Konstruktionspunkte: auf den eigenen Kreisen, verschieden voneinander, nicht in gegebenen Punkten
+  // Im Gitter (grid) gilt davon nur distinctFrom. „Schnittpunkt“ steht nur in Meldungen an Punkte mit onCircles.
   eachNode((node) => {
-    if (node.t !== "figure" && node.t !== "coord") return;
-    const compass = node.compass ?? [], place = node.place ?? [];
+    if (node.t !== "figure" && node.t !== "coord" && node.t !== "grid") return;
+    const grid = node.t === "grid";
+    const compass = node.t === "grid" ? [] : node.compass ?? [], place = node.place ?? [];
     for (const gap of place) {
-      if (!gap.onCircles && !gap.distinctFrom && !gap.awayFrom && !gap.rayFrom) continue;
+      if (grid ? !gap.distinctFrom : !gap.onCircles && !gap.distinctFrom && !gap.awayFrom && !gap.rayFrom) continue;
       const i = indexOf.get(gap);
       if (i === undefined || verdicts[i].status !== "ok") continue;
       const own = inputs[i];
@@ -1256,7 +1258,7 @@ export function checkStep(step: Pick<Step, "content">, inputs: readonly GapInput
       const at = own.value;
       const tol = gap.tolerance ?? 0.15;
       const fail = (message: string, why?: string) => { verdicts[i] = { status: "error", message, ...(why ? { why } : {}) }; };
-      for (const c of gap.onCircles ?? []) {
+      for (const c of grid ? [] : gap.onCircles ?? []) {
         const ci = compass[c] ? indexOf.get(compass[c]) : undefined;
         const circle = ci === undefined ? undefined : inputs[ci];
         const value = circle?.kind === "circle" ? circle.value : null;
@@ -1267,8 +1269,11 @@ export function checkStep(step: Pick<Step, "content">, inputs: readonly GapInput
         }
       }
       if (verdicts[i].status !== "ok") continue;
-      if (gap.awayFrom?.some((p) => Math.hypot(at[0] - p[0], at[1] - p[1]) <= 0.5)) { fail("Dieser Punkt passt nicht: Er ist schon gegeben oder liegt nicht im Innern des Winkels. Suche den anderen Schnittpunkt."); continue; }
-      if (gap.rayFrom) {
+      if (!grid && gap.awayFrom?.some((p) => Math.hypot(at[0] - p[0], at[1] - p[1]) <= 0.5)) {
+        fail(gap.onCircles ? "Dieser Punkt passt nicht: Er ist schon gegeben oder liegt nicht im Innern des Winkels. Suche den anderen Schnittpunkt." : "Dieser Punkt ist schon gegeben. Setze einen anderen.");
+        continue;
+      }
+      if (!grid && gap.rayFrom) {
         const [o, d] = gap.rayFrom;
         const dl = Math.hypot(d[0] - o[0], d[1] - o[1]) || 1;
         if (((at[0] - o[0]) * (d[0] - o[0]) + (at[1] - o[1]) * (d[1] - o[1])) / dl <= 0.5) { fail("Dieser Punkt liegt am oder hinter dem Scheitel S. Gesucht ist ein Punkt, der von S aus in Richtung des Winkels liegt."); continue; }
@@ -1277,7 +1282,7 @@ export function checkStep(step: Pick<Step, "content">, inputs: readonly GapInput
       for (const other of (gap.distinctFrom ?? []).filter((o) => o < place.indexOf(gap))) {
         const oi = place[other] ? indexOf.get(place[other]) : undefined;
         const value = oi === undefined ? undefined : inputs[oi];
-        if (value?.kind === "gridpoint" && value.value && Math.hypot(at[0] - value.value[0], at[1] - value.value[1]) <= 0.3) { fail(`Diesen Punkt hast du schon für ${place[other].label} gesetzt. Gesucht ist der andere Schnittpunkt.`); break; }
+        if (value?.kind === "gridpoint" && value.value && Math.hypot(at[0] - value.value[0], at[1] - value.value[1]) <= 0.3) { fail(`Diesen Punkt hast du schon für ${place[other].label} gesetzt. ${gap.onCircles ? "Gesucht ist der andere Schnittpunkt." : "Gesucht ist eine andere Stelle."}`); break; }
       }
     }
   });

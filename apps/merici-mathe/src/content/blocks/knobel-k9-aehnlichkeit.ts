@@ -17,27 +17,25 @@ const r2 = (v: number) => fd(rd(v, 2));
 
 const STAB: { s: number; t: number }[] = [{ s: 1.2, t: 0.9 }, { s: 1.5, t: 1 }, { s: 2, t: 1.5 }, { s: 1, t: 0.8 }, { s: 1.6, t: 1.2 }, { s: 1.8, t: 1.2 }];
 
-/** Schätzen: Welcher Messfehler wirkt stärker auf die berechnete Höhe? (Anteil des Fehlers an der Schattenlänge entscheidet) */
+/** Schätzen: Welcher Messfehler wirkt stärker auf die berechnete Höhe? (Anteil des Fehlers an der Schattenlänge entscheidet)
+ *  Genau genommen ändert sich die Höhe beim ersten Fehler um r1/(1−r1), beim zweiten um r2. Damit der Vergleich der Anteile
+ *  sicher stimmt, ist der größere Anteil immer mindestens das 1,5-Fache des kleineren. */
 function schaetzStep(rng: Rng, nameS: string, lenS: number, nameL: string, lenL: number): Step {
-  let e1 = 2, e2 = 20;
-  const want = pick(rng, ["kurz", "lang", "gleich"] as const);
+  const want = pick(rng, ["kurz", "lang"] as const);
   const cand: [number, number][] = [];
   for (let a1 = 1; a1 <= 6; a1++) for (let a2 = 5; a2 <= 60; a2++) {
-    const diff = a1 / lenS - a2 / lenL;
-    const kind = Math.abs(diff) < 1e-9 ? "gleich" : diff > 0 ? "kurz" : "lang";
-    if (kind === want && (want === "gleich" || Math.abs(diff) > 0.3)) cand.push([a1, a2]);
+    const q = (a1 / lenS) / (a2 / lenL);
+    if (want === "kurz" ? q >= 1.5 : q <= 1 / 1.5) cand.push([a1, a2]);
   }
-  const all: [number, number][] = [];
-  for (let a1 = 1; a1 <= 6; a1++) for (let a2 = 5; a2 <= 60; a2++) if (Math.abs(a1 / lenS - a2 / lenL) > 0.3) all.push([a1, a2]);
-  [e1, e2] = cand.length ? pick(rng, cand) : pick(rng, all);
+  const [e1, e2] = pick(rng, cand);
   const rs = e1 / 100 / lenS, rl = e2 / 100 / lenL;
   const opts = shuffle(rng, [`beim ${nameS}`, `beim ${nameL}`, "bei beiden gleich stark"]);
-  const ans = Math.abs(rs - rl) < 1e-9 ? "bei beiden gleich stark" : rs > rl ? `beim ${nameS}` : `beim ${nameL}`;
+  const ans = rs > rl ? `beim ${nameS}` : `beim ${nameL}`;
   return stepW(
     `Du misst den ${nameS} (${fd(lenS)} m) um ${e1} cm zu kurz oder den ${nameL} (${fd(lenL)} m) um ${e2} cm zu kurz. Schätze zuerst, ohne zu rechnen: Bei welchem Fehler ändert sich die berechnete Höhe stärker?`,
     [text("Die berechnete Höhe ändert sich stärker ", sel(opts, opts.indexOf(ans), Object.fromEntries(opts.map((_o, i) => [i, "Welchen Anteil der Schattenlänge macht der Fehler jeweils aus?"]).filter((_, i) => i !== opts.indexOf(ans)))), ".")],
     "Vergleiche, welchen Bruchteil der gemessenen Schattenlänge der Fehler jeweils ausmacht.",
-    Math.abs(rs - rl) < 1e-9 ? `Der Fehler macht bei beiden denselben Anteil aus (${fd(rd(rs * 100, 1))} %).` : `Der Fehler macht beim ${rs > rl ? nameS : nameL} den größeren Anteil aus (${fd(rd(rs * 100, 1))} % gegen ${fd(rd(rl * 100, 1))} %).`,
+    `Der Fehler macht beim ${rs > rl ? nameS : nameL} den größeren Anteil aus (${fd(rd(Math.max(rs, rl) * 100, 1))} % gegen ${fd(rd(Math.min(rs, rl) * 100, 1))} %).`,
     [wl("Anteile vergleichen", "Entscheidend ist der Anteil des Fehlers an der Schattenlänge.", `${e1} cm von ${fd(lenS)} m sind ${fd(rd(rs * 100, 1))} %`, `${e2} cm von ${fd(lenL)} m sind ${fd(rd(rl * 100, 1))} %`)],
   );
 }

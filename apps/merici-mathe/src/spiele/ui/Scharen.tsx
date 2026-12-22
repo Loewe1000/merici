@@ -91,8 +91,9 @@ function Detektei({ runde, r }: { runde: ScharRunde; r: Runden }) {
       setProbe(z);
       const [px, py] = runde.punkte[i];
       if (!passtPunkt(s, z, px, py)) { r.falsch(punktHinweis(runde, i)); return; }
-      const nah = s.tWerte.find((q) => Math.abs(q - z) <= 0.1);
-      const echt = nah ?? z;
+      const echt = runde.ziele[i];
+      // Die Punktgleichung kann eine zweite Lösung haben (z. B. bei (x − t)²): kein Herz weg, aber auch nicht gefunden
+      if (Math.abs(z - echt) > 0.3) { r.info(`Dein t passt rechnerisch zum Punkt, die gestrichelte Kurve dazu ist aber nicht Kurve ${BUCHSTABEN[i]}. Suche die andere Lösung und vergleiche mit dem Graphen.`); return; }
       const neu = gefunden.map((g, k) => (k === i ? echt : g));
       setGefunden(neu);
       if (neu.every((g) => g != null)) r.richtig(`Alle Kurven gefunden: ${neu.map((q, k) => `${BUCHSTABEN[k]} mit t = ${zahlText(q as number)}`).join(", ")}.`);

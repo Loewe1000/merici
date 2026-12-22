@@ -270,14 +270,14 @@ function fair(level: Lvl, rng: () => number): Draft {
     [{ t: "text", parts: ["Fair ist das Spiel ", selectMix(rng, options, options.indexOf(fairOption), (o) => o.startsWith("mit ") ? `Für diese Regel ist P(gleiche Farbe) = ${ft(withR)}. Ist das gleich 1/2?` : o.startsWith("ohne") ? `Für diese Regel ist P(gleiche Farbe) = ${ft(without)}. Ist das gleich 1/2?` : "Prüfe beide Wahrscheinlichkeiten: Ist eine davon gleich 1/2? Sind es beide?"), "."] }],
     "Fair heißt: beide gewinnen mit der Wahrscheinlichkeit 1/2. Vergleiche deine beiden Ergebnisse mit 1/2.",
     `Mit Zurücklegen: ${ft(withR)}. Ohne Zurücklegen: ${ft(without)}. Welcher Bruch ist 1/2?`,
-    `Fair ist ${fairOption}: P(gleiche Farbe) = 1/2.; Mit Zurücklegen ist die Wahrscheinlichkeit ${ft(withR)}, ohne ${ft(without)}.`,
+    `${fairOption === "bei keiner der Regeln" ? "Keine Regel ist fair, denn weder mit noch ohne Zurücklegen ist P(gleiche Farbe) = 1/2." : `Fair ist ${fairOption}: P(gleiche Farbe) = 1/2.`}; Mit Zurücklegen ist die Wahrscheinlichkeit ${ft(withR)}, ohne ${ft(without)}.`,
   );
   const noneFair = fairOption === "bei keiner der Regeln";
   const wrongNote = "Prüfe es an den Pfaden: Welche Pfade führen zu gleicher Farbe, und wie wahrscheinlich ist jeder?";
   const step4 = st(
     noneFair ? "Warum ist hier keine der beiden Regeln fair? Welche Begründung stimmt?" : `Warum ist das Spiel fair, wenn die Kugel ${halfWithout ? "nicht " : ""}zurückgelegt wird? Welche Begründung stimmt?`,
     [noneFair
-      ? choose(rng, "Die Farben sind verschieden häufig, deshalb ist keine der beiden Chancen genau 1/2.", [
+      ? choose(rng, `Für gleiche Farbe ergibt sich mit Zurücklegen ${ft(withR)} und ohne Zurücklegen ${ft(without)}. Beides ist nicht 1/2.`, [
         "Fair geht nur ohne Zurücklegen.",
         "Fair geht nur, wenn man zurücklegt.",
         "Bei zwei Zügen hat gleiche Farbe immer die größere Chance als verschiedene Farbe, deshalb ist kein Spiel mit dieser Regel fair, egal wie viele Kugeln es gibt.",
@@ -307,7 +307,7 @@ function fair(level: Lvl, rng: () => number): Draft {
         ])],
     noneFair ? "Berechne für beide Regeln P(gleiche Farbe) und vergleiche mit 1/2. Welche Farbe kommt öfter vor?" : halfWithout ? "Was ändert sich beim zweiten Zug, wenn die erste Kugel nicht zurückgelegt wird?" : "Wie sieht die Urne beim zweiten Zug aus, wenn die erste Kugel zurückgelegt wurde?",
     noneFair ? `Mit Zurücklegen ist die Chance ${ft(withR)}, ohne ${ft(without)}. Ist einer der Werte 1/2?` : halfWithout ? "Vergleiche die Pfadwahrscheinlichkeiten ohne Zurücklegen mit den Pfaden mit Zurücklegen." : "Es sind gleich viele Kugeln jeder Farbe. Was heißt das für die Wahrscheinlichkeit der Farbe beim zweiten Zug?",
-    noneFair ? `Mit Zurücklegen ${ft(withR)}, ohne Zurücklegen ${ft(without)}: Keiner der Werte ist 1/2.; Die Farben kommen verschieden oft vor, deshalb ist gleiche Farbe bei beiden Regeln wahrscheinlicher oder unwahrscheinlicher als verschiedene Farbe.` : halfWithout ? "Ohne Zurücklegen verändern sich die Nenner und Zähler beim zweiten Zug.; Bei dieser Urne ergibt die Summe der beiden Pfade genau 1/2." : "Mit Zurücklegen bleibt die Urne gleich.; Bei gleich vielen Kugeln jeder Farbe hat die zweite Kugel genau dieselbe Chance, zur ersten zu passen oder nicht.",
+    noneFair ? `Mit Zurücklegen ${ft(withR)}, ohne Zurücklegen ${ft(without)}: Keiner der Werte ist 1/2.; Bei keiner der beiden Regeln ist gleiche Farbe so wahrscheinlich wie verschiedene Farbe.` : halfWithout ? "Ohne Zurücklegen verändern sich die Nenner und Zähler beim zweiten Zug.; Bei dieser Urne ergibt die Summe der beiden Pfade genau 1/2." : "Mit Zurücklegen bleibt die Urne gleich.; Bei gleich vielen Kugeln jeder Farbe hat die zweite Kugel genau dieselbe Chance, zur ersten zu passen oder nicht.",
   );
   void table; void retry; void fmtN;
   // Namen und Farben wechseln (Vorlage: Anna und Ben, rot und blau)
@@ -353,9 +353,9 @@ function pascal(level: Lvl, rng: () => number): Draft {
   const step1 = st(
     "Ergänze die letzten Zeilen des Pascal'schen Dreiecks. Jede Zahl ist die Summe der beiden Zahlen darüber.",
     [table(head, rows as (string | ReturnType<typeof ugap>[])[][])],
-    "Schau auf die Zahl in der Zeile darüber, links und rechts über der Lücke. Was ergeben sie zusammen?",
+    "Addiere die Zahl direkt darüber und die Zahl schräg links darüber. Was ergeben sie zusammen?",
     `In Zeile ${hideFrom} steht in Spalte 1 die Summe von ${binom(hideFrom - 1, 0)} und ${binom(hideFrom - 1, 1)}. Rechne so Zahl für Zahl weiter.`,
-    `Zeile ${n}: ${Array.from({ length: n + 1 }, (_, c) => binom(n, c)).join(", ")}.; Jede Zahl ist die Summe der beiden Zahlen schräg darüber.`,
+    `Zeile ${n}: ${Array.from({ length: n + 1 }, (_, c) => binom(n, c)).join(", ")}.; Jede Zahl ist die Summe aus der Zahl direkt darüber und der Zahl schräg links darüber.`,
   );
   const step2 = st(
     `Wie viele Pfade des Baums haben genau ${k}-mal ${face}? Lies es aus dem Dreieck ab.`,

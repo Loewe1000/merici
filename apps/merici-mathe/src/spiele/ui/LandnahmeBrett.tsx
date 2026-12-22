@@ -68,13 +68,13 @@ export function LandnahmeBrett({ partie }: { partie: Partie<LandStand, LandZug> 
     if (!fehler) { setWahl([]); setEingabe(""); }
   };
 
-  const letzterText = letzter
-    ? (letzter.richtig ? ''
-      : `${letzter.sitz === sitz ? "Dein Zug" : gegner === "die App" ? "Der Zug der App" : `Der Zug von ${gegner}`} verfällt, ${zahl(letzter.eingabe)} war ${letzter.eingabe > letzter.flaeche ? "zu groß" : "zu klein"}. `)
-    : "";
+  const verfallen = (z: LandSchritt | undefined) => !z || z.richtig ? ""
+    : `${z.sitz === sitz ? "Dein Zug" : gegner === "die App" ? "Der Zug der App" : `Der Zug von ${gegner}`} verfällt, ${zahl(z.eingabe)} war ${z.eingabe > z.flaeche ? "zu groß" : "zu klein"}. `;
+  // Die letzten beiden Züge: Der eigene verfallene Zug bleibt auch nach dem Zug des Gegners stehen
+  const letzterText = stand.verlauf.slice(-2).map(verfallen).join("");
   const status: { art: string; text: string } = sieger !== null
     ? (sieger === sitz ? { art: "gut", text: `Gewonnen! Du hast ${zahl(wertung(stand, sitz))} zu ${zahl(wertung(stand, andererSitz))} Kästchen Land.` } : { art: "info", text: `${gross(gegner)} hat mit ${zahl(wertung(stand, andererSitz))} zu ${zahl(wertung(stand, sitz))} Kästchen gewonnen.` })
-    : amZug !== sitz ? { art: "info", text: `${gross(gegner)} ist dran …` }
+    : amZug !== sitz ? { art: "info", text: `${letzter?.sitz === sitz ? verfallen(letzter) : ""}${gross(gegner)} ist dran …` }
       : meldung ? { art: "falsch", text: meldung }
         : verstoss ? { art: "falsch", text: verstoss }
           : preview ? { art: "dran", text: "Tippe die Fläche des Dreiecks in Kästchen ein." }

@@ -89,7 +89,7 @@ function zufallsWerte(rnd: () => number, n: number, von: number, bis: number, ve
 
 const summeGlatt = (w: number[]) => w.reduce((a, b) => a + b, 0) % w.length === 0;
 
-/** Ein Auftrag. Stufe 1: fünf Punkte, drei Ziele. Stufe 2: sieben verschiedene Werte, vier Ziele. Stufe 3: Ausreißer, höchstens zwei Punkte bewegen. */
+/** Ein Auftrag. Stufe 1: fünf Punkte, drei Ziele. Stufe 2: sieben verschiedene Werte, vier Ziele. Stufe 3: höchstens zwei Punkte bewegen. */
 export function baueAuftrag(stufe: Stufe, rnd: () => number): Auftrag {
   const n = ANZAHL[stufe];
   const [min, max] = STRAHL[stufe];
@@ -98,7 +98,7 @@ export function baueAuftrag(stufe: Stufe, rnd: () => number): Auftrag {
       const start = zufallsWerte(rnd, n, 5, max - 12, false);
       const ks = kennwerte(start);
       if (ks.spanne < 8 || ks.spanne > 40) continue;
-      // der kleinste und der größte Punkt wandern (Ausreißer), Median und Quartile bleiben dabei stehen
+      // der kleinste und der größte Punkt wandern nach außen, Median und Quartile bleiben dabei stehen
       const ord = start.map((_, i) => i).sort((i, j) => start[i] - start[j]);
       const lo = ord[0], hi = ord[n - 1];
       const lsg = [...start];

@@ -48,6 +48,10 @@ function raetsel(level: Level, rng: Rng): Draft {
     return { ops: list, start: x, values: vals };
   });
   const result = values[count];
+  // Kontrollzahl: die nächstgrößere Zahl, bei der jedes Zwischenergebnis ganzzahlig bleibt
+  let check = start + 1;
+  const wholeChain = (x: number): boolean => { let v = x; return ops.every((o) => Number.isInteger((v = opApply(o, v)))); };
+  while (check === 0 || !wholeChain(check)) check++;
   // Gleichung zum Text: Ausdruck wird Schritt für Schritt gebaut
   const build = (list: Op[] = ops): { show: string; typed: string } => {
     let shown = "x", tp = "x", atom = true;
@@ -94,11 +98,11 @@ function raetsel(level: Level, rng: Rng): Draft {
         "Beginne mit x und schreibe jeden Schritt der Reihe nach dazu. Am Ende steht das Ergebnis rechts neben dem Gleichheitszeichen.",
         `Der Term ${eq.show} gibt an, was mit der Zahl x der Reihe nach passiert.; Die Gleichung lautet ${eq.show} = ${fmt(result)}.`),
         hintRetry: `Was passiert mit x im ersten Schritt, „${opText(ops[0])}“? Schreibe es hin und mache mit dem zweiten Schritt weiter.` },
-      { ...step(`Zur Kontrolle: ${name} hätte sich ${fmt(start + 1)} gedacht und dieselben Schritte gerechnet. Was wäre dann herausgekommen?`,
-        [text("Ergebnis: ", sg(evalList(ops, start + 1), { width: 4 }))],
-        `Rechne die Schritte der Reihe nach mit ${fmt(start + 1)}. Das Ergebnis eines Schritts ist der Start des nächsten.`,
-        `Mit ${fmt(start + 1)} steht ${ops.map((o, i) => `nach „${opText(o)}“ die Zahl ${fmt(evalList(ops.slice(0, i + 1), start + 1))}`).join(", ")}.; Das Ergebnis ${fmt(evalList(ops, start + 1))} ist nicht ${fmt(result)}, also war ${fmt(start + 1)} nicht die gedachte Zahl.`),
-        hintRetry: `Beginne mit ${fmt(start + 1)} und rechne „${opText(ops[0])}“. Mit diesem Zwischenergebnis geht es weiter.` },
+      { ...step(`Zur Kontrolle: ${name} hätte sich ${fmt(check)} gedacht und dieselben Schritte gerechnet. Was wäre dann herausgekommen?`,
+        [text("Ergebnis: ", sg(evalList(ops, check), { width: 4 }))],
+        `Rechne die Schritte der Reihe nach mit ${fmt(check)}. Das Ergebnis eines Schritts ist der Start des nächsten.`,
+        `Mit ${fmt(check)} steht ${ops.map((o, i) => `nach „${opText(o)}“ die Zahl ${fmt(evalList(ops.slice(0, i + 1), check))}`).join(", ")}.; Das Ergebnis ${fmt(evalList(ops, check))} ist nicht ${fmt(result)}, also war ${fmt(check)} nicht die gedachte Zahl.`),
+        hintRetry: `Beginne mit ${fmt(check)} und rechne „${opText(ops[0])}“. Mit diesem Zwischenergebnis geht es weiter.` },
     ],
   };
 }
@@ -423,22 +427,30 @@ function waagen(level: Level, rng: Rng): Draft {
       : [[2, 3, 3, 1], [3, 2, 1, 3], [2, 1, 3, 4], [4, 1, 1, 3], [1, 4, 3, 2]];
   const [p1, q1, p2, q2] = pick(rng, sets);
   const [A, B] = pick(rng, ITEMS);
+  // Schrittweite der falschen Annahmen: 50 g, außer damit gingen nie zwei Annahmen in Waage 1 auf (z. B. drei Birnen)
+  const stepG = [1, 2, 3, 4].filter((k) => (p1 * 50 * k) % q1 === 0).length >= 2 ? 50 : 25 * q1;
+  const factors = [-3, -2, -1, 1, 2, 3, 4];
+  const fits = (a: number, b: number, v: number) => {
+    const rest = p1 * a + q1 * b - p1 * v;
+    return v > 0 && rest > 0 && rest % q1 === 0;
+  };
   const { a, b } = retry(() => {
     const unit = level === 1 ? 50 : 25;
     const aa = randInt(rng, 2, 7) * unit + 50, bb = randInt(rng, 2, 7) * unit + 50;
     if (aa === bb) return null;
     const det = p1 * q2 - q1 * p2;
-    return det !== 0 ? { a: aa, b: bb } : null;
+    const usable = factors.filter((k) => fits(aa, bb, aa + stepG * k)).map(Math.abs);
+    return det !== 0 && new Set(usable).size >= 2 ? { a: aa, b: bb } : null;
   });
   const P = p1 * a + q1 * b, Q = p2 * a + q2 * b;
   const cnt = (n: number, it: Item) => `${n} ${n === 1 ? it.sg : it.pl}`;
   // Probieren: drei Annahmen für das Gewicht von A; eine davon stimmt
   const tries = retry(() => {
     // falsche Annahmen unsymmetrisch um die richtige verteilt, die richtige steht an zufälliger Stelle
-    const k1 = pick(rng, [-3, -2, -1, 1, 2, 3, 4]), k2 = pick(rng, [-3, -2, -1, 1, 2, 3, 4]);
+    const k1 = pick(rng, factors), k2 = pick(rng, factors);
     if (k1 === k2 || k1 === -k2) return null;
-    const list = shuffle(rng, [a, a + 50 * k1, a + 50 * k2]);
-    return list.every((v) => v > 0 && (P - p1 * v) % q1 === 0 && P - p1 * v > 0) ? list : null;
+    const list = shuffle(rng, [a, a + stepG * k1, a + stepG * k2]);
+    return list.every((v) => fits(a, b, v)) ? list : null;
   });
   const rows: Inline[][][] = tries.map((ta) => {
     const tb = (P - p1 * ta) / q1;

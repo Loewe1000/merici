@@ -86,7 +86,8 @@ export function detektivPruefe(r: DetektivRunde, schaetzProzent: number[]): bool
 
 /**
  * Rückmeldung bei falscher Schätzung; verrät die Aufteilung nicht.
- * „info“ = zu wenig Versuche, um der Strichliste zu trauen: kein Fehler, kein Herz weniger.
+ * „info“ = zu wenig Versuche, um der Strichliste zu trauen: kein Fehler, kein Herz weniger
+ * (die Oberfläche gewährt das nur einmal je Säckchen).
  */
 export function detektivHinweis(r: DetektivRunde, schaetzProzent: number[], haeuf: number[]): { art: "info" | "falsch"; text: string } {
   const n = haeuf.reduce((a, b) => a + b, 0);

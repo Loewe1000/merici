@@ -23,7 +23,7 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
         3: "Knappes Budget und ein Höchstwert, der in jeder Woche gilt.",
       },
       ziel: "Schaffe 4 Runden mit höchstens 3 Fehlversuchen.",
-      anleitung: "Wähle oben eine Maßnahme und tippe die Woche an. Zum Entfernen wähle Streichen. Die Wirkung steht unter „Tipp“.",
+      anleitung: "Wähle oben eine Maßnahme und tippe die Woche an. Zum Entfernen wähle Streichen. Die Wirkung steht auf den Knöpfen der Maßnahmen.",
     },
   },
   {
@@ -52,7 +52,7 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
         2: "Spitztüte und Geschenkpackung mit Mantellinie s (Pythagoras) und ein Zylinder.",
         3: "Zusammengesetzte Körper: Trinkflasche (Zylinder mit Halbkugel), Keksdose mit Kegeldeckel, Eistüte.",
       },
-      ziel: "Volumen und Oberfläche dürfen um höchstens 5 % von der richtigen Rechnung abweichen.",
+      ziel: "Deine Rechnung darf um höchstens 2 % abweichen, dein Körper um höchstens 5 % vom gewünschten Volumen.",
       anleitung: "Stelle die Maße mit den Reglern ein. Rechne Volumen und Oberfläche selbst aus und tippe beide Werte ein.",
     },
   },

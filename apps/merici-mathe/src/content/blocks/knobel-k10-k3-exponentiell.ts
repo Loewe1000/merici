@@ -230,7 +230,7 @@ function regel72(level: Level, rng: Rng): Draft {
         ["72 gilt exakt für jeden Zinssatz, 69,3 nur für kleine.", "Auch 72 ist nur eine Näherung. Dein Ergebnis zeigt, dass das Produkt vom Zinssatz abhängt."],
         ["69,3 ist falsch, weil der Logarithmus zu ungenau ist.", "69,3 ist der genaue Grenzwert für sehr kleine Zinssätze."],
       ], 0)], "Durch welche Zinssätze lässt sich 72 ohne Rest teilen? Wie nah lag dein Ergebnis bei 72?", "Bei welchen Zinssätzen liegt das Produkt in der Nähe von 72?", [wl("Bequem", "72 liegt in der Mitte der üblichen Werte und ist durch viele Zinssätze teilbar.")]),
-      S("Bei welchem Zinssatz weicht die Faustregel am stärksten von der genauen Zeit ab?", [pickOne(rng, `Bei ${hiR} % (sehr hoher Zins)`, [
+      S("Bei welchem Zinssatz liegt Zinssatz mal genaue Zeit am weitesten von 72 entfernt?", [pickOne(rng, `Bei ${hiR} % (sehr hoher Zins)`, [
         ["Bei 2 % (kleiner Zins)", `Bei 2 % ergibt Zinssatz mal Zeit etwa ${fmt(Math.round(2 * Math.log(2) / Math.log(1.02) * 10) / 10)}. Das liegt nah bei 72.`],
         ["Bei 6 % (mittlerer Zins)", `Bei 6 % ergibt Zinssatz mal Zeit etwa ${fmt(Math.round(6 * Math.log(2) / Math.log(1.06) * 10) / 10)}. Das liegt nah bei 72.`],
         ["Bei 15 % (recht hoher Zins)", `Bei 15 % ergibt Zinssatz mal Zeit etwa ${fmt(Math.round(15 * Math.log(2) / Math.log(1.15) * 10) / 10)}. Das liegt noch recht nah bei 72.`],

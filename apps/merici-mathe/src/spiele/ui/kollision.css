@@ -1,6 +1,6 @@
 /* Kollisionskurs (Kollisionskurs.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
 .kk { display: flex; flex-direction: column; gap: 12px; }
-.kk-formeln { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px; border-radius: 12px; background: var(--surface-2); overflow-x: auto; font-size: 1.1rem; }
+.kk-formeln { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 12px; border-radius: 12px; background: var(--surface-2); overflow-x: auto; font-size: 1.1rem; }
 .kk-ansichten { display: flex; flex-wrap: wrap; gap: 12px; }
 .kk-fig { margin: 0; flex: 1 1 280px; min-width: 0; max-width: 420px; }
 .kk-fig figcaption { font-size: 0.95rem; font-weight: 600; color: var(--muted); margin-bottom: 2px; }

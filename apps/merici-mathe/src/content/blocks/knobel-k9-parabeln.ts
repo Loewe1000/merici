@@ -15,7 +15,7 @@ const sq = (n: number) => n * n;
 // knobel-parabel-hirte: Der Hirte und die Mauer
 
 function hirte(level: Level, rng: Rng) {
-  const L = level === 1 ? pick(rng, [40, 48, 60, 64, 72, 80, 100]) : level === 2 ? pick(rng, [48, 60, 72, 80, 100, 120]) : pick(rng, [48, 56, 60, 64, 72, 80]);
+  const L = level === 1 ? pick(rng, [40, 48, 60, 64, 72, 80, 100]) : level === 2 ? pick(rng, [48, 60, 72, 120]) : pick(rng, [48, 56, 60, 64, 72, 80]);
   const q = L / 4;                                    // beste Breite ohne Einschränkung
   const k = level === 3 ? pick(rng, [3, 4, 5, 6]) : 0;
   const M = level === 3 ? L / 2 - 2 * k : L;         // Länge der Mauer (Stufe 3 begrenzt)
@@ -267,7 +267,7 @@ function schnitt(level: Level, rng: Rng) {
     [choiceM(rng, right, wrongs, (option) => option.startsWith("c >")
       ? `Prüfe zum Beispiel c = ${fd(cl(ct + 1))}: Wie groß ist die Zahl unter der Wurzel? Ist sie negativ?`
       : option === `c < 0`
-        ? `Prüfe c = ${fd(cl(Math.min(-0.5, ct + 1)))}: Das ist kleiner als 0, aber die Gerade hat trotzdem Schnittpunkte. Für welche c ist die Zahl unter der Wurzel negativ?`
+        ? `Prüfe c = ${fd(cl(ct / 2))}: Das ist kleiner als 0, aber die Gerade hat trotzdem Schnittpunkte. Für welche c ist die Zahl unter der Wurzel negativ?`
         : `Bei c = ${fd(ct)} berührt die Gerade die Parabel genau einmal. Das ist ein Schnittpunkt, nicht keiner.`, 4)],
     `Setze zum Beispiel c = ${fd(sample1)} in die Gleichung ein. Wie viele Lösungen hat sie?`,
     right,

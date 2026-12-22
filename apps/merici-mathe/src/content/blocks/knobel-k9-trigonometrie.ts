@@ -301,6 +301,7 @@ function sinus(level: Level, rng: Rng) {
   const c1 = (a * sinD(gamma1)) / sinD(alpha), c2 = (a * sinD(gamma2)) / sinD(alpha);
   const given = `In einem Dreieck sind a = ${fd(a)} cm, b = ${fd(b)} cm und der Winkel α = ${alpha}° gegeben. α liegt der Seite a gegenüber.`;
   const bs = b * sinD(alpha);
+  const ORDER = "Dreieck 1 hat den spitzen Winkel β, Dreieck 2 den stumpfen.";
   const steps: Step[] = [];
   const countWords = shuffle(rng, ["kein Dreieck", "genau ein Dreieck", "zwei Dreiecke"]);
   const countAns = scenario === "zwei" ? "zwei Dreiecke" : scenario === "eins" ? "genau ein Dreieck" : "kein Dreieck";
@@ -312,7 +313,7 @@ function sinus(level: Level, rng: Rng) {
     [wl("Sinus berechnen", "Mit dem Sinussatz.", `sin(β) = ${fd(b)} · sin(${alpha}°) : ${fd(a)} ≈ ${fd(rd(bs / a, 4))}`), wl("Auswerten", scenario === "keins" ? "Der Wert ist größer als 1. Das gibt es nicht, also existiert kein Dreieck." : "Zu diesem Sinuswert gehören ein spitzer und ein stumpfer Winkel. Der stumpfe passt nur, wenn α + β < 180° bleibt.", scenario === "keins" ? "sin(β) > 1" : `β₁ ≈ ${r1(beta1)}°, β₂ ≈ ${r1(beta2)}°`)],
   );
   const betaStep = (both: boolean): Step => stepW(
-    both ? `Bestimme die Winkel β beider Dreiecke, die der Seite b gegenüberliegen. Runde auf Zehntel.` : `${given} Berechne mit dem Sinussatz den Winkel β, der der Seite b gegenüberliegt. Runde auf Zehntel.`,
+    both ? `Bestimme die Winkel β beider Dreiecke, die der Seite b gegenüberliegen. ${ORDER} Runde auf Zehntel.` : `${given} Berechne mit dem Sinussatz den spitzen Winkel β, der der Seite b gegenüberliegt. Runde auf Zehntel.`,
     both ? [text("β₁ ≈ ", num(beta1, { round: 1, width: 5, unit: "°" })), text("β₂ ≈ ", num(beta2, { round: 1, width: 5, unit: "°", mistakes: [{ value: -beta1, message: "Ein Winkel im Dreieck ist nicht negativ. Der Sinus ist symmetrisch zu 90°." }] }))] : [text("β ≈ ", num(beta1, { round: 1, width: 5, unit: "°", mistakes: [{ value: asinD(a * sinD(alpha) / b), message: "Prüfe die Verhältnisse: sin(β) : b = sin(α) : a. Welche Seite steht bei welchem Winkel?" }] }))],
     "Sinussatz: sin(β) : b = sin(α) : a. Stelle nach sin(β) um und benutze dann die Umkehrfunktion sin⁻¹.",
     both ? `β₁ ≈ ${r1(beta1)}°, β₂ = 180° − β₁ ≈ ${r1(beta2)}°.` : `β ≈ ${r1(beta1)}°.`,
@@ -353,7 +354,7 @@ function sinus(level: Level, rng: Rng) {
     );
   };
   const gammaStep = (both: boolean): Step => stepW(
-    both ? "Bestimme für beide Dreiecke den dritten Winkel γ. Runde auf Zehntel." : "Bestimme den dritten Winkel γ. Runde auf Zehntel.",
+    both ? `Bestimme für beide Dreiecke den dritten Winkel γ. ${ORDER} Runde auf Zehntel.` : "Bestimme den dritten Winkel γ. Runde auf Zehntel.",
     both ? [text("γ₁ ≈ ", num(gamma1, { round: 1, roundSlack: 1, width: 5, unit: "°" })), text("γ₂ ≈ ", num(gamma2, { round: 1, roundSlack: 1, width: 5, unit: "°" }))] : [text("γ ≈ ", num(gamma1, { round: 1, roundSlack: 1, width: 5, unit: "°" }))],
     "Die Winkelsumme im Dreieck ist 180°. Rechne mit α und dem jeweiligen β.",
     both ? `γ₁ ≈ ${r1(gamma1)}°, γ₂ ≈ ${r1(gamma2)}°.` : `γ ≈ ${r1(gamma1)}°.`,
@@ -384,7 +385,7 @@ function sinus(level: Level, rng: Rng) {
     } else steps.push(gammaStep(false), reasonOne());
   } else if (scenario === "zwei") {
     steps.push(countStep(), betaStep(true), stepW(
-      "Bestimme für beide Dreiecke die dritte Seite c. Sie liegt dem dritten Winkel γ gegenüber. Runde auf Zehntel.",
+      `Bestimme für beide Dreiecke die dritte Seite c. Sie liegt dem dritten Winkel γ gegenüber. ${ORDER} Runde auf Zehntel.`,
       [text("c₁ ≈ ", num(c1, { round: 1, roundSlack: 1, width: 5, unit: "cm" })), text("c₂ ≈ ", num(c2, { round: 1, roundSlack: 1, width: 5, unit: "cm" }))],
       "Berechne zuerst γ = 180° − α − β. Dann Sinussatz: c : sin(γ) = a : sin(α).",
       `c₁ ≈ ${r1(c1)} cm, c₂ ≈ ${r1(c2)} cm.`,

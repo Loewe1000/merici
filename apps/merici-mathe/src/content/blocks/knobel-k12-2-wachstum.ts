@@ -95,7 +95,7 @@ function verdopplung(level: Level, rng: Rng) {
     "Für kleine Zahlen x gilt ln(1 + x) ≈ x. Was wird dann aus dem Nenner?",
     [
       wl("Zähler", `100 · ln(${factor}) ist ungefähr ${fm(cl(100 * ln(factor), 1))}. Das rundet man zu ${rule}.`, undefined, [`100 · ln(${factor}) ≈ ${fm(cl(100 * ln(factor), 1))}`]),
-      wl("Nenner", "Für kleine p gilt ln(1 + p/100) ≈ p/100 bzw. ln(1 − p/100) ≈ −p/100. Aus dem Bruch wird so ungefähr die Faustregel.", undefined, [`${lnTxt} : ln(${qT}) ≈ ${rule} : p`]),
+      wl("Nenner", "Für kleine p gilt ln(1 + p/100) ≈ p/100 bzw. ln(1 − p/100) ≈ −p/100. Aus dem Bruch wird so ungefähr die Faustregel.", undefined, [grow ? `${lnTxt} : ln(${qT}) ≈ ${rule} : p` : `${lnTxt} : (−ln(${qT})) ≈ ${rule} : p`]),
     ]);
 
   return { intro, steps: [s1, s2, s3, s4] };

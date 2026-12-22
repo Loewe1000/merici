@@ -107,11 +107,11 @@ function dose(level: Level, rng: Rng): Draft {
   if (level === 2) return { steps: [first, second, third] };
   const ratioTable = S("Berechne für jeden Radius aus der Tabelle das Verhältnis Höhe : Radius. Runde auf Zehntel.", [text(`Dose mit ${fmt(V)} cm³ Inhalt.`), tab(["Radius", "Höhe", "Höhe : Radius"], rs.map((r) => [`${r} cm`, `${fmt(r1(h(r)))} cm`, [rgap(h(r) / r, 1, [mr(h(r) / (2 * r), "Das ist die Höhe geteilt durch den Durchmesser.", 0)], { width: 5, roundSlack: 1 })]]))],
     "Wie vergleichst du in jeder Zeile die Höhe mit dem Radius?", "Welche Zahlen aus welchen Spalten teilst du?", [wl("Verhältnis", "Höhe : Radius in jeder Zeile.", undefined, rs.map((r) => `${fmt(r1(h(r)))} : ${r} ≈ ${fmt(r1(h(r) / r))}`))]);
-  const ratioChoice = S("Welches Verhältnis Höhe : Radius gehört zur Dose mit der kleinsten Oberfläche?", [pickOne(rng, "Höhe : Radius ist etwa 2.", [
-    ["Höhe : Radius ist etwa 1,5.", "Vergleiche die Zeile mit der kleinsten Oberfläche aus Schritt 1 mit deiner Tabelle."],
-    ["Höhe : Radius ist etwa 4.", "Vergleiche die Zeile mit der kleinsten Oberfläche aus Schritt 1 mit deiner Tabelle."],
-    ["Höhe : Radius ist etwa 0,5.", "Vergleiche die Zeile mit der kleinsten Oberfläche aus Schritt 1 mit deiner Tabelle."],
-  ], 0)], "In welcher Zeile ist die Oberfläche am kleinsten? Was steht dort bei Höhe : Radius?", "Das beste Verhältnis liegt nahe bei dem Wert in der besten Zeile der Tabelle.", [wl("Entdeckung", "Bei der Dose mit der kleinsten Oberfläche ist die Höhe etwa so groß wie der Durchmesser, also h ≈ 2r.")]);
+  const ratioChoice = S(`Die kleinste Oberfläche überhaupt hat die Dose mit dem Radius r ≈ ${fmt(r1(r0))} cm. Dieser Radius muss nicht in deiner Tabelle stehen. Welches Verhältnis Höhe : Radius hat diese Dose?`, [pickOne(rng, "Höhe : Radius ist etwa 2.", [
+    ["Höhe : Radius ist etwa 1,5.", "Rechne für den genannten Radius erst die Höhe aus und teile sie dann durch den Radius."],
+    ["Höhe : Radius ist etwa 4.", "Rechne für den genannten Radius erst die Höhe aus und teile sie dann durch den Radius."],
+    ["Höhe : Radius ist etwa 0,5.", "Rechne für den genannten Radius erst die Höhe aus und teile sie dann durch den Radius."],
+  ], 0)], "Berechne für diesen Radius die Höhe wie in der Tabelle.", "Teile die Höhe durch den Radius.", [wl("Entdeckung", "Bei der Dose mit der kleinsten Oberfläche ist die Höhe etwa so groß wie der Durchmesser, also h ≈ 2r.", undefined, [`h = ${fmt(V)} : (π · ${fmt(r1(r0))}²) ≈ ${fmt(r1(h(r1(r0))))} cm`, `${fmt(r1(h(r1(r0))))} : ${fmt(r1(r0))} ≈ 2`])]);
   const fifth = S("Warum sehen echte Dosen oft anders aus?", [pickOne(rng, "Neben dem Material zählen Herstellung, Stabilität und Greifen der Dose.", [
     ["Eine Dose mit h = 2r kann in der Praxis nicht aufrecht stehen bleiben.", "Eine solche Dose steht problemlos. Es geht um andere Gründe als die Standfestigkeit."],
     ["Die Rechnung gilt nur für Konservendosen und nicht für Getränkedosen.", "Die Rechnung gilt für jeden Zylinder mit festem Volumen."],

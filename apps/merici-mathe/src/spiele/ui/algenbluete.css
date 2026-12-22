@@ -11,6 +11,7 @@
 .algen-karte.sperre .algen-sym { background: var(--accent-strong); color: var(--on-accent); }
 .algen-karte.segel .algen-sym { background: var(--star); color: var(--ink); }
 .algen-preis { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.algen-wirkung { font-size: .9rem; line-height: 1.35; }
 .algen-wirkungen { margin: 0; padding-left: 1.2em; line-height: 1.45; }
 .algen-wochen { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
 .algen-woche { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; min-width: 0; padding: 4px 0; border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; font: inherit; }

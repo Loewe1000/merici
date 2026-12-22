@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Play, Plus } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { RichText } from "../../ui/content/richText";
-import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, Tipp, useRunden, zufall, type Runden } from "./runden";
+import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, useRunden, zufall, type Runden } from "./runden";
 import { KOLLISION_STUFEN, drohne2, geschafft, kollisionHinweis, kollisionsRunde, ort, vecText, zahlT, type KollisionsRunde, type Vec } from "../kollision";
 import "./kollision.css";
 
@@ -142,6 +142,7 @@ function Flug({ runde, r }: { runde: KollisionsRunde; r: Runden }) {
         {runde.stufe === 3 && "Wähle den Tempo-Faktor k so, dass die Drohnen zusammenstoßen."}
       </Auftrag>
       <Rueckmeldung r={r} />
+      <div className="kk-formeln" role="group" aria-label="Gleichungen der Drohnen"><strong>Drohne 1</strong><RichText text={`$${g1}$`} /><strong>Drohne 2</strong><RichText text={`$${g2}$`} /></div>
       <div className="kk-ansichten">
         {ANSICHTEN.filter((a) => runde.stufe !== 1 || a.v === "y" || zeigeS).map((a) => <Feld key={a.name} runde={runde} ansicht={a} wert={wert} tau={tau} zeigeS={zeigeS} />)}
       </div>
@@ -161,7 +162,6 @@ function Flug({ runde, r }: { runde: KollisionsRunde; r: Runden }) {
       <Knopfleiste>
         <button type="button" className="button primary" disabled={aus || fliegt} onClick={feuern}><Play size={18} aria-hidden="true" /> Flug starten</button>
       </Knopfleiste>
-      <Tipp titel="Gleichungen der Drohnen"><div className="kk-formeln"><strong>Drohne 1</strong><RichText text={`$${g1}$`} /><strong>Drohne 2</strong><RichText text={`$${g2}$`} /></div></Tipp>
     </>
   );
 }

@@ -77,6 +77,11 @@ function RundeAnsicht({ runde, r }: { runde: AlgenRunde; r: Runden }) {
         {runde.erlaubt.map((m) => (
           <button key={m} type="button" role="radio" aria-checked={werkzeug === m} className={"algen-karte " + m + (werkzeug === m ? " aktiv" : "")} disabled={gesperrt} onClick={() => setWerkzeug(m)}>
             <span className="algen-kopf"><b className="algen-sym">{KURZ[m]}</b><strong>{NAMEN[m]}</strong><span className="algen-preis">{runde.kosten[m]} Punkte</span></span>
+            <span className="algen-wirkung">
+              {m === "filter" && `Einmalig −${zahl(runde.filter)} Einheiten. Höchstens ${FILTER_MAX}-mal.`}
+              {m === "sperre" && `Wachstum −${pp(runde.sperre)} Prozentpunkte ab dieser Woche. Nur einmal.`}
+              {m === "segel" && `Wachstum −${pp(runde.segel)} Prozentpunkte ab dieser Woche. Nur einmal, erst ab Woche ${SEGEL_AB}.`}
+            </span>
           </button>
         ))}
         <button type="button" role="radio" aria-checked={werkzeug === "radierer"} className={"algen-karte radierer" + (werkzeug === "radierer" ? " aktiv" : "")} disabled={gesperrt} onClick={() => setWerkzeug("radierer")}>

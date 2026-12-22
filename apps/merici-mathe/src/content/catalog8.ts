@@ -2203,7 +2203,7 @@ export const klasse8: Book = {
             {
               "id": "knobel-term-beet",
               "title": "Der Weg ums Beet",
-              "description": "Den Term für die Fläche eines Wegs um ein Beet aufstellen, vereinfachen und einsetzen. Zum Schluss ein Gegenbeispiel: Doppelte Breite oder doppeltes Beet, doppelte Wegfläche?",
+              "description": "Den Term für die Fläche eines Wegs um ein Beet aufstellen, vereinfachen und einsetzen. Zum Schluss ein Gegenbeispiel: Doppelte Wegbreite oder doppelte Seitenlänge x, doppelte Wegfläche?",
               "coverage": "new",
               "levels": {
                 "1": "quadratisches Beet, Weg ringsum",

@@ -4,8 +4,8 @@
 
 import type { BlockDef, Level, Rng } from "../types";
 import {
-  S, blk, fm, line, linEq, linEqText, mr, num, pick, pickOne, pt, randInt, retry, sample, shuffle, text, tf, wl,
-  polyInput, type Draft, type NumberGap,
+  S, blk, fm, line, linEq, linEqText, mr, mx, num, pick, pickOne, pt, randInt, retry, sample, shuffle, text, tf, tx, wl,
+  polyInput, type Draft, type MathContent, type NumberGap,
 } from "./util-knobel-k12";
 
 // ===========================================================================
@@ -22,6 +22,26 @@ function comboText(p: number, q: number): string {
 const comboVals = (p: number, q: number, s1: number, s2: number, d: number): string =>
   `${p === 1 ? "" : `${fm(p)} · `}${pt(s1)} ${q < 0 ? "−" : "+"} ${Math.abs(q) === 1 ? "" : `${fm(Math.abs(q))} · `}${pt(s2)} = ${fm(d)}`;
 
+/** linke Seite wie linEq, rechts nur „r“: Schritt 1 darf die rechte Seite noch nicht verraten, sie wird danach gesucht */
+function linEqOffen(coefs: (number | NumberGap)[], vars: string[], lead: string): MathContent {
+  const m = mx().t(lead);
+  let first = true;
+  coefs.forEach((c, i) => {
+    if (typeof c === "number") {
+      if (c === 0) return;
+      const abs = Math.abs(c);
+      m.t(first ? (c < 0 ? "-" : "") : c < 0 ? "-" : "+");
+      m.t(`${abs === 1 ? "" : tx(abs)}${vars[i]}`);
+    } else {
+      if (!first) m.t("+");
+      m.gap(c).t(vars[i]);
+    }
+    first = false;
+  });
+  m.t("=r");
+  return m.done("left");
+}
+
 function dritteZwei(rng: Rng): Draft {
   const p = pick(rng, [2, 3, 4]);
   const k = pick(rng, [2, 3]);
@@ -33,8 +53,8 @@ function dritteZwei(rng: Rng): Draft {
   const second = (c: (number | NumberGap)[], r: number | NumberGap) => linEq(c, V, r, "\\mathrm{II}\\quad ");
   const intro = [text("Die Gleichung I ist fertig, in II fehlt eine Zahl. Je nachdem, welche Zahl du einsetzt, hat das System eine, keine oder unendlich viele Lösungen. Jede Gleichung beschreibt eine Gerade.")];
 
-  const sA = S("Mit welcher Zahl vor y hätte II dieselbe Steigung wie I? Die Zahlen rechts bleiben dabei, wie sie sind.",
-    [first, second([k, num(bad, [mr(p, `Das ist die Zahl vor y in I. In II steht vor x aber ${k} statt 1.`, 0)], { width: 3 })], rhs0)],
+  const sA = S("Mit welcher Zahl vor y hätte II dieselbe Steigung wie I? Welche Zahl r rechts steht, ist dafür egal.",
+    [first, linEqOffen([k, num(bad, [mr(p, `Das ist die Zahl vor y in I. In II steht vor x aber ${k} statt 1.`, 0)], { width: 3 })], V, "\\mathrm{II}\\quad ")],
     "Zwei Geraden haben dieselbe Steigung, wenn die Zahlen vor x und vor y im selben Verhältnis stehen. Welches Verhältnis haben sie in I?",
     `Um wie viel größer ist die Zahl vor x in II als in I? Mit demselben Faktor muss auch die Zahl vor y wachsen.`,
     [wl("Verhältnis", `In I steht vor y das ${p}-Fache der Zahl vor x. In II steht vor x die ${k}. Dasselbe Verhältnis gibt die Zahl ${bad} vor y.`, undefined, [`${k} · ${p} = ${bad}`])]);
@@ -115,7 +135,10 @@ function dritteDrei(level: Level, rng: Rng): Draft {
     // Spalte j, in der III eine Zahlenlücke bekommt: die Unterdeterminante der übrigen Spalten von I und II ist nicht 0
     const cols = [0, 1, 2].filter((j) => { const o = [0, 1, 2].filter((i) => i !== j); return c1[o[0]] * c2[o[1]] - c1[o[1]] * c2[o[0]] !== 0 && c3[j] !== 0; });
     if (!cols.length) return null;
-    return { P, c1, c2, c3, s1, s2, d3, p, q, j: pick(rng, cols) };
+    const spalte = pick(rng, cols);
+    // Stufe 3 legt z fest: x und y sind nur dann eindeutig, wenn diese Unterdeterminante nicht 0 ist
+    if (level === 3 && cross[2] === 0) return null;
+    return { P, c1, c2, c3, s1, s2, d3, p, q, j: spalte };
   });
   const { P, c1, c2, c3, s1, s2, d3, p, q, j } = g;
   const first = linEq(c1, V, s1, "\\mathrm{I}\\quad ");
@@ -127,18 +150,18 @@ function dritteDrei(level: Level, rng: Rng): Draft {
   const badCoef = c3[j];
   const gapA = num(badCoef + pick(rng, [6, 7, 8, 9]), [], { accept: `x >= ${badCoef + 6} and x <= ${badCoef + 15}`, acceptMessage: "Mit dieser Zahl passt es nicht. Wähle eine Zahl, die mindestens 6 größer ist als die Zahl aus Schritt 1, aber höchstens 15 größer." });
   const cof = c3.map((c, i) => (i === j ? gapA : c));
-  const cofExact = c3.map((c, i) => (i === j ? num(badCoef, [mr(d3, "Das ist die Zahl rechts. Gesucht ist die Zahl vor " + V[j] + ".", 1)], { width: 3 }) : c));
-  const sA3 = S(`Mit welcher Zahl vor ${V[j]} bringt III nichts Neues?`,
-    [first, second, third(cofExact, d3)],
-    `III bringt nichts Neues, wenn sie sich aus I und II zusammensetzen lässt. Wie musst du I und II kombinieren, damit die Zahlen vor ${known.join(" und ")} in III herauskommen?`,
+  const cofExact = c3.map((c, i) => (i === j ? num(badCoef, [], { width: 3 }) : c));
+  const sA3 = S(`Mit welcher Zahl vor ${V[j]} lässt sich die linke Seite von III aus I und II zusammensetzen? Welche Zahl r rechts steht, ist dafür egal.`,
+    [first, second, linEqOffen(cofExact, V, "\\mathrm{III}\\quad ")],
+    `Die linke Seite von III soll aus den linken Seiten von I und II entstehen. Wie musst du I und II kombinieren, damit die Zahlen vor ${known.join(" und ")} in III herauskommen?`,
     `Du hast zwei Zahlen, mit denen du I und II vervielfachst und addierst. Welche Zahl steht dann vor ${V[j]}?`,
     [
       wl("Wann bringt III nichts Neues", "Lässt sich III aus I und II zusammensetzen, folgt sie schon aus den beiden anderen Gleichungen. Dann sind es eigentlich nur zwei Bedingungen für drei Unbekannte."),
-      wl("III zusammensetzen", `Mit ${comboText(p, q)} entstehen links genau die Zahlen von III, und vor ${V[j]} steht ${fm(badCoef)}.`, undefined, [linEqText(c3, V, d3).replace(/ = .*/, "") + ` = ${fm(d3)}`]),
+      wl("III zusammensetzen", `Mit ${comboText(p, q)} entstehen links genau die Zahlen von III, und vor ${V[j]} steht ${fm(badCoef)}.`, undefined, [linEqText(c3, V, d3).replace(/ = .*/, "") + " = r"]),
     ]);
   const s1step = S(`Setze für das Kästchen eine Zahl ein, die mindestens 6 größer ist als die Zahl aus Schritt 1, aber höchstens 15 größer. Dann hat das System genau eine Lösung.`,
     [first, second, third(cof, d3)],
-    `Wenn vor ${V[j]} nicht die Zahl steht, bei der III nichts Neues bringt, liefert III eine neue Bedingung. Wie viele Lösungen hat das System dann?`,
+    `Wenn vor ${V[j]} nicht die Zahl aus Schritt 1 steht, liefert III eine neue Bedingung. Wie viele Lösungen hat das System dann?`,
     `Prüfe, ob deine Zahl größer als die Zahl aus Schritt 1 ist und höchstens 15 darüber liegt.`,
     [
       wl("Neue Bedingung", `Mit jeder anderen Zahl vor ${V[j]} lässt sich III nicht mehr aus I und II bilden. Dann liefert III eine neue Bedingung, und das System hat genau eine Lösung.`),
@@ -415,7 +438,7 @@ function mischung(level: Level, rng: Rng): Draft {
     steps.push(S("Wie viel kg von Sorte C sind möglich, bis eine der beiden anderen Sorten ganz wegfällt?",
       [line("C: ", num(m.hi, [mr(other, goneMsg, 1), mr(m.T, "Dann bliebe für A und B nichts übrig. Das Kupfer muss auch stimmen. Wie viel Kupfer liefert C allein?", 1)].filter((x) => Math.abs(x.value - m.hi) > 1e-9)), " kg")],
       "Eine der beiden Mengen von A und B wird bei größerem C immer kleiner. Wann ist sie genau 0 kg?",
-      "Rechne mit nur zwei Sorten, zum Beispiel C und B. Welche Menge von C braucht es dann für die Kupfermenge der ganzen Mischung?",
+      `Rechne mit nur zwei Sorten, C und ${gone === 0 ? "B" : "A"}. Welche Menge von C braucht es dann für die Kupfermenge der ganzen Mischung?`,
       [
         wl("Grenzfall", `Wenn eine Sorte ganz wegfällt, besteht die Mischung nur aus zwei Sorten. Das System hat dann nur noch zwei Unbekannte.`),
         wl("Ergebnis", `Zuerst fällt Sorte ${gone === 0 ? "A" : "B"} weg, bei ${fm(m.hi)} kg von C.`, undefined, [`C = ${fm(m.hi)}`]),

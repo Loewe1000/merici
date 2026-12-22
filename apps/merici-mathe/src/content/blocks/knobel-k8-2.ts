@@ -249,7 +249,7 @@ function wuerfel(level: Lvl, rng: () => number): Draft {
     `Ein Quader hat die Maße ${a} cm mal ${a} cm mal ${c} cm. Du ${kWord} ihn auf zwei Arten: alle drei Kanten, oder nur die Höhe. Ergänze die Tabelle.`,
     [table(["Maße", "Oberfläche in cm²", "Volumen in cm³"], rows as (string | ReturnType<typeof sgap>[])[][])],
     "Die Oberfläche besteht aus zwei Quadraten (oben und unten) und vier gleich großen Rechtecken. Rechne zuerst die zweite Zeile der Tabelle aus.",
-    `Bei ${2 * a} mal ${2 * a} mal ${2 * c} sind es zwei Quadrate mit ${2 * a} cm Seite und vier Rechtecke mit ${2 * a} cm mal ${2 * c} cm. Wie groß ist die Oberfläche zusammen?`,
+    `Bei ${kk * a} mal ${kk * a} mal ${kk * c} sind es zwei Quadrate mit ${kk * a} cm Seite und vier Rechtecke mit ${kk * a} cm mal ${kk * c} cm. Wie groß ist die Oberfläche zusammen?`,
     `Oberfläche = 2 · Grundfläche + 4 · Seitenfläche, Volumen = Grundfläche · Höhe.; Erste Zeile: Oberfläche ${o1} cm², Volumen ${v1} cm³.`,
   );
   const fo = o2 / o1, fv = v2 / v1;

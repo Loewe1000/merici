@@ -302,8 +302,12 @@ function massstabDetektiv(level: Level, rng: Rng): Draft {
     };
   }
   if (level === 2) {
-    const factor = pick(rng, [5, 10, 20, 25, 50, 100]);
+    const factors = [5, 10, 20, 25, 50, 100];
+    const drawn = pick(rng, factors);
     const [thing, mmChoices, pron] = pick(rng, [["Eine Ameise", [3, 4, 5, 6, 8, 10], "sie"], ["Eine Biene", [12, 15], "sie"], ["Eine Fliege", [6, 8], "sie"], ["Ein Floh", [2, 3], "er"], ["Eine Zecke", [3, 4], "sie"], ["Ein Sandkorn", [1, 2], "es"]] as [string, number[], string][]);
+    // manche Tiere sind für große Faktoren zu lang: dann einen passenden Faktor ziehen
+    const fits = (f: number) => Math.min(...mmChoices) * f <= 300;
+    const factor = fits(drawn) ? drawn : pick(rng, factors.filter(fits));
     const mm = retry(() => { const r = pick(rng, mmChoices); return r * factor <= 300 ? r : null; });
     const flip = rng() < 0.5;
     const pic = mm * factor;
@@ -413,20 +417,22 @@ function kaprekar(level: Level, rng: Rng): Draft {
   };
   const gapBig = (x: number) => { const st = kapStep(x, len); return ng(st.big, { width: len + 1, mistakes: [mi(st.small, "Das ist die kleinste Zahl.", "Für die größte Zahl kommt die größte Ziffer nach vorn.", "Welche Ziffer steht bei der größten Zahl ganz vorn?", "Größte Ziffer nach vorn.", "umgekehrt", 0)] }); };
   const gapSmall = (x: number) => { const st = kapStep(x, len); return ng(st.small, { width: len + 1, mistakes: [mi(st.big, "Das ist die größte Zahl.", "Für die kleinste Zahl kommt die kleinste Ziffer nach vorn.", "Welche Ziffer steht bei der kleinsten Zahl ganz vorn?", "Kleinste Ziffer nach vorn.", "umgekehrt", 0)] }); };
-  const tableRows = Array.from({ length: rows }, (_, r) => {
+  // jede Runde ist ein eigener Schritt: so steht die nächste Zahl erst da, wenn der Unterschied davor gerechnet ist
+  const roundSteps = Array.from({ length: rows }, (_, r) => {
     const x = chain[r];
     const st = kapStep(x, len);
     const big = level === 3 ? gapBig(x) : String(fmt(st.big));
     const small = level === 1 ? String(fmt(st.small)) : gapSmall(x);
-    return [[String(r + 1)], [fmt(x)], [big], [small], [gapDiff(x, 0)]];
+    const task = r === 0
+      ? `Rechne drei Runden: Immer größte Zahl minus kleinste Zahl aus den Ziffern. Mit dem Ergebnis geht es weiter. Start ist ${fmt(x)}.`
+      : `Runde ${r + 1}: Rechne mit dem Ergebnis der letzten Runde weiter.`;
+    return stp(`${task}${len === 4 ? " Steht bei der kleinsten Zahl vorn eine 0, lässt du sie weg." : ""}`,
+      [{ t: "table", head: [["Runde"], ["Zahl"], ["größte Zahl"], ["kleinste Zahl"], ["Unterschied"]], rows: [[[String(r + 1)], [fmt(x)], [big], [small], [gapDiff(x, 0)]]] }],
+      "Lege die Ziffern der Zahl neu. Welche Zahl wird die größte, welche die kleinste?",
+      "Ziehe die kleinste von der größten Zahl ab. Die neue Zahl steht in der nächsten Runde.",
+      `${fmt(st.diff)} ist das Ergebnis der Runde.`,
+      [wl("Ziffern ordnen", "Bei der größten Zahl steht die größte Ziffer vorn, bei der kleinsten die kleinste."), wl("Abziehen", "Rechne größte minus kleinste Zahl.", `Aus ${fmt(x)} wird ${fmt(st.big)} − ${fmt(st.small)} = ${fmt(st.diff)}.`)]);
   });
-  const exWorked = chain.slice(0, rows).map((x) => { const st = kapStep(x, len); return `Aus ${fmt(x)} wird ${fmt(st.big)} − ${fmt(st.small)} = ${fmt(st.diff)}.`; });
-  const step1 = stp(`Rechne drei Runden: Immer größte Zahl minus kleinste Zahl aus den Ziffern. Mit dem Ergebnis geht es weiter.${len === 4 ? " Steht bei der kleinsten Zahl vorn eine 0, lässt du sie weg." : ""} Start ist ${fmt(chain[0])}.`,
-    [{ t: "table", head: [["Runde"], ["Zahl"], ["größte Zahl"], ["kleinste Zahl"], ["Unterschied"]], rows: tableRows }],
-    "Lege die Ziffern der Zahl neu. Welche Zahl wird die größte, welche die kleinste?",
-    "Ziehe die kleinste von der größten Zahl ab. Die neue Zahl steht in der nächsten Runde.",
-    `${chain.slice(1, rows + 1).map(fmt).join(", ")} sind die Ergebnisse der Runden.`,
-    [wl("Ziffern ordnen", "Bei der größten Zahl steht die größte Ziffer vorn, bei der kleinsten die kleinste."), wl("Abziehen", "Rechne in jeder Runde größte minus kleinste Zahl.", ...exWorked)]);
   // zweite Startzahl: wie viele Runden?
   const other = pickStart(2, len === 3 ? 6 : 7);
   const roundsOf = other.length - 1;
@@ -442,7 +448,8 @@ function kaprekar(level: Level, rng: Rng): Draft {
     [wl("Runde für Runde", "Rechne jedes Mal größte minus kleinste Zahl.", ...other.slice(0, -1).map((x, i) => `Aus ${fmt(x)} wird ${fmt(other[i + 1])}.`)), wl("Zählen", `Bis ${fmt(target)} sind es ${roundsOf} Runden.`)]);
   const right = rng() < 0.5 ? `Immer ${fmt(target)}. Bei dieser Zahl ändert sich nichts mehr, die Rechnung bleibt dort stehen.` : `Immer ${fmt(target)}, sie ändert sich bei der nächsten Runde nicht mehr.`;
   const w3 = (text: string, message: string, why: string) => ({ text, fb: { message, why, next: "Probiere es mit der Zahl aus deinen Rechnungen weiter.", short: message, row: 1, tag: "Muster falsch", rule } });
-  const step3 = stp("Die Startzahl hat mindestens zwei verschiedene Ziffern. Was passiert, wenn du die Runden weiter rechnest?", [choiceK(rng, right, [
+  const question3 = "Die Startzahl hat mindestens zwei verschiedene Ziffern. Was passiert, wenn du die Runden weiter rechnest?";
+  const step3 = stp(`${question3} Hat ein Unterschied eine Stelle zu wenig, schreibst du eine 0 davor.`, [choiceK(rng, right, [
     w3("Die Zahlen werden immer kleiner, bis zum Schluss nur noch null übrig ist.", "Es kommt keine Null heraus.", `Die Rechnung endet bei ${fmt(target)}.`),
     w3("Es kommen immer neue Zahlen heraus, die Reihe hört nie auf und wiederholt sich nie.", "Die Zahlen hören auf, sich zu ändern.", `Bei ${fmt(target)} kommt wieder ${fmt(target)} heraus.`),
     w3("Je nach Startzahl kommt eine andere Zahl heraus, wenn man lange genug rechnet.", "Das stimmt nicht: Startzahlen mit verschiedenen Ziffern führen zu derselben Zahl.", `Alle Startzahlen mit verschiedenen Ziffern führen zu ${fmt(target)}.`),
@@ -451,7 +458,7 @@ function kaprekar(level: Level, rng: Rng): Draft {
     "Vergleiche das Ende deiner beiden Rechnungen.",
     right,
     [wl("Eine Runde mit der Endzahl", `Aus ${fmt(target)} wird ${fmt(kapStep(target, len).big)} − ${fmt(kapStep(target, len).small)} = ${fmt(target)}.`), wl("Folgerung", "Die Zahl ändert sich nicht mehr. Jede Startzahl mit verschiedenen Ziffern führt dorthin.")]);
-  return { intro: [text(len === 3 ? "Mit drei Ziffern gibt es ein Rechenspiel mit einem Geheimnis." : "Mit vier Ziffern gibt es ein Rechenspiel mit einem Geheimnis.")], steps: [step1, step2, step3] };
+  return { intro: [text(len === 3 ? "Mit drei Ziffern gibt es ein Rechenspiel mit einem Geheimnis." : "Mit vier Ziffern gibt es ein Rechenspiel mit einem Geheimnis.")], steps: [...roundSteps, step2, { ...step3, keyInstruction: question3 }] };
 }
 
 export const knobelK5Kap1Blocks: BlockDef[] = [

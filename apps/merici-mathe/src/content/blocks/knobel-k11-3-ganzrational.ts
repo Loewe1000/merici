@@ -4,7 +4,7 @@
 // Die Eigenschaften-Kombinationen (knobel-k11-kombi) stecken in util-knobel-k11-ganzrational.ts.
 
 import type { BlockDef, Level, Rng } from "../types";
-import { type Combo, comboExample, comboText, comboVerdict, pickCombos, REASON_TEXT, type Rule } from "./util-knobel-k11-ganzrational";
+import { type Combo, comboExample, comboText, comboVerdict, pickCombos, REASON_TEXT, type Rule, violations } from "./util-knobel-k11-ganzrational";
 import { block, type Draft, fmt, line, mr, num, pick, pickOne, randInt, retry, S, shuffle, tab, text, wl } from "./util-knobel-k11";
 import { sel } from "./util-k8-k4";
 import { at, fromRoots, mul, polyTex, trim, type Poly } from "./util-k11-poly";
@@ -211,14 +211,26 @@ function kombi(level: Level, rng: Rng): Draft {
   const rule = comboVerdict(target)!;
   const correct = REASON_TEXT[rule];
   const pool: { text: string; why: string }[] = [];
+  // Regeln, die die Unmöglichkeit ebenfalls begründen, sind keine Ablenker. "ungerade" nennt auch die Richtung der Enden und
+  // ließe sich bei der Regel "enden" immer als Begründung lesen (auch bei geradem Grad), deshalb dort nie als Ablenker.
+  const alsoRight = new Set<Rule>([...violations(target), ...(rule === "enden" ? ["ungerade" as const] : [])]);
   for (const r of Object.keys(REASON_TEXT) as Rule[]) {
-    if (r !== rule && RULE_WHEN[r](target)) pool.push({ text: REASON_TEXT[r], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
+    if (!alsoRight.has(r) && RULE_WHEN[r](target)) pool.push({ text: REASON_TEXT[r], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
   }
   for (const m of MYTHS) if (m.when(target)) pool.push({ text: m.text, why: m.why });
-  if (pool.length < 3) for (const r of Object.keys(REASON_TEXT) as Rule[]) if (r !== rule && !RULE_WHEN[r](target)) pool.push({ text: REASON_TEXT[r], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
+  if (pool.length < 3) for (const r of Object.keys(REASON_TEXT) as Rule[]) if (!alsoRight.has(r) && !RULE_WHEN[r](target)) pool.push({ text: REASON_TEXT[r], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
+  // Ein Ablenker muss etwa so lang sein wie die richtige Begründung. Gibt keine passende Regel das her
+  // (meist bei "enden"), kommt eine lange, hier nicht zutreffende Regel dazu, sonst wäre die Aufgabe nicht erzeugbar.
+  const longEnough = (t: string) => t.length >= correct.length - 3;
+  if (!pool.some((o) => longEnough(o.text))) {
+    const rules = Object.keys(REASON_TEXT) as Rule[];
+    const extra = rules.find((r) => r !== rule && !alsoRight.has(r) && !violations(target).includes(r) && longEnough(REASON_TEXT[r]))
+      ?? rules.find((r) => r !== rule && !violations(target).includes(r) && longEnough(REASON_TEXT[r]))!;
+    pool.push({ text: REASON_TEXT[extra], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
+  }
   const wrongs = retry(() => {
     const w = shuffle(rng, pool).slice(0, 3);
-    return w.length === 3 && Math.max(...w.map((o) => o.text.length)) >= correct.length - 3 ? w : null;
+    return w.length === 3 && w.some((o) => longEnough(o.text)) ? w : null;
   }).map((o): [string, string] => [o.text, o.why]);
   const s2 = S(
     "Welche Begründung zeigt, warum diese Kombination nicht geht?",
@@ -483,7 +495,10 @@ function differenzen(level: Level, rng: Rng): Draft {
     `Warum reicht eine Funktion vom Grad ${m} nicht aus?`,
     [pickOne(rng, right, [
       [`Bei ${L} Punkten braucht man immer Grad ${L - 1}, das ist Pflicht.`, "Die Zahl der Punkte allein entscheidet nicht. Durch viele Punkte kann auch ein viel kleinerer Grad reichen, wenn die Differenzen passen."],
-      ["Die y-Werte wachsen nicht gleichmäßig an, deshalb muss der Grad höher sein.", "Ungleichmäßiges Wachstum sagt noch nicht den Grad. Entscheidend ist, in welcher Differenzenzeile alle Werte gleich werden."],
+      // bei m = 1 wäre ungleichmäßiges Wachstum eine richtige Begründung, deshalb dort ein anderer Ablenker
+      m === 1
+        ? ["Die y-Werte sind nicht alle gleich, deshalb muss der Grad höher sein.", "Auch bei einer Geraden sind die y-Werte meist verschieden. Entscheidend ist, in welcher Differenzenzeile alle Werte gleich werden."]
+        : ["Die y-Werte wachsen nicht gleichmäßig an, deshalb muss der Grad höher sein.", "Ungleichmäßiges Wachstum sagt noch nicht den Grad. Entscheidend ist, in welcher Differenzenzeile alle Werte gleich werden."],
       ["Der Graph geht nicht durch den Ursprung, deshalb muss der Grad höher sein.", "Ob der Ursprung dabei ist, hat mit dem Grad nichts zu tun. Eine Verschiebung ändert die Differenzen nicht."],
     ], 0, 4)],
     "Denke an die Zeile, in der alle Werte gleich sind. In welcher Zeile müsste das bei dem kleineren Grad schon der Fall sein?",

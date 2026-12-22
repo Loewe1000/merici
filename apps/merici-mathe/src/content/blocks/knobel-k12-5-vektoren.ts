@@ -25,6 +25,17 @@ function colGaps(lead: string, gaps: NumberGap[], rule?: VecRule, trail = ""): M
   return m.done("left");
 }
 
+/** Spaltenvektor mit erster Komponente 0: diese Lücke prüft für sich, die Regel „senkrecht“ gilt nur für die beiden anderen
+    (eine Vektorgruppe über alle drei würde die Vorgabe überschreiben). Die Regel rechnet mit dem ganzen Vektor (fest: [0]). */
+function nullVorn(lead: string, gaps: NumberGap[], to: number[]): MathContent {
+  const m = mx().t(lead).t("\\begin{pmatrix}");
+  const idx: number[] = [];
+  gaps.forEach((g, i) => { if (i) m.t("\\\\"); m.gap(g); idx.push(m.slots.length - 1); });
+  m.t("\\end{pmatrix}");
+  m.groups.push({ kind: "vec", v: idx.slice(1), fest: [0], rule: { is: "orthogonal", to } });
+  return m.done("left");
+}
+
 // ===========================================================================
 // knobel-qvek-wuerfel: Der fehlende Punkt
 
@@ -284,7 +295,7 @@ function senkrecht(level: Level, rng: Rng) {
       [wl("Bedingung", "Das Skalarprodukt von a und b muss 0 sein.", undefined, [`${fm(a[0])} · b₁ + ${pt(a[1])} · b₂ + ${pt(a[2])} · b₃ = 0`]), wl("Beispiel", "Wähle zwei Zahlen und löse nach der dritten auf.", undefined, [`b = ${vecTxt(ex)}`, dotCalc(a, ex)])]);
     const gaps = [num(0, [], { accept: "x = 0", acceptMessage: "Für diese Aufgabe soll die erste Komponente 0 sein.", width: 3, signed: true }), N(sol[1], [], { width: 3 }), N(sol[2], [], { width: 3 })];
     const s2 = S("Gib einen Vektor c an, der senkrecht auf a steht und dessen erste Komponente 0 ist.",
-      [colGaps("\\vec{c}=", gaps, ruleA)],
+      [nullVorn("\\vec{c}=", gaps, [...a])],
       "Setze c₁ = 0 in das Skalarprodukt ein. Welche Gleichung bleibt für c₂ und c₃?",
       `Es bleibt ${pt(a[1])} · c₂ + ${pt(a[2])} · c₃ = 0. Wähle c₂ und bestimme c₃.`,
       [wl("c₁ = 0", "Das Skalarprodukt vereinfacht sich, weil der Summand mit c₁ wegfällt.", undefined, [`${pt(a[1])} · c₂ + ${pt(a[2])} · c₃ = 0`]), wl("Beispiel", "Wähle c₂ und löse nach c₃ auf. Jedes Vielfache passt ebenfalls.", undefined, [`c = ${vecTxt(sol)}`])]);
@@ -328,7 +339,7 @@ function senkrecht(level: Level, rng: Rng) {
       [wl("Zwei Bedingungen", "n steht senkrecht auf a und auf b. Das sind zwei Gleichungen für drei Unbekannte.", undefined, [`${vecTxt(a)} · n = 0`, `${vecTxt(b)} · n = 0`]), wl("Ein Beispiel", "Eine Komponente darf frei gewählt werden. Die anderen folgen daraus.", undefined, [`n = ${vecTxt(prim)}`])]);
     const gaps2 = nk.map((x, i) => (i === 2 ? num(x, [], { accept: `x = ${x}`, acceptMessage: `Für diese Aufgabe soll die dritte Komponente ${fm(x)} sein.`, width: 3, signed: true }) : N(x, [], { width: 3 })));
     const s2 = S(`Gib einen Vektor m an, der senkrecht auf a und auf b steht und dessen dritte Komponente ${fm(nk[2])} ist.`,
-      [colGaps("\\vec{m}=", gaps2, rule2)],
+      [colGaps("\\vec{m}=", gaps2)],
       "Alle Vektoren, die senkrecht auf a und b stehen, sind Vielfache von n. Mit welcher Zahl musst du n multiplizieren, damit die dritte Komponente passt?",
       `Welche dritte Komponente hat dein n? Mit welcher Zahl multiplizierst du, damit ${fm(nk[2])} herauskommt?`,
       [wl("Vielfache von n", "Jeder Vektor, der senkrecht auf a und b steht, ist ein Vielfaches von n.", undefined, [`m = k · ${vecTxt(prim)}`]), wl("k bestimmen", "Die dritte Komponente legt k fest.", undefined, [`m = ${vecTxt(nk)}`])]);

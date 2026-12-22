@@ -14,7 +14,7 @@
 .zsch-text .bruchstrich { stroke: var(--ink); stroke-width: 2; }
 .zsch-ziel .bruchstrich { stroke: var(--good-strong, var(--ink)); stroke-width: 2.5; }
 .zsch-svg { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: crosshair; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-.zsch-svg.winkel { touch-action: pan-y; }
+.zsch-svg.winkel { touch-action: none; }
 .zsch-svg:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Strahl */

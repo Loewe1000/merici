@@ -1,7 +1,8 @@
 // Klasse 10 · Kapitel 4 · Knobeln und Spielen (fakultativ): Knobelaufgaben zu Kreisberechnungen.
 // Siehe docs/plan-knobeln/KLASSE-9-10.md. Zahlenlücken mit Rundungsvorgabe (Taschenrechner), Bedingung (accept) und Auswahl.
 
-import type { BlockDef, Level, Rng } from "../types";
+import type { BlockDef, Content, Level, Rng } from "../types";
+import { arcPts, fitFig } from "./util-k10-k4";
 import { block, type Draft, fmt, line, mr, num, pick, pickOne, retry, rgap, S, tab, text, wl } from "./util-knobel-k10";
 
 const PI = Math.PI;
@@ -135,13 +136,31 @@ function pizza(level: Level, rng: Rng): Draft {
 // ===========================================================================
 // knobel-kreis-hippokrates: Die Möndchen des Hippokrates
 
+/** Skizze: Hypotenuse unten, Halbkreise nach außen über den Katheten, Möndchen gefärbt; zählt nicht zum Fingerabdruck */
+function moonFigure(a: number): Content {
+  const R = 5, m = R / 2, r = R / Math.SQRT2;
+  const O: [number, number] = [R, 0], A: [number, number] = [0, 0], B: [number, number] = [2 * R, 0], C: [number, number] = [R, -R];
+  return {
+    ...fitFig([
+      { k: "polygon", points: [...arcPts([m, -m], r, 45, 180), ...arcPts(O, R, 180, -90)], fill: "coral" },
+      { k: "polygon", points: [...arcPts([3 * m, -m], r, -45, 180), ...arcPts(O, R, 90, -90)], fill: "coral" },
+      { k: "arc", center: O, r: R, from: 0, to: 180 },
+      { k: "segment", from: A, to: B, label: "c" },
+      { k: "segment", from: A, to: C, label: `${a} cm` },
+      { k: "segment", from: C, to: B, label: `${a} cm` },
+      { k: "right-angle", at: C, a: A, b: B },
+    ]),
+    keyAs: [],
+  };
+}
+
 function hippokrates(level: Level, rng: Rng): Draft {
   const a = pick(rng, level === 1 ? Array.from({ length: 20 }, (_, i) => 2 * (i + 1)) : level === 2 ? Array.from({ length: 20 }, (_, i) => 2 * i + 3) : Array.from({ length: 38 }, (_, i) => i + 3));
   const T = (a * a) / 2, K = (PI * a * a) / 8, H = (PI * a * a) / 4, c = a * Math.SQRT2;
   const moon = 2 * K + T - H;
   const intro = text(`Ein rechtwinkliges, gleichschenkliges Dreieck hat zwei Katheten der Länge ${a} cm. Über den Katheten liegen Halbkreise nach außen, über der Hypotenuse liegt ein Halbkreis auf der Seite des Dreiecks. Die Teile der kleinen Halbkreise, die außerhalb des großen Halbkreises liegen, heißen Möndchen.`);
   const flaechen = S("Berechne die Fläche des Dreiecks und der beiden Halbkreise. Runde auf Hundertstel.",
-    [intro, tab(["", "Fläche"], [["Dreieck", [num(T, { width: 5, unit: "cm²", signed: false, mistakes: [mr(a * a, "Das ist ein Quadrat. Das Dreieck hat nur die Hälfte davon.", 0)] })]],
+    [intro, moonFigure(a), tab(["", "Fläche"], [["Dreieck", [num(T, { width: 5, unit: "cm²", signed: false, mistakes: [mr(a * a, "Das ist ein Quadrat. Das Dreieck hat nur die Hälfte davon.", 0)] })]],
       ["Halbkreis über einer Kathete", [rgap(K, 2, [mr(PI * a * a / 4, "Das ist der Halbkreis über der Hypotenuse.", 1)], { unit: "cm²", width: 6, roundSlack: 20 })]],
       ["Halbkreis über der Hypotenuse", [rgap(H, 2, [mr(K, "Das ist der Halbkreis über einer Kathete. Die Hypotenuse ist länger.", 2)], { unit: "cm²", width: 6, roundSlack: 20 })]]])],
     level === 3 ? "Die Hypotenuse hat die Länge c aus dem letzten Schritt. Der Halbkreis über ihr hat den Radius c : 2." : "Die Hypotenuse ist die Seite gegenüber dem rechten Winkel, nach Pythagoras ist sie " + a + " mal Wurzel aus 2 lang.",
@@ -159,7 +178,7 @@ function hippokrates(level: Level, rng: Rng): Draft {
   ], 0)], "Vergleiche die Zahl der Möndchen mit der Zahl des Dreiecks.", "Wie groß sind die beiden kleinen Halbkreise zusammen im Vergleich zum großen? Was sagt Pythagoras über die Seiten?",
   [wl("Warum", "Nach Pythagoras ist c² = a² + a². Die Fläche eines Halbkreises ist proportional zum Quadrat des Durchmessers, deshalb sind die zwei kleinen Halbkreise zusammen so groß wie der große. Übrig bleibt die Fläche des Dreiecks.")]);
   if (level === 3) {
-    const cStep = S(`Berechne die Länge der Hypotenuse. Runde auf Hundertstel.`, [text(`Katheten ${a} cm und ${a} cm.`), line("Hypotenuse: ", rgap(c, 2, [mr(2 * a, "Das ist die Summe der Katheten. Nach Pythagoras rechnest du c² = a² + b².", 0), mr(a * a * 2, "Das ist c². Ziehe noch die Wurzel.", 0)], { unit: "cm", width: 6 }))],
+    const cStep = S(`Berechne die Länge der Hypotenuse. Runde auf Hundertstel.`, [text(`Katheten ${a} cm und ${a} cm.`), moonFigure(a), line("Hypotenuse: ", rgap(c, 2, [mr(2 * a, "Das ist die Summe der Katheten. Nach Pythagoras rechnest du c² = a² + b².", 0), mr(a * a * 2, "Das ist c². Ziehe noch die Wurzel.", 0)], { unit: "cm", width: 6 }))],
       "Satz des Pythagoras: Hypotenuse² = Kathete² + Kathete².", "Welche Seite liegt dem rechten Winkel gegenüber? Welcher Satz verbindet die drei Seiten?", [wl("Pythagoras", `c² = ${a}² + ${a}² = ${a * a * 2}.`, undefined, [`c = √${a * a * 2} ≈ ${fmt(r2(c))} cm`])]);
     return { steps: [cStep, flaechen, moonStep, why] };
   }

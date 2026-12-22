@@ -79,7 +79,7 @@ function Tag({ runde, r }: { runde: SeeRunde; r: Runden }) {
   };
   return (
     <>
-      <Auftrag angaben={`Pegel zwischen ${runde.pegelMin} und ${runde.pegelMax} Tsd. m³, Start bei ${runde.start}.${runde.sprung != null ? ` Der Abfluss ändert sich je Block um höchstens ${runde.sprung}.` : ""}`}>
+      <Auftrag angaben={`Pegel zwischen ${runde.pegelMin} und ${runde.pegelMax} Tsd. m³, Start bei ${runde.start}. Zufluss und Abfluss in Tsd. m³ je Stunde, jeder Block dauert ${DAUER} Stunden.${runde.sprung != null ? ` Der Abfluss ändert sich je Block um höchstens ${runde.sprung}.` : ""}`}>
         Lege den Abfluss je Block fest und rechne den Pegel um 24 Uhr.
       </Auftrag>
       <Rueckmeldung r={r} />

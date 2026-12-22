@@ -390,10 +390,10 @@ function huntFigure(h: Hunt, ask: "one" | "two", labels: [string, string]): { co
   const answers: [Pt, Pt] = [mv(cr[0]), mv(cr[1])];
   const width = Math.ceil(Math.max(h.A[0] + h.r1, h.B[0] + h.r2) + dx + 1);
   const height = Math.ceil(Math.max(h.A[1] + h.r1, h.B[1] + h.r2) + dy + 1);
-  const place: GridPointGap[] = [{ gap: "gridpoint", label: "S", answer: answers[0], onCircles: [0, 1] }];
+  const place: GridPointGap[] = [{ gap: "gridpoint", label: "S", answer: answers[0], accept: [answers[1]], tolerance: 0.3, onCircles: [0, 1] }];
   if (ask === "two") {
-    place[0] = { gap: "gridpoint", label: "S₁", answer: answers[0], onCircles: [0, 1], distinctFrom: [1] };
-    place.push({ gap: "gridpoint", label: "S₂", answer: answers[1], onCircles: [0, 1], distinctFrom: [0] });
+    place[0] = { gap: "gridpoint", label: "S₁", answer: answers[0], accept: [answers[1]], tolerance: 0.3, onCircles: [0, 1], distinctFrom: [1] };
+    place.push({ gap: "gridpoint", label: "S₂", answer: answers[1], accept: [answers[0]], tolerance: 0.3, onCircles: [0, 1], distinctFrom: [0] });
   }
   const content = {
     t: "figure", width, height, grid: true,

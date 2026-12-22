@@ -184,11 +184,13 @@ function wuerfelnetze(level: Level, rng: Rng): Draft {
   };
   const picked = sample(rng, nets, nNets).map((h) => h.cells);
   const pool = level === 3 ? nearMisses() : non.map((h) => h.cells);
+  const connected = new Set(all.map((h) => canon(h.cells)));
   const wrongs: Cell[][] = [];
   const seen = new Set<string>();
   for (const c of shuffle(rng, pool)) {
     const k = canon(c);
-    if (seen.has(k)) continue;
+    // nur zusammenhängende Figuren (nearMisses kann auch zerfallene erzeugen)
+    if (seen.has(k) || !connected.has(k)) continue;
     seen.add(k);
     wrongs.push(c);
     if (wrongs.length === nCards - nNets) break;
@@ -432,12 +434,14 @@ function steckbrief(level: Level, rng: Rng): Draft {
       t: "choice", options, answer: options.flatMap((o, i) => (right.includes(o) ? [i] : [])), multiple: true,
       mistakes: options.map((o, i) => ({ option: i, ...detail(o, wrong.includes(o)) })),
     };
-    steps.push(stp(`Aussage 1: „${multi.clues[0].text}“ Aussage 2: „${multi.clues[1].text}“ Welche Vierecke passen zu beiden?`,
+    const question = `Aussage 1: „${multi.clues[0].text}“ Aussage 2: „${multi.clues[1].text}“ Welche Vierecke passen zu beiden?`;
+    const meaning = "Gemeint ist jeweils die allgemeine Form, zum Beispiel ein Rechteck, das kein Quadrat ist, oder ein Parallelogramm, das weder Rechteck noch Raute ist.";
+    steps.push({ ...stp(`${question} ${meaning}`,
       [choiceMulti],
       "Prüfe jedes Viereck einzeln: Passen beide Aussagen zugleich?",
       `Prüfe die erste Aussage an jedem Viereck. Streiche die, bei denen sie nicht stimmt.`,
       `Es passen: ${right.join(", ")}.`,
-      [wl("Aussagen prüfen", "Prüfe jedes Viereck mit beiden Aussagen.", ...options.map((o) => (right.includes(o) ? `Bei ${o} passen beide Aussagen.` : fact(o as VType, multi.clues.find((cl) => rules(o as VType, cl)) as ClueDef)))), wl("Passende", `Alle Aussagen passen zu: ${right.join(", ")}.`)]));
+      [wl("Aussagen prüfen", "Prüfe jedes Viereck mit beiden Aussagen.", ...options.map((o) => (right.includes(o) ? `Bei ${o} passen beide Aussagen.` : fact(o as VType, multi.clues.find((cl) => rules(o as VType, cl)) as ClueDef)))), wl("Passende", `Alle Aussagen passen zu: ${right.join(", ")}.`)]), keyInstruction: question });
   }
   return { intro: [text("Vierecke beschreiben sich selbst. Gesucht ist das Viereck, das am genauesten passt.")], steps };
 }

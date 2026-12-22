@@ -364,7 +364,8 @@ function ausreisser(level: Level, rng: Rng): Draft {
   const base1: Content = text(ctx.intro(all));
   if (level === 1) {
     const dir = kind === "high" ? "nach oben" : "nach unten";
-    const total = coin(rng, 0.3);
+    // nur fragen, wenn der Median die Summe wirklich nicht liefert
+    const total = coin(rng, 0.3) && mean5 !== med5;
     const right = total
       ? `Der Mittelwert. Mal 5 genommen ergibt er genau die Summe ${fmt(sumOf(all))}, der Median nicht.`
       : kind === "none"

@@ -243,7 +243,7 @@ function beruehren(level: Level, rng: Rng): Draft {
   const twoMsg = "Bei diesem Wert hat die Parabel nicht zwei Schnittpunkte, oder der Wert ist nicht positiv.";
   const two = S(`Nenne zwei verschiedene positive ganze Zahlen für ${par}, bei denen die Parabel die x-Achse zweimal schneidet.`,
     [head, text(`${par} = `, num(kInfo + 1, { width: 3, signed: false, decimal: false, accept: `x > ${kInfo}`, distinct: `${par}3`, acceptMessage: twoMsg }), `  und  ${par} = `, num(kInfo + 3, { width: 3, signed: false, decimal: false, accept: `x > ${kInfo}`, distinct: `${par}3`, acceptMessage: twoMsg }))],
-    "Zwei Schnittpunkte heißen D > 0. Für welche Zahlen ist (k : 2)² größer als a · c?".replace("k", par),
+    `Zwei Schnittpunkte heißen D > 0. Für welche Zahlen ist (${par} : 2)² größer als a · c?`,
     `Du kennst den positiven Wert mit D = 0. Größere positive Werte machen D · a² größer als null.`,
     [...lines, wl("Zwei Schnittpunkte", `Zwei Schnittpunkte gibt es, wenn D · a² > 0 ist, also ${par}² > ${4 * a * c}. Für positive ${par} heißt das ${par} > ${kInfo}.`, undefined, [`${par} > ${kInfo}`, `zum Beispiel ${par} = ${kInfo + 1} und ${par} = ${kInfo + 3}`])]);
   return { steps: [touch, none, two] };

@@ -160,7 +160,7 @@ function streichholz(level: Level, rng: Rng): Draft {
     : option.startsWith("Alle drei") || option.includes("nicht gleich lang")
       ? `Zähle die Seiten deiner Dreiecke: Gibt es welche mit zwei gleich langen Seiten? Prüfe dann (${bad.join(", ")}): Wie lang sind die beiden kürzeren Seiten zusammen?`
       : option.startsWith("Bei einem Dreieck muss die längste Seite genauso lang")
-        ? `${bad[0]} + ${bad[1]} ist genau ${bad[2]}. Würde sich das Dreieck dann schließen? Probiere es mit Streichhölzern.`
+        ? `${bad[0]} + ${bad[1]} ist ${bad[0] + bad[1] === bad[2] ? "genau" : "kleiner als"} ${bad[2]}. Würde sich das Dreieck dann schließen? Probiere es mit Streichhölzern.`
         : `Vergleiche in (${bad.join(", ")}) die beiden kürzeren Seiten zusammen mit der längsten Seite.`, 4);
   void bad0;
   // Fehler: auch den Fall a + b = c mitzählen (das Dreieck ist dann nur eine Strecke)

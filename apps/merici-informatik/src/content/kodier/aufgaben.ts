@@ -285,6 +285,8 @@ export interface AufgabeT extends Basis {
     zeilen?: number;
     breite?: number;
     bitProPixel?: 1 | 2;
+    /** `bits`: Die Länge des Codes zählt, führende Nullen müssen mitgeschrieben werden. Ohne das Feld sind sie freiwillig. */
+    genaueLaenge?: boolean;
   };
   // `rgb`: drei Felder Rot, Grün, Blau; die Eingabe ist der Text „R, G, B“
   /** Erlaubte Antworten, schon normalisiert (Großschreibung, ohne Leerzeichen) */

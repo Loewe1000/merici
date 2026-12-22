@@ -562,6 +562,9 @@ export interface VecGroup {
   rule: VecRule;
   not?: number[][];
   name?: string;
+  /** vorgegebene erste Komponenten ohne Feld in v (z. B. [0], wenn die erste Lücke für sich geprüft wird):
+      Regel und Rückmeldung sehen den ganzen Vektor aus fest und v */
+  fest?: number[];
 }
 
 export type VecRule =

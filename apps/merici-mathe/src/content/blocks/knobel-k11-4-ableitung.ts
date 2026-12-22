@@ -173,7 +173,7 @@ function rakete(level: Level, rng: Rng): Draft {
       [
         text(`Eine Rakete wird von einem Turm nach oben abgeschossen. Ihre Höhe in Metern nach $t$ Sekunden ist ${hFn}.`),
         line("Aufprall nach t = ", num(T, { width: 3, signed: true, decimal: false, mistakes: ms1 }), " s"),
-        line(`h′(${T}) = `, num(speed, { width: 4, signed: true, decimal: false, mistakes: ms2 }), " m/s"),
+        line("h′ zur Aufprallzeit = ", num(speed, { width: 4, signed: true, decimal: false, mistakes: ms2 }), " m/s"),
       ],
       "Beim Aufprall ist die Höhe 0. Für die Änderungsrate brauchst du die Ableitung von h.",
       "Löse h(t) = 0, eine der beiden Lösungen ist negativ. Leite dann h ab und setze die Aufprallzeit ein.",

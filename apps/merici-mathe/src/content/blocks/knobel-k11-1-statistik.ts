@@ -147,9 +147,9 @@ function durchschnitt(level: Level, rng: Rng): Draft {
   steps.push(S("Welche Begründung stimmt?", [reason], "Schau auf das Vorzeichen des Rests.", "Was bedeutet das Vorzeichen für die Kinder ab dem Median?",
     [wl("Entscheidung", possible ? "Der Rest ist nicht negativ. Es bleibt genug für die übrigen Kinder, die Behauptung ist möglich." : "Der Rest ist negativ. Selbst wenn die übrigen Kinder nichts haben, reicht die Gesamtsumme nicht. Die Behauptung ist unmöglich.")]));
   if (level === 3) {
-    steps.push(S(`Wie groß darf der Median höchstens sein, damit die Behauptung noch möglich ist? Runde auf ganze ${u}.`, [text(`Der Median darf höchstens `, whole(t, { unit: u, width: 4, mistakes: [mr(m, "Das ist der Mittelwert. Der Median darf größer sein, weil die Kinder darunter wenig haben können.", 0), mr(2 * m, `Rechne mit ${k} Kindern, nicht mit der Hälfte aller Kinder.`, 0)] }), " groß sein.")],
+    steps.push(S(`Wie groß darf der Median höchstens sein, damit die Behauptung noch möglich ist? Gib die größte ganze Zahl an, die noch möglich ist.`, [text(`Der Median darf höchstens `, whole(t, { unit: u, width: 4, mistakes: [mr(m, "Das ist der Mittelwert. Der Median darf größer sein, weil die Kinder darunter wenig haben können.", 0), mr(2 * m, `Rechne mit ${k} Kindern, nicht mit der Hälfte aller Kinder.`, 0), ...[Math.ceil(sum / k)].filter((v) => v !== t && v !== m && v !== 2 * m).map((v) => mr(v, `Das ist aufgerundet. Dann hätten die ${k} Kinder zusammen mehr, als alle Kinder zusammen haben.`, 0))] }), " groß sein.")],
       `Die ${k} Kinder ab dem Median dürfen zusammen höchstens die Gesamtsumme haben. Wie groß ist dann jeder Wert höchstens?`, "Wie viele Kinder müssen mindestens so viel wie der Median haben, und was ist dann die Obergrenze für jeden Wert?",
-      [wl("Größtmöglicher Median", "Alle Kinder ab dem Median haben mindestens den Median. Ihre Summe darf nicht über der Gesamtsumme liegen.", undefined, [`${unitIn(sum)} : ${k} ≈ ${fmt(Math.round((sum / k) * 10) / 10)} ${u}, also höchstens ${unitIn(t)}`])]));
+      [wl("Größtmöglicher Median", "Alle Kinder ab dem Median haben mindestens den Median. Ihre Summe darf nicht über der Gesamtsumme liegen.", undefined, [`${unitIn(sum)} : ${k} ≈ ${fmt(Math.floor((sum / k) * 10) / 10)} ${u}, also höchstens ${unitIn(t)}`])]));
   }
   return { intro: [intro], steps };
 }
@@ -158,9 +158,9 @@ function durchschnitt(level: Level, rng: Rng): Draft {
 // knobel-k11-gruppen: Besser in jeder Teilgruppe, schlechter insgesamt
 
 const GROUP_CTX = [
-  { test: "Mathetest", g1: "Fortgeschrittenen", g1n: "Fortgeschrittene", g2: "Anfänger", a: "Kurs A", b: "Kurs B" },
-  { test: "Quiz", g1: "Profis", g1n: "Profis", g2: "Neulinge", a: "Team A", b: "Team B" },
-  { test: "Lauftest", g1: "Vereinskinder", g1n: "Vereinskinder", g2: "Nichtvereinskinder", a: "Klasse A", b: "Klasse B" },
+  { test: "Mathetest", g1: "Fortgeschrittenen", g1n: "Fortgeschrittene", g1d: "Fortgeschrittenen", g2: "Anfänger", a: "Kurs A", b: "Kurs B" },
+  { test: "Quiz", g1: "Profis", g1n: "Profis", g1d: "Profis", g2: "Neulinge", a: "Team A", b: "Team B" },
+  { test: "Lauftest", g1: "Vereinskinder", g1n: "Vereinskinder", g1d: "Vereinskindern", g2: "Nichtvereinskinder", a: "Klasse A", b: "Klasse B" },
 ];
 
 function gruppen(level: Level, rng: Rng): Draft {
@@ -199,10 +199,10 @@ function gruppen(level: Level, rng: Rng): Draft {
     // Knobeln: Wie viele ${g1} muss ${b} haben, damit ${b} insgesamt vorn liegt? Viele Lösungen.
     const K = T * (b1 - b2), R = T * sumA - T * T * b2;
     const nMin = Math.floor(R / K) + 1;
-    steps.push(S(`${ctx.b} hat insgesamt ${fmt(T)} Teilnehmende. Wie viele ${ctx.g1} muss ${ctx.b} mindestens haben, damit der Gesamtschnitt von ${ctx.b} über dem von ${ctx.a} liegt?`,
-      [text(`Der Schnitt der ${ctx.g1} bei ${ctx.b} bleibt ${fmt(b1)}, der der ${ctx.g2} ${fmt(b2)}.`), text(`${ctx.b} braucht mindestens `, whole(nMin, { width: 3, mistakes: [mr(nMin - 1, `Mit dieser Anzahl liegt ${ctx.b} noch nicht vorn. Rechne den Gesamtschnitt nach.`, 0)] }), ` ${ctx.g1}.`)],
-      `Wie hoch ist der Gesamtschnitt von ${ctx.b}, wenn es x ${ctx.g1} sind? Probiere Anzahlen und rechne nach.`, "Je mehr Teilnehmende zur stärkeren Teilgruppe gehören, desto höher liegt der Gesamtschnitt.",
-      [wl("Anzahl probieren", `Mit x Teilnehmenden der ${ctx.g1} gilt: Gesamtschnitt von ${ctx.b} = (x · ${fmt(b1)} + (${fmt(T)} − x) · ${fmt(b2)}) : ${fmt(T)}. Er muss über ${fmt(totA)} liegen.`, undefined, [`Bei ${fmt(nMin - 1)} ${ctx.g1}n liegt ${ctx.b} noch nicht vorn: (${fmt(nMin - 1)} · ${fmt(b1)} + ${fmt(T - nMin + 1)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round((((nMin - 1) * b1 + (T - nMin + 1) * b2) / T) * 10) / 10)}`, `Bei ${fmt(nMin)} ${ctx.g1}n liegt ${ctx.b} vorn: (${fmt(nMin)} · ${fmt(b1)} + ${fmt(T - nMin)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round(((nMin * b1 + (T - nMin) * b2) / T) * 10) / 10)}`])]));
+    steps.push(S(`${ctx.b} hat insgesamt ${fmt(T)} Teilnehmende. Wie viele ${ctx.g1n} muss ${ctx.b} mindestens haben, damit der Gesamtschnitt von ${ctx.b} über dem von ${ctx.a} liegt?`,
+      [text(`Der Schnitt der ${ctx.g1} bei ${ctx.b} bleibt ${fmt(b1)}, der der ${ctx.g2} ${fmt(b2)}.`), text(`${ctx.b} braucht mindestens `, whole(nMin, { width: 3, mistakes: [mr(nMin - 1, `Mit dieser Anzahl liegt ${ctx.b} noch nicht vorn. Rechne den Gesamtschnitt nach.`, 0)] }), ` ${ctx.g1n}.`)],
+      `Wie hoch ist der Gesamtschnitt von ${ctx.b}, wenn es x ${ctx.g1n} sind? Probiere Anzahlen und rechne nach.`, "Je mehr Teilnehmende zur stärkeren Teilgruppe gehören, desto höher liegt der Gesamtschnitt.",
+      [wl("Anzahl probieren", `Mit x Teilnehmenden der ${ctx.g1} gilt: Gesamtschnitt von ${ctx.b} = (x · ${fmt(b1)} + (${fmt(T)} − x) · ${fmt(b2)}) : ${fmt(T)}. Er muss über ${fmt(totA)} liegen.`, undefined, [`Bei ${fmt(nMin - 1)} ${ctx.g1d} liegt ${ctx.b} noch nicht vorn: (${fmt(nMin - 1)} · ${fmt(b1)} + ${fmt(T - nMin + 1)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round((((nMin - 1) * b1 + (T - nMin + 1) * b2) / T) * 10) / 10)}`, `Bei ${fmt(nMin)} ${ctx.g1d} liegt ${ctx.b} vorn: (${fmt(nMin)} · ${fmt(b1)} + ${fmt(T - nMin)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round(((nMin * b1 + (T - nMin) * b2) / T) * 10) / 10)}`])]));
   }
   const right = `Bei ${ctx.b} ist die starke Teilgruppe viel größer und zieht den Schnitt hoch.`;
   steps.push(S(`${ctx.a} ist in beiden Teilgruppen besser, aber insgesamt schlechter. Wie kann das sein?`,

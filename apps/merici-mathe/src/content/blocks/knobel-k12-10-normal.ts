@@ -56,7 +56,7 @@ function sigmaGen(level: 1 | 2 | 3) {
           W("Abstand", "Die obere Grenze liegt so weit über μ.", `${tn(hi)}-${tn(mu)}=${tn(hi - mu)}`),
           W("In σ", "Teile durch σ.", `${tn(hi - mu)}:${tn(sigma)}=${tn(k)}`),
         ]));
-      steps.push(S(`Wie viel Prozent der Werte liegen in diesem Bereich? Nutze die Sigma-Regeln.`, [intro(mu, sigma), text(`Der Bereich ist ${fmt(lo)} ${u} bis ${fmt(hi)} ${u}.`), text("Anteil ", N(beta, [mr(BETA[k === 2 ? 1 : 2], `Das gehört zu ${k === 2 ? 1 : 2} σ. Hier sind es ${k} σ zu jeder Seite.`, 0)], { width: 5, signed: false, decimal: true }), " %")],
+      steps.push(S(`Wie viel Prozent der Werte liegen in diesem Bereich? Nutze die Sigma-Regeln.`, [intro(mu, sigma), text(`Der Bereich ist ${fmt(lo)} ${u} bis ${fmt(hi)} ${u}.`), text("Anteil ", N(beta, [mr(BETA[k === 2 ? 1 : 2], `Das gehört zu ${k === 2 ? 1 : 2} σ. Hier sind es ${k} σ zu jeder Seite.`, 0)], { width: 5, signed: false, decimal: true, ...(k === 2 ? { tolerance: 0.5 } : {}) }), " %")],
         "Welche der drei Sigma-Regeln passt zu dieser Zahl von σ?", "Welche der drei Sigma-Regeln gehört zu deiner Zahl von σ? Schlage sie in deiner Tabelle nach.", [
           wl("Sigma-Regel", `Zu ${k} σ gehören etwa ${dec(beta)} %.`),
         ]));

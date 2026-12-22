@@ -214,7 +214,15 @@ function quadrate(level: Lvl, rng: () => number): Draft {
   // Stufe 3: Produkte (m − d) · (m + d)
   const [mA, mB, mC, mD] = sample(rng, [20, 30, 40, 50, 60, 100, 200], 4);
   const dOf = (mid: number) => pick(rng, mid >= 100 ? [1, 2, 3] : [1, 2]);
-  const m = mA, d = dOf(mA), m2 = mB, d2 = dOf(mB), m0 = mC, d0 = dOf(mC);
+  const m = mA, d = dOf(mA), m2 = mB, m0 = mC;
+  let d2 = dOf(mB);
+  const d0 = dOf(mC);
+  // Wären alle Abstände 1 (oder alle 2), träfe auch „um den Abstand“ (oder „um das Doppelte“) auf jede Zeile zu
+  if (d === d2 && d === d0 && d <= 2) d2 = 3 - d;
+  // Rückmeldungen an einer Zeile zeigen, an der die falsche Beobachtung wirklich nicht stimmt
+  const lines = [[m, d], [m2, d2], [m0, d0]];
+  const [mOne, dOne] = lines.find(([, v]) => v !== 1)!;
+  const [mTwo, dTwo] = lines.find(([, v]) => v !== 2)!;
   const stepTab = st(
     "Rechne die Produkte aus und vergleiche sie mit dem Quadrat der Zahl in der Mitte.",
     [table(["Produkt", "Quadrat der Mitte", "Ergebnis"], [
@@ -234,12 +242,12 @@ function quadrate(level: Lvl, rng: () => number): Draft {
       "Das Produkt liegt um das Doppelte des Abstands unter dem Quadrat der Mitte.",
       "Das Produkt ist immer das Quadrat der Mitte, nur die letzte Ziffer ändert sich je nach dem Abstand der beiden Zahlen voneinander.",
     ], [
-      `Prüfe es an ${m - d} · ${m + d}: Der Abstand ist ${d}, der Unterschied zum Quadrat ${d * d}. Ist das der Abstand?`,
-      `Prüfe es an ${m - d} · ${m + d}: Der Abstand ist ${d}, der Unterschied ${d * d}. Ist das das Doppelte des Abstands?`,
+      `Prüfe es an ${mOne - dOne} · ${mOne + dOne}: Der Abstand ist ${dOne}, der Unterschied zum Quadrat ${dOne * dOne}. Ist das der Abstand?`,
+      `Prüfe es an ${mTwo - dTwo} · ${mTwo + dTwo}: Der Abstand ist ${dTwo}, der Unterschied ${dTwo * dTwo}. Ist das das Doppelte des Abstands?`,
       `Prüfe es an ${m - d} · ${m + d} = ${fmt(m * m - d * d)}: Das ist nicht ${fmt(m * m)}. Wie groß ist der Unterschied?`,
     ])],
     "Berechne bei jeder Zeile den Unterschied zwischen dem Produkt und dem Quadrat der Mitte. Wie hängt er mit dem Abstand der Zahlen von der Mitte zusammen?",
-    "Der Abstand der beiden Zahlen von der Mitte ist in jeder Zeile gleich groß. Vergleiche ihn mit dem Unterschied.",
+    "In jeder Zeile liegen beide Zahlen gleich weit von der Mitte entfernt. Vergleiche diesen Abstand mit dem Unterschied.",
     "Der Unterschied ist in jeder Zeile das Quadrat des Abstands.; 49 · 51 = 50² − 1².",
   );
   const stepUse = st(
@@ -361,7 +369,7 @@ function beet(level: Lvl, rng: () => number): Draft {
   const more = areaNew > 2 * area(x);
   const sit = widerWay
     ? `Der Weg wird doppelt so breit gebaut (${2 * w} m statt ${w} m). Das Beet bleibt gleich, x = ${x} m.`
-    : `Das Beet wird doppelt so groß gebaut (x = ${2 * x} m statt ${x} m). Der Weg bleibt ${w} m breit.`;
+    : `Die Seitenlänge x wird verdoppelt (x = ${2 * x} m statt ${x} m). Der Weg bleibt ${w} m breit.`;
   const step5 = st(
     `${sit} Was vermutest du, bevor du rechnest: Wird die Fläche des Wegs doppelt so groß wie vorher?`,
     [{ t: "text", parts: ["Die Fläche des Wegs ist ", selectMix(rng, ["genau doppelt so groß wie vorher", "mehr als doppelt so groß wie vorher", "weniger als doppelt so groß wie vorher"], more ? 1 : 2, () => widerWay ? "Überlege, welche Teile des Wegs wachsen: die langen Seitenstücke und die Ecken. Wie ändern sie sich?" : "Überlege, welche Teile des Wegs wachsen: die Seitenstücke und die Ecken. Welche bleiben gleich?"), "."] }],

@@ -61,8 +61,8 @@ function falle(level: Level, rng: Rng): Draft {
 
 function zurueck(rng: Rng): Draft {
   const p = pick(rng, [20, 50, 60, 75, 80, 36]);
-  const start = retry(() => { const v = pick(rng, [50, 80, 120, 150, 200, 250, 400]); return Number.isInteger(v * (1 - p / 100)) ? v : null; });
-  const after = start * (1 - p / 100);
+  const start = retry(() => { const v = pick(rng, [50, 80, 120, 150, 200, 250, 400]); return Number.isInteger((v * (100 - p)) / 100) ? v : null; });
+  const after = (start * (100 - p)) / 100;
   const amount = start - after;
   const need = (amount / after) * 100;
   const name = pick(rng, NAMES7);
@@ -228,18 +228,20 @@ function spar(level: Level, rng: Rng): Draft {
   });
   const z = (k * p) / 100, end = k + z;
   const name = pick(rng, NAMES7);
-  const why = choiceBal(rng, `Die ${pc(p)} gehören zum Kapital am Anfang, nicht zum Endbetrag.`, [
-    `Man nimmt ${pc(p)} des Endbetrags als Kapital.`,
-    `Man rechnet vom Endbetrag aus, weil der Zinssatz immer auf den Betrag am Ende des Jahres angewendet wird, nicht auf den am Anfang.`,
-    `Man zieht ${pc(p)} vom Endbetrag ab, denn die Zinsen sind im Endbetrag enthalten.`,
-    `Man nimmt ${pc(p)} von ${money(end)} und zieht den Betrag ab, denn so geht es zurück.`,
-    `Man teilt den Endbetrag durch ${fmt(p)}, denn der Zinssatz ist die Zahl, die zählt.`,
-  ], (option) => option.includes("und zieht den Betrag ab")
-    ? `Prüfe es mit der Probe: ${money(r2(end - (end * p) / 100))} und dann ${pc(p)} Zinsen dazu. Kommt wieder ${money(end)} heraus?`
-    : option.includes("des Endbetrags als Kapital")
-      ? `${pc(p)} von ${money(end)} sind ${money(r2((end * p) / 100))}. Ist das schon das Kapital, das mit ${pc(p)} Zinsen auf ${money(end)} wächst?`
-    : option.startsWith("Man zieht")
-      ? `Wenn du ${pc(p)} von ${money(end)} abziehst, bekommst du ${money(r2(end * (1 - p / 100)))}. Wachsen die dann wieder auf ${money(end)}?`
+  const why = choiceBal(rng, `Weil die ${pc(p)} zum Kapital am Anfang gehören, nicht zum Endbetrag.`, [
+    "Weil die Zinsen nicht im Endbetrag stecken.",
+    `Weil die ${pc(p)} vom Endbetrag weniger sind als die Zinsen.`,
+    "Weil man statt eines Anteils immer einen festen Eurobetrag abziehen muss.",
+    "Weil der Zinssatz zum Betrag am Ende des Jahres gehört und man die Zinsen deshalb dazuzählen muss.",
+    "Weil man den Endbetrag durch den Zinssatz teilen muss, denn der Zinssatz ist die Zahl, die zählt.",
+  ], (option) => option.startsWith("Weil die Zinsen nicht")
+    ? "Woraus setzt sich das Geld zusammen, das nach einem Jahr auf dem Konto ist?"
+    : option.includes("weniger sind")
+      ? `${pc(p)} von ${money(end)} sind ${money(r2((end * p) / 100))}. Vergleiche das mit den Zinsen, die du berechnet hast.`
+    : option.startsWith("Weil man statt")
+      ? "Wer mehr anlegt, bekommt mehr Zinsen. Von welchem Betrag hängen die Zinsen also ab?"
+    : option.startsWith("Weil der Zinssatz")
+      ? "Die Bank berechnet die Zinsen, bevor der Endbetrag feststeht. Von welchem Betrag kann sie dabei ausgehen?"
       : `Das passt nicht zu Prozenten. Der Endbetrag besteht aus dem Kapital und ${pc(p)} davon.`, 4);
   return {
     intro: [text(`${name} legt Geld an. Die Bank zahlt ${pc(p)} Zinsen im Jahr. Nach einem Jahr hat ${name} ${money(end)} auf dem Konto. Das Startkapital ist nicht bekannt.`)],
@@ -288,7 +290,8 @@ function mehr100(level: Level, rng: Rng): Draft {
   const OPTIONS = ["möglich", "nicht möglich"];
   const rows: Inline[][][] = picked.map((c) => [[c.text], [selectM(OPTIONS, c.ok ? 0 : 1, () => `Prüfe es mit Zahlen. ${c.test}`)]]);
   const grid: Content = { t: "table", head: [["Aussage"], ["Das ist …"]], rows };
-  const base = retry(() => { const v = pick(rng, [20, 40, 50, 60, 80, 120, 200]); return v; });
+  // in Stufe 1 steigt der Preis um 100 %: bei 50 € wäre der neue Preis 100 € und damit gleich der Prozentzahl
+  const base = retry(() => { const v = pick(rng, [20, 40, 50, 60, 80, 120, 200]); return level === 1 && v === 50 ? null : v; });
   const p = retry(() => { const v = level === 1 ? 100 : pick(rng, [120, 150, 200, 250, 300]); return base * (1 + v / 100) === v || base === v ? null : v; });
   const steps: Step[] = [
     { ...step("Welche Aussagen sind möglich, welche nicht?", [grid],

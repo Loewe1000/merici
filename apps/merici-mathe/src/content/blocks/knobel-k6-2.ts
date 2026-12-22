@@ -403,6 +403,8 @@ function caseAddFrac(rng: Rng, mixed: boolean): Case {
     const wrongN = variant === 3 ? diffN : a + c;
     const wrongD = variant === 1 ? b + d : variant === 2 ? b : L0;
     if (wrongN === 0) return null;
+    // teilt d den Nenner b, ergeben die Fehlerarten 2 und 4 dieselbe Rechnung
+    if (!mixed && (variant === 2 || variant === 4) && L0 === b) return null;
     const wrongVal = Q(wholeWrong * wrongD + wrongN, wrongD);
     if (truth.n === wrongVal.n && truth.d === wrongVal.d) return null;
     if (truth.d === 1 || a === b || c === d) return null;
@@ -455,6 +457,7 @@ function caseSubFrac(rng: Rng): Case {
     const wn = variant === 3 ? (a * (L0 / b) + c * (L0 / d)) : a - c;
     const wd = variant === 1 ? b - d : variant === 2 ? b : L0;
     if (variant === 3 && wn >= wd) return null;
+    if ((variant === 2 || variant === 4) && L0 === b) return null;
     if (wn === 0 || wd === 0) return null;
     if (Q(wn, wd).n === truth.n && Q(wn, wd).d === truth.d) return null;
     const L = lcmN(b, d);

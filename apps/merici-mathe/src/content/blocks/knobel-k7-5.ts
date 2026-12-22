@@ -323,7 +323,7 @@ function schwerpunkt(level: Level, rng: Rng): Draft {
         ? "Die Mitte einer Seite ist M. Liegt S dort? Vergleiche die Koordinaten."
         : "Vergleiche die Koordinaten von S mit denen von A, B und C.", 4);
     steps.push(
-      { ...step("Bestimme die Mitte M der Seite BC und den Schwerpunkt S auf der Seitenhalbierenden AM.", [pairGaps("M", Ma, [B, C], "Das ist ein Eckpunkt der Seite. Gesucht ist die Mitte zwischen B und C."), pairGaps("S", S, [Ma], "Das ist die Mitte der Seite. S liegt zwei Drittel des Weges von A entfernt.")],
+      { ...step("Bestimme die Mitte M der Seite BC und den Schwerpunkt S. S liegt auf der Seitenhalbierenden AM, von A aus auf zwei Dritteln des Weges zu M.", [pairGaps("M", Ma, [B, C], "Das ist ein Eckpunkt der Seite. Gesucht ist die Mitte zwischen B und C."), pairGaps("S", S, [Ma], "Das ist die Mitte der Seite. S liegt zwei Drittel des Weges von A entfernt.")],
         "Die Mitte ist der Mittelwert. S liegt auf dem Weg von A nach M zwei Drittel von A entfernt.",
         `M = ${P(Ma)}.; Der Weg von A nach M ist (${fmt(Ma[0] - A[0])} | ${fmt(Ma[1] - A[1])}). Zwei Drittel davon führen von A = ${P(A)} nach S = ${P(S)}.`),
         hintRetry: "Teile den Weg von A nach M in drei gleiche Teile und gehe zwei Teile von A aus." },

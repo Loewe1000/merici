@@ -80,14 +80,14 @@ function simpson(level: Level, rng: Rng): Draft {
       line("Neue Gesamtquote: ", rgap(weightedPct, 0, [mr(q(...sum(winG)), "Das ist die Gesamtquote mit der alten Verteilung der Fälle.", 0)], { unit: "%", width: 3, roundSlack: 1 }))],
     "Wie viele Erfolge ergeben sich in jeder Gruppe bei den neuen Fallzahlen?", "Wie viele Erfolge ergeben sich in jeder Gruppe bei den neuen Fallzahlen, und wie viele Fälle sind es insgesamt?",
     [wl("Gleiche Gewichte", "Mit denselben Fallzahlen vergleicht man fair. Dann liegt der Sieger der Gruppen auch insgesamt vorn.", undefined, [`${fmt(winG[0][0])} : ${fmt(winG[0][1])} · ${fmt(loseG[0][1])} + ${fmt(winG[1][0])} : ${fmt(winG[1][1])} · ${fmt(loseG[1][1])} ≈ ${fmt(Math.round(weighted))}`, `${fmt(Math.round(weighted))} : ${fmt(sum(loseG)[1])} ≈ ${fmt(Math.round(weightedPct))} %`])]);
-  const reason = S("Welche Erklärung stimmt?", [pickOne(rng,
+  const reason = { ...S(`Warum liegt ${win} in beiden Gruppen vorn, insgesamt aber hinten?`, [pickOne(rng,
     `${win} hat die meisten Fälle in der Gruppe mit den niedrigen Quoten, ${lose} in der anderen.`, [
       [`${lose} hat die meisten Fälle in der Gruppe mit den niedrigen Quoten, ${win} in der anderen.`, "Prüfe die Anteile aus dem Schritt davor. Wer hat den größeren Anteil der Fälle in der Gruppe mit den niedrigen Quoten?"],
       ["Die kleinere Gruppe zählt für das Gesamtergebnis mehr als die größere.", "Es zählt umgekehrt: Je mehr Fälle eine Gruppe hat, desto stärker geht ihre Quote ein."],
       ["Prozentzahlen darf man nicht vergleichen, wenn die Gruppen verschieden groß sind.", "Prozentzahlen darf man vergleichen. Entscheidend ist, wie die Fälle auf die Gruppen verteilt sind."],
     ], 0)], `Schau auf die Anteile der Fälle in der Gruppe „${ctx.g[1]}“. Wie unterscheiden sie sich zwischen den beiden Spalten?`,
   "In welcher Gruppe sind die Quoten niedrig? Wer hat dort die meisten Fälle?",
-  [wl("Gewichte beachten", "Die Gesamtquote ist ein gewichteter Mittelwert der Gruppenquoten. Wer mehr Fälle in der schwierigen Gruppe hat, rutscht insgesamt nach unten, obwohl er in jeder Gruppe vorn liegt.")]);
+  [wl("Gewichte beachten", "Die Gesamtquote ist ein gewichteter Mittelwert der Gruppenquoten. Wer mehr Fälle in der schwierigen Gruppe hat, rutscht insgesamt nach unten, obwohl er in jeder Gruppe vorn liegt.")]), keyInstruction: "Welche Erklärung stimmt?" };
   return { steps: level === 1 ? [groupsStep, totalsStep, compareStep] : level === 2 ? [groupsStep, totalsStep, shareStep, reason] : [groupsStep, totalsStep, shareStep, weightedStep, reason] };
 }
 

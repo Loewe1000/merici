@@ -123,7 +123,7 @@ function Schmiede({ auftrag, r }: { auftrag: Auftrag; r: Runden }) {
   if (auftrag.verschieden) regeln.push("Jeder Wert nur einmal.");
   if (auftrag.verschieben !== null) regeln.push(`Höchstens ${auftrag.verschieben} Punkte bewegen.`);
   const aufgabe = auftrag.stufe === 3
-    ? "Ein Ausreißer verzerrt die Daten. Bring die Kennwerte auf die Zielwerte."
+    ? "Bewege höchstens zwei Punkte, sodass alle Kennwerte die Zielwerte haben."
     : live ? "Verschiebe die Punkte, bis alle Kennwerte die Zielwerte haben." : "Verschiebe die Punkte auf die Zielwerte. Die Kennwerte siehst du erst nach dem Prüfen, rechne vorher.";
   const hatQuartil = auftrag.ziele.some((z) => z.kennwert === "q1" || z.kennwert === "q3");
 

@@ -131,6 +131,10 @@ function ausreisser(level: Lvl, rng: () => number): Draft {
     const bad = ys[idx] + delta;
     if (Math.abs(bad) > 9) return null;
     const pts: Pt[] = xs.map((x, i) => [x, i === idx ? bad : ys[i]] as Pt);
+    // auf der Geraden müssen zwei freie Gitterpunkte für den neuen Punkt F bleiben (Stufe 4)
+    let free = 0;
+    for (let x = -9; x <= 9; x++) if (Number.isInteger(m * x + b) && Math.abs(m * x + b) <= 9 && !xs.includes(x)) free++;
+    if (free < 2) return null;
     // der Ausreißer liegt nicht auf der Geraden durch die anderen vier und ist nicht gerade der erste/letzte, damit man nicht nur an den Rändern sucht
     return { m, b, xs, pts, idx };
   });
@@ -184,7 +188,7 @@ function ausreisser(level: Lvl, rng: () => number): Draft {
       const y = m * x + b;
       if (Number.isInteger(y) && Math.abs(y) <= 9 && !xs.includes(x)) cand.push([x, y]);
     }
-    return cand.length >= 3 ? cand : null;
+    return cand.length >= 2 ? cand : null;
   });
   const [n1, n2] = sample(rng, free, 2);
   const place: GridPointGap[] = [{ gap: "gridpoint", label: "F", answer: n1, onLine: [n1, n2], awayFrom: good.map((g) => pts[g]) }];

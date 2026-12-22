@@ -125,19 +125,23 @@ function extrema(level: Level, rng: Rng) {
   const twoMsg = level === 1
     ? "Mit diesem t passt es nicht. Prüfe, wann 3x² − t = 0 zwei Lösungen hat, und wähle t mindestens so groß wie die Zahl aus Schritt 2."
     : level === 2
-      ? "Mit diesem t passt es nicht. Prüfe, wann x · (3x + 2t) = 0 zwei verschiedene Lösungen hat. Wähle t mindestens so groß wie die Zahl aus Schritt 2."
+      ? `Mit diesem t passt es nicht. Prüfe, wann x · (3x ${ms === 1 ? "+" : "−"} 2t) = 0 zwei verschiedene Lösungen hat. Wähle t mindestens so groß wie die Zahl aus Schritt 2.`
       : "Mit diesem t passt es nicht. Prüfe, wann 2x · (2x² − t) = 0 drei verschiedene Lösungen hat. Wähle t mindestens so groß wie die Zahl aus Schritt 2.";
   const noMsg = level === 1
     ? "Mit diesem t gibt es Extrempunkte. Prüfe, wann 3x² − t = 0 keine Lösung hat."
     : "Mit diesem t hat f_t′ mehr als eine Nullstelle. Prüfe, wann 2x · (2x² − t) = 0 nur eine Lösung hat.";
   const acc = level === 2 ? `x != 0 and x >= ${t0}` : `x > 0 and x >= ${t0}`;
+  const s3Zeile = (msg: string) => line("Eine Zahl ist t = ", mkGap(ex[0], acc, "t", msg), ", eine andere t = ", mkGap(ex[1], acc, "t", msg), ".");
+  const s3Inhalt = s3Zeile(twoMsg);
+  // Bei x³ − t·x² stand in der Rückmeldung früher „3x + 2t“; der Fingerabdruck der Aufgabe bleibt dabei erhalten
+  if (level === 2 && ms === -1) s3Inhalt.keyAs = [s3Zeile(twoMsg.replace("3x − 2t", "3x + 2t"))];
   const s3 = S(`Gib zwei verschiedene Zahlen t an, für die f_t ${level === 3 ? "genau drei" : "zwei"} Extrempunkte hat. Sie sollen mindestens so groß sein wie die Zahl aus Schritt 2.`,
-    [line("Eine Zahl ist t = ", mkGap(ex[0], acc, "t", twoMsg), ", eine andere t = ", mkGap(ex[1], acc, "t", twoMsg), ".")],
+    [s3Inhalt],
     "Extrempunkte liegen dort, wo f_t′ den Wert 0 hat und das Vorzeichen wechselt. Für welche t hat f_t′ so viele Nullstellen?",
     level === 1 ? "Löse 3x² − t = 0 nach x. Wann hat diese Gleichung zwei Lösungen?" : level === 2 ? "Klammere x aus f_t′ aus. Wann sind die beiden Faktoren bei verschiedenen x gleich 0?" : "Klammere 2x aus f_t′ aus. Wann hat die Klammer zwei Lösungen, die sich von 0 unterscheiden?",
     [
       wl("Nullstellen von f_t′", "Extrempunkte sind Nullstellen von f_t′ mit Vorzeichenwechsel. Die Anzahl hängt von t ab.", undefined, [`f_t′(x) = ${fam.dTxt} = 0`]),
-      wl("Bedingung an t", level === 1 ? "x² = t/3 hat zwei Lösungen, wenn t > 0 ist." : level === 2 ? "Die Lösungen sind x = 0 und x = −2t/3. Sie sind verschieden, wenn t ungleich 0 ist." : "Die Lösungen sind x = 0 und x² = t/2. Das gibt zwei weitere Lösungen, wenn t > 0 ist.", undefined, [level === 2 ? "t ≠ 0" : "t > 0"]),
+      wl("Bedingung an t", level === 1 ? "x² = t/3 hat zwei Lösungen, wenn t > 0 ist." : level === 2 ? `Die Lösungen sind x = 0 und x = ${ms === 1 ? "−" : ""}2t/3. Sie sind verschieden, wenn t ungleich 0 ist.` : "Die Lösungen sind x = 0 und x² = t/2. Das gibt zwei weitere Lösungen, wenn t > 0 ist.", undefined, [level === 2 ? "t ≠ 0" : "t > 0"]),
     ]);
 
   const s4 = S(level === 2 ? "Für welches t hat f_t keinen Extrempunkt?" : level === 3 ? "Gib eine Zahl t an, für die f_t genau einen Extrempunkt hat." : "Gib eine Zahl t an, für die f_t keinen Extrempunkt hat.",

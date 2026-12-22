@@ -174,7 +174,7 @@ function wunderbruch(level: Level, rng: Rng): Draft {
     const [rn, rd] = reduce(s.num, s.den);
     const same = isWonder(s);
     const fracGap: Inline = { frac: { num: num(rn, { width: 2 }), den: num(rd, { width: 2 }), reduce: "remark" } };
-    const verdict = selectM(["gleich", "nicht gleich"], same ? 0 : 1, () => `Kürze ${strikeText(s)} vollständig und vergleiche den Bruch mit ${s.a}/${s.b}. Stehen dort dieselben Zahlen?`);
+    const verdict = selectM(["gleich", "nicht gleich"], same ? 0 : 1, () => `Kürze ${strikeText(s)} vollständig und vergleiche den Bruch mit ${s.a}/${s.b}. Haben beide denselben Wert?`);
     verdict.mistakes = (verdict.mistakes ?? []).map((m) => ({ ...m, next: "Schreibe beide Brüche untereinander und vergleiche Zähler und Nenner." }));
     return {
       intro: [intro],
@@ -186,7 +186,7 @@ function wunderbruch(level: Level, rng: Rng): Draft {
           hintRetry: `Probiere die Teiler von ${s.num}. Welcher davon teilt auch ${s.den}?` },
         step("Vergleiche den gekürzten Bruch mit dem Ergebnis des Streichens.",
           [text(fr(s.num, s.den), " und ", fr(s.a, s.b), " sind ", verdict, ".")],
-          `Stehen im gekürzten Bruch dieselben Zahlen wie in ${s.a}/${s.b}?`,
+          `Hat der gekürzte Bruch denselben Wert wie ${s.a}/${s.b}? Kürze dafür auch ${s.a}/${s.b}, falls das geht.`,
           same ? `Beide Brüche sind ${rn}/${rd}.; Hier hat das Streichen zufällig gestimmt.` : `Gekürzt ist es ${rn}/${rd}, das Streichen ergibt aber ${s.a}/${s.b}.; Das Streichen hat den Wert verändert.`),
       ],
     };
@@ -207,7 +207,7 @@ function wunderbruch(level: Level, rng: Rng): Draft {
       steps: [{ ...step("Bei welchen Brüchen bleibt der Wert gleich, wenn man die gleiche Ziffer oben und unten streicht?",
         [pickOne],
         "Streiche bei jedem Bruch die gleiche Ziffer und kürze danach den ganzen Bruch. Sind beide Ergebnisse gleich?",
-        wonders.map((w) => `${strikeText(w)} wird nach dem Streichen zu ${w.a}/${w.b}, und gekürzt ist es ebenfalls ${strikeRedText(w)}.`).join("; ")
+        wonders.map((w) => `${strikeText(w)} wird nach dem Streichen zu ${w.a}/${w.b}. Beide Brüche sind gekürzt ${strikeRedText(w)}.`).join("; ")
           + `; Bei den anderen Brüchen ändert sich der Wert.`),
         hintRetry: "Rechne bei jedem Bruch beides: erst streichen, dann den Originalbruch kürzen. Zähle, wie viele Brüche dasselbe ergeben." }],
     };
@@ -252,9 +252,9 @@ function wunderbruch(level: Level, rng: Rng): Draft {
     steps: [
       { ...step(`Welche Ziffer fehlt? Der Bruch soll beim Streichen den Wert behalten.`,
         [text(`${shown}  wird beim Streichen der ${unknown === "x" ? box : s.x} zu  ${result}`), text(`Die Ziffer ist `, digit, ".")],
-        `Setze eine Ziffer ein, streiche und kürze den Bruch. Ist das Ergebnis dasselbe wie ${result}? Probiere die Ziffern nacheinander.`,
-        `Mit der Ziffer ${s[unknown]} ist es ${strikeText(s)}, und das Streichen ergibt ${s.a}/${s.b}.; Gekürzt ist ${strikeText(s)} ebenfalls ${strikeRedText(s)}.`),
-        hintRetry: `Der gekürzte Bruch muss ${result} sein. Teste die Ziffern von 1 an: Welcher Bruch kürzt sich zu ${result}?` },
+        `Setze eine Ziffer ein, streiche und kürze den Bruch. Hat er denselben Wert wie ${result}? Probiere die Ziffern nacheinander.`,
+        `Mit der Ziffer ${s[unknown]} ist es ${strikeText(s)}, und das Streichen ergibt ${s.a}/${s.b}.; Gekürzt sind ${strikeText(s)} und ${s.a}/${s.b} beide ${strikeRedText(s)}.`),
+        hintRetry: `Der Bruch muss denselben Wert wie ${result} haben. Teste die Ziffern von 1 an und vergleiche jedes Mal beide Brüche gekürzt.` },
       step("Gilt das Streichen gleicher Ziffern bei jedem Bruch? Welche Aussage stimmt?", [ask],
         "Suche einen Bruch, bei dem Streichen und Kürzen verschiedene Ergebnisse geben. Prüfe die Brüche in den Aussagen.",
         `Bei ${strikeText(counter)} stimmt das Streichen nicht.; Ein einziges Gegenbeispiel zeigt, dass die Regel nicht allgemein gilt.`),

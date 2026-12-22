@@ -29,6 +29,8 @@ function DetektivRundeAnsicht({ runde, r, sterne, onSparsam }: { runde: Detektiv
   const alle = mitRest(schaetz);
   const raster = runde.raster === 10 ? "Zehner" : "Fünfer";
   const gesperrt = r.wartet || r.vorbei;
+  // je Säckchen kostet nur die erste Meldung nach wenigen Versuchen kein Herz, sonst ließe sich alles durchprobieren
+  const [freiVerbraucht, setFreiVerbraucht] = useState(false);
 
   const summe = schaetz.reduce((a, b) => a + b, 0);
   const aendere = (i: number, d: number) => {
@@ -49,7 +51,9 @@ function DetektivRundeAnsicht({ runde, r, sterne, onSparsam }: { runde: Detektiv
       r.richtig(`Richtig! Im Säckchen waren: ${aufteilung}.${spar ? ` Und du hast nur ${labor.verbraucht} Versuche gebraucht. Sparsam!` : ""}`);
     } else {
       const h = detektivHinweis(runde, alle, labor.haeuf);
-      if (h.art === "info") r.info(h.text); else r.falsch(h.text);
+      if (h.art === "falsch") r.falsch(h.text);
+      else if (!freiVerbraucht) { setFreiVerbraucht(true); r.info(`${h.text} Das war dein freier Hinweis für dieses Säckchen. Die nächste falsche Meldung kostet ein Herz.`); }
+      else r.falsch(`Das stimmt noch nicht. ${h.text}`);
     }
   };
 

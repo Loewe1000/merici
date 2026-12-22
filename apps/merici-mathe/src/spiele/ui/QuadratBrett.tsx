@@ -57,7 +57,7 @@ export function QuadratBrett({ partie }: { partie: Partie<QuadratStand, QuadratZ
     ? (sieger === sitz ? { art: "gut", text: `Gewonnen! ${stand.punkte[sitz]} zu ${stand.punkte[andererSitz]} Punkten.` } : { art: "info", text: `${gross(gegner)} hat gewonnen, ${stand.punkte[andererSitz]} zu ${stand.punkte[sitz]} Punkten.` })
     : amZug !== sitz ? { art: "info", text: `${gross(gegner)} ist dran …` }
       : meldung ? { art: "falsch", text: meldung }
-        : frage ? { art: "dran", text: `Du setzt ${koord(frage.x, frage.y)}. Entsteht ein Quadrat? Dann trage seine Fläche ein, sonst lass das Feld leer.` }
+        : frage ? { art: "dran", text: `Du setzt ${koord(frage.x, frage.y)}. Entsteht ein Quadrat? Dann trage seine Fläche ein, bei mehreren Quadraten die Summe ihrer Flächen. Sonst lass das Feld leer.` }
           : { art: "dran", text: `${letzterText}Du bist dran. Tippe einen freien Punkt an.` };
 
   // Punkte-Verlauf als Rechnung: nur Züge, die ein Quadrat vollenden

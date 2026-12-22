@@ -177,6 +177,8 @@ function uhrSpiegel(level: Level, rng: Rng): Draft {
     const hh = randInt(rng, 1, 11);
     const mm = pick(rng, mins);
     if ((hh === 6 && mm === 0) || (mm === 30 && hh === 5)) return null;
+    // 11:xx im Spiegel wäre 12:xx in Wirklichkeit, beide zusammen dann 24 statt 12 Stunden
+    if (hh === 11 && mm !== 0) return null;
     return taken && taken.h === hh && taken.m === mm ? null : { h: hh, m: mm };
   });
   const { h, m } = draw();

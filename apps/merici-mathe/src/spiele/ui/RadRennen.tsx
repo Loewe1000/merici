@@ -23,7 +23,7 @@ function aufgabe(q: RadRunde): { satz: string; angaben: string } {
   if (q.stufe === 1) return { satz: "Wie oft muss sich das Rad drehen, um genau am Ziel zu stehen?", angaben: `Radius ${zahl(q.r ?? 0)} cm, Strecke ${zahl(q.s, 2)} m.` };
   if (q.stufe === 2) return { satz: "Wie groß ist der Radius des Rades?", angaben: `Das Rad dreht sich genau ${q.n}-mal und rollt dabei ${zahl(q.s, 2)} m weit.` };
   return {
-    satz: "Wie groß muss der Radius des kleinen Rades sein?",
+    satz: "Beide Räder sitzen auf einer Achse und kommen gleichzeitig an. Wie groß muss der Radius des kleinen Rades sein?",
     angaben: `Großes Rad: Radius ${zahl(q.r1 ?? 0)} cm, Bahn 1 ${zahl(q.s, 2)} m. Kleines Rad: Bahn 2 ${zahl(q.s2 ?? 0, 2)} m.`,
   };
 }

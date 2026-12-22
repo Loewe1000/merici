@@ -41,6 +41,9 @@ function gemischt(q: number, gross: Einheit, klein: Einheit): string | null {
   return `${mit(ganzText(gz), gross)} ${mit(ganzText(rest / klein.f), klein)}`;
 }
 
+/** Zeit mit Komma nur als 0,5 h und 1,5 h: alles andere hieße, Dezimalzahlen mal 60 oder 24 zu rechnen (zu schwer für Klasse 5) */
+const kommaErlaubt = (g: Groesse, text: string) => g.key !== "Z" || !text.includes(",") || text === `0,5${NBSP}h` || text === `1,5${NBSP}h`;
+
 type Form = "ganzGross" | "komma" | "klein" | "gemischt";
 
 interface Wahl { g: Groesse; gross: Einheit; klein: Einheit; q: number; gz: number; rest: number }
@@ -68,7 +71,7 @@ function formen(w: Wahl): Partial<Record<Form, string>> {
   const kl = einfach(g, q, klein);
   if (kl && !kl.includes(",")) out.klein = kl;
   if (q % gross.f === 0) { const t = einfach(g, q, gross); if (t && !t.includes(",")) out.ganzGross = t; }
-  else { const t = einfach(g, q, gross); if (t && t.includes(",")) out.komma = t; const gm = gemischt(q, gross, klein); if (gm && g.gemischt.some(([a, b]) => a === gross.n && b === klein.n)) out.gemischt = gm; }
+  else { const t = einfach(g, q, gross); if (t && t.includes(",") && kommaErlaubt(g, t)) out.komma = t; const gm = gemischt(q, gross, klein); if (gm && g.gemischt.some(([a, b]) => a === gross.n && b === klein.n)) out.gemischt = gm; }
   return out;
 }
 
@@ -76,7 +79,7 @@ function formen(w: Wahl): Partial<Record<Form, string>> {
 function ablenkerFuer(w: Wahl): Haelfte[] {
   const { g, gross, klein, q } = w;
   const out: Haelfte[] = [];
-  const add = (text: string | null, qq: number, grund?: string) => { if (text && qq > 0) out.push({ text, wert: wertVon(g, qq), grund }); };
+  const add = (text: string | null, qq: number, grund?: string) => { if (text && qq > 0 && kommaErlaubt(g, text)) out.push({ text, wert: wertVon(g, qq), grund }); };
   const ZEHN = "Prüfe das Komma und die Nullen beim Umrechnen.";
   for (const mal of [10, 100, 0.1, 0.01]) {
     const qq = q * mal;

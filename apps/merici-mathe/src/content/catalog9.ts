@@ -841,7 +841,7 @@ export const klasse9: Book = {
             {
               "id": "spiel-schraege-quadrate",
               "title": "Spiel: Schräge Quadrate",
-              "description": "Auf dem Gitter abwechselnd Punkte setzen. Wer ein Quadrat aus vier eigenen Punkten vollendet (auch schräg), bekommt so viele Punkte wie Kästchen. Das Kind erkennt das Quadrat selbst, rechnet die Fläche a² + b² aus und trägt sie ein, sonst (auch bei nicht gemeldetem Quadrat) verfallen die Punkte; danach zeigt die App die Seitenlänge √(a² + b²). Wer anfängt, hat einen Vorteil.",
+              "description": "Auf dem Gitter abwechselnd Punkte setzen. Wer ein Quadrat aus vier eigenen Punkten vollendet (auch schräg), bekommt so viele Punkte wie Kästchen. Das Kind erkennt das Quadrat selbst, rechnet die Fläche a² + b² aus und trägt sie ein (bei mehreren Quadraten die Summe der Flächen), sonst (auch bei nicht gemeldetem Quadrat) verfallen die Punkte; danach zeigt die App die Seitenlänge √(a² + b²). Wer anfängt, hat einen Vorteil.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Gitterpunkt antippen), gegen die App oder zu zweit an zwei Tablets",

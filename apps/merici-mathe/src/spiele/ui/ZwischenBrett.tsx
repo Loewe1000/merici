@@ -110,8 +110,8 @@ function Entdeckung({ stand, ichGewonnen }: { stand: DuellStand; ichGewonnen: bo
         <>
           <p className="spiel-antwort ja">Genau.</p>
           <p className="spiel-antwort">
-            Wer anfängt, nennt einen Bruch. Links und rechts bleibt dann je eine gerade Anzahl. Der Gegner kann nur in eine Seite mit gerader Anzahl ziehen.
-            Danach bleibt auf einer Seite eine ungerade Anzahl übrig. Dann bleiben links und rechts wieder gerade Anzahlen.
+            Wer anfängt, kann den Bruch so wählen, dass links und rechts je eine gerade Anzahl bleibt. Der Gegner kann nur in eine Seite mit gerader Anzahl ziehen.
+            Danach bleibt auf einer Seite eine ungerade Anzahl übrig. Dann kannst du wieder so wählen, dass beide Seiten gerade sind.
             {ichGewonnen ? " Zähle auch beim nächsten Spiel nach jedem Zug nach." : " Beim nächsten Mal zählst du nach jedem Zug nach."}
           </p>
           <p>Und wenn es für den Nenner gar keine Grenze gäbe? Was würde dann mit dem Spiel passieren?</p>

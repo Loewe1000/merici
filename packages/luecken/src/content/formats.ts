@@ -1224,7 +1224,7 @@ function checkVecGroup(
     const fields = fieldsOf(group.v);
     const v = readVec(fields);
     if (!v) return;
-    const verdict = vecRuleVerdict(v, group);
+    const verdict = vecRuleVerdict(group.fest ? [...rvFrom(group.fest), ...v] : v, group);
     if (verdict) setAll(fields, verdict); else ok(fields);
     return;
   }

@@ -15,7 +15,7 @@ export const KL11_SPIELE: SpielAnmeldung[] = [
       stufen: {
         1: "Fünf Punkte, Ziele für Mittelwert, Median und Spannweite, live sichtbar.",
         2: "Sieben verschiedene Werte, unteres Quartil, Kennwerte nur beim Prüfen (sechsmal).",
-        3: "Ein Ausreißer: Sage voraus, was sich ändert, bewege zwei Punkte, vier Prüfungen.",
+        3: "Sage voraus, was sich ändert, bewege höchstens zwei Punkte, vier Prüfungen.",
       },
       ziel: "Löse drei Aufträge, wobei du in Stufe 2 und 3 nur begrenzt prüfen darfst.",
       anleitung: "Tippe einen Punkt an und schiebe ihn mit den Knöpfen. Du kannst auch eine Stelle auf dem Strahl antippen.",

@@ -326,15 +326,15 @@ function balkenAufgabe(z: Zufall, seed: number, stufe: Level): AufgabeS {
   const andere: { wert: Wert; hinweis: string }[] =
     wert === 8
       ? [
-          { wert: 4, hinweis: "Viertelnoten haben keinen Balken. Hier verbindet ein Balken die Hälse." },
+          { wert: 4, hinweis: "Viertelnoten haben keinen Balken. Hier verbinden Balken die Hälse." },
           // Sechzehntel erst ab Stufe 3, vorher die ganze Note
           stufe >= 3
-            ? { wert: 16, hinweis: "Sechzehntelnoten haben zwei Balken. Zähle die Balken noch einmal." }
+            ? { wert: 16, hinweis: "Bei Sechzehntelnoten liegen zwei Balken übereinander. Zähle noch einmal, wie viele Balken hier übereinander liegen." }
             : { wert: 1, hinweis: "Ganze Noten haben einen hohlen Kopf und keinen Hals. Hier sind die Köpfe gefüllt." },
           { wert: 2, hinweis: "Halbe Noten haben einen hohlen Kopf. Hier sind die Köpfe gefüllt." },
         ]
       : [
-          { wert: 8, hinweis: "Achtelnoten haben einen Balken. Zähle die Balken noch einmal." },
+          { wert: 8, hinweis: "Bei Achtelnoten liegt nur ein Balken. Zähle noch einmal, wie viele Balken hier übereinander liegen." },
           { wert: 4, hinweis: "Viertelnoten haben keinen Balken. Hier verbinden Balken die Hälse." },
           { wert: 2, hinweis: "Halbe Noten haben einen hohlen Kopf. Hier sind die Köpfe gefüllt." },
         ];
@@ -349,10 +349,10 @@ function balkenAufgabe(z: Zufall, seed: number, stufe: Level): AufgabeS {
     auftrag: "Wie heißen diese Noten?",
     tipps: [
       "Mehrere kurze Noten hängen oft an einem Balken statt an einzelnen Fähnchen.",
-      "Jedes Fähnchen wird zu einem Balken. Zähle, wie viele Balken die Noten verbinden.",
+      "Jedes Fähnchen wird zu einem Balken. Zähle, wie viele Balken übereinander liegen.",
       "Jeder Balken zählt wie ein Fähnchen. Ein Fähnchen macht aus der Viertelnote eine Achtelnote.",
     ],
-    erklaerung: `Die Noten hängen an ${wert === 8 ? "einem Balken" : "zwei Balken"}. Es sind ${ziel}.`,
+    erklaerung: `Jede Note hängt an ${wert === 8 ? "einem einfachen Balken" : "zwei Balken übereinander"}. Es sind ${ziel}.`,
     reiz: { art: "rhythmus", elemente },
     optionen,
     richtig,

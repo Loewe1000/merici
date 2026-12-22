@@ -100,7 +100,9 @@ function fehlendeZiffer(level: Level, rng: Rng): Draft {
     const step2 = stp(`Woran erkennst du, dass eine Zahl durch ${m1} und durch ${m2} teilbar ist?`, [choiceK(rng, right, [
       w3(`Es genügt, dass die Regel für ${m1} oder die für ${m2} erfüllt ist, die andere ist egal.`, "Es müssen beide Regeln stimmen.", "Mit nur einer Regel ist die Zahl höchstens durch eine der beiden Zahlen teilbar.", `Prüfe eine Zahl, bei der nur eine der beiden Regeln stimmt. Ist sie durch ${L} teilbar?`, "Beide Regeln müssen stimmen.", "oder statt und"),
       w3(`Die Quersumme der Zahl muss durch ${L} teilbar sein, dann gelten beide Regeln zugleich.`, "Das ist keine der Regeln.", `Eine Quersummenregel gibt es nur für 3 und 9. Für ${L} hilft sie nicht.`, "Welche Regeln kennst du für Endziffer, Quersumme und letzte Ziffern?", "Quersumme gibt es nur für 3 und 9.", "Quersumme verwechselt"),
-      w3(`Nur die Endziffer der Zahl entscheidet, die übrigen Ziffern der Zahl sind für die Teilbarkeit gar nicht wichtig.`, "Das stimmt nur für manche Regeln.", "Bei Regeln für 3, 4 oder 9 zählen auch die anderen Ziffern. Nur bei 2, 5 und 10 reicht die Endziffer.", "Prüfe an deinen Zahlen aus Schritt 1, ob die Endziffer allein reicht.", "Nicht nur die Endziffer zählt.", "nur Endziffer"),
+      // bei 2 und 5 reicht die Endziffer wirklich, darum dort eine andere falsche Aussage
+      m1 === 2 && m2 === 5 ? w3("Nur die erste Ziffer der Zahl entscheidet, die übrigen Ziffern der Zahl sind für die Teilbarkeit gar nicht wichtig.", "Die erste Ziffer sagt nichts über die Teilbarkeit.", "Die Regeln für 2 und für 5 schauen auf die Endziffer, nicht auf die erste Ziffer.", "Prüfe an deinen Zahlen aus Schritt 1, welche Ziffer bei allen ähnlich ist.", "Die erste Ziffer entscheidet nicht.", "erste Ziffer")
+        : w3(`Nur die Endziffer der Zahl entscheidet, die übrigen Ziffern der Zahl sind für die Teilbarkeit gar nicht wichtig.`, "Das stimmt nur für manche Regeln.", "Bei Regeln für 3, 4 oder 9 zählen auch die anderen Ziffern. Nur bei 2, 5 und 10 reicht die Endziffer.", "Prüfe an deinen Zahlen aus Schritt 1, ob die Endziffer allein reicht.", "Nicht nur die Endziffer zählt.", "nur Endziffer"),
     ])],
       "Prüfe die Aussagen an einer deiner Zahlen aus Schritt 1.", "Probiere bei jeder Aussage, ob eine Zahl aus Schritt 1 sie erfüllt. Welche Aussage stimmt wirklich für alle?",
       right, [wl("Prüfen", "Probiere jede Aussage an den Zahlen aus Schritt 1."), wl("Ergebnis", right)]);
@@ -172,7 +174,7 @@ function zahlenRaetsel(level: Level, rng: Rng): Draft {
     return out;
   };
   const makeStep = (used: Set<number>) => {
-    const found = retry(() => {
+    const attempt = () => {
       const n = randInt(rng, 12, bound - 1);
       if (used.has(n)) return null;
       const pool = mkClues(n);
@@ -186,6 +188,11 @@ function zahlenRaetsel(level: Level, rng: Rng): Draft {
         if (universe.filter((x) => rest.every((c) => c.holds(x))).length === 1) return null;
       }
       return { n, chosen };
+    };
+    // bei großen Grenzen reichen 500 Versuche nicht immer: je Runde mehrere Versuche
+    const found = retry(() => {
+      for (let i = 0; i < 40; i++) { const out = attempt(); if (out) return out; }
+      return null;
     });
     used.add(found.n);
     const { n, chosen } = found;

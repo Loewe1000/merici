@@ -105,7 +105,7 @@ function Entdeckung({ stand, gegner }: { stand: ZaehlStand; gegner: string }) {
           <ul className="zs-rechnungen">
             {gewinn.slice(0, 3).map((g) => <li key={g}>{g} : {m} = {Math.floor(g / m)} Rest {g % m}</li>)}
           </ul>
-          <p>{gross(gegner)} sagt {g1} und zählt dann {a} dazu. Wie viel zählst du dazu, damit du wieder auf einer markierten Zahl landest?</p>
+          <p>Du sagst {g1}. {gross(gegner)} zählt dann {a} dazu. Wie viel zählst du dazu, damit du wieder auf einer markierten Zahl landest?</p>
           <div className="zs-antworten" role="group" aria-label="Zahl wählen">
             {antworten2.map((s) => (
               <button key={s} type="button" className={antwort2 === s ? (s === richtig2 ? "richtig" : "falsch") : ""} onClick={() => setAntwort2(s)}>{s}</button>

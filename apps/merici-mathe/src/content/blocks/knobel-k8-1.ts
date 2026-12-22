@@ -384,7 +384,7 @@ function aufholjagd(level: 1 | 2 | 3, rng: () => number): Draft {
       `Je größer der Vorsprung, desto später holt ${n2} ein.; Soll die Fahrzeit ${f > 1 ? "länger" : "kürzer"} werden, muss der Vorsprung ${f > 1 ? "größer" : "kleiner"} sein.`,
     ));
     steps.push(st(
-      `Rechne nach: Wie viel Vorsprung braucht ${n1}, damit ${n2} sie nach ${fmt(t * f)} Stunden einholt?`,
+      `Rechne nach: Wie viel Vorsprung braucht ${n1}, damit ${n2} ${n1} nach ${fmt(t * f)} Stunden einholt?`,
       [text(`${n1} braucht `, sgap(hNew, { width: 5, decimal: true, signed: false, unit: "h", mistakes: [mk(h, "Das ist der Vorsprung von eben. Stelle die Gleichung mit der neuen Fahrzeit auf.")] }), " Vorsprung.")],
       "Welche Gleichung gilt, wenn beide am Einholort gleich weit gefahren sind? Welche Größe ist jetzt unbekannt?",
       `Welche Zahl setzt du jetzt für t ein, und welche Größe löst du auf?`,
