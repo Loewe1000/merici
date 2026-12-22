@@ -96,7 +96,7 @@ export const turtleMusterTasks = worldTasks("turtle", "welt-turtle-muster", [
       misconception:
         "Eine Variable zeigt nach der Schleife die zuletzt gezeichnete Seitenlänge",
     },
-    requirements: { types: ["repeat", "set"] },
+    requirements: { types: ["repeat", "set"], tragend: ["variable", "change"] },
   },
   {
     id: "turtle-treppe-wachsend",
@@ -128,7 +128,7 @@ export const turtleMusterTasks = worldTasks("turtle", "welt-turtle-muster", [
         "„Bis vor 6“ heißt: Die 6 selbst wird nicht mehr erreicht. Bei 1 beginnt es, also laufen 1, 2, 3, 4 und 5.",
       misconception: "Die Endzahl einer Zählschleife gehört mit zur Schleife",
     },
-    requirements: { types: ["for"] },
+    requirements: { types: ["for"], tragend: ["for"] },
   },
   {
     id: "turtle-blume",
@@ -237,7 +237,7 @@ export const turtleMusterTasks = worldTasks("turtle", "welt-turtle-muster", [
         "Die Bedingung „Stift unten?“ ist falsch, wenn der Stift oben ist. Dann läuft der Sonst-Zweig und senkt ihn. So wechselt der Stift mit jedem Durchlauf seinen Zustand.",
       misconception: "Der Sonst-Zweig läuft immer zusätzlich zum Dann-Zweig",
     },
-    requirements: { types: ["repeat", "if"] },
+    requirements: { types: ["repeat", "if"], tragend: ["if"] },
     maxBlocks: 8,
   },
   {
@@ -257,22 +257,22 @@ export const turtleMusterTasks = worldTasks("turtle", "welt-turtle-muster", [
     tips: [
       "Eine Bedingung führt je nach Lage den einen oder den anderen Zweig aus. Der Rest bei der Division durch 2 ist 0, wenn i gerade ist, und 1, wenn i ungerade ist.",
       "Wähle die Stiftfarbe mit „wenn … dann … sonst“ vor dem Zeichnen des Strahls.",
-      "Wenn i mod 2 gleich 0 ist, rot, sonst blau. Dann gehen, zurückgehen und um 45 Grad drehen.",
+      "Wenn der Rest von i durch 2 gleich 0 ist, rot, sonst blau. Dann gehen, zurückgehen und um 45 Grad drehen.",
     ],
     check: {
       prompt:
-        "Welche Strahlen sind rot, wenn die Bedingung „i mod 2 gleich 0“ heißt und i von 0 bis 7 läuft?",
+        "Welche Strahlen sind rot, wenn die Bedingung „der Rest von i durch 2 gleich 0“ heißt und i von 0 bis 7 läuft?",
       answer:
         "Der erste, dritte, fünfte und siebte, denn dort ist i gleich 0, 2, 4 und 6.",
       distractors: [
         "Der zweite, vierte, sechste und achte, denn dort ist i gerade und größer als 0.",
-        "Nur der erste, denn i mod 2 gleich 0 trifft nur beim Start zu und danach nicht mehr.",
+        "Nur der erste, denn der Rest von i durch 2 ist nur beim Start gleich 0 und danach nicht.",
       ],
       explanation:
         "Die Zählung beginnt bei 0. Der erste Strahl hat i gleich 0, der zweite i gleich 1 und so weiter. Gerade Werte von i gehören zum ersten, dritten, fünften und siebten Strahl.",
       misconception: "Die Zählvariable beginnt beim ersten Durchlauf mit 1",
     },
-    requirements: { types: ["for", "if"] },
+    requirements: { types: ["for", "if"], tragend: ["for", "if"] },
   },
   {
     id: "turtle-dreiecksspirale-fehler",
@@ -307,7 +307,7 @@ export const turtleMusterTasks = worldTasks("turtle", "welt-turtle-muster", [
         "Nur laenge wird in jeder Runde um 6 erhöht. Der Drehwinkel ist eine feste Zahl in der Schleife und bleibt gleich.",
       misconception: "Alle Zahlen in einer Schleife ändern sich mit",
     },
-    requirements: { types: ["repeat", "set"] },
+    requirements: { types: ["repeat", "set"], tragend: ["variable", "change"] },
   },
   {
     id: "turtle-spirale-solange",
@@ -339,7 +339,7 @@ export const turtleMusterTasks = worldTasks("turtle", "welt-turtle-muster", [
         "Die Bedingung wird vor jedem Durchlauf geprüft. Die Länge wächst um 8 pro Runde, bis sie nicht mehr kleiner als 110 ist. Die Zahl der Durchläufe ergibt sich daraus.",
       misconception: "Die Zahl in der Bedingung ist die Anzahl der Durchläufe",
     },
-    requirements: { types: ["while", "set"] },
+    requirements: { types: ["while", "set"], tragend: ["while"] },
   },
   {
     id: "turtle-farbrosette",
@@ -369,7 +369,7 @@ export const turtleMusterTasks = worldTasks("turtle", "welt-turtle-muster", [
     tips: [
       "Die Aufgabe ähnelt der Blume. Neu ist der Farbwechsel nach geradem und ungeradem Zählwert.",
       "Die Farbe bleibt gesetzt, bis du eine neue wählst. Wähle sie also vor der inneren Schleife.",
-      "Äußere Schleife mit i: Farbe nach i mod 2 wählen, ein Sechseck zeichnen, um 60 Grad weiterdrehen.",
+      "Äußere Schleife mit i: Farbe nach dem Rest von i durch 2 wählen, ein Sechseck zeichnen, um 60 Grad weiterdrehen.",
     ],
     check: {
       prompt: "Warum steht der Farbwechsel vor der inneren Schleife?",

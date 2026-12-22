@@ -38,6 +38,31 @@ const sceneZ = (y: number) => -y;
 const LINE_W = 2.6;
 const LINE_H = 1.6;
 const TARGET_H = 0.5;
+const AXIS = "#b7bdc8";
+/** Zielstriche: deckend mit dem Papier gemischt (etwa 60 %), damit sie vor den eigenen Linien gezeichnet werden. */
+const targetColour = (colour: string) =>
+  new THREE.Color("#fbfaf5").lerp(new THREE.Color(colour), 0.6);
+
+/** Blendet Zahlenschilder aus, die nicht vollständig im Ausschnitt liegen. */
+function hideClippedLabels(labels: THREE.Mesh[], camera: THREE.Camera): boolean {
+  let changed = false;
+  camera.updateMatrixWorld();
+  for (const label of labels) {
+    const { width, height } = (label.geometry as THREE.PlaneGeometry).parameters;
+    const visible = [-1, 1].every((sx) =>
+      [-1, 1].every((sz) => {
+        // Der Text füllt nicht die ganze Fläche, darum zählt nur der mittlere Teil.
+        tmpPos.set(label.position.x + sx * width * 0.3, label.position.y, label.position.z + sz * height * 0.4).project(camera);
+        return Math.abs(tmpPos.x) <= 1 && Math.abs(tmpPos.y) <= 1;
+      }),
+    );
+    if (label.visible !== visible) {
+      label.visible = visible;
+      changed = true;
+    }
+  }
+  return changed;
+}
 const VIEW = new THREE.Vector3(0, 1.5, 0.7);
 const colourOf = (name?: string) =>
   TURTLE_COLOURS[name ?? "black"] ?? TURTLE_COLOURS.black;
@@ -237,9 +262,9 @@ export default function TurtleView(props: UniverseViewProps) {
     grid(10, "#eceff4");
     grid(50, "#cfd8e8");
     // Axes with arrow heads and names.
-    const axis = material("#96b3df");
-    scene.add(mesh(new THREE.BoxGeometry(size, 0.3, 1.2), axis, [0, 0.15, 0]));
-    scene.add(mesh(new THREE.BoxGeometry(1.2, 0.3, size), axis, [0, 0.15, 0]));
+    const axis = material(AXIS);
+    scene.add(mesh(new THREE.BoxGeometry(size, 0.3, 0.7), axis, [0, 0.15, 0]));
+    scene.add(mesh(new THREE.BoxGeometry(0.7, 0.3, size), axis, [0, 0.15, 0]));
     const arrowX = mesh(new THREE.ConeGeometry(3, 8, 8), axis, [
       HALF + 6,
       0.5,
@@ -253,12 +278,13 @@ export default function TurtleView(props: UniverseViewProps) {
     ]);
     arrowY.rotation.x = -Math.PI / 2;
     scene.add(arrowX, arrowY);
-    const nameX = flatLabel("x", 14, 14, "#27509b");
+    const nameX = flatLabel("x", 14, 14);
     nameX.position.set(HALF + 16, 0.1, 12);
-    const nameY = flatLabel("y", 14, 14, "#27509b");
+    const nameY = flatLabel("y", 14, 14);
     nameY.position.set(14, 0.1, -HALF - 14);
     scene.add(nameX, nameY);
     // Number labels every 50 on both axes.
+    const labels: THREE.Mesh[] = [];
     for (let v = -HALF; v <= HALF; v += 50) {
       if (!v) continue;
       const lx = flatLabel(String(v), 28, 12);
@@ -266,10 +292,12 @@ export default function TurtleView(props: UniverseViewProps) {
       const ly = flatLabel(String(v), 28, 12);
       ly.position.set(-17, 0.1, sceneZ(v));
       scene.add(lx, ly);
+      labels.push(lx, ly);
     }
     const zero = flatLabel("0", 12, 12);
     zero.position.set(-8, 0.1, 9);
     scene.add(zero);
+    labels.push(zero);
 
     // Zaun: grauer Rahmen mit Pfosten.
     if (setup.fence !== undefined) {
@@ -313,11 +341,7 @@ export default function TurtleView(props: UniverseViewProps) {
     if (dashes.length) {
       const goal = new THREE.InstancedMesh(
         boxGeo,
-        material("#ffffff", {
-          transparent: true,
-          opacity: 0.42,
-          depthWrite: false,
-        }),
+        material("#ffffff", { depthWrite: false }),
         dashes.length,
       );
       dashes.forEach(({ s, t0, t1 }, i) => {
@@ -339,12 +363,14 @@ export default function TurtleView(props: UniverseViewProps) {
         );
         goal.setColorAt(
           i,
-          tmpColour.set(coloured ? colourOf(s.colour) : "#27509b"),
+          targetColour(coloured ? colourOf(s.colour) : "#27509b"),
         );
       });
+      // Wie die eigenen Linien über der Figur: Die Schildkröte verdeckt die Vorlage nicht.
+      (goal.material as THREE.Material).depthTest = false;
       goal.frustumCulled = false;
       goal.receiveShadow = true;
-      goal.renderOrder = 1;
+      goal.renderOrder = 4;
       scene.add(goal);
     }
 
@@ -390,30 +416,34 @@ export default function TurtleView(props: UniverseViewProps) {
       lift: 0,
     };
     shown.current = null;
-    // Maßstab nach Fläche und Zoom: Panzer etwa 170 px breit (mindestens so, dass der Reiter 50 bis 70 px misst), nie über
-    // ein knappes Drittel der kleineren Kantenlänge, nie kleiner als das Modell.
+    // Maßstab nach Fläche und Zoom: Panzer etwa 100 px breit, nie über ein Fünftel der kleineren Kantenlänge,
+    // nie kleiner als das Modell.
     const sizeTurtle = () => {
       const w = world.current;
       const cam = stage.camera as THREE.OrthographicCamera;
       const el = stage.renderer.domElement;
       if (!w || !el.clientHeight || !(cam.top - cam.bottom)) return;
       const perUnit = (el.clientHeight * cam.zoom) / (cam.top - cam.bottom);
-      const wanted = Math.min(170, 0.3 * Math.min(el.clientWidth, el.clientHeight));
+      const wanted = Math.min(100, 0.2 * Math.min(el.clientWidth, el.clientHeight));
       const k = Math.max(1, Math.min(3.6, wanted / (14.8 * perUnit)));
       if (Math.abs(k - w.size) < 0.02) return;
       w.size = k;
       w.turtle.group.scale.setScalar(k);
       stage.render();
     };
-    stage.controls.addEventListener("change", sizeTurtle);
-    const sizeObserver = new ResizeObserver(sizeTurtle);
+    const adjust = () => {
+      sizeTurtle();
+      if (hideClippedLabels(labels, stage.camera)) stage.render();
+    };
+    stage.controls.addEventListener("change", adjust);
+    const sizeObserver = new ResizeObserver(adjust);
     sizeObserver.observe(element);
-    sizeTurtle();
+    adjust();
     stage.render();
     onReady?.(true);
     return () => {
       sizeObserver.disconnect();
-      stage.controls.removeEventListener("change", sizeTurtle);
+      stage.controls.removeEventListener("change", adjust);
       world.current = null;
       rider.figur.dispose();
       stage.dispose();

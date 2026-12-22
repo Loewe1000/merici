@@ -210,7 +210,7 @@ const worldChapters: Omit<Chapter, "number">[] = [
     universe: "turtle",
     title: "Figuren mit der Schildkröte",
     description:
-      "Die Schildkröte zieht Linien. Aus Strecken, Winkeln und Wiederholungen werden regelmäßige Vielecke und Sterne.",
+      "Die Schildkröte zieht Linien. Aus Strecken, Winkeln und Wiederholungen werden Figuren und regelmäßige Vielecke.",
     concepts: ["Sequenz", "Winkel", "Wiederholung", "Vieleck"],
   },
   {
@@ -219,8 +219,8 @@ const worldChapters: Omit<Chapter, "number">[] = [
     universe: "turtle",
     title: "Eigene Befehle mit Parametern",
     description:
-      "Ein Befehl „vieleck(n, seite)“ zeichnet viele Figuren: Unterprogramme, Parameter und Zerlegung.",
-    concepts: ["Unterprogramm", "Parameter", "Zerlegung", "Wiederverwendung"],
+      "Ein Befehl „vieleck(n, seite)“ zeichnet viele Figuren: Unterprogramme und Parameter.",
+    concepts: ["Unterprogramm", "Parameter", "Wiederverwendung"],
   },
   {
     id: "welt-turtle-muster",

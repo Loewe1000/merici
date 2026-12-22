@@ -170,7 +170,6 @@ test("Mutanten: jede veränderte Zahl und jede gestrichene Zeile scheitert (bis 
     "turtle-zwei-pfosten: 4 -> 5 an Stelle 15",
     "turtle-sechseck-luecken: 6 -> 7 an Stelle 15",
     "turtle-quadrat-wunsch: 4 -> 5 an Stelle 30",
-    "turtle-rechteck-eingaben: 2 -> 3 an Stelle 46",
   ]);
 });
 
@@ -195,6 +194,8 @@ test("Typische Fehlprogramme: falsche Richtung, vertauschte Zahlen, feste Antwor
     "turtle-quadrat-wunsch": ["read()\nfor _ in range(4):\n    forward(80)\n    turn_right(90)\n".replace("read()", "seite = read()")],
     "turtle-rechteck-eingaben": [
       "hoehe = read()\nbreite = read()\nfor _ in range(2):\n    forward(breite)\n    turn_right(90)\n    forward(hoehe)\n    turn_right(90)\n",
+      // ausgeschrieben ohne die letzte Drehung: schaut am Ende nicht nach oben
+      "hoehe = read()\nbreite = read()\nforward(hoehe)\nturn_right(90)\nforward(breite)\nturn_right(90)\nforward(hoehe)\nturn_right(90)\nforward(breite)\n",
     ],
     "turtle-vieleck-wunsch": [
       "ecken = read()\nseite = read()\nfor _ in range(ecken):\n    forward(seite)\n    turn_right(90)\n",

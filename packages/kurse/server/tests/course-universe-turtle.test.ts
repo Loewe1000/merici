@@ -173,7 +173,8 @@ test("turtle: stats report lines and direction", () => {
   turtle.run(state, "forward", [80], setup);
   turtle.run(state, "turnRight", [90], setup);
   const stats = turtle.stats!(state, setup);
-  assert.equal(stats[0].value, "1 von 4");
+  assert.equal(stats[0].label, "Zielfigur");
+  assert.equal(stats[0].value, "25 %");
   assert.equal(stats[1].value, "90°");
 });
 
