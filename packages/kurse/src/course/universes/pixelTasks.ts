@@ -490,7 +490,7 @@ export const pixelMuster = worldTasks("pixel", "welt-pixel", weave([
     tips: [
       "Die Meldung nennt den Rand, an dem der Roboter stehen bleibt. Danach wollte er noch einen Schritt weiter.",
       "Jede Seite hat ein Feld mehr, als der Roboter Schritte braucht. Prüfe die Anzahl in jeder der vier Schleifen.",
-      "Verkleinere in jeder Schleife die Anzahl um 1. Dann malt jede Seite bis kurz vor die nächste Ecke.",
+      "Zähle für die obere Seite die Schritte von Ecke zu Ecke und vergleiche sie mit der Zahl in der Schleife. Prüfe die anderen drei Seiten genauso.",
     ],
     check: {
       prompt:
@@ -803,6 +803,10 @@ bumpVersions(pixelMuster, {
   "pixel-erster-strich": 2,
   "pixel-bilderrahmen": 2,
   "pixel-quadrate-reihe": 2,
+  "pixel-zaun": 2,
+  "pixel-plus-funktion": 2,
+  "pixel-balken-funktion": 2,
+  "pixel-rechtecke": 2,
 });
 
 /** Kapitel „Koordinaten und Bedingungen“: Spalte und Zeile entscheiden über die Farbe. */
@@ -833,7 +837,7 @@ export const pixelBedingt = worldTasks("pixel", "welt-pixel-bedingt", weave([
     tips: [
       "Der Roboter besucht jedes Feld genau einmal. Entscheide dort für jedes Feld, ob es gemalt wird.",
       "Der Sensor „Feld ist markiert“ ist wahr oder falsch. Die Bedingung führt ihre Befehle nur aus, wenn er wahr ist.",
-      "Setze in die Wiederholung vor „zum nächsten Feld“ den Block „wenn … dann“. Als Bedingung nimmst du „Feld ist markiert“.",
+      "Setze in die Wiederholung vor „zum nächsten Feld“ den Block „wenn … dann“. Welcher Sensor gehört in die Bedingung, und was soll dann passieren?",
     ],
     check: {
       prompt:
@@ -847,6 +851,7 @@ export const pixelBedingt = worldTasks("pixel", "welt-pixel-bedingt", weave([
         "Der Sensor liefert für jedes Feld wahr oder falsch. Bei falsch werden die Befehle der Bedingung übersprungen, und das Feld bleibt leer. Der Roboter besucht trotzdem jedes Feld.",
       misconception: "Eine Bedingung führt ihre Befehle bei jedem Feld aus",
     },
+    maxBlocks: 5,
     requirements: { types: ["repeat", "if"] },
   },
 
@@ -855,18 +860,23 @@ export const pixelBedingt = worldTasks("pixel", "welt-pixel-bedingt", weave([
     title: "Die Diagonale",
     subtitle: "Spalte gleich Zeile",
     description:
-      "Male die Diagonale von oben links nach unten rechts rot: alle Felder, bei denen Spalte und Zeile dieselbe Nummer haben. Die Leinwand ist 5 Felder breit und 5 hoch. Der Roboter fährt schon Zeile für Zeile über die Leinwand. Ergänze, wann er malt. Die Sensoren „Spalte“ und „Zeile“ liefern die Nummern des Feldes: Ganz links ist Spalte 0, ganz oben Zeile 0.",
+      "Male die Diagonale von oben links nach unten rechts rot: alle Felder, bei denen Spalte und Zeile dieselbe Nummer haben (ganz links und ganz oben ist es die 0). Der Roboter fährt schon mit „zum nächsten Feld“ über alle 25 Felder. Ergänze, wann er malt.",
     concept: "Bedingung mit Vergleich zweier Sensorwerte",
     difficulty: 2,
     setups: setups(canvas("diagonal", "red", 5, 5)),
-    available: scaffoldBlocks(),
-    starter: withBody(""),
-    solution: withBody('if column() == row():\n    paint("red")\n'),
+    available: [...scaffoldBlocks(), "nextField"],
+    starter: py("for _ in range(25):", "    next_field()"),
+    solution: py(
+      "for _ in range(25):",
+      "    if column() == row():",
+      '        paint("red")',
+      "    next_field()",
+    ),
     hint: "Welche Felder haben in Spalte und Zeile dieselbe Nummer?",
     tips: [
       "Schreibe ein paar Felder der Diagonale auf: Spalte und Zeile, zum Beispiel (0, 0) und (1, 1).",
       "Vergleiche die beiden Sensorwerte „Spalte“ und „Zeile“ miteinander.",
-      "Wenn „Spalte“ gleich „Zeile“ ist, male das Feld rot.",
+      "Setze in die Wiederholung vor „zum nächsten Feld“ den Block „wenn … dann“ mit „Feld malen in rot“. Welche zwei Sensorwerte vergleichst du in der Bedingung?",
     ],
     check: {
       prompt:
@@ -881,6 +891,7 @@ export const pixelBedingt = worldTasks("pixel", "welt-pixel-bedingt", weave([
       misconception:
         "Gemalt wird an jedem Feld, an dem die Bedingung geprüft wird",
     },
+    maxBlocks: 4,
     requirements: { types: ["repeat", "if"] },
   },
 
@@ -1263,7 +1274,11 @@ export const pixelBedingt = worldTasks("pixel", "welt-pixel-bedingt", weave([
     requirements: { types: ["repeat", "if", "set"] },
   },
 ], BEDINGT_NEU));
-bumpVersions(pixelBedingt, { "pixel-markierte-felder": 2 });
+bumpVersions(pixelBedingt, {
+  "pixel-markierte-felder": 3,
+  "pixel-diagonale": 2,
+  "pixel-rot-oder-blau": 2,
+});
 makeVariable(
   pixelBedingt,
   NEU_VARIABEL.filter((id) => pixelBedingt.some((task) => task.id === id)),
@@ -1311,7 +1326,7 @@ export const pixelDaten = worldTasks("pixel", "welt-pixel-daten", weave([
         "Der Roboter steht nach der Schleife auf dem letzten gemalten Feld",
     },
     maxBlocks: 6,
-    requirements: { types: ["repeat"], extraRounds: 2 },
+    requirements: { types: [], extraRounds: 2 },
   },
 
   {
@@ -1361,7 +1376,7 @@ export const pixelDaten = worldTasks("pixel", "welt-pixel-daten", weave([
       misconception: "Eingaben können beliebig oft gelesen werden",
     },
     maxBlocks: 12,
-    requirements: { types: ["repeat"], extraRounds: 2 },
+    requirements: { types: [], extraRounds: 2 },
   },
 
   {
@@ -1421,7 +1436,7 @@ export const pixelDaten = worldTasks("pixel", "welt-pixel-daten", weave([
         "Jeder Aufruf von „nächste Eingabe“ liefert genau eine Zahl der Liste",
     },
     maxBlocks: 16,
-    requirements: { types: ["repeat"], extraRounds: 2 },
+    requirements: { types: [], extraRounds: 2 },
   },
 
   {
@@ -1531,7 +1546,7 @@ export const pixelDaten = worldTasks("pixel", "welt-pixel-daten", weave([
     title: "Waagerechte Balken",
     subtitle: "Jeder Wert bekommt eine Zeile",
     description:
-      "Die Messwerte kommen als Liste mit „nächste Eingabe“ (read). Male daraus ein waagerechtes Balkendiagramm: Der erste Wert ist die Länge des Balkens in der obersten Zeile, der zweite die in der Zeile darunter, und so weiter. Alle Balken sind blau und beginnen links. Der Roboter startet oben links. Liste und Leinwand sind in jeder Runde anders.",
+      "Die Messwerte kommen als Liste mit „nächste Eingabe“ (read). Male daraus ein waagerechtes Balkendiagramm: Der erste Wert ist die Länge des Balkens in der obersten Zeile, der zweite die in der Zeile darunter, und so weiter. Alle Balken sind blau und beginnen links. Nutze die Zählschleife („für … von … bis vor …“). Der Roboter startet oben links. Liste und Leinwand sind in jeder Runde anders.",
     concept: "Liste durchlaufen: Index bestimmt die Zeile",
     difficulty: 3,
     setups: setups(
@@ -1960,7 +1975,11 @@ export const pixelDaten = worldTasks("pixel", "welt-pixel-daten", weave([
     },
   },
 ], DATEN_NEU));
-bumpVersions(pixelDaten, { "pixel-eine-saeule": 2 });
+bumpVersions(pixelDaten, {
+  "pixel-eine-saeule": 2,
+  "pixel-wachsende-saeulen": 2,
+  "pixel-wachsende-abstaende": 2,
+});
 // Die wachsenden Säulen und Abstände (Zählschleife) zeigen eine feste Welt.
 makeVariable(
   pixelDaten,
@@ -2104,7 +2123,7 @@ export const pixelCodierung = worldTasks("pixel", "welt-pixel-codierung", [
     title: "Eine Zeile lesen",
     subtitle: "Aus Pixeln werden Bits",
     description:
-      "Jetzt andersherum: Die Zeile ist schon gemalt. Lies sie mit dem Sensor „Farbe des Feldes“ und gib für jedes Pixel ein Bit mit „gib … aus“ (write) aus, von links nach rechts: 1 für ein schwarzes Pixel, 0 für ein weißes (leeres) Feld. Der Roboter startet links. Das Bild darf sich nicht verändern.",
+      "Die Zeile ist schon gemalt. Gib von links nach rechts für jedes Feld (Pixel) mit „gib … aus“ (write) 1 aus, wenn es schwarz ist, sonst 0. Der Sensor „Farbe des Feldes“ liefert für Schwarz den Text „black“.",
     concept: "Sensor auslesen und als Bit ausgeben",
     difficulty: 2,
     setups: setups(

@@ -46,9 +46,9 @@ export const BRUECKEN: Readonly<
     "3": "Im Garten hast du „wiederhole … mal“ benutzt; hier malt der Roboter damit ganze Linien und Rahmen auf die Leinwand.",
     "4": "Im Garten hast du Wiederholungen ineinander gesetzt; hier malt der Roboter damit Zeile für Zeile Flächen und Streifen auf die Leinwand.",
     "5": "Im Garten hast du mit „wenn … dann … sonst“ entschieden; hier prüft der Roboter mit „Feld ist markiert“, ob er ein Feld malt oder löscht.",
-    "6": "Im Garten hast du mit „solange“ wiederholt, bis etwas erreicht war; hier fährt der Roboter, solange das Feld nicht markiert ist.",
-    "7": "Im Garten hast du mit Variablen und Rechnen gearbeitet; hier rechnet der Roboter mit Spalte, Zeile und Breite der Leinwand, um zu entscheiden, welche Felder er malt.",
-    "8": "Im Garten hast du den „für“-Block mit seiner Zählvariable benutzt; hier läuft der Roboter damit Feld für Feld über die Leinwand und liest, was dort steht.",
+    "6": "Im Garten hast du mit „solange“ wiederholt, bis etwas erreicht war; hier fährt der Roboter, solange das Feld markiert ist.",
+    "7": "Im Garten hast du mit Variablen und Rechnen gearbeitet; hier rechnet der Roboter mit der Größe der Leinwand und vergleicht Spalte und Zeile.",
+    "8": "Im Garten hast du den „für“-Block mit seiner Zählvariable benutzt; hier bestimmt die Zählvariable, wie hoch eine Säule wird oder wie weit der Roboter fährt.",
     "9": "Im Garten hast du mit „definiere“ eigene Funktionen gebaut; hier malt der Roboter Rahmen und Quadrate mit einer Funktion, die du mehrmals aufrufst.",
     "10": "Im Garten hast du Zahlen mit „nächste Eingabe“ gelesen; hier bestimmt eine Eingabe, wie hoch der Roboter eine Säule malt.",
     "11": "Im Garten hast du mit Listen Einträge über ihren Index gelesen; hier malt der Roboter aus einer Liste von Zahlen oder Bits ein Diagramm oder ein Bild."

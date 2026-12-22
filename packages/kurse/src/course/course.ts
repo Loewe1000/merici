@@ -255,8 +255,8 @@ const worldChapters: Omit<Chapter, "number">[] = [
     universe: "pixel",
     title: "Koordinaten und Bedingungen",
     description:
-      "Spalte und Zeile entscheiden über die Farbe: Streifen, Schachbrett und Diagonalen mit Bedingungen und Modulo.",
-    concepts: ["Koordinaten", "Bedingung", "Modulo", "Logik"],
+      "Markierungen, Spalte und Zeile entscheiden, was der Roboter malt: wenn, sonst und solange.",
+    concepts: ["Koordinaten", "Bedingung", "Solange-Schleife", "Vergleich"],
   },
   {
     id: "welt-pixel-daten",
@@ -264,8 +264,8 @@ const worldChapters: Omit<Chapter, "number">[] = [
     universe: "pixel",
     title: "Diagramme aus Listen",
     description:
-      "Zahlen aus einer Liste werden Balken: durchlaufen, skalieren und das Maximum markieren.",
-    concepts: ["Liste", "Index", "Durchlauf", "Diagramm"],
+      "Zahlen werden zu Säulen und Balken: Eingaben, Zählschleife und Listen.",
+    concepts: ["Eingabe", "Zählschleife", "Liste", "Diagramm"],
   },
   {
     id: "welt-pixel-codierung",
@@ -273,8 +273,8 @@ const worldChapters: Omit<Chapter, "number">[] = [
     universe: "pixel",
     title: "Bilder codieren",
     description:
-      "Ein Bild besteht aus Zahlen: Schwarz-Weiß-Bits, Lauflängenkodierung und Farbcodes codieren und decodieren.",
-    concepts: ["Codierung", "Binärcode", "Lauflänge", "Kompression"],
+      "Ein Bild besteht aus Daten: Lies eine Pixelzeile und codiere sie als Bits.",
+    concepts: ["Codierung", "Pixel", "Bit"],
   },
   {
     id: "welt-musik",

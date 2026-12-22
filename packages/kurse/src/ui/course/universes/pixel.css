@@ -108,6 +108,12 @@
   height: 100%;
   display: block;
 }
+@media (max-width: 520px) {
+  /* Die ganze Leinwand soll in den Weltbereich passen, nicht unten abgeschnitten werden. */
+  .pixel3d-canvas {
+    min-height: 90px;
+  }
+}
 
 /* Nutrotto/Nutrina am Rand der 2D-Leinwand: dezente Reaktionen; bei reduzierter Bewegung nur gehaltene Haltung */
 .pixel-figur .pixel-figur-head {
