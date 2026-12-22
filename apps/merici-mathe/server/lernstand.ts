@@ -8,7 +8,8 @@ import { isDraftEntry } from "@schule/kern/server/entwurf.ts";
 import type { Level, Niveau } from "../src/content/types.ts";
 import { bookGradeOf } from "@schule/kern/src/shared/grades.ts";
 import { ferienAt } from "@schule/kern/src/shared/schoolcalendar.ts";
-import { effectiveGrade, effectiveLevel, personNiveau } from "./access.ts";
+import { blockAssignedToStudent, effectiveGrade, effectiveLevel, personNiveau } from "./access.ts";
+import { freiDarf } from "@schule/kern/server/class-free-practice.ts";
 import type { ItemResult, RoundMistake } from "../src/content/progress.ts";
 import { clampLevel, practiceNote } from "../src/content/progress.ts";
 import {
@@ -1821,7 +1822,7 @@ export function classProgressPreview(db: Db, catalog: BlockCatalog, builtinSheet
   return buildMyProgress(ctx, resolveRange({ zeitraum }, ctx.today));
 }
 
-export function buildMyProgress(ctx: Ctx, range: LsRange): MyProgress {
+export function buildMyProgress(ctx: Ctx, range: LsRange, builtinSheets: readonly PracticeSheet[] = []): MyProgress {
   const kid = ctx.students[0];
   const rounds = roundsOf(ctx, kid.id, range);
   const practiced = [...(ctx.data.get(kid.id)?.items.keys() ?? [])].filter((id) => ctx.catalog.get(id));
@@ -1844,10 +1845,25 @@ export function buildMyProgress(ctx: Ctx, range: LsRange): MyProgress {
     };
   });
   // Das könntest du noch üben – dieselbe Funktion wie Gesprächsbogen und Vorschlag der Lehrkraft
-  const practice: MyProgress["practice"] = nextSteps(ctx, kid.id, 3).map((n) => ({ blockId: n.blockId, title: n.title, level: n.level, reason: n.reason, tip: n.tip, assignmentId: n.assignmentId, primary: n.homework, about: ctx.catalog.get(n.blockId)?.description ?? null }));
+  // „Frei üben“ je Klasse: Übungen, die das Kind nicht (mehr) frei üben darf und die ihm nicht zugewiesen sind, bekommen
+  // keinen Üben-Link (Lernstand bleibt sichtbar); Empfehlungen enthalten sie nicht.
+  // Nur bei echten Kindern (kidCtx, classId null): das Beispielkind der Vorschau ist in keiner Klasse, ihm wäre nichts zugewiesen
+  const gesperrt = new Map<string, boolean>();
+  const isLocked = (id: string): boolean => {
+    if (ctx.classId !== null) return false;
+    let locked = gesperrt.get(id);
+    if (locked === undefined) {
+      const entry = ctx.catalog.get(id);
+      locked = !!entry && !freiDarf(ctx.db, { id: kid.id, role: "student" }, entry, ctx.catalog, (d, u, b) => blockAssignedToStudent(d, u, b, builtinSheets));
+      gesperrt.set(id, locked);
+    }
+    return locked;
+  };
+  const practice: MyProgress["practice"] = nextSteps(ctx, kid.id, 6).filter((n) => !isLocked(n.blockId)).slice(0, 3).map((n) => ({ blockId: n.blockId, title: n.title, level: n.level, reason: n.reason, tip: n.tip, assignmentId: n.assignmentId, primary: n.homework, about: ctx.catalog.get(n.blockId)?.description ?? null }));
   const weeks = weekBars(ctx, kid.id, range, 8).map((w) => ({ start: w.start, tasks: w.homework + w.free }));
   const later = laterChapters(ctx, defs);
   const chapters = kidChapters(ctx, kid.id, defs, range);
+  for (const chapter of chapters) for (const section of chapter.sections) for (const b of section.blocks) if (isLocked(b.id)) b.locked = true;
   const hwCount = homeworkSummary(homeworkEntries(ctx, kid.id, range), ctx.today);
   return {
     name: kid.name, range,

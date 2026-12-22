@@ -241,3 +241,46 @@ test("„Stärken und Fehler“: gesperrte Übung bleibt sichtbar, aber ohne Üb
   const { mistakes } = await w.json<{ mistakes: { blockId: string; practice: boolean }[] }>("s", "GET", "/api/me/rounds");
   assert.deepEqual(Object.fromEntries(mistakes.map((m) => [m.blockId, m.practice])), { a6: true, c6: false });
 });
+
+interface Fortschritt { practice: { blockId: string }[]; chapters: { sections: { blocks: { id: string; locked?: boolean }[] }[] }[] }
+const geuebt = (w: ReturnType<typeof world>, blockId: string) => run(w.db, "INSERT INTO results (user_id, block_id, level, correct, total, score, created_at, items_json) VALUES (?, ?, 1, 0, 10, 1, ?, ?)",
+  w.ids.s, blockId, new Date(Date.now() - 26 * 3_600_000).toISOString(), JSON.stringify(Array.from({ length: 10 }, () => ({ level: 1, outcome: "failed" }))));
+/** „Überblick“ unter „Mein Fortschritt“: Übung → gesperrt (kein Üben-Link) */
+const ueberblick = async (w: ReturnType<typeof world>) => {
+  const data = await w.json<Fortschritt>("s", "GET", "/api/me/progress");
+  const blocks = data.chapters.flatMap((ch) => ch.sections.flatMap((s) => s.blocks));
+  return { gesperrt: Object.fromEntries(blocks.map((b) => [b.id, b.locked === true])), practice: data.practice.map((p) => p.blockId) };
+};
+
+test("„Überblick“: gesperrte Übung bleibt sichtbar, aber ohne Üben-Link; zugewiesen ist sie wieder offen", async () => {
+  const w = world();
+  for (const id of ["a6", "c6"]) geuebt(w, id);
+  const vorher = await ueberblick(w);
+  assert.equal(vorher.gesperrt.a6, false);
+  assert.equal(vorher.gesperrt.c6, false, "ohne Einstellung ist alles frei");
+
+  assert.equal((await w.set(w.k6, FRUEHERE_KAP1)).status, 200);
+  const danach = await ueberblick(w);
+  assert.equal(danach.gesperrt.a6, false, "gewähltes Kapitel");
+  assert.equal(danach.gesperrt.c6, true, "nicht freigegebenes Kapitel: Stand sichtbar, kein Üben-Link");
+  assert.ok(!danach.practice.includes("c6"), "auch keine Empfehlung");
+
+  const rel = await w.req("t", "POST", "/api/assign/distribute", { mode: "release", classIds: [w.k6], target: { type: "blocks", blockIds: ["c6"] } });
+  assert.ok(rel.status === 200 || rel.status === 201);
+  const frei = await ueberblick(w);
+  assert.equal(frei.gesperrt.c6, false, "„Zum Üben“ freigegeben");
+  assert.ok(frei.practice.includes("c6"), "und als Empfehlung mit Üben-Knopf");
+});
+
+test("„Überblick“: Übung eines freigegebenen eingebauten Plans behält den Üben-Link", async () => {
+  const sheet: PracticeSheet = {
+    id: "builtin-test", slug: "test", title: "Test", published: true, source: "builtin", updatedAt: "2026-01-01T00:00:00.000Z",
+    sections: [{ title: "A", items: [{ text: "x", blockIds: ["c6"] }] }],
+  };
+  const w = world([sheet]);
+  geuebt(w, "c6");
+  assert.equal((await w.set(w.k6, { modus: "fruehere" })).status, 200);
+  assert.equal((await ueberblick(w)).gesperrt.c6, true, "Plan noch nicht freigegeben");
+  run(w.db, "INSERT INTO sheet_classes (sheet_id, class_id, teacher_id, created_at) VALUES (?, ?, ?, ?)", sheet.id, w.k6, w.ids.t, "2026-01-01T00:00:00.000Z");
+  assert.equal((await ueberblick(w)).gesperrt.c6, false);
+});
