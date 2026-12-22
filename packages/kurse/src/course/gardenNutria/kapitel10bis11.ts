@@ -97,24 +97,6 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Auftrag: 0",
-          "karte": [
-            "~~~~~~~~~",
-            "~>kkkkkf~",
-            "~~~~~~~~~"
-          ],
-          "eingaben": [
-            0
-          ],
-          "erwartet": {
-            "position": false,
-            "collected": 0,
-            "variables": {
-              "anzahl": 0
-            }
-          }
-        },
-        {
           "name": "Auftrag: 2",
           "karte": [
             "~~~~~~~~~",
@@ -129,6 +111,24 @@ export const kapitel10bis11: KursLevel[] = [
             "collected": 2,
             "variables": {
               "anzahl": 2
+            }
+          }
+        },
+        {
+          "name": "Auftrag: 0",
+          "karte": [
+            "~~~~~~~~~",
+            "~>kkkkkf~",
+            "~~~~~~~~~"
+          ],
+          "eingaben": [
+            0
+          ],
+          "erwartet": {
+            "position": false,
+            "collected": 0,
+            "variables": {
+              "anzahl": 0
             }
           }
         },
@@ -152,9 +152,6 @@ export const kapitel10bis11: KursLevel[] = [
         }
       ],
       "requirements": {
-        "types": [
-          "while"
-        ],
         "authoredCases": true
       },
       "starter": "auftrag = naechste_eingabe()\nanzahl = 0",
@@ -168,9 +165,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Die Schleife vergleicht den Zähler mit der gelesenen Zahl und endet bei Gleichheit.",
         "misconception": "Die Eingabe ist eine feste Beispielzahl."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -269,14 +263,11 @@ export const kapitel10bis11: KursLevel[] = [
         "prompt": "Du hast 4 Karotten gesammelt. Warum ist „gib 2 aus“ falsch?",
         "answer": "Weil die Ausgabe die tatsächlich gesammelte Zahl liefern muss; sie ist je Welt verschieden.",
         "distractors": [
-          "Weil eine andere feste Zahl wie 4 zu dieser Welt passt.",
+          "Sie ist gar nicht falsch, wenn Nutrotto die Fahne erreicht.",
           "Weil die Ausgabe vor der Schleife stehen muss."
         ],
         "explanation": "Die Welt kennt die aktuelle Ernte; eine feste Zahl passt nur zu einer Welt.",
         "misconception": "Eine Beispielzahl reicht für alle Runden."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -366,7 +357,6 @@ export const kapitel10bis11: KursLevel[] = [
         "types": [
           "write"
         ],
-        "inputFlow": true,
         "authoredCases": true
       },
       "version": 2,
@@ -392,7 +382,7 @@ export const kapitel10bis11: KursLevel[] = [
       "welt": "garten",
       "id": "bruecken-bestellung",
       "title": "Die Brücken-Bestellung",
-      "description": "Lies zwei Bestellungen nacheinander: zuerst die Zahl der Brücken für die erste, dann für die zweite Bestellung. Beide kommen als Text, zum Beispiel „3“. Wandle jeden Text mit „Zahl aus …“ in eine Zahl um. Jede Brücke kostet 3 Energie. Gib die Kosten der ersten, der zweiten und die Gesamtkosten aus. Du baust keine Brücke. Höchstens 9 Blöcke.",
+      "description": "Die Eingabe nennt zweimal als Text, wie viele Brücken bestellt sind; jede kostet 3 Energie. Wandle die Texte mit „Zahl aus …“ um. Gib die Kosten der ersten, der zweiten und beider zusammen aus (höchstens 9 Blöcke).",
       "concept": "Text in Zahl umwandeln",
       "difficulty": 3,
       "blocks": [
@@ -410,7 +400,7 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Drei und vier Brücken",
+          "name": "Drei und vier Brücken: „3“ und „4“",
           "karte": [
             "~~~",
             "~>~",
@@ -431,7 +421,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Sieben und keine Brücke",
+          "name": "Sieben und keine Brücke: „7“ und „0“",
           "karte": [
             "~~~",
             "~>~",
@@ -452,7 +442,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Keine und keine Brücke",
+          "name": "Keine und keine Brücke: „0“ und „0“",
           "karte": [
             "~~~",
             "~>~",
@@ -473,7 +463,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Zwei und fünf Brücken",
+          "name": "Zwei und fünf Brücken: „2“ und „5“",
           "karte": [
             "~~~",
             "~>~",
@@ -512,9 +502,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Text und Zahl sind verschieden; erst „Zahl aus …“ macht aus „3“ die Rechenzahl 3.",
         "misconception": "Text und Zahl sind für das Rechnen gleich."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -544,7 +531,7 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Energie reicht deutlich",
+          "name": "Energie reicht deutlich: 3 und 10",
           "karte": [
             "~~~",
             "~>~",
@@ -563,7 +550,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Energie knapp zu klein",
+          "name": "Energie knapp zu klein: 4 und 11",
           "karte": [
             "~~~",
             "~>~",
@@ -582,7 +569,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Nichts geplant",
+          "name": "Nichts geplant: 0 und 0",
           "karte": [
             "~~~",
             "~>~",
@@ -601,7 +588,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Energie genau passend",
+          "name": "Energie genau passend: 4 und 12",
           "karte": [
             "~~~",
             "~>~",
@@ -620,7 +607,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Energie zu klein bei vielen Brücken",
+          "name": "Energie zu klein bei vielen Brücken: 5 und 14",
           "karte": [
             "~~~",
             "~>~",
@@ -635,6 +622,44 @@ export const kapitel10bis11: KursLevel[] = [
             "collected": 0,
             "output": [
               "nein"
+            ]
+          }
+        },
+        {
+          "name": "Knapp genug bei 3 Brücken: 3 und 11",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "eingaben": [
+            3,
+            11
+          ],
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              "ja"
+            ]
+          }
+        },
+        {
+          "name": "Mehr als genug bei 4 Brücken: 4 und 14",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "eingaben": [
+            4,
+            14
+          ],
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              "ja"
             ]
           }
         }
@@ -657,9 +682,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Bei Gleichheit reicht die Energie; der Vergleich muss also „größer oder gleich“ prüfen.",
         "misconception": "Genau so viel Energie ist zu wenig."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -670,7 +692,7 @@ export const kapitel10bis11: KursLevel[] = [
       "welt": "garten",
       "id": "ernteauftraege-bis-stopp",
       "title": "Ernteaufträge bis zum Stopp",
-      "description": "Lies die Aufträge mit „nächste Eingabe“, bis −1 kommt. Jede Zahl sagt, wie viele Karotten Nutrotto jetzt sammeln soll. Bei −1 ist die Aufgabe fertig. Auf dem Weg liegen zehn Karotten; du gibst nichts aus und musst nicht zur Fahne.",
+      "description": "Lies mit „nächste Eingabe“ Aufträge und sammle jeweils so viele Karotten. Lies mit „solange“ weiter, bis −1 kommt; dann bist du fertig.",
       "concept": "Stoppsignal in der Eingabe",
       "difficulty": 3,
       "blocks": [
@@ -690,7 +712,7 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Drei Aufträge",
+          "name": "Drei Aufträge: 2, 3, 1, −1",
           "karte": [
             "~~~~~~~~~~~~~",
             "~>kkkkkkkkkk~",
@@ -708,7 +730,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Sofort Stopp",
+          "name": "Sofort Stopp: −1",
           "karte": [
             "~~~~~~~~~~~~~",
             "~>kkkkkkkkkk~",
@@ -723,7 +745,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Zwei große Aufträge",
+          "name": "Zwei große Aufträge: 4, 4, −1",
           "karte": [
             "~~~~~~~~~~~~~",
             "~>kkkkkkkkkk~",
@@ -740,7 +762,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Fünf kleine Aufträge",
+          "name": "Fünf kleine Aufträge: 1, 1, 1, 1, 1, −1",
           "karte": [
             "~~~~~~~~~~~~~",
             "~>kkkkkkkkkk~",
@@ -761,6 +783,9 @@ export const kapitel10bis11: KursLevel[] = [
         }
       ],
       "requirements": {
+        "types": [
+          "while"
+        ],
         "authoredCases": true
       },
       "version": 1,
@@ -773,9 +798,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Die −1 ist kein Auftrag; 2 + 3 + 1 ergibt 6.",
         "misconception": "Die −1 wird als Auftrag mitgezählt."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -786,7 +808,7 @@ export const kapitel10bis11: KursLevel[] = [
       "welt": "garten",
       "id": "textauftrag",
       "title": "Ein Auftrag als Text",
-      "description": "Der Textauftrag hat die Form „Ernte: N“, zum Beispiel „Ernte: 12“. Die Zahl beginnt bei Stelle 7; die erste Stelle zählt als 0. Hole mit „in … von … bis vor …“ den Teil von Stelle 7 bis vor das Textende; „Länge von“ liefert die Endstelle. Wandle den Teil mit „Zahl aus …“ in eine Zahl um. Sammle genau so viele Karotten und gib die gesammelte Menge aus. Fahne nicht nötig; höchstens 10 Blöcke.",
+      "description": "Der Auftrag hat die Form „Ernte: N“; die Zahl beginnt an Stelle 7 (gezählt ab 0). Hole sie mit „in … von … bis vor …“ und „Länge von“ (unter „Listen“). Sammle so viele Karotten und gib die Anzahl aus (höchstens 10 Blöcke).",
       "concept": "Text zerlegen und umwandeln",
       "difficulty": 4,
       "blocks": [
@@ -805,10 +827,28 @@ export const kapitel10bis11: KursLevel[] = [
       "solution": "auftrag = naechste_eingabe()\nbedarf = zahl_aus_text(teiltext(auftrag, 7, laenge_von(auftrag)))\nanzahl = 0\nwhile (anzahl < bedarf):\n    sammeln()\n    vorwaerts()\n    anzahl += 1\nausgeben(anzahl)",
       "tips": [
         "Zähle am Beispiel nach: E ist Stelle 0, das Leerzeichen Stelle 6, die 1 Stelle 7.",
-        "Was passiert bei „Ernte: 12“, wenn du eine feste Anzahl Zeichen nimmst? Die Zahl kann ein- oder zweistellig sein.",
-        "Beginne mit „Länge von“, um die Endstelle zu bestimmen."
+        "Die Zahl kann ein- oder zweistellig sein: Nimm alles von Stelle 7 bis zum Textende.",
+        "Bestimme mit „Länge von“ das Textende, schneide den Teil aus und wandle ihn mit „Zahl aus …“ um."
       ],
       "runden": [
+        {
+          "name": "Auftrag „Ernte: 12“",
+          "karte": [
+            "~~~~~~~~~~~~~~~~",
+            "~>kkkkkkkkkkkkf~",
+            "~~~~~~~~~~~~~~~~"
+          ],
+          "eingaben": [
+            "Ernte: 12"
+          ],
+          "erwartet": {
+            "position": false,
+            "collected": 12,
+            "output": [
+              12
+            ]
+          }
+        },
         {
           "name": "Auftrag „Ernte: 0“",
           "karte": [
@@ -880,24 +920,6 @@ export const kapitel10bis11: KursLevel[] = [
               10
             ]
           }
-        },
-        {
-          "name": "Auftrag „Ernte: 12“",
-          "karte": [
-            "~~~~~~~~~~~~~~~~",
-            "~>kkkkkkkkkkkkf~",
-            "~~~~~~~~~~~~~~~~"
-          ],
-          "eingaben": [
-            "Ernte: 12"
-          ],
-          "erwartet": {
-            "position": false,
-            "collected": 12,
-            "output": [
-              12
-            ]
-          }
         }
       ],
       "requirements": {
@@ -914,9 +936,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Die Zahl beginnt nach „Ernte: “ an Stelle 7 und reicht bis zum Textende.",
         "misconception": "Die ganze Eingabe kann direkt in eine Zahl umgewandelt werden."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -952,7 +971,28 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Kein Bedarf",
+          "name": "Zu wenige Karotten am Weg: Bedarf 7",
+          "karte": [
+            "~~~~~~~~",
+            "~>k.k.f~",
+            "~~~~~~~~"
+          ],
+          "eingaben": [
+            7
+          ],
+          "erwartet": {
+            "position": {
+              "x": 6,
+              "z": 1
+            },
+            "collected": 3,
+            "output": [
+              4
+            ]
+          }
+        },
+        {
+          "name": "Kein Bedarf: Bedarf 0",
           "karte": [
             "~~~~~~~",
             "~>kkkf~",
@@ -973,7 +1013,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Genug Karotten am Weg",
+          "name": "Genug Karotten am Weg: Bedarf 4",
           "karte": [
             "~~~~~~~",
             "~>kkkf~",
@@ -994,14 +1034,14 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Zu wenige Karotten am Weg",
+          "name": "Wieder zu wenige: Bedarf 5",
           "karte": [
             "~~~~~~~~",
             "~>k.k.f~",
             "~~~~~~~~"
           ],
           "eingaben": [
-            7
+            5
           ],
           "erwartet": {
             "position": {
@@ -1010,7 +1050,7 @@ export const kapitel10bis11: KursLevel[] = [
             },
             "collected": 3,
             "output": [
-              4
+              2
             ]
           }
         }
@@ -1035,9 +1075,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Die Ausgabe ist der offene Bedarf: 7 − 3 = 4.",
         "misconception": "Die Ausgabe ist die gesammelte Menge."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -1076,7 +1113,7 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "2 Karotten, 1 Jungtier",
+          "name": "2 Karotten, 1 Jungtier: 2 und 1",
           "karte": [
             "~~~~~~~~~~~~~~~~~~",
             "~>k.1.k.2.k.3.k.N~",
@@ -1093,7 +1130,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Nur Jungtiere",
+          "name": "Nur Jungtiere: 0 und 3",
           "karte": [
             "~~~~~~~~~~~~~~~~~~",
             "~>k.1.k.2.k.3.k.N~",
@@ -1110,7 +1147,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Nur Karotten",
+          "name": "Nur Karotten: 4 und 0",
           "karte": [
             "~~~~~~~~~~~~~~~~~~",
             "~>k.1.k.2.k.3.k.N~",
@@ -1127,7 +1164,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "3 Karotten, 2 Jungtiere",
+          "name": "3 Karotten, 2 Jungtiere: 3 und 2",
           "karte": [
             "~~~~~~~~~~~~~~~~~~",
             "~>k.1.k.2.k.3.k.N~",
@@ -1176,7 +1213,7 @@ export const kapitel10bis11: KursLevel[] = [
       "welt": "garten",
       "id": "bestellungen-bis-stop",
       "title": "Bestellungen bis zum Stopp",
-      "description": "Lies Bestellungen, bis −1 erscheint. Jede Bestellung nennt, wie viele Jungtiere (1 bis 3) mit der nächsten Tour ins Nest kommen. Jede Tour beginnt am Nest; die schon geholten Jungtiere liegen im Nest, ihre Plätze am Weg sind leer. Nimm die nächsten bestellten Jungtiere auf und lege sie im Nest ab. Das Nest liegt vor Nutrotto, hinter dem Nest sitzen sieben Jungtiere. Höchstens 20 Blöcke.",
+      "description": "Jede Zahl der Eingabe bestellt 1 bis 3 Jungtiere für eine Tour, −1 beendet die Arbeit. Hole die nächsten Jungtiere und lege sie im Nest ab; die Plätze der schon geholten sind leer. Höchstens 20 Blöcke.",
       "concept": "Stoppsignal und Versatz",
       "difficulty": 5,
       "blocks": [
@@ -1200,7 +1237,7 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Bestellung 1",
+          "name": "Bestellung 1: 2, 1, 3, −1",
           "karte": [
             "~~~~~~~~~~~",
             "~>N1234567~",
@@ -1218,7 +1255,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Bestellung 2",
+          "name": "Bestellung 2: 3, 3, 1, −1",
           "karte": [
             "~~~~~~~~~~~",
             "~>N1234567~",
@@ -1236,7 +1273,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Bestellung 3",
+          "name": "Bestellung 3: 1, −1",
           "karte": [
             "~~~~~~~~~~~",
             "~>N1234567~",
@@ -1252,7 +1289,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Bestellung 4",
+          "name": "Bestellung 4: −1",
           "karte": [
             "~~~~~~~~~~~",
             "~>N1234567~",
@@ -1267,7 +1304,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Bestellung 5",
+          "name": "Bestellung 5: 1, 1, 1, 1, 1, 1, 1, −1",
           "karte": [
             "~~~~~~~~~~~",
             "~>N1234567~",
@@ -1292,25 +1329,21 @@ export const kapitel10bis11: KursLevel[] = [
       "rolle": "herausforderung",
       "requirements": {
         "types": [
-          "while",
-          "for"
+          "while"
         ],
         "authoredCases": true,
         "maxBlocks": 20
       },
       "version": 1,
       "check": {
-        "prompt": "Die erste Bestellung ist 2, die zweite 1. Wie viele Felder gehst du zu Beginn der zweiten Tour vom Nest aus vorwärts?",
-        "answer": "Zwei Felder; die zwei schon gebrachten Jungtiere sind nicht mehr auf dem Weg.",
+        "prompt": "Die erste Bestellung ist 2, die zweite 1. Wie viele leere Plätze überspringst du zu Beginn der zweiten Tour?",
+        "answer": "Zwei; die beiden schon gebrachten Jungtiere fehlen am Weg.",
         "distractors": [
-          "Ein Feld; ich beginne beim nächsten Jungtier.",
-          "Sieben Felder; ich gehe bis zum Ende."
+          "Keinen; hinter dem Nest sitzt gleich das nächste Jungtier.",
+          "Sieben; so viele Plätze hat der ganze Weg."
         ],
         "explanation": "Die Plätze der schon geholten Jungtiere sind leer und müssen zuerst passiert werden.",
         "misconception": "Jede Tour beginnt ohne Versatz beim nächsten Jungtier."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -1321,7 +1354,7 @@ export const kapitel10bis11: KursLevel[] = [
       "welt": "garten",
       "id": "erster-und-letzter",
       "title": "Länge, erster, letzter",
-      "description": "Die Eingabe ist eine Liste, zum Beispiel [4, 7, 2]: eine Erntezahl pro Beet, das erste Beet zuerst. „Länge von“ sagt, wie viele Einträge die Liste hat. Der erste Eintrag hat Index 0, der letzte Index Länge − 1. Gib die Länge, den ersten und den letzten Eintrag aus. Nutrotto bleibt am Start. Höchstens 6 Blöcke.",
+      "description": "Die Eingabe ist eine Liste mit der Ernte je Beet, zum Beispiel [4, 7, 2]. Gib die Länge, den ersten und den letzten Eintrag aus (höchstens 6 Blöcke).",
       "concept": "Liste: Länge und Einträge",
       "difficulty": 2,
       "blocks": [
@@ -1340,7 +1373,7 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Vier Beete",
+          "name": "Vier Beete: [4, 7, 2, 9]",
           "karte": [
             "~~~",
             "~>~",
@@ -1365,7 +1398,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Ein Beet",
+          "name": "Ein Beet: [5]",
           "karte": [
             "~~~",
             "~>~",
@@ -1387,7 +1420,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Sechs Beete",
+          "name": "Sechs Beete: [3, 1, 4, 1, 5, 6]",
           "karte": [
             "~~~",
             "~>~",
@@ -1429,9 +1462,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Bei vier Einträgen sind die Indizes 0, 1, 2 und 3; der letzte ist 3.",
         "misconception": "Die Länge ist der Index des letzten Eintrags."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -1462,17 +1492,11 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Drei Beete: 1, 3, 5",
+          "name": "Drei Beete: [1, 3, 5]",
           "karte": [
-            "~~~~~~~~",
-            "~>.....~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~.~~~~~~",
-            "~~~~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -1490,19 +1514,11 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Auch Nullen: 0, 3, 0, 5",
+          "name": "Auch Nullen: [0, 3, 0, 5]",
           "karte": [
-            "~~~~~~~~",
-            "~>.....~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~.~~~~~~",
-            "~~~~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -1521,7 +1537,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Keine Beete",
+          "name": "Keine Beete: []",
           "karte": [
             "~~~",
             "~>~",
@@ -1537,11 +1553,37 @@ export const kapitel10bis11: KursLevel[] = [
               0
             ]
           }
+        },
+        {
+          "name": "Acht Beete: [2, 0, 1, 4, 3, 0, 5, 2]",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "eingaben": [
+            [
+              2,
+              0,
+              1,
+              4,
+              3,
+              0,
+              5,
+              2
+            ]
+          ],
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              17
+            ]
+          }
         }
       ],
       "requirements": {
         "types": [
-          "for",
           "write"
         ],
         "inputFlow": true,
@@ -1593,7 +1635,7 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Beete mit und ohne Ernte",
+          "name": "Beete mit und ohne Ernte: [0, 3, 0, 2]",
           "karte": [
             "~~~",
             "~>~",
@@ -1616,7 +1658,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Keine Beete",
+          "name": "Keine Beete: []",
           "karte": [
             "~~~",
             "~>~",
@@ -1634,7 +1676,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Alle Beete mit Ernte",
+          "name": "Alle Beete mit Ernte: [1, 1, 1]",
           "karte": [
             "~~~",
             "~>~",
@@ -1656,7 +1698,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Vier Beete ohne Ernte",
+          "name": "Vier Beete ohne Ernte: [0, 0, 0, 0]",
           "karte": [
             "~~~",
             "~>~",
@@ -1677,11 +1719,37 @@ export const kapitel10bis11: KursLevel[] = [
               0
             ]
           }
+        },
+        {
+          "name": "Acht Beete: [2, 0, 1, 4, 3, 0, 5, 2]",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "eingaben": [
+            [
+              2,
+              0,
+              1,
+              4,
+              3,
+              0,
+              5,
+              2
+            ]
+          ],
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              6
+            ]
+          }
         }
       ],
       "requirements": {
         "types": [
-          "for",
           "if",
           "write"
         ],
@@ -1698,9 +1766,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Gezählt werden nur Einträge größer als 0; die beiden Nullen zählen nicht.",
         "misconception": "Die Länge der Liste ist die Anzahl der Beete mit Ernte."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -1733,7 +1798,7 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Drei Beete, eines leer",
+          "name": "Drei Beete, eines leer: [2, 0, 5]",
           "karte": [
             "~~~",
             "~>~",
@@ -1759,7 +1824,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Keine Beete",
+          "name": "Keine Beete: []",
           "karte": [
             "~~~",
             "~>~",
@@ -1777,7 +1842,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Zwei Beete",
+          "name": "Zwei Beete: [1, 4]",
           "karte": [
             "~~~",
             "~>~",
@@ -1799,11 +1864,46 @@ export const kapitel10bis11: KursLevel[] = [
               ]
             ]
           }
+        },
+        {
+          "name": "Acht Beete: [2, 0, 1, 4, 3, 0, 5, 2]",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "eingaben": [
+            [
+              2,
+              0,
+              1,
+              4,
+              3,
+              0,
+              5,
+              2
+            ]
+          ],
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              [
+                4,
+                0,
+                2,
+                8,
+                6,
+                0,
+                10,
+                4
+              ]
+            ]
+          }
         }
       ],
       "requirements": {
         "types": [
-          "for",
           "append",
           "write"
         ],
@@ -1833,7 +1933,7 @@ export const kapitel10bis11: KursLevel[] = [
       "welt": "garten",
       "id": "liste-rueckwaerts",
       "title": "Der Rückweg",
-      "description": "Die Eingabe ist eine Liste von Beetnummern. Baue eine neue Liste mit denselben Nummern in umgekehrter Reihenfolge: die letzte zuerst, die erste zuletzt. Beginne beim Index Länge − 1 und zähle rückwärts bis 0 einschließlich. Der „für“-Block zählt den Endwert nicht mit; trage als Ende −1 ein. Bei einer leeren Liste gibst du eine leere Liste aus. Nutrotto bleibt am Start.",
+      "description": "Die Eingabe ist eine Liste von Beetnummern. Baue mit „für“ eine neue Liste mit denselben Nummern in umgekehrter Reihenfolge und gib sie aus.",
       "concept": "Liste: rückwärts durchlaufen",
       "difficulty": 3,
       "blocks": [
@@ -1851,11 +1951,11 @@ export const kapitel10bis11: KursLevel[] = [
       "tips": [
         "Welchen Index hat der letzte Eintrag?",
         "Starte bei Länge − 1 und zähle rückwärts bis 0.",
-        "Hänge den letzten Eintrag zuerst an die neue Liste an."
+        "Der „für“-Block zählt das Ende nicht mit: Trage als Ende −1 ein und hänge jeden Eintrag an die neue Liste an."
       ],
       "runden": [
         {
-          "name": "Drei Beete",
+          "name": "Drei Beete: [1, 4, 7]",
           "karte": [
             "~~~",
             "~>~",
@@ -1881,7 +1981,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Keine Beete",
+          "name": "Keine Beete: []",
           "karte": [
             "~~~",
             "~>~",
@@ -1899,7 +1999,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Ein Beet",
+          "name": "Ein Beet: [9]",
           "karte": [
             "~~~",
             "~>~",
@@ -1921,7 +2021,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Doppelte Beetnummer",
+          "name": "Doppelte Beetnummer: [2, 2, 5]",
           "karte": [
             "~~~",
             "~>~",
@@ -1966,9 +2066,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Die letzte Zahl steht vorn: aus [4, 7, 2] wird [2, 7, 4].",
         "misconception": "Rückwärts beginnt bei der Länge."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -1979,7 +2076,7 @@ export const kapitel10bis11: KursLevel[] = [
       "welt": "garten",
       "id": "messreihe",
       "title": "Drei Beete vermessen",
-      "description": "Drei Beetreihen liegen untereinander, dazwischen ein leerer Weg. Sammle in jeder Reihe alle Karotten und erreiche die Fahne. Merke dir vor jeder Reihe den Stand von „gesammelte Karotten“ und direkt nach der Reihe noch einmal. Die Differenz ist die Ernte der Reihe; hänge sie an die Liste messwerte an, auch 0 bei einer leeren Reihe. Du darfst höchstens 16 Blöcke benutzen.",
+      "description": "Die 1., 3. und 5. Reihe sind Beete, dazwischen liegen Wege. Ernte die Beete, geh zur Fahne und hänge für jedes Beet seine Ernte an „messwerte“ an, auch 0. Die Ernte ist „gesammelte Karotten“ nach dem Beet minus davor (höchstens 16 Blöcke).",
       "concept": "Liste als Messprotokoll",
       "difficulty": 3,
       "blocks": [
@@ -2079,13 +2176,13 @@ export const kapitel10bis11: KursLevel[] = [
         "explanation": "Die Ernte der Reihe ist der Unterschied zwischen dem Stand nachher und vorher.",
         "misconception": "Der Endstand ist die Ernte der Reihe."
       },
-      "zufall": {
-        "generator": "runden.auswahl"
-      },
       "ablenker": [
         "left",
         "right"
-      ]
+      ],
+      "zufall": {
+        "generator": "runden.auswahl"
+      }
     }
   },
   {
@@ -2095,7 +2192,7 @@ export const kapitel10bis11: KursLevel[] = [
       "welt": "garten",
       "id": "jungtier-notizbuch",
       "title": "Das Notizbuch der Jungtiere",
-      "description": "Nimm alle Jungtiere am Weg auf den Rücken und lege sie im Nest ab. Die Nummer steht auf dem Feld des Jungtiers: Lies sie mit „Nummer des Jungtiers hier“, bevor du das Jungtier aufnimmst, und hänge sie an eine Liste an. Gib die Liste am Ende aus. Das Nest steht am Ende.",
+      "description": "Nimm alle Jungtiere am Weg auf den Rücken und lege sie im Nest ab. Jedes Jungtier hat eine Nummer: Lies sie mit „Nummer des Jungtiers hier“, bevor du es aufnimmst, und hänge sie an eine Liste an. Gib die Liste am Ende aus.",
       "concept": "Liste: Nummern sammeln",
       "difficulty": 4,
       "blocks": [
@@ -2230,7 +2327,7 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Vier Besuche an drei Beeten",
+          "name": "Vier Besuche an drei Beeten: [0, 2, 2, 3]",
           "karte": [
             "~~~",
             "~>~",
@@ -2258,7 +2355,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Keine Besuche",
+          "name": "Keine Besuche: []",
           "karte": [
             "~~~",
             "~>~",
@@ -2281,7 +2378,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Dreimal dasselbe Beet",
+          "name": "Dreimal dasselbe Beet: [1, 1, 1]",
           "karte": [
             "~~~",
             "~>~",
@@ -2308,7 +2405,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Zwei Beete je zweimal",
+          "name": "Zwei Beete je zweimal: [3, 0, 3, 0]",
           "karte": [
             "~~~",
             "~>~",
@@ -2334,11 +2431,42 @@ export const kapitel10bis11: KursLevel[] = [
               ]
             ]
           }
+        },
+        {
+          "name": "Acht Besuche: [2, 0, 1, 3, 3, 0, 3, 2]",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "eingaben": [
+            [
+              2,
+              0,
+              1,
+              3,
+              3,
+              0,
+              3,
+              2
+            ]
+          ],
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              [
+                2,
+                1,
+                2,
+                3
+              ]
+            ]
+          }
         }
       ],
       "requirements": {
         "types": [
-          "for",
           "setItem",
           "write"
         ],
@@ -2407,6 +2535,24 @@ export const kapitel10bis11: KursLevel[] = [
       "welt": "garten",
       "runden": [
         {
+          "name": "Normaler Name: „Ufer West“",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "eingaben": [
+            "Ufer West"
+          ],
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              "Ufer West"
+            ]
+          }
+        },
+        {
           "name": "Leerer Name",
           "karte": [
             "~~~",
@@ -2421,24 +2567,6 @@ export const kapitel10bis11: KursLevel[] = [
             "collected": 0,
             "output": [
               "Name fehlt"
-            ]
-          }
-        },
-        {
-          "name": "Normaler Name",
-          "karte": [
-            "~~~",
-            "~>~",
-            "~~~"
-          ],
-          "eingaben": [
-            "Ufer West"
-          ],
-          "erwartet": {
-            "position": "start",
-            "collected": 0,
-            "output": [
-              "Ufer West"
             ]
           }
         },
@@ -2461,9 +2589,6 @@ export const kapitel10bis11: KursLevel[] = [
           }
         }
       ],
-      "zufall": {
-        "generator": "runden.auswahl"
-      },
       "version": 2
     }
   },
@@ -2496,17 +2621,11 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "runden": [
         {
-          "name": "Eindeutiger Sieger: 2, 5, 1",
+          "name": "Eindeutiger Sieger: [2, 5, 1]",
           "karte": [
-            "~~~~~~~~",
-            "~>.....~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~.~~~~~~",
-            "~~~~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -2525,17 +2644,11 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Gleichstand: 5, 5, 2",
+          "name": "Gleichstand: [5, 5, 2]",
           "karte": [
-            "~~~~~~~~",
-            "~>.....~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~......~",
-            "~.~~~~~~",
-            "~~~~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -2554,13 +2667,11 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Nur ein Beet: 7",
+          "name": "Nur ein Beet: [7]",
           "karte": [
-            "~~~~~~~~~~",
-            "~>.......~",
-            "~........~",
-            "~.~~~~~~~~",
-            "~~~~~~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -2577,17 +2688,11 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Größter Wert am Ende: 1, 4, 9",
+          "name": "Größter Wert am Ende: [1, 4, 9]",
           "karte": [
-            "~~~~~~~~~~~~",
-            "~>.........~",
-            "~..........~",
-            "~..........~",
-            "~..........~",
-            "~..........~",
-            "~..........~",
-            "~.~~~~~~~~~~",
-            "~~~~~~~~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -2606,15 +2711,11 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Nur Nullen: 0, 0",
+          "name": "Nur Nullen: [0, 0]",
           "karte": [
-            "~~~~~",
-            "~>..~",
-            "~...~",
-            "~...~",
-            "~...~",
-            "~.~~~",
-            "~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -2630,12 +2731,39 @@ export const kapitel10bis11: KursLevel[] = [
               1
             ]
           }
+        },
+        {
+          "name": "Acht Beete: [2, 0, 1, 4, 3, 9, 5, 9]",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "eingaben": [
+            [
+              2,
+              0,
+              1,
+              4,
+              3,
+              9,
+              5,
+              9
+            ]
+          ],
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              9,
+              6
+            ]
+          }
         }
       ],
       "rolle": "transfer",
       "requirements": {
         "types": [
-          "for",
           "if",
           "write"
         ],
@@ -2653,9 +2781,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Nur ein echt größerer Wert ersetzt den bisherigen; bei Gleichstand bleibt das erste Beet.",
         "misconception": "Bei Gleichstand gewinnt das letzte Beet."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   },
@@ -2685,55 +2810,17 @@ export const kapitel10bis11: KursLevel[] = [
       ],
       "solution": "auftraege = naechste_eingabe()\nfor i in range(0, laenge_von(auftraege)):\n    for j in range((i + 1), laenge_von(auftraege)):\n        if (listeneintrag(auftraege, j) < listeneintrag(auftraege, i)):\n            hilfe = listeneintrag(auftraege, i)\n            auftraege[i] = listeneintrag(auftraege, j)\n            auftraege[j] = hilfe\nausgeben(auftraege)",
       "tips": [
-        "Was passiert mit dem ersten Wert beim Ersetzen durch den zweiten?",
-        "Merke den ersten Wert in einer zweiten Variablen, bevor du den Eintrag ersetzt.",
-        "Beginne mit dem „für“-Block über die Indizes."
+        "Zum Tauschen zweier Einträge merkst du dir den ersten in einer Variablen, bevor du ihn ersetzt.",
+        "Bringe zuerst die kleinste Zahl an Index 0, dann die nächste an Index 1.",
+        "Dafür brauchst du eine Schleife in der Schleife."
       ],
       "runden": [
         {
-          "name": "Schon geordnet",
+          "name": "Rückwärts: [4, 2, 1]",
           "karte": [
-            "~~~~~~",
-            "~>...~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~.~~~~",
-            "~~~~~~"
-          ],
-          "eingaben": [
-            [
-              1,
-              2,
-              3
-            ]
-          ],
-          "erwartet": {
-            "position": "start",
-            "collected": 0,
-            "output": [
-              [
-                1,
-                2,
-                3
-              ]
-            ]
-          }
-        },
-        {
-          "name": "Rückwärts",
-          "karte": [
-            "~~~~~~~",
-            "~>....~",
-            "~.....~",
-            "~.....~",
-            "~.....~",
-            "~.....~",
-            "~.....~",
-            "~.~~~~~",
-            "~~~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -2755,19 +2842,37 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Doppelte Werte",
+          "name": "Schon geordnet: [1, 2, 3]",
           "karte": [
-            "~~~~~~",
-            "~>...~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~.~~~~",
-            "~~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "eingaben": [
+            [
+              1,
+              2,
+              3
+            ]
+          ],
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              [
+                1,
+                2,
+                3
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Doppelte Werte: [3, 1, 3, 1]",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -2791,7 +2896,7 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Keine Beete",
+          "name": "Keine Beete: []",
           "karte": [
             "~~~",
             "~>~",
@@ -2809,19 +2914,11 @@ export const kapitel10bis11: KursLevel[] = [
           }
         },
         {
-          "name": "Drei Durchläufe nötig: 3, 2, 1, 0",
+          "name": "Drei Durchläufe nötig: [3, 2, 1, 0]",
           "karte": [
-            "~~~~~~",
-            "~>...~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~....~",
-            "~.~~~~",
-            "~~~~~~"
+            "~~~",
+            "~>~",
+            "~~~"
           ],
           "eingaben": [
             [
@@ -2866,9 +2963,6 @@ export const kapitel10bis11: KursLevel[] = [
         ],
         "explanation": "Beim Tauschen brauchst du einen Zwischenspeicher, sonst geht der erste Wert verloren.",
         "misconception": "Zwei Einträge lassen sich ohne Zwischenspeicher tauschen."
-      },
-      "zufall": {
-        "generator": "runden.auswahl"
       }
     }
   }

@@ -124,6 +124,6 @@ test("Garten: Gleichstand, Grenze, leere Eingabe und Minimum sind als Sonderfäl
   assert.ok(names("zwei-angebote-vergleichen").includes("Gleicher Preis"));
   assert.ok(names("lieferbudget-eingabe").includes("Budget genau passend"));
   assert.ok(names("bestes-beet").some((n) => n.startsWith("Gleichstand")));
-  assert.ok(names("auftraege-ordnen").includes("Keine Beete"));
-  assert.ok(names("alle-werte").includes("Keine Beete"));
+  assert.ok(names("auftraege-ordnen").some((n) => n.startsWith("Keine Beete")));
+  assert.ok(names("alle-werte").some((n) => n.startsWith("Keine Beete")));
 });

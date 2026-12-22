@@ -2726,7 +2726,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "eigener-befehl",
       "title": "Mein erster eigener Befehl",
-      "description": "Eine Funktion ist ein eigener Befehl, den du selbst baust: erst „definiere“, dann „rufe“. Definiere die Funktion „ernte_schritt“: Sie sammelt die Karotte vor Nutrotto und geht dann ein Feld vorwärts. Rufe die Funktion viermal auf und erreiche die Fahne. Nutrotto startet links; die vier Karotten liegen direkt hintereinander, die letzte auf der Fahne.",
+      "description": "Eine Funktion ist dein eigener Befehl: erst „definiere“, dann „rufe“. Baue „ernte_schritt“ (sammeln, dann ein Feld vorwärts) und rufe sie viermal auf, bis Nutrotto auf der Fahne steht. „sammeln“ steht nur einmal im Programm, in der Funktion.",
       "concept": "Eine Funktion fasst mehrere Blöcke zusammen; definiert wird sie einmal, aufgerufen beliebig oft.",
       "difficulty": 2,
       "blocks": [
@@ -2757,7 +2757,10 @@ export const kapitel7bis9: KursLevel[] = [
         "types": [
           "define",
           "call"
-        ]
+        ],
+        "commands": {
+          "collect": 1
+        }
       },
       "starter": "def ernte_schritt():\n    pass",
       "version": 1,
@@ -2780,7 +2783,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "debug-holen-aufruf",
       "title": "Definiert, aber noch nicht benutzt",
-      "description": "Im Startprogramm steht die Funktion „holen“ schon: Sie geht ein Feld vorwärts und sammelt das Jungtier auf diesem Feld. In der Wiederholung fehlt der Aufruf. Ergänze den Aufruf, damit Nutrotto die drei Jungtiere holt und im Nest hinter ihnen ablegt. Nutrotto startet links; das Nest steht hinter dem dritten Jungtier. Ändere nur den fehlenden Aufruf.",
+      "description": "Die Funktion „holen“ ist fertig, aber in der Wiederholung fehlt ihr Aufruf. Ergänze nur diesen, damit alle drei Jungtiere ins Nest kommen.",
       "concept": "Definieren und Aufrufen sind zwei Schritte: Ohne Aufruf passiert nichts.",
       "difficulty": 2,
       "blocks": [
@@ -2836,7 +2839,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "gehe-mit-parameter",
       "title": "Ein Befehl, verschiedene Längen",
-      "description": "Eine Funktion kann einen Parameter bekommen: einen Wert, den du beim Aufruf mitgibst. Im Startprogramm steht die Funktion „gehe“ schon, sie geht aber nur ein Feld. Ergänze sie so, dass sie „n“ Felder vorwärtsgeht. Rufe „gehe“ mit 2, dann mit 4 und zuletzt mit 1 auf. Nutrotto startet unten links und schaut nach rechts; die Fahne steht oben rechts.",
+      "description": "Ein Parameter ist ein Wert, den du beim Aufruf mitgibst. Ergänze „gehe“ so, dass sie „n“ Felder vorwärtsgeht, und rufe sie mit 2, 4 und 1 auf. „vorwärts“ steht nur einmal im Programm, in „gehe“.",
       "concept": "Der Parameter „n“ bestimmt, wie oft die Wiederholung in der Funktion läuft.",
       "difficulty": 3,
       "blocks": [
@@ -2874,7 +2877,10 @@ export const kapitel7bis9: KursLevel[] = [
         "types": [
           "define",
           "call"
-        ]
+        ],
+        "commands": {
+          "move": 1
+        }
       },
       "starter": "def gehe(n):\n    vorwaerts()",
       "version": 1,
@@ -2901,7 +2907,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "funktion-lokaler-wert",
       "title": "Gleicher Name, anderer Wert",
-      "description": "Setze „n“ außerhalb der Funktion auf 9. Definiere die Funktion „zeige“ mit dem Parameter „n“; sie gibt n aus. Rufe „zeige“ mit 2 und mit 5 auf und gib danach das n außerhalb der Funktion aus. Erwartet sind 2, 5, 9. Der Parameter gilt nur in der Funktion und verändert das äußere n nicht.",
+      "description": "Zu Beginn steht in „n“ eine Zahl; sie wechselt. Definiere „zeige“ mit dem Parameter „n“, die n ausgibt, und rufe sie mit 2 und mit 5 auf. Gib danach das n außerhalb der Funktion aus.",
       "concept": "Zwei Variablen mit demselben Namen sind getrennt: Der Parameter lebt nur im Aufruf.",
       "difficulty": 3,
       "blocks": [
@@ -2910,20 +2916,23 @@ export const kapitel7bis9: KursLevel[] = [
         "define",
         "call"
       ],
-      "solution": "n = 9\ndef zeige(n):\n    ausgeben(n)\nzeige(2)\nzeige(5)\nausgeben(n)",
+      "solution": "def zeige(n):\n    ausgeben(n)\nzeige(2)\nzeige(5)\nausgeben(n)",
       "tips": [
         "Welchen Wert hat das n außerhalb der Funktion, während „zeige“ mit 2 läuft?",
-        "Der Parameter n in der Funktion ist ein eigener Platz. Das äußere n behält den Wert 9.",
-        "Setze zuerst das n außerhalb der Funktion auf 9."
+        "Der Parameter n in der Funktion ist ein eigener Platz. Das äußere n behält seinen Startwert.",
+        "Die Ausgabe nach den beiden Aufrufen braucht keine eingetippte Zahl, sondern die Variable n."
       ],
       "runden": [
         {
-          "name": "Nutrottos Werkstatt",
+          "name": "Außen steht 9",
           "karte": [
             "~~~",
             "~>~",
             "~~~"
           ],
+          "startwerte": {
+            "n": 9
+          },
           "erwartet": {
             "position": "start",
             "collected": 0,
@@ -2933,6 +2942,46 @@ export const kapitel7bis9: KursLevel[] = [
               9
             ]
           }
+        },
+        {
+          "name": "Außen steht 7",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "startwerte": {
+            "n": 7
+          },
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              2,
+              5,
+              7
+            ]
+          }
+        },
+        {
+          "name": "Außen steht 4",
+          "karte": [
+            "~~~",
+            "~>~",
+            "~~~"
+          ],
+          "startwerte": {
+            "n": 4
+          },
+          "erwartet": {
+            "position": "start",
+            "collected": 0,
+            "output": [
+              2,
+              5,
+              4
+            ]
+          }
         }
       ],
       "requirements": {
@@ -2940,17 +2989,21 @@ export const kapitel7bis9: KursLevel[] = [
         "parameter": true,
         "types": [
           "write"
-        ]
+        ],
+        "authoredCases": true,
+        "commands": {
+          "call": 2
+        }
       },
       "version": 1,
       "check": {
-        "prompt": "Warum gibt der letzte Ausgabebefehl die 9 aus und nicht die 5?",
+        "prompt": "Bei n = 9: Warum gibt der letzte Ausgabebefehl die 9 aus und nicht die 5?",
         "answer": "Weil der Parameter 5 nur in der Funktion „zeige“ gilt.",
         "distractors": [
           "Weil die Funktion den Wert 5 wieder auf 9 zurücksetzt.",
           "Weil der letzte Aufruf von „zeige“ die 9 liefert."
         ],
-        "explanation": "Der Parameter n gilt nur im Aufruf von „zeige“. Das äußere n wurde auf 9 gesetzt und bleibt davon unberührt.",
+        "explanation": "Der Parameter n gilt nur im Aufruf von „zeige“. Das äußere n hatte den Wert 9 und bleibt davon unberührt.",
         "misconception": "Der Parameter überschreibt das äußere n; nach den Aufrufen wird 5 statt 9 erwartet."
       }
     }
@@ -2962,7 +3015,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "funktion-fahrt",
       "title": "Ein Befehl für jede Fahrt",
-      "description": "Bringe die drei Jungtiere einzeln ins Nest. Nutrotto startet links vom Nest und schaut nach rechts; das Nest steht ein Feld vor Nutrotto. Dahinter sitzen die drei Jungtiere in einer Reihe: Das erste ist 1 Feld vom Nest entfernt, das zweite 2, das dritte 3. Definiere die Funktion „fahrt“ mit dem Parameter „weg“ für eine Fahrt zum Jungtier, zurück und zum Ablegen.",
+      "description": "Bringe die drei Jungtiere einzeln ins Nest; sie sitzen 1, 2 und 3 Felder hinter dem Nest. Definiere „fahrt“ mit dem Parameter „weg“ für den Hinweg, den Rückweg und das Ablegen. „sammeln“ und „ablegen“ stehen nur einmal im Programm, in „fahrt“.",
       "concept": "Der Parameter „weg“ ist die Länge der Fahrt; der Rest der Fahrt bleibt gleich.",
       "difficulty": 3,
       "blocks": [
@@ -2997,7 +3050,11 @@ export const kapitel7bis9: KursLevel[] = [
       ],
       "requirements": {
         "minFunctions": 1,
-        "parameter": true
+        "parameter": true,
+        "commands": {
+          "collect": 1,
+          "putDown": 1
+        }
       },
       "version": 1,
       "check": {
@@ -3019,7 +3076,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "funktion-energiebericht",
       "title": "Kosten als Ergebnis",
-      "description": "Zu Beginn stehen in „a“, „b“ und „c“ drei Zahlen (0 bis 9); sie wechseln. Jede Brücke kostet 3 Energie; ab 5 Brücken werden einmal 2 Energie vom Gesamtpreis abgezogen. Definiere die Funktion „kosten“ mit dem Parameter „bruecken“. Sie schickt den Preis mit „gib zurück“ an den Aufruf; „gib … aus“ zeigt den Preis in der Ausgabe. Gib die Kosten für a, b und c aus; höchstens 8 Blöcke.",
+      "description": "In „a“, „b“ und „c“ stehen wechselnde Brückenzahlen (0 bis 9). Eine Brücke kostet 3 Energie, ab 5 Brücken gibt es einmal 2 Energie Rabatt. Definiere „kosten“ mit dem Parameter „bruecken“, die den Preis mit „gib zurück“ liefert, und gib die Preise für a, b und c aus (höchstens 8 Blöcke).",
       "concept": "Eine Funktion kann ein Ergebnis zurückgeben; der Aufrufer gibt das Ergebnis aus.",
       "difficulty": 3,
       "blocks": [
@@ -3107,7 +3164,6 @@ export const kapitel7bis9: KursLevel[] = [
       ],
       "requirements": {
         "minFunctions": 1,
-        "parameter": true,
         "types": [
           "return"
         ],
@@ -3137,7 +3193,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "drei-gaerten",
       "title": "Die drei Beete",
-      "description": "Ernte alle 18 Karotten und gehe zur Fahne unten links. Nutrotto startet oben links und schaut nach rechts. Jedes Beet hat zwei Reihen mit 3 Karotten; der Weg von Beet zu Beet ist 4 Felder nach unten. Definiere eine Funktion für ein Beet und rufe sie dreimal auf. Höchstens 23 Blöcke; „wenn … dann … sonst“, „solange“ und der „für“-Block sind gesperrt, „wiederhole … mal“ ist erlaubt.",
+      "description": "Ernte alle 18 Karotten und gehe zur Fahne. Definiere eine Funktion für ein Beet und rufe sie dreimal auf. Höchstens 23 Blöcke, ohne „wenn“, „solange“ und „für“.",
       "concept": "Gleiche Arbeit an drei Stellen: Eine Funktion spart Blöcke.",
       "difficulty": 4,
       "blocks": [
@@ -3209,7 +3265,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "funktion-ernte-und-nest",
       "title": "Zwei Werkzeuge, ein Weg",
-      "description": "Sammle zwei Karotten, dann drei Jungtiere, und lege sie im Nest ab. Nutrotto startet links; die Karotten liegen direkt hintereinander, danach folgen die Jungtiere und das Nest. Definiere „holen“ für einen Schritt: Karotte vorne sammeln, vorwärtsgehen, Jungtier hier aufnehmen. Definiere „reihe“ mit dem Parameter n; sie ruft „holen“ n-mal auf und erntet beide Teile. Es gibt keine Fahne.",
+      "description": "Sammle zwei Karotten und drei Jungtiere und lege die Jungtiere ins Nest. Definiere „holen“ (Karotte vorne sammeln, vorwärts, Jungtier hier aufnehmen) und „reihe“ mit dem Parameter n, die „holen“ n-mal aufruft. „vorwärts“ steht nur zweimal im Programm: in „holen“ und vor dem Ablegen.",
       "concept": "Zwei Funktionen bauen aufeinander: „reihe“ ruft „holen“ mehrfach auf.",
       "difficulty": 3,
       "blocks": [
@@ -3227,7 +3283,10 @@ export const kapitel7bis9: KursLevel[] = [
       "solution": "def holen():\n    if karotte_vorne():\n        sammeln()\n    vorwaerts()\n    if jungtier_hier():\n        sammeln()\ndef reihe(n):\n    for _ in range(n):\n        holen()\nreihe(2)\nreihe(3)\nvorwaerts()\nablegen()",
       "requirements": {
         "minFunctions": 2,
-        "parameter": true
+        "parameter": true,
+        "commands": {
+          "move": 2
+        }
       },
       "tips": [
         "Welche zwei verschiedenen Dinge soll ein einzelner Schritt erledigen?",
@@ -3345,7 +3404,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "werkzeugkasten",
       "title": "Nutrottos Werkzeugkasten",
-      "description": "Ernte alle Beete und erreiche die Fahne. Zu Beginn steht in „beete“, wie viele Beete es sind (2 oder 3). Jedes Beet hat vier Karotten; hinter jedem Beet liegt eine freie Reihe zurück. Zerlege die Aufgabe in mindestens zwei Funktionen, eine davon mit Parameter. Höchstens 20 Blöcke; Nutrotto startet oben links und schaut nach rechts, die Fahne steht unten links.",
+      "description": "In „beete“ steht, wie viele Beete es sind (2 oder 3); jedes hat vier Karotten und eine freie Reihe zurück. Ernte alle und gehe zur Fahne, mit mindestens zwei Funktionen, eine davon mit Parameter. Höchstens 20 Blöcke.",
       "concept": "Mehrere kleine Funktionen bauen aufeinander auf und lösen den ganzen Garten.",
       "difficulty": 4,
       "blocks": [
@@ -3434,7 +3493,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "drei-stufen",
       "title": "Drei Stufen, ein Befehl",
-      "description": "Ziel ist die Fahne oben. Start unten rechts, Blick nach links. Drei Stufen, je ein Anlauf nach links. Jede Stufe hat eine Riegelrübe und ein Steintor; das Tor wird zur Rampe. Die Anläufe sind 2, 4 und 3 Felder lang; definiere eine Funktion mit Parameter für die Stufen. Höchstens 16 Blöcke; „wenn … dann … sonst“, „solange“ und der „für“-Block sind gesperrt, „wiederhole … mal“ erlaubt.",
+      "description": "Auf dem Weg zur Fahne liegen drei Stufen mit Anläufen von 2, 4 und 3 Feldern, je mit Riegelrübe und Steintor (das Tor wird zur Rampe). Definiere für eine Stufe eine Funktion mit Parameter. Höchstens 16 Blöcke, ohne „wenn“, „solange“ und „für“.",
       "concept": "Drei Stufen, ein Muster: Nur der Anlauf ist verschieden lang, der Aufstieg bleibt gleich.",
       "difficulty": 5,
       "blocks": [

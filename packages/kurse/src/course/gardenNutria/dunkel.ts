@@ -32,7 +32,7 @@ export const dunkelLevel: DunkelLevel[] = [
       id: "dunkel-gang",
       title: "Der Gang im Dunkeln",
       description:
-        "Es ist dunkel: Nutrotto sieht nur das Feld vor sich. Bring {ihn} durch den Gang zur Fahne. Der Gang ist jedes Mal anders lang und hat 1 bis 3 Ecken, alle nach rechts. Gehe, solange {er} nicht an der Fahne steht: Ist der Weg vorne frei, geh vorwärts, sonst dreh dich nach rechts.",
+        "Du siehst nur, was Nutrotto sieht, und {sein}e Sensoren prüfen nur das Feld vor {ihm}. Der Gang zur Fahne ist jedes Mal anders lang und hat 1 bis 3 Ecken nach rechts. Geh bis zur Fahne: vorwärts, wenn der Weg vorne frei ist, sonst nach rechts drehen.",
       concept: "Sensor entscheidet über den Weg",
       difficulty: 2,
       blocks: ["move", "right", "while", "if"],
@@ -81,7 +81,7 @@ export const dunkelLevel: DunkelLevel[] = [
       id: "dunkel-karotten",
       title: "Karotten im Dunkeln",
       description:
-        "Sammle im dunklen Gang alle Karotten und geh zur Fahne. Nutrotto sieht nur {sein} Feld und das Feld vor sich. Der Gang ist jedes Mal anders, die Karotten liegen jedes Mal woanders. Prüfe vor jedem Schritt mit „vorne ist Karotte?“.",
+        "Sammle alle Karotten und geh zur Fahne; Gang und Karotten liegen jedes Mal anders. Du siehst nur, was Nutrotto sieht: Prüfe vor jedem Schritt mit „vorne ist Karotte?“.",
       concept: "Sensor „vorne“ mit Schleife",
       difficulty: 3,
       blocks: ["move", "right", "collect", "while", "if", "senseAhead"],
@@ -142,7 +142,7 @@ export const dunkelLevel: DunkelLevel[] = [
       blocks: ["move", "left", "right", "collect", "while", "if", "senseHere"],
       solution:
         "while not at_goal():\n    if front_clear():\n        move()\n    else:\n        right()\n        if front_clear():\n            move()\n        else:\n            left()\n            left()",
-      requirements: { types: ["while", "if"], authoredCases: true },
+      requirements: { types: ["while"], authoredCases: true },
       hint: "Nach dem Rutschen steht Nutrotto vor einem Hindernis. Probiere erst eine Seite aus.",
       tips: [
         "Im Dunkeln weiß Nutrotto nicht, ob die nächste Ecke nach rechts oder links geht. {Er} kann nachsehen, indem {er} sich dreht.",
@@ -229,7 +229,7 @@ export const dunkelLevel: DunkelLevel[] = [
       id: "dunkel-jungtiere",
       title: "Jungtiere im Dunkeln",
       description:
-        "Nutrotto sucht im dunklen Gang die Jungtiere. {Er} nimmt jedes auf den Rücken und legt alle im Nest am Ende des Gangs ab. Es sind 1 bis 3 Jungtiere, der Gang hat Ecken nach rechts. Gehe, solange Nutrotto nicht im Nest ist, und frage auf jedem Feld: Ist hier ein Jungtier?",
+        "Nutrotto sucht im Gang die Jungtiere. {Er} nimmt jedes auf den Rücken und legt alle im Nest am Ende des Gangs ab. Es sind 1 bis 3 Jungtiere, der Gang hat Ecken nach rechts. Gehe, solange Nutrotto nicht im Nest ist, und frage auf jedem Feld: Ist hier ein Jungtier?",
       concept: "Mehrere Sensoren in einer Schleife",
       difficulty: 4,
       blocks: ["move", "right", "collect", "putDown", "while", "if", "senseHere"],
@@ -239,7 +239,7 @@ export const dunkelLevel: DunkelLevel[] = [
       hint: "Das Ablegen kommt erst nach der Schleife, wenn Nutrotto im Nest steht.",
       tips: [
         "Wo die Jungtiere sitzen und wie viele es sind, ändert sich. Frage auf jedem Feld.",
-        "Die Schleife endet im Nest. Innen: Jungtier hier? Sammeln. Weg vorne frei? Vorwärts, sonst nach rechts.",
+        "Die Schleife endet im Nest. In jedem Durchlauf schaust du erst nach einem Jungtier und wählst dann den Weg wie im ersten Gang.",
         "„ablegen“ steht hinter der Schleife, nicht in ihr: Erst im Nest setzt es alle Jungtiere vom Rücken ab.",
       ],
       check: {
@@ -279,7 +279,7 @@ export const dunkelLevel: DunkelLevel[] = [
       id: "dunkel-labyrinth",
       title: "Das Labyrinth im Dunkeln",
       description:
-        "Finde im dunklen Labyrinth den Weg zur Fahne. Nutrotto kennt keine Karte, und das Labyrinth ist jedes Mal ein anderes. Die Felsen hängen alle am Rand zusammen. Wer immer die rechte Hand an der Wand lässt, kommt irgendwann heraus.",
+        "Finde den Weg zur Fahne; du siehst nur, was Nutrotto sieht, und das Labyrinth ist jedes Mal ein anderes. Die Felsen hängen alle am Rand zusammen. Wer immer die rechte Hand an der Wand lässt, kommt irgendwann heraus.",
       concept: "Rechte-Hand-Regel",
       difficulty: 5,
       rolle: "herausforderung",
@@ -292,7 +292,7 @@ export const dunkelLevel: DunkelLevel[] = [
       tips: [
         "Wo die Wand steht, weiß Nutrotto nicht. {Er} hält die rechte Hand an der Wand und geht an ihr entlang.",
         "Vor jedem Schritt zuerst nach rechts drehen. Dann so lange nach links drehen, bis der Weg vorne frei ist.",
-        "Eine Schleife in der Schleife: außen bis zur Fahne, innen „solange Weg vorne nicht frei, links drehen“. Danach ein Schritt vorwärts.",
+        "Was tut Nutrotto, wenn es rechts nicht weitergeht? Dafür brauchst du eine zweite Schleife.",
       ],
       check: {
         prompt: "Warum dreht Nutrotto vor jedem Schritt zuerst nach rechts?",
