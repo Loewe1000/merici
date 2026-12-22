@@ -31,6 +31,7 @@ const QUELLEN: Record<Exclude<Welt, "garten">, [string, string]> = {
   haus: ["src/course/universes/haus.ts", "HausSetup"],
   netz: ["src/course/universes/netz.ts", "NetzSetup"],
   ki: ["src/course/universes/ki.ts", "KiSetup"],
+  kueche: ["src/course/universes/kueche.ts", "KuecheSetup"],
 };
 
 interface Feld {

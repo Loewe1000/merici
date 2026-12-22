@@ -1117,7 +1117,8 @@
             "automat",
             "haus",
             "netz",
-            "ki"
+            "ki",
+            "kueche"
           ],
           "description": "Die Welt des Levels"
         },
@@ -1696,6 +1697,10 @@
                         "colours": {
                           "type": "boolean",
                           "description": "Die Stiftfarben gehören zur Aufgabe und werden geprüft. [Typ: boolean]"
+                        },
+                        "endHeading": {
+                          "type": "number",
+                          "description": "Blickrichtung am Ende, gemessen ab der Startrichtung. Fehlt sie, ist sie frei. [Typ: number]"
                         },
                         "fence": {
                           "type": "number",
@@ -2582,6 +2587,117 @@
                       "required": [
                         "rows",
                         "theme"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "kueche"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "ansage": {
+                          "type": "boolean",
+                          "description": "`sage_dauer` muss genau die Zielminute nennen [Typ: boolean]"
+                        },
+                        "ausgaben": {
+                          "type": "string",
+                          "enum": [
+                            "beide",
+                            "zettel"
+                          ],
+                          "description": "Zwei Ausgaben: mittlere Wartezeit in Zettelreihenfolge und mit den Kurzen zuerst; „zettel“ gibt nur die erste aus [Typ: \"beide\" | \"zettel\"]"
+                        },
+                        "bestellung": {
+                          "type": "array",
+                          "description": "Bestellte Gerichte (mehrfach möglich) [Typ: string[]]"
+                        },
+                        "gerichte": {
+                          "type": "object",
+                          "description": "Gericht → Schritte, von denen beim Servieren je ein Stück verbraucht wird [Typ: Record<string, string[]>]"
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "description": "Werte für „nächste Eingabe“ [Typ: (string | string[])[]]"
+                        },
+                        "mengeUnbekannt": {
+                          "type": "boolean",
+                          "description": "Die Rezeptkarte zeigt nicht, wie viele Stücke ein Schritt ergibt [Typ: boolean]"
+                        },
+                        "nachschlag": {
+                          "type": "object",
+                          "description": "Wer das Gericht links bekommt, bestellt danach noch das Gericht rechts (hinten an der Schlange) [Typ: Record<string, string>]"
+                        },
+                        "ofen": {
+                          "type": "boolean",
+                          "description": "[Typ: boolean]"
+                        },
+                        "platten": {
+                          "type": "number",
+                          "description": "Anzahl der Herdplatten (0 bis 2) [Typ: number]"
+                        },
+                        "reihenfolge": {
+                          "type": "boolean",
+                          "description": "In der Reihenfolge der Bestellung servieren [Typ: boolean]"
+                        },
+                        "schlange": {
+                          "type": "boolean",
+                          "description": "Am Ende muss die Liste `schlange` jede Bestellung samt Nachschlag enthalten [Typ: boolean]"
+                        },
+                        "schritte": {
+                          "type": "object",
+                          "description": "[Typ: Record<string, KuecheSchritt>]"
+                        },
+                        "summe": {
+                          "type": "number",
+                          "description": "Höchste erlaubte Summe aller Servierminuten [Typ: number]"
+                        },
+                        "ziel": {
+                          "type": "number",
+                          "description": "Letzte erlaubte Servierminute [Typ: number]"
+                        },
+                        "zielArt": {
+                          "type": "string",
+                          "enum": [
+                            "max",
+                            "summe",
+                            "kette",
+                            "schlange",
+                            "toast",
+                            "platten",
+                            "kurz"
+                          ],
+                          "description": "[Typ: KuecheZielArt]"
+                        },
+                        "zufall": {
+                          "type": "object",
+                          "description": "[Typ: KuecheZufall]"
+                        }
+                      },
+                      "required": [
+                        "bestellung",
+                        "gerichte",
+                        "platten",
+                        "schritte"
                       ],
                       "additionalProperties": false
                     }

@@ -430,6 +430,33 @@ const worldChapters: Omit<Chapter, "number">[] = [
     concepts: ["Variable", "Zähler", "Mittelwert", "Zustand", "Hysterese"],
   },
   {
+    id: "welt-kueche",
+    stufe: "Jg. 9",
+    universe: "kueche",
+    title: "Ein Rezept, ein Plan",
+    description:
+      "Nutrotto kocht nach Rezept: Was muss zuerst fertig sein, was läuft von allein und wann ist alles auf dem Tisch?",
+    concepts: ["Reihenfolge", "Voraussetzung", "Handarbeit und Gerät", "Warten", "Wiederholung"],
+  },
+  {
+    id: "welt-kueche-parallel",
+    stufe: "Jg. 9/10",
+    universe: "kueche",
+    title: "Warten ist geschenkte Zeit",
+    description:
+      "Während der Topf kocht, geht noch etwas anderes: Wartezeiten füllen, zwei Platten nutzen und die längste Kette finden.",
+    concepts: ["Gleichzeitigkeit", "Abhängigkeit", "Startzeitpunkt", "längste Kette", "Engpass"],
+  },
+  {
+    id: "welt-kueche-bestellungen",
+    stufe: "Jg. 10/11",
+    universe: "kueche",
+    title: "Viele Bestellungen",
+    description:
+      "Ein Rezept wird zur Funktion, der Bestellzettel zur Liste: Aufträge abarbeiten, anstellen und geschickt sortieren.",
+    concepts: ["Funktion", "Parameter", "Liste", "Warteschlange", "mittlere Wartezeit"],
+  },
+  {
     id: "welt-netz",
     stufe: "Jg. 10",
     universe: "netz",

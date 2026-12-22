@@ -75,7 +75,8 @@ export type NameWorld =
   | "automat"
   | "haus"
   | "netz"
-  | "ki";
+  | "ki"
+  | "kueche";
 
 /** [englischer camelCase-Name, deutscher camelCase-Name]; Python leitet beide mit snake_case ab. */
 const TABLE: Record<NameWorld, [string, string][]> = {
@@ -298,6 +299,19 @@ const TABLE: Record<NameWorld, [string, string][]> = {
     ["markRow", "markiere"],
     ["showLine", "zeigeGerade"],
   ],
+  kueche: [
+    ["cook", "mache"],
+    ["turnOn", "starte"],
+    ["waitMinutes", "warte"],
+    ["waitUntil", "warteAuf"],
+    ["serve", "serviere"],
+    ["sayMinute", "sageDauer"],
+    ["clockMinute", "uhr"],
+    ["isReady", "fertig"],
+    ["minutesLeft", "restzeit"],
+    ["hobFree", "herdFrei"],
+    ["durationOf", "dauer"],
+  ],
 };
 
 export const snake = (name: string): string =>
@@ -343,17 +357,25 @@ const inWorld = (entry: NameEntry, universe: string | undefined) =>
   universe === undefined ||
   entry.world === (universe === "garten" ? "garten" : universe);
 
-/** Jede bekannte Schreibweise (deutsch/englisch, camelCase/snake_case) → Eintrag und Sprache. */
-const forms = new Map<string, { entry: NameEntry; language: CommandLanguage }>();
+/**
+ * Jede bekannte Schreibweise (deutsch/englisch, camelCase/snake_case) → Einträge und Sprache. Dieselbe Schreibweise kann in
+ * verschiedenen Welten Verschiedenes bedeuten („warte“ im Smarthaus und in der Küche); ohne Welt gilt der erste Eintrag.
+ */
+type Form = { entry: NameEntry; language: CommandLanguage };
+const forms = new Map<string, Form[]>();
 for (const entry of NAME_ENTRIES) {
   for (const form of [entry.en, snake(entry.en)])
-    forms.set(form, { entry, language: "en" });
-  for (const form of [entry.de, snake(entry.de)])
-    if (!forms.has(form)) forms.set(form, { entry, language: "de" });
+    forms.set(form, [{ entry, language: "en" }, ...(forms.get(form) ?? []).filter((f) => f.entry !== entry)]);
+  for (const form of [entry.de, snake(entry.de)]) {
+    const liste = forms.get(form) ?? [];
+    if (!liste.some((f) => f.entry === entry)) forms.set(form, [...liste, { entry, language: "de" }]);
+  }
 }
 for (const [alias, canonical] of Object.entries(ENGLISH_ALIASES))
   for (const form of [alias, snake(alias)])
-    forms.set(form, { entry: byEnglish.get(canonical)!, language: "en" });
+    forms.set(form, [{ entry: byEnglish.get(canonical)!, language: "en" }]);
+const formIn = (name: string, universe: string | undefined): Form | undefined =>
+  forms.get(name)?.find((f) => inWorld(f.entry, universe));
 
 /** Einzelne Wörter („links“, „row“) sind auch gewöhnliche Variablennamen; sie zählen nur mit folgender Klammer. */
 const isWeak = (form: string) => !/[A-Z_]/.test(form);
@@ -435,8 +457,8 @@ export function normalizeSource(
     [...source.matchAll(/\b(?:def|function)\s+([A-Za-z_][A-Za-z_0-9]*)/g)].map((m) => m[1]),
   );
   return rewrite(source, code, (name, paren) => {
-    const hit = forms.get(name);
-    if (!hit || hit.language !== "de" || own.has(name) || !inWorld(hit.entry, universe))
+    const hit = formIn(name, universe);
+    if (!hit || hit.language !== "de" || own.has(name))
       return undefined;
     if (isWeak(name) && !paren) return undefined;
     return spell(hit.entry.en, code);
@@ -454,8 +476,8 @@ export function translateNames(
   universe?: string,
 ): string {
   return rewrite(source, code, (name, paren) => {
-    const hit = forms.get(name);
-    if (!hit || !inWorld(hit.entry, universe)) return undefined;
+    const hit = formIn(name, universe);
+    if (!hit) return undefined;
     if (isWeak(name) && !paren) return undefined;
     return codeName(hit.entry.en, code, language);
   });
@@ -472,8 +494,8 @@ export function localizeText(
 ): string {
   if (!text || !text.includes("(")) return text;
   return text.replace(/\b([A-Za-z][A-Za-z0-9_]*)(?=\()/g, (whole, name: string) => {
-    const hit = forms.get(name);
-    if (!hit || !inWorld(hit.entry, universe)) return whole;
+    const hit = formIn(name, universe);
+    if (!hit) return whole;
     return codeName(hit.entry.en, name.includes("_") ? "python" : "javascript", language);
   });
 }
