@@ -291,8 +291,8 @@ export const dunkelLevel: DunkelLevel[] = [
       hint: "Erst nach rechts schauen. Ist dort frei, geh dorthin. Sonst weiter nach links drehen, bis es frei ist.",
       tips: [
         "Wo die Wand steht, weiß Nutrotto nicht. {Er} hält die rechte Hand an der Wand und geht an ihr entlang.",
-        "Vor jedem Schritt zuerst nach rechts drehen. Dann so lange nach links drehen, bis der Weg vorne frei ist.",
-        "Was tut Nutrotto, wenn es rechts nicht weitergeht? Dafür brauchst du eine zweite Schleife.",
+        "Überlege vor jedem Schritt: Welche Richtung probiert Nutrotto zuerst, wenn die rechte Hand an der Wand bleiben soll?",
+        "Zuerst rechts probieren. Geht es dort nicht weiter, brauchst du eine zweite Schleife.",
       ],
       check: {
         prompt: "Warum dreht Nutrotto vor jedem Schritt zuerst nach rechts?",

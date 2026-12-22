@@ -234,3 +234,12 @@ test("Levelformat kennt requirements.tragend, der Levelprüfer wendet es auf die
   doc.requirements.tragend = ["while", "while"];
   assert.ok((await pruefe(doc)).befunde.some((b) => b.stufe === "fehler" && b.pfad.includes("tragend")));
 });
+
+test("minCalls: eine Funktion mit nur einem Aufruf reicht nicht, jeder Weg mit vier Aufrufen zählt", () => {
+  const task = tasks.find((t) => t.id === "eigener-befehl")!;
+  const run = (code: string) => evaluateProgram(task, fromCode(code, "python", task)).status;
+  const def = "def ernte_schritt():\n    sammeln()\n    vorwaerts()\n";
+  assert.equal(run("def ernte_schritt():\n    for _ in range(4):\n        sammeln()\n        vorwaerts()\nernte_schritt()"), "error");
+  assert.equal(run(def + "for _ in range(4):\n    ernte_schritt()"), "success");
+  assert.equal(run(def + "ernte_schritt()\n".repeat(4)), "success");
+});

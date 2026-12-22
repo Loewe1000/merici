@@ -228,6 +228,8 @@ export interface Requirements {
   commands?: Record<string, number>;
   editLimit?: number;
   minFunctions?: number;
+  /** Eine eigene Funktion muss beim Lauf so oft aufgerufen werden und dabei etwas tun. */
+  minCalls?: number;
   parameter?: boolean;
   nested?: boolean;
   /** A function must call itself while running (recursion lessons). */
@@ -4457,6 +4459,23 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
     requirements.push(
       `Definiere und benutze mindestens ${rules.minFunctions} Funktionen, die Aktionen oder geforderte Ausgaben ausführen.`,
     );
+  if (rules?.minCalls !== undefined) {
+    const calls = evidence.callRecords.filter((call) => call.effects.length > 0);
+    const most = Math.max(
+      0,
+      ...calls.map(
+        (call) =>
+          calls.filter(
+            (other) =>
+              other.definition === call.definition && other.task === call.task,
+          ).length,
+      ),
+    );
+    if (most < rules.minCalls)
+      requirements.push(
+        `Deine Funktion soll mindestens ${rules.minCalls}-mal laufen; bisher läuft sie ${most}-mal. In die Funktion gehört nur der Ablauf, der sich wiederholt.`,
+      );
+  }
   if (
     rules?.nested &&
     (!evidence.nested || !nestedContributes(task, program, evidence))

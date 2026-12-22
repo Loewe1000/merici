@@ -55,7 +55,7 @@ Alles ist maschinell geprüft, bevor ein Kind das Level sieht: Format, Aufbau de
 | `solution` | ja | Musterlösung; sie muss **jede** Runde lösen |
 | `hint`, `tips` | `tips` ja | ein Hinweis; genau drei Tipps vom Allgemeinen zum Konkreten, keiner darf die Lösung verraten |
 | `check` | nein | Verständnisfrage: `prompt`, `answer`, 1 bis 3 `distractors`, `explanation`, `misconception` (die richtige Antwort wechselt je Level die Stelle) |
-| `requirements` | nein | Auflagen an das Programm: `types` (Pflichtbausteine), `maxBlocks`, `maxActions`, `commands` (genaue Befehlszahlen), `nested`, `recursive`, `tragend` (Liste aus `while`, `for`, `if`, `change`, `variable`, `return`: Der Baustein muss die Arbeit tragen; Entfernungsprobe, Schleifen mindestens zweimal, Zählvariable gebraucht; Opt-in), `minFunctions`, `parameter`, `editLimit`, `extraRounds`, `authoredCases`, … |
+| `requirements` | nein | Auflagen an das Programm: `types` (Pflichtbausteine), `maxBlocks`, `maxActions`, `commands` (genaue Befehlszahlen), `nested`, `recursive`, `tragend` (Liste aus `while`, `for`, `if`, `change`, `variable`, `return`: Der Baustein muss die Arbeit tragen; Entfernungsprobe, Schleifen mindestens zweimal, Zählvariable gebraucht; Opt-in), `minFunctions`, `minCalls` (so oft muss eine Funktion beim Lauf aufgerufen werden), `parameter`, `editLimit`, `extraRounds`, `authoredCases`, … |
 | `maxBloecke`, `schrittgrenze` | nein | Höchstzahl Blöcke; Programmschritte bis zum Abbruch (Standard 1000 im Garten, 3000 sonst) |
 | `kriterien` | nein | Bewertungsraster für Lehrkräfte (nicht für Kinder) |
 | `optimaleSchritte` | nein | Länge der Musterlösung in Aktionen (wird sonst gemessen) |

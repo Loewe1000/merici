@@ -1053,6 +1053,27 @@ export const kapitel10bis11: KursLevel[] = [
               2
             ]
           }
+        },
+        {
+          "name": "Zu wenige trotz mehr Karotten: Bedarf 9",
+          "karte": [
+            "~~~~~~~~~",
+            "~>kk.kkf~",
+            "~~~~~~~~~"
+          ],
+          "eingaben": [
+            9
+          ],
+          "erwartet": {
+            "position": {
+              "x": 7,
+              "z": 1
+            },
+            "collected": 5,
+            "output": [
+              4
+            ]
+          }
         }
       ],
       "rolle": "transfer",

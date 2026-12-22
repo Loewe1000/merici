@@ -2754,6 +2754,7 @@ export const kapitel7bis9: KursLevel[] = [
       ],
       "requirements": {
         "minFunctions": 1,
+        "minCalls": 4,
         "types": [
           "define",
           "call"
