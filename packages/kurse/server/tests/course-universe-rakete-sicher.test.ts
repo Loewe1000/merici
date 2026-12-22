@@ -48,7 +48,7 @@ test("Sparsam und sicher funken: dreizehn Level in der Kapitelreihenfolge, einge
     [
       "sicher-lauf-codieren",
       "sicher-lauf-decodieren",
-      "sicher-huffman-haeufigkeiten",
+      "sicher-huffman-codieren",
       "sicher-huffman-decodieren",
       "sicher-huffman-sparen",
       "sicher-huffman-baum",
@@ -199,25 +199,25 @@ test("Parit채tspr체fung: zwei gekippte Bits bleiben unentdeckt, ein gekipptes f�
     for (let j = i + 1; j < 8; j++) assert.equal(ok(flipBit(flipBit(word, i), j)), "OK");
 });
 
-test("Funkraum: alte Spruchpools bleiben g체ltig, die Bitarten haben keinen Textpool", () => {
-  const bitKinds: FunkKind[] = [
+test("Funkraum: die Arten des Kapitels haben keinen Textpool, ihre Runden werden gew체rfelt", () => {
+  const kinds: FunkKind[] = [
+    "rleEncode", "rleDecode", "huffEncode", "huffDecode", "huffSaved",
     "parityAppend", "parityCheck", "hammingEncode", "hammingSyndrome", "hammingFix", "hammingMessage", "eanCheck", "huffTree", "huffLengths",
   ];
-  for (const kind of bitKinds) assert.equal(FUNK_POOL[kind], undefined, kind);
-  for (const kind of ["rleEncode", "rleDecode", "huffCount", "huffDecode", "huffSaved"] as FunkKind[]) {
-    const pool = FUNK_POOL[kind];
-    assert.ok(pool.length >= 6 && new Set(pool).size === pool.length, kind);
-    for (const m of pool) assert.match(m, /^[A-Z]{4,30}$/, `${kind} ${m}`);
-  }
-  for (const m of [...FUNK_POOL.rleEncode, ...FUNK_POOL.rleDecode])
-    assert.match(m, /^(?!.*(.)\1{9})[WB]+$/, m);
-  for (const m of FUNK_POOL.huffDecode) assert.match(m, /^[ENAT]+$/, m);
+  for (const kind of kinds) assert.equal(FUNK_POOL[kind], undefined, kind);
+  for (const id of ["sicher-lauf-codieren", "sicher-lauf-decodieren", "sicher-huffman-codieren", "sicher-huffman-decodieren", "sicher-huffman-sparen"])
+    for (let seed = 0; seed < 100; seed++) {
+      const message = funkOf(instantiateWorld(byId(id), seed)).message;
+      if (id.includes("lauf"))
+        assert.match(message, /^(?!.*(.)\1{9})[WB]{3,14}$/, `${id}#${seed}`);
+      else assert.match(message, /^[ENAT]{4,8}$/, `${id}#${seed}`);
+    }
 });
 
 test("Eingaben und erwartete Antworten der neuen Arten stimmen f체r viele Zufallsrunden", () => {
   const kinds: FunkKind[] = [
     "rleEncode", "rleDecode", "parityAppend", "parityCheck", "hammingEncode", "hammingSyndrome",
-    "hammingFix", "hammingMessage", "huffCount", "huffDecode", "huffSaved", "huffTree", "huffLengths", "eanCheck",
+    "hammingFix", "hammingMessage", "huffEncode", "huffDecode", "huffSaved", "huffTree", "huffLengths", "eanCheck",
   ];
   const seen = new Map<FunkKind, Set<string>>();
   for (const kind of kinds) seen.set(kind, new Set());
@@ -258,7 +258,7 @@ test("R체ckmeldungen der neuen Arten sagen, was nicht stimmt", () => {
   assert.match(msg("sicher-paritaet-anhaengen", 'wort = read()\nwrite(wort)'), /Parit채tsbit/);
   assert.match(msg("sicher-hamming-fehlerstelle", "wort = read()\nwrite(0)"), /Fehlerstelle/);
   assert.match(msg("sicher-huffman-sparen", "spruch = read()\nwrite(8 * length(spruch))"), /Bits/);
-  assert.match(msg("sicher-huffman-haeufigkeiten", "spruch = read()\nwrite(1)"), /vier Zahlen/);
+  assert.match(msg("sicher-huffman-codieren", "spruch = read()\nwrite(spruch)"), /unver채ndert/);
   assert.match(msg("sicher-huffman-baum", "a = read()\nwrite(a)"), /Gesamtl채nge/);
   assert.match(msg("sicher-pruefziffer", 'nummer = read()\nwrite("JA")'), /Urteil/);
 });

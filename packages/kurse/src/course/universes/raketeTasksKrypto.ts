@@ -75,9 +75,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
     difficulty: 2,
     setups: [
       funkSetup("encrypt", "MOND IN SICHT", 3),
-      funkSetup("encrypt", "XYZ ABC", 3, false),
-      funkSetup("encrypt", "ZAHN", 1, false),
-      funkSetup("encrypt", "ABC XYZ", 25, false),
+      funkSetup("encrypt", "XYZ ABC", 3),
+      funkSetup("encrypt", "ZAHN", 1),
+      funkSetup("encrypt", "ABC XYZ", 25),
     ],
     caseNames: [
       "Schlüssel 3",
@@ -185,9 +185,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
     difficulty: 4,
     setups: [
       funkSetup("brute", "MOND", 7),
-      funkSetup("brute", "ORION", 1, false),
-      funkSetup("brute", "VEGA", 25, false),
-      funkSetup("brute", "LUNA", 13, false),
+      funkSetup("brute", "ORION", 1),
+      funkSetup("brute", "VEGA", 25),
+      funkSetup("brute", "LUNA", 13),
     ],
     caseNames: [
       "Wort mit Schlüssel 7",
@@ -293,7 +293,7 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
       misconception: "Ohne Schlüssel lässt sich ein Caesar-Code nicht lösen",
     },
     requirements: {
-      types: ["for", "if", "setItem"],
+      types: ["for", "if", "append"],
       extraRounds: 2,
       authoredCases: true,
     },
@@ -308,9 +308,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
     difficulty: 5,
     setups: [
       funkSetup("vigenere", "RAKETE", undefined, true, "MOND"),
-      funkSetup("vigenere", "AAAA", undefined, false, "BC"),
-      funkSetup("vigenere", "ORBIT", undefined, false, "D"),
-      funkSetup("vigenere", "KOMET", undefined, false, "ZEUS"),
+      funkSetup("vigenere", "AAAA", undefined, true, "BC"),
+      funkSetup("vigenere", "ORBIT", undefined, true, "D"),
+      funkSetup("vigenere", "KOMET", undefined, true, "ZEUS"),
     ],
     caseNames: [
       "Schlüsselwort kürzer als der Text",
@@ -394,7 +394,7 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
         "Mit jedem zusätzlichen Buchstaben wächst die Zahl der Schlüsselwörter um den Faktor 26. Drei weitere Buchstaben ergeben den Faktor 26 · 26 · 26, also mehr als 17 000.",
       misconception: "Der Schlüsselraum wächst nur linear mit der Länge",
     },
-    requirements: { types: ["for"], extraRounds: 2, authoredCases: true },
+    requirements: { types: ["for"], tragend: ["change"], extraRounds: 2, authoredCases: true },
   },
   {
     id: "krypto-vigenere-entschluesseln",
@@ -463,9 +463,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
     role: "transfer",
     setups: [
       funkSetup("known", "MOND IN SICHT", 9),
-      funkSetup("known", "ZUG", 25, false),
-      funkSetup("known", "ZUG", 1, false),
-      funkSetup("known", "ANKUNFT", 12, false),
+      funkSetup("known", "ZUG", 25),
+      funkSetup("known", "ZUG", 1),
+      funkSetup("known", "ANKUNFT", 12),
     ],
     caseNames: [
       "Schlüssel 9",
@@ -567,6 +567,7 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
       misconception: "Die Häufigkeitsanalyse klappt bei jedem Text",
     },
     requirements: { types: ["for", "if"], extraRounds: 2, authoredCases: true },
+    stepLimit: BRUTE_STEPS,
   },
 ]);
 

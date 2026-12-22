@@ -882,8 +882,8 @@ export function buildBackdrop(
 //   Das ganze Pult ist eine Tafel (`board`), die um die Blickhöhe der Kamera nach hinten
 //   gekippt ist. Dadurch schaut man in der Grundansicht senkrecht auf die Tafel; die lokalen
 //   Achsen der Tafel sind: x nach rechts, y nach oben (Bildschirm), z zum Betrachter (Relief).
-//   Von oben nach unten: Eingang (Lochstreifen) -> Mitte (Scheibe, Lautsprecher, Antenne)
-//   -> Ausgang (Leuchtschrift). Zeichen i des Funkspruchs steht in Zeile floor(i / Zeilenlänge)
+//   Von oben nach unten: Eingang (Lochstreifen) -> Ausgang (Leuchtschrift). Lautsprecher und
+//   Antenne stehen daneben, Caesar-Scheiben in eigener Spalte, damit die Tafel breit bleibt. Zeichen i des Funkspruchs steht in Zeile floor(i / Zeilenlänge)
 //   (Wörter werden nicht getrennt), Zeichen der Ausgabe erscheinen von links nach rechts.
 //   Scheibe: Stelle k des Alphabets sitzt im Winkel 90° - k * 360°/26 (im Uhrzeigersinn,
 //   A oben). Der innere Ring dreht sich um den Schlüssel *gegen* den Uhrzeigersinn
@@ -897,6 +897,11 @@ const FUNK_ELEVATION = Math.atan2(
 );
 const PER_ROW = 14;
 const BOARD_W = 13.4;
+/** Breite der Spalte mit der Caesar-Scheibe neben Eingang und Ausgang. */
+const DISK_W = 7.8;
+/** Breite je Randspalte (Lautsprecher links, Antenne rechts), wenn es keine Scheibe gibt. */
+const SIDE_W = 2.6;
+const HAMMING_ROLES = ["p1", "p2", "d1", "p4", "d2", "d3", "d4"];
 const STEP = (Math.PI * 2) / 26;
 const FONT = '"DM Sans Variable", system-ui, sans-serif';
 const INK = "#1b2347";
@@ -1041,23 +1046,68 @@ const shortText = (value: Value): string =>
         ? JSON.stringify(value)
         : String(value);
 
+interface OutputLine {
+  text: string;
+  /** Zahlen werden am Stück gezeichnet, Texte Zeichen für Zeichen im Raster. */
+  numbers: boolean;
+}
+
 /** Zeilen der Leuchtschrift: Zahlen stehen nebeneinander, Texte beginnen eine neue Zeile. */
-function outputLines(output: Value[], typed: number): string[] {
-  const lines: string[] = [];
-  let numbers = false;
+function outputLines(output: Value[], typed: number): OutputLine[] {
+  const lines: OutputLine[] = [];
   output.forEach((value, i) => {
     let text = shortText(value);
     if (i === output.length - 1) text = text.slice(0, typed);
     if (typeof value === "number") {
-      if (numbers && lines.length) lines[lines.length - 1] += `  ${text}`;
-      else lines.push(text);
-      numbers = true;
+      const last = lines.at(-1);
+      if (last?.numbers) last.text += ` · ${text}`;
+      else lines.push({ text, numbers: true });
     } else {
-      for (const row of wrapText(text, PER_ROW)) lines.push(row.text);
-      numbers = false;
+      for (const row of wrapText(text, PER_ROW))
+        lines.push({ text: row.text, numbers: false });
     }
   });
   return lines;
+}
+
+/** Lochstreifen: Häufigkeiten mit ihren Buchstaben, Hamming-Nachrichten je Block eine Zeile. */
+function stripRows(
+  kind: FunkKind,
+  inputs: Value[],
+): { message: string; rows: TextRow[] } {
+  if (kind === "huffTree" || kind === "huffLengths") {
+    const [e, n, a, t] = inputs.map(String);
+    const rows = [`E ${e} · N ${n}`, `A ${a} · T ${t}`];
+    return {
+      message: rows.join(" · "),
+      rows: [
+        { start: 0, text: rows[0] },
+        { start: rows[0].length + 3, text: rows[1] },
+      ],
+    };
+  }
+  const message = String(inputs.at(-1) ?? "");
+  if (kind === "hammingMessage")
+    return {
+      message,
+      rows: [0, 7, 14].map((start) => ({
+        start,
+        text: message.slice(start, start + 7),
+      })),
+    };
+  return { message, rows: wrapText(message, PER_ROW) };
+}
+
+/** Beschriftung unter jedem Bit der Hamming-Aufgaben: Position und Rolle. */
+function bitLabel(kind: FunkKind, index: number): string {
+  if (kind === "hammingEncode") return `d${index + 1}`;
+  if (
+    kind === "hammingSyndrome" ||
+    kind === "hammingFix" ||
+    kind === "hammingMessage"
+  )
+    return `${(index % 7) + 1} ${HAMMING_ROLES[index % 7]}`;
+  return "";
 }
 
 /** Ring aus Beschriftungen auf einer runden Scheibe (Radius 1 = Rand der Textur). */
@@ -1099,8 +1149,7 @@ function drawRing(
  */
 export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   const { kind, inputs } = config;
-  const message = String(inputs.at(-1) ?? "");
-  const rows = wrapText(message, PER_ROW);
+  const { message, rows } = stripRows(kind, inputs);
   const rowsIn = rows.length;
   const rowsOut = Math.min(3, Math.max(1, rowsIn));
   // Caesar-Aufgaben mit Schlüssel als erster Eingabe: die Scheibe dreht sich auf den Schlüssel.
@@ -1126,22 +1175,26 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
     return 0;
   };
 
-  // Aufteilung der Tafel von oben nach unten.
+  // Aufteilung der Tafel: Eingang und Ausgang untereinander, alles Weitere daneben.
   const margin = 0.7;
   const gap = 0.45;
   const frameIn = 1.3 * rowsIn + 0.95;
-  const frameMid = hasDisk ? 7.5 : 3.4;
   const frameOut = 1.3 * rowsOut + 0.95;
-  const height = margin * 2 + frameIn + frameMid + frameOut + gap * 2;
+  const column = margin * 2 + frameIn + frameOut + gap * 2;
+  const height = hasDisk ? Math.max(9, column + 2.2) : column - gap;
+  const width = BOARD_W + (hasDisk ? DISK_W : 2 * SIDE_W - 0.8);
+  const x0 = hasDisk ? (BOARD_W - width) / 2 : 0;
+  const xDisk = width / 2 - DISK_W / 2 - 0.2;
   const yIn = height / 2 - margin - frameIn / 2;
+  const yOut = -height / 2 + margin + frameOut / 2;
+  const frameMid = hasDisk ? height - column : 0;
   const yMid = yIn - frameIn / 2 - gap - frameMid / 2;
-  const yOut = yMid - frameMid / 2 - gap - frameOut / 2;
 
   const board = new THREE.Group();
   board.rotation.x = -FUNK_ELEVATION;
   stage.scene.add(board);
   const backplate = mesh(
-    new THREE.BoxGeometry(BOARD_W, height, 0.3),
+    new THREE.BoxGeometry(width, height, 0.3),
     material("#16213f", { roughness: 0.9 }),
     [0, 0, -0.15],
   );
@@ -1152,7 +1205,7 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   for (const sx of [-1, 1])
     for (const sy of [-1, 1]) {
       const screw = mesh(bolt, boltMaterial, [
-        sx * (BOARD_W / 2 - 0.3),
+        sx * (width / 2 - 0.3),
         sy * (height / 2 - 0.3),
         0.05,
       ]);
@@ -1164,24 +1217,37 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
     const piece = mesh(
       new THREE.BoxGeometry(BOARD_W - 0.8, h, 0.22),
       frameMaterial,
-      [0, y, 0.11],
+      [x0, y, 0.11],
     );
     board.add(piece);
   };
   frame(yIn, frameIn);
   frame(yOut, frameOut);
-  const midFrame = mesh(
-    new THREE.BoxGeometry(BOARD_W - 0.8, frameMid, 0.16),
-    material("#1b2c55", { roughness: 0.8 }),
-    [0, yMid, 0.08],
-  );
-  board.add(midFrame);
+  if (hasDisk) {
+    const midMaterial = material("#1b2c55", { roughness: 0.8 });
+    board.add(
+      mesh(
+        new THREE.BoxGeometry(BOARD_W - 0.8, frameMid, 0.16),
+        midMaterial,
+        [x0, yMid, 0.08],
+      ),
+    );
+    board.add(
+      mesh(
+        new THREE.BoxGeometry(DISK_W - 0.4, height - margin * 2, 0.16),
+        midMaterial,
+        [xDisk, 0, 0.08],
+      ),
+    );
+  }
 
   // --- Eingang: Lochstreifen --------------------------------------------------
   const stripW = BOARD_W - 1.6;
   const stripH = 1.3 * rowsIn;
   const lit = new Float32Array(message.length);
-  const marks: string[] = Array(message.length).fill("");
+  const marks: string[] = Array.from({ length: message.length }, (_, i) =>
+    bitLabel(kind, i),
+  );
   const cell = stripW / PER_ROW;
   const strip = canvasPanel(stripW, stripH, 140, (ctx, w, h) => {
     const unit = w / stripW;
@@ -1202,6 +1268,13 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
       }
     rows.forEach((row, r) => {
       const left = ((PER_ROW - row.text.length) / 2) * cell * unit;
+      if (kind === "hammingMessage") {
+        ctx.fillStyle = "#5a4a2a";
+        ctx.font = `800 ${Math.round(0.42 * cell * unit)}px ${FONT}`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`Block ${r}`, left - 0.35 * unit, r * rowH + rowH * 0.5);
+      }
       [...row.text].forEach((char, c) => {
         const index = row.start + c;
         const x = left + c * cell * unit;
@@ -1253,11 +1326,11 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
       });
     });
   });
-  strip.mesh.position.set(0, yIn - 0.2, 0.25);
+  strip.mesh.position.set(x0, yIn - 0.2, 0.25);
   board.add(strip.mesh);
   const labelIn = tag("FUNKSPRUCH · EINGANG", 5.6);
   labelIn.mesh.position.set(
-    -BOARD_W / 2 + 0.4 + 2.8,
+    x0 - BOARD_W / 2 + 0.4 + 2.8,
     yIn + frameIn / 2 - 0.3,
     0.25,
   );
@@ -1266,7 +1339,7 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   // --- Ausgang: Leuchtschrift ----------------------------------------------------
   const outW = BOARD_W - 1.6;
   const outH = 1.3 * rowsOut;
-  let outputShown: string[] = [];
+  let outputShown: OutputLine[] = [];
   const display = canvasPanel(outW, outH, 140, (ctx, w, h) => {
     const unit = w / outW;
     ctx.fillStyle = "#0a1220";
@@ -1277,10 +1350,11 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
     ctx.stroke();
     const rowH = h / rowsOut;
     const shown = outputShown.slice(-rowsOut);
-    shown.forEach((line, r) => {
+    shown.forEach(({ text: line, numbers }, r) => {
       let size = 0.74 * cell * unit;
       ctx.font = `800 ${Math.round(size)}px ${FONT}`;
-      const natural = Math.max(1, line.length) * cell * unit * 0.98;
+      const natural =
+        Math.max(1, line.length) * cell * unit * (numbers ? 0.6 : 0.98);
       const available = w - 0.6 * unit;
       if (natural > available) size *= available / natural;
       ctx.font = `800 ${Math.round(size)}px ${FONT}`;
@@ -1290,7 +1364,7 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
       ctx.shadowBlur = 0.18 * unit;
       ctx.fillStyle = "#ffd26a";
       // Einzelne Zeichen im Raster, damit die Schrift wie eine Anzeige wirkt.
-      if (!/\s\s/.test(line) && natural <= available) {
+      if (!numbers && !/\s\s/.test(line) && natural <= available) {
         const left = (w - line.length * cell * unit) / 2;
         [...line].forEach((char, c) => {
           ctx.fillText(
@@ -1310,11 +1384,11 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
       ctx.fillText("· · · ·", w / 2, rowH * 0.52);
     }
   });
-  display.mesh.position.set(0, yOut - 0.2, 0.25);
+  display.mesh.position.set(x0, yOut - 0.2, 0.25);
   board.add(display.mesh);
   const labelOut = tag("ANTWORT · AUSGANG", 5.0);
   labelOut.mesh.position.set(
-    -BOARD_W / 2 + 0.4 + 2.5,
+    x0 - BOARD_W / 2 + 0.4 + 2.5,
     yOut + frameOut / 2 - 0.3,
     0.25,
   );
@@ -1333,7 +1407,7 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   let hubText = ["", ""];
   if (hasDisk) {
     const disk = new THREE.Group();
-    disk.position.set(0, yMid, 0.16);
+    disk.position.set(xDisk, -0.15, 0.16);
     board.add(disk);
     const rim = mesh(
       new THREE.CylinderGeometry(diskR + 0.12, diskR + 0.12, 0.2, 48),
@@ -1423,11 +1497,12 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   }
 
   // --- Lautsprecher, Antenne, Pegelanzeige --------------------------------------
-  const sideX = hasDisk ? 5.0 : 3.9;
+  const sideX = hasDisk ? 3.9 : width / 2 - SIDE_W / 2;
   const steel = material("#4b6fb5", { metalness: 0.4, roughness: 0.4 });
   const dark = material("#0f1830", { roughness: 0.6 });
   const speaker = new THREE.Group();
-  speaker.position.set(-sideX, yMid + (hasDisk ? 0.7 : 0), 0.16);
+  speaker.position.set(x0 - sideX, hasDisk ? yMid : height / 2 - 2, 0.16);
+  speaker.scale.setScalar(hasDisk ? Math.min(1, frameMid / 3.2) : 0.95);
   board.add(speaker);
   speaker.add(
     mesh(
@@ -1467,8 +1542,8 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   });
 
   const antenna = new THREE.Group();
-  antenna.position.set(sideX, yMid + (hasDisk ? -1.2 : -0.2), 0.16);
-  if (!hasDisk) antenna.scale.setScalar(0.75);
+  antenna.position.set(x0 + sideX, hasDisk ? yMid - 0.2 : -0.2, 0.16);
+  antenna.scale.setScalar(hasDisk ? Math.min(0.75, frameMid / 4.2) : 0.75);
   board.add(antenna);
   antenna.add(
     mesh(
@@ -1535,14 +1610,19 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   };
 
   const bars: THREE.Mesh[] = [];
+  const yBars = -height / 2 + 1.3;
   if (!hasDisk) {
     const barMaterial = material("#96b3df", {
       emissive: "#5b84c4",
       emissiveIntensity: 0.5,
     });
-    const barGeometry = new THREE.BoxGeometry(0.3, 1, 0.3);
+    const barGeometry = new THREE.BoxGeometry(0.12, 1, 0.3);
     for (let i = 0; i < 12; i++) {
-      const bar = mesh(barGeometry, barMaterial, [(i - 5.5) * 0.46, yMid, 0.3]);
+      const bar = mesh(barGeometry, barMaterial, [
+        -sideX + (i - 5.5) * 0.17,
+        yBars,
+        0.3,
+      ]);
       bar.scale.y = 0.2;
       board.add(bar);
       bars.push(bar);
@@ -1554,7 +1634,7 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
         0.2 +
         level * (0.35 + 0.65 * Math.abs(Math.sin(time * 13 + i * 1.7))) * 1.9;
       bar.scale.y = height;
-      bar.position.y = yMid - 0.5 + height / 2;
+      bar.position.y = yBars - 0.5 + height / 2;
     });
     const pulse = 1 + level * 0.6 * Math.abs(Math.sin(time * 22));
     cone.scale.set(1, 1, pulse);
@@ -1703,7 +1783,7 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   });
   const snapshot = () => ({
     steps: angle,
-    lines: [...outputShown],
+    lines: outputShown.map((line) => line.text),
     read: [...lit].filter((value) => value > 0).length,
     marks: [...marks],
   });

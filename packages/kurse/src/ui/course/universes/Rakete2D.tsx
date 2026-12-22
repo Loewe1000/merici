@@ -3,6 +3,7 @@ import { createState } from "../../../course/engine";
 import { getFigur, type Figur } from "../../../course/figur";
 import {
   funkInputs,
+  HUFFMAN_LETTERS,
   type RaketeSetup,
   type RaketeState,
 } from "../../../course/universes/rakete";
@@ -483,6 +484,8 @@ function Funk2D({ task, state, onReady }: UniverseViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [task]);
   const label = (index: number) => {
+    if (funk.kind === "huffTree" || funk.kind === "huffLengths")
+      return `Häufigkeit von ${HUFFMAN_LETTERS[index]}`;
     if (index < inputs.length - 1) {
       if (funk.kind === "find") return "Gesuchter Buchstabe";
       if (funk.kind === "vigenere" || funk.kind === "vigenereDecrypt")
@@ -503,7 +506,11 @@ function Funk2D({ task, state, onReady }: UniverseViewProps) {
         {inputs.map((value, index) => (
           <p key={index} className={index < state.inputIndex ? "is-read" : ""}>
             <small>{label(index)}</small>
-            <span>{String(value)}</span>
+            <span>
+              {funk.kind === "hammingMessage"
+                ? String(value).match(/.{7}/g)!.join(" ")
+                : String(value)}
+            </span>
           </p>
         ))}
       </section>

@@ -712,7 +712,7 @@ test("Funkraum-Szene: alle Aufgaben bauen auf, zeigen Eingang und Ausgabe und dr
       if (funk.kind === "count" || funk.kind === "crack")
         assert.equal(words, String(expected[0]), task.id);
       if (funk.kind === "position") {
-        assert.equal(words, expected.join("  "), task.id);
+        assert.equal(words, expected.join(" · "), task.id);
         assert.deepEqual(
           snapshot.marks.slice(0, expected.length),
           expected.map(String),

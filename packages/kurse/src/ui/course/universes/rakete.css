@@ -158,3 +158,8 @@
   color: #ffd66b;
   border-color: rgba(255, 214, 107, 0.7);
 }
+
+/* Aufgabentexte dieses Kurses: nummerierte Regeln stehen in eigenen Zeilen. */
+.st-task:has(.rakete-view) .task-main {
+  white-space: pre-line;
+}
