@@ -58,14 +58,16 @@ const world = new Set(
 );
 const byId = (id: string) => turtleTasks.find((t) => t.id === id)!;
 
-test("Kapitel: je zehn Aufgaben (Muster: elf), Pflicht zuerst, dann 2 Übertragung, 1 Herausforderung, eindeutige IDs, richtige Kapitel", () => {
-  assert.equal(turtleTasks.length, 41);
-  assert.equal(new Set(turtleTasks.map((t) => t.id)).size, 41);
+test("Kapitel: je zehn Aufgaben (Muster und Fraktale: elf), Pflicht zuerst, dann 2 Übertragung, 1 Herausforderung, eindeutige IDs, richtige Kapitel", () => {
+  assert.equal(turtleTasks.length, 42);
+  assert.equal(new Set(turtleTasks.map((t) => t.id)).size, 42);
   assert.deepEqual(
     turtleTasks,
     chapters.flatMap(([, list]) => list),
   );
-  for (const [id, list] of chapters) {
+  for (const [id, all] of chapters) {
+    // Das freiwillige Zwischenlevel vor dem Baum steht bewusst mitten in der Pflicht.
+    const list = all.filter((t) => t.id !== "turtle-pyramide-rekursiv");
     const core = id === "welt-turtle-muster" ? 8 : 7;
     assert.equal(list.length, core + 3, id);
     assert.ok(
@@ -341,7 +343,8 @@ test("Rekursion: eine Schleife statt Selbstaufruf genügt nicht, ohne Basisfall 
     fromCode(loop, "python", loopy),
   );
   assert.equal(result.status, "error");
-  assert.match(result.message, /sich selbst aufrufen|Funktion selbst/i);
+  // Die Aufrufzahl wird zuerst gemeldet, die fehlende Rekursion steht in derselben Liste.
+  assert.match((result.requirements ?? []).join(" "), /sich selbst aufrufen|Funktion selbst/i);
   // ohne Basisfall: Schrittgrenze statt Endlosschleife
   const noBase =
     "def treppe(n):\n    forward(20)\n    turn_right(90)\n    forward(20)\n    turn_left(90)\n    treppe(n - 1)\n\ntreppe(5)\n";
@@ -564,4 +567,21 @@ test("Zeichenlimit: die Meldung spricht nicht von einer Wiederholung", () => {
   );
   assert.equal(result.status, "error");
   assert.doesNotMatch(result.message, /kürzere Lösung mit einer Wiederholung/);
+});
+
+test("Fraktale: Hilfsfunktion mit Blind-Rekursion zählt nicht, der vorgegebene Aufruf bleibt", () => {
+  const status = (id: string, code: string) => {
+    const task = turtleFraktaleTasks.find((t) => t.id === id)!;
+    return evaluateProgram(gradedRound(task, 3), fromCode(code, "python", task)).status;
+  };
+  const stufe = "    forward(20)\n    turn_right(90)\n    forward(20)\n    turn_left(90)\n";
+  const leer = "def leer(n):\n    if n > 0:\n        leer(n - 1)\n\n";
+  assert.equal(
+    status("turtle-treppe-rekursiv", `${leer}def stufe():\n${stufe}\n${"stufe()\n".repeat(5)}leer(5)\n`),
+    "error",
+  );
+  const fehler = turtleFraktaleTasks.find((t) => t.id === "turtle-baum-fehler")!;
+  const starter = toCode(fehler.starter, "python");
+  assert.equal(status(fehler.id, starter.replace("baum(50, 4)", "baum(50, 3)")), "error");
+  assert.equal(status(fehler.id, starter.replace(">= 0", ">= 1")), "success");
 });

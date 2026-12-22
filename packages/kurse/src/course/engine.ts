@@ -232,8 +232,11 @@ export interface Requirements {
   minCalls?: number;
   parameter?: boolean;
   nested?: boolean;
-  /** A function must call itself while running (recursion lessons). */
+  /** A function must call itself while running (recursion lessons). With `minCalls`,
+   *  only calls of such a function count, within one outermost call of it. */
   recursive?: boolean;
+  /** The starter's calls outside of functions must still run with the same arguments. */
+  startCalls?: boolean;
   /**
    * Opt-in: Diese Merkmale müssen die Arbeit tragen, nicht nur ausgeführt werden
    * (Entfernungsprobe; Schleifen mindestens zweimal, Zählvariable gebraucht).
@@ -1644,6 +1647,8 @@ interface CallRecord {
   task: Task;
   occurrence: number;
   context: string;
+  /** Outermost running call of the same function (itself if there is none). */
+  root?: CallRecord;
 }
 interface RuntimeEvidence {
   executed: Set<Instruction>;
@@ -1666,6 +1671,7 @@ interface RuntimeEvidence {
   maxIterations?: Map<Instruction, number>;
   /** A function called itself (directly or indirectly) during the run. */
   recursive?: boolean;
+  recursiveDefinitions?: Set<Instruction>;
 }
 type ControlProof =
   | { kind: "constant"; value: Value }
@@ -2019,6 +2025,14 @@ function* execution(
   const activeCalls: CallRecord[] = [];
   /** Definitions currently running, statement and expression calls alike. */
   const callStack: Instruction[] = [];
+  const noteRecursion = (definition: Instruction) => {
+    const first = callStack.indexOf(definition);
+    if (first < 0) return;
+    evidence.recursive = true;
+    evidence.recursiveDefinitions ??= new Set();
+    for (const entry of callStack.slice(first))
+      evidence.recursiveDefinitions.add(entry);
+  };
   const stepLimit = stepLimitOf(task);
   const callDepthLimit = task.universe
     ? WORLD_CALL_DEPTH_LIMIT
@@ -2615,7 +2629,7 @@ function* execution(
     symbols = new Map();
     latentSymbols = new Map();
     evidence.functions.add(definition);
-    if (callStack.includes(definition)) evidence.recursive = true;
+    noteRecursion(definition);
     callStack.push(definition);
     pureDepth++;
     let result: Value | undefined;
@@ -2870,8 +2884,10 @@ function* execution(
             globals,
           }),
         };
+        record.root =
+          activeCalls.find((call) => call.definition === definition) ?? record;
         evidence.callRecords.push(record);
-        if (callStack.includes(definition)) evidence.recursive = true;
+        noteRecursion(definition);
         callStack.push(definition);
         activeCalls.push(record);
         yield copy(state);
@@ -4553,22 +4569,45 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
       `Definiere und benutze mindestens ${rules.minFunctions} Funktionen, die Aktionen oder geforderte Ausgaben ausführen.`,
     );
   if (rules?.minCalls !== undefined) {
-    const calls = evidence.callRecords.filter((call) => call.effects.length > 0);
+    let calls = evidence.callRecords.filter((call) => call.effects.length > 0);
+    if (rules.recursive)
+      calls = calls.filter((call) =>
+        evidence.recursiveDefinitions?.has(call.definition),
+      );
     const most = Math.max(
       0,
       ...calls.map(
         (call) =>
           calls.filter(
             (other) =>
-              other.definition === call.definition && other.task === call.task,
+              other.definition === call.definition &&
+              other.task === call.task &&
+              (!rules.recursive || other.root === call.root),
           ).length,
       ),
     );
     if (most < rules.minCalls)
       requirements.push(
-        `Deine Funktion soll mindestens ${rules.minCalls}-mal laufen; bisher läuft sie ${most}-mal. In die Funktion gehört nur der Ablauf, der sich wiederholt.`,
+        rules.recursive
+          ? `Die Rekursion soll die Arbeit tragen: Deine Funktion, die sich selbst aufruft, soll nach einem Start mindestens ${rules.minCalls}-mal laufen und dabei etwas tun; bisher sind es ${most}-mal.`
+          : `Deine Funktion soll mindestens ${rules.minCalls}-mal laufen; bisher läuft sie ${most}-mal. In die Funktion gehört nur der Ablauf, der sich wiederholt.`,
       );
   }
+  if (rules?.startCalls)
+    for (const call of task.starter) {
+      if (call.type !== "call") continue;
+      const args = JSON.stringify(call.args);
+      if (
+        !evidence.callRecords.some(
+          (record) =>
+            record.node.name === call.name &&
+            JSON.stringify(record.args) === args,
+        )
+      )
+        requirements.push(
+          `Der Aufruf ${call.name}(${call.args.join(", ")}) soll bleiben. Ändere nur die Funktion.`,
+        );
+    }
   if (
     rules?.nested &&
     (!evidence.nested || !nestedContributes(task, program, evidence))

@@ -234,6 +234,10 @@
               "description": "Eine Funktion muss sich selbst aufrufen",
               "type": "boolean"
             },
+            "startCalls": {
+              "description": "Die Aufrufe des Startprogramms laufen mit denselben Werten",
+              "type": "boolean"
+            },
             "tragend": {
               "description": "Diese Bausteine müssen die Arbeit tragen, nicht nur vorkommen: Ohne sie löst das Programm die Aufgabe nicht, Schleifen laufen mindestens zweimal, eine Zählvariable wird gebraucht (\"while\", \"for\", \"if\", \"change\", \"variable\", \"return\")",
               "type": "array",
@@ -1061,6 +1065,10 @@
             },
             "recursive": {
               "description": "Eine Funktion muss sich selbst aufrufen",
+              "type": "boolean"
+            },
+            "startCalls": {
+              "description": "Die Aufrufe des Startprogramms laufen mit denselben Werten",
               "type": "boolean"
             },
             "tragend": {

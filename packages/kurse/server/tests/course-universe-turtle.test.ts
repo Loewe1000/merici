@@ -11,8 +11,8 @@ const task = (id: string) => turtleTasks.find((item) => item.id === id)!;
 const python = (t: Task, source: string) => evaluateProgram(t, fromCode(source, "python", t));
 const seg = (x1: number, y1: number, x2: number, y2: number, colour = "black") => ({ x1, y1, x2, y2, colour });
 
-test("turtle: 41 tasks, references solve every case in all representations", () => {
-  assert.equal(turtleTasks.length, 41);
+test("turtle: 42 tasks, references solve every case in all representations", () => {
+  assert.equal(turtleTasks.length, 42);
   for (const t of turtleTasks) {
     assert.ok(t.chapterId?.startsWith("welt-turtle"), t.id);
     const programs = [

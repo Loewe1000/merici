@@ -2186,9 +2186,11 @@ function introduceGradually(chapters: Task[][]) {
     ];
     const opened = new Set(known);
     for (const task of ordered) {
+      // Bewusst gesetzte Ablenker öffnen ihren Block ebenfalls (etwa „gib zurück“ als zweite Basisfall-Schreibweise).
       for (const block of [
         ...blocksUsed(task.solution),
         ...blocksUsed(task.starter),
+        ...(task.distractors ?? []),
       ])
         if (task.available.includes(block)) opened.add(block);
       task.available = task.available.filter(
