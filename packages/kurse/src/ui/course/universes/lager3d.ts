@@ -271,6 +271,8 @@ export interface Placement {
   z: number;
   scale: number;
   tag?: number;
+  /** Lies on a pile: its number is only on the front. */
+  piled?: boolean;
   /** Position in the belt queue (0 = front). */
   beltIndex?: number;
 }
@@ -295,7 +297,7 @@ export function placementsOf(
   state.piles?.forEach((pile, i) => {
     let y = 0;
     for (const value of pile) {
-      out.push({ value, x: i * SPACING, y, z: 0, scale: 1 });
+      out.push({ value, x: i * SPACING, y, z: 0, scale: 1, piled: true });
       y += crateHeight(layout, value);
     }
   });
@@ -801,8 +803,8 @@ export class LagerScene {
     }
     return geometry;
   }
-  private surfaces(value: number, disc: boolean): THREE.Material[] {
-    const key = `${value}/${disc}`;
+  private surfaces(value: number, flat: boolean): THREE.Material[] {
+    const key = `${value}/${flat}`;
     let list = this.materials.get(key);
     if (!list) {
       const colour = crateColour(value, this.layout.maxValue);
@@ -822,8 +824,8 @@ export class LagerScene {
         color: colour,
         roughness: 0.85,
       });
-      // Stacks and discs: a number on every lid is noise, the front face has it.
-      const top = this.layout.stacks.length ? side : label;
+      // Piles and discs: a number on every lid is noise, the front face has it.
+      const top = flat ? side : label;
       list = [side, side, top, side, label, label];
       this.materials.set(key, list);
     }
@@ -859,14 +861,14 @@ export class LagerScene {
   }
 
   /** A crate (or disc) group standing on y = 0 in its own origin. */
-  private crate(value: number, tag?: number): THREE.Group {
+  private crate(value: number, tag?: number, piled = false): THREE.Group {
     const L = this.layout;
     const group = new THREE.Group();
     const height = crateHeight(L, value);
     const width = L.discs ? discWidth(L, value) : 0.9;
     const body = new THREE.Mesh(
       this.geometry(width, height, width),
-      this.surfaces(value, L.discs),
+      this.surfaces(value, L.discs || piled),
     );
     body.position.y = height / 2;
     body.castShadow = true;
@@ -891,7 +893,7 @@ export class LagerScene {
     this.clear(this.crates);
     this.beltCrates = [];
     for (const place of placementsOf(this.layout, state, beltShift)) {
-      const crate = this.crate(place.value, place.tag);
+      const crate = this.crate(place.value, place.tag, place.piled);
       crate.position.set(place.x, place.y, place.z);
       crate.scale.setScalar(place.scale);
       this.crates.add(crate);

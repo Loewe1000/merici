@@ -1471,7 +1471,7 @@ export const lager: Universe<LagerState, LagerSetup> = {
         const crates = distinct(count);
         const next = { ...setup, crates, inputs: [keyFor(crates, 0.55)] };
         return setup.answer === "linearLooks"
-          ? { ...next, maxLooks: answerOf(next)![0] }
+          ? { ...next, maxLooks: answerOf(next)![0], maxTravel: 0 }
           : next;
       }
       case "sortedSearch": {
@@ -1880,7 +1880,14 @@ export const lager: Universe<LagerState, LagerSetup> = {
     ];
     // Without a camera (limit 0) there is nothing to count.
     if (state.looks !== undefined && setup.maxLooks !== 0)
-      rows.push({ label: "Blicke", value: of(state.looks, setup.maxLooks) });
+      rows.push({
+        label: "Blicke",
+        // Here the limit is the answer itself and must not be shown.
+        value: of(
+          state.looks,
+          setup.answer === "linearLooks" ? undefined : setup.maxLooks,
+        ),
+      });
     if (state.belt)
       rows.push({ label: "Band", value: `${state.belt.queue.length} Kisten` });
     if (state.row !== undefined)

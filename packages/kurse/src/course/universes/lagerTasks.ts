@@ -1040,7 +1040,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
         "Jedes Paar bringt zwei Kisten an ihren Platz. Wenn links und rechts sich treffen, steht die mittlere Kiste schon richtig.",
       misconception: "Beim Umdrehen muss jede Kiste einzeln bewegt werden",
     },
-    requirements: { types: ["while", "set"] },
+    requirements: { types: ["set"] },
   },
 ]);
 
@@ -1288,7 +1288,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     title: "Wie viele Blicke braucht die Suche?",
     subtitle: "Aufwand der linearen Suche zählen",
     description:
-      "Suche die Zahl aus „nächste Eingabe“ von links nach rechts und höre auf, sobald du sie gefunden hast. Gib mit „gib … aus“ aus, wie viele Plätze du dir angesehen hast (nicht den Platz).",
+      "Suche die Zahl aus „nächste Eingabe“ von links nach rechts und höre auf, sobald du sie gefunden hast. Der Arm bleibt stehen. Gib mit „gib … aus“ aus, wie viele Plätze du dir angesehen hast (nicht den Platz).",
     concept: "Aufwand zählen: Vergleiche",
     difficulty: 2,
     setups: setups(
@@ -1296,6 +1296,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
         crates: [4, 9, 7, 2, 5, 8],
         inputs: [7],
         answer: "linearLooks",
+        maxTravel: 0,
         maxLooks: 3,
         ...rnd("search", 5, 8, [1, 20]),
       },
@@ -1303,6 +1304,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
         crates: [3, 8, 1, 6],
         inputs: [5],
         answer: "linearLooks",
+        maxTravel: 0,
         maxLooks: 4,
         ...rnd("search", 5, 8, [1, 20]),
       },
@@ -1310,6 +1312,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
         crates: [7, 2, 9],
         inputs: [7],
         answer: "linearLooks",
+        maxTravel: 0,
         maxLooks: 1,
         ...rnd("search", 5, 8, [1, 20]),
       },
@@ -1317,6 +1320,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
         crates: [4, 9, 7, 2, 5, 8],
         inputs: [8],
         answer: "linearLooks",
+        maxTravel: 0,
         maxLooks: 6,
         ...rnd("search", 5, 8, [1, 20]),
       },
@@ -2828,7 +2832,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
       misconception:
         "Die Lage der Kiste im Stapel entscheidet über ihren Zielstapel",
     },
-    requirements: { types: ["while", "if"], authoredCases: true },
+    requirements: { types: ["if"], authoredCases: true },
   },
   {
     id: "band-reihenfolge",
@@ -2988,7 +2992,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
         "Das Band liefert 4, 7, 1 in dieser Reihenfolge. Auf den Stapel gelegt liegt die 1 oben und kommt zuerst wieder herunter. So kehrt der Stapel die Reihenfolge um.",
       misconception: "Band und Stapel ändern die Reihenfolge der Kisten nicht",
     },
-    requirements: { types: ["while"], authoredCases: true },
+    requirements: { authoredCases: true },
   },
   {
     id: "band-rotieren",
@@ -3147,7 +3151,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
       misconception: "Umsetzen ändert die Reihenfolge eines Stapels nicht",
     },
     requirements: {
-      types: ["while", "if"],
+      types: ["if"],
       extraRounds: 2,
       authoredCases: true,
     },
@@ -3458,10 +3462,18 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     title: "Rekursion ohne Schleife",
     subtitle: "Eine Funktion ruft sich selbst auf",
     description:
-      "Bringe die Kiste vom ersten auf den letzten Platz, aber ohne Schleife. Schreibe eine Funktion fahre(n): Sind noch Fahrten übrig, fährt der Arm einen Platz nach rechts und ruft fahre für den Rest selbst auf. Der Ansatz im Editor stürzt noch ab: Es fehlt der Basisfall.",
+      "Bringe die Kiste ohne Schleife vom ersten auf den letzten Platz. Dein Programm muss für jede Länge stimmen. Schreibe fahre(n): Sind Fahrten übrig, fährt der Arm nach rechts und ruft fahre für den Rest auf, doch dem Ansatz im Editor fehlt der Basisfall.",
     concept: "Rekursion: Basisfall und Selbstaufruf",
     difficulty: 1,
-    setups: setups({ crates: [7, 0, 0, 0, 0], target: [0, 0, 0, 0, 7] }),
+    setups: setups(
+      { crates: [7, 0, 0, 0, 0], target: [0, 0, 0, 0, 7] },
+      { crates: [4, 0, 0], target: [0, 0, 4] },
+      {
+        crates: [9, 0, 0, 0, 0, 0, 0, 0],
+        target: [0, 0, 0, 0, 0, 0, 0, 9],
+      },
+    ),
+    caseNames: ["Fünf Plätze", "Drei Plätze", "Acht Plätze"],
     available: [
       "armRight",
       "grab",
@@ -3499,6 +3511,7 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     requirements: {
       recursive: true,
       commands: { repeat: 0, for: 0, while: 0 },
+      authoredCases: true,
     },
   },
   {
@@ -3506,7 +3519,7 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     title: "Die Summe rekursiv",
     subtitle: "Eine Funktion ruft sich selbst auf",
     description:
-      "Gib die Summe aller Zahlen im Regal aus, die Kamera liest bei stehendem Arm. Schreibe dazu die rekursive Funktion summe(platz), die ihr Ergebnis mit „gib zurück“ liefert.",
+      "Gib die Summe aller Zahlen im Regal ohne Schleife aus, die Kamera liest bei stehendem Arm. Schreibe dazu die rekursive Funktion summe(platz), die ihr Ergebnis mit „gib zurück“ liefert.",
     concept: "Rekursion mit Basisfall",
     difficulty: 1,
     setups: setups(
@@ -3572,6 +3585,7 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     },
     requirements: {
       recursive: true,
+      commands: { repeat: 0, for: 0, while: 0 },
       types: ["return"],
       tragend: ["return"],
       extraRounds: 2,
@@ -3583,7 +3597,7 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     title: "Teile und herrsche im Regal",
     subtitle: "Das Maximum aus zwei Hälften",
     description:
-      "Gib die größte Zahl im Regal aus, ohne den Arm zu bewegen. groesstes(links, rechts) fragt sich selbst für beide Hälften und gibt die größere Antwort zurück. Dem Ansatz fehlt noch etwas.",
+      "Gib die größte Zahl im Regal aus, ohne Schleife und ohne den Arm zu bewegen. groesstes(links, rechts) fragt sich selbst für beide Hälften und gibt die größere Antwort zurück. Dem Ansatz fehlt noch etwas.",
     concept: "Rekursion: Teilen und Zusammensetzen",
     difficulty: 2,
     setups: setups(
@@ -3652,6 +3666,7 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     },
     requirements: {
       recursive: true,
+      commands: { repeat: 0, for: 0, while: 0 },
       types: ["return"],
       tragend: ["return"],
       extraRounds: 2,
@@ -3663,7 +3678,7 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     title: "Binäre Suche rekursiv",
     subtitle: "Eine Funktion ruft sich selbst auf",
     description:
-      "Das Regal ist sortiert und die Blicke sind begrenzt. Schreibe die rekursive Funktion suche(links, rechts, gesucht), die den Platz mit „gib zurück“ liefert (−1, wenn die Zahl fehlt), und gib das Ergebnis aus.",
+      "Das Regal ist sortiert und die Blicke sind begrenzt. Schreibe ohne Schleife die rekursive Funktion suche(links, rechts, gesucht), die den Platz mit „gib zurück“ liefert (−1, wenn die Zahl fehlt), und gib das Ergebnis aus.",
     concept: "Rekursion mit return",
     difficulty: 3,
     setups: setups(
@@ -3769,6 +3784,7 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     },
     requirements: {
       recursive: true,
+      commands: { repeat: 0, for: 0, while: 0 },
       types: ["return"],
       tragend: ["return"],
       extraRounds: 3,
@@ -4739,7 +4755,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     title: "Wie hoch ist der Turm?",
     subtitle: "Die Höhe rekursiv bestimmen",
     description:
-      "Die Höhe ist die Zahl der Ebenen auf dem längsten Weg nach unten. Schreibe hoehe(knoten) rekursiv mit „Zahl in Knoten …“ (Kinder von i: 2 · i + 1 und 2 · i + 2, leer: 0) und gib die Höhe des Turms aus.",
+      "Die Höhe ist die Zahl der Ebenen auf dem längsten Weg nach unten. Schreibe hoehe(knoten) rekursiv und ohne Schleife mit „Zahl in Knoten …“ (Kinder von i: 2 · i + 1 und 2 · i + 2, leer: 0) und gib die Höhe des Turms aus.",
     concept: "Baum: Höhe rekursiv",
     difficulty: 4,
     setups: setups(
@@ -4830,6 +4846,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     },
     requirements: {
       recursive: true,
+      commands: { repeat: 0, for: 0, while: 0 },
       types: ["return"],
       tragend: ["return"],
       extraRounds: 2,
@@ -4951,7 +4968,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     subtitle: "Ein Knoten ohne Kinder",
     role: "transfer",
     description:
-      "Ein Blatt ist ein belegter Knoten ohne Kisten darunter. Zähle die Blätter mit der rekursiven Funktion blaetter(knoten) und „Zahl in Knoten …“ (Kinder von i: 2 · i + 1 und 2 · i + 2, leer: 0).",
+      "Ein Blatt ist ein belegter Knoten ohne Kisten darunter. Zähle die Blätter ohne Schleife mit der rekursiven Funktion blaetter(knoten) und „Zahl in Knoten …“ (Kinder von i: 2 · i + 1 und 2 · i + 2, leer: 0).",
     concept: "Baum: Blätter zählen",
     difficulty: 5,
     setups: setups(
@@ -5045,6 +5062,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     },
     requirements: {
       recursive: true,
+      commands: { repeat: 0, for: 0, while: 0 },
       types: ["return"],
       tragend: ["return"],
       extraRounds: 2,
