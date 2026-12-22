@@ -39,7 +39,7 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
     title: "Groß auf dem ersten Schlag",
     subtitle: "Der erste Schlag im Takt ist betont",
     description:
-      "Trommle 8-mal, jeder Ton dauert 1 Schlag. Der erste Schlag jedes Takts ist betont: Dort schlägst du die große Trommel, sonst die kleine. Der Block „Schlag ist betont“ meldet wahr, wenn die Spieluhr am Anfang eines Takts steht. Nimm „wenn … dann … sonst“. Du darfst höchstens 4 Blöcke benutzen.",
+      "Trommle 8-mal, jeder Ton dauert 1 Schlag. Der erste Schlag jedes Takts ist betont: Dort schlägst du die große Trommel, sonst die kleine. Der Block „Schlag ist betont“ meldet wahr, wenn die Spieluhr am Anfang eines Takts steht. Nimm „wenn … dann … sonst“. Du darfst höchstens 4 Blöcke benutzen, eine Wiederholung reicht also für alle 8 Schläge.",
     concept: "Bedingung: auf den Takt reagieren",
     difficulty: 2,
     setups: song("T:1 t:1 t:1 t:1 | T:1 t:1 t:1 t:1", { name: "Groß auf Eins" }),
@@ -348,7 +348,7 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
     title: "Jeder dritte Ton ist laut",
     subtitle: "Mit dem Rest beim Teilen zählen",
     description:
-      "Spiele 12-mal den Ton c (Zahl 0): Jeder dritte ist laut (Lautstärke 5), die anderen sind leise (2). Zähle die Töne in einer Variablen mit, beginnend bei 1. Der Block „Rest“ sagt, was beim Teilen übrig bleibt: 7 Rest 3 ist 1, bei 3, 6 oder 9 ist der Rest 0. Du darfst höchstens 7 Blöcke benutzen.",
+      "Spiele 12-mal den Ton c (Zahl 0): Jeder dritte ist laut (Lautstärke 5), die anderen sind leise (2). Zähle die Töne in einer Variablen mit, beginnend bei 1. „Rest“ sagt, was beim Teilen übrig bleibt (7 Rest 3 ist 1, 9 Rest 3 ist 0): Unter „Rechnen“ stellst du im Rechenblock statt „+“ das Wort „Rest“ ein (in Python %). Du darfst höchstens 7 Blöcke benutzen.",
     concept: "Rest beim Teilen: jedes dritte Mal",
     difficulty: 4,
     setups: song("0:1@2 0:1@2 0:1@5 0:1@2 | 0:1@2 0:1@5 0:1@2 0:1@2 | 0:1@5 0:1@2 0:1@2 0:1@5", {
@@ -370,7 +370,7 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
     hint: "Ob ein Ton laut ist, hängt von seiner Nummer ab, nicht von seinem Platz im Takt.",
     tips: [
       "Welche Nummern haben die lauten Töne, und was ist bei ihnen gleich?",
-      "Teile die Nummer des Tons durch 3 und frage nach dem Rest. Danach stellst du die Lautstärke ein und spielst.",
+      "Teile die Nummer des Tons durch 3 und frage nach dem Rest: Im Rechenblock wählst du „Rest“ statt „+“. Danach stellst du die Lautstärke ein und spielst.",
       "Setze die Variable vor der Wiederholung auf 1. Frage in der Wiederholung, ob „Nummer Rest 3“ gleich 0 ist, und zähle nach dem Ton um 1 weiter.",
     ],
     check: {
