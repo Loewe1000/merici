@@ -2,7 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { tasks } from "../../src/course/tasks.ts";
 import { instantiateWorld } from "../../src/course/worldVariants.ts";
-import { evaluateProgram } from "../../src/course/engine.ts";
+import { evaluateProgram, type Task } from "../../src/course/engine.ts";
+
+/**
+ * Ob ein Merkmal die Arbeit trägt oder eine Schachtelung mehrmals läuft, entscheidet die Bewertung über alle Runden
+ * (gradedRound, geprüft im Inhalts-Audit K1). In einer einzelnen Welt kann beides untätig sein, etwa ohne Karotte.
+ */
+const einzelneWelt = (task: Task): Task => ({ ...task, requirements: { ...task.requirements, tragend: undefined, nested: undefined } });
 
 test("a world seed reproduces one independent play world without mutating the course", () => {
   for (const source of tasks) {
@@ -25,7 +31,7 @@ test("every course and expedition reference solves varied generated worlds, with
   for (const task of tasks) {
     for (const seed of seeds) {
       const assigned = instantiateWorld(task, seed);
-      const result = evaluateProgram(assigned, assigned.solution);
+      const result = evaluateProgram(einzelneWelt(assigned), assigned.solution);
       assert.equal(result.total, 1, `${task.id}: no hidden world checks`);
       assert.equal(
         result.status,

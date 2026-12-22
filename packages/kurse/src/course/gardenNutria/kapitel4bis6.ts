@@ -762,7 +762,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "nur-wenn-vorhanden",
       "title": "Erst schauen, dann sammeln",
-      "description": "Sammle auf dem Weg alle Karotten und erreiche die Fahne. Nutrotto schaut am Start nach rechts; die Fahne steht fünf Felder entfernt, die Karotten liegen in den beiden Welten woanders. „vorne ist …?“ prüft mit „Karotte“, ob vor Nutrotto eine Karotte liegt. Der Block „wenn … dann … sonst“ prüft die Bedingung: Ist sie wahr, läuft der Teil nach „dann“; ist sie falsch, läuft der Teil nach „sonst“.",
+      "description": "Sammle alle Karotten und erreiche die Fahne; die Karotten liegen in den beiden Welten an verschiedenen Stellen. Prüfe mit „vorne ist …?“ und „Karotte“ in einem „wenn“-Block, ob du sammeln darfst.",
       "concept": "Nur sammeln, wenn wirklich eine Karotte vorne liegt",
       "difficulty": 2,
       "blocks": [
@@ -806,10 +806,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum reicht es nicht, in jedem Feld „sammeln“ auszuführen?",
-        "answer": "Weil „sammeln“ ohne Karotte vor Nutrotto das Programm stoppt; der Block „wenn … dann … sonst“ führt „sammeln“ nur aus, wenn „vorne ist …?“ mit „Karotte“ wahr meldet.",
+        "answer": "Weil „sammeln“ ohne Karotte vor Nutrotto das Programm stoppt.",
         "distractors": [
-          "Weil „sammeln“ nur auf dem Feld der Fahne funktioniert.",
-          "Weil der Block „wenn … dann …“ auch bei falscher Bedingung den Teil nach „dann“ ausführt."
+          "Weil „sammeln“ nur auf dem Feld mit der Fahne überhaupt funktionieren kann.",
+          "Weil „sammeln“ pro Programm nur ein einziges Mal ausgeführt werden kann."
         ],
         "explanation": "Die Karotten liegen nicht auf jedem Feld. Der Block „vorne ist …?“ meldet „wahr“ nur vor einer Karotte; nur dann darf „sammeln“ laufen, sonst stoppt das Programm.",
         "misconception": "„sammeln“ kann überall ausgeführt werden und sammelt einfach nichts."
@@ -826,7 +826,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "freier-weg",
       "title": "Geradeaus oder abbiegen?",
-      "description": "Bringe Nutrotto zur Fahne. Nutrotto schaut am Start nach rechts. In einer Welt liegt die Fahne ein Feld voraus; in der anderen ist vorne Wasser und die Fahne liegt ein Feld links. Der Block „wenn … dann … sonst“ wählt den passenden Weg.",
+      "description": "Bringe Nutrotto zur Fahne: Mal liegt sie ein Feld voraus, mal ist vorne Wasser und sie liegt ein Feld links. Wähle den Weg mit „wenn … dann … sonst“.",
       "concept": "Mit „wenn … dann … sonst“ beide Wege abdecken",
       "difficulty": 2,
       "blocks": [
@@ -870,10 +870,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Was passiert im Block „wenn … dann … sonst“, wenn vorne Wasser liegt?",
-        "answer": "Es läuft nur der Teil nach „sonst“: Nutrotto dreht sich nach links und geht ein Feld zur Fahne.",
+        "answer": "Nur der Teil nach „sonst“ läuft: links drehen und vorwärts.",
         "distractors": [
-          "Es laufen beide Teile nacheinander: erst vorwärts, dann links und vorwärts.",
-          "Es läuft der Teil nach „dann“, weil Wasser auch ein Feld ist."
+          "Beide Teile laufen nacheinander: erst „dann“, gleich danach „sonst“.",
+          "Der Teil nach „dann“ läuft, weil auch Wasser ein Feld ist."
         ],
         "explanation": "„wenn … dann … sonst“ prüft die Bedingung einmal. Bei „Weg frei“ läuft der Teil nach „dann“, bei Wasser der Teil nach „sonst“; nur einer von beiden läuft.",
         "misconception": "Beide Teile des wenn-Blocks laufen hintereinander."
@@ -893,7 +893,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "das-steintor",
       "title": "Das Steintor",
-      "description": "Bringe Nutrotto zur Fahne. Nutrotto schaut am Start nach rechts; zwei Felder voraus liegt rechts eine Nische mit einer Riegelrübe. Ein Steintor versperrt den Weg. Frisst Nutrotto die Riegelrübe mit „sammeln“, kippt das Tor um und der Weg wird frei.",
+      "description": "Ein Steintor versperrt den Weg zur Fahne. Hole die Riegelrübe aus der Nische rechts, zwei Felder voraus, und friss sie mit „sammeln“: Dann kippt das Tor um.",
       "concept": "Riegelrübe fressen, dann geht das Steintor auf",
       "difficulty": 2,
       "blocks": [
@@ -923,10 +923,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Was muss Nutrotto tun, damit das Steintor umkippt?",
-        "answer": "Nutrotto muss die Riegelrübe in der Nische mit „sammeln“ fressen; dann kippt das zugehörige Steintor um.",
+        "answer": "Die Riegelrübe in der Nische mit „sammeln“ fressen.",
         "distractors": [
-          "Nutrotto muss gegen das Steintor laufen, dann öffnet es sich.",
-          "Nutrotto muss auf dem Feld vor dem Tor „sammeln“ ausführen, obwohl dort keine Rübe liegt."
+          "So lange gegen das Steintor laufen, bis es nachgibt und umkippt.",
+          "Direkt vor dem Steintor „sammeln“ ausführen, auch ohne Rübe."
         ],
         "explanation": "Die Riegelrübe ist der Auslöser. Sie liegt in der Nische neben dem Weg; erst nach dem Fressen ist das Tor kein Hindernis mehr.",
         "misconception": "Das Tor öffnet sich schon durch Berühren oder durch einfaches Davorstehen."
@@ -940,7 +940,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "sicherer-weg",
       "title": "Ein kluger Umweg",
-      "description": "Bringe Nutrotto zur Fahne. Nutrotto schaut am Start nach rechts. Der Weg hat eine Ecke nach links; die beiden Teilstücke sind 4 und 4, 5 und 3 oder 3 und 5 Felder lang, zusammen sind es immer acht Felder. Vor der Ecke liegt Wasser, deshalb geht es dort nicht geradeaus weiter.",
+      "description": "Der Weg zur Fahne ist acht Felder lang und biegt einmal nach links ab; dort ist vorne Wasser. Wo die Ecke liegt, ist in jeder Welt anders.",
       "concept": "An jeder Stelle prüfen, wo der Weg weitergeht",
       "difficulty": 2,
       "blocks": [
@@ -1001,10 +1001,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum funktioniert ein Programm mit der festen Folge „vier vorwärts, links, vier vorwärts“ nicht in allen drei Welten?",
-        "answer": "Weil die Ecke in den drei Welten nach 4, 5 oder 3 Feldern kommt; nur eine Prüfung vor jedem Schritt findet sie in jeder Welt.",
+        "answer": "Weil die Ecke in jeder Welt nach anders vielen Feldern kommt.",
         "distractors": [
-          "Weil die Fahne in den drei Welten jeweils auf der anderen Seite liegt.",
-          "Weil „links drehen“ an der Ecke die Blickrichtung nicht ändert."
+          "Weil die Fahne in jeder Welt auf einer anderen Seite des Wegs liegt.",
+          "Weil der ganze Weg in jeder Welt verschieden lang ist."
         ],
         "explanation": "Die Gesamtlänge ist immer acht, aber die Ecke liegt unterschiedlich. Ein fester Plan passt nur zu einer Welt; die Prüfung „Weg frei“ reagiert auf die Ecke.",
         "misconception": "Die Gesamtlänge legt auch die Lage der Ecke fest."
@@ -1021,7 +1021,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "tor-oeffnen",
       "title": "Tor zu? Rübe holen",
-      "description": "Bringe Nutrotto zur Fahne. Nutrotto schaut am Start nach rechts; der Weg ist sieben Felder lang. Auf dem Weg stehen zwei Steintore an wechselnden Stellen. Zu jedem Tor gehört eine Riegelrübe in einer Nische rechts neben dem Feld davor. Ist vorne ein Tor zu, hole zuerst die Rübe.",
+      "description": "Der Weg zur Fahne ist sieben Felder lang und hat zwei Steintore an wechselnden Stellen. Ist vorne ein Tor zu, hole zuerst die Riegelrübe aus der Nische rechts.",
       "concept": "Nur bei geschlossenem Tor die Rübe holen",
       "difficulty": 2,
       "blocks": [
@@ -1075,10 +1075,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Wann darf Nutrotto die Nische mit der Riegelrübe betreten?",
-        "answer": "Nur wenn „vorne ist …?“ mit „Tor zu“ wahr meldet; dann liegt die Rübe in der Nische rechts neben dem Feld vor dem Tor.",
+        "answer": "Nur wenn „vorne ist Tor zu?“ wahr meldet.",
         "distractors": [
-          "Bei jedem Schritt, weil in jeder Nische eine Rübe liegt.",
-          "Nur wenn vorne Wasser liegt, weil die Nische dann frei ist."
+          "Bei jedem Schritt, weil neben jedem Feld eine Nische liegt.",
+          "Nur wenn vorne Wasser liegt, weil dann die Nische frei ist."
         ],
         "explanation": "Die Nische gehört zu einem bestimmten Tor. Der Block „vorne ist …?“ mit „Tor zu“ sagt, wann die Rübe gebraucht wird; sonst würde Nutrotto unnötig von der Fahne weglaufen.",
         "misconception": "Die Rübe muss immer geholt werden, egal ob ein Tor vorne ist."
@@ -1095,7 +1095,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "bauen-wenn-wasser",
       "title": "Land oder Brücke?",
-      "description": "Überquere den Weg und erreiche die Fahne. Nutrotto schaut am Start nach rechts; der Weg ist drei Felder lang. An wechselnden Stellen liegen ein oder zwei Wasserfelder mit Schilf. Baue nur dann eine Brücke, wenn vor Nutrotto Wasser liegt.",
+      "description": "Erreiche die Fahne, drei Felder weit. An wechselnden Stellen liegt Wasser mit Schilf: Baue nur dort eine Brücke.",
       "concept": "Nur über Wasser eine Brücke bauen",
       "difficulty": 2,
       "blocks": [
@@ -1171,10 +1171,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Was passiert, wenn du „Brücke bauen“ auf einem Feld ohne Wasser ausführst?",
-        "answer": "Das Programm stoppt, weil „Brücke bauen“ nur auf einem Wasserfeld mit Schilf direkt vor Nutrotto funktioniert.",
+        "answer": "Das Programm stoppt, weil dort keine Brücke gebaut werden kann.",
         "distractors": [
-          "Es wird trotzdem eine Brücke gebaut, die später gebraucht wird.",
-          "Nutrotto geht automatisch ein Feld weiter und baut dort die Brücke."
+          "Die Brücke wird auf Vorrat gebaut und später von selbst benutzt.",
+          "Nutrotto geht weiter und baut die Brücke beim nächsten Wasser."
         ],
         "explanation": "Bauen braucht ein Wasserfeld mit Schilf vor Nutrotto. Deshalb prüft der Plan zuerst mit „vorne ist …?“ und „Wasser“, ob gebaut werden muss.",
         "misconception": "„Brücke bauen“ kann überall ausgeführt werden und legt die Brücke irgendwohin."
@@ -1191,7 +1191,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "ernte-und-tore",
       "title": "Karotten und Tore",
-      "description": "Sammle alle Karotten und erreiche die Fahne. Nutrotto schaut am Start nach rechts; der Weg ist acht Felder lang. Auf dem Weg liegen Karotten und zwei Steintore an wechselnden Stellen. Ist vorne ein Tor zu, hole die Riegelrübe aus der Nische rechts; danach sammelst du die Karotte vor Nutrotto, wenn dort eine liegt.",
+      "description": "Sammle alle Karotten und erreiche die Fahne, acht Felder weit. Ist vorne ein Steintor zu, hole zuerst die Riegelrübe aus der Nische rechts.",
       "concept": "Zwei Prüfungen pro Schritt: Tor und Karotte",
       "difficulty": 3,
       "blocks": [
@@ -1245,10 +1245,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum stehen die Tor-Prüfung und die Karotten-Prüfung hintereinander und nicht ineinander?",
-        "answer": "Weil Tor und Karotte unabhängig vorkommen: Eine Karotte kann vor einem Tor, zwischen Toren oder danach liegen. Wäre die Karotten-Prüfung nur im Tor-Teil, würden Karotten ohne Tor übersehen.",
+        "answer": "Weil Karotten auch dort liegen, wo gar kein Tor ist.",
         "distractors": [
-          "Weil die Karotten-Prüfung nur dann laufen darf, wenn ein Tor zu ist.",
-          "Weil der Tor-Block die Karotten-Prüfung automatisch mit ausführt."
+          "Weil eine Karotte nur auftaucht, wenn vorher ein Tor geschlossen war.",
+          "Weil zwei „wenn“-Blöcke nicht ineinander stehen dürfen."
         ],
         "explanation": "Tor und Karotte sind verschiedene Bedingungen. Die Karotten-Prüfung muss deshalb bei jedem Schritt laufen, nicht nur im Teil nach „dann“ der Tor-Prüfung.",
         "misconception": "Die zweite Prüfung gehört in den Teil nach „dann“ der ersten Prüfung."
@@ -1265,7 +1265,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "gartentour",
       "title": "Die Gartentour",
-      "description": "Gehe elf Felder bis zur Fahne und sammle alle Karotten. Nutrotto schaut am Start nach rechts. Auf dem Weg liegen Wasserfelder mit Schilf, ein Steintor mit Riegelrübe rechts neben dem Feld davor und Karotten an wechselnden Stellen. Prüfe an jedem Feld, was vor Nutrotto liegt, und wähle die passende Aktion.",
+      "description": "Gehe elf Felder bis zur Fahne und sammle alle Karotten. Unterwegs warten Wasser mit Schilf und ein Steintor, dessen Riegelrübe rechts neben dem Feld davor liegt. Prüfe vor jedem Schritt, was vor Nutrotto liegt.",
       "concept": "Mehrere Fälle in einer Wiederholung unterscheiden",
       "difficulty": 3,
       "blocks": [
@@ -1316,10 +1316,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum reicht ein einzelnes „wenn“ für Wasser nicht aus?",
-        "answer": "Weil an anderen Stellen ein geschlossenes Tor oder eine Karotte vor Nutrotto liegt; der Plan braucht mehrere Fälle, sonst bleibt Nutrotto stehen oder übersieht die Rübe.",
+        "answer": "Weil auch Tore und Karotten eigene Prüfungen brauchen.",
         "distractors": [
-          "Weil „wenn“ nur auf Wasserfeldern funktioniert.",
-          "Weil nach dem Bauen ein Tor folgt und die Wasser-Prüfung dann falsch ist."
+          "Weil „wenn“ in einer Wiederholung nur beim ersten Durchlauf prüft.",
+          "Weil „wenn“ nach der ersten gebauten Brücke nicht mehr prüft."
         ],
         "explanation": "Die Tour enthält drei verschiedene Situationen. Ein Wasser-wenn allein behandelt weder das Tor noch die Karotte; die Fälle müssen nacheinander geprüft werden.",
         "misconception": "Ein einzelner wenn-Block kann alle Hindernisse der Tour behandeln."
@@ -1336,7 +1336,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "wechselnde-karotten",
       "title": "Drei verschiedene Ernten",
-      "description": "Sammle auf dem Weg alle Karotten und erreiche die Fahne. Nutrotto schaut am Start nach rechts; der Weg ist sechs Felder lang. In den drei Welten liegen die Karotten an verschiedenen Stellen, in einer Welt gibt es keine. Dein Programm muss alle drei Verteilungen ohne Änderung lösen; du darfst höchstens 6 Blöcke benutzen.",
+      "description": "Sammle alle Karotten und erreiche die Fahne, sechs Felder weit. Die Karotten liegen in jeder Welt anders, in einer gibt es keine. Nutze höchstens 6 Blöcke.",
       "concept": "Mit Lücken umgehen: nur sammeln, wenn eine Karotte da ist",
       "difficulty": 2,
       "blocks": [
@@ -1390,10 +1390,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum scheitert ein Programm, das auf jedem Feld „sammeln“ ausführt, in der leeren Welt?",
-        "answer": "Weil „sammeln“ ohne Karotte vor Nutrotto das Programm stoppt; in der leeren Welt gibt es keine einzige Karotte.",
+        "answer": "Weil „sammeln“ ohne Karotte vor Nutrotto das Programm stoppt.",
         "distractors": [
-          "Weil die leere Welt keine Fahne hat und das Programm deshalb nicht endet.",
-          "Weil „sammeln“ in der leeren Welt alle Felder platt tritt."
+          "Weil es in der leeren Welt keine Fahne gibt und das Programm nicht endet.",
+          "Weil „sammeln“ dort jedes Feld platt tritt und den Weg versperrt."
         ],
         "explanation": "Die drei Welten haben unterschiedlich viele Karotten. Nur eine Prüfung vor dem Sammeln löst alle Verteilungen; ohne Prüfung bricht das Programm in der leeren Welt ab.",
         "misconception": "Ein Programm darf nur zu der Welt passen, die gerade angezeigt wird."
@@ -1411,7 +1411,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "ruebe-links-oder-rechts",
       "title": "Rübe links oder rechts?",
-      "description": "Bringe Nutrotto zur Fahne; der Weg ist sieben Felder lang und trägt zwei Steintore. Nutrotto schaut am Start nach rechts. Die Riegelrübe eines Tors liegt in einer Nische rechts oder links neben dem Feld davor; Wasser verrät dir, welche Seite frei ist. Ein Programm muss alle drei Wege lösen. Du darfst höchstens 21 Blöcke benutzen.",
+      "description": "Der Weg zur Fahne ist sieben Felder lang und hat zwei Steintore. Die Riegelrübe liegt rechts oder links neben dem Feld vor dem Tor, auf der anderen Seite ist Wasser. Ein Programm muss alle drei Wege lösen, mit höchstens 21 Blöcken.",
       "concept": "Erst das Tor prüfen, dann die Seite der Nische",
       "difficulty": 4,
       "blocks": [
@@ -1473,10 +1473,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Wie findest du heraus, auf welcher Seite die Riegelrübe liegt?",
-        "answer": "Nach der Drehung nach rechts prüfst du mit „vorne ist …?“ und „Weg frei“: Ist der Weg frei, liegt die Rübe rechts; ist dort Wasser, liegt sie links.",
+        "answer": "Nach rechts drehen: Ist der Weg frei, liegt sie rechts, sonst links.",
         "distractors": [
-          "Die Rübe liegt rechts; links steht nur Wasser.",
-          "Die Fahne zeigt mit ihrer Lage, auf welcher Seite die Rübe liegt."
+          "Die Rübe liegt rechts, denn auf der linken Seite ist überall Wasser.",
+          "An der Lage der Fahne sieht man, auf welcher Seite die Rübe liegt."
         ],
         "explanation": "Die Nische ist entweder rechts oder links. Wasser auf der rechten Seite bedeutet, dass die rechte Nische fehlt; dann muss die Rübe links liegen.",
         "misconception": "Die Nische liegt in allen Wegen auf derselben Seite."
@@ -1494,7 +1494,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "tor-ueber-wasser",
       "title": "Tor über dem Wasser",
-      "description": "Gehe zwölf Felder bis zur Fahne und sammle alle Karotten. Nutrotto schaut am Start nach rechts; auf dem Weg liegen Wasserfelder mit Schilf und Steintore über Wasser. Vor einem Tor über Wasser hilft nur die Riegelrübe; sie macht das Tor zur Brücke. Die Nische liegt links oder rechts neben dem Feld davor; ein Programm muss alle drei Wege lösen. Du darfst höchstens 25 Blöcke benutzen.",
+      "description": "Gehe zwölf Felder bis zur Fahne und sammle alle Karotten; unterwegs sind Wasser mit Schilf und ein oder zwei Steintore über Wasser. Ein Tor kippt zur Brücke, wenn du seine Riegelrübe frisst, rechts oder links vor ihm. Nutze höchstens 25 Blöcke.",
       "concept": "Schilfwasser und Tor über Wasser unterscheiden",
       "difficulty": 5,
       "blocks": [
@@ -1553,10 +1553,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum führt „Brücke bauen“ vor einem Tor über Wasser nicht zum Ziel?",
-        "answer": "Weil dort kein Schilf wächst und „Brücke bauen“ nur auf einem Wasserfeld mit Schilf funktioniert; erst die Riegelrübe lässt das Tor zur Brücke kippen.",
+        "answer": "Weil dort kein Schilf wächst, erst die Riegelrübe hilft.",
         "distractors": [
-          "Weil das Tor über Wasser nur von der anderen Seite geöffnet werden kann.",
-          "Weil „Brücke bauen“ das Tor umkippen lässt und die Rübe dann fehlt."
+          "Weil ein Tor über Wasser nur von der anderen Seite aus aufgeht.",
+          "Weil „Brücke bauen“ das Tor umwirft und dann die Rübe fehlt."
         ],
         "explanation": "Unter dem Tor wächst kein Schilf; „Wasser vorne?“ meldet dort falsch. Erst die Riegelrübe kippt das Tor zur Brücke.",
         "misconception": "Jedes Wasserfeld lässt sich mit „Brücke bauen“ überqueren."
@@ -1573,7 +1573,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "bis-zum-ufer",
       "title": "Bis zum Ufer",
-      "description": "Gehe so weit, bis vor Nutrotto Wasser liegt, und bleibe auf dem letzten trockenen Feld stehen. Nutrotto schaut am Start nach rechts. Die Wege sind 2, 4 oder 7 Felder lang; eine Fahne gibt es hier nicht. Der Block „solange“ wiederholt die Blöcke darin, solange die Bedingung wahr ist, und prüft vor jedem Durchlauf.",
+      "description": "Gehe, bis vor Nutrotto Wasser liegt, und bleibe dort stehen; eine Fahne gibt es nicht. Die Wege sind 2, 4 oder 7 Felder lang. „solange“ wiederholt seine Blöcke, solange die Bedingung wahr ist.",
       "concept": "Mit „solange“ bis zum Ufer gehen",
       "difficulty": 2,
       "blocks": [
@@ -1644,10 +1644,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum brauchst du für dieses Ufer keine feste Zahl?",
-        "answer": "Weil der Block „solange“ vor jedem Durchlauf prüft, ob vorne noch Weg frei ist; der Block endet von selbst am Wasser, egal wie lang der Weg ist.",
+        "answer": "Weil „solange“ vor jedem Durchlauf prüft, ob der Weg frei ist.",
         "distractors": [
-          "Weil die Wege genau vier Felder lang sind.",
-          "Weil „solange“ nach einer festen Zahl von Durchläufen automatisch endet."
+          "Weil alle drei Wege in Wirklichkeit genau gleich viele Felder lang sind.",
+          "Weil „solange“ nach zehn Durchläufen von selbst aufhört."
         ],
         "explanation": "Die drei Wege sind unterschiedlich lang. Eine feste Zahl passt nur zu einem; die Bedingung „Weg frei“ passt zu allen.",
         "misconception": "„solange“ läuft immer gleich oft wie eine feste Wiederholung."
@@ -1664,7 +1664,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "fahne-finden",
       "title": "Wo steht die Fahne?",
-      "description": "Erreiche die Fahne ohne feste Schrittzahl. Nutrotto schaut am Start nach rechts; die Fahne liegt 2, 4 oder 6 Felder entfernt. Hinter der Fahne geht der Weg weiter, deshalb hilft „Weg frei“ hier nicht. Im Startprogramm ist die Bedingung verkehrt herum: Ohne „nicht“ tut es am Start nichts. Prüfe mit „hier ist …?“ und „Ziel“, ob Nutrotto schon auf der Fahne steht.",
+      "description": "Die Fahne liegt 2, 3 oder 5 Felder entfernt, und dahinter geht der Weg weiter. Prüfe mit „hier ist …?“ und „Ziel“, ob Nutrotto schon dort steht. Wähle am Pfeil neben „solange“ das „nicht“.",
       "concept": "Solange die Fahne nicht erreicht ist, weitergehen",
       "difficulty": 2,
       "blocks": [
@@ -1682,25 +1682,25 @@ export const kapitel4bis6: KursLevel[] = [
         {
           "name": "Fahne nach 2 Schritten",
           "karte": [
-            "~~~~~~~~~~",
-            "~>.F.....~",
-            "~~~~~~~~~~"
+            "~~~~~~~~~~~",
+            "~>.F......~",
+            "~~~~~~~~~~~"
           ]
         },
         {
-          "name": "Fahne nach 4 Schritten",
+          "name": "Fahne nach 3 Schritten",
           "karte": [
-            "~~~~~~~~~~",
-            "~>...F...~",
-            "~~~~~~~~~~"
+            "~~~~~~~~~~~",
+            "~>..F.....~",
+            "~~~~~~~~~~~"
           ]
         },
         {
-          "name": "Fahne nach 6 Schritten",
+          "name": "Fahne nach 5 Schritten",
           "karte": [
-            "~~~~~~~~~~",
-            "~>.....F.~",
-            "~~~~~~~~~~"
+            "~~~~~~~~~~~",
+            "~>....F...~",
+            "~~~~~~~~~~~"
           ]
         }
       ],
@@ -1714,10 +1714,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum würde „solange Weg frei“ Nutrotto über die Fahne hinauslaufen lassen?",
-        "answer": "Weil der Weg hinter der Fahne weiter frei ist; die Bedingung „Weg frei“ bleibt wahr und die Schleife endet erst am Wasser.",
+        "answer": "Weil der Weg hinter der Fahne weiter frei ist.",
         "distractors": [
-          "Weil „Weg frei“ auf der Fahne falsch ist.",
-          "Weil die Fahne selbst ein Wasserfeld ist und „Weg frei“ dort stoppt."
+          "Weil „Weg frei“ auf dem Feld mit der Fahne falsch meldet.",
+          "Weil die Fahne am Wasser steht und dahinter nichts mehr kommt."
         ],
         "explanation": "Für diese Aufgabe ist nicht das Wegende das Ziel, sondern die Fahne. Der Block „hier ist …?“ mit „Ziel“ prüft das Feld unter Nutrotto.",
         "misconception": "Das Ziel ist immer das Ende des Weges."
@@ -1734,7 +1734,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "das-eis",
       "title": "Rutschpartie",
-      "description": "Bringe Nutrotto zur Fahne. Nutrotto schaut am Start nach rechts. Auf dem Eis rutscht {er} nach „vorwärts“ weiter, bis vor {ihm} ein Fels oder Wasser kommt oder {er} ein Feld ohne Eis erreicht. Drehen rutscht nicht. Die Bahn hat mehrere Ecken; an jeder Ecke steht vor Nutrotto ein Fels.",
+      "description": "Auf Eis rutscht Nutrotto nach „vorwärts“ weiter, bis Fels oder Wasser kommt oder das Eis endet; Drehen rutscht nicht. Bringe {ihn} zur Fahne, an jeder Ecke steht vor {ihm} ein Fels.",
       "concept": "Auf Eis rutscht ein Befehl über mehrere Felder",
       "difficulty": 2,
       "blocks": [
@@ -1767,10 +1767,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum würde ein zweites „vorwärts“ direkt nach dem ersten oft scheitern?",
-        "answer": "Weil Nutrotto schon bis zum Fels gerutscht ist; ein weiterer Schritt würde gegen den Fels laufen.",
+        "answer": "Weil Nutrotto schon bis zum Fels gerutscht ist.",
         "distractors": [
-          "Weil „vorwärts“ auf Eis nur ein Feld weit trägt.",
-          "Weil Nutrotto nach dem Rutschen automatisch die Richtung wechselt."
+          "Weil „vorwärts“ auf Eis nur ein halbes Feld weit trägt.",
+          "Weil Nutrotto nach dem Rutschen von selbst die Richtung ändert."
         ],
         "explanation": "Ein „vorwärts“ rutscht über alle zusammenhängenden Eisfelder bis zum Hindernis. Dort ist der nächste Schritt blockiert; erst eine Drehung öffnet den nächsten Abschnitt.",
         "misconception": "Auf Eis bewegt sich Nutrotto pro Befehl nur ein Feld."
@@ -1784,7 +1784,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "eis-bis-zur-fahne",
       "title": "Rutschen bis zur Fahne",
-      "description": "Bringe Nutrotto zur Fahne. Nutrotto schaut am Start nach rechts. Auf Eis rutscht {er} nach „vorwärts“ weiter, bis vor {ihm} Fels oder Wasser kommt oder {er} ein Feld ohne Eis erreicht. Der Weg führt an jeder Ecke nach rechts weiter. Prüfe mit „hier ist …?“ und „Ziel“, ob Nutrotto schon auf der Fahne steht.",
+      "description": "Bringe Nutrotto über das Eis zur Fahne; jede Bahn ist anders, an jeder Ecke geht es nach rechts. Prüfe mit „hier ist …?“ und „Ziel“, ob {er} schon dort ist.",
       "concept": "Solange nicht am Ziel: bei Fels drehen, sonst rutschen",
       "difficulty": 2,
       "blocks": [
@@ -1828,18 +1828,20 @@ export const kapitel4bis6: KursLevel[] = [
       ],
       "requirements": {
         "types": [
-          "while",
-          "if"
+          "while"
+        ],
+        "tragend": [
+          "while"
         ],
         "authoredCases": true
       },
       "version": 1,
       "check": {
         "prompt": "Warum reicht „solange Weg frei“ auf dieser Eisbahn nicht?",
-        "answer": "Weil vor der Ecke ein Fels liegt; „Weg frei“ meldet dort falsch, obwohl Nutrotto noch nicht an der Fahne ist. Die Schleife muss auf „Ziel“ prüfen.",
+        "answer": "Weil „Weg frei“ schon am Fels in der Ecke falsch ist.",
         "distractors": [
-          "Weil „Weg frei“ auf Eis wahr bleibt und Nutrotto endlos rutscht.",
-          "Weil die Fahne hinter einem Wasserfeld liegt und „Weg frei“ dort falsch ist."
+          "Weil „Weg frei“ auf Eis wahr bleibt und die Schleife endlos läuft.",
+          "Weil hinter der Ecke ein Wasserfeld liegt, das alles stoppt."
         ],
         "explanation": "Der Fels unterbricht den Weg, bevor die Fahne erreicht ist. Die passende Bedingung ist „hier ist …?“ mit „Ziel“; der Fels wird im Inneren mit einer Drehung behandelt.",
         "misconception": "Wenn der Weg blockiert ist, ist auch das Ziel erreicht."
@@ -1856,7 +1858,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "bruecken-bis-zum-ziel",
       "title": "Bauen bis zur Fahne",
-      "description": "Baue Brücken und erreiche die Fahne. Nutrotto schaut am Start nach rechts. Der Weg enthält zwei oder vier Wasserfelder mit Schilf hintereinander; die Fahne steht am Ende. Prüfe vor jedem Schritt mit „vorne ist …?“ und „Wasser“, ob eine Brücke nötig ist.",
+      "description": "Erreiche die Fahne: Unterwegs liegen zwei oder vier Wasserfelder mit Schilf hintereinander. Prüfe vor jedem Schritt, ob du eine Brücke bauen musst.",
       "concept": "Jede Brücke trägt nur einmal; Feld für Feld prüfen",
       "difficulty": 2,
       "blocks": [
@@ -1910,18 +1912,20 @@ export const kapitel4bis6: KursLevel[] = [
       "requirements": {
         "types": [
           "while",
-          "if",
           "build"
+        ],
+        "tragend": [
+          "while"
         ],
         "authoredCases": true
       },
       "version": 1,
       "check": {
         "prompt": "Warum genügt eine einzige Brücke nicht, obwohl alle Wasserfelder mit Schilf bewachsen sind?",
-        "answer": "Weil jede Schilfbrücke hinter Nutrotto versinkt; für das nächste Wasserfeld muss erneut gebaut werden.",
+        "answer": "Weil jede Schilfbrücke hinter Nutrotto wieder versinkt.",
         "distractors": [
-          "Weil eine Brücke nur ein einziges Feld weit trägt und dann zerfällt.",
-          "Weil „Brücke bauen“ nach dem ersten Mal nicht mehr benutzt werden darf."
+          "Weil Nutrotto mit jeder Brücke nur ein halbes Feld weit kommt.",
+          "Weil „Brücke bauen“ im Programm nur einmal laufen darf."
         ],
         "explanation": "Die Brücke trägt nur, solange Nutrotto auf ihr steht. Nach dem Verlassen ist das Feld wieder Wasser mit Schilf; die Schleife baut deshalb Stück für Stück.",
         "misconception": "Eine einmal gebaute Brücke bleibt für den ganzen Weg liegen."
@@ -1938,7 +1942,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "debug-endlos-rutschen",
       "title": "Die Schleife kommt nicht weiter",
-      "description": "Im Startprogramm fehlt der Befehl „vorwärts“ in der Schleife: Nutrotto steht am Start und kommt nie weiter. Ergänze den Befehl mit genau einer Änderung, sodass {er} über das Eis zur Fahne rutscht und dort anhält. Nutrotto schaut am Start nach rechts; an der Ecke steht ein Fels.",
+      "description": "Nutrotto soll zur Fahne rutschen, bleibt aber am Start stehen, und das Programm endet nie. Finde den Fehler und ändere nur eine Stelle.",
       "concept": "Die Wiederholung muss ein Ende finden",
       "difficulty": 3,
       "blocks": [
@@ -1954,7 +1958,7 @@ export const kapitel4bis6: KursLevel[] = [
       "tips": [
         "Was ändert sich in jedem Durchlauf der Schleife, wenn nur gedreht wird?",
         "Die Bedingung „nicht am Ziel“ wird nur falsch, wenn Nutrotto sich bewegt. Eine Drehung allein bringt {ihn} nicht zur Fahne.",
-        "Setze den fehlenden Befehl „vorwärts“ hinter die Fels-Prüfung, aber noch in die Schleife."
+        "Welcher Befehl muss in jedem Durchlauf laufen, auch ohne Fels?"
       ],
       "runden": [
         {
@@ -1979,10 +1983,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum läuft das Startprogramm endlos, obwohl es eine Drehung enthält?",
-        "answer": "Weil am Start vor Nutrotto Eis liegt und kein Fels: Die Fels-Prüfung ist falsch, deshalb läuft kein Befehl, Nutrotto bewegt sich nicht, und „nicht am Ziel“ bleibt für immer wahr.",
+        "answer": "Ohne Fels läuft kein Befehl, also bleibt Nutrotto stehen.",
         "distractors": [
-          "Weil die Drehung die Bedingung „nicht am Ziel“ sofort falsch macht.",
-          "Weil die Schleife nach einer Drehung von vorn beginnt und die Fahne vergisst."
+          "Die Drehung macht die Bedingung „nicht am Ziel“ sofort falsch.",
+          "Nach jeder Drehung beginnt die Schleife ganz von vorn."
         ],
         "explanation": "Die Schleife prüft vor jedem Durchlauf. Am Start ist die Fels-Prüfung falsch, deshalb bleibt der Schleifenrumpf leer; ohne einen Schritt ändert sich die Position nie.",
         "misconception": "Eine Drehung zählt als Fortschritt zum Ziel."
@@ -1999,7 +2003,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "eis-karotten",
       "title": "Karotten am Eisrand",
-      "description": "Bringe Nutrotto zur Fahne und sammle alle Karotten. Nutrotto schaut am Start nach rechts. Auf Eis rutscht {er} nach „vorwärts“ weiter, bis ein Fels, Wasser oder ein Feld ohne Eis kommt. Liegt vorne ein Fels, dreh dich nach rechts. Die Karotten liegen auf den Feldern ohne Eis.",
+      "description": "Rutsche zur Fahne und sammle alle Karotten; sie liegen auf Feldern ohne Eis. Liegt vorne ein Fels, dreh dich nach rechts.",
       "concept": "Auf Eis rutschen, an Land sammeln, bei Fels drehen",
       "difficulty": 3,
       "blocks": [
@@ -2050,15 +2054,18 @@ export const kapitel4bis6: KursLevel[] = [
           "if",
           "collect"
         ],
+        "tragend": [
+          "while"
+        ],
         "authoredCases": true
       },
       "version": 1,
       "check": {
         "prompt": "Warum liegen die Karotten auf den Feldern ohne Eis?",
-        "answer": "Weil Nutrotto auf Eis weiterrutscht und erst auf einem Feld ohne Eis stehen bleibt; nur dort kann {er} die Karotte vor sich sammeln.",
+        "answer": "Weil Nutrotto nur dort stehen bleibt und sammeln kann.",
         "distractors": [
-          "Weil Karotten auf Eis nicht wachsen und deshalb daneben liegen.",
-          "Weil „sammeln“ auf Eis die Rutschrichtung umdreht."
+          "Weil Karotten auf dem Eis festfrieren und dann verschwunden sind.",
+          "Weil „sammeln“ auf Eis die Richtung beim Rutschen umdreht."
         ],
         "explanation": "Gesammelt wird, wenn Nutrotto steht. Eis trägt {ihn} weiter bis zum ersten Feld ohne Eis oder bis zum Hindernis; dort liegen die Karotten.",
         "misconception": "Nutrotto kann mitten im Rutschen sammeln."
@@ -2075,7 +2082,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "eisbahn-im-garten",
       "title": "Die große Eisbahn",
-      "description": "Bringe Nutrotto zur Fahne und sammle alle Karotten. Nutrotto schaut am Start nach rechts. Auf dem Weg liegen Eis, Felsen, Wasserfelder mit Schilf und Karotten. Liegt vorne Wasser mit Schilf, baue eine Brücke; liegt vorne ein Fels, dreh dich nach rechts; sonst rutscht Nutrotto weiter.",
+      "description": "Bringe Nutrotto zur Fahne und sammle alle Karotten. Liegt vorne Wasser mit Schilf, baue eine Brücke. Liegt vorne ein Fels, dreh dich nach rechts, sonst geh vorwärts.",
       "concept": "Mehrere Fälle in einer „solange“-Schleife",
       "difficulty": 4,
       "blocks": [
@@ -2128,18 +2135,21 @@ export const kapitel4bis6: KursLevel[] = [
           "if",
           "build"
         ],
+        "tragend": [
+          "while"
+        ],
         "authoredCases": true
       },
       "version": 1,
       "check": {
-        "prompt": "Warum steht die Karotten-Prüfung vor der Wasser- und Fels-Prüfung?",
-        "answer": "Damit Nutrotto die Karotte auf dem Feld ohne Eis sammelt, bevor {er} weitergeht; die späteren Prüfungen behandeln nur Wasser und Fels und würden die Karotte übersehen.",
+        "prompt": "Warum steht „vorwärts“ nur im Sonst-Teil der Fels-Prüfung?",
+        "answer": "Vor einem Fels soll Nutrotto sich erst nur drehen.",
         "distractors": [
-          "Weil „sammeln“ auch auf Wasser und Fels funktioniert.",
-          "Weil die Karotten-Prüfung sonst die Brücke wieder abreißt."
+          "Weil „vorwärts“ nur auf Feldern mit Eis ausgeführt werden darf.",
+          "Weil Nutrotto nach jeder Drehung von selbst einen Schritt geht."
         ],
-        "explanation": "Nutrotto bleibt auf dem Feld ohne Eis stehen. Die Karotte muss vor dem nächsten Schritt geprüft werden; Wasser und Fels betreffen erst den folgenden Schritt.",
-        "misconception": "Die Reihenfolge der Prüfungen ist beliebig."
+        "explanation": "Liegt ein Fels vorne, läuft nur „rechts drehen“. Erst im nächsten Durchlauf wird neu geprüft, ob dahinter Wasser liegt oder Nutrotto gehen kann.",
+        "misconception": "Nach dem Drehen muss im selben Durchlauf noch ein Schritt folgen."
       },
       "zufall": {
         "generator": "runden.auswahl"
@@ -2153,7 +2163,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "drei-weglangen",
       "title": "Ein Plan für jeden Weg",
-      "description": "Sammle alle Karotten und erreiche die Fahne. Nutrotto schaut am Start nach rechts. Die drei Wege sind 2, 5 oder 7 Felder lang; die Karotten liegen an verschiedenen Stellen, mal direkt vor der Fahne. Dein Programm muss ohne feste Schrittzahl auskommen.",
+      "description": "Sammle alle Karotten und erreiche die Fahne ohne feste Schrittzahl. Die drei Wege sind 2, 5 oder 7 Felder lang, und die Karotten liegen jedes Mal anders.",
       "concept": "Mit unbekannter Weglänge umgehen",
       "difficulty": 2,
       "blocks": [
@@ -2201,16 +2211,19 @@ export const kapitel4bis6: KursLevel[] = [
         "types": [
           "while"
         ],
+        "tragend": [
+          "while"
+        ],
         "authoredCases": true
       },
       "starter": "while not (am_ziel()):\n    pass",
       "version": 1,
       "check": {
         "prompt": "Warum braucht der Plan keine Zahl für die Weglänge?",
-        "answer": "Weil die drei Wege unterschiedlich lang sind; die Schleife prüft mit „hier ist …?“ und „Ziel“, ob Nutrotto schon auf der Fahne steht, und endet dort von selbst.",
+        "answer": "Weil die Schleife erst auf der Fahne endet.",
         "distractors": [
-          "Weil alle drei Wege genau fünf Felder lang sind.",
-          "Weil die Fahne am Ende des kürzesten Weges liegt."
+          "Weil alle drei Wege in Wirklichkeit genau fünf Felder lang sind.",
+          "Weil die Schleife so oft läuft, wie Karotten auf dem Weg liegen."
         ],
         "explanation": "Die Längen 2, 5 und 7 passen zu keiner gemeinsamen festen Zahl. Der Block „hier ist …?“ mit „Ziel“ beendet die Schleife unabhängig von der Länge.",
         "misconception": "Eine feste Wiederholung kann alle drei Wege gleichzeitig lösen."
@@ -2228,7 +2241,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "eis-irrgarten",
       "title": "Der Eis-Irrgarten",
-      "description": "Bringe Nutrotto zur Fahne. Nutrotto schaut am Start nach rechts. Auf Eis rutscht {er} nach „vorwärts“ weiter, bis vor {ihm} Fels oder Wasser kommt. An jedem Fels führt der Weg nach links oder rechts weiter; auf der anderen Seite liegt Wasser. Du darfst höchstens 10 Blöcke benutzen.",
+      "description": "Rutsche zur Fahne: An jedem Fels geht es nach links oder rechts weiter, auf der anderen Seite liegt Wasser. Nutze höchstens 10 Blöcke.",
       "concept": "Nach dem Drehen prüfen, ob der Weg frei ist",
       "difficulty": 4,
       "blocks": [
@@ -2279,16 +2292,19 @@ export const kapitel4bis6: KursLevel[] = [
           "while",
           "if"
         ],
+        "tragend": [
+          "while"
+        ],
         "maxBlocks": 10,
         "authoredCases": true
       },
       "version": 1,
       "check": {
         "prompt": "Warum reicht „bei Fels immer rechts drehen“ nicht für beide Bahnen?",
-        "answer": "Weil der Weg in einer Bahn nach links führt; nach der Rechtsdrehung liegt dort Wasser. Dann muss Nutrotto sich zweimal nach links drehen und in die andere Richtung gehen.",
+        "answer": "Weil der Weg an manchen Ecken nach links weitergeht.",
         "distractors": [
-          "Weil „rechts drehen“ auf Eis nicht funktioniert und Nutrotto weiterrutscht.",
-          "Weil der Fels in beiden Bahnen auf derselben Seite liegt."
+          "Weil „rechts drehen“ auf Eis nicht wirkt und Nutrotto weiterrutscht.",
+          "Weil Nutrotto nach zwei Rechtsdrehungen nicht mehr gehen kann."
         ],
         "explanation": "Die Ecken sind unterschiedlich. Nach der Rechtsdrehung zeigt „Weg frei“, ob die rechte Richtung stimmt; bei Wasser liegt der Weg auf der linken Seite.",
         "misconception": "Alle Ecken führen in dieselbe Richtung."
@@ -2306,7 +2322,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "eis-und-tor",
       "title": "Eis, Tor und Rübe",
-      "description": "Bringe Nutrotto zur Fahne und sammle die Karotte. Nutrotto schaut am Start nach rechts. Zwei Steintore stehen auf der Eisbahn; die Riegelrübe jedes Tors liegt in einer Nische rechts oder links neben dem Feld davor. „sammeln“ frisst die Rübe, das Tor kippt um. Hinter dem zweiten Tor liegt die Karotte; beide Bahnen müssen mit demselben Programm klappen. Du darfst höchstens 23 Blöcke benutzen.",
+      "description": "Rutsche zur Fahne und sammle die Karotte hinter dem zweiten Steintor. Die Riegelrübe jedes Tors liegt rechts oder links neben dem Feld davor. Ein Programm muss beide Bahnen lösen, mit höchstens 23 Blöcken.",
       "concept": "Eis, Tor und Nische in einer Schleife verbinden",
       "difficulty": 5,
       "blocks": [
@@ -2355,16 +2371,19 @@ export const kapitel4bis6: KursLevel[] = [
           "if",
           "collect"
         ],
+        "tragend": [
+          "while"
+        ],
         "authoredCases": true,
         "maxBlocks": 23
       },
       "version": 1,
       "check": {
         "prompt": "Warum muss Nutrotto vor dem Tor anhalten, obwohl {er} auf Eis ist?",
-        "answer": "Weil das geschlossene Steintor den Weg versperrt; der Rutsch endet davor, und Nutrotto bleibt auf dem Feld davor stehen.",
+        "answer": "Weil das geschlossene Steintor den Rutsch stoppt.",
         "distractors": [
-          "Weil auf Eis vor jedem Tor automatisch eine Pause entsteht.",
-          "Weil Nutrotto auf dem Tor selbst nicht stehen darf und deshalb zurückrutscht."
+          "Weil auf Eis vor jedem Tor von selbst eine Pause entsteht.",
+          "Weil Nutrotto gegen das Tor prallt und ein Feld zurückrutscht."
         ],
         "explanation": "Das Tor ist ein Hindernis. Der Rutsch endet davor; von diesem Feld aus liegt die Nische mit der Riegelrübe rechts oder links.",
         "misconception": "Auf Eis rutscht Nutrotto auch durch ein geschlossenes Tor hindurch."

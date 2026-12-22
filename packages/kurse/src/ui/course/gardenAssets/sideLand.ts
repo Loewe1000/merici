@@ -2,6 +2,7 @@ import type { Point, Task } from "../../../course/engine";
 import { STEP_HEIGHT, heightAt } from "../../../course/heights";
 import { rampDirection } from "../../../course/heights";
 import { VEC, freeSide, type Side } from "./placement";
+import { flagTarget } from "../../../course/flag";
 
 /**
  * Alles, was neben dem Weg am Feldrand steht und über die Feldkante hinausragt (Rübe, Nest, Jungtiere, Stationen, Schalter,
@@ -88,16 +89,14 @@ export function sideLandTiles(task: Task): SideSpot[] {
       add("switch", item.id, item.position, side);
     });
   }
-  const target =
-    task.expected?.position === "start"
-      ? task.start
-      : task.expected?.position && typeof task.expected.position === "object"
-        ? task.expected.position
-        : task.goal;
-  const atStart = target.x === task.start.x && target.z === task.start.z;
-  const flagSide = atStart ? undefined : freeSide(task.world, target, worldTaken, bridges, undefined, task.heights);
-  if (flagSide !== undefined) claim(target, flagSide, worldTaken);
-  add("flag", "", target, flagSide);
+  // Ohne sichtbare Fahne (flagTarget) braucht es auch keinen Grasstreifen.
+  const target = flagTarget(task);
+  if (target) {
+    const atStart = target.x === task.start.x && target.z === task.start.z;
+    const flagSide = atStart ? undefined : freeSide(task.world, target, worldTaken, bridges, undefined, task.heights);
+    if (flagSide !== undefined) claim(target, flagSide, worldTaken);
+    add("flag", "", target, flagSide);
+  }
 
   // Nutria-Dinge: Nest, Riegelrüben (teilen sich belegte Seiten), Jungtiere (je für sich)
   const taken = new Set<string>();

@@ -306,7 +306,7 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
         "Ein „und“ ist nur wahr, wenn beide Teile gleichzeitig wahr sind. Schon ein falscher Teil macht die ganze Bedingung falsch.",
       misconception: "„und“ und „oder“ verknüpfen gleich",
     },
-    requirements: { types: ["while", "if", "logic"], authoredCases: true },
+    requirements: { types: ["while", "if", "and"], authoredCases: true },
   },
   {
     id: "rakete-zurueck-zur-station",

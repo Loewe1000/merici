@@ -429,6 +429,8 @@ const featureLabels: Record<string, string> = {
   setItem: "„setze in … Index … auf …“",
   math: "Rechenblöcke (+ − × ÷)",
   logic: "Vergleiche und Verknüpfungen (=, <, und, oder, nicht)",
+  and: "„und“",
+  or: "„oder“",
   lists: "Listen",
   item: "„in … Index …“ (liste[i])",
   length: "„Länge von …“",
@@ -4360,13 +4362,16 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
     // Expression features (comparisons, and/or/not, arithmetic) count when an executed
     // instruction itself computes with them.
     // „item“ (liste[i]) ist ebenfalls ein Ausdruck: Listen müssen dann auch gelesen werden.
-    if (type === "logic" || type === "math" || type === "item") {
+    // „and“ und „or“ meinen genau diese Verknüpfung (sonst genügt „nicht Weg frei“).
+    if (["logic", "math", "item", "and", "or"].includes(type)) {
       const ops =
-        type === "logic"
-          ? ["and", "or", "==", "!=", "<", ">", "<=", ">="]
-          : type === "math"
-            ? ["+", "-", "*", "/", "%"]
-            : [];
+        type === "and" || type === "or"
+          ? [type]
+          : type === "logic"
+            ? ["and", "or", "==", "!=", "<", ">", "<=", ">="]
+            : type === "math"
+              ? ["+", "-", "*", "/", "%"]
+              : [];
       const own = (node: Instruction) =>
         JSON.stringify({
           ...node,
@@ -4385,7 +4390,7 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
       if (!computes) {
         missingStructures.push(type);
         requirements.push(
-          `Nutze hier ${featureLabel(type)} in einer Bedingung oder Rechnung, die dein Programm auch ausführt.`,
+          `Nutze hier ${featureLabel(type)} in einer Bedingung${type === "and" || type === "or" ? "" : " oder Rechnung"}, die dein Programm auch ausführt.`,
         );
       }
       continue;
