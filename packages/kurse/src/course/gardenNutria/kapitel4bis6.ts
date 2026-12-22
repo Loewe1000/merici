@@ -2059,6 +2059,9 @@ export const kapitel4bis6: KursLevel[] = [
           "if",
           "collect"
         ],
+        "tragend": [
+          "while"
+        ],
         "authoredCases": true
       },
       "version": 1,
@@ -2372,6 +2375,9 @@ export const kapitel4bis6: KursLevel[] = [
           "while",
           "if",
           "collect"
+        ],
+        "tragend": [
+          "while"
         ],
         "authoredCases": true,
         "maxBlocks": 23

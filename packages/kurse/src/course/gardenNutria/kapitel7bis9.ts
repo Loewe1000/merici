@@ -1058,7 +1058,7 @@ export const kapitel7bis9: KursLevel[] = [
         "types": [
           "while",
           "if",
-          "logic"
+          "or"
         ],
         "authoredCases": true
       },
@@ -1490,8 +1490,10 @@ export const kapitel7bis9: KursLevel[] = [
       "requirements": {
         "types": [
           "while",
-          "if",
-          "set"
+          "if"
+        ],
+        "tragend": [
+          "change"
         ],
         "authoredCases": true,
         "maxBlocks": 15

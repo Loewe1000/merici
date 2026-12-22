@@ -429,6 +429,7 @@ const featureLabels: Record<string, string> = {
   setItem: "„setze in … Index … auf …“",
   math: "Rechenblöcke (+ − × ÷)",
   logic: "Vergleiche und Verknüpfungen (=, <, und, oder, nicht)",
+  or: "„oder“",
   lists: "Listen",
   item: "„in … Index …“ (liste[i])",
   length: "„Länge von …“",
@@ -4349,9 +4350,12 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
   for (const type of rules?.types ?? []) {
     // Expression features (comparisons, and/or/not, arithmetic) count when an executed
     // instruction itself computes with them.
-    if (type === "logic" || type === "math") {
+    // "or": genau diese Verknüpfung (sonst genügt „nicht Weg frei“).
+    if (type === "logic" || type === "math" || type === "or") {
       const ops =
-        type === "logic"
+        type === "or"
+          ? ["or"]
+          : type === "logic"
           ? ["and", "or", "==", "!=", "<", ">", "<=", ">="]
           : ["+", "-", "*", "/", "%"];
       const own = (node: Instruction) =>
@@ -4371,7 +4375,7 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
       if (!computes) {
         missingStructures.push(type);
         requirements.push(
-          `Nutze hier ${featureLabel(type)} in einer Bedingung oder Rechnung, die dein Programm auch ausführt.`,
+          `Nutze hier ${featureLabel(type)} in einer Bedingung${type === "or" ? "" : " oder Rechnung"}, die dein Programm auch ausführt.`,
         );
       }
       continue;
