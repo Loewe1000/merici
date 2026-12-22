@@ -135,7 +135,11 @@ const balkenText = (b: KuecheBalken, figur: string) =>
 
 // ------------------------------------------------------------------ Bestellzettel
 
-/** Bestellungen mit Häkchen und Servierminute. Bei nur einem Gericht steht alles schon im Plan, dann entfällt er. */
+/** Ein Teller lohnt nur, wenn ein Gericht anders heißt als sein einziger Schritt. */
+const hatTeller = (setup: KuecheSetup) =>
+  Object.entries(setup.gerichte).some(([g, s]) => s.length !== 1 || s[0] !== g);
+
+/** Bestellungen mit Häkchen und Servierminute, nur wenn Teller, Plan und „Eingabe“ das nicht schon zeigen. */
 function Zettel({
   setup,
   welt,
@@ -147,18 +151,16 @@ function Zettel({
   zeit: number;
   geschafft: boolean;
 }) {
-  const serviert = welt.serviert.filter((s) => s.minute <= zeit);
-  const einzeln = !!setup.zufall?.liste?.schluss;
-  const unbekannt = !!setup.mengeUnbekannt || einzeln;
-  // Nachschlag steht erst auf dem Zettel, wenn das Gericht davor serviert ist.
-  const bestellt = [...setup.bestellung, ...serviert.flatMap((s) => setup.nachschlag?.[s.gericht] ?? [])];
-  if (!unbekannt && bestellt.length < 2) return null;
-  const offen = serviert.map((s) => ({ ...s, frei: true }));
-  const chips = (unbekannt ? serviert.map((s) => s.gericht) : bestellt).map((gericht) => {
-    const treffer = offen.find((s) => s.frei && s.gericht === gericht);
-    if (treffer) treffer.frei = false;
-    return { gericht, minute: treffer?.minute };
-  });
+  const chips: { gericht: string; minute?: number }[] = [];
+  // Teller zählen selbst mit; dann braucht es die Liste nur, wenn die Reihenfolge zählt.
+  const zaehlt = !hatTeller(setup) || setup.reihenfolge;
+  if (zaehlt && !setup.inputs && !setup.mengeUnbekannt && new Set(setup.bestellung).size > 1) {
+    const offen = welt.serviert.filter((s) => s.minute <= zeit);
+    for (const gericht of setup.bestellung) {
+      const i = offen.findIndex((s) => s.gericht === gericht);
+      chips.push({ gericht, minute: i < 0 ? undefined : offen.splice(i, 1)[0].minute });
+    }
+  }
   let vergleich: ReactNode = null;
   if (setup.ausgaben && geschafft) {
     const dauern = setup.bestellung.map((g) => setup.schritte[g].dauer);
@@ -179,18 +181,20 @@ function Zettel({
       </div>
     );
   }
+  if (!chips.length && !vergleich) return null;
   return (
     <div className="ku-kopf">
-      <ul className="ku-zettel" aria-label="Bestellungen">
-        <li className="ku-zettel-titel">{setup.mengeUnbekannt ? "Alle Pfannkuchen:" : "Bestellt:"}</li>
-        {chips.map((c, i) => (
-          <li key={i} className={c.minute === undefined ? "ku-chip" : "ku-chip is-da"}>
-            {c.gericht}
-            {c.minute !== undefined && <b>✓ {c.minute}</b>}
-          </li>
-        ))}
-        {unbekannt && <li className="ku-chip is-unbekannt">{chips.length ? "…" : "noch nichts serviert"}</li>}
-      </ul>
+      {chips.length > 0 && (
+        <ul className="ku-zettel" aria-label="Bestellungen">
+          <li className="ku-zettel-titel">Bestellt:</li>
+          {chips.map((c, i) => (
+            <li key={i} className={c.minute === undefined ? "ku-chip" : "ku-chip is-da"}>
+              {c.gericht}
+              {c.minute !== undefined && <b>✓ {c.minute}</b>}
+            </li>
+          ))}
+        </ul>
+      )}
       {vergleich}
     </div>
   );
@@ -222,13 +226,17 @@ function karten(setup: KuecheSetup) {
     return t;
   };
   const spalten: Omit<Karte, "x" | "y" | "w" | "h">[][] = [];
-  // Ein Teller lohnt nur, wenn ein Gericht anders heißt als sein einziger Schritt.
-  const teller = Object.entries(setup.gerichte).some(([g, s]) => s.length !== 1 || s[0] !== g);
+  const teller = hatTeller(setup);
   const letzte = Math.max(...Object.keys(setup.schritte).map(tiefeVon));
-  const gebraucht = new Set(Object.values(setup.schritte).flatMap((x) => x.braucht ?? []));
+  // Von hinten gelegt: Was gebraucht wird, steht direkt vor seinem Abnehmer, der Rest direkt vor den Tellern.
+  // So läuft kein Pfeil hinter einer anderen Karte durch.
+  const spalteVon = (name: string): number => {
+    const abnehmer = Object.keys(setup.schritte).filter((n) => setup.schritte[n].braucht?.includes(name));
+    if (abnehmer.length) return Math.min(...abnehmer.map(spalteVon)) - 1;
+    return teller ? letzte : tiefeVon(name);
+  };
   for (const [name, schritt] of Object.entries(setup.schritte)) {
-    // Was kein Schritt braucht, steht direkt vor den Tellern. So läuft kein Pfeil hinter einer anderen Karte durch.
-    const spalte = teller && !gebraucht.has(name) ? letzte : tiefeVon(name);
+    const spalte = spalteVon(name);
     (spalten[spalte] ??= []).push({ name, schritt, braucht: schritt.braucht ?? [], spalte });
   }
   if (teller) {
@@ -265,6 +273,8 @@ function Plan({
     ...(setup.ofen ? (["ofen"] as const) : []),
   ];
   const klein = w < 520;
+  // Vor der Ansage darf nichts die gesuchte Minute verraten.
+  const ziel = setup.ansage && welt.ansage === null ? undefined : setup.ziel;
 
   // Ohne Pfeile liegen die Karten nebeneinander statt in einer Spalte.
   const flach = spalten.length === 1;
@@ -350,7 +360,7 @@ function Plan({
       viewBox={`0 0 ${w} ${hoch}`}
       style={{ fontSize: fs }}
       role="img"
-      aria-label={`Rezeptkarte und Zeitplan, Minute ${welt.uhr}${setup.ziel === undefined ? "" : `, Ziel Minute ${setup.ziel}`}`}
+      aria-label={`Rezeptkarte und Zeitplan, Minute ${welt.uhr}${ziel === undefined ? "" : `, Ziel Minute ${ziel}`}`}
       onClick={() => waehle(null)}
     >
       <defs>
@@ -397,6 +407,8 @@ function Plan({
 
       <Zeitplan
         setup={setup}
+        ziel={ziel}
+        ansage={textH === 0 ? welt.ansage : null}
         welt={welt}
         zeit={zeit}
         zeilen={zeilen}
@@ -438,6 +450,11 @@ function Plan({
 }
 
 function satz(welt: KuecheState, zeit: number, gewaehlt: number | null, figur: string) {
+  const text = geschehen(welt, zeit, gewaehlt, figur);
+  return welt.ansage === null ? text : `Angesagt: ${zahl(welt.ansage)}. ${text}`;
+}
+
+function geschehen(welt: KuecheState, zeit: number, gewaehlt: number | null, figur: string) {
   if (gewaehlt !== null && welt.balken[gewaehlt]) return balkenText(welt.balken[gewaehlt], figur);
   if (!welt.balken.length) return "Hier entsteht dein Zeitplan.";
   const laufend = welt.balken.filter((b) => b.von <= zeit && b.bis > zeit);
@@ -604,8 +621,23 @@ function Symbol({ art, x, y, g }: { art: KuecheSchritt["art"]; x: number; y: num
 
 // ------------------------------------------------------------------ Zeitplan
 
+/** Name und Dauer; auf kurzen Balken der Name in 12 px (leicht gestaucht oder gekürzt), zuletzt nur die Dauer. */
+function balkenBeschriftung(b: KuecheBalken, ganz: number, fs: number) {
+  const dauer = String(b.bis - b.von);
+  const voll = [`${b.schritt} ${dauer}`, b.schritt].find((t) => breite(t, fs) + 6 <= ganz);
+  if (voll) return { text: voll };
+  const passt = (t: string) => breite(t, 12) * 0.75 + 6 <= ganz;
+  const gekuerzt = Array.from({ length: Math.max(0, b.schritt.length - 3) }, (_, i) => `${b.schritt.slice(0, -1 - i)}…`);
+  const name = [b.schritt, ...gekuerzt].find(passt);
+  if (name)
+    return { text: name, stil: { style: { fontSize: 12 }, ...stauche(name, 12, ganz - 6) } };
+  return { text: breite(dauer, fs) + 6 <= ganz ? dauer : "" };
+}
+
 function Zeitplan({
   setup,
+  ziel,
+  ansage,
   welt,
   zeit,
   zeilen,
@@ -622,6 +654,10 @@ function Zeitplan({
   waehle,
 }: {
   setup: KuecheSetup;
+  /** Zielminute, solange sie gezeigt werden darf */
+  ziel?: number;
+  /** Ansage, falls sie nicht in der Satzzeile steht */
+  ansage: number | null;
   welt: KuecheState;
   zeit: number;
   zeilen: KuecheZeile[];
@@ -639,16 +675,20 @@ function Zeitplan({
   waehle: (i: number) => void;
 }) {
   const namen = klein ? fs * 2.6 : breite("Nutrotto", fs) + fs * 1.4;
-  const ende = Math.max((setup.ziel ?? 8) + 2, welt.uhr, ...welt.balken.map((b) => b.bis));
+  // Bei einer Ansage hängt die Achse nicht vom Ziel ab.
+  const achsenEnde = setup.ansage
+    ? Math.ceil(Object.values(setup.schritte).reduce((a, s) => a + s.dauer, 0) / 10) * 10 + 2
+    : (setup.ziel ?? 8) + 2;
+  const ende = Math.max(achsenEnde, welt.uhr, ...welt.balken.map((b) => b.bis));
   const je = (w - namen - Math.max(10, fs)) / ende;
   const x = (minute: number) => namen + minute * je;
   const schritt = [1, 2, 5, 10, 20, 50].find((n) => n * je >= fs * 2) ?? 100;
   const oben = y + achse;
   const unten = oben + zeilen.length * zh + ablage;
   const reihe = (i: number) => oben + i * zh + (i ? ablage : 0);
-  const zielText = `Ziel ${setup.ziel}`;
+  const zielText = `Ziel ${ziel}${ansage === null ? "" : `, angesagt ${zahl(ansage)}`}`;
   const zb = breite(zielText, fs) + 8;
-  const zielMitte = setup.ziel === undefined ? null : klemme(namen + zb / 2, x(setup.ziel), w - zb / 2 - 1);
+  const zielMitte = ziel === undefined ? null : klemme(namen + zb / 2, x(ziel), w - zb / 2 - 1);
   const zeileY = (z: KuecheZeile) => reihe(Math.max(0, zeilen.indexOf(z)));
   const bh = zh - Math.max(3, zh * 0.18);
   const servierMinuten = [...new Set(welt.serviert.filter((s) => s.minute <= zeit).map((s) => s.minute))];
@@ -702,9 +742,8 @@ function Zeitplan({
         const bw = Math.max(0, (bis - b.von) * je - 1);
         const ganz = Math.max(2, (b.bis - b.von) * je - 1);
         const links = x(b.von) + 0.5;
-        const spaet = setup.ziel !== undefined && b.bis > setup.ziel;
-        const beschriftung =
-          [`${b.schritt} ${b.bis - b.von}`, b.schritt, String(b.bis - b.von)].find((t) => breite(t, fs) + 6 <= ganz) ?? "";
+        const spaet = ziel !== undefined && b.bis > ziel;
+        const beschriftung = balkenBeschriftung(b, ganz, fs);
         const frisch = setup.schritte[b.schritt]?.frisch;
         const warm = frisch !== undefined && zeit > b.bis ? Math.min(frisch, zeit - b.bis) * je : 0;
         return (
@@ -730,14 +769,15 @@ function Zeitplan({
             {bis < b.bis && <path d={form({ x: links, y: top, w: ganz, h: bh }, geraet)} className="ku-geplant" />}
             {bw > 0 && <path d={form({ x: links, y: top, w: bw, h: bh }, geraet)} className="ku-balken-flaeche" />}
             {bw > 0 && geraet && <path d={form({ x: links, y: top, w: bw, h: bh }, true)} fill={`url(#${id}-streifen)`} />}
-            {beschriftung && (
+            {beschriftung.text && (
               <text
+                {...beschriftung.stil}
                 x={links + ganz / 2}
                 y={top + bh / 2 + mitte}
                 textAnchor="middle"
                 className={`ku-balkentext ${!geraet && bis >= b.bis ? "is-auf-voll" : ""}`}
               >
-                {beschriftung}
+                {beschriftung.text}
               </text>
             )}
             {spaet && (
@@ -762,9 +802,9 @@ function Zeitplan({
       })}
 
       <line x1={x(zeit)} y1={oben - 2} x2={x(zeit)} y2={unten} className="ku-jetzt" />
-      {setup.ziel !== undefined && zielMitte !== null && (
+      {ziel !== undefined && zielMitte !== null && (
         <g className="ku-ziel">
-          <line x1={x(setup.ziel)} y1={oben - 2} x2={x(setup.ziel)} y2={unten} />
+          <line x1={x(ziel)} y1={oben - 2} x2={x(ziel)} y2={unten} />
           <rect x={zielMitte - zb / 2} y={oben - fs - 5} width={zb} height={fs + 4} rx={4} />
           <text x={zielMitte} y={oben - 4} textAnchor="middle">
             {zielText}
@@ -799,7 +839,7 @@ function Kueche({
   const geraet = laufend.find((b) => b.zeile !== "nutrotto");
   const letzte = welt.serviert[welt.serviert.length - 1];
   const amTisch = !!letzte && letzte.minute >= Math.floor(zeit);
-  const ort = hand ? 70 : amTisch ? 410 : geraet ? (geraet.zeile === "ofen" ? 330 : 205) : 70;
+  const ort = hand ? 70 : amTisch ? 410 : geraet ? (geraet.zeile === "ofen" ? 330 : 130) : 70;
   const look = pageLook();
   const c = LOOK_COLORS[look];
   const platten = (["platte1", "platte2"] as const).slice(0, setup.platten);

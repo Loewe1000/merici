@@ -91,7 +91,7 @@ const rezept: WorldTaskSpec[] = [
     tips: [
       "Such die Karte, auf die kein Pfeil zeigt. Damit fängst du an.",
       "Folge den Pfeilen und schreibe für jede Karte ein mache(\"…\"). Am Ende servierst du.",
-      "Zuerst mache(\"schneiden\"), dann buttern, dann belegen, dann serviere(\"brot\").",
+      "Die erste Zeile ist mache(\"schneiden\"). Welche Karte folgt dem Pfeil?",
     ],
     check: {
       prompt: "Auf der Karte zeigt ein Pfeil von „schneiden“ zu „buttern“. Was bedeutet er?",
@@ -129,7 +129,7 @@ const rezept: WorldTaskSpec[] = [
     tips: [
       "Welche Karten brauchen nichts? Die kannst du sofort machen.",
       "„mischen“ kommt erst, wenn schnippeln und anrühren erledigt sind. Bestreuen kommt zuletzt.",
-      "schnippeln, anrühren, mischen, bestreuen, dann serviere(\"obstsalat\").",
+      "Die ersten beiden Zeilen sind mache(\"schnippeln\") und mache(\"anrühren\"). Was geht erst, wenn beides fertig ist?",
     ],
     check: {
       prompt: "In welcher Reihenfolge müssen „schnippeln“ und „anrühren“ passieren?",
@@ -162,7 +162,7 @@ const rezept: WorldTaskSpec[] = [
     tips: [
       "Der Herd arbeitet allein. Nutrotto muss nur anstellen und später weitermachen.",
       "Erst starte(\"kochen\"), dann so lange warten, wie die Karte sagt.",
-      "Erst den Topf starten, dann 7 Minuten warten. Zum Schluss anrichten und servieren.",
+      "Die erste Zeile ist starte(\"kochen\"). Wie viele Minuten stehen auf dieser Karte?",
     ],
     check: {
       prompt: "Du startest den Topf. Wie viel Zeit ist danach auf der Uhr vergangen?",
@@ -176,7 +176,7 @@ const rezept: WorldTaskSpec[] = [
     id: "kueche-nudeln",
     title: "So lange, wie sie brauchen",
     subtitle: "Auf ein Ereignis warten",
-    description: `Wasser und Nudeln brauchen jeden Tag verschieden lange, und warte_auf("…") wartet genau, bis ein Schritt fertig ist. Serviere „pasta“ spätestens bis zur Ziel-Linie im Plan. ${TAGE}`,
+    description: `Wasser und Nudeln brauchen jeden Tag verschieden lange, und „warte bis … fertig“ (in Python warte_auf) wartet genau, bis ein Schritt fertig ist. Serviere „pasta“ spätestens bis zur Ziel-Linie im Plan. ${TAGE}`,
     concept: "Auf ein Ereignis warten statt Minuten raten",
     difficulty: 2,
     setups: dauerRunden(
@@ -203,7 +203,7 @@ const rezept: WorldTaskSpec[] = [
     tips: [
       "Du weißt nicht, wie lange es dauert. Du weißt aber, worauf du wartest.",
       "Nach jedem starte(…) kommt warte_auf(…) mit demselben Namen.",
-      "Wasser starten und abwarten, Nudeln starten und abwarten, dann untermischen und serviere(\"pasta\").",
+      "Die ersten zwei Zeilen sind starte(\"wasser\") und warte_auf(\"wasser\"). Mache es mit den Nudeln genauso und schau dann auf die letzte Karte.",
     ],
     check: {
       prompt: "Warum ist warte_auf(\"wasser\") hier besser als warte(5)?",
@@ -219,7 +219,7 @@ const rezept: WorldTaskSpec[] = [
     title: "Der Plan hat Fehler",
     subtitle: "Fehler finden",
     description:
-      "Jemand hat den Plan für das Curry aufgeschrieben, aber er klappt nicht. Starte ihn und lies die Meldung. Du darfst höchstens 4 Blöcke ändern, verschieben oder neu einfügen, damit das Curry bis Minute 20 serviert ist.",
+      "Jemand hat den Plan für das Curry aufgeschrieben, aber er klappt nicht. Starte ihn und lies die Meldung. Du darfst höchstens 5 Blöcke ändern, verschieben oder neu einfügen, damit das Curry bis Minute 20 serviert ist.",
     concept: "Fehler in einem Ablaufplan finden und beheben",
     difficulty: 2,
     setups: [
@@ -246,7 +246,7 @@ const rezept: WorldTaskSpec[] = [
     tips: [
       "Starte den Plan so wie er ist. Die erste Meldung zeigt die erste kaputte Zeile.",
       "Prüfe bei jeder Zeile: Ist das Herd oder Hand, und ist alles fertig, was gebraucht wird?",
-      "Erst gemüse, dann soße mit starte. Vor „anrichten“ fehlt warte_auf(\"reis\").",
+      "Die erste Zeile ist mache(\"gemüse\"). Wie stellt man danach einen Topf an, und worauf muss „anrichten“ noch warten?",
     ],
     check: {
       prompt: "Die Meldung sagt: „reis“ läuft noch. Was fehlt im Plan?",
@@ -255,7 +255,7 @@ const rezept: WorldTaskSpec[] = [
       explanation: "Der Reis ist schon gestartet. Der Plan muss nur warten, bis er fertig ist.",
       misconception: "Ein laufender Schritt muss noch einmal gestartet werden",
     },
-    requirements: { editLimit: 4 },
+    requirements: { editLimit: 5 },
   },
   {
     id: "kueche-pfannkuchen",
@@ -280,7 +280,7 @@ const rezept: WorldTaskSpec[] = [
     tips: [
       "Was passiert dreimal, was nur einmal?",
       "Einmal Teig, dann dreimal: backen starten, abwarten, servieren.",
-      "mache(\"teig\"), danach for _ in range(3): mit starte, warte_auf und serviere.",
+      "Vor der Wiederholung steht mache(\"teig\"). Welche drei Zeilen gehören hinein?",
     ],
     check: {
       prompt: "Warum steht mache(\"teig\") vor der Wiederholung und nicht darin?",
@@ -295,7 +295,7 @@ const rezept: WorldTaskSpec[] = [
     id: "kueche-ansage",
     title: "Wann gibt es Kuchen?",
     subtitle: "Die Dauer vorhersagen",
-    description: `Die Gäste wollen wissen, wann der Kuchen kommt, und dauer("…") liest die Minuten von der Karte. Ergänze die Ansage ganz am Anfang zur ganzen Dauer und backe dann den „kuchen“. ${TAGE}`,
+    description: `Die Gäste wollen wissen, wann der Kuchen kommt, und „Dauer von“ (dauer) liest die Minuten von der Karte. Ergänze die „Ansage: fertig in Minute“ (sage_dauer) ganz am Anfang zur ganzen Dauer und backe dann den „kuchen“. ${TAGE}`,
     concept: "Die Gesamtdauer eines Plans vorhersagen",
     difficulty: 3,
     setups: dauerRunden(
@@ -325,7 +325,7 @@ const rezept: WorldTaskSpec[] = [
     tips: [
       "Jeder Schritt braucht den davor. Keiner kann gleichzeitig laufen.",
       "Zähle die drei Dauern mit + zusammen und gib das Ergebnis an sage_dauer.",
-      "sage_dauer(dauer(\"teig\") + dauer(\"backen\") + dauer(\"glasieren\")), dann wie gewohnt backen.",
+      "Der Anfang ist sage_dauer(dauer(\"teig\") + …). Welche zwei Dauern gehören noch dazu?",
     ],
     check: {
       prompt: "Drei Schritte dauern 4, 20 und 3 Minuten und bauen aufeinander auf. Wann ist alles fertig?",
@@ -341,7 +341,7 @@ const rezept: WorldTaskSpec[] = [
     title: "Zwei Bleche je Teig",
     subtitle: "Schleife in der Schleife",
     description:
-      "Ein Teig reicht für zwei Bleche Kekse, bestellt sind sechs Bleche. Serviere jedes Blech als „kekse“, fertig bis Minute 33. Du hast höchstens 7 Blöcke.",
+      "Ein Teig reicht für zwei Bleche Kekse, bestellt sind sechs. Lege eine Wiederholung in eine Wiederholung und serviere jedes Blech als „kekse“. Fertig bis Minute 33, höchstens 7 Blöcke.",
     concept: "Wiederholung in der Wiederholung",
     difficulty: 3,
     role: "challenge",
@@ -368,7 +368,7 @@ const rezept: WorldTaskSpec[] = [
     tips: [
       "Ein Teig, zwei Bleche. Das Ganze dreimal.",
       "Außen: Teig machen und innen zweimal backen.",
-      "for _ in range(3): mache(\"teig\") und darin for _ in range(2): starte, warte_auf, serviere.",
+      "Die äußere Wiederholung läuft dreimal und beginnt mit mache(\"teig\"). Was kommt in die innere?",
     ],
     check: {
       prompt: "Außen 3 Durchläufe, innen 2: Wie oft läuft starte(\"backen\")?",
@@ -384,7 +384,7 @@ const rezept: WorldTaskSpec[] = [
     title: "Bis der Teig alle ist",
     subtitle: "Solange Vorrat da ist",
     description:
-      "Heute weiß niemand, für wie viele Pfannkuchen der Teig reicht, und fertig(\"teig\") ist wahr, solange noch Teig da ist. Backe und serviere alle „pfannkuchen“. Dein Programm wird an mehreren Tagen mit anderen Mengen geprüft.",
+      "Heute weiß niemand, für wie viele Pfannkuchen der Teig reicht. Der Sensor „liegt bereit“ (in Python fertig(\"teig\")) ist wahr, solange noch Teig da ist: Backe und serviere alle „pfannkuchen“. Dein Programm wird an mehreren Tagen mit anderen Mengen geprüft.",
     concept: "Wiederholen, solange noch Vorrat da ist",
     difficulty: 3,
     role: "challenge",
@@ -402,8 +402,8 @@ const rezept: WorldTaskSpec[] = [
     hint: "Du kannst nicht zählen, aber nachsehen.",
     tips: [
       "Du kannst nicht zählen, weil du die Zahl nicht kennst. Du kannst aber nachsehen.",
-      "Nimm while fertig(\"teig\"): und darin einen Pfannkuchen backen und servieren.",
-      "mache(\"teig\"), dann while fertig(\"teig\"): mit starte, warte_auf, serviere.",
+      "Nimm eine Solange-Schleife und prüfe mit fertig, ob noch Teig da ist.",
+      "Nach mache(\"teig\") kommt while fertig(\"teig\"):. Welche drei Zeilen backen einen Pfannkuchen?",
     ],
     check: {
       prompt: "Wann hört die Wiederholung auf?",
@@ -442,7 +442,7 @@ const parallel: WorldTaskSpec[] = [
     tips: [
       "Wer arbeitet, während der Topf kocht?",
       "Stelle zuerst den Topf an, mache dann die Handarbeit und warte zum Schluss.",
-      "Nudeln starten, Pesto machen und erst dann auf die Nudeln warten. Danach servieren.",
+      "Die erste Zeile ist starte(\"nudeln\"). Was schafft Nutrotto, während sie kochen?",
     ],
     check: {
       prompt: "Die Nudeln kochen 10 Minuten und Nutrotto rührt 6 Minuten Pesto. Wie lange muss er danach noch warten?",
@@ -482,7 +482,7 @@ const parallel: WorldTaskSpec[] = [
     hint: "Welche Handarbeit passt in welche Pause?",
     tips: [
       "Schau, wie lang jede Pause ist und welche Arbeit hineinpasst.",
-      "Wasser an, Salat waschen, auf Wasser warten, Nudeln an, Salat anmachen.",
+      "Die erste Pause ist so lang wie das Wasser, die zweite so lang wie die Nudeln. Lies beide Längen auf der Karte ab.",
       "Der kurze Schritt waschen gehört in die Pause beim Wasser, anmachen in die Pause bei den Nudeln.",
     ],
     check: {
@@ -515,8 +515,8 @@ const parallel: WorldTaskSpec[] = [
     hint: "Zwei Platten heißt: zwei Töpfe zur selben Zeit.",
     tips: [
       "Zwei Platten heißt: zwei Töpfe zur selben Zeit.",
-      "Starte erst beide Töpfe und mache dann den Salat.",
-      "Zwei Mal starte, dann mache(\"salat\"). Gewartet wird nur auf den Topf, der länger braucht.",
+      "Ein Topf, der schon läuft, hält Nutrotto nicht auf.",
+      "Die ersten Zeilen sind die beiden starte(…). Welcher Schritt bleibt für Nutrotto, und auf welchen Topf wartest du?",
     ],
     check: {
       prompt: "Reis (15 Minuten) und Curry (10 Minuten) starten gleichzeitig. Wann sind beide fertig?",
@@ -555,8 +555,8 @@ const parallel: WorldTaskSpec[] = [
     hint: "Der längste Topf darf nicht warten.",
     tips: [
       "Die Suppe dauert am längsten. Sie darf nicht warten.",
-      "Suppe und Reis zuerst, der Pudding kommt auf die Platte vom Reis.",
-      "Starte Suppe und Reis. Warte auf den Reis, dann kommt der Pudding auf die freie Platte.",
+      "Zwei Töpfe auf derselben Platte sollen zusammen nicht länger brauchen als die Suppe.",
+      "Starte zuerst die Suppe und den Reis. Auf welchen Topf wartest du, damit eine Platte frei wird?",
     ],
     check: {
       prompt: "Warum gehören Reis und Pudding auf dieselbe Platte?",
@@ -598,7 +598,7 @@ const parallel: WorldTaskSpec[] = [
     tips: [
       "Denke vom Ende her: Wann muss jedes Gericht anfangen?",
       "Start = 20 minus Dauer. Dazwischen wartest du den Unterschied.",
-      "Braten sofort, warte(8), Kartoffeln, warte(5), Gemüse, warte_auf(\"braten\"), serviere(\"teller\").",
+      "Braten sofort, Kartoffeln nach 20 minus 12 Minuten. Rechne das Gemüse genauso.",
     ],
     check: {
       prompt: "Alles soll in Minute 20 fertig sein. Wann startest du die Kartoffeln (12 Minuten)?",
@@ -640,7 +640,7 @@ const parallel: WorldTaskSpec[] = [
     tips: [
       "Der Auflauf geht zuerst an. Wie viel später muss das Gemüse folgen?",
       "Der Unterschied der beiden Dauern ist die Wartezeit.",
-      "pause = dauer(\"auflauf\") - dauer(\"gemüse\"), dann warte(pause) und starte(\"gemüse\").",
+      "Die Rechnung beginnt mit pause = dauer(\"auflauf\") - …. Was ziehst du ab, und was machst du danach mit pause?",
     ],
     check: {
       prompt: "Der Auflauf braucht 25, das Gemüse 8 Minuten. Welcher Wert steht in pause?",
@@ -655,7 +655,7 @@ const parallel: WorldTaskSpec[] = [
     id: "kueche-kette",
     title: "Schneller geht es nicht",
     subtitle: "Die längste Kette",
-    description: `Knödel brauchen erst kochendes Wasser, der Braten läuft für sich im Ofen. Das Kochen steht schon da: Sage mit sage_dauer(…) ganz am Anfang, in welcher Minute das „sonntagsessen“ frühestens fertig ist. ${TAGE}`,
+    description: `Knödel brauchen erst kochendes Wasser, der Braten läuft für sich im Ofen, und das Kochen steht schon da. Sage mit „Ansage: fertig in Minute“ (sage_dauer) ganz am Anfang, in welcher Minute das „sonntagsessen“ frühestens fertig ist. ${TAGE}`,
     concept: "Die längste Kette begrenzt die Gesamtzeit",
     difficulty: 4,
     setups: dauerRunden(
@@ -698,7 +698,7 @@ const parallel: WorldTaskSpec[] = [
     tips: [
       "Es gibt zwei Ketten: Wasser dann Knödel, und der Braten allein. Die längere entscheidet.",
       "Rechne die erste Kette aus und ersetze sie durch die Bratendauer, wenn diese größer ist.",
-      "minuten = Wasser + Knödel. Wenn dauer(\"braten\") > minuten: minuten = dauer(\"braten\"). Dann sage_dauer(minuten).",
+      "Beginne mit minuten = dauer(\"wasser\") + dauer(\"knödel\"). Wann muss eine if-Zeile diese Zahl ersetzen?",
     ],
     check: {
       prompt: "Wasser 5, Knödel 10, Braten 22 Minuten. Was macht das Essen schneller fertig?",
@@ -748,7 +748,7 @@ const parallel: WorldTaskSpec[] = [
     tips: [
       "Der langsamere Topf muss zuerst an.",
       "Frage mit if, welche Dauer größer ist, und schreibe beide Fälle.",
-      "Ist der Reis länger: Reis starten, den Unterschied warten, Linsen starten. else: umgekehrt.",
+      "Ist der Reis länger, startest du ihn zuerst. Wie lange wartest du dann, und was gilt im else-Zweig?",
     ],
     check: {
       prompt: "Du rechnest dauer(\"reis\") - dauer(\"linsen\"). Was passiert, wenn die Linsen länger brauchen?",
@@ -763,7 +763,7 @@ const parallel: WorldTaskSpec[] = [
     id: "kueche-passt-noch",
     title: "Passt das noch?",
     subtitle: "Die Restzeit prüfen",
-    description: `Der Braten muss genau dann raus, wenn er fertig ist, und restzeit("braten") sagt, wie lange es noch dauert. Schmiere ein „brötchen“ nach dem anderen, solange noch eins ganz hineinpasst, und serviere dann den „teller“. ${TAGE}`,
+    description: `Der Braten muss genau dann raus, wenn er fertig ist, und „Restminuten von“ (restzeit) sagt, wie lange er noch braucht. Schmiere ein „brötchen“ nach dem anderen, solange noch eins ganz hineinpasst, und serviere dann den „teller“. ${TAGE}`,
     concept: "Prüfen, ob eine Arbeit noch in die Wartezeit passt",
     difficulty: 4,
     role: "challenge",
@@ -789,7 +789,7 @@ const parallel: WorldTaskSpec[] = [
     tips: [
       "Vor jedem Brötchen musst du nachsehen, ob die Zeit reicht.",
       "Vergleiche restzeit(\"braten\") mit dauer(\"schmieren\") in einer while-Schleife.",
-      "while restzeit(\"braten\") >= dauer(\"schmieren\"): mache und serviere. Danach warte_auf(\"braten\").",
+      "Die Schleife beginnt mit while restzeit(\"braten\") >= …. Womit vergleichst du, und was passiert nach der Schleife?",
     ],
     check: {
       prompt: "Der Braten braucht noch 2 Minuten, ein Brötchen dauert 3. Was macht Nutrotto?",
@@ -805,7 +805,7 @@ const parallel: WorldTaskSpec[] = [
     title: "Drei Bleche",
     subtitle: "Der Ofen ist der Engpass",
     description:
-      "Drei Bleche Brötchen sind bestellt, aber es gibt nur einen Ofen. Während ein Blech backt, kannst du schon den nächsten Teig machen. Serviere jedes als „blech“, alle drei bis Minute 42.",
+      "Drei Bleche Brötchen sind bestellt, es gibt aber nur einen Ofen. Mache den nächsten Teig, während ein Blech backt, und serviere jedes als „blech“. Nutze eine Wiederholung, höchstens 10 Blöcke, fertig bis Minute 42.",
     concept: "Ein Engpass-Gerät nie leer stehen lassen",
     difficulty: 4,
     role: "challenge",
@@ -835,7 +835,7 @@ const parallel: WorldTaskSpec[] = [
     tips: [
       "Der Ofen soll nie leer warten.",
       "Mache den nächsten Teig, während das Blech im Ofen ist.",
-      "mache(\"teig\"), dann zweimal: starte, mache(\"teig\"), warte_auf, serviere. Das dritte Blech backst du danach ohne neuen Teig.",
+      "Vor der Wiederholung steht mache(\"teig\"). Was macht Nutrotto in jedem Durchlauf zwischen starte(\"backen\") und warte_auf(\"backen\")?",
     ],
     check: {
       prompt: "Warum wird es nicht schneller als 42 Minuten?",
@@ -916,7 +916,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Welche fünf Zeilen kommen zweimal vor?",
       "Schreibe sie unter def waffel(): und rufe waffel() vor und nach dem Saft auf.",
-      "def waffel(): teig, backen, warte_auf, verzieren, serviere. Dann waffel(), Saft, waffel().",
+      "Die Funktion beginnt mit def waffel(): und mache(\"teig\"). Welche vier Zeilen folgen, und wo rufst du sie auf?",
     ],
     check: {
       prompt: "Was passiert beim Schreiben von def waffel():, ohne sie aufzurufen?",
@@ -950,7 +950,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Die vier Abläufe unterscheiden sich nur in einem Wort.",
       "Schreibe das Wort als Platzhalter belag und gib es beim Aufruf mit.",
-      "def toast(belag): starte rösten, warte_auf, mache(belag), serviere(belag). Dann vier Aufrufe.",
+      "Die Funktion beginnt mit def toast(belag): und starte(\"rösten\"). Wo setzt du belag ein?",
     ],
     check: {
       prompt: "Was steht in belag, während toast(\"ei\") läuft?",
@@ -979,7 +979,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Die Funktion toast steht schon da. Du musst ihr nur sagen, welchen Belag sie machen soll.",
       "Der erste Eintrag ist zettel[0]. Rufe toast damit auf.",
-      "toast(zettel[0]), toast(zettel[1]), toast(zettel[2]).",
+      "toast(zettel[0]) ist die erste. Wie heißen die anderen beiden?",
     ],
     check: {
       prompt: "Auf dem Zettel steht [\"ei\", \"käse\", \"tomate\"]. Was ist zettel[1]?",
@@ -994,7 +994,7 @@ const bestellungen: WorldTaskSpec[] = [
     id: "kueche-zettel",
     title: "Der Bestellzettel",
     subtitle: "Die ganze Liste",
-    description: `Jetzt ist der Zettel jedes Mal anders lang, und laenge_von(zettel) sagt, wie viele Bestellungen darauf stehen. Mache jeden Toast, egal wie viele es sind. ${ZETTEL}`,
+    description: `Jetzt ist der Zettel jedes Mal anders lang, und „Länge von“ (laenge_von) sagt, wie viele Bestellungen darauf stehen. Mache jeden Toast, egal wie viele es sind, mit höchstens 12 Blöcken. ${ZETTEL}`,
     concept: "Eine Liste von Bestellungen abarbeiten",
     difficulty: 3,
     setups: zettelRunden(TOAST_BASIS, [["käse", "ei", "tomate"], ["ei", "ei", "käse", "tomate", "käse"], ["tomate", "käse", "käse", "ei"]], {
@@ -1008,7 +1008,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Du weißt nicht, wie viele Bestellungen es sind. Die Länge der Liste weiß es.",
       "Gehe mit for i in range(laenge_von(zettel)) durch die Liste.",
-      "for i in range(laenge_von(zettel)): toast(zettel[i]).",
+      "Die Schleife beginnt mit for i in range(laenge_von(zettel)):. Welchen Eintrag gibst du toast in jedem Durchlauf?",
     ],
     check: {
       prompt: "Der Zettel hat 4 Einträge. Welche Werte nimmt i an?",
@@ -1017,13 +1017,14 @@ const bestellungen: WorldTaskSpec[] = [
       explanation: "range(4) zählt vier Zahlen ab 0, also 0 bis 3.",
       misconception: "range zählt bis einschließlich zur Länge",
     },
-    requirements: { types: ["for"], extraRounds: 3, authoredCases: true },
+    version: 2,
+    requirements: { maxBlocks: 12, extraRounds: 3, authoredCases: true },
   },
   {
     id: "kueche-freie-platte",
     title: "Ist eine Platte frei?",
     subtitle: "Warten, bis Platz ist",
-    description: `Auf dem Zettel stehen die Töpfe, aber es gibt nur zwei Platten, und herd_frei() ist wahr, wenn eine frei ist. Stelle in der Reihenfolge des Zettels jeden Topf an, sobald Platz ist, und serviere danach alle. ${ZETTEL}`,
+    description: `Auf dem Zettel stehen die Töpfe, aber es gibt nur zwei Platten, und „eine Platte ist frei“ (herd_frei) sagt, ob Platz ist. Stelle in der Reihenfolge des Zettels jeden Topf an, sobald Platz ist, und serviere danach alle. ${ZETTEL}`,
     concept: "Warten, bis ein Gerät frei wird",
     difficulty: 4,
     setups: zettelRunden(
@@ -1056,7 +1057,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Du weißt nicht, welche Platte zuerst fertig wird. Schau nach.",
       "Solange keine Platte frei ist, warte eine Minute. Dann starte den nächsten Topf.",
-      "while not herd_frei(): warte(1), danach starte(zettel[i]). In einer zweiten Schleife warte_auf und serviere.",
+      "Vor jedem starte(zettel[i]) steht eine while-Schleife mit herd_frei(). Was muss in ihr passieren, und wann servierst du?",
     ],
     check: {
       prompt: "Wozu steht warte(1) in der while-Schleife?",
@@ -1071,7 +1072,7 @@ const bestellungen: WorldTaskSpec[] = [
     id: "kueche-schlange",
     title: "Die Warteschlange",
     subtitle: "Hinten anstellen",
-    description: `Der Zettel heißt hier schlange, und nach jedem „ei“ kommt ein „saft“ dazu, ganz hinten: schlange.append("saft"). Arbeite die Liste von vorn bis hinten ab; einen Saft machst du mit mache und serviere. ${ZETTEL}`,
+    description: `Der Zettel heißt hier schlange, und nach jedem „ei“ kommt ein „saft“ ganz hinten dazu, mit „hänge … an“ (schlange.append("saft")). Arbeite die Liste von vorn bis hinten ab; einen Saft machst du mit mache und serviere. ${ZETTEL}`,
     concept: "Neue Aufträge hinten anstellen und der Reihe nach abarbeiten",
     difficulty: 4,
     setups: zettelRunden(
@@ -1107,7 +1108,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "In der Schleife gibt es zwei Fälle: Saft oder Toast.",
       "Bei „ei“ hängst du nach dem Toast „saft“ an die Liste.",
-      "if schlange[i] == \"saft\": mache und serviere. else: toast, und bei „ei“ schlange.append(\"saft\").",
+      "In der Schleife fragt if schlange[i] == \"saft\". Was gehört in diesen Zweig, und was kommt im else-Zweig bei „ei“ dazu?",
     ],
     check: {
       prompt: "Warum steht hier while statt for mit fester Anzahl?",
@@ -1122,7 +1123,7 @@ const bestellungen: WorldTaskSpec[] = [
     id: "kueche-kurz",
     title: "Die Kurzen zuerst",
     subtitle: "Die Reihenfolge wählen",
-    description: `Alle haben gleichzeitig bestellt, und die Gäste warten im Durchschnitt am kürzesten, wenn kurze Gerichte zuerst kommen: Kommen zwei Essen in Minute 2 und 10, ist der Durchschnitt 6. Geh den Zettel erst für alle Gerichte mit 1 Minute durch, dann mit 2 und so weiter bis 8, und koche und serviere sofort. ${ZETTEL}`,
+    description: `Alle haben gleichzeitig bestellt. Koche und serviere so, dass die Gäste im Durchschnitt möglichst kurz warten, also die kurzen Gerichte zuerst. ${ZETTEL}`,
     concept: "Die Reihenfolge so wählen, dass weniger gewartet wird",
     difficulty: 4,
     setups: zettelRunden(KURZ, KURZ_LISTEN, KURZ_ZUFALL),
@@ -1133,7 +1134,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Erst alle Gerichte mit kleiner Dauer, dann die längeren.",
       "Du kannst auch nach Namen gehen: den Zettel erst für „müsli“ durchgehen, dann „brot“, „obstteller“, „omelett“.",
-      "for m in range(1, 9): und darin die Liste durchgehen. if dauer(zettel[i]) == m: mache und serviere.",
+      "Außen zählt m von 1 bis 8, innen gehst du den Zettel durch. Wann darf zettel[i] in diesem Durchgang gekocht werden?",
     ],
     check: {
       prompt: "Zwei Gäste, Gerichte mit 8 und 2 Minuten. Welches kochst du zuerst, damit sie kürzer warten?",
@@ -1148,7 +1149,7 @@ const bestellungen: WorldTaskSpec[] = [
     id: "kueche-mittel",
     title: "Wie viel bringt das?",
     subtitle: "Zwei Durchschnitte",
-    description: `Die Wartezeit eines Gastes ist die Minute, in der sein Essen kommt. Gib mit ausgeben(…) nur zwei Zahlen aus: die durchschnittliche Wartezeit in der Zettelreihenfolge und dann die beim Kochen mit den Kurzen zuerst. Ergänze dafür das Aufsummieren und die beiden Ausgaben. ${ZETTEL}`,
+    description: `Die Wartezeit eines Gastes ist die Minute, in der sein Essen kommt. Gib mit „gib … aus“ (ausgeben) nur zwei Zahlen aus, erst die durchschnittliche Wartezeit in der Zettelreihenfolge und dann die mit den Kurzen zuerst, und ergänze dafür das Aufsummieren. ${ZETTEL}`,
     concept: "Mittlere Wartezeit berechnen und Reihenfolgen vergleichen",
     difficulty: 5,
     setups: zettelRunden({ ...KURZ, ausgaben: "beide" }, KURZ_LISTEN, KURZ_ZUFALL),
@@ -1179,7 +1180,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Jeder Gast wartet auch auf alle, die vor ihm gekocht werden.",
       "In zeit zählen die Minuten hoch. Addiere nach jedem Gericht zeit zur summe und teile am Ende durch die Anzahl.",
-      "Erste Schleife: summe = summe + zeit, danach ausgeben. In der zweiten nach serviere: summe = summe + uhr(), am Ende wieder ausgeben.",
+      "Die erste Schleife braucht summe = summe + zeit und danach eine Ausgabe. Was addierst du in der zweiten nach serviere?",
     ],
     check: {
       prompt: "Zwei Gerichte mit 8 und 2 Minuten in dieser Reihenfolge. Wie groß ist die durchschnittliche Wartezeit?",
@@ -1218,7 +1219,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Zwei Sorten Bestellungen, zwei Wege.",
       "Frage mit if zettel[i] == \"salat\" und schreibe den Toast in den else-Zweig.",
-      "if zettel[i] == \"salat\": mache und serviere den Salat, else: toast(zettel[i]).",
+      "Die Frage lautet if zettel[i] == \"salat\":. Was steht darunter, und was im else-Zweig?",
     ],
     check: {
       prompt: "zettel[i] ist „ei“. Welcher Zweig läuft?",
@@ -1233,7 +1234,7 @@ const bestellungen: WorldTaskSpec[] = [
     id: "kueche-schluss",
     title: "Bis zum Feierabend",
     subtitle: "Lesen bis zum Stoppwort",
-    description: `Die Bestellungen kommen jetzt einzeln: Jedes naechste_eingabe() liefert eine, und das Wort „schluss“ heißt Feierabend. Mache bis dahin zu jeder Bestellung den Toast. ${ZETTEL}`,
+    description: `Die Bestellungen kommen jetzt einzeln: „nächste Eingabe“ (naechste_eingabe) liefert jeweils eine, und das Wort „schluss“ heißt Feierabend. Mache bis dahin zu jeder Bestellung den Toast. ${ZETTEL}`,
     concept: "Aufträge einzeln lesen, bis ein Stoppzeichen kommt",
     difficulty: 4,
     role: "challenge",
@@ -1255,7 +1256,7 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Lies eine Bestellung, bevor du prüfst.",
       "Solange sie nicht „schluss“ ist: Toast machen, nächste lesen.",
-      "bestellung = naechste_eingabe(), while bestellung != \"schluss\": toast(bestellung) und neu lesen.",
+      "Vor der Schleife steht bestellung = naechste_eingabe(). Wie lautet die Bedingung, und welche zwei Zeilen kommen hinein?",
     ],
     check: {
       prompt: "Warum wird in der Schleife noch einmal naechste_eingabe() aufgerufen?",
@@ -1267,6 +1268,13 @@ const bestellungen: WorldTaskSpec[] = [
     requirements: { types: ["while"], extraRounds: 3, authoredCases: true },
   },
 ];
+
+// Innerhalb der Welt werden Blöcke nie weniger.
+const bisher = new Set<string>();
+for (const spec of [...rezept, ...parallel, ...bestellungen]) {
+  for (const block of spec.available) bisher.add(block);
+  spec.available = [...bisher];
+}
 
 const kapitel = (id: string, specs: WorldTaskSpec[]): Task[] => worldTasks("kueche", id, specs);
 

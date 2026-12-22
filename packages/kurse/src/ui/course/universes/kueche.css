@@ -68,10 +68,7 @@
 .ku-chip b {
   color: var(--good);
 }
-.ku-chip.is-unbekannt {
-  border-style: dashed;
-  color: var(--muted);
-}
+
 .ku-vergleich {
   display: flex;
   flex-direction: column;

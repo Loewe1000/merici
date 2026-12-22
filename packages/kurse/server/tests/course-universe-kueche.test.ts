@@ -130,7 +130,11 @@ const UMGEHUNGEN: Record<string, string[]> = {
   "kueche-funktion": [py(waffel, 'mache("pressen")', 'serviere("saft")', waffel)],
   "kueche-parameter": [py(...["käse", "ei", "tomate", "ei"].flatMap((b) => ['starte("rösten")', 'warte_auf("rösten")', `mache("${b}")`, `serviere("${b}")`]))],
   "kueche-liste": [py(toast, 'toast("käse")', 'toast("ei")', 'toast("tomate")')],
-  "kueche-zettel": [py(toast, lesen, "toast(zettel[0])", "toast(zettel[1])", "toast(zettel[2])")],
+  "kueche-zettel": [
+    py(toast, lesen, "toast(zettel[0])", "toast(zettel[1])", "toast(zettel[2])"),
+    // Jeder mögliche Platz einzeln
+    py(toast, lesen, "toast(zettel[0])", "toast(zettel[1])", "toast(zettel[2])", ...[3, 4, 5].flatMap((i) => [`if laenge_von(zettel) > ${i}:`, `    toast(zettel[${i}])`])),
+  ],
   "kueche-freie-platte": [py(lesen, "for i in range(laenge_von(zettel)):", "    starte(zettel[i])", "    warte_auf(zettel[i])", "    serviere(zettel[i])")],
   "kueche-schlange": [
     // Saft sofort nach dem Ei
@@ -167,6 +171,9 @@ test("küche: vernünftige andere Lösungen bestehen", () => {
     ["kueche-drei-toepfe", py('starte("suppe")', 'starte("pudding")', 'warte_auf("pudding")', 'starte("reis")', 'warte_auf("reis")', 'serviere("menü")')],
     ["kueche-frisch", py('starte("braten")', "warte(7)", 'starte("kartoffeln")', "warte(5)", 'starte("gemüse")', 'warte_auf("braten")', 'serviere("teller")')],
     ["kueche-bleche", py('mache("teig")', "for _ in range(3):", '    starte("backen")', '    mache("teig")', '    warte_auf("backen")', '    serviere("blech")')],
+    ["kueche-fehler", py('starte("reis")', 'mache("gemüse")', 'warte_auf("reis")', 'starte("soße")', 'warte_auf("soße")', 'mache("anrichten")', 'serviere("curry")')],
+    ["kueche-fehler", py('mache("gemüse")', 'starte("reis")', 'warte_auf("reis")', 'starte("soße")', 'warte_auf("soße")', 'mache("anrichten")', 'serviere("curry")')],
+    ["kueche-zettel", py(toast, lesen, "i = 0", "while i < laenge_von(zettel):", "    toast(zettel[i])", "    i = i + 1")],
   ];
   for (const [id, source] of andere) {
     const ergebnis = pruefe(task(id), source);
@@ -176,6 +183,17 @@ test("küche: vernünftige andere Lösungen bestehen", () => {
 
 // ------------------------------------------------------------------ Regeln und Meldungen
 
+test("küche: innerhalb der Welt werden Blöcke nie weniger", () => {
+  kuecheTasks.slice(1).forEach((t, i) => {
+    for (const block of kuecheTasks[i].available) assert.ok(t.available.includes(block), `${t.id}: ${block} fehlt`);
+  });
+});
+
+test("küche: warte_auf wartet auf das laufende Stück, auch wenn eines bereitliegt", () => {
+  const state = lauf(task("kueche-zwei-platten"), py('starte("curry")', "warte(10)", 'starte("curry")', 'warte_auf("curry")'));
+  assert.equal((state.universe as { uhr: number }).uhr, 20);
+});
+
 test("küche: Fehlermeldungen nennen Schritt, Gerät und Minute", () => {
   const meldung = (id: string, ...zeilen: string[]) => {
     const state = lauf(task(id), py(...zeilen));
@@ -183,14 +201,14 @@ test("küche: Fehlermeldungen nennen Schritt, Gerät und Minute", () => {
     return state.message;
   };
   assert.match(meldung("kueche-brot", 'mache("braten")'), /Den Schritt „braten“ gibt es in diesem Rezept nicht/);
-  assert.match(meldung("kueche-eier", 'mache("kochen")'), /läuft von allein\. Nimm starte\(\)/);
-  assert.match(meldung("kueche-eier", 'starte("anrichten")'), /macht Nutrotto selbst\. Nimm mache\(\)/);
+  assert.match(meldung("kueche-eier", 'mache("kochen")'), /läuft von allein, nimm starte\(\)/);
+  assert.match(meldung("kueche-eier", 'starte("anrichten")'), /macht Nutrotto selbst, nimm mache\(\)/);
   assert.match(meldung("kueche-brot", 'mache("buttern")'), /Für „buttern“ brauchst du erst „schneiden“/);
-  assert.match(meldung("kueche-eier", 'starte("kochen")', "warte(6)", 'mache("anrichten")'), /läuft noch 1 Minute\./);
-  assert.match(meldung("kueche-zwei-platten", 'starte("reis")', 'starte("curry")', 'starte("reis")'), /Keine Platte frei für „reis“/);
+  assert.match(meldung("kueche-eier", 'starte("kochen")', "warte(6)", 'mache("anrichten")'), /läuft noch 1 Minute,/);
+  assert.match(meldung("kueche-zwei-platten", 'starte("reis")', 'starte("curry")', 'starte("reis")'), /Für „reis“ ist keine Platte frei/);
   assert.match(meldung("kueche-bleche", 'mache("teig")', 'starte("backen")', 'mache("teig")', 'starte("backen")', 'mache("teig")', 'starte("backen")', 'starte("backen")'), /brauchst du erst „teig“|Der Ofen ist belegt/);
   assert.match(meldung("kueche-bleche", 'mache("teig")', 'mache("teig")', 'starte("backen")', 'starte("backen")'), /Der Ofen ist belegt/);
-  assert.match(meldung("kueche-nebenbei", 'warte_auf("nudeln")'), /läuft gar nicht\. Starte es zuerst/);
+  assert.match(meldung("kueche-nebenbei", 'warte_auf("nudeln")'), /läuft gar nicht, starte es zuerst/);
   assert.match(meldung("kueche-eier", "warte(121)"), /0 bis 120/);
   assert.match(meldung("kueche-frisch", 'starte("gemüse")', "warte(11)"), /Minute 11: „gemüse“ stand zu lange \(höchstens 3 Minuten\)/);
   assert.match(meldung("kueche-brot", 'serviere("torte")'), /Das Gericht „torte“ gibt es nicht/);

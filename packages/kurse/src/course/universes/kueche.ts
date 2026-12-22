@@ -95,7 +95,7 @@ const fehler = (text: string, code = "kueche"): never => {
 
 const schrittVon = (setup: KuecheSetup, name: Value): KuecheSchritt =>
   (typeof name === "string" && Object.hasOwn(setup.schritte, name) ? setup.schritte[name] : undefined) ??
-  fehler(`Den Schritt „${name}“ gibt es in diesem Rezept nicht. Schau auf die Rezeptkarte.`, "schritt");
+  fehler(`Den Schritt „${name}“ gibt es in diesem Rezept nicht, schau auf die Rezeptkarte.`, "schritt");
 
 const laufend = (state: KuecheState, name: string) =>
   state.laeuft.filter((r) => r.schritt === name).sort((a, b) => a.ende - b.ende);
@@ -130,7 +130,7 @@ function lauf(state: KuecheState, setup: KuecheSetup, bis: number) {
   if (verdorben) {
     state.uhr = verdorben.minute;
     fehler(
-      `Minute ${verdorben.minute}: „${verdorben.name}“ stand zu lange (höchstens ${minuten(verdorben.frisch)}). Starte später.`,
+      `Minute ${verdorben.minute}: „${verdorben.name}“ stand zu lange (höchstens ${minuten(verdorben.frisch)}), starte später.`,
       "frisch",
     );
   }
@@ -143,7 +143,7 @@ function verbrauche(state: KuecheState, braucht: string[], wofuer: string) {
       const r = laufend(state, b)[0];
       fehler(
         r
-          ? `„${b}“ läuft noch ${minuten(r.ende - state.uhr)}. Warte erst, dann geht „${wofuer}“.`
+          ? `„${b}“ läuft noch ${minuten(r.ende - state.uhr)}, warte erst, dann geht „${wofuer}“.`
           : `Für „${wofuer}“ brauchst du erst „${b}“.`,
         "voraussetzung",
       );
@@ -283,17 +283,17 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
         const schritt = schrittVon(setup, x);
         const id = x as string;
         const hand = name === "cook";
-        if (hand && schritt.art !== "hand") fehler(`„${id}“ läuft von allein. Nimm starte().`, "geraet");
-        if (!hand && schritt.art === "hand") fehler(`„${id}“ macht Nutrotto selbst. Nimm mache().`, "hand");
+        if (hand && schritt.art !== "hand") fehler(`„${id}“ läuft von allein, nimm starte().`, "geraet");
+        if (!hand && schritt.art === "hand") fehler(`„${id}“ macht Nutrotto selbst, nimm mache().`, "hand");
         // Erst die Voraussetzung prüfen, dann das Gerät; verbraucht wird nur, wenn beides passt.
         const probe: KuecheState = { ...state, vorrat: structuredClone(state.vorrat) };
         verbrauche(probe, schritt.braucht ?? [], id);
         let zeile: KuecheZeile = "nutrotto";
         if (schritt.art === "herd")
-          zeile = freiePlatte(state, setup) ?? fehler(`Keine Platte frei für „${id}“. Warte, bis ein Topf fertig ist.`, "platte");
+          zeile = freiePlatte(state, setup) ?? fehler(`Für „${id}“ ist keine Platte frei, warte erst, bis ein Topf fertig ist.`, "platte");
         if (schritt.art === "ofen") {
           if (state.laeuft.some((r) => r.zeile === "ofen"))
-            fehler("Der Ofen ist belegt. Warte, bis er fertig ist.", "ofen");
+            fehler("Der Ofen ist belegt, warte, bis er fertig ist.", "ofen");
           zeile = "ofen";
         }
         state.vorrat = probe.vorrat;
@@ -314,10 +314,10 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
       case "waitUntil": {
         schrittVon(setup, x);
         const id = x as string;
-        if (!state.vorrat[id]?.length) {
-          const r = laufend(state, id)[0] ?? fehler(`„${id}“ läuft gar nicht. Starte es zuerst.`, "start");
-          lauf(state, setup, r.ende);
-        }
+        // Läuft gerade ein neues Stück, wird darauf gewartet, auch wenn noch eines bereitliegt.
+        const r = laufend(state, id)[0];
+        if (r) lauf(state, setup, r.ende);
+        else if (!state.vorrat[id]?.length) fehler(`„${id}“ läuft gar nicht, starte es zuerst.`, "start");
         return `Minute ${state.uhr}: „${id}“ ist fertig.`;
       }
       case "serve": {
@@ -352,7 +352,7 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
     if (name === "isReady") return !!state.vorrat[id]?.length;
     if (name === "minutesLeft") {
       if (state.vorrat[id]?.length) return 0;
-      const r = laufend(state, id)[0] ?? fehler(`„${id}“ läuft gar nicht. Starte es zuerst.`, "start");
+      const r = laufend(state, id)[0] ?? fehler(`„${id}“ läuft gar nicht, starte es zuerst.`, "start");
       return r.ende - state.uhr;
     }
     return fehler(`Den Sensor „${name}“ gibt es in dieser Welt nicht.`);
@@ -381,7 +381,7 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
     if (setup.ansage && state.ansage !== setup.ziel)
       meldungen.push(
         state.ansage === null
-          ? "Die Ansage fehlt. Nenne die Minute ganz am Anfang mit sage_dauer()."
+          ? "Die Ansage fehlt, nenne die Minute ganz am Anfang mit sage_dauer()."
           : `Du hast Minute ${zahl(state.ansage)} angesagt, richtig ist Minute ${setup.ziel}.`,
       );
     if (setup.ausgaben) {
@@ -437,7 +437,6 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
   stats(state, setup) {
     return [
       { label: "Minute", value: String(state.uhr) },
-      ...(setup.ziel === undefined ? [] : [{ label: "Ziel", value: `Minute ${setup.ziel}` }]),
       { label: "Serviert", value: `${state.serviert.length} von ${schlangeVon(setup).length}` },
     ];
   },
