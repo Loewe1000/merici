@@ -155,6 +155,7 @@ export interface RaketeState {
 /** Wie Meldungen einen begrenzten Sensor nennen. */
 const QUERY_NOUN: Record<string, string> = {
   stationLane: "die Spur der Station",
+  lane: "die Spur der Rakete",
 };
 
 export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -376,7 +377,9 @@ export const rakete: Universe<RaketeState, RaketeSetup> = {
       const used = state.queries?.[name] ?? 0;
       if (used > limit && limit === 0) {
         const ausgefallen =
-          "Die Sensoren sind hier ausgefallen. Nutze die Werte aus der Eingabe.";
+          setup.inputs
+            ? "Die Sensoren sind hier ausgefallen. Nutze die Werte aus der Eingabe."
+            : "Die Sensoren sind hier ausgefallen. Plane den Weg nach den Reihen aus dem Text.";
         if (!errors.includes(ausgefallen)) errors.push(ausgefallen);
       } else if (used > limit)
         errors.push(

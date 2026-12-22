@@ -117,14 +117,16 @@ function codeSetup(plan: number[]): RaketeSetup {
   };
 }
 
+/** Drei gleiche Ketten in ungleichen Abständen; ohne Sensoren, damit nur die Funktion das Manöver zusammenfasst. */
 const ausweichmanoever: RaketeSetup = {
-  field: fixedField(3, 10, [
-    [2, 1],
-    [5, 1],
-    [8, 1],
-  ]),
+  field: fixedField(
+    3,
+    16,
+    [2, 3, 4, 8, 9, 10, 12, 13, 14].map((row) => [row, 1] as [number, number]),
+  ),
   lane: 1,
   station: 1,
+  maxQueries: { asteroidAhead: 0, asteroidLeft: 0, asteroidRight: 0 },
 };
 
 /** Wand aus Asteroiden in schrägen Ketten nach rechts oben (Start in Spur 0). */
@@ -640,7 +642,7 @@ const ausweichenAnwenden = spec(
       title: "Wachsende Stufen",
       subtitle: "Die Zählvariable gibt die Stufenlänge an",
       description:
-        "Sammle alle Sterne ein und docke an der Station an. Die Rakete startet in Spur 0 von 5 Spuren. Sie fliegt 1 Reihe geradeaus und lenkt nach rechts, dann 2 Reihen geradeaus und lenkt, dann 3 Reihen, dann 4 Reihen. Nutze den „für“-Block: Seine Zählvariable gibt die Stufenlänge an.",
+        "Sammle alle Sterne ein und docke an der Station an. Die Rakete startet in Spur 0 von 5 Spuren. Sie fliegt 1 Reihe geradeaus und lenkt nach rechts, dann 2 Reihen geradeaus und lenkt, dann 3 Reihen, dann 4 Reihen. Die Zählvariable des „für“-Blocks gibt die Stufenlänge an, benutze höchstens 6 Blöcke.",
       concept: "Zählschleife: Zählvariable als Anzahl",
       difficulty: 4,
       setups: setups(
@@ -675,7 +677,8 @@ const ausweichenAnwenden = spec(
           "Die innere Wiederholung läuft so oft, wie die Zählvariable angibt. Bei i gleich 3 sind das 3 Reihen, dann folgt der Lenkbefehl.",
         misconception: "Die Zählvariable ändert nichts an der Zahl der Reihen",
       },
-      version: 2,
+      maxBlocks: 6,
+      version: 3,
       requirements: { types: ["for"], tragend: ["for"] },
     },
     {
@@ -725,7 +728,7 @@ const ausweichenAnwenden = spec(
       title: "Der Bogen über die Asteroiden",
       subtitle: "Drei Abschnitte nach dem Zählwert",
       description:
-        "Fliege einen Bogen über die Asteroiden in Spur 0 und docke an der Station an. Die Rakete startet in Spur 0 von 4 Spuren und steigt 9 Reihen: 3 Reihen nach rechts, 3 Reihen geradeaus, 3 Reihen nach links. Wähle den Befehl nach dem Zählwert des „für“-Blocks.",
+        "Fliege einen Bogen über die Asteroiden in Spur 0 und docke an der Station an. Die Rakete startet in Spur 0 von 4 Spuren und steigt 9 Reihen: 3 Reihen nach rechts, 3 Reihen geradeaus, 3 Reihen nach links. Wähle den Befehl nach dem Zählwert des „für“-Blocks und benutze höchstens 7 Blöcke.",
       concept: "Zählschleife: Abschnitte nach der Zählvariablen",
       difficulty: 4,
       setups: setups(
@@ -763,7 +766,8 @@ const ausweichenAnwenden = spec(
           "Der erste Vergleich „kleiner als 3“ trifft nicht zu, also läuft der Teil nach „sonst“. Dort trifft „kleiner als 6“ zu, und die Rakete fliegt geradeaus.",
         misconception: "Alle Vergleiche laufen unabhängig voneinander",
       },
-      version: 2,
+      maxBlocks: 7,
+      version: 3,
       requirements: { types: ["for", "if"], tragend: ["for", "if"] },
     },
     {
@@ -771,19 +775,19 @@ const ausweichenAnwenden = spec(
       title: "Das Ausweichmanöver",
       subtitle: "Eine eigene Funktion für ein Manöver",
       description:
-        "Docke an der Station an, ohne einen Asteroiden zu treffen. Die Rakete startet in Spur 1 von 3 Spuren und steigt 10 Reihen. In Spur 1 liegen Asteroiden in den Reihen 2, 5 und 8. Das Ausweichen geht jedes Mal gleich: Definiere dafür eine Funktion, rufe sie 3-mal auf und benutze höchstens 10 Blöcke.",
+        "Docke in Spur 1 von 3 Spuren an, 16 Reihen über dem Start; die Asteroidensensoren sind ausgefallen. In deiner Spur liegen Asteroiden in den Reihen 2 bis 4, 8 bis 10 und 12 bis 14. Definiere für das Ausweichen eine Funktion, rufe sie 3-mal auf und benutze höchstens 13 Blöcke.",
       concept: "Funktion ohne Parameter",
       difficulty: 3,
       setups: setups(ausweichmanoever),
       available: [...flight, "define", "call"],
       starter: "fly()\n",
       solution:
-        "def umfliegen():\n    steer_right()\n    steer_left()\nfly()\numfliegen()\nfly()\numfliegen()\nfly()\numfliegen()\nfly()\n",
+        "def umfliegen():\n    steer_right()\n    fly()\n    fly()\n    steer_left()\nfly()\numfliegen()\nfly()\nfly()\numfliegen()\numfliegen()\nfly()\n",
       hint: "Ein Ausweichmanöver bleibt gleich, egal bei welchem Asteroiden. Was gehört in die Funktion?",
       tips: [
-        "Wie weicht die Rakete einem einzelnen Asteroiden in ihrer Spur aus und kommt in die Spur zurück?",
+        "Wie weicht die Rakete einer Kette aus 3 Asteroiden aus und kommt in ihre Spur zurück?",
         "Alles, was bei jedem Asteroiden gleich abläuft, gehört in die Funktion. Geradeausfliegen dazwischen steht außerhalb.",
-        "Definiere die Funktion mit den zwei Lenkbefehlen. Rufe sie vor jedem der 3 Asteroiden auf.",
+        "Die Funktion lenkt nach rechts, fliegt 2 Reihen und lenkt zurück. Rufe sie vor jeder Kette auf und zähle die Reihen dazwischen.",
       ],
       check: {
         prompt: "Warum ist eine Funktion für das Ausweichmanöver besser als dreimal dieselben Blöcke?",
@@ -796,8 +800,8 @@ const ausweichenAnwenden = spec(
           "Die Funktion bündelt das Manöver unter einem Namen. Wenn es sich ändern soll, ändert man es einmal, und alle Aufrufe folgen.",
         misconception: "Eine Funktion macht den Flug schneller",
       },
-      maxBlocks: 10,
-      version: 2,
+      maxBlocks: 13,
+      version: 3,
       requirements: { types: ["define", "call"], minFunctions: 1 },
     },
     {
@@ -851,14 +855,14 @@ const ausweichenAnwenden = spec(
       title: "Abstand zur Stationsspur",
       subtitle: "Eine Funktion gibt ein Ergebnis zurück",
       description:
-        "Docke an der Station in Spur 4 an, die Startspur ist jedes Mal anders. Definiere eine Funktion, die zu einer Zielspur ausrechnet, wie viele Spuren die Rakete noch entfernt ist, und das Ergebnis zurückgibt. Lenke so oft nach rechts und fliege dann geradeaus zur Station.",
+        "Docke an der Station in Spur 4 an, die Startspur ist jedes Mal anders. Definiere eine Funktion, die zu einer Zielspur ausrechnet, wie viele Spuren die Rakete noch entfernt ist, und das Ergebnis zurückgibt. Frage die Spur der Rakete nur einmal ab, lenke so oft nach rechts und fliege dann zur Station.",
       concept: "Funktion mit Rückgabe",
       difficulty: 4,
       setups: setups(
-        freeField(6, 8, 1, 4),
-        freeField(6, 8, 0, 4),
-        freeField(6, 8, 2, 4),
-        freeField(6, 8, 3, 4),
+        freeField(6, 8, 1, 4, { maxQueries: { lane: 1 } }),
+        freeField(6, 8, 0, 4, { maxQueries: { lane: 1 } }),
+        freeField(6, 8, 2, 4, { maxQueries: { lane: 1 } }),
+        freeField(6, 8, 3, 4, { maxQueries: { lane: 1 } }),
       ),
       caseNames: [
         "Start in Spur 1",
@@ -897,9 +901,9 @@ const ausweichenAnwenden = spec(
           "Das Ergebnis ist 4 minus 2, also 2. Mit „gib zurück“ liefert die Funktion diese Zahl an die Stelle, an der sie aufgerufen wird.",
         misconception: "Die Funktion gibt immer ihren Parameter zurück",
       },
-      version: 2,
+      version: 3,
       requirements: {
-        types: ["define", "return"],
+        types: ["define", "return", "math"],
         parameter: true,
         authoredCases: true,
       },
