@@ -55,7 +55,7 @@ export type HausRegelArt =
   | "kombi-haus"
   | "zaehler-tuer"
   | "hoechst"
-  | "tiefst"
+  | "nachlauf"
   | "mittel"
   | "aenderung"
   | "spanne"
@@ -101,6 +101,12 @@ export interface HausSetup {
   anfang?: Partial<Aktoren>;
   /** Mit Zufall bekommt jede Runde einen neuen Verlauf der Messwerte */
   zufall?: HausZufall;
+  /**
+   * Die Heizung wirkt zurück (Regeln statt Steuern): Weicht ihr Zustand vom richtigen Verlauf ab, ist der nächste
+   * Messwert um `heizung` Grad je Richtung (an: wärmer, aus: kälter) verschoben. `takte` ist der Verlauf bei richtiger
+   * Steuerung, der Rest des Sprungs ist die Störung von außen.
+   */
+  wirkung?: { heizung: number };
 }
 
 export interface TaktErgebnis {
@@ -116,6 +122,10 @@ export interface HausState {
   aktoren: Aktoren;
   /** Ergebnis der abgeschlossenen Takte (durch warte()) */
   ergebnis: TaktErgebnis[];
+  /** Nur mit `setup.wirkung`: die Temperaturen, wie sie sich durch das Programm wirklich ergeben */
+  temps?: number[];
+  /** Befehle und Abfragen seit dem letzten warte() (erkennt Takte, die nie enden) */
+  aufrufe: number;
 }
 
 export const AKTOR_NAMEN: Record<AktorName, string> = {
@@ -231,11 +241,27 @@ const REGELN: Record<HausRegelArt, RegelInfo> = {
     variiert: ["anzeige"],
     gut: (_t, soll) => verschieden(soll, "anzeige") >= 3,
   },
-  tiefst: {
-    zeigt: ["temp"],
-    verlauf: "temp",
-    variiert: ["anzeige"],
-    gut: (_t, soll) => verschieden(soll, "anzeige") >= 3,
+  nachlauf: {
+    zeigt: ["bewegung"],
+    verlauf: "bewegung",
+    variiert: ["lampe"],
+    gut: (t) => {
+      // Längen der Pausen nach einer Bewegung; „zu“: danach kommt wieder jemand.
+      const pausen: { lang: number; zu: boolean }[] = [];
+      let lang = -1;
+      for (const m of t) {
+        if (m.bewegung) {
+          if (lang > 0) pausen.push({ lang, zu: true });
+          lang = 0;
+        } else if (lang >= 0) lang++;
+      }
+      if (lang > 0) pausen.push({ lang, zu: false });
+      return (
+        pausen.some((p) => p.lang === 1 && p.zu) &&
+        pausen.some((p) => p.lang === 2 && p.zu) &&
+        pausen.some((p) => p.lang >= 3)
+      );
+    },
   },
   mittel: {
     zeigt: ["temp"],
@@ -293,6 +319,7 @@ export function sollListe(setup: HausSetup): Aktoren[] {
   let zaehler = 0;
   let hoch = -Infinity;
   let tief = Infinity;
+  let ruhe = Infinity;
   let summe = 0;
   let merker = false;
   let heizt = a0.heizung;
@@ -364,8 +391,9 @@ export function sollListe(setup: HausSetup): Aktoren[] {
       case "hoechst":
         s.anzeige = hoch;
         break;
-      case "tiefst":
-        s.anzeige = tief;
+      case "nachlauf":
+        ruhe = m.bewegung ? 0 : ruhe + 1;
+        s.lampe = ruhe <= 2;
         break;
       case "mittel":
         s.anzeige = summe / (i + 1);
@@ -413,6 +441,13 @@ const sollVon = (setup: HausSetup): Aktoren[] => {
   }
   return liste;
 };
+
+/** Das Setup mit den Temperaturen, die sich wirklich ergeben haben (nur mit `wirkung` verschieden). */
+export function mitTemps(setup: HausSetup, temps?: number[]): HausSetup {
+  if (!setup.wirkung || !temps) return setup;
+  if (setup.takte.every((m, i) => temps[i] === m.temp)) return setup;
+  return { ...setup, takte: setup.takte.map((m, i) => ({ ...m, temp: temps[i] ?? m.temp })) };
+}
 
 // ------------------------------------------------------------------ Texte
 
@@ -491,6 +526,15 @@ export function pruefeTakt(setup: HausSetup, takt: number, ist: Aktoren): string
 
 // ------------------------------------------------------------------ Welt
 
+const MAX_AUFRUFE = 150;
+const zaehleAufruf = (state: HausState) => {
+  if (++state.aufrufe > MAX_AUFRUFE)
+    throw new UniverseError(
+      "Der Takt endet nie. Rufe am Ende jedes Durchlaufs warte() auf.",
+      "takt-endlos",
+    );
+};
+
 const vorbei = (befehl: string) =>
   new UniverseError(
     `Der Tag ist schon vorbei, „${befehl}()“ geht nicht mehr. Nach dem letzten warte() gibt es keinen Takt mehr. Prüfe mit tag_laeuft(), ob der Tag noch läuft.`,
@@ -551,10 +595,17 @@ export const haus: Universe<HausState, HausSetup> = {
     { name: "dayRunning", block: "Tag läuft noch", returns: "boolean", tooltip: "Wahr, solange es noch Takte gibt. Nach dem letzten warten ist der Tag vorbei." },
   ],
   create(setup) {
-    return { takt: 0, aktoren: anfangVon(setup), ergebnis: [] };
+    return {
+      takt: 0,
+      aktoren: anfangVon(setup),
+      ergebnis: [],
+      aufrufe: 0,
+      ...(setup.wirkung ? { temps: setup.takte.map((m) => m.temp) } : {}),
+    };
   },
   run(state, name, args, setup) {
     const n = setup.takte.length;
+    if (name !== "nextTick") zaehleAufruf(state);
     switch (name) {
       case "lampOn":
         return aktorBefehl(state, setup, "lampe_an", (a) => (a.lampe = true), "Die Lampe ist jetzt an.");
@@ -592,8 +643,18 @@ export const haus: Universe<HausState, HausSetup> = {
       }
       case "nextTick": {
         if (state.takt >= n) throw vorbei("warte");
-        const fehler = pruefeTakt(setup, state.takt, state.aktoren);
+        const fehler = pruefeTakt(mitTemps(setup, state.temps), state.takt, state.aktoren);
         state.ergebnis.push({ ok: !fehler.length, fehler, ist: { ...state.aktoren } });
+        const t = state.takt;
+        if (setup.wirkung && state.temps && t + 1 < n) {
+          const richtung = (an: boolean) => (an ? 1 : -1);
+          state.temps[t + 1] =
+            state.temps[t] +
+            setup.takte[t + 1].temp -
+            setup.takte[t].temp +
+            setup.wirkung.heizung * (richtung(state.aktoren.heizung) - richtung(sollVon(setup)[t].heizung));
+        }
+        state.aufrufe = 0;
         state.takt++;
         return state.takt >= n
           ? "Der Tag ist vorbei."
@@ -603,8 +664,9 @@ export const haus: Universe<HausState, HausSetup> = {
     throw new UniverseError(`Den Befehl „${name}“ gibt es in dieser Welt nicht.`);
   },
   ask(state, name, _args, setup): Value {
+    zaehleAufruf(state);
     if (name === "dayRunning") return state.takt < setup.takte.length;
-    const m = setup.takte[state.takt];
+    const m = mitTemps(setup, state.temps).takte[state.takt];
     if (!m)
       throw new UniverseError(
         "Der Tag ist schon vorbei, es gibt keine Messwerte mehr. Frage mit tag_laeuft() ab, ob noch Takte kommen, bevor du einen Sensor liest.",
@@ -630,7 +692,8 @@ export const haus: Universe<HausState, HausSetup> = {
     const n = setup.takte.length;
     const fehlerListen = state.ergebnis.map((e) => e.fehler);
     // Endet das Programm mitten im letzten Takt (ohne letztes warte()), zählt der Zustand dieses Taktes.
-    if (state.takt === n - 1) fehlerListen.push(pruefeTakt(setup, state.takt, state.aktoren));
+    if (state.takt === n - 1)
+      fehlerListen.push(pruefeTakt(mitTemps(setup, state.temps), state.takt, state.aktoren));
     const meldungen: string[] = [];
     const schlecht = fehlerListen.filter((liste) => liste.length);
     if (schlecht.length)
@@ -650,7 +713,7 @@ export const haus: Universe<HausState, HausSetup> = {
     const klemme = (x: number, von: number, bis: number) => Math.max(von, Math.min(bis, x));
     const info = REGELN[setup.regel.art];
     let kandidat = setup;
-    for (let versuch = 0; versuch < 120; versuch++) {
+    for (let versuch = 0; versuch < 400; versuch++) {
       const n = typeof z.takte === "number" ? z.takte : ganz(z.takte[0], z.takte[1]);
       const [a, b] = z.start ?? [6, 12];
       const start = klemme(ganz(a, b), 0, 24 - n);
@@ -661,17 +724,26 @@ export const haus: Universe<HausState, HausSetup> = {
       let bewegung = random() < (z.bewegung ?? 0.35);
       let tuer = random() < (z.tuer ?? 0.35);
       let regen = random() < (z.regen ?? 0.35);
+      // Nachts ist es dunkel.
+      const licht = (stunde: number) =>
+        stunde < 6 || stunde >= 20 ? klemme(ganz(0, 15), hellVon, hellBis) : hell;
+      let heizt = anfangVon(setup).heizung;
       // Bewegung, offene Tür und Regen dauern meist ein paar Takte an.
       const weiter = (jetzt: boolean, anfang: number) => (jetzt ? random() < 0.55 : random() < anfang);
       const takte: Messwerte[] = Array.from({ length: n }, (_, i) => {
         if (i) {
-          temp = klemme(temp + ganz(-schritt, schritt), z.temp[0], z.temp[1]);
+          if (setup.wirkung) {
+            const h = setup.wirkung.heizung;
+            temp = klemme(temp + (heizt ? h : -h) + ganz(-1, 1), z.temp[0], z.temp[1]);
+          } else temp = klemme(temp + ganz(-schritt, schritt), z.temp[0], z.temp[1]);
           hell = klemme(hell + ganz(-35, 35), hellVon, hellBis);
           bewegung = weiter(bewegung, z.bewegung ?? 0.35);
           tuer = weiter(tuer, z.tuer ?? 0.35);
           regen = weiter(regen, z.regen ?? 0.35);
         }
-        return { stunde: start + i, temp, hell, bewegung, tuer, regen };
+        if (temp < (setup.regel.s1 ?? 0)) heizt = true;
+        else if (temp > (setup.regel.s2 ?? 0)) heizt = false;
+        return { stunde: start + i, temp, hell: licht(start + i), bewegung, tuer, regen };
       });
       kandidat = { ...setup, takte };
       const soll = sollListe(kandidat);
@@ -682,11 +754,12 @@ export const haus: Universe<HausState, HausSetup> = {
   },
   stats(state, setup) {
     const n = setup.takte.length;
+    if (n === 1) return [];
     const m = setup.takte[Math.min(state.takt, n - 1)];
     return [
-      { label: "Takt", value: `${Math.min(state.takt + 1, n)} von ${n}` },
-      { label: "Uhrzeit", value: `${m.stunde} Uhr` },
-      { label: "Takte richtig", value: `${state.ergebnis.filter((e) => e.ok).length}` },
+      { label: "Takt", value: `${Math.min(state.takt + 1, n)}/${n}` },
+      { label: "Zeit", value: `${m.stunde} Uhr` },
+      { label: "Richtig", value: `${state.ergebnis.filter((e) => e.ok).length}` },
     ];
   },
 };

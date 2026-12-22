@@ -4,6 +4,8 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
   color: var(--ink);
   font-size: var(--fs-sm);
   --haus-linie: var(--line-strong);
@@ -15,9 +17,11 @@
 .haus-inner {
   /* Die Schrift wächst mit der Bühne (Grenzen: 14 px bis 24 px). */
   font-size: clamp(0.875rem, 0.55rem + 0.8cqw, 1.5rem);
+  flex: 1 0 auto;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0.7em;
+  gap: 0.4em;
   min-width: 0;
 }
 
@@ -30,13 +34,19 @@
 }
 .haus-box {
   min-width: 0;
-  padding: 0.35em 0.45em;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.2em 0.45em;
   border-radius: var(--radius-sm, 8px);
   border: 2px solid var(--line);
   background: var(--surface);
 }
 .haus-box h4 {
-  margin: 0 0 0.3em;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  line-height: 1.15;
   font-size: 0.85em;
   font-weight: var(--fw-bold, 700);
   letter-spacing: 0.02em;
@@ -111,11 +121,11 @@
   color: var(--haus-aktor);
 }
 
-/* Haus im Querschnitt */
+/* Haus im Querschnitt: füllt die Resthöhe */
 .haus-svg {
   width: 100%;
-  height: auto;
-  max-height: 56vh;
+  flex: 1 1 0;
+  min-height: 7.5em;
   display: block;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -366,13 +376,14 @@
   align-items: stretch;
   width: max-content;
   max-width: 100%;
+  margin: 0 auto;
 }
 .haus-th,
 .haus-td {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.25em 0.3em;
+  padding: 0.1em 0.3em;
   border-radius: 4px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -396,16 +407,17 @@
   font-weight: var(--fw-bold, 700);
 }
 .haus-ergebnis {
-  font-size: 1.15em;
-  font-weight: 800;
-  color: var(--muted);
+  gap: 0.25em;
+  font-weight: 700;
 }
-.haus-ergebnis.is-ok {
+.haus-ergebnis.is-ok,
+.haus-ergebnis.is-ok.is-jetzt {
   color: var(--good);
   background: var(--good-soft);
   border-color: var(--good);
 }
-.haus-ergebnis.is-falsch {
+.haus-ergebnis.is-falsch,
+.haus-ergebnis.is-falsch.is-jetzt {
   color: var(--bad);
   background: var(--bad-soft);
   border-color: var(--bad);
