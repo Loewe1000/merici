@@ -289,7 +289,7 @@ export function lernstandRoutes({ db, catalog, builtinSheets, makeTask, secret }
     // je Kind im Zwischenspeicher (60 s); ungültig bei seiner nächsten Runde und bei jeder anderen Änderung (cache.ts)
     return cachedKidJson(c, db, user.id, () => {
       const ctx = kidCtx(db, catalog, builtinSheets, { id: user.id, name: user.name });
-      return buildMyProgress(ctx, resolveRange({ zeitraum }, ctx.today));
+      return buildMyProgress(ctx, resolveRange({ zeitraum }, ctx.today), builtinSheets);
     });
   });
 
