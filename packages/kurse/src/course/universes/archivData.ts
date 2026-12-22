@@ -10,7 +10,7 @@ import type { SqlDatabase, SqlTable, SqlValue } from "../sql/types.ts";
  *   und genau eine Art kommt genau zweimal vor (trennt "> 2" von ">= 2").
  * - Flächen: Pinguinfelsen genau 250, Uhuturm über 250, Otterbach (Wasser) höchstens 250 (trennt "> 250" von ">= 250" und OR von AND).
  * - Die Futtermengen je Tag sind alle verschieden (Sortierung nach der Tagessumme ist eindeutig).
- * - Dienste: Ein Pfleger mit mehreren Diensten arbeitet immer am selben Wochentag; ein anderer Pfleger hat im selben Gehege zwei Dienste
+ * - Dienste: Ein Pfleger mit mehreren Diensten arbeitet immer am selben Wochentag (Mo bis Fr); ein anderer Pfleger hat im selben Gehege zwei Dienste
  *   an verschiedenen Tagen (das Paar Pfleger/Gehege ist kein Schlüssel).
  * - In einem Gehege (nie Uhu oder Pinguin) lebt ein Gast einer anderen Art: GROUP BY art
  *   ist nicht dasselbe wie GROUP BY gehege_id.
@@ -29,7 +29,7 @@ import type { SqlDatabase, SqlTable, SqlValue } from "../sql/types.ts";
  *   vom Gehege ab (Änderungsanomalie). Die Tabelle ist die letzte und wird mit eigenem Zufall erzeugt.
  * - dienstplan (vor tierbuch, ohne Primär- und Fremdschlüssel-Angabe) ist eine bewusst nicht normalisierte Kopie von dienste mit
  *   Schlüssel (pfleger_id, gehege_id, wochentag) und den Namen pfleger_name und gehege_name (2. Normalform verletzt). Ein Pfleger mit
- *   mindestens zwei Zeilen steht in genau einer Zeile mit abweichendem pfleger_name (genau ein Pfleger hat zwei Namen).
+ *   mehreren Zeilen steht mit abweichendem pfleger_name darin (genau ein Pfleger hat zwei oder drei Namen).
  */
 function rng(seed: number): () => number {
   let s = seed >>> 0;
@@ -444,7 +444,9 @@ export function archivDatabase(seed: number): SqlDatabase {
   const many = ids.find((id) => dienste.filter((r) => r[1] === id).length >= 2);
   if (many !== undefined) {
     const mine = dienste.filter((r) => r[1] === many);
-    for (const row of mine) row[3] = mine[0][3];
+    // Unter der Woche: so hat die Aufgabe „Dienste von Mo bis Fr“ immer ein Ergebnis.
+    const day = WEEKDAYS[WEEKDAYS.indexOf(String(mine[0][3])) % 5];
+    for (const row of mine) row[3] = day;
   }
   // Ein anderer Pfleger hat im selben Gehege zwei Dienste an verschiedenen Tagen: (Pfleger, Gehege) ist kein Schlüssel.
   const rowsOf = (id: number) => dienste.filter((r) => r[1] === id);
@@ -595,14 +597,27 @@ export function archivDatabase(seed: number): SqlDatabase {
     pfleger[(d[1] as number) - 1][1],
     gehege[(d[2] as number) - 1][1],
   ]);
-  const mehrfach = pfleger
-    .map((p) => p[0] as number)
-    .filter((id) => dienstplan.filter((r) => r[0] === id).length >= 2);
-  if (mehrfach.length > 0) {
-    const id = mehrfach[Math.floor(plan() * mehrfach.length)];
+  const atLeast = (n: number) =>
+    pfleger
+      .map((p) => p[0] as number)
+      .filter((id) => dienstplan.filter((r) => r[0] === id).length >= n);
+  const choose = <T>(list: T[]) =>
+    list.splice(Math.floor(plan() * list.length), 1)[0];
+  if (atLeast(2).length > 0) {
+    // 2 oder 3 Namen je Runde, ohne festes Muster: eine Abfrage kann die Antwort nicht an der Schreibweise ablesen.
+    const names = atLeast(3).length > 0 && plan() < 0.5 ? 3 : 2;
+    const id = choose(atLeast(names));
     const rows = dienstplan.filter((r) => r[0] === id);
-    const row = rows[rows.length - 1];
-    row[3] = `${row[3]}-Berg`;
+    const name = String(rows[0][3]);
+    const typos = [
+      `${name} ${choose([..."BKMRSW"])}.`,
+      name + name.slice(-1),
+      name.slice(0, -1),
+      name.slice(0, -2) + name.slice(-1) + name.slice(-2, -1),
+      `${name}h`,
+      `${name[0]}.`,
+    ];
+    for (let i = 1; i < names; i++) choose(rows)[3] = choose(typos);
   }
 
   return {

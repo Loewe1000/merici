@@ -11,7 +11,7 @@ const SQL = ["runQuery"];
 /** Aufgaben, bei denen viele Zufallsdatenbanken dieselbe feste Antwort zulassen, brauchen mehr versteckte Runden. */
 const HIDDEN_ROUNDS: Record<string, number> = {
   "db-gehege-wasser": 6,
-  "db-modell-2nf": 4,
+  "db-modell-2nf": 6,
 };
 
 interface Spec {
@@ -140,7 +140,7 @@ const existing: Spec[] = [
     tips: [
       "ORDER BY spalte sortiert aufsteigend, mit DESC absteigend.",
       "LIMIT 3 behält die ersten drei Zeilen.",
-      "ORDER BY gewicht DESC LIMIT 3",
+      "ORDER BY … DESC LIMIT …",
     ],
     check: {
       prompt:
@@ -225,7 +225,7 @@ const existing: Spec[] = [
     title: "Wie viele Tiere je Gehege?",
     subtitle: "COUNT, GROUP BY",
     description:
-      "Die Leitung plant die Gehegereinigung und will wissen, wie viele Tiere in jedem Gehege leben. Gib aus der Tabelle tiere die gehege_id und die Anzahl der Tiere aus (der Spaltenname der Anzahl ist frei wählbar).",
+      "Die Leitung plant die Gehegereinigung und will wissen, wie viele Tiere in jedem Gehege leben. Gib aus der Tabelle tiere die gehege_id und die Anzahl der Tiere aus (Spaltenname frei wählbar). GROUP BY fasst dafür alle Zeilen mit derselben gehege_id zu einer Gruppe zusammen.",
     concept: "COUNT, GROUP BY",
     difficulty: 3,
     role: "challenge",
@@ -234,9 +234,9 @@ const existing: Spec[] = [
     starter: "SELECT gehege_id, COUNT(*) FROM tiere",
     hint: "GROUP BY macht aus Zeilen mit gleichem Wert eine Gruppe. Eine Spalte, die weder gruppiert noch gezählt wird, hat je Gruppe keinen eindeutigen Wert; auch in HAVING ist sie nicht verlässlich.",
     tips: [
-      "COUNT(*) zählt die Zeilen einer Gruppe.",
-      "AS anzahl gibt der Spalte einen Namen.",
-      "GROUP BY gehege_id",
+      "Eine Gruppe besteht aus allen Zeilen mit demselben Wert. COUNT(*) zählt die Zeilen jeder Gruppe.",
+      "GROUP BY steht hinter FROM und nennt die Spalte, deren Werte die Gruppen bilden.",
+      "SELECT …, COUNT(*) FROM tiere GROUP BY …",
     ],
     check: {
       prompt:
@@ -257,7 +257,7 @@ const existing: Spec[] = [
     title: "Futterbedarf",
     subtitle: "SUM, AVG, MIN, MAX",
     description:
-      "Der Futtereinkauf braucht Kennzahlen aus tiere. Gib eine Zeile mit vier Werten aus, in dieser Reihenfolge: Summe aller Tagesrationen (gesamt), Durchschnitt (schnitt), kleinste (kleinste) und größte (groesste) Tagesration. Die Namen in Klammern sind Vorschläge, geprüft werden die Werte.",
+      "Aggregatfunktionen (SUM, AVG, MIN, MAX) fassen viele Zeilen zu einem Wert zusammen. Gib aus tiere eine Zeile mit vier Werten aus, in dieser Reihenfolge: Summe, Durchschnitt, kleinste und größte Tagesration. Die Spaltennamen sind frei wählbar.",
     concept: "SUM, AVG, MIN, MAX",
     difficulty: 3,
     version: 2,
@@ -267,9 +267,9 @@ const existing: Spec[] = [
     starter: "SELECT SUM(tagesration) AS gesamt FROM tiere",
     hint: "Aggregate fassen viele Zeilen zu einer zusammen.",
     tips: [
-      "Mehrere Aggregate trennst du mit Kommas.",
-      "AS gibt der Spalte einen eigenen Namen.",
-      "Vier Aggregatfunktionen, alle auf dieselbe Spalte: Summe, Durchschnitt, Minimum, Maximum.",
+      "SUM bildet die Summe, AVG den Durchschnitt, MIN den kleinsten und MAX den größten Wert.",
+      "Alle vier Funktionen stehen hinter SELECT, durch Kommas getrennt, und bekommen dieselbe Spalte in Klammern.",
+      "SELECT SUM(tagesration), AVG(…), … FROM tiere",
     ],
     check: {
       prompt:
@@ -299,9 +299,9 @@ const existing: Spec[] = [
       "SELECT gehege_id, COUNT(*) AS anzahl FROM tiere GROUP BY gehege_id",
     hint: "WHERE filtert Zeilen, HAVING filtert Gruppen.",
     tips: [
-      "Die Anzahl kennt erst die Gruppe, daher kein WHERE.",
+      "HAVING filtert Gruppen, so wie WHERE Zeilen filtert. Die Anzahl kennt erst die Gruppe.",
       "HAVING steht hinter GROUP BY.",
-      "HAVING COUNT(*) >= 5",
+      "GROUP BY gehege_id HAVING COUNT(*) …",
     ],
     check: {
       prompt:
@@ -321,7 +321,7 @@ const existing: Spec[] = [
     title: "Wer zieht um?",
     subtitle: "Schlüssel im Schema erkennen",
     description:
-      "Das Gehege mit der Nummer 3 wird saniert. Gib name und art aller Tiere aus, die dort leben. Nutze nur die Tabelle tiere, ohne JOIN (so heißt das Verbinden von Tabellen): In tiere steht die Nummer des Geheges schon in der Spalte gehege_id.",
+      "Das Gehege mit der Nummer 3 wird saniert: Gib name und art aller Tiere aus, die dort leben. id in gehege ist der Primärschlüssel (eindeutig), gehege_id in tiere verweist als Fremdschlüssel darauf. Du brauchst nur die Tabelle tiere.",
     concept: "Primär- und Fremdschlüssel",
     difficulty: 3,
     version: 2,
@@ -391,7 +391,7 @@ const existing: Spec[] = [
     version: 2,
     role: "challenge",
     solution:
-      "SELECT f.datum, t.name AS tier, p.name AS pfleger, f.futter FROM fuetterungen AS f JOIN tiere AS t ON f.tier_id = t.id JOIN pfleger AS p ON f.pfleger_id = p.id WHERE f.datum = '2025-05-14'",
+      "SELECT f.datum, f.futter, t.name AS tier, p.name AS pfleger FROM fuetterungen AS f JOIN tiere AS t ON f.tier_id = t.id JOIN pfleger AS p ON f.pfleger_id = p.id WHERE f.datum = '2025-05-14'",
     hint: "Zwei JOINs hintereinander, jeder mit eigenem ON.",
     tips: [
       "fuetterungen hat zwei Fremdschlüssel (Spalten, die auf andere Tabellen zeigen): tier_id auf tiere und pfleger_id auf pfleger.",
@@ -461,9 +461,9 @@ const added: Spec[] = [
     starter: "SELECT name, tagesration FROM tiere",
     hint: "ORDER BY steht ganz am Ende der Abfrage und nennt die Spalte, nach der sortiert wird.",
     tips: [
-      "Ohne ORDER BY legt die Datenbank die Reihenfolge der Zeilen selbst fest.",
+      "Mit ORDER BY am Ende der Abfrage sortierst du die Zeilen. Ohne ORDER BY legt die Datenbank die Reihenfolge selbst fest.",
       "ORDER BY spalte sortiert aufsteigend, der kleinste Wert steht oben. Mit DESC kehrst du die Richtung um.",
-      "Sortiert wird nach tagesration, und zwar absteigend: DESC steht hinter dem Spaltennamen.",
+      "Die Abfrage endet mit ORDER BY … DESC. Nach welcher Spalte soll sortiert werden?",
     ],
     check: {
       prompt:
@@ -494,7 +494,7 @@ const added: Spec[] = [
     tips: [
       "Schau dir zuerst alle Tiere mit ihrem gewicht an: Wie sieht ein fehlendes Gewicht in der Tabelle aus?",
       "gewicht = NULL findet nie eine Zeile, denn NULL ist nicht gleich irgendetwas, auch nicht gleich NULL.",
-      "Hinter WHERE steht die Spalte gewicht, dann das Wort IS und der Wert NULL.",
+      "Die Bedingung hat die Form WHERE spalte … NULL. In der Lücke steht kein Gleichheitszeichen, sondern ein kurzes Wort.",
     ],
     check: {
       prompt: "Warum findet WHERE gewicht = NULL keine einzige Zeile?",
@@ -522,9 +522,9 @@ const added: Spec[] = [
     starter: "SELECT futter FROM fuetterungen",
     hint: "Ohne Zusatz gibt SELECT für jede Zeile der Tabelle eine Zeile aus.",
     tips: [
-      "Die Abfrage SELECT futter FROM fuetterungen liefert eine Zeile pro Fütterung. Gesucht ist eine Zeile pro Sorte.",
-      "Ein Schlüsselwort direkt hinter SELECT entfernt doppelte Ergebniszeilen.",
-      "Schreibe DISTINCT zwischen SELECT und die Spalte futter.",
+      "DISTINCT entfernt doppelte Zeilen aus dem Ergebnis. Ohne DISTINCT bekommst du eine Zeile pro Fütterung.",
+      "Gesucht ist eine Zeile pro Sorte. DISTINCT steht direkt hinter SELECT.",
+      "SELECT DISTINCT … FROM …",
     ],
     check: {
       prompt:
@@ -589,7 +589,7 @@ const added: Spec[] = [
     tips: [
       "Vergleiche den Aufgabentext Wort für Wort mit der Abfrage: „und“, „mindestens“.",
       "Ein Fehler steckt im Wort zwischen den Bedingungen, einer im Vergleichszeichen.",
-      "AND statt OR, und >= 600 statt > 600",
+      "WHERE geburtsjahr >= 2020 … tagesration … 600: Welches Wort und welches Vergleichszeichen fehlen?",
     ],
     check: {
       prompt: "Was bedeutet „mindestens 600 g“ als SQL-Vergleich?",
@@ -681,7 +681,7 @@ const added: Spec[] = [
     tips: [
       "Eine Gruppe besteht aus allen Zeilen mit demselben Wert in einer Spalte. Nach welcher Spalte sollen die Zeilen zusammengefasst werden?",
       "Die Spalte, nach der du gruppierst, darf neben dem Aggregat in SELECT stehen.",
-      "GROUP BY art",
+      "SELECT …, AVG(…) FROM tiere GROUP BY …",
     ],
     check: {
       prompt:
@@ -712,7 +712,7 @@ const added: Spec[] = [
     tips: [
       "Erst die Zeilen auswählen, dann zu Gruppen zusammenfassen.",
       "WHERE steht vor GROUP BY.",
-      "WHERE geburtsjahr >= 2020 GROUP BY gehege_id",
+      "WHERE geburtsjahr … GROUP BY …",
     ],
     check: {
       prompt: "In welcher Reihenfolge werden WHERE und GROUP BY ausgewertet?",
@@ -743,7 +743,7 @@ const added: Spec[] = [
     tips: [
       "COUNT(art) zählt jede Zeile, in der art gefüllt ist, auch Wiederholungen.",
       "DISTINCT steht in der Klammer von COUNT.",
-      "COUNT(DISTINCT art)",
+      "SELECT …, COUNT(DISTINCT …) FROM … GROUP BY …",
     ],
     check: {
       prompt: "Was zählt COUNT(DISTINCT art) in einer Gruppe?",
@@ -773,14 +773,14 @@ const added: Spec[] = [
     tips: [
       "Jeder Tag bildet eine Gruppe.",
       "ORDER BY steht ganz am Ende der Abfrage und darf auch ein Aggregat sortieren. Absteigend heißt DESC.",
-      "GROUP BY datum ORDER BY SUM(menge_g) DESC",
+      "GROUP BY … ORDER BY SUM(…) …",
     ],
     check: {
       prompt:
         "Was liefert SUM(menge_g), wenn in einer Gruppe alle Mengen NULL sind?",
       answer: "NULL; es gibt keinen Wert, der in die Summe eingeht.",
       distractors: [
-        "0; die leere Summe ergibt in SQL immer null.",
+        "Die Zahl 0, denn es wird nichts zur Summe addiert.",
         "Eine Fehlermeldung; fehlende Werte lassen sich nicht summieren.",
       ],
       explanation:
@@ -793,19 +793,19 @@ const added: Spec[] = [
     title: "Pfleger mit mehreren Diensten",
     subtitle: "HAVING auf dienste",
     description:
-      "Im Dienstplan dienste(id, pfleger_id, gehege_id, wochentag) soll geprüft werden, wer überlastet sein könnte. Gib die pfleger_id und die Zahl der Dienste für alle Pfleger aus, die mindestens zwei Dienste haben (Spaltenname frei wählbar).",
+      "Wer ist unter der Woche überlastet? Zähle in dienste(id, pfleger_id, gehege_id, wochentag) nur die Dienste von Montag bis Freitag, also ohne 'Sa' und 'So'. Gib pfleger_id und Zahl der Dienste für alle Pfleger aus, die so auf mindestens zwei kommen (Spaltenname frei wählbar).",
     concept: "GROUP BY mit HAVING",
     difficulty: 4,
     role: "transfer",
     solution:
-      "SELECT pfleger_id, COUNT(*) AS dienste FROM dienste GROUP BY pfleger_id HAVING COUNT(*) >= 2",
+      "SELECT pfleger_id, COUNT(*) AS dienste FROM dienste WHERE wochentag <> 'Sa' AND wochentag <> 'So' GROUP BY pfleger_id HAVING COUNT(*) >= 2",
     starter:
       "SELECT pfleger_id, COUNT(*) AS dienste FROM dienste GROUP BY pfleger_id",
     hint: "Die Bedingung betrifft die Anzahl, also die Gruppe und nicht die einzelne Zeile.",
     tips: [
-      "Gruppiere nach dem Pfleger und zähle die Zeilen.",
-      "Bedingungen an Aggregate stehen hinter GROUP BY.",
-      "HAVING COUNT(*) >= 2",
+      "Es gibt zwei Bedingungen: eine an jeden einzelnen Dienst und eine an die Anzahl je Pfleger.",
+      "WHERE prüft die Zeilen vor dem Gruppieren, HAVING die fertigen Gruppen danach.",
+      "WHERE wochentag <> 'Sa' AND … GROUP BY pfleger_id HAVING COUNT(*) …",
     ],
     check: {
       prompt: "Warum steht die Bedingung COUNT(*) >= 2 nicht hinter WHERE?",
@@ -836,7 +836,7 @@ const added: Spec[] = [
     tips: [
       "Die Zahl der Tiere ohne Gewicht ist die Differenz zweier Zählungen.",
       "Mit Aggregaten darf man rechnen, auch in HAVING.",
-      "COUNT(*) - COUNT(gewicht), und in HAVING COUNT(*) > COUNT(gewicht)",
+      "Dritte Spalte: COUNT(*) - COUNT(…). In HAVING vergleichst du COUNT(*) mit COUNT(…).",
     ],
     check: {
       prompt:
@@ -858,11 +858,11 @@ const added: Spec[] = [
     title: "Alle Kombinationen",
     subtitle: "Kreuzprodukt",
     description:
-      "Die Leitung will, dass jeder Pfleger einmal in jedem Gehege hospitiert (zuschaut). Gib den Namen jedes Pflegers und den Namen jedes Geheges aus. Jede Kombination aus Pfleger und Gehege steht in einer eigenen Zeile. Nutze die Tabellen pfleger und gehege.",
+      "Die Leitung will, dass jeder Pfleger einmal in jedem Gehege hospitiert (zuschaut). Gib jede Kombination in einer eigenen Zeile aus, erst den Namen des Pflegers, dann den Namen des Geheges. Nutze die Tabellen pfleger und gehege.",
     concept: "Kreuzprodukt (CROSS JOIN)",
     difficulty: 3,
     version: 2,
-    solution: "SELECT pfleger.name, gehege.name FROM pfleger CROSS JOIN gehege",
+    solution: "SELECT pfleger.name AS pfleger, gehege.name AS gehege FROM pfleger CROSS JOIN gehege",
     starter: "SELECT pfleger.name, gehege.name FROM pfleger",
     hint: "Zwischen den Tabellen gibt es keine Bedingung: Jede Zeile trifft jede Zeile.",
     tips: [
@@ -898,7 +898,7 @@ const added: Spec[] = [
     tips: [
       "tiere.gehege_id verweist auf gehege.id.",
       "WHERE steht hinter dem JOIN und darf Spalten beider Tabellen verwenden.",
-      "JOIN gehege ON tiere.gehege_id = gehege.id WHERE gehege.typ = 'Wasser'",
+      "FROM tiere JOIN gehege ON tiere.gehege_id = … WHERE gehege.typ = …",
     ],
     check: {
       prompt: "Warum steht tiere.name statt name vor dem Komma?",
@@ -1043,10 +1043,10 @@ const added: Spec[] = [
   // ---- Kapitel 4: Vom Modell zur Tabelle
   {
     id: "db-modell-1n",
-    title: "Ein Gehege, viele Tiere",
-    subtitle: "ER-Diagramm lesen: Kardinalität 1:n",
+    title: "Gehege und ihre Tiere",
+    subtitle: "ER-Diagramm lesen: Kardinalitäten",
     description:
-      "Schau dir das ER-Modell an (die Zeichnung, wie die Tabellen zusammenhängen, unter „Weitere Tabellen“). Dort gilt: Ein Gehege hat viele Tiere, jedes Tier lebt in genau einem Gehege (1:n). Gib den Namen jedes Geheges und die Zahl seiner Tiere aus, nur bei mindestens 5 Tieren (Spaltenname frei wählbar).",
+      "Lies im ER-Modell ab, wie viele Tiere zu einem Gehege gehören können, und sieh unter „Als Tabellen umgesetzt“ nach, welche Spalte beide verbindet. Gib den Namen jedes Geheges und die Zahl seiner Tiere aus, nur bei mindestens 5 Tieren (Spaltenname frei wählbar).",
     concept: "Kardinalität 1:n lesen und belegen",
     difficulty: 3,
     version: 2,
@@ -1062,15 +1062,16 @@ const added: Spec[] = [
     ],
     check: {
       prompt:
-        "Im ER-Diagramm steht an Gehege die 1 und an Tier das n. Was folgt für die Tabellen?",
-      answer: "tiere bekommt den Fremdschlüssel gehege_id auf gehege.id.",
+        "Neuer Fall: Jedes Gehege hat genau eine Futterstelle, und jede Futterstelle gehört zu genau einem Gehege (1:1). Wie setzt du das um?",
+      answer:
+        "Eine der Tabellen bekommt einen Fremdschlüssel, der in keiner Zeile doppelt vorkommen darf.",
       distractors: [
-        "gehege bekommt eine Spalte tier_id für alle seine Tiere.",
-        "Es entsteht eine Zwischentabelle zwischen gehege und tiere.",
+        "Es muss eine Zwischentabelle geben, denn ohne sie lassen sich 1:1-Beziehungen nicht speichern.",
+        "Beide Tabellen wiederholen jeweils alle Spalten der anderen Tabelle in jeder ihrer Zeilen.",
       ],
       explanation:
-        "Eine Zeile der n-Seite verweist mit ihrem Fremdschlüssel auf genau eine Zeile der 1-Seite. Würde die 1-Seite auf ihre vielen Partner verweisen, bräuchte sie je Partner eine Spalte. Eine Zwischentabelle ist erst bei n:m nötig.",
-      misconception: "Der Fremdschlüssel steht auf der 1-Seite",
+        "Bei 1:1 genügt ein Fremdschlüssel auf einer Seite. Weil jeder Wert nur einmal vorkommen darf, bleibt es bei höchstens einem Partner. Ohne diese Regel wäre es 1:n.",
+      misconception: "Jede Beziehung braucht eine eigene Tabelle",
     },
   },
   {
@@ -1091,15 +1092,16 @@ const added: Spec[] = [
       "Behalte nur Gruppen mit mehr als einer Zeile (HAVING).",
     ],
     check: {
-      prompt: "Was muss ein Primärschlüssel leisten?",
-      answer: "Er identifiziert jede Zeile eindeutig und ist nie leer.",
+      prompt:
+        "Die Paten bekommen eine eigene Tabelle. Welche Angabe taugt dort als Primärschlüssel?",
+      answer: "Eine eigene Spalte pate_id, weil sie nie doppelt vorkommt.",
       distractors: [
-        "Er steht immer in der ersten Spalte und besteht aus Zahlen.",
-        "Er darf mehrfach vorkommen, solange die Zeilen verschieden sind.",
+        "Die Spalte mit dem Namen, weil jeder Pate nur einen hat.",
+        "Die Spalte mit der Adresse, an der jeder Pate wohnt.",
       ],
       explanation:
-        "Ein Primärschlüssel ist ein Attribut oder eine Attributkombination, die jede Zeile eindeutig bestimmt und nie NULL ist. Ob er eine Zahl ist oder vorn steht, ist Gewohnheit, keine Regel.",
-      misconception: "Der Primärschlüssel ist die erste Spalte",
+        "Ein Primärschlüssel muss in jeder Zeile einen eigenen Wert haben. Zwei Paten können gleich heißen oder zusammen wohnen, und eine Adresse kann sich ändern. Eine eigene Nummer bleibt eindeutig.",
+      misconception: "Ein Name ist als Schlüssel eindeutig genug",
     },
   },
   {
@@ -1156,17 +1158,16 @@ const added: Spec[] = [
     ],
     check: {
       prompt:
-        "Wie setzt du die Entitäten Pfleger und Gehege mit der n:m-Beziehung arbeitet in um?",
+        "Neuer Fall im ER-Diagramm: Ein Gehege hat viele Futterautomaten, jeder Automat steht in genau einem Gehege. Wo steht der Fremdschlüssel?",
       answer:
-        "Drei Tabellen: pfleger, gehege und eine Zwischentabelle mit zwei Fremdschlüsseln.",
+        "In der Tabelle der Automaten, als Spalte gehege_id.",
       distractors: [
-        "Zwei Tabellen: pfleger und gehege, jede mit dem Fremdschlüssel der anderen Tabelle.",
-        "Eine Tabelle, in der alle Angaben beider Entitäten gemeinsam in einer Zeile stehen.",
+        "In der Tabelle gehege, als Spalte automat_id.",
+        "In einer Zwischentabelle mit beiden Nummern.",
       ],
       explanation:
-        "Jede Entität wird zu einer Tabelle, die n:m-Beziehung zu einer weiteren Tabelle, die je einen Fremdschlüssel auf beide Seiten trägt. Eigene Attribute der Beziehung, hier der wochentag, stehen in dieser Zwischentabelle.",
-      misconception:
-        "Eine n:m-Beziehung lässt sich ohne Zwischentabelle umsetzen",
+        "Bei 1:n steht der Fremdschlüssel auf der n-Seite: Jeder Automat merkt sich sein Gehege. Eine Zwischentabelle wie dienste braucht erst eine n:m-Beziehung.",
+      misconception: "Der Fremdschlüssel steht auf der 1-Seite",
     },
   },
   {
@@ -1305,7 +1306,7 @@ const added: Spec[] = [
     title: "Wer betreut wie viele Tiere?",
     subtitle: "ER-Diagramm lesen: n:m mit Attributen",
     description:
-      "Im ER-Modell sind Pfleger und Tier durch füttert verbunden (n:m). Die Tabelle fuetterungen speichert diese Verbindung mit datum, futter und menge_g. Gib den Namen jedes Pflegers und die Zahl der verschiedenen Tiere aus, die er gefüttert hat (Spaltenname frei wählbar).",
+      "Im ER-Modell sind Pfleger und Tier durch füttert verbunden (n:m). Die Tabelle fuetterungen speichert diese Verbindung mit datum, futter und menge_g. Gib für jeden Pfleger, der mindestens einmal gefüttert hat, den Namen und die Zahl der verschiedenen Tiere aus (Spaltenname frei wählbar).",
     concept: "n:m über Zwischentabelle auswerten",
     difficulty: 4,
     version: 2,
@@ -1455,6 +1456,26 @@ const GATES: Record<string, Pick<ArchivSetup, "forbidden">> = {
   "welt-archiv-gruppen": { forbidden: ["JOIN"] },
 };
 
+/** Zusätzliche Regeln einzelner Aufgaben. */
+const EXTRA: Record<string, Partial<ArchivSetup>> = {
+  "db-verbund-drei": { anyColumnOrder: true },
+  "db-selbstverbund": { unorderedPair: true },
+  "db-modell-normal": {
+    forbidTable: {
+      table: "tierbuch",
+      message:
+        "Hier soll die Auskunft ohne das tierbuch entstehen. Baue sie aus tiere und gehege nach.",
+    },
+  },
+  "db-anomalie-einfuegen": {
+    requireTable: {
+      table: "tierbuch",
+      message:
+        "Die Zeilen passen, aber deine Abfrage schaut nicht ins tierbuch. Prüfe dort mit einem LEFT JOIN, welches Gehege fehlt.",
+    },
+  },
+};
+
 /** Verteilt die richtige Antwort gleichmäßig auf die drei Positionen (Reihenfolge der Distraktoren bleibt). */
 function placeAnswer(task: Task, position: number): Task {
   const check = task.check;
@@ -1495,6 +1516,7 @@ function chapterTasks(chapter: (typeof chapters)[number], offset: number) {
           ...setup,
           ...(INTRO.has(id) ? { intro: true } : {}),
           ...GATES[chapter.id],
+          ...EXTRA[id],
         })),
       };
     }),

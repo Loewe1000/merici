@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { SqlDatabase, SqlTable } from "../../../course/sql/types";
 import {
   erEntities,
@@ -10,7 +9,7 @@ import {
 
 /**
  * ER-Übersicht der Naturstation: Entitäten als Kästen, Beziehungen als Rauten mit Kardinalitäten.
- * Die Ansicht "Als Tabellen" zeigt dasselbe Modell nach der Umsetzung: Fremdschlüssel stehen in den
+ * Mit `resolved` zeigt es dasselbe Modell nach der Umsetzung: Fremdschlüssel stehen in den
  * Kästen, jede n:m-Beziehung ist zur Zwischentabelle geworden. Unter dem Bild steht jede Beziehung
  * einmal als Satz (für Screenreader und zum Nachlesen).
  */
@@ -118,12 +117,12 @@ const Line = ({ d }: { d: string }) => (
 
 export function ErDiagram({
   database,
-  startResolved = false,
+  resolved,
 }: {
   database: SqlDatabase;
-  startResolved?: boolean;
+  /** Zeigt das Modell nach der Umsetzung in Tabellen. */
+  resolved: boolean;
 }) {
-  const [resolved, setResolved] = useState(startResolved);
   const relations = erRelations(database);
   const entities = erEntities(database);
   const byName = new Map(database.tables.map((t) => [t.name, t]));
@@ -172,24 +171,6 @@ export function ErDiagram({
 
   return (
     <div className="archiv-er">
-      <div className="archiv-er-bar">
-        <button
-          type="button"
-          className={`archiv-er-mode ${resolved ? "" : "is-picked"}`}
-          aria-pressed={!resolved}
-          onClick={() => setResolved(false)}
-        >
-          ER-Modell
-        </button>
-        <button
-          type="button"
-          className={`archiv-er-mode ${resolved ? "is-picked" : ""}`}
-          aria-pressed={resolved}
-          onClick={() => setResolved(true)}
-        >
-          Als Tabellen umgesetzt
-        </button>
-      </div>
       {drawable && (
         <div className="archiv-er-scroll">
           <svg

@@ -2037,9 +2037,17 @@
                           "type": "array",
                           "description": "Engine-unabhängige Prüfung vor der Ausführung: Klauseln, die in dieser Aufgabe (noch) nicht vorkommen sollen, werden mit freundlicher Meldung abgelehnt. `allowed` sperrt alles Übrige, `forbidden` nennt Klauseln einzeln; beides darf kombiniert werden. [Typ: GatedClause[]]"
                         },
+                        "anyColumnOrder": {
+                          "type": "boolean",
+                          "description": "Der Aufgabentext legt die Reihenfolge der Spalten nicht fest. [Typ: boolean]"
+                        },
                         "forbidden": {
                           "type": "array",
                           "description": "[Typ: GatedClause[]]"
+                        },
+                        "forbidTable": {
+                          "type": "object",
+                          "description": "[Typ: TableRule]"
                         },
                         "intro": {
                           "type": "boolean",
@@ -2057,9 +2065,17 @@
                           "type": "string",
                           "description": "Reference query; its result on the round's database is the goal. [Typ: string]"
                         },
+                        "requireTable": {
+                          "type": "object",
+                          "description": "Tabelle, die die Abfrage nutzen muss bzw. nicht nutzen darf, mit eigener Meldung. [Typ: TableRule]"
+                        },
                         "seed": {
                           "type": "number",
                           "description": "Seed of the generated data set (Naturstation: tiere, gehege, pfleger, dienste, fuetterungen, patenschaften). [Typ: number]"
+                        },
+                        "unorderedPair": {
+                          "type": "boolean",
+                          "description": "Die Werte einer Ergebniszeile bilden ein ungeordnetes Paar: (A, B) und (B, A) zählen gleich. [Typ: boolean]"
                         },
                         "database": {
                           "type": "object",

@@ -599,10 +599,22 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "GatedClause[]",
       "doku": "Engine-unabhängige Prüfung vor der Ausführung: Klauseln, die in dieser Aufgabe (noch) nicht vorkommen sollen, werden mit freundlicher Meldung abgelehnt. `allowed` sperrt alles Übrige, `forbidden` nennt Klauseln einzeln; beides darf kombiniert werden."
     },
+    "anyColumnOrder": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Der Aufgabentext legt die Reihenfolge der Spalten nicht fest."
+    },
     "forbidden": {
       "pflicht": false,
       "form": "array",
       "typ": "GatedClause[]",
+      "doku": ""
+    },
+    "forbidTable": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "TableRule",
       "doku": ""
     },
     "intro": {
@@ -629,11 +641,23 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "string",
       "doku": "Reference query; its result on the round's database is the goal."
     },
+    "requireTable": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "TableRule",
+      "doku": "Tabelle, die die Abfrage nutzen muss bzw. nicht nutzen darf, mit eigener Meldung."
+    },
     "seed": {
       "pflicht": true,
       "form": "number",
       "typ": "number",
       "doku": "Seed of the generated data set (Naturstation: tiere, gehege, pfleger, dienste, fuetterungen, patenschaften)."
+    },
+    "unorderedPair": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Die Werte einer Ergebniszeile bilden ein ungeordnetes Paar: (A, B) und (B, A) zählen gleich."
     }
   },
   "automat": {

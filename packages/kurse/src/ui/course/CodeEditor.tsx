@@ -135,6 +135,8 @@ export default function CodeEditor({
             : language === "sql"
               ? sql({ dialect: SQLite, schema, upperCaseKeywords: true })
               : javascript(),
+          // Abfragen stehen oft in einer langen Zeile: umbrechen statt abschneiden.
+          ...(language === "sql" ? [EditorView.lineWrapping] : []),
           indentUnit.of("    "),
           EditorState.tabSize.of(4),
           lineNumbers(),

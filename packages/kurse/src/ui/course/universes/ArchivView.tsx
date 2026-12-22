@@ -30,6 +30,12 @@ const HOLD_MS = 2400;
 const ROW_MS = 380;
 const MAX_REVEAL_MS = 3600;
 const EMPTY: SqlDatabase = { tables: [] };
+/** Aufgaben, deren Auftrag das ER-Diagramm braucht: dort liegt es beim Start offen ganz oben. */
+const ER_FIRST = new Set([
+  "db-modell-1n",
+  "db-modell-nm",
+  "db-modell-betreuung",
+]);
 
 interface Step {
   label: string;
@@ -331,22 +337,31 @@ function Links({
 function Schema({
   database,
   rest,
+  er,
   erFirst,
+  runs,
 }: {
   database: SqlDatabase;
   /** Tabellen, die nicht auf dem Tisch liegen. */
   rest: SqlTable[];
-  /** Aufgaben zum Modell zeigen zuerst das ER-Diagramm. */
+  /** Im Modell-Kapitel gibt es zusätzlich das ER-Diagramm. */
+  er: boolean;
+  /** Das Diagramm liegt beim Start offen ganz oben. */
   erFirst: boolean;
+  /** Zahl der bisherigen Läufe; nach einem Lauf klappt der Bereich ein. */
+  runs: number;
 }) {
   const [open, setOpen] = useState(erFirst);
+  useEffect(() => {
+    if (runs > 0) setOpen(false);
+  }, [runs]);
   const [picked, setPicked] = useState<string | null>(null);
-  const [view, setView] = useState<"tables" | "er">(erFirst ? "er" : "tables");
+  const [view, setView] = useState<"tables" | "er" | "resolved">(erFirst ? "er" : "tables");
   const table = rest.find((item) => item.name === picked);
   return (
     <section
-      className={`archiv-schema ${erFirst ? "is-first" : ""}`}
-      aria-label="Weitere Tabellen"
+      className={`archiv-schema ${erFirst && runs === 0 ? "is-first" : ""}`}
+      aria-label={er ? "ER-Modell und weitere Tabellen" : "Weitere Tabellen"}
     >
       <button
         type="button"
@@ -354,36 +369,39 @@ function Schema({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <span aria-hidden="true">{open ? "▾" : "▸"}</span> Weitere Tabellen ·{" "}
-        {rest.length}
+        <span aria-hidden="true">{open ? "▾" : "▸"}</span>{" "}
+        {er ? "ER-Modell und weitere Tabellen" : `Weitere Tabellen · ${rest.length}`}
       </button>
       {open && (
         <div className="archiv-schema-body">
-          {erFirst && (
+          {er && (
             <div
               className="archiv-er-bar"
               role="group"
               aria-label="Darstellung"
             >
-              <button
-                type="button"
-                className={`archiv-er-mode ${view === "tables" ? "is-picked" : ""}`}
-                aria-pressed={view === "tables"}
-                onClick={() => setView("tables")}
-              >
-                Tabellen
-              </button>
-              <button
-                type="button"
-                className={`archiv-er-mode ${view === "er" ? "is-picked" : ""}`}
-                aria-pressed={view === "er"}
-                onClick={() => setView("er")}
-              >
-                ER-Modell
-              </button>
+              {(
+                [
+                  ["er", "ER-Modell"],
+                  ["resolved", "Als Tabellen umgesetzt"],
+                  ["tables", "Daten"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`archiv-er-mode ${view === mode ? "is-picked" : ""}`}
+                  aria-pressed={view === mode}
+                  onClick={() => setView(mode)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           )}
-          {view === "er" && <ErDiagram database={database} />}
+          {view !== "tables" && (
+            <ErDiagram database={database} resolved={view === "resolved"} />
+          )}
           {view === "tables" && (
             <>
               <ul className="archiv-tables">
@@ -438,7 +456,8 @@ export default function ArchivView({
   busyRef.current = onAnimationBusyChange;
   const universe = state.universe as ArchivState | undefined;
   const board = useRef<HTMLDivElement>(null);
-  const erFirst = task.chapterId === "welt-archiv-modell";
+  const modell = task.chapterId === "welt-archiv-modell";
+  const erFirst = ER_FIRST.has(task.id);
 
   const database = universe?.database ?? EMPTY;
   const stages =
@@ -449,7 +468,9 @@ export default function ArchivView({
   const focus = universe?.focus?.length
     ? universe.focus
     : database.tables.slice(0, 1).map((t) => t.name);
-  const onBoard = database.tables.filter((t) => focus.includes(t.name));
+  const onBoard = focus.flatMap((name) =>
+    database.tables.filter((t) => t.name === name),
+  );
   const rest = database.tables.filter((t) => !focus.includes(t.name));
   const links = onBoard.some((table) =>
     table.foreignKeys?.some((fk) =>
@@ -628,6 +649,30 @@ export default function ArchivView({
   }, [step]);
   const shownRows = current?.result ? result!.rows.slice(0, reveal) : [];
   const done = !!current?.result && reveal >= total;
+  const head = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
+  // Fertig aufgebaut: Das Ergebnis rückt direkt unter den klebenden Kopf.
+  useEffect(() => {
+    const section = resultRef.current;
+    const view = section?.closest<HTMLElement>(".archiv-view");
+    if (!done || !section || !view) return;
+    const bar = head.current;
+    const sticky =
+      bar && getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0;
+    section.style.scrollMarginTop = `${sticky + 8}px`;
+    const behavior = reduced() ? "auto" : "smooth";
+    if (view.scrollHeight > view.clientHeight + 1)
+      view.scrollTo({
+        top:
+          view.scrollTop +
+          section.getBoundingClientRect().top -
+          view.getBoundingClientRect().top -
+          sticky -
+          8,
+        behavior,
+      });
+    else section.scrollIntoView({ block: "nearest", behavior });
+  }, [done]);
   const label = `Datenarchiv, Tabellen: ${onBoard
     .map((table) => `${table.name} (${table.rows.length} Zeilen)`)
     .join(", ")}`;
@@ -653,9 +698,9 @@ export default function ArchivView({
   const showArrow = !!current && (middle || !!current.result);
 
   return (
-    <div className="archiv-view">
+    <div className={`archiv-view ${current?.result ? "is-result" : ""}`}>
       <div className="archiv-inner">
-        <div className="archiv-head">
+        <div className="archiv-head" ref={head}>
           {steps.length > 0 && (
             <nav className="archiv-stages" aria-label="Schritte der Abfrage">
               <ol>
@@ -733,12 +778,20 @@ export default function ArchivView({
             </p>
           )}
         </div>
+        {universe?.target && !current?.result && (
+          <p className="archiv-target">
+            Ziel: {universe.target.columns.length}{" "}
+            {universe.target.columns.length === 1 ? "Spalte" : "Spalten"},{" "}
+            {universe.target.rows.length}{" "}
+            {universe.target.rows.length === 1 ? "Zeile" : "Zeilen"}
+          </p>
+        )}
         <div className="archiv-flow">
           {onBoard.length > 0 && (
             <div className="archiv-board-wrap">
               <div
                 ref={board}
-                className={`archiv-board ${links ? "has-links" : ""}`}
+                className={`archiv-board ${links ? "has-links" : ""} ${onBoard.length > 1 ? "is-multi" : ""}`}
                 role="group"
                 aria-label={label}
               >
@@ -802,7 +855,11 @@ export default function ArchivView({
                 </div>
               )}
               {result && current?.result && (
-                <section className="archiv-result" aria-label="Ergebnis">
+                <section
+                  className="archiv-result"
+                  aria-label="Ergebnis"
+                  ref={resultRef}
+                >
                   <h3>
                     Ergebnis{" "}
                     <small>
@@ -822,16 +879,15 @@ export default function ArchivView({
             </div>
           )}
         </div>
-        {universe?.target && !current?.result && (
-          <p className="archiv-target">
-            Ziel: {universe.target.columns.length}{" "}
-            {universe.target.columns.length === 1 ? "Spalte" : "Spalten"},{" "}
-            {universe.target.rows.length}{" "}
-            {universe.target.rows.length === 1 ? "Zeile" : "Zeilen"}
-          </p>
-        )}
-        {(rest.length > 0 || erFirst) && (
-          <Schema database={database} rest={rest} erFirst={erFirst} />
+        {(rest.length > 0 || modell) && (
+          <Schema
+            key={task.id}
+            database={database}
+            rest={rest}
+            er={modell}
+            erFirst={erFirst}
+            runs={state.steps}
+          />
         )}
       </div>
     </div>

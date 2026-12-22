@@ -148,7 +148,7 @@ class Parser {
   statement(): SelectStmt {
     const first = this.tok;
     if (first.kind === "eof")
-      this.fail("Schreibe eine Abfrage, z. B. SELECT * FROM tiere.");
+      this.fail("Schreibe eine Abfrage, zum Beispiel SELECT * FROM tiere.");
     if (first.kind === "op" && first.text === ";")
       this.fail("Vor dem Semikolon fehlt die Abfrage.");
     if (!this.isKw("SELECT")) {
@@ -264,7 +264,7 @@ class Parser {
       this.fail(
         alias
           ? `Hinter den Spalten fehlt FROM. „${alias}“ wird als neuer Name der letzten Spalte gelesen, gemeint war vielleicht FROM ${alias}.`
-          : "Hinter den Spalten fehlt FROM und der Name der Tabelle, z. B. FROM tiere.",
+          : "Hinter den Spalten fehlt FROM und der Name der Tabelle, zum Beispiel FROM tiere.",
         this.tok,
       );
     }
@@ -317,7 +317,7 @@ class Parser {
       }
       stmt.limit = { count, offset };
     } else if (this.isKw("OFFSET")) {
-      this.fail("OFFSET steht nur hinter LIMIT, z. B. LIMIT 3 OFFSET 2.");
+      this.fail("OFFSET steht nur hinter LIMIT, zum Beispiel LIMIT 3 OFFSET 2.");
     }
     return stmt;
   }
@@ -327,7 +327,7 @@ class Parser {
     const tok = this.tok;
     if (tok.kind !== "num" || !/^\d+$/.test(tok.text))
       this.fail(
-        `Hinter ${clause} muss eine ganze Zahl stehen, z. B. ${clause} 5.`,
+        `Hinter ${clause} muss eine ganze Zahl stehen, zum Beispiel ${clause} 5.`,
       );
     this.next();
     return neg ? -Number(tok.text) : Number(tok.text);
@@ -446,7 +446,7 @@ class Parser {
     if (kind === "cross") return { kind, comma: false, table, pos: start.pos };
     if (!this.isKw("ON"))
       this.fail(
-        `Zu JOIN ${table.name} gehört eine Bedingung: ON …, z. B. ON tiere.gehege_id = gehege.id. (Ein Kreuzprodukt schreibst du mit CROSS JOIN.)`,
+        `Zu JOIN ${table.name} gehört eine Bedingung: ON …, zum Beispiel ON tiere.gehege_id = gehege.id. (Ein Kreuzprodukt schreibst du mit CROSS JOIN.)`,
         this.tok,
       );
     this.next();
@@ -524,7 +524,7 @@ class Parser {
           left = { k: "isnull", e: left, not, pos: tok.pos };
         } else {
           const r = this.relational(
-            "Hinter IS fehlt NULL (z. B. IS NULL oder IS NOT NULL).",
+            "Hinter IS fehlt NULL (zum Beispiel IS NULL oder IS NOT NULL).",
           );
           left = {
             k: "bin",
@@ -558,7 +558,7 @@ class Parser {
         this.next();
         if (!this.isOp("("))
           this.fail(
-            "Hinter IN folgt eine Liste in Klammern, z. B. IN ('Otter', 'Uhu').",
+            "Hinter IN folgt eine Liste in Klammern, zum Beispiel IN ('Otter', 'Uhu').",
           );
         const open = this.next();
         if (this.isKw("SELECT"))

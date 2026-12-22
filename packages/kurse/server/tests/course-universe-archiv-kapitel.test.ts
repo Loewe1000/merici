@@ -463,10 +463,23 @@ test("archiv-kapitel: Mutanten und Konstanten scheitern in (fast) allen Runden",
     0,
     "COUNT statt SUM",
   );
-  const dm = "SELECT pfleger_id, COUNT(*) FROM dienste GROUP BY pfleger_id ";
+  const dm =
+    "SELECT pfleger_id, COUNT(*) FROM dienste WHERE wochentag <> 'Sa' AND wochentag <> 'So' GROUP BY pfleger_id ";
   must("db-dienste-mehrfach", dm + "HAVING COUNT(*) >= 2", 40, "richtig");
   must("db-dienste-mehrfach", dm + "HAVING COUNT(*) > 2", 0, "> 2");
   must("db-dienste-mehrfach", dm, 0, "ohne HAVING");
+  must(
+    "db-dienste-mehrfach",
+    "SELECT pfleger_id, COUNT(*) FROM dienste GROUP BY pfleger_id HAVING COUNT(*) >= 2",
+    0,
+    "ohne WHERE",
+  );
+  must(
+    "db-dienste-mehrfach",
+    "SELECT pfleger_id, COUNT(*) FROM dienste WHERE wochentag NOT IN ('Sa', 'So') GROUP BY pfleger_id HAVING COUNT(*) >= 2",
+    40,
+    "NOT IN",
+  );
   const bil =
     "SELECT gehege_id, COUNT(*), COUNT(*) - COUNT(gewicht) FROM tiere GROUP BY gehege_id ";
   must("db-bilanz", bil + "HAVING COUNT(*) > COUNT(gewicht)", 40, "richtig");
@@ -719,7 +732,7 @@ test("archiv-kapitel: fest verdrahtete Antworten bestehen unter 5 % der Runden",
     "db-modell-nm": (rows) =>
       `SELECT p.name, COUNT(DISTINCT d.gehege_id) FROM pfleger p JOIN dienste d ON d.pfleger_id = p.id WHERE p.name IN (${list(rows.map((r) => r[0]))}) GROUP BY p.name`,
     "db-anomalie-einfuegen": (rows) =>
-      `SELECT name, typ, flaeche FROM gehege WHERE name IN (${list(rows.map((r) => r[0]))})`,
+      `SELECT g.name, g.typ, g.flaeche FROM gehege g LEFT JOIN tierbuch b ON b.gehege_name = g.name WHERE g.name IN (${list(rows.map((r) => r[0]))})`,
     "db-modell-2nf": (rows) =>
       `SELECT pfleger_id, COUNT(DISTINCT pfleger_name) FROM dienstplan WHERE pfleger_id = ${rows[0][0]} GROUP BY pfleger_id`,
     "db-er-schluessel": (rows) =>
