@@ -4466,7 +4466,10 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
     (!evidence.nested || !nestedContributes(task, program, evidence))
   )
     requirements.push(
-      "Die innere und äußere Schleife müssen beide mehrfach Wege oder Ernteabschnitte ausführen und beim Lösen der Aufgabe helfen; zwei 1-mal-Hüllen oder zusätzliche Drehungsrunden zählen nicht.",
+      // Kitzrettung: kein Erntevokabular (Vorgabe des Kurskonzepts).
+      task.universe === "kitz"
+        ? "Die innere und äußere Schleife müssen beide mehrfach laufen und beim Lösen der Aufgabe helfen."
+        : "Die innere und äußere Schleife müssen beide mehrfach Wege oder Ernteabschnitte ausführen und beim Lösen der Aufgabe helfen; zwei 1-mal-Hüllen oder zusätzliche Drehungsrunden zählen nicht.",
     );
   if (rules?.recursive && !evidence.recursive)
     requirements.push(
