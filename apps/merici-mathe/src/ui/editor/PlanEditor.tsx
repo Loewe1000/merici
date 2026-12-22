@@ -27,7 +27,7 @@ import { MenuItem, Pop } from "@schule/kern/src/ui/layout";
 import { LinkDialog, slugOk } from "@schule/kern/src/ui/editor/LinkDialog";
 import { autoPlanTitle, emptyPlan, entryGone, entryMeta, entryPartlyGone, fromSections, fromSheet, LIMITS, rulesOf, toSheet, type PlanDraft, type PlanRow } from "@schule/kern/src/ui/editor/planModel";
 import { CountBadge, countLine, CountOptions, countPlainText } from "@schule/kern/src/ui/editor/count";
-import { AutoText, DragGrip, ForAll, IntroField, LevelDots, LevelOptions, levelRuleText, ListEnd, moveItem, rowKey, useDragSort, useEditorToast, useNarrow } from "./ui";
+import { AutoText, DragGrip, ForAll, IntroField, LevelDots, LevelOptions, levelRuleText, ListEnd, moveItem, rowKey, useDragSort, useEditorToast, useNarrow } from "@schule/kern/src/ui/editor/ui";
 import { Empty, PageHead } from "@schule/kern/src/ui/layout";
 import { FormulaHint } from "../content/TeacherText";
 

@@ -4,7 +4,7 @@
 import { clampLevel, createRng, generateTask, getBlockDef, type Level, type Task } from "@app/src/content";
 import type { LevelBy, NewWorksheet, Worksheet, WorksheetMode } from "@app/src/shared/api-types";
 import { defaultTitle, inBookOrder } from "@app/src/ui/assign/catalog";
-import { rowKey } from "@app/src/ui/editor/ui";
+import { rowKey } from "./ui";
 
 export const MAX_TASKS = 30;
 

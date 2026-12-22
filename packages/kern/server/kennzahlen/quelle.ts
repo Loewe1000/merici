@@ -1,16 +1,16 @@
 // Quelle der Kennzahlen je Fach (Paket 10b). Zwei Teile:
-// 1. Die Fassade: jede App liefert in `apps/<app>/server/kennzahlen-quelle.ts` in gleicher Form `kindRoh` (Rohwerte je Kind aus ihrer
-//    lernstand.ts, mit den Regeln der App; der Kern rechnet Schwellen nie neu, er bildet nur auf den Vertrag ab).
+// 1. Die Form der Rohwerte je Kind (`KindRoh`). `kind-roh.ts` sammelt sie aus der lernstand.ts der App, mit den Regeln der App;
+//    der Kern rechnet Schwellen nie neu, er bildet nur auf den Vertrag ab.
 // 2. Die Registry der fachlichen Zusätze (Kurse in Physik und Informatik, Spiele in Mathe und Musik): jede App trägt sie in
 //    `kennzahlen.app.ts` ein, wie die Aktivitäten-Registry (activity-registry.ts). Der Kern kennt keine Tabellennamen davon.
 import type {
   KennzahlenHausaufgaben, KennzahlenKapitel, KennzahlenKurse, KennzahlenSpiele,
 } from "../../src/shared/kennzahlen.ts";
 
-/** Zeitraum für die Fassade (wie LsRange der Apps, ohne den Voreinstellungsnamen) */
+/** Zeitraum für die Rohwerte (wie LsRange der Apps, ohne den Voreinstellungsnamen) */
 export interface QuelleZeitraum { from: string; to: string }
 
-/** Rohwerte eines Kindes in einem Fach, wie sie die Fassade der App aus ihrer lernstand.ts liefert */
+/** Rohwerte eines Kindes in einem Fach, wie `kind-roh.ts` sie aus der lernstand.ts der App sammelt */
 export interface KindRoh {
   runden: number;
   aufgabenZugewiesen: number;
@@ -33,12 +33,6 @@ export interface KindRoh {
   wochenziel: { ziel: number; erreicht: number; serie: number };
   anmeldung: { nieAngemeldet: boolean; letzteAnmeldung: string | null };
   lob: { gesendet: number };
-}
-
-/** Form der Fassade `apps/<app>/server/kennzahlen-quelle.ts` (in allen vier Apps gleich; `tsc` in allen vier Apps prüft sie) */
-export interface KennzahlenFassade {
-  /** Rohwerte eines Kindes; `ctx` ist ein Kontext der App (classCtx, kidCtx oder listCtx), `kidId` ein Kind darin */
-  kindRoh(ctx: unknown, kidId: string, range: QuelleZeitraum): KindRoh;
 }
 
 // ---------------------------------------------------------------------------

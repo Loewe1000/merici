@@ -17,7 +17,7 @@ import { catalogBook, plural, readyChapterIds, readySectionIds, search, sectionN
 import { blockTitle } from "../Book";
 import { exampleTask, TaskSnippet } from "../TaskSnippet";
 import { TryButton, TryoutDialog } from "../Tryout";
-import { usePress, type StartExternalDrag } from "./ui";
+import { usePress, type StartExternalDrag } from "@schule/kern/src/ui/editor/ui";
 import { RichText } from "../content/richText";
 import { profil } from "@schule/kern/src/shared/profil";
 

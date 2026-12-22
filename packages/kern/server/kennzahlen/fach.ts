@@ -1,11 +1,11 @@
 // Berechnung der Kennzahlen eines Fachs (Paket 10b): `berechneKind`, `berechneKlasse`, `berechneSchuleKlasse`, `fachGenutzt`.
-// Alles auf Grundlage der Kontexte der App (classCtx, kidCtx, listCtx) und ihrer Fassade `kennzahlen-quelle.ts`; die Regeln
+// Alles auf Grundlage der Kontexte der App (classCtx, kidCtx, listCtx) und der Rohwerte aus `kind-roh.ts`; die Regeln
 // („sicher“, Hausaufgaben, Wochenziel) rechnet die App, hier wird nur auf den Vertrag abgebildet. Nur lesend, kein Aufruf anderer
 // Fächer. Zusätze (Kurse, Spiele) kommen aus der Registry `quelle.ts`, aktive Tage aus den Hooks der Aktivitäten-Registry.
 import crypto from "node:crypto";
 import { all, get, type Db } from "@app/server/db.ts";
 import type { Ctx } from "@app/server/lernstand.ts";
-import { kindRoh } from "@app/server/kennzahlen-quelle.ts";
+import { kindRoh } from "./kind-roh.ts";
 import type {
   FachGenutzt, FachKennzahlen, FachKind, FachKlasse, FachSchule, FachSchuleKlasse, KennzahlenHausaufgaben, KennzahlenZeitraum,
 } from "../../src/shared/kennzahlen.ts";

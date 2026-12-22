@@ -10,3 +10,6 @@ export function TeacherText({ text }: { text: string | undefined | null }) {
 export function teacherPlain(text: string): string {
   return text.replace(/\*\*/g, "");
 }
+
+/** Hinweis zu Formeln unter einem Textfeld: in diesem Fach gibt es keine Formeln im Freitext, also nichts (Anschluss für den Kern) */
+export const FormulaHint = (_: { text: string; help?: boolean }) => null;

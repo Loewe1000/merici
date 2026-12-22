@@ -28,7 +28,7 @@ import {
   trailingMarks, type MarkRow, type SeriesDraft, type SeriesRow, type TaskRow,
 } from "@schule/kern/src/ui/editor/seriesModel";
 import { ToolBadge } from "@schule/luecken/src/ui/ToolBadge";
-import { AutoText, DragGrip, ForAll, LevelDots, LevelOptions, levelRuleText, minutesFor, moveItem, rowKey, useDragSort, useEditorToast, useNarrow } from "./ui";
+import { AutoText, DragGrip, ForAll, LevelDots, LevelOptions, levelRuleText, minutesFor, moveItem, rowKey, useDragSort, useEditorToast, useNarrow } from "@schule/kern/src/ui/editor/ui";
 import { Empty, PageHead } from "@schule/kern/src/ui/layout";
 import { FormulaHint } from "../content/TeacherText";
 import { RichText } from "../content/richText";

@@ -6,7 +6,7 @@ import {
   type EntryRules, type NewPracticeSheet, type PracticeSheet, type SheetItem, type SheetSection,
 } from "@app/src/shared/api-types";
 import { plural, readyChapterIds, readySectionIds } from "@app/src/ui/assign/catalog";
-import { rowKey } from "@app/src/ui/editor/ui";
+import { rowKey } from "./ui";
 
 export type PlanRow =
   | { key: string; kind: "head"; text: string }
