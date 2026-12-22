@@ -22,6 +22,8 @@ import {
   edgeGeometry,
   findCell,
   groupEdges,
+  loopSide,
+  type LoopSide,
   moveState,
   nameLines,
   parseValue,
@@ -534,10 +536,13 @@ function GraphEditor({
   const edgeKey = (from: string, to: string) => `${from}\u0000${to}`;
   const edgeSet = new Set(edges.map((edge) => edgeKey(edge.from, edge.to)));
 
+  const loopSides = new Map<string, LoopSide>();
   const obstacle = (state: AutomatonDef["states"][number]) => ({
     x: state.x,
     y: state.y,
-    loop: edgeSet.has(edgeKey(state.id, state.id)),
+    loop:
+      edgeSet.has(edgeKey(state.id, state.id)) &&
+      (loopSides.get(state.id) ?? "top") === "top",
   });
   const straight = edges.filter(
     ({ from, to }) =>
@@ -567,8 +572,29 @@ function GraphEditor({
       crosses ? 0.3 : 0.5,
       lines.length,
       Math.max(1, ...lines.map((line) => line.length)),
+      loopSides.get(from),
     );
   };
+
+  // Each loop goes to a side that no arrow arrives at or leaves from. Chosen one by
+  // one, so that arcs already know which loops stay on top.
+  for (const state of def.states) {
+    if (
+      !edgeSet.has(edgeKey(state.id, state.id)) &&
+      !drafts.some((d) => d.from === state.id && d.to === state.id)
+    )
+      continue;
+    const ports = [...edges, ...drafts].flatMap(({ from, to }) => {
+      if (from === to || (from !== state.id && to !== state.id)) return [];
+      const curved = edgeSet.has(edgeKey(to, from));
+      return [geometry(from, to, [""], curved).ports![from === state.id ? 0 : 1]];
+    });
+    if (def.start === state.id) ports.push({ x: -1, y: 0 });
+    loopSides.set(
+      state.id,
+      loopSide(state, ports, def.states.filter((s) => s.id !== state.id)),
+    );
+  }
 
   const renderEdge = (
     from: string,
@@ -663,6 +689,11 @@ function GraphEditor({
         left = Math.min(left, geo.apex.x - 50);
         right = Math.max(right, geo.apex.x + 50);
         top = Math.min(top, geo.labelY - (loop ? 30 : 40));
+        if (loop) {
+          const wide = Math.max(1, ...edge.lines.map((line) => line.length)) * 12;
+          if (geo.anchor === "end") left = Math.min(left, geo.labelX - wide);
+          if (geo.anchor === "start") right = Math.max(right, geo.labelX + wide);
+        }
         bottom = Math.max(bottom, geo.labelY + edge.lines.length * 22 + 8, geo.apex.y + 30);
       }
       let width = right - left,

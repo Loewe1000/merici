@@ -252,6 +252,17 @@
   flex: 1 1 0;
   min-height: 110px;
 }
+/* Tablet hochkant: Unter Szene und Aufgabe bleibt wenig Platz. Eine niedrige Zeichenfläche
+   (mit der Anleitung darunter) zeigt den Graphen schon beim Öffnen über der Fußleiste. */
+@media (orientation: portrait) and (min-width: 600px) {
+  .automat-editor:not([data-compact]) > .automat-canvas-wrap {
+    flex: 0 0 230px;
+    min-height: 0;
+  }
+  .automat-editor:not([data-compact]) > .automat-howto {
+    order: 1;
+  }
+}
 .automat-editor[data-compact] .is-detail {
   display: none;
 }

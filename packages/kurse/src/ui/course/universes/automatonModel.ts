@@ -558,11 +558,54 @@ export interface EdgeGeometry {
   anchor: "start" | "middle" | "end";
   /** Middle of the arc (for fitting the view). */
   apex: { x: number; y: number };
+  /** Unit vectors in which the arrow leaves its source and target state. */
+  ports?: [Point, Point];
+}
+
+export type LoopSide = "top" | "bottom" | "right" | "left";
+
+/** Outward direction of a loop on each side, in order of preference. */
+const LOOP_DIRECTIONS: Record<LoopSide, Point> = {
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+  right: { x: 1, y: 0 },
+  left: { x: -1, y: 0 },
+};
+
+/**
+ * The side of a state for its self loop: the first one that no arrow (`ports`)
+ * and no neighbouring state is in the way of, otherwise the emptiest one.
+ */
+export function loopSide(at: Point, ports: Point[], others: Point[] = []): LoopSide {
+  let best: LoopSide = "top";
+  let bestGap = -Infinity;
+  for (const side of Object.keys(LOOP_DIRECTIONS) as LoopSide[]) {
+    const dir = LOOP_DIRECTIONS[side];
+    const near = others.map((p) => {
+      const dx = p.x - at.x,
+        dy = p.y - at.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      return distance < 170 ? { x: dx / distance, y: dy / distance } : null;
+    });
+    // Smallest angle between this side and anything already there.
+    const gap = Math.min(
+      Math.PI,
+      ...[...ports, ...near].flatMap((p) =>
+        p ? [Math.acos(Math.max(-1, Math.min(1, p.x * dir.x + p.y * dir.y)))] : [],
+      ),
+    );
+    if (gap > (50 * Math.PI) / 180) return side;
+    if (gap > bestGap) {
+      best = side;
+      bestGap = gap;
+    }
+  }
+  return best;
 }
 
 type Point = { x: number; y: number };
 export interface Obstacle extends Point {
-  /** Has a self loop (drawn above the state). */
+  /** Has a self loop above the state. */
   loop?: boolean;
 }
 
@@ -606,20 +649,29 @@ export function edgeGeometry(
   labelAt = 0.5,
   lines = 1,
   chars = 1,
+  loopAt: LoopSide = "top",
 ): EdgeGeometry {
   const stacked = (lines - 1) * 22;
   if (loop) {
-    const x1 = a.x - radius * 0.62,
-      y1 = a.y - radius * 0.78;
-    const x2 = a.x + radius * 0.62,
-      y2 = a.y - radius * 0.78 - 3;
-    const top = a.y - radius - 62;
+    // Drawn as a loop above the state, then turned to the wanted side.
+    const out = LOOP_DIRECTIONS[loopAt];
+    const at = (x: number, y: number) =>
+      `${a.x - out.y * x - out.x * y} ${a.y + out.x * x - out.y * y}`;
+    const x = radius * 0.62,
+      y = -radius * 0.78,
+      top = -radius - 62;
+    const reach = radius + (loopAt === "top" ? 52 : loopAt === "bottom" ? 67 : 56);
     return {
-      d: `M ${x1} ${y1} C ${a.x - 56} ${top} ${a.x + 56} ${top} ${x2} ${y2}`,
-      labelX: a.x,
-      labelY: a.y - radius - 52 - stacked,
-      anchor: "middle",
-      apex: { x: a.x, y: a.y - radius - 62 },
+      d: `M ${at(-x, y)} C ${at(-56, top)} ${at(56, top)} ${at(x, y - 3)}`,
+      labelX: a.x + out.x * reach,
+      labelY:
+        loopAt === "top"
+          ? a.y - reach - stacked
+          : loopAt === "bottom"
+            ? a.y + reach
+            : a.y + 7 - stacked / 2,
+      anchor: loopAt === "right" ? "start" : loopAt === "left" ? "end" : "middle",
+      apex: { x: a.x - out.x * top, y: a.y - out.y * top },
     };
   }
   const dx = b.x - a.x,
@@ -698,6 +750,10 @@ export function edgeGeometry(
     labelY,
     anchor,
     apex: on(0.5),
+    ports: [
+      { x: tx1 / l1, y: ty1 / l1 },
+      { x: tx2 / l2, y: ty2 / l2 },
+    ],
   };
 }
 
