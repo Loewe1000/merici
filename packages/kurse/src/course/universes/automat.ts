@@ -356,8 +356,12 @@ export function describeMismatch(
     return `${atWord(word)} gibt er „${got}“ aus, erwartet ist „${want.output}“.`;
   }
   const who = setup.kind === "keller" ? "Dein Kellerautomat" : "Dein Automat";
-  if (o.accepted === true)
-    return `${who} akzeptiert ${quote(word)}, das soll er nicht.`;
+  if (o.accepted === true) {
+    const rest =
+      setup.kind === "keller" &&
+      [...(last?.stack ?? "")].some((c) => c !== (setup.startStack ?? "#"));
+    return `${who} akzeptiert ${quote(word)}, das soll er nicht.${rest ? " Er ist im Endzustand, obwohl noch Zeichen im Keller liegen." : ""}`;
+  }
   let why = "";
   if (o.note) why = ` ${o.note}`;
   else if (o.stuck)
@@ -730,6 +734,11 @@ export const automat: Universe<AutomatState, AutomatSetup> = {
           "Dieser Automat urteilt nicht, er gibt Zeichen aus. Nutze „Ausgabe“.",
           "kind",
         );
+      if (!state.verdict && state.head < state.tape.length)
+        throw new UniverseError(
+          "Urteile erst nach dem letzten Zeichen.",
+          "verdict",
+        );
       if (state.verdict)
         throw new UniverseError(
           `Das Urteil steht schon fest: Das Wort wurde ${state.verdict === "accept" ? "akzeptiert" : "abgelehnt"}. Urteile erst nach dem letzten Zeichen, genau einmal.`,
@@ -898,11 +907,11 @@ export const automat: Universe<AutomatState, AutomatSetup> = {
     return [
       {
         label: "Zustände",
-        value: String(state.definition?.states.length ?? 0),
+        value: String(state.definition?.states.length ?? "–"),
       },
       {
         label: "Übergänge",
-        value: String(state.definition?.transitions.length ?? 0),
+        value: String(state.definition?.transitions.length ?? "–"),
       },
       {
         label: "Richtig",

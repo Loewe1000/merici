@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { AutomatonDef, AutomatonKind, AutomatonRun } from "../../../course/universes/automatTypes";
 import { material, mesh, type Stage } from "./stage3d";
+import { nameLines } from "./automatonModel";
 import { WORKSHOP_VIEW as ART_VIEW, createArt, type Art } from "./automatArt";
 
 /**
@@ -30,7 +31,7 @@ export const MACHINE_KINDS: MachineKind[] = ["drehkreuz", "codeschloss", "ampel"
 export function machineKind(raw: unknown): MachineKind {
   const text = typeof raw === "string" ? raw.toLowerCase() : "";
   if (/dreh|tourniquet|turnstile/.test(text)) return "drehkreuz";
-  if (/code|schloss|lock|safe|tresor/.test(text)) return "codeschloss";
+  if (/codeschloss|schloss|lock|safe|tresor/.test(text)) return "codeschloss";
   if (/ampel|traffic/.test(text)) return "ampel";
   if (/getr|drink|automat$|vending/.test(text)) return "getraenke";
   if (/klammer|bracket|paren/.test(text)) return "klammer";
@@ -51,7 +52,7 @@ export const wordText = (word: string) => (word === "" ? "ε" : word);
 /** Compares one run with the expectation of the task. */
 export function verdictOf(run: AutomatonRun, kind: AutomatonKind): Verdict {
   const base = rawVerdict(run, kind);
-  if (run.extra) return { ...base, state: "plain", expected: "" };
+  if (run.extra) return { ...base, state: "plain" };
   // The world decides (a stuck DEA counts as rejection); otherwise compare here.
   if (run.ok === true) return { ...base, state: "ok" };
   if (run.ok === false) return { ...base, state: run.stuck ? "stuck" : "wrong" };
@@ -129,6 +130,8 @@ interface Machine {
   enter(step: Step, info: MachineInfo): void;
   /** Transient motion during the step, t from 0 to 1. */
   tick(t: number, step: Step): void;
+  /** Static pose of the start state before any word (only where the pose shows the state name). */
+  idle?(stateName: string): void;
 }
 
 function buildMachine(kind: MachineKind, art: Art): Machine {
@@ -315,16 +318,18 @@ function buildMachine(kind: MachineKind, art: Art): Machine {
       return { lamp: lens, color };
     });
     const show = (index: number) => lamps.forEach(({ lamp, color }, i) => setLamp(lamp, color, i === index));
+    const enter = (step: Step, info: MachineInfo) => {
+      const text = `${step.output ?? ""} ${info.stateName}`.toLowerCase();
+      if (/gelb|yellow/.test(text)) show(1);
+      else if (/gr[uü]n|green|frei/.test(text) || (info.accepting && !/rot|red/.test(text))) show(2);
+      else if (/rot|red/.test(text)) show(0);
+      else show(info.stateIndex % 3);
+    };
     return {
       group,
       reset: () => show(0),
-      enter(step, info) {
-        const text = `${step.output ?? ""} ${info.stateName}`.toLowerCase();
-        if (/gelb|yellow/.test(text)) show(1);
-        else if (/gr[uü]n|green|frei/.test(text) || (info.accepting && !/rot|red/.test(text))) show(2);
-        else if (/rot|red/.test(text)) show(0);
-        else show(info.stateIndex % 3);
-      },
+      enter,
+      idle: (stateName) => enter({ state: "", symbol: "" }, { accepting: false, stateName, stateIndex: 0 }),
       tick() {},
     };
   }
@@ -506,7 +511,7 @@ export interface Workshop {
   /** Show or hide the verdict sign; t pops it in. */
   verdict(state: VerdictState | null): (t: number) => void;
   /** Clear everything (no word, start state lit). */
-  reset(def: AutomatonDef | undefined): void;
+  reset(def: AutomatonDef | undefined, startName?: string): void;
   /** Idle tape: the word waits on the belt; `progress` cells have passed the gate. */
   showTape(word: string, progress: number): void;
   /**
@@ -524,7 +529,7 @@ const MAX_TILES = 10;
 const WINDOW = 3.6;
 const STACK_X = 3.85;
 
-export function buildWorkshop(stage: Stage, machineName: MachineKind, automatonKind: AutomatonKind): Workshop {
+export function buildWorkshop(stage: Stage, machineName: MachineKind, automatonKind: AutomatonKind, startStack = "#"): Workshop {
   const scene = stage.scene;
   const art = createArt(stage.renderer);
   art.onRedraw = () => stage.render();
@@ -636,7 +641,9 @@ export function buildWorkshop(stage: Stage, machineName: MachineKind, automatonK
     top.rotation.x = Math.PI / 2;
     top.castShadow = false;
     const bottom = mesh(new THREE.CylinderGeometry(0.86, 0.9, 0.16, 32), solid(BLUE), [0, 0.08, 0]);
-    tube.add(art.blob(2.6, 2.6, 0.3), glass, top, bottom);
+    const caption = art.label("KELLER", 1.4, 0.36, { background: CREAM, colour: "#8a4a1a", radius: 0.32, weight: 800, tracking: 0.08 });
+    caption.position.set(0, 4.12, 0);
+    tube.add(art.blob(2.6, 2.6, 0.3), glass, top, bottom, caption);
     tube.children[0].position.y = 0.012;
     root.add(tube);
   }
@@ -699,9 +706,13 @@ export function buildWorkshop(stage: Stage, machineName: MachineKind, automatonK
         arrow.rotation.z = -Math.PI / 2;
         group.add(arrow);
       }
-      const tag = art.label(state.name, 1.4, 0.5, { background: "#3b4c70", colour: "#ffffff", radius: 0.3, weight: 700, font: 0.6, margin: 0.2 });
-      tag.position.set(x, y - 0.7, z + 0.075);
-      group.add(tag);
+      const lines = nameLines(state.name);
+      lines.forEach((line, row) => {
+        const two = lines.length > 1;
+        const tag = art.label(line, 1.46, two ? 0.32 : 0.5, { background: "#3b4c70", colour: "#ffffff", radius: 0.3, weight: 700, font: two ? 0.86 : 0.72, margin: 0.1 });
+        tag.position.set(x, y - (two ? 0.58 + row * 0.32 : 0.7), z + 0.075);
+        group.add(tag);
+      });
     });
     root.add(group);
     board = { group, lamps, ids: stateIds };
@@ -835,7 +846,7 @@ export function buildWorkshop(stage: Stage, machineName: MachineKind, automatonK
     consumed = [];
     let count = 0;
     run.steps.forEach((step) => {
-      if (step.symbol) count++;
+      if (step.symbol && step.symbol !== "⇒") count++;
       consumed.push(count);
     });
   };
@@ -946,7 +957,7 @@ export function buildWorkshop(stage: Stage, machineName: MachineKind, automatonK
         group.scale.setScalar(Math.max(0.01, t));
       };
     },
-    reset(def) {
+    reset(def, startName) {
       current = null;
       consumed = [];
       tapeWord = "";
@@ -957,7 +968,9 @@ export function buildWorkshop(stage: Stage, machineName: MachineKind, automatonK
       tape = null;
       cells = [];
       setBoardLamp(def?.start, "on");
-      rebuildStack("", false);
+      const start = def?.states.find((s) => s.id === def.start)?.name ?? startName;
+      if (start) machine.idle?.(start);
+      rebuildStack(startStack, false);
     },
     dispose() {
       art.discard(root);

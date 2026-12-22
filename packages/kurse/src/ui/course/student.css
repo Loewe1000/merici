@@ -176,6 +176,8 @@
 .st-taskcard { display: flex; flex-direction: column; gap: var(--sp-2); }
 .st-taskcard__top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); }
 .st-taskcard__text { color: var(--ink); line-height: 1.5; }
+/* Zeilenumbrüche im Aufgabentext (Übergangstabelle in der Automatenwerkstatt). */
+.task-main { white-space: pre-line; }
 .st-taskcard__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-1); }
 
 /* Rückmeldung: genau EIN Kartenplatz */

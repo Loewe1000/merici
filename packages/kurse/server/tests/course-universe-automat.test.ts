@@ -801,28 +801,18 @@ test("automat: wrong programs get concrete feedback", () => {
     python(noReset).message,
     /soll akzeptiert werden, dein Programm hat es abgelehnt/,
   );
-  // judging before reading
+  // judging before reading: the run stops at once
   const early = programTask();
-  const earlyRun = runProgram(
-    early,
-    fromCode(
-      "zustand = 0\naccept()\nwhile has_symbol():\n    next_symbol()\n",
-      "python",
-      early,
-    ),
-  );
-  assert.equal(earlyRun.status, "success");
+  for (const source of [
+    "zustand = 0\naccept()\nwhile has_symbol():\n    next_symbol()\n",
+    'zustand = 0\nwhile has_symbol() and zustand == 0:\n    if symbol() == "b":\n        zustand = 1\n    next_symbol()\naccept()\n',
+  ])
+    assert.match(
+      runProgram(early, fromCode(source, "python", early)).message,
+      /Urteile erst nach dem letzten Zeichen/,
+    );
   assert.match(
-    python(
-      'zustand = 0\nwhile has_symbol() and zustand == 0:\n    if symbol() == "b":\n        zustand = 1\n    next_symbol()\naccept()\n',
-    ).message,
-    /nicht ganz gelesen/,
-  );
-  assert.match(
-    runProgram(
-      early,
-      fromCode("zustand = 0\naccept()\nreject()\n", "python", early),
-    ).message,
+    python(`${loop}accept()\nreject()\n`).message,
     /Urteil steht schon fest/,
   );
   assert.match(
@@ -970,7 +960,7 @@ test("automat: revised texts, order of chapter 2 and comprehension questions", (
   );
   assert.match(
     task("gram-regulaer").tips![2],
-    /S –a→ S, S –b→ T, T –a→ U, U –a→ S/,
+    /vier Pfeile/,
   );
   assert.match(task("auto-analyse").tips![1], /null, einem und zwei b/);
   assert.doesNotMatch(task("auto-analyse").tips![1], /mindestens zwei b/);

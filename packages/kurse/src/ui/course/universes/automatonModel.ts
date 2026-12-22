@@ -552,29 +552,126 @@ export function groupEdges(def: AutomatonDef): Edge[] {
 export interface EdgeGeometry {
   /** SVG path. */
   d: string;
-  /** Label anchor. */
+  /** Label anchor: x and the baseline of the first of `lines` lines (22 apart). */
   labelX: number;
   labelY: number;
+  anchor: "start" | "middle" | "end";
+  /** Middle of the arc (for fitting the view). */
+  apex: { x: number; y: number };
+  /** Unit vectors in which the arrow leaves its source and target state. */
+  ports?: [Point, Point];
 }
 
-/** Straight, curved (opposite edge exists) or looping arrow between two states. */
+export type LoopSide = "top" | "bottom" | "right" | "left";
+
+/** Outward direction of a loop on each side, in order of preference. */
+const LOOP_DIRECTIONS: Record<LoopSide, Point> = {
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+  right: { x: 1, y: 0 },
+  left: { x: -1, y: 0 },
+};
+
+/**
+ * The side of a state for its self loop: the first one that no arrow (`ports`)
+ * and no neighbouring state is in the way of, otherwise the emptiest one.
+ */
+export function loopSide(at: Point, ports: Point[], others: Point[] = []): LoopSide {
+  let best: LoopSide = "top";
+  let bestGap = -Infinity;
+  for (const side of Object.keys(LOOP_DIRECTIONS) as LoopSide[]) {
+    const dir = LOOP_DIRECTIONS[side];
+    const near = others.map((p) => {
+      const dx = p.x - at.x,
+        dy = p.y - at.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      return distance < 170 ? { x: dx / distance, y: dy / distance } : null;
+    });
+    // Smallest angle between this side and anything already there.
+    const gap = Math.min(
+      Math.PI,
+      ...[...ports, ...near].flatMap((p) =>
+        p ? [Math.acos(Math.max(-1, Math.min(1, p.x * dir.x + p.y * dir.y)))] : [],
+      ),
+    );
+    if (gap > (50 * Math.PI) / 180) return side;
+    if (gap > bestGap) {
+      best = side;
+      bestGap = gap;
+    }
+  }
+  return best;
+}
+
+type Point = { x: number; y: number };
+export interface Obstacle extends Point {
+  /** Has a self loop above the state. */
+  loop?: boolean;
+}
+
+/** Position of a point relative to the segment a→b: fraction along it and signed distance. */
+function locate(a: Point, b: Point, p: Point) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const square = dx * dx + dy * dy || 1;
+  return {
+    t: ((p.x - a.x) * dx + (p.y - a.y) * dy) / square,
+    d: ((p.y - a.y) * dx - (p.x - a.x) * dy) / Math.sqrt(square),
+  };
+}
+
+/** The other states lying on the straight line between a and b. */
+export const blockers = (a: Point, b: Point, others: Obstacle[], radius = STATE_R) =>
+  others.filter((p) => {
+    const { t, d } = locate(a, b, p);
+    return t > 0.05 && t < 0.95 && Math.abs(d) < radius + 10;
+  });
+
+/** Do the two segments cross in their inner part? */
+export function segmentsCross(a: Point, b: Point, c: Point, d: Point): boolean {
+  const side = (p: Point, q: Point, r: Point) =>
+    Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
+
+/**
+ * Straight, curved (opposite edge exists or a state lies in the way) or looping
+ * arrow between two states. `others` are all further states, `labelAt` is the
+ * position of the label along the arrow, `chars` the length of its longest line.
+ */
 export function edgeGeometry(
-  a: { x: number; y: number },
-  b: { x: number; y: number },
+  a: Obstacle,
+  b: Obstacle,
   loop: boolean,
   curved: boolean,
   radius = STATE_R,
+  others: Obstacle[] = [],
+  labelAt = 0.5,
+  lines = 1,
+  chars = 1,
+  loopAt: LoopSide = "top",
 ): EdgeGeometry {
+  const stacked = (lines - 1) * 22;
   if (loop) {
-    const x1 = a.x - radius * 0.62,
-      y1 = a.y - radius * 0.78;
-    const x2 = a.x + radius * 0.62,
-      y2 = a.y - radius * 0.78 - 3;
-    const top = a.y - radius - 62;
+    // Drawn as a loop above the state, then turned to the wanted side.
+    const out = LOOP_DIRECTIONS[loopAt];
+    const at = (x: number, y: number) =>
+      `${a.x - out.y * x - out.x * y} ${a.y + out.x * x - out.y * y}`;
+    const x = radius * 0.62,
+      y = -radius * 0.78,
+      top = -radius - 62;
+    const reach = radius + (loopAt === "top" ? 52 : loopAt === "bottom" ? 67 : 56);
     return {
-      d: `M ${x1} ${y1} C ${a.x - 56} ${top} ${a.x + 56} ${top} ${x2} ${y2}`,
-      labelX: a.x,
-      labelY: a.y - radius - 52,
+      d: `M ${at(-x, y)} C ${at(-56, top)} ${at(56, top)} ${at(x, y - 3)}`,
+      labelX: a.x + out.x * reach,
+      labelY:
+        loopAt === "top"
+          ? a.y - reach - stacked
+          : loopAt === "bottom"
+            ? a.y + reach
+            : a.y + 7 - stacked / 2,
+      anchor: loopAt === "right" ? "start" : loopAt === "left" ? "end" : "middle",
+      apex: { x: a.x - out.x * top, y: a.y - out.y * top },
     };
   }
   const dx = b.x - a.x,
@@ -584,7 +681,34 @@ export function edgeGeometry(
     uy = dy / length;
   const nx = -uy,
     ny = ux;
-  const bend = curved ? Math.min(60, 26 + length * 0.1) : 0;
+  // `bend` is the distance of the middle of the arc from the straight line, towards (nx, ny).
+  let bend = curved ? Math.min(60, 26 + length * 0.1) : 0;
+  const inWay = blockers(a, b, others, radius);
+  if (inWay.length) {
+    const loops = [a, b, ...inWay].some((p) => p.loop);
+    const need = (side: number) => {
+      let height = radius + 115;
+      for (const p of inWay) {
+        const { t, d } = locate(a, b, p);
+        const at = Math.min(0.8, Math.max(0.2, t));
+        height = Math.max(height, (d * side + radius + 16) / (4 * at * (1 - at)));
+      }
+      // High enough to pass the labels of loops and curved arrows in between.
+      return height;
+    };
+    const cost = (side: number) => {
+      const reach = need(side) + radius;
+      const states = others.filter((p) => {
+        const { t, d } = locate(a, b, p);
+        return t > 0 && t < 1 && d * side > radius + 10 && d * side < reach;
+      }).length;
+      return 2 * states + (loops && ny * side < -0.3 ? 1 : 0);
+    };
+    // Opposite edges stay on their own side; otherwise the free side, then downwards.
+    const down = ny > 0.01 ? 1 : ny < -0.01 ? -1 : nx > 0 ? 1 : -1;
+    const side = curved ? 1 : cost(down) <= cost(-down) ? down : -down;
+    bend = side * need(side);
+  }
   const cx = (a.x + b.x) / 2 + nx * bend * 2,
     cy = (a.y + b.y) / 2 + ny * bend * 2;
   // Start and end on the circle borders along the direction towards the control point.
@@ -598,13 +722,51 @@ export function edgeGeometry(
     sy = a.y + (ty1 / l1) * radius;
   const ex = b.x + (tx2 / l2) * (radius + 3),
     ey = b.y + (ty2 / l2) * (radius + 3);
-  const mx = 0.25 * sx + 0.5 * cx + 0.25 * ex,
-    my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+  const on = (t: number) => ({
+    x: (1 - t) * (1 - t) * sx + 2 * t * (1 - t) * cx + t * t * ex,
+    y: (1 - t) * (1 - t) * sy + 2 * t * (1 - t) * cy + t * t * ey,
+  });
+  // The label lies beside the line: outside of an arc, above a straight arrow.
+  let side = Math.sign(bend);
+  if (!side) side = ny < -0.01 ? 1 : ny > 0.01 ? -1 : nx > 0 ? 1 : -1;
+  const ox = nx * side,
+    oy = ny * side;
+  const p = on(labelAt);
+  const anchor = ox > 0.5 ? "start" : ox < -0.5 ? "end" : "middle";
+  // A centred label next to a sloped line has to move further out to stay clear of it.
+  const slope =
+    anchor === "middle"
+      ? Math.min(0.6, Math.abs(ox / (oy || 1))) * chars * 21 * 0.27
+      : 0;
+  const labelY =
+    oy < -0.3
+      ? p.y + oy * 10 - slope - stacked
+      : oy > 0.3
+        ? p.y + oy * 10 + 15 + slope
+        : p.y + 7 - stacked / 2;
   return {
     d: `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`,
-    labelX: mx + nx * 14,
-    labelY: my + ny * 14 - 2,
+    labelX: p.x + ox * 10,
+    labelY,
+    anchor,
+    apex: on(0.5),
+    ports: [
+      { x: tx1 / l1, y: ty1 / l1 },
+      { x: tx2 / l2, y: ty2 / l2 },
+    ],
   };
+}
+
+/** A long state name in two lines, broken at a comma or a space near the middle. */
+export function nameLines(name: string): string[] {
+  if (name.length <= 7) return [name];
+  const breaks = [...name.matchAll(/ /g)].map((match) => match.index);
+  if (!breaks.length) return [name];
+  const comma = breaks.filter((i) => name[i - 1] === ",");
+  const cut = (comma.length ? comma : breaks).reduce((best, i) =>
+    Math.abs(i - name.length / 2) < Math.abs(best - name.length / 2) ? i : best,
+  );
+  return [name.slice(0, cut), name.slice(cut + 1)];
 }
 
 /** Symbols used on edges of the automaton, in case the setup alphabet is missing some. */

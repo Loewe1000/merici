@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addState, clearCell, edgeGeometry, groupEdges, initialDef, normalizeDef, parseValue, readSetup,
+  addState, clearCell, edgeGeometry, groupEdges, initialDef, loopSide, normalizeDef, parseValue, readSetup,
   removeState, renameState, setCell, setStart, setTransition, toggleAccepting, removeTransition, pushHistory,
 } from "../../src/ui/course/universes/automatonModel.ts";
 
@@ -110,6 +110,15 @@ test("edges group symbols and keep the input unchanged", () => {
   const geo = edgeGeometry({ x: 0, y: 0 }, { x: 200, y: 0 }, false, false);
   assert.ok(geo.d.startsWith("M "));
   assert.ok(edgeGeometry({ x: 100, y: 100 }, { x: 100, y: 100 }, true, false).labelY < 100);
+});
+
+test("a loop moves away from arrows that arrive from above", () => {
+  const at = { x: 500, y: 300 };
+  assert.equal(loopSide(at, []), "top");
+  assert.equal(loopSide(at, [{ x: 0, y: -1 }]), "bottom");
+  assert.equal(loopSide(at, [{ x: 0, y: -1 }], [{ x: 500, y: 430 }]), "right");
+  const below = edgeGeometry(at, at, true, false, 34, [], 0.5, 1, 1, "bottom");
+  assert.ok(below.labelY > at.y && below.apex.y > at.y);
 });
 
 test("history is bounded", () => {
