@@ -9,7 +9,7 @@ import { api, ApiError, errorMessage } from "../api";
 import { ErrorBox, lessonDueText, Loading } from "@schule/kern/src/ui/common";
 import { href } from "./router";
 import { PlanEntries, PlanProgress } from "./PlanView";
-import { usePausedList } from "./pause";
+import { usePausedList } from "@schule/kern/src/ui/player/pause";
 import { TeacherText } from "./content/TeacherText";
 import { isReady } from "../content";
 import { groupTitle } from "@schule/kern/src/ui/groupTitle";

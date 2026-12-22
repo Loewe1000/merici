@@ -6,7 +6,7 @@
 import { arbeitLevel, type OwnTestDifficulty, type OwnTestItem, type OwnTestSpec } from "@schule/kern/src/shared/own-tests";
 import { books, createRng, drawFresh, generateTask, getBlockDef, type Level, type Rng, type Task } from "../../content";
 import { entryRules, planRows, type PracticeSheet } from "../../shared/api-types";
-import { mixOrder } from "../MixSession";
+import { mixOrder } from "@schule/kern/src/ui/player/MixSession";
 
 /** eine Übung der Probearbeit: weight = Anteil an den Aufgaben, level = feste Stufe (Plan), sonst nach Schwierigkeit */
 export interface Exercise { blockId: string; weight: number; level?: Level }

@@ -39,7 +39,7 @@ und Anmeldung als Schüler:in oder Lehrkraft.
 
 - `src/content/` – Übungsmodell: `BlockDef` (Generator je Seed), `Task` (Nutzlast `data`), Katalog `Buch > Kapitel > Abschnitt > Übung`; Musik-Inhalt in `src/content/musik/`, `musik/luecken.ts` übersetzt ihn ins gemeinsame Aufgabenformat ([`packages/luecken`](../../packages/luecken/README.md)).
 - `src/ui/content/` – Darstellungen und Eingabefelder der Musik im gemeinsamen Format; `src/ui/exercise/` meldet die Ansicht an und zeigt früher gespeicherte Aufgaben.
-- `src/ui/Player.tsx` – Übungsrunde, Pausieren, Rundenende.
+- `src/ui/player.app.tsx` – Anschluss an den gemeinsamen Ablauf einer Übungsrunde (`packages/kern/src/ui/player/`: Runde, Pausieren, Rundenende).
 - `server/` – Hono-API, SQLite (Schema in `server/db.ts`), IServ-SSO, MCP.
 
 ## Lizenz

@@ -6,7 +6,7 @@ import { LEVEL_LABELS } from "./content/types";
 import { getBlockDef } from "@app/src/content";
 import { RichText } from "./ui/content/richText";
 import { TeacherText } from "@app/src/ui/content/TeacherText";
-import { LevelSeg, RunStrip } from "@app/src/ui/kid";
+import { LevelSeg, RunStrip } from "@schule/kern/src/ui/kid";
 import { KidEaTag } from "@schule/kern/src/ui/niveau";
 import { ReportDialog, reportDraft } from "@app/src/ui/ReportDialog";
 import { useWorkshopHold, useWorkshopVersion } from "./ui/workshopStore";

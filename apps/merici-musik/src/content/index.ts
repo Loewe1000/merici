@@ -12,6 +12,8 @@ export { MUSIK_BOOK_ID, MUSIK_KIND } from "./musik/defs";
 export * from "./check";
 export type { Content, GapInput, GapVerdict, Step } from "@schule/luecken/src/content/types";
 
+import { activeNameGuard, guardTask } from "@schule/kern/src/content/names";
+import type { Task } from "./types";
 import { spielZuBlock } from "@schule/kern/src/spiele";
 import "../spiele";
 import { books } from "./catalog";
@@ -81,3 +83,8 @@ export function isViewable(id: string): boolean {
 export const isGameBlock = (id: string): boolean => spielZuBlock(id) !== null;
 
 export { chapterForDrafts, chapterIsDraft, chapterShown, blockShown, draftsVisible, setDraftViewer, setPublishedList } from "@schule/kern/src/content/entwurf";
+
+/** Gespeicherte Aufgabe einer Serie zeigen, wie generateTask sie zeigen würde: Namenssperre (nur Anzeige) */
+export const storedTask = (task: Task): Task => guardTask(structuredClone(task), activeNameGuard());
+/** Schritte einer Aufgabe im Ergebnis: Dieses Fach sendet das Feld `steps` nicht */
+export const stepsOf = (_task: Task): { steps?: number } => ({});

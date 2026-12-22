@@ -7,7 +7,7 @@ import { createRng, generateTask } from "@app/src/content";
 import { type Level, type Task } from "../../content/types";
 import { drawVars, normalizeTemplate, shapeErrors, templateBlockDef, templateLevels, type WorkshopTemplate } from "../../content/workshop/template";
 import type { Env } from "../../content/workshop/expr";
-import { LevelSeg } from "@app/src/ui/kid";
+import { LevelSeg } from "@schule/kern/src/ui/kid";
 import { TaskBodyView } from "../TaskBody";
 import { TryoutDialog } from "@app/src/ui/Tryout";
 import { toolOf } from "./LevelTools";

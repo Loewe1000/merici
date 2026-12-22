@@ -16,7 +16,7 @@
     "start": "NODE_ENV=production tsx --env-file-if-exists=.env server/index.ts",
     "admin:reset-password": "tsx --env-file-if-exists=.env ../../packages/kern/scripts/admin-reset-password.ts",
     "test:server": "tsx --test server/tests/*.test.ts",
-    "test:ui": "tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/ui/router.test.ts src/ui/bis-sicher.test.ts",
+    "test:ui": "tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/ui/router.test.ts src/ui/bis-sicher.test.ts src/ui/fortsetzen.test.ts ../../packages/kern/src/ui/player/fortsetzen.test.ts",
     "test:kern": "tsx --test ../../packages/kern/server/tests/mit-app/*.test.ts",
     "test:kurse": "tsx --test ../../packages/kurse/server/tests/*.test.ts",
     "test:content": "tsx src/content/selftest.ts",

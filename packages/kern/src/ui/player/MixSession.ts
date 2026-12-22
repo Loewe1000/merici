@@ -2,10 +2,10 @@
 // Übungen in zufälliger, gleichmäßig verteilter Reihenfolge, alle auf der gewählten Stufe (je Übung begrenzt).
 // Vorschläge „schwerer?/leichter?“ wie bei einer Übung – sie beziehen sich auf die gewählte Stufe der ganzen Runde.
 import {
-  applyOutcome, clampLevel, createRng, contextOf, drawFresh, generateTask, getBlockDef, suggestLevel,
+  applyOutcome, clampLevel, createRng, contextOf, drawFresh, generateTask, getBlockDef, stepsOf, suggestLevel,
   type Adjustment, type BlockState, type ItemResult, type Level, type LevelSuggestion, type Outcome, type Rng, type Task,
-} from "../content";
-import type { RoundSource } from "./Player";
+} from "@app/src/content";
+import type { RoundSource } from "@app/src/ui/player.app";
 
 const ALL_LEVELS: Level[] = [1, 2, 3];
 
@@ -110,7 +110,7 @@ export class MixSession implements RoundSource {
   record(outcome: Outcome): LevelSuggestion {
     const current = this.next();
     if (!current) return null;
-    this.items.push({ level: current.task.level, outcome, blockId: current.task.blockId });
+    this.items.push({ level: current.task.level, outcome, blockId: current.task.blockId, ...stepsOf(current.task) });
     this.current = null;
     if (!this.setLevel) return null;
     this.state = applyOutcome(this.state, { level: this.state.level, outcome }, { levels: ALL_LEVELS });

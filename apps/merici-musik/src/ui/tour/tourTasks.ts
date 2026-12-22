@@ -1,7 +1,7 @@
 // Beispielaufgabe der Tour: eine Musik-Übung, leichte Stufe, aus den vorhandenen Übungen (nichts Eigenes).
 // Die erste Übung der Liste, die fertig ist, wird genommen.
 import { createRng, generateTask, getBlockDef, isReady, type Level, type Task } from "../../content";
-import { FixedTaskSource, type RoundSource } from "../Player";
+import { FixedTaskSource, type RoundSource } from "@schule/kern/src/ui/player/Player";
 
 const TOUR_BLOCKS: readonly string[] = ["mu5-notenname-waehlen"];
 

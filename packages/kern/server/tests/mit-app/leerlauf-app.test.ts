@@ -219,7 +219,7 @@ test("Runde ohne geprüfte Aufgabe: vor der Frage gesichert; „Aufhören“ dan
 });
 
 test("Abmelden wartet auf Stand und Eingaben der Runde: die Eingaben gehen erst nach dem Stand hinaus, das Abmelden danach", async () => {
-  const { Pauser } = await import("@app/src/ui/pause");
+  const { Pauser } = await import("../../../src/ui/player/pause.tsx");
   const { beiSichern } = await import("../../../src/leerlauf/leerlauf-kern.mjs");
   const { meldeAbImFach } = await import("../../../src/ui/leerlauf.ts");
   const { configLaden } = await import("../../../src/api-basis.ts");

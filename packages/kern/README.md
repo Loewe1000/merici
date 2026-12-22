@@ -93,6 +93,26 @@ Plattform-Funktion für alle Apps: Teams in der Klasse und Duelle zwischen Klass
 Was zählt, bestimmt das Fach der App über `server/challenge.app.ts` (Punktequellen und Thema); Tabellen kommen als Textbaustein `challengeSchemaSql`/`duelSchemaSql` in die Migration jeder App.
 Ablauf, Regeln und Punkte je Fach: `docs/CHALLENGES.md`.
 
+## Ablauf einer Übungsrunde (gemeinsam für alle Fächer)
+
+Stufe wählen, üben, pausieren, Rundenende, speichern: ein Ablauf in `src/ui/player/`, die Apps importieren alles aus `@schule/kern/src/ui/player/Player`.
+
+| Datei | Inhalt |
+| --- | --- |
+| `RoundFrame.tsx`, `types.ts` | Rahmen einer Aufgabe und Verträge (`RoundSource`, `RoundPause`, `PlayerSnapshot`) |
+| `PracticeSession.tsx` | Startseite einer Übung (`LevelStart`), Runde, Speichern (`SavedRoundEnd`), `roundPause` |
+| `RoundEnd.tsx`, `learningHints.ts` | Rundenende und nächster Schritt |
+| `pause.tsx` | Sichern und Fortsetzen (`Pauser`, `PauseGate`) |
+| `MixSession.ts`, `WorksheetSession.ts` | gemischte Runde und Serie als Aufgabenquelle |
+| `untilSureKit.tsx` | Rundenart „bis ich sicher bin“ |
+
+Was ein Fach selbst mitbringt, steht in der App:
+
+- `src/ui/player.app.tsx`: `PracticeRound` (Mathe und Physik: Rahmen aus `luecken` für die gespeicherte flache Form, liest pausierte Runden der Version 1; Informatik und Musik: Rahmen des Kerns), dazu passende Typen, `ExampleOpener`, `useRoundHold` (Werkstatt-Stand während der Runde festhalten).
+- `src/content/index.ts`: `storedTask` (gespeicherte Aufgabe einer Serie anzeigen) und `stepsOf` (Schritte im Ergebnis).
+- `src/ui/LevelChoice.tsx`: `levelChoiceKit` mit den Übungen, die ein Ziel haben, und der Hilfsmittel-Marke (Mathe, Physik).
+- Programme prüfen, Klang und andere Eingaben gehören der Ansicht der Aufgabe (`registerLuecken`, `registerExerciseView`), nicht dem Ablauf. Lernspiele (Musik) laufen ganz ohne ihn.
+
 ## Ziel „sicher“, „bis ich sicher bin“ und „auf leicht geschafft“ (gemeinsame Bausteine)
 
 Zuerst in Mathe gebaut, jetzt für alle Apps im Kern. Die Regel „sicher“ ändert sich dadurch nicht (`src/shared/sure.ts`, in allen Apps nur noch eine Zeile `export *`), Fingerabdrücke bleiben gleich.
@@ -107,7 +127,7 @@ Zuerst in Mathe gebaut, jetzt für alle Apps im Kern. Die Regel „sicher“ än
 | „leicht“ im Lernstand | `src/ui/lernstand/leicht.tsx`, `leicht.css`, `chapterHw.tsx` | `LeichtGlyph`, `LeichtDavon`, `leichtMarkTexts`; Spalte „Hausaufgaben“ der Schülerliste (`chapterHwRun`, `NO_TASKS`) |
 | Server | `server/lernstand-teile.ts`, `server/paused-open.ts` | `leichtIn`, `recentItemsOf`, `noticesInBlocks`, `lastIn`, `nextRunningHomework`; `pausedCounts` für die Liste der angefangenen Runden |
 | Gesprächsbogen | `typst/gespraechsbogen-ideal.typ`, `-beispiel.json`, `server/typst-vorlagen.ts` | gemeinsame Vorlage; die App sucht in `server/typst/` zuerst, dann im Kern (`kernVorlage`) |
-| Rundenart anmelden | `packages/luecken/src/ui/untilSureKit.tsx` | `untilSureKit(goalLevelsOf)` liefert `GoalBarFor`, `untilSureOfferedFor`, `UNTIL_SURE_ROUND` für Apps mit dem Übungsablauf aus `luecken` |
+| Rundenart anmelden | `src/ui/player/untilSureKit.tsx` | `untilSureKit(goalLevelsOf)` liefert `GoalBarFor`, `untilSureOfferedFor`, `UNTIL_SURE_ROUND` für den gemeinsamen Ablauf einer Übungsrunde |
 
 So bindet eine App es an (Mathe ist das Beispiel: `apps/merici-mathe`):
 

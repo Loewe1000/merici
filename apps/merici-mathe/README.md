@@ -99,7 +99,7 @@ Beim Start meldet der Server, wie viele Blöcke der Katalog hat und wie viele da
 | Eingebaute Übungsseiten | `src/content/sheets.ts` |
 | App, Routing, API-Client | `src/App.tsx`, `src/ui/router.ts`, `src/api.ts` |
 | Navigation Jahrgang → Kapitel → Abschnitt → Block | `src/ui/Book.tsx` |
-| Aufgaben-Player, Fehlerkarte, Ziffernblock | `src/ui/Player.tsx`, `src/ui/FeedbackCard.tsx`, `src/ui/NumberPad.tsx` |
+| Aufgaben-Player, Fehlerkarte, Ziffernblock | `packages/kern/src/ui/player/` (Anschluss: `src/ui/player.app.tsx`), `src/ui/FeedbackCard.tsx`, `src/ui/NumberPad.tsx` |
 | Darstellungen mit Lücken | `src/ui/content/` |
 | Lehrkraft: Dashboard, Lernstand, Übungsseiten, Übungsblätter | `src/ui/Dashboard.tsx`, `src/ui/Teacher.tsx`, `src/ui/TeacherSheets.tsx`, `src/ui/TeacherWorksheets.tsx` |
 | API-Vertrag zwischen App und Server | `src/shared/api-types.ts` |

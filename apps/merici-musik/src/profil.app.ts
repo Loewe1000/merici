@@ -11,6 +11,8 @@ export const profil: AppProfil = {
   gerechnet: "gelöst",
   // Wörter für „Aufgabe klappte / klappte nicht“ in den Texten zum Ziel „sicher“ (Kern: shared/goal.ts); Standard wäre „ohne Lösungsweg“
   geklappt: { ok: "nicht gescheitert", miss: "gescheitert", gut: "geschaffte" },
+  mitLoesung: "mit Lösung",
+  gearbeitet: "gearbeitet",
   geuebt: "geübt",
   kursCode: "mu",
   unterricht: "Musik",

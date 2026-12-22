@@ -3030,7 +3030,7 @@ html[data-role="teacher"] .ed-entry-icon, html[data-role="teacher"] .ed-cat-icon
 .kid-todo { color: var(--muted); }
 
 /* ---------------------------------------------------------------------------
-   Pausierte Runden („Weiter bei Aufgabe 4 von 6“, src/ui/pause.tsx) – ruhig (neutral/grün), Koralle nur für Fehler */
+   Pausierte Runden („Weiter bei Aufgabe 4 von 6“, kern ui/player/pause.tsx) – ruhig (neutral/grün), Koralle nur für Fehler */
 .resume-button { min-height: 44px; white-space: normal; max-width: 100%; text-align: center; }
 .resume-nowrap { white-space: nowrap; }
 .tag.paused-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2); color: var(--ink); }

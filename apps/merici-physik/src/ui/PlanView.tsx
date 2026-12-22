@@ -10,9 +10,9 @@ import {
 } from "../shared/api-types";
 import { blockLevels, blockTitle } from "./Book";
 import { aufgaben } from "@schule/kern/src/ui/common";
-import { PracticeRound, PracticeSession, readRecent, RoundEnd, roundPause, roundSummary, SavedRoundEnd, writeRecent, type RoundRecord } from "@schule/luecken/src/ui/Player";
-import { MixSession as MixSession, type MixSnapshot } from "./MixSession";
-import { PauseGate, pauseSource, ResumeButton, type PausedRound, type PausedSummary, type Pauser } from "./pause";
+import { PracticeRound, PracticeSession, readRecent, RoundEnd, roundPause, roundSummary, SavedRoundEnd, writeRecent, type RoundRecord } from "@schule/kern/src/ui/player/Player";
+import { MixSession as MixSession, type MixSnapshot } from "@schule/kern/src/ui/player/MixSession";
+import { PauseGate, pauseSource, ResumeButton, type PausedRound, type PausedSummary, type Pauser } from "@schule/kern/src/ui/player/pause";
 import { KidEaTag } from "@schule/kern/src/ui/niveau";
 import { ToolBadge } from "@schule/luecken/src/ui/ToolBadge";
 import { WorkshopLoading } from "@schule/luecken/src/ui/WorkshopLoading";
@@ -20,7 +20,7 @@ import { useWorkshopHold, useWorkshopPending } from "@schule/luecken/src/ui/work
 import { leaveTo, leaveToPlan } from "@schule/kern/src/ui/returnTo";
 import { Meter, Pop } from "@schule/kern/src/ui/layout";
 import { apiRequest } from "../api";
-import { CountSeg, LevelDots, LevelSeg, sureTop } from "./kid";
+import { CountSeg, LevelDots, LevelSeg, sureTop } from "@schule/kern/src/ui/kid";
 import { DEFAULT_START_COUNT, suggestedLevel } from "@schule/kern/src/ui/starts";
 import { TeacherText } from "./content/TeacherText";
 import { profil } from "@schule/kern/src/shared/profil";

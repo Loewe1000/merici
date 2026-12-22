@@ -1,7 +1,7 @@
 // Beispielaufgaben der Tour: je Jahrgang eine Übung, leichte Stufe, aus den vorhandenen Blöcken (nichts Eigenes).
 // Die erste Übung der Liste, die fertig ist, wird genommen; sonst die nächste.
 import { createRng, generateTask, getBlockDef, isReady, type Level, type Task } from "../../content";
-import { FixedTaskSource, type RoundSource } from "@schule/luecken/src/ui/Player";
+import { FixedTaskSource, type RoundSource } from "@schule/kern/src/ui/player/Player";
 
 /** Physik gibt es hier nur in Klasse 7; die Beispiele sind Energie-Übungen */
 const BY_GRADE: Record<number, readonly string[]> = {

@@ -1,17 +1,16 @@
-// Rundenende (Zusammenfassung, nächster Schritt) und was daraus berechnet wird.
-import { learningHints } from "@app/src/ui/learningHints";
-import { NutrottoSays, showNutrotto } from "@schule/kern/src/ui/Nutrotto";
+// Rundenende (Zusammenfassung, nächster Schritt) und was daraus berechnet wird; für alle Fächer gleich.
+import { learningHints } from "./learningHints";
+import { NutrottoSays, showNutrotto } from "../Nutrotto";
 import { type ReactNode } from "react";
 import { Check, ChevronRight, Sprout, Star, TrendingUp } from "lucide-react";
-import { BlockSession, type Outcome, type RoundMistake, clampLevel, runScore } from "@app/src/content";
-import { LEVEL_LABELS, type Level } from "../content/types";
+import { type BlockSession, clampLevel, LEVEL_LABELS, type Level, type Outcome, type RoundMistake, runScore } from "@app/src/content";
 import { type HistoryRun, type RoundStand } from "@app/src/shared/api-types";
-import { type LsItem, sureTopOf } from "@app/src/shared/sure";
-import { RichText } from "./content/richText";
-import { History, RunCounts, RunMark, RunStrip } from "@app/src/ui/kid";
-import { type HomeworkNext } from "@schule/kern/src/ui/starts";
-import { nextInPlace } from "@schule/kern/src/ui/returnTo";
-import { partLetter, type RoundRecord, type SeriesPart } from "./round";
+import { type LsItem, sureTopOf } from "../../shared/sure";
+import { RichText } from "@app/src/ui/content/richText";
+import { History, RunCounts, RunMark, RunStrip } from "../kid";
+import { type HomeworkNext } from "../starts";
+import { nextInPlace } from "../returnTo";
+import { partLetter, type RoundRecord, type SeriesPart } from "./types";
 
 // ---------------------------------------------------------------------------
 // Rundenende
@@ -36,7 +35,7 @@ export interface RoundSummary {
   parts?: { label: string; outcomes: Outcome[] }[];
   /** Punkte in Prozent (nur intern/Lehrkraft) */
   score: number;
-  /** Satz zum Ziel am Ende einer Runde „bis ich sicher bin“ (nur Merici): sure = Ziel erreicht, near = noch nicht ganz, below = unten geblieben */
+  /** Satz zum Ziel am Ende einer Runde „bis ich sicher bin“: sure = Ziel erreicht, near = noch nicht ganz, below = unten geblieben */
   closing?: { kind: "sure" | "near" | "below"; text: string };
 }
 
@@ -233,6 +232,3 @@ export function RoundEnd({ summary, previous, homework, children, noRepeat = fal
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Ganze Übung zu einem Block: Stufe wählen, Runde, Ende, Speichern

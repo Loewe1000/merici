@@ -16,6 +16,9 @@ export { klasse9 } from "./catalog9";
 export { klasse10 } from "./catalog10";
 export { klasse11 } from "./catalog11";
 export { klasse12 } from "./catalog12";
+import { activeMethodPrefs, resolveMethods } from "@schule/luecken/src/content/methods";
+import { activeNameGuard, guardTask } from "@schule/kern/src/content/names";
+import type { Task } from "./types";
 import { spielZuBlock } from "@schule/kern/src/spiele";
 import "../spiele";
 export { blockDefs, getBlockDef, getBuiltinBlockDef, getBuiltinTemplate, getGeneratorDef, registerBuiltinDef } from "./blocks/index";
@@ -252,3 +255,6 @@ export function unregisterWorkshopSection(id: string) {
 
 /** Ist das ein Werkstatt-Abschnitt? */
 export const isWorkshopSection = (id: string) => workshopSectionIds.has(id);
+
+/** Gespeicherte Aufgabe einer Serie zeigen, wie generateTask sie zeigen würde: Namenssperre und Fassung nach der Verfahrenswahl (nur Anzeige) */
+export const storedTask = (task: Task): Task => resolveMethods(guardTask(structuredClone(task), activeNameGuard()), activeMethodPrefs());

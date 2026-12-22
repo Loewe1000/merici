@@ -5,7 +5,7 @@ import { TeacherDuel } from "@schule/kern/src/ui/challenge/TeacherDuel";
 import { rememberNutrottoUser } from "@schule/kern/src/ui/Nutrotto";
 import { ArrowLeft, Info } from "lucide-react";
 import { clearPersonalLocalData, setLocalUser } from "./ui/localData";
-import { resumeMarkerPrefix } from "./ui/pause";
+import { resumeMarkerPrefix } from "@schule/kern/src/ui/player/pause";
 import type { AppConfig, BlockProgress, ClassInfo, ClassSeries, ClassSheet, ProgressSummary, StudentAssignment, StudentGroup, User } from "./shared/api-types";
 import { isReady, isViewable, locateBlock, setDraftViewer, setNameGuard } from "./content";
 import { KidNiveauProvider } from "@schule/kern/src/ui/niveau";
@@ -15,7 +15,7 @@ import { ErrorBox, Loading, todayIso, TopBar } from "@schule/kern/src/ui/common"
 import { LoginScreen } from "@schule/kern/src/ui/Login";
 import { ClassSheetEntry, ClassSheetPage, PublicSheet } from "./ui/Sheet";
 import { MixPractice } from "./ui/PlanView";
-import { PracticeSession } from "@schule/luecken/src/ui/Player";
+import { PracticeSession } from "@schule/kern/src/ui/player/Player";
 import { UNTIL_SURE_ROUND } from "./ui/untilSure";
 import { DEFAULT_START_COUNT } from "@schule/kern/src/ui/starts";
 import { href, navigate, useRoute, type ClassTab, type Route } from "./ui/router";

@@ -22,6 +22,9 @@ export {
   resolveMethods, setMethodPrefs, useMethod, type CalcMethod, type CalcMethodCombo, type CalcMethodPrefs, type CalcOp, type KeyMethod, type TaskVariant,
 } from "@schule/luecken/src/content/methods";
 
+import { activeMethodPrefs, resolveMethods } from "@schule/luecken/src/content/methods";
+import { activeNameGuard, guardTask } from "@schule/kern/src/content/names";
+import type { Task } from "./types";
 import { physik5 } from "./catalog-physik5";
 import { physik7 } from "./catalog-physik7";
 import { physik8 } from "./catalog-physik8";
@@ -240,3 +243,6 @@ export function unregisterWorkshopSection(id: string) {
 
 /** Ist das ein Werkstatt-Abschnitt? */
 export const isWorkshopSection = (id: string) => workshopSectionIds.has(id);
+
+/** Gespeicherte Aufgabe einer Serie zeigen, wie generateTask sie zeigen würde: Namenssperre und Fassung nach der Verfahrenswahl (nur Anzeige) */
+export const storedTask = (task: Task): Task => resolveMethods(guardTask(structuredClone(task), activeNameGuard()), activeMethodPrefs());

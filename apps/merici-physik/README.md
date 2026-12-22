@@ -66,7 +66,7 @@ Alle Darstellungen sind unter `#/dev` und `#/dev/galerie` mit Beispielen zu sehe
 | Aufgabenformat (Inhaltsbaum mit Lücken, Schritte) | `src/content/types.ts` |
 | Prüfung, Fortschritt, Übungsrunde | `src/content/check.ts`, `progress.ts`, `session.ts` |
 | Darstellungen | `src/ui/content/` |
-| Aufgaben-Player | `src/ui/Player.tsx` |
+| Aufgaben-Player | `packages/kern/src/ui/player/` (Anschluss: `src/ui/player.app.tsx`) |
 | API-Vertrag zwischen App und Server | `src/shared/api-types.ts` |
 | Werkstatt (Vorlagen, Prüflauf) | `src/content/workshop/` |
 
