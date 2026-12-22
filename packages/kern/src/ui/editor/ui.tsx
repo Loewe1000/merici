@@ -3,9 +3,10 @@
 // „Rückgängig“ und freies Ziehen zum Umsortieren. (Aufklapp-Menü: ../layout.tsx)
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { ChevronDown, GripVertical, Info, MessageSquareText, Plus, SlidersHorizontal, Undo2, X } from "lucide-react";
-import { LEVEL_LABELS, type Level } from "../../content";
-import type { LevelBy } from "../../shared/api-types";
-import { Pop } from "@schule/kern/src/ui/layout";
+import { LEVEL_LABELS, type Level } from "@app/src/content";
+import type { LevelBy } from "@app/src/shared/api-types";
+import { Pop } from "../layout";
+import { FormulaHint } from "@app/src/ui/content/TeacherText";
 
 /** Stufe in Klartext: „Kind wählt die Stufe (Start mittel)“ bzw. „Stufe fest: mittel“ */
 export const levelRuleText = (levelBy: LevelBy, startLevel: Level) =>
@@ -43,6 +44,7 @@ export function IntroField({ value, maxLength, placeholder, onChange }: { value:
     <label className="ed-intro">
       <span className="ed-intro-label"><MessageSquareText size={16} aria-hidden="true" /> Einleitung für die Schüler:innen</span>
       <AutoText maxLength={maxLength} value={value} placeholder={placeholder} autoFocus={open && !value} onBlur={() => setOpen(false)} onChange={(event) => onChange(event.target.value)} />
+      <FormulaHint text={value} />
     </label>
   );
 }

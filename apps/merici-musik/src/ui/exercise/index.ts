@@ -4,7 +4,7 @@ import { registerFrame } from "@schule/kern/src/ui/player/slots";
 import { getBlockDef, LEVEL_LABELS } from "../../content";
 import { TeacherText } from "../content/TeacherText";
 import { RichText } from "../content/richText";
-import { LevelSeg, RunStrip } from "../kid";
+import { LevelSeg, RunStrip } from "@schule/kern/src/ui/kid";
 import { ReportDialog, reportDraft, type ReportDraft } from "../ReportDialog";
 import { stepsOf } from "@schule/luecken/src/logic/textfassung";
 import type { LueckenReportContext } from "@schule/luecken/src/ui/reports/reportDraft";

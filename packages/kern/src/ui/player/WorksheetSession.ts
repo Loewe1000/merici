@@ -4,11 +4,11 @@
 //   variant-free-level → je Aufgabe eine neue Variante; die Stufe wählt das Kind (auf den Block begrenzt),
 //                        mit Vorschlägen „schwerer?/leichter?“ wie bei den Aufgabenserien
 import {
-  activeMethodPrefs, activeNameGuard, applyOutcome, clampLevel, contextOf, createRng, generateTask, getBlockDef, guardTask, resolveMethods, stepsOf, suggestLevel,
+  applyOutcome, clampLevel, contextOf, createRng, generateTask, getBlockDef, storedTask, stepsOf, suggestLevel,
   type Adjustment, type BlockState, type ItemResult, type Level, type LevelSuggestion, type Outcome, type Rng, type Task,
-} from "../content";
-import type { Worksheet } from "../shared/api-types";
-import type { RoundSource } from "@schule/luecken/src/ui/Player";
+} from "@app/src/content";
+import type { Worksheet } from "@app/src/shared/api-types";
+import type { RoundSource } from "@app/src/ui/player.app";
 
 const ALL_LEVELS: Level[] = [1, 2, 3];
 
@@ -64,8 +64,8 @@ export class WorksheetSession implements RoundSource {
   private build(index: number): Task {
     const item = this.worksheet.items[index];
     const def = getBlockDef(item.blockId);
-    // gespeicherte Aufgaben: Namenssperre und Fassung nach der Verfahrenswahl wie bei generateTask (nur Anzeige)
-    if (this.worksheet.mode === "fixed" || !def) return resolveMethods(guardTask(structuredClone(item.task), activeNameGuard()), activeMethodPrefs());
+    // gespeicherte Aufgaben: Anzeige wie bei generateTask (Namenssperre, in Mathe auch die Verfahrenswahl)
+    if (this.worksheet.mode === "fixed" || !def) return storedTask(item.task);
     const level = this.worksheet.mode === "variant-free-level" ? clampLevel(this.state.level, def.levels) : clampLevel(item.level, def.levels);
     let task = generateTask(def, level, this.rng, this.seen);
     // nie dieselbe Aufgabe direkt nacheinander; Sachkontext nicht wie in den letzten 2 Aufgaben (soweit möglich)

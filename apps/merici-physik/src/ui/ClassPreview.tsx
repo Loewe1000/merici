@@ -15,7 +15,7 @@ import { MyProgressPage } from "@schule/kern/src/ui/lernstand/MyProgress";
 import { PreviewSheetPage } from "./Sheet";
 import { GroupPage } from "./GroupPage";
 import { MixPractice } from "./PlanView";
-import { PracticeSession } from "@schule/luecken/src/ui/Player";
+import { PracticeSession } from "@schule/kern/src/ui/player/Player";
 import { isReady, type Level } from "../content";
 import { PreviewSeries } from "./WorksheetPlay";
 import { href, navigate, parseHash } from "./router";

@@ -1,4 +1,4 @@
-// Kennzahlen eines Fachs (Paket 10b, kennzahlen/fach.ts mit der Fassade apps/<app>/server/kennzahlen-quelle.ts): berechneKlasse stimmt mit
+// Kennzahlen eines Fachs (Paket 10b, kennzahlen/fach.ts mit den Rohwerten aus kennzahlen/kind-roh.ts): berechneKlasse stimmt mit
 // buildStudents überein (Aufgaben, sicher, Hausaufgaben), Liste und Klasse geben dasselbe, Kurs-Level und Spiele gehen nie in die
 // Aufgabensumme, Fach im Einsatz, aktive Tage aus den Hooks der Aktivitäten.
 // npx tsx --test ../../packages/kern/server/tests/mit-app/kennzahlen-fach.test.ts   (in einer App)

@@ -1,13 +1,12 @@
-// Fassade der Kennzahlen (Paket 10b, packages/kern/server/kennzahlen/quelle.ts): Rohwerte je Kind aus der lernstand.ts dieser App.
-// Der Kern ruft nicht einzelne Funktionen auf, sondern diese in allen vier Apps gleich geformte Fassade. Die Schwellen und Regeln
-// (sicher, Hausaufgaben, Wochenziel) bleiben in lernstand.ts; hier wird nur gesammelt und umgeformt (keine Neuberechnung).
+// Rohwerte je Kind für die Kennzahlen (Paket 10b), für alle Fächer gleich gesammelt aus der lernstand.ts der App. Die Schwellen und
+// Regeln (sicher, Hausaufgaben, Wochenziel) bleiben dort; hier wird nur gesammelt und umgeformt (keine Neuberechnung).
 // Kontexte (classCtx, kidCtx, listCtx) werden nur gelesen.
-import { weekGoal } from "@schule/kern/server/weekgoal.ts";
-import type { KennzahlenFassade, KindRoh, QuelleZeitraum } from "@schule/kern/server/kennzahlen/quelle.ts";
-import { get } from "./db.ts";
+import { weekGoal } from "../weekgoal.ts";
+import type { KindRoh, QuelleZeitraum } from "./quelle.ts";
+import { get } from "@app/server/db.ts";
 import {
   addDays, chapterBlocks, classChapters, homeworkCounts, homeworkEntries, itemsOf, kidBlockStatus, kidChapterDefs, kidChapters, mondayOf, roundsOf, type Ctx,
-} from "./lernstand.ts";
+} from "@app/server/lernstand.ts";
 
 const tag = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("sv-SE") : null);
 
@@ -73,5 +72,3 @@ export function kindRoh(ctx: Ctx, kidId: string, range: QuelleZeitraum): KindRoh
     lob: { gesendet: lob },
   };
 }
-
-export const fassade: KennzahlenFassade = { kindRoh: (ctx, kidId, range) => kindRoh(ctx as Ctx, kidId, range) };

@@ -6,9 +6,9 @@ import { getBlockDef, type Level } from "../content";
 import { planEntryKey, type AppConfig, type BlockProgress, type TaskLog, type User, type Worksheet } from "../shared/api-types";
 import { api, ApiError, errorMessage } from "../api";
 import { ErrorBox, Loading, Logo } from "@schule/kern/src/ui/common";
-import { PracticeRound, readRecent, RoundEnd, roundPause, roundSummary, SavedRoundEnd, writeRecent, type RoundCard, type RoundRecord, type SeriesPart } from "./Player";
-import { WorksheetSession, type WorksheetSnapshot } from "./WorksheetSession";
-import { PauseGate, pauseSource, type PausedRound, type Pauser } from "./pause";
+import { PracticeRound, readRecent, RoundEnd, roundPause, roundSummary, SavedRoundEnd, writeRecent, type RoundCard, type RoundRecord, type SeriesPart } from "@schule/kern/src/ui/player/Player";
+import { WorksheetSession, type WorksheetSnapshot } from "@schule/kern/src/ui/player/WorksheetSession";
+import { PauseGate, pauseSource, type PausedRound, type Pauser } from "@schule/kern/src/ui/player/pause";
 import { href } from "./router";
 import { leaveTo } from "@schule/kern/src/ui/returnTo";
 

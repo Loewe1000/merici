@@ -3,12 +3,13 @@
 // Fortschritt je Kapitel (ChapterMeter), Stufenwahl als Segment (LevelSeg). Geschafftes ist immer grün; Koralle nur für
 // „stimmt nicht“ und „offen“. Keine Prozentzahlen, keine Noten-Wörter.
 import { BookOpen, Check, RotateCcw } from "lucide-react";
-import { LEVEL_LABELS, type Level, type Outcome } from "../content";
-import type { BlockProgress, HistoryRun } from "../shared/api-types";
+import { LEVEL_LABELS, type Level, type Outcome } from "@app/src/content";
+import type { BlockProgress, HistoryRun } from "@app/src/shared/api-types";
 import { goalLevel, stageMark } from "../shared/goal";
-import { Meter } from "@schule/kern/src/ui/layout";
-import { CountSegOpen, type OpenCount } from "@schule/kern/src/ui/CountSegOpen";
-import "@schule/kern/src/ui/stagechips.css";
+import { profil } from "../shared/profil";
+import { Meter } from "./layout";
+import { CountSegOpen, type OpenCount } from "./CountSegOpen";
+import "./stagechips.css";
 
 /** höchste sichere Stufe (Lernstand-Regel, vom Server: sureLevel); ohne Angabe 0 – der alte Spielstern (mastered) zählt für Kinder nicht */
 export const sureTop = (progress: Pick<BlockProgress, "sureLevel"> | null | undefined): number => progress?.sureLevel ?? 0;
@@ -39,7 +40,7 @@ export function LevelDots({ mastered, levels, className = "" }: { mastered: numb
   return <span className={"kid-dots " + className}><StageChips levels={levels} sure={levels.filter((level) => level <= mastered)} small /></span>;
 }
 
-/** „5 von 6 auf mittel“ */
+/** „5 von 6 auf mittel“ (bei einer Stufe nur „5 von 6“) */
 export const runText = (run: Pick<HistoryRun, "correct" | "total" | "level">, levels: readonly Level[] = [1, 2, 3]) => `${run.correct} von ${run.total}${levels.length > 1 ? ` auf ${LEVEL_LABELS[run.level]}` : ""}`;
 
 /** Kurzer Stand einer Übung für Karten und Zeilen: Punkte + „bis mittel“, sonst „noch nicht geübt“ */
@@ -53,13 +54,15 @@ export function StandLine({ progress, levels, last }: { progress: BlockProgress 
   );
 }
 
-const MARK_LABEL: Record<Outcome, string> = { first: "sofort richtig", second: "selbst verbessert", failed: "mit Lösungsweg" };
+/** Wort des Fachs für „nicht selbst geschafft“ */
+const WITH_WAY = profil.mitLoesung ?? "mit Lösungsweg";
+const MARK_LABEL: Record<Outcome, string> = { first: "sofort richtig", second: "selbst verbessert", failed: WITH_WAY };
 
 /** Marken je Aufgabe: grün mit Häkchen = sofort · grüner Ring mit Pfeil = selbst verbessert · grau mit Buch = Lösungsweg */
-export function RunMark({ outcome, size = 34, twin = false }: { outcome: Outcome; size?: number; twin?: boolean }) {
+export function RunMark({ outcome, size = 34 }: { outcome: Outcome; size?: number }) {
   const Icon = outcome === "first" ? Check : outcome === "second" ? RotateCcw : BookOpen;
   return (
-    <span className={"run-mark " + outcome + (twin ? " twin" : "")} style={{ width: size, height: size }} title={(twin ? "ähnliche Aufgabe: " : "") + MARK_LABEL[outcome]}>
+    <span className={"run-mark " + outcome} style={{ width: size, height: size }} title={MARK_LABEL[outcome]}>
       <Icon size={Math.round(size * 0.5)} strokeWidth={outcome === "first" ? 3 : 2.4} aria-hidden="true" />
     </span>
   );
@@ -78,7 +81,7 @@ export function RunStrip({ outcomes, size = 34, animate = false, label }: { outc
 /** „4 sofort · 1 selbst verbessert · 1 mit Lösungsweg“ – nur Werte größer 0 */
 export function RunCounts({ outcomes }: { outcomes: readonly Outcome[] }) {
   const n = (outcome: Outcome) => outcomes.filter((item) => item === outcome).length;
-  const parts = [[n("first"), "sofort"], [n("second"), "selbst verbessert"], [n("failed"), "mit Lösungsweg"]] as const;
+  const parts = [[n("first"), "sofort"], [n("second"), "selbst verbessert"], [n("failed"), WITH_WAY]] as const;
   return (
     <p className="run-counts">
       {parts.filter(([count]) => count > 0).map(([count, text], index) => <span key={index}><b>{count}</b> {text}</span>)}
@@ -119,6 +122,8 @@ export function LevelSeg({ levels, value, onChange, mastered = 0, label = "Stufe
   label?: string;
   className?: string;
 }) {
+  // Übungen mit nur einer Stufe: nichts zu wählen
+  if (levels.length <= 1) return null;
   return (
     <span className={"seg kid-seg " + className} role="radiogroup" aria-label={label}>
       {levels.map((level) => {

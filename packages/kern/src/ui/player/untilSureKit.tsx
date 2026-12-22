@@ -1,15 +1,14 @@
-// Ziel „sicher“ und Rundenart „bis ich sicher bin“ für Apps mit dem Übungsablauf aus diesem Paket (Merici Mathe, Merici Physik; Merici Informatik hat einen eigenen Player und meldet dieselben Teile an: apps/merici-informatik/src/ui/untilSure.tsx):
+// Ziel „sicher“ und Rundenart „bis ich sicher bin“ für alle Fächer:
 // Leiste unter der Stufenwahl, Anbieten im freien Üben und die Anmeldung beim Player (OpenRound). Die Regel steckt in
 // kern shared/sure.ts (levelStatus), Rechnung und Texte in kern shared/goal.ts, die Stoppbedingung in der BlockSession der App
 // (content/session.ts, über kern content/untilSure.ts), die Darstellung der Leiste in kern ui/GoalBar.tsx.
 // Eine App gibt nur an, für welche Übungen es ein Ziel gibt (goalLevelsOf: die Stufen der Übung, [] = keines, z. B. bei
 // „Knobeln und Spielen“) und bekommt GoalBarFor, untilSureOfferedFor und UNTIL_SURE_ROUND zurück.
-import { BlockSession } from "@app/src/content";
-import { type Level } from "../content/types";
+import { BlockSession, type Level } from "@app/src/content";
 import type { BlockProgress } from "@app/src/shared/api-types";
-import { goalBar, UNTIL_SURE_LABEL, untilSureOffered } from "@schule/kern/src/shared/goal";
-import { untilSureParts } from "@schule/kern/src/ui/untilSureRound";
-import { GoalBar } from "@schule/kern/src/ui/GoalBar";
+import { goalBar, UNTIL_SURE_LABEL, untilSureOffered } from "../../shared/goal";
+import { untilSureParts } from "../untilSureRound";
+import { GoalBar } from "../GoalBar";
 import type { OpenRound } from "./PracticeSession";
 
 export function untilSureKit(goalLevelsOf: (blockId: string) => Level[]) {

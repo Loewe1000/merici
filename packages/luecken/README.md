@@ -34,12 +34,12 @@ bleibt dadurch gleich. Früher gespeicherte Aufgaben, Protokolle und Pausen werd
 
 ## Player (Schritt 2B)
 
-Die Apps importieren alles aus `@schule/luecken/src/ui/Player` (Sammelexport).
+Der Ablauf einer Übungsrunde (Stufe wählen, Rundenende, Speichern, Pausieren) steht im Kern (`packages/kern/src/ui/player/`, siehe dort im README). Hier liegt die Ansicht der Lückenaufgaben.
 
 | Ordner | Inhalt |
 | --- | --- |
 | `src/ui/PracticeRound.tsx`, `LueckenExerciseView.tsx` | eine Runde: der Rahmen des Kerns (Kopf, Punkte, Weiter, Pause, Dialoge) mit der Lücken-Ansicht der Aufgabe |
-| `src/ui/RoundEnd.tsx`, `PracticeSession.tsx`, `round.ts` | Rundenende, Sitzung eines Kindes (Stufe, Speichern, Pause), Typen (`RoundSource`, `RoundRecord`, `PlayerSnapshot` v1 …) |
+| `src/ui/round.ts`, `snapshotCompat.ts` | Verträge der Runde für Aufgaben in der gespeicherten flachen Form (`RoundSource`, `RoundPause`), Pausen-Stand Version 1 und seine Umwandlung |
 | `src/parts/` | `StepList`, `StepHelp`, `AttemptCards`, `PadArea` (Tastenfelder im Bereich unten, `<aside class="player-dock">` gehört dem Rahmen) |
 | `src/hooks/` | `useRound` (setzt zusammen) · `useRoundState` · `useNumberKeys` · `useTermKeys` · `useGapFocus` · `useStepRunner` · `useStepScroll` · `useHardwareKeys` |
 | `src/logic/` | reine Funktionen: `padPlan`, `cardDetail`, `inputEmpty`, `tafel` (digitHole, leadingEmpty, reorderGuard), `stepRun`/`stepReducer`, `evaluateStep`, `collectMistakes`, `rows`, `chain` … mit Tests (`npm run test:logic` in der App) |

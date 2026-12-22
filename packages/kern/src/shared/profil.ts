@@ -19,6 +19,12 @@ export interface AppProfil {
    * Fehlt der Eintrag: „ohne Lösungsweg“ / „mit Lösungsweg“ (Mathe, Physik). Informatik: „nicht gescheitert“ / „gescheitert“.
    */
   readonly geklappt?: { readonly ok: string; readonly miss: string; readonly gut?: string };
+  /** Lobsatz „Du hast dir Zeit genommen und genau …“: Informatik, Musik „gearbeitet“. Fehlt der Eintrag: „gerechnet“ */
+  readonly gearbeitet?: string;
+  /** Grund zum Loben „Kapitel geschafft“ (Kapitel eines Kurses, nur Informatik) */
+  readonly lobKapitel?: true;
+  /** Wort für eine nicht geschaffte Aufgabe in den Marken einer Runde („2 mit Lösungsweg“). Fehlt der Eintrag: „mit Lösungsweg“; Informatik, Musik: „mit Lösung“ */
+  readonly mitLoesung?: string;
   /** „Knobeln und Spielen“ ist für alle Kinder offen (Musik). Fehlt der Eintrag: Die Lehrkraft schaltet je Klasse und Kapitel frei (Mathe). */
   readonly knobelnOffen?: true;
   /** Wort in „Aufgaben gerechnet“ / „Aufgaben gelöst“ (Zähler, Kacheln) */

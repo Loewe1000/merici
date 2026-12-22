@@ -9,8 +9,8 @@ import { createPortal } from "react-dom";
 import { Play, RefreshCw } from "lucide-react";
 import { createRng, generateTask, getBlockDef, type Level, type Task } from "../content";
 import { blockTitle } from "./Book";
-import { LevelSeg } from "./kid";
-import { FixedTaskSource, PracticeRound, type RoundSource } from "./Player";
+import { LevelSeg } from "@schule/kern/src/ui/kid";
+import { FixedTaskSource, PracticeRound, type RoundSource } from "@schule/kern/src/ui/player/Player";
 
 /** neue Aufgabe derselben Übung (andere Variante) */
 function freshTask(blockId: string, level: Level): Task | null {

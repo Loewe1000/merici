@@ -27,7 +27,7 @@ import {
   addTasks, autoTitle, countsOf, emptySeries, fromWorksheet, isTask, levelFor, MAX_TASKS, newTask, poolOf, taskRows, toWorksheet,
   trailingMarks, type MarkRow, type SeriesDraft, type SeriesRow, type TaskRow,
 } from "@schule/kern/src/ui/editor/seriesModel";
-import { AutoText, DragGrip, ForAll, LevelDots, LevelOptions, levelRuleText, minutesFor, moveItem, rowKey, useDragSort, useEditorToast, useNarrow } from "./ui";
+import { AutoText, DragGrip, ForAll, LevelDots, LevelOptions, levelRuleText, minutesFor, moveItem, rowKey, useDragSort, useEditorToast, useNarrow } from "@schule/kern/src/ui/editor/ui";
 import { Empty, PageHead } from "@schule/kern/src/ui/layout";
 import { RichText } from "../content/richText";
 import "@schule/kern/src/ui/editor/series-editor.css";

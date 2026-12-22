@@ -17,7 +17,7 @@ import { levelWord, titleWithLevel } from "../levelWord";
 import { blockZustand, GOAL_SHORT, GOAL_TEXT, LEICHT_KID_TEXT, REFRESH_LABEL, REFRESH_TEXT, STATUS_LABEL, STATUS_ORDER, STATUS_TEXT, SURE_TEXT, kidStandLine, wegWords, type KidBlockRow, type KidChapterRow, type KidSectionRow, type MyProgress, type RangePreset } from "@app/src/shared/lernstand";
 import type { Level } from "@app/src/content/types";
 import { isSchoolDay } from "../../shared/schoolcalendar";
-import { StageChips } from "@app/src/ui/kid";
+import { StageChips } from "../kid";
 import { errorMessage, kontoSitzungAktiv } from "@app/src/api";
 import { Dialog, ErrorBox, firstName, Loading } from "../common";
 import { href, type MyRoundsDialog } from "@app/src/ui/router";

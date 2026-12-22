@@ -39,7 +39,7 @@ async function withBrowser<T>(run: (env: { local: ReturnType<typeof memoryStorag
 const apiPath = "../../src/api.ts";
 const localPath = "../../src/ui/localData.ts";
 const startsPath = "@schule/kern/src/ui/starts.ts";
-const pausePath = "../../src/ui/pause.tsx";
+const pausePath = "@schule/kern/src/ui/player/pause.tsx";
 const result = (blockId = "a") => ({ kind: "block", blockId, level: 1, items: [{ level: 1, outcome: "first" }] });
 
 test("roundIdFromKey: gültige Schlüssel bleiben, ungültige werden zu einem stabilen Kurzschlüssel (6–80 Zeichen)", async () => {

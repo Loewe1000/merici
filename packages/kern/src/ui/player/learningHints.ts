@@ -1,7 +1,7 @@
 // Hinweise zum Lernverhalten am Rundenende: benennen, WAS das Kind gut gemacht hat (Vorgehen, nicht Person – Mueller &
 // Dweck 1998; docs/EVIDENZ-UEBEN-DIGITAL.md 7.2). Keine Punkte, kein Zähler, keine Sammlung. Höchstens zwei Sätze.
-import type { HistoryRun } from "../shared/api-types";
-import type { Level } from "../content/types";
+import type { HistoryRun } from "@app/src/shared/api-types";
+import type { Level } from "@app/src/content";
 
 export type HintKind = "fixed" | "braver" | "refresh" | "stayed";
 export interface LearningHint { kind: HintKind; text: string }
@@ -9,7 +9,7 @@ export interface LearningHint { kind: HintKind; text: string }
 const DAY = 86_400_000;
 
 export function learningHints(
-  summary: { solved: number; total: number; outcomes: readonly string[]; levels: readonly Level[]; fixedSteps: number },
+  summary: { solved: number; total: number; outcomes: readonly string[]; levels: readonly Level[] },
   previous: readonly HistoryRun[] | null | undefined,
   now = Date.now(),
 ): LearningHint[] {

@@ -2,7 +2,7 @@
 // und der Start einer Runde für jeden fertigen Block – ohne Speichern.
 import { lazy, Suspense, useState } from "react";
 import { BlockSession, blockDefs, locateBlock, type Content, type Level, type NumberGap, type SelectGap, type Step, type Task } from "../content";
-import { FixedTaskSource, LevelStart, PracticeRound, RoundEnd, roundSummary, summarize, type RoundRecord, type RoundSource } from "@schule/luecken/src/ui/Player";
+import { FixedTaskSource, LevelStart, PracticeRound, RoundEnd, roundSummary, summarize, type RoundRecord, type RoundSource } from "@schule/kern/src/ui/player/Player";
 import { NEW_SAMPLE_SPECS } from "@schule/luecken/src/ui/devSamples";
 import { Nutrotto, NutrottoSays } from "@schule/kern/src/ui/Nutrotto";
 import { FORMAT11_SAMPLE_SPECS, FORMAT_SAMPLE_SPECS } from "@schule/luecken/src/ui/formatSamples";

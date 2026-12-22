@@ -260,3 +260,20 @@ test("Schema v1 hat finished_at und die Indizes von Anfang an; ensurePausedColum
   assert.equal(purgePausedRounds(db), 0);
   db.close();
 });
+
+test("Falsche Antwort, nächster Schritt und ähnliche Aufgabe werden gesichert (Stelle aus der Lücken-Ansicht)", async () => {
+  const w = world();
+  const stand = (index: number, phase: number, key: string, step: number, tries: number) => {
+    const body = snap(index, phase, key);
+    const player = { ...body.state.player, current: { index, task: { key }, ...(phase >= 2 ? { twin: true } : {}) }, view: { state: {}, pos: { step, tries } } };
+    return { ...body, pos: { index, phase, key, step, tries }, state: { ...body.state, player } };
+  };
+  for (const [phase, key, step, tries] of [[0, "k1", 0, 0], [0, "k1", 0, 1], [0, "k1", 1, 1], [1, "k1", 1, 2], [2, "z1", 0, 0], [2, "z1", 0, 1], [3, "z1", 0, 1]] as const) {
+    assert.equal((await w.req("s", "PUT", "/api/paused", stand(0, phase, key, step, tries))).status, 200, `Phase ${phase}, Schritt ${step}, Versuche ${tries}`);
+  }
+  const one = await w.json<{ pos: unknown }>("s", "GET", "/api/paused/one?source=block:a");
+  assert.deepEqual(one.pos, { index: 0, phase: 3, key: "z1", step: 0, tries: 1 });
+  // zurück geht es nicht, und eine falsch angegebene Stelle fällt weiter auf
+  assert.equal((await w.req("s", "PUT", "/api/paused", stand(0, 2, "z1", 0, 1))).status, 409);
+  assert.equal((await w.req("s", "PUT", "/api/paused", { ...stand(1, 0, "k2", 0, 1), pos: { index: 1, phase: 0, key: "k2", step: 0, tries: 0 } })).status, 400);
+});

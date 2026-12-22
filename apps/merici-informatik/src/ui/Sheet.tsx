@@ -11,11 +11,11 @@ import { entryDone, entryRules, planEntryKey, planRows, type AppConfig, type Blo
 import { api, ApiError, errorMessage } from "../api";
 import { ErrorBox, Loading, Logo } from "@schule/kern/src/ui/common";
 import { sureTopOf, type LsItem } from "../shared/sure";
-import { LevelStart, lockLevel, PracticeRound, readRecent, RoundEnd, sessionLsItems, summarize, writeRecent, type RoundRecord } from "./Player";
+import { LevelStart, lockLevel, PracticeRound, readRecent, RoundEnd, sessionLsItems, summarize, writeRecent, type RoundRecord } from "@schule/kern/src/ui/player/Player";
 import { href, type EntryRef } from "./router";
 import { blockPlace, progressFor } from "./Book";
 import { EntryPractice, PlanEntries, PlanProgress, rememberDone, useDoneEntries } from "./PlanView";
-import { MIX_SUFFIX, usePausedList } from "./pause";
+import { MIX_SUFFIX, usePausedList } from "@schule/kern/src/ui/player/pause";
 import { leaveTo } from "@schule/kern/src/ui/returnTo";
 import { TeacherText } from "./content/TeacherText";
 import { teacherPlain } from "./content/TeacherText";

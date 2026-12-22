@@ -1,7 +1,5 @@
 // Die Teile der Rundenart „bis ich sicher bin“, die nichts vom Player wissen: Leiste (Startseite und laufende Runde), Satz am
-// Ende, Stand fortschreiben. EINE Stelle für alle Apps: der Baustein der Lückenübungen (luecken ui/untilSureKit.tsx: Mathe,
-// Physik) und der eigene Player von Merici Informatik (apps/merici-informatik/src/ui/untilSure.tsx) holen sich genau diese Funktionen. Was zum Player
-// gehört (Sitzung anlegen und fortsetzen: create, restore) steht weiter in den beiden Anmeldungen, die Regeln nirgends zweimal.
+// Ende, Stand fortschreiben. Angeschlossen an den Ablauf der Runde (Sitzung anlegen und fortsetzen) in ui/player/untilSureKit.tsx.
 import type { ReactNode } from "react";
 import type { Level } from "../content/exercise";
 import { goalBar, nextRun, recentAfter, untilSureEnding, type RecentByLevel, type UntilSureEnd } from "../shared/goal";

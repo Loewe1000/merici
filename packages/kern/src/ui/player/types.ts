@@ -34,16 +34,16 @@ export interface ExerciseMistake {
 // ---------------------------------------------------------------------------
 // Runde
 
-/** Quelle der Aufgaben einer Runde: Stufe wählt das Kind, Vorschläge „schwerer?“/„leichter?“, oder feste Liste (Vorschau) */
-export interface RoundSource {
+/** Quelle der Aufgaben einer Runde: Stufe wählt das Kind, Vorschläge „schwerer?“/„leichter?“, oder feste Liste (Vorschau). T = Form der Aufgabe (Mathe, Physik: gespeicherte Form aus packages/luecken) */
+export interface RoundSource<T = Task> {
   readonly count: number;
-  next(): { task: Task; adjustment: Adjustment; index: number } | null;
+  next(): { task: T; adjustment: Adjustment; index: number } | null;
   /** Ergebnis eintragen; liefert ggf. einen Vorschlag, die Stufe zu wechseln */
   record(outcome: Outcome): LevelSuggestion;
   /** Stufe ab der nächsten Aufgabe (nur nach Zustimmung des Kindes); fehlt bei Quellen ohne Stufen */
   setLevel?(level: Level): void;
   /** ähnliche Aufgabe nach einem nicht geschafften Lösungsweg (gleiche Übung und Stufe, zählt nicht); fehlt = keine */
-  twin?(level: Level, blockId: string): Task | null;
+  twin?(level: Level, blockId: string): T | null;
   /** Aufgaben dieser Runde bisher (Schlüssel) – das „So geht’s“-Beispiel nimmt keine davon; fehlt = kein Beispiel (feste Listen) */
   askedKeys?(): string[];
   /** Runde ohne feste Länge (Ende, wenn ein Ziel erreicht ist, höchstens `count`): kein „von N“, keine Punkte je Aufgabe */
@@ -52,10 +52,10 @@ export interface RoundSource {
   readonly finished?: boolean;
 }
 
-export class FixedTaskSource implements RoundSource {
+export class FixedTaskSource<T = Task> implements RoundSource<T> {
   private index = 0;
   readonly outcomes: Outcome[] = [];
-  constructor(private readonly tasks: Task[]) {}
+  constructor(private readonly tasks: T[]) {}
   get count() { return this.tasks.length; }
   next() {
     const task = this.tasks[this.index];
@@ -127,17 +127,17 @@ export interface PlayerSnapshot {
 }
 
 /** Pausieren einer Runde (nur angemeldete Kinder): sichern, fortsetzen, „Später weitermachen“ / „Runde verwerfen“ */
-export interface RoundPause {
+export interface RoundPause<S = PlayerSnapshot> {
   /** gesicherter Stand (Fortsetzen); null = neue Runde */
-  resume?: PlayerSnapshot | null;
+  resume?: S | null;
   /** Eingaben der laufenden Aufgabe beim Pausieren (Entwurf der Ansicht) */
   draft?: unknown;
   /** nach jeder Änderung an der Stelle (Ergebnis, Aufgabe, Vorschlag, Schritt) */
-  save: (snapshot: PlayerSnapshot, pos: PausePos) => void;
+  save: (snapshot: S, pos: PausePos) => void;
   /** Entwurf der laufenden Aufgabe (beim Tippen verzögert; leaving = Seite wird verlassen) */
   draftInputs: (draft: unknown, pos: PausePos, leaving: boolean) => void;
   /** „Später weitermachen“ (der aktuelle Stand samt Entwurf) */
-  onPause: (snapshot: PlayerSnapshot, pos: PausePos) => void;
+  onPause: (snapshot: S, pos: PausePos) => void;
   /** „Runde löschen“ (nach Rückfrage) */
   onDiscard: () => void;
   /** Runde beginnt (bzw. wird fortgesetzt): wieder sichern */

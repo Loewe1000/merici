@@ -23,7 +23,7 @@ import { plural, summarize } from "./catalog";
 import { assignService, classList, distinctSuggestions, dueSuggestions, isLessonDay, shortDue, type DueSlot } from "@schule/kern/src/ui/assign/service";
 import { KidsPreview } from "@schule/kern/src/ui/assign/KidsPreview";
 import { blockTitle } from "../Book";
-import { useNarrow } from "../editor/ui";
+import { useNarrow } from "@schule/kern/src/ui/editor/ui";
 import { isUntitled } from "@schule/kern/src/ui/editor/autosave";
 import { FormulaHint } from "../content/TeacherText";
 import { KidPicker, kidsText, OverlapLine } from "@schule/kern/src/ui/assign/KidPicker";

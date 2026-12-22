@@ -41,7 +41,7 @@ export function useRound(props: PracticeRoundProps) {
     recordedRef.current === taskKey, hintLevel, exampleTick].join("|");
 
   // Nur Entwicklung: Testzugriff für automatisierte Durchläufe (füllt die Musterlösung ein)
-  if (import.meta.env.DEV) {
+  if (import.meta.env?.DEV) {
     (window as unknown as { __mmPlayer?: unknown }).__mmPlayer = {
       task, stepIdx, mode: run.mode, gaps,
       fill: (inputs: GapInput[]) => updateRun((item) => ({ ...item, inputs })),

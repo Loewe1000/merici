@@ -154,7 +154,7 @@ test("Pauser: Fehlerantworten gelten nicht als gesichert, werden wiederholt; 409
   g.fetch = async () => { const status = answers.shift() ?? 200; calls.push(status); return new Response("{}", { status }); };
   try {
     // Pfad über Variable: der Server-Typcheck hat keine DOM-Typen und soll die Oberfläche nicht einlesen
-    const modulePath = "../../src/ui/pause.tsx";
+    const modulePath = "@schule/kern/src/ui/player/pause.tsx";
     const { Pauser } = (await import(modulePath)) as { Pauser: new (source: string) => { save(p: unknown): void; isSaved(): boolean; onStale(l: () => void): () => void } };
     const pauser = new Pauser("block:a");
     const payload = { href: "#/x", title: "T", count: 3, done: 1, pos: { index: 0, stepIdx: 0 }, state: { v: 1 as const, kind: "block" as const, session: {}, player: {} as never, logs: [] } };
@@ -187,7 +187,7 @@ test("Pauser: Verwerfen ohne Netz hängt nicht (begrenztes Warten, alter Stand w
   const calls: string[] = [];
   g.fetch = async (_url: string, init?: { method?: string }) => { calls.push(init?.method ?? "GET"); throw new TypeError("offline"); };
   try {
-    const modulePath = "../../src/ui/pause.tsx";
+    const modulePath = "@schule/kern/src/ui/player/pause.tsx";
     const { Pauser } = (await import(modulePath)) as { Pauser: new (source: string) => { save(p: unknown): void; discard(): Promise<void> } };
     const pauser = new Pauser("block:b");
     const payload = { href: "#/x", title: "T", count: 3, done: 1, pos: { index: 0, stepIdx: 0 }, state: { v: 1 as const, kind: "block" as const, session: {}, player: {} as never, logs: [] } };
@@ -215,7 +215,7 @@ test("Pauser: nach Abmelden/Kontowechsel (Sitzungs-Epoche) und bei 401 wird nich
   let calls = 0;
   g.fetch = async () => { calls++; return new Response("{}", { status }); };
   try {
-    const pausePath = "../../src/ui/pause.tsx";
+    const pausePath = "@schule/kern/src/ui/player/pause.tsx";
     const apiPath = "../../src/api.ts";
     const { Pauser } = (await import(pausePath)) as { Pauser: new (source: string) => { save(p: unknown): void } };
     const { bumpSessionEpoch } = (await import(apiPath)) as { bumpSessionEpoch: () => void };

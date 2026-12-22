@@ -1214,7 +1214,7 @@ export function buildMcpServer(deps: McpDeps, auth: McpAuth): McpServer {
     const sent = praiseSent(db, klasse, id).slice(0, 5);
     return {
       text: `${kind}: ${reasons.length} Anlass/Anlässe zum Loben, ${sent.length} Karte(n) zuletzt geschickt.`,
-      data: { klasse: ref, kind, anlaesse: reasons.map((r) => ({ uebung: r.blockId, titel: r.title, uebungen: r.titles?.map((t, i) => ({ id: r.ids?.[i], titel: showBlock(catalog.get(r.ids?.[i] ?? ""))?.title ?? t })), art: ({ sicher: "neu sicher", besser: "deutlich besser", fleiss: "viel geübt", tage: "an vielen Tagen geübt", aufgaben: "viele Aufgaben geübt", trend: "positiver Trend", streak: "langer Wochenziel-Streak", dran: "drangeblieben", kapitelsicher: "Kapitel sicher" } as const)[r.kind] })), geschickt: sent.map((c) => ({ tag: day(c.createdAt), geoeffnet: c.opened, danke: c.thanked, anlaesse: c.reasons.length, mit_nachricht: !!c.message })) },
+      data: { klasse: ref, kind, anlaesse: reasons.map((r) => ({ uebung: r.blockId, titel: r.title, uebungen: r.titles?.map((t, i) => ({ id: r.ids?.[i], titel: showBlock(catalog.get(r.ids?.[i] ?? ""))?.title ?? t })), art: ({ sicher: "neu sicher", besser: "deutlich besser", fleiss: "viel geübt", tage: "an vielen Tagen geübt", aufgaben: "viele Aufgaben geübt", trend: "positiver Trend", streak: "langer Wochenziel-Streak", dran: "drangeblieben", kapitelsicher: "Kapitel sicher", kapitel: "Kapitel geschafft" } as const)[r.kind] })), geschickt: sent.map((c) => ({ tag: day(c.createdAt), geoeffnet: c.opened, danke: c.thanked, anlaesse: c.reasons.length, mit_nachricht: !!c.message })) },
     };
   });
   tool("lob_senden", "verteilen", {

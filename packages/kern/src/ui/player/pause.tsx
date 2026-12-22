@@ -7,12 +7,13 @@
 // öffentliche Seiten pausieren nicht.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, Info, Pause } from "lucide-react";
-import type { Level } from "../content";
-import type { TaskLog, User } from "../shared/api-types";
-import { apiRequest, ApiError, bumpSessionEpoch, currentRequestUser, currentSessionEpoch, userHeaders } from "../api";
-import { ConfirmDialog, Loading } from "@schule/kern/src/ui/common";
-import type { PausePos, PlayerSnapshot } from "./Player";
-import { profil } from "@schule/kern/src/shared/profil";
+import type { Level } from "@app/src/content";
+import type { TaskLog, User } from "@app/src/shared/api-types";
+import { apiRequest, ApiError, bumpSessionEpoch, currentRequestUser, currentSessionEpoch, userHeaders } from "@app/src/api";
+import { ConfirmDialog, Loading } from "../common";
+import type { PlayerSnapshot } from "@app/src/ui/player.app";
+import type { PausePos } from "./types";
+import { profil } from "../../shared/profil";
 
 /** Endung der Pause-Quelle eines gemischten Plan-Eintrags */
 export const MIX_SUFFIX = "~mix";

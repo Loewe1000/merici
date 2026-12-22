@@ -10,9 +10,9 @@ import { createPortal } from "react-dom";
 import { Play, RefreshCw } from "lucide-react";
 import { createRng, generateTask, getBlockDef, type Level, type Task, type Tool } from "../content";
 import { blockTitle } from "./Book";
-import { LevelSeg } from "./kid";
+import { LevelSeg } from "@schule/kern/src/ui/kid";
 import { ToolBadge, ToolChip } from "@schule/luecken/src/ui/ToolBadge";
-import { FixedTaskSource, PracticeRound, type RoundSource } from "@schule/luecken/src/ui/Player";
+import { FixedTaskSource, PracticeRound, type RoundSource } from "@schule/kern/src/ui/player/Player";
 
 /** neue Aufgabe derselben Übung (andere Zahlen) */
 function freshTask(blockId: string, level: Level): Task | null {

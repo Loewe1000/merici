@@ -56,7 +56,7 @@ und Anmeldung als Schüler:in oder Lehrkraft.
 
 - `src/content/` – neutrales Übungsmodell: `BlockDef` (Generator je Seed), `Task` (Nutzlast `data`), Katalog `Buch > Kapitel > Abschnitt > Übung`, Fortschritt (`progress.ts`), Übungsrunde (`session.ts`); `kodier/` enthält die Übungen, `kodier/luecken.ts` übersetzt sie ins gemeinsame Aufgabenformat ([`packages/luecken`](../../packages/luecken/README.md)).
 - `src/ui/content/` – Darstellungen und Eingabefelder der Informatik im gemeinsamen Format; `src/ui/exercise/` meldet die Ansicht an und zeigt früher gespeicherte Aufgaben.
-- `src/ui/Player.tsx` – Übungsrunde, Pausieren, Rundenende.
+- `src/ui/player.app.tsx` – Anschluss an den gemeinsamen Ablauf einer Übungsrunde (`packages/kern/src/ui/player/`: Runde, Pausieren, Rundenende).
 - `server/` – Hono-API, SQLite (Schema in `server/db.ts`), IServ-SSO, MCP, Einbindung der Kurse.
 - Die Programmierkurse (Engine, Welten, Editoren, Kurs-API) liegen in `packages/kurse`.
 

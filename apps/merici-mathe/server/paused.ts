@@ -25,7 +25,7 @@ import type { ItemResult, Outcome } from "../src/content/progress.ts";
 import { visibleSql } from "@schule/kern/server/audience.ts";
 import { partWithdrawn } from "@schule/kern/server/domain.ts";
 
-/** Endung der Quelle eines gemischten Plan-Eintrags (wie MIX_SUFFIX in src/ui/pause.tsx) */
+/** Endung der Quelle eines gemischten Plan-Eintrags (wie MIX_SUFFIX in packages/kern/src/ui/player/pause.tsx) */
 export const MIX_SUFFIX = "~mix";
 
 export const PAUSE_DAYS = 14;
@@ -138,7 +138,7 @@ function readPos(value: unknown, count: number): PausePos {
 const rowPos = (row: PausedRow): PausePos => ({ index: Number(row.task_index), phase: Number(row.phase), key: row.task_key, step: Number(row.step), tries: Number(row.tries) });
 
 /**
- * Teil des Zustands, aus dem Stelle und gezählte Ergebnisse folgen (Player-Snapshot, packages/luecken/src/ui/Player.tsx).
+ * Teil des Zustands, aus dem Stelle und gezählte Ergebnisse folgen (Player-Snapshot, packages/luecken/src/ui/round.ts).
  * v1 (Merici bis Schritt 2): Lückenzustand flach im Player (stepIdx, runs, recorded).
  * v2 (Kern-Player): `v: 2`, Ergebnis der Aufgabe in `result`, Zustand der Übungsansicht in `view` (view.pos {step, tries}).
  * Der Server liest beide Formen dauerhaft (pausierte Hausaufgaben leben lange).
@@ -313,7 +313,7 @@ export function dropStaleSlot(db: Db, catalog: BlockCatalog | undefined, userId:
   return dropped;
 }
 
-/** Quelle einer fertigen Runde (wie pauseSource in src/ui/pause.tsx) */
+/** Quelle einer fertigen Runde (wie pauseSource in packages/kern/src/ui/player/pause.tsx) */
 export function resultSource(input: { kind?: unknown; blockId?: unknown; worksheetId?: unknown; assignmentId?: unknown; sheetId?: unknown; entryKey?: unknown; mix?: unknown; mixEntry?: unknown }): string | null {
   const str = (value: unknown) => (typeof value === "string" && value ? value : null);
   const assignmentId = str(input.assignmentId);
