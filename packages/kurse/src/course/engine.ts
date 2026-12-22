@@ -3048,7 +3048,7 @@ function* execution(
             );
           if (tile === "~" && !bridged(task, state, { x, z }))
             fail(
-              task.available.includes("build")
+              task.available.includes("build") && task.bridges?.length
                 ? "Hier beginnt das Wasser. Baue zuerst eine Brücke („Brücke bauen“) oder lenke Nutrotto um."
                 : "Hier beginnt das Wasser. Nutrotto bleibt am Ufer. Prüfe {sein}e Blickrichtung und den nächsten Schritt.",
               "water",
