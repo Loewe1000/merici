@@ -237,6 +237,10 @@
 .blocklyToolboxCategoryIcon { display: none !important; }
 .blocklyToolboxSelected { border-radius: 4px; }
 .blocklyText { font-family: var(--font) !important; }
+/* Knopfspalte rechts (Zoom, Zentrieren, Papierkorb): deckt, damit kein Block unter den Knöpfen hervorschaut (`kompakteKnoepfe`). */
+.nut-knopfspalte { fill: var(--surface); stroke: var(--line); }
+/* Gibt es nur eine Kategorie und ist der Vorrat zu, steht darunter, wo die Blöcke sind (bei mehreren sagt es die Aufgabenansicht). */
+.blocklyToolboxCategoryGroup:has(> :only-child):not(:has(.blocklyToolboxSelected))::after { content: "↑ Tippe hier für Blöcke"; display: block; padding: 4px 8px; white-space: normal; font-size: var(--fs-xs); line-height: 1.3; font-weight: var(--fw-semi); color: var(--accent-strong); pointer-events: none; }
 
 /* ---------- breit: zwei Spalten, die Seite scrollt nicht ---------- */
 @media (min-width: 1000px) {

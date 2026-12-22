@@ -9,6 +9,8 @@ const LINKS = 12;
 const OBEN = 16;
 /** Kantenlänge der Knöpfe (Fingergröße). */
 const KNOPF = 40;
+/** Breite der Spalte am rechten Rand, die nur den Knöpfen gehört: Die Arbeitsfläche endet davor. */
+const SPALTE = KNOPF + 6;
 
 const handy = () => !!window.matchMedia?.("(max-width: 520px)").matches;
 
@@ -21,8 +23,10 @@ export function grundMass(breite: number): number {
 /** Darunter wird nicht automatisch verkleinert, lieber scrollt man. */
 export const mindestMass = () => (handy() ? 0.55 : 0.7);
 
-/** Breite des Streifens rechts, der für Knöpfe und Bildlaufleiste frei bleibt. */
-export const randRechts = () => KNOPF + Blockly.Scrollbar.scrollbarThickness + 8;
+/** Freier Rand rechts innerhalb der sichtbaren Fläche (`viewWidth`): dort liegt die senkrechte Bildlaufleiste. */
+export const randImBild = () => Blockly.Scrollbar.scrollbarThickness + 4;
+/** Derselbe Rand vom rechten Rand des ganzen Editors aus, also mit der Knopfspalte. */
+export const randRechts = () => SPALTE + randImBild();
 
 /** Umriss aller Blöcke auf dem Bildschirm (Pixel); ohne Blöcke `null`. */
 export function programmRahmen(ws: Ws) {
@@ -98,17 +102,32 @@ type Zoom = Teil & { zoomInGroup: SVGElement | null; zoomOutGroup: SVGElement | 
 type Muell = Teil & { flyout?: { position(): void } | null };
 
 /**
- * Zoom, Zentrieren und Papierkorb als schmale Spalte ganz am rechten Rand (Blockly hält 20 px Abstand und zeichnet sie weit
- * auseinander). In einem niedrigen Editor fallen zuerst die Zoomknöpfe weg; Zoomen geht dort mit zwei Fingern oder dem Mausrad.
+ * Zoom, Zentrieren und Papierkorb in einer eigenen Spalte am rechten Rand (Blockly hält 20 px Abstand und zeichnet sie weit
+ * auseinander). Die Spalte deckt, und Blockly rechnet die sichtbare Fläche ohne sie: Bildlaufleisten enden davor, und was
+ * darunter liegt, lässt sich hervorschieben. So liegt kein Knopf auf einem Block. In einem niedrigen Editor fallen zuerst die
+ * Zoomknöpfe weg; Zoomen geht dort mit zwei Fingern oder dem Mausrad.
  */
 export function kompakteKnoepfe(ws: Ws) {
   const zoom = (ws as unknown as { zoomControls_: Zoom | null }).zoomControls_;
   const muell = ws.trashcan as unknown as Muell | null;
   if (!zoom || !muell) return;
+  const metrik = ws.getMetricsManager();
+  const sichtbar = metrik.getViewMetrics.bind(metrik);
+  metrik.getViewMetrics = (inFlaechenmass?: boolean) => {
+    const sicht = sichtbar(inFlaechenmass);
+    return { ...sicht, width: sicht.width - SPALTE / (inFlaechenmass ? ws.scale : 1) };
+  };
+  // Über den Blöcken, unter den Knöpfen; ein gezogener Block liegt auf Blocklys eigener Ebene noch darüber.
+  const spalte = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  spalte.setAttribute("class", "nut-knopfspalte");
+  spalte.setAttribute("width", String(SPALTE));
+  ws.getBubbleCanvas().after(spalte);
+  if (muell.svgGroup) spalte.after(muell.svgGroup);
   const flaeche = () => {
     const rect = ws.getParentSvg().getBoundingClientRect();
-    const leiste = Blockly.Scrollbar.scrollbarThickness;
-    return { rechts: rect.width - leiste - 3, unten: rect.height - leiste - 3, hoehe: rect.height };
+    spalte.setAttribute("x", String(rect.width - SPALTE));
+    spalte.setAttribute("height", String(rect.height));
+    return { rechts: rect.width - 3, unten: rect.height - 3, hoehe: rect.height };
   };
   // Der Deckel des Papierkorbs gehört zum Bild: 47 × 60, hier auf gut 40 px Breite verkleinert.
   const MUELL = 0.86;

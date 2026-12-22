@@ -40,6 +40,7 @@ import {
   kompakteKnoepfe,
   mindestMass,
   ordneVorrat,
+  randImBild,
   randRechts,
   schliesseVorrat,
   zeigeAnfang,
@@ -170,7 +171,7 @@ function fitStartStack(ws: BlocklyTypes.WorkspaceSvg, immer: boolean) {
   if (!top) return;
   const box = top.getBoundingRectangle();
   const breite = (box.right - box.left) * ws.scale + 36;
-  const sicht = ws.getMetrics().viewWidth - randRechts();
+  const sicht = ws.getMetrics().viewWidth - randImBild();
   const zuBreit = sicht > 0 && breite > sicht;
   if (zuBreit) ws.setScale(Math.max(mindestMass(), (ws.scale * sicht) / breite));
   if (!zuBreit && !immer) return;
@@ -368,7 +369,7 @@ const BlockEditor = forwardRef<
       const y = metrics.viewHeight / 2 - (xy.y + own / 2) * scale;
       let x = ws.scrollX;
       const right = (xy.x + size.width) * scale + x;
-      const sicht = metrics.viewWidth - randRechts();
+      const sicht = metrics.viewWidth - randImBild();
       if (right > sicht) x = Math.max(x - (right - sicht) - 8, -xy.x * scale);
       // Der Startstapel bleibt am linken Rand sichtbar, wenn er in die Breite passt.
       const stack = ws.getTopBlocks(true).find((b) => b.type === "nut_start") ?? ws.getTopBlocks(true)[0];
@@ -445,6 +446,9 @@ const BlockEditor = forwardRef<
         scaleSpeed: 1.1,
       },
       trashcan: true,
+      // Zahlen und Texte werden auch auf Tablets direkt im Feld getippt. Sonst fragt Blockly dort über `dialog.prompt`,
+      // und das ist bei uns der Dialog für Variablennamen (er lehnt Zahlen ab).
+      modalInputs: false,
       move: { scrollbars: true, drag: true, wheel: true },
       sounds: false,
     });
@@ -613,11 +617,6 @@ const BlockEditor = forwardRef<
           window.setTimeout(drawerClose, 0);
         }
       }
-      // Nach dem Ablegen rückt ein Programm, das rechts hinausragt, wieder ins Bild.
-      if (event.type === Blockly.Events.BLOCK_DRAG && (event as BlocklyTypes.Events.BlockDrag).isStart === false)
-        window.requestAnimationFrame(() => {
-          if (workspace.current === ws) keepRightVisible(ws);
-        });
       // Ein eingefügter Block liegt sichtbar auf der Arbeitsfläche: der Vorrat klappt wieder ein.
       // (Eine per Dialog angelegte Definition lässt den Vorrat offen: Er zeigt gleich den neuen Aufruf.)
       if (
