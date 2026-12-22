@@ -10,6 +10,7 @@ import {
   variable,
 } from "./raketeTasksGemeinsam.ts";
 import type { Task } from "../engine.ts";
+import { ANWENDEN_NACH } from "../anwendenMapping.ts";
 
 /**
  * Zusätzliche Anwenden-Aufgaben der Rakete: Zu jedem Gartenkapitel 1 bis 11 gibt es mindestens drei
@@ -64,6 +65,11 @@ const DRIFT_STRAIGHT: RaketeRandom = {
   dodgeChance: 0,
 };
 
+/** Ausgefallene Sensoren: Das Ziel lässt sich nur aus der Eingabe erschließen. */
+const OHNE_REICHWEITE: Partial<RaketeSetup> = {
+  maxQueries: { underway: 0, docked: 0, rowsLeft: 0 },
+};
+
 /** Asteroidenkarte: Index i nennt die Spur, in der in Reihe i + 1 ein Asteroid liegt. */
 function mapSetup(width: number, start: number, map: number[]): RaketeSetup {
   const rows = map.length;
@@ -74,14 +80,27 @@ function mapSetup(width: number, start: number, map: number[]): RaketeSetup {
   );
   let lane = start;
   for (const blocked of map) if (blocked === lane) lane++;
-  return { field, lane: start, station: lane, inputs: [map] };
+  return {
+    field,
+    lane: start,
+    station: lane,
+    inputs: [map],
+    maxQueries: { asteroidAhead: 0, asteroidLeft: 0, asteroidRight: 0 },
+  };
 }
 
 /** Flugplan als Liste von Zielspuren: Reihe i + 1 fliegt die Rakete in Spur plan[i]. */
 const laneSetup = (plan: number[]): RaketeSetup => ({
-  field: fixedField(7, plan.length),
+  // Je Planreihe liegt ein Stern: Die ganze Liste zählt, nicht nur ihr Ende.
+  field: fixedField(7, plan.length).map((line, index) => {
+    const lane = plan[plan.length - 1 - index];
+    return lane === undefined
+      ? line
+      : line.slice(0, lane) + "*" + line.slice(lane + 1);
+  }),
   lane: 3,
   station: plan[plan.length - 1],
+  stars: "all",
   inputs: [plan],
 });
 
@@ -98,14 +117,16 @@ function codeSetup(plan: number[]): RaketeSetup {
   };
 }
 
+/** Drei gleiche Ketten in ungleichen Abständen; ohne Sensoren, damit nur die Funktion das Manöver zusammenfasst. */
 const ausweichmanoever: RaketeSetup = {
-  field: fixedField(3, 10, [
-    [2, 1],
-    [5, 1],
-    [8, 1],
-  ]),
+  field: fixedField(
+    3,
+    16,
+    [2, 3, 4, 8, 9, 10, 12, 13, 14].map((row) => [row, 1] as [number, number]),
+  ),
   lane: 1,
   station: 1,
+  maxQueries: { asteroidAhead: 0, asteroidLeft: 0, asteroidRight: 0 },
 };
 
 /** Wand aus Asteroiden in schrägen Ketten nach rechts oben (Start in Spur 0). */
@@ -166,7 +187,7 @@ const flugAnwenden = spec(
       subtitle: "Den Kurs vorher planen",
       description:
         "Fliege den Slalom und docke an der Station an. Das Feld ist 3 Spuren breit, die Rakete startet in Spur 0 und steigt 6 Reihen. In jeder der Reihen 1 bis 5 ist nur ein Feld frei. Die Station liegt oben wieder in Spur 0.",
-      concept: "Befehlsfolge mit laufender Zeit",
+      concept: "Befehlsfolge vorausplanen",
       difficulty: 2,
       setups: setups(corridor(3, 0, "RRFLLF")),
       available: flight,
@@ -322,7 +343,7 @@ const flugAnwenden = spec(
       title: "Der Pendelflug",
       subtitle: "Ein Muster aus vier Befehlen",
       description:
-        "Sammle die drei Sterne ein und docke an der Station an. Die Rakete startet in Spur 1 von 4 Spuren und steigt 12 Reihen. Der Kurs pendelt: nach rechts, geradeaus, nach links, geradeaus, und das 3-mal. Die Sterne liegen in Reihe 1, 5 und 9 in Spur 2. Benutze höchstens 6 Blöcke.",
+        "Die Sterne pendeln zwischen zwei Spuren durchs Asteroidenfeld. Sammle alle Sterne ein und docke an der Station an. Finde das Stück, das sich wiederholt, und benutze höchstens 6 Blöcke.",
       concept: "Feste Wiederholung eines Musters",
       difficulty: 3,
       setups: setups(
@@ -330,7 +351,7 @@ const flugAnwenden = spec(
           width: 4,
           start: 1,
           route: "RFLF".repeat(3),
-          stars: [1, 5, 9],
+          stars: [1, 3, 5, 7, 9, 11],
           density: 0.25,
           seed: 51,
         }),
@@ -346,17 +367,18 @@ const flugAnwenden = spec(
         "Setze die vier Befehle des Musters in eine Wiederholung und wähle die Zahl der Durchläufe passend zur Strecke.",
       ],
       check: {
-        prompt: "Das Muster hat 4 Befehle und läuft 3-mal. Wie viele Reihen steigt die Rakete?",
-        answer: "12 Reihen, denn jeder der 12 Befehle steigt eine Reihe.",
+        prompt: "Die Wiederholung läuft nur 2-mal. In welcher Reihe und Spur steht die Rakete dann?",
+        answer: "In Reihe 8, wieder in Spur 1.",
         distractors: [
-          "4 Reihen, denn die Wiederholung zählt als ein Durchlauf.",
-          "3 Reihen, denn nur die Zahl der Durchläufe steigt die Rakete.",
-        ],
+        "In Reihe 2, dafür in Spur 3.",
+        "In Reihe 8, aber in Spur 2.",
+      ],
         explanation:
-          "Dreimal vier Befehle sind zwölf Befehle. Jeder Befehl bringt die Rakete eine Reihe höher, auch das Geradeausfliegen.",
+          "Zweimal vier Befehle sind acht Reihen. Ein Durchlauf lenkt einmal nach rechts und einmal nach links, die Rakete ist danach wieder in Spur 1.",
         misconception: "Eine Wiederholung zählt nur als ein Schritt",
       },
       maxBlocks: 6,
+      version: 2,
       requirements: { types: ["repeat"] },
     },
     {
@@ -364,15 +386,15 @@ const flugAnwenden = spec(
       title: "Die Sternenleiter",
       subtitle: "Muster im Muster",
       description:
-        "Sammle alle Sterne ein und docke an der Station an. Die Rakete startet in Spur 0 von 3 Spuren und steigt 12 Reihen: 2-mal nach rechts, 2-mal nach links, und das Ganze 3-mal. Die Sterne liegen auf diesem Kurs in jeder zweiten Reihe. Benutze höchstens 6 Blöcke.",
+        "Die Sterne zeichnen eine Leiter, die hin und her führt. Sammle alle Sterne ein und docke an der Station an. Schaffe es mit höchstens 6 Blöcken, mit Wiederholungen in einer Wiederholung.",
       concept: "Verschachtelte Wiederholung",
       difficulty: 4,
       setups: setups(
         trail({
-          width: 3,
+          width: 4,
           start: 0,
-          route: "RRLL".repeat(3),
-          stars: [2, 4, 6, 8, 10],
+          route: "RRRFLLL".repeat(2),
+          stars: "all",
           density: 0.25,
           seed: 61,
         }),
@@ -380,26 +402,27 @@ const flugAnwenden = spec(
       available: [...flight, "repeat"],
       starter: "for _ in range(2):\n    steer_right()\n",
       solution:
-        "for _ in range(3):\n    for _ in range(2):\n        steer_right()\n    for _ in range(2):\n        steer_left()\n",
-      hint: "Das Pendeln besteht aus 3 gleichen Stücken. Was wiederholt sich innerhalb eines Stücks?",
+        "for _ in range(2):\n    for _ in range(3):\n        steer_right()\n    fly()\n    for _ in range(3):\n        steer_left()\n",
+      hint: "Die Leiter besteht aus gleichen Stücken. Was wiederholt sich innerhalb eines Stücks?",
       tips: [
-        "Wie oft kommt das Pendeln hin und her vor, und wie oft wiederholt sich darin ein Lenkbefehl?",
-        "Die äußere Wiederholung zählt die Pendelstücke, die inneren Wiederholungen die Lenkbefehle in einer Richtung.",
-        "Schreibe zuerst ein Pendelstück mit zwei inneren Wiederholungen. Setze es dann in die äußere Wiederholung.",
+        "Folge den Sternen von unten nach oben. Welches große Stück kommt mehrmals vor?",
+        "Ein Stück führt mehrmals nach rechts, einmal geradeaus und mehrmals nach links.",
+        "Außen zählst du die Stücke. Darin stehen eine Wiederholung nach rechts, ein Flug geradeaus und eine Wiederholung nach links.",
       ],
       check: {
         prompt:
-          "Außen läuft die Wiederholung 3-mal, innen 2-mal nach rechts. Wie oft wird „Nach rechts lenken“ ausgeführt?",
+          "Außen läuft die Wiederholung 2-mal, innen 3-mal nach rechts. Wie oft wird „Nach rechts lenken“ ausgeführt?",
         answer: "6-mal, denn die innere Wiederholung läuft bei jedem Außendurchlauf neu.",
         distractors: [
-          "2-mal, denn nur die innere Zahl zählt für den Befehl darin.",
-          "3-mal, denn nur die äußere Zahl zählt für den Befehl darin.",
-        ],
+        "3-mal, denn nur die innere Zahl zählt für den Befehl darin.",
+        "2-mal, denn nur die äußere Zahl zählt für den Befehl darin.",
+      ],
         explanation:
-          "Bei jedem der 3 Durchläufe der äußeren Wiederholung läuft die innere 2-mal. Der Befehl wird also 3 mal 2, also 6-mal ausgeführt.",
+          "Bei jedem der 2 Durchläufe der äußeren Wiederholung läuft die innere 3-mal. Der Befehl wird also 2 mal 3, also 6-mal ausgeführt.",
         misconception: "Bei verschachtelten Wiederholungen zählt nur eine Zahl",
       },
       maxBlocks: 6,
+      version: 2,
       requirements: { types: ["repeat"], nested: true },
     },
     {
@@ -407,7 +430,7 @@ const flugAnwenden = spec(
       title: "Das Treppenhaus",
       subtitle: "Stufen aus Stufen",
       description:
-        "Sammle alle Sterne ein und docke an der Station an. Die Rakete startet in Spur 0 von 7 Spuren und steigt 15 Reihen. Eine Stufe ist: geradeaus, nach rechts, geradeaus, nach rechts, geradeaus. Fliege die Stufe 3-mal und benutze höchstens 6 Blöcke.",
+        "Die Sterne steigen wie in einem Treppenhaus Stufe für Stufe nach oben. Sammle alle Sterne ein und docke an der Station an. Schaffe es mit höchstens 5 Blöcken, mit einer Wiederholung in der Wiederholung.",
       concept: "Verschachtelte Wiederholung mit Muster",
       difficulty: 4,
       setups: setups(
@@ -426,22 +449,23 @@ const flugAnwenden = spec(
         "for _ in range(3):\n    for _ in range(2):\n        fly()\n        steer_right()\n    fly()\n",
       hint: "In jeder Stufe wiederholt sich ein Paar aus zwei Befehlen. Danach folgt noch ein einzelner Befehl.",
       tips: [
-        "Schreibe eine Stufe auf. Welches Paar kommt darin zweimal hintereinander vor?",
-        "Das Paar gehört in eine innere Wiederholung. Der einzelne Befehl am Ende der Stufe steht danach.",
-        "Die äußere Wiederholung läuft so oft, wie die Stufe vorkommt. Darin stehen die innere Wiederholung und der Schlussbefehl.",
+        "Folge den Sternen von unten nach oben. Welches Stück des Weges kehrt gleich wieder?",
+        "Eine Stufe hat 5 Befehle und kommt 3-mal vor. Darin steht zweimal hintereinander dasselbe Paar.",
+        "Außen 3-mal: eine innere Wiederholung mit dem Paar aus Geradeausfliegen und Lenken nach rechts, danach ein einzelner Flug geradeaus.",
       ],
       check: {
-        prompt: "Eine Stufe hat 5 Befehle und kommt 3-mal vor. Wie viele Reihen sind das?",
-        answer: "15 Reihen, denn jeder der 15 Befehle steigt eine Reihe.",
+        prompt: "Die äußere Wiederholung läuft nur 2-mal. In welcher Reihe und Spur steht die Rakete dann?",
+        answer: "In Reihe 10 und in Spur 4.",
         distractors: [
-          "8 Reihen, denn die Stufe zählt nur einmal und dazu 3 Läufe.",
-          "5 Reihen, denn die Wiederholung zählt als eine Stufe.",
-        ],
+        "In Reihe 10 und in Spur 6.",
+        "In Reihe 4 und in Spur 4.",
+      ],
         explanation:
-          "Dreimal fünf Befehle sind fünfzehn Befehle. Auch beim Geradeausfliegen steigt die Rakete eine Reihe höher.",
+          "Eine Stufe hat 5 Befehle und lenkt zweimal nach rechts. Nach 2 Stufen sind das 10 Reihen und 4 Spuren.",
         misconception: "Die Zahl der Reihen hängt nur von der Zahl der Lenkbefehle ab",
       },
-      maxBlocks: 6,
+      maxBlocks: 5,
+      version: 2,
       requirements: { types: ["repeat"], nested: true },
     },
   ],
@@ -519,6 +543,7 @@ const ausweichenAnwenden = spec(
         round(DRIFT_STRAIGHT, 25),
         round(DRIFT_STRAIGHT, 64),
       ),
+      caseNames: ["Erste Strecke", "Andere Länge", "Dritte Länge"],
       available: [...flight, "underway", "while"],
       starter: "fly()\n",
       solution: "while underway():\n    fly()\n",
@@ -534,7 +559,7 @@ const ausweichenAnwenden = spec(
         answer: "Falsch, und die solange-Schleife hört auf.",
         distractors: [
           "Wahr, die Rakete fliegt dann noch eine Reihe weiter.",
-          "Wahr, die Schleife wird erst von „Station erreicht?“ beendet.",
+          "Wahr, die Schleife läuft noch einmal durch.",
         ],
         explanation:
           "Der Sensor ist wahr, solange die Station noch nicht erreicht ist. Danach ist er falsch, und die Bedingung der Schleife trifft nicht mehr zu.",
@@ -547,7 +572,7 @@ const ausweichenAnwenden = spec(
       title: "Die schräge Asteroidenwand",
       subtitle: "Ausweichen, solange etwas im Weg ist",
       description:
-        "Fliege durch die schräge Asteroidenwand und docke an der Station an. Die Rakete startet in Spur 0 von 6 Spuren, die Station liegt 12 Reihen höher. Die Asteroiden stehen in Ketten schräg nach rechts oben, jede Kette ist jedes Mal anders lang. Weiche nach rechts aus, solange voraus ein Asteroid liegt.",
+        "Fliege durch die schräge Asteroidenwand und docke an der Station an. Die Asteroiden stehen in Ketten schräg nach rechts oben, jede Kette ist jedes Mal anders lang. Weiche nach rechts aus, solange voraus ein Asteroid liegt, und nutze dafür eine Schleife in der Schleife.",
       concept: "Schleife in der Schleife: Sensor als Bedingung",
       difficulty: 3,
       setups: setups(
@@ -609,14 +634,15 @@ const ausweichenAnwenden = spec(
           "Die Bedingung wird vor jedem Durchlauf neu geprüft. Die innere Schleife weicht aus, bis der Sensor „falsch“ meldet, bei 3 Asteroiden also 3-mal.",
         misconception: "Die Zahl der Durchläufe steht vorher fest",
       },
-      requirements: { types: ["while"], authoredCases: true },
+      version: 2,
+      requirements: { types: ["while"], nested: true, authoredCases: true },
     },
     {
       id: "rakete-wachsende-stufen",
       title: "Wachsende Stufen",
       subtitle: "Die Zählvariable gibt die Stufenlänge an",
       description:
-        "Sammle alle Sterne ein und docke an der Station an. Die Rakete startet in Spur 0 von 5 Spuren. Sie fliegt 1 Reihe geradeaus und lenkt nach rechts, dann 2 Reihen geradeaus und lenkt, dann 3 Reihen, dann 4 Reihen. Nutze den „für“-Block: Seine Zählvariable gibt die Stufenlänge an.",
+        "Sammle alle Sterne ein und docke an der Station an. Die Rakete startet in Spur 0 von 5 Spuren. Sie fliegt 1 Reihe geradeaus und lenkt nach rechts, dann 2 Reihen geradeaus und lenkt, dann 3 Reihen, dann 4 Reihen. Die Zählvariable des „für“-Blocks gibt die Stufenlänge an, benutze höchstens 6 Blöcke.",
       concept: "Zählschleife: Zählvariable als Anzahl",
       difficulty: 4,
       setups: setups(
@@ -651,7 +677,9 @@ const ausweichenAnwenden = spec(
           "Die innere Wiederholung läuft so oft, wie die Zählvariable angibt. Bei i gleich 3 sind das 3 Reihen, dann folgt der Lenkbefehl.",
         misconception: "Die Zählvariable ändert nichts an der Zahl der Reihen",
       },
-      requirements: { types: ["for"] },
+      maxBlocks: 6,
+      version: 3,
+      requirements: { types: ["for"], tragend: ["for"] },
     },
     {
       id: "rakete-jede-dritte-reihe",
@@ -692,14 +720,15 @@ const ausweichenAnwenden = spec(
           "Bei 5 geteilt durch 3 passt die 3 einmal hinein, und es bleibt 2. So bekommen die Zählwerte 2, 5, 8 und 11 alle denselben Rest 2.",
         misconception: "Der Rest ist die Zahl vor dem nächsten Vielfachen",
       },
-      requirements: { types: ["for", "if"] },
+      version: 2,
+      requirements: { types: ["for", "if", "math"] },
     },
     {
       id: "rakete-bogen",
       title: "Der Bogen über die Asteroiden",
       subtitle: "Drei Abschnitte nach dem Zählwert",
       description:
-        "Fliege einen Bogen über die Asteroiden in Spur 0 und docke an der Station an. Die Rakete startet in Spur 0 von 4 Spuren und steigt 9 Reihen: 3 Reihen nach rechts, 3 Reihen geradeaus, 3 Reihen nach links. Wähle den Befehl nach dem Zählwert des „für“-Blocks.",
+        "Fliege einen Bogen über die Asteroiden in Spur 0 und docke an der Station an. Die Rakete startet in Spur 0 von 4 Spuren und steigt 9 Reihen: 3 Reihen nach rechts, 3 Reihen geradeaus, 3 Reihen nach links. Wähle den Befehl nach dem Zählwert des „für“-Blocks und benutze höchstens 7 Blöcke.",
       concept: "Zählschleife: Abschnitte nach der Zählvariablen",
       difficulty: 4,
       setups: setups(
@@ -737,26 +766,28 @@ const ausweichenAnwenden = spec(
           "Der erste Vergleich „kleiner als 3“ trifft nicht zu, also läuft der Teil nach „sonst“. Dort trifft „kleiner als 6“ zu, und die Rakete fliegt geradeaus.",
         misconception: "Alle Vergleiche laufen unabhängig voneinander",
       },
-      requirements: { types: ["for", "if"] },
+      maxBlocks: 7,
+      version: 3,
+      requirements: { types: ["for", "if"], tragend: ["for", "if"] },
     },
     {
       id: "rakete-umfliegen-funktion",
       title: "Das Ausweichmanöver",
       subtitle: "Eine eigene Funktion für ein Manöver",
       description:
-        "Docke an der Station an, ohne einen Asteroiden zu treffen. Die Rakete startet in Spur 1 von 3 Spuren und steigt 10 Reihen. In Spur 1 liegen Asteroiden in den Reihen 2, 5 und 8. Das Ausweichen geht jedes Mal gleich: Definiere dafür eine Funktion und rufe sie 3-mal auf.",
+        "Docke in Spur 1 von 3 Spuren an, 16 Reihen über dem Start; die Asteroidensensoren sind ausgefallen. In deiner Spur liegen Asteroiden in den Reihen 2 bis 4, 8 bis 10 und 12 bis 14. Definiere für das Ausweichen eine Funktion, rufe sie 3-mal auf und benutze höchstens 13 Blöcke.",
       concept: "Funktion ohne Parameter",
       difficulty: 3,
       setups: setups(ausweichmanoever),
       available: [...flight, "define", "call"],
       starter: "fly()\n",
       solution:
-        "def umfliegen():\n    steer_right()\n    steer_left()\nfly()\numfliegen()\nfly()\numfliegen()\nfly()\numfliegen()\nfly()\n",
+        "def umfliegen():\n    steer_right()\n    fly()\n    fly()\n    steer_left()\nfly()\numfliegen()\nfly()\nfly()\numfliegen()\numfliegen()\nfly()\n",
       hint: "Ein Ausweichmanöver bleibt gleich, egal bei welchem Asteroiden. Was gehört in die Funktion?",
       tips: [
-        "Wie weicht die Rakete einem einzelnen Asteroiden in ihrer Spur aus und kommt in die Spur zurück?",
+        "Wie weicht die Rakete einer Kette aus 3 Asteroiden aus und kommt in ihre Spur zurück?",
         "Alles, was bei jedem Asteroiden gleich abläuft, gehört in die Funktion. Geradeausfliegen dazwischen steht außerhalb.",
-        "Definiere die Funktion mit den zwei Lenkbefehlen. Rufe sie vor jedem der 3 Asteroiden auf.",
+        "Die Funktion lenkt nach rechts, fliegt 2 Reihen und lenkt zurück. Rufe sie vor jeder Kette auf und zähle die Reihen dazwischen.",
       ],
       check: {
         prompt: "Warum ist eine Funktion für das Ausweichmanöver besser als dreimal dieselben Blöcke?",
@@ -769,6 +800,8 @@ const ausweichenAnwenden = spec(
           "Die Funktion bündelt das Manöver unter einem Namen. Wenn es sich ändern soll, ändert man es einmal, und alle Aufrufe folgen.",
         misconception: "Eine Funktion macht den Flug schneller",
       },
+      maxBlocks: 13,
+      version: 3,
       requirements: { types: ["define", "call"], minFunctions: 1 },
     },
     {
@@ -776,7 +809,7 @@ const ausweichenAnwenden = spec(
       title: "Spurwechsel mit Parameter",
       subtitle: "Eine Funktion, die die Zahl der Spuren kennt",
       description:
-        "Docke an der Station in Spur 5 an. Die Rakete startet in Spur 0 von 6 Spuren und steigt 8 Reihen: erst 2 Spuren nach rechts wechseln, dann 2 Reihen geradeaus, dann 3 Spuren nach rechts, dann 1 Reihe geradeaus. Definiere eine Funktion, die die Zahl der Spuren als Parameter bekommt.",
+        "Docke an der Station in Spur 5 an. Die Rakete startet in Spur 0: erst 2 Spuren nach rechts wechseln, dann 2 Reihen geradeaus, dann 3 Spuren nach rechts, dann 1 Reihe geradeaus. Definiere eine Funktion, die die Zahl der Spuren als Parameter bekommt, und benutze höchstens 8 Blöcke.",
       concept: "Funktion mit Parameter",
       difficulty: 4,
       setups: setups(
@@ -809,6 +842,8 @@ const ausweichenAnwenden = spec(
           "Bei jedem Aufruf bekommt der Parameter den Wert, der in der Klammer steht. So lenkt dieselbe Funktion bei 2 zweimal und bei 3 dreimal.",
         misconception: "Ein Parameter behält den Wert des ersten Aufrufs",
       },
+      maxBlocks: 8,
+      version: 2,
       requirements: {
         types: ["define", "call"],
         parameter: true,
@@ -820,18 +855,21 @@ const ausweichenAnwenden = spec(
       title: "Abstand zur Stationsspur",
       subtitle: "Eine Funktion gibt ein Ergebnis zurück",
       description:
-        "Docke an der Station in Spur 4 an. Die Rakete startet in Spur 1 von 6 Spuren und steigt 8 Reihen. Definiere eine Funktion, die zu einer Zielspur ausrechnet, wie viele Spuren die Rakete noch entfernt ist, und das Ergebnis zurückgibt. Lenke so oft nach rechts und fliege dann geradeaus.",
+        "Docke an der Station in Spur 4 an, die Startspur ist jedes Mal anders. Definiere eine Funktion, die zu einer Zielspur ausrechnet, wie viele Spuren die Rakete noch entfernt ist, und das Ergebnis zurückgibt. Frage die Spur der Rakete nur einmal ab, lenke so oft nach rechts und fliege dann zur Station.",
       concept: "Funktion mit Rückgabe",
       difficulty: 4,
       setups: setups(
-        trail({
-          width: 6,
-          start: 1,
-          route: "RRRFFFFF",
-          density: 0.25,
-          seed: 121,
-        }),
+        freeField(6, 8, 1, 4, { maxQueries: { lane: 1 } }),
+        freeField(6, 8, 0, 4, { maxQueries: { lane: 1 } }),
+        freeField(6, 8, 2, 4, { maxQueries: { lane: 1 } }),
+        freeField(6, 8, 3, 4, { maxQueries: { lane: 1 } }),
       ),
+      caseNames: [
+        "Start in Spur 1",
+        "Start in Spur 0",
+        "Start in Spur 2",
+        "Start in Spur 3",
+      ],
       available: [
         ...flight,
         "lane",
@@ -847,37 +885,42 @@ const ausweichenAnwenden = spec(
         "def abstand(ziel):\n    return ziel - lane()\nfor _ in range(abstand(4)):\n    steer_right()\nwhile underway():\n    fly()\n",
       hint: "Das Ergebnis der Funktion sagt, wie oft die Rakete lenken muss. Wie rechnest du es aus Zielspur und Spur der Rakete?",
       tips: [
-        "Wie viele Spuren liegen zwischen Spur 1 und Spur 4? Wie rechnest du das aus?",
+        "Die Startspur ist jedes Mal anders. Wie rechnest du aus, wie viele Spuren bis Spur 4 fehlen?",
         "Die Funktion bekommt die Zielspur und gibt eine Zahl zurück. Mit „Ergebnis von“ benutzt du die Zahl als Anzahl.",
         "Setze „gib zurück“ an das Ende der Funktion. Das Ergebnis steht als Zahl in der Wiederholung vor dem Lenken.",
       ],
       check: {
         prompt:
-          "Die Funktion gibt „Zielspur minus Spur der Rakete“ zurück. Was liefert sie bei Spur 1 und Ziel 4?",
-        answer: "Die Zahl 3, und die Rakete lenkt 3-mal nach rechts.",
+          "Die Funktion gibt „Zielspur minus Spur der Rakete“ zurück. Was liefert sie bei Spur 2 und Ziel 4?",
+        answer: "Die Zahl 2, denn bis zur Spur 4 fehlen zwei Spuren.",
         distractors: [
-          "Die Zahl 4, denn die Zielspur ist immer das Ergebnis.",
-          "Die Zahl 1, denn die Rakete startet in Spur 1.",
-        ],
+        "Die Zahl 4, denn die Zielspur ist immer das Ergebnis.",
+        "Die Zahl 6, denn Spur und Ziel werden zusammengezählt.",
+      ],
         explanation:
-          "Das Ergebnis ist 4 minus 1, also 3. Mit „gib zurück“ liefert die Funktion diese Zahl an die Stelle, an der sie aufgerufen wird.",
+          "Das Ergebnis ist 4 minus 2, also 2. Mit „gib zurück“ liefert die Funktion diese Zahl an die Stelle, an der sie aufgerufen wird.",
         misconception: "Die Funktion gibt immer ihren Parameter zurück",
       },
-      requirements: { types: ["define", "return"], parameter: true },
+      version: 3,
+      requirements: {
+        types: ["define", "return", "math"],
+        parameter: true,
+        authoredCases: true,
+      },
     },
     {
       id: "rakete-reihen-funk",
       title: "Die Reihen per Funk",
       subtitle: "Eine Zahl aus der Eingabe",
       description:
-        "Die Station funkt, wie viele Reihen die Rakete steigen muss. Lies die Zahl mit „nächste Eingabe“ und fliege so viele Reihen geradeaus bis zur Station. Das Feld ist frei und 3 Spuren breit, die Rakete startet in Spur 1, die Station liegt in Spur 1. Die Zahl ist jedes Mal anders (3 bis 11).",
+        "Die Sensoren sind ausgefallen, deshalb funkt die Station, wie viele Reihen die Rakete steigen muss. Lies die Zahl mit „nächste Eingabe“ und fliege so viele Reihen geradeaus bis zur Station. Die Zahl ist jedes Mal anders (3 bis 11).",
       concept: "Eingabe als Anzahl der Wiederholungen",
       difficulty: 2,
       setups: setups(
-        freeField(3, 5, 1, 1, { inputs: [5] }),
-        freeField(3, 8, 1, 1, { inputs: [8] }),
-        freeField(3, 3, 1, 1, { inputs: [3] }),
-        freeField(3, 11, 1, 1, { inputs: [11] }),
+        freeField(3, 5, 1, 1, { inputs: [5], ...OHNE_REICHWEITE }),
+        freeField(3, 8, 1, 1, { inputs: [8], ...OHNE_REICHWEITE }),
+        freeField(3, 3, 1, 1, { inputs: [3], ...OHNE_REICHWEITE }),
+        freeField(3, 11, 1, 1, { inputs: [11], ...OHNE_REICHWEITE }),
       ),
       caseNames: ["5 Reihen", "8 Reihen", "3 Reihen", "11 Reihen"],
       available: [...flight, "read", "repeat"],
@@ -900,7 +943,8 @@ const ausweichenAnwenden = spec(
           "Die Wiederholung liest die Zahl einmal und läuft dann genau so oft. Bei 6 fliegt die Rakete 6 Reihen und steht an der Station.",
         misconception: "Die Eingabe legt nur fest, wie oft gelesen wird",
       },
-      requirements: { types: ["repeat"], authoredCases: true },
+      version: 2,
+      requirements: { authoredCases: true },
     },
     {
       id: "rakete-zielspur-funk",
@@ -1022,7 +1066,7 @@ const ausweichenAnwenden = spec(
       title: "Der Flugplan als Liste",
       subtitle: "Zu jeder Reihe eine Zielspur",
       description:
-        "Die Station funkt einen Flugplan als Liste: Der Eintrag mit Index 0 ist die Spur, in der die Rakete nach der ersten Reihe fliegt, Index 1 gehört zur zweiten Reihe, und so weiter. Lies die Liste mit „nächste Eingabe“ und fliege den Plan. Die Rakete startet in Spur 3 von 7 Spuren. Die Liste hat 5 bis 7 Einträge.",
+        "Die Station funkt einen Flugplan als Liste: Der Eintrag mit Index 0 ist die Spur, in der die Rakete nach der ersten Reihe fliegt, Index 1 gehört zur zweiten Reihe, und so weiter. Lies die Liste mit „nächste Eingabe“ und fliege den Plan, denn auf ihm liegen Sterne, die du alle brauchst. Die Rakete startet in Spur 3 von 7 Spuren. Die Liste hat 5 bis 7 Einträge.",
       concept: "Liste lesen und Eintrag für Eintrag auswerten",
       difficulty: 4,
       setups: setups(
@@ -1061,14 +1105,15 @@ const ausweichenAnwenden = spec(
           "Die Indizes zählen ab 0: Index 0 ist der erste Eintrag, Index 1 der zweite und Index 2 der dritte, also Spur 5.",
         misconception: "Der Index einer Liste beginnt bei 1",
       },
-      requirements: { types: ["for"], authoredCases: true },
+      version: 2,
+      requirements: { types: ["if"], authoredCases: true },
     },
     {
       id: "rakete-asteroidenkarte-liste",
       title: "Die Asteroidenkarte",
       subtitle: "Eine Liste sagt, wo es gefährlich wird",
       description:
-        "Die Station funkt eine Asteroidenkarte als Liste: Der Eintrag mit Index 0 ist die Spur, in der in Reihe 1 ein Asteroid liegt, Index 1 gehört zu Reihe 2, und so weiter. Lies die Liste mit „nächste Eingabe“. Weiche nach rechts aus, wenn der Asteroid in deiner Spur liegt, sonst fliege geradeaus. Start in Spur 0 von 5 Spuren, die Liste hat 6 oder 7 Einträge.",
+        "Die Sensoren sind ausgefallen, deshalb funkt die Station eine Asteroidenkarte als Liste: Der Eintrag mit Index 0 nennt die Spur des Asteroiden in Reihe 1, Index 1 gehört zu Reihe 2 und so weiter. Lies die Liste mit „nächste Eingabe“. Weiche nach rechts aus, wenn der Asteroid in deiner Spur liegt, sonst fliege geradeaus.",
       concept: "Liste als Karte: Eintrag mit der eigenen Spur vergleichen",
       difficulty: 4,
       setups: setups(
@@ -1109,7 +1154,8 @@ const ausweichenAnwenden = spec(
           "Der erste Eintrag ist 0 und stimmt mit der Spur der Rakete überein. Der Asteroid liegt also voraus, und sie weicht nach rechts aus.",
         misconception: "Ein Eintrag der Liste hat nichts mit dem Flug zu tun",
       },
-      requirements: { types: ["for", "if"], authoredCases: true },
+      version: 2,
+      requirements: { types: ["if"], authoredCases: true },
     },
     {
       id: "rakete-lenkbilanz-liste",
@@ -1122,13 +1168,13 @@ const ausweichenAnwenden = spec(
       setups: setups(
         codeSetup([0, 1, 1, 0, 2, 0]),
         codeSetup([2, 2, 0, 1, 0, 0, 1]),
-        codeSetup([0, 0, 0, 0, 0, 0, 0, 0]),
+        codeSetup([0, 0, 0, 1, 0, 0, 0, 0]),
         codeSetup([1, 2, 1, 2, 1, 2, 0, 0]),
       ),
       caseNames: [
         "Drei Lenkungen",
         "Vier Lenkungen",
-        "Nur geradeaus",
+        "Eine Lenkung",
         "Sechs Lenkungen",
       ],
       available: [
@@ -1163,11 +1209,29 @@ const ausweichenAnwenden = spec(
           "Der Zähler steigt bei 1 (rechts) und bei 2 (links) um 1, bei 0 bleibt er stehen. Bei [1, 0, 2] zeigt er am Ende 2.",
         misconception: "Jeder Listeneintrag zählt als Lenkung",
       },
-      requirements: { types: ["for", "write"], authoredCases: true },
+      version: 2,
+      requirements: { types: ["write"], authoredCases: true },
     },
   ],
   "welt-rakete-ausweichen",
 );
+
+/**
+ * Reihenfolge im Kurs: In den beiden Anwenden-Kapiteln folgen die Aufgaben den Gartenkapiteln,
+ * die übrigen Kapitel bleiben, wie sie sind.
+ */
+export function raketeKursfolge(tasks: Task[]): Task[] {
+  const kapitel = [...new Set(tasks.map((task) => task.chapterId))];
+  // Halber Schritt: Die reine solange-Schleife kommt vor der mit Bedingung.
+  const rang = (task: Task) =>
+    (ANWENDEN_NACH[task.id] ?? 0) -
+    (task.id === "rakete-geradeaus-solange" ? 0.5 : 0);
+  return kapitel.flatMap((id) =>
+    tasks
+      .filter((task) => task.chapterId === id)
+      .sort((a, b) => rang(a) - rang(b)),
+  );
+}
 
 /**
  * Anwenden-Aufgaben der Rakete zu den Gartenkapiteln: nach Kapitel geordnet. Variable Welt haben
@@ -1178,7 +1242,6 @@ export const raketeAnwendenTasks: Task[] = [
   ...variable(ausweichenAnwenden, [
     "rakete-umfliegen-funktion",
     "rakete-spurwechsel-funktion",
-    "rakete-spurabstand-ergebnis",
     "rakete-wachsende-stufen",
     "rakete-jede-dritte-reihe",
     "rakete-bogen",

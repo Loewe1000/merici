@@ -20,6 +20,21 @@ const ROCKET_Y = 0.55;
 /** Höhe der Rakete im Bild (−1 unten … 1 oben). */
 const ROCKET_SCREEN_Y = -0.42;
 
+/** Kleinste Kantenlänge eines Nummernschilds auf dem Bildschirm (die Ziffer füllt gut die Hälfte). */
+const LABEL_PIXELS = 24;
+
+/** Vergrößerung eines Nummernschilds der Kantenlänge `size`, wenn eine Feldbreite `unit` Pixel misst. */
+export function labelScale(unit: number, size: number, limit: number): number {
+  if (!(unit > 0)) return 1;
+  return Math.min(limit, Math.max(1, LABEL_PIXELS / (size * unit)));
+}
+
+/** Jede wievielte Reihe in der Übersicht beschriftet wird, damit sich die Nummern nicht berühren. */
+export function labelStep(unit: number): number {
+  if (!(unit > 0)) return 1;
+  return Math.max(1, Math.ceil(17 / unit));
+}
+
 /** Kamera als Versatz zum Blickpunkt: Position = Ziel + offset, `ahead` Reihen vor der Rakete. */
 export interface Rig {
   offset: THREE.Vector3;
@@ -93,16 +108,16 @@ export function chaseRig(aspect: number, lanes: number): Rig {
  */
 export function overviewRig(aspect: number, lanes: number, top: number): Rig {
   const safeAspect = Math.max(0.2, aspect);
-  // Eng ums Spielfeld: Reihennummern links, Spurnummern unten, oben nur die Andockwand (Wohnmodul und
-  // Solarflügel dürfen abgeschnitten sein).
+  // Eng ums Spielfeld: Reihennummern links, Spurnummern unten, oben nur der Fuß der Andockwand (Wohnmodul
+  // und Solarflügel dürfen abgeschnitten sein).
   // x relativ zur Spurenmitte, symmetrisch (Reihennummern liegen links bei −(lanes/2 + 1.2)).
   const left = -(lanes / 2 + 1.2);
   const right = lanes / 2 + 1.2;
   const points = [
     [left, 0, 1.5],
     [right, 0, 1.5],
-    [left, 1.4, -top - 1.15],
-    [right, 1.4, -top - 1.15],
+    [left, 0.8, -top - 1.05],
+    [right, 0.8, -top - 1.05],
   ];
   // Das Feld liegt um die Mitte der Strecke; der Blickpunkt ist dort.
   const middle = -(top / 2) + 0.2;
@@ -130,7 +145,7 @@ export function overviewRig(aspect: number, lanes: number, top: number): Rig {
     if (
       points.every((p) => {
         const v = project(camera, p[0], p[1], p[2]);
-        return Math.abs(v.x) <= 0.95 && Math.abs(v.y) <= 0.95;
+        return Math.abs(v.x) <= 0.95 && Math.abs(v.y) <= 0.97;
       })
     )
       break;

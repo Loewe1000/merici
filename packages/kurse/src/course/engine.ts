@@ -3811,22 +3811,32 @@ function parameterChangesEffects(
   program: Program,
   evidence: RuntimeEvidence,
 ): boolean {
-  // A pure function counts when an executed return computes its value from a parameter.
-  for (const definition of evidence.parameterFunctions)
-    if (
-      definition.type === "define" &&
-      allNodes(definition.body).some(
-        (node) =>
-          node.type === "return" &&
-          evidence.executed.has(node) &&
-          definition.params.some((name) =>
-            JSON.stringify(node.value ?? null).includes(
-              `{"kind":"var","name":${JSON.stringify(name)}}`,
-            ),
-          ),
-      )
-    )
+  // A pure function counts when an executed return computes its value from a parameter,
+  // directly or through variables set from it in the body.
+  const uses = (value: unknown, names: ReadonlySet<string>) => {
+    const text = JSON.stringify(value ?? null);
+    return [...names].some((name) =>
+      text.includes(`{"kind":"var","name":${JSON.stringify(name)}}`),
+    );
+  };
+  for (const definition of evidence.parameterFunctions) {
+    if (definition.type !== "define") continue;
+    const nodes = allNodes(definition.body).filter((node) =>
+      evidence.executed.has(node),
+    );
+    const derived = new Set(definition.params);
+    for (let size = 0; size !== derived.size; ) {
+      size = derived.size;
+      for (const node of nodes)
+        if (
+          (node.type === "set" || node.type === "change") &&
+          uses(node.value, derived)
+        )
+          derived.add(node.name);
+    }
+    if (nodes.some((node) => node.type === "return" && uses(node.value, derived)))
       return true;
+  }
   const alter = (value: Value): Value =>
     typeof value === "number"
       ? value === 0
@@ -4462,7 +4472,7 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
     (!evidence.nested || !nestedContributes(task, program, evidence))
   )
     requirements.push(
-      "Die innere und äußere Schleife müssen beide mehrfach Wege oder Ernteabschnitte ausführen und beim Lösen der Aufgabe helfen; zwei 1-mal-Hüllen oder zusätzliche Drehungsrunden zählen nicht.",
+      "Setze eine Schleife in eine andere. Beide müssen mehrmals laufen und beim Lösen helfen.",
     );
   if (rules?.recursive && !evidence.recursive)
     requirements.push(

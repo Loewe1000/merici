@@ -627,7 +627,7 @@ test("course rubric rejects unused parameter assignments and 1-by-1 nesting disg
   const result = evaluateProgram(nestedTask, disguised);
   assert.equal(result.passed, result.total);
   assert.equal(result.status, "error");
-  assert.ok(result.requirements.some((message) => message.includes("1-mal-Hüllen")));
+  assert.ok(result.requirements.some((message) => message.includes("Schleife in eine andere")));
 });
 
 test("actual parameter-driven output counts; overwriting it or reading it in dead branches does not", () => {

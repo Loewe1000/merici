@@ -121,10 +121,10 @@ const flugTasks = worldTasks("rakete", "welt-rakete", [
   {
     id: "rakete-kurs-planen",
     title: "Kurs durch das Feld",
-    subtitle: "Planen, solange die Rakete steigt",
+    subtitle: "Vorausplanen, Reihe für Reihe",
     description:
-      "Das Feld ist voller Asteroiden und die Zeit läuft mit. Plane den Kurs von unten nach oben so, dass kein Asteroid im Weg liegt. Sammle beide Sterne ein und docke an der Station in Spur 2 an.",
-    concept: "Befehlsfolge mit laufender Zeit",
+      "Das Feld ist voller Asteroiden. Plane den Kurs von unten nach oben so, dass kein Asteroid im Weg liegt. Sammle beide Sterne ein und docke an der Station in Spur 2 an.",
+    concept: "Befehlsfolge vorausplanen",
     difficulty: 2,
     setups: setups({
       field: [
@@ -154,15 +154,15 @@ const flugTasks = worldTasks("rakete", "welt-rakete", [
     ],
     check: {
       prompt:
-        "Du lenkst in Reihe 3 nach links. In welcher Reihe ist die Rakete danach?",
-      answer: "In Reihe 4, denn auch das Lenken bringt sie eine Reihe höher.",
+        "Vor dir liegt in Reihe 4 ein Asteroid. Welcher Befehl muss spätestens lenken?",
+      answer: "Der 4. Befehl, denn er führt in Reihe 4.",
       distractors: [
-        "In Reihe 3, denn beim Lenken bleibt sie in ihrer Reihe stehen.",
-        "In Reihe 2, denn beim Lenken weicht sie ein Stück zurück.",
+        "Der 5. Befehl, denn er beginnt in Reihe 4.",
+        "Der 3. Befehl, denn Reihe 0 zählt mit.",
       ],
       explanation:
-        "Jeder Flugbefehl bringt die Rakete eine Reihe höher, auch das Geradeausfliegen. Ein Stillstand ist nicht möglich, also muss der Kurs vorher geplant werden.",
-      misconception: "Lenken bringt die Rakete nicht weiter nach oben",
+        "Die Startreihe ist Reihe 0, der 4. Befehl führt also in Reihe 4. Spätestens er muss die Rakete in eine freie Spur bringen.",
+      misconception: "Man kann noch ausweichen, wenn man schon in der Reihe ist",
     },
   },
   {
@@ -203,17 +203,17 @@ const flugTasks = worldTasks("rakete", "welt-rakete", [
     ],
     check: {
       prompt:
-        "Die Rakete meldet einen Zusammenstoß in Reihe 3. Welcher Befehl ist der Verdächtige?",
-      answer: "Der dritte Befehl, denn er bringt die Rakete in Reihe 3.",
+        "Die Rakete meldet einen Zusammenstoß in Reihe 5. Wo kann der falsche Befehl stehen?",
+      answer: "Im 5. Befehl oder in einem davor.",
       distractors: [
-        "Der vierte Befehl, denn die Rakete prallt erst beim Verlassen von Reihe 3 ab.",
-        "Der zweite Befehl, denn die Startreihe zählt als Reihe 1.",
+        "Nur im 5. Befehl, sonst nirgends.",
+        "Erst in einem Befehl nach dem 5.",
       ],
       explanation:
-        "Die Startreihe ist Reihe 0. Der erste Befehl führt in Reihe 1, der zweite in Reihe 2 und der dritte in Reihe 3. Der Fehler steckt also im dritten Befehl.",
-      misconception:
-        "Die Nummer des Befehls und die Reihe passen nicht zusammen",
+        "Beim 5. Befehl stößt die Rakete an. Falsch sein kann aber auch ein früherer Befehl, der sie in die falsche Spur gebracht hat.",
+      misconception: "Der falsche Befehl ist immer der beim Zusammenstoß",
     },
+    requirements: { editLimit: 1 },
   },
   {
     id: "rakete-lange-gerade",
@@ -255,7 +255,7 @@ const flugTasks = worldTasks("rakete", "welt-rakete", [
     title: "Die Sternenspur",
     subtitle: "Ein Muster, das sich wiederholt",
     description:
-      "Ein Sternenschwarm zieht sich im Zickzack durchs Feld: einen Stern nach rechts, den nächsten wieder links, immer im Wechsel. Sammle alle Sterne ein. Du darfst nur wenige Blöcke verwenden, finde das Muster und wiederhole es.",
+      "Ein Sternenschwarm zieht sich im Zickzack durchs Feld, immer abwechselnd nach rechts und nach links. Sammle alle Sterne ein und docke oben an der Station an. Finde das Muster und wiederhole es, denn du darfst nur wenige Blöcke verwenden.",
     concept: "Feste Wiederholung eines Musters",
     difficulty: 3,
     setups: setups(starTrail(5, 1, "RLRLRLRLRL", 3)),
@@ -288,7 +288,7 @@ const flugTasks = worldTasks("rakete", "welt-rakete", [
     title: "Die Sternenwelle",
     subtitle: "Eine Wiederholung in der Wiederholung",
     description:
-      "Die Sterne schwingen in einer Welle: dreimal nach rechts, dreimal nach links, und das Ganze noch einmal. Neu: Eine Wiederholung darf in einer anderen Wiederholung stehen (verschachteln). Mit nur sieben Blöcken geht es, wenn du Muster in Muster verschachtelst. Sammle alle Sterne ein.",
+      "Die Sterne schwingen in einer Welle: dreimal nach rechts, dreimal nach links, und das Ganze noch einmal. Sammle alle Sterne ein und docke an der Station an. Schaffe es mit höchstens fünf Blöcken, indem du eine Wiederholung in eine andere setzt.",
     concept: "Verschachtelte Wiederholung",
     difficulty: 4,
     setups: setups(
@@ -323,7 +323,7 @@ const flugTasks = worldTasks("rakete", "welt-rakete", [
       misconception:
         "Verschachtelte Wiederholungen ändern die Fluggeschwindigkeit",
     },
-    maxBlocks: 7,
+    maxBlocks: 5,
     requirements: { types: ["repeat"], nested: true },
   },
   {
@@ -454,10 +454,10 @@ export const raketeFlugTasks = revise(flugTasks, {
   "rakete-erster-flug": { version: 2 },
   "rakete-lenken": { version: 2 },
   "rakete-kurs-planen": { version: 2 },
-  "rakete-fehler-im-kurs": { version: 2 },
+  "rakete-fehler-im-kurs": { version: 3 },
   "rakete-lange-gerade": { version: 2 },
   "rakete-sternenzickzack": { version: 2 },
-  "rakete-sternenwelle": { version: 2 },
+  "rakete-sternenwelle": { version: 3 },
   "rakete-treppe": { version: 2 },
   "rakete-schleifenfehler": { version: 2 },
   "rakete-doppelmuster": { version: 2 },

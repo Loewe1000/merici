@@ -10,7 +10,7 @@ export const ANWENDEN_ARCHIV_IDS: ReadonlySet<string> = new Set([
   "rakete-schleifenfehler",
   "rakete-doppelmuster",
   "rakete-ausweichen-fehlersuche",
-  "rakete-spur-merken",
+  "rakete-links-oder-rechts",
   "rakete-lenkungen-zaehlen",
   "rakete-funkpeilung",
   "turtle-haus",

@@ -193,8 +193,8 @@ const WRONG: Record<string, string[]> = {
     loop(9, "fly()"),
   ],
   "rakete-umfliegen-funktion": [
-    "fly()\nfly()\nfly()\nfly()\nfly()\nfly()\nfly()\nfly()\nfly()\nfly()\n",
-    "def umfliegen():\n    steer_right()\n    steer_left()\numfliegen()\nfly()\numfliegen()\nfly()\numfliegen()\nfly()\nfly()\n",
+    "def f():\n    fly()\nfor _ in range(3):\n    fly()\n    steer_right()\n    fly()\n    fly()\n    steer_left()\nf()\n",
+    "def f():\n    fly()\nf()\nwhile underway():\n    if asteroid_ahead():\n        steer_right()\n        fly()\n        fly()\n        steer_left()\n    else:\n        fly()\n",
   ],
   "rakete-spurwechsel-funktion": [
     "def rechts(n):\n    for _ in range(n):\n        steer_right()\nrechts(2)\nfly()\nfly()\nrechts(3)\n",
@@ -203,6 +203,7 @@ const WRONG: Record<string, string[]> = {
   "rakete-spurabstand-ergebnis": [
     "def abstand(ziel):\n    return lane() - ziel\nfor _ in range(abstand(4)):\n    steer_right()\nwhile underway():\n    fly()\n",
     "def abstand(ziel):\n    return ziel\nfor _ in range(abstand(4)):\n    steer_right()\nwhile underway():\n    fly()\n",
+    "def abstand(ziel):\n    return ziel\nwhile lane() < abstand(4):\n    steer_right()\nwhile underway():\n    fly()\n",
   ],
   "rakete-reihen-funk": [loop(5, "fly()"), loop(8, "fly()"), loop(11, "fly()")],
   "rakete-zielspur-funk": [
@@ -240,6 +241,23 @@ test("typische Fehlprogramme scheitern in mindestens einer Runde jeder Aufgabe",
   for (const [id, programs] of Object.entries(WRONG))
     for (const source of programs)
       assert.doesNotThrow(() => fromCode(source, "python", { ...byId(id), available: [...byId(id).available, ...LANGUAGE] }), id);
+});
+
+test("Abschrift in einer Schleife mit „wenn“ scheitert am Blocklimit", () => {
+  const copy = (id: string, head: string, commands: string[]) => {
+    const source = head + commands.map((c) => `        ${c}()\n`).join("");
+    assert.throws(() => fromCode(source, "python", byId(id)), /Blöcke/, id);
+  };
+  copy("rakete-wachsende-stufen", "for i in range(1, 5):\n    if i == 1:\n",
+    [1, 2, 3, 4].flatMap((n) => [...Array<string>(n).fill("fly"), "steer_right"]));
+  copy("rakete-bogen", "for i in range(9):\n    if i == 0:\n",
+    ["steer_right", "fly", "steer_left"].flatMap((c) => [c, c, c]));
+  const manoever = ["steer_right", "fly", "fly", "steer_left"];
+  const written = ["fly", ...manoever, "fly", "fly", ...manoever, ...manoever, "fly"];
+  assert.throws(
+    () => fromCode("def f():\n    fly()\nf()\n" + written.map((c) => `${c}()\n`).join(""), "python", byId("rakete-umfliegen-funktion")),
+    /Blöcke/,
+  );
 });
 
 test("Mutanten: jede veränderte Zahl und jede gestrichene Zeile der Referenz scheitert", () => {

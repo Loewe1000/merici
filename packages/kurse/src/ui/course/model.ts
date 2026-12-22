@@ -14,7 +14,7 @@ export interface WorldMeta { title: string; tagline: string; image: string }
 
 const META: Record<string, WorldMeta> = {
   garten: { title: "Nutrottos Garten", tagline: "Der Hauptkurs: vom ersten Befehl bis zu Listen.", image: "garten" },
-  rakete: { title: "Raketenflug", tagline: "Die Rakete steigt von allein, du lenkst sie durchs Asteroidenfeld zur Station.", image: "rakete" },
+  rakete: { title: "Raketenflug", tagline: "Mit jedem Befehl steigt die Rakete eine Reihe. Plane ihren Weg durchs Asteroidenfeld zur Station.", image: "rakete" },
   turtle: { title: "Zeichenschildkröte", tagline: "Eine Schildkröte zieht mit dem Stift Linien: Figuren aus Strecken und Winkeln.", image: "turtle" },
   pixel: { title: "Malroboter", tagline: "Ein Roboter malt Muster und Diagramme auf eine Leinwand aus Feldern.", image: "pixel" },
   musik: { title: "Musikwerkstatt", tagline: "Nutrottos Spieluhr: Setze Töne und Trommelschläge auf die Notenrolle und spiele eine Melodie.", image: "musik" },

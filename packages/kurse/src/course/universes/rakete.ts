@@ -155,6 +155,7 @@ export interface RaketeState {
 /** Wie Meldungen einen begrenzten Sensor nennen. */
 const QUERY_NOUN: Record<string, string> = {
   stationLane: "die Spur der Station",
+  lane: "die Spur der Rakete",
 };
 
 export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -181,7 +182,7 @@ export const rakete: Universe<RaketeState, RaketeSetup> = {
   id: "rakete",
   title: "Raketenflug",
   tagline:
-    "Die Rakete steigt von allein. Du lenkst sie durchs Asteroidenfeld zur Station.",
+    "Mit jedem Befehl steigt die Rakete eine Reihe. Plane ihren Weg durchs Asteroidenfeld zur Station.",
   colour: "#5b4fc4",
   commands: [
     {
@@ -374,7 +375,13 @@ export const rakete: Universe<RaketeState, RaketeSetup> = {
     const errors: string[] = [];
     for (const [name, limit] of Object.entries(setup.maxQueries ?? {})) {
       const used = state.queries?.[name] ?? 0;
-      if (used > limit)
+      if (used > limit && limit === 0) {
+        const ausgefallen =
+          setup.inputs
+            ? "Die Sensoren sind hier ausgefallen. Nutze die Werte aus der Eingabe."
+            : "Die Sensoren sind hier ausgefallen. Plane den Weg nach den Reihen aus dem Text.";
+        if (!errors.includes(ausgefallen)) errors.push(ausgefallen);
+      } else if (used > limit)
         errors.push(
           `Du hast ${QUERY_NOUN[name] ?? "den Sensor"} ${used}-mal abgefragt. Frage ${limit === 1 ? "sie einmal" : `sie höchstens ${limit}-mal`} ab und merke dir den Wert.`,
         );
