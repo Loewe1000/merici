@@ -177,8 +177,10 @@ export function erwarteteMeldung(setup: KitzSetup): Value[] | null {
       return warm().map(([s]) => s);
     case "liste":
       return [warm().map(([s]) => s)];
-    case "messungen":
-      return [quadratMitten(setup).length + 9 * warm().length];
+    case "messungen": {
+      const n = quadratMitten(setup).length + 9 * warm().length;
+      return [n, setup.spalten * setup.reihen - n];
+    }
   }
 }
 
@@ -257,9 +259,11 @@ const ZUFALL: Record<KitzZufall, (g: Wurf, u: KitzSetup) => Partial<KitzSetup>> 
   max: (g) => ({ ...szene(g, 8, 3, g(0, 1), 3), kameraversatz: g(-8, 4) }),
   stelle: (g) => ({ ...szene(g, 8, 3, 1, 3), kameraversatz: g(-10, 6) }),
   umkehr: (g) => {
+    const spalten = g(5, 10);
     const paare = g(1, 3);
     const reihen = 2 * paare;
-    return { akku: 16 * paare + reihen - 2 + g(1, 8), pflichtReihen: reihen, ...szene(g, 8, reihen, 2, 2) };
+    const akku = 2 * spalten * paare + 2 * paare - 2 + g(1, 8);
+    return { spalten, akku, pflichtReihen: reihen, ...szene(g, spalten, reihen, 2, 2) };
   },
   passt: (g) => {
     const spalten = g(5, 9);
@@ -312,7 +316,8 @@ const ZUFALL: Record<KitzZufall, (g: Wurf, u: KitzSetup) => Partial<KitzSetup>> 
       salz: g(1, 97),
     };
   },
-  einsatz: (g) => quadratSzene(g, 15, 9, g(1, 2), 4),
+  // Im Einsatz (ohne Bericht) bis zu drei Kitze: Feste Variablen statt Listen reichen dann nicht.
+  einsatz: (g, u) => quadratSzene(g, 15, 9, g(1, u.bericht ? 2 : 3), 4),
   rand: (g) => {
     const [spalten, reihen] = [[16, 10], [16, 11], [17, 11]][g(0, 2)];
     return { spalten, reihen, ...szene(g, spalten, reihen, 1, 3) };
@@ -390,11 +395,20 @@ export const kitz: Universe<KitzState, KitzSetup> = {
             "rand",
           );
         const kosten = (Math.abs(spalte - state.spalte) + Math.abs(reihe - state.reihe)) * (state.hoch ? 1 : (setup.tiefkosten ?? 1));
-        if (kosten > state.akku)
+        if (kosten > state.akku) {
+          // Heimflug unten im teuren Gras: den eigentlichen Fehler nennen (nach dem einzigen Abstieg geht es nicht anders).
+          const tiefHeim =
+            !state.hoch &&
+            (setup.tiefkosten ?? 1) > 1 &&
+            spalte === 0 &&
+            reihe === 0 &&
+            !(setup.einAbstieg && state.spur.some((p) => p[2]));
           throw new UniverseError(
-            `Der Akku reicht nicht: Der Flug kostet ${kosten}, übrig sind ${state.akku}. Plane den Weg sparsamer oder kehre früher um.`,
+            `Der Akku reicht nicht: Der Flug kostet ${kosten}, übrig sind ${state.akku}. Plane den Weg sparsamer oder kehre früher um.` +
+              (tiefHeim ? " Oben kostet ein Schritt nur 1: Flieg oben heim und sinke erst am H." : ""),
             "akku",
           );
+        }
         state.akku -= kosten;
         state.spalte = spalte;
         state.reihe = reihe;

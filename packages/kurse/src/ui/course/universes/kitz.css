@@ -121,7 +121,7 @@
 .kitz-fleck { stroke: #fff; stroke-width: 1; stroke-opacity: 0.6; fill-opacity: 0.3; }
 .kitz-fleck.is-kalt { fill: #56718c; }
 .kitz-fleck.is-warm { fill: #e0700f; fill-opacity: 0.4; }
-.kitz-fleck.is-heiss { fill: #c22a20; fill-opacity: 0.45; }
+.kitz-fleck.is-heiss { fill: #c22a20; fill-opacity: 0.75; }
 .kitz-zahl {
   fill: #fff;
   stroke: #1b1f27;
@@ -147,14 +147,25 @@
 .kitz-h { fill: #2b3140; text-anchor: middle; dominant-baseline: central; }
 .kitz-stab-rand { stroke: #fff; stroke-width: 11; stroke-linecap: round; }
 .kitz-stab { stroke: #2b2218; stroke-width: 6; stroke-linecap: round; fill: none; }
-.kitz-band { fill: #fff; stroke: #2b2218; stroke-width: 4; stroke-linejoin: round; }
-.kitz-svg .kitz-frage { fill: #2b2218; font-size: 36px; text-anchor: middle; dominant-baseline: central; }
+.kitz-verdacht circle { fill: #1b1f27; fill-opacity: 0.35; stroke: #fff; stroke-width: 2; stroke-dasharray: 5 4; }
+.kitz-verdacht text {
+  fill: #fff;
+  stroke: #1b1f27;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
 .kitz-fahne { fill: #d11f2d; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
+.kitz-fahne.is-klein { stroke-width: 7; paint-order: stroke; }
 
 /* Funde */
 .kitz-tier { fill: #9a5b2b; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
 .kitz-tier .kitz-auge { fill: #1b120a; stroke: none; }
 .kitz-punkte { fill: #fff3dd; stroke: none; }
+.kitz-kopf { fill: #9a5b2b; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.kitz-kopf .kitz-auge { fill: #1b120a; stroke: none; }
 .kitz-stein { fill: #a7adb5; stroke: #3c424b; stroke-width: 5; stroke-linejoin: round; }
 .kitz-huegel { fill: #7a5536; stroke: #f1e3cf; stroke-width: 4; stroke-linejoin: round; }
 .kitz-huegel circle { fill: #4e3420; stroke: none; }

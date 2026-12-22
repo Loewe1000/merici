@@ -44,6 +44,9 @@ const mitteY = (g: Geo, r: number) => g.y0 + (r + 0.5) * g.ch;
 const schrift = (c: number) => Math.round(Math.min(34, Math.max(12, c * 0.32)));
 /** Ab dieser Feldgröße ist Platz für Bild und Zahl übereinander. */
 const gross = (c: number) => c >= 36;
+/** Höhe der Flugspur und der Zahl im Feld: Die Spur läuft darüber, damit sie die Zahl nicht durchstreicht. */
+const spurY = (g: Geo, r: number) => mitteY(g, r) - g.ch * (gross(g.c) ? 0.14 : 0.3);
+const zahlY = (g: Geo, r: number) => mitteY(g, r) + g.ch * (gross(g.c) ? 0.3 : 0.12);
 const zahl = (wert: number) => (wert < 0 ? `−${-wert}` : String(wert));
 const stufe = (wert: number) => (wert >= 33 ? "heiss" : wert >= 18 ? "warm" : "kalt");
 
@@ -146,7 +149,8 @@ export default function KitzView({ task, state, speed, onAnimationBusyChange, on
   const platzH = Math.max(8, Math.min((mass.h - RAND_OBEN - 2 * WEG) / reihen, FELD_MAX));
   // Felder dürfen etwas breiter als hoch sein: So bleiben die Zahlen auch bei vielen Reihen lesbar.
   const cw = Math.floor(Math.min(platzB, platzH * 1.45));
-  const ch = Math.floor(Math.min(platzH, platzB * 1.15));
+  // Ein oder zwei Reihen dürfen deutlich höher sein, sonst bleibt nur ein flacher Streifen.
+  const ch = Math.floor(Math.min(platzH, reihen <= 2 ? cw * 2.5 : platzB * 1.15));
   const breit = RAND_LINKS + spalten * cw + 2 * WEG;
   const hoch = RAND_OBEN + reihen * ch + 2 * WEG;
   const geo = useMemo<Geo>(() => ({ cw, ch, c: Math.min(cw, ch), x0: RAND_LINKS + WEG, y0: RAND_OBEN + WEG }), [cw, ch]);
@@ -188,7 +192,7 @@ export default function KitzView({ task, state, speed, onAnimationBusyChange, on
             <Wiese setup={setup} geo={geo} />
             <Messungen setup={setup} welt={gezeigt} geo={geo} />
             {!welt.gelandet && <Hoehenblick setup={setup} pose={pose} geo={geo} fliegt={!!flug} />}
-            <Drohne pose={pose} geo={geo} fliegt={!!flug} gelandet={landet} />
+            <Drohne pose={pose} geo={geo} fliegt={!!flug} gelandet={landet} erfolg={state.status === "success"} />
           </svg>
         )}
       </div>
@@ -309,12 +313,11 @@ const Messungen = memo(function Messungen({ setup, welt, geo }: { setup: KitzSet
   });
 
   // Flugspur: erst entlang der Spalte, dann entlang der Reihe; die letzten Strecken deutlicher.
-  const py = (r: number) => mitteY(geo, r) - (gross(c) ? ch * 0.14 : 0);
   const strecken = welt.spur.slice(1).flatMap(([s, r, h], i) => {
     const [s0, r0] = welt.spur[i];
     return s === s0 && r === r0
       ? []
-      : [{ d: `M${mitteX(geo, s0)} ${py(r0)}H${mitteX(geo, s)}V${py(r)}`, oben: h }];
+      : [{ d: `M${mitteX(geo, s0)} ${spurY(geo, r0)}H${mitteX(geo, s)}V${spurY(geo, r)}`, oben: h }];
   });
 
   return (
@@ -323,17 +326,29 @@ const Messungen = memo(function Messungen({ setup, welt, geo }: { setup: KitzSet
         const wert = hoehenwert(setup, s, r);
         const a = Math.max(0, s - 1);
         const b = Math.max(0, r - 1);
+        const x = x0 + a * cw;
+        const y = y0 + b * ch;
+        const w = (Math.min(setup.spalten - 1, s + 1) - a + 1) * cw;
+        const h = (Math.min(setup.reihen - 1, r + 1) - b + 1) * ch;
+        const art = klasse(setup, wert);
         return (
-          <rect
-            key={key}
-            x={x0 + a * cw + 2}
-            y={y0 + b * ch + 2}
-            width={(Math.min(setup.spalten - 1, s + 1) - a + 1) * cw - 4}
-            height={(Math.min(setup.reihen - 1, r + 1) - b + 1) * ch - 4}
-            rx={c * 0.2}
-            className={`kitz-fleck is-${klasse(setup, wert)}`}
-            style={fuellung(setup, wert)}
-          />
+          <g key={key}>
+            <rect
+              x={x + 2}
+              y={y + 2}
+              width={w - 4}
+              height={h - 4}
+              rx={c * 0.2}
+              className={`kitz-fleck is-${art}`}
+              style={fuellung(setup, wert)}
+            />
+            {art === "heiss" && (
+              <g className="kitz-doppel" strokeWidth={Math.max(1.5, c * 0.035)}>
+                <rect x={x + 3} y={y + 3} width={w - 6} height={h - 6} rx={c * 0.18} />
+                <rect x={x + 7} y={y + 7} width={w - 14} height={h - 14} rx={c * 0.12} />
+              </g>
+            )}
+          </g>
         );
       })}
 
@@ -375,7 +390,7 @@ const Messungen = memo(function Messungen({ setup, welt, geo }: { setup: KitzSet
 
       {[...oben].map(([key, [s, r]]) =>
         abgesucht.has(key) ? null : (
-          <text key={key} x={mitteX(geo, s)} y={mitteY(geo, r) + (gross(c) ? ch * 0.3 : 0)} className="kitz-zahl is-blass" style={{ fontSize: fs }}>
+          <text key={key} x={mitteX(geo, s)} y={zahlY(geo, r)} className="kitz-zahl is-blass" style={{ fontSize: fs }}>
             {zahl(hoehenwert(setup, s, r))}°
           </text>
         ),
@@ -385,10 +400,9 @@ const Messungen = memo(function Messungen({ setup, welt, geo }: { setup: KitzSet
 
       {(setup.meldestellen ?? []).map(([s, r]) =>
         abgesucht.has(feldKey(s, r)) ? null : (
-          <g key={feldKey(s, r)} transform={`translate(${mitteX(geo, s)} ${mitteY(geo, r)}) scale(${c / 100})`}>
-            <path d="M-18 40V-34" className="kitz-stab" />
-            <path d="M-18 -36H30L20 -15 30 6H-18Z" className="kitz-band" />
-            <text x="4" y="-3" className="kitz-frage">
+          <g key={feldKey(s, r)} className="kitz-verdacht">
+            <circle cx={mitteX(geo, s)} cy={mitteY(geo, r)} r={Math.max(9, c * 0.38)} />
+            <text x={mitteX(geo, s)} y={mitteY(geo, r)} style={{ fontSize: Math.round(Math.max(15, c * 0.46)) }}>
               ?
             </text>
           </g>
@@ -398,9 +412,8 @@ const Messungen = memo(function Messungen({ setup, welt, geo }: { setup: KitzSet
       {welt.abgesucht.map((key) => {
         const [s, r] = key.split(",").map(Number);
         if (s === 0 && r === 0) return null;
-        const y = mitteY(geo, r) + (gross(c) ? ch * 0.3 : 0);
         return (
-          <text key={key} x={mitteX(geo, s)} y={y} className="kitz-zahl" style={{ fontSize: fs }}>
+          <text key={key} x={mitteX(geo, s)} y={zahlY(geo, r)} className="kitz-zahl" style={{ fontSize: fs }}>
             {zahl(temperaturAn(setup, s, r))}
             {gross(c) ? "°" : ""}
           </text>
@@ -412,23 +425,33 @@ const Messungen = memo(function Messungen({ setup, welt, geo }: { setup: KitzSet
         const quelle = setup.kitze.find((q) => q[0] === s && q[1] === r);
         const ding = setup.gegenstaende?.find((q) => q[0] === s && q[1] === r);
         const g = gross(c);
+        // Kleine Felder: Fahne und Kitzkopf mit Mindestgröße über die oberen Ecken.
+        const x = x0 + (s + 1) * cw - (g ? c * 0.09 : 1);
+        const y = y0 + r * ch + (g ? c * 0.58 : 13);
         return (
           <g key={key}>
-          <g transform={`translate(${mitteX(geo, s) - c / 2} ${y0 + r * ch}) scale(${c / 100})`}>
-            {g &&
-              (quelle ? (
-                <g transform="translate(36 34) scale(.56)">
-                  <Rehkitz />
+            {g ? (
+              <g transform={`translate(${mitteX(geo, s) - c / 2} ${y0 + r * ch}) scale(${c / 100})`}>
+                {quelle ? (
+                  <g transform="translate(36 34) scale(.56)">
+                    <Rehkitz />
+                  </g>
+                ) : ding ? (
+                  <g transform="translate(36 34) scale(.56)">{ding[2] % 2 ? <Stein /> : <Huegel />}</g>
+                ) : null}
+              </g>
+            ) : (
+              quelle && (
+                <g transform={`translate(${x0 + s * cw + 7} ${y0 + r * ch + 5})`}>
+                  <Kitzkopf />
                 </g>
-              ) : ding ? (
-                <g transform="translate(36 34) scale(.56)">{ding[2] % 2 ? <Stein /> : <Huegel />}</g>
-              ) : null)}
-          </g>
-          <g transform={`translate(${x0 + (s + 1) * cw - c * (g ? 0.09 : 0.1)} ${y0 + r * ch + c * (g ? 0.58 : 0.42)}) scale(${g ? c / 100 : Math.max(0.2, c / 100)})`}>
-            <path d="M0 4V-40" className="kitz-stab-rand" />
-            <path d="M0 4V-40" className="kitz-stab" />
-            <path d="M0 -40 -32 -28 0 -16Z" className="kitz-fahne" />
-          </g>
+              )
+            )}
+            <g transform={`translate(${x} ${y}) scale(${g ? c / 100 : Math.max(0.42, c / 100)})`}>
+              <path d="M0 4V-40" className="kitz-stab-rand" />
+              <path d="M0 4V-40" className="kitz-stab" />
+              <path d="M0 -40 -32 -28 0 -16Z" className={`kitz-fahne${g ? "" : " is-klein"}`} />
+            </g>
           </g>
         );
       })}
@@ -474,6 +497,17 @@ function Rehkitz() {
     </g>
   );
 }
+
+/** Vereinfachtes Kitz für kleine Felder (Bildpunkte, etwa 16 breit). */
+const Kitzkopf = () => (
+  <g className="kitz-kopf">
+    <path d="M-4 -3-9 -8-2 -7ZM4 -3 9 -8 2 -7Z" />
+    <circle r="7" />
+    <circle cx="-2.6" cy="-1" r="1.2" className="kitz-auge" />
+    <circle cx="2.6" cy="-1" r="1.2" className="kitz-auge" />
+    <ellipse cy="3.5" rx="2.2" ry="1.6" className="kitz-auge" />
+  </g>
+);
 
 const Stein = () => (
   <g className="kitz-stein">
@@ -536,7 +570,19 @@ function Hoehenblick({ setup, pose, geo, fliegt }: { setup: KitzSetup; pose: Pos
   );
 }
 
-function Drohne({ pose, geo, fliegt, gelandet }: { pose: Pose; geo: Geo; fliegt: boolean; gelandet: boolean }) {
+function Drohne({
+  pose,
+  geo,
+  fliegt,
+  gelandet,
+  erfolg,
+}: {
+  pose: Pose;
+  geo: Geo;
+  fliegt: boolean;
+  gelandet: boolean;
+  erfolg: boolean;
+}) {
   const { c } = geo;
   const d = drohneGroesse(c, pose.h);
   const x = mitteX(geo, pose.s);
@@ -572,7 +618,7 @@ function Drohne({ pose, geo, fliegt, gelandet }: { pose: Pose; geo: Geo; fliegt:
         <rect x="-17" y="-17" width="34" height="34" rx="11" className="kitz-rumpf" />
         <circle r="8" className="kitz-linse" />
       </g>
-      {gelandet && (
+      {gelandet && erfolg && (
         <g transform={`translate(${x + c * 0.3} ${boden - c * 0.3})`} className="kitz-haken">
           <circle r={Math.max(7, c * 0.14)} />
           <path d="M-4 0-1 3.5 4.5-3.5" transform={`scale(${Math.max(1, c * 0.02)})`} />

@@ -2223,6 +2223,9 @@ introduceGradually(
       order.map((id) => world.filter((task) => task.chapterId === id)),
     );
   }
+  // Kitzrettung: Ab dem Zählen wird gerechnet (anzahl + 1, 7 - s), auch bevor eine Musterlösung es braucht.
+  for (const task of kitzTasks.slice(kitzTasks.findIndex((t) => t.id === "kitz-zaehlen")))
+    if (!task.available.includes("math")) task.available.push("math");
 }
 // Worlds follow the garden course with their own chapters and IDs.
 tasks.push(

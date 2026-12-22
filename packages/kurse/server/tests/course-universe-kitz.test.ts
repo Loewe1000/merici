@@ -6,6 +6,8 @@ import { programFromWorkspace, workspaceForProgram } from "../../src/course/bloc
 import { instantiateWorld } from "../../src/course/worldVariants.ts";
 import { gradedRound } from "../../src/course/worldRounds.ts";
 import { normalizeSource, translateNames } from "../../src/course/commandNames.ts";
+// Der Kurs ergänzt den Blockvorrat (tasks.ts), darum erst laden und dann die Level prüfen.
+import "../../src/course/tasks.ts";
 import { kitzTasks } from "../../src/course/universes/kitzTasks.ts";
 import { hoehenwert, kitz, temperaturAn, type KitzSetup } from "../../src/course/universes/kitz.ts";
 
@@ -48,6 +50,7 @@ const UMGEHUNGEN: Record<string, Record<string, string>> = {
     "Schwelle 37": py(["for s in range(10):", "    fliege_zu(s, 0)", "    if waerme() > 37:", "        markiere()", "fliege_zu(0, 0)", "lande()"]),
   },
   "kitz-ganze-wiese": {
+    "Scheinschleife und abgeschrieben": py(["for r in range(2):", "    for s in range(2):", "        fliege_zu(s, r)", "fliege_zu(0, 0)", "if waerme() > 33:", "    markiere()", "fliege_zu(1, 0)", "if waerme() > 33:", "    markiere()", "fliege_zu(2, 0)", "if waerme() > 33:", "    markiere()", "fliege_zu(3, 0)", "if waerme() > 33:", "    markiere()", "fliege_zu(4, 0)", "if waerme() > 33:", "    markiere()", "fliege_zu(5, 0)", "if waerme() > 33:", "    markiere()", "fliege_zu(0, 1)", "if waerme() > 33:", "    markiere()", "fliege_zu(1, 1)", "if waerme() > 33:", "    markiere()", "fliege_zu(2, 1)", "if waerme() > 33:", "    markiere()", "fliege_zu(3, 1)", "if waerme() > 33:", "    markiere()", "fliege_zu(4, 1)", "if waerme() > 33:", "    markiere()", "fliege_zu(5, 1)", "if waerme() > 33:", "    markiere()", "fliege_zu(0, 2)", "if waerme() > 33:", "    markiere()", "fliege_zu(1, 2)", "if waerme() > 33:", "    markiere()", "fliege_zu(2, 2)", "if waerme() > 33:", "    markiere()", "fliege_zu(3, 2)", "if waerme() > 33:", "    markiere()", "fliege_zu(4, 2)", "if waerme() > 33:", "    markiere()", "fliege_zu(5, 2)", "if waerme() > 33:", "    markiere()", "fliege_zu(0, 3)", "if waerme() > 33:", "    markiere()", "fliege_zu(1, 3)", "if waerme() > 33:", "    markiere()", "fliege_zu(2, 3)", "if waerme() > 33:", "    markiere()", "fliege_zu(3, 3)", "if waerme() > 33:", "    markiere()", "fliege_zu(4, 3)", "if waerme() > 33:", "    markiere()", "fliege_zu(5, 3)", "if waerme() > 33:", "    markiere()", "fliege_zu(0, 0)", "lande()"]),
     "Nur eine Reihe": py(["for s in range(6):", "    fliege_zu(s, 0)", "    if waerme() > 33:", "        markiere()", "fliege_zu(0, 0)", "lande()"]),
     "Spalten und Reihen vertauscht": py(["for r in range(6):", "    for s in range(4):", "        fliege_zu(s, r)", "        if waerme() > 33:", "            markiere()", "fliege_zu(0, 0)", "lande()"]),
   },
@@ -90,6 +93,9 @@ const UMGEHUNGEN: Record<string, Record<string, string>> = {
     "Ort nicht gemerkt, Fahne am Ende": py(["beste = -100", "for r in range(3):", "    for s in range(8):", "        fliege_zu(s, r)", "        if waerme() > beste:", "            beste = waerme()", "markiere()", "fliege_zu(0, 0)", "lande()"]),
   },
   "kitz-umkehren": {
+    "Feste Grenze 16": py(["z = 0", "while akku() > 16:", "    for s in range(spalten()):", "        fliege_zu(s, z)", "        if waerme() > 33:", "            markiere()", "    for s in range(spalten()):", "        fliege_zu(spalten() - 1 - s, z + 1)", "        if waerme() > 33:", "            markiere()", "    z += 2", "fliege_zu(0, 0)", "ausgeben(z)", "lande()"]),
+    "Heimweg vergessen": py(["z = 0", "while akku() >= 2 * spalten():", "    for s in range(spalten()):", "        fliege_zu(s, z)", "        if waerme() > 33:", "            markiere()", "    for s in range(spalten()):", "        fliege_zu(spalten() - 1 - s, z + 1)", "        if waerme() > 33:", "            markiere()", "    z += 2", "fliege_zu(0, 0)", "ausgeben(z)", "lande()"]),
+    "Breite 8 angenommen": py(["z = 0", "while akku() >= 17 + z:", "    for s in range(spalten()):", "        fliege_zu(s, z)", "        if waerme() > 33:", "            markiere()", "    for s in range(spalten()):", "        fliege_zu(spalten() - 1 - s, z + 1)", "        if waerme() > 33:", "            markiere()", "    z += 2", "fliege_zu(0, 0)", "ausgeben(z)", "lande()"]),
     "Immer 4 Reihen": py(["for r in range(4):", "    for s in range(8):", "        c = s", "        if r % 2 == 1:", "            c = 7 - s", "        fliege_zu(c, r)", "        if waerme() > 33:", "            markiere()", "fliege_zu(0, 0)", "ausgeben(4)", "lande()"]),
     "Alle Reihen": py(["z = 0", "while akku() > 0:", "    for s in range(spalten()):", "        fliege_zu(s, z)", "        if waerme() > 33:", "            markiere()", "    for s in range(spalten()):", "        fliege_zu(spalten() - 1 - s, z + 1)", "        if waerme() > 33:", "            markiere()", "    z += 2", "fliege_zu(0, 0)", "lande()"]),
   },
@@ -131,10 +137,12 @@ const UMGEHUNGEN: Record<string, Record<string, string>> = {
     "Spalte und Reihe vertauscht": py(["def pruefe(s, r):", "    fliege_zu(s, r)", "    if waerme() > 33:", "        markiere()", "spaltenliste = naechste_eingabe()", "reihenliste = naechste_eingabe()", "for i in range(laenge_von(spaltenliste)):", "    pruefe(reihenliste[i], spaltenliste[i])", "fliege_zu(0, 0)", "lande()"]),
   },
   "kitz-einsatz": {
+    "Merkliste nur zum Schein": py(["def suche_quadrat(mitte_s, mitte_r):", "    for dr in range(3):", "        for ds in range(3):", "            fliege_zu(mitte_s - 1 + ds, mitte_r - 1 + dr)", "            if waerme() > 33:", "                markiere()", "a = 0", "b = 0", "c = 0", "d = 0", "liste = []", "steige()", "for mr in range(1, reihen(), 3):", "    for ms in range(1, spalten(), 3):", "        fliege_zu(ms, mr)", "        if waerme() > 33:", "            liste.append(0)", "            c = a", "            d = b", "            a = ms", "            b = mr", "sinke()", "suche_quadrat(a, b)", "if c > 0:", "    suche_quadrat(c, d)", "fliege_zu(0, 0)", "lande()"]),
     "Jedes Feld hin und her": py(["for c in range(15):", "    for i in range(9):", "        r = i", "        if c % 2 == 1:", "            r = 8 - i", "        fliege_zu(c, r)", "        if waerme() > 33:", "            markiere()", "fliege_zu(0, 0)", "lande()"]),
     "Bei jedem Treffer sofort sinken": py(["def suche_quadrat(mitte_s, mitte_r):", "    for dr in range(3):", "        for ds in range(3):", "            fliege_zu(mitte_s - 1 + ds, mitte_r - 1 + dr)", "            if waerme() > 33:", "                markiere()", "steige()", "for mr in range(1, reihen(), 3):", "    for ms in range(1, spalten(), 3):", "        fliege_zu(ms, mr)", "        if waerme() > 33:", "            sinke()", "            suche_quadrat(ms, mr)", "            steige()", "fliege_zu(0, 0)", "sinke()", "lande()"]),
   },
   "kitz-vergleich": {
+    "Nur gerechnet, nicht verglichen": py(["def suche_quadrat(mitte_s, mitte_r):", "    for dr in range(3):", "        for ds in range(3):", "            fliege_zu(mitte_s - 1 + ds, mitte_r - 1 + dr)", "            if waerme() > 33:", "                markiere()", "spaltenliste = []", "reihenliste = []", "steige()", "for mr in range(1, reihen(), 3):", "    for ms in range(1, spalten(), 3):", "        fliege_zu(ms, mr)", "        if waerme() > 33:", "            spaltenliste.append(ms)", "            reihenliste.append(mr)", "sinke()", "for i in range(laenge_von(spaltenliste)):", "    suche_quadrat(spaltenliste[i], reihenliste[i])", "ausgeben(15 + 9 * laenge_von(spaltenliste))", "fliege_zu(0, 0)", "lande()"]),
     "Immer 24": py(["n = 0", "def suche_quadrat(mitte_s, mitte_r):", "    for dr in range(3):", "        for ds in range(3):", "            fliege_zu(mitte_s - 1 + ds, mitte_r - 1 + dr)", "            if waerme() > 33:", "                markiere()", "spaltenliste = []", "reihenliste = []", "steige()", "for mr in range(1, reihen(), 3):", "    for ms in range(1, spalten(), 3):", "        fliege_zu(ms, mr)", "        n += 1", "        if waerme() > 33:", "            spaltenliste.append(ms)", "            reihenliste.append(mr)", "sinke()", "for i in range(laenge_von(spaltenliste)):", "    suche_quadrat(spaltenliste[i], reihenliste[i])", "    n += 9", "ausgeben(24)", "fliege_zu(0, 0)", "lande()"]),
   },
   "kitz-am-rand": {
@@ -157,6 +165,18 @@ const AUCH_RICHTIG: Record<string, Record<string, string>> = {
   },
   "kitz-grosse-wiese": {
     "Ausgeschrieben mit Zählschleifen": py(["def suche_quadrat(mitte_s, mitte_r):", "    for dr in range(3):", "        for ds in range(3):", "            fliege_zu(mitte_s - 1 + ds, mitte_r - 1 + dr)", "            if waerme() > 33:", "                markiere()", "steige()", "for i in range(3):", "    mr = 1 + 3 * i", "    for j in range(4):", "        ms = 1 + 3 * j", "        if i % 2 == 1:", "            ms = 10 - 3 * j", "        fliege_zu(ms, mr)", "        if waerme() > 33:", "            sinke()", "            suche_quadrat(ms, mr)", "            fliege_zu(ms, mr)", "            steige()", "fliege_zu(0, 0)", "sinke()", "lande()"]),
+  },
+  "kitz-am-rand": {
+    "Wie in Tipp 3 beschrieben": py(["def suche_quadrat(mitte_s, mitte_r):", "    for dr in range(3):", "        for ds in range(3):", "            s = mitte_s - 1 + ds", "            r = mitte_r - 1 + dr", "            if s < spalten() and r < reihen():", "                fliege_zu(s, r)", "                if waerme() > 33:", "                    markiere()", "steige()", "for mr in range(1, reihen() + 1, 3):", "    for ms in range(1, spalten() + 1, 3):", "        x = ms", "        y = mr", "        if x > spalten() - 1:", "            x = spalten() - 1", "        if y > reihen() - 1:", "            y = reihen() - 1", "        fliege_zu(x, y)", "        if waerme() > 33:", "            sinke()", "            suche_quadrat(ms, mr)", "            steige()", "fliege_zu(0, 0)", "sinke()", "lande()"]),
+  },
+  "kitz-zaehlen": {
+    "Mit anzahl + 1": py(["anzahl = 0", "for r in range(reihen()):", "    for s in range(spalten()):", "        fliege_zu(s, r)", "        if waerme() > 33:", "            markiere()", "            anzahl = anzahl + 1", "ausgeben(anzahl)", "fliege_zu(0, 0)", "lande()"]),
+  },
+  "kitz-genau-hinsehen": {
+    "Eine Schleife mit Rest": py(["ms = naechste_eingabe()", "mr = naechste_eingabe()", "r = mr - 1", "for i in range(9):", "    fliege_zu(ms - 1 + i % 3, r)", "    if waerme() > 33:", "        markiere()", "    if i % 3 == 2:", "        r = r + 1", "fliege_zu(0, 0)", "lande()"]),
+  },
+  "kitz-waermste-stelle": {
+    "Ort von der Drohne erfragt": py(["beste = -100", "bs = 0", "br = 0", "for r in range(3):", "    for s in range(8):", "        fliege_zu(s, r)", "        if waerme() > beste:", "            beste = waerme()", "            bs = spalte()", "            br = reihe()", "fliege_zu(bs, br)", "markiere()", "fliege_zu(0, 0)", "lande()"]),
   },
 };
 

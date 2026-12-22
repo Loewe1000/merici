@@ -21,7 +21,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     title: "Der erste Flug",
     subtitle: "Spalte und Reihe",
     description:
-      "Bevor die Wiese gemäht wird, suchen wir früh am Morgen die Rehkitze im hohen Gras, und eines wurde in Spalte 4, Reihe 2 gesehen. Flieg hin, setze mit markiere() eine Fahne und lande wieder am H (Spalte 0, Reihe 0). Die Drohne fliegt nie schräg, jeder Schritt zur Seite, nach oben oder unten kostet 1 Akku.",
+      "Bevor die Wiese gemäht wird, suchen wir früh am Morgen die Rehkitze, und eines wurde in Spalte 4, Reihe 2 gesehen. Flieg mit „fliege zu“ (fliege_zu()) hin, stecke mit „Fahne setzen“ (markiere()) eine Fahne und lande mit „landen“ (lande()) wieder am H (Spalte 0, Reihe 0). Die Drohne fliegt nie schräg, jeder Schritt kostet 1 Akku.",
     concept: "Eine Stelle über Spalte und Reihe (ab 0 gezählt) anfliegen.",
     difficulty: 1,
     setups: setups(
@@ -38,7 +38,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Der Flugbefehl braucht zwei Zahlen: zuerst die Spalte, dann die Reihe.",
       "Hinfliegen, Fahne setzen, zurückfliegen, landen.",
-      "fliege_zu(4, 2), dann markiere(), dann fliege_zu(0, 0) und lande().",
+      "Zuerst fliege_zu(4, 2) und markiere(). Überlege dann, wie du zum H kommst, bevor du landen kannst.",
     ],
     check: {
       prompt: "Wo liegt das Feld in Spalte 0, Reihe 0?",
@@ -54,7 +54,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     title: "Was sagt die Kamera?",
     subtitle: "Die Kamera messen",
     description:
-      "Bei Spalte 3, Reihe 1 ist etwas im Gras. Flieg hin, miss mit waerme() die Temperatur und melde sie mit ausgeben(...). Setze noch keine Fahne, denn vielleicht ist es nur ein Stein, und lande wieder.",
+      "Bei Spalte 3, Reihe 1 ist etwas im Gras: Flieg hin, miss mit „Wärme“ (waerme()) die Temperatur und melde sie mit „gib … aus“ (ausgeben()). Setze noch keine Fahne, vielleicht ist es nur ein Stein, und lande wieder am H.",
     concept: "Einen Messwert der Wärmekamera lesen und melden.",
     difficulty: 1,
     setups: setups(
@@ -72,7 +72,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Die Kamera misst nur dort, wo die Drohne gerade ist.",
       "Erst fliegen, dann messen und den Wert gleich ausgeben.",
-      "Nach dem Flug: ausgeben(waerme()).",
+      "Stecke den Sensor „Wärme“ in das Feld von „gib … aus“, und zwar erst, wenn die Drohne dort ist. Danach heim.",
     ],
     check: {
       prompt: "Was liefert waerme()?",
@@ -88,7 +88,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     title: "Eine ganze Bahn",
     subtitle: "Zählschleife",
     description:
-      "Die Jägerin möchte ein Wärmeprotokoll der oberen Reihe mit 8 Feldern. Miss jedes Feld von links nach rechts, melde jeden Wert und lande wieder. Nutze eine Schleife.",
+      "Die Jägerin möchte ein Wärmeprotokoll der oberen Reihe mit 8 Feldern. Miss jedes Feld von links nach rechts, melde jeden Wert und lande wieder am H. Nutze die Schleife „für … von … bis vor …“ (for s in range()).",
     concept: "Eine Reihe mit einer Zählschleife vollständig abfliegen.",
     difficulty: 1,
     setups: setups(
@@ -106,8 +106,8 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     hint: "Die Spalte ändert sich bei jedem Schritt, die Reihe nicht.",
     tips: [
       "Die Spalte ändert sich bei jedem Schritt, die Reihe nicht.",
-      "Lass eine Zählvariable s von 0 bis 7 laufen und benutze sie als Spalte.",
-      "for s in range(8): fliege_zu(s, 0) und ausgeben(waerme()). Danach heim und landen.",
+      "Lass eine Zählvariable s alle Spalten durchlaufen und benutze sie als Spalte.",
+      "for s in range(…): fliege_zu(s, 0) und den Wert melden. Welche Zahl gehört in range(), und was fehlt nach der Schleife?",
     ],
     check: {
       prompt: "Welche Werte nimmt s bei range(8) an?",
@@ -123,7 +123,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     title: "Warm genug?",
     subtitle: "Mit einer Schwelle entscheiden",
     description:
-      "Gras ist am Morgen 8 bis 14 °C warm, ein Kitz zeigt die Kamera mit 35 bis 39 °C. Irgendwo in der oberen Reihe liegt eines: Setze nur dort eine Fahne und lande wieder. Dafür brauchst du eine Schwelle, also eine Grenzzahl, ab der du etwas für ein Kitz hältst.",
+      "Gras ist am Morgen 8 bis 14 °C warm, ein Kitz 35 bis 39 °C, und eines liegt irgendwo in der oberen Reihe. Setze nur dort mit „Fahne setzen“ (markiere()) eine Fahne und lande wieder. Dafür brauchst du eine Schwelle, also eine Grenzzahl, ab der du etwas für ein Kitz hältst.",
     concept: "Mit einem Schwellenwert entscheiden, ob dort ein Kitz liegt.",
     difficulty: 1,
     setups: setups(
@@ -144,7 +144,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Du weißt nicht, wo das Kitz liegt. Die Kamera kann es dir sagen.",
       "Fliege die Reihe ab und prüfe auf jedem Feld, ob es sehr warm ist.",
-      "In der Schleife: wenn waerme() > 33, dann markiere().",
+      "In der Schleife: wenn waerme() größer als deine Schwelle ist, markiere(). Wähle die Schwelle zwischen Gras und Kitz.",
     ],
     check: {
       prompt: "Welche Schwelle trennt Gras und Kitz sicher?",
@@ -189,7 +189,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Schau dir an, welche Felder zu viel markiert wurden und wie warm sie sind.",
       "Die Schwelle muss über dem wärmsten Stein und unter dem kühlsten Kitz liegen.",
-      "Ersetze 15 durch eine Zahl zwischen 30 und 34, zum Beispiel 33.",
+      "Ändere nur die 15 in der Bedingung. Lies oben nach, wie warm Steine höchstens werden und wie warm Kitze mindestens sind.",
     ],
     check: {
       prompt: "Was ist ein Fehlalarm?",
@@ -227,7 +227,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Eine Reihe kannst du schon. Jetzt brauchst du vier davon.",
       "Lass außen die Reihe r laufen und innen die Spalte s.",
-      "for r in range(4): for s in range(6): fliege_zu(s, r), dann die Wärme prüfen.",
+      "Außen for r, innen for s, ganz innen fliege_zu(s, r) und die Wärme prüfen. Welche Zahl gehört in welches range()?",
     ],
     check: {
       prompt: "Die äußere Schleife läuft 4-mal, die innere 6-mal. Wie oft wird gemessen?",
@@ -236,14 +236,14 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
       explanation: "Bei jedem Durchlauf außen beginnt die innere Schleife von vorn.",
       misconception: "Verschachtelte Schleifen addieren ihre Anzahlen",
     },
-    requirements: { types: ["for", "if"], nested: true, authoredCases: true, extraRounds: 6 },
+    requirements: { types: ["for", "if"], nested: true, maxBlocks: 20, authoredCases: true, extraRounds: 6 },
   },
   {
     id: "kitz-jede-wiese",
     title: "Jede Wiese ist anders",
     subtitle: "Größe erfragen",
     description:
-      "Du weißt vorher nicht, wie groß die Wiese ist, aber spalten() und reihen() sagen es dir. Ändere dein Programm so, dass es auf jeder Wiese alle Kitze markiert und landet.",
+      "Du weißt vorher nicht, wie groß die Wiese ist, aber „Spalten der Wiese“ (spalten()) und „Reihen der Wiese“ (reihen()) sagen es dir. Ändere dein Programm so, dass es auf jeder Wiese alle Kitze markiert und landet.",
     concept: "Die Größe der Wiese erfragen, statt feste Zahlen zu schreiben.",
     difficulty: 2,
     setups: setups(
@@ -274,7 +274,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Dein Programm von eben ist fast fertig. Nur die festen Zahlen stören.",
       "Ersetze die Grenzen der Schleifen durch die Sensoren.",
-      "range(spalten()) für s und range(reihen()) für r.",
+      "In einem range() steht spalten(), im anderen reihen(). Welches gehört zu s und welches zu r?",
     ],
     check: {
       prompt: "Die Wiese hat spalten() = 5. Welche Nummer hat die letzte Spalte?",
@@ -290,7 +290,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     title: "Wie viele sind es?",
     subtitle: "Mitzählen",
     description:
-      "Die Helfer wollen wissen, wie viele Körbe sie brauchen. Ergänze dein Programm: Melde am Ende mit ausgeben(...), wie viele Kitze du markiert hast. Es kann auch keines da sein.",
+      "Die Helfer wollen wissen, wie viele Körbe sie brauchen. Ergänze dein Programm und melde am Ende mit „gib … aus“ (ausgeben()), wie viele Kitze du markiert hast. Es kann auch keines da sein.",
     concept: "Fundstellen mit einer Zählvariablen mitzählen und melden.",
     difficulty: 2,
     setups: setups(
@@ -323,8 +323,8 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     hint: "Du brauchst etwas, das sich die Zahl merkt.",
     tips: [
       "Du brauchst etwas, das sich die Zahl merkt.",
-      "Starte bei 0 und erhöhe bei jeder Fahne um 1. Ausgeben erst nach allen Schleifen.",
-      "anzahl = 0 oben, anzahl += 1 neben markiere(), ausgeben(anzahl) unten.",
+      "Starte bei 0 und erhöhe bei jeder Fahne um 1. Gib erst aus, wenn alle Felder geprüft sind.",
+      "anzahl = 0 ganz oben, die Erhöhung direkt neben markiere(). Setze die Ausgabe selbst an die richtige Stelle.",
     ],
     check: {
       prompt: "Warum steht anzahl = 0 vor den Schleifen?",
@@ -340,7 +340,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     title: "Kitz oder Stein?",
     subtitle: "Drei Klassen",
     description:
-      "Die Jägerin will auch wissen, wie viele Hügel und Steine die Kamera sieht. Markiere nur die Kitze. Melde dann zuerst die Zahl der Kitze und danach die Zahl der warmen Gegenstände.",
+      "Die Jägerin will auch wissen, wie viele Hügel und Steine die Kamera sieht, markiert werden aber nur die Kitze. Melde mit „gib … aus“ (ausgeben()) zuerst die Zahl der Kitze und danach die Zahl der warmen Gegenstände.",
     concept: "Messwerte in drei Klassen einteilen (Gras, warmer Gegenstand, Kitz).",
     difficulty: 4,
     role: "challenge",
@@ -383,7 +383,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Gras bleibt unter 17 °C, Gegenstände liegen zwischen 20 und 30 °C.",
       "Prüfe zuerst auf Kitz. Im Zweig else prüfst du, ob es wärmer als Gras ist.",
-      "if waerme() > 33: ... else: if waerme() > 17: dinge += 1",
+      "Im Zweig „sonst“ (else) steht noch ein „wenn“, das Gegenstände vom Gras trennt. Nur dort zählt der zweite Zähler.",
     ],
     check: {
       prompt: "Wann wird bei else die zweite Frage gestellt?",
@@ -399,7 +399,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     title: "Meldung pro Reihe",
     subtitle: "Zähler neu beginnen",
     description:
-      "Die Helfer laufen die Wiese Reihe für Reihe ab. Markiere alle Kitze und melde nach jeder Reihe, wie viele in dieser Reihe liegen. Die obere Reihe kommt zuerst.",
+      "Die Helfer laufen die Wiese Reihe für Reihe ab, die obere zuerst. Markiere alle Kitze und melde nach jeder Reihe mit „gib … aus“ (ausgeben()), wie viele in dieser Reihe liegen.",
     concept: "Den Zähler für jede Reihe neu beginnen.",
     difficulty: 4,
     role: "challenge",
@@ -436,7 +436,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Die Zahl soll nur zu einer Reihe gehören.",
       "Setze den Zähler am Anfang jeder Reihe zurück und gib ihn am Ende der Reihe aus.",
-      "for r ...: n = 0, dann die innere Schleife, dann ausgeben(n).",
+      "Die innere Schleife bleibt wie bisher. Was muss in der äußeren Schleife direkt davor und direkt danach stehen?",
     ],
     check: {
       prompt: "Wo muss n = 0 jetzt stehen?",
@@ -455,9 +455,9 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
   {
     id: "kitz-zurueck",
     title: "Rückwärts zählen",
-    subtitle: "Rückwärts zählen",
+    subtitle: "Die zweite Bahn",
     description:
-      "Jeder Feldschritt kostet 1 Akku, du hast genau 16, und nach der ersten Bahn bist du rechts. Suche die zweite Bahn von rechts nach links ab: range(7, -1, -1) zählt 7, 6 und so weiter bis 0. Die letzte -1 heißt „immer 1 weniger“, und bei -1 ist Schluss, diese Zahl zählt nicht mehr mit.",
+      "Du hast genau 16 Akku: Suche beide Reihen ab, markiere jedes Kitz und lande am H. Die zweite Reihe fliegst du von rechts nach links, mit „für … von 7 bis vor -1 in Schritten von -1“ (range(7, -1, -1)).",
     concept: "Die zweite Bahn in Gegenrichtung fliegen und so Weg sparen.",
     difficulty: 2,
     setups: setups(
@@ -481,7 +481,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Der Rückweg nach links zur nächsten Bahn kostet viel Akku und sucht nichts.",
       "Bahn 1 nach rechts, Bahn 2 von Spalte 7 bis 0 zurück.",
-      "for s in range(7, -1, -1): fliege_zu(s, 1) und die Wärme prüfen.",
+      "Die zweite Bahn ist fast eine Kopie der ersten, nur mit anderer Reihe und einer Schleife, die rückwärts zählt.",
     ],
     check: {
       prompt: "Welche Zahlen liefert range(3, -1, -1)?",
@@ -497,7 +497,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     title: "Hin und her",
     subtitle: "Richtung wechseln",
     description:
-      "8 Spalten, 5 Reihen und nur 52 Akku: Reihe 0, 2 und 4 fliegst du nach rechts, Reihe 1 und 3 nach links, wo 7 - s rückwärts zählt. r % 2 ist der Rest beim Teilen durch 2. Er ist 0 bei Reihe 0, 2 und 4 und 1 bei Reihe 1 und 3.",
+      "8 Spalten, 5 Reihen und nur 52 Akku: Fliege Reihe 0, 2 und 4 nach rechts und Reihe 1 und 3 nach links (Spalte 7 - s), markiere alle Kitze und lande am H. Ob eine Reihe ungerade ist, verrät „Rest“ (r % 2), denn dann ist er 1.",
     concept: "Die Flugrichtung aus gerader oder ungerader Reihennummer bestimmen.",
     difficulty: 2,
     setups: setups(
@@ -521,7 +521,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Es soll abwechseln: eine Reihe so, die nächste andersherum.",
       "Prüfe mit r % 2, ob die Reihe ungerade ist, und rechne dann die Spalte um.",
-      "spalte_ziel = s, und wenn r % 2 == 1, dann spalte_ziel = 7 - s. Fliege zu (spalte_ziel, r).",
+      "Setze zuerst spalte_ziel = s und ändere den Wert nur bei ungerader Reihe. Dann fliegst du zu (spalte_ziel, r).",
     ],
     check: {
       prompt: "Welchen Wert hat 5 % 2?",
@@ -537,7 +537,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     title: "Jede Größe",
     subtitle: "Das Muster verallgemeinern",
     description:
-      "Die Wiese ist jedes Mal anders groß, und der Akku reicht nur für das Hin-und-her-Muster. Ändere die festen Zahlen in deinem Programm so, dass es überall funktioniert, und lande am H.",
+      "Die Wiese ist jedes Mal anders groß, und der Akku reicht nur für das Hin-und-her-Muster. Ersetze die festen Zahlen mit Hilfe von „Spalten der Wiese“ (spalten()) und „Reihen der Wiese“ (reihen()), sodass du überall alle Kitze markierst und am H landest.",
     concept: "Das Hin-und-her-Muster für jede Wiesengröße allgemein formulieren.",
     difficulty: 2,
     setups: setups(
@@ -574,7 +574,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Welche Zahlen in deinem Programm gehören nur zu einer bestimmten Wiese?",
       "Ersetze Breite und Höhe durch spalten() und reihen(), auch in der Rückwärtsrechnung.",
-      "spalte_ziel = spalten() - 1 - s bei ungeraden Reihen.",
+      "Auch die Rückwärtsrechnung hängt an der Breite: Statt 7 gehört dort die Nummer der letzten Spalte hin.",
     ],
     check: {
       prompt: "Bei r ungerade soll die Spalte rückwärts laufen. Welche Formel passt zu jeder Breite?",
@@ -590,7 +590,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     title: "Solange der Akku reicht",
     subtitle: "Der Heimweg zählt mit",
     description:
-      "Die Reihe hat 20 Felder, der Akku reicht nicht für alle. Mit while wiederholt das Programm etwas, solange eine Bedingung stimmt, und spalte() sagt, in welcher Spalte die Drohne ist. Suche so weit wie möglich und komm sicher zum H zurück.",
+      "Die Reihe hat 20 Felder, aber der Akku reicht nicht für alle. Mit „solange …“ (while) wiederholt das Programm etwas, solange eine Bedingung stimmt, und „Spalte der Drohne“ (spalte()) sagt, wo sie ist. Suche so weit wie möglich, markiere jedes Kitz und komm sicher zum H zurück.",
     concept: "Vor jedem Schritt prüfen, ob der Rückweg danach noch möglich ist.",
     difficulty: 2,
     setups: setups(
@@ -598,7 +598,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
       { spalten: 20, reihen: 1, akku: 12, kitze: [[6, 0, 35]], pflichtSpalten: 7, zufall: "solange" },
       { spalten: 20, reihen: 1, akku: 29, kitze: [[14, 0, 37]], pflichtSpalten: 15, zufall: "solange" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while"],
     solution: py(
       "while akku() > spalte() + 1:",
       "    fliege_zu(spalte() + 1, 0)",
@@ -611,7 +611,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Frage vor jedem Schritt, ob du danach noch heimkommst.",
       "Von Spalte p aus kostet der nächste Schritt 1 und der Heimweg danach p + 1, zusammen p + 2. So viel Akku muss noch da sein.",
-      "while akku() > spalte() + 1: fliege_zu(spalte() + 1, 0), dann prüfen.",
+      "while akku() > …: einen Schritt weiter fliegen und die Wärme prüfen. Auf der rechten Seite steht etwas mit spalte().",
     ],
     check: {
       prompt: "Die Drohne ist in Spalte 6. Wie viel Akku braucht sie für einen Schritt weiter und den Heimweg?",
@@ -627,7 +627,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     title: "Der höchste Wert",
     subtitle: "Höchstwert merken",
     description:
-      "Die Kamera ist heute verstellt und zeigt alle Werte etwas zu hoch oder zu niedrig. Suche die ganze Wiese ab und melde nur den höchsten Wert, Fahnen brauchst du nicht. Merke dir dafür in einer Variable den höchsten Wert, den du bisher gesehen hast.",
+      "Die Kamera ist heute verstellt und zeigt alle Werte etwas zu hoch oder zu niedrig. Suche die ganze Wiese ab und melde mit „gib … aus“ (ausgeben()) nur den höchsten Wert, Fahnen brauchst du nicht. Merke dir dafür in einer Variable den höchsten Wert, den du bisher gesehen hast.",
     concept: "Beim Suchen den bisher höchsten Messwert merken.",
     difficulty: 3,
     setups: setups(
@@ -635,7 +635,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
       { spalten: 8, reihen: 3, akku: 48, kitze: [], gegenstaende: [[7, 2, 29], [0, 1, 24], [3, 0, 21]], kameraversatz: 4, salz: 2, bericht: "max", ohneFahnen: true, zufall: "max" },
       { spalten: 8, reihen: 3, akku: 48, kitze: [[0, 0, 39]], gegenstaende: [[4, 1, 30], [2, 0, 20], [6, 1, 26]], kameraversatz: -8, salz: 3, bericht: "max", ohneFahnen: true, zufall: "max" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while"],
     solution: py(
       "beste = -100",
       "for r in range(3):",
@@ -651,23 +651,23 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Du musst dir nicht alle Werte merken, nur den besten bisher.",
       "Beginne sehr niedrig und ersetze den Wert, wenn ein Feld wärmer ist.",
-      "beste = -100, dann: wenn waerme() > beste, beste = waerme().",
+      "Vor den Schleifen braucht beste einen Startwert unter jeder Messung. In der inneren Schleife vergleichst du waerme() mit beste.",
     ],
     check: {
       prompt: "Wann ändert sich die Variable beste?",
       answer: "Nur wenn das neue Feld wärmer ist als alles davor.",
-      distractors: ["Bei jedem Feld.", "Nur beim ersten Feld."],
+      distractors: ["Bei jedem Feld, das die Drohne neu misst.", "Nur beim allerersten Feld der Wiese."],
       explanation: "So steht am Ende der größte Wert aller Felder darin.",
       misconception: "Die Variable speichert alle Werte",
     },
-    requirements: { types: ["set", "if"], nested: true, authoredCases: true, extraRounds: 6 },
+    requirements: { types: ["for", "set", "if"], authoredCases: true, extraRounds: 6 },
   },
   {
     id: "kitz-waermste-stelle",
     title: "Wo war es am wärmsten?",
     subtitle: "Den Ort merken",
     description:
-      "Heute ist genau ein Kitz auf der Wiese, aber die Kamera ist verstellt: Feste Grenzen wie 33 °C helfen nicht, das Kitz ist nur das wärmste Feld. Merke dir zum höchsten Wert auch Spalte und Reihe, flieg danach dorthin und setze deine einzige Fahne.",
+      "Heute ist genau ein Kitz da, aber die Kamera ist verstellt: Feste Grenzen wie 33 °C helfen nicht, das Kitz ist nur das wärmste Feld. Merke dir zum höchsten Wert auch Spalte und Reihe, flieg danach dorthin und stecke mit „Fahne setzen“ (markiere()) deine einzige Fahne.",
     concept: "Zum höchsten Wert auch den Ort merken und später anfliegen.",
     difficulty: 3,
     setups: setups(
@@ -675,7 +675,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
       { spalten: 8, reihen: 3, akku: 60, kitze: [[2, 2, 35]], gegenstaende: [[7, 0, 30], [0, 1, 29], [4, 1, 27]], kameraversatz: 6, salz: 2, zufall: "stelle" },
       { spalten: 8, reihen: 3, akku: 60, kitze: [[7, 2, 36]], gegenstaende: [[3, 0, 30], [1, 2, 23], [5, 0, 20]], kameraversatz: 0, salz: 3, zufall: "stelle" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while"],
     starter: py(
       "beste = -100",
       "for r in range(3):",
@@ -707,7 +707,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Du brauchst drei Variablen: Wert, Spalte, Reihe.",
       "Alle drei ändern sich gemeinsam, wenn ein Feld wärmer ist. Erst danach hinfliegen.",
-      "Nach den Schleifen: fliege_zu(bs, br) und markiere().",
+      "Spalte und Reihe speicherst du im selben „wenn“ wie den Wert. Nach den Schleifen fliegst du zu diesen beiden Zahlen.",
     ],
     check: {
       prompt: "Warum merkst du dir neben dem Wert auch Spalte und Reihe?",
@@ -716,22 +716,25 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
       explanation: "Nach der Suche sind s und r am Ende der Wiese. Nur deine zwei Variablen zeigen noch zum Fund.",
       misconception: "s und r zeigen noch auf den Fund",
     },
-    requirements: { types: ["set", "if"], nested: true, authoredCases: true, extraRounds: 6 },
+    requirements: { types: ["for", "set", "if"], authoredCases: true, extraRounds: 6 },
   },
   {
     id: "kitz-umkehren",
     title: "Rechtzeitig umkehren",
     subtitle: "Erst prüfen, dann fliegen",
     description:
-      "Die Wiese ist zu groß für eine Ladung. Ändere die Bedingung so, dass die Drohne nur dann zwei weitere Reihen absucht, wenn sie danach noch heimkommt. Melde am Ende, wie viele Reihen du ganz abgesucht hast.",
+      "Die Wiese ist zu groß für eine Ladung und jedes Mal anders breit. Ändere die Bedingung so, dass die Drohne nur dann zwei weitere Reihen absucht, wenn sie danach noch heimkommt, und melde am Ende mit „gib … aus“ (ausgeben()), wie viele Reihen du ganz abgesucht hast.",
     concept: "Vor jeder neuen Doppelbahn prüfen, ob Bahn und Heimweg noch bezahlbar sind.",
     difficulty: 3,
+    version: 2,
     setups: setups(
       { spalten: 8, reihen: 8, akku: 38, kitze: [[5, 0, 36], [2, 3, 38]], gegenstaende: [[1, 1, 28], [6, 2, 22]], salz: 1, bericht: "reihen", pflichtReihen: 4, zufall: "umkehr" },
       { spalten: 8, reihen: 8, akku: 17, kitze: [[7, 1, 35], [0, 1, 39]], gegenstaende: [[3, 0, 30], [4, 1, 25]], salz: 2, bericht: "reihen", pflichtReihen: 2, zufall: "umkehr" },
       { spalten: 8, reihen: 8, akku: 58, kitze: [[3, 5, 37], [6, 4, 35]], gegenstaende: [[1, 2, 24], [5, 1, 29]], salz: 3, bericht: "reihen", pflichtReihen: 6, zufall: "umkehr" },
+      { spalten: 5, reihen: 8, akku: 40, kitze: [[4, 1, 36], [0, 5, 38]], gegenstaende: [[2, 3, 28], [3, 4, 22]], salz: 4, bericht: "reihen", pflichtReihen: 6, zufall: "umkehr" },
+      { spalten: 5, reihen: 8, akku: 11, kitze: [[3, 0, 35], [1, 1, 39]], gegenstaende: [[4, 0, 30], [0, 1, 25]], salz: 5, bericht: "reihen", pflichtReihen: 2, zufall: "umkehr" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while"],
     starter: py(
       "z = 0",
       "while akku() > 0:",
@@ -766,8 +769,8 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     hint: "Überlege, was zwei Reihen (hin und zurück) samt Heimweg kosten.",
     tips: [
       "Überlege, was zwei Reihen (hin und zurück) samt Heimweg kosten.",
-      "Die ersten zwei Reihen samt Heimweg kosten 16. Jede weitere Doppelbahn kostet 18 mehr, denn auch der Heimweg wird länger.",
-      "while akku() >= 2 * spalten() + z + 1: und vor lande() ausgeben(z).",
+      "Eine Doppelbahn kostet 2 mal spalten() Akku, den Schritt in ihre erste Reihe mitgezählt. Dazu kommt der Heimweg, und der wird mit jeder Doppelbahn länger.",
+      "while akku() >= 2 * spalten() + …: Welcher Rest wächst mit z? Melde vor lande() noch z.",
     ],
     check: {
       prompt: "Warum prüft das Programm den Akku vor der Bahn und nicht danach?",
@@ -783,7 +786,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     title: "Erst rechnen, dann fliegen",
     subtitle: "Akku vorher berechnen",
     description:
-      "Berechne, ohne loszufliegen, wie viel Akku das Muster Reihe für Reihe, hin und her, ab dem H samt Heimweg braucht (bei 3 Spalten und 2 Reihen: 5 Schritte plus 1 nach Hause). Melde zuerst „ja“ oder „nein“ (reicht der Akku?) und danach die Zahl. Lande dann.",
+      "Berechne, ohne loszufliegen, wie viel Akku das Muster Reihe für Reihe, hin und her, ab dem H samt Heimweg braucht (bei 3 Spalten und 2 Reihen: 5 Schritte plus 1 nach Hause). Melde mit „gib … aus“ (ausgeben()) zuerst „ja“ oder „nein“ (reicht der Akku?) und danach die Zahl. Lande dann.",
     concept: "Den Akkubedarf eines Flugmusters vorher berechnen.",
     difficulty: 4,
     role: "challenge",
@@ -792,7 +795,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
       { spalten: 6, reihen: 4, akku: 20, kitze: [], bericht: "passt", ohneFahnen: true, zufall: "passt" },
       { spalten: 7, reihen: 6, akku: 46, kitze: [], bericht: "passt", ohneFahnen: true, zufall: "passt" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while"],
     solution: py(
       "brauch = spalten() * reihen() - 1 + reihen() - 1",
       "if reihen() % 2 == 1:",
@@ -808,7 +811,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Zerlege: Wege im Muster und Weg nach Hause.",
       "Das Muster hat spalten() · reihen() minus 1 Schritte. Der Heimweg hängt davon ab, wo es endet.",
-      "Heimweg: reihen() − 1, bei ungeraden Reihen zusätzlich spalten() minus 1.",
+      "Nach oben musst du immer zurück. Nur bei ungerader Reihenzahl (reihen() „Rest“ 2) kommt der Weg nach links dazu. Wie lang sind die beiden?",
     ],
     check: {
       prompt: "Bei ungerader Reihenzahl ist der Heimweg länger. Warum?",
@@ -824,7 +827,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     title: "Der Einsatzbericht",
     subtitle: "Alles aus einem Flug",
     description:
-      "Die Jägerin braucht alles aus einem Flug: Ergänze dein Hin-und-her-Programm. Markiere die Kitze, lande am H und melde erst die Anzahl der Kitze, dann den höchsten Wert.",
+      "Die Jägerin braucht alles aus einem Flug, also ergänze dein Hin-und-her-Programm. Markiere die Kitze, lande am H und melde mit „gib … aus“ (ausgeben()) erst die Anzahl der Kitze, dann den höchsten Wert.",
     concept: "Muster, Zähler und Maximum in einem Flug verbinden.",
     difficulty: 5,
     role: "challenge",
@@ -832,7 +835,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
       { spalten: 7, reihen: 5, akku: 44, kitze: [[6, 4, 36], [2, 1, 38]], gegenstaende: [[0, 3, 28], [4, 2, 22], [5, 0, 30]], salz: 1, bericht: "alles", zufall: "alles" },
       { spalten: 6, reihen: 4, akku: 31, kitze: [], gegenstaende: [[3, 0, 24], [1, 2, 29], [4, 3, 21]], salz: 2, bericht: "alles", zufall: "alles" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while"],
     starter: py(
       "for r in range(reihen()):",
       "    for s in range(spalten()):",
@@ -868,7 +871,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Nimm dein Hin-und-her-Programm und ergänze zwei Variablen.",
       "Eine Variable zählt die Kitze, eine zweite merkt sich den höchsten Wert.",
-      "In der inneren Schleife stehen beide if, die Ausgaben nach der Schleife.",
+      "In der inneren Schleife stehen zwei „wenn“: eines für den höchsten Wert, eines für die Kitze. Wohin gehören die beiden Ausgaben?",
     ],
     check: {
       prompt: "Warum braucht es nur einen Flug?",
@@ -877,7 +880,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
       explanation: "Messen kostet nichts, Fliegen schon.",
       misconception: "Für jede Frage braucht man eine eigene Runde",
     },
-    requirements: { types: ["set", "if"], nested: true, authoredCases: true, extraRounds: 6 },
+    requirements: { types: ["for", "set", "if"], authoredCases: true, extraRounds: 6 },
   },
 ]);
 
@@ -889,7 +892,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     title: "Von oben",
     subtitle: "Neun Felder auf einmal",
     description:
-      "Jetzt kostet unten im hohen Gras jeder Schritt 3 Akku, oben nur 1, und steige() kostet 4. Von oben liefert waerme() den höchsten Wert aus 3 × 3 Feldern rundherum, so ein Stück Wiese heißt Quadrat. Melde die Spalte jeder Mitte, deren Quadrat wärmer als 33 °C ist (range(1, 12, 3) zählt 1, 4, 7, 10 in Reihe 1), und rufe vor lande() sinke() auf.",
+      "Unten kostet jetzt jeder Schritt 3 Akku, oben nur 1, und „steigen“ (steige()) kostet 4; von oben liefert „Wärme“ (waerme()) den höchsten Wert aus 3 × 3 Feldern, einem Quadrat. Melde mit „gib … aus“ (ausgeben()) die Spalte jeder Mitte (1, 4, 7, 10 in Reihe 1), deren Quadrat wärmer als 33 °C ist. Vor „landen“ (lande()) brauchst du „sinken“ (sinke()).",
     concept: "Aus der Höhe mit einer Messung 9 Felder auf einmal beurteilen.",
     difficulty: 3,
     setups: setups(
@@ -897,7 +900,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
       { spalten: 12, reihen: 3, akku: 50, kitze: [[0, 2, 35], [11, 0, 39]], gegenstaende: [[4, 1, 25], [7, 0, 21]], salz: 2, bericht: "bloecke", ohneFahnen: true, tiefkosten: 3, steigkosten: 4, zufall: "hoehe" },
       { spalten: 12, reihen: 3, akku: 50, kitze: [[5, 1, 36]], gegenstaende: [[9, 2, 30], [2, 0, 22]], salz: 3, bericht: "bloecke", ohneFahnen: true, tiefkosten: 3, steigkosten: 4, zufall: "hoehe" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend"],
     solution: py(
       "steige()",
       "for s in range(1, spalten(), 3):",
@@ -911,13 +914,13 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     hint: "Du musst nicht jedes Feld besuchen. Von oben siehst du 3 Spalten auf einmal.",
     tips: [
       "Du musst nicht jedes Feld besuchen. Von oben siehst du 3 Spalten auf einmal.",
-      "Steige, fliege die Spalten 1, 4, 7, 10 in Reihe 1 ab und vergleiche mit 33.",
-      "for s in range(1, spalten(), 3): fliege_zu(s, 1), bei Treffer ausgeben(s). Am Ende heim, sinke(), lande().",
+      "Steige, fliege die Spalten 1, 4, 7, 10 in Reihe 1 ab und vergleiche mit 33. range(1, 12, 3) zählt genau diese Zahlen.",
+      "Oben eine Schleife mit Schrittweite 3 über die Mitten, bei einem Treffer die Spalte melden. Flieg oben heim und sinke erst am H.",
     ],
     check: {
       prompt: "Aus der Höhe zeigt die Kamera 37 °C. Was weißt du?",
       answer: "Irgendwo in diesem 3 × 3 Quadrat liegt etwas so Warmes, aber nicht wo.",
-      distractors: ["Genau unter der Drohne liegt das Kitz.", "Im Quadrat liegen 9 Kitze."],
+      distractors: ["Genau unter der Drohne liegt das Kitz, denn dort hat die Kamera gemessen.", "In diesem 3 × 3 Quadrat liegen überall Kitze, also insgesamt neun Stück."],
       explanation: "Die Höhe zeigt nur den höchsten Wert. Für den genauen Ort muss man hinunter.",
       misconception: "Der Wert gehört zum Feld in der Mitte",
     },
@@ -928,7 +931,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     title: "Genau hinsehen",
     subtitle: "Nur ein Quadrat",
     description:
-      "Von oben kam eine Meldung: In einem 3 × 3 Quadrat ist etwas sehr warm, und naechste_eingabe() liefert dir seine Mitte, erst die Spalte, dann die Reihe. Suche nur dieses Quadrat ab, markiere das Kitz und lande.",
+      "Von oben kam eine Meldung: In einem 3 × 3 Quadrat ist etwas sehr warm, und „nächste Eingabe“ (naechste_eingabe()) liefert dir seine Mitte, erst die Spalte, dann die Reihe. Suche nur dieses Quadrat ab, markiere das Kitz und lande.",
     concept: "Nur das Umfeld einer Quadratmitte absuchen.",
     difficulty: 3,
     setups: setups(
@@ -936,7 +939,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
       { spalten: 9, reihen: 9, akku: 140, kitze: [[6, 2, 35]], gegenstaende: [[2, 6, 30]], salz: 2, tiefkosten: 3, steigkosten: 4, inputs: [7, 1], zufall: "quadrat" },
       { spalten: 9, reihen: 9, akku: 140, kitze: [[0, 8, 39]], gegenstaende: [[4, 4, 22]], salz: 3, tiefkosten: 3, steigkosten: 4, inputs: [1, 7], zufall: "quadrat" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend", "read"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend", "read"],
     starter: py(
       "mitte_s = naechste_eingabe()",
       "mitte_r = naechste_eingabe()",
@@ -956,7 +959,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Ein Quadrat hat 3 Spalten und 3 Reihen um die Mitte.",
       "Starte bei Mitte minus 1 und höre vor Mitte plus 2 auf.",
-      "for r in range(mitte_r - 1, mitte_r + 2): und darin for s in range(mitte_s - 1, mitte_s + 2):",
+      "for r in range(mitte_r - 1, …): und darin dasselbe für s. Die obere Grenze zählt nicht mit.",
     ],
     check: {
       prompt: "Welche Spalten liefert range(mitte_s - 1, mitte_s + 2) für mitte_s = 4?",
@@ -965,14 +968,14 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
       explanation: "Die obere Grenze zählt nicht mit, darum steht dort mitte_s + 2.",
       misconception: "Die obere Grenze gehört dazu",
     },
-    requirements: { types: ["if"], nested: true, authoredCases: true, extraRounds: 6 },
+    requirements: { types: ["for", "if"], authoredCases: true, extraRounds: 6 },
   },
   {
     id: "kitz-pruefe",
     title: "Einmal schreiben, fünfmal nutzen",
     subtitle: "Funktion mit Parametern",
     description:
-      "Es gibt fünf Verdachtsstellen, jeweils (Spalte, Reihe): (2, 1), (7, 2), (5, 5), (1, 7) und (6, 8). Schreibe eine Funktion pruefe(s, r), die hinfliegt und nur bei einem Kitz markiert, und rufe sie für jede Stelle auf. s und r heißen Parameter: Das sind Platzhalter für die Zahlen, die du beim Aufruf einsetzt.",
+      "Es gibt fünf Verdachtsstellen als (Spalte, Reihe): (2, 1), (7, 2), (5, 5), (1, 7) und (6, 8). Baue mit „definiere“ (def) eine Funktion pruefe(s, r), die hinfliegt und nur bei einem Kitz markiert, und rufe sie für jede Stelle auf. s und r heißen Parameter, also Platzhalter für die Zahlen beim Aufruf.",
     concept: "Eine Funktion mit Parametern für eine wiederkehrende Prüfung bauen.",
     difficulty: 3,
     setups: setups(
@@ -980,7 +983,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
       { spalten: 9, reihen: 9, akku: 150, kitze: [[7, 2, 37], [1, 7, 37], [6, 8, 37]], gegenstaende: [[2, 1, 30], [5, 5, 24]], meldestellen: [[2, 1], [7, 2], [5, 5], [1, 7], [6, 8]], salz: 2, tiefkosten: 3, steigkosten: 4, zufall: "funktion" },
       { spalten: 9, reihen: 9, akku: 150, kitze: [[6, 8, 37]], gegenstaende: [[2, 1, 30], [7, 2, 24], [5, 5, 27], [1, 7, 21]], meldestellen: [[2, 1], [7, 2], [5, 5], [1, 7], [6, 8]], salz: 3, tiefkosten: 3, steigkosten: 4, zufall: "funktion" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend", "read", "define", "call"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend", "read", "define", "call"],
     solution: py(
       "def pruefe(s, r):",
       "    fliege_zu(s, r)",
@@ -998,7 +1001,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Fünfmal dasselbe, nur mit anderen Zahlen.",
       "Definiere pruefe(s, r) mit Flug und Prüfung und rufe sie fünfmal auf.",
-      "def pruefe(s, r): fliege_zu(s, r), dann if. Danach fünf Aufrufe und heim.",
+      "In der Funktion: erst fliegen, dann ein „wenn“ mit deiner Schwelle. Danach ein Aufruf je Stelle und heim.",
     ],
     check: {
       prompt: "Was passiert bei pruefe(7, 2) mit s und r?",
@@ -1014,7 +1017,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     title: "Erst grob, dann fein",
     subtitle: "Grob nach fein",
     description:
-      "Die Wiese ist 21 Spalten breit, der Akku reicht nicht für jedes Feld, und die fertige Funktion suche_quadrat() sucht ein 3 × 3 Quadrat ab. Schau von oben in jedes Quadrat. Nur wenn es dort wärmer als 33 °C ist, gehst du hinunter und suchst es mit der Funktion ab.",
+      "Die Wiese ist 21 Spalten breit und der Akku reicht nicht für jedes Feld, aber die fertige Funktion suche_quadrat() sucht ein 3 × 3 Quadrat ab. Schau nach „steigen“ (steige()) von oben in jedes Quadrat. Nur wenn es dort wärmer als 33 °C ist, gehst du mit „sinken“ (sinke()) hinunter und suchst es ab.",
     concept: "Die grobe Suche entscheidet, wo genau gesucht wird.",
     difficulty: 3,
     setups: setups(
@@ -1022,7 +1025,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
       { spalten: 21, reihen: 3, akku: 160, kitze: [[9, 2, 35], [20, 0, 39]], gegenstaende: [[4, 1, 25], [13, 0, 21]], salz: 2, tiefkosten: 3, steigkosten: 4, zufall: "grobfein" },
       { spalten: 21, reihen: 3, akku: 160, kitze: [[0, 1, 36], [17, 2, 38]], gegenstaende: [[5, 1, 30], [11, 2, 22]], salz: 3, tiefkosten: 3, steigkosten: 4, zufall: "grobfein" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend", "read", "define", "call"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend", "read", "define", "call"],
     starter: py(
       "def suche_quadrat(mitte_s, mitte_r):",
       "    for dr in range(3):",
@@ -1053,12 +1056,12 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Oben suchen, unten markieren.",
       "Fliege oben die Mitten ab. Nur bei Treffern sinkst du, rufst suche_quadrat() auf und steigst wieder.",
-      "steige(), dann for ms in range(1, spalten(), 3): wenn waerme() > 33: sinke(), suche_quadrat(ms, 1), steige().",
+      "steige(), dann for ms in range(1, spalten(), 3): Bei einem warmen Quadrat sinkst du und rufst suche_quadrat() auf. Was muss danach passieren, bevor es weitergeht?",
     ],
     check: {
       prompt: "Warum spart die grobe Suche Akku?",
       answer: "Leere Quadrate werden mit einem Blick von oben erledigt statt mit neun Feldern unten.",
-      distractors: ["Weil die Drohne oben gar nichts verbraucht.", "Weil oben die Wiese kleiner ist."],
+      distractors: ["Weil die Drohne oben gar keinen Akku verbraucht, egal wie weit sie dort fliegt.", "Weil die Wiese von oben gesehen kleiner wird und dadurch alle Wege kürzer sind."],
       explanation: "Unten ist der Flug teuer. Nur verdächtige Quadrate werden Feld für Feld abgesucht.",
       misconception: "Die grobe Suche braucht gar keinen Akku",
     },
@@ -1077,7 +1080,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
       { spalten: 12, reihen: 9, akku: 200, kitze: [[2, 8, 35], [9, 1, 39]], gegenstaende: [[4, 1, 25], [7, 6, 21], [0, 3, 30], [11, 5, 27]], salz: 2, tiefkosten: 3, steigkosten: 4, zufall: "grosswiese" },
       { spalten: 12, reihen: 9, akku: 200, kitze: [[0, 1, 36], [11, 8, 38]], gegenstaende: [[5, 1, 30], [2, 7, 22], [8, 3, 29], [6, 5, 24]], salz: 3, tiefkosten: 3, steigkosten: 4, zufall: "grosswiese" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend", "read", "define", "call"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend", "read", "define", "call"],
     starter: py(
       "def suche_quadrat(mitte_s, mitte_r):",
       "    for dr in range(3):",
@@ -1109,13 +1112,13 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Die Mitten haben Spalten 1, 4, 7, 10 und Reihen 1, 4, 7.",
       "Zwei Schleifen mit Schrittweite 3 liefern alle Mitten.",
-      "for mr in range(1, reihen(), 3): for ms in range(1, spalten(), 3): wie im letzten Level.",
+      "Außen die Reihen der Mitten, innen die Spalten, beide in Schritten von 3. Ganz innen passiert dasselbe wie im letzten Level.",
     ],
     check: {
-      prompt: "Wie oft misst du von oben, um alle 108 Felder abzudecken?",
-      answer: "12-mal, denn jede Messung deckt 9 Felder ab.",
-      distractors: ["9-mal, weil ein Quadrat 9 Felder hat.", "36-mal, weil jedes Quadrat 3 Reihen hat."],
-      explanation: "108 geteilt durch 9 ist 12.",
+      prompt: "Wie oft misst du von oben bei 15 Spalten und 9 Reihen?",
+      answer: "15-mal",
+      distractors: ["9-mal", "135-mal"],
+      explanation: "135 geteilt durch 9 ist 15.",
       misconception: "Von oben sieht man nur eine Reihe",
     },
     requirements: { types: ["if"], nested: true, authoredCases: true, extraRounds: 6 },
@@ -1125,7 +1128,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     title: "Die Merkliste",
     subtitle: "Liste füllen",
     description:
-      "Die Helfer wollen alle warmen Quadrate auf einmal wissen. Sammle von oben, von links nach rechts, die Spalte jeder warmen Mitte in einer Liste: treffer.append(...) hängt einen Wert hinten an. Melde am Ende die ganze Liste und lande.",
+      "Die Helfer wollen alle warmen Quadrate auf einmal wissen. Sammle von oben, von links nach rechts, die Spalte jeder warmen Mitte in der Liste treffer mit „hänge … an … an“ (treffer.append()). Melde am Ende mit „gib … aus“ (ausgeben()) die ganze Liste und lande.",
     concept: "Verdächtige Stellen in einer Liste sammeln.",
     difficulty: 4,
     setups: setups(
@@ -1133,7 +1136,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
       { spalten: 18, reihen: 3, akku: 50, kitze: [[0, 2, 39]], gegenstaende: [[10, 1, 25], [13, 0, 21]], salz: 2, bericht: "liste", ohneFahnen: true, tiefkosten: 3, steigkosten: 4, zufall: "merkliste" },
       { spalten: 18, reihen: 3, akku: 50, kitze: [[2, 0, 36], [10, 2, 38], [17, 1, 35]], gegenstaende: [[5, 1, 30], [14, 2, 22]], salz: 3, bericht: "liste", ohneFahnen: true, tiefkosten: 3, steigkosten: 4, zufall: "merkliste" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend", "read", "define", "call", "lists", "append"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend", "read", "define", "call", "lists", "append"],
     starter: py(
       "treffer = []",
     ),
@@ -1153,7 +1156,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Eine Zahl reicht nicht, es können mehrere Quadrate sein.",
       "Lege die leere Liste vor der Schleife an und hänge bei jedem Treffer die Spalte an.",
-      "treffer = [] oben, treffer.append(ms) im if, ausgeben(treffer) am Ende.",
+      "Im „wenn“ in der Schleife über die Mitten kommt treffer.append(…). Was wird angehängt, und wo gehört die Ausgabe hin?",
     ],
     check: {
       prompt: "Die Liste ist [4, 13]. Was steht nach treffer.append(16) darin?",
@@ -1169,7 +1172,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     title: "Die Liste abfliegen",
     subtitle: "Liste durchlaufen",
     description:
-      "Die Zentrale schickt zwei Listen mit Verdachtsstellen, zuerst die Spalten, dann die Reihen. spaltenliste[0] ist der erste Eintrag, und laenge_von(spaltenliste) sagt, wie viele es sind. Prüfe alle Stellen in dieser Reihenfolge, markiere die Kitze und lande.",
+      "Die Zentrale schickt zwei Listen mit Verdachtsstellen, zuerst die Spalten, dann die Reihen. „in … Index 0“ (spaltenliste[0]) ist der erste Eintrag, und „Länge von …“ (laenge_von()) sagt, wie viele es sind. Prüfe alle Stellen in dieser Reihenfolge, markiere die Kitze und lande.",
     concept: "Eine Liste von Stellen der Reihe nach anfliegen.",
     difficulty: 4,
     setups: setups(
@@ -1177,7 +1180,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
       { spalten: 12, reihen: 9, akku: 146, kitze: [[11, 0, 37]], gegenstaende: [[5, 5, 24], [1, 8, 24]], meldestellen: [[5, 5], [1, 8], [11, 0]], salz: 2, tiefkosten: 3, steigkosten: 4, inputs: [[5, 1, 11], [5, 8, 0]], zufall: "liste" },
       { spalten: 12, reihen: 9, akku: 176, kitze: [[1, 2, 37], [7, 1, 37], [11, 8, 37]], gegenstaende: [[4, 4, 24], [8, 6, 24], [2, 7, 24]], meldestellen: [[1, 2], [4, 4], [7, 1], [8, 6], [2, 7], [11, 8]], salz: 3, tiefkosten: 3, steigkosten: 4, inputs: [[1, 4, 7, 8, 2, 11], [2, 4, 1, 6, 7, 8]], zufall: "liste" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend", "read", "define", "call", "lists", "append", "length", "item"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend", "read", "define", "call", "lists", "append", "length", "item"],
     starter: py(
       "spaltenliste = naechste_eingabe()",
       "reihenliste = naechste_eingabe()",
@@ -1198,7 +1201,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Der erste Eintrag der einen Liste gehört zum ersten der anderen, und so weiter.",
       "Lass i über alle Plätze laufen und prüfe jeweils die Stelle aus beiden Listen.",
-      "for i in range(laenge_von(spaltenliste)): dann zu (spaltenliste[i], reihenliste[i]) fliegen und prüfen.",
+      "for i in range(…): zur Stelle aus beiden Listen an Platz i fliegen und prüfen. Was sagt dir, wie viele Plätze es gibt?",
     ],
     check: {
       prompt: "Die Liste hat 4 Einträge. Welche Nummern haben die Plätze?",
@@ -1214,15 +1217,16 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     title: "Der Einsatz",
     subtitle: "Überblick, dann Arbeit",
     description:
-      "Heute darf die Drohne nur einmal sinken, danach kann sie nicht mehr steigen. Merke dir von oben Spalte und Reihe jeder warmen Mitte in zwei Listen. Erst dann sinkst du, suchst nur diese Quadrate mit suche_quadrat() ab und landest am H.",
+      "Heute darf die Drohne nur einmal „sinken“ (sinke()), danach kann sie nicht mehr steigen. Merke dir von oben Spalte und Reihe jeder warmen Mitte in zwei Listen („hänge … an … an“). Erst dann sinkst du, suchst nur diese Quadrate mit suche_quadrat() ab und landest am H.",
     concept: "Grobsuche, Merkliste und Feinsuche zu einem Plan verbinden.",
     difficulty: 4,
+    version: 2,
     setups: setups(
-      { spalten: 15, reihen: 9, akku: 330, kitze: [[10, 7, 37]], gegenstaende: [[1, 4, 28], [5, 2, 30], [8, 8, 22], [3, 0, 25]], salz: 1, tiefkosten: 3, steigkosten: 4, einAbstieg: true, zufall: "einsatz" },
-      { spalten: 15, reihen: 9, akku: 330, kitze: [[2, 8, 35], [9, 1, 39]], gegenstaende: [[4, 1, 25], [7, 6, 21], [0, 3, 30], [11, 5, 27]], salz: 2, tiefkosten: 3, steigkosten: 4, einAbstieg: true, zufall: "einsatz" },
-      { spalten: 15, reihen: 9, akku: 330, kitze: [[0, 1, 36], [11, 8, 38]], gegenstaende: [[5, 1, 30], [2, 7, 22], [8, 3, 29], [6, 5, 24]], salz: 3, tiefkosten: 3, steigkosten: 4, einAbstieg: true, zufall: "einsatz" },
+      { spalten: 15, reihen: 9, akku: 420, kitze: [[10, 7, 37]], gegenstaende: [[1, 4, 28], [5, 2, 30], [8, 8, 22], [3, 0, 25]], salz: 1, tiefkosten: 3, steigkosten: 4, einAbstieg: true, zufall: "einsatz" },
+      { spalten: 15, reihen: 9, akku: 420, kitze: [[2, 8, 35], [9, 1, 39]], gegenstaende: [[4, 1, 25], [7, 6, 21], [0, 3, 30], [11, 5, 27]], salz: 2, tiefkosten: 3, steigkosten: 4, einAbstieg: true, zufall: "einsatz" },
+      { spalten: 15, reihen: 9, akku: 420, kitze: [[0, 1, 36], [11, 8, 38]], gegenstaende: [[5, 1, 30], [2, 7, 22], [8, 3, 29], [6, 5, 24]], salz: 3, tiefkosten: 3, steigkosten: 4, einAbstieg: true, zufall: "einsatz" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend", "read", "define", "call", "lists", "append", "length", "item"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend", "read", "define", "call", "lists", "append", "length", "item"],
     starter: py(
       "def suche_quadrat(mitte_s, mitte_r):",
       "    for dr in range(3):",
@@ -1259,31 +1263,32 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Teile die Arbeit in zwei Phasen.",
       "Phase 1: Mitten in zwei Listen sammeln. Phase 2: Listen mit einer Schleife abfliegen.",
-      "Nach sinke(): for i in range(laenge_von(spaltenliste)): suche_quadrat(spaltenliste[i], reihenliste[i]).",
+      "Nach sinke() läuft eine Schleife über alle Plätze der Listen und ruft suche_quadrat() auf. Welche zwei Werte bekommt die Funktion?",
     ],
     check: {
-      prompt: "Was ist der Vorteil, erst alles von oben zu prüfen?",
-      answer: "Man weiß vor dem Abstieg, wie viele Blöcke zu tun sind, und kann den Weg planen.",
-      distractors: ["Die Feinsuche wird dann überflüssig.", "Von oben wird die genaue Stelle erkannt."],
+      prompt: "Warum sucht die Drohne heute erst alles von oben ab?",
+      answer: "Nach dem Sinken kann sie nicht mehr hoch, also muss sie vorher alle Ziele kennen.",
+      distractors: ["Die Feinsuche unten wird dann überflüssig, weil man von oben schon alles gesehen hat.", "Von oben erkennt die Kamera die genaue Stelle, darum reicht unten ein einziger Flug."],
       explanation: "Erst Überblick, dann Arbeit: So plant man echte Einsätze.",
       misconception: "Von oben sieht man die genaue Stelle",
     },
-    requirements: { types: ["append", "if"], authoredCases: true, extraRounds: 6 },
+    requirements: { types: ["append", "item", "if"], authoredCases: true, extraRounds: 6 },
   },
   {
     id: "kitz-vergleich",
     title: "Wie viel gespart?",
     subtitle: "Aufwand zählen",
     description:
-      "Lohnt sich die zweistufige Suche? Zähle jeden Blick von oben und nach jedem abgesuchten Quadrat 9 dazu, und zwar außerhalb der Funktion. Melde am Ende die Zahl, alles einzeln wären es 135.",
+      "Lohnt sich die zweistufige Suche? Zähle jeden Blick von oben und nach jedem abgesuchten Quadrat 9 dazu, und zwar außerhalb der Funktion. Melde mit „gib … aus“ (ausgeben()) diese Zahl und danach, wie viele Messungen du gegenüber allem einzeln sparst.",
     concept: "Den Aufwand eines Verfahrens zählen und mit „alles einzeln“ vergleichen.",
     difficulty: 5,
+    version: 2,
     role: "challenge",
     setups: setups(
       { spalten: 15, reihen: 9, akku: 330, kitze: [[10, 7, 37]], gegenstaende: [[1, 4, 28], [5, 2, 30]], salz: 1, bericht: "messungen", tiefkosten: 3, steigkosten: 4, einAbstieg: true, zufall: "einsatz" },
       { spalten: 15, reihen: 9, akku: 330, kitze: [[2, 8, 35], [9, 1, 39]], gegenstaende: [[4, 1, 25], [7, 6, 21]], salz: 2, bericht: "messungen", tiefkosten: 3, steigkosten: 4, einAbstieg: true, zufall: "einsatz" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend", "read", "define", "call", "lists", "append", "length", "item"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend", "read", "define", "call", "lists", "append", "length", "item"],
     starter: py(
       "def suche_quadrat(mitte_s, mitte_r):",
       "    for dr in range(3):",
@@ -1329,6 +1334,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
       "    suche_quadrat(spaltenliste[i], reihenliste[i])",
       "    n += 9",
       "ausgeben(n)",
+      "ausgeben(spalten() * reihen() - n)",
       "fliege_zu(0, 0)",
       "lande()",
     ),
@@ -1336,7 +1342,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Ein Zähler läuft in beiden Phasen mit.",
       "Von oben zählt jede Mitte 1. Jedes abgesuchte Quadrat zählt 9, addiere das in deiner Schleife und nicht in der Funktion.",
-      "n += 1 nach jedem Flug zu einer Mitte, n += 9 nach jedem Aufruf von suche_quadrat().",
+      "n += 1 nach jedem Flug zu einer Mitte, n += 9 nach jedem Aufruf. Für die zweite Zahl: Wie viele Messungen wären es, wenn du jedes Feld einzeln nimmst?",
     ],
     check: {
       prompt: "Bei einem Kitz sind es hier 24 Stellen. Wann lohnt sich die grobe Suche nicht?",
@@ -1353,15 +1359,16 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     subtitle: "Ränder prüfen",
     description:
       "Diese Wiese lässt sich nicht glatt in 3 × 3 Quadrate teilen: Rechts und unten sind manche kleiner, und außerhalb darfst du nicht fliegen. Baue in dein Programm Randprüfungen ein und finde das Kitz.",
-    concept: "Randblöcke behandeln, die nicht in das 3er-Raster passen.",
+    concept: "Quadrate am Rand behandeln, die nicht in das 3er-Raster passen.",
     difficulty: 5,
     role: "challenge",
+    caseNames: ["Wiese mit 16 Spalten und 11 Reihen", "Wiese mit 16 Spalten und 10 Reihen", "Wiese mit 17 Spalten und 11 Reihen"],
     setups: setups(
-      { spalten: 16, reihen: 11, akku: 280, kitze: [[15, 10, 37]], gegenstaende: [[1, 4, 28], [5, 2, 30], [8, 6, 22]], salz: 1, tiefkosten: 3, steigkosten: 4, zufall: "rand" },
-      { spalten: 16, reihen: 10, akku: 280, kitze: [[15, 9, 35]], gegenstaende: [[4, 1, 25], [7, 5, 21], [0, 3, 30]], salz: 2, tiefkosten: 3, steigkosten: 4, zufall: "rand" },
-      { spalten: 17, reihen: 11, akku: 280, kitze: [[4, 3, 39]], gegenstaende: [[5, 1, 30], [2, 6, 22], [8, 3, 29]], salz: 3, tiefkosten: 3, steigkosten: 4, zufall: "rand" },
+      { spalten: 16, reihen: 11, akku: 320, kitze: [[15, 10, 37]], gegenstaende: [[1, 4, 28], [5, 2, 30], [8, 6, 22]], salz: 1, tiefkosten: 3, steigkosten: 4, zufall: "rand" },
+      { spalten: 16, reihen: 10, akku: 320, kitze: [[15, 9, 35]], gegenstaende: [[4, 1, 25], [7, 5, 21], [0, 3, 30]], salz: 2, tiefkosten: 3, steigkosten: 4, zufall: "rand" },
+      { spalten: 17, reihen: 11, akku: 320, kitze: [[4, 3, 39]], gegenstaende: [[5, 1, 30], [2, 6, 22], [8, 3, 29]], salz: 3, tiefkosten: 3, steigkosten: 4, zufall: "rand" },
     ),
-    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "while", "climbUp", "descend", "read", "define", "call", "lists", "append", "length", "item"],
+    available: ["flyTo", "placeFlag", "landDrone", "heat", "write", "for", "set", "if", "logic", "fieldColumns", "fieldRows", "change", "math", "battery", "droneColumn", "droneRow", "while", "climbUp", "descend", "read", "define", "call", "lists", "append", "length", "item"],
     starter: py(
       "def suche_quadrat(mitte_s, mitte_r):",
       "    for dr in range(3):",
@@ -1410,8 +1417,8 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     hint: "Zwei Stellen können über den Rand geraten: die Mitte oben und die Felder unten.",
     tips: [
       "Zwei Stellen können über den Rand geraten: die Mitte oben und die Felder unten.",
-      "Ziehe zu große Mitten auf den Rand zurück und prüfe jedes Feld vor dem Flug.",
-      "In der Funktion vor fliege_zu: if s < spalten() and r < reihen(). Oben die Mitte höchstens auf spalten() - 1 und reihen() - 1 setzen.",
+      "Manche Quadrate am Rand erreicht deine Schleife gar nicht. Lass sie weiter laufen.",
+      "Lass die Schleifen bis spalten() + 1 und reihen() + 1 laufen und ziehe eine Mitte außerhalb auf den Rand zurück. Prüfe in der Funktion vor jedem Flug s < spalten() und das Passende für die Reihe.",
     ],
     check: {
       prompt: "Wann darf die Drohne zu Spalte s fliegen?",
