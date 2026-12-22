@@ -340,6 +340,62 @@ function lengthMismatch(
   return "anders";
 }
 
+/** Beträge der Drehwinkel zwischen aufeinanderfolgenden Strecken, in Zeichenreihenfolge. */
+function turnAngles(segs: TurtleSeg[]): Set<number> {
+  const heading = (s: TurtleSeg) =>
+    (Math.atan2(s.y2 - s.y1, s.x2 - s.x1) * 180) / Math.PI;
+  const turns = new Set<number>();
+  for (let i = 1; i < segs.length; i++) {
+    const turn = Math.round(Math.abs(norm(heading(segs[i]) - heading(segs[i - 1]) + 180) - 180));
+    if (turn) turns.add(turn);
+  }
+  return turns;
+}
+
+/** Wie viel der Zielfigur getroffen ist (0 bis 1) und wie lang die Striche daneben sind. */
+function coverage(drawn: TurtleSeg[], wanted: TurtleSeg[], byColour: boolean) {
+  const d = mergeSegments(drawn, byColour),
+    w = mergeSegments(wanted, byColour);
+  let total = 0,
+    hit = 0;
+  for (const want of w) {
+    const len = length(want);
+    total += len;
+    for (const have of d) {
+      if (key(have, byColour) !== key(want, byColour) || !collinear(have, want))
+        continue;
+      const t = (x: number, y: number) =>
+        ((x - want.x1) * (want.x2 - want.x1) + (y - want.y1) * (want.y2 - want.y1)) / len;
+      const a = t(have.x1, have.y1),
+        b = t(have.x2, have.y2);
+      hit += Math.max(0, Math.min(len, Math.max(a, b)) - Math.max(0, Math.min(a, b)));
+    }
+  }
+  const ink = d.reduce((sum, s) => sum + length(s), 0);
+  return { share: total ? Math.min(1, hit / total) : 0, missed: total - hit, outside: ink - hit };
+}
+
+/** Die erste Linie der Zielfigur, die in der falschen Farbe dasteht (gezählt in Zeichenreihenfolge). */
+function wrongColour(drawn: TurtleSeg[], wanted: TurtleSeg[]): string | null {
+  const distinct = wanted.filter(
+    (seg, i) => !wanted.slice(0, i).some((other) => sameEnds(seg, other)),
+  );
+  for (const [i, want] of distinct.entries()) {
+    const x = (want.x1 + want.x2) / 2,
+      y = (want.y1 + want.y2) / 2;
+    // Die zuletzt gezeichnete Linie ist die sichtbare.
+    const top = [...drawn].reverse().find(
+      (seg) =>
+        collinear(seg, want) &&
+        Math.hypot(seg.x1 - x, seg.y1 - y) + Math.hypot(seg.x2 - x, seg.y2 - y) <= length(seg) + TOL,
+    );
+    const colour = want.colour ?? "black";
+    if (top && (top.colour ?? "black") !== colour)
+      return `Die ${i ? `${i + 1}.` : "erste"} Linie soll ${colourName[colour]} sein.`;
+  }
+  return null;
+}
+
 const lines = (n: number) => (n === 1 ? "Linie" : "Linien");
 const count = (n: number) => (n === 1 ? "Eine" : String(n));
 
@@ -578,8 +634,18 @@ export const turtle: Universe<TurtleState, TurtleSetup> = {
         shape.drawn.length === shape.matched
       )
         return [
-          "Die Form stimmt, aber nicht alle Linien haben die richtige Farbe. Vergleiche mit der blassen Zielfigur.",
+          `Die Form stimmt, aber nicht alle Linien haben die richtige Farbe. ${wrongColour(state.lines, wanted) ?? "Prüfe, wann du die Stiftfarbe wechselst."}`,
         ];
+    }
+    const gaps = setup.target.some(
+      (seg, i) =>
+        i > 0 &&
+        Math.hypot(seg.x1 - setup.target[i - 1].x2, seg.y1 - setup.target[i - 1].y2) > TOL,
+    );
+    if (gaps) {
+      const covered = coverage(state.lines, wanted, byColour);
+      if (covered.missed <= TOL && covered.outside > TOL)
+        return ["Du hast auch dort gezeichnet, wo Lücken sein sollen."];
     }
     if (result.drawn.length === result.wanted.length && missing) {
       const flipped = compareFigures(
@@ -600,6 +666,9 @@ export const turtle: Universe<TurtleState, TurtleSetup> = {
         return [
           "Die Form stimmt, aber sie ist gedreht. Fange mit „gehe“ an, bevor du dich drehst: Die erste Linie liegt in Blickrichtung.",
         ];
+      const known = turnAngles(setup.target);
+      if ([...turnAngles(state.lines)].some((turn) => !known.has(turn)))
+        return ["Die Drehwinkel passen nicht zur Zielfigur."];
       const mismatch = lengthMismatch(result.drawn, result.wanted);
       if (mismatch === "kurz")
         return ["Die Winkel stimmen, aber die Seiten sind zu kurz."];
@@ -652,10 +721,15 @@ export const turtle: Universe<TurtleState, TurtleSetup> = {
     return setup;
   },
   stats: (state, setup) => {
-    const wanted = mergeSegments(worldTarget(setup), !!setup.colours).length;
-    const drawn = mergeSegments(state.lines, !!setup.colours).length;
+    const wanted = worldTarget(setup);
+    let best = coverage(state.lines, wanted, !!setup.colours);
+    if (setup.mirrorOk) {
+      const flipped = coverage(mirrorFigure(state.lines, setup), wanted, !!setup.colours);
+      if (flipped.share > best.share) best = flipped;
+    }
+    const percent = `${best.missed <= TOL ? 100 : Math.min(99, Math.floor(best.share * 100))} %`;
     return [
-      { label: "Linien", value: `${drawn} von ${wanted}` },
+      { label: "Zielfigur", value: best.outside > TOL ? `${percent}, daneben` : percent },
       { label: "Richtung", value: `${round2(state.heading)}°` },
       { label: "Stift", value: state.pen ? colourName[state.colour] : "oben" },
     ];

@@ -207,7 +207,7 @@ const figurenAnwenden = worldTasks("turtle", "welt-turtle", [
     title: "Die Raute",
     subtitle: "Vier gleiche Seiten ohne rechten Winkel",
     description:
-      "Zeichne die Raute der Zielfigur: vier gleich lange Seiten (je 60), aber keine rechten Winkel. Die Schildkröte startet an einer Ecke und schaut nach oben. Sie dreht sich nach jeder Seite abwechselnd um 60 und um 120 Grad nach rechts.",
+      "Zeichne die Raute mit vier Seiten der Länge 60; die Schildkröte startet an einer Ecke und schaut nach oben. Die Innenwinkel sind abwechselnd 120 und 60 Grad, zuerst 120. Bestimme selbst, wie weit sich die Schildkröte jeweils nach rechts dreht.",
     concept: "Befehlsfolge mit zwei verschiedenen Drehungen",
     difficulty: 2,
     setups: fixed(rhombus),
@@ -217,20 +217,19 @@ const figurenAnwenden = worldTasks("turtle", "welt-turtle", [
       "forward(60)\nturn_right(60)\nforward(60)\nturn_right(120)\nforward(60)\nturn_right(60)\nforward(60)\nturn_right(120)\n",
     hint: "Die Raute ist erst geschlossen, wenn die Schildkröte wieder an ihrer Startecke steht.",
     tips: [
-      "Welche zwei Drehungen kommen in der Raute abwechselnd vor?",
-      "Alle vier Seiten sind gleich lang. Nur die Drehungen unterscheiden sich von Ecke zu Ecke.",
-      "Gehe 60 Schritte und drehe dich um 60 Grad. Danach gehst du wieder 60 Schritte und drehst dich um 120 Grad.",
+      "Die Schildkröte dreht sich nicht um den Winkel innen in der Ecke, sondern um den Außenwinkel.",
+      "Rechne für jede Ecke 180 minus den Innenwinkel.",
+      "An der ersten Ecke drehst du 180 minus 120 Grad, an der zweiten 180 minus 60 Grad. Dieses Paar kommt zweimal vor.",
     ],
     check: {
-      prompt:
-        "Die beiden Drehungen sind 60 und 120 Grad. Wie viel Grad drehst du bei einer ganzen Raute insgesamt?",
-      answer: "360 Grad, denn zweimal 60 plus zweimal 120 ist eine volle Runde.",
+      prompt: "Wie viel Grad dreht sich die Schildkröte bei einer ganzen Raute insgesamt?",
+      answer: "360 Grad, denn danach schaut sie wieder in die Startrichtung.",
       distractors: [
-        "240 Grad, denn nur die beiden Drehungen von 120 Grad zählen mit.",
-        "180 Grad, denn je zwei Drehungen ergeben eine halbe Runde.",
+        "720 Grad, denn die Schildkröte dreht an jeder Ecke zweimal herum.",
+        "180 Grad, denn Innenwinkel und Drehwinkel ergeben so viel.",
       ],
       explanation:
-        "Zweimal 60 und zweimal 120 Grad ergeben 360 Grad. Nur dann steht die Schildkröte am Ende wieder in der Startrichtung.",
+        "Wer eine Figur einmal ganz umrundet und wieder in die Startrichtung schaut, hat sich um 360 Grad gedreht.",
       misconception: "Die Drehungen einer geschlossenen Figur ergeben weniger als 360 Grad",
     },
   },
@@ -370,7 +369,7 @@ const figurenAnwenden = worldTasks("turtle", "welt-turtle", [
     title: "Das Windrad",
     subtitle: "Rechtecke um eine Ecke",
     description:
-      "Zeichne das Windrad aus 4 Rechtecken. Jedes Rechteck ist 60 lang und 30 breit, alle berühren die Startecke, und nach jedem Rechteck drehst du dich um 90 Grad nach rechts. Ein Rechteck zeichnest du mit einer Wiederholung; benutze höchstens 8 Blöcke.",
+      "Zeichne ein Windrad aus 4 Rechtecken (60 lang, 30 breit), die sich in der Startecke berühren. Beginne jedes Rechteck mit der langen Seite, und drehe dich nach jedem Rechteck um 90 Grad nach rechts. Benutze zwei Wiederholungen ineinander und höchstens 8 Blöcke.",
     concept: "Verschachtelte Wiederholung: Rechteck in der Wiederholung",
     difficulty: 4,
     setups: fixed(pinwheel),
@@ -385,16 +384,15 @@ const figurenAnwenden = worldTasks("turtle", "welt-turtle", [
       "Setze die Wiederholung für ein Rechteck in eine äußere Wiederholung. Die Drehung um 90 Grad kommt nach jedem Rechteck.",
     ],
     check: {
-      prompt:
-        "Welche Drehung gehört hinter jedes Rechteck, damit die Rechtecke ein Windrad bilden?",
-      answer: "Eine Drehung um 90 Grad, denn 4 Drehungen machen eine volle Runde.",
+      prompt: "Wie oft wird „drehe rechts“ beim ganzen Windrad ausgeführt?",
+      answer: "20-mal, denn in den Rechtecken 4 mal 4 und dazwischen noch 4.",
       distractors: [
-        "Eine Drehung um 45 Grad, denn Windräder sind immer schmaler.",
-        "Gar keine, denn jedes Rechteck liegt schon an der richtigen Stelle.",
+        "3-mal, denn im Programm stehen nur drei Blöcke zum Drehen.",
+        "16-mal, denn jedes der 4 Rechtecke braucht genau 4 Drehungen.",
       ],
       explanation:
-        "Vier gleiche Rechtecke füllen eine volle Runde von 360 Grad. Jedes liegt deshalb um 90 Grad gegen das vorige gedreht.",
-      misconception: "Die Rechtecke brauchen keine Drehung dazwischen",
+        "Jedes Rechteck dreht 4-mal, das sind 16 Drehungen. Dazu kommt nach jedem Rechteck die äußere Drehung, also noch 4.",
+      misconception: "Ein Block in einer Wiederholung wird nur einmal ausgeführt",
     },
     maxBlocks: 8,
     requirements: { types: ["repeat"], nested: true },
@@ -435,7 +433,7 @@ const stiftAnwenden = worldTasks("turtle", "welt-turtle-muster", [
       misconception: "Der Teil nach „sonst“ läuft zuerst",
     },
     maxBlocks: 8,
-    requirements: { types: ["repeat", "if"] },
+    requirements: { types: ["repeat", "if"], tragend: ["if"] },
   },
   {
     id: "turtle-sechseck-luecken",
@@ -458,17 +456,17 @@ const stiftAnwenden = worldTasks("turtle", "welt-turtle-muster", [
     ],
     check: {
       prompt: "Nach wie vielen Seiten ist der Stift zum dritten Mal oben?",
-      answer: "Nach der sechsten Seite, denn er ist nach jeder geraden Seite oben.",
+      answer: "Nach der fünften Seite, denn er ist nach jeder ungeraden Seite oben.",
       distractors: [
-        "Nach der fünften Seite, denn er wechselt erst ab der dritten.",
-        "Nach der dritten Seite, denn dann ist er das dritte Mal umgeschaltet.",
+        "Nach der sechsten Seite, denn er ist immer nach jeder geraden Seite oben.",
+        "Nach der dritten Seite, denn er ist nach jeder Seite oben.",
       ],
       explanation:
-        "Der Stift ist nach der 2., 4. und 6. Seite oben. Die Bedingung schaltet ihn nach jeder Seite um.",
+        "Der Stift wird nach jeder Seite umgeschaltet. Oben ist er nach der 1., 3. und 5. Seite.",
       misconception: "Der Stift wechselt nur bei jeder dritten Seite",
     },
     maxBlocks: 8,
-    requirements: { types: ["repeat", "if"] },
+    requirements: { types: ["repeat", "if"], tragend: ["if"] },
   },
 ]);
 
@@ -539,13 +537,13 @@ const zaunAnwenden = worldTasks("turtle", "welt-turtle-muster", [
     ],
     check: {
       prompt: "Du fragst „Platz für 20 Schritte?“ und gehst danach nur 10 Schritte. Was passiert?",
-      answer: "Das Programm geht weiter, obwohl der Zaun schon nach 10 Schritten näher ist.",
+      answer: "Die Schildkröte bleibt zu früh stehen, obwohl noch mindestens 10 Schritte gepasst hätten.",
       distractors: [
-        "Der Sensor verhindert automatisch jeden Schritt über den Zaun.",
-        "Die Schildkröte dreht sich um und läuft zum Start zurück.",
+        "Die Schildkröte läuft durch den Zaun, weil Sensor und Schritt nicht zueinander passen.",
+        "Die Schildkröte läuft trotzdem immer bis genau an den Zaun, weil sie nur 10 Schritte geht.",
       ],
       explanation:
-        "Der Sensor prüft genau die Zahl, die du ihm gibst. Wenn du weniger gehst, merkt er den Rest nicht.",
+        "Der Sensor verlangt Platz für 20 Schritte. Sind nur noch 10 bis 19 frei, endet die Schleife, obwohl ein Schritt von 10 noch gepasst hätte.",
       misconception: "Der Sensor schützt unabhängig von der Schrittweite",
     },
     maxBlocks: 4,
@@ -576,14 +574,14 @@ const zaunAnwenden = worldTasks("turtle", "welt-turtle-muster", [
       "Setze die ganze Stufe in die Schleife. Der Sensor steht vor der Stufe.",
     ],
     check: {
-      prompt: "Nach der Stufe fehlt die letzte Linksdrehung. Warum scheitert dann die nächste Prüfung?",
-      answer: "Die Schildkröte schaut nach rechts, also fragt der Sensor nach rechts statt nach oben.",
+      prompt: "Die letzte Linksdrehung der Stufe fehlt. Was prüft der Sensor dann vor der nächsten Stufe?",
+      answer: "Ob nach rechts Platz ist, denn die Schildkröte schaut jetzt nach rechts.",
       distractors: [
-        "Die Schildkröte hat sich um 90 Grad zu wenig gedreht und zeichnet keine Linie mehr.",
-        "Der Sensor funktioniert nur, wenn die Schildkröte nach oben schaut, und meldet sonst einen Fehler.",
+        "Ob nach oben Platz ist, denn der Sensor schaut unabhängig davon immer nach oben.",
+        "Gar nichts, denn nach dieser Drehung meldet der Sensor einen Fehler.",
       ],
       explanation:
-        "Der Sensor prüft immer in Blickrichtung. Nach der Rechtsdrehung zeigt die Schildkröte nach rechts; die nächste Stufe würde in die falsche Richtung laufen.",
+        "Der Sensor prüft immer in Blickrichtung. Ohne die Linksdrehung schaut die Schildkröte nach rechts. Dort kann noch Platz sein, und die nächste Stufe läuft in die falsche Richtung.",
       misconception: "Der Sensor prüft unabhängig von der Blickrichtung",
     },
     maxBlocks: 7,
@@ -614,17 +612,18 @@ const zaunAnwenden = worldTasks("turtle", "welt-turtle-muster", [
       "Ersetze die Drehung durch einen Schritt, der zum Sensor passt.",
     ],
     check: {
-      prompt: "Warum endet „solange Platz für 10 Schritte: drehe rechts“ nicht?",
+      prompt: "Warum endet „solange Platz für 20 Schritte: drehe rechts“ nicht?",
       answer: "Die Schildkröte kommt dem Zaun nicht näher, also bleibt die Bedingung wahr.",
       distractors: [
         "Drehungen zählen nicht als Befehl in einer Schleife.",
         "Der Sensor „Platz für …“ funktioniert nur nach einem Schritt.",
       ],
       explanation:
-        "Die Bedingung hängt von der Position und Blickrichtung ab. Nur eine Bewegung zur Fence kann sie falsch machen.",
+        "Die Bedingung hängt von der Position und Blickrichtung ab. Nur eine Bewegung auf den Zaun zu kann sie falsch machen.",
       misconception: "Eine Schleife endet nach einer festen Zahl von Durchläufen",
     },
     maxBlocks: 4,
+    stepLimit: 100,
     requirements: { types: ["while"], editLimit: 1, maxActions: 40, authoredCases: true },
   },
 ]);
@@ -635,7 +634,7 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
     title: "Quadrat nach Wunsch",
     subtitle: "Die Seitenlänge kommt per Eingabe",
     description:
-      "Zeichne ein Quadrat, dessen Seitenlänge als Zahl kommt: Lies sie mit „nächste Eingabe“. Die Schildkröte steht an einer Ecke, schaut nach oben und dreht sich nach rechts. Die Seitenlänge ist jedes Mal anders (60 bis 100).",
+      "Zeichne ein Quadrat, dessen Seitenlänge als Zahl kommt: Lies sie mit „nächste Eingabe“. Die Schildkröte steht an einer Ecke, schaut nach oben und dreht sich nach rechts. Die Seitenlänge ist jedes Mal anders (60 bis 100). Höchstens 7 Blöcke.",
     concept: "Eingabe lesen und als Seitenlänge nutzen",
     difficulty: 2,
     setups: [60, 100, 70, 90].map((side) =>
@@ -664,14 +663,15 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
         "Jedes „nächste Eingabe“ holt die nächste Zahl. Wer die Seitenlänge viermal liest, bekommt beim zweiten Mal keine neue Zahl mehr. Darum merkt man sie sich in einer Variablen.",
       misconception: "Eine Eingabe muss bei jeder Verwendung neu gelesen werden",
     },
-    requirements: { types: ["repeat"], authoredCases: true },
+    maxBlocks: 7,
+    requirements: { authoredCases: true },
   },
   {
     id: "turtle-rechteck-eingaben",
     title: "Rechteck nach Maß",
     subtitle: "Zwei Eingaben nacheinander",
     description:
-      "Zeichne ein Rechteck, dessen Maße als zwei Zahlen kommen: Die erste ist die senkrechte Seite, die zweite die waagerechte. Lies beide mit „nächste Eingabe“. Die Schildkröte steht an einer Ecke, schaut nach oben und dreht sich nach rechts. Beide Seiten liegen zwischen 30 und 120.",
+      "Zeichne ein Rechteck, dessen Maße als zwei Zahlen kommen: Die erste ist die senkrechte Seite, die zweite die waagerechte. Lies beide mit „nächste Eingabe“. Die Schildkröte steht an einer Ecke, schaut nach oben und dreht sich nach rechts. Beide Seiten liegen zwischen 30 und 120. Höchstens 9 Blöcke.",
     concept: "Mehrere Eingaben lesen und in der richtigen Reihenfolge nutzen",
     difficulty: 3,
     setups: [
@@ -715,7 +715,8 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
         "Die Eingaben kommen in der Reihenfolge, in der sie gelesen werden: Die erste Zahl ist 90 und gibt die senkrechte Seite an.",
       misconception: "Die zuletzt gelesene Eingabe gilt zuerst",
     },
-    requirements: { types: ["repeat"], authoredCases: true },
+    maxBlocks: 9,
+    requirements: { authoredCases: true },
   },
   {
     id: "turtle-vieleck-wunsch",
@@ -754,7 +755,7 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
         "Alle Drehungen ergeben zusammen 360 Grad. Bei 6 Ecken dreht sich die Schildkröte an jeder Ecke um 360 geteilt durch 6, also um 60 Grad.",
       misconception: "Der Drehwinkel hängt nicht von der Eckenzahl ab",
     },
-    requirements: { types: ["repeat"], authoredCases: true },
+    requirements: { authoredCases: true },
   },
   {
     id: "turtle-streckenzug-liste",
@@ -791,7 +792,7 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
         "Der Index zählt ab 0: Index 0 ist 30, Index 1 ist 60 und Index 2 ist 90.",
       misconception: "Der Index einer Liste beginnt bei 1",
     },
-    requirements: { types: ["for"], authoredCases: true },
+    requirements: { authoredCases: true },
   },
   {
     id: "turtle-winkelliste",
@@ -829,7 +830,7 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
         "Vier Linien zu je 50 Schritten und vier Drehungen um 90 Grad ergeben ein geschlossenes Quadrat.",
       misconception: "Die Zahl der Linien hat nichts mit der Liste zu tun",
     },
-    requirements: { types: ["for"], authoredCases: true },
+    requirements: { authoredCases: true },
   },
   {
     id: "turtle-treppe-liste",
@@ -866,7 +867,7 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
         "Index 0 gehört zur ersten Stufe, Index 1 zur zweiten und Index 2 zur dritten. Die zweite Stufe ist also 50 hoch.",
       misconception: "Die zweite Stufe hat den Index 2",
     },
-    requirements: { types: ["for"], authoredCases: true },
+    requirements: { authoredCases: true },
   },
 ]);
 

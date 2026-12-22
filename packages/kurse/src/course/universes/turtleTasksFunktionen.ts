@@ -27,7 +27,7 @@ const dashes = figure((p) => {
 const threeSquares = figure((p) => {
   squareOf(40)(p);
   for (let i = 0; i < 2; i++) {
-    hop(p, 70);
+    hop(p, 60);
     squareOf(40)(p);
   }
 });
@@ -111,7 +111,7 @@ const rosettes = figure((p) => {
 const vieleckDef =
   "def vieleck(n, laenge):\n    for _ in range(n):\n        forward(laenge)\n        turn_right(360 / n)\n";
 
-/** Kapitel „Eigene Befehle mit Parametern“: Stift heben, Unterprogramme, Parameter und Zerlegung. */
+/** Kapitel „Eigene Befehle mit Parametern“: Stift heben, Unterprogramme und Parameter. */
 export const turtleFunktionenTasks = worldTasks(
   "turtle",
   "welt-turtle-funktionen",
@@ -155,20 +155,18 @@ export const turtleFunktionenTasks = worldTasks(
       title: "Mein erster eigener Befehl",
       subtitle: "Unterprogramm ohne Parameter",
       description:
-        "Zeichne drei Quadrate (Seite 40) in einer Reihe. Der Abstand von einer Startecke zur nächsten ist 70, die Reihe verläuft nach rechts von der Blickrichtung aus. Schreibe einen eigenen Befehl quadrat() und benutze ihn dreimal. Zwischen den Quadraten läuft die Schildkröte mit gehobenem Stift zur nächsten Ecke.",
+        "Zeichne drei Quadrate (Seite 40) in einer Reihe. Der Abstand von einer Startecke zur nächsten ist 60, die Reihe verläuft nach rechts von der Blickrichtung aus. Schreibe einen eigenen Befehl quadrat() und benutze ihn dreimal. Zwischen den Quadraten läuft die Schildkröte mit gehobenem Stift zur nächsten Ecke. Höchstens 13 Blöcke.",
       concept: "Unterprogramm definieren und aufrufen",
       difficulty: 2,
       setups: fixed(threeSquares),
       available: [...drawing, ...pen, "repeat", ...functions],
-      starter:
-        "def quadrat():\n    for _ in range(4):\n        forward(40)\n        turn_right(90)\n",
       solution:
-        "def quadrat():\n    for _ in range(4):\n        forward(40)\n        turn_right(90)\n\nquadrat()\nfor _ in range(2):\n    pen_up()\n    turn_right(90)\n    forward(70)\n    turn_left(90)\n    pen_down()\n    quadrat()\n",
+        "def quadrat():\n    for _ in range(4):\n        forward(40)\n        turn_right(90)\n\nquadrat()\nfor _ in range(2):\n    pen_up()\n    turn_right(90)\n    forward(60)\n    turn_left(90)\n    pen_down()\n    quadrat()\n",
       hint: "Ein Unterprogramm tut nichts, solange du es nicht aufrufst.",
       tips: [
         "Die Definition legt fest, was „quadrat“ bedeutet. Der Aufruf führt es aus.",
         "Nach einem Quadrat steht die Schildkröte wieder an der Startecke und schaut in die Startrichtung.",
-        "Rufe quadrat auf, hebe den Stift, drehe nach rechts, gehe 70, drehe zurück und senke den Stift. Das dreimal.",
+        "Rufe quadrat auf, hebe den Stift, drehe nach rechts, gehe 60, drehe zurück und senke den Stift. Wiederhole das dreimal.",
       ],
       check: {
         prompt:
@@ -184,14 +182,15 @@ export const turtleFunktionenTasks = worldTasks(
         misconception:
           "Jeder Aufruf einer Funktion muss einzeln angepasst werden",
       },
-      requirements: { types: ["define", "call", "repeat"] },
+      requirements: { types: ["define", "call"], maxBlocks: 13 },
+      version: 2,
     },
     {
       id: "turtle-quadrat-parameter",
       title: "Quadrate in drei Größen",
       subtitle: "Ein Parameter bestimmt die Seitenlänge",
       description:
-        "Zeichne drei Quadrate, die sich die Startecke teilen und alle in dieselbe Richtung gezeichnet werden: mit Seitenlänge 30, 60 und 90. Schreibe einen Befehl quadrat(seite), der die Seitenlänge als Parameter bekommt, und rufe ihn dreimal mit verschiedenen Werten auf.",
+        "Zeichne drei Quadrate, die sich die Startecke teilen und alle in dieselbe Richtung gezeichnet werden: mit Seitenlänge 30, 60 und 90. Schreibe einen Befehl quadrat(seite), der die Seitenlänge als Parameter bekommt, und rufe ihn dreimal mit verschiedenen Werten auf. Höchstens 8 Blöcke.",
       concept: "Funktion mit einem Parameter",
       difficulty: 3,
       setups: fixed(nestedSquares),
@@ -217,7 +216,7 @@ export const turtleFunktionenTasks = worldTasks(
           "Der Wert 90 wird für seite eingesetzt. Er steht im Rumpf bei „gehe“, also bestimmt er die Länge jeder Seite. Die Schleife läuft immer viermal.",
         misconception: "Ein Parameter verändert die Anzahl der Wiederholungen",
       },
-      requirements: { types: ["define", "call", "repeat"], parameter: true },
+      requirements: { types: ["define", "call"], parameter: true, maxBlocks: 8 },
     },
     {
       id: "turtle-vielecke",
@@ -251,7 +250,7 @@ export const turtleFunktionenTasks = worldTasks(
           "Die Parameter werden in der Reihenfolge der Aufruf-Argumente eingesetzt: n ist 6, laenge ist 45. Die Drehung 360 / n ergibt 60.",
         misconception: "Die Reihenfolge der Argumente ist egal",
       },
-      requirements: { types: ["define", "call", "repeat"], parameter: true },
+      requirements: { types: ["define", "call"], parameter: true },
       maxBlocks: 8,
     },
     {

@@ -2222,13 +2222,19 @@ introduceGradually(
     );
   }
 }
+/** Figurenkapitel nach Gartenkapitel ordnen, damit der sichtbare Blockvorrat nur wächst. */
+function turtleNachGartenkapitel(list: Task[]): Task[] {
+  const figuren = list
+    .filter((task) => task.chapterId === "welt-turtle")
+    .sort((a, b) => (ANWENDEN_NACH[a.id] ?? 0) - (ANWENDEN_NACH[b.id] ?? 0));
+  return [...figuren, ...list.filter((task) => task.chapterId !== "welt-turtle")];
+}
 // Worlds follow the garden course with their own chapters and IDs.
 tasks.push(
   ...lagerTasks,
   ...raketeTasks,
   ...raketeAnwendenTasks,
-  ...turtleTasks,
-  ...turtleAnwendenTasks,
+  ...turtleNachGartenkapitel([...turtleTasks, ...turtleAnwendenTasks]),
   ...pixelTasks,
   ...musikTasks,
   ...kodierTasks,

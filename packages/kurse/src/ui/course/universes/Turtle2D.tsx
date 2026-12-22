@@ -211,7 +211,7 @@ function paint(
   // Raster alle 50 Einheiten, Achsen kräftiger.
   ctx.lineWidth = 1;
   for (let v = -HALF; v <= HALF; v += 50) {
-    ctx.strokeStyle = v === 0 ? "#96b3df" : "#e3e8f0";
+    ctx.strokeStyle = v === 0 ? "#b7bdc8" : "#e3e8f0";
     ctx.beginPath();
     ctx.moveTo(sx(v), sy(-HALF));
     ctx.lineTo(sx(v), sy(HALF));
@@ -227,8 +227,12 @@ function paint(
   const labelStep = Math.max(spanX, spanY) > 240 ? 100 : 50;
   for (let v = -HALF; v <= HALF; v += labelStep) {
     if (!v) continue;
-    ctx.fillText(String(v), sx(v), sy(0) + 12);
-    ctx.fillText(String(v), sx(0) + 14, sy(v) + 3);
+    // Nur Zahlen, die vollständig auf der Fläche liegen.
+    const half = ctx.measureText(String(v)).width / 2;
+    const fits = (x: number, y: number) =>
+      x - half >= 0 && x + half <= width && y - 8 >= 0 && y + 2 <= height;
+    if (fits(sx(v), sy(0) + 12)) ctx.fillText(String(v), sx(v), sy(0) + 12);
+    if (fits(sx(0) + 14, sy(v) + 3)) ctx.fillText(String(v), sx(0) + 14, sy(v) + 3);
   }
   // Zaun: durchgezogener grauer Rahmen mit Pfosten, deutlich vom Ziel getrennt.
   if (fence !== undefined) {
@@ -246,20 +250,6 @@ function paint(
     }
     ctx.restore();
   }
-  // Zielfigur: gestrichelt und blass.
-  ctx.save();
-  ctx.setLineDash([6, 5]);
-  ctx.lineWidth = 3;
-  ctx.lineCap = "round";
-  for (const s of target) {
-    ctx.strokeStyle = coloured ? colourOf(s.colour) : "#27509b";
-    ctx.globalAlpha = 0.28;
-    ctx.beginPath();
-    ctx.moveTo(sx(s.x1), sy(s.y1));
-    ctx.lineTo(sx(s.x2), sy(s.y2));
-    ctx.stroke();
-  }
-  ctx.restore();
   // Eigene Linien.
   ctx.lineWidth = 3;
   ctx.lineCap = "round";
@@ -276,7 +266,7 @@ function paint(
   ctx.translate(sx(x), sy(y));
   ctx.rotate((heading * Math.PI) / 180);
   ctx.globalAlpha = frame.pen ? 1 : 0.55;
-  const r = Math.max(16, Math.min(46, 0.1 * Math.min(width, height)));
+  const r = Math.max(12, Math.min(30, 0.065 * Math.min(width, height)));
   // Dieselbe Kontur wie beim Reiter (dunkel, gleich dick), damit Schildkröte und Figur ein Stil sind.
   const outline = "#2b2218";
   ctx.lineWidth = r * 0.06;
@@ -313,6 +303,20 @@ function paint(
   ctx.moveTo(-r * 0.5, 0);
   ctx.lineTo(r * 0.5, 0);
   ctx.stroke();
+  ctx.restore();
+  // Zielfigur: gestrichelt, über dem Panzer, damit die Vorlage lesbar bleibt.
+  ctx.save();
+  ctx.setLineDash([6, 5]);
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  for (const s of target) {
+    ctx.strokeStyle = coloured ? colourOf(s.colour) : "#27509b";
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(sx(s.x1), sy(s.y1));
+    ctx.lineTo(sx(s.x2), sy(s.y2));
+    ctx.stroke();
+  }
   ctx.restore();
   // Eigene Linien liegen über dem Panzer (bis zum Stiftpunkt lesbar), der Reiter darüber.
   ctx.lineWidth = 3;
