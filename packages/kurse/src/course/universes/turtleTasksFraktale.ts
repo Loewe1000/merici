@@ -263,7 +263,7 @@ const fraktale = worldTasks("turtle", "welt-turtle-fraktale", [
         "Auf jeder Ebene verdoppelt sich die Zahl der Linien: 1, 2, 4, 8 sind 15, mit einer Ebene mehr kommen 16 dazu und es sind 31.",
       misconception: "Eine zusätzliche Ebene fügt nur wenige Linien hinzu",
     },
-    requirements: { ...requires, minCalls: 15 },
+    requirements: { ...requires, minCalls: 15, startCalls: true },
   },
   {
     id: "turtle-koch",

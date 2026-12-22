@@ -158,6 +158,7 @@ export const AuflagenSchema = z
     parameter: z.boolean().optional().describe("Eine eigene Funktion braucht einen Parameter"),
     nested: z.boolean().optional().describe("Verschachtelte Schleifen oder Bedingungen sind Pflicht"),
     recursive: z.boolean().optional().describe("Eine Funktion muss sich selbst aufrufen"),
+    startCalls: z.boolean().optional().describe("Die Aufrufe des Startprogramms laufen mit denselben Werten"),
     tragend: z
       .array(z.enum(["while", "for", "if", "change", "variable", "return"]))
       .optional()
