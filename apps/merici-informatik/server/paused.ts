@@ -24,7 +24,7 @@ import type { ItemResult, Outcome } from "../src/content/progress.ts";
 import { visibleSql } from "@schule/kern/server/audience.ts";
 import { partWithdrawn } from "@schule/kern/server/domain.ts";
 
-/** Endung der Quelle eines gemischten Plan-Eintrags (wie MIX_SUFFIX in src/ui/pause.tsx) */
+/** Endung der Quelle eines gemischten Plan-Eintrags (wie MIX_SUFFIX in packages/kern/src/ui/player/pause.tsx) */
 export const MIX_SUFFIX = "~mix";
 
 export const PAUSE_DAYS = 14;
@@ -128,7 +128,7 @@ function readPos(value: unknown, count: number): PausePos {
   const pos = value as Partial<PausePos> | null;
   if (!pos || typeof pos !== "object") throw new HttpError(400, "pos fehlt.");
   if (!isInt(pos.index, 0, count - 1)) throw new HttpError(400, "pos.index ist ungültig.");
-  if (!isInt(pos.phase, 0, 1)) throw new HttpError(400, "pos.phase ist ungültig.");
+  if (!isInt(pos.phase, 0, 3)) throw new HttpError(400, "pos.phase ist ungültig.");
   if (typeof pos.key !== "string" || !pos.key || pos.key.length > 80) throw new HttpError(400, "pos.key ist ungültig.");
   if (!isInt(pos.step, 0, 50)) throw new HttpError(400, "pos.step ist ungültig.");
   if (!isInt(pos.tries, 0, 200)) throw new HttpError(400, "pos.tries ist ungültig.");
@@ -137,12 +137,13 @@ function readPos(value: unknown, count: number): PausePos {
 
 const rowPos = (row: PausedRow): PausePos => ({ index: Number(row.task_index), phase: Number(row.phase), key: row.task_key, step: Number(row.step), tries: Number(row.tries) });
 
-/** Teil des Zustands, aus dem Stelle und gezählte Ergebnisse folgen (Player-Snapshot v:2, src/ui/Player.tsx) */
+/** Teil des Zustands, aus dem Stelle und gezählte Ergebnisse folgen (Player-Snapshot v:2, packages/kern/src/ui/player/types.ts) */
 interface StateCore {
   player?: {
     v?: unknown;
-    current?: { index?: unknown; task?: { key?: unknown } };
+    current?: { index?: unknown; twin?: unknown; task?: { key?: unknown } };
     result?: unknown;
+    view?: { pos?: { step?: unknown; tries?: unknown } };
     record?: { outcomes?: unknown[] };
   };
   logs?: { task?: { key?: unknown } }[];
@@ -156,9 +157,12 @@ function stateFacts(state: StateCore): { pos: PausePos; outcomes: Outcome[] } | 
   if (!player.record || !Array.isArray(player.record.outcomes)) return null;
   const outcomes = player.record.outcomes;
   if (!outcomes.every((item): item is Outcome => OUTCOMES.includes(item as Outcome))) return null;
-  // Ergebnis der Aufgabe steht da (geprüft, noch nicht weiter): Phase 1
-  const phase = player.result ? 1 : 0;
-  return { pos: { index: current.index, phase, key: current.task.key, step: 0, tries: 0 }, outcomes };
+  // Schritt und Fehlversuche meldet die Lücken-Ansicht; Stände aus der Zeit davor haben keine: 0
+  const at = player.view?.pos;
+  const step = isInt(at?.step, 0, 50) ? at.step : 0;
+  const tries = isInt(at?.tries, 0, 200) ? at.tries : 0;
+  // Ergebnis der Aufgabe steht da (geprüft, noch nicht weiter): Phase 1; ähnliche Aufgabe danach: +2
+  return { pos: { index: current.index, phase: (current.twin ? 2 : 0) + (player.result ? 1 : 0), key: current.task.key, step, tries }, outcomes };
 }
 
 function readSource(value: unknown): string {
@@ -299,7 +303,7 @@ export function dropStaleSlot(db: Db, catalog: BlockCatalog | undefined, userId:
   return dropped;
 }
 
-/** Quelle einer fertigen Runde (wie pauseSource in src/ui/pause.tsx) */
+/** Quelle einer fertigen Runde (wie pauseSource in packages/kern/src/ui/player/pause.tsx) */
 export function resultSource(input: { kind?: unknown; blockId?: unknown; worksheetId?: unknown; assignmentId?: unknown; sheetId?: unknown; entryKey?: unknown; mix?: unknown; mixEntry?: unknown }): string | null {
   const str = (value: unknown) => (typeof value === "string" && value ? value : null);
   const assignmentId = str(input.assignmentId);
