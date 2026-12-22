@@ -7,30 +7,72 @@ import { isPrerequisite, nextCoreTask } from "../../course/access";
 import { isPlayable } from "../../course/playable";
 import type { Chapter } from "../../course/course";
 import type { CourseAccessView, CourseCatalog, CourseProgressEntry, CourseTaskSummary } from "../../shared/course-types";
+import type { Program } from "../../course/engine";
 
 export { isPlayable };
 
-export interface WorldMeta { title: string; tagline: string; image: string }
+export interface WorldMeta {
+  title: string;
+  tagline: string;
+  image: string;
+  /** Name des Zählers über der Welt: Standard „Befehle“; „Schritte“ im Garten; null = kein Zähler (ein Dokument, keine Befehlsfolge). */
+  zaehler?: "Schritte" | null;
+}
 
 const META: Record<string, WorldMeta> = {
-  garten: { title: "Nutrottos Garten", tagline: "Der Hauptkurs: vom ersten Befehl bis zu Listen.", image: "garten" },
+  garten: { title: "Nutrottos Garten", tagline: "Der Hauptkurs: vom ersten Befehl bis zu Listen.", image: "garten", zaehler: "Schritte" },
   rakete: { title: "Raketenflug", tagline: "Mit jedem Befehl steigt die Rakete eine Reihe. Plane ihren Weg durchs Asteroidenfeld zur Station.", image: "rakete" },
   turtle: { title: "Zeichenschildkröte", tagline: "Eine Schildkröte zieht mit dem Stift Linien: Figuren aus Strecken und Winkeln.", image: "turtle" },
   pixel: { title: "Malroboter", tagline: "Ein Roboter malt Muster und Diagramme auf eine Leinwand aus Feldern.", image: "pixel" },
   musik: { title: "Musikwerkstatt", tagline: "Nutrottos Spieluhr: Setze Töne und Trommelschläge auf die Notenrolle und spiele eine Melodie.", image: "musik" },
   lager: { title: "Greifarm-Lager", tagline: "Ein Greifarm sortiert nummerierte Kisten: Listenalgorithmen zum Anfassen.", image: "lager" },
-  archiv: { title: "Datenarchiv", tagline: "Frage das Archiv einer Naturstation mit SQL ab: filtern, sortieren, zählen, verknüpfen.", image: "archiv" },
-  automat: { title: "Automatenwerkstatt", tagline: "Baue Automaten für Drehkreuz, Codeschloss, Ampel und Getränkeautomat.", image: "automat" },
+  archiv: { title: "Datenarchiv", tagline: "Frage das Archiv einer Naturstation mit SQL ab: filtern, sortieren, zählen, verknüpfen.", image: "archiv", zaehler: null },
+  automat: { title: "Automatenwerkstatt", tagline: "Baue Automaten für Drehkreuz, Codeschloss, Ampel und Getränkeautomat.", image: "automat", zaehler: null },
   haus: { title: "Smarthaus", tagline: "Sensoren messen, Aktoren schalten: Programmiere die Steuerung eines Hauses.", image: "haus" },
   netz: { title: "Netzwerkzentrale", tagline: "Pakete, Adressen und Router: Bring Nachrichten sicher durchs Netz.", image: "netz" },
   ki: { title: "KI-Labor", tagline: "Daten auswerten, Regeln finden und ein Perzeptron trainieren.", image: "ki" },
   kueche: { title: "Nutrottos Küche", tagline: "Während der Topf kocht, geht noch etwas anderes: Abläufe planen.", image: "kueche" },
   kitz: { title: "Kitzrettung", tagline: "Finde mit der Wärmekamera die Rehkitze, bevor die Wiese gemäht wird.", image: "kitz" },
-  fraktale: { title: "Fraktale", tagline: "Figuren, die aus sich selbst entstehen: Rekursion mit der Schildkröte.", image: "turtle" },
-  funk: { title: "Funk und Codes", tagline: "Funksprüche auswerten, Texte codieren und wieder decodieren.", image: "rakete" },
-  dunkel: { title: "Im Dunkeln", tagline: "Nur Nutrottos Sicht: Programme mit Sensoren, die in jeder Welt zum Ziel kommen.", image: "garten" },
+  fraktale: { title: "Fraktale", tagline: "Figuren, die aus sich selbst entstehen: Rekursion mit der Schildkröte.", image: "fraktale" },
+  funk: { title: "Funk und Codes", tagline: "Funksprüche auswerten, Texte codieren und wieder decodieren.", image: "funk" },
+  dunkel: { title: "Im Dunkeln", tagline: "Nur Nutrottos Sicht: Programme mit Sensoren, die in jeder Welt zum Ziel kommen.", image: "dunkel", zaehler: "Schritte" },
 };
 export const worldMeta = (id: string): WorldMeta => META[id] ?? { title: id, tagline: "", image: "garten" };
+/** Zähler der ausgeführten Befehle in Ein- und Mehrzahl; null: die Welt zeigt keinen. */
+export function zaehlerName(universe: string | undefined): [string, string] | null {
+  const name = worldMeta(universe ?? "garten").zaehler;
+  if (name === null) return null;
+  return name === "Schritte" ? ["Schritt", "Schritte"] : ["Befehl", "Befehle"];
+}
+
+/** In wie vielen Welten ein Programm geprüft wird: die Zahl vom Server, sonst unbekannt (undefined). */
+export const pruefWelten = (round: object): number | undefined => (round as { rounds?: number }).rounds;
+
+const ohneIds = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(ohneIds)
+    : value && typeof value === "object"
+      ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== "id").map(([key, v]) => [key, ohneIds(v)]))
+      : value;
+function abstand(a: unknown, b: unknown): number {
+  if (JSON.stringify(a) === JSON.stringify(b)) return 0;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+    for (let i = 1; i <= a.length; i++)
+      for (let j = 1; j <= b.length; j++)
+        rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + abstand(a[i - 1], b[j - 1]));
+    return rows[a.length][b.length];
+  }
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const x = a as Record<string, unknown>, y = b as Record<string, unknown>;
+    if (x.type !== y.type) return 1;
+    return [...new Set([...Object.keys(x), ...Object.keys(y)])].reduce((sum, key) => sum + abstand(x[key], y[key]), 0);
+  }
+  return 1;
+}
+/** Geänderte Stellen gegenüber dem Startprogramm, gezählt wie bei der Prüfung (`requirements.editLimit`, engine.ts). */
+export const aenderungen = (starter: Program, program: Program) => abstand(ohneIds(starter), ohneIds(program));
+
 /** Bildadresse mit Basispfad (die App kann unter /informatik/ liegen) */
 export const worldImage = (id: string) => mitBasis(`/welten/${worldMeta(id).image}.webp`);
 

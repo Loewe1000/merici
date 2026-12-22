@@ -144,7 +144,7 @@ export default function IoPanel({
         </div>
       )}
       {writes && (
-        <div className="io-box io-box--out">
+        <div className="io-box io-box--out" title="Das schreibt „gib … aus“.">
           <h3 className="io-title">
             Ausgabe
             {lines > 0 && (
@@ -172,7 +172,6 @@ export default function IoPanel({
               </li>
             ))}
           </ol>
-          <p className="io-hint">Das schreibt „gib … aus“.</p>
         </div>
       )}
       {(variables.length > 0 || hasCargo(task)) && (
