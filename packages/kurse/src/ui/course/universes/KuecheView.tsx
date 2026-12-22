@@ -839,7 +839,7 @@ function Kueche({
   const geraet = laufend.find((b) => b.zeile !== "nutrotto");
   const letzte = welt.serviert[welt.serviert.length - 1];
   const amTisch = !!letzte && letzte.minute >= Math.floor(zeit);
-  const ort = hand ? 70 : amTisch ? 410 : geraet ? (geraet.zeile === "ofen" ? 330 : 130) : 70;
+  const ort = hand ? 70 : amTisch ? 410 : geraet ? (geraet.zeile === "ofen" ? 291 : 130) : 70;
   const look = pageLook();
   const c = LOOK_COLORS[look];
   const platten = (["platte1", "platte2"] as const).slice(0, setup.platten);
@@ -897,16 +897,16 @@ function Kueche({
       )}
       {setup.ofen && (
         <g>
-          <rect x="295" y="40" width="70" height="51" rx="4" className="ku-moebel" />
-          <rect x="304" y="55" width="52" height="28" rx="3" className={ofenAn ? "ku-ofenfenster is-an" : "ku-ofenfenster"} />
-          <line x1="310" y1="49" x2="350" y2="49" className="ku-topfrand" />
+          <rect x="316" y="40" width="60" height="51" rx="4" className="ku-moebel" />
+          <rect x="324" y="55" width="44" height="28" rx="3" className={ofenAn ? "ku-ofenfenster is-an" : "ku-ofenfenster"} />
+          <line x1="330" y1="49" x2="362" y2="49" className="ku-topfrand" />
         </g>
       )}
       {/* Tisch mit Teller */}
-      <rect x="385" y="70" width="60" height="5" rx="2" className="ku-brett" />
-      <line x1="392" y1="75" x2="392" y2="91" className="ku-boden" />
-      <line x1="438" y1="75" x2="438" y2="91" className="ku-boden" />
-      <ellipse cx="428" cy="68" rx="14" ry="3.500" className="ku-geschirr" />
+      <rect x="388" y="70" width="60" height="5" rx="2" className="ku-brett" />
+      <line x1="395" y1="75" x2="395" y2="91" className="ku-boden" />
+      <line x1="441" y1="75" x2="441" y2="91" className="ku-boden" />
+      <ellipse cx="431" cy="68" rx="14" ry="3.500" className="ku-geschirr" />
     </g>
   );
 }
