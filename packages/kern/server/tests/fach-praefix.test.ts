@@ -3,6 +3,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -115,6 +117,31 @@ test("Zwei Fächer in einer Datei: gleiche Tabellennamen, getrennte Daten, sqlit
   } finally {
     if (prev === undefined) delete process.env.MERICI_LAYOUT;
     else process.env.MERICI_LAYOUT = prev;
+  }
+});
+
+test("Öffnen wartet auf eine gesperrte Datei, statt mit „database is locked“ abzubrechen", async () => {
+  const file = tmp();
+  const neu = new DatabaseSync(file);
+  markiereGesamtdatei(neu);
+  neu.close();
+  // Ein anderer Prozess hält die Datei gesperrt, meldet sich und gibt sie erst nach 400 ms frei
+  const skript = `const { DatabaseSync } = require("node:sqlite"); const d = new DatabaseSync(process.argv[1]);
+    d.exec("BEGIN EXCLUSIVE"); console.log("gesperrt"); setTimeout(() => { d.exec("COMMIT"); d.close(); }, 400)`;
+  const wege: [string, () => void][] = [
+    ["istGesamtdatei", () => assert.equal(istGesamtdatei(file), true)],
+    ["FachDatabase", () => new FachDatabase(file, "mathe").close()],
+    ["openFachConnection", () => openFachConnection(file, "mathe").close()],
+  ];
+  for (const [name, oeffnen] of wege) {
+    const sperre = spawn(process.execPath, ["-e", skript, file], { stdio: ["ignore", "pipe", "inherit"] });
+    const ende = once(sperre, "close");
+    await once(sperre.stdout, "data");
+    try {
+      assert.doesNotThrow(oeffnen, name);
+    } finally {
+      await ende;
+    }
   }
 });
 

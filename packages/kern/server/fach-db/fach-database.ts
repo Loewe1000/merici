@@ -21,6 +21,11 @@ export const fachAusAppKey = (key: string): string => KURZ[key] ?? key;
 /** Fach dieses Prozesses bzw. Fach-Workers: MERICI_FACH (vom Host gesetzt), sonst aus dem App-Schlüssel */
 export const fachSchluessel = (appKey: string): string => process.env.MERICI_FACH || fachAusAppKey(appKey);
 
+/** So lange wartet eine Verbindung beim Öffnen auf eine gesperrte Datei (wie die Fächer danach in server/db.ts) */
+const WARTEN_MS = 5000;
+/** Vor dem ersten Lesen setzen: Fächer starten gleichzeitig, sonst bricht das Öffnen sofort mit „database is locked“ ab. */
+const WARTEN = `PRAGMA busy_timeout = ${WARTEN_MS}`;
+
 export class FachDatabase extends DatabaseSync {
   readonly umschreiber: Umschreiber;
   /** Kurzer Fachschlüssel (mathe, physik …) dieser Verbindung; das gemeinsame Konto (server/konto) trägt ihn in seine Zeilen ein */
@@ -28,6 +33,7 @@ export class FachDatabase extends DatabaseSync {
   constructor(file: string, fach: string, options: { readOnly?: boolean } = {}) {
     super(file, options.readOnly ? { readOnly: true } : {});
     this.fach = fach;
+    super.exec(WARTEN);
     const praefix = `${fach}__`;
     const vorhanden = (super.prepare("SELECT name FROM main.sqlite_master WHERE substr(tbl_name, 1, ?) = ?").all(praefix.length, praefix) as { name: string }[])
       .map((r) => r.name.slice(praefix.length))
@@ -59,6 +65,7 @@ export function istGesamtdatei(file: string): boolean {
   if (file === ":memory:" || !fs.existsSync(file) || fs.statSync(file).size === 0) return false;
   const db = new DatabaseSync(file, { readOnly: true });
   try {
+    db.exec(WARTEN);
     return (db.prepare("PRAGMA application_id").get() as { application_id: number }).application_id === MERICI_ANWENDUNG;
   } finally {
     db.close();
@@ -83,6 +90,7 @@ export function openFachConnection(file: string, fach: string, options: { readOn
   if (!gesamt) return new DatabaseSync(file, options.readOnly ? { readOnly: true } : {});
   if (neu && !options.readOnly && file !== ":memory:") {
     const markierung = new DatabaseSync(file);
+    markierung.exec(WARTEN);
     markiereGesamtdatei(markierung);
     markierung.close();
   }
@@ -94,6 +102,7 @@ export function openFachConnection(file: string, fach: string, options: { readOn
 function pruefeKeineAltTabellen(file: string) {
   const db = new DatabaseSync(file, { readOnly: true });
   try {
+    db.exec(WARTEN);
     const fremd = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name <> 'merici_meta' AND instr(name, '__') = 0").all() as { name: string }[]).map((r) => r.name);
     if (fremd.length) throw new Error(`Gesamtdatei ${file} enthält Tabellen ohne Fach-Präfix (${fremd.slice(0, 5).join(", ")}). Start abgebrochen, nichts verändert.`);
   } finally {
