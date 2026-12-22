@@ -329,6 +329,9 @@ export function resultSource(input: { kind?: unknown; blockId?: unknown; workshe
     const mixed = Array.isArray(input.mix) || input.mixEntry === true;
     return entry ? `plan:${sheetId}:${entry}${mixed ? MIX_SUFFIX : ""}` : null;
   }
+  // gemischte Runde ohne Plan und Hausaufgabe („Runde für heute“, Kapitel gemischt): nicht pausierbar, also keine Quelle. Sonst würde sie die
+  // pausierte Runde ihrer ersten Übung abschließen
+  if (Array.isArray(input.mix)) return null;
   const blockId = str(input.blockId);
   return blockId && input.kind !== "worksheet" ? "block:" + blockId : null;
 }

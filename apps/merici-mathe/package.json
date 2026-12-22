@@ -20,7 +20,7 @@
     "test:frames": "tsx scripts/frame-play.mts",
     "test:roundtrip": "tsx ../../packages/luecken/src/roundtrip.selftest.ts",
     "test:server": "tsx --test server/tests/*.test.ts",
-    "test:ui": "tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/ui/router.test.ts src/shared/goal.test.ts src/ui/bis-sicher.test.ts src/ui/entwurf.test.ts",
+    "test:ui": "tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/ui/router.test.ts src/shared/goal.test.ts src/ui/bis-sicher.test.ts src/ui/arbeit/arbeitPlan.test.ts src/ui/runde-heute.test.ts src/ui/entwurf.test.ts",
     "test:kern": "tsx --test ../../packages/kern/server/tests/mit-app/*.test.ts",
     "test:luecken": "tsx --test ../../packages/luecken/server/tests/mit-app/*.test.ts",
     "test": "npm run lint:ui && npm run test:ui && npm run test:content && npm run test:order && npm run test:logic && npm run test:server && npm run test:kern && npm run test:luecken",

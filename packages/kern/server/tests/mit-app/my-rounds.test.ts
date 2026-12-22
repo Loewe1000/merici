@@ -1,4 +1,4 @@
-// „Fehler und Runden“ der Kinder (server/my-rounds.ts) mit der echten App: nur eigene Daten, Regeln für „öfter“ und „nicht mehr
+// „Stärken und Fehler“ der Kinder (server/my-rounds.ts) mit der echten App: nur eigene Daten, Regeln für „öfter“ und „nicht mehr
 // dabei“, Probearbeiten nur mit Ergebnis, Tests der Lehrkraft gar nicht.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/my-rounds.test.ts   (in einer App; läuft in allen vieren)
 import { test } from "node:test";
@@ -12,8 +12,8 @@ import { provisionUser, type ProvisioningOptions } from "@app/server/provisionin
 import { SESSION_COOKIE } from "@app/server/sessions.ts";
 import { kidBlockStatus, kidCtx } from "@app/server/lernstand.ts";
 import { OWN_TEST_ROUND_TITLE } from "../../../src/shared/own-tests.ts";
-import type { MyMistakeExample, MyRounds } from "../../../src/shared/my-rounds.ts";
-import { myMistakes } from "../../my-rounds.ts";
+import { TODAY_ROUND_TITLE, type MyMistakeExample, type MyRounds, type MyTopics } from "../../../src/shared/my-rounds.ts";
+import { myMistakes, todayRound } from "../../my-rounds.ts";
 
 const options: ProvisioningOptions = { teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "s" };
 const block = (id: string) => ({ id, title: `Übung ${id}`, coverage: "taught", levels: { 1: "x", 2: "y", 3: "z" } });
@@ -56,14 +56,14 @@ const logWith = (code: string, text: string) => [{ task: { blockId: "a", level: 
 
 test("leer: keine Runden, keine Aussagen", async () => {
   const w = world();
-  assert.deepEqual(await w.rounds("anna"), { strengths: [], firstRight: 0, selfFixed: 0, mistakes: [], example: null, rounds: [], total: 0 });
+  assert.deepEqual(await w.rounds("anna"), { strengths: [], firstRight: 0, selfFixed: 0, mistakes: [], today: null, rounds: [], total: 0 });
 });
 
 test("Rechte: ohne Anmeldung 401, Lehrkraft 403, fremde Runden und Beispiele bleiben unsichtbar", async () => {
   const w = world();
   const own = w.add("ben", { daysAgo: 3, items: mixedResult, codes: ["x"], log: logWith("x", "17") });
   w.add("ben", { daysAgo: 2, items: mixedResult, codes: ["x"] });
-  for (const path of ["/api/me/rounds", `/api/me/rounds/${own}`, "/api/me/mistakes/a/x"]) {
+  for (const path of ["/api/me/rounds", `/api/me/rounds/${own}`, "/api/me/mistakes/a/x", "/api/me/topics"]) {
     assert.equal((await w.req(null, path)).status, 401, path);
     assert.equal((await w.req("t", path)).status, 403, path);
   }
@@ -101,9 +101,9 @@ const stateAfter = (after: Round[]) => {
 test("„nicht mehr dabei“ erst nach zwei gleichwertigen Runden mit genug Aufgaben", () => {
   assert.deepEqual(stateAfter([{ daysAgo: 5, items: clean }]), ["dran", 1], "eine Runde ohne den Fehler genügt nicht");
   assert.deepEqual(stateAfter([{ daysAgo: 5, items: clean }, { daysAgo: 4, items: clean }]), ["weg", 2]);
-  assert.deepEqual(stateAfter([{ daysAgo: 5, items: ["first", "failed"] }, { daysAgo: 4, items: ["failed", "first"] }]), ["dran", 2], "zu wenige Aufgaben");
+  assert.deepEqual(stateAfter([{ daysAgo: 5, items: ["first", "failed"] }, { daysAgo: 4, items: ["failed", "first"] }]), ["dran", 0], "zu wenige Aufgaben");
   assert.deepEqual(stateAfter([{ daysAgo: 5, level: 1, items: clean }, { daysAgo: 4, level: 1, items: clean }]), ["dran", 0], "leichtere Stufe beweist nichts");
-  assert.deepEqual(stateAfter([{ daysAgo: 5, items: clean }, { daysAgo: 4, items: clean, codes: ["1", "2", "3", "4", "5"] }]), ["dran", 2], "volle Fehlerliste: nicht belegt");
+  assert.deepEqual(stateAfter([{ daysAgo: 5, items: clean }, { daysAgo: 4, items: clean, codes: ["1", "2", "3", "4", "5"] }]), ["dran", 1], "volle Fehlerliste: nicht belegt");
   assert.deepEqual(stateAfter([{ daysAgo: 5, items: clean }, { daysAgo: 4, items: clean }, { daysAgo: 3, items: clean, codes: ["x"] }]), ["dran", 0], "wieder da");
 });
 
@@ -116,13 +116,79 @@ test("sichere Übung: ein noch aktueller Fehler bleibt sichtbar", () => {
   assert.deepEqual(myMistakes(ctx, w.ids.anna, {}).map((m) => [m.code, m.state]), [["x", "dran"]]);
 });
 
-test("gemischte Runden zählen nicht für Fehler, stehen aber in der Liste", async () => {
+const mistakesOf = (w: ReturnType<typeof world>) => myMistakes(kidCtx(w.db, catalog, [], { id: w.ids.anna, name: "anna" }), w.ids.anna, {});
+const six: Outcome[] = ["first", "failed", "first", "first", "second", "first"]; // gemischt: je drei Aufgaben a und b
+
+test("gemischte Runden zählen je Übung: das Protokoll sagt, zu welcher der Fehler gehört", async () => {
   const w = world();
-  w.add("anna", { daysAgo: 3, items: mixedResult, codes: ["x"], mixed: true, title: "Mix" });
-  w.add("anna", { daysAgo: 2, items: mixedResult, codes: ["x"], mixed: true, title: "Mix" });
+  w.add("anna", { daysAgo: 5, items: six, codes: ["x"], mixed: true, title: "Mix", log: logWith("x", "17") });
+  w.add("anna", { daysAgo: 4, items: six, codes: ["x"], mixed: true, title: "Mix", log: logWith("x", "18") });
+  assert.deepEqual(mistakesOf(w).map((m) => [m.blockId, m.code, m.state]), [["a", "x", "dran"]]);
+  const { example } = await (await w.req("anna", "/api/me/mistakes/a/x")).json() as { example: MyMistakeExample };
+  assert.ok(example);
+  assert.deepEqual(await (await w.req("anna", "/api/me/mistakes/b/x")).json(), { example: null });
+  assert.deepEqual((await w.rounds("anna")).rounds.map((r) => [r.title, r.mixed, r.blockId]), [["Mix", true, null], ["Mix", true, null]]);
+});
+
+test("gemischte Runden ohne Protokoll: nur zuordnen, wenn genau eine Übung den Fehler kennt", () => {
+  const w = world();
+  w.add("anna", { daysAgo: 6, items: mixedResult, codes: ["x"] });
+  w.add("anna", { daysAgo: 5, items: six, codes: ["x"], mixed: true });
+  assert.deepEqual(mistakesOf(w).map((m) => [m.blockId, m.recent.length]), [["a", 2]]);
+  w.add("anna", { daysAgo: 7, block: "b", items: mixedResult, codes: ["x"] });
+  assert.deepEqual(mistakesOf(w), [], "beide kennen ihn: die gemischte Runde sagt dazu nichts");
+});
+
+test("zwei gemischte Runden ohne den Fehler genügen, wenn je Runde drei Aufgaben der Übung dabei waren", () => {
+  assert.deepEqual(stateAfter([{ daysAgo: 5, items: six, mixed: true }]), ["dran", 1]);
+  assert.deepEqual(stateAfter([{ daysAgo: 5, items: six, mixed: true }, { daysAgo: 4, items: six, mixed: true }]), ["weg", 2]);
+  assert.deepEqual(stateAfter([{ daysAgo: 5, items: six.slice(0, 4), mixed: true }, { daysAgo: 4, items: six.slice(0, 4), mixed: true }]), ["dran", 0], "zwei Aufgaben sind zu wenig");
+});
+
+test("Probearbeiten sind keine fehlerfreien Runden (ihre Fehler werden nicht gespeichert)", () => {
+  assert.deepEqual(stateAfter([{ daysAgo: 5, items: clean, title: OWN_TEST_ROUND_TITLE }, { daysAgo: 4, items: six, mixed: true, title: OWN_TEST_ROUND_TITLE }]), ["dran", 0]);
+});
+
+test("Runde für heute: Fehler zuerst, dann Auffrischen; danach als erledigt erkennbar", async () => {
+  const w = world();
+  const good: Outcome[] = ["first", "first", "first", "first", "first", "first"];
+  w.add("anna", { daysAgo: 30, block: "b", items: good });
+  assert.deepEqual((await w.rounds("anna")).today, { parts: [{ blockId: "b", title: "Übung b", level: 2, count: 5, why: "auffrischen" }], done: false });
+  w.add("anna", { daysAgo: 3, items: mixedResult, codes: ["x"], log: logWith("x", "17") });
+  w.add("anna", { daysAgo: 2, items: mixedResult, codes: ["x"], log: logWith("x", "18") });
   const data = await w.rounds("anna");
-  assert.equal(data.mistakes.length, 0);
-  assert.deepEqual(data.rounds.map((r) => [r.title, r.mixed, r.blockId]), [["Mix", true, null], ["Mix", true, null]]);
+  assert.deepEqual(data.today?.parts.map((p) => [p.blockId, p.count, p.why]), [["a", 3, "fehler"], ["b", 2, "auffrischen"]]);
+  assert.equal(data.mistakes[0].answer?.text, "18", "die eigene Antwort vom letzten Mal");
+  w.add("anna", { daysAgo: 0, items: good, mixed: true, title: TODAY_ROUND_TITLE });
+  assert.equal((await w.rounds("anna")).today?.done, true);
+});
+
+test("Runde für heute mit nur einer Übung (normale Übungsseite): nach fünf Aufgaben heute geschafft", async () => {
+  const w = world();
+  for (const daysAgo of [3, 2]) w.add("anna", { daysAgo, items: mixedResult, codes: ["x"] });
+  assert.deepEqual([(await w.rounds("anna")).today?.parts.length, (await w.rounds("anna")).today?.done], [1, false]);
+  w.add("anna", { daysAgo: 0, items: clean });
+  assert.equal((await w.rounds("anna")).today?.done, true);
+});
+
+test("Runde für heute: Übungen, die das Kind nicht üben darf, kommen nicht vor; frisch sichere auch nicht", () => {
+  const w = world();
+  w.add("anna", { daysAgo: 3, items: mixedResult, codes: ["x"] });
+  w.add("anna", { daysAgo: 2, items: mixedResult, codes: ["x"] });
+  w.add("anna", { daysAgo: 1, block: "b", items: ["first", "first", "first", "first", "first"] });
+  const ctx = kidCtx(w.db, catalog, [], { id: w.ids.anna, name: "anna" });
+  const today = (deps: { mayPractice?: () => boolean }) => todayRound(ctx, w.ids.anna, myMistakes(ctx, w.ids.anna, deps), deps, false);
+  assert.deepEqual(today({})?.parts.map((p) => p.blockId), ["a"]);
+  assert.equal(today({ mayPractice: () => false }), null);
+});
+
+test("Für die Arbeit: nur der eigene Stand, auch einmalige Fehler", async () => {
+  const w = world();
+  w.add("anna", { daysAgo: 1, items: mixedResult, codes: ["x"] });
+  w.add("ben", { daysAgo: 1, block: "b", items: mixedResult, codes: ["y"] });
+  const data = await (await w.req("anna", "/api/me/topics")).json() as MyTopics;
+  assert.deepEqual(Object.keys(data.blocks), ["a"]);
+  assert.deepEqual(data.mistakes.map((m) => m.code), ["x"]);
 });
 
 test("Stärken: mindestens fünf Aufgaben und fast alle sofort richtig", async () => {

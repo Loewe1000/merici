@@ -9,7 +9,7 @@ import { sheetSharedWithStudent } from "./sheets.ts";
 import { HttpError, readJson } from "./errors.ts";
 import { FREI_GESPERRT } from "./class-free-practice.ts";
 import {
-  OWN_TEST_COUNTS, OWN_TEST_MAX, OWN_TEST_MAX_RUNS, OWN_TEST_TITLE_MAX,
+  OWN_TEST_COUNTS, OWN_TEST_MAX, OWN_TEST_MAX_RUNS, OWN_TEST_MAX_SECTIONS, OWN_TEST_TITLE_MAX,
   type OwnTest, type OwnTestItem, type OwnTestRun, type OwnTestSpec, type OwnTestSummary,
 } from "../src/shared/own-tests.ts";
 
@@ -17,7 +17,6 @@ import {
 export const OWN_TEST_MAX_ITEMS = 15;
 export const OWN_TEST_MAX_BYTES = 400_000;
 const MAX_STEPS = 40;
-const MAX_SECTIONS = 60;
 const STALE_DAYS = 30;
 
 const NOT_FOUND = "Diese Probearbeit gibt es nicht (mehr).";
@@ -65,7 +64,7 @@ function parseSpec(value: unknown): OwnTestSpec {
   }
   if (source.kind === "sections") {
     const list = source.sectionIds;
-    if (!Array.isArray(list) || list.length < 1 || list.length > MAX_SECTIONS || !list.every(id)) throw new HttpError(400, "Die Unterkapitel sind ungültig.");
+    if (!Array.isArray(list) || list.length < 1 || list.length > OWN_TEST_MAX_SECTIONS || !list.every(id)) throw new HttpError(400, "Die Unterkapitel sind ungültig.");
     return { source: { kind: "sections", sectionIds: [...new Set(list as string[])] }, count: count as OwnTestSpec["count"], difficulty };
   }
   throw new HttpError(400, "Die Quelle der Probearbeit ist unbekannt.");

@@ -38,6 +38,7 @@
 .probe-list { display: flex; flex-direction: column; gap: 8px; }
 .probe-chap { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .probe-chap-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; padding: 0; }
+.probe-chap-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
 .probe-chap-main:focus-visible, .probe-boxbtn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .probe-boxbtn { padding: 0; cursor: pointer; background: var(--surface); }
 .probe-boxbtn.on, .probe-boxbtn.part { background: var(--accent); }

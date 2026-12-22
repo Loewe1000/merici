@@ -6,6 +6,7 @@ import {
   type Adjustment, type BlockState, type ItemResult, type Level, type LevelSuggestion, type Outcome, type Rng, type Task,
 } from "../content";
 import type { RoundSource } from "./Player";
+import { partOrder, type MixPart } from "@schule/kern/src/shared/mixParts";
 
 const ALL_LEVELS: Level[] = [1, 2, 3];
 
@@ -31,6 +32,8 @@ export class MixSession implements RoundSource {
   readonly startLevel: Level;
   readonly setLevel?: (level: Level) => void;
   private readonly order: string[];
+  /** eigene Stufe je Übung („Runde für heute“) */
+  private readonly levelOf: ReadonlyMap<string, Level>;
   private readonly rng: Rng;
   private readonly seen: Set<string>;
   /** Inhaltsschlüssel der Sitzung (Wiederholungssperre) */
@@ -42,10 +45,12 @@ export class MixSession implements RoundSource {
   private state: BlockState;
   private lastLevel: Level | null = null;
 
-  constructor({ blockIds, count, level, fixed = false, recentKeys, seed, restore }: {
+  constructor({ blockIds, count, level, parts, fixed = false, recentKeys, seed, restore }: {
     blockIds: readonly string[];
     count: number;
     level: Level;
+    /** eigene Stufe und Anzahl je Übung; bei anderer Gesamtzahl (count) gilt nur die Stufe */
+    parts?: readonly MixPart[];
     /** Stufe fest: keine Vorschläge zum Wechseln */
     fixed?: boolean;
     recentKeys?: Iterable<string>;
@@ -54,7 +59,9 @@ export class MixSession implements RoundSource {
     restore?: MixSnapshot;
   }) {
     this.rng = createRng(seed);
-    this.order = restore ? restore.order.filter((id) => getBlockDef(id)) : mixOrder(blockIds, count, this.rng);
+    this.order = restore ? restore.order.filter((id) => getBlockDef(id))
+      : parts && parts.reduce((n, part) => n + part.count, 0) === count ? partOrder(parts.filter((part) => getBlockDef(part.blockId)), this.rng) : mixOrder(blockIds, count, this.rng);
+    this.levelOf = new Map(parts?.map((part) => [part.blockId, part.level]));
     this.blockIds = [...new Set(this.order)];
     this.count = this.order.length;
     this.seen = new Set(recentKeys ?? []);
@@ -96,7 +103,7 @@ export class MixSession implements RoundSource {
     if (!this.current) {
       const index = this.items.length;
       const def = getBlockDef(this.order[index])!;
-      const level = clampLevel(this.state.level, def.levels);
+      const level = clampLevel(this.levelOf.get(def.id) ?? this.state.level, def.levels);
       const task = drawFresh(() => generateTask(def, level, this.rng, this.seen), this.asked[this.asked.length - 1], this.seenContent, 40, this.contexts);
       this.seen.add(task.key);
       this.asked.push(task.key);

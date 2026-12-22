@@ -30,7 +30,7 @@ export type AdminTab = "start" | "anmeldung" | "benutzer" | "meldungen" | "vorsc
 const CLASS_TABS: readonly string[] = ["uebersicht", "aufgaben", "lernstand", "fragen", "lob", "einstellungen"];
 const ADMIN_TABS: readonly string[] = ["anmeldung", "benutzer", "meldungen", "vorschlaege", "feedback", "mcp", "rollen", "ferien", "schule", "pruefung", "notfall", "einladungen", "benachrichtigungen", "version", "konto"];
 
-/** Offenes Fenster in „Fehler und Runden“ */
+/** Offenes Fenster in „Stärken und Fehler“ */
 export type MyRoundsDialog = { run: string } | { blockId: string; code: string };
 
 export type Route =
@@ -68,7 +68,9 @@ export type Route =
   /** Lehrkraft: „Alle Fächer“ (Klassen und Kinder über alle Fächer, kern/src/ui/uebersicht); `teil` ist der Pfad hinter „alle-faecher“ */
   | { name: "alleFaecher"; teil: string[] }
   /** Schüler:in: „Mein Fortschritt“ */
-  /** „Mein Fortschritt“; runden = Reiter „Fehler und Runden“, dialog = offenes Fenster (eine Runde oder ein Fehler) */
+  /** Schüler:in: „Runde für heute“ (gemischte Runde aus den eigenen Runden) */
+  | { name: "todayRound" }
+  /** „Mein Fortschritt“; runden = Reiter „Stärken und Fehler“, dialog = offenes Fenster (eine Runde oder ein Fehler) */
   | { name: "myProgress"; view?: "runden"; dialog?: MyRoundsDialog }
   /** Lehrkraft: Stand einer Klasse in einem Trainingsplan bzw. einer Aufgabenserie (Kinder × Zeilen/Aufgaben) */
   | { name: "teacherPlanOverview"; classId: string; sheetId: string }
@@ -203,6 +205,7 @@ export function parseHash(hash: string): Route {
   if (first === "konto" && parts.length === 1) return { name: "myKonto" };
   { const teil = teilAusPfad(parts); if (teil) return { name: "alleFaecher", teil }; }
   if (first === "fortschritt" && parts.length === 1) return { name: "myProgress" };
+  if (first === "fortschritt" && second === "heute" && parts.length === 2) return { name: "todayRound" };
   if (first === "fortschritt" && second === "runden" && parts.length === 2) {
     const run = query.get("runde"), blockId = query.get("uebung"), code = query.get("fehler");
     return { name: "myProgress", view: "runden", ...(run ? { dialog: { run } } : blockId && code ? { dialog: { blockId, code } } : {}) };
@@ -343,7 +346,9 @@ export const href = {
   teacherStudent: (classId: string, studentId: string, tab: StudentTab = "kapitel", show: KidListFilter = "alle", extra: { from?: StudentFrom | null; history?: string | null } = {}) =>
     `#/lehrkraft/klasse/${enc(classId)}/kind/${enc(studentId)}${tab === "kapitel" ? "" : "/" + tab}` + queryOf([["zeigen", show === "alle" ? null : show], ["von", extra.from ? fromParam(extra.from) : null], ["uebung", extra.history]]),
   myProgress: () => "#/fortschritt",
-  /** Reiter „Fehler und Runden“; mit dialog das Fenster einer Runde oder eines Fehlers */
+  /** „Runde für heute“ üben */
+  todayRound: () => "#/fortschritt/heute",
+  /** Reiter „Stärken und Fehler“; mit dialog das Fenster einer Runde oder eines Fehlers */
   myRounds: (dialog?: MyRoundsDialog) => "#/fortschritt/runden" + (dialog ? "run" in dialog ? `?runde=${enc(dialog.run)}` : `?uebung=${enc(dialog.blockId)}&fehler=${enc(dialog.code)}` : ""),
   myFeedback: () => "#/rueckmeldungen",
   myKonto: () => "#/konto",

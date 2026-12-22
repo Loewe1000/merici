@@ -22,7 +22,7 @@ export interface LernstandApp {
     /** „Häufige Fehler in dieser Übung“ auf der Übungsseite (BlockLevel) */
     BlockErrors: ComponentType<{ classId: string; classes: readonly ClassInfo[]; blockId: string; preset: RangePreset; kidFrom: StudentFrom }>;
   };
-  /** Eigenes Beispiel eines Kindes zu einem häufigen Fehler („Fehler und Runden“); fehlt: Karte ohne Beispiel */
+  /** Eigenes Beispiel eines Kindes zu einem häufigen Fehler („Stärken und Fehler“); fehlt: Karte ohne Beispiel */
   MistakeExample?: ComponentType<{ example: MyMistakeExample }>;
   /** Reiter „Kurse“ (Kurs-Lernstand der Klasse); fehlt: kein Reiter */
   courses?: {

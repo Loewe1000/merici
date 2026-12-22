@@ -74,6 +74,8 @@ export interface OwnTestSummary {
 export const OWN_TEST_MAX = 12;
 export const OWN_TEST_MAX_RUNS = 5;
 export const OWN_TEST_TITLE_MAX = 60;
+/** höchstens so viele Unterkapitel in einer Probearbeit */
+export const OWN_TEST_MAX_SECTIONS = 60;
 /** Titel der Runde in /api/results (vom Server gesetzt, nie vom Browser) */
 export const OWN_TEST_ROUND_TITLE = "Probearbeit";
 

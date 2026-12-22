@@ -618,6 +618,7 @@ test("Pause-Quelle: gemischter Eintrag hat eine eigene Quelle, geschrumpft erbt 
   const single = resultSource({ kind: "block", blockId: "daten-a", sheetId: "S", entryKey: "daten-a" });
   const shrunk = resultSource({ kind: "block", blockId: "daten-a", sheetId: "S", entryKey: "daten-a", mixEntry: true });
   const mixed = resultSource({ kind: "block", blockId: "daten-a", mix: ["daten-a", "b"], sheetId: "S", entryKey: "daten-a,b" });
+  assert.equal(resultSource({ kind: "block", blockId: "daten-a", mix: ["daten-a", "b"] }), null, "gemischt ohne Plan („Runde für heute“): schließt keine pausierte Einzelrunde ab");
   assert.equal(single, "plan:S:daten-a");
   assert.equal(shrunk, "plan:S:daten-a~mix");
   assert.equal(mixed, "plan:S:daten-a,b~mix");

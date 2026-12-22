@@ -39,24 +39,25 @@ const MyRoundsView = lazy(() => import("./MyRounds").then((module) => ({ default
  * „Mein Fortschritt“ für Kinder. preview = Klasse (Kindersicht der Lehrkraft): Daten eines neutralen Beispielkindes,
  * kein Lob-Abruf, keine Kinder-Endpunkte.
  */
-export function MyProgressPage({ user, preview, view, dialog }: { user: User; preview?: { classId: string; niveau?: "gA" | "eA" }; /** Reiter aus der Adresse */ view?: "runden"; dialog?: MyRoundsDialog }) {
+export function MyProgressPage({ user, preview, view, dialog, exam }: { user: User; preview?: { classId: string; niveau?: "gA" | "eA" }; /** Reiter aus der Adresse */ view?: "runden" | "arbeit"; dialog?: MyRoundsDialog; /** Reiter „Für die Arbeit“ (nur Fächer mit Probearbeit) */ exam?: { href: string; content: ReactNode } }) {
   // Kindersicht der Lehrkraft: Links sind dort stillgelegt, der Reiter wechselt ohne Adresse
-  const [previewView, setPreviewView] = useState<"runden" | undefined>(undefined);
-  const runden = (preview ? previewView : view) === "runden";
+  const [previewView, setPreviewView] = useState<"runden" | "arbeit" | undefined>(undefined);
+  const active = preview ? previewView : view;
+  const tabs = [{ key: undefined, label: "Überblick", href: href.myProgress() }, { key: "runden", label: "Stärken und Fehler", href: href.myRounds() }, ...(exam ? [{ key: "arbeit", label: "Für die Arbeit", href: exam.href } as const] : [])] as const;
   return (
     <main className="page kid-page ls ls-kid">
       <div className="ls-kid-head">
         <h1 className="hello">Hallo {firstName(user.name)}!</h1>
       </div>
       <nav className="mr-tabs" aria-label="Mein Fortschritt">
-        {([[undefined, "Überblick"], ["runden", "Fehler und Runden"]] as const).map(([key, label]) => {
-          const current = (key === "runden") === runden ? "page" : undefined;
+        {tabs.map((tab) => {
+          const current = tab.key === active ? "page" : undefined;
           return preview
-            ? <button key={label} type="button" aria-current={current} onClick={() => setPreviewView(key)}>{label}</button>
-            : <a key={label} aria-current={current} href={key ? href.myRounds() : href.myProgress()}>{label}</a>;
+            ? <button key={tab.label} type="button" aria-current={current} onClick={() => setPreviewView(tab.key)}>{tab.label}</button>
+            : <a key={tab.label} aria-current={current} href={tab.href}>{tab.label}</a>;
         })}
       </nav>
-      {runden ? <Suspense fallback={<Loading />}><MyRoundsView preview={!!preview} dialog={dialog} /></Suspense> : <Overview preview={preview} />}
+      {active === "arbeit" && exam ? exam.content : active === "runden" ? <Suspense fallback={<Loading />}><MyRoundsView preview={!!preview} dialog={dialog} /></Suspense> : <Overview preview={preview} />}
       <p className="ls-kid-foot"><EyeOff size={16} aria-hidden="true" /> Diese Seite sehen nur du und die Lehrkräfte deiner Klasse.</p>
     </main>
   );

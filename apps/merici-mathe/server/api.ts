@@ -64,6 +64,7 @@ import { mcpAccessRoutes, mcpAdminRoutes } from "@schule/kern/server/mcp/http.ts
 import { folderRoutes } from "@schule/kern/server/folders.ts";
 import { lernstandRoutes } from "./lernstand-routes.ts";
 import { myRoundsRoutes } from "@schule/kern/server/my-rounds.ts";
+import { TODAY_ROUND_TITLE } from "@schule/kern/src/shared/my-rounds.ts";
 import { cachedJson, cachedKidJson, classTag, userTag } from "@schule/kern/server/cache.ts";
 import { homeCardRoutes } from "@schule/kern/server/home-cards.ts";
 import { releasedBlockIds } from "./releases.ts";
@@ -1233,7 +1234,7 @@ export function apiRoutes(deps: ApiDeps) {
     // sonst landete ungeprüfter Freitext in der Lehrkraft-Ansicht
     if (probe) mixTitle = OWN_TEST_ROUND_TITLE;
     else if (mixTitle) {
-      const texts = new Set<string>();
+      const texts = new Set<string>([TODAY_ROUND_TITLE]); // fester Titel der App, kein Freitext
       const norm = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 120);
       if (assignmentId) {
         const title = parseOptions(get<{ options_json: string | null }>(db, "SELECT options_json FROM assignments WHERE id = ?", assignmentId)?.options_json).title;
@@ -1419,7 +1420,7 @@ export function apiRoutes(deps: ApiDeps) {
 
   // Lernstand kapitelweise, Seite eines Kindes, „Mein Fortschritt“, Export (server/lernstand-routes.ts)
   app.route("/", lernstandRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], makeTask: deps.makeTask, secret }));
-  app.route("/", myRoundsRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], mayPractice: (userId, block) => freiDarf(db, { id: userId, role: "student" }, block, catalog, assignedTo), canonical: (blockId, code) => legacyCode([blockId], code) })); // Kinder: „Fehler und Runden“
+  app.route("/", myRoundsRoutes({ db, catalog, builtinSheets: deps.builtinSheets ?? [], mayPractice: (userId, block) => (visibleIn(block, personNiveau(db, userId)) || assignedTo(db, userId, block.id)) && freiDarf(db, { id: userId, role: "student" }, block, catalog, assignedTo), canonical: (blockId, code) => legacyCode([blockId], code) })); // Kinder: „Stärken und Fehler“, „Für die Arbeit“
   app.route("/", examRoutes({ db }));
   app.route("/", challengeRoutes({ db, catalog, demo: config.demoMode }));
   app.route("/", freiUebenRoutes({ db, catalog, assigned: assignedTo }));
