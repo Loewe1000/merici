@@ -32,6 +32,8 @@ import {
   chasePose,
   chaseRig,
   FOV,
+  labelScale,
+  labelStep,
   overviewPose,
   overviewRig,
   type Rig,
@@ -241,17 +243,19 @@ function FlugView({
     }
 
     // Reihennummern am linken Rand (leicht zur Kamera geneigt, damit sie schräg von oben lesbar bleiben)
+    const rowLabels: THREE.Mesh[] = [];
     for (let r = 0; r <= top; r++) {
       const label = groundLabel(
         String(r),
         0.6,
-        r === top ? "#ffd66b" : "#a9bbe6",
+        r === top ? "#ffd66b" : "#dbe7ff",
       );
       label.rotation.x = -Math.PI / 2 + LABEL_TILT;
       // Durchsichtige Beschriftungen dürfen nichts dahinter abdecken (Zielspur-Streifen, Schein).
       (label.material as THREE.Material).depthWrite = false;
       label.position.set(-1.3, 0.2, -r);
       scene.add(label);
+      rowLabels.push(label);
     }
 
     // Spurnummern groß hinter der Rakete; fahren mit der Kamera
@@ -455,10 +459,25 @@ function FlugView({
       const { clientWidth, clientHeight } = element;
       return clientWidth && clientHeight ? clientWidth / clientHeight : 1.4;
     };
-    // Spurnummern hinter der Rakete; in der Übersicht fest unter dem Feld.
+    // Spurnummern hinter der Rakete; in der Übersicht fest unter dem Feld. Dort wachsen alle Nummern,
+    // bis sie auch auf kleinen Rahmen lesbar sind; wird es zwischen den Reihen eng, steht nur jede zweite da.
     const placeLabels = () => {
       labels.position.z =
         -(w.camRow - 1) * (1 - w.overview) + w.overview * 1;
+      const unit =
+        element.clientHeight /
+        (2 * whole.distance * Math.tan((FOV * Math.PI) / 360));
+      const grow = (size: number, limit: number) =>
+        1 + (labelScale(unit, size, limit) - 1) * w.overview;
+      const rowScale = grow(0.6, 2.4);
+      const step = w.overview > 0.5 ? labelStep(unit) : 1;
+      rowLabels.forEach((label, r) => {
+        label.scale.setScalar(rowScale);
+        label.visible =
+          r === top || (r % step === 0 && (step === 1 || top - r >= step));
+      });
+      const laneScale = grow(0.8, 1.8);
+      for (const label of labels.children) label.scale.setScalar(laneScale);
     };
     const w: World = {
       stage,
@@ -489,6 +508,7 @@ function FlugView({
           skyAspect = aspect;
           backdrop.setAspect(aspect);
         }
+        placeLabels();
         apply();
         stage.render();
       },
@@ -583,9 +603,10 @@ function FlugView({
   useEffect(() => {
     const w = world.current;
     if (!w) return;
-    setOverview(manual ?? (building || w.fits()));
+    // Nach dem Andocken zeigt die Ansicht wieder den ganzen Weg.
+    setOverview(manual ?? (building || current.docked || w.fits()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manual, building, task]);
+  }, [manual, building, current.docked, task]);
 
   // „Ganzes Feld“ ein- und ausblenden.
   useEffect(() => {

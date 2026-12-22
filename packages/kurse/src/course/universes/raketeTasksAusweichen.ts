@@ -34,6 +34,21 @@ const SENSOR_FIELD: RaketeRandom = {
   dodgeChance: 0.5,
 };
 
+/** Randfall „Zurück auf Kurs“: Asteroidenketten in Spur 2, zu früh zurückzulenken scheitert. */
+const kettenFall = (reihen: number[]) =>
+  edgeCase(
+    {
+      field: fixedField(
+        5,
+        14,
+        reihen.map((reihe) => [reihe, 2] as [number, number]),
+      ),
+      lane: 2,
+      station: 2,
+    },
+    { kind: "return", width: 5, station: 2, rows: [10, 18], density: 0.16 },
+  );
+
 /**
  * Kapitel „Sensoren und Ausweichmanöver“ (Jg. 9): Bedingung, Verzweigung, Solange, Variable als
  * Zähler und Logik. Die Rakete entscheidet mit Sensoren selbst, statt einen festen Kurs zu fliegen.
@@ -93,6 +108,11 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
       round({ kind: "drift", width: 6, height: 14, density: 0.14 }, 21),
       round({ kind: "drift", width: 6, height: 14, density: 0.14 }, 72),
     ),
+    caseNames: [
+      "Asteroidenstrom",
+      "Andere Verteilung",
+      "Dritte Verteilung",
+    ],
     available: [...flight, "asteroidAhead", "repeat", "if"],
     solution:
       "for _ in range(14):\n    if asteroid_ahead():\n        steer_right()\n    else:\n        fly()\n",
@@ -143,6 +163,7 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
         64,
       ),
     ),
+    caseNames: ["Erste Strecke", "Andere Länge", "Dritte Länge"],
     available: [...flight, "asteroidAhead", "underway", "while", "if"],
     starter: "while underway():\n    fly()\n",
     solution:
@@ -166,7 +187,7 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
       misconception: "Eine Solange-Schleife läuft mindestens einmal",
     },
     requirements: {
-      types: ["while", "if"],
+      types: ["while"],
       extraRounds: 2,
       authoredCases: true,
     },
@@ -292,7 +313,7 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
     title: "Zurück auf Kurs",
     subtitle: "Fliegen, bis die Station erreicht ist",
     description:
-      "Die Station liegt in Spur 2, die Rakete startet in Spur 2. Die Strecke ist jede Runde unterschiedlich lang, einzelne Asteroiden liegen in Spur 2. Weiche aus, finde mit „Spur der Rakete“ zurück in Spur 2 und fliege so lange, bis die Rakete angedockt hat.",
+      "Die Station liegt in Spur 2, und dort liegen Asteroiden, manchmal mehrere dicht hintereinander. Weiche nach rechts aus und finde mit „Spur der Rakete“ zurück, sobald die linke Seite frei ist. Wiederhole das, bis „Station erreicht?“ wahr ist, denn die Strecke ist jedes Mal anders lang.",
     concept: "Bedingte Wiederholung und Sensor für die eigene Position",
     difficulty: 4,
     setups: setups(
@@ -326,10 +347,20 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
         },
         99,
       ),
+      kettenFall([2, 4, 5, 6, 9, 10]),
+      kettenFall([2, 3, 6, 8, 9, 10]),
     ),
+    caseNames: [
+      "Erste Strecke",
+      "Andere Länge",
+      "Dritte Länge",
+      "Ketten in Spur 2",
+      "Längere Ketten",
+    ],
     available: [
       ...flight,
       "asteroidAhead",
+      "asteroidLeft",
       "lane",
       "docked",
       "while",
@@ -337,18 +368,18 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
       "logic",
     ],
     solution:
-      "while not docked():\n    if lane() > 2:\n        steer_left()\n    else:\n        if asteroid_ahead():\n            steer_right()\n        else:\n            fly()\n",
-    hint: "Prüfe in jeder Reihe zuerst, ob die Rakete neben der Stationsspur fliegt, und erst dann, ob ein Asteroid voraus liegt.",
+      "while not docked():\n    if lane() > 2:\n        if asteroid_left():\n            fly()\n        else:\n            steer_left()\n    else:\n        if asteroid_ahead():\n            steer_right()\n        else:\n            fly()\n",
+    hint: "Prüfe in jeder Reihe zuerst, ob die Rakete neben der Stationsspur fliegt, und dann, ob das Zielfeld frei ist.",
     tips: [
-      "Die Länge der Strecke ist unbekannt. Wiederhole deshalb, solange die Rakete nicht angedockt hat.",
-      "Nach dem Ausweichen fliegt die Rakete in Spur 3. Mit „Spur der Rakete“ erkennst du, dass sie zurückmuss.",
-      "Wenn „Spur der Rakete“ größer als 2 ist: nach links lenken. Sonst: bei Asteroid voraus ausweichen, andernfalls geradeaus.",
-    ],
+        "Die Länge der Strecke ist unbekannt. Wiederhole deshalb, solange nicht „Station erreicht?“.",
+        "Nach dem Ausweichen fliegt die Rakete in Spur 3. Zurück darf sie erst, wenn „Asteroid links voraus?“ falsch ist, denn Spur 2 ist vielleicht noch belegt.",
+        "Ist „Spur der Rakete“ größer als 2: bei Asteroid links voraus geradeaus, sonst nach links. Sonst: bei Asteroid voraus nach rechts, andernfalls geradeaus.",
+      ],
     check: {
       prompt:
-        "Warum wiederholt der Block hier „solange nicht angedockt“ statt eine feste Zahl mal?",
+        "Warum wiederholt der Block hier „solange nicht „Station erreicht?““ statt eine feste Zahl mal?",
       answer:
-        "Weil die Strecke jede Runde anders lang ist und am Ziel enden soll.",
+        "Weil die Strecke jedes Mal anders lang ist und am Ziel enden soll.",
       distractors: [
         "Weil feste Wiederholungen mit Asteroiden im Feld nicht funktionieren.",
         "Weil eine Solange-Schleife schneller läuft als eine feste Wiederholung.",
@@ -368,7 +399,7 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
     title: "Spur der Station merken",
     subtitle: "Ein Ziel in einer Variablen",
     description:
-      "Das Feld ist frei, aber die Station liegt jeden Tag in einer anderen Spur. Der Funkcomputer erlaubt nur eine Abfrage der Spur der Station: Frage sie genau einmal ab und merke sie dir in einer Variablen. Wer sie in jeder Reihe neu abfragt, scheitert. Lenke dann so lange nach links oder rechts, bis die Rakete in dieser Spur fliegt, und fliege geradeaus weiter, bis sie andockt.",
+      "Die Station liegt jedes Mal in einer anderen Spur, und der Funkcomputer verrät sie nur ein einziges Mal. Frage „Spur der Station“ genau einmal ab und merke sie dir in einer Variablen. Lenke in diese Spur und fliege weiter, bis „Station erreicht?“ wahr ist.",
     concept: "Variable als Ziel merken",
     difficulty: 4,
     setups: setups(
@@ -417,7 +448,7 @@ const ausweichenTasks = worldTasks("rakete", "welt-rakete-ausweichen", [
     tips: [
       "Die Station liegt jede Runde woanders. Was musst du über sie wissen, bevor die Rakete losfliegt?",
       "Lege den Wert von „Spur der Station“ in einer Variablen ab. Danach vergleichst du in jeder Reihe „Spur der Rakete“ mit dieser Variablen.",
-      "Solange nicht angedockt: Ist die Spur kleiner als das Ziel, lenke nach rechts. Ist sie größer, lenke nach links. Sonst fliege geradeaus.",
+      "Solange nicht „Station erreicht?“: Ist die Spur kleiner als das Ziel, lenke nach rechts. Ist sie größer, lenke nach links. Sonst fliege geradeaus.",
     ],
     check: {
       prompt: "Warum fliegt die Rakete in der Zielspur geradeaus weiter?",
@@ -667,6 +698,7 @@ export const raketeAusweichenTasks = variable(
   revise(ausweichenTasks, {
     "rakete-sensor-voraus": { version: 2 },
     "rakete-solange-fliegen": { version: 2 },
+    "rakete-zurueck-zur-station": { version: 2 },
     "rakete-spur-merken": { version: 2 },
     "rakete-lenkungen-zaehlen": { version: 2 },
   }),

@@ -29,7 +29,7 @@ import { lagerTasks } from "./universes/lagerTasks.ts";
 import { pixelTasks } from "./universes/pixelTasks.ts";
 import { musikTasks } from "./universes/musikTasks.ts";
 import { raketeTasks } from "./universes/raketeTasks.ts";
-import { raketeAnwendenTasks } from "./universes/raketeTasksAnwenden.ts";
+import { raketeAnwendenTasks, raketeKursfolge } from "./universes/raketeTasksAnwenden.ts";
 import { turtleTasks } from "./universes/turtleTasks.ts";
 import { turtleAnwendenTasks } from "./universes/turtleTasksAnwenden.ts";
 import { tasks as originalTasks } from "./courseLegacy.ts";
@@ -2225,8 +2225,7 @@ introduceGradually(
 // Worlds follow the garden course with their own chapters and IDs.
 tasks.push(
   ...lagerTasks,
-  ...raketeTasks,
-  ...raketeAnwendenTasks,
+  ...raketeKursfolge([...raketeTasks, ...raketeAnwendenTasks]),
   ...turtleTasks,
   ...turtleAnwendenTasks,
   ...pixelTasks,
