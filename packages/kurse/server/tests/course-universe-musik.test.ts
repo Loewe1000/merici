@@ -194,7 +194,7 @@ test("Fehlermeldungen sind deutsch und sagen, was zu tun ist", () => {
   fails("setVolume", [0], /von 1 \(leise\) bis 5 \(laut\)/);
   fails("setVolume", [6], /von 1 \(leise\) bis 5 \(laut\)/);
   fails("setVolume", [2.5], /ganze Zahlen/);
-  fails("playCard", [], /Notenkarte ist leer/);
+  fails("playCard", [], /Hier gibt es keine Notenkarte/);
   // Nichts ist verändert worden, wenn ein Befehl scheitert.
   assert.equal(state.notes.length, 0);
   assert.equal(state.time, 0);
@@ -303,7 +303,7 @@ test("Prüfung: richtige Melodie gewinnt, auch mit anderem Programm (Folge ist e
 });
 
 test("Rückmeldung: falscher Ton: Ordnungszahl, gespielter und erwarteter Ton", () => {
-  assert.match(message("0:1 1:1 2:1 3:1 | 4:1", "play(0, 1)\nplay(1, 1)\nplay(1, 1)\nplay(3, 1)\nplay(4, 1)\n"), /Takt 1, Schlag 3: Gespielt wird d1 \(Zahl 1\), das Ziel ist e1 \(Zahl 2\)\. (Zeile \d+: )?Ändere die 1 in eine 2\./);
+  assert.match(message("0:1 1:1 2:1 3:1 | 4:1", "play(0, 1)\nplay(1, 1)\nplay(1, 1)\nplay(3, 1)\nplay(4, 1)\n"), /Takt 1, Schlag 3: Gespielt wird d1 \(Zahl 1\), das Ziel ist e1 \(Zahl 2\)\. (Zeile \d+: )?Hier kommt die 1 an, gebraucht wird die 2\./);
   assert.match(message("0:1 0:1 0:1 0:1 | T:1", 'play(0, 1)\nplay(0, 1)\nplay(0, 1)\nplay(0, 1)\ndrum("klein", 1)\n'), /Takt 2, Schlag 1: Gespielt wird kleine Trommel, hier gehört große Trommel hin\. (Zeile \d+: )?Wähle hier die große Trommel\./);
 });
 

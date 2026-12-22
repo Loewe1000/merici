@@ -242,10 +242,11 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
   },
   {
     id: "musik-quinte-ergebnis",
+    version: 2,
     title: "Der passende Zweitton",
     subtitle: "Eine Funktion gibt ein Ergebnis zurück",
     description:
-      "Zu jedem Ton passt ein zweiter, der 4 Stufen höher liegt. Baue eine Funktion, die zu einem Ton den passenden Zweitton als Ergebnis zurückgibt („gib zurück“). Spiele damit die Paare zu den Tönen 0, 1 und 2: erst der Ton, dann sein Zweitton. Jeder Ton dauert 1 Schlag.",
+      "Zu jedem Ton passt ein zweiter, der 4 Stufen höher liegt. Baue eine Funktion, die zu einem Ton den passenden Zweitton als Ergebnis zurückgibt („gib zurück“). Spiele damit die Paare zu den Tönen 0, 1 und 2: erst der Ton, dann sein Zweitton. Jeder Ton dauert 1 Schlag. Nimm den „für“-Block, du darfst höchstens 6 Blöcke benutzen.",
     concept: "Funktion mit Ergebnis",
     difficulty: 3,
     setups: song("0:1 4:1 1:1 5:1 | 2:1 6:1", { name: "Zweitöne" }),
@@ -275,7 +276,7 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
         "„gib zurück“ beendet die Funktion und liefert die Zahl an die Stelle, die sie aufgerufen hat. Ein Ton in der Funktion klingt zwar, aber an der Aufrufstelle kommt keine Zahl an.",
       misconception: "Eine Funktion kann ihr Ergebnis auch durch Spielen eines Tons zurückgeben",
     },
-    maxBlocks: 8,
+    maxBlocks: 6,
     requirements: { types: ["return"], minFunctions: 1 },
   },
 
@@ -285,7 +286,7 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
     title: "Töne aus der Eingabe",
     subtitle: "Die Töne kommen als Eingabe",
     description:
-      "Die Eingabe ist eine Zahlenreihe: zuerst die Anzahl der Töne, danach die Töne selbst. Spiele alle Töne der Zahlenreihe, jeder dauert 1 Schlag. Du liest die Werte der Reihe nach mit „nächste Eingabe“. Die Karte ist jedes Mal anders: 3 bis 7 Töne, jeder Ton eine Zahl von 0 bis 7.",
+      "Die Eingabe ist eine Zahlenreihe: zuerst die Anzahl der Töne, danach die Töne selbst. Spiele alle Töne der Zahlenreihe, jeder dauert 1 Schlag. Du liest die Werte der Reihe nach mit „nächste Eingabe“. Die Zahlenreihe ist jedes Mal anders: 3 bis 7 Töne, jeder Ton eine Zahl von 0 bis 7.",
     concept: "Eingabe: Werte der Reihe nach lesen",
     difficulty: 3,
     setups: karten(NOTENKARTE, "Zahlenreihe", [
@@ -304,10 +305,10 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
     ],
     check: {
       prompt: "Die Eingabe beginnt mit 5. Was bedeutet das erste „nächste Eingabe“?",
-      answer: "Die Karte hat 5 Töne, die danach kommen.",
-      distractors: ["Der erste Ton der Karte hat die Zahl 5, er kommt zuerst.", "Die Spieluhr soll zuerst 5 Schläge lang warten, ohne zu spielen."],
+      answer: "Die Zahlenreihe hat 5 Töne, die danach kommen.",
+      distractors: ["Der erste Ton hat die Zahl 5, er wird zuerst gespielt.", "Die Spieluhr soll zuerst 5 Schläge lang warten, ohne zu spielen."],
       explanation:
-        "Die Karte ist so aufgebaut: erst die Anzahl, dann die Töne. Wer die 5 als Ton spielt, verschiebt die ganze Melodie.",
+        "Die Zahlenreihe ist so aufgebaut: erst die Anzahl, dann die Töne. Wer die 5 als Ton spielt, verschiebt die ganze Melodie.",
       misconception: "Der erste Eingabewert ist immer ein Ton",
     },
     maxBlocks: 6,
@@ -317,7 +318,7 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
     title: "Bis zum Stoppzeichen",
     subtitle: "Lesen, solange kein Stopp kommt",
     description:
-      "Die Eingabe ist eine Zahlenreihe ohne Anzahl. Am Ende steht die Zahl −1: Sie ist das Stoppzeichen und kein Ton. Spiele alle Töne vor dem Stoppzeichen, jeder dauert 1 Schlag. Die Karte ist jedes Mal anders: 3 bis 7 Töne, jeder Ton eine Zahl von 0 bis 7.",
+      "Die Eingabe ist eine Zahlenreihe ohne Anzahl. Am Ende steht die Zahl −1: Sie ist das Stoppzeichen und kein Ton. Spiele alle Töne vor dem Stoppzeichen, jeder dauert 1 Schlag. Die Zahlenreihe ist jedes Mal anders: 3 bis 7 Töne, jeder Ton eine Zahl von 0 bis 7.",
     concept: "Eingabe mit Stoppzeichen",
     difficulty: 4,
     setups: karten(STOPP, "Zahlenreihe mit Stopp", [
@@ -330,7 +331,7 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
     solution: py("ton = read()", "while ton != -1:", "    play(ton, 1)", "    ton = read()"),
     hint: "Du liest den nächsten Wert, bevor du entscheidest, ob du weiterspielst.",
     tips: [
-      "Woran erkennst du, dass die Karte zu Ende ist?",
+      "Woran erkennst du, dass die Zahlenreihe zu Ende ist?",
       "Lies einen Wert, spiele ihn, lies den nächsten. Das wiederholst du, solange der gelesene Wert kein Stoppzeichen ist.",
       "Lies den ersten Wert vor der Schleife. In der Schleife spielst du ihn und liest danach den nächsten.",
     ],
@@ -376,7 +377,7 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
     check: {
       prompt: "Warum liest du die Verschiebung als Erstes?",
       answer: "Sie steht zuerst in der Eingabe, und „nächste Eingabe“ liest der Reihe nach.",
-      distractors: ["Eine Verschiebung muss in jeder Eingabe am Anfang stehen, das ist Pflicht.", "Die Töne der Karte lassen sich erst nach der Verschiebung lesen."],
+      distractors: ["Eine Verschiebung muss in jeder Eingabe am Anfang stehen, das ist Pflicht.", "Die Töne lassen sich erst nach der Verschiebung lesen."],
       explanation:
         "Die Werte kommen in der festen Reihenfolge der Eingabe. Wer sie in anderer Reihenfolge liest, bekommt Anzahl und Töne durcheinander.",
       misconception: "Die Eingabe lässt sich in beliebiger Reihenfolge lesen",
@@ -388,10 +389,11 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
   // ------------------------------------------------------------------ Gartenkapitel 12
   {
     id: "musik-melodie-liste",
+    version: 2,
     title: "Die Melodie als Liste",
     subtitle: "Einträge der Reihe nach spielen",
     description:
-      "Eine kleine Melodie steht als Liste im Startprogramm: [0, 2, 4, 7, 4, 2, 0, 2]. Spiele alle Töne der Liste nacheinander, jeder dauert 1 Schlag. Der Index ist die Platznummer in der Liste: Der erste Eintrag hat Index 0. „Länge von“ sagt, wie viele Einträge sie hat.",
+      "Eine kleine Melodie steht als Liste im Startprogramm: [0, 2, 4, 7, 4, 2, 0, 2]. Spiele alle Töne der Liste nacheinander, jeder dauert 1 Schlag. Der Index ist die Platznummer in der Liste: Der erste Eintrag hat Index 0. „Länge von“ sagt, wie viele Einträge sie hat. Du darfst höchstens 5 Blöcke benutzen.",
     concept: "Liste: Einträge über den Index lesen",
     difficulty: 3,
     setups: song("0:1 2:1 4:1 7:1 | 4:1 2:1 0:1 2:1", { name: "Die Spieluhr-Melodie" }),
@@ -412,7 +414,7 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
         "Der Index zählt ab 0. Bei acht Einträgen sind es die Indizes 0 bis 7. Darum hört die Schleife „bis vor 8“ auf.",
       misconception: "Der Index des letzten Eintrags ist die Länge der Liste",
     },
-    maxBlocks: 6,
+    maxBlocks: 5,
       },
   {
     id: "musik-krebs",

@@ -658,23 +658,30 @@
 }
 
 /* ---- Notenkarte ---- */
+.musik-karte {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: var(--fs-xs);
+}
 .musik-card {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  flex: none;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px;
   margin: 0;
-  padding: 2px 0;
+  padding: 0;
   list-style: none;
+  font-size: var(--fs-sm);
 }
 .musik-card li {
   flex: none;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  min-width: 38px;
-  padding: 3px 8px;
+  min-width: 34px;
+  padding: 2px 6px;
   border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -835,7 +842,7 @@
     order: 2;
     flex: none;
   }
-  .musik-card {
+  .musik-karte {
     order: 3;
   }
   .musik-maschine {
@@ -900,7 +907,7 @@
   }
 }
 
-/* Zuordnung Zahl und Ton unter der Rolle: „0 c1 · 1 d1 · 2 e1 …“ */
+/* Zuordnung Zahl und Ton über der Rolle: „0 c1 · 1 d1 · 2 e1 …“ */
 .musik-zuordnung {
   margin: 0;
   padding: 0 4px;
@@ -1065,6 +1072,14 @@
 }
 }
 
+/* Ziel über dem Stift (Lautstärke oder Instrument weicht ab): nur die Kontur */
+.musik-view .musik-roll .musik-ziel.is-drueber {
+  fill: none;
+  stroke: var(--musik-falsch);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 3;
+}
+
 /* Schmale Bildschirme: schlanke Ziel-Konturen, damit zwischen Chip und Ziel-Kasten Luft bleibt */
 @media (max-width: 560px) {
   :root:root:root .musik-ziel {
@@ -1113,5 +1128,32 @@
 @media (max-width: 560px) and (prefers-color-scheme: dark) {
   :root:root:not([data-theme="light"]) .musik-ziel {
     fill: color-mix(in srgb, color-mix(in srgb, var(--p) 70%, #ffffff) 30%, transparent);
+  }
+}
+
+/* Tablet quer: Rolle, Knöpfe und Karte gehören ins erste Bild. */
+@media (min-width: 1000px) and (max-height: 900px) {
+  .musik-view {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .musik-view .musik-blatt {
+    gap: 3px;
+    padding: 5px 8px;
+  }
+  .musik-view .musik-zuordnung {
+    padding: 0 4px;
+    font-size: var(--fs-sm);
+  }
+  .musik-view.is-hoch .musik-zuordnung {
+    display: none;
+  }
+  .musik-view.is-eng .musik-maschine {
+    order: 1;
+    flex: none;
+    height: 180px;
+  }
+  .musik-view.is-eng .musik-text {
+    order: 2;
   }
 }
