@@ -54,6 +54,11 @@ export interface Activity {
    * deutscher Zeit, „JJJJ-MM-TT“) oder später, noch nicht ganz erledigt
    */
   offeneHausaufgaben?: (db: unknown, studentId: string, heute: string) => number;
+  /**
+   * Titel der offenen Hausaufgaben dieser Art mit Termin genau am Kalendertag `tag` („JJJJ-MM-TT“), für die Erinnerung am Tag
+   * davor (mail/jobs.ts). Gleiche Regel wie `offeneHausaufgaben`, älteste zuerst.
+   */
+  offeneHausaufgabenTitel?: (db: unknown, studentId: string, tag: string) => string[];
   /** Lob-Anlass für ein Kind (oder null); `done` = schon gelobte IDs der letzten 14 Tage */
   praise?: (db: unknown, studentId: string, now: Date, done?: ReadonlySet<string>) => unknown | null;
 }

@@ -17,6 +17,24 @@ export interface CourseActivityOptions {
   praise?: false | ((db: Db, studentId: string, now: Date, done?: ReadonlySet<string>) => unknown | null);
 }
 
+/**
+ * Titel der offenen Kurs-Hausaufgaben eines Kindes mit passendem Termin: Klassen-Hausaufgaben und an das Kind gerichtete, noch
+ * nicht alle Level gelöst (gleiche Regel wie die Kennzahlen, course-kennzahlen.ts)
+ */
+function offeneKursHausaufgaben(db: Db, studentId: string, vergleich: "=" | ">=", tag: string): string[] {
+  const aufgaben = all<{ title: string; task_ids_json: string }>(
+    db,
+    `SELECT h.title, h.task_ids_json FROM course_homework h JOIN memberships m ON m.class_id = h.class_id AND m.user_id = ? AND m.role = 'student'
+     WHERE h.due_date IS NOT NULL AND h.due_date ${vergleich} ?
+       AND (h.audience = 'class' OR EXISTS (SELECT 1 FROM course_homework_recipients r WHERE r.homework_id = h.id AND r.user_id = m.user_id))
+     ORDER BY h.created_at`,
+    studentId, tag,
+  ).map((a) => ({ title: a.title, tasks: (() => { try { return (JSON.parse(a.task_ids_json) as unknown[]).filter((t): t is string => typeof t === "string"); } catch { return []; } })() }));
+  if (!aufgaben.length) return [];
+  const stand = kidTaskStands(db, [studentId], aufgaben.flatMap((a) => a.tasks)).get(studentId);
+  return aufgaben.filter((a) => a.tasks.length > 0 && !a.tasks.every((t) => stand?.get(t)?.solved)).map((a) => a.title);
+}
+
 export function registerCourseActivity(options: CourseActivityOptions = {}): void {
   const praise = options.praise || undefined;
   registerActivity({
@@ -73,20 +91,9 @@ export function registerCourseActivity(options: CourseActivityOptions = {}): voi
       "SELECT p.task_id, p.version, p.completed_at FROM course_progress p JOIN users u ON u.id = p.user_id AND u.role = 'student' WHERE p.completed_at IS NOT NULL AND p.completed_at >= ?",
       since,
     ).filter((row) => row.version === (TASK_BY_ID.get(row.task_id)?.version ?? 1)).map((row) => row.completed_at),
-    // offene Kurs-Hausaufgaben (Zähler am Symbol der Merici-App): Klassen-Hausaufgaben und an das Kind gerichtete, Termin heute oder später,
-    // noch nicht alle Level gelöst (gleiche Regel wie die Kennzahlen, course-kennzahlen.ts)
-    offeneHausaufgaben: (db, studentId, heute) => {
-      const aufgaben = all<{ id: string; task_ids_json: string }>(
-        db as Db,
-        `SELECT h.id, h.task_ids_json FROM course_homework h JOIN memberships m ON m.class_id = h.class_id AND m.user_id = ? AND m.role = 'student'
-         WHERE h.due_date IS NOT NULL AND h.due_date >= ?
-           AND (h.audience = 'class' OR EXISTS (SELECT 1 FROM course_homework_recipients r WHERE r.homework_id = h.id AND r.user_id = m.user_id))`,
-        studentId, heute,
-      ).map((a) => ({ id: a.id, tasks: (() => { try { return (JSON.parse(a.task_ids_json) as unknown[]).filter((t): t is string => typeof t === "string"); } catch { return []; } })() }));
-      if (!aufgaben.length) return 0;
-      const stand = kidTaskStands(db as Db, [studentId], aufgaben.flatMap((a) => a.tasks)).get(studentId);
-      return aufgaben.filter((a) => a.tasks.length > 0 && !a.tasks.every((t) => stand?.get(t)?.solved)).length;
-    },
+    // offene Kurs-Hausaufgaben: Zahl für den Zähler am Symbol der Merici-App (Termin heute oder später), Titel für die Erinnerung
+    offeneHausaufgaben: (db, studentId, heute) => offeneKursHausaufgaben(db as Db, studentId, ">=", heute).length,
+    offeneHausaufgabenTitel: (db, studentId, tag) => offeneKursHausaufgaben(db as Db, studentId, "=", tag),
     ...(praise ? { praise: (db: unknown, studentId: string, now: Date, done?: ReadonlySet<string>) => praise(db as Db, studentId, now, done) } : {}),
   });
 }

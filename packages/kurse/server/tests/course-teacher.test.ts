@@ -289,6 +289,11 @@ test("Hausaufgabe: Level + Termin, gibt die Level frei, Stand je Kind (offen · 
   const offen = (who: "s1" | "s2" | "s3", heute = dayOf(0)) => activities().find((a) => a.id === "kurse")!.offeneHausaufgaben!(w.db, w.ids[who], heute);
   assert.deepEqual([offen("s1"), offen("s2"), offen("s3")], [0, 1, 1]);
   assert.equal(offen("s2", dayOf(4)), 0, "Termin vorbei: zählt nicht mehr");
+  // Titel für die Erinnerung am Tag davor (mail/jobs.ts): nur genau dieser Termin, nur noch offene, nur Empfänger
+  const titel = (who: "s1" | "s2" | "s6", tag: string) => activities().find((a) => a.id === "kurse")!.offeneHausaufgabenTitel!(w.db, w.ids[who], tag);
+  const termin = list[0].dueDate!;
+  assert.deepEqual([titel("s1", termin), titel("s2", termin), titel("s6", termin)], [[], [list[0].title], []]);
+  assert.deepEqual(titel("s2", dayOf(-1)), []);
 
   // Termin vorbei: s2/s3 versäumt; s1 hat vorher gelöst → pünktlich; s2 löst nachträglich → verspätet
   await w.json("t", "PUT", `/api/course/homework/${created.homework.id}`, { dueDate: dayOf(-2) });
