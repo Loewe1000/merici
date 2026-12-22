@@ -95,13 +95,14 @@ test("Häufige Fehler und Codes: fremde Lehrkraft, Kind und ohne Anmeldung komme
   }
 });
 
-test("Fehler und Runden: das Kind sieht sein eigenes Beispiel", async () => {
+test("Stärken und Fehler: das Kind sieht sein eigenes Beispiel", async () => {
   const w = world();
   const { code } = falscheRunde(w.db, w.ids.s1);
   falscheRunde(w.db, w.ids.s1);
-  const data = (await (await w.req("s1", "/api/me/rounds")).json()) as { mistakes: { code: string }[]; example: { step: number; check: number; gap: number } | null };
+  const data = (await (await w.req("s1", "/api/me/rounds")).json()) as { mistakes: { blockId: string; code: string }[] };
   assert.equal(data.mistakes[0]?.code, code);
-  assert.deepEqual(data.example && [data.example.step, data.example.check, data.example.gap], [0, 0, 0]);
+  const { example } = (await (await w.req("s1", `/api/me/mistakes/${data.mistakes[0].blockId}/${encodeURIComponent(code)}`)).json()) as { example: { step: number; check: number; gap: number } | null };
+  assert.deepEqual(example && [example.step, example.check, example.gap], [0, 0, 0]);
 });
 
 test("Ohne Protokoll keine Fehlerzeilen (Aufbewahrungsfrist)", async () => {
