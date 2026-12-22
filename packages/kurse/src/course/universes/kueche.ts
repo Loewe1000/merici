@@ -119,13 +119,20 @@ function lauf(state: KuecheState, setup: KuecheSetup, bis: number) {
     for (let i = 0; i < (setup.schritte[r.schritt].ergibt ?? 1); i++) stueck.push(r.ende);
   }
   state.uhr = bis;
+  // Das zuerst Verdorbene bricht ab, und die Uhr bleibt in genau dieser Minute stehen.
+  let verdorben: { name: string; frisch: number; minute: number } | undefined;
   for (const [name, stueck] of Object.entries(state.vorrat)) {
     const frisch = setup.schritte[name].frisch;
-    if (frisch !== undefined && stueck.length && bis > stueck[0] + frisch)
-      fehler(
-        `Minute ${stueck[0] + frisch + 1}: „${name}“ stand zu lange (höchstens ${minuten(frisch)}). Starte später.`,
-        "frisch",
-      );
+    if (frisch === undefined || !stueck.length) continue;
+    const minute = stueck[0] + frisch + 1;
+    if (bis >= minute && minute < (verdorben?.minute ?? Infinity)) verdorben = { name, frisch, minute };
+  }
+  if (verdorben) {
+    state.uhr = verdorben.minute;
+    fehler(
+      `Minute ${verdorben.minute}: „${verdorben.name}“ stand zu lange (höchstens ${minuten(verdorben.frisch)}). Starte später.`,
+      "frisch",
+    );
   }
 }
 
