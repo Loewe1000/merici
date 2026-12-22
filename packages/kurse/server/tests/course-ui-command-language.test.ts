@@ -64,6 +64,7 @@ test("Namenstabelle: jeder Befehl und Sensor jeder Welt hat einen deutschen Name
 });
 
 test("Namenstabelle: deutsche Namen sind ASCII, eindeutig und kollidieren nicht mit englischen oder Schlüsselwörtern", () => {
+  // Dieselbe deutsche Schreibweise darf nur in verschiedenen Welten vorkommen („warte“ im Smarthaus und in der Küche).
   const german = new Map<string, string>();
   const english = new Set(NAME_ENTRIES.map((entry) => entry.en));
   for (const entry of NAME_ENTRIES) {
@@ -72,8 +73,9 @@ test("Namenstabelle: deutsche Namen sind ASCII, eindeutig und kollidieren nicht 
     assert.ok(!KEYWORDS.has(entry.de) && !KEYWORDS.has(snake(entry.de)), entry.de);
     if (entry.de !== entry.en) {
       assert.ok(!english.has(entry.de), `${entry.de} ist schon ein englischer Name`);
-      assert.equal(german.get(entry.de), undefined, `${entry.de} kommt doppelt vor`);
-      german.set(entry.de, entry.en);
+      for (const welt of [entry.world, "sprache"])
+        assert.equal(german.get(`${welt}:${entry.de}`), undefined, `${entry.de} kommt doppelt vor`);
+      german.set(`${entry.world}:${entry.de}`, entry.en);
     }
   }
 });

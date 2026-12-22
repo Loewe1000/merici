@@ -1081,5 +1081,116 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "number[]",
       "doku": ""
     }
+  },
+  "kueche": {
+    "ansage": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "`sage_dauer` muss genau die Zielminute nennen"
+    },
+    "ausgaben": {
+      "pflicht": false,
+      "form": "string",
+      "werte": [
+        "beide",
+        "zettel"
+      ],
+      "typ": "\"beide\" | \"zettel\"",
+      "doku": "Zwei Ausgaben: mittlere Wartezeit in Zettelreihenfolge und mit den Kurzen zuerst; „zettel“ gibt nur die erste aus"
+    },
+    "bestellung": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Bestellte Gerichte (mehrfach möglich)"
+    },
+    "gerichte": {
+      "pflicht": true,
+      "form": "object",
+      "typ": "Record<string, string[]>",
+      "doku": "Gericht → Schritte, von denen beim Servieren je ein Stück verbraucht wird"
+    },
+    "inputs": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "(string | string[])[]",
+      "doku": "Werte für „nächste Eingabe“"
+    },
+    "mengeUnbekannt": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Die Rezeptkarte zeigt nicht, wie viele Stücke ein Schritt ergibt"
+    },
+    "nachschlag": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Record<string, string>",
+      "doku": "Wer das Gericht links bekommt, bestellt danach noch das Gericht rechts (hinten an der Schlange)"
+    },
+    "ofen": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": ""
+    },
+    "platten": {
+      "pflicht": true,
+      "form": "number",
+      "typ": "number",
+      "doku": "Anzahl der Herdplatten (0 bis 2)"
+    },
+    "reihenfolge": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "In der Reihenfolge der Bestellung servieren"
+    },
+    "schlange": {
+      "pflicht": false,
+      "form": "boolean",
+      "typ": "boolean",
+      "doku": "Am Ende muss die Liste `schlange` jede Bestellung samt Nachschlag enthalten"
+    },
+    "schritte": {
+      "pflicht": true,
+      "form": "object",
+      "typ": "Record<string, KuecheSchritt>",
+      "doku": ""
+    },
+    "summe": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Höchste erlaubte Summe aller Servierminuten"
+    },
+    "ziel": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Letzte erlaubte Servierminute"
+    },
+    "zielArt": {
+      "pflicht": false,
+      "form": "string",
+      "werte": [
+        "max",
+        "summe",
+        "kette",
+        "schlange",
+        "toast",
+        "platten",
+        "kurz"
+      ],
+      "typ": "KuecheZielArt",
+      "doku": ""
+    },
+    "zufall": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "KuecheZufall",
+      "doku": ""
+    }
   }
 };

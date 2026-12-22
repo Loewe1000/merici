@@ -18,6 +18,7 @@ export type UniverseId =
   | "archiv"
   | "automat"
   | "haus"
+  | "kueche"
   | "netz"
   | "ki";
 
