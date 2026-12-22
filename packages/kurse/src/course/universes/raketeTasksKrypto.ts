@@ -4,6 +4,8 @@ import { revise, stelleOperation, textTools, variable } from "./raketeTasksGemei
 
 /** Brute Force probiert 25 Schlüssel; auch die einfachste Doppelschleife mit „stelle“ soll durchlaufen. */
 const BRUTE_STEPS = 12000;
+/** Zählertabelle auf dem umständlichsten Weg: je Buchstabe den ganzen Funkspruch mit „stelle“ durchgehen. */
+const COUNT_STEPS = 40000;
 
 /**
  * Kapitel „Geheime Funksprüche“ (EP): Kryptologie mit Caesar (ver- und entschlüsseln, Brute Force,
@@ -75,9 +77,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
     difficulty: 2,
     setups: [
       funkSetup("encrypt", "MOND IN SICHT", 3),
-      funkSetup("encrypt", "XYZ ABC", 3, false),
-      funkSetup("encrypt", "ZAHN", 1, false),
-      funkSetup("encrypt", "ABC XYZ", 25, false),
+      funkSetup("encrypt", "XYZ ABC", 3),
+      funkSetup("encrypt", "ZAHN", 1),
+      funkSetup("encrypt", "ABC XYZ", 25),
     ],
     caseNames: [
       "Schlüssel 3",
@@ -185,9 +187,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
     difficulty: 4,
     setups: [
       funkSetup("brute", "MOND", 7),
-      funkSetup("brute", "ORION", 1, false),
-      funkSetup("brute", "VEGA", 25, false),
-      funkSetup("brute", "LUNA", 13, false),
+      funkSetup("brute", "ORION", 1),
+      funkSetup("brute", "VEGA", 25),
+      funkSetup("brute", "LUNA", 13),
     ],
     caseNames: [
       "Wort mit Schlüssel 7",
@@ -292,11 +294,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
         "Die Verschiebung ändert Häufigkeiten nicht, sie benennt nur die Buchstaben um. Der Abstand zwischen E und dem neuen häufigsten Buchstaben ist der Schlüssel.",
       misconception: "Ohne Schlüssel lässt sich ein Caesar-Code nicht lösen",
     },
-    requirements: {
-      types: ["for", "if", "setItem"],
-      extraRounds: 2,
-      authoredCases: true,
-    },
+    // Die Zählertabelle selbst prüft das Weltziel (egal ob mit append oder an fertiger Liste gezählt).
+    requirements: { types: ["for", "if"], extraRounds: 2, authoredCases: true },
+    stepLimit: COUNT_STEPS,
   },
   {
     id: "krypto-vigenere-verschluesseln",
@@ -308,9 +308,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
     difficulty: 5,
     setups: [
       funkSetup("vigenere", "RAKETE", undefined, true, "MOND"),
-      funkSetup("vigenere", "AAAA", undefined, false, "BC"),
-      funkSetup("vigenere", "ORBIT", undefined, false, "D"),
-      funkSetup("vigenere", "KOMET", undefined, false, "ZEUS"),
+      funkSetup("vigenere", "AAAA", undefined, true, "BC"),
+      funkSetup("vigenere", "ORBIT", undefined, true, "D"),
+      funkSetup("vigenere", "KOMET", undefined, true, "ZEUS"),
     ],
     caseNames: [
       "Schlüsselwort kürzer als der Text",
@@ -394,7 +394,7 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
         "Mit jedem zusätzlichen Buchstaben wächst die Zahl der Schlüsselwörter um den Faktor 26. Drei weitere Buchstaben ergeben den Faktor 26 · 26 · 26, also mehr als 17 000.",
       misconception: "Der Schlüsselraum wächst nur linear mit der Länge",
     },
-    requirements: { types: ["for"], extraRounds: 2, authoredCases: true },
+    requirements: { types: ["for"], tragend: ["change"], extraRounds: 2, authoredCases: true },
   },
   {
     id: "krypto-vigenere-entschluesseln",
@@ -463,9 +463,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
     role: "transfer",
     setups: [
       funkSetup("known", "MOND IN SICHT", 9),
-      funkSetup("known", "ZUG", 25, false),
-      funkSetup("known", "ZUG", 1, false),
-      funkSetup("known", "ANKUNFT", 12, false),
+      funkSetup("known", "ZUG", 25),
+      funkSetup("known", "ZUG", 1),
+      funkSetup("known", "ANKUNFT", 12),
     ],
     caseNames: [
       "Schlüssel 9",
@@ -567,6 +567,7 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
       misconception: "Die Häufigkeitsanalyse klappt bei jedem Text",
     },
     requirements: { types: ["for", "if"], extraRounds: 2, authoredCases: true },
+    stepLimit: BRUTE_STEPS,
   },
 ]);
 

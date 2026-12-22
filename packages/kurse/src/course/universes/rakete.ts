@@ -73,7 +73,7 @@ export type FunkKind =
   | "hammingSyndrome"
   | "hammingFix"
   | "hammingMessage"
-  | "huffCount"
+  | "huffEncode"
   | "huffDecode"
   | "huffSaved"
   | "huffTree"
@@ -371,7 +371,10 @@ export const rakete: Universe<RaketeState, RaketeSetup> = {
     throw new UniverseError("Diesen Raketensensor gibt es nicht.");
   },
   goal(state, setup, run) {
-    if (setup.funk) return funkGoal(setup.funk, run.output);
+    if (setup.funk) return funkGoal(setup.funk, run.output, [
+        ...Object.values(run.variables),
+        ...(run.localLists ?? []),
+      ]);
     const errors: string[] = [];
     for (const [name, limit] of Object.entries(setup.maxQueries ?? {})) {
       const used = state.queries?.[name] ?? 0;
@@ -429,7 +432,10 @@ export const rakete: Universe<RaketeState, RaketeSetup> = {
       ? [
           {
             label: "Funkspruch",
-            value: `${String(funkInputs(setup.funk).at(-1) ?? "").length} Zeichen`,
+            value:
+              setup.funk.kind === "huffTree" || setup.funk.kind === "huffLengths"
+                ? "4 Häufigkeiten"
+                : `${String(funkInputs(setup.funk).at(-1) ?? "").length} Zeichen`,
           },
         ]
       : [
@@ -702,19 +708,6 @@ function attemptRound(
 // Funkraum: Funksprüche, Verfahren und erwartete Antworten.
 // ---------------------------------------------------------------------------
 
-/** Bildzeilen für die Lauflängenkodierung: viele lange Läufe, dazu einzelne Pixel (Läufe höchstens 9 lang). */
-const RLE_ROWS = [
-  "WWWWBBW",
-  "BBWWWWWW",
-  "WWWBBBWWWB",
-  "WWBWWWWWWB",
-  "BWWWWBBBBB",
-  "WWWWWWBBWW",
-  "BBBBWWBBBB",
-  "WWWBWWW",
-  "WWWWWWWWBW",
-];
-
 /** Codetabelle der Station für Huffman: häufige Buchstaben bekommen kurze Codes, kein Code ist Anfang eines anderen. */
 export const HUFFMAN_CODES: Record<string, string> = {
   E: "0",
@@ -722,18 +715,6 @@ export const HUFFMAN_CODES: Record<string, string> = {
   A: "110",
   T: "111",
 };
-
-/** Wörter aus E, N, A und T (in manchen, etwa TANNE, ist E nicht das häufigste Zeichen); die vier Zähler sind nie alle gleich. */
-const HUFFMAN_WORDS = [
-  "ENTE",
-  "TANNE",
-  "TANTE",
-  "NETTE",
-  "ANTENNE",
-  "TENNE",
-  "NENNE",
-  "ANTENNEN",
-];
 
 /** Funksprüche je Aufgabe. Großbuchstaben ohne Umlaute; Länge passt zum Schrittlimit. */
 export const FUNK_POOL = {
@@ -1053,14 +1034,8 @@ export const FUNK_POOL = {
     "LESEN",
   ],
   // Bildzeilen aus W (weiß) und B (schwarz); jeder Lauf hat höchstens 9 Pixel.
-  rleEncode: [...RLE_ROWS],
-  rleDecode: [...RLE_ROWS],
-  // Wörter aus E, N, A und T: Sie lassen sich mit der Codetabelle von `HUFFMAN_CODES` senden.
-  huffCount: [...HUFFMAN_WORDS],
-  huffDecode: [...HUFFMAN_WORDS],
-  huffSaved: [...HUFFMAN_WORDS],
-  // Bit- und Ziffernarten (parity…, hamming…, eanCheck) haben keinen Textpool: `funkRound` würfelt
-  // ihre Bitfolgen und Ziffern jedes Mal neu. Deshalb fehlen ihre Schlüssel hier mit Absicht.
+  // Die Arten aus „Sparsam und sicher funken“ haben keinen Textpool: `funkRound` würfelt ihre
+  // Zeilen, Wörter, Bitfolgen und Ziffern jedes Mal neu. Deshalb fehlen ihre Schlüssel hier mit Absicht.
 } as Record<FunkKind, string[]>;
 
 /** Schlüsselwörter für Vigenère (kurz, ohne Wiederholungen von Buchstaben im Pool). */
@@ -1346,8 +1321,8 @@ export function funkExpected(funk: FunkSetup): Value[] {
       return [hammingCorrect(text)];
     case "hammingMessage":
       return [hammingDecodeBlocks(text)];
-    case "huffCount":
-      return HUFFMAN_LETTERS.map((letter) => text.split(letter).length - 1);
+    case "huffEncode":
+      return [huffmanEncode(text)];
     case "huffSaved":
       return [8 * text.length - huffmanEncode(text).length];
     case "huffTree":
@@ -1391,6 +1366,27 @@ function searchLetter(message: string, random: () => number): string {
   return pick(repeated.length ? repeated : letters, random);
 }
 
+/** Bildzeile aus zufälligen Läufen: Farben im Wechsel, höchstens 14 Pixel (eine Zeile auf dem Lochstreifen). */
+function randomRow(random: () => number): string {
+  let color = random() < 0.5 ? "W" : "B";
+  let row = "";
+  const runs = 3 + Math.floor(random() * 3);
+  for (let i = 0; i < runs && row.length < 14; i++) {
+    const length = random() < 0.25 ? 1 : 2 + Math.floor(random() * 6);
+    row += color.repeat(Math.min(length, 14 - row.length));
+    color = color === "W" ? "B" : "W";
+  }
+  return row;
+}
+
+/** 4 bis 8 Zeichen aus E, N, A und T, mindestens zwei verschiedene; E etwas häufiger. */
+function randomHuffmanWord(random: () => number): string {
+  const word = Array.from({ length: 4 + Math.floor(random() * 5) }, () =>
+    pick([..."EEENNAT"], random),
+  ).join("");
+  return new Set(word).size > 1 ? word : randomHuffmanWord(random);
+}
+
 const randomBits = (count: number, random: () => number): string =>
   Array.from({ length: count }, () => (random() < 0.5 ? "0" : "1")).join("");
 
@@ -1431,6 +1427,13 @@ function funkRound(kind: FunkKind, random: () => number): RaketeSetup {
         true,
         pick(VIGENERE_KEYS, random),
       );
+    case "rleEncode":
+    case "rleDecode":
+      return funkSetup(kind, randomRow(random));
+    case "huffEncode":
+    case "huffDecode":
+    case "huffSaved":
+      return funkSetup(kind, randomHuffmanWord(random));
     case "parityAppend":
       return funkSetup(kind, randomBits(7, random));
     case "parityCheck": {
@@ -1515,8 +1518,6 @@ function countHint(funk: FunkSetup, wanted: number, given: number): string {
       return `Erwartet sind zwei Antworten: erst das erste, dann das letzte Zeichen. Gesendet wurden ${given}.`;
     case "echo":
       return `Erwartet ist der Funkspruch zweimal hintereinander, gesendet wurde er ${given}-mal.`;
-    case "huffCount":
-      return `Erwartet sind vier Zahlen: erst die Zahl der E, dann der N, der A und der T. Gesendet wurden ${given}.`;
     case "huffLengths":
       return `Erwartet sind vier Zahlen: erst die Codelänge von E, dann von N, A und T. Gesendet wurden ${given}.`;
     case "brute":
@@ -1526,8 +1527,23 @@ function countHint(funk: FunkSetup, wanted: number, given: number): string {
   }
 }
 
+/** Häufigkeitsanalyse: Irgendeine Liste, auch in einer eigenen Funktion, muss die 26 Buchstabenzähler halten (gleich, wie sie gefüllt wurde). */
+function hasLetterCounts(text: string, values: Value[]): boolean {
+  const counts = [...ALPHABET].map((letter) => text.split(letter).length - 1);
+  return values.some(
+    (value) =>
+      Array.isArray(value) &&
+      value.length === counts.length &&
+      value.every((count, i) => count === counts[i]),
+  );
+}
+
 /** Prüft die gesendete Antwort gegen die aus dem Funkspruch berechnete. */
-function funkGoal(funk: FunkSetup, output: Value[]): string[] {
+function funkGoal(
+  funk: FunkSetup,
+  output: Value[],
+  values: Value[],
+): string[] {
   const wanted = funkExpected(funk);
   if (output.length === 0)
     return [
@@ -1536,7 +1552,16 @@ function funkGoal(funk: FunkSetup, output: Value[]): string[] {
   if (output.length !== wanted.length)
     return [countHint(funk, wanted.length, output.length)];
   const same = output.every((value, i) => value === wanted[i]);
-  if (same) return [];
+  if (same) {
+    if (
+      funk.kind !== "crack" ||
+      hasLetterCounts(String(funkInputs(funk)[0]), values)
+    )
+      return [];
+    return [
+      "Der Schlüssel stimmt, aber es fehlt die Zählertabelle. Lege eine Liste mit 26 Zählern an: An Stelle 0 steht, wie oft A vorkommt, an Stelle 1 das B und so weiter.",
+    ];
+  }
   const [first] = output;
   const key = funk.key ?? 0;
   const text = funk.message;
@@ -1821,14 +1846,13 @@ function funkGoal(funk: FunkSetup, output: Value[]): string[] {
           ? `Die Nachricht hat ${text.length / 7} Blöcke zu je 7 Bits, aus jedem Block wird ein Buchstabe. Gesendet wurden ${first.length} Buchstaben.`
           : `${textHint(first, wanted[0] as string)} Prüfe, ob der Block vor dem Decodieren korrigiert wurde. Die Buchstaben gehen von A (0000) bis P (1111).`,
       ];
-    case "huffCount": {
-      const bad = output.findIndex((value, i) => value !== wanted[i]);
-      if (typeof output[bad] !== "number")
-        return ["Die Antworten müssen Zahlen sein."];
-      return [
-        `Die Zahl für ${HUFFMAN_LETTERS[bad]} stimmt nicht (gesendet: ${output[bad]}). Zähle, wie oft ${HUFFMAN_LETTERS[bad]} im Funkspruch steht.`,
-      ];
-    }
+    case "huffEncode":
+      if (typeof first !== "string") return ["Die Antwort muss ein Text sein."];
+      if (first === text)
+        return [
+          "Das Wort wurde unverändert zurückgesendet. Ersetze jeden Buchstaben durch seine Bitfolge.",
+        ];
+      return [textHint(first, wanted[0] as string)];
     case "huffDecode":
       if (typeof first !== "string") return ["Die Antwort muss ein Text sein."];
       if (first === funkInputs(funk)[0])
@@ -1845,7 +1869,7 @@ function funkGoal(funk: FunkSetup, output: Value[]): string[] {
         ];
       if (first === 8 * text.length)
         return [
-          "Das sind die Bits mit fester Länge von 8 Bit pro Zeichen. Gesucht ist die Ersparnis gegenüber Huffman.",
+          "Das sind die Bits als Text mit 8 Bit pro Zeichen. Gesucht ist die Ersparnis mit Huffman.",
         ];
       return [
         `Die Ersparnis stimmt nicht (gesendet: ${first}). Zähle die Bits mit Huffman (E 1, N 2, A 3, T 3) und ziehe sie von 8 mal der Zeichenzahl ab.`,

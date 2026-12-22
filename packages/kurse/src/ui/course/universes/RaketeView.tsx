@@ -794,7 +794,7 @@ function FlugView({
 }
 
 const FUNK_TITLES: Record<FunkKind, string> = {
-  count: "Zeichen zählen",
+  count: "Buchstaben zählen",
   echo: "Funkspruch bestätigen",
   first: "Erstes Zeichen",
   reverse: "Text umkehren",
@@ -824,7 +824,7 @@ const FUNK_TITLES: Record<FunkKind, string> = {
   hammingSyndrome: "Fehlerstelle finden",
   hammingFix: "Bit korrigieren",
   hammingMessage: "Nachricht aus Blöcken",
-  huffCount: "Häufigkeiten zählen",
+  huffEncode: "Huffman codieren",
   huffDecode: "Huffman decodieren",
   huffSaved: "Bits sparen",
   huffTree: "Huffman-Baum bauen",
@@ -857,6 +857,10 @@ function FunkraumView({
   const funk = setup.funk!;
   const inputs = setup.inputs ?? funkInputs(funk);
   const message = String(inputs.at(-1) ?? "");
+  const incoming =
+    funk.kind === "huffTree" || funk.kind === "huffLengths"
+      ? "4 Häufigkeiten"
+      : `Funkspruch mit ${message.length} Zeichen`;
   const view: FunkView = { read: state.inputIndex, output: state.output };
   const viewKey = JSON.stringify([view.read, view.output]);
 
@@ -875,7 +879,7 @@ function FunkraumView({
       return;
     }
     const funkraum = buildFunkraum(stage, { kind: funk.kind, inputs });
-    stage.fit(new THREE.Box3().setFromObject(funkraum.board), FUNK_VIEW, 0.35);
+    stage.fit(new THREE.Box3().setFromObject(funkraum.board), FUNK_VIEW, 0.1);
     room.current = funkraum;
     shown.current = null;
     const stopLoop = loop(stage, (t) => funkraum.idle(t));
@@ -935,12 +939,28 @@ function FunkraumView({
     <div
       className="rakete-view rakete-funk3d"
       role="img"
-      aria-label={`Funkraum in 3D, ${FUNK_TITLES[funk.kind]}: Funkspruch mit ${message.length} Zeichen ${view.read >= inputs.length ? "gelesen" : `wartet auf ${codeName("read", "javascript")}()`}, ${sent === 0 ? "noch nichts gesendet" : `${sent} ${sent === 1 ? "Antwort" : "Antworten"} gesendet: ${view.output.join(", ")}`}`}
+      aria-label={`Funkraum in 3D, ${FUNK_TITLES[funk.kind]}: ${incoming} ${view.read >= inputs.length ? "gelesen" : `wartet auf ${codeName("read", "javascript")}()`}, ${sent === 0 ? "noch nichts gesendet" : `${sent} ${sent === 1 ? "Antwort" : "Antworten"} gesendet: ${view.output.join(", ")}`}`}
     >
       <div className="rakete-funk-bar" aria-hidden="true">
-        <span>{FUNK_TITLES[funk.kind]}</span>
+        {/* Bei Scheibenaufgaben mit drei Hinweisen entfällt der Titel, damit die Leiste einzeilig bleibt. */}
+        {!(KEYED.includes(funk.kind) || funk.kind === "crack") && (
+          <span>{FUNK_TITLES[funk.kind]}</span>
+        )}
         {KEYED.includes(funk.kind) && view.read >= 1 && (
           <span className="is-goal">Schlüssel: {String(inputs[0])}</span>
+        )}
+        {funk.kind === "find" && view.read >= 1 && (
+          <span className="is-goal">Gesucht: {String(inputs[0])}</span>
+        )}
+        {(funk.kind === "vigenere" || funk.kind === "vigenereDecrypt") &&
+          view.read >= 1 && (
+            <span className="is-goal">Schlüsselwort: {String(inputs[0])}</span>
+          )}
+        {funk.kind === "known" && view.read >= 1 && (
+          <span className="is-goal">Klartext: {String(inputs[0])}</span>
+        )}
+        {(KEYED.includes(funk.kind) || funk.kind === "crack") && (
+          <span>außen Klartext · innen Geheimtext</span>
         )}
         {(funk.kind === "crack" || funk.kind === "crackFull") && (
           <span className="is-goal">E = häufigster Buchstabe</span>

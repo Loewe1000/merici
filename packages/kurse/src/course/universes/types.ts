@@ -59,6 +59,8 @@ export class UniverseError extends Error {
 export interface UniverseRun {
   output: Value[];
   variables: Record<string, Value>;
+  /** Listen, die in eigenen Funktionen entstanden sind. */
+  localLists?: Value[];
   steps: number;
 }
 

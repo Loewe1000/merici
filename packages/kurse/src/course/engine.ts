@@ -399,6 +399,8 @@ export interface WorldState {
   error?: Diagnostic;
   /** JSON state of a non-garden universe. */
   universe?: unknown;
+  /** Listen aus eigenen Funktionen beim Verlassen (nur Welten): Das Weltziel darf auch lokal gezählte Tabellen anerkennen. */
+  localLists?: Value[];
 }
 export interface Evaluation {
   status: "success" | "error";
@@ -2406,6 +2408,12 @@ function* execution(
     );
   };
   const globals = scope;
+  const keepLocalLists = () => {
+    if (state.universe === undefined) return;
+    const lists = Object.values(scope).filter(Array.isArray);
+    if (lists.length)
+      state.localLists = [...(state.localLists ?? []), ...cloneValue(lists as Value[])].slice(-20);
+  };
   const checked = (value: Value): Value => {
     if (typeof value === "number" && !Number.isFinite(value))
       fail(
@@ -2613,6 +2621,7 @@ function* execution(
     } finally {
       pureDepth--;
       callStack.pop();
+      keepLocalLists();
       scope = previous;
       symbols = previousSymbols;
       latentSymbols = previousLatentSymbols;
@@ -2866,6 +2875,7 @@ function* execution(
         }
         activeCalls.pop();
         callStack.pop();
+        keepLocalLists();
         scope = previous;
         symbols = previousSymbols;
         latentSymbols = previousLatentSymbols;
@@ -3474,6 +3484,7 @@ function goalErrors(task: Task, state: WorldState): string[] {
     const errors = universe.goal(state.universe, task.universeSetup, {
       output: state.output,
       variables: state.variables,
+      localLists: state.localLists,
       steps: state.steps,
     });
     const expected = task.expected ?? {};

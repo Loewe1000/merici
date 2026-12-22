@@ -11,9 +11,9 @@ import { textTools, variable } from "./raketeTasksGemeinsam.ts";
 /** Programmtext aus Zeilen. */
 const code = (...lines: string[]) => lines.join("\n") + "\n";
 
-/** Feste Runde (kein Zufall): Randfälle, die jede Lösung bestehen muss. */
+/** Randfall, den jede Lösung bestehen muss; sichtbar ist an seiner Stelle eine Zufallsrunde. */
 const fixed = (kind: Parameters<typeof funkSetup>[0], message: string) =>
-  funkSetup(kind, message, undefined, false);
+  funkSetup(kind, message);
 
 /** Codewort zu vier Datenbits, an Stelle `position` (ab 1) gekippt; ohne Position fehlerfrei. */
 const received = (data: string, position?: number) => {
@@ -73,7 +73,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     title: "Bildzeilen kurz funken",
     subtitle: "Lauflängenkodierung",
     description:
-      "Funkzeit ist knapp. Die Lauflängenkodierung fasst gleiche Zeichen in einer Reihe zu einem Lauf zusammen und schreibt erst die Länge, dann das Zeichen. Aus WWWWBBW wird 4W2B1W. Die Station funkt dir eine Bildzeile aus W (weiß) und B (schwarz). Sende sie einmal als Lauflängencode.",
+      "Funkzeit ist knapp: Die Lauflängenkodierung schreibt für jede Reihe gleicher Zeichen erst die Länge, dann das Zeichen, aus WWWWBBW wird 4W2B1W. Die Station funkt dir eine Bildzeile aus W (weiß) und B (schwarz). Sende sie einmal als Lauflängencode.",
     concept: "Lauflängenkodierung: Läufe zählen und codieren",
     difficulty: 2,
     setups: [
@@ -117,14 +117,10 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     ],
     check: {
       prompt: "Welche Bildzeile wird durch die Lauflängenkodierung länger als vorher?",
-      answer:
-        "WBWBWB. Daraus wird 1W1B1W1B1W1B, also 12 Zeichen statt 6.",
-      distractors: [
-        "WWWWWWWW. Daraus wird 8W, also 2 Zeichen statt 8.",
-        "WWWWBBBB. Daraus wird 4W4B, also 4 Zeichen statt 8.",
-      ],
+      answer: "WBWBWB",
+      distractors: ["WWWWWWWW", "WWWWBBBB"],
       explanation:
-        "Jeder Lauf kostet zwei Zeichen, egal wie lang er ist. Bei langen Läufen lohnt sich das, bei lauter Einzelpixeln wird aus jedem Zeichen ein Paar und die Kodierung wird doppelt so lang.",
+        "WBWBWB wird zu 1W1B1W1B1W1B, also 12 Zeichen statt 6. Aus WWWWWWWW wird 8W, aus WWWWBBBB wird 4W4B. Jeder Lauf kostet zwei Zeichen, egal wie lang er ist.",
       misconception: "Die Lauflängenkodierung macht jeden Text kürzer",
     },
     requirements: { types: ["for", "if"], extraRounds: 2, authoredCases: true },
@@ -134,7 +130,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     title: "Den Code wieder auspacken",
     subtitle: "Lauflänge decodieren",
     description:
-      "Jetzt empfängst du den Code. Die Station funkt zum Beispiel 4W2B1W, und daraus soll wieder die Bildzeile WWWWBBW werden. Die Zahl sagt, wie oft das Zeichen danach steht. Decodiere den Code und sende die Bildzeile einmal.",
+      "Jetzt empfängst du den Code, zum Beispiel 4W2B1W für die Bildzeile WWWWBBW. Die Zahl sagt, wie oft das Zeichen danach steht. Decodiere den Code und sende die Bildzeile einmal.",
     concept: "Lauflängenkodierung decodieren",
     difficulty: 2,
     setups: [
@@ -183,53 +179,47 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     requirements: { types: ["for"], extraRounds: 2, authoredCases: true },
   },
   {
-    id: "sicher-huffman-haeufigkeiten",
-    title: "Wer kommt wie oft vor?",
-    subtitle: "Häufigkeiten zählen",
+    id: "sicher-huffman-codieren",
+    title: "In Bits funken",
+    subtitle: "Huffman codieren",
     description:
-      "Die Huffman-Kodierung gibt häufigen Zeichen kurze und seltenen Zeichen lange Bitfolgen. Dafür muss man wissen, wie oft jedes Zeichen vorkommt. Der Funkspruch der Station besteht nur aus E, N, A und T. Zähle jeden Buchstaben und sende vier Zahlen nacheinander: erst die Zahl der E, dann die der N, der A und der T.",
-    concept: "Häufigkeiten zählen als Grundlage der Huffman-Kodierung",
+      "Huffman gibt häufigen Zeichen kurze Bitfolgen, die Station nutzt diese Codetabelle:\nE → 0 · N → 10 · A → 110 · T → 111\nSie funkt dir ein Wort aus E, N, A und T. Sende es als eine einzige Bitfolge.",
+    concept: "Huffman codieren mit einer Codetabelle",
     difficulty: 2,
     setups: [
-      funkSetup("huffCount", "TANNE"),
-      fixed("huffCount", "ENTE"),
-      fixed("huffCount", "TTTT"),
-      fixed("huffCount", "ANTENNEN"),
+      funkSetup("huffEncode", "TANNE"),
+      fixed("huffEncode", "EEEE"),
+      fixed("huffEncode", "TTT"),
+      fixed("huffEncode", "ANTENNE"),
     ],
     caseNames: [
-      "Funkspruch aus E, N, A und T",
-      "Der Buchstabe A kommt gar nicht vor",
-      "Nur ein einziger Buchstabe",
-      "Längerer Funkspruch",
+      "Wort aus dem Funk",
+      "Lauter kurze Codes",
+      "Lauter lange Codes",
+      "Alle vier Buchstaben",
     ],
     available: base,
-    starter: code("spruch = read()", "e = 0", "n = 0", "a = 0", "t = 0"),
+    starter: code("spruch = read()", 'bits = ""'),
     solution: code(
       "spruch = read()",
-      "e = 0",
-      "n = 0",
-      "a = 0",
-      "t = 0",
+      'bits = ""',
       "for i in range(length(spruch)):",
       "    zeichen = text_part(spruch, i, i + 1)",
       '    if zeichen == "E":',
-      "        e = e + 1",
+      '        bits = bits + "0"',
       '    if zeichen == "N":',
-      "        n = n + 1",
+      '        bits = bits + "10"',
       '    if zeichen == "A":',
-      "        a = a + 1",
+      '        bits = bits + "110"',
       '    if zeichen == "T":',
-      "        t = t + 1",
-      "write(e)",
-      "write(n)",
-      "write(a)",
-      "write(t)",
+      '        bits = bits + "111"',
+      "write(bits)",
     ),
-    hint: "Jeder Buchstabe bekommt einen eigenen Zähler. Für jedes Zeichen des Funkspruchs wird genau ein Zähler größer.",
+    hint: "Jeder Buchstabe wird durch seine Bitfolge ersetzt. Die Bitfolgen hängst du in einer Variablen aneinander.",
     tips: [
-      "Gehe alle Stellen des Funkspruchs durch und hole dir das Zeichen mit „in … von … bis vor …“.",
-      "Prüfe das Zeichen nacheinander: Ist es ein E, zähle e hoch, ist es ein N, zähle n hoch, und so weiter.",
-      "Sende die vier Zähler erst nach der Schleife, einzeln mit „gib … aus“: erst e, dann n, a und t.",
+      "Gehe das Wort Zeichen für Zeichen durch und baue die Bitfolge als Text auf.",
+      "Prüfe das Zeichen: Ist es ein E, hängst du 0 an, ist es ein N, hängst du 10 an. Für A und T geht es genauso.",
+      "Die Bits sind Texte und stehen in Anführungszeichen, damit sie aneinandergehängt und nicht addiert werden. Gesendet wird einmal nach der Schleife.",
     ],
     check: {
       prompt: "Warum bekommt das häufigste Zeichen bei Huffman den kürzesten Code?",
@@ -250,7 +240,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     title: "Bitstrom lesen",
     subtitle: "Huffman decodieren",
     description:
-      "Die Station funkt mit dieser Codetabelle: E ist 0, N ist 10, A ist 110 und T ist 111. Kein Code ist der Anfang eines anderen Codes, deshalb ist jeder Bitstrom eindeutig. Lies den Bitstrom Bit für Bit und sammle die Bits, bis sie zu einem Code passen. Dann steht ein Buchstabe fest und du beginnst von vorn. Sende den Funkspruch einmal.",
+      "Die Station funkt einen Bitstrom mit dieser Codetabelle:\nE → 0 · N → 10 · A → 110 · T → 111\nSammle die Bits, bis sie zu einem Code passen, dann steht ein Buchstabe fest. Sende den Funkspruch einmal.",
     concept: "Huffman decodieren mit präfixfreier Codetabelle",
     difficulty: 3,
     setups: [
@@ -323,8 +313,8 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     title: "Wie viele Bits spart Huffman?",
     subtitle: "Mit 8 Bit pro Zeichen vergleichen",
     description:
-      "Mit fester Länge braucht jedes Zeichen 8 Bit. Mit der Tabelle der Station sind es weniger: E braucht 1 Bit, N 2 Bit, A und T je 3 Bit. Der Funkspruch besteht aus E, N, A und T. Rechne aus, wie viele Bits Huffman gegenüber 8 Bit pro Zeichen spart, und sende die Zahl.",
-    concept: "Länge mit Huffman und mit fester Länge vergleichen",
+      "Als Text gespeichert braucht jedes Zeichen 8 Bit, mit Huffman sind es weniger:\nE 1 Bit · N 2 Bit · A und T je 3 Bit\nDie Station funkt ein Wort aus E, N, A und T. Sende, wie viele Bits Huffman spart.",
+    concept: "Länge mit Huffman und mit 8 Bit pro Zeichen vergleichen",
     difficulty: 3,
     setups: [
       funkSetup("huffSaved", "ANTENNE"),
@@ -353,7 +343,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
       "        huffman = huffman + 3",
       "write(8 * length(spruch) - huffman)",
     ),
-    hint: "Zähle zuerst die Bits mit Huffman Zeichen für Zeichen. Die feste Länge ist einfach 8 mal die Zahl der Zeichen.",
+    hint: "Zähle zuerst die Bits mit Huffman Zeichen für Zeichen. Als Text gespeichert sind es 8 mal die Zahl der Zeichen.",
     tips: [
       "Gehe den Funkspruch Zeichen für Zeichen durch und zähle in einer Variablen die Bits, die der Code des Zeichens braucht.",
       "Ein E braucht 1 Bit, ein N 2 Bit, ein A oder T 3 Bit. Das A und das T haben dieselbe Länge, das lässt sich in einer Bedingung mit „oder“ zusammenfassen.",
@@ -379,7 +369,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     title: "Den Huffman-Baum bauen",
     subtitle: "Die zwei kleinsten zusammenfassen",
     description:
-      "Der Huffman-Baum entsteht von unten: Fasse immer die zwei kleinsten Häufigkeiten zu einem Knoten mit ihrer Summe zusammen. Jede Zusammenfassung macht die Codes darunter ein Bit länger und kostet genau diese Summe. Die Station funkt die Häufigkeiten von E, N, A und T. „kleinste“ ist vorgegeben (Einträge mit 0 zählen nicht). Fasse dreimal zusammen und sende die Gesamtlänge in Bit.",
+      "Die Station funkt die Häufigkeiten von E, N, A und T: Sende die Länge in Bit, die der Huffman-Baum ergibt.\n1. Fasse dreimal die zwei kleinsten Zahlen zur Summe zusammen („kleinste“ hilft, 0 zählt nicht).\n2. Addiere die drei Summen.",
     concept: "Huffman-Baum aus Häufigkeiten bauen und die Gesamtlänge bestimmen",
     difficulty: 4,
     setups: [
@@ -435,14 +425,14 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
         "Jede Zusammenfassung macht die Codes der Zeichen darunter um ein Bit länger. Das soll bei möglichst wenigen Vorkommen geschehen, also bei den seltensten Zeichen. Die häufigen Zeichen bleiben oben im Baum und behalten kurze Codes.",
       misconception: "Seltene Zeichen bekommen die kurzen Codes",
     },
-    requirements: { types: ["for", "setItem"], extraRounds: 2, authoredCases: true },
+    requirements: { types: ["for"], extraRounds: 2, authoredCases: true },
   },
   {
     id: "sicher-huffman-codelaengen",
     title: "Codelängen aus dem Baum",
     subtitle: "Wie lang wird der Code jedes Buchstabens?",
     description:
-      "Ein Code ist so lang, wie oft sein Buchstabe an einer Zusammenfassung beteiligt ist, auch über neue Knoten. Die Station funkt die Häufigkeiten von E, N, A und T. Baue den Baum wie zuvor mit „kleinste“ und merke dir zu jedem Knoten, welche Buchstaben darin stecken. Sende die vier Codelängen nacheinander. Bei Gleichstand kommt der weiter vorn stehende Eintrag zuerst.",
+      "Baue aus den Häufigkeiten von E, N, A und T den Baum wie zuvor. Sende die vier Codelängen (erst E, dann N, A, T).\n1. Zähle, an wie vielen Zusammenfassungen ein Buchstabe beteiligt ist.\n2. Bei Gleichstand kommt der vordere Eintrag zuerst.",
     concept: "Aus dem Huffman-Baum die Codelänge jedes Buchstabens bestimmen",
     difficulty: 5,
     setups: [
@@ -514,14 +504,14 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
         "Auf dem Weg von der Wurzel zum Buchstaben steht für jede Zusammenfassung, an der er beteiligt ist, eine Abzweigung, also ein Bit. Die Zahl der Buchstaben im Baum spielt dafür keine Rolle. Bei vier Buchstaben ist 3 der größte mögliche Wert.",
       misconception: "Die Codelänge hängt von der Zahl der Buchstaben ab, nicht von den Zusammenfassungen",
     },
-    requirements: { types: ["for", "setItem"], extraRounds: 2, authoredCases: true },
+    requirements: { types: ["for"], extraRounds: 2, authoredCases: true },
   },
   {
     id: "sicher-paritaet-anhaengen",
     title: "Ein Bit zur Sicherheit",
     subtitle: "Gerade Parität",
     description:
-      "Auf der Funkstrecke können Bits kippen, aus 0 wird 1 oder umgekehrt. Ein Paritätsbit hilft, das zu bemerken. Bei gerader Parität hängst du ein Bit an, sodass die Zahl der Einsen im ganzen Wort gerade ist. Die Station funkt dir 7 Datenbits. Sende das Wort mit angehängtem Paritätsbit.",
+      "Auf der Funkstrecke können Bits kippen. Bei gerader Parität hängst du ein Bit an, sodass die Zahl der Einsen im ganzen Wort gerade ist. Die Station funkt 7 Datenbits: Sende das Wort mit Paritätsbit.",
     concept: "Paritätsbit bei gerader Parität berechnen",
     difficulty: 3,
     setups: [
@@ -567,14 +557,14 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
         "Das Paritätsbit wird nur so gewählt, dass die Zahl der Einsen im ganzen Wort gerade wird. Sind es schon vier, bleibt es bei einer 0.",
       misconception: "Das Paritätsbit sagt, ob Einsen vorkommen",
     },
-    requirements: { types: ["for", "if"], extraRounds: 2, authoredCases: true },
+    requirements: { types: ["for"], extraRounds: 2, authoredCases: true },
   },
   {
     id: "sicher-paritaet-pruefen",
     title: "Ist das Wort heil angekommen?",
     subtitle: "Parität prüfen",
     description:
-      "Jetzt bist du der Empfänger. Die Station funkt ein Wort aus 8 Bit mit gerader Parität. Zähle die Einsen im ganzen Wort. Ist ihre Zahl gerade, sende OK, sonst FEHLER. Aber Vorsicht, die Prüfung hat eine Grenze.",
+      "Jetzt bist du der Empfänger: Die Station funkt ein Wort aus 8 Bit mit gerader Parität. Ist die Zahl der Einsen gerade, sende OK, sonst FEHLER. Aber Vorsicht, die Prüfung hat eine Grenze.",
     concept: "Parität prüfen und ihre Grenze erkennen",
     difficulty: 3,
     setups: [
@@ -625,14 +615,14 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
         "Ein Paritätsbit erkennt nur eine ungerade Zahl gekippter Bits, also einen, drei und so weiter. Bei zwei gekippten Bits bleibt die Zahl der Einsen gerade, die Prüfung sagt OK und der Fehler bleibt unentdeckt. Der Hamming-Code geht weiter.",
       misconception: "Ein Paritätsbit erkennt jede Störung",
     },
-    requirements: { types: ["for", "if"], extraRounds: 2, authoredCases: true },
+    requirements: { types: ["for"], extraRounds: 2, authoredCases: true },
   },
   {
     id: "sicher-hamming-codieren",
     title: "Hamming: Prüfbits berechnen",
     subtitle: "Hamming(7,4) codieren",
     description:
-      "Ein Paritätsbit meldet nur, dass ein Fehler passiert ist. Der Hamming-Code (7,4) zeigt auch, wo er steckt. Das Codewort lautet p1 p2 d1 p4 d2 d3 d4. Jedes Paritätsbit macht die Einsen in seiner Gruppe gerade. p1 prüft die Positionen 1, 3, 5, 7, p2 die Positionen 2, 3, 6, 7 und p4 die Positionen 4, 5, 6, 7. Die Station funkt vier Datenbits. Sende das 7-Bit-Codewort.",
+      "Der Hamming-Code zeigt, wo ein Fehler steckt. Die Station funkt vier Datenbits d1 d2 d3 d4: Sende das Codewort p1 p2 d1 p4 d2 d3 d4.\nJedes Prüfbit macht die Einsen an seinen Positionen gerade:\np1 → 1, 3, 5, 7 · p2 → 2, 3, 6, 7 · p4 → 4, 5, 6, 7",
     concept: "Hamming(7,4): Paritätsbits berechnen",
     difficulty: 4,
     setups: [
@@ -672,29 +662,30 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     ),
     hint: "Jedes Paritätsbit rechnest du aus den Datenbits seiner Gruppe. Welche Datenbits gehören zu p1, p2 und p4?",
     tips: [
-      "p1 prüft die Positionen 1, 3, 5 und 7. Die Positionen 3, 5 und 7 sind d1, d2 und d4. Der Rest ihrer Summe bei Division durch 2 ist p1.",
+      "Rechne die Prüfbits, statt die 16 Codewörter einzeln abzufragen: p1 prüft die Positionen 1, 3, 5 und 7. Die Positionen 3, 5 und 7 sind d1, d2 und d4. Der Rest ihrer Summe bei Division durch 2 ist p1.",
       "p2 gehört zu d1, d3 und d4 (Positionen 3, 6 und 7), p4 zu d2, d3 und d4 (Positionen 5, 6 und 7).",
       "Setze das Codewort in der Reihenfolge p1 p2 d1 p4 d2 d3 d4 zusammen. Aus einer Zahl 0 oder 1 wird wieder ein Zeichen, indem du sie mit „in … von … bis vor …“ aus der Ziffernfolge holst.",
     ],
     check: {
-      prompt: "Welche Positionen prüft das Paritätsbit p2?",
-      answer: "Die Positionen 2, 3, 6 und 7.",
-      distractors: [
-        "Die Positionen 1, 3, 5 und 7.",
-        "Die Positionen 2, 3, 4 und 5.",
-      ],
+      prompt: "Position 6 kippt. Welche Prüfgruppen merken das?",
+      answer: "p2 und p4",
+      distractors: ["p1 und p2", "nur p4"],
       explanation:
-        "Die Gruppen folgen den Positionsnummern im Binärsystem: p1 prüft alle Positionen, deren Nummer binär an der letzten Stelle eine 1 hat (1, 3, 5, 7), p2 die mit einer 1 an der zweiten Stelle von rechts (2, 3, 6, 7) und p4 die mit einer 1 an der dritten Stelle von rechts (4, 5, 6, 7).",
+        "6 = 4 + 2. Position 6 gehört zur Gruppe von p2 (2, 3, 6, 7) und zur Gruppe von p4 (4, 5, 6, 7), nicht zu der von p1 (1, 3, 5, 7).",
       misconception: "Ein Paritätsbit prüft nur seine Nachbarn",
     },
-    requirements: { extraRounds: 2, authoredCases: true },
+    requirements: {
+      types: ["math"],
+      extraRounds: 2,
+      authoredCases: true,
+    },
   },
   {
     id: "sicher-hamming-fehlerstelle",
     title: "Hamming: die Fehlerstelle",
     subtitle: "Das Syndrom bestimmen",
     description:
-      "Die Station funkt ein empfangenes Codewort, in dem höchstens ein Bit gekippt ist. Prüfe jede Gruppe. Das Ergebnis c1 ist 1, wenn die Zahl der Einsen an den Positionen 1, 3, 5, 7 ungerade ist, und sonst 0. Genauso ist c2 für die Positionen 2, 3, 6, 7 und c4 für die Positionen 4, 5, 6, 7. Die Fehlerstelle, das Syndrom, ist die Position des gekippten Bits. Sende diese Zahl, 0 heißt kein Fehler.",
+      "Die Station funkt ein Codewort, in dem höchstens ein Bit gekippt ist. Eine Prüfung ergibt 1, wenn die Einsen an ihren Positionen ungerade viele sind, sonst 0:\nc1 → 1, 3, 5, 7 · c2 → 2, 3, 6, 7 · c4 → 4, 5, 6, 7\nSende die Fehlerstelle, 0 heißt kein Fehler:\nc1 + 2 · c2 + 4 · c4",
     concept: "Hamming(7,4): Fehlerstelle (Syndrom) bestimmen",
     difficulty: 5,
     setups: [
@@ -742,7 +733,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     tips: [
       "c1 gehört zu den Positionen 1, 3, 5 und 7, also zu b1, b3, b5 und b7. Der Rest ihrer Summe bei Division durch 2 ist c1.",
       "c2 gehört zu b2, b3, b6 und b7, c4 zu b4, b5, b6 und b7. Rechne beide auf dieselbe Weise.",
-      "Die Position ist c1 + 2 · c2 + 4 · c4. Gesendet wird diese eine Zahl, nicht die drei Ergebnisse einzeln.",
+      "Aus den drei Ergebnissen wird eine Zahl: Nimm jedes mit seinem Gewicht 1, 2 oder 4 mal und addiere. Gesendet wird nur diese eine Zahl.",
     ],
     check: {
       prompt:
@@ -763,7 +754,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     title: "Hamming: das Bit zurückkippen",
     subtitle: "Fehler korrigieren",
     description:
-      "Wer die Fehlerstelle kennt, kann den Fehler reparieren: Das Bit an dieser Position wird einfach zurückgekippt. Deine Operation „fehlerstelle“ aus der letzten Aufgabe ist schon vorgegeben. Die Station funkt ein empfangenes Codewort, in dem höchstens ein Bit gekippt ist. Sende das korrigierte Codewort.",
+      "Wer die Fehlerstelle kennt, kippt das Bit an dieser Position einfach zurück. In dem empfangenen Codewort ist höchstens ein Bit gekippt, und „fehlerstelle“ ist schon vorgegeben. Sende das korrigierte Codewort.",
     concept: "Hamming(7,4): ein gekipptes Bit korrigieren",
     difficulty: 5,
     setups: [
@@ -824,7 +815,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     title: "Prüfziffer am Strichcode",
     subtitle: "EAN-13 prüfen",
     description:
-      "Strichcodes tragen eine Prüfziffer, damit Lesefehler auffallen. Eine EAN-13 hat 13 Ziffern. Die Ziffer an Stelle 0 zählt einfach, an Stelle 1 dreifach, an Stelle 2 wieder einfach und so weiter. Addiere alles, auch die letzte Ziffer. Ist die Summe durch 10 teilbar, ist die Nummer gültig. Die Station funkt eine Nummer. Sende JA für gültig oder NEIN.",
+      "Die Station funkt eine EAN-13 mit 13 Ziffern: Sende JA, wenn sie gültig ist, sonst NEIN.\n1. Zähle die Ziffern an den Stellen 0, 2, 4, … einfach und an den Stellen 1, 3, 5, … dreifach.\n2. Addiere alles, auch die letzte Ziffer.\n3. Gültig ist die Nummer, wenn die Summe durch 10 teilbar ist.",
     concept: "Prüfziffer berechnen und die Nummer prüfen",
     difficulty: 4,
     role: "transfer",
@@ -884,7 +875,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     title: "Nachricht mit Störungen",
     subtitle: "Mehrere Blöcke korrigieren und decodieren",
     description:
-      "Die Station funkt drei 7-Bit-Blöcke, zusammen 21 Bits. In jedem Block ist höchstens ein Bit gekippt. Korrigiere jeden Block und lies seine Datenbits (Positionen 3, 5, 6, 7) als Binärzahl, d1 ist die höchste Stelle. 0 ist der Buchstabe A, 1 ist B, 15 ist P. Sende das Wort aus den drei Buchstaben. „fehlerstelle“ ist wieder vorgegeben.",
+      "Die Station funkt drei 7-Bit-Blöcke, in jedem ist höchstens ein Bit gekippt. „fehlerstelle“ ist vorgegeben, sende das Wort aus drei Buchstaben.\n1. Korrigiere jeden Block.\n2. Lies die Datenbits (Positionen 3, 5, 6, 7) als Binärzahl, d1 ist die höchste Stelle.\n3. 0 ist A, 1 ist B und so weiter, 15 ist P.",
     concept: "Hamming-Blöcke korrigieren und Datenbits decodieren",
     difficulty: 5,
     role: "challenge",

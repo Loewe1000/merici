@@ -188,9 +188,9 @@ const funkTasks = worldTasks("rakete", "welt-rakete-funk", [
     difficulty: 3,
     setups: [
       funkSetup("second", "KURS HALTEN"),
-      funkSetup("second", "FUNK", undefined, false),
-      funkSetup("second", "A", undefined, false),
-      funkSetup("second", "LANDUNG", undefined, false),
+      funkSetup("second", "FUNK"),
+      funkSetup("second", "A"),
+      funkSetup("second", "LANDUNG"),
     ],
     caseNames: [
       "Ungerade Länge, mit Leerzeichen",
@@ -219,7 +219,7 @@ const funkTasks = worldTasks("rakete", "welt-rakete-funk", [
         "Bei geraden Zahlen bleibt bei der Division durch 2 kein Rest. Stelle 0 ist gerade, deshalb behält die Bedingung das erste Zeichen.",
       misconception: "„% 2 == 0“ trifft auf die ungeraden Stellen zu",
     },
-    requirements: { types: ["for"], extraRounds: 2, authoredCases: true },
+    requirements: { types: ["for", "if"], tragend: ["if"], extraRounds: 2, authoredCases: true },
   },
   {
     id: "funk-umkehren",
@@ -341,6 +341,8 @@ const funkTasks = worldTasks("rakete", "welt-rakete-funk", [
     },
     requirements: {
       types: ["define", "call"],
+      // Ein Ausgabeblock für zwei Ausgaben: Die Operation läuft zweimal, mit zwei Aufrufen oder in einer Schleife.
+      commands: { write: 1 },
       extraRounds: 2,
       authoredCases: true,
     },
@@ -391,6 +393,7 @@ const funkTasks = worldTasks("rakete", "welt-rakete-funk", [
     requirements: {
       types: ["define", "call"],
       parameter: true,
+      commands: { write: 1 },
       extraRounds: 2,
       authoredCases: true,
     },
@@ -514,12 +517,14 @@ const funkTasks = worldTasks("rakete", "welt-rakete-funk", [
       funkSetup("palindrome", "ANNA", undefined),
       funkSetup("palindrome", "ERDE", undefined),
       funkSetup("palindrome", "A", undefined),
+      funkSetup("palindrome", "ANTENNA"),
     ],
     caseNames: [
       "Palindrom mit ungerader Länge",
       "Palindrom mit gerader Länge",
       "Gleicher Anfang und gleiches Ende, aber kein Palindrom",
       "Ein einzelner Buchstabe",
+      "Außen zwei Paare gleich, innen nicht",
     ],
     available: [...textTools, "for", "if", "logic"],
     starter: 'spruch = read()\numgekehrt = ""\n',
