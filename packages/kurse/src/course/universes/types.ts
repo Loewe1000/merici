@@ -29,6 +29,8 @@ export interface UniverseParam {
   type: "number" | "string";
   /** Fixed choices become a dropdown field in Blockly: [label, value]. */
   options?: [string, string][];
+  /** Feld des Aufgaben-Aufbaus, dessen Schlüssel im Blockeditor zur Auswahl stehen (Namen nicht tippen müssen). */
+  namenAus?: string;
   /** Default shadow value for Blockly. */
   default: number | string;
 }

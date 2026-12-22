@@ -46,8 +46,13 @@ let notifier: ((text: string, undo: () => void) => void) | undefined;
 export function setFunctionNotifier(fn: typeof notifier) {
   notifier = fn;
 }
-const options = new WeakMap<Workspace, { allowParams: boolean }>();
-export function setFunctionOptions(ws: Workspace, value: { allowParams: boolean }) {
+type FunctionOptions = {
+  allowParams: boolean;
+  /** „befehl/parameter“, die schon im Startprogramm unbenutzt sind: So ist die Aufgabe gestellt, dort keine Warnung. */
+  vorgegeben?: ReadonlySet<string>;
+};
+const options = new WeakMap<Workspace, FunctionOptions>();
+export function setFunctionOptions(ws: Workspace, value: FunctionOptions) {
   options.set(ws, value);
 }
 
@@ -165,7 +170,9 @@ export function refreshFunctionCalls(ws: Workspace) {
           .filter((item) => item.type === "nut_var")
           .map((item) => item.getFieldValue("NAME")),
       );
-      const unused = info.params.filter((_, i) => !used.has(info.paramIds[i]));
+      const unused = info.params.filter(
+        (param, i) => !used.has(info.paramIds[i]) && !options.get(ws)?.vorgegeben?.has(`${info.name}/${param}`),
+      );
       const note = unused.length
         ? `${unused.length === 1 ? "Der Parameter" : "Die Parameter"} „${unused.join("“, „")}“ ${unused.length === 1 ? "wird" : "werden"} im Befehl nicht benutzt. Ziehe ${unused.length === 1 ? "ihn" : "sie"} aus der Definition in den Körper.`
         : null;

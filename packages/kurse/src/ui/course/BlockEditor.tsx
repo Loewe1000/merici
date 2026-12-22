@@ -22,6 +22,7 @@ import {
   blockTheme,
   blockThemeDark,
   istDunkel,
+  setRezeptNamen,
   setSensorMenus,
   taskToolbox,
   type Toolbox,
@@ -33,6 +34,16 @@ import {
   usesVariables,
   variableFlyout,
 } from "./variableField";
+import {
+  festerVorratMassstab,
+  grundMass,
+  kompakteKnoepfe,
+  mindestMass,
+  ordneVorrat,
+  randRechts,
+  schliesseVorrat,
+  zeigeAnfang,
+} from "./blocklyAnsicht";
 import { useToast } from "./ds";
 import type { ToastApi } from "./ds/Toast";
 import BlockDialogs, { type BlockDialogRequest } from "./BlockDialogs";
@@ -66,7 +77,7 @@ Blockly.registry.register(
  * Kategorien mit Variablenblöcken zeigen ihre Blöcke erst beim Öffnen (dann kennt der Vorrat die angelegten
  * Variablen). `contents` merkt sich den statischen Inhalt je Schlüssel.
  */
-/** Kleine Vorräte (eine Kategorie oder höchstens 12 Blöcke) bleiben dauerhaft offen: Kinder sehen immer, was sie ziehen können. */
+/** Kleine Vorräte (eine Kategorie oder höchstens 12 Blöcke) bleiben offen, wenn neben ihnen Platz zum Bauen ist (`ordneVorrat`). */
 const KLEINER_VORRAT = 12;
 function istKleinerVorrat(toolbox: Toolbox): boolean {
   const kategorien = toolbox.contents.filter((entry) => entry.kind === "category");
@@ -98,6 +109,19 @@ function dynamicToolbox(
       } as unknown as Toolbox["contents"][number];
     }),
   };
+}
+
+/** Parameter, die ein vorgegebener Befehl noch gar nicht benutzt („befehl/parameter“). */
+function unbenutztImStart(starter: Program): Set<string> {
+  return new Set(
+    starter.flatMap((node) => {
+      if (node.type !== "define") return [];
+      const body = JSON.stringify(node.body);
+      return node.params
+        .filter((name) => !body.includes(JSON.stringify({ kind: "var", name })))
+        .map((name) => `${node.name}/${name}`);
+    }),
+  );
 }
 
 /** Namen für Zoom, Zentrieren und Papierkorb: Blockly liefert sie nicht mit. */
@@ -137,20 +161,18 @@ export interface BlockEditorHandle {
   /** Nimmt den letzten Block des Start-Stapels zurück; `false`, wenn der Stapel leer ist. */
   removeLastInstruction(): boolean;
 }
-/** Kleinster Zoom beim Einpassen: Der Startstapel soll ganz in die Breite passen; darunter scrollt man waagerecht. */
-const MIN_LESBAR = 0.5;
 /**
  * Passt den Startstapel in die Breite: Ist das Programm breiter als der sichtbare Bereich, wird kleiner gezoomt (höchstens
- * bis 0,5, sonst scrollt man waagerecht) und der Stapel links oben gezeigt. Mit `immer` wird auch sonst zum Start gescrollt.
+ * bis `mindestMass`, sonst scrollt man waagerecht) und der Stapel links oben gezeigt. Mit `immer` wird auch sonst zum Start gescrollt.
  */
 function fitStartStack(ws: BlocklyTypes.WorkspaceSvg, immer: boolean) {
   const top = ws.getTopBlocks(true).find((block) => block.type === "nut_start") ?? ws.getTopBlocks(true)[0];
   if (!top) return;
   const box = top.getBoundingRectangle();
   const breite = (box.right - box.left) * ws.scale + 36;
-  const sicht = ws.getMetrics().viewWidth;
+  const sicht = ws.getMetrics().viewWidth - randRechts();
   const zuBreit = sicht > 0 && breite > sicht;
-  if (zuBreit) ws.setScale(Math.max(MIN_LESBAR, (ws.scale * sicht) / breite));
+  if (zuBreit) ws.setScale(Math.max(mindestMass(), (ws.scale * sicht) / breite));
   if (!zuBreit && !immer) return;
   // Überall derselbe Rand: Der Startstapel beginnt links oben.
   const xy = top.getRelativeToSurfaceXY();
@@ -208,6 +230,8 @@ const BlockEditor = forwardRef<
   const workspace = useRef<BlocklyTypes.WorkspaceSvg | null>(null);
   const errorBlock = useRef<string | undefined>(undefined);
   const kleinerVorratRef = useRef(false);
+  /** Erst wenn die Fläche eine Breite hat, lässt sich über Größe und Vorrat entscheiden. */
+  const revealed = useRef(false);
   const drawerRef = useRef(drawer);
   drawerRef.current = drawer;
   const handler = useRef(onChange);
@@ -255,7 +279,14 @@ const BlockEditor = forwardRef<
           workspace.current,
         ) as BlockWorkspace)
       : workspaceForProgram([]);
-  const loadWorkspace = (value: BlockWorkspace) => {
+  /** Vorrat nach den Regeln von `ordneVorrat`; am Handy ist er eine Schublade und bleibt, wie sie steht. */
+  const ordne = (ws: BlocklyTypes.WorkspaceSvg, oeffnen: boolean) => {
+    if (!drawerRef.current) ordneVorrat(ws, { oeffnen, klein: kleinerVorratRef.current });
+    else if (oeffnen) zeigeAnfang(ws);
+  };
+  const ordneRef = useRef(ordne);
+  ordneRef.current = ordne;
+  const loadWorkspace = (value: BlockWorkspace, oeffnen = true) => {
     if (!workspace.current) return;
     loading.current = true;
     try {
@@ -271,7 +302,7 @@ const BlockEditor = forwardRef<
     const ws = workspace.current;
     refreshFunctionCalls(ws);
     window.requestAnimationFrame(() => {
-      if (workspace.current === ws) revealBeyondStock(ws);
+      if (workspace.current === ws && revealed.current) ordneRef.current(ws, oeffnen);
     });
   };
   const loadProgram = (program: Program) =>
@@ -286,13 +317,13 @@ const BlockEditor = forwardRef<
     }
   };
   const appendInstruction = (instruction: Instruction) => {
-    loadWorkspace(appendToStart(snapshot(), instruction));
+    loadWorkspace(appendToStart(snapshot(), instruction), false);
     afterEdit();
   };
   const removeLastInstruction = () => {
     const ergebnis = removeLastFromStart(snapshot());
     if (!ergebnis) return false;
-    loadWorkspace(ergebnis);
+    loadWorkspace(ergebnis, false);
     afterEdit();
     return true;
   };
@@ -323,6 +354,7 @@ const BlockEditor = forwardRef<
     reveal: (id) => {
       const ws = workspace.current;
       if (!ws || !id || id.startsWith("line:") || !ws.getBlockById(id)) return;
+      schliesseVorrat(ws);
       // Nur senkrecht in die Mitte holen; waagerecht bleibt die Ansicht, wie sie ist (der Startstapel bleibt am linken Rand sichtbar),
       // außer der Block läge sonst rechts außerhalb.
       const block = ws.getBlockById(id)!;
@@ -336,7 +368,8 @@ const BlockEditor = forwardRef<
       const y = metrics.viewHeight / 2 - (xy.y + own / 2) * scale;
       let x = ws.scrollX;
       const right = (xy.x + size.width) * scale + x;
-      if (right > metrics.viewWidth) x = Math.max(x - (right - metrics.viewWidth) - 8, -xy.x * scale);
+      const sicht = metrics.viewWidth - randRechts();
+      if (right > sicht) x = Math.max(x - (right - sicht) - 8, -xy.x * scale);
       // Der Startstapel bleibt am linken Rand sichtbar, wenn er in die Breite passt.
       const stack = ws.getTopBlocks(true).find((b) => b.type === "nut_start") ?? ws.getTopBlocks(true)[0];
       if (stack) {
@@ -359,6 +392,7 @@ const BlockEditor = forwardRef<
       }
       const block = id && !id.startsWith("line:") ? ws.getBlockById(id) : null;
       if (!block) return;
+      schliesseVorrat(ws);
       errorBlock.current = id;
       (block as BlocklyTypes.BlockSvg).getSvgRoot()?.classList.add("nutrotto-block-error");
       block.setWarningText(message ?? "Hier passt etwas nicht.");
@@ -382,12 +416,9 @@ const BlockEditor = forwardRef<
         toolbox?.clearSelection();
         toolbox?.setVisible(false);
       }
-    } else {
-      toolbox?.setVisible(true);
-      if (flyout) flyout.autoClose = !kleinerVorratRef.current;
-      if (kleinerVorratRef.current) toolbox?.selectItemByPosition(0);
-    }
+    } else toolbox?.setVisible(true);
     Blockly.svgResize(ws);
+    if (!current && revealed.current) ordneRef.current(ws, true);
   };
   const applyDrawerRef = useRef(applyDrawer);
   applyDrawerRef.current = applyDrawer;
@@ -397,6 +428,8 @@ const BlockEditor = forwardRef<
   }, [drawerOpen]);
   useEffect(() => {
     if (!element.current) return;
+    const grund = grundMass(element.current.clientWidth);
+    revealed.current = false;
     const ws = Blockly.inject(element.current, {
       toolbox: dynamicToolbox(taskToolbox(task), dynamicContents.current),
       theme: istDunkel() ? blockThemeDark : blockTheme,
@@ -406,8 +439,7 @@ const BlockEditor = forwardRef<
       zoom: {
         controls: true,
         wheel: true,
-        // Auf dem Handy etwas kleiner, damit der Vorrat neben den Kategorien Platz hat und nichts abschneidet.
-        startScale: window.matchMedia?.("(max-width: 520px)").matches ? 0.6 : 1,
+        startScale: grund,
         minScale: 0.4,
         maxScale: 1.8,
         scaleSpeed: 1.1,
@@ -418,6 +450,8 @@ const BlockEditor = forwardRef<
     });
     workspace.current = ws;
     zielAuchNachBlock(ws);
+    kompakteKnoepfe(ws);
+    festerVorratMassstab(ws, grund);
     // Die kleinen Symbole der Arbeitsfläche bekommen Namen (Hinweis beim Darüberfahren, Vorlesen).
     labelWorkspaceControls(ws.getParentSvg());
     // Wechselt das Thema (hell/dunkel), folgt die Arbeitsfläche.
@@ -427,33 +461,13 @@ const BlockEditor = forwardRef<
     const onScheme = () => ws.setTheme(istDunkel() ? blockThemeDark : blockTheme);
     scheme?.addEventListener?.("change", onScheme);
     themeWatcherRef.current = { disconnect: () => { themeWatcher.disconnect(); scheme?.removeEventListener?.("change", onScheme); } };
-    // Gibt es nur eine Kategorie (z. B. „Bewegen“), kennen Kinder den Vorrat nicht: Die Palette ist gleich offen.
-    // Auch größere Vorräte zeigen anfangs ihre erste Kategorie; kleine bleiben dauerhaft offen (Flyout schließt nie).
-    const kleinerVorrat = istKleinerVorrat(taskToolbox(task));
-    kleinerVorratRef.current = kleinerVorrat;
-    if (kleinerVorrat) {
-      const flyout = ws.getFlyout() as unknown as { autoClose?: boolean } | null;
-      if (flyout) flyout.autoClose = false;
-    }
+    kleinerVorratRef.current = istKleinerVorrat(taskToolbox(task));
     window.setTimeout(() => {
-      const toolbox = ws.getToolbox();
-      if (workspace.current !== ws || !toolbox) return;
-      if (drawerRef.current) applyDrawerRef.current(ws);
-      else toolbox.selectItemByPosition(0);
+      if (workspace.current === ws && drawerRef.current) applyDrawerRef.current(ws);
     }, 50);
-    // Nur Malroboter: Verdeckt der anfangs geöffnete Vorrat das Startprogramm, klappt er wieder zu.
-    if (task.universe === "pixel" && !kleinerVorrat && initial.length)
-      window.setTimeout(() => {
-        if (workspace.current !== ws || drawerRef.current) return;
-        const toolbox = ws.getToolbox() as BlocklyTypes.Toolbox | null;
-        const flyout = ws.getFlyout();
-        const stack = ws.getTopBlocks(true).find((block) => block.type === "nut_start");
-        if (!toolbox || !flyout?.isVisible() || !stack) return;
-        const covered = ws.getInjectionDiv().getBoundingClientRect().left + toolbox.getWidth() + flyout.getWidth();
-        if (stack.getSvgRoot().getBoundingClientRect().left < covered) toolbox.clearSelection();
-      }, 400);
     // Die Sensor-Menüs zeigen nur, was bis zu dieser Aufgabe eingeführt ist.
     setSensorMenus(ws, sensorMenus(task.toolbox ?? task.available, task));
+    setRezeptNamen(ws, task);
     registerFlyouts(ws);
     ws.registerButtonCallback(NEW_VARIABLE_KEY, () => {
       // Danach öffnet sich dieselbe Kategorie wieder und zeigt die neue Variable sofort.
@@ -480,7 +494,7 @@ const BlockEditor = forwardRef<
       });
     });
     // Eigene Funktionen entstehen im Dialog „Neuer Befehl“; der Vorrat öffnet sich danach neu.
-    setFunctionOptions(ws, { allowParams: taskAllowsParameters(task) });
+    setFunctionOptions(ws, { allowParams: taskAllowsParameters(task), vorgegeben: unbenutztImStart(task.starter) });
     setFunctionDialogOpener((functionRequest) =>
       setRequest({ kind: "function", ...functionRequest }),
     );
@@ -599,15 +613,21 @@ const BlockEditor = forwardRef<
           window.setTimeout(drawerClose, 0);
         }
       }
+      // Nach dem Ablegen rückt ein Programm, das rechts hinausragt, wieder ins Bild.
+      if (event.type === Blockly.Events.BLOCK_DRAG && (event as BlocklyTypes.Events.BlockDrag).isStart === false)
+        window.requestAnimationFrame(() => {
+          if (workspace.current === ws) keepRightVisible(ws);
+        });
       // Ein eingefügter Block liegt sichtbar auf der Arbeitsfläche: der Vorrat klappt wieder ein.
       // (Eine per Dialog angelegte Definition lässt den Vorrat offen: Er zeigt gleich den neuen Aufruf.)
       if (
         event.type === Blockly.Events.BLOCK_CREATE &&
-        !kleinerVorratRef.current &&
+        // Geladene Programme zählen nicht (ihre Ereignisse kommen erst später und stehen nicht im Rückgängig-Verlauf).
+        event.recordUndo &&
         !loading.current &&
         (event as BlocklyTypes.Events.BlockCreate).json?.type !== "nut_define"
       )
-        ws.getToolbox()?.clearSelection();
+        schliesseVorrat(ws);
       if (loading.current || event.isUiEvent) return;
       refreshFunctionCalls(ws);
       const data = snapshot();
@@ -620,22 +640,23 @@ const BlockEditor = forwardRef<
       }
     };
     ws.addChangeListener(changed);
-    let revealed = false;
+    let breite = 0;
     const observer = new ResizeObserver(() => {
       Blockly.svgResize(ws);
-      // Ändert sich die Größe nach dem Start (z. B. wenn der Dialog nach einer Schicht schließt), klammert Blockly die
-      // Ansicht neu und schiebt den Startstapel nach links aus dem Bild: Den Rand links wiederherstellen.
-      if (revealed) keepStartLeft(ws);
-      if (!revealed && element.current && element.current.clientWidth > 0) {
-        revealed = true;
-        revealBeyondStock(ws);
-        // Ist der Startstapel breiter als die Fläche, kleiner zoomen (höchstens bis 0,5) und links oben beginnen.
-        // Zu breite Programme kleiner zoomen. Die Startposition (rechts neben dem breitesten Vorrat) setzt `revealBeyondStock`
-        // überall gleich; ein weiteres Verschieben würde den Start unter den geöffneten Vorrat legen.
-        window.setTimeout(() => {
-          if (workspace.current === ws) fitStartStack(ws, false);
-        }, 120);
+      const neu = element.current?.clientWidth ?? 0;
+      if (!neu) return;
+      if (!revealed.current) {
+        revealed.current = true;
+        // Zu breite Programme kleiner zoomen, dann den Vorrat daneben öffnen oder zulassen.
+        fitStartStack(ws, false);
+        ordneRef.current(ws, true);
+      } else {
+        // Ändert sich die Größe nach dem Start (z. B. wenn der Dialog nach einer Schicht schließt), klammert Blockly die
+        // Ansicht neu und schiebt den Startstapel nach links aus dem Bild: Den Rand links wiederherstellen.
+        keepStartLeft(ws);
+        if (Math.abs(neu - breite) > 40) ordneRef.current(ws, false);
       }
+      breite = neu;
     });
     observer.observe(element.current);
     onReady?.(true);
@@ -676,6 +697,8 @@ const BlockEditor = forwardRef<
   useEffect(() => {
     const before = wasDisabled.current;
     wasDisabled.current = disabled;
+    // Während und nach einem Lauf soll das Programm zu sehen sein.
+    if (disabled && workspace.current && !drawerRef.current) schliesseVorrat(workspace.current);
     const pending = returnFocus.current;
     if (!pending) return;
     if (disabled) {
@@ -707,15 +730,12 @@ const BlockEditor = forwardRef<
       dynamicToolbox(JSON.parse(toolbox), dynamicContents.current),
     );
     registerFlyouts(workspace.current);
-    const klein = istKleinerVorrat(JSON.parse(toolbox));
-    kleinerVorratRef.current = klein;
-    const flyout = workspace.current.getFlyout() as unknown as { autoClose?: boolean } | null;
-    if (flyout) flyout.autoClose = drawerRef.current ? true : !klein;
+    kleinerVorratRef.current = istKleinerVorrat(JSON.parse(toolbox));
     const ws = workspace.current;
     window.setTimeout(() => {
       if (workspace.current !== ws) return;
       if (drawerRef.current) applyDrawerRef.current(ws);
-      else ws.getToolbox()?.selectItemByPosition(0);
+      else ordneRef.current(ws, true);
     }, 50);
   }, [toolbox]);
   return (
@@ -861,14 +881,8 @@ function localizeShortcutDialog() {
 }
 
 /**
- * Der ausgeklappte Blockvorrat liegt über der Arbeitsfläche. Beim Laden wird die Ansicht (nicht die
- * gespeicherten Blockpositionen) so verschoben, dass der Inhalt rechts neben dem breitesten Vorrat beginnt.
- */
-/** Platz rechts für die senkrechte Scrollleiste und etwas Rand (Pixel). */
-const SCROLLBAR_ROOM = 32;
-/**
- * Ragt ein Block rechts in die Scrollleiste, rückt die Ansicht nach links, höchstens bis der Startstapel am Vorrat (links)
- * anliegt; passt der Stapel dann immer noch nicht, wird ein Stück kleiner gezoomt.
+ * Ragt ein Block rechts in den Streifen der Knöpfe, rückt die Ansicht nach links, höchstens bis der Startstapel am Vorrat
+ * (links) anliegt; passt der Stapel dann immer noch nicht, wird ein Stück kleiner gezoomt.
  */
 /** Arbeitsflächen mit festem Lesezoom (`zoomLesbar`): Sie werden nicht automatisch verkleinert. */
 const lesezoom = new WeakSet<BlocklyTypes.WorkspaceSvg>();
@@ -877,61 +891,25 @@ function keepRightVisible(ws: BlocklyTypes.WorkspaceSvg) {
   const tops = ws.getTopBlocks(false);
   if (!tops.length) return;
   const toolbox = ws.getToolbox() as BlocklyTypes.Toolbox | null;
+  const flyout = ws.getFlyout();
   const inner = ws.getInjectionDiv().getBoundingClientRect();
   const edge = (pick: "left" | "right") =>
     (pick === "left" ? Math.min : Math.max)(
       ...tops.map((block) => block.getSvgRoot().getBoundingClientRect()[pick]),
     );
-  let excess = edge("right") - (inner.right - SCROLLBAR_ROOM);
+  let excess = edge("right") - (inner.right - randRechts());
   if (excess <= 0) return;
-  const minLeft = inner.left + (toolbox?.getWidth() ?? 0) + 12;
+  const minLeft = inner.left + (toolbox?.getWidth() ?? 0) + (flyout?.isVisible() ? flyout.getWidth() : 0) + 12;
   const shift = Math.min(excess, Math.max(0, edge("left") - minLeft));
   if (shift > 0) ws.scroll(ws.scrollX - shift, ws.scrollY);
   excess -= shift;
   if (excess > 0) {
     const width = edge("right") - edge("left");
-    const room = inner.right - SCROLLBAR_ROOM - minLeft;
-    if (width > 0 && room > 0) {
-      ws.setScale(Math.max(MIN_LESBAR, (ws.scale * room) / width));
+    const room = inner.right - randRechts() - minLeft;
+    if (width > 0 && room > 0 && ws.scale > mindestMass()) {
+      ws.setScale(Math.max(mindestMass(), (ws.scale * room) / width));
       const left = edge("left");
       ws.scroll(ws.scrollX + (minLeft - left), ws.scrollY);
     }
   }
-}
-
-function revealBeyondStock(ws: BlocklyTypes.WorkspaceSvg) {
-  const toolbox = ws.getToolbox() as BlocklyTypes.Toolbox | null;
-  const flyout = ws.getFlyout();
-  if (!toolbox || !flyout || ws.isDragging()) return;
-  let widest = 0;
-  const wasOpen = flyout.isVisible();
-  if (!wasOpen) {
-    for (const item of toolbox.getToolboxItems()) {
-      let contents = (item as { getContents?: () => unknown }).getContents?.();
-      // Dynamische Kategorien (Variablen) nennen nur den Schlüssel ihrer Vorrats-Funktion.
-      if (typeof contents === "string")
-        contents = ws.getToolboxCategoryCallback(contents)?.(ws);
-      if (!Array.isArray(contents)) continue;
-      flyout.show(contents as BlocklyTypes.utils.toolbox.FlyoutItemInfoArray);
-      widest = Math.max(widest, flyout.getWidth());
-    }
-    flyout.hide();
-  } else widest = flyout.getWidth();
-  const tops = ws.getTopBlocks(false);
-  if (!tops.length) return;
-  const inner = ws.getInjectionDiv().getBoundingClientRect();
-  // Höchstens bis etwa zur Mitte: Der Vorrat darf beim Öffnen einen Teil überdecken, das Programm soll links bleiben.
-  const wanted = Math.min(
-    inner.left + toolbox.getWidth() + widest + 24,
-    inner.left + inner.width * 0.4,
-  );
-  const left = Math.min(
-    ...tops.map((block) => block.getSvgRoot().getBoundingClientRect().left),
-  );
-  // Nie so weit, dass die rechte Kante des Programms aus dem Bild rutscht: Der Vorrat darf beim Öffnen
-  // ein Stück überdecken, ein abgeschnittener Block („Ton … spielen, Da…“) nicht.
-  const right = Math.max(...tops.map((block) => block.getSvgRoot().getBoundingClientRect().right));
-  const room = inner.right - SCROLLBAR_ROOM - right;
-  const shift = Math.min(wanted - left, Math.max(0, room));
-  if (shift > 0) ws.scroll(ws.scrollX + shift, ws.scrollY);
 }
