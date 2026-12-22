@@ -6,6 +6,7 @@ import {
   insertionLookBudget,
   insertionTravel,
   INSERTION_SLACK,
+  mergeCost,
   QUICKSORT_SLACK,
   quicksortHandling,
   reverseHandling,
@@ -81,6 +82,17 @@ const dupRow = (crates: number[], key: number): LagerSetup => ({
   maxLooks: halving(crates) + 1,
   ...rnd("sortedDup", 8, 14, [1, 5]),
 });
+
+/** Mergesort-Runden: kein Tauschen, Ablagen im Hilfsregal und begrenzte Blicke. */
+const mergeRows = (...rows: number[][]): LagerSetup[] =>
+  rows.map((crates) => ({
+    crates,
+    auxSlots: crates.length,
+    sorted: true,
+    merge: true,
+    maxLooks: mergeCost(crates).looks,
+    ...rnd("mergesort", 5, 6),
+  }));
 
 /** Der Arm fährt auf Platz `ziel`, in der aktuellen Reihe. */
 const fahreZu =
@@ -214,7 +226,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     title: "Die Zahl ablesen",
     subtitle: "Ein Sensor liefert, die Ausgabe meldet",
     description:
-      "Über dem Arm steht eine Kiste mit einer Zahl. Lies die Zahl mit dem Sensor „Zahl unter dem Arm“ ab und melde sie mit „gib … aus“. Die Regale und ihre Zahlen sind in jeder Runde anders.",
+      "Der Arm steht über einer Kiste mit einer Zahl. Lies sie mit „Zahl unter dem Arm“ und melde sie mit „gib … aus“. Regal und Zahl sind jede Runde anders.",
     concept: "Sensor und Ausgabe",
     difficulty: 2,
     setups: setups(
@@ -265,23 +277,26 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     title: "Eine Zahl merken",
     subtitle: "Die Variable als Gedächtnis",
     description:
-      "Auf den ersten beiden Plätzen stehen Kisten, der Arm steht über dem ersten. Melde zuerst die Zahl der zweiten Kiste und danach die Zahl der ersten. Der Sensor sieht aber nur den Platz unter dem Arm: Merke dir die erste Zahl in einer Variablen, bevor du fährst. Die Zahlen sind in jeder Runde andere.",
+      "Melde zuerst die Zahl der zweiten Kiste, dann die der ersten. Der Arm steht über der ersten Kiste und darf nur einmal fahren.",
     concept: "Variable als Gedächtnis",
     difficulty: 2,
     setups: setups(
       {
         crates: [7, 3, 5],
         answer: "pairReverse",
+        maxTravel: 1,
         random: { min: 2, max: 6, values: [1, 40] },
       },
       {
         crates: [4, 9],
         answer: "pairReverse",
+        maxTravel: 1,
         random: { min: 2, max: 6, values: [1, 40] },
       },
       {
         crates: [8, 8, 2, 6],
         answer: "pairReverse",
+        maxTravel: 1,
         random: { min: 2, max: 6, values: [1, 40] },
       },
     ),
@@ -314,10 +329,21 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     title: "Die Tracetabelle der Summe",
     subtitle: "Die Belegung einer Variablen mitschreiben",
     description:
-      "Die Variable last addiert Platz für Platz die Zahlen der Kisten; leere Plätze zählen 0. Das Startprogramm rechnet das schon. Ergänze die Ausgabe so, dass der Stand von last für jeden Platz mit „gib … aus“ gemeldet wird: Du erzeugst eine Tracetabelle, eine Zahl pro Platz.",
+      "Die Variable last addiert Platz für Platz die Zahlen der Kisten. Erzeuge die Tracetabelle: Gib den Stand von last für jeden Platz mit „gib … aus“ aus. Dein Programm muss auch für andere Regale stimmen.",
     concept: "Tracetabelle: Belegung einer Variablen je Durchlauf",
     difficulty: 3,
-    setups: setups({ crates: [3, 0, 5, 2], answer: "trace" }),
+    setups: setups(
+      { crates: [3, 0, 5, 2], answer: "trace" },
+      { crates: [5, 2, 0, 0, 4, 1], answer: "trace" },
+      { crates: [0, 7, 3], answer: "trace" },
+      { crates: [2, 2, 6, 0, 1], answer: "trace" },
+    ),
+    caseNames: [
+      "Deine Reihe",
+      "Sechs Plätze",
+      "Erster Platz leer",
+      "Fünf Plätze",
+    ],
     available: [
       "armRight",
       "crateValue",
@@ -349,30 +375,33 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
         "last merkt sich die Summe aller bisherigen Kisten, nicht nur die aktuelle. Die Tabelle zeigt die Belegung nach jedem Durchlauf: 4, 4, 10, 13.",
       misconception: "Die Variable zeigt nur den Wert des aktuellen Durchlaufs",
     },
-    requirements: { types: ["repeat"] },
+    requirements: { types: ["repeat"], authoredCases: true },
   },
   {
     id: "lager-reihe-rueckwaerts",
     title: "Die Reihe rückwärts vorlesen",
     subtitle: "Eine Schleife mit Zählvariable",
     description:
-      "Die Kamera liest mit „Zahl auf Platz …“ jeden Platz, ohne dass der Arm fährt. Melde die Zahlen der Reihe von rechts nach links: zuerst den letzten Platz, zuletzt Platz 0. Das Regal ist in jeder Runde anders lang.",
+      "Melde die Zahlen der Reihe von rechts nach links, zuletzt die von Platz 0. Der Arm bleibt stehen, die Kamera liest mit „Zahl auf Platz …“. Das Regal ist jede Runde anders lang.",
     concept: "Zählschleife: der Zähler als Platznummer",
     difficulty: 3,
     setups: setups(
       {
         crates: [4, 9, 7, 2],
         answer: "reverseRow",
+        maxTravel: 0,
         random: { min: 4, max: 8, values: [1, 30] },
       },
       {
         crates: [5],
         answer: "reverseRow",
+        maxTravel: 0,
         random: { min: 4, max: 8, values: [1, 30] },
       },
       {
         crates: [3, 3, 8, 3, 1],
         answer: "reverseRow",
+        maxTravel: 0,
         random: { min: 4, max: 8, values: [1, 30] },
       },
     ),
@@ -404,7 +433,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     title: "Leere Plätze zählen",
     subtitle: "Die erste Bedingung",
     description:
-      "Manche Plätze im Regal sind leer. Der Sensor „Platz leer?“ sagt, ob unter dem Arm keine Kiste steht. Fahre das Regal einmal ab, zähle die leeren Plätze in einer Variablen und melde die Anzahl am Ende mit „gib … aus“. Das Regal ist jede Runde anders.",
+      "Manche Plätze im Regal sind leer. Fahre das Regal einmal ab, zähle mit „Platz leer?“ die leeren Plätze und gib die Anzahl mit „gib … aus“ aus.",
     concept: "Bedingung: nur zählen, wenn es zutrifft",
     difficulty: 3,
     setups: setups(
@@ -474,7 +503,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     title: "Wie viele Kisten stehen im Regal?",
     subtitle: "Zählen mit einer Variablen",
     description:
-      "Im Regal sind manche Plätze leer (Zahl 0). Fahre das Regal einmal ab und zähle in einer Variablen, auf wie vielen Plätzen eine Kiste steht. Gib die Anzahl am Ende mit „gib … aus“ aus. Das Regal ist jede Runde anders. Das Gerüst im Editor fährt schon alle Plätze ab.",
+      "Manche Plätze im Regal sind leer (Zahl 0). Fahre das Regal ab und zähle, auf wie vielen Plätzen eine Kiste steht. Gib die Anzahl mit „gib … aus“ aus.",
     concept: "Zählen mit Bedingung",
     difficulty: 3,
     setups: setups(
@@ -535,7 +564,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     title: "Die größte Zahl melden",
     subtitle: "Maximum beim Abfahren merken",
     description:
-      "Fahre einmal an der ganzen Reihe entlang und merke dir die größte Zahl in einer Variablen. Gib sie am Ende mit „gib … aus“ aus. Das Gerüst fährt schon die Reihe ab. Die Reihe ist jede Runde anders lang.",
+      "Fahre einmal an der Reihe entlang und merke dir die größte Zahl in einer Variablen. Gib sie am Ende mit „gib … aus“ aus. Die Reihe ist jede Runde anders lang.",
     concept: "Maximum suchen",
     difficulty: 4,
     setups: setups(
@@ -605,18 +634,14 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
         "Der Startwert muss ein Wert sein, der wirklich vorkommt (oder kleiner als alle ist). Sonst ändert der Vergleich ihn nie.",
       misconception: "Der Startwert eines Maximums ist egal",
     },
-    requirements: {
-      types: ["repeat", "if"],
-      extraRounds: 2,
-      authoredCases: true,
-    },
+    requirements: { types: ["if"], extraRounds: 2, authoredCases: true },
   },
   {
     id: "lager-leichteste-kiste",
     title: "Die kleinste Zahl und ihr Platz",
     subtitle: "Minimum mit Index",
     description:
-      "Finde die kleinste Zahl im Regal. Gib mit „gib … aus“ zuerst die kleinste Zahl aus und danach den Platz, auf dem sie steht. Kommt die kleinste Zahl mehrfach vor, zählt der erste Platz von links. Alle Plätze sind belegt. Das Gerüst fährt schon die Reihe ab. Die Reihe ist jede Runde anders lang.",
+      "Finde die kleinste Zahl im Regal und den Platz, auf dem sie steht. Gib mit „gib … aus“ erst die Zahl, dann den Platz aus. Steht sie mehrfach da, zählt der erste Platz von links.",
     concept: "Minimum und Index merken",
     difficulty: 4,
     setups: setups(
@@ -696,38 +721,44 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     title: "Die Größte wandert nach hinten",
     subtitle: "Ein Durchlauf von Bubblesort",
     description:
-      "Gehe die Reihe von links nach rechts durch. Ist eine Zahl größer als die ihres rechten Nachbarn, tausche die beiden Kisten. Am Ende steht die größte Kiste ganz rechts. „Kisten tauschen“ setzt die gehaltene Kiste ab und nimmt gleichzeitig die Kiste darunter auf. Die Reihe ist jede Runde anders.",
+      "Gehe die Reihe von links nach rechts durch und tausche zwei Nachbarn, wenn die linke Zahl größer ist. Am Ende steht die größte Kiste ganz rechts. Getauscht wird nur mit dem direkten Nachbarn.",
     concept: "Benachbarte Werte vergleichen und tauschen",
     difficulty: 4,
     setups: setups(
       {
         crates: [6, 2, 9, 4, 1],
         maxLast: true,
+        swapNeighbourOnly: true,
         random: { min: 4, max: 6, values: [1, 9] },
       },
       {
         crates: [9, 8, 7, 6],
         maxLast: true,
+        swapNeighbourOnly: true,
         random: { min: 4, max: 6, values: [1, 9] },
       },
       {
         crates: [1, 2, 3],
         maxLast: true,
+        swapNeighbourOnly: true,
         random: { min: 4, max: 6, values: [1, 9] },
       },
       {
         crates: [2, 1],
         maxLast: true,
+        swapNeighbourOnly: true,
         random: { min: 4, max: 6, values: [1, 9] },
       },
       {
         crates: [3, 1, 2, 4],
         maxLast: true,
+        swapNeighbourOnly: true,
         random: { min: 4, max: 6, values: [1, 9] },
       },
       {
         crates: [9, 2, 3, 4, 5],
         maxLast: true,
+        swapNeighbourOnly: true,
         random: { min: 4, max: 6, values: [1, 9] },
       },
     ),
@@ -772,7 +803,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
         "Die größte Zahl gewinnt jeden Vergleich und „blubbert“ dadurch Schritt für Schritt bis ans Ende, daher der Name Bubblesort.",
       misconception: "Ein Durchlauf sortiert bereits die ganze Liste",
     },
-    requirements: { types: ["repeat", "if"] },
+    requirements: { types: ["if"] },
   },
   {
     id: "lager-inventur",
@@ -780,23 +811,29 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     subtitle: "Das Regal als Liste einlesen",
     role: "transfer",
     description:
-      "Zeit für die Inventur. Der Arm fährt nur nach rechts. Lies alle Plätze des Regals mit „Zahl unter dem Arm“ in eine Liste ein, auch die leeren (Zahl 0). Gib danach aus: zuerst die Summe aller Zahlen, dann die Anzahl der leeren Plätze und zuletzt alle Zahlen des Regals von hinten nach vorn. Das Regal ist jede Runde anders.",
+      "Lies alle Plätze, auch leere (Zahl 0), mit „Zahl unter dem Arm“ in eine Liste ein, der Arm fährt nur nach rechts. Gib dann aus: Summe, Anzahl der leeren Plätze und alle Zahlen von hinten nach vorn.",
     concept: "Sensorwerte in eine Liste einlesen",
     difficulty: 5,
     setups: setups(
       {
         crates: [4, 0, 7, 0, 2],
         answer: "inventory",
+        maxLooks: 0,
+        maxTravel: 4,
         random: { kind: "inventory", min: 5, max: 8, values: [1, 9] },
       },
       {
         crates: [3, 3, 0, 0],
         answer: "inventory",
+        maxLooks: 0,
+        maxTravel: 3,
         random: { kind: "inventory", min: 5, max: 8, values: [1, 9] },
       },
       {
         crates: [9, 0, 1, 6, 0, 2],
         answer: "inventory",
+        maxLooks: 0,
+        maxTravel: 5,
         random: { kind: "inventory", min: 5, max: 8, values: [1, 9] },
       },
     ),
@@ -836,7 +873,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
         "„Zahl unter dem Arm“ liefert für jeden Platz einen Wert, für leere Plätze 0. Die Liste behält die Positionen, deshalb passt regal[i] immer zu Platz i.",
       misconception: "Leere Plätze fehlen in der Liste",
     },
-    requirements: { types: ["for", "append"], extraRounds: 2 },
+    requirements: { types: ["append"], extraRounds: 2 },
   },
   {
     id: "liste-funktion-bericht",
@@ -844,7 +881,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     subtitle: "Eine Funktion bekommt eine ganze Liste",
     role: "transfer",
     description:
-      "Drei Hallen melden ihre Wiegelisten. Schreibe die Funktion bericht(werte): Sie gibt erst die Summe, dann die größte Zahl der Liste aus und fährt den Arm einen Platz weiter. Rufe sie dreimal auf, jedes Mal mit der nächsten Liste aus „nächste Eingabe“. In jeder Runde sind die Listen anders.",
+      "Schreibe die Funktion bericht(werte): Sie gibt erst die Summe, dann die größte Zahl der Liste aus und fährt den Arm einen Platz weiter. Rufe sie dreimal auf, jedes Mal mit der nächsten Liste aus „nächste Eingabe“.",
     concept: "Funktion mit Liste als Parameter",
     difficulty: 5,
     setups: setups(
@@ -913,7 +950,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
         "Ein Parameter ist ein Platzhalter. Bei jedem Aufruf steht er für den Wert, den du übergibst.",
       misconception: "Ein Parameter behält den Wert des ersten Aufrufs",
     },
-    requirements: { types: ["define", "for"] },
+    requirements: { types: ["define"], parameter: true },
   },
   {
     id: "lager-umdrehen",
@@ -921,7 +958,7 @@ const ordnungImRegal = worldTasks("lager", "welt-lager", [
     subtitle: "Zwei Indizes laufen aufeinander zu",
     role: "challenge",
     description:
-      "Das Regal soll gespiegelt werden: Die Kiste ganz links kommt ganz nach rechts, die zweite von links auf den vorletzten Platz und so weiter. Alle Plätze sind belegt. Tausche Paare von außen nach innen mit „Kisten tauschen“. Die Fahrwege sind begrenzt, ein Durchsortieren Platz für Platz reicht nicht. Wie viele Kisten im Regal stehen, ist jede Runde anders.",
+      "Spiegle das Regal: Die linke Kiste kommt ganz nach rechts, die zweite auf den vorletzten Platz und so weiter. Tausche Paare von außen nach innen mit „Kisten tauschen“. Fahrwege und Handgriffe sind begrenzt.",
     concept: "Liste umkehren mit zwei laufenden Indizes",
     difficulty: 5,
     setups: setups(
@@ -1014,7 +1051,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     title: "Ist die Zahl im Regal?",
     subtitle: "Alle Plätze durchsehen",
     description:
-      "Die gesuchte Zahl liefert „nächste Eingabe“. Sieh dir alle Plätze mit „Zahl auf Platz …“ an. Gib mit „gib … aus“ die Zahl 1 aus, wenn eine Kiste mit dieser Zahl im Regal steht, sonst die Zahl 0. Der Arm muss dafür nicht fahren. Regal und gesuchte Zahl sind jede Runde anders.",
+      "Steht die Zahl aus „nächste Eingabe“ im Regal? Sieh alle Plätze mit „Zahl auf Platz …“ an und gib mit „gib … aus“ 1 für ja oder 0 für nein aus.",
     concept: "Suche mit Merker",
     difficulty: 1,
     setups: setups(
@@ -1022,24 +1059,28 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
         crates: [4, 9, 7, 2, 5, 8],
         inputs: [7],
         answer: "contains",
+        countLooks: true,
         ...rnd("search", 5, 8, [1, 20]),
       },
       {
         crates: [3, 8, 1, 6],
         inputs: [5],
         answer: "contains",
+        countLooks: true,
         ...rnd("search", 5, 8, [1, 20]),
       },
       {
         crates: [7, 2, 9],
         inputs: [7],
         answer: "contains",
+        countLooks: true,
         ...rnd("search", 5, 8, [1, 20]),
       },
       {
         crates: [4, 9, 7, 2, 5, 8],
         inputs: [8],
         answer: "contains",
+        countLooks: true,
         ...rnd("search", 5, 8, [1, 20]),
       },
     ),
@@ -1088,28 +1129,32 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     title: "Die erste Lücke",
     subtitle: "Zählen, solange eine Bedingung gilt",
     description:
-      "Im Regal ist mindestens ein Platz leer, davor stehen nur Kisten. Finde mit „Zahl auf Platz …“ den ersten leeren Platz und melde ihn. Zähle dazu die Plätze hoch, solange der Platz noch belegt ist. Wie viele Kisten vor der Lücke stehen, ist jede Runde anders.",
+      "Im Regal stehen vorn nur Kisten, irgendwo kommt der erste leere Platz. Zähle mit „Zahl auf Platz …“ die Plätze hoch, solange sie belegt sind, und melde den ersten leeren.",
     concept: "Schleife mit Bedingung: solange",
     difficulty: 2,
     setups: setups(
       {
         crates: [4, 9, 7, 0, 5, 8],
         answer: "firstGap",
+        countLooks: true,
         ...rnd("firstGap", 5, 10, [1, 20]),
       },
       {
         crates: [3, 0, 0, 0],
         answer: "firstGap",
+        countLooks: true,
         ...rnd("firstGap", 5, 10, [1, 20]),
       },
       {
         crates: [6, 2, 9, 1, 0],
         answer: "firstGap",
+        countLooks: true,
         ...rnd("firstGap", 5, 10, [1, 20]),
       },
       {
         crates: [5, 8, 0, 7, 0, 3],
         answer: "firstGap",
+        countLooks: true,
         ...rnd("firstGap", 5, 10, [1, 20]),
       },
     ),
@@ -1147,7 +1192,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     title: "Wo ist die gesuchte Kiste?",
     subtitle: "Lineare Suche",
     description:
-      "Die gesuchte Zahl liefert „nächste Eingabe“. Sieh dir die Plätze von links nach rechts mit „Zahl auf Platz …“ an und gib mit „gib … aus“ den Platz aus, auf dem die Kiste steht. Steht sie nicht im Regal, gib −1 aus. Die Wiederholung „solange …“ im Gerüst läuft, solange ihre Bedingung gilt. Sie zählt schon alle Plätze durch. Regal und gesuchte Zahl sind jede Runde anders.",
+      "Sieh die Plätze von links nach rechts an und gib den Platz der Zahl aus „nächste Eingabe“ aus, sonst −1. Steht die Zahl mehrfach da, zählt der erste Platz von links.",
     concept: "Lineare Suche",
     difficulty: 2,
     setups: setups(
@@ -1243,7 +1288,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     title: "Wie viele Blicke braucht die Suche?",
     subtitle: "Aufwand der linearen Suche zählen",
     description:
-      "Suche die Zahl aus „nächste Eingabe“ von links nach rechts und höre auf, sobald du sie gefunden hast. Zähle mit, wie viele Plätze du dir angesehen hast, und gib diese Anzahl (nicht den Platz) mit „gib … aus“ aus. Fehlt die Zahl, hast du alle Plätze angesehen. Regal und gesuchte Zahl sind jede Runde anders.",
+      "Suche die Zahl aus „nächste Eingabe“ von links nach rechts und höre auf, sobald du sie gefunden hast. Gib mit „gib … aus“ aus, wie viele Plätze du dir angesehen hast (nicht den Platz).",
     concept: "Aufwand zählen: Vergleiche",
     difficulty: 2,
     setups: setups(
@@ -1251,24 +1296,28 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
         crates: [4, 9, 7, 2, 5, 8],
         inputs: [7],
         answer: "linearLooks",
+        maxLooks: 3,
         ...rnd("search", 5, 8, [1, 20]),
       },
       {
         crates: [3, 8, 1, 6],
         inputs: [5],
         answer: "linearLooks",
+        maxLooks: 4,
         ...rnd("search", 5, 8, [1, 20]),
       },
       {
         crates: [7, 2, 9],
         inputs: [7],
         answer: "linearLooks",
+        maxLooks: 1,
         ...rnd("search", 5, 8, [1, 20]),
       },
       {
         crates: [4, 9, 7, 2, 5, 8],
         inputs: [8],
         answer: "linearLooks",
+        maxLooks: 6,
         ...rnd("search", 5, 8, [1, 20]),
       },
     ),
@@ -1317,7 +1366,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     title: "Früher aufhören",
     subtitle: "Abbruch im sortierten Regal",
     description:
-      "Das Regal ist aufsteigend sortiert. Suche die Zahl aus „nächste Eingabe“ von links nach rechts und gib ihren Platz aus (−1, wenn sie fehlt). Weil die Kisten geordnet sind, musst du nicht immer bis zum Ende suchen. Du hast nur so viele Blicke, wie dafür nötig sind. Regal und gesuchte Zahl sind jede Runde anders.",
+      "Das Regal ist aufsteigend sortiert. Gib den Platz der Zahl aus „nächste Eingabe“ aus (−1, wenn sie fehlt). Du hast nur so viele Blicke, wie bei rechtzeitigem Aufhören nötig sind.",
     concept: "Abbruchbedingung bei sortierten Daten",
     difficulty: 3,
     setups: setups(
@@ -1373,33 +1422,38 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     title: "Ist das Regal sortiert?",
     subtitle: "Die Vorbedingung der binären Suche prüfen",
     description:
-      "Die binäre Suche funktioniert nur in einem aufsteigend sortierten Regal. Prüfe diese Vorbedingung: Vergleiche jede Kiste mit ihrem rechten Nachbarn. Gib mit „gib … aus“ die Zahl 1 aus, wenn die Reihe aufsteigend sortiert ist (gleiche Zahlen nebeneinander sind erlaubt), sonst die Zahl 0. Alle Plätze sind belegt. Das Regal ist jede Runde anders.",
+      "Die binäre Suche braucht ein sortiertes Regal. Vergleiche jede Kiste mit ihrem rechten Nachbarn und gib 1 aus, wenn die Reihe aufsteigend sortiert ist (gleiche Zahlen sind erlaubt), sonst 0.",
     concept: "Vorbedingung „sortiert“ prüfen",
     difficulty: 3,
     setups: setups(
       {
         crates: [2, 5, 8, 11, 14],
         answer: "sortedFlag",
+        countLooks: true,
         ...rnd("sortedCheck", 5, 8, [1, 30]),
       },
       {
         crates: [3, 1, 5, 8, 9],
         answer: "sortedFlag",
+        countLooks: true,
         ...rnd("sortedCheck", 5, 8, [1, 30]),
       },
       {
         crates: [2, 5, 8, 14, 11],
         answer: "sortedFlag",
+        countLooks: true,
         ...rnd("sortedCheck", 5, 8, [1, 30]),
       },
       {
         crates: [4, 4, 7, 9],
         answer: "sortedFlag",
+        countLooks: true,
         ...rnd("sortedCheck", 5, 8, [1, 30]),
       },
       {
         crates: [2, 9, 5, 6, 8],
         answer: "sortedFlag",
+        countLooks: true,
         ...rnd("sortedCheck", 5, 8, [1, 30]),
       },
     ),
@@ -1446,7 +1500,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     title: "Halbieren statt abfahren",
     subtitle: "Binäre Suche mit Blick-Budget",
     description:
-      "Das Regal ist aufsteigend sortiert. Jeder neue Platz, den die Kamera ansieht, kostet einen Blick. Du hast nur 4 Blicke. Den Platz in der Mitte liefert der Block „Mitte von … und …“. Finde die Zahl aus „nächste Eingabe“ und gib mit „gib … aus“ ihren Platz aus (−1, wenn sie fehlt). Schau immer in die Mitte des Bereichs, der noch in Frage kommt. Das Regal ist jede Runde anders.",
+      "Das Regal ist sortiert und du hast nur 4 Blicke. Finde die Zahl aus „nächste Eingabe“, indem du immer die Mitte des möglichen Bereichs ansiehst („Mitte von … und …“). Gib ihren Platz aus, sonst −1.",
     concept: "Binäre Suche",
     difficulty: 4,
     setups: setups(
@@ -1542,7 +1596,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     title: "Wie viele Blicke braucht die Halbierung?",
     subtitle: "Aufwand der binären Suche zählen",
     description:
-      "Das Regal ist aufsteigend sortiert, die Blicke sind begrenzt. Suche die Zahl aus „nächste Eingabe“ mit der binären Suche und gib am Ende mit „gib … aus“ aus, wie viele Plätze du dir angesehen hast (nicht den Platz der Kiste). Höre auf, sobald du die Zahl gefunden hast oder kein Bereich mehr übrig ist. Das Regal ist jede Runde anders.",
+      "Suche die Zahl aus „nächste Eingabe“ binär im sortierten Regal. Gib aus, wie viele Plätze du dir angesehen hast (nicht den Platz der Kiste).",
     concept: "Aufwand der binären Suche",
     difficulty: 4,
     setups: setups(
@@ -1572,6 +1626,8 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
       "read",
       "write",
     ],
+    starter:
+      "gesucht = read()\nlinks = 0\nrechts = slot_count() - 1\ngefunden = False\nwhile links <= rechts and not gefunden:\n    mitte = slot_middle(links, rechts)\n    if crate_at(mitte) == gesucht:\n        gefunden = True\n    else:\n        if crate_at(mitte) < gesucht:\n            links = mitte + 1\n        else:\n            rechts = mitte - 1\n",
     solution:
       "gesucht = read()\nlinks = 0\nrechts = slot_count() - 1\nblicke = 0\ngefunden = False\nwhile links <= rechts and not gefunden:\n    mitte = slot_middle(links, rechts)\n    blicke = blicke + 1\n    if crate_at(mitte) == gesucht:\n        gefunden = True\n    else:\n        if crate_at(mitte) < gesucht:\n            links = mitte + 1\n        else:\n            rechts = mitte - 1\nwrite(blicke)\n",
     hint: "Jeder Durchlauf der Schleife entspricht genau einem Blick in die Mitte.",
@@ -1600,7 +1656,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     subtitle: "Gleiche Zahlen im Regal",
     role: "transfer",
     description:
-      "Manche Zahlen kommen mehrfach im Regal vor. Gesucht ist die Zahl aus „nächste Eingabe“. Gib den Platz der letzten Kiste mit dieser Zahl aus (−1, wenn es keine gibt). Das Regal ist nicht sortiert. Regal und gesuchte Zahl sind jede Runde anders.",
+      "Manche Zahlen stehen mehrfach im unsortierten Regal. Gib den Platz der letzten Kiste mit der Zahl aus „nächste Eingabe“ aus (−1, wenn es keine gibt).",
     concept: "Suche mit mehreren Treffern",
     difficulty: 4,
     setups: setups(
@@ -1608,30 +1664,35 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
         crates: [4, 2, 7, 2, 5, 2],
         inputs: [2],
         answer: "lastPosition",
+        countLooks: true,
         ...rnd("searchDup", 6, 9, [1, 6]),
       },
       {
         crates: [4, 2, 7, 2, 5, 8],
         inputs: [2],
         answer: "lastPosition",
+        countLooks: true,
         ...rnd("searchDup", 6, 9, [1, 6]),
       },
       {
         crates: [3, 8, 1, 6, 8],
         inputs: [5],
         answer: "lastPosition",
+        countLooks: true,
         ...rnd("searchDup", 6, 9, [1, 6]),
       },
       {
         crates: [7, 7, 7],
         inputs: [7],
         answer: "lastPosition",
+        countLooks: true,
         ...rnd("searchDup", 6, 9, [1, 6]),
       },
       {
         crates: [5, 1, 9],
         inputs: [1],
         answer: "lastPosition",
+        countLooks: true,
         ...rnd("searchDup", 6, 9, [1, 6]),
       },
     ),
@@ -1683,7 +1744,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     subtitle: "Binäre Suche für die Einfügestelle",
     role: "transfer",
     description:
-      "Das Regal ist aufsteigend sortiert, die Blicke sind begrenzt. Eine neue Kiste mit der Zahl aus „nächste Eingabe“ soll einsortiert werden. Finde mit der binären Suche, wie viele Kisten im Regal kleiner sind als die neue Zahl, und gib diese Anzahl aus. Steht die Zahl schon im Regal, zählt diese Kiste nicht mit. Das Regal ist jede Runde anders.",
+      "Das Regal ist sortiert, die Blicke sind begrenzt. Finde binär, wie viele Kisten kleiner sind als die Zahl aus „nächste Eingabe“, und gib diese Anzahl aus.",
     concept: "Binäre Suche: Einfügeposition",
     difficulty: 5,
     setups: setups(
@@ -1740,7 +1801,7 @@ const suchenImRegal = worldTasks("lager", "welt-lager-suchen", [
     subtitle: "Binäre Suche mit doppelten Zahlen",
     role: "challenge",
     description:
-      "Im sortierten Regal kommen manche Zahlen mehrfach vor. Gib den Platz der ersten Kiste mit der Zahl aus „nächste Eingabe“ aus (−1, wenn es sie nicht gibt). Die Blicke sind begrenzt, ähnlich wie bei der binären Suche. Ein Treffer in der Mitte ist nicht unbedingt der erste. Regal und gesuchte Zahl sind jede Runde anders.",
+      "Im sortierten Regal kommen Zahlen mehrfach vor. Gib den Platz der ersten Kiste mit der Zahl aus „nächste Eingabe“ aus (−1, wenn es sie nicht gibt). Die Blicke sind begrenzt.",
     concept: "Binäre Suche: erstes Vorkommen",
     difficulty: 5,
     setups: setups(
@@ -1803,13 +1864,14 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
     title: "Das ganze Regal sortieren",
     subtitle: "Durchläufe wiederholen",
     description:
-      "Sortiere die ganze Reihe aufsteigend mit Bubblesort. Im Editor steht schon eine eigene Funktion durchlauf, die den Arm an den Anfang fährt, und eine Wiederholung, die sie aufruft. Ergänze in der Funktion den Durchlauf aus „Die Größte wandert nach hinten“ und überlege, wie oft er sich lohnt. Die Reihe ist jede Runde anders.",
+      "Sortiere die Reihe aufsteigend mit Bubblesort, getauscht wird nur mit dem Nachbarn. Ergänze die Funktion durchlauf um den Durchlauf aus „Die Größte wandert nach hinten“ und überlege, wie oft er sich lohnt.",
     concept: "Bubblesort mit Funktion und verschachtelter Wiederholung",
     difficulty: 3,
     setups: setups(
       {
         crates: [5, 3, 8, 1],
         sorted: true,
+        swapNeighbourOnly: true,
         random: { min: 4, max: 6, values: [1, 9] },
       },
       ...[
@@ -1821,6 +1883,7 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
       ].map((crates): LagerSetup => ({
         crates,
         sorted: true,
+        swapNeighbourOnly: true,
         random: { min: 4, max: 6, values: [1, 9] },
       })),
     ),
@@ -1869,44 +1932,49 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
         "Nach k Durchläufen stehen die k größten Kisten rechts. Nach n − 1 Durchläufen bleibt nur noch die kleinste übrig, und die steht vorne.",
       misconception: "Man braucht so viele Durchläufe wie Kisten",
     },
-    requirements: { types: ["define", "repeat", "if"] },
+    requirements: { types: ["define", "if"] },
   },
   {
     id: "lager-bubblesort-frueh-fertig",
     title: "Schon sortiert?",
     subtitle: "Bubblesort mit frühem Ende",
     description:
-      "Bubblesort wiederholt Durchläufe von links nach rechts. Sind die Kisten schon sortiert, ist jeder weitere Durchlauf Verschwendung. Brich ab, sobald ein Durchlauf nichts mehr getauscht hat. Der Arm darf nur eine begrenzte Strecke fahren. Die Reihe ist jede Runde anders.",
+      "Sortiere mit Bubblesort und brich ab, sobald ein Durchlauf nichts getauscht hat. Gib am Ende aus, wie viele Durchläufe du gemacht hast (den letzten mitgezählt). Die Fahrwege sind begrenzt.",
     concept: "Abbruchbedingung bei Bubblesort",
     difficulty: 3,
     setups: setups(
       {
         crates: [1, 2, 3, 4, 5, 6],
         sorted: true,
+        answer: "bubblePasses",
         maxTravel: bubbleTravel([1, 2, 3, 4, 5, 6]) + 5,
         ...rnd("nearlySorted", 6, 7),
       },
       {
         crates: [2, 1, 3, 4, 5, 6],
         sorted: true,
+        answer: "bubblePasses",
         maxTravel: bubbleTravel([2, 1, 3, 4, 5, 6]) + 5,
         ...rnd("nearlySorted", 6, 7),
       },
       {
         crates: [1, 2, 4, 3, 5, 7, 6],
         sorted: true,
+        answer: "bubblePasses",
         maxTravel: bubbleTravel([1, 2, 4, 3, 5, 7, 6]) + 6,
         ...rnd("nearlySorted", 6, 7),
       },
       {
         crates: [2, 3, 4, 5, 6, 1],
         sorted: true,
+        answer: "bubblePasses",
         maxTravel: bubbleTravel([2, 3, 4, 5, 6, 1]) + 5,
         ...rnd("nearlySorted", 6, 7),
       },
       {
         crates: [2, 1],
         sorted: true,
+        answer: "bubblePasses",
         maxTravel: bubbleTravel([2, 1]) + 5,
         ...rnd("nearlySorted", 6, 7),
       },
@@ -1931,13 +1999,14 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
       "set",
       "logic",
       "math",
+      "write",
     ],
     solution:
-      "getauscht = True\nwhile getauscht:\n    getauscht = False\n    while arm_position() > 0:\n        arm_left()\n    for _ in range(slot_count() - 1):\n        if crate_value() > crate_at(arm_position() + 1):\n            grab()\n            arm_right()\n            swap()\n            arm_left()\n            drop()\n            getauscht = True\n        arm_right()\n",
+      "durchlaeufe = 0\ngetauscht = True\nwhile getauscht:\n    getauscht = False\n    durchlaeufe = durchlaeufe + 1\n    while arm_position() > 0:\n        arm_left()\n    for _ in range(slot_count() - 1):\n        if crate_value() > crate_at(arm_position() + 1):\n            grab()\n            arm_right()\n            swap()\n            arm_left()\n            drop()\n            getauscht = True\n        arm_right()\nwrite(durchlaeufe)\n",
     hint: "Merke dir mit einer Variablen, ob in diesem Durchlauf getauscht wurde.",
     tips: [
       "Setze getauscht zu Beginn jedes Durchlaufs auf Falsch und bei jedem Tausch auf Wahr.",
-      "Die äußere Wiederholung läuft solange, wie im letzten Durchlauf getauscht wurde.",
+      "Die äußere Wiederholung läuft solange, wie im letzten Durchlauf getauscht wurde. Eine zweite Variable zählt in ihr die Durchläufe.",
       "Vor jedem Durchlauf muss der Arm zurück nach Platz 0. Der Anfang des ersten Durchlaufs kostet keine Fahrt.",
     ],
     check: {
@@ -1958,7 +2027,7 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
     title: "Was nach jedem Durchlauf feststeht",
     subtitle: "Die Invariante von Bubblesort",
     description:
-      "Das Bubblesort-Programm im Editor sortiert in Plätze − 1 Durchläufen. Nach jedem Durchlauf steht die größte der noch offenen Kisten endgültig auf dem hintersten offenen Platz: nach dem ersten auf dem letzten Platz, nach dem zweiten auf dem vorletzten und so weiter. Ergänze das Programm so, dass es diese Kiste nach jedem Durchlauf mit „gib … aus“ meldet. Die Reihe ist jede Runde anders.",
+      "Nach jedem Durchlauf von Bubblesort steht eine weitere Kiste hinten endgültig richtig. Ergänze das Programm: Melde nach jedem Durchlauf erst diese fertige Kiste, dann die Kiste auf Platz 0.",
     concept: "Invariante: der fertige Teil wächst",
     difficulty: 4,
     setups: setups(
@@ -2015,12 +2084,12 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
     starter:
       "def durchlauf():\n    while arm_position() > 0:\n        arm_left()\n    for _ in range(slot_count() - 1):\n        if crate_value() > crate_at(arm_position() + 1):\n            grab()\n            arm_right()\n            swap()\n            arm_left()\n            drop()\n        arm_right()\n\nfor _ in range(slot_count() - 1):\n    durchlauf()\n",
     solution:
-      "def durchlauf():\n    while arm_position() > 0:\n        arm_left()\n    for _ in range(slot_count() - 1):\n        if crate_value() > crate_at(arm_position() + 1):\n            grab()\n            arm_right()\n            swap()\n            arm_left()\n            drop()\n        arm_right()\n\nfor k in range(slot_count() - 1):\n    durchlauf()\n    write(crate_at(slot_count() - 1 - k))\n",
+      "def durchlauf():\n    while arm_position() > 0:\n        arm_left()\n    for _ in range(slot_count() - 1):\n        if crate_value() > crate_at(arm_position() + 1):\n            grab()\n            arm_right()\n            swap()\n            arm_left()\n            drop()\n        arm_right()\n\nfor k in range(slot_count() - 1):\n    durchlauf()\n    write(crate_at(slot_count() - 1 - k))\n    write(crate_at(0))\n",
     hint: "Welcher Platz ist nach dem ersten Durchlauf fertig, welcher nach dem zweiten?",
     tips: [
       "Das Programm sortiert schon. Du ergänzt nur die Meldung nach jedem Durchlauf.",
       "Nach dem ersten Durchlauf steht die größte Kiste auf dem letzten Platz, nach dem zweiten die zweitgrößte auf dem vorletzten. Du brauchst einen Zähler der Durchläufe.",
-      "Nach dem Durchlauf k (ab 0 gezählt) ist der Platz „Anzahl Plätze − 1 − k“ fertig. Lies dort mit „Zahl auf Platz …“ und gib die Zahl aus.",
+      "Nach dem Durchlauf k (ab 0 gezählt) ist der Platz „Anzahl Plätze − 1 − k“ fertig. Lies mit „Zahl auf Platz …“ erst dort, dann auf Platz 0, und gib beide Zahlen aus.",
     ],
     check: {
       prompt:
@@ -2041,7 +2110,7 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
     title: "Immer die Kleinste nach vorn",
     subtitle: "Selection Sort",
     description:
-      "Sortiere das Regal aufsteigend, aber tausche sparsam: Suche in jedem Durchgang die kleinste Kiste des Teils, der noch nicht fertig ist, und tausche sie mit einem einzigen Tausch an dessen Anfang. Die Hilfsfunktionen fahre_zu und tausche stehen schon im Editor. Die Reihe ist jede Runde anders.",
+      "Sortiere sparsam: Suche in jedem Durchgang die kleinste Kiste im unfertigen Teil und tausche sie mit einem Tausch an dessen Anfang. Die Funktionen fahre_zu und tausche stehen im Editor.",
     concept: "Selection Sort",
     difficulty: 4,
     setups: setups(
@@ -2128,7 +2197,7 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
     title: "Wie viele Vergleiche?",
     subtitle: "Aufwand von Selection Sort zählen",
     description:
-      "Das Selection-Sort-Programm im Editor sortiert schon. Ergänze es so, dass es mitzählt: Jedes Mal, wenn du zwei Kisten auf ihre Größe vergleichst, ist das ein Vergleich. Gib die Zahl der Vergleiche am Ende mit „gib … aus“ aus. Die Hilfsfunktionen fahre_zu und tausche stehen auch im Editor. Die Reihe ist jede Runde anders.",
+      "Das Selection-Sort-Programm im Editor sortiert schon. Zähle jeden Vergleich zweier Kisten mit und gib die Zahl am Ende mit „gib … aus“ aus.",
     concept: "Aufwand: Vergleiche zählen",
     difficulty: 4,
     setups: setups(
@@ -2180,14 +2249,19 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
         "Selection Sort sucht in jedem Durchgang im ganzen offenen Teil das Minimum, auch wenn alles schon passt. Es sind immer 5 + 4 + 3 + 2 + 1 = 15 Vergleiche, unabhängig von der Anordnung.",
       misconception: "Ein sortiertes Regal ist für jedes Verfahren schneller",
     },
-    requirements: { extraRounds: 2, authoredCases: true },
+    requirements: {
+      types: ["set"],
+      tragend: ["change"],
+      extraRounds: 2,
+      authoredCases: true,
+    },
   },
   {
     id: "lager-insertionsort",
     title: "Einsortieren wie Spielkarten",
     subtitle: "Insertion Sort",
     description:
-      "Der linke Teil des Regals ist immer schon sortiert, wie Karten in der Hand. Nimm die nächste Kiste und lass sie nach links wandern, solange ihr linker Nachbar größer ist. Dann ist der sortierte Teil um eine Kiste länger. Getauscht wird nur mit dem direkten Nachbarn, und der Arm darf nur eine begrenzte Strecke fahren. Die Hilfsfunktion fahre_zu steht im Editor. Die Reihe ist jede Runde anders.",
+      "Sortiere wie beim Kartenspielen: Lass jede neue Kiste per Tausch mit dem Nachbarn nach links wandern, solange er größer ist. Fahrwege und Blicke der Kamera sind begrenzt.",
     concept: "Insertion Sort",
     difficulty: 5,
     setups: setups(
@@ -2268,7 +2342,7 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
     title: "Wie viele Tausche braucht Bubblesort?",
     subtitle: "Aufwand und Unordnung",
     description:
-      "Das Bubblesort-Programm steht im Editor: Es fährt zu Beginn jedes Durchlaufs an den Anfang und vergleicht dann alle Nachbarn. Zähle, wie oft es zwei Nachbarn tauschen muss, und gib diese Zahl am Ende mit „gib … aus“ aus. Die Reihe ist jede Runde anders.",
+      "Das Bubblesort-Programm im Editor sortiert schon. Zähle, wie oft es zwei Nachbarn tauscht, und gib die Zahl am Ende mit „gib … aus“ aus.",
     concept: "Aufwand: Tausche zählen",
     difficulty: 5,
     setups: setups(
@@ -2351,7 +2425,7 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
     subtitle: "Fehlersuche: Bubblesort stabil machen",
     role: "transfer",
     description:
-      "Gleiche Zahlen tragen verschiedene Kennungen (1, 2, 3 … von links nach rechts). Ein stabiles Verfahren lässt gleiche Zahlen in ihrer Reihenfolge, die Kennungen steigen also bei gleichen Zahlen auf. Das Bubblesort-Programm im Editor sortiert, mischt aber die Kennungen durcheinander. Finde die Ursache und ändere nur eine Stelle.",
+      "Stabil heißt: Gleiche Zahlen behalten ihre Reihenfolge. Vorn steht die Zahl, auf dem farbigen Deckel die Kennung. Dieses Bubblesort mischt die Kennungen: Finde die Ursache und ändere nur eine Stelle.",
     concept: "Stabilität von Bubblesort",
     difficulty: 5,
     setups: setups({
@@ -2392,7 +2466,7 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
     subtitle: "Zwei Verfahren, dieselbe Reihe",
     role: "transfer",
     description:
-      "Eine Reihe lässt sich mit Bubblesort oder Selection Sort sortieren. Das Selection-Sort-Programm im Editor sortiert schon. Ergänze es so, dass es zwei Zahlen ausgibt: zuerst, wie viele Tausche Bubblesort bräuchte, dann, wie viele Tausche Selection Sort macht. Bubblesort tauscht nur benachbarte Kisten: Zähle die Paare, die es beheben muss, bevor du sortierst. Die Reihe ist jede Runde anders.",
+      "Ergänze das Selection-Sort-Programm: Gib zuerst aus, wie viele Tausche Bubblesort für diese Reihe bräuchte, dann, wie viele Tausche Selection Sort macht. Zähle die Bubblesort-Tausche, bevor du sortierst.",
     concept: "Aufwand zweier Sortierverfahren vergleichen",
     difficulty: 5,
     setups: setups(
@@ -2480,7 +2554,7 @@ const sortierverfahren = worldTasks("lager", "welt-lager-sortieren", [
     subtitle: "Selection Sort stabil machen",
     role: "challenge",
     description:
-      "Manche Kisten tragen dieselbe Zahl, aber verschiedene Kennungen (1, 2, 3 … von links nach rechts). Das Selection-Sort-Programm im Editor sortiert nach Zahl. Die Kennungen kommen durcheinander. Mache das Verfahren stabil, ohne zu einem anderen Sortierverfahren zu wechseln: Gleiche Zahlen behalten ihre Reihenfolge, die Kennungen steigen also auf. Der Arm darf nur eine begrenzte Strecke fahren.",
+      "Vorn steht die Zahl, auf dem farbigen Deckel die Kennung. Mache Selection Sort stabil, sodass gleiche Zahlen ihre Reihenfolge behalten. Der Arm darf nur eine begrenzte Strecke fahren.",
     concept: "Stabilität von Sortierverfahren",
     difficulty: 5,
     setups: setups(
@@ -2544,7 +2618,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
     title: "Mit dem Stapel umdrehen",
     subtitle: "Last in, first out",
     description:
-      "Auf Platz 0 liegt ein Stapel Kisten, Platz 1 ist ein leerer Stapelplatz. Der Arm kann von einem Stapel immer nur die oberste Kiste nehmen. Setze alle Kisten von Platz 0 auf Platz 1. Wie viele Kisten es sind, ist jede Runde anders.",
+      "Auf Platz 0 liegt ein Stapel, der Arm kann nur die oberste Kiste nehmen. Setze alle Kisten auf den leeren Stapelplatz 1. Die Höhe ist jede Runde anders.",
     concept: "Stapel (LIFO)",
     difficulty: 1,
     setups: setups(
@@ -2619,7 +2693,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
     title: "Der Reihe nach vom Stapel",
     subtitle: "Wegnehmen in LIFO-Reihenfolge",
     description:
-      "Auf Platz 0 liegt ein Stapel, Platz 1 ist ein leerer Stapelplatz. Räume den Stapel nach Platz 1 um und gib jede Zahl mit „gib … aus“ aus, solange du die Kiste in der Hand hast. So liest du den Stapel in der Reihenfolge ab, in der er seine Kisten hergibt. Die Höhe des Stapels ist jede Runde anders.",
+      "Räume den Stapel von Platz 0 nach Platz 1 um. Gib jede Zahl mit „gib … aus“ aus, solange du die Kiste in der Hand hast. Die Höhe ist jede Runde anders.",
     concept: "Stapel: Reihenfolge der Entnahme",
     difficulty: 2,
     setups: setups(
@@ -2681,14 +2755,14 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
         "Ein Stapel gibt die zuletzt aufgelegte Kiste zuerst her (LIFO). Die Ausgabe zeigt die Kisten deshalb von oben nach unten.",
       misconception: "Ein Stapel gibt zuerst die unterste Kiste heraus",
     },
-    requirements: { types: ["while"], extraRounds: 2, authoredCases: true },
+    requirements: { extraRounds: 2, authoredCases: true },
   },
   {
     id: "stapel-zwei-tuerme",
     title: "Gerade und ungerade trennen",
     subtitle: "Zwei Stapel als Ablage",
     description:
-      "Auf Platz 0 liegt ein gemischter Stapel. Kisten mit gerader Zahl sollen auf den Stapel bei Platz 1, Kisten mit ungerader Zahl auf den Stapel bei Platz 2. Am Ende ist Platz 0 leer. Der Stapel ist jede Runde anders.",
+      "Trenne den Stapel auf Platz 0: gerade Zahlen auf den Stapel bei Platz 1, ungerade auf den Stapel bei Platz 2. Am Ende ist Platz 0 leer.",
     concept: "Stapel als Ablage mit Bedingung",
     difficulty: 2,
     setups: setups(
@@ -2842,13 +2916,14 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
     title: "Das Band rückwärts",
     subtitle: "Mit einem Stapel die Reihenfolge umkehren",
     description:
-      "Die Kisten kommen auf dem Band (Platz 0) an. Der Stapel bei Platz 1 hilft dir: Setze erst alle Kisten vom Band auf den Stapel und danach vom Stapel ab Platz 2 ins Regal. Im Regal sollen die Kisten in umgekehrter Ankunftsreihenfolge stehen: die zuletzt angekommene links, die zuerst angekommene rechts. Wie viele Kisten kommen, ist jede Runde anders.",
+      "Setze erst alle Kisten vom Band (Platz 0) auf den Stapel bei Platz 1 und dann vom Stapel ab Platz 2 ins Regal. So steht die zuletzt angekommene Kiste links.",
     concept: "Schlange und Stapel zusammen: Umkehren",
     difficulty: 3,
     setups: setups(
       {
         crates: [0, 0, 0, 0, 0],
         stacks: [1],
+        viaStack: true,
         belt: { slot: 0, incoming: [5, 2, 8], onBelt: 3 },
         target: [0, 0, 8, 2, 5],
         ...rnd("beltReverse", 3, 5, [1, 20]),
@@ -2856,6 +2931,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
       {
         crates: [0, 0, 0, 0],
         stacks: [1],
+        viaStack: true,
         belt: { slot: 0, incoming: [9, 4], onBelt: 2 },
         target: [0, 0, 4, 9],
         ...rnd("beltReverse", 3, 5, [1, 20]),
@@ -2863,6 +2939,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
       {
         crates: [0, 0, 0],
         stacks: [1],
+        viaStack: true,
         belt: { slot: 0, incoming: [3], onBelt: 1 },
         target: [0, 0, 3],
         ...rnd("beltReverse", 3, 5, [1, 20]),
@@ -2870,6 +2947,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
       {
         crates: [0, 0, 0, 0, 0, 0],
         stacks: [1],
+        viaStack: true,
         belt: { slot: 0, incoming: [1, 6, 2, 7], onBelt: 4 },
         target: [0, 0, 7, 2, 6, 1],
         ...rnd("beltReverse", 3, 5, [1, 20]),
@@ -2917,7 +2995,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
     title: "Die Größte nach vorn",
     subtitle: "Eine Warteschlange drehen",
     description:
-      "Auf dem Band (Platz 0) liegen mehrere Kisten. Der Arm kann nur die vorderste nehmen und hinten wieder auf das Band legen. Drehe das Band so weit, dass die Kiste mit der größten Zahl vorn liegt. Die übrigen Kisten bleiben dabei im Kreis in ihrer Reihenfolge. Es kommt keine Kiste vom Band herunter. Wie viele Kisten auf dem Band liegen, ist jede Runde anders.",
+      "Drehe das Band (vorn nehmen, hinten ablegen), bis die größte Zahl vorn liegt. Die Reihenfolge im Kreis bleibt dabei erhalten.",
     concept: "Schlange: Rotieren",
     difficulty: 4,
     setups: setups(
@@ -2990,7 +3068,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
     title: "Die größte Kiste im Stapel",
     subtitle: "Nur die oberste Kiste ist erreichbar",
     description:
-      "Auf Platz 0 liegt ein Stapel, Platz 1 ist ein leerer Stapelplatz. Finde die größte Zahl im Stapel und gib sie mit „gib … aus“ aus. Danach muss der Stapel auf Platz 0 wieder genau so liegen wie am Anfang. Die Höhe des Stapels ist jede Runde anders.",
+      "Finde die größte Zahl im Stapel auf Platz 0 und gib sie mit „gib … aus“ aus. Danach muss der Stapel dort wieder genauso liegen wie am Anfang.",
     concept: "Stapel: Suche mit Hilfsstapel",
     difficulty: 4,
     setups: setups(
@@ -3080,13 +3158,14 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
     subtitle: "Band und Stapel wie im Rangierbahnhof",
     role: "transfer",
     description:
-      "Die Kisten kommen am Band (Platz 0) in fester Reihenfolge an. Der Stapel bei Platz 1 ist das Abstellgleis. Stelle die Kisten ab Platz 2 in der Reihenfolge auf, die „nächste Eingabe“ als Liste liefert. Das Band und der Stapel dürfen dabei Kisten zwischenlagern. Die Hilfsfunktionen fahre_zu und bringe stehen im Editor. Die Wunschliste ist jede Runde anders.",
+      "Stelle die Kisten ab Platz 2 so auf, wie „nächste Eingabe“ sie als Liste nennt. Das Regal füllst du nur der Reihe nach, und was dort steht, bleibt stehen. Stapel (Platz 1) und Band dürfen zwischenlagern.",
     concept: "Band und Stapel zusammen einsetzen",
     difficulty: 4,
     setups: setups(
       {
         crates: [0, 0, 0, 0, 0, 0],
         stacks: [1],
+        fillInOrder: true,
         belt: { slot: 0, incoming: [1, 2, 3, 4], onBelt: 4 },
         inputs: [[2, 1, 4, 3]],
         target: [0, 0, 2, 1, 4, 3],
@@ -3096,6 +3175,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
       {
         crates: [0, 0, 0, 0, 0],
         stacks: [1],
+        fillInOrder: true,
         belt: { slot: 0, incoming: [3, 1, 2], onBelt: 3 },
         inputs: [[3, 2, 1]],
         target: [0, 0, 3, 2, 1],
@@ -3105,6 +3185,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
       {
         crates: [0, 0, 0, 0, 0, 0],
         stacks: [1],
+        fillInOrder: true,
         belt: { slot: 0, incoming: [4, 2, 1, 3], onBelt: 4 },
         inputs: [[1, 2, 4, 3]],
         target: [0, 0, 1, 2, 4, 3],
@@ -3140,7 +3221,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
       "def bringe(von, nach):\n    fahre_zu(von)\n    grab()\n    fahre_zu(nach)\n    drop()\n\n",
     hint: "Schau mit „Zahl auf Platz …“ auf die oberste Kiste des Abstellgleises.",
     tips: [
-      "Gehe die Wunschliste der Reihe nach durch. Für jede Zahl gibt es genau einen Weg ins Regal: über die Spitze des Stapels.",
+      "Gehe die Wunschliste der Reihe nach durch. Jede Zahl erreicht das Regal über den Stapel oder das Band.",
       "Liegt die gewünschte Kiste noch nicht oben auf dem Stapel, schiebe die vorderste Kiste vom Band auf den Stapel.",
       "Liegt sie oben, bringst du sie auf den nächsten freien Regalplatz ab Platz 2. Die Hilfsfunktionen fahre_zu und bringe(von, nach) stehen schon im Editor.",
     ],
@@ -3164,7 +3245,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
     subtitle: "Einfügen in der Mitte kostet Verschiebungen",
     role: "transfer",
     description:
-      "Das Regal ab Platz 1 ist aufsteigend sortiert, ganz rechts ist ein Platz frei. Auf dem Band (Platz 0) liegt eine neue Kiste. Füge sie an der richtigen Stelle ein, sodass die Reihe sortiert bleibt: Dafür müssen größere Kisten einen Platz nach rechts rücken. Gib mit „gib … aus“ aus, wie viele Kisten du verschoben hast. Regal und neue Kiste sind jede Runde anders.",
+      "Füge die Kiste vom Band (Platz 0) in die sortierte Reihe ab Platz 1 ein: Größere Kisten rücken einen Platz nach rechts. Gib aus, wie viele Kisten du verschoben hast.",
     concept: "Einfügen in eine Reihung und Verschiebeaufwand",
     difficulty: 5,
     setups: setups(
@@ -3241,7 +3322,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
     subtitle: "Klammerprüfung mit einem Stapel",
     role: "challenge",
     description:
-      "Auf dem Band liegen Klammerkisten: 1, 2 und 3 öffnen eine Klammer, 4, 5 und 6 schließen sie (4 schließt 1, 5 schließt 2, 6 schließt 3). Prüfe mit dem Stapel bei Platz 1, ob alle Klammern passen. Gib 1 aus, wenn ja, sonst 0. Platz 2 nimmt erledigte Paare auf. Der Arm startet über Platz 1. Die Kisten auf dem Band sind jede Runde anders.",
+      "Auf dem Band liegen Klammerkisten: 4 schließt 1, 5 schließt 2, 6 schließt 3. Prüfe mit dem Stapel bei Platz 1, ob alle passen, und gib 1 oder 0 aus. Platz 2 nimmt erledigte Paare auf.",
     concept: "Klammerprüfung mit Stapel",
     difficulty: 5,
     setups: setups(
@@ -3348,7 +3429,7 @@ const stapelUndBand = worldTasks("lager", "welt-lager-stapel", [
       "passt = 1\nwhile belt_length() > 0 and passt == 1:\n    arm_left()\n    grab()\n    arm_right()\n    if held_value() <= 3:\n        drop()\n    else:\n        if stack_top() == held_value() - 3:\n            arm_right()\n            drop()\n            arm_left()\n            grab()\n            arm_right()\n            drop()\n            arm_left()\n        else:\n            passt = 0\nif passt == 1 and stack_height() == 0:\n    write(1)\nelse:\n    write(0)\n",
     hint: "Öffnende Kisten wandern auf den Stapel. Eine schließende Kiste muss zur obersten Kiste passen.",
     tips: [
-      "Hole die vorderste Kiste vom Band und fahre mit ihr zum Stapel bei Platz 1. Dort entscheidest du mit „Zahl im Greifer“.",
+      "Der Arm startet über Platz 1. Hole die vorderste Kiste vom Band und fahre mit ihr zum Stapel bei Platz 1. Dort entscheidest du mit „Zahl im Greifer“.",
       "Öffnet die Kiste, kommt sie auf den Stapel. Schließt sie, muss „Oberste Zahl“ gleich „Zahl im Greifer“ − 3 sein.",
       "Bei einem Paar legst du beide Kisten auf Platz 2 ab. Passt es nicht, merkst du dir das in einer Variablen. Am Ende muss der Stapel leer sein.",
     ],
@@ -3415,14 +3496,17 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
         "Jeder Aufruf mit n > 0 fährt einen Platz und ruft sich mit n − 1 auf. Beim Basisfall n = 0 endet die Kette ohne Fahrt.",
       misconception: "Der Aufruf im Basisfall tut auch noch etwas",
     },
-    requirements: { recursive: true },
+    requirements: {
+      recursive: true,
+      commands: { repeat: 0, for: 0, while: 0 },
+    },
   },
   {
     id: "rek-summe",
     title: "Die Summe rekursiv",
     subtitle: "Eine Funktion ruft sich selbst auf",
     description:
-      "Gib die Summe aller Zahlen im Regal aus (leere Plätze zählen 0). Schreibe dazu eine rekursive Funktion summe(platz), die ihr Ergebnis mit „gib zurück“ liefert. Der Arm bleibt stehen, die Kamera liest mit „Zahl auf Platz …“. Beginne bei Platz 0. Das Regal ist jede Runde anders.",
+      "Gib die Summe aller Zahlen im Regal aus, die Kamera liest bei stehendem Arm. Schreibe dazu die rekursive Funktion summe(platz), die ihr Ergebnis mit „gib zurück“ liefert.",
     concept: "Rekursion mit Basisfall",
     difficulty: 1,
     setups: setups(
@@ -3486,14 +3570,20 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
         "Jeder Aufruf addiert erst, wenn der Aufruf für den nächsten Platz sein Ergebnis zurückgibt. Beim Basisfall stehen deshalb summe(0), summe(1) und summe(2) wartend übereinander. Danach werden sie von hinten nach vorn fertig: Platz 2 plus 0, dann Platz 1 plus dieses Ergebnis und so weiter.",
       misconception: "Ein Aufruf ist fertig, bevor der nächste beginnt",
     },
-    requirements: { recursive: true, extraRounds: 2, authoredCases: true },
+    requirements: {
+      recursive: true,
+      types: ["return"],
+      tragend: ["return"],
+      extraRounds: 2,
+      authoredCases: true,
+    },
   },
   {
     id: "rek-maximum",
     title: "Teile und herrsche im Regal",
     subtitle: "Das Maximum aus zwei Hälften",
     description:
-      "Finde die größte Zahl im Regal, ohne den Arm zu bewegen. Die Funktion groesstes(links, rechts) soll für einen Bereich von Plätzen die größte Zahl zurückgeben: Sie teilt den Bereich in der Mitte, fragt sich selbst für beide Hälften und nimmt die größere Antwort. Gib das Ergebnis für das ganze Regal aus. Der Ansatz im Editor stürzt noch ab. Das Regal ist jede Runde anders.",
+      "Gib die größte Zahl im Regal aus, ohne den Arm zu bewegen. groesstes(links, rechts) fragt sich selbst für beide Hälften und gibt die größere Antwort zurück. Dem Ansatz fehlt noch etwas.",
     concept: "Rekursion: Teilen und Zusammensetzen",
     difficulty: 2,
     setups: setups(
@@ -3560,14 +3650,20 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
       misconception:
         "Jeder rekursive Aufruf bearbeitet automatisch ein kleineres Problem",
     },
-    requirements: { recursive: true, extraRounds: 2, authoredCases: true },
+    requirements: {
+      recursive: true,
+      types: ["return"],
+      tragend: ["return"],
+      extraRounds: 2,
+      authoredCases: true,
+    },
   },
   {
     id: "rek-binaere-suche",
     title: "Binäre Suche rekursiv",
     subtitle: "Eine Funktion ruft sich selbst auf",
     description:
-      "Das Regal ist sortiert und die Blicke sind begrenzt. Schreibe eine rekursive Funktion suche(links, rechts, gesucht), die den Platz der gesuchten Zahl mit „gib zurück“ liefert, oder −1, wenn es sie nicht gibt. Gib das Ergebnis für das ganze Regal aus. Regal und gesuchte Zahl sind jede Runde anders.",
+      "Das Regal ist sortiert und die Blicke sind begrenzt. Schreibe die rekursive Funktion suche(links, rechts, gesucht), die den Platz mit „gib zurück“ liefert (−1, wenn die Zahl fehlt), und gib das Ergebnis aus.",
     concept: "Rekursion mit return",
     difficulty: 3,
     setups: setups(
@@ -3671,23 +3767,46 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
         "Jeder Aufruf macht das Problem kleiner. Der Basisfall ist die Stelle, an der das Problem so klein ist, dass die Funktion direkt antworten kann. Ohne ihn hört die Kette der Aufrufe nie auf.",
       misconception: "Rekursion endet von allein",
     },
-    requirements: { extraRounds: 3, authoredCases: true },
+    requirements: {
+      recursive: true,
+      types: ["return"],
+      tragend: ["return"],
+      extraRounds: 3,
+      authoredCases: true,
+    },
   },
   {
     id: "rek-hanoi",
     title: "Die Türme von Hanoi",
     subtitle: "Rekursion mit drei Stapeln",
     description:
-      "Auf Platz 0 liegt ein Turm aus drei Scheiben, unten die größte. Bringe den ganzen Turm auf Platz 2. Der Arm trägt immer nur eine Scheibe, und keine größere Scheibe darf auf eine kleinere. Platz 1 hilft beim Zwischenlagern. Die Hilfsfunktionen fahre_zu und bewege(von, nach) sind schon da.",
+      "Auf Platz 0 liegt ein Turm aus drei Scheiben. Bringe ihn auf Platz 2, ohne je eine größere Scheibe auf eine kleinere zu legen. Dein Programm muss für jede Turmhöhe stimmen.",
     concept: "Rekursion: Hanoi",
     difficulty: 3,
-    setups: setups({
-      crates: [0, 0, 0],
-      stacks: [0, 1, 2],
-      stackCrates: { 0: [3, 2, 1] },
-      noBiggerOnSmaller: true,
-      targetStacks: { 2: [3, 2, 1] },
-    }),
+    setups: setups(
+      {
+        crates: [0, 0, 0],
+        stacks: [0, 1, 2],
+        stackCrates: { 0: [3, 2, 1] },
+        noBiggerOnSmaller: true,
+        targetStacks: { 2: [3, 2, 1] },
+      },
+      {
+        crates: [0, 0, 0],
+        stacks: [0, 1, 2],
+        stackCrates: { 0: [2, 1] },
+        noBiggerOnSmaller: true,
+        targetStacks: { 2: [2, 1] },
+      },
+      {
+        crates: [0, 0, 0],
+        stacks: [0, 1, 2],
+        stackCrates: { 0: [4, 3, 2, 1] },
+        noBiggerOnSmaller: true,
+        targetStacks: { 2: [4, 3, 2, 1] },
+      },
+    ),
+    caseNames: ["Drei Scheiben", "Zwei Scheiben", "Vier Scheiben"],
     available: [
       ...movement,
       "armPosition",
@@ -3723,14 +3842,14 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
         "Die größte Scheibe zieht genau einmal, in der Mitte der Lösung, die zweitgrößte zweimal, die drittgrößte viermal und so weiter. Die kleinste zieht deshalb in jedem zweiten Zug.",
       misconception: "Jede Scheibe wird gleich oft bewegt",
     },
-    requirements: { recursive: true },
+    requirements: { recursive: true, authoredCases: true },
   },
   {
     id: "rek-hanoi-zuege",
     title: "Wie viele Züge braucht der Turm?",
     subtitle: "Rekursion mit Rückgabewert",
     description:
-      "Auf Platz 0 liegt ein Turm aus Scheiben, unten die größte. Der Arm bewegt nichts. Berechne mit einer rekursiven Funktion zuege(n), wie viele Züge das Umsetzen eines Turms aus n Scheiben nach den Hanoi-Regeln (eine Scheibe pro Zug, nie eine größere auf eine kleinere) mindestens braucht, und gib die Zahl für den Turm auf Platz 0 aus. Die Höhe des Turms liefert „Kisten auf dem Stapel“.",
+      "Auf Platz 0 liegt ein Hanoi-Turm, der Arm bewegt nichts. Berechne mit einer rekursiven Funktion zuege(n), wie viele Züge es mindestens braucht, wenn nie eine größere auf eine kleinere Scheibe darf, und gib die Zahl aus.",
     concept: "Rekursion: Hanoi-Aufwand",
     difficulty: 4,
     setups: setups({
@@ -3771,14 +3890,14 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
         "Es gilt z(1) = 1, z(2) = 3, z(3) = 7 und z(4) = 2 · 7 + 1 = 15. Mit jeder Scheibe mehr verdoppelt sich der Aufwand.",
       misconception: "Der Aufwand wächst nur linear mit der Zahl der Scheiben",
     },
-    requirements: { recursive: true },
+    requirements: { recursive: true, types: ["return"], tragend: ["return"] },
   },
   {
     id: "rek-umdrehen",
     title: "Das Regal rekursiv spiegeln",
     subtitle: "Außen tauschen, innen weitermachen",
     description:
-      "Spiegle das Regal: Die erste Kiste tauscht mit der letzten, die zweite mit der vorletzten und so weiter. Alle Plätze sind belegt. Schreibe dazu die rekursive Funktion umdrehen(links, rechts) für den Bereich von Platz links bis Platz rechts. Hilfsfunktionen fahre_zu und tausche(a, b) stehen im Editor. Der Greifer darf nur so oft zugreifen, wie es Paare gibt. Das Regal ist jede Runde anders lang.",
+      "Spiegle das Regal mit der rekursiven Funktion umdrehen(links, rechts). Die Hilfsfunktionen fahre_zu und tausche(a, b) stehen im Editor. Der Greifer darf nur so oft zugreifen, wie es Paare gibt.",
     concept: "Rekursion: Bereich schrumpft",
     difficulty: 4,
     setups: setups(
@@ -3856,46 +3975,16 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     title: "Mergesort mit Hilfsregal",
     subtitle: "Teilen, sortieren, zusammenführen",
     description:
-      "Hinter dem Regal steht ein gleich großes Hilfsregal („Arm zum Hilfsregal“ und „Arm zum Regal“ wechseln die Reihe, „Zahl hinten auf Platz …“ liest hinten). Sortiere rekursiv: Teile den Bereich in zwei Hälften, sortiere beide ebenso und führe sie zusammen. Die Funktion zusammenfuehren(links, mitte, rechts) ist schon fertig. Schreibe sortiere(links, rechts). Die Reihe ist jede Runde anders.",
+      "Sortiere rekursiv mit Mergesort und dem Hilfsregal: Schreibe sortiere(links, rechts), die Funktion zusammenfuehren ist schon fertig. „Arm zum Hilfsregal“ und „Arm zum Regal“ wechseln die Reihe.",
     concept: "Mergesort",
     difficulty: 5,
-    setups: setups(
-      {
-        crates: [5, 2, 8, 1],
-        auxSlots: 4,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [4, 3, 2, 1],
-        auxSlots: 4,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [3, 6, 1, 5, 2, 4],
-        auxSlots: 6,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [2, 1],
-        auxSlots: 2,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [3, 1, 3, 1, 2],
-        auxSlots: 5,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [1, 2, 3, 4],
-        auxSlots: 4,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
+    setups: mergeRows(
+      [5, 2, 8, 1, 4],
+      [4, 3, 2, 1],
+      [3, 6, 1, 5, 2, 4],
+      [2, 1],
+      [3, 1, 3, 1, 2],
+      [1, 2, 3, 4],
     ),
     caseNames: [
       "Gemischte Reihe",
@@ -3953,14 +4042,16 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     subtitle: "Pivot wählen, aufteilen, wiederholen",
     role: "transfer",
     description:
-      "Nimm die letzte Kiste des Bereichs als Pivot. Tausche alle kleineren Kisten nach vorn, setze den Pivot dazwischen und sortiere beide Seiten mit demselben Verfahren. Schreibe quicksort(links, rechts). Die Hilfsfunktionen fahre_zu und tausche(a, b) sind schon da. Der Greifer darf nur begrenzt oft greifen, tauschen und absetzen. Die Reihe ist jede Runde anders.",
+      "Nimm die letzte Kiste als Pivot: alle kleineren davor, den Pivot auf seinen Endplatz, dann beide Seiten genauso. Schreibe quicksort(links, rechts). Der Greifer darf nur begrenzt oft zugreifen.",
     concept: "Quicksort",
     difficulty: 5,
     setups: setups(
       {
-        crates: [4, 7, 1, 6, 3, 5],
+        crates: [6, 2, 7, 1, 5, 3, 4],
         sorted: true,
-        maxHandling: quicksortHandling([4, 7, 1, 6, 3, 5]) + QUICKSORT_SLACK,
+        pivotFirst: true,
+        maxHandling:
+          quicksortHandling([6, 2, 7, 1, 5, 3, 4]) + QUICKSORT_SLACK,
         ...rnd("quicksort", 5, 7),
       },
       {
@@ -4028,17 +4119,36 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     subtitle: "Anderes Ziel, gleiche Idee",
     role: "transfer",
     description:
-      "Diesmal soll der Turm von Platz 0 auf Platz 1 ziehen, Platz 2 hilft beim Zwischenlagern. Der Turm hat drei Scheiben. Führe Buch über jeden Zug: Gib vor jedem Zug erst den Platz aus, von dem die Scheibe kommt, und dann den Platz, auf den sie geht. Die Hilfsfunktionen fahre_zu und bewege(von, nach) stehen im Editor, die Rekursion schreibst du selbst.",
+      "Bringe den Turm von Platz 0 auf Platz 1, Platz 2 hilft. Gib vor jedem Zug erst den Startplatz, dann den Zielplatz der Scheibe aus. Dein Programm muss für jede Turmhöhe stimmen.",
     concept: "Rekursion übertragen: Hanoi mit anderem Ziel",
     difficulty: 5,
-    setups: setups({
-      crates: [0, 0, 0],
-      stacks: [0, 1, 2],
-      stackCrates: { 0: [3, 2, 1] },
-      noBiggerOnSmaller: true,
-      targetStacks: { 1: [3, 2, 1] },
-      answer: "hanoiLog",
-    }),
+    setups: setups(
+      {
+        crates: [0, 0, 0],
+        stacks: [0, 1, 2],
+        stackCrates: { 0: [3, 2, 1] },
+        noBiggerOnSmaller: true,
+        targetStacks: { 1: [3, 2, 1] },
+        answer: "hanoiLog",
+      },
+      {
+        crates: [0, 0, 0],
+        stacks: [0, 1, 2],
+        stackCrates: { 0: [2, 1] },
+        noBiggerOnSmaller: true,
+        targetStacks: { 1: [2, 1] },
+        answer: "hanoiLog",
+      },
+      {
+        crates: [0, 0, 0],
+        stacks: [0, 1, 2],
+        stackCrates: { 0: [4, 3, 2, 1] },
+        noBiggerOnSmaller: true,
+        targetStacks: { 1: [4, 3, 2, 1] },
+        answer: "hanoiLog",
+      },
+    ),
+    caseNames: ["Drei Scheiben", "Zwei Scheiben", "Vier Scheiben"],
     available: [
       ...movement,
       "armPosition",
@@ -4076,7 +4186,7 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
         "Die kleine Scheibe muss den Platz räumen, auf dem die große landet, und geht deshalb zuerst auf den Hilfsplatz 2. Dann zieht die große von 0 nach 1, und die kleine folgt von 2 nach 1.",
       misconception: "Die kleinste Scheibe kann gleich auf das Ziel",
     },
-    requirements: { recursive: true },
+    requirements: { recursive: true, authoredCases: true },
   },
   {
     id: "rek-merge-selbst",
@@ -4084,46 +4194,16 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     subtitle: "Zwei sortierte Hälften mischen",
     role: "challenge",
     description:
-      "Die Funktion sortiere(links, rechts) aus der Mergesort-Aufgabe steht im Editor, nur das Zusammenführen fehlt. Schreibe zusammenfuehren(links, mitte, rechts): Die Plätze von links bis mitte und von mitte + 1 bis rechts sind sortiert. Kopiere den Bereich ins Hilfsregal, lies dort immer die kleinere der beiden vordersten Kisten und lege sie der Reihe nach vorn ab. Die Reihe ist jede Runde anders.",
+      "Schreibe zusammenfuehren(links, mitte, rechts): Kopiere den Bereich ins Hilfsregal und lege immer die kleinere der beiden vordersten Kisten vorn ab. Die Blicke ins Hilfsregal sind begrenzt.",
     concept: "Mergesort: Zusammenführen",
     difficulty: 5,
-    setups: setups(
-      {
-        crates: [5, 2, 8, 1],
-        auxSlots: 4,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [4, 3, 2, 1],
-        auxSlots: 4,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [3, 6, 1, 5, 2, 4],
-        auxSlots: 6,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [2, 1],
-        auxSlots: 2,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [3, 1, 3, 1, 2],
-        auxSlots: 5,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
-      {
-        crates: [1, 2, 3, 4],
-        auxSlots: 4,
-        sorted: true,
-        ...rnd("mergesort", 4, 6),
-      },
+    setups: mergeRows(
+      [5, 2, 8, 1, 4],
+      [4, 3, 2, 1],
+      [3, 6, 1, 5, 2, 4],
+      [2, 1],
+      [3, 1, 3, 1, 2],
+      [1, 2, 3, 4],
     ),
     caseNames: [
       "Gemischte Reihe",
@@ -4162,7 +4242,7 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     tips: [
       "Das Zusammenführen überschreibt Plätze. Damit keine Kiste verloren geht, kommen zuerst alle Kisten des Bereichs ins Hilfsregal.",
       "Zwei Zähler laufen durch die beiden Hälften im Hilfsregal. Die kleinere vordere Kiste wandert auf den nächsten freien Platz im Regal, danach rückt ihr Zähler weiter.",
-      "Ist eine Hälfte aufgebraucht, kommen die übrigen Kisten der anderen dran. Vergleiche mit „Zahl hinten auf Platz …“ und wechsle mit „Arm zum Hilfsregal“ und „Arm zum Regal“ zwischen den Reihen.",
+      "Ist eine Hälfte aufgebraucht, kommen die übrigen Kisten der anderen dran. Vergleiche mit „Zahl hinten auf Platz …“ immer nur die beiden vordersten Kisten, sonst reichen die Blicke nicht.",
     ],
     check: {
       prompt:
@@ -4188,7 +4268,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     title: "Die Wurzel und ihre Kinder",
     subtitle: "Knoten im Turm ansehen",
     description:
-      "Im Turm liegen die Kisten wie in einem Baum: oben die Wurzel, darunter links und rechts je ein Kind. Fahre mit „In den Turm einfahren“ an die Wurzel. Gib mit „gib … aus“ die Zahl der Wurzel aus, danach die Zahl ihres linken Kindes und die ihres rechten Kindes. Fehlt ein Kind, gib 0 aus. Am Ende verlässt der Greifer den Turm wieder. Der Turm ist jede Runde anders gefüllt.",
+      "Fahre in den Turm und gib die Zahl der Wurzel aus, dann die des linken und des rechten Kindes (fehlt eines, gib 0 aus). Fahre nur zu belegten Kindern und verlasse am Ende den Turm.",
     concept: "Baum: Wurzel, Kinder, Knoten",
     difficulty: 1,
     setups: setups(
@@ -4196,24 +4276,28 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
         crates: [0],
         tower: { depth: 3, values: [4, 2, 6, 1, 3, 5, 7] },
         answer: "rootInfo",
+        occupiedOnly: true,
         ...rnd("tree", 4, 7, [1, 30]),
       },
       {
         crates: [0],
         tower: { depth: 3, values: [5, 0, 9, 0, 0, 7, 12] },
         answer: "rootInfo",
+        occupiedOnly: true,
         ...rnd("tree", 4, 7, [1, 30]),
       },
       {
         crates: [0],
         tower: { depth: 3, values: [5, 3, 0, 1, 4, 0, 0] },
         answer: "rootInfo",
+        occupiedOnly: true,
         ...rnd("tree", 4, 7, [1, 30]),
       },
       {
         crates: [0],
         tower: { depth: 3, values: [8, 0, 0, 0, 0, 0, 0] },
         answer: "rootInfo",
+        occupiedOnly: true,
         ...rnd("tree", 4, 7, [1, 30]),
       },
     ),
@@ -4260,7 +4344,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     title: "Die kleinste Kiste im Turm",
     subtitle: "Immer nach links",
     description:
-      "Der Turm ist ein Suchbaum: Links von einem Knoten liegen nur kleinere Zahlen, rechts nur größere. Finde die kleinste Zahl im Turm und gib sie mit „gib … aus“ aus. Du darfst dir nur so viele Knoten ansehen, wie der Turm Ebenen hat. Am Ende verlässt der Greifer den Turm. Der Turm ist jede Runde anders gefüllt.",
+      "Im Suchbaum liegen links kleinere, rechts größere Zahlen. Gib die kleinste Zahl im Turm aus und verlasse ihn. Du darfst nur so viele Knoten ansehen, wie der Turm Ebenen hat.",
     concept: "Suchbaum: Minimum",
     difficulty: 2,
     setups: setups(
@@ -4323,7 +4407,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     title: "Kisten in den Turm",
     subtitle: "Einfügen in einen Suchbaum",
     description:
-      "Der Turm ist ein Suchbaum: Links von einer Kiste stehen kleinere Zahlen, rechts alle anderen, auch gleiche. Ein freier Knoten zeigt die Zahl 0. Nimm alle Kisten vom Band, und lege jede an ihren Platz im Turm, von der Wurzel aus nach unten. Der Arm bleibt dabei über dem Band. Die Schleife über das Band steht schon im Editor, du schreibst nur den Abstieg im Turm. Die Kisten sind jede Runde andere.",
+      "Lege jede Kiste vom Band in den Suchbaum: kleinere Zahlen nach links, alle anderen nach rechts. Ein freier Knoten zeigt die Zahl 0. Die Schleife über das Band steht schon da.",
     concept: "Einfügen in einen binären Suchbaum",
     difficulty: 2,
     setups: setups(
@@ -4401,7 +4485,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     title: "Ist die Kiste im Turm?",
     subtitle: "Suchen mit einem Vergleich pro Ebene",
     description:
-      "Im Turm liegen schon Kisten als Suchbaum. Finde mit „nächste Eingabe“ heraus, welche Zahl gesucht wird, und gib 1 aus, wenn sie im Turm liegt, sonst 0. Du darfst nur so viele Knoten ansehen, wie der Turm Ebenen hat. Folge immer nur einem Ast. Turm und gesuchte Zahl sind jede Runde anders.",
+      "Gib 1 aus, wenn die Zahl aus „nächste Eingabe“ im Suchbaum liegt, sonst 0. Sieh dir höchstens einen Knoten je Ebene an. Unter der letzten Ebene gibt es keine Knoten: Prüfe vor jeder Fahrt, ob es ein Kind gibt.",
     concept: "Suche im binären Suchbaum",
     difficulty: 3,
     setups: setups(
@@ -4544,7 +4628,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     title: "Sortiert ausgeben",
     subtitle: "Inorder-Traversierung",
     description:
-      "Der Turm ist ein Suchbaum. Gib alle Kisten aus, und zwar aufsteigend sortiert. Besuche dazu zuerst den linken Ast, dann den Knoten selbst, dann den rechten Ast. Eine Funktion, die sich für jeden Ast selbst aufruft, genügt. Der Turm ist jede Runde anders gefüllt.",
+      "Gib alle Kisten des Suchbaums aufsteigend aus: erst den linken Ast, dann den Knoten, dann den rechten Ast. Schreibe dazu eine Funktion, die sich für jeden Ast selbst aufruft.",
     concept: "Inorder-Traversierung (rekursiv)",
     difficulty: 4,
     setups: setups(
@@ -4592,6 +4676,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
         "Im Suchbaum ist alles links vom Knoten kleiner und alles rechts größer. Wer erst links, dann den Knoten, dann rechts ausgibt, gibt jede Zahl nach allen kleineren aus.",
       misconception: "Die Ausgabe eines Baums ist immer zufällig",
     },
+    maxBlocks: 30,
     requirements: { recursive: true },
   },
   {
@@ -4599,7 +4684,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     title: "Preorder und Postorder",
     subtitle: "Traversierungen vergleichen",
     description:
-      "Gib zuerst alle Kisten in Preorder aus (erst der Knoten, dann linker Ast, dann rechter Ast) und danach alle Kisten in Postorder (erst linker Ast, dann rechter Ast, dann der Knoten). Die Ausgabe besteht also aus zwei Teilen hintereinander. Der Turm ist jede Runde anders gefüllt.",
+      "Gib alle Kisten erst in Preorder aus (Knoten, links, rechts) und danach alle noch einmal in Postorder (links, rechts, Knoten).",
     concept: "Preorder und Postorder",
     difficulty: 4,
     setups: setups(
@@ -4646,6 +4731,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
         "Preorder besucht den Knoten vor seinen Ästen, Postorder danach. Die Wurzel ist der Knoten über allen anderen, deshalb steht sie am Anfang der einen und am Ende der anderen Ausgabe.",
       misconception: "Alle Traversierungen beginnen mit derselben Kiste",
     },
+    maxBlocks: 45,
     requirements: { recursive: true },
   },
   {
@@ -4653,7 +4739,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     title: "Wie hoch ist der Turm?",
     subtitle: "Die Höhe rekursiv bestimmen",
     description:
-      "Der Turm ist gefüllt. Seine Höhe ist die Zahl der Ebenen auf dem längsten Weg von der Wurzel nach unten (nur die Wurzel: Höhe 1). Die Kamera liest mit „Zahl in Knoten …“ (Wurzel: Knoten 0, Kinder von i: 2 · i + 1 und 2 · i + 2, leer: 0). Schreibe hoehe(knoten) rekursiv und gib die Höhe des ganzen Turms aus. Der Turm ist jede Runde anders.",
+      "Die Höhe ist die Zahl der Ebenen auf dem längsten Weg nach unten. Schreibe hoehe(knoten) rekursiv mit „Zahl in Knoten …“ (Kinder von i: 2 · i + 1 und 2 · i + 2, leer: 0) und gib die Höhe des Turms aus.",
     concept: "Baum: Höhe rekursiv",
     difficulty: 4,
     setups: setups(
@@ -4742,7 +4828,13 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
         "Höhe 3 heißt drei Ebenen. Eine Kette hat nur 3 Kisten, ein voller Turm 1 + 2 + 4 = 7. Die Höhe sagt nicht, wie viele Kisten im Turm liegen.",
       misconception: "Höhe und Zahl der Kisten sind dasselbe",
     },
-    requirements: { recursive: true, extraRounds: 2, authoredCases: true },
+    requirements: {
+      recursive: true,
+      types: ["return"],
+      tragend: ["return"],
+      extraRounds: 2,
+      authoredCases: true,
+    },
   },
   {
     id: "baum-suchweg",
@@ -4750,7 +4842,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     subtitle: "Der Aufwand im Suchbaum",
     role: "transfer",
     description:
-      "Im Turm liegen Kisten als Suchbaum. Suche die Zahl aus „nächste Eingabe“ und gib aus, wie viele Knoten du besucht hast, bis du sie gefunden hast oder klar war, dass sie fehlt. Der Knoten, an dem die Suche endet, zählt mit. Mehr Knoten, als der Turm Ebenen hat, kannst du nie brauchen. Turm und gesuchte Zahl sind jede Runde anders.",
+      "Suche die Zahl aus „nächste Eingabe“ und gib aus, wie viele Knoten du besucht hast (den letzten mitgezählt). Unter der letzten Ebene gibt es keine Knoten: Prüfe vor jeder Fahrt, ob es ein Kind gibt.",
     concept: "Aufwand der Suche im Baum",
     difficulty: 4,
     setups: setups(
@@ -4859,7 +4951,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     subtitle: "Ein Knoten ohne Kinder",
     role: "transfer",
     description:
-      "Ein Blatt ist ein Knoten mit einer Kiste, unter dem keine weitere Kiste liegt. Zähle mit einer rekursiven Funktion blaetter(knoten) alle Blätter des gefüllten Turms und gib die Anzahl aus. Die Kamera liest mit „Zahl in Knoten …“ den Knoten (Wurzel: Knoten 0, Kinder von i: 2 · i + 1 und 2 · i + 2, leer: 0). Der Turm ist jede Runde anders.",
+      "Ein Blatt ist ein belegter Knoten ohne Kisten darunter. Zähle die Blätter mit der rekursiven Funktion blaetter(knoten) und „Zahl in Knoten …“ (Kinder von i: 2 · i + 1 und 2 · i + 2, leer: 0).",
     concept: "Baum: Blätter zählen",
     difficulty: 5,
     setups: setups(
@@ -4951,7 +5043,13 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
         "Ein Blatt hat keine Kinder. In der Kette besitzt jede Kiste außer der untersten ein Kind. Ein schiefer Turm ist deshalb hoch und hat nur ein Blatt.",
       misconception: "Jeder Knoten eines schiefen Baums ist ein Blatt",
     },
-    requirements: { recursive: true, extraRounds: 2, authoredCases: true },
+    requirements: {
+      recursive: true,
+      types: ["return"],
+      tragend: ["return"],
+      extraRounds: 2,
+      authoredCases: true,
+    },
   },
   {
     id: "baum-entartet",
@@ -4959,7 +5057,7 @@ const sortierturm = worldTasks("lager", "welt-lager-baum", [
     subtitle: "Vorsortierte Eingabe und die Höhe des Baums",
     role: "challenge",
     description:
-      "Diesmal kommen die Kisten meist sortiert auf dem Band an. Füge sie wie zuvor in den Turm ein. Was fällt am Turm auf? Messe danach die Höhe des Turms: Zähle, wie viele Ebenen belegt sind (nicht, wie viele Kisten es sind), und gib die Zahl mit „gib … aus“ aus. Wie viele Kisten kommen, ist jede Runde anders.",
+      "Die Kisten kommen meist sortiert an: Füge sie wie gewohnt in den Turm ein. Gib danach die Höhe des Turms aus, also wie viele Ebenen belegt sind. Was fällt dir auf?",
     concept: "Entarteter Baum und Höhe",
     difficulty: 5,
     setups: setups(

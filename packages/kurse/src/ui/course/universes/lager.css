@@ -89,3 +89,20 @@
 .lager-node.is-arm {
   box-shadow: 0 0 0 3px #f1c45f;
 }
+/* Schon angesehene Plätze (Kamera). */
+.lager-2d .lager-slot.is-seen {
+  outline: 3px solid #d9700f;
+  outline-offset: -1px;
+  border-radius: 6px;
+}
+.lager-node.is-seen {
+  outline: 3px solid #d9700f;
+  outline-offset: 2px;
+}
+/* Die Zähler brechen um, statt unter die Knöpfe oben rechts zu laufen. */
+.st-stage--lager .world-stats {
+  max-width: calc(100% - 108px);
+}
+.st-stage--lager:has(.world-actions > * + *) .world-stats {
+  max-width: calc(100% - 184px);
+}

@@ -150,7 +150,7 @@ const worldChapters: Omit<Chapter, "number">[] = [
     universe: "lager",
     title: "Der Sortierturm",
     description:
-      "Kisten rollen durch einen Turm aus Weichen: Einfügen, Suchen und Traversieren im binären Suchbaum.",
+      "Der Turm ist ein Baum aus Knoten: Kisten einfügen, suchen und in verschiedenen Reihenfolgen ausgeben.",
     concepts: ["Binärbaum", "Suchbaum", "Inorder", "Preorder", "Postorder"],
   },
   {

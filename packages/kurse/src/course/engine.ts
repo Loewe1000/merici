@@ -1986,13 +1986,17 @@ function* execution(
   let callProofs = 0;
   /** > 0 while a function runs inside an expression: no world effects allowed. */
   let pureDepth = 0;
-  const worldQuery = (name: string, args: Value[]): Value => {
+  const worldQuery = (
+    name: string,
+    args: Value[],
+    world = state.universe,
+  ): Value => {
     if (!universe)
       throw new ProgramValidationError(
         "Diese Welt hat keine Sensoren.",
         "universe",
       );
-    return universe.ask(state.universe, name, args, task.universeSetup);
+    return universe.ask(world, name, args, task.universeSetup);
   };
   let symbols = new Map<string, ControlProof>(
     Object.entries(task.initialVariables ?? {}).map(([name, value]) => [
@@ -2075,11 +2079,14 @@ function* execution(
         id: `query:${value.name}:${JSON.stringify(state.universe)}:${JSON.stringify(value.args)}`,
         value: (() => {
           try {
+            // A proof only reads: it runs on a copy, so that looks are not counted
+            // for operands which the program itself never evaluates.
             return worldQuery(
               value.name,
               value.args.map((item) =>
                 proofValue(proof(item, cursor, bindings)),
               ),
+              structuredClone(state.universe),
             );
           } catch {
             return 0;
@@ -4091,6 +4098,19 @@ function tragendProblems(
   };
   const carries = (node: Instruction): boolean => {
     if (solves(withoutInstruction(program, node))) return false;
+    // A returned value must matter, not merely exist: a dummy `x = f(1)` breaks
+    // without its return, but not when the returned number changes.
+    if (node.type === "return" && node.value !== undefined) {
+      const shifted = mapInstruction(program, node, (back) =>
+        back.type === "return" && back.value !== undefined
+          ? {
+              ...back,
+              value: { kind: "binary", op: "+", left: back.value, right: 1 },
+            }
+          : back,
+      );
+      if (solves(shifted)) return false;
+    }
     if (node.type === "for" && node.name && node.name !== "_") {
       const blind = mapInstruction(program, node, (loop) =>
         loop.type === "for"

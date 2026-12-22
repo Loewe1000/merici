@@ -45,7 +45,12 @@ export default function LagerView({
       return () => onReady?.(false);
     }
     setFallback(false);
-    const scene = new LagerScene(stage, setup, initial);
+    const scene = new LagerScene(
+      stage,
+      setup,
+      initial,
+      task.available.includes("nodeAt"),
+    );
     world.current = scene;
     shown.current = null;
     onReady?.(true);
@@ -115,6 +120,7 @@ function label(state: LagerState) {
 
 function Lager2D({ state, setup }: { state: LagerState; setup: LagerSetup }) {
   const layout = layoutFor(setup, state);
+  const seen = new Set(state.seen ?? []);
   const max = layout.maxValue;
   const crate = (value: number, key: string | number, tag?: number) => (
     <span
@@ -157,7 +163,7 @@ function Lager2D({ state, setup }: { state: LagerState; setup: LagerSetup }) {
       return (
         <div
           key={i}
-          className={`lager-slot ${here ? "is-arm" : ""} ${state.belt?.slot === i ? "lager-slot-belt" : ""}`}
+          className={`lager-slot ${here ? "is-arm" : ""} ${state.belt?.slot === i ? "lager-slot-belt" : ""} ${seen.has(`${back ? "a" : "f"}${i}`) ? "is-seen" : ""}`}
         >
           {here && <span className="lager-held">{state.held || "–"}</span>}
           <div
@@ -190,7 +196,7 @@ function Lager2D({ state, setup }: { state: LagerState; setup: LagerSetup }) {
               {nodes.map((i) => (
                 <span
                   key={i}
-                  className={`lager-node ${state.tower!.at === i ? "is-arm" : ""} ${state.tower!.nodes[i] ? "is-full" : ""}`}
+                  className={`lager-node ${state.tower!.at === i ? "is-arm" : ""} ${state.tower!.nodes[i] ? "is-full" : ""} ${seen.has(`n${i}`) ? "is-seen" : ""}`}
                   style={
                     state.tower!.nodes[i]
                       ? { background: crateColour(state.tower!.nodes[i], max) }

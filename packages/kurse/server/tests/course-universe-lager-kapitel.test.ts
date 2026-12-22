@@ -270,7 +270,7 @@ test("lager-kapitel: die Erwartungswerte stimmen mit einer unabhängigen Rechnun
     q("firstPosition", { crates: [1, 2, 2, 2], inputs: [2] }),
     [1],
   );
-  assert.deepEqual(q("bubbleEnds", { crates: [5, 3, 8, 1] }), [8, 5, 3]);
+  assert.deepEqual(q("bubbleEnds", { crates: [5, 3, 8, 1] }), [8, 3, 5, 3, 3, 1]);
   assert.deepEqual(q("pairs", { crates: [1, 2, 3, 4, 5] }), [10]);
   assert.deepEqual(q("inversions", { crates: [3, 1, 2] }), [2]);
   assert.deepEqual(q("popOrder", { stackCrates: { 0: [6, 2, 9] } }), [9, 2, 6]);

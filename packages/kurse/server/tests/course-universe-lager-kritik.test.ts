@@ -11,7 +11,6 @@ import { instantiateWorld } from "../../src/course/worldVariants.ts";
 import { lagerTasks } from "../../src/course/universes/lagerTasks.ts";
 import {
   QUICKSORT_SLACK,
-  inversionHandling,
   lager,
   quicksortHandling,
   type LagerSetup,
@@ -185,7 +184,7 @@ test("lager-kritik: die richtige Option ist in höchstens 40 % der Lager-Aufgabe
 
 // ------------------------------------------------------------- Budgets
 
-test("lager-kritik: Quicksort hat ein Handgriff-Budget, Bubblesort scheitert in jeder Runde", () => {
+test("lager-kritik: Quicksort hat ein Handgriff-Budget und muss partitionieren, Bubblesort scheitert in jeder Runde", () => {
   const bubble = solutionOf("lager-sortieren");
   const all = rounds("rek-quicksort");
   const authored = task("rek-quicksort").cases!.length;
@@ -202,17 +201,13 @@ test("lager-kritik: Quicksort hat ein Handgriff-Budget, Bubblesort scheitert in 
       "success",
       JSON.stringify(setup.crates),
     );
-    // In den Zufallsrunden überschreitet das Bubblesort-Programm es. Sonderfälle (schon sortiert, gleiche Zahlen) prüfen andere Fehler.
+    // In den Zufallsrunden scheitert das Bubblesort-Programm. Sonderfälle (schon sortiert, gleiche Zahlen) prüfen andere Fehler.
     if (index < authored) continue;
-    assert.ok(
-      inversionHandling(setup.crates) > setup.maxHandling,
-      JSON.stringify(setup.crates),
-    );
     const result = evaluateProgram(round, bubble);
     assert.equal(result.status, "error", JSON.stringify(setup.crates));
     assert.match(
       result.message,
-      /Erlaubt sind \d+/,
+      /Erlaubt sind \d+|kein Quicksort|selbst aufrufen/,
       JSON.stringify(setup.crates),
     );
   }
@@ -239,7 +234,10 @@ test("lager-kritik: Insertion Sort hat ein Fahrweg-Budget, Bubblesort scheitert 
   const all = rounds("lager-insertionsort");
   const bubbles = [
     solutionOf("lager-sortieren"),
-    solutionOf("lager-bubblesort-frueh-fertig"),
+    // Ohne die Meldung am Ende, die dieses Level nicht kennt.
+    solutionOf("lager-bubblesort-frueh-fertig").filter(
+      (node) => node.type !== "write",
+    ),
   ];
   for (const [index, round] of all.entries()) {
     const setup = setupOf(round);
@@ -270,13 +268,9 @@ test("lager-kritik: Insertion Sort hat ein Fahrweg-Budget, Bubblesort scheitert 
   }
 });
 
-test("lager-kritik: das stabile Selection-Sort-Programm ist vorgegeben und das Verfahren lässt sich nicht wechseln", () => {
+test("lager-kritik: das stabile Selection-Sort-Programm ist vorgegeben und die Kennungen werden erklärt", () => {
   const t = task("lager-stabil-sortieren");
-  assert.match(t.description, /Die Kennungen kommen durcheinander/);
-  assert.match(
-    t.description,
-    /ohne zu einem anderen Sortierverfahren zu wechseln/,
-  );
+  assert.match(t.description, /Mache Selection Sort stabil/);
   assert.ok(t.starter.length > 0);
   const bubble = solutionOf("lager-sortieren");
   for (const round of rounds("lager-stabil-sortieren")) {

@@ -95,7 +95,7 @@ test("lager-runde2: Mergesort und Quicksort verlangen Rekursion, Selection Sort 
     assert.equal(t.requirements?.recursive, true, id);
     assert.equal(failures(id, fahre + tausche + selection), WORLDS, id);
     const result = evaluateProgram(gradedRound(t, 3), fromCode(fahre + tausche + selection, "python", t));
-    assert.match(result.message, /selbst auf/, id);
+    assert.match(result.message, /selbst auf|nicht getauscht|kein Quicksort/, id);
     referencePasses(id);
   }
 });
@@ -105,12 +105,16 @@ test("lager-runde2: Inorder, Preorder und Postorder verlangen Rekursion, eine Ke
   const prepost = `${unrolled("pre")}`.replace(/l(\d)/g, "p$1") + `${unrolled("post")}`.replace(/l(\d)/g, "q$1") + "tower_enter()\np1()\nq1()\ntower_exit()\n";
   assert.equal(task("baum-inorder").requirements?.recursive, true);
   assert.equal(task("baum-pre-post").requirements?.recursive, true);
-  assert.equal(failures("baum-inorder", inorder), WORLDS);
-  assert.equal(failures("baum-pre-post", prepost), WORLDS);
-  // Ohne die Rekursionspflicht würde die Kette die Welt lösen: nur die Pflicht lehnt sie ab.
+  // Die ausgeschriebene Kette passt nicht in den Blockdeckel.
+  for (const [id, chain] of [["baum-inorder", inorder], ["baum-pre-post", prepost]] as const)
+    assert.throws(() => fromCode(chain, "python", task(id)), /höchstens (30|45) sind erlaubt/, id);
+  // Auch ohne Deckel lehnt die Rekursionspflicht sie ab: nur sie, denn ohne sie löst die Kette die Welt.
   const t = task("baum-inorder");
-  const lax = { ...gradedRound(t, 1), requirements: undefined } as Task;
-  assert.equal(evaluateProgram(lax, fromCode(inorder, "python", t)).status, "success");
+  const open = { ...t, maxBlocks: undefined } as Task;
+  const chain = fromCode(inorder, "python", open);
+  assert.equal(evaluateProgram(gradedRound(open, 1), chain).status, "error");
+  const lax = { ...gradedRound(open, 1), requirements: undefined } as Task;
+  assert.equal(evaluateProgram(lax, chain).status, "success");
   referencePasses("baum-inorder");
   referencePasses("baum-pre-post");
 });

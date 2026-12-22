@@ -61,7 +61,8 @@ export type LagerAnswer =
   | "pairReverse"
   | "reverseRow"
   | "gaps"
-  | "firstGap";
+  | "firstGap"
+  | "bubblePasses";
 
 export type LagerRandomKind =
   | "selectionDup"
@@ -171,6 +172,16 @@ export interface LagerSetup {
   swapNeighbourOnly?: boolean;
   /** Status line label for a list in inputs[0], e.g. „Soll-Reihenfolge“. */
   showInput?: string;
+  /** Mergesort: no swaps, and each range is put down on the auxiliary shelf. */
+  merge?: boolean;
+  /** Quicksort: at some moment the last crate stands on its final place, the smaller ones still unsorted before it. */
+  pivotFirst?: boolean;
+  /** A crate reaches the shelf only by way of the stack, after the belt is empty. */
+  viaStack?: boolean;
+  /** The shelf (all other places) is filled from left to right and nothing leaves it. */
+  fillInOrder?: boolean;
+  /** The gripper may only drive down to a node which holds a crate. */
+  occupiedOnly?: boolean;
 }
 
 export interface LagerTowerState {
@@ -198,6 +209,12 @@ export interface LagerState {
   tower?: LagerTowerState;
   looks?: number;
   seen?: string[];
+  /** Crates put down on the auxiliary shelf (merge). */
+  auxDrops?: number;
+  /** The quicksort partition has been seen (pivotFirst). */
+  partitioned?: boolean;
+  /** Crates which have lain on a stack (viaStack). */
+  stacked?: number[];
   /** Slot from which the held crate was lifted (for swapNeighbourOnly). */
   heldFrom?: number;
   farSwaps?: number;
@@ -379,10 +396,19 @@ export function answerOf(setup: LagerSetup): number[] | undefined {
       return [setup.crates.lastIndexOf(setup.inputs?.[0] as number)];
     case "firstPosition":
       return [setup.crates.indexOf(setup.inputs?.[0] as number)];
-    case "bubbleEnds":
-      return [...setup.crates]
-        .sort((a, b) => b - a)
-        .slice(0, setup.crates.length - 1);
+    case "bubbleEnds": {
+      // After every pass: the crate which is now finished, then the crate on place 0.
+      const row = [...setup.crates];
+      const out: number[] = [];
+      for (let end = row.length - 1; end > 0; end--) {
+        for (let i = 0; i < end; i++)
+          if (row[i] > row[i + 1]) [row[i], row[i + 1]] = [row[i + 1], row[i]];
+        out.push(row[end], row[0]);
+      }
+      return out;
+    }
+    case "bubblePasses":
+      return [bubblePasses(setup.crates)];
     case "pairs":
       return [(setup.crates.length * (setup.crates.length - 1)) / 2];
     case "inversions": {
@@ -473,7 +499,9 @@ export function answerOf(setup: LagerSetup): number[] | undefined {
 
 /** Tower after inserting all incoming crates in belt order (for answer "tree"). */
 const expectedTower = (setup: LagerSetup): number[] | undefined => {
-  if (setup.answer !== "tree" || !setup.tower) return undefined;
+  const built =
+    setup.answer === "tree" || (setup.answer === "height" && !!setup.belt);
+  if (!built || !setup.tower) return undefined;
   const nodes = towerNodes(setup.tower);
   for (const crate of setup.belt?.incoming ?? []) heapInsert(nodes, crate);
   return nodes;
@@ -511,7 +539,13 @@ function look(state: LagerState, setup: LagerSetup, key: string) {
   if (!state.seen || state.seen.includes(key)) return;
   if (setup.maxLooks !== undefined && state.looks! >= setup.maxLooks)
     throw new UniverseError(
-      setup.sorted
+      setup.maxLooks === 0
+        ? "Die Kamera ist hier aus. Lies jeden Platz mit „Zahl unter dem Arm“ und merke dir die Zahlen."
+        : setup.answer === "linearLooks"
+          ? "Du siehst dir mehr Plätze an als nötig. Höre auf zu suchen, sobald du die Zahl gefunden hast."
+          : setup.merge
+            ? "Zu viele Blicke ins Hilfsregal. Vergleiche beim Zusammenführen immer nur die vordersten Kisten der beiden Hälften."
+            : setup.sorted
         ? `Das wäre der ${state.looks! + 1}. Blick auf einen Platz. Erlaubt sind ${setup.maxLooks}. Vergleiche nur dort, wo es nötig ist: Ein Verfahren, das jedes Paar immer wieder ansieht, ist hier zu aufwendig.`
         : `Das wäre der ${state.looks! + 1}. verschiedene Blick. Erlaubt sind ${setup.maxLooks}. Schau dir weniger Plätze an: Jeder Blick soll möglichst viele Kisten ausschließen.`,
       "too_many_looks",
@@ -538,6 +572,9 @@ const needTower = (state: LagerState): LagerTowerState => {
     );
   return state.tower;
 };
+
+const of = (used: number, limit: number | undefined) =>
+  limit === undefined ? String(used) : `${used} von ${limit}`;
 
 export const lager: Universe<LagerState, LagerSetup> = {
   id: "lager",
@@ -854,6 +891,36 @@ export const lager: Universe<LagerState, LagerSetup> = {
           "in_tower",
         );
     }
+    const onShelf = !back && !isStack(state, state.arm) && !isBelt(state, state.arm);
+    if (setup.fillInOrder && onShelf && here && (name === "grab" || name === "swap"))
+      throw new UniverseError(
+        "Was im Regal steht, bleibt stehen. Lagere Kisten auf dem Stapel oder am Band zwischen.",
+        "shelf_fixed",
+      );
+    if (name === "drop" && onShelf && state.held) {
+      if (setup.fillInOrder) {
+        const next = state.slots.findIndex(
+          (crate, i) => !crate && !isStack(state, i) && !isBelt(state, i),
+        );
+        if (state.arm !== next)
+          throw new UniverseError(
+            `Das Regal füllst du der Reihe nach. Die nächste Kiste gehört auf Platz ${next}.`,
+            "shelf_order",
+          );
+      }
+      if (setup.viaStack) {
+        if (state.belt?.queue.length || state.belt?.coming.length)
+          throw new UniverseError(
+            "Auf dem Band liegen noch Kisten. Setze erst alle auf den Stapel bei Platz 1.",
+            "belt_not_empty",
+          );
+        if (!state.stacked?.includes(state.held))
+          throw new UniverseError(
+            `Kiste ${state.held} lag noch nicht auf dem Stapel bei Platz 1.`,
+            "not_stacked",
+          );
+      }
+    }
     if (name === "grab") {
       if (state.held)
         throw new UniverseError(
@@ -928,6 +995,7 @@ export const lager: Universe<LagerState, LagerSetup> = {
           );
         state.aux![state.arm] = state.held;
         state.held = 0;
+        if (setup.merge) state.auxDrops = (state.auxDrops ?? 0) + 1;
         state.handling++;
         changed(state);
         return `Kiste auf Platz ${state.arm} des Hilfsregals abgesetzt.`;
@@ -947,6 +1015,7 @@ export const lager: Universe<LagerState, LagerSetup> = {
             "bigger_on_smaller",
           );
         pile.push(state.held);
+        if (setup.viaStack) (state.stacked ??= []).push(state.held);
         state.held = 0;
         mirror(state, state.arm);
         state.handling++;
@@ -980,9 +1049,16 @@ export const lager: Universe<LagerState, LagerSetup> = {
       state.held = 0;
       state.handling++;
       changed(state);
+      if (setup.pivotFirst && pivotSettled(state.slots, setup.crates))
+        state.partitioned = true;
       return `Kiste auf Platz ${state.arm} abgesetzt.`;
     }
     if (name === "swap") {
+      if (setup.merge)
+        throw new UniverseError(
+          "Beim Mergesort wird nicht getauscht. Führe die Hälften über das Hilfsregal zusammen.",
+          "no_swap",
+        );
       if (!state.held)
         throw new UniverseError(
           "Zum Tauschen muss der Greifer eine Kiste halten.",
@@ -1063,6 +1139,11 @@ export const lager: Universe<LagerState, LagerSetup> = {
           `Der Turm hat nur ${tower.depth} Ebenen. Weiter unten gibt es keinen Knoten.`,
           "tower_bottom",
         );
+      if (setup.occupiedOnly && !tower.nodes[child])
+        throw new UniverseError(
+          `${name === "towerLeft" ? "Links" : "Rechts"} darunter liegt keine Kiste. Prüfe vorher mit „${name === "towerLeft" ? "Linkes" : "Rechtes"} Kind belegt?“.`,
+          "child_empty",
+        );
       tower.at = child;
       state.travel++;
       return `Der Greifer steht am ${name === "towerLeft" ? "linken" : "rechten"} Kind.`;
@@ -1105,6 +1186,9 @@ export const lager: Universe<LagerState, LagerSetup> = {
     throw new UniverseError("Diesen Lagerbefehl gibt es nicht.");
   },
   ask(state, name, args, setup) {
+    // Merge: reading the auxiliary shelf from below the arm costs a look as well.
+    if (setup.merge && state.row === 1 && (name === "crateValue" || name === "stackTop"))
+      look(state, setup, `a${state.arm}`);
     if (name === "crateValue") return below(state);
     if (name === "heldValue") return state.held;
     if (name === "slotEmpty") return below(state) === 0;
@@ -1255,6 +1339,18 @@ export const lager: Universe<LagerState, LagerSetup> = {
     }
     if (setup.maxLast && row.length && row[row.length - 1] !== Math.max(...row))
       errors.push("Die größte Kiste steht noch nicht ganz rechts.");
+    if (setup.merge) {
+      const { halves, copies } = mergeCost(setup.crates);
+      const drops = state.auxDrops ?? 0;
+      if (drops < halves || drops > copies)
+        errors.push(
+          `Ins Hilfsregal hast du ${drops}-mal eine Kiste gelegt, beim Mergesort sind es hier ${halves === copies ? copies : `${halves} bis ${copies}`}-mal. Teile den Bereich in Hälften und führe jedes Paar über das Hilfsregal zusammen.`,
+        );
+    }
+    if (setup.pivotFirst && !state.partitioned)
+      errors.push(
+        "Das war kein Quicksort: Zuerst muss die letzte Kiste als Pivot auf ihren Endplatz, mit allen kleineren davor und allen größeren dahinter.",
+      );
     if (setup.maxHandling !== undefined && state.handling > setup.maxHandling)
       errors.push(
         `Der Greifer hat ${state.handling}-mal gegriffen, getauscht oder abgesetzt. Erlaubt sind ${setup.maxHandling}.`,
@@ -1303,7 +1399,17 @@ export const lager: Universe<LagerState, LagerSetup> = {
       );
     if (setup.maxTravel !== undefined && state.travel > setup.maxTravel)
       errors.push(
-        `Der Arm ist ${state.travel}-mal gefahren. Erlaubt sind ${setup.maxTravel}. Höre auf, sobald nichts mehr zu tun ist.`,
+        `Der Arm ist ${state.travel}-mal gefahren. Erlaubt sind ${setup.maxTravel}. ${
+          setup.maxTravel === 0
+            ? "Er soll stehen bleiben."
+            : setup.maxTravel === 1
+              ? "Fahre nicht zurück, merke dir die Zahl."
+              : setup.answer === "inventory"
+                ? "Fahre nur nach rechts, nicht zurück."
+                : setup.swapNeighbourOnly
+                  ? "Lass nur die neue Kiste nach links wandern und fahre nicht jedes Mal an den Anfang."
+                  : "Höre auf, sobald nichts mehr zu tun ist."
+        }`,
       );
     if (setup.armEnd !== undefined && state.arm !== setup.armEnd)
       errors.push(
@@ -1363,7 +1469,10 @@ export const lager: Universe<LagerState, LagerSetup> = {
     switch (kind) {
       case "search": {
         const crates = distinct(count);
-        return { ...setup, crates, inputs: [keyFor(crates, 0.55)] };
+        const next = { ...setup, crates, inputs: [keyFor(crates, 0.55)] };
+        return setup.answer === "linearLooks"
+          ? { ...next, maxLooks: answerOf(next)![0] }
+          : next;
       }
       case "sortedSearch": {
         const crates = distinct(count).sort(asc);
@@ -1392,7 +1501,9 @@ export const lager: Universe<LagerState, LagerSetup> = {
         if (!crates.includes(0)) crates[int(0, count - 1)] = 0;
         if (crates.every((crate) => !crate))
           crates[int(0, count - 1)] = int(values[0], values[1]);
-        return { ...setup, crates };
+        return setup.answer === "inventory"
+          ? { ...setup, crates, maxTravel: count - 1 }
+          : { ...setup, crates };
       }
       case "reports": {
         const lists = Array.from({ length: 3 }, () =>
@@ -1576,14 +1687,17 @@ export const lager: Universe<LagerState, LagerSetup> = {
           maxTravel: bubbleTravel(crates) + count - 1,
         };
       }
-      case "mergesort":
+      case "mergesort": {
+        const crates = Array.from({ length: count }, () =>
+          int(values[0], values[1]),
+        );
         return {
           ...setup,
-          crates: Array.from({ length: count }, () =>
-            int(values[0], values[1]),
-          ),
+          crates,
           auxSlots: count,
+          maxLooks: mergeCost(crates).looks,
         };
+      }
       case "selection": {
         const crates = distinct(count);
         return { ...setup, crates, maxHandling: 3 * (count - 1) };
@@ -1599,23 +1713,13 @@ export const lager: Universe<LagerState, LagerSetup> = {
         return { ...setup, crates, maxHandling: 3 * (count - 1) };
       }
       case "quicksort": {
-        // Bubble sort needs clearly more handlings than quicksort in every round.
+        // Bubble sort needs clearly more handlings than quicksort, and no simple method passes the pivot state.
         let crates: number[] = [];
-        for (let attempt = 0; attempt < 120; attempt++) {
-          crates = Array.from({ length: count }, () =>
-            int(values[0], values[1]),
-          );
-          if (
-            inversionHandling(crates) - quicksortHandling(crates) >=
-            QUICKSORT_SLACK + 3
-          )
-            break;
+        for (let attempt = 0; attempt < 400; attempt++) {
+          crates = distinct(count);
+          if (fitsQuicksort(crates)) break;
         }
-        if (
-          inversionHandling(crates) - quicksortHandling(crates) <
-          QUICKSORT_SLACK + 3
-        )
-          crates = Array.from({ length: count }, (_, i) => count - i);
+        if (!fitsQuicksort(crates)) crates = [...QUICKSORT_FALLBACK];
         return {
           ...setup,
           crates,
@@ -1771,17 +1875,12 @@ export const lager: Universe<LagerState, LagerSetup> = {
   stats: (state, setup) => {
     const rows = [
       { label: "Greifer", value: state.held ? `Kiste ${state.held}` : "leer" },
-      { label: "Handgriffe", value: String(state.handling) },
-      { label: "Fahrwege", value: String(state.travel) },
+      { label: "Handgriffe", value: of(state.handling, setup.maxHandling) },
+      { label: "Fahrwege", value: of(state.travel, setup.maxTravel) },
     ];
-    if (state.looks !== undefined)
-      rows.push({
-        label: "Blicke",
-        value:
-          setup.maxLooks !== undefined
-            ? `${state.looks} von ${setup.maxLooks}`
-            : String(state.looks),
-      });
+    // Without a camera (limit 0) there is nothing to count.
+    if (state.looks !== undefined && setup.maxLooks !== 0)
+      rows.push({ label: "Blicke", value: of(state.looks, setup.maxLooks) });
     if (state.belt)
       rows.push({ label: "Band", value: `${state.belt.queue.length} Kisten` });
     if (state.row !== undefined)
@@ -1794,6 +1893,124 @@ export const lager: Universe<LagerState, LagerSetup> = {
     return rows;
   },
 };
+
+/** Passes of bubble sort up to and including the first one without a swap. */
+export function bubblePasses(crates: number[]): number {
+  const row = [...crates];
+  for (let pass = 1; ; pass++) {
+    let swapped = false;
+    for (let i = 0; i < row.length - 1; i++)
+      if (row[i] > row[i + 1]) {
+        [row[i], row[i + 1]] = [row[i + 1], row[i]];
+        swapped = true;
+      }
+    if (!swapped) return pass;
+  }
+}
+
+/**
+ * Reference mergesort (left half gets the extra crate): crates copied to the
+ * auxiliary shelf when whole ranges or only left halves are copied, and the look
+ * budget (two looks per comparison, one per other crate, two spare).
+ */
+export function mergeCost(crates: number[]) {
+  let compares = 0,
+    copies = 0,
+    halves = 0;
+  const sort = (row: number[]): number[] => {
+    if (row.length < 2) return row;
+    const mid = Math.ceil(row.length / 2);
+    const left = sort(row.slice(0, mid)),
+      right = sort(row.slice(mid));
+    copies += row.length;
+    halves += Math.floor(row.length / 2);
+    const out: number[] = [];
+    while (left.length && right.length) {
+      compares++;
+      out.push(left[0] <= right[0] ? left.shift()! : right.shift()!);
+    }
+    return [...out, ...left, ...right];
+  };
+  sort(crates.filter(Boolean));
+  return { copies, halves, looks: compares + copies + 2 };
+}
+
+/** The last crate of `start` stands on its final place, the smaller ones unsorted before it. */
+export function pivotSettled(row: number[], start: number[]): boolean {
+  const pivot = start[start.length - 1];
+  const at = start.filter((crate) => crate < pivot).length;
+  const left = row.slice(0, at);
+  return (
+    row[at] === pivot &&
+    left.every((crate) => crate > 0 && crate < pivot) &&
+    row.slice(at + 1).every((crate) => crate > pivot) &&
+    left.some((crate, i) => i > 0 && left[i - 1] > crate)
+  );
+}
+
+/** Whether a simple sorting method runs through the pivot state by chance. */
+function simpleSortSettles(start: number[]): boolean {
+  let hit = false;
+  const check = (row: number[]) => {
+    hit ||= pivotSettled(row, start);
+  };
+  const run = (sort: (row: number[]) => void) => sort([...start]);
+  const swap = (row: number[], a: number, b: number) => {
+    [row[a], row[b]] = [row[b], row[a]];
+    check(row);
+  };
+  const smallest = (row: number[], from: number) => {
+    let at = from;
+    for (let i = from + 1; i < row.length; i++) if (row[i] < row[at]) at = i;
+    return at;
+  };
+  run((row) => {
+    for (let i = 0; i < row.length - 1; i++) swap(row, i, smallest(row, i));
+  });
+  run((row) => {
+    for (let i = 0; i < row.length - 1; i++) {
+      row.splice(i, 0, ...row.splice(smallest(row, i), 1));
+      check(row);
+    }
+  });
+  run((row) => {
+    for (let end = row.length - 1; end > 0; end--)
+      for (let i = 0; i < end; i++)
+        if (row[i] > row[i + 1]) swap(row, i, i + 1);
+  });
+  run((row) => {
+    for (let i = 1; i < row.length; i++)
+      for (let at = i; at > 0 && row[at - 1] > row[at]; at--)
+        swap(row, at - 1, at);
+  });
+  return hit;
+}
+
+/**
+ * A row for the quicksort level: the pivot splits it, the smaller crates stay
+ * unsorted after the usual partitions and no simple method passes the pivot state.
+ */
+export function fitsQuicksort(crates: number[]): boolean {
+  const pivot = crates[crates.length - 1];
+  const smaller = crates.filter((crate) => crate < pivot);
+  const unsorted = (row: number[]) =>
+    row.some((crate, i) => i > 0 && row[i - 1] > crate);
+  if (smaller.length < 2 || smaller.length > crates.length - 2) return false;
+  // Order of the smaller ones kept, or swapped to the front one by one (Lomuto).
+  const front = [...crates];
+  let border = 0;
+  for (let j = 0; j < front.length - 1; j++)
+    if (front[j] < pivot) {
+      [front[border], front[j]] = [front[j], front[border]];
+      border++;
+    }
+  return (
+    unsorted(smaller) &&
+    unsorted(front.slice(0, smaller.length)) &&
+    !simpleSortSettles(crates)
+  );
+}
+export const QUICKSORT_FALLBACK = [6, 2, 7, 1, 5, 3, 4];
 
 /** Arm travel of the reference bubble sort with early exit (used for the budget). */
 export function bubbleTravel(crates: number[]): number {

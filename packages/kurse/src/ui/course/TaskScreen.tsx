@@ -289,7 +289,7 @@ function WorldStage(props: TaskScreenProps) {
       : undefined;
   return (
     <section
-      className={`st-stage${worldTask.universe === "musik" ? " st-stage--musik" : ""}`}
+      className={`st-stage${worldTask.universe === "musik" || worldTask.universe === "lager" ? ` st-stage--${worldTask.universe}` : ""}`}
       aria-label={figurText("Nutrottos Welt", figur)}
     >
       <div className="world-stage">

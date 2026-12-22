@@ -64,6 +64,8 @@ export interface LagerLayout {
   uniform: boolean;
   /** Hanoi: flat discs of different widths on a peg. */
   discs: boolean;
+  /** Value of the largest disc of the world (disc widths are relative to it). */
+  discMax: number;
   railY: number;
   restY: number;
   xMax: number;
@@ -125,7 +127,7 @@ export function layoutFor(setup: LagerSetup, state: LagerState): LagerLayout {
     // Depth 5 (one crate per level, vertical gap 1.08) can afford larger crates: on a 340 px wide portrait view
     // the edge grows from 21 px to 26 px, the digits with it.
     const scale = depth <= 3 ? 0.8 : depth === 4 ? 0.72 : 1;
-    const gap = depth <= 3 ? 1.25 : depth === 4 ? 1.08 : 1.08;
+    const gap = depth <= 3 ? 1.6 : depth === 4 ? 1.35 : 1.08;
     const leaves = 2 ** (depth - 1);
     const width = leaves * leaf;
     const left = xMax + (depth >= 5 ? 2.4 : 2.6);
@@ -166,6 +168,7 @@ export function layoutFor(setup: LagerSetup, state: LagerState): LagerLayout {
     maxValue,
     uniform,
     discs,
+    discMax: Math.max(1, ...values),
     railY,
     restY,
     xMax,
@@ -186,8 +189,10 @@ export const crateHeight = (layout: LagerLayout, value: number) =>
     : layout.uniform
       ? 0.5
       : 0.45 + 0.81 * Math.min(1, value / layout.maxValue);
-const discWidth = (layout: LagerLayout, value: number) =>
-  0.5 + 0.5 * Math.min(1, value / layout.maxValue);
+export const discWidth = (layout: LagerLayout, value: number) =>
+  layout.discMax > 1
+    ? 0.4 + 0.6 * Math.min(1, Math.max(0, value - 1) / (layout.discMax - 1))
+    : 1;
 
 /** Colour encodes the value so an unsorted row looks visibly unsorted. */
 export const crateColour = (value: number, maxValue = 9) =>
@@ -356,6 +361,13 @@ export class LagerScene {
   private rollers: THREE.Mesh[] = [];
   private ring: THREE.Mesh | null = null;
   private edges: THREE.Mesh[] = [];
+  private platforms: THREE.Mesh[] = [];
+  private platformFull = material("#f4f6fa", { roughness: 0.7 });
+  private platformEmpty = material("#c9d3e6", { roughness: 0.9 });
+  /** Frames around the places the camera has already looked at (keys as in state.seen). */
+  private marks = new Map<string, THREE.Object3D>();
+  private markMaterial = material("#d9700f", { roughness: 0.6 });
+  private numberNodes: boolean;
   private edgeOn = material("#27509b", { roughness: 0.5 });
   private edgeOff = material("#b4bdcc", { roughness: 0.9 });
   private textures = new Map<string, THREE.Texture>();
@@ -363,8 +375,14 @@ export class LagerScene {
   private geometries = new Map<string, THREE.BufferGeometry>();
   private disposables: { dispose(): void }[] = [];
 
-  constructor(stage: Stage, setup: LagerSetup, initial: LagerState) {
+  constructor(
+    stage: Stage,
+    setup: LagerSetup,
+    initial: LagerState,
+    numberNodes = false,
+  ) {
     this.stage = stage;
+    this.numberNodes = numberNodes;
     this.layout = layoutFor(setup, initial);
     const L = this.layout;
     const scene = stage.scene;
@@ -430,7 +448,16 @@ export class LagerScene {
           new THREE.Vector3(L.tower.right + 1, L.railY + 0.4, L.zFront),
         )
       : crop;
-    stage.fit(sceneBox(L), view, 0.35, narrow);
+    // Tower, stacks and belt have small numbers: move closer than the whole portal.
+    const close = L.tower
+      ? new THREE.Box3(
+          new THREE.Vector3(Math.min(-0.95, L.xMin - 0.3), 0, L.zBack - 0.4),
+          new THREE.Vector3(right + 0.7, L.railY + 0.35, L.zFront),
+        )
+      : L.stacks.length || L.beltSlot >= 0
+        ? crop
+        : null;
+    stage.fit(close ?? sceneBox(L), view, close ? 0.12 : 0.35, narrow);
   }
 
   // ---- static parts
@@ -477,6 +504,30 @@ export class LagerScene {
       this.sign(L.discs ? "Stab" : "Stapel", i * SPACING, 0.05, 1.45, 1.4);
     }
     this.number(String(i), i * SPACING, 0.85);
+    this.frameMark(`f${i}`, i * SPACING, 0);
+  }
+
+  /** A square frame on the floor around a place, hidden until it was looked at. */
+  private frameMark(key: string, x: number, z: number) {
+    const group = new THREE.Group();
+    const along = this.geometry(1.16, 0.06, 0.08),
+      across = this.geometry(0.08, 0.06, 1.08);
+    for (const side of [-0.54, 0.54]) {
+      const a = new THREE.Mesh(along, this.markMaterial);
+      a.position.set(0, 0, side);
+      const b = new THREE.Mesh(across, this.markMaterial);
+      b.position.set(side, 0, 0);
+      group.add(a, b);
+    }
+    group.position.set(x, 0.07, z);
+    group.visible = false;
+    this.stage.scene.add(group);
+    this.marks.set(key, group);
+  }
+
+  private setMarks(state: LagerState) {
+    const seen = new Set(state.seen ?? []);
+    for (const [key, mark] of this.marks) mark.visible = seen.has(key);
   }
 
   /** A number lying on the floor, read from the front. */
@@ -541,6 +592,7 @@ export class LagerScene {
       pad.castShadow = false;
       scene.add(pad);
       this.number(String(i), i * SPACING, -AUX_Z + 0.85);
+      this.frameMark(`a${i}`, i * SPACING, -AUX_Z);
     }
     // A low back wall makes the second row read as a shelf.
     const wall = mesh(
@@ -616,6 +668,8 @@ export class LagerScene {
     }
     this.number(String(L.beltSlot), x, 0.85);
     this.sign("Band", x - length / 2 + 0.3, 0.05, 0.95, 1.6);
+    this.sign("vorn", x - 0.45, 0.05, 1.45, 1.3);
+    this.sign("hinten", x - length + 1.3, 0.05, 1.45, 1.3);
   }
 
   private buildTower() {
@@ -653,15 +707,30 @@ export class LagerScene {
       0.12,
       20,
     );
-    const platformMaterial = material("#f4f6fa", { roughness: 0.7 });
-    this.disposables.push(platformGeometry, platformMaterial);
+    this.disposables.push(
+      platformGeometry,
+      this.platformFull,
+      this.platformEmpty,
+    );
     for (let i = 0; i < T.nodes.length; i++) {
       const node = T.nodes[i];
-      const platform = new THREE.Mesh(platformGeometry, platformMaterial);
+      const platform = new THREE.Mesh(platformGeometry, this.platformFull);
       platform.position.set(node.x, node.y - 0.06, 0);
       platform.receiveShadow = true;
       platform.castShadow = true;
       scene.add(platform);
+      this.platforms[i] = platform;
+      const around = new THREE.Mesh(
+        new THREE.TorusGeometry(radius * 1.12, 0.035, 8, 32),
+        this.markMaterial,
+      );
+      around.rotation.x = Math.PI / 2;
+      around.position.set(node.x, node.y - 0.04, 0);
+      around.visible = false;
+      scene.add(around);
+      this.marks.set(`n${i}`, around);
+      this.disposables.push(around.geometry);
+      if (this.numberNodes) this.nodeNumber(i, node, radius);
       if (i > 0) {
         const parent = T.nodes[Math.floor((i - 1) / 2)];
         this.edges[i] = this.bar(
@@ -680,6 +749,29 @@ export class LagerScene {
     scene.add(ring);
     this.ring = ring;
     this.disposables.push(ring.geometry, ring.material as THREE.Material);
+  }
+
+  /** The index of a node, on a small plate below its platform. */
+  private nodeNumber(i: number, node: TowerNode, radius: number) {
+    const texture = textTexture(String(i), {
+      background: "#ffffff",
+      colour: "#27509b",
+      size: 128,
+      font: 0.68,
+    });
+    this.sharpen(texture);
+    const size = this.layout.tower!.depth > 4 ? 0.34 : 0.4;
+    const plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(size, size),
+      new THREE.MeshBasicMaterial({ map: texture }),
+    );
+    plane.position.set(node.x, node.y - 0.14 - size / 2, radius);
+    this.stage.scene.add(plane);
+    this.disposables.push(
+      texture,
+      plane.geometry,
+      plane.material as THREE.Material,
+    );
   }
 
   private bar(a: THREE.Vector3, b: THREE.Vector3, key: number) {
@@ -730,7 +822,9 @@ export class LagerScene {
         color: colour,
         roughness: 0.85,
       });
-      list = [side, side, label, side, label, label];
+      // Stacks and discs: a number on every lid is noise, the front face has it.
+      const top = this.layout.stacks.length ? side : label;
+      list = [side, side, top, side, label, label];
       this.materials.set(key, list);
     }
     return list;
@@ -771,7 +865,7 @@ export class LagerScene {
     const height = crateHeight(L, value);
     const width = L.discs ? discWidth(L, value) : 0.9;
     const body = new THREE.Mesh(
-      this.geometry(width, height, L.discs ? 0.9 : width),
+      this.geometry(width, height, width),
       this.surfaces(value, L.discs),
     );
     body.position.y = height / 2;
@@ -844,6 +938,11 @@ export class LagerScene {
     const T = this.layout.tower;
     if (!T || !state.tower) return;
     state.tower.nodes.forEach((value, i) => {
+      const platform = this.platforms[i];
+      if (platform) {
+        platform.material = value ? this.platformFull : this.platformEmpty;
+        platform.scale.set(value ? 1 : 0.6, 1, value ? 1 : 0.6);
+      }
       const edge = this.edges[i];
       if (!edge) return;
       edge.material = value ? this.edgeOn : this.edgeOff;
@@ -861,6 +960,7 @@ export class LagerScene {
   show(state: LagerState) {
     this.setCrates(state);
     this.setTower(state);
+    this.setMarks(state);
     this.hold(state.held, state.heldTag || undefined, 1, 0.5);
     this.setPose(poseOf(this.layout, state));
     this.stage.render();
