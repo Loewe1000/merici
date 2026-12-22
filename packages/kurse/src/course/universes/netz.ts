@@ -28,7 +28,14 @@ export interface NetzPaket {
   nr?: number;
   /** Uhrzeit „HH:MM“ des Eintrags im Mitschnitt (Protokoll), kein Feld des Pakets selbst */
   zeit?: string;
+  /** Wochentag des Eintrags, wenn das Protokoll mehrere Tage umfasst */
+  tag?: string;
   verschluesselt?: boolean;
+  /** Lebenszeit: Jeder Router zählt sie um 1 herunter. */
+  ttl?: number;
+  /** Messwerte im Paket und die mitgeschickte Summe (Prüfsumme) */
+  werte?: number[];
+  summe?: number;
 }
 export interface NetzPort {
   /** Beschriftung: Besitzer des Rechners (Switch) oder Name des Netzes (Router). */
@@ -58,18 +65,23 @@ export type NetzZufall =
       sperre?: boolean;
       /** Netze und Reihenfolge der Anschlüsse wechseln je Runde (Routingtabelle auslesen). */
       tabelle?: boolean;
+      /** Pakete tragen eine TTL, manche laufen hier ab. */
+      ttl?: boolean;
     }
+  | { kind: "filter" }
   | { kind: "lernen"; pakete: number }
   | { kind: "adresse"; aufgabe: "zerlegen" | "gleich" }
   | {
       kind: "client";
       aufgabe: "dns" | "seite" | "eingabe" | "zweiSeiten" | "liste" | "cache" | "unbekannt";
+      /** Der Zwischenspeicher wird selbst gebaut, die fertigen Blöcke dafür sind gesperrt. */
+      eigenerCache?: boolean;
     }
-  | { kind: "server"; dienst: "web" | "dns"; anfragen: number }
-  | { kind: "senden"; aufgabe: "kurz" | "teilbar" | "rest" }
+  | { kind: "server"; dienst: "web" | "dns" | "dhcp"; anfragen: number }
+  | { kind: "senden"; aufgabe: "kurz" | "teilbar" | "rest" | "wiederholen" }
   | {
       kind: "empfangen";
-      aufgabe: "ordnung" | "durcheinander" | "fehlt" | "nachfordern" | "bestaetigen" | "alles";
+      aufgabe: "ordnung" | "durcheinander" | "fehlt" | "nachfordern" | "bestaetigen" | "pruefsumme" | "alles";
     }
   | {
       kind: "protokoll";
@@ -79,7 +91,6 @@ export type NetzZufall =
         | "lieblingZwei"
         | "frueh"
         | "nacht"
-        | "zweiGeraete"
         | "mitlesen"
         | "verschluesselt"
         | "lieblingListe";
@@ -96,14 +107,19 @@ export interface NetzSetup {
   // Switch, Router, lernender Switch
   ports?: NetzPort[];
   sperre?: string[];
+  /** Gesperrte Ziele (Filterregel), zugleich die Eingabe des Programms */
+  tracker?: string[];
   /** Pakete in der Reihenfolge ihres Eintreffens (auch Protokoll und Empfang). */
   pakete?: NetzPaket[];
   // Client
   server?: NetzServer[];
   dnsMax?: number;
   serverMax?: number;
+  eigenerCache?: boolean;
   // Server
-  dienst?: "web" | "dns";
+  dienst?: "web" | "dns" | "dhcp";
+  /** DHCP: freie Adressen */
+  frei?: string[];
   anfragen?: string[];
   tabelle?: NetzSeite[];
   unbekannt?: string;
@@ -113,6 +129,10 @@ export interface NetzSetup {
   gesamt?: number;
   verloren?: number[];
   bestaetigen?: boolean;
+  /** Je Paketnummer: was bei den ersten Sendeversuchen verloren geht */
+  verluste?: ("paket" | "quittung")[][];
+  /** Empfang mit Prüfsumme: die heilen Werte je Paketnummer */
+  originale?: number[][];
   // Protokoll
   inhaltSpalte?: boolean;
   /** Zieladressen mit Namen (nur Anzeige). */
@@ -149,6 +169,10 @@ export interface NetzState {
   gesendet: Record<string, string>;
   bestaetigt: number[];
   nachgefordert: number[];
+  /** DHCP: Gerät → Adresse */
+  vergeben: Record<string, string>;
+  versuche: Record<string, number>;
+  quittiert: number[];
 }
 
 export const NOT_FOUND = "404 Seite nicht gefunden";
@@ -214,14 +238,14 @@ const TEXTE = [
   "Fundsachen im Sekretariat",
 ];
 const DOMAINS = [
-  "www.schule.de",
-  "www.wetter.de",
-  "www.sport.de",
-  "www.musik.de",
-  "www.kino.de",
-  "www.bus.de",
-  "www.zeitung.de",
-  "www.bibliothek.de",
+  "www.schule.example",
+  "www.wetter.example",
+  "www.sport.example",
+  "www.musik.example",
+  "www.kino.example",
+  "www.bus.example",
+  "www.zeitung.example",
+  "www.verein.example",
 ];
 const NACHRICHTEN = [
   "HALLO WELT",
@@ -246,9 +270,6 @@ const WEBSITES = [
   "Musikdienst",
 ];
 
-const aussenIp = (random: () => number) =>
-  `${wahl(random, [81, 93, 104, 141, 176, 194])}.${ganz(random, 1, 250)}.${ganz(random, 1, 250)}.${ganz(random, 1, 250)}`;
-
 function hostZahlen(random: () => number, n: number): number[] {
   const used = new Set<number>();
   while (used.size < n) used.add(ganz(random, 2, 250));
@@ -262,6 +283,18 @@ export const teile = (text: string, size: number): string[] =>
 
 /** Gesperrter Absender (Adressbereich für Beispiele nach RFC 5737). */
 export const SPERRE_IP = "203.0.113.66";
+
+/** Adressen „draußen“: nur aus den drei Beispielbereichen nach RFC 5737, je Runde ohne Doppelte. */
+function aussenIps(random: () => number): () => string {
+  const belegt = new Set([SPERRE_IP]);
+  return () => {
+    let ip: string;
+    do ip = `${wahl(random, ["192.0.2", "198.51.100", "203.0.113"])}.${ganz(random, 1, 254)}`;
+    while (belegt.has(ip));
+    belegt.add(ip);
+    return ip;
+  };
+}
 
 /** Feste Einrichtung des Switches: Wer wo hängt, ändert sich nicht, nur die Pakete wechseln. */
 const SWITCH_RECHNER = [
@@ -307,6 +340,7 @@ function routerRunde(z: Extract<NetzZufall, { kind: "router" }>, random: () => n
   }));
   if (z.internet) ports.push({ name: "Internet", internet: true });
   const bad = z.sperre ? SPERRE_IP : undefined;
+  const aussenIp = aussenIps(random);
   const anzahl = z.paketeMax ? ganz(random, z.pakete, z.paketeMax) : z.pakete;
   const lan = ports.map((_, i) => i).filter((i) => !ports[i].internet);
   // Zielanschlüsse: jeder mindestens einmal, der Rest zufällig.
@@ -324,7 +358,7 @@ function routerRunde(z: Extract<NetzZufall, { kind: "router" }>, random: () => n
     if (schlecht.has(i) && ports[ziel].internet) ziel = wahl(random, lan);
     const port = ports[ziel];
     const ip = port.internet
-      ? aussenIp(random)
+      ? aussenIp()
       : random() < 0.6
         ? wahl(random, port.hosts!)
         : `${port.netz}.${ganz(random, 2, 250)}`;
@@ -333,10 +367,41 @@ function routerRunde(z: Extract<NetzZufall, { kind: "router" }>, random: () => n
     else if (port.internet || random() < 0.3) {
       const other = wahl(random, lan.filter((j) => j !== ziel));
       absender = wahl(random, ports[other].hosts!);
-    } else absender = aussenIp(random);
+    } else absender = aussenIp();
     return { absender, ziel: ip, inhalt: wahl(random, TEXTE) };
   });
+  if (z.ttl) {
+    // Mindestens zwei Pakete laufen hier ab, mindestens eins hat gerade noch TTL 2.
+    const reihe = mischen(random, pakete.map((_, i) => i));
+    const ab = Math.max(2, Math.round(pakete.length * 0.35));
+    reihe.forEach((i, k) => (pakete[i].ttl = k < ab ? 1 : k === ab ? 2 : ganz(random, 3, 64)));
+  }
   return { art: "router", zufall: z, ports, pakete, ...(bad ? { sperre: [bad] } : {}) };
+}
+
+/** Filterregel: Pakete aus dem eigenen WLAN ins Internet, manche an Adressen auf der Tracker-Liste. */
+function filterRunde(z: Extract<NetzZufall, { kind: "filter" }>, random: () => number): NetzSetup {
+  const aussenIp = aussenIps(random);
+  const tracker = Array.from({ length: ganz(random, 3, 4) }, aussenIp);
+  const andere = Array.from({ length: 4 }, aussenIp);
+  const genutzt = tracker.slice(0, tracker.length - 1);
+  const ziele = mischen(random, [
+    ...genutzt,
+    ...Array.from({ length: ganz(random, 0, 2) }, () => wahl(random, genutzt)),
+    ...andere.slice(0, ganz(random, 3, 4)),
+  ]);
+  const pakete = ziele.map(
+    (ziel): NetzPaket => ({ absender: `192.168.1.${ganz(random, 10, 60)}`, ziel, inhalt: "Anfrage" }),
+  );
+  const liste = mischen(random, tracker);
+  return {
+    art: "router",
+    zufall: z,
+    ports: [{ name: "Internet", internet: true }],
+    pakete,
+    tracker: liste,
+    inputs: [liste],
+  };
 }
 
 function lernenRunde(z: Extract<NetzZufall, { kind: "lernen" }>, random: () => number): NetzSetup {
@@ -392,26 +457,27 @@ function adresseRunde(z: Extract<NetzZufall, { kind: "adresse" }>, random: () =>
   };
 }
 
-function baueServer(random: () => number, name: string, seiten: string[]): NetzServer {
+function baueServer(random: () => number, aussenIp: () => string, name: string, seiten: string[]): NetzServer {
   const texte = mischen(random, TEXTE);
-  return { name, ip: aussenIp(random), seiten: seiten.map((s, i) => ({ name: s, text: texte[i] })) };
+  return { name, ip: aussenIp(), seiten: seiten.map((s, i) => ({ name: s, text: texte[i] })) };
 }
 
 function clientRunde(z: Extract<NetzZufall, { kind: "client" }>, random: () => number): NetzSetup {
   const seiteVon = (s: NetzServer, name: string) => s.seiten.find((x) => x.name === name)!.text;
   const domains = mischen(random, DOMAINS);
-  const basis = { art: "client" as const, zufall: z };
+  const basis = { art: "client" as const, zufall: z, ...(z.eigenerCache ? { eigenerCache: true } : {}) };
+  const aussenIp = aussenIps(random);
   switch (z.aufgabe) {
     case "dns": {
-      const s = baueServer(random, "www.schule.de", ["start", "plan", "kontakt"]);
+      const s = baueServer(random, aussenIp, "www.schule.example", ["start", "plan", "kontakt"]);
       return { ...basis, server: [s], erwartet: [s.ip], dnsMax: 1, serverMax: 0 };
     }
     case "seite": {
-      const s = baueServer(random, "www.schule.de", ["start", "plan", "kontakt"]);
+      const s = baueServer(random, aussenIp, "www.schule.example", ["start", "plan", "kontakt"]);
       return { ...basis, server: [s], erwartet: [seiteVon(s, "start")], dnsMax: 1, serverMax: 1 };
     }
     case "eingabe": {
-      const s = baueServer(random, domains[0], mischen(random, SEITEN).slice(0, 3));
+      const s = baueServer(random, aussenIp, domains[0], mischen(random, SEITEN).slice(0, 3));
       const seite = wahl(random, s.seiten.map((x) => x.name));
       return {
         ...basis,
@@ -423,19 +489,22 @@ function clientRunde(z: Extract<NetzZufall, { kind: "client" }>, random: () => n
       };
     }
     case "zweiSeiten": {
-      const s = baueServer(random, domains[0], mischen(random, SEITEN).slice(0, 3));
-      const [a, b] = mischen(random, s.seiten.map((x) => x.name));
+      const namen = mischen(random, SEITEN);
+      const a = baueServer(random, aussenIp, domains[0], namen.slice(0, 3));
+      const b = baueServer(random, aussenIp, domains[1], namen.slice(3, 6));
+      const [erste, dritte] = mischen(random, a.seiten.map((x) => x.name));
+      const zweite = wahl(random, b.seiten.map((x) => x.name));
       return {
         ...basis,
-        server: [s],
-        inputs: [s.name, a, b],
-        erwartet: [seiteVon(s, a), seiteVon(s, b)],
-        dnsMax: 1,
-        serverMax: 2,
+        server: [a, b],
+        inputs: [a.name, b.name, erste, zweite, dritte],
+        erwartet: [seiteVon(a, erste), seiteVon(b, zweite), seiteVon(a, dritte)],
+        dnsMax: 2,
+        serverMax: 3,
       };
     }
     case "liste": {
-      const s = baueServer(random, domains[0], mischen(random, SEITEN).slice(0, 5));
+      const s = baueServer(random, aussenIp, domains[0], mischen(random, SEITEN).slice(0, 5));
       const liste = mischen(random, s.seiten.map((x) => x.name)).slice(0, ganz(random, 3, 5));
       return {
         ...basis,
@@ -447,7 +516,7 @@ function clientRunde(z: Extract<NetzZufall, { kind: "client" }>, random: () => n
       };
     }
     case "cache": {
-      const s = baueServer(random, domains[0], mischen(random, SEITEN).slice(0, 3));
+      const s = baueServer(random, aussenIp, domains[0], mischen(random, SEITEN).slice(0, 3));
       const nutzen = s.seiten.slice(0, ganz(random, 2, 3)).map((x) => x.name);
       let liste: string[];
       do liste = Array.from({ length: ganz(random, 5, 7) }, () => wahl(random, nutzen));
@@ -462,10 +531,11 @@ function clientRunde(z: Extract<NetzZufall, { kind: "client" }>, random: () => n
       };
     }
     case "unbekannt": {
-      const server = domains.slice(0, 3).map((d) => baueServer(random, d, ["start"]));
+      const server = domains.slice(0, 3).map((d) => baueServer(random, aussenIp, d, ["start"]));
       const unbekannt = mischen(random, server)
         .slice(0, ganz(random, 1, 2))
-        .map((s) => s.name.replace(/\.de$/, ".com"));
+        // Tippfehler: ein Buchstabe zu viel.
+        .map((s) => s.name.replace(/(.)\.example$/, "$1$1.example"));
       const namen = mischen(random, [...server.map((s) => s.name), ...unbekannt]);
       const erwartet = namen.map((n) => {
         const s = server.find((x) => x.name === n);
@@ -476,14 +546,27 @@ function clientRunde(z: Extract<NetzZufall, { kind: "client" }>, random: () => n
   }
 }
 
+function dhcpRunde(z: Extract<NetzZufall, { kind: "server" }>, random: () => number): NetzSetup {
+  const arten = mischen(random, ["Laptop", "Tablet", "Handy", "Drucker", "Beamer", "Konsole"]);
+  const geraete = arten.slice(0, 4).map((art) => `${art}-${ganz(random, 10, 99)}`);
+  const anfragen = mischen(random, [
+    ...geraete,
+    ...Array.from({ length: z.anfragen - geraete.length }, () => wahl(random, geraete)),
+  ]);
+  const frei = mischen(random, hostZahlen(random, 6)).map((n) => `192.168.1.${n}`);
+  return { art: "server", zufall: z, dienst: "dhcp", anfragen, frei, inputs: [frei], tabelle: [] };
+}
+
 function serverRunde(z: Extract<NetzZufall, { kind: "server" }>, random: () => number): NetzSetup {
+  if (z.dienst === "dhcp") return dhcpRunde(z, random);
+  const aussenIp = aussenIps(random);
   const web = z.dienst === "web";
   const unbekannt = web ? NOT_FOUND : DNS_UNKNOWN;
   const gemischt = mischen(random, web ? SEITEN : DOMAINS);
   const texte = mischen(random, TEXTE);
   const tabelle: NetzSeite[] = gemischt
     .slice(0, 4)
-    .map((name, i) => ({ name, text: web ? texte[i] : aussenIp(random) }));
+    .map((name, i) => ({ name, text: web ? texte[i] : aussenIp() }));
   const fremd = gemischt.slice(4, 6);
   const fehlt = ganz(random, 1, 2);
   let anfragen: string[];
@@ -517,12 +600,50 @@ function sendenRunde(z: Extract<NetzZufall, { kind: "senden" }>, random: () => n
     const groesse = wahl(random, [2, 3, 4, 5].filter((g) => nachricht.length % g === 0));
     return { art: "senden", zufall: z, inputs: [nachricht, groesse], nachricht, groesse };
   }
+  if (z.aufgabe === "wiederholen") {
+    const groesse = 4;
+    const nachricht = wahl(random, NACHRICHTEN.filter((n) => teile(n, groesse).length <= 5));
+    const stuecke = teile(nachricht, groesse);
+    // Ein Paket kommt sofort durch, eins erst nach mindestens drei Verlusten.
+    const zahlen = mischen(random, [0, ganz(random, 3, 4), ...stuecke.slice(2).map(() => ganz(random, 0, 2))]);
+    const verluste = zahlen.map((n) =>
+      Array.from({ length: n }, (): "paket" | "quittung" => wahl(random, ["paket", "quittung"])),
+    );
+    return { art: "senden", zufall: z, inputs: [stuecke], nachricht, groesse, verluste };
+  }
   const nachricht = wahl(random, NACHRICHTEN);
   const groesse = wahl(random, [3, 4, 5, 6].filter((g) => nachricht.length % g !== 0));
   return { art: "senden", zufall: z, inputs: [nachricht, groesse], nachricht, groesse };
 }
 
+const summeVon = (werte: number[]) => werte.reduce((a, b) => a + b, 0);
+
+function pruefsummenRunde(z: Extract<NetzZufall, { kind: "empfangen" }>, random: () => number): NetzSetup {
+  const gesamt = ganz(random, 5, 7);
+  const originale = Array.from({ length: gesamt }, () =>
+    Array.from({ length: ganz(random, 3, 5) }, () => ganz(random, 1, 9)),
+  );
+  const kaputt = new Set(mischen(random, originale.map((_, i) => i)).slice(0, ganz(random, 1, 3)));
+  const pakete = originale.map((original, i): NetzPaket => {
+    const werte = [...original];
+    if (kaputt.has(i)) {
+      const stelle = ganz(random, 0, werte.length - 1);
+      werte[stelle] = (werte[stelle] % 9) + 1;
+    }
+    return { absender: "10.0.0.2", ziel: "10.0.0.9", nr: i + 1, werte, summe: summeVon(original) };
+  });
+  return {
+    art: "empfangen",
+    zufall: z,
+    gesamt,
+    originale,
+    pakete: mischen(random, pakete),
+    bestaetigen: true,
+  };
+}
+
 function empfangenRunde(z: Extract<NetzZufall, { kind: "empfangen" }>, random: () => number): NetzSetup {
+  if (z.aufgabe === "pruefsumme") return pruefsummenRunde(z, random);
   const groesse = wahl(random, [3, 4]);
   const kandidaten = NACHRICHTEN.filter((n) => teile(n, groesse).length >= 4 && teile(n, groesse).length <= 8);
   const nachricht = wahl(random, kandidaten);
@@ -555,10 +676,11 @@ function empfangenRunde(z: Extract<NetzZufall, { kind: "empfangen" }>, random: (
   };
 }
 
-const uhr = (stunde: number, random: () => number) =>
-  `${String(stunde).padStart(2, "0")}:${String(ganz(random, 0, 59)).padStart(2, "0")}`;
-const stundenFolge = (random: () => number, n: number, von = 7, bis = 21) =>
-  Array.from({ length: n }, () => ganz(random, von, bis)).sort((a, b) => a - b);
+/** Uhrzeiten zu den Stunden, aufsteigend wie in einem echten Protokoll. */
+const uhrzeiten = (stunden: number[], random: () => number): string[] =>
+  stunden.map((h) => `${String(h).padStart(2, "0")}:${String(ganz(random, 0, 59)).padStart(2, "0")}`).sort();
+const zufallsZeiten = (random: () => number, n: number, von = 7, bis = 21) =>
+  uhrzeiten(Array.from({ length: n }, () => ganz(random, von, bis)), random);
 
 function protokollRunde(z: Extract<NetzZufall, { kind: "protokoll" }>, random: () => number): NetzSetup {
   const geraet = `192.168.2.${ganz(random, 10, 60)}`;
@@ -576,16 +698,16 @@ function protokollRunde(z: Extract<NetzZufall, { kind: "protokoll" }>, random: (
   const basis = { art: "protokoll" as const, zufall: z, ziele, inhaltSpalte: false };
   switch (z.aufgabe) {
     case "zaehlen": {
-      const hours = stundenFolge(random, ganz(random, 8, 14));
+      const zeiten = zufallsZeiten(random, ganz(random, 8, 14));
       return {
         ...basis,
-        pakete: hours.map((h) => rec(wahl(random, ziele).ip, uhr(h, random))),
-        erwartet: [hours.length],
+        pakete: zeiten.map((zeit) => rec(wahl(random, ziele).ip, zeit)),
+        erwartet: [zeiten.length],
       };
     }
     case "besuche": {
-      const hours = stundenFolge(random, ganz(random, 10, 16));
-      const pakete = hours.map((h) => rec(wahl(random, ziele.slice(0, 3)).ip, uhr(h, random)));
+      const zeiten = zufallsZeiten(random, ganz(random, 10, 16));
+      const pakete = zeiten.map((zeit) => rec(wahl(random, ziele.slice(0, 3)).ip, zeit));
       const gesucht = wahl(random, ziele.slice(0, 3)).ip;
       return { ...basis, inputs: [gesucht], pakete, erwartet: [pakete.filter((p) => p.ziel === gesucht).length] };
     }
@@ -599,53 +721,39 @@ function protokollRunde(z: Extract<NetzZufall, { kind: "protokoll" }>, random: (
         ...Array<string>(siegerA ? weniger : mehr).fill(b.ip),
         ...Array<string>(ganz(random, 1, 3)).fill(ziele[2].ip),
       ]);
-      const hours = stundenFolge(random, reihe.length);
+      const zeiten = zufallsZeiten(random, reihe.length);
       return {
         ...basis,
         inputs: [a.ip, b.ip],
-        pakete: reihe.map((ip, i) => rec(ip, uhr(hours[i], random))),
+        pakete: reihe.map((ip, i) => rec(ip, zeiten[i])),
         erwartet: [siegerA ? a.ip : b.ip],
       };
     }
     case "frueh": {
-      const frueh = ganz(random, 5, 7);
-      const spaet = ganz(random, 22, 23);
+      // Extremwerte wechseln weit, dicht daneben liegen weitere Einträge: Feste Schwellen treffen nicht.
+      const frueh = ganz(random, 4, 11);
+      const spaet = ganz(random, 15, 23);
       const tagFrueh = ganz(random, 0, 2);
-      const tagSpaet = (tagFrueh + ganz(random, 1, 2)) % 3;
-      const pakete: NetzPaket[] = [];
-      for (let tag = 0; tag < 3; tag++) {
-        const hours = stundenFolge(random, ganz(random, 3, 4), 9, 20);
-        if (tag === tagFrueh) hours.unshift(frueh);
-        if (tag === tagSpaet) hours.push(spaet);
-        for (const h of hours) pakete.push(rec(wahl(random, ziele).ip, uhr(h, random)));
-      }
+      const tagSpaet = ganz(random, 0, 1);
+      const pakete = ["Mo", "Di", "Mi"].flatMap((tag, t) => {
+        const stunden = [frueh + ganz(random, 1, 2), spaet - ganz(random, 1, 2), ganz(random, frueh + 1, spaet - 1)];
+        if (t === 2) stunden.push(frueh + 1, spaet - 1);
+        if (t === tagFrueh) stunden.push(frueh);
+        if (t === tagSpaet) stunden.push(spaet);
+        const innen = stunden.map((h) => (h === frueh || h === spaet ? h : Math.min(spaet - 1, Math.max(frueh + 1, h))));
+        return uhrzeiten(innen, random).map((zeit) => ({ ...rec(wahl(random, ziele).ip, zeit), tag }));
+      });
       return { ...basis, pakete, erwartet: [frueh, spaet] };
     }
     case "nacht": {
-      const hours = mischen(random, [
+      const hours = [
         ...Array.from({ length: ganz(random, 3, 7) }, () => wahl(random, [22, 23, 0, 1, 2, 3, 4, 5])),
         ...Array.from({ length: ganz(random, 6, 10) }, () => ganz(random, 6, 21)),
-      ]);
+      ];
       return {
         ...basis,
-        pakete: hours.map((h) => rec(wahl(random, ziele).ip, uhr(h, random))),
+        pakete: uhrzeiten(hours, random).map((zeit) => rec(wahl(random, ziele).ip, zeit)),
         erwartet: [hours.filter((h) => h >= 22 || h < 6).length],
-      };
-    }
-    case "zweiGeraete": {
-      const andere = `192.168.2.${ganz(random, 61, 120)}`;
-      const na = ganz(random, 4, 9);
-      const nb = ganz(random, 3, 9);
-      const absender = mischen(random, [
-        ...Array<string>(na).fill(geraet),
-        ...Array<string>(nb).fill(andere),
-      ]);
-      const hours = stundenFolge(random, absender.length);
-      return {
-        ...basis,
-        inputs: [geraet, andere],
-        pakete: absender.map((a, i) => rec(wahl(random, ziele).ip, uhr(hours[i], random), a)),
-        erwartet: [na, nb],
       };
     }
     case "mitlesen":
@@ -654,13 +762,23 @@ function protokollRunde(z: Extract<NetzZufall, { kind: "protokoll" }>, random: (
       const verschl = z.aufgabe === "verschluesselt";
       const geheim = mischen(random, ["Passwort: sonne42", "Passwort: blau77", "Passwort: tiger9", "Passwort: mond21"]);
       const normal = ["Seite laden", "Bild laden", "Suche: Wetter", "Seite laden"];
-      const eintraege = mischen(random, [
-        ...geheim.slice(0, ganz(random, 2, 3)).map((inhalt) => ({ ziel: login, inhalt })),
-        ...Array.from({ length: ganz(random, 5, 8) }, () => ({ ziel: wahl(random, ziele.slice(1, 4)).ip, inhalt: wahl(random, normal) })),
-      ]);
-      const hours = stundenFolge(random, eintraege.length);
+      const anmeldungen = geheim.slice(0, ganz(random, 2, 3)).map((inhalt) => ({ ziel: login, inhalt }));
+      const sonstige = Array.from({ length: ganz(random, 4, 6) }, () => ({
+        ziel: wahl(random, ziele.slice(1, 4)).ip,
+        inhalt: wahl(random, normal),
+      }));
+      // Beim Mitlesen zählt Ziel und Inhalt: auch harmlose Pakete an den Login-Server, fremde Logins anderswo.
+      if (!verschl)
+        sonstige.push(
+          { ziel: login, inhalt: wahl(random, normal) },
+          { ziel: login, inhalt: wahl(random, normal) },
+          { ziel: ziele[1].ip, inhalt: geheim[3] },
+        );
+      const eintraege = mischen(random, [...anmeldungen, ...sonstige]);
+      const zeiten = zufallsZeiten(random, eintraege.length);
       // Mit Verschlüsselung: Logins sind geschützt, ein Teil der übrigen Seiten ist noch ohne https (lesbar).
-      const offeneZahl = ganz(random, 2, 4);
+      // Die beiden gesuchten Zahlen sind nie gleich, sonst fiele Vertauschen nicht auf.
+      const offeneZahl = wahl(random, [2, 3, 4].filter((n) => n !== anmeldungen.length));
       const offen = new Set(
         mischen(random, eintraege.map((e, i) => (e.ziel === login ? -1 : i)).filter((i) => i >= 0)).slice(0, offeneZahl),
       );
@@ -668,7 +786,7 @@ function protokollRunde(z: Extract<NetzZufall, { kind: "protokoll" }>, random: (
         (e, i): NetzPaket => ({
           absender: geraet,
           ziel: e.ziel,
-          zeit: uhr(hours[i], random),
+          zeit: zeiten[i],
           inhalt: e.inhalt,
           verschluesselt: verschl && !offen.has(i),
         }),
@@ -679,7 +797,9 @@ function protokollRunde(z: Extract<NetzZufall, { kind: "protokoll" }>, random: (
         inhaltSpalte: true,
         inputs: [login],
         pakete,
-        erwartet: verschl ? [pakete.filter((p) => !p.verschluesselt).length, treffer.length] : treffer.map((p) => p.inhalt!),
+        erwartet: verschl
+          ? [pakete.filter((p) => !p.verschluesselt).length, treffer.length]
+          : treffer.filter((p) => p.inhalt!.startsWith("Passwort:")).map((p) => `Warnung: ${p.zeit}`),
       };
     }
     case "lieblingListe": {
@@ -688,10 +808,10 @@ function protokollRunde(z: Extract<NetzZufall, { kind: "protokoll" }>, random: (
         random,
         gewicht.flatMap((g, i) => Array<string>(g).fill(ziele[i].ip)),
       );
-      const hours = stundenFolge(random, reihe.length);
+      const zeiten = zufallsZeiten(random, reihe.length);
       return {
         ...basis,
-        pakete: reihe.map((ip, i) => rec(ip, uhr(hours[i], random))),
+        pakete: reihe.map((ip, i) => rec(ip, zeiten[i])),
         erwartet: [ziele[gewicht.indexOf(Math.max(...gewicht))].ip],
       };
     }
@@ -704,6 +824,8 @@ export function netzRunde(z: NetzZufall, random: () => number): NetzSetup {
       return switchRunde(z, random);
     case "router":
       return routerRunde(z, random);
+    case "filter":
+      return filterRunde(z, random);
     case "lernen":
       return lernenRunde(z, random);
     case "adresse":
@@ -735,6 +857,10 @@ type Soll =
 function sollMit(setup: NetzSetup, paket: NetzPaket, state: NetzState): Soll {
   if (setup.sperre?.includes(paket.absender))
     return { aktion: "verwerfen", grund: `Der Absender ${paket.absender} steht auf der Sperrliste.` };
+  if (setup.tracker?.includes(paket.ziel))
+    return { aktion: "verwerfen", grund: `Das Ziel ${paket.ziel} steht auf der Tracker-Liste.` };
+  if (paket.ttl !== undefined && paket.ttl <= 1)
+    return { aktion: "verwerfen", grund: "Seine TTL ist 1. Beim Herunterzählen wird daraus 0, hier ist Endstation." };
   const ports = setup.ports ?? [];
   if (setup.art === "lernen") {
     const port = state.gelernt[paket.ziel];
@@ -764,14 +890,32 @@ const beschreibe = (setup: NetzSetup, port: number): string => {
 
 const paketName = (state: NetzState, i: number) => `Paket ${i + 1} von ${state.queue.length}`;
 
-function aktuell(state: NetzState): { paket: NetzPaket; index: number } {
+/** `weg`: Was das Paket erledigt hat; gesetzt, wenn jemand danach noch nach ihm fragt. */
+function aktuell(state: NetzState, weg?: string): { paket: NetzPaket; index: number } {
   const paket = state.queue[state.pos];
+  if (!paket && weg && state.pos > 0)
+    throw new UniverseError(
+      `Das Paket ist schon weg. Nach ${weg} meint „Ziel des Pakets“ das nächste. Merke dir das Ziel in einer Variablen oder nutze „wenn … sonst“.`,
+      "kein_paket",
+    );
   if (!paket)
     throw new UniverseError(
       "Es wartet kein Paket mehr. Frage vorher mit „Wartet ein Paket?“ nach, ob noch eins da ist.",
       "kein_paket",
     );
   return { paket, index: state.pos };
+}
+
+/** Wie oft in Folge nach Wartendem gefragt wurde, ohne dass etwas passiert ist (nicht Teil des Zustands). */
+const nachfragen = new WeakMap<NetzState, { stand: string; n: number }>();
+const NACHFRAGEN_MAX = 40;
+
+function haengt(state: NetzState, meldung: string) {
+  const stand = `${state.pos}/${state.queue.length}`;
+  const merker = nachfragen.get(state);
+  const n = merker?.stand === stand ? merker.n + 1 : 1;
+  nachfragen.set(state, { stand, n });
+  if (n > NACHFRAGEN_MAX) throw new UniverseError(meldung, "haengt");
 }
 
 function ereignis(state: NetzState, route: string[], text: string, extra: Partial<NetzEreignis> = {}) {
@@ -804,7 +948,7 @@ function sollText(setup: NetzSetup, s: Soll, paket: NetzPaket): string {
 }
 
 function weiterleiten(state: NetzState, setup: NetzSetup, port: number): string {
-  const { paket, index } = aktuell(state);
+  const { paket, index } = aktuell(state, "dem Weiterleiten");
   const n = setup.ports?.length ?? 0;
   if (!Number.isInteger(port) || port < 1 || port > n)
     throw new UniverseError(
@@ -829,7 +973,7 @@ function weiterleiten(state: NetzState, setup: NetzSetup, port: number): string 
 }
 
 function verwerfen(state: NetzState, setup: NetzSetup): string {
-  const { paket, index } = aktuell(state);
+  const { paket, index } = aktuell(state, "dem Verwerfen");
   const s = sollMit(setup, paket, state);
   if (s.aktion !== "verwerfen")
     fehlerRoute(
@@ -864,7 +1008,7 @@ function fluten(state: NetzState, setup: NetzSetup): string {
 
 function frage(state: NetzState, setup: NetzSetup, name: Value): string {
   if (typeof name !== "string" || !name)
-    throw new UniverseError("Der DNS-Server braucht einen Namen als Text, zum Beispiel „www.schule.de“.", "name");
+    throw new UniverseError("Der DNS-Server braucht einen Namen als Text, zum Beispiel „www.schule.example“.", "name");
   state.dns[name] = (state.dns[name] ?? 0) + 1;
   state.dnsGesamt++;
   const treffer = setup.server?.find((s) => s.name === name);
@@ -894,11 +1038,39 @@ function anfrage(state: NetzState, setup: NetzSetup, ip: Value, seite: Value): s
   return `${server.name} antwortet auf „${seite}“.`;
 }
 
+const keineAnfrage = (state: NetzState) =>
+  new UniverseError(
+    state.pos > 0
+      ? "Die Anfrage ist schon beantwortet. Nach „Antwort senden“ meint „Gefragt wird nach“ die nächste. Merke dir die Frage in einer Variablen oder nutze „wenn … sonst“."
+      : "Es wartet keine Anfrage mehr. Frage vorher mit „Wartet eine Anfrage?“ nach.",
+    "keine_anfrage",
+  );
+
+function vergeben(state: NetzState, setup: NetzSetup, geraet: string, text: Value): string {
+  const wer = `Anfrage ${state.pos + 1} von ${setup.anfragen!.length}: ${geraet}`;
+  const hatte = state.vergeben[geraet];
+  const andere = Object.keys(state.vergeben).find((name) => state.vergeben[name] === text);
+  const fehler = hatte
+    ? text !== hatte && `${wer} hatte schon ${hatte}. Dasselbe Gerät bekommt wieder dieselbe Adresse, du hast „${String(text)}“ geantwortet.`
+    : !(setup.frei ?? []).includes(text as string)
+      ? `${wer} hat „${String(text)}“ bekommen. Die Adresse steht nicht in der Liste der freien Adressen.`
+      : andere && `${wer} hat ${String(text)} bekommen. Diese Adresse gehört schon ${andere}.`;
+  if (fehler) {
+    ereignis(state, ["anfragen", "server", "anfragen"], geraet, { text2: String(text), schlecht: true });
+    throw new UniverseError(fehler, "falsche_antwort");
+  }
+  state.vergeben[geraet] = text as string;
+  ereignis(state, ["anfragen", "server", "anfragen"], geraet, { text2: String(text) });
+  state.pos++;
+  state.beantwortet++;
+  return `${geraet} hat die Adresse ${String(text)}.`;
+}
+
 function antworten(state: NetzState, setup: NetzSetup, text: Value): string {
   const liste = setup.anfragen ?? [];
   const gefragt = liste[state.pos];
-  if (gefragt === undefined)
-    throw new UniverseError("Es wartet keine Anfrage mehr. Frage vorher mit „Wartet eine Anfrage?“ nach.", "keine_anfrage");
+  if (gefragt === undefined) throw keineAnfrage(state);
+  if (setup.dienst === "dhcp") return vergeben(state, setup, gefragt, text);
   const eintrag = setup.tabelle?.find((t) => t.name === gefragt);
   const richtig = eintrag?.text ?? setup.unbekannt!;
   if (text !== richtig) {
@@ -914,6 +1086,11 @@ function antworten(state: NetzState, setup: NetzSetup, text: Value): string {
   state.pos++;
   state.beantwortet++;
   return `Antwort auf „${gefragt}“ gesendet.`;
+}
+
+function nurFertigerSpeicher(setup: NetzSetup) {
+  if (setup.eigenerCache)
+    throw new UniverseError("Hier baust du den Zwischenspeicher selbst, mit zwei Listen.", "eigener_cache");
 }
 
 function merken(state: NetzState, key: Value, text: Value): string {
@@ -936,7 +1113,13 @@ function paketSenden(state: NetzState, setup: NetzSetup, nr: Value, inhalt: Valu
       `Paket ${nr} gibt es nicht. Diese Nachricht ergibt bei ${groesse} Zeichen je Paket die Pakete 1 bis ${stuecke.length}.`,
       "nummer",
     );
-  if (state.gesendet[nr] !== undefined)
+  if (setup.verluste) {
+    if (state.quittiert.includes(nr))
+      throw new UniverseError(
+        `Paket ${nr} ist schon quittiert. Sende nur neu, solange die Quittung fehlt.`,
+        "doppelt",
+      );
+  } else if (state.gesendet[nr] !== undefined)
     throw new UniverseError(`Paket ${nr} wurde schon gesendet. Jedes Paket geht nur einmal raus.`, "doppelt");
   if (inhalt !== stuecke[nr - 1]) {
     ereignis(state, ["sender", "netz", "empfaenger"], `${nr}: ${inhalt}`, { schlecht: true });
@@ -944,6 +1127,21 @@ function paketSenden(state: NetzState, setup: NetzSetup, nr: Value, inhalt: Valu
       `Paket ${nr} enthält „${inhalt}“. Bei ${groesse} Zeichen je Paket gehören zu Paket ${nr} die Zeichen ${(nr - 1) * groesse + 1} bis ${Math.min(nr * groesse, (setup.nachricht ?? "").length)} der Nachricht. Im Befehl teiltext() zählst du ab 0 und das Ende gehört nicht dazu, also von Stelle ${(nr - 1) * groesse} bis Stelle ${Math.min(nr * groesse, (setup.nachricht ?? "").length)}.`,
       "inhalt",
     );
+  }
+  if (setup.verluste) {
+    const versuch = state.versuche[nr] ?? 0;
+    state.versuche[nr] = versuch + 1;
+    const verlust = setup.verluste[nr - 1]?.[versuch];
+    if (verlust === "paket") ereignis(state, ["sender", "netz"], `${nr}: ${inhalt}`, { schlecht: true });
+    else {
+      state.gesendet[nr] = inhalt;
+      if (verlust) ereignis(state, ["sender", "netz", "empfaenger", "netz"], `${nr}: ${inhalt}`, { text2: `OK ${nr}`, schlecht: true });
+      else {
+        state.quittiert.push(nr);
+        ereignis(state, ["sender", "netz", "empfaenger", "netz", "sender"], `${nr}: ${inhalt}`, { text2: `OK ${nr}` });
+      }
+    }
+    return `Paket ${nr} ist unterwegs.`;
   }
   state.gesendet[nr] = inhalt;
   ereignis(state, ["sender", "netz", "empfaenger"], `${nr}: ${inhalt}`);
@@ -957,6 +1155,7 @@ function nachfordern(state: NetzState, setup: NetzSetup, nr: Value): string {
   const gesamt = setup.gesamt ?? 0;
   if (typeof nr !== "number" || !Number.isInteger(nr) || nr < 1 || nr > gesamt)
     throw new UniverseError(`Paket ${String(nr)} gibt es nicht. Die Nachricht besteht aus den Paketen 1 bis ${gesamt}.`, "nummer");
+  if (setup.originale) return erneutAnfordern(state, setup, nr);
   if ((setup.pakete ?? []).some((p) => p.nr === nr))
     throw new UniverseError(`Paket ${nr} ist schon angekommen. Fordere nur Pakete nach, die wirklich fehlen.`, "schon_da");
   if (state.nachgefordert.includes(nr))
@@ -972,11 +1171,38 @@ function nachfordern(state: NetzState, setup: NetzSetup, nr: Value): string {
   return `Paket ${nr} ist nachgefordert und kommt gleich an.`;
 }
 
+/** Stimmen die Werte nicht zur mitgeschickten Summe? */
+const beschaedigt = (p: NetzPaket) => p.werte !== undefined && summeVon(p.werte) !== p.summe;
+
+/** Empfang mit Prüfsumme: Nachgefordert wird nur, was beschädigt ankam. */
+function erneutAnfordern(state: NetzState, setup: NetzSetup, nr: number): string {
+  const da = state.queue.slice(0, state.pos + 1).filter((p) => p.nr === nr);
+  if (!da.length)
+    throw new UniverseError(`Paket ${nr} ist noch nicht angekommen. Prüfe es erst, wenn du es hast.`, "unbekannt");
+  if (state.nachgefordert.includes(nr))
+    throw new UniverseError(`Paket ${nr} hast du schon nachgefordert. Es kommt gleich an.`, "doppelt");
+  if (!beschaedigt(da[0]))
+    throw new UniverseError(`Paket ${nr} ist heil angekommen. Fordere nur beschädigte Pakete nach.`, "schon_da");
+  const werte = [...setup.originale![nr - 1]];
+  state.nachgefordert.push(nr);
+  state.queue.push({ absender: "10.0.0.2", ziel: "10.0.0.9", nr, werte, summe: summeVon(werte) });
+  ereignis(state, ["empfaenger", "sender", "empfaenger"], `Paket ${nr} noch einmal, bitte`, { text2: `Paket ${nr}` });
+  return `Paket ${nr} ist nachgefordert und kommt gleich an.`;
+}
+
 function bestaetigen(state: NetzState, nr: Value): string {
-  if (typeof nr !== "number" || !angekommen(state).includes(nr))
+  const jetzt = state.queue[state.pos];
+  if (typeof nr !== "number" || jetzt?.nr !== nr)
     throw new UniverseError(
-      `Paket ${String(nr)} ist noch nicht angekommen. Bestätigt wird nur, was du schon hast.`,
+      typeof nr === "number" && angekommen(state).includes(nr)
+        ? `Paket ${nr} wartet nicht mehr. Bestätige jedes Paket, bevor du zum nächsten gehst.`
+        : `Paket ${String(nr)} ist noch nicht angekommen. Bestätigt wird nur, was du schon hast. Bestätige jedes Paket, bevor du zum nächsten gehst.`,
       "unbekannt",
+    );
+  if (beschaedigt(jetzt))
+    throw new UniverseError(
+      `Paket ${nr} ist beschädigt. Seine Zahlen ergeben ${summeVon(jetzt.werte!)}, die Prüfsumme ist ${jetzt.summe}. Bestätige nur heile Pakete.`,
+      "beschaedigt",
     );
   if (!state.bestaetigt.includes(nr)) state.bestaetigt.push(nr);
   ereignis(state, ["empfaenger", "sender"], `OK ${nr}`);
@@ -985,7 +1211,7 @@ function bestaetigen(state: NetzState, nr: Value): string {
 
 function naechstes(state: NetzState): string {
   const { paket } = aktuell(state);
-  ereignis(state, ["warteschlange", "empfaenger"], paket.nr ? `${paket.nr}` : (paket.zeit ?? ""));
+  ereignis(state, ["netz", "empfaenger"], paket.nr ? `${paket.nr}` : (paket.zeit ?? ""));
   state.pos++;
   return "Das nächste Paket rückt vor.";
 }
@@ -1001,6 +1227,10 @@ export function salat(text: string): string {
 }
 
 // ------------------------------------------------------------------ Welt
+
+/** Gibt es in dieser Aufgabe den fertigen Zwischenspeicher? */
+export const fertigerSpeicher = (setup: NetzSetup) =>
+  setup.zufall?.kind === "client" && setup.zufall.aufgabe === "cache" && !setup.eigenerCache;
 
 const zeige = (v: Value) => (typeof v === "string" ? `„${v}“` : JSON.stringify(v));
 const anzahl = (n: number, eins: string, viele: string) => (n === 1 ? eins : viele.replace("#", String(n)));
@@ -1069,14 +1299,14 @@ export const netz: Universe<NetzState, NetzSetup> = {
     {
       name: "askDns",
       block: "DNS-Server fragen: Adresse von %1",
-      params: [{ label: "Name", type: "string", default: "www.schule.de" }],
+      params: [{ label: "Name", type: "string", default: "www.schule.example" }],
       tooltip: "Fragt den DNS-Server nach der IP-Adresse eines Namens. Die Antwort holst du danach mit „Antwort des DNS-Servers“.",
     },
     {
       name: "askServer",
       block: "Server %1 nach Seite %2 fragen",
       params: [
-        { label: "IP-Adresse", type: "string", default: "93.10.20.30" },
+        { label: "IP-Adresse", type: "string", default: "192.0.2.10" },
         { label: "Seite", type: "string", default: "start" },
       ],
       tooltip: "Schickt eine Anfrage an den Webserver mit dieser Adresse. Die Antwort holst du danach mit „Antwort des Servers“.",
@@ -1158,6 +1388,23 @@ export const netz: Universe<NetzState, NetzSetup> = {
       returns: "string",
       tooltip: "Der Inhalt, den der Server zu diesem Namen gespeichert hat.",
     },
+    { name: "packetTtl", block: "TTL des Pakets", returns: "number", tooltip: "Die Lebenszeit des wartenden Pakets. Jeder Router zählt sie um 1 herunter, bei 0 wird das Paket verworfen." },
+    { name: "valueCount", block: "Anzahl Zahlen im Paket", returns: "number", tooltip: "Wie viele Zahlen das wartende Paket enthält." },
+    {
+      name: "valueAt",
+      block: "Zahl %1 im Paket",
+      params: [{ label: "Stelle", type: "number", default: 0 }],
+      returns: "number",
+      tooltip: "Die Zahl an dieser Stelle (ab 0) im wartenden Paket.",
+    },
+    { name: "checksum", block: "Prüfsumme des Pakets", returns: "number", tooltip: "Die Summe, die der Absender aus den Zahlen berechnet und mitgeschickt hat." },
+    {
+      name: "ackReceived",
+      block: "Quittung für Paket %1 da?",
+      params: [{ label: "Nummer", type: "number", default: 1 }],
+      returns: "boolean",
+      tooltip: "Wartet kurz auf die Quittung. Falsch heißt: Die Wartezeit ist abgelaufen, die Quittung fehlt.",
+    },
     { name: "packetTotal", block: "Pakete insgesamt", returns: "number", tooltip: "Aus wie vielen Paketen die Nachricht besteht." },
     { name: "clockHour", block: "Stunde des Pakets", returns: "number", tooltip: "Die Stunde (0 bis 23) dieses Eintrags im Protokoll." },
     { name: "clockTime", block: "Uhrzeit des Pakets", returns: "string", tooltip: "Die Uhrzeit dieses Eintrags im Protokoll als Text, zum Beispiel 07:42." },
@@ -1181,6 +1428,9 @@ export const netz: Universe<NetzState, NetzSetup> = {
     gesendet: {},
     bestaetigt: [],
     nachgefordert: [],
+    vergeben: {},
+    versuche: {},
+    quittiert: [],
   }),
   run(state, name, args, setup) {
     switch (name) {
@@ -1203,6 +1453,7 @@ export const netz: Universe<NetzState, NetzSetup> = {
       case "askServer":
         return anfrage(state, setup, args[0], args[1]);
       case "cacheStore":
+        nurFertigerSpeicher(setup);
         return merken(state, args[0], args[1]);
       case "replyWith":
         return antworten(state, setup, args[0]);
@@ -1210,10 +1461,35 @@ export const netz: Universe<NetzState, NetzSetup> = {
     throw new UniverseError(`Den Befehl „${name}“ gibt es in dieser Welt nicht.`);
   },
   ask(state, name, args, setup) {
-    const paket = () => aktuell(state).paket;
+    const weg = setup.art === "protokoll" || setup.art === "empfangen" ? "„Nächstes Paket annehmen“" : "dem Weiterleiten";
+    const paket = () => aktuell(state, weg).paket;
     switch (name) {
-      case "packetWaiting":
-        return state.pos < state.queue.length;
+      case "packetWaiting": {
+        const wartet = state.pos < state.queue.length;
+        if (wartet)
+          haengt(
+            state,
+            setup.art === "protokoll" || setup.art === "empfangen"
+              ? "Du bist nie zum nächsten Paket gegangen."
+              : `Paket ${state.pos + 1} wurde weder weitergeleitet noch verworfen.`,
+          );
+        return wartet;
+      }
+      case "packetTtl":
+        return paket().ttl ?? 64;
+      case "valueCount":
+        return paket().werte?.length ?? 0;
+      case "valueAt": {
+        const werte = paket().werte ?? [];
+        const i = args[0];
+        if (typeof i !== "number" || !Number.isInteger(i) || i < 0 || i >= werte.length)
+          throw new UniverseError(`Dieses Paket hat die Stellen 0 bis ${werte.length - 1}, nicht ${String(i)}.`, "zeile");
+        return werte[i];
+      }
+      case "checksum":
+        return paket().summe ?? 0;
+      case "ackReceived":
+        return state.quittiert.includes(args[0] as number);
       case "packetTarget":
         return paket().ziel;
       case "packetFrom":
@@ -1250,20 +1526,24 @@ export const netz: Universe<NetzState, NetzSetup> = {
       case "serverResult":
         return state.antwort;
       case "cacheHas":
+        nurFertigerSpeicher(setup);
         return Object.hasOwn(state.cache, String(args[0]));
       case "cacheGet":
+        nurFertigerSpeicher(setup);
         if (!Object.hasOwn(state.cache, String(args[0])))
           throw new UniverseError(
             `Im Zwischenspeicher liegt nichts unter „${String(args[0])}“. Frage zuerst mit „Im Zwischenspeicher?“ nach.`,
             "cache_leer",
           );
         return state.cache[String(args[0])];
-      case "requestWaiting":
-        return state.pos < (setup.anfragen?.length ?? 0);
+      case "requestWaiting": {
+        const wartet = state.pos < (setup.anfragen?.length ?? 0);
+        if (wartet) haengt(state, `Anfrage ${state.pos + 1} wurde nicht beantwortet.`);
+        return wartet;
+      }
       case "requested": {
         const q = setup.anfragen?.[state.pos];
-        if (q === undefined)
-          throw new UniverseError("Es wartet keine Anfrage mehr. Frage vorher mit „Wartet eine Anfrage?“ nach.", "keine_anfrage");
+        if (q === undefined) throw keineAnfrage(state);
         return q;
       }
       case "hasEntry":
@@ -1305,8 +1585,12 @@ export const netz: Universe<NetzState, NetzSetup> = {
       }
       case "senden": {
         const gesamt = teile(setup.nachricht ?? "", setup.groesse ?? 1).length;
-        const fehlt = gesamt - Object.keys(state.gesendet).length;
-        if (fehlt > 0)
+        const fehlt = gesamt - (setup.verluste ? state.quittiert.length : Object.keys(state.gesendet).length);
+        if (setup.verluste && fehlt > 0)
+          fehler.push(
+            `Bei ${fehlt === 1 ? "1 Paket" : `${fehlt} Paketen`} fehlt noch die Quittung. Sende neu, bis sie da ist.`,
+          );
+        else if (fehlt > 0)
           fehler.push(
             `Es ${fehlt === 1 ? "fehlt noch 1 Paket" : `fehlen noch ${fehlt} Pakete`}: Gesendet wurden ${gesamt - fehlt} von ${gesamt}.`,
           );
@@ -1325,6 +1609,16 @@ export const netz: Universe<NetzState, NetzSetup> = {
         break;
       }
       case "empfangen": {
+        if (setup.originale) {
+          const nummern = setup.originale.map((_, i) => i + 1);
+          const offen = nummern.filter((n) => !state.bestaetigt.includes(n));
+          if (state.pos < state.queue.length) fehler.push("Es warten noch Pakete in der Warteschlange.");
+          else if (offen.length)
+            fehler.push(
+              `Nicht bestätigt ${offen.length === 1 ? "ist Paket" : "sind die Pakete"} ${offen.join(", ")}. Heile Pakete bestätigst du, beschädigte forderst du nach.`,
+            );
+          break;
+        }
         const sollAus = setup.erwartet ?? [];
         const text = run.output.length === 1 && typeof run.output[0] === "string" ? run.output[0] : undefined;
         const richtig = sollAus[0];
@@ -1386,15 +1680,17 @@ export const netz: Universe<NetzState, NetzSetup> = {
         return [
           { label: "DNS-Fragen", value: String(state.dnsGesamt) },
           { label: "Server-Anfragen", value: String(state.serverGesamt) },
-          { label: "Im Zwischenspeicher", value: String(Object.keys(state.cache).length) },
+          ...(fertigerSpeicher(setup)
+            ? [{ label: "Im Zwischenspeicher", value: String(Object.keys(state.cache).length) }]
+            : []),
         ];
       case "server":
         return [{ label: "Beantwortet", value: `${state.beantwortet} von ${setup.anfragen?.length ?? 0}` }];
       case "senden":
         return [
           {
-            label: "Gesendet",
-            value: `${Object.keys(state.gesendet).length} von ${teile(setup.nachricht ?? "", setup.groesse ?? 1).length}`,
+            label: setup.verluste ? "Quittiert" : "Gesendet",
+            value: `${setup.verluste ? state.quittiert.length : Object.keys(state.gesendet).length} von ${teile(setup.nachricht ?? "", setup.groesse ?? 1).length}`,
           },
         ];
       case "empfangen":

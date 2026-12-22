@@ -2422,17 +2422,26 @@
                           "type": "string",
                           "enum": [
                             "web",
-                            "dns"
+                            "dns",
+                            "dhcp"
                           ],
-                          "description": "[Typ: \"web\" | \"dns\"]"
+                          "description": "[Typ: \"web\" | \"dns\" | \"dhcp\"]"
                         },
                         "dnsMax": {
                           "type": "number",
                           "description": "[Typ: number]"
                         },
+                        "eigenerCache": {
+                          "type": "boolean",
+                          "description": "[Typ: boolean]"
+                        },
                         "erwartet": {
                           "type": "array",
                           "description": "Erwartete Ausgabe (write). [Typ: Value[]]"
+                        },
+                        "frei": {
+                          "type": "array",
+                          "description": "DHCP: freie Adressen [Typ: string[]]"
                         },
                         "gesamt": {
                           "type": "number",
@@ -2453,6 +2462,10 @@
                         "nachricht": {
                           "type": "string",
                           "description": "[Typ: string]"
+                        },
+                        "originale": {
+                          "type": "array",
+                          "description": "Empfang mit Prüfsumme: die heilen Werte je Paketnummer [Typ: number[][]]"
                         },
                         "pakete": {
                           "type": "array",
@@ -2478,6 +2491,10 @@
                           "type": "array",
                           "description": "[Typ: NetzSeite[]]"
                         },
+                        "tracker": {
+                          "type": "array",
+                          "description": "Gesperrte Ziele (Filterregel), zugleich die Eingabe des Programms [Typ: string[]]"
+                        },
                         "unbekannt": {
                           "type": "string",
                           "description": "[Typ: string]"
@@ -2485,6 +2502,10 @@
                         "verloren": {
                           "type": "array",
                           "description": "[Typ: number[]]"
+                        },
+                        "verluste": {
+                          "type": "array",
+                          "description": "Je Paketnummer: was bei den ersten Sendeversuchen verloren geht [Typ: (\"paket\" | \"quittung\")[][]]"
                         },
                         "ziele": {
                           "type": "array",

@@ -42,6 +42,20 @@
   display: block;
   font-family: var(--font, system-ui, sans-serif);
 }
+.art-router .netz-svg,
+.art-switch .netz-svg,
+.art-lernen .netz-svg {
+  max-height: 34vh;
+}
+.art-client .netz-svg {
+  max-height: 26vh;
+}
+.art-client .netz-title {
+  font-size: 13.5px;
+}
+.art-empfangen .netz-svg {
+  max-height: 18vh;
+}
 .netz-wire {
   stroke: var(--line-strong);
   stroke-width: 3;
@@ -179,6 +193,7 @@
 .netz-table th {
   position: sticky;
   top: 0;
+  z-index: 1;
   background: var(--surface);
   color: var(--muted);
   font-size: 0.85em;
@@ -196,9 +211,34 @@
   grid-column: 1 / -1;
 }
 .netz-scroll {
-  max-height: 22em;
+  max-height: 14em;
   overflow: auto;
   border-radius: var(--radius-sm, 8px);
+}
+.art-senden .netz-svg {
+  max-height: 17vh;
+}
+/* Mit Inhaltsspalte wird es eng: Der Dienstname steht unter der Adresse. */
+.netz-mitschnitt .netz-table th,
+.netz-mitschnitt .netz-table td {
+  padding-inline: 0.3em;
+}
+.netz-mitschnitt .netz-dienst {
+  display: block;
+  margin-left: 0;
+}
+.netz-dienst {
+  margin-left: 0.5em;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.netz-breit {
+  grid-column: 1 / -1;
+}
+.netz-summe,
+.netz-versuche {
+  color: var(--muted);
+  font-size: 0.85em;
 }
 .netz-content code {
   font-size: 0.95em;
