@@ -26,6 +26,7 @@ import { ProbePage } from "./ui/probe/ProbeHome";
 import { ProbeNew } from "./ui/probe/ProbeNew";
 import { ProbeRun } from "./ui/probe/ProbeRun";
 import { ProbeResult } from "./ui/probe/ProbeResult";
+import { ExamPrep } from "./ui/arbeit/ExamPrep";
 import { ProbePractice } from "./ui/probe/ProbePractice";
 import { TeacherExam } from "./ui/exam/TeacherExam";
 import { TeacherExamReview } from "./ui/exam/TeacherExamReview";
@@ -53,6 +54,7 @@ import { syncMathFontFromUser } from "@schule/luecken/src/ui/mathFontPrefs";
 import { syncTextFontFromUser } from "@schule/kern/src/ui/textFontPrefs";
 import { syncFormulaNotationFromUser } from "@schule/luecken/src/ui/workshop/notationPref";
 import { KidMenu, MyProgressPage } from "@schule/kern/src/ui/lernstand/MyProgress";
+import { TodayPractice } from "@schule/kern/src/ui/lernstand/TodayPractice";
 import { MyFeedbackPage } from "@schule/kern/src/ui/Tickets";
 import { KontoSeite } from "@schule/kern/src/ui/Konto";
 import type { Abmelder } from "@schule/kern/src/ui/AbmeldenEintraege";
@@ -493,6 +495,8 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   if (route.name === "probeRun") return <ProbeRun key={route.testId} user={user} testId={route.testId} onSaved={onSaved} />;
   if (route.name === "probePractice") return <ProbePractice key={route.testId + (route.section ?? "")} user={user} testId={route.testId} section={route.section} onSaved={onSaved} />;
 
+  if (route.name === "todayRound") return <TodayPractice user={user} onSaved={onSaved} />;
+
   if (route.name === "series") {
     return <ReleasedSeries key={route.worksheetId} user={user} worksheetId={route.worksheetId} sheetId={route.fromSheetId} exitHref={route.fromSheetId ? href.classSheet(route.fromSheetId) : href.home()} onSaved={onSaved} />;
   }
@@ -509,7 +513,7 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   else if (route.name === "classSheet") content = <ClassSheetPage key={route.sheetId} sheetId={route.sheetId} progress={progress} />;
   else if (route.name === "chapter") content = <ChapterPage chapterId={route.chapterId} role="student" progress={progress} summary={summary} />;
   else if (route.name === "block") content = <BlockPage key={route.blockId} blockId={route.blockId} role="student" progress={progress} />;
-  else if (route.name === "myProgress") content = <MyProgressPage user={user} view={route.view} dialog={route.dialog} />;
+  else if (route.name === "myProgress") content = <MyProgressPage user={user} view={route.view} dialog={route.dialog} exam={{ href: href.examPrep(), content: <ExamPrep user={user} choose={route.view === "arbeit" && !!route.choose} /> }} />;
   else if (route.name === "myFeedback") content = <MyFeedbackPage user={user} />;
   else if (route.name === "myKonto") content = <KontoSeite user={user} onLogout={onLogout} />;
   else content = <NotFound backHref={href.home()} />;

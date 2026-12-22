@@ -1,0 +1,67 @@
+/* „Für die Arbeit“ (dritter Reiter in „Mein Fortschritt“) */
+.arb-intro ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.arb-intro li { display: flex; gap: 12px; }
+.arb-intro li svg { flex: none; margin-top: 2px; color: var(--accent); }
+.arb-intro li span { display: flex; flex-direction: column; }
+.arb-start { align-self: flex-start; }
+
+.arb-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.arb-head h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.arb-head p, .arb-head .arb-key { margin: 4px 0 0; }
+.arb-bar { grid-column: 1 / -1; display: flex; gap: 5px; }
+.arb-bar i { flex: 1; height: 14px; border-radius: 7px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.arb-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .92rem; color: var(--muted); }
+.arb-key span { display: inline-flex; align-items: center; gap: 6px; }
+.arb-key i { width: 16px; height: 10px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.arb-bar .sitzt, .arb-key .sitzt { background: var(--good); box-shadow: none; }
+.arb-bar .luecke, .arb-bar .angefangen, .arb-key .angefangen { background: var(--hint-line); box-shadow: none; }
+
+.arb-main { display: grid; gap: 16px; align-items: start; }
+/* iPad quer und Beamer: links 1 und 3, rechts der Merkzettel; hochkant und Handy der Reihe nach */
+@media (min-width: 900px) { .arb-main { grid-template: "gaps notes" auto "trial notes" 1fr / minmax(0, 1.4fr) minmax(0, 1fr); } .arb-gaps { grid-area: gaps; } .arb-notes { grid-area: notes; } .arb-trial { grid-area: trial; } }
+
+.arb-gaps ul, .arb-notes ul { list-style: none; margin: 0; padding: 0; }
+.arb-gaps li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 72px; padding: 10px 0; border-top: 1px solid var(--line); }
+.arb-gaps li:first-child, .arb-gaps li.first + li { border-top: 0; }
+.arb-gaps li.first { margin: 0 -8px 6px; padding: 14px 12px; border-radius: 14px; background: var(--accent-soft); }
+.arb-topic { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.arb-topic em { font-style: normal; font-weight: 700; font-size: .92rem; color: var(--accent-strong); }
+.arb-topic small { color: var(--muted); font-size: .92rem; }
+.arb-mark { box-sizing: border-box; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-weight: 800; }
+.arb-mark.luecke, .arb-mark.angefangen { background: var(--hint-soft); color: var(--hint); border: 2px solid var(--hint-line); }
+.arb-mark.offen { background: var(--surface); border: 2.5px dashed var(--line-strong); }
+.arb-mark.sitzt { background: var(--good); color: var(--surface); }
+
+.ls-kid-card.arb-notes { background: var(--hint-soft); border-color: var(--hint-line); }
+.arb-notes li { display: flex; flex-direction: column; gap: 2px; padding: 11px 0; border-top: 1px solid var(--hint-line); }
+.arb-notes li:first-child { border-top: 0; }
+.arb-notes li small { color: var(--muted); font-size: .9rem; margin-bottom: 3px; }
+@media screen { .arb-notes li.later { display: none; } }
+.arb-notes p { margin: 0; }
+.arb-print { align-self: flex-start; }
+.arb-print-title { display: none; }
+.arb-trial p { margin: 0; }
+.arb-last { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.arb-last svg { flex: none; color: var(--accent); }
+
+.arb-choose { padding-bottom: 110px; }
+.arb-sub { margin: 6px 0 0; font-size: 1rem; }
+
+@media (max-width: 559px) {
+  .arb-head { grid-template-columns: minmax(0, 1fr); }
+  .arb-gaps li { grid-template-columns: 34px minmax(0, 1fr); }
+  .arb-gaps li .button { grid-column: 2; justify-self: start; }
+  .arb-start, .arb-print { align-self: stretch; }
+}
+
+/* Drucken: nur der Merkzettel */
+@media print {
+  body:has(.arb-notes) :is(.ls-kid-head, .mr-tabs, .mr-toggle, .arb-head, .arb-gaps, .arb-trial, .arb-print, .ls-kid-foot) { display: none !important; }
+  .arb-main { display: block; }
+  .ls-kid-card.arb-notes { border: 0; background: none; box-shadow: none; padding: 0; }
+  .ls-kid-card.arb-notes, .arb-notes :is(h2, p, b, small, li) { color: #111; }
+  .arb-notes .ls-kid-h2 { font-size: 0; gap: 0; }
+  .arb-notes .ls-kid-h2::after { content: "Mein Merkzettel"; font-size: 1.5rem; }
+  .arb-print-title { display: block; }
+  .arb-notes li { break-inside: avoid; }
+}

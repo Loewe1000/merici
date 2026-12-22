@@ -11,6 +11,7 @@ import { ErrorBox, formatClassName, Loading } from "@schule/kern/src/ui/common";
 import { KidNiveauProvider } from "@schule/kern/src/ui/niveau";
 import { FreiRegelProvider } from "@schule/kern/src/ui/freiRegel";
 import { blockPlace, blockTitle, StudentFreePracticePage, StudentHome, StudentHomeworkPage, StudentToPracticePage } from "./Book";
+import { ExamPrep } from "./arbeit/ExamPrep";
 import { MyProgressPage } from "@schule/kern/src/ui/lernstand/MyProgress";
 import { PreviewSheetPage } from "./Sheet";
 import { GroupPage } from "./GroupPage";
@@ -201,7 +202,7 @@ export function ClassPreviewPage({ teacher, classId, page = "start", item, count
           <KidNiveauProvider niveau={niveau}>
             <FreiRegelProvider regel={data?.freiUeben ?? null} knobeln={data?.knobelFrei}>
               {page === "fortschritt"
-                ? <MyProgressPage user={beispielkind} preview={{ classId, ...(niveau ? { niveau } : {}) }} />
+                ? <MyProgressPage user={beispielkind} preview={{ classId, ...(niveau ? { niveau } : {}) }} exam={{ href: href.examPrep(), content: <ExamPrep user={beispielkind} preview /> }} />
                 : data && page === "hausaufgaben" ? (
                   <StudentHomeworkPage user={beispielkind} assignments={data.assignments} groups={data.groups} progress={[] as BlockProgress[]} error={null} onRetry={() => void load()} preview />
                 ) : data && page === "zum-ueben" ? (

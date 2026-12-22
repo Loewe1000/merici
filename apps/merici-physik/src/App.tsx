@@ -47,6 +47,7 @@ import { syncMathFontFromUser } from "@schule/luecken/src/ui/mathFontPrefs";
 import { syncTextFontFromUser } from "@schule/kern/src/ui/textFontPrefs";
 import { syncFormulaNotationFromUser } from "@schule/luecken/src/ui/workshop/notationPref";
 import { KidMenu, MyProgressPage } from "@schule/kern/src/ui/lernstand/MyProgress";
+import { TodayPractice } from "@schule/kern/src/ui/lernstand/TodayPractice";
 import { MyFeedbackPage } from "@schule/kern/src/ui/Tickets";
 import { KontoSeite } from "@schule/kern/src/ui/Konto";
 import type { Abmelder } from "@schule/kern/src/ui/AbmeldenEintraege";
@@ -508,6 +509,8 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
       </>
     );
   }
+
+  if (route.name === "todayRound") return <TodayPractice user={user} onSaved={onSaved} />;
 
   if (route.name === "series") {
     return <ReleasedSeries key={route.worksheetId} user={user} worksheetId={route.worksheetId} sheetId={route.fromSheetId} exitHref={route.fromSheetId ? href.classSheet(route.fromSheetId) : href.home()} onSaved={onSaved} />;

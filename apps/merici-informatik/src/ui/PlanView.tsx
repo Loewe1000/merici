@@ -2,6 +2,7 @@
 // gegliedert, je Eintrag eine große Zeile mit Titel, Stand als Punkte und rechts der Wahl („Wie viele? 3 · 5 · 10“),
 // „6 Aufgaben · Los“ bzw. „mind. 6“ – nach dem Üben „6 geschafft · Nochmal“. Dazu das Üben eines Eintrags: Stufe wählen
 // (wenn das Kind wählt, Startstufe vorausgewählt), gemischte Runde über mehrere Übungen, Ende mit Speichern.
+import type { MixPart } from "@schule/kern/src/shared/mixParts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, CircleCheck, Info, Layers } from "lucide-react";
 import { getBlockDef, isReady, LEVEL_LABELS, type Level } from "../content";
@@ -386,7 +387,11 @@ export function MixPractice(props: Omit<Parameters<typeof MixPracticeBody>[0], "
   );
 }
 
-function MixPracticeBody({ user, blockIds, title, place, note, count, levelBy, startLevel, autoStart = false, assignmentId, sheetId, entryKey, exitHref, onSaved, onRoundDone, examples = true, resume, pauser }: {
+function MixPracticeBody({ user, blockIds, parts, title, place, note, count, levelBy, startLevel, autoStart = false, assignmentId, sheetId, entryKey, exitHref, onSaved, onRoundDone, examples = true, context, resume, pauser }: {
+  /** eigene Stufe und Anzahl je Übung („Runde für heute“); Summe = count */
+  parts?: readonly MixPart[];
+  /** Wort vor „Aufgabe 1 von 8“ im Kopf; fehlt = „Hausaufgabe“ bzw. „Übungsplan“ */
+  context?: string;
   resume: PausedRound<MixSnapshot> | null;
   pauser: Pauser | null;
   user: User | null;
@@ -413,7 +418,7 @@ function MixPracticeBody({ user, blockIds, title, place, note, count, levelBy, s
   const recentId = "mix-" + ids.join(",").slice(0, 120);
   const recentUser = user?.id ?? "public";
   const fixed = levelBy === "fixed";
-  const create = (level: Level, n = count) => new MixSession({ blockIds: ids, count: n, level, fixed, recentKeys: readRecent(recentUser, recentId) });
+  const create = (level: Level, n = count) => new MixSession({ blockIds: ids, parts, count: n, level, fixed, recentKeys: readRecent(recentUser, recentId) });
   const [chosen, setChosen] = useState<Level>(startLevel);
   const [session, setSession] = useState<MixSession | null>(() => (resume
     ? new MixSession({ blockIds: ids, count: resume.count, level: resume.state.startLevel ?? startLevel, fixed, recentKeys: readRecent(recentUser, recentId), restore: resume.state.session })
@@ -432,7 +437,7 @@ function MixPracticeBody({ user, blockIds, title, place, note, count, levelBy, s
         key={round}
         source={session}
         title={title}
-        context={assignmentId ? "Hausaufgabe" : "Übungsplan"}
+        context={context ?? (assignmentId ? "Hausaufgabe" : "Übungsplan")}
         autoHint={autoHint}
         levelLocked={fixed}
         examples={examples}

@@ -288,3 +288,14 @@ test("MCP: katalog_lesen mit jahrgang 13 = 12, niveau gA blendet eA aus, Felder 
   assert.equal(fine.data.freigegeben ?? fine.data.uebungen ?? 1, fine.data.freigegeben ?? fine.data.uebungen ?? 1);
   await client.close();
 });
+
+test("„Runde für heute“ schlägt einem gA-Kind keine früher geübte eA-Übung vor, dem eA-Kind schon", async () => {
+  const w = world();
+  for (const id of [w.ids.sGa, w.ids.sEa]) for (const [n, block] of ["e1", "g1"].entries()) {
+    run(w.db, "INSERT INTO results (user_id, kind, block_id, level, correct, total, score, created_at, items_json) VALUES (?, 'block', ?, 2, 6, 6, 100, ?, ?)",
+      id, block, new Date(Date.now() - (30 + n) * 86_400_000).toISOString(), JSON.stringify(Array(6).fill({ level: 2, outcome: "first" })));
+  }
+  const parts = async (who: "sGa" | "sEa") => ((await (await w.req(who, "GET", "/api/me/rounds")).json()) as { today: { parts: { blockId: string }[] } | null }).today?.parts.map((p) => p.blockId).sort();
+  assert.deepEqual(await parts("sGa"), ["g1"]);
+  assert.deepEqual(await parts("sEa"), ["e1", "g1"]);
+});

@@ -1,4 +1,4 @@
-// Eigenes Beispiel zu einem häufigen Fehler (Kinder, „Fehler und Runden“): der Schritt mit den eigenen Eingaben, was dabei
+// Eigenes Beispiel zu einem häufigen Fehler (Kinder, „Stärken und Fehler“): der Schritt mit den eigenen Eingaben, was dabei
 // passiert ist, und auf Wunsch die richtige Lösung. Die Rückmeldung wird wie im Player neu berechnet, nicht gespeichert.
 import { useMemo, useState } from "react";
 import { Eye } from "lucide-react";

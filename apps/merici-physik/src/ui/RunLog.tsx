@@ -252,7 +252,7 @@ function RunItem({ run, showTitle = false, other = false, plain = false }: { run
   );
 }
 
-/** Eine Aufgabe aus dem Protokoll mit allen Versuchen (Lehrkraft; Kinder in „Fehler und Runden“) */
+/** Eine Aufgabe aus dem Protokoll mit allen Versuchen (Lehrkraft; Kinder in „Stärken und Fehler“) */
 export function TaskReview({ number, entry, showBlock = false }: { number: number; entry: TaskLog; showBlock?: boolean }) {
   const outcome = OUTCOME[entry.outcome];
   return (

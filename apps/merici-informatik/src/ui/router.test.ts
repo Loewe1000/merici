@@ -268,8 +268,9 @@ test("Verwaltung im Einzel-Container: Reiterliste unverändert (Admin sieht alle
   for (const [id, a] of Object.entries(REITER.angaben)) assert.ok(a.label && a.text && a.icon, id);
 });
 
-test("„Fehler und Runden“: Reiter und Fenster haben eigene Adressen", () => {
+test("„Stärken und Fehler“: Reiter und Fenster haben eigene Adressen", () => {
   assert.equal(href.myRounds(), "#/fortschritt/runden");
+  assert.deepEqual(parseHash(href.todayRound()), { name: "todayRound" });
   assert.deepEqual(parseHash(href.myProgress()), { name: "myProgress" });
   assert.deepEqual(parseHash(href.myRounds()), { name: "myProgress", view: "runden" });
   assert.deepEqual(parseHash(href.myRounds({ run: "12" })), { name: "myProgress", view: "runden", dialog: { run: "12" } });
