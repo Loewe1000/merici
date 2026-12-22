@@ -1,6 +1,6 @@
 // Gemeinsames Seitengerüst der Lehrkräfte-Seiten: Seitenkopf (Brotkrumen, Titel, Meta-Zeile, Aktionen), ein Reiter-Stil,
 // Hinweiszeilen, leere Zustände, Marken (frei / HA bis … / bald fällig / vorbei) und das Aufklapp-Menü am Knopf.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, Fragment } from "react";
+import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, ClipboardCheck, Clock, Info, LockOpen, X } from "lucide-react";
 import { shortDue } from "../shared/schedule";
@@ -363,6 +363,17 @@ export function MenuItem({ icon, label, onClick, href, danger = false, disabled 
   const className = "menu-item" + (danger ? " danger" : "") + (narrowOnly ? " narrow-only" : "") + (active ? " active" : "");
   if (href) return <a className={className} href={href} onClick={onClick} aria-current={active ? "page" : undefined}>{inner}</a>;
   return <button type="button" className={className} disabled={disabled} onClick={onClick}>{inner}</button>;
+}
+
+/** Gruppe im Menü mit kleiner Überschrift; ohne Einträge erscheint nichts */
+export function MenuGroup({ label, narrowOnly = false, children }: { label: string; narrowOnly?: boolean; children: ReactNode }) {
+  if (!Children.toArray(children).length) return null;
+  return (
+    <div className={"menu-group" + (narrowOnly ? " narrow-only" : "")} role="group" aria-label={label}>
+      <p className="menu-group-title" aria-hidden="true">{label}</p>
+      {children}
+    </div>
+  );
 }
 
 /** (i) Legende: Erklärung am Element, erst nach Antippen */

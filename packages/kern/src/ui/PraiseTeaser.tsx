@@ -63,7 +63,7 @@ export function PraiseTeaser({ grades }: { grades?: readonly number[] | null }) 
           <li>
             <MessageCircle size={18} aria-hidden="true" />
             <a className="kid-news-link" href={href.myFeedback()}>
-              {answers.length > 1 ? `${answers.length} neue Antworten auf deine Rückmeldungen` : answers[0].unread ? "Neue Antwort auf deine Rückmeldung" : "Passt es jetzt? Probier die Aufgabe noch einmal"}
+              {answers.length > 1 ? `${answers.length} neue Antworten auf deine Nachrichten` : answers[0].unread ? "Neue Antwort auf deine Nachricht" : "Passt es jetzt? Probier die Aufgabe noch einmal"}
             </a>
             {neu}
           </li>

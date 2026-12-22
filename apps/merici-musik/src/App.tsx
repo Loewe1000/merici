@@ -479,9 +479,9 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   return (
     <div className="shell student">
       <TopBar>
-        {/* Üben · Hausaufgaben · Mein Fortschritt (KONZEPT 6) */}
+        {/* Start · Hausaufgaben · Mein Fortschritt (KONZEPT 6) */}
         <nav className="kid-nav" aria-label="Bereiche">
-          <a className={"nav-link" + (route.name !== "myProgress" && route.name !== "myFeedback" && route.name !== "myKonto" && route.name !== "studentHomework" ? " active" : "")} href={href.home()} aria-current={route.name === "home" ? "page" : undefined}>Üben</a>
+          <a className={"nav-link" + (route.name !== "myProgress" && route.name !== "myFeedback" && route.name !== "myKonto" && route.name !== "studentHomework" ? " active" : "")} href={href.home()} aria-current={route.name === "home" ? "page" : undefined}>Start</a>
           <a className={"nav-link" + (route.name === "studentHomework" ? " active" : "")} href={href.homework()} aria-current={route.name === "studentHomework" ? "page" : undefined}>Hausaufgaben</a>
           <a className={"nav-link" + (route.name === "myProgress" ? " active" : "")} href={href.myProgress()} aria-current={route.name === "myProgress" ? "page" : undefined}><span className="nav-long">Mein </span>Fortschritt</a>
         </nav>

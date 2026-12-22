@@ -43,7 +43,7 @@ export function PlanPreview({ sheet: own, onClose }: { sheet: PracticeSheet; onC
       <div className="pv-screen" onClickCapture={inert}>
         <div className="sheet-page pv-sheet">
           <header className="sheet-head">
-            <p className="sheet-subtitle">Zum Üben{sheet.subtitle ? " · " + sheet.subtitle : ""}</p>
+            <p className="sheet-subtitle">Von deiner Lehrkraft{sheet.subtitle ? " · " + sheet.subtitle : ""}</p>
             <h1>{sheet.title}</h1>
             {sheet.intro && <p className="sheet-intro"><TeacherText text={sheet.intro} /></p>}
             {rows.length > 1 && <PlanProgress done={0} total={rows.length} />}

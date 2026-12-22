@@ -65,6 +65,8 @@ interface OpenOptions {
   states?: Record<string, string>;
   /** nach erfolgreichem Verteilen (z. B. Auswahl leeren) */
   onDone?: () => void;
+  /** vorgewählte Art (sonst nach dem, was verteilt wird) */
+  mode?: "homework";
   /** vorausgefüllter Hinweis an die Kinder */
   note?: string;
   /** vorgewählte Kinder (Hausaufgabe an einzelne Kinder; nur mit genau einer Klasse) */
@@ -161,6 +163,7 @@ export function useDistribute({ classes, onChanged, backTo }: {
           onClose={() => setDialog(null)}
           initialNote={dialog.note}
           initialStudentIds={dialog.studentIds}
+          initialMode={dialog.mode}
         />
       )}
       {toast && (

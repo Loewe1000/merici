@@ -40,11 +40,13 @@ import { SuggestButton } from "./SuggestDialog";
 import { TeacherText } from "./content/TeacherText";
 import { RichText } from "./content/richText";
 import { BackLink, Meter } from "@schule/kern/src/ui/layout";
+import { useKlassenKapitel } from "@schule/kern/src/ui/student/klassenkapitel";
+import { alsNaechstes } from "@schule/kern/src/ui/student/als-naechstes";
 import { StudentPage, StudentTiles, type OverviewTileItem } from "@schule/kern/src/ui/student/overview";
 import { agoText, ChapterMeter, CountSeg, History, LevelSeg, runText, StandLine, sureTop } from "@schule/kern/src/ui/kid";
 import { assignmentStart, DEFAULT_START_COUNT, myGaps, partStart, recommendedLevel, startCount, suggestedLevel, type MyGap } from "@schule/kern/src/ui/starts";
 import "@schule/kern/src/ui/home.css";
-import { expiresInDays, NewRoundLink, ResumeButton, usePausedList, type PausedSummary } from "@schule/kern/src/ui/player/pause";
+import { expiresInDays, NewRoundLink, ResumeButton, markResume, usePausedList, type PausedSummary } from "@schule/kern/src/ui/player/pause";
 import { profil } from "@schule/kern/src/shared/profil";
 import { bookGradeOf, gradeLabel } from "@schule/kern/src/shared/grades";
 import { ChallengeMark } from "@schule/kern/src/ui/challenge/ChallengeMark";
@@ -201,9 +203,23 @@ function EntryRow({ entry }: { entry: Entry }) {
   return <a className="refresh-row" href={action.href}>{body}<span className="refresh-go">{action.label} <ChevronRight size={18} aria-hidden="true" /></span></a>;
 }
 
+/** „Euer Kapitel gerade“: die Kapitel im Blick der eigenen Klassen (höchstens zwei, ohne doppelte), nur was das Kind frei üben darf */
+function useEuerKapitel(user: User, preview: boolean): Chapter[] {
+  // Vorschau und Beispielkind („kindersicht:…“) haben keine Klasse, deren Kapitel sie abfragen könnten
+  const liste = useKlassenKapitel(!preview && user.role === "student" && !user.id.startsWith("kindersicht:"));
+  const frei = useFrei("student");
+  const kapitel = liste.flatMap((item) => {
+    if (!frei.kapitel(item.grade, item.number)) return [];
+    const found = books.filter((book) => book.grade === item.grade).flatMap((book) => book.chapters).find((chapter) => chapter.number === item.number);
+    const shown = found && chapterForDrafts(found, false);
+    return shown && chapterReadyCount(shown) > 0 ? [shown] : [];
+  });
+  return [...new Map(kapitel.map((chapter) => [chapter.id, chapter])).values()].slice(0, 2);
+}
+
 /**
- * Startseite als Überblick: Begrüßung, „Heute fällig“ (nur wenn der früheste offene Termin heute oder vorbei ist) und je
- * Abschnitt höchstens drei Zeilen mit „Alle ansehen“ (Hausaufgaben, Zum Üben). „Frei üben“ ist der Einstieg zu den
+ * Startseite als Überblick: Begrüßung, „Als Nächstes“ (Auswahl: alsNaechstes im Kern) und je
+ * Abschnitt höchstens drei Zeilen mit „Alle ansehen“ (Hausaufgaben, Von deiner Lehrkraft). „Frei üben“ ist der Einstieg zu den
  * Kapiteln. Die Details stehen auf eigenen Seiten (StudentHomeworkPage, StudentToPracticePage, StudentFreePracticePage).
  * Karten (Challenges, Duelle) bleiben darunter. Dieselbe Übung steht nur einmal da – mit dem
  * sinnvollsten Zusammenhang (Hausaufgabe vor Angefangen vor Plan).
@@ -243,6 +259,7 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
   const paused = usePausedList(preview ? null : user);
   /** „Frei üben“ je Klasse: nur Übungen aus freien Kapiteln als freie Vorschläge */
   const freiBlock = useFreiBlocks();
+  const euerKapitel = useEuerKapitel(user, !!preview);
   const loading = (assignments === null || groups === null) && !error;
   // Karten (Challenges, Duelle) und Hausaufgaben erscheinen zusammen: bis alles da ist, graue Flächen an den Endplätzen
   // (kein Nachrücken von Karten); ein hängender Abruf hält die Seite höchstens 3 Sekunden auf
@@ -277,19 +294,26 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
     }
   }
   const stripKicker = (entry: Entry): Entry => ({ ...entry, kicker: "" });
-  // „Heute fällig“ nur, wenn der früheste offene Termin heute oder vorbei ist; die Zeile steht dann nicht noch einmal in der Liste
-  const dueToday = open.find((todo) => !!todo.due && todo.due <= todayIso()) ?? null;
-  const listOpen = dueToday ? open.filter((todo) => todo !== dueToday) : open;
+  // „Als Nächstes“: Termin heute oder vorbei, sonst morgen, sonst angefangen; die Zeile steht dann nicht noch einmal in der Liste
+  const pausedOf = (todo: Todo) => todo.kind === "group"
+    ? todo.item.parts.map((part) => paused.get("hw:" + part.assignmentId)).find(Boolean)
+    : paused.get("hw:" + todo.item.id);
+  const begonnen = (todo: Todo) => !!pausedOf(todo) || (todo.kind === "group" ? todo.item.parts.some((part) => part.done) : (todo.item.solved ?? 0) > 0);
+  const next = alsNaechstes(open, (todo) => ({ due: todo.due, angefangen: begonnen(todo) }), todayIso());
+  const listOpen = next ? open.filter((todo) => todo !== next) : open;
   const homeworkEntries = listOpen.map((todo) => stripKicker(homeworkEntry(todo, progress, paused, preview?.partial?.has(todo.item.id))));
-  const due = dueToday ? (() => {
-    const title = dueToday.kind === "group" ? groupTitle(dueToday.item) : assignmentTitle(dueToday.item);
-    const action = dueToday.kind === "group"
-      ? (() => { const next = dueToday.item.parts.find((part) => !part.done); return next ? { href: partStart(next, progress), label: "Üben" } : { href: href.group(dueToday.item.id), label: "Ansehen" }; })()
-      : assignmentReady(dueToday.item) ? { href: assignmentStart(dueToday.item, progress), label: "Üben" } : { href: href.homework(), label: "Ansehen" };
+  const due = next ? (() => {
+    const title = next.kind === "group" ? groupTitle(next.item) : assignmentTitle(next.item);
+    const resume = pausedOf(next);
+    const action = resume
+      ? { href: resume.href, label: "Weiter", onClick: () => markResume(resume.source) }
+      : next.kind === "group"
+        ? (() => { const part = next.item.parts.find((item) => !item.done); return part ? { href: partStart(part, progress), label: "Üben" } : { href: href.group(next.item.id), label: "Ansehen" }; })()
+        : assignmentReady(next.item) ? { href: assignmentStart(next.item, progress), label: "Üben" } : { href: href.homework(), label: "Ansehen" };
     return {
       title,
-      sub: dueToday.due ? dueLabel(dueToday.due) : undefined,
-      tag: preview?.partial?.has(dueToday.item.id) ? <span className="tag neutral">nur für einige Kinder</span> : undefined,
+      sub: next.due ? dueLabel(next.due) : undefined,
+      tag: preview?.partial?.has(next.item.id) ? <span className="tag neutral">nur für einige Kinder</span> : undefined,
       href: href.homework(),
       action,
     };
@@ -313,7 +337,10 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
   });
   const freeItems: OverviewTileItem[] = started.length
     ? tileItems([startedEntry(started[0])])
-    : [{ key: "kapitel", title: "Kapitel wählen", href: href.freePractice() }];
+    : [
+      ...euerKapitel.slice(0, 1).map((chapter) => ({ key: "euer-" + chapter.id, title: <>Euer Kapitel: <RichText text={chapter.title} /></>, href: href.chapter(chapter.id) })),
+      { key: "kapitel", title: "Kapitel wählen", href: href.freePractice() },
+    ];
   return (
       <StudentTiles
         header={header}
@@ -321,7 +348,7 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
         due={due}
         tiles={[
           { id: "hw", title: "Hausaufgaben", icon: <ClipboardCheck size={18} aria-hidden="true" />, tone: "coral", href: href.homework(), count: open.length, items: tileItems(homeworkEntries), empty: "Keine Hausaufgabe offen.", emptyHrefLabel: "Erledigte ansehen" },
-          { id: "practice", title: "Zum Üben", icon: <ListChecks size={18} aria-hidden="true" />, tone: "green", href: href.toPractice(), count: practiceEntries.length, items: tileItems(practiceEntries), empty: "Gerade ist nichts freigegeben." },
+          { id: "practice", title: "Von deiner Lehrkraft", icon: <ListChecks size={18} aria-hidden="true" />, tone: "green", href: href.toPractice(), count: practiceEntries.length, items: tileItems(practiceEntries), empty: "Gerade ist nichts freigegeben." },
           { id: "free", title: "Frei üben", icon: <BookOpen size={18} aria-hidden="true" />, tone: "green", href: href.freePractice(), items: freeItems },
         ]}
       >
@@ -399,7 +426,7 @@ export function StudentHomeworkPage({ user, assignments, groups, progress, error
   );
 }
 
-/** Unterseite „Zum Üben“: freigegebene Pläne und Serien mit Fortschritt und nächster Zeile */
+/** Unterseite „Von deiner Lehrkraft“: freigegebene Pläne und Serien mit Fortschritt und nächster Zeile */
 export function StudentToPracticePage({ user, sheets, series, progress, error, onRetry, preview = false }: {
   user: User; sheets: ClassSheet[]; series: ClassSeries[]; progress: BlockProgress[] | null; error: string | null; onRetry: () => void; /** Vorschau: keine pausierten Runden */ preview?: boolean;
 }) {
@@ -418,7 +445,7 @@ export function StudentToPracticePage({ user, sheets, series, progress, error, o
     return plan;
   });
   return (
-    <StudentPage title="Zum Üben" backHref={href.home()}>
+    <StudentPage title="Von deiner Lehrkraft" backHref={href.home()}>
       {error && <ErrorBox message={error} onRetry={onRetry} />}
       {entries.length === 0
         ? <p className="kid-note muted">Gerade ist nichts freigegeben.</p>
@@ -431,6 +458,7 @@ export function StudentToPracticePage({ user, sheets, series, progress, error, o
 export function StudentFreePracticePage({ user, progress, preview = false }: { user: User; progress: BlockProgress[] | null; /** Vorschau: keine pausierten Runden, Jahrgangswahl wird nicht gemerkt */ preview?: boolean }) {
   const paused = usePausedList(preview ? null : user);
   const freiBlock = useFreiBlocks();
+  const euerKapitel = useEuerKapitel(user, preview);
   const freeRounds = [...paused.values()].filter((item) => item.source.startsWith("block:") && freiBlock(item.source.slice("block:".length)));
   const started = freeRounds.slice(0, 3);
   const claimed = new Set(started.map((item) => item.source.slice("block:".length)));
@@ -439,6 +467,12 @@ export function StudentFreePracticePage({ user, progress, preview = false }: { u
   const refresh = useRefresh(user, progress, claimed, freiBlock);
   return (
     <StudentPage title="Frei üben" backHref={href.home()}>
+      {euerKapitel.length > 0 && (
+        <section className="section">
+          <h2 className="kid-h2">Euer Kapitel gerade</h2>
+          <div className="assignment-list next-list">{euerKapitel.map((chapter) => <EntryRow key={chapter.id} entry={{ key: chapter.id, icon: BookOpen, kicker: `Kapitel ${chapter.number}`, title: <RichText text={chapter.title} />, action: { label: "Üben", href: href.chapter(chapter.id) } }} />)}</div>
+        </section>
+      )}
       {started.length > 0 && (
         <section className="section">
           <h2 className="kid-h2">Angefangen</h2>

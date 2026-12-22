@@ -45,7 +45,7 @@ export const TOURS: readonly TourDef[] = [
       { title: "Übungen auswählen", text: "Der grüne Knopf „Verteilen …“ führt zu den Aufgaben, die Klasse ist schon vorgewählt. Hake Übungen an und tippe unten auf „Verteilen …“.", scene: A.selectScene(true) },
       { title: "Hausaufgabe oder freiwillig", text: "Wähle im Dialog Klasse und Art, bei Hausaufgaben einen Termin. Den letzten Klick auf „Verteilen“ machst immer du.", scene: A.dialogHw },
       { title: "Stand der Klasse", text: "Unter „Verteilt“ siehst du je Hausaufgabe, wer noch fehlt. „Hausaufgabe ansehen ›“ öffnet eine Seite mit allen Schüler:innen.", scene: A.classTasks },
-      { title: "Hilfe und Touren", text: "Im Kontomenü stehen „Touren“, „Mein Feedback“ und „Anzeige“. Das „?“ oben auf den Seiten startet die passende Tour.", scene: I.menuScene, spot: ".user-menu .pop-button" },
+      { title: "Hilfe und Touren", text: "Im Kontomenü findest du unter „Hilfe“ die „Touren“ und „Meine Nachrichten“, unter „Einstellungen“ „Anzeige“. Das „?“ oben auf den Seiten startet die passende Tour.", scene: I.menuScene, spot: ".user-menu .pop-button" },
     ],
   },
   {
@@ -91,7 +91,7 @@ export const TOURS: readonly TourDef[] = [
     ],
   },
   {
-    id: "lernstand", title: "Die Klasse im Blick", blurb: "Überblick, Lernstand, Kapitelseite und häufige Fehler", icon: <TrendingUp size={22} aria-hidden="true" />,
+    id: "lernstand", title: "Die Klasse im Blick", blurb: "Überblick, Lernstand und Kapitelseite", icon: <TrendingUp size={22} aria-hidden="true" />,
     goto: { label: "Klasse öffnen", href: href.teacherClasses() },
     steps: [
       { title: "Überblick", text: "Die Klasse öffnet mit dem Überblick: links „Jetzt wichtig“, rechts die Woche und wer gerade aktiv ist. Darunter stehen die nächsten Termine und das Kapitel im Blick.", scene: I.ueberblick, spot: ".class-nav" },
@@ -99,7 +99,6 @@ export const TOURS: readonly TourDef[] = [
       { title: "Lernstand: Kapitel", text: "„Lernstand“ zeigt zuerst einen Balken je Kapitel: wie viele Schüler:innen sicher, auf dem Weg, noch schwierig oder noch nicht geübt sind. Was „sicher“ genau heißt, steht im Glossar (i).", scene: I.lsKapitel, spot: ".ls-subnav" },
       { title: "Kapitelseite", text: "Eine Kapitelzeile öffnet die Kapitelseite: je Schüler:in und Übung ein Zeichen (✓ sicher, ◐ auf dem Weg, ! noch schwierig, ○ noch nicht geübt). ‹ › blättert, eine Zelle öffnet den Verlauf.", scene: I.lsRaster },
       { title: "Schüler:innen", text: "„Schüler:innen“ listet alle mit Stand im Kapitel, Hausaufgaben, Aufgaben und dem, was auffällt. Die Filter zeigen etwa nur „Lange nicht geübt“ oder „Lob passt“." + (hasGoalBlocks() ? " Bei „auf dem Weg“ steht klein, wie viele davon leicht schon geschafft haben, zum Beispiel „3 auf dem Weg, davon 2 leicht geschafft“. Das Ziel mittel ist dort noch nicht erreicht. Das ist kein eigener Stand." : ""), scene: I.lsKinder },
-      { title: "Häufige Fehler", text: "„Häufige Fehler“ sammelt die häufigen Fehler der Klasse. Antippen zeigt Regel, Beispiel und die betroffenen Schüler:innen; „Gezielt üben …“ verteilt die Übung an sie.", scene: I.lsFehler },
       { title: "Zeitraum und Export", text: "Rechts über dem Lernstand stellst du den Zeitraum um. „Export“ bietet ein PDF zum Ablegen oder Drucken, eine Excel-Tabelle und die Kennzahlen als CSV.", scene: I.lsRange, spot: ".ls-toolbar-right" },
     ],
   },
@@ -130,7 +129,7 @@ export const TOURS: readonly TourDef[] = [
     steps: [
       { title: "Bogen öffnen", text: "Wähle oben auf der Seite der Schüler:in „Gesprächsbogen ›“. Links erscheint sofort die Vorschau.", scene: I.talkOpen },
       { title: "Vorlage und Zeitraum", text: "Wähle eine Vorlage wie „Elternsprechtag“ oder „Gespräch mit Schüler:in“. Den Zeitraum stellst du darunter ein.", scene: I.talkPreset },
-      { title: "Abschnitte anpassen", text: "Du kannst Abschnitte wie „Häufige Fehler“ und einzelne Kapitel ab- und zuschalten. Die Vorschau folgt direkt und zeigt, ob alles auf eine A4-Seite passt.", scene: I.talkSections },
+      { title: "Abschnitte anpassen", text: "Du kannst einzelne Abschnitte und Kapitel ab- und zuschalten. Die Vorschau folgt direkt und zeigt, ob alles auf eine A4-Seite passt.", scene: I.talkSections },
       { title: "PDF oder Drucken", text: "Wähle „PDF herunterladen“ oder „Drucken“. Die Vorschau wird nicht gespeichert, PDF und Druck werden protokolliert.", scene: I.talkPdf },
     ],
   },
@@ -148,7 +147,7 @@ export const TOURS: readonly TourDef[] = [
   {
     id: "feedback", title: "Feedback und Fehler melden", blurb: "Rückmeldung an das Entwicklungsteam, Antworten lesen", icon: <MessageSquare size={22} aria-hidden="true" />,
     steps: [
-      { title: "Im Kontomenü", text: "Das Kreissymbol mit deinen Initialen oben rechts öffnet das Menü. Dort wählst du „Mein Feedback“ und dort „Feedback zur App“.", scene: I.feedbackMenu, spot: ".user-menu .pop-button" },
+      { title: "Im Kontomenü", text: "Das Kreissymbol mit deinen Initialen oben rechts öffnet das Menü. Dort wählst du unter „Hilfe“ „Meine Nachrichten“ und dann „Feedback zur App“.", scene: I.feedbackMenu, spot: ".user-menu .pop-button" },
       { title: "Kurz beschreiben", text: "Wähle die Art, schreibe ein paar Worte und sende ab. Die aktuelle Seite und die Bildschirmgröße gehen automatisch mit.", scene: I.feedbackForm },
       { title: "Fehler in einer Aufgabe", text: "Unter jeder Aufgabe, auch beim Ausprobieren, steht „Aufgabe melden“. Wähle, was nicht stimmt: Aufgabe, Eingabe, Tipp, Lösung oder etwas anderes.", scene: I.reportTask },
       { title: "Antworten lesen", text: "Links steht alles, was du geschickt hast, nach Stand geordnet: „Für dich“ (neue Antwort), „Offen“ und „Abgeschlossen“. Rechts liest du den Eintrag mit der Antwort. Ein Punkt am Kreis zeigt neue Antworten.", scene: I.myFeedback },

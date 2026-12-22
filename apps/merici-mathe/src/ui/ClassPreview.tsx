@@ -98,7 +98,7 @@ export function ClassPreviewPage({ teacher, classId, page = "start", item, count
     }
     return parts.length ? parts.join(" · ") : null;
   }, [data]);
-  const pageText = page === "fortschritt" ? "„Mein Fortschritt“." : page === "hausaufgaben" ? "die Hausaufgaben." : page === "zum-ueben" ? "„Zum Üben“." : page === "frei-ueben" ? "„Frei üben“." : page === "plan" ? "einen Plan." : page === "serie" ? "eine Aufgabenserie." : page === "gruppe" || page === "hausaufgabe" ? "eine Hausaufgabe." : "die Startseite.";
+  const pageText = page === "fortschritt" ? "„Mein Fortschritt“." : page === "hausaufgaben" ? "die Hausaufgaben." : page === "zum-ueben" ? "„Von deiner Lehrkraft“." : page === "frei-ueben" ? "„Frei üben“." : page === "plan" ? "einen Plan." : page === "serie" ? "eine Aufgabenserie." : page === "gruppe" || page === "hausaufgabe" ? "eine Hausaufgabe." : "die Startseite.";
   const isSubpage = page !== "start" && page !== "fortschritt";
   /** Plan aus den Vorschaudaten (Pläne und Kapitel-Freigaben der Klasse) */
   const planSheet = page === "plan" && item ? data?.sheets.find((entry) => entry.sheet.id === item)?.sheet ?? null : null;

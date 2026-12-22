@@ -416,7 +416,7 @@ function replyMails(ctx: MailContext, now: Date, from: string): number {
       : `Du hast Antworten auf ${reportIds.size} deiner Rückmeldungen.`;
     if (send(ctx, to, "antworten", fresh.length === 1 ? "Neue Antwort auf deine Rückmeldung" : "Neue Antworten auf deine Rückmeldungen", {
       icon: "message-circle", headline: fresh.length === 1 ? "Neue Antwort" : "Neue Antworten",
-      paragraphs: [text, "Lesen kannst du sie in der App unter „Meine Rückmeldungen“."],
+      paragraphs: [text, "Lesen kannst du sie in der App unter „Meine Nachrichten“."],
       action: { label: "Antwort lesen", url: link(ctx, "#/rueckmeldungen") },
     }, fresh.map((r) => `antwort:${r.id}`), now) === "eingereiht") queued += 1;
   }

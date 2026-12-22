@@ -46,7 +46,8 @@ type LernstandStudent = { id: string; tab: StudentTab; show?: Exclude<KidListFil
 import { ItemOverviewPage } from "@schule/kern/src/ui/ItemOverview";
 import { AssignmentPage } from "@schule/kern/src/ui/AssignmentPage";
 import { wdm } from "@schule/kern/src/ui/lernstand/parts";
-import { Empty, FreeTag, Hint, HomeworkTag, MenuItem, Meter, PageHead, Pop, Tabs } from "@schule/kern/src/ui/layout";
+import { KidSearch } from "@schule/kern/src/ui/KidSearch";
+import { Empty, FreeTag, Hint, HomeworkTag, MenuGroup, MenuItem, Meter, PageHead, Pop, Tabs } from "@schule/kern/src/ui/layout";
 import { guessLessonDays, lessonDaysLong, lessonDaysText, SCHOOL_WEEKDAYS, WEEKDAY_SHORT } from "@schule/kern/src/shared/schedule";
 import { Select } from "@schule/kern/src/ui/Select";
 import { CheckChips } from "@schule/kern/src/ui/controls";
@@ -136,8 +137,6 @@ const initials = (name: string) => {
 /** Kopfzeile der Lehrkraft (eine Zeile): Start · Klassen · Aufgaben, rechts das Avatar-Menü („Ausprobieren“ steht an den Übungskarten) */
 export function TeacherHeader({ user, route, onLogout }: { user: User; route: Route; onLogout: Abmelder }) {
   const alleFaecher = useUebersichtVerfuegbar(); // Menüeintrag „Alle Fächer“: nur mit Konto-Sitzung, Übersicht an und etwas zu zeigen
-  // Menü in Gruppen: Person (Konto, Benachrichtigungen, Nachrichten, Anzeige), Klassen (Alle Fächer, Klassenleitung), Hilfe, Verwaltung, Fach und Abmelden
-  const klassenGruppe = alleFaecher || route.name === "alleFaecher" || (kontoSitzungAktiv() && kontoUebersichtAktiv());
   const area = areaOf(route);
   const newReports = useNewReportCount(!!user.isAdmin, route.name);
   const myUnread = useMyUnread(route.name);
@@ -170,22 +169,25 @@ export function TeacherHeader({ user, route, onLogout }: { user: User; route: Ro
                 <strong>{user.name}</strong>
                 <span className="muted small-print">{role}</span>
               </div>
-              <MenuItem icon={<Trophy size={18} />} label="Challenges" href={href.teacherChallenges()} onClick={close} narrowOnly />
-              {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} active={route.name === "myKonto"} />}
-              <MenuItem icon={<Bell size={18} />} label="Mitteilungen und E-Mails" onClick={() => { close(); setMailSettings(true); }} />
-              <MenuItem icon={<Inbox size={18} />} label={BEGRIFF.meineNachrichten} href={href.myFeedback()} onClick={close} count={myUnread} />
-              <MenuItem icon={<Settings size={18} />} label="Anzeige" onClick={() => { close(); setPadSettings(true); }} />
-              {klassenGruppe && <hr className="menu-sep" />}
-              {(alleFaecher || route.name === "alleFaecher") && <MenuItem icon={<Layers size={18} />} label="Klassen über alle Fächer" href={href.alleFaecher()} onClick={close} active={route.name === "alleFaecher"} />}
-              {kontoSitzungAktiv() && kontoUebersichtAktiv() && <MenuItem icon={<Users size={18} />} label="Klassenleitung" href={href.myKonto()} onClick={close} />}
-              <hr className="menu-sep" />
-              <MenuItem icon={<Sparkles size={18} />} label="Touren" href={href.teacherTours()} onClick={close} />
-              {(user.isAdmin || user.mcp || user.rights?.includes("review")) && (
-                <>
-                  <hr className="menu-sep" />
-                  <MenuItem icon={<SlidersHorizontal size={18} />} label="Verwaltung" href={href.teacherAdmin()} onClick={close} count={user.isAdmin ? newReports : undefined} />
-                </>
-              )}
+              <MenuGroup label="Einstellungen">
+                <MenuItem icon={<Settings size={18} />} label="Anzeige" onClick={() => { close(); setPadSettings(true); }} />
+                <MenuItem icon={<Bell size={18} />} label="Mitteilungen und E-Mails" onClick={() => { close(); setMailSettings(true); }} />
+                {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} active={route.name === "myKonto"} />}
+              </MenuGroup>
+              <MenuGroup label="Klassen">
+                {(alleFaecher || route.name === "alleFaecher") && <MenuItem icon={<Layers size={18} />} label="Klassen über alle Fächer" href={href.alleFaecher()} onClick={close} active={route.name === "alleFaecher"} />}
+                {kontoSitzungAktiv() && kontoUebersichtAktiv() && <MenuItem icon={<Users size={18} />} label="Klassenleitung" href={href.myKonto()} onClick={close} />}
+              </MenuGroup>
+              <MenuGroup label="Hilfe">
+                <MenuItem icon={<Sparkles size={18} />} label="Touren" href={href.teacherTours()} onClick={close} />
+                <MenuItem icon={<Inbox size={18} />} label={BEGRIFF.meineNachrichten} href={href.myFeedback()} onClick={close} count={myUnread} />
+              </MenuGroup>
+              <MenuGroup label="Bereiche" narrowOnly>
+                <MenuItem icon={<Trophy size={18} />} label="Challenges" href={href.teacherChallenges()} onClick={close} narrowOnly />
+              </MenuGroup>
+              <MenuGroup label="Schule">
+                {(user.isAdmin || user.mcp || user.rights?.includes("review")) && <MenuItem icon={<SlidersHorizontal size={18} />} label="Verwaltung" href={href.teacherAdmin()} onClick={close} count={user.isAdmin ? newReports : undefined} />}
+              </MenuGroup>
               <hr className="menu-sep" />
               <MenuItem icon={<LayoutGrid size={18} />} label="Fach wechseln" href={startUrl()} onClick={close} />
               <AbmeldenEintraege onLogout={onLogout} close={close} lehrkraft />
@@ -351,6 +353,7 @@ function ClassDetail({ classId, tab, sub, show, kapitel, chapterPage, toFocus, l
   // „So sieht es ein Kind“: Vorschau der Startseite eines neutralen Beispielkindes dieser Klasse (nur lesen)
   const actions = (
     <>
+      {data && <KidSearch key={classId} classId={classId} students={data.students} />}
       <a className="button secondary" href={href.teacherClassPreview(classId)}><Eye size={18} aria-hidden="true" /> So sieht es ein Kind</a>
       {canEdit && <a className="button primary" href={href.teacherAssign(classId)}><Send size={18} aria-hidden="true" /> {BEGRIFF.verteilen}</a>}
     </>
@@ -808,7 +811,7 @@ function ClassTasks({ classId, data, classInfo, canEdit, onReload }: {
       {toRevoke && (
         <ConfirmDialog
           title="Nicht mehr anbieten?"
-          text={`„${toRevoke.title}“ steht bei den Schüler:innen dann nicht mehr unter „Zum Üben“. Ihre Ergebnisse bleiben erhalten.`}
+          text={`„${toRevoke.title}“ steht bei den Schüler:innen dann nicht mehr unter „Von deiner Lehrkraft“. Ihre Ergebnisse bleiben erhalten.`}
           confirmLabel="Nicht mehr anbieten"
           onCancel={() => setToRevoke(null)}
           onConfirm={() => void revoke()}

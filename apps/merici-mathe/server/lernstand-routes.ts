@@ -10,15 +10,16 @@ import { mistakeCode } from "../src/content/progress.ts";
 import type { AppEnv } from "./api.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { listClassesFor, requireClassAccess } from "./access.ts";
-import { get, type Db, type UserRow } from "./db.ts";
+import { all, get, type Db, type UserRow } from "./db.ts";
 import type { BlockCatalog, TaskFactory } from "./blocks.ts";
 import {
-  buildBlockStand, cachedClassCtx, buildHistory, buildMistakes, buildMyProgress, buildProblem, buildProfile, kidCtx, mistakeExample,
+  buildBlockStand, cachedClassCtx, chapterFocus, classChapters, buildHistory, buildMistakes, buildMyProgress, buildProblem, buildProfile, kidCtx, mistakeExample,
   resolveRange,
 } from "./lernstand.ts";
 import { classErrors, errorBlockIds, type ClassErrorExample } from "@schule/luecken/server/fehler-klasse.ts";
+import type { Klassenkapitel } from "@schule/kern/src/shared/klassenkapitel.ts";
 import { localDate } from "@schule/kern/server/dashboard.ts";
-import { cachedAsync, cachedJson, cachedJsonAsync, cachedKidJson, classTag } from "@schule/kern/server/cache.ts";
+import { cached, cachedAsync, cachedJson, cachedJsonAsync, cachedKidJson, classTag } from "@schule/kern/server/cache.ts";
 import { classComputeOf, createClassCompute, overviewKey } from "@schule/kern/server/class-compute.ts";
 import { freshPraise } from "@schule/kern/server/praise.ts";
 import { kidListIds, parseKidListShow, stepsWithin } from "@schule/kern/server/kid-list.ts";
@@ -291,6 +292,27 @@ export function lernstandRoutes({ db, catalog, builtinSheets, makeTask, secret }
       const ctx = kidCtx(db, catalog, builtinSheets, { id: user.id, name: user.name });
       return buildMyProgress(ctx, resolveRange({ zeitraum }, ctx.today), builtinSheets);
     });
+  });
+
+  /** Kapitel im Blick einer Klasse mit demselben Zeitraum wie /classes/:id/lernstand ohne Angabe; null ohne Aktivität */
+  const klassenKapitel = (classId: string): Klassenkapitel | null => {
+    const ctx = ctxOf(classId);
+    const defs = classChapters(ctx, resolveRange({}, localDate(new Date())));
+    const focus = chapterFocus(ctx, defs);
+    if (!focus || focus.reason === "first") return null;
+    const kapitel = defs.find((d) => d.key === focus.key)!;
+    return { classId, grade: kapitel.grade, number: kapitel.number, title: kapitel.title, reason: focus.reason };
+  };
+
+  // „Euer Kapitel gerade“: je Klasse des Kindes das Kapitel im Blick, wie es die Lehrkraft im Lernstand sieht
+  app.get("/me/klassenkapitel", (c) => {
+    const user = c.get("user");
+    if (!user) throw new HttpError(401, "Du bist nicht angemeldet. Bitte melde dich an.");
+    if (user.role !== "student") throw new HttpError(403, "Diese Übersicht gibt es nur für Schüler:innen.");
+    const classIds = all<{ class_id: string }>(db, "SELECT m.class_id FROM memberships m JOIN classes c ON c.id = m.class_id WHERE m.user_id = ? AND m.role = 'student' ORDER BY c.name", user.id);
+    // je Klasse im Zwischenspeicher (alle Kinder der Klasse teilen ihn); ungültig bei jeder Änderung der Lehrkraft (cache.ts)
+    const kapitel = classIds.flatMap(({ class_id: classId }) => cached(db, "klassenkapitel", `${classId}|${localDate(new Date())}`, [classTag(classId)], () => klassenKapitel(classId), { max: 200 }) ?? []);
+    return c.json({ kapitel });
   });
 
   return app;

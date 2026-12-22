@@ -435,8 +435,8 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
     <main className={"page teacher-page assign-page tc-page" + (selectedIds.length ? " with-bar" : "")}>
       <PageHead
         crumbs={presetClass ? [{ label: "Klassen", href: href.teacherClasses() }, { label: formatClassName(presetClass.name), href: href.teacherClass(presetClass.id) }] : undefined}
-        // aus der Klasse heraus: „Klassen › 5a“ über „Verteilen“, die oberste Leiste markiert „Klassen“
-        title={presetClass ? "Verteilen" : "Aufgaben"}
+        // aus der Klasse heraus: „Klassen › 5a“ über „Aufgaben“, die oberste Leiste markiert „Klassen“
+        title="Aufgaben"
         actions={presetControl || pickControl || undefined}
         tabs={<AssignTabs current="courses" preset={classId} />}
       />

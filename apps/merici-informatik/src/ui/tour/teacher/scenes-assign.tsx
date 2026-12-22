@@ -11,7 +11,7 @@ const TILES = [
   { icon: <LayoutDashboard size={18} aria-hidden="true" />, title: "Start", lines: ["Jetzt wichtig, über alle Klassen", "Die Woche und die nächsten Termine"] },
   { icon: <Users size={18} aria-hidden="true" />, title: "Klassen", lines: ["Überblick, Verteilt, Lernstand,", "Fragen, Lob und Einstellungen"] },
   { icon: <GraduationCap size={18} aria-hidden="true" />, title: "Aufgaben", lines: ["Kapitel und Übungen", "Aufgabenserien und Trainingspläne"] },
-  { icon: <MenuIcon size={18} aria-hidden="true" />, title: "Kontomenü", lines: ["Anzeige, Touren,", "Mein Feedback, Abmelden"] },
+  { icon: <MenuIcon size={18} aria-hidden="true" />, title: "Kontomenü", lines: ["Anzeige, Touren,", "Meine Nachrichten, Abmelden"] },
 ];
 export const overview: Scene = {
   frames: [still(1500), still(1700), still(1700), still(1700), still(1700), still(1200)],

@@ -891,7 +891,7 @@ export function buildMcpServer(deps: McpDeps, auth: McpAuth): McpServer {
 
   tool("freigabe_zuruecknehmen", "verteilen", {
     destructive: true,
-    description: "Freigabe „Zum Üben“ in einer Klasse zurücknehmen: uebungen, kapitel, abschnitt, serie oder plan. Hausaufgaben sind davon nicht betroffen (dafür rueckgaengig). Liefert einen Rückgängig-Code, der die Freigabe wiederherstellt.",
+    description: "Freigabe zum Üben (Kachel „Von deiner Lehrkraft“) in einer Klasse zurücknehmen: uebungen, kapitel, abschnitt, serie oder plan. Hausaufgaben sind davon nicht betroffen (dafür rueckgaengig). Liefert einen Rückgängig-Code, der die Freigabe wiederherstellt.",
   }, { klasse: idSchema, was: wasSchema }, ({ klasse, was }) => {
     const target = targetOf(was, [klasse]);
     const body: Record<string, unknown> = { classId: klasse };

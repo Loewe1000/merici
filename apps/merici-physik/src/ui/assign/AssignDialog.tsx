@@ -54,10 +54,12 @@ export interface AssignDialogProps {
   initialNote?: string;
   /** vorgewählte Kinder (Hausaufgabe an einzelne Kinder, nur bei genau einer Klasse) */
   initialStudentIds?: readonly string[];
+  /** vorgewählte Art, z. B. „Als Hausaufgabe …“ im Plan-Editor */
+  initialMode?: DistributeMode;
 }
 
 const MODE_TEXT: Record<DistributeMode, { name: string; line: string }> = {
-  release: { name: "Freiwillig anbieten", line: "ohne Termin · bei den Schüler:innen unter „Zum Üben“" },
+  release: { name: "Freiwillig anbieten", line: "ohne Termin · bei den Schüler:innen unter „Von deiner Lehrkraft“" },
   homework: { name: "Hausaufgabe", line: "mit Termin · mit „erledigt“" },
 };
 
@@ -192,7 +194,7 @@ export function classUseText(use: ClassUse | undefined): string | null {
   return parts.length ? parts.join(" · ") : null;
 }
 
-export function AssignDialog({ what, classes: classesProp, classIds: preselected, releasedIn: releasedProp, states, onSubmit, onRevoke, onClose, initialNote, initialStudentIds }: AssignDialogProps) {
+export function AssignDialog({ what, classes: classesProp, classIds: preselected, releasedIn: releasedProp, states, onSubmit, onRevoke, onClose, initialNote, initialStudentIds, initialMode }: AssignDialogProps) {
   // Unterrichtsstunden, die im Dialog gewählt wurden (gespeichert an der Klasse); Klassen, die beim Öffnen noch keine hatten
   const [savedDays, setSavedDays] = useState<Record<string, number[]>>({});
   const [askFor] = useState(() => new Set(classesProp.filter((item) => !item.lessonDays?.length).map((item) => item.id)));
@@ -200,7 +202,7 @@ export function AssignDialog({ what, classes: classesProp, classIds: preselected
   // vorgewählt: die übergebene Klasse, sonst die einzige
   const [classIds, setClassIds] = useState<string[]>(() => (preselected.length ? [...preselected] : classes.length === 1 ? [classes[0].id] : []));
   const narrow = useNarrow("(max-width: 1023px)");
-  const [mode, setMode] = useState<DistributeMode>(what.type === "plan" && !initialStudentIds?.length ? "release" : "homework");
+  const [mode, setMode] = useState<DistributeMode>(initialMode ?? (what.type === "plan" && !initialStudentIds?.length ? "release" : "homework"));
   const [today] = useState(todayIso);
   const [due, setDue] = useState<DueChoice>({ slot: "next" });
   // Anzahl je Übung wie im Plan; Vorgabe bei Hausaufgaben: mindestens 6 (sichere Menge, mehr darf)

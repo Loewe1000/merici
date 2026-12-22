@@ -986,15 +986,19 @@ button.cell:active { transform: scale(.94); }
 .nav-count { position: absolute; top: -5px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent-2); color: #fff; border: 2px solid var(--bg); font-style: normal; font-size: .72rem; font-weight: 800; line-height: 16px; text-align: center; box-sizing: border-box; }
 .user-menu .pop { width: 280px; max-width: calc(100vw - 24px); }
 .user-menu-head { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
-.menu-group { margin-top: 6px; text-transform: uppercase; letter-spacing: .06em; font-size: .7rem; }
 .menu-sep { border: none; border-top: 1px solid var(--line); margin: 4px 0; }
+.menu-group { display: flex; flex-direction: column; }
+.menu-group + .menu-group { border-top: 1px solid var(--line); margin-top: 4px; }
+.menu-group-title { margin: 0; padding: 8px 10px 2px; color: var(--muted); font-size: .75rem; font-weight: 700; }
 .menu-count { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--accent-2-soft); color: var(--accent-2-strong); font-size: .75rem; font-weight: 800; }
 .menu-item.narrow-only { display: none; }
+.menu-group.narrow-only { display: none; }
 @media (max-width: 639px) {
   .teacher-bar .logo-text { display: none; }
   .teacher-nav { margin-left: 4px; }
   .teacher-bar .nav-link { padding: 0 9px; font-size: .92rem; }
   .menu-item.narrow-only { display: flex; }
+  .menu-group.narrow-only { display: flex; }
   /* Werkstatt (Editor vor allem für den Rechner): auf schmalen Bildschirmen im Kontomenü statt in der Leiste */
   .teacher-bar .nav-workshop, .teacher-bar .nav-challenges { display: none; }
 }

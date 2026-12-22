@@ -486,15 +486,13 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   else if (route.name === "myFeedback") content = <MyFeedbackPage user={user} />;
   else if (route.name === "myKonto") content = <KontoSeite user={user} onLogout={onLogout} />;
   else content = <NotFound backHref={href.home()} />;
-  const inCourses = route.name === "courses" || route.name === "courseWorld" || route.name === "courseChapter";
   return (
     <div className="shell student">
       <TopBar>
-        {/* Üben · Hausaufgaben · Kurse · Mein Fortschritt (KONZEPT 6) */}
+        {/* Start · Hausaufgaben · Mein Fortschritt; Kurse erreicht man über die Startseite („Alle Kurse“) */}
         <nav className="kid-nav" aria-label="Bereiche">
-          <a className={"nav-link" + (route.name !== "myProgress" && route.name !== "myFeedback" && route.name !== "myKonto" && route.name !== "studentHomework" && !inCourses ? " active" : "")} href={href.home()} aria-current={route.name === "home" ? "page" : undefined}>Üben</a>
+          <a className={"nav-link" + (route.name !== "myProgress" && route.name !== "myFeedback" && route.name !== "myKonto" && route.name !== "studentHomework" ? " active" : "")} href={href.home()} aria-current={route.name === "home" ? "page" : undefined}>Start</a>
           <a className={"nav-link" + (route.name === "studentHomework" ? " active" : "")} href={href.homework()} aria-current={route.name === "studentHomework" ? "page" : undefined}>Hausaufgaben</a>
-          <a className={"nav-link" + (inCourses ? " active" : "")} href={href.kurse()} aria-current={route.name === "courses" ? "page" : undefined}>Kurse</a>
           <a className={"nav-link" + (route.name === "myProgress" ? " active" : "")} href={href.myProgress()} aria-current={route.name === "myProgress" ? "page" : undefined}><span className="nav-long">Mein </span>Fortschritt</a>
         </nav>
         <KidMenu user={user} onLogout={onLogout} onTour={tour.start} />

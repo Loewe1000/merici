@@ -1,5 +1,5 @@
 // Rückmeldungen als Ticket:
-// - „Meine Rückmeldungen“ (#/rueckmeldungen, Kontomenü von Kindern und Lehrkräften): eigene Meldungen mit Stand
+// - „Meine Nachrichten“ (#/rueckmeldungen, Kontomenü von Kindern und Lehrkräften): eigene Meldungen mit Stand
 //   (Neu · In Bearbeitung · Erledigt · Nicht geändert), Antworten, Rückantwort; Punkt/Zähler bei neuer Antwort.
 //   Bei „erledigt“ an einer Aufgaben-Meldung: „Probiere die Aufgabe noch einmal“ (freies Ausprobieren, zählt nicht) und
 //   danach „Passt es jetzt?“ (Ja/Nein, freiwilliger Text) – die Antwort steht im Verlauf für Lehrkraft/Admin.
@@ -225,7 +225,7 @@ export function MyFeedbackPage({ user }: { user: User }) {
     return (
       <main className="page kid-page my-feedback-kid">
         <div className="my-kid-head">
-          <h1 className="ticket-title">Meine Rückmeldungen</h1>
+          <h1 className="ticket-title">{BEGRIFF.meineNachrichten}</h1>
           {actions}
         </div>
         <p className="muted small-print ticket-hint">Hier siehst du, was aus deinen Meldungen geworden ist, und was deine Lehrkraft dazu geschrieben hat. Etwas an einer einzelnen Aufgabe meldest du direkt in der Aufgabe über „Aufgabe melden“.</p>

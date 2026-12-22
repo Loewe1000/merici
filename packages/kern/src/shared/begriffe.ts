@@ -36,7 +36,7 @@ export const BEGRIFF = {
   schuelerinnen: "Schüler:innen",
   schuelerin: "Schüler:in",
   // Avatar-Menü und Verwaltung
-  meineNachrichten: "Mein Feedback",
+  meineNachrichten: "Meine Nachrichten",
   tastenfeldAnzeige: "Tastenfeld und Anzeige",
   ohneRueckmeldung: "Eingaben ohne Rückmeldung",
   bearbeitet: "Bearbeitet",

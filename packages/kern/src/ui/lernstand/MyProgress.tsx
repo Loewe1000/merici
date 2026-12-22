@@ -425,7 +425,7 @@ export function KidMenu({ user, onLogout, onTour }: { user: User; onLogout: Abme
             <div className="user-menu-head"><strong>{user.name}</strong></div>
             {/* Einstellungen des Fachs (Mathe: Tastenfeld, Schrift, Rechenwege) in einem Dialog (Wunsch Lehrkraft 28.10.: Menü aufräumen) */}
             <MenuItem icon={<Settings size={18} />} label="Einstellungen" onClick={() => { close(); setPadSettings(true); }} />
-            <MenuItem icon={<Inbox size={18} />} label="Meine Rückmeldungen" href={href.myFeedback()} onClick={close} count={unread} />
+            <MenuItem icon={<Inbox size={18} />} label="Meine Nachrichten" href={href.myFeedback()} onClick={close} count={unread} />
             {kontoSitzungAktiv() && <MenuItem icon={<UserRound size={18} />} label="Mein Konto" href={href.myKonto()} onClick={close} />}
             {onTour && <MenuItem icon={<Sparkles size={18} />} label="Tour starten" onClick={() => { close(); onTour(); }} />}
             <MenuItem icon={<Bell size={18} />} label="Mitteilungen und E-Mails" onClick={() => { close(); setMailSettings(true); }} />

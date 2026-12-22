@@ -4,7 +4,8 @@
 // mit „erneut versuchen“). Cmd/Strg+S speichert sofort. Der Kopf ändert seine Höhe dabei nicht (sonst springt die Spalte).
 // Schmal (iPad hoch, Handy): die Spalten als Reiter. Die Regeln „Für alle“ stehen in der Zusammenstellung selbst.
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { AlertCircle, ArrowLeft, BookOpen, Check, ChevronRight, ListChecks, ListOrdered, LockOpen, MoreHorizontal, RefreshCw, Send, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowLeft, BookOpen, Check, ChevronRight, ListChecks, ListOrdered, LockOpen, MoreHorizontal, RefreshCw, Send, Sparkles, ClipboardCheck } from "lucide-react";
+import { BEGRIFF } from "../../shared/begriffe";
 import type { ClassInfo, ClassUse } from "@app/src/shared/api-types";
 import { formatClassName } from "../common";
 import { href } from "@app/src/ui/router";
@@ -20,7 +21,7 @@ export function EditorSkeleton({ label }: { label: string }) {
 export type EditorTab = "catalog" | "compose";
 
 export function EditorFrame({
-  kind, title, suggestion, onTitle, backHref, menu, onSave, onDistribute, save, onRetry, canDistribute, error,
+  kind, title, suggestion, onTitle, backHref, menu, onSave, onDistribute, onHomework, save, onRetry, canDistribute, error,
   catalog, compose, composeLabel, narrow, tab, onTab, status, listLabel, distributeLabel, crumbs,
 }: {
   /** aus einer Klasse geöffnet: Brotkrume in die Klasse („Klassen › 5a › Verteilt“) statt „Aufgaben › Trainingspläne“ */
@@ -41,6 +42,8 @@ export function EditorFrame({
   /** Cmd/Strg+S: gleich speichern */
   onSave: () => void;
   onDistribute: () => void;
+  /** zweiter Knopf „Als Hausaufgabe …“ (Trainingsplan): derselbe Dialog mit vorgewählter Hausaufgabe */
+  onHomework?: () => void;
   /** Stand des automatischen Speicherns */
   save: SaveStatus;
   /** nach Fehler nochmal speichern */
@@ -117,6 +120,11 @@ export function EditorFrame({
           <div className="ed-actions">
             <span className="ed-state-wrap" role="status">{state}</span>
             <Pop label="Weitere Aktionen" button={<MoreHorizontal size={22} />} className="ed-more">{menu}</Pop>
+            {onHomework && (
+              <button type="button" className="button secondary ed-homework" disabled={!canDistribute} onClick={onHomework} aria-label={`Als ${BEGRIFF.hausaufgabe} …`} title={canDistribute ? `Als ${BEGRIFF.hausaufgabe} …` : "Erst etwas dazunehmen"}>
+                <ClipboardCheck size={18} aria-hidden="true" /> <span className="ed-label">Als {BEGRIFF.hausaufgabe} …</span>
+              </button>
+            )}
             <button type="button" className="button primary ed-distribute" disabled={!canDistribute} onClick={onDistribute} title={canDistribute ? undefined : "Erst etwas dazunehmen"}>
               <Send size={18} aria-hidden="true" /> <span className="ed-label">{distributeLabel ?? "Verteilen …"}</span>
             </button>

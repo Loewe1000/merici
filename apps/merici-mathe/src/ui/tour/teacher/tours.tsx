@@ -45,7 +45,7 @@ export const TOURS: readonly TourDef[] = [
       { title: "Übungen auswählen", text: "Der grüne Knopf „Verteilen …“ führt zu den Aufgaben, die Klasse ist schon vorgewählt. Hake Übungen an und tippe unten auf „Verteilen …“.", scene: A.selectScene(true) },
       { title: "Hausaufgabe oder freiwillig", text: "Wähle im Dialog Klasse und Art, bei Hausaufgaben einen Termin. Den letzten Klick auf „Verteilen“ machst immer du.", scene: A.dialogHw },
       { title: "Stand der Klasse", text: "Unter „Verteilt“ siehst du je Hausaufgabe, wer noch fehlt. „Hausaufgabe ansehen ›“ öffnet eine Seite mit allen Schüler:innen.", scene: A.classTasks },
-      { title: "Hilfe und Touren", text: "Im Kontomenü stehen „Touren“, „Mein Feedback“ und „Tastenfeld und Anzeige“. Das „?“ oben auf den Seiten startet die passende Tour.", scene: I.menuScene, spot: ".user-menu .pop-button" },
+      { title: "Hilfe und Touren", text: "Im Kontomenü findest du unter „Hilfe“ die „Touren“ und „Meine Nachrichten“, unter „Einstellungen“ „Tastenfeld und Anzeige“. Das „?“ oben auf den Seiten startet die passende Tour.", scene: I.menuScene, spot: ".user-menu .pop-button" },
     ],
   },
   {
@@ -148,7 +148,7 @@ export const TOURS: readonly TourDef[] = [
   {
     id: "feedback", title: "Feedback und Fehler melden", blurb: "Rückmeldung an das Entwicklungsteam, Antworten lesen", icon: <MessageSquare size={22} aria-hidden="true" />,
     steps: [
-      { title: "Im Kontomenü", text: "Das Kreissymbol mit deinen Initialen oben rechts öffnet das Menü. Dort wählst du „Mein Feedback“ und dort „Feedback zur App“.", scene: I.feedbackMenu, spot: ".user-menu .pop-button" },
+      { title: "Im Kontomenü", text: "Das Kreissymbol mit deinen Initialen oben rechts öffnet das Menü. Dort wählst du unter „Hilfe“ „Meine Nachrichten“ und dann „Feedback zur App“.", scene: I.feedbackMenu, spot: ".user-menu .pop-button" },
       { title: "Kurz beschreiben", text: "Wähle die Art, schreibe ein paar Worte und sende ab. Die aktuelle Seite, die Fenstergröße und der Browser gehen automatisch mit.", scene: I.feedbackForm },
       { title: "Fehler in einer Aufgabe", text: "Unter jeder Aufgabe, auch beim Ausprobieren, steht „Aufgabe melden“. Wähle, was nicht stimmt: Aufgabe, Eingabe, Tipp, Rückmeldung, Lösungsweg oder etwas anderes.", scene: I.reportTask },
       { title: "Antworten lesen", text: "Links steht alles, was du geschickt hast, nach Stand geordnet: „Für dich“ (neue Antwort), „Offen“ und „Abgeschlossen“. Rechts liest du den Eintrag mit der Antwort. Ein Punkt am Kreis zeigt neue Antworten.", scene: I.myFeedback },

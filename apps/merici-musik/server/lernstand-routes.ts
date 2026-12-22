@@ -8,17 +8,18 @@ import type { PracticeSheet } from "../src/shared/api-types.ts";
 import type { AppEnv } from "./api.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { listClassesFor, requireClassAccess } from "./access.ts";
-import { get, type Db, type UserRow } from "./db.ts";
+import { all, get, type Db, type UserRow } from "./db.ts";
 import type { BlockCatalog } from "./blocks.ts";
 import { classErrors, errorBlockIds } from "@schule/luecken/server/fehler-klasse.ts";
 import { pseudonyms } from "./mcp/anon.ts";
 import { classStudentIds } from "./mcp/results.ts";
 import {
-  buildBlockStand, cachedClassCtx, buildHistory, buildMistakes, buildMyProgress, buildProblem, buildProfile, kidCtx,
+  buildBlockStand, cachedClassCtx, chapterFocus, classChapters, chapterBlocks, buildHistory, buildMistakes, buildMyProgress, buildProblem, buildProfile, kidCtx,
   resolveRange,
 } from "./lernstand.ts";
+import type { Klassenkapitel } from "@schule/kern/src/shared/klassenkapitel.ts";
 import { localDate } from "@schule/kern/server/dashboard.ts";
-import { cachedAsync, cachedJson, cachedJsonAsync, cachedKidJson, classTag } from "@schule/kern/server/cache.ts";
+import { cached, cachedAsync, cachedJson, cachedJsonAsync, cachedKidJson, classTag } from "@schule/kern/server/cache.ts";
 import { classComputeOf, createClassCompute, overviewKey } from "@schule/kern/server/class-compute.ts";
 import { freshPraise } from "@schule/kern/server/praise.ts";
 import { kidListIds, parseKidListShow, stepsWithin } from "@schule/kern/server/kid-list.ts";
@@ -282,6 +283,31 @@ export function lernstandRoutes({ db, catalog, builtinSheets, secret }: Lernstan
       const ctx = kidCtx(db, catalog, builtinSheets, { id: user.id, name: user.name });
       return buildMyProgress(ctx, resolveRange({ zeitraum }, ctx.today));
     });
+  });
+
+  /** Kapitel im Blick einer Klasse mit demselben Zeitraum wie /classes/:id/lernstand ohne Angabe; null ohne Aktivität */
+  const klassenKapitel = (classId: string): Klassenkapitel | null => {
+    const ctx = ctxOf(classId);
+    const defs = classChapters(ctx, resolveRange({}, localDate(new Date())));
+    const focus = chapterFocus(ctx, defs);
+    if (!focus || focus.reason === "first") return null;
+    const kapitel = defs.find((d) => d.key === focus.key)!;
+    // Kapitelschlüssel ist hier nur die Nummer: Jahrgang und Titel aus den Übungen, zuerst der Jahrgang der Klasse
+    const blocks = chapterBlocks(kapitel);
+    const jahrgang = get<{ grade: number | null }>(db, "SELECT COALESCE(grade_override, grade) AS grade FROM classes WHERE id = ?", classId)?.grade;
+    const block = blocks.find((b) => b.grade === jahrgang) ?? blocks.find((b) => ctx.distributed.includes(b.id)) ?? blocks[0]!;
+    return { classId, grade: block.grade, number: kapitel.number, title: block.chapterTitle, reason: focus.reason };
+  };
+
+  // „Euer Kapitel gerade“: je Klasse des Kindes das Kapitel im Blick, wie es die Lehrkraft im Lernstand sieht
+  app.get("/me/klassenkapitel", (c) => {
+    const user = c.get("user");
+    if (!user) throw new HttpError(401, "Du bist nicht angemeldet. Bitte melde dich an.");
+    if (user.role !== "student") throw new HttpError(403, "Diese Übersicht gibt es nur für Schüler:innen.");
+    const classIds = all<{ class_id: string }>(db, "SELECT m.class_id FROM memberships m JOIN classes c ON c.id = m.class_id WHERE m.user_id = ? AND m.role = 'student' ORDER BY c.name", user.id);
+    // je Klasse im Zwischenspeicher (alle Kinder der Klasse teilen ihn); ungültig bei jeder Änderung der Lehrkraft (cache.ts)
+    const kapitel = classIds.flatMap(({ class_id: classId }) => cached(db, "klassenkapitel", `${classId}|${localDate(new Date())}`, [classTag(classId)], () => klassenKapitel(classId), { max: 200 }) ?? []);
+    return c.json({ kapitel });
   });
 
   return app;

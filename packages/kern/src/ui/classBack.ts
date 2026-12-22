@@ -12,7 +12,7 @@ import { BEGRIFF, CLASS_TAB_LABEL } from "../shared/begriffe";
 /** Beschriftung der Klassenreiter: aus dem Begriffsmodul (eine Quelle für Reiter, Brotkrumen und Touren) */
 export { CLASS_TAB_LABEL };
 
-/** Seiten „Aufgaben“ mit vorgewählter Klasse (Verteilen aus der Klasse) */
+/** Seiten „Aufgaben“ mit vorgewählter Klasse (aus der Klasse geöffnet) */
 const ASSIGN_PAGES: readonly string[] = ["teacherAssign", "teacherWorksheets", "teacherTests", "teacherSheets", "teacherCourses"];
 
 export interface ClassBack {
@@ -21,7 +21,7 @@ export interface ClassBack {
   href: string;
   /** Reiter der Klasse, zu dem diese Seite gehört */
   tab: string;
-  /** Beschriftung des Reiters bzw. der Seite „Verteilen“ (Brotkrume) */
+  /** Beschriftung des Reiters bzw. der Seite „Aufgaben“ (Brotkrume) */
   tabLabel: string;
   /** Beschriftung des Rückwegs („‹ Hausaufgabe“, „‹ Fragen“, „‹ Kapitel“ …) */
   label: string;
@@ -47,7 +47,7 @@ export function classBackOf(back: string | null | undefined): ClassBack | null {
   if (!back) return null;
   const route = parseHash(back) as { name: string; classId?: string | null; tab?: string; chapter?: unknown };
   if (typeof route.classId !== "string" || !route.classId) return null;
-  if (ASSIGN_PAGES.includes(route.name)) return { classId: route.classId, href: back, tab: "aufgaben", tabLabel: "Verteilen", label: "Verteilen", detail: false, afterDelete: back };
+  if (ASSIGN_PAGES.includes(route.name)) return { classId: route.classId, href: back, tab: "aufgaben", tabLabel: "Aufgaben", label: "Aufgaben", detail: false, afterDelete: back };
   const tab = route.name === "teacherClass" && route.tab ? route.tab : route.name === "teacherStudent" || route.name === "teacherTalkSheet" ? "lernstand" : "aufgaben";
   const tabLabel = CLASS_TAB_LABEL[tab] ?? CLASS_TAB_LABEL.aufgaben;
   const detail = route.name in PAGE_LABEL || (route.name === "teacherClass" && !!route.chapter);
@@ -69,8 +69,8 @@ export function classCrumbs(back: ClassBack, classes: readonly ClassInfo[] | nul
   return [
     { label: BEGRIFF.klassen, href: href.teacherClasses() },
     { label: classNameOf(classes, back.classId), href: href.teacherClass(back.classId) },
-    // „Verteilt“ führt zur Liste des Reiters, „Verteilen“ zurück auf die Seite „Aufgaben“ der Klasse
-    ...(back.tab === "uebersicht" ? [] : [{ label: back.tabLabel, href: back.tabLabel === "Verteilen" ? back.href : href.teacherClass(back.classId, back.tab as Parameters<typeof href.teacherClass>[1]) }]),
+    // „Verteilt“ führt zur Liste des Reiters, „Aufgaben“ zurück auf die Seite „Aufgaben“ der Klasse
+    ...(back.tab === "uebersicht" ? [] : [{ label: back.tabLabel, href: back.tabLabel === "Aufgaben" ? back.href : href.teacherClass(back.classId, back.tab as Parameters<typeof href.teacherClass>[1]) }]),
     ...(back.detail ? [{ label: page?.trim() || back.label, href: back.href }] : []),
   ];
 }

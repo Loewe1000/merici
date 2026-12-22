@@ -68,7 +68,7 @@ export function KidsPreview({ what, request, atLesson, allGone = false }: { what
     }
     body = (
       <>
-        <span className="kids-heading">Zum Üben</span>
+        <span className="kids-heading">Von deiner Lehrkraft</span>
         {rows}
         <span className="kids-hint">Freiwillig, ohne Termin. Gilt, bis du „Nicht mehr anbieten“ wählst.</span>
       </>

@@ -488,13 +488,13 @@ export const setShare: Scene = {
 };
 
 // ---------------------------------------------------------------------------
-// Kontomenü, Feedback, Mein Feedback, Aufgabe melden
+// Kontomenü, Feedback, Meine Nachrichten, Aufgabe melden
 
 /** Menüeinträge wie im echten Kontomenü der Lehrkraft (ohne Verwaltung) */
 const MENU = [
   [<Keyboard size={11} key="b" />, "Tastenfeld und Anzeige"],
-  [<Inbox size={11} key="r" />, "Mein Feedback"],
   [<Sparkles size={11} key="d" />, "Touren"],
+  [<Inbox size={11} key="r" />, "Meine Nachrichten"],
   [<LogOut size={11} key="e" />, "Abmelden"],
 ] as const;
 const MENU_Y = 38;
@@ -509,7 +509,7 @@ function UserMenu({ on = -1 }: { on?: number }) {
   );
 }
 function PageBg() { return <><Abs x={16} y={44} className="tt-h1">Start</Abs><Abs x={16} y={76} w={528} h={90} className="tt-card"><Lines n={3} /></Abs></>; }
-const TOURS_ROW = 2, INBOX_ROW = 1;
+const TOURS_ROW = 1, INBOX_ROW = 2;
 export const menuScene: Scene = {
   frames: [fr(900, 300, 240), fr(900, ...AVATAR_POS), fr(700, ...AVATAR_POS, true), fr(1300, ...menuRow(TOURS_ROW)), fr(1600, ...menuRow(TOURS_ROW)), fr(2200, ...menuRow(TOURS_ROW))],
   render: (f) => (
@@ -520,11 +520,11 @@ export const menuScene: Scene = {
     </Win>
   ),
 };
-/** Mein Feedback: Titel links, die beiden Aktionen rechts (wie die echte Seite) */
+/** Meine Nachrichten: Titel links, die beiden Aktionen rechts (wie die echte Seite) */
 function OutboxHead({ pressed = false }: { pressed?: boolean }) {
   return (
     <>
-      <Abs x={16} y={44} className="tt-h1">Mein Feedback</Abs>
+      <Abs x={16} y={44} className="tt-h1">Meine Nachrichten</Abs>
       <Btn x={252} y={42} w={132} h={26} primary style={pressed ? { transform: "scale(.96)" } : undefined}><MessageSquare size={10} aria-hidden="true" /> Feedback zur App</Btn>
       <Btn x={390} y={42} w={154} h={26}><Lightbulb size={10} aria-hidden="true" /> Aufgabentyp vorschlagen</Btn>
     </>
@@ -561,12 +561,12 @@ export const feedbackForm: Scene = {
     <Win nav="Start">
       <PageBg />
       {f >= 5
-        ? <Dlg x={130} y={90} w={300} h={130} title="Gesendet"><Abs x={14} y={44} w={272} className="tt-row" style={{ gap: 8 }}><Check size={20} aria-hidden="true" style={{ color: "var(--good)", flex: "none" }} /><span>Danke! Deine Rückmeldung ist angekommen. Antworten liest du unter „Mein Feedback“.</span></Abs></Dlg>
+        ? <Dlg x={130} y={90} w={300} h={130} title="Gesendet"><Abs x={14} y={44} w={272} className="tt-row" style={{ gap: 8 }}><Check size={20} aria-hidden="true" style={{ color: "var(--good)", flex: "none" }} /><span>Danke! Deine Rückmeldung ist angekommen. Antworten liest du unter „Meine Nachrichten“.</span></Abs></Dlg>
         : <FeedbackDlg pick={f >= 2 ? 1 : 0} text={f >= 3 ? "Ein Kapitel-Filter im Lernstand wäre hilfreich." : null} pressed={f === 5} />}
     </Win>
   ),
 };
-/** Mein Feedback: links nach Stand gruppiert, rechts der Eintrag mit Antwort */
+/** Meine Nachrichten: links nach Stand gruppiert, rechts der Eintrag mit Antwort */
 const GROUP_HEAD = { fontSize: 10, fontWeight: 800 } as const;
 export const myFeedback: Scene = {
   frames: [fr(900, 300, 240), fr(900, ...AVATAR_POS), fr(700, ...AVATAR_POS, true), fr(900, ...menuRow(INBOX_ROW)), fr(700, ...menuRow(INBOX_ROW), true), fr(1200, 300, 150), fr(2600, 384, 230)],

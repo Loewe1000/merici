@@ -1,4 +1,4 @@
-// Szenen: Übersicht, Lernstand (Kapitel, Kapitelseite, Schüler:innen, Fehler), Seite einer Schüler:in, Gesprächsbogen, Klasseneinstellungen, Feedback, Claude-Zugang (MCP).
+// Szenen: Übersicht, Lernstand (Kapitel, Kapitelseite, Schüler:innen), Seite einer Schüler:in, Gesprächsbogen, Klasseneinstellungen, Feedback, Claude-Zugang (MCP).
 import { ChevronLeft, ChevronRight, Download, Flag, Inbox, Keyboard, KeyRound, Lightbulb, LogOut, MessageSquare, Printer, Send, Sparkles, Copy, Check, MoreHorizontal, UserMinus, FileText, Sheet, FileSpreadsheet } from "lucide-react";
 import { Abs, fr, type Scene } from "@schule/kern/src/ui/tour/teacher/stage";
 import { AVATAR_POS, Bar, Box, Btn, Crumb, Dlg, Dots, Lines, Seg4, Sym, TabsRow, Tag, Toast, Win, type Stand } from "@schule/kern/src/ui/tour/teacher/mini";
@@ -19,9 +19,9 @@ export const lsCards: Scene = {
 };
 
 // ---------------------------------------------------------------------------
-// Lernstand: Unterreiter Kapitel · Schüler:innen · Fehler, rechts Zeitraum und Export; eine Kapitelzeile öffnet die Kapitelseite
+// Lernstand: Unterreiter Kapitel · Schüler:innen, rechts Zeitraum und Export; eine Kapitelzeile öffnet die Kapitelseite
 
-const SUBS = [{ label: "Kapitel", w: 52 }, { label: "Schüler:innen", w: 78 }, { label: "Häufige Fehler", w: 92 }] as const;
+const SUBS = [{ label: "Kapitel", w: 52 }, { label: "Schüler:innen", w: 78 }] as const;
 /** Mitte der Unterreiter (Bühnenkoordinaten) – für den Zeiger */
 const subPos = (i: number): [number, number] => [16 + SUBS.slice(0, i).reduce((n, s) => n + s.w + 8, 0) + SUBS[i].w / 2, 142];
 const RANGE_POS: [number, number] = [392, 142];
@@ -185,38 +185,6 @@ export const lsRaster: Scene = {
       </LsFrame>
     );
   },
-};
-
-// Fehler: häufige Fehler der Klasse
-const ERRS = [
-  { tag: "Ablesefehler", sub: "Säulendiagramme lesen · Stufe mittel · 1.1", kids: "4 Schüler:innen · 9-mal" },
-  { tag: "Morsezeichen falsch", sub: "Welches Wort ist das? · Stufe leicht · 1.3", kids: "3 Schüler:innen · 5-mal" },
-];
-export const lsFehler: Scene = {
-  frames: [fr(900, 330, 280), fr(800, ...subPos(2)), fr(700, ...subPos(2), true), fr(1200, 330, 250), fr(900, 120, 233), fr(700, 120, 233, true), fr(1800, 330, 280), fr(900, 436, 297), fr(2200, 436, 297)],
-  render: (f) => (
-    <LsFrame sub={f >= 2 ? 2 : 0}>
-      {f < 2 ? <KapitelView /> : (
-        <div className="tt-in">
-          <Abs x={16} y={160} w={528} h={156} className="tt-card" />
-          <Abs x={26} y={164} className="tt-h2">Häufige Fehler</Abs>
-          <Abs x={250} y={163} w={286} className="tt-row" style={{ gap: 4, justifyContent: "flex-end" }}><span className="tt-chip" style={{ height: 17, fontSize: 9 }}>Kapitel ▾</span><span className="tt-chip" style={{ height: 17, fontSize: 9 }}>Abschnitt ▾</span><span className="tt-chip" style={{ height: 17, fontSize: 9 }}>Übung ▾</span></Abs>
-          <Abs x={26} y={183} w={508} className="tt-m" style={{ fontSize: 8.5 }}>5 von 10 Schüler:innen mit Fehlern · 14-mal falsch gewählt. Nach Zahl der betroffenen Schüler:innen sortiert.</Abs>
-          {ERRS.map((e, i) => {
-            const open = i === 0 && f >= 5;
-            const y = i === 0 ? 198 : (f >= 5 ? 276 : 224);
-            return (
-              <Abs key={e.tag} x={22} y={y} w={516} h={i === 0 && open ? 74 : 24} className="tt-card" style={{ padding: "3px 8px", gap: 2, boxShadow: "none" }}>
-                <span className="tt-row" style={{ gap: 6 }}><Flag size={10} aria-hidden="true" style={{ color: "var(--lv-low)" }} /><span style={{ flex: 1 }}><b className="tt-h2">„{e.tag}“</b> <span className="tt-m">{e.sub}</span></span><span className="tt-m">{e.kids}</span><ChevronRight size={11} aria-hidden="true" style={{ transform: open ? "rotate(90deg)" : "none" }} /></span>
-                {open && <span className="tt-m tt-in" style={{ fontSize: 8.5 }}>Eingabe <b style={{ color: "var(--lv-low)" }}>40</b>, richtig wäre <b style={{ color: "var(--lv-high)" }}>45</b> · Ben A., Frieda L., Ida R. +1</span>}
-                {open && <span className="tt-row tt-in" style={{ gap: 6, marginTop: 2 }}><span className="tt-btn" style={{ width: 92, height: 18 }}>Übung ansehen ›</span><span className={"tt-btn primary"} style={{ width: 100, height: 18 }}><Send size={9} aria-hidden="true" /> Gezielt üben …</span></span>}
-              </Abs>
-            );
-          })}
-        </div>
-      )}
-    </LsFrame>
-  ),
 };
 
 // Zeitraum und Export (rechts über dem Lernstand)
@@ -388,7 +356,7 @@ export const talkPreset: Scene = {
   },
 };
 export const talkSections: Scene = {
-  frames: [fr(900, 330, 290), fr(900, 287, 226), fr(700, 287, 226, true), fr(1200, 287, 226), fr(900, 287, 303), fr(700, 287, 303, true), fr(2400, 287, 303)],
+  frames: [fr(900, 330, 290), fr(900, 287, 226), fr(700, 287, 226, true), fr(1200, 287, 226), fr(900, 287, 284), fr(700, 287, 284, true), fr(2400, 287, 284)],
   render: (f) => (
     <TalkWin paper={<Paper chapters={f >= 5 ? 1 : 3} blocks weeks="1.8.–30.9.2026" />}>
       <span className="tt-m tt-b">Abschnitte</span>
@@ -396,8 +364,7 @@ export const talkSections: Scene = {
       <span className="tt-row"><Box on /> Deine Kapitel</span>
       <span className="tt-row"><Box on /> Da bist du besser geworden</span>
       <span className="tt-row"><Box on /> Das übst du als Nächstes</span>
-      <span className="tt-row"><Box on={f < 2} /> Häufige Fehler</span>
-      <span className="tt-row"><Box on /> Das nehmen wir uns vor</span>
+      <span className="tt-row"><Box on={f < 2} /> Das nehmen wir uns vor</span>
       <span className="tt-m tt-b" style={{ marginTop: 3 }}>Kapitel</span>
       <span className="tt-row"><Box on /> 1 Zeichencodes</span>
       <span className="tt-row"><Box on={f < 5} /> 2 Schalterreihe</span>
@@ -489,13 +456,13 @@ export const setShare: Scene = {
 };
 
 // ---------------------------------------------------------------------------
-// Kontomenü, Feedback, Mein Feedback, Aufgabe melden
+// Kontomenü, Feedback, Meine Nachrichten, Aufgabe melden
 
 /** Menüeinträge wie im echten Kontomenü der Lehrkraft (ohne Verwaltung) */
 const MENU = [
   [<Keyboard size={11} key="b" />, "Anzeige"],
-  [<Inbox size={11} key="r" />, "Mein Feedback"],
   [<Sparkles size={11} key="d" />, "Touren"],
+  [<Inbox size={11} key="r" />, "Meine Nachrichten"],
   [<LogOut size={11} key="e" />, "Abmelden"],
 ] as const;
 const MENU_Y = 38;
@@ -510,7 +477,7 @@ function UserMenu({ on = -1 }: { on?: number }) {
   );
 }
 function PageBg() { return <><Abs x={16} y={44} className="tt-h1">Start</Abs><Abs x={16} y={76} w={528} h={90} className="tt-card"><Lines n={3} /></Abs></>; }
-const TOURS_ROW = 2, INBOX_ROW = 1;
+const TOURS_ROW = 1, INBOX_ROW = 2;
 export const menuScene: Scene = {
   frames: [fr(900, 300, 240), fr(900, ...AVATAR_POS), fr(700, ...AVATAR_POS, true), fr(1300, ...menuRow(TOURS_ROW)), fr(1600, ...menuRow(TOURS_ROW)), fr(2200, ...menuRow(TOURS_ROW))],
   render: (f) => (
@@ -521,11 +488,11 @@ export const menuScene: Scene = {
     </Win>
   ),
 };
-/** Mein Feedback: Titel links, die beiden Aktionen rechts (wie die echte Seite) */
+/** Meine Nachrichten: Titel links, die beiden Aktionen rechts (wie die echte Seite) */
 function OutboxHead({ pressed = false }: { pressed?: boolean }) {
   return (
     <>
-      <Abs x={16} y={44} className="tt-h1">Mein Feedback</Abs>
+      <Abs x={16} y={44} className="tt-h1">Meine Nachrichten</Abs>
       <Btn x={252} y={42} w={132} h={26} primary style={pressed ? { transform: "scale(.96)" } : undefined}><MessageSquare size={10} aria-hidden="true" /> Feedback zur App</Btn>
       <Btn x={390} y={42} w={154} h={26}><Lightbulb size={10} aria-hidden="true" /> Aufgabentyp vorschlagen</Btn>
     </>
@@ -562,12 +529,12 @@ export const feedbackForm: Scene = {
     <Win nav="Start">
       <PageBg />
       {f >= 5
-        ? <Dlg x={130} y={90} w={300} h={130} title="Gesendet"><Abs x={14} y={44} w={272} className="tt-row" style={{ gap: 8 }}><Check size={20} aria-hidden="true" style={{ color: "var(--good)", flex: "none" }} /><span>Danke! Deine Rückmeldung ist angekommen. Antworten liest du unter „Mein Feedback“.</span></Abs></Dlg>
+        ? <Dlg x={130} y={90} w={300} h={130} title="Gesendet"><Abs x={14} y={44} w={272} className="tt-row" style={{ gap: 8 }}><Check size={20} aria-hidden="true" style={{ color: "var(--good)", flex: "none" }} /><span>Danke! Deine Rückmeldung ist angekommen. Antworten liest du unter „Meine Nachrichten“.</span></Abs></Dlg>
         : <FeedbackDlg pick={f >= 2 ? 1 : 0} text={f >= 3 ? "Ein Kapitel-Filter im Lernstand wäre hilfreich." : null} pressed={f === 5} />}
     </Win>
   ),
 };
-/** Mein Feedback: links nach Stand gruppiert, rechts der Eintrag mit Antwort */
+/** Meine Nachrichten: links nach Stand gruppiert, rechts der Eintrag mit Antwort */
 const GROUP_HEAD = { fontSize: 10, fontWeight: 800 } as const;
 export const myFeedback: Scene = {
   frames: [fr(900, 300, 240), fr(900, ...AVATAR_POS), fr(700, ...AVATAR_POS, true), fr(900, ...menuRow(INBOX_ROW)), fr(700, ...menuRow(INBOX_ROW), true), fr(1200, 300, 150), fr(2600, 384, 230)],

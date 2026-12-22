@@ -135,7 +135,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
       body = (
         <>
           <TourHeading icon={<Hand size={26} />} title="Deine Startseite" headingRef={headingRef} />
-          <p className="tour-lead">Deine Startseite ist der Überblick: Ganz oben siehst du, ob heute eine Hausaufgabe fällig ist. Darunter stehen Kacheln für deine Hausaufgaben, zum Üben und für „Frei üben“. In jeder Kachel siehst du die ersten Titel; ein Tipp führt zur ganzen Liste. Unten findest du Neuigkeiten aus deiner Klasse.</p>
+          <p className="tour-lead">Deine Startseite ist der Überblick: Ganz oben siehst du, was als Nächstes dran ist. Darunter stehen Kacheln für deine Hausaufgaben, „Von deiner Lehrkraft“ und „Frei üben“. In jeder Kachel siehst du die ersten Titel; ein Tipp führt zur ganzen Liste. Unten findest du Neuigkeiten aus deiner Klasse.</p>
           <Mock>
             <ul className="hello-facts">
               <li><TrendingUp size={18} /> Diese Woche 2 Runden geübt</li>
@@ -143,7 +143,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
             <div className="overview-due">
               <Calendar size={20} />
               <span className="overview-due-title">Welches Wort ist das?</span>
-              <span className="overview-due-sub">bis morgen</span>
+              <span className="overview-due-sub">Als Nächstes · bis morgen</span>
               <span className="overview-go">Üben <ChevronRight size={18} /></span>
             </div>
             <div className="tile-grid">
@@ -155,7 +155,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
                 <span className="kid-tile-all">Alle 3 ansehen <ChevronRight size={14} /></span>
               </span>
               <span className="kid-tile kid-tile-practice tone-green">
-                <span className="kid-tile-head"><span className="kid-tile-icon"><ListChecks size={18} /></span><span className="kid-tile-title">Zum Üben</span><span className="kid-tile-count">2</span></span>
+                <span className="kid-tile-head"><span className="kid-tile-icon"><ListChecks size={18} /></span><span className="kid-tile-title">Von deiner Lehrkraft</span><span className="kid-tile-count">2</span></span>
                 <span className="kid-tile-items">
                   <span className="kid-tile-item"><span className="kid-tile-item-text"><span className="kid-tile-item-title">Wiederholung</span><span className="kid-tile-item-sub">2 von 5 erledigt</span></span><ChevronRight size={16} /></span>
                 </span>
@@ -208,7 +208,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
     case "plaene":
       body = (
         <>
-          <TourHeading icon={<ListChecks size={26} />} title="Zum Üben: Pläne und Serien" headingRef={headingRef} />
+          <TourHeading icon={<ListChecks size={26} />} title="Von deiner Lehrkraft: Pläne und Serien" headingRef={headingRef} />
           <p className="tour-lead">Pläne und Serien sind freiwillig. Deine Lehrkraft stellt sie zusammen und gibt sie für deine Klasse frei. Auf der Startseite siehst du die ersten; „Alle ansehen“ zeigt dir alle. Bei einem Plan siehst du, wie viele Zeilen du schon geschafft hast, und machst dort weiter, wo du aufgehört hast.</p>
           <Mock>
             <div className="assignment-list next-list">
@@ -302,13 +302,13 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
       body = (
         <>
           <TourHeading icon={<MessageSquare size={26} />} title="Hilfe und Einstellungen" headingRef={headingRef} />
-          <p className="tour-lead">Tippe oben rechts auf den Kreis mit deinen Buchstaben. Eine Zahl daran heißt: Es gibt etwas Neues für dich. In den „Einstellungen“ änderst du die Schrift (es gibt auch OpenDyslexic und Lexend). Unter „Meine Rückmeldungen“ schreibst du uns und liest die Antworten. Diese Tour kannst du dort noch einmal starten.</p>
+          <p className="tour-lead">Tippe oben rechts auf den Kreis mit deinen Buchstaben. Eine Zahl daran heißt: Es gibt etwas Neues für dich. In den „Einstellungen“ änderst du die Schrift (es gibt auch OpenDyslexic und Lexend). Unter „Meine Nachrichten“ schreibst du uns und liest die Antworten. Diese Tour kannst du dort noch einmal starten.</p>
           <Mock>
             <div className="tour-menu">
               <span className="avatar">{initials}<i className="nav-count">1</i></span>
               <div className="pop tour-pop">
                 <MenuItem icon={<Settings size={18} />} label="Einstellungen" />
-                <MenuItem icon={<Inbox size={18} />} label="Meine Rückmeldungen" count={1} />
+                <MenuItem icon={<Inbox size={18} />} label="Meine Nachrichten" count={1} />
                 <MenuItem icon={<Sparkles size={18} />} label="Tour starten" />
                 <hr className="menu-sep" />
                 <MenuItem icon={<LogOut size={18} />} label="Abmelden" />

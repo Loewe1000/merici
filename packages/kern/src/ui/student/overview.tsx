@@ -1,11 +1,11 @@
-// Startseite der Kinder als Überblick und ihre Unterseiten (gemeinsam für alle Apps): „Heute fällig“, je Abschnitt
+// Startseite der Kinder als Überblick und ihre Unterseiten (gemeinsam für alle Apps): „Als Nächstes“, je Abschnitt
 // höchstens ein paar Zeilen mit „Alle ansehen“, „Frei üben“ als Einstieg; die Details stehen auf eigenen Seiten
-// (Hausaufgaben, Zum Üben, Frei üben). Die Apps liefern die fertigen Kacheln und Karten herein.
+// (Hausaufgaben, Von deiner Lehrkraft, Frei üben). Die Apps liefern die fertigen Kacheln und Karten herein.
 import type { ReactNode } from "react";
 import { Calendar, ChevronRight } from "lucide-react";
 import { BackLink } from "../layout";
 
-/** „Heute fällig“: die früheste offene Hausaufgabe mit Termin heute oder vorbei */
+/** „Als Nächstes“: die Hausaufgabe, die jetzt dran ist (Auswahl: als-naechstes.ts) */
 export interface OverviewDue {
   title: string;
   sub?: string;
@@ -13,7 +13,7 @@ export interface OverviewDue {
   tag?: ReactNode;
   /** Ziel der Zeile (Unterseite „Hausaufgaben“) */
   href: string;
-  action: { href: string; label: string };
+  action: { href: string; label: string; onClick?: () => void };
 }
 
 /** Eintrag einer Kachel: nur ein paar Titel, kleinere Schrift als in der Liste */
@@ -59,9 +59,9 @@ export function StudentTiles({ header, error, due, tiles, children }: {
         <div className="overview-due">
           <Calendar size={20} aria-hidden="true" />
           <a className="overview-due-title" href={due.href}>{due.title}</a>
-          {due.sub && <span className="overview-due-sub">{due.sub}</span>}
+          <span className="overview-due-sub">{["Als Nächstes", due.sub].filter(Boolean).join(" · ")}</span>
           {due.tag}
-          <a className="overview-go" href={due.action.href}>{due.action.label} <ChevronRight size={18} aria-hidden="true" /></a>
+          <a className="overview-go" href={due.action.href} onClick={due.action.onClick}>{due.action.label} <ChevronRight size={18} aria-hidden="true" /></a>
         </div>
       )}
       <div className="tile-grid">
@@ -100,7 +100,7 @@ export function StudentTiles({ header, error, due, tiles, children }: {
   );
 }
 
-/** Unterseite der Kinder (Hausaufgaben, Zum Üben, Frei üben): Rückweg zur Startseite, Überschrift, Inhalt */
+/** Unterseite der Kinder (Hausaufgaben, Von deiner Lehrkraft, Frei üben): Rückweg zur Startseite, Überschrift, Inhalt */
 export function StudentPage({ title, backHref = "#/", backLabel = "Startseite", children }: {
   title: string;
   backHref?: string;

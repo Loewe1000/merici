@@ -127,7 +127,7 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
   const [tab, setTab] = useState<EditorTab>(() => (isNew && !start?.template ? "catalog" : "compose"));
   const [grade, setGrade] = useState(() => gradeOf((start?.template?.sections ?? []).flatMap((section) => section.items.flatMap((item) => item.blockIds))));
   const toast = useEditorToast();
-  const assignable = assignableClasses(classes);
+  const assignable = assignableClasses(classes, classBack?.classId);
   const [usage, setUsage] = useState<OwnUsage | null>(null);
   const loadUsage = () => { assignService.usage().then(setUsage).catch(() => setUsage(null)); };
   useEffect(loadUsage, []);
@@ -306,10 +306,10 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
     return null;
   }
 
-  const openDistribute = ({ id, title }: { id: string; title: string }) => {
+  const openDistribute = ({ id, title }: { id: string; title: string }, mode?: "homework") => {
     if (!assignable.length) { toast.show({ text: "Du hast noch keine Klasse, an die du verteilen kannst." }); return; }
     toast.hide();
-    distribute.open({ type: "plan", id, title, entries: entries.length, label: `„${title}“` }, { classIds: [defaultClassId(assignable)!] });
+    distribute.open({ type: "plan", id, title, entries: entries.length, label: `„${title}“` }, { classIds: [defaultClassId(assignable, classBack?.classId)!], mode });
   };
   /** Cmd/Strg+S: gleich speichern */
   const onSave = async () => {
@@ -317,7 +317,7 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
     if (await auto.flush()) toast.show({ text: "Gespeichert.", action: assignable.length ? { label: "Verteilen …", run: () => void onDistribute() } : undefined }, 2500);
   };
   /** Verteilen: vorher speichern; ohne Titel bekommt der Plan den Vorschlag als Titel */
-  const onDistribute = async () => {
+  const onDistribute = async (mode?: "homework") => {
     if (!entries.length) { setError("Nimm links mindestens eine Übung oder Aufgabenserie dazu."); return; }
     let current = draft;
     if (!current.title.trim()) {
@@ -325,7 +325,7 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
       setDraftState(current);
     }
     const id = await auto.flush(current);
-    if (id) openDistribute({ id, title: current.title.trim() });
+    if (id) openDistribute({ id, title: current.title.trim() }, mode);
     else toast.show({ text: "Noch nicht gespeichert. Oben „erneut versuchen“." });
   };
   async function removePlan() {
@@ -523,6 +523,7 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
         menu={menu}
         onSave={() => void onSave()}
         onDistribute={() => void onDistribute()}
+        onHomework={() => void onDistribute("homework")}
         save={auto.status}
         onRetry={auto.retry}
         canDistribute={entries.length > 0 && auto.status.kind !== "conflict"}

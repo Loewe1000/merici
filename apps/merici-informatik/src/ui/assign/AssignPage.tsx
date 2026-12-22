@@ -31,6 +31,7 @@ import { assignService, shortDue } from "@schule/kern/src/ui/assign/service";
 import { assignableClasses, useDistribute } from "@schule/kern/src/ui/assign/useDistribute";
 import { RichText } from "../content/richText";
 import { PlanList, SeriesList } from "./OwnLists";
+import { useClassFocus } from "@schule/kern/src/ui/assign/useClassFocus";
 import { AddToPlanDialog } from "@schule/kern/src/ui/assign/AddToPlanDialog";
 import { profil } from "@schule/kern/src/shared/profil";
 
@@ -174,6 +175,10 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
 
   const [chapterId, setChapterId] = useEntryState<string | null>("assign.chapter", null);
   const [query, setQuery] = useEntryState("assign.query", "");
+  /** aus der Klasse geöffnet: einmal direkt ins Kapitel im Blick; danach (oder nach eigener Wahl) nicht mehr */
+  const [focusDone, setFocusDone] = useEntryState("assign.focusDone", false);
+  /** dorthin gesprungen: Abschnitte mit offener Hausaufgabe klappen auf, sobald der Stand der Klasse da ist */
+  const [toExpand, setToExpand] = useState<{ classId: string; chapter: Chapter } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [statusMap, setStatusMap] = useState<Record<string, ClassCatalogStatus>>({});
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -222,6 +227,26 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
     storeOpen(next);
     return next;
   });
+
+  const focusWanted = tab === "board" && !!presetClass && !focusDone && !chapterId && !query;
+  const focus = useClassFocus(focusWanted ? presetClass.id : null);
+  useEffect(() => { if (chapterId || query) setFocusDone(true); }, [chapterId, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!focusWanted || !focus) return;
+    setFocusDone(true);
+    const key = focus.key;
+    if (!key) return;
+    const target = catalogBook().chapters.find((item) => item.number === key);
+    if (!target) return;
+    setChapterId(target.id);
+    setToExpand({ classId: focus.classId, chapter: target });
+  }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const status = toExpand ? statusMap[toExpand.classId] : undefined;
+    if (!toExpand || !status) return;
+    setOpen(toExpand.chapter.sections.filter((section) => readySectionIds(section).some((id) => statusOf(status, id).homework?.open)).map((section) => section.id), true);
+    setToExpand(null);
+  }, [toExpand, statusMap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** nach einer Aktion: Stand neu, bei Übernahme einer Klasse auch die Klassenliste */
   const afterChange = () => {
@@ -296,7 +321,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
 
   // --- Ansichten -------------------------------------------------------------
 
-  // aus der Klasse heraus: Editoren mit Rückweg hierher (Brotkrume „Klassen › 5a › Verteilen“)
+  // aus der Klasse heraus: Editoren mit Rückweg hierher (Brotkrume „Klassen › 5a › Aufgaben“)
   const editBack = preset ? (tab === "series" ? href.teacherWorksheets(preset) : href.teacherSheets(preset)) : undefined;
   let main;
   if (tab === "series") {
@@ -373,7 +398,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
     main = (
       <>
         <Crumbs items={[
-          { label: <button type="button" className="crumbs-button" onClick={() => setChapterId(null)}>{book.title}</button> },
+          { label: <button type="button" className="crumbs-button" onClick={() => setChapterId(null)}>{presetClass ? "‹ Alle Kapitel" : <>{book.title}</>}</button> },
           { label: <span className="crumbs-current">Kapitel {chapter.number} · {chapter.title}</span> },
         ]} />
         {/* Kapitel als Überschrift auf dem Seitengrund (keine Karte); die Abschnitts-Kästen hängen eingerückt an einer feinen Linie darunter */}
@@ -471,8 +496,8 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
     <main className={"page teacher-page page--wide assign-page" + (selectedIds.length ? " with-bar" : "")}>
       <PageHead
         crumbs={presetClass ? [{ label: "Klassen", href: href.teacherClasses() }, { label: formatClassName(presetClass.name), href: href.teacherClass(presetClass.id) }] : undefined}
-        // aus der Klasse heraus: „Klassen › 5a“ über „Verteilen“, die oberste Leiste markiert „Klassen“
-        title={presetClass ? "Verteilen" : "Aufgaben"}
+        // aus der Klasse heraus: „Klassen › 5a“ über „Aufgaben“, die oberste Leiste markiert „Klassen“
+        title="Aufgaben"
         actions={presetControl || undefined}
         help={tab === "series" ? { id: "serie", label: "Tour: Aufgabenserie erstellen" } : tab === "plans" ? { id: "trainingsplan", label: "Tour: Trainingsplan erstellen" } : { id: "hausaufgaben", label: "Tour: Hausaufgabe verteilen" }}
         tabs={<AssignTabs current={tab} preset={preset} />}
