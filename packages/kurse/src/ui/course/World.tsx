@@ -542,7 +542,9 @@ export default function World({
         // Feldecke steht (Fahne am Start oder mitten auf freiem Platz).
         const side = sidePlan.find((spot) => spot.kind === kind && spot.id === id)?.side;
         if (side === undefined && rig.mount) {
-          placeAtCorner(island, rig as { group: THREE.Object3D; mount: THREE.Object3D }, tile, { x: offsetX, z: offsetZ }, 0, GROUND + level(tile.x, tile.z));
+          // Auf dem Startfeld verdeckt Nutrotto die Ecke 0.
+          const corner = kind === "flag" && tile.x === task.start.x && tile.z === task.start.z ? 1 : 0;
+          placeAtCorner(island, rig as { group: THREE.Object3D; mount: THREE.Object3D }, tile, { x: offsetX, z: offsetZ }, corner, GROUND + level(tile.x, tile.z));
           return;
         }
         placeAtEdge(kit, island, rig, tile, { x: offsetX, z: offsetZ }, side ?? 0, GROUND + level(tile.x, tile.z));

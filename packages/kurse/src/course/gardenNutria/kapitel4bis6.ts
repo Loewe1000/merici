@@ -12,7 +12,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "durch-den-bau",
       "title": "Durch den Bau",
-      "description": "Bringe Nutrotto zur Fahne auf der anderen Insel. Nutrotto schaut am Start nach rechts. Nach drei Feldern führt ein Bau auf die andere Insel. Nutrotto kommt am zweiten Erdloch heraus und schaut dorthin, wohin sich dessen Öffnung richtet. Die Fahne liegt von dort zwei Felder entfernt.",
+      "description": "Ein Bau verbindet zwei Erdlöcher; Löcher mit gleicher Farbe gehören zusammen. Am Ausgang schaut {er} in die Richtung, in die sich das Loch öffnet. Bringe Nutrotto zur Fahne.",
       "concept": "Durch einen Bau gehen und am Ausgang neu orientieren",
       "difficulty": 2,
       "blocks": [
@@ -51,11 +51,11 @@ export const kapitel4bis6: KursLevel[] = [
       ],
       "version": 1,
       "check": {
-        "prompt": "Nutrotto kommt aus einem Bau heraus. Wovon hängt ab, wohin {er} danach schaut?",
-        "answer": "Von der Öffnung des Ausgangs: Nutrotto schaut in die Richtung, in die sich das zweite Erdloch öffnet.",
+        "prompt": "Wovon hängt ab, wohin {er} nach dem Bau schaut?",
+        "answer": "Von der Öffnung, aus der {er} herauskommt.",
         "distractors": [
-          "Von der Richtung, in die Nutrotto vor dem Bau geschaut hat.",
-          "Von der Lage der Fahne: Nutrotto dreht sich beim Herauskommen zur Fahne."
+          "Von {sein}er Richtung vor dem Bau.",
+          "Von der Lage der Fahne drüben auf der anderen Insel."
         ],
         "explanation": "Der Bau setzt Nutrotto an das zweite Erdloch. Die Blickrichtung dort ist die Richtung, in die sich dieses Loch öffnet, nicht die alte Richtung und nicht die Fahne.",
         "misconception": "Die alte Blickrichtung bleibt nach dem Bau erhalten."
@@ -69,18 +69,19 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "bau-richtung",
       "title": "Zwei Baue hintereinander",
-      "description": "Bringe Nutrotto zur Fahne. Nutrotto schaut am Start nach rechts. Nach zwei Feldern liegt der erste Bau, nach drei weiteren der zweite. Der zweite Ausgang öffnet sich nach links; die Fahne liegt vier Felder entfernt auf dieser Seite.",
+      "description": "Bringe Nutrotto durch beide Baue zur Fahne. Schau an jedem Ausgang, wohin {er} blickt.",
       "concept": "Die Öffnung des Ausgangs bestimmt die Blickrichtung",
       "difficulty": 2,
       "blocks": [
         "move",
+        "right",
         "repeat"
       ],
-      "solution": "for _ in range(2):\n    vorwaerts()\nfor _ in range(3):\n    vorwaerts()\nfor _ in range(4):\n    vorwaerts()",
+      "solution": "for _ in range(2):\n    vorwaerts()\nfor _ in range(3):\n    vorwaerts()\nfor _ in range(2):\n    vorwaerts()\nrechts()\nvorwaerts()",
       "tips": [
-        "Wo kommt Nutrotto aus dem zweiten Bau heraus, und wohin zeigt dort die Öffnung?",
-        "Verfolge die Blickrichtung an jedem Ausgang. Am zweiten Ausgang zeigt sie schon zur Fahne.",
-        "Beginne am ersten Bau: Prüfe die Öffnung, aus der Nutrotto dort herauskommt, bevor du die Schritte danach zählst."
+        "Wohin schaut Nutrotto an jedem der beiden Ausgänge?",
+        "Plane in drei Abschnitten: bis zum ersten Loch, bis zum zweiten, dann vom letzten Ausgang zur Fahne.",
+        "Am letzten Ausgang zeigt {sein}e Blickrichtung nicht bis zur Fahne. An welchem Feld musst du abbiegen?"
       ],
       "runden": [
         {
@@ -91,7 +92,8 @@ export const kapitel4bis6: KursLevel[] = [
             "~~~~~~~~~",
             "~~~A..B~~",
             "~~~~~~~~~",
-            "~~F...B~~",
+            "~~~~F~~~~",
+            "~~~~..B~~",
             "~~~~~~~~~"
           ],
           "baue": [
@@ -112,200 +114,16 @@ export const kapitel4bis6: KursLevel[] = [
           ]
         }
       ],
-      "version": 1,
+      "version": 2,
       "check": {
-        "prompt": "Warum muss Nutrotto nach dem zweiten Bau nicht mehr zur Fahne drehen?",
-        "answer": "Weil der zweite Ausgang nach links zeigt und die Fahne links von diesem Ausgang liegt.",
+        "prompt": "Wann musst du dich nach einem Bau selbst drehen?",
+        "answer": "Wenn der Weg vom Ausgang aus abbiegt.",
         "distractors": [
-          "Weil Nutrotto nach jedem Bau automatisch zur Fahne schaut.",
-          "Weil die Fahne direkt vor dem zweiten Ausgang liegt."
+          "Nach jedem Bau, weil die Richtung verloren geht.",
+          "Gar nicht, weil jeder Ausgang zur Fahne zeigt."
         ],
-        "explanation": "Der zweite Bau dreht die Blickrichtung nach links. Die Fahne liegt in dieser Richtung, deshalb genügt Weitergehen.",
-        "misconception": "Ein Bau ändert nur den Ort, nicht die Blickrichtung."
-      }
-    }
-  },
-  {
-    "kapitel": 4,
-    "doc": {
-      "format": 1,
-      "welt": "garten",
-      "id": "beet-reihen",
-      "title": "Reihe für Reihe",
-      "description": "Sammle in drei Reihen je vier Karotten und erreiche die Fahne unten links. Nutrotto schaut am Start nach rechts. Zwischen den Reihen liegt je ein freies Feld; der Rückweg führt nach jeder Reihe zum nächsten Reihenanfang, nach der dritten zur Fahne. Eine Wiederholung (Schleife) führt ihre Blöcke mehrmals aus: innen eine Reihe, außen alle drei. Du darfst höchstens 16 Blöcke benutzen.",
-      "concept": "Zwei Wiederholungen ineinander: innen eine Reihe, außen alle Reihen",
-      "difficulty": 2,
-      "blocks": [
-        "move",
-        "left",
-        "right",
-        "collect",
-        "repeat"
-      ],
-      "solution": "for _ in range(3):\n    for _ in range(4):\n        sammeln()\n        vorwaerts()\n    rechts()\n    vorwaerts()\n    rechts()\n    for _ in range(4):\n        vorwaerts()\n    links()\n    vorwaerts()\n    links()",
-      "tips": [
-        "Wie viele Karotten sammelt die innere Wiederholung, und wie oft muss die äußere laufen?",
-        "Baue zuerst den Plan für eine Reihe samt Rückweg. Setze diesen Plan dann in die äußere Wiederholung.",
-        "Beginne mit der inneren Wiederholung: Sie enthält „sammeln“ und „vorwärts“ für eine Reihe."
-      ],
-      "runden": [
-        {
-          "name": "Drei Viererreihen",
-          "karte": [
-            "~~~~~~~",
-            "~>kkkk~",
-            "~.....~",
-            "~.kkkk~",
-            "~.....~",
-            "~.kkkk~",
-            "~.....~",
-            "~F~~~~~",
-            "~~~~~~~"
-          ]
-        }
-      ],
-      "requirements": {
-        "nested": true,
-        "types": [
-          "repeat"
-        ],
-        "maxBlocks": 16
-      },
-      "starter": "for _ in range(3):\n    for _ in range(4):\n        pass",
-      "version": 1,
-      "check": {
-        "prompt": "Was gehört in die innere Wiederholung, und was in die äußere?",
-        "answer": "Innen stehen „sammeln“ und „vorwärts“ für eine Reihe; außen stehen die drei Reihen mit dem Rückweg.",
-        "distractors": [
-          "Innen stehen alle drei Reihen; außen steht nur der Rückweg.",
-          "Innen steht der Rückweg; außen stehen die Karotten einer Reihe."
-        ],
-        "explanation": "Die innere Wiederholung bearbeitet genau eine Reihe. Die äußere zählt die Reihen und enthält auch den Rückweg zum nächsten Reihenanfang.",
-        "misconception": "Der Rückweg gehört in die innere Wiederholung."
-      },
-      "ablenker": [
-        "left",
-        "right"
-      ]
-    }
-  },
-  {
-    "kapitel": 4,
-    "doc": {
-      "format": 1,
-      "welt": "garten",
-      "id": "debug-reihen-bau",
-      "title": "Nur eine Reihe geerntet",
-      "description": "Im Startprogramm werden nur die Karotten der ersten Reihe gesammelt. Ändere genau eine Zahl, sodass Nutrotto beide Reihen sammelt und die Fahne erreicht. Nutrotto schaut am Start nach rechts; nach der ersten Reihe bringt {ihn} ein Bau zur zweiten. Die innere Wiederholung mit den drei Karotten stimmt.",
-      "concept": "Die äußere Wiederholung zählt die Reihen",
-      "difficulty": 2,
-      "blocks": [
-        "move",
-        "collect",
-        "repeat"
-      ],
-      "solution": "for _ in range(2):\n    for _ in range(3):\n        sammeln()\n        vorwaerts()\n    vorwaerts()",
-      "tips": [
-        "Welche der beiden Zahlen im Startprogramm entscheidet, wie viele Reihen abgearbeitet werden?",
-        "Die innere Zahl passt zu den drei Karotten einer Reihe. Suche die Zahl, die zu den zwei Reihen gehört.",
-        "Vergleiche die beiden Zahlen mit den zwei Reihen und den drei Karotten einer Reihe."
-      ],
-      "runden": [
-        {
-          "name": "Zwei Reihen",
-          "karte": [
-            "~~~~~~~",
-            "~>kkkA~",
-            "~~~~~~~",
-            "~AkkkF~",
-            "~~~~~~~"
-          ],
-          "baue": [
-            {
-              "id": "A",
-              "oeffnungen": [
-                "W",
-                "O"
-              ]
-            }
-          ]
-        }
-      ],
-      "requirements": {
-        "nested": true,
-        "editLimit": 1
-      },
-      "starter": "for _ in range(1):\n    for _ in range(3):\n        sammeln()\n        vorwaerts()\n    vorwaerts()",
-      "version": 1,
-      "check": {
-        "prompt": "Warum muss die Zahl in der äußeren Wiederholung geändert werden?",
-        "answer": "Weil die äußere Wiederholung die beiden Reihen zählt; die innere Zahl passt schon zu den drei Karotten einer Reihe.",
-        "distractors": [
-          "Weil die innere Wiederholung eine Karotte zu wenig sammelt.",
-          "Weil der Bau nur nach zwei Durchläufen der inneren Wiederholung funktioniert."
-        ],
-        "explanation": "Die innere Wiederholung sammelt die drei Karotten. Die äußere Wiederholung bestimmt, wie viele Reihen folgen; mit der äußeren Zahl 1 wird die zweite Reihe nicht mehr gesammelt.",
-        "misconception": "Die Zahl der Karotten und die Zahl der Reihen sind austauschbar."
-      }
-    }
-  },
-  {
-    "kapitel": 4,
-    "doc": {
-      "format": 1,
-      "welt": "garten",
-      "id": "debug-karotten-innen",
-      "title": "Sammeln an der falschen Stelle",
-      "description": "Im Startprogramm steht „sammeln“ an der falschen Stelle: Nutrotto tritt die Karotten der ersten Reihe platt und erreicht die Fahne nicht. Repariere das Programm, sodass Nutrotto alle acht Karotten sammelt und die Fahne erreicht. Nach der ersten Reihe bringt {ihn} ein Bau zur zweiten. Du hast zwei Änderungen.",
-      "concept": "Eine Aktion gehört in die Wiederholung, die sie wiederholt",
-      "difficulty": 2,
-      "blocks": [
-        "move",
-        "collect",
-        "repeat"
-      ],
-      "solution": "for _ in range(2):\n    for _ in range(4):\n        sammeln()\n        vorwaerts()\n    vorwaerts()",
-      "tips": [
-        "Welche Aktion soll bei jeder Karotte passieren, und wo steht sie im Startprogramm?",
-        "Die innere Wiederholung läuft einmal pro Karotte. Alles, was pro Karotte passieren soll, muss in ihr stehen.",
-        "Vergleiche die innere Wiederholung mit einer Reihe: Dort fehlt zwischen den Schritten der Befehl „sammeln“."
-      ],
-      "runden": [
-        {
-          "name": "Zwei Reihen mit vier Karotten",
-          "karte": [
-            "~~~~~~~~",
-            "~>kkkkA~",
-            "~~~~~~~~",
-            "~AkkkkF~",
-            "~~~~~~~~"
-          ],
-          "baue": [
-            {
-              "id": "A",
-              "oeffnungen": [
-                "W",
-                "O"
-              ]
-            }
-          ]
-        }
-      ],
-      "requirements": {
-        "nested": true,
-        "editLimit": 2
-      },
-      "starter": "for _ in range(2):\n    for _ in range(4):\n        vorwaerts()\n    sammeln()\n    vorwaerts()",
-      "version": 1,
-      "check": {
-        "prompt": "Warum sammelt das Startprogramm nicht alle acht Karotten?",
-        "answer": "Weil „sammeln“ außerhalb der inneren Wiederholung steht und die inneren Schritte die Karotten nur platt treten.",
-        "distractors": [
-          "Weil die innere Wiederholung nur drei statt vier Schritte macht.",
-          "Weil der Bau nach der ersten Reihe die gesammelten Karotten wieder entfernt."
-        ],
-        "explanation": "Die innere Wiederholung wiederholt nur „vorwärts“. Danach steht Nutrotto direkt vor dem Bau; dort liegt keine Karotte, „sammeln“ findet nichts und das Programm stoppt, bevor die zweite Reihe beginnt.",
-        "misconception": "Ein Befehl außerhalb der Wiederholung wirkt trotzdem bei jedem Durchlauf."
+        "explanation": "Der Ausgang gibt die Blickrichtung vor. Führt der Weg später in eine andere Richtung, drehst du {ihn} selbst.",
+        "misconception": "Nach einem Bau muss man nie selbst drehen."
       }
     }
   },
@@ -315,10 +133,10 @@ export const kapitel4bis6: KursLevel[] = [
       "format": 1,
       "welt": "garten",
       "id": "reihen-mit-bau",
-      "title": "Reihen mit Abkürzung",
-      "description": "Sammle in drei Reihen je vier Karotten und erreiche die Fahne. Nutrotto schaut am Start nach rechts. Am Ende der ersten beiden Reihen bringt ein Bau Nutrotto an den Anfang der nächsten Reihe; die dritte Reihe endet an der Fahne. Nutze eine äußere Wiederholung für die Reihen und darin eine innere für die vier Karotten. Du darfst höchstens 8 Blöcke benutzen.",
-      "concept": "Baue übernehmen den Wechsel zwischen den Reihen",
-      "difficulty": 3,
+      "title": "Reihe für Reihe durch den Bau",
+      "description": "Eine Wiederholung kann in einer anderen stecken: innen eine Reihe, außen alle drei. Sammle alle Karotten und erreiche die Fahne, mit höchstens 8 Blöcken.",
+      "concept": "Zwei Wiederholungen ineinander: innen eine Reihe, außen alle Reihen",
+      "difficulty": 2,
       "blocks": [
         "move",
         "collect",
@@ -326,8 +144,8 @@ export const kapitel4bis6: KursLevel[] = [
       ],
       "solution": "for _ in range(3):\n    for _ in range(4):\n        sammeln()\n        vorwaerts()\n    vorwaerts()",
       "tips": [
-        "Was passiert am Ende der ersten beiden Reihen, und warum brauchst du dort keinen Rückweg?",
-        "Der Bau übernimmt die Wende. Dein Programm muss nur Reihe für Reihe sammeln und am Reihenende ein Feld weitergehen.",
+        "Was wiederholt sich in einer Reihe, und was wiederholt sich von Reihe zu Reihe?",
+        "Der Bau übernimmt die Wende. Jede Reihe ist: Karotten ernten, dann ein Feld weitergehen.",
         "Setze zuerst die innere Wiederholung für die vier Karotten; danach kommt der Schritt in den Bau."
       ],
       "runden": [
@@ -369,14 +187,134 @@ export const kapitel4bis6: KursLevel[] = [
       },
       "version": 1,
       "check": {
-        "prompt": "Warum ist dieses Programm kürzer als ein Programm mit Rückweg?",
-        "answer": "Weil die Baue Nutrotto am Reihenende direkt zum Anfang der nächsten Reihe bringen; der lange Rückweg entfällt.",
+        "prompt": "Wie oft wird „sammeln“ insgesamt ausgeführt, wenn außen 3 und innen 4 steht?",
+        "answer": "12-mal",
         "distractors": [
-          "Weil die innere Wiederholung alle drei Reihen auf einmal sammelt.",
-          "Weil Nutrotto nach jedem Bau automatisch zur Fahne läuft."
+          "7-mal",
+          "4-mal"
         ],
-        "explanation": "Der Bau übernimmt den Ortswechsel und die Blickrichtung. Das Programm muss nur die vier Karotten je Reihe sammeln und einen Schritt in den Bau machen.",
-        "misconception": "Der Bau muss im Programm mit einer Drehung vorbereitet werden."
+        "explanation": "Die innere Wiederholung läuft bei jedem der 3 äußeren Durchläufe ganz durch: 3 mal 4 sind 12.",
+        "misconception": "Die beiden Zahlen werden addiert, oder nur die innere zählt."
+      }
+    }
+  },
+  {
+    "kapitel": 4,
+    "doc": {
+      "format": 1,
+      "welt": "garten",
+      "id": "debug-reihen-bau",
+      "title": "Die Ernte stockt",
+      "description": "Nutrotto soll beide Reihen ernten und zur Fahne gehen, aber das Programm hört zu früh auf. Ändere nur eine Stelle.",
+      "concept": "Finde den Fehler",
+      "difficulty": 2,
+      "blocks": [
+        "move",
+        "collect",
+        "repeat"
+      ],
+      "solution": "for _ in range(2):\n    for _ in range(3):\n        sammeln()\n        vorwaerts()\n    vorwaerts()",
+      "tips": [
+        "Was hat Nutrotto am Ende noch nicht geschafft?",
+        "Prüfe jede Wiederholung einzeln: Was zählt ihre Zahl, und passt sie zum Garten?",
+        "Zähle die Reihen und die Karotten je Reihe und vergleiche beides mit den zwei Zahlen."
+      ],
+      "runden": [
+        {
+          "name": "Zwei Reihen",
+          "karte": [
+            "~~~~~~~",
+            "~>kkkA~",
+            "~~~~~~~",
+            "~AkkkF~",
+            "~~~~~~~"
+          ],
+          "baue": [
+            {
+              "id": "A",
+              "oeffnungen": [
+                "W",
+                "O"
+              ]
+            }
+          ]
+        }
+      ],
+      "requirements": {
+        "nested": true,
+        "editLimit": 1
+      },
+      "starter": "for _ in range(1):\n    for _ in range(3):\n        sammeln()\n        vorwaerts()\n    vorwaerts()",
+      "version": 1,
+      "check": {
+        "prompt": "Was zählt die Zahl der äußeren Wiederholung?",
+        "answer": "Die Reihen, die nacheinander drankommen.",
+        "distractors": [
+          "Die Karotten, die in jeder Reihe liegen.",
+          "Die Schritte, die {er} bis zum Loch geht."
+        ],
+        "explanation": "Die innere Wiederholung sammelt die drei Karotten einer Reihe. Die äußere bestimmt, wie viele Reihen folgen; mit 1 bleibt die zweite Reihe liegen.",
+        "misconception": "Die Zahl der Karotten und die Zahl der Reihen sind austauschbar."
+      }
+    }
+  },
+  {
+    "kapitel": 4,
+    "doc": {
+      "format": 1,
+      "welt": "garten",
+      "id": "debug-karotten-innen",
+      "title": "Platte Karotten",
+      "description": "Nutrotto tritt Karotten platt und erreicht die Fahne nicht. Finde den Fehler; du darfst dafür auch einen Block verschieben.",
+      "concept": "Finde den Fehler",
+      "difficulty": 2,
+      "blocks": [
+        "move",
+        "collect",
+        "repeat"
+      ],
+      "solution": "for _ in range(2):\n    for _ in range(4):\n        sammeln()\n        vorwaerts()\n    vorwaerts()",
+      "tips": [
+        "Bei welchem Block wird die erste Karotte platt?",
+        "Die innere Wiederholung läuft einmal pro Karotte. Was muss deshalb bei jedem ihrer Durchläufe passieren?",
+        "Welcher Befehl soll bei jeder einzelnen Karotte ausgeführt werden, und wo steht er jetzt?"
+      ],
+      "runden": [
+        {
+          "name": "Zwei Reihen mit vier Karotten",
+          "karte": [
+            "~~~~~~~~",
+            "~>kkkkA~",
+            "~~~~~~~~",
+            "~AkkkkF~",
+            "~~~~~~~~"
+          ],
+          "baue": [
+            {
+              "id": "A",
+              "oeffnungen": [
+                "W",
+                "O"
+              ]
+            }
+          ]
+        }
+      ],
+      "requirements": {
+        "nested": true,
+        "editLimit": 2
+      },
+      "starter": "for _ in range(2):\n    for _ in range(4):\n        vorwaerts()\n    sammeln()\n    vorwaerts()",
+      "version": 1,
+      "check": {
+        "prompt": "Warum sammelt das Startprogramm nicht alle acht Karotten?",
+        "answer": "„sammeln“ steht außerhalb der inneren Schleife.",
+        "distractors": [
+          "Die innere Schleife läuft nur dreimal statt viermal.",
+          "Der Bau nimmt die gesammelten Karotten wieder weg."
+        ],
+        "explanation": "Die innere Wiederholung wiederholt nur „vorwärts“. Danach steht Nutrotto direkt vor dem Bau; dort liegt keine Karotte, „sammeln“ findet nichts und das Programm stoppt, bevor die zweite Reihe beginnt.",
+        "misconception": "Ein Befehl außerhalb der Wiederholung wirkt trotzdem bei jedem Durchlauf."
       }
     }
   },
@@ -387,54 +325,46 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "schlangenbeet",
       "title": "Das Schlangenbeet",
-      "description": "Sammle in vier Reihen je fünf Karotten und erreiche die Fahne. Nutrotto schaut am Start nach rechts. Am Ende der ersten drei Reihen bringt ein Bau Nutrotto zur nächsten Reihe; die vierte Reihe endet an der Fahne. Die Baue bestimmen dabei die neue Blickrichtung. Du darfst höchstens 8 Blöcke benutzen.",
-      "concept": "Baue verbinden die Reihen und drehen Nutrotto",
+      "description": "Jede Reihe hat zwei Abschnitte: erst Karotten, dann Wasser mit Schilf. Sammle alle Karotten und erreiche die Fahne, mit höchstens 8 Blöcken.",
+      "concept": "Zwei innere Wiederholungen nacheinander",
       "difficulty": 3,
       "blocks": [
         "move",
         "collect",
+        "build",
         "repeat"
       ],
-      "solution": "for _ in range(4):\n    for _ in range(5):\n        sammeln()\n        vorwaerts()\n    vorwaerts()",
+      "solution": "for _ in range(3):\n    for _ in range(4):\n        sammeln()\n        vorwaerts()\n    for _ in range(2):\n        bauen()\n        vorwaerts()\n    vorwaerts()",
       "tips": [
-        "In welche Richtung schaut Nutrotto nach jedem Bau, und wo liegt die nächste Reihe?",
-        "Die Baue verbinden die Reihen und drehen Nutrotto. Plane die Wende nicht mit eigenen Drehungen.",
-        "Schreibe zuerst die innere Wiederholung für fünf Karotten; am Reihenende genügt ein Schritt in den Bau."
+        "Aus welchen Abschnitten besteht eine Reihe?",
+        "Jeder Abschnitt bekommt eine eigene Wiederholung. Beide stehen nacheinander in der äußeren.",
+        "Schreibe zuerst eine Reihe: Ernten wiederholen, dann Bauen und Gehen wiederholen, dann der Schritt in den Bau."
       ],
       "runden": [
         {
-          "name": "Schlangenbeet",
+          "name": "Beete mit Bach",
           "karte": [
-            "~~~~~~~~~",
-            "~>kkkkkA~",
-            "~~~~~~~~~",
-            "~BkkkkkA~",
-            "~~~~~~~~~",
-            "~BkkkkkC~",
-            "~~~~~~~~~",
-            "~FkkkkkC~",
-            "~~~~~~~~~"
+            "~~~~~~~~~~",
+            "~>kkkk==A~",
+            "~~~~~~~~~~",
+            "~Akkkk==B~",
+            "~~~~~~~~~~",
+            "~Bkkkk==F~",
+            "~~~~~~~~~~"
           ],
           "baue": [
             {
               "id": "A",
               "oeffnungen": [
                 "W",
-                "W"
+                "O"
               ]
             },
             {
               "id": "B",
               "oeffnungen": [
-                "O",
-                "O"
-              ]
-            },
-            {
-              "id": "C",
-              "oeffnungen": [
                 "W",
-                "W"
+                "O"
               ]
             }
           ]
@@ -443,21 +373,86 @@ export const kapitel4bis6: KursLevel[] = [
       "requirements": {
         "nested": true,
         "types": [
-          "repeat"
+          "repeat",
+          "build"
         ],
         "maxBlocks": 8
       },
+      "version": 2,
+      "check": {
+        "prompt": "Warum stehen zwei innere Wiederholungen nacheinander?",
+        "answer": "Jede Reihe hat zwei verschiedene Abschnitte.",
+        "distractors": [
+          "Die zweite zählt, wie oft die erste gelaufen ist.",
+          "In eine äußere Schleife passt nur ein Block."
+        ],
+        "explanation": "Ernten und Überqueren brauchen verschiedene Befehle und verschiedene Zahlen. Die äußere Wiederholung führt beide Abschnitte in jeder Reihe nacheinander aus.",
+        "misconception": "Eine äußere Wiederholung darf nur eine innere enthalten."
+      }
+    }
+  },
+  {
+    "kapitel": 4,
+    "doc": {
+      "format": 1,
+      "welt": "garten",
+      "id": "beet-reihen",
+      "title": "Reihe für Reihe",
+      "description": "Hier gibt es keine Baue: Den Weg zur nächsten Reihe läuft Nutrotto selbst. Sammle alle Karotten und erreiche die Fahne, mit höchstens 16 Blöcken.",
+      "concept": "Der Rückweg gehört in die äußere Wiederholung",
+      "difficulty": 3,
+      "blocks": [
+        "move",
+        "left",
+        "right",
+        "collect",
+        "repeat"
+      ],
+      "solution": "for _ in range(3):\n    for _ in range(4):\n        sammeln()\n        vorwaerts()\n    rechts()\n    vorwaerts()\n    rechts()\n    for _ in range(4):\n        vorwaerts()\n    links()\n    vorwaerts()\n    links()",
+      "tips": [
+        "Was muss nach jeder Reihe passieren, bevor die nächste beginnen kann?",
+        "Baue zuerst den Plan für eine Reihe samt Rückweg. Setze diesen Plan dann in die äußere Wiederholung.",
+        "Der Rückweg braucht eine eigene innere Wiederholung, denn er ist genauso lang wie die Reihe."
+      ],
+      "runden": [
+        {
+          "name": "Drei Viererreihen",
+          "karte": [
+            "~~~~~~~",
+            "~>kkkk~",
+            "~.....~",
+            "~.kkkk~",
+            "~.....~",
+            "~.kkkk~",
+            "~.....~",
+            "~F~~~~~",
+            "~~~~~~~"
+          ]
+        }
+      ],
+      "requirements": {
+        "nested": true,
+        "types": [
+          "repeat"
+        ],
+        "maxBlocks": 16
+      },
+      "starter": "for _ in range(3):\n    for _ in range(4):\n        pass",
       "version": 1,
       "check": {
-        "prompt": "Warum enthält der Plan keine Drehung nach einer Reihe?",
-        "answer": "Weil jeder Bau Nutrotto zur nächsten Reihe bringt und dort schon in die richtige Richtung schaut.",
+        "prompt": "Wohin gehört der Rückweg zum nächsten Reihenanfang?",
+        "answer": "In die äußere, hinter die innere.",
         "distractors": [
-          "Weil Nutrotto auf dem Schlangenbeet geradeaus bis zum Ende geht.",
-          "Weil die Fahne nach jeder Reihe die Blickrichtung vorgibt."
+          "In die innere, direkt nach „sammeln“.",
+          "Hinter beide, ganz ans Ende."
         ],
-        "explanation": "Die Baue übernehmen Ortswechsel und Blickrichtung. Nach dem Herauskommen zeigt Nutrotto in die Richtung der nächsten Reihe; eigene Drehungen würden die Richtung wieder ändern.",
-        "misconception": "Nach jedem Bau muss Nutrotto selbst zur nächsten Reihe drehen."
-      }
+        "explanation": "Die innere Wiederholung bearbeitet genau eine Reihe. Der Rückweg kommt nach jeder Reihe einmal vor, also steht er in der äußeren hinter der inneren.",
+        "misconception": "Der Rückweg gehört in die innere Wiederholung."
+      },
+      "ablenker": [
+        "left",
+        "right"
+      ]
     }
   },
   {
@@ -467,7 +462,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "beetanlage",
       "title": "Die Beetanlage",
-      "description": "Sammle alle 15 Karotten und erreiche die Fahne. Nutrotto schaut am Start nach rechts. Drei Reihen mit je vier Karotten sind durch Baue verbunden; der letzte Bau führt zu drei Karotten untereinander. Nutze für die Reihen zwei Wiederholungen ineinander und danach eine einfache Wiederholung für die drei Karotten. Du darfst höchstens 10 Blöcke benutzen.",
+      "description": "Baue verbinden die Reihen, am Ende liegen noch drei Karotten untereinander. Sammle alle 15 und erreiche die Fahne, mit höchstens 10 Blöcken.",
       "concept": "Zwei Muster: Reihen über Baue und eine Strecke nach unten",
       "difficulty": 3,
       "blocks": [
@@ -534,10 +529,10 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum braucht der untere Teil eine eigene Wiederholung?",
-        "answer": "Weil nach dem letzten Bau drei Karotten untereinander liegen und eine andere Anzahl als die vier Karotten pro Reihe gesammelt wird.",
+        "answer": "Dort kommt ein anderes Muster mit anderer Anzahl.",
         "distractors": [
-          "Weil der letzte Bau die Wiederholung für die Reihen beendet und eine Drehung verlangt.",
-          "Weil die drei Karotten untereinander in die innere Reihen-Wiederholung gehören."
+          "Der letzte Bau beendet jede Wiederholung von selbst.",
+          "Untereinander wirkt „sammeln“ nur ohne Wiederholung."
         ],
         "explanation": "Der Reihenteil sammelt drei mal vier Karotten. Nach dem letzten Bau zeigt Nutrotto nach unten; dort folgen drei Karotten, also eine eigene Wiederholung mit der Zahl 3.",
         "misconception": "Die Zahl der Reihen gilt auch für die Karotten untereinander."
@@ -551,7 +546,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "gartenraster",
       "title": "Der große Garten",
-      "description": "Sammle in drei Reihen je fünf Karotten und erreiche die Fahne unten links. Nutrotto schaut am Start nach rechts. Die Reihen sind fünf Felder lang und liegen zwei Felder auseinander; die Fahne liegt zwei Felder unter der letzten Reihe am linken Rand. Du darfst höchstens 14 Blöcke benutzen.",
+      "description": "Die Reihen sind hier länger als bei „Reihe für Reihe“. Sammle alle Karotten und erreiche die Fahne, mit höchstens 14 Blöcken.",
       "concept": "Einen Reihenplan auf eine größere Welt übertragen",
       "difficulty": 3,
       "blocks": [
@@ -595,12 +590,12 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Was musst du beim Übertragen auf die größere Welt ändern?",
-        "answer": "Karotten pro Reihe und Rückweg sind hier fünf statt vier; die drei Reihen und die Wende bleiben gleich.",
+        "answer": "Die Zahl in beiden inneren Wiederholungen.",
         "distractors": [
-          "Die Reihenfolge der Drehungen, weil die Fahne unten links liegt.",
-          "Die Zahl der Reihen: Es sind hier vier statt drei."
+          "Die Reihenfolge der Drehungen am Ende jeder Reihe.",
+          "Die äußere Zahl, denn es sind jetzt vier Reihen."
         ],
-        "explanation": "Die Welt ist nur breiter: drei Reihen, aber je fünf Karotten. Auch der Rückweg ist ein Feld länger; die Wende bleibt gleich.",
+        "explanation": "Die Welt ist nur breiter: drei Reihen, aber je fünf Karotten. Deshalb ändern sich Ernte und Rückweg von 4 auf 5; Wende und äußere Zahl bleiben.",
         "misconception": "Bei einer größeren Welt muss der ganze Plan neu erfunden werden."
       },
       "ablenker": [
@@ -617,7 +612,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "raster-kompakt",
       "title": "Ernten und heimkehren",
-      "description": "Sammle die drei Reihen mit je vier Karotten und kehre zum Start zurück. Nutrotto schaut am Start nach rechts und soll am Ende wieder nach rechts schauen. Am linken Rand führt ein Weg zurück nach oben. Du darfst höchstens 16 Blöcke benutzen.",
+      "description": "Sammle alle Karotten und kehre über den linken Rand zum Start zurück. Am Ende schaut {er} wieder nach rechts; du hast höchstens 16 Blöcke.",
       "concept": "Hin und zurück: Der Rückweg ist ein eigener Teil mit eigener Richtung",
       "difficulty": 4,
       "blocks": [
@@ -661,14 +656,14 @@ export const kapitel4bis6: KursLevel[] = [
       },
       "version": 1,
       "check": {
-        "prompt": "Warum reicht es nicht, nach der letzten Reihe einfach weiterzugehen?",
-        "answer": "Weil Nutrotto sonst am unteren Rand weiterläuft; der Rückweg führt am linken Rand nach oben zum Start, und dort muss die Blickrichtung wieder nach rechts zeigen.",
+        "prompt": "Warum gehört der Weg am linken Rand nach oben nicht in die äußere Wiederholung?",
+        "answer": "Weil er nur ein einziges Mal vorkommt.",
         "distractors": [
-          "Weil nach der letzten Reihe noch eine vierte Reihe mit Karotten kommt.",
-          "Weil Nutrotto am Start automatisch anhält und sich nicht mehr drehen kann."
+          "Weil man darin nicht links drehen darf.",
+          "Weil er länger als alle Reihen ist."
         ],
-        "explanation": "Das Ziel ist der Start mit Blick nach rechts. Nach der letzten Reihe steht Nutrotto unten links; von dort muss {er} am linken Rand nach oben und am Ende noch einmal nach rechts drehen.",
-        "misconception": "Am Start reicht die Position; die Blickrichtung ist egal."
+        "explanation": "Die Reihen wiederholen sich dreimal, der Weg zurück zum Start folgt nur einmal danach. Am Ende zählt auch die Blickrichtung nach rechts.",
+        "misconception": "Alles, was zum Programm gehört, steht in der Wiederholung."
       }
     }
   },
@@ -680,7 +675,7 @@ export const kapitel4bis6: KursLevel[] = [
       "welt": "garten",
       "id": "bau-gaerten",
       "title": "Gärten mit mehreren Reihen",
-      "description": "Sammle in zwei Gärten je zwei Reihen mit drei Karotten und erreiche die Fahne. Nutrotto schaut am Start nach rechts. Der erste Garten liegt waagerecht; der zweite liegt senkrecht und wird über Baue erreicht. Achte an jedem Bau auf die Öffnung, aus der Nutrotto herauskommt. Du darfst höchstens 9 Blöcke benutzen.",
+      "description": "Sammle die Karotten in beiden Gärten und erreiche die Fahne; der zweite Garten liegt quer zum ersten. Du brauchst drei Wiederholungen ineinander und hast höchstens 9 Blöcke.",
       "concept": "Drei Wiederholungen ineinander und Bau-Öffnungen lesen",
       "difficulty": 4,
       "blocks": [
@@ -690,8 +685,8 @@ export const kapitel4bis6: KursLevel[] = [
       ],
       "solution": "for _ in range(2):\n    for _ in range(2):\n        for _ in range(3):\n            sammeln()\n            vorwaerts()\n        vorwaerts()\n    vorwaerts()",
       "tips": [
-        "Aus welcher Richtung kommt Nutrotto nach dem Bau B heraus, und wo liegt die nächste Reihe?",
-        "Der zweite Garten ist wie der erste aufgebaut, nur um 90 Grad gedreht. Die Baue übernehmen die Richtungswechsel.",
+        "Wohin schaut Nutrotto nach dem zweiten Bau, und wo liegt die nächste Reihe?",
+        "Der zweite Garten ist wie der erste aufgebaut, nur gedreht. Die Baue übernehmen die Richtungswechsel.",
         "Setze zuerst die innerste Wiederholung für die drei Karotten; dann kommt der Schritt in den Bau."
       ],
       "runden": [
@@ -750,12 +745,12 @@ export const kapitel4bis6: KursLevel[] = [
       "version": 1,
       "check": {
         "prompt": "Warum brauchst du im zweiten Garten keine eigenen Drehungen?",
-        "answer": "Weil die Baue C und D Nutrotto jeweils in die senkrechte Richtung des zweiten Gartens bringen und dort ausrichten.",
+        "answer": "Jeder Bau dreht {ihn} schon zur nächsten Reihe.",
         "distractors": [
-          "Weil Nutrotto nach dem ersten Garten automatisch nach rechts schaut.",
-          "Weil im zweiten Garten nur zwei Reihen mit je vier Karotten liegen."
+          "Nutrotto schaut nach jedem Garten von selbst nach rechts.",
+          "Im zweiten Garten liegen die Karotten nicht in Reihen."
         ],
-        "explanation": "Die Baue verbinden die Reihen und geben die neue Blickrichtung vor. C führt in den senkrechten Garten, D führt zur Fahne; eigene Drehungen würden davon abweichen.",
+        "explanation": "Die Baue verbinden die Reihen und geben die neue Blickrichtung vor. Schon der zweite Bau führt in den quer liegenden Garten; eigene Drehungen würden davon abweichen.",
         "misconception": "Die Öffnung eines Baus ist nur für den Ort wichtig, nicht für die Blickrichtung."
       }
     }
