@@ -302,6 +302,17 @@ function WorldStage(props: TaskScreenProps) {
   const hasZaehler = !!zaehler || maxActions !== undefined;
   const hasStats = hasZaehler || showCarrots || editLimit !== undefined || !!stats?.length;
   const [einzahl, mehrzahl] = zaehler ?? ["Befehl", "Befehle"];
+  const bar = useRef<HTMLDivElement>(null);
+  // Die Kameraknöpfe (World.tsx) stehen unter der Weltleiste; deren Höhe wechselt, wenn der Stand umbricht.
+  useEffect(() => {
+    const element = bar.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      element.closest<HTMLElement>(".st-stage")?.style.setProperty("--bar-h", `${element.offsetHeight}px`),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return (
     <section
       className={`st-stage${worldTask.universe === "musik" ? " st-stage--musik" : ""}`}
@@ -338,7 +349,7 @@ function WorldStage(props: TaskScreenProps) {
         </Suspense>
       </div>
       <div className="world-focus-area" ref={props.worldFocus}>
-        <div className="world-bar">
+        <div className="world-bar" ref={bar}>
         {hasStats && (
         <div className="world-stats" role="group" aria-label="Stand der Welt">
           {hasZaehler && (
@@ -545,14 +556,38 @@ function TaskCard(props: TaskScreenProps) {
   );
 }
 
+/** Einspaltig scrollt die ganze Seite: so weit, dass das Element zwischen Kopf und Erfolgsleiste steht. */
+function insBild(element: HTMLElement | null) {
+  if (!element) return;
+  if (window.matchMedia("(min-width: 1000px)").matches) {
+    element.scrollIntoView?.({ block: "nearest" });
+    return;
+  }
+  const task = element.closest(".st-task");
+  const head = task?.querySelector(".st-panelswitch") ?? task?.querySelector(".st-taskbar");
+  const dock = task?.querySelector(".st-dock");
+  const box = element.getBoundingClientRect();
+  // Ist das Element höher als der Platz, bleibt sein Anfang unter dem Kopf.
+  const by = Math.min(
+    box.bottom - (dock?.getBoundingClientRect().top ?? window.innerHeight) + 8,
+    box.top - (head?.getBoundingClientRect().bottom ?? 0) - 8,
+  );
+  if (box.height === 0 || by <= 0) return;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollBy({ top: by, behavior: calm ? "auto" : "smooth" });
+}
+
 /** Verständnisfrage nach dem Erfolg: eine Frage, ein Tipp auf die Antwort, danach die Erklärung. */
 function ConceptCard({ concept, onAnswer }: { concept: ConceptState; onAnswer: (optionId: string) => void }) {
   const answered = concept.result !== null;
+  const card = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLParagraphElement>(null);
+  // Einspaltig liegt die Frage sonst hinter der Erfolgsleiste; im breiten Layout hat sie ihren festen Platz.
+  useEffect(() => { if (!window.matchMedia("(min-width: 1000px)").matches) insBild(card.current); }, []);
   // Die Erklärung steht unter den Antworten: nach der Antwort ins Bild holen.
-  useEffect(() => { if (answered) result.current?.scrollIntoView?.({ block: "nearest" }); }, [answered]);
+  useEffect(() => { if (answered) insBild(result.current); }, [answered]);
   return (
-    <div className="st-fb st-concept" role="group" aria-label="Verständnisfrage">
+    <div ref={card} className="st-fb st-concept" role="group" aria-label="Verständnisfrage">
       <p className="st-fb__head">
         <Lightbulb size={16} strokeWidth={2.6} aria-hidden="true" />
         <span>Kurze Frage</span>

@@ -122,7 +122,7 @@
 .world-action:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .world-action:disabled { opacity: .5; cursor: default; }
 /* Die Kamera der Garten-Welt (World.tsx) rückt unter die Aktionen. */
-.st-stage:has(.world-actions) .world-camera { top: calc(var(--focus-top, 0px) + 58px); }
+.st-stage:has(.world-actions) .world-camera { top: calc(var(--focus-top, 0px) + var(--bar-h, 40px) + 18px); }
 @media (max-width: 599px) {
   .world-stat { padding: 0 10px; }
   .world-stats__note { display: none; }
@@ -254,8 +254,9 @@
   /* Die Aufgabenkarte reicht immer bis zum unteren Rand; nur ihr Inhalt steht oben. */
   .st-task__left[data-split-y] .st-below > .st-taskcard { flex: 1 0 auto; }
   .st-stage { flex: 1 1 auto; height: auto; min-height: 260px; }
-  /* Mit Eingabe und Ausgabe darunter behält die Welt auch in niedrigen Fenstern Platz; der Rest scrollt. */
-  .st-task__left:has(.io-panel) .st-stage { min-height: max(260px, 48%); }
+  /* Mit Eingabe und Ausgabe darunter behält die Welt am Anfang auch in niedrigen Fenstern Platz; nach dem Lauf
+     (Variablen oder Ausgabe sind dazugekommen) darf sie bis 260 px abgeben, damit die Aufgabe lesbar bleibt. */
+  .st-task__left:has(.io-panel):not(:has(.io-box--vars, .io-lines li)) .st-stage { min-height: max(260px, 48%); }
 
   /* Die Aufgabenkarte steht in voller Höhe (kein inneres Scrollen); die Bühne gibt Platz ab. */
   /* Musik: Die linke Spalte scrollt als Ganzes (Welt oben, Aufgabenkarte darunter in voller Höhe, kein Scrollen in der Karte). */
@@ -286,6 +287,13 @@
   .st-task__left:has(.st-stage--musik) .io-panel { flex: none; margin-top: var(--sp-3); }
   .st-task__left:has(.st-stage--musik) > .st-splitter { display: none; }
   .st-task__left:has(.st-stage--musik) .st-more { margin-top: -40px; }
+}
+/* Niedrige Fenster (iPad quer): Die Überschrift steht links neben dem Inhalt, so sind Eingabe, Ausgabe und Variablen flach. */
+@media (min-width: 1000px) and (max-height: 900px) {
+  .st-task__left .io-box { display: grid; flex-basis: 260px; grid-template-columns: 6rem minmax(0, 1fr); align-content: center; align-items: center; column-gap: var(--sp-2); padding: 4px 10px 5px; }
+  .st-task__left .io-box--vars:has(.io-items), .st-task__left .io-box--in:has(.io-item:nth-child(6)) { flex-basis: 100%; }
+  .st-task__left .io-title { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .st-task__left .io-lines { max-height: 52px; }
 }
 /* Musik in niedrigen Fenstern: Die Abspielknöpfe stehen über der Notenrolle, damit sie unter der Aufgabe ins erste Bild passen. */
 @media (min-width: 1000px) and (max-height: 900px) {
