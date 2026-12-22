@@ -35,6 +35,8 @@ export interface TurtleSetup {
    * gilt als richtig.
    */
   mirrorOk?: boolean;
+  /** Blickrichtung am Ende, gemessen ab der Startrichtung. Fehlt sie, ist sie frei. */
+  endHeading?: number;
   /** Eingaben für „nächste Eingabe“ in dieser Runde; die Zielfigur gehört zu ihnen (z. B. Seitenlänge oder Liste). */
   inputs?: Value[];
   /** Zaun als Quadrat ±fence. Fehlt er, gilt die Zeichenfläche (±200). */
@@ -613,7 +615,13 @@ export const turtle: Universe<TurtleState, TurtleSetup> = {
       ];
     const missing = result.wanted.length - result.matched,
       extra = result.drawn.length - result.matched;
-    if (!missing && !extra) return [];
+    if (!missing && !extra) {
+      if (setup.endHeading === undefined) return [];
+      const off = norm(state.heading - (setup.start?.heading ?? 0) - setup.endHeading);
+      return Math.min(off, 360 - off) <= TOL
+        ? []
+        : ["Die Linien stimmen, aber die Schildkröte schaut am Ende noch nicht in die verlangte Richtung."];
+    }
     if (setup.mirrorOk && state.lines.length) {
       const flipped = compareFigures(
         mirrorFigure(state.lines, setup),

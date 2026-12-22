@@ -671,7 +671,7 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
     title: "Rechteck nach Maß",
     subtitle: "Zwei Eingaben nacheinander",
     description:
-      "Zeichne ein Rechteck, dessen Maße als zwei Zahlen kommen: Die erste ist die senkrechte Seite, die zweite die waagerechte. Lies beide mit „nächste Eingabe“. Die Schildkröte steht an einer Ecke, schaut nach oben und dreht sich nach rechts. Beide Seiten liegen zwischen 30 und 120. Höchstens 9 Blöcke.",
+      "Zeichne ein Rechteck, dessen Maße als zwei Zahlen kommen: Die erste ist die senkrechte Seite, die zweite die waagerechte. Lies beide mit „nächste Eingabe“. Die Schildkröte steht an einer Ecke, dreht sich nach rechts und schaut am Anfang und am Ende nach oben. Beide Seiten liegen zwischen 30 und 120. Höchstens 9 Blöcke.",
     concept: "Mehrere Eingaben lesen und in der richtigen Reihenfolge nutzen",
     difficulty: 3,
     setups: [
@@ -679,8 +679,8 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
       [40, 110],
       [60, 60],
       [120, 30],
-    ].map(([height, width]) =>
-      withInput(
+    ].map(([height, width]) => ({
+      ...withInput(
         (pen) => {
           for (let i = 0; i < 2; i++) {
             pen.forward(height);
@@ -691,7 +691,8 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
         },
         [height, width],
       ),
-    ),
+      endHeading: 0,
+    })),
     caseNames: ["90 hoch, 40 breit", "40 hoch, 110 breit", "Quadrat 60", "120 hoch, 30 breit"],
     available: [...drawing, "repeat", "read", "set"],
     starter: "hoehe = read()\n",
@@ -717,13 +718,14 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
     },
     maxBlocks: 9,
     requirements: { authoredCases: true },
+    version: 2,
   },
   {
     id: "turtle-vieleck-wunsch",
     title: "Vieleck nach Wunsch",
     subtitle: "Eckenzahl und Seitenlänge per Eingabe",
     description:
-      "Zeichne ein regelmäßiges Vieleck (alle Seiten gleich lang, alle Drehungen gleich). Die erste Eingabe ist die Zahl der Ecken, die zweite die Seitenlänge. Die Schildkröte steht an einer Ecke, schaut nach oben und dreht sich nach rechts. Die Eckenzahl liegt zwischen 3 und 8.",
+      "Zeichne ein regelmäßiges Vieleck (alle Seiten gleich lang, alle Drehungen gleich). Die erste Eingabe ist die Zahl der Ecken, die zweite die Seitenlänge. Die Schildkröte steht an einer Ecke, schaut nach oben und dreht sich nach rechts. Die Eckenzahl liegt zwischen 3 und 8. Höchstens 8 Blöcke.",
     concept: "Eingaben für Wiederholung und Drehwinkel",
     difficulty: 4,
     setups: [
@@ -755,7 +757,9 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
         "Alle Drehungen ergeben zusammen 360 Grad. Bei 6 Ecken dreht sich die Schildkröte an jeder Ecke um 360 geteilt durch 6, also um 60 Grad.",
       misconception: "Der Drehwinkel hängt nicht von der Eckenzahl ab",
     },
+    maxBlocks: 8,
     requirements: { authoredCases: true },
+    version: 2,
   },
   {
     id: "turtle-streckenzug-liste",
