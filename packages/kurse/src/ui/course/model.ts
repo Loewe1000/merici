@@ -1,6 +1,7 @@
 // Kurse: reine Ableitungen für die Übersichten (Welten, Kapitel, Level-Kacheln, „Weiter im Kurs“).
 // Läuft im Browser aus der schlanken Kartei (GET /api/course?summary=1) und dem Stand (GET /api/course/progress);
 // importiert absichtlich weder course.ts noch tasks.ts (sonst käme die ganze Levelliste in den Browser).
+import { mitBasis } from "@schule/kern/src/basis";
 import { bereichVonKapitel, vertiefenThemaVon, type Bereich } from "../../course/areas";
 import { isPrerequisite, nextCoreTask } from "../../course/access";
 import { isPlayable } from "../../course/playable";
@@ -28,7 +29,8 @@ const META: Record<string, WorldMeta> = {
   dunkel: { title: "Im Dunkeln", tagline: "Nur Nutrottos Sicht: Programme mit Sensoren, die in jeder Welt zum Ziel kommen.", image: "garten" },
 };
 export const worldMeta = (id: string): WorldMeta => META[id] ?? { title: id, tagline: "", image: "garten" };
-export const worldImage = (id: string) => `/welten/${worldMeta(id).image}.webp`;
+/** Bildadresse mit Basispfad (die App kann unter /informatik/ liegen) */
+export const worldImage = (id: string) => mitBasis(`/welten/${worldMeta(id).image}.webp`);
 
 /** Die Welt (Karte) eines Kapitels: Garten · Anwenden-Welt · Vertiefen-Thema. */
 export function cardIdOfChapter(chapter: Pick<Chapter, "id" | "universe">): string {
