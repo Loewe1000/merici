@@ -12,7 +12,7 @@ export * from "./types.ts";
 export function runSql(db: SqlDatabase, sql: string, limits: SqlLimits = {}): SqlResult {
   const maxLength = limits.maxLength ?? 4000;
   if (typeof sql !== "string" || !sql.trim())
-    throw new SqlError("Schreibe eine Abfrage, z. B. SELECT * FROM tiere.");
+    throw new SqlError("Schreibe eine Abfrage, zum Beispiel SELECT * FROM tiere.");
   if (sql.length > maxLength)
     throw new SqlError(`Die Abfrage ist zu lang (höchstens ${maxLength} Zeichen).`);
   return execute(db, parseSql(sql), limits.maxRows ?? 50_000);

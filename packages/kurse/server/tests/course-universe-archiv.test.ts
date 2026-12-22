@@ -403,6 +403,6 @@ test("archiv: die Ansicht erfährt die Tabellen der Aufgabe aus der Musterabfrag
   const focus = (id: string) =>
     (archiv.create(task(id).universeSetup as any) as any).focus;
   assert.deepEqual(focus("db-distinct"), ["fuetterungen"]);
-  assert.deepEqual(focus("db-verbund"), ["pfleger", "dienste"]);
+  assert.deepEqual(focus("db-verbund"), ["dienste", "pfleger"]);
   assert.deepEqual(focus("db-links"), ["tiere", "patenschaften"]);
 });

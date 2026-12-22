@@ -183,6 +183,17 @@
   color: var(--muted);
   font-weight: var(--fw);
 }
+/* Schmale Bühne (iPad): alle sieben Spalten von tiere sollen nebeneinander passen. */
+@container archiv (max-width: 46rem) {
+  .archiv-table th,
+  .archiv-table td {
+    padding-inline: 0.5em;
+  }
+}
+/* Die Erklärzeile der Kennzahlen läge über den Tabellen. */
+.st-stage:has(.universe-archiv) .world-stats__note {
+  display: none;
+}
 .archiv-null,
 .archiv-empty {
   color: var(--muted);
@@ -342,7 +353,19 @@
   min-width: 0;
 }
 
-/* Weitere Tabellen */
+/* Mehrere Tabellen auf dem Tisch: jede mit etwa sieben Zeilen, damit alle zu sehen sind. */
+.archiv-board.is-multi .archiv-scroll.is-tall {
+  max-height: 12.5em;
+}
+/* Im Ergebnisschritt rücken die Ausgangstabellen zusammen. */
+.archiv-view.is-result .archiv-board .archiv-scroll.is-tall {
+  max-height: 9em;
+}
+
+/* Weitere Tabellen; der Kopf mit Fehler und Schritten bleibt immer darüber. */
+.archiv-head {
+  order: -2;
+}
 .archiv-schema.is-first {
   order: -1;
 }

@@ -68,6 +68,17 @@ export interface ArchivSetup {
    */
   allowed?: GatedClause[];
   forbidden?: GatedClause[];
+  /** Die Werte einer Ergebniszeile bilden ein ungeordnetes Paar: (A, B) und (B, A) zählen gleich. */
+  unorderedPair?: boolean;
+  /** Der Aufgabentext legt die Reihenfolge der Spalten nicht fest. */
+  anyColumnOrder?: boolean;
+  /** Tabelle, die die Abfrage nutzen muss bzw. nicht nutzen darf, mit eigener Meldung. */
+  requireTable?: TableRule;
+  forbidTable?: TableRule;
+}
+interface TableRule {
+  table: string;
+  message: string;
 }
 export interface ArchivState {
   database: SqlDatabase;
@@ -225,7 +236,7 @@ export function compareResults(
   }
   if (!got.rows.length)
     return [
-      `Die Abfrage liefert keine Zeilen, gesucht ${want.rows.length === 1 ? "ist" : "sind"} ${rowsText(want.rows.length)}, z. B. ${showRow(want.rows[0])}. ${hint.check}`,
+      `Die Abfrage liefert keine Zeilen, gesucht ${want.rows.length === 1 ? "ist" : "sind"} ${rowsText(want.rows.length)}, zum Beispiel ${showRow(want.rows[0])}. ${hint.check}`,
     ];
   // Weicht nur eine Spalte ab? Dann stimmen die Zeilen ohne diese Spalte überein.
   if (extra.length && extra.length === missing.length) {
@@ -269,14 +280,75 @@ export function compareResults(
   const messages: string[] = [];
   if (extra.length)
     messages.push(
-      `${extra.length === 1 ? "1 Zeile ist" : `${extra.length} Zeilen sind`} zu viel, z. B. ${showRow(extra[0])}. ${hint.check}`,
+      `${extra.length === 1 ? "1 Zeile ist" : `${extra.length} Zeilen sind`} zu viel, zum Beispiel ${showRow(extra[0])}. ${hint.check}`,
     );
   if (missing.length)
     messages.push(
-      `${missing.length === 1 ? "Eine Zeile fehlt" : `${missing.length} Zeilen fehlen`}, z. B. ${showRow(missing[0])}.${extra.length && hint.tooStrict.startsWith(hint.check) ? hint.tooStrict.slice(hint.check.length) : ` ${hint.tooStrict}`}`,
+      `${missing.length === 1 ? "Eine Zeile fehlt" : `${missing.length} Zeilen fehlen`}, zum Beispiel ${showRow(missing[0])}.${extra.length && hint.tooStrict.startsWith(hint.check) ? hint.tooStrict.slice(hint.check.length) : ` ${hint.tooStrict}`}`,
     );
   return messages;
 }
+
+const usesTable = (query: string, table: string) =>
+  new RegExp(`(\\bFROM|\\bJOIN|,)\\s*"?${table}\\b`, "i").test(sqlCode(query));
+
+/** The database's spelling of a text value that differs from `text` only in upper and lower case. */
+function otherCase(database: SqlDatabase, text: string): string | undefined {
+  const lower = text.toLowerCase();
+  let found: string | undefined;
+  for (const table of database.tables)
+    for (const row of table.rows)
+      for (const value of row) {
+        if (value === text) return undefined;
+        if (typeof value === "string" && value.toLowerCase() === lower)
+          found = value;
+      }
+  return found;
+}
+
+/** The likely thinking error behind a wrong result, judged by the query text. */
+function causeHint(database: SqlDatabase, query: string): string | undefined {
+  const bare = query.replace(/--.*$|\/\*[\s\S]*?\*\//gm, "");
+  if (
+    /(=|<>|!=)\s*NULL\b|\bNULL\s*(=|<>|!=)/i.test(sqlCode(query)) ||
+    /(=|<>|!=)\s*'null'/i.test(bare)
+  )
+    return "Ein Vergleich mit NULL ist nie wahr. Nutze IS NULL oder IS NOT NULL.";
+  for (const [, before, text] of bare.matchAll(
+    /(\bLIKE\s*)?'((?:''|[^'])*)'/gi,
+  )) {
+    const value = before ? undefined : otherCase(database, text);
+    if (value)
+      return `'${text}' ist nicht '${value}'. Achte auf Groß- und Kleinschreibung.`;
+  }
+  return undefined;
+}
+
+/** `pfleger.name` after `JOIN pfleger p`: the table is only known by its short name there. */
+function aliasHint(query: string, message: string): string | undefined {
+  const table = message.match(
+    /^Die Tabelle „(\w+)“ (?:kommt in dieser Abfrage nicht vor|ist hier nicht bekannt)/,
+  )?.[1];
+  if (!table) return undefined;
+  const code = sqlCode(query);
+  const aliases = [
+    ...code.matchAll(
+      new RegExp(
+        `(?:\\bFROM|\\bJOIN|,)\\s*${table}\\s+(?:AS\\s+)?(?!(?:AS|ON|FROM|WHERE|JOIN|LEFT|INNER|CROSS|OUTER|GROUP|ORDER|HAVING|LIMIT)\\b)([A-Za-zÄÖÜäöüß_][\\wÄÖÜäöüß]*)`,
+        "gi",
+      ),
+    ),
+  ].map((match) => match[1]);
+  if (!aliases.length) return undefined;
+  const column =
+    code.match(new RegExp(`\\b${table}\\.(\\w+|\\*)`, "i"))?.[1] ?? "name";
+  return aliases.length === 1
+    ? `${table} hat hier den Kurznamen ${aliases[0]}. Schreibe ${aliases[0]}.${column}.`
+    : `${table} hat hier die Kurznamen ${aliases.join(" und ")}. Schreibe ${aliases.map((a) => `${a}.${column}`).join(" oder ")}.`;
+}
+
+const sortedRows = (rows: Rows) =>
+  rows.map((row) => [...row].sort((a, b) => String(a).localeCompare(String(b))));
 
 const asTable = (r: SqlResult) => ({
   columns: r.columns,
@@ -311,8 +383,15 @@ export const archiv: Universe<ArchivState, ArchivSetup> = {
       ? archivEinstieg(setup.seed)
       : archivDatabase(setup.seed);
     const code = sqlCode(setup.reference);
+    // In der Reihenfolge der Abfrage ab FROM: die Ausgangstabelle zuerst, Spaltenaliase davor zählen nicht.
+    const from = code.slice(Math.max(0, code.search(/\bFROM\b/i)));
     const focus = database.tables
-      .filter((table) => new RegExp(`\\b${table.name}\\b`, "i").test(code))
+      .map((table) => ({
+        name: table.name,
+        at: from.search(new RegExp(`\\b${table.name}\\b`, "i")),
+      }))
+      .filter((table) => table.at >= 0)
+      .sort((a, b) => a.at - b.at)
       .map((table) => table.name);
     const state: ArchivState = { database, focus };
     if (setup.allowed || setup.forbidden)
@@ -330,7 +409,7 @@ export const archiv: Universe<ArchivState, ArchivSetup> = {
     const sql = args[0];
     if (typeof sql !== "string")
       throw new UniverseError(
-        "Die Abfrage muss ein Text sein, z. B. SELECT * FROM tiere.",
+        "Die Abfrage muss ein Text sein, zum Beispiel SELECT * FROM tiere.",
         "type",
       );
     state.query = sql;
@@ -354,7 +433,15 @@ export const archiv: Universe<ArchivState, ArchivSetup> = {
           "sql",
         );
       const where = describePosition(sql, error.position);
-      state.error = where ? `${error.message} (${where})` : error.message;
+      const message =
+        aliasHint(sql, error.message) ??
+        // Vorschlag in einfachen Anführungszeichen in der Schreibweise der Daten.
+        error.message.replace(
+          /'([^']+)'(?=\.$)/,
+          (_all, text: string) =>
+            `'${otherCase(state.database, text) ?? text}'`,
+        );
+      state.error = where ? `${message} (${where})` : message;
       throw new UniverseError(state.error, "sql");
     }
   },
@@ -365,14 +452,43 @@ export const archiv: Universe<ArchivState, ArchivSetup> = {
   },
   goal(state, setup) {
     if (!state.result) return ["Es wurde noch keine Abfrage ausgeführt."];
+    const query = state.query ?? "";
+    const { forbidTable, requireTable, unorderedPair } = setup;
+    if (forbidTable && usesTable(query, forbidTable.table))
+      return [forbidTable.message];
     const want = runSql(state.database, setup.reference);
-    return compareResults(
-      state.result,
-      want,
-      setup.ordered ?? want.ordered,
-      setup.reference,
-      state.query,
-    );
+    const pair = (r: Pick<SqlResult, "columns" | "rows">) =>
+      unorderedPair ? { ...r, rows: sortedRows(r.rows) } : r;
+    const got = pair(state.result);
+    const compare = (result: typeof got) =>
+      compareResults(
+        result,
+        pair(want),
+        setup.ordered ?? want.ordered,
+        setup.reference,
+        state.query,
+      );
+    let messages = compare(got);
+    if (
+      messages.length &&
+      setup.anyColumnOrder &&
+      got.columns.length === want.columns.length &&
+      permutations(got.columns.length).some(
+        (perm) =>
+          !compare({
+            columns: got.columns,
+            rows: got.rows.map((r) => perm.map((i) => r[i])),
+          }).length,
+      )
+    )
+      messages = [];
+    if (messages.length) {
+      const cause = causeHint(state.database, query);
+      return cause ? [cause] : messages;
+    }
+    return requireTable && !usesTable(query, requireTable.table)
+      ? [requireTable.message]
+      : [];
   },
   vary(setup, random) {
     return setup.random

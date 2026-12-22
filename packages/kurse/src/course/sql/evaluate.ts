@@ -224,7 +224,7 @@ function bindColumn(e: Extract<Expr, { k: "col" }>, cx: Cx): B {
     return bind(aliased, { ...cx, seen: new Set(cx.seen).add(nameKey) });
   if (!cx.hasFrom)
     throw new SqlError(
-      `Ohne FROM gibt es keine Spalte „${e.name}“. Nenne mit FROM die Tabelle, z. B. FROM tiere.`,
+      `Ohne FROM gibt es keine Spalte „${e.name}“. Nenne mit FROM die Tabelle, zum Beispiel FROM tiere.`,
       e.pos,
     );
   const names = [...new Set(cx.scope.map((c) => c.name))];
@@ -656,7 +656,7 @@ export function execute(
     if (item.star) {
       if (!stmt.from)
         throw new SqlError(
-          "SELECT * braucht FROM, z. B. SELECT * FROM tiere.",
+          "SELECT * braucht FROM, zum Beispiel SELECT * FROM tiere.",
           item.pos,
         );
       scope.forEach((c, i) =>
