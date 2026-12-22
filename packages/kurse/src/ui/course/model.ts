@@ -17,6 +17,8 @@ export interface WorldMeta {
   image: string;
   /** Name des Zählers über der Welt: Standard „Befehle“; „Schritte“ im Garten; null = kein Zähler (ein Dokument, keine Befehlsfolge). */
   zaehler?: "Schritte" | null;
+  /** Worin ein Programm mehrfach geprüft wird, wenn es keine „Welten“ sind (nach „mit“, Mehrzahl). */
+  geprueftMit?: string;
 }
 
 const META: Record<string, WorldMeta> = {
@@ -26,8 +28,8 @@ const META: Record<string, WorldMeta> = {
   pixel: { title: "Malroboter", tagline: "Ein Roboter malt Muster und Diagramme auf eine Leinwand aus Feldern.", image: "pixel" },
   musik: { title: "Musikwerkstatt", tagline: "Nutrottos Spieluhr: Setze Töne und Trommelschläge auf die Notenrolle und spiele eine Melodie.", image: "musik" },
   lager: { title: "Greifarm-Lager", tagline: "Ein Greifarm sortiert nummerierte Kisten: Listenalgorithmen zum Anfassen.", image: "lager" },
-  archiv: { title: "Datenarchiv", tagline: "Frage das Archiv einer Naturstation mit SQL ab: filtern, sortieren, zählen, verknüpfen.", image: "archiv", zaehler: null },
-  automat: { title: "Automatenwerkstatt", tagline: "Baue Automaten für Drehkreuz, Codeschloss, Ampel und Getränkeautomat.", image: "automat", zaehler: null },
+  archiv: { title: "Datenarchiv", tagline: "Frage das Archiv einer Naturstation mit SQL ab: filtern, sortieren, zählen, verknüpfen.", image: "archiv", zaehler: null, geprueftMit: "Datenständen" },
+  automat: { title: "Automatenwerkstatt", tagline: "Baue Automaten für Drehkreuz, Codeschloss, Ampel und Getränkeautomat.", image: "automat", zaehler: null, geprueftMit: "Bändern" },
   haus: { title: "Smarthaus", tagline: "Sensoren messen, Aktoren schalten: Programmiere die Steuerung eines Hauses.", image: "haus" },
   netz: { title: "Netzwerkzentrale", tagline: "Pakete, Adressen und Router: Bring Nachrichten sicher durchs Netz.", image: "netz" },
   ki: { title: "KI-Labor", tagline: "Daten auswerten, Regeln finden und ein Perzeptron trainieren.", image: "ki" },
@@ -43,6 +45,12 @@ export function zaehlerName(universe: string | undefined): [string, string] | nu
   const name = worldMeta(universe ?? "garten").zaehler;
   if (name === null) return null;
   return name === "Schritte" ? ["Schritt", "Schritte"] : ["Befehl", "Befehle"];
+}
+
+/** Hinweis an der Aufgabe, wenn ein Programm mehrfach geprüft wird. */
+export function pruefText(universe: string | undefined, anzahl: number): string {
+  const womit = worldMeta(universe ?? "garten").geprueftMit;
+  return womit ? `Geprüft mit ${anzahl} ${womit}` : `Geprüft in ${anzahl} Welten`;
 }
 
 /** In wie vielen Welten ein Programm geprüft wird: die Zahl vom Server, sonst unbekannt (undefined). */

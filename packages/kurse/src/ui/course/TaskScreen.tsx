@@ -52,7 +52,7 @@ import { taskToolbox } from "./blockDefinitions";
 import { FeedbackCard, FeedbackLive, TipCard } from "./FeedbackCard";
 import TaskText from "./TaskText";
 import FigurText from "./FigurText";
-import { aenderungen, pruefWelten, zaehlerName } from "./model";
+import { aenderungen, pruefText, pruefWelten, zaehlerName } from "./model";
 import { figurText } from "../../course/figur";
 import { useFigur } from "../../course/useFigur";
 import { statusLabel, useOnline } from "./runnerUi";
@@ -451,27 +451,37 @@ function WeltHinweis(props: TaskScreenProps) {
     <span className="st-welten">
       <Shuffle size={14} aria-hidden="true" />
       {count > 1
-        ? zaehlerName(props.worldTask.universe) ? `Geprüft in ${count} Welten` : `Geprüft mit ${count} Datenständen`
+        ? pruefText(props.worldTask.universe, count)
         : "Die Welt wechselt: Dein Programm soll immer passen"}
     </span>
   );
 }
+
+/** Der Kasten, der wirklich scrollt: Ist der eigene per CSS aufgelöst (display: contents, Musik), dann der darum. */
+const scrollBox = (hinweis: HTMLElement | null) => {
+  const own = hinweis?.parentElement;
+  return own && getComputedStyle(own).display === "contents" ? own.parentElement : own;
+};
 
 /** Am unteren Rand eines Kastens mit eigenem Scrollen: zeigt, dass darunter noch etwas steht. */
 function MoreBelow() {
   const ref = useRef<HTMLButtonElement>(null);
   const [more, setMore] = useState(false);
   useEffect(() => {
-    const box = ref.current?.parentElement;
-    if (!box || typeof ResizeObserver === "undefined") return;
-    const check = () => setMore(box.clientHeight > 0 && box.scrollHeight - box.scrollTop - box.clientHeight > 12);
+    const own = ref.current?.parentElement;
+    if (!own || typeof ResizeObserver === "undefined") return;
+    const boxes = [own, own.parentElement].filter((box): box is HTMLElement => !!box);
+    const check = () => {
+      const box = scrollBox(ref.current);
+      setMore(!!box && box.clientHeight > 0 && box.scrollHeight - box.scrollTop - box.clientHeight > 12);
+    };
     const sizes = new ResizeObserver(check);
-    const watch = () => { sizes.observe(box); for (const child of box.children) sizes.observe(child); check(); };
+    const watch = () => { for (const box of boxes) { sizes.observe(box); for (const child of box.children) sizes.observe(child); } check(); };
     const content = new MutationObserver(watch);
-    content.observe(box, { childList: true, subtree: true, characterData: true });
-    box.addEventListener("scroll", check, { passive: true });
+    content.observe(own, { childList: true, subtree: true, characterData: true });
+    for (const box of boxes) box.addEventListener("scroll", check, { passive: true });
     watch();
-    return () => { sizes.disconnect(); content.disconnect(); box.removeEventListener("scroll", check); };
+    return () => { sizes.disconnect(); content.disconnect(); for (const box of boxes) box.removeEventListener("scroll", check); };
   }, []);
   return (
     <button
@@ -480,7 +490,10 @@ function MoreBelow() {
       className={`st-more${more ? " is-on" : ""}`}
       aria-hidden="true"
       tabIndex={-1}
-      onClick={() => ref.current?.parentElement?.scrollBy({ top: ref.current.parentElement.clientHeight * 0.7, behavior: "smooth" })}
+      onClick={() => {
+        const box = scrollBox(ref.current);
+        box?.scrollBy({ top: box.clientHeight * 0.7, behavior: "smooth" });
+      }}
     >
       <span><ChevronDown size={16} /> Weiter unten</span>
     </button>

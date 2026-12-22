@@ -138,7 +138,7 @@
 .io-box--vars { border-top: 3px solid var(--line-strong); }
 .io-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-semi); line-height: var(--lh-tight); }
 .io-count { color: var(--muted); font-size: var(--fs-xs); font-weight: var(--fw); font-variant-numeric: tabular-nums; }
-.io-cells { display: flex; flex-wrap: wrap; gap: 6px; max-height: 76px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.io-cells { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .io-cell { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; min-width: 40px; max-width: 100%; padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); text-align: center; }
 .io-cell__value { font-size: var(--fs-md); font-weight: var(--fw-semi); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .io-cell__tag { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
@@ -159,7 +159,7 @@
 .io-lines li.is-latest .io-lines__no { color: var(--good-strong); }
 .io-lines__text { overflow-wrap: anywhere; }
 .io-box--vars:has(.io-items), .io-box--in:has(.io-item:nth-child(6)) { flex-basis: 100%; }
-.io-vars { display: flex; flex-wrap: wrap; gap: 6px; max-height: 76px; margin: 0; padding: 0; overflow: auto; }
+.io-vars { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
 .io-vars > div { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); }
 .io-vars dt { color: var(--muted); font-size: var(--fs-xs); font-weight: var(--fw-semi); white-space: nowrap; }
 .io-vars dd { margin: 0; min-width: 0; font-size: var(--fs-md); font-weight: var(--fw-bold); line-height: 1.3; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -254,6 +254,8 @@
   /* Die Aufgabenkarte reicht immer bis zum unteren Rand; nur ihr Inhalt steht oben. */
   .st-task__left[data-split-y] .st-below > .st-taskcard { flex: 1 0 auto; }
   .st-stage { flex: 1 1 auto; height: auto; min-height: 260px; }
+  /* Mit Eingabe und Ausgabe darunter behält die Welt auch in niedrigen Fenstern Platz; der Rest scrollt. */
+  .st-task__left:has(.io-panel) .st-stage { min-height: max(260px, 48%); }
 
   /* Die Aufgabenkarte steht in voller Höhe (kein inneres Scrollen); die Bühne gibt Platz ab. */
   /* Musik: Die linke Spalte scrollt als Ganzes (Welt oben, Aufgabenkarte darunter in voller Höhe, kein Scrollen in der Karte). */
@@ -282,7 +284,12 @@
   .st-task__left:has(.st-stage--musik) .st-below { display: contents; }
   .st-task__left:has(.st-stage--musik) .st-taskcard { order: -1; flex: none; margin-bottom: var(--sp-3); }
   .st-task__left:has(.st-stage--musik) .io-panel { flex: none; margin-top: var(--sp-3); }
-  .st-task__left:has(.st-stage--musik) > .st-splitter, .st-task__left:has(.st-stage--musik) .st-more { display: none; }
+  .st-task__left:has(.st-stage--musik) > .st-splitter { display: none; }
+  .st-task__left:has(.st-stage--musik) .st-more { margin-top: -40px; }
+}
+/* Musik in niedrigen Fenstern: Die Abspielknöpfe stehen über der Notenrolle, damit sie unter der Aufgabe ins erste Bild passen. */
+@media (min-width: 1000px) and (max-height: 900px) {
+  .st-task__left:has(.st-stage--musik) .musik-blatt-fuss { order: -1; }
 }
 .st-welten { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: var(--fs-xs); font-weight: var(--fw-semi); }
 .st-welten > svg { flex: none; }
