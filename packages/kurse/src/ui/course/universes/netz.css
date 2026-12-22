@@ -193,6 +193,7 @@
 .netz-table th {
   position: sticky;
   top: 0;
+  z-index: 1;
   background: var(--surface);
   color: var(--muted);
   font-size: 0.85em;
