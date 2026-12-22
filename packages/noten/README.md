@@ -1,7 +1,7 @@
 # @schule/noten (Prototyp)
 
 Bausteine für das Fach Musik: Notensystem, Noteneingabe per Finger und Stift, Klaviatur und Klang.
-Noch nicht in einer App eingebunden; zuerst wird auf echten iPads getestet.
+Eingebunden in [Merici Musik](../../apps/merici-musik).
 
 - `src/tonhoehe.ts`: Töne mit deutschen Namen (c′, fis′, b, Es), Positionen im Violin- und Bassschlüssel, MIDI.
 - `src/Notensystem.tsx`: Notensystem als SVG mit Glyphen aus dem Notenfont Bravura (SMuFL).
