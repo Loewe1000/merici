@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, type ReactNode } from "react";
 import { createState } from "../../../course/engine";
 import {
+  mitTemps,
   pruefeTakt,
   regelInfo,
   sollListe,
@@ -16,7 +17,8 @@ import "./haus.css";
 /**
  * Smarthaus: Querschnitt eines Hauses (SVG) mit Sensoren (Eingabe) und Aktoren (Ausgabe), darüber die schmale Kette
  * Eingabe, Programm, Ausgabe (immer waagerecht, nur die Werte, die das Level braucht), darunter die Zeitleiste der
- * Takte mit Messwerten und einem Häkchen oder Kreuz je Takt. Geräte ohne Bezug zum Level erscheinen blass.
+ * Takte mit Messwerten und einem Häkchen oder Kreuz je Takt. Das Haus füllt die Höhe, die dazwischen bleibt.
+ * Geräte ohne Bezug zum Level erscheinen blass.
  * Alles ist 2D; Bewegungen sind reine CSS-Animationen.
  */
 
@@ -47,7 +49,8 @@ export default function HausView({ task, state, onReady }: UniverseViewProps) {
 
   const n = setup.takte.length;
   const jetzt = Math.min(welt.takt, n - 1);
-  const m = setup.takte[jetzt];
+  const echt = mitTemps(setup, welt.temps);
+  const m = echt.takte[jetzt];
   const info = regelInfo(setup);
   const fertig = state.status === "success" || state.status === "error";
   const aktoren = welt.aktoren;
@@ -56,7 +59,7 @@ export default function HausView({ task, state, onReady }: UniverseViewProps) {
   const ergebnis: ("ok" | "falsch" | "offen")[] = setup.takte.map((_, t) => {
     if (t < welt.ergebnis.length) return welt.ergebnis[t].ok ? "ok" : "falsch";
     if (fertig && t === welt.takt && t === n - 1)
-      return pruefeTakt(setup, t, aktoren).length ? "falsch" : "ok";
+      return pruefeTakt(echt, t, aktoren).length ? "falsch" : "ok";
     return "offen";
   });
 
@@ -133,49 +136,46 @@ export default function HausView({ task, state, onReady }: UniverseViewProps) {
 
         <Haus m={m} aktoren={aktoren} sensorRel={sensorRel} aktorRel={aktorRel} />
 
-        <div className="haus-zeit" aria-label="Zeitleiste der Takte">
-          <div
-            className="haus-zeit-grid"
-            style={{ gridTemplateColumns: `5.2rem repeat(${n}, minmax(2.4rem, 4.6rem))` }}
-          >
-            <span className="haus-th">Takt</span>
-            {setup.takte.map((_, t) => (
-              <span key={t} className={`haus-td ${t === jetzt ? "is-jetzt" : ""}`}>
-                {t + 1}
-              </span>
-            ))}
-            <span className="haus-th">Uhrzeit</span>
-            {setup.takte.map((x, t) => (
-              <span key={t} className={`haus-td ${t === jetzt ? "is-jetzt" : ""}`}>
-                {x.stunde}
-              </span>
-            ))}
-            {sichtbar.map((schluessel) => (
-              <ZeitZeile
-                key={schluessel}
-                name={SENSOR_ZEILEN[schluessel].name}
-                werte={setup.takte.map((x) => SENSOR_ZEILEN[schluessel].text(x))}
-                jetzt={jetzt}
-                an={
-                  schluessel === "bewegung" || schluessel === "tuer" || schluessel === "regen"
-                    ? setup.takte.map((x) => x[schluessel])
-                    : undefined
-                }
-              />
-            ))}
-            <span className="haus-th haus-th-ergebnis">Richtig?</span>
-            {ergebnis.map((e, t) => (
-              <span
-                key={t}
-                className={`haus-td haus-ergebnis is-${e} ${t === jetzt ? "is-jetzt" : ""}`}
-                title={e === "falsch" ? (welt.ergebnis[t]?.fehler[0] ?? "") : undefined}
-                aria-label={`Takt ${t + 1}: ${e === "ok" ? "richtig" : e === "falsch" ? "falsch" : "noch offen"}`}
-              >
-                {e === "ok" ? "✓" : e === "falsch" ? "✗" : "·"}
-              </span>
-            ))}
+        {n > 1 && (
+          <div className="haus-zeit" aria-label="Zeitleiste der Takte">
+            <div
+              className="haus-zeit-grid"
+              style={{ gridTemplateColumns: `5.2rem repeat(${n}, minmax(2.4rem, 4.6rem))` }}
+            >
+              <span className="haus-th">Takt</span>
+              {ergebnis.map((e, t) => (
+                <span
+                  key={t}
+                  className={`haus-td haus-ergebnis is-${e} ${t === jetzt ? "is-jetzt" : ""}`}
+                  title={e === "falsch" ? (welt.ergebnis[t]?.fehler[0] ?? "") : undefined}
+                  aria-label={`Takt ${t + 1}: ${e === "ok" ? "richtig" : e === "falsch" ? "falsch" : "noch offen"}`}
+                >
+                  {t + 1}
+                  {e !== "offen" && <b>{e === "ok" ? "✓" : "✗"}</b>}
+                </span>
+              ))}
+              {sensorRel.has("stunde") && (
+                <ZeitZeile name="Uhrzeit" werte={setup.takte.map((x) => String(x.stunde))} jetzt={jetzt} />
+              )}
+              {sichtbar.map((schluessel) => (
+                <ZeitZeile
+                  key={schluessel}
+                  name={SENSOR_ZEILEN[schluessel].name}
+                  werte={echt.takte.map((x, t) =>
+                    // Wirkt die Heizung zurück, stehen künftige Temperaturen noch nicht fest.
+                    setup.wirkung && schluessel === "temp" && t > jetzt ? "?" : SENSOR_ZEILEN[schluessel].text(x),
+                  )}
+                  jetzt={jetzt}
+                  an={
+                    schluessel === "bewegung" || schluessel === "tuer" || schluessel === "regen"
+                      ? setup.takte.map((x) => x[schluessel])
+                      : undefined
+                  }
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -221,7 +221,9 @@ function Haus({
   aktorRel: Set<AktorName>;
 }) {
   const id = useId().replace(/:/g, "");
-  const tag = m.hell >= 50;
+  const sonne = m.stunde >= 6 && m.stunde < 20;
+  // Dunkle Tagstunde: Wolken vor der Sonne, nur wo die Helligkeit zählt.
+  const bedeckt = sonne && sensorRel.has("hell") && m.hell < 50;
   // Zeiger der Uhr: Stundenzeiger, 30 Grad je Stunde.
   const winkel = ((m.stunde % 12) * 30 * Math.PI) / 180;
   const hoehe = Math.max(4, Math.min(36, ((m.temp + 10) / 45) * 36));
@@ -229,7 +231,7 @@ function Haus({
   return (
     <svg
       className="haus-svg"
-      viewBox="0 0 760 352"
+      viewBox="6 0 750 328"
       role="img"
       aria-label={`Querschnitt des Hauses. Lampe ${aktoren.lampe ? "an" : "aus"}, Heizung ${aktoren.heizung ? "an" : "aus"}, Fenster ${aktoren.fenster ? "auf" : "zu"}, Alarm ${aktoren.alarm ? "an" : "aus"}, Anzeige ${aktoren.anzeige === null ? "leer" : zahlText(aktoren.anzeige)}.`}
     >
@@ -241,11 +243,11 @@ function Haus({
       </defs>
 
       {/* Himmel und Boden */}
-      <rect x="0" y="0" width="760" height="352" className="h-himmel" />
-      <rect x="0" y="322" width="760" height="30" className="h-boden" />
+      <rect x="-800" y="-600" width="2400" height="1600" className="h-himmel" />
+      <rect x="-800" y="322" width="2400" height="700" className="h-boden" />
 
-      {/* Sonne oder Mond je nach Helligkeit */}
-      {tag ? (
+      {/* Sonne oder Mond nach der Uhrzeit */}
+      {sonne ? (
         <g className="h-sonne">
           <circle cx="55" cy="62" r="22" />
           {[0, 45, 90, 135, 180, 225, 270, 315].map((grad) => (
@@ -268,8 +270,16 @@ function Haus({
         </g>
       )}
 
+      {bedeckt && (
+        <g>
+          <ellipse cx="70" cy="74" rx="36" ry="17" className="h-wolke" />
+          <ellipse cx="46" cy="80" rx="24" ry="13" className="h-wolke" />
+          <ellipse cx="94" cy="80" rx="22" ry="12" className="h-wolke" />
+        </g>
+      )}
+
       {/* Regenwolke */}
-      {m.regen && (
+      {sensorRel.has("regen") && m.regen && (
         <g className="h-regen">
           <ellipse cx="690" cy="62" rx="42" ry="20" className="h-wolke" />
           <ellipse cx="660" cy="70" rx="28" ry="16" className="h-wolke" />
@@ -333,7 +343,7 @@ function Haus({
         {aktoren.heizung && (
           <g className="h-hitze">
             {[286, 310, 334].map((x, i) => (
-              <path key={x} d={`M${x} 238 q-4 -6 0 -12 q4 -6 0 -12`} style={{ animationDelay: `${i * 0.25}s` }} />
+              <path key={x} d={`M${x} 240 q-4 -5 0 -10 q4 -5 0 -10`} style={{ animationDelay: `${i * 0.25}s` }} />
             ))}
           </g>
         )}
@@ -351,7 +361,7 @@ function Haus({
         <path d="M425 156 q10 8 0 16" className={m.bewegung ? "h-welle is-an" : "h-welle"} />
         <path d="M425 152 q16 12 0 24" className={m.bewegung ? "h-welle is-an" : "h-welle"} />
         <Etikett x={425} y={202} text="Bewegung" art="sensor" />
-        {m.bewegung && (
+        {sensorRel.has("bewegung") && m.bewegung && (
           <g className="h-person">
             <circle cx="495" cy="247" r="9" />
             <rect x="486" y="257" width="18" height="30" rx="6" />
@@ -391,7 +401,7 @@ function Haus({
 
       {/* Tür (Türkontakt als Sensor) in der rechten Wand */}
       <Gerat egal={!sensorRel.has("tuer")}>
-        {m.tuer ? (
+        {sensorRel.has("tuer") && m.tuer ? (
           <g>
             <rect x="602" y="196" width="16" height="126" className="h-tuer-offen" />
             <polygon points="610,196 660,210 660,322 610,322" className="h-tuer" />

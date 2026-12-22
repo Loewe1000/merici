@@ -2355,6 +2355,10 @@
                           "type": "array",
                           "description": "Die Messwerte je Takt [Typ: Messwerte[]]"
                         },
+                        "wirkung": {
+                          "type": "object",
+                          "description": "Die Heizung wirkt zurück (Regeln statt Steuern): Weicht ihr Zustand vom richtigen Verlauf ab, ist der nächste Messwert um `heizung` Grad je Richtung (an: wärmer, aus: kälter) verschoben. `takte` ist der Verlauf bei richtiger Steuerung, der Rest des Sprungs ist die Störung von außen. [Typ: { heizung: number; }]"
+                        },
                         "zufall": {
                           "type": "object",
                           "description": "Mit Zufall bekommt jede Runde einen neuen Verlauf der Messwerte [Typ: HausZufall]"

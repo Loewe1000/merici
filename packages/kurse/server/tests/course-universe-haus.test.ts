@@ -242,3 +242,22 @@ test("haus: Soll-Berechnung der Regeln an einem kleinen Beispiel", () => {
   const mittel = sollListe({ regel: { art: "mittel" }, takte }).map((s) => Number(s.anzeige));
   assert.ok(Math.abs(mittel[2] - 58 / 3) < 1e-9);
 });
+
+test("haus: Verknüpfungen, warte() und die zurückwirkende Heizung", () => {
+  const fenster = python(
+    task("haus-fenster-regen-kalt"),
+    "while tag_laeuft():\n    fenster_auf()\n    if regen():\n        fenster_zu()\n    if temperatur() < 10:\n        fenster_zu()\n    warte()",
+  );
+  assert.equal(fenster.status, "error");
+  assert.match(fenster.message, /oder/);
+  const endlos = python(task("haus-takt-warte"), "while tag_laeuft():\n    heizung_an()");
+  assert.match(endlos.message, /Der Takt endet nie/);
+  // Dauerheizen treibt die Temperatur über den Verlauf bei richtiger Steuerung.
+  const heizen = runProgram(
+    task("haus-hysterese"),
+    fromCode("while tag_laeuft():\n    heizung_an()\n    warte()", "python", task("haus-hysterese")),
+  );
+  const setup = task("haus-hysterese").universeSetup as HausSetup;
+  const temps = (heizen.universe as { temps: number[] }).temps;
+  assert.ok(temps[temps.length - 1] > setup.takte[setup.takte.length - 1].temp);
+});

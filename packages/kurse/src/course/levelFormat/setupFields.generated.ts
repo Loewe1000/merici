@@ -829,6 +829,12 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "Messwerte[]",
       "doku": "Die Messwerte je Takt"
     },
+    "wirkung": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "{ heizung: number; }",
+      "doku": "Die Heizung wirkt zurück (Regeln statt Steuern): Weicht ihr Zustand vom richtigen Verlauf ab, ist der nächste Messwert um `heizung` Grad je Richtung (an: wärmer, aus: kälter) verschoben. `takte` ist der Verlauf bei richtiger Steuerung, der Rest des Sprungs ist die Störung von außen."
+    },
     "zufall": {
       "pflicht": false,
       "form": "object",
