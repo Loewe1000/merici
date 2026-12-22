@@ -879,7 +879,7 @@ function FunkraumView({
       return;
     }
     const funkraum = buildFunkraum(stage, { kind: funk.kind, inputs });
-    stage.fit(new THREE.Box3().setFromObject(funkraum.board), FUNK_VIEW, 0.35);
+    stage.fit(new THREE.Box3().setFromObject(funkraum.board), FUNK_VIEW, 0.1);
     room.current = funkraum;
     shown.current = null;
     const stopLoop = loop(stage, (t) => funkraum.idle(t));
@@ -942,7 +942,10 @@ function FunkraumView({
       aria-label={`Funkraum in 3D, ${FUNK_TITLES[funk.kind]}: ${incoming} ${view.read >= inputs.length ? "gelesen" : `wartet auf ${codeName("read", "javascript")}()`}, ${sent === 0 ? "noch nichts gesendet" : `${sent} ${sent === 1 ? "Antwort" : "Antworten"} gesendet: ${view.output.join(", ")}`}`}
     >
       <div className="rakete-funk-bar" aria-hidden="true">
-        <span>{FUNK_TITLES[funk.kind]}</span>
+        {/* Bei Scheibenaufgaben mit drei Hinweisen entfällt der Titel, damit die Leiste einzeilig bleibt. */}
+        {!(KEYED.includes(funk.kind) || funk.kind === "crack") && (
+          <span>{FUNK_TITLES[funk.kind]}</span>
+        )}
         {KEYED.includes(funk.kind) && view.read >= 1 && (
           <span className="is-goal">Schlüssel: {String(inputs[0])}</span>
         )}

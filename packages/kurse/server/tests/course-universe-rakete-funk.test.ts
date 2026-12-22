@@ -489,7 +489,7 @@ test("typische falsche Programme scheitern mit sinnvoller Meldung", () => {
           '(stelle(haeufigster) - stelle("E")) % 26',
           "anzahl >= bester + 5",
         ),
-        /kein Ergebnis zurückgegeben/,
+        /kein Ergebnis zurückgegeben|Zählertabelle/,
       ],
     ],
     "funk-gartenzaun": [

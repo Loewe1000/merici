@@ -909,13 +909,25 @@ test("Brute Force: die naheliegende Doppelschleife mit Hilfsvariablen besteht oh
   assert.ok(!/1000|Liste/.test(task.description));
 });
 
-test("Häufigkeitstabelle: Zählerliste ist Pflicht, die Referenz besteht, die Doppelschleife wird abgelehnt", () => {
+test("Häufigkeitstabelle: Zählerliste ist Pflicht, auf jedem Weg gefüllt; ohne sie scheitert die Analyse", () => {
   const task = byId("funk-caesar-knacken");
   assert.ok(task.available.includes("lists"));
-  assert.ok(task.requirements?.types?.includes("append"));
+  assert.equal(stepLimitOf(task), 40000);
   const nested = `${stelleOperation}geheim = read()\nhaeufigster = ""\nbester = 0\nfor i in range(length(geheim)):\n    anzahl = 0\n    for j in range(length(geheim)):\n        if text_part(geheim, j, j + 1) == text_part(geheim, i, i + 1):\n            anzahl = anzahl + 1\n    if anzahl > bester:\n        bester = anzahl\n        haeufigster = text_part(geheim, i, i + 1)\nwrite((stelle(haeufigster) - stelle("E")) % 26)\n`;
-  assert.equal(rate("funk-caesar-knacken", nested, false), 1);
   assert.equal(rate("funk-caesar-knacken", nested), 0);
+  const head = `${stelleOperation}geheim = read()\n`;
+  const max = `bester = 0\nfor i in range(26):\n    if zaehler[i] > zaehler[bester]:\n        bester = i\nwrite((bester - stelle("E")) % 26)\n`;
+  // Fertige Liste aus 26 Nullen, gezählt ohne append.
+  const ready = `${head}zaehler = [${Array(26).fill(0).join(", ")}]\nfor i in range(length(geheim)):\n    s = stelle(text_part(geheim, i, i + 1))\n    zaehler[s] = zaehler[s] + 1\n${max}`;
+  // Je Buchstabe zählen und anhängen, mit „stelle“: viele Schritte, aber richtig.
+  const slow = `${head}zaehler = []\nfor k in range(26):\n    anzahl = 0\n    for i in range(length(geheim)):\n        if stelle(text_part(geheim, i, i + 1)) == k:\n            anzahl = anzahl + 1\n    zaehler.append(anzahl)\n${max}`;
+  assert.equal(rate("funk-caesar-knacken", ready), 1);
+  assert.equal(rate("funk-caesar-knacken", slow), 1);
+  // Ein sinnloses append ersetzt die Tabelle nicht.
+  assert.equal(
+    rate("funk-caesar-knacken", nested.replace("write(", "zaehler = []\nzaehler.append(0)\nwrite(")),
+    0,
+  );
 });
 
 test("Rakete Flug: Verschachtelung ist Pflicht (7. Pflichtaufgabe), die Kür ist unverschachtelt", () => {

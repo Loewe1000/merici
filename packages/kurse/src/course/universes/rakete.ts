@@ -371,7 +371,7 @@ export const rakete: Universe<RaketeState, RaketeSetup> = {
     throw new UniverseError("Diesen Raketensensor gibt es nicht.");
   },
   goal(state, setup, run) {
-    if (setup.funk) return funkGoal(setup.funk, run.output);
+    if (setup.funk) return funkGoal(setup.funk, run.output, run.variables);
     const errors: string[] = [];
     for (const [name, limit] of Object.entries(setup.maxQueries ?? {})) {
       const used = state.queries?.[name] ?? 0;
@@ -1525,7 +1525,22 @@ function countHint(funk: FunkSetup, wanted: number, given: number): string {
 }
 
 /** Prüft die gesendete Antwort gegen die aus dem Funkspruch berechnete. */
-function funkGoal(funk: FunkSetup, output: Value[]): string[] {
+/** Häufigkeitsanalyse: Irgendeine Variable muss am Ende die 26 Buchstabenzähler halten (gleich, wie sie gefüllt wurde). */
+function hasLetterCounts(text: string, variables: Record<string, Value>): boolean {
+  const counts = [...ALPHABET].map((letter) => text.split(letter).length - 1);
+  return Object.values(variables).some(
+    (value) =>
+      Array.isArray(value) &&
+      value.length === counts.length &&
+      value.every((count, i) => count === counts[i]),
+  );
+}
+
+function funkGoal(
+  funk: FunkSetup,
+  output: Value[],
+  variables: Record<string, Value>,
+): string[] {
   const wanted = funkExpected(funk);
   if (output.length === 0)
     return [
@@ -1534,7 +1549,16 @@ function funkGoal(funk: FunkSetup, output: Value[]): string[] {
   if (output.length !== wanted.length)
     return [countHint(funk, wanted.length, output.length)];
   const same = output.every((value, i) => value === wanted[i]);
-  if (same) return [];
+  if (same) {
+    if (
+      funk.kind !== "crack" ||
+      hasLetterCounts(String(funkInputs(funk)[0]), variables)
+    )
+      return [];
+    return [
+      "Der Schlüssel stimmt, aber es fehlt die Zählertabelle. Lege eine Liste mit 26 Zählern an: An Stelle 0 steht, wie oft A vorkommt, an Stelle 1 das B und so weiter.",
+    ];
+  }
   const [first] = output;
   const key = funk.key ?? 0;
   const text = funk.message;

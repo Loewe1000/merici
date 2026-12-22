@@ -341,7 +341,8 @@ const funkTasks = worldTasks("rakete", "welt-rakete-funk", [
     },
     requirements: {
       types: ["define", "call"],
-      commands: { call: 2, write: 1 },
+      // Ein Ausgabeblock für zwei Ausgaben: Die Operation läuft zweimal, mit zwei Aufrufen oder in einer Schleife.
+      commands: { write: 1 },
       extraRounds: 2,
       authoredCases: true,
     },
@@ -392,7 +393,7 @@ const funkTasks = worldTasks("rakete", "welt-rakete-funk", [
     requirements: {
       types: ["define", "call"],
       parameter: true,
-      commands: { call: 2, write: 1 },
+      commands: { write: 1 },
       extraRounds: 2,
       authoredCases: true,
     },

@@ -4,6 +4,8 @@ import { revise, stelleOperation, textTools, variable } from "./raketeTasksGemei
 
 /** Brute Force probiert 25 Schlüssel; auch die einfachste Doppelschleife mit „stelle“ soll durchlaufen. */
 const BRUTE_STEPS = 12000;
+/** Zählertabelle auf dem umständlichsten Weg: je Buchstabe den ganzen Funkspruch mit „stelle“ durchgehen. */
+const COUNT_STEPS = 40000;
 
 /**
  * Kapitel „Geheime Funksprüche“ (EP): Kryptologie mit Caesar (ver- und entschlüsseln, Brute Force,
@@ -292,11 +294,9 @@ const kryptoTasks = worldTasks("rakete", "welt-rakete-krypto", [
         "Die Verschiebung ändert Häufigkeiten nicht, sie benennt nur die Buchstaben um. Der Abstand zwischen E und dem neuen häufigsten Buchstaben ist der Schlüssel.",
       misconception: "Ohne Schlüssel lässt sich ein Caesar-Code nicht lösen",
     },
-    requirements: {
-      types: ["for", "if", "append"],
-      extraRounds: 2,
-      authoredCases: true,
-    },
+    // Die Zählertabelle selbst prüft das Weltziel (egal ob mit append oder an fertiger Liste gezählt).
+    requirements: { types: ["for", "if"], extraRounds: 2, authoredCases: true },
+    stepLimit: COUNT_STEPS,
   },
   {
     id: "krypto-vigenere-verschluesseln",

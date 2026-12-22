@@ -1151,7 +1151,9 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   const { kind, inputs } = config;
   const { message, rows } = stripRows(kind, inputs);
   const rowsIn = rows.length;
-  const rowsOut = Math.min(3, Math.max(1, rowsIn));
+  // Die Hamming-Nachricht antwortet mit einem Wort: eine Ausgangszeile, damit die Bits groß bleiben.
+  const rowsOut =
+    kind === "hammingMessage" ? 1 : Math.min(3, Math.max(1, rowsIn));
   // Caesar-Aufgaben mit Schlüssel als erster Eingabe: die Scheibe dreht sich auf den Schlüssel.
   const keyed =
     kind === "caesar" || kind === "encrypt" || kind === "shiftLetter";
@@ -1181,13 +1183,19 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   const frameIn = 1.3 * rowsIn + 0.95;
   const frameOut = 1.3 * rowsOut + 0.95;
   const column = margin * 2 + frameIn + frameOut + gap * 2;
-  const height = hasDisk ? Math.max(9, column + 2.2) : column - gap;
+  // Ab zwei Zeilen entfällt bei Scheibenaufgaben das Mittelfeld (Zierrat), damit die Tafel breit bleibt.
+  const compact = hasDisk && rowsIn > 1;
+  const height = !hasDisk
+    ? column - gap
+    : compact
+      ? column - gap
+      : Math.max(9, column + 2.2);
   const width = BOARD_W + (hasDisk ? DISK_W : 2 * SIDE_W - 0.8);
   const x0 = hasDisk ? (BOARD_W - width) / 2 : 0;
   const xDisk = width / 2 - DISK_W / 2 - 0.2;
   const yIn = height / 2 - margin - frameIn / 2;
   const yOut = -height / 2 + margin + frameOut / 2;
-  const frameMid = hasDisk ? height - column : 0;
+  const frameMid = hasDisk && !compact ? height - column : 0;
   const yMid = yIn - frameIn / 2 - gap - frameMid / 2;
 
   const board = new THREE.Group();
@@ -1225,13 +1233,14 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   frame(yOut, frameOut);
   if (hasDisk) {
     const midMaterial = material("#1b2c55", { roughness: 0.8 });
-    board.add(
-      mesh(
-        new THREE.BoxGeometry(BOARD_W - 0.8, frameMid, 0.16),
-        midMaterial,
-        [x0, yMid, 0.08],
-      ),
-    );
+    if (!compact)
+      board.add(
+        mesh(
+          new THREE.BoxGeometry(BOARD_W - 0.8, frameMid, 0.16),
+          midMaterial,
+          [x0, yMid, 0.08],
+        ),
+      );
     board.add(
       mesh(
         new THREE.BoxGeometry(DISK_W - 0.4, height - margin * 2, 0.16),
@@ -1248,7 +1257,9 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   const marks: string[] = Array.from({ length: message.length }, (_, i) =>
     bitLabel(kind, i),
   );
-  const cell = stripW / PER_ROW;
+  // Hamming-Blöcke haben nur 7 Zeichen je Zeile: breitere Felder, größere Beschriftung.
+  const perRow = kind === "hammingMessage" ? 10 : PER_ROW;
+  const cell = stripW / perRow;
   const strip = canvasPanel(stripW, stripH, 140, (ctx, w, h) => {
     const unit = w / stripW;
     ctx.fillStyle = "#efe3c2";
@@ -1267,13 +1278,13 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
         ctx.fill();
       }
     rows.forEach((row, r) => {
-      const left = ((PER_ROW - row.text.length) / 2) * cell * unit;
+      const left = ((perRow - row.text.length) / 2) * cell * unit;
       if (kind === "hammingMessage") {
         ctx.fillStyle = "#5a4a2a";
-        ctx.font = `800 ${Math.round(0.42 * cell * unit)}px ${FONT}`;
+        ctx.font = `800 ${Math.round(0.3 * cell * unit)}px ${FONT}`;
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
-        ctx.fillText(`Block ${r}`, left - 0.35 * unit, r * rowH + rowH * 0.5);
+        ctx.fillText(`Block ${r}`, left - 0.15 * unit, r * rowH + rowH * 0.5);
       }
       [...row.text].forEach((char, c) => {
         const index = row.start + c;
@@ -1305,7 +1316,8 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
         // Unter dem Buchstaben: Antwort (falls vorhanden) oder Lochmuster des Alphabet-Index.
         if (marks[index]) {
           ctx.fillStyle = "#8a3b00";
-          ctx.font = `800 ${Math.round(0.3 * cell * unit)}px ${FONT}`;
+          const size = kind === "hammingMessage" ? 0.36 : 0.3;
+          ctx.font = `800 ${Math.round(size * cell * unit)}px ${FONT}`;
           ctx.fillText(marks[index], x + (cell * unit) / 2, y + rowH * 0.8);
         } else {
           const bits = ALPHABET.indexOf(char) + 1;
@@ -1503,6 +1515,7 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   const speaker = new THREE.Group();
   speaker.position.set(x0 - sideX, hasDisk ? yMid : height / 2 - 2, 0.16);
   speaker.scale.setScalar(hasDisk ? Math.min(1, frameMid / 3.2) : 0.95);
+  speaker.visible = !compact;
   board.add(speaker);
   speaker.add(
     mesh(
@@ -1544,6 +1557,7 @@ export function buildFunkraum(stage: Stage, config: FunkConfig): Funkraum {
   const antenna = new THREE.Group();
   antenna.position.set(x0 + sideX, hasDisk ? yMid - 0.2 : -0.2, 0.16);
   antenna.scale.setScalar(hasDisk ? Math.min(0.75, frameMid / 4.2) : 0.75);
+  antenna.visible = !compact;
   board.add(antenna);
   antenna.add(
     mesh(

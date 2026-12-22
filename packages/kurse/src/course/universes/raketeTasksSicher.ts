@@ -662,7 +662,7 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
     ),
     hint: "Jedes Paritätsbit rechnest du aus den Datenbits seiner Gruppe. Welche Datenbits gehören zu p1, p2 und p4?",
     tips: [
-      "p1 prüft die Positionen 1, 3, 5 und 7. Die Positionen 3, 5 und 7 sind d1, d2 und d4. Der Rest ihrer Summe bei Division durch 2 ist p1.",
+      "Rechne die Prüfbits, statt die 16 Codewörter einzeln abzufragen: p1 prüft die Positionen 1, 3, 5 und 7. Die Positionen 3, 5 und 7 sind d1, d2 und d4. Der Rest ihrer Summe bei Division durch 2 ist p1.",
       "p2 gehört zu d1, d3 und d4 (Positionen 3, 6 und 7), p4 zu d2, d3 und d4 (Positionen 5, 6 und 7).",
       "Setze das Codewort in der Reihenfolge p1 p2 d1 p4 d2 d3 d4 zusammen. Aus einer Zahl 0 oder 1 wird wieder ein Zeichen, indem du sie mit „in … von … bis vor …“ aus der Ziffernfolge holst.",
     ],
@@ -674,7 +674,13 @@ const sicherTasks = worldTasks("rakete", "welt-rakete-sicher", [
         "6 = 4 + 2. Position 6 gehört zur Gruppe von p2 (2, 3, 6, 7) und zur Gruppe von p4 (4, 5, 6, 7), nicht zu der von p1 (1, 3, 5, 7).",
       misconception: "Ein Paritätsbit prüft nur seine Nachbarn",
     },
-    requirements: { types: ["math"], extraRounds: 2, authoredCases: true },
+    // 16 „wenn“ mit fertigen Codewörtern brauchen über 30 Blöcke, jeder Rechenweg deutlich weniger.
+    requirements: {
+      types: ["math"],
+      maxBlocks: 30,
+      extraRounds: 2,
+      authoredCases: true,
+    },
   },
   {
     id: "sicher-hamming-fehlerstelle",
