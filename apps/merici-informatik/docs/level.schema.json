@@ -216,6 +216,12 @@
               "maximum": 9007199254740991,
               "description": "Mindestzahl eigener Funktionen"
             },
+            "minCalls": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "So oft muss eine eigene Funktion beim Lauf aufgerufen werden"
+            },
             "parameter": {
               "description": "Eine eigene Funktion braucht einen Parameter",
               "type": "boolean"
@@ -1038,6 +1044,12 @@
               "minimum": 0,
               "maximum": 9007199254740991,
               "description": "Mindestzahl eigener Funktionen"
+            },
+            "minCalls": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "So oft muss eine eigene Funktion beim Lauf aufgerufen werden"
             },
             "parameter": {
               "description": "Eine eigene Funktion braucht einen Parameter",

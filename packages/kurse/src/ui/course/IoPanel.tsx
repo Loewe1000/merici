@@ -33,14 +33,16 @@ export const showsOutput = (task: Task, state: WorldState, course: Task = task) 
     (goalWritesOutput(task.universeSetup) ||
       blocksUsed(course.solution).has("write") ||
       blocksUsed(course.starter).has("write")));
-/** Verlangt das Weltziel eine Ausgabe? Lager: `answer`/`expectOutput`, Funkraum: `funk`, sonst `output`. */
+/** Verlangt das Weltziel eine Ausgabe? Lager: `answer`/`expectOutput`, Funkraum: `funk`, Kitzrettung: `bericht`, Küche: `ausgaben`, sonst `output`. */
 const goalWritesOutput = (setup: unknown) => {
   const goal = (setup ?? {}) as Record<string, unknown>;
   return (
     goal.output !== undefined ||
     goal.answer !== undefined ||
     goal.expectOutput !== undefined ||
-    goal.funk !== undefined
+    goal.funk !== undefined ||
+    goal.bericht !== undefined ||
+    goal.ausgaben !== undefined
   );
 };
 const hasCargo = (task: Task) =>

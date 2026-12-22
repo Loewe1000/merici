@@ -154,6 +154,7 @@ export const AuflagenSchema = z
       .describe("Genaue Zahl bestimmter Befehle, z. B. {\"move\": 2}"),
     editLimit: ganz("Höchstzahl der Änderungen am Starter-Plan").min(0).optional(),
     minFunctions: ganz("Mindestzahl eigener Funktionen").min(0).optional(),
+    minCalls: ganz("So oft muss eine eigene Funktion beim Lauf aufgerufen werden").min(1).optional(),
     parameter: z.boolean().optional().describe("Eine eigene Funktion braucht einen Parameter"),
     nested: z.boolean().optional().describe("Verschachtelte Schleifen oder Bedingungen sind Pflicht"),
     recursive: z.boolean().optional().describe("Eine Funktion muss sich selbst aufrufen"),
