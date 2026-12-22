@@ -613,12 +613,25 @@ async function ueMitVerteiler(port: number, extra: Record<string, string>, f: (s
   const v = ueVerteiler(dir, port, extra);
   try {
     await ueWarteAlleGesund(port, v);
-    const ruf = (fach: string, pfad: string, o: { cookie?: string; methode?: string; body?: unknown } = {}) =>
+    const einmal = (fach: string, pfad: string, o: { cookie?: string; methode?: string; body?: unknown } = {}) =>
       fetch(`http://127.0.0.1:${port}/${fach}/api/konto/uebersicht${pfad}`, {
         method: o.methode ?? "GET",
         headers: { ...(o.cookie ? { cookie: o.cookie } : {}), ...(o.body !== undefined ? { "content-type": "application/json", origin: `http://localhost:${port}` } : {}) },
         body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
       });
+    // Auf einem langsamen Rechner reicht die Teilfrist der ersten Berechnung nicht immer: Dann steht ein Fach auf „wird-gerechnet“. Wie die Oberfläche
+    // mit ?nachfrage=1 nachfragen (zählt nicht im Protokoll), bis alle Fächer fertig sind
+    const ruf = async (fach: string, pfad: string, o: { cookie?: string; methode?: string; body?: unknown } = {}) => {
+      let r = await einmal(fach, pfad, o);
+      if (o.methode || !/^\/(klasse|kind|kind-fach)\//.test(pfad)) return r;
+      for (let i = 0; i < 30 && r.status === 200; i++) {
+        const { faecher } = (await r.clone().json()) as { faecher?: { status: string }[] };
+        if (!faecher?.some((x) => x.status === "wird-gerechnet")) break;
+        await new Promise((fertig) => setTimeout(fertig, 500));
+        r = await einmal(fach, pfad.includes("?") ? pfad : `${pfad}?nachfrage=1`, o);
+      }
+      return r;
+    };
     await f(saat, ruf, dir);
   } finally {
     v.kind.kill("SIGTERM");
