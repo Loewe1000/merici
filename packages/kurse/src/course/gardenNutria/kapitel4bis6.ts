@@ -114,7 +114,7 @@ export const kapitel4bis6: KursLevel[] = [
           ]
         }
       ],
-      "version": 2,
+      "version": 1,
       "check": {
         "prompt": "Wann musst du dich nach einem Bau selbst drehen?",
         "answer": "Wenn der Weg vom Ausgang aus abbiegt.",
@@ -378,7 +378,7 @@ export const kapitel4bis6: KursLevel[] = [
         ],
         "maxBlocks": 8
       },
-      "version": 2,
+      "version": 1,
       "check": {
         "prompt": "Warum stehen zwei innere Wiederholungen nacheinander?",
         "answer": "Jede Reihe hat zwei verschiedene Abschnitte.",

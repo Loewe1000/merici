@@ -317,7 +317,7 @@ export const kapitel1bis3: KursLevel[] = [
           ]
         }
       ],
-      "version": 2,
+      "version": 1,
       "check": {
         "prompt": "Von wo aus kann Nutrotto eine Karotte sammeln?",
         "answer": "Von einem Nachbarfeld, mit Blick zu ihr.",
@@ -750,7 +750,7 @@ export const kapitel1bis3: KursLevel[] = [
         }
       ],
       "starter": "vorwaerts()\nvorwaerts()\nlinks()\nvorwaerts()\nvorwaerts()\nvorwaerts()\nlinks()\nvorwaerts()\nvorwaerts()",
-      "version": 2,
+      "version": 1,
       "check": {
         "prompt": "Wo steckt im Startprogramm die erste falsche Stelle?",
         "answer": "Nach der 1. Ecke ist ein „vorwärts“ zu viel.",
@@ -855,7 +855,7 @@ export const kapitel1bis3: KursLevel[] = [
         "editLimit": 1
       },
       "starter": "vorwaerts()\nsammeln()\nvorwaerts()\nlinks()\nvorwaerts()\nsammeln()\nvorwaerts()\nlinks()\nvorwaerts()\nvorwaerts()\nlinks()\nvorwaerts()",
-      "version": 2,
+      "version": 1,
       "check": {
         "prompt": "Warum stimmen nach einer falschen Drehung auch die nächsten Schritte nicht?",
         "answer": "Sie gehen dann von der falschen Richtung aus.",
@@ -909,7 +909,7 @@ export const kapitel1bis3: KursLevel[] = [
         "editLimit": 2
       },
       "starter": "vorwaerts()\nbauen()\nvorwaerts()\nvorwaerts()\nlinks()\nvorwaerts()\nvorwaerts()\nbauen()\nvorwaerts()",
-      "version": 2,
+      "version": 1,
       "check": {
         "prompt": "Wo steht {er} nach den ersten fünf Blöcken und wohin schaut {er}?",
         "answer": "Drei Felder vom Start, Blick zum 2. Bach.",
@@ -1162,7 +1162,7 @@ export const kapitel1bis3: KursLevel[] = [
         "editLimit": 3
       },
       "starter": "sammeln()\nvorwaerts()\nsammeln()\nvorwaerts()\nvorwaerts()\nsammeln()\nvorwaerts()\nrechts()\nvorwaerts()\nbauen()\nvorwaerts()\nrechts()\nvorwaerts()\nsammeln()\nvorwaerts()",
-      "version": 2,
+      "version": 1,
       "check": {
         "prompt": "Wo steht {er} nach „vorwärts“, „links drehen“, „links drehen“, „vorwärts“?",
         "answer": "Wieder auf dem Startfeld, Blick zurück.",
@@ -1607,7 +1607,7 @@ export const kapitel1bis3: KursLevel[] = [
       "requirements": {
         "editLimit": 2
       },
-      "version": 2,
+      "version": 1,
       "check": {
         "prompt": "Woran erkennst du, dass eine Wiederholung zu selten läuft?",
         "answer": "Am Ende bleibt noch etwas zu tun übrig.",
