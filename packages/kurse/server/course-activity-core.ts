@@ -7,6 +7,7 @@ import { all, get, type Db } from "@app/server/db.ts";
 import type { Config } from "@app/server/config.ts";
 import { courseTeacherRoutes } from "./course-teacher.ts";
 import { TASK_BY_ID } from "./course-teacher-catalog.ts";
+import { draftTaskIds } from "./course-access.ts";
 import { courseAttempts, courseStuck, solvedLevels } from "./course-teacher-stand.ts";
 import { kidTaskStands } from "./course-teacher-homework.ts";
 
@@ -19,7 +20,8 @@ export interface CourseActivityOptions {
 
 /**
  * Titel der offenen Kurs-Hausaufgaben eines Kindes mit passendem Termin: Klassen-Hausaufgaben und an das Kind gerichtete, noch
- * nicht alle Level gelöst (gleiche Regel wie die Kennzahlen, course-kennzahlen.ts)
+ * nicht alle Level gelöst. Es zählen nur Level, die das Kind öffnen kann: nicht aus dem Katalog verschwunden und kein Entwurf
+ * (auch zurückgezogen). Bleibt keins übrig, fällt die Hausaufgabe weg.
  */
 function offeneKursHausaufgaben(db: Db, studentId: string, vergleich: "=" | ">=", tag: string): string[] {
   const aufgaben = all<{ title: string; task_ids_json: string }>(
@@ -31,8 +33,10 @@ function offeneKursHausaufgaben(db: Db, studentId: string, vergleich: "=" | ">="
     studentId, tag,
   ).map((a) => ({ title: a.title, tasks: (() => { try { return (JSON.parse(a.task_ids_json) as unknown[]).filter((t): t is string => typeof t === "string"); } catch { return []; } })() }));
   if (!aufgaben.length) return [];
-  const stand = kidTaskStands(db, [studentId], aufgaben.flatMap((a) => a.tasks)).get(studentId);
-  return aufgaben.filter((a) => a.tasks.length > 0 && !a.tasks.every((t) => stand?.get(t)?.solved)).map((a) => a.title);
+  const drafts = draftTaskIds(db);
+  const offen = aufgaben.map((a) => ({ title: a.title, tasks: a.tasks.filter((t) => TASK_BY_ID.has(t) && !drafts.has(t)) }));
+  const stand = kidTaskStands(db, [studentId], offen.flatMap((a) => a.tasks)).get(studentId);
+  return offen.filter((a) => a.tasks.length > 0 && !a.tasks.every((t) => stand?.get(t)?.solved)).map((a) => a.title);
 }
 
 export function registerCourseActivity(options: CourseActivityOptions = {}): void {
