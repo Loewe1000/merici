@@ -4633,13 +4633,17 @@ export function evaluateProgram(task: Task, program: Program): Evaluation {
     const several = results.length > 1;
     if (several && results[0].result.status === "success")
       return hiddenFailure(results, passed);
-    const cause = results.find((result) => result.result.status !== "success")!
-      .result.message;
+    const failed = results.find((result) => result.result.status !== "success")!
+      .result;
+    const cause = failed.message;
     const count = several
       ? ` ${passed} von ${results.length} ${results[0].id === "deine-welt" ? "Welten" : "Testwelten"} gelöst.`
       : "";
-    // Eine geschriebene, aber nie aufgerufene Funktion ist die eigentliche Ursache.
+    // Eine geschriebene, aber nie aufgerufene Funktion ist nur dann die Ursache, wenn der Lauf ohne Fehler zu Ende
+    // ging und bloß das Ziel fehlt. Ein Laufzeitfehler oder eine markierte Stelle bleibt der Hauptsatz.
     if (
+      failed.error?.code === "goal" &&
+      !failed.error.nodeId &&
       !functionCalled &&
       nodes.some((node) => node.type === "define" && node.body.length > 0)
     )

@@ -18,9 +18,9 @@ const ADVICE_VERBS = [
   "Verwende", "Wähle", "Weise", "Wiederhole", "Zähle", "Zeige",
 ];
 const ADVICE = new RegExp(`^(Zeile \\d+: )?(${ADVICE_VERBS.join("|")})(?![a-zäöüß])`);
-/** Satzgrenze, aber nicht nach „z. B.“, „d. h.“ oder einer Ordnungszahl („Der 2. Wert“). */
+/** Satzgrenze (ein Satz darf mit einer Zahl beginnen), aber nicht nach „z. B.“, „d. h.“ oder einer Ordnungszahl („Der 2. Wert“). */
 const SENTENCE =
-  /(?<=[.!?])(?<!\b[zd]\.)(?<!\b(?:[Dd]er|[Dd]ie|[Dd]as|[Dd]en|[Dd]em|[Dd]es|[Ii]m|[Aa]m) \d{1,3}\.)\s+(?=[A-ZÄÖÜ„"(])/;
+  /(?<=[.!?])(?<!\b[zd]\.)(?<!\b(?:z\. B|d\. h)\.)(?<!\b(?:[Dd]er|[Dd]ie|[Dd]as|[Dd]en|[Dd]em|[Dd]es|[Ii]m|[Aa]m) \d{1,3}\.)\s+(?=[A-ZÄÖÜ0-9„"(])/;
 const sentencesOf = (text: string) =>
   text
     .split(SENTENCE)

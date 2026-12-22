@@ -278,3 +278,18 @@ test("ein leeres Programm meldet \"noch leer\", nicht eine fehlende Solange-Schl
   assert.match(leer.message, /noch leer/);
   assert.doesNotMatch(leer.message, /Solange/);
 });
+
+test("an uncalled function leads the message only when the run ended without an error", () => {
+  const base = unrestricted(tasks[0]);
+  const task: Task = {
+    ...base,
+    available: [...base.available, "define", "call"],
+    world: [".~"],
+    start: { x: 0, z: 0, direction: 1 as const },
+  };
+  const helper: Program[number] = { type: "define", name: "hilfe", params: [], body: [{ type: "left" }] };
+  const crashed = evaluateProgram(task, [helper, { type: "move" }]).message;
+  assert.match(crashed, /^(?!Du hast eine Funktion).*Wasser.*Außerdem: Du hast eine Funktion definiert, aber nie aufgerufen\./s);
+  const missed = evaluateProgram(task, [helper, { type: "left" }]).message;
+  assert.match(missed, /^Du hast eine Funktion definiert, aber nie aufgerufen\./);
+});
