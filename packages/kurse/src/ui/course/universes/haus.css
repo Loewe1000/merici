@@ -1,525 +1,190 @@
-/* Smarthaus: Haus im Querschnitt, Kette Eingabe, Verarbeitung, Ausgabe und Zeitleiste. Nur Tokens der App (hell und dunkel). */
+/* Smarthaus: Die 3D-Bühne füllt den Rahmen. Darüber schweben die Kette Eingabe, Programm, Ausgabe, die Schildchen an den Geräten und
+   unten die Tabelle der Takte. Eingabe (Sensoren) ist überall blau und gestrichelt, Ausgabe (Aktoren) orange und durchgezogen. */
 .haus-view {
-  container: haus / inline-size;
+  container: haus / size;
   min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  color: var(--ink);
-  font-size: var(--fs-sm);
-  --haus-linie: var(--line-strong);
-  --haus-sensor: var(--accent);
-  --haus-aktor: var(--warn);
-  --haus-aus: var(--line-strong);
-  --haus-licht: #ffd84a;
+  color: var(--w-tinte);
+  --haus-ein: #1f5fa8;
+  --haus-ein-flaeche: #e8f2fd;
+  --haus-aus: #a9470c;
+  --haus-aus-flaeche: #fff0de;
+  --haus-papier: #fffaf0;
+  --haus-ok: #1c6b35;
+  --haus-ok-flaeche: #d3efd2;
+  --haus-falsch: #b3261a;
+  --haus-falsch-flaeche: #fbd9d2;
 }
-.haus-inner {
-  /* Die Schrift wächst mit der Bühne (Grenzen: 14 px bis 24 px). */
-  font-size: clamp(0.875rem, 0.55rem + 0.8cqw, 1.5rem);
-  flex: 1 0 auto;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4em;
-  min-width: 0;
+:root[data-theme="dark"] .haus-view { --haus-ein: #9fcdfb; --haus-ein-flaeche: #1f344e; --haus-aus: #ffbd85; --haus-aus-flaeche: #4b2f1f; --haus-papier: #2b2731; --haus-ok: #9be3a6; --haus-ok-flaeche: #214a30; --haus-falsch: #ffb3a6; --haus-falsch-flaeche: #5c2a26; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .haus-view { --haus-ein: #9fcdfb; --haus-ein-flaeche: #1f344e; --haus-aus: #ffbd85; --haus-aus-flaeche: #4b2f1f; --haus-papier: #2b2731; --haus-ok: #9be3a6; --haus-ok-flaeche: #214a30; --haus-falsch: #ffb3a6; --haus-falsch-flaeche: #5c2a26; }
 }
+.haus-buehne { position: absolute; inset: 0; touch-action: pan-y; }
 
-/* Kette Eingabe, Programm, Ausgabe: immer waagerecht und schmal, damit das Haus sichtbar bleibt */
-.haus-eva {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+/* ---------- Kette ---------- */
+.haus-kette {
+  position: absolute;
+  top: var(--w-oben, 58px);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
   align-items: stretch;
-  gap: 0.35em;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  /* 13 px auf dem iPad, 19 px am Beamer */
+  font-size: clamp(0.8125rem, 0.5rem + 0.85cqw, 1.2rem);
+  line-height: 1.15;
 }
 .haus-box {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.45em;
-  padding: 0.2em 0.45em;
-  border-radius: var(--radius-sm, 8px);
-  border: 2px solid var(--line);
-  background: var(--surface);
-}
-.haus-box h4 {
   display: flex;
   flex-direction: column;
-  margin: 0;
-  line-height: 1.15;
-  font-size: 0.85em;
-  font-weight: var(--fw-bold, 700);
-  letter-spacing: 0.02em;
-}
-.haus-box h4 small {
-  font-size: 0.8em;
-  font-weight: var(--fw-semi, 600);
-  opacity: 0.85;
-}
-.haus-box-in {
-  border-color: var(--haus-sensor);
-  border-style: dashed;
-  background: var(--accent-soft);
-}
-.haus-box-in h4 {
-  color: var(--haus-sensor);
-}
-.haus-box-out {
-  border-color: var(--haus-aktor);
-  background: var(--warn-soft);
-}
-.haus-box-out h4 {
-  color: var(--haus-aktor);
-}
-.haus-mitte {
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.1;
-  color: var(--muted);
-  font-size: 0.75em;
-}
-.haus-pfeil {
-  font-size: 2em;
-  line-height: 1;
-}
-.haus-chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25em;
-}
-.haus-chip-leer {
-  color: var(--muted);
-  font-size: 0.8em;
-}
-.haus-chip {
-  display: inline-flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0.12em 0.4em;
-  border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  line-height: 1.15;
-}
-.haus-chip span {
-  font-size: 0.72em;
-  color: var(--muted);
-}
-.haus-chip b {
-  font-weight: var(--fw-bold, 700);
-}
-.haus-chip-aktor.is-an {
-  border-color: var(--haus-aktor);
-  background: var(--surface);
-}
-.haus-chip-aktor.is-an b {
-  color: var(--haus-aktor);
-}
-
-/* Haus im Querschnitt: füllt die Resthöhe */
-.haus-svg {
-  width: 100%;
-  flex: 1 1 0;
-  min-height: 7.5em;
-  display: block;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-}
-.haus-svg text {
-  font-family: inherit;
-}
-.h-himmel {
-  fill: var(--scene, var(--accent-soft));
-}
-.h-boden {
-  fill: var(--good-soft);
-}
-.h-sonne circle {
-  fill: #ffcf33;
-}
-.h-sonne line {
-  stroke: #ffcf33;
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-.h-mond circle:first-child {
-  fill: #dfe6f5;
-}
-.h-mond circle:not(:first-child):not(.h-himmel) {
-  fill: #dfe6f5;
-}
-.h-wolke {
-  fill: var(--line-strong);
-}
-.h-tropfen {
-  stroke: var(--accent);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.h-dach {
-  fill: var(--accent-soft);
-  stroke: var(--haus-linie);
-  stroke-width: 4;
-  stroke-linejoin: round;
-}
-.h-wand {
-  fill: var(--surface);
-  stroke: var(--haus-linie);
-  stroke-width: 4;
-}
-.h-trenner {
-  stroke: var(--line);
-  stroke-width: 3;
-  stroke-dasharray: 6 6;
-}
-.h-raum {
-  fill: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-.h-glas {
-  fill: #8ec9f2;
-  fill-opacity: 0.8;
-  stroke: var(--haus-linie);
-  stroke-width: 3;
-}
-.h-fenster-auf {
-  fill-opacity: 0.55;
-}
-.h-rahmen {
-  stroke: var(--haus-linie);
-  stroke-width: 5;
-}
-.h-rohr {
-  fill: var(--surface);
-  stroke: var(--haus-sensor);
-  stroke-width: 2;
-  stroke-dasharray: 4 3;
-}
-.h-quecksilber {
-  fill: var(--bad);
-}
-.h-kabel {
-  stroke: var(--haus-linie);
-  stroke-width: 3;
-}
-.h-birne {
-  fill: var(--haus-aus);
-  stroke: var(--haus-linie);
-  stroke-width: 2;
-}
-.h-birne.is-an {
-  fill: var(--haus-licht);
-  stroke: #d9a400;
-}
-.h-schein {
-  pointer-events: none;
-}
-.h-sensor-kopf {
-  fill: var(--surface);
-  stroke: var(--haus-sensor);
-  stroke-width: 3;
-  stroke-dasharray: 5 3;
-}
-.h-sensor-strahl {
-  stroke: var(--haus-sensor);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.h-heizung rect {
-  fill: var(--haus-aus);
-  stroke: var(--haus-linie);
-  stroke-width: 2;
-}
-.h-heizung.is-an rect {
-  fill: var(--haus-aktor);
-  stroke: var(--haus-aktor);
-}
-.h-hitze path {
-  fill: none;
-  stroke: var(--haus-aktor);
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.8;
-}
-.h-uhr {
-  fill: var(--surface);
-  stroke: var(--haus-sensor);
-  stroke-width: 3;
-  stroke-dasharray: 5 3;
-}
-.h-zeiger {
-  stroke: var(--ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.h-zeiger-duenn {
-  stroke-width: 2;
-}
-.h-welle {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.h-welle.is-an {
-  stroke: var(--haus-sensor);
-}
-.h-person circle,
-.h-person rect {
-  fill: var(--accent);
-}
-.h-sirene {
-  fill: var(--haus-aus);
-  stroke: var(--haus-linie);
-  stroke-width: 2;
-}
-.h-sirene.is-an {
-  fill: var(--bad);
-  stroke: var(--bad);
-}
-.h-sirene-text {
-  text-anchor: middle;
-  font-size: 18px;
-  font-weight: 800;
-  fill: var(--surface);
-}
-.h-alarm-ringe circle {
-  fill: none;
-  stroke: var(--bad);
-  stroke-width: 3;
-  opacity: 0.6;
-}
-.h-schirm {
-  fill: #11202e;
-  stroke: var(--haus-linie);
-  stroke-width: 3;
-}
-.h-schirm-text {
-  text-anchor: middle;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace !important;
-  font-weight: 700;
-  fill: #7fe0b0;
-}
-.h-tuer {
-  fill: #8a5a2b;
-  stroke: var(--haus-linie);
-  stroke-width: 2;
-}
-.h-tuer-offen {
-  fill: #11202e;
-}
-/* Beschriftungen als Pillen: wachsen mit der Bühne, Sensoren gestrichelt blau, Aktoren gefüllt warm */
-.haus-svg {
-  --et-s: 1.1;
-}
-.h-etikett-in {
-  transform: scale(var(--et-s));
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.h-etikett.is-start .h-etikett-in {
-  transform-origin: left center;
-}
-.h-etikett.is-end .h-etikett-in {
-  transform-origin: right center;
-}
-.h-etikett-text {
-  font-size: 15px;
-  font-weight: 700;
-  text-anchor: middle;
-}
-.h-pille {
-  stroke-width: 2;
-}
-.h-etikett-sensor .h-pille {
-  fill: var(--accent-soft);
-  stroke: var(--haus-sensor);
-  stroke-dasharray: 6 4;
-}
-.h-etikett-aktor .h-pille {
-  fill: var(--warn-soft);
-  stroke: var(--haus-aktor);
-}
-.h-etikett-sensor .h-etikett-text {
-  fill: var(--haus-sensor);
-}
-.h-etikett-aktor .h-etikett-text {
-  fill: var(--haus-aktor);
-}
-/* Geräte ohne Bezug zum Level */
-.h-gerat.is-egal {
-  opacity: 0.4;
-}
-@container haus (max-width: 720px) {
-  .haus-svg {
-    --et-s: 1.2;
-  }
-  .h-gerat.is-egal .h-etikett {
-    display: none;
-  }
-}
-
-/* Hochkant: Die Bühne wird höher, sonst lässt die Zeitleiste dem Haus kaum Platz. */
-@media (max-width: 999px) and (orientation: portrait) {
-  .st-stage:has(.universe-haus) {
-    height: clamp(400px, 46dvh, 560px);
-  }
-}
-
-/* Zeitleiste */
-.haus-zeit {
-  overflow-x: auto;
-  padding-bottom: 0.2em;
-}
-.haus-zeit-grid {
-  display: grid;
-  gap: 2px;
-  align-items: stretch;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto;
-}
-.haus-th,
-.haus-td {
-  display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 0.1em 0.3em;
-  border-radius: 4px;
-  background: var(--surface);
-  border: 1px solid var(--line);
   min-width: 0;
+  padding: 0.12em 0.35em 0.2em;
+  border: 2px solid var(--haus-aus);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--haus-aus-flaeche) 95%, transparent);
+  box-shadow: var(--w-schatten-klein);
+}
+.haus-box.is-ein { border: 2px dashed var(--haus-ein); background: color-mix(in srgb, var(--haus-ein-flaeche) 95%, transparent); }
+.haus-box h4 { margin: 0; padding: 0 0.42em; color: var(--haus-aus); font-size: 1em; font-weight: 800; white-space: nowrap; }
+.haus-box.is-ein h4 { color: var(--haus-ein); }
+.haus-box h4 small { margin-left: 0.25em; font-size: 1em; font-weight: 600; }
+.haus-box ul { display: flex; flex-wrap: wrap; gap: 1px 0; margin: 0; padding: 0; list-style: none; }
+.haus-box li { display: flex; flex-direction: column; padding: 0 0.36em; }
+.haus-box li + li { border-left: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+.haus-box li span { color: var(--w-tinte-leise); font-size: 1em; white-space: nowrap; }
+.haus-box li b { max-width: 9em; overflow: hidden; font-size: 1.12em; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; transform-origin: left center; }
+.haus-box li.is-an b { color: var(--haus-aus); }
+.haus-box li.is-leer { color: var(--w-tinte-leise); }
+.haus-programm { align-self: center; display: flex; flex-direction: column; align-items: center; padding: 0.15em 0.35em; border-radius: 9px; background: color-mix(in srgb, var(--haus-papier) 88%, transparent); color: var(--w-tinte); font-size: 1em; font-weight: 700; }
+.haus-programm svg { width: 3.1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Schildchen an den Geräten ---------- */
+.haus-schilder { position: absolute; inset: 0; pointer-events: none; font-size: clamp(0.8125rem, 0.5rem + 0.85cqw, 1.2rem); }
+.haus-schild {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  padding: 0.08em 0.6em 0.12em;
+  border: 2px solid #b9500f;
+  border-radius: 6px;
+  background: #fff3e2;
+  color: #8f3d08;
+  font-weight: 800;
+  line-height: 1.3;
   white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(40, 25, 10, 0.35);
+  transition: background 0.2s, color 0.2s;
 }
-.haus-th {
-  justify-content: flex-start;
-  color: var(--muted);
-  font-size: 0.8em;
-  font-weight: var(--fw-semi, 600);
-  background: transparent;
-  border-color: transparent;
-}
-.haus-td.is-jetzt {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  font-weight: var(--fw-bold, 700);
-}
-.haus-td.is-ein {
-  font-weight: var(--fw-bold, 700);
-}
-.haus-ergebnis {
-  gap: 0.25em;
+.haus-schild.is-sensor { border: 2px dashed #1f5fa8; border-radius: 99px; background: #eff6ff; color: #174e8c; }
+.haus-schild.is-aktor.is-an { background: #b9500f; color: #fff; }
+.haus-schild.is-egal { padding: 0.04em 0.5em; border: 0; border-radius: 6px; background: rgba(255, 250, 240, 0.55); color: #6c6154; font-size: 0.86em; font-weight: 600; box-shadow: none; }
+
+/* Raumnamen als Holzschildchen am Sockel, ohne Rahmenfarbe der Sensoren und Aktoren */
+.haus-raum {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.02em 0.7em 0.06em;
+  border: 1px solid #5d3a1f;
+  border-radius: 3px;
+  background: linear-gradient(#9a6539, #83522c);
+  color: #fff3dc;
   font-weight: 700;
-}
-.haus-ergebnis.is-ok,
-.haus-ergebnis.is-ok.is-jetzt {
-  color: var(--good);
-  background: var(--good-soft);
-  border-color: var(--good);
-}
-.haus-ergebnis.is-falsch,
-.haus-ergebnis.is-falsch.is-jetzt {
-  color: var(--bad);
-  background: var(--bad-soft);
-  border-color: var(--bad);
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(40, 25, 10, 0.4), inset 0 1px 0 rgba(255, 235, 200, 0.3);
 }
 
-/* Zweispaltig und niedrig (iPad quer): Kette und Zeitleiste enger, damit das Haus lesbar bleibt. */
-@media (min-width: 1000px) and (max-height: 900px) {
-  .haus-eva {
-    display: flex;
-  }
-  .haus-box {
-    flex: 1 1 auto;
-  }
-  .haus-zeit-grid {
-    gap: 1px;
-    font-size: 0.85em;
-    line-height: 1.15;
-  }
-  .haus-th,
-  .haus-td {
-    padding-block: 0;
-  }
+/* ---------- Tabelle der Takte ---------- */
+.haus-plan {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 8px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--haus-papier) 95%, transparent);
+  box-shadow: var(--w-schatten-klein);
+  font-size: clamp(0.8125rem, 0.5rem + 0.75cqw, 1.15rem);
+  line-height: 1.2;
+}
+.haus-plan table { border-collapse: separate; border-spacing: 0; padding: 3px 4px; }
+.haus-plan th, .haus-plan td { padding: 0.06em 0.2em; text-align: center; white-space: nowrap; font-weight: 500; }
+.haus-plan thead th + th, .haus-plan td { min-width: 3.05em; }
+.haus-plan.is-mehr { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); }
+.haus-plan [scope="col"] { scroll-snap-align: start; }
+.haus-kurz { display: none; }
+.haus-plan [scope="row"] { position: sticky; left: 0; z-index: 1; padding-inline: 0.5em 0.7em; background: var(--haus-papier); color: var(--w-tinte-leise); font-size: 1em; font-weight: 700; text-align: left; }
+.haus-plan tbody tr > * { border-top: 1px solid color-mix(in srgb, var(--w-linie) 70%, transparent); }
+.haus-plan thead [scope="col"] { color: var(--w-tinte); font-weight: 800; }
+.haus-plan [scope="col"] b { display: inline-block; margin-left: 0.2em; }
+.haus-plan .is-ja { font-weight: 800; }
+.haus-plan .is-jetzt { box-shadow: inset 2px 0 var(--w-messing), inset -2px 0 var(--w-messing); background: var(--w-gelb-flaeche); font-weight: 800; }
+/* Rückmeldung je Takt: grün mit Häkchen oder rot mit Kreuz, auch im laufenden Takt */
+.haus-plan thead .is-ok { background: var(--haus-ok-flaeche); color: var(--haus-ok); }
+.haus-plan thead .is-falsch { background: var(--haus-falsch-flaeche); color: var(--haus-falsch); }
+.haus-plan thead .is-jetzt { border-top: 2px solid var(--w-messing); border-radius: 7px 7px 0 0; }
+.haus-plan tbody tr:last-child .is-jetzt { border-bottom: 2px solid var(--w-messing); border-radius: 0 0 7px 7px; }
+
+/* Neben dem Programm (iPad) stehen nur Schildchen, die das Level braucht. */
+@container haus (max-width: 720px) {
+  .haus-schild.is-egal { display: none; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .h-tropfen {
-    animation: haus-regen 0.9s linear infinite;
-  }
-  .h-hitze path {
-    animation: haus-hitze 1.6s ease-in-out infinite;
-  }
-  .h-alarm-ringe circle {
-    animation: haus-alarm 1s ease-out infinite;
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .h-schein {
-    animation: haus-schein 2.4s ease-in-out infinite;
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .h-fenster-auf {
-    transform-box: fill-box;
-    transform-origin: right center;
-    animation: haus-auf 0.35s ease-out;
-  }
+/* Der Stand bleibt auch bei zweistelligen Takten in einer Zeile, sonst rückt das Haus mitten im Lauf. */
+@media (min-width: 600px) {
+  .st-stage:has(.universe-haus) .world-stats { padding-inline: 5px; }
+  .st-stage:has(.universe-haus) .world-stat { gap: 4px; padding-inline: 7px; }
 }
-@keyframes haus-regen {
-  from {
-    transform: translateY(-6px);
-    opacity: 0;
-  }
-  40% {
-    opacity: 1;
-  }
-  to {
-    transform: translateY(14px);
-    opacity: 0;
-  }
+
+/* ---------- Schmale Bühne (Handy) ---------- */
+@container haus (max-width: 480px) {
+  .haus-kette { gap: 2px; width: calc(100% - 12px); max-width: none; font-size: 0.75rem; }
+  .haus-box { flex: 1 1 auto; justify-content: flex-start; padding: 1px 3px 2px; }
+  .haus-box li { padding: 0 0.3em; }
+  .haus-programm { padding: 0.3em 0.1em; }
+  .haus-programm span { display: none; }
+  .haus-programm svg { width: 1.7em; }
+  .haus-schilder { font-size: 0.75rem; }
+  .haus-schild { padding-inline: 0.42em; border-width: 1.5px; }
+  .haus-schild.is-sensor { border-width: 1.5px; }
+  /* Zehn Takte passen ab 390 px Gerätebreite ganz hinein: schmale, gleich breite Spalten mit feinen Linien, die Einheit steht nur vorn. */
+  .haus-plan { font-size: 0.75rem; letter-spacing: -0.01em; }
+  .haus-plan table { padding-inline: 2px; }
+  .haus-plan [scope="col"]:not(.is-jetzt), .haus-plan td:not(.is-jetzt) { box-shadow: inset 1px 0 color-mix(in srgb, var(--w-linie) 75%, transparent); }
+  .haus-plan th, .haus-plan td { padding-inline: 0; }
+  .haus-plan thead th + th, .haus-plan td { min-width: 28px; }
+  /* „offen“ braucht mehr Platz als „nein“. */
+  .haus-plan.mit-tuer thead th + th, .haus-plan.mit-tuer td { min-width: 36px; }
+  .haus-plan [scope="row"] { padding-inline: 0.25em; }
+  .haus-plan [scope="col"] b { margin-left: 0; }
+  .haus-lang { display: none; }
+  .haus-kurz { display: inline; }
 }
-@keyframes haus-hitze {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.4;
-  }
-  50% {
-    transform: translateY(-6px);
-    opacity: 0.9;
-  }
+/* Hochkant ist die Bühne höher, sonst lassen Kette und Tabelle dem Haus kaum Platz. */
+@media (max-width: 999px) and (orientation: portrait) {
+  .st-stage:has(.universe-haus) { height: clamp(430px, 56dvh, 620px); }
 }
-@keyframes haus-alarm {
-  from {
-    transform: scale(0.7);
-    opacity: 0.8;
-  }
-  to {
-    transform: scale(1.15);
-    opacity: 0;
-  }
-}
-@keyframes haus-schein {
-  0%,
-  100% {
-    opacity: 0.8;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes haus-auf {
-  from {
-    transform: scaleX(0.2);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
+
+/* ---------- Rückfall ohne WebGL ---------- */
+.haus-rueckfall { position: absolute; inset: var(--w-oben, 100px) 0 var(--w-unten, 0) 0; width: 100%; height: calc(100% - var(--w-oben, 100px) - var(--w-unten, 0px)); overflow: visible; }
+.r-tag { fill: #cfeaf0; } .r-nacht { fill: #1d2b4a; } .r-gras { fill: #93c464; } .r-sonne { fill: #f7bc43; } .r-mond { fill: #f4efd4; } .r-dach { fill: #c4604a; } .r-wand { fill: #fbefd6; }
+.r-regen { fill: none; stroke: #4c93d0; stroke-width: 4; stroke-linecap: round; }
+.r-kante { fill: none; stroke: #97623a; stroke-width: 4; }
+.r-glas { fill: #a9ddec; stroke: #97623a; stroke-width: 4; }
+.r-papier { fill: #fff; stroke: #97623a; stroke-width: 2; }
+.r-metall { fill: #a7b4bd; stroke: #6c7a86; stroke-width: 2; }
+.r-rot { fill: #d8432f; } .r-orange { fill: #e9702e; } .r-blau { fill: #1f8dff; } .r-licht { fill: #ffcf3f; stroke: #b98a12; stroke-width: 2; } .r-schein { fill: #ffd867; opacity: 0.45; }
+.r-loch { fill: #2c4a47; } .r-tuer { fill: #3f8f7d; } .r-schirm { fill: #12303a; }
+.r-schirm-text { fill: #b6ffd6; font-weight: 800; text-anchor: middle; }
+.r-wort { font-size: 15px; font-weight: 700; text-anchor: middle; }
+.r-raum { fill: #83522c; }
+.r-wort.is-ein { fill: #174e8c; } .r-wort.is-aus { fill: #8f3d08; }
+.r-teil.is-egal { opacity: 0.3; }
