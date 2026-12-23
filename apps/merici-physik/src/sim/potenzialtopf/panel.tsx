@@ -9,6 +9,7 @@ import { useVorhersage } from "../ui/vorhersage";
 import { K, ORBITALE, atomPunkt, bereich, bindungsZahl, breite, deltaP, deltaX, dichte, emission, energieEv, energieWasserstoff, energieWuerfel, extinktion, gleicheEnergie, kettenLambda, literaturLambda, nachweisKlassen, nachweisOrt, niveauZahl, normalisiere, photonEnergie, photonLambda, psi, quadratSumme, radialDichte, stoffFarbe, wuerfelPunkt, zufall, type TopfZustand } from "./physik";
 import { Wolke, type Punkt3 } from "./wolke";
 import { E_LADUNG } from "../kern/welle";
+import { SvgUnitText } from "@schule/luecken/src/ui/content/svgUnit";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
 const tex = (v: number, stellen: number) => de(v, stellen).replace(",", "{,}");
@@ -221,7 +222,7 @@ function Unbestimmtheit({ z, L }: { z: TopfZustand; L: number }) {
         <g transform="translate(0,130)">
         <text x={x0} y={26} className="t19">Ort: Δ<tspan className="kursiv">x</tspan> = {de(dx * 1e9, 3)} nm</text>
         <rect x={x0} y={38} width={Math.min(590, dx * skalaX)} height={24} fill="var(--accent)" />
-        <text x={x0} y={98} className="t19">Impuls: Δ<tspan className="kursiv">p</tspan> = {de(dp * 1e25, 1)} · 10⁻²⁵ kg·m/s</text>
+        <SvgUnitText x={x0} y={98} size={19} className="t19" text={`Impuls: Δ$p$ = ${de(dp * 1e25, 1)} · 10⁻²⁵ kg·m/s`} />
         <rect x={x0} y={110} width={Math.min(590, dp * skalaP)} height={24} fill="var(--accent-2)" />
         </g>
       </svg>

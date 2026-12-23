@@ -39,7 +39,22 @@ export const istEinheitenAlsBruch = () => einheitenAlsBruch;
 /** ein Einheitenzeichen: Buchstaben (auch µ, Ω, °), optional mit Hochzahl */
 const EINHEIT_TEX = String.raw`[A-Za-zµμΩ°]{1,4}(?:\^\{?[0-9]\}?|[²³])?`;
 const MATHSF_SLASH = new RegExp(String.raw`\\mathsf\{(${EINHEIT_TEX})\s*/\s*(${EINHEIT_TEX})\}`, "g");
-export const einheitenBruchTex = (tex: string) => tex.replace(MATHSF_SLASH, (_m, a: string, b: string) => `\\mathsf{\\tfrac{${a}}{${b}}}`);
+/** ein Faktor mit eigener Hülle, wie unitToLatex ihn setzt: \mathsf{s}^{-2} */
+const FAKTOR_TEX = String.raw`\\mathsf\{[A-Za-zµμΩ°]{1,4}\}(?:\^\{-?[0-9]\})?`;
+const FAKTOREN_NEG = new RegExp(String.raw`(?:${FAKTOR_TEX}\s*\\cdot\s*)*${FAKTOR_TEX}(?:\s*\\cdot\s*${FAKTOR_TEX})*`, "g");
+/** \mathsf{m}\cdot \mathsf{s}^{-2} → Bruch m über s²; ohne negative Hochzahl unverändert */
+const negativAlsBruch = (kette: string) => {
+  if (!kette.includes("^{-")) return kette;
+  const oben: string[] = [], unten: string[] = [];
+  for (const f of kette.split(/\s*\\cdot\s*/)) {
+    if (f.includes("^{-")) unten.push(f.replace(/\^\{-1\}/, "").replace("^{-", "^{"));
+    else oben.push(f);
+  }
+  return `\\tfrac{${oben.join("\\cdot ") || "1"}}{${unten.join("\\cdot ")}}`;
+};
+export const einheitenBruchTex = (tex: string) => tex
+  .replace(MATHSF_SLASH, (_m, a: string, b: string) => `\\mathsf{\\tfrac{${a}}{${b}}}`)
+  .replace(FAKTOREN_NEG, negativAlsBruch);
 
 /**
  * TeX → MathML-String. display = Brüche und Ketten in voller Größe (\displaystyle), aber als Inline-MathML gesetzt:

@@ -5,6 +5,7 @@
 import type { SkalaContent, SkalaGeraet } from "../../content";
 import { deZahl, oszillogramm, striche } from "../../content/physik/skalaGeo";
 import "./physik.css";
+import { SvgUnitText } from "@schule/luecken/src/ui/content/svgUnit";
 
 type G<A extends SkalaGeraet["art"]> = Extract<SkalaGeraet, { art: A }>;
 const f1 = (v: number) => v.toFixed(1);
@@ -54,7 +55,7 @@ function Zeiger({ g }: { g: G<"zeiger"> }) {
         );
       })}
       {/* Einheit rechts neben der Nabe: Dort kommt der Zeiger (nur nach oben, ±52°) nie hin */}
-      <text className="sk-einheit" x={cx + 28} y={cy + 9} textAnchor="start">{g.einheit}</text>
+      <SvgUnitText className="sk-einheit" x={cx + 28} y={cy + 9} text={g.einheit} />
       <circle className="sk-nabe" cx={cx} cy={cy} r={15} />
       {zwei && g.bereiche.map((b, k) => (
         <g key={k} className={"sk-legende" + (k === 1 ? " zweite" : "")}>
@@ -95,7 +96,7 @@ function Thermometer({ g }: { g: G<"thermometer"> }) {
       <rect className="sk-flut rot" x={164} y={f1(level)} width={12} height={f1(410 - level)} />
       <circle className="sk-flut rot" cx={170} cy={410} r={23} />
       <Leiste xs={150} strichList={striche(g.min, g.max, g.teil, g.zahlenJe)} y={y} />
-      <text className="sk-einheit" x={206} y={58}>{g.einheit}</text>
+      <SvgUnitText className="sk-einheit" x={206} y={58} text={g.einheit} />
     </>
   );
 }
@@ -111,7 +112,7 @@ function Messzylinder({ g }: { g: G<"messzylinder"> }) {
       <rect className="sk-glas" x={128} y={30} width={64} height={382} rx={4} />
       <path className="sk-flut wasser" d={`M 131 ${f1(level - 6)} Q 160 ${f1(level + 6)} 189 ${f1(level - 6)} L 189 ${bottom} L 131 ${bottom} Z`} />
       <Leiste xs={128} strichList={striche(0, g.max, g.teil, g.zahlenJe)} y={y} />
-      <text className="sk-einheit" x={206} y={52}>{g.einheit}</text>
+      <SvgUnitText className="sk-einheit" x={206} y={52} text={g.einheit} />
     </>
   );
 }
@@ -131,7 +132,7 @@ function Kraftmesser({ g }: { g: G<"kraftmesser"> }) {
       <line className="sk-stab" x1={160} y1={340} x2={160} y2={400} />
       <path className="sk-haken" d={`M 160 400 v 14 a 10 10 0 1 1 -10 10`} />
       <rect className="sk-gewicht" x={134} y={430} width={52} height={40} rx={6} />
-      <text className="sk-einheit" x={206} y={58}>{g.einheit}</text>
+      <SvgUnitText className="sk-einheit" x={206} y={58} text={g.einheit} />
     </>
   );
 }
