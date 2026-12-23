@@ -38,4 +38,16 @@ node packages/crypto-castle/pruefen/spielstand_test.mjs
 node packages/crypto-castle/pruefen/notiz_test.mjs
 ```
 
-Gesteuert wird mit Maus und Tastatur. Auf dem iPad laufen die Fundstücke (PDF) und das Notizbuch, nicht die Burg.
+Alle Stationen im Browser lösen, nur mit Fingertipps auf die echten Teile (braucht Playwright, `npx playwright install chromium webkit`):
+
+```bash
+node packages/crypto-castle/pruefen/cc.mjs packages/crypto-castle/pruefen/touch_test.mjs --finger --q tablet
+```
+
+- Ohne `--finger` löst derselbe Durchlauf alles mit der Maus. `--browser webkit` nimmt die Safari-Engine, `--groesse 1024x700` ein kleines iPad.
+- Die Auswahl `alles` enthält nicht jede Station. `--wahl zweit` und `--wahl dritt` holen den Rest.
+- `TEIL=1/6` teilt den Lauf auf, `NUR=well,owl` nimmt einzelne Stationen.
+- Gemeldet werden auch zu kleine Flächen, Mauswörter am Finger und Teile, die nach einem Abbruch hängen bleiben.
+- `?messen` an der Adresse zeigt im Spiel Bildrate, Zeichenaufrufe und Grafikspeicher.
+
+Gesteuert wird mit Maus und Tastatur oder mit den Fingern. Auf einem echten iPad ist die Burg noch nicht ganz durchgespielt. Bis dahin nennt die Levelseite nur den Computer.

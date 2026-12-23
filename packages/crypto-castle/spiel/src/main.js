@@ -11,6 +11,7 @@ import { buildWorld, SPAWN, zoneAt, MODEL_LIST, ANBAU } from './world.js';
 import { FOLGE, KAPITEL, baue, leseLink, nachziehen, strandAt, wahlLink } from './chapters.js';
 import { heute, modus, nurNeu, plan } from './startseite.js';
 import { konto } from './game/konto.js';
+import { packe, createNachschub } from './gfx/knapp.js';
 import { Q, firstRun, suggest, wacheKontext, meldeAusfall, kontext } from './gfx/quality.js';
 const first = firstRun(); // vor dem ersten Speichern der Stufe auswerten
 import { initMaterials } from './gfx/materials.js';
@@ -45,8 +46,8 @@ import { RAD } from './raum/hof_regeln.js';
 import { createTippblick } from './game/tippblick.js';
 import * as messen from './game/messen.js';
 import { I, sag, wandle } from './game/eingabe.js';
-
 import { createLupe } from './game/lupe.js';
+
 const $ = id => document.getElementById(id);
 const S = createSchirm({ pause: () => mode === 'menu' || mode === 'modal' });
 const store = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* kein Speicher */ } };
@@ -290,8 +291,8 @@ let randSig = ''; function setzeRand() { const r = S.rand(), s = [r.oben, r.rech
 function wandzettel(ids) { for (const g of abgehaengt) g.visible = true; abgehaengt.clear(); for (const id of ids) for (const g of E.docMeshes[id] || []) if (g.visible) { g.visible = false; abgehaengt.add(g); } raeumeAuf(); } // Was rechts angeheftet ist, hängt nicht noch einmal an der Wand
 function mechBlur() { ntX = 1e9; lockPointer(); }
 $('f-back').onclick = e => { e.currentTarget.blur(); verlasse(); }; $('t-hilfe').onclick = e => { e.currentTarget.blur(); hilfe(); }; $('t-buch').onclick = e => { e.currentTarget.blur(); N.oeffne(); }; $('t-pause').onclick = e => { e.currentTarget.blur(); if (greift()) R.lass(); if (mode === 'play') showPause(); }; $('t-tat').onclick = e => { e.currentTarget.blur(); if (cine.shots) return cine.skip(); if (playing() && !greift()) { hover = currentTarget(); useTarget(); } };
-const myTools = () => TOOLS.filter(t => offen(t.needs) && B.kap.some(k => KAPITEL[k].steps.some(s => s.done === t.needs))), werkzeug = (t, el = $('tool')) => t.open(el, t.st, { hex: B.w.cod.includes(2) && offen('tz') });
 { const b = $('brettzu'); b.onclick = () => { b.blur(); const zu = document.body.classList.toggle('brettzu'); b.textContent = zu ? 'Zettel zeigen' : 'Zettel einklappen'; audio.play('paper'); setzeRand(); }; }
+const myTools = () => TOOLS.filter(t => offen(t.needs) && B.kap.some(k => KAPITEL[k].steps.some(s => s.done === t.needs))), werkzeug = (t, el = $('tool')) => t.open(el, t.st, { hex: B.w.cod.includes(2) && offen('tz') });
 function brett(id) { // Zettelbrett: Fundstücke und Werkzeuge zur Station, dazu der Zettel vom Rand. Was hier hängt, muss niemand erst abholen: Ein Klick auf den Reiter liest es. Ungelesenes wartet, bis die Erklärung gelesen ist, sonst gälte sie als erledigt
   if (am?.sitz?.o.brett === false && !N.rand()) { wandzettel([]); $('pinwrap').hidden = true; return setzeRand(); } // das große Rad braucht das ganze Bild. Was man selbst an den Rand geheftet hat, bleibt
   const jetzt = /^gelesen:(.+)/.exec(F.teil?.wenn)?.[1], rel = [...new Set([...(am?.sitz?.o.zettel || []), ...(RELATED[id] || [])])].filter(dran), wartet = d => d === jetzt || F.teil?.id === 'lern' && !kennt(d), own = rel.filter(d => kennt(d) || !wartet(d) && inReichweite(d)), fehlt = rel.filter(d => !own.includes(d) && !wartet(d) && haengt(d) && !F.phase?.teile.some(T => T.still && T.wenn === 'gelesen:' + d) && (!DOCS[d].lern || F.schrittZu(id)?.lern === d)), have = [...new Set([...own, N.rand()])].filter(Boolean), tools = myTools().filter(t => t.for.includes(id)), dazu = own.find(d => kennt(d) && !DOCS[d].lern) /* neben dem Werkzeug bleibt das Fundstück zu sehen */, box = $('pins'); wandzettel(have); $('pinwrap').hidden = !tools.length && !have.length && !fehlt.length; if ($('pinwrap').hidden) return setzeRand();
@@ -394,14 +395,14 @@ function lehrkraft() {
 // ------------------------------------------------------------ Schleife
 const FLOOR = z => (z === 'out' && P.x < -82 && P.x > -110 && P.z > 62 ? 'sand' : Math.abs(P.x) < 2.2 && P.z > 15.6 && P.z < 19.6 ? 'wood' : Math.abs(P.x) < 2.3 && P.z >= 12 && P.z < 27.1 ? 'stone' : z === 'cave' ? (P.x < -87 && P.z > 62 ? 'sand' : 'rock') : z === 'dark' ? 'stone' : z === 'indoor' ? (P.y > 8 ? 'wood' : 'stone') : (P.x > -46 && P.x < 28 && P.z > -32 && P.z < 14 && !(P.x > 12 && P.z > -10)) ? 'stone' : 'grass');
 let zone = 'out'; P.onStep = v => audio.play('step_' + FLOOR(zone), { vol: v });
-const HAND = { out: 2.2, indoor: 2.6, cave: 3.0, dark: 3.2 }; let lampOut = 0, yawPrev = 0, dawn = nightProgress(), adapt = { n: 0, sum: 0, pr: renderer.getPixelRatio(), cool: 2 };
+const HAND = { out: 2.2, indoor: 2.6, cave: 3.0, dark: 3.2 }; let lampOut = 0, yawPrev = 0, dawn = nightProgress(), adapt = { n: 0, sum: 0, pr: renderer.getPixelRatio(), cool: 2, zaeh: 0, starr: false };
 const laufTasten = () => { if (Z.lauf && !greift()) return { lauf: Z.lauf }; if (Z.art !== 'frei' || greift()) return keys; const d = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0); return d ? { ...keys, ArrowLeft: false, ArrowRight: false } : keys; }; // im Zeigerbetrieb drehen Pfeil links und rechts
 function frame(dt, t, instant = false) {
   const act = playing(); Z.kreuz.zeige(I.finger && act); if (Z.lauf?.w > 0.5 && greift()) R.lass(); /* weglaufen lässt los */ if (act && Z.art === 'frei' && !greift() && (keys.ArrowLeft || keys.ArrowRight)) Z.schau(((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * dt * 900 / sens, 0);
   if (mode !== 'menu' && !cine.shots) state.time += dt;
   if (mode === 'play' && !cine.shots) { P.update(dt, laufTasten(), act && !(R && R.haelt)); P.eyePos(camera.position, t); } else if (cine.shots) cine.update(dt);
   zone = zoneAt(P.x, P.y, P.z); mm.update(dt, t); if (R) R.update(dt, t); tippblick.update(dt); mm.lamp.intensity *= 1 - 0.85 * tippblick.grad; // vor der Leuchtschrift ist es dunkel, sonst ist sie auf heller Wand blass
-  if (++shadowI >= 3 || instant) if (E.shadowDirty > 0 || E.anims.some(a => a.shadow)) { shadowI = 0; renderer.shadowMap.needsUpdate = true; E.shadowDirty = Math.max(0, E.shadowDirty - 2); } // höchstens jedes dritte Bild; was dazwischen gemeldet wird, bleibt stehen und wird nachgeholt
+  if ((++shadowI >= 3 && !adapt.starr) || instant) if (E.shadowDirty > 0 || E.anims.some(a => a.shadow)) { shadowI = 0; renderer.shadowMap.needsUpdate = true; E.shadowDirty = Math.max(0, E.shadowDirty - 2); } // höchstens jedes dritte Bild; was dazwischen gemeldet wird, bleibt stehen und wird nachgeholt
   E.update(dt, t); for (const g of E.ghosts || []) g.position.y = g.userData.baseY + Math.sin(t * 1.6) * 0.15;
   dawn += (nightProgress() - dawn) * Math.min(1, dt * 0.35);
   sky.update(dt, t, { camPos: camera.position, zone: cine.shots ? zoneAt(camera.position.x, camera.position.y - 1.6, camera.position.z) : zone, dawn, bright, instant }); lights.update(camera.position, dt);
@@ -422,15 +423,17 @@ let shadowI = 0;
 function rememberPos() { if (cine.shots) return; state.pos = { x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +camera.rotation.y.toFixed(3) }; const heim = mm.active ? mm.home.q : R && R.sitz.offen ? R.sitz.heim.q : null; if (heim) { const e = new THREE.Euler().setFromQuaternion(heim, 'YXZ'); state.pos.yaw = +e.y.toFixed(3); } }
 // Automatische Auflösung: wird es zu langsam, sinkt die Pixeldichte in Stufen (und steigt später wieder). An der Station steht das Bild still und alles muss lesbar sein: Dort gilt mindestens ein Bildpunkt je Pixel
 function dichte(p) { adapt.pr = p; renderer.setPixelRatio(p); post.composer.setPixelRatio(p); adapt.cool = 2; }
-function autoRes(raw) { if (am && adapt.pr < Math.min(1, devicePixelRatio, Q.pr)) { adapt.lauf = adapt.pr; dichte(Math.min(1, devicePixelRatio, Q.pr)); } else if (!am && adapt.lauf) { dichte(adapt.lauf); adapt.lauf = 0; } if (raw > 0.2 || document.hidden) return; adapt.n++; adapt.sum += raw; if (adapt.sum < 1.2) return; const ms = 1000 * adapt.sum / adapt.n; adapt.n = 0; adapt.sum = 0; if (adapt.cool > 0) { adapt.cool--; return; }
-  const max = Math.min(devicePixelRatio, Q.pr), min = Math.min(max, am ? 1 : 0.6); let p = adapt.pr; if (ms > 21) p = Math.max(min, p * 0.86); else if (ms < 17.4 && p < max && (adapt.good = (adapt.good || 0) + 1) > 6) { p = Math.min(max, p * 1.08); adapt.good = 0; }
+function autoRes(raw) { const steh = Math.min(devicePixelRatio, Q.station || Math.min(1, Q.pr)); if (am && !adapt.lauf && adapt.pr < steh) { adapt.lauf = adapt.pr; dichte(steh); } else if (!am && adapt.lauf) { dichte(adapt.lauf); adapt.lauf = 0; } if (raw > 0.2 || document.hidden) return; adapt.n++; adapt.sum += raw; if (adapt.sum < 1.2) return; const ms = 1000 * adapt.sum / adapt.n; adapt.n = 0; adapt.sum = 0; if (adapt.cool > 0) { adapt.cool--; return; }
+  const max = Math.min(devicePixelRatio, am && Q.station || Q.pr), min = Math.min(max, am ? 1 : Q.min || 0.6); let p = adapt.pr; if (ms > 21) p = Math.max(min, p * 0.86); else if (ms < 17.4 && p < max && (adapt.good = (adapt.good || 0) + 1) > 6) { p = Math.min(max, p * 1.08); adapt.good = 0; }
+  if (Q.name === 'tablet' && !am && ms > 40 && adapt.pr <= min + 0.01) { if (++adapt.zaeh === 4) adapt.starr = true; /* Schatten bleiben stehen */ else if (adapt.zaeh === 12) { keep('cryptocastle3d-quality', 'niedrig'); toast('Beim nächsten Start läuft das Spiel mit der Grafikstufe „Niedrig“ flüssiger.'); } } else if (ms < 34) adapt.zaeh = Math.min(adapt.zaeh, 0);
   if (Math.abs(p - adapt.pr) > 0.01) dichte(p); }
 const lauscherAb = () => (state.frags.length ? [...state.solved, ...state.frags] : state.solved); // Lauscher erscheinen nach gelösten Schlössern, nie bloß weil etwas frei ist. Wer etwas angepackt hat, wird nicht angegriffen
 const clock = new THREE.Clock(); let saveT = 0, manual = false;
-function loop() { if (kontext.weg) return; requestAnimationFrame(loop); const raw = clock.getDelta(); if (manual) return; const dt = Math.min(raw, 0.05); autoRes(raw); /* vor dem Zeichnen: Eine neue Größe leert die Leinwand, sonst blitzt ein leeres Bild auf */ frame(dt, clock.elapsedTime); saveT += dt; if (saveT > 2 && mode !== 'menu') { saveT = 0; rememberPos(); save(); } }
+function loop() { if (kontext.weg) return; requestAnimationFrame(loop); const raw = clock.getDelta(); if (manual) return; const dt = Math.min(raw, 0.05); autoRes(raw); /* vor dem Zeichnen: Eine neue Größe leert die Leinwand, sonst blitzt ein leeres Bild auf */ frame(dt, clock.elapsedTime); nachschub.takt(camera.position, dt); saveT += dt; if (saveT > 2 && mode !== 'menu') { saveT = 0; rememberPos(); save(); } }
 progress('Der Mond geht auf …', 0.95); await breath(); P.eyePos(camera.position, 0);
 if (Q.name === 'niedrig') scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.toneMapped !== false && !m.fragmentShader.includes('colorspace_fragment')) { m.fragmentShader = m.fragmentShader.replace(/}\s*$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'); m.needsUpdate = true; } }); // ohne Nachbearbeitung müssen eigene Shader selbst umrechnen
-E.update(0, 0); await post.warm(k => progress('Der Mond geht auf …', 0.95 + 0.05 * k)); // alle Räume einmal zeichnen, sonst ruckelt es beim ersten Betreten
+E.update(0, 0); const gepackt = packe(scene); await post.warm(k => progress('Der Mond geht auf …', 0.95 + 0.05 * k)); // alle Räume einmal zeichnen, sonst ruckelt es beim ersten Betreten
+const nachschub = createNachschub(scene, renderer);
 frame(0.016, 0, true); laeuft = true; if (state.flags.begun) save(); $('loading').remove(); messen.zeige({ renderer, stufe: Q.name, zone: () => strandAt(P.x, P.y, P.z) || zone }); if (R && R.hud && !R.hud.isConnected) $('zeile').append(R.hud); if (fertig() && !state.flags.ended) story.schluss(); loop();
 for (const id of nachgeholt) story.onSolve(id); // Kolks Satz dazu kommt nach dem Laden
 if (first) suggest(renderer).then(r => { keep('cryptocastle3d-quality', r.name); if (r.name !== Q.name) toast(r.text); });
@@ -458,7 +461,7 @@ function leuchtMass(id) {
     for (const [x, y] of [[0, 0], [-0.42, 0.4], [0.42, 0.4], [-0.42, -0.4], [0.42, -0.4], [0, -0.35]]) { const p = auf(x, y), d = p.distanceTo(camera.position); ray.set(camera.position, p.sub(camera.position).normalize()); ray.far = d - 0.05; for (const t of ray.intersectObjects(scene.children, true)) { const o = t.object, mt = Array.isArray(o.material) ? o.material[0] : o.material; if (!mt || mt.visible === false || mt.isShaderMaterial || o.isSprite || o.isPoints || !visibleChain(o)) continue; let n = o; while (n && !n.name) n = n.parent; davor.add(n?.name || o.type); break; } }
     return { stufe: i.stufe, px: +(Math.hypot(a[0] - b[0], a[1] - b[1]) * 56 / 320 * 0.62).toFixed(1), imBild: ecken.every(q => q[2] < 1 && q[0] >= 0 && q[0] <= innerWidth && q[1] >= 0 && q[1] <= innerHeight), davor: [...davor] }; }) };
 }
-const cc = { tippblick, wege, umgesetzt, geh, leucht, leuchtMass, F, S, Z, N, W, B, R, L, dran, plan: () => B.steps.map(s => ({ id: s.id, done: s.done, target: s.target, name: s.name })), player: P, camera, E, state, api, solve, scene, renderer, mm, ghost, shadows, raven, story, cine, audio, post, fx, nature, THREE, lights, sky, view,
+const cc = { gepackt, nachschub, tippblick, wege, umgesetzt, geh, leucht, leuchtMass, F, S, Z, N, W, B, R, L, dran, plan: () => B.steps.map(s => ({ id: s.id, done: s.done, target: s.target, name: s.name })), player: P, camera, E, state, api, solve, scene, renderer, mm, ghost, shadows, raven, story, cine, audio, post, fx, nature, THREE, lights, sky, view,
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: renderer.getPixelRatio() }),
   goto: (x, y, z, yaw = 0, pitch = 0) => { P.x = x; P.y = y; P.z = z; P.vx = P.vz = P.vy = 0; P.resetNear(); P.settle(0, true); camera.rotation.set(pitch, yaw, 0); P.eyePos(camera.position, 0); E.update(5, testT); testT += 0.37; for (let i = 0; i < 12; i++) lights.update(camera.position, 0.4); ntX = 1e9; frameNo = 0; E.shadowDirty = 1; frame(0.016, testT, true); hover = currentTarget(); },
   target: () => currentTarget()?.label ?? null, use: () => { hover = currentTarget(); useTarget(); return mode; }, mode: () => mode, focus: id => openLock(id), blur: () => verlasse(), autoFocus: id => mm.items.get(id),
